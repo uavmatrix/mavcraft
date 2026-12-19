@@ -48,10 +48,19 @@ pub enum Permission {
     /// to its own commands without a gadget being shown.
     #[serde(rename = "service")]
     Service,
+    /// Read parameters of the shown vehicle and propose changes. A proposal
+    /// is a card for the pilot; Review puts the values into the Params page
+    /// as unsaved edits, and only its Write button sends them.
+    #[serde(rename = "params.propose")]
+    ParamsPropose,
+    /// Read the plan and propose a mission. Review puts it into the Plan
+    /// view as unsaved edits; only the pilot's Write sends it.
+    #[serde(rename = "mission.propose")]
+    MissionPropose,
 }
 
 impl Permission {
-    pub const ALL: [Permission; 9] = [
+    pub const ALL: [Permission; 11] = [
         Permission::TelemetryRead,
         Permission::Gadget,
         Permission::Notify,
@@ -61,6 +70,8 @@ impl Permission {
         Permission::FlightCommand,
         Permission::VehicleScripts,
         Permission::Service,
+        Permission::ParamsPropose,
+        Permission::MissionPropose,
     ];
 
     pub fn name(self) -> &'static str {
@@ -74,6 +85,8 @@ impl Permission {
             Permission::FlightCommand => "flight.command",
             Permission::VehicleScripts => "vehicle.scripts",
             Permission::Service => "service",
+            Permission::ParamsPropose => "params.propose",
+            Permission::MissionPropose => "mission.propose",
         }
     }
 
@@ -87,7 +100,11 @@ impl Permission {
             | Permission::Gadget
             | Permission::Notify
             | Permission::Storage => Risk::Low,
-            Permission::Net | Permission::LocalServer | Permission::Service => Risk::Medium,
+            Permission::Net
+            | Permission::LocalServer
+            | Permission::Service
+            | Permission::ParamsPropose
+            | Permission::MissionPropose => Risk::Medium,
             Permission::FlightCommand | Permission::VehicleScripts => Risk::High,
         }
     }

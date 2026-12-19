@@ -88,6 +88,14 @@
       "title": "Běh na pozadí",
       "what": "stránka bez okna běží dál, dokud je plugin zapnutý"
     },
+    "params_propose": {
+      "title": "Navrhovat změny parametrů",
+      "what": "uvidíte je v Parametrech; nic se nezapíše, dokud nestisknete Zapsat"
+    },
+    "mission_propose": {
+      "title": "Navrhovat mise",
+      "what": "uvidíte je v Plánu; nic se neodešle, dokud nestisknete Zapsat"
+    },
     "local_server": {
       "title": "Naslouchání v tomto počítači",
       "what": "jen pro programy v tomto počítači (127.0.0.1), s tajným tokenem"
@@ -226,5 +234,31 @@
     "map": "Nabídka pravého tlačítka na mapě",
     "vehicle": "Nabídka vozidla"
   },
-  "commandNoFrame": "Nic z {{plugin}} neběží, aby to převzalo. Nejdřív zobrazte jeho gadget."
+  "commandNoFrame": "Nic z {{plugin}} neběží, aby to převzalo. Nejdřív zobrazte jeho gadget.",
+  "proposal": {
+    "title": "{{plugin}} navrhuje",
+    "params_one": "{{count}} změna parametru",
+    "params_few": "{{count}} změny parametrů",
+    "params_many": "{{count}} změny parametrů",
+    "params_other": "{{count}} změn parametrů",
+    "mission_one": "Mise s {{count}} položkou",
+    "mission_few": "Mise s {{count}} položkami",
+    "mission_many": "Mise s {{count}} položkami",
+    "mission_other": "Mise s {{count}} položkami",
+    "paramsHint": "Kontrola je vloží do Parametrů jako neuložené úpravy. Na dronu se nic nezmění, dokud nestisknete Zapsat.",
+    "missionHint": "Kontrola nahradí plán v Plánu touto misí, neuloženou. Nic se neodešle, dokud nestisknete Zapsat.",
+    "review": "Zkontrolovat",
+    "dismiss": "Zavřít",
+    "more_one": "{{count}} další",
+    "more_few": "{{count}} další",
+    "more_many": "{{count}} další",
+    "more_other": "{{count}} dalších",
+    "otherVehicle": "Tohle bylo připraveno pro jiný dron.",
+    "busy": "Nejdřív dokončete kalibraci.",
+    "stagedHint": "Navrhl {{plugin}}; odešle se, až stisknete Zapsat"
+  },
+  "installedBadge": "Nainstalováno",
+  "suggest": "Navrhnout plugin",
+  "howToBuild": "Jak ho vytvořit",
+  "resizeDetail": "Táhnutím změníte šířku. Dvojklik ji obnoví."
 }

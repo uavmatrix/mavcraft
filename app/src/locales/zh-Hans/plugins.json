@@ -88,6 +88,14 @@
       "title": "在后台运行",
       "what": "没有窗口的页面会在插件开启期间持续运行"
     },
+    "params_propose": {
+      "title": "提议修改参数",
+      "what": "在参数页面中查看；点击写入前不会写入任何内容"
+    },
+    "mission_propose": {
+      "title": "提议任务",
+      "what": "在规划页面中查看；点击写入前不会发送任何内容"
+    },
     "local_server": {
       "title": "在此计算机上监听",
       "what": "仅供此计算机上的程序使用 (127.0.0.1)，并带有秘密令牌"
@@ -226,5 +234,22 @@
     "map": "地图右键菜单",
     "vehicle": "飞行器菜单"
   },
-  "commandNoFrame": "{{plugin}} 中没有正在运行的部分可以处理此操作。请先显示其小工具。"
+  "commandNoFrame": "{{plugin}} 中没有正在运行的部分可以处理此操作。请先显示其小工具。",
+  "proposal": {
+    "title": "{{plugin}} 建议",
+    "params_other": "{{count}} 项参数修改",
+    "mission_other": "包含 {{count}} 个项目的任务",
+    "paramsHint": "审阅后会将其作为未保存的修改放入参数页面。点击写入前，无人机不会有任何变化。",
+    "missionHint": "审阅后会用此任务替换规划页面中的计划（未保存）。点击写入前不会发送任何内容。",
+    "review": "审阅",
+    "dismiss": "忽略",
+    "more_other": "另外 {{count}} 项",
+    "otherVehicle": "这是为另一架无人机制作的。",
+    "busy": "请先完成校准。",
+    "stagedHint": "由 {{plugin}} 提议；只有点击写入后才会发送"
+  },
+  "installedBadge": "已安装",
+  "suggest": "建议插件",
+  "howToBuild": "如何开发插件",
+  "resizeDetail": "拖动以调整宽度，双击恢复默认。"
 }

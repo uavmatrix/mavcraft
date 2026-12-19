@@ -88,6 +88,14 @@
       "title": "Kør i baggrunden",
       "what": "en side uden vindue kører videre, mens udvidelsen er tændt"
     },
+    "params_propose": {
+      "title": "Foreslå parameterændringer",
+      "what": "du gennemgår dem i Parametre; intet skrives, før du trykker på Skriv"
+    },
+    "mission_propose": {
+      "title": "Foreslå missioner",
+      "what": "du gennemgår dem i Planlæg; intet sendes, før du trykker på Skriv"
+    },
     "local_server": {
       "title": "Lyt på denne computer",
       "what": "kun for programmer på denne computer (127.0.0.1), med et hemmeligt token"
@@ -226,5 +234,25 @@
     "map": "Højreklikmenu på kortet",
     "vehicle": "Køretøjsmenu"
   },
-  "commandNoFrame": "Intet fra {{plugin}} kører til at tage imod dette. Vis gadgetten først."
+  "commandNoFrame": "Intet fra {{plugin}} kører til at tage imod dette. Vis gadgetten først.",
+  "proposal": {
+    "title": "{{plugin}} foreslår",
+    "params_one": "{{count}} parameterændring",
+    "params_other": "{{count}} parameterændringer",
+    "mission_one": "En mission med {{count}} punkt",
+    "mission_other": "En mission med {{count}} punkter",
+    "paramsHint": "Gennemgang lægger dem i Parametre som ikke-gemte ændringer. Intet ændres på dronen, før du trykker på Skriv.",
+    "missionHint": "Gennemgang erstatter planen i Planlæg med denne, ikke gemt. Intet sendes, før du trykker på Skriv.",
+    "review": "Gennemgå",
+    "dismiss": "Afvis",
+    "more_one": "{{count}} mere",
+    "more_other": "{{count}} mere",
+    "otherVehicle": "Denne er lavet til en anden drone.",
+    "busy": "Afslut kalibreringen først.",
+    "stagedHint": "Foreslået af {{plugin}}; sendes først, når du trykker på Skriv"
+  },
+  "installedBadge": "Installeret",
+  "suggest": "Foreslå et plugin",
+  "howToBuild": "Sådan laver du et",
+  "resizeDetail": "Træk for at ændre størrelse. Dobbeltklik nulstiller."
 }

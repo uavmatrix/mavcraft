@@ -22,6 +22,15 @@ export interface CommandEvent {
   at: { lat: number; lon: number } | null;
   vehicle: number | null;
 }
+/** A plan item as plugins see it; `command` is the MAV_CMD number, `frame` 0 sea level, 3 above home, 10 above terrain. */
+export interface MissionItem {
+  command: number;
+  frame: number;
+  lat: number;
+  lon: number;
+  alt: number;
+  params: [number, number, number, number];
+}
 export interface FetchResult {
   status: number;
   ok: boolean;
@@ -39,6 +48,14 @@ export interface MavCraft {
   vehicles(): Promise<Array<{ sysid: number; name: string; class: string | null; firmware: string | null; armed: boolean; sim: boolean; active: boolean; lat: number | null; lon: number | null }>>;
   net: { fetch(url: string): Promise<FetchResult> };
   storage: { get<T = Record<string, unknown>>(): Promise<T>; set(value: unknown): Promise<void> };
+  params: {
+    get(names: string[]): Promise<Record<string, number | null>>;
+    propose(values: Record<string, number>, note?: string): Promise<{ id: number; changes: number }>;
+  };
+  mission: {
+    get(): Promise<MissionItem[]>;
+    propose(items: Array<Partial<MissionItem> & { command: number; lat: number; lon: number; alt: number }>, note?: string): Promise<{ id: number; items: number }>;
+  };
   notify(text: string, level?: "info" | "ok" | "warn" | "error"): Promise<void>;
   gadget: { config<T = Record<string, unknown>>(): Promise<T>; setConfig(value: unknown): Promise<void> };
   t(table: Record<string, Record<string, string>>, key: string, vars?: Record<string, string | number>): string;

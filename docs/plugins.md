@@ -125,6 +125,8 @@ to them. An update that adds one asks again.
 | `storage` | keep one JSON object (256 KB) | low |
 | `net` | GET https URLs on the domains in `[net]`, through MavCraft | medium |
 | `service` | run a page with no window (`service = "service.html"`) while the plugin is on, in the main window: it can watch telemetry and answer the plugin's commands without a gadget shown | medium |
+| `params.propose` | read the shown vehicle's parameters and propose new values: the pilot gets a card, Review puts them into Parameters as unsaved edits marked with the plugin's name, and only Write sends them | medium |
+| `mission.propose` | read the plan and propose a mission: Review puts it into Plan as unsaved edits; only Write sends it | medium |
 | `local.server` | listen on 127.0.0.1 (native plugins only) | medium |
 | `vehicle.scripts` | offer Lua scripts (`[[scripts]]`) the pilot can install on the flight controller; only when they press Install, while every drone is disarmed, after a confirm | high |
 | `flight.command` | send typed flight intents through the command gate and supervisor; shown as a red "Flies the drone" badge, and every drone must be allowed separately | high |
@@ -231,6 +233,17 @@ await mc.notify("Rain in 20 minutes", "warn"); // info | ok | warn | error
 await mc.gadget.setConfig({ lead: 30 }); const cfg = await mc.gadget.config();
 mc.on("config", (c) => {}); mc.on("look", (look) => {}); mc.on("lang", (lang) => {});
 mc.t({ en: { hi: "Hi {name}" }, nb: { hi: "Hei {name}" } }, "hi", { name: "DF3" });
+
+// params.propose: read, then suggest; the pilot reviews it in Parameters and presses Write.
+const v = await mc.params.get(["RTL_ALT", "WPNAV_SPEED"]); // { RTL_ALT: 1500, WPNAV_SPEED: null }
+// Names and units as you ask; a release that renamed one (RTL_ALT_M) gets its own name and unit.
+await mc.params.propose({ RTL_ALT: 3000 }, "Higher return over the trees"); // { id, changes }
+// mission.propose: MAV_CMD numbers; items after home (Plan adds the home row).
+// lat/lon are required for commands with a position, alt for those with a height;
+// frame is 3 (above home) unless given, or 2 for commands with neither (speed, RTL).
+// Proposals come from plugins in the main window; a pop-out frame is refused.
+const plan = await mc.mission.get(); // [{ command, frame, lat, lon, alt, params }], without home
+await mc.mission.propose([{ command: 22, lat: 59.91, lon: 10.75, alt: 20 }, { command: 16, lat: 59.92, lon: 10.75, alt: 30 }], "Survey start");
 ```
 
 Telemetry fields: `lat lon alt_rel alt_msl has_position heading groundspeed

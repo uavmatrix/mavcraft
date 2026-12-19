@@ -88,6 +88,14 @@
       "title": "Executar em segundo plano",
       "what": "uma página sem janela continua rodando enquanto o plugin estiver ligado"
     },
+    "params_propose": {
+      "title": "Propor mudanças de parâmetros",
+      "what": "você as revisa em Parâmetros; nada é gravado até você pressionar Gravar"
+    },
+    "mission_propose": {
+      "title": "Propor missões",
+      "what": "você as revisa em Planejar; nada é enviado até você pressionar Gravar"
+    },
     "local_server": {
       "title": "Escutar neste computador",
       "what": "somente para programas deste computador (127.0.0.1), com um token secreto"
@@ -226,5 +234,28 @@
     "map": "Menu do clique com o botão direito no mapa",
     "vehicle": "Menu do veículo"
   },
-  "commandNoFrame": "Nada de {{plugin}} está em execução para assumir isso. Mostre primeiro o gadget dele."
+  "commandNoFrame": "Nada de {{plugin}} está em execução para assumir isso. Mostre primeiro o gadget dele.",
+  "proposal": {
+    "title": "{{plugin}} sugere",
+    "params_one": "{{count}} mudança de parâmetro",
+    "params_many": "{{count}} de mudanças de parâmetros",
+    "params_other": "{{count}} mudanças de parâmetros",
+    "mission_one": "Uma missão com {{count}} item",
+    "mission_many": "Uma missão com {{count}} itens",
+    "mission_other": "Uma missão com {{count}} itens",
+    "paramsHint": "Revisar as coloca em Parâmetros como edições não salvas. Nada muda no drone até você pressionar Gravar.",
+    "missionHint": "Revisar substitui o plano em Planejar por este, não salvo. Nada é enviado até você pressionar Gravar.",
+    "review": "Revisar",
+    "dismiss": "Dispensar",
+    "more_one": "mais {{count}}",
+    "more_many": "mais {{count}}",
+    "more_other": "mais {{count}}",
+    "otherVehicle": "Isto foi feito para outro drone.",
+    "busy": "Termine a calibração primeiro.",
+    "stagedHint": "Proposto por {{plugin}}; enviado só quando você pressionar Gravar"
+  },
+  "installedBadge": "Instalado",
+  "suggest": "Sugerir um plugin",
+  "howToBuild": "Como criar um",
+  "resizeDetail": "Arraste para redimensionar. Clique duas vezes para repor."
 }

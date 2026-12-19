@@ -11,14 +11,18 @@ interface StageStore {
   pending: Record<string, { value: number; vehicle: string }>;
   /** Names whose current edit came from the assistant -> the vehicle it is for. */
   fromAssistant: Record<string, string>;
+  /** Names proposed by a plugin rather than the assistant -> the plugin's name (shown on the edit). */
+  sources: Record<string, string>;
   set: (p: Partial<StageStore>) => void;
 }
 
-export const useParamStage = create<StageStore>((set) => ({ pending: {}, fromAssistant: {}, set: (p) => set(p) }));
+export const useParamStage = create<StageStore>((set) => ({ pending: {}, fromAssistant: {}, sources: {}, set: (p) => set(p) }));
 
-export function stageParam(name: string, value: number, vehicle: string) {
+/** Stage a value; `source` names the plugin that proposed it (none: the assistant). */
+export function stageParam(name: string, value: number, vehicle: string, source?: string) {
   const s = useParamStage.getState();
-  s.set({ pending: { ...s.pending, [name]: { value, vehicle } }, fromAssistant: { ...s.fromAssistant, [name]: vehicle } });
+  const { [name]: _old, ...sources } = s.sources;
+  s.set({ pending: { ...s.pending, [name]: { value, vehicle } }, fromAssistant: { ...s.fromAssistant, [name]: vehicle }, sources: source ? { ...sources, [name]: source } : sources });
 }
 
 /** Take the waiting values for this vehicle (the Params page calls this); others are dropped. */
@@ -36,8 +40,9 @@ export function takeStaged(vehicle: string | null): Record<string, number> {
 
 export function forgetStaged(name?: string) {
   const s = useParamStage.getState();
-  if (!name) return s.set({ pending: {}, fromAssistant: {} });
+  if (!name) return s.set({ pending: {}, fromAssistant: {}, sources: {} });
   const { [name]: _a, ...pending } = s.pending;
   const { [name]: _b, ...fromAssistant } = s.fromAssistant;
-  s.set({ pending, fromAssistant });
+  const { [name]: _c, ...sources } = s.sources;
+  s.set({ pending, fromAssistant, sources });
 }

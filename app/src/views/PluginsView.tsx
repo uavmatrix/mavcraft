@@ -5,11 +5,13 @@
 // their settings.
 // Installing goes through the install dialog (components/PluginInstall.tsx);
 // switching plugins on and off is also in App › Plugins.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Bot, CloudSun, Code2, Cpu, FolderOpen, Layers, Map as MapIcon, Palette, Plug, RefreshCw, Route, Search, Ship, Video, Wrench, type LucideIcon } from "lucide-react";
+import { BookOpen, Bot, Check, CloudSun, Code2, Cpu, FolderOpen, Lightbulb, Layers, Map as MapIcon, Palette, Plug, RefreshCw, Route, Search, Ship, Video, Wrench, type LucideIcon } from "lucide-react";
 import { useFleet } from "../lib/fleet";
 import { openExternal } from "../lib/help";
+import { PLUGIN_DEV_DOCS, PLUGIN_IDEA_URL } from "../lib/docs";
+import { ResizeGrip } from "../components/ResizeGrip";
 import {
   anyArmed,
   CATEGORIES,
@@ -58,14 +60,44 @@ export function PluginIcon({ l, size = 30 }: { l: Listing; size?: number }) {
   );
 }
 
+// The detail panel's width: dragged by its edge, kept between starts.
+const ASIDE_KEY = "mavcraft.pluginsAsideWidth";
+const ASIDE_DEFAULT = 360;
+const ASIDE_MIN = 280;
+const ASIDE_MAX = 760;
+export function clampAside(w: number): number {
+  // Never wider than half the window, so the card grid keeps room.
+  const max = typeof window !== "undefined" && window.innerWidth ? Math.max(ASIDE_MIN, Math.min(ASIDE_MAX, Math.round(window.innerWidth / 2))) : ASIDE_MAX;
+  return Math.round(Math.min(max, Math.max(ASIDE_MIN, Number.isFinite(w) ? w : ASIDE_DEFAULT)));
+}
+function loadAsideWidth(): number {
+  try {
+    const v = Number(localStorage.getItem(ASIDE_KEY));
+    return v ? clampAside(v) : ASIDE_DEFAULT;
+  } catch {
+    return ASIDE_DEFAULT;
+  }
+}
+
 function Card({ l, on, pick }: { l: Listing; on: boolean; pick: () => void }) {
   const { t } = useTranslation();
+  const busy = usePlugins((s) => s.busy[l.manifest.id]);
   const m = l.manifest;
+  const inst = l.installed;
   return (
-    <button
+    // A div, not a button: an available plugin's card holds its own Install button.
+    <div
+      role="button"
+      tabIndex={0}
       onClick={pick}
-      className={`text-start rounded-lg border p-2.5 flex flex-col gap-1.5 min-w-0 bg-panel hover:border-muted/60 ${on ? "border-primary ring-1 ring-primary/40" : "border-line"}`}
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
+        e.preventDefault();
+        pick();
+      }}
+      className={`relative text-start rounded-lg border p-2.5 flex flex-col gap-1.5 min-w-0 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary ${inst ? "bg-panel" : "bg-panel/50"} hover:border-muted/60 ${on ? "border-primary ring-1 ring-primary/40" : "border-line"}`}
       data-plugin-card={m.id}
+      data-installed={inst ? (inst.runs ? "on" : "off") : undefined}
     >
       <div className="flex items-center gap-2 min-w-0">
         <PluginIcon l={l} />
@@ -76,22 +108,44 @@ function Card({ l, on, pick }: { l: Listing; on: boolean; pick: () => void }) {
             <SourceBadge l={l} />
           </div>
         </div>
+        {inst && (
+          <span className="self-start shrink-0 inline-flex items-center gap-0.5 rounded-full bg-ok/15 text-ok px-1.5 h-4 text-[9.5px] font-semibold" data-testid="plugin-installed-badge">
+            <Check size={10} strokeWidth={3} /> {t("plugins.installedBadge")}
+          </span>
+        )}
       </div>
       <div className="text-[11px] text-muted leading-snug line-clamp-2 min-h-[29px]">{pluginDescription(m)}</div>
-      <div className="flex items-center gap-1.5 text-[10px] text-dim min-w-0">
+      <div className="flex items-center gap-1.5 text-[10px] text-dim min-w-0 h-5">
         {/* A plugin that flies shows that instead of its category: the card has room for one. */}
         {flies(m) ? <FliesBadge small /> : <span className="rounded border border-line px-1.5 h-4 inline-flex items-center">{t(`plugins.cat.${m.category}`)}</span>}
         <span className="flex-1" />
+        {/* The version only where there's room: a flying plugin's two badges take it (the panel shows it). */}
+        {!flies(m) && <span className="num">v{inst?.version ?? m.version}</span>}
         {l.blocked ? (
           <span className="text-bad font-semibold">{t("plugins.blocked")}</span>
         ) : l.update ? (
           <span className="text-primary font-semibold">{t("plugins.updateTo", { v: l.update.version })}</span>
-        ) : l.installed ? (
-          <span className={l.installed.runs ? "text-ok font-semibold" : "text-dim"}>{l.installed.runs ? t("plugins.on") : t("plugins.offShort")}</span>
-        ) : null}
-        <span className="num">v{(l.installed?.version ?? m.version)}</span>
+        ) : inst ? (
+          <span className={`inline-flex items-center gap-1 rounded-full border px-1.5 h-[18px] font-semibold ${inst.runs ? "border-ok/50 text-ok" : "border-line text-dim"}`} data-testid="plugin-onoff">
+            <span className={`w-1.5 h-1.5 rounded-full ${inst.runs ? "bg-ok" : "bg-dim"}`} />
+            {inst.runs ? t("plugins.on") : t("plugins.offShort")}
+          </span>
+        ) : (
+          <button
+            className="btn btn-primary h-5 px-2 text-[10.5px] disabled:opacity-40"
+            disabled={!!busy}
+            onClick={(e) => {
+              e.stopPropagation();
+              pick();
+              askInstall(l);
+            }}
+            data-testid="plugin-card-install"
+          >
+            {busy ? t("plugins.installing") : t("plugins.install.button")}
+          </button>
+        )}
       </div>
-    </button>
+    </div>
   );
 }
 
@@ -205,6 +259,18 @@ export function PluginsView() {
   const [nav, setNav] = useState<Nav | null>(null);
   const [chip, setChip] = useState<Chip>("all");
   const [sel, setSel] = useState<string | null>(null);
+  const [asideW, setAsideW] = useState(loadAsideWidth);
+  const asideDrag = useRef<{ x: number; w: number } | null>(null);
+  const [asideDragging, setAsideDragging] = useState(false);
+  const saveAside = (w: number) => {
+    const v = clampAside(w);
+    setAsideW(v);
+    try {
+      localStorage.setItem(ASIDE_KEY, String(v));
+    } catch {
+      /* private mode: the width just isn't kept */
+    }
+  };
 
   // Opening the page asks the registry for its newest list.
   useEffect(() => {
@@ -277,6 +343,12 @@ export function PluginsView() {
         <button className="mx-2 mt-1.5 btn h-7 px-2 text-xs inline-flex items-center gap-1.5" onClick={() => void sideload()} data-testid="plugins-sideload">
           <FolderOpen size={12} /> {t("plugins.loadFolder")}
         </button>
+        <button className="mx-2 mt-1.5 btn btn-ghost h-7 px-2 text-xs inline-flex items-center gap-1.5 justify-start" onClick={() => void openExternal(PLUGIN_DEV_DOCS)} data-testid="plugins-howto">
+          <BookOpen size={12} /> {t("plugins.howToBuild")}
+        </button>
+        <button className="mx-2 btn btn-ghost h-7 px-2 text-xs inline-flex items-center gap-1.5 justify-start" onClick={() => void openExternal(PLUGIN_IDEA_URL)} data-testid="plugins-suggest">
+          <Lightbulb size={12} /> {t("plugins.suggest")}
+        </button>
       </nav>
       <div className="rail-pad flex-1 min-w-0 flex">
         <div className="flex-1 min-w-0 overflow-y-auto p-3">
@@ -311,7 +383,54 @@ export function PluginsView() {
           {shown.length === 0 && nav !== "community" && <p className="text-[12px] text-muted mt-6 text-center">{t("plugins.nothingFound")}</p>}
           {anyArmed() && counts.updates > 0 && <p className="text-[11px] text-dim mt-3">{t("plugins.updateArmed")}</p>}
         </div>
-        <aside className="w-[340px] border-s border-line overflow-y-auto shrink-0 bg-panel/40">{selected ? <Detail l={selected} /> : <p className="p-4 text-[12px] text-muted">{t("plugins.pickOne")}</p>}</aside>
+        <aside className="relative border-s border-line shrink-0 bg-panel/40 flex" style={{ width: asideW }} data-testid="plugins-aside">
+          {/* Drag the edge to resize; double-click resets; arrow keys step it. */}
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label={t("plugins.resizeDetail")}
+            aria-valuemin={ASIDE_MIN}
+            aria-valuemax={ASIDE_MAX}
+            aria-valuenow={asideW}
+            tabIndex={0}
+            title={t("plugins.resizeDetail")}
+            data-axis="x"
+            data-active={asideDragging ? "" : undefined}
+            className="resize-edge start-0 ms-[-6px]"
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture(e.pointerId);
+              asideDrag.current = { x: e.clientX, w: asideW };
+              setAsideDragging(true);
+            }}
+            onPointerMove={(e) => {
+              if (!asideDrag.current) return;
+              // The panel is on the end side: dragging towards the start makes it wider (mirrored in RTL).
+              const dir = document.dir === "rtl" ? 1 : -1;
+              setAsideW(clampAside(asideDrag.current.w + dir * (e.clientX - asideDrag.current.x)));
+            }}
+            onPointerUp={() => {
+              if (!asideDrag.current) return;
+              asideDrag.current = null;
+              setAsideDragging(false);
+              saveAside(asideW);
+            }}
+            onPointerCancel={() => {
+              asideDrag.current = null;
+              setAsideDragging(false);
+              setAsideW(loadAsideWidth());
+            }}
+            onDoubleClick={() => saveAside(ASIDE_DEFAULT)}
+            onKeyDown={(e) => {
+              if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+              e.preventDefault();
+              const wider = (e.key === "ArrowLeft") !== (document.dir === "rtl");
+              saveAside(asideW + (wider ? 24 : -24));
+            }}
+          >
+            <ResizeGrip />
+          </div>
+          <div className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden">{selected ? <Detail l={selected} /> : <p className="p-4 text-[12px] text-muted">{t("plugins.pickOne")}</p>}</div>
+        </aside>
       </div>
     </div>
   );

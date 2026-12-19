@@ -12,6 +12,7 @@
 // gated permission (`flight.command`) that only goes through the command
 // gate (crates/mavcraft-agent), today through the Agent MCP plugin.
 import i18n from "../i18n";
+import { proposeMission, proposeParams, readMission, readParams } from "./pluginProposals";
 import { invoke } from "./vehicleInvoke";
 import { live, useApp } from "./store";
 import { useFleet, vehicleName } from "./fleet";
@@ -244,6 +245,18 @@ async function handle(f: Frame, call: string, args: Record<string, unknown> | nu
       f.ctx.setConfig(JSON.parse(json));
       return null;
     }
+    case "params.get":
+      need(id, "params.propose");
+      return readParams(a.names);
+    case "params.propose":
+      need(id, "params.propose");
+      return proposeParams(id, pluginName(m), a.values, a.note);
+    case "mission.get":
+      need(id, "mission.propose");
+      return readMission();
+    case "mission.propose":
+      need(id, "mission.propose");
+      return proposeMission(id, pluginName(m), a.items, a.note);
     default:
       throw new Refused(`unknown call ${call}`);
   }

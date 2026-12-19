@@ -88,6 +88,14 @@
       "title": "在背景執行",
       "what": "沒有視窗的頁面會在外掛開啟期間持續執行"
     },
+    "params_propose": {
+      "title": "建議修改參數",
+      "what": "在參數頁面查看；按下寫入前，不會寫入任何內容"
+    },
+    "mission_propose": {
+      "title": "建議任務",
+      "what": "在規劃頁面查看；按下寫入前，不會傳送任何內容"
+    },
     "local_server": {
       "title": "在此電腦上監聽",
       "what": "僅供此電腦上的程式使用 (127.0.0.1)，並帶有秘密權杖"
@@ -226,5 +234,22 @@
     "map": "地圖右鍵選單",
     "vehicle": "飛行器選單"
   },
-  "commandNoFrame": "{{plugin}} 沒有正在執行的部分可以處理此操作。請先顯示其小工具。"
+  "commandNoFrame": "{{plugin}} 沒有正在執行的部分可以處理此操作。請先顯示其小工具。",
+  "proposal": {
+    "title": "{{plugin}} 建議",
+    "params_other": "{{count}} 項參數變更",
+    "mission_other": "包含 {{count}} 個項目的任務",
+    "paramsHint": "審閱會把它們放進參數頁面，成為未儲存的編輯。按下寫入前，無人機不會有任何變化。",
+    "missionHint": "審閱會用此任務取代規劃頁面中的計畫（未儲存）。按下寫入前，不會傳送任何內容。",
+    "review": "審閱",
+    "dismiss": "忽略",
+    "more_other": "另外 {{count}} 項",
+    "otherVehicle": "這是為另一架無人機製作的。",
+    "busy": "請先完成校正。",
+    "stagedHint": "由 {{plugin}} 提議；按下寫入後才會傳送"
+  },
+  "installedBadge": "已安裝",
+  "suggest": "建議外掛",
+  "howToBuild": "如何開發外掛",
+  "resizeDetail": "拖曳以調整寬度，按兩下恢復預設。"
 }

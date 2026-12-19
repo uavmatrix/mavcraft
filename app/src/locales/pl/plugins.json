@@ -88,6 +88,14 @@
       "title": "Działaj w tle",
       "what": "strona bez okna działa dalej, dopóki wtyczka jest włączona"
     },
+    "params_propose": {
+      "title": "Proponowanie zmian parametrów",
+      "what": "sprawdzisz je w Parametrach; nic nie zostanie zapisane, dopóki nie klikniesz Zapisz"
+    },
+    "mission_propose": {
+      "title": "Proponowanie misji",
+      "what": "sprawdzisz je w Planie; nic nie zostanie wysłane, dopóki nie klikniesz Zapisz"
+    },
     "local_server": {
       "title": "Nasłuchiwanie na tym komputerze",
       "what": "tylko dla programów na tym komputerze (127.0.0.1), z tajnym tokenem"
@@ -226,5 +234,31 @@
     "map": "Menu prawego przycisku na mapie",
     "vehicle": "Menu pojazdu"
   },
-  "commandNoFrame": "Nic z {{plugin}} nie działa, by to przejąć. Najpierw pokaż jego gadżet."
+  "commandNoFrame": "Nic z {{plugin}} nie działa, by to przejąć. Najpierw pokaż jego gadżet.",
+  "proposal": {
+    "title": "{{plugin}} sugeruje",
+    "params_one": "{{count}} zmiana parametru",
+    "params_few": "{{count}} zmiany parametrów",
+    "params_many": "{{count}} zmian parametrów",
+    "params_other": "{{count}} zmiany parametrów",
+    "mission_one": "Misja z {{count}} elementem",
+    "mission_few": "Misja z {{count}} elementami",
+    "mission_many": "Misja z {{count}} elementami",
+    "mission_other": "Misja z {{count}} elementami",
+    "paramsHint": "Sprawdź wstawia je do Parametrów jako niezapisane zmiany. Dron nie zmieni się, dopóki nie klikniesz Zapisz.",
+    "missionHint": "Sprawdź zastępuje plan w Planie tą misją, niezapisaną. Nic nie zostanie wysłane, dopóki nie klikniesz Zapisz.",
+    "review": "Sprawdź",
+    "dismiss": "Odrzuć",
+    "more_one": "jeszcze {{count}}",
+    "more_few": "jeszcze {{count}}",
+    "more_many": "jeszcze {{count}}",
+    "more_other": "jeszcze {{count}}",
+    "otherVehicle": "Zostało to przygotowane dla innego drona.",
+    "busy": "Najpierw zakończ kalibrację.",
+    "stagedHint": "Zaproponowane przez {{plugin}}; wysyłane dopiero po kliknięciu Zapisz"
+  },
+  "installedBadge": "Zainstalowano",
+  "suggest": "Zaproponuj wtyczkę",
+  "howToBuild": "Jak ją zbudować",
+  "resizeDetail": "Przeciągnij, aby zmienić rozmiar. Dwuklik przywraca."
 }

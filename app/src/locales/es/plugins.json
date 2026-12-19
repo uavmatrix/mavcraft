@@ -88,6 +88,14 @@
       "title": "Ejecutar en segundo plano",
       "what": "una página sin ventana sigue funcionando mientras el plugin esté activo"
     },
+    "params_propose": {
+      "title": "Proponer cambios de parámetros",
+      "what": "los revisa en Parámetros; no se escribe nada hasta que pulse Escribir"
+    },
+    "mission_propose": {
+      "title": "Proponer misiones",
+      "what": "las revisa en Planificar; no se envía nada hasta que pulse Escribir"
+    },
     "local_server": {
       "title": "Escuchar en este equipo",
       "what": "solo para programas de este equipo (127.0.0.1), con un token secreto"
@@ -226,5 +234,28 @@
     "map": "Menú del clic derecho en el mapa",
     "vehicle": "Menú del vehículo"
   },
-  "commandNoFrame": "Nada de {{plugin}} se está ejecutando para atender esto. Muestra antes su gadget."
+  "commandNoFrame": "Nada de {{plugin}} se está ejecutando para atender esto. Muestra antes su gadget.",
+  "proposal": {
+    "title": "{{plugin}} sugiere",
+    "params_one": "{{count}} cambio de parámetro",
+    "params_many": "{{count}} cambios de parámetros",
+    "params_other": "{{count}} cambios de parámetros",
+    "mission_one": "Una misión con {{count}} elemento",
+    "mission_many": "Una misión con {{count}} elementos",
+    "mission_other": "Una misión con {{count}} elementos",
+    "paramsHint": "Revisar los coloca en Parámetros como cambios sin guardar. El dron no cambia hasta que pulse Escribir.",
+    "missionHint": "Revisar reemplaza el plan de Planificar por este, sin guardar. No se envía nada hasta que pulse Escribir.",
+    "review": "Revisar",
+    "dismiss": "Descartar",
+    "more_one": "{{count}} más",
+    "more_many": "{{count}} más",
+    "more_other": "{{count}} más",
+    "otherVehicle": "Esto se creó para otro dron.",
+    "busy": "Termine primero la calibración.",
+    "stagedHint": "Propuesto por {{plugin}}; se envía solo cuando pulse Escribir"
+  },
+  "installedBadge": "Instalado",
+  "suggest": "Sugerir un plugin",
+  "howToBuild": "Cómo crear uno",
+  "resizeDetail": "Arrastra para cambiar el tamaño. Doble clic lo restablece."
 }

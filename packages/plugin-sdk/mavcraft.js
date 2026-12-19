@@ -160,6 +160,34 @@
         return call("storage.set", { value: value });
       },
     },
+    params: {
+      /** Values of the shown vehicle's parameters by name (null: it has none). Needs params.propose. */
+      get: function (names) {
+        return call("params.get", { names: names });
+      },
+      /**
+       * Propose new values ({ NAME: number }) with a short note. The pilot gets a
+       * card; Review puts them into the Params page as unsaved edits, and only
+       * the pilot's Write sends them. Resolves { id, changes }. Needs params.propose.
+       */
+      propose: function (values, note) {
+        return call("params.propose", { values: values, note: note || "" });
+      },
+    },
+    mission: {
+      /** The plan in the Plan view: [{ command, frame, lat, lon, alt, params }]. Needs mission.propose. */
+      get: function () {
+        return call("mission.get");
+      },
+      /**
+       * Propose a mission: [{ command, lat, lon, alt, frame?, params? }] (MAV_CMD
+       * numbers; frame 3 = above home by default). Review puts it into the
+       * Plan view as unsaved edits; only the pilot's Write sends it. Needs mission.propose.
+       */
+      propose: function (items, note) {
+        return call("mission.propose", { items: items, note: note || "" });
+      },
+    },
     /** A short pop-up in MavCraft, named after the plugin. level: info | ok | warn | error. Needs notify. */
     notify: function (text, level) {
       return call("notify", { text: String(text), level: level || "info" });

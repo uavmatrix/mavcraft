@@ -88,6 +88,14 @@
       "title": "Jalan di latar belakang",
       "what": "halaman tanpa jendela tetap berjalan selama plugin aktif"
     },
+    "params_propose": {
+      "title": "Usulkan perubahan parameter",
+      "what": "Anda meninjaunya di Param; tidak ada yang ditulis sebelum Anda menekan Tulis"
+    },
+    "mission_propose": {
+      "title": "Usulkan misi",
+      "what": "Anda meninjaunya di Rencana; tidak ada yang dikirim sebelum Anda menekan Tulis"
+    },
     "local_server": {
       "title": "Mendengarkan di komputer ini",
       "what": "hanya untuk program di komputer ini (127.0.0.1), dengan token rahasia"
@@ -226,5 +234,22 @@
     "map": "Menu klik kanan peta",
     "vehicle": "Menu kendaraan"
   },
-  "commandNoFrame": "Tidak ada bagian dari {{plugin}} yang berjalan untuk menangani ini. Tampilkan gadget-nya dulu."
+  "commandNoFrame": "Tidak ada bagian dari {{plugin}} yang berjalan untuk menangani ini. Tampilkan gadget-nya dulu.",
+  "proposal": {
+    "title": "{{plugin}} menyarankan",
+    "params_other": "{{count}} perubahan parameter",
+    "mission_other": "Misi dengan {{count}} item",
+    "paramsHint": "Tinjau akan memasukkannya ke Param sebagai perubahan yang belum disimpan. Drone tidak berubah sebelum Anda menekan Tulis.",
+    "missionHint": "Tinjau akan mengganti rencana di Rencana dengan ini, belum disimpan. Tidak ada yang dikirim sebelum Anda menekan Tulis.",
+    "review": "Tinjau",
+    "dismiss": "Abaikan",
+    "more_other": "{{count}} lagi",
+    "otherVehicle": "Ini dibuat untuk drone lain.",
+    "busy": "Selesaikan kalibrasi dulu.",
+    "stagedHint": "Diusulkan oleh {{plugin}}; dikirim hanya saat Anda menekan Tulis"
+  },
+  "installedBadge": "Terpasang",
+  "suggest": "Usulkan plugin",
+  "howToBuild": "Cara membuatnya",
+  "resizeDetail": "Seret untuk mengubah ukuran. Klik dua kali untuk mengatur ulang."
 }
