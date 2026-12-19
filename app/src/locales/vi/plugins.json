@@ -179,5 +179,7 @@
       "action": "Hành động",
       "other": "Khác"
     }
-  }
+  },
+  "simOnlyBadge": "Chỉ trình mô phỏng",
+  "simOnlyText": "Trong bản alpha này, nó chỉ ra lệnh cho trình mô phỏng. Drone thật chỉ đọc: nó thấy được nhưng không điều khiển bay."
 }

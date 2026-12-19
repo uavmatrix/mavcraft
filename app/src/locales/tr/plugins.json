@@ -179,5 +179,7 @@
       "action": "Eylem",
       "other": "Diğer"
     }
-  }
+  },
+  "simOnlyBadge": "Yalnızca simülatörler",
+  "simOnlyText": "Bu alfa sürümünde yalnızca simülatörlere komut verir. Gerçek dronlar salt okunurdur: onları görür ama uçurmaz."
 }

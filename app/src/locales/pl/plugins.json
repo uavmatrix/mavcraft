@@ -179,5 +179,7 @@
       "action": "Akcja",
       "other": "Inne"
     }
-  }
+  },
+  "simOnlyBadge": "Tylko symulatory",
+  "simOnlyText": "W tej wersji alfa steruje tylko symulatorami. Prawdziwe drony są tylko do odczytu: widzi je, ale nimi nie lata."
 }

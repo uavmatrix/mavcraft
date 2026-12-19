@@ -179,5 +179,7 @@
       "action": "Tindakan",
       "other": "Lain-lain"
     }
-  }
+  },
+  "simOnlyBadge": "Simulator sahaja",
+  "simOnlyText": "Dalam alfa ini ia hanya mengarah simulator. Drone sebenar baca sahaja: ia boleh melihatnya, tetapi tidak menerbangkannya."
 }

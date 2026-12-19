@@ -179,5 +179,7 @@
       "action": "Aksi",
       "other": "Lainnya"
     }
-  }
+  },
+  "simOnlyBadge": "Hanya simulator",
+  "simOnlyText": "Di alfa ini plugin hanya memerintah simulator. Drone sungguhan hanya-baca: bisa dilihat, tetapi tidak diterbangkan."
 }

@@ -22,6 +22,7 @@ import {
   remove,
   rollback,
   setEnabled,
+  SIM_ONLY,
   sideload,
   sortedPerms,
   usePlugins,
@@ -78,8 +79,8 @@ function Card({ l, on, pick }: { l: Listing; on: boolean; pick: () => void }) {
       </div>
       <div className="text-[11px] text-muted leading-snug line-clamp-2 min-h-[29px]">{pluginDescription(m)}</div>
       <div className="flex items-center gap-1.5 text-[10px] text-dim min-w-0">
-        <span className="rounded border border-line px-1.5 h-4 inline-flex items-center">{t(`plugins.cat.${m.category}`)}</span>
-        {flies(m) && <FliesBadge small />}
+        {/* A plugin that flies shows that instead of its category: the card has room for one. */}
+        {flies(m) ? <FliesBadge small /> : <span className="rounded border border-line px-1.5 h-4 inline-flex items-center">{t(`plugins.cat.${m.category}`)}</span>}
         <span className="flex-1" />
         {l.blocked ? (
           <span className="text-bad font-semibold">{t("plugins.blocked")}</span>
@@ -114,9 +115,12 @@ function Detail({ l }: { l: Listing }) {
         </div>
       </div>
       {flies(m) && (
-        <div className="flex items-start gap-2">
+        <div className="flex flex-col items-start gap-1">
           <FliesBadge />
-          <span className="text-[11px] text-muted leading-snug">{t("plugins.fliesNote")}</span>
+          <span className="text-[11px] text-muted leading-snug">
+            {t("plugins.fliesNote")}
+            {SIM_ONLY && <span className="block mt-0.5 text-warn font-semibold" data-testid="sim-only-note">{t("plugins.simOnlyText")}</span>}
+          </span>
         </div>
       )}
       <div className="flex flex-wrap gap-1.5">

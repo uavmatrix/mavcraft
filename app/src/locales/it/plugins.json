@@ -179,5 +179,7 @@
       "action": "Azione",
       "other": "Altro"
     }
-  }
+  },
+  "simOnlyBadge": "Solo simulatori",
+  "simOnlyText": "In questa alpha comanda solo simulatori. I droni reali sono in sola lettura: può vederli, ma non farli volare."
 }

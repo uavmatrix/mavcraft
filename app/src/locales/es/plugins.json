@@ -179,5 +179,7 @@
       "action": "Acción",
       "other": "Otro"
     }
-  }
+  },
+  "simOnlyBadge": "Solo simuladores",
+  "simOnlyText": "En esta alfa solo da órdenes a simuladores. Los drones reales son de solo lectura: puede verlos, pero no volarlos."
 }

@@ -258,6 +258,13 @@ export function pluginAdds(m: Manifest, lang = i18n.language): AddDef[] {
   return [...own, ...gadgets].sort((a, b) => rank(a) - rank(b));
 }
 
+/**
+ * Alpha: the command gate (mavcraft-agent) refuses every flight command to a
+ * vehicle that isn't a proven simulator, so plugins that fly only fly
+ * simulators. The Plugins page, install dialog and badges say so.
+ */
+export const SIM_ONLY = true;
+
 export const flies = (m: Manifest) => m.permissions.includes("flight.command");
 
 /** Permissions shown worst first. */

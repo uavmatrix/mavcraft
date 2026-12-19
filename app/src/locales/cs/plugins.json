@@ -179,5 +179,7 @@
       "action": "Akce",
       "other": "Jiné"
     }
-  }
+  },
+  "simOnlyBadge": "Jen simulátory",
+  "simOnlyText": "V této alfa verzi ovládá jen simulátory. Skutečné drony jsou jen pro čtení: vidí je, ale neřídí je."
 }
