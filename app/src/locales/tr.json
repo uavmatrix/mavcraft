@@ -5352,6 +5352,7 @@
       "ekf": "EKF ve titreşim",
       "link": "Bağlantı ve radyo",
       "system": "Sistem",
+      "plugin": "Eklenti değerleri",
       "mavlink": "Diğer MAVLink"
     },
     "f": {

@@ -18,6 +18,7 @@ import { live, useApp } from "./store";
 import { useFleet, vehicleName } from "./fleet";
 import { useUnits } from "./units";
 import { installedOf, pluginName, usePlugins, type Manifest, type Permission } from "./plugins";
+import { deviceValues } from "./pluginDrivers";
 
 export const API = 1;
 
@@ -152,7 +153,7 @@ function tick() {
   for (const f of frames) {
     if (!f.subs.size || !allowed(f.ctx.pluginId, "telemetry.read")) continue;
     const all = [...new Set([...f.subs.values()].flat())];
-    post(f, { ev: "telemetry", data: { vehicle, values: values(all) } });
+    post(f, { ev: "telemetry", data: { vehicle, values: values(all), devices: deviceValues() } });
   }
 }
 

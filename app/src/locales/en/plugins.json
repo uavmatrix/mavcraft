@@ -111,6 +111,10 @@
     "ui_replace": {
       "title": "Replace built-in views",
       "what": "can show its own page instead of {{list}}, only after you turn it on; a bar always takes you back"
+    },
+    "device_port": {
+      "title": "Use a device port",
+      "what": "only the {{list}} you pick on its page; no drones, files or internet"
     }
   },
   "info": {
@@ -125,7 +129,8 @@
   "kind": {
     "ui": "Gadgets and pages in a sandbox",
     "pack": "Data only, nothing runs",
-    "native": "Built into {{appName}}"
+    "native": "Built into {{appName}}",
+    "driver": "Device driver: runs sandboxed on one port you pick"
   },
   "veh": {
     "copter": "Copter",
@@ -202,7 +207,8 @@
       "checklist": "Preflight checklist",
       "script": "Lua script",
       "other": "Other",
-      "replace": "Replaces a view"
+      "replace": "Replaces a view",
+      "value": "Value"
     }
   },
   "simOnlyBadge": "Simulators only",
@@ -276,5 +282,46 @@
     "allOffAsk": "Turn every plugin off?",
     "allOffYes": "Turn all off",
     "cancel": "Cancel"
+  },
+  "driver": {
+    "title": "Device port",
+    "portKind": {
+      "serial": "Reads a device on a serial port of this computer.",
+      "udp": "Talks to a device over UDP: a local port to listen on, or the device's host:port.",
+      "tcp": "Connects to a device over TCP at host:port."
+    },
+    "portName": {
+      "serial": "serial port",
+      "udp": "UDP socket",
+      "tcp": "TCP connection"
+    },
+    "pickPort": "Pick a port…",
+    "refreshPorts": "Look for ports again",
+    "baud": "Speed (baud)",
+    "start": "Start",
+    "stop": "Stop",
+    "state": {
+      "stopped": "Stopped",
+      "starting": "Starting…",
+      "running": "Running · {{rate}} values/s",
+      "retrying": "Stopped with an error · tries again in {{s}} s (try {{n}} of 3)",
+      "failed": "Stopped after 3 tries"
+    },
+    "held": {
+      "off": "Waiting: turn the plugin on (plugins are off in safe start)",
+      "notDriver": "Waiting: this plugin has no driver",
+      "notGranted": "Waiting: agree to its new permissions first",
+      "unverified": "Paused: unverified plugins run only with simulators, the demo or a replay",
+      "noPort": "Pick a port first",
+      "portInUse": "Paused: a drone link uses this port",
+      "desktop": "Drivers run on desktop computers only"
+    },
+    "lastError": "Last error: {{error}}",
+    "failedHelp": "It stays stopped. Check the device and the port, then press Start.",
+    "log": "Driver log",
+    "sandbox": "The driver runs in a sandbox in {{appName}} with limited CPU and memory. It gets only this port: no drones, flight commands, files or internet.",
+    "desktopOnly": "Drivers run on desktop computers only.",
+    "valueLabel": "{{name}} ({{plugin}})",
+    "pickerGroup": "Plugin values"
   }
 }

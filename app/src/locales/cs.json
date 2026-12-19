@@ -5464,6 +5464,7 @@
       "ekf": "EKF a vibrace",
       "link": "Spojení a rádio",
       "system": "Systém",
+      "plugin": "Hodnoty pluginů",
       "mavlink": "Ostatní MAVLink"
     },
     "f": {

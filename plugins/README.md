@@ -7,6 +7,7 @@ repository's CI against the current host API.
 | Folder | Plugin | Kind |
 | --- | --- | --- |
 | `mcp/` | Agent MCP: a local Model Context Protocol server that lets AI agents read the fleet and fly simulators through the command gate (`crates/mavcraft-agent`). | native |
+| `example-line-sensor/` | Example driver in Rust (WebAssembly): reads `DIST,<metres>` lines from a serial sensor and publishes the distance. Build with `./build.sh`; load it with Plugins › Load from folder. | driver |
 
 A native plugin is compiled into MavCraft and turned on and off from the
 Plugins page like any other; its `plugin.toml` is what the Plugins page and

@@ -6,7 +6,7 @@
 import type { ComponentType } from "react";
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
-import { FileCode2, Gauge, LayoutPanelTop, ListChecks, ListTree, Map as MapIcon, MonitorCog, MousePointerClick, Palette, Plug, Replace, Server, Settings2, SquareMenu, type LucideIcon } from "lucide-react";
+import { Activity, FileCode2, Gauge, LayoutPanelTop, ListChecks, ListTree, Map as MapIcon, MonitorCog, MousePointerClick, Palette, Plug, Replace, Server, Settings2, SquareMenu, type LucideIcon } from "lucide-react";
 import { goView } from "../lib/calCancel";
 import { SURFACE } from "../lib/gadgetBoard";
 import { anyArmed, commandPlaces, gadgetName, MCP_ID, pluginAdds, pluginName, unverifiedMayRun, usePlugins, type AddDef, type AddKind, type Manifest } from "../lib/plugins";
@@ -43,6 +43,7 @@ const ICON: Record<AddKind, LucideIcon> = {
   checklist: ListChecks,
   script: FileCode2,
   replace: Replace,
+  value: Activity,
   other: Plug,
 };
 

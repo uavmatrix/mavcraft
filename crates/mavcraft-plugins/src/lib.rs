@@ -9,12 +9,16 @@
 //! their on/off state and the pilot's consent in the app data folder
 //! ([`store`]).
 //!
-//! Three kinds: a *pack* is data only; a *UI plugin* is HTML and JavaScript
+//! Four kinds: a *pack* is data only; a *UI plugin* is HTML and JavaScript
 //! that runs in a sandboxed frame and talks to MavCraft only through a
 //! message broker; a *native* plugin is built into MavCraft (our own, such as
-//! the agent MCP) and is turned on and off like the others. Flight commands
-//! from any plugin go through MavCraft's command gate (`mavcraft-agent`).
+//! the agent MCP) and is turned on and off like the others; a *driver* is
+//! WebAssembly that reads one device on the port the pilot assigns, in an
+//! interpreter with fuel and memory limits ([`driver`]). Flight commands
+//! from any plugin go through MavCraft's command gate (`mavcraft-agent`);
+//! drivers get none.
 
+pub mod driver;
 pub mod manifest;
 pub mod package;
 pub mod perms;

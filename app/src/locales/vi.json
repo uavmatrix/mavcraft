@@ -5327,6 +5327,7 @@
       "ekf": "EKF và rung động",
       "link": "Kết nối và radio",
       "system": "Hệ thống",
+      "plugin": "Giá trị plugin",
       "mavlink": "MAVLink khác"
     },
     "f": {

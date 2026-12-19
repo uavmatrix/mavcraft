@@ -111,6 +111,10 @@
     "ui_replace": {
       "title": "替换内置视图",
       "what": "仅在您开启后，可以显示自己的页面来代替{{list}}；顶部栏始终可以让您返回"
+    },
+    "device_port": {
+      "title": "使用设备端口",
+      "what": "仅限您在其页面上选择的{{list}}；不能访问无人机、文件或互联网"
     }
   },
   "info": {
@@ -125,7 +129,8 @@
   "kind": {
     "ui": "沙盒中的小工具和页面",
     "pack": "仅数据，不运行任何程序",
-    "native": "内置于 {{appName}}"
+    "native": "内置于 {{appName}}",
+    "driver": "设备驱动：在您选择的一个端口上以沙盒方式运行"
   },
   "veh": {
     "copter": "多旋翼",
@@ -202,7 +207,8 @@
       "checklist": "起飞前检查单",
       "script": "Lua 脚本",
       "other": "其他",
-      "replace": "替换视图"
+      "replace": "替换视图",
+      "value": "数值"
     }
   },
   "simOnlyBadge": "仅限模拟器",
@@ -273,5 +279,46 @@
     "allOffAsk": "关闭所有插件？",
     "allOffYes": "全部关闭",
     "cancel": "取消"
+  },
+  "driver": {
+    "title": "设备端口",
+    "portKind": {
+      "serial": "读取本机串口上的设备。",
+      "udp": "通过 UDP 与设备通信：要监听的本地端口，或设备的 host:port。",
+      "tcp": "通过 TCP 连接到 host:port 上的设备。"
+    },
+    "portName": {
+      "serial": "串口",
+      "udp": "UDP 套接字",
+      "tcp": "TCP 连接"
+    },
+    "pickPort": "选择端口…",
+    "refreshPorts": "重新查找端口",
+    "baud": "速率（波特）",
+    "start": "启动",
+    "stop": "停止",
+    "state": {
+      "stopped": "已停止",
+      "starting": "正在启动…",
+      "running": "运行中 · 每秒 {{rate}} 个值",
+      "retrying": "因错误停止 · {{s}} 秒后重试（第 {{n}}/3 次）",
+      "failed": "尝试 3 次后已停止"
+    },
+    "held": {
+      "off": "等待中：请打开插件（安全启动时插件均关闭）",
+      "notDriver": "等待中：此插件没有驱动",
+      "notGranted": "等待中：请先同意其新权限",
+      "unverified": "已暂停：未验证的插件只能配合模拟器、演示或回放运行",
+      "noPort": "请先选择端口",
+      "portInUse": "已暂停：无人机链路正在使用此端口",
+      "desktop": "驱动只能在桌面电脑上运行"
+    },
+    "lastError": "最近的错误：{{error}}",
+    "failedHelp": "它将保持停止。请检查设备和端口，然后按启动。",
+    "log": "驱动日志",
+    "sandbox": "驱动在 {{appName}} 内的沙盒中运行，CPU 和内存受限。它只能使用此端口：无法访问无人机、飞行指令、文件或互联网。",
+    "desktopOnly": "驱动只能在桌面电脑上运行。",
+    "valueLabel": "{{name}}（{{plugin}}）",
+    "pickerGroup": "插件数值"
   }
 }

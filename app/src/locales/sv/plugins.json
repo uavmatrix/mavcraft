@@ -111,6 +111,10 @@
     "ui_replace": {
       "title": "Ersätta inbyggda vyer",
       "what": "kan visa en egen sida i stället för {{list}}, först när du slår på det; en list tar dig alltid tillbaka"
+    },
+    "device_port": {
+      "title": "Använda en enhetsport",
+      "what": "bara den {{list}} du väljer på dess sida; inga drönare, filer eller internet"
     }
   },
   "info": {
@@ -125,7 +129,8 @@
   "kind": {
     "ui": "Gadgets och sidor i en sandlåda",
     "pack": "Bara data, inget körs",
-    "native": "Inbyggd i {{appName}}"
+    "native": "Inbyggd i {{appName}}",
+    "driver": "Enhetsdrivrutin: körs i en sandlåda på en port du väljer"
   },
   "veh": {
     "copter": "Kopter",
@@ -202,7 +207,8 @@
       "checklist": "Förflygningschecklista",
       "script": "Lua-skript",
       "other": "Övrigt",
-      "replace": "Ersätter en vy"
+      "replace": "Ersätter en vy",
+      "value": "Värde"
     }
   },
   "simOnlyBadge": "Bara simulatorer",
@@ -276,5 +282,46 @@
     "allOffAsk": "Stänga av alla tillägg?",
     "allOffYes": "Stäng av alla",
     "cancel": "Avbryt"
+  },
+  "driver": {
+    "title": "Enhetsport",
+    "portKind": {
+      "serial": "Läser en enhet på en seriell port på den här datorn.",
+      "udp": "Pratar med en enhet över UDP: en lokal port att lyssna på, eller enhetens host:port.",
+      "tcp": "Ansluter till en enhet över TCP på host:port."
+    },
+    "portName": {
+      "serial": "seriella port",
+      "udp": "UDP-socket",
+      "tcp": "TCP-anslutning"
+    },
+    "pickPort": "Välj en port…",
+    "refreshPorts": "Sök efter portar igen",
+    "baud": "Hastighet (baud)",
+    "start": "Starta",
+    "stop": "Stoppa",
+    "state": {
+      "stopped": "Stoppad",
+      "starting": "Startar…",
+      "running": "Körs · {{rate}} värden/s",
+      "retrying": "Stoppad med ett fel · försöker igen om {{s}} s (försök {{n}} av 3)",
+      "failed": "Stoppad efter 3 försök"
+    },
+    "held": {
+      "off": "Väntar: slå på pluginet (plugins är av vid säker start)",
+      "notDriver": "Väntar: det här pluginet har ingen drivrutin",
+      "notGranted": "Väntar: godkänn först dess nya behörigheter",
+      "unverified": "Pausad: overifierade plugins körs bara med simulatorer, demon eller en uppspelning",
+      "noPort": "Välj en port först",
+      "portInUse": "Pausad: en drönarlänk använder den här porten",
+      "desktop": "Drivrutiner körs bara på stationära datorer"
+    },
+    "lastError": "Senaste fel: {{error}}",
+    "failedHelp": "Den förblir stoppad. Kontrollera enheten och porten och tryck sedan på Starta.",
+    "log": "Drivrutinslogg",
+    "sandbox": "Drivrutinen körs i en sandlåda i {{appName}} med begränsad CPU och minne. Den får bara den här porten: inga drönare, flygkommandon, filer eller internet.",
+    "desktopOnly": "Drivrutiner körs bara på stationära datorer.",
+    "valueLabel": "{{name}} ({{plugin}})",
+    "pickerGroup": "Pluginvärden"
   }
 }

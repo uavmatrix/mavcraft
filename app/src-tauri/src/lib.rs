@@ -48,6 +48,7 @@ mod missions;
 mod msp;
 mod notch;
 mod open_files;
+mod plugin_drivers;
 mod plugins;
 mod review;
 mod rtk;
@@ -563,7 +564,10 @@ fn subscribe_telemetry(
 /// Every message type the vehicle sends with its numeric fields (gadget picker).
 #[tauri::command]
 fn mav_fields(state: State<'_, AppState>) -> Vec<mavcraft_core::livefields::MsgFields> {
-    state.gcs.field_catalog()
+    let mut v = state.gcs.field_catalog();
+    // Values of driver plugins, as `PLUGIN#<plugin>/<value>`.
+    v.extend(plugin_drivers::catalog());
+    v
 }
 
 /// Capture every value of these `MESSAGE.field` keys for the tuning graph
@@ -586,7 +590,13 @@ fn scope_drain(state: State<'_, AppState>) -> mavcraft_core::livefields::ScopeDa
 /// Current values of `MESSAGE.field` keys, for gadgets (null when missing).
 #[tauri::command]
 fn mav_values(state: State<'_, AppState>, keys: Vec<String>) -> Vec<Option<f64>> {
-    state.gcs.field_values(&keys)
+    let mut v = state.gcs.field_values(&keys);
+    for (k, x) in keys.iter().zip(v.iter_mut()) {
+        if k.starts_with(plugin_drivers::KEY_PREFIX) {
+            *x = plugin_drivers::value_of(k);
+        }
+    }
+    v
 }
 
 #[tauri::command]
@@ -2397,6 +2407,7 @@ pub fn run() {
                 let _ = emitter.emit("core", e);
             }));
             plugins::init(app.handle());
+            plugin_drivers::init(app.handle());
             agent::init(app.handle(), gcs.clone());
             let telemetry_channel: TelemetryChannels = Default::default();
             let fleet_channel: FleetChannels = Default::default();
@@ -2934,6 +2945,10 @@ pub fn run() {
             plugins::plugins_rollback,
             plugins::plugins_sideload,
             plugins::plugin_content,
+            plugin_drivers::plugin_drivers_status,
+            plugin_drivers::plugin_driver_assign,
+            plugin_drivers::plugin_driver_start,
+            plugin_drivers::plugin_driver_stop,
             plugins::plugin_fetch,
             plugins::plugin_storage,
             ai_logs::ai_log_digest,

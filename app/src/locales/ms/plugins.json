@@ -111,6 +111,10 @@
     "ui_replace": {
       "title": "Gantikan paparan terbina dalam",
       "what": "boleh menunjukkan halamannya sendiri sebagai ganti {{list}}, hanya selepas anda menghidupkannya; satu bar sentiasa membawa anda kembali"
+    },
+    "device_port": {
+      "title": "Menggunakan port peranti",
+      "what": "hanya {{list}} yang anda pilih pada halamannya; tiada dron, fail atau internet"
     }
   },
   "info": {
@@ -125,7 +129,8 @@
   "kind": {
     "ui": "Gajet dan halaman dalam kotak pasir",
     "pack": "Data sahaja, tiada apa yang berjalan",
-    "native": "Terbina dalam {{appName}}"
+    "native": "Terbina dalam {{appName}}",
+    "driver": "Pemacu peranti: berjalan dalam kotak pasir pada satu port yang anda pilih"
   },
   "veh": {
     "copter": "Multirotor",
@@ -202,7 +207,8 @@
       "checklist": "Senarai semak pra-penerbangan",
       "script": "Skrip Lua",
       "other": "Lain-lain",
-      "replace": "Menggantikan paparan"
+      "replace": "Menggantikan paparan",
+      "value": "Nilai"
     }
   },
   "simOnlyBadge": "Simulator sahaja",
@@ -273,5 +279,46 @@
     "allOffAsk": "Matikan semua plugin?",
     "allOffYes": "Matikan semua",
     "cancel": "Batal"
+  },
+  "driver": {
+    "title": "Port peranti",
+    "portKind": {
+      "serial": "Membaca peranti pada port bersiri komputer ini.",
+      "udp": "Berhubung dengan peranti melalui UDP: port tempatan untuk didengar, atau host:port peranti.",
+      "tcp": "Menyambung ke peranti melalui TCP di host:port."
+    },
+    "portName": {
+      "serial": "port bersiri",
+      "udp": "soket UDP",
+      "tcp": "sambungan TCP"
+    },
+    "pickPort": "Pilih port…",
+    "refreshPorts": "Cari port semula",
+    "baud": "Kelajuan (baud)",
+    "start": "Mula",
+    "stop": "Henti",
+    "state": {
+      "stopped": "Dihentikan",
+      "starting": "Bermula…",
+      "running": "Berjalan · {{rate}} nilai/s",
+      "retrying": "Berhenti kerana ralat · cuba lagi dalam {{s}} s (cubaan {{n}} daripada 3)",
+      "failed": "Dihentikan selepas 3 cubaan"
+    },
+    "held": {
+      "off": "Menunggu: hidupkan pemalam (pemalam dimatikan dalam mula selamat)",
+      "notDriver": "Menunggu: pemalam ini tiada pemacu",
+      "notGranted": "Menunggu: setuju dahulu dengan kebenaran barunya",
+      "unverified": "Dijeda: pemalam yang belum disahkan hanya berjalan dengan simulator, demo atau main semula",
+      "noPort": "Pilih port dahulu",
+      "portInUse": "Dijeda: pautan dron menggunakan port ini",
+      "desktop": "Pemacu hanya berjalan pada komputer meja"
+    },
+    "lastError": "Ralat terakhir: {{error}}",
+    "failedHelp": "Ia kekal berhenti. Semak peranti dan port, kemudian tekan Mula.",
+    "log": "Log pemacu",
+    "sandbox": "Pemacu berjalan dalam kotak pasir di dalam {{appName}} dengan CPU dan memori terhad. Ia hanya mendapat port ini: tiada dron, arahan penerbangan, fail atau internet.",
+    "desktopOnly": "Pemacu hanya berjalan pada komputer meja.",
+    "valueLabel": "{{name}} ({{plugin}})",
+    "pickerGroup": "Nilai pemalam"
   }
 }

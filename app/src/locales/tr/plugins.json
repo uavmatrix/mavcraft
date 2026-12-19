@@ -111,6 +111,10 @@
     "ui_replace": {
       "title": "Yerleşik görünümleri değiştir",
       "what": "{{list}} yerine kendi sayfasını gösterebilir, yalnızca siz açtıktan sonra; bir çubuk sizi her zaman geri götürür"
+    },
+    "device_port": {
+      "title": "Bir cihaz bağlantı noktası kullanma",
+      "what": "yalnızca sayfasında seçtiğiniz {{list}}; drone, dosya veya internet yok"
     }
   },
   "info": {
@@ -125,7 +129,8 @@
   "kind": {
     "ui": "Sanal alanda gadget'lar ve sayfalar",
     "pack": "Yalnızca veri, hiçbir şey çalışmaz",
-    "native": "{{appName}} içinde yerleşik"
+    "native": "{{appName}} içinde yerleşik",
+    "driver": "Cihaz sürücüsü: seçtiğiniz tek bir bağlantı noktasında korumalı alanda çalışır"
   },
   "veh": {
     "copter": "Çok rotorlu",
@@ -202,7 +207,8 @@
       "checklist": "Uçuş öncesi kontrol listesi",
       "script": "Lua betiği",
       "other": "Diğer",
-      "replace": "Bir görünümü değiştirir"
+      "replace": "Bir görünümü değiştirir",
+      "value": "Değer"
     }
   },
   "simOnlyBadge": "Yalnızca simülatörler",
@@ -276,5 +282,46 @@
     "allOffAsk": "Tüm eklentiler kapatılsın mı?",
     "allOffYes": "Tümünü kapat",
     "cancel": "İptal"
+  },
+  "driver": {
+    "title": "Cihaz bağlantı noktası",
+    "portKind": {
+      "serial": "Bu bilgisayarın bir seri bağlantı noktasındaki cihazı okur.",
+      "udp": "Bir cihazla UDP üzerinden konuşur: dinlenecek yerel bir bağlantı noktası veya cihazın host:port adresi.",
+      "tcp": "Bir cihaza host:port adresinde TCP ile bağlanır."
+    },
+    "portName": {
+      "serial": "seri bağlantı noktası",
+      "udp": "UDP soketi",
+      "tcp": "TCP bağlantısı"
+    },
+    "pickPort": "Bağlantı noktası seçin…",
+    "refreshPorts": "Bağlantı noktalarını yeniden ara",
+    "baud": "Hız (baud)",
+    "start": "Başlat",
+    "stop": "Durdur",
+    "state": {
+      "stopped": "Durduruldu",
+      "starting": "Başlatılıyor…",
+      "running": "Çalışıyor · {{rate}} değer/sn",
+      "retrying": "Bir hatayla durdu · {{s}} sn sonra yeniden denenecek ({{n}}/3. deneme)",
+      "failed": "3 denemeden sonra durduruldu"
+    },
+    "held": {
+      "off": "Bekliyor: eklentiyi açın (güvenli başlatmada eklentiler kapalıdır)",
+      "notDriver": "Bekliyor: bu eklentinin sürücüsü yok",
+      "notGranted": "Bekliyor: önce yeni izinlerini onaylayın",
+      "unverified": "Duraklatıldı: doğrulanmamış eklentiler yalnızca simülatörler, demo veya bir oynatmayla çalışır",
+      "noPort": "Önce bir bağlantı noktası seçin",
+      "portInUse": "Duraklatıldı: bu bağlantı noktasını bir drone bağlantısı kullanıyor",
+      "desktop": "Sürücüler yalnızca masaüstü bilgisayarlarda çalışır"
+    },
+    "lastError": "Son hata: {{error}}",
+    "failedHelp": "Durmuş olarak kalır. Cihazı ve bağlantı noktasını kontrol edip Başlat'a basın.",
+    "log": "Sürücü günlüğü",
+    "sandbox": "Sürücü, {{appName}} içinde sınırlı işlemci ve bellekle korumalı alanda çalışır. Yalnızca bu bağlantı noktasını alır: drone, uçuş komutu, dosya veya internet yok.",
+    "desktopOnly": "Sürücüler yalnızca masaüstü bilgisayarlarda çalışır.",
+    "valueLabel": "{{name}} ({{plugin}})",
+    "pickerGroup": "Eklenti değerleri"
   }
 }

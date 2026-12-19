@@ -5327,6 +5327,7 @@
       "ekf": "EKF と振動",
       "link": "リンクと無線",
       "system": "システム",
+      "plugin": "プラグインの値",
       "mavlink": "その他の MAVLink"
     },
     "f": {

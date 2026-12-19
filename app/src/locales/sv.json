@@ -5350,6 +5350,7 @@
       "ekf": "EKF och vibration",
       "link": "Länk och radio",
       "system": "System",
+      "plugin": "Pluginvärden",
       "mavlink": "Övrig MAVLink"
     },
     "f": {

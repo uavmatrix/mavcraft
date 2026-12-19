@@ -10,13 +10,13 @@ import { useApp } from "./store";
 import { useFleet } from "./fleet";
 import { POPOUT } from "./popout";
 
-export type Permission = "telemetry.read" | "gadget" | "notify" | "storage" | "net" | "service" | "params.propose" | "mission.propose" | "ui.replace" | "local.server" | "vehicle.scripts" | "flight.command";
+export type Permission = "telemetry.read" | "gadget" | "notify" | "storage" | "net" | "service" | "params.propose" | "mission.propose" | "ui.replace" | "local.server" | "device.port" | "vehicle.scripts" | "flight.command";
 export type Risk = "low" | "medium" | "high";
-export type PluginKind = "pack" | "ui" | "native";
+export type PluginKind = "pack" | "ui" | "native" | "driver";
 export type Section = "official" | "community";
 export type Source = "builtin" | "registry" | "sideload";
 
-export const PERMISSIONS: Permission[] = ["telemetry.read", "gadget", "notify", "storage", "net", "service", "params.propose", "mission.propose", "ui.replace", "local.server", "vehicle.scripts", "flight.command"];
+export const PERMISSIONS: Permission[] = ["telemetry.read", "gadget", "notify", "storage", "net", "service", "params.propose", "mission.propose", "ui.replace", "local.server", "device.port", "vehicle.scripts", "flight.command"];
 export const RISK: Record<Permission, Risk> = {
   "telemetry.read": "low",
   gadget: "low",
@@ -28,6 +28,7 @@ export const RISK: Record<Permission, Risk> = {
   "mission.propose": "medium",
   "ui.replace": "medium",
   "local.server": "medium",
+  "device.port": "high",
   "vehicle.scripts": "high",
   "flight.command": "high",
 };
@@ -43,7 +44,7 @@ export interface GadgetDef {
 }
 
 /** Kinds of things a plugin can say it adds (`[[adds]]` in plugin.toml). */
-export const ADD_KINDS = ["settings", "gadget", "chip", "menu", "view", "map", "server", "action", "theme", "hud", "checklist", "script", "replace", "other"] as const;
+export const ADD_KINDS = ["settings", "gadget", "chip", "menu", "view", "map", "server", "action", "theme", "hud", "checklist", "script", "replace", "value", "other"] as const;
 export type AddKind = (typeof ADD_KINDS)[number];
 
 /** One thing a plugin adds to the app; `open` is where its link goes (checked by the core). */
@@ -120,6 +121,23 @@ export interface ScriptDef {
   vehicles: string[];
 }
 
+/** What a driver talks over (`[driver] port`). */
+export type DriverPort = "serial" | "udp" | "tcp";
+/** One value a driver publishes (`[driver] values`). */
+export interface DriverValue {
+  id: string;
+  name: string;
+  unit?: string | null;
+  kind: "float" | "int" | "text";
+}
+/** `[driver]`: WebAssembly in the core, on the one port the pilot assigns. */
+export interface DriverDef {
+  wasm: string;
+  port: DriverPort;
+  baud?: number | null;
+  values: DriverValue[];
+}
+
 export interface Translation {
   name?: string | null;
   description?: string | null;
@@ -128,6 +146,7 @@ export interface Translation {
   commands?: Record<string, string>;
   contents?: Record<string, string>;
   checklists?: Record<string, string[]>;
+  values?: Record<string, string>;
 }
 
 export interface Manifest {
@@ -160,6 +179,8 @@ export interface Manifest {
   map_layers?: MapLayerDef[];
   checklists?: ChecklistDef[];
   scripts?: ScriptDef[];
+  /** Drivers only; missing in lists from before drivers existed. */
+  driver?: DriverDef | null;
   vehicles: string[];
   firmware: string[];
   i18n: Record<string, Translation>;
@@ -347,6 +368,11 @@ export function replaceName(m: Manifest, r: ReplaceDef, lang = i18n.language): s
   const g = m.gadgets.find((x) => x.id === r.gadget);
   return g ? gadgetName(m, g, lang) : pluginName(m, lang);
 }
+/** A driver value's name in MavCraft's language. */
+export function driverValueName(m: Manifest, v: DriverValue, lang = i18n.language): string {
+  for (const x of tr(m, lang)) if (x.values?.[v.id]) return x.values[v.id];
+  return v.name;
+}
 /** A command's name in MavCraft's language. */
 export function commandName(m: Manifest, c: CommandDef, lang = i18n.language): string {
   for (const x of tr(m, lang)) if (x.commands?.[c.id]) return x.commands[c.id];
@@ -402,8 +428,10 @@ export function pluginAdds(m: Manifest, lang = i18n.language): AddDef[] {
       .join(" · "),
   }));
   const replaces: AddDef[] = (m.replaces ?? []).map((r) => ({ id: `replace:${r.view}`, kind: "replace", name: replaceName(m, r, lang), open: `view:${r.view}` }));
-  const rank = (a: AddDef) => (a.kind === "settings" ? 0 : a.kind === "gadget" ? 1 : a.kind === "replace" ? 2 : 3);
-  return [...own, ...gadgets, ...replaces, ...commands, ...contents].sort((a, b) => rank(a) - rank(b));
+  // A driver's values: numbers show in Status and gadgets, text on this page only.
+  const values: AddDef[] = (m.driver?.values ?? []).map((v) => ({ id: `value:${v.id}`, kind: "value", name: driverValueName(m, v, lang), open: v.kind === "text" ? null : "drawer:status" }));
+  const rank = (a: AddDef) => (a.kind === "settings" ? 0 : a.kind === "gadget" ? 1 : a.kind === "replace" ? 2 : a.kind === "value" ? 3 : 4);
+  return [...own, ...gadgets, ...replaces, ...values, ...commands, ...contents].sort((a, b) => rank(a) - rank(b));
 }
 
 /**
@@ -535,6 +563,8 @@ let started = false;
 export function startPlugins() {
   if (started || !inTauri) return;
   started = true;
+  // Driver plugins' state and the names of their values (imported late: it imports this module).
+  void import("./pluginDrivers").then((d) => d.startDrivers());
   void refreshPlugins().then(() => refreshIndex(false));
   void import("@tauri-apps/api/event").then(({ listen }) =>
     listen("plugins-changed", () => {

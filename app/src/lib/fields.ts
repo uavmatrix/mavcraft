@@ -5,6 +5,7 @@ import type { Telemetry } from "./core";
 import { fixed, prefs, toDisplay, unitOf, type Dim } from "./units";
 import { STATUS_FIELDS, knownMav } from "./status";
 import { wrap360 } from "./angles";
+import { DRIVER_MSG } from "./driverKeys";
 
 export interface Field {
   key: string;
@@ -127,7 +128,8 @@ export function field(k: string): Field {
   const m: Field = known
     ? { min: 0, max: 100, bad: "none", ...known, key: k, get: () => scaleRaw(known, mavValues.get(k) ?? NaN) }
     : { key: k, unit: "", decimals: -1, min: 0, max: 100, bad: "none", get: () => mavValues.get(k) ?? NaN };
-  BY_KEY.set(k, m);
+  // A driver value's name comes with the plugin list: not kept until it has one.
+  if (!k.startsWith(`${MAV}${DRIVER_MSG}`) || m.label) BY_KEY.set(k, m);
   return shown(m);
 }
 

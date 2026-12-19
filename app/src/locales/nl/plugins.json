@@ -111,6 +111,10 @@
     "ui_replace": {
       "title": "Ingebouwde weergaven vervangen",
       "what": "kan een eigen pagina tonen in plaats van {{list}}, pas als u dat aanzet; een balk brengt u altijd terug"
+    },
+    "device_port": {
+      "title": "Een apparaatpoort gebruiken",
+      "what": "alleen de {{list}} die u op de pagina kiest; geen drones, bestanden of internet"
     }
   },
   "info": {
@@ -125,7 +129,8 @@
   "kind": {
     "ui": "Gadgets en pagina's in een sandbox",
     "pack": "Alleen data, er draait niets",
-    "native": "Ingebouwd in {{appName}}"
+    "native": "Ingebouwd in {{appName}}",
+    "driver": "Apparaatstuurprogramma: draait in een sandbox op één poort die u kiest"
   },
   "veh": {
     "copter": "Multicopter",
@@ -202,7 +207,8 @@
       "checklist": "Preflight-checklist",
       "script": "Lua-script",
       "other": "Overig",
-      "replace": "Vervangt een weergave"
+      "replace": "Vervangt een weergave",
+      "value": "Waarde"
     }
   },
   "simOnlyBadge": "Alleen simulators",
@@ -276,5 +282,46 @@
     "allOffAsk": "Alle plug-ins uitzetten?",
     "allOffYes": "Alles uit",
     "cancel": "Annuleren"
+  },
+  "driver": {
+    "title": "Apparaatpoort",
+    "portKind": {
+      "serial": "Leest een apparaat op een seriële poort van deze computer.",
+      "udp": "Praat via UDP met een apparaat: een lokale poort om op te luisteren, of host:poort van het apparaat.",
+      "tcp": "Maakt via TCP verbinding met een apparaat op host:poort."
+    },
+    "portName": {
+      "serial": "seriële poort",
+      "udp": "UDP-socket",
+      "tcp": "TCP-verbinding"
+    },
+    "pickPort": "Kies een poort…",
+    "refreshPorts": "Opnieuw naar poorten zoeken",
+    "baud": "Snelheid (baud)",
+    "start": "Starten",
+    "stop": "Stoppen",
+    "state": {
+      "stopped": "Gestopt",
+      "starting": "Starten…",
+      "running": "Actief · {{rate}} waarden/s",
+      "retrying": "Gestopt met een fout · probeert opnieuw over {{s}} s (poging {{n}} van 3)",
+      "failed": "Gestopt na 3 pogingen"
+    },
+    "held": {
+      "off": "Wacht: zet de plug-in aan (plug-ins staan uit bij veilig starten)",
+      "notDriver": "Wacht: deze plug-in heeft geen stuurprogramma",
+      "notGranted": "Wacht: ga eerst akkoord met de nieuwe rechten",
+      "unverified": "Gepauzeerd: niet-geverifieerde plug-ins draaien alleen met simulators, de demo of een herhaling",
+      "noPort": "Kies eerst een poort",
+      "portInUse": "Gepauzeerd: een droneverbinding gebruikt deze poort",
+      "desktop": "Stuurprogramma's draaien alleen op desktopcomputers"
+    },
+    "lastError": "Laatste fout: {{error}}",
+    "failedHelp": "Het blijft gestopt. Controleer het apparaat en de poort en druk dan op Starten.",
+    "log": "Logboek van het stuurprogramma",
+    "sandbox": "Het stuurprogramma draait in een sandbox in {{appName}} met beperkte CPU en geheugen. Het krijgt alleen deze poort: geen drones, vliegopdrachten, bestanden of internet.",
+    "desktopOnly": "Stuurprogramma's draaien alleen op desktopcomputers.",
+    "valueLabel": "{{name}} ({{plugin}})",
+    "pickerGroup": "Plug-inwaarden"
   }
 }

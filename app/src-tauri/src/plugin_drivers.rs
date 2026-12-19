@@ -1,0 +1,803 @@
+//! Driver plugins (`kind = "driver"`): WebAssembly from a plugin that reads
+//! one device and publishes named values. The runtime and its limits are in
+//! `mavcraft_plugins::driver`; this is the app's side:
+//!
+//! - the port the pilot assigns on the plugin's page (a serial port, a UDP
+//!   socket or a TCP connection), saved in `<app data>/plugins/drivers.json`
+//!   with whether it should run;
+//! - a thread per running driver: it opens that port, loads the module and
+//!   feeds it what the port sends; what it writes goes back to that port
+//!   only. It never gets MAVLink, the vehicle, files or another socket;
+//! - a supervisor that starts drivers that should run and may, stops them
+//!   the moment they may not (plugin off, blocked, "All plugins off", safe
+//!   start, an unverified sideload while a real drone is connected), and
+//!   retries a failed driver at most `driver::MAX_RETRIES` times before it
+//!   stays stopped with its error on its page;
+//! - its values: to the plugin page (`plugin-driver-values` events) and to
+//!   gadgets and Status as `PLUGIN#<plugin id>/<value id>` in the raw field
+//!   catalog (`mav_fields`, `mav_values`).
+//!
+//! Desktop only.
+
+use std::collections::{BTreeMap, HashMap, VecDeque};
+use std::io::{Read, Write};
+use std::net::{SocketAddr, TcpStream, ToSocketAddrs, UdpSocket};
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::{Duration, Instant};
+
+use mavcraft_plugins::driver::{self, Driver, DriverError, Output, Port, Value};
+use mavcraft_plugins::manifest::{Manifest, PortKind, BAUD_RANGE};
+use serde::{Deserialize, Serialize};
+use tauri::{AppHandle, Emitter, Manager};
+
+use crate::{io_err, CmdResult};
+
+/// Name prefix of driver values in the raw field catalog.
+pub const KEY_PREFIX: &str = "PLUGIN#";
+/// A value not heard for this long is shown as missing.
+const STALE: Duration = Duration::from_secs(10);
+/// How often the supervisor looks.
+const EVERY: Duration = Duration::from_millis(250);
+/// A session that ran this long without failing starts the retry count again.
+const HEALTHY: Duration = Duration::from_secs(60);
+const READ_WAIT: Duration = Duration::from_millis(50);
+const LOG_LINES: usize = 20;
+
+/// The port the pilot assigned to a driver, and whether it should run.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Assignment {
+    /// Serial: the port name (`/dev/ttyUSB0`, `COM3`). UDP: a local port to
+    /// listen on (`14600`) or the device's `host:port`. TCP: `host:port`.
+    #[serde(default)]
+    pub address: String,
+    /// Serial speed; none: the manifest's, else 115200.
+    #[serde(default)]
+    pub baud: Option<u32>,
+    /// Started by the pilot (and not stopped since).
+    #[serde(default)]
+    pub on: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum State {
+    Stopped,
+    Starting,
+    Running,
+    /// Stopped with an error; starts again after a pause.
+    Retrying,
+    /// Stopped with an error after its last retry; Start tries again.
+    Failed,
+    /// Should run but may not now (`held` says why).
+    Held,
+}
+
+/// What the plugin page shows.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Status {
+    pub id: String,
+    pub state: State,
+    pub assignment: Assignment,
+    pub error: Option<String>,
+    /// Why it is held: off, notDriver, notGranted, unverified, noPort,
+    /// portInUse, desktop.
+    pub held: Option<&'static str>,
+    /// Failed sessions in a row.
+    pub attempts: u32,
+    /// When it tries again (ms from now), while retrying.
+    pub retry_ms: Option<u64>,
+    /// Values published per second.
+    pub rate: f32,
+    pub values: BTreeMap<String, Value>,
+    pub logs: Vec<String>,
+}
+
+struct Worker {
+    stop: Arc<AtomicBool>,
+    /// Set by the thread when it ends.
+    done: Arc<Mutex<Option<Result<(), String>>>>,
+    started: Instant,
+}
+
+#[derive(Default)]
+struct Slot {
+    assignment: Assignment,
+    state: Option<State>,
+    error: Option<String>,
+    held: Option<&'static str>,
+    attempts: u32,
+    next_try: Option<Instant>,
+    worker: Option<Worker>,
+    values: BTreeMap<String, (Value, Instant)>,
+    logs: VecDeque<String>,
+    rate: f32,
+    published: u32,
+    window: Option<Instant>,
+    /// Values changed since the last event.
+    dirty: bool,
+}
+
+impl Slot {
+    fn status(&self, id: &str) -> Status {
+        let now = Instant::now();
+        Status {
+            id: id.to_string(),
+            state: self.state.unwrap_or(State::Stopped),
+            assignment: self.assignment.clone(),
+            error: self.error.clone(),
+            held: self.held,
+            attempts: self.attempts,
+            retry_ms: self
+                .next_try
+                .filter(|_| self.state == Some(State::Retrying))
+                .map(|t| t.saturating_duration_since(now).as_millis() as u64),
+            rate: self.rate,
+            values: self
+                .values
+                .iter()
+                .filter(|(_, (_, at))| now.duration_since(*at) < STALE)
+                .map(|(k, (v, _))| (k.clone(), v.clone()))
+                .collect(),
+            logs: self.logs.iter().cloned().collect(),
+        }
+    }
+
+    /// What the page needs to redraw for (not the values).
+    fn signature(&self) -> String {
+        format!(
+            "{:?}|{:?}|{:?}|{}|{:?}|{}",
+            self.state,
+            self.error,
+            self.held,
+            self.attempts,
+            self.assignment,
+            self.logs.len()
+        )
+    }
+}
+
+struct Drivers {
+    slots: Mutex<HashMap<String, Slot>>,
+    file: PathBuf,
+    app: AppHandle,
+}
+
+static DRIVERS: OnceLock<Drivers> = OnceLock::new();
+
+fn drivers() -> CmdResult<&'static Drivers> {
+    DRIVERS
+        .get()
+        .ok_or_else(|| io_err("drivers run on desktop only"))
+}
+
+/// Load the saved assignments and start the supervisor (desktop only).
+pub fn init(app: &AppHandle) {
+    if cfg!(mobile) {
+        return;
+    }
+    let Ok(dir) = app.path().app_data_dir() else {
+        return;
+    };
+    let file = dir.join("plugins").join("drivers.json");
+    let saved: BTreeMap<String, Assignment> = std::fs::read(&file)
+        .ok()
+        .and_then(|b| serde_json::from_slice(&b).ok())
+        .unwrap_or_default();
+    let slots = saved
+        .into_iter()
+        .filter(|(id, _)| mavcraft_plugins::manifest::valid_id(id))
+        .map(|(id, assignment)| {
+            (
+                id,
+                Slot {
+                    assignment,
+                    ..Slot::default()
+                },
+            )
+        })
+        .collect();
+    if DRIVERS
+        .set(Drivers {
+            slots: Mutex::new(slots),
+            file,
+            app: app.clone(),
+        })
+        .is_err()
+    {
+        return;
+    }
+    crate::diag::supervised("plugin drivers", || {
+        let mut shown: HashMap<String, String> = HashMap::new();
+        loop {
+            if let Some(d) = DRIVERS.get() {
+                supervise(d, &mut shown);
+            }
+            std::thread::sleep(EVERY);
+        }
+    });
+}
+
+fn save(d: &Drivers, slots: &HashMap<String, Slot>) {
+    let map: BTreeMap<&String, &Assignment> =
+        slots.iter().map(|(k, s)| (k, &s.assignment)).collect();
+    if let Some(p) = d.file.parent() {
+        let _ = std::fs::create_dir_all(p);
+    }
+    match serde_json::to_vec_pretty(&map) {
+        Ok(b) => {
+            let tmp = d.file.with_extension("json.tmp");
+            if std::fs::write(&tmp, b).is_ok() {
+                let _ = std::fs::rename(&tmp, &d.file);
+            }
+        }
+        Err(e) => log::warn!("drivers.json: {e}"),
+    }
+}
+
+/// A removed plugin's port assignment goes with it.
+pub fn forget(id: &str) {
+    let Some(d) = DRIVERS.get() else { return };
+    let mut slots = d.slots.lock().unwrap();
+    if let Some(s) = slots.remove(id) {
+        if let Some(w) = s.worker {
+            w.stop.store(true, Ordering::Relaxed);
+        }
+        save(d, &slots);
+    }
+}
+
+/// Whether a serial port is open as a MAVLink link (a driver can't have it).
+fn link_uses(app: &AppHandle, port: &str) -> bool {
+    let Some(s) = app.try_state::<crate::AppState>() else {
+        return false;
+    };
+    s.gcs.link_urls().iter().any(|u| {
+        u.strip_prefix("serial:")
+            .and_then(|r| r.rsplit_once(':'))
+            .is_some_and(|(p, _)| p == port)
+    })
+}
+
+/// Whether the driver may run now, with what it needs.
+fn may_run(app: &AppHandle, id: &str, a: &Assignment) -> Result<(Manifest, PathBuf), &'static str> {
+    let (m, dir) = crate::plugins::driver_may_run(id)?;
+    if a.address.trim().is_empty() {
+        return Err("noPort");
+    }
+    let port = m.driver.as_ref().map(|d| d.port);
+    if port == Some(PortKind::Serial) && link_uses(app, &a.address) {
+        return Err("portInUse");
+    }
+    Ok((m, dir))
+}
+
+fn supervise(d: &'static Drivers, shown: &mut HashMap<String, String>) {
+    let now = Instant::now();
+    let ids: Vec<(String, Assignment)> = d
+        .slots
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|(k, s)| (k.clone(), s.assignment.clone()))
+        .collect();
+    // Checked without the lock: it reads the plugin store and the fleet.
+    let allowed: HashMap<String, Result<(Manifest, PathBuf), &'static str>> = ids
+        .iter()
+        .map(|(id, a)| (id.clone(), may_run(&d.app, id, a)))
+        .collect();
+    let mut changed: Vec<Status> = Vec::new();
+    let mut values: Vec<serde_json::Value> = Vec::new();
+    {
+        let mut slots = d.slots.lock().unwrap();
+        for (id, s) in slots.iter_mut() {
+            let ok = allowed.get(id);
+            let may = ok.is_some_and(|r| r.is_ok());
+            // A session ended.
+            let ended = s
+                .worker
+                .as_ref()
+                .and_then(|w| w.done.lock().unwrap().take().map(|r| (r, w.started)));
+            if let Some((r, started)) = ended {
+                s.worker = None;
+                s.values.clear();
+                s.rate = 0.0;
+                s.dirty = true;
+                match r {
+                    Ok(()) => s.state = Some(State::Stopped),
+                    Err(e) => {
+                        log::warn!("plugin driver {id}: {e}");
+                        if started.elapsed() >= HEALTHY {
+                            s.attempts = 0;
+                        }
+                        s.attempts += 1;
+                        s.error = Some(e);
+                        match driver::retry_delay(s.attempts) {
+                            Some(wait) if s.assignment.on => {
+                                s.state = Some(State::Retrying);
+                                s.next_try = Some(now + wait);
+                            }
+                            _ => {
+                                s.state = Some(State::Failed);
+                                s.next_try = None;
+                            }
+                        }
+                    }
+                }
+            }
+            // Stop what may no longer run, or was stopped by the pilot.
+            if let Some(w) = &s.worker {
+                if !s.assignment.on || !may {
+                    w.stop.store(true, Ordering::Relaxed);
+                }
+            }
+            if s.worker.is_none() {
+                if !s.assignment.on {
+                    if s.state != Some(State::Failed) {
+                        s.state = Some(State::Stopped);
+                    }
+                    s.held = None;
+                } else if let Some(Err(why)) = ok {
+                    if s.state != Some(State::Failed) {
+                        s.state = Some(State::Held);
+                    }
+                    s.held = Some(why);
+                } else if let Some(Ok((m, dir))) = ok {
+                    s.held = None;
+                    let due = s.next_try.is_none_or(|t| now >= t);
+                    if s.state != Some(State::Failed) && due {
+                        s.next_try = None;
+                        s.state = Some(State::Starting);
+                        s.worker = Some(spawn(
+                            id.clone(),
+                            m.clone(),
+                            dir.clone(),
+                            s.assignment.clone(),
+                        ));
+                    }
+                }
+            }
+            // Values per second, over the last second.
+            let w = s.window.get_or_insert(now);
+            if now.duration_since(*w) >= Duration::from_secs(1) {
+                s.rate = s.published as f32 / now.duration_since(*w).as_secs_f32();
+                s.published = 0;
+                *w = now;
+            }
+            let sig = s.signature();
+            if shown.get(id) != Some(&sig) {
+                shown.insert(id.clone(), sig);
+                changed.push(s.status(id));
+            }
+            if s.dirty {
+                s.dirty = false;
+                let st = s.status(id);
+                values.push(serde_json::json!({ "id": id, "values": st.values, "rate": st.rate }));
+            }
+        }
+    }
+    for st in changed {
+        let _ = d.app.emit("plugin-driver", st);
+    }
+    for v in values {
+        let _ = d.app.emit("plugin-driver-values", v);
+    }
+}
+
+/// Start a session on its own thread.
+fn spawn(id: String, m: Manifest, dir: PathBuf, a: Assignment) -> Worker {
+    let stop = Arc::new(AtomicBool::new(false));
+    let done: Arc<Mutex<Option<Result<(), String>>>> = Arc::new(Mutex::new(None));
+    let w = Worker {
+        stop: stop.clone(),
+        done: done.clone(),
+        started: Instant::now(),
+    };
+    let name = format!("driver {id}");
+    let thread_done = done.clone();
+    let spawned = std::thread::Builder::new().name(name).spawn(move || {
+        let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            session(&id, &m, &dir, &a, &stop)
+        }))
+        .unwrap_or_else(|_| Err("the driver host stopped unexpectedly".into()));
+        *thread_done.lock().unwrap() = Some(r);
+    });
+    if let Err(e) = spawned {
+        *done.lock().unwrap() = Some(Err(e.to_string()));
+    }
+    w
+}
+
+fn session(
+    id: &str,
+    m: &Manifest,
+    dir: &std::path::Path,
+    a: &Assignment,
+    stop: &AtomicBool,
+) -> Result<(), String> {
+    let def = m.driver.as_ref().ok_or("no [driver]")?;
+    let path = dir.join(&def.wasm);
+    let inside = match (path.canonicalize(), dir.canonicalize()) {
+        (Ok(f), Ok(d)) => f.starts_with(&d),
+        _ => false,
+    };
+    if !inside {
+        return Err(format!("{} isn't in the plugin", def.wasm));
+    }
+    let len = std::fs::metadata(&path).map_err(|e| e.to_string())?.len();
+    if len > driver::MAX_WASM_BYTES {
+        return Err(format!("{} is too big", def.wasm));
+    }
+    let wasm = std::fs::read(&path).map_err(|e| e.to_string())?;
+    let mut port = open(def.port, &a.address, a.baud.or(def.baud).unwrap_or(115_200))?;
+    let mut drv = Driver::new(&wasm, &def.values).map_err(|e| e.to_string())?;
+    if let Some(d) = DRIVERS.get() {
+        if let Some(s) = d.slots.lock().unwrap().get_mut(id) {
+            s.state = Some(State::Running);
+            s.error = None;
+        }
+    }
+    log::info!("plugin driver {id} runs on {}", a.address);
+    let mut publish = |o: Output| take(id, o);
+    match driver::run(&mut drv, port.as_mut(), stop, &mut publish) {
+        Ok(()) => Ok(()),
+        Err(DriverError::Port(e)) => Err(format!("port {}: {e}", a.address)),
+        Err(e) => Err(e.to_string()),
+    }
+}
+
+/// What a driver published and logged.
+fn take(id: &str, o: Output) {
+    let Some(d) = DRIVERS.get() else { return };
+    for l in &o.logs {
+        log::info!("plugin driver {id}: {l}");
+    }
+    let mut slots = d.slots.lock().unwrap();
+    let Some(s) = slots.get_mut(id) else { return };
+    let now = Instant::now();
+    for (k, v) in o.values {
+        s.values.insert(k, (v, now));
+    }
+    s.published = s.published.saturating_add(o.published);
+    for l in o.logs {
+        if s.logs.len() >= LOG_LINES {
+            s.logs.pop_front();
+        }
+        s.logs.push_back(l);
+    }
+    s.dirty = true;
+}
+
+// ------------------------------------------------------------------ ports
+
+struct Serial(Box<dyn serialport::SerialPort>);
+
+impl Port for Serial {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        match self.0.read(buf) {
+            Err(e) if e.kind() == std::io::ErrorKind::TimedOut => Ok(0),
+            r => r,
+        }
+    }
+    fn write(&mut self, data: &[u8]) -> std::io::Result<()> {
+        self.0.write_all(data)
+    }
+}
+
+struct Udp {
+    sock: UdpSocket,
+    /// Where writes go: the device (connected), or whoever sent last.
+    peer: Option<SocketAddr>,
+    connected: bool,
+}
+
+impl Port for Udp {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        let r = if self.connected {
+            self.sock.recv(buf)
+        } else {
+            self.sock.recv_from(buf).map(|(n, from)| {
+                self.peer = Some(from);
+                n
+            })
+        };
+        match r {
+            Err(e) if quiet(&e) => Ok(0),
+            r => r,
+        }
+    }
+    fn write(&mut self, data: &[u8]) -> std::io::Result<()> {
+        if self.connected {
+            self.sock.send(data).map(|_| ())
+        } else if let Some(p) = self.peer {
+            self.sock.send_to(data, p).map(|_| ())
+        } else {
+            // Nobody to answer yet: dropped, like a datagram nobody hears.
+            Ok(())
+        }
+    }
+}
+
+struct Tcp(TcpStream);
+
+impl Port for Tcp {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        match self.0.read(buf) {
+            Ok(0) => Err(std::io::Error::new(
+                std::io::ErrorKind::UnexpectedEof,
+                "the device closed the connection",
+            )),
+            Err(e) if quiet(&e) => Ok(0),
+            r => r,
+        }
+    }
+    fn write(&mut self, data: &[u8]) -> std::io::Result<()> {
+        self.0.write_all(data)
+    }
+}
+
+fn quiet(e: &std::io::Error) -> bool {
+    matches!(
+        e.kind(),
+        std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
+    )
+}
+
+fn resolve(addr: &str) -> Result<SocketAddr, String> {
+    addr.to_socket_addrs()
+        .map_err(|e| format!("{addr}: {e}"))?
+        .next()
+        .ok_or_else(|| format!("{addr}: no address"))
+}
+
+/// Open the one port of a driver.
+fn open(kind: PortKind, address: &str, baud: u32) -> Result<Box<dyn Port + Send>, String> {
+    let address = address.trim();
+    match kind {
+        PortKind::Serial => serialport::new(address, baud)
+            .timeout(READ_WAIT)
+            .open()
+            .map(|p| Box::new(Serial(p)) as Box<dyn Port + Send>)
+            .map_err(|e| format!("{address}: {e}")),
+        PortKind::Udp => {
+            let (sock, connected) = match address.trim_start_matches(':').parse::<u16>() {
+                Ok(port) => (
+                    UdpSocket::bind(("0.0.0.0", port)).map_err(|e| format!("UDP {port}: {e}"))?,
+                    false,
+                ),
+                Err(_) => {
+                    let to = resolve(address)?;
+                    let any: SocketAddr = if to.is_ipv6() {
+                        "[::]:0".parse().unwrap()
+                    } else {
+                        "0.0.0.0:0".parse().unwrap()
+                    };
+                    let s = UdpSocket::bind(any).map_err(|e| e.to_string())?;
+                    s.connect(to).map_err(|e| format!("{address}: {e}"))?;
+                    (s, true)
+                }
+            };
+            sock.set_read_timeout(Some(READ_WAIT))
+                .map_err(|e| e.to_string())?;
+            Ok(Box::new(Udp {
+                sock,
+                peer: None,
+                connected,
+            }))
+        }
+        PortKind::Tcp => {
+            let to = resolve(address)?;
+            let s = TcpStream::connect_timeout(&to, Duration::from_secs(5))
+                .map_err(|e| format!("{address}: {e}"))?;
+            s.set_read_timeout(Some(READ_WAIT))
+                .map_err(|e| e.to_string())?;
+            let _ = s.set_nodelay(true);
+            Ok(Box::new(Tcp(s)))
+        }
+    }
+}
+
+/// Whether `address` is a sensible address for this kind of port.
+fn check_address(kind: PortKind, address: &str) -> Result<(), String> {
+    let a = address.trim();
+    if a.is_empty() {
+        return Ok(());
+    }
+    if a.len() > 200 || a.chars().any(|c| c.is_control()) {
+        return Err("address too long".into());
+    }
+    let host_port = |a: &str| {
+        a.rsplit_once(':')
+            .is_some_and(|(h, p)| !h.is_empty() && p.parse::<u16>().is_ok_and(|p| p > 0))
+    };
+    let ok = match kind {
+        PortKind::Serial => true,
+        PortKind::Udp => {
+            a.trim_start_matches(':')
+                .parse::<u16>()
+                .is_ok_and(|p| p > 0)
+                || host_port(a)
+        }
+        PortKind::Tcp => host_port(a),
+    };
+    if ok {
+        Ok(())
+    } else {
+        Err(match kind {
+            PortKind::Udp => "give a local port (14600) or host:port".into(),
+            _ => "give host:port".into(),
+        })
+    }
+}
+
+// ------------------------------------------------------------- the catalog
+
+/// Driver values as raw fields for gadgets and Status:
+/// `PLUGIN#<plugin id>/<value id>` with the field `value` (numbers only).
+pub fn catalog() -> Vec<mavcraft_core::livefields::MsgFields> {
+    let Some(d) = DRIVERS.get() else {
+        return Vec::new();
+    };
+    let now = Instant::now();
+    let slots = d.slots.lock().unwrap();
+    let mut out = Vec::new();
+    for (id, s) in slots.iter() {
+        for (k, (v, at)) in &s.values {
+            if let Value::Num(n) = v {
+                let age = now.duration_since(*at);
+                if age < STALE && n.is_finite() {
+                    out.push(mavcraft_core::livefields::MsgFields {
+                        name: format!("{KEY_PREFIX}{id}/{k}"),
+                        id: 0,
+                        hz: 0.0,
+                        age_ms: age.as_millis() as u64,
+                        fields: vec![("value".into(), *n)],
+                    });
+                }
+            }
+        }
+    }
+    out.sort_by(|a, b| a.name.cmp(&b.name));
+    out
+}
+
+/// The value of a `PLUGIN#<id>/<value>.value` key; None for other keys too.
+pub fn value_of(key: &str) -> Option<f64> {
+    let rest = key.strip_prefix(KEY_PREFIX)?.strip_suffix(".value")?;
+    let (id, k) = rest.rsplit_once('/')?;
+    let d = DRIVERS.get()?;
+    let slots = d.slots.lock().unwrap();
+    match slots.get(id)?.values.get(k)? {
+        (Value::Num(n), at) if at.elapsed() < STALE && n.is_finite() => Some(*n),
+        _ => None,
+    }
+}
+
+// ---------------------------------------------------------------- commands
+
+fn driver_manifest(id: &str) -> CmdResult<Manifest> {
+    let m = crate::plugins::installed_manifest(id).ok_or_else(|| io_err("not installed"))?;
+    if m.driver.is_none() {
+        return Err(io_err("not a driver"));
+    }
+    Ok(m)
+}
+
+fn with_slot(id: &str, f: impl FnOnce(&mut Slot)) -> CmdResult<Status> {
+    let d = drivers()?;
+    let st = {
+        let mut slots = d.slots.lock().unwrap();
+        let s = slots.entry(id.to_string()).or_default();
+        f(s);
+        let st = s.status(id);
+        save(d, &slots);
+        st
+    };
+    Ok(st)
+}
+
+/// Every driver's state.
+#[tauri::command]
+pub async fn plugin_drivers_status() -> CmdResult<Vec<Status>> {
+    let Some(d) = DRIVERS.get() else {
+        return Ok(Vec::new());
+    };
+    let slots = d.slots.lock().unwrap();
+    Ok(slots.iter().map(|(k, s)| s.status(k)).collect())
+}
+
+/// Assign the driver its port (and serial speed). A running driver starts
+/// again on the new port.
+#[tauri::command]
+pub async fn plugin_driver_assign(
+    id: String,
+    address: String,
+    baud: Option<u32>,
+) -> CmdResult<Status> {
+    let m = driver_manifest(&id)?;
+    let kind = m
+        .driver
+        .as_ref()
+        .map(|d| d.port)
+        .unwrap_or(PortKind::Serial);
+    check_address(kind, &address).map_err(io_err)?;
+    if let Some(b) = baud {
+        if kind != PortKind::Serial || !BAUD_RANGE.contains(&b) {
+            return Err(io_err("not a serial speed"));
+        }
+    }
+    with_slot(&id, |s| {
+        s.assignment.address = address.trim().to_string();
+        s.assignment.baud = baud;
+        if let Some(w) = &s.worker {
+            w.stop.store(true, Ordering::Relaxed);
+        }
+        s.attempts = 0;
+        s.next_try = None;
+        if s.state == Some(State::Failed) {
+            s.state = Some(State::Stopped);
+        }
+    })
+}
+
+/// Start the driver (and keep it running across restarts of the app).
+#[tauri::command]
+pub async fn plugin_driver_start(id: String) -> CmdResult<Status> {
+    driver_manifest(&id)?;
+    with_slot(&id, |s| {
+        s.assignment.on = true;
+        s.attempts = 0;
+        s.next_try = None;
+        s.error = None;
+        if s.state == Some(State::Failed) {
+            s.state = Some(State::Stopped);
+        }
+    })
+}
+
+#[tauri::command]
+pub async fn plugin_driver_stop(id: String) -> CmdResult<Status> {
+    with_slot(&id, |s| {
+        s.assignment.on = false;
+        s.next_try = None;
+        if let Some(w) = &s.worker {
+            w.stop.store(true, Ordering::Relaxed);
+        }
+        if s.state == Some(State::Retrying) {
+            s.state = Some(State::Stopped);
+        }
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn addresses_fit_their_port() {
+        assert!(check_address(PortKind::Serial, "/dev/ttyUSB0").is_ok());
+        assert!(check_address(PortKind::Udp, "14600").is_ok());
+        assert!(check_address(PortKind::Udp, ":14600").is_ok());
+        assert!(check_address(PortKind::Udp, "192.168.1.20:5000").is_ok());
+        assert!(check_address(PortKind::Tcp, "sonar.local:9000").is_ok());
+        assert!(check_address(PortKind::Tcp, "").is_ok());
+        for (k, a) in [
+            (PortKind::Udp, "0"),
+            (PortKind::Udp, "host"),
+            (PortKind::Tcp, "9000"),
+            (PortKind::Tcp, ":9000"),
+            (PortKind::Tcp, "host:99999"),
+        ] {
+            assert!(check_address(k, a).is_err(), "{a}");
+        }
+    }
+
+    #[test]
+    fn value_keys() {
+        assert_eq!(value_of("PLUGIN#com.x.y/dist.value"), None);
+        assert_eq!(value_of("NAMED_VALUE_FLOAT#a.value"), None);
+    }
+}

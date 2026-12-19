@@ -111,6 +111,10 @@
     "ui_replace": {
       "title": "Palitan ang mga built-in na view",
       "what": "maaaring ipakita ang sarili nitong page sa halip na {{list}}, kapag in-on mo lang ito; laging may bar para bumalik"
+    },
+    "device_port": {
+      "title": "Gumamit ng port ng device",
+      "what": "ang {{list}} lang na pipiliin mo sa page nito; walang drone, file o internet"
     }
   },
   "info": {
@@ -125,7 +129,8 @@
   "kind": {
     "ui": "Mga gadget at pahina sa sandbox",
     "pack": "Data lang, walang tumatakbo",
-    "native": "Built in sa {{appName}}"
+    "native": "Built in sa {{appName}}",
+    "driver": "Device driver: tumatakbo nang naka-sandbox sa isang port na pipiliin mo"
   },
   "veh": {
     "copter": "Copter",
@@ -202,7 +207,8 @@
       "checklist": "Preflight checklist",
       "script": "Lua script",
       "other": "Iba pa",
-      "replace": "Pinapalitan ang isang view"
+      "replace": "Pinapalitan ang isang view",
+      "value": "Value"
     }
   },
   "simOnlyBadge": "Simulator lang",
@@ -276,5 +282,46 @@
     "allOffAsk": "I-off ang lahat ng plugin?",
     "allOffYes": "I-off lahat",
     "cancel": "Kanselahin"
+  },
+  "driver": {
+    "title": "Port ng device",
+    "portKind": {
+      "serial": "Binabasa ang device sa isang serial port ng computer na ito.",
+      "udp": "Nakikipag-usap sa device sa UDP: isang lokal na port na pakikinggan, o ang host:port ng device.",
+      "tcp": "Kumokonekta sa device sa TCP sa host:port."
+    },
+    "portName": {
+      "serial": "serial port",
+      "udp": "UDP socket",
+      "tcp": "TCP connection"
+    },
+    "pickPort": "Pumili ng port…",
+    "refreshPorts": "Maghanap ulit ng mga port",
+    "baud": "Bilis (baud)",
+    "start": "Simulan",
+    "stop": "Ihinto",
+    "state": {
+      "stopped": "Nakahinto",
+      "starting": "Nagsisimula…",
+      "running": "Tumatakbo · {{rate}} value/s",
+      "retrying": "Huminto dahil sa error · susubok ulit sa loob ng {{s}} s (subok {{n}} sa 3)",
+      "failed": "Huminto matapos ang 3 subok"
+    },
+    "held": {
+      "off": "Naghihintay: i-on ang plugin (naka-off ang mga plugin sa safe start)",
+      "notDriver": "Naghihintay: walang driver ang plugin na ito",
+      "notGranted": "Naghihintay: pumayag muna sa mga bago nitong pahintulot",
+      "unverified": "Naka-pause: tumatakbo lang ang mga hindi beripikadong plugin kasama ng mga simulator, demo o replay",
+      "noPort": "Pumili muna ng port",
+      "portInUse": "Naka-pause: ginagamit ng link ng drone ang port na ito",
+      "desktop": "Sa mga desktop computer lang tumatakbo ang mga driver"
+    },
+    "lastError": "Huling error: {{error}}",
+    "failedHelp": "Mananatili itong nakahinto. Suriin ang device at ang port, saka pindutin ang Simulan.",
+    "log": "Log ng driver",
+    "sandbox": "Tumatakbo ang driver sa sandbox sa loob ng {{appName}} na may limitadong CPU at memory. Itong port lang ang nakukuha nito: walang drone, flight command, file o internet.",
+    "desktopOnly": "Sa mga desktop computer lang tumatakbo ang mga driver.",
+    "valueLabel": "{{name}} ({{plugin}})",
+    "pickerGroup": "Mga value ng plugin"
   }
 }

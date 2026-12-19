@@ -111,6 +111,10 @@
     "ui_replace": {
       "title": "기본 보기 대체",
       "what": "켜신 경우에만 {{list}} 대신 자체 페이지를 표시할 수 있으며, 막대로 언제든 돌아갈 수 있습니다"
+    },
+    "device_port": {
+      "title": "장치 포트 사용",
+      "what": "페이지에서 선택한 {{list}}만 사용합니다. 드론, 파일, 인터넷은 사용할 수 없습니다"
     }
   },
   "info": {
@@ -125,7 +129,8 @@
   "kind": {
     "ui": "샌드박스의 가젯과 페이지",
     "pack": "데이터만, 실행되는 것 없음",
-    "native": "{{appName}}에 내장"
+    "native": "{{appName}}에 내장",
+    "driver": "장치 드라이버: 선택한 포트 하나에서 샌드박스로 실행"
   },
   "veh": {
     "copter": "멀티콥터",
@@ -202,7 +207,8 @@
       "checklist": "사전 점검 체크리스트",
       "script": "Lua 스크립트",
       "other": "기타",
-      "replace": "보기 대체"
+      "replace": "보기 대체",
+      "value": "값"
     }
   },
   "simOnlyBadge": "시뮬레이터만",
@@ -273,5 +279,46 @@
     "allOffAsk": "모든 플러그인을 끌까요?",
     "allOffYes": "모두 끄기",
     "cancel": "취소"
+  },
+  "driver": {
+    "title": "장치 포트",
+    "portKind": {
+      "serial": "이 컴퓨터의 시리얼 포트에 연결된 장치를 읽습니다.",
+      "udp": "UDP로 장치와 통신합니다: 수신할 로컬 포트 또는 장치의 host:port.",
+      "tcp": "host:port의 장치에 TCP로 연결합니다."
+    },
+    "portName": {
+      "serial": "시리얼 포트",
+      "udp": "UDP 소켓",
+      "tcp": "TCP 연결"
+    },
+    "pickPort": "포트 선택…",
+    "refreshPorts": "포트 다시 찾기",
+    "baud": "속도(baud)",
+    "start": "시작",
+    "stop": "중지",
+    "state": {
+      "stopped": "중지됨",
+      "starting": "시작 중…",
+      "running": "실행 중 · 초당 {{rate}}개 값",
+      "retrying": "오류로 중지 · {{s}}초 후 다시 시도(시도 {{n}}/3)",
+      "failed": "3번 시도 후 중지됨"
+    },
+    "held": {
+      "off": "대기 중: 플러그인을 켜세요(안전 시작에서는 플러그인이 꺼져 있습니다)",
+      "notDriver": "대기 중: 이 플러그인에는 드라이버가 없습니다",
+      "notGranted": "대기 중: 먼저 새 권한에 동의하세요",
+      "unverified": "일시 중지: 확인되지 않은 플러그인은 시뮬레이터, 데모, 재생에서만 실행됩니다",
+      "noPort": "먼저 포트를 선택하세요",
+      "portInUse": "일시 중지: 드론 링크가 이 포트를 사용 중입니다",
+      "desktop": "드라이버는 데스크톱 컴퓨터에서만 실행됩니다"
+    },
+    "lastError": "마지막 오류: {{error}}",
+    "failedHelp": "중지된 상태로 유지됩니다. 장치와 포트를 확인한 뒤 시작을 누르세요.",
+    "log": "드라이버 로그",
+    "sandbox": "드라이버는 {{appName}} 안의 샌드박스에서 CPU와 메모리를 제한받으며 실행됩니다. 이 포트만 받으며 드론, 비행 명령, 파일, 인터넷은 사용할 수 없습니다.",
+    "desktopOnly": "드라이버는 데스크톱 컴퓨터에서만 실행됩니다.",
+    "valueLabel": "{{name}} ({{plugin}})",
+    "pickerGroup": "플러그인 값"
   }
 }

@@ -8,6 +8,7 @@ import { ChevronDown, ChevronRight, Search } from "lucide-react";
 import { FIELDS, field, fieldLabel, fmtValue, isMav, mavKey, MAV } from "../lib/fields";
 import { mavCatalog, type MsgFields } from "../lib/mavFields";
 import { namedValueName } from "../lib/status";
+import { driverMsgValue } from "../lib/driverKeys";
 import { live } from "../lib/store";
 
 /** Rows shown at most while searching, to keep typing instant. */
@@ -140,10 +141,24 @@ export function PickerPanel({
       headers.push({ name: scripts, at: rows.length });
       for (const n of namedRows) rows.push({ key: mavKey(n.msg, "value"), label: n.name, value: n.value, group: scripts });
     }
+    // Values driver plugins publish, by their names.
+    const plugin = t("plugins.driver.pickerGroup");
+    const drv = (cat ?? []).flatMap((m) => {
+      const v = m.fields.find(([k]) => k === "value");
+      if (driverMsgValue(m.name) === undefined || !v) return [];
+      const key = mavKey(m.name, "value");
+      return [{ key, label: fieldLabel(t, key), msg: m.name, value: v[1] }];
+    });
+    drv.sort((a, b) => a.label.localeCompare(b.label));
+    const drvRows = drv.filter((n) => !searching || matches(`${n.label} ${plugin} ${n.msg}`.toLowerCase(), terms));
+    if (drvRows.length) {
+      headers.push({ name: plugin, at: rows.length });
+      for (const n of drvRows) rows.push({ key: n.key, label: n.label, value: n.value, group: plugin });
+    }
     let total = 0;
     for (const m of cat ?? []) {
       total += m.fields.length;
-      if (namedValueName(m.name) !== undefined) continue;
+      if (namedValueName(m.name) !== undefined || driverMsgValue(m.name) !== undefined) continue;
       if (rows.length >= MAX_ROWS) continue;
       const lname = m.name.toLowerCase();
       const hit = searching ? m.fields.filter(([k]) => matches(`${lname}.${k.toLowerCase()}`, terms)) : m.fields;

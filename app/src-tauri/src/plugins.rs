@@ -503,6 +503,7 @@ pub async fn plugins_remove(id: String) -> CmdResult<PluginsState> {
     if mavcraft_plugins::manifest::valid_id(&id) {
         let _ = std::fs::remove_file(h.data_dir.join(format!("{id}.json")));
     }
+    crate::plugin_drivers::forget(&id);
     changed();
     Ok(state_of(h))
 }
@@ -537,6 +538,65 @@ pub async fn plugins_sideload(path: Option<String>) -> CmdResult<Option<PluginsS
     h.store.lock().unwrap().sideload(&dir).map_err(io_err)?;
     changed();
     Ok(Some(state_of(h)))
+}
+
+// ------------------------------------------------------------ for drivers
+
+/// An installed plugin's manifest, whether it runs or not (for a driver's
+/// page: its port can be assigned before it is turned on).
+pub(crate) fn installed_manifest(id: &str) -> Option<Manifest> {
+    let h = HOST.get()?;
+    let st = h.store.lock().unwrap();
+    st.get(id)?;
+    st.manifest_of(id).ok()
+}
+
+/// What a driver needs to run now, or why it can't (a code the plugin page
+/// translates): `off` (switched off, "All plugins off", safe start,
+/// blocked or not installed), `notDriver`, `notGranted` (an update added
+/// device.port and the pilot hasn't agreed yet) or `unverified` (a
+/// sideload while a real drone is connected).
+pub(crate) fn driver_may_run(id: &str) -> Result<(Manifest, PathBuf), &'static str> {
+    let h = HOST.get().ok_or("off")?;
+    if !runs(id) {
+        return Err("off");
+    }
+    let (m, dir, sideload, allow) = {
+        let st = h.store.lock().unwrap();
+        let m = st.manifest_of(id).map_err(|_| "off")?;
+        let dir = st.dir_of(id).ok_or("off")?;
+        let sideload = st.get(id).is_some_and(|p| p.source == Source::Sideload);
+        (m, dir, sideload, st.state.allow_unverified)
+    };
+    if m.kind != Kind::Driver || m.driver.is_none() {
+        return Err("notDriver");
+    }
+    if !granted(h, &m, Permission::DevicePort) {
+        return Err("notGranted");
+    }
+    if sideload && !allow && !only_simulators(&h.app) {
+        return Err("unverified");
+    }
+    Ok((m, dir))
+}
+
+/// No real drone is connected: every vehicle is a simulator of the app's,
+/// or demo mode or a replay runs (the UI's `unverifiedMayRun`).
+fn only_simulators(app: &AppHandle) -> bool {
+    // Not set up yet: nothing is known about the drones, so no.
+    let Some(s) = app.try_state::<crate::AppState>() else {
+        return false;
+    };
+    if s.gcs.is_replaying()
+        || s.sim.lock().unwrap().is_some()
+        || !s.fleet_sims.lock().unwrap().is_empty()
+    {
+        return true;
+    }
+    s.gcs
+        .fleet()
+        .iter()
+        .all(|v| v.sim || s.gcs.is_sim_link(&v.link))
 }
 
 // ------------------------------------------------------------ for the broker

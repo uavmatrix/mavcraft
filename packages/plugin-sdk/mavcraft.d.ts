@@ -22,6 +22,8 @@ export interface PluginInfo {
 export interface TelemetryUpdate {
   vehicle: { sysid: number; name: string; class: string | null; firmware: string | null; sim: boolean } | null;
   values: Record<string, number | string | boolean | null>;
+  /** Values of running driver plugins, by `<plugin id>/<value id>` (numbers or text). */
+  devices?: Record<string, number | string | null>;
 }
 /** A `[[commands]]` entry the pilot picked; `at` from a map's menu, `vehicle` from a vehicle's menu. */
 export interface CommandEvent {

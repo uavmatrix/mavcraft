@@ -5322,6 +5322,7 @@
       "ekf": "EKF 与振动",
       "link": "链路与电台",
       "system": "系统",
+      "plugin": "插件数值",
       "mavlink": "其他 MAVLink"
     },
     "f": {

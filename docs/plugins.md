@@ -19,6 +19,7 @@ without changing the app. This page is for people who write them.
 | `ui` | A web page shown as one or more gadgets (and later panels). | In a sandboxed frame with no access to MavCraft, the network or the computer. Everything goes through the SDK. |
 | `pack` | Data only: colour themes, HUD layouts, map layers, preflight checklists, Lua scripts for the flight controller. See [Packs](#packs). | Nothing runs. |
 | `native` | Built into MavCraft and turned on by installing it (the Agent MCP). | Inside MavCraft; only UAVmatrix ships these. |
+| `driver` | WebAssembly that reads one device (a sonar, a gas sensor) on the one serial port, UDP socket or TCP connection the pilot assigns, and publishes named values. See [Drivers](#drivers). | In MavCraft's core, in an interpreter with fuel and memory limits; no MAVLink, files or other network. Desktop only. |
 
 ## plugin.toml
 
@@ -129,11 +130,13 @@ to them. An update that adds one asks again.
 | `mission.propose` | read the plan and propose a mission: Review puts it into Plan as unsaved edits; only Write sends it | medium |
 | `ui.replace` | show one of its gadgets full size in place of a built-in view (`[[replaces]]`, ui plugins), only once the pilot turns that on; see [Replacing a view](#replacing-a-view) | medium |
 | `local.server` | listen on 127.0.0.1 (native plugins only) | medium |
+| `device.port` | read and write the one serial port, UDP socket or TCP connection the pilot assigns on its page, and publish the values in `[driver]` (drivers only) | high |
 | `vehicle.scripts` | offer Lua scripts (`[[scripts]]`) the pilot can install on the flight controller; only when they press Install, while every drone is disarmed, after a confirm | high |
 | `flight.command` | send typed flight intents through the command gate and supervisor; shown as a red "Flies the drone" badge, and every drone must be allowed separately | high |
 
 There is no permission for raw MAVLink, arming outside the gate, parameters,
-links or files.
+links or files. A driver's `device.port` is not a way to them either: its port
+is one the pilot picks, never a drone link.
 
 ## Replacing a view
 
@@ -262,6 +265,127 @@ plugin is removed. A HUD layout replaces the pilot's layout for that vehicle
 type (Reset in the HUD editor brings the default back). `mavcraft-plugin
 check` reads every file: HUD layouts must be HUD editor exports, GeoJSON must
 parse, scripts must be UTF-8.
+
+## Drivers
+
+A driver (`kind = "driver"`) teaches MavCraft a device: a sonar, a gas
+sensor, a laser range finder on a serial adapter or the network. It is a
+WebAssembly module that MavCraft runs in its core (the
+[wasmi](https://github.com/wasmi-labs/wasmi) interpreter) on the one port the
+pilot assigns on the plugin's page. It parses the device's bytes and
+publishes named values; it may write to that device. That is all it can do:
+no MAVLink, no flight commands, no files, no clock, no other socket.
+
+```toml
+id = "com.example.line-sensor"
+name = "Line sensor"
+version = "0.1.0"
+api = 1
+kind = "driver"
+author = "Your name"
+license = "MIT"
+description = "Reads DIST,<metres> lines from a serial distance sensor."
+category = "hardware"
+permissions = ["device.port"]       # the only permission a driver has
+
+[driver]
+wasm = "driver.wasm"                 # in the package
+port = "serial"                      # serial, udp or tcp: the pilot picks which one
+baud = 115200                        # optional, serial only: the speed to start with
+values = [                           # 1 to 32; ids are lower case, digits and -
+  { id = "dist", name = "Distance", unit = "m", kind = "float" },
+  { id = "lines", name = "Readings", kind = "int" },
+  { id = "status", name = "Sensor status", kind = "text" },
+]
+
+[i18n.nb]
+values = { dist = "Avstand" }        # value names, translated
+```
+
+On the plugin's page the pilot picks the port (a serial port and speed, a
+UDP port to listen on or a device's `host:port`, or a TCP `host:port`) and
+presses Start. The page shows whether it runs, its values per second, its
+values and its last error. Number values show in Status under "Plugin
+values", in the value picker of gadgets (Quick values, dials, bars) and in
+warning rules, named "Distance (Line sensor)" and keyed
+`mav:PLUGIN#<plugin id>/<value id>.value`. UI plugins with `telemetry.read`
+get every running driver's values in `u.devices` of a telemetry update, keyed
+`<plugin id>/<value id>`.
+
+A driver runs only while its plugin is on: not in safe start
+(`--no-plugins`), not with "All plugins off", not when the registry blocks
+it, and an unverified (sideloaded) driver only while every drone is a
+simulator, the demo or a replay, as other sideloaded plugins. It can't take
+a serial port that a drone link uses. Drivers run on desktop computers only.
+
+### The ABI
+
+Everything is in the `env` import module; pointers and lengths are `i32`
+offsets into the driver's own memory. A module that imports anything else
+(WASI included) is refused at `check` and at load.
+
+| Export | Signature | |
+| --- | --- | --- |
+| `memory` | memory | its linear memory, at most 16 MB |
+| `alloc` | `(len: i32) -> i32` | called once, before `init`, with 4096: where MavCraft puts incoming bytes |
+| `init` | `()` | called once, after `alloc` |
+| `on_bytes` | `(ptr: i32, len: i32)` | bytes from the port, at most 4096 per call, at `ptr` |
+| `on_tick` | `()` | optional: about every 100 ms |
+
+| Import | Signature | |
+| --- | --- | --- |
+| `mc_write` | `(ptr, len)` | send bytes to its port, at most 16 KB per call |
+| `mc_value_f64` | `(id_ptr, id_len, value: f64)` | publish a `float` or `int` value (ints are truncated) |
+| `mc_value_text` | `(id_ptr, id_len, ptr, len)` | publish a `text` value, at most 256 bytes of UTF-8 |
+| `mc_log` | `(ptr, len)` | a line for the plugin's page and MavCraft's log, at most 256 bytes |
+
+Limits: each call gets 10 million units of fuel (about one per instruction;
+`alloc` and `init` together 50 million), and a driver may burn 100 million a
+second over all its calls. Memory stops at 16 MB; the module at 2 MB; no
+start function. Running out of fuel, trapping, growing past the memory cap,
+publishing a value id the manifest doesn't list (or of another kind) or
+writing too much stops the driver with that error on its page. MavCraft
+starts it again after 2, 10 and 30 seconds; after the third failure in a row
+it stays stopped until the pilot presses Start.
+
+### An example
+
+`plugins/example-line-sensor` is a driver in Rust (`no_std`, no allocator,
+about 20 KB) that reads `DIST,1.23` lines. Its core:
+
+```rust
+#[link(wasm_import_module = "env")]
+extern "C" {
+    fn mc_write(ptr: *const u8, len: usize);
+    fn mc_value_f64(id: *const u8, id_len: usize, value: f64);
+}
+
+static mut INPUT: [u8; 4096] = [0; 4096];
+
+#[no_mangle]
+pub extern "C" fn alloc(_len: usize) -> *mut u8 {
+    core::ptr::addr_of_mut!(INPUT) as *mut u8
+}
+
+#[no_mangle]
+pub extern "C" fn init() {
+    unsafe { mc_write(b"START\n".as_ptr(), 6) }
+}
+
+#[no_mangle]
+pub extern "C" fn on_bytes(ptr: *const u8, len: usize) {
+    let bytes = unsafe { core::slice::from_raw_parts(ptr, len) };
+    // ... collect a line, then for "DIST,1.23":
+    // unsafe { mc_value_f64("dist".as_ptr(), 4, 1.23) }
+}
+```
+
+Build it with `rustup target add wasm32-unknown-unknown` once, then
+`./build.sh`, which writes `driver.wasm` next to `plugin.toml`. Any language
+that compiles to WebAssembly without WASI works (C with `--target=wasm32`,
+Zig, AssemblyScript). `mavcraft-plugin check <dir>` loads the module and
+checks its imports, exports and size; `pack` leaves a Rust `target/` folder
+out.
 
 ## The SDK
 

@@ -111,6 +111,10 @@
     "ui_replace": {
       "title": "Zastępowanie wbudowanych widoków",
       "what": "może pokazać własną stronę zamiast {{list}}, dopiero gdy to włączysz; pasek zawsze pozwala wrócić"
+    },
+    "device_port": {
+      "title": "Używanie portu urządzenia",
+      "what": "tylko {{list}} wybrany na jego stronie; bez dronów, plików i internetu"
     }
   },
   "info": {
@@ -125,7 +129,8 @@
   "kind": {
     "ui": "Gadżety i strony w piaskownicy",
     "pack": "Tylko dane, nic nie jest uruchamiane",
-    "native": "Wbudowana w {{appName}}"
+    "native": "Wbudowana w {{appName}}",
+    "driver": "Sterownik urządzenia: działa w piaskownicy na jednym wybranym porcie"
   },
   "veh": {
     "copter": "Wielowirnikowiec",
@@ -202,7 +207,8 @@
       "checklist": "Lista kontrolna przed lotem",
       "script": "Skrypt Lua",
       "other": "Inne",
-      "replace": "Zastępuje widok"
+      "replace": "Zastępuje widok",
+      "value": "Wartość"
     }
   },
   "simOnlyBadge": "Tylko symulatory",
@@ -282,5 +288,46 @@
     "allOffAsk": "Wyłączyć wszystkie wtyczki?",
     "allOffYes": "Wyłącz wszystkie",
     "cancel": "Anuluj"
+  },
+  "driver": {
+    "title": "Port urządzenia",
+    "portKind": {
+      "serial": "Odczytuje urządzenie na porcie szeregowym tego komputera.",
+      "udp": "Rozmawia z urządzeniem przez UDP: lokalny port do nasłuchu albo host:port urządzenia.",
+      "tcp": "Łączy się z urządzeniem przez TCP pod adresem host:port."
+    },
+    "portName": {
+      "serial": "port szeregowy",
+      "udp": "gniazdo UDP",
+      "tcp": "połączenie TCP"
+    },
+    "pickPort": "Wybierz port…",
+    "refreshPorts": "Szukaj portów ponownie",
+    "baud": "Prędkość (bod)",
+    "start": "Uruchom",
+    "stop": "Zatrzymaj",
+    "state": {
+      "stopped": "Zatrzymany",
+      "starting": "Uruchamianie…",
+      "running": "Działa · {{rate}} wartości/s",
+      "retrying": "Zatrzymany przez błąd · ponowna próba za {{s}} s (próba {{n}} z 3)",
+      "failed": "Zatrzymany po 3 próbach"
+    },
+    "held": {
+      "off": "Czeka: włącz wtyczkę (w trybie bezpiecznym wtyczki są wyłączone)",
+      "notDriver": "Czeka: ta wtyczka nie ma sterownika",
+      "notGranted": "Czeka: najpierw zaakceptuj jej nowe uprawnienia",
+      "unverified": "Wstrzymany: niezweryfikowane wtyczki działają tylko z symulatorami, demo lub odtwarzaniem",
+      "noPort": "Najpierw wybierz port",
+      "portInUse": "Wstrzymany: tego portu używa połączenie z dronem",
+      "desktop": "Sterowniki działają tylko na komputerach stacjonarnych"
+    },
+    "lastError": "Ostatni błąd: {{error}}",
+    "failedHelp": "Pozostaje zatrzymany. Sprawdź urządzenie i port, a potem naciśnij Uruchom.",
+    "log": "Dziennik sterownika",
+    "sandbox": "Sterownik działa w piaskownicy w {{appName}} z ograniczonym procesorem i pamięcią. Dostaje tylko ten port: bez dronów, poleceń lotu, plików i internetu.",
+    "desktopOnly": "Sterowniki działają tylko na komputerach stacjonarnych.",
+    "valueLabel": "{{name}} ({{plugin}})",
+    "pickerGroup": "Wartości wtyczek"
   }
 }

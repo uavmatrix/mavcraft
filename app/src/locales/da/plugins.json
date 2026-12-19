@@ -111,6 +111,10 @@
     "ui_replace": {
       "title": "Erstat indbyggede visninger",
       "what": "kan vise sin egen side i stedet for {{list}}, kun når du slår det til; en bjælke fører dig altid tilbage"
+    },
+    "device_port": {
+      "title": "Bruge en enhedsport",
+      "what": "kun den {{list}}, du vælger på dens side; ingen droner, filer eller internet"
     }
   },
   "info": {
@@ -125,7 +129,8 @@
   "kind": {
     "ui": "Gadgets og sider i en sandkasse",
     "pack": "Kun data, intet kører",
-    "native": "Indbygget i {{appName}}"
+    "native": "Indbygget i {{appName}}",
+    "driver": "Enhedsdriver: kører i en sandkasse på én port, du vælger"
   },
   "veh": {
     "copter": "Multirotor",
@@ -202,7 +207,8 @@
       "checklist": "Preflight-tjekliste",
       "script": "Lua-script",
       "other": "Andet",
-      "replace": "Erstatter en visning"
+      "replace": "Erstatter en visning",
+      "value": "Værdi"
     }
   },
   "simOnlyBadge": "Kun simulatorer",
@@ -276,5 +282,46 @@
     "allOffAsk": "Slå alle plugins fra?",
     "allOffYes": "Slå alle fra",
     "cancel": "Annuller"
+  },
+  "driver": {
+    "title": "Enhedsport",
+    "portKind": {
+      "serial": "Læser en enhed på en seriel port på denne computer.",
+      "udp": "Taler med en enhed over UDP: en lokal port at lytte på eller enhedens host:port.",
+      "tcp": "Forbinder til en enhed over TCP på host:port."
+    },
+    "portName": {
+      "serial": "seriel port",
+      "udp": "UDP-socket",
+      "tcp": "TCP-forbindelse"
+    },
+    "pickPort": "Vælg en port…",
+    "refreshPorts": "Søg efter porte igen",
+    "baud": "Hastighed (baud)",
+    "start": "Start",
+    "stop": "Stop",
+    "state": {
+      "stopped": "Stoppet",
+      "starting": "Starter…",
+      "running": "Kører · {{rate}} værdier/s",
+      "retrying": "Stoppet med en fejl · prøver igen om {{s}} s (forsøg {{n}} af 3)",
+      "failed": "Stoppet efter 3 forsøg"
+    },
+    "held": {
+      "off": "Venter: slå pluginnet til (plugins er slået fra i sikker start)",
+      "notDriver": "Venter: dette plugin har ingen driver",
+      "notGranted": "Venter: godkend først dets nye tilladelser",
+      "unverified": "Sat på pause: ubekræftede plugins kører kun med simulatorer, demoen eller en afspilning",
+      "noPort": "Vælg først en port",
+      "portInUse": "Sat på pause: en droneforbindelse bruger denne port",
+      "desktop": "Drivere kører kun på stationære computere"
+    },
+    "lastError": "Seneste fejl: {{error}}",
+    "failedHelp": "Den forbliver stoppet. Kontrollér enheden og porten, og tryk så på Start.",
+    "log": "Driverlog",
+    "sandbox": "Driveren kører i en sandkasse i {{appName}} med begrænset CPU og hukommelse. Den får kun denne port: ingen droner, flyvekommandoer, filer eller internet.",
+    "desktopOnly": "Drivere kører kun på stationære computere.",
+    "valueLabel": "{{name}} ({{plugin}})",
+    "pickerGroup": "Plugin-værdier"
   }
 }

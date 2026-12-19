@@ -19,4 +19,11 @@ sha2 = "0.10"
 base64 = "0.22"
 ed25519-dalek = "3"
 zip = { version = "9", default-features = false, features = ["deflate"] }
+# Drivers: a WebAssembly interpreter with fuel metering and memory limits.
+# No JIT, no WASI, no SIMD or memory64; validated eagerly. auto-dispatch:
+# tail-call dispatch only in optimised builds (debug builds would overflow).
+wasmi = { version = "2", default-features = false, features = ["std", "validate", "auto-dispatch"] }
+
+[dev-dependencies]
+wat = "1"
 

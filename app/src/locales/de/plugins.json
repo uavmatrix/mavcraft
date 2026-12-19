@@ -111,6 +111,10 @@
     "ui_replace": {
       "title": "Eingebaute Ansichten ersetzen",
       "what": "kann statt {{list}} eine eigene Seite zeigen, erst wenn Sie es einschalten; eine Leiste führt immer zurück"
+    },
+    "device_port": {
+      "title": "Einen Geräteanschluss nutzen",
+      "what": "nur die/den {{list}}, die Sie auf seiner Seite wählen; keine Drohnen, Dateien oder Internet"
     }
   },
   "info": {
@@ -125,7 +129,8 @@
   "kind": {
     "ui": "Gadgets und Seiten in einer Sandbox",
     "pack": "Nur Daten, nichts wird ausgeführt",
-    "native": "In {{appName}} integriert"
+    "native": "In {{appName}} integriert",
+    "driver": "Gerätetreiber: läuft in einer Sandbox an einem Anschluss Ihrer Wahl"
   },
   "veh": {
     "copter": "Multikopter",
@@ -202,7 +207,8 @@
       "checklist": "Preflight-Checkliste",
       "script": "Lua-Skript",
       "other": "Sonstiges",
-      "replace": "Ersetzt eine Ansicht"
+      "replace": "Ersetzt eine Ansicht",
+      "value": "Wert"
     }
   },
   "simOnlyBadge": "Nur Simulatoren",
@@ -276,5 +282,46 @@
     "allOffAsk": "Alle Erweiterungen ausschalten?",
     "allOffYes": "Alle aus",
     "cancel": "Abbrechen"
+  },
+  "driver": {
+    "title": "Geräteanschluss",
+    "portKind": {
+      "serial": "Liest ein Gerät an einer seriellen Schnittstelle dieses Computers.",
+      "udp": "Spricht über UDP mit einem Gerät: ein lokaler Port zum Lauschen oder host:port des Geräts.",
+      "tcp": "Verbindet sich über TCP mit einem Gerät unter host:port."
+    },
+    "portName": {
+      "serial": "serielle Schnittstelle",
+      "udp": "UDP-Socket",
+      "tcp": "TCP-Verbindung"
+    },
+    "pickPort": "Anschluss wählen…",
+    "refreshPorts": "Erneut nach Anschlüssen suchen",
+    "baud": "Geschwindigkeit (Baud)",
+    "start": "Starten",
+    "stop": "Stoppen",
+    "state": {
+      "stopped": "Gestoppt",
+      "starting": "Startet…",
+      "running": "Läuft · {{rate}} Werte/s",
+      "retrying": "Mit Fehler gestoppt · neuer Versuch in {{s}} s (Versuch {{n}} von 3)",
+      "failed": "Nach 3 Versuchen gestoppt"
+    },
+    "held": {
+      "off": "Wartet: Plugin einschalten (im abgesicherten Start sind Plugins aus)",
+      "notDriver": "Wartet: dieses Plugin hat keinen Treiber",
+      "notGranted": "Wartet: zuerst den neuen Berechtigungen zustimmen",
+      "unverified": "Pausiert: ungeprüfte Plugins laufen nur mit Simulatoren, der Demo oder einer Wiedergabe",
+      "noPort": "Zuerst einen Anschluss wählen",
+      "portInUse": "Pausiert: eine Drohnenverbindung nutzt diesen Anschluss",
+      "desktop": "Treiber laufen nur auf Desktop-Computern"
+    },
+    "lastError": "Letzter Fehler: {{error}}",
+    "failedHelp": "Er bleibt gestoppt. Gerät und Anschluss prüfen, dann Starten drücken.",
+    "log": "Treiberprotokoll",
+    "sandbox": "Der Treiber läuft in einer Sandbox in {{appName}} mit begrenzter CPU und begrenztem Speicher. Er bekommt nur diesen Anschluss: keine Drohnen, Flugbefehle, Dateien oder Internet.",
+    "desktopOnly": "Treiber laufen nur auf Desktop-Computern.",
+    "valueLabel": "{{name}} ({{plugin}})",
+    "pickerGroup": "Plugin-Werte"
   }
 }

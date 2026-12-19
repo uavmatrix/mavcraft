@@ -5352,6 +5352,7 @@
       "ekf": "EKF at vibration",
       "link": "Link at radyo",
       "system": "System",
+      "plugin": "Mga value ng plugin",
       "mavlink": "Iba pang MAVLink"
     },
     "f": {

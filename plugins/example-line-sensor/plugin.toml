@@ -1,0 +1,33 @@
+# An example driver (kind = "driver"): WebAssembly that MavCraft runs in its
+# core on the one port the pilot assigns on the plugin's page. It reads
+# lines like "DIST,1.23" and publishes the distance; nothing else.
+# Build: ./build.sh (needs the wasm32-unknown-unknown Rust target).
+id = "com.uavmatrix.example-line-sensor"
+name = "Line sensor (example)"
+version = "0.1.0"
+api = 1
+kind = "driver"
+author = "UAVmatrix"
+license = "MIT"
+description = "Example driver: reads DIST,<metres> lines from a serial distance sensor and shows the distance in Status and in gadgets."
+category = "hardware"
+source = "https://github.com/uavmatrix/mavcraft/tree/main/plugins/example-line-sensor"
+permissions = ["device.port"]
+
+[driver]
+wasm = "driver.wasm"
+port = "serial"
+baud = 115200
+values = [
+  { id = "dist", name = "Distance", unit = "m", kind = "float" },
+  { id = "lines", name = "Readings", kind = "int" },
+  { id = "status", name = "Sensor status", kind = "text" },
+]
+
+[i18n.nb]
+name = "Linjesensor (eksempel)"
+values = { dist = "Avstand", lines = "Målinger", status = "Sensorstatus" }
+
+[i18n.de]
+name = "Zeilensensor (Beispiel)"
+values = { dist = "Abstand", lines = "Messungen", status = "Sensorstatus" }

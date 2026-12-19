@@ -111,6 +111,10 @@
     "ui_replace": {
       "title": "Reemplazar vistas integradas",
       "what": "puede mostrar su propia página en lugar de {{list}}, solo cuando lo actives; una barra siempre te lleva de vuelta"
+    },
+    "device_port": {
+      "title": "Usar un puerto de dispositivo",
+      "what": "solo el {{list}} que elija en su página; sin drones, archivos ni internet"
     }
   },
   "info": {
@@ -125,7 +129,8 @@
   "kind": {
     "ui": "Gadgets y páginas en un entorno aislado",
     "pack": "Solo datos, nada se ejecuta",
-    "native": "Integrado en {{appName}}"
+    "native": "Integrado en {{appName}}",
+    "driver": "Controlador de dispositivo: se ejecuta aislado en un puerto que usted elige"
   },
   "veh": {
     "copter": "Multirrotor",
@@ -202,7 +207,8 @@
       "checklist": "Lista de comprobación de prevuelo",
       "script": "Script Lua",
       "other": "Otro",
-      "replace": "Reemplaza una vista"
+      "replace": "Reemplaza una vista",
+      "value": "Valor"
     }
   },
   "simOnlyBadge": "Solo simuladores",
@@ -279,5 +285,46 @@
     "allOffAsk": "¿Desactivar todos los plugins?",
     "allOffYes": "Desactivar todos",
     "cancel": "Cancelar"
+  },
+  "driver": {
+    "title": "Puerto del dispositivo",
+    "portKind": {
+      "serial": "Lee un dispositivo en un puerto serie de este equipo.",
+      "udp": "Se comunica con un dispositivo por UDP: un puerto local donde escuchar, o el host:puerto del dispositivo.",
+      "tcp": "Se conecta a un dispositivo por TCP en host:puerto."
+    },
+    "portName": {
+      "serial": "puerto serie",
+      "udp": "socket UDP",
+      "tcp": "conexión TCP"
+    },
+    "pickPort": "Elija un puerto…",
+    "refreshPorts": "Buscar puertos de nuevo",
+    "baud": "Velocidad (baudios)",
+    "start": "Iniciar",
+    "stop": "Detener",
+    "state": {
+      "stopped": "Detenido",
+      "starting": "Iniciando…",
+      "running": "En marcha · {{rate}} valores/s",
+      "retrying": "Detenido por un error · reintenta en {{s}} s (intento {{n}} de 3)",
+      "failed": "Detenido tras 3 intentos"
+    },
+    "held": {
+      "off": "En espera: active el complemento (en el arranque seguro los complementos están desactivados)",
+      "notDriver": "En espera: este complemento no tiene controlador",
+      "notGranted": "En espera: acepte primero sus nuevos permisos",
+      "unverified": "En pausa: los complementos no verificados solo funcionan con simuladores, la demo o una reproducción",
+      "noPort": "Elija primero un puerto",
+      "portInUse": "En pausa: un enlace de dron usa este puerto",
+      "desktop": "Los controladores solo funcionan en ordenadores de escritorio"
+    },
+    "lastError": "Último error: {{error}}",
+    "failedHelp": "Seguirá detenido. Compruebe el dispositivo y el puerto, y pulse Iniciar.",
+    "log": "Registro del controlador",
+    "sandbox": "El controlador se ejecuta aislado dentro de {{appName}}, con CPU y memoria limitadas. Solo recibe este puerto: sin drones, órdenes de vuelo, archivos ni internet.",
+    "desktopOnly": "Los controladores solo funcionan en ordenadores de escritorio.",
+    "valueLabel": "{{name}} ({{plugin}})",
+    "pickerGroup": "Valores de complementos"
   }
 }

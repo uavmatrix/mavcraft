@@ -5352,6 +5352,7 @@
       "ekf": "EKF en trilling",
       "link": "Verbinding en radio",
       "system": "Systeem",
+      "plugin": "Plug-inwaarden",
       "mavlink": "Overige MAVLink"
     },
     "f": {

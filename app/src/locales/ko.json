@@ -5327,6 +5327,7 @@
       "ekf": "EKF 및 진동",
       "link": "링크 및 무선",
       "system": "시스템",
+      "plugin": "플러그인 값",
       "mavlink": "기타 MAVLink"
     },
     "f": {
