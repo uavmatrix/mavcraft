@@ -50,7 +50,9 @@
     "riskTick": "Ymmärrän riskit ja käytän tätä liitännäistä omalla vastuullani.",
     "fliesText": "Tämä liitännäinen voi lentää dronejasi. Sen komennot kulkevat {{appName}}-sovelluksen komentoportin ja valvojan kautta, eikä mikään lennä, ennen kuin sallit sen dronelle. Voit pysäyttää sen milloin tahansa.",
     "flyTick": "Ymmärrän, että tämä liitännäinen voi lähettää lentokomentoja dronelle, jolle sallin sen.",
-    "offAnytime": "Voit kytkeä sen pois milloin tahansa kohdassa Sovellus › Liitännäiset."
+    "offAnytime": "Voit kytkeä sen pois milloin tahansa kohdassa Sovellus › Liitännäiset.",
+    "fullText": "Tämä liitännäinen ajaa omaa ohjelmaansa tällä tietokoneella käyttäjätilisi täysin oikeuksin. Se voi lukea, muuttaa ja lähettää tiedostojasi, käyttää verkkoa ja laitteita ja pysyä käynnissä niin kauan kuin liitännäinen on päällä. Asenna se vain, jos luotat sen tekijään.",
+    "fullTick": "Ymmärrän, että tämä ohjelma voi tehdä kaiken, mitä käyttäjätilini voi."
   },
   "installing": "Asennetaan…",
   "turnOn": "Kytke päälle",
@@ -115,6 +117,10 @@
     "device_port": {
       "title": "Käyttää laiteporttia",
       "what": "vain sivullaan valitsemaasi kohdetta ({{list}}); ei drooneja, tiedostoja eikä internetiä"
+    },
+    "system_full": {
+      "title": "Täysi pääsy tähän tietokoneeseen",
+      "what": "ajaa omaa ohjelmaansa käyttäjätilisi oikeuksin; {{appName}} ei voi rajoittaa, mitä se tekee"
     }
   },
   "info": {
@@ -130,7 +136,8 @@
     "ui": "Gadgetit ja sivut hiekkalaatikossa",
     "pack": "Vain dataa, mikään ei suorita",
     "native": "Sisäänrakennettu sovellukseen {{appName}}",
-    "driver": "Laiteajuri: toimii eristettynä yhdessä valitsemassasi portissa"
+    "driver": "Laiteajuri: toimii eristettynä yhdessä valitsemassasi portissa",
+    "program": "Täyden pääsyn ohjelma tällä tietokoneella"
   },
   "veh": {
     "copter": "Monikopteri",
@@ -323,5 +330,39 @@
     "desktopOnly": "Ajurit toimivat vain pöytäkoneilla.",
     "valueLabel": "{{name}} ({{plugin}})",
     "pickerGroup": "Laajennusten arvot"
+  },
+  "fullAccess": "Täysi pääsy tähän tietokoneeseen",
+  "fullAccessText": "Se ajaa omaa ohjelmaansa käyttäjätilisi oikeuksin: se voi lukea ja muuttaa tiedostojasi, käyttää verkkoa ja laitteita ja tehdä kaiken, mitä sinä voit. {{appName}} ei voi eristää sitä hiekkalaatikkoon.",
+  "fullAccessNote": "Sen ohjelma voi tehdä kaiken, mitä käyttäjätilisi voi. Sen lentokomennot kulkevat silti {{appName}}:n komentoportin kautta. Rekisterin täyden pääsyn liitännäiset ovat avointa lähdekoodia, ja ylläpitäjä on tarkastanut ne.",
+  "unverifiedNativeText": "Ladattu tämän tietokoneen kansiosta, ei liitännäisrekisteristä. Sen ohjelma käynnistyy vain, kun kytket päälle Aja vahvistamattomia täyden pääsyn liitännäisiä kohdassa Sovellus › Liitännäiset, eikä koskaan, kun oikea drone on yhdistettynä.",
+  "allowUnverifiedNative": "Aja vahvistamattomia täyden pääsyn liitännäisiä",
+  "allowUnverifiedNativeHelp": "Liitännäisten kehittäjille. Pois: kansiosta ladattujen täyden pääsyn liitännäisten ohjelmat eivät käynnisty. Päällä: ne käynnistyvät, mutta eivät koskaan, kun oikea drone on yhdistettynä.",
+  "native": {
+    "title": "Ohjelma",
+    "start": "Käynnistä",
+    "stop": "Pysäytä",
+    "state": {
+      "running": "Käynnissä",
+      "runningPid": "Käynnissä · prosessi {{pid}}",
+      "stopped": "Pysäytetty",
+      "stoppedWait": "Pysäytetty · paina Käynnistä ajaaksesi sen uudelleen",
+      "retrying": "Päättyi virheeseen · käynnistyy uudelleen {{s}} s:n päästä (yritys {{n}}/3)",
+      "failed": "Pysäytetty 3 yrityksen jälkeen"
+    },
+    "held": {
+      "off": "Odottaa: kytke liitännäinen päälle (vikasietokäynnistyksessä liitännäiset ovat pois)",
+      "notGranted": "Odottaa: hyväksy ensin sen käyttöoikeudet",
+      "noProgram": "Tässä liitännäisessä ei ole ohjelmaa tälle tietokoneelle",
+      "unverified": "Tauolla: kytke päälle Aja vahvistamattomia täyden pääsyn liitännäisiä kohdassa Sovellus › Liitännäiset",
+      "realVehicle": "Tauolla: vahvistamattomat täyden pääsyn liitännäiset eivät koskaan toimi, kun oikea drone on yhdistettynä",
+      "tampered": "Ei käynnistetty: sen ohjelmaa on muutettu asennuksen jälkeen. Asenna liitännäinen uudelleen.",
+      "desktop": "Täyden pääsyn liitännäiset toimivat vain pöytätietokoneilla"
+    },
+    "restarts": "Uudelleenkäynnistyksiä kaatumisen jälkeen: {{n}}",
+    "failedHelp": "Se pysyy pysäytettynä. Tarkista sen loki ja paina sitten Käynnistä.",
+    "log": "Ohjelman loki",
+    "rules": "Sen lentokomennot kulkevat vain komentoportin kautta sallimillesi droneille. Vikasietokäynnistys, Kaikki liitännäiset pois ja liitännäisen kytkeminen pois pysäyttävät sen ja kaiken, mitä se käynnisti.",
+    "safeStart": "Vikasietokäynnistys: sen ohjelma ei käynnisty.",
+    "desktopOnly": "Täyden pääsyn liitännäiset toimivat vain pöytätietokoneilla."
   }
 }

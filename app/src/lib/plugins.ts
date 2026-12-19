@@ -10,13 +10,14 @@ import { useApp } from "./store";
 import { useFleet } from "./fleet";
 import { POPOUT } from "./popout";
 
-export type Permission = "telemetry.read" | "gadget" | "notify" | "storage" | "net" | "service" | "params.propose" | "mission.propose" | "ui.replace" | "local.server" | "device.port" | "vehicle.scripts" | "flight.command";
-export type Risk = "low" | "medium" | "high";
+export type Permission = "telemetry.read" | "gadget" | "notify" | "storage" | "net" | "service" | "params.propose" | "mission.propose" | "ui.replace" | "local.server" | "device.port" | "vehicle.scripts" | "flight.command" | "system.full";
+/** `full`: a program with the pilot's full rights on this computer (`system.full`), above every sandboxed risk. */
+export type Risk = "low" | "medium" | "high" | "full";
 export type PluginKind = "pack" | "ui" | "native" | "driver";
 export type Section = "official" | "community";
 export type Source = "builtin" | "registry" | "sideload";
 
-export const PERMISSIONS: Permission[] = ["telemetry.read", "gadget", "notify", "storage", "net", "service", "params.propose", "mission.propose", "ui.replace", "local.server", "device.port", "vehicle.scripts", "flight.command"];
+export const PERMISSIONS: Permission[] = ["telemetry.read", "gadget", "notify", "storage", "net", "service", "params.propose", "mission.propose", "ui.replace", "local.server", "device.port", "vehicle.scripts", "flight.command", "system.full"];
 export const RISK: Record<Permission, Risk> = {
   "telemetry.read": "low",
   gadget: "low",
@@ -31,6 +32,7 @@ export const RISK: Record<Permission, Risk> = {
   "device.port": "high",
   "vehicle.scripts": "high",
   "flight.command": "high",
+  "system.full": "full",
 };
 
 export const CATEGORIES = ["maps", "planning", "hardware", "marine", "weather", "video", "tools", "themes", "ai", "other"] as const;
@@ -130,6 +132,12 @@ export interface DriverValue {
   unit?: string | null;
   kind: "float" | "int" | "text";
 }
+/** `[native]`: a full-access plugin's program per computer (Rust target name → file in the plugin). */
+export interface NativeDef {
+  program: Record<string, string>;
+  args?: string[];
+}
+
 /** `[driver]`: WebAssembly in the core, on the one port the pilot assigns. */
 export interface DriverDef {
   wasm: string;
@@ -181,6 +189,8 @@ export interface Manifest {
   scripts?: ScriptDef[];
   /** Drivers only; missing in lists from before drivers existed. */
   driver?: DriverDef | null;
+  /** Full-access plugins: their program for each computer. */
+  native?: NativeDef | null;
   vehicles: string[];
   firmware: string[];
   i18n: Record<string, Translation>;
@@ -213,6 +223,8 @@ export interface PluginsState {
   safe: boolean;
   allOff: boolean;
   allowUnverified: boolean;
+  /** Developer switch: unverified full-access plugins may start (never with a real drone connected). */
+  allowUnverifiedNative?: boolean;
   api: number;
   version: string;
   installed: InstalledPlugin[];
@@ -322,6 +334,7 @@ export const setEnabled = (id: string, on: boolean, quiet = false) =>
   });
 export const setAllOff = (on: boolean) => run("*", "allOff", () => invoke<PluginsState>("plugins_all_off", { on }));
 export const setAllowUnverified = (on: boolean) => run("*", "unverified", () => invoke<PluginsState>("plugins_allow_unverified", { on }));
+export const setAllowUnverifiedNative = (on: boolean) => run("*", "unverifiedNative", () => invoke<PluginsState>("plugins_allow_unverified_native", { on }));
 export const remove = (id: string) => run(id, "remove", () => invoke<PluginsState>("plugins_remove", { id }));
 export const rollback = (id: string) => run(id, "rollback", () => invoke<PluginsState>("plugins_rollback", { id }));
 export const sideload = (path?: string) => run("*", "sideload", () => invoke<PluginsState | null>("plugins_sideload", { path: path ?? null }));
@@ -442,10 +455,16 @@ export function pluginAdds(m: Manifest, lang = i18n.language): AddDef[] {
 export const SIM_ONLY = true;
 
 export const flies = (m: Manifest) => m.permissions.includes("flight.command");
+/** Runs a program with the pilot's full rights on this computer: the biggest red label. */
+export const fullAccess = (m: Manifest) => m.permissions.includes("system.full");
+/** A full-access plugin's own program (kind native with [native]), not a plugin built into the app. */
+export const isHelper = (m: Manifest) => m.kind === "native" && !!m.native;
+/** The `plugins.kind.*` key for what it is. */
+export const kindKey = (m: Manifest) => (isHelper(m) ? "program" : m.kind);
 
 /** Permissions shown worst first. */
 export function sortedPerms(m: Manifest): Permission[] {
-  const order: Risk[] = ["high", "medium", "low"];
+  const order: Risk[] = ["full", "high", "medium", "low"];
   return [...m.permissions].sort((a, b) => order.indexOf(RISK[a]) - order.indexOf(RISK[b]));
 }
 
@@ -565,6 +584,8 @@ export function startPlugins() {
   started = true;
   // Driver plugins' state and the names of their values (imported late: it imports this module).
   void import("./pluginDrivers").then((d) => d.startDrivers());
+  // Full-access plugins' programs: their state, and their proposals and pop-ups in the main window.
+  void import("./pluginNative").then((n) => n.startNative());
   void refreshPlugins().then(() => refreshIndex(false));
   void import("@tauri-apps/api/event").then(({ listen }) =>
     listen("plugins-changed", () => {

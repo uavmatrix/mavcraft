@@ -12,6 +12,19 @@ use crate::{Error, Result};
 
 pub const MAX_PACKAGE_BYTES: u64 = 25 << 20;
 pub const MAX_UNPACKED_BYTES: u64 = 60 << 20;
+/// Full-access plugins carry a program per computer (each at most
+/// [`crate::manifest::MAX_PROGRAM_BYTES`]), so their packages may be larger.
+pub const MAX_NATIVE_PACKAGE_BYTES: u64 = 160 << 20;
+pub const MAX_NATIVE_UNPACKED_BYTES: u64 = 400 << 20;
+
+/// The largest download and unpacked size for a plugin of this kind.
+pub fn limits(kind: crate::Kind) -> (u64, u64) {
+    if kind == crate::Kind::Native {
+        (MAX_NATIVE_PACKAGE_BYTES, MAX_NATIVE_UNPACKED_BYTES)
+    } else {
+        (MAX_PACKAGE_BYTES, MAX_UNPACKED_BYTES)
+    }
+}
 pub const MAX_FILES: usize = 1000;
 pub const MANIFEST: &str = "plugin.toml";
 
@@ -22,8 +35,13 @@ pub fn sha256_hex(data: &[u8]) -> String {
 
 /// Check a downloaded package against the size and hash the signed list names.
 pub fn check(data: &[u8], sha256: &str, size: u64) -> Result<()> {
-    if data.len() as u64 > MAX_PACKAGE_BYTES {
-        return Err(Error::Package("larger than 25 MB".into()));
+    check_max(data, sha256, size, MAX_PACKAGE_BYTES)
+}
+
+/// [`check`] with another size limit (see [`limits`]).
+pub fn check_max(data: &[u8], sha256: &str, size: u64, max: u64) -> Result<()> {
+    if data.len() as u64 > max {
+        return Err(Error::Package(format!("larger than {} MB", max >> 20)));
     }
     if data.len() as u64 != size {
         return Err(Error::Package(format!(
@@ -56,6 +74,11 @@ pub fn read_manifest<R: Read + Seek>(r: R) -> Result<Manifest> {
 
 /// Unpack into `dest` (which must not exist yet) and return the manifest.
 pub fn unpack<R: Read + Seek>(r: R, dest: &Path) -> Result<Manifest> {
+    unpack_max(r, dest, MAX_UNPACKED_BYTES)
+}
+
+/// [`unpack`] with another limit on the unpacked size (see [`limits`]).
+pub fn unpack_max<R: Read + Seek>(r: R, dest: &Path, max: u64) -> Result<Manifest> {
     if dest.exists() {
         return Err(Error::Package(format!("{} already exists", dest.display())));
     }
@@ -96,12 +119,15 @@ pub fn unpack<R: Read + Seek>(r: R, dest: &Path) -> Result<Manifest> {
             }
             let mut buf = Vec::new();
             f.by_ref()
-                .take(MAX_UNPACKED_BYTES - total + 1)
+                .take(max - total + 1)
                 .read_to_end(&mut buf)
                 .map_err(|e| Error::Package(e.to_string()))?;
             total += buf.len() as u64;
-            if total > MAX_UNPACKED_BYTES {
-                return Err(Error::Package("more than 60 MB unpacked".into()));
+            if total > max {
+                return Err(Error::Package(format!(
+                    "more than {} MB unpacked",
+                    max >> 20
+                )));
             }
             std::fs::write(&out, &buf)?;
         }
@@ -121,7 +147,12 @@ pub fn unpack<R: Read + Seek>(r: R, dest: &Path) -> Result<Manifest> {
 pub fn pack(dir: &Path) -> Result<Vec<u8>> {
     let text = std::fs::read_to_string(dir.join(MANIFEST))
         .map_err(|_| Error::Package(format!("no plugin.toml in {}", dir.display())))?;
-    Manifest::parse(&text)?;
+    let m = Manifest::parse(&text)?;
+    let programs: Vec<&str> = m
+        .native
+        .iter()
+        .flat_map(|n| n.program.values().map(String::as_str))
+        .collect();
     let mut rels = Vec::new();
     walk(dir, dir, &mut rels)?;
     rels.sort();
@@ -133,6 +164,12 @@ pub fn pack(dir: &Path) -> Result<Vec<u8>> {
             .last_modified_time(zip::DateTime::default())
             .unix_permissions(0o644);
         for rel in rels {
+            // A full-access plugin's programs keep their executable bit.
+            let opts = if programs.contains(&rel.as_str()) {
+                opts.unix_permissions(0o755)
+            } else {
+                opts
+            };
             w.start_file(rel.as_str(), opts)
                 .map_err(|e| Error::Package(e.to_string()))?;
             let data = std::fs::read(dir.join(&rel))?;
@@ -143,23 +180,97 @@ pub fn pack(dir: &Path) -> Result<Vec<u8>> {
     Ok(out.into_inner())
 }
 
+/// The SHA-256 of every file `pack` puts into the package, by its path in
+/// it. The registry lists these with the package (`files` in its signed
+/// entry), so the signature covers each file, and MavCraft checks them
+/// after unpacking (required for full-access plugins).
+pub fn file_hashes(dir: &Path) -> Result<std::collections::BTreeMap<String, String>> {
+    let mut rels = Vec::new();
+    walk(dir, dir, &mut rels)?;
+    let mut out = std::collections::BTreeMap::new();
+    for rel in rels {
+        out.insert(rel.clone(), sha256_hex(&std::fs::read(dir.join(&rel))?));
+    }
+    Ok(out)
+}
+
+/// Check an unpacked folder against the hashes its signed entry lists:
+/// every listed file is there with that hash, and there is nothing else.
+pub fn verify_files(dir: &Path, files: &std::collections::BTreeMap<String, String>) -> Result<()> {
+    // Every file there, not only what `pack` would take: nothing unlisted
+    // may hide as a dot file or in a skipped folder.
+    let mut rels = Vec::new();
+    walk_files(dir, dir, &mut rels, true)?;
+    let mut got = std::collections::BTreeMap::new();
+    for rel in rels {
+        let p = dir.join(&rel);
+        let h = if std::fs::symlink_metadata(&p)?.file_type().is_symlink() {
+            // A link is never a signed file.
+            String::new()
+        } else {
+            sha256_hex(&std::fs::read(&p)?)
+        };
+        got.insert(rel, h);
+    }
+    for (rel, sha) in files {
+        match got.get(rel) {
+            Some(h) if h == sha => {}
+            Some(_) => {
+                return Err(Error::Package(format!(
+                    "{rel} isn't the file the registry signed"
+                )))
+            }
+            None => return Err(Error::Package(format!("{rel} is missing"))),
+        }
+    }
+    if let Some(extra) = got.keys().find(|k| !files.contains_key(*k)) {
+        return Err(Error::Package(format!(
+            "{extra} isn't listed in the registry entry"
+        )));
+    }
+    Ok(())
+}
+
+/// Hash one file (a full-access program before each start).
+pub fn file_sha256(path: &Path) -> Result<String> {
+    let mut f = std::fs::File::open(path)?;
+    let mut h = Sha256::new();
+    let mut buf = vec![0u8; 1 << 16];
+    loop {
+        let n = f.read(&mut buf)?;
+        if n == 0 {
+            break;
+        }
+        h.update(&buf[..n]);
+    }
+    Ok(h.finalize().iter().map(|b| format!("{b:02x}")).collect())
+}
+
+/// The files to pack: hidden ones, `node_modules`, a Rust build folder and
+/// links are left out.
 fn walk(root: &Path, dir: &Path, out: &mut Vec<String>) -> Result<()> {
+    walk_files(root, dir, out, false)
+}
+
+/// Every file under `root` (`all`: nothing left out, a link listed as a
+/// file, so it can't be in a checked folder unnoticed), else what `pack` takes.
+fn walk_files(root: &Path, dir: &Path, out: &mut Vec<String>, all: bool) -> Result<()> {
     for e in std::fs::read_dir(dir)? {
         let e = e?;
         let name = e.file_name().to_string_lossy().to_string();
-        if name.starts_with('.') || name == "node_modules" {
+        if !all && (name.starts_with('.') || name == "node_modules") {
             continue;
         }
         // A driver written in Rust: its build folder isn't part of it.
-        if name == "target" && dir == root && root.join("Cargo.toml").is_file() {
+        if !all && name == "target" && dir == root && root.join("Cargo.toml").is_file() {
             continue;
         }
         let ty = e.file_type()?;
-        if ty.is_symlink() {
+        if ty.is_symlink() && !all {
             continue;
         }
         if ty.is_dir() {
-            walk(root, &e.path(), out)?;
+            walk_files(root, &e.path(), out, all)?;
         } else {
             let rel = e
                 .path()

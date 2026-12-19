@@ -15,7 +15,11 @@ pub enum Kind {
     /// HTML and JavaScript in a sandboxed frame, talking to MavCraft only
     /// through the message broker.
     Ui,
-    /// Built into MavCraft and turned on and off as a plugin (our own only).
+    /// Native code. Without `[native]`: built into MavCraft and turned on
+    /// and off as a plugin (our own only, such as the Agent MCP). With
+    /// `[native] program`: a full-access helper program of the plugin's own
+    /// that MavCraft starts as a child process and talks to over
+    /// stdin/stdout ([`crate::native_api`]); it needs `system.full`.
     Native,
     /// A device driver: WebAssembly that runs in MavCraft's core with fuel
     /// and memory limits, on the one port the pilot assigns, and publishes
@@ -308,6 +312,81 @@ pub struct DriverDef {
     pub values: Vec<DriverValue>,
 }
 
+/// Targets a full-access plugin can ship a program for (`[native] program`
+/// keys), as Rust names them.
+pub const NATIVE_TARGETS: &[&str] = &[
+    "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu",
+    "x86_64-pc-windows-msvc",
+    "aarch64-pc-windows-msvc",
+    "x86_64-apple-darwin",
+    "aarch64-apple-darwin",
+];
+
+/// The `[native] program` key of the computer MavCraft runs on (None on
+/// phones and other targets, where native plugins never run).
+pub fn this_target() -> Option<&'static str> {
+    if cfg!(all(
+        target_arch = "x86_64",
+        target_os = "linux",
+        target_env = "gnu"
+    )) {
+        Some("x86_64-unknown-linux-gnu")
+    } else if cfg!(all(
+        target_arch = "aarch64",
+        target_os = "linux",
+        target_env = "gnu"
+    )) {
+        Some("aarch64-unknown-linux-gnu")
+    } else if cfg!(all(target_arch = "x86_64", target_os = "windows")) {
+        Some("x86_64-pc-windows-msvc")
+    } else if cfg!(all(target_arch = "aarch64", target_os = "windows")) {
+        Some("aarch64-pc-windows-msvc")
+    } else if cfg!(all(target_arch = "x86_64", target_os = "macos")) {
+        Some("x86_64-apple-darwin")
+    } else if cfg!(all(target_arch = "aarch64", target_os = "macos")) {
+        Some("aarch64-apple-darwin")
+    } else {
+        None
+    }
+}
+
+/// Largest helper program (each target's file).
+pub const MAX_PROGRAM_BYTES: u64 = 64 << 20;
+/// The most arguments a helper program gets from `[native] args`.
+pub const MAX_NATIVE_ARGS: usize = 16;
+
+/// Permissions a full-access helper program can ask for besides
+/// `system.full`: the host API's (telemetry, pop-ups, its store, proposals,
+/// flight commands through the gate) and `local.server`, which it states
+/// so the pilot knows. Nothing that needs a page (gadgets, services,
+/// replaced views) or a sandbox of MavCraft's (drivers, `net` domains,
+/// Lua scripts): its own code already has the whole computer, so a "only
+/// these domains" line would be a promise MavCraft can't keep.
+pub const NATIVE_PERMS: &[Permission] = &[
+    Permission::SystemFull,
+    Permission::TelemetryRead,
+    Permission::Notify,
+    Permission::Storage,
+    Permission::ParamsPropose,
+    Permission::MissionPropose,
+    Permission::FlightCommand,
+    Permission::LocalServer,
+];
+
+/// `[native]`: a full-access helper program (kind = "native", with the
+/// `system.full` permission).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NativeDef {
+    /// Target (one of [`NATIVE_TARGETS`]) -> the program for it, relative to
+    /// the plugin root (`bin/linux-x64/helper`). At least one.
+    pub program: BTreeMap<String, String>,
+    /// Arguments it is started with (no shell: passed as they are).
+    #[serde(default)]
+    pub args: Vec<String>,
+}
+
 /// Translations of the listing text, by language code.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -396,6 +475,9 @@ pub struct Manifest {
     /// Drivers: the module, its port and its values.
     #[serde(default)]
     pub driver: Option<DriverDef>,
+    /// Full-access plugins: the helper program for each computer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub native: Option<NativeDef>,
     #[serde(default)]
     pub vehicles: Vec<String>,
     #[serde(default)]
@@ -433,6 +515,26 @@ impl Manifest {
 
     pub fn flies(&self) -> bool {
         self.has(Permission::FlightCommand)
+    }
+
+    /// Runs a program with the pilot's full rights (`system.full`).
+    pub fn full_access(&self) -> bool {
+        self.has(Permission::SystemFull)
+    }
+
+    /// A full-access helper program (kind native with `[native]`), as
+    /// opposed to a native plugin built into MavCraft.
+    pub fn is_helper(&self) -> bool {
+        self.kind == Kind::Native && self.native.is_some()
+    }
+
+    /// The helper program for `target` (see [`this_target`]).
+    pub fn program_for(&self, target: &str) -> Option<&str> {
+        self.native
+            .as_ref()?
+            .program
+            .get(target)
+            .map(String::as_str)
     }
 
     pub fn validate(&self) -> Result<()> {
@@ -568,6 +670,28 @@ impl Manifest {
                 if self.service.is_some() {
                     return bad("service is for ui plugins".into());
                 }
+                if self.native.is_some() {
+                    // A helper program: no pages, gadgets, contents or
+                    // driver, and only the permissions the host API serves.
+                    if self.entry.is_some() || !self.gadgets.is_empty() || self.contents_count() > 0
+                    {
+                        return bad(
+                            "a full-access plugin has [native] only: no entry, gadgets or contents"
+                                .into(),
+                        );
+                    }
+                    if let Some(p) = self.perms().into_iter().find(|p| !NATIVE_PERMS.contains(p)) {
+                        return bad(format!(
+                            "a full-access plugin can't ask for {}; its permissions can be {}",
+                            p.name(),
+                            NATIVE_PERMS
+                                .iter()
+                                .map(|p| p.name())
+                                .collect::<Vec<_>>()
+                                .join(", ")
+                        ));
+                    }
+                }
             }
             Kind::Driver => {
                 // WebAssembly on one port: no pages, gadgets or contents,
@@ -584,6 +708,7 @@ impl Manifest {
             }
         }
         self.validate_driver()?;
+        self.validate_native()?;
         if !self.gadgets.is_empty() && !self.has(Permission::Gadget) {
             return bad("[[gadgets]] needs the gadget permission".into());
         }
@@ -653,7 +778,7 @@ impl Manifest {
             }
             if let Some(o) = &a.open {
                 let ok = match o.split_once(':') {
-                    None => o == "settings" && self.kind == Kind::Native,
+                    None => o == "settings" && self.kind == Kind::Native && self.native.is_none(),
                     Some(("gadget", g)) => ids.contains(&g),
                     Some(("view", v)) => VIEWS.contains(&v),
                     Some(("drawer", d)) => DRAWERS.contains(&d),
@@ -916,6 +1041,66 @@ impl Manifest {
                     ));
                 }
             }
+        }
+        Ok(())
+    }
+
+    /// Checks `[native]`: only for kind native, and it and `system.full` go
+    /// together (a native plugin without it is built into MavCraft); 1 to 6
+    /// programs, one per known target, each a file inside the plugin (`.exe`
+    /// on Windows); at most 16 plain arguments.
+    fn validate_native(&self) -> Result<()> {
+        fn bad<T>(m: String) -> Result<T> {
+            Err(Error::Manifest(m))
+        }
+        let Some(n) = &self.native else {
+            if self.has(Permission::SystemFull) {
+                return bad(
+                    "system.full is for full-access plugins: kind = \"native\" with [native] program".into(),
+                );
+            }
+            return Ok(());
+        };
+        if self.kind != Kind::Native {
+            return bad("[native] needs kind = \"native\"".into());
+        }
+        if !self.has(Permission::SystemFull) {
+            return bad(
+                "a full-access plugin ([native] program) needs the system.full permission".into(),
+            );
+        }
+        if n.program.is_empty() {
+            return bad(format!(
+                "[native] program needs at least one of {}",
+                NATIVE_TARGETS.join(", ")
+            ));
+        }
+        for (target, path) in &n.program {
+            if !NATIVE_TARGETS.contains(&target.as_str()) {
+                return bad(format!(
+                    "[native] program: target \"{target}\" must be one of {}",
+                    NATIVE_TARGETS.join(", ")
+                ));
+            }
+            if !safe_rel_path(path) {
+                return bad(format!(
+                    "[native] program for {target}: \"{path}\" must be a file inside the plugin"
+                ));
+            }
+            if target.contains("windows") != path.to_ascii_lowercase().ends_with(".exe") {
+                return bad(format!(
+                    "[native] program for {target}: \"{path}\" must end in .exe on Windows, and only there"
+                ));
+            }
+        }
+        if n.args.len() > MAX_NATIVE_ARGS {
+            return bad(format!("[native] args: at most {MAX_NATIVE_ARGS}"));
+        }
+        if n.args
+            .iter()
+            .any(|a| a.chars().count() > 200 || a.chars().any(|c| c.is_control()))
+        {
+            return bad("[native] args: each at most 200 characters, no control characters".into());
         }
         Ok(())
     }
@@ -1350,11 +1535,74 @@ pub fn check_content_files(dir: &std::path::Path, m: &Manifest) -> std::result::
             return Err(format!("{}: not UTF-8 text", x.file));
         }
     }
+    #[cfg(feature = "host")]
     if let Some(d) = &m.driver {
         let b = read(&d.wasm, crate::driver::MAX_WASM_BYTES)?;
         crate::driver::check_module(&b).map_err(|e| format!("{}: {e}", d.wasm))?;
     }
+    if let Some(n) = &m.native {
+        for (target, f) in &n.program {
+            let b = read(f, MAX_PROGRAM_BYTES)?;
+            if !program_fits(target, &b) {
+                return Err(format!(
+                    "{f}: not a program for {target} (built for another computer, or a script)"
+                ));
+            }
+        }
+    }
     Ok(())
+}
+
+/// Whether `bytes` start like a compiled program for `target` and its
+/// processor: ELF on Linux, PE on Windows, Mach-O (thin or universal) on
+/// macOS, each checked for x86-64 or AArch64. Scripts are refused: the
+/// registry builds each program from source.
+pub fn program_fits(target: &str, bytes: &[u8]) -> bool {
+    let arm = target.starts_with("aarch64");
+    let u16le = |at: usize| {
+        bytes
+            .get(at..at + 2)
+            .map(|b| u16::from_le_bytes([b[0], b[1]]))
+    };
+    let u32le = |at: usize| {
+        bytes
+            .get(at..at + 4)
+            .map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
+    };
+    let u32be = |at: usize| {
+        bytes
+            .get(at..at + 4)
+            .map(|b| u32::from_be_bytes([b[0], b[1], b[2], b[3]]))
+    };
+    if target.contains("linux") {
+        // e_machine at 18 (little endian): 0x3e x86-64, 0xb7 AArch64.
+        bytes.starts_with(b"\x7fELF") && u16le(18) == Some(if arm { 0xb7 } else { 0x3e })
+    } else if target.contains("windows") {
+        // The PE header's offset at 0x3c, then "PE\0\0" and the COFF
+        // machine: 0x8664 x86-64, 0xaa64 ARM64.
+        let Some(pe) = u32le(0x3c).map(|x| x as usize) else {
+            return false;
+        };
+        bytes.starts_with(b"MZ")
+            && bytes.get(pe..pe + 4) == Some(b"PE\0\0".as_slice())
+            && u16le(pe + 4) == Some(if arm { 0xaa64 } else { 0x8664 })
+    } else if target.contains("apple") {
+        // CPU_TYPE_X86_64 / CPU_TYPE_ARM64.
+        let want: u32 = if arm { 0x0100_000c } else { 0x0100_0007 };
+        match bytes.get(..4) {
+            // 64-bit Mach-O, little or big endian.
+            Some([0xcf, 0xfa, 0xed, 0xfe]) => u32le(4) == Some(want),
+            Some([0xfe, 0xed, 0xfa, 0xcf]) => u32be(4) == Some(want),
+            // Universal: any slice for this processor (fat_arch: 20 bytes).
+            Some([0xca, 0xfe, 0xba, 0xbe]) => {
+                let n = u32be(4).unwrap_or(0).min(32) as usize;
+                (0..n).any(|i| u32be(8 + i * 20) == Some(want))
+            }
+            _ => false,
+        }
+    } else {
+        false
+    }
 }
 
 /// A CSS colour MavCraft accepts from a theme: hex, rgb()/rgba() or oklch()
@@ -1960,6 +2208,7 @@ values = { dist = "Avstand" }
     }
 
     #[test]
+    #[cfg(feature = "host")]
     fn driver_modules_are_checked() {
         let dir = std::env::temp_dir().join(format!("mcp-driver-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
@@ -2027,6 +2276,163 @@ values = { dist = "Avstand" }
         assert!(check_content_files(&dir, &m).is_err());
         std::fs::remove_file(dir.join("hud/fpv.json")).unwrap();
         assert!(check_content_files(&dir, &m).is_err());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    const HELPER: &str = r#"
+id = "dev.example.hello-native"
+name = "Hello native"
+version = "0.1.0"
+api = 1
+kind = "native"
+author = "jdoe"
+license = "MIT"
+description = "Says hello."
+source = "https://example.com/src"
+permissions = ["system.full", "telemetry.read", "notify"]
+
+[native]
+program = { "x86_64-unknown-linux-gnu" = "bin/linux-x64/helper", "x86_64-pc-windows-msvc" = "bin/win-x64/helper.exe", "aarch64-apple-darwin" = "bin/mac-arm64/helper" }
+args = ["--verbose"]
+
+[[adds]]
+id = "notes"
+kind = "other"
+name = "Altitude pop-ups"
+"#;
+
+    #[test]
+    fn full_access_plugins_need_system_full_and_a_program() {
+        let m = Manifest::parse(HELPER).unwrap();
+        assert!(m.is_helper());
+        assert!(m.full_access());
+        assert_eq!(
+            m.program_for("x86_64-pc-windows-msvc"),
+            Some("bin/win-x64/helper.exe")
+        );
+        assert_eq!(m.program_for("aarch64-unknown-linux-gnu"), None);
+        assert_eq!(Permission::SystemFull.risk(), crate::Risk::Full);
+        // The built-in Agent MCP stays valid: native without a program.
+        let mcp = Manifest::parse(include_str!("../../../plugins/mcp/plugin.toml")).unwrap();
+        assert!(!mcp.is_helper() && !mcp.full_access());
+        let example = Manifest::parse(include_str!(
+            "../../../plugins/example-native-hello/plugin.toml"
+        ))
+        .unwrap();
+        assert!(example.is_helper() && example.full_access());
+        for t in NATIVE_TARGETS {
+            assert!(example.program_for(t).is_some(), "{t}");
+        }
+        let edit = |a: &str, b: &str| Manifest::parse(&HELPER.replacen(a, b, 1));
+        assert!(edit("\"telemetry.read\", ", "\"flight.command\", \"storage\", \"params.propose\", \"mission.propose\", \"local.server\", ").is_ok());
+        for (a, b) in [
+            ("\"system.full\", ", ""),
+            ("kind = \"native\"", "kind = \"ui\"\nentry = \"index.html\""),
+            ("kind = \"native\"", "kind = \"driver\""),
+            ("\"notify\"]", "\"notify\", \"gadget\"]"),
+            (
+                "\"notify\"]",
+                "\"notify\", \"net\"]\n[net]\ndomains = [\"a.example.com\"]",
+            ),
+            ("\"notify\"]", "\"notify\", \"device.port\"]"),
+            (
+                "\"notify\"]",
+                "\"notify\", \"service\"]\nservice = \"s.html\"",
+            ),
+            ("x86_64-unknown-linux-gnu", "x86_64-unknown-freebsd"),
+            ("bin/linux-x64/helper\"", "../helper\""),
+            ("bin/linux-x64/helper\"", "/usr/bin/helper\""),
+            ("bin/win-x64/helper.exe", "bin/win-x64/helper"),
+            ("bin/mac-arm64/helper", "bin/mac-arm64/helper.exe"),
+            ("args = [\"--verbose\"]", "args = [\"a\\nb\"]"),
+            (
+                "kind = \"other\"\nname",
+                "kind = \"settings\"\nopen = \"settings\"\nname",
+            ),
+            ("[[adds]]", "entry = \"index.html\"\n[[adds]]"),
+        ] {
+            assert!(HELPER.contains(a), "{a}");
+            assert!(edit(a, b).is_err(), "{a} -> {b}");
+        }
+        let none = HELPER.replace(
+            &HELPER[HELPER.find("program = ").unwrap()..HELPER.find("args").unwrap()],
+            "program = {}\n",
+        );
+        assert!(Manifest::parse(&none).is_err());
+        let many = format!("args = [{}]", vec!["\"a\""; 17].join(", "));
+        assert!(edit("args = [\"--verbose\"]", &many).is_err());
+        // system.full on anything but a helper program.
+        assert!(with(|s| s.replace("\"storage\"]", "\"storage\", \"system.full\"]")).is_err());
+        let builtin = mcp_with_full();
+        assert!(Manifest::parse(&builtin).is_err());
+    }
+
+    fn mcp_with_full() -> String {
+        include_str!("../../../plugins/mcp/plugin.toml").replace(
+            "permissions = [\"telemetry.read\"",
+            "permissions = [\"system.full\", \"telemetry.read\"",
+        )
+    }
+
+    #[test]
+    fn programs_are_checked_for_their_computer() {
+        let mut elf = vec![0u8; 64];
+        elf[..4].copy_from_slice(b"\x7fELF");
+        elf[18] = 0x3e;
+        assert!(program_fits("x86_64-unknown-linux-gnu", &elf));
+        assert!(!program_fits("aarch64-unknown-linux-gnu", &elf));
+        elf[18] = 0xb7;
+        assert!(program_fits("aarch64-unknown-linux-gnu", &elf));
+        // PE: header offset at 0x3c, then the COFF machine.
+        let pe = |machine: u16| {
+            let mut b = vec![0u8; 0x90];
+            b[..2].copy_from_slice(b"MZ");
+            b[0x3c] = 0x80;
+            b[0x80..0x84].copy_from_slice(b"PE\0\0");
+            b[0x84..0x86].copy_from_slice(&machine.to_le_bytes());
+            b
+        };
+        assert!(program_fits("x86_64-pc-windows-msvc", &pe(0x8664)));
+        assert!(!program_fits("x86_64-pc-windows-msvc", &pe(0xaa64)));
+        assert!(program_fits("aarch64-pc-windows-msvc", &pe(0xaa64)));
+        assert!(!program_fits("x86_64-pc-windows-msvc", b"MZ\x90\0"));
+        // Mach-O: thin, then universal with an x86-64 slice only.
+        let thin = |cpu: u32| {
+            let mut b = vec![0xcf, 0xfa, 0xed, 0xfe];
+            b.extend_from_slice(&cpu.to_le_bytes());
+            b
+        };
+        assert!(program_fits("aarch64-apple-darwin", &thin(0x0100_000c)));
+        assert!(!program_fits("x86_64-apple-darwin", &thin(0x0100_000c)));
+        let mut fat = vec![0xca, 0xfe, 0xba, 0xbe, 0, 0, 0, 1];
+        fat.extend_from_slice(&0x0100_0007u32.to_be_bytes());
+        fat.extend_from_slice(&[0; 16]);
+        assert!(program_fits("x86_64-apple-darwin", &fat));
+        assert!(!program_fits("aarch64-apple-darwin", &fat));
+        assert!(!program_fits(
+            "aarch64-apple-darwin",
+            &[0xcf, 0xfa, 0xed, 0xfe, 7]
+        ));
+        assert!(!program_fits(
+            "x86_64-unknown-linux-gnu",
+            b"#!/bin/sh\necho hi"
+        ));
+        assert!(!program_fits("x86_64-apple-darwin", b"MZ"));
+        let dir = std::env::temp_dir().join(format!("mcp-helper-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        for d in ["bin/linux-x64", "bin/win-x64", "bin/mac-arm64"] {
+            std::fs::create_dir_all(dir.join(d)).unwrap();
+        }
+        let m = Manifest::parse(HELPER).unwrap();
+        std::fs::write(dir.join("bin/win-x64/helper.exe"), pe(0x8664)).unwrap();
+        std::fs::write(dir.join("bin/mac-arm64/helper"), thin(0x0100_000c)).unwrap();
+        // Missing, then a script, then a real header.
+        assert!(check_content_files(&dir, &m).is_err());
+        std::fs::write(dir.join("bin/linux-x64/helper"), b"#!/bin/sh\n").unwrap();
+        assert!(check_content_files(&dir, &m).is_err());
+        elf[18] = 0x3e;
+        std::fs::write(dir.join("bin/linux-x64/helper"), &elf).unwrap();
+        check_content_files(&dir, &m).unwrap();
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

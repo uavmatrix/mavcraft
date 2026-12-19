@@ -1,14 +1,17 @@
 // The install (and update) dialog: who made the plugin, each permission in
 // plain words with its risk colour, and, for community plugins, the risk
 // warning the pilot must tick before Install works. A plugin that can fly
-// the drone carries the red badge and asks for its own tick.
+// the drone carries the red badge and asks for its own tick. A full-access
+// plugin (a program with the pilot's full rights on this computer) carries
+// the biggest label, "Full access to this computer", and asks for a tick of
+// its own that it can do anything the user's account can.
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { create } from "zustand";
-import { BadgeCheck, Plug, ShieldAlert } from "lucide-react";
-import { addedPerms, flies, install, SIM_ONLY, pluginName, sortedPerms, RISK, type Listing, type Manifest, type Permission } from "../lib/plugins";
+import { BadgeCheck, Plug, ShieldAlert, TriangleAlert } from "lucide-react";
+import { addedPerms, flies, fullAccess, install, SIM_ONLY, pluginName, sortedPerms, RISK, type Listing, type Manifest, type Permission } from "../lib/plugins";
 
-const RISK_DOT = { low: "bg-ok", medium: "bg-warn", high: "bg-bad" } as const;
+const RISK_DOT = { low: "bg-ok", medium: "bg-warn", high: "bg-bad", full: "bg-bad ring-2 ring-bad/40" } as const;
 
 interface Ask {
   listing: Listing;
@@ -39,6 +42,21 @@ export function FliesBadge({ small }: { small?: boolean }) {
       <span className={`inline-flex items-center rounded-full border border-warn/70 bg-warn/12 text-warn font-semibold whitespace-nowrap ${small ? "px-1.5 text-[9.5px] h-4" : "px-2 text-[10.5px] h-5"}`} title={t("plugins.simOnlyText")} data-testid="sim-only-badge">
         {t("plugins.simOnlyBadge")}
       </span>
+    </span>
+  );
+}
+
+/** The biggest label: the plugin runs a program with the pilot's full rights on this computer. */
+export function FullAccessBadge({ small }: { small?: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded-full bg-bad text-white font-bold whitespace-nowrap ${small ? "px-1.5 text-[9.5px] h-4" : "px-2.5 text-[11px] h-6"}`}
+      title={t("plugins.fullAccessText")}
+      data-testid="full-access-badge"
+    >
+      <TriangleAlert size={small ? 10 : 12} strokeWidth={2.4} />
+      {t("plugins.fullAccess")}
     </span>
   );
 }
@@ -92,10 +110,12 @@ export function PluginInstallDialog() {
   const close = () => useInstallAsk.getState().set(null);
   const [risk, setRisk] = useState(false);
   const [fly, setFly] = useState(false);
+  const [full, setFull] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     setRisk(false);
     setFly(false);
+    setFull(false);
     setBusy(false);
   }, [ask]);
   useEffect(() => {
@@ -111,7 +131,9 @@ export function PluginInstallDialog() {
   // The risk tick: always for community plugins; for an update only when it adds a permission.
   const needRisk = community && (!update || added.length > 0);
   const needFly = flies(m) && (!update || added.includes("flight.command"));
-  const ok = (!needRisk || risk) && (!needFly || fly) && !busy;
+  // Full access asks again on every install and every update: new code runs with the user's rights.
+  const needFull = fullAccess(m);
+  const ok = (!needRisk || risk) && (!needFly || fly) && (!needFull || full) && !busy;
   const go = async () => {
     setBusy(true);
     if (await install(m, m.permissions)) close();
@@ -136,8 +158,17 @@ export function PluginInstallDialog() {
               v{m.version} · {m.license}
             </div>
           </div>
-          {flies(m) && <FliesBadge />}
+          {flies(m) && !fullAccess(m) && <FliesBadge />}
         </div>
+        {needFull && (
+          <div className="rounded-lg border-2 border-bad bg-bad/12 px-3 py-2 text-[11.5px] leading-snug flex flex-col gap-1" data-testid="full-access-warning">
+            <span className="flex items-center gap-1.5 flex-wrap">
+              <FullAccessBadge />
+              {flies(m) && <FliesBadge />}
+            </span>
+            <span>{t("plugins.install.fullText")}</span>
+          </div>
+        )}
         {community && (
           <div className="rounded-lg border border-warn bg-warn/10 px-3 py-2 text-[11.5px] leading-snug text-fg" data-testid="community-warning">
             <b className="text-warn">{t("plugins.install.communityTitle")}</b> {t("plugins.install.communityText")}
@@ -149,7 +180,7 @@ export function PluginInstallDialog() {
             <PermLine key={p} p={p} m={m} isNew={added.includes(p)} />
           ))}
           {m.permissions.length === 0 && <div className="text-[11.5px] text-muted">{t("plugins.install.nothing")}</div>}
-          {!flies(m) && (
+          {!flies(m) && !fullAccess(m) && (
             <div className="flex items-start gap-2 text-[11.5px] text-dim">
               <i className="mt-1 w-2 h-2 rounded-full shrink-0 bg-line" />
               <span>{t("plugins.install.cant")}</span>
@@ -168,6 +199,12 @@ export function PluginInstallDialog() {
             <span>{t("plugins.install.riskTick")}</span>
           </label>
         )}
+        {needFull && (
+          <label className="flex items-start gap-2 text-[11.5px] cursor-pointer font-semibold text-bad">
+            <input type="checkbox" className="mt-0.5 accent-[var(--bad)]" checked={full} onChange={(e) => setFull(e.target.checked)} data-testid="full-tick" />
+            <span>{t("plugins.install.fullTick")}</span>
+          </label>
+        )}
         {needFly && (
           <label className="flex items-start gap-2 text-[11.5px] cursor-pointer">
             <input type="checkbox" className="mt-0.5 accent-[var(--bad)]" checked={fly} onChange={(e) => setFly(e.target.checked)} data-testid="fly-tick" />
@@ -182,7 +219,7 @@ export function PluginInstallDialog() {
             {busy ? t("plugins.installing") : t(update ? "plugins.update" : "plugins.install.button")}
           </button>
         </div>
-        {!update && !needRisk && !needFly && (
+        {!update && !needRisk && !needFly && !needFull && (
           <p className="text-[10.5px] text-dim flex items-center gap-1">
             <ShieldAlert size={11} /> {t("plugins.install.offAnytime")}
           </p>

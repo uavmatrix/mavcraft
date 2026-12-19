@@ -50,7 +50,9 @@
     "riskTick": "Tôi hiểu các rủi ro và tự chịu trách nhiệm khi dùng plugin này.",
     "fliesText": "Plugin này có thể điều khiển drone của bạn bay. Lệnh của nó đi qua cổng lệnh và bộ giám sát của {{appName}}, và sẽ không có gì bay cho đến khi bạn cho phép với một drone. Bạn có thể dừng nó bất cứ lúc nào.",
     "flyTick": "Tôi hiểu rằng plugin này có thể gửi lệnh bay tới những drone mà tôi cho phép.",
-    "offAnytime": "Bạn có thể tắt plugin bất cứ lúc nào trong Ứng dụng › Plugin."
+    "offAnytime": "Bạn có thể tắt plugin bất cứ lúc nào trong Ứng dụng › Plugin.",
+    "fullText": "Plugin này chạy chương trình riêng trên máy tính này với toàn bộ quyền của tài khoản người dùng của bạn. Nó có thể đọc, thay đổi và gửi tệp của bạn, dùng mạng và thiết bị, và tiếp tục chạy khi plugin còn bật. Chỉ cài đặt nếu bạn tin tưởng tác giả.",
+    "fullTick": "Tôi hiểu chương trình này có thể làm mọi điều tài khoản người dùng của tôi làm được."
   },
   "installing": "Đang cài đặt…",
   "turnOn": "Bật",
@@ -115,6 +117,10 @@
     "device_port": {
       "title": "Dùng một cổng thiết bị",
       "what": "chỉ {{list}} bạn chọn trên trang của nó; không drone, tệp hay internet"
+    },
+    "system_full": {
+      "title": "Toàn quyền truy cập máy tính này",
+      "what": "chạy chương trình riêng với quyền của tài khoản người dùng của bạn; {{appName}} không thể giới hạn việc nó làm"
     }
   },
   "info": {
@@ -130,7 +136,8 @@
     "ui": "Tiện ích và trang trong hộp cát",
     "pack": "Chỉ dữ liệu, không có gì chạy",
     "native": "Có sẵn trong {{appName}}",
-    "driver": "Trình điều khiển thiết bị: chạy trong hộp cát trên một cổng bạn chọn"
+    "driver": "Trình điều khiển thiết bị: chạy trong hộp cát trên một cổng bạn chọn",
+    "program": "Chương trình toàn quyền trên máy tính này"
   },
   "veh": {
     "copter": "Đa cánh",
@@ -320,5 +327,39 @@
     "desktopOnly": "Trình điều khiển chỉ chạy trên máy tính để bàn.",
     "valueLabel": "{{name}} ({{plugin}})",
     "pickerGroup": "Giá trị plugin"
+  },
+  "fullAccess": "Toàn quyền truy cập máy tính này",
+  "fullAccessText": "Plugin chạy chương trình riêng với quyền của tài khoản người dùng của bạn: chương trình có thể đọc và thay đổi tệp của bạn, dùng mạng và thiết bị, và làm mọi điều bạn làm được. {{appName}} không thể nhốt nó trong hộp cát.",
+  "fullAccessNote": "Chương trình của plugin làm được mọi điều tài khoản người dùng của bạn làm được. Lệnh bay của nó vẫn đi qua cổng lệnh của {{appName}}. Plugin toàn quyền trong kho đăng ký là mã nguồn mở và được người bảo trì xem xét.",
+  "unverifiedNativeText": "Được tải từ một thư mục trên máy tính này, không phải từ kho đăng ký plugin. Chương trình chỉ khởi động khi bạn bật Chạy plugin toàn quyền chưa xác minh trong Ứng dụng › Plugin, và không bao giờ khi đang kết nối drone thật.",
+  "allowUnverifiedNative": "Chạy plugin toàn quyền chưa xác minh",
+  "allowUnverifiedNativeHelp": "Dành cho nhà phát triển plugin. Tắt: chương trình của plugin toàn quyền tải từ thư mục không khởi động. Bật: chúng khởi động, nhưng không bao giờ khi đang kết nối drone thật.",
+  "native": {
+    "title": "Chương trình",
+    "start": "Khởi động",
+    "stop": "Dừng",
+    "state": {
+      "running": "Đang chạy",
+      "runningPid": "Đang chạy · tiến trình {{pid}}",
+      "stopped": "Đã dừng",
+      "stoppedWait": "Đã dừng · nhấn Khởi động để chạy lại",
+      "retrying": "Kết thúc do lỗi · khởi động lại sau {{s}} giây (lần {{n}}/3)",
+      "failed": "Đã dừng sau 3 lần thử"
+    },
+    "held": {
+      "off": "Đang chờ: bật plugin (plugin bị tắt khi khởi động an toàn)",
+      "notGranted": "Đang chờ: hãy đồng ý với các quyền của nó trước",
+      "noProgram": "Plugin này không có chương trình cho máy tính này",
+      "unverified": "Tạm dừng: bật Chạy plugin toàn quyền chưa xác minh trong Ứng dụng › Plugin",
+      "realVehicle": "Tạm dừng: plugin toàn quyền chưa xác minh không bao giờ chạy khi đang kết nối drone thật",
+      "tampered": "Không khởi động: chương trình đã bị thay đổi sau khi cài. Hãy cài lại plugin.",
+      "desktop": "Plugin toàn quyền chỉ chạy trên máy tính để bàn"
+    },
+    "restarts": "Số lần khởi động lại sau sự cố: {{n}}",
+    "failedHelp": "Nó vẫn dừng. Hãy xem nhật ký rồi nhấn Khởi động.",
+    "log": "Nhật ký chương trình",
+    "rules": "Lệnh bay của nó chỉ đi qua cổng lệnh, tới các drone bạn cho phép. Khởi động an toàn, Tắt mọi plugin và tắt plugin sẽ dừng nó cùng mọi thứ nó đã khởi chạy.",
+    "safeStart": "Khởi động an toàn: chương trình không khởi động.",
+    "desktopOnly": "Plugin toàn quyền chỉ chạy trên máy tính để bàn."
   }
 }

@@ -50,7 +50,9 @@
     "riskTick": "Jeg forstår risiciene og bruger denne udvidelse på eget ansvar.",
     "fliesText": "Denne udvidelse kan flyve dine droner. Dens kommandoer går gennem {{appName}}s kommandoport og supervisor, og intet flyver, før du tillader det for en drone. Du kan stoppe den når som helst.",
     "flyTick": "Jeg forstår, at denne udvidelse kan sende flyvekommandoer til de droner, jeg tillader det for.",
-    "offAnytime": "Du kan slå den fra når som helst under App › Udvidelser."
+    "offAnytime": "Du kan slå den fra når som helst under App › Udvidelser.",
+    "fullText": "Denne udvidelse kører sit eget program på denne computer med din brugerkontos fulde rettigheder. Det kan læse, ændre og sende dine filer, bruge netværket og enheder og blive ved med at køre, mens udvidelsen er slået til. Installer den kun, hvis du stoler på forfatteren.",
+    "fullTick": "Jeg forstår, at dette program kan gøre alt, hvad min brugerkonto kan."
   },
   "installing": "Installerer…",
   "turnOn": "Slå til",
@@ -115,6 +117,10 @@
     "device_port": {
       "title": "Bruge en enhedsport",
       "what": "kun den {{list}}, du vælger på dens side; ingen droner, filer eller internet"
+    },
+    "system_full": {
+      "title": "Fuld adgang til denne computer",
+      "what": "kører sit eget program med din brugerkontos rettigheder; {{appName}} kan ikke begrænse, hvad det gør"
     }
   },
   "info": {
@@ -130,7 +136,8 @@
     "ui": "Gadgets og sider i en sandkasse",
     "pack": "Kun data, intet kører",
     "native": "Indbygget i {{appName}}",
-    "driver": "Enhedsdriver: kører i en sandkasse på én port, du vælger"
+    "driver": "Enhedsdriver: kører i en sandkasse på én port, du vælger",
+    "program": "Program med fuld adgang til denne computer"
   },
   "veh": {
     "copter": "Multirotor",
@@ -323,5 +330,39 @@
     "desktopOnly": "Drivere kører kun på stationære computere.",
     "valueLabel": "{{name}} ({{plugin}})",
     "pickerGroup": "Plugin-værdier"
+  },
+  "fullAccess": "Fuld adgang til denne computer",
+  "fullAccessText": "Den kører sit eget program med din brugerkontos rettigheder: Det kan læse og ændre dine filer, bruge netværket og enheder og gøre alt, hvad du kan. {{appName}} kan ikke lukke det inde i en sandkasse.",
+  "fullAccessNote": "Dets program kan alt, hvad din brugerkonto kan. Dets flykommandoer går stadig gennem {{appName}}s kommandoport. Udvidelser med fuld adgang i registret har åben kildekode og er gennemgået af en vedligeholder.",
+  "unverifiedNativeText": "Indlæst fra en mappe på denne computer, ikke fra udvidelsesregistret. Dets program starter kun, når du slår Kør ikke-verificerede udvidelser med fuld adgang til under App › Udvidelser, og aldrig mens en rigtig drone er forbundet.",
+  "allowUnverifiedNative": "Kør ikke-verificerede udvidelser med fuld adgang",
+  "allowUnverifiedNativeHelp": "Til udviklere af udvidelser. Fra: programmer fra udvidelser med fuld adgang indlæst fra en mappe starter ikke. Til: de starter, men aldrig mens en rigtig drone er forbundet.",
+  "native": {
+    "title": "Program",
+    "start": "Start",
+    "stop": "Stop",
+    "state": {
+      "running": "Kører",
+      "runningPid": "Kører · proces {{pid}}",
+      "stopped": "Stoppet",
+      "stoppedWait": "Stoppet · tryk på Start for at køre det igen",
+      "retrying": "Afsluttet med en fejl · starter igen om {{s}} s (forsøg {{n}} af 3)",
+      "failed": "Stoppet efter 3 forsøg"
+    },
+    "held": {
+      "off": "Venter: slå udvidelsen til (udvidelser er slået fra i sikker start)",
+      "notGranted": "Venter: godkend først dens tilladelser",
+      "noProgram": "Denne udvidelse har intet program til denne computer",
+      "unverified": "Sat på pause: slå Kør ikke-verificerede udvidelser med fuld adgang til under App › Udvidelser",
+      "realVehicle": "Sat på pause: ikke-verificerede udvidelser med fuld adgang kører aldrig, mens en rigtig drone er forbundet",
+      "tampered": "Ikke startet: dets program er ændret efter installationen. Installer udvidelsen igen.",
+      "desktop": "Udvidelser med fuld adgang kører kun på stationære computere"
+    },
+    "restarts": "Genstarter efter et nedbrud: {{n}}",
+    "failedHelp": "Det forbliver stoppet. Tjek loggen, og tryk derefter på Start.",
+    "log": "Programlog",
+    "rules": "Dets flykommandoer går kun gennem kommandoporten til droner, du tillader. Sikker start, Alle udvidelser fra og at slå udvidelsen fra stopper det og alt, hvad det har startet.",
+    "safeStart": "Sikker start: dets program starter ikke.",
+    "desktopOnly": "Udvidelser med fuld adgang kører kun på stationære computere."
   }
 }

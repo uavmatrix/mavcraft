@@ -3,8 +3,13 @@
 //! ```text
 //! mavcraft-plugin check <dir>              validate plugin.toml and the files it names
 //!                                          (a driver's .wasm: valid, at most 2 MB, only
-//!                                          the host functions drivers get)
-//! mavcraft-plugin pack <dir> <out.mcplugin> build a reproducible package, print sha256 and size
+//!                                          the host functions drivers get; a full-access
+//!                                          plugin's programs: there, at most 64 MB, built
+//!                                          for the computer each is listed for)
+//! mavcraft-plugin pack <dir> <out.mcplugin> build a reproducible package, print sha256 and size,
+//!                                          and write <out.mcplugin>.files.json: the sha256 of
+//!                                          every file in it, for the registry entry's `files`
+//! mavcraft-plugin files <dir>              print the sha256 of every file a package would hold
 //! mavcraft-plugin manifest <dir>           print plugin.toml as JSON
 //! mavcraft-plugin sign <file>              print a base64 Ed25519 signature of <file>,
 //!                                          key (base64 32-byte seed) from MCPLUGIN_SIGNING_KEY
@@ -48,8 +53,13 @@ fn check(dir: &Path) -> Result<Manifest, String> {
         }
     }
     mavcraft_plugins::manifest::check_content_files(dir, &m)?;
-    if m.kind == mavcraft_plugins::Kind::Native {
-        return Err("native plugins ship inside MavCraft and can't be listed as packages".into());
+    if m.kind == mavcraft_plugins::Kind::Native && !m.is_helper() {
+        return Err("native plugins without [native] program ship inside MavCraft and can't be listed as packages".into());
+    }
+    if m.full_access() && m.source.is_none() {
+        return Err(
+            "a full-access plugin must give source (its code must be open for review)".into(),
+        );
     }
     Ok(m)
 }
@@ -78,12 +88,40 @@ fn run(args: &[String]) -> Result<(), String> {
                     d.values.len()
                 );
             }
+            if let Some(n) = &m.native {
+                println!("FULL ACCESS: runs a program with the user's rights (system.full)");
+                for (t, p) in &n.program {
+                    println!("program for {t}: {p}");
+                }
+            }
+        }
+        "files" => {
+            let dir = Path::new(a(1)?);
+            check(dir)?;
+            let files = package::file_hashes(dir).map_err(|e| e.to_string())?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&files).map_err(|e| e.to_string())?
+            );
         }
         "pack" => {
             let dir = Path::new(a(1)?);
-            check(dir)?;
+            let m = check(dir)?;
             let data = package::pack(dir).map_err(|e| e.to_string())?;
+            let (max, _) = package::limits(m.kind);
+            if data.len() as u64 > max {
+                return Err(format!(
+                    "the package is {} bytes; the most for this kind is {max}",
+                    data.len()
+                ));
+            }
+            let files = package::file_hashes(dir).map_err(|e| e.to_string())?;
             std::fs::write(a(2)?, &data).map_err(|e| e.to_string())?;
+            std::fs::write(
+                format!("{}.files.json", a(2)?),
+                serde_json::to_vec_pretty(&files).map_err(|e| e.to_string())?,
+            )
+            .map_err(|e| e.to_string())?;
             println!("{} {}", package::sha256_hex(&data), data.len());
         }
         "manifest" => {

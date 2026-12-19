@@ -150,6 +150,9 @@ pub struct PluginsState {
     pub safe: bool,
     pub all_off: bool,
     pub allow_unverified: bool,
+    /// Developer switch: unverified full-access plugins may start (never
+    /// with a real drone connected).
+    pub allow_unverified_native: bool,
     pub api: u32,
     pub version: String,
     pub installed: Vec<InstalledView>,
@@ -195,6 +198,7 @@ fn state_of(h: &Host) -> PluginsState {
         safe: h.safe,
         all_off: st.state.all_off,
         allow_unverified: st.state.allow_unverified,
+        allow_unverified_native: st.state.allow_unverified_native,
         api: mavcraft_plugins::API,
         version: h.version.clone(),
         installed,
@@ -211,6 +215,8 @@ fn changed() {
     // A flying plugin that was switched off, blocked or lost its
     // permission stops every job at once.
     crate::plugin_flight::sync();
+    // Full-access programs start or stop at the supervisor's next look.
+    crate::plugin_native::refresh();
     // Every window that shows plugin gadgets reloads the list.
     if let Some(h) = HOST.get() {
         let _ = tauri::Emitter::emit(&h.app, "plugins-changed", ());
@@ -431,38 +437,50 @@ pub async fn plugins_install(
     if !entry.manifest.permissions.iter().all(|p| acked.contains(p)) {
         return Err(io_err("every permission must be agreed to"));
     }
-    if entry.manifest.kind == Kind::Native {
-        return Err(io_err("native plugins ship inside MavCraft"));
+    if entry.manifest.kind == Kind::Native && !entry.manifest.is_helper() {
+        return Err(io_err(
+            "native plugins without a program ship inside MavCraft",
+        ));
+    }
+    // Full access: listed only open source and after a maintainer's review.
+    if entry.manifest.full_access() && (!entry.reviewed || entry.manifest.source.is_none()) {
+        return Err(io_err(
+            "full-access plugins install only after a maintainer's review of their source",
+        ));
+    }
+    if entry.manifest.is_helper() && cfg!(mobile) {
+        return Err(io_err("full-access plugins run on desktop computers only"));
     }
     let pkg = entry
         .package
         .clone()
         .ok_or_else(|| io_err("nothing to download"))?;
-    let agent = http(&h.agent, Duration::from_secs(120));
-    let data = tauri::async_runtime::spawn_blocking(move || {
-        get_bytes(
-            &agent,
-            &route(&pkg.url),
-            mavcraft_plugins::package::MAX_PACKAGE_BYTES,
-        )
-    })
-    .await
-    .map_err(io_err)?
-    .map_err(io_err)?;
+    let (limit, _) = mavcraft_plugins::package::limits(entry.manifest.kind);
+    let agent = http(&h.agent, Duration::from_secs(300));
+    let data =
+        tauri::async_runtime::spawn_blocking(move || get_bytes(&agent, &route(&pkg.url), limit))
+            .await
+            .map_err(io_err)?
+            .map_err(io_err)?;
     // Checked again after the download: a drone may have armed meanwhile.
     let updating = h.store.lock().unwrap().state.plugins.contains_key(&id);
     if updating && any_armed(&app) {
         return Err(io_err("updates wait until every drone is disarmed"));
     }
     if updating {
-        // New code: nothing the old one started keeps flying.
+        // New code: nothing the old one started keeps flying, and its
+        // program (if any) ends before its files are replaced.
         crate::plugin_flight::plugin_stopped(&id, "the plugin is being updated");
+        crate::plugin_native::stop_now(&id, "the plugin is being updated");
     }
-    h.store
+    let r = h
+        .store
         .lock()
         .unwrap()
-        .install_package(&data, &entry, acked)
-        .map_err(io_err)?;
+        .install_package(&data, &entry, acked);
+    // Its program (stopped for the update) may start again, new or old.
+    crate::plugin_native::resume(&id);
+    r.map_err(io_err)?;
     log::info!("plugins: installed {id} {version}");
     changed();
     Ok(state_of(h))
@@ -503,11 +521,33 @@ pub async fn plugins_allow_unverified(on: bool) -> CmdResult<PluginsState> {
     Ok(state_of(h))
 }
 
+/// Developer switch in App › Plugins: unverified (sideloaded) full-access
+/// plugins may start their program. Off by default; never with a real
+/// drone connected whatever it says.
+#[tauri::command]
+pub async fn plugins_allow_unverified_native(on: bool) -> CmdResult<PluginsState> {
+    let h = host()?;
+    let mut st = h.store.lock().unwrap();
+    st.state.allow_unverified_native = on;
+    st.save().map_err(io_err)?;
+    drop(st);
+    changed();
+    Ok(state_of(h))
+}
+
 #[tauri::command]
 pub async fn plugins_remove(id: String) -> CmdResult<PluginsState> {
     let h = host()?;
     crate::plugin_flight::forget(&id);
-    h.store.lock().unwrap().remove(&id).map_err(io_err)?;
+    let stop_id = id.clone();
+    tauri::async_runtime::spawn_blocking(move || crate::plugin_native::forget(&stop_id))
+        .await
+        .map_err(io_err)?;
+    if let Err(e) = h.store.lock().unwrap().remove(&id) {
+        // Still installed: its program may start again.
+        crate::plugin_native::resume(&id);
+        return Err(io_err(e));
+    }
     if mavcraft_plugins::manifest::valid_id(&id) {
         let _ = std::fs::remove_file(h.data_dir.join(format!("{id}.json")));
     }
@@ -523,7 +563,15 @@ pub async fn plugins_rollback(app: AppHandle, id: String) -> CmdResult<PluginsSt
         return Err(io_err("roll back waits until every drone is disarmed"));
     }
     crate::plugin_flight::plugin_stopped(&id, "the plugin is being rolled back");
-    h.store.lock().unwrap().rollback(&id).map_err(io_err)?;
+    let stop_id = id.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        crate::plugin_native::stop_now(&stop_id, "the plugin is being rolled back")
+    })
+    .await
+    .map_err(io_err)?;
+    let r = h.store.lock().unwrap().rollback(&id);
+    crate::plugin_native::resume(&id);
+    r.map_err(io_err)?;
     changed();
     Ok(state_of(h))
 }
@@ -551,9 +599,10 @@ pub async fn plugins_sideload(path: Option<String>) -> CmdResult<Option<PluginsS
 
 // ------------------------------------------------------------ for flying plugins
 
-/// What a UI plugin may do with `flight.command` now: it runs, it is a UI
-/// plugin that asks for it and the pilot agreed, and whether it came from
-/// the registry (a sideload only ever flies simulators).
+/// What a plugin may do with `flight.command` now: it runs, it is a UI
+/// plugin or a full-access program that asks for it and the pilot agreed,
+/// and whether it came from the registry (a sideload only ever flies
+/// simulators).
 pub(crate) fn flight_access(id: &str) -> mavcraft_agent::pilots::Access {
     use mavcraft_agent::pilots::Access;
     let Some(h) = HOST.get() else {
@@ -569,9 +618,93 @@ pub(crate) fn flight_access(id: &str) -> mavcraft_agent::pilots::Access {
     };
     Access {
         runs,
-        acked: m.kind == Kind::Ui && granted(h, &m, Permission::FlightCommand),
+        acked: (m.kind == Kind::Ui || m.is_helper()) && granted(h, &m, Permission::FlightCommand),
         verified: source == Some(Source::Registry),
     }
+}
+
+// ------------------------------------------------------------ for full-access plugins
+
+/// Installed full-access plugins (whether they run or not).
+pub(crate) fn helper_ids() -> Vec<String> {
+    let Some(h) = HOST.get() else {
+        return Vec::new();
+    };
+    let st = h.store.lock().unwrap();
+    st.state
+        .plugins
+        .keys()
+        .filter(|id| st.manifest_of(id).is_ok_and(|m| m.is_helper()))
+        .cloned()
+        .collect()
+}
+
+/// What a full-access plugin's program needs to start now, or why it
+/// can't (a code its page translates): `off` (switched off, All plugins
+/// off, safe start, blocked, not installed), `notGranted` (the pilot hasn't
+/// agreed to system.full), `noProgram` (nothing for this computer, or a
+/// registry plugin without a signed hash), `unverified` (a sideload and the
+/// developer switch is off), `realVehicle` (a sideload while a real drone
+/// is connected) or `desktop`.
+pub(crate) fn native_may_run(
+    id: &str,
+) -> Result<(Manifest, mavcraft_plugins::store::Program), &'static str> {
+    if cfg!(mobile) {
+        return Err("desktop");
+    }
+    let h = HOST.get().ok_or("off")?;
+    if h.safe || !runs(id) {
+        return Err("off");
+    }
+    let (m, prog, sideload, allow) = {
+        let st = h.store.lock().unwrap();
+        let m = st.manifest_of(id).map_err(|_| "off")?;
+        let prog = st.program_of(id, &m);
+        let sideload = st.get(id).is_some_and(|p| p.source == Source::Sideload);
+        (m, prog, sideload, st.state.allow_unverified_native)
+    };
+    if !m.is_helper() {
+        return Err("off");
+    }
+    if !granted(h, &m, Permission::SystemFull) {
+        return Err("notGranted");
+    }
+    let prog = prog.ok_or("noProgram")?;
+    if sideload {
+        if !allow {
+            return Err("unverified");
+        }
+        if !only_simulators(&h.app) {
+            return Err("realVehicle");
+        }
+    }
+    Ok((m, prog))
+}
+
+/// The full-access plugin runs and the pilot agreed to `p` for it.
+pub(crate) fn native_granted(id: &str, p: Permission) -> bool {
+    let Some(h) = HOST.get() else { return false };
+    if h.safe || !runs(id) {
+        return false;
+    }
+    let m = h.store.lock().unwrap().manifest_of(id);
+    m.is_ok_and(|m| m.is_helper() && granted(h, &m, p) && granted(h, &m, Permission::SystemFull))
+}
+
+/// What `hello` tells a program: the app's version and the permissions it
+/// asks for that the pilot agreed to.
+pub(crate) fn native_hello(id: &str) -> Option<(String, Manifest, Vec<String>)> {
+    let h = HOST.get()?;
+    let st = h.store.lock().unwrap();
+    let m = st.manifest_of(id).ok()?;
+    let acked = st.get(id)?.acked.clone();
+    let perms = m
+        .permissions
+        .iter()
+        .filter(|p| acked.contains(p))
+        .cloned()
+        .collect();
+    Some((h.version.clone(), m, perms))
 }
 
 // ------------------------------------------------------------ for drivers
@@ -740,8 +873,16 @@ pub async fn plugin_storage(
     id: String,
     value: Option<serde_json::Value>,
 ) -> CmdResult<serde_json::Value> {
+    storage_rw(&id, value)
+}
+
+/// The settings store, for the broker and full-access programs alike.
+pub(crate) fn storage_rw(
+    id: &str,
+    value: Option<serde_json::Value>,
+) -> CmdResult<serde_json::Value> {
     let h = host()?;
-    let m = running_manifest(h, &id)?;
+    let m = running_manifest(h, id)?;
     if !granted(h, &m, Permission::Storage) {
         return Err(io_err("this plugin has no storage permission"));
     }

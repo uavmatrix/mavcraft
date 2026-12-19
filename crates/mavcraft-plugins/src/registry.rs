@@ -42,6 +42,12 @@ pub struct PackageRef {
     pub url: String,
     pub sha256: String,
     pub size: u64,
+    /// The SHA-256 of every file in the package, by its path in it
+    /// (`mavcraft-plugin pack` writes them). Checked after unpacking;
+    /// required for full-access plugins, whose programs are checked again
+    /// before each start.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub files: std::collections::BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -123,10 +129,12 @@ impl Index {
         // An entry with a manifest this MavCraft can't accept (new permission,
         // new api) is left out rather than failing the whole list.
         idx.plugins.retain(|e| match e.manifest.validate() {
-            Ok(()) => e
-                .package
-                .as_ref()
-                .is_none_or(|p| p.url.starts_with("https://") && valid_sha(&p.sha256)),
+            Ok(()) => e.package.as_ref().is_none_or(|p| {
+                p.url.starts_with("https://")
+                    && valid_sha(&p.sha256)
+                    && p.files.values().all(|h| valid_sha(h))
+                    && p.files.keys().all(|f| crate::manifest::safe_rel_path(f))
+            }),
             Err(err) => {
                 log::info!(
                     "plugins: skipping {} {}: {err}",

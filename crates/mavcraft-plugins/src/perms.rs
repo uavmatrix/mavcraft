@@ -11,6 +11,11 @@ pub enum Risk {
     Low,
     Medium,
     High,
+    /// Above every sandboxed permission: a program that runs with the
+    /// pilot's own rights on this computer (`system.full`). Biggest red
+    /// label, its own tick at install, open source and a maintainer review
+    /// in the registry.
+    Full,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
@@ -69,10 +74,19 @@ pub enum Permission {
     /// network. High risk: the device on that port gets whatever it writes.
     #[serde(rename = "device.port")]
     DevicePort,
+    /// Full-access (native) plugins: a helper program of the plugin's own
+    /// (`[native] program`) that MavCraft starts as a child process. It runs
+    /// with the pilot's user account's full rights: files, network, devices.
+    /// MavCraft can't sandbox it; it can only hand it the host API over
+    /// stdin/stdout ([`crate::native_api`]), where flight commands still go
+    /// through the gate. Never in safe start; open source and maintainer
+    /// review required to be listed.
+    #[serde(rename = "system.full")]
+    SystemFull,
 }
 
 impl Permission {
-    pub const ALL: [Permission; 13] = [
+    pub const ALL: [Permission; 14] = [
         Permission::TelemetryRead,
         Permission::Gadget,
         Permission::Notify,
@@ -86,6 +100,7 @@ impl Permission {
         Permission::MissionPropose,
         Permission::UiReplace,
         Permission::DevicePort,
+        Permission::SystemFull,
     ];
 
     pub fn name(self) -> &'static str {
@@ -103,6 +118,7 @@ impl Permission {
             Permission::MissionPropose => "mission.propose",
             Permission::UiReplace => "ui.replace",
             Permission::DevicePort => "device.port",
+            Permission::SystemFull => "system.full",
         }
     }
 
@@ -125,12 +141,18 @@ impl Permission {
             Permission::FlightCommand | Permission::VehicleScripts | Permission::DevicePort => {
                 Risk::High
             }
+            Permission::SystemFull => Risk::Full,
         }
     }
 
     /// The red "Flies the drone" badge.
     pub fn flies(self) -> bool {
         self == Permission::FlightCommand
+    }
+
+    /// The red "Full access to this computer" badge.
+    pub fn full_access(self) -> bool {
+        self == Permission::SystemFull
     }
 }
 
@@ -165,6 +187,17 @@ mod tests {
                 p.flies() || p == Permission::VehicleScripts || p == Permission::DevicePort
             );
         }
+    }
+
+    #[test]
+    fn only_system_full_is_full_and_it_is_the_top() {
+        for p in Permission::ALL {
+            assert_eq!(p.risk() == Risk::Full, p == Permission::SystemFull);
+            assert_eq!(p.full_access(), p == Permission::SystemFull);
+            assert!(p.risk() <= Risk::Full);
+        }
+        assert!(Risk::Full > Risk::High);
+        assert_eq!(serde_json::to_string(&Risk::Full).unwrap(), "\"full\"");
     }
 
     #[test]

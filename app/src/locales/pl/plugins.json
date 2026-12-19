@@ -50,7 +50,9 @@
     "riskTick": "Rozumiem ryzyko i używam tej wtyczki na własną odpowiedzialność.",
     "fliesText": "Ta wtyczka może latać Twoimi dronami. Jej polecenia przechodzą przez bramkę poleceń i nadzorcę {{appName}}, a nic nie leci, dopóki nie zezwolisz na to dla danego drona. Możesz ją zatrzymać w dowolnym momencie.",
     "flyTick": "Rozumiem, że ta wtyczka może wysyłać polecenia lotu do dronów, na które zezwolę.",
-    "offAnytime": "Możesz ją wyłączyć w dowolnym momencie w Aplikacja › Wtyczki."
+    "offAnytime": "Możesz ją wyłączyć w dowolnym momencie w Aplikacja › Wtyczki.",
+    "fullText": "Ta wtyczka uruchamia na tym komputerze własny program z pełnymi uprawnieniami Twojego konta użytkownika. Może czytać, zmieniać i wysyłać Twoje pliki, używać sieci i urządzeń oraz działać, dopóki wtyczka jest włączona. Instaluj ją tylko, jeśli ufasz jej autorowi.",
+    "fullTick": "Rozumiem, że ten program może robić wszystko, co moje konto użytkownika."
   },
   "installing": "Instalowanie…",
   "turnOn": "Włącz",
@@ -115,6 +117,10 @@
     "device_port": {
       "title": "Używanie portu urządzenia",
       "what": "tylko {{list}} wybrany na jego stronie; bez dronów, plików i internetu"
+    },
+    "system_full": {
+      "title": "Pełny dostęp do tego komputera",
+      "what": "uruchamia własny program z uprawnieniami Twojego konta użytkownika; {{appName}} nie może ograniczyć tego, co robi"
     }
   },
   "info": {
@@ -130,7 +136,8 @@
     "ui": "Gadżety i strony w piaskownicy",
     "pack": "Tylko dane, nic nie jest uruchamiane",
     "native": "Wbudowana w {{appName}}",
-    "driver": "Sterownik urządzenia: działa w piaskownicy na jednym wybranym porcie"
+    "driver": "Sterownik urządzenia: działa w piaskownicy na jednym wybranym porcie",
+    "program": "Program z pełnym dostępem do tego komputera"
   },
   "veh": {
     "copter": "Wielowirnikowiec",
@@ -329,5 +336,39 @@
     "desktopOnly": "Sterowniki działają tylko na komputerach stacjonarnych.",
     "valueLabel": "{{name}} ({{plugin}})",
     "pickerGroup": "Wartości wtyczek"
+  },
+  "fullAccess": "Pełny dostęp do tego komputera",
+  "fullAccessText": "Uruchamia własny program z uprawnieniami Twojego konta użytkownika: może czytać i zmieniać Twoje pliki, używać sieci i urządzeń oraz robić wszystko, co Ty. {{appName}} nie może zamknąć go w piaskownicy.",
+  "fullAccessNote": "Jej program może wszystko, co Twoje konto użytkownika. Jej polecenia lotu nadal przechodzą przez bramkę poleceń {{appName}}. Wtyczki z pełnym dostępem w rejestrze mają otwarty kod i sprawdza je opiekun.",
+  "unverifiedNativeText": "Wczytana z folderu na tym komputerze, nie z rejestru wtyczek. Jej program uruchamia się tylko po włączeniu opcji Uruchamiaj niezweryfikowane wtyczki z pełnym dostępem w Aplikacja › Wtyczki i nigdy, gdy podłączony jest prawdziwy dron.",
+  "allowUnverifiedNative": "Uruchamiaj niezweryfikowane wtyczki z pełnym dostępem",
+  "allowUnverifiedNativeHelp": "Dla twórców wtyczek. Wyłączone: programy wtyczek z pełnym dostępem wczytanych z folderu się nie uruchamiają. Włączone: uruchamiają się, ale nigdy, gdy podłączony jest prawdziwy dron.",
+  "native": {
+    "title": "Program",
+    "start": "Uruchom",
+    "stop": "Zatrzymaj",
+    "state": {
+      "running": "Działa",
+      "runningPid": "Działa · proces {{pid}}",
+      "stopped": "Zatrzymany",
+      "stoppedWait": "Zatrzymany · naciśnij Uruchom, aby uruchomić go ponownie",
+      "retrying": "Zakończył się błędem · uruchomi się ponownie za {{s}} s (próba {{n}} z 3)",
+      "failed": "Zatrzymany po 3 próbach"
+    },
+    "held": {
+      "off": "Czeka: włącz wtyczkę (w bezpiecznym starcie wtyczki są wyłączone)",
+      "notGranted": "Czeka: najpierw zaakceptuj jej uprawnienia",
+      "noProgram": "Ta wtyczka nie ma programu dla tego komputera",
+      "unverified": "Wstrzymany: włącz Uruchamiaj niezweryfikowane wtyczki z pełnym dostępem w Aplikacja › Wtyczki",
+      "realVehicle": "Wstrzymany: niezweryfikowane wtyczki z pełnym dostępem nigdy nie działają, gdy podłączony jest prawdziwy dron",
+      "tampered": "Nie uruchomiono: jej program zmieniono po instalacji. Zainstaluj wtyczkę ponownie.",
+      "desktop": "Wtyczki z pełnym dostępem działają tylko na komputerach stacjonarnych"
+    },
+    "restarts": "Ponowne uruchomienia po awarii: {{n}}",
+    "failedHelp": "Pozostanie zatrzymany. Sprawdź jego dziennik, a potem naciśnij Uruchom.",
+    "log": "Dziennik programu",
+    "rules": "Jej polecenia lotu przechodzą tylko przez bramkę poleceń, do dronów, na które pozwolisz. Bezpieczny start, Wszystkie wtyczki wyłączone i wyłączenie wtyczki zatrzymują go razem ze wszystkim, co uruchomił.",
+    "safeStart": "Bezpieczny start: jej program się nie uruchamia.",
+    "desktopOnly": "Wtyczki z pełnym dostępem działają tylko na komputerach stacjonarnych."
   }
 }

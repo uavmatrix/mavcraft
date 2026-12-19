@@ -50,7 +50,9 @@
     "riskTick": "Entendo os riscos e uso este plugin por minha conta e risco.",
     "fliesText": "Este plugin pode voar seus drones. Seus comandos passam pelo portão de comandos e pelo supervisor de {{appName}}, e nada voa até que você o permita para um drone. Você pode pará-lo a qualquer momento.",
     "flyTick": "Entendo que este plugin pode enviar comandos de voo aos drones que eu permitir.",
-    "offAnytime": "Você pode desligá-lo a qualquer momento em App › Plugins."
+    "offAnytime": "Você pode desligá-lo a qualquer momento em App › Plugins.",
+    "fullText": "Este plugin executa um programa próprio neste computador com todos os direitos da sua conta de usuário. Ele pode ler, alterar e enviar seus arquivos, usar a rede e dispositivos e continuar rodando enquanto o plugin estiver ligado. Instale-o apenas se confiar no autor.",
+    "fullTick": "Entendo que este programa pode fazer tudo o que minha conta de usuário pode."
   },
   "installing": "Instalando…",
   "turnOn": "Ligar",
@@ -115,6 +117,10 @@
     "device_port": {
       "title": "Usar uma porta de dispositivo",
       "what": "somente a {{list}} que você escolher na página dele; sem drones, arquivos ou internet"
+    },
+    "system_full": {
+      "title": "Acesso total a este computador",
+      "what": "executa um programa próprio com os direitos da sua conta de usuário; o {{appName}} não pode limitar o que ele faz"
     }
   },
   "info": {
@@ -130,7 +136,8 @@
     "ui": "Gadgets e páginas em um sandbox",
     "pack": "Apenas dados, nada é executado",
     "native": "Integrado ao {{appName}}",
-    "driver": "Driver de dispositivo: roda isolado em uma porta que você escolhe"
+    "driver": "Driver de dispositivo: roda isolado em uma porta que você escolhe",
+    "program": "Programa com acesso total neste computador"
   },
   "veh": {
     "copter": "Multirrotor",
@@ -326,5 +333,39 @@
     "desktopOnly": "Drivers rodam apenas em computadores de mesa.",
     "valueLabel": "{{name}} ({{plugin}})",
     "pickerGroup": "Valores de plugins"
+  },
+  "fullAccess": "Acesso total a este computador",
+  "fullAccessText": "Ele executa um programa próprio com os direitos da sua conta de usuário: pode ler e alterar seus arquivos, usar a rede e dispositivos e fazer tudo o que você pode. O {{appName}} não consegue isolá-lo em uma sandbox.",
+  "fullAccessNote": "O programa dele pode fazer tudo o que sua conta de usuário pode. Os comandos de voo dele continuam passando pelo portão de comandos do {{appName}}. Plugins com acesso total no registro são de código aberto e revisados por um mantenedor.",
+  "unverifiedNativeText": "Carregado de uma pasta deste computador, não do registro de plugins. O programa dele só inicia quando você liga Executar plugins com acesso total não verificados em App › Plugins, e nunca enquanto um drone real estiver conectado.",
+  "allowUnverifiedNative": "Executar plugins com acesso total não verificados",
+  "allowUnverifiedNativeHelp": "Para desenvolvedores de plugins. Desligado: os programas de plugins com acesso total carregados de uma pasta não iniciam. Ligado: eles iniciam, mas nunca enquanto um drone real estiver conectado.",
+  "native": {
+    "title": "Programa",
+    "start": "Iniciar",
+    "stop": "Parar",
+    "state": {
+      "running": "Em execução",
+      "runningPid": "Em execução · processo {{pid}}",
+      "stopped": "Parado",
+      "stoppedWait": "Parado · pressione Iniciar para executá-lo de novo",
+      "retrying": "Terminou com um erro · reinicia em {{s}} s (tentativa {{n}} de 3)",
+      "failed": "Parado após 3 tentativas"
+    },
+    "held": {
+      "off": "Aguardando: ligue o plugin (no início seguro os plugins ficam desligados)",
+      "notGranted": "Aguardando: aceite primeiro as permissões dele",
+      "noProgram": "Este plugin não tem programa para este computador",
+      "unverified": "Pausado: ligue Executar plugins com acesso total não verificados em App › Plugins",
+      "realVehicle": "Pausado: plugins com acesso total não verificados nunca rodam enquanto um drone real estiver conectado",
+      "tampered": "Não iniciado: o programa dele foi alterado depois da instalação. Instale o plugin de novo.",
+      "desktop": "Plugins com acesso total só rodam em computadores de mesa"
+    },
+    "restarts": "Reinícios após uma falha: {{n}}",
+    "failedHelp": "Ele continua parado. Verifique o registro dele e pressione Iniciar.",
+    "log": "Registro do programa",
+    "rules": "Os comandos de voo dele passam só pelo portão de comandos, para os drones que você permitir. O início seguro, Todos os plugins desligados e desligar o plugin o param junto com tudo o que ele iniciou.",
+    "safeStart": "Início seguro: o programa dele não inicia.",
+    "desktopOnly": "Plugins com acesso total só rodam em computadores de mesa."
   }
 }
