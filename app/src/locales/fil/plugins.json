@@ -107,6 +107,10 @@
     "flight_command": {
       "title": "Paliparin ang drone",
       "what": "mga mode, takeoff, pumunta sa, mission, return at land, sa pamamagitan ng command gate, sa mga drone lang na pinayagan mo"
+    },
+    "ui_replace": {
+      "title": "Palitan ang mga built-in na view",
+      "what": "maaaring ipakita ang sarili nitong page sa halip na {{list}}, kapag in-on mo lang ito; laging may bar para bumalik"
     }
   },
   "info": {
@@ -197,7 +201,8 @@
       "hud": "Layout ng HUD",
       "checklist": "Preflight checklist",
       "script": "Lua script",
-      "other": "Iba pa"
+      "other": "Iba pa",
+      "replace": "Pinapalitan ang isang view"
     }
   },
   "simOnlyBadge": "Simulator lang",
@@ -227,7 +232,8 @@
     "ardupilotOnly": "Tumatakbo lang ang Lua scripts sa ArduPilot",
     "wrongVehicle": "Hindi para sa ganitong uri ng sasakyan ang script na ito",
     "vehicleChanged": "Ibang drone ang napili; walang na-install",
-    "run": "Patakbuhin"
+    "run": "Patakbuhin",
+    "cssRefused": "{{name}}: hindi ginamit ang style sheet ng tema nito ({{error}})"
   },
   "commandPlace": {
     "palette": "Ctrl+K",
@@ -254,5 +260,21 @@
   "installedBadge": "Naka-install",
   "suggest": "Magmungkahi ng plugin",
   "howToBuild": "Paano gumawa nito",
-  "resizeDetail": "I-drag para baguhin ang laki. I-double-click para i-reset."
+  "resizeDetail": "I-drag para baguhin ang laki. I-double-click para i-reset.",
+  "replace": {
+    "shownBy": "Ipinapakita ng {{name}}",
+    "useBuiltIn": "Gamitin ang built-in na view",
+    "useInstead": "Gamitin sa halip na {{view}}",
+    "isOn": "ginagamit",
+    "otherOn": "{{name}} ang ipinapakita roon ngayon"
+  },
+  "safety": {
+    "title": "Kaligtasan",
+    "armedN": "{{n}} naka-arm",
+    "flying": "Lumilipad ang {{name}}",
+    "stop": "Ihinto",
+    "allOffAsk": "I-off ang lahat ng plugin?",
+    "allOffYes": "I-off lahat",
+    "cancel": "Kanselahin"
+  }
 }

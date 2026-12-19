@@ -69,6 +69,18 @@ pub fn safe_start() -> bool {
     std::env::args().any(|a| a == "--no-plugins")
 }
 
+/// Tells every window about safe start before its first paint, so a plugin
+/// theme saved for a fast start (`app/src/lib/themeBoot.ts`) is dropped
+/// instead of drawn.
+pub fn boot_script<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
+    let b = tauri::plugin::Builder::new("mcplugin-boot");
+    if safe_start() {
+        b.js_init_script("window.__MC_NO_PLUGINS__ = true;").build()
+    } else {
+        b.build()
+    }
+}
+
 pub fn init(app: &AppHandle) {
     let Ok(dir) = app.path().app_data_dir() else {
         log::warn!("plugins: no app data folder");
@@ -669,7 +681,13 @@ pub async fn plugin_content(id: String, file: String) -> CmdResult<String> {
     if !m.content_files().contains(&file.as_str()) {
         return Err(io_err("not a content file of this plugin"));
     }
-    let limit = if m.scripts.iter().any(|x| x.file == file) {
+    let css = m
+        .themes
+        .iter()
+        .any(|t| t.css.as_deref() == Some(file.as_str()));
+    let limit = if css {
+        mavcraft_plugins::manifest::MAX_THEME_CSS_BYTES
+    } else if m.scripts.iter().any(|x| x.file == file) {
         if !granted(h, &m, Permission::VehicleScripts) {
             return Err(io_err("this plugin has no vehicle.scripts permission"));
         }
@@ -696,7 +714,14 @@ pub async fn plugin_content(id: String, file: String) -> CmdResult<String> {
         if len > limit {
             return Err(io_err("too big"));
         }
-        std::fs::read_to_string(&full).map_err(io_err)
+        let text = std::fs::read_to_string(&full).map_err(io_err)?;
+        // A theme's style sheet goes on every screen: checked again here
+        // (and in the app) whatever the package check said.
+        if css {
+            mavcraft_plugins::manifest::check_theme_css(&text)
+                .map_err(|e| io_err(format!("{file}: {e}")))?;
+        }
+        Ok(text)
     })
     .await
     .map_err(io_err)?
@@ -826,6 +851,8 @@ fn content_type(path: &str) -> &'static str {
         "gif" => "image/gif",
         "woff2" => "font/woff2",
         "woff" => "font/woff",
+        "ttf" => "font/ttf",
+        "otf" => "font/otf",
         "wasm" => "application/wasm",
         "txt" | "md" => "text/plain; charset=utf-8",
         _ => "application/octet-stream",
@@ -833,8 +860,15 @@ fn content_type(path: &str) -> &'static str {
 }
 
 fn reply(status: StatusCode, ctype: &str, body: Vec<u8>) -> Response<Vec<u8>> {
-    Response::builder()
-        .status(status)
+    let b = Response::builder();
+    // A theme's style sheet (in the app's own page) may use the plugin's
+    // fonts, which the webview loads only with CORS.
+    let b = if ctype.starts_with("font/") {
+        b.header("Access-Control-Allow-Origin", "*")
+    } else {
+        b
+    };
+    b.status(status)
         .header("Content-Type", ctype)
         .header("Content-Security-Policy", CSP)
         .header("X-Content-Type-Options", "nosniff")

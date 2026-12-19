@@ -107,6 +107,10 @@
     "flight_command": {
       "title": "Far volare il drone",
       "what": "modalità, decollo, vai a, missioni, ritorno e atterraggio, tramite il gate di comando, solo sui droni autorizzati"
+    },
+    "ui_replace": {
+      "title": "Sostituire le viste integrate",
+      "what": "può mostrare una propria pagina al posto di {{list}}, solo dopo che la attivi; una barra ti riporta sempre indietro"
     }
   },
   "info": {
@@ -197,7 +201,8 @@
       "hud": "Layout HUD",
       "checklist": "Checklist pre-volo",
       "script": "Script Lua",
-      "other": "Altro"
+      "other": "Altro",
+      "replace": "Sostituisce una vista"
     }
   },
   "simOnlyBadge": "Solo simulatori",
@@ -227,7 +232,8 @@
     "ardupilotOnly": "Gli script Lua funzionano solo su ArduPilot",
     "wrongVehicle": "Questo script non è fatto per questo tipo di veicolo",
     "vehicleChanged": "È stato scelto un altro drone; non è stato installato nulla",
-    "run": "Esegui"
+    "run": "Esegui",
+    "cssRefused": "{{name}}: il foglio di stile del tema non è stato usato ({{error}})"
   },
   "commandPlace": {
     "palette": "Ctrl+K",
@@ -257,5 +263,21 @@
   "installedBadge": "Installato",
   "suggest": "Suggerisci un plugin",
   "howToBuild": "Come crearne uno",
-  "resizeDetail": "Trascina per ridimensionare. Doppio clic per ripristinare."
+  "resizeDetail": "Trascina per ridimensionare. Doppio clic per ripristinare.",
+  "replace": {
+    "shownBy": "Mostrato da {{name}}",
+    "useBuiltIn": "Usa la vista integrata",
+    "useInstead": "Usa al posto di {{view}}",
+    "isOn": "in uso",
+    "otherOn": "Lì ora è mostrato {{name}}"
+  },
+  "safety": {
+    "title": "Sicurezza",
+    "armedN": "{{n}} armati",
+    "flying": "{{name}} sta volando",
+    "stop": "Ferma",
+    "allOffAsk": "Disattivare tutti i plugin?",
+    "allOffYes": "Disattiva tutti",
+    "cancel": "Annulla"
+  }
 }

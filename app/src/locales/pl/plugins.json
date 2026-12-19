@@ -107,6 +107,10 @@
     "flight_command": {
       "title": "Sterowanie dronem",
       "what": "tryby, start, przelot do, misje, powrót i lądowanie, przez bramkę poleceń, tylko na dronach, na które zezwolisz"
+    },
+    "ui_replace": {
+      "title": "Zastępowanie wbudowanych widoków",
+      "what": "może pokazać własną stronę zamiast {{list}}, dopiero gdy to włączysz; pasek zawsze pozwala wrócić"
     }
   },
   "info": {
@@ -197,7 +201,8 @@
       "hud": "Układ HUD",
       "checklist": "Lista kontrolna przed lotem",
       "script": "Skrypt Lua",
-      "other": "Inne"
+      "other": "Inne",
+      "replace": "Zastępuje widok"
     }
   },
   "simOnlyBadge": "Tylko symulatory",
@@ -227,7 +232,8 @@
     "ardupilotOnly": "Skrypty Lua działają tylko na ArduPilocie",
     "wrongVehicle": "Ten skrypt nie jest dla tego typu pojazdu",
     "vehicleChanged": "Wybrano innego drona; nic nie zainstalowano",
-    "run": "Uruchom"
+    "run": "Uruchom",
+    "cssRefused": "{{name}}: arkusz stylów motywu nie został użyty ({{error}})"
   },
   "commandPlace": {
     "palette": "Ctrl+K",
@@ -260,5 +266,21 @@
   "installedBadge": "Zainstalowano",
   "suggest": "Zaproponuj wtyczkę",
   "howToBuild": "Jak ją zbudować",
-  "resizeDetail": "Przeciągnij, aby zmienić rozmiar. Dwuklik przywraca."
+  "resizeDetail": "Przeciągnij, aby zmienić rozmiar. Dwuklik przywraca.",
+  "replace": {
+    "shownBy": "Wyświetla {{name}}",
+    "useBuiltIn": "Użyj wbudowanego widoku",
+    "useInstead": "Użyj zamiast {{view}}",
+    "isOn": "w użyciu",
+    "otherOn": "Teraz wyświetla się tam {{name}}"
+  },
+  "safety": {
+    "title": "Bezpieczeństwo",
+    "armedN": "Uzbrojone: {{n}}",
+    "flying": "{{name}} steruje lotem",
+    "stop": "Zatrzymaj",
+    "allOffAsk": "Wyłączyć wszystkie wtyczki?",
+    "allOffYes": "Wyłącz wszystkie",
+    "cancel": "Anuluj"
+  }
 }

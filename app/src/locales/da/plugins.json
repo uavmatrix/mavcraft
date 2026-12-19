@@ -107,6 +107,10 @@
     "flight_command": {
       "title": "Flyv dronen",
       "what": "tilstande, start, flyv til, missioner, retur og landing via kommandoporten, kun på droner du tillader det"
+    },
+    "ui_replace": {
+      "title": "Erstat indbyggede visninger",
+      "what": "kan vise sin egen side i stedet for {{list}}, kun når du slår det til; en bjælke fører dig altid tilbage"
     }
   },
   "info": {
@@ -197,7 +201,8 @@
       "hud": "HUD-layout",
       "checklist": "Preflight-tjekliste",
       "script": "Lua-script",
-      "other": "Andet"
+      "other": "Andet",
+      "replace": "Erstatter en visning"
     }
   },
   "simOnlyBadge": "Kun simulatorer",
@@ -227,7 +232,8 @@
     "ardupilotOnly": "Lua-scripts kører kun på ArduPilot",
     "wrongVehicle": "Dette script er ikke lavet til denne fartøjstype",
     "vehicleChanged": "En anden drone blev valgt; intet blev installeret",
-    "run": "Kør"
+    "run": "Kør",
+    "cssRefused": "{{name}}: temaets stilark blev ikke brugt ({{error}})"
   },
   "commandPlace": {
     "palette": "Ctrl+K",
@@ -254,5 +260,21 @@
   "installedBadge": "Installeret",
   "suggest": "Foreslå et plugin",
   "howToBuild": "Sådan laver du et",
-  "resizeDetail": "Træk for at ændre størrelse. Dobbeltklik nulstiller."
+  "resizeDetail": "Træk for at ændre størrelse. Dobbeltklik nulstiller.",
+  "replace": {
+    "shownBy": "Vist af {{name}}",
+    "useBuiltIn": "Brug indbygget visning",
+    "useInstead": "Brug i stedet for {{view}}",
+    "isOn": "i brug",
+    "otherOn": "{{name}} vises der nu"
+  },
+  "safety": {
+    "title": "Sikkerhed",
+    "armedN": "{{n}} armeret",
+    "flying": "{{name}} flyver",
+    "stop": "Stop",
+    "allOffAsk": "Slå alle plugins fra?",
+    "allOffYes": "Slå alle fra",
+    "cancel": "Annuller"
+  }
 }

@@ -2356,6 +2356,7 @@ pub fn run() {
             _ => tauri::webview::PermissionResponse::Default,
         })
         .plugin(capture_devices())
+        .plugin(plugins::boot_script())
         .manage(updates::Updates::default())
         .manage(review::ReviewState::default())
         .manage(open_files::OpenedFiles::default())

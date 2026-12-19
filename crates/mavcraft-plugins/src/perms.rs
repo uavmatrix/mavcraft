@@ -57,10 +57,15 @@ pub enum Permission {
     /// view as unsaved edits; only the pilot's Write sends it.
     #[serde(rename = "mission.propose")]
     MissionPropose,
+    /// Show one of its gadgets in place of a built-in view (`[[replaces]]`),
+    /// once the pilot turns that on. MavCraft keeps a bar to go back to the
+    /// built-in view and its protected safety layer on top.
+    #[serde(rename = "ui.replace")]
+    UiReplace,
 }
 
 impl Permission {
-    pub const ALL: [Permission; 11] = [
+    pub const ALL: [Permission; 12] = [
         Permission::TelemetryRead,
         Permission::Gadget,
         Permission::Notify,
@@ -72,6 +77,7 @@ impl Permission {
         Permission::Service,
         Permission::ParamsPropose,
         Permission::MissionPropose,
+        Permission::UiReplace,
     ];
 
     pub fn name(self) -> &'static str {
@@ -87,6 +93,7 @@ impl Permission {
             Permission::Service => "service",
             Permission::ParamsPropose => "params.propose",
             Permission::MissionPropose => "mission.propose",
+            Permission::UiReplace => "ui.replace",
         }
     }
 
@@ -104,7 +111,8 @@ impl Permission {
             | Permission::LocalServer
             | Permission::Service
             | Permission::ParamsPropose
-            | Permission::MissionPropose => Risk::Medium,
+            | Permission::MissionPropose
+            | Permission::UiReplace => Risk::Medium,
             Permission::FlightCommand | Permission::VehicleScripts => Risk::High,
         }
     }

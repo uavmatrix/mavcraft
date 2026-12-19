@@ -24,6 +24,8 @@ import { SetupView } from "./views/SetupView";
 import { ToolsView } from "./views/ToolsView";
 import { PluginsView } from "./views/PluginsView";
 import { PluginInstallDialog } from "./components/PluginInstall";
+import { ReplacedView, useReplacement } from "./components/PluginView";
+import { SafetyLayer } from "./components/SafetyLayer";
 import { startPlugins } from "./lib/plugins";
 import { startToolsBridge } from "./lib/tools";
 import { startJoyBridge } from "./lib/joystick";
@@ -47,6 +49,7 @@ import { startAgentControl } from "./lib/agentControl";
 export function App() {
   const view = useApp((s) => s.view);
   const replaying = useLogs((s) => !!s.replay);
+  const replaced = useReplacement(view);
 
   useEffect(() => {
     if (inTauri) {
@@ -119,15 +122,22 @@ export function App() {
           style={{ ...(replaying ? { bottom: REPLAY_BAR_H } : {}), ...(underRail ? { "--under-rail": "var(--rail-w)" } : {}) } as CSSProperties}
           data-under-rail={underRail || undefined}
         >
-          {view === "fly" && <FlyView />}
-          {view === "plan" && <PlanView />}
-          {view === "setup" && <SetupView />}
-          {view === "params" && <ParamsView />}
-          {view === "tools" && <ToolsView />}
+          {/* A plugin the pilot picked can stand in for a built-in view (lib/pluginViews.ts). */}
+          {replaced ? (
+            <ReplacedView key={`${replaced.view}/${replaced.m.id}`} rep={replaced} />
+          ) : (
+            <>
+              {view === "fly" && <FlyView />}
+              {view === "plan" && <PlanView />}
+              {view === "setup" && <SetupView />}
+              {view === "params" && <ParamsView />}
+              {view === "tools" && <ToolsView />}
+            </>
+          )}
           {view === "plugins" && <PluginsView />}
         </main>
-        {/* Off Fly, a share sending video keeps its streams running off screen. */}
-        {view !== "fly" && <ShareVideoKeeper />}
+        {/* Off Fly (or Fly shown by a plugin), a share sending video keeps its streams running off screen. */}
+        {(view !== "fly" || replaced) && <ShareVideoKeeper />}
         <ReplayBar />
         {/* App drawers open from the left navigation, flight drawers from the right rail. */}
         <Drawer side="left" />
@@ -139,6 +149,8 @@ export function App() {
         <UpdateNotice />
         <BetaNotice />
         <PluginInstallDialog />
+        {/* Last and on top: what no theme or plugin view can hide. */}
+        <SafetyLayer />
       </div>
     </AppRoot.Provider>
   );

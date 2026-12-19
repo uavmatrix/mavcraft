@@ -127,12 +127,51 @@ to them. An update that adds one asks again.
 | `service` | run a page with no window (`service = "service.html"`) while the plugin is on, in the main window: it can watch telemetry and answer the plugin's commands without a gadget shown | medium |
 | `params.propose` | read the shown vehicle's parameters and propose new values: the pilot gets a card, Review puts them into Parameters as unsaved edits marked with the plugin's name, and only Write sends them | medium |
 | `mission.propose` | read the plan and propose a mission: Review puts it into Plan as unsaved edits; only Write sends it | medium |
+| `ui.replace` | show one of its gadgets full size in place of a built-in view (`[[replaces]]`, ui plugins), only once the pilot turns that on; see [Replacing a view](#replacing-a-view) | medium |
 | `local.server` | listen on 127.0.0.1 (native plugins only) | medium |
 | `vehicle.scripts` | offer Lua scripts (`[[scripts]]`) the pilot can install on the flight controller; only when they press Install, while every drone is disarmed, after a confirm | high |
 | `flight.command` | send typed flight intents through the command gate and supervisor; shown as a red "Flies the drone" badge, and every drone must be allowed separately | high |
 
 There is no permission for raw MAVLink, arming outside the gate, parameters,
 links or files.
+
+## Replacing a view
+
+A UI plugin can stand in for a whole built-in view (Fly, Plan, Setup, Params
+or Tools) with one of its own gadgets, shown full size:
+
+```toml
+permissions = ["gadget", "telemetry.read", "ui.replace"]
+
+[[gadgets]]
+id = "cockpit"
+name = "Big cockpit"
+
+[[replaces]]
+view = "fly"                   # fly plan setup params tools, each at most once
+gadget = "cockpit"             # one of your [[gadgets]]
+name = "Big-number cockpit"    # optional; default: the gadget's name
+```
+
+It is off until the pilot turns it on with **Use instead of Fly** on the
+plugin's page (where everything it adds is listed). Then the view shows the
+gadget's page (with `?gadget=cockpit&view=fly`, and `info.view = "fly"` in
+`mavcraft.ready`) under a bar MavCraft draws: "Shown by *plugin* · Use built-in
+view". One click goes back, and that choice is kept for the view. The page
+gets the same calls as a gadget and keeps its own settings
+(`mc.gadget.setConfig`) per view. Nothing is replaced in safe start, while the
+plugin is off, or for an unverified plugin that may not run now.
+
+## The safety layer
+
+Whatever a theme or a replaced view does, MavCraft draws a thin protected
+strip at the bottom of the window while a plugin theme is on, a view is
+shown by a plugin, or a plugin flies. It shows whether a drone is armed, the
+newest critical alarm or failsafe, which plugin is flying (with Stop),
+**Use built-in view** for a replaced view, and **All plugins off** (after a
+confirm in the strip itself). It lives in a closed shadow root in the
+browser's top layer with its style inline and `!important`, so page styles
+can't reach it, and theme style sheets may not name it.
 
 ## Packs
 
@@ -155,6 +194,7 @@ id = "night-ops"
 name = "Night ops"
 base = "dark"                  # dark or light: the look it starts from
 colors = { primary = "#e11d48", bg = "#050505", panel = "#0b0b0b" }
+css = "themes/night-ops.css"   # optional: a style sheet for the whole app (see below)
 # bg panel raised line fg muted dim primary primary-fg primary-soft ok warn bad route hud-sky hud-ground nav-bg
 # values: #rgb, #rrggbb, #rrggbbaa, rgb(), rgba(), oklch() with numbers only
 
@@ -196,6 +236,25 @@ checklists = { club = ["Vindpølse sjekket", "Observatør orientert"] }
 ```
 
 Themes apply only while their plugin runs (safe start shows the plain look).
+
+A theme's `css` restyles every screen: fonts, density, radii, anything the
+colours can't. It goes on the page after MavCraft's own styles, is kept so
+it is there from the first paint on the next start, and is dropped (saved
+copy too) in safe start, when the plugin is turned off or removed, and with
+All plugins off. MavCraft and `mavcraft-plugin check` refuse a sheet that:
+
+- is larger than 64 KB, or has a backslash escape or an unclosed comment;
+- uses `@import`, `expression(`, `behavior`, `-moz-binding`, `javascript:`,
+  `image-set(` or `src(`;
+- has a `url()` that isn't a `data:` image or font, or a relative path to a
+  file of the plugin (no `..`, no leading `/`, no spaces or quotes in it).
+  Relative paths are from the sheet's folder; MavCraft serves them from the
+  plugin (fonts too);
+- names the safety layer (`mc-safety`).
+
+Prefer the colour variables (`var(--panel)` and so on) so the theme also
+follows the pilot's settings, and leave the app usable: the safety layer
+stays on top whatever the sheet does.
 Checklist items become the pilot's own once added, so they stay if the
 plugin is removed. A HUD layout replaces the pilot's layout for that vehicle
 type (Reset in the HUD editor brings the default back). `mavcraft-plugin

@@ -6,10 +6,10 @@
 import type { ComponentType } from "react";
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
-import { FileCode2, Gauge, LayoutPanelTop, ListChecks, ListTree, Map as MapIcon, MonitorCog, MousePointerClick, Palette, Plug, Server, Settings2, SquareMenu, type LucideIcon } from "lucide-react";
+import { FileCode2, Gauge, LayoutPanelTop, ListChecks, ListTree, Map as MapIcon, MonitorCog, MousePointerClick, Palette, Plug, Replace, Server, Settings2, SquareMenu, type LucideIcon } from "lucide-react";
 import { goView } from "../lib/calCancel";
 import { SURFACE } from "../lib/gadgetBoard";
-import { anyArmed, commandPlaces, gadgetName, MCP_ID, pluginAdds, pluginName, type AddDef, type AddKind, type Manifest } from "../lib/plugins";
+import { anyArmed, commandPlaces, gadgetName, MCP_ID, pluginAdds, pluginName, unverifiedMayRun, usePlugins, type AddDef, type AddKind, type Manifest } from "../lib/plugins";
 import { addChecklist, applyHudLayout, applyPluginTheme, checklistAdded, installScript, scriptRefusal, layerKey, scriptFileName, showLayer, themeKey, usePluginLayers } from "../lib/pluginContent";
 import { usePreflight } from "../lib/preflight";
 import { useTools } from "../lib/tools";
@@ -20,6 +20,8 @@ import { drawerSide, live, useApp, type DrawerId, type View } from "../lib/store
 import { shownVehicle } from "../lib/shownVehicle";
 import { groupOf, updateGroup } from "../lib/gadgetGroups";
 import { addPluginGadget } from "./Gadgets";
+import { canReplace, replacedBy, setReplacement, usePluginViews } from "../lib/pluginViews";
+
 import { AgentSettings } from "./settings/AgentSection";
 
 /** Settings of built-in (native) plugins, drawn on the plugin's own page. */
@@ -40,6 +42,7 @@ const ICON: Record<AddKind, LucideIcon> = {
   hud: MonitorCog,
   checklist: ListChecks,
   script: FileCode2,
+  replace: Replace,
   other: Plug,
 };
 
@@ -199,6 +202,50 @@ function ContentLine({ m, a, runs }: { m: Manifest; a: AddDef; runs: boolean }) 
   );
 }
 
+/**
+ * A view the plugin can stand in for: off until the pilot turns it on here;
+ * then the view shows the plugin's gadget, with "Use built-in view" over it.
+ */
+function ReplaceLine({ m, a, runs }: { m: Manifest; a: AddDef; runs: boolean }) {
+  const { t } = useTranslation();
+  const view = a.id.slice(a.id.indexOf(":") + 1);
+  const on = usePluginViews((p) => replacedBy(view, m.id, p.on));
+  const other = usePluginViews((p) => (p.on[view] && p.on[view] !== m.id ? p.on[view] : null));
+  const st = usePlugins((s) => s.state);
+  const inst = st?.installed.find((p) => p.id === m.id);
+  // Agreed to (an update that adds ui.replace asks first) and allowed to run now.
+  const may = !!canReplace(view, inst, st, unverifiedMayRun);
+  const viewName = t(`nav.${view}`);
+  return (
+    <div className="flex items-start gap-2 py-1" data-plugin-add={a.id}>
+      <Replace size={13} className="mt-0.5 shrink-0 text-primary" />
+      <div className="min-w-0 flex-1">
+        <div className="text-[12px] leading-snug">{a.name}</div>
+        <div className="text-[10.5px] text-dim leading-snug">
+          {t("plugins.addsList.kind.replace")} · {viewName}
+          {on ? ` · ${t("plugins.replace.isOn")}` : ""}
+        </div>
+        {other && !on && <div className="text-[10.5px] text-muted leading-snug">{t("plugins.replace.otherOn", { name: pluginName(st?.installed.find((p) => p.id === other)?.manifest) || other })}</div>}
+      </div>
+      <button
+        className="btn h-6 px-2 text-[11px] shrink-0 disabled:opacity-40"
+        data-on={on || undefined}
+        disabled={!runs || (!on && !may)}
+        title={runs ? undefined : t("plugins.addsList.turnOnFirst")}
+        onClick={() => setReplacement(view, on ? null : m.id)}
+        data-plugin-add-open={a.id}
+      >
+        {on ? t("plugins.replace.useBuiltIn") : t("plugins.replace.useInstead", { view: viewName })}
+      </button>
+      {on && runs && (
+        <button className="btn btn-ghost h-6 px-1.5 text-[11px] shrink-0" onClick={() => void openAdd(m, a.open!)} title={t("plugins.addsList.open")}>
+          {t("plugins.addsList.open")}
+        </button>
+      )}
+    </div>
+  );
+}
+
 function Line({ m, a, runs }: { m: Manifest; a: AddDef; runs: boolean }) {
   const { t } = useTranslation();
   const cmd = a.id.startsWith("command:") ? m.commands?.find((c) => `command:${c.id}` === a.id) : undefined;
@@ -257,7 +304,15 @@ export function PluginAdds({ m, runs }: { m: Manifest; runs: boolean }) {
     <div data-testid="plugin-adds">
       <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">{t("plugins.addsList.title")}</div>
       <div className="flex flex-col">
-        {list.map((a) => (CONTENT.has(a.kind) && a.id.includes(":") ? <ContentLine key={a.id} m={m} a={a} runs={runs} /> : <Line key={a.id} m={m} a={a} runs={runs} />))}
+        {list.map((a) =>
+          a.kind === "replace" && a.id.startsWith("replace:") ? (
+            <ReplaceLine key={a.id} m={m} a={a} runs={runs} />
+          ) : CONTENT.has(a.kind) && a.id.includes(":") ? (
+            <ContentLine key={a.id} m={m} a={a} runs={runs} />
+          ) : (
+            <Line key={a.id} m={m} a={a} runs={runs} />
+          ),
+        )}
       </div>
       {!runs && <div className="text-[10.5px] text-dim leading-snug">{t("plugins.addsList.turnOnFirst")}</div>}
     </div>

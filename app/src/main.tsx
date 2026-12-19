@@ -1,5 +1,6 @@
 // First: moves settings saved under the old app name before any store loads.
 import "./lib/renameMigration";
+import { bootLook } from "./lib/themeBoot";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import branding from "./branding.json";
@@ -36,6 +37,8 @@ import { startHudGuard } from "./lib/hudGuard";
 import { startPlanHistory } from "./lib/planHistory";
 import { startPlugins } from "./lib/plugins";
 
+// The saved plugin look, so a plugin theme is there from the first paint (not in safe start).
+bootLook();
 startPlatform();
 startUiScale();
 // A popped-out Dive card draws its own dive graph; only the main window (App) sounds the leak alarm.

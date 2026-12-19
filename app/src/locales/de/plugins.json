@@ -107,6 +107,10 @@
     "flight_command": {
       "title": "Drohne fliegen",
       "what": "Modi, Start, Fliegen zu, Missionen, Rückkehr und Landung über das Befehlsgate, nur auf erlaubten Drohnen"
+    },
+    "ui_replace": {
+      "title": "Eingebaute Ansichten ersetzen",
+      "what": "kann statt {{list}} eine eigene Seite zeigen, erst wenn Sie es einschalten; eine Leiste führt immer zurück"
     }
   },
   "info": {
@@ -197,7 +201,8 @@
       "hud": "HUD-Layout",
       "checklist": "Preflight-Checkliste",
       "script": "Lua-Skript",
-      "other": "Sonstiges"
+      "other": "Sonstiges",
+      "replace": "Ersetzt eine Ansicht"
     }
   },
   "simOnlyBadge": "Nur Simulatoren",
@@ -227,7 +232,8 @@
     "ardupilotOnly": "Lua-Skripte laufen nur auf ArduPilot",
     "wrongVehicle": "Dieses Skript ist nicht für diesen Fahrzeugtyp",
     "vehicleChanged": "Eine andere Drohne wurde gewählt; nichts wurde installiert",
-    "run": "Ausführen"
+    "run": "Ausführen",
+    "cssRefused": "{{name}}: Das Stylesheet des Themes wurde nicht verwendet ({{error}})"
   },
   "commandPlace": {
     "palette": "Ctrl+K",
@@ -254,5 +260,21 @@
   "installedBadge": "Installiert",
   "suggest": "Plugin vorschlagen",
   "howToBuild": "So baust du eins",
-  "resizeDetail": "Ziehen ändert die Breite. Doppelklick setzt sie zurück."
+  "resizeDetail": "Ziehen ändert die Breite. Doppelklick setzt sie zurück.",
+  "replace": {
+    "shownBy": "Angezeigt von {{name}}",
+    "useBuiltIn": "Eingebaute Ansicht nutzen",
+    "useInstead": "Statt {{view}} nutzen",
+    "isOn": "aktiv",
+    "otherOn": "Dort wird jetzt {{name}} angezeigt"
+  },
+  "safety": {
+    "title": "Sicherheit",
+    "armedN": "{{n}} scharf",
+    "flying": "{{name}} fliegt",
+    "stop": "Stopp",
+    "allOffAsk": "Alle Erweiterungen ausschalten?",
+    "allOffYes": "Alle aus",
+    "cancel": "Abbrechen"
+  }
 }

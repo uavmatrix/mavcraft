@@ -10,13 +10,13 @@ import { useApp } from "./store";
 import { useFleet } from "./fleet";
 import { POPOUT } from "./popout";
 
-export type Permission = "telemetry.read" | "gadget" | "notify" | "storage" | "net" | "service" | "params.propose" | "mission.propose" | "local.server" | "vehicle.scripts" | "flight.command";
+export type Permission = "telemetry.read" | "gadget" | "notify" | "storage" | "net" | "service" | "params.propose" | "mission.propose" | "ui.replace" | "local.server" | "vehicle.scripts" | "flight.command";
 export type Risk = "low" | "medium" | "high";
 export type PluginKind = "pack" | "ui" | "native";
 export type Section = "official" | "community";
 export type Source = "builtin" | "registry" | "sideload";
 
-export const PERMISSIONS: Permission[] = ["telemetry.read", "gadget", "notify", "storage", "net", "service", "params.propose", "mission.propose", "local.server", "vehicle.scripts", "flight.command"];
+export const PERMISSIONS: Permission[] = ["telemetry.read", "gadget", "notify", "storage", "net", "service", "params.propose", "mission.propose", "ui.replace", "local.server", "vehicle.scripts", "flight.command"];
 export const RISK: Record<Permission, Risk> = {
   "telemetry.read": "low",
   gadget: "low",
@@ -26,6 +26,7 @@ export const RISK: Record<Permission, Risk> = {
   service: "medium",
   "params.propose": "medium",
   "mission.propose": "medium",
+  "ui.replace": "medium",
   "local.server": "medium",
   "vehicle.scripts": "high",
   "flight.command": "high",
@@ -42,7 +43,7 @@ export interface GadgetDef {
 }
 
 /** Kinds of things a plugin can say it adds (`[[adds]]` in plugin.toml). */
-export const ADD_KINDS = ["settings", "gadget", "chip", "menu", "view", "map", "server", "action", "theme", "hud", "checklist", "script", "other"] as const;
+export const ADD_KINDS = ["settings", "gadget", "chip", "menu", "view", "map", "server", "action", "theme", "hud", "checklist", "script", "replace", "other"] as const;
 export type AddKind = (typeof ADD_KINDS)[number];
 
 /** One thing a plugin adds to the app; `open` is where its link goes (checked by the core). */
@@ -66,12 +67,24 @@ export interface CommandDef {
   keywords?: string | null;
 }
 
-/** A colour theme: the dark or light look with some colours changed. */
+/** A colour theme: the dark or light look with some colours changed, and optionally a style sheet for the whole app. */
 export interface ThemeDef {
   id: string;
   name: string;
   base: "dark" | "light";
   colors: Record<string, string>;
+  /** A .css file in the plugin (checked by the core and by checkThemeCss). */
+  css?: string | null;
+}
+
+/** Views a UI plugin can show one of its gadgets in place of (`[[replaces]]`, crates/mavcraft-plugins VIEWS). */
+export const REPLACEABLE_VIEWS = ["fly", "plan", "setup", "params", "tools"] as const;
+export type ReplaceableView = (typeof REPLACEABLE_VIEWS)[number];
+/** A built-in view the plugin can stand in for, with one of its gadgets (needs `ui.replace`). */
+export interface ReplaceDef {
+  view: ReplaceableView;
+  gadget: string;
+  name?: string | null;
 }
 /** A HUD layout file, as the HUD layout editor exports it. */
 export interface HudLayoutDef {
@@ -139,6 +152,8 @@ export interface Manifest {
   /** Missing in lists from before [[adds]] existed. */
   adds?: AddDef[];
   commands?: CommandDef[];
+  /** Missing in lists from before plugins could replace views. */
+  replaces?: ReplaceDef[];
   /** Pack contents; missing in lists from before packs could carry them. */
   themes?: ThemeDef[];
   hud_layouts?: HudLayoutDef[];
@@ -326,6 +341,12 @@ export function contentName(m: Manifest, c: { id: string; name: string }, lang =
   for (const x of tr(m, lang)) if (x.contents?.[c.id]) return x.contents[c.id];
   return c.name;
 }
+/** What the plugin calls its stand-in for a view: its own name, else its gadget's (translated). */
+export function replaceName(m: Manifest, r: ReplaceDef, lang = i18n.language): string {
+  if (r.name) return r.name;
+  const g = m.gadgets.find((x) => x.id === r.gadget);
+  return g ? gadgetName(m, g, lang) : pluginName(m, lang);
+}
 /** A command's name in MavCraft's language. */
 export function commandName(m: Manifest, c: CommandDef, lang = i18n.language): string {
   for (const x of tr(m, lang)) if (x.commands?.[c.id]) return x.commands[c.id];
@@ -380,8 +401,9 @@ export function pluginAdds(m: Manifest, lang = i18n.language): AddDef[] {
       .map((p) => i18n.t(`plugins.commandPlace.${p}`))
       .join(" · "),
   }));
-  const rank = (a: AddDef) => (a.kind === "settings" ? 0 : a.kind === "gadget" ? 1 : 2);
-  return [...own, ...gadgets, ...commands, ...contents].sort((a, b) => rank(a) - rank(b));
+  const replaces: AddDef[] = (m.replaces ?? []).map((r) => ({ id: `replace:${r.view}`, kind: "replace", name: replaceName(m, r, lang), open: `view:${r.view}` }));
+  const rank = (a: AddDef) => (a.kind === "settings" ? 0 : a.kind === "gadget" ? 1 : a.kind === "replace" ? 2 : 3);
+  return [...own, ...gadgets, ...replaces, ...commands, ...contents].sort((a, b) => rank(a) - rank(b));
 }
 
 /**
