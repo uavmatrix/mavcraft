@@ -45,6 +45,7 @@ import { startOpenedFiles } from "./lib/openedFiles";
 import i18n from "./i18n";
 import { errorText } from "./lib/actions";
 import { startAgentControl } from "./lib/agentControl";
+import { startPluginFlight } from "./lib/pluginFlight";
 
 export function App() {
   const view = useApp((s) => s.view);
@@ -68,6 +69,7 @@ export function App() {
       startStreamRates();
       startHighLatency();
       startAgentControl();
+      startPluginFlight();
       startPlugins();
     }
     startPreflight();

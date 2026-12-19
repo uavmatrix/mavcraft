@@ -35,6 +35,7 @@ import {
 import { askInstall, FliesBadge, PermLine, SourceBadge } from "../components/PluginInstall";
 import { PluginAdds, PluginSettings } from "../components/PluginAdds";
 import { PluginDriver } from "../components/PluginDriver";
+import { PluginFlightAccess } from "../components/PluginFlightAccess";
 
 export const CATEGORY_ICON: Record<Category, LucideIcon> = {
   maps: MapIcon,
@@ -217,6 +218,7 @@ function Detail({ l }: { l: Listing }) {
       {/* What runs is the installed version; a newer listing may add things it doesn't have yet. */}
       <PluginAdds m={inst?.manifest ?? m} runs={!!inst?.runs} />
       {(inst?.manifest ?? m).kind === "driver" && <PluginDriver m={inst?.manifest ?? m} installed={!!inst} />}
+      {inst?.manifest && inst.manifest.kind === "ui" && flies(inst.manifest) && <PluginFlightAccess inst={inst} />}
       <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">{t("plugins.permissions")}</div>
       <div className="flex flex-col gap-1.5">
         {sortedPerms(m).map((p) => (

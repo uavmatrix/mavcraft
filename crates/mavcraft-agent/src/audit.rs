@@ -5,14 +5,18 @@
 use std::fs::{File, OpenOptions};
 use std::io::Write;
 use std::path::PathBuf;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const MAX_BYTES: u64 = 10 * 1024 * 1024;
 
 pub struct Audit {
     path: PathBuf,
-    file: Mutex<Option<File>>,
+    /// Shared by every [`Audit::tagged`] copy, so they write one file
+    /// through one handle.
+    file: Arc<Mutex<Option<File>>>,
+    /// Fields added to every record (e.g. which plugin asked).
+    tag: serde_json::Map<String, serde_json::Value>,
 }
 
 pub fn now_ms() -> u64 {
@@ -26,7 +30,20 @@ impl Audit {
     pub fn new(path: PathBuf) -> Audit {
         Audit {
             path,
-            file: Mutex::new(None),
+            file: Arc::new(Mutex::new(None)),
+            tag: serde_json::Map::new(),
+        }
+    }
+
+    /// The same trail, with `key: value` added to every record this copy
+    /// writes (a plugin's agent tags its lines with the plugin id).
+    pub fn tagged(&self, key: &str, value: impl Into<serde_json::Value>) -> Audit {
+        let mut tag = self.tag.clone();
+        tag.insert(key.into(), value.into());
+        Audit {
+            path: self.path.clone(),
+            file: self.file.clone(),
+            tag,
         }
     }
 
@@ -43,6 +60,8 @@ impl Audit {
         if let serde_json::Value::Object(m) = fields {
             obj.extend(m);
         }
+        // The tag last: a record can't pass itself off as another's.
+        obj.extend(self.tag.clone());
         let mut line = serde_json::Value::Object(obj).to_string();
         line.push('\n');
         let mut f = self.file.lock().unwrap();
@@ -95,6 +114,26 @@ mod tests {
         assert_eq!(lines.len(), 2);
         assert_eq!(lines[0]["kind"], "request");
         assert_eq!(lines[1]["code"], "agent_off");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn tagged_copies_share_the_file_and_add_their_tag() {
+        let dir = std::env::temp_dir().join(format!("mavcraft-audit-tag-{}", std::process::id()));
+        let path = dir.join("plugin-audit.jsonl");
+        let a = Audit::new(path.clone());
+        let p = a.tagged("plugin", "com.example.orbit");
+        a.record("plain", serde_json::json!({}));
+        p.record("plan", serde_json::json!({"ok": true}));
+        let text = std::fs::read_to_string(&path).unwrap();
+        let lines: Vec<serde_json::Value> = text
+            .lines()
+            .map(|l| serde_json::from_str(l).unwrap())
+            .collect();
+        assert_eq!(lines.len(), 2);
+        assert!(lines[0].get("plugin").is_none());
+        assert_eq!(lines[1]["plugin"], "com.example.orbit");
+        assert_eq!(lines[1]["kind"], "plan");
         let _ = std::fs::remove_dir_all(dir);
     }
 }

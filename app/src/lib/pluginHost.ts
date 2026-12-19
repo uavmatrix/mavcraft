@@ -8,9 +8,12 @@
 // checked against the permissions the pilot agreed to for that plugin.
 // Fetches and storage go through Rust, which checks them again.
 //
-// Plugins get no vehicle commands here: flight commands are a separate,
-// gated permission (`flight.command`) that only goes through the command
-// gate (crates/mavcraft-agent), today through the Agent MCP plugin.
+// Plugins get no raw vehicle commands here. A UI plugin with the gated
+// `flight.command` permission may submit typed plans (`flight.*`), which go
+// only to the command gate and supervisor (src-tauri/plugin_flight.rs,
+// crates/mavcraft-agent): Rust checks the plugin and the pilot's grant for
+// each vehicle again on every call. Approving, stopping for the pilot and
+// granting are the pilot's (lib/pluginFlight.ts), never a plugin's.
 import i18n from "../i18n";
 import { proposeMission, proposeParams, readMission, readParams } from "./pluginProposals";
 import { invoke } from "./vehicleInvoke";
@@ -19,6 +22,7 @@ import { useFleet, vehicleName } from "./fleet";
 import { useUnits } from "./units";
 import { installedOf, pluginName, usePlugins, type Manifest, type Permission } from "./plugins";
 import { deviceValues } from "./pluginDrivers";
+import { startPluginFlight, usePluginFlight, type PluginJob } from "./pluginFlight";
 
 export const API = 1;
 
@@ -54,6 +58,7 @@ const RATE_PER_S = 60;
 const NOTIFY_PER_MIN = 6;
 const TELEMETRY_MS = 250;
 const MAX_CONFIG_BYTES = 8 << 10;
+const MAX_PLAN_BYTES = 32 << 10;
 
 export interface FrameCtx {
   pluginId: string;
@@ -170,6 +175,15 @@ class Refused extends Error {}
 const need = (id: string, p: Permission) => {
   if (!allowed(id, p)) throw new Refused(`needs the ${p} permission`);
 };
+/** Flight calls: the permission, and only from a UI plugin's own pages. */
+const needFlight = (id: string, m: Manifest) => {
+  need(id, "flight.command");
+  if (m.kind !== "ui") throw new Refused("only UI plugins fly through the broker");
+};
+const jobId = (v: unknown) => {
+  if (typeof v !== "number" || !Number.isSafeInteger(v) || v < 0) throw new Refused("bad job id");
+  return v;
+};
 
 async function handle(f: Frame, call: string, args: Record<string, unknown> | null): Promise<unknown> {
   const id = f.ctx.pluginId;
@@ -261,6 +275,23 @@ async function handle(f: Frame, call: string, args: Record<string, unknown> | nu
     case "mission.propose":
       need(id, "mission.propose");
       return proposeMission(id, pluginName(m), a.items, a.note);
+    case "flight.vehicles":
+      needFlight(id, m);
+      return invoke("plugin_flight_vehicles", { plugin: id });
+    case "flight.run": {
+      needFlight(id, m);
+      const plan = a.plan;
+      if (!plan || typeof plan !== "object" || Array.isArray(plan)) throw new Refused("not a plan");
+      const json = JSON.stringify(plan);
+      if (json.length > MAX_PLAN_BYTES) throw new Refused("plan larger than 32 KB");
+      return invoke("plugin_flight_run", { plugin: id, plan: JSON.parse(json) });
+    }
+    case "flight.job":
+      needFlight(id, m);
+      return invoke("plugin_flight_job", { plugin: id, id: jobId(a.id) });
+    case "flight.abort":
+      needFlight(id, m);
+      return invoke("plugin_flight_abort", { plugin: id, id: jobId(a.id) });
     default:
       throw new Refused(`unknown call ${call}`);
   }
@@ -315,6 +346,21 @@ export function sendCommand(pluginId: string, command: string, ctx: CommandConte
   return to.length;
 }
 
+/** Job versions each frame was last sent, so each change goes out once. */
+const sentJobs = new Map<string, number>();
+
+/** A plugin's own job changed: tell its frames (no other plugin's). */
+export function forwardJobs(jobs: PluginJob[]) {
+  for (const { plugin, job } of jobs) {
+    const k = `${plugin}#${job.id}`;
+    if ((sentJobs.get(k) ?? -1) >= job.version) continue;
+    sentJobs.set(k, job.version);
+    if (!allowed(plugin, "flight.command")) continue;
+    for (const f of frames) if (f.ctx.pluginId === plugin) post(f, { ev: "job", data: job });
+  }
+  if (sentJobs.size > 500) for (const k of [...sentJobs.keys()].slice(0, 250)) sentJobs.delete(k);
+}
+
 /** A plugin frame is shown: let it talk to us. Returns the function that ends it. */
 export function registerFrame(win: Window, ctx: FrameCtx): () => void {
   if (!listening) {
@@ -325,6 +371,11 @@ export function registerFrame(win: Window, ctx: FrameCtx): () => void {
       if (s.settings.theme !== p.settings.theme || s.settings.pluginTheme !== p.settings.pluginTheme) sendLook();
     });
     i18n.on("languageChanged", (lang) => frames.forEach((x) => post(x, { ev: "lang", data: lang })));
+    // Job changes reach a plugin's frames in any window (pop-outs too).
+    startPluginFlight();
+    usePluginFlight.subscribe((s, p) => {
+      if (s.jobs !== p.jobs) forwardJobs(s.jobs);
+    });
     usePlugins.subscribe((s, p) => {
       // The theme's plugin stopped, updated or came back: the look changed with it.
       if (s.state !== p.state && useApp.getState().settings.pluginTheme) sendLook();
@@ -351,6 +402,7 @@ export const _test = {
   frames,
   handle,
   onMessage,
+  sentJobs,
   /** As if the frame's SDK said hello. */
   ready: (win: Window) => [...frames].filter((f) => f.win === win).forEach(markReady),
 };

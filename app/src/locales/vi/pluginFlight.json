@@ -1,0 +1,24 @@
+{
+  "title": "Quyền bay",
+  "help": "Khi chưa được cấp quyền, plugin này thấy từng drone nhưng không thể điều khiển. Mọi yêu cầu của nó đều đi qua cổng lệnh và bộ giám sát của {{appName}}, trong giới hạn đặt ở Điều khiển bằng tác tử. Bạn có thể giành lại quyền bất cứ lúc nào: đổi chế độ, cần điều khiển hoặc Quay về sẽ tạm dừng công việc của nó.",
+  "unverified": "Plugin chưa xác minh: chỉ được bay trình mô phỏng.",
+  "notAgreed": "Bạn chưa đồng ý cho plugin này bay drone. Hãy đồng ý trong hộp thoại cài đặt trước.",
+  "off": "Plugin đang tắt: quyền sẽ có hiệu lực khi bật.",
+  "noVehicles": "Chưa kết nối drone nào.",
+  "sim": "Mô phỏng",
+  "real": "Thật",
+  "realRefused": "Ở phiên bản này plugin không thể điều khiển drone thật.",
+  "levelFor": "Plugin này được làm gì với {{name}}",
+  "level": {
+    "read": "Không (chỉ xem)",
+    "supervised": "Hỏi mỗi công việc",
+    "autonomous": "Không cần hỏi"
+  },
+  "howLong": "Trong bao lâu",
+  "session": "Phiên này",
+  "always": "Luôn luôn",
+  "revoke": "Thu hồi",
+  "revokeAll": "Thu hồi tất cả",
+  "flying": "{{plugin}} đang bay {{drone}}",
+  "needsApproval": "{{plugin}} xin bay: {{what}}. Duyệt hoặc từ chối ở thanh trên cùng."
+}

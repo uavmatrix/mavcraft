@@ -1,0 +1,24 @@
+{
+  "title": "Akses terbang",
+  "help": "Tanpa kebenaran, plugin ini melihat setiap dron tetapi tidak boleh mengawalnya. Semua yang dimintanya melalui gerbang arahan dan penyelia {{appName}}, dalam had yang ditetapkan di Kawalan ejen. Anda boleh mengambil alih pada bila-bila masa: pertukaran mod, kayu kawalan atau Pulang menjeda tugasnya.",
+  "unverified": "Plugin tidak disahkan: ia hanya boleh menerbangkan simulator.",
+  "notAgreed": "Anda belum membenarkan plugin ini menerbangkan dron. Setuju dahulu dalam dialog pemasangan.",
+  "off": "Plugin dimatikan: kebenaran berkuat kuasa apabila ia dihidupkan.",
+  "noVehicles": "Tiada dron disambungkan.",
+  "sim": "Sim",
+  "real": "Sebenar",
+  "realRefused": "Plugin tidak boleh mengawal dron sebenar dalam versi ini.",
+  "levelFor": "Apa yang boleh dilakukan plugin ini dengan {{name}}",
+  "level": {
+    "read": "Tidak (lihat sahaja)",
+    "supervised": "Tanya setiap tugas",
+    "autonomous": "Tanpa bertanya"
+  },
+  "howLong": "Berapa lama",
+  "session": "Sesi ini",
+  "always": "Sentiasa",
+  "revoke": "Tarik balik",
+  "revokeAll": "Tarik balik semua",
+  "flying": "{{plugin}} menerbangkan {{drone}}",
+  "needsApproval": "{{plugin}} meminta untuk terbang: {{what}}. Luluskan atau tolak di bar atas."
+}

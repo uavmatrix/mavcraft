@@ -132,7 +132,7 @@ to them. An update that adds one asks again.
 | `local.server` | listen on 127.0.0.1 (native plugins only) | medium |
 | `device.port` | read and write the one serial port, UDP socket or TCP connection the pilot assigns on its page, and publish the values in `[driver]` (drivers only) | high |
 | `vehicle.scripts` | offer Lua scripts (`[[scripts]]`) the pilot can install on the flight controller; only when they press Install, while every drone is disarmed, after a confirm | high |
-| `flight.command` | send typed flight intents through the command gate and supervisor; shown as a red "Flies the drone" badge, and every drone must be allowed separately | high |
+| `flight.command` | send typed flight plans through the command gate and supervisor (see [Flying the drone](#flying-the-drone)); shown as a red "Flies the drone" badge, and every drone must be allowed separately | high |
 
 There is no permission for raw MAVLink, arming outside the gate, parameters,
 links or files. A driver's `device.port` is not a way to them either: its port
@@ -175,6 +175,69 @@ newest critical alarm or failsafe, which plugin is flying (with Stop),
 confirm in the strip itself). It lives in a closed shadow root in the
 browser's top layer with its style inline and `!important`, so page styles
 can't reach it, and theme style sheets may not name it.
+
+## Flying the drone
+
+A UI plugin with the `flight.command` permission may fly the drone, but only
+the way the Agent MCP does: it submits a typed plan (the same JSON as the
+MCP's plan tool) to MavCraft's command gate and supervisor
+(`crates/mavcraft-agent`). There is no raw MAVLink, no mode string and no
+other way to a vehicle.
+
+```js
+const mc = window.mavcraft;
+const fleet = await mc.flight.vehicles();
+// { vehicles: [{ sysid, name, level, simulator, vehicle, in_job, state, intents_now, not_now }],
+//   limits, simulators_only, real_vehicles_allowed }
+const r = await mc.flight.run({
+  purpose: "Orbit the tower",
+  vehicles: [1],
+  steps: [
+    { do: { intent: "orbit", lat: 59.91, lon: 10.75, radius_m: 40, alt_m: 30 }, then_wait_s: 60 },
+    { do: { intent: "hold" } },
+  ],
+});
+if (!r.ok) console.log(r.refused.refusals); // [{ step, code, sysid?, message }]
+mc.on("job", (job) => {}); // this plugin's jobs only: { id, status, step, steps, events, result ... }
+await mc.flight.job(r.job.id);
+await mc.flight.abort(r.job.id); // its drones hold
+```
+
+Intents: `takeoff {alt_m}`, `goto {lat, lon, alt_m}`, `change_alt {alt_m}`,
+`change_speed {m_s}`, `orbit {lat, lon, radius_m, alt_m?, clockwise?}`,
+`hold`, `pause`, `resume`, `start_mission`, `return_home`, `land`, `disarm`.
+A step may add `then_wait_s`, `expect` and `never`; a plan may add an
+`envelope` (which only tightens the pilot's limits), `on_violation`
+(`hold`, `return_home`, `land`) and `on_failure` (`isolate`, `hold_all`).
+
+**Grants.** Installing the plugin grants nothing. Each drone starts at
+*No*: the plugin sees it (`level: "read"`) but every command is refused. On
+the plugin's page under **Flight access** the pilot picks, per drone, *Ask
+each job* (each job waits for Approve in the top bar) or *Without asking*,
+for this session or always (saved in `plugin-flight.json` in the app data
+folder). **Revoke** (per drone, or all) stops the plugin's jobs at once (the
+supervisor makes the drones hold) and drops the grants back to *No*.
+
+**The gate.** Every call is checked again in Rust: the plugin is installed
+and on (not blocked, not under All plugins off, not in safe start), the
+pilot agreed to `flight.command`, and the plugin's grant for each drone.
+Then the gate checks each step against the drone's firmware, frame and
+version, a recipe proven in SITL, its state (link, position, flying or not,
+battery) and the limits set under Agent control. One drone is in at most one
+job, whether the Agent MCP or a plugin asked. The supervisor watches every
+job and steps down hold, return, land when a limit breaks. A mode change,
+the sticks or Return from the pilot takes over: the job lets go of that
+drone.
+
+**What stops a plugin's jobs.** Revoke; Stop in the top-bar card or the
+safety layer (which names the flying plugin); the plugin turned off,
+removed, blocked, updated or rolled back; All plugins off; quitting
+MavCraft. Every request, refusal, command and abort goes to
+`plugin-flight-audit.jsonl` in the log folder, tagged with the plugin id.
+
+**Simulators only.** In this version every real drone is refused, whatever
+is granted. A plugin loaded from a folder (unverified) may only ever command
+simulators, even once real drones are allowed for reviewed plugins.
 
 ## Packs
 

@@ -16,7 +16,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 use mavcraft_agent::agent::JobSnapshot;
 use mavcraft_agent::audit::Audit;
 use mavcraft_agent::core_io::CoreIo;
-use mavcraft_agent::{Agent, AgentConfig, AgentEvent, Level, Limits, Policy};
+use mavcraft_agent::{Agent, AgentConfig, AgentEvent, LeaseBoard, Level, Limits, Policy};
 use mavcraft_core::{CoreEvent, Gcs};
 use mavcraft_mcp::{HttpServer, McpServer, ServerInfo};
 use serde::{Deserialize, Serialize};
@@ -101,8 +101,15 @@ static HOST: OnceLock<Arc<Host>> = OnceLock::new();
 /// changes go to the UI as `agent` events.
 pub fn init(app: &AppHandle, gcs: Gcs) {
     let log_dir = app.path().app_log_dir().ok();
-    let audit = log_dir.map(|d| Audit::new(d.join("agent-audit.jsonl")));
-    let agent = Agent::new(Arc::new(CoreIo::new(gcs)), AgentConfig::default(), audit);
+    let audit = log_dir
+        .as_ref()
+        .map(|d| Audit::new(d.join("agent-audit.jsonl")));
+    // One view of the fleet and one lease board for the Agent MCP and every
+    // flying plugin: a vehicle is never in two jobs at once.
+    let io = Arc::new(CoreIo::new(gcs));
+    let leases = LeaseBoard::new();
+    let agent = Agent::with_leases(io.clone(), AgentConfig::default(), audit, leases.clone());
+    crate::plugin_flight::init(app, io, leases);
     let info_path = app.path().app_data_dir().ok().map(|d| d.join(INFO_FILE));
     // A file left by a crash would point clients at a dead port; the token
     // in it is kept (below) so a client configured once keeps working.
@@ -129,8 +136,11 @@ pub fn init(app: &AppHandle, gcs: Gcs) {
 /// Feed the core's fleet command progress to the supervisor. Call from the
 /// core's event sink.
 pub fn on_core(e: &CoreEvent) {
-    if let (CoreEvent::FleetJob(j), Some(h)) = (e, HOST.get()) {
-        h.agent.on_fleet_job(j);
+    if let CoreEvent::FleetJob(j) = e {
+        if let Some(h) = HOST.get() {
+            h.agent.on_fleet_job(j);
+        }
+        crate::plugin_flight::on_fleet_job(j);
     }
 }
 
@@ -200,11 +210,14 @@ fn status_of(h: &Host) -> AgentStatus {
 #[tauri::command]
 pub async fn agent_configure(settings: AgentSettings) -> CmdResult<AgentStatus> {
     let h = host()?;
+    // The operator's limits hold for flying plugins too.
+    crate::plugin_flight::set_limits(settings.limits.clamped());
     h.agent.set_policy(Policy {
         enabled: settings.enabled,
         default_level: settings.default_level,
         levels: settings.levels,
         limits: settings.limits.clamped(),
+        simulators_only: false,
     });
     *h.error.lock().unwrap() = None;
     // The server runs only while the Agent MCP plugin is installed and on.
@@ -312,7 +325,8 @@ pub async fn agent_set_names(names: HashMap<String, String>) -> CmdResult<()> {
         .into_iter()
         .filter(|(k, v)| k.len() <= 300 && !v.trim().is_empty())
         .map(|(k, v)| (k, v.chars().take(64).collect()))
-        .collect();
+        .collect::<HashMap<String, String>>();
+    crate::plugin_flight::set_names(names.clone());
     host()?.agent.set_names(names);
     Ok(())
 }

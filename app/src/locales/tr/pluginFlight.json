@@ -1,0 +1,24 @@
+{
+  "title": "Uçuş erişimi",
+  "help": "İzin olmadan bu eklenti her drone'u görür ama komut veremez. İstediği her şey {{appName}} komut kapısından ve denetiminden, Ajan kontrolünde belirlenen sınırlar içinde geçer. İstediğiniz an kontrolü alabilirsiniz: mod değişikliği, çubuklar veya Eve dönüş işini duraklatır.",
+  "unverified": "Doğrulanmamış eklenti: yalnızca simülatörleri uçurabilir.",
+  "notAgreed": "Bu eklentinin drone'u uçurmasına izin vermediniz. Önce kurulum penceresinde onay verin.",
+  "off": "Eklenti kapalı: izinler açıldığında geçerli olur.",
+  "noVehicles": "Bağlı drone yok.",
+  "sim": "Sim",
+  "real": "Gerçek",
+  "realRefused": "Bu sürümde eklentiler gerçek drone'lara komut veremez.",
+  "levelFor": "Bu eklentinin {{name}} ile neler yapabileceği",
+  "level": {
+    "read": "Hayır (yalnızca görür)",
+    "supervised": "Her işte sor",
+    "autonomous": "Sormadan"
+  },
+  "howLong": "Ne kadar süre",
+  "session": "Bu oturum",
+  "always": "Her zaman",
+  "revoke": "Geri al",
+  "revokeAll": "Tümünü geri al",
+  "flying": "{{plugin}} {{drone}} uçuruyor",
+  "needsApproval": "{{plugin}} uçmak istiyor: {{what}}. Üst çubukta onaylayın veya reddedin."
+}

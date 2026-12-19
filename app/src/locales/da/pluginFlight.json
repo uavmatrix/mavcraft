@@ -1,0 +1,24 @@
+{
+  "title": "Flyveadgang",
+  "help": "Uden tilladelse kan dette plugin se hver drone, men ikke styre den. Alt, hvad det beder om, går gennem {{appName}}s kommandoport og overvågning inden for grænserne under Agentstyring. Du kan altid tage over: et tilstandsskift, pindene eller Retur sætter dets job på pause.",
+  "unverified": "Ikke-verificeret plugin: det må kun flyve simulatorer.",
+  "notAgreed": "Du har ikke givet dette plugin lov til at flyve dronen. Giv lov i installationsdialogen først.",
+  "off": "Pluginet er slået fra: tilladelser gælder, når det er slået til.",
+  "noVehicles": "Ingen droner forbundet.",
+  "sim": "Sim",
+  "real": "Rigtig",
+  "realRefused": "Plugins kan ikke styre rigtige droner i denne version.",
+  "levelFor": "Hvad dette plugin må gøre med {{name}}",
+  "level": {
+    "read": "Nej (kun se)",
+    "supervised": "Spørg ved hvert job",
+    "autonomous": "Uden at spørge"
+  },
+  "howLong": "Hvor længe",
+  "session": "Denne session",
+  "always": "Altid",
+  "revoke": "Tilbagekald",
+  "revokeAll": "Tilbagekald alle",
+  "flying": "{{plugin}} flyver {{drone}}",
+  "needsApproval": "{{plugin}} beder om at flyve: {{what}}. Godkend eller afvis det i topbjælken."
+}

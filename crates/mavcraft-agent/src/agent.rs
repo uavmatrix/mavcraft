@@ -140,6 +140,71 @@ pub enum AgentEvent {
     Job { job: JobSnapshot },
 }
 
+/// Which job holds each vehicle, shared by every [`Agent`] that commands
+/// the same fleet (the Agent MCP's and each flying plugin's): one job per
+/// vehicle, whoever asked.
+#[derive(Default)]
+pub struct LeaseBoard {
+    held: Mutex<BTreeMap<u8, Lease>>,
+}
+
+#[derive(Debug, Clone)]
+struct Lease {
+    agent: u64,
+    job: u64,
+    source: String,
+}
+
+static NEXT_AGENT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+
+impl LeaseBoard {
+    pub fn new() -> Arc<LeaseBoard> {
+        Arc::new(LeaseBoard::default())
+    }
+
+    /// The job holding `sysid` and who asked for it.
+    pub fn holder(&self, sysid: u8) -> Option<(u64, String)> {
+        self.held
+            .lock()
+            .unwrap()
+            .get(&sysid)
+            .map(|l| (l.job, l.source.clone()))
+    }
+
+    fn job_on(&self, sysid: u8) -> Option<u64> {
+        self.held.lock().unwrap().get(&sysid).map(|l| l.job)
+    }
+
+    /// Take every vehicle in `sysids` for one job, or none of them.
+    fn claim(&self, agent: u64, job: u64, source: &str, sysids: &[u8]) -> Result<(), (u8, Lease)> {
+        let mut h = self.held.lock().unwrap();
+        if let Some((s, l)) = sysids
+            .iter()
+            .find_map(|s| h.get(s).map(|l| (*s, l.clone())))
+        {
+            return Err((s, l));
+        }
+        for s in sysids {
+            h.insert(
+                *s,
+                Lease {
+                    agent,
+                    job,
+                    source: source.into(),
+                },
+            );
+        }
+        Ok(())
+    }
+
+    fn release(&self, agent: u64, job: u64) {
+        self.held
+            .lock()
+            .unwrap()
+            .retain(|_, l| !(l.agent == agent && l.job == job));
+    }
+}
+
 /// A fleet command's end, as the core reported it.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum FleetResult {
@@ -160,7 +225,6 @@ pub(crate) struct State {
     pub(crate) names: HashMap<String, String>,
     pub(crate) jobs: BTreeMap<u64, JobRecord>,
     pub(crate) fleet_results: HashMap<u64, FleetResult>,
-    pub(crate) leases: BTreeMap<u8, u64>,
     pub(crate) next_job: u64,
     pub(crate) version: u64,
     /// Bumped on every policy change, so running jobs pick up new limits.
@@ -170,6 +234,9 @@ pub(crate) struct State {
 }
 
 pub(crate) struct Shared {
+    /// This agent among those sharing `leases`.
+    pub(crate) uid: u64,
+    pub(crate) leases: Arc<LeaseBoard>,
     pub(crate) io: Arc<dyn FleetIo>,
     pub(crate) cfg: AgentConfig,
     pub(crate) state: Mutex<State>,
@@ -204,8 +271,21 @@ pub struct StepRefusal {
 
 impl Agent {
     pub fn new(io: Arc<dyn FleetIo>, cfg: AgentConfig, audit: Option<Audit>) -> Agent {
+        Agent::with_leases(io, cfg, audit, LeaseBoard::new())
+    }
+
+    /// An agent that shares `leases` with the others commanding the same
+    /// fleet, so no vehicle is ever in two jobs at once.
+    pub fn with_leases(
+        io: Arc<dyn FleetIo>,
+        cfg: AgentConfig,
+        audit: Option<Audit>,
+        leases: Arc<LeaseBoard>,
+    ) -> Agent {
         Agent {
             sh: Arc::new(Shared {
+                uid: NEXT_AGENT.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
+                leases,
                 io,
                 cfg,
                 state: Mutex::new(State {
@@ -213,7 +293,6 @@ impl Agent {
                     names: HashMap::new(),
                     jobs: BTreeMap::new(),
                     fleet_results: HashMap::new(),
-                    leases: BTreeMap::new(),
                     next_job: 1,
                     version: 0,
                     policy_version: 0,
@@ -337,10 +416,8 @@ impl Agent {
     /// state, and which intents each vehicle accepts now (or why not).
     pub fn describe(&self) -> Value {
         let views = self.views();
-        let (policy, leases) = {
-            let s = self.sh.state.lock().unwrap();
-            (s.policy.clone(), s.leases.clone())
-        };
+        let policy = self.policy();
+        let leases = &self.sh.leases;
         let env = Envelope::default();
         let vehicles: Vec<Value> = views
             .iter()
@@ -350,7 +427,7 @@ impl Agent {
                     envelope: &env,
                     replaying: self.sh.io.replaying(),
                     view_only: self.sh.io.view_only(),
-                    leased_by_other: leases.get(&v.sysid).copied(),
+                    leased_by_other: leases.job_on(v.sysid),
                 };
                 let mut ok = Vec::new();
                 let mut not = serde_json::Map::new();
@@ -369,7 +446,7 @@ impl Agent {
                     "simulator": v.simulator,
                     "vehicle": v.fingerprint.describe(),
                     "fingerprint": v.fingerprint,
-                    "in_job": leases.get(&v.sysid),
+                    "in_job": leases.job_on(v.sysid),
                     "state": state_json(v),
                     "intents_now": ok,
                     "not_now": not,
@@ -449,10 +526,8 @@ impl Agent {
     /// Check a plan against every vehicle as they are now, without running it.
     pub fn validate(&self, p: &Plan) -> Validation {
         let views = self.views();
-        let (policy, leases) = {
-            let s = self.sh.state.lock().unwrap();
-            (s.policy.clone(), s.leases.clone())
-        };
+        let policy = self.policy();
+        let leases = &self.sh.leases;
         let mut refusals: Vec<StepRefusal> = plan::shape_errors(p)
             .into_iter()
             .map(|m| StepRefusal {
@@ -511,7 +586,7 @@ impl Agent {
                 envelope: &p.envelope,
                 replaying: self.sh.io.replaying(),
                 view_only: self.sh.io.view_only(),
-                leased_by_other: leases.get(&v.sysid).copied(),
+                leased_by_other: leases.job_on(v.sysid),
             };
             // Later steps are checked against the vehicle as the earlier
             // ones will leave it (flying after a takeoff, home after a
@@ -586,31 +661,27 @@ impl Agent {
         }
         let snap = {
             let mut s = self.sh.state.lock().unwrap();
-            // Re-check the leases under the lock: two plans for one vehicle
-            // at once can't both start.
-            if let Some((sys, job)) = vehicles
-                .iter()
-                .find_map(|v| s.leases.get(&v.sysid).map(|j| (v.sysid, *j)))
-            {
+            // Claim the vehicles on the shared board: two plans for one
+            // vehicle at once (from this agent or another) can't both start.
+            let id = s.next_job;
+            let sysids: Vec<u8> = vehicles.iter().map(|v| v.sysid).collect();
+            if let Err((sys, l)) = self.sh.leases.claim(self.sh.uid, id, source, &sysids) {
                 drop(s);
+                let msg = if l.agent == self.sh.uid {
+                    format!("vehicle {sys} is in agent job {}", l.job)
+                } else {
+                    format!("vehicle {sys} is in a job of {}", l.source)
+                };
                 return Err(Validation {
                     ok: false,
                     refusals: vec![StepRefusal {
                         step: 0,
-                        refusal: Refusal::new(
-                            RefusalCode::Busy,
-                            Some(sys),
-                            format!("vehicle {sys} is in agent job {job}"),
-                        ),
+                        refusal: Refusal::new(RefusalCode::Busy, Some(sys), msg),
                     }],
                     needs_approval: val.needs_approval,
                 });
             }
-            let id = s.next_job;
             s.next_job += 1;
-            for v in &vehicles {
-                s.leases.insert(v.sysid, id);
-            }
             s.version += 1;
             let snap = JobSnapshot {
                 id,
@@ -814,10 +885,7 @@ impl Agent {
     }
 
     pub(crate) fn finish(&self, id: u64, status: JobStatus, result: String) {
-        {
-            let mut s = self.sh.state.lock().unwrap();
-            s.leases.retain(|_, j| *j != id);
-        }
+        self.sh.leases.release(self.sh.uid, id);
         self.update(id, |j| {
             j.status = status;
             j.result = Some(result.clone());

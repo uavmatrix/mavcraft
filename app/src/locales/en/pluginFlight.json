@@ -1,0 +1,24 @@
+{
+  "title": "Flight access",
+  "help": "Without a grant this plugin sees each drone but can't command it. Everything it asks for goes through {{appName}}'s command gate and supervisor, within the limits set under Agent control. You can take over at any time: a mode change, the sticks or Return pauses its job.",
+  "unverified": "Unverified plugin: it may only ever fly simulators.",
+  "notAgreed": "You haven't agreed to let this plugin fly the drone. Agree in the install dialog first.",
+  "off": "The plugin is off: grants take effect when it is on.",
+  "noVehicles": "No drones connected.",
+  "sim": "Sim",
+  "real": "Real",
+  "realRefused": "Plugins can't command real drones in this version.",
+  "levelFor": "What this plugin may do with {{name}}",
+  "level": {
+    "read": "No (see only)",
+    "supervised": "Ask each job",
+    "autonomous": "Without asking"
+  },
+  "howLong": "How long",
+  "session": "This session",
+  "always": "Always",
+  "revoke": "Revoke",
+  "revokeAll": "Revoke all",
+  "flying": "{{plugin}} flying {{drone}}",
+  "needsApproval": "{{plugin}} asks to fly: {{what}}. Approve or reject it in the top bar."
+}

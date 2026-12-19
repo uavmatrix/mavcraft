@@ -208,6 +208,9 @@ fn changed() {
     if !runs(MCP_ID) {
         crate::agent::plugin_stopped();
     }
+    // A flying plugin that was switched off, blocked or lost its
+    // permission stops every job at once.
+    crate::plugin_flight::sync();
     // Every window that shows plugin gadgets reloads the list.
     if let Some(h) = HOST.get() {
         let _ = tauri::Emitter::emit(&h.app, "plugins-changed", ());
@@ -451,6 +454,10 @@ pub async fn plugins_install(
     if updating && any_armed(&app) {
         return Err(io_err("updates wait until every drone is disarmed"));
     }
+    if updating {
+        // New code: nothing the old one started keeps flying.
+        crate::plugin_flight::plugin_stopped(&id, "the plugin is being updated");
+    }
     h.store
         .lock()
         .unwrap()
@@ -499,6 +506,7 @@ pub async fn plugins_allow_unverified(on: bool) -> CmdResult<PluginsState> {
 #[tauri::command]
 pub async fn plugins_remove(id: String) -> CmdResult<PluginsState> {
     let h = host()?;
+    crate::plugin_flight::forget(&id);
     h.store.lock().unwrap().remove(&id).map_err(io_err)?;
     if mavcraft_plugins::manifest::valid_id(&id) {
         let _ = std::fs::remove_file(h.data_dir.join(format!("{id}.json")));
@@ -514,6 +522,7 @@ pub async fn plugins_rollback(app: AppHandle, id: String) -> CmdResult<PluginsSt
     if any_armed(&app) {
         return Err(io_err("roll back waits until every drone is disarmed"));
     }
+    crate::plugin_flight::plugin_stopped(&id, "the plugin is being rolled back");
     h.store.lock().unwrap().rollback(&id).map_err(io_err)?;
     changed();
     Ok(state_of(h))
@@ -538,6 +547,31 @@ pub async fn plugins_sideload(path: Option<String>) -> CmdResult<Option<PluginsS
     h.store.lock().unwrap().sideload(&dir).map_err(io_err)?;
     changed();
     Ok(Some(state_of(h)))
+}
+
+// ------------------------------------------------------------ for flying plugins
+
+/// What a UI plugin may do with `flight.command` now: it runs, it is a UI
+/// plugin that asks for it and the pilot agreed, and whether it came from
+/// the registry (a sideload only ever flies simulators).
+pub(crate) fn flight_access(id: &str) -> mavcraft_agent::pilots::Access {
+    use mavcraft_agent::pilots::Access;
+    let Some(h) = HOST.get() else {
+        return Access::default();
+    };
+    let runs = runs(id);
+    let (m, source) = {
+        let st = h.store.lock().unwrap();
+        (st.manifest_of(id).ok(), st.get(id).map(|p| p.source))
+    };
+    let Some(m) = m else {
+        return Access::default();
+    };
+    Access {
+        runs,
+        acked: m.kind == Kind::Ui && granted(h, &m, Permission::FlightCommand),
+        verified: source == Some(Source::Registry),
+    }
 }
 
 // ------------------------------------------------------------ for drivers

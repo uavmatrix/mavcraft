@@ -1,40 +1,71 @@
-// Top bar chip for agent control jobs (lib/agentControl.ts): shows while an
-// outside AI agent has a job waiting for approval or running, and opens a
-// card per job with Approve / Reject and Stop. A job that waits for the
-// operator opens the card by itself.
-import { useEffect, useRef, useState } from "react";
+// Top bar chip for agent control jobs (lib/agentControl.ts) and flying
+// plugins' jobs (lib/pluginFlight.ts): shows while an outside AI agent or a
+// plugin has a job waiting for approval or running, and opens a card per job
+// with Approve / Reject and Stop. A job that waits for the operator opens
+// the card by itself. A plugin's job is named "<plugin> flying <drone>".
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { Bot, Check, Square, X } from "lucide-react";
 import { approveJob, isLive, stopJobs, useAgent, useAgentPrefs, type AgentJob } from "../lib/agentControl";
 import { useApp } from "../lib/store";
 import { errorText } from "../lib/actions";
+import { approvePluginJob, stopPluginJobs, usePluginFlight } from "../lib/pluginFlight";
+import { pluginManifest, pluginName } from "../lib/plugins";
+
+/** A job in the card: the Agent MCP's (plugin null) or a plugin's. */
+interface ChipJob {
+  key: string;
+  plugin: string | null;
+  job: AgentJob;
+}
+
+const approveOf = (c: ChipJob, ok: boolean) => (c.plugin ? approvePluginJob(c.plugin, c.job.id, ok) : approveJob(c.job.id, ok));
+const stopOf = (c: ChipJob) => (c.plugin ? stopPluginJobs(c.plugin, c.job.id) : stopJobs(c.job.id));
+
+/** "<plugin> flying <drone>". */
+function pluginFlying(t: TFunction, c: ChipJob) {
+  const m = c.plugin ? pluginManifest(c.plugin) : null;
+  return t("pluginFlight.flying", { plugin: m ? pluginName(m) : c.plugin, drone: c.job.vehicles.map((v) => v.label).join(", ") });
+}
 
 /** Finished jobs stay in the card this long, so the outcome can be read. */
 const KEEP_MS = 60_000;
 
-function recent(jobs: AgentJob[], now: number) {
-  return jobs.filter((j) => isLive(j) || now - (j.created_ms + (j.events.at(-1)?.t_ms ?? 0)) < KEEP_MS);
+function recent(jobs: ChipJob[], now: number) {
+  return jobs.filter(({ job: j }) => isLive(j) || now - (j.created_ms + (j.events.at(-1)?.t_ms ?? 0)) < KEEP_MS);
 }
 
 export function AgentChip() {
   const { t } = useTranslation();
   const enabled = useAgentPrefs((s) => s.enabled);
-  const jobs = useAgent((s) => s.jobs);
+  const mcpJobs = useAgent((s) => s.jobs);
+  const pluginJobs = usePluginFlight((s) => s.jobs);
+  const jobs = useMemo<ChipJob[]>(
+    () => [
+      // The Agent MCP's jobs while it is on; a plugin's always (its own switch is the plugin's).
+      ...(enabled ? mcpJobs.map((job) => ({ key: `mcp#${job.id}`, plugin: null, job })) : []),
+      ...pluginJobs.map((p) => ({ key: `${p.plugin}#${p.job.id}`, plugin: p.plugin, job: p.job })),
+    ],
+    [enabled, mcpJobs, pluginJobs],
+  );
   const [open, setOpen] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const box = useRef<HTMLDivElement>(null);
-  const waiting = jobs.filter((j) => j.status === "awaiting_approval");
-  const running = jobs.filter((j) => j.status === "running");
+  const waiting = jobs.filter((j) => j.job.status === "awaiting_approval");
+  const running = jobs.filter((j) => j.job.status === "running");
   const shown = recent(jobs, now);
 
   // A new job waiting for approval: open the card and say so once.
-  const seen = useRef(new Set<number>());
+  const seen = useRef(new Set<string>());
   useEffect(() => {
-    for (const j of waiting) {
-      if (seen.current.has(j.id)) continue;
-      seen.current.add(j.id);
+    for (const c of waiting) {
+      if (seen.current.has(c.key)) continue;
+      seen.current.add(c.key);
       setOpen(true);
-      useApp.getState().toast("warn", t("agentJobs.needsApproval", { what: j.purpose || j.steps.join(", ") }));
+      const what = c.job.purpose || c.job.steps.join(", ");
+      const m = c.plugin ? pluginManifest(c.plugin) : null;
+      useApp.getState().toast("warn", c.plugin ? t("pluginFlight.needsApproval", { plugin: m ? pluginName(m) : c.plugin, what }) : t("agentJobs.needsApproval", { what }));
     }
   }, [waiting, t]);
   useEffect(() => {
@@ -54,13 +85,16 @@ export function AgentChip() {
     };
   }, [open]);
 
-  if (!enabled || !shown.length) return null;
+  if (!shown.length) return null;
   const tone = waiting.length ? "ring-1 ring-warn/70 bg-warn/15" : running.length ? "ring-1 ring-primary/60" : "";
   const label = waiting.length
     ? t("agentJobs.chipWaiting", { count: waiting.length })
-    : running.length
-      ? t("agentJobs.chipRunning", { count: running.length })
-      : t("agentJobs.chipDone");
+    : running.length === 1 && running[0].plugin
+      ? pluginFlying(t, running[0])
+      : running.length
+        ? t("agentJobs.chipRunning", { count: running.length })
+        : t("agentJobs.chipDone");
+  const stopAll = () => Promise.all([enabled ? stopJobs() : Promise.resolve(0), pluginJobs.length ? stopPluginJobs() : Promise.resolve(0)]);
   return (
     <div ref={box} className="relative" data-testid="agent-chip">
       <button
@@ -78,14 +112,14 @@ export function AgentChip() {
           <div className="flex items-center justify-between px-1">
             <span className="text-[10.5px] font-semibold uppercase tracking-wider text-dim">{t("agentJobs.title")}</span>
             {running.length + waiting.length > 1 && (
-              <button className="btn h-6 px-2 text-xs text-bad" onClick={() => void stopJobs()}>
+              <button className="btn h-6 px-2 text-xs text-bad" onClick={() => void stopAll().catch(() => {})}>
                 <Square size={11} />
                 {t("agentJobs.stopAll")}
               </button>
             )}
           </div>
-          {shown.map((j) => (
-            <JobCard key={j.id} job={j} />
+          {shown.map((c) => (
+            <JobCard key={c.key} c={c} />
           ))}
         </div>
       )}
@@ -93,8 +127,9 @@ export function AgentChip() {
   );
 }
 
-function JobCard({ job }: { job: AgentJob }) {
+function JobCard({ c }: { c: ChipJob }) {
   const { t } = useTranslation();
+  const job = c.job;
   const [busy, setBusy] = useState(false);
   const act = (p: Promise<unknown>) => {
     setBusy(true);
@@ -109,7 +144,13 @@ function JobCard({ job }: { job: AgentJob }) {
         <b className="truncate">{job.purpose || t("agentJobs.untitled", { id: job.id })}</b>
         <span className={`shrink-0 font-semibold ${tone}`}>{t(`agentJobs.status.${job.status}`)}</span>
       </div>
-      <div className="text-dim truncate">{job.vehicles.map((v) => v.label).join(", ")}</div>
+      {c.plugin ? (
+        <div className="text-warn font-semibold truncate" data-testid="plugin-job-who">
+          {pluginFlying(t, c)}
+        </div>
+      ) : (
+        <div className="text-dim truncate">{job.vehicles.map((v) => v.label).join(", ")}</div>
+      )}
       <ol className="list-decimal ps-4 text-muted">
         {job.steps.map((s, i) => (
           <li key={i} className={job.status === "running" && i === job.step ? "text-fg font-semibold" : ""}>
@@ -120,18 +161,18 @@ function JobCard({ job }: { job: AgentJob }) {
       {last && <div className="text-dim leading-snug">{last.text}</div>}
       {job.status === "awaiting_approval" && (
         <div className="flex gap-1.5 pt-1">
-          <button className="btn btn-primary h-7 flex-1" disabled={busy} onClick={() => act(approveJob(job.id, true))}>
+          <button className="btn btn-primary h-7 flex-1" disabled={busy} onClick={() => act(approveOf(c, true))}>
             <Check size={12} />
             {t("agentJobs.approve")}
           </button>
-          <button className="btn h-7 flex-1" disabled={busy} onClick={() => act(approveJob(job.id, false))}>
+          <button className="btn h-7 flex-1" disabled={busy} onClick={() => act(approveOf(c, false))}>
             <X size={12} />
             {t("agentJobs.reject")}
           </button>
         </div>
       )}
       {job.status === "running" && (
-        <button className="btn h-7 text-bad" disabled={busy} onClick={() => act(stopJobs(job.id))}>
+        <button className="btn h-7 text-bad" disabled={busy} onClick={() => act(stopOf(c))}>
           <Square size={11} />
           {t("agentJobs.stop")}
         </button>

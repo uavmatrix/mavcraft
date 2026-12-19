@@ -1,0 +1,24 @@
+{
+  "title": "Lentooikeus",
+  "help": "Ilman lupaa tämä laajennus näkee jokaisen dronen, mutta ei voi ohjata sitä. Kaikki sen pyynnöt kulkevat {{appName}}in komentoportin ja valvonnan kautta Agenttiohjauksen rajoissa. Voit ottaa ohjauksen milloin tahansa: tilan vaihto, sauvat tai Paluu keskeyttää sen tehtävän.",
+  "unverified": "Vahvistamaton laajennus: se saa lentää vain simulaattoreita.",
+  "notAgreed": "Et ole sallinut tämän laajennuksen lentää dronea. Salli se ensin asennusikkunassa.",
+  "off": "Laajennus on pois päältä: luvat tulevat voimaan, kun se on päällä.",
+  "noVehicles": "Ei yhdistettyjä droneja.",
+  "sim": "Sim",
+  "real": "Oikea",
+  "realRefused": "Laajennukset eivät voi ohjata oikeita droneja tässä versiossa.",
+  "levelFor": "Mitä tämä laajennus saa tehdä kohteelle {{name}}",
+  "level": {
+    "read": "Ei (vain näkee)",
+    "supervised": "Kysy jokaisesta tehtävästä",
+    "autonomous": "Kysymättä"
+  },
+  "howLong": "Kuinka kauan",
+  "session": "Tämä istunto",
+  "always": "Aina",
+  "revoke": "Peru",
+  "revokeAll": "Peru kaikki",
+  "flying": "{{plugin}} lentää: {{drone}}",
+  "needsApproval": "{{plugin}} pyytää lentää: {{what}}. Hyväksy tai hylkää se yläpalkissa."
+}

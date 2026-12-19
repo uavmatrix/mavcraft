@@ -1,0 +1,24 @@
+{
+  "title": "Accès au vol",
+  "help": "Sans autorisation, ce plugin voit chaque drone mais ne peut pas le commander. Tout ce qu'il demande passe par la porte de commandes et la supervision de {{appName}}, dans les limites définies sous Contrôle par agent. Vous pouvez reprendre la main à tout moment : un changement de mode, les manches ou Retour mettent sa tâche en pause.",
+  "unverified": "Plugin non vérifié : il ne peut piloter que des simulateurs.",
+  "notAgreed": "Vous n'avez pas autorisé ce plugin à piloter le drone. Acceptez d'abord dans la fenêtre d'installation.",
+  "off": "Le plugin est désactivé : les autorisations s'appliquent lorsqu'il est activé.",
+  "noVehicles": "Aucun drone connecté.",
+  "sim": "Sim",
+  "real": "Réel",
+  "realRefused": "Les plugins ne peuvent pas commander de vrais drones dans cette version.",
+  "levelFor": "Ce que ce plugin peut faire avec {{name}}",
+  "level": {
+    "read": "Non (voir seulement)",
+    "supervised": "Demander à chaque tâche",
+    "autonomous": "Sans demander"
+  },
+  "howLong": "Durée",
+  "session": "Cette session",
+  "always": "Toujours",
+  "revoke": "Révoquer",
+  "revokeAll": "Tout révoquer",
+  "flying": "{{plugin}} pilote {{drone}}",
+  "needsApproval": "{{plugin}} demande à voler : {{what}}. Approuvez ou refusez dans la barre du haut."
+}
