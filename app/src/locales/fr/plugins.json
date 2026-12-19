@@ -179,5 +179,7 @@
       "action": "Action",
       "other": "Autre"
     }
-  }
+  },
+  "simOnlyBadge": "Simulateurs uniquement",
+  "simOnlyText": "Dans cette alpha, elle ne commande que des simulateurs. Les vrais drones restent en lecture seule : elle les voit, mais ne les pilote pas."
 }

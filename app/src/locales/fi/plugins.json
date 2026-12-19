@@ -179,5 +179,7 @@
       "action": "Toiminto",
       "other": "Muu"
     }
-  }
+  },
+  "simOnlyBadge": "Vain simulaattorit",
+  "simOnlyText": "Tässä alfassa se ohjaa vain simulaattoreita. Oikeat dronet ovat vain luku -tilassa: se näkee ne, mutta ei lennä niitä."
 }

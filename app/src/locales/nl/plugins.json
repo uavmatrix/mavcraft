@@ -179,5 +179,7 @@
       "action": "Actie",
       "other": "Overig"
     }
-  }
+  },
+  "simOnlyBadge": "Alleen simulators",
+  "simOnlyText": "In deze alfa stuurt hij alleen simulators aan. Echte drones zijn alleen-lezen: hij ziet ze, maar vliegt ze niet."
 }

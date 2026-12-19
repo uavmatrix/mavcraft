@@ -179,5 +179,7 @@
       "action": "Åtgärd",
       "other": "Övrigt"
     }
-  }
+  },
+  "simOnlyBadge": "Bara simulatorer",
+  "simOnlyText": "I den här alfan styr den bara simulatorer. Riktiga drönare är skrivskyddade: den ser dem, men flyger dem inte."
 }

@@ -179,5 +179,7 @@
       "action": "Handling",
       "other": "Andet"
     }
-  }
+  },
+  "simOnlyBadge": "Kun simulatorer",
+  "simOnlyText": "I denne alfa styrer den kun simulatorer. Rigtige droner er skrivebeskyttede: den kan se dem, men ikke flyve dem."
 }

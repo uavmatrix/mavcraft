@@ -179,5 +179,7 @@
       "action": "Ação",
       "other": "Outro"
     }
-  }
+  },
+  "simOnlyBadge": "Só simuladores",
+  "simOnlyText": "Nesta alfa ele só comanda simuladores. Drones reais ficam só de leitura: ele os vê, mas não os pilota."
 }

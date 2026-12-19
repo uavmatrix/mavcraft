@@ -179,5 +179,7 @@
       "action": "Aksyon",
       "other": "Iba pa"
     }
-  }
+  },
+  "simOnlyBadge": "Simulator lang",
+  "simOnlyText": "Sa alpha na ito, simulator lang ang inuutusan nito. Read-only ang mga totoong drone: nakikita nito ang mga ito pero hindi napapalipad."
 }

@@ -179,5 +179,7 @@
       "action": "Action",
       "other": "Other"
     }
-  }
+  },
+  "simOnlyBadge": "Simulators only",
+  "simOnlyText": "In this alpha it only commands simulators. Real drones stay read-only: it can see them, but not fly them."
 }

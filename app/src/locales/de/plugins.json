@@ -179,5 +179,7 @@
       "action": "Aktion",
       "other": "Sonstiges"
     }
-  }
+  },
+  "simOnlyBadge": "Nur Simulatoren",
+  "simOnlyText": "In dieser Alpha steuert sie nur Simulatoren. Echte Drohnen sind schreibgeschützt: Sie sieht sie, fliegt sie aber nicht."
 }

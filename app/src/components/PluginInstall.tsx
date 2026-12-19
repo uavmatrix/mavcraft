@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { create } from "zustand";
 import { BadgeCheck, Plug, ShieldAlert } from "lucide-react";
-import { addedPerms, flies, install, pluginName, sortedPerms, RISK, type Listing, type Manifest, type Permission } from "../lib/plugins";
+import { addedPerms, flies, install, SIM_ONLY, pluginName, sortedPerms, RISK, type Listing, type Manifest, type Permission } from "../lib/plugins";
 
 const RISK_DOT = { low: "bg-ok", medium: "bg-warn", high: "bg-bad" } as const;
 
@@ -27,9 +27,18 @@ export function askInstall(l: Listing) {
 
 export function FliesBadge({ small }: { small?: boolean }) {
   const { t } = useTranslation();
-  return (
+  const badge = (
     <span className={`inline-flex items-center rounded-full border border-bad/70 bg-bad/12 text-bad font-semibold whitespace-nowrap ${small ? "px-1.5 text-[9.5px] h-4" : "px-2 text-[10.5px] h-5"}`} data-testid="flies-badge">
       {t("plugins.flies")}
+    </span>
+  );
+  if (!SIM_ONLY) return badge;
+  return (
+    <span className="inline-flex items-center gap-1">
+      {badge}
+      <span className={`inline-flex items-center rounded-full border border-warn/70 bg-warn/12 text-warn font-semibold whitespace-nowrap ${small ? "px-1.5 text-[9.5px] h-4" : "px-2 text-[10.5px] h-5"}`} title={t("plugins.simOnlyText")} data-testid="sim-only-badge">
+        {t("plugins.simOnlyBadge")}
+      </span>
     </span>
   );
 }
@@ -61,6 +70,7 @@ export function PermLine({ p, m, isNew }: { p: Permission; m: Manifest; isNew?: 
       <i className={`mt-1 w-2 h-2 rounded-full shrink-0 ${RISK_DOT[RISK[p]]}`} />
       <span>
         <b className="font-semibold text-fg">{t(`plugins.perm.${p.replace(".", "_")}.title`)}</b> <span className="text-muted">{t(`plugins.perm.${p.replace(".", "_")}.what`, { list: extra })}</span>
+        {p === "flight.command" && SIM_ONLY && <span className="ms-1 text-warn font-semibold">· {t("plugins.simOnlyBadge")}</span>}
         {isNew && <span className="ms-1 text-warn font-semibold">{t("plugins.newPerm")}</span>}
       </span>
     </div>
@@ -140,6 +150,7 @@ export function PluginInstallDialog() {
         {needFly && (
           <div className="rounded-lg border border-bad/70 bg-bad/10 px-3 py-2 text-[11.5px] leading-snug" data-testid="flies-warning">
             {t("plugins.install.fliesText")}
+            {SIM_ONLY && <span className="block mt-1 font-semibold text-warn">{t("plugins.simOnlyText")}</span>}
           </div>
         )}
         {needRisk && (
