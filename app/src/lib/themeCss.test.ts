@@ -66,9 +66,18 @@ describe("theme style sheets", () => {
       ".a { background: url(img/a.png }",
       "mc-safety-layer { display: none }",
       ".a { color: red } /* open",
+      // A url( inside a string must not swallow the real url() after it.
+      '.x{content:"url(data:image/png,";background:url(https://example.com/x)}',
+      ".x{content:'unclosed}",
       "a{}".repeat(30_000),
     ])
       expect(checkThemeCss(bad), bad.slice(0, 60)).not.toBeNull();
+  });
+
+  it("keeps url offsets right after non-ASCII text", () => {
+    const out = rewriteThemeCss('.a { content: "İ" } .b { background: url(img/a.png) }', "dev.example.look", "themes/night.css");
+    expect(out).toContain("/themes/img/a.png");
+    expect(out).not.toContain("uurl");
   });
 
   it("points relative url()s at the plugin's files and drops comments", () => {
@@ -210,5 +219,15 @@ describe("safety layer", () => {
         ] }),
       ]),
     ).toBe("Drone 1: new");
+  });
+  it("counts failsafes at warning severity and goes by time, not card order", () => {
+    expect(criticalAlarm([toast({ text: "Battery failsafe", raw: "Battery failsafe", severity: 4 })])).toBe("Battery failsafe");
+    // The later card's alarm is older than the earlier card's repeated one.
+    expect(
+      criticalAlarm([
+        toast({ title: "Drone 1", lines: [{ text: "EKF failsafe", raw: "EKF failsafe", severity: 2, at: 50 }] }),
+        toast({ id: 2, title: "Drone 2", lines: [{ text: "Radio failsafe", raw: "Radio failsafe", severity: 2, at: 10 }] }),
+      ], 100),
+    ).toBe("Drone 1: EKF failsafe");
   });
 });

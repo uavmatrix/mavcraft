@@ -52,6 +52,7 @@ const HOST_STYLE = [
 
 /** The layer's own look, inside the shadow root (generic font names can't be replaced by a plugin's @font-face). */
 const SHEET = `
+:host::before, :host::after { content: none !important; display: none !important; }
 .bar { pointer-events: auto; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 3px 4px; border-radius: 7px;
   background: #18181b; border: 1px solid #52525b; box-shadow: 0 4px 16px rgba(0,0,0,.55); font: 600 11px/1.3 system-ui, sans-serif; color: #fafafa; }
 .chip { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px; border-radius: 5px; white-space: nowrap; }

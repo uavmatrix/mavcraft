@@ -1020,6 +1020,17 @@ pub fn check_theme_css(css: &str) -> std::result::Result<(), String> {
     let ident = |c: u8| c.is_ascii_alphanumeric() || c == b'-' || c == b'_' || c >= 0x80;
     let mut i = 0;
     while i < b.len() {
+        // A quoted string is text (content: "..."), never a url(): skip it,
+        // so an apparent "url(" inside one can't hide the real one after it.
+        // Escapes are refused above, so the next same quote closes it.
+        if b[i] == b'"' || b[i] == b'\'' {
+            let close = b[i + 1..]
+                .iter()
+                .position(|&c| c == b[i])
+                .ok_or("a string is not closed")?;
+            i += close + 2;
+            continue;
+        }
         let rest = &b[i..];
         let func = if rest.starts_with(b"url(") {
             Some(4)
@@ -1665,6 +1676,9 @@ checklists = { club = ["Propeller stramme", "Stropp på"] }
             ".a { background: url(img/a.png }",
             "mc-safety-layer { display: none }",
             ".a { color: red } /* open",
+            // A url( inside a string must not swallow the real url() after it.
+            ".x{content:\"url(data:image/png,\";background:url(https://example.com/x)}",
+            ".x{content:'unclosed}",
         ];
         for c in bad {
             assert!(check_theme_css(c).is_err(), "{c}");

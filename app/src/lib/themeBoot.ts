@@ -88,10 +88,16 @@ export function applyThemeCss(css: string, doc: Document = document) {
 }
 
 /** Show a saved look (null: the plain one). */
+/**
+ * Style sheets only in the main window, which draws the protected safety
+ * layer; pop-outs (HUD, map, video, pages) take a plugin theme's colours only.
+ */
+let sheetsHere = true;
+
 export function applyLook(look: SavedLook | null) {
   if (typeof document === "undefined") return;
   applyThemeColors(look?.colors ?? {});
-  applyThemeCss(look?.css ?? "");
+  applyThemeCss(sheetsHere ? (look?.css ?? "") : "");
 }
 
 /** Save the look for the next start and the other windows, and show it here. */
@@ -108,9 +114,10 @@ export function saveLook(look: SavedLook | null) {
 
 let booted = false;
 /** At start, before the first paint: the saved look, or none in safe start. */
-export function bootLook() {
+export function bootLook(main = true) {
   if (booted || typeof window === "undefined") return;
   booted = true;
+  sheetsHere = main;
   if (safeStart()) {
     try {
       localStorage.removeItem(LOOK_KEY);

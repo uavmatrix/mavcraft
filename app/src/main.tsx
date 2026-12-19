@@ -38,7 +38,8 @@ import { startPlanHistory } from "./lib/planHistory";
 import { startPlugins } from "./lib/plugins";
 
 // The saved plugin look, so a plugin theme is there from the first paint (not in safe start).
-bootLook();
+// Pop-outs get a plugin theme's colours but never its style sheet (no safety layer there).
+bootLook(!POPOUT);
 startPlatform();
 startUiScale();
 // A popped-out Dive card draws its own dive graph; only the main window (App) sounds the leak alarm.

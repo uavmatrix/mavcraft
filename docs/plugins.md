@@ -241,7 +241,9 @@ A theme's `css` restyles every screen: fonts, density, radii, anything the
 colours can't. It goes on the page after MavCraft's own styles, is kept so
 it is there from the first paint on the next start, and is dropped (saved
 copy too) in safe start, when the plugin is turned off or removed, and with
-All plugins off. MavCraft and `mavcraft-plugin check` refuse a sheet that:
+All plugins off. It applies in the main window only, where the protected
+safety layer is; pop-out windows take the theme's colours but not its sheet.
+MavCraft and `mavcraft-plugin check` refuse a sheet that:
 
 - is larger than 64 KB, or has a backslash escape or an unclosed comment;
 - uses `@import`, `expression(`, `behavior`, `-moz-binding`, `javascript:`,

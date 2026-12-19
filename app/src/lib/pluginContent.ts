@@ -92,14 +92,27 @@ function urlOk(u: string): boolean {
   return !/[\s"'()\u0000-\u001f\u007f]/.test(u) && safeRelPath(u.split(/[?#]/)[0]);
 }
 
+/** Lower-case A-Z only, so offsets stay those of the original text. */
+export const asciiLower = (s: string) => s.replace(/[A-Z]/g, (c) => c.toLowerCase());
+
 const identChar = (c: string | undefined) => !!c && (/[a-z0-9_-]/i.test(c) || c.charCodeAt(0) >= 0x80);
 
 /** Each url() of a comment-free style sheet: where it starts, its target and the text after it; null when one isn't closed. */
 function cssUrls(text: string): { at: number; end: number; target: string }[] | null {
-  const lower = text.toLowerCase();
+  // ASCII only, as the core: a full toLowerCase() can change the length and shift every offset.
+  const lower = asciiLower(text);
   const out: { at: number; end: number; target: string }[] = [];
   let i = 0;
   while (i < lower.length) {
+    // A quoted string is text (content: "..."), never a url(): skip it, so an
+    // apparent "url(" inside one can't hide the real one after it. Escapes are
+    // refused, so the next same quote closes it.
+    if (text[i] === '"' || text[i] === "'") {
+      const close = text.indexOf(text[i], i + 1);
+      if (close < 0) return null;
+      i = close + 1;
+      continue;
+    }
     if (!lower.startsWith("url(", i) || identChar(lower[i - 1])) {
       i++;
       continue;
