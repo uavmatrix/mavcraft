@@ -129,7 +129,7 @@ describe("plugin manifests", () => {
 
 describe("plugin broker", () => {
   const m = manifest({ id: "dev.example.b", permissions: ["gadget"] });
-  const frame = () => ({ win: {} as Window, ctx: { pluginId: m.id, gadget: { id: "g", instance: "i" }, getConfig: () => ({ a: 1 }) }, subs: new Map(), window: { start: 0, n: 0 } });
+  const frame = () => ({ win: {} as Window, ctx: { pluginId: m.id, gadget: { id: "g", instance: "i" }, getConfig: () => ({ a: 1 }) }, subs: new Map(), window: { start: 0, n: 0 }, ready: false, queue: [] });
 
   beforeEach(() => usePlugins.setState({ state: state({ installed: [installed(m)] }) }));
 

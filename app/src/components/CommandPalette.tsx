@@ -160,7 +160,9 @@ function Palette() {
   const meta = s.t?.firmware === "px4" ? px4Meta : null;
 
   // ---------------------------------------------------------------- items
-  const items = useMemo(() => buildItems(t, s.demo, modes, s.params, s.settings, s.mission, meta), [t, s.demo, modes, s.params, s.settings, s.mission, meta]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Plugin commands and pages follow installs, updates and on/off while the palette is open.
+  const plugins = usePlugins((p) => p.state);
+  const items = useMemo(() => buildItems(t, s.demo, modes, s.params, s.settings, s.mission, meta), [t, s.demo, modes, s.params, s.settings, s.mission, meta, plugins]); // eslint-disable-line react-hooks/exhaustive-deps
   const byId = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
 
   const cmd = useMemo(

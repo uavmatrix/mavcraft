@@ -68,6 +68,10 @@ interface Frame {
   ctx: FrameCtx;
   subs: Map<string, string[]>;
   window: { start: number; n: number };
+  /** The plugin's SDK said hello: it listens for events now. */
+  ready: boolean;
+  /** Commands picked before that, sent right after the hello answer. */
+  queue: Record<string, unknown>[];
 }
 
 const frames = new Set<Frame>();
@@ -256,7 +260,13 @@ function onMessage(e: MessageEvent) {
   if (++f.window.n > RATE_PER_S) return;
   const frame = f;
   handle(frame, m.call, m.args && typeof m.args === "object" ? m.args : null).then(
-    (value) => post(frame, { re: m.id, ok: true, value: value ?? null }),
+    (value) => {
+      post(frame, { re: m.id, ok: true, value: value ?? null });
+      if (m.call === "hello" && !frame.ready) {
+        frame.ready = true;
+        for (const q of frame.queue.splice(0)) post(frame, q);
+      }
+    },
     (err) => post(frame, { re: m.id, ok: false, error: err instanceof Error ? err.message : typeof err === "object" && err && "detail" in err ? String((err as { detail?: string }).detail) : String(err) }),
   );
 }
@@ -277,7 +287,11 @@ export function sendCommand(pluginId: string, command: string, ctx: CommandConte
   const service = mine.filter((f) => f.ctx.service);
   const to = service.length ? service : mine;
   const data = { id: command, at: ctx.at ?? null, vehicle: ctx.vehicle ?? null };
-  for (const f of to) post(f, { ev: "command", data });
+  for (const f of to) {
+    if (f.ready) post(f, { ev: "command", data });
+    // Still loading: kept until its SDK says hello, so the command isn't lost.
+    else if (f.queue.length < 16) f.queue.push({ ev: "command", data });
+  }
   return to.length;
 }
 
@@ -299,7 +313,7 @@ export function registerFrame(win: Window, ctx: FrameCtx): () => void {
       ensureTimer();
     });
   }
-  const f: Frame = { win, ctx, subs: new Map(), window: { start: 0, n: 0 } };
+  const f: Frame = { win, ctx, subs: new Map(), window: { start: 0, n: 0 }, ready: false, queue: [] };
   frames.add(f);
   return () => {
     frames.delete(f);
