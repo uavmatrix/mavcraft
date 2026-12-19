@@ -84,6 +84,10 @@
       "title": "Akses internet",
       "what": "hanya {{list}}"
     },
+    "service": {
+      "title": "Jalan di latar belakang",
+      "what": "halaman tanpa jendela tetap berjalan selama plugin aktif"
+    },
     "local_server": {
       "title": "Mendengarkan di komputer ini",
       "what": "hanya untuk program di komputer ini (127.0.0.1), dengan token rahasia"
@@ -214,6 +218,13 @@
     "noVehicle": "Hubungkan drone terlebih dahulu",
     "ardupilotOnly": "Skrip Lua hanya berjalan di ArduPilot",
     "wrongVehicle": "Skrip ini tidak dibuat untuk jenis kendaraan ini",
-    "vehicleChanged": "Drone lain dipilih; tidak ada yang dipasang"
-  }
+    "vehicleChanged": "Drone lain dipilih; tidak ada yang dipasang",
+    "run": "Jalankan"
+  },
+  "commandPlace": {
+    "palette": "Ctrl+K",
+    "map": "Menu klik kanan peta",
+    "vehicle": "Menu kendaraan"
+  },
+  "commandNoFrame": "Tidak ada bagian dari {{plugin}} yang berjalan untuk menangani ini. Tampilkan gadget-nya dulu."
 }

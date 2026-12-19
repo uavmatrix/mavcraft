@@ -84,6 +84,10 @@
       "title": "Raggiungere internet",
       "what": "solo {{list}}"
     },
+    "service": {
+      "title": "Esegui in background",
+      "what": "una pagina senza finestra continua a funzionare mentre il plugin è attivo"
+    },
     "local_server": {
       "title": "Ascoltare su questo computer",
       "what": "solo per i programmi di questo computer (127.0.0.1), con un token segreto"
@@ -214,6 +218,13 @@
     "noVehicle": "Collega prima un drone",
     "ardupilotOnly": "Gli script Lua funzionano solo su ArduPilot",
     "wrongVehicle": "Questo script non è fatto per questo tipo di veicolo",
-    "vehicleChanged": "È stato scelto un altro drone; non è stato installato nulla"
-  }
+    "vehicleChanged": "È stato scelto un altro drone; non è stato installato nulla",
+    "run": "Esegui"
+  },
+  "commandPlace": {
+    "palette": "Ctrl+K",
+    "map": "Menu del tasto destro sulla mappa",
+    "vehicle": "Menu del veicolo"
+  },
+  "commandNoFrame": "Nulla di {{plugin}} è in esecuzione per gestirlo. Mostra prima il suo gadget."
 }

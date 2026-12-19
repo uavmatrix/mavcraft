@@ -10,19 +10,20 @@ import { useApp } from "./store";
 import { useFleet } from "./fleet";
 import { POPOUT } from "./popout";
 
-export type Permission = "telemetry.read" | "gadget" | "notify" | "storage" | "net" | "local.server" | "vehicle.scripts" | "flight.command";
+export type Permission = "telemetry.read" | "gadget" | "notify" | "storage" | "net" | "service" | "local.server" | "vehicle.scripts" | "flight.command";
 export type Risk = "low" | "medium" | "high";
 export type PluginKind = "pack" | "ui" | "native";
 export type Section = "official" | "community";
 export type Source = "builtin" | "registry" | "sideload";
 
-export const PERMISSIONS: Permission[] = ["telemetry.read", "gadget", "notify", "storage", "net", "local.server", "vehicle.scripts", "flight.command"];
+export const PERMISSIONS: Permission[] = ["telemetry.read", "gadget", "notify", "storage", "net", "service", "local.server", "vehicle.scripts", "flight.command"];
 export const RISK: Record<Permission, Risk> = {
   "telemetry.read": "low",
   gadget: "low",
   notify: "low",
   storage: "low",
   net: "medium",
+  service: "medium",
   "local.server": "medium",
   "vehicle.scripts": "high",
   "flight.command": "high",
@@ -50,6 +51,17 @@ export interface AddDef {
   place?: string | null;
   /** `settings`, `gadget:<id>`, `view:<view>` or `drawer:<drawer>`. */
   open?: string | null;
+}
+
+/** Where a command is offered: Ctrl+K, a map's right-click menu (with the place), a vehicle's menu (with the vehicle). */
+export type CommandPlace = "palette" | "map" | "vehicle";
+/** A command the pilot can pick: a link, or a call to the plugin's own code (a `command` event). */
+export interface CommandDef {
+  id: string;
+  name: string;
+  places: CommandPlace[];
+  open?: string | null;
+  keywords?: string | null;
 }
 
 /** A colour theme: the dark or light look with some colours changed. */
@@ -98,6 +110,7 @@ export interface Translation {
   description?: string | null;
   gadgets?: Record<string, string>;
   adds?: Record<string, string>;
+  commands?: Record<string, string>;
   contents?: Record<string, string>;
   checklists?: Record<string, string[]>;
 }
@@ -116,11 +129,14 @@ export interface Manifest {
   source?: string | null;
   icon?: string | null;
   entry?: string | null;
+  /** UI plugins: a page with no window that runs while the plugin is on. */
+  service?: string | null;
   permissions: Permission[];
   net: { domains: string[] };
   gadgets: GadgetDef[];
   /** Missing in lists from before [[adds]] existed. */
   adds?: AddDef[];
+  commands?: CommandDef[];
   /** Pack contents; missing in lists from before packs could carry them. */
   themes?: ThemeDef[];
   hud_layouts?: HudLayoutDef[];
@@ -308,6 +324,14 @@ export function contentName(m: Manifest, c: { id: string; name: string }, lang =
   for (const x of tr(m, lang)) if (x.contents?.[c.id]) return x.contents[c.id];
   return c.name;
 }
+/** A command's name in MavCraft's language. */
+export function commandName(m: Manifest, c: CommandDef, lang = i18n.language): string {
+  for (const x of tr(m, lang)) if (x.commands?.[c.id]) return x.commands[c.id];
+  return c.name;
+}
+/** Where a command is offered; none listed: Ctrl+K. */
+export const commandPlaces = (c: CommandDef): CommandPlace[] => (c.places?.length ? c.places : ["palette"]);
+
 /** A checklist's items in MavCraft's language. */
 export function checklistItems(m: Manifest, c: ChecklistDef, lang = i18n.language): string[] {
   for (const x of tr(m, lang)) {
@@ -345,8 +369,17 @@ export function pluginAdds(m: Manifest, lang = i18n.language): AddDef[] {
     ...(m.checklists ?? []).map(c("checklist", "drawer:preflight")),
     ...(m.scripts ?? []).map(c("script", "tools:scripts")),
   ];
+  const commands: AddDef[] = (m.commands ?? []).map((x) => ({
+    id: `command:${x.id}`,
+    kind: "menu",
+    name: commandName(m, x, lang),
+    open: x.open ?? null,
+    place: commandPlaces(x)
+      .map((p) => i18n.t(`plugins.commandPlace.${p}`))
+      .join(" · "),
+  }));
   const rank = (a: AddDef) => (a.kind === "settings" ? 0 : a.kind === "gadget" ? 1 : 2);
-  return [...own, ...gadgets, ...contents].sort((a, b) => rank(a) - rank(b));
+  return [...own, ...gadgets, ...commands, ...contents].sort((a, b) => rank(a) - rank(b));
 }
 
 /**

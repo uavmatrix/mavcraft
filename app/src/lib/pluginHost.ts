@@ -55,6 +55,8 @@ const MAX_CONFIG_BYTES = 8 << 10;
 
 export interface FrameCtx {
   pluginId: string;
+  /** The plugin's service page (no window), which gets its commands first. */
+  service?: boolean;
   gadget: { id: string; instance: string } | null;
   /** The gadget's own settings, and how to save them. */
   getConfig?: () => unknown;
@@ -66,6 +68,10 @@ interface Frame {
   ctx: FrameCtx;
   subs: Map<string, string[]>;
   window: { start: number; n: number };
+  /** The plugin's SDK said hello: it listens for events now. */
+  ready: boolean;
+  /** Commands picked before that, sent right after the hello answer. */
+  queue: Record<string, unknown>[];
 }
 
 const frames = new Set<Frame>();
@@ -172,6 +178,7 @@ async function handle(f: Frame, call: string, args: Record<string, unknown> | nu
         api: API,
         plugin: { id: m.id, name: pluginName(m), version: m.version },
         gadget: f.ctx.gadget ? { ...f.ctx.gadget, config: f.ctx.getConfig?.() ?? {} } : null,
+        service: !!f.ctx.service,
         lang: i18n.language,
         look: look(),
         // The prefs store also holds its setters, which can't be posted: the data only.
@@ -242,6 +249,12 @@ async function handle(f: Frame, call: string, args: Record<string, unknown> | nu
   }
 }
 
+function markReady(f: Frame) {
+  if (f.ready) return;
+  f.ready = true;
+  for (const q of f.queue.splice(0)) post(f, q);
+}
+
 function onMessage(e: MessageEvent) {
   let f: Frame | undefined;
   for (const x of frames) if (x.win === e.source) f = x;
@@ -253,9 +266,36 @@ function onMessage(e: MessageEvent) {
   if (++f.window.n > RATE_PER_S) return;
   const frame = f;
   handle(frame, m.call, m.args && typeof m.args === "object" ? m.args : null).then(
-    (value) => post(frame, { re: m.id, ok: true, value: value ?? null }),
+    (value) => {
+      post(frame, { re: m.id, ok: true, value: value ?? null });
+      if (m.call === "hello") markReady(frame);
+    },
     (err) => post(frame, { re: m.id, ok: false, error: err instanceof Error ? err.message : typeof err === "object" && err && "detail" in err ? String((err as { detail?: string }).detail) : String(err) }),
   );
+}
+
+/** What a command was picked on: the place on a map, or a vehicle. */
+export interface CommandContext {
+  at?: { lat: number; lon: number } | null;
+  vehicle?: number | null;
+}
+
+/**
+ * Hand a picked command to the plugin's code: its service page when it has
+ * one running, otherwise each of its gadgets that is shown. Returns how many
+ * frames got it (0: nothing of the plugin runs to take it).
+ */
+export function sendCommand(pluginId: string, command: string, ctx: CommandContext = {}): number {
+  const mine = [...frames].filter((f) => f.ctx.pluginId === pluginId);
+  const service = mine.filter((f) => f.ctx.service);
+  const to = service.length ? service : mine;
+  const data = { id: command, at: ctx.at ?? null, vehicle: ctx.vehicle ?? null };
+  for (const f of to) {
+    if (f.ready) post(f, { ev: "command", data });
+    // Still loading: kept until its SDK says hello, so the command isn't lost.
+    else if (f.queue.length < 16) f.queue.push({ ev: "command", data });
+  }
+  return to.length;
 }
 
 /** A plugin frame is shown: let it talk to us. Returns the function that ends it. */
@@ -276,7 +316,7 @@ export function registerFrame(win: Window, ctx: FrameCtx): () => void {
       ensureTimer();
     });
   }
-  const f: Frame = { win, ctx, subs: new Map(), window: { start: 0, n: 0 } };
+  const f: Frame = { win, ctx, subs: new Map(), window: { start: 0, n: 0 }, ready: false, queue: [] };
   frames.add(f);
   return () => {
     frames.delete(f);
@@ -290,4 +330,10 @@ export function pushConfig(win: Window, config: unknown) {
 }
 
 /** Test hook. */
-export const _test = { frames, handle, onMessage };
+export const _test = {
+  frames,
+  handle,
+  onMessage,
+  /** As if the frame's SDK said hello. */
+  ready: (win: Window) => [...frames].filter((f) => f.win === win).forEach(markReady),
+};

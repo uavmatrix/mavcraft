@@ -912,7 +912,8 @@
       "tools": "Ferramentas",
       "display": "Exibição",
       "link": "Conexão",
-      "logs": "Logs"
+      "logs": "Logs",
+      "plugins": "Plugins"
     },
     "state": {
       "offline": "Desconectado",

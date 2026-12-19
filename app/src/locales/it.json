@@ -912,7 +912,8 @@
       "tools": "Strumenti",
       "display": "Schermo",
       "link": "Collegamento",
-      "logs": "Registri"
+      "logs": "Registri",
+      "plugins": "Plugin"
     },
     "state": {
       "offline": "Non connesso",

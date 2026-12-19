@@ -84,6 +84,10 @@
       "title": "İnternete eriş",
       "what": "yalnızca {{list}}"
     },
+    "service": {
+      "title": "Arka planda çalış",
+      "what": "pencereleri olmayan bir sayfa, eklenti açık oldukça çalışmaya devam eder"
+    },
     "local_server": {
       "title": "Bu bilgisayarda dinle",
       "what": "yalnızca bu bilgisayardaki programlar için (127.0.0.1), gizli bir belirteçle"
@@ -214,6 +218,13 @@
     "noVehicle": "Önce bir dron bağlayın",
     "ardupilotOnly": "Lua betikleri yalnızca ArduPilot'ta çalışır",
     "wrongVehicle": "Bu betik bu araç türü için değil",
-    "vehicleChanged": "Başka bir dron seçildi; hiçbir şey kurulmadı"
-  }
+    "vehicleChanged": "Başka bir dron seçildi; hiçbir şey kurulmadı",
+    "run": "Çalıştır"
+  },
+  "commandPlace": {
+    "palette": "Ctrl+K",
+    "map": "Harita sağ tık menüsü",
+    "vehicle": "Araç menüsü"
+  },
+  "commandNoFrame": "{{plugin}} eklentisinin bunu üstlenecek hiçbir parçası çalışmıyor. Önce gadget'ını göster."
 }

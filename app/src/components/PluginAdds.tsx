@@ -9,12 +9,13 @@ import { useState } from "react";
 import { FileCode2, Gauge, LayoutPanelTop, ListChecks, ListTree, Map as MapIcon, MonitorCog, MousePointerClick, Palette, Plug, Server, Settings2, SquareMenu, type LucideIcon } from "lucide-react";
 import { goView } from "../lib/calCancel";
 import { SURFACE } from "../lib/gadgetBoard";
-import { anyArmed, gadgetName, MCP_ID, pluginAdds, pluginName, type AddDef, type AddKind, type Manifest } from "../lib/plugins";
+import { anyArmed, commandPlaces, gadgetName, MCP_ID, pluginAdds, pluginName, type AddDef, type AddKind, type Manifest } from "../lib/plugins";
 import { addChecklist, applyHudLayout, applyPluginTheme, checklistAdded, installScript, scriptRefusal, layerKey, scriptFileName, showLayer, themeKey, usePluginLayers } from "../lib/pluginContent";
 import { usePreflight } from "../lib/preflight";
 import { useTools } from "../lib/tools";
 import { ask } from "../lib/safety";
 import { errorText } from "../lib/actions";
+import { runPluginCommand } from "../lib/pluginCommands";
 import { drawerSide, live, useApp, type DrawerId, type View } from "../lib/store";
 import { shownVehicle } from "../lib/shownVehicle";
 import { groupOf, updateGroup } from "../lib/gadgetGroups";
@@ -200,6 +201,7 @@ function ContentLine({ m, a, runs }: { m: Manifest; a: AddDef; runs: boolean }) 
 
 function Line({ m, a, runs }: { m: Manifest; a: AddDef; runs: boolean }) {
   const { t } = useTranslation();
+  const cmd = a.id.startsWith("command:") ? m.commands?.find((c) => `command:${c.id}` === a.id) : undefined;
   const [what, arg] = (a.open ?? "").split(":");
   // Whether this gadget is on the Fly view now (moving it to a pop-out changes that too), so the button says Add or Show.
   const shown = useApp((s) => what === "gadget" && onFly(m, arg, s.settings.gadgets).length > 0);
@@ -235,6 +237,11 @@ function Line({ m, a, runs }: { m: Manifest; a: AddDef; runs: boolean }) {
           data-plugin-add-open={a.id}
         >
           {label}
+        </button>
+      )}
+      {!a.open && cmd && commandPlaces(cmd).includes("palette") && (
+        <button className="btn h-6 px-2 text-[11px] shrink-0 disabled:opacity-40" disabled={!runs} onClick={() => void runPluginCommand(m, cmd)} data-plugin-add-open={a.id}>
+          {t("plugins.content.run")}
         </button>
       )}
     </div>

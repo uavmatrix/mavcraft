@@ -898,7 +898,8 @@
       "tools": "Værktøjer",
       "display": "Visning",
       "link": "Forbindelse",
-      "logs": "Logfiler"
+      "logs": "Logfiler",
+      "plugins": "Udvidelser"
     },
     "state": {
       "offline": "Ikke forbundet",

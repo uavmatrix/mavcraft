@@ -898,7 +898,8 @@
       "tools": "Verktyg",
       "display": "Skärm",
       "link": "Anslutning",
-      "logs": "Loggar"
+      "logs": "Loggar",
+      "plugins": "Tillägg"
     },
     "state": {
       "offline": "Inte ansluten",

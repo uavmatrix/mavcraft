@@ -892,7 +892,8 @@
       "tools": "工具",
       "display": "显示",
       "link": "连接",
-      "logs": "日志"
+      "logs": "日志",
+      "plugins": "插件"
     },
     "state": {
       "offline": "未连接",

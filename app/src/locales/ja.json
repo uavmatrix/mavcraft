@@ -894,7 +894,8 @@
       "tools": "ツール",
       "display": "表示",
       "link": "接続",
-      "logs": "ログ"
+      "logs": "ログ",
+      "plugins": "プラグイン"
     },
     "state": {
       "offline": "未接続",

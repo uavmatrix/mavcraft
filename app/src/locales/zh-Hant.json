@@ -892,7 +892,8 @@
       "tools": "工具",
       "display": "顯示",
       "link": "連線",
-      "logs": "紀錄"
+      "logs": "紀錄",
+      "plugins": "外掛"
     },
     "state": {
       "offline": "未連線",

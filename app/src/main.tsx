@@ -60,8 +60,9 @@ if (!POPOUT) {
   // Every control panel is kept as a template, so a closed one can be added again.
   startTemplateSync();
 }
-// Plugin gadgets can live in the main window, the pop-out map and gadget boards.
-if (MAP || BOARD || !POPOUT) startPlugins();
+// Plugin gadgets can live in the main window, the pop-out map and gadget boards,
+// and every window's Ctrl+K lists plugin commands and pages.
+startPlugins();
 if (inTauri) {
   catchUiErrors();
   void startBridge(POPOUT);

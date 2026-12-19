@@ -84,6 +84,10 @@
       "title": "Nå internet",
       "what": "bara {{list}}"
     },
+    "service": {
+      "title": "Kör i bakgrunden",
+      "what": "en sida utan fönster fortsätter köra medan tillägget är på"
+    },
     "local_server": {
       "title": "Lyssna på den här datorn",
       "what": "bara för program på den här datorn (127.0.0.1), med en hemlig token"
@@ -214,6 +218,13 @@
     "noVehicle": "Anslut en drönare först",
     "ardupilotOnly": "Lua-skript körs bara på ArduPilot",
     "wrongVehicle": "Det här skriptet är inte gjort för den här fordonstypen",
-    "vehicleChanged": "En annan drönare valdes; inget installerades"
-  }
+    "vehicleChanged": "En annan drönare valdes; inget installerades",
+    "run": "Kör"
+  },
+  "commandPlace": {
+    "palette": "Ctrl+K",
+    "map": "Högerklicksmeny på kartan",
+    "vehicle": "Fordonsmeny"
+  },
+  "commandNoFrame": "Inget från {{plugin}} körs för att ta emot detta. Visa dess gadget först."
 }

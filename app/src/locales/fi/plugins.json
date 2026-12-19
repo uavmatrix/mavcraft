@@ -84,6 +84,10 @@
       "title": "Yhdistä internetiin",
       "what": "vain {{list}}"
     },
+    "service": {
+      "title": "Toimi taustalla",
+      "what": "sivu ilman ikkunaa jatkaa toimintaa, kun liitännäinen on päällä"
+    },
     "local_server": {
       "title": "Kuuntele tällä tietokoneella",
       "what": "vain tämän tietokoneen ohjelmille (127.0.0.1), salaisella tunnuksella"
@@ -214,6 +218,13 @@
     "noVehicle": "Yhdistä ensin drone",
     "ardupilotOnly": "Lua-skriptit toimivat vain ArduPilotissa",
     "wrongVehicle": "Tätä skriptiä ei ole tehty tälle kulkuneuvotyypille",
-    "vehicleChanged": "Toinen drone valittiin; mitään ei asennettu"
-  }
+    "vehicleChanged": "Toinen drone valittiin; mitään ei asennettu",
+    "run": "Suorita"
+  },
+  "commandPlace": {
+    "palette": "Ctrl+K",
+    "map": "Kartan hiiren oikean painikkeen valikko",
+    "vehicle": "Kulkuneuvon valikko"
+  },
+  "commandNoFrame": "Mikään {{plugin}}-liitännäisestä ei ole käynnissä ottamassa tätä vastaan. Näytä ensin sen gadget."
 }

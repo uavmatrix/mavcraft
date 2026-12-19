@@ -84,6 +84,10 @@
       "title": "Accéder à Internet",
       "what": "uniquement {{list}}"
     },
+    "service": {
+      "title": "S'exécuter en arrière-plan",
+      "what": "une page sans fenêtre continue de tourner tant que l'extension est active"
+    },
     "local_server": {
       "title": "Écouter sur cet ordinateur",
       "what": "uniquement pour les programmes de cet ordinateur (127.0.0.1), avec un jeton secret"
@@ -214,6 +218,13 @@
     "noVehicle": "Connectez d'abord un drone",
     "ardupilotOnly": "Les scripts Lua ne tournent que sur ArduPilot",
     "wrongVehicle": "Ce script n'est pas fait pour ce type de véhicule",
-    "vehicleChanged": "Un autre drone a été choisi ; rien n'a été installé"
-  }
+    "vehicleChanged": "Un autre drone a été choisi ; rien n'a été installé",
+    "run": "Exécuter"
+  },
+  "commandPlace": {
+    "palette": "Ctrl+K",
+    "map": "Menu du clic droit sur la carte",
+    "vehicle": "Menu du véhicule"
+  },
+  "commandNoFrame": "Rien de {{plugin}} ne tourne pour le prendre en charge. Affichez d'abord son gadget."
 }

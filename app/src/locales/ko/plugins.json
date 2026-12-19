@@ -84,6 +84,10 @@
       "title": "인터넷 접근",
       "what": "{{list}}만"
     },
+    "service": {
+      "title": "백그라운드에서 실행",
+      "what": "창이 없는 페이지는 플러그인이 켜져 있는 동안 계속 실행됩니다"
+    },
     "local_server": {
       "title": "이 컴퓨터에서 수신",
       "what": "이 컴퓨터의 프로그램만 (127.0.0.1), 비밀 토큰 사용"
@@ -214,6 +218,13 @@
     "noVehicle": "먼저 드론을 연결하세요",
     "ardupilotOnly": "Lua 스크립트는 ArduPilot에서만 실행됩니다",
     "wrongVehicle": "이 스크립트는 이 기체 유형용이 아닙니다",
-    "vehicleChanged": "다른 드론이 선택되어 아무것도 설치하지 않았습니다"
-  }
+    "vehicleChanged": "다른 드론이 선택되어 아무것도 설치하지 않았습니다",
+    "run": "실행"
+  },
+  "commandPlace": {
+    "palette": "Ctrl+K",
+    "map": "지도 우클릭 메뉴",
+    "vehicle": "기체 메뉴"
+  },
+  "commandNoFrame": "{{plugin}}에서 실행 중인 항목이 없어 이 명령을 처리할 수 없습니다. 먼저 해당 가젯을 표시하세요."
 }

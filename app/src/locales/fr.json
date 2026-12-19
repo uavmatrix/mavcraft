@@ -912,7 +912,8 @@
       "tools": "Outils",
       "display": "Affichage",
       "link": "Connexion",
-      "logs": "Journaux"
+      "logs": "Journaux",
+      "plugins": "Extensions"
     },
     "state": {
       "offline": "Non connecté",

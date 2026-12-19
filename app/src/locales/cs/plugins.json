@@ -84,6 +84,10 @@
       "title": "Přístup k internetu",
       "what": "jen {{list}}"
     },
+    "service": {
+      "title": "Běh na pozadí",
+      "what": "stránka bez okna běží dál, dokud je plugin zapnutý"
+    },
     "local_server": {
       "title": "Naslouchání v tomto počítači",
       "what": "jen pro programy v tomto počítači (127.0.0.1), s tajným tokenem"
@@ -214,6 +218,13 @@
     "noVehicle": "Nejdřív připojte dron",
     "ardupilotOnly": "Skripty Lua běží jen na ArduPilotu",
     "wrongVehicle": "Tento skript není pro tento typ vozidla",
-    "vehicleChanged": "Byl vybrán jiný dron; nic nebylo nainstalováno"
-  }
+    "vehicleChanged": "Byl vybrán jiný dron; nic nebylo nainstalováno",
+    "run": "Spustit"
+  },
+  "commandPlace": {
+    "palette": "Ctrl+K",
+    "map": "Nabídka pravého tlačítka na mapě",
+    "vehicle": "Nabídka vozidla"
+  },
+  "commandNoFrame": "Nic z {{plugin}} neběží, aby to převzalo. Nejdřív zobrazte jeho gadget."
 }

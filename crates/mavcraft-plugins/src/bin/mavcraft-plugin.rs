@@ -37,7 +37,7 @@ fn check(dir: &Path) -> Result<Manifest, String> {
     let text = std::fs::read_to_string(dir.join("plugin.toml"))
         .map_err(|e| format!("{}: {e}", dir.join("plugin.toml").display()))?;
     let m = Manifest::parse(&text).map_err(|e| e.to_string())?;
-    for f in m.entry.iter().chain(m.icon.iter()) {
+    for f in m.entry.iter().chain(m.icon.iter()).chain(m.service.iter()) {
         if !dir.join(f).is_file() {
             return Err(format!(
                 "plugin.toml names {f}, which isn't in {}",

@@ -43,10 +43,15 @@ pub enum Permission {
     /// autopilot can, so this is high risk.
     #[serde(rename = "vehicle.scripts")]
     VehicleScripts,
+    /// Run a page with no window (`service` in plugin.toml) in the main
+    /// window for as long as the plugin is on, to watch telemetry and react
+    /// to its own commands without a gadget being shown.
+    #[serde(rename = "service")]
+    Service,
 }
 
 impl Permission {
-    pub const ALL: [Permission; 8] = [
+    pub const ALL: [Permission; 9] = [
         Permission::TelemetryRead,
         Permission::Gadget,
         Permission::Notify,
@@ -55,6 +60,7 @@ impl Permission {
         Permission::LocalServer,
         Permission::FlightCommand,
         Permission::VehicleScripts,
+        Permission::Service,
     ];
 
     pub fn name(self) -> &'static str {
@@ -67,6 +73,7 @@ impl Permission {
             Permission::LocalServer => "local.server",
             Permission::FlightCommand => "flight.command",
             Permission::VehicleScripts => "vehicle.scripts",
+            Permission::Service => "service",
         }
     }
 
@@ -80,7 +87,7 @@ impl Permission {
             | Permission::Gadget
             | Permission::Notify
             | Permission::Storage => Risk::Low,
-            Permission::Net | Permission::LocalServer => Risk::Medium,
+            Permission::Net | Permission::LocalServer | Permission::Service => Risk::Medium,
             Permission::FlightCommand | Permission::VehicleScripts => Risk::High,
         }
     }

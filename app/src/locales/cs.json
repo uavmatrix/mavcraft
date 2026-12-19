@@ -924,7 +924,8 @@
       "tools": "Nástroje",
       "display": "Zobrazení",
       "link": "Spojení",
-      "logs": "Logy"
+      "logs": "Logy",
+      "plugins": "Pluginy"
     },
     "state": {
       "offline": "Nepřipojeno",

@@ -38,6 +38,7 @@ import { commandDef } from "../lib/missionCommands";
 import { isNavWithPosition } from "../lib/mission";
 import { addWaypointHere } from "../lib/missionEdit";
 import { WaypointMenu } from "./WaypointMenu";
+import { PluginMenuItems } from "./PluginMenuItems";
 import { Group, Item, Sep, SubItem } from "./menuRows";
 import {
   addPoi,
@@ -281,6 +282,7 @@ function MapMenu({ x, y, lat, lon, amsl, video }: MapMenuAt) {
             useApp.getState().showDrawer("sim");
           })}
         />
+        <PluginMenuItems place="map" ctx={{ at: { lat, lon } }} onDone={close} />
       </div>
     </div>
   );

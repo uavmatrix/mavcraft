@@ -84,6 +84,10 @@
       "title": "Dostęp do internetu",
       "what": "tylko {{list}}"
     },
+    "service": {
+      "title": "Działaj w tle",
+      "what": "strona bez okna działa dalej, dopóki wtyczka jest włączona"
+    },
     "local_server": {
       "title": "Nasłuchiwanie na tym komputerze",
       "what": "tylko dla programów na tym komputerze (127.0.0.1), z tajnym tokenem"
@@ -214,6 +218,13 @@
     "noVehicle": "Najpierw połącz drona",
     "ardupilotOnly": "Skrypty Lua działają tylko na ArduPilocie",
     "wrongVehicle": "Ten skrypt nie jest dla tego typu pojazdu",
-    "vehicleChanged": "Wybrano innego drona; nic nie zainstalowano"
-  }
+    "vehicleChanged": "Wybrano innego drona; nic nie zainstalowano",
+    "run": "Uruchom"
+  },
+  "commandPlace": {
+    "palette": "Ctrl+K",
+    "map": "Menu prawego przycisku na mapie",
+    "vehicle": "Menu pojazdu"
+  },
+  "commandNoFrame": "Nic z {{plugin}} nie działa, by to przejąć. Najpierw pokaż jego gadżet."
 }
