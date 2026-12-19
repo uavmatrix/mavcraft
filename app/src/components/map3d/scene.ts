@@ -1001,7 +1001,8 @@ export class Scene3D {
       // Telemetry pitch is in radians; pilotView works in degrees.
       const pv = pilotView(t.heading, CMath.toDegrees(t.pitch));
       cam.lookAtTransform(Matrix4.IDENTITY);
-      cam.setView({ destination: this.pos(t.lat, t.lon, t.alt_msl + 0.5), orientation: { heading: CMath.toRadians(pv.heading), pitch: CMath.toRadians(pv.pitch), roll: 0 } });
+      // Never under the drawn ground (its black underside would stand in for the sky).
+      cam.setView({ destination: this.pos(t.lat, t.lon, this.aboveDrawnGround(t.lat, t.lon, t.alt_msl + 0.5)), orientation: { heading: CMath.toRadians(pv.heading), pitch: CMath.toRadians(pv.pitch), roll: 0 } });
       return;
     }
     const fixed = cameraOffset(mode, t.heading, t.groundspeed);
@@ -1025,6 +1026,14 @@ export class Scene3D {
   private fpvM = new Matrix4();
   private fpvDir = new Cartesian3();
   private fpvUp = new Cartesian3();
+  private eyeCarto = new Cartographic();
+
+  /** This height (m AMSL), or higher: at least 1.5 m over the ground Cesium has drawn here. */
+  private aboveDrawnGround(lat: number, lon: number, amsl: number): number {
+    const drawn = this.widget.scene.globe.getHeight(Cartographic.fromDegrees(lon, lat, 0, this.eyeCarto));
+    if (drawn === undefined || !Number.isFinite(drawn)) return amsl;
+    return Math.max(amsl, drawn / (this.sources.exaggeration || 1) - geoidHeight(lat, lon) + 1.5);
+  }
 
   /**
    * Synthetic vision: the camera at the vehicle (`amsl`, kept above the ground
@@ -1037,8 +1046,13 @@ export class Scene3D {
     const h = scene.canvas.clientHeight;
     if (w < 2 || h < 2) return;
     const g = this.groundUnderVehicle;
-    // On the ground the eye sits a little up, never inside the terrain.
-    const eye = g !== null ? Math.max(amsl + 0.3, g + 1.5) : amsl;
+    // On the ground the eye sits a little up, never inside the terrain: neither
+    // the ground looked up for the vehicle nor the ground Cesium has drawn here.
+    // The two differ (Cesium World Terrain against the app's own heights, and
+    // with each level of detail), and an eye just under the drawn ground sees
+    // its black underside where the sky should be, blinking as samples and
+    // tiles move it in and out.
+    const eye = this.aboveDrawnGround(lat, lon, g !== null ? Math.max(amsl + 0.3, g + 1.5) : amsl);
     const key = `${lat.toFixed(7)},${lon.toFixed(7)},${eye.toFixed(2)},${forward.map((v) => v.toFixed(5))},${up.map((v) => v.toFixed(5))},${vfovDeg.toFixed(2)},${w}x${h}`;
     if (key === this.fpvLast) return;
     this.fpvLast = key;
