@@ -23,7 +23,7 @@ pub const SIG_URL: &str =
 
 /// The registry's public keys (base64 of the 32-byte Ed25519 key). More than
 /// one so the key can be rotated without breaking older MavCraft versions.
-pub const KEYS: &[&str] = &["REGISTRY_KEY_PLACEHOLDER"];
+pub const KEYS: &[&str] = &["pqj/DTyOGluC4zEvpWEOFcGb880hhtiA5ex/HjGS69U="];
 
 /// Largest index MavCraft reads.
 pub const MAX_INDEX_BYTES: usize = 4 << 20;
@@ -230,6 +230,17 @@ mod tests {
         assert!(Index::parse_signed(&data, "nope", &[&pk]).is_err());
         // A placeholder or broken key verifies nothing.
         assert!(Index::parse_signed(&data, &sig, &["REGISTRY_KEY_PLACEHOLDER"]).is_err());
+    }
+
+    #[test]
+    fn shipped_registry_keys_are_real_keys() {
+        assert!(!KEYS.is_empty());
+        for k in KEYS {
+            assert!(
+                decode_key(k).is_some(),
+                "registry key {k} is not an Ed25519 key"
+            );
+        }
     }
 
     #[test]
