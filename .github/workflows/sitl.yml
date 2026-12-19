@@ -851,9 +851,12 @@ jobs:
       - name: PX4 SITL archive
         run: |
           version=$(sed -n 's/^pub const VERSION: &str = "\(.*\)";/\1/p' crates/mavcraft-firmware/src/px4_sitl.rs)
-          test -n "$version"
+          # The app's own download folder (RELEASES): the archives are only
+          # published there, so forks download them from it too.
+          releases=$(sed -n 's/^pub const RELEASES: &str = "\(.*\)";/\1/p' crates/mavcraft-firmware/src/px4_sitl.rs)
+          test -n "$version" && test -n "$releases"
           mkdir -p ~/px4-118
-          curl -fsSL "https://github.com/${{ github.repository }}/releases/download/px4-sitl-$version/px4-sitl-$version-linux-x64.tar.gz" | tar xz -C ~/px4-118
+          curl -fsSL "$releases/px4-sitl-$version/px4-sitl-$version-linux-x64.tar.gz" | tar xz -C ~/px4-118
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
