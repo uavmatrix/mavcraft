@@ -579,7 +579,7 @@ pub async fn plugins_remove(id: String) -> CmdResult<PluginsState> {
     }
     if mavcraft_plugins::manifest::valid_id(&id) {
         let _ = std::fs::remove_file(h.data_dir.join(format!("{id}.json")));
-        let _ = std::fs::remove_file(h.data_dir.join(format!("{id}.settings.json")));
+        let _ = std::fs::remove_file(settings_path(h, &id));
         let _ = std::fs::remove_dir_all(h.data_dir.join(&id));
     }
     crate::plugin_drivers::forget(&id);
@@ -916,9 +916,15 @@ pub struct SettingsView {
     pub values: serde_json::Map<String, serde_json::Value>,
 }
 
+/// `settings/<id>.json`: its own folder, so no plugin's storage file
+/// (`<id>.json`, ids have a dot) or data folder can be another's settings.
 fn settings_path(h: &Host, id: &str) -> PathBuf {
-    h.data_dir.join(format!("{id}.settings.json"))
+    h.data_dir.join("settings").join(format!("{id}.json"))
 }
+
+/// One settings change at a time: read, merge, write and tell the program
+/// as one step, so two windows can't lose each other's change.
+static SETTINGS_LOCK: Mutex<()> = Mutex::new(());
 
 fn kept_settings(h: &Host, id: &str) -> serde_json::Value {
     std::fs::read(settings_path(h, id))
@@ -967,12 +973,16 @@ pub async fn plugin_settings_set(
 ) -> CmdResult<SettingsView> {
     let h = host()?;
     let m = manifest_in(h, &id)?;
+    let _one = SETTINGS_LOCK.lock().unwrap();
     let values = mavcraft_plugins::settings::set(&m.settings, &kept_settings(h, &id), &key, &value)
         .map_err(io_err)?;
-    std::fs::create_dir_all(&h.data_dir).map_err(io_err)?;
-    let tmp = settings_path(h, &id).with_extension("json.tmp");
+    let path = settings_path(h, &id);
+    if let Some(d) = path.parent() {
+        std::fs::create_dir_all(d).map_err(io_err)?;
+    }
+    let tmp = path.with_extension("json.tmp");
     std::fs::write(&tmp, serde_json::to_vec_pretty(&values).map_err(io_err)?).map_err(io_err)?;
-    std::fs::rename(&tmp, settings_path(h, &id)).map_err(io_err)?;
+    std::fs::rename(&tmp, &path).map_err(io_err)?;
     crate::plugin_native::on_settings(&id, &values);
     let _ = tauri::Emitter::emit(
         &h.app,

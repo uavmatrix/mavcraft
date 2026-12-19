@@ -417,3 +417,13 @@ fn read_calls_see_what_the_grants_allow_and_change_nothing() {
     assert!(r.as_array().is_some_and(|a| !a.is_empty()));
     assert!(r[0]["intents"].is_array());
 }
+
+#[test]
+fn a_reinstalled_plugin_starts_from_its_own_access() {
+    // Removed before it ever had an agent, then installed again: its first
+    // read isn't refused by a remembered "removed".
+    let (_, p, _) = setup(vec![copter(1)], None);
+    p.forget(ID);
+    p.set_grant(ID, "1@sim", Level::Autonomous, false).unwrap();
+    assert!(p.validate(ID, ON, &plan(HOLD)).unwrap().ok);
+}

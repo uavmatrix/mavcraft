@@ -72,7 +72,7 @@ adds = { warning = "Regnvarsel før arming" }
 
 UI and full-access plugins can declare a few values the pilot sets on the
 plugin's page. MavCraft draws the form, checks every value against the
-declaration in Rust, keeps the values (in `plugins/data/<id>.settings.json`
+declaration in Rust, keeps the values (in `plugins/data/settings/<id>.json`
 in the app data folder) and drops them when the plugin is removed.
 
 ```toml

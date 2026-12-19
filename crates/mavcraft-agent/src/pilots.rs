@@ -549,7 +549,15 @@ impl Pilots {
         if had.is_some_and(|g| g.values().any(|x| x.always)) {
             self.save();
         }
-        self.sync_locked(id, Access::default());
+        if self.existing(id).is_some() {
+            // Its agent stays (its jobs' history) with nothing allowed;
+            // a reinstall's switch-on syncs it again.
+            self.sync_locked(id, Access::default());
+        } else {
+            // Nothing to keep: a reinstall starts from its own access, not
+            // a remembered "removed".
+            self.inner.lock().unwrap().access.remove(id);
+        }
     }
 
     /// Every plugin's kept jobs, newest first per plugin.

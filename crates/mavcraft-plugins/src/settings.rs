@@ -114,7 +114,25 @@ impl SettingDef {
         }
         match self.kind {
             SettingKind::Toggle => Value::Bool(false),
-            SettingKind::Number => serde_json::json!(self.min.unwrap_or(0.0).max(0.0)),
+            SettingKind::Number => {
+                // `min` when there is one (negative too), else 0 or `max`
+                // if that is lower; a whole number for whole-number settings.
+                let v = match (self.min, self.max) {
+                    (Some(lo), _) => lo,
+                    (None, Some(hi)) => hi.min(0.0),
+                    (None, None) => 0.0,
+                };
+                let v = if self.integer {
+                    if self.min.is_some() {
+                        v.ceil()
+                    } else {
+                        v.floor()
+                    }
+                } else {
+                    v
+                };
+                serde_json::json!(v)
+            }
             SettingKind::Text => Value::String(String::new()),
             SettingKind::Choice => self
                 .choices
@@ -339,6 +357,20 @@ mod tests {
         let on = def("id = \"on\"\nkind = \"toggle\"\nname = \"On\"");
         assert!(on.validate().is_ok());
         assert_eq!(on.default_value(), json!(false));
+        // Without a default: the declared bounds decide, negative ones too.
+        for (bounds, want) in [
+            ("min = -10.0\nmax = -1.0", json!(-10.0)),
+            ("min = -10.0\nmax = 10.0", json!(-10.0)),
+            ("max = -3.0", json!(-3.0)),
+            ("max = 5.0", json!(0.0)),
+            ("min = 2.5\ninteger = true", json!(3.0)),
+        ] {
+            let d = def(&format!(
+                "id = \"n\"\nkind = \"number\"\nname = \"N\"\n{bounds}"
+            ));
+            assert_eq!(d.default_value(), want, "{bounds}");
+            assert!(d.check(&d.default_value()).is_ok(), "{bounds}");
+        }
         assert!(on.check(&json!(1)).is_err());
         let note = def("id = \"note\"\nkind = \"text\"\nname = \"Note\"\nmax_len = 5");
         assert!(note.validate().is_ok());
