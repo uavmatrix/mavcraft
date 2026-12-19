@@ -22,7 +22,7 @@ use std::sync::{Arc, OnceLock};
 use mavcraft_agent::agent::{JobSnapshot, Validation};
 use mavcraft_agent::audit::Audit;
 use mavcraft_agent::core_io::CoreIo;
-use mavcraft_agent::pilots::{Grant, Pilots, PluginJob};
+use mavcraft_agent::pilots::{Access, Grant, Pilots, PluginJob};
 use mavcraft_agent::{AgentConfig, LeaseBoard, Level, Limits, Plan, Refusal};
 use mavcraft_core::fleet::FleetJobEvent;
 use serde::Serialize;
@@ -134,26 +134,37 @@ fn refused(r: Refusal) -> crate::CmdError {
 /// what each accepts now.
 #[tauri::command]
 pub async fn plugin_flight_vehicles(plugin: String) -> CmdResult<Value> {
-    tauri::async_runtime::spawn_blocking(move || vehicles_for(&plugin))
+    tauri::async_runtime::spawn_blocking(move || vehicles_for(&plugin, &|| true))
         .await
         .map_err(io_err)?
 }
 
 /// The plugin's view of the vehicles (broker and full-access programs).
-pub(crate) fn vehicles_for(plugin: &str) -> CmdResult<Value> {
+/// `live`: whether the caller may still act for the plugin (a full-access
+/// program that is still the running one), read with its access.
+pub(crate) fn vehicles_for(plugin: &str, live: &dyn Fn() -> bool) -> CmdResult<Value> {
     pilots()?
-        .vehicles_checked(plugin, &|| crate::plugins::flight_access(plugin))
+        .vehicles_checked(plugin, &|| access_if(plugin, live))
         .map_err(refused)
+}
+
+/// The plugin's flight access, none at all when `live` says it is stopped.
+fn access_if(plugin: &str, live: &dyn Fn() -> bool) -> Access {
+    if live() {
+        crate::plugins::flight_access(plugin)
+    } else {
+        Access::default()
+    }
 }
 
 /// Run a plan for a plugin, blocking (full-access programs call this on
 /// their own worker thread). Access is read at the moment the job is
 /// admitted: a request queued before a switch-off can't fly after it.
-pub(crate) fn run_for(plugin: &str, plan: Value) -> CmdResult<RunResult> {
+pub(crate) fn run_for(plugin: &str, plan: Value, live: &dyn Fn() -> bool) -> CmdResult<RunResult> {
     let plan: Plan =
         serde_json::from_value(plan).map_err(|e| io_err(format!("not a plan: {e}")))?;
     Ok(
-        match pilots()?.run_checked(plugin, &|| crate::plugins::flight_access(plugin), plan) {
+        match pilots()?.run_checked(plugin, &|| access_if(plugin, live), plan) {
             Ok(job) => RunResult {
                 ok: true,
                 job: Some(job),
@@ -192,7 +203,7 @@ pub struct RunResult {
 /// the plugin can read each reason.
 #[tauri::command]
 pub async fn plugin_flight_run(plugin: String, plan: Value) -> CmdResult<RunResult> {
-    tauri::async_runtime::spawn_blocking(move || run_for(&plugin, plan))
+    tauri::async_runtime::spawn_blocking(move || run_for(&plugin, plan, &|| true))
         .await
         .map_err(io_err)?
 }

@@ -108,6 +108,20 @@ struct Slot {
     suspended: bool,
     /// Its program isn't the one the registry signed: held until Start.
     tampered: bool,
+    /// Being removed: never started again (the slot goes with the plugin).
+    removing: bool,
+}
+
+impl Slot {
+    /// Take its program away from it: no more host calls, no proposal
+    /// waiting. The caller stops the session and the plugin's flight jobs.
+    fn retire(&mut self, n: &Natives, id: &str) -> Option<Arc<Session>> {
+        if let Some(h) = self.host.take() {
+            h.alive.store(false, Ordering::Relaxed);
+        }
+        n.pending.lock().unwrap().retain(|_, (who, _)| who != id);
+        self.session.take()
+    }
 }
 
 impl Slot {
@@ -158,7 +172,14 @@ struct Natives {
     /// Proposal calls waiting for the main window: request id -> (plugin, answer).
     pending: Mutex<HashMap<u64, (String, Reply)>>,
     next: AtomicU64,
+    /// Held from the decision to start a program to its session being in
+    /// its slot, and by everything that stops programs: a launch decided
+    /// before a Stop, update, removal or quit never runs after it.
+    launch: Mutex<()>,
 }
+
+/// The app is closing: nothing starts any more.
+static CLOSING: AtomicBool = AtomicBool::new(false);
 
 static NATIVE: OnceLock<Natives> = OnceLock::new();
 
@@ -183,6 +204,7 @@ pub fn init(app: &AppHandle) {
             app: app.clone(),
             pending: Mutex::new(HashMap::new()),
             next: AtomicU64::new(1),
+            launch: Mutex::new(()),
         })
         .is_err()
     {
@@ -210,14 +232,24 @@ pub fn init(app: &AppHandle) {
     });
 }
 
-/// Stop a program in the background (the supervisor doesn't wait).
-fn stop_later(s: Arc<Session>, why: &'static str) {
+/// Stop a program (and what it started) in the background, and the
+/// plugin's flight jobs (the supervisor doesn't wait).
+fn stop_later(id: &str, s: Option<Arc<Session>>, why: &'static str) {
+    let id = id.to_string();
     let _ = std::thread::Builder::new()
         .name("native-plugin-stop".into())
-        .spawn(move || s.stop(why, GRACE));
+        .spawn(move || {
+            crate::plugin_flight::plugin_stopped(&id, why);
+            if let Some(s) = s {
+                s.stop(why, GRACE);
+            }
+        });
 }
 
 fn supervise(n: &'static Natives, helpers: &HashSet<String>, shown: &mut HashMap<String, String>) {
+    if CLOSING.load(Ordering::Relaxed) {
+        return;
+    }
     let now = Instant::now();
     let mut ids: HashSet<String> = helpers.clone();
     ids.extend(n.slots.lock().unwrap().keys().cloned());
@@ -227,12 +259,13 @@ fn supervise(n: &'static Natives, helpers: &HashSet<String>, shown: &mut HashMap
         .map(|id| (id.clone(), crate::plugins::native_may_run(id)))
         .collect();
     let mut to_start = Vec::new();
+    let mut to_stop: Vec<(String, Option<Arc<Session>>, &'static str)> = Vec::new();
     {
         let mut slots = n.slots.lock().unwrap();
         for id in &ids {
             let s = slots.entry(id.clone()).or_default();
             let ok = allowed.get(id);
-            let may = ok.is_some_and(|r| r.is_ok()) && !s.suspended;
+            let may = ok.is_some_and(|r| r.is_ok()) && !s.suspended && !s.removing;
             // Switched off: switching it on again starts it, even after the
             // pilot's Stop (or the program ending by itself).
             if matches!(ok, Some(Err("off"))) && !s.suspended {
@@ -244,8 +277,9 @@ fn supervise(n: &'static Natives, helpers: &HashSet<String>, shown: &mut HashMap
                 .as_ref()
                 .and_then(|x| x.exited().map(|st| (st, x.started)));
             if let Some((st, started)) = ended {
-                s.session = None;
-                s.host = None;
+                // What it started may still run: stopped with it.
+                let x = s.retire(n, id);
+                to_stop.push((id.clone(), x, "the program ended"));
                 if st.success() {
                     s.log.push("(host) the program ended");
                     s.state = Some(State::Stopped);
@@ -274,11 +308,9 @@ fn supervise(n: &'static Natives, helpers: &HashSet<String>, shown: &mut HashMap
             }
             // Stop what may no longer run, or was stopped by the pilot.
             if s.session.is_some() && (!may || s.stopped) {
-                if let Some(x) = s.session.take() {
-                    s.log.push("(host) stopped");
-                    stop_later(x, "stopped by MavCraft");
-                }
-                s.host = None;
+                s.log.push("(host) stopped");
+                let x = s.retire(n, id);
+                to_stop.push((id.clone(), x, "stopped by MavCraft"));
             }
             if s.session.is_none() {
                 if s.tampered {
@@ -289,7 +321,7 @@ fn supervise(n: &'static Natives, helpers: &HashSet<String>, shown: &mut HashMap
                         s.state = Some(State::Stopped);
                     }
                     s.held = None;
-                } else if s.suspended {
+                } else if s.suspended || s.removing {
                     s.state = Some(State::Held);
                     s.held = Some("off");
                 } else if let Some(Err(why)) = ok {
@@ -310,6 +342,9 @@ fn supervise(n: &'static Natives, helpers: &HashSet<String>, shown: &mut HashMap
         }
         // A removed plugin's slot goes once nothing of it runs.
         slots.retain(|id, s| helpers.contains(id) || s.session.is_some());
+    }
+    for (id, x, why) in to_stop {
+        stop_later(&id, x, why);
     }
     for (id, m, prog, log, retry) in to_start {
         start(n, &id, &m, prog, log, retry);
@@ -342,6 +377,15 @@ fn start(
     log: Arc<Log>,
     retry: bool,
 ) {
+    let _launch = n.launch.lock().unwrap();
+    // Decided before a Stop, update, removal or quit that came since: not now.
+    let still = !CLOSING.load(Ordering::Relaxed)
+        && n.slots.lock().unwrap().get(id).is_some_and(|s| {
+            s.session.is_none() && !s.stopped && !s.suspended && !s.removing && !s.tampered
+        });
+    if !still {
+        return;
+    }
     // A registry plugin's program must still be the one the registry signed.
     if let Some(want) = &prog.sha256 {
         let got = mavcraft_plugins::package::file_sha256(&prog.path).ok();
@@ -360,6 +404,7 @@ fn start(
     }
     let host = Arc::new(Host {
         id: id.to_string(),
+        alive: AtomicBool::new(true),
         subs: Mutex::new(None),
         notified: Mutex::new(VecDeque::new()),
     });
@@ -377,8 +422,9 @@ fn start(
     let r = Session::start(&launch, host.clone(), log.clone());
     let mut slots = n.slots.lock().unwrap();
     let Some(s) = slots.get_mut(id) else {
+        host.alive.store(false, Ordering::Relaxed);
         if let Ok(x) = r {
-            stop_later(x, "removed");
+            stop_later(id, Some(x), "the plugin was removed");
         }
         return;
     };
@@ -504,6 +550,9 @@ fn telemetry(n: &'static Natives) {
 /// One program's side of the host API.
 struct Host {
     id: String,
+    /// Its program is still the plugin's running one: false once it is
+    /// stopped, so a call still on its way does nothing.
+    alive: AtomicBool,
     /// Subscribed telemetry fields.
     subs: Mutex<Option<Vec<String>>>,
     notified: Mutex<VecDeque<Instant>>,
@@ -527,6 +576,9 @@ fn bad(m: &str) -> RpcError {
 impl Handler for Host {
     fn call(&self, m: &str, params: Value) -> Result<Value, RpcError> {
         let id = self.id.as_str();
+        if !self.alive.load(Ordering::Relaxed) {
+            return Err(RpcError::new(code::UNAVAILABLE, "this plugin is stopping"));
+        }
         let need = permission_for(m)
             .ok_or_else(|| RpcError::new(code::METHOD_NOT_FOUND, format!("unknown method {m}")))?;
         // Every call: it still runs with system.full agreed, and the
@@ -654,7 +706,10 @@ impl Handler for Host {
             | method::PARAMS_PROPOSE
             | method::MISSION_GET
             | method::MISSION_PROPOSE => ui_call(n, id, m, params),
-            method::FLIGHT_VEHICLES => crate::plugin_flight::vehicles_for(id).map_err(refused),
+            method::FLIGHT_VEHICLES => {
+                crate::plugin_flight::vehicles_for(id, &|| self.alive.load(Ordering::Relaxed))
+                    .map_err(refused)
+            }
             method::FLIGHT_RUN => {
                 let plan = params.get("plan").cloned().unwrap_or(Value::Null);
                 if !plan.is_object() {
@@ -663,7 +718,11 @@ impl Handler for Host {
                 if plan.to_string().len() > MAX_PLAN_BYTES {
                     return Err(RpcError::new(code::TOO_LARGE, "plan larger than 32 KB"));
                 }
-                let r = crate::plugin_flight::run_for(id, plan).map_err(refused)?;
+                // Admitted only while this program is the running one: a
+                // call on its way when it was stopped can't fly after.
+                let r =
+                    crate::plugin_flight::run_for(id, plan, &|| self.alive.load(Ordering::Relaxed))
+                        .map_err(refused)?;
                 Ok(serde_json::to_value(r).unwrap_or_default())
             }
             method::FLIGHT_JOB | method::FLIGHT_ABORT => {
@@ -744,55 +803,66 @@ pub fn on_flight_job(ev: &PluginJob) {
 pub fn stop_now(id: &str, why: &str) {
     let Some(n) = NATIVE.get() else { return };
     let s = {
+        let _launch = n.launch.lock().unwrap();
         let mut slots = n.slots.lock().unwrap();
-        let Some(slot) = slots.get_mut(id) else {
-            return;
-        };
+        let slot = slots.entry(id.to_string()).or_default();
         slot.suspended = true;
-        slot.host = None;
-        slot.session.take()
+        slot.retire(n, id)
     };
+    crate::plugin_flight::plugin_stopped(id, why);
     if let Some(s) = s {
         s.log().push(format!("(host) stopped: {why}"));
         s.stop(why, GRACE);
     }
 }
 
-/// Its files are in place again: it may start.
+/// Its files are in place again (or a removal didn't happen): it may start.
+/// A program found changed before is checked again at its next start.
 pub fn resume(id: &str) {
     let Some(n) = NATIVE.get() else { return };
     if let Some(s) = n.slots.lock().unwrap().get_mut(id) {
         s.suspended = false;
+        s.removing = false;
+        s.tampered = false;
         s.attempts = 0;
         s.next_try = None;
-        if s.state == Some(State::Failed) {
+        if matches!(s.state, Some(State::Failed) | Some(State::Held)) {
             s.state = Some(State::Stopped);
         }
     }
 }
 
-/// The plugin is removed: stop its program and forget it.
+/// The plugin is being removed: stop its program and keep it from
+/// starting until the plugin is gone (its slot goes with it).
 pub fn forget(id: &str) {
     let Some(n) = NATIVE.get() else { return };
-    let s = n.slots.lock().unwrap().remove(id);
-    if let Some(s) = s.and_then(|s| s.session) {
+    let s = {
+        let _launch = n.launch.lock().unwrap();
+        let mut slots = n.slots.lock().unwrap();
+        let slot = slots.entry(id.to_string()).or_default();
+        slot.removing = true;
+        slot.retire(n, id)
+    };
+    crate::plugin_flight::plugin_stopped(id, "the plugin was removed");
+    if let Some(s) = s {
         s.stop("the plugin was removed", GRACE);
     }
 }
 
-/// Every program ends when the app quits (in parallel, about a second).
+/// Every program ends when the app quits (in parallel, about a second),
+/// and nothing starts again.
 pub fn shutdown() {
     let Some(n) = NATIVE.get() else { return };
-    let all: Vec<Arc<Session>> = n
-        .slots
-        .lock()
-        .unwrap()
-        .values_mut()
-        .filter_map(|s| {
-            s.host = None;
-            s.session.take()
-        })
-        .collect();
+    CLOSING.store(true, Ordering::Relaxed);
+    let all: Vec<Arc<Session>> = {
+        // A launch under way finishes first, then is stopped with the rest.
+        let _launch = n.launch.lock().unwrap();
+        let mut slots = n.slots.lock().unwrap();
+        slots
+            .iter_mut()
+            .filter_map(|(id, s)| s.retire(n, id))
+            .collect()
+    };
     let threads: Vec<_> = all
         .into_iter()
         .map(|s| std::thread::spawn(move || s.stop("MavCraft is closing", GRACE)))
@@ -834,32 +904,35 @@ pub async fn plugin_native_start(id: String) -> CmdResult<Status> {
     Ok(s.status(&id))
 }
 
-/// Stop it (with everything it started) until Start.
+/// Stop it (with everything it started, and its flight jobs) until Start.
 #[tauri::command]
 pub async fn plugin_native_stop(id: String) -> CmdResult<Status> {
     let n = natives()?;
-    let session = {
+    tauri::async_runtime::spawn_blocking(move || {
+        let session = {
+            let _launch = n.launch.lock().unwrap();
+            let mut slots = n.slots.lock().unwrap();
+            let s = slots.entry(id.clone()).or_default();
+            s.stopped = true;
+            s.next_try = None;
+            if s.session.is_some() {
+                s.log.push("(host) stopped by the pilot");
+            }
+            s.retire(n, &id)
+        };
+        crate::plugin_flight::plugin_stopped(&id, "stopped by the pilot");
+        if let Some(s) = session {
+            s.stop("stopped by the pilot", GRACE);
+        }
         let mut slots = n.slots.lock().unwrap();
         let s = slots.entry(id.clone()).or_default();
-        s.stopped = true;
-        s.next_try = None;
-        s.host = None;
-        if s.session.is_some() {
-            s.log.push("(host) stopped by the pilot");
+        if s.state != Some(State::Failed) {
+            s.state = Some(State::Stopped);
         }
-        s.session.take()
-    };
-    if let Some(s) = session {
-        tauri::async_runtime::spawn_blocking(move || s.stop("stopped by the pilot", GRACE))
-            .await
-            .map_err(io_err)?;
-    }
-    let mut slots = n.slots.lock().unwrap();
-    let s = slots.entry(id.clone()).or_default();
-    if s.state != Some(State::Failed) {
-        s.state = Some(State::Stopped);
-    }
-    Ok(s.status(&id))
+        s.status(&id)
+    })
+    .await
+    .map_err(io_err)
 }
 
 /// The main window's answer to a proposal call (`plugin-native-call`).

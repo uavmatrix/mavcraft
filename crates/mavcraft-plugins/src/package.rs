@@ -197,7 +197,21 @@ pub fn file_hashes(dir: &Path) -> Result<std::collections::BTreeMap<String, Stri
 /// Check an unpacked folder against the hashes its signed entry lists:
 /// every listed file is there with that hash, and there is nothing else.
 pub fn verify_files(dir: &Path, files: &std::collections::BTreeMap<String, String>) -> Result<()> {
-    let got = file_hashes(dir)?;
+    // Every file there, not only what `pack` would take: nothing unlisted
+    // may hide as a dot file or in a skipped folder.
+    let mut rels = Vec::new();
+    walk_files(dir, dir, &mut rels, true)?;
+    let mut got = std::collections::BTreeMap::new();
+    for rel in rels {
+        let p = dir.join(&rel);
+        let h = if std::fs::symlink_metadata(&p)?.file_type().is_symlink() {
+            // A link is never a signed file.
+            String::new()
+        } else {
+            sha256_hex(&std::fs::read(&p)?)
+        };
+        got.insert(rel, h);
+    }
     for (rel, sha) in files {
         match got.get(rel) {
             Some(h) if h == sha => {}
@@ -232,23 +246,31 @@ pub fn file_sha256(path: &Path) -> Result<String> {
     Ok(h.finalize().iter().map(|b| format!("{b:02x}")).collect())
 }
 
+/// The files to pack: hidden ones, `node_modules`, a Rust build folder and
+/// links are left out.
 fn walk(root: &Path, dir: &Path, out: &mut Vec<String>) -> Result<()> {
+    walk_files(root, dir, out, false)
+}
+
+/// Every file under `root` (`all`: nothing left out, a link listed as a
+/// file, so it can't be in a checked folder unnoticed), else what `pack` takes.
+fn walk_files(root: &Path, dir: &Path, out: &mut Vec<String>, all: bool) -> Result<()> {
     for e in std::fs::read_dir(dir)? {
         let e = e?;
         let name = e.file_name().to_string_lossy().to_string();
-        if name.starts_with('.') || name == "node_modules" {
+        if !all && (name.starts_with('.') || name == "node_modules") {
             continue;
         }
         // A driver written in Rust: its build folder isn't part of it.
-        if name == "target" && dir == root && root.join("Cargo.toml").is_file() {
+        if !all && name == "target" && dir == root && root.join("Cargo.toml").is_file() {
             continue;
         }
         let ty = e.file_type()?;
-        if ty.is_symlink() {
+        if ty.is_symlink() && !all {
             continue;
         }
         if ty.is_dir() {
-            walk(root, &e.path(), out)?;
+            walk_files(root, &e.path(), out, all)?;
         } else {
             let rel = e
                 .path()

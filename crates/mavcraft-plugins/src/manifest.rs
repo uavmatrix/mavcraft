@@ -1553,27 +1553,53 @@ pub fn check_content_files(dir: &std::path::Path, m: &Manifest) -> std::result::
     Ok(())
 }
 
-/// Whether `bytes` start like a compiled program for `target`: ELF on
-/// Linux (and the right machine), PE on Windows, Mach-O on macOS. Scripts
-/// are refused: the registry builds each program from source.
+/// Whether `bytes` start like a compiled program for `target` and its
+/// processor: ELF on Linux, PE on Windows, Mach-O (thin or universal) on
+/// macOS, each checked for x86-64 or AArch64. Scripts are refused: the
+/// registry builds each program from source.
 pub fn program_fits(target: &str, bytes: &[u8]) -> bool {
     let arm = target.starts_with("aarch64");
+    let u16le = |at: usize| {
+        bytes
+            .get(at..at + 2)
+            .map(|b| u16::from_le_bytes([b[0], b[1]]))
+    };
+    let u32le = |at: usize| {
+        bytes
+            .get(at..at + 4)
+            .map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
+    };
+    let u32be = |at: usize| {
+        bytes
+            .get(at..at + 4)
+            .map(|b| u32::from_be_bytes([b[0], b[1], b[2], b[3]]))
+    };
     if target.contains("linux") {
         // e_machine at 18 (little endian): 0x3e x86-64, 0xb7 AArch64.
-        bytes.len() > 20
-            && bytes.starts_with(b"\x7fELF")
-            && bytes[18] == if arm { 0xb7 } else { 0x3e }
+        bytes.starts_with(b"\x7fELF") && u16le(18) == Some(if arm { 0xb7 } else { 0x3e })
     } else if target.contains("windows") {
+        // The PE header's offset at 0x3c, then "PE\0\0" and the COFF
+        // machine: 0x8664 x86-64, 0xaa64 ARM64.
+        let Some(pe) = u32le(0x3c).map(|x| x as usize) else {
+            return false;
+        };
         bytes.starts_with(b"MZ")
+            && bytes.get(pe..pe + 4) == Some(b"PE\0\0".as_slice())
+            && u16le(pe + 4) == Some(if arm { 0xaa64 } else { 0x8664 })
     } else if target.contains("apple") {
-        // 64-bit Mach-O (either byte order) or a universal binary.
-        [
-            [0xcf, 0xfa, 0xed, 0xfe],
-            [0xfe, 0xed, 0xfa, 0xcf],
-            [0xca, 0xfe, 0xba, 0xbe],
-        ]
-        .iter()
-        .any(|m| bytes.starts_with(m))
+        // CPU_TYPE_X86_64 / CPU_TYPE_ARM64.
+        let want: u32 = if arm { 0x0100_000c } else { 0x0100_0007 };
+        match bytes.get(..4) {
+            // 64-bit Mach-O, little or big endian.
+            Some([0xcf, 0xfa, 0xed, 0xfe]) => u32le(4) == Some(want),
+            Some([0xfe, 0xed, 0xfa, 0xcf]) => u32be(4) == Some(want),
+            // Universal: any slice for this processor (fat_arch: 20 bytes).
+            Some([0xca, 0xfe, 0xba, 0xbe]) => {
+                let n = u32be(4).unwrap_or(0).min(32) as usize;
+                (0..n).any(|i| u32be(8 + i * 20) == Some(want))
+            }
+            _ => false,
+        }
     } else {
         false
     }
@@ -2357,8 +2383,33 @@ name = "Altitude pop-ups"
         assert!(!program_fits("aarch64-unknown-linux-gnu", &elf));
         elf[18] = 0xb7;
         assert!(program_fits("aarch64-unknown-linux-gnu", &elf));
-        assert!(program_fits("x86_64-pc-windows-msvc", b"MZ\x90\0"));
-        assert!(program_fits(
+        // PE: header offset at 0x3c, then the COFF machine.
+        let pe = |machine: u16| {
+            let mut b = vec![0u8; 0x90];
+            b[..2].copy_from_slice(b"MZ");
+            b[0x3c] = 0x80;
+            b[0x80..0x84].copy_from_slice(b"PE\0\0");
+            b[0x84..0x86].copy_from_slice(&machine.to_le_bytes());
+            b
+        };
+        assert!(program_fits("x86_64-pc-windows-msvc", &pe(0x8664)));
+        assert!(!program_fits("x86_64-pc-windows-msvc", &pe(0xaa64)));
+        assert!(program_fits("aarch64-pc-windows-msvc", &pe(0xaa64)));
+        assert!(!program_fits("x86_64-pc-windows-msvc", b"MZ\x90\0"));
+        // Mach-O: thin, then universal with an x86-64 slice only.
+        let thin = |cpu: u32| {
+            let mut b = vec![0xcf, 0xfa, 0xed, 0xfe];
+            b.extend_from_slice(&cpu.to_le_bytes());
+            b
+        };
+        assert!(program_fits("aarch64-apple-darwin", &thin(0x0100_000c)));
+        assert!(!program_fits("x86_64-apple-darwin", &thin(0x0100_000c)));
+        let mut fat = vec![0xca, 0xfe, 0xba, 0xbe, 0, 0, 0, 1];
+        fat.extend_from_slice(&0x0100_0007u32.to_be_bytes());
+        fat.extend_from_slice(&[0; 16]);
+        assert!(program_fits("x86_64-apple-darwin", &fat));
+        assert!(!program_fits("aarch64-apple-darwin", &fat));
+        assert!(!program_fits(
             "aarch64-apple-darwin",
             &[0xcf, 0xfa, 0xed, 0xfe, 7]
         ));
@@ -2373,8 +2424,8 @@ name = "Altitude pop-ups"
             std::fs::create_dir_all(dir.join(d)).unwrap();
         }
         let m = Manifest::parse(HELPER).unwrap();
-        std::fs::write(dir.join("bin/win-x64/helper.exe"), b"MZ..").unwrap();
-        std::fs::write(dir.join("bin/mac-arm64/helper"), [0xcf, 0xfa, 0xed, 0xfe]).unwrap();
+        std::fs::write(dir.join("bin/win-x64/helper.exe"), pe(0x8664)).unwrap();
+        std::fs::write(dir.join("bin/mac-arm64/helper"), thin(0x0100_000c)).unwrap();
         // Missing, then a script, then a real header.
         assert!(check_content_files(&dir, &m).is_err());
         std::fs::write(dir.join("bin/linux-x64/helper"), b"#!/bin/sh\n").unwrap();

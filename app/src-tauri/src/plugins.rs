@@ -543,7 +543,11 @@ pub async fn plugins_remove(id: String) -> CmdResult<PluginsState> {
     tauri::async_runtime::spawn_blocking(move || crate::plugin_native::forget(&stop_id))
         .await
         .map_err(io_err)?;
-    h.store.lock().unwrap().remove(&id).map_err(io_err)?;
+    if let Err(e) = h.store.lock().unwrap().remove(&id) {
+        // Still installed: its program may start again.
+        crate::plugin_native::resume(&id);
+        return Err(io_err(e));
+    }
     if mavcraft_plugins::manifest::valid_id(&id) {
         let _ = std::fs::remove_file(h.data_dir.join(format!("{id}.json")));
     }

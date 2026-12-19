@@ -134,12 +134,21 @@ impl Session {
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt;
-            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-            cmd.creation_flags(CREATE_NO_WINDOW);
+            use windows_sys::Win32::System::Threading::{CREATE_NO_WINDOW, CREATE_SUSPENDED};
+            // Suspended until it is in its job: nothing it starts can be
+            // outside Stop and the app's exit.
+            cmd.creation_flags(CREATE_NO_WINDOW | CREATE_SUSPENDED);
         }
         let mut child = proc::spawn(cmd)?;
         #[cfg(windows)]
-        let job = proc::job_for(&child);
+        let job = match proc::contain(&child) {
+            Ok(job) => job,
+            Err(e) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(e);
+            }
+        };
         let stdin = child.stdin.take();
         let stdout = child.stdout.take();
         let stderr = child.stderr.take();
@@ -205,17 +214,23 @@ impl Session {
         }
     }
 
+    /// Answer a request. Never dropped: when the program isn't reading,
+    /// this waits for room (the caller is that request's own worker, or
+    /// the reader, which then stops taking requests). It ends when the
+    /// program is stopped.
     fn answer(&self, r: Response) {
-        let line = serde_json::to_string(&r).unwrap_or_default();
+        let mut line = serde_json::to_string(&r).unwrap_or_default();
         if line.len() > MAX_REPLY_BYTES {
             let e = Response::err(
                 r.id,
                 RpcError::new(code::TOO_LARGE, "the answer is too large"),
             );
-            self.send(serde_json::to_string(&e).unwrap_or_default());
-        } else {
-            self.send(line);
+            line = serde_json::to_string(&e).unwrap_or_default();
         }
+        if self.stopping.load(Ordering::Relaxed) {
+            return;
+        }
+        let _ = self.out.send(line);
     }
 
     /// Whether it has ended, and how.
@@ -505,11 +520,24 @@ mod proc {
     #[cfg(not(unix))]
     pub fn kill_group(_c: &Child) {}
 
-    /// Windows: a kill-on-close job object of its own, so ending the job
-    /// ends everything the program started, and closing MavCraft too.
+    /// Windows: put the (suspended) program in a kill-on-close job object
+    /// of its own, so ending the job ends everything it started, and
+    /// closing MavCraft too; then let it run. Any failure: it never runs.
     #[cfg(windows)]
-    pub fn job_for(child: &Child) -> usize {
+    pub fn contain(child: &Child) -> std::io::Result<usize> {
+        let job = job_for(child)?;
+        if let Err(e) = resume(child.id()) {
+            end_job(job);
+            close_job(job);
+            return Err(e);
+        }
+        Ok(job)
+    }
+
+    #[cfg(windows)]
+    fn job_for(child: &Child) -> std::io::Result<usize> {
         use std::os::windows::io::AsRawHandle;
+        use windows_sys::Win32::Foundation::CloseHandle;
         use windows_sys::Win32::System::JobObjects::{
             AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation,
             SetInformationJobObject, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
@@ -519,18 +547,63 @@ mod proc {
         unsafe {
             let job = CreateJobObjectW(std::ptr::null(), std::ptr::null());
             if job.is_null() {
-                return 0;
+                return Err(std::io::Error::last_os_error());
             }
             let mut info: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = std::mem::zeroed();
             info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
-            SetInformationJobObject(
+            let set = SetInformationJobObject(
                 job,
                 JobObjectExtendedLimitInformation,
                 &info as *const _ as *const _,
                 std::mem::size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
             );
-            AssignProcessToJobObject(job, child.as_raw_handle() as _);
-            job as usize
+            if set == 0 || AssignProcessToJobObject(job, child.as_raw_handle() as _) == 0 {
+                let e = std::io::Error::last_os_error();
+                CloseHandle(job);
+                return Err(e);
+            }
+            Ok(job as usize)
+        }
+    }
+
+    /// Let a process started suspended run (its threads, normally one).
+    #[cfg(windows)]
+    fn resume(pid: u32) -> std::io::Result<()> {
+        use windows_sys::Win32::Foundation::{CloseHandle, INVALID_HANDLE_VALUE};
+        use windows_sys::Win32::System::Diagnostics::ToolHelp::{
+            CreateToolhelp32Snapshot, Thread32First, Thread32Next, TH32CS_SNAPTHREAD, THREADENTRY32,
+        };
+        use windows_sys::Win32::System::Threading::{
+            OpenThread, ResumeThread, THREAD_SUSPEND_RESUME,
+        };
+        // SAFETY: a thread snapshot read with its own sized entry; each
+        // handle opened is closed.
+        unsafe {
+            let snap = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
+            if snap == INVALID_HANDLE_VALUE {
+                return Err(std::io::Error::last_os_error());
+            }
+            let mut te: THREADENTRY32 = std::mem::zeroed();
+            te.dwSize = std::mem::size_of::<THREADENTRY32>() as u32;
+            let mut resumed = 0;
+            let mut more = Thread32First(snap, &mut te);
+            while more != 0 {
+                if te.th32OwnerProcessID == pid {
+                    let h = OpenThread(THREAD_SUSPEND_RESUME, 0, te.th32ThreadID);
+                    if !h.is_null() {
+                        if ResumeThread(h) != u32::MAX {
+                            resumed += 1;
+                        }
+                        CloseHandle(h);
+                    }
+                }
+                more = Thread32Next(snap, &mut te);
+            }
+            CloseHandle(snap);
+            if resumed == 0 {
+                return Err(std::io::Error::other("the program couldn't be started"));
+            }
+            Ok(())
         }
     }
 

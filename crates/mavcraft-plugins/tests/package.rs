@@ -84,3 +84,25 @@ fn refuses_escaping_paths_and_missing_manifest() {
     assert!(unpack(Cursor::new(&z), &dest).is_err());
     assert!(!dest.exists());
 }
+
+#[test]
+fn verified_folders_hide_nothing() {
+    use mavcraft_plugins::package::{file_hashes, verify_files};
+    let d = tmp("verify-all");
+    std::fs::create_dir_all(d.join("lib")).unwrap();
+    std::fs::write(d.join("plugin.toml"), MANIFEST).unwrap();
+    std::fs::write(d.join("lib/a.js"), b"a").unwrap();
+    let signed = file_hashes(&d).unwrap();
+    verify_files(&d, &signed).unwrap();
+    // A dot file or a skipped folder that `pack` wouldn't take is still
+    // an unlisted file in an unpacked plugin.
+    for extra in [".hidden", "node_modules/x.js"] {
+        let p = d.join(extra);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(&p, b"x").unwrap();
+        assert!(verify_files(&d, &signed).is_err(), "{extra}");
+        std::fs::remove_file(&p).unwrap();
+    }
+    verify_files(&d, &signed).unwrap();
+    let _ = std::fs::remove_dir_all(&d);
+}
