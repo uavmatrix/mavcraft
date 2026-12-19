@@ -93,11 +93,16 @@ export function applyThemeCss(css: string, doc: Document = document) {
  * layer; pop-outs (HUD, map, video, pages) take a plugin theme's colours only.
  */
 let sheetsHere = true;
+/**
+ * The safety layer is only safe from a sheet in the top layer (popover); a
+ * webview without it gets a plugin theme's colours only.
+ */
+const topLayer = () => typeof HTMLElement !== "undefined" && "showPopover" in HTMLElement.prototype;
 
 export function applyLook(look: SavedLook | null) {
   if (typeof document === "undefined") return;
   applyThemeColors(look?.colors ?? {});
-  applyThemeCss(sheetsHere ? (look?.css ?? "") : "");
+  applyThemeCss(sheetsHere && topLayer() ? (look?.css ?? "") : "");
 }
 
 /** Save the look for the next start and the other windows, and show it here. */

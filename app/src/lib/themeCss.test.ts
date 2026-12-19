@@ -69,6 +69,8 @@ describe("theme style sheets", () => {
       // A url( inside a string must not swallow the real url() after it.
       '.x{content:"url(data:image/png,";background:url(https://example.com/x)}',
       ".x{content:'unclosed}",
+      '.x{content:"a\nb";background:url(https://example.com/x)} .y{content:""}',
+      '.x{background:url("data:image/png,\r")}',
       "a{}".repeat(30_000),
     ])
       expect(checkThemeCss(bad), bad.slice(0, 60)).not.toBeNull();
@@ -143,6 +145,8 @@ const win: { __MC_NO_PLUGINS__?: boolean; addEventListener: () => void } = { add
 vi.stubGlobal("document", document);
 vi.stubGlobal("localStorage", localStorage);
 vi.stubGlobal("window", win);
+// A webview with the top layer (popover), where theme sheets are allowed.
+vi.stubGlobal("HTMLElement", class { showPopover() {} });
 
 describe("the plugin look", () => {
   beforeEach(() => {
@@ -227,7 +231,16 @@ describe("safety layer", () => {
       criticalAlarm([
         toast({ title: "Drone 1", lines: [{ text: "EKF failsafe", raw: "EKF failsafe", severity: 2, at: 50 }] }),
         toast({ id: 2, title: "Drone 2", lines: [{ text: "Radio failsafe", raw: "Radio failsafe", severity: 2, at: 10 }] }),
-      ], 100),
+      ]),
     ).toBe("Drone 1: EKF failsafe");
+    // Link lost is a warning in any language, marked as an alarm by its producer.
+    expect(criticalAlarm([toast({ text: "Verbindung verloren", raw: "Verbindung verloren", severity: 4, alarm: true })])).toBe("Verbindung verloren");
+    // An old ungrouped alarm doesn't beat a newer grouped one.
+    expect(
+      criticalAlarm([
+        toast({ text: "Battery failsafe", raw: "Battery failsafe", severity: 1, at: 10 }),
+        toast({ id: 2, title: "Drone 2", lines: [{ text: "EKF failsafe", raw: "EKF failsafe", severity: 0, at: 20 }] }),
+      ]),
+    ).toBe("Drone 2: EKF failsafe");
   });
 });

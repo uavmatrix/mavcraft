@@ -1028,6 +1028,13 @@ pub fn check_theme_css(css: &str) -> std::result::Result<(), String> {
                 .iter()
                 .position(|&c| c == b[i])
                 .ok_or("a string is not closed")?;
+            // CSS ends a string at a line break: one there isn't a string we can follow.
+            if b[i + 1..i + 1 + close]
+                .iter()
+                .any(|c| matches!(c, b'\n' | b'\r' | 0x0c))
+            {
+                return Err("a string has a line break".into());
+            }
             i += close + 2;
             continue;
         }
@@ -1079,7 +1086,8 @@ fn css_url_arg(s: &str) -> Option<(String, usize)> {
         q @ ('"' | '\'') => {
             let close = trimmed[1..].find(q)?;
             let t = &trimmed[1..1 + close];
-            if t.contains('\n') {
+            // CSS ends a string at a line break.
+            if t.contains(['\n', '\r', '\x0c']) {
                 return None;
             }
             (t.to_string(), 1 + close + 1)
@@ -1679,6 +1687,8 @@ checklists = { club = ["Propeller stramme", "Stropp på"] }
             // A url( inside a string must not swallow the real url() after it.
             ".x{content:\"url(data:image/png,\";background:url(https://example.com/x)}",
             ".x{content:'unclosed}",
+            ".x{content:\"a\nb\";background:url(https://example.com/x)} .y{content:\"\"}",
+            ".x{background:url(\"data:image/png,\r\")}",
         ];
         for c in bad {
             assert!(check_theme_css(c).is_err(), "{c}");

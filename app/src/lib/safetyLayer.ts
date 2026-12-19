@@ -21,21 +21,18 @@ const alarming = (severity: number, raw: string) => severity <= CRITICAL_SEVERIT
 /**
  * The newest critical alarm or failsafe up now, as one line; null when none.
  * Newest by when each was last seen, across all cards: a repeated alarm stays
- * where its card is, so card order isn't arrival order.
+ * where its card is, so card order isn't arrival order. A card its producer
+ * marked as an alarm (link lost) counts whatever its severity or language.
  */
-export function criticalAlarm(toasts: readonly Toast[], now = Date.now()): string | null {
+export function criticalAlarm(toasts: readonly Toast[]): string | null {
   let best: { at: number; text: string } | null = null;
-  toasts.forEach((x, i) => {
+  const take = (at: number, text: string) => {
+    if (!best || at >= best.at) best = { at, text };
+  };
+  for (const x of toasts) {
     if (x.lines?.length) {
-      for (const l of x.lines) {
-        if (!alarming(l.severity, l.raw || l.text)) continue;
-        if (!best || l.at >= best.at) best = { at: l.at, text: x.title ? `${x.title}: ${l.text}` : l.text };
-      }
-    } else if (alarming(x.severity, x.raw || x.text)) {
-      // An ungrouped card has no time of its own: by its place, after any line seen before now.
-      const at = now - (toasts.length - i);
-      if (!best || at >= best.at) best = { at, text: x.text };
-    }
-  });
+      for (const l of x.lines) if (x.alarm || alarming(l.severity, l.raw || l.text)) take(l.at, x.title ? `${x.title}: ${l.text}` : l.text);
+    } else if (x.alarm || alarming(x.severity, x.raw || x.text)) take(x.at ?? 0, x.text);
+  }
   return (best as { at: number; text: string } | null)?.text ?? null;
 }

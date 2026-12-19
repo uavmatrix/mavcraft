@@ -109,7 +109,8 @@ function cssUrls(text: string): { at: number; end: number; target: string }[] | 
     // refused, so the next same quote closes it.
     if (text[i] === '"' || text[i] === "'") {
       const close = text.indexOf(text[i], i + 1);
-      if (close < 0) return null;
+      // CSS ends a string at a line break: one there isn't a string we can follow.
+      if (close < 0 || /[\n\r\f]/.test(text.slice(i + 1, close))) return null;
       i = close + 1;
       continue;
     }
@@ -125,7 +126,7 @@ function cssUrls(text: string): { at: number; end: number; target: string }[] | 
       const close = text.indexOf(q, j + 1);
       if (close < 0) return null;
       target = text.slice(j + 1, close);
-      if (target.includes("\n")) return null;
+      if (/[\n\r\f]/.test(target)) return null;
       j = close + 1;
     } else {
       const close = text.indexOf(")", j);
