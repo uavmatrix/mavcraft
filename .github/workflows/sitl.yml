@@ -80,6 +80,11 @@ name: All SITL
 #             and switches to a new MAV_SYSID at once, without a reboot;
 #             and the agent control copter plans (Copter 4.7 is a proven
 #             recipe version).
+#   plane-rover-47: the agent control Plane, QuadPlane and Rover plans on
+#             ArduPilot 4.7 (the version the built-in simulator downloads;
+#             4.7 is a proven recipe version for them).
+#   px4-agent-118: the agent control PX4 quad plan on PX4 v1.18.0 SIH, the
+#             archive the built-in simulator downloads (px4-sitl.yml).
 #   px4-sih: PX4 SITL with the SIH simulator (no Gazebo): the events
 #             protocol, metadata read over MAVFTP, and the health and arming
 #             checks (turning the simulated GPS off must show decoded checks
@@ -780,6 +785,87 @@ jobs:
           MAVCRAFT_COMPASS_DUMP="$RUNNER_TEMP/compass" cargo test -p mavcraft-core --test ardupilot_sitl_compass -- --nocapture
           (cd app && MAVCRAFT_COMPASS_DUMP="$RUNNER_TEMP/compass" npx vitest run src/lib/compassPriority.sitl.test.ts)
 
+  # Agent control on the versions the built-in simulator downloads: ArduPlane,
+  # QuadPlane and Rover 4.7 (crates/mavcraft-agent/src/recipes.rs lists 4.7
+  # for them only because these plans pass). One checkout, both binaries,
+  # cached like copter-47's.
+  plane-rover-47:
+    name: ArduPlane, QuadPlane and Rover 4.7 agent
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    env:
+      VEHICLES_47_TAG: Plane-4.7.3
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cached SITL binaries
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/sitl-vehicles-47
+          key: ardupilot-sitl-vehicles-${{ env.VEHICLES_47_TAG }}-ubuntu-22.04
+
+      - name: Build ArduPlane and Rover 4.7 SITL (only on a cache miss)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          pip3 install --user empy==3.3.4 future pexpect dronecan lxml pyserial
+          git clone --depth 1 --branch "$VEHICLES_47_TAG" https://github.com/ArduPilot/ardupilot.git /tmp/ardupilot
+          cd /tmp/ardupilot
+          git submodule update --init --recursive --depth 1 modules/waf modules/mavlink modules/DroneCAN modules/littlefs modules/lwip
+          ./waf configure --board sitl
+          ./waf plane rover
+          mkdir -p ~/sitl-vehicles-47
+          cp build/sitl/bin/arduplane build/sitl/bin/ardurover ~/sitl-vehicles-47/
+
+      - name: Save the SITL binaries
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/sitl-vehicles-47
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: sitl
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
+
+      # One SITL at a time (two cores).
+      - name: Test against SITL
+        run: |
+          export ARDUPILOT_SITL_PLANE="$HOME/sitl-vehicles-47/arduplane" ARDUPILOT_SITL_ROVER="$HOME/sitl-vehicles-47/ardurover"
+          cargo test -p mavcraft-agent --test ardupilot_sitl_agent plane_plan -- --nocapture --test-threads 1
+          cargo test -p mavcraft-agent --test ardupilot_sitl_agent rover_plan -- --nocapture
+
+  # Agent control on PX4 v1.18.0 SIH: the same archive the built-in simulator
+  # downloads (built and published by px4-sitl.yml), so nothing to build.
+  px4-agent-118:
+    name: PX4 1.18 agent
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: PX4 SITL archive
+        run: |
+          version=$(sed -n 's/^pub const VERSION: &str = "\(.*\)";/\1/p' crates/mavcraft-firmware/src/px4_sitl.rs)
+          # The app's own download folder (RELEASES): the archives are only
+          # published there, so forks download them from it too.
+          releases=$(sed -n 's/^pub const RELEASES: &str = "\(.*\)";/\1/p' crates/mavcraft-firmware/src/px4_sitl.rs)
+          test -n "$version" && test -n "$releases"
+          mkdir -p ~/px4-118
+          curl -fsSL "$releases/px4-sitl-$version/px4-sitl-$version-linux-x64.tar.gz" | tar xz -C ~/px4-118
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: sitl
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
+      - name: Test against SITL
+        run: PX4_SITL="$HOME/px4-118" cargo test -p mavcraft-agent --test px4_sitl_agent -- --nocapture
+
   # PX4's health and arming checks through its events (tests/px4_sitl_events.rs).
   # PX4 is built once per tag and cached (bin/ and etc/ only).
   px4-sih:
@@ -1025,7 +1111,7 @@ jobs:
   summary:
     name: SITL summary
     if: always() && (github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl')
-    needs: [copter, controls, payload, dronecan, follow-tracker, heli, sub, plane-rover, frames, landing, copter-47, px4-sih, msp, video, app-smoke]
+    needs: [copter, controls, payload, dronecan, follow-tracker, heli, sub, plane-rover, frames, landing, copter-47, plane-rover-47, px4-agent-118, px4-sih, msp, video, app-smoke]
     runs-on: ubuntu-22.04
     steps:
       - name: Results
@@ -1040,7 +1126,7 @@ jobs:
               "heli": "ArduCopter heli", "sub": "ArduSub",
               "plane-rover": "ArduPlane, QuadPlane and Rover", "frames": "Copter frames, Rover and boats",
               "landing": "Plane and QuadPlane landing",
-              "copter-47": "ArduCopter 4.7", "px4-sih": "PX4 SIH", "msp": "INAV and Betaflight (MSP)", "video": "Video sources (ffmpeg)", "app-smoke": "App UI smoke test",
+              "copter-47": "ArduCopter 4.7", "plane-rover-47": "ArduPlane, QuadPlane and Rover 4.7 agent", "px4-agent-118": "PX4 1.18 agent", "px4-sih": "PX4 SIH", "msp": "INAV and Betaflight (MSP)", "video": "Video sources (ffmpeg)", "app-smoke": "App UI smoke test",
           }
           icon = {"success": "✅", "failure": "❌", "cancelled": "⚪", "skipped": "⚪"}
           needs = json.loads(os.environ["NEEDS"])

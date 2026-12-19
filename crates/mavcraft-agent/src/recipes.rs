@@ -79,7 +79,7 @@ pub const RECIPES: &[RecipeSet] = &[
         firmware: Firmware::ArduPilot,
         class: VehicleClass::Plane,
         vtol: VtolMatch::No,
-        versions: &[(4, 6)],
+        versions: &[(4, 6), (4, 7)],
         intents: &[
             K::Takeoff,
             K::ReturnHome,
@@ -95,7 +95,7 @@ pub const RECIPES: &[RecipeSet] = &[
         firmware: Firmware::ArduPilot,
         class: VehicleClass::Plane,
         vtol: VtolMatch::Yes,
-        versions: &[(4, 6)],
+        versions: &[(4, 6), (4, 7)],
         intents: &[
             K::Takeoff,
             K::Land,
@@ -111,7 +111,7 @@ pub const RECIPES: &[RecipeSet] = &[
         firmware: Firmware::ArduPilot,
         class: VehicleClass::Rover,
         vtol: VtolMatch::Any,
-        versions: &[(4, 6)],
+        versions: &[(4, 6), (4, 7)],
         intents: &[K::ReturnHome, K::Hold, K::Goto, K::ChangeSpeed, K::Disarm],
         proofs: &["crates/mavcraft-agent/tests/ardupilot_sitl_agent.rs::rover_plan"],
     },
@@ -120,7 +120,7 @@ pub const RECIPES: &[RecipeSet] = &[
         firmware: Firmware::Px4,
         class: VehicleClass::Copter,
         vtol: VtolMatch::Any,
-        versions: &[(1, 16)],
+        versions: &[(1, 16), (1, 18)],
         intents: &[
             K::Takeoff,
             K::Land,

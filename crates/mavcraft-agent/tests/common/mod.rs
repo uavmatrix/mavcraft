@@ -122,6 +122,16 @@ pub fn fleet_of_kinds() -> Vec<(&'static str, Fingerprint)> {
             "ap-plane-4.6",
             fingerprint(ArduPilot, s, Plane, FIXED_WING, Some(0.0), Some("4.6.2")),
         ),
+        // The built-in simulator's Plane (4.7.4 beta, 19 Dec 2026).
+        (
+            "ap-plane-4.7",
+            fingerprint(ArduPilot, s, Plane, FIXED_WING, Some(0.0), Some("4.7.4")),
+        ),
+        // A development build: not proven, so no takeoff.
+        (
+            "ap-plane-4.8",
+            fingerprint(ArduPilot, s, Plane, FIXED_WING, Some(0.0), Some("4.8.0")),
+        ),
         (
             "ap-plane-qunknown",
             fingerprint(ArduPilot, s, Plane, FIXED_WING, None, Some("4.6.2")),
@@ -131,8 +141,16 @@ pub fn fleet_of_kinds() -> Vec<(&'static str, Fingerprint)> {
             fingerprint(ArduPilot, s, Plane, FIXED_WING, Some(1.0), Some("4.6.2")),
         ),
         (
+            "ap-quadplane-4.7",
+            fingerprint(ArduPilot, s, Plane, FIXED_WING, Some(1.0), Some("4.7.3")),
+        ),
+        (
             "ap-rover-4.6",
             fingerprint(ArduPilot, s, Rover, GROUND_ROVER, None, Some("4.6.2")),
+        ),
+        (
+            "ap-rover-4.7",
+            fingerprint(ArduPilot, s, Rover, GROUND_ROVER, None, Some("4.7.3")),
         ),
         (
             "ap-boat-4.6",
@@ -145,6 +163,11 @@ pub fn fleet_of_kinds() -> Vec<(&'static str, Fingerprint)> {
         (
             "px4-copter-1.16",
             fingerprint(Px4, s, Copter, QUAD, None, Some("1.16.0")),
+        ),
+        // The built-in simulator's PX4 (v1.18.0 SIH).
+        (
+            "px4-copter-1.18",
+            fingerprint(Px4, s, Copter, QUAD, None, Some("1.18.0")),
         ),
         (
             "px4-copter-1.15",

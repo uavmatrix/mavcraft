@@ -7,6 +7,9 @@
 //! * `plane_plan` / `quadplane_plan`: `ARDUPILOT_SITL_PLANE` = `arduplane`
 //! * `rover_plan`: `ARDUPILOT_SITL_ROVER` = `ardurover`
 //!
+//! All SITL runs them on ArduPilot 4.6 (jobs copter, plane-rover) and 4.7
+//! (copter-47, plane-rover-47): both are proven recipe versions.
+//!
 //! Each skips when its variable is not set.
 
 mod sitl;
