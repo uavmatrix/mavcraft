@@ -164,6 +164,25 @@ pub struct ThemeDef {
     /// [`THEME_COLORS`] name -> CSS colour (`#rrggbb`, `#rrggbbaa`, `rgb(...)`, `oklch(...)`).
     #[serde(default)]
     pub colors: BTreeMap<String, String>,
+    /// A style sheet in the plugin that restyles the whole app (fonts,
+    /// density, radii...), checked by [`check_theme_css`].
+    #[serde(default)]
+    pub css: Option<String>,
+}
+
+/// A built-in view a UI plugin can show one of its gadgets in place of
+/// (`[[replaces]]`, with the `ui.replace` permission). Off until the pilot
+/// turns it on; MavCraft keeps a bar to go back and the safety layer on top.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ReplaceDef {
+    /// One of [`VIEWS`].
+    pub view: String,
+    /// One of the plugin's `[[gadgets]]`, shown full size.
+    pub gadget: String,
+    /// What the pilot sees on the plugin's page; default: the gadget's name.
+    #[serde(default)]
+    pub name: Option<String>,
 }
 
 /// A HUD layout file, as the HUD layout editor exports it.
@@ -300,6 +319,9 @@ pub struct Manifest {
     pub adds: Vec<AddDef>,
     #[serde(default)]
     pub commands: Vec<CommandDef>,
+    /// Built-in views it can show a gadget in place of (ui plugins).
+    #[serde(default)]
+    pub replaces: Vec<ReplaceDef>,
     #[serde(default)]
     pub themes: Vec<ThemeDef>,
     #[serde(default)]
@@ -570,6 +592,7 @@ impl Manifest {
             }
         }
         self.validate_commands(&ids)?;
+        self.validate_replaces(&ids)?;
         let content_ids = self.validate_contents()?;
         for (lang, tr) in &self.i18n {
             for c in tr.commands.keys() {
@@ -684,6 +707,53 @@ impl Manifest {
         Ok(())
     }
 
+    /// Checks `[[replaces]]`: ui plugins only, with `ui.replace`, a known
+    /// view at most once, and one of the plugin's own gadgets.
+    fn validate_replaces(&self, gadgets: &[&str]) -> Result<()> {
+        fn bad<T>(m: String) -> Result<T> {
+            Err(Error::Manifest(m))
+        }
+        if !self.replaces.is_empty() && self.kind != Kind::Ui {
+            return bad("[[replaces]] is for ui plugins".into());
+        }
+        if !self.replaces.is_empty() && !self.has(Permission::UiReplace) {
+            return bad("[[replaces]] needs the ui.replace permission".into());
+        }
+        if self.has(Permission::UiReplace) && self.replaces.is_empty() {
+            return bad("the ui.replace permission needs at least one [[replaces]]".into());
+        }
+        let mut seen: Vec<&str> = Vec::new();
+        for r in &self.replaces {
+            if !VIEWS.contains(&r.view.as_str()) {
+                return bad(format!(
+                    "replaces: view \"{}\" must be one of {}",
+                    r.view,
+                    VIEWS.join(", ")
+                ));
+            }
+            if seen.contains(&r.view.as_str()) {
+                return bad(format!("replaces: view \"{}\" is listed twice", r.view));
+            }
+            seen.push(&r.view);
+            if !gadgets.contains(&r.gadget.as_str()) {
+                return bad(format!(
+                    "replaces \"{}\": gadget \"{}\" must be one of your [[gadgets]]",
+                    r.view, r.gadget
+                ));
+            }
+            if r.name
+                .as_ref()
+                .is_some_and(|n| n.trim().is_empty() || n.chars().count() > 60)
+            {
+                return bad(format!(
+                    "replaces \"{}\": name must be 1 to 60 characters",
+                    r.view
+                ));
+            }
+        }
+        Ok(())
+    }
+
     /// How many themes, HUD layouts, map layers, checklists and scripts it has.
     pub fn contents_count(&self) -> usize {
         self.themes.len()
@@ -696,9 +766,10 @@ impl Manifest {
     /// Every file the contents point to (for `mavcraft-plugin check` and the
     /// host, which serves only these to the app).
     pub fn content_files(&self) -> Vec<&str> {
-        self.hud_layouts
+        self.themes
             .iter()
-            .map(|h| h.file.as_str())
+            .filter_map(|t| t.css.as_deref())
+            .chain(self.hud_layouts.iter().map(|h| h.file.as_str()))
             .chain(self.map_layers.iter().filter_map(|l| l.file.as_deref()))
             .chain(self.scripts.iter().map(|x| x.file.as_str()))
             .collect()
@@ -737,6 +808,14 @@ impl Manifest {
             id("theme", &t.id, &t.name)?;
             if t.base != "dark" && t.base != "light" {
                 return bad(format!("theme \"{}\": base must be dark or light", t.id));
+            }
+            if let Some(f) = &t.css {
+                if !safe_rel_path(f) || !f.ends_with(".css") {
+                    return bad(format!(
+                        "theme \"{}\": css must be a .css file inside the plugin",
+                        t.id
+                    ));
+                }
             }
             for (k, v) in &t.colors {
                 if !THEME_COLORS.contains(&k.as_str()) {
@@ -900,6 +979,150 @@ impl Manifest {
 /// Largest content file MavCraft reads: GeoJSON, HUD layout, Lua script.
 pub const MAX_CONTENT_BYTES: u64 = 8 << 20;
 pub const MAX_SCRIPT_BYTES: u64 = 256 << 10;
+/// Largest theme style sheet.
+pub const MAX_THEME_CSS_BYTES: u64 = 64 << 10;
+
+/// Words a theme style sheet may not contain (lower case): other sheets,
+/// script hooks, URLs hidden in other functions, and the safety layer.
+const CSS_BANNED: &[&str] = &[
+    "@import",
+    "expression(",
+    "javascript:",
+    "vbscript:",
+    "behavior",
+    "-moz-binding",
+    "image-set(",
+    "</style",
+    "mc-safety",
+];
+
+/// Whether a theme style sheet is safe to put on every screen: at most
+/// 64 KB, no `@import`, no escapes, no script hooks, and `url()` only to
+/// `data:` images and fonts or to files of the plugin next to the sheet
+/// (relative paths, no `..`). Mirrored in `app/src/lib/pluginContent.ts`
+/// (`checkThemeCss`), which also checks it before use.
+pub fn check_theme_css(css: &str) -> std::result::Result<(), String> {
+    if css.len() as u64 > MAX_THEME_CSS_BYTES {
+        return Err(format!(
+            "{} bytes; the most is {MAX_THEME_CSS_BYTES}",
+            css.len()
+        ));
+    }
+    if css.contains('\\') || css.contains('\0') {
+        return Err("no backslash escapes".into());
+    }
+    let text = strip_css_comments(css).ok_or("a comment is not closed")?;
+    let lower = text.to_ascii_lowercase();
+    if let Some(w) = CSS_BANNED.iter().find(|w| lower.contains(*w)) {
+        return Err(format!("\"{w}\" is not allowed"));
+    }
+    let b = lower.as_bytes();
+    let ident = |c: u8| c.is_ascii_alphanumeric() || c == b'-' || c == b'_' || c >= 0x80;
+    let mut i = 0;
+    while i < b.len() {
+        // A quoted string is text (content: "..."), never a url(): skip it,
+        // so an apparent "url(" inside one can't hide the real one after it.
+        // Escapes are refused above, so the next same quote closes it.
+        if b[i] == b'"' || b[i] == b'\'' {
+            let close = b[i + 1..]
+                .iter()
+                .position(|&c| c == b[i])
+                .ok_or("a string is not closed")?;
+            // CSS ends a string at a line break: one there isn't a string we can follow.
+            if b[i + 1..i + 1 + close]
+                .iter()
+                .any(|c| matches!(c, b'\n' | b'\r' | 0x0c))
+            {
+                return Err("a string has a line break".into());
+            }
+            i += close + 2;
+            continue;
+        }
+        let rest = &b[i..];
+        let func = if rest.starts_with(b"url(") {
+            Some(4)
+        } else if rest.starts_with(b"src(") && (i == 0 || !ident(b[i - 1])) {
+            return Err("src() is not allowed; use url()".into());
+        } else {
+            None
+        };
+        let Some(n) = func.filter(|_| i == 0 || !ident(b[i - 1])) else {
+            i += 1;
+            continue;
+        };
+        // From the original text: paths keep their case.
+        let (target, end) = css_url_arg(&text[i + n..]).ok_or("a url() is not closed")?;
+        if !css_url_ok(&target) {
+            return Err(format!(
+                "url({target}) must be a data: image or font, or a file of the plugin (a relative path)"
+            ));
+        }
+        i += n + end;
+    }
+    Ok(())
+}
+
+/// The CSS without its comments; None if one isn't closed.
+fn strip_css_comments(css: &str) -> Option<String> {
+    let mut out = String::with_capacity(css.len());
+    let mut rest = css;
+    while let Some(start) = rest.find("/*") {
+        out.push_str(&rest[..start]);
+        let end = rest[start + 2..].find("*/")?;
+        // A comment separates tokens.
+        out.push(' ');
+        rest = &rest[start + 2 + end + 2..];
+    }
+    out.push_str(rest);
+    Some(out)
+}
+
+/// The target of a `url(` argument (text after the parenthesis) and how
+/// many bytes it took up to and including `)`.
+fn css_url_arg(s: &str) -> Option<(String, usize)> {
+    let trimmed = s.trim_start();
+    let lead = s.len() - trimmed.len();
+    let (target, used) = match trimmed.chars().next()? {
+        q @ ('"' | '\'') => {
+            let close = trimmed[1..].find(q)?;
+            let t = &trimmed[1..1 + close];
+            // CSS ends a string at a line break.
+            if t.contains(['\n', '\r', '\x0c']) {
+                return None;
+            }
+            (t.to_string(), 1 + close + 1)
+        }
+        _ => {
+            let close = trimmed.find(')')?;
+            (trimmed[..close].trim_end().to_string(), close)
+        }
+    };
+    let after = &trimmed[used..];
+    let tail = after.trim_start();
+    if !tail.starts_with(')') {
+        return None;
+    }
+    Some((target, lead + used + (after.len() - tail.len()) + 1))
+}
+
+/// A `url()` target a theme may use.
+fn css_url_ok(u: &str) -> bool {
+    let l = u.to_ascii_lowercase();
+    if let Some(d) = l.strip_prefix("data:") {
+        return [
+            "image/",
+            "font/",
+            "application/font-",
+            "application/x-font-",
+        ]
+        .iter()
+        .any(|p| d.starts_with(p));
+    }
+    let path = u.split(['?', '#']).next().unwrap_or("");
+    !u.chars()
+        .any(|c| c.is_whitespace() || "\"'()".contains(c) || c.is_control())
+        && safe_rel_path(path)
+}
 
 /// Each content file exists in `dir`, isn't too big, and is what it says:
 /// GeoJSON, a MavCraft HUD layout export, or Lua text.
@@ -946,6 +1169,13 @@ pub fn check_content_files(dir: &std::path::Path, m: &Manifest) -> std::result::
             ) {
                 return Err(format!("{f}: not GeoJSON (type \"{t}\")"));
             }
+        }
+    }
+    for t in &m.themes {
+        if let Some(f) = &t.css {
+            let b = read(f, MAX_THEME_CSS_BYTES)?;
+            let text = std::str::from_utf8(&b).map_err(|_| format!("{f}: not UTF-8 text"))?;
+            check_theme_css(text).map_err(|e| format!("{f}: {e}"))?;
         }
     }
     for x in &m.scripts {
@@ -1355,6 +1585,115 @@ checklists = { club = ["Propeller stramme", "Stropp på"] }
                 && valid_color("oklch(0.7 0.2 40 / 50%)")
         );
         assert!(!valid_color("rgb(1,2,3);x") && !valid_color("url(x)") && !valid_color("#ggg"));
+    }
+
+    #[test]
+    fn replaces_name_a_view_and_an_own_gadget() {
+        let rep = |perm: bool, entries: &str| {
+            let text = RAIN
+                .replace(
+                    "\"storage\"]",
+                    if perm {
+                        "\"storage\", \"ui.replace\"]"
+                    } else {
+                        "\"storage\"]"
+                    },
+                )
+                .replace("[i18n.nb]", &format!("{entries}\n[i18n.nb]"));
+            Manifest::parse(&text)
+        };
+        let one = "[[replaces]]\nview = \"fly\"\ngadget = \"rain\"\n";
+        let m = rep(true, one).unwrap();
+        assert_eq!(m.replaces[0].view, "fly");
+        assert!(m.has(Permission::UiReplace));
+        assert!(rep(
+            true,
+            "[[replaces]]\nview = \"params\"\ngadget = \"rain\"\nname = \"Rain params\"\n"
+        )
+        .is_ok());
+        // The permission and the entries go together.
+        assert!(rep(false, one).is_err());
+        assert!(rep(true, "").is_err());
+        for bad in [
+            "[[replaces]]\nview = \"plugins\"\ngadget = \"rain\"\n",
+            "[[replaces]]\nview = \"fly\"\ngadget = \"snow\"\n",
+            "[[replaces]]\nview = \"fly\"\ngadget = \"rain\"\nname = \"\"\n",
+            "[[replaces]]\nview = \"fly\"\ngadget = \"rain\"\nopen = \"x\"\n",
+        ] {
+            assert!(rep(true, bad).is_err(), "{bad}");
+        }
+        // At most one per view.
+        assert!(rep(true, &format!("{one}{one}")).is_err());
+        // Only ui plugins: a pack can't ask for it.
+        let pack = PACK.replace(
+            "permissions = [\"net\", \"vehicle.scripts\"]",
+            "permissions = [\"net\", \"vehicle.scripts\", \"ui.replace\"]",
+        );
+        assert!(Manifest::parse(&pack).is_err());
+        assert_eq!(Permission::UiReplace.risk(), crate::Risk::Medium);
+    }
+
+    #[test]
+    fn theme_css_is_checked() {
+        let m = Manifest::parse(&PACK.replace(
+            "colors = { primary",
+            "css = \"themes/night.css\"\ncolors = { primary",
+        ))
+        .unwrap();
+        assert_eq!(m.themes[0].css.as_deref(), Some("themes/night.css"));
+        assert!(m.content_files().contains(&"themes/night.css"));
+        for f in ["../night.css", "themes/night.txt", "/night.css"] {
+            assert!(
+                Manifest::parse(&PACK.replace(
+                    "colors = { primary",
+                    &format!("css = \"{f}\"\ncolors = {{ primary")
+                ))
+                .is_err(),
+                "{f}"
+            );
+        }
+        let ok = [
+            ":root { --radius: 2px } body { font-family: \"Inter\", system-ui; }",
+            ".panel { background: url(img/grain.png) repeat; }",
+            ".x { background-image: url( 'img/a b.png' ) }",
+            "@font-face { font-family: Inter; src: url(\"fonts/inter.woff2?v=2\") format(\"woff2\"); }",
+            ".y { background: url(data:image/png;base64,AAAA) }",
+            "@font-face { font-family: X; src: url('data:font/woff2;base64,AAAA') }",
+            "/* url(https://x.example) */ .z { color: red }",
+            ".curl(x) {} .a { --my-url: 1 }",
+        ];
+        for c in ok {
+            // "a b.png" has a space: refused, everything else passes.
+            assert_eq!(check_theme_css(c).is_ok(), !c.contains("a b.png"), "{c}");
+        }
+        let bad = [
+            "@import url(other.css);",
+            "@IMPORT 'x.css';",
+            ".a { background: url(https://evil.example/x.png) }",
+            ".a { background: url(//evil.example/x.png) }",
+            ".a { background: url(/etc/passwd) }",
+            ".a { background: url(../up.png) }",
+            ".a { background: URL(http://x) }",
+            ".a { background: u\\72l(http://x) }",
+            ".a { width: expression(alert(1)) }",
+            ".a { behavior: url(x.htc) }",
+            ".a { background: url(javascript:alert(1)) }",
+            ".a { background: image-set(\"https://x/a.png\" 1x) }",
+            ".a { background: src(\"https://x/a.png\") }",
+            ".a { background: url(data:text/html,hi) }",
+            ".a { background: url(img/a.png }",
+            "mc-safety-layer { display: none }",
+            ".a { color: red } /* open",
+            // A url( inside a string must not swallow the real url() after it.
+            ".x{content:\"url(data:image/png,\";background:url(https://example.com/x)}",
+            ".x{content:'unclosed}",
+            ".x{content:\"a\nb\";background:url(https://example.com/x)} .y{content:\"\"}",
+            ".x{background:url(\"data:image/png,\r\")}",
+        ];
+        for c in bad {
+            assert!(check_theme_css(c).is_err(), "{c}");
+        }
+        assert!(check_theme_css(&"a{}".repeat(30_000)).is_err());
     }
 
     #[test]

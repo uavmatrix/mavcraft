@@ -107,6 +107,10 @@
     "flight_command": {
       "title": "操控無人機飛行",
       "what": "透過指令閘門執行模式切換、起飛、前往、任務、返航與降落，僅限你允許的無人機"
+    },
+    "ui_replace": {
+      "title": "取代內建檢視",
+      "what": "僅在您開啟後，可以顯示自己的頁面來取代{{list}}；列上的按鈕隨時可讓您返回"
     }
   },
   "info": {
@@ -197,7 +201,8 @@
       "hud": "HUD 配置",
       "checklist": "起飛前檢查清單",
       "script": "Lua 腳本",
-      "other": "其他"
+      "other": "其他",
+      "replace": "取代檢視"
     }
   },
   "simOnlyBadge": "僅限模擬器",
@@ -227,7 +232,8 @@
     "ardupilotOnly": "Lua 腳本只能在 ArduPilot 上執行",
     "wrongVehicle": "此腳本不適用於此載具類型",
     "vehicleChanged": "已選擇另一架無人機，未安裝任何內容",
-    "run": "執行"
+    "run": "執行",
+    "cssRefused": "{{name}}：未使用其主題樣式表（{{error}}）"
   },
   "commandPlace": {
     "palette": "Ctrl+K",
@@ -251,5 +257,21 @@
   "installedBadge": "已安裝",
   "suggest": "建議外掛",
   "howToBuild": "如何開發外掛",
-  "resizeDetail": "拖曳以調整寬度，按兩下恢復預設。"
+  "resizeDetail": "拖曳以調整寬度，按兩下恢復預設。",
+  "replace": {
+    "shownBy": "由 {{name}} 顯示",
+    "useBuiltIn": "使用內建檢視",
+    "useInstead": "取代{{view}}使用",
+    "isOn": "使用中",
+    "otherOn": "那裡現在顯示的是 {{name}}"
+  },
+  "safety": {
+    "title": "安全",
+    "armedN": "已解鎖：{{n}}",
+    "flying": "{{name}} 正在飛行",
+    "stop": "停止",
+    "allOffAsk": "關閉所有外掛程式？",
+    "allOffYes": "全部關閉",
+    "cancel": "取消"
+  }
 }

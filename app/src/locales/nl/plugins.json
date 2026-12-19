@@ -107,6 +107,10 @@
     "flight_command": {
       "title": "De drone vliegen",
       "what": "modi, opstijgen, naar, missies, terugkeren en landen, via de commandopoort, alleen op drones die je toestaat"
+    },
+    "ui_replace": {
+      "title": "Ingebouwde weergaven vervangen",
+      "what": "kan een eigen pagina tonen in plaats van {{list}}, pas als u dat aanzet; een balk brengt u altijd terug"
     }
   },
   "info": {
@@ -197,7 +201,8 @@
       "hud": "HUD-indeling",
       "checklist": "Preflight-checklist",
       "script": "Lua-script",
-      "other": "Overig"
+      "other": "Overig",
+      "replace": "Vervangt een weergave"
     }
   },
   "simOnlyBadge": "Alleen simulators",
@@ -227,7 +232,8 @@
     "ardupilotOnly": "Lua-scripts draaien alleen op ArduPilot",
     "wrongVehicle": "Dit script is niet voor dit voertuigtype",
     "vehicleChanged": "Er is een andere drone gekozen; er is niets geïnstalleerd",
-    "run": "Uitvoeren"
+    "run": "Uitvoeren",
+    "cssRefused": "{{name}}: het stijlblad van het thema is niet gebruikt ({{error}})"
   },
   "commandPlace": {
     "palette": "Ctrl+K",
@@ -254,5 +260,21 @@
   "installedBadge": "Geïnstalleerd",
   "suggest": "Plugin voorstellen",
   "howToBuild": "Zo maak je er een",
-  "resizeDetail": "Sleep om de breedte te wijzigen. Dubbelklik zet terug."
+  "resizeDetail": "Sleep om de breedte te wijzigen. Dubbelklik zet terug.",
+  "replace": {
+    "shownBy": "Getoond door {{name}}",
+    "useBuiltIn": "Ingebouwde weergave gebruiken",
+    "useInstead": "Gebruiken in plaats van {{view}}",
+    "isOn": "in gebruik",
+    "otherOn": "Daar wordt nu {{name}} getoond"
+  },
+  "safety": {
+    "title": "Veiligheid",
+    "armedN": "{{n}} gewapend",
+    "flying": "{{name}} vliegt",
+    "stop": "Stoppen",
+    "allOffAsk": "Alle plug-ins uitzetten?",
+    "allOffYes": "Alles uit",
+    "cancel": "Annuleren"
+  }
 }

@@ -107,6 +107,10 @@
     "flight_command": {
       "title": "Terbangkan drone",
       "what": "mod, berlepas, pergi ke, misi, pulang dan mendarat, melalui get arahan, hanya pada drone yang dibenarkan"
+    },
+    "ui_replace": {
+      "title": "Gantikan paparan terbina dalam",
+      "what": "boleh menunjukkan halamannya sendiri sebagai ganti {{list}}, hanya selepas anda menghidupkannya; satu bar sentiasa membawa anda kembali"
     }
   },
   "info": {
@@ -197,7 +201,8 @@
       "hud": "Susun atur HUD",
       "checklist": "Senarai semak pra-penerbangan",
       "script": "Skrip Lua",
-      "other": "Lain-lain"
+      "other": "Lain-lain",
+      "replace": "Menggantikan paparan"
     }
   },
   "simOnlyBadge": "Simulator sahaja",
@@ -227,7 +232,8 @@
     "ardupilotOnly": "Skrip Lua hanya berjalan pada ArduPilot",
     "wrongVehicle": "Skrip ini bukan untuk jenis kenderaan ini",
     "vehicleChanged": "Drone lain telah dipilih; tiada apa-apa dipasang",
-    "run": "Jalankan"
+    "run": "Jalankan",
+    "cssRefused": "{{name}}: helaian gaya temanya tidak digunakan ({{error}})"
   },
   "commandPlace": {
     "palette": "Ctrl+K",
@@ -251,5 +257,21 @@
   "installedBadge": "Dipasang",
   "suggest": "Cadangkan pemalam",
   "howToBuild": "Cara membinanya",
-  "resizeDetail": "Seret untuk mengubah saiz. Klik dua kali untuk set semula."
+  "resizeDetail": "Seret untuk mengubah saiz. Klik dua kali untuk set semula.",
+  "replace": {
+    "shownBy": "Ditunjukkan oleh {{name}}",
+    "useBuiltIn": "Guna paparan terbina dalam",
+    "useInstead": "Guna sebagai ganti {{view}}",
+    "isOn": "digunakan",
+    "otherOn": "{{name}} ditunjukkan di sana sekarang"
+  },
+  "safety": {
+    "title": "Keselamatan",
+    "armedN": "{{n}} di-arm",
+    "flying": "{{name}} sedang menerbangkan",
+    "stop": "Henti",
+    "allOffAsk": "Matikan semua plugin?",
+    "allOffYes": "Matikan semua",
+    "cancel": "Batal"
+  }
 }

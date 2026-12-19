@@ -107,6 +107,10 @@
     "flight_command": {
       "title": "操控无人机飞行",
       "what": "通过指令闸门执行模式切换、起飞、前往、任务、返航和降落，仅限你允许的无人机"
+    },
+    "ui_replace": {
+      "title": "替换内置视图",
+      "what": "仅在您开启后，可以显示自己的页面来代替{{list}}；顶部栏始终可以让您返回"
     }
   },
   "info": {
@@ -197,7 +201,8 @@
       "hud": "HUD 布局",
       "checklist": "起飞前检查单",
       "script": "Lua 脚本",
-      "other": "其他"
+      "other": "其他",
+      "replace": "替换视图"
     }
   },
   "simOnlyBadge": "仅限模拟器",
@@ -227,7 +232,8 @@
     "ardupilotOnly": "Lua 脚本只能在 ArduPilot 上运行",
     "wrongVehicle": "此脚本不适用于该载具类型",
     "vehicleChanged": "已选择另一架无人机，未安装任何内容",
-    "run": "运行"
+    "run": "运行",
+    "cssRefused": "{{name}}：未使用其主题样式表（{{error}}）"
   },
   "commandPlace": {
     "palette": "Ctrl+K",
@@ -251,5 +257,21 @@
   "installedBadge": "已安装",
   "suggest": "建议插件",
   "howToBuild": "如何开发插件",
-  "resizeDetail": "拖动以调整宽度，双击恢复默认。"
+  "resizeDetail": "拖动以调整宽度，双击恢复默认。",
+  "replace": {
+    "shownBy": "由 {{name}} 显示",
+    "useBuiltIn": "使用内置视图",
+    "useInstead": "代替{{view}}使用",
+    "isOn": "使用中",
+    "otherOn": "那里现在显示的是 {{name}}"
+  },
+  "safety": {
+    "title": "安全",
+    "armedN": "已解锁：{{n}}",
+    "flying": "{{name}} 正在飞行",
+    "stop": "停止",
+    "allOffAsk": "关闭所有插件？",
+    "allOffYes": "全部关闭",
+    "cancel": "取消"
+  }
 }

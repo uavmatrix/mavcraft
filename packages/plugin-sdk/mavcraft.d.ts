@@ -6,6 +6,13 @@ export interface PluginInfo {
   gadget: { id: string; instance: string; config: unknown } | null;
   /** True on the plugin's service page (`service` in plugin.toml): no window, runs while the plugin is on. */
   service: boolean;
+  /**
+   * Set when the gadget is shown full size in place of a built-in view
+   * (`[[replaces]]` in plugin.toml, with the `ui.replace` permission); the
+   * page URL also has `?view=<view>`. MavCraft draws a bar above it and its
+   * safety layer over it.
+   */
+  view: "fly" | "plan" | "setup" | "params" | "tools" | null;
   /** MavCraft's language code ("en", "nb", "de" ...). */
   lang: string;
   look: { theme: "dark" | "light"; vars: Record<string, string> };
@@ -64,4 +71,21 @@ declare global {
   interface Window {
     mavcraft: MavCraft;
   }
+}
+
+/** plugin.toml `[[replaces]]`: a built-in view one of your gadgets can stand in for. */
+export interface ReplaceDef {
+  view: "fly" | "plan" | "setup" | "params" | "tools";
+  /** One of your `[[gadgets]]`. */
+  gadget: string;
+  name?: string;
+}
+/** plugin.toml `[[themes]]`: colours, and optionally a style sheet for the whole app. */
+export interface ThemeDef {
+  id: string;
+  name: string;
+  base: "dark" | "light";
+  colors?: Record<string, string>;
+  /** A .css file in the plugin (at most 64 KB; no @import, no escapes; url() only to data: images and fonts or your own files). */
+  css?: string;
 }

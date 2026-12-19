@@ -667,6 +667,10 @@ export interface Toast {
   title?: string;
   /** The card's texts in arrival order; one that stops repeating drops out. */
   lines?: ToastLine[];
+  /** Last seen, ms (a repeat refreshes it in place). */
+  at?: number;
+  /** Its producer marked it a safety alarm (link lost, battery, alert rules), whatever its severity or words. */
+  alarm?: boolean;
 }
 
 /** One text inside a grouped pop-up. */
@@ -951,9 +955,9 @@ export const useApp = create<AppStore>((set, get) => ({
       const at = old.findIndex((l) => l.raw === raw);
       const lines = at >= 0 ? old.map((l, i) => (i === at ? line : l)) : [...old, line];
       const worst = Math.min(...lines.map((l) => l.severity));
-      next = { id, kind: KIND_OF(worst), text: g.title || g.line, count: (same?.count ?? 0) + 1, item, raw, sysid, severity: worst, group: g.key, title: g.title, lines, ...(o?.source === "autopilot" ? { autopilot: true } : {}) };
+      next = { id, kind: KIND_OF(worst), text: g.title || g.line, count: (same?.count ?? 0) + 1, item, raw, sysid, severity: worst, group: g.key, title: g.title, lines, at: now, ...(o?.source === "autopilot" ? { autopilot: true } : {}), ...(o?.alarm || same?.alarm ? { alarm: true } : {}) };
     } else {
-      next = { id, kind, text, count: same ? same.count + 1 : 1, item: item ?? same?.item, raw, sysid, severity, ...(o?.source === "autopilot" ? { autopilot: true } : {}) };
+      next = { id, kind, text, count: same ? same.count + 1 : 1, item: item ?? same?.item, raw, sysid, severity, at: Date.now(), ...(o?.source === "autopilot" ? { autopilot: true } : {}), ...(o?.alarm ? { alarm: true } : {}) };
     }
     // A group that gains a text or gets worse comes to the front of the stack again
     // (a repeat keeps its place, so the stack doesn't shuffle every 30 s).

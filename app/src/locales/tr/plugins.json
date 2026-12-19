@@ -107,6 +107,10 @@
     "flight_command": {
       "title": "Dronu uçur",
       "what": "modlar, kalkış, git, görevler, geri dönüş ve iniş komut kapısı üzerinden, yalnızca izin verdiğiniz dronlarda"
+    },
+    "ui_replace": {
+      "title": "Yerleşik görünümleri değiştir",
+      "what": "{{list}} yerine kendi sayfasını gösterebilir, yalnızca siz açtıktan sonra; bir çubuk sizi her zaman geri götürür"
     }
   },
   "info": {
@@ -197,7 +201,8 @@
       "hud": "HUD düzeni",
       "checklist": "Uçuş öncesi kontrol listesi",
       "script": "Lua betiği",
-      "other": "Diğer"
+      "other": "Diğer",
+      "replace": "Bir görünümü değiştirir"
     }
   },
   "simOnlyBadge": "Yalnızca simülatörler",
@@ -227,7 +232,8 @@
     "ardupilotOnly": "Lua betikleri yalnızca ArduPilot'ta çalışır",
     "wrongVehicle": "Bu betik bu araç türü için değil",
     "vehicleChanged": "Başka bir dron seçildi; hiçbir şey kurulmadı",
-    "run": "Çalıştır"
+    "run": "Çalıştır",
+    "cssRefused": "{{name}}: tema stil sayfası kullanılmadı ({{error}})"
   },
   "commandPlace": {
     "palette": "Ctrl+K",
@@ -254,5 +260,21 @@
   "installedBadge": "Yüklü",
   "suggest": "Eklenti öner",
   "howToBuild": "Nasıl yapılır",
-  "resizeDetail": "Boyutlandırmak için sürükleyin. Çift tıklama sıfırlar."
+  "resizeDetail": "Boyutlandırmak için sürükleyin. Çift tıklama sıfırlar.",
+  "replace": {
+    "shownBy": "{{name}} tarafından gösteriliyor",
+    "useBuiltIn": "Yerleşik görünümü kullan",
+    "useInstead": "{{view}} yerine kullan",
+    "isOn": "kullanımda",
+    "otherOn": "Şu an orada {{name}} gösteriliyor"
+  },
+  "safety": {
+    "title": "Güvenlik",
+    "armedN": "{{n}} arm edildi",
+    "flying": "{{name}} uçuruyor",
+    "stop": "Durdur",
+    "allOffAsk": "Tüm eklentiler kapatılsın mı?",
+    "allOffYes": "Tümünü kapat",
+    "cancel": "İptal"
+  }
 }

@@ -64,7 +64,7 @@ export function SourceBadge({ l }: { l: Listing }) {
 /** One permission in plain words, with what it is limited to. */
 export function PermLine({ p, m, isNew }: { p: Permission; m: Manifest; isNew?: boolean }) {
   const { t } = useTranslation();
-  const extra = p === "net" ? m.net.domains.join(", ") : p === "gadget" ? m.gadgets.map((g) => g.name).join(", ") : "";
+  const extra = p === "net" ? m.net.domains.join(", ") : p === "gadget" ? m.gadgets.map((g) => g.name).join(", ") : p === "ui.replace" ? (m.replaces ?? []).map((r) => t(`nav.${r.view}`)).join(", ") : "";
   return (
     <div className="flex items-start gap-2 text-[11.5px] leading-snug" data-perm={p}>
       <i className={`mt-1 w-2 h-2 rounded-full shrink-0 ${RISK_DOT[RISK[p]]}`} />

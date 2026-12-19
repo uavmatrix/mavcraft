@@ -107,6 +107,10 @@
     "flight_command": {
       "title": "Flyg drönaren",
       "what": "lägen, start, flyg till, uppdrag, återvändo och landning, via kommandoporten, bara på drönare du tillåter"
+    },
+    "ui_replace": {
+      "title": "Ersätta inbyggda vyer",
+      "what": "kan visa en egen sida i stället för {{list}}, först när du slår på det; en list tar dig alltid tillbaka"
     }
   },
   "info": {
@@ -197,7 +201,8 @@
       "hud": "HUD-layout",
       "checklist": "Förflygningschecklista",
       "script": "Lua-skript",
-      "other": "Övrigt"
+      "other": "Övrigt",
+      "replace": "Ersätter en vy"
     }
   },
   "simOnlyBadge": "Bara simulatorer",
@@ -227,7 +232,8 @@
     "ardupilotOnly": "Lua-skript körs bara på ArduPilot",
     "wrongVehicle": "Det här skriptet är inte gjort för den här fordonstypen",
     "vehicleChanged": "En annan drönare valdes; inget installerades",
-    "run": "Kör"
+    "run": "Kör",
+    "cssRefused": "{{name}}: temats stilmall användes inte ({{error}})"
   },
   "commandPlace": {
     "palette": "Ctrl+K",
@@ -254,5 +260,21 @@
   "installedBadge": "Installerad",
   "suggest": "Föreslå ett tillägg",
   "howToBuild": "Så bygger du ett",
-  "resizeDetail": "Dra för att ändra storlek. Dubbelklicka för att återställa."
+  "resizeDetail": "Dra för att ändra storlek. Dubbelklicka för att återställa.",
+  "replace": {
+    "shownBy": "Visas av {{name}}",
+    "useBuiltIn": "Använd inbyggd vy",
+    "useInstead": "Använd i stället för {{view}}",
+    "isOn": "används",
+    "otherOn": "{{name}} visas där nu"
+  },
+  "safety": {
+    "title": "Säkerhet",
+    "armedN": "{{n}} armerade",
+    "flying": "{{name}} flyger",
+    "stop": "Stoppa",
+    "allOffAsk": "Stänga av alla tillägg?",
+    "allOffYes": "Stäng av alla",
+    "cancel": "Avbryt"
+  }
 }

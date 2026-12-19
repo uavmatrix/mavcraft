@@ -48,7 +48,7 @@ describe("plugin themes", () => {
 
   it("applies only while the plugin runs, and only known, valid colours", () => {
     const m = pack();
-    expect(pluginTheme(`${m.id}/night`, state([installed(m)]))).toEqual({ base: "dark", colors: { primary: "#ff0000" } });
+    expect(pluginTheme(`${m.id}/night`, state([installed(m)]))).toMatchObject({ base: "dark", colors: { primary: "#ff0000" }, css: null });
     expect(pluginTheme(`${m.id}/night`, state([installed(m, { runs: false })]))).toBeNull();
     expect(pluginTheme(`${m.id}/other`, state([installed(m)]))).toBeNull();
     expect(pluginTheme(null, state([installed(m)]))).toBeNull();

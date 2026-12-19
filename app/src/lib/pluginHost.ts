@@ -59,6 +59,8 @@ export interface FrameCtx {
   /** The plugin's service page (no window), which gets its commands first. */
   service?: boolean;
   gadget: { id: string; instance: string } | null;
+  /** The built-in view this gadget is shown in place of (`[[replaces]]`). */
+  view?: string;
   /** The gadget's own settings, and how to save them. */
   getConfig?: () => unknown;
   setConfig?: (v: unknown) => void;
@@ -180,6 +182,7 @@ async function handle(f: Frame, call: string, args: Record<string, unknown> | nu
         plugin: { id: m.id, name: pluginName(m), version: m.version },
         gadget: f.ctx.gadget ? { ...f.ctx.gadget, config: f.ctx.getConfig?.() ?? {} } : null,
         service: !!f.ctx.service,
+        view: f.ctx.view ?? null,
         lang: i18n.language,
         look: look(),
         // The prefs store also holds its setters, which can't be posted: the data only.

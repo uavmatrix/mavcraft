@@ -107,6 +107,10 @@
     "flight_command": {
       "title": "Lennätä dronea",
       "what": "tilat, lentoonlähtö, mene kohteeseen, tehtävät, paluu ja lasku komentoportin kautta, vain sallituilla dronilla"
+    },
+    "ui_replace": {
+      "title": "Korvaa sisäänrakennettuja näkymiä",
+      "what": "voi näyttää oman sivunsa näkymän {{list}} sijaan vasta kun kytket sen päälle; palkki vie aina takaisin"
     }
   },
   "info": {
@@ -197,7 +201,8 @@
       "hud": "HUD-asettelu",
       "checklist": "Lentoonlähtötarkistuslista",
       "script": "Lua-skripti",
-      "other": "Muu"
+      "other": "Muu",
+      "replace": "Korvaa näkymän"
     }
   },
   "simOnlyBadge": "Vain simulaattorit",
@@ -227,7 +232,8 @@
     "ardupilotOnly": "Lua-skriptit toimivat vain ArduPilotissa",
     "wrongVehicle": "Tätä skriptiä ei ole tehty tälle kulkuneuvotyypille",
     "vehicleChanged": "Toinen drone valittiin; mitään ei asennettu",
-    "run": "Suorita"
+    "run": "Suorita",
+    "cssRefused": "{{name}}: teeman tyylitiedostoa ei käytetty ({{error}})"
   },
   "commandPlace": {
     "palette": "Ctrl+K",
@@ -254,5 +260,21 @@
   "installedBadge": "Asennettu",
   "suggest": "Ehdota laajennusta",
   "howToBuild": "Näin teet oman",
-  "resizeDetail": "Muuta kokoa vetämällä. Kaksoisnapsautus palauttaa."
+  "resizeDetail": "Muuta kokoa vetämällä. Kaksoisnapsautus palauttaa.",
+  "replace": {
+    "shownBy": "Näyttää: {{name}}",
+    "useBuiltIn": "Käytä sisäänrakennettua näkymää",
+    "useInstead": "Käytä näkymän {{view}} sijaan",
+    "isOn": "käytössä",
+    "otherOn": "Siellä näkyy nyt {{name}}"
+  },
+  "safety": {
+    "title": "Turvallisuus",
+    "armedN": "Viritetty: {{n}}",
+    "flying": "{{name}} lentää",
+    "stop": "Pysäytä",
+    "allOffAsk": "Poistetaanko kaikki laajennukset käytöstä?",
+    "allOffYes": "Kaikki pois",
+    "cancel": "Peruuta"
+  }
 }

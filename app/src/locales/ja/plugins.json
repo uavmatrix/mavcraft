@@ -107,6 +107,10 @@
     "flight_command": {
       "title": "ドローンの飛行",
       "what": "モード、離陸、移動、ミッション、帰還、着陸をコマンドゲート経由で行います。許可したドローンのみ"
+    },
+    "ui_replace": {
+      "title": "組み込みビューを置き換える",
+      "what": "有効にした場合のみ、{{list}} の代わりに独自のページを表示できます。バーからいつでも戻れます"
     }
   },
   "info": {
@@ -197,7 +201,8 @@
       "hud": "HUD レイアウト",
       "checklist": "事前チェックリスト",
       "script": "Lua スクリプト",
-      "other": "その他"
+      "other": "その他",
+      "replace": "ビューを置き換え"
     }
   },
   "simOnlyBadge": "シミュレーターのみ",
@@ -227,7 +232,8 @@
     "ardupilotOnly": "Lua スクリプトは ArduPilot でのみ動作します",
     "wrongVehicle": "このスクリプトはこの機体タイプ向けではありません",
     "vehicleChanged": "別のドローンが選ばれたため、何もインストールしていません",
-    "run": "実行"
+    "run": "実行",
+    "cssRefused": "{{name}}: テーマのスタイルシートは使用されませんでした（{{error}}）"
   },
   "commandPlace": {
     "palette": "Ctrl+K",
@@ -251,5 +257,21 @@
   "installedBadge": "インストール済み",
   "suggest": "プラグインを提案",
   "howToBuild": "作り方",
-  "resizeDetail": "ドラッグでサイズ変更。ダブルクリックで元に戻ります。"
+  "resizeDetail": "ドラッグでサイズ変更。ダブルクリックで元に戻ります。",
+  "replace": {
+    "shownBy": "{{name}} が表示中",
+    "useBuiltIn": "組み込みビューを使う",
+    "useInstead": "{{view}} の代わりに使う",
+    "isOn": "使用中",
+    "otherOn": "現在そこには {{name}} が表示されています"
+  },
+  "safety": {
+    "title": "安全",
+    "armedN": "アーム中: {{n}}",
+    "flying": "{{name}} が飛行中",
+    "stop": "停止",
+    "allOffAsk": "すべてのプラグインをオフにしますか？",
+    "allOffYes": "すべてオフ",
+    "cancel": "キャンセル"
+  }
 }

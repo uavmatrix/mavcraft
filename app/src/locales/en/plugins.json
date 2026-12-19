@@ -107,6 +107,10 @@
     "flight_command": {
       "title": "Fly the drone",
       "what": "modes, take off, go to, missions, return and land, through the command gate, only on drones you allow"
+    },
+    "ui_replace": {
+      "title": "Replace built-in views",
+      "what": "can show its own page instead of {{list}}, only after you turn it on; a bar always takes you back"
     }
   },
   "info": {
@@ -197,7 +201,8 @@
       "hud": "HUD layout",
       "checklist": "Preflight checklist",
       "script": "Lua script",
-      "other": "Other"
+      "other": "Other",
+      "replace": "Replaces a view"
     }
   },
   "simOnlyBadge": "Simulators only",
@@ -227,7 +232,8 @@
     "ardupilotOnly": "Lua scripts run on ArduPilot only",
     "wrongVehicle": "This script isn't made for this vehicle type",
     "vehicleChanged": "Another drone was picked; nothing was installed",
-    "run": "Run"
+    "run": "Run",
+    "cssRefused": "{{name}}: its theme style sheet was not used ({{error}})"
   },
   "commandPlace": {
     "palette": "Ctrl+K",
@@ -254,5 +260,21 @@
   "installedBadge": "Installed",
   "suggest": "Suggest a plugin",
   "howToBuild": "How to build one",
-  "resizeDetail": "Drag to resize. Double-click resets."
+  "resizeDetail": "Drag to resize. Double-click resets.",
+  "replace": {
+    "shownBy": "Shown by {{name}}",
+    "useBuiltIn": "Use built-in view",
+    "useInstead": "Use instead of {{view}}",
+    "isOn": "in use",
+    "otherOn": "{{name}} is shown there now"
+  },
+  "safety": {
+    "title": "Safety",
+    "armedN": "{{n}} armed",
+    "flying": "{{name}} is flying",
+    "stop": "Stop",
+    "allOffAsk": "Turn every plugin off?",
+    "allOffYes": "Turn all off",
+    "cancel": "Cancel"
+  }
 }

@@ -17,7 +17,7 @@ import { watchArmed } from "../lib/armedWatch";
 import { POPOUT } from "../lib/popout";
 import { useApp } from "../lib/store";
 import { usePlugins } from "../lib/plugins";
-import { applyThemeColors, pluginTheme } from "../lib/pluginContent";
+import { syncPluginLook } from "../lib/pluginContent";
 import { overlayOpen } from "../lib/windowBridge";
 import { keyAction, swallowsKey, type KeyAction } from "../lib/windowKeys";
 import { ShortcutsDialog } from "./ShortcutsDialog";
@@ -77,8 +77,12 @@ export function useTheme() {
   const plugin = usePlugins((s) => s.state);
   useEffect(() => {
     document.documentElement.classList.toggle("dark", theme === "dark");
-    applyThemeColors(pluginTheme(key, plugin)?.colors ?? {});
-  }, [theme, key, plugin]);
+  }, [theme]);
+  // Its colours and style sheet: the main window decides and saves them, every
+  // window shows the saved look (lib/themeBoot.ts, before the first paint too).
+  useEffect(() => {
+    if (!POPOUT) void syncPluginLook(key, plugin);
+  }, [key, plugin]);
 }
 
 /** Toggle (or set) true full screen for this window. */

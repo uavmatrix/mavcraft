@@ -9,7 +9,9 @@ import { inTauri } from "./core";
 import { useApp } from "./store";
 import { invoke } from "./vehicleInvoke";
 import { shownVehicle } from "./shownVehicle";
-import { anyArmed, checklistItems, pluginVehicleKind, loadContent, runningManifests, usePlugins, type ChecklistDef, type HudLayoutDef, type Manifest, type MapLayerDef, type PluginsState, type ScriptDef, type ThemeDef } from "./plugins";
+import i18n from "../i18n";
+import { applyThemeColors as applyColors, readLook, saveLook, type SavedLook } from "./themeBoot";
+import { anyArmed, checklistItems, pluginName, pluginVehicleKind, loadContent, runningManifests, usePlugins, type ChecklistDef, type HudLayoutDef, type Manifest, type MapLayerDef, type PluginsState, type ScriptDef, type ThemeDef } from "./plugins";
 import { currentHudVehicle, layoutFromFile, saveLayout, type HudVehicle } from "./hudLayout";
 import { PROFILES, itemsFor, setItems, type ChecklistItem, type Profile } from "./preflight";
 
@@ -27,17 +29,195 @@ export function validColor(v: string): boolean {
 
 export const themeKey = (m: Manifest, t: ThemeDef) => `${m.id}/${t.id}`;
 
-/** The plugin theme `key` ("plugin/theme") while its plugin runs, its colours checked; else null. */
-export function pluginTheme(key: string | null | undefined, st: PluginsState | null = usePlugins.getState().state): { base: "dark" | "light"; colors: Record<string, string> } | null {
-  if (!key) return null;
+export interface PluginThemeLook {
+  base: "dark" | "light";
+  colors: Record<string, string>;
+  /** Its style sheet file, if it has one. */
+  css: string | null;
+  m: Manifest;
+  /** Changes with every install, update or roll back of the plugin. */
+  ver: string;
+}
+
+/** The plugin theme `key` ("plugin/theme") while its plugin runs, its colours checked; else null (and always in safe start). */
+export function pluginTheme(key: string | null | undefined, st: PluginsState | null = usePlugins.getState().state): PluginThemeLook | null {
+  if (!key || st?.safe) return null;
   const [pid, tid] = key.split("/");
-  const def = runningManifests(st)
-    .find((m) => m.id === pid)
-    ?.themes?.find((t) => t.id === tid);
-  if (!def) return null;
+  const m = runningManifests(st).find((x) => x.id === pid);
+  const def = m?.themes?.find((t) => t.id === tid);
+  if (!m || !def) return null;
   const colors: Record<string, string> = {};
   for (const [k, v] of Object.entries(def.colors ?? {})) if ((THEME_COLORS as readonly string[]).includes(k) && validColor(v)) colors[k] = v;
-  return { base: def.base === "light" ? "light" : "dark", colors };
+  const inst = st?.installed.find((p) => p.id === pid);
+  return { base: def.base === "light" ? "light" : "dark", colors, css: def.css ?? null, m, ver: `${m.version}/${inst?.installedAt ?? 0}` };
+}
+
+// ------------------------------------------------------------------ theme style sheets
+
+/** Largest theme style sheet (crates/mavcraft-plugins MAX_THEME_CSS_BYTES). */
+export const MAX_THEME_CSS_BYTES = 64 << 10;
+/** Words a theme style sheet may not contain (lower case), as the core's CSS_BANNED. */
+const CSS_BANNED = ["@import", "expression(", "javascript:", "vbscript:", "behavior", "-moz-binding", "image-set(", "</style", "mc-safety"];
+
+const pluginBase = inTauri ? convertFileSrc("", "mcplugin") : "";
+/** The URL of a file in a running plugin (served by src-tauri/plugins.rs). */
+export function pluginFileUrl(id: string, file: string, query = "") {
+  return `${pluginBase}${id}/${file.split("/").map(encodeURIComponent).join("/")}${query}`;
+}
+
+/** The CSS without comments (each one a space); null if one isn't closed. */
+function stripComments(css: string): string | null {
+  let out = "";
+  let rest = css;
+  for (;;) {
+    const start = rest.indexOf("/*");
+    if (start < 0) return out + rest;
+    const end = rest.indexOf("*/", start + 2);
+    if (end < 0) return null;
+    out += rest.slice(0, start) + " ";
+    rest = rest.slice(end + 2);
+  }
+}
+
+/** A path inside the plugin, as the core's safe_rel_path. */
+export function safeRelPath(p: string): boolean {
+  return !!p && p.length <= 200 && !p.startsWith("/") && !/[\\:\0]/.test(p) && p.split("/").every((s) => !!s && s !== "." && s !== "..");
+}
+
+/** A url() target a theme may use: a data: image or font, or a relative file of the plugin. */
+function urlOk(u: string): boolean {
+  const l = u.toLowerCase();
+  if (l.startsWith("data:")) return ["image/", "font/", "application/font-", "application/x-font-"].some((p) => l.startsWith(`data:${p}`));
+  // eslint-disable-next-line no-control-regex
+  return !/[\s"'()\u0000-\u001f\u007f]/.test(u) && safeRelPath(u.split(/[?#]/)[0]);
+}
+
+/** Lower-case A-Z only, so offsets stay those of the original text. */
+export const asciiLower = (s: string) => s.replace(/[A-Z]/g, (c) => c.toLowerCase());
+
+const identChar = (c: string | undefined) => !!c && (/[a-z0-9_-]/i.test(c) || c.charCodeAt(0) >= 0x80);
+
+/** Each url() of a comment-free style sheet: where it starts, its target and the text after it; null when one isn't closed. */
+function cssUrls(text: string): { at: number; end: number; target: string }[] | null {
+  // ASCII only, as the core: a full toLowerCase() can change the length and shift every offset.
+  const lower = asciiLower(text);
+  const out: { at: number; end: number; target: string }[] = [];
+  let i = 0;
+  while (i < lower.length) {
+    // A quoted string is text (content: "..."), never a url(): skip it, so an
+    // apparent "url(" inside one can't hide the real one after it. Escapes are
+    // refused, so the next same quote closes it.
+    if (text[i] === '"' || text[i] === "'") {
+      const close = text.indexOf(text[i], i + 1);
+      // CSS ends a string at a line break: one there isn't a string we can follow.
+      if (close < 0 || /[\n\r\f]/.test(text.slice(i + 1, close))) return null;
+      i = close + 1;
+      continue;
+    }
+    if (!lower.startsWith("url(", i) || identChar(lower[i - 1])) {
+      i++;
+      continue;
+    }
+    let j = i + 4;
+    while (/\s/.test(text[j] ?? "")) j++;
+    let target: string;
+    const q = text[j];
+    if (q === '"' || q === "'") {
+      const close = text.indexOf(q, j + 1);
+      if (close < 0) return null;
+      target = text.slice(j + 1, close);
+      if (/[\n\r\f]/.test(target)) return null;
+      j = close + 1;
+    } else {
+      const close = text.indexOf(")", j);
+      if (close < 0) return null;
+      target = text.slice(j, close).trimEnd();
+      j = close;
+    }
+    while (/\s/.test(text[j] ?? "")) j++;
+    if (text[j] !== ")") return null;
+    out.push({ at: i, end: j + 1, target });
+    i = j + 1;
+  }
+  return out;
+}
+
+/**
+ * Why a theme style sheet can't be used (null: it can), the same rules as
+ * the core's check_theme_css: at most 64 KB, no @import, no escapes, no
+ * script hooks, url() only to data: images and fonts or to files of the
+ * plugin next to the sheet.
+ */
+export function checkThemeCss(css: string): string | null {
+  if (new TextEncoder().encode(css).length > MAX_THEME_CSS_BYTES) return `more than ${MAX_THEME_CSS_BYTES} bytes`;
+  if (css.includes("\\") || css.includes("\0")) return "no backslash escapes";
+  const text = stripComments(css);
+  if (text === null) return "a comment is not closed";
+  const lower = text.toLowerCase();
+  const word = CSS_BANNED.find((w) => lower.includes(w));
+  if (word) return `"${word}" is not allowed`;
+  for (let i = lower.indexOf("src("); i >= 0; i = lower.indexOf("src(", i + 1)) if (!identChar(lower[i - 1])) return "src() is not allowed; use url()";
+  const urls = cssUrls(text);
+  if (!urls) return "a url() is not closed";
+  const bad = urls.find((u) => !urlOk(u.target));
+  return bad ? `url(${bad.target}) must be a data: image or font, or a file of the plugin (a relative path)` : null;
+}
+
+/** A checked style sheet ready for the page: comments out, its relative url()s pointing at the plugin's files. */
+export function rewriteThemeCss(css: string, pluginId: string, file: string): string {
+  const text = stripComments(css) ?? "";
+  const dir = file.includes("/") ? file.slice(0, file.lastIndexOf("/") + 1) : "";
+  const urls = cssUrls(text) ?? [];
+  let out = "";
+  let last = 0;
+  for (const u of urls) {
+    if (u.target.toLowerCase().startsWith("data:")) continue;
+    const cut = u.target.search(/[?#]/);
+    const path = cut < 0 ? u.target : u.target.slice(0, cut);
+    const tail = cut < 0 ? "" : u.target.slice(cut);
+    out += text.slice(last, u.at) + `url("${pluginFileUrl(pluginId, dir + path, tail)}")`;
+    last = u.end;
+  }
+  return out + text.slice(last);
+}
+
+let lookSeq = 0;
+let refused = "";
+/**
+ * The main window decides the plugin look (colours and style sheet) for
+ * every window, and saves it for the next start (themeBoot.ts). Only while
+ * the theme's plugin runs: safe start, the plugin off, removed or blocked,
+ * or "All plugins off" drop it, saved copy included. Until the installed
+ * list has loaded, the look from the last start stays.
+ */
+export async function syncPluginLook(key: string | null | undefined, st: PluginsState | null = usePlugins.getState().state): Promise<void> {
+  if (!st) return;
+  const n = ++lookSeq;
+  const want = pluginTheme(key, st);
+  if (!want || !key) return saveLook(null);
+  const saved = readLook();
+  let css = "";
+  if (want.css) {
+    if (saved && saved.key === key && saved.ver === want.ver && saved.css) css = saved.css;
+    else {
+      try {
+        const text = await loadContent(want.m.id, want.css);
+        const why = checkThemeCss(text);
+        if (why) throw new Error(why);
+        css = rewriteThemeCss(text, want.m.id, want.css);
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : String(e);
+        // Said once per theme and version, not on every state change.
+        if (refused !== `${key}@${want.ver}`) {
+          refused = `${key}@${want.ver}`;
+          useApp.getState().toast("warn", i18n.t("plugins.content.cssRefused", { name: pluginName(want.m), error: msg }));
+        }
+      }
+      if (n !== lookSeq) return;
+    }
+  }
+  const look: SavedLook = { key, ver: want.ver, colors: want.colors, css };
+  saveLook(look);
 }
 
 /** Every theme of the plugins that run now. */
@@ -50,13 +230,8 @@ export function applyPluginTheme(m: Manifest, t: ThemeDef) {
   useApp.getState().setSettings({ theme: t.base === "light" ? "light" : "dark", pluginTheme: themeKey(m, t) });
 }
 
-let applied: string[] = [];
 /** Put a theme's colours on the page (over the dark or light look), taking off the last one's. */
-export function applyThemeColors(colors: Record<string, string>, root: HTMLElement = document.documentElement) {
-  for (const k of applied) if (!(k in colors)) root.style.removeProperty(`--${k}`);
-  for (const [k, v] of Object.entries(colors)) root.style.setProperty(`--${k}`, v);
-  applied = Object.keys(colors);
-}
+export const applyThemeColors = applyColors;
 
 // ------------------------------------------------------------------ HUD layouts
 

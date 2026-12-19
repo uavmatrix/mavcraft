@@ -107,6 +107,10 @@
     "flight_command": {
       "title": "Ovládání dronu",
       "what": "režimy, vzlet, let do, mise, návrat a přistání přes bránu příkazů, jen na dronech, které povolíte"
+    },
+    "ui_replace": {
+      "title": "Nahrazovat vestavěná zobrazení",
+      "what": "může místo {{list}} ukázat vlastní stránku, jen když to zapnete; lišta vás vždy vrátí zpět"
     }
   },
   "info": {
@@ -197,7 +201,8 @@
       "hud": "Rozložení HUD",
       "checklist": "Předletový kontrolní seznam",
       "script": "Lua skript",
-      "other": "Jiné"
+      "other": "Jiné",
+      "replace": "Nahrazuje zobrazení"
     }
   },
   "simOnlyBadge": "Jen simulátory",
@@ -227,7 +232,8 @@
     "ardupilotOnly": "Skripty Lua běží jen na ArduPilotu",
     "wrongVehicle": "Tento skript není pro tento typ vozidla",
     "vehicleChanged": "Byl vybrán jiný dron; nic nebylo nainstalováno",
-    "run": "Spustit"
+    "run": "Spustit",
+    "cssRefused": "{{name}}: styl jeho motivu nebyl použit ({{error}})"
   },
   "commandPlace": {
     "palette": "Ctrl+K",
@@ -260,5 +266,21 @@
   "installedBadge": "Nainstalováno",
   "suggest": "Navrhnout plugin",
   "howToBuild": "Jak ho vytvořit",
-  "resizeDetail": "Táhnutím změníte šířku. Dvojklik ji obnoví."
+  "resizeDetail": "Táhnutím změníte šířku. Dvojklik ji obnoví.",
+  "replace": {
+    "shownBy": "Zobrazuje {{name}}",
+    "useBuiltIn": "Použít vestavěné zobrazení",
+    "useInstead": "Použít místo {{view}}",
+    "isOn": "používá se",
+    "otherOn": "Teď se tam zobrazuje {{name}}"
+  },
+  "safety": {
+    "title": "Bezpečnost",
+    "armedN": "Odjištěno: {{n}}",
+    "flying": "Letí {{name}}",
+    "stop": "Zastavit",
+    "allOffAsk": "Vypnout všechny doplňky?",
+    "allOffYes": "Vypnout vše",
+    "cancel": "Zrušit"
+  }
 }

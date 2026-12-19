@@ -5,14 +5,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Lock, LockOpen, Palette, Plug, PowerOff, RotateCw, ShieldAlert, Store, Trash2 } from "lucide-react";
-import { convertFileSrc } from "@tauri-apps/api/core";
 import type { GadgetCfg } from "../lib/store";
 import { useApp } from "../lib/store";
 import { useFleet } from "../lib/fleet";
-import { inTauri } from "../lib/core";
 import { goView } from "../lib/calCancel";
 import { gadgetName, pluginName, setAllOff, setEnabled, unverifiedMayRun, usePlugins } from "../lib/plugins";
 import { pushConfig, registerFrame } from "../lib/pluginHost";
+import { pluginFileUrl } from "../lib/pluginContent";
 import { Item, MenuBox, MoveItems, Sep, type MoveTo } from "./GadgetMenu";
 
 export interface PluginFrameCtl {
@@ -24,12 +23,8 @@ export interface PluginFrameCtl {
 }
 export type PluginMenuAt = { x: number; y: number };
 
-const base = inTauri ? convertFileSrc("", "mcplugin") : "";
-
 /** The URL of a file in a running plugin (served by src-tauri/plugins.rs). */
-export function pluginUrl(id: string, file: string, query = "") {
-  return `${base}${id}/${file.split("/").map(encodeURIComponent).join("/")}${query}`;
-}
+export const pluginUrl = pluginFileUrl;
 
 /** Ask the frames of one gadget to load their page again (the gadget menu's Reload). */
 export function reloadPluginFrame(instance: string) {
@@ -41,7 +36,7 @@ export function reloadPluginFrame(instance: string) {
  * origin with no way into MavCraft. `version` remounts it when the installed
  * code changes (update, roll back), so the old code never keeps running.
  */
-export function PluginFrame(props: { id: string; entry: string; version: string; gadget: { id: string; instance: string } | null; service?: boolean; config?: unknown; setConfig?: (v: unknown) => void; title: string }) {
+export function PluginFrame(props: { id: string; entry: string; version: string; gadget: { id: string; instance: string } | null; service?: boolean; view?: string; config?: unknown; setConfig?: (v: unknown) => void; title: string }) {
   const { t } = useTranslation();
   const [run, setRun] = useState(0);
   const [left, setLeft] = useState(false);
@@ -71,7 +66,7 @@ export function PluginFrame(props: { id: string; entry: string; version: string;
   return <FrameDoc key={`${props.version}/${run}`} {...props} onLeft={() => setLeft(true)} />;
 }
 
-function FrameDoc({ id, entry, gadget, service, config, setConfig, title, onLeft }: { id: string; entry: string; gadget: { id: string; instance: string } | null; service?: boolean; config?: unknown; setConfig?: (v: unknown) => void; title: string; onLeft: () => void }) {
+function FrameDoc({ id, entry, gadget, service, view, config, setConfig, title, onLeft }: { id: string; entry: string; gadget: { id: string; instance: string } | null; service?: boolean; view?: string; config?: unknown; setConfig?: (v: unknown) => void; title: string; onLeft: () => void }) {
   const ref = useRef<HTMLIFrameElement>(null);
   const cfg = useRef(config);
   cfg.current = config;
@@ -81,7 +76,7 @@ function FrameDoc({ id, entry, gadget, service, config, setConfig, title, onLeft
   useEffect(() => {
     const win = ref.current?.contentWindow;
     if (!win) return;
-    return registerFrame(win, { pluginId: id, gadget, service, getConfig: () => cfg.current ?? {}, setConfig: (v) => save.current?.(v) });
+    return registerFrame(win, { pluginId: id, gadget, service, view, getConfig: () => cfg.current ?? {}, setConfig: (v) => save.current?.(v) });
     // One frame element per document run (keyed by the parent); gadget ids don't change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
@@ -93,7 +88,7 @@ function FrameDoc({ id, entry, gadget, service, config, setConfig, title, onLeft
     <iframe
       ref={ref}
       title={title}
-      src={pluginUrl(id, entry, gadget ? `?gadget=${encodeURIComponent(gadget.id)}` : service ? "?service=1" : "")}
+      src={pluginUrl(id, entry, gadget ? `?gadget=${encodeURIComponent(gadget.id)}${view ? `&view=${encodeURIComponent(view)}` : ""}` : service ? "?service=1" : "")}
       sandbox="allow-scripts"
       referrerPolicy="no-referrer"
       className="block w-full h-full border-0 bg-transparent"
