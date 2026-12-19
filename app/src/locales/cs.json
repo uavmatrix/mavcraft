@@ -5375,6 +5375,11 @@
       "title": "Přesunout cílovou hloubku z {{from}} m na {{to}} m?",
       "body": "Vozidlo je zbrojené. Okamžitě se přesune na novou hloubku.",
       "ok": "Změnit hloubku"
+    },
+    "pluginScript": {
+      "title": "Nainstalovat {{file}} z {{plugin}} do dronu?",
+      "body": "Spustí se na letovém kontroléru po restartu skriptování nebo restartu dronu.",
+      "ok": "Nainstalovat do dronu"
     }
   },
   "licences": {

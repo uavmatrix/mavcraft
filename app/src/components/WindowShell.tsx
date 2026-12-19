@@ -16,6 +16,8 @@ import { startFlightBridge } from "../lib/flight";
 import { watchArmed } from "../lib/armedWatch";
 import { POPOUT } from "../lib/popout";
 import { useApp } from "../lib/store";
+import { usePlugins } from "../lib/plugins";
+import { applyThemeColors, pluginTheme } from "../lib/pluginContent";
 import { overlayOpen } from "../lib/windowBridge";
 import { keyAction, swallowsKey, type KeyAction } from "../lib/windowKeys";
 import { ShortcutsDialog } from "./ShortcutsDialog";
@@ -70,9 +72,13 @@ export function SharedOverlays() {
 
 export function useTheme() {
   const theme = useApp((s) => s.settings.theme);
+  const key = useApp((s) => s.settings.pluginTheme);
+  // A plugin theme counts only while its plugin runs (safe start, switched off, removed: the plain look).
+  const plugin = usePlugins((s) => s.state);
   useEffect(() => {
     document.documentElement.classList.toggle("dark", theme === "dark");
-  }, [theme]);
+    applyThemeColors(pluginTheme(key, plugin)?.colors ?? {});
+  }, [theme, key, plugin]);
 }
 
 /** Toggle (or set) true full screen for this window. */

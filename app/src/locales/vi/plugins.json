@@ -88,6 +88,10 @@
       "title": "Lắng nghe trên máy tính này",
       "what": "chỉ cho chương trình trên máy tính này (127.0.0.1), kèm mã bí mật"
     },
+    "vehicle_scripts": {
+      "title": "Đưa script Lua vào drone",
+      "what": "chỉ khi bạn nhấn Cài đặt lúc mọi drone đã disarm; chúng chạy trên bộ điều khiển bay"
+    },
     "flight_command": {
       "title": "Điều khiển drone bay",
       "what": "chế độ, cất cánh, bay đến, nhiệm vụ, quay về và hạ cánh, qua cổng lệnh, chỉ trên drone bạn cho phép"
@@ -177,9 +181,39 @@
       "map": "Lớp bản đồ",
       "server": "Máy chủ cục bộ",
       "action": "Hành động",
+      "theme": "Chủ đề màu",
+      "hud": "Bố cục HUD",
+      "checklist": "Danh sách kiểm tra trước bay",
+      "script": "Script Lua",
       "other": "Khác"
     }
   },
   "simOnlyBadge": "Chỉ trình mô phỏng",
-  "simOnlyText": "Trong bản alpha này, nó chỉ ra lệnh cho trình mô phỏng. Drone thật chỉ đọc: nó thấy được nhưng không điều khiển bay."
+  "simOnlyText": "Trong bản alpha này, nó chỉ ra lệnh cho trình mô phỏng. Drone thật chỉ đọc: nó thấy được nhưng không điều khiển bay.",
+  "content": {
+    "pluginTheme": "Chủ đề plugin",
+    "noPluginTheme": "Không có",
+    "place": {
+      "hud": "HUD, cho loại phương tiện của nó"
+    },
+    "layers": "Lớp plugin",
+    "layersOn": "{{on}} trên tổng {{count}} đang bật",
+    "use": "Dùng",
+    "inUse": "Đang dùng",
+    "useHud": "Dùng trên HUD",
+    "hudSet": "Đã đặt bố cục HUD cho {{vehicle}}",
+    "show": "Hiện",
+    "hide": "Ẩn",
+    "added": "Đã thêm",
+    "addToPreflight": "Thêm vào kiểm tra trước bay",
+    "checklistAdded": "Đã thêm {{name}} vào danh sách kiểm tra trước bay",
+    "install": "Cài đặt lên drone",
+    "disarmFirst": "Hãy disarm tất cả drone trước",
+    "scriptInstalled": "Đã cài {{file}}. Script sẽ chạy khi scripting khởi động lại.",
+    "addFromPlugin": "Thêm mục từ plugin…",
+    "noVehicle": "Hãy kết nối drone trước",
+    "ardupilotOnly": "Script Lua chỉ chạy trên ArduPilot",
+    "wrongVehicle": "Script này không dành cho loại phương tiện này",
+    "vehicleChanged": "Đã chọn drone khác; chưa cài gì"
+  }
 }

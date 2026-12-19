@@ -88,6 +88,10 @@
       "title": "Ascoltare su questo computer",
       "what": "solo per i programmi di questo computer (127.0.0.1), con un token segreto"
     },
+    "vehicle_scripts": {
+      "title": "Caricare script Lua sul drone",
+      "what": "solo quando premi Installa con tutti i drone disarmati; girano sul flight controller"
+    },
     "flight_command": {
       "title": "Far volare il drone",
       "what": "modalità, decollo, vai a, missioni, ritorno e atterraggio, tramite il gate di comando, solo sui droni autorizzati"
@@ -177,9 +181,39 @@
       "map": "Livello mappa",
       "server": "Server locale",
       "action": "Azione",
+      "theme": "Tema colori",
+      "hud": "Layout HUD",
+      "checklist": "Checklist pre-volo",
+      "script": "Script Lua",
       "other": "Altro"
     }
   },
   "simOnlyBadge": "Solo simulatori",
-  "simOnlyText": "In questa alpha comanda solo simulatori. I droni reali sono in sola lettura: può vederli, ma non farli volare."
+  "simOnlyText": "In questa alpha comanda solo simulatori. I droni reali sono in sola lettura: può vederli, ma non farli volare.",
+  "content": {
+    "pluginTheme": "Tema del plugin",
+    "noPluginTheme": "Nessuno",
+    "place": {
+      "hud": "HUD, per il suo tipo di veicolo"
+    },
+    "layers": "Livelli del plugin",
+    "layersOn": "{{on}} di {{count}} attivi",
+    "use": "Usa",
+    "inUse": "In uso",
+    "useHud": "Usa su HUD",
+    "hudSet": "Layout HUD impostato per {{vehicle}}",
+    "show": "Mostra",
+    "hide": "Nascondi",
+    "added": "Aggiunto",
+    "addToPreflight": "Aggiungi al pre-volo",
+    "checklistAdded": "{{name}} aggiunto alla checklist pre-volo",
+    "install": "Installa sul drone",
+    "disarmFirst": "Disarma prima tutti i drone",
+    "scriptInstalled": "{{file}} installato. Viene eseguito al riavvio dello scripting.",
+    "addFromPlugin": "Aggiungi elementi da un plugin…",
+    "noVehicle": "Collega prima un drone",
+    "ardupilotOnly": "Gli script Lua funzionano solo su ArduPilot",
+    "wrongVehicle": "Questo script non è fatto per questo tipo di veicolo",
+    "vehicleChanged": "È stato scelto un altro drone; non è stato installato nulla"
+  }
 }

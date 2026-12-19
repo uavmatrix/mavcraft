@@ -124,6 +124,9 @@ export function values(fields: string[]) {
   return out;
 }
 
+/** Every frame gets the look again, once the page has applied it. */
+const sendLook = () => setTimeout(() => frames.forEach((x) => post(x, { ev: "look", data: look() })), 50);
+
 function post(f: Frame, msg: Record<string, unknown>) {
   try {
     // The frame's origin is opaque ("null"), so "*" is the only target that
@@ -262,10 +265,12 @@ export function registerFrame(win: Window, ctx: FrameCtx): () => void {
     window.addEventListener("message", onMessage);
     // Theme and language follow MavCraft's.
     useApp.subscribe((s, p) => {
-      if (s.settings.theme !== p.settings.theme) setTimeout(() => frames.forEach((x) => post(x, { ev: "look", data: look() })), 50);
+      if (s.settings.theme !== p.settings.theme || s.settings.pluginTheme !== p.settings.pluginTheme) sendLook();
     });
     i18n.on("languageChanged", (lang) => frames.forEach((x) => post(x, { ev: "lang", data: lang })));
-    usePlugins.subscribe(() => {
+    usePlugins.subscribe((s, p) => {
+      // The theme's plugin stopped, updated or came back: the look changed with it.
+      if (s.state !== p.state && useApp.getState().settings.pluginTheme) sendLook();
       // A plugin switched off loses its telemetry at once.
       for (const x of frames) if (!installedOf(x.ctx.pluginId)?.runs) x.subs.clear();
       ensureTimer();

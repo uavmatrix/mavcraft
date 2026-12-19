@@ -5265,6 +5265,11 @@
       "title": "Flytta djupmålet från {{from}} m till {{to}} m?",
       "body": "Farkosten är armerad. Den flyttar sig till det nya djupet direkt.",
       "ok": "Ändra djup"
+    },
+    "pluginScript": {
+      "title": "Installera {{file}} från {{plugin}} på drönaren?",
+      "body": "Den körs på flygkontrollen när skriptningen startar om eller drönaren startar om.",
+      "ok": "Installera på drönare"
     }
   },
   "licences": {

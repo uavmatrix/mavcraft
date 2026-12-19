@@ -88,6 +88,10 @@
       "title": "Luisteren op deze computer",
       "what": "alleen voor programma's op deze computer (127.0.0.1), met een geheim token"
     },
+    "vehicle_scripts": {
+      "title": "Lua-scripts op de drone zetten",
+      "what": "alleen als u op Installeren drukt terwijl alle drones gedesarmeerd zijn; ze draaien op de flight controller"
+    },
     "flight_command": {
       "title": "De drone vliegen",
       "what": "modi, opstijgen, naar, missies, terugkeren en landen, via de commandopoort, alleen op drones die je toestaat"
@@ -177,9 +181,39 @@
       "map": "Kaartlaag",
       "server": "Lokale server",
       "action": "Actie",
+      "theme": "Kleurenthema",
+      "hud": "HUD-indeling",
+      "checklist": "Preflight-checklist",
+      "script": "Lua-script",
       "other": "Overig"
     }
   },
   "simOnlyBadge": "Alleen simulators",
-  "simOnlyText": "In deze alfa stuurt hij alleen simulators aan. Echte drones zijn alleen-lezen: hij ziet ze, maar vliegt ze niet."
+  "simOnlyText": "In deze alfa stuurt hij alleen simulators aan. Echte drones zijn alleen-lezen: hij ziet ze, maar vliegt ze niet.",
+  "content": {
+    "pluginTheme": "Plug-inthema",
+    "noPluginTheme": "Geen",
+    "place": {
+      "hud": "HUD, voor het voertuigtype"
+    },
+    "layers": "Plug-inlagen",
+    "layersOn": "{{on}} van {{count}} aan",
+    "use": "Gebruiken",
+    "inUse": "In gebruik",
+    "useHud": "Gebruiken op HUD",
+    "hudSet": "HUD-indeling ingesteld voor {{vehicle}}",
+    "show": "Tonen",
+    "hide": "Verbergen",
+    "added": "Toegevoegd",
+    "addToPreflight": "Toevoegen aan preflight",
+    "checklistAdded": "{{name}} toegevoegd aan de preflight-checklist",
+    "install": "Installeren op drone",
+    "disarmFirst": "Ontwapen eerst alle drones",
+    "scriptInstalled": "{{file}} geïnstalleerd. Het draait zodra scripting opnieuw start.",
+    "addFromPlugin": "Items toevoegen uit een plug-in…",
+    "noVehicle": "Verbind eerst een drone",
+    "ardupilotOnly": "Lua-scripts draaien alleen op ArduPilot",
+    "wrongVehicle": "Dit script is niet voor dit voertuigtype",
+    "vehicleChanged": "Er is een andere drone gekozen; er is niets geïnstalleerd"
+  }
 }

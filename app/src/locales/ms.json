@@ -5242,6 +5242,11 @@
       "title": "Alih sasaran kedalaman dari {{from}} m ke {{to}} m?",
       "body": "Kenderaan telah bersenjata. Ia bergerak ke kedalaman baharu serta-merta.",
       "ok": "Tukar kedalaman"
+    },
+    "pluginScript": {
+      "title": "Pasang {{file}} daripada {{plugin}} pada drone?",
+      "body": "Ia dijalankan pada pengawal penerbangan selepas penskripan atau drone dimulakan semula.",
+      "ok": "Pasang pada drone"
     }
   },
   "licences": {

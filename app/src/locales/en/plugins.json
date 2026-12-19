@@ -88,6 +88,10 @@
       "title": "Listen on this computer",
       "what": "for programs on this computer only (127.0.0.1), with a secret token"
     },
+    "vehicle_scripts": {
+      "title": "Put Lua scripts on the drone",
+      "what": "only when you press Install while every drone is disarmed; they run on the flight controller"
+    },
     "flight_command": {
       "title": "Fly the drone",
       "what": "modes, take off, go to, missions, return and land, through the command gate, only on drones you allow"
@@ -177,9 +181,39 @@
       "map": "Map layer",
       "server": "Local server",
       "action": "Action",
+      "theme": "Colour theme",
+      "hud": "HUD layout",
+      "checklist": "Preflight checklist",
+      "script": "Lua script",
       "other": "Other"
     }
   },
   "simOnlyBadge": "Simulators only",
-  "simOnlyText": "In this alpha it only commands simulators. Real drones stay read-only: it can see them, but not fly them."
+  "simOnlyText": "In this alpha it only commands simulators. Real drones stay read-only: it can see them, but not fly them.",
+  "content": {
+    "pluginTheme": "Plugin theme",
+    "noPluginTheme": "None",
+    "place": {
+      "hud": "HUD, for its vehicle type"
+    },
+    "layers": "Plugin layers",
+    "layersOn": "{{on}} of {{count}} on",
+    "use": "Use",
+    "inUse": "In use",
+    "useHud": "Use on HUD",
+    "hudSet": "HUD layout set for {{vehicle}}",
+    "show": "Show",
+    "hide": "Hide",
+    "added": "Added",
+    "addToPreflight": "Add to preflight",
+    "checklistAdded": "{{name}} added to the preflight checklist",
+    "install": "Install on drone",
+    "disarmFirst": "Disarm every drone first",
+    "scriptInstalled": "{{file}} installed. It runs once scripting restarts.",
+    "addFromPlugin": "Add items from a plugin…",
+    "noVehicle": "Connect a drone first",
+    "ardupilotOnly": "Lua scripts run on ArduPilot only",
+    "wrongVehicle": "This script isn't made for this vehicle type",
+    "vehicleChanged": "Another drone was picked; nothing was installed"
+  }
 }

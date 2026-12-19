@@ -54,6 +54,8 @@ import { StatusDrawer } from "./StatusDrawer";
 import { ShareDrawer } from "./ShareDrawer";
 import { linkCameraBrand } from "../lib/uavlink";
 import { VideoPlaceChips, VideoSourceActions } from "./VideoSourceActions";
+import { contentName, pluginName, usePlugins } from "../lib/plugins";
+import { applyPluginTheme, runningThemes } from "../lib/pluginContent";
 
 type Tab = { id: DrawerId; icon: typeof Plane; key: string };
 
@@ -922,6 +924,37 @@ function OgnSettings() {
 
 // ---------------------------------------------------------------- app
 
+/** Colour themes from plugins that run now; only shown when there is one. */
+function PluginThemeRow() {
+  const { t } = useTranslation();
+  const st = usePlugins((s) => s.state);
+  const key = useApp((s) => s.settings.pluginTheme);
+  const themes = runningThemes(st);
+  if (!themes.length) return null;
+  const on = themes.some((x) => x.key === key) ? key! : "";
+  return (
+    <Row label={t("plugins.content.pluginTheme")}>
+      <select
+        className="input h-7 w-44"
+        value={on}
+        data-testid="plugin-theme"
+        onChange={(e) => {
+          const x = themes.find((y) => y.key === e.target.value);
+          if (x) applyPluginTheme(x.m, x.t);
+          else useApp.getState().setSettings({ pluginTheme: null });
+        }}
+      >
+        <option value="">{t("plugins.content.noPluginTheme")}</option>
+        {themes.map((x) => (
+          <option key={x.key} value={x.key}>
+            {contentName(x.m, x.t)} · {pluginName(x.m)}
+          </option>
+        ))}
+      </select>
+    </Row>
+  );
+}
+
 function AppDrawer() {
   const { t } = useTranslation();
   const s = useApp();
@@ -931,12 +964,13 @@ function AppDrawer() {
       <Row label={t("app.theme")}>
         <div className="seg">
           {(["dark", "light"] as const).map((m) => (
-            <button key={m} data-on={s.settings.theme === m} onClick={() => s.setSettings({ theme: m })}>
+            <button key={m} data-on={s.settings.theme === m} onClick={() => s.setSettings({ theme: m, pluginTheme: null })}>
               {t(`app.themes.${m}`)}
             </button>
           ))}
         </div>
       </Row>
+      <PluginThemeRow />
       <ScaleRow />
       <Row label={t("app.language")}>
         <LanguagePicker />

@@ -103,6 +103,111 @@ pub struct AddDef {
     pub open: Option<String>,
 }
 
+/// Theme colours a plugin may set (CSS variables of the app's look).
+pub const THEME_COLORS: &[&str] = &[
+    "bg",
+    "panel",
+    "raised",
+    "line",
+    "fg",
+    "muted",
+    "dim",
+    "primary",
+    "primary-fg",
+    "primary-soft",
+    "ok",
+    "warn",
+    "bad",
+    "route",
+    "hud-sky",
+    "hud-ground",
+    "nav-bg",
+];
+/// Preflight checklist profiles a `[[checklists]]` entry can go to.
+pub const CHECK_PROFILES: &[&str] = &["copter", "plane", "vtol", "rover"];
+/// HUD layout vehicle types (`[[hud_layouts]]` `vehicle`).
+pub const HUD_VEHICLES: &[&str] = &[
+    "copter", "heli", "plane", "vtol", "rover", "boat", "sub", "other",
+];
+
+/// A colour theme: the dark or light look with some colours changed.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ThemeDef {
+    pub id: String,
+    pub name: String,
+    /// `dark` or `light`: the look it starts from.
+    pub base: String,
+    /// [`THEME_COLORS`] name -> CSS colour (`#rrggbb`, `#rrggbbaa`, `rgb(...)`, `oklch(...)`).
+    #[serde(default)]
+    pub colors: BTreeMap<String, String>,
+}
+
+/// A HUD layout file, as the HUD layout editor exports it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HudLayoutDef {
+    pub id: String,
+    pub name: String,
+    pub file: String,
+}
+
+/// A map layer: a GeoJSON file in the plugin, or map tiles from a host in
+/// `[net] domains`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MapLayerDef {
+    pub id: String,
+    pub name: String,
+    /// GeoJSON in the plugin (points, lines, polygons; simplestyle colours).
+    #[serde(default)]
+    pub file: Option<String>,
+    /// `https://host/{z}/{x}/{y}.png`, host in `[net] domains`.
+    #[serde(default)]
+    pub tiles: Option<String>,
+    #[serde(default)]
+    pub attribution: Option<String>,
+    #[serde(default = "default_opacity")]
+    pub opacity: f32,
+    #[serde(default)]
+    pub min_zoom: Option<u8>,
+    #[serde(default)]
+    pub max_zoom: Option<u8>,
+    /// Shown when the plugin is first turned on (the pilot can hide it).
+    #[serde(default)]
+    pub on: bool,
+}
+
+fn default_opacity() -> f32 {
+    1.0
+}
+
+/// Manual items for the preflight checklist.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChecklistDef {
+    pub id: String,
+    pub name: String,
+    /// [`CHECK_PROFILES`] it fits; empty: all.
+    #[serde(default)]
+    pub profiles: Vec<String>,
+    pub items: Vec<String>,
+}
+
+/// A Lua script the pilot can install on the flight controller.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ScriptDef {
+    pub id: String,
+    pub name: String,
+    /// `scripts/my_script.lua`: its file name is the name on the vehicle.
+    pub file: String,
+    pub description: String,
+    /// Vehicle classes it is for (as `vehicles`); empty: any.
+    #[serde(default)]
+    pub vehicles: Vec<String>,
+}
+
 /// Translations of the listing text, by language code.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -117,6 +222,12 @@ pub struct Translation {
     /// `[[adds]]` id -> name.
     #[serde(default)]
     pub adds: BTreeMap<String, String>,
+    /// Theme, HUD layout, map layer, checklist or script id -> name.
+    #[serde(default)]
+    pub contents: BTreeMap<String, String>,
+    /// Checklist id -> its items, in the same order.
+    #[serde(default)]
+    pub checklists: BTreeMap<String, Vec<String>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -157,6 +268,16 @@ pub struct Manifest {
     /// What the plugin adds to the app besides its gadgets, with links.
     #[serde(default)]
     pub adds: Vec<AddDef>,
+    #[serde(default)]
+    pub themes: Vec<ThemeDef>,
+    #[serde(default)]
+    pub hud_layouts: Vec<HudLayoutDef>,
+    #[serde(default)]
+    pub map_layers: Vec<MapLayerDef>,
+    #[serde(default)]
+    pub checklists: Vec<ChecklistDef>,
+    #[serde(default)]
+    pub scripts: Vec<ScriptDef>,
     #[serde(default)]
     pub vehicles: Vec<String>,
     #[serde(default)]
@@ -297,9 +418,18 @@ impl Manifest {
                 }
             }
             Kind::Pack => {
-                if self.entry.is_some() || !self.permissions.is_empty() || !self.gadgets.is_empty()
-                {
-                    return bad("a pack is data only: no entry, permissions or gadgets".into());
+                // Data only: nothing of its own runs. Map tiles from the
+                // internet (net) and Lua scripts for the vehicle are the
+                // only permissions a pack can need.
+                let data_perms = self
+                    .perms()
+                    .iter()
+                    .all(|p| matches!(p, Permission::Net | Permission::VehicleScripts));
+                if self.entry.is_some() || !data_perms || !self.gadgets.is_empty() {
+                    return bad("a pack is data only: no entry or gadgets, and no permissions but net (map tiles) and vehicle.scripts".into());
+                }
+                if self.contents_count() == 0 {
+                    return bad("a pack needs at least one of [[themes]], [[hud_layouts]], [[map_layers]], [[checklists]] or [[scripts]]".into());
                 }
             }
             Kind::Native => {}
@@ -389,7 +519,28 @@ impl Manifest {
                 }
             }
         }
+        let content_ids = self.validate_contents()?;
         for (lang, tr) in &self.i18n {
+            for c in tr.contents.keys() {
+                if !content_ids.contains(c) {
+                    return bad(format!("i18n.{lang}.contents names unknown id \"{c}\""));
+                }
+            }
+            for (c, items) in &tr.checklists {
+                match self.checklists.iter().find(|x| &x.id == c) {
+                    Some(x) if x.items.len() == items.len() => {}
+                    Some(_) => {
+                        return bad(format!(
+                            "i18n.{lang}.checklists.{c} must have as many items as the checklist"
+                        ))
+                    }
+                    None => {
+                        return bad(format!(
+                            "i18n.{lang}.checklists names unknown checklist \"{c}\""
+                        ))
+                    }
+                }
+            }
             if lang.is_empty() || lang.len() > 8 {
                 return bad(format!("i18n language \"{lang}\""));
             }
@@ -407,6 +558,204 @@ impl Manifest {
         Ok(())
     }
 
+    /// How many themes, HUD layouts, map layers, checklists and scripts it has.
+    pub fn contents_count(&self) -> usize {
+        self.themes.len()
+            + self.hud_layouts.len()
+            + self.map_layers.len()
+            + self.checklists.len()
+            + self.scripts.len()
+    }
+
+    /// Every file the contents point to (for `mavcraft-plugin check` and the
+    /// host, which serves only these to the app).
+    pub fn content_files(&self) -> Vec<&str> {
+        self.hud_layouts
+            .iter()
+            .map(|h| h.file.as_str())
+            .chain(self.map_layers.iter().filter_map(|l| l.file.as_deref()))
+            .chain(self.scripts.iter().map(|x| x.file.as_str()))
+            .collect()
+    }
+
+    /// Checks themes, HUD layouts, map layers, checklists and scripts; their
+    /// ids, which share one namespace.
+    fn validate_contents(&self) -> Result<Vec<String>> {
+        fn bad<T>(m: String) -> Result<T> {
+            Err(Error::Manifest(m))
+        }
+        let mut ids: Vec<String> = Vec::new();
+        let mut id = |kind: &str, id: &str, name: &str| -> Result<()> {
+            if !slug(id) {
+                return bad(format!(
+                    "{kind} id \"{id}\" must be lower-case letters, digits and -"
+                ));
+            }
+            if ids.iter().any(|x| x == id) {
+                return bad(format!(
+                    "id \"{id}\" is used twice in themes, hud_layouts, map_layers, checklists and scripts"
+                ));
+            }
+            if name.trim().is_empty() || name.chars().count() > 60 {
+                return bad(format!("{kind} \"{id}\": name must be 1 to 60 characters"));
+            }
+            ids.push(id.to_string());
+            Ok(())
+        };
+        if self.contents_count() > 64 {
+            return bad(
+                "at most 64 themes, HUD layouts, map layers, checklists and scripts".into(),
+            );
+        }
+        for t in &self.themes {
+            id("theme", &t.id, &t.name)?;
+            if t.base != "dark" && t.base != "light" {
+                return bad(format!("theme \"{}\": base must be dark or light", t.id));
+            }
+            for (k, v) in &t.colors {
+                if !THEME_COLORS.contains(&k.as_str()) {
+                    return bad(format!(
+                        "theme \"{}\": colour \"{k}\" must be one of {}",
+                        t.id,
+                        THEME_COLORS.join(", ")
+                    ));
+                }
+                if !valid_color(v) {
+                    return bad(format!(
+                        "theme \"{}\": {k} = \"{v}\" must be #rrggbb, #rrggbbaa, rgb(...), rgba(...) or oklch(...)",
+                        t.id
+                    ));
+                }
+            }
+        }
+        for h in &self.hud_layouts {
+            id("hud layout", &h.id, &h.name)?;
+            if !safe_rel_path(&h.file) || !h.file.ends_with(".json") {
+                return bad(format!(
+                    "hud layout \"{}\": file must be a .json file inside the plugin",
+                    h.id
+                ));
+            }
+        }
+        for l in &self.map_layers {
+            id("map layer", &l.id, &l.name)?;
+            match (&l.file, &l.tiles) {
+                (Some(f), None) => {
+                    if !safe_rel_path(f) || !(f.ends_with(".geojson") || f.ends_with(".json")) {
+                        return bad(format!(
+                            "map layer \"{}\": file must be a .geojson file inside the plugin",
+                            l.id
+                        ));
+                    }
+                }
+                (None, Some(url)) => {
+                    let host = url
+                        .strip_prefix("https://")
+                        .and_then(|r| r.split('/').next())
+                        .unwrap_or("");
+                    if !valid_host(host)
+                        || !url.contains("{z}")
+                        || !url.contains("{x}")
+                        || !url.contains("{y}")
+                    {
+                        return bad(format!(
+                            "map layer \"{}\": tiles must be https://host/.../{{z}}/{{x}}/{{y}}...",
+                            l.id
+                        ));
+                    }
+                    if !self.has(Permission::Net) || !self.net.domains.iter().any(|d| d == host) {
+                        return bad(format!(
+                            "map layer \"{}\": tiles from {host} need the net permission and {host} in [net] domains",
+                            l.id
+                        ));
+                    }
+                }
+                _ => {
+                    return bad(format!(
+                        "map layer \"{}\": give either file (GeoJSON) or tiles (a URL)",
+                        l.id
+                    ))
+                }
+            }
+            if !(0.05..=1.0).contains(&l.opacity) {
+                return bad(format!("map layer \"{}\": opacity must be 0.05 to 1", l.id));
+            }
+            if l.min_zoom.unwrap_or(0) > 22 || l.max_zoom.unwrap_or(0) > 22 {
+                return bad(format!("map layer \"{}\": zoom must be 0 to 22", l.id));
+            }
+            if l.attribution
+                .as_ref()
+                .is_some_and(|a| a.chars().count() > 120)
+            {
+                return bad(format!(
+                    "map layer \"{}\": attribution at most 120 characters",
+                    l.id
+                ));
+            }
+        }
+        for c in &self.checklists {
+            id("checklist", &c.id, &c.name)?;
+            if c.items.is_empty() || c.items.len() > 40 {
+                return bad(format!("checklist \"{}\": 1 to 40 items", c.id));
+            }
+            if c.items
+                .iter()
+                .any(|i| i.trim().is_empty() || i.chars().count() > 120)
+            {
+                return bad(format!(
+                    "checklist \"{}\": each item 1 to 120 characters",
+                    c.id
+                ));
+            }
+            for p in &c.profiles {
+                if !CHECK_PROFILES.contains(&p.as_str()) {
+                    return bad(format!(
+                        "checklist \"{}\": profile \"{p}\" must be one of {}",
+                        c.id,
+                        CHECK_PROFILES.join(", ")
+                    ));
+                }
+            }
+        }
+        for x in &self.scripts {
+            id("script", &x.id, &x.name)?;
+            let file_name = x.file.rsplit('/').next().unwrap_or("");
+            if !safe_rel_path(&x.file)
+                || !file_name.ends_with(".lua")
+                // The core's scripts::check_name: a name before ".lua", no hidden files.
+                || file_name.len() <= 4
+                || file_name.starts_with('.')
+                || file_name.len() > 40
+                || !file_name
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-' || c == '.')
+            {
+                return bad(format!(
+                    "script \"{}\": file must be a .lua file inside the plugin, its name letters, digits, _ and - (max 40)",
+                    x.id
+                ));
+            }
+            if x.description.trim().is_empty() || x.description.chars().count() > 300 {
+                return bad(format!(
+                    "script \"{}\": description must be 1 to 300 characters",
+                    x.id
+                ));
+            }
+            for v in &x.vehicles {
+                if !VEHICLES.contains(&v.as_str()) {
+                    return bad(format!("script \"{}\": vehicle \"{v}\"", x.id));
+                }
+            }
+        }
+        if !self.scripts.is_empty() && !self.has(Permission::VehicleScripts) {
+            return bad("[[scripts]] needs the vehicle.scripts permission".into());
+        }
+        if self.has(Permission::VehicleScripts) && self.scripts.is_empty() {
+            return bad("the vehicle.scripts permission needs at least one [[scripts]]".into());
+        }
+        Ok(ids)
+    }
+
     /// Whether this MavCraft version may run it.
     pub fn fits(&self, mavcraft_version: &str) -> bool {
         let Some(req) = &self.mavcraft else {
@@ -420,6 +769,86 @@ impl Manifest {
             _ => false,
         }
     }
+}
+
+/// Largest content file MavCraft reads: GeoJSON, HUD layout, Lua script.
+pub const MAX_CONTENT_BYTES: u64 = 8 << 20;
+pub const MAX_SCRIPT_BYTES: u64 = 256 << 10;
+
+/// Each content file exists in `dir`, isn't too big, and is what it says:
+/// GeoJSON, a MavCraft HUD layout export, or Lua text.
+pub fn check_content_files(dir: &std::path::Path, m: &Manifest) -> std::result::Result<(), String> {
+    let read = |f: &str, limit: u64| -> std::result::Result<Vec<u8>, String> {
+        let p = dir.join(f);
+        let len = std::fs::metadata(&p)
+            .map_err(|_| format!("plugin.toml names {f}, which isn't in {}", dir.display()))?
+            .len();
+        if len > limit {
+            return Err(format!("{f} is {len} bytes; the most is {limit}"));
+        }
+        std::fs::read(&p).map_err(|e| format!("{f}: {e}"))
+    };
+    for h in &m.hud_layouts {
+        let v: serde_json::Value = serde_json::from_slice(&read(&h.file, 64 << 10)?)
+            .map_err(|e| format!("{}: not JSON ({e})", h.file))?;
+        // The app reads the layout object (hudLayout.ts layoutFromFile).
+        if v.get("kind").and_then(|k| k.as_str()) != Some("mavcraft-hud-layout")
+            || !v.get("layout").is_some_and(|l| l.is_object())
+        {
+            return Err(format!(
+                "{}: export it from the HUD layout editor (kind \"mavcraft-hud-layout\")",
+                h.file
+            ));
+        }
+    }
+    for l in &m.map_layers {
+        if let Some(f) = &l.file {
+            let v: serde_json::Value = serde_json::from_slice(&read(f, MAX_CONTENT_BYTES)?)
+                .map_err(|e| format!("{f}: not JSON ({e})"))?;
+            let t = v.get("type").and_then(|t| t.as_str()).unwrap_or("");
+            if !matches!(
+                t,
+                "FeatureCollection"
+                    | "Feature"
+                    | "Point"
+                    | "MultiPoint"
+                    | "LineString"
+                    | "MultiLineString"
+                    | "Polygon"
+                    | "MultiPolygon"
+                    | "GeometryCollection"
+            ) {
+                return Err(format!("{f}: not GeoJSON (type \"{t}\")"));
+            }
+        }
+    }
+    for x in &m.scripts {
+        let b = read(&x.file, MAX_SCRIPT_BYTES)?;
+        if std::str::from_utf8(&b).is_err() {
+            return Err(format!("{}: not UTF-8 text", x.file));
+        }
+    }
+    Ok(())
+}
+
+/// A CSS colour MavCraft accepts from a theme: hex, rgb()/rgba() or oklch()
+/// with plain numbers, so nothing else can be smuggled into the style.
+pub fn valid_color(c: &str) -> bool {
+    let c = c.trim();
+    if let Some(h) = c.strip_prefix('#') {
+        return matches!(h.len(), 3 | 6 | 8) && h.chars().all(|x| x.is_ascii_hexdigit());
+    }
+    let Some((f, rest)) = c.split_once('(') else {
+        return false;
+    };
+    let Some(args) = rest.strip_suffix(')') else {
+        return false;
+    };
+    matches!(f, "rgb" | "rgba" | "oklch")
+        && args.len() <= 60
+        && args
+            .chars()
+            .all(|x| x.is_ascii_digit() || " .,%/".contains(x))
 }
 
 fn slug(s: &str) -> bool {
@@ -565,8 +994,13 @@ license = "MIT"
 description = "Red on black."
 category = "themes"
 "#;
-        assert!(Manifest::parse(pack).is_ok());
-        assert!(Manifest::parse(&format!("{pack}\npermissions = [\"net\"]")).is_err());
+        // Nothing in it: refused.
+        assert!(Manifest::parse(pack).is_err());
+        let theme = "\n[[themes]]\nid = \"red\"\nname = \"Red\"\nbase = \"dark\"\n";
+        assert!(Manifest::parse(&format!("{pack}{theme}")).is_ok());
+        // net without a tile layer needs domains, and a pack can't notify.
+        assert!(Manifest::parse(&format!("{pack}permissions = [\"net\"]\n{theme}")).is_err());
+        assert!(Manifest::parse(&format!("{pack}permissions = [\"notify\"]\n{theme}")).is_err());
     }
 
     #[test]
@@ -628,5 +1062,172 @@ category = "themes"
             "adds = { nope = \"Nei\" }",
         );
         assert!(Manifest::parse(&unknown).is_err());
+    }
+
+    const PACK: &str = r##"
+id = "dev.example.club-pack"
+name = "Club pack"
+version = "1.0.0"
+api = 1
+kind = "pack"
+author = "A club"
+license = "CC-BY-4.0"
+description = "Our club's look, zones and checklist."
+category = "maps"
+permissions = ["net", "vehicle.scripts"]
+
+[net]
+domains = ["tiles.example.org"]
+
+[[themes]]
+id = "night"
+name = "Night"
+base = "dark"
+colors = { primary = "#ff3b30", bg = "oklch(0.1 0 0)" }
+
+[[hud_layouts]]
+id = "fpv"
+name = "FPV"
+file = "hud/fpv.json"
+
+[[map_layers]]
+id = "zones"
+name = "Zones"
+file = "layers/zones.geojson"
+on = true
+
+[[map_layers]]
+id = "chart"
+name = "Chart"
+tiles = "https://tiles.example.org/{z}/{x}/{y}.png"
+opacity = 0.6
+
+[[checklists]]
+id = "club"
+name = "Club checks"
+profiles = ["copter"]
+items = ["Props tight", "Strap on"]
+
+[[scripts]]
+id = "led"
+name = "LED"
+file = "scripts/led_status.lua"
+description = "Shows the mode on the LEDs."
+
+[i18n.nb]
+contents = { night = "Natt" }
+checklists = { club = ["Propeller stramme", "Stropp på"] }
+"##;
+
+    #[test]
+    fn packs_carry_themes_layouts_layers_checklists_and_scripts() {
+        let m = Manifest::parse(PACK).unwrap();
+        assert_eq!(m.contents_count(), 6);
+        assert_eq!(
+            m.content_files(),
+            vec![
+                "hud/fpv.json",
+                "layers/zones.geojson",
+                "scripts/led_status.lua"
+            ]
+        );
+        let edit = |a: &str, b: &str| Manifest::parse(&PACK.replace(a, b));
+        for (a, b) in [
+            // CSS can't be smuggled in through a colour.
+            ("\"#ff3b30\"", "\"red; background: url(https://x)\""),
+            ("\"#ff3b30\"", "\"var(--x)\""),
+            ("primary = ", "font = "),
+            ("base = \"dark\"", "base = \"blue\""),
+            // Tiles only from a listed host over https.
+            ("https://tiles.example.org/", "https://other.example.org/"),
+            ("https://tiles.example.org/", "http://tiles.example.org/"),
+            ("{z}/{x}/{y}.png", "tile.png"),
+            (
+                "file = \"layers/zones.geojson\"",
+                "file = \"../zones.geojson\"",
+            ),
+            ("file = \"layers/zones.geojson\"", ""),
+            ("profiles = [\"copter\"]", "profiles = [\"blimp\"]"),
+            ("items = [\"Props tight\", \"Strap on\"]", "items = []"),
+            // Scripts need their permission, and the other way round.
+            (
+                "permissions = [\"net\", \"vehicle.scripts\"]",
+                "permissions = [\"net\"]",
+            ),
+            (
+                "file = \"scripts/led_status.lua\"",
+                "file = \"scripts/led status.lua\"",
+            ),
+            (
+                "file = \"scripts/led_status.lua\"",
+                "file = \"scripts/.lua\"",
+            ),
+            (
+                "file = \"scripts/led_status.lua\"",
+                "file = \"scripts/.hidden.lua\"",
+            ),
+            ("id = \"led\"", "id = \"night\""),
+            // A pack runs nothing of its own.
+            (
+                "permissions = [\"net\", \"vehicle.scripts\"]",
+                "permissions = [\"net\", \"vehicle.scripts\", \"notify\"]",
+            ),
+            (
+                "checklists = { club = [\"Propeller stramme\", \"Stropp på\"] }",
+                "checklists = { club = [\"Propeller stramme\"] }",
+            ),
+            (
+                "contents = { night = \"Natt\" }",
+                "contents = { day = \"Dag\" }",
+            ),
+        ] {
+            assert!(edit(a, b).is_err(), "{a} -> {b}");
+        }
+        assert!(
+            valid_color("#abc")
+                && valid_color("rgba(1, 2, 3, 0.5)")
+                && valid_color("oklch(0.7 0.2 40 / 50%)")
+        );
+        assert!(!valid_color("rgb(1,2,3);x") && !valid_color("url(x)") && !valid_color("#ggg"));
+    }
+
+    #[test]
+    fn content_files_are_checked() {
+        let dir = std::env::temp_dir().join(format!("mcp-content-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        for d in ["hud", "layers", "scripts"] {
+            std::fs::create_dir_all(dir.join(d)).unwrap();
+        }
+        let m = Manifest::parse(PACK).unwrap();
+        std::fs::write(
+            dir.join("hud/fpv.json"),
+            r#"{"kind":"mavcraft-hud-layout","version":1,"layout":{}}"#,
+        )
+        .unwrap();
+        std::fs::write(
+            dir.join("layers/zones.geojson"),
+            r#"{"type":"FeatureCollection","features":[]}"#,
+        )
+        .unwrap();
+        std::fs::write(dir.join("scripts/led_status.lua"), "return update, 1000").unwrap();
+        assert!(check_content_files(&dir, &m).is_ok());
+        std::fs::write(dir.join("layers/zones.geojson"), r#"{"type":"Nope"}"#).unwrap();
+        assert!(check_content_files(&dir, &m).is_err());
+        std::fs::write(
+            dir.join("layers/zones.geojson"),
+            r#"{"type":"FeatureCollection","features":[]}"#,
+        )
+        .unwrap();
+        std::fs::write(dir.join("hud/fpv.json"), r#"{"kind":"other"}"#).unwrap();
+        assert!(check_content_files(&dir, &m).is_err());
+        std::fs::write(
+            dir.join("hud/fpv.json"),
+            r#"{"kind":"mavcraft-hud-layout"}"#,
+        )
+        .unwrap();
+        assert!(check_content_files(&dir, &m).is_err());
+        std::fs::remove_file(dir.join("hud/fpv.json")).unwrap();
+        assert!(check_content_files(&dir, &m).is_err());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

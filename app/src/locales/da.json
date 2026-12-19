@@ -5265,6 +5265,11 @@
       "title": "Flyt dybdemålet fra {{from}} m til {{to}} m?",
       "body": "Køretøjet er armeret. Det flytter sig til den nye dybde med det samme.",
       "ok": "Skift dybde"
+    },
+    "pluginScript": {
+      "title": "Installer {{file}} fra {{plugin}} på dronen?",
+      "body": "Den kører på flyvekontrolleren, når scripting genstarter, eller dronen genstarter.",
+      "ok": "Installer på drone"
     }
   },
   "licences": {

@@ -2,6 +2,8 @@
 // telemetry, manual items to tick, and an editor for the list of each vehicle type.
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { contentName, pluginName, runningManifests, usePlugins } from "../lib/plugins";
+import { addChecklist, checklistAdded, checklistProfiles } from "../lib/pluginContent";
 import { ArrowDown, ArrowUp, Check, CircleAlert, Pencil, Plus, RotateCcw, X } from "lucide-react";
 import { useApp } from "../lib/store";
 import {
@@ -209,11 +211,43 @@ function Editor({ profile }: { profile: Profile }) {
           </select>
         </div>
       )}
+      <PluginChecklists profile={profile} />
       <div className="px-3 pt-2">
         <button className="btn w-full" onClick={() => resetItems(profile)}>
           <RotateCcw size={12} /> {t("preflight.restoreDefaults")}
         </button>
       </div>
+    </div>
+  );
+}
+
+/** Checklists from running plugins that fit this profile and aren't in the list yet. */
+function PluginChecklists({ profile }: { profile: Profile }) {
+  const { t } = useTranslation();
+  const st = usePlugins((s) => s.state);
+  const settings = usePreflight((p) => p.settings);
+  const lists = runningManifests(st).flatMap((m) =>
+    (m.checklists ?? []).filter((c) => checklistProfiles(c).includes(profile) && !checklistAdded(m, c, settings, profile)).map((c) => ({ m, c })),
+  );
+  if (!lists.length) return null;
+  return (
+    <div className="px-3 pt-1.5 flex gap-1.5">
+      <select
+        className="input flex-1"
+        value=""
+        data-testid="preflight-plugin-checklist"
+        onChange={(e) => {
+          const x = lists.find((y) => `${y.m.id}/${y.c.id}` === e.target.value);
+          if (x) addChecklist(x.m, x.c, profile);
+        }}
+      >
+        <option value="">{t("plugins.content.addFromPlugin")}</option>
+        {lists.map(({ m, c }) => (
+          <option key={`${m.id}/${c.id}`} value={`${m.id}/${c.id}`}>
+            {contentName(m, c)} · {pluginName(m)} ({c.items.length})
+          </option>
+        ))}
+      </select>
     </div>
   );
 }

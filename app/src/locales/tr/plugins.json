@@ -88,6 +88,10 @@
       "title": "Bu bilgisayarda dinle",
       "what": "yalnızca bu bilgisayardaki programlar için (127.0.0.1), gizli bir belirteçle"
     },
+    "vehicle_scripts": {
+      "title": "Lua betiklerini drona yükle",
+      "what": "yalnızca tüm dronlar silahsızken Kur'a bastığınızda; uçuş kontrolcüsünde çalışırlar"
+    },
     "flight_command": {
       "title": "Dronu uçur",
       "what": "modlar, kalkış, git, görevler, geri dönüş ve iniş komut kapısı üzerinden, yalnızca izin verdiğiniz dronlarda"
@@ -177,9 +181,39 @@
       "map": "Harita katmanı",
       "server": "Yerel sunucu",
       "action": "Eylem",
+      "theme": "Renk teması",
+      "hud": "HUD düzeni",
+      "checklist": "Uçuş öncesi kontrol listesi",
+      "script": "Lua betiği",
       "other": "Diğer"
     }
   },
   "simOnlyBadge": "Yalnızca simülatörler",
-  "simOnlyText": "Bu alfa sürümünde yalnızca simülatörlere komut verir. Gerçek dronlar salt okunurdur: onları görür ama uçurmaz."
+  "simOnlyText": "Bu alfa sürümünde yalnızca simülatörlere komut verir. Gerçek dronlar salt okunurdur: onları görür ama uçurmaz.",
+  "content": {
+    "pluginTheme": "Eklenti teması",
+    "noPluginTheme": "Yok",
+    "place": {
+      "hud": "HUD, araç türü için"
+    },
+    "layers": "Eklenti katmanları",
+    "layersOn": "{{count}} katmandan {{on}} tanesi açık",
+    "use": "Kullan",
+    "inUse": "Kullanımda",
+    "useHud": "HUD'da kullan",
+    "hudSet": "{{vehicle}} için HUD düzeni ayarlandı",
+    "show": "Göster",
+    "hide": "Gizle",
+    "added": "Eklendi",
+    "addToPreflight": "Uçuş öncesine ekle",
+    "checklistAdded": "{{name}} uçuş öncesi kontrol listesine eklendi",
+    "install": "Dron'a kur",
+    "disarmFirst": "Önce tüm dronları kilitleyin",
+    "scriptInstalled": "{{file}} kuruldu. Betik yeniden başlatıldığında çalışır.",
+    "addFromPlugin": "Bir eklentiden öğe ekle…",
+    "noVehicle": "Önce bir dron bağlayın",
+    "ardupilotOnly": "Lua betikleri yalnızca ArduPilot'ta çalışır",
+    "wrongVehicle": "Bu betik bu araç türü için değil",
+    "vehicleChanged": "Başka bir dron seçildi; hiçbir şey kurulmadı"
+  }
 }

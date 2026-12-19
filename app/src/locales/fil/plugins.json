@@ -88,6 +88,10 @@
       "title": "Makinig sa computer na ito",
       "what": "para lang sa mga program sa computer na ito (127.0.0.1), may lihim na token"
     },
+    "vehicle_scripts": {
+      "title": "Ilagay ang mga Lua script sa drone",
+      "what": "kapag pinindot mo lang ang I-install habang naka-disarm ang lahat ng drone; tumatakbo sila sa flight controller"
+    },
     "flight_command": {
       "title": "Paliparin ang drone",
       "what": "mga mode, takeoff, pumunta sa, mission, return at land, sa pamamagitan ng command gate, sa mga drone lang na pinayagan mo"
@@ -177,9 +181,39 @@
       "map": "Layer ng mapa",
       "server": "Lokal na server",
       "action": "Aksyon",
+      "theme": "Tema ng kulay",
+      "hud": "Layout ng HUD",
+      "checklist": "Preflight checklist",
+      "script": "Lua script",
       "other": "Iba pa"
     }
   },
   "simOnlyBadge": "Simulator lang",
-  "simOnlyText": "Sa alpha na ito, simulator lang ang inuutusan nito. Read-only ang mga totoong drone: nakikita nito ang mga ito pero hindi napapalipad."
+  "simOnlyText": "Sa alpha na ito, simulator lang ang inuutusan nito. Read-only ang mga totoong drone: nakikita nito ang mga ito pero hindi napapalipad.",
+  "content": {
+    "pluginTheme": "Tema ng plugin",
+    "noPluginTheme": "Wala",
+    "place": {
+      "hud": "HUD, para sa uri ng sasakyan nito"
+    },
+    "layers": "Mga layer ng plugin",
+    "layersOn": "{{on}} sa {{count}} ang naka-on",
+    "use": "Gamitin",
+    "inUse": "Ginagamit",
+    "useHud": "Gamitin sa HUD",
+    "hudSet": "Naitakda ang layout ng HUD para sa {{vehicle}}",
+    "show": "Ipakita",
+    "hide": "Itago",
+    "added": "Naidagdag",
+    "addToPreflight": "Idagdag sa preflight",
+    "checklistAdded": "Naidagdag ang {{name}} sa preflight checklist",
+    "install": "I-install sa drone",
+    "disarmFirst": "I-disarm muna ang lahat ng drone",
+    "scriptInstalled": "Na-install ang {{file}}. Tatakbo ito kapag nag-restart ang scripting.",
+    "addFromPlugin": "Magdagdag ng item mula sa plugin…",
+    "noVehicle": "Magkonekta muna ng drone",
+    "ardupilotOnly": "Tumatakbo lang ang Lua scripts sa ArduPilot",
+    "wrongVehicle": "Hindi para sa ganitong uri ng sasakyan ang script na ito",
+    "vehicleChanged": "Ibang drone ang napili; walang na-install"
+  }
 }

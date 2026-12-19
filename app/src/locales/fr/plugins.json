@@ -88,6 +88,10 @@
       "title": "Écouter sur cet ordinateur",
       "what": "uniquement pour les programmes de cet ordinateur (127.0.0.1), avec un jeton secret"
     },
+    "vehicle_scripts": {
+      "title": "Installer des scripts Lua sur le drone",
+      "what": "uniquement quand vous appuyez sur Installer alors que tous les drones sont désarmés ; ils s'exécutent sur le contrôleur de vol"
+    },
     "flight_command": {
       "title": "Piloter le drone",
       "what": "modes, décollage, aller à, missions, retour et atterrissage, via la passerelle de commandes, uniquement sur les drones autorisés"
@@ -177,9 +181,39 @@
       "map": "Couche de carte",
       "server": "Serveur local",
       "action": "Action",
+      "theme": "Thème de couleurs",
+      "hud": "Disposition du HUD",
+      "checklist": "Liste de contrôle pré-vol",
+      "script": "Script Lua",
       "other": "Autre"
     }
   },
   "simOnlyBadge": "Simulateurs uniquement",
-  "simOnlyText": "Dans cette alpha, elle ne commande que des simulateurs. Les vrais drones restent en lecture seule : elle les voit, mais ne les pilote pas."
+  "simOnlyText": "Dans cette alpha, elle ne commande que des simulateurs. Les vrais drones restent en lecture seule : elle les voit, mais ne les pilote pas.",
+  "content": {
+    "pluginTheme": "Thème du plugin",
+    "noPluginTheme": "Aucun",
+    "place": {
+      "hud": "HUD, pour son type de véhicule"
+    },
+    "layers": "Calques du plugin",
+    "layersOn": "{{on}} sur {{count}} activés",
+    "use": "Utiliser",
+    "inUse": "En cours d'utilisation",
+    "useHud": "Utiliser sur le HUD",
+    "hudSet": "Disposition du HUD définie pour {{vehicle}}",
+    "show": "Afficher",
+    "hide": "Masquer",
+    "added": "Ajouté",
+    "addToPreflight": "Ajouter au pré-vol",
+    "checklistAdded": "{{name}} ajouté à la liste de contrôle pré-vol",
+    "install": "Installer sur le drone",
+    "disarmFirst": "Désarmez d'abord tous les drones",
+    "scriptInstalled": "{{file}} installé. Il s'exécutera au redémarrage du scripting.",
+    "addFromPlugin": "Ajouter des éléments depuis un plugin…",
+    "noVehicle": "Connectez d'abord un drone",
+    "ardupilotOnly": "Les scripts Lua ne tournent que sur ArduPilot",
+    "wrongVehicle": "Ce script n'est pas fait pour ce type de véhicule",
+    "vehicleChanged": "Un autre drone a été choisi ; rien n'a été installé"
+  }
 }

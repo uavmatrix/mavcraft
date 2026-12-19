@@ -88,6 +88,10 @@
       "title": "Kuuntele tällä tietokoneella",
       "what": "vain tämän tietokoneen ohjelmille (127.0.0.1), salaisella tunnuksella"
     },
+    "vehicle_scripts": {
+      "title": "Asenna Lua-skriptejä droneen",
+      "what": "vain kun painat Asenna ja kaikki dronet on lukittu; ne toimivat lentokontrollerissa"
+    },
     "flight_command": {
       "title": "Lennätä dronea",
       "what": "tilat, lentoonlähtö, mene kohteeseen, tehtävät, paluu ja lasku komentoportin kautta, vain sallituilla dronilla"
@@ -177,9 +181,39 @@
       "map": "Karttataso",
       "server": "Paikallinen palvelin",
       "action": "Toiminto",
+      "theme": "Väriteema",
+      "hud": "HUD-asettelu",
+      "checklist": "Lentoonlähtötarkistuslista",
+      "script": "Lua-skripti",
       "other": "Muu"
     }
   },
   "simOnlyBadge": "Vain simulaattorit",
-  "simOnlyText": "Tässä alfassa se ohjaa vain simulaattoreita. Oikeat dronet ovat vain luku -tilassa: se näkee ne, mutta ei lennä niitä."
+  "simOnlyText": "Tässä alfassa se ohjaa vain simulaattoreita. Oikeat dronet ovat vain luku -tilassa: se näkee ne, mutta ei lennä niitä.",
+  "content": {
+    "pluginTheme": "Liitännäisen teema",
+    "noPluginTheme": "Ei mitään",
+    "place": {
+      "hud": "HUD tämän ajoneuvotyypin mukaan"
+    },
+    "layers": "Liitännäisen tasot",
+    "layersOn": "{{on}} / {{count}} päällä",
+    "use": "Käytä",
+    "inUse": "Käytössä",
+    "useHud": "Käytä HUDissa",
+    "hudSet": "HUD-asettelu asetettu kohteelle {{vehicle}}",
+    "show": "Näytä",
+    "hide": "Piilota",
+    "added": "Lisätty",
+    "addToPreflight": "Lisää lentoonlähtötarkistukseen",
+    "checklistAdded": "{{name}} lisätty lentoonlähtötarkistuslistaan",
+    "install": "Asenna droneen",
+    "disarmFirst": "Lukitse ensin kaikki dronet",
+    "scriptInstalled": "{{file}} asennettu. Se käynnistyy, kun skriptaus käynnistyy uudelleen.",
+    "addFromPlugin": "Lisää kohteita liitännäisestä…",
+    "noVehicle": "Yhdistä ensin drone",
+    "ardupilotOnly": "Lua-skriptit toimivat vain ArduPilotissa",
+    "wrongVehicle": "Tätä skriptiä ei ole tehty tälle kulkuneuvotyypille",
+    "vehicleChanged": "Toinen drone valittiin; mitään ei asennettu"
+  }
 }

@@ -88,6 +88,10 @@
       "title": "在此電腦上監聽",
       "what": "僅供此電腦上的程式使用 (127.0.0.1)，並帶有秘密權杖"
     },
+    "vehicle_scripts": {
+      "title": "把 Lua 腳本放到無人機上",
+      "what": "僅在所有無人機都已上鎖時按下安裝；腳本在飛控上執行"
+    },
     "flight_command": {
       "title": "操控無人機飛行",
       "what": "透過指令閘門執行模式切換、起飛、前往、任務、返航與降落，僅限你允許的無人機"
@@ -177,9 +181,39 @@
       "map": "地圖圖層",
       "server": "本機伺服器",
       "action": "動作",
+      "theme": "顏色主題",
+      "hud": "HUD 配置",
+      "checklist": "起飛前檢查清單",
+      "script": "Lua 腳本",
       "other": "其他"
     }
   },
   "simOnlyBadge": "僅限模擬器",
-  "simOnlyText": "在此 alpha 版本中，它只能指揮模擬器。真實無人機為唯讀：可以查看，但不能操控飛行。"
+  "simOnlyText": "在此 alpha 版本中，它只能指揮模擬器。真實無人機為唯讀：可以查看，但不能操控飛行。",
+  "content": {
+    "pluginTheme": "外掛主題",
+    "noPluginTheme": "無",
+    "place": {
+      "hud": "HUD，依機型"
+    },
+    "layers": "外掛圖層",
+    "layersOn": "已開啟 {{on}} / {{count}}",
+    "use": "使用",
+    "inUse": "使用中",
+    "useHud": "在 HUD 上使用",
+    "hudSet": "已為 {{vehicle}} 設定 HUD 配置",
+    "show": "顯示",
+    "hide": "隱藏",
+    "added": "已新增",
+    "addToPreflight": "新增到起飛前檢查",
+    "checklistAdded": "已將 {{name}} 新增到起飛前檢查清單",
+    "install": "安裝到無人機",
+    "disarmFirst": "請先將所有無人機上鎖",
+    "scriptInstalled": "{{file}} 已安裝。腳本功能重新啟動後執行。",
+    "addFromPlugin": "從外掛新增項目…",
+    "noVehicle": "請先連接無人機",
+    "ardupilotOnly": "Lua 腳本只能在 ArduPilot 上執行",
+    "wrongVehicle": "此腳本不適用於此載具類型",
+    "vehicleChanged": "已選擇另一架無人機，未安裝任何內容"
+  }
 }

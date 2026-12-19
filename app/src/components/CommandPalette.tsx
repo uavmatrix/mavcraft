@@ -935,7 +935,7 @@ function buildItems(
   out.push(
     { id: "hud", group: "display", label: t("app.keys.hud"), key: "H", run: toggleHud },
     { id: "swap", group: "display", label: t("app.keys.swap"), key: "V", run: swapView },
-    { id: "theme", group: "display", label: t("palette.theme"), keywords: "dark light", run: () => s.setSettings({ theme: settings.theme === "dark" ? "light" : "dark" }) },
+    { id: "theme", group: "display", label: t("palette.theme"), keywords: "dark light", run: () => s.setSettings({ theme: settings.theme === "dark" ? "light" : "dark", pluginTheme: null }) },
     {
       id: "mute",
       group: "display",

@@ -5242,6 +5242,11 @@
       "title": "Pindahkan target kedalaman dari {{from}} m ke {{to}} m?",
       "body": "Kendaraan sudah di-arm. Ia akan bergerak ke kedalaman baru seketika.",
       "ok": "Ubah kedalaman"
+    },
+    "pluginScript": {
+      "title": "Pasang {{file}} dari {{plugin}} di drone?",
+      "body": "Skrip berjalan di flight controller setelah scripting dimulai ulang atau drone dinyalakan ulang.",
+      "ok": "Pasang di drone"
     }
   },
   "licences": {

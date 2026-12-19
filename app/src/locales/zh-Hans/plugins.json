@@ -88,6 +88,10 @@
       "title": "在此计算机上监听",
       "what": "仅供此计算机上的程序使用 (127.0.0.1)，并带有秘密令牌"
     },
+    "vehicle_scripts": {
+      "title": "把 Lua 脚本放到无人机上",
+      "what": "仅在所有无人机都已上锁时点击安装；脚本在飞控上运行"
+    },
     "flight_command": {
       "title": "操控无人机飞行",
       "what": "通过指令闸门执行模式切换、起飞、前往、任务、返航和降落，仅限你允许的无人机"
@@ -177,9 +181,39 @@
       "map": "地图图层",
       "server": "本地服务器",
       "action": "操作",
+      "theme": "颜色主题",
+      "hud": "HUD 布局",
+      "checklist": "起飞前检查单",
+      "script": "Lua 脚本",
       "other": "其他"
     }
   },
   "simOnlyBadge": "仅限模拟器",
-  "simOnlyText": "在此 alpha 版本中，它只能指挥模拟器。真实无人机为只读：可以查看，但不能操控飞行。"
+  "simOnlyText": "在此 alpha 版本中，它只能指挥模拟器。真实无人机为只读：可以查看，但不能操控飞行。",
+  "content": {
+    "pluginTheme": "插件主题",
+    "noPluginTheme": "无",
+    "place": {
+      "hud": "HUD，按机型"
+    },
+    "layers": "插件图层",
+    "layersOn": "已开启 {{on}} / {{count}}",
+    "use": "使用",
+    "inUse": "使用中",
+    "useHud": "在 HUD 上使用",
+    "hudSet": "已为 {{vehicle}} 设置 HUD 布局",
+    "show": "显示",
+    "hide": "隐藏",
+    "added": "已添加",
+    "addToPreflight": "添加到起飞前检查",
+    "checklistAdded": "已将 {{name}} 添加到起飞前检查单",
+    "install": "安装到无人机",
+    "disarmFirst": "请先将所有无人机上锁",
+    "scriptInstalled": "{{file}} 已安装。脚本功能重启后运行。",
+    "addFromPlugin": "从插件添加项目…",
+    "noVehicle": "请先连接无人机",
+    "ardupilotOnly": "Lua 脚本只能在 ArduPilot 上运行",
+    "wrongVehicle": "此脚本不适用于该载具类型",
+    "vehicleChanged": "已选择另一架无人机，未安装任何内容"
+  }
 }
