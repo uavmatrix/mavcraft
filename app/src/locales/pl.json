@@ -5377,6 +5377,11 @@
       "title": "Przesunąć cel głębokości z {{from}} m na {{to}} m?",
       "body": "Pojazd jest uzbrojony. Od razu przechodzi na nową głębokość.",
       "ok": "Zmień głębokość"
+    },
+    "pluginScript": {
+      "title": "Zainstalować {{file}} z {{plugin}} na dronie?",
+      "body": "Uruchomi się na kontrolerze lotu po ponownym starcie skryptowania lub restarcie drona.",
+      "ok": "Zainstaluj na dronie"
     }
   },
   "licences": {

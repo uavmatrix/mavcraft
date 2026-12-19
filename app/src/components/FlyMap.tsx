@@ -36,6 +36,7 @@ import { uncachedLayer } from "./uncachedLayer";
 import { geofenceLayer } from "./geofenceLayer";
 import { airspaceLayer } from "./airspaceLayer";
 import { weatherLayer } from "./weatherLayer";
+import { pluginMapLayer } from "./pluginMapLayer";
 import { groundLayer } from "./groundLayer";
 import { formationLayer } from "./formationLayer";
 import { proximityLayer } from "./proximityLayer";
@@ -236,6 +237,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     const airspace = airspaceLayer(map);
     const weather = weatherLayer(map);
     weatherRef.current = weather;
+    const pluginLayers = pluginMapLayer(map);
     const ground = editable ? null : groundLayer(map);
     const formation = editable ? null : formationLayer(map);
     const proximity = editable ? null : proximityLayer(map);
@@ -469,6 +471,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       airspace();
       weather.remove();
       weatherRef.current = null;
+      pluginLayers();
       ground?.();
       formation?.();
       proximity?.remove();

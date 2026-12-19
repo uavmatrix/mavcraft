@@ -262,7 +262,7 @@ export function registerFrame(win: Window, ctx: FrameCtx): () => void {
     window.addEventListener("message", onMessage);
     // Theme and language follow MavCraft's.
     useApp.subscribe((s, p) => {
-      if (s.settings.theme !== p.settings.theme) setTimeout(() => frames.forEach((x) => post(x, { ev: "look", data: look() })), 50);
+      if (s.settings.theme !== p.settings.theme || s.settings.pluginTheme !== p.settings.pluginTheme) setTimeout(() => frames.forEach((x) => post(x, { ev: "look", data: look() })), 50);
     });
     i18n.on("languageChanged", (lang) => frames.forEach((x) => post(x, { ev: "lang", data: lang })));
     usePlugins.subscribe(() => {

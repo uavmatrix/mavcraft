@@ -37,10 +37,16 @@ pub enum Permission {
     /// against frame, firmware, state and limits, supervised, per drone.
     #[serde(rename = "flight.command")]
     FlightCommand,
+    /// Offer Lua scripts (`[[scripts]]`) for the pilot to install on the
+    /// flight controller from Tools › Scripts. Each install is the pilot's
+    /// click, never while armed; a script on the vehicle can do anything the
+    /// autopilot can, so this is high risk.
+    #[serde(rename = "vehicle.scripts")]
+    VehicleScripts,
 }
 
 impl Permission {
-    pub const ALL: [Permission; 7] = [
+    pub const ALL: [Permission; 8] = [
         Permission::TelemetryRead,
         Permission::Gadget,
         Permission::Notify,
@@ -48,6 +54,7 @@ impl Permission {
         Permission::Net,
         Permission::LocalServer,
         Permission::FlightCommand,
+        Permission::VehicleScripts,
     ];
 
     pub fn name(self) -> &'static str {
@@ -59,6 +66,7 @@ impl Permission {
             Permission::Net => "net",
             Permission::LocalServer => "local.server",
             Permission::FlightCommand => "flight.command",
+            Permission::VehicleScripts => "vehicle.scripts",
         }
     }
 
@@ -73,7 +81,7 @@ impl Permission {
             | Permission::Notify
             | Permission::Storage => Risk::Low,
             Permission::Net | Permission::LocalServer => Risk::Medium,
-            Permission::FlightCommand => Risk::High,
+            Permission::FlightCommand | Permission::VehicleScripts => Risk::High,
         }
     }
 
@@ -109,7 +117,10 @@ mod tests {
     fn only_flight_command_flies_and_is_high() {
         for p in Permission::ALL {
             assert_eq!(p.flies(), p == Permission::FlightCommand);
-            assert_eq!(p.risk() == Risk::High, p.flies());
+            assert_eq!(
+                p.risk() == Risk::High,
+                p.flies() || p == Permission::VehicleScripts
+            );
         }
     }
 

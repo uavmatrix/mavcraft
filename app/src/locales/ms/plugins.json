@@ -88,6 +88,10 @@
       "title": "Dengar pada komputer ini",
       "what": "hanya untuk program pada komputer ini (127.0.0.1), dengan token rahsia"
     },
+    "vehicle_scripts": {
+      "title": "Letak skrip Lua pada drone",
+      "what": "hanya apabila anda tekan Pasang semasa semua drone di-disarm; ia dijalankan pada pengawal penerbangan"
+    },
     "flight_command": {
       "title": "Terbangkan drone",
       "what": "mod, berlepas, pergi ke, misi, pulang dan mendarat, melalui get arahan, hanya pada drone yang dibenarkan"
@@ -177,9 +181,35 @@
       "map": "Lapisan peta",
       "server": "Pelayan tempatan",
       "action": "Tindakan",
+      "theme": "Tema warna",
+      "hud": "Susun atur HUD",
+      "checklist": "Senarai semak pra-penerbangan",
+      "script": "Skrip Lua",
       "other": "Lain-lain"
     }
   },
   "simOnlyBadge": "Simulator sahaja",
-  "simOnlyText": "Dalam alfa ini ia hanya mengarah simulator. Drone sebenar baca sahaja: ia boleh melihatnya, tetapi tidak menerbangkannya."
+  "simOnlyText": "Dalam alfa ini ia hanya mengarah simulator. Drone sebenar baca sahaja: ia boleh melihatnya, tetapi tidak menerbangkannya.",
+  "content": {
+    "pluginTheme": "Tema plugin",
+    "noPluginTheme": "Tiada",
+    "place": {
+      "hud": "HUD, untuk jenis kenderaannya"
+    },
+    "layers": "Lapisan plugin",
+    "layersOn": "{{on}} daripada {{count}} aktif",
+    "use": "Guna",
+    "inUse": "Sedang digunakan",
+    "useHud": "Guna pada HUD",
+    "hudSet": "Susun atur HUD ditetapkan untuk {{vehicle}}",
+    "show": "Tunjuk",
+    "hide": "Sembunyi",
+    "added": "Ditambah",
+    "addToPreflight": "Tambah ke pra-penerbangan",
+    "checklistAdded": "{{name}} ditambah ke senarai semak pra-penerbangan",
+    "install": "Pasang pada drone",
+    "disarmFirst": "Disarm semua drone dahulu",
+    "scriptInstalled": "{{file}} dipasang. Ia dijalankan selepas penskripan dimulakan semula.",
+    "addFromPlugin": "Tambah item daripada plugin…"
+  }
 }

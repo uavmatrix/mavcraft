@@ -5267,6 +5267,11 @@
       "title": "Het dieptedoel verplaatsen van {{from}} m naar {{to}} m?",
       "body": "Het voertuig is bewapend. Het gaat meteen naar de nieuwe diepte.",
       "ok": "Diepte wijzigen"
+    },
+    "pluginScript": {
+      "title": "{{file}} van {{plugin}} op de drone installeren?",
+      "body": "Het draait op de flight controller zodra scripting opnieuw start of de drone opnieuw opstart.",
+      "ok": "Installeren op drone"
     }
   },
   "licences": {

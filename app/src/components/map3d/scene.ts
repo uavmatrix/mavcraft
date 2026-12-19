@@ -382,15 +382,18 @@ export class Scene3D {
   /** Bumped with every setImagery, so tiles of a replaced map aren't counted. */
   private imageryGen = 0;
 
-  /** Weather and other layers drawn over the base map; they survive a map change. */
+  /** Weather, plugin and other layers drawn over the base map; they survive a map change. */
   private overlayLayers: ImageryLayer[] = [];
+  /** Each owner's overlays (weather radar, plugin tiles), in the order the owners first set theirs. */
+  private overlayOwners = new Map<string, ImageryLayer[]>();
 
-  /** Put these over the base map (replacing the earlier set; the earlier ones are destroyed). */
-  setOverlayImagery(list: ImageryLayer[]) {
+  /** Put these over the base map for `owner` (replacing that owner's earlier set, which is destroyed). */
+  setOverlayImagery(list: ImageryLayer[], owner = "weather") {
     const layers = this.widget.imageryLayers;
-    for (const l of this.overlayLayers) if (!list.includes(l)) layers.remove(l, true);
+    for (const l of this.overlayOwners.get(owner) ?? []) if (!list.includes(l)) layers.remove(l, true);
     for (const l of list) if (!layers.contains(l)) layers.add(l);
-    this.overlayLayers = list;
+    this.overlayOwners.set(owner, list);
+    this.overlayLayers = [...this.overlayOwners.values()].flat();
     this.widget.scene.requestRender();
   }
 

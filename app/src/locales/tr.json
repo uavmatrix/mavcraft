@@ -5267,6 +5267,11 @@
       "title": "Derinlik hedefi {{from}} m'den {{to}} m'ye taşınsın mı?",
       "body": "Araç silahlı. Yeni derinliğe hemen gider.",
       "ok": "Derinliği değiştir"
+    },
+    "pluginScript": {
+      "title": "{{plugin}} eklentisinden {{file}} dronda kurulsun mu?",
+      "body": "Betikleme yeniden başladığında ya da dron yeniden başlatıldığında uçuş kontrolcüsünde çalışır.",
+      "ok": "Dron'a kur"
     }
   },
   "licences": {

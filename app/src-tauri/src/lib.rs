@@ -2928,6 +2928,7 @@ pub fn run() {
             plugins::plugins_remove,
             plugins::plugins_rollback,
             plugins::plugins_sideload,
+            plugins::plugin_content,
             plugins::plugin_fetch,
             plugins::plugin_storage,
             ai_logs::ai_log_digest,

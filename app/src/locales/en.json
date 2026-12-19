@@ -5266,6 +5266,11 @@
       "title": "Move the depth target from {{from}} m to {{to}} m?",
       "body": "The vehicle is armed. It moves to the new depth straight away.",
       "ok": "Change depth"
+    },
+    "pluginScript": {
+      "title": "Install {{file}} from {{plugin}} on the drone?",
+      "body": "It runs on the flight controller once scripting restarts or the drone reboots.",
+      "ok": "Install on drone"
     }
   },
   "licences": {

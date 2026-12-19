@@ -5267,6 +5267,11 @@
       "title": "Tiefenziel von {{from}} m auf {{to}} m verschieben?",
       "body": "Das Fluggerät ist scharf. Es fährt sofort auf die neue Tiefe.",
       "ok": "Tiefe ändern"
+    },
+    "pluginScript": {
+      "title": "{{file}} aus {{plugin}} auf der Drohne installieren?",
+      "body": "Es läuft auf dem Flugcontroller, sobald das Scripting neu startet oder die Drohne neu startet.",
+      "ok": "Auf Drohne installieren"
     }
   },
   "licences": {

@@ -10,13 +10,13 @@ import { useApp } from "./store";
 import { useFleet } from "./fleet";
 import { POPOUT } from "./popout";
 
-export type Permission = "telemetry.read" | "gadget" | "notify" | "storage" | "net" | "local.server" | "flight.command";
+export type Permission = "telemetry.read" | "gadget" | "notify" | "storage" | "net" | "local.server" | "vehicle.scripts" | "flight.command";
 export type Risk = "low" | "medium" | "high";
 export type PluginKind = "pack" | "ui" | "native";
 export type Section = "official" | "community";
 export type Source = "builtin" | "registry" | "sideload";
 
-export const PERMISSIONS: Permission[] = ["telemetry.read", "gadget", "notify", "storage", "net", "local.server", "flight.command"];
+export const PERMISSIONS: Permission[] = ["telemetry.read", "gadget", "notify", "storage", "net", "local.server", "vehicle.scripts", "flight.command"];
 export const RISK: Record<Permission, Risk> = {
   "telemetry.read": "low",
   gadget: "low",
@@ -24,6 +24,7 @@ export const RISK: Record<Permission, Risk> = {
   storage: "low",
   net: "medium",
   "local.server": "medium",
+  "vehicle.scripts": "high",
   "flight.command": "high",
 };
 
@@ -38,7 +39,7 @@ export interface GadgetDef {
 }
 
 /** Kinds of things a plugin can say it adds (`[[adds]]` in plugin.toml). */
-export const ADD_KINDS = ["settings", "gadget", "chip", "menu", "view", "map", "server", "action", "other"] as const;
+export const ADD_KINDS = ["settings", "gadget", "chip", "menu", "view", "map", "server", "action", "theme", "hud", "checklist", "script", "other"] as const;
 export type AddKind = (typeof ADD_KINDS)[number];
 
 /** One thing a plugin adds to the app; `open` is where its link goes (checked by the core). */
@@ -49,6 +50,56 @@ export interface AddDef {
   place?: string | null;
   /** `settings`, `gadget:<id>`, `view:<view>` or `drawer:<drawer>`. */
   open?: string | null;
+}
+
+/** A colour theme: the dark or light look with some colours changed. */
+export interface ThemeDef {
+  id: string;
+  name: string;
+  base: "dark" | "light";
+  colors: Record<string, string>;
+}
+/** A HUD layout file, as the HUD layout editor exports it. */
+export interface HudLayoutDef {
+  id: string;
+  name: string;
+  file: string;
+}
+/** A GeoJSON file in the plugin, or map tiles from a host in [net] domains. */
+export interface MapLayerDef {
+  id: string;
+  name: string;
+  file?: string | null;
+  tiles?: string | null;
+  attribution?: string | null;
+  opacity: number;
+  min_zoom?: number | null;
+  max_zoom?: number | null;
+  on: boolean;
+}
+/** Manual items for the preflight checklist. */
+export interface ChecklistDef {
+  id: string;
+  name: string;
+  profiles: string[];
+  items: string[];
+}
+/** A Lua script the pilot can install on the flight controller. */
+export interface ScriptDef {
+  id: string;
+  name: string;
+  file: string;
+  description: string;
+  vehicles: string[];
+}
+
+export interface Translation {
+  name?: string | null;
+  description?: string | null;
+  gadgets?: Record<string, string>;
+  adds?: Record<string, string>;
+  contents?: Record<string, string>;
+  checklists?: Record<string, string[]>;
 }
 
 export interface Manifest {
@@ -70,9 +121,15 @@ export interface Manifest {
   gadgets: GadgetDef[];
   /** Missing in lists from before [[adds]] existed. */
   adds?: AddDef[];
+  /** Pack contents; missing in lists from before packs could carry them. */
+  themes?: ThemeDef[];
+  hud_layouts?: HudLayoutDef[];
+  map_layers?: MapLayerDef[];
+  checklists?: ChecklistDef[];
+  scripts?: ScriptDef[];
   vehicles: string[];
   firmware: string[];
-  i18n: Record<string, { name?: string | null; description?: string | null; gadgets?: Record<string, string>; adds?: Record<string, string> }>;
+  i18n: Record<string, Translation>;
 }
 
 export interface Entry {
@@ -242,6 +299,32 @@ export function gadgetName(m: Manifest, g: GadgetDef, lang = i18n.language): str
   return m.i18n?.[lang]?.gadgets?.[g.id] ?? m.i18n?.[lang.split("-")[0]]?.gadgets?.[g.id] ?? g.name;
 }
 
+function tr(m: Manifest, lang: string): Translation[] {
+  return [m.i18n?.[lang], m.i18n?.[lang.split("-")[0]]].filter((x): x is Translation => !!x);
+}
+
+/** A theme, HUD layout, map layer, checklist or script name in MavCraft's language. */
+export function contentName(m: Manifest, c: { id: string; name: string }, lang = i18n.language): string {
+  for (const x of tr(m, lang)) if (x.contents?.[c.id]) return x.contents[c.id];
+  return c.name;
+}
+/** A checklist's items in MavCraft's language. */
+export function checklistItems(m: Manifest, c: ChecklistDef, lang = i18n.language): string[] {
+  for (const x of tr(m, lang)) {
+    const items = x.checklists?.[c.id];
+    if (items && items.length === c.items.length) return items;
+  }
+  return c.items;
+}
+
+/** A file of a running plugin's contents (HUD layout, GeoJSON, Lua), read by the core. */
+export const loadContent = (id: string, file: string) => invoke<string>("plugin_content", { id, file });
+
+/** Manifests of the plugins that run now (packs included). */
+export function runningManifests(st: PluginsState | null = usePlugins.getState().state): Manifest[] {
+  return (st?.installed ?? []).filter((p) => p.runs && p.manifest).map((p) => p.manifest!);
+}
+
 /**
  * Everything the plugin adds to the app, for its page: its [[adds]] (names
  * in MavCraft's language) and every gadget, each with the link that opens
@@ -254,8 +337,16 @@ export function pluginAdds(m: Manifest, lang = i18n.language): AddDef[] {
   const listed = new Set(own.filter((a) => a.kind === "gadget").map((a) => a.open));
   // ":" can't appear in a manifest id, so these never clash with an own entry.
   const gadgets: AddDef[] = m.gadgets.filter((g) => !listed.has(`gadget:${g.id}`)).map((g) => ({ id: `gadget:${g.id}`, kind: "gadget", name: gadgetName(m, g, lang), open: `gadget:${g.id}` }));
+  const c = (kind: AddKind, open: string | null) => (x: { id: string; name: string }): AddDef => ({ id: `${kind}:${x.id}`, kind, name: contentName(m, x, lang), open });
+  const contents: AddDef[] = [
+    ...(m.themes ?? []).map(c("theme", "drawer:app")),
+    ...(m.hud_layouts ?? []).map(c("hud", null)),
+    ...(m.map_layers ?? []).map(c("map", "drawer:map")),
+    ...(m.checklists ?? []).map(c("checklist", "drawer:preflight")),
+    ...(m.scripts ?? []).map(c("script", "tools:scripts")),
+  ];
   const rank = (a: AddDef) => (a.kind === "settings" ? 0 : a.kind === "gadget" ? 1 : 2);
-  return [...own, ...gadgets].sort((a, b) => rank(a) - rank(b));
+  return [...own, ...gadgets, ...contents].sort((a, b) => rank(a) - rank(b));
 }
 
 /**

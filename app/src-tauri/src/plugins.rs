@@ -659,6 +659,49 @@ pub async fn plugin_storage(
     }
 }
 
+/// A content file of a running plugin (a HUD layout, GeoJSON layer or Lua
+/// script it lists in plugin.toml), as text for the app. Nothing else in the
+/// plugin's folder can be read this way.
+#[tauri::command]
+pub async fn plugin_content(id: String, file: String) -> CmdResult<String> {
+    let h = host()?;
+    let m = running_manifest(h, &id)?;
+    if !m.content_files().contains(&file.as_str()) {
+        return Err(io_err("not a content file of this plugin"));
+    }
+    let limit = if m.scripts.iter().any(|x| x.file == file) {
+        if !granted(h, &m, Permission::VehicleScripts) {
+            return Err(io_err("this plugin has no vehicle.scripts permission"));
+        }
+        mavcraft_plugins::manifest::MAX_SCRIPT_BYTES
+    } else {
+        mavcraft_plugins::manifest::MAX_CONTENT_BYTES
+    };
+    let dir = h
+        .store
+        .lock()
+        .unwrap()
+        .dir_of(&id)
+        .ok_or_else(|| io_err("not installed"))?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let full = dir.join(&file);
+        let inside = match (full.canonicalize(), dir.canonicalize()) {
+            (Ok(f), Ok(d)) => f.starts_with(&d),
+            _ => false,
+        };
+        if !inside {
+            return Err(io_err("not in the plugin"));
+        }
+        let len = std::fs::metadata(&full).map_err(io_err)?.len();
+        if len > limit {
+            return Err(io_err("too big"));
+        }
+        std::fs::read_to_string(&full).map_err(io_err)
+    })
+    .await
+    .map_err(io_err)?
+}
+
 // --------------------------------------------------------- mcplugin scheme
 
 /// The policy every plugin page gets: its own files and the SDK only; no

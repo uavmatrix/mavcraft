@@ -5,10 +5,16 @@
 // own places; the core checks every `open` when it reads the manifest.
 import type { ComponentType } from "react";
 import { useTranslation } from "react-i18next";
-import { Gauge, LayoutPanelTop, ListTree, Map as MapIcon, MousePointerClick, Plug, Server, Settings2, SquareMenu, type LucideIcon } from "lucide-react";
+import { useState } from "react";
+import { FileCode2, Gauge, LayoutPanelTop, ListChecks, ListTree, Map as MapIcon, MonitorCog, MousePointerClick, Palette, Plug, Server, Settings2, SquareMenu, type LucideIcon } from "lucide-react";
 import { goView } from "../lib/calCancel";
 import { SURFACE } from "../lib/gadgetBoard";
-import { gadgetName, MCP_ID, pluginAdds, type AddDef, type AddKind, type Manifest } from "../lib/plugins";
+import { anyArmed, gadgetName, MCP_ID, pluginAdds, pluginName, type AddDef, type AddKind, type Manifest } from "../lib/plugins";
+import { addChecklist, applyHudLayout, applyPluginTheme, checklistAdded, installScript, layerKey, scriptFileName, showLayer, themeKey, usePluginLayers } from "../lib/pluginContent";
+import { usePreflight } from "../lib/preflight";
+import { useTools } from "../lib/tools";
+import { ask } from "../lib/safety";
+import { errorText } from "../lib/actions";
 import { drawerSide, useApp, type DrawerId, type View } from "../lib/store";
 import { groupOf, updateGroup } from "../lib/gadgetGroups";
 import { addPluginGadget } from "./Gadgets";
@@ -28,8 +34,14 @@ const ICON: Record<AddKind, LucideIcon> = {
   map: MapIcon,
   server: Server,
   action: MousePointerClick,
+  theme: Palette,
+  hud: MonitorCog,
+  checklist: ListChecks,
+  script: FileCode2,
   other: Plug,
 };
+
+const CONTENT: ReadonlySet<AddKind> = new Set(["theme", "hud", "map", "checklist", "script"]);
 
 const flash = (el: HTMLElement | null) => {
   if (!el) return false;
@@ -54,6 +66,8 @@ export async function openAdd(m: Manifest, open: string) {
   const [what, arg] = open.split(":") as [string, string];
   if (what === "view") {
     await goView(arg as View);
+  } else if (what === "tools") {
+    if (await goView("tools")) useTools.getState().set({ page: arg as never });
   } else if (what === "drawer") {
     const d = arg as DrawerId;
     // Flight drawers open over the Fly view.
@@ -74,6 +88,108 @@ export async function openAdd(m: Manifest, open: string) {
     if (gr?.collapsed) updateGroup(gr.id, { collapsed: undefined });
     setTimeout(() => flash(document.querySelector<HTMLElement>(`[data-gadget-id="${there[0]}"]`)), 250);
   }
+}
+
+/** A theme, HUD layout, map layer, checklist or script: a button that uses it, and where it then is. */
+function ContentLine({ m, a, runs }: { m: Manifest; a: AddDef; runs: boolean }) {
+  const { t } = useTranslation();
+  const id = a.id.slice(a.id.indexOf(":") + 1);
+  const theme = a.kind === "theme" ? m.themes?.find((x) => x.id === id) : undefined;
+  const hud = a.kind === "hud" ? m.hud_layouts?.find((x) => x.id === id) : undefined;
+  const layer = a.kind === "map" ? m.map_layers?.find((x) => x.id === id) : undefined;
+  const list = a.kind === "checklist" ? m.checklists?.find((x) => x.id === id) : undefined;
+  const script = a.kind === "script" ? m.scripts?.find((x) => x.id === id) : undefined;
+  const themeOn = useApp((s) => !!theme && s.settings.pluginTheme === themeKey(m, theme));
+  const layerOn = usePluginLayers((p) => !!layer && (p.shown[layerKey(m, layer)] ?? layer.on));
+  const listAdded = usePreflight((p) => !!list && checklistAdded(m, list, p.settings));
+  const [busy, setBusy] = useState(false);
+  const toast = useApp.getState().toast;
+  const Icon = ICON[a.kind] ?? Plug;
+  const place =
+    a.kind === "theme"
+      ? `${t("drawer.app")} › ${t("app.appearance")}`
+      : a.kind === "hud"
+        ? t("plugins.content.place.hud")
+        : a.kind === "map"
+          ? `${t("drawer.map")} › ${t("plugins.content.layers")}`
+          : a.kind === "checklist"
+            ? t("drawer.preflight")
+            : `${t("nav.tools")} › ${t("tools.pages.scripts")}`;
+  let button: { label: string; on?: boolean; go: () => unknown } | null = null;
+  if (theme) button = { label: themeOn ? t("plugins.content.inUse") : t("plugins.content.use"), on: themeOn, go: () => applyPluginTheme(m, theme) };
+  if (hud)
+    button = {
+      label: t("plugins.content.useHud"),
+      go: async () => {
+        try {
+          const v = await applyHudLayout(m, hud);
+          toast("ok", t("plugins.content.hudSet", { vehicle: t(`hudEdit.vehicleType.${v}`) }));
+        } catch (e) {
+          toast("error", errorText(e));
+        }
+      },
+    };
+  if (layer) button = { label: layerOn ? t("plugins.content.hide") : t("plugins.content.show"), on: layerOn, go: () => showLayer(layerKey(m, layer), !layerOn) };
+  if (list)
+    button = {
+      label: listAdded ? t("plugins.content.added") : t("plugins.content.addToPreflight"),
+      on: listAdded,
+      go: () => {
+        addChecklist(m, list);
+        toast("ok", t("plugins.content.checklistAdded", { name: a.name }));
+      },
+    };
+  if (script)
+    button = {
+      label: t("plugins.content.install"),
+      go: async () => {
+        if (anyArmed()) return toast("warn", t("plugins.content.disarmFirst"));
+        const file = scriptFileName(script);
+        if (!(await ask({ key: "pluginScript", vars: { file, plugin: pluginName(m) }, danger: false }))) return;
+        try {
+          await installScript(m, script);
+          toast("ok", t("plugins.content.scriptInstalled", { file }));
+        } catch (e) {
+          toast("error", e instanceof Error && e.message === "armed" ? t("plugins.content.disarmFirst") : errorText(e));
+        }
+      },
+    };
+  return (
+    <div className="flex items-start gap-2 py-1" data-plugin-add={a.id}>
+      <Icon size={13} className="mt-0.5 shrink-0 text-primary" />
+      <div className="min-w-0 flex-1">
+        <div className="text-[12px] leading-snug">{a.name}</div>
+        <div className="text-[10.5px] text-dim leading-snug">
+          {t(`plugins.addsList.kind.${a.kind}`)} · {place}
+        </div>
+        {script && <div className="text-[10.5px] text-muted leading-snug mt-0.5">{script.description}</div>}
+      </div>
+      {button && (
+        <button
+          className="btn h-6 px-2 text-[11px] shrink-0 disabled:opacity-40"
+          data-on={button.on || undefined}
+          disabled={!runs || busy || (button.on && a.kind !== "map")}
+          title={runs ? undefined : t("plugins.addsList.turnOnFirst")}
+          onClick={async () => {
+            setBusy(true);
+            try {
+              await button.go();
+            } finally {
+              setBusy(false);
+            }
+          }}
+          data-plugin-add-open={a.id}
+        >
+          {button.label}
+        </button>
+      )}
+      {a.open && runs && (a.kind === "map" || a.kind === "script" || a.kind === "checklist") && (
+        <button className="btn btn-ghost h-6 px-1.5 text-[11px] shrink-0" onClick={() => void openAdd(m, a.open!)} title={t("plugins.addsList.open")}>
+          {t("plugins.addsList.open")}
+        </button>
+      )}
+    </div>
+  );
 }
 
 function Line({ m, a, runs }: { m: Manifest; a: AddDef; runs: boolean }) {
@@ -128,9 +244,7 @@ export function PluginAdds({ m, runs }: { m: Manifest; runs: boolean }) {
     <div data-testid="plugin-adds">
       <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">{t("plugins.addsList.title")}</div>
       <div className="flex flex-col">
-        {list.map((a) => (
-          <Line key={a.id} m={m} a={a} runs={runs} />
-        ))}
+        {list.map((a) => (CONTENT.has(a.kind) && a.id.includes(":") ? <ContentLine key={a.id} m={m} a={a} runs={runs} /> : <Line key={a.id} m={m} a={a} runs={runs} />))}
       </div>
       {!runs && <div className="text-[10.5px] text-dim leading-snug">{t("plugins.addsList.turnOnFirst")}</div>}
     </div>

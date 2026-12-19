@@ -88,6 +88,10 @@
       "title": "Escuchar en este equipo",
       "what": "solo para programas de este equipo (127.0.0.1), con un token secreto"
     },
+    "vehicle_scripts": {
+      "title": "Poner scripts Lua en el dron",
+      "what": "solo al pulsar Instalar con todos los drones desarmados; se ejecutan en el controlador de vuelo"
+    },
     "flight_command": {
       "title": "Volar el dron",
       "what": "modos, despegue, ir a, misiones, regreso y aterrizaje, mediante la puerta de comandos, solo en drones permitidos"
@@ -177,9 +181,35 @@
       "map": "Capa de mapa",
       "server": "Servidor local",
       "action": "Acción",
+      "theme": "Tema de color",
+      "hud": "Diseño de HUD",
+      "checklist": "Lista de comprobación de prevuelo",
+      "script": "Script Lua",
       "other": "Otro"
     }
   },
   "simOnlyBadge": "Solo simuladores",
-  "simOnlyText": "En esta alfa solo da órdenes a simuladores. Los drones reales son de solo lectura: puede verlos, pero no volarlos."
+  "simOnlyText": "En esta alfa solo da órdenes a simuladores. Los drones reales son de solo lectura: puede verlos, pero no volarlos.",
+  "content": {
+    "pluginTheme": "Tema del plugin",
+    "noPluginTheme": "Ninguno",
+    "place": {
+      "hud": "HUD, para su tipo de vehículo"
+    },
+    "layers": "Capas del plugin",
+    "layersOn": "{{on}} de {{count}} activadas",
+    "use": "Usar",
+    "inUse": "En uso",
+    "useHud": "Usar en HUD",
+    "hudSet": "Diseño de HUD establecido para {{vehicle}}",
+    "show": "Mostrar",
+    "hide": "Ocultar",
+    "added": "Añadido",
+    "addToPreflight": "Añadir a prevuelo",
+    "checklistAdded": "{{name}} añadido a la lista de comprobación de prevuelo",
+    "install": "Instalar en el dron",
+    "disarmFirst": "Desarme primero todos los drones",
+    "scriptInstalled": "{{file}} instalado. Se ejecuta cuando se reinicie el scripting.",
+    "addFromPlugin": "Añadir elementos de un plugin…"
+  }
 }

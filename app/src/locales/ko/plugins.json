@@ -88,6 +88,10 @@
       "title": "이 컴퓨터에서 수신",
       "what": "이 컴퓨터의 프로그램만 (127.0.0.1), 비밀 토큰 사용"
     },
+    "vehicle_scripts": {
+      "title": "드론에 Lua 스크립트 넣기",
+      "what": "모든 드론이 무장 해제된 상태에서 설치를 누를 때만. 비행 컨트롤러에서 실행됩니다"
+    },
     "flight_command": {
       "title": "드론 비행",
       "what": "모드, 이륙, 이동, 임무, 복귀 및 착륙을 명령 게이트를 통해 수행하며, 허용한 드론에서만 가능"
@@ -177,9 +181,35 @@
       "map": "지도 레이어",
       "server": "로컬 서버",
       "action": "동작",
+      "theme": "색 테마",
+      "hud": "HUD 레이아웃",
+      "checklist": "사전 점검 체크리스트",
+      "script": "Lua 스크립트",
       "other": "기타"
     }
   },
   "simOnlyBadge": "시뮬레이터만",
-  "simOnlyText": "이 알파 버전에서는 시뮬레이터만 명령합니다. 실제 드론은 읽기 전용이라 볼 수는 있지만 비행시킬 수는 없습니다."
+  "simOnlyText": "이 알파 버전에서는 시뮬레이터만 명령합니다. 실제 드론은 읽기 전용이라 볼 수는 있지만 비행시킬 수는 없습니다.",
+  "content": {
+    "pluginTheme": "플러그인 테마",
+    "noPluginTheme": "없음",
+    "place": {
+      "hud": "HUD, 기체 유형별"
+    },
+    "layers": "플러그인 레이어",
+    "layersOn": "{{count}}개 중 {{on}}개 켜짐",
+    "use": "사용",
+    "inUse": "사용 중",
+    "useHud": "HUD에 사용",
+    "hudSet": "{{vehicle}}의 HUD 레이아웃 설정됨",
+    "show": "표시",
+    "hide": "숨기기",
+    "added": "추가됨",
+    "addToPreflight": "사전 점검에 추가",
+    "checklistAdded": "{{name}}을(를) 사전 점검 체크리스트에 추가했습니다",
+    "install": "드론에 설치",
+    "disarmFirst": "먼저 모든 드론의 무장을 해제하세요",
+    "scriptInstalled": "{{file}} 설치됨. 스크립팅이 다시 시작되면 실행됩니다.",
+    "addFromPlugin": "플러그인에서 항목 추가…"
+  }
 }

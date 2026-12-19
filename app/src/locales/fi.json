@@ -5267,6 +5267,11 @@
       "title": "Siirretäänkö syvyystavoite arvosta {{from}} m arvoon {{to}} m?",
       "body": "Ajoneuvo on aseistettu. Se siirtyy uuteen syvyyteen heti.",
       "ok": "Muuta syvyyttä"
+    },
+    "pluginScript": {
+      "title": "Asennetaanko {{file}} liitännäisestä {{plugin}} droneen?",
+      "body": "Se toimii lentokontrollerilla, kun skriptaus käynnistyy uudelleen tai drone käynnistyy uudelleen.",
+      "ok": "Asenna droneen"
     }
   },
   "licences": {

@@ -88,6 +88,10 @@
       "title": "Nasłuchiwanie na tym komputerze",
       "what": "tylko dla programów na tym komputerze (127.0.0.1), z tajnym tokenem"
     },
+    "vehicle_scripts": {
+      "title": "Wgraj skrypty Lua na drona",
+      "what": "tylko wtedy, gdy naciśniesz Zainstaluj, a wszystkie drony są rozbrojone; działają na kontrolerze lotu"
+    },
     "flight_command": {
       "title": "Sterowanie dronem",
       "what": "tryby, start, przelot do, misje, powrót i lądowanie, przez bramkę poleceń, tylko na dronach, na które zezwolisz"
@@ -177,9 +181,35 @@
       "map": "Warstwa mapy",
       "server": "Serwer lokalny",
       "action": "Akcja",
+      "theme": "Motyw kolorów",
+      "hud": "Układ HUD",
+      "checklist": "Lista kontrolna przed lotem",
+      "script": "Skrypt Lua",
       "other": "Inne"
     }
   },
   "simOnlyBadge": "Tylko symulatory",
-  "simOnlyText": "W tej wersji alfa steruje tylko symulatorami. Prawdziwe drony są tylko do odczytu: widzi je, ale nimi nie lata."
+  "simOnlyText": "W tej wersji alfa steruje tylko symulatorami. Prawdziwe drony są tylko do odczytu: widzi je, ale nimi nie lata.",
+  "content": {
+    "pluginTheme": "Motyw wtyczki",
+    "noPluginTheme": "Brak",
+    "place": {
+      "hud": "HUD, dla jego typu pojazdu"
+    },
+    "layers": "Warstwy wtyczki",
+    "layersOn": "{{on}} z {{count}} włączonych",
+    "use": "Użyj",
+    "inUse": "W użyciu",
+    "useHud": "Użyj w HUD",
+    "hudSet": "Ustawiono układ HUD dla {{vehicle}}",
+    "show": "Pokaż",
+    "hide": "Ukryj",
+    "added": "Dodano",
+    "addToPreflight": "Dodaj do przedlotu",
+    "checklistAdded": "{{name}} dodano do listy kontrolnej przed lotem",
+    "install": "Zainstaluj na dronie",
+    "disarmFirst": "Najpierw rozbrój wszystkie drony",
+    "scriptInstalled": "{{file}} zainstalowano. Uruchomi się po ponownym starcie skryptowania.",
+    "addFromPlugin": "Dodaj elementy z wtyczki…"
+  }
 }

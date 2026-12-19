@@ -17,7 +17,7 @@ without changing the app. This page is for people who write them.
 | Kind | What it is | Runs |
 | --- | --- | --- |
 | `ui` | A web page shown as one or more gadgets (and later panels). | In a sandboxed frame with no access to MavCraft, the network or the computer. Everything goes through the SDK. |
-| `pack` | Data only: themes, layouts, map layers, checklists. | Nothing runs. |
+| `pack` | Data only: colour themes, HUD layouts, map layers, preflight checklists, Lua scripts for the flight controller. See [Packs](#packs). | Nothing runs. |
 | `native` | Built into MavCraft and turned on by installing it (the Agent MCP). | Inside MavCraft; only UAVmatrix ships these. |
 
 ## plugin.toml
@@ -91,10 +91,79 @@ to them. An update that adds one asks again.
 | `storage` | keep one JSON object (256 KB) | low |
 | `net` | GET https URLs on the domains in `[net]`, through MavCraft | medium |
 | `local.server` | listen on 127.0.0.1 (native plugins only) | medium |
+| `vehicle.scripts` | offer Lua scripts (`[[scripts]]`) the pilot can install on the flight controller; only when they press Install, while every drone is disarmed, after a confirm | high |
 | `flight.command` | send typed flight intents through the command gate and supervisor; shown as a red "Flies the drone" badge, and every drone must be allowed separately | high |
 
 There is no permission for raw MAVLink, arming outside the gate, parameters,
 links or files.
+
+## Packs
+
+A pack carries data that MavCraft uses itself; none of it is code that runs
+in the app. Any plugin kind can carry these too. A pack may ask only for
+`net` (map tiles from its own hosts) and `vehicle.scripts`, and needs at
+least one of the sections below. Ids share one namespace and are lower-case
+letters, digits and `-`. Up to 64 items, files up to 8 MB (scripts 256 KB).
+Everything is listed on the plugin's page with a button that uses it.
+
+```toml
+kind = "pack"
+permissions = ["net", "vehicle.scripts"]   # only if you use tiles / scripts
+
+[net]
+domains = ["tiles.example.org"]
+
+[[themes]]                     # App › Appearance › Plugin theme, or "Use" on its page
+id = "night-ops"
+name = "Night ops"
+base = "dark"                  # dark or light: the look it starts from
+colors = { primary = "#e11d48", bg = "#050505", panel = "#0b0b0b" }
+# bg panel raised line fg muted dim primary primary-fg primary-soft ok warn bad route hud-sky hud-ground nav-bg
+# values: #rgb, #rrggbb, #rrggbbaa, rgb(), rgba(), oklch() with numbers only
+
+[[hud_layouts]]                # "Use on HUD": a file exported from the HUD layout editor
+id = "big-numbers"
+name = "Big numbers"
+file = "hud/big-numbers.json"  # its vehicle type comes from the file
+
+[[map_layers]]                 # on every 2D and 3D map and the map window; Map › Plugin layers
+id = "club-zones"
+name = "Club zones"
+file = "layers/zones.geojson"  # GeoJSON (simplestyle: stroke, stroke-width, fill, fill-opacity, marker-color; name/title as tooltip)
+opacity = 0.9                  # 0.05 to 1
+on = true                      # shown when first turned on
+
+[[map_layers]]
+id = "sea-chart"
+name = "Sea chart"
+tiles = "https://tiles.example.org/{z}/{x}/{y}.png"   # host must be in [net] domains
+attribution = "© Example"
+max_zoom = 18
+
+[[checklists]]                 # "Add to preflight": manual items for the profiles listed
+id = "club"
+name = "Club field checks"
+profiles = ["copter", "plane"] # copter plane vtol rover; empty = all
+items = ["Wind sock checked", "Spotter briefed"]
+
+[[scripts]]                    # "Install on drone": into the vehicle's scripts folder (ArduPilot)
+id = "rangefinder-alt"
+name = "Rangefinder altitude"
+file = "scripts/rf_alt.lua"    # the file name is the name on the vehicle
+description = "Says the rangefinder altitude every 10 s."
+vehicles = ["copter"]
+
+[i18n.nb]
+contents = { night-ops = "Nattoperasjon" }
+checklists = { club = ["Vindpølse sjekket", "Observatør orientert"] }
+```
+
+Themes apply only while their plugin runs (safe start shows the plain look).
+Checklist items become the pilot's own once added, so they stay if the
+plugin is removed. A HUD layout replaces the pilot's layout for that vehicle
+type (Reset in the HUD editor brings the default back). `mavcraft-plugin
+check` reads every file: HUD layouts must be HUD editor exports, GeoJSON must
+parse, scripts must be UTF-8.
 
 ## The SDK
 

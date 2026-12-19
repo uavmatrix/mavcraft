@@ -5242,6 +5242,11 @@
       "title": "Chuyển mục tiêu độ sâu từ {{from}} m sang {{to}} m?",
       "body": "Phương tiện đã arm. Nó sẽ di chuyển tới độ sâu mới ngay lập tức.",
       "ok": "Đổi độ sâu"
+    },
+    "pluginScript": {
+      "title": "Cài đặt {{file}} từ {{plugin}} lên drone?",
+      "body": "Script chạy trên bộ điều khiển bay khi scripting khởi động lại hoặc drone khởi động lại.",
+      "ok": "Cài đặt lên drone"
     }
   },
   "licences": {

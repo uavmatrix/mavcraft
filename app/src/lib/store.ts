@@ -119,6 +119,8 @@ export interface TapAimBinding {
 
 export interface Settings {
   theme: "dark" | "light";
+  /** A plugin's colour theme over `theme` ("plugin/theme"); used only while that plugin runs. */
+  pluginTheme?: string | null;
   lastLink: string;
   videoUrl: string;
   videoAutoStart: boolean;

@@ -88,6 +88,10 @@
       "title": "Naslouchání v tomto počítači",
       "what": "jen pro programy v tomto počítači (127.0.0.1), s tajným tokenem"
     },
+    "vehicle_scripts": {
+      "title": "Nahrát Lua skripty do dronu",
+      "what": "jen když stisknete Nainstalovat, zatímco jsou všechny drony odzbrojené; běží na letovém kontroléru"
+    },
     "flight_command": {
       "title": "Ovládání dronu",
       "what": "režimy, vzlet, let do, mise, návrat a přistání přes bránu příkazů, jen na dronech, které povolíte"
@@ -177,9 +181,35 @@
       "map": "Mapová vrstva",
       "server": "Místní server",
       "action": "Akce",
+      "theme": "Barevný motiv",
+      "hud": "Rozložení HUD",
+      "checklist": "Předletový kontrolní seznam",
+      "script": "Lua skript",
       "other": "Jiné"
     }
   },
   "simOnlyBadge": "Jen simulátory",
-  "simOnlyText": "V této alfa verzi ovládá jen simulátory. Skutečné drony jsou jen pro čtení: vidí je, ale neřídí je."
+  "simOnlyText": "V této alfa verzi ovládá jen simulátory. Skutečné drony jsou jen pro čtení: vidí je, ale neřídí je.",
+  "content": {
+    "pluginTheme": "Motiv pluginu",
+    "noPluginTheme": "Žádný",
+    "place": {
+      "hud": "HUD pro jeho typ vozidla"
+    },
+    "layers": "Vrstvy pluginu",
+    "layersOn": "{{on}} z {{count}} zapnuto",
+    "use": "Použít",
+    "inUse": "Používá se",
+    "useHud": "Použít v HUD",
+    "hudSet": "Rozložení HUD nastaveno pro {{vehicle}}",
+    "show": "Zobrazit",
+    "hide": "Skrýt",
+    "added": "Přidáno",
+    "addToPreflight": "Přidat do předletové kontroly",
+    "checklistAdded": "{{name}} přidáno do předletového kontrolního seznamu",
+    "install": "Nainstalovat do dronu",
+    "disarmFirst": "Nejdřív odzbrojte všechny drony",
+    "scriptInstalled": "{{file}} nainstalován. Spustí se po restartu skriptování.",
+    "addFromPlugin": "Přidat položky z pluginu…"
+  }
 }

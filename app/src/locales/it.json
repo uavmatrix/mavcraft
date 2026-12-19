@@ -5322,6 +5322,11 @@
       "title": "Spostare la profondità obiettivo da {{from}} m a {{to}} m?",
       "body": "Il veicolo è armato. Si sposta subito alla nuova profondità.",
       "ok": "Cambia profondità"
+    },
+    "pluginScript": {
+      "title": "Installare {{file}} da {{plugin}} sul drone?",
+      "body": "Viene eseguito sul flight controller al riavvio dello scripting o del drone.",
+      "ok": "Installa sul drone"
     }
   },
   "licences": {

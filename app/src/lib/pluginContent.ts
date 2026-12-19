@@ -1,0 +1,253 @@
+// What packs (and other plugins) bring as data, applied to the app: colour
+// themes, HUD layouts, map layers, preflight checklist items and Lua scripts
+// for the flight controller. Nothing here runs plugin code: files are read by
+// the core (plugin_content, only files the manifest names, only while the
+// plugin runs) and checked again here before use.
+import { definePrefs } from "./prefs";
+import { useApp } from "./store";
+import { anyArmed, checklistItems, loadContent, runningManifests, usePlugins, type ChecklistDef, type HudLayoutDef, type Manifest, type MapLayerDef, type PluginsState, type ScriptDef, type ThemeDef } from "./plugins";
+import { currentHudVehicle, layoutFromFile, saveLayout, type HudVehicle } from "./hudLayout";
+import { PROFILES, itemsFor, setItems, type ChecklistItem, type Profile } from "./preflight";
+
+// ------------------------------------------------------------------ themes
+
+/** Colours a theme may set: the app's CSS variables (crates/mavcraft-plugins THEME_COLORS). */
+export const THEME_COLORS = ["bg", "panel", "raised", "line", "fg", "muted", "dim", "primary", "primary-fg", "primary-soft", "ok", "warn", "bad", "route", "hud-sky", "hud-ground", "nav-bg"] as const;
+
+/** `#rgb`, `#rrggbb`, `#rrggbbaa`, `rgb(...)`, `rgba(...)` or `oklch(...)` with numbers only (as the core checks). */
+export function validColor(v: string): boolean {
+  if (/^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(v)) return true;
+  const m = /^(rgb|rgba|oklch)\(([^()]*)\)$/.exec(v);
+  return !!m && /^[0-9 .,%/]+$/.test(m[2]);
+}
+
+export const themeKey = (m: Manifest, t: ThemeDef) => `${m.id}/${t.id}`;
+
+/** The plugin theme `key` ("plugin/theme") while its plugin runs, its colours checked; else null. */
+export function pluginTheme(key: string | null | undefined, st: PluginsState | null = usePlugins.getState().state): { base: "dark" | "light"; colors: Record<string, string> } | null {
+  if (!key) return null;
+  const [pid, tid] = key.split("/");
+  const def = runningManifests(st)
+    .find((m) => m.id === pid)
+    ?.themes?.find((t) => t.id === tid);
+  if (!def) return null;
+  const colors: Record<string, string> = {};
+  for (const [k, v] of Object.entries(def.colors ?? {})) if ((THEME_COLORS as readonly string[]).includes(k) && validColor(v)) colors[k] = v;
+  return { base: def.base === "light" ? "light" : "dark", colors };
+}
+
+/** Every theme of the plugins that run now. */
+export function runningThemes(st: PluginsState | null = usePlugins.getState().state): { m: Manifest; t: ThemeDef; key: string }[] {
+  return runningManifests(st).flatMap((m) => (m.themes ?? []).map((t) => ({ m, t, key: themeKey(m, t) })));
+}
+
+/** Use a plugin theme: its base look, with its colours on top. */
+export function applyPluginTheme(m: Manifest, t: ThemeDef) {
+  useApp.getState().setSettings({ theme: t.base === "light" ? "light" : "dark", pluginTheme: themeKey(m, t) });
+}
+
+let applied: string[] = [];
+/** Put a theme's colours on the page (over the dark or light look), taking off the last one's. */
+export function applyThemeColors(colors: Record<string, string>, root: HTMLElement = document.documentElement) {
+  for (const k of applied) if (!(k in colors)) root.style.removeProperty(`--${k}`);
+  for (const [k, v] of Object.entries(colors)) root.style.setProperty(`--${k}`, v);
+  applied = Object.keys(colors);
+}
+
+// ------------------------------------------------------------------ HUD layouts
+
+/** Use a plugin's HUD layout for the vehicle type it was made for (or the one connected now). */
+export async function applyHudLayout(m: Manifest, h: HudLayoutDef): Promise<HudVehicle> {
+  const { vehicle, layout } = layoutFromFile(await loadContent(m.id, h.file));
+  const v = vehicle ?? currentHudVehicle();
+  saveLayout(v, layout);
+  return v;
+}
+
+// ------------------------------------------------------------------ map layers
+
+/** Shown or hidden by the pilot, by "plugin/layer"; missing = the layer's own `on`. */
+export const usePluginLayers = definePrefs("pluginLayers", { shown: {} as Record<string, boolean> });
+
+export const layerKey = (m: Manifest, l: MapLayerDef) => `${m.id}/${l.id}`;
+
+export interface RunningLayer {
+  key: string;
+  m: Manifest;
+  l: MapLayerDef;
+  on: boolean;
+}
+
+/** Map layers of the plugins that run now, and whether each is shown. */
+export function runningLayers(st: PluginsState | null = usePlugins.getState().state, shown = usePluginLayers.getState().shown): RunningLayer[] {
+  return runningManifests(st).flatMap((m) =>
+    (m.map_layers ?? []).map((l) => {
+      const key = layerKey(m, l);
+      return { key, m, l, on: shown[key] ?? !!l.on };
+    }),
+  );
+}
+
+export function showLayer(key: string, on: boolean) {
+  const p = usePluginLayers.getState();
+  p.set({ shown: { ...p.shown, [key]: on } });
+}
+
+/** A tile URL a layer may load: https, from a host in the plugin's [net] domains, {z}/{x}/{y} in it. */
+export function tilesOk(m: Manifest, url: string | null | undefined): url is string {
+  if (!url || !m.permissions.includes("net")) return false;
+  const host = /^https:\/\/([^/]+)\//.exec(url)?.[1];
+  return !!host && m.net.domains.includes(host) && ["{z}", "{x}", "{y}"].every((p) => url.includes(p));
+}
+
+type LL = [number, number];
+/** What a GeoJSON file draws, flattened and checked: [lat, lon] pairs, simplestyle colours. */
+export interface Shape {
+  kind: "point" | "line" | "poly";
+  /** Points: one; lines: the path; polygons: the outline first, then holes. */
+  rings: LL[][];
+  name: string;
+  color: string;
+  fill: string;
+  fillOpacity: number;
+  width: number;
+}
+
+const MAX_SHAPES = 5000;
+const MAX_POINTS = 200_000;
+
+const str = (v: unknown, max = 80) => (typeof v === "string" ? v.slice(0, max) : typeof v === "number" ? String(v) : "");
+const color = (v: unknown, def: string) => (typeof v === "string" && validColor(v) ? v : def);
+const num = (v: unknown, lo: number, hi: number, def: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : def);
+
+/** GeoJSON (FeatureCollection, Feature or geometry) to shapes, dropping what isn't valid; at most 5000 shapes. */
+export function geojsonShapes(text: string, def = "#f97316"): Shape[] {
+  let d: unknown;
+  try {
+    d = JSON.parse(text);
+  } catch {
+    return [];
+  }
+  const out: Shape[] = [];
+  let points = 0;
+  const pos = (p: unknown): LL | null => {
+    if (!Array.isArray(p) || typeof p[0] !== "number" || typeof p[1] !== "number") return null;
+    const [lon, lat] = p as number[];
+    return Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? [lat, lon] : null;
+  };
+  const line = (a: unknown): LL[] => (Array.isArray(a) ? a.map(pos).filter((x): x is LL => !!x) : []);
+  const push = (s: Omit<Shape, "name" | "color" | "fill" | "fillOpacity" | "width">, props: Record<string, unknown>) => {
+    const n = s.rings.reduce((a, r) => a + r.length, 0);
+    if (out.length >= MAX_SHAPES || points + n > MAX_POINTS || !s.rings[0]?.length) return;
+    if (s.kind === "line" && s.rings[0].length < 2) return;
+    if (s.kind === "poly" && s.rings[0].length < 3) return;
+    points += n;
+    const stroke = color(props.stroke ?? props["marker-color"], def);
+    out.push({
+      ...s,
+      name: str(props.name ?? props.title),
+      color: stroke,
+      fill: color(props.fill, stroke),
+      fillOpacity: num(props["fill-opacity"], 0, 1, 0.2),
+      width: num(props["stroke-width"], 0.5, 8, 2),
+    });
+  };
+  const geom = (g: unknown, props: Record<string, unknown>, depth = 0) => {
+    if (!g || typeof g !== "object" || depth > 3) return;
+    const { type, coordinates: c, geometries } = g as { type?: string; coordinates?: unknown; geometries?: unknown };
+    const many = (a: unknown) => (Array.isArray(a) ? a : []);
+    switch (type) {
+      case "Point": {
+        const p = pos(c);
+        if (p) push({ kind: "point", rings: [[p]] }, props);
+        break;
+      }
+      case "MultiPoint":
+        for (const p of many(c)) geom({ type: "Point", coordinates: p }, props, depth + 1);
+        break;
+      case "LineString":
+        push({ kind: "line", rings: [line(c)] }, props);
+        break;
+      case "MultiLineString":
+        for (const l of many(c)) push({ kind: "line", rings: [line(l)] }, props);
+        break;
+      case "Polygon":
+        push({ kind: "poly", rings: many(c).map(line) }, props);
+        break;
+      case "MultiPolygon":
+        for (const p of many(c)) push({ kind: "poly", rings: many(p).map(line) }, props);
+        break;
+      case "GeometryCollection":
+        for (const x of many(geometries)) geom(x, props, depth + 1);
+        break;
+    }
+  };
+  const feature = (f: unknown) => {
+    if (!f || typeof f !== "object") return;
+    const r = f as { type?: string; geometry?: unknown; properties?: unknown; features?: unknown };
+    if (r.type === "FeatureCollection") for (const x of Array.isArray(r.features) ? r.features : []) feature(x);
+    else if (r.type === "Feature") geom(r.geometry, r.properties && typeof r.properties === "object" ? (r.properties as Record<string, unknown>) : {});
+    else geom(r, {});
+  };
+  feature(d);
+  return out;
+}
+
+const shapeCache = new Map<string, Promise<Shape[]>>();
+/** A running plugin's GeoJSON layer, read once per plugin version. */
+export function layerShapes(m: Manifest, l: MapLayerDef): Promise<Shape[]> {
+  const key = `${m.id}@${m.version}/${l.id}`;
+  let p = shapeCache.get(key);
+  if (!p) {
+    p = loadContent(m.id, l.file!).then((t) => geojsonShapes(t));
+    p.catch(() => shapeCache.delete(key));
+    shapeCache.set(key, p);
+  }
+  return p;
+}
+
+// ------------------------------------------------------------------ checklists
+
+/** Ids of a plugin checklist's items in the preflight list: `p:<plugin>:<checklist>:<n>`. */
+export const checkItemId = (m: Manifest, c: ChecklistDef, i: number) => `p:${m.id}:${c.id}:${i}`;
+
+/** The preflight profiles a plugin checklist goes to. */
+export const checklistProfiles = (c: ChecklistDef): Profile[] => (c.profiles.length ? PROFILES.filter((p) => c.profiles.includes(p)) : PROFILES);
+
+/** Whether a checklist's items are in every list it goes to. */
+export function checklistAdded(m: Manifest, c: ChecklistDef, lists = undefined as Parameters<typeof itemsFor>[1]): boolean {
+  return checklistProfiles(c).every((p) => itemsFor(p, lists).some((it) => it.id.startsWith(`p:${m.id}:${c.id}:`)));
+}
+
+/**
+ * Add a plugin's checklist items (manual, ticked by the pilot) to the end of
+ * each preflight list it fits, as the pilot's own items: they stay when the
+ * plugin is removed and can be edited or taken out in the checklist editor.
+ */
+export function addChecklist(m: Manifest, c: ChecklistDef, only?: Profile) {
+  const labels = checklistItems(m, c);
+  for (const p of only ? [only] : checklistProfiles(c)) {
+    const items = itemsFor(p);
+    const have = new Set(items.map((it) => it.id));
+    const add: ChecklistItem[] = labels.map((label, i) => ({ id: checkItemId(m, c, i), kind: "manual" as const, label })).filter((it) => !have.has(it.id));
+    if (add.length) setItems(p, [...items, ...add]);
+  }
+}
+
+// ------------------------------------------------------------------ scripts
+
+export const scriptFileName = (s: ScriptDef) => s.file.split("/").pop()!;
+
+/**
+ * Install a plugin's Lua script into the vehicle's scripts folder. Only
+ * while every vehicle is disarmed; the caller has asked the pilot first.
+ * The script runs after the scripting engine restarts (or a reboot).
+ */
+export async function installScript(m: Manifest, s: ScriptDef): Promise<string> {
+  if (anyArmed()) throw new Error("armed");
+  const { scripting } = await import("./scripts");
+  const text = await loadContent(m.id, s.file);
+  const listing = await scripting.list();
+  if (anyArmed()) throw new Error("armed");
+  return scripting.save(listing.dir, scriptFileName(s), text);
+}

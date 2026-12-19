@@ -88,6 +88,10 @@
       "title": "Lyt på denne computer",
       "what": "kun for programmer på denne computer (127.0.0.1), med et hemmeligt token"
     },
+    "vehicle_scripts": {
+      "title": "Læg Lua-scripts på dronen",
+      "what": "kun når du trykker Installer, mens alle droner er afvæbnede; de kører på flyvekontrolleren"
+    },
     "flight_command": {
       "title": "Flyv dronen",
       "what": "tilstande, start, flyv til, missioner, retur og landing via kommandoporten, kun på droner du tillader det"
@@ -177,9 +181,35 @@
       "map": "Kortlag",
       "server": "Lokal server",
       "action": "Handling",
+      "theme": "Farvetema",
+      "hud": "HUD-layout",
+      "checklist": "Preflight-tjekliste",
+      "script": "Lua-script",
       "other": "Andet"
     }
   },
   "simOnlyBadge": "Kun simulatorer",
-  "simOnlyText": "I denne alfa styrer den kun simulatorer. Rigtige droner er skrivebeskyttede: den kan se dem, men ikke flyve dem."
+  "simOnlyText": "I denne alfa styrer den kun simulatorer. Rigtige droner er skrivebeskyttede: den kan se dem, men ikke flyve dem.",
+  "content": {
+    "pluginTheme": "Plugin-tema",
+    "noPluginTheme": "Ingen",
+    "place": {
+      "hud": "HUD, for dens køretøjstype"
+    },
+    "layers": "Plugin-lag",
+    "layersOn": "{{on}} af {{count}} aktive",
+    "use": "Brug",
+    "inUse": "I brug",
+    "useHud": "Brug på HUD",
+    "hudSet": "HUD-layout sat for {{vehicle}}",
+    "show": "Vis",
+    "hide": "Skjul",
+    "added": "Tilføjet",
+    "addToPreflight": "Tilføj til preflight",
+    "checklistAdded": "{{name}} tilføjet til preflight-tjeklisten",
+    "install": "Installer på drone",
+    "disarmFirst": "Afvæbn alle droner først",
+    "scriptInstalled": "{{file}} installeret. Den kører, når scripting genstarter.",
+    "addFromPlugin": "Tilføj elementer fra et plugin…"
+  }
 }

@@ -88,6 +88,10 @@
       "title": "Lyssna på den här datorn",
       "what": "bara för program på den här datorn (127.0.0.1), med en hemlig token"
     },
+    "vehicle_scripts": {
+      "title": "Lägg Lua-skript på drönaren",
+      "what": "bara när du trycker på Installera medan alla drönare är avarmerade; de körs på flygkontrollen"
+    },
     "flight_command": {
       "title": "Flyg drönaren",
       "what": "lägen, start, flyg till, uppdrag, återvändo och landning, via kommandoporten, bara på drönare du tillåter"
@@ -177,9 +181,35 @@
       "map": "Kartlager",
       "server": "Lokal server",
       "action": "Åtgärd",
+      "theme": "Färgtema",
+      "hud": "HUD-layout",
+      "checklist": "Förflygningschecklista",
+      "script": "Lua-skript",
       "other": "Övrigt"
     }
   },
   "simOnlyBadge": "Bara simulatorer",
-  "simOnlyText": "I den här alfan styr den bara simulatorer. Riktiga drönare är skrivskyddade: den ser dem, men flyger dem inte."
+  "simOnlyText": "I den här alfan styr den bara simulatorer. Riktiga drönare är skrivskyddade: den ser dem, men flyger dem inte.",
+  "content": {
+    "pluginTheme": "Tilläggstema",
+    "noPluginTheme": "Ingen",
+    "place": {
+      "hud": "HUD för dess fordonstyp"
+    },
+    "layers": "Tilläggsskikt",
+    "layersOn": "{{on}} av {{count}} på",
+    "use": "Använd",
+    "inUse": "Används",
+    "useHud": "Använd på HUD",
+    "hudSet": "HUD-layout inställd för {{vehicle}}",
+    "show": "Visa",
+    "hide": "Dölj",
+    "added": "Tillagd",
+    "addToPreflight": "Lägg till i förflygning",
+    "checklistAdded": "{{name}} tillagd i förflygningschecklistan",
+    "install": "Installera på drönare",
+    "disarmFirst": "Avarmera alla drönare först",
+    "scriptInstalled": "{{file}} installerad. Den körs när skriptningen startar om.",
+    "addFromPlugin": "Lägg till objekt från ett tillägg…"
+  }
 }

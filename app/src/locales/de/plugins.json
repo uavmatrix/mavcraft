@@ -88,6 +88,10 @@
       "title": "Auf diesem Computer lauschen",
       "what": "nur für Programme auf diesem Computer (127.0.0.1), mit einem geheimen Token"
     },
+    "vehicle_scripts": {
+      "title": "Lua-Skripte auf die Drohne spielen",
+      "what": "nur wenn Sie Installieren drücken, während alle Drohnen entwaffnet sind; sie laufen auf dem Flugcontroller"
+    },
     "flight_command": {
       "title": "Drohne fliegen",
       "what": "Modi, Start, Fliegen zu, Missionen, Rückkehr und Landung über das Befehlsgate, nur auf erlaubten Drohnen"
@@ -177,9 +181,35 @@
       "map": "Kartenebene",
       "server": "Lokaler Server",
       "action": "Aktion",
+      "theme": "Farbdesign",
+      "hud": "HUD-Layout",
+      "checklist": "Preflight-Checkliste",
+      "script": "Lua-Skript",
       "other": "Sonstiges"
     }
   },
   "simOnlyBadge": "Nur Simulatoren",
-  "simOnlyText": "In dieser Alpha steuert sie nur Simulatoren. Echte Drohnen sind schreibgeschützt: Sie sieht sie, fliegt sie aber nicht."
+  "simOnlyText": "In dieser Alpha steuert sie nur Simulatoren. Echte Drohnen sind schreibgeschützt: Sie sieht sie, fliegt sie aber nicht.",
+  "content": {
+    "pluginTheme": "Plugin-Design",
+    "noPluginTheme": "Keines",
+    "place": {
+      "hud": "HUD für seinen Fahrzeugtyp"
+    },
+    "layers": "Plugin-Ebenen",
+    "layersOn": "{{on}} von {{count}} aktiv",
+    "use": "Verwenden",
+    "inUse": "Aktiv",
+    "useHud": "Im HUD verwenden",
+    "hudSet": "HUD-Layout für {{vehicle}} festgelegt",
+    "show": "Anzeigen",
+    "hide": "Ausblenden",
+    "added": "Hinzugefügt",
+    "addToPreflight": "Zur Preflight hinzufügen",
+    "checklistAdded": "{{name}} zur Preflight-Checkliste hinzugefügt",
+    "install": "Auf Drohne installieren",
+    "disarmFirst": "Zuerst alle Drohnen entwaffnen",
+    "scriptInstalled": "{{file}} installiert. Es läuft, sobald das Scripting neu startet.",
+    "addFromPlugin": "Einträge aus einem Plugin hinzufügen…"
+  }
 }

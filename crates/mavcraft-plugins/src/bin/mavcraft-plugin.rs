@@ -45,6 +45,7 @@ fn check(dir: &Path) -> Result<Manifest, String> {
             ));
         }
     }
+    mavcraft_plugins::manifest::check_content_files(dir, &m)?;
     if m.kind == mavcraft_plugins::Kind::Native {
         return Err("native plugins ship inside MavCraft and can't be listed as packages".into());
     }

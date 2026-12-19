@@ -5267,6 +5267,11 @@
       "title": "Ilipat ang depth target mula {{from}} m papuntang {{to}} m?",
       "body": "Naka-arm ang sasakyan. Lilipat ito sa bagong lalim agad.",
       "ok": "Baguhin ang lalim"
+    },
+    "pluginScript": {
+      "title": "I-install ang {{file}} mula sa {{plugin}} sa drone?",
+      "body": "Tatakbo ito sa flight controller kapag nag-restart ang scripting o nag-reboot ang drone.",
+      "ok": "I-install sa drone"
     }
   },
   "licences": {
