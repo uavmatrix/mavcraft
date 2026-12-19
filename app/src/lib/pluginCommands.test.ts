@@ -6,7 +6,7 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => null), conver
 
 import { pluginAdds, usePlugins, type InstalledPlugin, type Manifest, type PluginsState } from "./plugins";
 import { pluginCommands, runPluginCommand } from "./pluginCommands";
-import { registerFrame, sendCommand } from "./pluginHost";
+import { _test, registerFrame, sendCommand } from "./pluginHost";
 import { useApp } from "./store";
 
 function ui(p: Partial<Manifest> = {}): Manifest {
@@ -59,9 +59,13 @@ describe("plugin commands", () => {
     const other = fakeWin();
     const offG = registerFrame(g.win, { pluginId: "dev.example.cmd", gadget: { id: "x", instance: "i" } });
     const offO = registerFrame(other.win, { pluginId: "dev.example.other", gadget: null });
+    // Still loading: kept until its SDK says hello, then sent.
     expect(sendCommand("dev.example.cmd", "mark", { at: { lat: 1, lon: 2 } })).toBe(1);
+    expect(g.got.length).toBe(0);
+    _test.ready(g.win);
     expect(g.got.at(-1)).toMatchObject({ ev: "command", data: { id: "mark", at: { lat: 1, lon: 2 }, vehicle: null } });
     const offS = registerFrame(s.win, { pluginId: "dev.example.cmd", gadget: null, service: true });
+    _test.ready(s.win);
     const before = g.got.length;
     expect(sendCommand("dev.example.cmd", "veh", { vehicle: 3 })).toBe(1);
     expect(s.got.at(-1)).toMatchObject({ ev: "command", data: { id: "veh", at: null, vehicle: 3 } });

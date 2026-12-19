@@ -249,6 +249,12 @@ async function handle(f: Frame, call: string, args: Record<string, unknown> | nu
   }
 }
 
+function markReady(f: Frame) {
+  if (f.ready) return;
+  f.ready = true;
+  for (const q of f.queue.splice(0)) post(f, q);
+}
+
 function onMessage(e: MessageEvent) {
   let f: Frame | undefined;
   for (const x of frames) if (x.win === e.source) f = x;
@@ -262,10 +268,7 @@ function onMessage(e: MessageEvent) {
   handle(frame, m.call, m.args && typeof m.args === "object" ? m.args : null).then(
     (value) => {
       post(frame, { re: m.id, ok: true, value: value ?? null });
-      if (m.call === "hello" && !frame.ready) {
-        frame.ready = true;
-        for (const q of frame.queue.splice(0)) post(frame, q);
-      }
+      if (m.call === "hello") markReady(frame);
     },
     (err) => post(frame, { re: m.id, ok: false, error: err instanceof Error ? err.message : typeof err === "object" && err && "detail" in err ? String((err as { detail?: string }).detail) : String(err) }),
   );
@@ -327,4 +330,10 @@ export function pushConfig(win: Window, config: unknown) {
 }
 
 /** Test hook. */
-export const _test = { frames, handle, onMessage };
+export const _test = {
+  frames,
+  handle,
+  onMessage,
+  /** As if the frame's SDK said hello. */
+  ready: (win: Window) => [...frames].filter((f) => f.win === win).forEach(markReady),
+};
