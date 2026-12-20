@@ -826,7 +826,8 @@ function AircraftDetail({ a, view }: { a: Aircraft; view: LogbookView }) {
               <th className="font-normal text-start px-2">{t("logbook.every.title")}</th>
               <th className="font-normal text-start px-2">{t("logbook.sinceService")}</th>
               <th className="font-normal text-start px-2">{t("logbook.status")}</th>
-              <th />
+              {/* Kept in view when the table scrolls sideways (narrow window, long words). */}
+              <th className="sticky end-0 bg-bg" />
             </tr>
           </thead>
           <tbody>
@@ -859,7 +860,7 @@ function AircraftDetail({ a, view }: { a: Aircraft; view: LogbookView }) {
                       <span className={s.due === "due" ? "text-bad" : s.due === "soon" ? "text-warn" : "text-dim"}>{t(`logbook.due.${s.due}`)}</span>
                     </span>
                   </td>
-                  <td className="text-end">
+                  <td className="text-end sticky end-0 bg-bg ps-1">
                     <button className="btn btn-ghost h-6 px-1.5 text-[11px]" disabled={dirty || !isSaved(q.id)} title={dirty ? t("logbook.saveFirst") : t("logbook.logWork")} aria-label={t("logbook.logWork")} onClick={() => setLogWork(q.id)}>
                       <Wrench size={12} />
                     </button>
