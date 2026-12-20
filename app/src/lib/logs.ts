@@ -245,6 +245,33 @@ export async function startLogsBridge() {
   }, 10_000);
 }
 
+let clockStarted = false;
+
+/**
+ * For windows without the main window's bridge (pop-outs): keep just the
+ * replay position (`useLogs.state`), so a clock there (the HUD's) can show
+ * the log's time of day. Safe to call more than once and in the main window.
+ */
+export async function startReplayClock() {
+  if (started || clockStarted) return;
+  clockStarted = true;
+  await onCoreEvent((ev) => {
+    const e = ev as unknown as LogEvent;
+    const s = useLogs.getState();
+    if (e.type === "replay") {
+      const { type: _t, ...state } = e;
+      s.set({ state, stateAt: performance.now() });
+    } else if ((e.type === "linkClosed" && e.url?.startsWith("replay:")) || (e.type === "linkOpened" && !e.url.startsWith("replay:"))) {
+      if (!started) s.set({ state: null });
+    }
+  });
+  const r = await logsApi.info().catch(() => null);
+  if (r && !useLogs.getState().state) {
+    const state = await logsApi.control({}).catch(() => null);
+    if (state) useLogs.getState().set({ state, stateAt: performance.now() });
+  }
+}
+
 async function onEvent(e: LogEvent) {
   const s = useLogs.getState();
   switch (e.type) {
