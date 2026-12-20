@@ -102,17 +102,18 @@ function Bar() {
   // Time readouts follow the playhead every frame without re-rendering React.
   useEffect(() => {
     let raf = 0;
-    let last = NaN;
+    let last = "";
     const frame = () => {
       raf = requestAnimationFrame(frame);
       // Before the first position arrives there is none: show the log's start.
       const p = useLogs.getState().state ? replayPos() : replay.start_us;
-      // Redraw on every tenth of a second of the position itself: keyed on the
-      // elapsed text, the wall clock kept 00:00:00 (from position 0) when the
-      // first position was the start, as both read 0:00.0.
-      const tenth = Math.floor(p / 100_000);
-      if (tenth !== last && clock.current && wall.current) {
-        last = tenth;
+      // Redraw when either readout changes: the elapsed tenth or the clock's
+      // second. Keyed on the elapsed text alone, the wall clock kept 00:00:00
+      // (from position 0) when the first position was the start, as both
+      // read 0:00.0.
+      const key = `${Math.floor((p - replay.start_us) / 100_000)}|${Math.floor(p / 1_000_000)}`;
+      if (key !== last && clock.current && wall.current) {
+        last = key;
         clock.current.textContent = fmtDur(p - replay.start_us, true);
         wall.current.textContent = fmtClock(p);
       }
