@@ -1,6 +1,6 @@
 {
   "title": "Flight access",
-  "help": "Without a grant this plugin sees each drone but can't command it. Everything it asks for goes through {{appName}}'s command gate and supervisor, within the limits set under Agent control. You can take over at any time: a mode change, the sticks or Return pauses its job.",
+  "help": "Without a grant this plugin sees each drone but can't command it. Everything it asks for goes through {{appName}}'s command gate and supervisor, within the limits set under App › Plugins › Limits for flying plugins. You can take over at any time: a mode change, the sticks or Return pauses its job.",
   "unverified": "Unverified plugin: it may only ever fly simulators.",
   "notAgreed": "You haven't agreed to let this plugin fly the drone. Agree in the install dialog first.",
   "off": "The plugin is off: grants take effect when it is on.",

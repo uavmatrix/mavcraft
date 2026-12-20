@@ -1515,7 +1515,8 @@ export function AddGadgetButton({ beside = false }: { beside?: boolean }) {
     return () => window.removeEventListener("mousedown", onDown);
   }, [open]);
   return (
-    <div ref={ref} data-add-gadget className={`absolute top-2.5 z-640 ${beside ? "end-[48px]" : "end-2.5"}`}>
+    // Open, its menu goes over the video cards and the messages dock (z-650).
+    <div ref={ref} data-add-gadget className={`absolute top-2.5 ${open ? "z-670" : "z-640"} ${beside ? "end-[48px]" : "end-2.5"}`}>
       <button className="btn h-7 px-2 shadow-[0_4px_14px_rgba(0,0,0,.35)]" onClick={() => setOpen(!open)} title={t("gadget.addTitle")}>
         <Gauge size={14} /> <Plus size={12} className="-ms-1" />
         {t("gadget.add")}

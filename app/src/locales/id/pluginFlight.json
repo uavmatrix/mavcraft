@@ -1,6 +1,6 @@
 {
   "title": "Akses terbang",
-  "help": "Tanpa izin, plugin ini melihat setiap drone tetapi tidak dapat mengendalikannya. Semua yang dimintanya melewati gerbang perintah dan pengawas {{appName}}, dalam batas yang diatur di Kontrol agen. Anda dapat mengambil alih kapan saja: pergantian mode, stik, atau Kembali menjeda tugasnya.",
+  "help": "Tanpa izin, plugin ini melihat setiap drone tetapi tidak dapat mengendalikannya. Semua yang dimintanya melewati gerbang perintah dan pengawas {{appName}}, dalam batas yang diatur di Aplikasi › Plugin › Batas untuk plugin yang menerbangkan. Anda dapat mengambil alih kapan saja: pergantian mode, stik, atau Kembali menjeda tugasnya.",
   "unverified": "Plugin belum terverifikasi: hanya boleh menerbangkan simulator.",
   "notAgreed": "Anda belum mengizinkan plugin ini menerbangkan drone. Setujui dulu di dialog instalasi.",
   "off": "Plugin nonaktif: izin berlaku saat plugin aktif.",

@@ -1,6 +1,6 @@
 {
   "title": "Uçuş erişimi",
-  "help": "İzin olmadan bu eklenti her drone'u görür ama komut veremez. İstediği her şey {{appName}} komut kapısından ve denetiminden, Ajan kontrolünde belirlenen sınırlar içinde geçer. İstediğiniz an kontrolü alabilirsiniz: mod değişikliği, çubuklar veya Eve dönüş işini duraklatır.",
+  "help": "İzin olmadan bu eklenti her drone'u görür ama komut veremez. İstediği her şey {{appName}} komut kapısından ve denetiminden, Uygulama › Eklentiler › Uçuran eklentiler için sınırlar bölümünde belirlenen sınırlar içinde geçer. İstediğiniz an kontrolü alabilirsiniz: mod değişikliği, çubuklar veya Eve dönüş işini duraklatır.",
   "unverified": "Doğrulanmamış eklenti: yalnızca simülatörleri uçurabilir.",
   "notAgreed": "Bu eklentinin drone'u uçurmasına izin vermediniz. Önce kurulum penceresinde onay verin.",
   "off": "Eklenti kapalı: izinler açıldığında geçerli olur.",

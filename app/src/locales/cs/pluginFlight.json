@@ -1,6 +1,6 @@
 {
   "title": "Přístup k letu",
-  "help": "Bez povolení tento plugin každý dron vidí, ale nemůže jej ovládat. Vše, oč požádá, prochází příkazovou bránou a dohledem {{appName}} v mezích nastavených v Ovládání agentem. Řízení můžete kdykoli převzít: změna režimu, páky nebo Návrat jeho úlohu pozastaví.",
+  "help": "Bez povolení tento plugin každý dron vidí, ale nemůže jej ovládat. Vše, oč požádá, prochází příkazovou bránou a dohledem {{appName}} v mezích nastavených v Aplikace › Pluginy › Limity pro létající pluginy. Řízení můžete kdykoli převzít: změna režimu, páky nebo Návrat jeho úlohu pozastaví.",
   "unverified": "Neověřený plugin: smí létat pouze se simulátory.",
   "notAgreed": "Neodsouhlasili jste, že tento plugin smí řídit dron. Nejprve to odsouhlaste v instalačním dialogu.",
   "off": "Plugin je vypnutý: povolení začnou platit, až bude zapnutý.",

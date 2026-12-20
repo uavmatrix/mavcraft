@@ -1,6 +1,6 @@
 {
   "title": "Flyveadgang",
-  "help": "Uden tilladelse kan dette plugin se hver drone, men ikke styre den. Alt, hvad det beder om, går gennem {{appName}}s kommandoport og overvågning inden for grænserne under Agentstyring. Du kan altid tage over: et tilstandsskift, pindene eller Retur sætter dets job på pause.",
+  "help": "Uden tilladelse kan dette plugin se hver drone, men ikke styre den. Alt, hvad det beder om, går gennem {{appName}}s kommandoport og overvågning inden for grænserne under App › Udvidelser › Grænser for flyvende udvidelser. Du kan altid tage over: et tilstandsskift, pindene eller Retur sætter dets job på pause.",
   "unverified": "Ikke-verificeret plugin: det må kun flyve simulatorer.",
   "notAgreed": "Du har ikke givet dette plugin lov til at flyve dronen. Giv lov i installationsdialogen først.",
   "off": "Pluginet er slået fra: tilladelser gælder, når det er slået til.",

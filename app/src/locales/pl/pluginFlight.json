@@ -1,6 +1,6 @@
 {
   "title": "Dostęp do lotu",
-  "help": "Bez zgody ta wtyczka widzi każdego drona, ale nie może nim sterować. Wszystko, o co prosi, przechodzi przez bramkę poleceń i nadzór {{appName}}, w granicach ustawionych w Sterowaniu przez agenta. W każdej chwili możesz przejąć sterowanie: zmiana trybu, drążki lub Powrót wstrzymują jej zadanie.",
+  "help": "Bez zgody ta wtyczka widzi każdego drona, ale nie może nim sterować. Wszystko, o co prosi, przechodzi przez bramkę poleceń i nadzór {{appName}}, w granicach ustawionych w Aplikacja › Wtyczki › Limity dla latających wtyczek. W każdej chwili możesz przejąć sterowanie: zmiana trybu, drążki lub Powrót wstrzymują jej zadanie.",
   "unverified": "Niezweryfikowana wtyczka: może latać tylko symulatorami.",
   "notAgreed": "Nie zgodziłeś się, aby ta wtyczka latała dronem. Najpierw wyraź zgodę w oknie instalacji.",
   "off": "Wtyczka jest wyłączona: zgody zaczną działać po jej włączeniu.",
