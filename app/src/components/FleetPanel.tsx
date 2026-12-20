@@ -4,7 +4,7 @@
 import { isMspLink, linkTransport } from "../lib/linkLabel";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Crown, ExternalLink, Home, Pin, Layers, Minus, Loader2, Shapes, Navigation, OctagonX, Plane, PlaneLanding, PlaneTakeoff, Play, Plus, Power, PowerOff, Radio, RotateCcw, X } from "lucide-react";
+import { Crown, SquareArrowOutUpRight, Home, Pin, Layers, Minus, Loader2, Shapes, Navigation, OctagonX, Plane, PlaneLanding, PlaneTakeoff, Play, Plus, Power, PowerOff, Radio, RotateCcw, X } from "lucide-react";
 import { core, type FleetVehicle, type PairCandidate } from "../lib/core";
 import { run } from "../lib/actions";
 import { useApp } from "../lib/store";
@@ -110,7 +110,7 @@ export function FleetPanel({ windowed = false }: { windowed?: boolean }) {
             {/* One window on a phone or tablet. */}
             {!isMobile && (
               <button className="btn btn-ghost h-[22px] w-[22px] p-0" title={t("fleet.popOut")} aria-label={t("fleet.popOut")} onClick={() => void openPageWindow(FLEET_PAGE)} data-fleet-popout>
-                <ExternalLink size={12} />
+                <SquareArrowOutUpRight size={12} />
               </button>
             )}
           </>

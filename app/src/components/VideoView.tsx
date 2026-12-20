@@ -4,7 +4,7 @@
 // (`capture:`) play through the webview's camera support (CaptureStream).
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
-import { ExternalLink } from "lucide-react";
+import { SquareArrowOutUpRight } from "lucide-react";
 import { core, videoStart } from "../lib/core";
 import { useApp, type HudMode } from "../lib/store";
 import i18n from "../i18n";
@@ -105,7 +105,7 @@ function Detached({ url, compact }: { url: string; compact: boolean }) {
     <div className="absolute inset-0 bg-black grid place-items-center text-center px-3" onContextMenu={(e) => openVideoMenu(e, url)}>
       <div>
         <div className="text-muted text-sm flex items-center gap-1.5 justify-center">
-          <ExternalLink size={13} /> {t("video.detached")}
+          <SquareArrowOutUpRight size={13} /> {t("video.detached")}
         </div>
         {!compact && <div className="text-dim text-xs mt-1 num break-all">{url}</div>}
         <button className="btn h-6 mt-2 text-[11.5px] pointer-events-auto" onClick={() => void attachVideo(url)}>
@@ -420,7 +420,7 @@ function SendersNotice({ url, senders, compact }: { url: string; senders: VideoS
                   setOpen(false);
                 }}
               >
-                <ExternalLink size={11} />
+                <SquareArrowOutUpRight size={11} />
               </button>
             </div>
           ))}

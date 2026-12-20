@@ -2,7 +2,7 @@
 // navigation: open that page in a window of its own (lib/pageWindows.ts).
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AppWindow, SquareArrowOutUpRight } from "lucide-react";
+import { SquareArrowOutUpRight } from "lucide-react";
 import { closePageMenu, openPageWindow, parsePageKey, pageTitle, usePageWindows, type PageKey } from "../lib/pageWindows";
 import { isMobile } from "../lib/platform";
 
@@ -86,7 +86,7 @@ export function PageMenu() {
             void openPageWindow(menu.key);
           }}
         >
-          <AppWindow size={13} strokeWidth={1.8} className="text-dim" />
+          <SquareArrowOutUpRight size={13} strokeWidth={1.8} className="text-dim" />
           {t("pageWindow.open")}
         </button>
       </div>

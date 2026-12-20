@@ -3,7 +3,7 @@
 import { swapsOnDoubleClick } from "../lib/swapView";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CircleDot, ExternalLink, Maximize2, Minus, Square, X } from "lucide-react";
+import { CircleDot, SquareArrowOutUpRight, Maximize2, Minus, Square, X } from "lucide-react";
 import { SoundButton } from "./SoundButton";
 import { create } from "zustand";
 import { useApp, type VideoTile } from "../lib/store";
@@ -168,7 +168,7 @@ function Tile({
             <Maximize2 size={11} />
           </BarBtn>
           <BarBtn title={t("video.detach")} onClick={() => void detachVideo(tile.url)}>
-            <ExternalLink size={11} />
+            <SquareArrowOutUpRight size={11} />
           </BarBtn>
           <BarBtn title={t("video.minimize")} onClick={() => setMinimized(tile.url, true)}>
             <Minus size={11} />

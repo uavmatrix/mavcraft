@@ -4,7 +4,7 @@
 // bootloader plus firmware, or the bootloader alone.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Copy, Cpu, ExternalLink, FileUp, Search, ShieldCheck, Usb, Wrench } from "lucide-react";
+import { ArrowLeft, Copy, Cpu, Globe, FileUp, Search, ShieldCheck, Usb, Wrench } from "lucide-react";
 import { errorText, run } from "../../lib/actions";
 import { core, isCoreError, type MspBoard } from "../../lib/core";
 import { useVehicle } from "../../lib/store";
@@ -477,7 +477,7 @@ function WindowsDriver() {
           {t("tools.dfu.win2")}{" "}
           <button className="inline-flex items-center gap-0.5 text-primary underline" onClick={() => void openExternal(ZADIG_URL)}>
             zadig.akeo.ie
-            <ExternalLink size={10} />
+            <Globe size={10} />
           </button>
         </li>
         <li>{t("tools.dfu.win3")}</li>

@@ -19,7 +19,7 @@ import {
   Activity,
   Clock,
   CornerDownLeft,
-  ExternalLink,
+  ArrowRight,
   FileText,
   Gauge,
   Hash,
@@ -643,7 +643,7 @@ function preview(i: PaletteItem, t: TFunction, params: Record<string, Param>, me
             {t("palette.preview.addGadget")}
           </button>
           <button className="btn" onClick={() => choose("run")}>
-            <ExternalLink size={13} />
+            <ArrowRight size={13} />
             {t("palette.preview.openStatus")}
           </button>
         </div>
@@ -771,7 +771,7 @@ function paramPreview(
       )}
       <div className="flex gap-2 mt-auto">
         <button className="btn" onClick={() => choose("run")}>
-          <ExternalLink size={13} />
+          <ArrowRight size={13} />
           {t("palette.preview.openParams")}
         </button>
       </div>
