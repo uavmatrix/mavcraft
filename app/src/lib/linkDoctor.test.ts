@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { actionFor, fixKey, formFor, formTarget, reportText, sortFindings, targetFromUrl, useDoctor, vehicleName, verdict, type DoctorReport, type Finding } from "./linkDoctor";
 import en from "../locales/en/doctor.json";
+import i18n from "../i18n";
 
 const report = (p: Partial<DoctorReport>): DoctorReport => ({
   target: { kind: "serial", port: "COM5", baud: 57600 },
@@ -80,6 +81,8 @@ describe("link doctor", () => {
     expect(vehicleName(2, 3)).toBe("ArduPilot quadcopter");
     expect(vehicleName(1, 12)).toBe("PX4 plane");
     expect(vehicleName(99, 8)).toBe("type 99");
+    expect(vehicleName(22, 3)).toBe("ArduPilot VTOL");
+    expect(vehicleName(2, 0)).toBe("quadcopter");
     const text = reportText(
       report({
         attempts: [{ baud: 57600, ms: 1300, protocol: "mavlink", bytes: 900, frames: 30, poked: false }],
@@ -91,5 +94,19 @@ describe("link doctor", () => {
     expect(text).toContain("Serial COM5 @ 57600");
     expect(text).toContain("57600: mavlink, 900 bytes, 30 frames");
     expect(text).toContain("Connect: serial:COM5:57600");
+  });
+});
+
+describe("vehicle kinds in the user's language", () => {
+  it("names every kind in German, not English", async () => {
+    await i18n.changeLanguage("de");
+    try {
+      expect(vehicleName(2, 3)).toBe("ArduPilot Quadrocopter");
+      expect(vehicleName(10, 3)).toBe("ArduPilot Rover");
+      expect(vehicleName(99, 8)).toBe("Typ 99");
+      expect(vehicleName(41, 0)).toBe("GPS");
+    } finally {
+      await i18n.changeLanguage("en");
+    }
   });
 });

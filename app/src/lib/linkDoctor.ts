@@ -1,6 +1,7 @@
 // Tools › Link Doctor: what to check (a serial port, UDP port or TCP address),
 // the core's report, and how its findings are ordered and acted on. The checks
 // themselves run in the core (crates/mavcraft-core/src/link_doctor).
+import i18n from "../i18n";
 import { create } from "zustand";
 import { listen } from "@tauri-apps/api/event";
 import { invoke } from "./vehicleInvoke";
@@ -152,15 +153,16 @@ export function targetFromUrl(url: string): DoctorTarget | null {
   return null;
 }
 
-/** MAV_TYPE and MAV_AUTOPILOT numbers as people say them ("ArduPilot quadcopter"). */
+/** MAV_TYPE numbers as people say them ("ArduPilot quadcopter"): keys of
+ * `doctor.mavType`, or an abbreviation every language writes the same. */
 const MAV_TYPES: Record<number, string> = {
   0: "generic",
   1: "plane",
   2: "quadcopter",
-  3: "coaxial helicopter",
+  3: "coaxialHeli",
   4: "helicopter",
-  5: "antenna tracker",
-  6: "ground station",
+  5: "antennaTracker",
+  6: "groundStation",
   7: "airship",
   8: "balloon",
   9: "rocket",
@@ -170,42 +172,41 @@ const MAV_TYPES: Record<number, string> = {
   13: "hexacopter",
   14: "octocopter",
   15: "tricopter",
-  16: "flapping wing",
+  16: "flappingWing",
   17: "kite",
-  18: "companion computer",
-  19: "VTOL",
-  20: "VTOL",
-  21: "VTOL",
-  22: "VTOL",
-  23: "VTOL",
-  24: "VTOL",
-  25: "VTOL",
+  18: "companion",
   26: "gimbal",
-  27: "ADS-B",
   28: "parafoil",
   29: "dodecacopter",
   30: "camera",
-  31: "charging station",
-  32: "FLARM",
+  31: "chargingStation",
   33: "servo",
-  34: "open drone ID",
+  34: "openDroneId",
   35: "decacopter",
   36: "battery",
   37: "parachute",
   38: "log",
-  39: "OSD",
-  40: "IMU",
-  41: "GPS",
   42: "winch",
-  43: "generic multirotor",
+  43: "multirotor",
   44: "illuminator",
   45: "spacecraft",
 };
+const MAV_TYPE_ABBR: Record<number, string> = { 27: "ADS-B", 32: "FLARM", 39: "OSD", 40: "IMU", 41: "GPS" };
 const AUTOPILOTS: Record<number, string> = { 0: "Generic", 3: "ArduPilot", 4: "OpenPilot", 12: "PX4", 13: "SmartAP", 14: "AirRails", 18: "Reflex" };
 
+/** The vehicle kind in the user's language ("quadcopter", "VTOL", "type 99"). */
+export function mavTypeName(type: number): string {
+  if (type >= 19 && type <= 25) return "VTOL";
+  const abbr = MAV_TYPE_ABBR[type];
+  if (abbr) return abbr;
+  const key = MAV_TYPES[type];
+  return key ? i18n.t(`doctor.mavType.${key}`) : i18n.t("doctor.mavType.other", { n: type });
+}
+
 export function vehicleName(type: number, autopilot: number): string {
-  const kind = MAV_TYPES[type] ?? `type ${type}`;
-  const ap = AUTOPILOTS[autopilot];
+  const kind = mavTypeName(type);
+  // "Generic" is no autopilot's name: leave it out.
+  const ap = autopilot === 0 ? undefined : AUTOPILOTS[autopilot];
   return ap ? `${ap} ${kind}` : kind;
 }
 
