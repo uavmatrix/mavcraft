@@ -131,7 +131,7 @@
     net: {
       /**
        * GET an https URL on a domain plugin.toml lists under [net]. MavCraft
-       * makes the request, so there is no CORS. Needs net.
+       * makes the request, so there is no CORS. Answers up to 8 MB. Needs net.
        * Resolves with { status, contentType, text(), json() }.
        */
       fetch: function (url) {

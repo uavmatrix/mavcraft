@@ -38,7 +38,9 @@ const SDK_CSS: &str = include_str!("../../../packages/plugin-sdk/mavcraft.css");
 /// How long the registry list is reused before asking again (the Plugins
 /// page asks with `force` when it opens).
 const INDEX_TTL: Duration = Duration::from_secs(3600);
-const MAX_FETCH_BYTES: u64 = 2 << 20;
+/// The largest answer `net.fetch` passes on: whole feeds such as a country's
+/// NOTAM bulletin run to a few megabytes.
+const MAX_FETCH_BYTES: u64 = 8 << 20;
 const MAX_STORAGE_BYTES: usize = 256 << 10;
 
 /// Plugins built into MavCraft (none now: the Agent MCP is a registry

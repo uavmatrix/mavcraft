@@ -182,7 +182,7 @@ to them. An update that adds one asks again.
 | `map.layer` | draw its own GeoJSON on its live `[[map_layers]]` (`live = true`) on every map, with a card on click (ui plugins) | low |
 | `plan.check` | read the plan in the Plan view and add findings to its airspace check (ui plugins) | low |
 | `preflight.item` | add one automatic item to the Preflight checklist (ui plugins) | low |
-| `net` | GET https URLs on the domains in `[net]`, through MavCraft | medium |
+| `net` | GET https URLs on the domains in `[net]`, through MavCraft (answers up to 8 MB) | medium |
 | `service` | run a page with no window (`service = "service.html"`) while the plugin is on, in the main window: it can watch telemetry and answer the plugin's commands without a gadget shown | medium |
 | `params.propose` | read the shown vehicle's parameters and propose new values: the pilot gets a card, Review puts them into Parameters as unsaved edits marked with the plugin's name, and only Write sends them | medium |
 | `mission.propose` | read the plan and propose a mission: Review puts it into Plan as unsaved edits; only Write sends it | medium |
