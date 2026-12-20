@@ -3,6 +3,7 @@
 // Picked layout B: link, QR, viewers and Stop on top; what to share below.
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import i18n from "../i18n";
 import { Check, Clock, Copy, Eye, Lock, Plus, RefreshCw, Share2, Square, Users } from "lucide-react";
 import qrcode from "qrcode-generator";
 import { Row, SectionTitle } from "./ParamControls";
@@ -134,7 +135,7 @@ export function ShareDrawer() {
               data-testid="share-ends"
             >
               {t("share.endsAt", {
-                time: new Date(info.status.expiresAt * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+                time: new Date(info.status.expiresAt * 1000).toLocaleTimeString(i18n.language, { hour: "2-digit", minute: "2-digit" }),
                 left: timeLeft(info.status.expiresAt),
               })}
             </span>
