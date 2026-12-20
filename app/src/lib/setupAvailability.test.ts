@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { setupPageState, shortcutPages, type SetupContext } from "./setupAvailability";
 import { SETUP_PAGES } from "./setupPages";
+import { frameSetup } from "./frameSetup";
 
 const P = (o: Record<string, number>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { value: v }]));
 
@@ -81,17 +82,41 @@ describe("setupPageState", () => {
 
 describe("plane and QuadPlane pages", () => {
   const P = (o: Record<string, number>) => Object.fromEntries(Object.entries(o).map(([k, value]) => [k, { value }]));
-  it("opens the VTOL pages on a QuadPlane, and offers Q_ENABLE on a plain plane", () => {
+  it("opens the VTOL pages on a QuadPlane, and sends a plain plane to the VTOL question", () => {
     const quad = { fw: "ardupilot" as const, cls: "plane" as const, params: P({ Q_ENABLE: 1, QWIK_ENABLE: 0 }) };
     const plain = { fw: "ardupilot" as const, cls: "plane" as const, params: P({ Q_ENABLE: 0 }) };
     for (const page of ["vtol", "loopRate", "firstHover", "quicktune", "rtl"] as const) expect(setupPageState(page, quad)).toEqual({ kind: "ok" });
-    expect(setupPageState("firstHover", plain)).toEqual({ kind: "unavailable", why: "quadPlaneOnly", enable: { param: "Q_ENABLE", value: 1, reboot: true } });
+    expect(setupPageState("firstHover", plain)).toEqual({ kind: "unavailable", why: "quadPlaneOnly", goto: "vtol" });
     expect(setupPageState("vtol", plain)).toEqual({ kind: "ok" });
     expect(setupPageState("quicktune", { ...quad, params: P({ Q_ENABLE: 1 }) })).toEqual({ kind: "unavailable", why: "notInFirmware" });
     const copterCtx = { fw: "ardupilot" as const, cls: "copter" as const, params: P({ FRAME_CLASS: 1 }) };
     expect(setupPageState("loopRate", copterCtx)).toEqual({ kind: "unavailable", why: "planeOnly" });
     expect(setupPageState("rtl", copterCtx)).toEqual({ kind: "unavailable", why: "planeOnly" });
     expect(setupPageState("rtl", { fw: "px4", cls: "plane", params: P({ SYS_AUTOSTART: 1 }) })).toEqual({ kind: "unavailable", why: "ardupilotOnly" });
+  });
+
+  // A plain plane must never become a VTOL from one click on a dimmed page: Q_ENABLE adds
+  // lift motors on SERVO5-8 and turns Setup › Frame into a quad frame (bug seen 20 Dec 2026).
+  it("never turns VTOL on from a dimmed page", () => {
+    const plain = { fw: "ardupilot" as const, cls: "plane" as const, params: P({ Q_ENABLE: 0, QWIK_ENABLE: 0 }) };
+    for (const page of SETUP_PAGES) {
+      const st = setupPageState(page, plain);
+      if (st.kind === "unavailable") expect(st.enable?.param, page).not.toBe("Q_ENABLE");
+    }
+  });
+
+  it("follows the firmware after a board goes from Copter to Plane", () => {
+    // Same board, Copter first: FRAME_CLASS quad, no Q_ parameters.
+    const copter = { fw: "ardupilot" as const, cls: "copter" as const, params: P({ FRAME_CLASS: 1, FRAME_TYPE: 1 }) };
+    expect(frameSetup("copter", undefined).cls?.param).toBe("FRAME_CLASS");
+    expect(setupPageState("loopRate", copter)).toEqual({ kind: "unavailable", why: "planeOnly" });
+    // Plane flashed: the reloaded parameters have Q_ENABLE 0 and no FRAME_CLASS.
+    const plane = { fw: "ardupilot" as const, cls: "plane" as const, params: P({ Q_ENABLE: 0 }) };
+    expect(frameSetup("plane", "no")).toEqual({ cls: null, type: null, diagram: false });
+    expect(setupPageState("vtol", plane)).toEqual({ kind: "ok" });
+    expect(setupPageState("loopRate", plane)).toEqual({ kind: "unavailable", why: "quadPlaneOnly", goto: "vtol" });
+    // Only once Q_ENABLE is on does Frame show the lift motors' quad frame.
+    expect(frameSetup("plane", "yes").cls?.param).toBe("Q_FRAME_CLASS");
   });
 
   it("opens the pages built for iNav and Betaflight, and explains the rest", () => {

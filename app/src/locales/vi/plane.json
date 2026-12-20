@@ -9,7 +9,20 @@
     "enabled": "Đã bật VTOL. Khởi động lại bộ điều khiển bay để thiết lập động cơ nâng.",
     "on": "VTOL đang bật (Q_ENABLE = 1). Đặt khung động cơ nâng trên trang Frame.",
     "toFrame": "Mở Frame",
-    "noParam": "Firmware máy bay này được build mà không có hỗ trợ QuadPlane."
+    "noParam": "Firmware máy bay này được build mà không có hỗ trợ QuadPlane.",
+    "off": "Không phải VTOL? Tắt VTOL",
+    "offConfirm": "Nhấp lại để tắt VTOL (Q_ENABLE = 0)",
+    "disabled": "Đã tắt VTOL. Khởi động lại autopilot để bay như máy bay thường.",
+    "offAfter": "Tắt VTOL sẽ đặt Q_ENABLE thành 0. Sau khi khởi động lại, các cài đặt động cơ nâng và trang QuadPlane sẽ biến mất, và máy bay sẽ bay như máy bay cánh cố định thông thường."
+  },
+  "frame": {
+    "vtolOn": "VTOL đang bật cho máy bay này (Q_ENABLE = 1). Lớp và loại khung bên dưới chỉ dành cho động cơ nâng VTOL, không dành cho chính máy bay.",
+    "vtolOffHint": "Máy bay cánh cố định thông thường không có động cơ nâng cần tắt VTOL.",
+    "fixedWing": "Máy bay cánh cố định không có khung động cơ để chọn. Thiết lập bề mặt điều khiển và động cơ ga trong mục Đầu ra servo.",
+    "toServos": "Mở Đầu ra servo",
+    "toVtol": "Có động cơ nâng? Mở VTOL",
+    "liftClass": "Lớp khung động cơ nâng",
+    "liftType": "Loại khung động cơ nâng"
   },
   "loop": {
     "lead": "Tần suất bộ điều khiển bay chạy vòng điều khiển. ArduPlane sẽ không cho arm QuadPlane dưới 100 Hz, và tự đặt 300 Hz khi bật VTOL.",

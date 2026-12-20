@@ -9,7 +9,20 @@
     "enabled": "VTOL이 켜졌습니다. 리프트 모터를 설정하려면 오토파일럿을 재부팅하세요.",
     "on": "VTOL이 켜져 있습니다(Q_ENABLE = 1). 프레임 페이지에서 리프트 모터 프레임을 설정하세요.",
     "toFrame": "프레임 열기",
-    "noParam": "이 비행기 펌웨어는 QuadPlane 지원 없이 빌드되었습니다."
+    "noParam": "이 비행기 펌웨어는 QuadPlane 지원 없이 빌드되었습니다.",
+    "off": "VTOL이 아닌가요? VTOL 끄기",
+    "offConfirm": "다시 클릭하여 VTOL을 끕니다 (Q_ENABLE = 0)",
+    "disabled": "VTOL이 꺼졌습니다. 일반 비행기로 비행하려면 오토파일럿을 재부팅하세요.",
+    "offAfter": "VTOL을 끄면 Q_ENABLE이 0으로 설정됩니다. 재부팅 후 리프트 모터 설정과 QuadPlane 페이지가 사라지고, 기체는 일반 고정익 비행기로 비행합니다."
+  },
+  "frame": {
+    "vtolOn": "이 기체는 VTOL이 켜져 있습니다 (Q_ENABLE = 1). 아래의 프레임 클래스와 타입은 기체 자체가 아닌 VTOL 리프트 모터용입니다.",
+    "vtolOffHint": "리프트 모터가 없는 일반 고정익 비행기는 VTOL을 꺼야 합니다.",
+    "fixedWing": "고정익 비행기에는 선택할 모터 프레임이 없습니다. Servo outputs에서 조종면과 스로틀 모터를 설정하세요.",
+    "toServos": "Servo outputs 열기",
+    "toVtol": "리프트 모터가 있나요? VTOL 열기",
+    "liftClass": "리프트 모터 프레임 클래스",
+    "liftType": "리프트 모터 프레임 타입"
   },
   "loop": {
     "lead": "오토파일럿이 제어 루프를 얼마나 자주 실행하는지 설정합니다. ArduPlane은 100 Hz 미만에서 QuadPlane의 무장을 허용하지 않으며, VTOL을 켜면 스스로 300 Hz로 설정합니다.",

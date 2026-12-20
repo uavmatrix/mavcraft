@@ -9,7 +9,20 @@
     "enabled": "VTOL 已开启。请重启自动驾驶仪以设置升力电机。",
     "on": "VTOL 已开启（Q_ENABLE = 1）。请在机架页面设置升力电机机架。",
     "toFrame": "打开机架",
-    "noParam": "此固定翼固件编译时不包含 QuadPlane 支持。"
+    "noParam": "此固定翼固件编译时不包含 QuadPlane 支持。",
+    "off": "不是 VTOL？关闭 VTOL",
+    "offConfirm": "再次点击以关闭 VTOL (Q_ENABLE = 0)",
+    "disabled": "VTOL 已关闭。重启自动驾驶仪后即可作为普通固定翼飞机飞行。",
+    "offAfter": "关闭 VTOL 会将 Q_ENABLE 设为 0。重启后，升力电机设置和 QuadPlane 页面将消失，飞机将作为普通固定翼飞机飞行。"
+  },
+  "frame": {
+    "vtolOn": "本机已启用 VTOL (Q_ENABLE = 1)。下方的机架类别和类型仅适用于 VTOL 升力电机，而非飞机本身。",
+    "vtolOffHint": "没有升力电机的普通固定翼飞机需要关闭 VTOL。",
+    "fixedWing": "固定翼飞机没有可选择的电机机架。请在“舵机输出”下设置控制面和油门电机。",
+    "toServos": "打开舵机输出",
+    "toVtol": "有升力电机？打开 VTOL",
+    "liftClass": "升力电机机架类别",
+    "liftType": "升力电机机架类型"
   },
   "loop": {
     "lead": "自动驾驶仪运行控制环的频率。ArduPlane 不允许频率低于 100 Hz 的 QuadPlane 解锁；开启 VTOL 时会自动设为 300 Hz。",

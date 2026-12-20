@@ -9,7 +9,20 @@
     "enabled": "已開啟 VTOL。請重新啟動自駕儀以設定升力馬達。",
     "on": "VTOL 已開啟（Q_ENABLE = 1）。請在「機架」頁面設定升力馬達機架。",
     "toFrame": "開啟機架",
-    "noParam": "此固定翼韌體建置時未包含 QuadPlane 支援。"
+    "noParam": "此固定翼韌體建置時未包含 QuadPlane 支援。",
+    "off": "不是 VTOL？關閉 VTOL",
+    "offConfirm": "再次點擊以關閉 VTOL (Q_ENABLE = 0)",
+    "disabled": "VTOL 已關閉。重新啟動自動駕駛儀後即可作為一般固定翼飛機飛行。",
+    "offAfter": "關閉 VTOL 會將 Q_ENABLE 設為 0。重新啟動後，升力馬達設定與 QuadPlane 頁面將消失，飛機將以一般固定翼飛機飛行。"
+  },
+  "frame": {
+    "vtolOn": "本機已啟用 VTOL (Q_ENABLE = 1)。下方的機架類別與類型僅適用於 VTOL 升力馬達，而非飛機本身。",
+    "vtolOffHint": "沒有升力馬達的一般固定翼飛機需要關閉 VTOL。",
+    "fixedWing": "固定翼飛機沒有可選擇的馬達機架。請在「伺服輸出」下設定控制面與油門馬達。",
+    "toServos": "開啟伺服輸出",
+    "toVtol": "有升力馬達？開啟 VTOL",
+    "liftClass": "升力馬達機架類別",
+    "liftType": "升力馬達機架類型"
   },
   "loop": {
     "lead": "自駕儀執行控制迴圈的頻率。ArduPlane 在 QuadPlane 低於 100 Hz 時不允許解鎖，且開啟 VTOL 時會自動設為 300 Hz。",

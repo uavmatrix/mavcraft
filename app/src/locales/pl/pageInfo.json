@@ -23,7 +23,7 @@
     "copterOnly": "Tylko ArduCopter to ma. Połączony pojazd jest innego typu.",
     "subOnly": "Te ustawienia są dla ArduSub (pojazdy podwodne). Połączony pojazd nie jest łodzią podwodną.",
     "planeOnly": "Tylko ArduPlane to ma. Połączony pojazd jest innego typu.",
-    "quadPlaneOnly": "To dotyczy samolotów z silnikami nośnymi VTOL (QuadPlane, tiltrotory, tailsittery). VTOL jest wyłączony w tym samolocie: włącz Q_ENABLE i zrestartuj, aby go skonfigurować.",
+    "quadPlaneOnly": "Ta opcja dotyczy samolotów z silnikami nośnymi VTOL (QuadPlanes, tiltrotory, tailsittery). VTOL jest wyłączony w tym samolocie. Jeśli ma silniki nośne, włącz VTOL na stronie VTOL.",
     "noCanPort": "Kontroler lotu nie ma portu CAN, więc nie ma magistrali CAN do skonfigurowania.",
     "noWifiModule": "Na tym pojeździe nie usłyszano modułu telemetrii WiFi. Strona otworzy się, gdy odpowie moduł ESP8266 lub ESP32 z MavESP8266 (lub DroneBridge): podłącz go do portu telemetrii ustawionego na MAVLink, z tą samą prędkością transmisji co moduł, i połącz się przez niego lub inne łącze.",
     "notInFirmware": "Firmware tego kontrolera lotu zbudowano bez tego sterownika. Płytki z małą pamięcią flash pomijają niektóre sterowniki; własny build firmware może go przywrócić.",

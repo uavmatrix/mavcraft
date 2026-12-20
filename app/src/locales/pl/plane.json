@@ -9,7 +9,20 @@
     "enabled": "VTOL włączony. Zrestartuj autopilota, aby ustawić silniki nośne.",
     "on": "VTOL jest włączony (Q_ENABLE = 1). Ustaw rodzaj silników nośnych na stronie Rama.",
     "toFrame": "Otwórz Ramę",
-    "noParam": "Firmware tego samolotu zbudowano bez obsługi QuadPlane."
+    "noParam": "Firmware tego samolotu zbudowano bez obsługi QuadPlane.",
+    "off": "Nie VTOL? Wyłącz VTOL",
+    "offConfirm": "Kliknij ponownie, aby wyłączyć VTOL (Q_ENABLE = 0)",
+    "disabled": "VTOL wyłączony. Zrestartuj autopilota, aby latać jako zwykły samolot.",
+    "offAfter": "Wyłączenie VTOL ustawia Q_ENABLE na 0. Po restarcie ustawienia silników nośnych i strony QuadPlane znikają, a samolot lata jako zwykły samolot stałopłat."
+  },
+  "frame": {
+    "vtolOn": "VTOL jest włączony dla tego samolotu (Q_ENABLE = 1). Poniższa klasa i typ ramy dotyczą wyłącznie silników nośnych VTOL, a nie samego samolotu.",
+    "vtolOffHint": "Zwykły samolot stałopłat bez silników nośnych wymaga wyłączonego VTOL.",
+    "fixedWing": "Samolot stałopłat nie ma ramy silnika do wyboru. Skonfiguruj powierzchnie sterowe i silnik gazu w sekcji Wyjścia serw.",
+    "toServos": "Otwórz Wyjścia serw",
+    "toVtol": "Masz silniki nośne? Otwórz VTOL",
+    "liftClass": "Klasa ramy silnika nośnego",
+    "liftType": "Typ ramy silnika nośnego"
   },
   "loop": {
     "lead": "Jak często autopilot wykonuje pętlę sterowania. ArduPlane nie uzbroi QuadPlane poniżej 100 Hz i sam ustawi 300 Hz, gdy włączysz VTOL.",

@@ -23,7 +23,7 @@
     "copterOnly": "ArduCopter lang ang may ganito. Ibang uri ng sasakyan ang nakakonekta.",
     "subOnly": "Para sa ArduSub (mga sasakyang nasa ilalim ng tubig) ang mga setting na ito. Hindi sub ang nakakonektang sasakyan.",
     "planeOnly": "ArduPlane lang ang may ganito. Ibang uri ng sasakyan ang nakakonekta.",
-    "quadPlaneOnly": "Para ito sa mga eroplanong may VTOL lift motor (QuadPlane, tiltrotor, tailsitter). Naka-off ang VTOL sa eroplanong ito: i-on ang Q_ENABLE at mag-reboot para ma-setup ito.",
+    "quadPlaneOnly": "Para ito sa mga eroplanong may VTOL lift motors (QuadPlanes, tiltrotors, tailsitters). Naka-off ang VTOL sa eroplanong ito. Kung may lift motors ito, i-on ang VTOL mula sa VTOL page.",
     "noCanPort": "Walang CAN port ang flight controller, kaya walang CAN bus na maaayos.",
     "noWifiModule": "Walang narinig na WiFi telemetry module sa sasakyang ito. Bumubukas ang pahina kapag sumagot ang ESP8266 o ESP32 module na tumatakbo sa MavESP8266 (o DroneBridge): ikabit ito sa telemetry port na nakatakda sa MAVLink, sa parehong baud rate ng module, at kumonekta dito o sa ibang link.",
     "notInFirmware": "Ang firmware ng flight controller na ito ay ginawa nang walang driver na ito. Madalas iniiwan ng mga board na maliit ang flash ang ilang driver; maaaring idagdag ito ng custom na firmware build.",

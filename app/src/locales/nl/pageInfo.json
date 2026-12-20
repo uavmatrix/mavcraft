@@ -23,7 +23,7 @@
     "copterOnly": "Alleen ArduCopter heeft dit. Het verbonden voertuig is een ander type.",
     "subOnly": "Deze instellingen zijn voor ArduSub (onderwatervoertuigen). Het verbonden voertuig is geen sub.",
     "planeOnly": "Alleen ArduPlane heeft dit. Het verbonden voertuig is een ander type.",
-    "quadPlaneOnly": "Dit is voor vliegtuigen met VTOL-hefmotoren (QuadPlanes, tiltrotors, tailsitters). VTOL staat uit op dit vliegtuig: zet Q_ENABLE aan en herstart om het in te stellen.",
+    "quadPlaneOnly": "Dit is voor vliegtuigen met VTOL-hefmotoren (QuadPlanes, tiltrotors, tailsitters). VTOL staat uit op dit vliegtuig. Heeft het hefmotoren, zet dan VTOL aan op de VTOL-pagina.",
     "noCanPort": "De vluchtcontroller heeft geen CAN-poort, dus er is geen CAN-bus om in te stellen.",
     "noWifiModule": "Er is op dit voertuig geen WiFi-telemetriemodule gehoord. De pagina opent wanneer een ESP8266- of ESP32-module met MavESP8266 (of DroneBridge) antwoordt: sluit die aan op een telemetriepoort ingesteld op MAVLink, met dezelfde baudrate als de module, en verbind via die module of via een andere verbinding.",
     "notInFirmware": "De firmware op deze vluchtcontroller is gebouwd zonder dit stuurprogramma. Borden met weinig flashgeheugen laten sommige stuurprogramma's weg; een eigen firmwarebuild kan het terugzetten.",

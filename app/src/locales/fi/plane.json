@@ -9,7 +9,20 @@
     "enabled": "VTOL kytketty päälle. Käynnistä autopilot uudelleen asettaaksesi nostomoottorit.",
     "on": "VTOL on päällä (Q_ENABLE = 1). Aseta nostomoottorin runko Runko-sivulla.",
     "toFrame": "Avaa Runko",
-    "noParam": "Tämä koneen laiteohjelmisto on käännetty ilman QuadPlane-tukea."
+    "noParam": "Tämä koneen laiteohjelmisto on käännetty ilman QuadPlane-tukea.",
+    "off": "Ei VTOL? Poista VTOL käytöstä",
+    "offConfirm": "Napsauta uudelleen poistaaksesi VTOL käytöstä (Q_ENABLE = 0)",
+    "disabled": "VTOL poistettu käytöstä. Käynnistä autopilotti uudelleen, jotta lennät tavallisena lentokoneena.",
+    "offAfter": "VTOL:n poistaminen asettaa Q_ENABLE-arvoksi 0. Uudelleenkäynnistyksen jälkeen nostomoottorien asetukset ja QuadPlane-sivut poistuvat, ja lentokone lentää tavallisena kiinteäsiipisenä lentokoneena."
+  },
+  "frame": {
+    "vtolOn": "VTOL on käytössä tälle lentokoneelle (Q_ENABLE = 1). Alla olevat rungon luokka ja tyyppi koskevat vain VTOL-nostomoottoreita, eivät itse lentokonetta.",
+    "vtolOffHint": "Tavallinen kiinteäsiipinen lentokone ilman nostomoottoreita vaatii VTOL:n poiskytkennän.",
+    "fixedWing": "Kiinteäsiipisellä lentokoneella ei ole moottorirunkoa valittavaksi. Määritä ohjauspinnat ja kaasumoottori kohdassa Servo-lähdöt.",
+    "toServos": "Avaa Servo-lähdöt",
+    "toVtol": "Onko nostomoottoreita? Avaa VTOL",
+    "liftClass": "Nostomoottorin rungon luokka",
+    "liftType": "Nostomoottorin rungon tyyppi"
   },
   "loop": {
     "lead": "Kuinka usein autopilot ajaa säätösilmukkansa. ArduPlane ei armaa QuadPlanea alle 100 Hz:n, ja asettaa 300 Hz itse, kun VTOL kytketään päälle.",

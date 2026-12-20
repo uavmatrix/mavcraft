@@ -9,7 +9,20 @@
     "enabled": "VTOL zapnuto. Restartujte autopilota, aby se nastavily vztlakové motory.",
     "on": "VTOL je zapnuto (Q_ENABLE = 1). Nastavte rám vztlakových motorů na stránce Frame.",
     "toFrame": "Otevřít Frame",
-    "noParam": "Firmware tohoto letadla byl sestaven bez podpory QuadPlane."
+    "noParam": "Firmware tohoto letadla byl sestaven bez podpory QuadPlane.",
+    "off": "Není to VTOL? Vypnout VTOL",
+    "offConfirm": "Klikněte znovu pro vypnutí VTOL (Q_ENABLE = 0)",
+    "disabled": "VTOL vypnuto. Restartujte autopilota, aby letadlo létalo jako běžné letadlo.",
+    "offAfter": "Vypnutí VTOL nastaví Q_ENABLE na 0. Po restartu zmizí nastavení zdvihových motorů a stránky QuadPlane a letadlo poletí jako běžné letadlo s pevnými křídly."
+  },
+  "frame": {
+    "vtolOn": "VTOL je pro toto letadlo zapnuto (Q_ENABLE = 1). Třída a typ rámu níže se týkají pouze zdvihových motorů VTOL, ne samotného letadla.",
+    "vtolOffHint": "Běžné letadlo s pevnými křídly bez zdvihových motorů vyžaduje vypnuté VTOL.",
+    "fixedWing": "Letadlo s pevnými křídly nemá motorový rám k výběru. Nastavte řídicí plochy a motor tahu v sekci Výstupy serv.",
+    "toServos": "Otevřít Výstupy serv",
+    "toVtol": "Máte zdvihové motory? Otevřít VTOL",
+    "liftClass": "Třída rámu zdvihového motoru",
+    "liftType": "Typ rámu zdvihového motoru"
   },
   "loop": {
     "lead": "Jak často autopilot spouští svou řídicí smyčku. ArduPlane nezapne QuadPlane pod 100 Hz a při zapnutí VTOL nastaví 300 Hz sám.",

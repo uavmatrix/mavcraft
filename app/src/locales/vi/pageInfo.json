@@ -23,7 +23,7 @@
     "copterOnly": "Chỉ ArduCopter có tính năng này. Phương tiện đang kết nối thuộc loại khác.",
     "subOnly": "Các cài đặt này dành cho ArduSub (phương tiện dưới nước). Phương tiện đang kết nối không phải tàu ngầm.",
     "planeOnly": "Chỉ ArduPlane có tính năng này. Phương tiện đang kết nối thuộc loại khác.",
-    "quadPlaneOnly": "Dành cho máy bay có động cơ nâng VTOL (QuadPlane, tiltrotor hoặc tailsitter). VTOL đang tắt trên máy bay này: hãy bật Q_ENABLE và khởi động lại để thiết lập.",
+    "quadPlaneOnly": "Mục này dành cho máy bay có động cơ nâng VTOL (QuadPlanes, tiltrotor, tailsitter). VTOL đang tắt trên máy bay này. Nếu có động cơ nâng, hãy bật VTOL từ trang VTOL.",
     "noCanPort": "Bộ điều khiển bay không có cổng CAN, nên không có bus CAN để thiết lập.",
     "noWifiModule": "Không nghe thấy module telemetry WiFi trên phương tiện này. Trang mở khi một module ESP8266 hoặc ESP32 chạy MavESP8266 (hoặc DroneBridge) phản hồi: nối nó vào cổng telemetry đặt thành MAVLink, cùng tốc độ baud với module, rồi kết nối qua nó hoặc qua đường khác.",
     "notInFirmware": "Firmware trên bộ điều khiển bay này được build mà không có driver này. Các board ít bộ nhớ flash bỏ bớt một số driver; một bản build firmware tùy chỉnh có thể thêm lại.",

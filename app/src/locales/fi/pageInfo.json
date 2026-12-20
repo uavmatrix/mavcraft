@@ -23,7 +23,7 @@
     "copterOnly": "Vain ArduCopterissa tämä on. Yhdistetty ajoneuvo on muu tyyppi.",
     "subOnly": "Nämä asetukset ovat ArduSubille (vedenalaiset ajoneuvot). Yhdistetty ajoneuvo ei ole sukellusalus.",
     "planeOnly": "Vain ArduPlanessa tämä on. Yhdistetty ajoneuvo on muu tyyppi.",
-    "quadPlaneOnly": "Tämä on koneille, joissa on VTOL-nostomoottorit (QuadPlanet, tiltrotorit, tailsitterit). VTOL on pois päältä tällä koneella: kytke Q_ENABLE päälle ja käynnistä uudelleen asentaaksesi sen.",
+    "quadPlaneOnly": "Tämä on tarkoitettu lentokoneille, joissa on VTOL-nostomoottoreita (QuadPlanes, kallistuvat roottorit, tailsitterit). VTOL on pois käytöstä tällä lentokoneella. Jos siinä on nostomoottoreita, ota VTOL käyttöön VTOL-sivulta.",
     "noCanPort": "Lentokontrollerissa ei ole CAN-porttia, joten CAN-väylää ei ole asetettavana.",
     "noWifiModule": "Tältä ajoneuvolta ei kuultu WiFi-telemetriamoduulia. Sivu aukeaa, kun ESP8266- tai ESP32-moduuli, jossa on MavESP8266 (tai DroneBridge), vastaa: kytke se telemetriaporttiin, joka on asetettu MAVLinkiksi, samalla siirtonopeudella kuin moduuli, ja yhdistä sen kautta tai muun yhteyden yli.",
     "notInFirmware": "Tämän lentokontrollerin laiteohjelmisto on käännetty ilman tätä ajuria. Vähän muistia omaavat kortit jättävät joitakin ajureita pois; mukautettu laiteohjelmistoversio voi lisätä sen takaisin.",

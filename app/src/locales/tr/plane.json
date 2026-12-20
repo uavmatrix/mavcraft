@@ -9,7 +9,20 @@
     "enabled": "VTOL açıldı. Kaldırma motorlarını ayarlamak için otopilotu yeniden başlatın.",
     "on": "VTOL açık (Q_ENABLE = 1). Çerçeve sayfasında kaldırma motoru çerçevesini ayarlayın.",
     "toFrame": "Çerçeveyi aç",
-    "noParam": "Bu uçak firmware'i QuadPlane desteği olmadan derlenmiş."
+    "noParam": "Bu uçak firmware'i QuadPlane desteği olmadan derlenmiş.",
+    "off": "VTOL değil mi? VTOL'u kapat",
+    "offConfirm": "VTOL'u kapatmak için tekrar tıklayın (Q_ENABLE = 0)",
+    "disabled": "VTOL kapatıldı. Düz bir uçak olarak uçmak için otopilotu yeniden başlatın.",
+    "offAfter": "VTOL'u kapatmak Q_ENABLE değerini 0 yapar. Yeniden başlatmadan sonra kaldırma motoru ayarları ve QuadPlane sayfaları kaybolur ve uçak normal sabit kanatlı bir uçak gibi uçar."
+  },
+  "frame": {
+    "vtolOn": "Bu uçak için VTOL açık (Q_ENABLE = 1). Aşağıdaki çerçeve sınıfı ve türü yalnızca VTOL kaldırma motorları içindir, uçağın kendisi için değildir.",
+    "vtolOffHint": "Kaldırma motoru olmayan normal sabit kanatlı bir uçak için VTOL kapalı olmalıdır.",
+    "fixedWing": "Sabit kanatlı bir uçakta seçilecek motor çerçevesi yoktur. Kontrol yüzeylerini ve gaz motorunu Servo çıkışları altında ayarlayın.",
+    "toServos": "Servo çıkışlarını aç",
+    "toVtol": "Kaldırma motorları var mı? VTOL'u aç",
+    "liftClass": "Kaldırma motoru çerçeve sınıfı",
+    "liftType": "Kaldırma motoru çerçeve türü"
   },
   "loop": {
     "lead": "Otopilotun kontrol döngüsünü ne sıklıkla çalıştırdığı. ArduPlane, 100 Hz'in altındaki bir QuadPlane'i silahlandırmaz ve VTOL açıldığında 300 Hz'i kendisi ayarlar.",

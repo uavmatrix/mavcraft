@@ -65,7 +65,7 @@ import { useFollow } from "../lib/follow";
 import { useRtk } from "../lib/rtk";
 import { HELI_PAGES, heliFrame, heliStatus, type HeliPage } from "../lib/heli";
 import { HeliRotorPage, HeliSwashPage, HeliTailPage } from "./setup/heli/HeliPages";
-import { FirstHoverPage, LoopRatePage, QuicktunePage, RtlPage, VtolPage } from "./setup/plane/PlanePages";
+import { FirstHoverPage, LoopRatePage, PlaneFrameNotice, QuicktunePage, RtlPage, VtolPage } from "./setup/plane/PlanePages";
 
 import { SETUP_PAGES, VTOL_PAGES, type SetupPage } from "../lib/setupPages";
 import { FOREIGN_PX4_PAGES, foreignPx4 } from "../lib/foreignBoard";
@@ -334,6 +334,9 @@ function FramePage() {
   const cls = useVehicle((v) => v.class, null);
   const vtol = useApp((s) => s.profile?.kind.vtol);
   const setup = frameSetup(cls, vtol);
+  const fw = useVehicle((v) => v.firmware, null);
+  // A QuadPlane's frame dropdowns are its lift motors' (Q_FRAME_CLASS), not the plane's.
+  const liftMotors = cls === "plane" && setup.cls?.param === "Q_FRAME_CLASS";
   const params = useApp((s) => s.params);
   const lp = frameLayoutParams(setup, params);
   const layout = lp ? frameLayout(lp.fc, lp.ft) : null;
@@ -360,11 +363,12 @@ function FramePage() {
     <div>
       <SectionTitle>{t("setup.pages.frame")}</SectionTitle>
       {unset && <p className="mx-3 mb-2 px-2.5 py-2 rounded border border-warn/40 bg-warn/10 text-[11.5px] text-fg leading-relaxed max-w-[560px]">{t("setup.frame.unset")}</p>}
+      {cls === "plane" && fw === "ardupilot" && <PlaneFrameNotice vtol={vtol === "yes"} />}
       {setup.cls && (
-        <ParamSelect name={setup.cls.param} label={t("setup.frameClassLabel")} help={setup.cls.live ? undefined : t("setup.rebootNeeded")} options={setup.cls.values.map((v) => ({ v, label: t(`setup.${setup.cls!.labels}.${v}`) }))} />
+        <ParamSelect name={setup.cls.param} label={t(liftMotors ? "plane.frame.liftClass" : "setup.frameClassLabel")} help={setup.cls.live ? undefined : t("setup.rebootNeeded")} options={setup.cls.values.map((v) => ({ v, label: t(`setup.${setup.cls!.labels}.${v}`) }))} />
       )}
       {setup.type && (
-        <ParamSelect name={setup.type.param} label={t("setup.frameTypeLabel")} help={t("setup.rebootNeeded")} options={setup.type.values.map((v) => ({ v, label: t(`setup.${setup.type!.labels}.${v}`) }))} />
+        <ParamSelect name={setup.type.param} label={t(liftMotors ? "plane.frame.liftType" : "setup.frameTypeLabel")} help={t("setup.rebootNeeded")} options={setup.type.values.map((v) => ({ v, label: t(`setup.${setup.type!.labels}.${v}`) }))} />
       )}
       {setup.tilt && tiltOn && (
         <ParamSelect name={setup.tilt.param} label={t("setup.tiltTypeLabel")} help={t("setup.rebootNeeded")} options={setup.tilt.values.map((v) => ({ v, label: t(`setup.${setup.tilt!.labels}.${v}`) }))} />

@@ -23,7 +23,7 @@
     "copterOnly": "Endast ArduCopter har detta. Den anslutna farkosten är en annan typ.",
     "subOnly": "Dessa inställningar gäller ArduSub (undervattensfarkoster). Den anslutna farkosten är inte en ubåt.",
     "planeOnly": "Endast ArduPlane har detta. Den anslutna farkosten är en annan typ.",
-    "quadPlaneOnly": "Detta gäller flygplan med VTOL-lyftmotorer (QuadPlanes, tiltrotorer, tailsitters). VTOL är av på detta flygplan: slå på Q_ENABLE och starta om för att ställa in det.",
+    "quadPlaneOnly": "Detta gäller flygplan med VTOL-lyftmotorer (QuadPlanes, tiltrotorer, tailsitters). VTOL är avstängd på det här flygplanet. Om det har lyftmotorer, slå på VTOL från VTOL-sidan.",
     "noCanPort": "Flygkontrollen har ingen CAN-port, så det finns ingen CAN-buss att ställa in.",
     "noWifiModule": "Ingen WiFi-telemetrimodul hördes på denna farkost. Sidan öppnas när en ESP8266- eller ESP32-modul som kör MavESP8266 (eller DroneBridge) svarar: anslut den till en telemetriport satt till MAVLink, med samma baudhastighet som modulen, och anslut via den eller över en annan länk.",
     "notInFirmware": "Firmwaren på denna flygkontroll byggdes utan denna drivrutin. Kort med lite flashminne utelämnar vissa drivrutiner; en anpassad firmwarebygge kan lägga till den igen.",

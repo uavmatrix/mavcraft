@@ -23,7 +23,7 @@
     "copterOnly": "Seul ArduCopter l’a. Le véhicule connecté est d’un autre type.",
     "subOnly": "Ces réglages sont pour ArduSub (véhicules sous-marins). Le véhicule connecté n’est pas un sous-marin.",
     "planeOnly": "Seul ArduPlane l’a. Le véhicule connecté est d’un autre type.",
-    "quadPlaneOnly": "Ceci concerne les avions à moteurs de sustentation VTOL (QuadPlanes, tiltrotors, tailsitters). Le VTOL est désactivé sur cet avion : activez Q_ENABLE et redémarrez pour le configurer.",
+    "quadPlaneOnly": "Ceci concerne les avions équipés de moteurs de sustentation VTOL (QuadPlanes, tiltrotors, tailsitters). Le VTOL est désactivé sur cet avion. S'il possède des moteurs de sustentation, activez le VTOL depuis la page VTOL.",
     "noCanPort": "Le contrôleur de vol n’a pas de port CAN, donc il n’y a pas de bus CAN à configurer.",
     "noWifiModule": "Aucun module de télémétrie WiFi n’a été détecté sur ce véhicule. La page s’ouvre lorsqu’un module ESP8266 ou ESP32 exécutant MavESP8266 (ou DroneBridge) répond : reliez-le à un port de télémétrie réglé sur MAVLink, au même débit que le module, et connectez-vous via lui ou par une autre liaison.",
     "notInFirmware": "Le micrologiciel de ce contrôleur de vol a été compilé sans ce pilote. Les cartes à faible mémoire flash excluent certains pilotes ; une compilation personnalisée peut le réintégrer.",

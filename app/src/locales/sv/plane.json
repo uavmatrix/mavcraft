@@ -9,7 +9,20 @@
     "enabled": "VTOL påslaget. Starta om autopiloten för att ställa in lyftmotorerna.",
     "on": "VTOL är på (Q_ENABLE = 1). Ställ in lyftmotorramen på sidan Ram.",
     "toFrame": "Öppna Ram",
-    "noParam": "Denna flygplansfirmware byggdes utan QuadPlane-stöd."
+    "noParam": "Denna flygplansfirmware byggdes utan QuadPlane-stöd.",
+    "off": "Inte en VTOL? Stäng av VTOL",
+    "offConfirm": "Klicka igen för att stänga av VTOL (Q_ENABLE = 0)",
+    "disabled": "VTOL avstängd. Starta om autopiloten för att flyga som ett vanligt flygplan.",
+    "offAfter": "Att stänga av VTOL sätter Q_ENABLE till 0. Efter en omstart försvinner inställningarna för lyftmotorer och QuadPlane-sidorna, och flygplanet flyger som ett vanligt flygplan med fast vinge."
+  },
+  "frame": {
+    "vtolOn": "VTOL är på för det här flygplanet (Q_ENABLE = 1). Ramklassen och ramtypen nedan gäller bara VTOL-lyftmotorerna, inte flygplanet självt.",
+    "vtolOffHint": "Ett vanligt flygplan med fast vinge utan lyftmotorer behöver att VTOL är avstängd.",
+    "fixedWing": "Ett flygplan med fast vinge har ingen motorram att välja. Ställ in styrytorna och gasmotorn under Servoutgångar.",
+    "toServos": "Öppna Servoutgångar",
+    "toVtol": "Har du lyftmotorer? Öppna VTOL",
+    "liftClass": "Ramklass för lyftmotor",
+    "liftType": "Ramtyp för lyftmotor"
   },
   "loop": {
     "lead": "Hur ofta autopiloten kör sin reglerloop. ArduPlane armerar inte en QuadPlane under 100 Hz, och sätter 300 Hz själv när VTOL slås på.",

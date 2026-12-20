@@ -23,7 +23,7 @@
     "copterOnly": "Bunu yalnızca ArduCopter sunar. Bağlı araç başka bir türde.",
     "subOnly": "Bu ayarlar ArduSub (sualtı araçları) içindir. Bağlı araç bir sualtı aracı değil.",
     "planeOnly": "Bunu yalnızca ArduPlane sunar. Bağlı araç başka bir türde.",
-    "quadPlaneOnly": "Bu, VTOL kaldırma motorlu uçaklar (QuadPlane, tiltrotor, tailsitter) içindir. Bu uçakta VTOL kapalı: kurmak için Q_ENABLE'ı açın ve yeniden başlatın.",
+    "quadPlaneOnly": "Bu, VTOL kaldırma motorlu uçaklar (QuadPlanes, tiltrotorlar, tailsitter'lar) içindir. Bu uçakta VTOL kapalıdır. Kaldırma motorları varsa VTOL sayfasından VTOL'u açın.",
     "noCanPort": "Uçuş kontrolcüsünün CAN portu yok, bu yüzden kurulacak bir CAN veri yolu yok.",
     "noWifiModule": "Bu araçta WiFi telemetri modülünden yanıt alınmadı. Sayfa, MavESP8266 (ya da DroneBridge) çalıştıran bir ESP8266 ya da ESP32 modülü yanıt verdiğinde açılır: modülü MAVLink olarak ayarlanmış bir telemetri portuna, modülle aynı baud hızında bağlayın ve ona ya da başka bir bağlantı üzerinden bağlanın.",
     "notInFirmware": "Bu uçuş kontrolcüsünün firmware'i bu sürücü olmadan derlenmiş. Az flash belleği olan kartlar bazı sürücüleri dışarıda bırakır; özel bir firmware derlemesi bunu geri ekleyebilir.",
