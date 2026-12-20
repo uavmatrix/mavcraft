@@ -60,7 +60,7 @@ export function HelpDrawer() {
                 <button className="btn h-6 gap-1.5" onClick={() => void openExternal(l.url)} title={l.url}>
                   <Icon size={13} strokeWidth={1.8} />
                   <span className="text-xs">{t("help.open")}</span>
-                  <Globe size={11} strokeWidth={1.8} className="text-dim" />
+                  {!l.url.startsWith("mailto:") && <Globe size={11} strokeWidth={1.8} className="text-dim" />}
                 </button>
               </Row>
             );
