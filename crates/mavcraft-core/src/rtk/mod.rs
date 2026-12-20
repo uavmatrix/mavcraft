@@ -182,6 +182,9 @@ pub(crate) struct Live {
     recent_bytes: VecDeque<(Instant, usize)>,
     types: BTreeMap<u16, (u64, VecDeque<Instant>, Instant)>,
     sats: BTreeMap<Constellation, (u32, Instant)>,
+    /// Corrections came in this run before any position was sent: the
+    /// caster doesn't need one, so a later stall isn't for want of one.
+    flowed_without_position: bool,
 }
 
 impl Live {
@@ -454,9 +457,11 @@ const GGA_EVERY: Duration = Duration::from_secs(10);
 const STALL: Duration = Duration::from_secs(30);
 
 /// Why a stream that stalled stopped: a caster that wants the rover's
-/// position often sends nothing until it gets one.
-fn stall_code(send_position: bool, position_sent: bool) -> ErrorCode {
-    if send_position && !position_sent {
+/// position often sends nothing until it gets one. `fed` is true once a
+/// position went out, or corrections came without one (the caster doesn't
+/// need it).
+fn stall_code(send_position: bool, fed: bool) -> ErrorCode {
+    if send_position && !fed {
         ErrorCode::NoPosition
     } else {
         ErrorCode::NoData
@@ -556,6 +561,9 @@ fn ntrip_session(ctx: &Ctx, frag: &mut Fragmenter) -> End {
         done
     };
     feed(&buf[at..], &mut framer, &mut worked);
+    if worked {
+        ctx.live.lock().unwrap().flowed_without_position = true;
+    }
     loop {
         if ctx.stop.load(Ordering::SeqCst) {
             return End::new(ErrorCode::Closed, "", worked);
@@ -563,7 +571,9 @@ fn ntrip_session(ctx: &Ctx, frag: &mut Fragmenter) -> End {
         if *send_position && last_gga.is_none_or(|t| t.elapsed() >= GGA_EVERY) {
             let pos = (ctx.position)();
             if last_gga.is_none() {
-                ctx.live.lock().unwrap().status.waiting_for_position = pos.is_none();
+                let mut live = ctx.live.lock().unwrap();
+                live.status.waiting_for_position =
+                    pos.is_none() && !worked && !live.flowed_without_position;
             }
             if let Some((lat, lon, alt, sats)) = pos {
                 let g = ntrip::gga(lat, lon, alt, sats, utc_seconds_of_day());
@@ -575,13 +585,24 @@ fn ntrip_session(ctx: &Ctx, frag: &mut Fragmenter) -> End {
             }
         }
         if last_rx.elapsed() > STALL {
-            return End::new(stall_code(*send_position, last_gga.is_some()), "", worked);
+            let flowed = ctx.live.lock().unwrap().flowed_without_position;
+            return End::new(
+                stall_code(*send_position, last_gga.is_some() || flowed),
+                "",
+                worked,
+            );
         }
         match s.read(&mut chunk) {
             Ok(0) => return End::new(ErrorCode::Closed, "", worked),
             Ok(n) => {
                 last_rx = Instant::now();
-                if feed(&chunk[..n], &mut framer, &mut worked) {
+                let done = feed(&chunk[..n], &mut framer, &mut worked);
+                if worked && last_gga.is_none() {
+                    let mut live = ctx.live.lock().unwrap();
+                    live.flowed_without_position = true;
+                    live.status.waiting_for_position = false;
+                }
+                if done {
                     return End::new(ErrorCode::Closed, "", worked);
                 }
             }

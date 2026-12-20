@@ -45,7 +45,7 @@
   "state": {
     "connecting": "Připojování…",
     "waiting": "Připojeno, čeká na korekce",
-    "waitingPosition": "Připojeno, čeká se na polohu GPS vozidla pro caster",
+    "waitingPosition": "Připojeno, čeká na korekce. Zatím žádná poloha GPS vozidla k odeslání casteru",
     "streaming": "Odesílání korekcí",
     "stale": "Žádné korekce {{s}} s"
   },
@@ -56,7 +56,7 @@
     "caster": "Caster odmítl připojení, opakování za {{retry}} s",
     "closed": "Spojení bylo uzavřeno, opakování za {{retry}} s",
     "noData": "Žádná data 30 s, opětovné připojení za {{retry}} s",
-    "noPosition": "Žádná data: caster potřebuje polohu vozidla a žádné vozidlo zatím nemá GPS fix, nový pokus za {{retry}} s",
+    "noPosition": "Žádná data a žádné vozidlo nemá polohu GPS k odeslání casteru (síťové mountpointy ji potřebují), nový pokus za {{retry}} s",
     "serial": "Sériový port přestal fungovat, opakování za {{retry}} s",
     "internal": "Něco se pokazilo, restart za {{retry}} s"
   },

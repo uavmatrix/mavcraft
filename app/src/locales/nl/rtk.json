@@ -45,7 +45,7 @@
   "state": {
     "connecting": "Verbinden…",
     "waiting": "Verbonden, wacht op correcties",
-    "waitingPosition": "Verbonden, wacht op een GPS-positie van een voertuig voor de caster",
+    "waitingPosition": "Verbonden, wacht op correcties. Nog geen GPS-positie van een voertuig voor de caster",
     "streaming": "Correcties verzenden",
     "stale": "Geen correcties al {{s}} s"
   },
@@ -56,7 +56,7 @@
     "caster": "De caster weigerde de verbinding, nieuwe poging over {{retry}} s",
     "closed": "De verbinding is gesloten, nieuwe poging over {{retry}} s",
     "noData": "Geen data gedurende 30 s, opnieuw verbinden over {{retry}} s",
-    "noPosition": "Geen data: de caster heeft de positie van het voertuig nodig en nog geen voertuig heeft een GPS-fix, opnieuw over {{retry}} s",
+    "noPosition": "Geen data, en geen voertuig heeft een GPS-positie om naar de caster te sturen (netwerk-mountpoints hebben er een nodig), opnieuw over {{retry}} s",
     "serial": "De seriële poort werkt niet meer, nieuwe poging over {{retry}} s",
     "internal": "Er ging iets mis, herstart over {{retry}} s"
   },

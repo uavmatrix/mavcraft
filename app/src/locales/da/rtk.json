@@ -45,7 +45,7 @@
   "state": {
     "connecting": "Forbinder…",
     "waiting": "Forbundet, venter på korrektioner",
-    "waitingPosition": "Forbundet, venter på et fartøjs GPS-position til casteren",
+    "waitingPosition": "Forbundet, venter på korrektioner. Ingen GPS-position fra et fartøj at sende til casteren endnu",
     "streaming": "Sender korrektioner",
     "stale": "Ingen korrektioner i {{s}} s"
   },
@@ -56,7 +56,7 @@
     "caster": "Casteren afviste forbindelsen, prøver igen om {{retry}} s",
     "closed": "Forbindelsen blev lukket, prøver igen om {{retry}} s",
     "noData": "Ingen data i 30 s, genopretter om {{retry}} s",
-    "noPosition": "Ingen data: casteren skal bruge fartøjets position, og intet fartøj har GPS-fix endnu, prøver igen om {{retry}} s",
+    "noPosition": "Ingen data, og intet fartøj har en GPS-position at sende til casteren (netværks-mountpoints skal bruge en), prøver igen om {{retry}} s",
     "serial": "Den serielle port holdt op med at virke, prøver igen om {{retry}} s",
     "internal": "Noget gik galt, genstarter om {{retry}} s"
   },

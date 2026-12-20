@@ -45,7 +45,7 @@
   "state": {
     "connecting": "Yhdistetään…",
     "waiting": "Yhdistetty, odotetaan korjauksia",
-    "waitingPosition": "Yhdistetty, odotetaan aluksen GPS-sijaintia casterille lähetettäväksi",
+    "waitingPosition": "Yhdistetty, odotetaan korjauksia. Ei vielä aluksen GPS-sijaintia casterille lähetettäväksi",
     "streaming": "Lähetetään korjauksia",
     "stale": "Ei korjauksia {{s}} s"
   },
@@ -56,7 +56,7 @@
     "caster": "Palvelin hylkäsi yhteyden, yritetään uudelleen {{retry}} s:n kuluttua",
     "closed": "Yhteys katkesi, yritetään uudelleen {{retry}} s:n kuluttua",
     "noData": "Ei dataa 30 s, yhdistetään uudelleen {{retry}} s:n kuluttua",
-    "noPosition": "Ei dataa: caster tarvitsee aluksen sijainnin, eikä yhdelläkään aluksella ole vielä GPS-paikannusta, uusi yritys {{retry}} s kuluttua",
+    "noPosition": "Ei dataa, eikä yhdelläkään aluksella ole GPS-sijaintia lähetettäväksi casterille (verkkomountpointit tarvitsevat sen), uusi yritys {{retry}} s kuluttua",
     "serial": "Sarjaportti lakkasi toimimasta, yritetään uudelleen {{retry}} s:n kuluttua",
     "internal": "Jokin meni pieleen, käynnistetään uudelleen {{retry}} s:n kuluttua"
   },

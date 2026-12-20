@@ -45,7 +45,7 @@
   "state": {
     "connecting": "Kumokonekta…",
     "waiting": "Nakakonekta, naghihintay ng correction",
-    "waitingPosition": "Nakakonekta, naghihintay ng GPS na posisyon ng sasakyan para ipadala sa caster",
+    "waitingPosition": "Nakakonekta, naghihintay ng mga correction. Wala pang GPS na posisyon ng sasakyan na maipapadala sa caster",
     "streaming": "Nagpapadala ng correction",
     "stale": "Walang correction sa loob ng {{s}} s"
   },
@@ -56,7 +56,7 @@
     "caster": "Tinanggihan ng caster ang koneksyon, susubukan muli sa loob ng {{retry}} s",
     "closed": "Nagsara ang koneksyon, susubukan muli sa loob ng {{retry}} s",
     "noData": "Walang datos sa loob ng 30 s, muling kokonekta sa loob ng {{retry}} s",
-    "noPosition": "Walang data: kailangan ng caster ang posisyon ng sasakyan at wala pang sasakyang may GPS fix, susubukan ulit sa loob ng {{retry}} s",
+    "noPosition": "Walang data, at walang sasakyang may GPS na posisyon na maipapadala sa caster (kailangan ito ng mga network mountpoint), susubukan ulit sa loob ng {{retry}} s",
     "serial": "Tumigil sa paggana ang serial port, susubukan muli sa loob ng {{retry}} s",
     "internal": "May nagkamali, magre-restart sa loob ng {{retry}} s"
   },

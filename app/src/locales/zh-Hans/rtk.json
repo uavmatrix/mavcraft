@@ -45,7 +45,7 @@
   "state": {
     "connecting": "连接中…",
     "waiting": "已连接，等待差分数据",
-    "waitingPosition": "已连接，正在等待飞行器的 GPS 位置以发送给基站服务器",
+    "waitingPosition": "已连接，正在等待改正数据。尚无可发送给基站服务器的飞行器 GPS 位置",
     "streaming": "正在发送差分数据",
     "stale": "{{s}} 秒内无差分数据"
   },
@@ -56,7 +56,7 @@
     "caster": "服务器拒绝连接，{{retry}} 秒后重试",
     "closed": "连接已断开，{{retry}} 秒后重试",
     "noData": "30 秒无数据，{{retry}} 秒后重新连接",
-    "noPosition": "无数据：基站服务器需要飞行器位置，但还没有飞行器获得 GPS 定位，{{retry}} 秒后重试",
+    "noPosition": "无数据，且没有飞行器有可发送给基站服务器的 GPS 位置（网络挂载点需要它），{{retry}} 秒后重试",
     "serial": "串口停止工作，{{retry}} 秒后重试",
     "internal": "出现错误，{{retry}} 秒后重启"
   },

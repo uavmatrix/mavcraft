@@ -45,7 +45,7 @@
   "state": {
     "connecting": "Ansluter…",
     "waiting": "Ansluten, väntar på korrigeringar",
-    "waitingPosition": "Ansluten, väntar på en farkosts GPS-position att skicka till castern",
+    "waitingPosition": "Ansluten, väntar på korrektioner. Ingen GPS-position från en farkost att skicka till castern än",
     "streaming": "Skickar korrigeringar",
     "stale": "Inga korrigeringar på {{s}} s"
   },
@@ -56,7 +56,7 @@
     "caster": "Casterns avvisade anslutningen, försöker igen om {{retry}} s",
     "closed": "Anslutningen stängdes, försöker igen om {{retry}} s",
     "noData": "Inga data på 30 s, ansluter om om {{retry}} s",
-    "noPosition": "Inga data: castern behöver farkostens position och ingen farkost har GPS-fix än, försöker igen om {{retry}} s",
+    "noPosition": "Inga data, och ingen farkost har en GPS-position att skicka till castern (nätverks-mountpoints behöver en), försöker igen om {{retry}} s",
     "serial": "Den seriella porten slutade fungera, försöker igen om {{retry}} s",
     "internal": "Något gick fel, startar om om {{retry}} s"
   },
