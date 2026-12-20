@@ -309,7 +309,7 @@ async function handleEvent(e: CoreEvent) {
       unmuteDemo();
       live.trail = [];
       // A link opened by anything but a demo ends the demo.
-      s.set({ reconnecting: null, connected: true, linkUrl: e.url, demo: demoStarting(), vehicleSeen: false, vehicleLost: false, params: {}, paramsOf: null, paramDefaults: {}, paramsChanged: {}, messages: [], t: null });
+      s.set({ reconnecting: null, connected: true, linkUrl: e.url, demo: demoStarting(), vehicleSeen: false, vehicleLost: false, params: {}, paramsOf: null, paramProgress: null, paramDefaults: {}, paramsChanged: {}, messages: [], t: null });
       useHealth.setState({ status: null });
       clearAutopilotTexts();
       // A demo started in another window (its Cmd-K palette) is a demo here too.
@@ -341,7 +341,8 @@ async function handleEvent(e: CoreEvent) {
       const info = await core.linkInfo();
       // A new link opened meanwhile: its own events have set the state.
       if (epoch !== linkEpoch) break;
-      s.set({ reconnecting: null, connected: info.connected, linkUrl: info.url, demo: info.demo, vehicleSeen: false, t: null });
+      // A download cut off by the closed link never finishes: its count is not the next link's.
+      s.set({ reconnecting: null, connected: info.connected, linkUrl: info.url, demo: info.demo, vehicleSeen: false, t: null, ...(info.connected ? {} : { paramProgress: null }) });
       clearProfile();
       forgetVehicles();
       clearLiveVehicle();
