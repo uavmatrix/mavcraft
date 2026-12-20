@@ -72,7 +72,7 @@
     "cog": "Znacznik kursu nad ziemią",
     "wind": "Strzałka wiatru",
     "hsi": "HSI: kurs i pasek odchylenia",
-    "dot": "Metry od trasy na kropkę",
+    "dot": "Odchylenie od trasy na kropkę ({{unit}})",
     "utc": "UTC zamiast czasu lokalnego",
     "seconds": "Wskazówka sekund",
     "timer": "Czas lotu",

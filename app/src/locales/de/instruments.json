@@ -72,7 +72,7 @@
     "cog": "Markierung Kurs über Grund",
     "wind": "Windpfeil",
     "hsi": "HSI: Kurs und Abweichungsbalken",
-    "dot": "Meter neben Kurs pro Punkt",
+    "dot": "Kursabweichung pro Punkt ({{unit}})",
     "utc": "UTC statt Ortszeit",
     "seconds": "Sekundenzeiger",
     "timer": "Flugzeitanzeige",

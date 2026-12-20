@@ -72,7 +72,7 @@
     "cog": "Penanda haluan atas tanah",
     "wind": "Anak panah angin",
     "hsi": "HSI: bar haluan dan sisihan",
-    "dot": "Meter menyimpang landasan setiap titik",
+    "dot": "Simpangan landasan setiap titik ({{unit}})",
     "utc": "UTC dan bukannya masa tempatan",
     "seconds": "Jarum saat",
     "timer": "Pemasa penerbangan",

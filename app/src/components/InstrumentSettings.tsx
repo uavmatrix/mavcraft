@@ -11,6 +11,7 @@ import { live, useApp, type GadgetCfg } from "../lib/store";
 import { useBatteries } from "../lib/battery";
 import { BAND_COLORS, GAUGE_PRESETS, INST_DEFAULTS, SWATCHES, bandColor, batteryScale, guessCells, cleanInst, gaugeBands, opt, type Band, type Gap, type GaugeStyle, type InstKind, type InstOpts } from "../lib/instruments";
 import { FieldPicker } from "./FieldPicker";
+import { fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
 import { useAnchoredPos, useCloseOutside } from "./GadgetLookPanel";
 
 function patch(id: string, p: Partial<GadgetCfg>) {
@@ -47,10 +48,12 @@ export function InstrumentSettings({ g, anchor, onClose, onAppearance }: { g: Ga
   const { t } = useTranslation();
   const panel = useRef<HTMLDivElement>(null);
   const pos = useAnchoredPos(anchor, panel, [g.x, g.y, g.w, g.h, g.kind]);
+  useUnits((u) => u.dist); // the HSI's metres per dot is shown in the distance unit
   useCloseOutside(panel, onClose, anchor);
   const kind = g.kind as InstKind;
   const set = <K extends keyof InstOpts>(k: K, v: InstOpts[K]) => patch(g.id, { inst: cleanInst(kind, { ...g.inst, [k]: v }) });
   const val = <K extends keyof InstOpts>(k: K) => opt(g, k);
+  const dotShown = +toDisplay("dist", val("dot") ?? 10).toFixed(1);
 
   const check = (k: keyof InstOpts, label: string) => (
     <label key={k} className="flex items-center gap-1.5 h-6 cursor-pointer">
@@ -115,7 +118,14 @@ export function InstrumentSettings({ g, anchor, onClose, onAppearance }: { g: Ga
           {check("wind", t("instruments.opt.wind"))}
           {check("hsi", t("instruments.opt.hsi"))}
           {val("hsi") && (
-            <NumRow label={t("instruments.opt.dot")} value={val("dot") ?? 10} min={0.5} step={0.5} onChange={(v) => set("dot", v)} />
+            // Kept in metres; shown and typed in the distance unit.
+            <NumRow
+              label={t("instruments.opt.dot", { unit: unitOf("dist") })}
+              value={dotShown}
+              min={+toDisplay("dist", 0.5).toFixed(1)}
+              step={0.5}
+              onChange={(v) => v !== dotShown && set("dot", v === undefined ? undefined : Math.max(0.5, +fromDisplay("dist", v).toFixed(3)))}
+            />
           )}
         </Section>
       )}

@@ -72,7 +72,7 @@
     "cog": "Điểm hướng đi thực",
     "wind": "Mũi tên gió",
     "hsi": "HSI: đường hướng và độ lệch",
-    "dot": "Mét lệch khỏi đường bay mỗi vạch",
+    "dot": "Độ lệch khỏi đường bay mỗi vạch ({{unit}})",
     "utc": "UTC thay vì giờ địa phương",
     "seconds": "Kim giây",
     "timer": "Bộ đếm thời gian bay",

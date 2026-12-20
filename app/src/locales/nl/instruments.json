@@ -72,7 +72,7 @@
     "cog": "Markering grondkoers",
     "wind": "Windpijl",
     "hsi": "HSI: koers- en afwijkingsbalk",
-    "dot": "Meter afwijking per stip",
+    "dot": "Afwijking per stip ({{unit}})",
     "utc": "UTC in plaats van lokale tijd",
     "seconds": "Secondewijzer",
     "timer": "Vluchttimer",

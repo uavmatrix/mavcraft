@@ -72,7 +72,7 @@
     "cog": "Markkursmarkering",
     "wind": "Vindpil",
     "hsi": "HSI: kurs och avvikelsestång",
-    "dot": "Meter från linjen per prick",
+    "dot": "Avvikelse från linjen per prick ({{unit}})",
     "utc": "UTC i stället för lokal tid",
     "seconds": "Sekundvisare",
     "timer": "Flygtimer",

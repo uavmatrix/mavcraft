@@ -72,7 +72,7 @@
     "cog": "Repère de route sol",
     "wind": "Flèche de vent",
     "hsi": "HSI : barre de route et d'écart",
-    "dot": "Mètres d'écart par point",
+    "dot": "Écart de route par point ({{unit}})",
     "utc": "UTC au lieu de l'heure locale",
     "seconds": "Aiguille des secondes",
     "timer": "Chronomètre de vol",
