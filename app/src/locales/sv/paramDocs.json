@@ -51,6 +51,7 @@
   "hold": {
     "readOnly": "skrivskyddad",
     "calibration": "kalibrering",
+    "learned": "inlärt",
     "volatile": "räknare"
   }
 }
