@@ -2574,7 +2574,8 @@
     "moreActions": "I-arm, takeoff, RTL at land",
     "vehicleActions": "I-arm, takeoff, RTL at land",
     "alphaBadge": "Alpha",
-    "alphaBadgeTitle": "Alpha software: asahan ang mga bug, at panatilihing may paraan para sa manual na kontrol."
+    "alphaBadgeTitle": "Alpha software: asahan ang mga bug, at panatilihing may paraan para sa manual na kontrol.",
+    "lastKnown": "huling alam na halaga, hindi naririnig ang sasakyan"
   },
   "vehicleClass": {
     "copter": "Copter",

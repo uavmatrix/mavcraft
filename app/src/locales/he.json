@@ -2604,7 +2604,8 @@
     "moreActions": "חימוש, המראה, RTL ונחיתה",
     "vehicleActions": "חימוש, המראה, RTL ונחיתה",
     "alphaBadge": "Alpha",
-    "alphaBadgeTitle": "תוכנה בשלב אלפא: צפו לתקלות, ושמרו על דרך לקחת שליטה ידנית."
+    "alphaBadgeTitle": "תוכנה בשלב אלפא: צפו לתקלות, ושמרו על דרך לקחת שליטה ידנית.",
+    "lastKnown": "ערך אחרון ידוע, הכלי לא נשמע"
   },
   "vehicleClass": {
     "copter": "קופטר",

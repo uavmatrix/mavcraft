@@ -63,6 +63,7 @@
   "cleared": "{{name}}: {{what}} rensat",
   "failed": "Kunde inte ändra simulatorn: {{error}}",
   "notInBuild": "Den här simulatorversionen saknar {{names}}",
+  "notAnswering": "{{name}}: {{what}} inte utlöst, simulatorn svarar inte",
   "wind": "Vind",
   "windNow": "nu {{speed}} m/s från {{dir}}°",
   "preset": {

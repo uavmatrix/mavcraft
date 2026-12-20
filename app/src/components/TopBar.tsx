@@ -37,10 +37,25 @@ import { nextSqueeze, SQUEEZE_MAX } from "../lib/topBarSqueeze";
 import { modeLabelOf } from "../lib/modeLabel";
 import { linkName } from "../lib/linkNames";
 
-function Chip({ tone = "ok", children, title, onClick, shrink }: { tone?: "ok" | "warn" | "bad" | "off"; children: React.ReactNode; title?: string; onClick?: () => void; shrink?: boolean }) {
-  const dot = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad", off: "bg-dim" }[tone];
+function Chip({
+  tone = "ok",
+  children,
+  title,
+  onClick,
+  shrink,
+  stale,
+}: {
+  tone?: "ok" | "warn" | "bad" | "off";
+  children: React.ReactNode;
+  title?: string;
+  onClick?: () => void;
+  shrink?: boolean;
+  /** A last known value from a vehicle no longer heard: grey dot, dimmed. */
+  stale?: boolean;
+}) {
+  const dot = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad", off: "bg-dim" }[stale ? "off" : tone];
   // Chips keep their size; a `shrink` chip (long text such as a link address) gives way first and ends in "…".
-  const cls = `inline-flex items-center gap-1.5 h-[22px] px-2 rounded-[5px] bg-raised text-xs whitespace-nowrap num ${shrink ? "min-w-0 max-w-[320px]" : "shrink-0"}`;
+  const cls = `inline-flex items-center gap-1.5 h-[22px] px-2 rounded-[5px] bg-raised text-xs whitespace-nowrap num ${shrink ? "min-w-0 max-w-[320px]" : "shrink-0"} ${stale ? "opacity-60" : ""}`;
   const inner = (
     <>
       <i className={`shrink-0 w-1.5 h-1.5 rounded-full ${dot}`} />
@@ -71,6 +86,9 @@ export function TopBar() {
   const tel = s.t;
   const fixNames = t("gps.fix", { returnObjects: true }) as string[];
   const vehicle = s.connected && s.vehicleSeen && tel;
+  // The vehicle isn't heard: GPS and battery are its last known values, not live ones.
+  const stale = s.vehicleLost || s.telemetryStale;
+  const lastKnown = stale ? ` · ${t("top.lastKnown")}` : "";
   const alerts = useAlerts();
   const batLevel = tel ? batteryLevel(tel, alerts) : "ok";
   const batTone = !tel || (tel.battery_remaining < 0 && tel.battery_voltage < 0.5) ? "off" : batLevel === "crit" ? "bad" : batLevel === "warn" ? "warn" : "ok";
@@ -142,10 +160,10 @@ export function TopBar() {
             </button>
           )}
           {showsModeChip(tel.mav_type, tel.mode, s.modes.length) ? <ModePicker mode={tel.mode} /> : <FlightPhaseChip sysid={tel.sysid} />}
-          <Chip tone={tel.gps_fix >= 3 ? "ok" : "warn"} title={`${t("top.gps")} ${fixNames[tel.gps_fix] ?? tel.gps_fix} · ${tel.gps_sats}`}>
+          <Chip stale={stale} tone={tel.gps_fix >= 3 ? "ok" : "warn"} title={`${t("top.gps")} ${fixNames[tel.gps_fix] ?? tel.gps_fix} · ${tel.gps_sats}${lastKnown}`}>
             {t("top.gps")} <span data-squeeze="3">{fixNames[tel.gps_fix] ?? tel.gps_fix} ·</span> {tel.gps_sats}
           </Chip>
-          <Chip tone={batTone} title={`${tel.battery_voltage.toFixed(1)} V${tel.battery_remaining >= 0 ? ` · ${tel.battery_remaining}%` : ""}`}>
+          <Chip stale={stale} tone={batTone} title={`${tel.battery_voltage.toFixed(1)} V${tel.battery_remaining >= 0 ? ` · ${tel.battery_remaining}%` : ""}${lastKnown}`}>
             {tel.battery_remaining >= 0 ? (
               <>
                 <span data-squeeze="3">{tel.battery_voltage.toFixed(1)} V · </span>
@@ -212,7 +230,8 @@ export function TopBar() {
           <span data-drawer-tabs className="contents" hidden={phone}>
             <Chip shrink tone={linkTone} title={s.connected ? linkUrl ?? t("link.title") : t("link.title")} onClick={() => s.openDrawer("link")}>
               {s.connected ? (reconnecting ? t("link.reconnectingChip", { n: reconnecting.attempt }) : s.telemetryStale && s.vehicleSeen ? t("link.noTelemetry") : linkText) : t("link.offline")}
-              {s.connected && tel ? <span data-squeeze="1">{` · ${tel.link_msgs_per_s.toFixed(0)}/s`}</span> : null}
+              {/* No rate while nothing is heard: the last one would look live. */}
+              {s.connected && tel && !stale && !reconnecting ? <span data-squeeze="1">{` · ${tel.link_msgs_per_s.toFixed(0)}/s`}</span> : null}
             </Chip>
           </span>
         </>

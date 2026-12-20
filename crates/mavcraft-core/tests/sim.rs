@@ -547,6 +547,15 @@ fn disconnect_stops_a_reconnect() {
     wait_until("reconnecting", Duration::from_secs(10), || {
         gcs.is_reconnecting()
     });
+    // Still the user's link, but it holds no port while it waits (Link
+    // Doctor tests next to it instead of closing it).
+    let url = LinkConfig::Tcp {
+        host: "127.0.0.1".into(),
+        port,
+    }
+    .to_url();
+    assert!(gcs.link_urls().contains(&url), "{:?}", gcs.link_urls());
+    assert!(!gcs.link_is_open(&url));
     gcs.disconnect();
     assert!(!gcs.is_reconnecting());
     assert!(events

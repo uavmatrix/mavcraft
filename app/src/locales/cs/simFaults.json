@@ -63,6 +63,7 @@
   "cleared": "{{name}}: {{what}} zrušeno",
   "failed": "Simulátor nelze změnit: {{error}}",
   "notInBuild": "Tento build simulátoru nemá {{names}}",
+  "notAnswering": "{{name}}: {{what}} nespuštěno, simulátor neodpovídá",
   "wind": "Vítr",
   "windNow": "nyní {{speed}} m/s z {{dir}}°",
   "preset": {

@@ -2574,7 +2574,8 @@
     "moreActions": "Lähtövalmius, nousu, paluu ja lasku",
     "vehicleActions": "Lähtövalmius, nousu, paluu ja lasku",
     "alphaBadge": "Alpha",
-    "alphaBadgeTitle": "Alpha-ohjelmisto: odota virheitä ja säilytä mahdollisuus manuaaliseen ohjaukseen."
+    "alphaBadgeTitle": "Alpha-ohjelmisto: odota virheitä ja säilytä mahdollisuus manuaaliseen ohjaukseen.",
+    "lastKnown": "viimeksi tunnettu arvo, ajoneuvoa ei kuulu"
   },
   "vehicleClass": {
     "copter": "Monikopteri",

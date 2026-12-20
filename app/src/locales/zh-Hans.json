@@ -2559,7 +2559,8 @@
     "moreActions": "解锁、起飞、返航和降落",
     "vehicleActions": "解锁、起飞、返航和降落",
     "alphaBadge": "测试版",
-    "alphaBadgeTitle": "Alpha 软件：可能存在缺陷，请保留手动接管控制的方式。"
+    "alphaBadgeTitle": "Alpha 软件：可能存在缺陷，请保留手动接管控制的方式。",
+    "lastKnown": "最后已知的值，收不到飞行器信号"
   },
   "vehicleClass": {
     "copter": "多旋翼",

@@ -1799,6 +1799,11 @@ impl Gcs {
         }
     }
 
+    /// The one vehicle a link is pinned to (`pin_link`), if any.
+    pub fn link_pin(&self, url: &str) -> Option<u8> {
+        self.inner.fleet.lock().unwrap().pinned.get(url).copied()
+    }
+
     pub fn pairing(&self) -> PairingState {
         let f = self.inner.fleet.lock().unwrap();
         PairingState {

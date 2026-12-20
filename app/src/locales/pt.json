@@ -2605,7 +2605,8 @@
     "moreActions": "Armar, decolar, RTL e pousar",
     "vehicleActions": "Armar, decolar, RTL e pousar",
     "alphaBadge": "Alfa",
-    "alphaBadgeTitle": "Software alfa: espere erros e mantenha uma forma de assumir o controle manual."
+    "alphaBadgeTitle": "Software alfa: espere erros e mantenha uma forma de assumir o controle manual.",
+    "lastKnown": "último valor conhecido, o veículo não é ouvido"
   },
   "vehicleClass": {
     "copter": "Copter",
@@ -3903,7 +3904,7 @@
     "afterFlightHelp": "Fecha o log a cada desarme, para que cada voo seja um arquivo próprio.",
     "record": {
       "always": "Sempre",
-      "armed": "Somente com o veículo armado",
+      "armed": "Só quando armado",
       "off": "Desligado"
     },
     "maxAge": "Apagar logs antigos",

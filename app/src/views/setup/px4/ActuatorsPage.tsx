@@ -14,7 +14,7 @@ import { MetaParam, usePx4MetaLoaded } from "./MetaParam";
 import { usePx4EscCal } from "./SensorPages";
 import { cancelCalibration } from "../../../lib/calCancel";
 import { burstOnVehicle, stopThenRelease } from "../../../lib/setupVehicle";
-import { px4OutputList, px4TimerGroups, pwmPrefix } from "../../../lib/px4Outputs";
+import { px4MotorCount, px4OutputList, px4TimerGroups, pwmPrefix } from "../../../lib/px4Outputs";
 
 /** PX4 output function numbers (PWM_MAIN_FUNCn): motors are 101..112. */
 const MOTOR1 = 101;
@@ -30,7 +30,9 @@ export function Px4ActuatorsPage() {
   const allOutputs = px4OutputList(params);
   const armed = useVehicle((v) => v.armed, false);
   const layout = rotorLayout(params);
-  const motors = params.CA_ROTOR_COUNT?.value ?? layout?.length ?? 4;
+  const motors = px4MotorCount(params, layout?.length ?? 4);
+  // Rotor positions and directions exist only for rotor mixers (not rovers).
+  const rotorRows = params.CA_ROTOR_COUNT !== undefined ? Math.min(motors, 12) : 0;
   // Planes and VTOLs: ailerons, elevons, rudder... (PX4 numbers them from 0, as servo 1..8).
   const surfaces = Math.max(0, Math.min(8, params.CA_SV_CS_COUNT?.value ?? 0));
   const [safe, setSafe] = useState(propsOffSoFar);
@@ -215,7 +217,7 @@ export function Px4ActuatorsPage() {
       <SectionTitle>{t("setup.px4.act.geometry")}</SectionTitle>
       <MetaParam name="CA_AIRFRAME" label={t("setup.px4.mixer")} />
       <MetaParam name="CA_ROTOR_COUNT" label={t("setup.px4.act.rotorCount")} />
-      {Array.from({ length: Math.min(motors, 12) }, (_, i) => (
+      {Array.from({ length: rotorRows }, (_, i) => (
         <div key={i} className="grid grid-cols-3 border-b border-line/60">
           <div className="col-span-3 px-3 pt-1 text-[10.5px] text-dim">{t("setup.motors.motor", { m: i + 1 })}</div>
           <MetaParam name={`CA_ROTOR${i}_PX`} label={t("setup.px4.act.posX")} />

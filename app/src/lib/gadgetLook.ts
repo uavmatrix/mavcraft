@@ -181,13 +181,34 @@ export function btnSizes(l: GadgetLook | undefined, kind: "buttons" | "flight"):
 export const hasBtnLook = (l: GadgetLook | undefined) => !!l && BTN_KEYS.some((k) => l[k] !== undefined);
 
 /** Built-in height of a Flight controls button for its face. */
-const flightAutoH = (face: BtnFace, icon: number) => (face === "stack" ? Math.max(40, icon + 28) : Math.max(26, icon + 10));
+/** Built-in height of a Flight controls button: room for its icon and its text (16 px line at 100 %, zoomed by `k`). */
+const flightAutoH = (face: BtnFace, icon: number, k = 1) => {
+  const line = Math.ceil(16 * k);
+  return face === "stack" ? Math.max(40, icon + 28, icon + line + 12) : Math.max(26, icon + 10, line + 10);
+};
+/** Zoom of a Flight controls button's text: the gadget's label and value sizes (All text too), times the button's own %. */
+const flightTextK = (l: GadgetLook | undefined, own?: BtnSize) => Math.max(partScale(l, "labelScale"), partScale(l, "valueScale")) * (own?.text ? own.text / 100 : 1);
 
 /** Height of one Flight controls button. */
 export const flightBtnH = (l: GadgetLook | undefined) => {
   const b = btnSizes(l, "flight");
-  return b.h ?? flightAutoH(b.face, b.icon ?? 13);
+  return b.h ?? flightAutoH(b.face, b.icon ?? 13, flightTextK(l));
 };
+
+/**
+ * A Flight controls button's own height: the one set for it, or what its own
+ * face, icon or text size needs when taller than the row's buttons. 0 when it
+ * has none of these.
+ */
+export function flightOwnH(s: BtnSize | undefined, l: GadgetLook | undefined): number {
+  if (!s) return 0;
+  if (s.h) return s.h;
+  if (s.face === undefined && !s.icon && !s.text) return 0;
+  const b = btnSizes(l, "flight");
+  if (b.h !== null) return 0;
+  const auto = flightAutoH(s.face ?? b.face, s.icon ?? b.icon ?? 13, flightTextK(l, s));
+  return auto > flightBtnH(l) ? auto : 0;
+}
 /** Height of a Flight controls row (without its title): the buttons (or the tallest one with its own height) plus the edge above and below. */
 export const flightRowH = (l: GadgetLook | undefined, tallest = 0) => Math.max(flightBtnH(l), tallest) + 2 * btnSizes(l, "flight").inset;
 
@@ -200,7 +221,8 @@ export function ownSizeStyle(s: BtnSize | undefined, l: GadgetLook | undefined, 
   if (!s) return {};
   const st: Record<string, string | number> = {};
   if (where === "flight") {
-    if (s.h) st.height = s.h;
+    const h = flightOwnH(s, l);
+    if (h) st.height = h;
     if (s.w) st.width = s.w;
   } else {
     if (s.cols) st.gridColumn = `span ${s.cols}`;
@@ -216,7 +238,8 @@ export function ownSizeStyle(s: BtnSize | undefined, l: GadgetLook | undefined, 
 
 /** Inline style for one button: only what the user changed, so an untouched gadget looks as before. */
 export function btnStyle(l: GadgetLook | undefined, kind: "buttons" | "flight"): CSSProperties {
-  if (!hasBtnLook(l)) return {};
+  // Bigger text makes a Flight controls button taller even with no button setting.
+  if (!hasBtnLook(l)) return kind === "flight" && flightTextK(l) !== 1 ? { height: flightBtnH(l) } : {};
   const b = btnSizes(l, kind);
   const st: Record<string, string | number> = {};
   if (kind === "flight") st.height = flightBtnH(l);

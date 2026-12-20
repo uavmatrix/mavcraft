@@ -11,7 +11,6 @@ import {
   Anchor,
   ArrowLeft,
   ArrowRight,
-  ArrowRightLeft,
   Bell,
   Camera,
   Check,
@@ -734,7 +733,7 @@ export function PanelButton({
       {remap && <span className="ab-remap" aria-hidden />}
       {layout !== "icon" && (b.toggle || b.steps?.length || b.key) && (
         <span className="ab-mark" aria-hidden>
-          {b.toggle && <ArrowRightLeft size={9} strokeWidth={2.4} />}
+          {b.toggle && <ToggleRight size={9} strokeWidth={2.4} />}
           {!b.toggle && !!b.steps?.length && <ListOrdered size={9} strokeWidth={2.4} />}
           {b.key && (
             <span className="ab-key" data-gl="detail">
@@ -999,7 +998,7 @@ function ActionTab({ b, ctx, set, setAction }: { b: ActionButton; ctx: ButtonCtx
       {b.toggle && (
         <div className="grid gap-2 rounded-md border border-line p-2">
           <div className="flex items-center gap-1.5 text-dim">
-            <ArrowRightLeft size={12} />
+            <ToggleRight size={12} />
             {t("gadget.btn.toggleThen")}
           </div>
           <Field label={t("gadget.btn.label")}>

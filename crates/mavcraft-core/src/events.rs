@@ -923,7 +923,7 @@ pub fn bundled_px4() -> Option<Metadata> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     /// A small file in the same shape as PX4's all_events.json.

@@ -2605,7 +2605,8 @@
     "moreActions": "Armar, despegar, regreso al despegue y aterrizar",
     "vehicleActions": "Armar, despegar, regreso al despegue y aterrizar",
     "alphaBadge": "Alfa",
-    "alphaBadgeTitle": "Software alfa: espere errores y tenga siempre una forma de tomar el control manual."
+    "alphaBadgeTitle": "Software alfa: espere errores y tenga siempre una forma de tomar el control manual.",
+    "lastKnown": "último valor conocido, no se oye al vehículo"
   },
   "vehicleClass": {
     "copter": "Multirrotor",
@@ -3903,7 +3904,7 @@
     "afterFlightHelp": "Cierra el registro en cada desarme, para que cada vuelo sea un archivo propio.",
     "record": {
       "always": "Siempre",
-      "armed": "Solo con el vehículo armado",
+      "armed": "Solo armado",
       "off": "Desactivado"
     },
     "maxAge": "Borrar registros antiguos",

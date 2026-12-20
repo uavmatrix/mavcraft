@@ -3,7 +3,7 @@
 // it will land, with distance and bearing from you and buttons to copy the
 // spot or open it in a map app. With the link gone (or after a restart) it
 // keeps showing where to go. Settings for the prediction open from the gear.
-import { ChevronDown, ChevronUp, Copy, ExternalLink, Maximize2, RotateCcw, Settings2, X } from "lucide-react";
+import { ChevronDown, ChevronUp, Copy, Globe, Maximize2, RotateCcw, Settings2, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { FlightView } from "../lib/core";
@@ -168,7 +168,7 @@ export function FlightCard() {
                   <Copy size={12} />
                 </button>
                 <button className="btn btn-ghost w-6 h-6 p-0" title={t("flight.openMap")} onClick={() => void openExternal(mapsUrl(target.lat, target.lon))}>
-                  <ExternalLink size={12} />
+                  <Globe size={12} />
                 </button>
                 {!v && (
                   <button className="btn btn-ghost w-6 h-6 p-0" title={t("flight.forget")} onClick={() => forget({ flight: null })}>

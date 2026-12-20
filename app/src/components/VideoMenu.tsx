@@ -14,7 +14,7 @@ import {
   CircleDot,
   Crosshair,
   SquareDashedMousePointer,
-  ExternalLink,
+  SquareArrowOutUpRight,
   LogIn,
   PictureInPicture2,
   Eye,
@@ -300,11 +300,11 @@ export function VideoMenu() {
         <>
           {/* The main stream pops out with the HUD over it, or as video alone. */}
           {mainWithHud && target && (
-            <Item icon={ExternalLink} onClick={() => (void detachVideo(target, true), close())}>
+            <Item icon={SquareArrowOutUpRight} onClick={() => (void detachVideo(target, true), close())}>
               {t("video.detachWithHud")}
             </Item>
           )}
-          <Item icon={ExternalLink} disabled={!target} onClick={() => (target && void detachVideo(target, mainWithHud ? false : undefined), close())}>
+          <Item icon={SquareArrowOutUpRight} disabled={!target} onClick={() => (target && void detachVideo(target, mainWithHud ? false : undefined), close())}>
             {t(mainWithHud ? "video.detachVideoOnly" : "video.detach")}
           </Item>
         </>
@@ -378,7 +378,7 @@ export function VideoMenu() {
             </Item>
           ))}
           {senders.sources.map((src) => (
-            <Item key={`own-${src}`} icon={ExternalLink} onClick={() => (openSenderWindow(target, src), close())}>
+            <Item key={`own-${src}`} icon={SquareArrowOutUpRight} onClick={() => (openSenderWindow(target, src), close())}>
               {t("video.senders.ownWindow", { sender: src })}
             </Item>
           ))}

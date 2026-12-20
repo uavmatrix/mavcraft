@@ -3,7 +3,7 @@
 // parameters. Layout: list on the left, editor in the middle, output below.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AlertTriangle, Cpu, Download, ExternalLink, FileCode2, LibraryBig, Plus, Power, RefreshCw, RotateCcw, Save, Search, Terminal, Trash2, Upload, X } from "lucide-react";
+import { AlertTriangle, Cpu, Download, Globe, FileCode2, LibraryBig, Plus, Power, RefreshCw, RotateCcw, Save, Search, Terminal, Trash2, Upload, X } from "lucide-react";
 import { errorText, run } from "../../lib/actions";
 import { core } from "../../lib/core";
 import { guard } from "../../lib/safety";
@@ -618,7 +618,7 @@ function AppletView() {
             </button>
           </div>
           <button className="btn btn-ghost" title={t("scripts.onGithub")} onClick={() => void openExternal(appletPage(index.git_ref, applet.file))}>
-            <ExternalLink size={13} />
+            <Globe size={13} />
           </button>
           <button
             className="btn btn-primary"

@@ -3,7 +3,7 @@
   "newHint": "Kotak untuk menyimpan gajet bersama, dengan tajuk",
   "untitled": "Kumpulan",
   "count_other": "{{count}} gajet",
-  "aria": "{{name}}, kumpulan {{n}} gajet. Klik kanan untuk pilihan",
+  "aria_other": "{{name}}, kumpulan {{count}} gajet. Klik kanan untuk pilihan",
   "menu": "Kumpulan",
   "emptyHint": "Seret gajet ke sini, atau klik untuk menambah",
   "drag": "Seret untuk mengalih kumpulan",

@@ -7,10 +7,13 @@
  * first frame. New points are appended in one go and the line is redrawn once,
  * and a long trail is split into pieces so that redraw stays short.
  */
+/** A trail point: latitude, longitude and, when known, height above sea level in metres (the 3D map draws trails at height). */
+export type TrailPoint = [lat: number, lon: number, alt?: number];
+
 export interface TrailLine<P> {
   getLatLngs(): unknown;
   getBounds(): { extend(p: P): unknown };
-  setLatLngs(points: [number, number][]): unknown;
+  setLatLngs(points: TrailPoint[]): unknown;
   redraw(): unknown;
 }
 
@@ -29,8 +32,8 @@ export class ChunkedTrail<P, Line extends TrailLine<P>> {
   private drawn = 0;
 
   constructor(
-    private readonly host: { make: (points: [number, number][]) => Line; drop: (line: Line) => void },
-    private readonly toPoint: (p: [number, number]) => P,
+    private readonly host: { make: (points: TrailPoint[]) => Line; drop: (line: Line) => void },
+    private readonly toPoint: (p: TrailPoint) => P,
     readonly size = TRAIL_CHUNK,
   ) {}
 
@@ -40,7 +43,7 @@ export class ChunkedTrail<P, Line extends TrailLine<P>> {
   }
 
   /** Draw `points`, of which the first ones drawn last time are unchanged. Returns how many are drawn. */
-  sync(points: [number, number][]): number {
+  sync(points: TrailPoint[]): number {
     const n = points.length;
     if (n === this.drawn) return n;
     // Cleared, trimmed or drawn for the first time: one rebuild.
@@ -72,7 +75,7 @@ export class ChunkedTrail<P, Line extends TrailLine<P>> {
   }
 
   /** Redraw from scratch (the trail was replaced). */
-  reset(points: [number, number][]): number {
+  reset(points: TrailPoint[]): number {
     this.clear();
     const n = points.length;
     for (let start = 0; start < n; ) {
@@ -93,7 +96,7 @@ export class ChunkedTrail<P, Line extends TrailLine<P>> {
     this.drawn = 0;
   }
 
-  private add(points: [number, number][]) {
+  private add(points: TrailPoint[]) {
     this.lines.push(this.host.make(points));
     this.counts.push(points.length);
   }

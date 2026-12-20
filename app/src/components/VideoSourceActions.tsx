@@ -4,12 +4,12 @@
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { Check, ChevronDown, ExternalLink, Gauge, PictureInPicture2, Square, type LucideIcon } from "lucide-react";
+import { Check, ChevronDown, SquareArrowOutUpRight, Gauge, PictureInPicture2, Square, type LucideIcon } from "lucide-react";
 import { useApp } from "../lib/store";
 import { maxStreams, roomForStream, showAsCard, showInPanel, showInWindow, stopEverywhere, videoPlaces, type VideoPlace } from "../lib/video";
 import { useAnchoredMenu } from "./useAnchoredMenu";
 
-const PLACE_ICON: Record<VideoPlace, LucideIcon> = { panel: Gauge, card: PictureInPicture2, window: ExternalLink };
+const PLACE_ICON: Record<VideoPlace, LucideIcon> = { panel: Gauge, card: PictureInPicture2, window: SquareArrowOutUpRight };
 
 /** Small chips saying where the stream plays now. */
 export function VideoPlaceChips({ url }: { url: string }) {
@@ -108,7 +108,7 @@ export function VideoSourceActions({ url, onShow }: { url: string; onShow?: () =
               disabled: inPanel || !cardRoom,
               title: inPanel ? t("video.place.panelHelp") : !cardRoom ? t("video.maxStreams", { n: maxStreams() }) : undefined,
             })}
-            {item(ExternalLink, t("video.place.windowAction"), inWindow, () => void showInWindow(url))}
+            {item(SquareArrowOutUpRight, t("video.place.windowAction"), inWindow, () => void showInWindow(url))}
             {(inPanel || inCard || inWindow) && (
               <>
                 <div className="my-1 border-t border-line/60" />

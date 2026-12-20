@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { alaw, canHaveSound, LEAD_S, MAX_QUEUE_S, NO_SOUND_INFO, publishSound, slot, soundStatus, ulaw } from "./videoAudio";
+import { alaw, canHaveSound, LEAD_S, MAX_QUEUE_S, micOf, NO_SOUND_INFO, publishSound, slot, soundStatus, ulaw } from "./videoAudio";
 
 describe("G.711", () => {
   it("decodes µ-law", () => {
@@ -34,6 +34,11 @@ describe("soundStatus", () => {
     expect(soundStatus(NO_SOUND_INFO, "audio.available", "opus").available).toBe(true);
     expect(soundStatus(NO_SOUND_INFO, "audio.none", "g726-32")).toMatchObject({ available: false, detail: "g726-32" });
     expect(soundStatus(NO_SOUND_INFO, "audio.portBusy", "5602: in use")).toMatchObject({ failed: true });
+    // The port came free later: no longer "can't play".
+    expect(soundStatus(soundStatus(NO_SOUND_INFO, "audio.portBusy", "5602: in use"), "audio.listening")).toMatchObject({ failed: false, detail: null });
+    // Listening with nothing to clear changes nothing (an RTSP codec detail stays).
+    const ok = { available: true, state: "playing", detail: "opus" } as const;
+    expect(soundStatus(ok, "audio.listening")).toBe(ok);
     expect(soundStatus(NO_SOUND_INFO, "audio.other")).toBe(NO_SOUND_INFO);
   });
 });
@@ -53,4 +58,40 @@ it("publishes and clears a view's sound info", () => {
   expect(Object.keys(all).sort()).toEqual(["other", "udp://0.0.0.0:5600"]);
   publishSound("udp://0.0.0.0:5600", null, set, all);
   expect(Object.keys(all)).toEqual(["other"]);
+});
+
+describe("a capture device's microphone", () => {
+  const dev = (kind: MediaDeviceKind, deviceId: string, groupId: string) => ({ kind, deviceId, groupId, label: "" }) as MediaDeviceInfo;
+  // The engine hides microphone ids and groups until a microphone may be used.
+  const fake = () => {
+    let micAllowed = false;
+    const asked: MediaStreamConstraints[] = [];
+    return {
+      asked,
+      enumerateDevices: async () => [
+        dev("videoinput", "cam1", "g1"),
+        dev("videoinput", "cam2", "g2"),
+        micAllowed ? dev("audioinput", "mic0", "g0") : dev("audioinput", "", ""),
+        micAllowed ? dev("audioinput", "mic1", "g1") : dev("audioinput", "", ""),
+      ],
+      getUserMedia: async (c?: MediaStreamConstraints) => {
+        asked.push(c ?? {});
+        micAllowed = true;
+        return { getTracks: () => [{ stop() {} }] } as unknown as MediaStream;
+      },
+    };
+  };
+
+  it("asks for microphone use first, then finds the one in the camera's group", async () => {
+    const md = fake();
+    expect(await micOf("cam1", md)).toBe("mic1");
+    expect(md.asked).toEqual([{ audio: true }]);
+  });
+
+  it("finds none for a camera without one, and asks nothing for an unknown camera", async () => {
+    expect(await micOf("cam2", fake())).toBeNull();
+    const md = fake();
+    expect(await micOf("nope", md)).toBeNull();
+    expect(md.asked).toEqual([]);
+  });
 });

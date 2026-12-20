@@ -63,6 +63,7 @@
   "cleared": "{{name}}: {{what}} temizlendi",
   "failed": "Simülatör değiştirilemedi: {{error}}",
   "notInBuild": "Bu simülatör sürümünde {{names}} yok",
+  "notAnswering": "{{name}}: {{what}} uygulanmadı, simülatör yanıt vermiyor",
   "wind": "Rüzgâr",
   "windNow": "şu an {{dir}}° yönünden {{speed}} m/s",
   "preset": {

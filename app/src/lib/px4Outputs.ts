@@ -61,3 +61,26 @@ export function px4TimerGroups(params: Record<string, { value: number } | undefi
   }
   return out.sort((a, b) => (a.group === b.group ? a.n - b.n : a.group === "MAIN" ? -1 : 1));
 }
+
+/** PX4 output functions Motor 1..12. */
+export const MOTOR1_FUNC = 101;
+/** Motors of the rover mixers, which have no CA_ROTOR_COUNT (CA_AIRFRAME 5 Ackermann, 6 differential, 13 mecanum). */
+const ROVER_MOTORS: Record<number, number> = { 5: 1, 6: 2, 13: 4 };
+
+/**
+ * How many motors the PX4 motor test offers: the rotor count of rotor mixers,
+ * the fixed count of a rover mixer, else the highest motor an output drives
+ * (4 when nothing says).
+ */
+export function px4MotorCount(params: Record<string, { value: number } | undefined>, fallback = 4): number {
+  const rotors = params.CA_ROTOR_COUNT?.value;
+  if (rotors !== undefined) return rotors;
+  const rover = ROVER_MOTORS[params.CA_AIRFRAME?.value ?? -1];
+  if (rover !== undefined) return rover;
+  let most = 0;
+  for (const { param } of px4OutputList(params)) {
+    const f = Math.round(params[param]!.value);
+    if (f >= MOTOR1_FUNC && f < MOTOR1_FUNC + 12) most = Math.max(most, f - MOTOR1_FUNC + 1);
+  }
+  return most || fallback;
+}

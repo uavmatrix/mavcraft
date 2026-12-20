@@ -63,6 +63,7 @@
   "cleared": "{{name}}: {{what}} скинуто",
   "failed": "Не вдалося змінити симулятор: {{error}}",
   "notInBuild": "Ця збірка симулятора не має {{names}}",
+  "notAnswering": "{{name}}: {{what}} не ввімкнено, симулятор не відповідає",
   "wind": "Вітер",
   "windNow": "зараз {{speed}} м/с з {{dir}}°",
   "preset": {
