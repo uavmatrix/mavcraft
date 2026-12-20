@@ -55,7 +55,7 @@ function Chip({
 }) {
   const dot = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad", off: "bg-dim" }[stale ? "off" : tone];
   // Chips keep their size; a `shrink` chip (long text such as a link address) gives way first and ends in "…".
-  const cls = `inline-flex items-center gap-1.5 h-[22px] px-2 rounded-[5px] bg-raised text-xs whitespace-nowrap num ${shrink ? "min-w-0 max-w-[320px]" : "shrink-0"} ${stale ? "text-muted opacity-60" : ""}`;
+  const cls = `inline-flex items-center gap-1.5 h-[22px] px-2 rounded-[5px] bg-raised text-xs whitespace-nowrap num ${shrink ? "min-w-0 max-w-[320px]" : "shrink-0"} ${stale ? "opacity-60" : ""}`;
   const inner = (
     <>
       <i className={`shrink-0 w-1.5 h-1.5 rounded-full ${dot}`} />
