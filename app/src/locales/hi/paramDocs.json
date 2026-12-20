@@ -51,6 +51,7 @@
   "hold": {
     "readOnly": "केवल पढ़ने योग्य",
     "calibration": "कैलिब्रेशन",
+    "learned": "सीखा हुआ",
     "volatile": "काउंटर"
   }
 }

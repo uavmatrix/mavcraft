@@ -48,6 +48,7 @@
   "hold": {
     "readOnly": "唯讀",
     "calibration": "校準",
+    "learned": "學習值",
     "volatile": "計數器"
   }
 }

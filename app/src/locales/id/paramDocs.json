@@ -51,6 +51,7 @@
   "hold": {
     "readOnly": "hanya baca",
     "calibration": "kalibrasi",
+    "learned": "dipelajari",
     "volatile": "penghitung"
   }
 }

@@ -51,6 +51,7 @@
   "hold": {
     "readOnly": "chỉ đọc",
     "calibration": "hiệu chuẩn",
+    "learned": "tự học",
     "volatile": "bộ đếm"
   }
 }
