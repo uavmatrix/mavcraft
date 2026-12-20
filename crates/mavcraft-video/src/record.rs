@@ -199,7 +199,8 @@ impl Recorder {
         let start = rel_us as u64 * TIMESCALE as u64 / 1_000_000;
         let w = match &mut self.w {
             Sink::Mkv(m) => {
-                m.push(key, rel_us / 1000, &data).map_err(io)?;
+                let dur_ms = duration as i64 * 1000 / TIMESCALE as i64;
+                m.push(key, rel_us / 1000, dur_ms, &data).map_err(io)?;
                 self.written += 1;
                 return Ok(());
             }
