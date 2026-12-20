@@ -45,6 +45,7 @@
   "state": {
     "connecting": "연결 중…",
     "waiting": "연결됨, 보정 데이터 대기 중",
+    "waitingPosition": "연결됨, 캐스터로 보낼 기체 GPS 위치를 기다리는 중",
     "streaming": "보정 데이터 전송 중",
     "stale": "{{s}} s 동안 보정 데이터 없음"
   },
@@ -55,6 +56,7 @@
     "caster": "캐스터가 연결을 거부함, {{retry}} s 후 재시도",
     "closed": "연결이 닫힘, {{retry}} s 후 재시도",
     "noData": "30 s 동안 데이터 없음, {{retry}} s 후 다시 연결",
+    "noPosition": "데이터 없음: 캐스터에 기체 위치가 필요하지만 아직 GPS 고정을 가진 기체가 없습니다. {{retry}}초 후 다시 시도",
     "serial": "시리얼 포트가 작동을 멈춤, {{retry}} s 후 재시도",
     "internal": "문제가 발생함, {{retry}} s 후 재시작"
   },

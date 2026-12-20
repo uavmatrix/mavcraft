@@ -45,6 +45,7 @@
   "state": {
     "connecting": "Verbinde…",
     "waiting": "Verbunden, warte auf Korrekturen",
+    "waitingPosition": "Verbunden, warte auf eine GPS-Position eines Fahrzeugs für den Caster",
     "streaming": "Sende Korrekturen",
     "stale": "Keine Korrekturen seit {{s}} s"
   },
@@ -55,6 +56,7 @@
     "caster": "Der Caster hat die Verbindung abgelehnt, neuer Versuch in {{retry}} s",
     "closed": "Die Verbindung wurde geschlossen, neuer Versuch in {{retry}} s",
     "noData": "Seit 30 s keine Daten, Neuverbindung in {{retry}} s",
+    "noPosition": "Keine Daten: Der Caster braucht die Position des Fahrzeugs, und noch kein Fahrzeug hat einen GPS-Fix, neuer Versuch in {{retry}} s",
     "serial": "Der serielle Port hat aufgehört zu funktionieren, neuer Versuch in {{retry}} s",
     "internal": "Etwas ist schiefgelaufen, Neustart in {{retry}} s"
   },

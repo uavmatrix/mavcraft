@@ -45,6 +45,7 @@
   "state": {
     "connecting": "連線中…",
     "waiting": "已連線，等待修正資料",
+    "waitingPosition": "已連線，正在等待飛行器的 GPS 位置以傳送給基站伺服器",
     "streaming": "正在傳送修正資料",
     "stale": "{{s}} 秒內沒有修正資料"
   },
@@ -55,6 +56,7 @@
     "caster": "伺服器拒絕連線，{{retry}} 秒後重試",
     "closed": "連線已中斷，{{retry}} 秒後重試",
     "noData": "30 秒沒有資料，{{retry}} 秒後重新連線",
+    "noPosition": "無資料：基站伺服器需要飛行器位置，但還沒有飛行器取得 GPS 定位，{{retry}} 秒後重試",
     "serial": "序列埠停止運作，{{retry}} 秒後重試",
     "internal": "發生錯誤，{{retry}} 秒後重新啟動"
   },

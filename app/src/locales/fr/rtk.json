@@ -45,6 +45,7 @@
   "state": {
     "connecting": "Connexion…",
     "waiting": "Connecté, en attente de corrections",
+    "waitingPosition": "Connecté, en attente d'une position GPS d'un véhicule à envoyer au caster",
     "streaming": "Envoi des corrections",
     "stale": "Aucune correction depuis {{s}} s"
   },
@@ -55,6 +56,7 @@
     "caster": "Le serveur a refusé la connexion, nouvelle tentative dans {{retry}} s",
     "closed": "La connexion s'est fermée, nouvelle tentative dans {{retry}} s",
     "noData": "Aucune donnée depuis 30 s, reconnexion dans {{retry}} s",
+    "noPosition": "Aucune donnée : le caster a besoin de la position du véhicule et aucun véhicule n'a encore de fix GPS, nouvel essai dans {{retry}} s",
     "serial": "Le port série a cessé de fonctionner, nouvelle tentative dans {{retry}} s",
     "internal": "Une erreur est survenue, redémarrage dans {{retry}} s"
   },

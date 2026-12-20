@@ -950,7 +950,7 @@ export type RtkBase =
 export type RtkSource =
   | { kind: "ntrip"; host: string; port: number; mountpoint: string; username: string; version: "1" | "2"; sendPosition: boolean }
   | { kind: "serial"; port: string; baud: number; base: RtkBase };
-export type RtkErrorCode = "connect" | "unauthorized" | "mountpoint" | "caster" | "closed" | "noData" | "serial" | "internal";
+export type RtkErrorCode = "connect" | "unauthorized" | "mountpoint" | "caster" | "closed" | "noData" | "noPosition" | "serial" | "internal";
 export type Constellation = "gps" | "glonass" | "galileo" | "sbas" | "qzss" | "beidou" | "navic";
 export interface RtkStatus {
   state: "off" | "connecting" | "waiting" | "streaming" | "error";
@@ -971,6 +971,8 @@ export interface RtkStatus {
   surveyIn: { active: boolean; valid: boolean; durationS: number; accuracyM: number; observations: number } | null;
   baseConfigured: boolean | null;
   ggaSent: number;
+  /** Connected to a caster that wants the vehicle's position, and no vehicle has one yet. */
+  waitingForPosition: boolean;
   links: number;
 }
 /** One mountpoint from a caster's sourcetable. */

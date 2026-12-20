@@ -45,6 +45,7 @@
   "state": {
     "connecting": "Menyambung…",
     "waiting": "Bersambung, menunggu pembetulan",
+    "waitingPosition": "Disambung, menunggu kedudukan GPS kenderaan untuk dihantar ke caster",
     "streaming": "Menghantar pembetulan",
     "stale": "Tiada pembetulan selama {{s}} s"
   },
@@ -55,6 +56,7 @@
     "caster": "Pengagih menolak sambungan, cuba semula dalam {{retry}} s",
     "closed": "Sambungan ditutup, cuba semula dalam {{retry}} s",
     "noData": "Tiada data selama 30 s, menyambung semula dalam {{retry}} s",
+    "noPosition": "Tiada data: caster memerlukan kedudukan kenderaan dan belum ada kenderaan yang mempunyai fix GPS, mencuba semula dalam {{retry}} s",
     "serial": "Port bersiri berhenti berfungsi, cuba semula dalam {{retry}} s",
     "internal": "Sesuatu tidak kena, dimulakan semula dalam {{retry}} s"
   },

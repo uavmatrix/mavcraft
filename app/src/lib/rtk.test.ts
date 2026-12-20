@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { fixKind, fixedCount, isStale, rateText, rtcmKind, rtkChip, sortMountpoints, sourceFrom, useRtkPrefs, vehicleFix } from "./rtk";
+import type { TFunction } from "i18next";
+import { fixKind, fixedCount, isStale, rateText, rtcmKind, rtkChip, rtkStateText, sortMountpoints, sourceFrom, useRtkPrefs, vehicleFix } from "./rtk";
 import type { Mountpoint, RtkStatus } from "./core";
 
 const defaults = useRtkPrefs.defaults;
@@ -87,8 +88,15 @@ describe("rtkChip", () => {
     surveyIn: null,
     baseConfigured: null,
     ggaSent: 0,
+    waitingForPosition: false,
     links: 1,
   };
+  it("says when a caster waits for a vehicle position", () => {
+    const t = ((k: string, o?: Record<string, unknown>) => (o ? `${k} ${JSON.stringify(o)}` : k)) as unknown as TFunction;
+    expect(rtkStateText(t, { ...base, state: "waiting", waitingForPosition: true })).toBe("rtk.state.waitingPosition");
+    expect(rtkStateText(t, { ...base, state: "waiting" })).toBe("rtk.state.waiting");
+    expect(rtkStateText(t, { ...base, state: "error", code: "noPosition", retryS: 5 })).toBe('rtk.error.noPosition {"retry":5}');
+  });
   it("hides while corrections are off", () => {
     expect(rtkChip(null, 6)).toBeNull();
     expect(rtkChip({ ...base, state: "off" }, 6)).toBeNull();
