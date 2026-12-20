@@ -2605,7 +2605,8 @@
     "moreActions": "Armer, décoller, RTL et atterrir",
     "vehicleActions": "Armer, décoller, RTL et atterrir",
     "alphaBadge": "Alpha",
-    "alphaBadgeTitle": "Logiciel alpha : attendez-vous à des bugs et gardez un moyen de reprendre le contrôle manuel."
+    "alphaBadgeTitle": "Logiciel alpha : attendez-vous à des bugs et gardez un moyen de reprendre le contrôle manuel.",
+    "lastKnown": "dernière valeur connue, le véhicule n'est plus entendu"
   },
   "vehicleClass": {
     "copter": "Multirotor",

@@ -2574,7 +2574,8 @@
     "moreActions": "Scharfschalten, Start, RTL und Landen",
     "vehicleActions": "Scharfschalten, Start, RTL und Landen",
     "alphaBadge": "Alpha",
-    "alphaBadgeTitle": "Alpha-Software: Mit Fehlern rechnen und immer eine Möglichkeit zur manuellen Steuerung bereithalten."
+    "alphaBadgeTitle": "Alpha-Software: Mit Fehlern rechnen und immer eine Möglichkeit zur manuellen Steuerung bereithalten.",
+    "lastKnown": "letzter bekannter Wert, das Fahrzeug ist nicht zu hören"
   },
   "vehicleClass": {
     "copter": "Copter",

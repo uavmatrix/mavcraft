@@ -2573,7 +2573,8 @@
     "moreActions": "Arm, start, RTL og landing",
     "vehicleActions": "Arm, start, RTL og landing",
     "alphaBadge": "Alpha",
-    "alphaBadgeTitle": "Alpha-software: forvent fejl, og behold en måde at overtage manuel styring på."
+    "alphaBadgeTitle": "Alpha-software: forvent fejl, og behold en måde at overtage manuel styring på.",
+    "lastKnown": "senest kendte værdi, fartøjet høres ikke"
   },
   "vehicleClass": {
     "copter": "Copter",

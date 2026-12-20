@@ -2605,7 +2605,8 @@
     "moreActions": "Armamento, decollo, RTL e atterraggio",
     "vehicleActions": "Armamento, decollo, RTL e atterraggio",
     "alphaBadge": "Alpha",
-    "alphaBadgeTitle": "Software alfa: aspettati dei bug, e tieni sempre un modo per prendere il controllo manuale."
+    "alphaBadgeTitle": "Software alfa: aspettati dei bug, e tieni sempre un modo per prendere il controllo manuale.",
+    "lastKnown": "ultimo valore noto, il veicolo non si sente"
   },
   "vehicleClass": {
     "copter": "Multirotore",

@@ -2636,7 +2636,8 @@
     "moreActions": "Uzbrojenie, start, powrót i lądowanie",
     "vehicleActions": "Uzbrojenie, start, powrót i lądowanie",
     "alphaBadge": "Alfa",
-    "alphaBadgeTitle": "Oprogramowanie alfa: spodziewaj się błędów i zachowaj sposób na przejęcie sterowania ręcznego."
+    "alphaBadgeTitle": "Oprogramowanie alfa: spodziewaj się błędów i zachowaj sposób na przejęcie sterowania ręcznego.",
+    "lastKnown": "ostatnia znana wartość, pojazd nie jest słyszany"
   },
   "vehicleClass": {
     "copter": "Multicopter",

@@ -2574,7 +2574,8 @@
     "moreActions": "ARM, टेकऑफ़, RTL और लैंड",
     "vehicleActions": "ARM, टेकऑफ़, RTL और लैंड",
     "alphaBadge": "Alpha",
-    "alphaBadgeTitle": "Alpha सॉफ़्टवेयर: बग की उम्मीद रखें, और मैन्युअल नियंत्रण का रास्ता तैयार रखें।"
+    "alphaBadgeTitle": "Alpha सॉफ़्टवेयर: बग की उम्मीद रखें, और मैन्युअल नियंत्रण का रास्ता तैयार रखें।",
+    "lastKnown": "अंतिम ज्ञात मान, वाहन सुनाई नहीं दे रहा"
   },
   "vehicleClass": {
     "copter": "कॉप्टर",

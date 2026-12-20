@@ -2573,7 +2573,8 @@
     "moreActions": "Armera, starta, RTL och landa",
     "vehicleActions": "Arma, starta, RTL och landa",
     "alphaBadge": "Alpha",
-    "alphaBadgeTitle": "Alfa-programvara: räkna med fel och behåll ett sätt att ta manuell kontroll."
+    "alphaBadgeTitle": "Alfa-programvara: räkna med fel och behåll ett sätt att ta manuell kontroll.",
+    "lastKnown": "senast kända värde, farkosten hörs inte"
   },
   "vehicleClass": {
     "copter": "Copter",
