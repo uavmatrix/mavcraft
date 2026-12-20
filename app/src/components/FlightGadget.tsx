@@ -20,7 +20,7 @@ import { changeSpeed } from "../lib/speedControl";
 import { ACTION_GROUPS, HOLD_MS, newAction, newButtonId, needsRemap, pressActions, type ActionType, type Confirm } from "../lib/actionButtons";
 import { buttonOn, runningStep, sendButton, whyText } from "../lib/buttonSend";
 import { cleanTitle, titleStyleOf } from "../lib/groupTitle";
-import { btnSizes, btnStyle, flightRowH, ownSizeStyle } from "../lib/gadgetLook";
+import { btnSizes, btnStyle, flightOwnH, flightRowH, ownSizeStyle } from "../lib/gadgetLook";
 import { SHOWS, entrySize, builtinConfirm, confirmable, confirmsFor, entriesFor, flightButtonConfirm, groupOf, missingBuiltins, moveEntry, newEntry, resetGroup, setEntries, showsFor, stepTo, useFlightBar, type BarEntry, type Builtin, type Group, type Show } from "../lib/flightBar";
 import { FLIGHT_STRIP, targetSpeed, type StripCtx, type StripItem } from "./FlightStrip";
 import { ButtonEditor, PanelButton, bindTo, buttonState, dangerous, describe, faceLabel, useButtonPresser, useButtonStates, useCtx } from "./ButtonPanel";
@@ -132,7 +132,7 @@ export function useFlightTallest(g: GadgetCfg): number {
   const profile = useApp((s) => s.profile);
   if (g.kind !== "flight") return 0;
   const list = entriesFor({ layouts: g.flightLayouts ?? shared }, groupOf(profile), !!g.flightLayouts);
-  return Math.max(0, ...list.map((e) => entrySize(e)?.h ?? 0));
+  return Math.max(0, ...list.map((e) => flightOwnH(entrySize(e), g.look)));
 }
 
 export function FlightGadget({
@@ -221,7 +221,7 @@ export function FlightGadget({
   padRef.current = pad;
   const btnCss = btnStyle(g.look, "flight");
   const builtinCss: React.CSSProperties = { ...btnCss, ...(g.look?.btnPadX !== undefined ? { paddingInline: bs.padX } : {}) };
-  const rowH = flightRowH(g.look, Math.max(0, ...list.map((e) => entrySize(e)?.h ?? 0)));
+  const rowH = flightRowH(g.look, Math.max(0, ...list.map((e) => flightOwnH(entrySize(e), g.look))));
   const iconSize = bs.icon ?? 13;
   const faceKind = bs.face;
   const pop = useRef<HTMLDivElement>(null);
