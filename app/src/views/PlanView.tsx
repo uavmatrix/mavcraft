@@ -104,7 +104,7 @@ function TakeoffNeeded() {
   return (
     <button
       className="btn h-6 px-2 me-1 min-w-0 border-warn/60 bg-warn/10 text-warn hover:bg-warn/20"
-      title={t("plan.noTakeoff.hint")}
+      title={`${t("plan.noTakeoff.add")}\n${t("plan.noTakeoff.hint")}`}
       data-testid="plan-add-takeoff"
       onClick={() => {
         const { mission, selectedWp } = useApp.getState();

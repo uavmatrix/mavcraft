@@ -43,10 +43,12 @@ export function PlanSyncChip() {
   switch (view.kind) {
     case "writing": {
       const pct = progress && progress.total ? Math.round((100 * progress.done) / progress.total) : 0;
+      const text = progress ? t("plan.sync.writingN", { name, done: progress.done, total: progress.total }) : t("plan.sync.writing", { name });
+      // The full text on hover, as the chip may be shortened on a crowded toolbar.
       return (
-        <span className={`${base} relative text-warn`} data-testid="plan-sync" data-state="writing">
+        <span className={`${base} relative text-warn`} title={text} data-testid="plan-sync" data-state="writing">
           <Loader2 size={13} className="animate-spin shrink-0" />
-          <span className="truncate tabular-nums">{progress ? t("plan.sync.writingN", { name, done: progress.done, total: progress.total }) : t("plan.sync.writing", { name })}</span>
+          <span className="truncate tabular-nums">{text}</span>
           <i className="absolute start-1.5 end-1.5 bottom-0 h-[2px] bg-line rounded overflow-hidden">
             <i className="block h-full bg-warn transition-[width] duration-200" style={{ width: `${pct}%` }} />
           </i>
@@ -71,7 +73,7 @@ export function PlanSyncChip() {
       const time = new Date(view.at).toLocaleTimeString(i18n.language, { hour: "numeric", minute: "2-digit" });
       const text = view.how === "written" ? t("plan.sync.written", { name, count: view.count, time }) : t("plan.sync.read", { name, count: view.count });
       return (
-        <span className={`${base} text-ok ${fresh ? "bg-ok/15" : ""}`} title={t("plan.sync.onVehicleHint", { name })} data-testid="plan-sync" data-state="on-vehicle">
+        <span className={`${base} text-ok ${fresh ? "bg-ok/15" : ""}`} title={`${text}\n${t("plan.sync.onVehicleHint", { name })}`} data-testid="plan-sync" data-state="on-vehicle">
           <CircleCheck size={13} className="shrink-0" />
           <span className="truncate tabular-nums">{text}</span>
         </span>
@@ -79,14 +81,14 @@ export function PlanSyncChip() {
     }
     case "edited":
       return (
-        <span className={`${base} text-warn`} title={t("plan.sync.editedHint", { name })} data-testid="plan-sync" data-state="edited">
+        <span className={`${base} text-warn`} title={`${t("plan.sync.edited", { name })}\n${t("plan.sync.editedHint", { name })}`} data-testid="plan-sync" data-state="edited">
           <i className="inline-block w-1.5 h-1.5 rounded-full bg-warn shrink-0" />
           <span className="truncate">{t("plan.sync.edited", { name })}</span>
         </span>
       );
     case "changedOnVehicle":
       return (
-        <span className={`${base} text-warn`} title={t("plan.sync.changedHint", { name })} data-testid="plan-sync" data-state="changed">
+        <span className={`${base} text-warn`} title={`${t("plan.sync.changed", { name })}\n${t("plan.sync.changedHint", { name })}`} data-testid="plan-sync" data-state="changed">
           <TriangleAlert size={13} className="shrink-0" />
           <span className="truncate">{t("plan.sync.changed", { name })}</span>
         </span>

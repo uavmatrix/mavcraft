@@ -63,7 +63,7 @@ export function AirspaceCheck() {
       <button
         className={`btn btn-ghost h-6 px-1.5 gap-1 whitespace-nowrap min-w-0 ${severe ? "text-bad" : "text-warn"}`}
         onClick={() => setOpen(!open)}
-        title={t("airspace.chipHint")}
+        title={`${t("airspace.chip", { count })}\n${t("airspace.chipHint")}`}
         data-testid="airspace-chip"
       >
         <TriangleAlert size={13} className="shrink-0" />
