@@ -3,7 +3,7 @@
 // one of the shared title styles. Gadgets join by drag and drop, from their
 // Group button, or from the group's own + menu.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Boxes, ChevronDown, ChevronRight, GripHorizontal, Lock, LockOpen, LogOut, Maximize2, Palette, Plus, Settings2, Trash2, Ungroup, X } from "lucide-react";
@@ -149,6 +149,8 @@ export function GroupFrame({ gr, members, render }: { gr: GadgetGroup; members: 
 
   /** Break up the group, leaving every gadget where it is on screen. */
   const breakUp = () => {
+    // A collapsed group draws only its chip: lay its gadgets out first, so each is let go where it would show.
+    if (gr.collapsed) flushSync(() => updateGroup(gr.id, { collapsed: undefined }));
     const parent = (box.current?.offsetParent as HTMLElement | null)?.getBoundingClientRect() ?? { left: 0, top: 0 };
     const spots: Record<string, { x: number; y: number }> = {};
     box.current?.querySelectorAll<HTMLElement>("[data-gadget-id]").forEach((el) => {
