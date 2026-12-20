@@ -121,6 +121,18 @@
     "system_full": {
       "title": "Akses penuh kepada komputer ini",
       "what": "menjalankan programnya sendiri dengan hak akaun pengguna anda; {{appName}} tidak dapat mengehadkan apa yang dilakukannya"
+    },
+    "map_layer": {
+      "title": "Melukis pada peta",
+      "what": "bentuknya sendiri pada {{list}}, pada setiap peta"
+    },
+    "plan_check": {
+      "title": "Menyemak pelan anda",
+      "what": "membaca pelan dalam Plan dan menambah dapatan pada semakan ruang udara"
+    },
+    "preflight_item": {
+      "title": "Menambah item prapenerbangan",
+      "what": "satu item automatik dalam senarai semak prapenerbangan"
     }
   },
   "info": {
@@ -364,7 +376,14 @@
     "info": "Dilaporkan oleh program"
   },
   "settings": {
-    "title": "Tetapan"
+    "title": "Tetapan",
+    "secretSet": "Ditetapkan",
+    "secretSession": "Ditetapkan sehingga ditutup sahaja",
+    "secretSessionHelp": "Tiada keychain sistem yang menerimanya: MavCraft akan melupakannya apabila ditutup.",
+    "secretChange": "Tukar",
+    "secretRemove": "Buang",
+    "secretSave": "Simpan",
+    "secretPlaceholder": "Tampal kunci"
   },
   "mcpMoved": "Agent MCP kini ialah plugin: pasangnya dari Plugin › Oleh UAVmatrix. Had anda dikekalkan; benarkan setiap dron pada halamannya di bawah Akses terbang."
 }

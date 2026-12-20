@@ -85,5 +85,12 @@
   "nearAirports": "Bir havalimanına {{dist}} mesafede",
   "checkNote": "Harita üzerinde gösterilen hava sahasına göre kontrol edildi. Yalnızca planlama içindir: resmi AIP ve NOTAM'leri kontrol edin.",
   "uploadWarn_one": "Görev {{name}} alanına giriyor. İzniniz olduğundan emin olun.",
-  "uploadWarn_other": "Görev {{count}} kısıtlı ya da yasak hava sahasına giriyor, ilki {{name}}. İzniniz olduğundan emin olun."
+  "uploadWarn_other": "Görev {{count}} kısıtlı ya da yasak hava sahasına giriyor, ilki {{name}}. İzniniz olduğundan emin olun.",
+  "fromPlugins": "Eklentilerden",
+  "finding": {
+    "block": "Engeller",
+    "caution": "Dikkat",
+    "info": "Bilgi"
+  },
+  "pluginUploadWarn": "Bir eklenti bu rotada bir sorun buldu: {{text}}. Uçmadan önce kontrol edin."
 }

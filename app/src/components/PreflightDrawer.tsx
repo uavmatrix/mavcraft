@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { contentName, pluginName, runningManifests, usePlugins } from "../lib/plugins";
 import { addChecklist, checklistAdded, checklistProfiles } from "../lib/pluginContent";
-import { ArrowDown, ArrowUp, Check, CircleAlert, Pencil, Plus, RotateCcw, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, CircleAlert, Pencil, Plus, Puzzle, RotateCcw, X } from "lucide-react";
 import { useApp } from "../lib/store";
 import {
   AUTO_CHECKS,
@@ -130,6 +130,7 @@ function AutoRow({ r }: { r: ItemState }) {
   return (
     <div className="flex items-center gap-2 px-3 h-[26px] border-b border-line/40" title={res.detail}>
       <i className={`w-2 h-2 rounded-full shrink-0 ${DOT[res.level]}`} />
+      {r.plugin && <Puzzle size={11} className="text-dim shrink-0" data-testid="preflight-plugin-item" />}
       <span className={`flex-1 min-w-0 truncate text-[12px] ${res.level === "bad" ? "text-bad" : ""}`}>{r.label}</span>
       <b className={`num font-medium text-[11.5px] whitespace-nowrap ${TEXT[res.level]}`}>{res.value}</b>
       <span className="num text-[10px] text-dim w-[58px] text-end whitespace-nowrap">{res.rule}</span>

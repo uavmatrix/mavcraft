@@ -121,6 +121,18 @@
     "system_full": {
       "title": "Toàn quyền truy cập máy tính này",
       "what": "chạy chương trình riêng với quyền của tài khoản người dùng của bạn; {{appName}} không thể giới hạn việc nó làm"
+    },
+    "map_layer": {
+      "title": "Vẽ trên bản đồ",
+      "what": "hình riêng trên {{list}}, trên mọi bản đồ"
+    },
+    "plan_check": {
+      "title": "Kiểm tra kế hoạch",
+      "what": "đọc kế hoạch trong Plan và thêm phát hiện vào kiểm tra vùng trời"
+    },
+    "preflight_item": {
+      "title": "Thêm mục trước bay",
+      "what": "một mục tự động trong danh sách kiểm tra trước bay"
     }
   },
   "info": {
@@ -364,7 +376,14 @@
     "info": "Do chương trình báo cáo"
   },
   "settings": {
-    "title": "Cài đặt"
+    "title": "Cài đặt",
+    "secretSet": "Đã đặt",
+    "secretSession": "Chỉ đặt đến khi đóng",
+    "secretSessionHelp": "Không có chuỗi khóa hệ thống nào nhận: MavCraft sẽ quên khi đóng.",
+    "secretChange": "Đổi",
+    "secretRemove": "Xóa",
+    "secretSave": "Lưu",
+    "secretPlaceholder": "Dán khóa"
   },
   "mcpMoved": "Agent MCP giờ là một plugin: cài đặt từ Plugin › Bởi UAVmatrix. Giới hạn của bạn được giữ nguyên; cho phép từng drone trên trang của nó, mục Quyền bay."
 }

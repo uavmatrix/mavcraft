@@ -20,7 +20,11 @@
   "below": "Floor below {{h}}",
   "all": "Show all",
   "fill": "Fill",
-  "fills": { "light": "Light", "medium": "Medium", "strong": "Strong" },
+  "fills": {
+    "light": "Light",
+    "medium": "Medium",
+    "strong": "Strong"
+  },
   "planCheck": "Mission check",
   "planCheckHelp": "The Plan view warns when the mission flies into airspace shown on the map, or near an airport",
   "openaip": "openAIP key",
@@ -81,5 +85,12 @@
   "nearAirports": "Within {{dist}} of an airport",
   "checkNote": "Checked against the airspace shown on the map. For planning only: check the official AIP and NOTAMs.",
   "uploadWarn_one": "The mission enters {{name}}. Make sure you have permission.",
-  "uploadWarn_other": "The mission enters {{count}} restricted or prohibited airspaces, first {{name}}. Make sure you have permission."
+  "uploadWarn_other": "The mission enters {{count}} restricted or prohibited airspaces, first {{name}}. Make sure you have permission.",
+  "fromPlugins": "From plugins",
+  "finding": {
+    "block": "Blocks",
+    "caution": "Caution",
+    "info": "Info"
+  },
+  "pluginUploadWarn": "A plugin found a problem on this route: {{text}}. Check before you fly."
 }

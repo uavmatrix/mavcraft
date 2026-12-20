@@ -121,6 +121,18 @@
     "system_full": {
       "title": "Accès complet à cet ordinateur",
       "what": "exécute son propre programme avec les droits de votre compte utilisateur ; {{appName}} ne peut pas limiter ce qu'il fait"
+    },
+    "map_layer": {
+      "title": "Dessiner sur les cartes",
+      "what": "ses propres formes sur {{list}}, sur toutes les cartes"
+    },
+    "plan_check": {
+      "title": "Vérifier vos plans",
+      "what": "lit le plan dans Plan et ajoute des constats à sa vérification de l'espace aérien"
+    },
+    "preflight_item": {
+      "title": "Ajouter un point de prévol",
+      "what": "un point automatique dans la liste de prévol"
     }
   },
   "info": {
@@ -370,7 +382,14 @@
     "info": "Signalé par le programme"
   },
   "settings": {
-    "title": "Réglages"
+    "title": "Réglages",
+    "secretSet": "Définie",
+    "secretSession": "Définie jusqu'à la fermeture",
+    "secretSessionHelp": "Aucun trousseau système ne l'a prise : MavCraft l'oublie à la fermeture.",
+    "secretChange": "Modifier",
+    "secretRemove": "Supprimer",
+    "secretSave": "Enregistrer",
+    "secretPlaceholder": "Collez la clé"
   },
   "mcpMoved": "Agent MCP est désormais une extension : installez-la depuis Extensions › Par UAVmatrix. Vos limites sont conservées ; autorisez chaque drone sur sa page, sous Accès au vol."
 }

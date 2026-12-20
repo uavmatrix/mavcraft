@@ -121,6 +121,18 @@
     "system_full": {
       "title": "Full åtkomst till den här datorn",
       "what": "kör ett eget program med ditt användarkontos rättigheter; {{appName}} kan inte begränsa vad det gör"
+    },
+    "map_layer": {
+      "title": "Rita på kartorna",
+      "what": "egna former på {{list}}, på alla kartor"
+    },
+    "plan_check": {
+      "title": "Kontrollera dina planer",
+      "what": "läser planen i Plan och lägger till fynd i luftrumskontrollen"
+    },
+    "preflight_item": {
+      "title": "Lägga till en förflygningspunkt",
+      "what": "en automatisk punkt i checklistan före flygning"
     }
   },
   "info": {
@@ -367,7 +379,14 @@
     "info": "Rapporterat av programmet"
   },
   "settings": {
-    "title": "Inställningar"
+    "title": "Inställningar",
+    "secretSet": "Angiven",
+    "secretSession": "Satt bara tills appen stängs",
+    "secretSessionHelp": "Ingen nyckelring i systemet tog emot den: MavCraft glömmer den när den stängs.",
+    "secretChange": "Ändra",
+    "secretRemove": "Ta bort",
+    "secretSave": "Spara",
+    "secretPlaceholder": "Klistra in nyckeln"
   },
   "mcpMoved": "Agent MCP är nu ett tillägg: installera det från Tillägg › Av UAVmatrix. Dina gränser behålls; tillåt varje drönare på dess sida under Flygåtkomst."
 }

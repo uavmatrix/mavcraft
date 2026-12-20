@@ -188,4 +188,15 @@ export const tiltDeg = (cameraPitchRad: number) => Math.round(90 + (cameraPitchR
 export const view3d = {
   pick: null as ((clientX: number, clientY: number) => { lat: number; lon: number; amsl: number | null } | null) | null,
   moved: new Set<() => void>(),
+  /** Each 3D map shown: move its camera over a place (same distance and angle). */
+  focus: new Set<(lat: number, lon: number) => void>(),
 };
+
+/**
+ * Show a place on the maps in this window: the 2D map pans there, and a 3D
+ * map shown over it moves its camera there (the 2D map under it is hidden).
+ */
+export function focusMap(lat: number, lon: number, panTo: (at: [number, number]) => void) {
+  panTo([lat, lon]);
+  for (const f of view3d.focus) f(lat, lon);
+}

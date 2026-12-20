@@ -91,5 +91,12 @@
   "uploadWarn_one": "Misja wchodzi w {{name}}. Upewnij się, że masz zezwolenie.",
   "uploadWarn_few": "Misja wchodzi w {{count}} strefy ograniczone lub zakazane, najpierw {{name}}. Upewnij się, że masz zezwolenie.",
   "uploadWarn_many": "Misja wchodzi w {{count}} stref ograniczonych lub zakazanych, najpierw {{name}}. Upewnij się, że masz zezwolenie.",
-  "uploadWarn_other": "Misja wchodzi w {{count}} stref ograniczonych lub zakazanych, najpierw {{name}}. Upewnij się, że masz zezwolenie."
+  "uploadWarn_other": "Misja wchodzi w {{count}} stref ograniczonych lub zakazanych, najpierw {{name}}. Upewnij się, że masz zezwolenie.",
+  "fromPlugins": "Z wtyczek",
+  "finding": {
+    "block": "Blokuje",
+    "caution": "Uwaga",
+    "info": "Info"
+  },
+  "pluginUploadWarn": "Wtyczka znalazła problem na tej trasie: {{text}}. Sprawdź przed lotem."
 }

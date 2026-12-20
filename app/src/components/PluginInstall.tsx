@@ -87,6 +87,8 @@ export function PermLine({ p, m, isNew }: { p: Permission; m: Manifest; isNew?: 
       ? m.net.domains.join(", ")
       : p === "gadget"
         ? m.gadgets.map((g) => g.name).join(", ")
+        : p === "map.layer"
+          ? (m.map_layers ?? []).filter((l) => l.live).map((l) => l.name).join(", ")
         : p === "ui.replace"
           ? (m.replaces ?? []).map((r) => t(`nav.${r.view}`)).join(", ")
           : p === "device.port" && m.driver

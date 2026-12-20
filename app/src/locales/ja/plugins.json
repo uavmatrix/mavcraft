@@ -121,6 +121,18 @@
     "system_full": {
       "title": "このコンピューターへのフルアクセス",
       "what": "ユーザーアカウントの権限で独自のプログラムを実行します。{{appName}} はその動作を制限できません"
+    },
+    "map_layer": {
+      "title": "地図に描画",
+      "what": "すべての地図の{{list}}に独自の図形を描画"
+    },
+    "plan_check": {
+      "title": "計画をチェック",
+      "what": "Plan の計画を読み取り、空域チェックに指摘を追加"
+    },
+    "preflight_item": {
+      "title": "プリフライト項目を追加",
+      "what": "プリフライトチェックリストに自動項目を1つ追加"
     }
   },
   "info": {
@@ -364,7 +376,14 @@
     "info": "プログラムからの報告"
   },
   "settings": {
-    "title": "設定"
+    "title": "設定",
+    "secretSet": "設定済み",
+    "secretSession": "終了するまでのみ設定",
+    "secretSessionHelp": "システムのキーチェーンに保存できませんでした。MavCraft を閉じると消えます。",
+    "secretChange": "変更",
+    "secretRemove": "削除",
+    "secretSave": "保存",
+    "secretPlaceholder": "キーを貼り付け"
   },
   "mcpMoved": "Agent MCP はプラグインになりました。「プラグイン › UAVmatrix 提供」からインストールしてください。制限はそのまま残ります。各ドローンはそのページの「飛行アクセス」で許可してください。"
 }

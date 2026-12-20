@@ -131,6 +131,8 @@ export interface MavCraft {
   on(ev: "command", cb: (cmd: CommandEvent) => void): () => void;
   /** One of this plugin's flight jobs changed (needs flight.command). */
   on(ev: "job", cb: (job: FlightJob) => void): () => void;
+  /** The plan in the Plan view (after plan.watch()); null when there is none. */
+  on(ev: "plan", cb: (plan: PlanEvent | null) => void): () => void;
   on(ev: "look" | "lang" | "config", cb: (data: unknown) => void): () => void;
   /** The pilot changed one of its [[settings]]: every value, by id. */
   on(ev: "settings", cb: (values: Record<string, boolean | number | string>) => void): () => void;
@@ -139,6 +141,18 @@ export interface MavCraft {
   net: { fetch(url: string): Promise<FetchResult> };
   /** Its [[settings]] (plugin.toml) as the pilot set them on its page. No permission. */
   settings: { get(): Promise<Record<string, boolean | number | string>> };
+  /** Its live [[map_layers]] (live = true). Needs map.layer. */
+  map: {
+    set(layer: string, geojson: unknown): Promise<{ shapes: number }>;
+    clear(layer: string): Promise<{ shapes: number }>;
+  };
+  /** Check the plan in the Plan view. Needs plan.check. */
+  plan: {
+    watch(): Promise<null>;
+    report(key: string, findings: PlanFinding[]): Promise<{ current: boolean }>;
+  };
+  /** Its automatic Preflight item. Needs preflight.item. */
+  preflight: { set(item: PreflightItem | null): Promise<null> };
   storage: { get<T = Record<string, unknown>>(): Promise<T>; set(value: unknown): Promise<void> };
   params: {
     get(names: string[]): Promise<Record<string, number | null>>;
@@ -183,4 +197,41 @@ export interface ThemeDef {
   colors?: Record<string, string>;
   /** A .css file in the plugin (at most 64 KB; no @import, no escapes; url() only to data: images and fonts or your own files). */
   css?: string;
+}
+
+export interface PlanPoint {
+  /** Seconds from the start. */
+  t: number;
+  lat: number;
+  lon: number;
+  /** Metres above sea level, null when home's height is unknown. */
+  amsl: number | null;
+  /** Metres above the ground under it, null when no elevation is known there. */
+  agl: number | null;
+}
+
+export interface PlanEvent {
+  /** Pass it back with plan.report. */
+  key: string;
+  /** Rows with a position (home first), as planned. */
+  items: { seq: number; command: number; frame: number; lat: number; lon: number; alt: number }[];
+  /** The route as flown, at most 400 points. */
+  path: PlanPoint[];
+  /** Seconds from start to end, null when it can't be timed. */
+  duration: number | null;
+  /** When the flight would start (ms since 1970): now. */
+  start: number;
+}
+
+export interface PlanFinding {
+  level: "block" | "caution" | "info";
+  text: string;
+  detail?: string;
+  at?: { lat: number; lon: number } | null;
+}
+
+export interface PreflightItem {
+  level: "ok" | "bad" | "unknown";
+  value: string;
+  detail?: string;
 }

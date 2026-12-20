@@ -88,5 +88,12 @@
   "checkNote": "Conferido com o espaço aéreo mostrado no mapa. Apenas para planejamento: confira o AIP oficial e os NOTAMs.",
   "uploadWarn_one": "A missão entra em {{name}}. Certifique-se de ter permissão.",
   "uploadWarn_many": "A missão entra em {{count}} espaços aéreos restritos ou proibidos, o primeiro {{name}}. Certifique-se de ter permissão.",
-  "uploadWarn_other": "A missão entra em {{count}} espaços aéreos restritos ou proibidos, o primeiro {{name}}. Certifique-se de ter permissão."
+  "uploadWarn_other": "A missão entra em {{count}} espaços aéreos restritos ou proibidos, o primeiro {{name}}. Certifique-se de ter permissão.",
+  "fromPlugins": "De plugins",
+  "finding": {
+    "block": "Bloqueia",
+    "caution": "Atenção",
+    "info": "Info"
+  },
+  "pluginUploadWarn": "Um plugin encontrou um problema nesta rota: {{text}}. Verifique antes de voar."
 }

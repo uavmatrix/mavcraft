@@ -82,5 +82,12 @@
   "heightUnknown": "ketinggian tidak diketahui, dikira sebagai di dalam",
   "nearAirports": "Dalam lingkungan {{dist}} dari lapangan terbang",
   "checkNote": "Disemak terhadap ruang udara yang ditunjukkan pada peta. Untuk perancangan sahaja: semak AIP rasmi dan NOTAM.",
-  "uploadWarn_other": "Misi memasuki {{count}} ruang udara terhad atau dilarang, pertama {{name}}. Pastikan anda mempunyai kebenaran."
+  "uploadWarn_other": "Misi memasuki {{count}} ruang udara terhad atau dilarang, pertama {{name}}. Pastikan anda mempunyai kebenaran.",
+  "fromPlugins": "Daripada plugin",
+  "finding": {
+    "block": "Menyekat",
+    "caution": "Berhati-hati",
+    "info": "Info"
+  },
+  "pluginUploadWarn": "Plugin menemui masalah pada laluan ini: {{text}}. Semak sebelum terbang."
 }

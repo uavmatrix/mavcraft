@@ -121,6 +121,18 @@
     "system_full": {
       "title": "Plný přístup k tomuto počítači",
       "what": "spouští vlastní program s právy vašeho uživatelského účtu; {{appName}} nemůže omezit, co dělá"
+    },
+    "map_layer": {
+      "title": "Kreslit do map",
+      "what": "vlastní tvary na {{list}}, na každé mapě"
+    },
+    "plan_check": {
+      "title": "Kontrolovat vaše plány",
+      "what": "čte plán v Plánu a přidává zjištění do kontroly vzdušného prostoru"
+    },
+    "preflight_item": {
+      "title": "Přidat položku předletové kontroly",
+      "what": "jednu automatickou položku v předletovém seznamu"
     }
   },
   "info": {
@@ -373,7 +385,14 @@
     "info": "Hlášeno programem"
   },
   "settings": {
-    "title": "Nastavení"
+    "title": "Nastavení",
+    "secretSet": "Nastaven",
+    "secretSession": "Nastaveno jen do zavření",
+    "secretSessionHelp": "Systémová klíčenka ho nepřijala: MavCraft ho po zavření zapomene.",
+    "secretChange": "Změnit",
+    "secretRemove": "Odebrat",
+    "secretSave": "Uložit",
+    "secretPlaceholder": "Vložte klíč"
   },
   "mcpMoved": "Agent MCP je nyní plugin: nainstalujte jej v Pluginy › Od UAVmatrix. Vaše limity zůstávají; každý dron povolte na jeho stránce v části Přístup k letu."
 }

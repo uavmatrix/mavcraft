@@ -82,5 +82,12 @@
   "heightUnknown": "高度不明，視為在空域內",
   "nearAirports": "距機場 {{dist}} 以內",
   "checkNote": "已與地圖上顯示的空域比對。僅供規劃用途：請查核官方 AIP 與 NOTAM。",
-  "uploadWarn_other": "任務進入 {{count}} 個限制或禁航空域，首先是 {{name}}。請確認你已取得許可。"
+  "uploadWarn_other": "任務進入 {{count}} 個限制或禁航空域，首先是 {{name}}。請確認你已取得許可。",
+  "fromPlugins": "來自外掛",
+  "finding": {
+    "block": "禁止",
+    "caution": "注意",
+    "info": "資訊"
+  },
+  "pluginUploadWarn": "外掛在此航線上發現問題：{{text}}。起飛前請檢查。"
 }

@@ -1,14 +1,21 @@
 // The Plan toolbar's airspace chip: checks the mission against the airspace
 // shown on the map (and the airport rings) whenever the mission changes, and
-// lists what it enters. The map highlights the airspace it found.
+// lists what it enters. The map highlights the airspace it found. Plugins
+// with plan.check (NOTAMs, for example) add their findings to the same list.
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TriangleAlert } from "lucide-react";
 import { COLORS, airspaceTitle, limitsText, useAirspaceCheck, useAirspacePrefs, worst, type Conflict } from "../../lib/airspace";
 import { useAirspaceData } from "../../lib/airspaceData";
 import { checkMissionAirspace } from "../../lib/airspaceCheck";
-import { useApp } from "../../lib/store";
+import { live as liveStore, useApp } from "../../lib/store";
 import { fmtDistance } from "../../lib/geo";
+import { usePluginLive, type FindingLevel } from "../../lib/pluginLive";
+import { currentFindings } from "../../lib/pluginPlan";
+import { installedOf, pluginName } from "../../lib/plugins";
+import { focusMap } from "../../lib/map3d";
+
+const FINDING_COLOR: Record<FindingLevel, string> = { block: "var(--bad)", caution: "var(--warn)", info: "var(--dim)" };
 
 /** Rows "3", "3–5". */
 const row = (n: number) => (n === 0 ? "H" : `${n}`);
@@ -21,6 +28,9 @@ export function AirspaceCheck() {
   const prefs = useAirspacePrefs();
   const { conflicts, near } = useAirspaceCheck();
   const [open, setOpen] = useState(false);
+  // Findings of plugins for this very plan (none while they are still checking an edit).
+  const live = usePluginLive();
+  const found = currentFindings(mission, live);
 
   useEffect(() => {
     let stale = false;
@@ -37,10 +47,11 @@ export function AirspaceCheck() {
   // Leaving the Plan view clears the highlight.
   useEffect(() => () => useAirspaceCheck.setState({ conflicts: [], near: [] }), []);
 
-  if (!prefs.planCheck || (!conflicts.length && !near.length)) return null;
+  const mine = prefs.planCheck ? conflicts.length + near.length : 0;
+  if (!mine && !found.length) return null;
   const w = worst(conflicts);
-  const severe = w === "prohibited" || w === "restricted";
-  const count = conflicts.length + near.length;
+  const severe = (prefs.planCheck && (w === "prohibited" || w === "restricted")) || found.some((f) => f.level === "block");
+  const count = mine + found.filter((f) => f.level !== "info").length;
   const select = (seq: number) => {
     useApp.getState().set({ selectedWp: seq });
     setOpen(false);
@@ -71,10 +82,36 @@ export function AirspaceCheck() {
       </button>
       {open && (
         <div className="absolute start-0 bottom-7 z-800 w-[320px] max-h-[360px] overflow-y-auto overflow-x-hidden whitespace-normal panel bg-panel shadow-xl py-1 text-xs" onMouseLeave={() => setOpen(false)}>
-          {conflicts.length > 0 && <div className="px-2 pb-1 text-dim">{t("airspace.enters")}</div>}
-          {conflicts.map(line)}
-          {near.length > 0 && <div className="px-2 pt-1.5 pb-1 text-dim">{t("airspace.nearAirports", { dist: fmtDistance(prefs.ringKm * 1000) })}</div>}
-          {near.map((n) => (
+          {found.length > 0 && <div className="px-2 pb-1 text-dim">{t("airspace.fromPlugins")}</div>}
+          {found.map((f, i) => (
+            <button
+              key={`${f.plugin}-${i}`}
+              className="w-full text-start flex items-start gap-1.5 px-2 py-1 hover:bg-raised/50"
+              data-finding={f.level}
+              onClick={() => {
+                if (f.at) focusMap(f.at.lat, f.at.lon, (at) => (liveStore.panTo = at));
+                setOpen(false);
+              }}
+            >
+              <i className="mt-1 inline-block w-2 h-2 rounded-sm shrink-0" style={{ background: FINDING_COLOR[f.level] }} />
+              <span className="flex-1 min-w-0">
+                <span className="block font-semibold">
+                  {t(`airspace.finding.${f.level}`)} · {f.text}
+                </span>
+                <span className="block text-dim">
+                  {f.detail ? `${f.detail} · ` : ""}
+                  {(() => {
+                    const m = installedOf(f.plugin)?.manifest;
+                    return m ? pluginName(m) : f.plugin;
+                  })()}
+                </span>
+              </span>
+            </button>
+          ))}
+          {prefs.planCheck && conflicts.length > 0 && <div className="px-2 pb-1 text-dim">{t("airspace.enters")}</div>}
+          {prefs.planCheck && conflicts.map(line)}
+          {prefs.planCheck && near.length > 0 && <div className="px-2 pt-1.5 pb-1 text-dim">{t("airspace.nearAirports", { dist: fmtDistance(prefs.ringKm * 1000) })}</div>}
+          {prefs.planCheck && near.map((n) => (
             <button key={`${n.airport.ident}${n.airport.lat}`} className="w-full text-start flex items-center gap-1.5 px-2 py-1 hover:bg-raised/50" onClick={() => select(n.from)}>
               <span className="flex-1 truncate font-semibold">
                 {n.airport.ident} · {n.airport.name}

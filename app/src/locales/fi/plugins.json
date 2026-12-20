@@ -121,6 +121,18 @@
     "system_full": {
       "title": "Täysi pääsy tähän tietokoneeseen",
       "what": "ajaa omaa ohjelmaansa käyttäjätilisi oikeuksin; {{appName}} ei voi rajoittaa, mitä se tekee"
+    },
+    "map_layer": {
+      "title": "Piirtää kartoille",
+      "what": "omia muotoja tasolle {{list}}, jokaisella kartalla"
+    },
+    "plan_check": {
+      "title": "Tarkistaa suunnitelmasi",
+      "what": "lukee suunnitelman Suunnittelu-näkymästä ja lisää havaintoja ilmatilatarkistukseen"
+    },
+    "preflight_item": {
+      "title": "Lisätä esilentokohdan",
+      "what": "yhden automaattisen kohdan esilentotarkistuslistaan"
     }
   },
   "info": {
@@ -367,7 +379,14 @@
     "info": "Ohjelman ilmoittama"
   },
   "settings": {
-    "title": "Asetukset"
+    "title": "Asetukset",
+    "secretSet": "Asetettu",
+    "secretSession": "Asetettu vain sulkemiseen asti",
+    "secretSessionHelp": "Järjestelmän avainnippu ei ottanut sitä: MavCraft unohtaa sen suljettaessa.",
+    "secretChange": "Vaihda",
+    "secretRemove": "Poista",
+    "secretSave": "Tallenna",
+    "secretPlaceholder": "Liitä avain"
   },
   "mcpMoved": "Agent MCP on nyt liitännäinen: asenna se kohdasta Liitännäiset › UAVmatrixilta. Rajasi säilyvät; salli kukin drooni sen sivulla kohdassa Lentooikeus."
 }

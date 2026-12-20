@@ -203,8 +203,9 @@ pub struct HudLayoutDef {
     pub file: String,
 }
 
-/// A map layer: a GeoJSON file in the plugin, or map tiles from a host in
-/// `[net] domains`.
+/// A map layer: a GeoJSON file in the plugin, map tiles from a host in
+/// `[net] domains`, or (`live = true`, UI plugins with `map.layer`) shapes
+/// the plugin's code sends while it runs.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MapLayerDef {
@@ -227,6 +228,10 @@ pub struct MapLayerDef {
     /// Shown when the plugin is first turned on (the pilot can hide it).
     #[serde(default)]
     pub on: bool,
+    /// Drawn from data the plugin sends (`mavcraft.map.set`), not a file or
+    /// tiles. Needs a ui plugin with the `map.layer` permission.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub live: bool,
 }
 
 fn default_opacity() -> f32 {
@@ -717,6 +722,22 @@ impl Manifest {
                     return bad("a driver has [driver] only: no entry, service, gadgets or contents, and no permission but device.port".into());
                 }
             }
+        }
+        // Live map data, Plan findings and preflight items come from a ui
+        // plugin's pages through the broker.
+        for p in [
+            Permission::MapLayer,
+            Permission::PlanCheck,
+            Permission::PreflightItem,
+        ] {
+            if self.has(p) && self.kind != Kind::Ui {
+                return bad(format!("{} is for ui plugins", p.name()));
+            }
+        }
+        if self.has(Permission::MapLayer) && !self.map_layers.iter().any(|l| l.live) {
+            return bad(
+                "the map.layer permission needs a [[map_layers]] entry with live = true".into(),
+            );
         }
         self.validate_driver()?;
         self.validate_native()?;
@@ -1262,7 +1283,23 @@ impl Manifest {
         }
         for l in &self.map_layers {
             id("map layer", &l.id, &l.name)?;
+            if l.live {
+                if l.file.is_some() || l.tiles.is_some() {
+                    return bad(format!(
+                        "map layer \"{}\": a live layer has no file or tiles",
+                        l.id
+                    ));
+                }
+                if self.kind != Kind::Ui || !self.has(Permission::MapLayer) {
+                    return bad(format!(
+                        "map layer \"{}\": live layers need a ui plugin with the map.layer permission",
+                        l.id
+                    ));
+                }
+            }
             match (&l.file, &l.tiles) {
+                // A live layer: the plugin sends its shapes (checked above).
+                (None, None) if l.live => {}
                 (Some(f), None) => {
                     if !safe_rel_path(f) || !(f.ends_with(".geojson") || f.ends_with(".json")) {
                         return bad(format!(
@@ -1771,6 +1808,40 @@ gadgets = { rain = "Regnvakt" }
 
     fn with(edit: impl Fn(&str) -> String) -> Result<Manifest> {
         Manifest::parse(&edit(RAIN))
+    }
+
+    #[test]
+    fn live_layers_plan_checks_and_preflight_items_are_for_ui_plugins() {
+        let live = |perms: &str, layers: &str| {
+            with(|s| {
+                s.replace(
+                    "\"notify\", \"storage\"]",
+                    &format!("\"notify\", \"storage\"{perms}]"),
+                ) + layers
+            })
+        };
+        let layer = "\n[[map_layers]]\nid = \"notams\"\nname = \"NOTAMs\"\nlive = true\n";
+        let m = live(", \"map.layer\", \"plan.check\", \"preflight.item\"", layer).unwrap();
+        assert!(m.map_layers[0].live && m.has(Permission::MapLayer));
+        assert!(m.has(Permission::PlanCheck) && m.has(Permission::PreflightItem));
+        // A live layer needs the permission, and the permission a live layer.
+        assert!(live("", layer).is_err());
+        assert!(live(", \"map.layer\"", "").is_err());
+        // A live layer has no file or tiles: the plugin draws it.
+        assert!(live(
+            ", \"map.layer\"",
+            &format!("{layer}file = \"layers/x.geojson\"\n")
+        )
+        .is_err());
+        // The shared checks still hold for a live layer (opacity, zoom).
+        assert!(live(", \"map.layer\"", &format!("{layer}opacity = 2.0\n")).is_err());
+        assert!(live(", \"map.layer\"", &format!("{layer}max_zoom = 30\n")).is_err());
+        // Packs and drivers can't ask for them.
+        let pack = PACK.replace(
+            "permissions = [\"net\", \"vehicle.scripts\"]",
+            "permissions = [\"net\", \"vehicle.scripts\", \"plan.check\"]",
+        );
+        assert!(Manifest::parse(&pack).is_err());
     }
 
     #[test]

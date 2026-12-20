@@ -85,5 +85,12 @@
   "nearAirports": "Sa loob ng {{dist}} mula sa airport",
   "checkNote": "Sinuri laban sa airspace na nakikita sa mapa. Para sa pagpaplano lang: suriin ang opisyal na AIP at mga NOTAM.",
   "uploadWarn_one": "Pumapasok ang mission sa {{name}}. Siguraduhing may pahintulot ka.",
-  "uploadWarn_other": "Pumapasok ang mission sa {{count}} na limitado o ipinagbabawal na airspace, una ang {{name}}. Siguraduhing may pahintulot ka."
+  "uploadWarn_other": "Pumapasok ang mission sa {{count}} na limitado o ipinagbabawal na airspace, una ang {{name}}. Siguraduhing may pahintulot ka.",
+  "fromPlugins": "Mula sa mga plugin",
+  "finding": {
+    "block": "Hinaharang",
+    "caution": "Ingat",
+    "info": "Info"
+  },
+  "pluginUploadWarn": "May nakitang problema ang isang plugin sa rutang ito: {{text}}. Suriin bago lumipad."
 }

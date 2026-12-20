@@ -23,6 +23,9 @@ import { useUnits } from "./units";
 import { installedOf, pluginName, usePlugins, type Manifest, type Permission } from "./plugins";
 import { deviceValues } from "./pluginDrivers";
 import { startPluginFlight, usePluginFlight, type PluginJob } from "./pluginFlight";
+import { geojsonShapes, layerKey } from "./pluginContent";
+import { cleanFindings, cleanPreflight, dropPlugin, keepOnly, setFindings, setLiveLayer, setPreflight, usePluginLive } from "./pluginLive";
+import { planEvent, planInputs, type PlanEvent } from "./pluginPlan";
 
 export const API = 1;
 
@@ -59,6 +62,12 @@ const NOTIFY_PER_MIN = 6;
 const TELEMETRY_MS = 250;
 const MAX_CONFIG_BYTES = 8 << 10;
 const MAX_PLAN_BYTES = 32 << 10;
+/** Largest GeoJSON a live map layer takes in one set. */
+const MAX_LAYER_BYTES = 2 << 20;
+/** Quiet time after a plan edit before plugins get the new plan. */
+const PLAN_DEBOUNCE_MS = 700;
+/** How often the plan's inputs are compared while a plugin watches it (the vehicle's home comes with telemetry). */
+const PLAN_POLL_MS = 1000;
 
 export interface FrameCtx {
   pluginId: string;
@@ -81,6 +90,14 @@ interface Frame {
   ready: boolean;
   /** Commands picked before that, sent right after the hello answer. */
   queue: Record<string, unknown>[];
+  /** It asked for the planned mission (`plan.watch`, plan.check). */
+  plan: boolean;
+  /**
+   * The channel to the document that said hello, made then and handed to it
+   * alone. Its secrets (settings) go only this way: if the frame shows
+   * another document later, that one can't read them.
+   */
+  port: MessagePort | null;
 }
 
 const frames = new Set<Frame>();
@@ -142,14 +159,31 @@ export function values(fields: string[]) {
 /** Every frame gets the look again, once the page has applied it. */
 const sendLook = () => setTimeout(() => frames.forEach((x) => post(x, { ev: "look", data: look() })), 50);
 
-function post(f: Frame, msg: Record<string, unknown>) {
+function post(f: Frame, msg: Record<string, unknown>, transfer?: Transferable[]) {
   try {
     // The frame's origin is opaque ("null"), so "*" is the only target that
     // reaches it; nothing in the message is more than this plugin may see.
-    f.win.postMessage({ mcp: API, ...msg }, "*");
+    f.win.postMessage({ mcp: API, ...msg }, "*", transfer);
   } catch (e) {
     // A value that can't be sent must still answer the call, or the plugin waits forever.
     if (typeof msg.re === "number" && msg.ok) post(f, { re: msg.re, ok: false, error: String(e) });
+  }
+}
+
+/**
+ * Settings (with the plugin's secrets) only over the channel of the document
+ * that said hello, and only while the frame is still the plugin's: never to
+ * whatever the frame's window shows by the time a slow read ends.
+ */
+function postSecret(f: Frame, msg: Record<string, unknown>) {
+  if (!frames.has(f) || !f.port) {
+    if (typeof msg.re === "number") post(f, { re: msg.re, ok: false, error: "settings: the page has changed" });
+    return;
+  }
+  try {
+    f.port.postMessage({ mcp: API, ...msg });
+  } catch (e) {
+    if (typeof msg.re === "number" && msg.ok) f.port.postMessage({ mcp: API, re: msg.re, ok: false, error: String(e) });
   }
 }
 
@@ -192,6 +226,11 @@ async function handle(f: Frame, call: string, args: Record<string, unknown> | nu
   const a = args ?? {};
   switch (call) {
     case "hello":
+      // A second hello comes from another document in the same frame: it gets nothing more.
+      if (f.ready || f.port) {
+        drop(f);
+        throw new Refused("the frame's page changed");
+      }
       return {
         api: API,
         plugin: { id: m.id, name: pluginName(m), version: m.version },
@@ -235,7 +274,7 @@ async function handle(f: Frame, call: string, args: Record<string, unknown> | nu
       return invoke("plugin_fetch", { id, url: String(a.url ?? "") });
     case "settings.get":
       // Its own [[settings]] as the pilot set them; no permission (they're the plugin's own).
-      return (await invoke<{ values: Record<string, unknown> }>("plugin_settings_get", { id })).values;
+      return settingsFor(id);
     case "storage.get":
       need(id, "storage");
       return invoke("plugin_storage", { id, value: null });
@@ -266,6 +305,41 @@ async function handle(f: Frame, call: string, args: Record<string, unknown> | nu
       f.ctx.setConfig(JSON.parse(json));
       return null;
     }
+    case "map.set":
+    case "map.clear": {
+      need(id, "map.layer");
+      const l = (m.map_layers ?? []).find((x) => x.live && x.id === String(a.layer ?? ""));
+      if (!l) throw new Refused("not one of its live map layers");
+      if (call === "map.clear") {
+        setLiveLayer(layerKey(m, l), []);
+        return { shapes: 0 };
+      }
+      const json = JSON.stringify(a.geojson ?? null);
+      // Bytes as sent (UTF-8), not string length: descriptions in other scripts weigh more.
+      if (json.length > MAX_LAYER_BYTES || utf8Bytes(json) > MAX_LAYER_BYTES) throw new Refused("GeoJSON larger than 2 MB");
+      const shapes = geojsonShapes(JSON.parse(json));
+      setLiveLayer(layerKey(m, l), shapes);
+      return { shapes: shapes.length };
+    }
+    case "plan.watch":
+      need(id, "plan.check");
+      f.plan = true;
+      void sendPlan([f]);
+      return null;
+    case "plan.report": {
+      need(id, "plan.check");
+      const key = String(a.key ?? "");
+      // Findings for a plan that has changed since are dropped: a newer one is on its way.
+      // None are taken while no plan is current (one is being worked out, or there is none).
+      const now = usePluginLive.getState().planKey;
+      if (!key || !now || key !== now) return { current: false };
+      setFindings(id, key, cleanFindings(a.findings));
+      return { current: true };
+    }
+    case "preflight.set":
+      need(id, "preflight.item");
+      setPreflight(id, cleanPreflight(a.item));
+      return null;
     case "params.get":
       need(id, "params.propose");
       return readParams(a.names);
@@ -300,6 +374,80 @@ async function handle(f: Frame, call: string, args: Record<string, unknown> | nu
   }
 }
 
+/** Its settings as the plugin reads them, secrets included (its own). */
+async function settingsFor(id: string) {
+  return (await invoke<{ values: Record<string, unknown> }>("plugin_settings_get", { id, reveal: true })).values;
+}
+
+const utf8 = typeof TextEncoder !== "undefined" ? new TextEncoder() : null;
+const utf8Bytes = (s: string) => (utf8 ? utf8.encode(s).length : s.length * 3);
+
+// The plan plugins check. Every change to what it depends on (rows, home,
+// speeds) is a new revision: findings for the one before are refused at once,
+// one build per revision is shared by every frame that watches, and only the
+// latest revision's plan is ever sent.
+let planTimer: ReturnType<typeof setTimeout> | null = null;
+let planRev = 0;
+/** What the plan was built from last (planInputs), to notice changes. */
+let planSeen = "";
+let building: { rev: number; p: Promise<PlanEvent | null> } | null = null;
+let published: { rev: number; ev: PlanEvent | null } | null = null;
+
+function buildPlan(): Promise<PlanEvent | null> {
+  if (building?.rev !== planRev) {
+    planSeen = planInputs();
+    building = { rev: planRev, p: planEvent().catch(() => null) };
+  }
+  return building.p;
+}
+
+/** The plan now, to the frames that watch it (all that do and may, by default). */
+async function sendPlan(to?: Frame[]) {
+  const watching = () => (to ?? [...frames]).filter((x) => frames.has(x) && x.plan && allowed(x.ctx.pluginId, "plan.check"));
+  if (!watching().length) return;
+  const rev = planRev;
+  const ev = published?.rev === rev ? published.ev : await buildPlan();
+  // Changed while it was worked out: the newer revision's own send follows.
+  if (rev !== planRev) return;
+  if (published?.rev !== rev) {
+    published = { rev, ev };
+    usePluginLive.setState({ planKey: ev?.key ?? "" });
+  }
+  for (const x of watching()) post(x, { ev: "plan", data: ev });
+}
+
+function planChanged() {
+  planRev++;
+  published = null;
+  if (usePluginLive.getState().planKey) usePluginLive.setState({ planKey: "" });
+  if (planTimer) clearTimeout(planTimer);
+  planTimer = setTimeout(() => {
+    planTimer = null;
+    void sendPlan();
+  }, PLAN_DEBOUNCE_MS);
+}
+
+/** While a plugin watches the plan: has anything it depends on changed? */
+function checkPlan() {
+  if (![...frames].some((f) => f.plan)) return;
+  if (planInputs() !== planSeen) planChanged();
+}
+
+/** The frame no longer speaks for its plugin (its page changed): it gets nothing more. */
+function drop(f: Frame) {
+  if (!frames.has(f)) return;
+  frames.delete(f);
+  f.port?.close();
+  f.port = null;
+  afterFrameGone(f);
+}
+
+/** The plugin's last frame here is gone: what it showed (map, findings, preflight) goes with it. */
+function afterFrameGone(f: Frame) {
+  ensureTimer();
+  if (![...frames].some((x) => x.ctx.pluginId === f.ctx.pluginId)) dropPlugin(f.ctx.pluginId);
+}
+
 function markReady(f: Frame) {
   if (f.ready) return;
   f.ready = true;
@@ -321,10 +469,19 @@ function onMessage(e: MessageEvent) {
     return;
   }
   const frame = f;
-  handle(frame, m.call, m.args && typeof m.args === "object" ? m.args : null).then(
+  const call = m.call;
+  handle(frame, call, m.args && typeof m.args === "object" ? m.args : null).then(
     (value) => {
+      if (call === "settings.get") return postSecret(frame, { re: m.id, ok: true, value: value ?? null });
+      if (call === "hello") {
+        // The channel for its secrets goes to this document only (see Frame.port).
+        const ch = typeof MessageChannel !== "undefined" ? new MessageChannel() : null;
+        frame.port = ch?.port1 ?? null;
+        post(frame, { re: m.id, ok: true, value: value ?? null }, ch ? [ch.port2] : undefined);
+        markReady(frame);
+        return;
+      }
       post(frame, { re: m.id, ok: true, value: value ?? null });
-      if (m.call === "hello") markReady(frame);
     },
     (err) => post(frame, { re: m.id, ok: false, error: err instanceof Error ? err.message : typeof err === "object" && err && "detail" in err ? String((err as { detail?: string }).detail) : String(err) }),
   );
@@ -383,7 +540,9 @@ export function registerFrame(win: Window, ctx: FrameCtx): () => void {
     void import("@tauri-apps/api/event")
       .then(({ listen }) =>
         listen<{ id: string; values: Record<string, unknown> }>("plugin-settings", (e) => {
-          for (const f of frames) if (f.ctx.pluginId === e.payload.id && manifestOf(f.ctx.pluginId)) post(f, { ev: "settings", data: e.payload.values });
+          const mine = [...frames].filter((f) => f.ctx.pluginId === e.payload.id && manifestOf(f.ctx.pluginId));
+          // The event leaves secrets out: read them again for the plugin's own frames.
+          if (mine.length) void settingsFor(e.payload.id).then((values) => mine.forEach((f) => postSecret(f, { ev: "settings", data: values })), () => {});
         }),
       )
       .catch(() => {});
@@ -395,17 +554,21 @@ export function registerFrame(win: Window, ctx: FrameCtx): () => void {
     usePlugins.subscribe((s, p) => {
       // The theme's plugin stopped, updated or came back: the look changed with it.
       if (s.state !== p.state && useApp.getState().settings.pluginTheme) sendLook();
-      // A plugin switched off loses its telemetry at once.
+      // A plugin switched off loses its telemetry at once, and its map shapes, findings and preflight item.
       for (const x of frames) if (!installedOf(x.ctx.pluginId)?.runs) x.subs.clear();
+      keepOnly(new Set((s.state?.installed ?? []).filter((i) => i.runs).map((i) => i.id)));
       ensureTimer();
     });
+    // The plan changed: plugins that check it get it again once editing pauses.
+    // Its home comes with telemetry (not a store change), so it is looked at every second too.
+    useApp.subscribe((s, p) => {
+      if (s.mission !== p.mission || s.settings !== p.settings || s.params !== p.params || s.vehicleSeen !== p.vehicleSeen) checkPlan();
+    });
+    setInterval(checkPlan, PLAN_POLL_MS);
   }
-  const f: Frame = { win, ctx, subs: new Map(), window: { start: 0, n: 0 }, ready: false, queue: [] };
+  const f: Frame = { win, ctx, subs: new Map(), window: { start: 0, n: 0 }, ready: false, queue: [], plan: false, port: null };
   frames.add(f);
-  return () => {
-    frames.delete(f);
-    ensureTimer();
-  };
+  return () => drop(f);
 }
 
 /** Tell a gadget frame its settings changed (from another window, an import...). */
@@ -418,6 +581,7 @@ export const _test = {
   frames,
   handle,
   onMessage,
+  planChanged,
   sentJobs,
   /** As if the frame's SDK said hello. */
   ready: (win: Window) => [...frames].filter((f) => f.win === win).forEach(markReady),

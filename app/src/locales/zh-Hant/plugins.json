@@ -121,6 +121,18 @@
     "system_full": {
       "title": "完全存取這台電腦",
       "what": "以你的使用者帳戶權限執行自己的程式；{{appName}} 無法限制它的行為"
+    },
+    "map_layer": {
+      "title": "在地圖上繪製",
+      "what": "在所有地圖的{{list}}上繪製自己的圖形"
+    },
+    "plan_check": {
+      "title": "檢查你的計畫",
+      "what": "讀取 Plan 中的計畫，並在空域檢查中加入結果"
+    },
+    "preflight_item": {
+      "title": "加入飛行前檢查項目",
+      "what": "在飛行前檢查清單中加入一個自動項目"
     }
   },
   "info": {
@@ -364,7 +376,14 @@
     "info": "程式回報"
   },
   "settings": {
-    "title": "設定"
+    "title": "設定",
+    "secretSet": "已設定",
+    "secretSession": "僅在本次執行中有效",
+    "secretSessionHelp": "系統鑰匙圈未能儲存：關閉 MavCraft 後將被遺忘。",
+    "secretChange": "變更",
+    "secretRemove": "刪除",
+    "secretSave": "儲存",
+    "secretPlaceholder": "貼上金鑰"
   },
   "mcpMoved": "Agent MCP 現在是一個外掛：請從「外掛 › 由 UAVmatrix 提供」安裝。你的限制會保留；請在其頁面的「飛行權限」中逐架允許無人機。"
 }

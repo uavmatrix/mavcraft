@@ -14,6 +14,10 @@ import { useMissionCache, type MissionCache } from "./missionCache";
 import { useNet } from "./offline";
 import { maintenanceFor, useLogbook, type MaintenanceCheck } from "./logbook";
 import { prefs as unitPrefs, toDisplay, unitOf, type UnitPrefs } from "./units";
+import { usePluginLive, type PluginPreflight } from "./pluginLive";
+import { pluginManifest, pluginName, runningManifests, usePlugins, type PluginsState } from "./plugins";
+
+const runningIds = (st: PluginsState | null) => new Set(runningManifests(st).map((m) => m.id));
 
 export type Profile = "copter" | "plane" | "vtol" | "rover";
 export const PROFILES: Profile[] = ["copter", "plane", "vtol", "rover"];
@@ -215,6 +219,22 @@ export interface CheckContext {
   maintenance?: MaintenanceCheck | null;
   /** Display units (default: the user's). */
   units?: UnitPrefs;
+  /** Automatic items that running plugins add (`preflight.item`), after the list's own. */
+  plugins?: PluginRow[];
+}
+
+/** A running plugin's automatic item, with the plugin's name as its label. */
+export interface PluginRow extends PluginPreflight {
+  id: string;
+  label: string;
+}
+
+/** Plugin items for the checklist: running plugins only, sorted by name. */
+export function pluginRows(items: Record<string, PluginPreflight>, running: Set<string>): PluginRow[] {
+  return Object.entries(items)
+    .filter(([id]) => running.has(id))
+    .map(([id, it]) => ({ ...it, id, label: pluginName(pluginManifest(id)) }))
+    .sort((a, b) => a.label.localeCompare(b.label));
 }
 
 const pct = (v: number) => `${Math.floor(v * 100)} %`;
@@ -338,6 +358,8 @@ export interface ItemState {
   /** Automatic checks only. */
   result?: CheckResult;
   passed: boolean;
+  /** Set when a running plugin adds this item (its id). */
+  plugin?: string;
 }
 
 export interface ChecklistState {
@@ -366,6 +388,10 @@ export function computeChecklist(
     }
     return { item, label, passed: !!ticked[item.id] };
   });
+  for (const p of ctx.plugins ?? []) {
+    const result: CheckResult = { level: p.level, value: p.value, rule: "", ...(p.detail ? { detail: p.detail } : {}) };
+    rows.push({ item: { id: `plugin:${p.id}`, kind: "auto", label: p.label }, label: p.label, result, passed: p.level !== "bad", plugin: p.id });
+  }
   const failing = rows.filter((r) => !r.passed).map((r) => r.label);
   const passed = rows.length - failing.length;
   return { profile, rows, passed, total: rows.length, failing, complete: rows.length > 0 && failing.length === 0 };
@@ -384,6 +410,8 @@ export function useChecklist(): ChecklistState {
   const mapCache = useMissionCache();
   const online = useNet((n) => n.online);
   const logbook = useLogbook((s) => s.view);
+  const pluginItems = usePluginLive((s) => s.preflight);
+  const plugins = usePlugins((s) => s.state);
   const profile = override ?? profileOf(t, params);
   return computeChecklist(profile, itemsFor(profile, settings), t, ticked, {
     params,
@@ -392,6 +420,7 @@ export function useChecklist(): ChecklistState {
     mapCache,
     online,
     maintenance: maintenanceFor(logbook, t?.sysid, Date.now()),
+    plugins: pluginRows(pluginItems, runningIds(plugins)),
   });
 }
 
@@ -415,6 +444,7 @@ export function checklistNow(): ChecklistState {
     mapCache: useMissionCache.getState(),
     online: useNet.getState().online,
     maintenance: maintenanceFor(useLogbook.getState().view, a.t?.sysid, Date.now()),
+    plugins: pluginRows(usePluginLive.getState().preflight, runningIds(usePlugins.getState().state)),
   });
 }
 

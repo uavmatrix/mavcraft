@@ -121,6 +121,18 @@
     "system_full": {
       "title": "이 컴퓨터에 대한 전체 접근",
       "what": "사용자 계정 권한으로 자체 프로그램을 실행합니다. {{appName}}은(는) 그 동작을 제한할 수 없습니다"
+    },
+    "map_layer": {
+      "title": "지도에 그리기",
+      "what": "모든 지도의 {{list}}에 자체 도형 표시"
+    },
+    "plan_check": {
+      "title": "계획 확인",
+      "what": "Plan의 계획을 읽고 공역 확인에 결과를 추가"
+    },
+    "preflight_item": {
+      "title": "비행 전 항목 추가",
+      "what": "비행 전 체크리스트에 자동 항목 하나 추가"
     }
   },
   "info": {
@@ -364,7 +376,14 @@
     "info": "프로그램이 보고함"
   },
   "settings": {
-    "title": "설정"
+    "title": "설정",
+    "secretSet": "설정됨",
+    "secretSession": "종료할 때까지만 설정됨",
+    "secretSessionHelp": "시스템 키체인에 저장되지 않았습니다. MavCraft를 닫으면 사라집니다.",
+    "secretChange": "변경",
+    "secretRemove": "삭제",
+    "secretSave": "저장",
+    "secretPlaceholder": "키 붙여넣기"
   },
   "mcpMoved": "Agent MCP는 이제 플러그인입니다. 플러그인 › UAVmatrix 제공에서 설치하세요. 제한은 그대로 유지됩니다. 각 드론은 해당 페이지의 비행 권한에서 허용하세요."
 }

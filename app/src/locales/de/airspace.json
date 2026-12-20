@@ -85,5 +85,12 @@
   "nearAirports": "Innerhalb von {{dist}} eines Flughafens",
   "checkNote": "Geprüft gegen den Luftraum, der auf der Karte angezeigt wird. Nur zur Planung: Prüfen Sie das offizielle AIP und die NOTAMs.",
   "uploadWarn_one": "Die Mission betritt {{name}}. Stellen Sie sicher, dass Sie die Genehmigung haben.",
-  "uploadWarn_other": "Die Mission betritt {{count}} eingeschränkte oder verbotene Lufträume, zuerst {{name}}. Stellen Sie sicher, dass Sie die Genehmigung haben."
+  "uploadWarn_other": "Die Mission betritt {{count}} eingeschränkte oder verbotene Lufträume, zuerst {{name}}. Stellen Sie sicher, dass Sie die Genehmigung haben.",
+  "fromPlugins": "Von Plugins",
+  "finding": {
+    "block": "Sperrt",
+    "caution": "Vorsicht",
+    "info": "Info"
+  },
+  "pluginUploadWarn": "Ein Plugin hat ein Problem auf dieser Route gefunden: {{text}}. Prüfen Sie es vor dem Flug."
 }

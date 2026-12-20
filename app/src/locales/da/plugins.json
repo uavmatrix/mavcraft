@@ -121,6 +121,18 @@
     "system_full": {
       "title": "Fuld adgang til denne computer",
       "what": "kører sit eget program med din brugerkontos rettigheder; {{appName}} kan ikke begrænse, hvad det gør"
+    },
+    "map_layer": {
+      "title": "Tegne på kortene",
+      "what": "egne figurer på {{list}}, på alle kort"
+    },
+    "plan_check": {
+      "title": "Tjekke dine planer",
+      "what": "læser planen i Plan og tilføjer fund til luftrumstjekket"
+    },
+    "preflight_item": {
+      "title": "Tilføje et preflight-punkt",
+      "what": "ét automatisk punkt i preflight-tjeklisten"
     }
   },
   "info": {
@@ -367,7 +379,14 @@
     "info": "Meldt af programmet"
   },
   "settings": {
-    "title": "Indstillinger"
+    "title": "Indstillinger",
+    "secretSet": "Angivet",
+    "secretSession": "Kun sat til lukning",
+    "secretSessionHelp": "Ingen systemnøglering tog imod den: MavCraft glemmer den, når den lukkes.",
+    "secretChange": "Skift",
+    "secretRemove": "Fjern",
+    "secretSave": "Gem",
+    "secretPlaceholder": "Indsæt nøglen"
   },
   "mcpMoved": "Agent MCP er nu en udvidelse: installer den fra Udvidelser › Af UAVmatrix. Dine grænser bevares; tillad hver drone på dens side under Flyveadgang."
 }

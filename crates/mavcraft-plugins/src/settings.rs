@@ -30,8 +30,10 @@
 //! settings_help = { port = "Den lokale porten den lytter på." }
 //! ```
 //!
-//! No setting is ever a secret: values are kept in a plain file and shown on
-//! the page. A program keeps its secrets in its own data folder.
+//! Only `kind = "secret"` settings (an API key, a password) are secrets: the
+//! app keeps them in the system keychain, never in the plain settings file,
+//! and shows them on the page only as "set" or "not set". Every other value
+//! is kept in a plain file and shown on the page.
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -56,6 +58,17 @@ pub enum SettingKind {
     Text,
     /// One of `choices` (its id, a string).
     Choice,
+    /// One line of text kept in the system keychain (an API key, a
+    /// password): never in the settings file, never shown on the page. No
+    /// default.
+    Secret,
+}
+
+impl SettingKind {
+    /// Text-like: a string of one line.
+    pub fn is_text(self) -> bool {
+        matches!(self, SettingKind::Text | SettingKind::Secret)
+    }
 }
 
 /// One entry of a `choice` setting.
@@ -133,7 +146,7 @@ impl SettingDef {
                 };
                 serde_json::json!(v)
             }
-            SettingKind::Text => Value::String(String::new()),
+            SettingKind::Text | SettingKind::Secret => Value::String(String::new()),
             SettingKind::Choice => self
                 .choices
                 .first()
@@ -180,7 +193,7 @@ impl SettingDef {
                     serde_json::json!(x)
                 })
             }
-            SettingKind::Text => {
+            SettingKind::Text | SettingKind::Secret => {
                 let s = v.as_str().ok_or_else(|| format!("{}: text", self.id))?;
                 if s.chars().count() > self.text_len() || s.chars().any(char::is_control) {
                     return Err(format!(
@@ -240,7 +253,7 @@ impl SettingDef {
                 "settings \"{id}\": min, max, integer and unit are for numbers"
             ));
         }
-        if self.kind != SettingKind::Text && self.max_len.is_some() {
+        if !self.kind.is_text() && self.max_len.is_some() {
             return Err(format!("settings \"{id}\": max_len is for text"));
         }
         if self.kind != SettingKind::Choice && !self.choices.is_empty() {
@@ -264,9 +277,12 @@ impl SettingDef {
                     return Err(format!("settings \"{id}\": unit is at most 12 characters"));
                 }
             }
-            SettingKind::Text => {
+            SettingKind::Text | SettingKind::Secret => {
                 if self.max_len.is_some_and(|n| n == 0 || n > MAX_TEXT) {
                     return Err(format!("settings \"{id}\": max_len is 1 to {MAX_TEXT}"));
+                }
+                if self.kind == SettingKind::Secret && self.default.is_some() {
+                    return Err(format!("settings \"{id}\": a secret has no default"));
                 }
             }
             SettingKind::Choice => {
@@ -408,6 +424,21 @@ mod tests {
             "id = \"p\"\nkind = \"toggle\"\nname = \"P\"\nsecret = true"
         )
         .is_err());
+    }
+
+    #[test]
+    fn secrets_are_one_line_without_a_default() {
+        let key = def("id = \"key\"\nkind = \"secret\"\nname = \"API key\"\nmax_len = 64");
+        assert!(key.validate().is_ok());
+        assert_eq!(key.default_value(), json!(""));
+        assert!(key.check(&json!("abc123")).is_ok());
+        assert!(key.check(&json!("a\nb")).is_err());
+        assert!(key.check(&json!(1)).is_err());
+        assert!(
+            def("id = \"key\"\nkind = \"secret\"\nname = \"K\"\ndefault = \"x\"")
+                .validate()
+                .is_err()
+        );
     }
 
     #[test]

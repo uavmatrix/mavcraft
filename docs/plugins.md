@@ -78,7 +78,7 @@ in the app data folder) and drops them when the plugin is removed.
 ```toml
 [[settings]]
 id = "port"                    # lower case, digits and -; the key you read
-kind = "number"                # toggle, number, text, choice
+kind = "number"                # toggle, number, text, secret, choice
 name = "Port"                  # 1 to 60 characters
 help = "On 127.0.0.1 only."    # optional, at most 200 characters
 default = 8749                 # optional: off, min or 0, "" and the first choice
@@ -92,6 +92,11 @@ id = "note"
 kind = "text"
 name = "Call sign"
 max_len = 40                   # text: default 200, at most 1000; one line
+
+[[settings]]
+id = "api-key"
+kind = "secret"                # an API key or token: a password field, no default
+name = "API key"
 
 [[settings]]
 id = "mode"
@@ -108,9 +113,16 @@ At most 32 settings, 16 choices each. A UI plugin reads them with
 `mc.settings.get()` and hears of changes with `mc.on("settings", ...)`; a
 full-access program with `settings.get` and the `settings` notification
 (see [The protocol](#the-protocol)). No permission is needed: they are the
-plugin's own. A setting is never a secret: it is shown on the page and kept
-in a plain file. `[[adds]]` and `[[commands]]` may link to them with
-`open = "settings"`.
+plugin's own. Other settings are shown on the page and kept in a plain file;
+a `secret` is kept in the system keychain instead, shown only as "Set" with
+Change and Remove, never written to the settings file, and deleted from the
+keychain when the plugin is removed (also one an earlier version stored
+and a later one dropped). Where the computer has no keychain, the value is
+kept until MavCraft closes and the page says so. The plugin itself gets the
+value (`settings.get`), and only the page that started the SDK does: the
+broker sends settings over a channel it handed that page alone, and a frame
+that shows another page gets nothing more. `[[adds]]` and `[[commands]]` may
+link to them with `open = "settings"`.
 
 ### What it adds
 
@@ -171,7 +183,10 @@ to them. An update that adds one asks again.
 | `gadget` | add gadgets and keep their settings with the layout | low |
 | `notify` | show short pop-ups with its name (6 a minute) | low |
 | `storage` | keep one JSON object (256 KB) | low |
-| `net` | GET https URLs on the domains in `[net]`, through MavCraft | medium |
+| `map.layer` | draw its own GeoJSON on its live `[[map_layers]]` (`live = true`) on every map, with a card on click (ui plugins) | low |
+| `plan.check` | read the plan in the Plan view and add findings to its airspace check (ui plugins) | low |
+| `preflight.item` | add one automatic item to the Preflight checklist (ui plugins) | low |
+| `net` | GET https URLs on the domains in `[net]`, through MavCraft (answers up to 8 MB) | medium |
 | `service` | run a page with no window (`service = "service.html"`) while the plugin is on, in the main window: it can watch telemetry and answer the plugin's commands without a gadget shown | medium |
 | `params.propose` | read the shown vehicle's parameters and propose new values: the pilot gets a card, Review puts them into Parameters as unsaved edits marked with the plugin's name, and only Write sends them | medium |
 | `mission.propose` | read the plan and propose a mission: Review puts it into Plan as unsaved edits; only Write sends it | medium |
@@ -326,6 +341,11 @@ name = "Club zones"
 file = "layers/zones.geojson"  # GeoJSON (simplestyle: stroke, stroke-width, fill, fill-opacity, marker-color; name/title as tooltip)
 opacity = 0.9                  # 0.05 to 1
 on = true                      # shown when first turned on
+
+[[map_layers]]                 # live: the plugin draws it with mc.map.set (permission map.layer, ui plugins)
+id = "notams"
+name = "NOTAMs"
+live = true                    # no file or tiles
 
 [[map_layers]]
 id = "sea-chart"
@@ -775,6 +795,27 @@ await mc.params.propose({ RTL_ALT: 3000 }, "Higher return over the trees"); // {
 // Proposals come from plugins in the main window; a pop-out frame is refused.
 const plan = await mc.mission.get(); // [{ command, frame, lat, lon, alt, params }], without home
 await mc.mission.propose([{ command: 22, lat: 59.91, lon: 10.75, alt: 20 }, { command: 16, lat: 59.92, lon: 10.75, alt: 30 }], "Survey start");
+
+// map.layer: draw on a live [[map_layers]] entry, on the 2D, 3D and pop-out maps alike.
+// properties: name, description (the card on click), stroke, stroke-width,
+// stroke-dasharray, fill, fill-opacity. Each set replaces the layer; 2 MB at most.
+await mc.map.set("notams", { type: "FeatureCollection", features: [/* ... */] });
+await mc.map.clear("notams");
+
+// plan.check: the plan now and after each edit (debounced), with the route
+// as flown: path [{ t, lat, lon, amsl, agl }], start (ms), duration (s).
+mc.on("plan", async (plan) => {
+  if (!plan) return;
+  // levels block | caution | info; at most 50; shown in Plan's airspace check,
+  // and a block makes Write warn (never refuse).
+  const r = await mc.plan.report(plan.key, [{ level: "block", text: "R-102 active 10:00-12:00", at: { lat: 59.9, lon: 10.7 } }]);
+  // r.current is false when the plan changed meanwhile: a new "plan" event follows.
+});
+await mc.plan.watch();
+
+// preflight.item: one automatic row, named after the plugin. "bad" counts as not passed.
+await mc.preflight.set({ level: "ok", value: "Nothing on the route", detail: "Updated 10:02" });
+await mc.preflight.set(null); // remove it
 ```
 
 Telemetry fields: `lat lon alt_rel alt_msl has_position heading groundspeed
