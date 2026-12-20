@@ -7,16 +7,22 @@
 //! A page that dies again and again right after loading is not reloaded
 //! forever: at most [`MAX_RELOADS`] in [`RELOAD_WINDOW`] per window.
 
+#[cfg(any(target_os = "linux", windows, test))]
 use std::time::{Duration, Instant};
 
 /// Most reloads of one window within [`RELOAD_WINDOW`].
+#[cfg(any(target_os = "linux", windows, test))]
 pub const MAX_RELOADS: usize = 3;
+#[cfg(any(target_os = "linux", windows, test))]
 pub const RELOAD_WINDOW: Duration = Duration::from_secs(60);
 
 /// The times a window was reloaded after its web process died.
+/// (Only where [`watch`] does something: macOS reloads by itself.)
+#[cfg(any(target_os = "linux", windows, test))]
 #[derive(Default)]
 pub struct Reloads(Vec<Instant>);
 
+#[cfg(any(target_os = "linux", windows, test))]
 impl Reloads {
     /// Whether to reload now; notes the reload if so.
     pub fn allow(&mut self, now: Instant) -> bool {
@@ -39,6 +45,7 @@ pub fn plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
 #[cfg(target_os = "linux")]
 fn watch<R: tauri::Runtime>(webview: tauri::Webview<R>) {
     let label = webview.label().to_string();
+    let app = tauri::Manager::app_handle(&webview).clone();
     let _ = webview.with_webview(move |w| {
         use std::sync::Mutex;
         use webkit2gtk::{WebProcessTerminationReason, WebViewExt};
@@ -47,6 +54,8 @@ fn watch<R: tauri::Runtime>(webview: tauri::Webview<R>) {
             if reason == WebProcessTerminationReason::TerminatedByApi {
                 return;
             }
+            // Its streams and recordings had only this page: stop them, reloaded or not.
+            crate::page_gone(&app, &label);
             if reloads.lock().unwrap().allow(Instant::now()) {
                 log::error!(
                     "window {label}: web process ended ({reason:?}), loading the page again"
@@ -64,6 +73,7 @@ fn watch<R: tauri::Runtime>(webview: tauri::Webview<R>) {
 #[cfg(windows)]
 fn watch<R: tauri::Runtime>(webview: tauri::Webview<R>) {
     let label = webview.label().to_string();
+    let app = tauri::Manager::app_handle(&webview).clone();
     let _ = webview.with_webview(move |w| {
         use std::sync::Mutex;
         use webview2_com::Microsoft::Web::WebView2::Win32::{
@@ -88,6 +98,8 @@ fn watch<R: tauri::Runtime>(webview: tauri::Webview<R>) {
                         log::error!("window {label}: web process failed ({})", kind.0);
                         return Ok(());
                     }
+                    // Its streams and recordings had only this page: stop them, reloaded or not.
+                    crate::page_gone(&app, &label);
                     if reloads.lock().unwrap().allow(Instant::now()) {
                         log::error!("window {label}: web process ended, loading the page again");
                         if let Some(s) = sender {

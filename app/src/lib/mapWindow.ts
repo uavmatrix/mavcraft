@@ -41,11 +41,11 @@ export const detachMap = mainOnly("detachMap", detachMapHere);
 async function detachMapHere() {
   const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
   const open = await WebviewWindow.getByLabel(MAP_LABEL);
-  if (open) {
-    useApp.getState().set({ mapDetached: true });
-    return void (await open.setFocus());
-  }
-  const w = new WebviewWindow(MAP_LABEL, {
+  // Open and known here: bring it forward. Open but not known (this page was
+  // loaded again after its web process died): take it back on below.
+  if (open && useApp.getState().mapDetached) return void (await open.setFocus());
+  if (open) void open.setFocus();
+  const w = open ?? new WebviewWindow(MAP_LABEL, {
     url: `index.html${MAP_HASH}`,
     title: windowTitle(i18n.t("map.window.title")),
     width: 1280,
