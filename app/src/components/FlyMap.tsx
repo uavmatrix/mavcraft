@@ -26,7 +26,7 @@ import { fitFleet, fleetLive, useFleet, useFleetShown } from "../lib/fleet";
 import { backdropOf, warmKey, warmTilesFor, type WarmTile } from "../lib/tileWarm";
 import { activeClick, activeMenu, fleetLayer } from "./fleetLayer";
 import { vehicleLabelLayer } from "./vehicleLabelLayer";
-import { windLayer } from "./windLayer";
+import { noGpsNoteBox, windLayer } from "./windLayer";
 import { isStale, telemetryAge } from "../lib/staleness";
 import { ACTIVE_COLOR, activeVehicleColor } from "../lib/fleet";
 import { wrap180 } from "../lib/angles";
@@ -228,7 +228,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     // Plan shows the other vehicles too, without moving the view.
     const fleet = fleetLayer(map, () => setFollow(true), restore ? { fitted: restore.fleetFitted } : area ? { fitted: true } : undefined, { still: editable });
     const labels = editable ? null : vehicleLabelLayer(map, () => (shown ? vehicle.getLatLng() : null));
-    const wind = editable ? null : windLayer(map, () => (shown ? vehicle.getLatLng() : null), () => labels?.activeBox() ?? null);
+    const wind = editable ? null : windLayer(map, () => (shown ? vehicle.getLatLng() : null), () => [labels?.activeBox() ?? null, noGpsNoteBox(vehicle.getElement())]);
     // Plan too: the same right-click menu, measuring and points of interest as Fly.
     const tools = mapToolsLayer(map, (menu) => useMapTools.getState().set({ menu }));
     const overlays = overlayLayer(map, editable);
