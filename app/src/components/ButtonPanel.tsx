@@ -104,7 +104,7 @@ import { AUX_FUNCTIONS } from "../lib/apFunctions";
 import { DANGER_MODES } from "../lib/safety";
 import { auxName, auxOptions, isFlightCritical, PWM_MAX, PWM_MIN, RELAY_COUNT, SERVO_COUNT, servoFunctionName } from "../lib/outputs";
 import { useApp, type GadgetCfg } from "../lib/store";
-import { fmtAlt, fmtUnit, fromDisplay, toDisplay, unitOf } from "../lib/units";
+import { fmtAlt, fmtUnit, fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
 import { MAX_SPEED, speedLabelKey, validSpeed } from "../lib/speed";
 import { MenuBox, Item, Sep, MoveItems, type MoveTo } from "./GadgetMenu";
 import { SlideToConfirm } from "./SlideToConfirm";
@@ -1413,6 +1413,8 @@ export function bindTo(b: ActionButton): ActionButton {
 
 function ActionParams({ a, ctx, onChange }: { a: ButtonAction; ctx: ButtonCtx; onChange: (a: ButtonAction) => void }) {
   const { t } = useTranslation();
+  // Heights and speeds are typed in the user's units: re-render (and remount the boxes) when they change.
+  useUnits((u) => `${u.alt} ${u.speed}`);
   const p = ctx.profile;
   switch (a.type) {
     case "takeoff":
@@ -1420,10 +1422,11 @@ function ActionParams({ a, ctx, onChange }: { a: ButtonAction; ctx: ButtonCtx; o
         <Field label={t("gadget.btn.alt", { unit: unitOf("alt") })}>
           {/* Shown and typed in the user's height unit; kept in metres (1 to 1000 m). */}
           <input
+            key={unitOf("alt")}
             className="input h-7 num w-24"
             type="number"
             min={+toDisplay("alt", 1).toFixed(1)}
-            max={+toDisplay("alt", 1000).toFixed(0)}
+            max={+toDisplay("alt", 1000).toFixed(1)}
             defaultValue={+toDisplay("alt", a.alt).toFixed(1)}
             onBlur={(e) => {
               const v = fromDisplay("alt", Number(e.target.value));
@@ -1437,6 +1440,7 @@ function ActionParams({ a, ctx, onChange }: { a: ButtonAction; ctx: ButtonCtx; o
       return (
         <Field label={t("gadget.btn.speed", { unit: unitOf("speed") })}>
           <input
+            key={unitOf("speed")}
             className="input h-7 num w-24"
             type="number"
             min={0.1}

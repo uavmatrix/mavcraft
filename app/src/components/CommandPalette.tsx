@@ -67,7 +67,7 @@ import { mapCommand } from "../lib/mapTools";
 import { commandDef } from "../lib/missionCommands";
 import { isNavWithPosition } from "../lib/mission";
 import { loadPx4Meta, unitLabel, usePx4Meta, type ParamMeta } from "../lib/px4";
-import { fmtAlt, fmtUnit, fromDisplay, toDisplay, unitOf } from "../lib/units";
+import { fmtAlt, fmtUnit, fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
 import { speedNow } from "../lib/speed";
 import { changeSpeed, openSpeed } from "../lib/speedControl";
 import { SETTINGS_INDEX, revealSetting } from "../lib/settingsIndex";
@@ -162,7 +162,9 @@ function Palette() {
   // ---------------------------------------------------------------- items
   // Plugin commands and pages follow installs, updates and on/off while the palette is open.
   const plugins = usePlugins((p) => p.state);
-  const items = useMemo(() => buildItems(t, s.demo, modes, s.params, s.settings, s.mission, meta), [t, s.demo, modes, s.params, s.settings, s.mission, meta, plugins]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Labels name heights in the altitude unit: rebuild when it changes.
+  const altUnit = useUnits((u) => u.alt);
+  const items = useMemo(() => buildItems(t, s.demo, modes, s.params, s.settings, s.mission, meta), [t, s.demo, modes, s.params, s.settings, s.mission, meta, plugins, altUnit]); // eslint-disable-line react-hooks/exhaustive-deps
   const byId = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
 
   const cmd = useMemo(
