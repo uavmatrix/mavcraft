@@ -315,11 +315,22 @@ export function playMediaStream(stream: MediaStream, onState: (s: AudioState, de
   };
 }
 
-/** The microphone that belongs to capture device `videoId` (same hardware group), if it has one. */
-export async function micOf(videoId: string): Promise<string | null> {
-  const devs = await navigator.mediaDevices.enumerateDevices();
+/**
+ * The microphone that belongs to capture device `videoId` (same hardware
+ * group), if it has one. The web engine lists microphones without their ids
+ * and groups until the app may use a microphone (the capture device itself
+ * only asked for the camera), so it asks once for that first.
+ */
+export async function micOf(videoId: string, md: Pick<MediaDevices, "enumerateDevices" | "getUserMedia"> = navigator.mediaDevices): Promise<string | null> {
+  let devs = await md.enumerateDevices();
   const cam = devs.find((d) => d.kind === "videoinput" && d.deviceId === videoId);
   if (!cam?.groupId) return null;
+  if (devs.some((d) => d.kind === "audioinput" && !d.deviceId)) {
+    // Ask for microphone use, so the list names them; the stream itself isn't needed.
+    const s = await md.getUserMedia({ audio: true });
+    s.getTracks().forEach((tr) => tr.stop());
+    devs = await md.enumerateDevices();
+  }
   return devs.find((d) => d.kind === "audioinput" && d.groupId === cam.groupId && d.deviceId)?.deviceId ?? null;
 }
 
