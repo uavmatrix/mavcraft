@@ -22,6 +22,12 @@ pub const INDEX_URL: &str =
     "https://github.com/uavmatrix/mavcraft-plugins/releases/download/index/index-v2.json";
 pub const SIG_URL: &str =
     "https://github.com/uavmatrix/mavcraft-plugins/releases/download/index/index-v2.json.sig";
+/// The older list, tried when `index-v2.json` can't be had (it holds only
+/// entries every MavCraft can read, and the same block list).
+pub const LEGACY_INDEX_URL: &str =
+    "https://github.com/uavmatrix/mavcraft-plugins/releases/download/index/index.json";
+pub const LEGACY_SIG_URL: &str =
+    "https://github.com/uavmatrix/mavcraft-plugins/releases/download/index/index.json.sig";
 
 /// The registry's public keys (base64 of the 32-byte Ed25519 key). More than
 /// one so the key can be rotated without breaking older MavCraft versions.

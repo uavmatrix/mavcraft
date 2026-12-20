@@ -284,16 +284,25 @@ fn keys() -> Vec<String> {
     k
 }
 
-fn index_urls() -> (String, String) {
+/// The lists to try, in order: the full one, then the older one (so a
+/// registry that hasn't published the full one yet still gives a list and
+/// its block list).
+fn index_urls() -> Vec<(String, String)> {
     if cfg!(debug_assertions) {
         if let Ok(u) = std::env::var("MAVCRAFT_PLUGIN_INDEX") {
-            return (u.clone(), format!("{u}.sig"));
+            return vec![(u.clone(), format!("{u}.sig"))];
         }
     }
-    (
-        registry::INDEX_URL.to_string(),
-        registry::SIG_URL.to_string(),
-    )
+    vec![
+        (
+            registry::INDEX_URL.to_string(),
+            registry::SIG_URL.to_string(),
+        ),
+        (
+            registry::LEGACY_INDEX_URL.to_string(),
+            registry::LEGACY_SIG_URL.to_string(),
+        ),
+    ]
 }
 
 fn http(agent: &str, timeout: Duration) -> ureq::Agent {
@@ -346,17 +355,26 @@ fn load_index(h: &Host) -> CachedIndex {
     let keys = keys();
     let key_refs: Vec<&str> = keys.iter().map(String::as_str).collect();
     let root = h.store.lock().unwrap().root().to_path_buf();
-    let (iurl, surl) = index_urls();
     let agent = http(&h.agent, Duration::from_secs(20));
-    let fresh = get_bytes(&agent, &iurl, registry::MAX_INDEX_BYTES as u64).and_then(|data| {
-        let sig = get_bytes(&agent, &surl, 4096)?;
-        let sig = String::from_utf8_lossy(&sig).to_string();
-        let idx = Index::parse_signed(&data, &sig, &key_refs).map_err(|e| e.to_string())?;
-        let _ = std::fs::create_dir_all(&root);
-        let _ = std::fs::write(root.join("index.json"), &data);
-        let _ = std::fs::write(root.join("index.json.sig"), sig.as_bytes());
-        Ok(idx)
-    });
+    let fetch = |iurl: &str, surl: &str| {
+        get_bytes(&agent, iurl, registry::MAX_INDEX_BYTES as u64).and_then(|data| {
+            let sig = get_bytes(&agent, surl, 4096)?;
+            let sig = String::from_utf8_lossy(&sig).to_string();
+            let idx = Index::parse_signed(&data, &sig, &key_refs).map_err(|e| e.to_string())?;
+            let _ = std::fs::create_dir_all(&root);
+            let _ = std::fs::write(root.join("index.json"), &data);
+            let _ = std::fs::write(root.join("index.json.sig"), sig.as_bytes());
+            Ok(idx)
+        })
+    };
+    let mut fresh = Err("no list".to_string());
+    for (iurl, surl) in index_urls() {
+        fresh = fetch(&iurl, &surl);
+        match &fresh {
+            Ok(_) => break,
+            Err(e) => log::info!("plugins: registry list {iurl}: {e}"),
+        }
+    }
     match fresh {
         Ok(index) => CachedIndex {
             index,
