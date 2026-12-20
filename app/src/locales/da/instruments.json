@@ -72,7 +72,7 @@
     "cog": "Markør for kurs over grund",
     "wind": "Vindpil",
     "hsi": "HSI: kurs og afvigelsesbjælke",
-    "dot": "Meter fra kurs pr. prik",
+    "dot": "Afvigelse fra kurs pr. prik ({{unit}})",
     "utc": "UTC i stedet for lokal tid",
     "seconds": "Sekundviser",
     "timer": "Flyvetimer",

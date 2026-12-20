@@ -72,7 +72,7 @@
     "cog": "Course over ground marker",
     "wind": "Wind arrow",
     "hsi": "HSI: course at deviation bar",
-    "dot": "Metro na lihis sa track bawat tuldok",
+    "dot": "Lihis sa track bawat tuldok ({{unit}})",
     "utc": "UTC sa halip na local time",
     "seconds": "Segundong karayom",
     "timer": "Flight timer",

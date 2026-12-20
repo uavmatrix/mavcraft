@@ -72,7 +72,7 @@
     "cog": "Marcatore rotta sul suolo",
     "wind": "Freccia del vento",
     "hsi": "HSI: barra di rotta e deviazione",
-    "dot": "Metri fuori rotta per punto",
+    "dot": "Fuori rotta per punto ({{unit}})",
     "utc": "UTC invece dell'ora locale",
     "seconds": "Lancetta dei secondi",
     "timer": "Timer di volo",

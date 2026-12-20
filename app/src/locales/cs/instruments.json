@@ -72,7 +72,7 @@
     "cog": "Značka směru nad zemí",
     "wind": "Šipka větru",
     "hsi": "HSI: kurs a odchylka",
-    "dot": "Metrů mimo trať na tečku",
+    "dot": "Odchylka od trati na tečku ({{unit}})",
     "utc": "UTC místo místního času",
     "seconds": "Ručička sekund",
     "timer": "Letový časovač",

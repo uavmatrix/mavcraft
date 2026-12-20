@@ -72,7 +72,7 @@
     "cog": "Penanda course over ground",
     "wind": "Panah angin",
     "hsi": "HSI: bilah jalur dan simpangan",
-    "dot": "Meter simpangan per titik",
+    "dot": "Simpangan lintasan per titik ({{unit}})",
     "utc": "UTC, bukan waktu lokal",
     "seconds": "Jarum detik",
     "timer": "Pengatur waktu penerbangan",

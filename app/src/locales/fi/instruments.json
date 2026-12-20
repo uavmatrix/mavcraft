@@ -72,7 +72,7 @@
     "cog": "Maanopeussuunnan merkki",
     "wind": "Tuulinuoli",
     "hsi": "HSI: kurssi ja poikkeamapalkki",
-    "dot": "Metriä radalta pistettä kohti",
+    "dot": "Poikkeama radalta pistettä kohti ({{unit}})",
     "utc": "UTC paikallisajan sijaan",
     "seconds": "Sekuntiosoitin",
     "timer": "Lentoajastin",

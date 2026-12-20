@@ -72,7 +72,7 @@
     "cog": "Marcador de rumbo sobre el suelo",
     "wind": "Flecha de viento",
     "hsi": "HSI: rumbo y barra de desviación",
-    "dot": "Metros fuera de rumbo por punto",
+    "dot": "Desvío de rumbo por punto ({{unit}})",
     "utc": "UTC en lugar de hora local",
     "seconds": "Aguja de segundos",
     "timer": "Cronómetro de vuelo",

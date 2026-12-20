@@ -72,7 +72,7 @@
     "cog": "Course over ground marker",
     "wind": "Wind arrow",
     "hsi": "HSI: course and deviation bar",
-    "dot": "Metres off track per dot",
+    "dot": "Off track per dot ({{unit}})",
     "utc": "UTC instead of local time",
     "seconds": "Seconds hand",
     "timer": "Flight timer",

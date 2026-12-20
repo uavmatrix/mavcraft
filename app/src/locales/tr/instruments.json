@@ -72,7 +72,7 @@
     "cog": "Yere göre rota işaretçisi",
     "wind": "Rüzgâr oku",
     "hsi": "HSI: rota ve sapma çubuğu",
-    "dot": "Nokta başına rotadan sapma (metre)",
+    "dot": "Nokta başına rotadan sapma ({{unit}})",
     "utc": "Yerel saat yerine UTC",
     "seconds": "Saniye ibresi",
     "timer": "Uçuş zamanlayıcısı",
