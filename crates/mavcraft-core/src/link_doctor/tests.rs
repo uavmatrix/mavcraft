@@ -648,3 +648,14 @@ fn tcp_and_udp_send_links_are_held() {
     assert!(u.held_by("udpout:10.0.0.2:14550"));
     assert!(!u.held_by("udpin:0.0.0.0:14550"));
 }
+
+#[test]
+fn udp_port_unreachable_is_refused_on_every_os() {
+    use std::io::ErrorKind;
+    // Linux/macOS.
+    assert!(nothing_listens(ErrorKind::ConnectionRefused));
+    // Windows reports ICMP port unreachable as WSAECONNRESET.
+    assert!(nothing_listens(ErrorKind::ConnectionReset));
+    assert!(!nothing_listens(ErrorKind::WouldBlock));
+    assert!(!nothing_listens(ErrorKind::TimedOut));
+}
