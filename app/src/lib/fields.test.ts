@@ -72,13 +72,18 @@ describe("raw MAVLink fields", () => {
 
 describe("scale ends in other units", () => {
   it("round out to a round number", () => {
-    expect(roundEnd(1968.5)).toBe(2000);
-    expect(roundEnd(-1968.5)).toBe(-2000);
-    expect(roundEnd(492.1)).toBe(500);
-    expect(roundEnd(77.75)).toBe(80);
-    expect(roundEnd(144)).toBe(150);
-    expect(roundEnd(100.0000001)).toBe(100);
-    expect(roundEnd(0)).toBe(0);
+    expect(roundEnd(1968.5, "max")).toBe(2000);
+    expect(roundEnd(-1968.5, "min")).toBe(-2000);
+    expect(roundEnd(492.1, "max")).toBe(500);
+    expect(roundEnd(77.75, "max")).toBe(80);
+    expect(roundEnd(144, "max")).toBe(150);
+    expect(roundEnd(100.0000001, "max")).toBe(100);
+    expect(roundEnd(0, "min")).toBe(0);
+    // Bottom ends go down, so the scale only grows: 0 °C = 32 °F starts at 30, 14 °F at 12.
+    expect(roundEnd(32, "min")).toBe(30);
+    expect(roundEnd(14, "min")).toBe(12);
+    expect(roundEnd(-4, "max")).toBe(-4);
+    expect(roundEnd(-4.4, "max")).toBe(-4);
   });
 
   it("give a climb gauge in ft/min a ±2000 scale, and leave metric as set", () => {
@@ -87,6 +92,10 @@ describe("scale ends in other units", () => {
       const f = field("climb");
       expect([f.min, f.max, f.unit]).toEqual([-2000, 2000, "ft/min"]);
       expect(field("alt_rel").max).toBe(500);
+      // Fahrenheit: the bottom never moves up past the converted one.
+      const bt = field("battery_temp");
+      expect(bt.unit).toBe("°F");
+      expect(bt.min).toBeLessThanOrEqual(14);
     } finally {
       useUnits.setState(UNIT_PRESETS.metric);
     }
