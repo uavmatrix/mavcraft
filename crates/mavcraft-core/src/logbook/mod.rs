@@ -443,6 +443,7 @@ impl Data {
             .flights
             .partition_point(|g| g.takeoff_ms <= f.takeoff_ms);
         self.flights.insert(at, f);
+        self.recompute_parts(&who.key);
         Some(id)
     }
 
@@ -467,9 +468,42 @@ impl Data {
         }
     }
 
+    /// The aircraft's totals at each of its records' time: what it had
+    /// before the logbook plus its flights that took off by then. Worked out
+    /// again whenever flights or records change, so a flight added or
+    /// deleted afterwards (dated back), a record's date edited or the
+    /// totals from before the logbook changed don't leave a record (and the
+    /// part interval it restarts) at stale totals.
+    fn restamp_records(&mut self, key: &str) {
+        let (base_n, base_s) = self
+            .aircraft
+            .get(key)
+            .map_or((0, 0.0), |a| (a.base_flights, a.base_air_s));
+        let flights: Vec<(i64, f64)> = self
+            .flights
+            .iter()
+            .filter(|f| f.aircraft == key && !f.simulated)
+            .map(|f| (f.takeoff_ms, f.air_s))
+            .collect();
+        for r in self.records.iter_mut().filter(|r| r.aircraft == key) {
+            let before = flights.iter().filter(|(t, _)| *t <= r.ms);
+            r.flights = base_n + before.clone().count() as u32;
+            r.air_s = base_s + before.map(|(_, s)| s).sum::<f64>();
+        }
+    }
+
+    /// Restamp records and parts of every aircraft (after flights change).
+    fn recompute_all(&mut self) {
+        let keys: Vec<String> = self.aircraft.keys().cloned().collect();
+        for k in keys {
+            self.recompute_parts(&k);
+        }
+    }
+
     /// Each part's last service: its latest service, replacement, repair or
     /// rectification record (not before it was fitted), else its fitting.
     fn recompute_parts(&mut self, key: &str) {
+        self.restamp_records(key);
         let Some(a) = self.aircraft.get_mut(key) else {
             return;
         };
@@ -585,6 +619,7 @@ impl Data {
                     }
                     self.flights.sort_by_key(|f| f.takeoff_ms);
                 }
+                self.recompute_all();
             }
             Op::DeleteFlight { id } => {
                 let before = self.flights.len();
@@ -592,6 +627,7 @@ impl Data {
                 if self.flights.len() == before {
                     return Err("no such flight".into());
                 }
+                self.recompute_all();
             }
             Op::SaveAircraft { mut aircraft } => {
                 if aircraft.key.is_empty() {
@@ -679,13 +715,13 @@ impl Data {
                 {
                     return Err("no such part".into());
                 }
-                let key = record.aircraft.clone();
                 match self.records.iter_mut().find(|r| r.id == record.id) {
                     Some(r) => *r = record,
                     None => self.records.push(record),
                 }
                 self.records.sort_by_key(|r| r.ms);
-                self.recompute_parts(&key);
+                // All aircraft: an edited record may have moved to another one.
+                self.recompute_all();
             }
             Op::DeleteRecord { id } => {
                 let i = self
@@ -735,7 +771,12 @@ impl Book {
         };
         match std::fs::read(&path) {
             Ok(bytes) => match serde_json::from_slice::<Data>(&bytes) {
-                Ok(d) => b.data = d,
+                Ok(mut d) => {
+                    // Files from before records were restamped on every
+                    // change may hold stale totals.
+                    d.recompute_all();
+                    b.data = d;
+                }
                 Err(e) => {
                     let aside = path.with_extension(format!("json.bad-{now_ms}"));
                     match std::fs::rename(&path, &aside) {
@@ -1032,6 +1073,63 @@ mod tests {
     }
 
     #[test]
+    fn records_follow_flights_dated_back_deleted_or_moved() {
+        let mut d = Data::default();
+        d.add_flight(&who("fc:abc"), draft(1_000_000, 3600.0))
+            .unwrap();
+        let mut a = d.aircraft["fc:abc"].clone();
+        a.parts.push(Part {
+            name: "Motor".into(),
+            kind: "motor".into(),
+            every_hours: Some(50.0),
+            ..Default::default()
+        });
+        d.apply(Op::SaveAircraft { aircraft: a }, 1).unwrap();
+        let motor = d.aircraft["fc:abc"].parts[1].id.clone();
+        let r = Record {
+            aircraft: "fc:abc".into(),
+            part: motor,
+            ms: 5_000_000,
+            action: "service".into(),
+            ..Default::default()
+        };
+        d.apply(Op::SaveRecord { record: r }, 6_000_000).unwrap();
+        assert_eq!((d.records[0].flights, d.records[0].air_s), (1, 3600.0));
+
+        // A flight typed in afterwards, before the service: the service
+        // happened at 2 flights, so the motor's interval starts there.
+        let f = Flight {
+            aircraft: "fc:abc".into(),
+            takeoff_ms: 2_000_000,
+            landing_ms: 2_600_000,
+            ..Default::default()
+        };
+        d.apply(Op::SaveFlight { flight: f }, 7_000_000).unwrap();
+        assert_eq!((d.records[0].flights, d.records[0].air_s), (2, 4200.0));
+        let p = &d.aircraft["fc:abc"].parts[1];
+        assert_eq!((p.since_flights, p.since_air_s), (2, 4200.0));
+
+        // Deleting it again puts the record back.
+        let id = d.flights.iter().find(|f| f.manual).unwrap().id.clone();
+        d.apply(Op::DeleteFlight { id }, 8_000_000).unwrap();
+        assert_eq!((d.records[0].flights, d.records[0].air_s), (1, 3600.0));
+
+        // Hours from before the logbook count at the record too.
+        let mut a = d.aircraft["fc:abc"].clone();
+        a.base_flights = 10;
+        a.base_air_s = 36_000.0;
+        d.apply(Op::SaveAircraft { aircraft: a }, 9_000_000)
+            .unwrap();
+        assert_eq!((d.records[0].flights, d.records[0].air_s), (11, 39_600.0));
+
+        // Moving the record's date before the first flight.
+        let mut r = d.records[0].clone();
+        r.ms = 500_000;
+        d.apply(Op::SaveRecord { record: r }, 9_500_000).unwrap();
+        assert_eq!((d.records[0].flights, d.records[0].air_s), (10, 36_000.0));
+    }
+
+    #[test]
     fn renaming_a_pilot_follows_their_flights_and_records() {
         let mut d = Data::default();
         d.apply(
@@ -1144,6 +1242,34 @@ mod tests {
         let bad = Book::open(path.clone(), 4);
         assert!(bad.error.is_some());
         assert!(dir.join("logbook.json.bad-4").exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_file_with_stale_record_totals_is_put_right_on_open() {
+        let dir =
+            std::env::temp_dir().join(format!("mavcraft-logbook-stale-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("logbook.json");
+        let mut d = Data::default();
+        d.add_flight(&who("fc:abc"), draft(1_000, 100.0));
+        d.add_flight(&who("fc:abc"), draft(500_000, 50.0));
+        d.records.push(Record {
+            id: "r-1".into(),
+            aircraft: "fc:abc".into(),
+            ms: 1_000_000,
+            action: "inspection".into(),
+            air_s: 100.0,
+            flights: 1,
+            ..Default::default()
+        });
+        std::fs::write(&path, serde_json::to_vec(&d).unwrap()).unwrap();
+        let b = Book::open(path, 1);
+        assert_eq!(
+            (b.data.records[0].flights, b.data.records[0].air_s),
+            (2, 150.0)
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 
