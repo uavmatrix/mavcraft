@@ -361,7 +361,7 @@ function FramePage() {
       <SectionTitle>{t("setup.pages.frame")}</SectionTitle>
       {unset && <p className="mx-3 mb-2 px-2.5 py-2 rounded border border-warn/40 bg-warn/10 text-[11.5px] text-fg leading-relaxed max-w-[560px]">{t("setup.frame.unset")}</p>}
       {setup.cls && (
-        <ParamSelect name={setup.cls.param} label={t("setup.frameClassLabel")} help={t("setup.rebootNeeded")} options={setup.cls.values.map((v) => ({ v, label: t(`setup.${setup.cls!.labels}.${v}`) }))} />
+        <ParamSelect name={setup.cls.param} label={t("setup.frameClassLabel")} help={setup.cls.live ? undefined : t("setup.rebootNeeded")} options={setup.cls.values.map((v) => ({ v, label: t(`setup.${setup.cls!.labels}.${v}`) }))} />
       )}
       {setup.type && (
         <ParamSelect name={setup.type.param} label={t("setup.frameTypeLabel")} help={t("setup.rebootNeeded")} options={setup.type.values.map((v) => ({ v, label: t(`setup.${setup.type!.labels}.${v}`) }))} />

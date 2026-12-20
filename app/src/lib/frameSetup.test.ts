@@ -10,7 +10,7 @@ describe("frameSetup", () => {
   it("gives rovers and boats their own FRAME_CLASS meanings and no motor diagram", () => {
     for (const c of ["rover", "boat"] as const) {
       const f = frameSetup(c, "no");
-      expect(f.cls).toEqual({ param: "FRAME_CLASS", values: [0, 1, 2, 3], labels: "roverFrameClass" });
+      expect(f.cls).toEqual({ param: "FRAME_CLASS", values: [0, 1, 2, 3], labels: "roverFrameClass", live: true });
       expect(f.diagram).toBe(false);
       expect(frameLayoutParams(f, { FRAME_CLASS: { value: 1 }, FRAME_TYPE: { value: 0 } })).toBeNull();
     }
@@ -27,5 +27,17 @@ describe("frameSetup", () => {
   it("uses FRAME_CONFIG on a sub", () => {
     expect(frameSetup("sub", "no").cls?.param).toBe("FRAME_CONFIG");
     expect(frameSetup("sub", "no").type).toBeNull();
+  });
+
+  it("says Reboot to apply only where ArduPilot needs one", () => {
+    // ArduRover swaps rover/boat/balance bot live; its FRAME_TYPE needs a reboot.
+    for (const c of ["rover", "boat"] as const) {
+      expect(frameSetup(c, "no").cls?.live).toBe(true);
+      expect(frameSetup(c, "no").type).not.toHaveProperty("live");
+    }
+    // Copter FRAME_CLASS, Sub FRAME_CONFIG and Q_FRAME_CLASS are @RebootRequired.
+    expect(frameSetup("copter", "no").cls?.live).toBeUndefined();
+    expect(frameSetup("sub", "no").cls?.live).toBeUndefined();
+    expect(frameSetup("plane", "yes").cls?.live).toBeUndefined();
   });
 });
