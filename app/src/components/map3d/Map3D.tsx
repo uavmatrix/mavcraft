@@ -265,6 +265,8 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
         tag = tagText(named ? { ...t, named } : t, t.sysid, silent);
       }
       scene.updateVehicle(t, icon, t ? tag : "");
+      // The trail the 2D map draws, flown before 3D opened too.
+      scene.syncTrail(live.trail, live.trailRev);
       // The other vehicles on Plan too, as on the 2D Plan map.
       if (fleetLive.rev !== lastFleet) {
         lastFleet = fleetLive.rev;
@@ -274,6 +276,8 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
           (v) => vehicleIconSvg(frameIcon(v.class, v.mav_type, v.vtol), vehicleColor(v.sysid), 32, app.settings.vehicleIconStyle),
           // No tags on Plan, as for the active vehicle and on the 2D Plan map.
           (v) => (editable ? "" : tagText(v, t?.sysid)),
+          fleetLive.trails,
+          (v) => vehicleColor(v.sysid),
         );
       }
       if (!editable) {
@@ -396,17 +400,6 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
     if (!adsbShow) sceneRef.current?.updateTraffic([], false, () => "");
   }, [adsbShow]);
 
-  // Trail starts over when the 2D trail does (a new link, a replay jump).
-  useEffect(() => {
-    let rev = live.trailRev;
-    const id = window.setInterval(() => {
-      if (live.trailRev !== rev) {
-        rev = live.trailRev;
-        sceneRef.current?.clearTrail();
-      }
-    }, 500);
-    return () => window.clearInterval(id);
-  }, []);
 
   // The mission: profile, building tops (when buildings are on), clearance.
   const turn = useRef(0);

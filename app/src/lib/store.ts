@@ -1,3 +1,4 @@
+import type { TrailPoint } from "./trailLine";
 import type { SoundInfo } from "./videoAudio";
 import type { GadgetLook } from "./gadgetLook";
 import type { GadgetGroup } from "./gadgetGroups";
@@ -32,7 +33,7 @@ export const vehicleSwitches = { n: 0 };
 export const live: {
   t: Telemetry | null;
   at: number;
-  trail: [number, number][];
+  trail: TrailPoint[];
   /** Bumped when `trail` is replaced (a replay jump), so the map redraws it. */
   trailRev: number;
   /** The whole track of a replayed log, drawn faintly under the trail. */

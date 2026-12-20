@@ -9,6 +9,7 @@ import { bearingDeg, distanceM } from "./geo";
 import { setFieldProfile } from "./fields";
 import { definePrefs } from "./prefs";
 import { prefs, type UnitPrefs } from "./units";
+import type { TrailPoint } from "./trailLine";
 
 /** MAV_TYPE values flown as a balloon or rocket. */
 export const MAV_TYPE_AIRSHIP = 7;
@@ -255,8 +256,8 @@ export function flightDrawing(v: FlightView | null, last: LastFlight | null, sho
 
 
 /** Points that frame the whole flight: the track so far, the prediction and you. */
-export function flightExtent(trail: [number, number][], d: FlightDrawing, you: { lat: number; lon: number } | null): [number, number][] {
-  const pts: [number, number][] = [...trail, ...d.path, ...(d.forecast?.path ?? []), ...d.events.map((e): [number, number] => [e.lat, e.lon])];
+export function flightExtent(trail: TrailPoint[], d: FlightDrawing, you: { lat: number; lon: number } | null): [number, number][] {
+  const pts: [number, number][] = [...trail.map((p): [number, number] => [p[0], p[1]]), ...d.path, ...(d.forecast?.path ?? []), ...d.events.map((e): [number, number] => [e.lat, e.lon])];
   if (d.target) pts.push([d.target.lat, d.target.lon]);
   if (you) pts.push([you.lat, you.lon]);
   return pts;

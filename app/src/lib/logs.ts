@@ -10,6 +10,7 @@ import { guardLinkChange } from "./safety";
 import { errorText } from "./actions";
 import { dropLinksForReplay, keepLinksForReplay, reopenAfterReplay, useSavedFleets } from "./savedFleets";
 import { live, useApp } from "./store";
+import type { TrailPoint } from "./trailLine";
 import { refreshLibrary } from "./logLibrary";
 
 export type OpKind =
@@ -327,7 +328,7 @@ async function afterSeek(posUs: number) {
   const r = useLogs.getState().replay;
   if (r) {
     const sec = (posUs - r.start_us) / 1e6;
-    live.trail = r.track.filter((p) => p[0] <= sec).map(([, lat, lon]) => [lat, lon]);
+    live.trail = r.track.filter((p) => p[0] <= sec).map(([, lat, lon]): TrailPoint => [lat, lon]);
     live.trailRev++;
   }
   const { core } = await import("./core");

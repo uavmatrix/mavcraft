@@ -65,6 +65,8 @@ import { placeLabels, type LabelBox } from "../../lib/vehicleLabel";
 import { dragMetres, drawHeight, frame } from "./terrainMath";
 import type { Vec3 } from "../../lib/synthView";
 import { blockAt, deliveryBlocks } from "../../lib/delivery";
+import type { TrailPoint } from "../../lib/trailLine";
+import { Trail3D } from "./trail3d";
 import { deliveryPinUrl } from "../deliveryMarker";
 
 export interface SceneOptions {
@@ -254,9 +256,11 @@ export class Scene3D {
   private vehicleIcon = "";
   private drop: Polyline;
   private trail: Polyline;
-  private trailPts: Cartesian3[] = [];
-  private trailLast: { lat: number; lon: number; alt: number } | null = null;
-  private fleetB = new Map<number, { b: Billboard; l: Label; icon: string; text: string }>();
+  private trailLine: Trail3D<Cartesian3>;
+  private trailRev = -1;
+  private trailHeightRev = -1;
+  /** Other vehicles: icon, tag and trail (as on the 2D map). */
+  private fleetB = new Map<number, { b: Billboard; l: Label; icon: string; text: string; line: Polyline; trail: Trail3D<Cartesian3>; heightRev: number; color: string }>();
   private trafficB = new Map<string, { b: Billboard; l: Label; icon: string }>();
   private home: Billboard;
   // Mission, as entities (changes only on edits).
@@ -314,6 +318,10 @@ export class Scene3D {
     this.labels = scene.primitives.add(new LabelCollection({ scene }));
     this.lines = scene.primitives.add(new PolylineCollection());
     this.trail = this.lines.add({ positions: [], width: 2, material: Material.fromType("Color", { color: ORANGE.withAlpha(0.8) }) });
+    this.trailLine = new Trail3D<Cartesian3>(
+      (p) => (this.trail.positions = p),
+      (lat, lon, alt) => this.pos(lat, lon, alt),
+    );
     this.drop = this.lines.add({ positions: [], width: 1, material: Material.fromType("Color", { color: ORANGE.withAlpha(0.7) }), show: false });
     this.home = this.bbs.add({ position: Cartesian3.ZERO, image: homePin(), show: false, disableDepthTestDistance: Number.POSITIVE_INFINITY, width: 26, height: 26 });
     this.vehicle = this.bbs.add({ position: Cartesian3.ZERO, show: false, width: 48, height: 48, disableDepthTestDistance: Number.POSITIVE_INFINITY, id: { veh: "active" } satisfies Picked });
@@ -475,8 +483,6 @@ export class Scene3D {
     if (prev.exaggeration !== s.exaggeration) {
       scene.verticalExaggeration = s.exaggeration;
       this.heightRev++;
-      this.trailPts = [];
-      this.trailLast = null;
       this.syncHome();
     }
     let problem: SourceProblem = null;
@@ -973,14 +979,6 @@ export class Scene3D {
         this.drop.positions = [at, this.pos(v.lat, v.lon, this.groundUnderVehicle)];
         this.drop.show = this.camera !== "pilot" && !this.opts.fpv;
       }
-      // Trail: a point every few metres.
-      const last = this.trailLast;
-      if (!last || Math.abs(last.lat - v.lat) + Math.abs(last.lon - v.lon) > 2e-5 || Math.abs(last.alt - v.alt) > 2) {
-        this.trailLast = { lat: v.lat, lon: v.lon, alt: v.alt };
-        this.trailPts.push(at);
-        if (this.trailPts.length > 4000) this.trailPts.splice(0, 500);
-        this.trail.positions = this.trailPts;
-      }
     }
     this.vehHome = t.has_home ? { lat: t.home_lat, lon: t.home_lon, alt: t.home_alt } : null;
     this.syncHome();
@@ -1076,14 +1074,36 @@ export class Scene3D {
     scene.requestRender();
   }
 
-  updateFleet(vs: FleetVehicle[], active: number | null, iconOf: (v: FleetVehicle) => string, labelOf: (v: FleetVehicle) => string) {
+  /**
+   * The active vehicle's trail: the points the 2D map draws (live.trail), so
+   * 3D shows the flight so far, also when it opens mid-flight or another
+   * vehicle becomes the active one. `rev` changes when the list is replaced.
+   */
+  syncTrail(points: readonly TrailPoint[], rev: number) {
+    const replaced = rev !== this.trailRev || this.trailHeightRev !== this.heightRev;
+    this.trailRev = rev;
+    this.trailHeightRev = this.heightRev;
+    if (this.trailLine.sync(points, replaced, performance.now())) this.widget.scene.requestRender();
+  }
+
+  updateFleet(
+    vs: FleetVehicle[],
+    active: number | null,
+    iconOf: (v: FleetVehicle) => string,
+    labelOf: (v: FleetVehicle) => string,
+    trails: Record<number, readonly TrailPoint[]> = {},
+    colorOf: (v: FleetVehicle) => string = () => "#38bdf8",
+  ) {
     const seen = new Set<number>();
     let changed = false;
     for (const v of vs) {
-      if (v.sysid === active || !v.has_position) continue;
+      if (v.sysid === active) continue;
+      // A vehicle without a position now keeps its trail (the points stay valid); only its icon and tag hide.
+      if (!v.has_position && !this.fleetB.has(v.sysid)) continue;
       seen.add(v.sysid);
       let e = this.fleetB.get(v.sysid);
       if (!e) {
+        const line = this.lines.add({ positions: [], width: 1.6 });
         e = {
           b: this.bbs.add({ position: Cartesian3.ZERO, width: 32, height: 32, disableDepthTestDistance: Number.POSITIVE_INFINITY, id: { veh: v.sysid } satisfies Picked }),
           l: this.labels.add({
@@ -1098,8 +1118,36 @@ export class Scene3D {
           }),
           icon: "",
           text: "",
+          line,
+          trail: new Trail3D<Cartesian3>(
+            (p) => (line.positions = p),
+            (lat, lon, alt) => this.pos(lat, lon, alt),
+          ),
+          heightRev: this.heightRev,
+          color: "",
         };
         this.fleetB.set(v.sysid, e);
+      }
+      // Its trail, in its colour, as on the 2D map.
+      const color = colorOf(v);
+      if (e.color !== color) {
+        e.color = color;
+        e.line.material = Material.fromType("Color", { color: Color.fromCssColorString(color).withAlpha(0.5) });
+        changed = true;
+      }
+      if (e.trail.sync(trails[v.sysid] ?? [], e.heightRev !== this.heightRev, performance.now())) changed = true;
+      e.heightRev = this.heightRev;
+      if (!v.has_position) {
+        if (e.b.show) {
+          e.b.show = false;
+          e.text = ""; // layoutTags hides an empty tag
+          changed = true;
+        }
+        continue;
+      }
+      if (!e.b.show) {
+        e.b.show = true;
+        changed = true;
       }
       const at = this.pos(v.lat, v.lon, v.alt_msl);
       const icon = iconOf(v);
@@ -1123,6 +1171,7 @@ export class Scene3D {
       if (seen.has(id)) continue;
       this.bbs.remove(e.b);
       this.labels.remove(e.l);
+      this.lines.remove(e.line);
       this.fleetB.delete(id);
       changed = true;
     }
@@ -1239,13 +1288,6 @@ export class Scene3D {
       this.labels.remove(e.l);
       this.trafficB.delete(id);
     }
-    this.widget.scene.requestRender();
-  }
-
-  clearTrail() {
-    this.trailPts = [];
-    this.trailLast = null;
-    this.trail.positions = [];
     this.widget.scene.requestRender();
   }
 
