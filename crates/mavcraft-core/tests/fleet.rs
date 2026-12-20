@@ -1563,27 +1563,27 @@ fn two_tcp_links_both_come_back_in_any_order() {
 fn a_link_closed_for_a_moment_comes_back_pinned_and_marked() {
     let (gcs, _events) = gcs();
     gcs.set_paired([1]);
-    gcs.connect(&udp(14946)).unwrap();
-    let _a = sim(14946, 1, 0);
+    gcs.connect(&udp(14981)).unwrap();
+    let _a = sim(14981, 1, 0);
     wait_until("vehicle 1", Duration::from_secs(5), || gcs.target().0 == 1);
-    let url = udp(14947).to_url();
+    let url = udp(14982).to_url();
     gcs.pin_link(&url, Some(5));
     gcs.mark_sim_link(&url);
-    gcs.add_link(&udp(14947)).unwrap();
+    gcs.add_link(&udp(14982)).unwrap();
     assert!(gcs.link_is_open(&url));
-    assert!(!gcs.link_is_open(&udp(14948).to_url()));
+    assert!(!gcs.link_is_open(&udp(14983).to_url()));
     let hold = gcs.link_hold(&url);
     assert_eq!(hold.pin, Some(5));
     assert!(hold.sim);
     gcs.remove_link(&url).unwrap();
     assert_eq!(gcs.link_pin(&url), None);
     assert!(!gcs.is_sim_link(&url));
-    gcs.reopen_held(&udp(14947), &hold).unwrap();
+    gcs.reopen_held(&udp(14982), &hold).unwrap();
     assert!(gcs.link_is_open(&url));
     assert_eq!(gcs.link_pin(&url), Some(5));
     assert!(gcs.is_sim_link(&url));
     // Its simulator joins by itself again, as a pinned link's vehicle does.
-    let _s = sim(14947, 5, 1);
+    let _s = sim(14982, 5, 1);
     wait_until("simulator joins again", Duration::from_secs(5), || {
         gcs.fleet().iter().any(|v| v.sysid == 5)
     });
@@ -1592,13 +1592,13 @@ fn a_link_closed_for_a_moment_comes_back_pinned_and_marked() {
 #[test]
 fn the_only_link_closed_for_a_moment_comes_back_pinned() {
     let (gcs, _events) = gcs();
-    let url = udp(14949).to_url();
-    gcs.connect_pinned(&udp(14949), Some(3)).unwrap();
+    let url = udp(14984).to_url();
+    gcs.connect_pinned(&udp(14984), Some(3)).unwrap();
     gcs.mark_sim_link(&url);
     let hold = gcs.link_hold(&url);
     gcs.remove_link(&url).unwrap();
     assert!(!gcs.is_connected());
-    gcs.reopen_held(&udp(14949), &hold).unwrap();
+    gcs.reopen_held(&udp(14984), &hold).unwrap();
     assert!(gcs.is_connected());
     assert_eq!(gcs.link_pin(&url), Some(3));
     assert!(gcs.is_sim_link(&url));
