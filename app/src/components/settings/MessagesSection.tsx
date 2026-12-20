@@ -1,6 +1,7 @@
 // Messages settings: pop-ups (what, where, how big, how long) and the panel
 // (grouping repeats, Active now, muted texts). Sound and speech are the
 // Voice and Announce sections of the same drawer.
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Fold } from "../Fold";
 import { Row } from "../ParamControls";
@@ -65,12 +66,12 @@ export function MessagesSection() {
       <Row label={t("messages.settingsPane.textSize")} help={t("messages.settingsPane.textSizeHelp")}>
         {seg(p.textSize, SIZES, (v) => v.toUpperCase(), (v) => p.set({ textSize: v }))}
       </Row>
-      <Row label={t("messages.settingsPane.popupFrom")} help={t("messages.settingsPane.popupFromHelp")}>
+      <WideRow label={t("messages.settingsPane.popupFrom")} help={t("messages.settingsPane.popupFromHelp")}>
         {levelRange<PopupFrom>(p.popupFrom, LEVELS, level, (v) => p.set({ popupFrom: v }), { off: "off", ariaLabel: t("messages.settingsPane.popupFrom") })}
-      </Row>
-      <Row label={t("messages.settingsPane.autopilotFrom")} help={t("messages.settingsPane.autopilotFromHelp")}>
+      </WideRow>
+      <WideRow label={t("messages.settingsPane.autopilotFrom")} help={t("messages.settingsPane.autopilotFromHelp")}>
         {levelRange<PopupFrom>(p.autopilotPopupFrom, LEVELS, level, (v) => p.set({ autopilotPopupFrom: v }), { off: "off", ariaLabel: t("messages.settingsPane.autopilotFrom") })}
-      </Row>
+      </WideRow>
       <Row label={t("messages.settingsPane.infoFor")}>{durationSelect(p.infoSec, (v) => p.set({ infoSec: v }), t("messages.settingsPane.untilClosed"))}</Row>
       <Row label={t("messages.settingsPane.warnFor")}>{durationSelect(p.warnSec, (v) => p.set({ warnSec: v }), t("messages.settingsPane.untilClosed"))}</Row>
       <Row label={t("messages.settingsPane.critFor")}>{durationSelect(p.critSec, (v) => p.set({ critSec: v }), t("messages.settingsPane.untilClosed"))}</Row>
@@ -136,6 +137,23 @@ export function MessagesSection() {
         </button>
       </div>
       </Fold>
+    </div>
+  );
+}
+
+/**
+ * A settings row whose control can be wider than the room beside its label
+ * (the level pickers in Russian, German...): it then moves under the label,
+ * right-aligned, instead of running out of the drawer.
+ */
+function WideRow({ label, help, children }: { label: string; help?: string; children: ReactNode }) {
+  return (
+    <div className="px-3 py-1.5 border-b border-line/60">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+        <span className="text-sm">{label}</span>
+        <div className="ms-auto flex min-w-0 justify-end">{children}</div>
+      </div>
+      {help && <em className="block mt-0.5 not-italic text-[10.5px] text-dim">{help}</em>}
     </div>
   );
 }

@@ -21,8 +21,11 @@ export function levelRange<T extends string>(
       </button>
     );
   };
+  // With an off choice the two groups may wrap onto two lines in a narrow
+  // row; a single group keeps its size (it can't wrap, it would be clipped).
+  const wrap = opts.off !== undefined ? "flex-wrap justify-end min-w-0" : "shrink-0";
   return (
-    <div className={`inline-flex items-center gap-1.5 shrink-0 ${opts.className ?? ""}`} role="radiogroup" aria-label={opts.ariaLabel} data-level-range>
+    <div className={`inline-flex items-center gap-1.5 ${wrap} ${opts.className ?? ""}`} role="radiogroup" aria-label={opts.ariaLabel} data-level-range>
       <div className="seg">{levels.map((o, i) => button(o, i))}</div>
       {opts.off !== undefined && <div className="seg">{button(opts.off, null)}</div>}
     </div>
