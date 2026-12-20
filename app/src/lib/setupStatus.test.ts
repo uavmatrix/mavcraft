@@ -36,6 +36,15 @@ describe("setup status", () => {
     expect(px4Status(ps({ SYS_AUTOSTART: 0 })).frame).toBe(false);
   });
 
+  it("needs PX4's sticks mapped before the radio is done", () => {
+    const cal = { RC1_MIN: 990, RC1_MAX: 2010 };
+    const mapped = { RC_MAP_ROLL: 1, RC_MAP_PITCH: 2, RC_MAP_YAW: 4, RC_MAP_THROTTLE: 3 };
+    expect(px4Status(ps({ ...cal, ...mapped })).radio).toBe(true);
+    expect(px4Status(ps({ ...cal, ...mapped, RC_MAP_YAW: 0 })).radio).toBe(false);
+    expect(px4Status(ps({ ...cal, RC_MAP_ROLL: 0, RC_MAP_PITCH: 0, RC_MAP_YAW: 0, RC_MAP_THROTTLE: 0 })).radio).toBe(false);
+    expect(px4Status(ps({ RC1_MIN: 1000, RC1_MAX: 2000, ...mapped })).radio).toBe(false);
+  });
+
   it("goes by PX4's calibration ids, not the offsets", () => {
     // Calibrated with offsets of exactly 0 (PX4 SITL): done.
     expect(px4Status(ps({ CAL_ACC0_ID: 1310988, CAL_ACC0_XOFF: 0, CAL_MAG0_ID: 197388, CAL_MAG0_XOFF: 0 }))).toMatchObject({ accel: true, compass: true });

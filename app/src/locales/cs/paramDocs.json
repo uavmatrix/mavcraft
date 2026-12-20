@@ -57,6 +57,7 @@
   "hold": {
     "readOnly": "pouze pro čtení",
     "calibration": "kalibrace",
+    "learned": "naučená",
     "volatile": "počítadlo"
   }
 }

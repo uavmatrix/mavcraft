@@ -2,9 +2,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => null) }));
 
-import { addedPerms, compareVersions, listings, pluginAdds, pluginName, sortedPerms, usePlugins, worksWith, type InstalledPlugin, type IndexView, type Manifest, type PluginsState } from "./plugins";
+import { addedPerms, compareVersions, listings, pluginAdds, pluginName, sortedPerms, unverifiedMayRun, usePlugins, worksWith, type InstalledPlugin, type IndexView, type Manifest, type PluginsState } from "./plugins";
 import { _test, values } from "./pluginHost";
-import { live } from "./store";
+import { live, useApp } from "./store";
+import { useFleet } from "./fleet";
+import type { FleetVehicle } from "./core";
 
 function manifest(p: Partial<Manifest> = {}): Manifest {
   return {
@@ -191,5 +193,34 @@ describe("what a plugin adds", () => {
     delete m.adds;
     expect(pluginAdds(m, "en").map((a) => a.open)).toEqual(["gadget:g"]);
     expect(pluginAdds(manifest({ gadgets: [] }), "en")).toEqual([]);
+  });
+});
+
+describe("unverified plugins run only without a real drone", () => {
+  const v = (sysid: number, p: Partial<FleetVehicle>) => ({ sysid, link: `udpin:0.0.0.0:${14550 + sysid}`, ...p }) as FleetVehicle;
+  const base = { safe: false, allOff: false, allowUnverified: false, api: 1, version: "0.1.0", installed: [], builtins: [] };
+  beforeEach(() => {
+    usePlugins.setState({ state: base });
+    useApp.setState({ demo: false, linkUrl: null });
+  });
+  it("runs with no drone, simulators and demo drones", () => {
+    useFleet.setState({ vehicles: [] });
+    expect(unverifiedMayRun()).toBe(true);
+    useFleet.setState({ vehicles: [v(1, { sim: true }), v(2, { on_sim_link: true })] });
+    expect(unverifiedMayRun()).toBe(true);
+  });
+  it("stops when a real drone joins, even while the demo runs", () => {
+    useApp.setState({ demo: true });
+    useFleet.setState({ vehicles: [v(1, { on_sim_link: true }), v(2, {})] });
+    expect(unverifiedMayRun()).toBe(false);
+  });
+  it("runs while a log is replayed, or when the pilot allows unverified plugins", () => {
+    useFleet.setState({ vehicles: [v(1, {})] });
+    expect(unverifiedMayRun()).toBe(false);
+    useApp.setState({ linkUrl: "replay:/logs/flight.tlog" });
+    expect(unverifiedMayRun()).toBe(true);
+    useApp.setState({ linkUrl: "udpin:0.0.0.0:14550" });
+    usePlugins.setState({ state: { ...base, allowUnverified: true } });
+    expect(unverifiedMayRun()).toBe(true);
   });
 });

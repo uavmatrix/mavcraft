@@ -63,7 +63,7 @@ export const sameValue = (a: number, b: number) => Math.abs(a - b) <= 1e-6 * Mat
 export type DiffStatus = "changed" | "same" | "fileOnly" | "vehicleOnly";
 
 /** Why a changed value is left unticked at first. */
-export type Hold = "readOnly" | "calibration" | "volatile";
+export type Hold = "readOnly" | "calibration" | "learned" | "volatile";
 
 export interface DiffRow {
   /** The vehicle's name for it (the file's name when the vehicle lacks it). */
@@ -81,7 +81,9 @@ export interface DiffRow {
 
 /** Counters and ids that change on their own or are fixed by the hardware. */
 const VOLATILE =
-  /^(STAT_|STAT\d|FORMAT_VERSION$|SYS_NUM_RESETS$|SYSID_SW_|LOG_LASTFILE$|GND_ABS_PRESS|GND_TEMP$|BARO\d?_GND_PRESS$|BARO_GND_TEMP$|CMD_TOTAL$|CMD_INDEX$|SYS_PARAM_VER$|LND_FLIGHT_T_|COM_FLIGHT_UUID$|COM_MODE\d+_HASH$|EKF2_MAG_DECL$)/;
+  /^(STAT_|STAT\d|FORMAT_VERSION$|SYS_NUM_RESETS$|SYSID_SW_|LOG_LASTFILE$|CMD_TOTAL$|CMD_INDEX$|SYS_PARAM_VER$|LND_FLIGHT_T_|COM_FLIGHT_UUID$|COM_MODE\d+_HASH$)/;
+/** Values the vehicle measures or learns where it is: ground pressure and temperature, magnetic declination. */
+const LEARNED = /^(GND_ABS_PRESS|GND_TEMP$|BARO\d?_GND_PRESS$|BARO_GND_TEMP$|EKF2_MAG_DECL$)/;
 const READ_ONLY = /(_DEVID|_DEV_ID\d*|_DEVID\d*)$/;
 /** One vehicle's calibration results: right for that vehicle only. */
 const CALIBRATION =
@@ -91,6 +93,7 @@ const CALIBRATION =
 export function holdFor(name: string, doc?: Doc): Hold | undefined {
   if (doc?.ro || READ_ONLY.test(name)) return "readOnly";
   // PX4 marks its calibration results volatile too: they read as calibration.
+  if (LEARNED.test(name)) return "learned";
   if ((doc?.vol && !CALIBRATION.test(name)) || VOLATILE.test(name)) return "volatile";
   if (doc?.cal || CALIBRATION.test(name)) return "calibration";
   return undefined;

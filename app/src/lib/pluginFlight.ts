@@ -26,13 +26,24 @@ export interface FlightGrant {
 export const GRANT_LEVELS = ["read", "supervised", "autonomous"] as const;
 export type GrantLevel = (typeof GRANT_LEVELS)[number];
 
+/** What the gate knows about a connected vehicle: only a proven simulator ("sim") can be granted. */
+export type SimStatus = "sim" | "demo" | "real" | "checking";
+
+/** A vehicle's status, unknown keys (just joined, not asked yet) as "checking". */
+export const simStatusOf = (all: Record<string, SimStatus> | undefined, key: string): SimStatus => all?.[key] ?? "checking";
+
+/** Whether the pilot can grant a plugin flight on a vehicle with this status. */
+export const grantable = (s: SimStatus) => s === "sim";
+
 interface State {
   jobs: PluginJob[];
+  /** Vehicle key -> what the gate knows about it, as last asked. */
+  simulators: Record<string, SimStatus>;
   /** Plugin id -> vehicle key -> grant, as last loaded. */
   grants: Record<string, Record<string, FlightGrant>>;
 }
 
-export const usePluginFlight = create<State>(() => ({ jobs: [], grants: {} }));
+export const usePluginFlight = create<State>(() => ({ jobs: [], grants: {}, simulators: {} }));
 
 const keyOf = (j: PluginJob) => `${j.plugin}#${j.job.id}`;
 
@@ -70,6 +81,12 @@ function setGrants(plugin: string, g: Record<string, FlightGrant>) {
 
 export async function loadGrants(plugin: string): Promise<void> {
   setGrants(plugin, await invoke<Record<string, FlightGrant>>("plugin_flight_grants", { plugin }));
+}
+
+/** Ask the gate which connected vehicles are proven simulators. */
+export async function loadSimulators(): Promise<void> {
+  const simulators = await invoke<Record<string, SimStatus>>("plugin_flight_simulators");
+  usePluginFlight.setState({ simulators });
 }
 
 export async function setGrant(plugin: string, vehicle: string, level: GrantLevel, always: boolean): Promise<void> {

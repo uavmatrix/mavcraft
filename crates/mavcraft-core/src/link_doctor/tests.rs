@@ -692,3 +692,14 @@ fn windows_port_names_ignore_case() {
     assert!(!same_port("/dev/ttyACM0", "/dev/TTYACM0", false));
     assert!(same_port("/dev/ttyACM0", "/dev/ttyACM0", false));
 }
+
+#[test]
+fn udp_port_unreachable_is_refused_on_every_os() {
+    use std::io::ErrorKind;
+    // Linux/macOS.
+    assert!(nothing_listens(ErrorKind::ConnectionRefused));
+    // Windows reports ICMP port unreachable as WSAECONNRESET.
+    assert!(nothing_listens(ErrorKind::ConnectionReset));
+    assert!(!nothing_listens(ErrorKind::WouldBlock));
+    assert!(!nothing_listens(ErrorKind::TimedOut));
+}

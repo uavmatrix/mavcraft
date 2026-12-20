@@ -1,6 +1,8 @@
 {
   "camera": "相机 {{n}}",
   "udpPort": "UDP {{port}}",
+  "rtsp": "RTSP {{path}}",
+  "mjpeg": "MJPEG {{path}}",
   "menu": "名称和飞行器",
   "name": "流名称",
   "namePlaceholder": "例如 机腹相机",

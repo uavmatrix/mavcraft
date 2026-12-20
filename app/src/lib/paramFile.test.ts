@@ -109,7 +109,7 @@ describe("diffParams", () => {
     expect(hold).toMatchObject({
       COM_FLIGHT_UUID: "volatile",
       COM_MODE0_HASH: "volatile",
-      EKF2_MAG_DECL: "volatile",
+      EKF2_MAG_DECL: "learned",
       CAL_BARO0_OFF: "calibration",
       CAL_BARO0_ID: "calibration",
       SENS_DPRES_OFF: "calibration",
@@ -119,6 +119,11 @@ describe("diffParams", () => {
     // PX4's metadata flags its calibration results volatile: still calibration.
     expect(holdFor("CAL_ACC0_XOFF", { g: "", t: "f", vol: 1 })).toBe("calibration");
     expect(holdFor("SOME_LEARNED", { g: "", t: "f", vol: 1 })).toBe("volatile");
+    // Measured or learned where the vehicle is, not counters.
+    expect(holdFor("EKF2_MAG_DECL", { g: "", t: "f", vol: 1 })).toBe("learned");
+    expect(holdFor("GND_ABS_PRESS")).toBe("learned");
+    expect(holdFor("BARO2_GND_PRESS")).toBe("learned");
+    expect(holdFor("STAT_FLTTIME")).toBe("volatile");
   });
 
   it("does not rename on PX4", () => {

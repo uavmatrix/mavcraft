@@ -16,6 +16,21 @@ export function historyKey(e: { key: string; ctrlKey: boolean; metaKey: boolean;
   return null;
 }
 
+/** Input types that hold no typed text, so the browser has no undo of its own for them. */
+const NO_TEXT = new Set(["checkbox", "radio", "range", "button", "submit", "reset", "color", "file", "image"]);
+
+/**
+ * True when Ctrl+Z belongs to this element: a field that edits text keeps
+ * its own undo. A select, checkbox or slider has none, so after one is
+ * changed (it keeps the focus) the keys undo the plan as usual.
+ */
+export function keepsOwnUndo(el: Element | null): boolean {
+  if (!el) return false;
+  if (el.closest("textarea, [contenteditable=''], [contenteditable='true']")) return true;
+  const input = el.closest("input");
+  return !!input && !NO_TEXT.has((input as HTMLInputElement).type);
+}
+
 /** The undo and redo buttons; also listens for the keys while the Plan view is open. */
 export function UndoRedo() {
   const { t } = useTranslation();
@@ -26,8 +41,7 @@ export function UndoRedo() {
       const k = historyKey(e);
       if (!k) return;
       // A text field keeps its own undo.
-      const el = e.target as HTMLElement | null;
-      if (el?.closest?.("input, select, textarea, [contenteditable='true']")) return;
+      if (keepsOwnUndo(e.target instanceof Element ? e.target : null)) return;
       e.preventDefault();
       if (k === "undo") undoPlan();
       else redoPlan();

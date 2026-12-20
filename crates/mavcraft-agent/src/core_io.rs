@@ -96,6 +96,9 @@ impl CoreIo {
         if v.sim {
             return true;
         }
+        if self.gcs.is_sim_link(&v.link) {
+            return false;
+        }
         let key = self.key(&v);
         let map = self.probes.lock().unwrap();
         map.get(&key).is_some_and(|p| p.simulator == Some(true))
@@ -188,6 +191,7 @@ impl FleetIo for CoreIo {
                     v.commands
                 };
                 let version = self.gcs.fleet_firmware_version(v.sysid);
+                let demo = !v.sim && self.gcs.is_sim_link(&v.link);
                 VehicleView {
                     sysid: v.sysid,
                     name: None,
@@ -201,7 +205,17 @@ impl FleetIo for CoreIo {
                         version: version.as_ref().map(|x| x.0.clone()),
                         release: version.map(|x| x.1),
                     },
-                    simulator: if v.sim { Some(true) } else { p.simulator },
+                    // A demo mode drone (on a link the demo marked, not
+                    // pinned) is simulated but never counts as a proven
+                    // simulator, whatever its parameters say: plugins and
+                    // agents don't fly the demo.
+                    simulator: if v.sim {
+                        Some(true)
+                    } else if demo {
+                        Some(false)
+                    } else {
+                        p.simulator
+                    },
                     commands,
                     health: v.health,
                     age_ms: v.age_ms,

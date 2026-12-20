@@ -1,6 +1,8 @@
 {
   "camera": "Camera {{n}}",
   "udpPort": "UDP {{port}}",
+  "rtsp": "RTSP {{path}}",
+  "mjpeg": "MJPEG {{path}}",
   "menu": "Pangalan at sasakyan",
   "name": "Pangalan ng stream",
   "namePlaceholder": "hal. Belly cam",

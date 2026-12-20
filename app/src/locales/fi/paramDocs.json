@@ -51,6 +51,7 @@
   "hold": {
     "readOnly": "vain luku",
     "calibration": "kalibrointi",
+    "learned": "opittu",
     "volatile": "laskuri"
   }
 }

@@ -1,6 +1,8 @@
 {
   "camera": "Kamera {{n}}",
   "udpPort": "UDP {{port}}",
+  "rtsp": "RTSP {{path}}",
+  "mjpeg": "MJPEG {{path}}",
   "menu": "Ad ve araç",
   "name": "Akış adı",
   "namePlaceholder": "ör. Karın altı kamerası",

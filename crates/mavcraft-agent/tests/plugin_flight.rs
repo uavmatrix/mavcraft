@@ -229,15 +229,16 @@ fn every_call_is_refused_while_the_plugin_is_off_or_not_agreed() {
 
 #[test]
 fn an_unverified_plugin_never_commands_a_real_vehicle() {
-    let mut real = copter(1);
-    real.simulator = Some(false);
-    let (fleet, p, _) = setup(vec![real, copter(2)], None);
+    let (fleet, p, _) = setup(vec![copter(1), copter(2)], None);
     let side = Access {
         verified: false,
         ..ON
     };
     p.set_grant(ID, "1@sim", Level::Autonomous, false).unwrap();
     p.set_grant(ID, "2@sim", Level::Autonomous, false).unwrap();
+    // Vehicle 1 turns out to be real after the grant (another vehicle on
+    // the same id and link): the gate still refuses it.
+    fleet.views.lock().unwrap()[0].simulator = Some(false);
     let e = p.run(ID, side, plan(HOLD)).unwrap_err();
     assert_eq!(codes(&e), vec![RefusalCode::NotSimulator]);
     assert!(fleet.sent(1).is_empty());
@@ -354,7 +355,7 @@ fn always_grants_are_saved_and_session_grants_are_not() {
     let dir = std::env::temp_dir().join(format!("mavcraft-plugin-flight-{}", std::process::id()));
     let path = dir.join("plugin-flight.json");
     {
-        let (_, p, _) = setup(vec![copter(1)], Some(path.clone()));
+        let (_, p, _) = setup(vec![copter(1), copter(2)], Some(path.clone()));
         p.set_grant(ID, "1@sim", Level::Autonomous, true).unwrap();
         p.set_grant(ID, "2@sim", Level::Supervised, false).unwrap();
         assert!(p
@@ -426,4 +427,36 @@ fn a_reinstalled_plugin_starts_from_its_own_access() {
     p.forget(ID);
     p.set_grant(ID, "1@sim", Level::Autonomous, false).unwrap();
     assert!(p.validate(ID, ON, &plan(HOLD)).unwrap().ok);
+}
+
+#[test]
+fn real_unproven_demo_and_absent_vehicles_cannot_be_granted() {
+    let mut real = copter(1);
+    real.simulator = Some(false);
+    let mut unknown = copter(2);
+    unknown.simulator = None;
+    let (fleet, p, _) = setup(vec![real, unknown, copter(3)], None);
+    // The registry's Agent MCP is verified; real drones are still refused.
+    p.sync(ID, ON);
+    for level in [Level::Supervised, Level::Autonomous] {
+        for always in [false, true] {
+            for key in ["1@sim", "2@sim", "4@sim", "3@tcp:other"] {
+                let e = p.set_grant(ID, key, level, always).unwrap_err();
+                assert!(e.contains("simulator"), "{key}: {e}");
+            }
+        }
+    }
+    assert!(p.grants(ID).is_empty());
+    // Taking a grant away always works, and a proven simulator is fine.
+    p.set_grant(ID, "1@sim", Level::Read, false).unwrap();
+    p.set_grant(ID, "3@sim", Level::Autonomous, false).unwrap();
+    assert_eq!(p.grants(ID).len(), 1);
+    let s = p.simulators();
+    assert_eq!(s["1@sim"], Some(false));
+    assert_eq!(s["2@sim"], None);
+    assert_eq!(s["3@sim"], Some(true));
+    // Once vehicle 2 is proven a simulator it can be granted.
+    fleet.views.lock().unwrap()[1].simulator = Some(true);
+    p.set_grant(ID, "2@sim", Level::Supervised, false).unwrap();
+    assert!(fleet.sent(1).is_empty());
 }

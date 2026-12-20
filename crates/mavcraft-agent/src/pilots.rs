@@ -33,7 +33,7 @@ use crate::agent::{JobSnapshot, LeaseBoard, StepRefusal, Validation};
 use crate::audit::Audit;
 use crate::gate::{Refusal, RefusalCode};
 use crate::plan::Plan;
-use crate::policy::{Level, Limits, Policy};
+use crate::policy::{Level, Limits, Policy, REAL_VEHICLES_ALLOWED};
 use crate::supervisor::FleetIo;
 use crate::{Agent, AgentConfig, AgentEvent};
 
@@ -103,6 +103,15 @@ pub fn policy_for(grants: &BTreeMap<String, Grant>, limits: Limits, access: Acce
             .collect(),
         limits: limits.clamped(),
         simulators_only: !access.verified,
+    }
+}
+
+/// Why a vehicle that isn't a proven simulator can't be granted.
+fn real_rule(verified: bool) -> &'static str {
+    if REAL_VEHICLES_ALLOWED && !verified {
+        "an unverified plugin may only fly simulators"
+    } else {
+        "plugins may only fly simulators in this version"
     }
 }
 
@@ -608,6 +617,30 @@ impl Pilots {
         n
     }
 
+    /// Whether the vehicle on `key` ("sysid@link") is a proven simulator,
+    /// as the gate sees it now. None: not connected, or not known yet.
+    pub fn simulator(&self, key: &str) -> Option<bool> {
+        let (sys, link) = key.split_once('@')?;
+        let sys = sys.parse::<u8>().ok()?;
+        self.io
+            .vehicles()
+            .into_iter()
+            .find(|v| v.sysid == sys && v.link == link)
+            .and_then(|v| v.simulator)
+    }
+
+    /// What the gate knows about every connected vehicle, by key: a proven
+    /// simulator (true), a real vehicle (false), or not known yet (None).
+    /// Only proven simulators may be granted while real vehicles are
+    /// refused, so the pilot's page shows the same answer the gate gives.
+    pub fn simulators(&self) -> BTreeMap<String, Option<bool>> {
+        self.io
+            .vehicles()
+            .into_iter()
+            .map(|v| (crate::policy::vehicle_key(v.sysid, &v.link), v.simulator))
+            .collect()
+    }
+
     /// The pilot's grants for a plugin, by vehicle key.
     pub fn grants(&self, id: &str) -> BTreeMap<String, Grant> {
         self.inner
@@ -635,6 +668,31 @@ impl Pilots {
     ) -> Result<(), String> {
         if !valid_key(key) {
             return Err(format!("{key:?} is not a vehicle"));
+        }
+        if level.may_command() {
+            // A grant the gate would refuse anyway is refused here too, so
+            // the pilot never sees a real drone as handed to a plugin.
+            let verified = self
+                .inner
+                .lock()
+                .unwrap()
+                .access
+                .get(id)
+                .is_some_and(|a| a.verified);
+            if !(REAL_VEHICLES_ALLOWED && verified) {
+                match self.simulator(key) {
+                    Some(true) => {}
+                    Some(false) => {
+                        return Err(format!("{key} is a real vehicle; {}", real_rule(verified)))
+                    }
+                    None => {
+                        return Err(format!(
+                            "{key} has not been confirmed as a simulator yet; {}",
+                            real_rule(verified)
+                        ))
+                    }
+                }
+            }
         }
         let save = {
             let mut i = self.inner.lock().unwrap();

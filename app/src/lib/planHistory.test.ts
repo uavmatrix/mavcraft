@@ -4,7 +4,7 @@ import { useApp } from "./store";
 import { useGeo } from "./geofence";
 import { useSurvey, useSurveyPrefs } from "./surveyState";
 import { AUTOSAVE_KEY, History, asPartOfLastStep, changeKind, takeReplayedPlanFor, MERGE_MS, discardSaved, parseSaved, planToKeep, redoPlan, resetPlanHistoryForTests, restoreSaved, snapNow, startPlanHistory, undoPlan, usePlanHistory, usePlanRecovery } from "./planHistory";
-import { historyKey } from "../components/plan/PlanHistory";
+import { historyKey, keepsOwnUndo } from "../components/plan/PlanHistory";
 
 const mem = new Map<string, string>();
 vi.stubGlobal("localStorage", {
@@ -225,5 +225,34 @@ describe("historyKey", () => {
     expect(k("y", { ctrlKey: true })).toBe("redo");
     expect(k("z")).toBeNull();
     expect(k("z", { ctrlKey: true, altKey: true })).toBeNull();
+  });
+});
+
+describe("keepsOwnUndo", () => {
+  // Just enough of an element for closest(): a tag, an input type and a parent.
+  type Fake = { tag: string; type?: string; editable?: string; parent?: Fake };
+  const el = (f: Fake): Element =>
+    ({
+      type: f.type ?? "text",
+      closest(sel: string) {
+        for (let n: Fake | undefined = f; n; n = n.parent) {
+          if (sel.includes(n.tag)) return el(n);
+          if (n.editable !== undefined && sel.includes(`[contenteditable='${n.editable}']`)) return el(n);
+        }
+        return null;
+      },
+    }) as unknown as Element;
+  it("leaves the keys to fields that edit text", () => {
+    expect(keepsOwnUndo(el({ tag: "input" }))).toBe(true);
+    expect(keepsOwnUndo(el({ tag: "input", type: "number" }))).toBe(true);
+    expect(keepsOwnUndo(el({ tag: "textarea" }))).toBe(true);
+    expect(keepsOwnUndo(el({ tag: "span", parent: { tag: "div", editable: "true" } }))).toBe(true);
+  });
+  it("undoes the plan after a select, checkbox or slider was changed", () => {
+    expect(keepsOwnUndo(el({ tag: "select" }))).toBe(false);
+    expect(keepsOwnUndo(el({ tag: "input", type: "checkbox" }))).toBe(false);
+    expect(keepsOwnUndo(el({ tag: "input", type: "range" }))).toBe(false);
+    expect(keepsOwnUndo(el({ tag: "button" }))).toBe(false);
+    expect(keepsOwnUndo(null)).toBe(false);
   });
 });

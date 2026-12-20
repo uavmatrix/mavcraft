@@ -57,6 +57,7 @@
   "hold": {
     "readOnly": "только чтение",
     "calibration": "калибровка",
+    "learned": "выученное",
     "volatile": "счётчик"
   }
 }

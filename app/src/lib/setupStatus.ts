@@ -36,6 +36,8 @@ export function armingParam(p: Params): { name: string; all: number; none: numbe
     : { name: "ARMING_CHECK", all: 1, none: 0 };
 }
 
+const PX4_STICKS = ["RC_MAP_ROLL", "RC_MAP_PITCH", "RC_MAP_YAW", "RC_MAP_THROTTLE"];
+
 /** PX4. */
 export function px4Status(p: Params): SetupStatus {
   return {
@@ -46,7 +48,9 @@ export function px4Status(p: Params): SetupStatus {
     // first calibration. No compass on the vehicle: nothing to calibrate.
     accel: has(p, "CAL_ACC0_ID") ? p.CAL_ACC0_ID!.value !== 0 : undefined,
     compass: has(p, "CAL_MAG0_ID") ? p.SYS_HAS_MAG?.value === 0 || p.CAL_MAG0_ID!.value !== 0 : undefined,
-    radio: has(p, "RC1_MIN") ? !(p.RC1_MIN!.value === 1000 && p.RC1_MAX?.value === 2000) : undefined,
+    // Calibrated ranges alone aren't enough: PX4 can't fly on RC until the
+    // four sticks are mapped (RC_MAP_* 0 = not mapped).
+    radio: has(p, "RC1_MIN") ? !(p.RC1_MIN!.value === 1000 && p.RC1_MAX?.value === 2000) && PX4_STICKS.every((n) => !has(p, n) || p[n]!.value > 0) : undefined,
     modes: has(p, "RC_MAP_FLTMODE") ? p.RC_MAP_FLTMODE!.value > 0 : undefined,
   };
 }
