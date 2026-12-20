@@ -162,13 +162,22 @@ describe("the broker's rate limit", () => {
     f.window = { start: Date.now(), n: 0 };
     _test.frames.add(f as never);
     try {
-      for (let i = 1; i <= 61; i++) _test.onMessage({ source: f.win, data: { mcp: 1, id: i, call: "flight.job", args: { id: 1 } } } as unknown as MessageEvent);
-      await new Promise((r) => setTimeout(r, 0));
+      const send = (i: number) => _test.onMessage({ source: f.win, data: { mcp: 1, id: i, call: "flight.job", args: { id: 1 } } } as unknown as MessageEvent);
+      for (let i = 1; i <= 60; i++) send(i);
       const answers = posted as { re?: number; ok?: boolean; error?: string }[];
-      expect(answers.filter((a) => a.re !== undefined && a.re <= 60).every((a) => a.ok)).toBe(true);
-      const last = answers.find((a) => a.re === 61);
-      expect(last?.ok).toBe(false);
-      expect(last?.error).toMatch(/too many calls/);
+      // The 61st is refused synchronously, before anything else runs.
+      send(61);
+      const refused = answers.filter((a) => a.re === 61);
+      expect(refused).toHaveLength(1);
+      expect(refused[0].ok).toBe(false);
+      expect(refused[0].error).toMatch(/too many calls/);
+      await new Promise((r) => setTimeout(r, 0));
+      // Each of the first 60 got its own successful answer.
+      for (let i = 1; i <= 60; i++) {
+        const a = answers.filter((x) => x.re === i);
+        expect(a, `call ${i}`).toHaveLength(1);
+        expect(a[0].ok, `call ${i}`).toBe(true);
+      }
       expect(calls.length).toBe(60);
     } finally {
       _test.frames.delete(f as never);
