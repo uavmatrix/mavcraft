@@ -66,4 +66,20 @@ describe("simulator extra words and own build per autopilot", () => {
     expect(lastStart().extra).toBe("--rate 400");
     expect(lastStart().binary).toBeNull();
   });
+
+  it("starts each autopilot with its own build when both have one", async () => {
+    setSimOwn("ardupilot", { useBinary: true, binary: "/ap/arducopter" });
+    setSimOwn("px4", { useBinary: true, binary: "/px4/bin/px4" });
+    useSimPrefs.getState().set({ model: "px4-quadx", autopilot: "px4" });
+    expect(await startSim()).toBe(true);
+    expect(lastStart().binary).toBe("/px4/bin/px4");
+    useSimPrefs.getState().set({ model: "quad", autopilot: "ardupilot" });
+    useSim.setState({ starting: false });
+    expect(await startSim()).toBe(true);
+    expect(lastStart().binary).toBe("/ap/arducopter");
+    // Neither start changed the other autopilot's settings.
+    const p = useSimPrefs.getState();
+    expect(simOwn(p, "px4").binary).toBe("/px4/bin/px4");
+    expect(simOwn(p, "ardupilot").binary).toBe("/ap/arducopter");
+  });
 });
