@@ -11,7 +11,7 @@ import { errorText } from "./actions";
 import { definePrefs } from "./prefs";
 import { fleetLive } from "./fleet";
 import { useApp } from "./store";
-import { useSim, type SimInstance } from "./sitl";
+import { simName, useSim, type SimInstance } from "./sitl";
 
 export type FaultId = "gpsLoss" | "gpsGlitch" | "gpsJam" | "baroFail" | "baroDrift" | "compassFail" | "motorFail" | "battery" | "rcLoss";
 export const FAULTS: FaultId[] = ["gpsLoss", "gpsGlitch", "gpsJam", "baroFail", "baroDrift", "compassFail", "motorFail", "battery", "rcLoss"];
@@ -383,7 +383,7 @@ async function turnOn(r: SimInstance, id: FaultId, opts: FaultOptions, lasts: nu
   const dropPending = () => setFaults(r.instance, (l) => l.filter((f) => f !== mine));
   if (!running(r) || !canInject(r)) {
     dropPending();
-    useApp.getState().toast("warn", i18n.t("simFaults.notAnswering", { what: faultLabel(id, opts), name: i18n.t("sim.vehicleName", { n: r.sysid }) }));
+    useApp.getState().toast("warn", i18n.t("simFaults.notAnswering", { what: faultLabel(id, opts), name: simName(r) }));
     return;
   }
   let ctx: SimCtx;
@@ -407,7 +407,7 @@ async function turnOn(r: SimInstance, id: FaultId, opts: FaultOptions, lasts: nu
   }
   // Part of it may be on after an error: the row stays, so Clear can undo it.
   if (id === "baroDrift") setDriftRate(r.instance, faultValues(id, opts, ctx)[0][1]);
-  if (res === "ok") useApp.getState().toast("warn", i18n.t("simFaults.injected", { what: faultLabel(id, opts), name: i18n.t("sim.vehicleName", { n: r.sysid }) }));
+  if (res === "ok") useApp.getState().toast("warn", i18n.t("simFaults.injected", { what: faultLabel(id, opts), name: simName(r) }));
   if (lasts > 0) {
     const k = key(r.instance, id);
     clearTimer(k);
@@ -449,7 +449,7 @@ export async function clearFault(r: SimInstance, id: FaultId) {
   const values = clearValues(id, ctx);
   const done = () => {
     drop();
-    useApp.getState().toast("info", i18n.t("simFaults.cleared", { what: faultLabel(id, was.opts), name: i18n.t("sim.vehicleName", { n: r.sysid }) }));
+    useApp.getState().toast("info", i18n.t("simFaults.cleared", { what: faultLabel(id, was.opts), name: simName(r) }));
   };
   if (id === "baroDrift") {
     const bias = driftBias(drifts.get(r.instance));
