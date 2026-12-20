@@ -5,6 +5,7 @@ import { drawerDocUrl } from "../lib/docs";
 import { ReadMore } from "./ReadMore";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import i18n from "../i18n";
 import { LanguagePicker } from "./LanguagePicker";
 import { isSharing, useShare } from "../lib/share";
 import { Bell, ChevronsDownUp, ChevronsUpDown, CircleHelp, ListChecks, Map as MapIcon, OctagonAlert, TriangleAlert, Pin, PinOff, Plane, ScrollText, Settings, Share2, ShieldCheck, Sparkles, SlidersHorizontal, TableProperties, Video, X } from "lucide-react";
@@ -771,7 +772,7 @@ export function AdsbSettings() {
     state = sbs?.state ?? "connecting";
     status = t("adsb.sbs.off");
     if (sbs?.state === "connecting") status = t("adsb.sbs.connecting", { endpoint: sbs.endpoint });
-    else if (sbs?.state === "connected") status = t("adsb.sbs.connected", { endpoint: sbs.endpoint, messages: sbs.messages.toLocaleString() });
+    else if (sbs?.state === "connected") status = t("adsb.sbs.connected", { endpoint: sbs.endpoint, messages: sbs.messages.toLocaleString(i18n.language) });
     else if (sbs?.state === "error") status = t("adsb.sbs.error", { error: sbs.error, s: sbs.retry_s });
   } else if (provider) {
     const n = net && net.state !== "off" ? net : null;
@@ -875,7 +876,7 @@ function OgnSettings() {
   const ogn = useApp((s) => s.ogn);
   let status = t("adsb.ogn.connecting");
   if (!ogn || ogn.state === "noCentre") status = t("adsb.ogn.noCentre");
-  else if (ogn.state === "connected") status = t("adsb.ogn.connected", { count: ogn.aircraft, messages: ogn.messages.toLocaleString() });
+  else if (ogn.state === "connected") status = t("adsb.ogn.connected", { count: ogn.aircraft, messages: ogn.messages.toLocaleString(i18n.language) });
   else if (ogn.state === "error") status = t("adsb.ogn.error", { error: ogn.error, s: ogn.retry_s });
   const dot = ogn?.state === "connected" ? "bg-ok" : ogn?.state === "error" ? "bg-bad" : "bg-warn";
   return (

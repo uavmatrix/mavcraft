@@ -3,6 +3,7 @@
 import { PlannerSection } from "./settings/PlannerSection";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import i18n from "../i18n";
 import { Download, FileDown, FileUp, Locate, Pencil, Plus, Trash2, X } from "lucide-react";
 import { run } from "../lib/actions";
 import { inTauri } from "../lib/core";
@@ -351,7 +352,7 @@ function SetRow({ set, picking, setPicking }: { set: TileSet; picking: Set<numbe
           <div className="truncate">{set.name}</div>
           <div className="text-[10.5px] text-dim num truncate" title={provider}>
             z{set.min_zoom}–{set.max_zoom} · {fmtBytes(running && progress ? Math.max(set.bytes, progress.bytes) : set.bytes)} ·{" "}
-            {complete ? t("map.offline.tiles", { count: have }) : t("map.offline.tilesOf", { n: have.toLocaleString(), total: set.planned.toLocaleString() })}
+            {complete ? t("map.offline.tiles", { count: have }) : t("map.offline.tilesOf", { n: have.toLocaleString(i18n.language), total: set.planned.toLocaleString(i18n.language) })}
           </div>
         </div>
         {!picking && (
