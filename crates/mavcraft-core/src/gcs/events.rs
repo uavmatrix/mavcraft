@@ -55,7 +55,9 @@ pub(crate) struct EventsState {
     seq: SeqTracker,
     meta: Option<Arc<Metadata>>,
     source: MetaSource,
-    pending: VecDeque<EVENT_DATA>,
+    /// Events that came before the metadata, with when each came
+    /// (`StatusText::t_ms`: a replayed one keeps its recorded time).
+    pending: VecDeque<(EVENT_DATA, u64)>,
     health: HealthChecks,
     last_request: Option<Instant>,
 }
@@ -88,6 +90,9 @@ impl Gcs {
             return;
         }
         let (sys, comp) = (hdr.system_id as u8, hdr.component_id);
+        // When it came, taken now: a replay moves on (or a seek clears the
+        // log time) before metadata that loads later turns it into text.
+        let at = self.inner.state.lock().unwrap().text_ms();
         let mut st = self.inner.events.lock().unwrap();
         if st.sysid != sys || st.comp != comp {
             let epoch = st.epoch + 1;
@@ -145,12 +150,12 @@ impl Gcs {
         let mut out = Vec::new();
         if let Some(e) = deliver {
             match st.meta.clone() {
-                Some(meta) => out.extend(Self::events_apply(&mut st, &meta, &e)),
+                Some(meta) => out.extend(Self::events_apply(&mut st, &meta, &e, at)),
                 None => {
                     if st.pending.len() >= PENDING_MAX {
                         st.pending.pop_front();
                     }
-                    st.pending.push_back(e);
+                    st.pending.push_back((e, at));
                 }
             }
         }
@@ -178,7 +183,8 @@ impl Gcs {
     }
 
     /// Decode one event into what to publish: a message, or a new health report.
-    fn events_apply(st: &mut EventsState, meta: &Metadata, e: &EVENT_DATA) -> Vec<Out> {
+    /// `t_ms`: when the event came (`StatusText::t_ms`).
+    fn events_apply(st: &mut EventsState, meta: &Metadata, e: &EVENT_DATA, t_ms: u64) -> Vec<Out> {
         let Some(d) = meta.decode(e.id, e.log_levels, &e.arguments) else {
             log::debug!("events: unknown id {:#x}", e.id);
             return Vec::new();
@@ -192,6 +198,7 @@ impl Gcs {
             let text = events::with_checks(meta, &d, st.health.report());
             out.push(Out::Text {
                 severity: d.severity.min(7),
+                t_ms,
                 text,
                 detail: (!d.description.is_empty()).then(|| d.description.clone()),
             });
@@ -206,6 +213,7 @@ impl Gcs {
                 Out::Health => health = true,
                 Out::Text {
                     severity,
+                    t_ms,
                     text,
                     detail,
                 } => {
@@ -214,7 +222,7 @@ impl Gcs {
                         let st = StatusText {
                             severity,
                             text,
-                            t_ms: state.text_ms(),
+                            t_ms,
                             detail,
                             event: true,
                         };
@@ -318,6 +326,11 @@ impl Gcs {
                 (bundled, source)
             }
         };
+        self.events_loaded(epoch, source, meta);
+    }
+
+    /// The metadata load ended: decode what waited for it.
+    fn events_loaded(&self, epoch: u64, source: MetaSource, meta: Option<Arc<Metadata>>) {
         let mut out = Vec::new();
         {
             let mut st = self.inner.events.lock().unwrap();
@@ -328,8 +341,8 @@ impl Gcs {
             st.meta = meta.clone();
             if let Some(meta) = &meta {
                 let pending: Vec<_> = st.pending.drain(..).collect();
-                for e in pending {
-                    out.extend(Self::events_apply(&mut st, meta, &e));
+                for (e, at) in pending {
+                    out.extend(Self::events_apply(&mut st, meta, &e, at));
                 }
             }
         }
@@ -364,7 +377,52 @@ enum Out {
     Health,
     Text {
         severity: u8,
+        /// When the event came (`StatusText::t_ms`).
+        t_ms: u64,
         text: String,
         detail: Option<String>,
     },
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_event_that_waited_for_metadata_keeps_its_replayed_time() {
+        let g = Gcs::new(Arc::new(|_| {}));
+        let epoch = {
+            let mut st = g.inner.events.lock().unwrap();
+            st.sysid = 1;
+            st.comp = 1;
+            // Loading already: no load thread from this test.
+            st.source = MetaSource::Loading;
+            st.epoch
+        };
+        // A replayed frame, recorded at this Unix time (µs).
+        g.inner.state.lock().unwrap().log_time_us = Some(1_797_781_409_487_922);
+        let hdr = MavHeader {
+            system_id: 1,
+            component_id: 1,
+            sequence: 0,
+        };
+        let mut arguments = [0u8; 40];
+        arguments[..4].copy_from_slice(&12.5f32.to_le_bytes());
+        let ev = MavMessage::EVENT(EVENT_DATA {
+            id: (1 << 24) | 300,
+            log_levels: 0x44,
+            arguments,
+            ..Default::default()
+        });
+        g.events_on_message(&hdr, &ev);
+        assert_eq!(g.inner.events.lock().unwrap().pending.len(), 1);
+        // The replay moves on before the metadata arrives.
+        g.inner.state.lock().unwrap().log_time_us = None;
+        let meta = Arc::new(Metadata::parse(crate::events::tests::META).unwrap());
+        g.events_loaded(epoch, MetaSource::Vehicle, Some(meta));
+        let state = g.inner.state.lock().unwrap();
+        let m = state.messages.back().expect("the event's text");
+        assert!(m.text.starts_with("Wind speed above limit"), "{}", m.text);
+        assert_eq!(m.t_ms, 1_797_781_409_487);
+    }
 }
