@@ -22,6 +22,7 @@
   "addPilot": "添加飞行员",
   "add": "添加",
   "flyingNow": "正在飞行",
+  "flyingSimNotLogged": "模拟飞行不会记录",
   "allAircraft": "所有飞机",
   "allPilots": "所有飞行员",
   "search": "搜索场地、备注、飞行员…",

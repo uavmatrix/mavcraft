@@ -389,3 +389,8 @@ export function maintenanceFor(view: LogbookView | null, sysid: number | undefin
     due: dueParts(view.data, nowMs, key).map((d) => ({ name: d.part.name.trim(), kind: d.part.kind, due: d.status.due as "due" | "soon" })),
   };
 }
+
+/** A vehicle flying now whose flight won't be logged: a simulator, while simulated flights aren't kept. */
+export function simNotLogged(view: LogbookView, sysid: string | number): boolean {
+  return !!view.fleet[String(sysid)]?.startsWith("sim:") && !view.data.settings.keepSimulated;
+}
