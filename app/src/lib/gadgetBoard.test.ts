@@ -3,8 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // Opening the map window is the main window's job; here it only records the ask.
 const detachMap = vi.fn(async () => {});
 vi.mock("./mapWindow", () => ({ detachMap: () => detachMap() }));
+// The board window is already open.
+vi.mock("@tauri-apps/api/webviewWindow", () => ({ WebviewWindow: { getByLabel: async () => ({ setFocus: async () => {} }) } }));
 
-import { MAP_SURFACE, destinations, dockMapGadgets, undockMapGadgets, gadgetBackToFly, gadgetToMap, groupBackToFly, groupToMap, surfaceOf } from "./gadgetBoard";
+import { MAP_SURFACE, destinations, dockMapGadgets, undockMapGadgets, gadgetBackToFly, gadgetToMap, groupBackToFly, groupToMap, openCockpit, popOutGadget, popOutGroup, surfaceOf } from "./gadgetBoard";
 import { addToGroup, createGroup } from "./gadgetGroups";
 import { useApp, type GadgetCfg } from "./store";
 
@@ -107,5 +109,32 @@ describe("gadgets in the map window", () => {
     expect(find("a").board).toBeUndefined();
     expect(find("a").fromMap).toBeUndefined();
     expect(find("b").board).toBeUndefined();
+  });
+});
+
+describe("map window gadgets on the board", () => {
+  beforeEach(() => {
+    useApp.getState().setSettings({ gadgets: [gadget("m", 30, 40, MAP_SURFACE), gadget("n", 30, 120, MAP_SURFACE), gadget("f", 500, 60)], gadgetGroups: [], cockpits: [{ id: "c1", name: "C", w: 400, h: 300, gadgets: [gadget("k", 12, 44)], groups: [] }], activeCockpit: null });
+  });
+
+  it("keeps a gadget made in the map window when a cockpit opens on the board", async () => {
+    await popOutGadget("m");
+    expect(find("m")).toMatchObject({ board: "1", mapAt: { x: 30, y: 40 } });
+    expect(find("m").home).toBeDefined();
+    await openCockpit("c1");
+    const m = find("m");
+    expect(m).toBeDefined();
+    expect(m.board).toBeUndefined();
+  });
+
+  it("keeps a group made in the map window, with its gadgets, when a cockpit opens", async () => {
+    const id = createGroup({ x: 20, y: 20 }, MAP_SURFACE, ["m", "n"]);
+    await popOutGroup(id, { w: 220, h: 80 });
+    expect(group(id).home).toBeDefined();
+    await openCockpit("c1");
+    expect(group(id).board).toBeUndefined();
+    expect(group(id).items).toEqual(["m", "n"]);
+    expect(find("m")).toBeDefined();
+    expect(find("n")).toBeDefined();
   });
 });

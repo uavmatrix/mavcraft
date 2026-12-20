@@ -56,6 +56,19 @@ export function destinations(from: string | undefined): Destination[] {
 /** Leaving the map window: where it was there, to go back to next time. */
 const mapAtOf = (x: { board?: string; x: number; y: number; mapAt?: { x: number; y: number } }) => (x.board === MAP_SURFACE ? { mapAt: { x: x.x, y: x.y } } : x.mapAt ? { mapAt: x.mapAt } : {});
 
+/**
+ * Where a gadget or group going to the board comes back to on the Fly view:
+ * its spot there; from the map window the Fly view spot it had, or upper
+ * right for one made in the map window, so opening a cockpit or closing the
+ * board never drops it.
+ */
+function homeFor(x: { board?: string; x: number; y: number; home?: { x: number; y: number } }, w: number) {
+  if (!x.board) return { x: x.x, y: x.y };
+  if (x.home || x.board !== MAP_SURFACE) return x.home;
+  const W = typeof window === "undefined" ? 1400 : window.innerWidth;
+  return { x: Math.max(400, W - w - 120), y: 48 };
+}
+
 let watching = false;
 
 async function boardWindow() {
@@ -103,7 +116,7 @@ export async function popOutGadget(id: string) {
   // A new board holds just this gadget; an open one gets it below the others.
   const y = open ? boardBottom() : BAR;
   // From the map window, the Fly view spot it had stays the one to go back to.
-  const moved: GadgetCfg = { ...g, ...mapAtOf(g), fromMap: undefined, board: BOARD_ID, home: g.board ? g.home : { x: g.x, y: g.y }, x: PAD, y };
+  const moved: GadgetCfg = { ...g, ...mapAtOf(g), fromMap: undefined, board: BOARD_ID, home: homeFor(g, g.w), x: PAD, y };
   // A grouped gadget leaves its group: the group stays on the Fly view.
   s.setSettings({ gadgets: s.settings.gadgets.map((x) => (x.id === id ? moved : x)), gadgetGroups: leaveGroups([id], s.settings.gadgetGroups ?? []), ...(open ? {} : { activeCockpit: null }) });
   await ensureBoard(g.w + PAD * 2, g.h + BAR + PAD);
@@ -121,8 +134,8 @@ export async function popOutGroup(id: string, size: { w: number; h: number }) {
   const members = new Set(membersOf(gr, s.settings.gadgets).map((g) => g.id));
   const open = !!(await boardWindow());
   const y = open ? boardBottom() : BAR;
-  const gadgets = s.settings.gadgets.map((g) => (members.has(g.id) ? { ...g, fromMap: undefined, board: BOARD_ID, home: g.board ? g.home : { x: g.x, y: g.y } } : g));
-  const gadgetGroups = groups.map((x) => (x.id === id ? { ...x, ...mapAtOf(x), fromMap: undefined, board: BOARD_ID, home: x.board ? x.home : { x: x.x, y: x.y }, x: PAD, y, drawn: size } : x));
+  const gadgets = s.settings.gadgets.map((g) => (members.has(g.id) ? { ...g, fromMap: undefined, board: BOARD_ID, home: homeFor(g, g.w) } : g));
+  const gadgetGroups = groups.map((x) => (x.id === id ? { ...x, ...mapAtOf(x), fromMap: undefined, board: BOARD_ID, home: homeFor(x, size.w), x: PAD, y, drawn: size } : x));
   s.setSettings({ gadgets, gadgetGroups, ...(open ? {} : { activeCockpit: null }) });
   await ensureBoard(size.w + PAD * 2, size.h + BAR + PAD);
 }
