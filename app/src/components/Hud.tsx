@@ -10,6 +10,7 @@ import { newHudSmooth, stepHudSmooth } from "../lib/hudSmooth";
 import { field, fieldLabel, isMav } from "../lib/fields";
 import { isStale, staleAge, telemetryAge } from "../lib/staleness";
 import { hudPrefs, live, useApp, type HudMode, type HudPrefs } from "../lib/store";
+import { replayPos, useLogs } from "../lib/logs";
 import { batteryLevel, useAlerts } from "../lib/alerts";
 import { fixed, fmtDist, prefs, toDisplay, unitOf } from "../lib/units";
 import { fillTextCentred } from "../lib/canvasText";
@@ -826,7 +827,9 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
     c.font = font(10);
     clockW = c.measureText("00:00:00").width;
     c.fillStyle = WHITE;
-    c.fillText(new Date().toTimeString().slice(0, 8), w - pad, 22 * s);
+    // While a log replays: the time of day in the log, like the replay bar.
+    const clockMs = useLogs.getState().replay ? replayPos() / 1000 : Date.now();
+    c.fillText(new Date(clockMs).toTimeString().slice(0, 8), w - pad, 22 * s);
     end();
   }
   if (begin("connection")) {
