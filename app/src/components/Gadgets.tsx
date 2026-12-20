@@ -13,7 +13,7 @@ import { mavCatalog, watchMavKeys } from "../lib/mavFields";
 import { FieldPicker, PickerPanel } from "./FieldPicker";
 import { GadgetMenu, type GadgetActions } from "./GadgetMenu";
 import { GadgetLookPanel, useAnchoredPos, useCloseOutside } from "./GadgetLookPanel";
-import { axisColor, boxAttrs, boxStyle, contentStyle, detailScale, flightRowH, gridColor, packRows, labelColor, labelScale, panelFixedSize, partScale, valueOpacity, valueScale } from "../lib/gadgetLook";
+import { axisColor, boxAttrs, boxStyle, contentStyle, detailScale, fitPatch, flightRowH, gridColor, packRows, labelColor, labelScale, panelFixedSize, partScale, valueOpacity, valueScale } from "../lib/gadgetLook";
 import { useUnits } from "../lib/units";
 import { wrapCrossing } from "../lib/angles";
 import { setAttr, setStyle, setText } from "../lib/domWrite";
@@ -410,9 +410,14 @@ function GadgetFrame({ g: cfg, group }: { g: GadgetCfg; group?: GadgetGroup }) {
   const flowRow = (cfg.flow ?? "row") === "row";
   const g = cfg.kind === "flight" ? (flowRow ? { ...cfg, h: flightRowH(cfg.look, tallest) + lift } : cfg) : fixed ? { ...cfg, w: fixed.w ?? cfg.w, h: fixed.h ?? cfg.h } : cfg;
   // Store that height too: placement and stacking (the gadget board above all) read the stored one.
+  // A control panel keeps its own size aside while it is fitted, and gets it back when the button sizes are cleared.
+  const fit = cfg.kind === "buttons" ? fitPatch(cfg, fixed) : null;
+  const fitKey = fit ? JSON.stringify(fit) : "";
   useEffect(() => {
-    if (g.h !== cfg.h || g.w !== cfg.w) updateGadget(cfg.id, { h: g.h, w: g.w });
-  }, [cfg.id, cfg.h, g.h, cfg.w, g.w]);
+    if (cfg.kind === "buttons") {
+      if (fit) updateGadget(cfg.id, fit);
+    } else if (g.h !== cfg.h || g.w !== cfg.w) updateGadget(cfg.id, { h: g.h, w: g.w });
+  }, [cfg.id, cfg.h, g.h, cfg.w, g.w, fitKey]);
   const { t } = useTranslation();
   useUnits((u) => `${u.dist}${u.alt}${u.speed}${u.vspeed}`); // re-render on a unit change
   const f = field(g.field);
