@@ -19,9 +19,9 @@
     "rtl": "RTL",
     "startMission": "Start mission",
     "missionStarted": "Mission started",
-    "takeoff": "Takeoff {{alt}} m",
+    "takeoff": "Takeoff {{alt}}",
     "takeoffAlt": "Takeoff altitude",
-    "takingOff": "Taking off to {{alt}} m",
+    "takingOff": "Taking off to {{alt}}",
     "slideArm": "Slide to arm",
     "slideDisarm": "Slide to disarm",
     "releaseArm": "Release to arm",
@@ -3121,7 +3121,7 @@
       "auto": "Auto",
       "fit": "Fit size to buttons",
       "mode": "Mode",
-      "alt": "Altitude (m)",
+      "alt": "Altitude ({{unit}})",
       "channel": "Output",
       "pwm": "PWM (µs)",
       "relay": "Relay",
@@ -3162,7 +3162,7 @@
       "short": {
         "servo": "Servo {{n}}",
         "relay": "Relay {{n}}",
-        "takeoff": "Take off {{alt}} m",
+        "takeoff": "Take off {{alt}}",
         "speed": "Speed {{speed}}"
       },
       "desc": {
@@ -3170,7 +3170,7 @@
         "land": "Lands the vehicle",
         "hold": "Switches to {{mode}}",
         "mission": "Starts the mission that is on the vehicle",
-        "takeoff": "Takes off to {{alt}} m",
+        "takeoff": "Takes off to {{alt}}",
         "arm": "Arms the motors",
         "disarm": "Stops the motors",
         "mode": "Switches to {{mode}}",
@@ -5100,8 +5100,8 @@
       "ok": "Disarm"
     },
     "takeoff": {
-      "title": "Take off to {{alt}} m?",
-      "body": "The vehicle climbs to {{alt}} m above home.",
+      "title": "Take off to {{alt}}?",
+      "body": "The vehicle climbs to {{alt}} above home.",
       "ok": "Take off"
     },
     "mission": {
@@ -6278,13 +6278,13 @@
   "armFirst": {
     "title": "Needs arming first",
     "body": {
-      "takeoffMode": "{{mode}} does nothing while {{name}} is disarmed. Arm it and take off to {{alt}} m in one slide.",
-      "takeoff": "{{name}} is disarmed, so a takeoff would do nothing. Arm it and take off to {{alt}} m in one slide.",
+      "takeoffMode": "{{mode}} does nothing while {{name}} is disarmed. Arm it and take off to {{alt}} in one slide.",
+      "takeoff": "{{name}} is disarmed, so a takeoff would do nothing. Arm it and take off to {{alt}} in one slide.",
       "missionMode": "{{name}} sits on the ground in {{mode}} until it is armed. Arm it and start the mission in one slide.",
       "mission": "{{name}} is disarmed, so the mission would not start. Arm it and start the mission in one slide."
     },
     "slide": {
-      "takeoff": "Slide to arm and take off to {{alt}} m",
+      "takeoff": "Slide to arm and take off to {{alt}}",
       "mission": "Slide to arm and start the mission"
     },
     "release": "Release to arm",
@@ -6324,13 +6324,13 @@
       "warnings_other": "No failing arming checks, {{count}} warnings"
     },
     "done": {
-      "takeoff": "Armed, taking off to {{alt}} m",
+      "takeoff": "Armed, taking off to {{alt}}",
       "mission": "Armed, mission started"
     },
     "disarmedMode": "{{mode}} selected, but the vehicle is disarmed: nothing happens until it is armed.",
     "disarmedModeFleet": "{{name}} is in {{mode}} but disarmed: nothing happens until it is armed.",
     "button": {
-      "takeoff": "Arm and take off {{alt}} m",
+      "takeoff": "Arm and take off {{alt}}",
       "mission": "Arm and start mission"
     },
     "buttonTip": "The vehicle is disarmed: one slide arms it first, with its arming checks in view",

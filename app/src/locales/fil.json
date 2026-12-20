@@ -19,9 +19,9 @@
     "rtl": "RTL",
     "startMission": "Simulan ang misyon",
     "missionStarted": "Nagsimula na ang misyon",
-    "takeoff": "Lumipad {{alt}} m",
+    "takeoff": "Lumipad {{alt}}",
     "takeoffAlt": "Taas ng paglipad",
-    "takingOff": "Lumilipad papuntang {{alt}} m",
+    "takingOff": "Lumilipad papuntang {{alt}}",
     "slideArm": "I-slide para i-arm",
     "slideDisarm": "I-slide para i-disarm",
     "releaseArm": "Bitawan para i-arm",
@@ -3121,7 +3121,7 @@
       "auto": "Auto",
       "fit": "Itugma ang laki sa mga button",
       "mode": "Mode",
-      "alt": "Taas (m)",
+      "alt": "Taas ({{unit}})",
       "channel": "Output",
       "pwm": "PWM (µs)",
       "relay": "Relay",
@@ -3162,7 +3162,7 @@
       "short": {
         "servo": "Servo {{n}}",
         "relay": "Relay {{n}}",
-        "takeoff": "Lumipad {{alt}} m",
+        "takeoff": "Lumipad {{alt}}",
         "speed": "Bilis {{speed}}"
       },
       "desc": {
@@ -3170,7 +3170,7 @@
         "land": "Pinalalapag ang sasakyan",
         "hold": "Lumilipat sa {{mode}}",
         "mission": "Sinisimulan ang misyon na nasa sasakyan",
-        "takeoff": "Lumilipad papuntang {{alt}} m",
+        "takeoff": "Lumilipad papuntang {{alt}}",
         "arm": "Ina-arm ang mga motor",
         "disarm": "Itinitigil ang mga motor",
         "mode": "Lumilipat sa {{mode}}",
@@ -5101,8 +5101,8 @@
       "ok": "I-disarm"
     },
     "takeoff": {
-      "title": "Lumipad papuntang {{alt}} m?",
-      "body": "Aakyat ang sasakyan sa {{alt}} m sa ibabaw ng home.",
+      "title": "Lumipad papuntang {{alt}}?",
+      "body": "Aakyat ang sasakyan sa {{alt}} sa ibabaw ng home.",
       "ok": "Lumipad"
     },
     "mission": {
@@ -6279,13 +6279,13 @@
   "armFirst": {
     "title": "Kailangan munang i-arm",
     "body": {
-      "takeoffMode": "Walang mangyayari sa {{mode}} habang naka-disarm ang {{name}}. I-arm ito at mag-takeoff sa {{alt}} m sa isang slide.",
-      "takeoff": "Naka-disarm ang {{name}}, kaya walang mangyayari sa takeoff. I-arm ito at mag-takeoff sa {{alt}} m sa isang slide.",
+      "takeoffMode": "Walang mangyayari sa {{mode}} habang naka-disarm ang {{name}}. I-arm ito at mag-takeoff sa {{alt}} sa isang slide.",
+      "takeoff": "Naka-disarm ang {{name}}, kaya walang mangyayari sa takeoff. I-arm ito at mag-takeoff sa {{alt}} sa isang slide.",
       "missionMode": "Nakaupo sa lupa ang {{name}} sa {{mode}} hanggang ma-arm ito. I-arm ito at simulan ang mission sa isang slide.",
       "mission": "Naka-disarm ang {{name}}, kaya hindi magsisimula ang mission. I-arm ito at simulan ang mission sa isang slide."
     },
     "slide": {
-      "takeoff": "I-slide para mag-arm at mag-takeoff sa {{alt}} m",
+      "takeoff": "I-slide para mag-arm at mag-takeoff sa {{alt}}",
       "mission": "I-slide para mag-arm at simulan ang mission"
     },
     "release": "Bitawan para mag-arm",
@@ -6325,13 +6325,13 @@
       "warnings_other": "Walang bigong arming check, {{count}} na babala"
     },
     "done": {
-      "takeoff": "Naka-arm na, nagta-takeoff sa {{alt}} m",
+      "takeoff": "Naka-arm na, nagta-takeoff sa {{alt}}",
       "mission": "Naka-arm na, nagsimula na ang mission"
     },
     "disarmedMode": "Napili ang {{mode}}, pero naka-disarm ang sasakyan: walang mangyayari hangga't hindi ito naka-arm.",
     "disarmedModeFleet": "Nasa {{mode}} ang {{name}} pero naka-disarm: walang mangyayari hangga't hindi ito naka-arm.",
     "button": {
-      "takeoff": "Mag-arm at mag-takeoff sa {{alt}} m",
+      "takeoff": "Mag-arm at mag-takeoff sa {{alt}}",
       "mission": "Mag-arm at simulan ang mission"
     },
     "buttonTip": "Naka-disarm ang sasakyan: ina-arm muna ito ng isang slide, kasama ang mga arming check nito sa view",

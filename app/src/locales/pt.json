@@ -19,9 +19,9 @@
     "rtl": "Retorno (RTL)",
     "startMission": "Iniciar missão",
     "missionStarted": "Missão iniciada",
-    "takeoff": "Decolar {{alt}} m",
+    "takeoff": "Decolar {{alt}}",
     "takeoffAlt": "Altitude de decolagem",
-    "takingOff": "Decolando para {{alt}} m",
+    "takingOff": "Decolando para {{alt}}",
     "slideArm": "Deslize para armar",
     "slideDisarm": "Deslize para desarmar",
     "releaseArm": "Solte para armar",
@@ -3156,7 +3156,7 @@
       "auto": "Auto",
       "fit": "Ajustar tamanho aos botões",
       "mode": "Modo",
-      "alt": "Altitude (m)",
+      "alt": "Altitude ({{unit}})",
       "channel": "Saída",
       "pwm": "PWM (µs)",
       "relay": "Relé",
@@ -3197,7 +3197,7 @@
       "short": {
         "servo": "Servo {{n}}",
         "relay": "Relé {{n}}",
-        "takeoff": "Decolar {{alt}} m",
+        "takeoff": "Decolar {{alt}}",
         "speed": "Velocidade {{speed}}"
       },
       "desc": {
@@ -3205,7 +3205,7 @@
         "land": "Pousa o veículo",
         "hold": "Muda para {{mode}}",
         "mission": "Inicia a missão que está no veículo",
-        "takeoff": "Decola para {{alt}} m",
+        "takeoff": "Decola para {{alt}}",
         "arm": "Arma os motores",
         "disarm": "Para os motores",
         "mode": "Muda para {{mode}}",
@@ -5156,8 +5156,8 @@
       "ok": "Desarmar"
     },
     "takeoff": {
-      "title": "Decolar para {{alt}} m?",
-      "body": "O veículo sobe para {{alt}} m acima da casa.",
+      "title": "Decolar para {{alt}}?",
+      "body": "O veículo sobe para {{alt}} acima da casa.",
       "ok": "Decolar"
     },
     "mission": {
@@ -6348,13 +6348,13 @@
   "armFirst": {
     "title": "Precisa armar primeiro",
     "body": {
-      "takeoffMode": "{{mode}} não faz nada enquanto {{name}} está desarmado. Arme e decole até {{alt}} m em um deslize.",
-      "takeoff": "{{name}} está desarmado, então uma decolagem não faria nada. Arme e decole até {{alt}} m em um deslize.",
+      "takeoffMode": "{{mode}} não faz nada enquanto {{name}} está desarmado. Arme e decole até {{alt}} em um deslize.",
+      "takeoff": "{{name}} está desarmado, então uma decolagem não faria nada. Arme e decole até {{alt}} em um deslize.",
       "missionMode": "{{name}} fica no solo em {{mode}} até ser armado. Arme e inicie a missão em um deslize.",
       "mission": "{{name}} está desarmado, então a missão não iniciaria. Arme e inicie a missão em um deslize."
     },
     "slide": {
-      "takeoff": "Deslize para armar e decolar até {{alt}} m",
+      "takeoff": "Deslize para armar e decolar até {{alt}}",
       "mission": "Deslize para armar e iniciar a missão"
     },
     "release": "Solte para armar",
@@ -6397,13 +6397,13 @@
       "warnings_other": "Nenhuma verificação de armamento falhando, {{count}} avisos"
     },
     "done": {
-      "takeoff": "Armado, decolando até {{alt}} m",
+      "takeoff": "Armado, decolando até {{alt}}",
       "mission": "Armado, missão iniciada"
     },
     "disarmedMode": "{{mode}} selecionado, mas o veículo está desarmado: nada acontece até ser armado.",
     "disarmedModeFleet": "{{name}} está em {{mode}} mas desarmado: nada acontece até ser armado.",
     "button": {
-      "takeoff": "Armar e decolar {{alt}} m",
+      "takeoff": "Armar e decolar {{alt}}",
       "mission": "Armar e iniciar missão"
     },
     "buttonTip": "O veículo está desarmado: um deslize o arma primeiro, com as verificações de armamento à vista",

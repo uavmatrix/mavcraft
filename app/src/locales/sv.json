@@ -19,9 +19,9 @@
     "rtl": "RTL",
     "startMission": "Starta uppdrag",
     "missionStarted": "Uppdraget har startat",
-    "takeoff": "Starta {{alt}} m",
+    "takeoff": "Starta {{alt}}",
     "takeoffAlt": "Starthöjd",
-    "takingOff": "Startar till {{alt}} m",
+    "takingOff": "Startar till {{alt}}",
     "slideArm": "Skjut för att arma",
     "slideDisarm": "Skjut för att avarmera",
     "releaseArm": "Släpp för att arma",
@@ -3120,7 +3120,7 @@
       "auto": "Auto",
       "fit": "Anpassa storleken till knapparna",
       "mode": "Läge",
-      "alt": "Höjd (m)",
+      "alt": "Höjd ({{unit}})",
       "channel": "Utgång",
       "pwm": "PWM (µs)",
       "relay": "Relä",
@@ -3161,7 +3161,7 @@
       "short": {
         "servo": "Servo {{n}}",
         "relay": "Relä {{n}}",
-        "takeoff": "Starta {{alt}} m",
+        "takeoff": "Starta {{alt}}",
         "speed": "Hastighet {{speed}}"
       },
       "desc": {
@@ -3169,7 +3169,7 @@
         "land": "Landar farkosten",
         "hold": "Växlar till {{mode}}",
         "mission": "Startar uppdraget som finns på farkosten",
-        "takeoff": "Startar till {{alt}} m",
+        "takeoff": "Startar till {{alt}}",
         "arm": "Armerar motorerna",
         "disarm": "Stoppar motorerna",
         "mode": "Växlar till {{mode}}",
@@ -5099,8 +5099,8 @@
       "ok": "Avarmera"
     },
     "takeoff": {
-      "title": "Starta till {{alt}} m?",
-      "body": "Farkosten klättrar till {{alt}} m över hem.",
+      "title": "Starta till {{alt}}?",
+      "body": "Farkosten klättrar till {{alt}} över hem.",
       "ok": "Starta"
     },
     "mission": {
@@ -6277,13 +6277,13 @@
   "armFirst": {
     "title": "Måste armeras först",
     "body": {
-      "takeoffMode": "{{mode}} gör ingenting medan {{name}} är avarmerad. Armera den och ta av till {{alt}} m i ett enda skjutreglage.",
-      "takeoff": "{{name}} är avarmerad, så en start skulle inte göra något. Armera den och ta av till {{alt}} m i ett enda skjutreglage.",
+      "takeoffMode": "{{mode}} gör ingenting medan {{name}} är avarmerad. Armera den och ta av till {{alt}} i ett enda skjutreglage.",
+      "takeoff": "{{name}} är avarmerad, så en start skulle inte göra något. Armera den och ta av till {{alt}} i ett enda skjutreglage.",
       "missionMode": "{{name}} står på marken i {{mode}} tills den armeras. Armera den och starta uppdraget i ett enda skjutreglage.",
       "mission": "{{name}} är avarmerad, så uppdraget startar inte. Armera den och starta uppdraget i ett enda skjutreglage."
     },
     "slide": {
-      "takeoff": "Skjut för att armera och ta av till {{alt}} m",
+      "takeoff": "Skjut för att armera och ta av till {{alt}}",
       "mission": "Skjut för att armera och starta uppdraget"
     },
     "release": "Släpp för att armera",
@@ -6323,13 +6323,13 @@
       "warnings_other": "Inga misslyckade armeringskontroller, {{count}} varningar"
     },
     "done": {
-      "takeoff": "Armerad, tar av till {{alt}} m",
+      "takeoff": "Armerad, tar av till {{alt}}",
       "mission": "Armerad, uppdraget startat"
     },
     "disarmedMode": "{{mode}} valt, men fordonet är avarmerat: ingenting händer förrän det är armerat.",
     "disarmedModeFleet": "{{name}} är i {{mode}} men avarmerad: ingenting händer förrän den är armerad.",
     "button": {
-      "takeoff": "Armera och ta av {{alt}} m",
+      "takeoff": "Armera och ta av {{alt}}",
       "mission": "Armera och starta uppdrag"
     },
     "buttonTip": "Fordonet är avarmerat: ett skjutreglage armerar det först, med dess armeringskontroller synliga",

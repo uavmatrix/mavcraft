@@ -19,9 +19,9 @@
     "rtl": "Regreso al despegue",
     "startMission": "Iniciar misión",
     "missionStarted": "Misión iniciada",
-    "takeoff": "Despegar {{alt}} m",
+    "takeoff": "Despegar {{alt}}",
     "takeoffAlt": "Altitud de despegue",
-    "takingOff": "Despegando a {{alt}} m",
+    "takingOff": "Despegando a {{alt}}",
     "slideArm": "Desliza para armar",
     "slideDisarm": "Desliza para desarmar",
     "releaseArm": "Suelta para armar",
@@ -3156,7 +3156,7 @@
       "auto": "Auto",
       "fit": "Ajustar tamaño a los botones",
       "mode": "Modo",
-      "alt": "Altitud (m)",
+      "alt": "Altitud ({{unit}})",
       "channel": "Salida",
       "pwm": "PWM (µs)",
       "relay": "Relé",
@@ -3197,7 +3197,7 @@
       "short": {
         "servo": "Servo {{n}}",
         "relay": "Relé {{n}}",
-        "takeoff": "Despegar {{alt}} m",
+        "takeoff": "Despegar {{alt}}",
         "speed": "Velocidad {{speed}}"
       },
       "desc": {
@@ -3205,7 +3205,7 @@
         "land": "Aterriza el vehículo",
         "hold": "Cambia a {{mode}}",
         "mission": "Inicia la misión que está en el vehículo",
-        "takeoff": "Despega a {{alt}} m",
+        "takeoff": "Despega a {{alt}}",
         "arm": "Arma los motores",
         "disarm": "Detiene los motores",
         "mode": "Cambia a {{mode}}",
@@ -5156,8 +5156,8 @@
       "ok": "Desarmar"
     },
     "takeoff": {
-      "title": "¿Despegar a {{alt}} m?",
-      "body": "El vehículo asciende a {{alt}} m sobre casa.",
+      "title": "¿Despegar a {{alt}}?",
+      "body": "El vehículo asciende a {{alt}} sobre casa.",
       "ok": "Despegar"
     },
     "mission": {
@@ -6348,13 +6348,13 @@
   "armFirst": {
     "title": "Requiere armar primero",
     "body": {
-      "takeoffMode": "{{mode}} no hace nada mientras {{name}} está desarmado. Arma y despega a {{alt}} m en un solo deslizamiento.",
-      "takeoff": "{{name}} está desarmado, así que un despegue no haría nada. Arma y despega a {{alt}} m en un solo deslizamiento.",
+      "takeoffMode": "{{mode}} no hace nada mientras {{name}} está desarmado. Arma y despega a {{alt}} en un solo deslizamiento.",
+      "takeoff": "{{name}} está desarmado, así que un despegue no haría nada. Arma y despega a {{alt}} en un solo deslizamiento.",
       "missionMode": "{{name}} permanece en tierra en {{mode}} hasta que se arme. Arma e inicia la misión en un solo deslizamiento.",
       "mission": "{{name}} está desarmado, así que la misión no empezaría. Arma e inicia la misión en un solo deslizamiento."
     },
     "slide": {
-      "takeoff": "Desliza para armar y despegar a {{alt}} m",
+      "takeoff": "Desliza para armar y despegar a {{alt}}",
       "mission": "Desliza para armar e iniciar la misión"
     },
     "release": "Suelta para armar",
@@ -6397,13 +6397,13 @@
       "warnings_other": "Sin comprobaciones de armado fallidas, {{count}} advertencias"
     },
     "done": {
-      "takeoff": "Armado, despegando a {{alt}} m",
+      "takeoff": "Armado, despegando a {{alt}}",
       "mission": "Armado, misión iniciada"
     },
     "disarmedMode": "{{mode}} seleccionado, pero el vehículo está desarmado: no pasa nada hasta que se arme.",
     "disarmedModeFleet": "{{name}} está en {{mode}} pero desarmado: no pasa nada hasta que se arme.",
     "button": {
-      "takeoff": "Armar y despegar {{alt}} m",
+      "takeoff": "Armar y despegar {{alt}}",
       "mission": "Armar e iniciar misión"
     },
     "buttonTip": "El vehículo está desarmado: un solo deslizamiento lo arma primero, con sus comprobaciones de armado a la vista",

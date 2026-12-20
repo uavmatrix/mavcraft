@@ -3,6 +3,7 @@
 // link now: the vehicle may have changed since the button was drawn.
 import { armedSoon, openArmFirst, waitsForArming } from "./armFirst";
 import i18n from "../i18n";
+import { fmtAlt } from "./units";
 import { core } from "./core";
 import { run } from "./actions";
 import { guard } from "./safety";
@@ -101,7 +102,7 @@ function command(a: ButtonAction): Promise<boolean> {
     case "mission":
       return sent(run(core.startMission().then(ok), "actions.missionStarted"));
     case "takeoff":
-      return sent(run(core.takeoff(a.alt).then(ok), "actions.takingOff", { alt: a.alt }));
+      return sent(run(core.takeoff(a.alt).then(ok), "actions.takingOff", { alt: fmtAlt(a.alt) }));
     case "speed": {
       // Only the active vehicle: a button acts on the vehicle on the link.
       // Sent as a fleet job so the result (accepted or refused) is reported.

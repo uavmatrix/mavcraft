@@ -19,9 +19,9 @@
     "rtl": "RTL",
     "startMission": "미션 시작",
     "missionStarted": "미션 시작됨",
-    "takeoff": "이륙 {{alt}} m",
+    "takeoff": "이륙 {{alt}}",
     "takeoffAlt": "이륙 고도",
-    "takingOff": "{{alt}} m까지 이륙 중",
+    "takingOff": "{{alt}}까지 이륙 중",
     "slideArm": "밀어서 무장",
     "slideDisarm": "밀어서 무장 해제",
     "releaseArm": "놓아서 무장",
@@ -3104,7 +3104,7 @@
       "auto": "자동",
       "fit": "버튼에 맞춰 크기 조정",
       "mode": "모드",
-      "alt": "고도 (m)",
+      "alt": "고도 ({{unit}})",
       "channel": "출력",
       "pwm": "PWM (µs)",
       "relay": "릴레이",
@@ -3145,7 +3145,7 @@
       "short": {
         "servo": "서보 {{n}}",
         "relay": "릴레이 {{n}}",
-        "takeoff": "{{alt}} m 이륙",
+        "takeoff": "{{alt}} 이륙",
         "speed": "속도 {{speed}}"
       },
       "desc": {
@@ -3153,7 +3153,7 @@
         "land": "기체를 착륙시킵니다",
         "hold": "{{mode}}(으)로 전환",
         "mission": "기체에 있는 미션을 시작합니다",
-        "takeoff": "{{alt}} m까지 이륙합니다",
+        "takeoff": "{{alt}}까지 이륙합니다",
         "arm": "모터에 시동을 겁니다",
         "disarm": "모터를 정지합니다",
         "mode": "{{mode}}(으)로 전환",
@@ -5076,8 +5076,8 @@
       "ok": "무장 해제"
     },
     "takeoff": {
-      "title": "{{alt}} m까지 이륙할까요?",
-      "body": "기체가 홈 위 {{alt}} m까지 상승합니다.",
+      "title": "{{alt}}까지 이륙할까요?",
+      "body": "기체가 홈 위 {{alt}}까지 상승합니다.",
       "ok": "이륙"
     },
     "mission": {
@@ -6242,13 +6242,13 @@
   "armFirst": {
     "title": "먼저 무장 필요",
     "body": {
-      "takeoffMode": "무장되지 않은 {{name}}에서는 {{mode}}가 동작하지 않습니다. 무장한 뒤 슬라이드 한 번으로 {{alt}} m까지 이륙하세요.",
-      "takeoff": "{{name}}이(가) 무장되어 있지 않아 이륙이 동작하지 않습니다. 무장한 뒤 슬라이드 한 번으로 {{alt}} m까지 이륙하세요.",
+      "takeoffMode": "무장되지 않은 {{name}}에서는 {{mode}}가 동작하지 않습니다. 무장한 뒤 슬라이드 한 번으로 {{alt}}까지 이륙하세요.",
+      "takeoff": "{{name}}이(가) 무장되어 있지 않아 이륙이 동작하지 않습니다. 무장한 뒤 슬라이드 한 번으로 {{alt}}까지 이륙하세요.",
       "missionMode": "{{name}}은(는) 무장하기 전까지 {{mode}} 상태로 지상에 있습니다. 무장한 뒤 슬라이드 한 번으로 임무를 시작하세요.",
       "mission": "{{name}}이(가) 무장되어 있지 않아 임무가 시작되지 않습니다. 무장한 뒤 슬라이드 한 번으로 임무를 시작하세요."
     },
     "slide": {
-      "takeoff": "슬라이드하여 무장 후 {{alt}} m 이륙",
+      "takeoff": "슬라이드하여 무장 후 {{alt}} 이륙",
       "mission": "슬라이드하여 무장 후 임무 시작"
     },
     "release": "놓아서 무장",
@@ -6285,13 +6285,13 @@
       "warnings_other": "무장 점검 실패 없음, 경고 {{count}}개"
     },
     "done": {
-      "takeoff": "무장됨, {{alt}} m까지 이륙 중",
+      "takeoff": "무장됨, {{alt}}까지 이륙 중",
       "mission": "무장됨, 임무 시작"
     },
     "disarmedMode": "{{mode}}을(를) 선택했지만 기체가 무장되어 있지 않습니다. 무장될 때까지 아무 일도 일어나지 않습니다.",
     "disarmedModeFleet": "{{name}}은(는) {{mode}} 상태이지만 무장되어 있지 않습니다. 무장될 때까지 아무 일도 일어나지 않습니다.",
     "button": {
-      "takeoff": "무장 후 {{alt}} m 이륙",
+      "takeoff": "무장 후 {{alt}} 이륙",
       "mission": "무장 후 임무 시작"
     },
     "buttonTip": "기체가 무장되어 있지 않습니다. 슬라이드 한 번으로 무장 점검 결과를 확인하면서 먼저 무장합니다.",

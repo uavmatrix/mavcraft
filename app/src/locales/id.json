@@ -19,9 +19,9 @@
     "rtl": "RTL",
     "startMission": "Mulai misi",
     "missionStarted": "Misi dimulai",
-    "takeoff": "Lepas landas {{alt}} m",
+    "takeoff": "Lepas landas {{alt}}",
     "takeoffAlt": "Ketinggian lepas landas",
-    "takingOff": "Lepas landas ke {{alt}} m",
+    "takingOff": "Lepas landas ke {{alt}}",
     "slideArm": "Geser untuk arm",
     "slideDisarm": "Geser untuk disarm",
     "releaseArm": "Lepas untuk arm",
@@ -3104,7 +3104,7 @@
       "auto": "Otomatis",
       "fit": "Sesuaikan ukuran dengan tombol",
       "mode": "Mode",
-      "alt": "Ketinggian (m)",
+      "alt": "Ketinggian ({{unit}})",
       "channel": "Output",
       "pwm": "PWM (µs)",
       "relay": "Relay",
@@ -3145,7 +3145,7 @@
       "short": {
         "servo": "Servo {{n}}",
         "relay": "Relay {{n}}",
-        "takeoff": "Lepas landas {{alt}} m",
+        "takeoff": "Lepas landas {{alt}}",
         "speed": "Kecepatan {{speed}}"
       },
       "desc": {
@@ -3153,7 +3153,7 @@
         "land": "Mendaratkan kendaraan",
         "hold": "Pindah ke {{mode}}",
         "mission": "Memulai misi yang ada di kendaraan",
-        "takeoff": "Lepas landas ke {{alt}} m",
+        "takeoff": "Lepas landas ke {{alt}}",
         "arm": "Mengaktifkan motor",
         "disarm": "Menghentikan motor",
         "mode": "Pindah ke {{mode}}",
@@ -5076,8 +5076,8 @@
       "ok": "Disarm"
     },
     "takeoff": {
-      "title": "Lepas landas ke {{alt}} m?",
-      "body": "Kendaraan naik ke {{alt}} m di atas home.",
+      "title": "Lepas landas ke {{alt}}?",
+      "body": "Kendaraan naik ke {{alt}} di atas home.",
       "ok": "Lepas landas"
     },
     "mission": {
@@ -6242,13 +6242,13 @@
   "armFirst": {
     "title": "Perlu di-arm dulu",
     "body": {
-      "takeoffMode": "{{mode}} tidak melakukan apa-apa saat {{name}} disarmed. Arm lalu lepas landas ke {{alt}} m dalam satu geseran.",
-      "takeoff": "{{name}} disarmed, jadi lepas landas tidak akan berpengaruh. Arm lalu lepas landas ke {{alt}} m dalam satu geseran.",
+      "takeoffMode": "{{mode}} tidak melakukan apa-apa saat {{name}} disarmed. Arm lalu lepas landas ke {{alt}} dalam satu geseran.",
+      "takeoff": "{{name}} disarmed, jadi lepas landas tidak akan berpengaruh. Arm lalu lepas landas ke {{alt}} dalam satu geseran.",
       "missionMode": "{{name}} diam di darat dalam {{mode}} sampai di-arm. Arm lalu mulai misi dalam satu geseran.",
       "mission": "{{name}} disarmed, jadi misi tidak akan mulai. Arm lalu mulai misi dalam satu geseran."
     },
     "slide": {
-      "takeoff": "Geser untuk arm dan lepas landas ke {{alt}} m",
+      "takeoff": "Geser untuk arm dan lepas landas ke {{alt}}",
       "mission": "Geser untuk arm dan mulai misi"
     },
     "release": "Lepas untuk arm",
@@ -6285,13 +6285,13 @@
       "warnings_other": "Tidak ada pemeriksaan arming yang gagal, {{count}} peringatan"
     },
     "done": {
-      "takeoff": "Di-arm, lepas landas ke {{alt}} m",
+      "takeoff": "Di-arm, lepas landas ke {{alt}}",
       "mission": "Di-arm, misi dimulai"
     },
     "disarmedMode": "{{mode}} dipilih, tetapi wahana disarmed: tidak ada yang terjadi sampai di-arm.",
     "disarmedModeFleet": "{{name}} dalam {{mode}} tetapi disarmed: tidak ada yang terjadi sampai di-arm.",
     "button": {
-      "takeoff": "Arm dan lepas landas {{alt}} m",
+      "takeoff": "Arm dan lepas landas {{alt}}",
       "mission": "Arm dan mulai misi"
     },
     "buttonTip": "Wahana disarmed: satu geseran akan meng-arm-nya lebih dulu, dengan pemeriksaan arming terlihat",

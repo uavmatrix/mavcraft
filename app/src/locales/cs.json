@@ -19,9 +19,9 @@
     "rtl": "RTL",
     "startMission": "Spustit misi",
     "missionStarted": "Mise spuštěna",
-    "takeoff": "Vzlet {{alt}} m",
+    "takeoff": "Vzlet {{alt}}",
     "takeoffAlt": "Výška vzletu",
-    "takingOff": "Vzlétá do {{alt}} m",
+    "takingOff": "Vzlétá do {{alt}}",
     "slideArm": "Posuňte pro výzbroj",
     "slideDisarm": "Posuňte pro odzbrojení",
     "releaseArm": "Pusťte pro výzbroj",
@@ -3190,7 +3190,7 @@
       "auto": "Auto",
       "fit": "Přizpůsobit velikost tlačítkům",
       "mode": "Režim",
-      "alt": "Výška (m)",
+      "alt": "Výška ({{unit}})",
       "channel": "Výstup",
       "pwm": "PWM (µs)",
       "relay": "Relé",
@@ -3231,7 +3231,7 @@
       "short": {
         "servo": "Servo {{n}}",
         "relay": "Relé {{n}}",
-        "takeoff": "Vzlet {{alt}} m",
+        "takeoff": "Vzlet {{alt}}",
         "speed": "Rychlost {{speed}}"
       },
       "desc": {
@@ -3239,7 +3239,7 @@
         "land": "Přistane s vozidlem",
         "hold": "Přepne do {{mode}}",
         "mission": "Spustí misi uloženou ve vozidle",
-        "takeoff": "Vzlétne do {{alt}} m",
+        "takeoff": "Vzlétne do {{alt}}",
         "arm": "Zbrojí motory",
         "disarm": "Zastaví motory",
         "mode": "Přepne do {{mode}}",
@@ -5209,8 +5209,8 @@
       "ok": "Odzbrojit"
     },
     "takeoff": {
-      "title": "Vzlétnout do {{alt}} m?",
-      "body": "Vozidlo vystoupá do {{alt}} m nad domovem.",
+      "title": "Vzlétnout do {{alt}}?",
+      "body": "Vozidlo vystoupá do {{alt}} nad domovem.",
       "ok": "Vzlétnout"
     },
     "mission": {
@@ -6415,13 +6415,13 @@
   "armFirst": {
     "title": "Nejdřív je potřeba uzbrojit",
     "body": {
-      "takeoffMode": "{{mode}} nic nedělá, dokud je {{name}} odzbrojen. Uzbrojte ho a jedním posunem vzlétněte do {{alt}} m.",
-      "takeoff": "{{name}} je odzbrojen, takže vzlet by nic neudělal. Uzbrojte ho a jedním posunem vzlétněte do {{alt}} m.",
+      "takeoffMode": "{{mode}} nic nedělá, dokud je {{name}} odzbrojen. Uzbrojte ho a jedním posunem vzlétněte do {{alt}}.",
+      "takeoff": "{{name}} je odzbrojen, takže vzlet by nic neudělal. Uzbrojte ho a jedním posunem vzlétněte do {{alt}}.",
       "missionMode": "{{name}} stojí na zemi v {{mode}}, dokud není uzbrojen. Uzbrojte ho a jedním posunem spusťte misi.",
       "mission": "{{name}} je odzbrojen, takže mise by nezačala. Uzbrojte ho a jedním posunem spusťte misi."
     },
     "slide": {
-      "takeoff": "Posuňte pro uzbrojení a vzlet do {{alt}} m",
+      "takeoff": "Posuňte pro uzbrojení a vzlet do {{alt}}",
       "mission": "Posuňte pro uzbrojení a spuštění mise"
     },
     "release": "Pusťte pro uzbrojení",
@@ -6467,13 +6467,13 @@
       "warnings_other": "Žádné selhávající kontroly před uzbrojením, {{count}} varování"
     },
     "done": {
-      "takeoff": "Uzbrojeno, vzlet do {{alt}} m",
+      "takeoff": "Uzbrojeno, vzlet do {{alt}}",
       "mission": "Uzbrojeno, mise spuštěna"
     },
     "disarmedMode": "Zvolen {{mode}}, ale vozidlo je odzbrojeno: nic se neděje, dokud není uzbrojeno.",
     "disarmedModeFleet": "{{name}} je v {{mode}}, ale odzbrojen: nic se neděje, dokud není uzbrojen.",
     "button": {
-      "takeoff": "Uzbrojit a vzlétnout do {{alt}} m",
+      "takeoff": "Uzbrojit a vzlétnout do {{alt}}",
       "mission": "Uzbrojit a spustit misi"
     },
     "buttonTip": "Vozidlo je odzbrojeno: jedním posunem ho nejdřív uzbrojíte a uvidíte jeho kontroly před uzbrojením",

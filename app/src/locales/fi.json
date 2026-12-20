@@ -19,9 +19,9 @@
     "rtl": "RTL",
     "startMission": "Käynnistä lentosuunnitelma",
     "missionStarted": "Lentosuunnitelma käynnissä",
-    "takeoff": "Nousu {{alt}} m",
+    "takeoff": "Nousu {{alt}}",
     "takeoffAlt": "Nousukorkeus",
-    "takingOff": "Nousu {{alt}} metriin",
+    "takingOff": "Nousu korkeuteen {{alt}}",
     "slideArm": "Liu’uta armataksesi",
     "slideDisarm": "Liu’uta disarmataksesi",
     "releaseArm": "Vapauta armataksesi",
@@ -3121,7 +3121,7 @@
       "auto": "Auto",
       "fit": "Sovita koko painikkeisiin",
       "mode": "Tila",
-      "alt": "Korkeus (m)",
+      "alt": "Korkeus ({{unit}})",
       "channel": "Lähtö",
       "pwm": "PWM (µs)",
       "relay": "Rele",
@@ -3162,7 +3162,7 @@
       "short": {
         "servo": "Servo {{n}}",
         "relay": "Rele {{n}}",
-        "takeoff": "Nousu {{alt}} m",
+        "takeoff": "Nousu {{alt}}",
         "speed": "Nopeus {{speed}}"
       },
       "desc": {
@@ -3170,7 +3170,7 @@
         "land": "Laskee kulkuneuvon",
         "hold": "Vaihtaa tilaan {{mode}}",
         "mission": "Käynnistää kulkuneuvolla olevan tehtävän",
-        "takeoff": "Nousee {{alt}} metriin",
+        "takeoff": "Nousee korkeuteen {{alt}}",
         "arm": "Lukituksen poisto moottoreille",
         "disarm": "Pysäyttää moottorit",
         "mode": "Vaihtaa tilaan {{mode}}",
@@ -5101,8 +5101,8 @@
       "ok": "Lukitse"
     },
     "takeoff": {
-      "title": "Nousetaanko {{alt}} metriin?",
-      "body": "Kulkuneuvo nousee {{alt}} metriin kodin yläpuolelle.",
+      "title": "Nousetaanko korkeuteen {{alt}}?",
+      "body": "Kulkuneuvo nousee korkeuteen {{alt}} kodin yläpuolelle.",
       "ok": "Nouse"
     },
     "mission": {
@@ -6279,13 +6279,13 @@
   "armFirst": {
     "title": "Vaatii ensin armauksen",
     "body": {
-      "takeoffMode": "{{mode}} ei tee mitään, kun {{name}} on disarmattu. Armaa se ja lennä {{alt}} metriin yhdellä liukusäätimellä.",
-      "takeoff": "{{name}} on disarmattu, joten lentoonlähtö ei tekisi mitään. Armaa se ja lennä {{alt}} metriin yhdellä liukusäätimellä.",
+      "takeoffMode": "{{mode}} ei tee mitään, kun {{name}} on disarmattu. Armaa se ja lennä korkeuteen {{alt}} yhdellä liukusäätimellä.",
+      "takeoff": "{{name}} on disarmattu, joten lentoonlähtö ei tekisi mitään. Armaa se ja lennä korkeuteen {{alt}} yhdellä liukusäätimellä.",
       "missionMode": "{{name}} on maassa tilassa {{mode}}, kunnes se armataan. Armaa se ja aloita tehtävä yhdellä liukusäätimellä.",
       "mission": "{{name}} on disarmattu, joten tehtävä ei käynnisty. Armaa se ja aloita tehtävä yhdellä liukusäätimellä."
     },
     "slide": {
-      "takeoff": "Liu'uta armataksesi ja lentääksesi {{alt}} metriin",
+      "takeoff": "Liu'uta armataksesi ja lentääksesi korkeuteen {{alt}}",
       "mission": "Liu'uta armataksesi ja aloittaaksesi tehtävän"
     },
     "release": "Vapauta armataksesi",
@@ -6325,13 +6325,13 @@
       "warnings_other": "Ei epäonnistuvia armauksen tarkistuksia, {{count}} varoitusta"
     },
     "done": {
-      "takeoff": "Armattu, lentoonlähtö {{alt}} metriin",
+      "takeoff": "Armattu, lentoonlähtö korkeuteen {{alt}}",
       "mission": "Armattu, tehtävä aloitettu"
     },
     "disarmedMode": "Valittu {{mode}}, mutta ajoneuvo on disarmattu: mitään ei tapahdu ennen armausta.",
     "disarmedModeFleet": "{{name}} on tilassa {{mode}}, mutta disarmattu: mitään ei tapahdu ennen armausta.",
     "button": {
-      "takeoff": "Armaa ja lennä {{alt}} metriin",
+      "takeoff": "Armaa ja lennä korkeuteen {{alt}}",
       "mission": "Armaa ja aloita tehtävä"
     },
     "buttonTip": "Ajoneuvo on disarmattu: yksi liu'utus armaa sen ensin, armauksen tarkistukset näkyvissä",
