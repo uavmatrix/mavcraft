@@ -27,6 +27,7 @@ import { planAction, type ActionKind, type Plan, type PlanOptions } from "./flee
 import { armFirstFor, openArmFirst } from "./armFirst";
 import { checkLoiterRestore, forgetOldRadius, onLoiterParam } from "./loiterRadius";
 import { homesResetOnArm, newHomeWatch, rememberHome } from "./homeWatch";
+import { armTimer } from "./instruments";
 import { fmtUnit } from "./units";
 import { linkLabel } from "./linkLabel";
 import { useLogs } from "./logs";
@@ -816,6 +817,10 @@ function onFleet(list: FleetVehicle[]) {
   if (knownActive !== null) list = withActive(list, knownActive);
   fleetLive.vehicles = list;
   fleetLive.rev++;
+  // The Clock gadget's armed timer follows every fleet update, so arming and
+  // disarming count while no Clock is drawn (another view, a hidden window).
+  const now = performance.now();
+  for (const v of list) armTimer(v, now);
   // Only one window writes old loiter radii back, or two jobs would race.
   if (!watchOnly) checkLoiterRestore(list, restoreLoiterRadius);
   // One window warns, or every window would pop the same warning.
