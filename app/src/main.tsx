@@ -26,6 +26,7 @@ import { isMobile, startPlatform } from "./lib/platform";
 import { restoreWindows, startLayout } from "./lib/layout";
 import { startTemplateSync } from "./lib/panelTemplates";
 import { serveMapWindow } from "./lib/mapWindow";
+import { joinMission, serveMission } from "./lib/missionShare";
 import { POPOUT, WINDOW } from "./lib/popout";
 import { startLoiterBridge } from "./lib/loiterRadius";
 import { pageWindowTitle, parsePageKey } from "./lib/pageWindows";
@@ -77,8 +78,12 @@ if (inTauri) {
   // Phone/tablet: opening and saving files isn't there yet; say so instead of doing nothing.
   if (isMobile) void listen("dialog-unsupported", () => useApp.getState().toast("info", i18n.t("mobile.noFiles")));
   // Only the main window watches the board and checks for updates.
+  // Every pop-out (HUD, video, gadget board, page) gets the plan from the main
+  // window, so mission markers show there too; the map window has its own exchange.
+  if (POPOUT && !MAP) void joinMission().catch(() => {});
   if (!POPOUT) {
     void serveMapWindow();
+    void serveMission();
     void watchBoard();
     // Map window gadgets show on the Fly view while the map is docked.
     watchMapDock();
