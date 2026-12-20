@@ -82,6 +82,10 @@ pub(crate) struct Entry {
     pub(crate) left_url: Option<String>,
     /// Its flight controller's serial number, for the logbook.
     pub(crate) fc: crate::gcs::logbook::FcSerial,
+    /// It joined on one of the app's own simulators' links. Kept with the
+    /// vehicle: the link's mark goes when the link starts closing, while the
+    /// vehicle is still in the fleet and its flight not yet logged.
+    pub(crate) simulated: bool,
 }
 
 impl Entry {
@@ -310,7 +314,7 @@ impl Fleet {
 
     /// Who a fleet vehicle is, for the logbook.
     pub(crate) fn logbook_who(&self, sysid: u8, e: &Entry) -> crate::logbook::Who {
-        let simulated = self.is_sim_link(&e.link_url);
+        let simulated = e.simulated || self.is_sim_link(&e.link_url);
         let firmware = enum_name(&e.firmware);
         let class = enum_name(&e.class);
         let fc_serial = e.fc.serial.clone().flatten();
@@ -1106,6 +1110,7 @@ impl Gcs {
                     } else if is_vehicle {
                         let fw = Firmware::from_autopilot(h.autopilot);
                         let class = VehicleClass::from_mav_type(h.mavtype);
+                        let simulated = f.is_sim_link(&src.url);
                         f.vehicles.insert(
                             sysid,
                             Entry {
@@ -1125,6 +1130,7 @@ impl Gcs {
                                 hl: None,
                                 left_url: None,
                                 fc: Default::default(),
+                                simulated,
                             },
                         );
                         joined = Some((fw, class, src.url.clone(), src.conn.clone()));
@@ -1877,6 +1883,7 @@ impl Gcs {
         f.ignored.remove(&sysid);
         f.unpaired_on.remove(&key);
         f.joined_once = true;
+        let simulated = f.is_sim_link(&c.link_url);
         f.vehicles.insert(
             sysid,
             Entry {
@@ -1896,6 +1903,7 @@ impl Gcs {
                 hl: None,
                 left_url: None,
                 fc: Default::default(),
+                simulated,
             },
         );
         Ok((c.firmware, c.class, c.link_url, c.conn))
