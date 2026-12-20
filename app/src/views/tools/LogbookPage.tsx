@@ -188,6 +188,8 @@ function FlyingStrip({ view }: { view: LogbookView }) {
   const flying = Object.entries(view.flying);
   if (!flying.length) return null;
   const notLogged = flying.some(([sys]) => simNotLogged(view, sys));
+  // Only simulators that aren't logged: no "logged for" line to contradict it.
+  const anyLogged = flying.some(([sys]) => !simNotLogged(view, sys));
   return (
     <div className="flex items-center gap-3 h-8 px-3 rail-pad-3 border-b border-line bg-panel/60 text-[11.5px] shrink-0 whitespace-nowrap">
       <i className="w-2 h-2 rounded-full bg-ok animate-pulse shrink-0" />
@@ -207,7 +209,7 @@ function FlyingStrip({ view }: { view: LogbookView }) {
       </span>
       <span className="flex-1" />
       {notLogged && <span className="text-dim shrink-0">{t("logbook.flyingSimNotLogged")}</span>}
-      <span className="text-dim shrink-0">{view.data.pilot ? t("logbook.loggedFor", { pilot: view.data.pilot }) : t("logbook.noPilotWarn")}</span>
+      {anyLogged && <span className="text-dim shrink-0">{view.data.pilot ? t("logbook.loggedFor", { pilot: view.data.pilot }) : t("logbook.noPilotWarn")}</span>}
     </div>
   );
 }
