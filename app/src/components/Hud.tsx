@@ -10,7 +10,7 @@ import { newHudSmooth, stepHudSmooth } from "../lib/hudSmooth";
 import { field, fieldLabel, isMav } from "../lib/fields";
 import { isStale, staleAge, telemetryAge } from "../lib/staleness";
 import { hudPrefs, live, useApp, type HudMode, type HudPrefs } from "../lib/store";
-import { replayPos, useLogs } from "../lib/logs";
+import { replayPos, startReplayClock, useLogs } from "../lib/logs";
 import { batteryLevel, useAlerts } from "../lib/alerts";
 import { fixed, fmtDist, prefs, toDisplay, unitOf } from "../lib/units";
 import { fillTextCentred } from "../lib/canvasText";
@@ -103,6 +103,10 @@ export function Hud({ mode = "full", transparent = false, vehicle, sample = fals
   const detached = useApp(hudWindowShown);
   // In the HUD's own window or a video window, a mounted HUD tells the main window it is on screen (lib/hudGuard.ts).
   useEffect(() => (BEATS && !sample ? holdHudHeartbeat() : undefined), [sample]);
+  // The clock follows a replay in pop-out windows too.
+  useEffect(() => {
+    if (inTauri && !sample) void startReplayClock();
+  }, [sample]);
   // With no video under it, the HUD can show the terrain ahead instead of its plain sky and ground (not in the layout editor).
   const synth = useSynth((p) => p.behindHud) && !transparent && !vehicle && !sample;
   const terrainOn = useRef(false);
@@ -828,7 +832,8 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
     clockW = c.measureText("00:00:00").width;
     c.fillStyle = WHITE;
     // While a log replays: the time of day in the log, like the replay bar.
-    const clockMs = useLogs.getState().replay ? replayPos() / 1000 : Date.now();
+    // (useLogs.state: set in pop-out windows too, see startReplayClock.)
+    const clockMs = useLogs.getState().state ? replayPos() / 1000 : Date.now();
     c.fillText(new Date(clockMs).toTimeString().slice(0, 8), w - pad, 22 * s);
     end();
   }
