@@ -22,6 +22,7 @@
   "addPilot": "パイロットを追加",
   "add": "追加",
   "flyingNow": "飛行中",
+  "flyingSimNotLogged": "シミュレーションの飛行は記録されません",
   "allAircraft": "すべての機体",
   "allPilots": "すべてのパイロット",
   "search": "場所、備考、パイロットを検索…",

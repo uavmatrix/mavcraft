@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aircraftName, aircraftTotals, dueParts, fittedParts, fmtDuration, fmtHours, keepDraft, partStatus, pilotTotals, selectFlights } from "./logbook";
+import { aircraftName, aircraftTotals, dueParts, fittedParts, fmtDuration, fmtHours, keepDraft, partStatus, pilotTotals, selectFlights, simNotLogged, type LogbookView } from "./logbook";
 import { aircraft, book, flight, part } from "./logbook.fixtures";
 
 const H = 3_600_000;
@@ -103,5 +103,22 @@ describe("editing", () => {
     );
     expect(fittedParts(d.aircraft["fc:a"]).map((p) => p.id)).toEqual(["on"]);
     expect(dueParts(d, Date.now()).map((x) => x.part.id)).toEqual(["on"]);
+  });
+});
+
+describe("flying now", () => {
+  const view = (keep: boolean): LogbookView => ({
+    data: { ...book([], []), settings: { nightRule: "civil", keepSimulated: keep, operator: "", operatorId: "" } },
+    path: null,
+    error: null,
+    fleet: { "1": "sim:ardupilot/copter/1", "2": "fc:abc" },
+    flying: { "1": 5, "2": 7 },
+    light: {},
+    night: {},
+  });
+  it("says a simulator's flight isn't logged only while simulated flights aren't kept", () => {
+    expect(simNotLogged(view(false), "1")).toBe(true);
+    expect(simNotLogged(view(false), 2)).toBe(false);
+    expect(simNotLogged(view(true), 1)).toBe(false);
   });
 });

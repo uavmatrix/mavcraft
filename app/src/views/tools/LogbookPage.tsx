@@ -25,6 +25,7 @@ import {
   selectFlights,
   startLogbook,
   useLogbook,
+  simNotLogged,
   type Aircraft,
   type Flight,
   type LogbookView,
@@ -43,6 +44,7 @@ import { setGlyphRenderer } from "../../lib/pdf";
 import { canvasGlyphs } from "../../lib/pdfGlyphs";
 import { definePrefs } from "../../lib/prefs";
 import { useApp } from "../../lib/store";
+import { vehicleName } from "../../lib/fleet";
 import { inTauri } from "../../lib/core";
 
 type Tab = "flights" | "aircraft" | "people";
@@ -185,17 +187,29 @@ function FlyingStrip({ view }: { view: LogbookView }) {
   const typeName = useTypeName();
   const flying = Object.entries(view.flying);
   if (!flying.length) return null;
+  const notLogged = flying.some(([sys]) => simNotLogged(view, sys));
+  // Only simulators that aren't logged: no "logged for" line to contradict it.
+  const anyLogged = flying.some(([sys]) => !simNotLogged(view, sys));
   return (
-    <div className="flex items-center gap-3 h-8 px-3 rail-pad-3 border-b border-line bg-panel/60 text-[11.5px] shrink-0">
-      <i className="w-2 h-2 rounded-full bg-ok animate-pulse" />
-      <b className="font-semibold">{t("logbook.flyingNow")}</b>
-      {flying.map(([sys, s]) => (
-        <span key={sys} className="num text-muted">
-          {aircraftName(view.data.aircraft[view.fleet[sys]], typeName) || `#${sys}`} · {fmtDuration(s)}
-        </span>
-      ))}
+    <div className="flex items-center gap-3 h-8 px-3 rail-pad-3 border-b border-line bg-panel/60 text-[11.5px] shrink-0 whitespace-nowrap">
+      <i className="w-2 h-2 rounded-full bg-ok animate-pulse shrink-0" />
+      <b className="font-semibold shrink-0">{t("logbook.flyingNow")}</b>
+      <span className="flex items-center gap-3 min-w-0 overflow-hidden">
+        {flying.map(([sys, s]) => {
+          const key = view.fleet[sys];
+          const a = key ? view.data.aircraft[key] : undefined;
+          // Not in the book yet (its first flight) or a simulator: the name the app shows.
+          const name = a ? aircraftName(a, typeName) : vehicleName(Number(sys));
+          return (
+            <span key={sys} className="num text-muted">
+              {name} · {fmtDuration(s)}
+            </span>
+          );
+        })}
+      </span>
       <span className="flex-1" />
-      <span className="text-dim">{view.data.pilot ? t("logbook.loggedFor", { pilot: view.data.pilot }) : t("logbook.noPilotWarn")}</span>
+      {notLogged && <span className="text-dim shrink-0">{t("logbook.flyingSimNotLogged")}</span>}
+      {anyLogged && <span className="text-dim shrink-0">{view.data.pilot ? t("logbook.loggedFor", { pilot: view.data.pilot }) : t("logbook.noPilotWarn")}</span>}
     </div>
   );
 }

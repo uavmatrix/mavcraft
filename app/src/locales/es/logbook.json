@@ -22,6 +22,7 @@
   "addPilot": "Añadir piloto",
   "add": "Añadir",
   "flyingNow": "Volando ahora",
+  "flyingSimNotLogged": "Los vuelos simulados no se registran",
   "allAircraft": "Todas las aeronaves",
   "allPilots": "Todos los pilotos",
   "search": "Buscar sitio, observaciones, piloto…",

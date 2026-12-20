@@ -22,6 +22,7 @@
   "addPilot": "Lisää lentäjä",
   "add": "Lisää",
   "flyingNow": "Lentää nyt",
+  "flyingSimNotLogged": "Simuloituja lentoja ei kirjata",
   "allAircraft": "Kaikki ilma-alukset",
   "allPilots": "Kaikki lentäjät",
   "search": "Hae paikkaa, huomautuksia, lentäjää…",
