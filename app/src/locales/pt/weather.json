@@ -138,5 +138,9 @@
   "minutesAgo": "{{time}} (−{{m}} min)",
   "scale": "Velocidade do vento",
   "windFailed": "Sem dados de vento",
-  "hideBar": "Ocultar a barra de tempo (a gaveta do Mapa a traz de volta)"
+  "hideBar": "Ocultar a barra de tempo (a gaveta do Mapa a traz de volta)",
+  "error": {
+    "offline": "sem ligação à internet",
+    "busy": "demasiados pedidos ao serviço meteorológico, tente de novo mais tarde"
+  }
 }

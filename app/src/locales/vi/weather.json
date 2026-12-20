@@ -134,5 +134,9 @@
   "minutesAgo": "{{time}} (−{{m}} min)",
   "scale": "Tốc độ gió",
   "windFailed": "Không có dữ liệu gió",
-  "hideBar": "Ẩn thanh thời tiết (ngăn bản đồ sẽ hiện lại)"
+  "hideBar": "Ẩn thanh thời tiết (ngăn bản đồ sẽ hiện lại)",
+  "error": {
+    "offline": "không có kết nối internet",
+    "busy": "quá nhiều yêu cầu tới dịch vụ thời tiết, hãy thử lại sau"
+  }
 }

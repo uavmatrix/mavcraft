@@ -134,5 +134,9 @@
   "minutesAgo": "{{time}}（−{{m}} min）",
   "scale": "风速",
   "windFailed": "无风数据",
-  "hideBar": "隐藏天气栏（地图抽屉可将其恢复）"
+  "hideBar": "隐藏天气栏（地图抽屉可将其恢复）",
+  "error": {
+    "offline": "没有网络连接",
+    "busy": "对天气服务的请求过多，请稍后再试"
+  }
 }

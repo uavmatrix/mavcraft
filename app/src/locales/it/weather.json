@@ -138,5 +138,9 @@
   "minutesAgo": "{{time}} (−{{m}} min)",
   "scale": "Velocità del vento",
   "windFailed": "Nessun dato sul vento",
-  "hideBar": "Nascondi la barra meteo (il cassetto Mappa la riporta)"
+  "hideBar": "Nascondi la barra meteo (il cassetto Mappa la riporta)",
+  "error": {
+    "offline": "nessuna connessione a Internet",
+    "busy": "troppe richieste al servizio meteo, riprova più tardi"
+  }
 }

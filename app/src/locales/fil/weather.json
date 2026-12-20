@@ -136,5 +136,9 @@
   "minutesAgo": "{{time}} (−{{m}} min)",
   "scale": "Bilis ng hangin",
   "windFailed": "Walang data ng hangin",
-  "hideBar": "Itago ang weather bar (ibabalik ito ng Map drawer)"
+  "hideBar": "Itago ang weather bar (ibabalik ito ng Map drawer)",
+  "error": {
+    "offline": "walang koneksyon sa internet",
+    "busy": "masyadong maraming kahilingan sa serbisyo ng panahon, subukan ulit mamaya"
+  }
 }

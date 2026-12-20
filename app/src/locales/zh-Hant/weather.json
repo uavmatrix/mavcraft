@@ -134,5 +134,9 @@
   "minutesAgo": "{{time}}（−{{m}} min）",
   "scale": "風速",
   "windFailed": "無風資料",
-  "hideBar": "隱藏天氣列（地圖抽屜可將其叫回）"
+  "hideBar": "隱藏天氣列（地圖抽屜可將其叫回）",
+  "error": {
+    "offline": "沒有網路連線",
+    "busy": "對天氣服務的請求過多，請稍後再試"
+  }
 }
