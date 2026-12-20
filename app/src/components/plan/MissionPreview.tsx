@@ -200,7 +200,7 @@ export function PreviewBar() {
   // A rover or boat stays on the ground or water: no height over it, nothing to clear.
   const agl = !surface && pose && homeGround !== null && ground !== null ? homeGround + pose.alt - ground : null;
   const cam = pose ? model.cams[Math.max(0, pose.k)] : undefined;
-  const aim = pose && cam ? aimAt(cam, pose, prefs.pitch) : null;
+  const aim = pose && cam ? aimAt(cam, pose, prefs.camPitch) : null;
 
   // Every picture's footprint, in time order, worked out once per plan; the
   // frame then shows the ones taken so far (same objects, so maps add only new ones).
@@ -211,14 +211,14 @@ export function PreviewBar() {
     track.shots.forEach((t, i) => {
       const p = poseAt(track, model.heads, t);
       if (!p) return;
-      const a = aimAt(model.cams[Math.max(0, p.k)], p, prefs.pitch);
+      const a = aimAt(model.cams[Math.max(0, p.k)], p, prefs.camPitch);
       const gi = g?.[i] ?? null;
       const h = homeGround !== null && gi !== null ? homeGround + p.alt - gi : p.alt;
       const f = aimedFootprint(p.lat, p.lon, h, a.yaw, a.pitch, fov.hfov, fov.vfov);
       if (f) feet.push({ t, foot: f });
     });
     return feet.sort((a, b) => a.t - b.t);
-  }, [open, prefs.shots, prefs.pitch, track, model, shotGround, homeGround, fov]);
+  }, [open, prefs.shots, prefs.camPitch, track, model, shotGround, homeGround, fov]);
   let taken = 0;
   while (taken < shotFeet.length && shotFeet[taken].t <= time) taken++;
   const shots = useMemo(() => shotFeet.slice(0, taken).map((s) => s.foot), [shotFeet, taken]);
@@ -369,12 +369,12 @@ export function PreviewBar() {
               ))}
             <span className="flex-1" />
             <span title={t("preview.cameraHint")}>
-              {t(aim?.roi ? "preview.camRoi" : cam?.pitch !== null ? "preview.camMission" : "preview.camDefault", { pitch: Math.round(aim?.pitch ?? prefs.pitch) })}
+              {t(aim?.roi ? "preview.camRoi" : cam?.pitch !== null ? "preview.camMission" : "preview.camDefault", { pitch: Math.round(aim?.pitch ?? prefs.camPitch) })}
             </span>
             {cam?.pitch === null && !aim?.roi && (
               <label className="inline-flex items-center gap-1">
                 {t("preview.defaultPitch")}
-                <select className="bg-transparent text-[10px] text-muted" value={prefs.pitch} onChange={(e) => prefs.set({ pitch: Number(e.target.value) })}>
+                <select className="bg-transparent text-[10px] text-muted" value={prefs.camPitch} onChange={(e) => prefs.set({ camPitch: Number(e.target.value) })}>
                   {[-90, -75, -60, -45, -30, -15, 0].map((p) => (
                     <option key={p} value={p}>
                       {p}°

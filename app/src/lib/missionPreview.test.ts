@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { MissionItem } from "./core";
 import { destination, distanceM } from "./geo";
 import { DEFAULT_MODEL, missionStats, newTrack, type SpeedModel } from "./missionStats";
@@ -180,5 +180,37 @@ describe("battery", () => {
     // 20 A for 180 s = 1000 mAh of 5000.
     expect(batteryAt(180, { capacity: 5000, startPct: 100, amps: 20 })).toBeCloseTo(80);
     expect(batteryAt(180, { capacity: null, startPct: 100, amps: 20 })).toBeNull();
+  });
+});
+
+describe("preview camera pitch preference", () => {
+  /** Load usePreviewPrefs fresh with `saved` as the stored missionPreview prefs. */
+  async function prefsWith(saved: object | null) {
+    const mem = new Map<string, string>();
+    if (saved) mem.set("mavcraft.missionPreview", JSON.stringify(saved));
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => mem.get(k) ?? null,
+      setItem: (k: string, v: string) => void mem.set(k, v),
+      removeItem: (k: string) => void mem.delete(k),
+    });
+    vi.resetModules();
+    const { usePreviewPrefs } = await import("./missionPreview");
+    return usePreviewPrefs.getState();
+  }
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("starts at -15° with nothing saved", async () => {
+    expect((await prefsWith(null)).camPitch).toBe(-15);
+  });
+
+  it("ignores the old saved pitch (-90 default) but keeps the other settings", async () => {
+    const p = await prefsWith({ speed: 30, pitch: -90, camera: false, shots: true });
+    expect(p.camPitch).toBe(-15);
+    expect(p.speed).toBe(30);
+    expect(p.camera).toBe(false);
+  });
+
+  it("keeps a pitch the user picked", async () => {
+    expect((await prefsWith({ camPitch: -45 })).camPitch).toBe(-45);
   });
 });

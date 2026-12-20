@@ -45,8 +45,12 @@ export const PREVIEW_SPEEDS = [1, 2, 5, 10, 30, 60] as const;
 /** Settings of the preview that last between runs. */
 export const usePreviewPrefs = definePrefs("missionPreview", {
   speed: 10 as number,
-  /** Camera pitch until the mission sets one, degrees (-90 straight down, 0 ahead). */
-  pitch: -90,
+  /**
+   * Camera pitch until the mission sets one, degrees (-90 straight down, 0 ahead).
+   * Starts slightly down (-15) so the view shows the horizon and what lies ahead.
+   * Named camPitch (was pitch, default -90) so a saved -90 from before doesn't stick.
+   */
+  camPitch: -15,
   /** Show the camera's view in a card. */
   camera: true,
   /** Leave a footprint on the ground for each picture taken so far. */
