@@ -10,7 +10,7 @@ import { errorText, run } from "../lib/actions";
 import { useApp } from "../lib/store";
 import { useFleet, vehicleName } from "../lib/fleet";
 import { distanceM } from "../lib/geo";
-import { fixedCount, isStale, rateText, refreshRtk, rtcmKind, sortMountpoints, sourceFrom, useRtk, useRtkPrefs, vehicleFix, watchRtk, type FixKind } from "../lib/rtk";
+import { fixedCount, isStale, rateText, refreshRtk, rtcmKind, rtkStateText, sortMountpoints, sourceFrom, useRtk, useRtkPrefs, vehicleFix, watchRtk, type FixKind } from "../lib/rtk";
 import { Row, SectionTitle } from "./ParamControls";
 
 const FIX_CLASS: Record<FixKind | "lost", string> = {
@@ -34,17 +34,11 @@ export function useRtkSummary(): string {
   const s = useRtkStatus();
   const vehicles = useFleet((f) => f.vehicles);
   if (!s || s.state === "off") return t("rtk.summaryOff");
-  if (s.state !== "streaming") return stateText(t, s);
+  if (s.state !== "streaming") return rtkStateText(t, s);
   return t("rtk.summaryOn", { rate: rateText(s.rateBps), ...fixedCount(vehicles) });
 }
 
-type T = ReturnType<typeof useTranslation>["t"];
 
-function stateText(t: T, s: RtkStatus): string {
-  if (s.state === "error") return t(`rtk.error.${s.code}`, { retry: s.retryS ?? 0 });
-  if (isStale(s)) return t("rtk.state.stale", { s: Math.round((s.ageMs ?? 0) / 1000) });
-  return t(`rtk.state.${s.state}`);
-}
 
 function stateDot(s: RtkStatus): string {
   if (s.state === "streaming") return isStale(s) ? "bg-warn" : "bg-ok";
@@ -358,7 +352,7 @@ function RtkRunning({ s }: { s: RtkStatus }) {
       <div className="flex items-center gap-2.5 px-3 py-2 border-s-2 border-l-primary">
         <i className={`w-2 h-2 rounded-full shrink-0 ${stateDot(s)}`} />
         <div className="flex-1 min-w-0">
-          <b className="block text-sm truncate">{stateText(t, s)}</b>
+          <b className="block text-sm break-words">{rtkStateText(t, s)}</b>
           <span className="block text-[10.5px] text-dim truncate" title={s.detail ?? undefined}>
             {kind === "ntrip" ? t("rtk.ntrip") : t("rtk.serialBase")} · <span className="num">{s.source}</span>
           </span>

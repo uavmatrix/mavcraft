@@ -45,6 +45,7 @@
   "state": {
     "connecting": "Bağlanıyor…",
     "waiting": "Bağlandı, düzeltmeler bekleniyor",
+    "waitingPosition": "Bağlandı, düzeltmeler bekleniyor. Caster'a gönderilecek araç GPS konumu henüz yok",
     "streaming": "Düzeltmeler gönderiliyor",
     "stale": "{{s}} sn'dir düzeltme yok"
   },
@@ -55,6 +56,7 @@
     "caster": "Caster bağlantıyı reddetti, {{retry}} sn içinde yeniden denenecek",
     "closed": "Bağlantı kapandı, {{retry}} sn içinde yeniden denenecek",
     "noData": "30 sn boyunca veri yok, {{retry}} sn içinde yeniden bağlanılacak",
+    "noPosition": "Veri yok ve hiçbir aracın caster'a gönderilecek GPS konumu yok (ağ mountpoint'leri buna ihtiyaç duyar), {{retry}} sn sonra yeniden denenecek",
     "serial": "Seri port çalışmayı durdurdu, {{retry}} sn içinde yeniden denenecek",
     "internal": "Bir sorun oluştu, {{retry}} sn içinde yeniden başlatılacak"
   },

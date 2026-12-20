@@ -45,6 +45,7 @@
   "state": {
     "connecting": "Đang kết nối…",
     "waiting": "Đã kết nối, đang chờ dữ liệu hiệu chỉnh",
+    "waitingPosition": "Đã kết nối, đang chờ hiệu chỉnh. Chưa có vị trí GPS của phương tiện để gửi cho caster",
     "streaming": "Đang gửi dữ liệu hiệu chỉnh",
     "stale": "Không có dữ liệu hiệu chỉnh trong {{s}} s"
   },
@@ -55,6 +56,7 @@
     "caster": "Máy chủ từ chối kết nối, thử lại sau {{retry}} s",
     "closed": "Kết nối đã đóng, thử lại sau {{retry}} s",
     "noData": "Không có dữ liệu trong 30 s, kết nối lại sau {{retry}} s",
+    "noPosition": "Không có dữ liệu, và chưa phương tiện nào có vị trí GPS để gửi cho caster (mountpoint mạng cần vị trí này), thử lại sau {{retry}} giây",
     "serial": "Cổng serial ngừng hoạt động, thử lại sau {{retry}} s",
     "internal": "Đã xảy ra lỗi, khởi động lại sau {{retry}} s"
   },

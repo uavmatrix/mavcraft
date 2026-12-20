@@ -1,5 +1,6 @@
 // RTK corrections: the saved settings, and the small pure helpers the RTK
 // Setup page and the top bar chip use (labels, fix kinds, distances).
+import type { TFunction } from "i18next";
 import { create } from "zustand";
 import { core, type LinkHealth, type Mountpoint, type RtkBase, type RtkSource, type RtkStatus } from "./core";
 import { definePrefs } from "./prefs";
@@ -131,6 +132,14 @@ export function rtkChip(s: RtkStatus | null, fixType: number | null): RtkChipVie
   if (fixType === null) return { tone: "ok", kind: "rate", rate };
   const fix = fixKind(fixType);
   return { tone: fix === "fixed" ? "ok" : fix === "none" ? "bad" : "warn", kind: "fix", fix, rate };
+}
+
+/** The status line for the RTK panel (key and values for `t`). */
+export function rtkStateText(t: TFunction, s: RtkStatus): string {
+  if (s.state === "error") return t(`rtk.error.${s.code}`, { retry: s.retryS ?? 0 });
+  if (s.state === "waiting" && s.waitingForPosition) return t("rtk.state.waitingPosition");
+  if (isStale(s)) return t("rtk.state.stale", { s: Math.round((s.ageMs ?? 0) / 1000) });
+  return t(`rtk.state.${s.state}`);
 }
 
 /** The RTK status, refreshed once a second while something shows it. */

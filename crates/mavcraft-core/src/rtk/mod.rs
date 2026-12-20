@@ -90,6 +90,9 @@ pub enum ErrorCode {
     Closed,
     /// Nothing arrived for too long.
     NoData,
+    /// Nothing arrived, and the mountpoint wants the rover's position but
+    /// no vehicle had one to send.
+    NoPosition,
     /// Reading the serial port failed (unplugged?).
     Serial,
     /// The source stopped after an internal error.
@@ -164,6 +167,9 @@ pub struct Status {
     pub base_configured: Option<bool>,
     /// GGA sentences sent to the caster.
     pub gga_sent: u64,
+    /// Connected to a caster that wants the rover's position, and no vehicle
+    /// has one to send yet (no GPS fix).
+    pub waiting_for_position: bool,
     /// Links the last frame went out on.
     pub links: u32,
 }
@@ -176,6 +182,9 @@ pub(crate) struct Live {
     recent_bytes: VecDeque<(Instant, usize)>,
     types: BTreeMap<u16, (u64, VecDeque<Instant>, Instant)>,
     sats: BTreeMap<Constellation, (u32, Instant)>,
+    /// Corrections came in this run before any position was sent: the
+    /// caster doesn't need one, so a later stall isn't for want of one.
+    flowed_without_position: bool,
 }
 
 impl Live {
@@ -393,10 +402,11 @@ fn run(ctx: Ctx) {
     let mut attempt = 0u32;
     let mut frag = Fragmenter::default();
     while !ctx.stop.load(Ordering::SeqCst) {
-        ctx.live
-            .lock()
-            .unwrap()
-            .set_state(State::Connecting { attempt });
+        {
+            let mut live = ctx.live.lock().unwrap();
+            live.set_state(State::Connecting { attempt });
+            live.status.waiting_for_position = false;
+        }
         let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| match &ctx.source {
             Source::Ntrip { .. } => ntrip_session(&ctx, &mut frag),
             Source::Serial { .. } => serial_session(&ctx, &mut frag),
@@ -445,6 +455,18 @@ fn utc_seconds_of_day() -> f64 {
 const GGA_EVERY: Duration = Duration::from_secs(10);
 /// No bytes for this long: reconnect.
 const STALL: Duration = Duration::from_secs(30);
+
+/// Why a stream that stalled stopped: a caster that wants the rover's
+/// position often sends nothing until it gets one. `fed` is true once a
+/// position went out, or corrections came without one (the caster doesn't
+/// need it).
+fn stall_code(send_position: bool, fed: bool) -> ErrorCode {
+    if send_position && !fed {
+        ErrorCode::NoPosition
+    } else {
+        ErrorCode::NoData
+    }
+}
 
 fn ntrip_session(ctx: &Ctx, frag: &mut Fragmenter) -> End {
     let Source::Ntrip {
@@ -539,12 +561,21 @@ fn ntrip_session(ctx: &Ctx, frag: &mut Fragmenter) -> End {
         done
     };
     feed(&buf[at..], &mut framer, &mut worked);
+    if worked {
+        ctx.live.lock().unwrap().flowed_without_position = true;
+    }
     loop {
         if ctx.stop.load(Ordering::SeqCst) {
             return End::new(ErrorCode::Closed, "", worked);
         }
         if *send_position && last_gga.is_none_or(|t| t.elapsed() >= GGA_EVERY) {
-            if let Some((lat, lon, alt, sats)) = (ctx.position)() {
+            let pos = (ctx.position)();
+            if last_gga.is_none() {
+                let mut live = ctx.live.lock().unwrap();
+                live.status.waiting_for_position =
+                    pos.is_none() && !worked && !live.flowed_without_position;
+            }
+            if let Some((lat, lon, alt, sats)) = pos {
                 let g = ntrip::gga(lat, lon, alt, sats, utc_seconds_of_day());
                 if let Err(e) = s.write_all(g.as_bytes()) {
                     return End::new(ErrorCode::Closed, e.to_string(), worked);
@@ -554,13 +585,24 @@ fn ntrip_session(ctx: &Ctx, frag: &mut Fragmenter) -> End {
             }
         }
         if last_rx.elapsed() > STALL {
-            return End::new(ErrorCode::NoData, "", worked);
+            let flowed = ctx.live.lock().unwrap().flowed_without_position;
+            return End::new(
+                stall_code(*send_position, last_gga.is_some() || flowed),
+                "",
+                worked,
+            );
         }
         match s.read(&mut chunk) {
             Ok(0) => return End::new(ErrorCode::Closed, "", worked),
             Ok(n) => {
                 last_rx = Instant::now();
-                if feed(&chunk[..n], &mut framer, &mut worked) {
+                let done = feed(&chunk[..n], &mut framer, &mut worked);
+                if worked && last_gga.is_none() {
+                    let mut live = ctx.live.lock().unwrap();
+                    live.flowed_without_position = true;
+                    live.status.waiting_for_position = false;
+                }
+                if done {
                     return End::new(ErrorCode::Closed, "", worked);
                 }
             }
@@ -703,6 +745,13 @@ mod tests {
         assert_eq!(backoff(3, ErrorCode::Closed), Duration::from_secs(10));
         assert_eq!(backoff(99, ErrorCode::NoData), Duration::from_secs(30));
         assert_eq!(backoff(0, ErrorCode::Unauthorized), Duration::from_secs(30));
+    }
+
+    #[test]
+    fn stall_without_a_position_to_send_says_so() {
+        assert_eq!(stall_code(true, false), ErrorCode::NoPosition);
+        assert_eq!(stall_code(true, true), ErrorCode::NoData);
+        assert_eq!(stall_code(false, false), ErrorCode::NoData);
     }
 
     #[test]
