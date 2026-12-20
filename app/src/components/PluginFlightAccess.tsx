@@ -45,14 +45,16 @@ export function PluginFlightAccess({ inst }: { inst: InstalledPlugin }) {
     void loadGrants(id).catch(() => {});
   }, [id]);
 
-  // The gate learns whether a drone is a simulator in the background: ask
-  // again while any shown drone is still being checked.
+  // The gate learns whether a drone is a simulator in the background, and
+  // forgets it again after a gap or when another vehicle takes the same id:
+  // ask again while the page is shown, more often while one is checked.
   const checking = vehicles.some((v) => simStatusOf(sims, vehicleKey(v.sysid, v.link)) === "checking");
   useEffect(() => {
+    if (!vehicles.length) return;
     void loadSimulators().catch(() => {});
-    if (!checking) return;
-    const t = setInterval(() => void loadSimulators().catch(() => {}), 1500);
+    const t = setInterval(() => void loadSimulators().catch(() => {}), checking ? 1500 : 4000);
     return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vehicleKeys, checking]);
 
   const act = (p: Promise<unknown>) => {
