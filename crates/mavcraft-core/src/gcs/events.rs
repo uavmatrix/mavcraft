@@ -214,7 +214,7 @@ impl Gcs {
                         let st = StatusText {
                             severity,
                             text,
-                            t_ms: state.elapsed_ms(),
+                            t_ms: state.text_ms(),
                             detail,
                             event: true,
                         };

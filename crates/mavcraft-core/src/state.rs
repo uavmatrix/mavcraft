@@ -497,6 +497,18 @@ impl VehicleState {
         self.opened.elapsed().as_millis() as u64
     }
 
+    /// When a text came, for `StatusText::t_ms`: ms since the link opened,
+    /// or, while a log is replayed, the log's own wall clock (Unix ms, which
+    /// the UI shows as is), so replayed messages carry the time they were
+    /// recorded rather than when the frames were fed.
+    pub fn text_ms(&self) -> u64 {
+        match self.log_time_us {
+            // Unix time in µs (after 2001): a recorded wall clock.
+            Some(us) if us > 1_000_000_000_000_000 => us / 1000,
+            _ => self.elapsed_ms(),
+        }
+    }
+
     /// Refresh time-dependent fields before handing out a snapshot.
     pub fn snapshot(&mut self) -> Telemetry {
         self.snapshot_at(Instant::now())
@@ -1000,7 +1012,7 @@ impl VehicleState {
                 let st = StatusText {
                     severity: severity_u8(s.severity),
                     text,
-                    t_ms: self.elapsed_ms(),
+                    t_ms: self.text_ms(),
                     detail: None,
                     event: false,
                 };
@@ -1524,6 +1536,21 @@ mod tests {
             "PreArm: Need Position Estimate"
         );
     }
+
+    #[test]
+    fn a_replayed_text_carries_the_time_it_was_recorded() {
+        let mut v = VehicleState::new();
+        // A tlog frame's time: Unix µs.
+        v.log_time_us = Some(1_797_781_409_487_922);
+        let st = v.apply(0, &text(0, 0, "Mission: 1 Takeoff")).unwrap();
+        assert_eq!(st.t_ms, 1_797_781_409_487);
+        // Live (or a log without wall time): ms since the link opened.
+        v.log_time_us = None;
+        assert!(v.apply(1, &text(0, 0, "Arming motors")).unwrap().t_ms < 1_000_000);
+        v.log_time_us = Some(5_000_000);
+        assert!(v.apply(2, &text(0, 0, "Land complete")).unwrap().t_ms < 1_000_000);
+    }
+
     fn gps_raw(lat: i32, lon: i32, fix: GpsFixType) -> MavMessage {
         MavMessage::GPS_RAW_INT(GPS_RAW_INT_DATA {
             lat,
