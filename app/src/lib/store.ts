@@ -635,6 +635,8 @@ export interface GadgetCfg {
   look?: GadgetLook;
   /** Round instruments (attitude, gauge, compass, turn, clock): their options (lib/instruments.ts). */
   inst?: InstOpts;
+  /** Control panel: its own width/height from before set button sizes fitted it, given back when they are cleared. */
+  fitFrom?: { w?: number; h?: number };
 }
 
 export interface Cockpit {
