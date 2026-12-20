@@ -865,10 +865,14 @@ off (command plugins at once, others at the next disarm).
 
 ## Registry format
 
-`index.json` (`format = 1`) lists `plugins` (`section`, `reviewed`,
+`index-v2.json` (`format = 1`) lists `plugins` (`section`, `reviewed`,
 `manifest`, `package { url, sha256, size, files? }`, `commit`, `published`) and
-`blocked` ids. `index.json.sig` is the base64 Ed25519 signature of the exact
-bytes. `files` maps each path in the package to its SHA-256, so the
+`blocked` ids. `index-v2.json.sig` is the base64 Ed25519 signature of the exact
+bytes. MavCraft reads each entry on its own and leaves out one it can't read
+(a field or permission from a newer MavCraft), never the whole list. The
+older `index.json` is still published for MavCraft builds from before that,
+which refuse the whole list over one such entry: it holds only the entries
+they can read. `files` maps each path in the package to its SHA-256, so the
 signature covers every file; MavCraft checks them after unpacking (nothing
 missing, changed or extra), and a full-access plugin can't be installed
 without them. The app ships the registry's public keys in

@@ -15,11 +15,13 @@ use crate::manifest::Manifest;
 use crate::{Error, Result};
 
 /// Where the registry publishes its list (a GitHub release asset, so CI
-/// storage stays small).
+/// storage stays small). `index-v2.json` holds every plugin; the older
+/// `index.json` stays for MavCraft builds that refuse the whole list when
+/// one entry has a field they don't know, and holds only what they can read.
 pub const INDEX_URL: &str =
-    "https://github.com/uavmatrix/mavcraft-plugins/releases/download/index/index.json";
+    "https://github.com/uavmatrix/mavcraft-plugins/releases/download/index/index-v2.json";
 pub const SIG_URL: &str =
-    "https://github.com/uavmatrix/mavcraft-plugins/releases/download/index/index.json.sig";
+    "https://github.com/uavmatrix/mavcraft-plugins/releases/download/index/index-v2.json.sig";
 
 /// The registry's public keys (base64 of the 32-byte Ed25519 key). More than
 /// one so the key can be rotated without breaking older MavCraft versions.
@@ -117,9 +119,44 @@ impl Index {
     }
 
     /// Parse a list whose signature was already checked (the cached copy).
+    /// Each entry is read on its own: one this MavCraft can't read (a field
+    /// or permission from a newer MavCraft) is left out, never the list.
     pub fn parse_trusted(data: &[u8]) -> Result<Index> {
-        let mut idx: Index =
-            serde_json::from_slice(data).map_err(|e| Error::Registry(e.to_string()))?;
+        #[derive(Deserialize)]
+        struct Raw {
+            format: u32,
+            #[serde(default)]
+            generated: Option<String>,
+            plugins: Vec<serde_json::Value>,
+            #[serde(default)]
+            blocked: Vec<String>,
+        }
+        let raw: Raw = serde_json::from_slice(data).map_err(|e| Error::Registry(e.to_string()))?;
+        let plugins = raw
+            .plugins
+            .into_iter()
+            .filter_map(|v| {
+                let name = v
+                    .get("manifest")
+                    .and_then(|m| {
+                        Some(format!(
+                            "{} {}",
+                            m.get("id")?.as_str()?,
+                            m.get("version")?.as_str()?
+                        ))
+                    })
+                    .unwrap_or_else(|| "an entry".into());
+                serde_json::from_value::<Entry>(v)
+                    .map_err(|err| log::info!("plugins: skipping {name}: {err}"))
+                    .ok()
+            })
+            .collect();
+        let mut idx = Index {
+            format: raw.format,
+            generated: raw.generated,
+            plugins,
+            blocked: raw.blocked,
+        };
         if idx.format != 1 {
             return Err(Error::Registry(format!(
                 "list format {} is too new",
@@ -261,6 +298,27 @@ mod tests {
         );
         let data = index(vec![]);
         assert!(Index::parse_signed(&data, &sign(&sk, &data), &[&pk2, &pk]).is_ok());
+    }
+
+    #[test]
+    fn entries_from_a_newer_mavcraft_are_skipped_not_fatal() {
+        // A field and a permission this MavCraft doesn't know (as a live map
+        // layer once was): that entry goes, the rest and the block list stay.
+        let mut newer = entry("dev.new.one", "1.0.0", ">=0.1");
+        newer["manifest"]["map_layers"] =
+            serde_json::json!([{ "id": "l", "name": "L", "brand_new_field": true }]);
+        let mut perm = entry("dev.new.two", "1.0.0", ">=0.1");
+        perm["manifest"]["permissions"] = serde_json::json!(["a.permission.from.later"]);
+        let idx = Index::parse_trusted(&index(vec![
+            newer,
+            perm,
+            serde_json::json!({ "not": "an entry" }),
+            entry("dev.a.b", "1.0.0", ">=0.1"),
+        ]))
+        .unwrap();
+        assert_eq!(idx.plugins.len(), 1);
+        assert_eq!(idx.plugins[0].manifest.id, "dev.a.b");
+        assert!(idx.is_blocked("dev.bad.one"));
     }
 
     #[test]
