@@ -63,6 +63,7 @@
   "cleared": "{{name}}: {{what}} हटाई गई",
   "failed": "सिमुलेटर नहीं बदला जा सका: {{error}}",
   "notInBuild": "इस सिमुलेटर बिल्ड में {{names}} नहीं है",
+  "notAnswering": "{{name}}: {{what}} लागू नहीं हुआ, सिम्युलेटर जवाब नहीं दे रहा",
   "wind": "हवा",
   "windNow": "अभी {{dir}}° से {{speed}} m/s",
   "preset": {

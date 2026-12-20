@@ -63,6 +63,7 @@
   "cleared": "{{name}}: {{what}} сброшен",
   "failed": "Не удалось изменить симулятор: {{error}}",
   "notInBuild": "В этой сборке симулятора нет {{names}}",
+  "notAnswering": "{{name}}: {{what}} не включено, симулятор не отвечает",
   "wind": "Ветер",
   "windNow": "сейчас {{speed}} м/с из {{dir}}°",
   "preset": {

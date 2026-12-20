@@ -63,6 +63,7 @@
   "cleared": "{{name}}: {{what}} を解除しました",
   "failed": "シミュレーターを変更できません: {{error}}",
   "notInBuild": "このシミュレーターのビルドには {{names}} がありません",
+  "notAnswering": "{{name}}: {{what}} を発生させられませんでした。シミュレーターが応答しません",
   "wind": "風",
   "windNow": "現在 {{dir}}° から {{speed}} m/s",
   "preset": {

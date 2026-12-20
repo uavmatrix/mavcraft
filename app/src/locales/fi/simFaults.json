@@ -63,6 +63,7 @@
   "cleared": "{{name}}: {{what}} tyhjennetty",
   "failed": "Simulaattoria ei voitu muuttaa: {{error}}",
   "notInBuild": "Tämä simulaattoriversio ei sisällä {{names}}",
+  "notAnswering": "{{name}}: {{what}} ei käynnistetty, simulaattori ei vastaa",
   "wind": "Tuuli",
   "windNow": "nyt {{speed}} m/s suunnasta {{dir}}°",
   "preset": {

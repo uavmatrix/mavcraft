@@ -63,6 +63,7 @@
   "cleared": "{{name}}: {{what}} gewist",
   "failed": "Kan de simulator niet wijzigen: {{error}}",
   "notInBuild": "Deze simulatorbuild heeft geen {{names}}",
+  "notAnswering": "{{name}}: {{what}} niet ingeschakeld, de simulator antwoordt niet",
   "wind": "Wind",
   "windNow": "nu {{speed}} m/s uit {{dir}}°",
   "preset": {

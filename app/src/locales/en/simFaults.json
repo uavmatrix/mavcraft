@@ -63,6 +63,7 @@
   "cleared": "{{name}}: {{what}} cleared",
   "failed": "Could not change the simulator: {{error}}",
   "notInBuild": "This simulator build has no {{names}}",
+  "notAnswering": "{{name}}: {{what}} not injected, the simulator isn't answering",
   "wind": "Wind",
   "windNow": "now {{speed}} m/s from {{dir}}°",
   "preset": {

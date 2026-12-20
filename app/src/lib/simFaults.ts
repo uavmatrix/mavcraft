@@ -369,8 +369,26 @@ function setDriftRate(instance: number, rate: number) {
 
 /** Turn a failure on now. */
 async function turnOn(r: SimInstance, id: FaultId, opts: FaultOptions, lasts: number) {
-  if (!running(r) || !canInject(r)) return;
-  const ctx = await context(r);
+  // A waiting failure that can't start goes away with a word, not a row
+  // stuck at "starts in 0 s".
+  // This call's own waiting row, if any: a newer one set meanwhile stays.
+  const at = findFault(r.instance, id);
+  const mine = at?.state === "pending" ? at : null;
+  const dropPending = () => setFaults(r.instance, (l) => l.filter((f) => f !== mine));
+  if (!running(r) || !canInject(r)) {
+    dropPending();
+    useApp.getState().toast("warn", i18n.t("simFaults.notAnswering", { what: faultLabel(id, opts), name: i18n.t("sim.vehicleName", { n: r.sysid }) }));
+    return;
+  }
+  let ctx: SimCtx;
+  try {
+    ctx = await context(r);
+  } catch (e) {
+    // Reading its settings failed (a log replays, the link went): nothing was changed.
+    dropPending();
+    useApp.getState().toast("error", i18n.t("simFaults.failed", { error: errorText(e) }));
+    return;
+  }
   const values = faultValues(id, opts, ctx);
   setFaults(r.instance, (l) => [...l.filter((f) => f.id !== id), { id, opts, state: "on", at: lasts > 0 ? Date.now() + lasts * 1000 : null, lasts, since: Date.now() }]);
   // Before writing: the app may close part way, and SITL keeps what it got.
