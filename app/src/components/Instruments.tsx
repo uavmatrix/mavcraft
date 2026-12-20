@@ -10,7 +10,6 @@ import { useTranslation } from "react-i18next";
 import { Boxes, Copy, ListTree, Lock, LockOpen, Palette, RotateCcw, Settings2, Trash2 } from "lucide-react";
 import { field, fieldLabel, fmtValue, isMav, type Field } from "../lib/fields";
 import { live, type GadgetCfg } from "../lib/store";
-import { fleetLive } from "../lib/fleet";
 import { setAttr, setStyle, setText } from "../lib/domWrite";
 import { detailScale, labelColor, labelScale, valueOpacity, valueScale } from "../lib/gadgetLook";
 import { prefs, toDisplay, unitOf, useUnits } from "../lib/units";
@@ -26,7 +25,7 @@ import {
   deviationDots,
   fmtTimer,
   gaugeBands,
-  armTimer,
+  armTime,
   opt,
   pressureAlt,
   scaleStart,
@@ -947,9 +946,8 @@ function Clock({ g }: { g: GadgetCfg }) {
     if (hh.current) setAttr(hh.current, "transform", `rotate(${r1(((h % 12) + m / 60) * 30)} ${C} ${C})`);
     if (mm.current) setAttr(mm.current, "transform", `rotate(${r1((m + s / 60) * 6)} ${C} ${C})`);
     if (ss.current) setAttr(ss.current, "transform", `rotate(${r1(Math.floor(s) * 6)} ${C} ${C})`);
-    // Follow every vehicle's arming, not just the shown one, so a flight that ends while another is active ends on time.
-    for (const v of fleetLive.vehicles) armTimer(v, now);
-    if (timer.current) setText(timer.current, fmtTimer(armTimer(live.t, now)));
+    // Every vehicle's arming is followed from the fleet list (lib/fleet.ts), drawn or not.
+    if (timer.current) setText(timer.current, fmtTimer(armTime(live.t?.sysid, now)));
   });
   return (
     <Svg label={t("instruments.kind.clock")}>

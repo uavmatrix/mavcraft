@@ -379,6 +379,14 @@ export function armTimer(t: Pick<Telemetry, "sysid" | "armed"> | null, now: numb
   return a.since !== null ? (now - a.since) / 1000 : a.total;
 }
 
+/** Read `sysid`'s timer at `now` (ms) without following arming: seconds, NaN for no vehicle, 0 before its first update. */
+export function armTime(sysid: number | null | undefined, now: number): number {
+  if (sysid == null) return NaN;
+  const a = armed.get(sysid);
+  if (!a) return 0;
+  return a.since !== null ? Math.max(0, (now - a.since) / 1000) : a.total;
+}
+
 /** h:mm:ss, or mm:ss under an hour. */
 export function fmtTimer(s: number): string {
   if (!isFinite(s)) return "--:--";
