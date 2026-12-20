@@ -32,7 +32,7 @@ import { armTimer } from "./instruments";
 import { fmtUnit } from "./units";
 import { linkLabel } from "./linkLabel";
 import { useLogs } from "./logs";
-import { focusMain, mainOnly } from "./popout";
+import { focusMain, mainOnly, POPOUT } from "./popout";
 import { setShownVehicle } from "./shownVehicle";
 
 const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, { ...o });
@@ -872,6 +872,15 @@ function onFleet(list: FleetVehicle[]) {
   }
 }
 
+/**
+ * Whether a switch of the active vehicle leaves the plan alone in this window:
+ * in the main window only while it has unsaved edits; in a pop-out always,
+ * since its plan is the main window's copy and comes from there.
+ */
+export function keepPlanOnSwitch(dirty: boolean, popout = POPOUT) {
+  return dirty || popout;
+}
+
 async function onEvent(e: CoreEvent) {
   const s = useApp.getState();
   const f = useFleet.getState();
@@ -887,7 +896,10 @@ async function onEvent(e: CoreEvent) {
       f.set({ switching: null, vehicles: withActive(f.vehicles, e.sysid) });
       live.trail = [...(fleetLive.trails[e.sysid] ?? [])];
       live.trailRev++;
-      const keepMission = s.missionDirty;
+      // The plan belongs to the main window: a pop-out keeps what the main
+      // window sent it (lib/missionShare.ts, lib/mapWindow.ts), and gets the
+      // main window's cleared or kept plan from there.
+      const keepMission = keepPlanOnSwitch(s.missionDirty);
       // Clear at once: the new vehicle's parameters may arrive while the
       // modes and messages below are still loading.
       s.set({
@@ -901,7 +913,7 @@ async function onEvent(e: CoreEvent) {
         paramsOf: null,
         ...(keepMission ? {} : { mission: [], selectedWp: null }),
       });
-      resetGeoForVehicle();
+      if (!keepPlanOnSwitch(false)) resetGeoForVehicle();
       // The new vehicle's checks arrive with its events (PX4) or its next PreArm texts.
       useHealth.setState({ status: null });
       clearAutopilotTexts();

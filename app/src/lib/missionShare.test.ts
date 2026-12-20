@@ -40,3 +40,13 @@ describe("the plan in pop-out windows", () => {
     expect(useApp.getState().mission).toHaveLength(1);
   });
 });
+
+describe("switching the active vehicle", () => {
+  it("never clears a pop-out's plan (the main window sends the cleared or kept one)", async () => {
+    const { keepPlanOnSwitch } = await import("./fleet");
+    expect(keepPlanOnSwitch(false, true)).toBe(true);
+    expect(keepPlanOnSwitch(true, true)).toBe(true);
+    expect(keepPlanOnSwitch(true, false)).toBe(true);
+    expect(keepPlanOnSwitch(false, false)).toBe(false);
+  });
+});
