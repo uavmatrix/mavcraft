@@ -1,6 +1,6 @@
 {
   "title": "Flygåtkomst",
-  "help": "Utan tillstånd ser detta plugin varje drönare men kan inte styra den. Allt det ber om går genom {{appName}}s kommandogrind och övervakning, inom gränserna under Agentstyrning. Du kan ta över när som helst: ett lägesbyte, spakarna eller Återvänd pausar dess jobb.",
+  "help": "Utan tillstånd ser detta plugin varje drönare men kan inte styra den. Allt det ber om går genom {{appName}}s kommandogrind och övervakning, inom gränserna under App › Tillägg › Gränser för flygande tillägg. Du kan ta över när som helst: ett lägesbyte, spakarna eller Återvänd pausar dess jobb.",
   "unverified": "Overifierat plugin: det får bara flyga simulatorer.",
   "notAgreed": "Du har inte godkänt att detta plugin flyger drönaren. Godkänn först i installationsdialogen.",
   "off": "Pluginet är avstängt: tillstånd gäller när det är på.",

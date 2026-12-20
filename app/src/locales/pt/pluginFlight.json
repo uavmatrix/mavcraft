@@ -1,6 +1,6 @@
 {
   "title": "Acesso de voo",
-  "help": "Sem permissão, este plugin vê cada drone mas não pode comandá-lo. Tudo o que pede passa pelo portão de comandos e pela supervisão do {{appName}}, dentro dos limites definidos em Controlo por agente. Pode assumir o controlo a qualquer momento: uma mudança de modo, os sticks ou Regressar pausam a tarefa.",
+  "help": "Sem permissão, este plugin vê cada drone mas não pode comandá-lo. Tudo o que pede passa pelo portão de comandos e pela supervisão do {{appName}}, dentro dos limites definidos em App › Plugins › Limites para plugins que voam. Pode assumir o controlo a qualquer momento: uma mudança de modo, os sticks ou Regressar pausam a tarefa.",
   "unverified": "Plugin não verificado: só pode voar simuladores.",
   "notAgreed": "Não autorizou este plugin a voar o drone. Autorize primeiro na janela de instalação.",
   "off": "O plugin está desligado: as permissões aplicam-se quando estiver ligado.",

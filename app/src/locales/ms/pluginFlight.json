@@ -1,6 +1,6 @@
 {
   "title": "Akses terbang",
-  "help": "Tanpa kebenaran, plugin ini melihat setiap dron tetapi tidak boleh mengawalnya. Semua yang dimintanya melalui gerbang arahan dan penyelia {{appName}}, dalam had yang ditetapkan di Kawalan ejen. Anda boleh mengambil alih pada bila-bila masa: pertukaran mod, kayu kawalan atau Pulang menjeda tugasnya.",
+  "help": "Tanpa kebenaran, plugin ini melihat setiap dron tetapi tidak boleh mengawalnya. Semua yang dimintanya melalui gerbang arahan dan penyelia {{appName}}, dalam had yang ditetapkan di Aplikasi › Plugin › Had untuk plugin yang menerbangkan. Anda boleh mengambil alih pada bila-bila masa: pertukaran mod, kayu kawalan atau Pulang menjeda tugasnya.",
   "unverified": "Plugin tidak disahkan: ia hanya boleh menerbangkan simulator.",
   "notAgreed": "Anda belum membenarkan plugin ini menerbangkan dron. Setuju dahulu dalam dialog pemasangan.",
   "off": "Plugin dimatikan: kebenaran berkuat kuasa apabila ia dihidupkan.",

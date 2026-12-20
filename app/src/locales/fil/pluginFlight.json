@@ -1,6 +1,6 @@
 {
   "title": "Access sa paglipad",
-  "help": "Kung walang pahintulot, nakikita ng plugin na ito ang bawat drone pero hindi ito makokontrol. Lahat ng hinihingi nito ay dumaraan sa command gate at supervisor ng {{appName}}, sa loob ng mga limitasyon sa Agent control. Puwede kang pumalit anumang oras: ang pagpalit ng mode, ang mga stick o Return ay nagpapahinto sa trabaho nito.",
+  "help": "Kung walang pahintulot, nakikita ng plugin na ito ang bawat drone pero hindi ito makokontrol. Lahat ng hinihingi nito ay dumaraan sa command gate at supervisor ng {{appName}}, sa loob ng mga limitasyon sa App › Mga plugin › Mga limitasyon para sa mga plugin na lumilipad. Puwede kang pumalit anumang oras: ang pagpalit ng mode, ang mga stick o Return ay nagpapahinto sa trabaho nito.",
   "unverified": "Hindi beripikadong plugin: mga simulator lang ang puwede nitong paliparin.",
   "notAgreed": "Hindi ka pa pumapayag na paliparin ng plugin na ito ang drone. Pumayag muna sa install dialog.",
   "off": "Naka-off ang plugin: magkakabisa ang mga pahintulot kapag naka-on ito.",

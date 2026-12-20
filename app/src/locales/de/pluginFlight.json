@@ -1,6 +1,6 @@
 {
   "title": "Flugzugriff",
-  "help": "Ohne Freigabe sieht dieses Plugin jede Drohne, kann sie aber nicht steuern. Alles, was es anfordert, läuft durch das Befehls-Gate und die Überwachung von {{appName}}, innerhalb der unter Agentensteuerung gesetzten Grenzen. Du kannst jederzeit übernehmen: Ein Moduswechsel, die Steuerknüppel oder Rückkehr pausieren seinen Auftrag.",
+  "help": "Ohne Freigabe sieht dieses Plugin jede Drohne, kann sie aber nicht steuern. Alles, was es anfordert, läuft durch das Befehls-Gate und die Überwachung von {{appName}}, innerhalb der unter App › Erweiterungen › Grenzen für fliegende Erweiterungen gesetzten Grenzen. Du kannst jederzeit übernehmen: Ein Moduswechsel, die Steuerknüppel oder Rückkehr pausieren seinen Auftrag.",
   "unverified": "Nicht verifiziertes Plugin: Es darf nur Simulatoren fliegen.",
   "notAgreed": "Du hast diesem Plugin nicht erlaubt, die Drohne zu fliegen. Stimme zuerst im Installationsdialog zu.",
   "off": "Das Plugin ist aus: Freigaben gelten, sobald es an ist.",

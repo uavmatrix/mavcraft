@@ -1,6 +1,6 @@
 {
   "title": "Lentooikeus",
-  "help": "Ilman lupaa tämä laajennus näkee jokaisen dronen, mutta ei voi ohjata sitä. Kaikki sen pyynnöt kulkevat {{appName}}in komentoportin ja valvonnan kautta Agenttiohjauksen rajoissa. Voit ottaa ohjauksen milloin tahansa: tilan vaihto, sauvat tai Paluu keskeyttää sen tehtävän.",
+  "help": "Ilman lupaa tämä laajennus näkee jokaisen dronen, mutta ei voi ohjata sitä. Kaikki sen pyynnöt kulkevat {{appName}}in komentoportin ja valvonnan kautta kohdassa Sovellus › Liitännäiset › Rajat lentäville liitännäisille asetetuissa rajoissa. Voit ottaa ohjauksen milloin tahansa: tilan vaihto, sauvat tai Paluu keskeyttää sen tehtävän.",
   "unverified": "Vahvistamaton laajennus: se saa lentää vain simulaattoreita.",
   "notAgreed": "Et ole sallinut tämän laajennuksen lentää dronea. Salli se ensin asennusikkunassa.",
   "off": "Laajennus on pois päältä: luvat tulevat voimaan, kun se on päällä.",

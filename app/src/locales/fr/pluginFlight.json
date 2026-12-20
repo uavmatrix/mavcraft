@@ -1,6 +1,6 @@
 {
   "title": "Accès au vol",
-  "help": "Sans autorisation, ce plugin voit chaque drone mais ne peut pas le commander. Tout ce qu'il demande passe par la porte de commandes et la supervision de {{appName}}, dans les limites définies sous Contrôle par agent. Vous pouvez reprendre la main à tout moment : un changement de mode, les manches ou Retour mettent sa tâche en pause.",
+  "help": "Sans autorisation, ce plugin voit chaque drone mais ne peut pas le commander. Tout ce qu'il demande passe par la porte de commandes et la supervision de {{appName}}, dans les limites définies sous Application › Extensions › Limites des extensions qui volent. Vous pouvez reprendre la main à tout moment : un changement de mode, les manches ou Retour mettent sa tâche en pause.",
   "unverified": "Plugin non vérifié : il ne peut piloter que des simulateurs.",
   "notAgreed": "Vous n'avez pas autorisé ce plugin à piloter le drone. Acceptez d'abord dans la fenêtre d'installation.",
   "off": "Le plugin est désactivé : les autorisations s'appliquent lorsqu'il est activé.",
