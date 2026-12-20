@@ -2635,7 +2635,8 @@
     "moreActions": "Arm, vzlet, RTL a přistání",
     "vehicleActions": "Zbrojení, vzlet, RTL a přistání",
     "alphaBadge": "Alpha",
-    "alphaBadgeTitle": "Alfa software: počítejte s chybami a mějte možnost převzít ruční řízení."
+    "alphaBadgeTitle": "Alfa software: počítejte s chybami a mějte možnost převzít ruční řízení.",
+    "lastKnown": "poslední známá hodnota, stroj není slyšet"
   },
   "vehicleClass": {
     "copter": "Multikoptéra",

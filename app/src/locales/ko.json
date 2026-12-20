@@ -2561,7 +2561,8 @@
     "moreActions": "무장, 이륙, RTL, 착륙",
     "vehicleActions": "무장, 이륙, RTL, 착륙",
     "alphaBadge": "Alpha",
-    "alphaBadgeTitle": "알파 소프트웨어: 버그가 있을 수 있으며, 항상 수동 조종 수단을 준비하세요."
+    "alphaBadgeTitle": "알파 소프트웨어: 버그가 있을 수 있으며, 항상 수동 조종 수단을 준비하세요.",
+    "lastKnown": "마지막으로 알려진 값, 기체 신호 없음"
   },
   "vehicleClass": {
     "copter": "콥터",

@@ -2561,7 +2561,8 @@
     "moreActions": "アーム、離陸、RTL、着陸",
     "vehicleActions": "アーム、離陸、RTL、着陸",
     "alphaBadge": "Alpha",
-    "alphaBadgeTitle": "Alpha 版ソフトウェア: 不具合があり得ます。手動操縦に切り替えられる手段を用意してください。"
+    "alphaBadgeTitle": "Alpha 版ソフトウェア: 不具合があり得ます。手動操縦に切り替えられる手段を用意してください。",
+    "lastKnown": "最後に受信した値、機体の応答なし"
   },
   "vehicleClass": {
     "copter": "マルチコプター",

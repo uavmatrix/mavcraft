@@ -2561,7 +2561,8 @@
     "moreActions": "Arm, lepas landas, RTL dan land",
     "vehicleActions": "Arm, lepas landas, RTL dan land",
     "alphaBadge": "Alpha",
-    "alphaBadgeTitle": "Perangkat lunak alpha: harap siap menemukan bug, dan selalu sediakan cara untuk mengambil alih secara manual."
+    "alphaBadgeTitle": "Perangkat lunak alpha: harap siap menemukan bug, dan selalu sediakan cara untuk mengambil alih secara manual.",
+    "lastKnown": "nilai terakhir yang diketahui, kendaraan tidak terdengar"
   },
   "vehicleClass": {
     "copter": "Copter",

@@ -2561,7 +2561,8 @@
     "moreActions": "Arm, cất cánh, RTL và hạ cánh",
     "vehicleActions": "Arm, cất cánh, RTL và hạ cánh",
     "alphaBadge": "Alpha",
-    "alphaBadgeTitle": "Phần mềm alpha: có thể gặp lỗi, và hãy giữ cách điều khiển thủ công."
+    "alphaBadgeTitle": "Phần mềm alpha: có thể gặp lỗi, và hãy giữ cách điều khiển thủ công.",
+    "lastKnown": "giá trị cuối cùng đã biết, không nghe thấy phương tiện"
   },
   "vehicleClass": {
     "copter": "Copter",

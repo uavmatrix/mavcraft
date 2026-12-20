@@ -2574,7 +2574,8 @@
     "moreActions": "Kilidi aç, kalkış, RTL ve iniş",
     "vehicleActions": "Kilidi aç, kalkış, RTL ve iniş",
     "alphaBadge": "Alfa",
-    "alphaBadgeTitle": "Alfa yazılım: hatalar olabilir ve manuel kontrolü elde tutmanın bir yolunu hazır bulundurun."
+    "alphaBadgeTitle": "Alfa yazılım: hatalar olabilir ve manuel kontrolü elde tutmanın bir yolunu hazır bulundurun.",
+    "lastKnown": "bilinen son değer, araç duyulmuyor"
   },
   "vehicleClass": {
     "copter": "Helikopter",

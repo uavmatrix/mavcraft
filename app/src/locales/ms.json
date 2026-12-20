@@ -2561,7 +2561,8 @@
     "moreActions": "ARM, berlepas, RTL dan mendarat",
     "vehicleActions": "ARM, berlepas, RTL dan mendarat",
     "alphaBadge": "Alpha",
-    "alphaBadgeTitle": "Perisian alpha: jangka adanya pepijat, dan sentiasa sediakan cara untuk mengambil kawalan manual."
+    "alphaBadgeTitle": "Perisian alpha: jangka adanya pepijat, dan sentiasa sediakan cara untuk mengambil kawalan manual.",
+    "lastKnown": "nilai terakhir yang diketahui, kenderaan tidak kedengaran"
   },
   "vehicleClass": {
     "copter": "Kopter",

@@ -2559,7 +2559,8 @@
     "moreActions": "解鎖、起飛、返航與降落",
     "vehicleActions": "解鎖、起飛、返航與降落",
     "alphaBadge": "測試版",
-    "alphaBadgeTitle": "Alpha 軟體：可能有錯誤，請保留手動接管操控的方式。"
+    "alphaBadgeTitle": "Alpha 軟體：可能有錯誤，請保留手動接管操控的方式。",
+    "lastKnown": "最後已知的值，收不到飛行器訊號"
   },
   "vehicleClass": {
     "copter": "多旋翼",

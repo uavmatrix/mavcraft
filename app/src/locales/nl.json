@@ -2574,7 +2574,8 @@
     "moreActions": "Scherpzetten, opstijgen, terugkeren en landen",
     "vehicleActions": "Scherpzetten, opstijgen, terugkeren en landen",
     "alphaBadge": "Alpha",
-    "alphaBadgeTitle": "Alfasoftware: reken op fouten en houd een manier om handmatig de controle te houden."
+    "alphaBadgeTitle": "Alfasoftware: reken op fouten en houd een manier om handmatig de controle te houden.",
+    "lastKnown": "laatst bekende waarde, het voertuig is niet te horen"
   },
   "vehicleClass": {
     "copter": "Multicopter",
