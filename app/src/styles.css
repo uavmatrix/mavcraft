@@ -145,6 +145,8 @@ input, select, textarea { user-select: text; }
   .seg { @apply inline-flex rounded-md border border-line overflow-hidden; }
   .seg > button { @apply px-2 h-6 text-xs text-muted border-l border-line first:border-l-0 hover:bg-raised; }
   .seg > button[data-on="true"] { @apply bg-primary text-primary-fg font-semibold; }
+  /* A count or hint in grey (text-dim) on the filled orange pill is unreadable: use the pill's text colour, a little lighter. !important: utilities (text-dim) sit in a later cascade layer than components. */
+  .seg > button[data-on="true"] .text-dim { color: inherit !important; opacity: 0.8; }
   /* Levels a "from this level and up" picker includes besides the picked one (LevelRange). */
   /* Text is orange mixed towards the theme's text colour: plain orange on the tint is too faint to read at this size. */
   .seg > button[data-in="true"] { @apply bg-primary/15 font-semibold hover:bg-primary/20; color: color-mix(in srgb, var(--color-primary) 60%, var(--color-fg)); }
