@@ -26,6 +26,8 @@ export function placed<T>(points: readonly TrailPoint[], from: number, place: (l
  */
 export class Trail3D<T> {
   private drawn = 0;
+  /** The list's first point when last drawn: another one means it was trimmed or history was put in front. */
+  private first: TrailPoint | undefined;
   private positions: T[] = [];
   private at = 0;
 
@@ -37,13 +39,14 @@ export class Trail3D<T> {
 
   /** Bring the line up to `points`. `replaced` when the list is a new one. Returns whether the line changed. */
   sync(points: readonly TrailPoint[], replaced: boolean, now: number): boolean {
-    const step = trailStep(this.drawn, points.length, replaced);
+    const step = trailStep(this.drawn, points.length, replaced || points[0] !== this.first);
     if (step === "none") return false;
     if (step === "append" && now - this.at < this.everyMs) return false;
     this.at = now;
     if (step === "rebuild") this.positions = placed(points, 0, this.place);
     else this.positions = this.positions.concat(placed(points, this.drawn, this.place));
     this.drawn = points.length;
+    this.first = points[0];
     this.set(this.positions);
     return true;
   }

@@ -1097,7 +1097,9 @@ export class Scene3D {
     const seen = new Set<number>();
     let changed = false;
     for (const v of vs) {
-      if (v.sysid === active || !v.has_position) continue;
+      if (v.sysid === active) continue;
+      // A vehicle without a position now keeps its trail (the points stay valid); only its icon and tag hide.
+      if (!v.has_position && !this.fleetB.has(v.sysid)) continue;
       seen.add(v.sysid);
       let e = this.fleetB.get(v.sysid);
       if (!e) {
@@ -1126,6 +1128,27 @@ export class Scene3D {
         };
         this.fleetB.set(v.sysid, e);
       }
+      // Its trail, in its colour, as on the 2D map.
+      const color = colorOf(v);
+      if (e.color !== color) {
+        e.color = color;
+        e.line.material = Material.fromType("Color", { color: Color.fromCssColorString(color).withAlpha(0.5) });
+        changed = true;
+      }
+      if (e.trail.sync(trails[v.sysid] ?? [], e.heightRev !== this.heightRev, performance.now())) changed = true;
+      e.heightRev = this.heightRev;
+      if (!v.has_position) {
+        if (e.b.show) {
+          e.b.show = false;
+          e.text = ""; // layoutTags hides an empty tag
+          changed = true;
+        }
+        continue;
+      }
+      if (!e.b.show) {
+        e.b.show = true;
+        changed = true;
+      }
       const at = this.pos(v.lat, v.lon, v.alt_msl);
       const icon = iconOf(v);
       if (icon !== e.icon) {
@@ -1138,15 +1161,6 @@ export class Scene3D {
         changed = true;
       }
       e.b.rotation = -CMath.toRadians(v.heading) + this.widget.scene.camera.heading;
-      // Its trail, in its colour, as on the 2D map.
-      const color = colorOf(v);
-      if (e.color !== color) {
-        e.color = color;
-        e.line.material = Material.fromType("Color", { color: Color.fromCssColorString(color).withAlpha(0.5) });
-        changed = true;
-      }
-      if (e.trail.sync(trails[v.sysid] ?? [], e.heightRev !== this.heightRev, performance.now())) changed = true;
-      e.heightRev = this.heightRev;
       const label = labelOf(v);
       if (e.text !== label) {
         e.text = label;
