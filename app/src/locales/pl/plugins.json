@@ -121,6 +121,18 @@
     "system_full": {
       "title": "Pełny dostęp do tego komputera",
       "what": "uruchamia własny program z uprawnieniami Twojego konta użytkownika; {{appName}} nie może ograniczyć tego, co robi"
+    },
+    "map_layer": {
+      "title": "Rysowanie na mapach",
+      "what": "własne kształty na {{list}}, na każdej mapie"
+    },
+    "plan_check": {
+      "title": "Sprawdzanie planów",
+      "what": "czyta plan w Planie i dodaje uwagi do sprawdzania przestrzeni powietrznej"
+    },
+    "preflight_item": {
+      "title": "Dodanie punktu przed lotem",
+      "what": "jeden automatyczny punkt na liście kontrolnej przed lotem"
     }
   },
   "info": {
@@ -373,7 +385,12 @@
     "info": "Zgłoszone przez program"
   },
   "settings": {
-    "title": "Ustawienia"
+    "title": "Ustawienia",
+    "secretSet": "Ustawiony",
+    "secretChange": "Zmień",
+    "secretRemove": "Usuń",
+    "secretSave": "Zapisz",
+    "secretPlaceholder": "Wklej klucz"
   },
   "mcpMoved": "Agent MCP jest teraz wtyczką: zainstaluj go w Wtyczki › Autor: UAVmatrix. Twoje limity zostają; zezwól na każdego drona na jego stronie w sekcji Dostęp do lotu."
 }

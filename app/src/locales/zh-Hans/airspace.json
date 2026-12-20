@@ -82,5 +82,12 @@
   "heightUnknown": "高度未知，按在内计算",
   "nearAirports": "距机场 {{dist}} 以内",
   "checkNote": "已与地图所示空域核对。仅供规划参考：请查阅官方 AIP 和 NOTAM。",
-  "uploadWarn_other": "任务进入 {{count}} 个限制或禁飞空域，首个为 {{name}}。请确保你已获得许可。"
+  "uploadWarn_other": "任务进入 {{count}} 个限制或禁飞空域，首个为 {{name}}。请确保你已获得许可。",
+  "fromPlugins": "来自插件",
+  "finding": {
+    "block": "禁止",
+    "caution": "注意",
+    "info": "信息"
+  },
+  "pluginUploadWarn": "插件在此航线上发现问题：{{text}}。起飞前请检查。"
 }

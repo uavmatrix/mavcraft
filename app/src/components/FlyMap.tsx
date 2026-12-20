@@ -237,7 +237,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     const airspace = airspaceLayer(map);
     const weather = weatherLayer(map);
     weatherRef.current = weather;
-    const pluginLayers = pluginMapLayer(map);
+    const pluginLayers = pluginMapLayer(map, !editable);
     const ground = editable ? null : groundLayer(map);
     const formation = editable ? null : formationLayer(map);
     const proximity = editable ? null : proximityLayer(map);

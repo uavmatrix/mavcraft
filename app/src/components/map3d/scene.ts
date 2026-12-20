@@ -278,6 +278,8 @@ export class Scene3D {
   /** A handle (survey corner, landing point, fence corner ...) being dragged: its key. */
   private handleDrag: { key: string; moved: boolean } | null = null;
   private handleFns: HandleFn[] = [];
+  /** Fly map clicks on the ground that nothing else took (plugin shape cards); true = taken. */
+  private groundClickFns: ((lat: number, lon: number) => boolean)[] = [];
   /** The last left-up ended a click on a handle: the click after it is not a click on the ground. */
   private handleClicked = false;
   private drag: { seq: number; startY: number; mpp: number; shift: boolean; moved: boolean; dz: number; at?: { lat: number; lon: number } } | null = null;
@@ -1382,6 +1384,20 @@ export class Scene3D {
   }
 
   /** Listen to drags of draggable handles; returns the way to stop. */
+  /** Listen to Fly map clicks on the ground that nothing else took; return true to take one. */
+  onGroundClick(fn: (lat: number, lon: number) => boolean): () => void {
+    this.groundClickFns.push(fn);
+    return () => {
+      this.groundClickFns = this.groundClickFns.filter((f) => f !== fn);
+    };
+  }
+
+  /** Where a point on the ground is on screen (canvas pixels), null when not in view. */
+  screenOf(lat: number, lon: number): { x: number; y: number } | null {
+    const p = SceneTransforms.worldToWindowCoordinates(this.widget.scene, Cartesian3.fromDegrees(lon, lat, 0), new Cartesian2());
+    return p ? { x: p.x, y: p.y } : null;
+  }
+
   onHandle(fn: HandleFn): () => void {
     this.handleFns.push(fn);
     return () => {
@@ -1535,6 +1551,11 @@ export class Scene3D {
       const thing = this.opts.onPick ? this.pickThing(e.position) : null;
       const c = this.client(e.position);
       if (thing && this.opts.onPick!(thing, "click", c.x, c.y, multi)) return;
+      // A plugin's live shape with a card (pluginLayers3d.ts), found by where the click is on the ground, as on the 2D map.
+      if (this.groundClickFns.length) {
+        const g = this.groundAt(e.position);
+        if (g && this.groundClickFns.some((f) => f(g.lat, g.lon))) return;
+      }
       const at = this.opts.onFlyClick ? this.pickAt(e.position) : null;
       if (at) this.opts.onFlyClick!(at);
     };

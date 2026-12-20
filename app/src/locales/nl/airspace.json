@@ -85,5 +85,12 @@
   "nearAirports": "Binnen {{dist}} van een luchthaven",
   "checkNote": "Gecontroleerd tegen het luchtruim op de kaart. Alleen voor planning: controleer de officiële AIP en NOTAMs.",
   "uploadWarn_one": "De missie gaat {{name}} in. Zorg dat je toestemming hebt.",
-  "uploadWarn_other": "De missie gaat {{count}} beperkte of verboden luchtruimgebieden in, eerst {{name}}. Zorg dat je toestemming hebt."
+  "uploadWarn_other": "De missie gaat {{count}} beperkte of verboden luchtruimgebieden in, eerst {{name}}. Zorg dat je toestemming hebt.",
+  "fromPlugins": "Van plugins",
+  "finding": {
+    "block": "Blokkeert",
+    "caution": "Let op",
+    "info": "Info"
+  },
+  "pluginUploadWarn": "Een plugin vond een probleem op deze route: {{text}}. Controleer dit voor je vliegt."
 }

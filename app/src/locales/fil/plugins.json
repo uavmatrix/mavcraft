@@ -121,6 +121,18 @@
     "system_full": {
       "title": "Buong access sa computer na ito",
       "what": "nagpapatakbo ng sarili nitong programa gamit ang mga karapatan ng iyong user account; hindi malilimitahan ng {{appName}} ang ginagawa nito"
+    },
+    "map_layer": {
+      "title": "Gumuhit sa mga mapa",
+      "what": "sarili nitong mga hugis sa {{list}}, sa bawat mapa"
+    },
+    "plan_check": {
+      "title": "Suriin ang mga plano mo",
+      "what": "binabasa ang plano sa Plan at nagdadagdag ng mga natuklasan sa airspace check"
+    },
+    "preflight_item": {
+      "title": "Magdagdag ng preflight item",
+      "what": "isang awtomatikong item sa Preflight checklist"
     }
   },
   "info": {
@@ -367,7 +379,12 @@
     "info": "Iniulat ng programa"
   },
   "settings": {
-    "title": "Mga setting"
+    "title": "Mga setting",
+    "secretSet": "Nakatakda",
+    "secretChange": "Palitan",
+    "secretRemove": "Alisin",
+    "secretSave": "I-save",
+    "secretPlaceholder": "I-paste ang key"
   },
   "mcpMoved": "Plugin na ngayon ang Agent MCP: i-install ito mula sa Mga plugin › Ni UAVmatrix. Nananatili ang iyong mga limitasyon; payagan ang bawat drone sa pahina nito sa ilalim ng Access sa paglipad."
 }

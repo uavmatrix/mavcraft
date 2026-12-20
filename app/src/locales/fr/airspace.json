@@ -88,5 +88,12 @@
   "checkNote": "Vérifié par rapport à l’espace aérien affiché sur la carte. À titre de planification uniquement : vérifiez l’AIP officiel et les NOTAM.",
   "uploadWarn_one": "La mission entre dans {{name}}. Assurez-vous d’avoir l’autorisation.",
   "uploadWarn_many": "La mission entre dans {{count}} espaces aériens restreints ou interdits, dont d’abord {{name}}. Assurez-vous d’avoir l’autorisation.",
-  "uploadWarn_other": "La mission entre dans {{count}} espaces aériens restreints ou interdits, dont d’abord {{name}}. Assurez-vous d’avoir l’autorisation."
+  "uploadWarn_other": "La mission entre dans {{count}} espaces aériens restreints ou interdits, dont d’abord {{name}}. Assurez-vous d’avoir l’autorisation.",
+  "fromPlugins": "Des plugins",
+  "finding": {
+    "block": "Bloque",
+    "caution": "Prudence",
+    "info": "Info"
+  },
+  "pluginUploadWarn": "Un plugin a trouvé un problème sur ce trajet : {{text}}. Vérifiez avant de voler."
 }

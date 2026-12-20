@@ -85,5 +85,12 @@
   "nearAirports": "Inden for {{dist}} af en lufthavn",
   "checkNote": "Tjekket mod luftrummet vist på kortet. Kun til planlægning: tjek den officielle AIP og NOTAM'er.",
   "uploadWarn_one": "Missionen kommer ind i {{name}}. Sørg for, at du har tilladelse.",
-  "uploadWarn_other": "Missionen kommer ind i {{count}} begrænsede eller forbudte luftrum, først {{name}}. Sørg for, at du har tilladelse."
+  "uploadWarn_other": "Missionen kommer ind i {{count}} begrænsede eller forbudte luftrum, først {{name}}. Sørg for, at du har tilladelse.",
+  "fromPlugins": "Fra plugins",
+  "finding": {
+    "block": "Blokerer",
+    "caution": "Forsigtig",
+    "info": "Info"
+  },
+  "pluginUploadWarn": "Et plugin fandt et problem på ruten: {{text}}. Tjek det, før du flyver."
 }

@@ -10,19 +10,22 @@ import { useApp } from "./store";
 import { useFleet } from "./fleet";
 import { POPOUT } from "./popout";
 
-export type Permission = "telemetry.read" | "gadget" | "notify" | "storage" | "net" | "service" | "params.propose" | "mission.propose" | "ui.replace" | "local.server" | "device.port" | "vehicle.scripts" | "flight.command" | "system.full";
+export type Permission = "telemetry.read" | "gadget" | "notify" | "storage" | "net" | "service" | "params.propose" | "mission.propose" | "ui.replace" | "local.server" | "device.port" | "vehicle.scripts" | "flight.command" | "system.full" | "map.layer" | "plan.check" | "preflight.item";
 /** `full`: a program with the pilot's full rights on this computer (`system.full`), above every sandboxed risk. */
 export type Risk = "low" | "medium" | "high" | "full";
 export type PluginKind = "pack" | "ui" | "native" | "driver";
 export type Section = "official" | "community";
 export type Source = "builtin" | "registry" | "sideload";
 
-export const PERMISSIONS: Permission[] = ["telemetry.read", "gadget", "notify", "storage", "net", "service", "params.propose", "mission.propose", "ui.replace", "local.server", "device.port", "vehicle.scripts", "flight.command", "system.full"];
+export const PERMISSIONS: Permission[] = ["telemetry.read", "gadget", "notify", "storage", "net", "service", "params.propose", "mission.propose", "ui.replace", "local.server", "device.port", "vehicle.scripts", "flight.command", "system.full", "map.layer", "plan.check", "preflight.item"];
 export const RISK: Record<Permission, Risk> = {
   "telemetry.read": "low",
   gadget: "low",
   notify: "low",
   storage: "low",
+  "map.layer": "low",
+  "plan.check": "low",
+  "preflight.item": "low",
   net: "medium",
   service: "medium",
   "params.propose": "medium",
@@ -95,7 +98,7 @@ export interface HudLayoutDef {
   name: string;
   file: string;
 }
-/** A GeoJSON file in the plugin, or map tiles from a host in [net] domains. */
+/** A GeoJSON file in the plugin, map tiles from a host in [net] domains, or live shapes the plugin sends (`live`, map.layer). */
 export interface MapLayerDef {
   id: string;
   name: string;
@@ -106,6 +109,8 @@ export interface MapLayerDef {
   min_zoom?: number | null;
   max_zoom?: number | null;
   on: boolean;
+  /** Drawn from what the plugin's code sends (`mavcraft.map.set`). */
+  live?: boolean;
 }
 /** Manual items for the preflight checklist. */
 export interface ChecklistDef {
@@ -161,7 +166,7 @@ export interface Translation {
 }
 
 /** What a setting holds (`[[settings]]`, crates/mavcraft-plugins settings.rs). */
-export type SettingKind = "toggle" | "number" | "text" | "choice";
+export type SettingKind = "toggle" | "number" | "text" | "choice" | "secret";
 /** One value the pilot sets on a plugin's page; the core checks every value against it. */
 export interface SettingDef {
   id: string;

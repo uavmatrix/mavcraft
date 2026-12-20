@@ -2,15 +2,25 @@
 // all build their layers in FlyMap): GeoJSON from the plugin's own files, or
 // tiles from a host the plugin listed in [net] domains. They sit over the
 // base map and weather, under airspace and the mission, and never take clicks
-// away from the map; a name shows as a tooltip on hover.
+// away from the map; a name shows as a tooltip on hover. Live layers (the
+// plugin's code sends the shapes, map.layer) redraw when it sends new ones,
+// and a click on a shape with text opens its card.
 import L from "leaflet";
 import { usePlugins } from "../lib/plugins";
-import { layerShapes, layerTileUrl, runningLayers, usePluginLayers, type RunningLayer } from "../lib/pluginContent";
+import { layerShapes, layerTileUrl, runningLayers, usePluginLayers, type RunningLayer, type Shape } from "../lib/pluginContent";
+import { liveVersion, shapeAt, usePluginLive } from "../lib/pluginLive";
 
 const PANE = "mvxPluginLayers";
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-export function pluginMapLayer(map: L.Map) {
+/** A shape's card: its name and text, escaped (plugins send plain text). */
+export function shapeCard(s: Pick<Shape, "name" | "body" | "color">): string {
+  const body = s.body ? `<div class="mvx-shape-body">${esc(s.body).replace(/\n/g, "<br>")}</div>` : "";
+  return `<div class="mvx-shape-card"><b style="border-left:3px solid ${esc(s.color)};padding-left:6px">${esc(s.name)}</b>${body}</div>`;
+}
+
+/** `cards`: clicks open live shapes' cards (the Fly maps; in Plan a click adds a waypoint). */
+export function pluginMapLayer(map: L.Map, cards = true) {
   if (!map.getPane(PANE)) {
     const p = map.createPane(PANE);
     // Over the tiles (200) and weather radar (330), under the airspace (350) and mission (400).
@@ -18,6 +28,8 @@ export function pluginMapLayer(map: L.Map) {
   }
   /** Drawn layers by key, with what they were drawn from (plugin version, opacity). */
   const drawn = new Map<string, { sig: string; layer: L.Layer }>();
+  /** Shapes of the live layers shown, for their cards. */
+  const live = new Map<string, Shape[]>();
   let seq = 0;
 
   const make = async (r: RunningLayer): Promise<L.Layer | null> => {
@@ -35,11 +47,12 @@ export function pluginMapLayer(map: L.Map) {
         attribution: l.attribution ? esc(l.attribution) : undefined,
       });
     }
-    if (!l.file) return null;
+    if (!l.file && !l.live) return null;
     const shapes = await layerShapes(m, l).catch(() => []);
+    if (l.live) live.set(r.key, shapes);
     const g = L.layerGroup([], { pane: PANE });
     for (const s of shapes) {
-      const style = { pane: PANE, color: s.color, weight: s.width, opacity: l.opacity, fillColor: s.fill, fillOpacity: s.fillOpacity * l.opacity, bubblingMouseEvents: true };
+      const style = { pane: PANE, color: s.color, weight: s.width, opacity: l.opacity, fillColor: s.fill, fillOpacity: s.fillOpacity * l.opacity, bubblingMouseEvents: true, dashArray: s.dashed ? "6 5" : undefined };
       const shape =
         s.kind === "point"
           ? L.circleMarker(s.rings[0][0], { ...style, radius: 5, fillOpacity: 0.9 * l.opacity })
@@ -57,7 +70,7 @@ export function pluginMapLayer(map: L.Map) {
     const want = runningLayers().filter((r) => r.on);
     const keep = new Set<string>();
     for (const r of want) {
-      const sig = `${r.m.version}|${r.l.opacity}|${r.l.tiles ?? r.l.file}`;
+      const sig = `${r.m.version}|${r.l.opacity}|${r.l.tiles ?? r.l.file ?? `live:${liveVersion(r.key)}`}`;
       keep.add(r.key);
       if (drawn.get(r.key)?.sig === sig) continue;
       const layer = await make(r);
@@ -77,12 +90,29 @@ export function pluginMapLayer(map: L.Map) {
       d.layer.remove();
       drawn.delete(k);
     }
+    for (const k of live.keys()) if (!keep.has(k)) live.delete(k);
   };
 
-  const unsub = [usePlugins.subscribe((s, p) => s.state !== p.state && void sync()), usePluginLayers.subscribe(() => void sync())];
+  // A click on a live shape with more to say opens its card (plain text,
+  // escaped). Found by position rather than by the shape's own click: the
+  // map draws on canvases, and the ones above this pane take the events.
+  const onClick = (e: L.LeafletMouseEvent) => {
+    const at: [number, number] = [e.latlng.lat, e.latlng.lng];
+    const px = (ll: [number, number]) => map.latLngToContainerPoint(ll);
+    for (const shapes of [...live.values()].reverse()) {
+      const s = shapeAt(shapes, at, px);
+      if (!s) continue;
+      L.popup({ maxWidth: 320, className: "mvx-shape-popup" }).setLatLng(e.latlng).setContent(shapeCard(s)).openOn(map);
+      return;
+    }
+  };
+  if (cards) map.on("click", onClick);
+
+  const unsub = [usePlugins.subscribe((s, p) => s.state !== p.state && void sync()), usePluginLayers.subscribe(() => void sync()), usePluginLive.subscribe((s, p) => s.layers !== p.layers && void sync())];
   void sync();
   return () => {
     seq++;
+    map.off("click", onClick);
     unsub.forEach((u) => u());
     for (const d of drawn.values()) d.layer.remove();
     drawn.clear();

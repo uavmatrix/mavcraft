@@ -12,10 +12,12 @@
 //!
 //! - Plugin settings (`[[settings]]` in plugin.toml): read and set from the
 //!   plugin's page, checked against the manifest, kept in the plugin data
-//!   folder, and passed on to the plugin's program or frames.
+//!   folder (secrets, `kind = "secret"`, in the system keychain), and passed
+//!   on to the plugin's program or frames.
 //!
 //! `mavcraft --no-plugins` is safe start: every plugin stays off.
 
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
@@ -567,6 +569,16 @@ pub async fn plugins_allow_unverified_native(on: bool) -> CmdResult<PluginsState
 #[tauri::command]
 pub async fn plugins_remove(id: String) -> CmdResult<PluginsState> {
     let h = host()?;
+    // Its secrets go with it (read before the manifest is gone).
+    let secrets: Vec<String> = manifest_in(h, &id)
+        .map(|m| {
+            m.settings
+                .iter()
+                .filter(|d| is_secret(d))
+                .map(|d| d.id.clone())
+                .collect()
+        })
+        .unwrap_or_default();
     crate::plugin_flight::forget(&id);
     let stop_id = id.clone();
     tauri::async_runtime::spawn_blocking(move || crate::plugin_native::forget(&stop_id))
@@ -580,6 +592,9 @@ pub async fn plugins_remove(id: String) -> CmdResult<PluginsState> {
     if mavcraft_plugins::manifest::valid_id(&id) {
         let _ = std::fs::remove_file(h.data_dir.join(format!("{id}.json")));
         let _ = std::fs::remove_file(settings_path(h, &id));
+        for k in &secrets {
+            secret_set(&id, k, "");
+        }
         let _ = std::fs::remove_dir_all(h.data_dir.join(&id));
     }
     crate::plugin_drivers::forget(&id);
@@ -909,11 +924,14 @@ pub async fn plugin_storage(
 
 // ------------------------------------------------------------ settings
 
-/// A plugin's settings: what it declares and the values now.
+/// A plugin's settings: what it declares and the values now. Secret
+/// settings show as "" here unless revealed; `secrets_set` says which of
+/// them have a value.
 #[derive(Serialize)]
 pub struct SettingsView {
     pub defs: Vec<mavcraft_plugins::settings::SettingDef>,
     pub values: serde_json::Map<String, serde_json::Value>,
+    pub secrets_set: Vec<String>,
 }
 
 /// `settings/<id>.json`: its own folder, so no plugin's storage file
@@ -940,31 +958,101 @@ fn manifest_in(h: &Host, id: &str) -> CmdResult<Manifest> {
     h.store.lock().unwrap().manifest_of(id).map_err(io_err)
 }
 
-/// Every setting's value now (defaults where the pilot set none), for an
-/// installed plugin, whether it runs or not.
+// Secret settings (`kind = "secret"`) live in the system keychain, one entry
+// per plugin and setting. Where no keychain answers (a Linux desktop without
+// a secret service), they are kept for this run only.
+const SECRET_SERVICE: &str = "com.uavmatrix.oxide.plugins";
+static SESSION_SECRETS: Mutex<BTreeMap<String, String>> = Mutex::new(BTreeMap::new());
+
+fn secret_account(id: &str, key: &str) -> String {
+    format!("{id}/{key}")
+}
+
+fn secret_get(id: &str, key: &str) -> String {
+    let acct = secret_account(id, key);
+    if let Some(v) = SESSION_SECRETS.lock().unwrap().get(&acct) {
+        return v.clone();
+    }
+    keyring::Entry::new(SECRET_SERVICE, &acct)
+        .ok()
+        .and_then(|e| e.get_password().ok())
+        .unwrap_or_default()
+}
+
+fn secret_set(id: &str, key: &str, value: &str) {
+    let acct = secret_account(id, key);
+    let entry = keyring::Entry::new(SECRET_SERVICE, &acct).ok();
+    let mut session = SESSION_SECRETS.lock().unwrap();
+    if value.is_empty() {
+        session.remove(&acct);
+        if let Some(e) = entry {
+            let _ = e.delete_credential();
+        }
+        return;
+    }
+    match entry.map(|e| e.set_password(value)) {
+        Some(Ok(())) => {
+            session.remove(&acct);
+        }
+        _ => {
+            log::warn!("plugin secret {acct}: no keychain, kept for this run only");
+            session.insert(acct, value.to_string());
+        }
+    }
+}
+
+fn is_secret(d: &mavcraft_plugins::settings::SettingDef) -> bool {
+    d.kind == mavcraft_plugins::settings::SettingKind::Secret
+}
+
+/// Every value, secrets from the keychain when `reveal`, else "".
+fn all_values(
+    h: &Host,
+    m: &Manifest,
+    reveal: bool,
+) -> (serde_json::Map<String, serde_json::Value>, Vec<String>) {
+    let mut values = mavcraft_plugins::settings::values(&m.settings, &kept_settings(h, &m.id));
+    let mut set = Vec::new();
+    for d in m.settings.iter().filter(|d| is_secret(d)) {
+        let v = secret_get(&m.id, &d.id);
+        if !v.is_empty() {
+            set.push(d.id.clone());
+        }
+        values.insert(
+            d.id.clone(),
+            serde_json::Value::String(if reveal { v } else { String::new() }),
+        );
+    }
+    (values, set)
+}
+
+/// Every setting's value now (defaults where the pilot set none, secrets
+/// included), for an installed plugin, whether it runs or not: what the
+/// plugin itself reads.
 pub(crate) fn settings_of(id: &str) -> CmdResult<serde_json::Map<String, serde_json::Value>> {
     let h = host()?;
     let m = manifest_in(h, id)?;
-    Ok(mavcraft_plugins::settings::values(
-        &m.settings,
-        &kept_settings(h, id),
-    ))
+    Ok(all_values(h, &m, true).0)
 }
 
+/// `reveal`: secrets too (for the broker, which hands them to the plugin's
+/// own pages); the plugin page asks without.
 #[tauri::command]
-pub async fn plugin_settings_get(id: String) -> CmdResult<SettingsView> {
+pub async fn plugin_settings_get(id: String, reveal: Option<bool>) -> CmdResult<SettingsView> {
     let h = host()?;
     let m = manifest_in(h, &id)?;
-    let values = mavcraft_plugins::settings::values(&m.settings, &kept_settings(h, &id));
+    let (values, secrets_set) = all_values(h, &m, reveal.unwrap_or(false));
     Ok(SettingsView {
         defs: m.settings,
         values,
+        secrets_set,
     })
 }
 
 /// The pilot set one value on the plugin's page. Checked against the
 /// manifest; the plugin's program gets a `settings` notification and its
-/// frames a `settings` event (`plugin-settings`, `{ id, values }`).
+/// frames a `settings` event (`plugin-settings`, `{ id, values }`, secrets
+/// as ""; the broker reads them again for the plugin's frames).
 #[tauri::command]
 pub async fn plugin_settings_set(
     id: String,
@@ -974,8 +1062,20 @@ pub async fn plugin_settings_set(
     let h = host()?;
     let m = manifest_in(h, &id)?;
     let _one = SETTINGS_LOCK.lock().unwrap();
-    let values = mavcraft_plugins::settings::set(&m.settings, &kept_settings(h, &id), &key, &value)
-        .map_err(io_err)?;
+    let mut values =
+        mavcraft_plugins::settings::set(&m.settings, &kept_settings(h, &id), &key, &value)
+            .map_err(io_err)?;
+    // Secrets go to the keychain; the file never holds them.
+    for d in m.settings.iter().filter(|d| is_secret(d)) {
+        if d.id == key {
+            secret_set(
+                &id,
+                &key,
+                values.get(&key).and_then(|v| v.as_str()).unwrap_or(""),
+            );
+        }
+        values.remove(&d.id);
+    }
     let path = settings_path(h, &id);
     if let Some(d) = path.parent() {
         std::fs::create_dir_all(d).map_err(io_err)?;
@@ -983,15 +1083,17 @@ pub async fn plugin_settings_set(
     let tmp = path.with_extension("json.tmp");
     std::fs::write(&tmp, serde_json::to_vec_pretty(&values).map_err(io_err)?).map_err(io_err)?;
     std::fs::rename(&tmp, &path).map_err(io_err)?;
-    crate::plugin_native::on_settings(&id, &values);
+    crate::plugin_native::on_settings(&id, &all_values(h, &m, true).0);
+    let (values, secrets_set) = all_values(h, &m, false);
     let _ = tauri::Emitter::emit(
         &h.app,
         "plugin-settings",
-        serde_json::json!({ "id": id, "values": values }),
+        serde_json::json!({ "id": id, "values": values, "secrets_set": secrets_set }),
     );
     Ok(SettingsView {
         defs: m.settings,
         values,
+        secrets_set,
     })
 }
 

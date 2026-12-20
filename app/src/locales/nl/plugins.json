@@ -121,6 +121,18 @@
     "system_full": {
       "title": "Volledige toegang tot deze computer",
       "what": "draait een eigen programma met de rechten van je gebruikersaccount; {{appName}} kan niet beperken wat het doet"
+    },
+    "map_layer": {
+      "title": "Op de kaarten tekenen",
+      "what": "eigen vormen op {{list}}, op elke kaart"
+    },
+    "plan_check": {
+      "title": "Je plannen controleren",
+      "what": "leest het plan in Plan en voegt bevindingen toe aan de luchtruimcontrole"
+    },
+    "preflight_item": {
+      "title": "Een preflight-punt toevoegen",
+      "what": "één automatisch punt in de preflight-checklist"
     }
   },
   "info": {
@@ -367,7 +379,12 @@
     "info": "Gemeld door het programma"
   },
   "settings": {
-    "title": "Instellingen"
+    "title": "Instellingen",
+    "secretSet": "Ingesteld",
+    "secretChange": "Wijzigen",
+    "secretRemove": "Verwijderen",
+    "secretSave": "Opslaan",
+    "secretPlaceholder": "Plak de sleutel"
   },
   "mcpMoved": "De Agent MCP is nu een plug-in: installeer hem via Plug-ins › Door UAVmatrix. Je grenzen blijven bewaard; sta elke drone toe op zijn pagina onder Vliegtoegang."
 }

@@ -121,6 +121,18 @@
     "system_full": {
       "title": "完全访问这台电脑",
       "what": "以你的用户账户权限运行自己的程序；{{appName}} 无法限制它的行为"
+    },
+    "map_layer": {
+      "title": "在地图上绘制",
+      "what": "在所有地图的{{list}}上绘制自己的图形"
+    },
+    "plan_check": {
+      "title": "检查你的计划",
+      "what": "读取 Plan 中的计划，并在空域检查中添加结果"
+    },
+    "preflight_item": {
+      "title": "添加飞行前检查项",
+      "what": "在飞行前检查清单中添加一个自动项"
     }
   },
   "info": {
@@ -364,7 +376,12 @@
     "info": "程序报告"
   },
   "settings": {
-    "title": "设置"
+    "title": "设置",
+    "secretSet": "已设置",
+    "secretChange": "更改",
+    "secretRemove": "删除",
+    "secretSave": "保存",
+    "secretPlaceholder": "粘贴密钥"
   },
   "mcpMoved": "Agent MCP 现在是一个插件：请从“插件 › 由 UAVmatrix 提供”安装。你的限制会保留；请在其页面的“飞行权限”中逐架允许无人机。"
 }

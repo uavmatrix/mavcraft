@@ -11,6 +11,8 @@ import type { SettingDef, SettingValue } from "./plugins";
 export interface SettingsView {
   defs: SettingDef[];
   values: Record<string, SettingValue>;
+  /** Secret settings that hold a value (kept in the system keychain; `values` shows them as ""). */
+  secrets_set?: string[];
 }
 
 /** Plugin id -> its settings, as last read. */
@@ -46,9 +48,9 @@ export function startPluginSettings() {
   if (started || !inTauri) return;
   started = true;
   void import("@tauri-apps/api/event").then(({ listen }) =>
-    listen<{ id: string; values: Record<string, SettingValue> }>("plugin-settings", (e) => {
+    listen<{ id: string; values: Record<string, SettingValue>; secrets_set?: string[] }>("plugin-settings", (e) => {
       const had = usePluginSettings.getState().byId[e.payload.id];
-      if (had) put(e.payload.id, { ...had, values: e.payload.values });
+      if (had) put(e.payload.id, { ...had, values: e.payload.values, secrets_set: e.payload.secrets_set ?? [] });
     }),
   );
 }

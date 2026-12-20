@@ -121,6 +121,18 @@
     "system_full": {
       "title": "Full access to this computer",
       "what": "runs its own program with your user account's rights; {{appName}} can't limit what it does"
+    },
+    "map_layer": {
+      "title": "Draw on the maps",
+      "what": "its own shapes on {{list}}, on every map"
+    },
+    "plan_check": {
+      "title": "Check your plans",
+      "what": "reads the plan in Plan and adds findings to its airspace check"
+    },
+    "preflight_item": {
+      "title": "Add a preflight item",
+      "what": "one automatic item in the Preflight checklist"
     }
   },
   "info": {
@@ -367,7 +379,12 @@
     "info": "Reported by the program"
   },
   "settings": {
-    "title": "Settings"
+    "title": "Settings",
+    "secretSet": "Set",
+    "secretChange": "Change",
+    "secretRemove": "Remove",
+    "secretSave": "Save",
+    "secretPlaceholder": "Paste the key"
   },
   "mcpMoved": "The Agent MCP is now a plugin: install it from Plugins › By UAVmatrix. Your limits are kept; allow each drone on its page under Flight access."
 }

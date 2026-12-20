@@ -85,5 +85,12 @@
   "nearAirports": "Inom {{dist}} från en flygplats",
   "checkNote": "Kontrollerat mot luftrummet som visas på kartan. Endast för planering: kontrollera det officiella AIP och NOTAM.",
   "uploadWarn_one": "Uppdraget går in i {{name}}. Se till att du har tillstånd.",
-  "uploadWarn_other": "Uppdraget går in i {{count}} begränsade eller förbjudna luftrum, först {{name}}. Se till att du har tillstånd."
+  "uploadWarn_other": "Uppdraget går in i {{count}} begränsade eller förbjudna luftrum, först {{name}}. Se till att du har tillstånd.",
+  "fromPlugins": "Från tillägg",
+  "finding": {
+    "block": "Blockerar",
+    "caution": "Varning",
+    "info": "Info"
+  },
+  "pluginUploadWarn": "Ett tillägg hittade ett problem på rutten: {{text}}. Kontrollera innan du flyger."
 }

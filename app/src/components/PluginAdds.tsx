@@ -339,13 +339,70 @@ export function PluginSettings({ m, installed }: { m: Manifest; installed: boole
           <div key={d.id} className="flex flex-col gap-0.5 py-0.5" data-setting={d.id}>
             <div className="flex items-center justify-between gap-2">
               <span className="text-[12px] min-w-0 truncate">{settingName(m, d)}</span>
-              <SettingField m={m} d={d} v={v} save={(x) => save(d, x)} />
+              {d.kind === "secret" ? (
+                <SecretField d={d} isSet={!!view?.secrets_set?.includes(d.id)} save={(x) => save(d, x)} />
+              ) : (
+                <SettingField m={m} d={d} v={v} save={(x) => save(d, x)} />
+              )}
             </div>
             {help && <div className="text-[10.5px] text-dim leading-snug">{help}</div>}
           </div>
         );
       })}
     </div>
+  );
+}
+
+/**
+ * A secret (an API key): typed once, kept in the system keychain, never shown
+ * again. The field says whether one is set and offers Change and Remove.
+ */
+function SecretField({ d, isSet, save }: { d: SettingDef; isSet: boolean; save: (v: string) => void }) {
+  const { t } = useTranslation();
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState("");
+  const done = (v: string | null) => {
+    if (v !== null && v.trim()) save(v.trim());
+    setText("");
+    setEditing(false);
+  };
+  if (!editing && isSet)
+    return (
+      <span className="flex items-center gap-1.5 text-[11.5px]" data-secret={d.id}>
+        <span className="text-ok">{t("plugins.settings.secretSet")}</span>
+        <button className="btn h-6 px-2 text-[11px]" onClick={() => setEditing(true)}>
+          {t("plugins.settings.secretChange")}
+        </button>
+        <button className="btn h-6 px-2 text-[11px]" onClick={() => save("")}>
+          {t("plugins.settings.secretRemove")}
+        </button>
+      </span>
+    );
+  return (
+    <span className="flex items-center gap-1.5" data-secret={d.id}>
+      <input
+        type="password"
+        autoComplete="off"
+        className="input h-6 text-xs w-44"
+        aria-label={d.name}
+        placeholder={t("plugins.settings.secretPlaceholder")}
+        value={text}
+        maxLength={d.max_len ?? 200}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") done(text);
+          if (e.key === "Escape") done(null);
+        }}
+      />
+      <button className="btn h-6 px-2 text-[11px]" disabled={!text.trim()} onClick={() => done(text)}>
+        {t("plugins.settings.secretSave")}
+      </button>
+      {isSet && (
+        <button className="btn h-6 px-2 text-[11px]" onClick={() => done(null)}>
+          {t("common.cancel")}
+        </button>
+      )}
+    </span>
   );
 }
 

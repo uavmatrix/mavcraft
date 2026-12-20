@@ -121,6 +121,18 @@
     "system_full": {
       "title": "Vollzugriff auf diesen Computer",
       "what": "führt ein eigenes Programm mit den Rechten deines Benutzerkontos aus; {{appName}} kann nicht begrenzen, was es tut"
+    },
+    "map_layer": {
+      "title": "Auf den Karten zeichnen",
+      "what": "eigene Formen auf {{list}}, auf jeder Karte"
+    },
+    "plan_check": {
+      "title": "Ihre Pläne prüfen",
+      "what": "liest den Plan in Plan und ergänzt die Luftraumprüfung um Hinweise"
+    },
+    "preflight_item": {
+      "title": "Einen Vorflugpunkt hinzufügen",
+      "what": "einen automatischen Punkt in der Vorflug-Checkliste"
     }
   },
   "info": {
@@ -367,7 +379,12 @@
     "info": "Vom Programm gemeldet"
   },
   "settings": {
-    "title": "Einstellungen"
+    "title": "Einstellungen",
+    "secretSet": "Gesetzt",
+    "secretChange": "Ändern",
+    "secretRemove": "Entfernen",
+    "secretSave": "Speichern",
+    "secretPlaceholder": "Schlüssel einfügen"
   },
   "mcpMoved": "Der Agent MCP ist jetzt eine Erweiterung: Installiere ihn unter Erweiterungen › Von UAVmatrix. Deine Grenzen bleiben erhalten; erlaube jede Drohne auf seiner Seite unter Flugzugriff."
 }

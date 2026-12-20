@@ -83,10 +83,25 @@ pub enum Permission {
     /// review required to be listed.
     #[serde(rename = "system.full")]
     SystemFull,
+    /// Draw live data on every map (2D, 3D and the map window) in the layers
+    /// it declares with `live = true` in `[[map_layers]]`. MavCraft draws the
+    /// shapes and their text; the plugin can't draw anything else or take
+    /// clicks from the map.
+    #[serde(rename = "map.layer")]
+    MapLayer,
+    /// Read the planned mission's path (positions, heights, times) and add
+    /// findings to the Plan airspace check. Findings only warn; Write is the
+    /// pilot's.
+    #[serde(rename = "plan.check")]
+    PlanCheck,
+    /// Report one automatic item in the preflight checklist (ok, problem or
+    /// unknown, with a line of detail).
+    #[serde(rename = "preflight.item")]
+    PreflightItem,
 }
 
 impl Permission {
-    pub const ALL: [Permission; 14] = [
+    pub const ALL: [Permission; 17] = [
         Permission::TelemetryRead,
         Permission::Gadget,
         Permission::Notify,
@@ -101,6 +116,9 @@ impl Permission {
         Permission::UiReplace,
         Permission::DevicePort,
         Permission::SystemFull,
+        Permission::MapLayer,
+        Permission::PlanCheck,
+        Permission::PreflightItem,
     ];
 
     pub fn name(self) -> &'static str {
@@ -119,6 +137,9 @@ impl Permission {
             Permission::UiReplace => "ui.replace",
             Permission::DevicePort => "device.port",
             Permission::SystemFull => "system.full",
+            Permission::MapLayer => "map.layer",
+            Permission::PlanCheck => "plan.check",
+            Permission::PreflightItem => "preflight.item",
         }
     }
 
@@ -131,7 +152,10 @@ impl Permission {
             Permission::TelemetryRead
             | Permission::Gadget
             | Permission::Notify
-            | Permission::Storage => Risk::Low,
+            | Permission::Storage
+            | Permission::MapLayer
+            | Permission::PlanCheck
+            | Permission::PreflightItem => Risk::Low,
             Permission::Net
             | Permission::LocalServer
             | Permission::Service

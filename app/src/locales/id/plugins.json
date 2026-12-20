@@ -121,6 +121,18 @@
     "system_full": {
       "title": "Akses penuh ke komputer ini",
       "what": "menjalankan programnya sendiri dengan hak akun pengguna Anda; {{appName}} tidak dapat membatasi apa yang dilakukannya"
+    },
+    "map_layer": {
+      "title": "Menggambar di peta",
+      "what": "bentuknya sendiri di {{list}}, di setiap peta"
+    },
+    "plan_check": {
+      "title": "Memeriksa rencana Anda",
+      "what": "membaca rencana di Plan dan menambahkan temuan ke pemeriksaan ruang udara"
+    },
+    "preflight_item": {
+      "title": "Menambah item prapenerbangan",
+      "what": "satu item otomatis di daftar periksa prapenerbangan"
     }
   },
   "info": {
@@ -364,7 +376,12 @@
     "info": "Dilaporkan oleh program"
   },
   "settings": {
-    "title": "Pengaturan"
+    "title": "Pengaturan",
+    "secretSet": "Diatur",
+    "secretChange": "Ubah",
+    "secretRemove": "Hapus",
+    "secretSave": "Simpan",
+    "secretPlaceholder": "Tempel kunci"
   },
   "mcpMoved": "Agent MCP kini sebuah plugin: pasang dari Plugin › Oleh UAVmatrix. Batas Anda tetap; izinkan setiap drone di halamannya pada Akses terbang."
 }

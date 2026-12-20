@@ -88,5 +88,12 @@
   "checkNote": "Controllato rispetto allo spazio aereo mostrato sulla mappa. Solo per la pianificazione: controlla l'AIP ufficiale e i NOTAM.",
   "uploadWarn_one": "La missione entra in {{name}}. Assicurati di avere l'autorizzazione.",
   "uploadWarn_many": "La missione entra in {{count}} spazi aerei ristretti o proibiti, il primo è {{name}}. Assicurati di avere l'autorizzazione.",
-  "uploadWarn_other": "La missione entra in {{count}} spazi aerei ristretti o proibiti, il primo è {{name}}. Assicurati di avere l'autorizzazione."
+  "uploadWarn_other": "La missione entra in {{count}} spazi aerei ristretti o proibiti, il primo è {{name}}. Assicurati di avere l'autorizzazione.",
+  "fromPlugins": "Dai plugin",
+  "finding": {
+    "block": "Blocca",
+    "caution": "Attenzione",
+    "info": "Info"
+  },
+  "pluginUploadWarn": "Un plugin ha trovato un problema su questa rotta: {{text}}. Controlla prima di volare."
 }

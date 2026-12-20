@@ -14,6 +14,7 @@ import { applyThemeColors as applyColors, readLook, saveLook, type SavedLook } f
 import { anyArmed, checklistItems, pluginName, pluginVehicleKind, loadContent, runningManifests, usePlugins, type ChecklistDef, type HudLayoutDef, type Manifest, type MapLayerDef, type PluginsState, type ScriptDef, type ThemeDef } from "./plugins";
 import { currentHudVehicle, layoutFromFile, saveLayout, type HudVehicle } from "./hudLayout";
 import { PROFILES, itemsFor, setItems, type ChecklistItem, type Profile } from "./preflight";
+import { liveShapes } from "./pluginLive";
 
 // ------------------------------------------------------------------ themes
 
@@ -301,23 +302,28 @@ export interface Shape {
   fill: string;
   fillOpacity: number;
   width: number;
+  /** More text for the shape's card (`description`), plain text, at most 1000 characters. */
+  body?: string;
+  /** A dashed outline (`stroke-dasharray` set). */
+  dashed?: boolean;
 }
 
 const MAX_SHAPES = 5000;
 const MAX_POINTS = 200_000;
 
-const str = (v: unknown, max = 80) => (typeof v === "string" ? v.slice(0, max) : typeof v === "number" ? String(v) : "");
+const str = (v: unknown, max = 120) => (typeof v === "string" ? v.slice(0, max) : typeof v === "number" ? String(v) : "");
 const color = (v: unknown, def: string) => (typeof v === "string" && validColor(v) ? v : def);
 const num = (v: unknown, lo: number, hi: number, def: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : def);
 
 /** GeoJSON (FeatureCollection, Feature or geometry) to shapes, dropping what isn't valid; at most 5000 shapes. */
-export function geojsonShapes(text: string, def = "#f97316"): Shape[] {
-  let d: unknown;
-  try {
-    d = JSON.parse(text);
-  } catch {
-    return [];
-  }
+export function geojsonShapes(text: string | object, def = "#f97316"): Shape[] {
+  let d: unknown = text;
+  if (typeof text === "string")
+    try {
+      d = JSON.parse(text);
+    } catch {
+      return [];
+    }
   const out: Shape[] = [];
   let points = 0;
   const pos = (p: unknown): LL | null => {
@@ -326,7 +332,7 @@ export function geojsonShapes(text: string, def = "#f97316"): Shape[] {
     return Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? [lat, lon] : null;
   };
   const line = (a: unknown): LL[] => (Array.isArray(a) ? a.map(pos).filter((x): x is LL => !!x) : []);
-  const push = (s: Omit<Shape, "name" | "color" | "fill" | "fillOpacity" | "width">, props: Record<string, unknown>) => {
+  const push = (s: Omit<Shape, "name" | "color" | "fill" | "fillOpacity" | "width" | "body" | "dashed">, props: Record<string, unknown>) => {
     const n = s.rings.reduce((a, r) => a + r.length, 0);
     if (out.length >= MAX_SHAPES || points + n > MAX_POINTS || !s.rings[0]?.length) return;
     if (s.kind === "line" && s.rings[0].length < 2) return;
@@ -340,6 +346,8 @@ export function geojsonShapes(text: string, def = "#f97316"): Shape[] {
       fill: color(props.fill, stroke),
       fillOpacity: num(props["fill-opacity"], 0, 1, 0.2),
       width: num(props["stroke-width"], 0.5, 8, 2),
+      ...(typeof props.description === "string" && props.description.trim() ? { body: props.description.slice(0, 1000) } : {}),
+      ...(props["stroke-dasharray"] ? { dashed: true } : {}),
     });
   };
   const geom = (g: unknown, props: Record<string, unknown>, depth = 0) => {
@@ -386,6 +394,7 @@ export function geojsonShapes(text: string, def = "#f97316"): Shape[] {
 const shapeCache = new Map<string, Promise<Shape[]>>();
 /** A running plugin's GeoJSON layer, read once per plugin version. */
 export function layerShapes(m: Manifest, l: MapLayerDef): Promise<Shape[]> {
+  if (l.live) return Promise.resolve(liveShapes(layerKey(m, l)));
   const key = `${m.id}@${m.version}/${l.id}`;
   let p = shapeCache.get(key);
   if (!p) {

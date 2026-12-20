@@ -91,5 +91,12 @@
   "uploadWarn_one": "Mise vstupuje do {{name}}. Ujistěte se, že máte povolení.",
   "uploadWarn_few": "Mise vstupuje do {{count}} omezených nebo zakázaných prostorů, první je {{name}}. Ujistěte se, že máte povolení.",
   "uploadWarn_many": "Mise vstupuje do {{count}} omezených nebo zakázaných prostorů, první je {{name}}. Ujistěte se, že máte povolení.",
-  "uploadWarn_other": "Mise vstupuje do {{count}} omezených nebo zakázaných prostorů, první je {{name}}. Ujistěte se, že máte povolení."
+  "uploadWarn_other": "Mise vstupuje do {{count}} omezených nebo zakázaných prostorů, první je {{name}}. Ujistěte se, že máte povolení.",
+  "fromPlugins": "Z pluginů",
+  "finding": {
+    "block": "Blokuje",
+    "caution": "Pozor",
+    "info": "Info"
+  },
+  "pluginUploadWarn": "Plugin našel na této trase problém: {{text}}. Zkontrolujte před letem."
 }

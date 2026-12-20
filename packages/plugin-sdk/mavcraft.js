@@ -95,7 +95,7 @@
     get info() {
       return info;
     },
-    /** Listen to "look" (theme changed), "lang" (language changed), "config" (gadget settings changed), "settings" (the pilot changed one of its [[settings]]), "command", and "job" (one of this plugin's flight jobs changed). */
+    /** Listen to "look" (theme changed), "lang" (language changed), "config" (gadget settings changed), "settings" (the pilot changed one of its [[settings]]), "command", "job" (one of this plugin's flight jobs changed) and "plan" (the plan in the Plan view, after plan.watch()). */
     on: function (ev, cb) {
       (listeners[ev] = listeners[ev] || []).push(cb);
       return function () {
@@ -164,6 +164,51 @@
       /** Save an object (JSON, up to 256 KB). Needs storage. */
       set: function (value) {
         return call("storage.set", { value: value });
+      },
+    },
+    map: {
+      /**
+       * Draw GeoJSON (Point, LineString, Polygon and Multi*, up to 2 MB) on one
+       * of its live [[map_layers]] (live = true), on every map: 2D, 3D and
+       * pop-out. Feature properties: name, description (the card shown on
+       * click), stroke, fill, fill-opacity, stroke-width, stroke-dasharray.
+       * Replaces what the layer showed. Needs map.layer.
+       */
+      set: function (layer, geojson) {
+        return call("map.set", { layer: String(layer), geojson: geojson });
+      },
+      /** Empty one of its live map layers. Needs map.layer. */
+      clear: function (layer) {
+        return call("map.clear", { layer: String(layer) });
+      },
+    },
+    plan: {
+      /**
+       * Get the plan in the Plan view now and after each change, as "plan"
+       * events: { key, items, path: [{ t, lat, lon, amsl, agl }], duration, start }
+       * or null when there is no plan. Needs plan.check.
+       */
+      watch: function () {
+        return call("plan.watch");
+      },
+      /**
+       * Report findings for the plan with this key, shown in the Plan view's
+       * airspace check: [{ level: "block" | "caution" | "info", text, detail?, at?: { lat, lon } }]
+       * (at most 50). Findings for a plan that has changed since are dropped:
+       * resolves { current: false }. Needs plan.check.
+       */
+      report: function (key, findings) {
+        return call("plan.report", { key: String(key), findings: findings || [] });
+      },
+    },
+    preflight: {
+      /**
+       * Set its automatic item in the Preflight checklist: { level: "ok" | "bad" | "unknown",
+       * value, detail? }, or null to remove it. "bad" counts as not passed (the
+       * pilot is asked before arming if that warning is on; nothing is blocked). Needs preflight.item.
+       */
+      set: function (item) {
+        return call("preflight.set", { item: item || null });
       },
     },
     params: {

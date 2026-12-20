@@ -11,7 +11,7 @@ import type { MissionItem } from "./core";
 const FRAME_GLOBAL = 0;
 
 /** Home's height AMSL: the mission's home row, else the vehicle's home. */
-function homeAmsl(items: MissionItem[]): number | null {
+export function homeAmsl(items: MissionItem[]): number | null {
   const h = items[0];
   if (h && h.frame === FRAME_GLOBAL && h.z !== 0 && (h.x !== 0 || h.y !== 0)) return h.z;
   const t = live.t;

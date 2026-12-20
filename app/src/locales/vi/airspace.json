@@ -82,5 +82,12 @@
   "heightUnknown": "không rõ độ cao, tính là bên trong",
   "nearAirports": "Trong vòng {{dist}} của sân bay",
   "checkNote": "Đã kiểm tra với vùng trời hiển thị trên bản đồ. Chỉ dùng để lên kế hoạch: hãy kiểm tra AIP chính thức và NOTAM.",
-  "uploadWarn_other": "Nhiệm vụ đi vào {{count}} vùng trời hạn chế hoặc cấm bay, đầu tiên là {{name}}. Hãy chắc chắn bạn đã có phép."
+  "uploadWarn_other": "Nhiệm vụ đi vào {{count}} vùng trời hạn chế hoặc cấm bay, đầu tiên là {{name}}. Hãy chắc chắn bạn đã có phép.",
+  "fromPlugins": "Từ plugin",
+  "finding": {
+    "block": "Chặn",
+    "caution": "Thận trọng",
+    "info": "Thông tin"
+  },
+  "pluginUploadWarn": "Một plugin tìm thấy vấn đề trên tuyến này: {{text}}. Hãy kiểm tra trước khi bay."
 }

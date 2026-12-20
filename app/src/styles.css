@@ -835,3 +835,13 @@ html[data-mobile], html[data-mobile] body { overflow: hidden; position: fixed; i
 [data-squeeze-level="3"] [data-squeeze="3"] {
   display: none !important;
 }
+
+/* Cards of plugin map shapes (pluginMapLayer.ts on 2D, pluginLayers3d.ts on 3D). */
+.mvx-shape-popup .leaflet-popup-content-wrapper, .mvx-shape-card3d { background: rgba(18, 18, 18, 0.95); color: #ededed; border: 1px solid #333; border-radius: 9px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); }
+.mvx-shape-popup .leaflet-popup-content { margin: 9px 11px; font-size: 11.5px; line-height: 1.4; }
+.mvx-shape-popup .leaflet-popup-tip { background: rgba(18, 18, 18, 0.95); }
+.mvx-shape-popup a.leaflet-popup-close-button { color: #aaa; }
+.mvx-shape-card b { display: block; font-size: 12.5px; margin-bottom: 3px; margin-inline-end: 14px; }
+.mvx-shape-body { color: #cfcfcf; white-space: normal; max-height: 260px; overflow: auto; }
+.mvx-shape-card3d { position: absolute; left: 50%; top: 40%; transform: translate(-50%, calc(-100% - 12px)); z-index: 5; width: min(320px, 70%); padding: 9px 11px; font-size: 11.5px; line-height: 1.4; }
+.mvx-shape-card3d button { position: absolute; right: 6px; top: 4px; color: #aaa; font-size: 14px; }

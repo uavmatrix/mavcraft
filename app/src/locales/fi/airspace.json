@@ -85,5 +85,12 @@
   "nearAirports": "Alle {{dist}} päässä lentokentästä",
   "checkNote": "Tarkistettu kartalla näkyvää ilmatilaa vasten. Vain suunnittelua varten: tarkista virallinen AIP ja NOTAMit.",
   "uploadWarn_one": "Tehtävä menee alueelle {{name}}. Varmista, että sinulla on lupa.",
-  "uploadWarn_other": "Tehtävä menee {{count}} rajoitettuun tai kiellettyyn ilmatilaan, ensimmäisenä {{name}}. Varmista, että sinulla on lupa."
+  "uploadWarn_other": "Tehtävä menee {{count}} rajoitettuun tai kiellettyyn ilmatilaan, ensimmäisenä {{name}}. Varmista, että sinulla on lupa.",
+  "fromPlugins": "Laajennuksista",
+  "finding": {
+    "block": "Estää",
+    "caution": "Varoitus",
+    "info": "Tieto"
+  },
+  "pluginUploadWarn": "Laajennus löysi ongelman tältä reitiltä: {{text}}. Tarkista ennen lentoa."
 }

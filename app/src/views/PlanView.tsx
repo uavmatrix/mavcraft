@@ -1,6 +1,7 @@
 // Mission planning: the map on top, the waypoint grid in a resizable bottom
 // drawer. Rows and map markers share one list in the store, so dragging a
 // marker updates the grid and editing the grid moves the marker.
+import { currentFindings } from "../lib/pluginPlan";
 import { verifyHeight, withPlannerDefaults } from "../lib/planner";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -260,6 +261,9 @@ export function PlanView() {
     if (items.length < 2) return s.toast("warn", t("plan.empty"));
     const severe = useAirspaceCheck.getState().conflicts.filter((c) => c.airspace.category === "prohibited" || c.airspace.category === "restricted");
     if (severe.length) s.toast("warn", t("airspace.uploadWarn", { name: airspaceTitle(severe[0].airspace), count: severe.length }));
+    // A plugin (NOTAMs, for example) says something blocks this route: warn, as for airspace; Write stays the pilot's.
+    const blocks = currentFindings(items).filter((f) => f.level === "block");
+    if (blocks.length) s.toast("warn", t("airspace.pluginUploadWarn", { text: blocks.length > 1 ? `${blocks[0].text} (+${blocks.length - 1})` : blocks[0].text }));
     const hit = await groundHits(items);
     if (hit) s.toast("warn", t("profile.writeWarn", { count: hit }));
     // The vehicle the plan goes to: the chip next to Write follows this one write.

@@ -121,6 +121,18 @@
     "system_full": {
       "title": "Bu bilgisayara tam erişim",
       "what": "kullanıcı hesabınızın haklarıyla kendi programını çalıştırır; {{appName}} ne yaptığını sınırlayamaz"
+    },
+    "map_layer": {
+      "title": "Haritalara çizim",
+      "what": "kendi şekillerini {{list}} üzerine, tüm haritalarda"
+    },
+    "plan_check": {
+      "title": "Planlarınızı kontrol etme",
+      "what": "Plan'daki planı okur ve hava sahası kontrolüne bulgular ekler"
+    },
+    "preflight_item": {
+      "title": "Uçuş öncesi madde ekleme",
+      "what": "Uçuş öncesi kontrol listesine bir otomatik madde"
     }
   },
   "info": {
@@ -367,7 +379,12 @@
     "info": "Program tarafından bildirildi"
   },
   "settings": {
-    "title": "Ayarlar"
+    "title": "Ayarlar",
+    "secretSet": "Ayarlı",
+    "secretChange": "Değiştir",
+    "secretRemove": "Kaldır",
+    "secretSave": "Kaydet",
+    "secretPlaceholder": "Anahtarı yapıştırın"
   },
   "mcpMoved": "Agent MCP artık bir eklenti: Eklentiler › UAVmatrix tarafından bölümünden kurun. Sınırlarınız korunur; her drona onun sayfasında Uçuş erişimi altında izin verin."
 }

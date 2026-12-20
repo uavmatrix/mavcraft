@@ -82,5 +82,12 @@
   "heightUnknown": "高度不明のため、内側として扱います",
   "nearAirports": "空港から{{dist}}以内",
   "checkNote": "マップに表示された空域と照合しています。計画用途のみです。公式のAIPとNOTAMを確認してください。",
-  "uploadWarn_other": "ミッションは制限または禁止の空域{{count}}件に進入します（最初の空域: {{name}}）。許可を得ていることを確認してください。"
+  "uploadWarn_other": "ミッションは制限または禁止の空域{{count}}件に進入します（最初の空域: {{name}}）。許可を得ていることを確認してください。",
+  "fromPlugins": "プラグインから",
+  "finding": {
+    "block": "禁止",
+    "caution": "注意",
+    "info": "情報"
+  },
+  "pluginUploadWarn": "プラグインがこのルートで問題を見つけました: {{text}}。飛行前に確認してください。"
 }

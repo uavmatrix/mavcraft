@@ -82,5 +82,12 @@
   "heightUnknown": "높이 알 수 없음, 구역 안으로 간주",
   "nearAirports": "공항에서 {{dist}} 이내",
   "checkNote": "지도에 표시된 비행 구역과 대조했습니다. 계획용으로만 사용하세요. 공식 AIP와 NOTAM을 확인하세요.",
-  "uploadWarn_other": "임무가 제한 또는 금지 비행 구역 {{count}}곳에 진입합니다. 첫 번째는 {{name}}입니다. 허가를 받았는지 확인하세요."
+  "uploadWarn_other": "임무가 제한 또는 금지 비행 구역 {{count}}곳에 진입합니다. 첫 번째는 {{name}}입니다. 허가를 받았는지 확인하세요.",
+  "fromPlugins": "플러그인",
+  "finding": {
+    "block": "차단",
+    "caution": "주의",
+    "info": "정보"
+  },
+  "pluginUploadWarn": "플러그인이 이 경로에서 문제를 찾았습니다: {{text}}. 비행 전에 확인하세요."
 }

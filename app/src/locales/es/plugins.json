@@ -121,6 +121,18 @@
     "system_full": {
       "title": "Acceso total a este ordenador",
       "what": "ejecuta su propio programa con los permisos de tu cuenta de usuario; {{appName}} no puede limitar lo que hace"
+    },
+    "map_layer": {
+      "title": "Dibujar en los mapas",
+      "what": "sus propias formas en {{list}}, en todos los mapas"
+    },
+    "plan_check": {
+      "title": "Revisar tus planes",
+      "what": "lee el plan en Plan y añade avisos a su comprobación del espacio aéreo"
+    },
+    "preflight_item": {
+      "title": "Añadir un punto de prevuelo",
+      "what": "un punto automático en la lista de prevuelo"
     }
   },
   "info": {
@@ -370,7 +382,12 @@
     "info": "Informado por el programa"
   },
   "settings": {
-    "title": "Ajustes"
+    "title": "Ajustes",
+    "secretSet": "Configurada",
+    "secretChange": "Cambiar",
+    "secretRemove": "Quitar",
+    "secretSave": "Guardar",
+    "secretPlaceholder": "Pega la clave"
   },
   "mcpMoved": "El Agent MCP ahora es un plugin: instálalo desde Plugins › De UAVmatrix. Tus límites se conservan; permite cada dron en su página, en Acceso de vuelo."
 }

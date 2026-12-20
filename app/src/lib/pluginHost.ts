@@ -23,6 +23,9 @@ import { useUnits } from "./units";
 import { installedOf, pluginName, usePlugins, type Manifest, type Permission } from "./plugins";
 import { deviceValues } from "./pluginDrivers";
 import { startPluginFlight, usePluginFlight, type PluginJob } from "./pluginFlight";
+import { geojsonShapes, layerKey } from "./pluginContent";
+import { cleanFindings, cleanPreflight, keepOnly, setFindings, setLiveLayer, setPreflight, usePluginLive } from "./pluginLive";
+import { planEvent } from "./pluginPlan";
 
 export const API = 1;
 
@@ -59,6 +62,10 @@ const NOTIFY_PER_MIN = 6;
 const TELEMETRY_MS = 250;
 const MAX_CONFIG_BYTES = 8 << 10;
 const MAX_PLAN_BYTES = 32 << 10;
+/** Largest GeoJSON a live map layer takes in one set. */
+const MAX_LAYER_BYTES = 2 << 20;
+/** Quiet time after a plan edit before plugins get the new plan. */
+const PLAN_DEBOUNCE_MS = 700;
 
 export interface FrameCtx {
   pluginId: string;
@@ -81,6 +88,8 @@ interface Frame {
   ready: boolean;
   /** Commands picked before that, sent right after the hello answer. */
   queue: Record<string, unknown>[];
+  /** It asked for the planned mission (`plan.watch`, plan.check). */
+  plan: boolean;
 }
 
 const frames = new Set<Frame>();
@@ -235,7 +244,7 @@ async function handle(f: Frame, call: string, args: Record<string, unknown> | nu
       return invoke("plugin_fetch", { id, url: String(a.url ?? "") });
     case "settings.get":
       // Its own [[settings]] as the pilot set them; no permission (they're the plugin's own).
-      return (await invoke<{ values: Record<string, unknown> }>("plugin_settings_get", { id })).values;
+      return settingsFor(id);
     case "storage.get":
       need(id, "storage");
       return invoke("plugin_storage", { id, value: null });
@@ -266,6 +275,38 @@ async function handle(f: Frame, call: string, args: Record<string, unknown> | nu
       f.ctx.setConfig(JSON.parse(json));
       return null;
     }
+    case "map.set":
+    case "map.clear": {
+      need(id, "map.layer");
+      const l = (m.map_layers ?? []).find((x) => x.live && x.id === String(a.layer ?? ""));
+      if (!l) throw new Refused("not one of its live map layers");
+      if (call === "map.clear") {
+        setLiveLayer(layerKey(m, l), []);
+        return { shapes: 0 };
+      }
+      const json = JSON.stringify(a.geojson ?? null);
+      if (json.length > MAX_LAYER_BYTES) throw new Refused("GeoJSON larger than 2 MB");
+      const shapes = geojsonShapes(JSON.parse(json));
+      setLiveLayer(layerKey(m, l), shapes);
+      return { shapes: shapes.length };
+    }
+    case "plan.watch":
+      need(id, "plan.check");
+      f.plan = true;
+      void sendPlan([f]);
+      return null;
+    case "plan.report": {
+      need(id, "plan.check");
+      const key = String(a.key ?? "");
+      // Findings for a plan that has changed since are dropped: a newer one is on its way.
+      if (key !== usePluginLive.getState().planKey) return { current: false };
+      setFindings(id, key, cleanFindings(a.findings));
+      return { current: true };
+    }
+    case "preflight.set":
+      need(id, "preflight.item");
+      setPreflight(id, cleanPreflight(a.item));
+      return null;
     case "params.get":
       need(id, "params.propose");
       return readParams(a.names);
@@ -298,6 +339,28 @@ async function handle(f: Frame, call: string, args: Record<string, unknown> | nu
     default:
       throw new Refused(`unknown call ${call}`);
   }
+}
+
+/** Its settings as the plugin reads them, secrets included (its own). */
+async function settingsFor(id: string) {
+  return (await invoke<{ values: Record<string, unknown> }>("plugin_settings_get", { id, reveal: true })).values;
+}
+
+let planTimer: ReturnType<typeof setTimeout> | null = null;
+/** The plan now, to the frames that watch it (all that do and may, by default). */
+async function sendPlan(to?: Frame[]) {
+  const watching = (to ?? [...frames]).filter((x) => x.plan && allowed(x.ctx.pluginId, "plan.check"));
+  if (!watching.length) return;
+  const ev = await planEvent().catch(() => null);
+  usePluginLive.setState({ planKey: ev?.key ?? "" });
+  for (const x of watching) if (frames.has(x)) post(x, { ev: "plan", data: ev });
+}
+function planChanged() {
+  if (planTimer) clearTimeout(planTimer);
+  planTimer = setTimeout(() => {
+    planTimer = null;
+    void sendPlan();
+  }, PLAN_DEBOUNCE_MS);
 }
 
 function markReady(f: Frame) {
@@ -383,7 +446,9 @@ export function registerFrame(win: Window, ctx: FrameCtx): () => void {
     void import("@tauri-apps/api/event")
       .then(({ listen }) =>
         listen<{ id: string; values: Record<string, unknown> }>("plugin-settings", (e) => {
-          for (const f of frames) if (f.ctx.pluginId === e.payload.id && manifestOf(f.ctx.pluginId)) post(f, { ev: "settings", data: e.payload.values });
+          const mine = [...frames].filter((f) => f.ctx.pluginId === e.payload.id && manifestOf(f.ctx.pluginId));
+          // The event leaves secrets out: read them again for the plugin's own frames.
+          if (mine.length) void settingsFor(e.payload.id).then((values) => mine.forEach((f) => post(f, { ev: "settings", data: values })), () => {});
         }),
       )
       .catch(() => {});
@@ -395,12 +460,17 @@ export function registerFrame(win: Window, ctx: FrameCtx): () => void {
     usePlugins.subscribe((s, p) => {
       // The theme's plugin stopped, updated or came back: the look changed with it.
       if (s.state !== p.state && useApp.getState().settings.pluginTheme) sendLook();
-      // A plugin switched off loses its telemetry at once.
+      // A plugin switched off loses its telemetry at once, and its map shapes, findings and preflight item.
       for (const x of frames) if (!installedOf(x.ctx.pluginId)?.runs) x.subs.clear();
+      keepOnly(new Set((s.state?.installed ?? []).filter((i) => i.runs).map((i) => i.id)));
       ensureTimer();
     });
+    // The plan changed: plugins that check it get it again once editing pauses.
+    useApp.subscribe((s, p) => {
+      if (s.mission !== p.mission) planChanged();
+    });
   }
-  const f: Frame = { win, ctx, subs: new Map(), window: { start: 0, n: 0 }, ready: false, queue: [] };
+  const f: Frame = { win, ctx, subs: new Map(), window: { start: 0, n: 0 }, ready: false, queue: [], plan: false };
   frames.add(f);
   return () => {
     frames.delete(f);
