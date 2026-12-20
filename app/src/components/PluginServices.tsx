@@ -3,7 +3,7 @@
 // the pilot agreed to the service permission. Same sandbox and broker as a
 // gadget; it gets the plugin's commands first. Pop-out windows run none, so
 // each service runs once.
-import { usePlugins, pluginName, unverifiedMayRun } from "../lib/plugins";
+import { usePlugins, pluginName, unverifiedDeps, unverifiedMayRun } from "../lib/plugins";
 import { useFleet } from "../lib/fleet";
 import { useApp } from "../lib/store";
 import { POPOUT } from "../lib/popout";
@@ -12,8 +12,8 @@ import { PluginFrame } from "./PluginGadget";
 export function PluginServices() {
   const st = usePlugins((s) => s.state);
   // Re-checked when drones come and go: an unverified plugin stops when a real drone connects.
-  useFleet((s) => s.vehicles.map((v) => (v.sim ? "s" : "r")).join(""));
-  useApp((s) => s.demo);
+  useFleet((s) => unverifiedDeps(s.vehicles));
+  useApp((s) => s.linkUrl);
   if (POPOUT || !st) return null;
   const mayUnverified = unverifiedMayRun();
   const running = st.installed.filter((p) => p.runs && p.manifest?.kind === "ui" && p.manifest.service && p.acked.includes("service") && (p.source !== "sideload" || mayUnverified));
