@@ -384,6 +384,8 @@
   "settings": {
     "title": "Impostazioni",
     "secretSet": "Impostata",
+    "secretSession": "Impostata solo fino alla chiusura",
+    "secretSessionHelp": "Nessun portachiavi di sistema l'ha accettata: MavCraft la dimentica alla chiusura.",
     "secretChange": "Cambia",
     "secretRemove": "Rimuovi",
     "secretSave": "Salva",

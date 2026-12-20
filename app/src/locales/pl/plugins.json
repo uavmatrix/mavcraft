@@ -387,6 +387,8 @@
   "settings": {
     "title": "Ustawienia",
     "secretSet": "Ustawiony",
+    "secretSession": "Ustawiony tylko do zamknięcia",
+    "secretSessionHelp": "Żaden systemowy pęk kluczy go nie przyjął: MavCraft zapomni go po zamknięciu.",
     "secretChange": "Zmień",
     "secretRemove": "Usuń",
     "secretSave": "Zapisz",

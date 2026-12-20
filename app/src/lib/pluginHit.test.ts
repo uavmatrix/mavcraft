@@ -18,4 +18,9 @@ describe("finding the live shape under a click", () => {
     expect(shapeAt(all, [5.05, 5.5], px)?.name).toBe("Line");
     expect(shapeAt(all, [5.2, 5.5], px)).toBeNull();
   });
+
+  it("opens a card for a description alone", () => {
+    const nameless: Shape = { ...base, kind: "poly", name: "", body: "Only text", rings: [[[10, 10], [10, 11], [11, 11], [11, 10]]] } as Shape;
+    expect(shapeAt([nameless], [10.5, 10.5], px)?.body).toBe("Only text");
+  });
 });

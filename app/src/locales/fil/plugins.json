@@ -381,6 +381,8 @@
   "settings": {
     "title": "Mga setting",
     "secretSet": "Nakatakda",
+    "secretSession": "Nakatakda hanggang isara lang",
+    "secretSessionHelp": "Walang system keychain na tumanggap nito: makakalimutan ito ng MavCraft kapag isinara.",
     "secretChange": "Palitan",
     "secretRemove": "Alisin",
     "secretSave": "I-save",

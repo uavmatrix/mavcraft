@@ -1296,9 +1296,10 @@ impl Manifest {
                         l.id
                     ));
                 }
-                continue;
             }
             match (&l.file, &l.tiles) {
+                // A live layer: the plugin sends its shapes (checked above).
+                (None, None) if l.live => {}
                 (Some(f), None) => {
                     if !safe_rel_path(f) || !(f.ends_with(".geojson") || f.ends_with(".json")) {
                         return bad(format!(
@@ -1832,6 +1833,9 @@ gadgets = { rain = "Regnvakt" }
             &format!("{layer}file = \"layers/x.geojson\"\n")
         )
         .is_err());
+        // The shared checks still hold for a live layer (opacity, zoom).
+        assert!(live(", \"map.layer\"", &format!("{layer}opacity = 2.0\n")).is_err());
+        assert!(live(", \"map.layer\"", &format!("{layer}max_zoom = 30\n")).is_err());
         // Packs and drivers can't ask for them.
         let pack = PACK.replace(
             "permissions = [\"net\", \"vehicle.scripts\"]",

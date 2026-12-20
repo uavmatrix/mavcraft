@@ -17,7 +17,7 @@
 //!
 //! `mavcraft --no-plugins` is safe start: every plugin stays off.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
@@ -571,16 +571,24 @@ pub async fn plugins_allow_unverified_native(on: bool) -> CmdResult<PluginsState
 #[tauri::command]
 pub async fn plugins_remove(id: String) -> CmdResult<PluginsState> {
     let h = host()?;
-    // Its secrets go with it (read before the manifest is gone).
-    let secrets: Vec<String> = manifest_in(h, &id)
-        .map(|m| {
-            m.settings
-                .iter()
-                .filter(|d| is_secret(d))
-                .map(|d| d.id.clone())
-                .collect()
-        })
-        .unwrap_or_default();
+    // Its secrets go first: every one it ever stored (also those an earlier
+    // version had), as well as the ones its manifest names. A keychain that
+    // refuses stops the removal here, so the pilot can try again.
+    if mavcraft_plugins::manifest::valid_id(&id) {
+        let mut secrets = tracked_secrets(h, &id);
+        if let Ok(m) = manifest_in(h, &id) {
+            secrets.extend(
+                m.settings
+                    .iter()
+                    .filter(|d| is_secret(d))
+                    .map(|d| d.id.clone()),
+            );
+        }
+        for k in &secrets {
+            secret_set(h, &id, k, "").map_err(io_err)?;
+        }
+        let _ = std::fs::remove_file(secrets_path(h, &id));
+    }
     crate::plugin_flight::forget(&id);
     let stop_id = id.clone();
     tauri::async_runtime::spawn_blocking(move || crate::plugin_native::forget(&stop_id))
@@ -594,9 +602,6 @@ pub async fn plugins_remove(id: String) -> CmdResult<PluginsState> {
     if mavcraft_plugins::manifest::valid_id(&id) {
         let _ = std::fs::remove_file(h.data_dir.join(format!("{id}.json")));
         let _ = std::fs::remove_file(settings_path(h, &id));
-        for k in &secrets {
-            secret_set(&id, k, "");
-        }
         let _ = std::fs::remove_dir_all(h.data_dir.join(&id));
     }
     crate::plugin_drivers::forget(&id);
@@ -934,6 +939,8 @@ pub struct SettingsView {
     pub defs: Vec<mavcraft_plugins::settings::SettingDef>,
     pub values: serde_json::Map<String, serde_json::Value>,
     pub secrets_set: Vec<String>,
+    /// Secrets kept for this run only: no system keychain took them.
+    pub secrets_session: Vec<String>,
 }
 
 /// `settings/<id>.json`: its own folder, so no plugin's storage file
@@ -962,12 +969,51 @@ fn manifest_in(h: &Host, id: &str) -> CmdResult<Manifest> {
 
 // Secret settings (`kind = "secret"`) live in the system keychain, one entry
 // per plugin and setting. Where no keychain answers (a Linux desktop without
-// a secret service), they are kept for this run only.
+// a secret service), they are kept for this run only, and the plugin page
+// says so. Which settings have an entry is noted (names, never values) in
+// `secrets/<id>.json`, so removing the plugin finds every one, also those of
+// a setting a later version dropped.
 const SECRET_SERVICE: &str = "com.uavmatrix.oxide.plugins";
 static SESSION_SECRETS: Mutex<BTreeMap<String, String>> = Mutex::new(BTreeMap::new());
 
 fn secret_account(id: &str, key: &str) -> String {
     format!("{id}/{key}")
+}
+
+/// `secrets/<id>.json`: the names of the settings it has a keychain entry for.
+fn secrets_path(h: &Host, id: &str) -> PathBuf {
+    h.data_dir.join("secrets").join(format!("{id}.json"))
+}
+
+fn tracked_secrets(h: &Host, id: &str) -> BTreeSet<String> {
+    std::fs::read(secrets_path(h, id))
+        .ok()
+        .and_then(|b| serde_json::from_slice::<BTreeSet<String>>(&b).ok())
+        .unwrap_or_default()
+}
+
+fn track_secret(h: &Host, id: &str, key: &str, has: bool) {
+    let mut keys = tracked_secrets(h, id);
+    let changed = if has {
+        keys.insert(key.to_string())
+    } else {
+        keys.remove(key)
+    };
+    if !changed {
+        return;
+    }
+    let path = secrets_path(h, id);
+    let res = (|| -> std::io::Result<()> {
+        if let Some(d) = path.parent() {
+            std::fs::create_dir_all(d)?;
+        }
+        let tmp = path.with_extension("json.tmp");
+        std::fs::write(&tmp, serde_json::to_vec(&keys)?)?;
+        std::fs::rename(&tmp, &path)
+    })();
+    if let Err(e) = res {
+        log::warn!("plugin secrets list for {id}: {e}");
+    }
 }
 
 fn secret_get(id: &str, key: &str) -> String {
@@ -981,51 +1027,84 @@ fn secret_get(id: &str, key: &str) -> String {
         .unwrap_or_default()
 }
 
-fn secret_set(id: &str, key: &str, value: &str) {
+fn secret_in_session(id: &str, key: &str) -> bool {
+    SESSION_SECRETS
+        .lock()
+        .unwrap()
+        .contains_key(&secret_account(id, key))
+}
+
+/// Store (or with "" remove) one secret. A refused delete is an error: the
+/// old value would still be there. A refused write keeps it for this run
+/// only (secrets_session tells the plugin page).
+fn secret_set(h: &Host, id: &str, key: &str, value: &str) -> Result<(), String> {
     let acct = secret_account(id, key);
     let entry = keyring::Entry::new(SECRET_SERVICE, &acct).ok();
     let mut session = SESSION_SECRETS.lock().unwrap();
     if value.is_empty() {
         session.remove(&acct);
-        if let Some(e) = entry {
-            let _ = e.delete_credential();
-        }
-        return;
+        return match entry.map(|e| e.delete_credential()) {
+            None | Some(Ok(())) | Some(Err(keyring::Error::NoEntry)) => {
+                drop(session);
+                track_secret(h, id, key, false);
+                Ok(())
+            }
+            Some(Err(e)) => Err(format!("the system keychain refused to remove it: {e}")),
+        };
     }
     match entry.map(|e| e.set_password(value)) {
         Some(Ok(())) => {
             session.remove(&acct);
+            drop(session);
+            track_secret(h, id, key, true);
         }
-        _ => {
-            log::warn!("plugin secret {acct}: no keychain, kept for this run only");
+        other => {
+            if let Some(Err(e)) = other {
+                log::warn!("plugin secret {acct}: keychain refused ({e}), kept for this run only");
+            } else {
+                log::warn!("plugin secret {acct}: no keychain, kept for this run only");
+            }
             session.insert(acct, value.to_string());
         }
     }
+    Ok(())
 }
 
 fn is_secret(d: &mavcraft_plugins::settings::SettingDef) -> bool {
     d.kind == mavcraft_plugins::settings::SettingKind::Secret
 }
 
-/// Every value, secrets from the keychain when `reveal`, else "".
-fn all_values(
-    h: &Host,
-    m: &Manifest,
-    reveal: bool,
-) -> (serde_json::Map<String, serde_json::Value>, Vec<String>) {
+/// What the settings are now: every value (secrets from the keychain when
+/// `reveal`, else ""), which secrets have a value, and which of those are
+/// kept for this run only.
+struct Values {
+    values: serde_json::Map<String, serde_json::Value>,
+    set: Vec<String>,
+    session: Vec<String>,
+}
+
+fn all_values(h: &Host, m: &Manifest, reveal: bool) -> Values {
     let mut values = mavcraft_plugins::settings::values(&m.settings, &kept_settings(h, &m.id));
     let mut set = Vec::new();
+    let mut session = Vec::new();
     for d in m.settings.iter().filter(|d| is_secret(d)) {
         let v = secret_get(&m.id, &d.id);
         if !v.is_empty() {
             set.push(d.id.clone());
+            if secret_in_session(&m.id, &d.id) {
+                session.push(d.id.clone());
+            }
         }
         values.insert(
             d.id.clone(),
             serde_json::Value::String(if reveal { v } else { String::new() }),
         );
     }
-    (values, set)
+    Values {
+        values,
+        set,
+        session,
+    }
 }
 
 /// Every setting's value now (defaults where the pilot set none, secrets
@@ -1034,7 +1113,7 @@ fn all_values(
 pub(crate) fn settings_of(id: &str) -> CmdResult<serde_json::Map<String, serde_json::Value>> {
     let h = host()?;
     let m = manifest_in(h, id)?;
-    Ok(all_values(h, &m, true).0)
+    Ok(all_values(h, &m, true).values)
 }
 
 /// `reveal`: secrets too (for the broker, which hands them to the plugin's
@@ -1043,11 +1122,12 @@ pub(crate) fn settings_of(id: &str) -> CmdResult<serde_json::Map<String, serde_j
 pub async fn plugin_settings_get(id: String, reveal: Option<bool>) -> CmdResult<SettingsView> {
     let h = host()?;
     let m = manifest_in(h, &id)?;
-    let (values, secrets_set) = all_values(h, &m, reveal.unwrap_or(false));
+    let v = all_values(h, &m, reveal.unwrap_or(false));
     Ok(SettingsView {
         defs: m.settings,
-        values,
-        secrets_set,
+        values: v.values,
+        secrets_set: v.set,
+        secrets_session: v.session,
     })
 }
 
@@ -1071,10 +1151,12 @@ pub async fn plugin_settings_set(
     for d in m.settings.iter().filter(|d| is_secret(d)) {
         if d.id == key {
             secret_set(
+                h,
                 &id,
                 &key,
                 values.get(&key).and_then(|v| v.as_str()).unwrap_or(""),
-            );
+            )
+            .map_err(io_err)?;
         }
         values.remove(&d.id);
     }
@@ -1085,17 +1167,18 @@ pub async fn plugin_settings_set(
     let tmp = path.with_extension("json.tmp");
     std::fs::write(&tmp, serde_json::to_vec_pretty(&values).map_err(io_err)?).map_err(io_err)?;
     std::fs::rename(&tmp, &path).map_err(io_err)?;
-    crate::plugin_native::on_settings(&id, &all_values(h, &m, true).0);
-    let (values, secrets_set) = all_values(h, &m, false);
+    crate::plugin_native::on_settings(&id, &all_values(h, &m, true).values);
+    let v = all_values(h, &m, false);
     let _ = tauri::Emitter::emit(
         &h.app,
         "plugin-settings",
-        serde_json::json!({ "id": id, "values": values, "secrets_set": secrets_set }),
+        serde_json::json!({ "id": id, "values": v.values, "secrets_set": v.set, "secrets_session": v.session }),
     );
     Ok(SettingsView {
         defs: m.settings,
-        values,
-        secrets_set,
+        values: v.values,
+        secrets_set: v.set,
+        secrets_session: v.session,
     })
 }
 

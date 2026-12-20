@@ -381,6 +381,8 @@
   "settings": {
     "title": "सेटिंग",
     "secretSet": "सेट है",
+    "secretSession": "केवल बंद होने तक सेट",
+    "secretSessionHelp": "किसी सिस्टम कीचेन ने इसे नहीं लिया: बंद होने पर MavCraft इसे भूल जाएगा।",
     "secretChange": "बदलें",
     "secretRemove": "हटाएँ",
     "secretSave": "सहेजें",

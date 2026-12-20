@@ -27,7 +27,7 @@ const IMAGE_START_CAPTURE = 2000;
 const IMAGE_STOP_CAPTURE = 2001;
 
 const ABSOLUTE_FRAMES = new Set([0, 5]);
-const TERRAIN_FRAMES = new Set([10, 11]);
+export const TERRAIN_FRAMES = new Set([10, 11]);
 
 /** How the vehicle moves, in m/s, m/s² and metres. */
 export interface SpeedModel {

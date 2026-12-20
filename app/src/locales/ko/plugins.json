@@ -378,6 +378,8 @@
   "settings": {
     "title": "설정",
     "secretSet": "설정됨",
+    "secretSession": "종료할 때까지만 설정됨",
+    "secretSessionHelp": "시스템 키체인에 저장되지 않았습니다. MavCraft를 닫으면 사라집니다.",
     "secretChange": "변경",
     "secretRemove": "삭제",
     "secretSave": "저장",

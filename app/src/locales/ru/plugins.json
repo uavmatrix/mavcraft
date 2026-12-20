@@ -387,6 +387,8 @@
   "settings": {
     "title": "Настройки",
     "secretSet": "Задан",
+    "secretSession": "Задан только до закрытия",
+    "secretSessionHelp": "Системная связка ключей его не приняла: MavCraft забудет его при закрытии.",
     "secretChange": "Изменить",
     "secretRemove": "Удалить",
     "secretSave": "Сохранить",

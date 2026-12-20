@@ -21,6 +21,7 @@
   var listeners = {};
   var subs = {};
   var info = null;
+  var helloId = -1;
   var readyResolve;
   var ready = new Promise(function (r) {
     readyResolve = r;
@@ -61,7 +62,17 @@
 
   window.addEventListener("message", function (e) {
     if (e.source !== window.parent) return;
-    var m = e.data;
+    // The answer to hello carries this page's own channel: settings (with
+    // the plugin's secrets) come only that way.
+    if (e.ports && e.ports[0] && e.data && e.data.mcp === API && e.data.re === helloId) {
+      e.ports[0].onmessage = function (pe) {
+        receive(pe.data);
+      };
+    }
+    receive(e.data);
+  });
+
+  function receive(m) {
     if (!m || m.mcp !== API) return;
     if (m.re) {
       var p = pending[m.re];
@@ -84,7 +95,7 @@
     if (m.ev === "lang" && info) info.lang = m.data;
     if (m.ev === "config" && info && info.gadget) info.gadget.config = m.data;
     emit(m.ev, m.data);
-  });
+  }
 
   var subN = 0;
   var mavcraft = {
@@ -298,7 +309,9 @@
   };
 
   window.mavcraft = mavcraft;
-  call("hello", { api: API }).then(
+  var hello = call("hello", { api: API });
+  helloId = seq;
+  hello.then(
     function (v) {
       info = v;
       applyLook(v.look);

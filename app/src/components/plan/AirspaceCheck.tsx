@@ -13,6 +13,7 @@ import { fmtDistance } from "../../lib/geo";
 import { usePluginLive, type FindingLevel } from "../../lib/pluginLive";
 import { currentFindings } from "../../lib/pluginPlan";
 import { installedOf, pluginName } from "../../lib/plugins";
+import { focusMap } from "../../lib/map3d";
 
 const FINDING_COLOR: Record<FindingLevel, string> = { block: "var(--bad)", caution: "var(--warn)", info: "var(--dim)" };
 
@@ -88,7 +89,7 @@ export function AirspaceCheck() {
               className="w-full text-start flex items-start gap-1.5 px-2 py-1 hover:bg-raised/50"
               data-finding={f.level}
               onClick={() => {
-                if (f.at) liveStore.panTo = [f.at.lat, f.at.lon];
+                if (f.at) focusMap(f.at.lat, f.at.lon, (at) => (liveStore.panTo = at));
                 setOpen(false);
               }}
             >

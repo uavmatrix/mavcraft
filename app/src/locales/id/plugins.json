@@ -378,6 +378,8 @@
   "settings": {
     "title": "Pengaturan",
     "secretSet": "Diatur",
+    "secretSession": "Hanya sampai ditutup",
+    "secretSessionHelp": "Tidak ada keychain sistem yang menerimanya: MavCraft melupakannya saat ditutup.",
     "secretChange": "Ubah",
     "secretRemove": "Hapus",
     "secretSave": "Simpan",

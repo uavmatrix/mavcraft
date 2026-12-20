@@ -378,6 +378,8 @@
   "settings": {
     "title": "Cài đặt",
     "secretSet": "Đã đặt",
+    "secretSession": "Chỉ đặt đến khi đóng",
+    "secretSessionHelp": "Không có chuỗi khóa hệ thống nào nhận: MavCraft sẽ quên khi đóng.",
     "secretChange": "Đổi",
     "secretRemove": "Xóa",
     "secretSave": "Lưu",

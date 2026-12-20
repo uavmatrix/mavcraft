@@ -381,6 +381,8 @@
   "settings": {
     "title": "Asetukset",
     "secretSet": "Asetettu",
+    "secretSession": "Asetettu vain sulkemiseen asti",
+    "secretSessionHelp": "Järjestelmän avainnippu ei ottanut sitä: MavCraft unohtaa sen suljettaessa.",
     "secretChange": "Vaihda",
     "secretRemove": "Poista",
     "secretSave": "Tallenna",

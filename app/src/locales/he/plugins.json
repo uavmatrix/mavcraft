@@ -384,6 +384,8 @@
   "settings": {
     "title": "הגדרות",
     "secretSet": "מוגדר",
+    "secretSession": "מוגדר עד הסגירה בלבד",
+    "secretSessionHelp": "אף מחזיק מפתחות של המערכת לא קיבל אותו: MavCraft ישכח אותו בסגירה.",
     "secretChange": "שינוי",
     "secretRemove": "הסרה",
     "secretSave": "שמירה",

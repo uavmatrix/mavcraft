@@ -116,9 +116,13 @@ full-access program with `settings.get` and the `settings` notification
 plugin's own. Other settings are shown on the page and kept in a plain file;
 a `secret` is kept in the system keychain instead, shown only as "Set" with
 Change and Remove, never written to the settings file, and deleted from the
-keychain when the plugin is removed. The plugin itself gets the value
-(`settings.get`). `[[adds]]` and `[[commands]]` may link to them with
-`open = "settings"`.
+keychain when the plugin is removed (also one an earlier version stored
+and a later one dropped). Where the computer has no keychain, the value is
+kept until MavCraft closes and the page says so. The plugin itself gets the
+value (`settings.get`), and only the page that started the SDK does: the
+broker sends settings over a channel it handed that page alone, and a frame
+that shows another page gets nothing more. `[[adds]]` and `[[commands]]` may
+link to them with `open = "settings"`.
 
 ### What it adds
 

@@ -378,6 +378,8 @@
   "settings": {
     "title": "設定",
     "secretSet": "已設定",
+    "secretSession": "僅在本次執行中有效",
+    "secretSessionHelp": "系統鑰匙圈未能儲存：關閉 MavCraft 後將被遺忘。",
     "secretChange": "變更",
     "secretRemove": "刪除",
     "secretSave": "儲存",

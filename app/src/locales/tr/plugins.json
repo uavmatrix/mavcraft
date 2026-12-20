@@ -381,6 +381,8 @@
   "settings": {
     "title": "Ayarlar",
     "secretSet": "Ayarlı",
+    "secretSession": "Yalnızca kapanana kadar ayarlı",
+    "secretSessionHelp": "Sistem anahtar zinciri kabul etmedi: MavCraft kapanınca unutur.",
     "secretChange": "Değiştir",
     "secretRemove": "Kaldır",
     "secretSave": "Kaydet",

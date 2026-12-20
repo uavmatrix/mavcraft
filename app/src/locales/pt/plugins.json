@@ -384,6 +384,8 @@
   "settings": {
     "title": "Definições",
     "secretSet": "Definida",
+    "secretSession": "Definida só até fechar",
+    "secretSessionHelp": "Nenhum chaveiro do sistema a guardou: o MavCraft esquece-a ao fechar.",
     "secretChange": "Alterar",
     "secretRemove": "Remover",
     "secretSave": "Guardar",

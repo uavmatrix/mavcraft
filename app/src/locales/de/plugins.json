@@ -381,6 +381,8 @@
   "settings": {
     "title": "Einstellungen",
     "secretSet": "Gesetzt",
+    "secretSession": "Nur bis zum Beenden gesetzt",
+    "secretSessionHelp": "Kein Systemschlüsselbund hat ihn übernommen: MavCraft vergisst ihn beim Beenden.",
     "secretChange": "Ändern",
     "secretRemove": "Entfernen",
     "secretSave": "Speichern",

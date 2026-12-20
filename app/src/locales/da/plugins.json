@@ -381,6 +381,8 @@
   "settings": {
     "title": "Indstillinger",
     "secretSet": "Angivet",
+    "secretSession": "Kun sat til lukning",
+    "secretSessionHelp": "Ingen systemnøglering tog imod den: MavCraft glemmer den, når den lukkes.",
     "secretChange": "Skift",
     "secretRemove": "Fjern",
     "secretSave": "Gem",

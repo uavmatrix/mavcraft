@@ -16,7 +16,8 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 /** A shape's card: its name and text, escaped (plugins send plain text). */
 export function shapeCard(s: Pick<Shape, "name" | "body" | "color">): string {
   const body = s.body ? `<div class="mvx-shape-body">${esc(s.body).replace(/\n/g, "<br>")}</div>` : "";
-  return `<div class="mvx-shape-card"><b style="border-left:3px solid ${esc(s.color)};padding-left:6px">${esc(s.name)}</b>${body}</div>`;
+  const title = s.name ? `<b style="border-left:3px solid ${esc(s.color)};padding-left:6px">${esc(s.name)}</b>` : "";
+  return `<div class="mvx-shape-card">${title}${body}</div>`;
 }
 
 /** `cards`: clicks open live shapes' cards (the Fly maps; in Plan a click adds a waypoint). */
@@ -31,6 +32,8 @@ export function pluginMapLayer(map: L.Map, cards = true) {
   /** Shapes of the live layers shown, for their cards. */
   const live = new Map<string, Shape[]>();
   let seq = 0;
+  /** The open card and the layer version it came from: it closes when that changes or goes. */
+  let card: { popup: L.Popup; key: string; v: number } | null = null;
 
   const make = async (r: RunningLayer): Promise<L.Layer | null> => {
     const { m, l } = r;
@@ -91,6 +94,11 @@ export function pluginMapLayer(map: L.Map, cards = true) {
       drawn.delete(k);
     }
     for (const k of live.keys()) if (!keep.has(k)) live.delete(k);
+    // The card's layer was cleared, changed or hidden: what it said may be out of date.
+    if (card && (!live.has(card.key) || liveVersion(card.key) !== card.v)) {
+      map.closePopup(card.popup);
+      card = null;
+    }
   };
 
   // A click on a live shape with more to say opens its card (plain text,
@@ -99,10 +107,14 @@ export function pluginMapLayer(map: L.Map, cards = true) {
   const onClick = (e: L.LeafletMouseEvent) => {
     const at: [number, number] = [e.latlng.lat, e.latlng.lng];
     const px = (ll: [number, number]) => map.latLngToContainerPoint(ll);
-    for (const shapes of [...live.values()].reverse()) {
+    for (const [key, shapes] of [...live.entries()].reverse()) {
       const s = shapeAt(shapes, at, px);
       if (!s) continue;
-      L.popup({ maxWidth: 320, className: "mvx-shape-popup" }).setLatLng(e.latlng).setContent(shapeCard(s)).openOn(map);
+      const popup = L.popup({ maxWidth: 320, className: "mvx-shape-popup" }).setLatLng(e.latlng).setContent(shapeCard(s)).openOn(map);
+      card = { popup, key, v: liveVersion(key) };
+      popup.on("remove", () => {
+        if (card?.popup === popup) card = null;
+      });
       return;
     }
   };
@@ -113,6 +125,7 @@ export function pluginMapLayer(map: L.Map, cards = true) {
   return () => {
     seq++;
     map.off("click", onClick);
+    if (card) map.closePopup(card.popup);
     unsub.forEach((u) => u());
     for (const d of drawn.values()) d.layer.remove();
     drawn.clear();

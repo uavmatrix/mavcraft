@@ -13,6 +13,8 @@ export interface SettingsView {
   values: Record<string, SettingValue>;
   /** Secret settings that hold a value (kept in the system keychain; `values` shows them as ""). */
   secrets_set?: string[];
+  /** Set, but kept for this run only: no system keychain took them. */
+  secrets_session?: string[];
 }
 
 /** Plugin id -> its settings, as last read. */
@@ -48,9 +50,9 @@ export function startPluginSettings() {
   if (started || !inTauri) return;
   started = true;
   void import("@tauri-apps/api/event").then(({ listen }) =>
-    listen<{ id: string; values: Record<string, SettingValue>; secrets_set?: string[] }>("plugin-settings", (e) => {
+    listen<{ id: string; values: Record<string, SettingValue>; secrets_set?: string[]; secrets_session?: string[] }>("plugin-settings", (e) => {
       const had = usePluginSettings.getState().byId[e.payload.id];
-      if (had) put(e.payload.id, { ...had, values: e.payload.values, secrets_set: e.payload.secrets_set ?? [] });
+      if (had) put(e.payload.id, { ...had, values: e.payload.values, secrets_set: e.payload.secrets_set ?? [], secrets_session: e.payload.secrets_session ?? [] });
     }),
   );
 }

@@ -73,6 +73,18 @@ export function setPreflight(pluginId: string, item: PluginPreflight | null) {
   });
 }
 
+/** Everything one plugin sent goes (its last frame closed). */
+export function dropPlugin(id: string) {
+  const s = usePluginLive.getState();
+  const layers = Object.fromEntries(Object.entries(s.layers).filter(([k]) => k.split("/")[0] !== id));
+  if (Object.keys(layers).length === Object.keys(s.layers).length && !s.findings[id] && !s.preflight[id]) return;
+  const findings = { ...s.findings };
+  const preflight = { ...s.preflight };
+  delete findings[id];
+  delete preflight[id];
+  usePluginLive.setState({ layers, findings, preflight });
+}
+
 /** Everything of the plugins not in `running` goes. */
 export function keepOnly(running: Set<string>) {
   const s = usePluginLive.getState();
@@ -136,7 +148,7 @@ function inRing(r: [number, number][], lat: number, lon: number): boolean {
 }
 
 /**
- * The live shape with a card under a click: a polygon it falls in (holes
+ * The live shape with a card (a description) under a click: a polygon it falls in (holes
  * excluded), or a line or point within `tol` screen pixels; the last drawn
  * (topmost) wins. `px` turns [lat, lon] into screen pixels.
  */
@@ -150,7 +162,7 @@ export function shapeAt(shapes: Shape[], at: [number, number], px: (ll: [number,
   };
   for (let i = shapes.length - 1; i >= 0; i--) {
     const s = shapes[i];
-    if (!s.name || !s.body) continue;
+    if (!s.body) continue;
     if (s.kind === "poly") {
       if (inRing(s.rings[0], at[0], at[1]) && !s.rings.slice(1).some((h) => inRing(h, at[0], at[1]))) return s;
     } else {

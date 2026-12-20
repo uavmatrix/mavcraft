@@ -88,7 +88,8 @@ export interface SceneOptions {
   /** Right-click on a mission item's pin (client px): its menu. */
   onWpMenu?: (seq: number, x: number, y: number) => void;
   /** Fly map left click on the ground (not on a pin); true when it was used. */
-  onFlyClick?: (at: GroundPick) => void;
+  /** A click on the Fly map's ground; true when one of its tools took it. */
+  onFlyClick?: (at: GroundPick) => boolean;
   /** Fly map: a vehicle or traffic icon was clicked, double-clicked or right-clicked (client px). True when used. */
   onPick?: (what: Picked, how: "click" | "double" | "menu", x: number, y: number, multi: boolean) => boolean;
   /** Mouse moved over the scene; `pick` finds the ground under it (only call it when needed). */
@@ -279,7 +280,7 @@ export class Scene3D {
   private handleDrag: { key: string; moved: boolean } | null = null;
   private handleFns: HandleFn[] = [];
   /** Fly map clicks on the ground that nothing else took (plugin shape cards); true = taken. */
-  private groundClickFns: ((lat: number, lon: number) => boolean)[] = [];
+  private groundClickFns: ((lat: number, lon: number, at: { x: number; y: number }) => boolean)[] = [];
   /** The last left-up ended a click on a handle: the click after it is not a click on the ground. */
   private handleClicked = false;
   private drag: { seq: number; startY: number; mpp: number; shift: boolean; moved: boolean; dz: number; at?: { lat: number; lon: number } } | null = null;
@@ -1384,17 +1385,18 @@ export class Scene3D {
   }
 
   /** Listen to drags of draggable handles; returns the way to stop. */
-  /** Listen to Fly map clicks on the ground that nothing else took; return true to take one. */
-  onGroundClick(fn: (lat: number, lon: number) => boolean): () => void {
+  /** Listen to Fly map clicks on the ground that nothing else took (`at`: canvas pixels); return true to take one. */
+  onGroundClick(fn: (lat: number, lon: number, at: { x: number; y: number }) => boolean): () => void {
     this.groundClickFns.push(fn);
     return () => {
       this.groundClickFns = this.groundClickFns.filter((f) => f !== fn);
     };
   }
 
-  /** Where a point on the ground is on screen (canvas pixels), null when not in view. */
+  /** Where a point on the ground is on screen (canvas pixels), at the height the ground is drawn there; null when not in view. */
   screenOf(lat: number, lon: number): { x: number; y: number } | null {
-    const p = SceneTransforms.worldToWindowCoordinates(this.widget.scene, Cartesian3.fromDegrees(lon, lat, 0), new Cartesian2());
+    const h = this.widget.scene.globe.getHeight(Cartographic.fromDegrees(lon, lat));
+    const p = SceneTransforms.worldToWindowCoordinates(this.widget.scene, Cartesian3.fromDegrees(lon, lat, h !== undefined && Number.isFinite(h) ? h : 0), new Cartesian2());
     return p ? { x: p.x, y: p.y } : null;
   }
 
@@ -1551,13 +1553,14 @@ export class Scene3D {
       const thing = this.opts.onPick ? this.pickThing(e.position) : null;
       const c = this.client(e.position);
       if (thing && this.opts.onPick!(thing, "click", c.x, c.y, multi)) return;
-      // A plugin's live shape with a card (pluginLayers3d.ts), found by where the click is on the ground, as on the 2D map.
+      // The Fly map's tools first (a camera point, the end of a measure)...
+      const at = this.opts.onFlyClick ? this.pickAt(e.position) : null;
+      if (at && this.opts.onFlyClick!(at)) return;
+      // ...then a plugin's live shape with a card (pluginLayers3d.ts), found by where the click is on the ground, as on the 2D map.
       if (this.groundClickFns.length) {
         const g = this.groundAt(e.position);
-        if (g && this.groundClickFns.some((f) => f(g.lat, g.lon))) return;
+        if (g) this.groundClickFns.some((f) => f(g.lat, g.lon, { x: e.position.x, y: e.position.y }));
       }
-      const at = this.opts.onFlyClick ? this.pickAt(e.position) : null;
-      if (at) this.opts.onFlyClick!(at);
     };
     if (!this.opts.editable) {
       // Shift/Ctrl adds a vehicle to the selection, as on the 2D map.

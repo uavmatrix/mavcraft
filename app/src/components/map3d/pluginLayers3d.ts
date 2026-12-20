@@ -6,7 +6,7 @@
 import { Credit, ImageryLayer, UrlTemplateImageryProvider } from "@cesium/engine";
 import { usePlugins } from "../../lib/plugins";
 import { layerShapes, layerTileUrl, runningLayers, usePluginLayers, type Shape } from "../../lib/pluginContent";
-import { shapeAt, usePluginLive } from "../../lib/pluginLive";
+import { liveVersion, shapeAt, usePluginLive } from "../../lib/pluginLive";
 import { shapeCard } from "../pluginMapLayer";
 import { Draw3D, type Item } from "./extras3d";
 import type { Scene3D } from "./scene";
@@ -21,11 +21,14 @@ export function pluginLayers3d(scene: Scene3D) {
   let seq = 0;
   let tiles = new Map<string, { sig: string; layer: ImageryLayer }>();
   /** Shapes of the live layers shown, in drawing order, for their cards. */
-  let live: Shape[][] = [];
+  let live: { key: string; shapes: Shape[] }[] = [];
   let card: HTMLDivElement | null = null;
+  /** The layer and its version the open card came from: it closes when they change or go. */
+  let cardFrom: { key: string; v: number } | null = null;
   const closeCard = () => {
     card?.remove();
     card = null;
+    cardFrom = null;
   };
   /** The card above where it was clicked (canvas pixels), like the 2D map's popup. */
   const showCard = (s: Shape, at: { x: number; y: number } | null) => {
@@ -48,12 +51,13 @@ export function pluginLayers3d(scene: Scene3D) {
     card = el;
   };
   // Found by where the click lands on the ground, as on the 2D map.
-  const offClick = scene.onGroundClick((lat, lon) => {
+  const offClick = scene.onGroundClick((lat, lon, at) => {
     const px = (ll: [number, number]) => scene.screenOf(ll[0], ll[1]) ?? { x: -1e6, y: -1e6 };
-    for (const shapes of [...live].reverse()) {
-      const s = shapeAt(shapes, [lat, lon], px);
+    for (const l of [...live].reverse()) {
+      const s = shapeAt(l.shapes, [lat, lon], px);
       if (s) {
-        showCard(s, scene.screenOf(lat, lon));
+        showCard(s, at);
+        cardFrom = { key: l.key, v: liveVersion(l.key) };
         return true;
       }
     }
@@ -65,7 +69,7 @@ export function pluginLayers3d(scene: Scene3D) {
     const my = ++seq;
     const want = runningLayers().filter((r) => r.on);
     const items: Item[] = [];
-    const nextLive: Shape[][] = [];
+    const nextLive: { key: string; shapes: Shape[] }[] = [];
     const nextTiles = new Map<string, { sig: string; layer: ImageryLayer }>();
     for (const r of want) {
       const { m, l } = r;
@@ -94,7 +98,7 @@ export function pluginLayers3d(scene: Scene3D) {
       if (!l.file && !l.live) continue;
       const shapes = await layerShapes(m, l).catch(() => []);
       if (my !== seq) return;
-      if (l.live) nextLive.push(shapes);
+      if (l.live) nextLive.push({ key: r.key, shapes });
       shapes.forEach((s, i) => {
         const k = `pl-${r.key}-${i}`;
         const color = cesiumColor(s.color);
@@ -109,7 +113,8 @@ export function pluginLayers3d(scene: Scene3D) {
     if (my !== seq) return;
     tiles = nextTiles;
     live = nextLive;
-    if (card && !nextLive.length) closeCard();
+    // The card's layer was cleared, changed or hidden: what it said may be out of date.
+    if (cardFrom && !nextLive.some((l) => l.key === cardFrom!.key && liveVersion(l.key) === cardFrom!.v)) closeCard();
     scene.setOverlayImagery([...nextTiles.values()].map((t) => t.layer), "plugins");
     if (draw.set(items)) scene.widget.scene.requestRender();
   };

@@ -340,7 +340,7 @@ export function PluginSettings({ m, installed }: { m: Manifest; installed: boole
             <div className="flex items-center justify-between gap-2">
               <span className="text-[12px] min-w-0 truncate">{settingName(m, d)}</span>
               {d.kind === "secret" ? (
-                <SecretField d={d} isSet={!!view?.secrets_set?.includes(d.id)} save={(x) => save(d, x)} />
+                <SecretField d={d} isSet={!!view?.secrets_set?.includes(d.id)} session={!!view?.secrets_session?.includes(d.id)} save={(x) => save(d, x)} />
               ) : (
                 <SettingField m={m} d={d} v={v} save={(x) => save(d, x)} />
               )}
@@ -357,19 +357,26 @@ export function PluginSettings({ m, installed }: { m: Manifest; installed: boole
  * A secret (an API key): typed once, kept in the system keychain, never shown
  * again. The field says whether one is set and offers Change and Remove.
  */
-function SecretField({ d, isSet, save }: { d: SettingDef; isSet: boolean; save: (v: string) => void }) {
+function SecretField({ d, isSet, session, save }: { d: SettingDef; isSet: boolean; session: boolean; save: (v: string) => void }) {
   const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState("");
   const done = (v: string | null) => {
-    if (v !== null && v.trim()) save(v.trim());
+    // Saved exactly as typed: a token may start or end with a space.
+    if (v !== null && v.trim()) save(v);
     setText("");
     setEditing(false);
   };
   if (!editing && isSet)
     return (
       <span className="flex items-center gap-1.5 text-[11.5px]" data-secret={d.id}>
-        <span className="text-ok">{t("plugins.settings.secretSet")}</span>
+        {session ? (
+          <span className="text-warn" title={t("plugins.settings.secretSessionHelp")}>
+            {t("plugins.settings.secretSession")}
+          </span>
+        ) : (
+          <span className="text-ok">{t("plugins.settings.secretSet")}</span>
+        )}
         <button className="btn h-6 px-2 text-[11px]" onClick={() => setEditing(true)}>
           {t("plugins.settings.secretChange")}
         </button>

@@ -43,7 +43,7 @@ function state(list: InstalledPlugin[]): PluginsState {
 }
 
 const posted: unknown[] = [];
-const frame = (pluginId: string) => ({ win: { postMessage: (m: unknown) => posted.push(m) } as unknown as Window, ctx: { pluginId, gadget: { id: "g", instance: "i" } }, subs: new Map(), window: { start: 0, n: 0 }, ready: true, queue: [], plan: false });
+const frame = (pluginId: string) => ({ win: { postMessage: (m: unknown) => posted.push(m) } as unknown as Window, ctx: { pluginId, gadget: { id: "g", instance: "i" } }, subs: new Map(), window: { start: 0, n: 0 }, ready: true, queue: [], plan: false, port: null });
 
 function job(id: number, status: AgentJob["status"], version = 1): AgentJob {
   return { id, status, source: "plugin:x", created_ms: id, vehicles: [{ sysid: 1, label: "Sim 1", state: "running" }], step: 0, steps: ["hold"], events: [], version };

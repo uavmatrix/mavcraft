@@ -5,7 +5,9 @@
 // The pop-out runs its own telemetry, fleet and traffic bridges like the other
 // pop-outs. What only the main window knows is sent over: the mission on the
 // map, the geofence and rally points (they live in the main window's Plan
-// view) and the trails flown before the pop-out opened.
+// view), the trails flown before the pop-out opened, and what plugins'
+// services (which run in the main window only) put on the maps and in
+// Preflight.
 import i18n from "../i18n";
 import { windowTitle } from "./windowTitle";
 import type { MissionItem } from "./core";
@@ -15,6 +17,7 @@ import { mainOnly } from "./popout";
 import { usePreviewFrame, type PreviewFrame } from "./missionPreview";
 import { live, useApp } from "./store";
 import type { TrailPoint } from "./trailLine";
+import { usePluginLive } from "./pluginLive";
 
 export const MAP_LABEL = "map-1";
 /** `index.html#map` loads the map window. */
@@ -33,7 +36,14 @@ export interface MapState {
   trails?: Record<number, TrailPoint[]>;
   /** The Plan view's mission preview (null: closed), sent while it plays. */
   preview?: PreviewFrame | null;
+  /** Plugins' live map layers and preflight items (lib/pluginLive.ts), whole each time. */
+  pluginLive?: { layers: ReturnType<typeof usePluginLive.getState>["layers"]; preflight: ReturnType<typeof usePluginLive.getState>["preflight"] };
 }
+
+const pluginLiveNow = () => {
+  const { layers, preflight } = usePluginLive.getState();
+  return { layers, preflight };
+};
 
 /** Show the map in its own window (or focus it if it is already open). From a
  *  pop-out the main window opens it, so its Fly view makes room. */
@@ -84,8 +94,18 @@ export async function serveMapWindow() {
       trail: live.trail,
       trails: fleetLive.trails,
       preview: usePreviewFrame.getState().frame,
+      pluginLive: pluginLiveNow(),
     }),
   );
+  // Plugins' shapes and preflight items: at most 5 times a second, always the last.
+  let liveTimer = 0;
+  usePluginLive.subscribe((s, p) => {
+    if ((s.layers === p.layers && s.preflight === p.preflight) || !useApp.getState().mapDetached || liveTimer) return;
+    liveTimer = window.setTimeout(() => {
+      liveTimer = 0;
+      send({ pluginLive: pluginLiveNow() });
+    }, 200);
+  });
   useApp.subscribe((s, p) => {
     if (s.mission !== p.mission && s.mapDetached) send({ mission: s.mission });
   });
@@ -122,6 +142,7 @@ export function applyMapState(p: MapState) {
   if (Array.isArray(p.mission)) useApp.getState().set({ mission: p.mission });
   if (Array.isArray(p.zones)) useGeo.getState().set({ zones: p.zones });
   if (Array.isArray(p.rally)) useGeo.getState().set({ rally: p.rally });
+  if (p.pluginLive && typeof p.pluginLive === "object") usePluginLive.setState({ layers: p.pluginLive.layers ?? {}, preflight: p.pluginLive.preflight ?? {} });
   if (p.preview !== undefined) usePreviewFrame.setState({ frame: p.preview && typeof p.preview === "object" ? p.preview : null });
   if (Array.isArray(p.trail) && p.trail.length > live.trail.length) {
     live.trail = [...p.trail];

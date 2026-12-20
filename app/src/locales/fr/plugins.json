@@ -384,6 +384,8 @@
   "settings": {
     "title": "Réglages",
     "secretSet": "Définie",
+    "secretSession": "Définie jusqu'à la fermeture",
+    "secretSessionHelp": "Aucun trousseau système ne l'a prise : MavCraft l'oublie à la fermeture.",
     "secretChange": "Modifier",
     "secretRemove": "Supprimer",
     "secretSave": "Enregistrer",

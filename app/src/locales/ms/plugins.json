@@ -378,6 +378,8 @@
   "settings": {
     "title": "Tetapan",
     "secretSet": "Ditetapkan",
+    "secretSession": "Ditetapkan sehingga ditutup sahaja",
+    "secretSessionHelp": "Tiada keychain sistem yang menerimanya: MavCraft akan melupakannya apabila ditutup.",
     "secretChange": "Tukar",
     "secretRemove": "Buang",
     "secretSave": "Simpan",

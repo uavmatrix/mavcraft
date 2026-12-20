@@ -163,7 +163,7 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
               const s = useApp.getState();
               const m = useMapTools.getState();
               if (s.trafficSel && !m.roiPick && !m.measureFrom) s.set({ trafficSel: null, trafficSelTarget: null });
-              tools?.click(at);
+              return tools?.click(at) ?? false;
             },
         onHover: (pick) => tools?.hover(pick),
         // Vehicles and traffic: select, make active, their menu; as on the 2D map.
@@ -187,6 +187,14 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
     // The Plan map's cursor info box reads the ground under the mouse from here.
     const pick3d = (x: number, y: number) => scene.pickClient(x, y);
     if (editable) view3d.pick = pick3d;
+    // "Show on map" (a Plan finding): the camera goes over the place, keeping its distance and angle.
+    const focus = (lat: number, lon: number) => {
+      const range = scene.viewArea()?.range ?? 2000;
+      const cam = scene.widget.scene.camera;
+      const [heading, pitch] = [cam.heading, cam.pitch];
+      void groundElevation(lat, lon).then((g) => !scene.widget.isDestroyed() && scene.frameArea(lat, lon, range, g ?? 0, heading, pitch));
+    };
+    view3d.focus.add(focus);
     scene.setCamera(editable ? "free" : useMap3d.getState().camera);
     // The area as this map last left it: saved with the camera, so another page's map that opens
     // before this one closes still counts as having moved it.
@@ -318,6 +326,7 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
       stopSaving?.();
       saveView();
       if (view3d.pick === pick3d) view3d.pick = null;
+      view3d.focus.delete(focus);
       scene.destroy();
       sceneRef.current = null;
     };

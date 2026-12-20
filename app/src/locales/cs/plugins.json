@@ -387,6 +387,8 @@
   "settings": {
     "title": "Nastavení",
     "secretSet": "Nastaven",
+    "secretSession": "Nastaveno jen do zavření",
+    "secretSessionHelp": "Systémová klíčenka ho nepřijala: MavCraft ho po zavření zapomene.",
     "secretChange": "Změnit",
     "secretRemove": "Odebrat",
     "secretSave": "Uložit",

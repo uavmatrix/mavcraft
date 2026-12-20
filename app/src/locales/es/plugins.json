@@ -384,6 +384,8 @@
   "settings": {
     "title": "Ajustes",
     "secretSet": "Configurada",
+    "secretSession": "Solo hasta cerrar",
+    "secretSessionHelp": "Ningún llavero del sistema la guardó: MavCraft la olvida al cerrarse.",
     "secretChange": "Cambiar",
     "secretRemove": "Quitar",
     "secretSave": "Guardar",

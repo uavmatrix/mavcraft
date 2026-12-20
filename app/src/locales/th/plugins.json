@@ -378,6 +378,8 @@
   "settings": {
     "title": "การตั้งค่า",
     "secretSet": "ตั้งค่าแล้ว",
+    "secretSession": "ตั้งไว้จนกว่าจะปิดเท่านั้น",
+    "secretSessionHelp": "ไม่มีพวงกุญแจของระบบรับไว้: MavCraft จะลืมเมื่อปิด",
     "secretChange": "เปลี่ยน",
     "secretRemove": "ลบ",
     "secretSave": "บันทึก",

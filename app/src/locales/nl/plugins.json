@@ -381,6 +381,8 @@
   "settings": {
     "title": "Instellingen",
     "secretSet": "Ingesteld",
+    "secretSession": "Alleen ingesteld tot afsluiten",
+    "secretSessionHelp": "Geen sleutelhanger van het systeem nam hem aan: MavCraft vergeet hem bij afsluiten.",
     "secretChange": "Wijzigen",
     "secretRemove": "Verwijderen",
     "secretSave": "Opslaan",

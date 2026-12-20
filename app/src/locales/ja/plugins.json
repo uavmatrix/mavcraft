@@ -378,6 +378,8 @@
   "settings": {
     "title": "設定",
     "secretSet": "設定済み",
+    "secretSession": "終了するまでのみ設定",
+    "secretSessionHelp": "システムのキーチェーンに保存できませんでした。MavCraft を閉じると消えます。",
     "secretChange": "変更",
     "secretRemove": "削除",
     "secretSave": "保存",

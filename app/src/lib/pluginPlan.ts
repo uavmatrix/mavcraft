@@ -6,7 +6,7 @@
 import type { MissionItem } from "./core";
 import { useApp } from "./store";
 import { isNavWithPosition } from "./mission";
-import { missionStats, newTrack, vehicleSpeeds } from "./missionStats";
+import { missionStats, newTrack, TERRAIN_FRAMES, vehicleSpeeds } from "./missionStats";
 import { withVehicleHome } from "./homeItem";
 import { homeAmsl } from "./airspaceCheck";
 import { groundElevation } from "./offline";
@@ -15,6 +15,22 @@ import { findingsFor, usePluginLive } from "./pluginLive";
 
 /** Most points of the timeline sent (the walk's corners, thinned evenly). */
 export const MAX_PATH = 400;
+/** Elevation lookups at a time for one plan (each may be a request to an elevation service). */
+export const LOOKUPS_AT_ONCE = 6;
+
+/** `fn` over `a`, at most `n` at a time, results in order. */
+export async function mapLimit<T, R>(a: T[], n: number, fn: (x: T) => Promise<R>): Promise<R[]> {
+  const out = new Array<R>(a.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < a.length) {
+      const i = next++;
+      out[i] = await fn(a[i]);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(n, a.length) }, worker));
+  return out;
+}
 
 export interface PlanPoint {
   /** Seconds after the mission starts. */
@@ -60,22 +76,32 @@ export async function planEvent(items = useApp.getState().mission, now = Date.no
   const plan = withVehicleHome(items);
   const home = plan[0];
   if (plan.length < 2 || !home || (home.x === 0 && home.y === 0)) return null;
-  const s = useApp.getState();
-  const fw = s.t?.firmware ?? null;
-  const cls = s.t?.class ?? null;
-  const surface = ignoresAltitude(fw, cls);
-  const model = { ...(s.vehicleSeen ? vehicleSpeeds(s.params, fw, cls, s.profile?.kind.vtol === "yes") : vehicleSpeeds({}, "ardupilot", "copter")).model, cruise: s.settings.planSpeed };
+  const { model, surface } = walkModel();
+  // One lookup per place, shared by the terrain rows and the timeline.
+  const seen = new Map<string, Promise<number | null>>();
+  const groundOnce = (lat: number, lon: number) => {
+    const k = `${lat.toFixed(6)},${lon.toFixed(6)}`;
+    let p = seen.get(k);
+    if (!p) seen.set(k, (p = ground(lat, lon).catch(() => null)));
+    return p;
+  };
+  // Terrain-frame rows fly over the ground under them, as Plan's stats count them: their ground over home's ground.
+  const terrainRows = surface ? [] : plan.filter((it) => TERRAIN_FRAMES.has(it.frame) && isNavWithPosition(it));
+  const rowGround = new Map<number, number>();
+  if (terrainRows.length) {
+    const [g0, ...gs] = await mapLimit([home, ...terrainRows], LOOKUPS_AT_ONCE, (it) => groundOnce(it.x, it.y));
+    if (g0 !== null) terrainRows.forEach((it, i) => gs[i] !== null && rowGround.set(it.seq, (gs[i] as number) - g0));
+  }
   const track = newTrack();
-  const stats = missionStats(plan, model, { track, surface });
-  const h0 = homeAmsl(plan);
+  const stats = missionStats(plan, model, { track, surface, groundAt: (seq) => rowGround.get(seq) ?? null });
+  // A terrain row with no ground known: its heights can't be told, so none are given.
+  const h0 = stats?.terrainGuessed ? null : homeAmsl(plan);
   const pts = thin<{ t: number; lat: number; lon: number; alt: number }>(track.points.length ? track.points : [{ t: 0, lat: home.x, lon: home.y, alt: 0 }]);
-  const path: PlanPoint[] = await Promise.all(
-    pts.map(async (p) => {
-      const amsl = h0 !== null ? h0 + p.alt : null;
-      const g = await ground(p.lat, p.lon).catch(() => null);
-      return { t: Math.round(p.t), lat: p.lat, lon: p.lon, amsl, agl: amsl !== null && g !== null ? Math.max(0, amsl - g) : null };
-    }),
-  );
+  const path: PlanPoint[] = await mapLimit(pts, LOOKUPS_AT_ONCE, async (p) => {
+    const amsl = h0 !== null ? h0 + p.alt : null;
+    const g = amsl !== null ? await groundOnce(p.lat, p.lon) : null;
+    return { t: Math.round(p.t), lat: p.lat, lon: p.lon, amsl, agl: amsl !== null && g !== null ? Math.max(0, amsl - g) : null };
+  });
   return {
     key: planKey(plan),
     items: plan
@@ -86,6 +112,25 @@ export async function planEvent(items = useApp.getState().mission, now = Date.no
     duration: stats && !stats.open && !stats.endless ? Math.round(stats.time.total) : null,
     start: now,
   };
+}
+
+/**
+ * What the plan plugins get depends on: the rows, the home they start from
+ * (the vehicle's, once one is known), and what times the walk (planned
+ * speed, the vehicle's speeds). A change to any of them is a new plan.
+ */
+export function planInputs(st = useApp.getState()): string {
+  const { model, surface } = walkModel(st);
+  return `${planKey(withVehicleHome(st.mission))}|${surface ? 1 : 0}|${JSON.stringify(model)}`;
+}
+
+/** The speeds the walk times the plan with, as Plan's mission stats use them. */
+function walkModel(s = useApp.getState()) {
+  const fw = s.t?.firmware ?? null;
+  const cls = s.t?.class ?? null;
+  const surface = ignoresAltitude(fw, cls);
+  const model = { ...(s.vehicleSeen ? vehicleSpeeds(s.params, fw, cls, s.profile?.kind.vtol === "yes") : vehicleSpeeds({}, "ardupilot", "copter")).model, cruise: s.settings.planSpeed };
+  return { model, surface };
 }
 
 /** Plugins' findings for this plan, worst first; none while they still check an older one. */

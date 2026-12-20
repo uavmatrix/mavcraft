@@ -5,7 +5,7 @@ vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) })
 
 import type { MissionItem } from "./core";
 import { cleanFindings, cleanPreflight, findingsFor, keepOnly, liveShapes, liveVersion, setFindings, setLiveLayer, setPreflight, usePluginLive } from "./pluginLive";
-import { currentFindings, planEvent, planKey, thin } from "./pluginPlan";
+import { currentFindings, mapLimit, planEvent, planKey, thin } from "./pluginPlan";
 import { computeChecklist, pluginRows } from "./preflight";
 import { useApp } from "./store";
 
@@ -96,6 +96,31 @@ describe("the plan as plugins get it", () => {
     // Height over the ground under each point: 100 m home + 30 m - 80 m ground.
     expect(Math.max(...ev!.path.map((p) => p.agl ?? 0))).toBeCloseTo(50, 0);
     expect(await planEvent([plan[0]], 0, async () => null)).toBeNull();
+  });
+
+  it("flies terrain-frame rows over the ground under them, and gives no heights it can't tell", async () => {
+    const tf = [item(16, { seq: 0, frame: 0, x: 59.9, y: 10.7, z: 100 }), item(22, { seq: 1, x: 59.9, y: 10.7, z: 30 }), item(16, { seq: 2, frame: 10, x: 59.91, y: 10.71, z: 30 }), item(20, { seq: 3 })];
+    const ground = async (lat: number) => (lat > 59.905 ? 180 : 100);
+    const ev = await planEvent(tf, 0, ground);
+    // 30 m over ground 80 m above home's: 210 m above sea level, 30 m over the ground there.
+    expect(Math.max(...ev!.path.map((p) => p.amsl ?? 0))).toBeCloseTo(210, 0);
+    const atWp = ev!.path.find((p) => p.lat > 59.909)!;
+    expect(atWp.agl).toBeCloseTo(30, 0);
+    const blind = await planEvent(tf, 0, async (lat) => (lat > 59.905 ? null : 100));
+    expect(blind!.path.every((p) => p.amsl === null && p.agl === null)).toBe(true);
+  });
+
+  it("looks up at most a few places at a time", async () => {
+    let now = 0;
+    let most = 0;
+    const out = await mapLimit(Array.from({ length: 40 }, (_, i) => i), 6, async (i) => {
+      most = Math.max(most, ++now);
+      await new Promise((r) => setTimeout(r, 1));
+      now--;
+      return i * 2;
+    });
+    expect(most).toBe(6);
+    expect(out[39]).toBe(78);
   });
 
   it("shows findings only while the plan is the one they were made for", () => {

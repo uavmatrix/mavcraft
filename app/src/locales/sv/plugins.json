@@ -381,6 +381,8 @@
   "settings": {
     "title": "Inställningar",
     "secretSet": "Angiven",
+    "secretSession": "Satt bara tills appen stängs",
+    "secretSessionHelp": "Ingen nyckelring i systemet tog emot den: MavCraft glömmer den när den stängs.",
     "secretChange": "Ändra",
     "secretRemove": "Ta bort",
     "secretSave": "Spara",

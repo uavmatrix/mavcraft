@@ -381,6 +381,8 @@
   "settings": {
     "title": "Settings",
     "secretSet": "Set",
+    "secretSession": "Set for this run only",
+    "secretSessionHelp": "No system keychain took it: MavCraft forgets it when it closes.",
     "secretChange": "Change",
     "secretRemove": "Remove",
     "secretSave": "Save",
