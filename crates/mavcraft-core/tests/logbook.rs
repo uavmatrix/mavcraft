@@ -225,3 +225,63 @@ fn a_flight_ends_as_link_lost_when_its_vehicle_is_replaced() {
     assert!(f.air_s > 5.0, "{f:?}");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn demo_flights_stay_simulated_when_the_demo_is_stopped_in_the_air() {
+    // Stopping the demo disconnects its links while the copters fly. The
+    // flights end as link lost, and must still be logged as simulated: the
+    // links' simulator marks go with the links, but the vehicles were
+    // simulators all the same.
+    let dir = std::env::temp_dir().join(format!("mavcraft-logbook-stop-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let gcs = Gcs::new(Arc::new(|_| {}));
+    gcs.open_logbook(dir.join("logbook.json"));
+    let ids = [5u8, 6, 7, 8];
+    gcs.pair_trusted(&ids);
+    let ports = [14875u16, 14876, 14877, 14878];
+    let mut sims = Vec::new();
+    for (i, (&id, &port)) in ids.iter().zip(&ports).enumerate() {
+        gcs.mark_sim_link(&udp(port).to_url());
+        if i == 0 {
+            gcs.connect(&udp(port)).unwrap();
+        } else {
+            gcs.add_link(&udp(port)).unwrap();
+        }
+        sims.push(sim(port, id, i));
+    }
+    wait_until("four vehicles", Duration::from_secs(5), || {
+        gcs.fleet().len() == 4
+    });
+    gcs.fleet_run(FleetAction::Arm, ids.to_vec()).unwrap();
+    wait_until("armed", Duration::from_secs(10), || {
+        gcs.fleet().iter().all(|v| v.armed)
+    });
+    gcs.fleet_run(
+        FleetAction::Takeoff {
+            alt: 10.0,
+            alts: ids.iter().map(|&i| (i, 10.0)).collect(),
+        },
+        ids.to_vec(),
+    )
+    .unwrap();
+    wait_until("airborne", Duration::from_secs(20), || {
+        gcs.fleet().iter().all(|v| v.alt_rel > 8.0)
+    });
+    wait_until("flying", Duration::from_secs(5), || {
+        gcs.logbook().flying.len() == 4
+    });
+    sleep(Duration::from_secs(3));
+
+    // Stop: the links close while the simulators still send.
+    gcs.disconnect();
+    wait_until("four flights", Duration::from_secs(10), || {
+        gcs.logbook().data.flights.len() == 4
+    });
+    let view = gcs.logbook();
+    for f in &view.data.flights {
+        assert!(f.simulated, "{f:?}");
+        assert!(f.aircraft.starts_with("sim:"), "{f:?}");
+    }
+    drop(sims);
+    let _ = std::fs::remove_dir_all(&dir);
+}
