@@ -149,3 +149,29 @@ describe("plugin jobs for the pilot", () => {
     expect(m.has("q")).toBe(false);
   });
 });
+
+describe("the broker's rate limit", () => {
+  const m = manifest();
+  beforeEach(() => {
+    calls.length = 0;
+    posted.length = 0;
+    usePlugins.setState({ state: state([installed(m)]) });
+  });
+  it("answers calls over the limit at once with the reason", async () => {
+    const f = frame(m.id);
+    f.window = { start: Date.now(), n: 0 };
+    _test.frames.add(f as never);
+    try {
+      for (let i = 1; i <= 61; i++) _test.onMessage({ source: f.win, data: { mcp: 1, id: i, call: "flight.job", args: { id: 1 } } } as unknown as MessageEvent);
+      await new Promise((r) => setTimeout(r, 0));
+      const answers = posted as { re?: number; ok?: boolean; error?: string }[];
+      expect(answers.filter((a) => a.re !== undefined && a.re <= 60).every((a) => a.ok)).toBe(true);
+      const last = answers.find((a) => a.re === 61);
+      expect(last?.ok).toBe(false);
+      expect(last?.error).toMatch(/too many calls/);
+      expect(calls.length).toBe(60);
+    } finally {
+      _test.frames.delete(f as never);
+    }
+  });
+});

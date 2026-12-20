@@ -314,7 +314,12 @@ function onMessage(e: MessageEvent) {
   if (!m || m.mcp !== API || typeof m.id !== "number" || typeof m.call !== "string") return;
   const now = Date.now();
   if (now - f.window.start > 1000) f.window = { start: now, n: 0 };
-  if (++f.window.n > RATE_PER_S) return;
+  // Over the limit: refuse at once, so the plugin's call ends now with the
+  // reason instead of waiting out the SDK's 30 s and blaming MavCraft.
+  if (++f.window.n > RATE_PER_S) {
+    post(f, { re: m.id, ok: false, error: `too many calls: at most ${RATE_PER_S} a second` });
+    return;
+  }
   const frame = f;
   handle(frame, m.call, m.args && typeof m.args === "object" ? m.args : null).then(
     (value) => {
