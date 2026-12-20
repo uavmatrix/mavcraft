@@ -731,6 +731,7 @@ fn burst_read(
         } else {
             s.send(Packet::new(Op::BurstReadFile, session, start as u32, &[]))?;
             let mut got = false;
+            let mut eof_here = false;
             // Stream until burst_complete, EOF or the line goes quiet.
             while let Some(p) = s.recv(s.timeout)? {
                 if p.req_opcode != Op::BurstReadFile as u8 || p.session != session {
@@ -740,13 +741,14 @@ fn burst_read(
                     if p.nak_code() == nak::EOF {
                         // With a known size the gaps get filled next round; an
                         // unknown size ends at the furthest byte we saw. EOF
-                        // right where the burst started: the file ends there,
-                        // short of the size the open gave (ArduPilot's
-                        // @PARAM/param.pck size is only an estimate).
+                        // right where the burst started: the file may end
+                        // there, short of the size the open gave (ArduPilot's
+                        // @PARAM/param.pck size is only an estimate); checked
+                        // below.
                         if size == 0 {
                             eof_at = Some(max_end.max(start));
                         } else if !got {
-                            eof_at = Some(start);
+                            eof_here = true;
                         }
                         break;
                     }
@@ -764,6 +766,22 @@ fn burst_read(
                 }
                 if cancel.load(Ordering::Relaxed) {
                     return Err(Error::Rejected("cancelled".into()));
+                }
+            }
+            if eof_here {
+                // Lost data or an EOF left over from the last burst would
+                // look the same: ask once for the bytes at `start`, by a
+                // reply matched to this request, before ending the file.
+                match s.request(Packet::new(
+                    Op::ReadFile,
+                    session,
+                    start as u32,
+                    &vec![0u8; DATA_MAX],
+                )) {
+                    Ok(p) if p.data.is_empty() => eof_at = Some(start),
+                    Ok(p) => store(buf, &mut cov, &p, &mut eof_at),
+                    Err(e) if is_eof(&e) => eof_at = Some(start),
+                    Err(e) => return Err(e),
                 }
             }
         }
