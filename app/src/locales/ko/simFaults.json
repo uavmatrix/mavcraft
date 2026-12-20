@@ -63,6 +63,7 @@
   "cleared": "{{name}}: {{what}} 해제됨",
   "failed": "시뮬레이터를 변경할 수 없습니다: {{error}}",
   "notInBuild": "이 시뮬레이터 빌드에는 {{names}}이(가) 없습니다",
+  "notAnswering": "{{name}}: {{what}} 주입 안 됨, 시뮬레이터가 응답하지 않음",
   "wind": "바람",
   "windNow": "현재 {{dir}}°에서 {{speed}} m/s",
   "preset": {

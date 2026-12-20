@@ -63,6 +63,7 @@
   "cleared": "{{name}}: {{what}} ryddet",
   "failed": "Kunne ikke ændre simulatoren: {{error}}",
   "notInBuild": "Denne simulatorbygning mangler {{names}}",
+  "notAnswering": "{{name}}: {{what}} ikke udløst, simulatoren svarer ikke",
   "wind": "Vind",
   "windNow": "nu {{speed}} m/s fra {{dir}}°",
   "preset": {

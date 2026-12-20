@@ -63,6 +63,7 @@
   "cleared": "{{name}}：{{what}} 已清除",
   "failed": "无法更改模拟器：{{error}}",
   "notInBuild": "此模拟器版本没有 {{names}}",
+  "notAnswering": "{{name}}：未注入{{what}}，模拟器无响应",
   "wind": "风",
   "windNow": "当前 {{dir}}° 方向，{{speed}} 米/秒",
   "preset": {

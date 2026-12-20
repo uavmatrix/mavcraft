@@ -63,6 +63,7 @@
   "cleared": "{{name}}: {{what}} removida",
   "failed": "Não foi possível alterar o simulador: {{error}}",
   "notInBuild": "Esta versão do simulador não tem {{names}}",
+  "notAnswering": "{{name}}: {{what}} não injetado, o simulador não responde",
   "wind": "Vento",
   "windNow": "agora {{speed}} m/s de {{dir}}°",
   "preset": {
