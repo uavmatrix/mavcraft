@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { actuatorSets, outputOf, px4OutputList, px4TimerGroups, pwmPrefix } from "./px4Outputs";
+import { actuatorSets, outputOf, px4MotorCount, px4OutputList, px4TimerGroups, pwmPrefix } from "./px4Outputs";
 
 describe("px4 outputs", () => {
   it("reads output names from any driver", () => {
@@ -37,5 +37,22 @@ describe("px4TimerGroups", () => {
     ]);
     // SITL: no PWM timers, so the ESC page shows no empty Protocol section.
     expect(px4TimerGroups({ SIM_GZ_EC_FUNC1: { value: 101 } })).toEqual([]);
+  });
+});
+
+describe("px4MotorCount", () => {
+  const v = (value: number) => ({ value });
+  it("uses the rotor count of rotor mixers", () => {
+    expect(px4MotorCount({ CA_AIRFRAME: v(0), CA_ROTOR_COUNT: v(6) })).toBe(6);
+  });
+  it("knows the rover mixers, which have no rotor count", () => {
+    // PX4 SIH Ackermann rover: one drive motor and a steering servo.
+    expect(px4MotorCount({ CA_AIRFRAME: v(5), CA_R_REV: v(1), PWM_MAIN_FUNC1: v(201), PWM_MAIN_FUNC2: v(101) })).toBe(1);
+    expect(px4MotorCount({ CA_AIRFRAME: v(6) })).toBe(2);
+    expect(px4MotorCount({ CA_AIRFRAME: v(13) })).toBe(4);
+  });
+  it("otherwise counts up to the highest motor an output drives", () => {
+    expect(px4MotorCount({ CA_AIRFRAME: v(9), PWM_MAIN_FUNC1: v(101), PWM_AUX_FUNC3: v(103) })).toBe(3);
+    expect(px4MotorCount({}, 4)).toBe(4);
   });
 });
