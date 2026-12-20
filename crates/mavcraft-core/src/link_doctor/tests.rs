@@ -684,3 +684,11 @@ fn tcp_and_udp_send_links_are_held() {
     assert!(u.held_by("udpout:10.0.0.2:14550"));
     assert!(!u.held_by("udpin:0.0.0.0:14550"));
 }
+
+#[test]
+fn windows_port_names_ignore_case() {
+    assert!(same_port("COM5", "com5", true));
+    assert!(!same_port("COM5", "COM6", true));
+    assert!(!same_port("/dev/ttyACM0", "/dev/TTYACM0", false));
+    assert!(same_port("/dev/ttyACM0", "/dev/ttyACM0", false));
+}

@@ -508,6 +508,15 @@ fn classify_open_error(
     }
 }
 
+/// Windows port names ignore case ("com5" opens COM5); others don't.
+fn same_port(listed: &str, typed: &str, windows: bool) -> bool {
+    if windows {
+        listed.eq_ignore_ascii_case(typed)
+    } else {
+        listed == typed
+    }
+}
+
 fn os() -> String {
     std::env::consts::OS.to_string()
 }
@@ -548,7 +557,7 @@ fn serial(
     {
         Ok(p) => SerialIo::from_port(p, first),
         Err(e) => {
-            let listed = names.iter().any(|n| n == port);
+            let listed = names.iter().any(|n| same_port(n, port, cfg!(windows)));
             let mut f = open_error(&e, port, listed);
             if f.code == "portMissing" {
                 r.ports = names;
