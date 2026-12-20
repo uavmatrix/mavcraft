@@ -8,6 +8,11 @@
   "sim": "Sim",
   "real": "Gerçek",
   "realRefused": "Bu sürümde eklentiler gerçek drone'lara komut veremez.",
+  "simTitle": "Doğrulanmış bir simülatör: bu eklentinin onu uçurmasına izin verebilirsiniz.",
+  "demo": "Demo",
+  "demoRefused": "Demo dronlar doğrulanmış simülatör değildir, bu yüzden eklentiler onları uçuramaz.",
+  "checking": "Kontrol ediliyor…",
+  "checkingTitle": "Bu dronun simülatör olup olmadığı kontrol ediliyor. Eklentiler yalnızca doğrulanmış simülatörleri uçurabilir.",
   "levelFor": "Bu eklentinin {{name}} ile neler yapabileceği",
   "level": {
     "read": "Hayır (yalnızca görür)",

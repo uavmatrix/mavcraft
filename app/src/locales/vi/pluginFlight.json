@@ -8,6 +8,11 @@
   "sim": "Mô phỏng",
   "real": "Thật",
   "realRefused": "Ở phiên bản này plugin không thể điều khiển drone thật.",
+  "simTitle": "Trình mô phỏng đã xác minh: bạn có thể cho plugin này điều khiển bay.",
+  "demo": "Demo",
+  "demoRefused": "Drone demo không phải trình mô phỏng đã xác minh nên plugin không thể điều khiển bay.",
+  "checking": "Đang kiểm tra…",
+  "checkingTitle": "Đang kiểm tra xem drone này có phải trình mô phỏng không. Plugin chỉ có thể điều khiển trình mô phỏng đã xác minh.",
   "levelFor": "Plugin này được làm gì với {{name}}",
   "level": {
     "read": "Không (chỉ xem)",

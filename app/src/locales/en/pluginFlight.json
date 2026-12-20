@@ -8,6 +8,11 @@
   "sim": "Sim",
   "real": "Real",
   "realRefused": "Plugins can't command real drones in this version.",
+  "simTitle": "A proven simulator: you can let this plugin fly it.",
+  "demo": "Demo",
+  "demoRefused": "Demo drones aren't proven simulators, so plugins can't fly them.",
+  "checking": "Checking…",
+  "checkingTitle": "Checking whether this drone is a simulator. Plugins can only fly proven simulators.",
   "levelFor": "What this plugin may do with {{name}}",
   "level": {
     "read": "No (see only)",
