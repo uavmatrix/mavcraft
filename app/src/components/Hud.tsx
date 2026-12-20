@@ -156,6 +156,12 @@ export function Hud({ mode = "full", transparent = false, vehicle, sample = fals
   );
 }
 
+/** GPS fix names in the UI language, by fix type; no data (0) is a dash on the HUD. */
+export function gpsFixNames(t: TFunction): string[] {
+  const names = t("gps.fix", { returnObjects: true });
+  return ["—", ...(Array.isArray(names) ? names.slice(1).map(String) : [])];
+}
+
 /** The HUD's translated labels; `user` are the user's extra HUD items. */
 export function hudLabels(t: TFunction, user: readonly string[]): Labels {
   return {
@@ -180,6 +186,7 @@ export function hudLabels(t: TFunction, user: readonly string[]): Labels {
     aboveBottom: t("sub.hud.aboveBottom"),
     camTilt: t("sub.hud.camTilt"),
     user: Object.fromEntries(user.map((k) => [k, fieldLabel(t, k)])),
+    fix: gpsFixNames(t),
   };
 }
 
@@ -296,6 +303,8 @@ function drawStale(c: CanvasRenderingContext2D, w: number, h: number, ageMs: num
 
 export type Labels = Record<"armed" | "disarmed" | "noLink" | "gps" | "home" | "bat" | "bat2" | "xtrack" | "wind" | "calm" | "prearmOk" | "prearmBad" | "stale" | "staleNever" | "staleAge" | "satellite" | "depth" | "bottom" | "aboveBottom" | "camTilt", string> & {
   user: Record<string, string>;
+  /** GPS fix names by GPS_RAW_INT fix_type ("—" for 0). */
+  fix: readonly string[];
 };
 
 /** SYS_STATUS sensor bit for "pre-arm checks pass" (MAV_SYS_STATUS_PREARM_CHECK). */
@@ -881,9 +890,8 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
   // Underwater there is no GPS: a sub shows it only with a fix (at the surface).
   if ((!sub || tel.gps_fix >= 3) && begin("gps")) {
     c.font = font(11, 600);
-    const fixNames = ["—", "No fix", "2D", "3D", "DGPS", "RTK float", "RTK fixed", "Static", "PPP"];
     c.fillStyle = tel.gps_fix >= 3 ? WHITE : YELLOW;
-    c.fillText(`${L.gps} ${fixNames[tel.gps_fix] ?? tel.gps_fix} · ${tel.gps_sats}`, w - pad, by);
+    c.fillText(`${L.gps} ${L.fix[tel.gps_fix] ?? tel.gps_fix} · ${tel.gps_sats}`, w - pad, by);
     end();
   }
   if ((!sub || tel.has_home) && begin("home")) {
