@@ -585,7 +585,8 @@ fn targets_from_link_urls() {
 
 #[test]
 fn open_errors_are_named() {
-    let code = |msg: &str, no_dev: bool, win: bool| classify_open_error(msg, no_dev, win, "X").code;
+    let code =
+        |msg: &str, no_dev: bool, win: bool| classify_open_error(msg, no_dev, win, false, "X").code;
     // Linux with another program holding the port (TIOCEXCL).
     assert_eq!(code("Device or resource busy", false, false), "portBusy");
     // Windows says access denied when another program holds the port.
@@ -602,7 +603,42 @@ fn open_errors_are_named() {
     );
     assert_eq!(code("whatever", true, false), "portMissing");
     assert_eq!(code("Input/output error", false, false), "openFailed");
-    let f = classify_open_error("Device or resource busy", false, false, "/dev/ttyACM0");
+    // Windows in another language: serialport files access denied under
+    // NoDevice, so a port Windows still lists is held, not missing.
+    let listed = |msg: &str| classify_open_error(msg, true, true, true, "COM5").code;
+    assert_eq!(listed("Zugriff verweigert"), "portBusy");
+    assert_eq!(listed("Accès refusé."), "portBusy");
+    // Not listed: really gone.
+    assert_eq!(
+        classify_open_error(
+            "Das System kann die angegebene Datei nicht finden.",
+            true,
+            true,
+            false,
+            "COM5"
+        )
+        .code,
+        "portMissing"
+    );
+    // Listed but NoDevice on Linux stays missing (a by-id link that vanished).
+    assert_eq!(
+        classify_open_error(
+            "No such file or directory",
+            true,
+            false,
+            true,
+            "/dev/ttyACM0"
+        )
+        .code,
+        "portMissing"
+    );
+    let f = classify_open_error(
+        "Device or resource busy",
+        false,
+        false,
+        false,
+        "/dev/ttyACM0",
+    );
     assert_eq!(f.args.get("port").map(String::as_str), Some("/dev/ttyACM0"));
 }
 

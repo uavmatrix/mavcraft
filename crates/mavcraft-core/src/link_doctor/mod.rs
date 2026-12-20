@@ -465,21 +465,35 @@ fn attempt(baud: Option<u32>, l: &Listened, s: &Sniff) -> Attempt {
 
 // ------------------------------------------------------------ serial
 
-fn open_error(e: &serialport::Error, port: &str) -> Finding {
+fn open_error(e: &serialport::Error, port: &str, listed: bool) -> Finding {
     classify_open_error(
         &e.to_string(),
         e.kind() == serialport::ErrorKind::NoDevice,
         cfg!(windows),
+        listed,
         port,
     )
 }
 
 /// Names why a port didn't open from the system's error text. Windows says
-/// "Access is denied" for a port another program holds.
-fn classify_open_error(msg: &str, no_device: bool, windows: bool, port: &str) -> Finding {
+/// "Access is denied" for a port another program holds. That text is in the
+/// user's language, and serialport files access denied under `NoDevice` like
+/// a missing port, so on Windows a port the system still lists that fails
+/// with `NoDevice` is held by another program, whatever the text says.
+fn classify_open_error(
+    msg: &str,
+    no_device: bool,
+    windows: bool,
+    listed: bool,
+    port: &str,
+) -> Finding {
     let low = msg.to_ascii_lowercase();
     let a = [("port", port.to_string()), ("detail", msg.to_string())];
-    if low.contains("busy") || (windows && low.contains("denied")) || low.contains("in use") {
+    if low.contains("busy")
+        || (windows && low.contains("denied"))
+        || (windows && no_device && listed)
+        || low.contains("in use")
+    {
         finding("portBusy", Level::Error, &a)
     } else if low.contains("permission") || low.contains("denied") {
         finding("permissionDenied", Level::Error, &a)
@@ -534,7 +548,8 @@ fn serial(
     {
         Ok(p) => SerialIo::from_port(p, first),
         Err(e) => {
-            let mut f = open_error(&e, port);
+            let listed = names.iter().any(|n| n == port);
+            let mut f = open_error(&e, port, listed);
             if f.code == "portMissing" {
                 r.ports = names;
                 if r.ports.is_empty() {
