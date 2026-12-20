@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Wind as WindIcon, X, Zap } from "lucide-react";
 import { HelpTip } from "./HelpTip";
 import { useFleet } from "../lib/fleet";
-import { useSim, type SimInstance } from "../lib/sitl";
+import { simName, useSim, type SimInstance } from "../lib/sitl";
 import {
   FAULTS,
   WIND_PRESETS,
@@ -66,7 +66,7 @@ export function SimFaults() {
           <select className="input h-6 text-[11px] py-0" value={r.instance} onChange={(e) => setPicked(Number(e.target.value))} data-testid="sim-faults-vehicle" aria-label={t("simFaults.vehicle")}>
             {usable.map((x) => (
               <option key={x.instance} value={x.instance}>
-                {t("sim.vehicleName", { n: x.sysid })}
+                {simName(x)}
               </option>
             ))}
           </select>

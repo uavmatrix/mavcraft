@@ -25,6 +25,7 @@ import {
   setSimOwn,
   simCore,
   simHome,
+  simName,
   simOwn,
   startSim,
   startSimBridge,
@@ -35,7 +36,7 @@ import {
   type SimInstance,
   type SimOwn,
 } from "../lib/sitl";
-import { vehicleColor } from "../lib/fleet";
+import { useFleet, vehicleColor } from "../lib/fleet";
 import { useApp } from "../lib/store";
 
 const GLYPH: Record<SimClass, AirframeGlyph> = {
@@ -292,7 +293,11 @@ export function SimDrawer() {
 function RunningRow({ r }: { r: SimInstance }) {
   const { t } = useTranslation();
   const [out, setOut] = useState<string[] | null>(null);
-  const label = useMemo(() => `${t("sim.vehicleN", { n: r.sysid })} · ${modelName(t, r.model)}`, [r.sysid, r.model, t]);
+  // Re-render when the fleet or a vehicle name changes, so the name follows.
+  useFleet((s) => s.vehicles);
+  useApp((s) => s.settings.vehicleMeta);
+  const name = simName(r);
+  const label = `${name} · ${modelName(t, r.model)}`;
   const what = !r.alive
     ? t("sim.exited")
     : r.autopilot === "px4"

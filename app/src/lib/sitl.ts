@@ -63,6 +63,16 @@ export interface SimInstance {
   pid: number;
 }
 
+/**
+ * The name a running simulator goes by everywhere: the same one the Fleet
+ * panel, map and top bar show ("Sim 2" = instance + 1, or the name the user
+ * gave it), never its MAVLink id.
+ */
+export function simName(r: Pick<SimInstance, "instance" | "sysid">): string {
+  if (useApp.getState().settings.vehicleMeta[r.sysid]?.name || useFleet.getState().vehicles.some((v) => v.sysid === r.sysid)) return vehicleName(r.sysid);
+  return i18n.t("sim.vehicleName", { n: r.instance + 1 });
+}
+
 export interface SimProgress {
   stage: string;
   done: number;
