@@ -538,6 +538,10 @@ const anyArmed = (gone: SimInstance[]) => fleetLive.vehicles.some((v) => v.armed
 export async function stopSim(instance?: number): Promise<boolean> {
   const gone = useSim.getState().running.filter((r) => instance === undefined || r.instance === instance);
   const stop = async () => {
+    // Failures and wind injected into it go back to normal first (SITL keeps them).
+    const faults = await import("./simFaults").catch(() => null);
+    // All at once: timers end together and Stop all waits at most one deadline.
+    await Promise.all(gone.map((r) => faults?.undoBeforeStop(r)));
     for (const r of gone) {
       await core.removeLink(r.url).catch(() => {});
       simLinks.delete(r.url);
@@ -553,6 +557,8 @@ export async function restartSim(instance: number): Promise<boolean> {
   const r = useSim.getState().running.find((x) => x.instance === instance);
   if (!r) return false;
   return guarded({ kind: "switchLink" }, anyArmed([r]), async () => {
+    // It comes back as the same vehicle without the failures injected into it.
+    await (await import("./simFaults").catch(() => null))?.undoBeforeStop(r);
     await core.removeLink(r.url).catch(() => {});
     try {
       const again = await simCore.restart(instance);
