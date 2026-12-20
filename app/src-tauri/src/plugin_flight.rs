@@ -304,6 +304,30 @@ pub async fn plugin_flight_stop(plugin: Option<String>, id: Option<u64>) -> CmdR
     Ok(pilots()?.stop(plugin.as_deref(), id))
 }
 
+/// What the gate knows about each connected vehicle ("sysid@link"):
+/// `sim` (a proven simulator, the only kind that can be granted while real
+/// vehicles are refused), `demo` (a demo mode drone: simulated, but not
+/// proven, so refused too), `real`, or `checking` (not known yet).
+#[tauri::command]
+pub async fn plugin_flight_simulators(app: AppHandle) -> CmdResult<BTreeMap<String, &'static str>> {
+    let gcs = app.try_state::<crate::AppState>().map(|s| s.gcs.clone());
+    Ok(pilots()?
+        .simulators()
+        .into_iter()
+        .map(|(key, sim)| {
+            let link = key.split_once('@').map_or("", |(_, l)| l);
+            let demo = gcs.as_ref().is_some_and(|g| g.is_sim_link(link));
+            let status = match sim {
+                Some(true) => "sim",
+                _ if demo => "demo",
+                Some(false) => "real",
+                None => "checking",
+            };
+            (key, status)
+        })
+        .collect())
+}
+
 #[tauri::command]
 pub async fn plugin_flight_grants(plugin: String) -> CmdResult<BTreeMap<String, Grant>> {
     Ok(pilots()?.grants(&plugin))

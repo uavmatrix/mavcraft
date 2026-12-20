@@ -2937,6 +2937,7 @@ pub fn run() {
             plugin_flight::plugin_flight_approve,
             plugin_flight::plugin_flight_stop,
             plugin_flight::plugin_flight_grants,
+            plugin_flight::plugin_flight_simulators,
             plugin_flight::plugin_flight_grant,
             plugin_flight::plugin_flight_revoke,
             plugins::plugins_state,

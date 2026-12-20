@@ -8,6 +8,11 @@
   "sim": "Sim",
   "real": "Verklig",
   "realRefused": "Plugins kan inte styra verkliga drönare i den här versionen.",
+  "simTitle": "En bekräftad simulator: du kan låta det här pluginet flyga den.",
+  "demo": "Demo",
+  "demoRefused": "Demodrönare är inte bekräftade simulatorer, så plugins kan inte flyga dem.",
+  "checking": "Kontrollerar…",
+  "checkingTitle": "Kontrollerar om drönaren är en simulator. Plugins kan bara flyga bekräftade simulatorer.",
   "levelFor": "Vad detta plugin får göra med {{name}}",
   "level": {
     "read": "Nej (bara se)",

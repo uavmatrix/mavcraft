@@ -8,6 +8,11 @@
   "sim": "Sim",
   "real": "Oikea",
   "realRefused": "Laajennukset eivät voi ohjata oikeita droneja tässä versiossa.",
+  "simTitle": "Varmistettu simulaattori: voit antaa tämän laajennuksen lentää sitä.",
+  "demo": "Demo",
+  "demoRefused": "Demodroonit eivät ole varmistettuja simulaattoreita, joten laajennukset eivät voi lentää niitä.",
+  "checking": "Tarkistetaan…",
+  "checkingTitle": "Tarkistetaan, onko tämä drooni simulaattori. Laajennukset voivat lentää vain varmistettuja simulaattoreita.",
   "levelFor": "Mitä tämä laajennus saa tehdä kohteelle {{name}}",
   "level": {
     "read": "Ei (vain näkee)",
