@@ -34,6 +34,8 @@ describe("soundStatus", () => {
     expect(soundStatus(NO_SOUND_INFO, "audio.available", "opus").available).toBe(true);
     expect(soundStatus(NO_SOUND_INFO, "audio.none", "g726-32")).toMatchObject({ available: false, detail: "g726-32" });
     expect(soundStatus(NO_SOUND_INFO, "audio.portBusy", "5602: in use")).toMatchObject({ failed: true });
+    // The port came free later: no longer "can't play".
+    expect(soundStatus(soundStatus(NO_SOUND_INFO, "audio.portBusy", "5602: in use"), "audio.listening")).toMatchObject({ failed: false, detail: null });
     expect(soundStatus(NO_SOUND_INFO, "audio.other")).toBe(NO_SOUND_INFO);
   });
 });

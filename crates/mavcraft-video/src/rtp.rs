@@ -618,6 +618,11 @@ fn live_hub(key: &HubKey) -> Option<Arc<Hub>> {
 
 /// The hub for `host:port`, opening the port if no view has it open.
 async fn hub(host: &str, port: u16) -> std::io::Result<Arc<Hub>> {
+    hub_waiting(host, port, PORT_FREE_WAIT).await
+}
+
+/// [`hub`], waiting up to `wait` for a port in use to come free.
+async fn hub_waiting(host: &str, port: u16, wait: Duration) -> std::io::Result<Arc<Hub>> {
     let key = (host.to_string(), port);
     if let Some(h) = live_hub(&key) {
         return Ok(h);
@@ -629,16 +634,16 @@ async fn hub(host: &str, port: u16) -> std::io::Result<Arc<Hub>> {
     let sock = match host.parse::<std::net::IpAddr>() {
         // Multicast: listen on the port and join the group.
         Ok(std::net::IpAddr::V4(g)) if g.is_multicast() => {
-            let s = bind_port("0.0.0.0", port, PORT_FREE_WAIT).await?;
+            let s = bind_port("0.0.0.0", port, wait).await?;
             s.join_multicast_v4(g, std::net::Ipv4Addr::UNSPECIFIED)?;
             s
         }
         Ok(std::net::IpAddr::V6(g)) if g.is_multicast() => {
-            let s = bind_port("::", port, PORT_FREE_WAIT).await?;
+            let s = bind_port("::", port, wait).await?;
             s.join_multicast_v6(&g, 0)?;
             s
         }
-        _ => bind_port(host, port, PORT_FREE_WAIT).await?,
+        _ => bind_port(host, port, wait).await?,
     };
     let (tx, _) = broadcast::channel(HUB_BACKLOG);
     let task_tx = tx.clone();
@@ -771,18 +776,35 @@ pub async fn run_udp_audio(
     // The SSRC of the shown RTP video: never taken as sound.
     let mut video_ssrc: Option<u32> = None;
     let mut sound: Option<SoundPort> = None;
-    // The sound port being opened. Opening can wait for the port to come
-    // free, so it runs on its own and the video keeps flowing meanwhile.
-    let mut opening: Option<tokio::task::JoinHandle<Option<SoundPort>>> = None;
+    // The sound port being opened, on its own task so the video keeps flowing.
+    let mut opening: Option<tokio::task::JoinHandle<std::io::Result<SoundPort>>> = None;
+    // The sound port is in use (another view letting it go, or another
+    // program): when to try again, and since when it has been busy.
+    let mut retry: Option<tokio::time::Instant> = None;
+    let mut busy = SoundBusy::default();
     if *audio.borrow_and_update() {
-        opening = Some(spawn_open_sound(&host, port, &tx));
+        opening = Some(spawn_open_sound(&host, port));
     }
     loop {
         let heard = tokio::select! {
             r = rx.recv() => r,
             opened = async { opening.as_mut().expect("guarded").await }, if opening.is_some() => {
                 opening = None;
-                sound = opened.unwrap_or(None);
+                let opened = opened.unwrap_or_else(|e| Err(std::io::Error::other(e.to_string())));
+                let now = tokio::time::Instant::now();
+                let (ev, again) = busy.opened(opened.as_ref().err(), port, now);
+                sound = opened.ok();
+                retry = again;
+                if let Some(ev) = ev {
+                    if tx.send(ev).await.is_err() {
+                        return Ok(());
+                    }
+                }
+                continue;
+            }
+            _ = async { tokio::time::sleep_until(retry.expect("guarded")).await }, if retry.is_some() && opening.is_none() => {
+                retry = None;
+                opening = Some(spawn_open_sound(&host, port));
                 continue;
             }
             a = recv_sound(&mut sound) => {
@@ -819,8 +841,10 @@ pub async fn run_udp_audio(
                     o.abort();
                 }
                 sound = None;
+                retry = None;
+                busy = SoundBusy::default();
                 if on {
-                    opening = Some(spawn_open_sound(&host, port, &tx));
+                    opening = Some(spawn_open_sound(&host, port));
                 }
                 continue;
             }
@@ -965,43 +989,82 @@ struct SoundPort {
     video: Vec<u32>,
 }
 
-/// Open the audio port of a stream on `host:port`. When it can't be
-/// opened, says so with an `audio.portBusy` status and returns `None`.
-async fn open_sound(host: &str, port: u16, tx: &mpsc::Sender<VideoEvent>) -> Option<SoundPort> {
-    let p = port.checked_add(AUDIO_PORT_OFFSET)?;
-    match hub(host, p).await {
-        Ok(h) => {
-            let rx = h.tx.subscribe();
-            Some(SoundPort {
-                _hub: h,
-                rx,
-                ssrc: None,
-                codec: None,
-                base: 0,
-                video: Vec::new(),
-            })
-        }
-        Err(e) => {
+/// How long a sound port may stay in use before the UI hears it is busy
+/// (a view that just stopped lets it go within moments).
+const SOUND_BUSY_SAY: Duration = PORT_FREE_WAIT;
+/// How often a busy sound port is tried again: soon at first, then now and
+/// then while sound stays on (another program may let it go later).
+const SOUND_RETRY_SOON: Duration = Duration::from_millis(100);
+const SOUND_RETRY: Duration = Duration::from_secs(3);
+
+/// Whether a stream's sound port has been busy, and whether the UI was told.
+#[derive(Default)]
+struct SoundBusy {
+    since: Option<tokio::time::Instant>,
+    said: bool,
+}
+
+impl SoundBusy {
+    /// An open of the sound port worked (`err` None) or failed at `now`:
+    /// the status to send, if any, and when to try again.
+    fn opened(
+        &mut self,
+        err: Option<&std::io::Error>,
+        port: u16,
+        now: tokio::time::Instant,
+    ) -> (Option<VideoEvent>, Option<tokio::time::Instant>) {
+        let Some(e) = err else {
+            // Free after all: the UI drops its "can't play".
+            let said = std::mem::take(self).said;
+            let ev = said.then_some(VideoEvent::Status {
+                code: "audio.listening",
+                detail: None,
+            });
+            return (ev, None);
+        };
+        let since = *self.since.get_or_insert(now);
+        let mut ev = None;
+        if !self.said && now.duration_since(since) >= SOUND_BUSY_SAY {
+            self.said = true;
+            let p = port.saturating_add(AUDIO_PORT_OFFSET);
             log::warn!("video: could not listen for sound on UDP {p}: {e}");
-            let _ = tx
-                .send(VideoEvent::Status {
-                    code: "audio.portBusy",
-                    detail: Some(format!("{p}: {e}")),
-                })
-                .await;
-            None
+            ev = Some(VideoEvent::Status {
+                code: "audio.portBusy",
+                detail: Some(format!("{p}: {e}")),
+            });
         }
+        let wait = if self.said {
+            SOUND_RETRY
+        } else {
+            SOUND_RETRY_SOON
+        };
+        (ev, Some(now + wait))
     }
 }
 
+/// Open the audio port of a stream on `host:port`, without waiting for it
+/// to come free (the caller tries again, and other views opening their
+/// ports aren't held up meanwhile).
+async fn open_sound(host: &str, port: u16) -> std::io::Result<SoundPort> {
+    let p = port
+        .checked_add(AUDIO_PORT_OFFSET)
+        .ok_or_else(|| std::io::Error::other("no port above"))?;
+    let h = hub_waiting(host, p, Duration::ZERO).await?;
+    let rx = h.tx.subscribe();
+    Ok(SoundPort {
+        _hub: h,
+        rx,
+        ssrc: None,
+        codec: None,
+        base: 0,
+        video: Vec::new(),
+    })
+}
+
 /// [`open_sound`] as a task of its own, so the caller isn't held up.
-fn spawn_open_sound(
-    host: &str,
-    port: u16,
-    tx: &mpsc::Sender<VideoEvent>,
-) -> tokio::task::JoinHandle<Option<SoundPort>> {
-    let (host, tx) = (host.to_string(), tx.clone());
-    tokio::spawn(async move { open_sound(&host, port, &tx).await })
+fn spawn_open_sound(host: &str, port: u16) -> tokio::task::JoinHandle<std::io::Result<SoundPort>> {
+    let host = host.to_string();
+    tokio::spawn(async move { open_sound(&host, port).await })
 }
 
 async fn recv_sound(sound: &mut Option<SoundPort>) -> Result<Heard, broadcast::error::RecvError> {
@@ -1720,6 +1783,95 @@ mod tests {
         assert_eq!(configs, ["opus/48000"]);
         assert!(audio > 20, "{audio} audio frames");
         assert!(video > 20, "{video} video frames");
+    }
+
+    /// A sound port another program holds is tried again: the UI hears it
+    /// is busy once, then that it is free once the program lets it go, and
+    /// the sound plays.
+    #[tokio::test]
+    async fn udp_sound_port_busy_then_free() {
+        let port = 45_670;
+        let mut blocker =
+            Some(std::net::UdpSocket::bind(("127.0.0.1", port + AUDIO_PORT_OFFSET)).unwrap());
+        let (tx, mut rx) = mpsc::channel(256);
+        let url = url::Url::parse(&format!("udp://127.0.0.1:{port}")).unwrap();
+        let (audio_tx, audio) = watch::channel(true);
+        let run =
+            tokio::spawn(
+                async move { run_udp_audio(&url, tx, watch::channel(None).1, audio).await },
+            );
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        // Sound is taken only from the sender of the picture shown.
+        let cam = tokio::spawn(camera(port, &[0x67, 0x42, 0xc0, 0x1f, 0xda], 30));
+        let (mut busy, mut listening, mut audio_frames) = (0, 0, 0);
+        let mut mic = None;
+        let end = tokio::time::Instant::now() + std::time::Duration::from_secs(10);
+        while let Ok(Some(ev)) = tokio::time::timeout_at(end, rx.recv()).await {
+            match ev {
+                VideoEvent::Status {
+                    code: "audio.portBusy",
+                    ..
+                } => {
+                    busy += 1;
+                    // The other program lets the port go.
+                    blocker = None;
+                }
+                VideoEvent::Status {
+                    code: "audio.listening",
+                    ..
+                } => {
+                    listening += 1;
+                    mic = Some(tokio::spawn(microphone(port + AUDIO_PORT_OFFSET, 97, 40)));
+                }
+                VideoEvent::Audio { .. } => {
+                    audio_frames += 1;
+                    if audio_frames > 5 {
+                        break;
+                    }
+                }
+                _ => {}
+            }
+        }
+        drop(blocker);
+        cam.abort();
+        if let Some(m) = mic {
+            m.abort();
+        }
+        run.abort();
+        drop(audio_tx);
+        assert_eq!(busy, 1, "busy said once");
+        assert_eq!(listening, 1);
+        assert!(audio_frames > 5, "{audio_frames} audio frames");
+    }
+
+    /// A port busy only for a moment (a view letting it go) is not reported.
+    #[test]
+    fn sound_port_busy_for_a_moment_says_nothing() {
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_time()
+            .build()
+            .unwrap();
+        rt.block_on(async {
+            let t0 = tokio::time::Instant::now();
+            let e = std::io::Error::from(std::io::ErrorKind::AddrInUse);
+            let mut b = SoundBusy::default();
+            let (ev, again) = b.opened(Some(&e), 5600, t0);
+            assert!(ev.is_none());
+            assert_eq!(again, Some(t0 + SOUND_RETRY_SOON));
+            // Free again before it was said: nothing to take back.
+            let (ev, again) = b.opened(None, 5600, t0 + Duration::from_millis(500));
+            assert!(ev.is_none() && again.is_none());
+            // Busy past SOUND_BUSY_SAY: said once, then tried every SOUND_RETRY.
+            let (ev, _) = b.opened(Some(&e), 5600, t0);
+            assert!(ev.is_none());
+            let t1 = t0 + SOUND_BUSY_SAY;
+            let (ev, again) = b.opened(Some(&e), 5600, t1);
+            assert!(matches!(ev, Some(VideoEvent::Status { code: "audio.portBusy", detail: Some(ref d) }) if d.starts_with("5602:")));
+            assert_eq!(again, Some(t1 + SOUND_RETRY));
+            assert!(b.opened(Some(&e), 5600, t1 + SOUND_RETRY).0.is_none());
+            let (ev, _) = b.opened(None, 5600, t1 + SOUND_RETRY * 2);
+            assert!(matches!(ev, Some(VideoEvent::Status { code: "audio.listening", .. })));
+        });
     }
 
     #[tokio::test]
