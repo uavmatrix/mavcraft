@@ -8,6 +8,11 @@
   "sim": "Sim",
   "real": "Skutečný",
   "realRefused": "Pluginy v této verzi nemohou ovládat skutečné drony.",
+  "simTitle": "Ověřený simulátor: můžete tomuto pluginu dovolit s ním létat.",
+  "demo": "Demo",
+  "demoRefused": "Demo drony nejsou ověřené simulátory, takže s nimi pluginy nemohou létat.",
+  "checking": "Ověřování…",
+  "checkingTitle": "Ověřuje se, zda je tento dron simulátor. Pluginy mohou létat jen s ověřenými simulátory.",
   "levelFor": "Co smí tento plugin dělat s {{name}}",
   "level": {
     "read": "Ne (jen vidět)",

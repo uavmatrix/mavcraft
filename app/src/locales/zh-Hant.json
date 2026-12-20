@@ -19,9 +19,9 @@
     "rtl": "返航",
     "startMission": "開始任務",
     "missionStarted": "任務已開始",
-    "takeoff": "起飛 {{alt}} m",
+    "takeoff": "起飛 {{alt}}",
     "takeoffAlt": "起飛高度",
-    "takingOff": "正在起飛至 {{alt}} m",
+    "takingOff": "正在起飛至 {{alt}}",
     "slideArm": "滑動以解鎖",
     "slideDisarm": "滑動以上鎖",
     "releaseArm": "放開以解鎖",
@@ -3102,7 +3102,7 @@
       "auto": "自動",
       "fit": "依按鈕調整大小",
       "mode": "模式",
-      "alt": "高度 (m)",
+      "alt": "高度 ({{unit}})",
       "channel": "輸出",
       "pwm": "PWM (µs)",
       "relay": "繼電器",
@@ -3143,7 +3143,7 @@
       "short": {
         "servo": "伺服 {{n}}",
         "relay": "繼電器 {{n}}",
-        "takeoff": "起飛 {{alt}} m",
+        "takeoff": "起飛 {{alt}}",
         "speed": "速度 {{speed}}"
       },
       "desc": {
@@ -3151,7 +3151,7 @@
         "land": "使載具降落",
         "hold": "切換到{{mode}}",
         "mission": "啟動載具上的任務",
-        "takeoff": "起飛至 {{alt}} m",
+        "takeoff": "起飛至 {{alt}}",
         "arm": "解鎖馬達",
         "disarm": "停止馬達",
         "mode": "切換到{{mode}}",
@@ -5073,8 +5073,8 @@
       "ok": "上鎖"
     },
     "takeoff": {
-      "title": "要起飛至 {{alt}} m 嗎？",
-      "body": "載具會爬升至起飛點上方 {{alt}} m。",
+      "title": "要起飛至 {{alt}} 嗎？",
+      "body": "載具會爬升至起飛點上方 {{alt}}。",
       "ok": "起飛"
     },
     "mission": {
@@ -6237,13 +6237,13 @@
   "armFirst": {
     "title": "需先解鎖",
     "body": {
-      "takeoffMode": "{{name}} 上鎖時，{{mode}} 不會有任何作用。請在一次滑動中解鎖並起飛至 {{alt}} m。",
-      "takeoff": "{{name}} 目前已上鎖，因此起飛不會有任何作用。請在一次滑動中解鎖並起飛至 {{alt}} m。",
+      "takeoffMode": "{{name}} 上鎖時，{{mode}} 不會有任何作用。請在一次滑動中解鎖並起飛至 {{alt}}。",
+      "takeoff": "{{name}} 目前已上鎖，因此起飛不會有任何作用。請在一次滑動中解鎖並起飛至 {{alt}}。",
       "missionMode": "{{name}} 在 {{mode}} 中會停在地面，直到解鎖為止。請在一次滑動中解鎖並開始任務。",
       "mission": "{{name}} 已上鎖，因此任務不會開始。請在一次滑動中解鎖並開始任務。"
     },
     "slide": {
-      "takeoff": "滑動以解鎖並起飛至 {{alt}} m",
+      "takeoff": "滑動以解鎖並起飛至 {{alt}}",
       "mission": "滑動以解鎖並開始任務"
     },
     "release": "放開以解鎖",
@@ -6280,13 +6280,13 @@
       "warnings_other": "沒有未通過的解鎖檢查，{{count}} 則警告"
     },
     "done": {
-      "takeoff": "已解鎖，正在起飛至 {{alt}} m",
+      "takeoff": "已解鎖，正在起飛至 {{alt}}",
       "mission": "已解鎖，任務已開始"
     },
     "disarmedMode": "已選擇 {{mode}}，但飛行器已上鎖：解鎖前不會有任何動作。",
     "disarmedModeFleet": "{{name}} 處於 {{mode}}，但已上鎖：解鎖前不會有任何動作。",
     "button": {
-      "takeoff": "解鎖並起飛至 {{alt}} m",
+      "takeoff": "解鎖並起飛至 {{alt}}",
       "mission": "解鎖並開始任務"
     },
     "buttonTip": "飛行器已上鎖：一次滑動會先解鎖，並同時顯示其解鎖檢查",

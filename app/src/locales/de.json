@@ -19,9 +19,9 @@
     "rtl": "RTL",
     "startMission": "Mission starten",
     "missionStarted": "Mission gestartet",
-    "takeoff": "Start {{alt}} m",
+    "takeoff": "Start {{alt}}",
     "takeoffAlt": "Starthöhe",
-    "takingOff": "Start auf {{alt}} m",
+    "takingOff": "Start auf {{alt}}",
     "slideArm": "Zum Scharfschalten schieben",
     "slideDisarm": "Zum Entwaffnen schieben",
     "releaseArm": "Loslassen zum Scharfschalten",
@@ -3121,7 +3121,7 @@
       "auto": "Auto",
       "fit": "Größe an Tasten anpassen",
       "mode": "Modus",
-      "alt": "Höhe (m)",
+      "alt": "Höhe ({{unit}})",
       "channel": "Ausgang",
       "pwm": "PWM (µs)",
       "relay": "Relais",
@@ -3162,7 +3162,7 @@
       "short": {
         "servo": "Servo {{n}}",
         "relay": "Relais {{n}}",
-        "takeoff": "Start {{alt}} m",
+        "takeoff": "Start {{alt}}",
         "speed": "Geschwindigkeit {{speed}}"
       },
       "desc": {
@@ -3170,7 +3170,7 @@
         "land": "Landet das Fahrzeug",
         "hold": "Wechselt zu {{mode}}",
         "mission": "Startet die Mission, die auf dem Fahrzeug liegt",
-        "takeoff": "Startet auf {{alt}} m",
+        "takeoff": "Startet auf {{alt}}",
         "arm": "Schaltet die Motoren scharf",
         "disarm": "Stoppt die Motoren",
         "mode": "Wechselt zu {{mode}}",
@@ -5101,8 +5101,8 @@
       "ok": "Entwaffnen"
     },
     "takeoff": {
-      "title": "Auf {{alt}} m starten?",
-      "body": "Das Fahrzeug steigt auf {{alt}} m über Home.",
+      "title": "Auf {{alt}} starten?",
+      "body": "Das Fahrzeug steigt auf {{alt}} über Home.",
       "ok": "Starten"
     },
     "mission": {
@@ -6279,13 +6279,13 @@
   "armFirst": {
     "title": "Zuerst scharf schalten",
     "body": {
-      "takeoffMode": "{{mode}} tut nichts, solange {{name}} nicht scharf ist. Scharf schalten und in einem Schieberegler auf {{alt}} m starten.",
-      "takeoff": "{{name}} ist nicht scharf, daher würde ein Start nichts tun. Scharf schalten und in einem Schieberegler auf {{alt}} m starten.",
+      "takeoffMode": "{{mode}} tut nichts, solange {{name}} nicht scharf ist. Scharf schalten und in einem Schieberegler auf {{alt}} starten.",
+      "takeoff": "{{name}} ist nicht scharf, daher würde ein Start nichts tun. Scharf schalten und in einem Schieberegler auf {{alt}} starten.",
       "missionMode": "{{name}} steht im Modus {{mode}} am Boden, bis es scharf geschaltet ist. Scharf schalten und die Mission in einem Schieberegler starten.",
       "mission": "{{name}} ist nicht scharf, daher würde die Mission nicht starten. Scharf schalten und die Mission in einem Schieberegler starten."
     },
     "slide": {
-      "takeoff": "Schieben, um scharf zu schalten und auf {{alt}} m zu starten",
+      "takeoff": "Schieben, um scharf zu schalten und auf {{alt}} zu starten",
       "mission": "Schieben, um scharf zu schalten und die Mission zu starten"
     },
     "release": "Loslassen zum Scharfschalten",
@@ -6325,13 +6325,13 @@
       "warnings_other": "Keine fehlgeschlagenen Scharfschalt-Prüfungen, {{count}} Warnungen"
     },
     "done": {
-      "takeoff": "Scharf, startet auf {{alt}} m",
+      "takeoff": "Scharf, startet auf {{alt}}",
       "mission": "Scharf, Mission gestartet"
     },
     "disarmedMode": "{{mode}} gewählt, aber das Fluggerät ist nicht scharf: Nichts passiert, bis es scharf geschaltet ist.",
     "disarmedModeFleet": "{{name}} ist im Modus {{mode}}, aber nicht scharf: Nichts passiert, bis es scharf geschaltet ist.",
     "button": {
-      "takeoff": "Scharf schalten und auf {{alt}} m starten",
+      "takeoff": "Scharf schalten und auf {{alt}} starten",
       "mission": "Scharf schalten und Mission starten"
     },
     "buttonTip": "Das Fluggerät ist nicht scharf: Ein Schieberegler schaltet es zuerst scharf, und die Scharfschalt-Prüfungen bleiben sichtbar",

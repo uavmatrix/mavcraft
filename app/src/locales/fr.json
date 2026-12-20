@@ -19,9 +19,9 @@
     "rtl": "RTL",
     "startMission": "Démarrer la mission",
     "missionStarted": "Mission démarrée",
-    "takeoff": "Décollage {{alt}} m",
+    "takeoff": "Décollage {{alt}}",
     "takeoffAlt": "Altitude de décollage",
-    "takingOff": "Décollage vers {{alt}} m",
+    "takingOff": "Décollage vers {{alt}}",
     "slideArm": "Glisser pour armer",
     "slideDisarm": "Glisser pour désarmer",
     "releaseArm": "Relâcher pour armer",
@@ -3156,7 +3156,7 @@
       "auto": "Auto",
       "fit": "Adapter la taille aux boutons",
       "mode": "Mode",
-      "alt": "Altitude (m)",
+      "alt": "Altitude ({{unit}})",
       "channel": "Sortie",
       "pwm": "PWM (µs)",
       "relay": "Relais",
@@ -3197,7 +3197,7 @@
       "short": {
         "servo": "Servo {{n}}",
         "relay": "Relais {{n}}",
-        "takeoff": "Décoller {{alt}} m",
+        "takeoff": "Décoller {{alt}}",
         "speed": "Vitesse {{speed}}"
       },
       "desc": {
@@ -3205,7 +3205,7 @@
         "land": "Fait atterrir le véhicule",
         "hold": "Passe en {{mode}}",
         "mission": "Démarre la mission présente dans le véhicule",
-        "takeoff": "Décolle jusqu'à {{alt}} m",
+        "takeoff": "Décolle jusqu'à {{alt}}",
         "arm": "Arme les moteurs",
         "disarm": "Arrête les moteurs",
         "mode": "Passe en {{mode}}",
@@ -5156,8 +5156,8 @@
       "ok": "Désarmer"
     },
     "takeoff": {
-      "title": "Décoller à {{alt}} m ?",
-      "body": "Le véhicule monte à {{alt}} m au-dessus du départ.",
+      "title": "Décoller à {{alt}} ?",
+      "body": "Le véhicule monte à {{alt}} au-dessus du départ.",
       "ok": "Décoller"
     },
     "mission": {
@@ -6348,13 +6348,13 @@
   "armFirst": {
     "title": "Armement requis d’abord",
     "body": {
-      "takeoffMode": "{{mode}} ne fait rien tant que {{name}} est désarmé. Armez-le et décollez à {{alt}} m en un seul glissement.",
-      "takeoff": "{{name}} est désarmé, donc un décollage ne ferait rien. Armez-le et décollez à {{alt}} m en un seul glissement.",
+      "takeoffMode": "{{mode}} ne fait rien tant que {{name}} est désarmé. Armez-le et décollez à {{alt}} en un seul glissement.",
+      "takeoff": "{{name}} est désarmé, donc un décollage ne ferait rien. Armez-le et décollez à {{alt}} en un seul glissement.",
       "missionMode": "{{name}} reste au sol en {{mode}} tant qu’il n’est pas armé. Armez-le et lancez la mission en un seul glissement.",
       "mission": "{{name}} est désarmé, donc la mission ne démarrerait pas. Armez-le et lancez la mission en un seul glissement."
     },
     "slide": {
-      "takeoff": "Glisser pour armer et décoller à {{alt}} m",
+      "takeoff": "Glisser pour armer et décoller à {{alt}}",
       "mission": "Glisser pour armer et lancer la mission"
     },
     "release": "Relâcher pour armer",
@@ -6397,13 +6397,13 @@
       "warnings_other": "Aucune vérification d’armement en échec, {{count}} avertissements"
     },
     "done": {
-      "takeoff": "Armé, décollage à {{alt}} m",
+      "takeoff": "Armé, décollage à {{alt}}",
       "mission": "Armé, mission lancée"
     },
     "disarmedMode": "{{mode}} sélectionné, mais le véhicule est désarmé : rien ne se passe tant qu’il n’est pas armé.",
     "disarmedModeFleet": "{{name}} est en {{mode}} mais désarmé : rien ne se passe tant qu’il n’est pas armé.",
     "button": {
-      "takeoff": "Armer et décoller à {{alt}} m",
+      "takeoff": "Armer et décoller à {{alt}}",
       "mission": "Armer et lancer la mission"
     },
     "buttonTip": "Le véhicule est désarmé : un seul glissement l’arme d’abord, avec ses vérifications d’armement affichées",

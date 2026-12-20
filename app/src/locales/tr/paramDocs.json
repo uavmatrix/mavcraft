@@ -51,6 +51,7 @@
   "hold": {
     "readOnly": "salt okunur",
     "calibration": "kalibrasyon",
+    "learned": "öğrenilmiş",
     "volatile": "sayaç"
   }
 }

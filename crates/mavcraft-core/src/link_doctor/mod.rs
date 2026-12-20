@@ -463,6 +463,16 @@ fn attempt(baud: Option<u32>, l: &Listened, s: &Sniff) -> Attempt {
     }
 }
 
+/// The error a connected UDP socket reads after the far end answered with
+/// ICMP port unreachable. Linux and macOS give ConnectionRefused; Windows
+/// gives WSAECONNRESET, which Rust names ConnectionReset.
+fn nothing_listens(kind: io::ErrorKind) -> bool {
+    matches!(
+        kind,
+        io::ErrorKind::ConnectionRefused | io::ErrorKind::ConnectionReset
+    )
+}
+
 // ------------------------------------------------------------ serial
 
 fn open_error(e: &serialport::Error, port: &str) -> Finding {
@@ -1156,7 +1166,7 @@ fn udp_out(
         let _ = sock.set_read_timeout(Some(Duration::from_millis(100)));
         match sock.recv(&mut buf) {
             Ok(n) => acc.extend_from_slice(&buf[..n]),
-            Err(e) if e.kind() == io::ErrorKind::ConnectionRefused => {
+            Err(e) if nothing_listens(e.kind()) => {
                 refused = true;
                 break;
             }

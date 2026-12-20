@@ -5,7 +5,7 @@ import { create } from "zustand";
 import { useApp } from "./store";
 import { useFleet } from "./fleet";
 import { bigJump } from "./speed";
-import { fmtUnit } from "./units";
+import { fmtAlt, fmtUnit } from "./units";
 import i18n from "../i18n";
 
 /**
@@ -115,7 +115,7 @@ export function askFor(action: Action, armed: boolean): Ask | null {
     case "disarm":
       return armed ? { key: "disarm", danger: true } : null;
     case "takeoff":
-      return { key: "takeoff", vars: { alt: action.alt }, danger: false };
+      return { key: "takeoff", vars: { alt: fmtAlt(action.alt) }, danger: false };
     case "mission":
       return { key: "mission", danger: false };
     case "mode":

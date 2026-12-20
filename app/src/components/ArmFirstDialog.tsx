@@ -10,7 +10,7 @@ import { useAutopilotChecks } from "../lib/autopilotChecks";
 import { useChecklist } from "../lib/preflight";
 import { useFleet, vehicleName } from "../lib/fleet";
 import { useApp } from "../lib/store";
-import { fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
+import { fmtAlt, fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
 import { missionBlocks } from "../lib/missionReady";
 import { SlideToConfirm } from "./SlideToConfirm";
 import { modeLabelOf } from "../lib/modeLabel";
@@ -66,7 +66,7 @@ export function ArmFirstDialog() {
   if (!ask) return null;
   const mode = ask.mode ? modeLabelOf(ask.mode, ask.sysid) : "";
   const name = vehicleName(ask.sysid);
-  const vars = { mode, name, alt: ask.alt };
+  const vars = { mode, name, alt: fmtAlt(ask.alt, u) };
   const body = ask.mode ? `armFirst.body.${ask.intent}Mode` : `armFirst.body.${ask.intent}`;
   return (
     <div className="fixed inset-0 z-3000 bg-black/45 grid place-items-center p-4" onMouseDown={() => !busy && closeArmFirst()}>

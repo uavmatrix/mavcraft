@@ -51,6 +51,7 @@
   "hold": {
     "readOnly": "alleen-lezen",
     "calibration": "kalibratie",
+    "learned": "geleerd",
     "volatile": "teller"
   }
 }

@@ -1,6 +1,8 @@
 {
   "camera": "Kamera {{n}}",
   "udpPort": "UDP {{port}}",
+  "rtsp": "RTSP {{path}}",
+  "mjpeg": "MJPEG {{path}}",
   "menu": "Nimi ja ajoneuvo",
   "name": "Virran nimi",
   "namePlaceholder": "esim. Vatsakamera",

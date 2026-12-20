@@ -1,6 +1,8 @@
 {
   "camera": "Telecamera {{n}}",
   "udpPort": "UDP {{port}}",
+  "rtsp": "RTSP {{path}}",
+  "mjpeg": "MJPEG {{path}}",
   "menu": "Nome e veicolo",
   "name": "Nome del flusso",
   "namePlaceholder": "es. Telecamera ventrale",

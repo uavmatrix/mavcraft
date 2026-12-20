@@ -19,9 +19,9 @@
     "rtl": "Powrót do startu",
     "startMission": "Rozpocznij misję",
     "missionStarted": "Misja rozpoczęta",
-    "takeoff": "Start {{alt}} m",
+    "takeoff": "Start {{alt}}",
     "takeoffAlt": "Wysokość startu",
-    "takingOff": "Start na {{alt}} m",
+    "takingOff": "Start na {{alt}}",
     "slideArm": "Przesuń, aby uzbroić",
     "slideDisarm": "Przesuń, aby rozbroić",
     "releaseArm": "Puść, aby uzbroić",
@@ -3191,7 +3191,7 @@
       "auto": "Auto",
       "fit": "Dopasuj rozmiar do przycisków",
       "mode": "Tryb",
-      "alt": "Wysokość (m)",
+      "alt": "Wysokość ({{unit}})",
       "channel": "Wyjście",
       "pwm": "PWM (µs)",
       "relay": "Przekaźnik",
@@ -3232,7 +3232,7 @@
       "short": {
         "servo": "Serwo {{n}}",
         "relay": "Przekaźnik {{n}}",
-        "takeoff": "Start {{alt}} m",
+        "takeoff": "Start {{alt}}",
         "speed": "Prędkość {{speed}}"
       },
       "desc": {
@@ -3240,7 +3240,7 @@
         "land": "Ląduje pojazdem",
         "hold": "Przełącza na {{mode}}",
         "mission": "Uruchamia misję zapisaną w pojeździe",
-        "takeoff": "Startuje na {{alt}} m",
+        "takeoff": "Startuje na {{alt}}",
         "arm": "Uzbraja silniki",
         "disarm": "Zatrzymuje silniki",
         "mode": "Przełącza na {{mode}}",
@@ -5211,8 +5211,8 @@
       "ok": "Rozbrój"
     },
     "takeoff": {
-      "title": "Start na {{alt}} m?",
-      "body": "Pojazd wznosi się na {{alt}} m nad start.",
+      "title": "Start na {{alt}}?",
+      "body": "Pojazd wznosi się na {{alt}} nad start.",
       "ok": "Start"
     },
     "mission": {
@@ -6417,13 +6417,13 @@
   "armFirst": {
     "title": "Wymaga najpierw uzbrojenia",
     "body": {
-      "takeoffMode": "{{mode}} nic nie robi, dopóki {{name}} jest rozbrojony. Uzbrój go i wystartuj na {{alt}} m jednym przesunięciem.",
-      "takeoff": "{{name}} jest rozbrojony, więc start nic nie zrobi. Uzbrój go i wystartuj na {{alt}} m jednym przesunięciem.",
+      "takeoffMode": "{{mode}} nic nie robi, dopóki {{name}} jest rozbrojony. Uzbrój go i wystartuj na {{alt}} jednym przesunięciem.",
+      "takeoff": "{{name}} jest rozbrojony, więc start nic nie zrobi. Uzbrój go i wystartuj na {{alt}} jednym przesunięciem.",
       "missionMode": "{{name}} stoi na ziemi w {{mode}}, dopóki nie zostanie uzbrojony. Uzbrój go i uruchom misję jednym przesunięciem.",
       "mission": "{{name}} jest rozbrojony, więc misja nie wystartuje. Uzbrój go i uruchom misję jednym przesunięciem."
     },
     "slide": {
-      "takeoff": "Przesuń, aby uzbroić i wystartować na {{alt}} m",
+      "takeoff": "Przesuń, aby uzbroić i wystartować na {{alt}}",
       "mission": "Przesuń, aby uzbroić i uruchomić misję"
     },
     "release": "Puść, aby uzbroić",
@@ -6469,13 +6469,13 @@
       "warnings_other": "Bez błędnych kontroli uzbrojenia, ostrzeżeń: {{count}}"
     },
     "done": {
-      "takeoff": "Uzbrojono, start na {{alt}} m",
+      "takeoff": "Uzbrojono, start na {{alt}}",
       "mission": "Uzbrojono, misja uruchomiona"
     },
     "disarmedMode": "Wybrano {{mode}}, ale pojazd jest rozbrojony: nic się nie stanie, dopóki nie zostanie uzbrojony.",
     "disarmedModeFleet": "{{name}} jest w {{mode}}, ale rozbrojony: nic się nie stanie, dopóki nie zostanie uzbrojony.",
     "button": {
-      "takeoff": "Uzbrój i wystartuj na {{alt}} m",
+      "takeoff": "Uzbrój i wystartuj na {{alt}}",
       "mission": "Uzbrój i uruchom misję"
     },
     "buttonTip": "Pojazd jest rozbrojony: jednym przesunięciem najpierw go uzbrajasz, z widocznymi kontrolami uzbrojenia",

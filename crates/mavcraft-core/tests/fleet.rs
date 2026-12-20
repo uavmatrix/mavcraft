@@ -1131,6 +1131,7 @@ fn pinned_link_takes_only_its_vehicle(paired: &[u8], port: u16) {
     let ids: Vec<u8> = gcs.fleet().iter().map(|v| v.sysid).collect();
     assert_eq!(ids, vec![5]);
     assert!(gcs.fleet()[0].sim);
+    assert!(gcs.fleet()[0].on_sim_link);
     let _ = url;
     assert!(
         gcs.pairing().candidates.is_empty(),

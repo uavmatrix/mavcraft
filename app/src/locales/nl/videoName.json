@@ -1,6 +1,8 @@
 {
   "camera": "Camera {{n}}",
   "udpPort": "UDP {{port}}",
+  "rtsp": "RTSP {{path}}",
+  "mjpeg": "MJPEG {{path}}",
   "menu": "Naam en voertuig",
   "name": "Streamnaam",
   "namePlaceholder": "bijv. Buikcamera",

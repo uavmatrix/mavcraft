@@ -10,7 +10,7 @@ vi.mock("@tauri-apps/api/core", () => ({
 
 import { _test, forwardJobs } from "./pluginHost";
 import { usePlugins, type InstalledPlugin, type Manifest, type PluginsState } from "./plugins";
-import { flyingPlugins, mergePluginJobs, type PluginJob } from "./pluginFlight";
+import { flyingPlugins, grantable, mergePluginJobs, simStatusOf, type PluginJob } from "./pluginFlight";
 import type { AgentJob } from "./agentControl";
 
 function manifest(p: Partial<Manifest> = {}): Manifest {
@@ -182,5 +182,18 @@ describe("the broker's rate limit", () => {
     } finally {
       _test.frames.delete(f as never);
     }
+  });
+});
+
+describe("grants follow the gate's simulator check", () => {
+  it("offers grants only on proven simulators", () => {
+    expect(grantable("sim")).toBe(true);
+    for (const s of ["real", "demo", "checking"] as const) expect(grantable(s)).toBe(false);
+  });
+  it("treats a vehicle the gate hasn't answered for as being checked", () => {
+    const all = { "1@tcp:a": "real" as const, "2@tcp:a": "sim" as const };
+    expect(simStatusOf(all, "1@tcp:a")).toBe("real");
+    expect(simStatusOf(all, "3@tcp:a")).toBe("checking");
+    expect(simStatusOf(undefined, "2@tcp:a")).toBe("checking");
   });
 });

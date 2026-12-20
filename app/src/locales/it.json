@@ -19,9 +19,9 @@
     "rtl": "RTL",
     "startMission": "Avvia missione",
     "missionStarted": "Missione avviata",
-    "takeoff": "Decollo {{alt}} m",
+    "takeoff": "Decollo {{alt}}",
     "takeoffAlt": "Quota di decollo",
-    "takingOff": "Decollo a {{alt}} m in corso",
+    "takingOff": "Decollo a {{alt}} in corso",
     "slideArm": "Scorri per armare",
     "slideDisarm": "Scorri per disarmare",
     "releaseArm": "Rilascia per armare",
@@ -3156,7 +3156,7 @@
       "auto": "Auto",
       "fit": "Adatta dimensione ai pulsanti",
       "mode": "Modo",
-      "alt": "Altitudine (m)",
+      "alt": "Altitudine ({{unit}})",
       "channel": "Uscita",
       "pwm": "PWM (µs)",
       "relay": "Relè",
@@ -3197,7 +3197,7 @@
       "short": {
         "servo": "Servo {{n}}",
         "relay": "Relè {{n}}",
-        "takeoff": "Decolla {{alt}} m",
+        "takeoff": "Decolla {{alt}}",
         "speed": "Velocità {{speed}}"
       },
       "desc": {
@@ -3205,7 +3205,7 @@
         "land": "Fa atterrare il veicolo",
         "hold": "Passa a {{mode}}",
         "mission": "Avvia la missione presente sul veicolo",
-        "takeoff": "Decolla a {{alt}} m",
+        "takeoff": "Decolla a {{alt}}",
         "arm": "Arma i motori",
         "disarm": "Ferma i motori",
         "mode": "Passa a {{mode}}",
@@ -5156,8 +5156,8 @@
       "ok": "Disarma"
     },
     "takeoff": {
-      "title": "Decollare a {{alt}} m?",
-      "body": "Il veicolo sale a {{alt}} m sopra la base.",
+      "title": "Decollare a {{alt}}?",
+      "body": "Il veicolo sale a {{alt}} sopra la base.",
       "ok": "Decolla"
     },
     "mission": {
@@ -6348,13 +6348,13 @@
   "armFirst": {
     "title": "Occorre prima armare",
     "body": {
-      "takeoffMode": "{{mode}} non fa nulla finché {{name}} è disarmato. Armalo e decolla a {{alt}} m con un solo scorrimento.",
-      "takeoff": "{{name}} è disarmato, quindi un decollo non farebbe nulla. Armalo e decolla a {{alt}} m con un solo scorrimento.",
+      "takeoffMode": "{{mode}} non fa nulla finché {{name}} è disarmato. Armalo e decolla a {{alt}} con un solo scorrimento.",
+      "takeoff": "{{name}} è disarmato, quindi un decollo non farebbe nulla. Armalo e decolla a {{alt}} con un solo scorrimento.",
       "missionMode": "{{name}} resta a terra in {{mode}} finché non viene armato. Armalo e avvia la missione con un solo scorrimento.",
       "mission": "{{name}} è disarmato, quindi la missione non partirebbe. Armalo e avvia la missione con un solo scorrimento."
     },
     "slide": {
-      "takeoff": "Scorri per armare e decollare a {{alt}} m",
+      "takeoff": "Scorri per armare e decollare a {{alt}}",
       "mission": "Scorri per armare e avviare la missione"
     },
     "release": "Rilascia per armare",
@@ -6397,13 +6397,13 @@
       "warnings_other": "Nessun controllo di armamento fallito, {{count}} avvisi"
     },
     "done": {
-      "takeoff": "Armato, decollo a {{alt}} m",
+      "takeoff": "Armato, decollo a {{alt}}",
       "mission": "Armato, missione avviata"
     },
     "disarmedMode": "{{mode}} selezionato, ma il veicolo è disarmato: non succede nulla finché non viene armato.",
     "disarmedModeFleet": "{{name}} è in {{mode}} ma disarmato: non succede nulla finché non viene armato.",
     "button": {
-      "takeoff": "Arma e decolla a {{alt}} m",
+      "takeoff": "Arma e decolla a {{alt}}",
       "mission": "Arma e avvia missione"
     },
     "buttonTip": "Il veicolo è disarmato: un solo scorrimento lo arma prima, con i suoi controlli di armamento in vista",

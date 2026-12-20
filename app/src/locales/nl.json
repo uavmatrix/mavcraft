@@ -19,9 +19,9 @@
     "rtl": "Terugkeren naar start",
     "startMission": "Missie starten",
     "missionStarted": "Missie gestart",
-    "takeoff": "Opstijgen {{alt}} m",
+    "takeoff": "Opstijgen {{alt}}",
     "takeoffAlt": "Opstijghoogte",
-    "takingOff": "Opstijgen naar {{alt}} m",
+    "takingOff": "Opstijgen naar {{alt}}",
     "slideArm": "Schuif om te scherpzetten",
     "slideDisarm": "Schuif om te ontwapenen",
     "releaseArm": "Laat los om te scherpzetten",
@@ -3121,7 +3121,7 @@
       "auto": "Auto",
       "fit": "Formaat aanpassen aan knoppen",
       "mode": "Modus",
-      "alt": "Hoogte (m)",
+      "alt": "Hoogte ({{unit}})",
       "channel": "Uitgang",
       "pwm": "PWM (µs)",
       "relay": "Relais",
@@ -3162,7 +3162,7 @@
       "short": {
         "servo": "Servo {{n}}",
         "relay": "Relais {{n}}",
-        "takeoff": "Opstijgen {{alt}} m",
+        "takeoff": "Opstijgen {{alt}}",
         "speed": "Snelheid {{speed}}"
       },
       "desc": {
@@ -3170,7 +3170,7 @@
         "land": "Landt het voertuig",
         "hold": "Schakelt naar {{mode}}",
         "mission": "Start de missie die op het voertuig staat",
-        "takeoff": "Stijgt op naar {{alt}} m",
+        "takeoff": "Stijgt op naar {{alt}}",
         "arm": "Armt de motoren",
         "disarm": "Stopt de motoren",
         "mode": "Schakelt naar {{mode}}",
@@ -5101,8 +5101,8 @@
       "ok": "Ontwapenen"
     },
     "takeoff": {
-      "title": "Opstijgen naar {{alt}} m?",
-      "body": "Het voertuig klimt tot {{alt}} m boven start.",
+      "title": "Opstijgen naar {{alt}}?",
+      "body": "Het voertuig klimt tot {{alt}} boven start.",
       "ok": "Opstijgen"
     },
     "mission": {
@@ -6279,13 +6279,13 @@
   "armFirst": {
     "title": "Eerst activeren nodig",
     "body": {
-      "takeoffMode": "{{mode}} doet niets terwijl {{name}} niet gearmd is. Activeer het en stijg in één schuif op naar {{alt}} m.",
-      "takeoff": "{{name}} is niet gearmd, dus een start doet niets. Activeer het en stijg in één schuif op naar {{alt}} m.",
+      "takeoffMode": "{{mode}} doet niets terwijl {{name}} niet gearmd is. Activeer het en stijg in één schuif op naar {{alt}}.",
+      "takeoff": "{{name}} is niet gearmd, dus een start doet niets. Activeer het en stijg in één schuif op naar {{alt}}.",
       "missionMode": "{{name}} staat op de grond in {{mode}} tot het gearmd is. Activeer het en start de missie in één schuif.",
       "mission": "{{name}} is niet gearmd, dus de missie start niet. Activeer het en start de missie in één schuif."
     },
     "slide": {
-      "takeoff": "Schuif om te activeren en op te stijgen naar {{alt}} m",
+      "takeoff": "Schuif om te activeren en op te stijgen naar {{alt}}",
       "mission": "Schuif om te activeren en de missie te starten"
     },
     "release": "Loslaten om te activeren",
@@ -6325,13 +6325,13 @@
       "warnings_other": "Geen falende activeringscontroles, {{count}} waarschuwingen"
     },
     "done": {
-      "takeoff": "Gearmd, stijgt op naar {{alt}} m",
+      "takeoff": "Gearmd, stijgt op naar {{alt}}",
       "mission": "Gearmd, missie gestart"
     },
     "disarmedMode": "{{mode}} geselecteerd, maar het voertuig is niet gearmd: er gebeurt niets tot het gearmd is.",
     "disarmedModeFleet": "{{name}} staat in {{mode}} maar is niet gearmd: er gebeurt niets tot het gearmd is.",
     "button": {
-      "takeoff": "Activeren en opstijgen naar {{alt}} m",
+      "takeoff": "Activeren en opstijgen naar {{alt}}",
       "mission": "Activeren en missie starten"
     },
     "buttonTip": "Het voertuig is niet gearmd: één schuif activeert het eerst, met de activeringscontroles in beeld",

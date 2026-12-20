@@ -51,6 +51,7 @@
   "hold": {
     "readOnly": "読み取り専用",
     "calibration": "キャリブレーション",
+    "learned": "学習値",
     "volatile": "カウンター"
   }
 }

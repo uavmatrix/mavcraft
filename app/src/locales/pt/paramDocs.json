@@ -54,6 +54,7 @@
   "hold": {
     "readOnly": "somente leitura",
     "calibration": "calibração",
+    "learned": "aprendido",
     "volatile": "contador"
   }
 }

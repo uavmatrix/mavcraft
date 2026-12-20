@@ -1,6 +1,8 @@
 {
   "camera": "מצלמה {{n}}",
   "udpPort": "UDP {{port}}",
+  "rtsp": "RTSP {{path}}",
+  "mjpeg": "MJPEG {{path}}",
   "menu": "שם וכלי טיס",
   "name": "שם הזרם",
   "namePlaceholder": "למשל מצלמת בטן",

@@ -1,6 +1,8 @@
 {
   "camera": "Cámara {{n}}",
   "udpPort": "UDP {{port}}",
+  "rtsp": "RTSP {{path}}",
+  "mjpeg": "MJPEG {{path}}",
   "menu": "Nombre y vehículo",
   "name": "Nombre del flujo",
   "namePlaceholder": "p. ej. Cámara ventral",

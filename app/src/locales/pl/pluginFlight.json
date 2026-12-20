@@ -8,6 +8,11 @@
   "sim": "Sym",
   "real": "Prawdziwy",
   "realRefused": "Wtyczki nie mogą sterować prawdziwymi dronami w tej wersji.",
+  "simTitle": "Potwierdzony symulator: możesz pozwolić tej wtyczce nim latać.",
+  "demo": "Demo",
+  "demoRefused": "Drony demo nie są potwierdzonymi symulatorami, więc wtyczki nie mogą nimi latać.",
+  "checking": "Sprawdzanie…",
+  "checkingTitle": "Sprawdzanie, czy ten dron jest symulatorem. Wtyczki mogą latać tylko potwierdzonymi symulatorami.",
   "levelFor": "Co ta wtyczka może robić z {{name}}",
   "level": {
     "read": "Nie (tylko widzi)",

@@ -136,14 +136,16 @@ export function setVideoVehicle(url: string, sysid: number | null) {
 }
 
 /**
- * A stream as people read it: "DF3 · Camera 1", "DF1 · UDP 5600", "Belly cam".
+ * A stream as people read it: "DF3 · Camera 1", "DF1 · UDP 5600", "DF1 · RTSP cam", "Belly cam".
  * Null when there is nothing better than its URL.
  */
 export function videoTitle(url: string): string | null {
   const owner = videoOwner(url);
   const cam = cameraName(url);
   if (owner) {
-    const extra = cam ?? udpPort(url);
+    // Without a camera name, the stream's port or path: several RTSP streams
+    // of one vehicle must not all read just "DF1".
+    const extra = cam ?? streamPart(url);
     return extra ? `${owner.name} · ${extra}` : owner.name;
   }
   return cam;
@@ -153,6 +155,29 @@ export function videoTitle(url: string): string | null {
 function udpPort(url: string): string | null {
   const p = /^(?:udp|rtp):\/\/[^/?#]*?:(\d+)/i.exec(url)?.[1];
   return p ? i18n.t("videoName.udpPort", { port: p }) : null;
+}
+
+/**
+ * What tells a stream apart from the vehicle's other streams when it has no
+ * camera name: its UDP port ("UDP 5600"), or for RTSP and MJPEG the end of its
+ * path ("RTSP cam", "MJPEG video"), else its host and port.
+ */
+export function streamPart(url: string): string | null {
+  const udp = udpPort(url);
+  if (udp) return udp;
+  const m = /^(rtsps?|https?):\/\/(?:[^@/?#]*@)?([^/?#]*)([^?#]*)/i.exec(url);
+  if (!m) return null;
+  const seg = m[3].split("/").filter(Boolean).pop();
+  let path = m[2];
+  if (seg) {
+    try {
+      path = decodeURIComponent(seg);
+    } catch {
+      path = seg;
+    }
+  }
+  if (!path) return null;
+  return i18n.t(/^rtsp/i.test(m[1]) ? "videoName.rtsp" : "videoName.mjpeg", { path });
 }
 
 /** Two or more vehicles: then names on the HUD and videos tell them apart. */

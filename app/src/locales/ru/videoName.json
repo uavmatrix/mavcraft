@@ -1,6 +1,8 @@
 {
   "camera": "Камера {{n}}",
   "udpPort": "UDP {{port}}",
+  "rtsp": "RTSP {{path}}",
+  "mjpeg": "MJPEG {{path}}",
   "menu": "Название и аппарат",
   "name": "Название потока",
   "namePlaceholder": "например: Камера под брюхом",

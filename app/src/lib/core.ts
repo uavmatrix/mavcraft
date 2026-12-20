@@ -1192,6 +1192,8 @@ export interface FleetVehicle {
   link: string;
   /** A built-in simulator (its link is pinned to it). */
   sim?: boolean;
+  /** On one of the app's own simulator links (built-in simulator or demo mode): not a real drone. */
+  on_sim_link?: boolean;
   health: LinkHealth;
   /** Heard only over a high latency (satellite) link now. */
   high_latency: boolean;

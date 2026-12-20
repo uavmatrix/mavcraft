@@ -51,6 +51,7 @@
   "hold": {
     "readOnly": "basahin lang",
     "calibration": "calibration",
+    "learned": "natutunan",
     "volatile": "counter"
   }
 }

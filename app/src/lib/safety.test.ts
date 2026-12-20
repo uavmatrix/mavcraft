@@ -112,3 +112,16 @@ describe("view only", () => {
     }
   });
 });
+
+describe("takeoff question", () => {
+  it("names the height in the user's altitude unit", async () => {
+    const { useUnits, UNIT_PRESETS } = await import("./units");
+    useUnits.setState(UNIT_PRESETS.imperial);
+    try {
+      expect(askFor({ kind: "takeoff", alt: 30 }, false)?.vars).toEqual({ alt: "98 ft" });
+    } finally {
+      useUnits.setState(UNIT_PRESETS.metric);
+    }
+    expect(askFor({ kind: "takeoff", alt: 30 }, false)?.vars).toEqual({ alt: "30 m" });
+  });
+});

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { UNIT_PRESETS, fixed, signedFixed, fmtDist, fmtNum, fromDisplay, presetOf, toDisplay, unitOf } from "./units";
+import { UNIT_PRESETS, fixed, signedFixed, fmtAlt, fmtDist, fmtNum, fromDisplay, presetOf, toDisplay, unitOf } from "./units";
 
 const M = UNIT_PRESETS.metric;
 const I = UNIT_PRESETS.imperial;
@@ -46,5 +46,17 @@ describe("units", () => {
   it("names the matching preset", () => {
     expect(presetOf(A)).toBe("aviation");
     expect(presetOf({ ...M, speed: "kn" })).toBeNull();
+  });
+});
+
+describe("fmtAlt", () => {
+  it("shows a height in the chosen unit, whole from 10 up", () => {
+    expect(fmtAlt(30, M)).toBe("30 m");
+    expect(fmtAlt(30, I)).toBe("98 ft");
+    expect(fmtAlt(30, A)).toBe("98 ft");
+    expect(fmtAlt(2.5, M)).toBe("2.5 m");
+    expect(fmtAlt(2, M)).toBe("2 m");
+    expect(fmtAlt(1, I)).toBe("3.3 ft");
+    expect(fmtAlt(NaN, M)).toBe("—");
   });
 });

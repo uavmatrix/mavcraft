@@ -8,6 +8,11 @@
   "sim": "Sim",
   "real": "Nyata",
   "realRefused": "Plugin tidak dapat mengendalikan drone nyata di versi ini.",
+  "simTitle": "Simulator yang terbukti: Anda dapat mengizinkan plugin ini menerbangkannya.",
+  "demo": "Demo",
+  "demoRefused": "Drone demo bukan simulator yang terbukti, jadi plugin tidak dapat menerbangkannya.",
+  "checking": "Memeriksa…",
+  "checkingTitle": "Memeriksa apakah drone ini simulator. Plugin hanya dapat menerbangkan simulator yang terbukti.",
   "levelFor": "Apa yang boleh dilakukan plugin ini dengan {{name}}",
   "level": {
     "read": "Tidak (hanya melihat)",

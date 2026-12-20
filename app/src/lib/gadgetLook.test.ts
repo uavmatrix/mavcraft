@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boxAttrs, boxStyle, btnSizes, cleanBtnSize, ownSizeStyle, packRows, btnStyle, cleanLook, fgAt, flightBtnH, flightRowH, hasBtnLook, labelColor, labelScale, lookForAll, panelFixedSize, panelTitleH, partScale, valueScale } from "./gadgetLook";
+import { boxAttrs, boxStyle, btnSizes, cleanBtnSize, ownSizeStyle, packRows, btnStyle, cleanLook, fgAt, fitPatch, flightBtnH, flightRowH, hasBtnLook, labelColor, labelScale, lookForAll, panelFixedSize, panelTitleH, partScale, valueScale } from "./gadgetLook";
 import type { GadgetCfg } from "./store";
 
 describe("gadget look", () => {
@@ -149,5 +149,22 @@ describe("one button's own size", () => {
     // The tallest own button sets the row's height.
     expect(flightRowH(undefined, 60)).toBe(70);
     expect(flightRowH(undefined, 10)).toBe(36);
+  });
+});
+
+describe("fitPatch", () => {
+  it("keeps the panel's own size while fitted and gives it back on reset", () => {
+    // Button height set: the height fits, the old one is kept aside.
+    const fitted = fitPatch({ w: 300, h: 124 }, { w: null, h: 60 });
+    expect(fitted).toEqual({ h: 60, fitFrom: { h: 124 } });
+    const cfg = { w: 300, h: 60, fitFrom: { h: 124 } };
+    expect(fitPatch(cfg, { w: null, h: 60 })).toBeNull();
+    // Width resized by hand while fitted: kept; height given back after Reset.
+    expect(fitPatch({ ...cfg, w: 340 }, null)).toEqual({ h: 124, fitFrom: undefined });
+    expect(fitPatch({ w: 300, h: 124 }, null)).toBeNull();
+  });
+  it("fits and gives back each side on its own", () => {
+    expect(fitPatch({ w: 300, h: 124 }, { w: 200, h: 60 })).toEqual({ w: 200, h: 60, fitFrom: { w: 300, h: 124 } });
+    expect(fitPatch({ w: 200, h: 60, fitFrom: { w: 300, h: 124 } }, { w: null, h: 60 })).toEqual({ w: 300, fitFrom: { h: 124 } });
   });
 });

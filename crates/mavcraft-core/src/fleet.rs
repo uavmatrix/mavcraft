@@ -373,6 +373,10 @@ pub struct FleetVehicle {
     pub link: String,
     /// A built-in simulator: its link is pinned to it (`Gcs::pin_link`).
     pub sim: bool,
+    /// Heard on one of the app's own simulator links: a pinned one, or
+    /// one the demo marked (`Gcs::mark_sim_link`). What decides whether
+    /// an unverified plugin may run (no real drone connected).
+    pub on_sim_link: bool,
     pub health: LinkHealth,
     /// Heard only over a high latency (satellite) link now.
     pub high_latency: bool,
@@ -1444,6 +1448,7 @@ impl Gcs {
         let named_age = self.latest_max_age();
         let mut f = self.inner.fleet.lock().unwrap();
         let pinned = f.pinned.clone();
+        let sim_links = f.sim_links.clone();
         f.vehicles
             .iter_mut()
             .map(|(sys, e)| {
@@ -1462,6 +1467,8 @@ impl Gcs {
                     active: *sys == active,
                     link: e.link_url.clone(),
                     sim: pinned.get(&e.link_url) == Some(sys),
+                    on_sim_link: pinned.contains_key(&e.link_url)
+                        || sim_links.contains(&e.link_url),
                     health: e.health,
                     age_ms: e.route_age().as_millis() as u64,
                     high_latency: e.on_hl(),

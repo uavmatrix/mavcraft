@@ -54,6 +54,7 @@
   "hold": {
     "readOnly": "לקריאה בלבד",
     "calibration": "כיול",
+    "learned": "נלמד",
     "volatile": "מונה"
   }
 }

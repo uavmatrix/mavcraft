@@ -8,6 +8,11 @@
   "sim": "Sim",
   "real": "Totoo",
   "realRefused": "Hindi makokontrol ng mga plugin ang totoong drone sa bersyong ito.",
+  "simTitle": "Napatunayang simulator: maaari mong hayaang paliparin ito ng plugin na ito.",
+  "demo": "Demo",
+  "demoRefused": "Hindi napatunayang simulator ang mga demo drone, kaya hindi sila mapapalipad ng mga plugin.",
+  "checking": "Sinusuri…",
+  "checkingTitle": "Sinusuri kung simulator ang drone na ito. Mga napatunayang simulator lang ang mapapalipad ng mga plugin.",
   "levelFor": "Ano ang puwedeng gawin ng plugin na ito sa {{name}}",
   "level": {
     "read": "Hindi (tingin lang)",

@@ -241,6 +241,33 @@ export function panelFixedSize(l: GadgetLook | undefined, cols: number, rows: nu
   };
 }
 
+/**
+ * What to store for a control panel against its fitted size (`fixed`, from
+ * set button sizes): the fitted width/height, keeping the panel's own size in
+ * `fitFrom` the first time a side is fitted and giving it back once that side
+ * no longer is (Reset, or the size cleared). Null when nothing changes.
+ */
+export function fitPatch(
+  cfg: { w: number; h: number; fitFrom?: { w?: number; h?: number } },
+  fixed: { w: number | null; h: number | null } | null,
+): { w?: number; h?: number; fitFrom?: { w?: number; h?: number } } | null {
+  const from: { w?: number; h?: number } = { ...cfg.fitFrom };
+  const out: { w?: number; h?: number; fitFrom?: { w?: number; h?: number } } = {};
+  for (const k of ["w", "h"] as const) {
+    const f = fixed?.[k] ?? null;
+    if (f !== null) {
+      if (from[k] === undefined) from[k] = cfg[k];
+      if (cfg[k] !== f) out[k] = f;
+    } else if (from[k] !== undefined) {
+      if (cfg[k] !== from[k]) out[k] = from[k];
+      delete from[k];
+    }
+  }
+  const was = cfg.fitFrom ?? {};
+  if (from.w !== was.w || from.h !== was.h) out.fitFrom = from.w === undefined && from.h === undefined ? undefined : from;
+  return Object.keys(out).length ? out : null;
+}
+
 /** Height a control panel's heading takes, grown with Title size and All text (its text is zoomed). */
 export const panelTitleH = (l: GadgetLook | undefined, title: boolean) => (title ? 18 * partScale(l, "titleScale") : 0);
 
