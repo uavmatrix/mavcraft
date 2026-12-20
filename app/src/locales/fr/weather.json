@@ -138,5 +138,9 @@
   "minutesAgo": "{{time}} (−{{m}} min)",
   "scale": "Vitesse du vent",
   "windFailed": "Pas de données de vent",
-  "hideBar": "Masquer la barre météo (le tiroir Carte la rétablit)"
+  "hideBar": "Masquer la barre météo (le tiroir Carte la rétablit)",
+  "error": {
+    "offline": "pas de connexion Internet",
+    "busy": "le service météo est saturé, réessayez dans une minute"
+  }
 }

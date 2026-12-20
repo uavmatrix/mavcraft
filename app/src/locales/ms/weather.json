@@ -134,5 +134,9 @@
   "minutesAgo": "{{time}} (−{{m}} min)",
   "scale": "Kelajuan angin",
   "windFailed": "Tiada data angin",
-  "hideBar": "Sembunyikan bar cuaca (laci Peta akan memunculkannya semula)"
+  "hideBar": "Sembunyikan bar cuaca (laci Peta akan memunculkannya semula)",
+  "error": {
+    "offline": "tiada sambungan internet",
+    "busy": "perkhidmatan cuaca sibuk, cuba lagi dalam seminit"
+  }
 }

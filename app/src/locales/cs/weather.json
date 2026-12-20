@@ -140,5 +140,9 @@
   "minutesAgo": "{{time}} (−{{m}} min)",
   "scale": "Rychlost větru",
   "windFailed": "Žádná data o větru",
-  "hideBar": "Skrýt lištu počasí (panel Mapa ji vrátí)"
+  "hideBar": "Skrýt lištu počasí (panel Mapa ji vrátí)",
+  "error": {
+    "offline": "žádné připojení k internetu",
+    "busy": "služba počasí je přetížená, zkuste to za minutu"
+  }
 }

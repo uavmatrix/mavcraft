@@ -136,5 +136,9 @@
   "minutesAgo": "{{time}} (−{{m}} min)",
   "scale": "Vindhastighed",
   "windFailed": "Ingen vinddata",
-  "hideBar": "Skjul vejrlinjen (kortpanelet henter den igen)"
+  "hideBar": "Skjul vejrlinjen (kortpanelet henter den igen)",
+  "error": {
+    "offline": "ingen internetforbindelse",
+    "busy": "vejrtjenesten er optaget, prøv igen om et minut"
+  }
 }

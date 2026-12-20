@@ -136,5 +136,9 @@
   "minutesAgo": "{{time}} (−{{m}} min)",
   "scale": "Windsnelheid",
   "windFailed": "Geen winddata",
-  "hideBar": "Weerbalk verbergen (het Kaartpaneel brengt hem terug)"
+  "hideBar": "Weerbalk verbergen (het Kaartpaneel brengt hem terug)",
+  "error": {
+    "offline": "geen internetverbinding",
+    "busy": "de weerdienst is druk, probeer het over een minuut opnieuw"
+  }
 }

@@ -140,5 +140,9 @@
   "minutesAgo": "{{time}} (−{{m}} min)",
   "scale": "Prędkość wiatru",
   "windFailed": "Brak danych o wietrze",
-  "hideBar": "Ukryj pasek pogody (szuflada Mapy przywróci go)"
+  "hideBar": "Ukryj pasek pogody (szuflada Mapy przywróci go)",
+  "error": {
+    "offline": "brak połączenia z internetem",
+    "busy": "serwis pogodowy jest przeciążony, spróbuj ponownie za minutę"
+  }
 }

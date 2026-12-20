@@ -136,5 +136,9 @@
   "minutesAgo": "{{time}} (−{{m}} min)",
   "scale": "Windgeschwindigkeit",
   "windFailed": "Keine Winddaten",
-  "hideBar": "Wetterleiste ausblenden (das Kartenmenü blendet sie wieder ein)"
+  "hideBar": "Wetterleiste ausblenden (das Kartenmenü blendet sie wieder ein)",
+  "error": {
+    "offline": "keine Internetverbindung",
+    "busy": "der Wetterdienst ist ausgelastet, in einer Minute erneut versuchen"
+  }
 }

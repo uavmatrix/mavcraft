@@ -136,5 +136,9 @@
   "minutesAgo": "{{time}} (−{{m}} min)",
   "scale": "Vindhastighet",
   "windFailed": "Inga vinddata",
-  "hideBar": "Dölj vädermätaren (kartlådan visar den igen)"
+  "hideBar": "Dölj vädermätaren (kartlådan visar den igen)",
+  "error": {
+    "offline": "ingen internetanslutning",
+    "busy": "vädertjänsten är upptagen, försök igen om en minut"
+  }
 }

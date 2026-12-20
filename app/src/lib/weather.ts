@@ -5,10 +5,26 @@
 import { definePrefs } from "./prefs";
 
 /** Heights the core has winds for: metres above the ground, then pressure levels. */
-export const LEVELS = ["10m", "80m", "120m", "180m", "925hPa", "850hPa", "700hPa"] as const;
+export const LEVELS = [
+  "10m",
+  "80m",
+  "120m",
+  "180m",
+  "925hPa",
+  "850hPa",
+  "700hPa",
+] as const;
 export type Level = (typeof LEVELS)[number];
 /** Typical height of each level above the ground, m (pressure levels vary with the weather). */
-export const LEVEL_HEIGHT: Record<Level, number> = { "10m": 10, "80m": 80, "120m": 120, "180m": 180, "925hPa": 760, "850hPa": 1500, "700hPa": 3000 };
+export const LEVEL_HEIGHT: Record<Level, number> = {
+  "10m": 10,
+  "80m": 80,
+  "120m": 120,
+  "180m": 180,
+  "925hPa": 760,
+  "850hPa": 1500,
+  "700hPa": 3000,
+};
 
 export type RadarSource = "rainviewer" | "nexrad" | "custom";
 export type WindStyle = "particles" | "arrows";
@@ -75,7 +91,10 @@ export const WEATHER_DEFAULTS: WeatherPrefs = {
   aloftCheckM: 120,
 };
 
-export const useWeatherPrefs = definePrefs<WeatherPrefs>("weather", WEATHER_DEFAULTS);
+export const useWeatherPrefs = definePrefs<WeatherPrefs>(
+  "weather",
+  WEATHER_DEFAULTS,
+);
 
 // ---------------------------------------------------------------- core types
 
@@ -151,27 +170,56 @@ export interface RadarFrame {
   url: string;
 }
 
+// ---------------------------------------------------------------- errors
+
+/**
+ * A known kind of failure in the core's weather error text, so the card can
+ * say it in the user's language: no connection to the service, or the
+ * service asking to slow down. Null: show the core's text as it is.
+ */
+export function weatherErrorKind(
+  raw: string | null | undefined,
+): "offline" | "busy" | null {
+  if (!raw) return null;
+  if (raw.startsWith("offline:")) return "offline";
+  if (raw.includes("HTTP 429")) return "busy";
+  return null;
+}
+
 // ---------------------------------------------------------------- radar sources
 
 /** Iowa Environmental Mesonet's US NEXRAD mosaic: public domain, every 5 minutes, the last 50. */
-const NEXRAD = "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913{m}/{z}/{x}/{y}.png";
+const NEXRAD =
+  "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913{m}/{z}/{x}/{y}.png";
 
 /** The US mosaic as frames, oldest first, for `now` (ms). */
 export function nexradFrames(now: number): RadarFrame[] {
   const base = Math.floor(now / 300_000) * 300;
   // The mosaic names are relative ("50 min ago"), so each refresh gets new
   // URLs: the maps then load new tiles instead of keeping the old images.
-  return [50, 45, 40, 35, 30, 25, 20, 15, 10, 5, 0].map((m) => ({ t: base - m * 60, url: `${NEXRAD.replace("{m}", m ? `-m${String(m).padStart(2, "0")}m` : "")}?t=${base}` }));
+  return [50, 45, 40, 35, 30, 25, 20, 15, 10, 5, 0].map((m) => ({
+    t: base - m * 60,
+    url: `${NEXRAD.replace("{m}", m ? `-m${String(m).padStart(2, "0")}m` : "")}?t=${base}`,
+  }));
 }
 
 /** A user's tile URL is used only when it is https and has {z}, {x} and {y}. */
 export function validTileUrl(u: string): boolean {
   // https, or plain http from a tile server on this computer.
-  return /^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)[:/])[^\s]+$/.test(u) && u.includes("{z}") && u.includes("{x}") && u.includes("{y}");
+  return (
+    /^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)[:/])[^\s]+$/.test(u) &&
+    u.includes("{z}") &&
+    u.includes("{x}") &&
+    u.includes("{y}")
+  );
 }
 
 /** The deepest zoom each source has tiles for (the map scales them up beyond it). */
-export const RADAR_MAX_ZOOM: Record<RadarSource, number> = { rainviewer: 7, nexrad: 12, custom: 18 };
+export const RADAR_MAX_ZOOM: Record<RadarSource, number> = {
+  rainviewer: 7,
+  nexrad: 12,
+  custom: 18,
+};
 
 // ---------------------------------------------------------------- wind
 
@@ -197,7 +245,12 @@ export function hourIndex(times: number[], t: number): number {
  * The wind at a point, bilinear between grid points and linear between hours,
  * or null outside the grid. `h` is a fractional hour index.
  */
-export function sampleWind(g: WindGrid, lat: number, lon: number, h: number): [number, number] | null {
+export function sampleWind(
+  g: WindGrid,
+  lat: number,
+  lon: number,
+  h: number,
+): [number, number] | null {
   const [s, w, n, e] = g.bbox;
   if (lat < s || lat > n || lon < w || lon > e || !g.u.length) return null;
   const fx = g.cols > 1 ? ((lon - w) / (e - w)) * (g.cols - 1) : 0;
@@ -215,7 +268,10 @@ export function sampleWind(g: WindGrid, lat: number, lon: number, h: number): [n
   const at = (arr: number[][], hh: number) => {
     const a = arr[hh];
     const p = (x: number, y: number) => a[y * g.cols + x] ?? 0;
-    return (p(x0, y0) * (1 - tx) + p(x1, y0) * tx) * (1 - ty) + (p(x0, y1) * (1 - tx) + p(x1, y1) * tx) * ty;
+    return (
+      (p(x0, y0) * (1 - tx) + p(x1, y0) * tx) * (1 - ty) +
+      (p(x0, y1) * (1 - tx) + p(x1, y1) * tx) * ty
+    );
   };
   const u = at(g.u, h0) * (1 - th) + at(g.u, h1) * th;
   const v = at(g.v, h0) * (1 - th) + at(g.v, h1) * th;
@@ -232,7 +288,8 @@ export const WIND_STOPS: [number, string][] = [
   [25, "#d946ef"],
 ];
 
-const hex = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+const hex = (c: string) =>
+  [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
 
 /** The colour for a wind speed (m/s), blended between the stops. */
 export function windColor(ms: number): string {
@@ -255,17 +312,26 @@ export function windColor(ms: number): string {
  * sea level (standard atmosphere heights), so they go by the altitude MSL
  * when it is known.
  */
-export function autoLevel(heightAgl: number | null | undefined, altMsl?: number | null): Level {
-  const h = Number.isFinite(heightAgl ?? NaN) ? Math.max(0, heightAgl as number) : 0;
+export function autoLevel(
+  heightAgl: number | null | undefined,
+  altMsl?: number | null,
+): Level {
+  const h = Number.isFinite(heightAgl ?? NaN)
+    ? Math.max(0, heightAgl as number)
+    : 0;
   const msl = Number.isFinite(altMsl ?? NaN) ? (altMsl as number) : h;
-  const off = (l: Level) => Math.abs(LEVEL_HEIGHT[l] - (l.endsWith("hPa") ? msl : h));
+  const off = (l: Level) =>
+    Math.abs(LEVEL_HEIGHT[l] - (l.endsWith("hPa") ? msl : h));
   let best: Level = "10m";
   for (const l of LEVELS) if (off(l) < off(best)) best = l;
   return best;
 }
 
 /** Particles (or arrows) for each density. */
-export const DENSITY: Record<Density, { particles: number; grid: number; arrowPx: number }> = {
+export const DENSITY: Record<
+  Density,
+  { particles: number; grid: number; arrowPx: number }
+> = {
   low: { particles: 350, grid: 4, arrowPx: 110 },
   medium: { particles: 800, grid: 6, arrowPx: 80 },
   high: { particles: 1600, grid: 8, arrowPx: 56 },
@@ -284,18 +350,39 @@ export interface Check {
   limit?: number;
 }
 
-const worse = (a: Verdict, b: Verdict): Verdict => (a === "nogo" || b === "nogo" ? "nogo" : a === "caution" || b === "caution" ? "caution" : "go");
+const worse = (a: Verdict, b: Verdict): Verdict =>
+  a === "nogo" || b === "nogo"
+    ? "nogo"
+    : a === "caution" || b === "caution"
+      ? "caution"
+      : "go";
 
 /** The strongest wind aloft at or below `maxM` above the ground at hour `i`, m/s. */
-export function aloftMax(a: Aloft | null, i: number, maxM: number): { speed: number; level: Level } | null {
+export function aloftMax(
+  a: Aloft | null,
+  i: number,
+  maxM: number,
+): { speed: number; level: Level } | null {
   if (!a || maxM <= 0) return null;
   let best: { speed: number; level: Level } | null = null;
   for (const l of a.levels) {
     const ht = l.height[i];
-    const agl = ht === null || ht === undefined ? null : l.agl ? ht : ht - (a.elevation ?? 0);
+    const agl =
+      ht === null || ht === undefined
+        ? null
+        : l.agl
+          ? ht
+          : ht - (a.elevation ?? 0);
     const sp = l.speed[i];
     // A pressure surface under the ground there has no wind to fly in.
-    if (agl === null || sp === null || sp === undefined || agl <= 0 || agl > maxM) continue;
+    if (
+      agl === null ||
+      sp === null ||
+      sp === undefined ||
+      agl <= 0 ||
+      agl > maxM
+    )
+      continue;
     if (!best || sp > best.speed) best = { speed: sp, level: l.level };
   }
   return best;
@@ -305,42 +392,92 @@ export function aloftMax(a: Aloft | null, i: number, maxM: number): { speed: num
 export function aloftIndex(a: Aloft | null, t: number): number {
   if (!a || !a.times.length) return 0;
   let best = 0;
-  for (let i = 1; i < a.times.length; i++) if (Math.abs(a.times[i] - t) < Math.abs(a.times[best] - t)) best = i;
+  for (let i = 1; i < a.times.length; i++)
+    if (Math.abs(a.times[i] - t) < Math.abs(a.times[best] - t)) best = i;
   return best;
 }
 
 /** The Kp of the 3-hour slot that holds `t` (unix s), else the current one. */
 export function kpAt(kp: Kp, t: number): number {
-  for (const [start, v] of kp.series) if (t >= start && t < start + 3 * 3600) return v;
+  for (const [start, v] of kp.series)
+    if (t >= start && t < start + 3 * 3600) return v;
   return kp.now;
 }
 
 /** Go / caution / no-go for one hour, with the reasons, against the user's limits. */
-export function assess(h: Hour, p: WeatherPrefs, aloft: Aloft | null = null, kp: Kp | null = null): { verdict: Verdict; checks: Check[] } {
+export function assess(
+  h: Hour,
+  p: WeatherPrefs,
+  aloft: Aloft | null = null,
+  kp: Kp | null = null,
+): { verdict: Verdict; checks: Check[] } {
   const checks: Check[] = [];
-  const over = (why: string, v: number | null, limit: number, cautionAt = 0.8) => {
+  const over = (
+    why: string,
+    v: number | null,
+    limit: number,
+    cautionAt = 0.8,
+  ) => {
     if (v === null || !Number.isFinite(v)) return;
     if (v > limit) checks.push({ why, level: "nogo", value: v, limit });
-    else if (v > limit * cautionAt) checks.push({ why, level: "caution", value: v, limit });
+    else if (v > limit * cautionAt)
+      checks.push({ why, level: "caution", value: v, limit });
   };
   over("wind", h.wind, p.maxWind);
   over("gust", h.gust, p.maxGust);
   over("rain", h.rain, p.maxRain, 0.5);
-  if (h.thunder_prob !== null && h.thunder_prob > p.maxThunder) checks.push({ why: "thunder", level: "nogo", value: h.thunder_prob, limit: p.maxThunder });
-  else if (h.thunder_prob !== null && h.thunder_prob > p.maxThunder / 2) checks.push({ why: "thunder", level: "caution", value: h.thunder_prob, limit: p.maxThunder });
-  if (h.temp !== null && (h.temp < p.minTemp || h.temp > p.maxTemp)) checks.push({ why: h.temp < p.minTemp ? "cold" : "hot", level: "nogo", value: h.temp, limit: h.temp < p.minTemp ? p.minTemp : p.maxTemp });
+  if (h.thunder_prob !== null && h.thunder_prob > p.maxThunder)
+    checks.push({
+      why: "thunder",
+      level: "nogo",
+      value: h.thunder_prob,
+      limit: p.maxThunder,
+    });
+  else if (h.thunder_prob !== null && h.thunder_prob > p.maxThunder / 2)
+    checks.push({
+      why: "thunder",
+      level: "caution",
+      value: h.thunder_prob,
+      limit: p.maxThunder,
+    });
+  if (h.temp !== null && (h.temp < p.minTemp || h.temp > p.maxTemp))
+    checks.push({
+      why: h.temp < p.minTemp ? "cold" : "hot",
+      level: "nogo",
+      value: h.temp,
+      limit: h.temp < p.minTemp ? p.minTemp : p.maxTemp,
+    });
   // Ice on props: near freezing in cloud or fog.
-  if (h.temp !== null && h.temp <= 2 && h.temp >= -12 && ((h.fog ?? 0) > 20 || (h.humidity ?? 0) >= 95)) checks.push({ why: "icing", level: "caution" });
-  if ((h.fog ?? 0) > 30) checks.push({ why: "fog", level: "caution", value: h.fog ?? 0 });
+  if (
+    h.temp !== null &&
+    h.temp <= 2 &&
+    h.temp >= -12 &&
+    ((h.fog ?? 0) > 20 || (h.humidity ?? 0) >= 95)
+  )
+    checks.push({ why: "icing", level: "caution" });
+  if ((h.fog ?? 0) > 30)
+    checks.push({ why: "fog", level: "caution", value: h.fog ?? 0 });
   const up = aloftMax(aloft, aloftIndex(aloft, h.t), p.aloftCheckM);
-  if (up && up.speed > p.maxWind) checks.push({ why: "aloft", level: "caution", value: up.speed, limit: p.maxWind });
+  if (up && up.speed > p.maxWind)
+    checks.push({
+      why: "aloft",
+      level: "caution",
+      value: up.speed,
+      limit: p.maxWind,
+    });
   const k = kp ? kpAt(kp, h.t) : null;
-  if (k !== null && k >= p.maxKp) checks.push({ why: "kp", level: "caution", value: k, limit: p.maxKp });
+  if (k !== null && k >= p.maxKp)
+    checks.push({ why: "kp", level: "caution", value: k, limit: p.maxKp });
   // What could not be checked is never a pass: say so instead of "Go".
-  if (h.wind === null || h.gust === null) checks.push({ why: "noSurface", level: "caution" });
-  if (p.aloftCheckM > 0 && !aloft) checks.push({ why: "noAloft", level: "caution" });
+  if (h.wind === null || h.gust === null)
+    checks.push({ why: "noSurface", level: "caution" });
+  if (p.aloftCheckM > 0 && !aloft)
+    checks.push({ why: "noAloft", level: "caution" });
   if (!kp) checks.push({ why: "noKp", level: "caution" });
-  return { verdict: checks.reduce<Verdict>((a, c) => worse(a, c.level), "go"), checks };
+  return {
+    verdict: checks.reduce<Verdict>((a, c) => worse(a, c.level), "go"),
+    checks,
+  };
 }
 
 /** The hour of `hours` that holds `t` (unix s), or the first. */
@@ -351,4 +488,8 @@ export function hourAt(hours: Hour[], t: number): Hour | null {
   return best;
 }
 
-export const VERDICT_COLOR: Record<Verdict, string> = { go: "#22c55e", caution: "#f59e0b", nogo: "#ef4444" };
+export const VERDICT_COLOR: Record<Verdict, string> = {
+  go: "#22c55e",
+  caution: "#f59e0b",
+  nogo: "#ef4444",
+};

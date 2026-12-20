@@ -136,5 +136,9 @@
   "minutesAgo": "{{time}} (−{{m}} min)",
   "scale": "Wind speed",
   "windFailed": "No wind data",
-  "hideBar": "Hide the weather bar (the Map drawer brings it back)"
+  "hideBar": "Hide the weather bar (the Map drawer brings it back)",
+  "error": {
+    "offline": "no internet connection",
+    "busy": "the weather service is busy, try again in a minute"
+  }
 }
