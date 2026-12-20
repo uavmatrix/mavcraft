@@ -343,6 +343,6 @@ export function soundStatus(o: SoundInfo, code: string, detail?: string | null):
   if (code === "audio.none") return { ...o, available: false, detail };
   if (code === "audio.failed" || code === "audio.portBusy") return { ...o, failed: true, detail };
   // A busy sound port came free: sound can play after all.
-  if (code === "audio.listening") return { ...o, failed: false, detail: null };
+  if (code === "audio.listening") return o.failed ? { ...o, failed: false, detail: null } : o;
   return o;
 }

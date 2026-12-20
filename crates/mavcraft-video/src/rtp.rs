@@ -1014,19 +1014,33 @@ impl SoundBusy {
         now: tokio::time::Instant,
     ) -> (Option<VideoEvent>, Option<tokio::time::Instant>) {
         let Some(e) = err else {
-            // Free after all: the UI drops its "can't play".
-            let said = std::mem::take(self).said;
-            let ev = said.then_some(VideoEvent::Status {
+            // Listening: the UI drops a "can't play" it still shows, also one
+            // from before sound was turned off and on again.
+            *self = Self::default();
+            let ev = VideoEvent::Status {
                 code: "audio.listening",
                 detail: None,
-            });
-            return (ev, None);
+            };
+            return (Some(ev), None);
         };
+        let p = port.saturating_add(AUDIO_PORT_OFFSET);
+        if e.kind() != std::io::ErrorKind::AddrInUse {
+            // Trying again can't help (no such port, no permission): say so once.
+            *self = Self {
+                since: None,
+                said: true,
+            };
+            log::warn!("video: could not listen for sound on UDP {p}: {e}");
+            let ev = VideoEvent::Status {
+                code: "audio.failed",
+                detail: Some(format!("{p}: {e}")),
+            };
+            return (Some(ev), None);
+        }
         let since = *self.since.get_or_insert(now);
         let mut ev = None;
         if !self.said && now.duration_since(since) >= SOUND_BUSY_SAY {
             self.said = true;
-            let p = port.saturating_add(AUDIO_PORT_OFFSET);
             log::warn!("video: could not listen for sound on UDP {p}: {e}");
             ev = Some(VideoEvent::Status {
                 code: "audio.portBusy",
@@ -1046,9 +1060,12 @@ impl SoundBusy {
 /// to come free (the caller tries again, and other views opening their
 /// ports aren't held up meanwhile).
 async fn open_sound(host: &str, port: u16) -> std::io::Result<SoundPort> {
-    let p = port
-        .checked_add(AUDIO_PORT_OFFSET)
-        .ok_or_else(|| std::io::Error::other("no port above"))?;
+    let p = port.checked_add(AUDIO_PORT_OFFSET).ok_or_else(|| {
+        std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "no sound port above this video port",
+        )
+    })?;
     let h = hub_waiting(host, p, Duration::ZERO).await?;
     let rx = h.tx.subscribe();
     Ok(SoundPort {
@@ -1858,9 +1875,10 @@ mod tests {
             let (ev, again) = b.opened(Some(&e), 5600, t0);
             assert!(ev.is_none());
             assert_eq!(again, Some(t0 + SOUND_RETRY_SOON));
-            // Free again before it was said: nothing to take back.
+            // Free again before it was said: listening, no retry.
             let (ev, again) = b.opened(None, 5600, t0 + Duration::from_millis(500));
-            assert!(ev.is_none() && again.is_none());
+            assert!(matches!(ev, Some(VideoEvent::Status { code: "audio.listening", .. })));
+            assert!(again.is_none());
             // Busy past SOUND_BUSY_SAY: said once, then tried every SOUND_RETRY.
             let (ev, _) = b.opened(Some(&e), 5600, t0);
             assert!(ev.is_none());
@@ -1871,6 +1889,11 @@ mod tests {
             assert!(b.opened(Some(&e), 5600, t1 + SOUND_RETRY).0.is_none());
             let (ev, _) = b.opened(None, 5600, t1 + SOUND_RETRY * 2);
             assert!(matches!(ev, Some(VideoEvent::Status { code: "audio.listening", .. })));
+            // Not a busy port (no port above 65533): said once, never tried again.
+            let e = std::io::Error::from(std::io::ErrorKind::InvalidInput);
+            let (ev, again) = SoundBusy::default().opened(Some(&e), 65_534, t0);
+            assert!(matches!(ev, Some(VideoEvent::Status { code: "audio.failed", .. })));
+            assert!(again.is_none());
         });
     }
 

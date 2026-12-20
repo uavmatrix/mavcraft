@@ -36,6 +36,9 @@ describe("soundStatus", () => {
     expect(soundStatus(NO_SOUND_INFO, "audio.portBusy", "5602: in use")).toMatchObject({ failed: true });
     // The port came free later: no longer "can't play".
     expect(soundStatus(soundStatus(NO_SOUND_INFO, "audio.portBusy", "5602: in use"), "audio.listening")).toMatchObject({ failed: false, detail: null });
+    // Listening with nothing to clear changes nothing (an RTSP codec detail stays).
+    const ok = { available: true, state: "playing", detail: "opus" } as const;
+    expect(soundStatus(ok, "audio.listening")).toBe(ok);
     expect(soundStatus(NO_SOUND_INFO, "audio.other")).toBe(NO_SOUND_INFO);
   });
 });
