@@ -7,7 +7,7 @@
 import { pluginManifest, pluginName } from "../lib/plugins";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowRight, Check, Copy, ExternalLink, LayoutGrid, Eye, Loader2, Map as MapIcon, RotateCcw, Search, Send, ShieldCheck, SlidersHorizontal, Sparkles, Square, TriangleAlert, Settings2 } from "lucide-react";
+import { ArrowRight, Check, Copy, LayoutGrid, Eye, Loader2, Map as MapIcon, RotateCcw, Search, Send, ShieldCheck, SlidersHorizontal, Sparkles, Square, TriangleAlert, Settings2 } from "lucide-react";
 import { ask, clearChat, stopAsking, useChat, type ChatItem } from "../lib/ai/agent";
 import { addToFly, type AddResult, applySetting, openPage, openSetting, putInPlan, settingMark, showSettingRow, stageInParams, undoSetting, useApplied, useSettingMarks, type PutResult } from "../lib/ai/apply";
 import { fmtDuration } from "../lib/mission";
@@ -330,7 +330,7 @@ function ParamCard({ proposals }: { proposals: Extract<Proposal, { kind: "param"
           }}
           data-ai-stage
         >
-          {staged ? <Check size={12} /> : <ExternalLink size={12} />}
+          {staged ? <Check size={12} /> : <ArrowRight size={12} />}
           {staged ? t("ai.card.staged") : proposals.length > 1 ? t("ai.card.stageAll", { count: proposals.length }) : t("ai.card.stage")}
         </button>
         {!staged && (
@@ -386,7 +386,7 @@ function SettingCard({ p }: { p: Extract<Proposal, { kind: "setting" }> }) {
         )}
         {p.drawer && (
           <button className="btn btn-ghost h-7 px-2 text-xs ms-auto" onClick={() => showSettingRow(p)}>
-            <ExternalLink size={12} />
+            <ArrowRight size={12} />
             {t("ai.card.show")}
           </button>
         )}
@@ -399,7 +399,7 @@ function OpenCard({ p }: { p: Extract<Proposal, { kind: "open" }> }) {
   const { t } = useTranslation();
   return (
     <button className="self-start btn h-7 px-2 text-xs" onClick={() => openSetting(p)} data-ai-card="open">
-      <ExternalLink size={12} />
+      <ArrowRight size={12} />
       {t("ai.card.openDrawer", { drawer: p.plugin ? `${t("nav.plugins")} › ${pluginName(pluginManifest(p.plugin)) || p.plugin}` : t(`drawer.${p.drawer}`) })} › {p.label}
     </button>
   );
@@ -439,7 +439,7 @@ function PageCard({ p }: { p: Extract<Proposal, { kind: "page" }> }) {
   return (
     <div className="flex flex-col gap-0.5 self-start">
       <button className="btn h-7 px-2 text-xs" onClick={() => setBusy(!openPage(p))} data-ai-card="page">
-        <ExternalLink size={12} />
+        <ArrowRight size={12} />
         {t("ai.card.openPage", { where: p.where })}
       </button>
       {busy && <small className="text-[10.5px] text-warn">{t("ai.card.calRunning")}</small>}

@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { useShallow } from "zustand/react/shallow";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowLeftRight, CircleDot, ExternalLink, Eye, EyeOff, GripVertical, Map as MapIcon, Minus, Square, GripHorizontal } from "lucide-react";
+import { ArrowLeftRight, CircleDot, SquareArrowOutUpRight, Eye, EyeOff, GripVertical, Map as MapIcon, Minus, Square, GripHorizontal } from "lucide-react";
 import { SoundButton } from "../components/SoundButton";
 import { HudBox } from "../components/HudOverlay";
 import { FlyMap } from "../components/FlyMap";
@@ -202,7 +202,7 @@ export function FlyView() {
                 title={t("video.detachWithHud")}
                 onClick={() => void detachMainPanel()}
               >
-                <ExternalLink size={12} />
+                <SquareArrowOutUpRight size={12} />
               </button>
             ) : (
               (!videoOn || demoCam) && <HudPopOut />
@@ -407,7 +407,7 @@ function MapWindowButton() {
       aria-label={title}
       onClick={() => void (out ? attachMap() : detachMap())}
     >
-      {out ? <MapIcon size={14} /> : <ExternalLink size={14} />}
+      {out ? <MapIcon size={14} /> : <SquareArrowOutUpRight size={14} />}
     </button>
   );
 }
@@ -429,7 +429,7 @@ function HudPopOut() {
   if (isMobile) return null;
   return (
     <button className="btn h-6 w-6 p-0 bg-black/50 border-white/15 text-white" title={t("video.detachHud")} onClick={() => void detachHud()}>
-      <ExternalLink size={12} />
+      <SquareArrowOutUpRight size={12} />
     </button>
   );
 }

@@ -4,7 +4,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowRightLeft } from "lucide-react";
+import { PanelsTopLeft } from "lucide-react";
 import { MOVE_ICON, MOVE_KEY, type MoveTo } from "./GadgetMenu";
 
 export function MoveButton({
@@ -44,7 +44,7 @@ export function MoveButton({
   }, [at]);
   if (!moves.length) return null;
   const one = moves.length === 1 ? moves[0] : null;
-  const Icon = one ? MOVE_ICON[one.to] : ArrowRightLeft;
+  const Icon = one ? MOVE_ICON[one.to] : PanelsTopLeft;
   const label = one ? t(MOVE_KEY[one.to]) : (title ?? t("gadgetMove.title"));
   return (
     <>
