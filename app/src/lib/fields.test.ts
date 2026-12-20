@@ -1,6 +1,7 @@
 import type { TFunction } from "i18next";
 import { describe, expect, it } from "vitest";
-import { level } from "./fields";
+import { field, level, roundEnd } from "./fields";
+import { UNIT_PRESETS, useUnits } from "./units";
 
 const tt = ((k: string) => `T:${k}`) as unknown as TFunction;
 
@@ -66,5 +67,29 @@ describe("raw MAVLink fields", () => {
     expect(guessRange(-7)).toEqual({ min: -20, max: 20 });
     expect(guessRange(0)).toEqual({ min: 0, max: 100 });
     expect(guessRange(NaN)).toEqual({ min: 0, max: 100 });
+  });
+});
+
+describe("scale ends in other units", () => {
+  it("round out to a round number", () => {
+    expect(roundEnd(1968.5)).toBe(2000);
+    expect(roundEnd(-1968.5)).toBe(-2000);
+    expect(roundEnd(492.1)).toBe(500);
+    expect(roundEnd(77.75)).toBe(80);
+    expect(roundEnd(144)).toBe(150);
+    expect(roundEnd(100.0000001)).toBe(100);
+    expect(roundEnd(0)).toBe(0);
+  });
+
+  it("give a climb gauge in ft/min a ±2000 scale, and leave metric as set", () => {
+    useUnits.setState(UNIT_PRESETS.imperial);
+    try {
+      const f = field("climb");
+      expect([f.min, f.max, f.unit]).toEqual([-2000, 2000, "ft/min"]);
+      expect(field("alt_rel").max).toBe(500);
+    } finally {
+      useUnits.setState(UNIT_PRESETS.metric);
+    }
+    expect([field("climb").min, field("climb").max]).toEqual([-10, 10]);
   });
 });
