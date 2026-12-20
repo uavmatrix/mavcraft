@@ -13,7 +13,8 @@ vi.mock("@tauri-apps/api/core", () => ({
       return [{ name: "SIM_GPS_DISABLE", value: oldGps ? 1 : null }, { name: "SIM_BATT_VOLTAGE", value: 12.6 }];
     }
     if (cmd === "sitl_params_write") return (args as { values: [string, number][] }).values.map(([name, value]) => ({ name, value }));
-    if (cmd === "sitl_list") return [];
+    // What runs: the drawer's list until a Stop went through.
+    if (cmd === "sitl_list") return calls.some((c) => c.cmd === "sitl_stop") ? [] : (await import("./sitl")).useSim.getState().running;
     if (cmd === "sitl_restart") return { instance: 0, sysid: 2, url: "tcpout:127.0.0.1:5760", model: "quad", autopilot: "ardupilot", alive: true, pid: 2 };
     return undefined;
   }),
