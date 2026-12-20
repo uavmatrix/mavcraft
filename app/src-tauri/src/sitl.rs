@@ -350,16 +350,16 @@ pub async fn sitl_restart(state: State<'_, SitlState>, instance: u8) -> CmdResul
     {
         let mut run = state.running.lock().unwrap();
         let stopped = state.restarts.lock().unwrap().finish(instance);
-        let r = r?;
         if stopped {
-            // Stop (or Stop all) was pressed meanwhile: dropping kills it.
+            // Stop (or Stop all) was pressed meanwhile: dropping kills a
+            // relaunched one, and a failed relaunch no longer matters.
             drop(r);
             return Err(crate::CmdError {
                 code: "sitl_stopped".into(),
                 detail: None,
             });
         }
-        run.push(r);
+        run.push(r?);
     }
     list(&state)
         .into_iter()

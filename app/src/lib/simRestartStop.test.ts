@@ -74,4 +74,12 @@ describe("restart and stop", () => {
     await Promise.all([stop, restart]);
     expect(log).not.toContain("sitl_restart:1");
   });
+
+  it("stop closes the links of what really runs, not a stale list", async () => {
+    // A poll during a restart left Sim 1 out of the drawer's list.
+    useSim.setState({ running: [sim(1)] });
+    await stopSim();
+    expect(log).toContain("remove:tcpout:127.0.0.1:5760");
+    expect(log).toContain("remove:tcpout:127.0.0.1:5770");
+  });
 });
