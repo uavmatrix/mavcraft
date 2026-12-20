@@ -1,6 +1,8 @@
 {
   "camera": "कैमरा {{n}}",
   "udpPort": "UDP {{port}}",
+  "rtsp": "RTSP {{path}}",
+  "mjpeg": "MJPEG {{path}}",
   "menu": "नाम और वाहन",
   "name": "स्ट्रीम का नाम",
   "namePlaceholder": "जैसे बेली कैम",

@@ -1,6 +1,8 @@
 {
   "camera": "กล้อง {{n}}",
   "udpPort": "UDP {{port}}",
+  "rtsp": "RTSP {{path}}",
+  "mjpeg": "MJPEG {{path}}",
   "menu": "ชื่อและยานพาหนะ",
   "name": "ชื่อสตรีม",
   "namePlaceholder": "เช่น กล้องใต้ท้อง",

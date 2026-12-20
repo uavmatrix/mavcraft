@@ -1,6 +1,8 @@
 {
   "camera": "カメラ {{n}}",
   "udpPort": "UDP {{port}}",
+  "rtsp": "RTSP {{path}}",
+  "mjpeg": "MJPEG {{path}}",
   "menu": "名前と機体",
   "name": "ストリーム名",
   "namePlaceholder": "例：機体下カメラ",

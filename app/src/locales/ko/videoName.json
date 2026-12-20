@@ -1,6 +1,8 @@
 {
   "camera": "카메라 {{n}}",
   "udpPort": "UDP {{port}}",
+  "rtsp": "RTSP {{path}}",
+  "mjpeg": "MJPEG {{path}}",
   "menu": "이름 및 기체",
   "name": "스트림 이름",
   "namePlaceholder": "예: 하부 카메라",

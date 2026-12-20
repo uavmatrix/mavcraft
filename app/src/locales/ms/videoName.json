@@ -1,6 +1,8 @@
 {
   "camera": "Kamera {{n}}",
   "udpPort": "UDP {{port}}",
+  "rtsp": "RTSP {{path}}",
+  "mjpeg": "MJPEG {{path}}",
   "menu": "Nama dan kenderaan",
   "name": "Nama strim",
   "namePlaceholder": "cth. Kamera perut",

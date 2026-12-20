@@ -1,6 +1,8 @@
 {
   "camera": "Kamera {{n}}",
   "udpPort": "UDP {{port}}",
+  "rtsp": "RTSP {{path}}",
+  "mjpeg": "MJPEG {{path}}",
   "menu": "Navn og køretøj",
   "name": "Streamnavn",
   "namePlaceholder": "f.eks. Mavekamera",

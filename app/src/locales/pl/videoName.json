@@ -1,6 +1,8 @@
 {
   "camera": "Kamera {{n}}",
   "udpPort": "UDP {{port}}",
+  "rtsp": "RTSP {{path}}",
+  "mjpeg": "MJPEG {{path}}",
   "menu": "Nazwa i pojazd",
   "name": "Nazwa strumienia",
   "namePlaceholder": "np. Kamera pod brzuchem",
