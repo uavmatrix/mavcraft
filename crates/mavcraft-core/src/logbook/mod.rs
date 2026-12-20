@@ -1246,6 +1246,47 @@ mod tests {
     }
 
     #[test]
+    fn a_record_moved_to_another_aircraft_updates_both() {
+        let mut d = Data::default();
+        d.add_flight(&who("fc:abc"), draft(1_000_000, 3600.0))
+            .unwrap();
+        let mut other = who("fc:def");
+        other.fc_serial = Some("def".into());
+        d.add_flight(&other, draft(2_000_000, 600.0)).unwrap();
+        d.add_flight(&other, draft(3_000_000, 600.0)).unwrap();
+        let mut a = d.aircraft["fc:abc"].clone();
+        a.parts.push(Part {
+            name: "Motor".into(),
+            kind: "motor".into(),
+            every_hours: Some(50.0),
+            ..Default::default()
+        });
+        d.apply(Op::SaveAircraft { aircraft: a }, 1).unwrap();
+        let motor = d.aircraft["fc:abc"].parts[1].id.clone();
+        let r = Record {
+            aircraft: "fc:abc".into(),
+            part: motor,
+            ms: 5_000_000,
+            action: "service".into(),
+            ..Default::default()
+        };
+        d.apply(Op::SaveRecord { record: r }, 6_000_000).unwrap();
+        let p = &d.aircraft["fc:abc"].parts[1];
+        assert_eq!((p.since_ms, p.since_flights), (5_000_000, 1));
+
+        // Logged on the wrong aircraft: moved to the other one (no part there).
+        let mut r = d.records[0].clone();
+        r.aircraft = "fc:def".into();
+        r.part = String::new();
+        d.apply(Op::SaveRecord { record: r }, 7_000_000).unwrap();
+        // The first aircraft's motor counts from its fitting again.
+        let p = &d.aircraft["fc:abc"].parts[1];
+        assert_eq!((p.since_ms, p.since_air_s, p.since_flights), (0, 0.0, 0));
+        // The record holds the other aircraft's totals at its time.
+        assert_eq!((d.records[0].flights, d.records[0].air_s), (2, 1200.0));
+    }
+
+    #[test]
     fn a_file_with_stale_record_totals_is_put_right_on_open() {
         let dir =
             std::env::temp_dir().join(format!("mavcraft-logbook-stale-{}", std::process::id()));
