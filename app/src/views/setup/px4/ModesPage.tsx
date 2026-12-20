@@ -15,6 +15,9 @@ export function Px4ModesPage() {
   const ch = params.RC_MAP_FLTMODE?.value ?? 0;
   const mode = useVehicle((v) => v.mode, "");
   const channels = useChannelOptions();
+  // Landing gear only on aircraft, the transition switch only on VTOLs.
+  const ground = useApp((s) => s.profile?.kind.class === "rover" || s.profile?.kind.class === "boat");
+  const vtol = useApp((s) => s.profile?.kind.vtol === "yes");
   // The modes this vehicle's firmware has (its own metadata when it served it).
   const slotValues = usePx4Meta((s) => s.params?.COM_FLTMODE1?.v);
   const opts = px4SlotModes(slotValues).map((m) => ({
@@ -70,8 +73,8 @@ export function Px4ModesPage() {
       <ParamSelect name="RC_MAP_RETURN_SW" label={t("setup.px4.modes.return")} options={channels} />
       <ParamSelect name="RC_MAP_LOITER_SW" label={t("setup.px4.modes.hold")} options={channels} />
       <ParamSelect name="RC_MAP_OFFB_SW" label={t("setup.px4.modes.offboard")} options={channels} />
-      <ParamSelect name="RC_MAP_GEAR_SW" label={t("setup.px4.modes.gear")} options={channels} />
-      <ParamSelect name="RC_MAP_TRANS_SW" label={t("setup.px4.modes.transition")} options={channels} />
+      {!ground && <ParamSelect name="RC_MAP_GEAR_SW" label={t("setup.px4.modes.gear")} options={channels} />}
+      {vtol && <ParamSelect name="RC_MAP_TRANS_SW" label={t("setup.px4.modes.transition")} options={channels} />}
     </div>
   );
 }
@@ -80,6 +83,8 @@ export function Px4ArmingPage() {
   const { t } = useTranslation();
   usePx4MetaLoaded();
   const plane = useApp((s) => s.profile?.kind.class === "plane" && s.profile.kind.vtol !== "yes");
+  // A rover or boat never takes off or lands; its speeds are not MPC_*.
+  const ground = useApp((s) => s.profile?.kind.class === "rover" || s.profile?.kind.class === "boat");
   return (
     <div>
       <SectionTitle>{t("setup.pages.arming")}</SectionTitle>
@@ -89,16 +94,20 @@ export function Px4ArmingPage() {
       <MetaParam name="COM_PREARM_MODE" label={t("setup.px4.arm.prearm")} />
       <MetaParam name="CBRK_IO_SAFETY" label={t("setup.px4.arm.safetySwitch")} help={t("setup.px4.arm.safetyHelp")} />
 
-      <SectionTitle>{t("setup.px4.arm.flight")}</SectionTitle>
-      <MetaParam name="MIS_TAKEOFF_ALT" label={t("setup.px4.arm.takeoffAlt")} />
-      {/* A fixed-wing flies its mission at the trim airspeed; MPC_* (multicopter
-          position control) are in its build too but do nothing on a plane. */}
-      {plane ? <MetaParam name="FW_AIRSPD_TRIM" label={t("setup.wpSpeed")} /> : <MetaParam name="MPC_XY_CRUISE" label={t("setup.wpSpeed")} />}
-      <MetaParam name="MPC_XY_VEL_MAX" label={t("setup.px4.arm.maxSpeed")} />
-      <MetaParam name="MPC_Z_VEL_MAX_UP" label={t("setup.climbSpeed")} />
-      <MetaParam name="MPC_Z_VEL_MAX_DN" label={t("setup.px4.arm.descentSpeed")} />
-      <MetaParam name="MPC_TILTMAX_AIR" label={t("setup.angleMax")} />
-      <MetaParam name="MPC_LAND_SPEED" label={t("failsafe.landSpeed")} />
+      {!ground && (
+        <>
+          <SectionTitle>{t("setup.px4.arm.flight")}</SectionTitle>
+          <MetaParam name="MIS_TAKEOFF_ALT" label={t("setup.px4.arm.takeoffAlt")} />
+          {/* A fixed-wing flies its mission at the trim airspeed; MPC_* (multicopter
+              position control) are in its build too but do nothing on a plane. */}
+          {plane ? <MetaParam name="FW_AIRSPD_TRIM" label={t("setup.wpSpeed")} /> : <MetaParam name="MPC_XY_CRUISE" label={t("setup.wpSpeed")} />}
+          <MetaParam name="MPC_XY_VEL_MAX" label={t("setup.px4.arm.maxSpeed")} />
+          <MetaParam name="MPC_Z_VEL_MAX_UP" label={t("setup.climbSpeed")} />
+          <MetaParam name="MPC_Z_VEL_MAX_DN" label={t("setup.px4.arm.descentSpeed")} />
+          <MetaParam name="MPC_TILTMAX_AIR" label={t("setup.angleMax")} />
+          <MetaParam name="MPC_LAND_SPEED" label={t("failsafe.landSpeed")} />
+        </>
+      )}
     </div>
   );
 }

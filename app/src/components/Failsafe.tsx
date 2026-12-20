@@ -140,6 +140,8 @@ function ApFailsafe() {
 function Px4Failsafe() {
   const { t } = useTranslation();
   usePx4MetaLoaded();
+  // A rover or boat returns along the ground: no return or descent height, no landing.
+  const ground = useApp((s) => s.profile?.kind.class === "rover" || s.profile?.kind.class === "boat");
   // Action lists come from the vehicle's own metadata (read over MAVFTP), so
   // they match its PX4 version; the bundled copy only when it serves none.
   return (
@@ -168,17 +170,17 @@ function Px4Failsafe() {
       </Section>
 
       <Section id="return" title={t("failsafe.return")}>
-        <MetaParam name="RTL_RETURN_ALT" label={t("failsafe.rtlAlt")} />
-        <MetaParam name="RTL_DESCEND_ALT" label={t("failsafe.rtlDescend")} />
-        <MetaParam name="RTL_LAND_DELAY" label={t("failsafe.rtlLoiter")} help={t("failsafe.px4LandDelayHelp")} />
+        {!ground && <MetaParam name="RTL_RETURN_ALT" label={t("failsafe.rtlAlt")} />}
+        {!ground && <MetaParam name="RTL_DESCEND_ALT" label={t("failsafe.rtlDescend")} />}
+        {!ground && <MetaParam name="RTL_LAND_DELAY" label={t("failsafe.rtlLoiter")} help={t("failsafe.px4LandDelayHelp")} />}
         <MetaParam name="RTL_TYPE" label={t("failsafe.px4RtlType")} />
-        <MetaParam name="MPC_LAND_SPEED" label={t("failsafe.landSpeed")} />
+        {!ground && <MetaParam name="MPC_LAND_SPEED" label={t("failsafe.landSpeed")} />}
       </Section>
 
       <Section id="fence" title={t("failsafe.fence")}>
         <MetaParam name="GF_ACTION" label={t("failsafe.fenceAction")} />
         <MetaParam name="GF_MAX_HOR_DIST" label={t("failsafe.fenceRadius")} help={t("failsafe.zeroOff")} />
-        <MetaParam name="GF_MAX_VER_DIST" label={t("failsafe.fenceAlt")} help={t("failsafe.zeroOff")} />
+        {!ground && <MetaParam name="GF_MAX_VER_DIST" label={t("failsafe.fenceAlt")} help={t("failsafe.zeroOff")} />}
       </Section>
     </div>
   );
