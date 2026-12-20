@@ -535,35 +535,57 @@ async function announceReady(target: SimInstance) {
 const anyArmed = (gone: SimInstance[]) => fleetLive.vehicles.some((v) => v.armed && gone.some((g) => g.sysid === v.sysid && g.url === v.link));
 
 /** Stop one simulator (or all): close its link first, so nothing tries to reconnect. Asks first while one of them is armed. */
+/**
+ * Stop and Restart run one after the other. Otherwise Stop all pressed while
+ * a restart is under way removes the links, the restart then opens its link
+ * again, and Stop kills the simulator under it: a link left reconnecting to
+ * nothing.
+ */
+let simOps: Promise<unknown> = Promise.resolve();
+function oneAtATime<T>(op: () => Promise<T>): Promise<T> {
+  const next = simOps.then(op, op);
+  simOps = next.catch(() => {});
+  return next;
+}
+
 export async function stopSim(instance?: number): Promise<boolean> {
-  const gone = useSim.getState().running.filter((r) => instance === undefined || r.instance === instance);
-  const stop = async () => {
-    for (const r of gone) {
-      await core.removeLink(r.url).catch(() => {});
-      simLinks.delete(r.url);
-    }
-    await simCore.stop(instance).catch(() => {});
-    useSim.getState().set({ running: await simCore.list().catch(() => []), pendingPlan: null });
-  };
-  return guarded({ kind: "switchLink" }, anyArmed(gone), stop);
+  const pick = () => useSim.getState().running.filter((r) => instance === undefined || r.instance === instance);
+  const stop = () =>
+    oneAtATime(async () => {
+      // What runs now: a restart that finished meanwhile has a new link.
+      const gone = pick();
+      for (const r of gone) {
+        await core.removeLink(r.url).catch(() => {});
+        simLinks.delete(r.url);
+      }
+      await simCore.stop(instance).catch(() => {});
+      useSim.getState().set({ running: await simCore.list().catch(() => []), pendingPlan: null });
+    });
+  return guarded({ kind: "switchLink" }, anyArmed(pick()), stop);
 }
 
 /** Stop one simulator and start it again as the same vehicle (same frame, home, ID and parameters), then reconnect. */
 export async function restartSim(instance: number): Promise<boolean> {
   const r = useSim.getState().running.find((x) => x.instance === instance);
   if (!r) return false;
-  return guarded({ kind: "switchLink" }, anyArmed([r]), async () => {
-    await core.removeLink(r.url).catch(() => {});
-    try {
-      const again = await simCore.restart(instance);
-      simLinks.set(again.url, again.sysid);
-      if (useApp.getState().connected) await core.addLink(again.url, false, again.sysid);
-      else await core.connect(again.url, false, again.sysid);
-    } catch (e) {
-      useApp.getState().toast("error", errorText(e));
-    }
-    useSim.getState().set({ running: await simCore.list().catch(() => []) });
-  });
+  return guarded({ kind: "switchLink" }, anyArmed([r]), () =>
+    oneAtATime(async () => {
+      // Stopped while waiting for its turn: nothing to restart.
+      const now = useSim.getState().running.find((x) => x.instance === instance);
+      if (!now) return;
+      await core.removeLink(now.url).catch(() => {});
+      try {
+        const again = await simCore.restart(instance);
+        simLinks.set(again.url, again.sysid);
+        if (useApp.getState().connected) await core.addLink(again.url, false, again.sysid);
+        else await core.connect(again.url, false, again.sysid);
+      } catch (e) {
+        // Stopped while it restarted: that's what the user asked for.
+        if ((e as { code?: string } | null)?.code !== "sitl_stopped") useApp.getState().toast("error", errorText(e));
+      }
+      useSim.getState().set({ running: await simCore.list().catch(() => []) });
+    }),
+  );
 }
 
 /** The class of vehicle the simulator starts as (the model picked in the drawer). */

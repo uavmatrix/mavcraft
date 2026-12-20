@@ -22,6 +22,44 @@ pub struct SitlState {
     running: Mutex<Vec<Running>>,
     /// A start is in progress (download or launch).
     starting: Mutex<bool>,
+    /// Simulators being restarted: out of `running` meanwhile, but their
+    /// instance, ports and system id stay taken. Lock after `running`.
+    restarts: Mutex<Restarts>,
+}
+
+/// Simulators being restarted (instance, system id, stopped meanwhile).
+#[derive(Default)]
+struct Restarts(Vec<(u8, u8, bool)>);
+
+impl Restarts {
+    fn begin(&mut self, instance: u8, sysid: u8) {
+        self.0.push((instance, sysid, false));
+    }
+
+    /// Instances and system ids a new simulator must not take.
+    fn taken(&self) -> impl Iterator<Item = (u8, u8)> + '_ {
+        self.0.iter().map(|&(i, id, _)| (i, id))
+    }
+
+    /// Stop pressed for this one (`None`: all of them) while it restarts.
+    fn stop(&mut self, instance: Option<u8>) {
+        for r in self
+            .0
+            .iter_mut()
+            .filter(|r| instance.is_none_or(|i| r.0 == i))
+        {
+            r.2 = true;
+        }
+    }
+
+    /// The restart is over. True when it was stopped meanwhile: the new
+    /// process must not stay.
+    fn finish(&mut self, instance: u8) -> bool {
+        match self.0.iter().position(|r| r.0 == instance) {
+            Some(i) => self.0.remove(i).2,
+            None => false,
+        }
+    }
 }
 
 struct Running {
@@ -220,7 +258,11 @@ fn start_blocking(app: &AppHandle, req: StartRequest) -> CmdResult<Vec<Running>>
         let mut run = state.running.lock().unwrap();
         // Forget simulators that have exited.
         run.retain_mut(|r| r.proc.alive());
-        run.iter().map(|r| (r.proc.instance, r.proc.sysid)).unzip()
+        let restarting = state.restarts.lock().unwrap();
+        run.iter()
+            .map(|r| (r.proc.instance, r.proc.sysid))
+            .chain(restarting.taken())
+            .unzip()
     };
     avoid.extend(req.avoid_sysids.iter().copied());
     let free: Vec<u8> = (0..MAX_INSTANCES)
@@ -274,7 +316,13 @@ pub async fn sitl_restart(state: State<'_, SitlState>, instance: u8) -> CmdResul
             .iter()
             .position(|r| r.proc.instance == instance)
             .ok_or_else(|| io_err("that simulator is not running"))?;
-        run.remove(i)
+        let old = run.remove(i);
+        state
+            .restarts
+            .lock()
+            .unwrap()
+            .begin(instance, old.proc.sysid);
+        old
     };
     let Running {
         mut proc,
@@ -297,9 +345,22 @@ pub async fn sitl_restart(state: State<'_, SitlState>, instance: u8) -> CmdResul
         })
     })
     .await
-    .map_err(io_err)?
-    .map_err(fw_err)?;
-    state.running.lock().unwrap().push(r);
+    .map_err(io_err)
+    .and_then(|r| r.map_err(fw_err));
+    {
+        let mut run = state.running.lock().unwrap();
+        let stopped = state.restarts.lock().unwrap().finish(instance);
+        let r = r?;
+        if stopped {
+            // Stop (or Stop all) was pressed meanwhile: dropping kills it.
+            drop(r);
+            return Err(crate::CmdError {
+                code: "sitl_stopped".into(),
+                detail: None,
+            });
+        }
+        run.push(r);
+    }
     list(&state)
         .into_iter()
         .find(|i| i.instance == instance)
@@ -340,6 +401,7 @@ pub fn sitl_stop(state: State<'_, SitlState>, instance: Option<u8>) {
             .into_iter()
             .partition(|r| instance.is_none_or(|i| r.proc.instance == i));
         *run = keep;
+        state.restarts.lock().unwrap().stop(instance);
         gone
     };
     // Dropping kills them.
@@ -401,4 +463,34 @@ pub async fn sitl_params_write(
         g.sim_params_write(sysid, &url, &values)
     })
     .await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Restarts;
+
+    #[test]
+    fn a_restarting_simulator_keeps_its_instance_and_id() {
+        let mut r = Restarts::default();
+        r.begin(1, 3);
+        assert_eq!(r.taken().collect::<Vec<_>>(), vec![(1, 3)]);
+        assert!(!r.finish(1));
+        assert_eq!(r.taken().count(), 0);
+    }
+
+    #[test]
+    fn stop_during_a_restart_is_not_undone() {
+        let mut r = Restarts::default();
+        r.begin(0, 2);
+        r.begin(1, 3);
+        r.stop(Some(1));
+        assert!(!r.finish(0));
+        assert!(r.finish(1));
+
+        r.begin(0, 2);
+        r.stop(None);
+        assert!(r.finish(0));
+        // Not restarting: nothing to undo.
+        assert!(!r.finish(4));
+    }
 }
