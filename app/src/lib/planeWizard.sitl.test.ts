@@ -26,7 +26,7 @@ describe.skipIf(!dir)("plane setup wizard on ArduPlane SITL", () => {
     expect(setupPageState("loopRate", { fw: "ardupilot", cls: "plane", params: p })).toEqual({
       kind: "unavailable",
       why: "quadPlaneOnly",
-      enable: { param: "Q_ENABLE", value: 1, reboot: true },
+      goto: "vtol",
     });
     expect(setupPageState("vtol", { fw: "ardupilot", cls: "plane", params: p })).toEqual({ kind: "ok" });
   });

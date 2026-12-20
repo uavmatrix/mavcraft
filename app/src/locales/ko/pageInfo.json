@@ -23,7 +23,7 @@
     "copterOnly": "ArduCopter에만 있는 기능입니다. 연결된 기체는 다른 종류입니다.",
     "subOnly": "이 설정은 ArduSub(수중 기체)용입니다. 연결된 기체는 서브가 아닙니다.",
     "planeOnly": "ArduPlane에만 있는 기능입니다. 연결된 기체는 다른 종류입니다.",
-    "quadPlaneOnly": "VTOL 리프트 모터가 있는 비행기(QuadPlane, 틸트로터, 테일싯터)용입니다. 이 비행기는 VTOL이 꺼져 있습니다. 설정하려면 Q_ENABLE을 켜고 재부팅하세요.",
+    "quadPlaneOnly": "이 설정은 VTOL 리프트 모터가 있는 기체(QuadPlane, 틸트로터, 테일시터)용입니다. 이 기체는 VTOL이 꺼져 있습니다. 리프트 모터가 있다면 VTOL 페이지에서 VTOL을 켜세요.",
     "noCanPort": "비행 컨트롤러에 CAN 포트가 없어 설정할 CAN 버스가 없습니다.",
     "noWifiModule": "이 기체에서 WiFi 텔레메트리 모듈이 감지되지 않았습니다. 이 페이지는 MavESP8266(또는 DroneBridge)을 실행하는 ESP8266 또는 ESP32 모듈이 응답하면 열립니다. 모듈을 MAVLink로 설정된 텔레메트리 포트에 연결하고, 모듈과 같은 보드레이트를 쓰며, 그 모듈을 통하거나 다른 링크로 연결하세요.",
     "notInFirmware": "이 비행 컨트롤러의 펌웨어는 이 드라이버 없이 빌드되었습니다. 플래시 용량이 작은 보드는 일부 드라이버를 제외합니다. 사용자 펌웨어 빌드로 추가할 수 있습니다.",

@@ -77,11 +77,13 @@ export function VtolPage() {
       ) : q > 0 ? (
         <>
           <Lead>{t("plane.vtol.on")}</Lead>
-          <div className="px-3">
+          <div className="px-3 flex flex-wrap gap-2 items-center">
             <button className="btn h-7" onClick={() => useApp.getState().set({ setupPage: "frame" })}>
               {t("plane.vtol.toFrame")}
             </button>
+            <VtolOffButton />
           </div>
+          <p className="px-3 pt-2 text-[11px] text-dim max-w-[560px]">{t("plane.vtol.offAfter")}</p>
         </>
       ) : (
         <>
@@ -95,6 +97,49 @@ export function VtolPage() {
           <p className="px-3 pt-2 text-[11px] text-dim max-w-[560px]">{t("plane.vtol.after")}</p>
         </>
       )}
+    </div>
+  );
+}
+
+/** Turns VTOL off again (Q_ENABLE 0): for a plain fixed-wing that got Q_ENABLE by mistake or
+ *  from an earlier build. The frame reboot notice then offers the restart. */
+export function VtolOffButton() {
+  const { t } = useTranslation();
+  const armed = useVehicle((v) => v.armed, false);
+  return (
+    <ConfirmButton className="btn h-7" disabled={armed} confirmText={t("plane.vtol.offConfirm")} onConfirm={() => void run(core.setParam("Q_ENABLE", 0), "plane.vtol.disabled")}>
+      {t("plane.vtol.off")}
+    </ConfirmButton>
+  );
+}
+
+/** Above Setup › Frame on a plane: says whether the frame below is the VTOL lift motors'
+ *  (Q_FRAME_CLASS, only while Q_ENABLE is on) or that a fixed-wing has no motor frame. */
+export function PlaneFrameNotice({ vtol }: { vtol: boolean }) {
+  const { t } = useTranslation();
+  const go = (page: "vtol" | "servos") => useApp.getState().set({ setupPage: page });
+  if (vtol) {
+    return (
+      <div data-testid="plane-frame-vtol" className="mx-3 mb-2 px-2.5 py-2 rounded border border-primary/40 bg-primary-soft text-[11.5px] text-fg leading-relaxed max-w-[560px]">
+        <p>{t("plane.frame.vtolOn")}</p>
+        <div className="pt-1.5 flex flex-wrap gap-2 items-center">
+          <VtolOffButton />
+          <span className="text-[11px] text-dim">{t("plane.frame.vtolOffHint")}</span>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div data-testid="plane-frame-fixed">
+      <Lead>{t("plane.frame.fixedWing")}</Lead>
+      <div className="px-3 pb-2 flex flex-wrap gap-2">
+        <button className="btn h-7" onClick={() => go("servos")}>
+          {t("plane.frame.toServos")}
+        </button>
+        <button className="btn h-7" onClick={() => go("vtol")}>
+          {t("plane.frame.toVtol")}
+        </button>
+      </div>
     </div>
   );
 }

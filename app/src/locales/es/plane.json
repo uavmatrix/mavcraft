@@ -9,7 +9,20 @@
     "enabled": "VTOL activado. Reinicia el piloto automático para configurar los motores de sustentación.",
     "on": "VTOL activo (Q_ENABLE = 1). Configura el bastidor de los motores de sustentación en la página Frame.",
     "toFrame": "Abrir Frame",
-    "noParam": "Este firmware de avión se compiló sin soporte para QuadPlane."
+    "noParam": "Este firmware de avión se compiló sin soporte para QuadPlane.",
+    "off": "¿No es un VTOL? Desactivar VTOL",
+    "offConfirm": "Haz clic de nuevo para desactivar VTOL (Q_ENABLE = 0)",
+    "disabled": "VTOL desactivado. Reinicia el autopiloto para volar como un avión normal.",
+    "offAfter": "Desactivar VTOL establece Q_ENABLE en 0. Tras un reinicio, desaparecen los ajustes de los motores de elevación y las páginas de QuadPlane, y el avión vuela como un ala fija normal."
+  },
+  "frame": {
+    "vtolOn": "VTOL está activado para este avión (Q_ENABLE = 1). La clase y el tipo de bastidor de abajo son solo para los motores de elevación VTOL, no para el avión en sí.",
+    "vtolOffHint": "Un ala fija normal sin motores de elevación necesita VTOL desactivado.",
+    "fixedWing": "Un avión de ala fija no tiene bastidor de motor que elegir. Configura las superficies de control y el motor de gas en Salidas de servos.",
+    "toServos": "Abrir Salidas de servos",
+    "toVtol": "¿Tiene motores de elevación? Abrir VTOL",
+    "liftClass": "Clase de bastidor del motor de elevación",
+    "liftType": "Tipo de bastidor del motor de elevación"
   },
   "loop": {
     "lead": "Cada cuánto ejecuta el piloto automático su bucle de control. ArduPlane no arma un QuadPlane por debajo de 100 Hz, y pone 300 Hz por sí mismo cuando se activa VTOL.",

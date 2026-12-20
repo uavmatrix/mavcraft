@@ -23,7 +23,7 @@
     "copterOnly": "Only ArduCopter has this. The connected vehicle is another type.",
     "subOnly": "These settings are for ArduSub (underwater vehicles). The connected vehicle isn't a sub.",
     "planeOnly": "Only ArduPlane has this. The connected vehicle is another type.",
-    "quadPlaneOnly": "This is for planes with VTOL lift motors (QuadPlanes, tiltrotors, tailsitters). VTOL is off on this plane: turn on Q_ENABLE and reboot to set it up.",
+    "quadPlaneOnly": "This is for planes with VTOL lift motors (QuadPlanes, tiltrotors, tailsitters). VTOL is off on this plane. If it has lift motors, turn VTOL on from the VTOL page.",
     "noCanPort": "The flight controller has no CAN port, so there is no CAN bus to set up.",
     "noWifiModule": "No WiFi telemetry module was heard on this vehicle. The page opens when an ESP8266 or ESP32 module running MavESP8266 (or DroneBridge) answers: wire it to a telemetry port set to MAVLink, at the same baud rate as the module, and connect through it or over another link.",
     "notInFirmware": "The firmware on this flight controller was built without this driver. Boards with little flash leave some drivers out; a custom firmware build can add it back.",

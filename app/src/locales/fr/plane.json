@@ -9,7 +9,20 @@
     "enabled": "VTOL activé. Redémarrez l'autopilote pour configurer les moteurs de sustentation.",
     "on": "VTOL est activé (Q_ENABLE = 1). Réglez le cadre des moteurs de sustentation sur la page Cadre.",
     "toFrame": "Ouvrir Cadre",
-    "noParam": "Ce firmware d'avion a été compilé sans prise en charge du QuadPlane."
+    "noParam": "Ce firmware d'avion a été compilé sans prise en charge du QuadPlane.",
+    "off": "Pas un VTOL ? Désactiver le VTOL",
+    "offConfirm": "Cliquez à nouveau pour désactiver le VTOL (Q_ENABLE = 0)",
+    "disabled": "VTOL désactivé. Redémarrez l'autopilote pour voler en avion classique.",
+    "offAfter": "Désactiver le VTOL met Q_ENABLE à 0. Après un redémarrage, les réglages des moteurs de sustentation et les pages QuadPlane disparaissent, et l'avion vole comme un avion à voilure fixe classique."
+  },
+  "frame": {
+    "vtolOn": "Le VTOL est activé pour cet avion (Q_ENABLE = 1). La classe et le type de cadre ci-dessous concernent uniquement les moteurs de sustentation VTOL, pas l'avion lui-même.",
+    "vtolOffHint": "Un avion à voilure fixe classique sans moteurs de sustentation nécessite que le VTOL soit désactivé.",
+    "fixedWing": "Un avion à voilure fixe n'a pas de cadre moteur à choisir. Configurez les gouvernes et le moteur de gaz dans Sorties servo.",
+    "toServos": "Ouvrir Sorties servo",
+    "toVtol": "Moteurs de sustentation ? Ouvrir VTOL",
+    "liftClass": "Classe de cadre du moteur de sustentation",
+    "liftType": "Type de cadre du moteur de sustentation"
   },
   "loop": {
     "lead": "Fréquence à laquelle l'autopilote exécute sa boucle de contrôle. ArduPlane n'arme pas un QuadPlane en dessous de 100 Hz, et règle lui-même 300 Hz lorsque le VTOL est activé.",

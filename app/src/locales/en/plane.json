@@ -9,7 +9,20 @@
     "enabled": "VTOL turned on. Reboot the autopilot to set up the lift motors.",
     "on": "VTOL is on (Q_ENABLE = 1). Set the lift motor frame on the Frame page.",
     "toFrame": "Open Frame",
-    "noParam": "This plane firmware was built without QuadPlane support."
+    "noParam": "This plane firmware was built without QuadPlane support.",
+    "off": "Not a VTOL? Turn VTOL off",
+    "offConfirm": "Click again to turn VTOL off (Q_ENABLE = 0)",
+    "disabled": "VTOL turned off. Reboot the autopilot to fly as a plain plane.",
+    "offAfter": "Turning VTOL off sets Q_ENABLE to 0. After a reboot the lift motor settings and QuadPlane pages go away and the plane flies as a normal fixed-wing."
+  },
+  "frame": {
+    "vtolOn": "VTOL is on for this plane (Q_ENABLE = 1). The frame class and type below are for the VTOL lift motors only, not for the plane itself.",
+    "vtolOffHint": "A plain fixed-wing without lift motors needs VTOL off.",
+    "fixedWing": "A fixed-wing plane has no motor frame to pick. Set up the control surfaces and the throttle motor under Servo outputs.",
+    "toServos": "Open Servo outputs",
+    "toVtol": "Has lift motors? Open VTOL",
+    "liftClass": "Lift motor frame class",
+    "liftType": "Lift motor frame type"
   },
   "loop": {
     "lead": "How often the autopilot runs its control loop. ArduPlane won't arm a QuadPlane below 100 Hz, and sets 300 Hz itself when VTOL is turned on.",

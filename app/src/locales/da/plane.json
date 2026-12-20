@@ -9,7 +9,20 @@
     "enabled": "VTOL slået til. Genstart autopiloten for at opsætte løftemotorerne.",
     "on": "VTOL er til (Q_ENABLE = 1). Sæt løftemotorrammen på siden Ramme.",
     "toFrame": "Åbn Ramme",
-    "noParam": "Denne flyfirmware er bygget uden QuadPlane-understøttelse."
+    "noParam": "Denne flyfirmware er bygget uden QuadPlane-understøttelse.",
+    "off": "Ikke en VTOL? Slå VTOL fra",
+    "offConfirm": "Klik igen for at slå VTOL fra (Q_ENABLE = 0)",
+    "disabled": "VTOL er slået fra. Genstart autopiloten for at flyve som et almindeligt fly.",
+    "offAfter": "Når VTOL slås fra, sættes Q_ENABLE til 0. Efter en genstart forsvinder indstillingerne for løftemotorer og QuadPlane-siderne, og flyet flyver som et almindeligt fastvinget fly."
+  },
+  "frame": {
+    "vtolOn": "VTOL er slået til for dette fly (Q_ENABLE = 1). Rammeklassen og -typen nedenfor gælder kun for VTOL-løftemotorerne, ikke for selve flyet.",
+    "vtolOffHint": "Et almindeligt fastvinget fly uden løftemotorer kræver, at VTOL er slået fra.",
+    "fixedWing": "Et fastvinget fly har ingen motorramme at vælge. Opsæt styreflader og gasmotor under Servo-udgange.",
+    "toServos": "Åbn Servo-udgange",
+    "toVtol": "Har du løftemotorer? Åbn VTOL",
+    "liftClass": "Rammeklasse for løftemotor",
+    "liftType": "Rammetype for løftemotor"
   },
   "loop": {
     "lead": "Hvor ofte autopiloten kører sin reguleringsloop. ArduPlane armerer ikke et QuadPlane under 100 Hz, og sætter selv 300 Hz, når VTOL slås til.",

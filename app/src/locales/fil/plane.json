@@ -9,7 +9,20 @@
     "enabled": "Naka-on na ang VTOL. I-reboot ang autopilot para i-set up ang lift motors.",
     "on": "Naka-on ang VTOL (Q_ENABLE = 1). Itakda ang lift motor frame sa Frame page.",
     "toFrame": "Buksan ang Frame",
-    "noParam": "Ang firmware ng eroplanong ito ay ginawa nang walang suporta sa QuadPlane."
+    "noParam": "Ang firmware ng eroplanong ito ay ginawa nang walang suporta sa QuadPlane.",
+    "off": "Hindi VTOL? I-off ang VTOL",
+    "offConfirm": "I-click ulit para i-off ang VTOL (Q_ENABLE = 0)",
+    "disabled": "Na-off ang VTOL. I-reboot ang autopilot para lumipad bilang normal na eroplano.",
+    "offAfter": "Ang pag-off ng VTOL ay nagtatakda ng Q_ENABLE sa 0. Pagkatapos ng reboot, mawawala ang mga setting ng lift motor at ang mga pahina ng QuadPlane, at lilipad ang eroplano bilang normal na fixed-wing."
+  },
+  "frame": {
+    "vtolOn": "Naka-on ang VTOL para sa eroplanong ito (Q_ENABLE = 1). Ang frame class at type sa ibaba ay para lang sa VTOL lift motors, hindi para sa mismong eroplano.",
+    "vtolOffHint": "Ang normal na fixed-wing na walang lift motors ay kailangang naka-off ang VTOL.",
+    "fixedWing": "Ang fixed-wing na eroplano ay walang motor frame na pipiliin. I-set up ang control surfaces at throttle motor sa ilalim ng Servo outputs.",
+    "toServos": "Buksan ang Servo outputs",
+    "toVtol": "May lift motors? Buksan ang VTOL",
+    "liftClass": "Frame class ng lift motor",
+    "liftType": "Frame type ng lift motor"
   },
   "loop": {
     "lead": "Gaano kadalas patakbuhin ng autopilot ang control loop nito. Hindi magbi-b-arm ang ArduPlane ng QuadPlane kapag mababa sa 100 Hz, at itinatakda nito ang 300 Hz kapag naka-on ang VTOL.",

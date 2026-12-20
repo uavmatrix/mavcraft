@@ -142,7 +142,9 @@ export function setupPageState(page: SetupPage, { fw, cls, params, wifiBridge = 
     if (fw !== "ardupilot") return { kind: "unavailable", why: "ardupilotOnly" };
     if (cls !== "plane") return { kind: "unavailable", why: "planeOnly" };
     // Q_ENABLE hides every other Q_ parameter until it is on and the autopilot restarts.
-    if (!((params.Q_ENABLE?.value ?? 0) > 0)) return { kind: "unavailable", why: "quadPlaneOnly", ...(params.Q_ENABLE !== undefined ? { enable: { param: "Q_ENABLE", value: 1, reboot: true } } : {}) };
+    // Never a one-click "Turn on" here: Q_ENABLE makes the plane a VTOL (lift motors on
+    // SERVO5-8, QuadPlane frame, 300 Hz loop), so it is only asked on the VTOL page.
+    if (!((params.Q_ENABLE?.value ?? 0) > 0)) return { kind: "unavailable", why: "quadPlaneOnly", ...(params.Q_ENABLE !== undefined ? { goto: "vtol" as const } : {}) };
     // Some small boards are built without the built-in Quicktune.
     if (page === "quicktune" && params.QWIK_ENABLE === undefined) return { kind: "unavailable", why: "notInFirmware" };
     return { kind: "ok" };

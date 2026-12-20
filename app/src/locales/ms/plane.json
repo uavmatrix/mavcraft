@@ -9,7 +9,20 @@
     "enabled": "VTOL dihidupkan. Mulakan semula autopilot untuk menyediakan motor angkat.",
     "on": "VTOL dihidupkan (Q_ENABLE = 1). Tetapkan rangka motor angkat pada halaman Frame.",
     "toFrame": "Buka Frame",
-    "noParam": "Perisian tegar kapal terbang ini dibina tanpa sokongan QuadPlane."
+    "noParam": "Perisian tegar kapal terbang ini dibina tanpa sokongan QuadPlane.",
+    "off": "Bukan VTOL? Matikan VTOL",
+    "offConfirm": "Klik sekali lagi untuk mematikan VTOL (Q_ENABLE = 0)",
+    "disabled": "VTOL dimatikan. Mulakan semula autopilot untuk terbang sebagai kapal terbang biasa.",
+    "offAfter": "Mematikan VTOL menetapkan Q_ENABLE kepada 0. Selepas but semula, tetapan motor angkat dan halaman QuadPlane akan hilang, dan kapal terbang terbang sebagai sayap tetap biasa."
+  },
+  "frame": {
+    "vtolOn": "VTOL dihidupkan untuk kapal terbang ini (Q_ENABLE = 1). Kelas dan jenis bingkai di bawah hanya untuk motor angkat VTOL, bukan untuk kapal terbang itu sendiri.",
+    "vtolOffHint": "Kapal terbang sayap tetap biasa tanpa motor angkat memerlukan VTOL dimatikan.",
+    "fixedWing": "Kapal terbang sayap tetap tidak mempunyai bingkai motor untuk dipilih. Sediakan permukaan kawalan dan motor pendikit di bawah Servo outputs.",
+    "toServos": "Buka Servo outputs",
+    "toVtol": "Ada motor angkat? Buka VTOL",
+    "liftClass": "Kelas bingkai motor angkat",
+    "liftType": "Jenis bingkai motor angkat"
   },
   "loop": {
     "lead": "Kekerapan autopilot menjalankan gelung kawalannya. ArduPlane tidak akan bersenjatakan QuadPlane di bawah 100 Hz, dan menetapkan 300 Hz sendiri apabila VTOL dihidupkan.",

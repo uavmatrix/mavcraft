@@ -23,7 +23,7 @@
     "copterOnly": "只有 ArduCopter 具備此功能。已連接的載具是其他類型。",
     "subOnly": "這些設定適用於 ArduSub（水下載具）。已連接的載具不是水下載具。",
     "planeOnly": "只有 ArduPlane 具備此功能。已連接的載具是其他類型。",
-    "quadPlaneOnly": "此功能適用於具有垂直起降升力馬達的固定翼（QuadPlane、傾轉旋翼、尾座式）。此固定翼目前未啟用 VTOL：請開啟 Q_ENABLE 並重新開機以進行設定。",
+    "quadPlaneOnly": "此頁面適用於具有 VTOL 升力馬達的飛機（QuadPlane、傾轉旋翼機、尾座式飛機）。本機已關閉 VTOL。若它有升力馬達，請在 VTOL 頁面中開啟 VTOL。",
     "noCanPort": "飛控沒有 CAN 連接埠，因此沒有可設定的 CAN 匯流排。",
     "noWifiModule": "此載具未偵測到 WiFi 遙測模組。當執行 MavESP8266（或 DroneBridge）的 ESP8266 或 ESP32 模組回應時，此頁面會開啟：請將其接線至設為 MAVLink 的遙測連接埠，波特率須與模組相同，並透過該模組或其他連線進行連接。",
     "notInFirmware": "此飛控的韌體建置時未包含此驅動程式。快閃記憶體較小的主板會省略部分驅動程式；自訂韌體建置可將其加回。",

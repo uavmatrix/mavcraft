@@ -23,7 +23,7 @@
     "copterOnly": "Pouze ArduCopter to má. Připojený dron je jiný typ.",
     "subOnly": "Tato nastavení jsou pro ArduSub (podvodní vozidla). Připojený dron není sub.",
     "planeOnly": "Pouze ArduPlane to má. Připojený dron je jiný typ.",
-    "quadPlaneOnly": "Toto je pro letadla se vztlakovými motory pro VTOL (QuadPlany, tiltrotory, tailsittery). VTOL je na tomto letadle vypnutý: zapněte Q_ENABLE a restartujte jej, aby se nastavil.",
+    "quadPlaneOnly": "Toto je určeno pro letadla se zdvihovými motory VTOL (QuadPlanes, tiltrotory, tailsittery). VTOL je na tomto letadle vypnuto. Pokud má zdvihové motory, zapněte VTOL na stránce VTOL.",
     "noCanPort": "Letový kontrolér nemá port CAN, takže není co nastavit na sběrnici CAN.",
     "noWifiModule": "Na tomto dronu nebyl slyšet žádný WiFi telemetrický modul. Stránka se otevře, když odpoví modul ESP8266 nebo ESP32 s MavESP8266 (nebo DroneBridge): připojte jej k telemetrickému portu nastavenému na MAVLink, se stejnou přenosovou rychlostí jako modul, a připojte se přes něj nebo jiným spojem.",
     "notInFirmware": "Firmware tohoto letového kontroléru byl sestaven bez tohoto ovladače. Desky s malou pamětí flash některé ovladače vynechávají; vlastní sestavení firmwaru jej může doplnit.",

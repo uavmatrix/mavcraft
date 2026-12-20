@@ -23,7 +23,7 @@
     "copterOnly": "Kun ArduCopter har dette. Det tilsluttede køretøj er en anden type.",
     "subOnly": "Disse indstillinger er til ArduSub (undervandskøretøjer). Det tilsluttede køretøj er ikke en ubåd.",
     "planeOnly": "Kun ArduPlane har dette. Det tilsluttede køretøj er en anden type.",
-    "quadPlaneOnly": "Dette er til fly med VTOL-løftemotorer (QuadPlanes, tiltrotorer, tailsittere). VTOL er slået fra på dette fly: slå Q_ENABLE til og genstart for at opsætte det.",
+    "quadPlaneOnly": "Dette er til fly med VTOL-løftemotorer (QuadPlanes, tiltrotorer, tailsittere). VTOL er slået fra på dette fly. Hvis det har løftemotorer, skal du slå VTOL til på VTOL-siden.",
     "noCanPort": "Flyvekontrolleren har ingen CAN-port, så der er ingen CAN-bus at opsætte.",
     "noWifiModule": "Intet WiFi-telemetrimodul blev hørt på dette køretøj. Siden åbner, når et ESP8266- eller ESP32-modul, der kører MavESP8266 (eller DroneBridge), svarer: forbind det til en telemetriport sat til MAVLink, med samme baudrate som modulet, og forbind gennem det eller over et andet link.",
     "notInFirmware": "Firmwaren på denne flyvekontroller er bygget uden denne driver. Kort med lidt flash udelader nogle drivere; en brugerdefineret firmwarebygning kan tilføje den igen.",

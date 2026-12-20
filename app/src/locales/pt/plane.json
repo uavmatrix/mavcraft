@@ -9,7 +9,20 @@
     "enabled": "VTOL ativado. Reinicie o piloto automático para configurar os motores de sustentação.",
     "on": "VTOL está ativo (Q_ENABLE = 1). Defina o quadro dos motores de sustentação na página Frame.",
     "toFrame": "Abrir Frame",
-    "noParam": "Este firmware de avião foi compilado sem suporte a QuadPlane."
+    "noParam": "Este firmware de avião foi compilado sem suporte a QuadPlane.",
+    "off": "Não é um VTOL? Desativar VTOL",
+    "offConfirm": "Clique novamente para desativar o VTOL (Q_ENABLE = 0)",
+    "disabled": "VTOL desativado. Reinicie o piloto automático para voar como um avião comum.",
+    "offAfter": "Desativar o VTOL define Q_ENABLE como 0. Após a reinicialização, as configurações dos motores de sustentação e as páginas do QuadPlane desaparecem, e o avião voa como um avião de asa fixa comum."
+  },
+  "frame": {
+    "vtolOn": "O VTOL está ativado para este avião (Q_ENABLE = 1). A classe e o tipo de quadro abaixo são somente para os motores de sustentação do VTOL, não para o avião em si.",
+    "vtolOffHint": "Um avião de asa fixa comum, sem motores de sustentação, precisa ter o VTOL desativado.",
+    "fixedWing": "Um avião de asa fixa não tem quadro de motor para escolher. Configure as superfícies de controle e o motor de aceleração em Saídas de servo.",
+    "toServos": "Abrir Saídas de servo",
+    "toVtol": "Tem motores de sustentação? Abrir VTOL",
+    "liftClass": "Classe do quadro do motor de sustentação",
+    "liftType": "Tipo do quadro do motor de sustentação"
   },
   "loop": {
     "lead": "Com que frequência o piloto automático executa seu laço de controle. O ArduPlane não arma um QuadPlane abaixo de 100 Hz e define 300 Hz sozinho quando o VTOL é ativado.",

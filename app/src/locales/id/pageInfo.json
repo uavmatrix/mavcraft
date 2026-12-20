@@ -23,7 +23,7 @@
     "copterOnly": "Hanya ArduCopter yang memilikinya. Wahana yang terhubung berjenis lain.",
     "subOnly": "Pengaturan ini untuk ArduSub (wahana bawah air). Wahana yang terhubung bukan sub.",
     "planeOnly": "Hanya ArduPlane yang memilikinya. Wahana yang terhubung berjenis lain.",
-    "quadPlaneOnly": "Ini untuk pesawat dengan motor angkat VTOL (QuadPlane, tiltrotor, tailsitter). VTOL mati pada pesawat ini: nyalakan Q_ENABLE dan reboot untuk mengaturnya.",
+    "quadPlaneOnly": "Ini untuk pesawat dengan motor angkat VTOL (QuadPlanes, tiltrotor, tailsitter). VTOL dimatikan pada pesawat ini. Jika pesawat memiliki motor angkat, aktifkan VTOL dari halaman VTOL.",
     "noCanPort": "Pengendali penerbangan tidak punya port CAN, jadi tidak ada bus CAN untuk diatur.",
     "noWifiModule": "Tidak ada modul telemetri WiFi yang terdeteksi di wahana ini. Halaman terbuka saat modul ESP8266 atau ESP32 yang menjalankan MavESP8266 (atau DroneBridge) merespons: hubungkan ke port telemetri yang diatur ke MAVLink, dengan baud rate yang sama dengan modul, lalu terhubung melaluinya atau lewat tautan lain.",
     "notInFirmware": "Firmware pada pengendali penerbangan ini dibangun tanpa driver ini. Papan dengan flash kecil membuang sebagian driver; build firmware khusus dapat menambahkannya kembali.",

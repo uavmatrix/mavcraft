@@ -9,7 +9,20 @@
     "enabled": "VTOL attivato. Riavvia l'autopilota per configurare i motori di sollevamento.",
     "on": "Il VTOL è attivo (Q_ENABLE = 1). Imposta il telaio dei motori di sollevamento nella pagina Frame.",
     "toFrame": "Apri Frame",
-    "noParam": "Questo firmware per aerei è stato compilato senza supporto QuadPlane."
+    "noParam": "Questo firmware per aerei è stato compilato senza supporto QuadPlane.",
+    "off": "Non è un VTOL? Disattiva VTOL",
+    "offConfirm": "Fai clic di nuovo per disattivare VTOL (Q_ENABLE = 0)",
+    "disabled": "VTOL disattivato. Riavvia l'autopilota per volare come aereo normale.",
+    "offAfter": "Disattivare VTOL imposta Q_ENABLE a 0. Dopo un riavvio, le impostazioni dei motori di sollevamento e le pagine QuadPlane scompaiono e l'aereo vola come un normale ad ala fissa."
+  },
+  "frame": {
+    "vtolOn": "VTOL è attivo per questo aereo (Q_ENABLE = 1). La classe e il tipo di telaio qui sotto riguardano solo i motori di sollevamento VTOL, non l'aereo stesso.",
+    "vtolOffHint": "Un normale aereo ad ala fissa senza motori di sollevamento richiede VTOL disattivato.",
+    "fixedWing": "Un aereo ad ala fissa non ha un telaio motore da scegliere. Configura le superfici di controllo e il motore di spinta in Uscite servo.",
+    "toServos": "Apri Uscite servo",
+    "toVtol": "Ha motori di sollevamento? Apri VTOL",
+    "liftClass": "Classe telaio motore di sollevamento",
+    "liftType": "Tipo telaio motore di sollevamento"
   },
   "loop": {
     "lead": "Con quale frequenza l'autopilota esegue il suo ciclo di controllo. ArduPlane non arma un QuadPlane sotto i 100 Hz, e imposta da solo 300 Hz quando il VTOL viene attivato.",

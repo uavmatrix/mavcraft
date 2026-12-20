@@ -9,7 +9,20 @@
     "enabled": "VTOL aangezet. Herstart de autopilot om de hefmotoren in te stellen.",
     "on": "VTOL staat aan (Q_ENABLE = 1). Stel het hefmotorframe in op de pagina Frame.",
     "toFrame": "Frame openen",
-    "noParam": "Deze vliegtuigfirmware is gebouwd zonder QuadPlane-ondersteuning."
+    "noParam": "Deze vliegtuigfirmware is gebouwd zonder QuadPlane-ondersteuning.",
+    "off": "Geen VTOL? VTOL uitschakelen",
+    "offConfirm": "Klik nogmaals om VTOL uit te schakelen (Q_ENABLE = 0)",
+    "disabled": "VTOL uitgeschakeld. Herstart de autopiloot om als gewoon vliegtuig te vliegen.",
+    "offAfter": "VTOL uitschakelen zet Q_ENABLE op 0. Na een herstart verdwijnen de instellingen van de hefmotoren en de QuadPlane-pagina's, en het vliegtuig vliegt als normaal vliegtuig met vaste vleugels."
+  },
+  "frame": {
+    "vtolOn": "VTOL is ingeschakeld voor dit vliegtuig (Q_ENABLE = 1). De frameklasse en het frametype hieronder gelden alleen voor de VTOL-hefmotoren, niet voor het vliegtuig zelf.",
+    "vtolOffHint": "Een gewoon vliegtuig met vaste vleugels zonder hefmotoren vereist dat VTOL uit staat.",
+    "fixedWing": "Een vliegtuig met vaste vleugels heeft geen motorframe om te kiezen. Stel de besturingsvlakken en de gasmotor in onder Servo-uitgangen.",
+    "toServos": "Servo-uitgangen openen",
+    "toVtol": "Heeft het hefmotoren? VTOL openen",
+    "liftClass": "Frameklasse hefmotor",
+    "liftType": "Frametype hefmotor"
   },
   "loop": {
     "lead": "Hoe vaak de autopilot zijn regellus uitvoert. ArduPlane laat een QuadPlane niet armen onder 100 Hz, en zet 300 Hz zelf wanneer VTOL wordt aangezet.",

@@ -9,7 +9,20 @@
     "enabled": "VTOL eingeschaltet. Starten Sie den Autopiloten neu, um die Hubmotoren einzurichten.",
     "on": "VTOL ist an (Q_ENABLE = 1). Legen Sie den Hubmotor-Rahmen auf der Seite Frame fest.",
     "toFrame": "Frame öffnen",
-    "noParam": "Diese Flugzeug-Firmware wurde ohne QuadPlane-Unterstützung gebaut."
+    "noParam": "Diese Flugzeug-Firmware wurde ohne QuadPlane-Unterstützung gebaut.",
+    "off": "Kein VTOL? VTOL ausschalten",
+    "offConfirm": "Erneut klicken, um VTOL auszuschalten (Q_ENABLE = 0)",
+    "disabled": "VTOL ausgeschaltet. Starte den Autopiloten neu, um als normales Flugzeug zu fliegen.",
+    "offAfter": "Das Ausschalten von VTOL setzt Q_ENABLE auf 0. Nach einem Neustart verschwinden die Einstellungen der Hubmotoren und die QuadPlane-Seiten, und das Flugzeug fliegt als normales Starrflügelflugzeug."
+  },
+  "frame": {
+    "vtolOn": "VTOL ist für dieses Flugzeug eingeschaltet (Q_ENABLE = 1). Die Rahmenklasse und der Rahmentyp unten gelten nur für die VTOL-Hubmotoren, nicht für das Flugzeug selbst.",
+    "vtolOffHint": "Ein reines Starrflügelflugzeug ohne Hubmotoren benötigt ausgeschaltetes VTOL.",
+    "fixedWing": "Ein Starrflügelflugzeug hat keinen Motorrahmen zur Auswahl. Richte Steuerflächen und Schubmotor unter Servoausgänge ein.",
+    "toServos": "Servoausgänge öffnen",
+    "toVtol": "Hubmotoren vorhanden? VTOL öffnen",
+    "liftClass": "Rahmenklasse der Hubmotoren",
+    "liftType": "Rahmentyp der Hubmotoren"
   },
   "loop": {
     "lead": "Wie oft der Autopilot seine Regelschleife ausführt. ArduPlane schaltet ein QuadPlane unter 100 Hz nicht scharf und setzt 300 Hz selbst, wenn VTOL eingeschaltet wird.",

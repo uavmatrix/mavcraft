@@ -9,7 +9,20 @@
     "enabled": "VTOL dinyalakan. Reboot autopilot untuk mengatur motor angkat.",
     "on": "VTOL menyala (Q_ENABLE = 1). Atur frame motor angkat di halaman Frame.",
     "toFrame": "Buka Frame",
-    "noParam": "Firmware pesawat ini dibangun tanpa dukungan QuadPlane."
+    "noParam": "Firmware pesawat ini dibangun tanpa dukungan QuadPlane.",
+    "off": "Bukan VTOL? Matikan VTOL",
+    "offConfirm": "Klik lagi untuk mematikan VTOL (Q_ENABLE = 0)",
+    "disabled": "VTOL dimatikan. Restart autopilot agar terbang sebagai pesawat biasa.",
+    "offAfter": "Mematikan VTOL mengatur Q_ENABLE ke 0. Setelah restart, pengaturan motor angkat dan halaman QuadPlane akan hilang, dan pesawat terbang sebagai fixed-wing biasa."
+  },
+  "frame": {
+    "vtolOn": "VTOL aktif untuk pesawat ini (Q_ENABLE = 1). Kelas dan tipe frame di bawah hanya untuk motor angkat VTOL, bukan untuk pesawatnya sendiri.",
+    "vtolOffHint": "Pesawat fixed-wing biasa tanpa motor angkat memerlukan VTOL dimatikan.",
+    "fixedWing": "Pesawat fixed-wing tidak memiliki frame motor untuk dipilih. Atur permukaan kendali dan motor throttle di bawah Servo outputs.",
+    "toServos": "Buka Servo outputs",
+    "toVtol": "Punya motor angkat? Buka VTOL",
+    "liftClass": "Kelas frame motor angkat",
+    "liftType": "Tipe frame motor angkat"
   },
   "loop": {
     "lead": "Seberapa sering autopilot menjalankan loop kendalinya. ArduPlane tidak akan mengarm QuadPlane di bawah 100 Hz, dan mengatur 300 Hz sendiri saat VTOL dinyalakan.",

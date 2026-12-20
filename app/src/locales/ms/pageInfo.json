@@ -23,7 +23,7 @@
     "copterOnly": "Hanya ArduCopter mempunyai ini. Kenderaan yang disambungkan ialah jenis lain.",
     "subOnly": "Tetapan ini untuk ArduSub (kenderaan bawah air). Kenderaan yang disambungkan bukan sub.",
     "planeOnly": "Hanya ArduPlane mempunyai ini. Kenderaan yang disambungkan ialah jenis lain.",
-    "quadPlaneOnly": "Ini untuk kapal terbang dengan motor angkat VTOL (QuadPlane, tiltrotor, tailsitter). VTOL dimatikan pada kapal terbang ini: hidupkan Q_ENABLE dan mulakan semula untuk menyediakannya.",
+    "quadPlaneOnly": "Ini untuk kapal terbang dengan motor angkat VTOL (QuadPlanes, tiltrotor, tailsitter). VTOL dimatikan pada kapal terbang ini. Jika ada motor angkat, hidupkan VTOL dari halaman VTOL.",
     "noCanPort": "Pengawal penerbangan tiada port CAN, jadi tiada bas CAN untuk disediakan.",
     "noWifiModule": "Tiada modul telemetri WiFi didengar pada kenderaan ini. Halaman dibuka apabila modul ESP8266 atau ESP32 yang menjalankan MavESP8266 (atau DroneBridge) menjawab: sambungkannya dengan wayar ke port telemetri yang ditetapkan kepada MAVLink, pada kadar baud yang sama dengan modul, dan sambung melaluinya atau melalui pautan lain.",
     "notInFirmware": "Perisian tegar pada pengawal penerbangan ini dibina tanpa pemacu ini. Papan dengan flash kecil meninggalkan sesetengah pemacu; binaan perisian tegar tersuai boleh menambahkannya semula.",
