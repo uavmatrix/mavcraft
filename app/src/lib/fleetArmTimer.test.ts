@@ -13,7 +13,7 @@ vi.mock("./core", () => ({
 }));
 
 import { startFleetBridge } from "./fleet";
-import { armTimer } from "./instruments";
+import { armTime } from "./instruments";
 
 describe("armed timer", () => {
   it("follows arming from fleet updates while no Clock gadget draws", async () => {
@@ -26,6 +26,8 @@ describe("armed timer", () => {
     push!([v(false)]);
     now.mockRestore();
     // A Clock drawn long after the disarm still shows the 60 s flight, not the time since arming.
-    expect(armTimer({ sysid: 7, armed: false }, 500_000)).toBe(60);
+    expect(armTime(7, 500_000)).toBe(60);
+    // Reading never restarts it, whatever the Clock's own telemetry still says.
+    expect(armTime(7, 600_000)).toBe(60);
   });
 });

@@ -25,7 +25,7 @@ import {
   deviationDots,
   fmtTimer,
   gaugeBands,
-  armTimer,
+  armTime,
   opt,
   pressureAlt,
   scaleStart,
@@ -947,7 +947,7 @@ function Clock({ g }: { g: GadgetCfg }) {
     if (mm.current) setAttr(mm.current, "transform", `rotate(${r1((m + s / 60) * 6)} ${C} ${C})`);
     if (ss.current) setAttr(ss.current, "transform", `rotate(${r1(Math.floor(s) * 6)} ${C} ${C})`);
     // Every vehicle's arming is followed from the fleet list (lib/fleet.ts), drawn or not.
-    if (timer.current) setText(timer.current, fmtTimer(armTimer(live.t, now)));
+    if (timer.current) setText(timer.current, fmtTimer(armTime(live.t?.sysid, now)));
   });
   return (
     <Svg label={t("instruments.kind.clock")}>

@@ -103,3 +103,15 @@ describe("options", () => {
     expect(opt({ kind: "attitude", inst: { ladder: false } }, "ladder")).toBe(false);
   });
 });
+
+describe("armTime", () => {
+  it("reads a timer without changing it", async () => {
+    const { armTime, armTimer } = await import("./instruments");
+    expect(armTime(null, 0)).toBeNaN();
+    expect(armTime(44, 0)).toBe(0);
+    armTimer({ sysid: 44, armed: true }, 1000);
+    expect(armTime(44, 11_000)).toBe(10);
+    armTimer({ sysid: 44, armed: false }, 21_000);
+    expect(armTime(44, 90_000)).toBe(20);
+  });
+});
