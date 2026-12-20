@@ -66,6 +66,7 @@ mod updates;
 #[path = "updates_mobile.rs"]
 mod updates;
 mod weather;
+mod web_crash;
 
 /// Error returned to the UI as `{ code, detail }`; the UI translates `code`.
 #[derive(Debug, Serialize)]
@@ -2253,6 +2254,37 @@ impl<T> Drop for AbortOnDrop<T> {
     }
 }
 
+/// Stop the streams shown in the windows `stop` picks, finishing their recordings.
+/// Returns how many it stopped.
+pub(crate) fn stop_streams(state: &AppState, stop: impl Fn(&str) -> bool) -> usize {
+    let mut v = state.video.lock().unwrap();
+    let before = v.len();
+    v.retain(|_, s| {
+        let keep = !stop(&s.window);
+        if !keep {
+            s.handle.abort();
+            // Finish the file now: the task may not get to drop it before exit.
+            s.ctl.lock().unwrap().stop_recording();
+        }
+        keep
+    });
+    before - v.len()
+}
+
+/// A window's page died and is loaded again: what ran for it in the core
+/// (its streams and their recordings, and in the main window the HUD output)
+/// has no page any more. The new page starts its streams again.
+#[cfg(any(target_os = "linux", windows))]
+pub(crate) fn page_gone<R: tauri::Runtime>(app: &tauri::AppHandle<R>, label: &str) {
+    if let Some(state) = app.try_state::<AppState>() {
+        let n = stop_streams(&state, |w| w == label);
+        log::info!("window {label}: stopped its {n} video stream(s), its page ended");
+    }
+    if label == "main" {
+        hudout::hud_out_stop();
+    }
+}
+
 /// Stop stream `id`, or all streams. Returns a recording it finished.
 #[tauri::command]
 fn video_stop(state: State<'_, AppState>, id: Option<u64>) -> Option<String> {
@@ -2364,6 +2396,7 @@ pub fn run() {
             _ => tauri::webview::PermissionResponse::Default,
         })
         .plugin(capture_devices())
+        .plugin(web_crash::plugin())
         .plugin(plugins::boot_script())
         .manage(updates::Updates::default())
         .manage(review::ReviewState::default())
@@ -2575,15 +2608,7 @@ pub fn run() {
                     // Stop the window's streams; this also finishes their recordings.
                     // Closing the main window quits, so stop every stream then.
                     let main = window.label() == "main";
-                    state.video.lock().unwrap().retain(|_, s| {
-                        let keep = !main && s.window != window.label();
-                        if !keep {
-                            s.handle.abort();
-                            // Finish the file now: the task may not get to drop it before exit.
-                            s.ctl.lock().unwrap().stop_recording();
-                        }
-                        keep
-                    });
+                    let _ = stop_streams(&state, |w| main || w == window.label());
                     // The HUD output is encoded in the main window: finish its file too.
                     if main {
                         hudout::hud_out_stop();

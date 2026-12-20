@@ -54,5 +54,10 @@ tauri-plugin-barcode-scanner = "2"
 tauri-plugin-opener = "2"
 
 [target.'cfg(target_os = "linux")'.dependencies]
-# Same version Tauri uses: turns on camera access in the webview (capture devices).
+# Same version Tauri uses: turns on camera access in the webview (capture devices)
+# and reloads a window whose web process died (web_crash.rs).
 webkit2gtk = "3.1"
+
+[target.'cfg(windows)'.dependencies]
+# Same version Tauri uses: reloads a window whose web process died (web_crash.rs).
+webview2-com = "0.39"

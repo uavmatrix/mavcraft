@@ -493,9 +493,14 @@ async function detachVideoHere(url: string, hud?: boolean) {
   if (s.detached.includes(url)) return focusDetached(url);
   const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
   const label = videoWindowLabel(url);
-  // Already open (from another window): just bring it forward.
+  // Already open while this window doesn't know it (this page was loaded again
+  // after its web process died): take it back on, so its stream isn't also shown
+  // here and closing it still brings the stream back.
   const open = await WebviewWindow.getByLabel(label).catch(() => null);
-  if (open) return void (await open.setFocus());
+  if (open) {
+    trackDetached(url, label, open);
+    return void (await open.setFocus());
+  }
   const w = new WebviewWindow(label, {
     url: `index.html#video=${encodeURIComponent(url)}`,
     title: windowTitle(sourceName(url).text),
@@ -504,9 +509,15 @@ async function detachVideoHere(url: string, hud?: boolean) {
     minWidth: 320,
     minHeight: 180,
   });
+  trackDetached(url, label, w);
+}
+
+/** Note `url`'s own window `w` as open, until it closes. */
+function trackDetached(url: string, label: string, w: import("@tauri-apps/api/webviewWindow").WebviewWindow) {
   detachedWindows.set(url, label);
   noteHudWindow(label);
-  s.set({ detached: [...s.detached, url] });
+  const s = useApp.getState();
+  if (!s.detached.includes(url)) s.set({ detached: [...s.detached, url] });
   const back = () => {
     detachedWindows.delete(url);
     forgetHudWindow(label);
@@ -789,11 +800,11 @@ export const detachHud = mainOnly("detachHud", detachHudHere);
 async function detachHudHere() {
   const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
   const open = await WebviewWindow.getByLabel(HUD_LABEL);
-  if (open) {
-    useApp.getState().set({ hudDetached: true });
-    return void (await open.setFocus());
-  }
-  const w = new WebviewWindow(HUD_LABEL, {
+  // Open and known here: bring it forward. Open but not known (this page was
+  // loaded again after its web process died): take it back on below.
+  if (open && useApp.getState().hudDetached) return void (await open.setFocus());
+  if (open) void open.setFocus();
+  const w = open ?? new WebviewWindow(HUD_LABEL, {
     url: "index.html#hud",
     title: windowTitle(i18n.t("video.hudWindow")),
     width: 760,

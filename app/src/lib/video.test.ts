@@ -3,9 +3,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const detect = vi.fn();
 vi.mock("./core", () => ({ core: { videoDetect: (...a: unknown[]) => detect(...a) } }));
 const opened = vi.fn();
+/** Windows already open, by label: what `getByLabel` finds. */
+const openWindows = new Map<string, { setFocus: () => Promise<void>; once: (e: string, f: () => void) => Promise<() => void> }>();
 vi.mock("@tauri-apps/api/webviewWindow", () => ({
   WebviewWindow: class {
-    static getByLabel = async () => null;
+    static getByLabel = async (label: string) => openWindows.get(label) ?? null;
     constructor(label: string, opts: unknown) {
       opened(label, opts);
     }
@@ -181,6 +183,27 @@ describe("popping out the Fly panel", () => {
     // The panel's pop-out doesn't change the other window, nor the default for new ones.
     expect(videoWindowHasHud("rtsp://tile")).toBe(false);
     expect(useApp.getState().settings.videoWindowHud).toBe(false);
+  });
+
+  it("takes back a stream window that is still open after this page was loaded again", async () => {
+    const listeners = new Map<string, () => void>();
+    const label = videoWindowLabel("rtsp://kept");
+    openWindows.set(label, {
+      setFocus: async () => {},
+      once: async (e, f) => {
+        listeners.set(e, f);
+        return () => {};
+      },
+    });
+    opened.mockClear();
+    await detachVideo("rtsp://kept", false);
+    openWindows.delete(label);
+    // Not opened again, but known as out, so this window doesn't show the stream too.
+    expect(opened).not.toHaveBeenCalled();
+    expect(useApp.getState().detached).toContain("rtsp://kept");
+    // Closing it still brings the stream back.
+    listeners.get("tauri://destroyed")?.();
+    expect(useApp.getState().detached).not.toContain("rtsp://kept");
   });
 
   it("keeps each window's choice, and the last one for new windows", () => {
