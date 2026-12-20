@@ -67,7 +67,7 @@ export function Fold({
           onClick={() => toggleFold(key)}
         >
           <ChevronRight size={12} className={`shrink-0 text-dim transition-transform ${open ? "rotate-90" : ""}`} />
-          <span data-fold-title className={`min-w-0 text-[10.5px] font-semibold uppercase tracking-wider ${open ? "text-primary" : "text-dim"}`}>
+          <span data-fold-title className={`min-w-min text-[10.5px] font-semibold uppercase tracking-wider ${open ? "text-primary" : "text-dim"}`}>
             {title}
           </span>
           {!open && summary ? <span className="ms-auto min-w-[3em] truncate ps-2 text-[11px] text-muted">{summary}</span> : null}
