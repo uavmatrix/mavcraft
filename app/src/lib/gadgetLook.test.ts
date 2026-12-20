@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boxAttrs, boxStyle, btnSizes, cleanBtnSize, ownSizeStyle, packRows, btnStyle, cleanLook, fgAt, fitPatch, flightBtnH, flightRowH, hasBtnLook, labelColor, labelScale, lookForAll, panelFixedSize, panelTitleH, partScale, valueScale } from "./gadgetLook";
+import { boxAttrs, boxStyle, btnSizes, cleanBtnSize, ownSizeStyle, packRows, btnStyle, cleanLook, fgAt, fitPatch, flightBtnH, flightOwnH, flightRowH, hasBtnLook, labelColor, labelScale, lookForAll, panelFixedSize, panelTitleH, partScale, valueScale } from "./gadgetLook";
 import type { GadgetCfg } from "./store";
 
 describe("gadget look", () => {
@@ -95,6 +95,31 @@ describe("button sizes", () => {
     // Too small to be a button: clamped.
     expect(flightBtnH({ btnHeight: 3 })).toBe(12);
     expect(btnStyle({ btnHeight: 40, btnWidth: 90, btnRadius: 0, btnBorder: 2, btnPadX: 12 }, "flight")).toEqual({ height: 40, minWidth: 90, borderRadius: 0, borderWidth: 2, "--ab-px": "12px" });
+  });
+
+  it("grows Flight controls buttons with their text", () => {
+    // 100 % text: the built-in height, unchanged.
+    expect(flightBtnH(undefined)).toBe(26);
+    expect(btnStyle({ textScale: 100 }, "flight")).toEqual({});
+    // All text 250 %: a 40 px line needs a 50 px button, and the row follows.
+    expect(flightBtnH({ textScale: 250 })).toBe(50);
+    expect(btnStyle({ textScale: 250 }, "flight")).toEqual({ height: 50 });
+    expect(flightRowH({ textScale: 250 })).toBe(60);
+    // A set button height still wins over the text.
+    expect(flightBtnH({ textScale: 250, btnHeight: 30 })).toBe(30);
+    // Stacked: icon over the text.
+    expect(flightBtnH({ btnFace: "stack", textScale: 200 })).toBe(13 + 32 + 12);
+  });
+
+  it("gives one Flight controls button the height its own text needs", () => {
+    expect(flightOwnH(undefined, undefined)).toBe(0);
+    expect(flightOwnH({ h: 44 }, undefined)).toBe(44);
+    expect(flightOwnH({ text: 250 }, undefined)).toBe(50);
+    expect(flightOwnH({ text: 250 }, undefined)).toBe(ownSizeStyle({ text: 250 }, undefined, "flight").height);
+    // Not taller than the others: no own height.
+    expect(flightOwnH({ text: 90 }, undefined)).toBe(0);
+    // The gadget's set button height wins.
+    expect(flightOwnH({ text: 250 }, { btnHeight: 30 })).toBe(0);
   });
 
   it("fits a control panel to set button sizes only", () => {
