@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use mavcraft_core::link_doctor::{self, Options, Report, Target};
-use mavcraft_core::{Gcs, LinkConfig};
+use mavcraft_core::{Gcs, LinkConfig, LinkHold};
 use tauri::{AppHandle, Emitter, State};
 
 use crate::{io_err, AppState, CmdResult};
@@ -22,13 +22,15 @@ pub struct DoctorState {
     busy: Arc<Mutex<()>>,
 }
 
-/// Reopen a link closed for the test, next to any others.
-fn reopen(g: &Gcs, url: &str) {
+/// Reopen a link closed for the test, next to any others, pinned and
+/// marked as before (a built-in simulator's link).
+fn reopen(g: &Gcs, hold: &LinkHold) {
+    let url = &hold.url;
     let Ok(cfg) = LinkConfig::parse(url) else {
         return;
     };
     for _ in 0..6 {
-        if g.link_urls().iter().any(|u| u == url) || g.add_link(&cfg).is_ok() {
+        if g.reopen_held(&cfg, hold).is_ok() {
             return;
         }
         std::thread::sleep(Duration::from_millis(500));
@@ -59,13 +61,20 @@ pub async fn doctor_run(
                 ..Report::new(&target)
             };
         }
-        let held = g.link_urls().into_iter().find(|u| target.held_by(u));
+        // A link waiting to be reopened (a USB autopilot unplugged) holds no
+        // port: test next to it and leave it reopening. Closing it would
+        // stop the reopening for good if the test can't give it back.
+        let held = g
+            .link_urls()
+            .into_iter()
+            .find(|u| target.held_by(u) && g.link_is_open(u));
         if let (Some(url), false) = (&held, pause) {
             return Report::held(&target, url);
         }
-        if let Some(url) = &held {
-            log::info!(target: "mavcraft::link", "link doctor closes {url} for its test");
-            let _ = g.remove_link(url);
+        let held = held.map(|u| g.link_hold(&u));
+        if let Some(h) = &held {
+            log::info!(target: "mavcraft::link", "link doctor closes {} for its test", h.url);
+            let _ = g.remove_link(&h.url);
             // Let the OS release the port.
             std::thread::sleep(Duration::from_millis(300));
         }
@@ -87,8 +96,8 @@ pub async fn doctor_run(
                 .collect::<Vec<_>>()
                 .join(", ")
         );
-        if let Some(url) = held {
-            reopen(&g, &url);
+        if let Some(h) = held {
+            reopen(&g, &h);
         }
         report
     })
