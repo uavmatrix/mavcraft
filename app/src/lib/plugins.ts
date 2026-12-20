@@ -597,12 +597,21 @@ export function worksWith(m: Manifest, v: { class: string | null; firmware: stri
   return true;
 }
 
-/** Whether a sideloaded (unverified) plugin may run now: only with simulators, demo or no drone, unless the pilot allows it. */
+/**
+ * Whether a sideloaded (unverified) plugin may run now: only while a log is
+ * replayed or every connected drone is one of the app's simulators (built-in
+ * or demo), unless the pilot allows it. The same rule as Rust's
+ * `only_simulators` (src-tauri/plugins.rs): a running demo alone isn't
+ * enough, since a real drone can join the fleet beside it.
+ */
 export function unverifiedMayRun(): boolean {
   if (usePlugins.getState().state?.allowUnverified) return true;
-  if (useApp.getState().demo) return true;
-  return useFleet.getState().vehicles.every((v) => v.sim);
+  if (useApp.getState().linkUrl?.startsWith("replay:")) return true;
+  return useFleet.getState().vehicles.every((v) => v.sim || v.on_sim_link);
 }
+
+/** What `unverifiedMayRun` depends on, for components to re-render when it may change. */
+export const unverifiedDeps = (vehicles: { sim?: boolean; on_sim_link?: boolean }[]) => vehicles.map((v) => (v.sim || v.on_sim_link ? "s" : "r")).join("");
 
 /** The plugin gadget kinds that can be added now: from installed, running UI plugins. */
 export function pluginGadgets(): { plugin: Manifest; gadget: GadgetDef; key: string }[] {

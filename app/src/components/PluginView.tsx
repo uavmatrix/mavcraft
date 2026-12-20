@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Plug, Undo2 } from "lucide-react";
 import { useFleet } from "../lib/fleet";
 import { useApp } from "../lib/store";
-import { pluginName, usePlugins } from "../lib/plugins";
+import { pluginName, unverifiedDeps, usePlugins } from "../lib/plugins";
 import { replacementFor, setReplacement, setViewCfg, usePluginViews, viewCfgKey, type Replacement } from "../lib/pluginViews";
 import { PluginFrame } from "./PluginGadget";
 
@@ -15,8 +15,8 @@ export function useReplacement(view: string): Replacement | null {
   const st = usePlugins((s) => s.state);
   const on = usePluginViews((s) => s.on);
   // Re-checked when drones come and go: an unverified plugin stops when a real drone connects.
-  useFleet((s) => s.vehicles.map((v) => (v.sim ? "s" : "r")).join(""));
-  useApp((s) => s.demo);
+  useFleet((s) => unverifiedDeps(s.vehicles));
+  useApp((s) => s.linkUrl);
   return replacementFor(view, st, on);
 }
 

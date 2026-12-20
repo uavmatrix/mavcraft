@@ -66,6 +66,16 @@ fn flights_are_logged_per_aircraft_and_pilot() {
     wait_until("two vehicles", Duration::from_secs(5), || {
         gcs.fleet().len() == 2
     });
+    // The demo's vehicle is on a simulator link, the other is real; neither
+    // is pinned.
+    let on = |sys: u8| {
+        gcs.fleet()
+            .iter()
+            .find(|v| v.sysid == sys)
+            .map(|v| (v.sim, v.on_sim_link))
+    };
+    assert_eq!(on(1), Some((false, false)));
+    assert_eq!(on(2), Some((false, true)));
 
     // Each is asked for AUTOPILOT_VERSION and keyed by its serial (uid2,
     // ArduPilot style); the simulator's by system id.

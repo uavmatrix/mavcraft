@@ -9,7 +9,7 @@ import type { GadgetCfg } from "../lib/store";
 import { useApp } from "../lib/store";
 import { useFleet } from "../lib/fleet";
 import { goView } from "../lib/calCancel";
-import { gadgetName, pluginName, setAllOff, setEnabled, unverifiedMayRun, usePlugins } from "../lib/plugins";
+import { gadgetName, pluginName, setAllOff, setEnabled, unverifiedDeps, unverifiedMayRun, usePlugins } from "../lib/plugins";
 import { pushConfig, registerFrame } from "../lib/pluginHost";
 import { pluginFileUrl } from "../lib/pluginContent";
 import { Item, MenuBox, MoveItems, Sep, type MoveTo } from "./GadgetMenu";
@@ -112,8 +112,8 @@ export function PluginGadget({ g, frame, menu, setMenu, returnFocus }: { g: Gadg
   const allOff = usePlugins((s) => !!s.state?.allOff);
   const safe = usePlugins((s) => !!s.state?.safe);
   // Re-checked when drones come and go: an unverified plugin stops when a real drone connects.
-  useFleet((s) => s.vehicles.map((v) => (v.sim ? "s" : "r")).join(""));
-  useApp((s) => s.demo);
+  useFleet((s) => unverifiedDeps(s.vehicles));
+  useApp((s) => s.linkUrl);
   const m = inst?.manifest ?? null;
   const def = m?.gadgets.find((x) => x.id === gid) ?? null;
   const name = m && def ? gadgetName(m, def) : (g.field || pid);
