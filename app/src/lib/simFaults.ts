@@ -371,7 +371,10 @@ function setDriftRate(instance: number, rate: number) {
 async function turnOn(r: SimInstance, id: FaultId, opts: FaultOptions, lasts: number) {
   // A waiting failure that can't start goes away with a word, not a row
   // stuck at "starts in 0 s".
-  const dropPending = () => setFaults(r.instance, (l) => l.filter((f) => !(f.id === id && f.state === "pending")));
+  // This call's own waiting row, if any: a newer one set meanwhile stays.
+  const at = findFault(r.instance, id);
+  const mine = at?.state === "pending" ? at : null;
+  const dropPending = () => setFaults(r.instance, (l) => l.filter((f) => f !== mine));
   if (!running(r) || !canInject(r)) {
     dropPending();
     useApp.getState().toast("warn", i18n.t("simFaults.notAnswering", { what: faultLabel(id, opts), name: i18n.t("sim.vehicleName", { n: r.sysid }) }));
