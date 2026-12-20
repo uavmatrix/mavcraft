@@ -24,8 +24,13 @@ describe("waiting for the named drone's parameters", () => {
     expect(w({ switching: 3, shown: 2, paramsOf: 2 })).toMatchObject({ kind: "loading", sysid: 3 });
   });
 
-  it("one drone: its pages say themselves that they load", () => {
+  it("one drone: shows the loading card while its parameters download", () => {
     expect(w({ vehicles: 1, paramsOf: null })).toEqual({ kind: "ready" });
+    expect(w({ vehicles: 1, paramsOf: null, progress: { received: 120, total: 950 } })).toEqual({ kind: "loading", sysid: 2, received: 120, total: 950 });
+    expect(w({ vehicles: 1, paramsOf: null, progress: { received: 120, total: 950 }, stalled: true })).toMatchObject({ kind: "stalled", sysid: 2 });
+    expect(w({ vehicles: 1, paramsOf: null, progress: { received: 120, total: 950 }, dismissed: 2 })).toEqual({ kind: "ready" });
+    // A refresh of the list it already has keeps the page.
+    expect(w({ vehicles: 1, paramsOf: 2, progress: { received: 10, total: 950 } })).toEqual({ kind: "ready" });
   });
 
   it("offers Retry when nothing arrives, and Show anyway for that drone only", () => {

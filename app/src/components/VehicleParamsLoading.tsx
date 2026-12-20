@@ -19,8 +19,8 @@ export function useParamsWaitState(): ParamsWait {
   const progress = useApp((s) => s.paramProgress);
   const dismissed = useParamsWait((s) => s.dismissed);
   const [stalled, setStalled] = useState(false);
-  const target = switching ?? shown;
-  const waiting = vehicles >= 2 && target !== null && (switching !== null || paramsOf !== target);
+  const target = vehicles >= 2 ? (switching ?? shown) : shown;
+  const waiting = paramsWait({ vehicles, switching, shown, paramsOf, progress, dismissed: null, stalled: false }).kind !== "ready";
   // Stalled: nothing new (no switch, no progress) for a while.
   useEffect(() => {
     setStalled(false);
@@ -81,7 +81,7 @@ function VehicleParamsLoading({ wait }: { wait: Exclude<ParamsWait, { kind: "rea
           )}
         </div>
         <div className="mt-1.5 flex items-center text-[11px] text-dim num">
-          <span>{known ? t("setupVehicle.loading.count", { received: wait.received, total: wait.total }) : t("setupVehicle.loading.asking")}</span>
+          <span className={known ? "text-[12.5px] font-semibold text-fg" : undefined} data-params-count>{known ? t("setupVehicle.loading.count", { received: wait.received, total: wait.total }) : t("setupVehicle.loading.asking")}</span>
           <span className="flex-1" />
           {known && <span>{pct}%</span>}
         </div>

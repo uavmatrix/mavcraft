@@ -12,7 +12,7 @@ export type ParamsWait =
   | { kind: "stalled"; sysid: number; received: number; total: number };
 
 export interface WaitInput {
-  /** Drones connected. One drone needs no picking, and its pages say themselves that they load. */
+  /** Drones connected. With one, the pages wait only while its parameters are coming in. */
   vehicles: number;
   /** The drone a switch is under way to, before the core says it switched. */
   switching: number | null;
@@ -31,9 +31,14 @@ export interface WaitInput {
 export const STALL_MS = 12_000;
 
 export function paramsWait(i: WaitInput): ParamsWait {
-  if (i.vehicles < 2) return { kind: "ready" };
-  const sysid = i.switching ?? i.shown;
+  const sysid = i.vehicles < 2 ? i.shown : (i.switching ?? i.shown);
   if (sysid === null) return { kind: "ready" };
+  if (i.vehicles < 2) {
+    // One drone: say so in the middle of the page while its list downloads, instead
+    // of an empty page. Nothing asked yet (or a drone without MAVLink parameters): show the page.
+    if (i.paramsOf === sysid || i.dismissed === sysid || !i.progress) return { kind: "ready" };
+    return { kind: i.stalled ? "stalled" : "loading", sysid, received: i.progress.received, total: i.progress.total };
+  }
   if (i.switching === null && i.paramsOf === sysid) return { kind: "ready" };
   if (i.switching === null && i.dismissed === sysid) return { kind: "ready" };
   const received = i.progress?.received ?? 0;
