@@ -199,8 +199,7 @@ impl Recorder {
         let start = rel_us as u64 * TIMESCALE as u64 / 1_000_000;
         let w = match &mut self.w {
             Sink::Mkv(m) => {
-                let dur_ms = duration as i64 * 1000 / TIMESCALE as i64;
-                m.push(key, rel_us / 1000, dur_ms, &data).map_err(io)?;
+                m.push(key, rel_us / 1000, &data).map_err(io)?;
                 self.written += 1;
                 return Ok(());
             }
@@ -223,12 +222,14 @@ impl Recorder {
 
     /// Write the last frame and the index. Returns the file and frame count.
     pub fn finish(mut self) -> Result<(PathBuf, u64), VideoError> {
+        // The last frame shows as long as the others did (30 fps until known).
+        let frame = (self.frame_us.max(1) as u64 * TIMESCALE as u64 / 1_000_000).max(1) as u32;
         if let Some((pts, key, data)) = self.pending.take() {
-            self.write(pts, key, data, TIMESCALE / 30)?;
+            self.write(pts, key, data, frame)?;
         }
         match self.w {
             Sink::Mp4(mut w) => w.write_end().map_err(err)?,
-            Sink::Mkv(m) => m.finish().map_err(io)?,
+            Sink::Mkv(m) => m.finish(self.frame_us as f64 / 1000.0).map_err(io)?,
         }
         Ok((self.path, self.written))
     }
@@ -321,6 +322,28 @@ mod tests {
                 assert_eq!(&bytes[8..12], b"qt  ");
             }
         }
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// The .mkv's length counts the last frame at the stream's own rate
+    /// (25 fps here), not at 30 fps.
+    #[test]
+    fn mkv_length_at_the_streams_frame_rate() {
+        let dir = std::env::temp_dir().join(format!("mavcraft-rec-len-{}", std::process::id()));
+        let avcc = avcc_from_sps_pps(&SPS, &PPS);
+        let mut r = Recorder::create(&dir.join("t.mkv"), "avc1.42c01f", &avcc, 1280, 720).unwrap();
+        for i in 0..10 {
+            let nal: &[u8] = if i == 0 {
+                &[0, 0, 0, 2, 0x65, 0x88]
+            } else {
+                &[0, 0, 0, 2, 0x41, 0x9a]
+            };
+            r.push(i == 0, 1_000_000 + 40_000 * i, nal).unwrap();
+        }
+        let (p, _) = r.finish().unwrap();
+        let b = std::fs::read(&p).unwrap();
+        let at = b.windows(3).position(|w| w == [0x44, 0x89, 0x88]).unwrap() + 3;
+        assert_eq!(f64::from_be_bytes(b[at..at + 8].try_into().unwrap()), 400.0);
         let _ = std::fs::remove_dir_all(dir);
     }
 

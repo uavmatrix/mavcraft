@@ -19,8 +19,9 @@ pub struct MkvWriter {
     blocks: Vec<u8>,
     /// Where in the file the Void that becomes the Duration is.
     duration_at: u64,
-    /// End of the last frame written, ms from the start.
-    end_ms: i64,
+    /// Latest presentation time written, ms from the start (B-frames come
+    /// out of order, so not always the last one).
+    last_ms: i64,
 }
 
 /// A Void element as long as a Duration element (2-byte id, 1-byte size,
@@ -127,14 +128,13 @@ impl MkvWriter {
             cluster_ms: 0,
             blocks: Vec::new(),
             duration_at,
-            end_ms: 0,
+            last_ms: 0,
         })
     }
 
-    /// Add one access unit (AVC length-prefixed) at `ms` from the start,
-    /// shown for `dur_ms`.
-    pub fn push(&mut self, key: bool, ms: i64, dur_ms: i64, data: &[u8]) -> std::io::Result<()> {
-        self.end_ms = self.end_ms.max(ms + dur_ms.max(0));
+    /// Add one access unit (AVC length-prefixed) at `ms` from the start.
+    pub fn push(&mut self, key: bool, ms: i64, data: &[u8]) -> std::io::Result<()> {
+        self.last_ms = self.last_ms.max(ms);
         if !self.blocks.is_empty() && (key || ms - self.cluster_ms > MAX_CLUSTER_MS) {
             self.flush_cluster()?;
         }
@@ -160,8 +160,9 @@ impl MkvWriter {
         self.w.flush()
     }
 
-    /// Write the last cluster and the file's length.
-    pub fn finish(mut self) -> std::io::Result<()> {
+    /// Write the last cluster and the file's length: the latest frame's
+    /// time plus `frame_ms`, how long one frame shows.
+    pub fn finish(mut self, frame_ms: f64) -> std::io::Result<()> {
         if !self.blocks.is_empty() {
             self.flush_cluster()?;
         }
@@ -169,7 +170,7 @@ impl MkvWriter {
         let f = self.w.get_mut();
         let end = f.stream_position()?;
         f.seek(SeekFrom::Start(self.duration_at))?;
-        f.write_all(&duration_el(self.end_ms as f64))?;
+        f.write_all(&duration_el(self.last_ms as f64 + frame_ms.max(0.0)))?;
         f.seek(SeekFrom::Start(end))?;
         f.flush()
     }
@@ -180,7 +181,8 @@ mod tests {
     use super::*;
 
     /// The Void sits where Info's Duration goes, and finish() puts the
-    /// length there: 10 frames 40 ms apart end at 400 ms.
+    /// length there: 10 frames 40 ms apart end at 400 ms. Frames come in
+    /// decode order: the latest presentation time counts, not the last.
     #[test]
     fn finish_writes_the_duration() {
         let path =
@@ -188,13 +190,15 @@ mod tests {
         let mut m =
             MkvWriter::create(File::create(&path).unwrap(), false, &[1, 2, 3], 640, 360).unwrap();
         let at = m.duration_at as usize;
-        for i in 0..10 {
-            m.push(i % 5 == 0, i * 40, 40, &[0, 0, 0, 1, 0x41]).unwrap();
+        // I0 P2 B1 P4 B3 ... (presentation order 0..9), as a B-frame stream sends them.
+        for i in [0, 2, 1, 4, 3, 6, 5, 8, 7, 9] {
+            m.push(i == 0 || i == 5, i * 40, &[0, 0, 0, 1, 0x41])
+                .unwrap();
         }
         let before = std::fs::read(&path).unwrap();
         // Cut short (no finish): still a Void, so no wrong length.
         assert_eq!(before[at..at + 11], VOID_FOR_DURATION);
-        m.finish().unwrap();
+        m.finish(40.0).unwrap();
         let b = std::fs::read(&path).unwrap();
         assert_eq!(&b[at..at + 3], &[0x44, 0x89, 0x88]);
         assert_eq!(
