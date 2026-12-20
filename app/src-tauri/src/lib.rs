@@ -66,6 +66,7 @@ mod updates;
 #[path = "updates_mobile.rs"]
 mod updates;
 mod weather;
+mod web_crash;
 
 /// Error returned to the UI as `{ code, detail }`; the UI translates `code`.
 #[derive(Debug, Serialize)]
@@ -2364,6 +2365,7 @@ pub fn run() {
             _ => tauri::webview::PermissionResponse::Default,
         })
         .plugin(capture_devices())
+        .plugin(web_crash::plugin())
         .plugin(plugins::boot_script())
         .manage(updates::Updates::default())
         .manage(review::ReviewState::default())
