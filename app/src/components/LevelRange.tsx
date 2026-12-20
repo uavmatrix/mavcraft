@@ -22,7 +22,7 @@ export function levelRange<T extends string>(
     );
   };
   return (
-    <div className={`inline-flex items-center gap-1.5 shrink-0 ${opts.className ?? ""}`} role="radiogroup" aria-label={opts.ariaLabel} data-level-range>
+    <div className={`inline-flex flex-wrap justify-end items-center gap-1.5 min-w-0 ${opts.className ?? ""}`} role="radiogroup" aria-label={opts.ariaLabel} data-level-range>
       <div className="seg">{levels.map((o, i) => button(o, i))}</div>
       {opts.off !== undefined && <div className="seg">{button(opts.off, null)}</div>}
     </div>
