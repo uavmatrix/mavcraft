@@ -139,6 +139,6 @@
   "hideBar": "Dölj vädermätaren (kartlådan visar den igen)",
   "error": {
     "offline": "ingen internetanslutning",
-    "busy": "vädertjänsten är upptagen, försök igen om en minut"
+    "busy": "för många förfrågningar till vädertjänsten, försök igen senare"
   }
 }

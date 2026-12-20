@@ -143,6 +143,6 @@
   "hideBar": "Ukryj pasek pogody (szuflada Mapy przywróci go)",
   "error": {
     "offline": "brak połączenia z internetem",
-    "busy": "serwis pogodowy jest przeciążony, spróbuj ponownie za minutę"
+    "busy": "zbyt wiele zapytań do serwisu pogodowego, spróbuj ponownie później"
   }
 }

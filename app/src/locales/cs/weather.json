@@ -143,6 +143,6 @@
   "hideBar": "Skrýt lištu počasí (panel Mapa ji vrátí)",
   "error": {
     "offline": "žádné připojení k internetu",
-    "busy": "služba počasí je přetížená, zkuste to za minutu"
+    "busy": "příliš mnoho požadavků na službu počasí, zkuste to později"
   }
 }

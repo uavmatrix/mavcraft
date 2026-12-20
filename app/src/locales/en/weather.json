@@ -139,6 +139,6 @@
   "hideBar": "Hide the weather bar (the Map drawer brings it back)",
   "error": {
     "offline": "no internet connection",
-    "busy": "the weather service is busy, try again in a minute"
+    "busy": "too many requests to the weather service, try again later"
   }
 }

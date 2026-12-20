@@ -141,6 +141,6 @@
   "hideBar": "Nascondi la barra meteo (il cassetto Mappa la riporta)",
   "error": {
     "offline": "nessuna connessione a Internet",
-    "busy": "il servizio meteo è occupato, riprova tra un minuto"
+    "busy": "troppe richieste al servizio meteo, riprova più tardi"
   }
 }

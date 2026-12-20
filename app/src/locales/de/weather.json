@@ -139,6 +139,6 @@
   "hideBar": "Wetterleiste ausblenden (das Kartenmenü blendet sie wieder ein)",
   "error": {
     "offline": "keine Internetverbindung",
-    "busy": "der Wetterdienst ist ausgelastet, in einer Minute erneut versuchen"
+    "busy": "zu viele Anfragen an den Wetterdienst, später erneut versuchen"
   }
 }

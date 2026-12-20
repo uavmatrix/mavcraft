@@ -139,6 +139,6 @@
   "hideBar": "Piilota sääpalkki (Kartta-laatikko tuo sen takaisin)",
   "error": {
     "offline": "ei internetyhteyttä",
-    "busy": "sääpalvelu on ruuhkainen, yritä uudelleen minuutin päästä"
+    "busy": "liikaa pyyntöjä sääpalveluun, yritä myöhemmin uudelleen"
   }
 }

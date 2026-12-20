@@ -137,6 +137,6 @@
   "hideBar": "Sembunyikan bar cuaca (laci Peta akan memunculkannya semula)",
   "error": {
     "offline": "tiada sambungan internet",
-    "busy": "perkhidmatan cuaca sibuk, cuba lagi dalam seminit"
+    "busy": "terlalu banyak permintaan kepada perkhidmatan cuaca, cuba lagi nanti"
   }
 }

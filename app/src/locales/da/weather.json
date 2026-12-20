@@ -139,6 +139,6 @@
   "hideBar": "Skjul vejrlinjen (kortpanelet henter den igen)",
   "error": {
     "offline": "ingen internetforbindelse",
-    "busy": "vejrtjenesten er optaget, prøv igen om et minut"
+    "busy": "for mange forespørgsler til vejrtjenesten, prøv igen senere"
   }
 }

@@ -139,6 +139,6 @@
   "hideBar": "Itago ang weather bar (ibabalik ito ng Map drawer)",
   "error": {
     "offline": "walang koneksyon sa internet",
-    "busy": "abala ang serbisyo ng panahon, subukan ulit pagkalipas ng isang minuto"
+    "busy": "masyadong maraming kahilingan sa serbisyo ng panahon, subukan ulit mamaya"
   }
 }

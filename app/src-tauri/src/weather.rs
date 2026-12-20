@@ -195,11 +195,18 @@ fn open_meteo(
     let k = key(st);
     let url = wx::open_meteo_url(points, levels, hours, gusts, k.as_deref());
     let (status, body, _) = get(st, &url, 8 << 20)?;
+    open_meteo_answer(status, &body, levels)
+}
+
+/// Open-Meteo's answer read: its own reason for an error, keeping "HTTP 429"
+/// on a rate limit so the UI can tell the user (see weatherErrorKind).
+fn open_meteo_answer(status: u16, body: &[u8], levels: &[&str]) -> Result<Vec<Aloft>, String> {
     // Errors come as {"error":true,"reason":...}, which the parser reports.
-    match wx::parse_open_meteo(&body, levels) {
+    match wx::parse_open_meteo(body, levels) {
         Ok(v) if status == 200 => Ok(v),
+        Err(e) if e.starts_with("Open-Meteo:") && status == 429 => Err(format!("{e} (HTTP 429)")),
         Err(e) if e.starts_with("Open-Meteo:") => Err(e),
-        _ if status != 200 => Err(http_err("Open-Meteo", status, &body)),
+        _ if status != 200 => Err(http_err("Open-Meteo", status, body)),
         other => other,
     }
 }
@@ -461,4 +468,26 @@ pub async fn ogn_feed(
     tauri::async_runtime::spawn_blocking(move || g.ogn(cfg, env))
         .await
         .map_err(io_err)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn open_meteo_rate_limit_keeps_http_429() {
+        let body = br#"{"error":true,"reason":"Daily API request limit exceeded. Please try again tomorrow."}"#;
+        let e = open_meteo_answer(429, body, wx::LEVELS).unwrap_err();
+        assert!(
+            e.starts_with("Open-Meteo: Daily API request limit exceeded"),
+            "{e}"
+        );
+        assert!(e.contains("HTTP 429"), "{e}");
+        let e = open_meteo_answer(429, b"not json", wx::LEVELS).unwrap_err();
+        assert!(e.contains("HTTP 429"), "{e}");
+        // Any other refusal keeps Open-Meteo's own words only.
+        let e = open_meteo_answer(400, br#"{"error":true,"reason":"Bad level"}"#, wx::LEVELS)
+            .unwrap_err();
+        assert_eq!(e, "Open-Meteo: Bad level");
+    }
 }

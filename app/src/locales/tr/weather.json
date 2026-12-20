@@ -139,6 +139,6 @@
   "hideBar": "Hava durumu çubuğunu gizle (Harita çekmecesi onu geri getirir)",
   "error": {
     "offline": "internet bağlantısı yok",
-    "busy": "hava durumu hizmeti meşgul, bir dakika sonra yeniden deneyin"
+    "busy": "hava durumu hizmetine çok fazla istek, daha sonra yeniden deneyin"
   }
 }

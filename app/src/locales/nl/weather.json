@@ -139,6 +139,6 @@
   "hideBar": "Weerbalk verbergen (het Kaartpaneel brengt hem terug)",
   "error": {
     "offline": "geen internetverbinding",
-    "busy": "de weerdienst is druk, probeer het over een minuut opnieuw"
+    "busy": "te veel verzoeken aan de weerdienst, probeer het later opnieuw"
   }
 }

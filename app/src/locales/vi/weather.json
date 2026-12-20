@@ -137,6 +137,6 @@
   "hideBar": "Ẩn thanh thời tiết (ngăn bản đồ sẽ hiện lại)",
   "error": {
     "offline": "không có kết nối internet",
-    "busy": "dịch vụ thời tiết đang bận, hãy thử lại sau một phút"
+    "busy": "quá nhiều yêu cầu tới dịch vụ thời tiết, hãy thử lại sau"
   }
 }

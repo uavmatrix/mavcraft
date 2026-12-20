@@ -141,6 +141,6 @@
   "hideBar": "Ocultar la barra del tiempo (el panel del mapa la vuelve a mostrar)",
   "error": {
     "offline": "sin conexión a internet",
-    "busy": "el servicio meteorológico está ocupado, inténtalo en un minuto"
+    "busy": "demasiadas solicitudes al servicio meteorológico, inténtalo más tarde"
   }
 }

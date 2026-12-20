@@ -141,6 +141,6 @@
   "hideBar": "Masquer la barre météo (le tiroir Carte la rétablit)",
   "error": {
     "offline": "pas de connexion Internet",
-    "busy": "le service météo est saturé, réessayez dans une minute"
+    "busy": "trop de requêtes au service météo, réessayez plus tard"
   }
 }
