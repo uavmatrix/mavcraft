@@ -265,6 +265,21 @@ fn param_defaults_over_ftp() {
 }
 
 #[test]
+fn file_shorter_than_its_open_size_reads_whole_with_lost_packets() {
+    // ArduPilot opens @PARAM files with a size larger than the file; lost
+    // packets must still be filled in, and the end found, not guessed early.
+    let (sim, gcs) = setup(14699);
+    let path = "@PARAM/param.pck?withdefaults=1";
+    let want = sim.files.lock().unwrap().get(path).unwrap().to_vec();
+    for drop in [0, 3, 5] {
+        sim.files.lock().unwrap().drop_every = drop;
+        let got = gcs.ftp_read(path, &|_, _| {}, &NO).unwrap();
+        assert_eq!(got.len(), want.len(), "drop every {drop}");
+        assert_eq!(got, want, "drop every {drop}");
+    }
+}
+
+#[test]
 fn live_fields_by_name() {
     let (_sim, gcs) = setup(14675);
     sleep(Duration::from_millis(1500));

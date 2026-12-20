@@ -218,7 +218,14 @@ impl Files {
             4 => match self.files.get(&text) {
                 Some(d) => {
                     self.session = Some((text.clone(), false));
-                    vec![ack(&(d.len() as u32).to_le_bytes(), 0)]
+                    // Like ArduPilot: @PARAM files open with an estimated size
+                    // larger than the file (16764 for 15525 bytes on SITL 4.6).
+                    let size = if text.starts_with("@PARAM/") {
+                        d.len() + 1239
+                    } else {
+                        d.len()
+                    };
+                    vec![ack(&(size as u32).to_le_bytes(), 0)]
                 }
                 None => vec![nak(10)],
             },
