@@ -504,7 +504,8 @@ export async function stopSim(instance?: number): Promise<boolean> {
   const stop = async () => {
     // Failures and wind injected into it go back to normal first (SITL keeps them).
     const faults = await import("./simFaults").catch(() => null);
-    for (const r of gone) await faults?.undoBeforeStop(r);
+    // All at once: timers end together and Stop all waits at most one deadline.
+    await Promise.all(gone.map((r) => faults?.undoBeforeStop(r)));
     for (const r of gone) {
       await core.removeLink(r.url).catch(() => {});
       simLinks.delete(r.url);

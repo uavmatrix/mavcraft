@@ -265,13 +265,19 @@ function clearTimer(k: string) {
  */
 export const simIdentity = (r: Pick<SimInstance, "model" | "instance" | "sysid">) => `${r.model}:${r.instance}:${r.sysid}`;
 
+/** What a simulator build names its settings, read from it (no state kept). */
+async function readCtx(r: SimInstance): Promise<SimCtx> {
+  const lat = simVehicle(r)?.lat ?? 0;
+  const got = await simParams.read(r.instance, ["SIM_GPS_DISABLE", "SIM_BATT_VOLTAGE"]);
+  const v = (n: string) => got.find((g) => g.name === n)?.value ?? null;
+  return { oldGps: v("SIM_GPS_DISABLE") !== null, battV: v("SIM_BATT_VOLTAGE") ?? 12.6, lat };
+}
+
 async function context(r: SimInstance): Promise<SimCtx> {
   const lat = simVehicle(r)?.lat ?? 0;
   const known = useSimFaults.getState().ctx[r.instance];
   if (known) return { ...known, lat };
-  const got = await simParams.read(r.instance, ["SIM_GPS_DISABLE", "SIM_BATT_VOLTAGE"]);
-  const v = (n: string) => got.find((g) => g.name === n)?.value ?? null;
-  const ctx: SimCtx = { oldGps: v("SIM_GPS_DISABLE") !== null, battV: v("SIM_BATT_VOLTAGE") ?? 12.6, lat };
+  const ctx = await readCtx(r);
   // A failed battery's lowered voltage isn't the full pack: use the one read before.
   const p = useSimFaultPrefs.getState();
   const k = simIdentity(r);
@@ -555,7 +561,7 @@ async function undoLeftovers(r: SimInstance) {
   const ctx = await context(r).catch(() => null);
   if (!ctx) return;
   const values = names.map((n) => [n, defaultOf(n, ctx)] as const).filter((v): v is [string, number] => v[1] !== null);
-  if (values.length && (await write(r, values)) === "ok") markLeft(r, names, false);
+  if (values.length && (await write(r, values)) === "ok") markLeft(r, values.map(([n]) => n), false);
 }
 
 /**
@@ -571,13 +577,23 @@ export async function undoBeforeStop(r: SimInstance, ms = 4000) {
   const k = simIdentity(r);
   const names = useSimFaultPrefs.getState().left[k] ?? [];
   if (!names.length || !running(r) || !canInject(r)) return;
+  // Past the deadline the simulator may already be stopped or restarted as
+  // another process: an answer that comes late changes nothing.
+  let late = false;
+  const still = () => !late && !!running(r);
   const undo = async () => {
-    const ctx = await context(r);
+    // Read without keeping it: the instance number may soon be another process.
+    const ctx = await readCtx(r);
+    if (!still()) return;
     const values = names.map((n) => [n, defaultOf(n, ctx)] as const).filter((v): v is [string, number] => v[1] !== null);
-    if (values.length && (await write(r, values)) === "ok") markLeft(r, names, false);
+    if (!values.length) return;
+    const res = await write(r, values);
+    // Forget only what was put back: a name this build doesn't know stays for next time.
+    if (res === "ok" && !late) markLeft(r, values.map(([n]) => n), false);
   };
   let timer: ReturnType<typeof setTimeout> | undefined;
   await Promise.race([undo().catch(() => undefined), new Promise<void>((ok) => (timer = setTimeout(ok, ms)))]);
+  late = true;
   clearTimeout(timer);
 }
 
