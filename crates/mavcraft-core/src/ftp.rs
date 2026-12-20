@@ -730,6 +730,7 @@ fn burst_read(
             }
         } else {
             s.send(Packet::new(Op::BurstReadFile, session, start as u32, &[]))?;
+            let mut got = false;
             // Stream until burst_complete, EOF or the line goes quiet.
             while let Some(p) = s.recv(s.timeout)? {
                 if p.req_opcode != Op::BurstReadFile as u8 || p.session != session {
@@ -738,15 +739,21 @@ fn burst_read(
                 if p.op() == Op::Nak {
                     if p.nak_code() == nak::EOF {
                         // With a known size the gaps get filled next round; an
-                        // unknown size ends at the furthest byte we saw.
+                        // unknown size ends at the furthest byte we saw. EOF
+                        // right where the burst started: the file ends there,
+                        // short of the size the open gave (ArduPilot's
+                        // @PARAM/param.pck size is only an estimate).
                         if size == 0 {
                             eof_at = Some(max_end.max(start));
+                        } else if !got {
+                            eof_at = Some(start);
                         }
                         break;
                     }
                     return Err(nak_error(p.nak_code(), &p));
                 }
                 store(buf, &mut cov, &p, &mut eof_at);
+                got = true;
                 max_end = max_end.max(p.offset as u64 + p.data.len() as u64);
                 if last_progress.elapsed() > Duration::from_millis(100) {
                     last_progress = Instant::now();
