@@ -56,4 +56,20 @@ describe("wind", () => {
     const c = windSpots(0, 19, chip, true, label);
     expect(c.text[1] + 7).toBeLessThan(label.y);
   });
+
+  it("keeps a calm chip off the No GPS note under the icon", () => {
+    const chip = { w: 34, h: 14 };
+    const note = { x: -45, y: 19 + 3, w: 90, h: 15 };
+    // Wind from the south: the chip would sit right on the note.
+    const near = windSpots(180, 19, chip, true);
+    expect(near.text[1] - 7).toBeLessThan(note.y + note.h);
+    const c = windSpots(180, 19, chip, true, [null, note]);
+    expect(c.text[1] - 7).toBeGreaterThan(note.y + note.h);
+    // With both a label and the note, clear of each.
+    const label = { x: -40, y: -19 - 4 - 16, w: 80, h: 16 };
+    const sw = windSpots(200, 19, chip, false, [label, note]);
+    const tb = { l: sw.text[0] - 17, r: sw.text[0] + 17, t: sw.text[1] - 7, b: sw.text[1] + 7 };
+    const clear = (b: typeof note) => tb.r < b.x || tb.l > b.x + b.w || tb.b < b.y || tb.t > b.y + b.h;
+    expect(clear(note) && clear(label)).toBe(true);
+  });
 });
