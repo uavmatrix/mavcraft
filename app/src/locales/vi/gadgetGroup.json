@@ -3,7 +3,7 @@
   "newHint": "Khung giữ các tiện ích lại với nhau, có tiêu đề",
   "untitled": "Nhóm",
   "count_other": "{{count}} tiện ích",
-  "aria": "{{name}}, nhóm {{n}} tiện ích. Nhấp chuột phải để xem tùy chọn",
+  "aria_other": "{{name}}, nhóm {{count}} tiện ích. Nhấp chuột phải để xem tùy chọn",
   "menu": "Nhóm",
   "emptyHint": "Kéo tiện ích vào đây, hoặc nhấp để thêm",
   "drag": "Kéo để di chuyển nhóm",

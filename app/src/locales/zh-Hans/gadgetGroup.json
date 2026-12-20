@@ -3,7 +3,7 @@
   "newHint": "一个将仪表放在一起的框，可带标题",
   "untitled": "分组",
   "count_other": "{{count}} 个仪表",
-  "aria": "{{name}}，包含 {{n}} 个仪表的分组。右键查看选项",
+  "aria_other": "{{name}}，包含 {{count}} 个仪表的分组。右键查看选项",
   "menu": "分组",
   "emptyHint": "将仪表拖到此处，或点击添加",
   "drag": "拖动以移动分组",

@@ -316,7 +316,7 @@ export function GroupFrame({ gr, members, render }: { gr: GadgetGroup; members: 
     <div
       ref={box}
       data-gadget-group={gr.id}
-      aria-label={t("gadgetGroup.aria", { name: title || t("gadgetGroup.untitled"), n: members.length })}
+      aria-label={t("gadgetGroup.aria", { name: title || t("gadgetGroup.untitled"), count: members.length })}
       role="group"
       className="group/grp absolute z-605 select-none"
       style={{ left: r.x, top: r.y, paddingTop: gr.collapsed ? 0 : lift }}
