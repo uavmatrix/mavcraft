@@ -14,6 +14,7 @@ import { useGeo, type FenceZone, type RallyPoint } from "./geofence";
 import { mainOnly } from "./popout";
 import { usePreviewFrame, type PreviewFrame } from "./missionPreview";
 import { live, useApp } from "./store";
+import type { TrailPoint } from "./trailLine";
 
 export const MAP_LABEL = "map-1";
 /** `index.html#map` loads the map window. */
@@ -28,8 +29,8 @@ export interface MapState {
   zones?: FenceZone[];
   rally?: RallyPoint[];
   /** Sent once, when the pop-out says hello: what was flown before it opened. */
-  trail?: [number, number][];
-  trails?: Record<number, [number, number][]>;
+  trail?: TrailPoint[];
+  trails?: Record<number, TrailPoint[]>;
   /** The Plan view's mission preview (null: closed), sent while it plays. */
   preview?: PreviewFrame | null;
 }

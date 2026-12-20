@@ -225,8 +225,9 @@ export async function startBridge(secondary = false) {
       const last = live.trail[live.trail.length - 1];
       // Balloons drift for hours: a point every ~30 m keeps the whole flight.
       const gap = isHighAlt(tel.mav_type) ? 3e-4 : 2e-6;
-      if (!last || Math.abs(last[0] - tel.lat) + Math.abs(last[1] - tel.lon) > gap) {
-        live.trail.push([tel.lat, tel.lon]);
+      // Also a point on a climb or descent in place, so the 3D trail follows the height.
+      if (!last || Math.abs(last[0] - tel.lat) + Math.abs(last[1] - tel.lon) > gap || Math.abs((last[2] ?? tel.alt_msl) - tel.alt_msl) > 2) {
+        live.trail.push([tel.lat, tel.lon, tel.alt_msl]);
         if (live.trail.length > 5000) live.trail.splice(0, 1000); // trim in chunks so the map rebuilds rarely
       }
     }

@@ -1,13 +1,13 @@
 // A vehicle's trail on a Leaflet map, drawn in pieces (lib/trailLine.ts
 // ChunkedTrail) so each new point repaints only the newest piece.
 import L from "leaflet";
-import { ChunkedTrail } from "../lib/trailLine";
+import { ChunkedTrail, type TrailPoint } from "../lib/trailLine";
 
 export interface TrailLayer {
   /** Draw `points`; the ones drawn last time are unchanged. Returns how many are drawn. */
-  sync(points: [number, number][]): number;
+  sync(points: TrailPoint[]): number;
   /** Draw `points` from scratch (the trail was replaced or cleared). */
-  reset(points: [number, number][]): number;
+  reset(points: TrailPoint[]): number;
   setStyle(style: L.PathOptions): void;
   /** Take the trail off its map or group. */
   remove(): void;

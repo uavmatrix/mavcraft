@@ -17,6 +17,7 @@ import {
 import { errorText, loadProfile, popAutopilot, run } from "./actions";
 import { dropVehicleTexts } from "./messageLog";
 import { live, useApp, vehicleSwitches } from "./store";
+import type { TrailPoint } from "./trailLine";
 import type { IconSize } from "./iconSize";
 import { resetGeoForVehicle } from "./geofence";
 import { noteOpenLinks, useSavedFleets } from "./savedFleets";
@@ -150,7 +151,7 @@ export const useFleet = create<FleetStore>((set) => ({
 }));
 
 /** Positions for the map's animation loop, updated outside React. */
-export const fleetLive: { vehicles: FleetVehicle[]; trails: Record<number, [number, number][]>; rev: number } = {
+export const fleetLive: { vehicles: FleetVehicle[]; trails: Record<number, TrailPoint[]>; rev: number } = {
   vehicles: [],
   trails: {},
   rev: 0,
@@ -828,8 +829,8 @@ function onFleet(list: FleetVehicle[]) {
     if (!v.has_position) continue;
     const tr = (fleetLive.trails[v.sysid] ??= []);
     const last = tr[tr.length - 1];
-    if (!last || Math.abs(last[0] - v.lat) + Math.abs(last[1] - v.lon) > 3e-6) {
-      tr.push([v.lat, v.lon]);
+    if (!last || Math.abs(last[0] - v.lat) + Math.abs(last[1] - v.lon) > 3e-6 || Math.abs((last[2] ?? v.alt_msl) - v.alt_msl) > 2) {
+      tr.push([v.lat, v.lon, v.alt_msl]);
       if (tr.length > 1200) tr.splice(0, 200);
     }
   }

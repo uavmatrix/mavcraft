@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { ChunkedTrail, type TrailLine } from "./trailLine";
+import { ChunkedTrail, type TrailLine, type TrailPoint } from "./trailLine";
 
 /** A stand-in for a Leaflet polyline that counts the full redraws it would do. */
 function fakeLine() {
-  const own: [number, number][] = [];
-  const extended: [number, number][] = [];
-  const line: TrailLine<[number, number]> & { redraws: number; rebuilds: number; own: [number, number][]; extended: typeof extended } = {
+  const own: TrailPoint[] = [];
+  const extended: TrailPoint[] = [];
+  const line: TrailLine<TrailPoint> & { redraws: number; rebuilds: number; own: TrailPoint[]; extended: typeof extended } = {
     redraws: 0,
     rebuilds: 0,
     own,
     extended,
     getLatLngs: () => own,
-    getBounds: () => ({ extend: (p: [number, number]) => extended.push(p) }),
+    getBounds: () => ({ extend: (p: TrailPoint) => extended.push(p) }),
     setLatLngs: (pts) => {
       line.rebuilds++;
       own.splice(0, own.length, ...pts);
@@ -21,7 +21,7 @@ function fakeLine() {
   return line;
 }
 
-const pts = (n: number) => Array.from({ length: n }, (_, i) => [59 + i * 1e-5, 10] as [number, number]);
+const pts = (n: number) => Array.from({ length: n }, (_, i) => [59 + i * 1e-5, 10] as TrailPoint);
 
 describe("ChunkedTrail", () => {
   function host() {
@@ -30,7 +30,7 @@ describe("ChunkedTrail", () => {
     return {
       made,
       dropped,
-      make: (p: [number, number][]) => {
+      make: (p: TrailPoint[]) => {
         const l = fakeLine();
         l.own.push(...p);
         made.push(l);
@@ -44,7 +44,7 @@ describe("ChunkedTrail", () => {
 
   it("draws a long trail as pieces that share their end points", () => {
     const h = host();
-    const tr = new ChunkedTrail(h, (p: [number, number]) => p, 100);
+    const tr = new ChunkedTrail(h, (p: TrailPoint) => p, 100);
     const trail = pts(1000);
     expect(tr.sync(trail)).toBe(1000);
     expect(tr.pieces.length).toBe(11); // 100 + 10 x 99 covers 1090 >= 1000
@@ -54,7 +54,7 @@ describe("ChunkedTrail", () => {
 
   it("redraws only the last piece for new points and starts a new piece when it is full", () => {
     const h = host();
-    const tr = new ChunkedTrail(h, (p: [number, number]) => p, 100);
+    const tr = new ChunkedTrail(h, (p: TrailPoint) => p, 100);
     const trail = pts(1000);
     tr.sync(trail.slice(0, 150)); // pieces of 100 and 51
     const first = tr.pieces[0];
@@ -72,7 +72,7 @@ describe("ChunkedTrail", () => {
 
   it("rebuilds after a trim or a clear and takes the old pieces off", () => {
     const h = host();
-    const tr = new ChunkedTrail(h, (p: [number, number]) => p, 100);
+    const tr = new ChunkedTrail(h, (p: TrailPoint) => p, 100);
     const trail = pts(500);
     tr.sync(trail);
     const old = [...tr.pieces];
