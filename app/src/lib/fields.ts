@@ -107,8 +107,9 @@ function shown(base: Field): Field {
       unit: unitOf(dim, u),
       // ft/min climb rates are big numbers: no decimals.
       decimals: dim === "vspeed" && u.vspeed === "ft/min" ? 0 : f.decimals,
-      min: metric ? f.min : Math.round(toDisplay(dim, f.min, u)),
-      max: metric ? f.max : Math.round(toDisplay(dim, f.max, u)),
+      // Converted ends are rounded out to a round number, so a gauge's scale reads ±2000 ft/min, not ±1969.
+      min: metric ? f.min : roundEnd(toDisplay(dim, f.min, u), "min"),
+      max: metric ? f.max : roundEnd(toDisplay(dim, f.max, u), "max"),
       warn: metric ? f.warn : conv(f.warn),
       crit: metric ? f.crit : conv(f.crit),
       get: (t) => toDisplay(dim, f.get(t), u),
@@ -116,6 +117,23 @@ function shown(base: Field): Field {
     SHOWN.set(f.key, c);
   }
   return c;
+}
+
+const ROUND_STEPS = [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
+/**
+ * A scale end in other units, rounded outwards to a round number (1, 1.2, 1.5,
+ * 2, 2.5, 3, 4, 5, 6, 8 × 10ⁿ): a top end up, a bottom end down, so the scale
+ * only ever grows and no reading in range falls off it.
+ */
+export function roundEnd(v: number, end: "min" | "max"): number {
+  if (!isFinite(v) || v === 0) return v;
+  const a = Math.abs(v);
+  // Away from zero for a top end above zero or a bottom end below it; towards zero otherwise.
+  const out = (v > 0) === (end === "max");
+  const p = 10 ** Math.floor(Math.log10(a));
+  // A hair off a step (from float conversion) counts as that step.
+  const step = out ? ROUND_STEPS.find((k) => k * p >= a * (1 - 1e-9))! : [...ROUND_STEPS].reverse().find((k) => k * p <= a * (1 + 1e-9))!;
+  return Math.sign(v) * +(step * p).toPrecision(3);
 }
 
 /** Driver values' names and units as of the last plugin list (or language). */

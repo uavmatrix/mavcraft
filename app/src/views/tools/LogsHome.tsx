@@ -146,9 +146,10 @@ export function LogsHome() {
 
   return (
     <div className="rail-full absolute inset-0 flex flex-col">
-      <div className="flex items-center gap-2 px-3 rail-pad-3 h-10 border-b border-line shrink-0">
-        <h2 className="text-[13px] font-semibold me-1">{t("tools.pages.logs")}</h2>
-        <div className="seg">
+      {/* One line in every language: labels never wrap; the search box gives way first. */}
+      <div className="flex items-center gap-2 px-3 rail-pad-3 h-10 border-b border-line shrink-0 whitespace-nowrap">
+        <h2 className="text-[13px] font-semibold me-1 shrink-0">{t("tools.pages.logs")}</h2>
+        <div className="seg shrink-0">
           {(["all", "recorded", "downloaded", "vehicle"] as LibraryFilter[]).map((f) => (
             <button key={f} data-on={filter === f} onClick={() => setPrefs({ filter: f })} className="flex items-center gap-1">
               {f === "vehicle" && <DroneIcon size={12} />}
@@ -159,7 +160,7 @@ export function LogsHome() {
           ))}
         </div>
         {filter !== "vehicle" && (
-          <label className="flex items-center gap-1.5 h-[26px] w-[220px] px-2 rounded-md border border-line text-dim">
+          <label className="flex items-center gap-1.5 h-[26px] w-[220px] min-w-[96px] shrink px-2 rounded-md border border-line text-dim">
             <Search size={13} />
             <input className="bg-transparent outline-none flex-1 min-w-0 text-fg text-[12px]" placeholder={t("logLibrary.search")} value={q} onChange={(e) => setQ(e.target.value)} />
             {q && (
@@ -171,7 +172,7 @@ export function LogsHome() {
         )}
         <span className="flex-1" />
         {filter !== "vehicle" && (
-          <div className="seg" title={t("logLibrary.viewTip")}>
+          <div className="seg shrink-0" title={t("logLibrary.viewTip")}>
             <button data-on={view === "table"} onClick={() => setPrefs({ view: "table" })} title={t("logLibrary.view.table")} aria-label={t("logLibrary.view.table")}>
               <Rows3 size={13} />
             </button>
@@ -180,15 +181,15 @@ export function LogsHome() {
             </button>
           </div>
         )}
-        <button className="btn h-7" onClick={() => void pickOpen()}>
+        <button className="btn h-7 shrink-0" onClick={() => void pickOpen()}>
           <FolderOpen size={13} />
           {t("logLibrary.openFile")}
         </button>
-        <button className="btn btn-ghost h-7" onClick={() => void logsApi.openFolder().catch(() => {})}>
+        <button className="btn btn-ghost h-7 shrink-0" onClick={() => void logsApi.openFolder().catch(() => {})}>
           <FolderOpen size={13} />
           {t("logLibrary.showFolder")}
         </button>
-        <button className="btn h-7" data-on={settingsOpen} onClick={() => setPrefs({ settingsOpen: !settingsOpen })}>
+        <button className="btn h-7 shrink-0" data-on={settingsOpen} onClick={() => setPrefs({ settingsOpen: !settingsOpen })}>
           <Settings2 size={13} />
           {t("logLibrary.recording")}
         </button>

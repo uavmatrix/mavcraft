@@ -2,7 +2,7 @@
 // build, links, a button for the keyboard shortcuts dialog and the update check. Opened from the right-edge tabs or the ⌘K palette.
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { BookOpen, Bug, ExternalLink, Keyboard, Mail, MessageSquare, Store } from "lucide-react";
+import { BookOpen, Bug, Globe, Keyboard, Mail, MessageSquare, Store } from "lucide-react";
 import branding from "../branding.json";
 import { helpLinks, openExternal } from "../lib/help";
 import { useApp } from "../lib/store";
@@ -60,7 +60,7 @@ export function HelpDrawer() {
                 <button className="btn h-6 gap-1.5" onClick={() => void openExternal(l.url)} title={l.url}>
                   <Icon size={13} strokeWidth={1.8} />
                   <span className="text-xs">{t("help.open")}</span>
-                  <ExternalLink size={11} strokeWidth={1.8} className="text-dim" />
+                  {!l.url.startsWith("mailto:") && <Globe size={11} strokeWidth={1.8} className="text-dim" />}
                 </button>
               </Row>
             );

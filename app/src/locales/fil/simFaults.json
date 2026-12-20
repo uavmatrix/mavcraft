@@ -63,6 +63,7 @@
   "cleared": "{{name}}: nabura na ang {{what}}",
   "failed": "Hindi mabago ang simulator: {{error}}",
   "notInBuild": "Walang {{names}} ang build ng simulator na ito",
+  "notAnswering": "{{name}}: hindi naipasok ang {{what}}, hindi sumasagot ang simulator",
   "wind": "Hangin",
   "windNow": "ngayon {{speed}} m/s mula sa {{dir}}°",
   "preset": {

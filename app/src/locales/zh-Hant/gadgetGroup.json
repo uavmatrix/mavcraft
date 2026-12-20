@@ -3,7 +3,7 @@
   "newHint": "一個將儀表放在一起的框，可加上標題",
   "untitled": "群組",
   "count_other": "{{count}} 個儀表",
-  "aria": "{{name}}，包含 {{n}} 個儀表的群組。右鍵查看選項",
+  "aria_other": "{{name}}，包含 {{count}} 個儀表的群組。右鍵查看選項",
   "menu": "群組",
   "emptyHint": "將儀表拖曳到此處，或點擊新增",
   "drag": "拖曳以移動群組",

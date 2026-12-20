@@ -6,7 +6,7 @@
 // The picker stays in the corner notice and the video right-click menu.
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ExternalLink, TriangleAlert } from "lucide-react";
+import { SquareArrowOutUpRight, TriangleAlert } from "lucide-react";
 import { useApp } from "../lib/store";
 import { openOtherSenderWindows, openSenderWindow, setVideoSource } from "../lib/video";
 import { senderWarning, useVideoSendersPrefs, warningKey } from "../lib/videoSenders";
@@ -52,7 +52,7 @@ export function SendersWarning() {
                 {src === s.shown && <span className="text-[10.5px] text-dim font-sans">{t("video.senders.showing")}</span>}
               </label>
               <button className="btn h-6 text-[11.5px] gap-1" onClick={() => (openSenderWindow(url, src), close())}>
-                <ExternalLink size={12} aria-hidden />
+                <SquareArrowOutUpRight size={12} aria-hidden />
                 {t("video.senders.ownWindowShort")}
               </button>
             </div>

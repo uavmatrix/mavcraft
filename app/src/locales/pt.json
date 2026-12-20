@@ -3904,7 +3904,7 @@
     "afterFlightHelp": "Fecha o log a cada desarme, para que cada voo seja um arquivo próprio.",
     "record": {
       "always": "Sempre",
-      "armed": "Somente com o veículo armado",
+      "armed": "Só quando armado",
       "off": "Desligado"
     },
     "maxAge": "Apagar logs antigos",

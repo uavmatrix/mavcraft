@@ -3865,7 +3865,7 @@
     "afterFlightHelp": "Schließt das Protokoll bei jedem Entwaffnen ab, damit jeder Flug eine eigene Datei ist.",
     "record": {
       "always": "Immer",
-      "armed": "Nur im scharfgeschalteten Zustand",
+      "armed": "Nur wenn scharf",
       "off": "Aus"
     },
     "maxAge": "Alte Logs löschen",

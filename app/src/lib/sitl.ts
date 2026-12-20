@@ -554,6 +554,10 @@ export async function stopSim(instance?: number): Promise<boolean> {
     oneAtATime(async () => {
       // What runs now: a restart that finished meanwhile has a new link.
       const gone = pick();
+      // Failures and wind injected into it go back to normal first (SITL keeps them).
+      const faults = await import("./simFaults").catch(() => null);
+      // All at once: timers end together and Stop all waits at most one deadline.
+      await Promise.all(gone.map((r) => faults?.undoBeforeStop(r)));
       for (const r of gone) {
         await core.removeLink(r.url).catch(() => {});
         simLinks.delete(r.url);
@@ -573,6 +577,8 @@ export async function restartSim(instance: number): Promise<boolean> {
       // Stopped while waiting for its turn: nothing to restart.
       const now = useSim.getState().running.find((x) => x.instance === instance);
       if (!now) return;
+      // It comes back as the same vehicle without the failures injected into it.
+      await (await import("./simFaults").catch(() => null))?.undoBeforeStop(now);
       await core.removeLink(now.url).catch(() => {});
       try {
         const again = await simCore.restart(instance);

@@ -641,6 +641,47 @@ impl Gcs {
         v
     }
 
+    /// This link is open now, not waiting to be reopened after it failed
+    /// (a USB autopilot that was unplugged holds no port).
+    pub fn link_is_open(&self, url: &str) -> bool {
+        self.open_links().iter().any(|l| l.url == url)
+    }
+
+    /// How to put a link back as it was after closing it for a moment
+    /// (Link Doctor's test): its pin and simulator mark, which
+    /// `remove_link` takes away.
+    pub fn link_hold(&self, url: &str) -> LinkHold {
+        LinkHold {
+            url: url.to_string(),
+            pin: self.link_pin(url),
+            sim: self.is_sim_link(url),
+        }
+    }
+
+    /// Open a link again that was closed for a moment, with the pin and
+    /// simulator mark it had (`link_hold`). Next to the other links, or as
+    /// the first one when nothing else is open.
+    pub fn reopen_held(&self, cfg: &LinkConfig, hold: &LinkHold) -> Result<(), Error> {
+        let url = cfg.to_url();
+        if self.link_urls().contains(&url) {
+            return Ok(());
+        }
+        if hold.sim {
+            self.mark_sim_link(&url);
+        }
+        let r = if self.is_connected() {
+            self.pin_link(&url, hold.pin);
+            self.add_link(cfg)
+        } else {
+            self.connect_pinned(cfg, hold.pin)
+        };
+        if r.is_err() {
+            self.pin_link(&url, None);
+            self.unmark_sim_link(&url);
+        }
+        r
+    }
+
     /// Every open link's URL and connection.
     pub(crate) fn open_links(&self) -> Vec<LinkRef> {
         let first = self.inner.link.lock().unwrap();
@@ -3919,4 +3960,13 @@ mod scope_rate_tests {
         assert_eq!(scope_message_ids(&keys), vec![30, 194, 241, 251]);
         assert_eq!(msg_name(241), "VIBRATION");
     }
+}
+
+/// A link's pin and simulator mark, kept while it is closed for a moment
+/// (`Gcs::link_hold`, `Gcs::reopen_held`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LinkHold {
+    pub url: String,
+    pub pin: Option<u8>,
+    pub sim: bool,
 }

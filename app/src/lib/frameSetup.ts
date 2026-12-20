@@ -6,8 +6,9 @@ import { QUADPLANE_FRAME_CLASSES } from "./planeSetup";
  *  Rover on ArduRover (2 is a Hexa or a Boat), a QuadPlane's lift motors use
  *  Q_FRAME_CLASS / Q_FRAME_TYPE, and ArduSub has FRAME_CONFIG. */
 export interface FrameSetup {
-  /** The frame class parameter and its values (labels under `setup.<labels>.<v>`). */
-  cls: { param: string; values: number[]; labels: string } | null;
+  /** The frame class parameter and its values (labels under `setup.<labels>.<v>`).
+   *  `live`: the autopilot uses a new value at once (no "Reboot to apply"). */
+  cls: { param: string; values: number[]; labels: string; live?: boolean } | null;
   type: { param: string; values: number[]; labels: string } | null;
   /** A QuadPlane's tilt-rotor type (Q_TILT_TYPE); like the frame, read only at boot. */
   tilt?: { param: string; values: number[]; labels: string };
@@ -28,7 +29,9 @@ export function frameSetup(cls: VehicleClass | null | undefined, vtol: Vtol | un
         : { cls: null, type: null, diagram: false };
     case "rover":
     case "boat":
-      return { cls: { param: "FRAME_CLASS", values: [0, 1, 2, 3], labels: "roverFrameClass" }, type: { param: "FRAME_TYPE", values: [0, 1, 2, 3, 4], labels: "roverFrameType" }, diagram: false };
+      // ArduRover's FRAME_CLASS has no @RebootRequired: rover/boat/balance bot
+      // swap while it runs (the HEARTBEAT type follows). FRAME_TYPE needs one.
+      return { cls: { param: "FRAME_CLASS", values: [0, 1, 2, 3], labels: "roverFrameClass", live: true }, type: { param: "FRAME_TYPE", values: [0, 1, 2, 3, 4], labels: "roverFrameType" }, diagram: false };
     case "sub":
       return { cls: { param: "FRAME_CONFIG", values: [0, 1, 2, 3, 4, 5, 6, 7], labels: "subFrame" }, type: null, diagram: false };
     default:

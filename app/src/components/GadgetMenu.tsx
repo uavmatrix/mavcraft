@@ -4,7 +4,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowDownToLine, Boxes, Copy, ExternalLink, ListTree, Map as MapIcon, Lock, LockOpen, Palette, RotateCcw, Settings2, Trash2, type LucideIcon } from "lucide-react";
+import { ArrowDownToLine, Boxes, Copy, SquareArrowOutUpRight, ListTree, Map as MapIcon, Lock, LockOpen, Palette, RotateCcw, Settings2, Trash2, type LucideIcon } from "lucide-react";
 import type { GadgetCfg, GadgetKind } from "../lib/store";
 import type { Destination } from "../lib/gadgetBoard";
 
@@ -14,7 +14,7 @@ export interface MoveTo {
   run: () => void;
 }
 
-export const MOVE_ICON: Record<Destination, LucideIcon> = { fly: ArrowDownToLine, map: MapIcon, board: ExternalLink };
+export const MOVE_ICON: Record<Destination, LucideIcon> = { fly: ArrowDownToLine, map: MapIcon, board: SquareArrowOutUpRight };
 export const MOVE_KEY: Record<Destination, string> = { fly: "gadgetMove.toFly", map: "gadgetMove.toMap", board: "gadgetMove.toBoard" };
 
 /** Menu rows: one per place it can be moved to. */

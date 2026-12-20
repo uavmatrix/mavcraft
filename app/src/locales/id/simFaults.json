@@ -63,6 +63,7 @@
   "cleared": "{{name}}: {{what}} dihapus",
   "failed": "Tidak dapat mengubah simulator: {{error}}",
   "notInBuild": "Build simulator ini tidak memiliki {{names}}",
+  "notAnswering": "{{name}}: {{what}} tidak dijalankan, simulator tidak menjawab",
   "wind": "Angin",
   "windNow": "sekarang {{speed}} m/s dari {{dir}}°",
   "preset": {

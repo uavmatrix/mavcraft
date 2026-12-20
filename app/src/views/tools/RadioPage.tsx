@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { AlertTriangle, ArrowLeftRight, Check, ChevronRight, CircleDot, Info, Loader2, Lock, Plane, Radio, RadioReceiver, RefreshCw, RotateCcw, Upload, X } from "lucide-react";
+import { AlertTriangle, MoveHorizontal, Check, ChevronRight, CircleDot, Info, Loader2, Lock, Plane, Radio, RadioReceiver, RefreshCw, RotateCcw, Upload, X } from "lucide-react";
 import { errorText } from "../../lib/actions";
 import { core, inTauri, isCoreError, type SerialPortInfo } from "../../lib/core";
 import { guardLinkChange } from "../../lib/safety";
@@ -288,7 +288,7 @@ function LinkCards({ report, history, remote, radios }: { report: LinkReport | n
         {airSpeed !== undefined && <span className="num text-fg text-[12px]">{airSpeed} kbps</span>}
         <div className="w-full flex items-center gap-1 px-2">
           <span className={`h-px flex-1 ${remote ? "bg-ok" : "bg-line"}`} />
-          <ArrowLeftRight size={13} className={remote ? "text-ok" : "text-dim"} />
+          <MoveHorizontal size={13} className={remote ? "text-ok" : "text-dim"} />
           <span className={`h-px flex-1 ${remote ? "bg-ok" : "bg-line"}`} />
         </div>
         {report && (

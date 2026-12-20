@@ -3,7 +3,7 @@
   "newHint": "Kotak untuk mengelompokkan gadget bersama, dengan judul",
   "untitled": "Grup",
   "count_other": "{{count}} gadget",
-  "aria": "{{name}}, grup berisi {{n}} gadget. Klik kanan untuk opsi",
+  "aria_other": "{{name}}, grup berisi {{count}} gadget. Klik kanan untuk opsi",
   "menu": "Grup",
   "emptyHint": "Seret gadget ke sini, atau klik untuk menambahkan",
   "drag": "Seret untuk memindahkan grup",

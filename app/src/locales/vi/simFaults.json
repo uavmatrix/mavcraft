@@ -63,6 +63,7 @@
   "cleared": "{{name}}: {{what}} đã được xóa",
   "failed": "Không thể thay đổi trình mô phỏng: {{error}}",
   "notInBuild": "Bản dựng trình mô phỏng này không có {{names}}",
+  "notAnswering": "{{name}}: {{what}} chưa được đưa vào, trình mô phỏng không phản hồi",
   "wind": "Gió",
   "windNow": "hiện {{speed}} m/s từ {{dir}}°",
   "preset": {

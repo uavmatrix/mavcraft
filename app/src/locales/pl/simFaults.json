@@ -63,6 +63,7 @@
   "cleared": "{{name}}: {{what}} wyczyszczono",
   "failed": "Nie można zmienić symulatora: {{error}}",
   "notInBuild": "Ta wersja symulatora nie ma {{names}}",
+  "notAnswering": "{{name}}: {{what}} nie wywołano, symulator nie odpowiada",
   "wind": "Wiatr",
   "windNow": "teraz {{speed}} m/s z kierunku {{dir}}°",
   "preset": {

@@ -63,6 +63,7 @@
   "cleared": "{{name}}: {{what}} נוקתה",
   "failed": "לא ניתן לשנות את הסימולטור: {{error}}",
   "notInBuild": "גרסת סימולטור זו אינה כוללת {{names}}",
+  "notAnswering": "{{name}}: {{what}} לא הופעל, הסימולטור לא עונה",
   "wind": "רוח",
   "windNow": "כעת {{speed}} מ/ש מ-{{dir}}°",
   "preset": {

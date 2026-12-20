@@ -3,7 +3,7 @@
 // log. Nothing is sent anywhere; the user saves the file and sends it.
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Download, SquareArrowOutUpRight } from "lucide-react";
+import { Download, FolderOpen, SquareArrowOutUpRight } from "lucide-react";
 import branding from "../branding.json";
 import { ackCrash, recentLog, refreshDiag, saveBundle, setVerbose, useDiag } from "../lib/diag";
 import { buildDiagnostics, copyDiagnostics, helpLinks, openExternal } from "../lib/help";
@@ -126,8 +126,9 @@ export function DiagnosticsSection() {
           </button>
         )}
         {diag?.log_dir && (
-          <button className="btn h-6" onClick={() => void tools.reveal(diag.log_dir!).catch(() => {})} title={diag.log_dir}>
-            {t("help.openLogFolder")}
+          // An icon, as on the App log page: with its label the row wrapped in longer languages.
+          <button className="btn h-6 px-1.5" onClick={() => void tools.reveal(diag.log_dir!).catch(() => {})} title={`${t("help.openLogFolder")}: ${diag.log_dir}`} aria-label={t("help.openLogFolder")}>
+            <FolderOpen size={12} strokeWidth={1.9} aria-hidden />
           </button>
         )}
       </Row>

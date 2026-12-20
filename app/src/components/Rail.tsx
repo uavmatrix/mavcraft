@@ -2,7 +2,7 @@ import { LABEL_W, railLabelPx } from "../lib/railLabel";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { Activity, AppWindow, Camera, Gauge, Hammer, Layers, Maximize2, Plane, Plug, Route, SlidersHorizontal, SquareArrowOutUpRight, Wrench } from "lucide-react";
+import { Activity, Camera, Gauge, Hammer, Layers, Maximize2, Plane, Plug, Route, SlidersHorizontal, SquareArrowOutUpRight, Wrench } from "lucide-react";
 import { useApp, type View } from "../lib/store";
 import { useUpdates } from "../lib/updates";
 import { LogoMark } from "./Logo";
@@ -367,7 +367,7 @@ function HudOutChip() {
     <div data-hud-out className="self-stretch flex flex-col items-center pt-1.5 mt-0.5 border-t border-line mx-1.5">
       <button onClick={() => void bringHudBack()} className={`group relative w-10 h-10 rounded-lg grid place-items-center text-[9.5px] leading-tight ${CHIP}`} title={tip} aria-label={tip}>
         <span className="flex flex-col items-center gap-0.5 max-w-[38px]">
-          <AppWindow size={16} strokeWidth={1.8} />
+          <SquareArrowOutUpRight size={16} strokeWidth={1.8} />
           <span className="truncate max-w-full">{t("video.chipHudOut")}</span>
         </span>
         <Maximize2 size={9} strokeWidth={2.4} className="absolute top-[3px] end-[3px] hidden group-hover:block group-focus-visible:block" aria-hidden />
