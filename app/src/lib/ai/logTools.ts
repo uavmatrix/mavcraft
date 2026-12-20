@@ -9,6 +9,7 @@
 // the one open in Log review can be read, never any other file.
 import { aiCore, type AiLogFile } from "../core";
 import type { AiContext, ToolDef, ToolResult } from "./tools";
+import { countArg } from "./args";
 
 /** Where log data comes from: the app shell, or a fake in tests. */
 export interface LogSource {
@@ -166,7 +167,7 @@ export async function runLogTool(name: string, input: Record<string, unknown>, c
   if (!ctx.share.logs) return { content: { error: "the user has not shared logs with the assistant (Assistant > Settings > What it may read)" }, isError: true };
   try {
     if (name === "app_log") {
-      const lines = await src.appLog(Math.min(Math.max(Number(input.limit) || 400, 50), 2000));
+      const lines = await src.appLog(countArg(input.limit, 400, 2000, 50));
       const q = String(input.query ?? "").trim().toLowerCase();
       const bad = /\b(WARN|ERROR)\b/;
       const hits = lines.filter((l) => (!q || l.toLowerCase().includes(q)) && (!input.problems_only || bad.test(l)));
@@ -177,7 +178,7 @@ export async function runLogTool(name: string, input: Record<string, unknown>, c
       const q = String(input.query ?? "").trim().toLowerCase();
       const kind = String(input.kind ?? "any");
       const list = files.filter((f) => (kind === "any" || f.kind === kind) && (!q || f.name.toLowerCase().includes(q)));
-      const limit = Math.min(Number(input.limit) || 20, 60);
+      const limit = countArg(input.limit, 20, 60);
       const rows: Record<string, unknown>[] = list.slice(0, limit).map(row);
       // The report's verdict for the newest few (cached by the shell).
       if (src.summary) {
