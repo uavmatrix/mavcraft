@@ -86,15 +86,15 @@ export function TerrainCheck() {
   };
 
   return (
-    <span className="relative me-2">
+    <span className="relative me-2 flex min-w-0">
       <button
-        className={`btn btn-ghost h-6 px-1.5 gap-1 whitespace-nowrap ${hit ? "text-bad" : "text-warn"}`}
+        className={`btn btn-ghost h-6 px-1.5 gap-1 whitespace-nowrap min-w-0 ${hit ? "text-bad" : "text-warn"}`}
         onClick={() => setOpen(!open)}
         title={t("profile.chipHint")}
         data-testid="terrain-chip"
       >
-        <Mountain size={13} />
-        {hit ? t("profile.hit", { count: hit }) : t("profile.low", { count: legs.length })}
+        <Mountain size={13} className="shrink-0" />
+        <span className="truncate">{hit ? t("profile.hit", { count: hit }) : t("profile.low", { count: legs.length })}</span>
       </button>
       {open && (
         <div className="absolute start-0 bottom-7 z-800 w-[340px] max-h-[360px] overflow-y-auto overflow-x-hidden whitespace-normal panel bg-panel shadow-xl py-1 text-xs" onMouseLeave={() => setOpen(false)}>

@@ -59,15 +59,15 @@ export function AirspaceCheck() {
   );
 
   return (
-    <span className="relative me-2">
+    <span className="relative me-2 flex min-w-0">
       <button
-        className={`btn btn-ghost h-6 px-1.5 gap-1 whitespace-nowrap ${severe ? "text-bad" : "text-warn"}`}
+        className={`btn btn-ghost h-6 px-1.5 gap-1 whitespace-nowrap min-w-0 ${severe ? "text-bad" : "text-warn"}`}
         onClick={() => setOpen(!open)}
         title={t("airspace.chipHint")}
         data-testid="airspace-chip"
       >
-        <TriangleAlert size={13} />
-        {t("airspace.chip", { count })}
+        <TriangleAlert size={13} className="shrink-0" />
+        <span className="truncate">{t("airspace.chip", { count })}</span>
       </button>
       {open && (
         <div className="absolute start-0 bottom-7 z-800 w-[320px] max-h-[360px] overflow-y-auto overflow-x-hidden whitespace-normal panel bg-panel shadow-xl py-1 text-xs" onMouseLeave={() => setOpen(false)}>

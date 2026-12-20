@@ -103,7 +103,7 @@ function TakeoffNeeded() {
   if (!missingTakeoff(items, firmware, cls)) return null;
   return (
     <button
-      className="btn h-6 px-2 me-1 border-warn/60 bg-warn/10 text-warn hover:bg-warn/20"
+      className="btn h-6 px-2 me-1 min-w-0 border-warn/60 bg-warn/10 text-warn hover:bg-warn/20"
       title={t("plan.noTakeoff.hint")}
       data-testid="plan-add-takeoff"
       onClick={() => {
@@ -112,7 +112,7 @@ function TakeoffNeeded() {
         useApp.getState().set({ mission: withTakeoff(mission, firmware, vtol), missionDirty: true, selectedWp: selectedWp !== null && selectedWp >= 1 ? selectedWp + 1 : selectedWp });
       }}
     >
-      {t("plan.noTakeoff.add")}
+      <span className="truncate">{t("plan.noTakeoff.add")}</span>
     </button>
   );
 }

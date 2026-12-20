@@ -37,7 +37,8 @@ export function PlanSyncChip() {
     return dirty ? <span className="text-warn me-2">{t("plan.unsaved")}</span> : null;
   }
   const name = vehicleName(sysid);
-  const base = "me-2 h-6 px-1.5 inline-flex items-center gap-1 rounded whitespace-nowrap max-w-[460px] transition-colors duration-700";
+  // min-w-0: on a crowded toolbar the chip shortens (…) before anything is pushed off the end.
+  const base = "me-2 h-6 px-1.5 inline-flex items-center gap-1 rounded whitespace-nowrap min-w-0 max-w-[460px] transition-colors duration-700";
 
   switch (view.kind) {
     case "writing": {
@@ -45,7 +46,7 @@ export function PlanSyncChip() {
       return (
         <span className={`${base} relative text-warn`} data-testid="plan-sync" data-state="writing">
           <Loader2 size={13} className="animate-spin shrink-0" />
-          <span className="tabular-nums">{progress ? t("plan.sync.writingN", { name, done: progress.done, total: progress.total }) : t("plan.sync.writing", { name })}</span>
+          <span className="truncate tabular-nums">{progress ? t("plan.sync.writingN", { name, done: progress.done, total: progress.total }) : t("plan.sync.writing", { name })}</span>
           <i className="absolute start-1.5 end-1.5 bottom-0 h-[2px] bg-line rounded overflow-hidden">
             <i className="block h-full bg-warn transition-[width] duration-200" style={{ width: `${pct}%` }} />
           </i>
