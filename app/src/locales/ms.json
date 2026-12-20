@@ -3846,7 +3846,7 @@
     "afterFlightHelp": "Tamatkan log pada setiap nyahdiarm, supaya setiap penerbangan menjadi fail sendiri.",
     "record": {
       "always": "Sentiasa",
-      "armed": "Hanya semasa bersenjata",
+      "armed": "Hanya bila di-arm",
       "off": "Mati"
     },
     "maxAge": "Padam log lama",

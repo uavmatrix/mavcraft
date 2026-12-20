@@ -3903,7 +3903,7 @@
     "afterFlightHelp": "Cierra el registro en cada desarme, para que cada vuelo sea un archivo propio.",
     "record": {
       "always": "Siempre",
-      "armed": "Solo con el vehículo armado",
+      "armed": "Solo armado",
       "off": "Desactivado"
     },
     "maxAge": "Borrar registros antiguos",
