@@ -377,7 +377,7 @@ async function turnOn(r: SimInstance, id: FaultId, opts: FaultOptions, lasts: nu
   const dropPending = () => setFaults(r.instance, (l) => l.filter((f) => f !== mine));
   if (!running(r) || !canInject(r)) {
     dropPending();
-    useApp.getState().toast("warn", i18n.t("simFaults.notAnswering", { what: faultLabel(id, opts), name: i18n.t("sim.vehicleName", { n: r.sysid }) }));
+    useApp.getState().toast("warn", i18n.t("simFaults.notAnswering", { what: faultLabel(id, opts), name: simName(r) }));
     return;
   }
   let ctx: SimCtx;

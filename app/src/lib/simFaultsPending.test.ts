@@ -53,7 +53,8 @@ describe("a failure set to start later", () => {
     fleetLive.vehicles = [];
     await vi.advanceTimersByTimeAsync(5000);
     expect(rows()).toEqual([]);
-    expect(toasts).toEqual([["warn", "Sim 2: GPS lost not injected, the simulator isn't answering"]]);
+    // Instance 0 is "Sim 1" in the fleet, whatever its system id.
+    expect(toasts).toEqual([["warn", "Sim 1: GPS lost not injected, the simulator isn't answering"]]);
   });
 
   it("says why when reading the simulator's settings fails, and leaves no row", async () => {
