@@ -558,6 +558,29 @@ async function undoLeftovers(r: SimInstance) {
   if (values.length && (await write(r, values)) === "ok") markLeft(r, names, false);
 }
 
+/**
+ * A simulator is about to stop or restart: end its timers (a waiting failure,
+ * gusts, the baro drift-back) and put back every SIM_* value the app changed,
+ * while its link still answers. SITL keeps parameters across runs, so
+ * otherwise the next run boots with GPS off, a dead motor or a storm until
+ * the vehicle has joined and `undoLeftovers` catches up. Best effort, at most
+ * `ms`: what is still left is undone on the next run as before.
+ */
+export async function undoBeforeStop(r: SimInstance, ms = 4000) {
+  forgetSim(r.instance);
+  const k = simIdentity(r);
+  const names = useSimFaultPrefs.getState().left[k] ?? [];
+  if (!names.length || !running(r) || !canInject(r)) return;
+  const undo = async () => {
+    const ctx = await context(r);
+    const values = names.map((n) => [n, defaultOf(n, ctx)] as const).filter((v): v is [string, number] => v[1] !== null);
+    if (values.length && (await write(r, values)) === "ok") markLeft(r, names, false);
+  };
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([undo().catch(() => undefined), new Promise<void>((ok) => (timer = setTimeout(ok, ms)))]);
+  clearTimeout(timer);
+}
+
 /** "GPS lost", "Motor 2 at 0 %"... */
 export function faultLabel(id: FaultId, o: FaultOptions): string {
   const t = i18n.t.bind(i18n);
