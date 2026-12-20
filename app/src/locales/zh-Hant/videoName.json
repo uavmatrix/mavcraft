@@ -1,6 +1,8 @@
 {
   "camera": "相機 {{n}}",
   "udpPort": "UDP {{port}}",
+  "rtsp": "RTSP {{path}}",
+  "mjpeg": "MJPEG {{path}}",
   "menu": "名稱與載具",
   "name": "串流名稱",
   "namePlaceholder": "例如：腹部相機",

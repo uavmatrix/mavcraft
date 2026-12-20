@@ -1,6 +1,8 @@
 {
   "camera": "Kamera {{n}}",
   "udpPort": "UDP {{port}}",
+  "rtsp": "RTSP {{path}}",
+  "mjpeg": "MJPEG {{path}}",
   "menu": "Namn och fordon",
   "name": "Strömnamn",
   "namePlaceholder": "t.ex. Magkamera",
