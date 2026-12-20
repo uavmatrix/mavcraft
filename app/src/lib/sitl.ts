@@ -81,10 +81,17 @@ export const useSimPrefs = definePrefs("sim", {
   speedup: 1,
   count: 1,
   wipe: false,
+  /** ArduPilot SITL command-line words ("--rate 400"). */
   extra: "",
   /** A SITL the user built; empty: download ArduPilot's. */
   binary: "",
   useBinary: false,
+  /** PX4's own: parameters as NAME=VALUE, and a PX4 build of the user's
+   * (bin/px4). Kept apart from ArduPilot's so switching autopilot never
+   * hands one the other's words or program. */
+  px4Extra: "",
+  px4Binary: "",
+  px4UseBinary: false,
   /** Saved home; 0,0 means none. `homeFrom` says how it was set (see simHome()). */
   lat: 0,
   lon: 0,
@@ -94,6 +101,34 @@ export const useSimPrefs = definePrefs("sim", {
   droneLat: 0,
   droneLon: 0,
 });
+
+/** Extra words and the own build for one autopilot. */
+export interface SimOwn {
+  extra: string;
+  binary: string;
+  useBinary: boolean;
+}
+
+type SimPrefs = ReturnType<typeof useSimPrefs.getState>;
+
+/** The extra words and own build set for `autopilot`. */
+export function simOwn(p: Pick<SimPrefs, "extra" | "binary" | "useBinary" | "px4Extra" | "px4Binary" | "px4UseBinary">, autopilot: SimAutopilot): SimOwn {
+  return autopilot === "px4"
+    ? { extra: p.px4Extra, binary: p.px4Binary, useBinary: p.px4UseBinary }
+    : { extra: p.extra, binary: p.binary, useBinary: p.useBinary };
+}
+
+/** Change the extra words or own build of `autopilot` only. */
+export function setSimOwn(autopilot: SimAutopilot, patch: Partial<SimOwn>) {
+  const p = useSimPrefs.getState();
+  if (autopilot === "px4") {
+    p.set({
+      ...(patch.extra !== undefined ? { px4Extra: patch.extra } : {}),
+      ...(patch.binary !== undefined ? { px4Binary: patch.binary } : {}),
+      ...(patch.useBinary !== undefined ? { px4UseBinary: patch.useBinary } : {}),
+    });
+  } else p.set(patch);
+}
 
 interface SimState {
   info: SimInfo | null;
@@ -298,7 +333,8 @@ export async function startSim(opts: { plan?: MissionItem[] } = {}): Promise<boo
   const home = simHome();
   const autopilot = autopilotOf(sim.info, p.model);
   // Every simulator of a swarm takes the plan, also those the app doesn't show.
-  const px4 = autopilot === "px4" ? px4StartExtra(p.extra, opts.plan) : { extra: p.extra, relaxed: false };
+  const own = simOwn(p, autopilot);
+  const px4 = autopilot === "px4" ? px4StartExtra(own.extra, opts.plan) : { extra: own.extra, relaxed: false };
   sim.set({ starting: true, error: null, progress: null });
   let started: SimInstance[] = [];
   try {
@@ -315,7 +351,7 @@ export async function startSim(opts: { plan?: MissionItem[] } = {}): Promise<boo
       extra: px4.extra,
       channel: p.channel,
       // The drawer hides the own-build choice where PX4 can't use one (Windows).
-      binary: p.useBinary && !(autopilot === "px4" && sim.info?.host === "windows") ? p.binary : null,
+      binary: own.useBinary && !(autopilot === "px4" && sim.info?.host === "windows") ? own.binary : null,
       avoidSysids: realVehicleIds(),
     });
     for (const s of started) simLinks.set(s.url, s.sysid);

@@ -22,8 +22,10 @@ import {
   progressText,
   refreshSims,
   restartSim,
+  setSimOwn,
   simCore,
   simHome,
+  simOwn,
   startSim,
   startSimBridge,
   stopSim,
@@ -31,6 +33,7 @@ import {
   useSimPrefs,
   type SimClass,
   type SimInstance,
+  type SimOwn,
 } from "../lib/sitl";
 import { vehicleColor } from "../lib/fleet";
 import { useApp } from "../lib/store";
@@ -65,14 +68,16 @@ export function SimDrawer() {
   const px4 = ap === "px4";
   // On Windows PX4 runs the download in WSL: no build of your own.
   const ownBuildOk = !(px4 && info?.host === "windows");
-  const useBinary = p.useBinary && ownBuildOk;
+  const own = simOwn(p, ap);
+  const setOwn = (patch: Partial<SimOwn>) => setSimOwn(ap, patch);
+  const useBinary = own.useBinary && ownBuildOk;
   // Re-render when the automatic home moves (the drone's home arrives); a string so telemetry ticks don't.
   const homeKey = useApp(() => JSON.stringify(simHome()));
   const home = useMemo(() => JSON.parse(homeKey) as ReturnType<typeof simHome>, [homeKey]);
   // With no drone connected now or before, forgetting the picked spot goes back to the default spot, not a drone's home.
   const autoFrom = useApp(() => autoSimHomeFrom());
   const prebuilt = !!info && info.programs.length > 0;
-  const canStart = !!info && classAvailable(info, cls, useBinary, ap) && (!useBinary || p.binary.trim() !== "");
+  const canStart = !!info && classAvailable(info, cls, useBinary, ap) && (!useBinary || own.binary.trim() !== "");
   const pickClass = (c: SimClass) => {
     const first = framesOf(info, c, ap)[0];
     if (first) p.set({ model: first.model });
@@ -249,28 +254,28 @@ export function SimDrawer() {
 
       <SimFaults />
 
-      <Fold id="advanced" title={t("sim.advanced")} summary={useBinary ? t("sim.ownBuild") : p.extra || undefined}>
+      <Fold id="advanced" title={t("sim.advanced")} summary={useBinary ? t("sim.ownBuild") : own.extra || undefined}>
         <div className="flex flex-col gap-2">
           <label className="flex flex-col gap-1">
             <span className="text-muted text-[11px]">
               {t(px4 ? "sim.px4.extra" : "sim.extra")} {px4 && <HelpTip text={t("sim.px4.extraHint")} />}
             </span>
-            <input className="input num" placeholder={px4 ? "MPC_XY_VEL_MAX=8" : "--rate 400"} value={p.extra} onChange={(e) => p.set({ extra: e.target.value })} />
+            <input className="input num" placeholder={px4 ? "MPC_XY_VEL_MAX=8" : "--rate 400"} value={own.extra} onChange={(e) => setOwn({ extra: e.target.value })} />
           </label>
           {ownBuildOk && (
             <label className="flex items-center gap-1.5">
-              <input type="checkbox" checked={p.useBinary} onChange={(e) => p.set({ useBinary: e.target.checked })} />
+              <input type="checkbox" checked={own.useBinary} onChange={(e) => setOwn({ useBinary: e.target.checked })} />
               {t("sim.useBinary")}
             </label>
           )}
           {useBinary && (
             <div className="flex gap-1.5">
-              <input className="input flex-1 min-w-0 num" placeholder={px4 ? "…/build/px4_sitl_default/bin/px4" : t("sim.binaryPlaceholder")} value={p.binary} onChange={(e) => p.set({ binary: e.target.value })} />
+              <input className="input flex-1 min-w-0 num" placeholder={px4 ? "…/build/px4_sitl_default/bin/px4" : t("sim.binaryPlaceholder")} value={own.binary} onChange={(e) => setOwn({ binary: e.target.value })} />
               <button
                 className="btn h-7 px-2"
                 onClick={async () => {
                   const f = await simCore.pickBinary().catch(() => null);
-                  if (f) p.set({ binary: f });
+                  if (f) setOwn({ binary: f });
                 }}
               >
                 {t("sim.browse")}
