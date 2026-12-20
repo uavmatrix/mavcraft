@@ -6,6 +6,7 @@
 // the core (`Commands.takeoff_mode`, `Commands.mission`), never guessed here.
 import { create } from "zustand";
 import i18n from "../i18n";
+import { fmtAlt } from "./units";
 import { core } from "./core";
 import { waitsForArming, type ArmIntent } from "./armIntent";
 import { errorText, run } from "./actions";
@@ -119,7 +120,7 @@ export function takeoffOrArm(alt: number): Promise<boolean> {
     openArmFirst({ intent: "takeoff", alt });
     return Promise.resolve(false);
   }
-  return guard({ kind: "takeoff", alt }, () => run(core.takeoff(alt), "actions.takingOff", { alt }));
+  return guard({ kind: "takeoff", alt }, () => run(core.takeoff(alt), "actions.takingOff", { alt: fmtAlt(alt) }));
 }
 
 /** Start mission on the active vehicle: asks "arm and start" first while it is disarmed. */
@@ -158,7 +159,7 @@ export async function armFirstGo(): Promise<boolean> {
       return false;
     }
     closeArmFirst();
-    useApp.getState().toast("ok", i18n.t(a.intent === "takeoff" ? "armFirst.done.takeoff" : "armFirst.done.mission", { alt: a.alt }));
+    useApp.getState().toast("ok", i18n.t(a.intent === "takeoff" ? "armFirst.done.takeoff" : "armFirst.done.mission", { alt: fmtAlt(a.alt) }));
     return true;
   } catch (e) {
     useArmFirst.setState({ busy: false, error: errorText(e) });

@@ -19,9 +19,9 @@
     "rtl": "RTL",
     "startMission": "Bắt đầu nhiệm vụ",
     "missionStarted": "Đã bắt đầu nhiệm vụ",
-    "takeoff": "Cất cánh {{alt}} m",
+    "takeoff": "Cất cánh {{alt}}",
     "takeoffAlt": "Độ cao cất cánh",
-    "takingOff": "Đang cất cánh lên {{alt}} m",
+    "takingOff": "Đang cất cánh lên {{alt}}",
     "slideArm": "Trượt để arm",
     "slideDisarm": "Trượt để disarm",
     "releaseArm": "Thả ra để arm",
@@ -3104,7 +3104,7 @@
       "auto": "Tự động",
       "fit": "Vừa kích thước với nút",
       "mode": "Chế độ",
-      "alt": "Độ cao (m)",
+      "alt": "Độ cao ({{unit}})",
       "channel": "Đầu ra",
       "pwm": "PWM (µs)",
       "relay": "Relay",
@@ -3145,7 +3145,7 @@
       "short": {
         "servo": "Servo {{n}}",
         "relay": "Relay {{n}}",
-        "takeoff": "Cất cánh {{alt}} m",
+        "takeoff": "Cất cánh {{alt}}",
         "speed": "Tốc độ {{speed}}"
       },
       "desc": {
@@ -3153,7 +3153,7 @@
         "land": "Hạ cánh phương tiện",
         "hold": "Chuyển sang {{mode}}",
         "mission": "Bắt đầu nhiệm vụ đang có trên phương tiện",
-        "takeoff": "Cất cánh lên {{alt}} m",
+        "takeoff": "Cất cánh lên {{alt}}",
         "arm": "Arm động cơ",
         "disarm": "Dừng động cơ",
         "mode": "Chuyển sang {{mode}}",
@@ -5076,8 +5076,8 @@
       "ok": "Disarm"
     },
     "takeoff": {
-      "title": "Cất cánh lên {{alt}} m?",
-      "body": "Phương tiện sẽ leo lên {{alt}} m so với home.",
+      "title": "Cất cánh lên {{alt}}?",
+      "body": "Phương tiện sẽ leo lên {{alt}} so với home.",
       "ok": "Cất cánh"
     },
     "mission": {
@@ -6242,13 +6242,13 @@
   "armFirst": {
     "title": "Cần arm trước",
     "body": {
-      "takeoffMode": "{{mode}} không làm gì khi {{name}} chưa arm. Hãy arm và cất cánh lên {{alt}} m bằng một thao tác trượt.",
-      "takeoff": "{{name}} chưa arm nên lệnh cất cánh sẽ không làm gì. Hãy arm và cất cánh lên {{alt}} m bằng một thao tác trượt.",
+      "takeoffMode": "{{mode}} không làm gì khi {{name}} chưa arm. Hãy arm và cất cánh lên {{alt}} bằng một thao tác trượt.",
+      "takeoff": "{{name}} chưa arm nên lệnh cất cánh sẽ không làm gì. Hãy arm và cất cánh lên {{alt}} bằng một thao tác trượt.",
       "missionMode": "{{name}} nằm trên mặt đất ở {{mode}} cho đến khi được arm. Hãy arm và bắt đầu nhiệm vụ bằng một thao tác trượt.",
       "mission": "{{name}} chưa arm nên nhiệm vụ sẽ không bắt đầu. Hãy arm và bắt đầu nhiệm vụ bằng một thao tác trượt."
     },
     "slide": {
-      "takeoff": "Trượt để arm và cất cánh lên {{alt}} m",
+      "takeoff": "Trượt để arm và cất cánh lên {{alt}}",
       "mission": "Trượt để arm và bắt đầu nhiệm vụ"
     },
     "release": "Thả để arm",
@@ -6285,13 +6285,13 @@
       "warnings_other": "Không có kiểm tra arm lỗi, {{count}} cảnh báo"
     },
     "done": {
-      "takeoff": "Đã arm, đang cất cánh lên {{alt}} m",
+      "takeoff": "Đã arm, đang cất cánh lên {{alt}}",
       "mission": "Đã arm, nhiệm vụ đã bắt đầu"
     },
     "disarmedMode": "Đã chọn {{mode}}, nhưng phương tiện chưa arm: không có gì xảy ra cho đến khi được arm.",
     "disarmedModeFleet": "{{name}} đang ở {{mode}} nhưng chưa arm: không có gì xảy ra cho đến khi được arm.",
     "button": {
-      "takeoff": "Arm và cất cánh lên {{alt}} m",
+      "takeoff": "Arm và cất cánh lên {{alt}}",
       "mission": "Arm và bắt đầu nhiệm vụ"
     },
     "buttonTip": "Phương tiện chưa arm: một thao tác trượt sẽ arm nó trước, với các kiểm tra arm hiển thị ngay",

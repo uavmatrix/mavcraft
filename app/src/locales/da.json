@@ -19,9 +19,9 @@
     "rtl": "RTL",
     "startMission": "Start mission",
     "missionStarted": "Mission startet",
-    "takeoff": "Start {{alt}} m",
+    "takeoff": "Start {{alt}}",
     "takeoffAlt": "Starthøjde",
-    "takingOff": "Starter til {{alt}} m",
+    "takingOff": "Starter til {{alt}}",
     "slideArm": "Skub for at arme",
     "slideDisarm": "Skub for at disarme",
     "releaseArm": "Slip for at arme",
@@ -3120,7 +3120,7 @@
       "auto": "Auto",
       "fit": "Tilpas størrelse til knapperne",
       "mode": "Tilstand",
-      "alt": "Højde (m)",
+      "alt": "Højde ({{unit}})",
       "channel": "Udgang",
       "pwm": "PWM (µs)",
       "relay": "Relæ",
@@ -3161,7 +3161,7 @@
       "short": {
         "servo": "Servo {{n}}",
         "relay": "Relæ {{n}}",
-        "takeoff": "Start {{alt}} m",
+        "takeoff": "Start {{alt}}",
         "speed": "Hastighed {{speed}}"
       },
       "desc": {
@@ -3169,7 +3169,7 @@
         "land": "Lander fartøjet",
         "hold": "Skifter til {{mode}}",
         "mission": "Starter missionen, der ligger på fartøjet",
-        "takeoff": "Starter til {{alt}} m",
+        "takeoff": "Starter til {{alt}}",
         "arm": "Armerer motorerne",
         "disarm": "Stopper motorerne",
         "mode": "Skifter til {{mode}}",
@@ -5099,8 +5099,8 @@
       "ok": "Afarm"
     },
     "takeoff": {
-      "title": "Start til {{alt}} m?",
-      "body": "Køretøjet stiger til {{alt}} m over hjemmet.",
+      "title": "Start til {{alt}}?",
+      "body": "Køretøjet stiger til {{alt}} over hjemmet.",
       "ok": "Start"
     },
     "mission": {
@@ -6277,13 +6277,13 @@
   "armFirst": {
     "title": "Kræver arming først",
     "body": {
-      "takeoffMode": "{{mode}} gør intet, mens {{name}} er disarmet. Arm den og tag af til {{alt}} m i ét slide.",
-      "takeoff": "{{name}} er disarmet, så en start ville ikke gøre noget. Arm den og tag af til {{alt}} m i ét slide.",
+      "takeoffMode": "{{mode}} gør intet, mens {{name}} er disarmet. Arm den og tag af til {{alt}} i ét slide.",
+      "takeoff": "{{name}} er disarmet, så en start ville ikke gøre noget. Arm den og tag af til {{alt}} i ét slide.",
       "missionMode": "{{name}} står på jorden i {{mode}}, indtil den er armeret. Arm den og start missionen i ét slide.",
       "mission": "{{name}} er disarmet, så missionen ville ikke starte. Arm den og start missionen i ét slide."
     },
     "slide": {
-      "takeoff": "Skub for at arme og tage af til {{alt}} m",
+      "takeoff": "Skub for at arme og tage af til {{alt}}",
       "mission": "Skub for at arme og starte missionen"
     },
     "release": "Slip for at arme",
@@ -6323,13 +6323,13 @@
       "warnings_other": "Ingen fejlende armeringskontroller, {{count}} advarsler"
     },
     "done": {
-      "takeoff": "Armeret, tager af til {{alt}} m",
+      "takeoff": "Armeret, tager af til {{alt}}",
       "mission": "Armeret, mission startet"
     },
     "disarmedMode": "{{mode}} valgt, men køretøjet er disarmet: intet sker, før det er armeret.",
     "disarmedModeFleet": "{{name}} er i {{mode}}, men disarmet: intet sker, før den er armeret.",
     "button": {
-      "takeoff": "Arm og tag af til {{alt}} m",
+      "takeoff": "Arm og tag af til {{alt}}",
       "mission": "Arm og start mission"
     },
     "buttonTip": "Køretøjet er disarmet: ét slide armerer det først, med dets armeringskontroller synlige",

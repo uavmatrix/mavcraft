@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { core } from "../lib/core";
 import { run } from "../lib/actions";
 import { useApp } from "../lib/store";
-import { fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
+import { fmtAlt, fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
 import { Row } from "./ParamControls";
 import { NumField } from "./settings/NumField";
 import { Fold } from "./Fold";
@@ -102,13 +102,13 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
         {fb.takeoff &&
           (armed ? (
             <span className="contents" title={lockOff ? t("armFirst.heli.interlockOffTip") : undefined}>
-              <ConfirmButton disabled={off(cmds?.takeoff || s.profile?.kind.vtol === "unknown")} className="btn w-full" confirmText={confirm} onConfirm={() => run(core.takeoff(alt), "actions.takingOff", { alt })}>
-                {t("actions.takeoff", { alt })}
+              <ConfirmButton disabled={off(cmds?.takeoff || s.profile?.kind.vtol === "unknown")} className="btn w-full" confirmText={confirm} onConfirm={() => run(core.takeoff(alt), "actions.takingOff", { alt: fmtAlt(alt, u) })}>
+                {t("actions.takeoff", { alt: fmtAlt(alt, u) })}
               </ConfirmButton>
             </span>
           ) : (
             <button className="btn" disabled={runup || off(cmds?.takeoff || s.profile?.kind.vtol === "unknown")} title={t(runup ? "armFirst.heli.body" : "armFirst.buttonTip")} onClick={() => void takeoffOrArm(alt)} data-arm-takeoff>
-              {t("armFirst.button.takeoff", { alt })}
+              {t("armFirst.button.takeoff", { alt: fmtAlt(alt, u) })}
             </button>
           ))}
         {armed ? (

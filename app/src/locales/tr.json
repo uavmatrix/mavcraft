@@ -19,9 +19,9 @@
     "rtl": "Eve dönüş",
     "startMission": "Görevi başlat",
     "missionStarted": "Görev başlatıldı",
-    "takeoff": "{{alt}} m kalkış",
+    "takeoff": "{{alt}} kalkış",
     "takeoffAlt": "Kalkış irtifası",
-    "takingOff": "{{alt}} m irtifaya kalkılıyor",
+    "takingOff": "{{alt}} irtifaya kalkılıyor",
     "slideArm": "Kilidi açmak için kaydırın",
     "slideDisarm": "Kilitlemek için kaydırın",
     "releaseArm": "Kilidi açmak için bırakın",
@@ -3121,7 +3121,7 @@
       "auto": "Oto",
       "fit": "Boyutu düğmelere göre ayarla",
       "mode": "Mod",
-      "alt": "Yükseklik (m)",
+      "alt": "Yükseklik ({{unit}})",
       "channel": "Çıkış",
       "pwm": "PWM (µs)",
       "relay": "Röle",
@@ -3162,7 +3162,7 @@
       "short": {
         "servo": "Servo {{n}}",
         "relay": "Röle {{n}}",
-        "takeoff": "Kalkış {{alt}} m",
+        "takeoff": "Kalkış {{alt}}",
         "speed": "Hız {{speed}}"
       },
       "desc": {
@@ -3170,7 +3170,7 @@
         "land": "Aracı indirir",
         "hold": "{{mode}} moduna geçer",
         "mission": "Araçtaki görevi başlatır",
-        "takeoff": "{{alt}} m yüksekliğe kalkar",
+        "takeoff": "{{alt}} yüksekliğe kalkar",
         "arm": "Motorları silahlar",
         "disarm": "Motorları durdurur",
         "mode": "{{mode}} moduna geçer",
@@ -5101,8 +5101,8 @@
       "ok": "Kilitle"
     },
     "takeoff": {
-      "title": "{{alt}} m'ye kalkılsın mı?",
-      "body": "Araç evin {{alt}} m üzerine tırmanır.",
+      "title": "{{alt}} irtifaya kalkılsın mı?",
+      "body": "Araç evin {{alt}} üzerine tırmanır.",
       "ok": "Kalk"
     },
     "mission": {
@@ -6279,13 +6279,13 @@
   "armFirst": {
     "title": "Önce silahlama gerekiyor",
     "body": {
-      "takeoffMode": "{{name}} silahsızken {{mode}} hiçbir şey yapmaz. Silahlayın ve tek kaydırmayla {{alt}} m'ye kalkın.",
-      "takeoff": "{{name}} silahsız, bu yüzden kalkış hiçbir şey yapmaz. Silahlayın ve tek kaydırmayla {{alt}} m'ye kalkın.",
+      "takeoffMode": "{{name}} silahsızken {{mode}} hiçbir şey yapmaz. Silahlayın ve tek kaydırmayla {{alt}} irtifaya kalkın.",
+      "takeoff": "{{name}} silahsız, bu yüzden kalkış hiçbir şey yapmaz. Silahlayın ve tek kaydırmayla {{alt}} irtifaya kalkın.",
       "missionMode": "{{name}} silahlanana kadar {{mode}} modunda yerde bekler. Tek kaydırmayla silahlayın ve görevi başlatın.",
       "mission": "{{name}} silahsız, bu yüzden görev başlamaz. Tek kaydırmayla silahlayın ve görevi başlatın."
     },
     "slide": {
-      "takeoff": "Silahlamak ve {{alt}} m'ye kalkmak için kaydırın",
+      "takeoff": "Silahlamak ve {{alt}} irtifaya kalkmak için kaydırın",
       "mission": "Silahlamak ve görevi başlatmak için kaydırın"
     },
     "release": "Silahlamak için bırakın",
@@ -6325,13 +6325,13 @@
       "warnings_other": "Başarısız silahlama kontrolü yok, {{count}} uyarı"
     },
     "done": {
-      "takeoff": "Silahlandı, {{alt}} m'ye kalkılıyor",
+      "takeoff": "Silahlandı, {{alt}} irtifaya kalkılıyor",
       "mission": "Silahlandı, görev başladı"
     },
     "disarmedMode": "{{mode}} seçildi, ancak araç silahsız: silahlanana kadar hiçbir şey olmaz.",
     "disarmedModeFleet": "{{name}} {{mode}} modunda ama silahsız: silahlanana kadar hiçbir şey olmaz.",
     "button": {
-      "takeoff": "Silahla ve {{alt}} m'ye kalk",
+      "takeoff": "Silahla ve {{alt}} irtifaya kalk",
       "mission": "Silahla ve görevi başlat"
     },
     "buttonTip": "Araç silahsız: tek kaydırmayla önce silahlanır, silahlama kontrolleri görünür",

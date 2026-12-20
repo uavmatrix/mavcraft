@@ -96,6 +96,17 @@ export function fmtUnit(dim: Dim, v: number, decimals = 1, u: UnitPrefs = prefs(
   return `${fmtNum(dim, v, decimals, u)} ${unitOf(dim, u)}`;
 }
 
+/**
+ * A height with its unit, for text: "30 m", "98 ft", "2.5 m". Whole numbers
+ * from 10 up; one decimal below that, without a trailing ".0".
+ */
+export function fmtAlt(m: number, u: UnitPrefs = prefs()): string {
+  if (!isFinite(m)) return "—";
+  const v = toDisplay("alt", m, u);
+  const s = Math.abs(v) >= 10 ? fixed(v, 0) : fixed(v, 1).replace(/\.0$/, "");
+  return `${s} ${unitOf("alt", u)}`;
+}
+
 /** A horizontal distance with a sensible larger unit past 1 km or 1 mile. */
 export function fmtDist(m: number, u: UnitPrefs = prefs()): string {
   if (!isFinite(m)) return "—";

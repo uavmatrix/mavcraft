@@ -67,7 +67,7 @@ import { mapCommand } from "../lib/mapTools";
 import { commandDef } from "../lib/missionCommands";
 import { isNavWithPosition } from "../lib/mission";
 import { loadPx4Meta, unitLabel, usePx4Meta, type ParamMeta } from "../lib/px4";
-import { fmtUnit, fromDisplay, toDisplay, unitOf } from "../lib/units";
+import { fmtAlt, fmtUnit, fromDisplay, toDisplay, unitOf } from "../lib/units";
 import { speedNow } from "../lib/speed";
 import { changeSpeed, openSpeed } from "../lib/speedControl";
 import { SETTINGS_INDEX, revealSetting } from "../lib/settingsIndex";
@@ -870,7 +870,7 @@ function buildItems(
   out.push(
     veh("arm", t("actions.arm"), { kind: "arm" }, () => (shouldArmNow() ? void guard({ kind: "arm" }, () => run(core.arm(true), "actions.armed")) : s.set({ drawer: "vehicle" }))),
     veh("disarm", t("actions.disarm"), { kind: "disarm" }, () => void guard({ kind: "disarm" }, () => run(core.arm(false), "actions.disarmed"))),
-    veh("takeoff", t("actions.takeoff", { alt: settings.takeoffAlt }), { kind: "takeoff", alt: settings.takeoffAlt }, () => void takeoffOrArm(settings.takeoffAlt)),
+    veh("takeoff", t("actions.takeoff", { alt: fmtAlt(settings.takeoffAlt) }), { kind: "takeoff", alt: settings.takeoffAlt }, () => void takeoffOrArm(settings.takeoffAlt)),
     veh("rtl", t("actions.rtl"), { kind: "rtl" }, () => void guard({ kind: "rtl" }, () => run(core.rtl())), "rtl return home"),
     veh("land", t("actions.land"), { kind: "land" }, () => void guard({ kind: "land" }, () => run(core.land())), "land down"),
     veh("hold", t("palette.hold"), { kind: "hold" }, () => mapCommand("hold", {}), "hold brake pause loiter stop"),

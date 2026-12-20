@@ -104,7 +104,7 @@ import { AUX_FUNCTIONS } from "../lib/apFunctions";
 import { DANGER_MODES } from "../lib/safety";
 import { auxName, auxOptions, isFlightCritical, PWM_MAX, PWM_MIN, RELAY_COUNT, SERVO_COUNT, servoFunctionName } from "../lib/outputs";
 import { useApp, type GadgetCfg } from "../lib/store";
-import { fmtUnit, fromDisplay, toDisplay, unitOf } from "../lib/units";
+import { fmtAlt, fmtUnit, fromDisplay, toDisplay, unitOf } from "../lib/units";
 import { MAX_SPEED, speedLabelKey, validSpeed } from "../lib/speed";
 import { MenuBox, Item, Sep, MoveItems, type MoveTo } from "./GadgetMenu";
 import { SlideToConfirm } from "./SlideToConfirm";
@@ -178,7 +178,7 @@ export function actionLabel(t: TFunction, a: ButtonAction): string {
     case "aux":
       return a.fn ? auxName(a.fn) : t("gadget.btn.act.aux");
     case "takeoff":
-      return t("gadget.btn.short.takeoff", { alt: a.alt });
+      return t("gadget.btn.short.takeoff", { alt: fmtAlt(a.alt) });
     case "speed":
       return t("gadget.btn.short.speed", { speed: fmtUnit("speed", a.speed) });
     default:
@@ -197,7 +197,7 @@ export function describe(t: TFunction, a: ButtonAction, ctx: ButtonCtx): string 
     case "mode":
       return t("gadget.btn.desc.mode", { mode: modeName(a.mode) });
     case "takeoff":
-      return t("gadget.btn.desc.takeoff", { alt: a.alt });
+      return t("gadget.btn.desc.takeoff", { alt: fmtAlt(a.alt) });
     case "speed":
       return t("gadget.btn.desc.speed", { what: t(speedLabelKey(cmds?.speed)).toLowerCase(), speed: fmtUnit("speed", a.speed) });
     case "servo":
@@ -1417,16 +1417,18 @@ function ActionParams({ a, ctx, onChange }: { a: ButtonAction; ctx: ButtonCtx; o
   switch (a.type) {
     case "takeoff":
       return (
-        <Field label={t("gadget.btn.alt")}>
+        <Field label={t("gadget.btn.alt", { unit: unitOf("alt") })}>
+          {/* Shown and typed in the user's height unit; kept in metres (1 to 1000 m). */}
           <input
             className="input h-7 num w-24"
             type="number"
-            min={1}
-            max={1000}
-            defaultValue={a.alt}
+            min={+toDisplay("alt", 1).toFixed(1)}
+            max={+toDisplay("alt", 1000).toFixed(0)}
+            defaultValue={+toDisplay("alt", a.alt).toFixed(1)}
             onBlur={(e) => {
-              const v = Number(e.target.value);
-              if (v > 0 && v <= 1000) onChange({ ...a, alt: v });
+              const v = fromDisplay("alt", Number(e.target.value));
+              if (v >= 0.99 && v <= 1000.01) onChange({ ...a, alt: +Math.min(1000, Math.max(1, v)).toFixed(2) });
+              else e.target.value = String(+toDisplay("alt", a.alt).toFixed(1));
             }}
           />
         </Field>

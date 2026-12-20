@@ -19,9 +19,9 @@
     "rtl": "RTL",
     "startMission": "Mula misi",
     "missionStarted": "Misi dimulakan",
-    "takeoff": "Berlepas {{alt}} m",
+    "takeoff": "Berlepas {{alt}}",
     "takeoffAlt": "Ketinggian berlepas",
-    "takingOff": "Berlepas ke {{alt}} m",
+    "takingOff": "Berlepas ke {{alt}}",
     "slideArm": "Luncur untuk ARM",
     "slideDisarm": "Luncur untuk nyahdiarm",
     "releaseArm": "Lepaskan untuk ARM",
@@ -3104,7 +3104,7 @@
       "auto": "Auto",
       "fit": "Sesuaikan saiz dengan butang",
       "mode": "Mod",
-      "alt": "Ketinggian (m)",
+      "alt": "Ketinggian ({{unit}})",
       "channel": "Output",
       "pwm": "PWM (µs)",
       "relay": "Relay",
@@ -3145,7 +3145,7 @@
       "short": {
         "servo": "Servo {{n}}",
         "relay": "Relay {{n}}",
-        "takeoff": "Berlepas {{alt}} m",
+        "takeoff": "Berlepas {{alt}}",
         "speed": "Kelajuan {{speed}}"
       },
       "desc": {
@@ -3153,7 +3153,7 @@
         "land": "Mendaratkan kenderaan",
         "hold": "Tukar kepada {{mode}}",
         "mission": "Memulakan misi yang ada pada kenderaan",
-        "takeoff": "Berlepas ke {{alt}} m",
+        "takeoff": "Berlepas ke {{alt}}",
         "arm": "Mengarmkan motor",
         "disarm": "Menghentikan motor",
         "mode": "Tukar kepada {{mode}}",
@@ -5076,8 +5076,8 @@
       "ok": "Nyahdiarm"
     },
     "takeoff": {
-      "title": "Berlepas ke {{alt}} m?",
-      "body": "Kenderaan naik ke {{alt}} m di atas home.",
+      "title": "Berlepas ke {{alt}}?",
+      "body": "Kenderaan naik ke {{alt}} di atas home.",
       "ok": "Berlepas"
     },
     "mission": {
@@ -6242,13 +6242,13 @@
   "armFirst": {
     "title": "Perlu bersenjatakan dahulu",
     "body": {
-      "takeoffMode": "{{mode}} tidak melakukan apa-apa semasa {{name}} dinyahbersenjata. Bersenjatakannya dan berlepas ke {{alt}} m dalam satu slaid.",
-      "takeoff": "{{name}} dinyahbersenjata, jadi berlepas tidak akan berlaku. Bersenjatakannya dan berlepas ke {{alt}} m dalam satu slaid.",
+      "takeoffMode": "{{mode}} tidak melakukan apa-apa semasa {{name}} dinyahbersenjata. Bersenjatakannya dan berlepas ke {{alt}} dalam satu slaid.",
+      "takeoff": "{{name}} dinyahbersenjata, jadi berlepas tidak akan berlaku. Bersenjatakannya dan berlepas ke {{alt}} dalam satu slaid.",
       "missionMode": "{{name}} berada di atas tanah dalam {{mode}} sehingga ia bersenjata. Bersenjatakannya dan mulakan misi dalam satu slaid.",
       "mission": "{{name}} dinyahbersenjata, jadi misi tidak akan bermula. Bersenjatakannya dan mulakan misi dalam satu slaid."
     },
     "slide": {
-      "takeoff": "Leret untuk bersenjata dan berlepas ke {{alt}} m",
+      "takeoff": "Leret untuk bersenjata dan berlepas ke {{alt}}",
       "mission": "Leret untuk bersenjata dan mulakan misi"
     },
     "release": "Lepaskan untuk bersenjata",
@@ -6285,13 +6285,13 @@
       "warnings_other": "Tiada semakan persenjataan gagal, {{count}} amaran"
     },
     "done": {
-      "takeoff": "Bersenjata, berlepas ke {{alt}} m",
+      "takeoff": "Bersenjata, berlepas ke {{alt}}",
       "mission": "Bersenjata, misi dimulakan"
     },
     "disarmedMode": "{{mode}} dipilih, tetapi kenderaan dinyahbersenjata: tiada apa berlaku sehingga ia bersenjata.",
     "disarmedModeFleet": "{{name}} dalam {{mode}} tetapi dinyahbersenjata: tiada apa berlaku sehingga ia bersenjata.",
     "button": {
-      "takeoff": "Bersenjata dan berlepas {{alt}} m",
+      "takeoff": "Bersenjata dan berlepas {{alt}}",
       "mission": "Bersenjata dan mulakan misi"
     },
     "buttonTip": "Kenderaan dinyahbersenjata: satu slaid akan bersenjatakannya dahulu, dengan semakan persenjataannya dipaparkan",
