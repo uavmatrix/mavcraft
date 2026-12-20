@@ -266,11 +266,12 @@ function FlightsTab({ view }: { view: LogbookView }) {
             </button>
           ))}
         </div>
-        <label className="flex items-center gap-1.5 h-[26px] w-[200px] px-2 rounded-md border border-line text-dim">
-          <Search size={13} />
+        {/* Search starts small and grows into the room left, so the row only wraps when it must (Export went to a line of its own at 1440 px). */}
+        <label className="flex items-center gap-1.5 h-[26px] basis-[120px] grow max-w-[200px] min-w-0 px-2 rounded-md border border-line text-dim">
+          <Search size={13} className="shrink-0" />
           <input className="bg-transparent outline-none flex-1 min-w-0 text-fg text-[12px]" placeholder={t("logbook.search")} value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
-        <label className="flex items-center gap-1.5 text-[11.5px] text-muted">
+        <label className="flex items-center gap-1.5 text-[11.5px] text-muted whitespace-nowrap">
           <input type="checkbox" checked={p.showSimulated} onChange={(e) => p.set({ showSimulated: e.target.checked })} />
           {t("logbook.showSimulated")}
         </label>
