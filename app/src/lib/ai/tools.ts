@@ -30,6 +30,7 @@ import { matchModes, modeRows } from "./modes";
 import { buttonFloor, cleanButton, confirmAtLeast, CONFIRMS, ICONS, COLORS, type ActionButton, type Confirm } from "../actionButtons";
 import { acceptsSetServo, isFlightCritical, servoFunctionName } from "../outputs";
 import { LOG_TOOLS } from "./logTools";
+import { countArg } from "./args";
 import { searchTopics, type Autopilot } from "./troubleshoot";
 
 /** Everything a tool may look at, copied out of the stores (context.ts). */
@@ -498,7 +499,7 @@ export function runTool(name: string, input: Record<string, unknown>, ctx: AiCon
       if (!Object.keys(ctx.params).length) return noVehicle;
       if (!Object.keys(ctx.defaults).length) return { content: { error: "this vehicle didn't report its default values, so changes can't be told apart; use find_params" }, isError: true };
       const q = upper(input.query);
-      const limit = Math.min(Number(input.limit) || 80, 200);
+      const limit = countArg(input.limit, 80, 200);
       const changed = Object.keys(ctx.params)
         .sort()
         .filter((n) => (!q || n.toUpperCase().includes(q)) && ctx.defaults[n] !== undefined && Math.abs(ctx.params[n].value - ctx.defaults[n]) > 1e-6 * Math.max(1, Math.abs(ctx.defaults[n])));
@@ -584,7 +585,7 @@ export function runTool(name: string, input: Record<string, unknown>, ctx: AiCon
       if (!Object.keys(ctx.params).length) return noVehicle;
       const q = upper(input.query).replace(/\s+/g, "_");
       const words = String(input.query ?? "").trim().toLowerCase();
-      const limit = Math.min(Number(input.limit) || 30, MAX_RESULTS);
+      const limit = countArg(input.limit, 30, MAX_RESULTS);
       const names = Object.keys(ctx.params).sort();
       const byName = names.filter((n) => n.toUpperCase().includes(q));
       const byDoc =
@@ -644,7 +645,7 @@ export function runTool(name: string, input: Record<string, unknown>, ctx: AiCon
     }
 
     case "recent_messages": {
-      const limit = Math.min(Number(input.limit) || 30, 80);
+      const limit = countArg(input.limit, 30, 80);
       const q = String(input.vehicle ?? "").trim();
       let list = ctx.messages;
       let about: string | undefined;

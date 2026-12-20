@@ -1,3 +1,4 @@
+import { countArg } from "./args";
 import { describe, expect, it } from "vitest";
 import { TOOLS, runTool, toolsFor, type AiContext } from "./tools";
 import { settingRows } from "./settingStores";
@@ -156,5 +157,17 @@ describe("assistant tools", () => {
 
   it("refuses tools that don't exist", () => {
     for (const name of ["set_param", "arm", "send_mavlink", "upload_mission"]) expect(runTool(name, { name: "SERIAL0_BAUD", value: 57 }, ctx()).isError).toBe(true);
+  });
+});
+
+describe("tool counts from the model", () => {
+  it("keeps a limit between 1 and the maximum", () => {
+    expect(countArg(undefined, 30, 80)).toBe(30);
+    expect(countArg("x", 30, 80)).toBe(30);
+    expect(countArg(-5, 30, 80)).toBe(1);
+    expect(countArg(0, 30, 80)).toBe(1);
+    expect(countArg(2.7, 30, 80)).toBe(2);
+    expect(countArg(500, 30, 80)).toBe(80);
+    expect(countArg(10, 400, 2000, 50)).toBe(50);
   });
 });
