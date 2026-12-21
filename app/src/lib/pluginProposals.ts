@@ -15,6 +15,7 @@ import { paramValue, resolveParam } from "./paramNames";
 import { CMD, FRAME_MISSION } from "./mission";
 import { homeItem } from "./homeItem";
 import { POPOUT } from "./popout";
+import { leaveLibraryMission } from "./missionLibrary";
 import { useApp } from "./store";
 import { useGeo } from "./geofence";
 import { currentCal } from "./calCancel";
@@ -163,6 +164,7 @@ export function reviewProposal(p: Proposal): ReviewResult {
     s.set({ view: "params", paramFilter: filter });
   } else if (p.kind === "mission" && p.mission) {
     useGeo.getState().set({ layer: "mission" });
+    leaveLibraryMission();
     // Plan's row 0 is home; the plugin's items follow it.
     s.set({ mission: [homeItem(), ...p.mission].map((it, i) => ({ ...it, seq: i })), missionDirty: true, selectedWp: null, view: "plan" });
   }
