@@ -34,9 +34,9 @@
   "back2d": "Kembali ke 2D",
   "problem": {
     "terrainKey": "Cesium World Terrain memerlukan kunci anda: menunjukkan rupa bumi percuma",
-    "buildingsKey": "Bangunan memerlukan kunci anda: tambahkannya dalam Map › 3D view",
+    "buildingsKey": "Bangunan memerlukan kunci anda: tambahkannya dalam Peta › 3D view",
     "terrainFailed": "Sumber rupa bumi tidak menjawab: menunjukkan rupa bumi percuma",
-    "buildingsFailed": "Bangunan tidak dimuatkan: semak kunci anda dalam Map › 3D view"
+    "buildingsFailed": "Bangunan tidak dimuatkan: semak kunci anda dalam Peta › 3D view"
   },
   "leg": "Lelurus {{from}} → {{to}} melepasi {{clear}} di atas {{what}} (min {{min}}).",
   "what": {

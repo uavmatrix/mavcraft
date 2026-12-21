@@ -227,7 +227,7 @@
     "sikNoRemote": {
       "title": "Je radio werkt, maar hoort de radio van de drone niet",
       "why": "De SiK-radio op {{port}} antwoordt ({{banner}}, NetID {{netid}}), maar de partner op de drone niet.",
-      "fix": "Schakel de drone in.\nBeide radio's hebben hetzelfde NetID, dezelfde frequentie en luchtsnelheid nodig: vergelijk ze bij Hulpmiddelen › Telemetrieradio.\nControleer de antennes en ga dichterbij staan."
+      "fix": "Schakel de drone in.\nBeide radio's hebben hetzelfde NetID, dezelfde frequentie en luchtsnelheid nodig: vergelijk ze bij Gereedschap › Telemetrieradio.\nControleer de antennes en ga dichterbij staan."
     },
     "sikNoData": {
       "title": "De radio's horen elkaar, maar de vluchtcontroller zendt niets",
@@ -275,7 +275,7 @@
     "inBootloader": {
       "title": "Het bord staat in zijn bootloader",
       "why": "{{product}} is de bootloader. Hij blijft enkele seconden na het opstarten staan, of na een mislukte flash, en zendt geen MAVLink.",
-      "fix": "Wacht enkele seconden en controleer opnieuw.\nBlijft hij daar staan, installeer dan firmware bij Hulpmiddelen › Firmware."
+      "fix": "Wacht enkele seconden en controleer opnieuw.\nBlijft hij daar staan, installeer dan firmware bij Gereedschap › Firmware."
     },
     "deviceGps": {
       "title": "Het USB-apparaat is een u-blox GPS",

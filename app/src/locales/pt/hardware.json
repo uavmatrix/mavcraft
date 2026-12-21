@@ -68,7 +68,7 @@
     "noReading": "Este monitor está ligado, mas não lê tensão. Verifique os pinos ou o tipo de sensor, reinicie a controladora de voo depois de alterá-los e conecte uma bateria.",
     "add": "Adicionar monitor…",
     "disabledN": "Este monitor está desligado. Escolha abaixo um tipo ou um sensor para usá-lo.",
-    "canNote": "Baterias e módulos de energia DroneCAN precisam da porta CAN ativada (Setup › CAN) e de um reinício.",
+    "canNote": "Baterias e módulos de energia DroneCAN precisam da porta CAN ativada (Configurar › CAN) e de um reinício.",
     "sumMask": "Monitores a somar",
     "sumMaskHelp": "Informa o total dos monitores escolhidos aqui, por exemplo, dois packs em paralelo.",
     "board": "Placa (versão HW)",

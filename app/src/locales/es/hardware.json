@@ -68,7 +68,7 @@
     "noReading": "Este monitor está activado pero no lee voltaje. Revisa los pines o el tipo de sensor, reinicia la controladora de vuelo tras cambiarlos y conecta una batería.",
     "add": "Añadir monitor…",
     "disabledN": "Este monitor está desactivado. Elige un tipo o un sensor abajo para usarlo.",
-    "canNote": "Las baterías y módulos de potencia DroneCAN necesitan su puerto CAN activado (Setup › CAN) y un reinicio.",
+    "canNote": "Las baterías y módulos de potencia DroneCAN necesitan su puerto CAN activado (Configurar › CAN) y un reinicio.",
     "sumMask": "Monitores a sumar",
     "sumMaskHelp": "Informa del total de los monitores elegidos aquí, por ejemplo dos packs en paralelo.",
     "board": "Placa (versión HW)",

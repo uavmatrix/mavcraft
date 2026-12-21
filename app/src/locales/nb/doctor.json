@@ -119,12 +119,12 @@
     "signedNoKey": {
       "title": "Fartøyet signerer sine meldinger",
       "why": "{{signed}} signerte meldinger kom inn. Et fartøy som signerer kan ignorere usignerte kommandoer, og MavCraft signerer ikke (Signer mine linker er av).",
-      "fix": "Legg fartøyets nøkkel eller passfrase i Tilkoblinger › Avansert › Meldingssignering og slå på Signer mine linker.\nEller fjern nøkkelen fra fartøyet over USB."
+      "fix": "Legg fartøyets nøkkel eller passfrase i Forbindelser › Avansert › Meldingssignering og slå på Signer mine linker.\nEller fjern nøkkelen fra fartøyet over USB."
     },
     "signedWrongKey": {
       "title": "Signeringsnøkkelen stemmer ikke",
       "why": "Fartøyet signerer med en annen nøkkel enn MavCraft sin, så den forkaster det MavCraft sender, og MavCraft forkaster det den sender.",
-      "fix": "Legg fartøyets nøkkel eller passfrase i Tilkoblinger › Avansert › Meldingssignering."
+      "fix": "Legg fartøyets nøkkel eller passfrase i Forbindelser › Avansert › Meldingssignering."
     },
     "signedOk": {
       "title": "Signert med din nøkkel",
@@ -133,7 +133,7 @@
     "unsignedRejected": {
       "title": "MavCraft forkaster dette fartøyets usignerte meldinger",
       "why": "{{unsigned}} usignerte meldinger kom inn, men Godta usignerte meldinger er av, så MavCrafts linker forkaster dem.",
-      "fix": "Sett samme nøkkel på fartøyet slik at den signerer.\nEller slå på Godta usignerte meldinger i Tilkoblinger › Avansert › Meldingssignering."
+      "fix": "Sett samme nøkkel på fartøyet slik at den signerer.\nEller slå på Godta usignerte meldinger i Forbindelser › Avansert › Meldingssignering."
     },
     "onlyGcs": {
       "title": "Bare en bakkestasjon her (ID {{ids}}), inget fartøy",
@@ -153,12 +153,12 @@
     "sameIdAsGcs": {
       "title": "Fartøyet bruker MavCrafts ID ({{sysid}})",
       "why": "MavCraft sender også som system {{sysid}}, så fartøyet kan ta MavCrafts meldinger for sine egne og ignorere dem.",
-      "fix": "Endre bakkestasjonens MAVLink System-ID under Tilkoblinger › Avansert.\nEller gi fartøyet en annen ID."
+      "fix": "Endre bakkestasjonens MAVLink System-ID under Forbindelser › Avansert.\nEller gi fartøyet en annen ID."
     },
     "otherGcsSameId": {
       "title": "En annen bakkestasjon bruker MavCrafts ID ({{sysid}})",
       "why": "To bakkestasjoner med én ID forvirrer fartøyet: overføring av parametere og oppdrag mislykkes.",
-      "fix": "Gi MavCraft en annen MAVLink System-ID under Tilkoblinger › Avansert, eller endre den andre bakkestasjonens."
+      "fix": "Gi MavCraft en annen MAVLink System-ID under Forbindelser › Avansert, eller endre den andre bakkestasjonens."
     },
     "badCrc": {
       "title": "{{percent}} % av meldingene kommer ødelagt",
@@ -182,7 +182,7 @@
     "isNmea": {
       "title": "Dette er en GPS (NMEA på {{baud}} baud)",
       "why": "Den sender posisjonssetninger ({{kinds}}), ikke MAVLink. Det er ingen flykontroller.",
-      "fix": "For å vise din egen posisjon på kartet, bruk den under Tilkoblinger › Din posisjon.\nFor å koble til en drone, velg dens egen port."
+      "fix": "For å vise din egen posisjon på kartet, bruk den under Forbindelser › Din posisjon.\nFor å koble til en drone, velg dens egen port."
     },
     "isUbx": {
       "title": "Dette er en u-blox GPS",

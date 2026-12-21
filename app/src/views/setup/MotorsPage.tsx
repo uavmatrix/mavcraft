@@ -256,7 +256,8 @@ export function EscPage() {
 
   return (
     <div>
-      <SectionTitle>{t(quad ? "setup.esc.vtolProtocol" : "setup.esc.protocol")}</SectionTitle>
+      {/* A plain fixed-wing has no MOT_* settings, so nothing under this title. */}
+      {pwmType !== undefined && <SectionTitle>{t(quad ? "setup.esc.vtolProtocol" : "setup.esc.protocol")}</SectionTitle>}
       {quad && <Lead>{t("setup.esc.vtolLead")}</Lead>}
       {issues &&
         issues.split(",").map((i) => (
