@@ -164,6 +164,13 @@ describe("locales", () => {
           const said = parts[i].replace(/[\s"”»“’]+$/, "");
           if (!said.toLowerCase().endsWith(want.toLowerCase())) wrong.push(`${code} ${key}: "${said.slice(-30).trim()} ›" should be "${want} ›"`);
         });
+        // The last place has the rest of the sentence behind it: compared where punctuation ends its name.
+        const last = enParts[enParts.length - 1].trimStart();
+        const end = labels.filter(([, v]) => last.startsWith(v) && /^($|[.,;:!?()"”])/.test(last.slice(v.length))).sort((a, b) => b[1].length - a[1].length)[0];
+        if (!end) continue;
+        const want = String(leaves.get(end[0]));
+        const said = parts[parts.length - 1].trimStart();
+        if (!said.toLowerCase().startsWith(want.toLowerCase())) wrong.push(`${code} ${key}: "› ${said.slice(0, 30).trim()}" should be "› ${want}"`);
       }
     }
     expect(wrong).toEqual([]);
