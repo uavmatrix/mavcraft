@@ -1004,7 +1004,7 @@ impl Gcs {
                     e.last_seen = Instant::now();
                     e.hl_primary = false;
                     e.left_url = None;
-                    e.fc.gaps += 1;
+                    e.fc.back_after_gap();
                     e.hl = Some(sat);
                     f.candidates.remove(&(sysid, src.id));
                 }
@@ -1174,7 +1174,7 @@ impl Gcs {
                         // Quiet for a while and back: count it, so answers
                         // cached about the vehicle can be asked again.
                         if !e.hl_primary && now.duration_since(e.last_seen) > QUIET_GAP {
-                            e.fc.gaps += 1;
+                            e.fc.back_after_gap();
                         }
                         e.last_seen = now;
                     }

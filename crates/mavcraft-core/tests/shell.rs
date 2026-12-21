@@ -1,15 +1,25 @@
 //! MAVLink shell (PX4) and serial passthrough (ArduPilot) against the simulator.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
 use mavcraft_core::shell::{Device, ShellEvent, ShellSink, ShellSlot};
-use mavcraft_core::{Gcs, LinkConfig};
+use mavcraft_core::{CoreEvent, Gcs, LinkConfig};
 use mavcraft_sim::Sim;
 
-fn setup(port: u16, px4: bool) -> (Sim, Gcs) {
-    let gcs = Gcs::new(Arc::new(|_| {}));
+/// Set once the parameter download that starts on connect has finished.
+type Loaded = Arc<AtomicBool>;
+
+fn setup(port: u16, px4: bool) -> (Sim, Gcs, Loaded) {
+    let loaded = Loaded::default();
+    let done = loaded.clone();
+    let gcs = Gcs::new(Arc::new(move |e| {
+        if matches!(e, CoreEvent::ParamsLoaded { .. }) {
+            done.store(true, Ordering::SeqCst);
+        }
+    }));
     gcs.connect(&LinkConfig::Udp {
         bind: "127.0.0.1".into(),
         port,
@@ -27,7 +37,7 @@ fn setup(port: u16, px4: bool) -> (Sim, Gcs) {
         assert!(t.elapsed() < Duration::from_secs(5), "vehicle");
         sleep(Duration::from_millis(20));
     }
-    (sim, gcs)
+    (sim, gcs, loaded)
 }
 
 type Seen = Arc<Mutex<(Vec<u8>, Vec<&'static str>)>>;
@@ -46,11 +56,12 @@ fn sink() -> (ShellSink, Seen) {
 }
 
 /// Wait until the parameters (and with them the serial port protocols) are in.
-fn wait_params(gcs: &Gcs, name: &str) {
-    let _ = gcs.fetch_params();
+/// A download asked for here could finish before the one from connecting
+/// starts, which then empties the list again: so wait for that one instead.
+fn wait_params(loaded: &Loaded) {
     let t = Instant::now();
-    while gcs.param(name).is_none() {
-        assert!(t.elapsed() < Duration::from_secs(10), "parameters");
+    while !loaded.load(Ordering::SeqCst) {
+        assert!(t.elapsed() < Duration::from_secs(30), "parameters");
         sleep(Duration::from_millis(50));
     }
 }
@@ -72,10 +83,10 @@ fn wait_for(seen: &Seen, what: &str) {
 
 #[test]
 fn px4_nsh_runs_commands_and_closes() {
-    let (sim, gcs) = setup(14961, true);
+    let (sim, gcs, loaded) = setup(14961, true);
     // The simulator answers one message at a time: let the parameter
     // download that starts on connect finish first.
-    wait_params(&gcs, "SYS_AUTOSTART");
+    wait_params(&loaded);
     let (sink, seen) = sink();
     let slot = ShellSlot::default();
     slot.open(&gcs, Device::Shell, 0, sink).unwrap();
@@ -100,11 +111,11 @@ fn px4_nsh_runs_commands_and_closes() {
 
 #[test]
 fn ardupilot_gps_passthrough_streams_and_refuses_while_armed() {
-    let (sim, gcs) = setup(14962, false);
+    let (sim, gcs, loaded) = setup(14962, false);
     // Before the parameters arrive no port's protocol is known: all refused.
     let (s, _) = sink();
     assert!(ShellSlot::default().open(&gcs, Device::Gps1, 0, s).is_err());
-    wait_params(&gcs, "SERIAL3_PROTOCOL");
+    wait_params(&loaded);
     let (s, seen) = sink();
     let slot = ShellSlot::default();
     slot.open(&gcs, Device::Gps1, 0, s).unwrap();
@@ -133,12 +144,9 @@ fn ardupilot_gps_passthrough_streams_and_refuses_while_armed() {
 
 #[test]
 fn ardupilot_ports_carrying_mavlink_are_refused() {
-    let (_sim, gcs) = setup(14963, false);
-    // Every port's protocol, not just the last: parameters can arrive out of
-    // order, and a port whose protocol isn't in yet is "params", not "mavlink".
-    for n in 1..=3 {
-        wait_params(&gcs, &format!("SERIAL{n}_PROTOCOL"));
-    }
+    let (_sim, gcs, loaded) = setup(14963, false);
+    // A port whose protocol isn't in yet is "params", not "mavlink".
+    wait_params(&loaded);
     let info = gcs.shell_devices();
     let blocked = |d: Device| info.iter().find(|i| i.device == d).unwrap().blocked;
     // The simulator sets SERIAL0..2 to MAVLink2 and SERIAL3 to GPS.
@@ -175,8 +183,8 @@ fn ardupilot_gps_passthrough_over_tcp() {
     use mavcraft_core::shell_tcp::TcpBridge;
     use std::io::{Read, Write};
     use std::net::TcpStream;
-    let (sim, gcs) = setup(14964, false);
-    wait_params(&gcs, "SERIAL3_PROTOCOL");
+    let (sim, gcs, loaded) = setup(14964, false);
+    wait_params(&loaded);
     let bridge = TcpBridge::start(gcs.clone(), Device::Gps1, 0, 0).unwrap();
     let addr = bridge.addr().unwrap();
     assert!(addr.ip().is_loopback());

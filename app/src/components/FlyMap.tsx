@@ -1,4 +1,4 @@
-import { lastArea, save2d, saved2d, saveOnClose, setArea, viewKey } from "../lib/flyMapView";
+import { fitPadding, lastArea, save2d, saved2d, saveOnClose, setArea, viewKey } from "../lib/flyMapView";
 import { limitZoom } from "./mapZoomLimit";
 // The map: vehicle, home, trail and mission. Leaflet is driven imperatively so
 // telemetry updates never cause React renders.
@@ -10,7 +10,7 @@ import { View3DBar } from "./View3DBar";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Crosshair, Gamepad2, KeyRound, Maximize, Maximize2, Minimize } from "lucide-react";
-import { useMap3d } from "../lib/map3d";
+import { useMap3d, view3d } from "../lib/map3d";
 import { inTauri, type MissionItem } from "../lib/core";
 import { resolveMap, type ResolvedLayer } from "../lib/maps";
 import { CMD, isNavWithPosition, isRoutePoint, loiterRadius } from "../lib/mission";
@@ -67,6 +67,7 @@ import i18n from "../i18n";
 import { fixedUpright, frameIcon, vehicleIconSvg, type FrameIcon } from "./vehicleIcon";
 import { ICON_SCALE, iconPx, type IconSize } from "../lib/iconSize";
 import { vehicleIconSize } from "../lib/fleet";
+import { isolate } from "../lib/bidi";
 
 // A redraw that reaches a canvas renderer after its map was removed must not throw (lib/canvasGuard.ts).
 guardCanvas(L.Canvas.prototype);
@@ -268,19 +269,31 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     let lastFrame = performance.now();
     let lastIcon = `arrow|${useApp.getState().settings.vehicleIconStyle}|${ACTIVE_COLOR}|${vehicleIconSize(0)}`;
     let raf = 0;
+    // The view goes somewhere else on purpose: stop following any vehicle or the fleet.
+    const letGo = () => {
+      setFollow(false);
+      const f = useFleet.getState();
+      if (!editable && (f.follow !== null || f.fitAll)) f.set({ follow: null, fitAll: false });
+    };
     // Runs every display frame but only touches Leaflet when something changed.
     const step = () => {
       if (live.panTo) {
-        // "Centre on map" from the traffic panel.
-        map.panTo(live.panTo);
+        // "Centre on map" from the traffic panel, or a Plan finding.
+        const [lat, lon] = live.panTo;
         live.panTo = null;
-        setFollow(false);
+        letGo();
+        map.panTo([lat, lon]);
+        for (const f of view3d.focus) f(lat, lon);
       }
       if (live.fitTo) {
         // "Show the whole flight" from the flight card.
-        if (live.fitTo.length > 1) map.fitBounds(L.latLngBounds(live.fitTo), { paddingTopLeft: [70, 70], paddingBottomRight: [360, 70], maxZoom: 16 });
+        const pts = live.fitTo;
         live.fitTo = null;
-        setFollow(false);
+        letGo();
+        if (pts.length > 1) {
+          map.fitBounds(L.latLngBounds(pts), { ...padded(map, [70, 70], [360, 70]), maxZoom: 16 });
+          for (const f of view3d.fit) f(pts.map(([lat, lon]) => ({ lat, lon })));
+        }
       }
       fleet?.frame();
       tools.frame();
@@ -429,11 +442,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       wind?.frame();
     };
     raf = requestAnimationFrame(frame);
-    map.on("dragstart", () => {
-      setFollow(false);
-      const f = useFleet.getState();
-      if (f.follow !== null || f.fitAll) f.set({ follow: null, fitAll: false });
-    });
+    map.on("dragstart", letGo);
     let offShown = () => {};
     {
       const c = () => {
@@ -443,7 +452,11 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
         else if (!useMap3d.getState().plan || isPhone) live.planCenter = [p.lat, p.lng];
         // The area for the other page's map to open over, while this map is the one shown.
         const m3 = useMap3d.getState();
-        if (isPhone || !(editable ? m3.plan : m3.fly)) setArea(viewKey(windowed), { center: [p.lat, p.lng], zoom: map.getZoom(), centered });
+        if (!isPhone && (editable ? m3.plan : m3.fly)) return;
+        const b = map.getBounds();
+        mapView.bounds = { north: b.getNorth(), south: b.getSouth(), east: b.getEast(), west: b.getWest() };
+        mapView.zoom = map.getZoom();
+        setArea(viewKey(windowed), { center: [p.lat, p.lng], zoom: map.getZoom(), centered });
       };
       c();
       map.on("moveend", c);
@@ -606,7 +619,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       const mine = ++seq;
       timer = window.setTimeout(() => {
         void groundElevation(lat, lng).then((h) => {
-          if (mine === seq && el.lastElementChild) el.lastElementChild.textContent = h === null ? "" : `${h.toFixed(0)} m`;
+          if (mine === seq && el.lastElementChild) el.lastElementChild.textContent = h === null ? "" : isolate(`${h.toFixed(0)} m`);
         });
       }, 120);
     };
@@ -614,13 +627,6 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       if (readout.current) readout.current.style.display = "none";
     };
     const onZoom = () => setZoom(map.getZoom());
-    const onMove = () => {
-      const b = map.getBounds();
-      mapView.bounds = { north: b.getNorth(), south: b.getSouth(), east: b.getEast(), west: b.getWest() };
-      mapView.zoom = map.getZoom();
-    };
-    onMove();
-    map.on("moveend", onMove);
     map.on("mousemove", show);
     map.on("mouseout", hide);
     map.on("zoomend", onZoom);
@@ -630,15 +636,13 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       map.off("mousemove", show);
       map.off("mouseout", hide);
       map.off("zoomend", onZoom);
-      map.off("moveend", onMove);
     };
   }, []);
 
-  // Offline sets: outlines while the Map drawer is open, the area being drawn, and "show on map".
+  // Offline sets: outlines while the Map drawer is open, the area being drawn.
   const drawerMap = useApp((s) => s.drawer === "map");
   const sets = useOffline((s) => s.sets);
   const draft = useOffline((s) => s.draft);
-  const focus = useOffline((s) => s.focus);
   useEffect(() => {
     if (!drawerMap) return;
     const map = mapRef.current!;
@@ -659,13 +663,13 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       g.remove();
     };
   }, [drawerMap, sets, draft?.id]);
-  useEffect(() => {
-    if (focus) mapRef.current?.fitBounds(boundsOf(focus.bounds), { padding: [40, 40] });
-  }, [focus]);
   const drafting = draft !== null;
   useEffect(() => {
     if (!drafting) return;
     const map = mapRef.current!;
+    // Following would pan the area and its handles out of view.
+    setFollow(false);
+    if (!editable && (useFleet.getState().follow !== null || useFleet.getState().fitAll)) useFleet.getState().set({ follow: null, fitAll: false });
     const d0 = useOffline.getState().draft!;
     const rect = L.rectangle(boundsOf(d0.bounds), { color: "#f97316", weight: 2, fillOpacity: 0.12, interactive: false }).addTo(map);
     const handle = (cls: string) =>
@@ -688,14 +692,28 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       const st = useOffline.getState();
       if (st.draft) st.set({ draft: { ...st.draft, bounds: { north: b.getNorth(), south: b.getSouth(), east: b.getEast(), west: b.getWest() } } });
     };
-    corners.forEach((c, i) =>
+    corners.forEach((c, i) => {
+      // The corner that stays put, from where the drag began: dragged across it, the
+      // handles trade places, so asking them on the way would lose it.
+      let fixed: L.LatLng | null = null;
+      c.on("dragstart", () => (fixed = corners[(i + 2) % 4].getLatLng()));
       c.on("drag", () => {
-        const opposite = corners[(i + 2) % 4].getLatLng();
-        const b = L.latLngBounds(c.getLatLng(), opposite);
-        place(b);
+        if (!fixed) return;
+        const at = c.getLatLng();
+        const b = L.latLngBounds(at, fixed);
+        rect.setBounds(b);
+        // The dragged handle keeps under the pointer; the others take the other corners.
+        const [r, k] = [corners[(i + 1) % 4], corners[(i + 3) % 4]];
+        corners[(i + 2) % 4].setLatLng(fixed);
+        const sameLat = i % 2 === 0; // nw and se share their latitude with the next corner
+        r.setLatLng(sameLat ? [at.lat, fixed.lng] : [fixed.lat, at.lng]);
+        k.setLatLng(sameLat ? [fixed.lat, at.lng] : [at.lat, fixed.lng]);
+        mid.setLatLng(b.getCenter());
         commit(b);
-      }),
-    );
+      });
+      // Each handle back at its own corner (its cursor shows which way it goes).
+      c.on("dragend", () => place(rect.getBounds()));
+    });
     let start: L.LatLng | null = null;
     let startB: L.LatLngBounds | null = null;
     mid.on("dragstart", () => {
@@ -717,7 +735,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     });
     place(boundsOf(d0.bounds));
     // Leave room for the panel at the top.
-    map.fitBounds(boundsOf(d0.bounds), { paddingTopLeft: [60, 300], paddingBottomRight: [60, 60], animate: false });
+    map.fitBounds(boundsOf(d0.bounds), { ...padded(map, [60, 300], [60, 60]), animate: false });
     // "Use current view" in the panel replaces the bounds from outside.
     const unsub = useOffline.subscribe((st, prev) => {
       if (st.draft && prev.draft && st.draft.viewRev !== prev.draft.viewRev) place(boundsOf(st.draft.bounds));
@@ -987,6 +1005,14 @@ function VirtualSticksToggle() {
       <Gamepad2 size={15} />
     </button>
   );
+}
+
+/** Room for the cards over the map when framing something, less on a small map (the Fly map as an inset). */
+function padded(map: L.Map, topLeft: [number, number], bottomRight: [number, number]): L.FitBoundsOptions {
+  const { x, y } = map.getSize();
+  const [l, r] = fitPadding(x, topLeft[0], bottomRight[0]);
+  const [t, b] = fitPadding(y, topLeft[1], bottomRight[1]);
+  return { paddingTopLeft: [l, t], paddingBottomRight: [r, b] };
 }
 
 function boundsOf(b: { north: number; south: number; east: number; west: number }): L.LatLngBounds {

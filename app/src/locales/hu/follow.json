@@ -80,7 +80,7 @@
   "why": {
     "noSource": "Először állítson be pozíciós forrást.",
     "noFix": "Várakozás az Ön pozíciójára.",
-    "notFlying": "Először fegyverezze fel és szálljon fel.",
+    "notFlying": "Először élesítse fel és szálljon fel.",
     "notForVehicle": "A követés nem érhető el ehhez a járműtípushoz."
   },
   "setUp": "Beállítás",
@@ -101,7 +101,7 @@
     "error": "A követés leállt: {{detail}}"
   },
   "cmdErr": {
-    "not_flying": "A járműnek fegyverzettnek és repülőnek kell lennie.",
+    "not_flying": "A járműnek élesítettnek és repülőnek kell lennie.",
     "no_position": "A járműnek még nincs pozíciója.",
     "no_ground_position": "Még nincs friss pozíciója Önnek.",
     "too_far": "A jármű {{detail}} m-re van attól a helytől, ahová menne. Előbb közelebb kell hozni.",

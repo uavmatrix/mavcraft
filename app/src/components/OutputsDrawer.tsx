@@ -32,6 +32,7 @@ import {
 } from "../lib/outputs";
 import { Fold } from "./Fold";
 import { Px4Outputs } from "./Px4Outputs";
+import { isolate } from "../lib/bidi";
 
 const RELAY_STATUS_MSG = 376;
 
@@ -205,7 +206,7 @@ function ServoRow({ ch, fn, cfg, update, editing }: { ch: number; fn: number | u
                 ["outputs.high", high],
               ] as const
             ).map(([k, v]) => (
-              <button key={k} data-on={near(v)} disabled={!seen || busy} title={`${v} µs`} onClick={() => press(v)}>
+              <button key={k} data-on={near(v)} disabled={!seen || busy} title={isolate(`${v} µs`)} onClick={() => press(v)}>
                 {t(k)}
               </button>
             ))}

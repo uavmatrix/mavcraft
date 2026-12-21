@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aircraftName, aircraftTotals, dueParts, fittedParts, fmtDuration, fmtHours, keepDraft, partStatus, pilotTotals, selectFlights, simNotLogged, type LogbookView } from "./logbook";
+import { aircraftName, aircraftTotals, dueParts, fittedParts, flightTimesOk, fmtDuration, fmtHours, keepDraft, partStatus, pilotNames, pilotTotals, selectFlights, simNotLogged, type LogbookView } from "./logbook";
 import { aircraft, book, flight, part } from "./logbook.fixtures";
 
 const H = 3_600_000;
@@ -17,6 +17,11 @@ describe("totals", () => {
 
   it("counts a pilot's night time", () => {
     expect(pilotTotals(d, { "1": 0.5, "2": 0 }, "Kari")).toEqual({ flights: 1, airS: 1800, nightS: 900, lastMs: 5 });
+  });
+
+  it("lists pilots once, also those only on old flights", () => {
+    const d2 = { ...book([flight({ id: "1" }), flight({ id: "2", pilot: "Ola" }), flight({ id: "3", pilot: "" })], []), pilots: [{ name: "Kari", licence: "" }] };
+    expect(pilotNames(d2)).toEqual(["Kari", "Ola"]);
   });
 
   it("filters flights by pilot, period and text, newest first", () => {
@@ -121,5 +126,15 @@ describe("flying now", () => {
     expect(simNotLogged(view(false), "1")).toBe(true);
     expect(simNotLogged(view(false), 2)).toBe(false);
     expect(simNotLogged(view(true), 1)).toBe(false);
+  });
+});
+
+describe("editors", () => {
+  it("only saves a flight added by hand with both times, landing after take-off", () => {
+    expect(flightTimesOk({ takeoffMs: 1, landingMs: 2 })).toBe(true);
+    expect(flightTimesOk({ takeoffMs: 2, landingMs: 2 })).toBe(false);
+    // An emptied date box reads as NaN.
+    expect(flightTimesOk({ takeoffMs: 1, landingMs: NaN })).toBe(false);
+    expect(flightTimesOk({ takeoffMs: NaN, landingMs: 2 })).toBe(false);
   });
 });

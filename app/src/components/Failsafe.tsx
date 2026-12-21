@@ -9,6 +9,7 @@ import { MetaParam, usePx4MetaLoaded } from "../views/setup/px4/MetaParam";
 import { AcflyFailsafe } from "../views/setup/acfly/AcflyPages";
 import { docFor, loadArduPilotDocs, useParamDocs, valueList } from "../lib/paramDocs";
 import { actionOptions } from "../lib/failsafeActions";
+import { isolate } from "../lib/bidi";
 
 export function FailsafeSettings() {
   const { t } = useTranslation();
@@ -116,7 +117,7 @@ function ApFailsafe() {
         <ParamNumber name="FS_EKF_THRESH" label={t("failsafe.ekfThresh")} step={0.1} min={0} max={1} />
       </Section>
 
-      <Section id="return" title={t("failsafe.return")} summary={rtlAlt !== undefined ? `${Math.round(rtlAlt / 100)} m` : planeRtl !== undefined && planeRtl >= 0 ? `${Math.round(planeRtl)} m` : undefined}>
+      <Section id="return" title={t("failsafe.return")} summary={rtlAlt !== undefined ? isolate(`${Math.round(rtlAlt / 100)} m`) : planeRtl !== undefined && planeRtl >= 0 ? isolate(`${Math.round(planeRtl)} m`) : undefined}>
         <ParamNumber name="RTL_ALT" label={t("failsafe.rtlAlt")} help={t("failsafe.rtlAltHelp")} unit="m" scale={0.01} step={5} min={0} max={300} />
         {/* Copter's RTL_SPEED is in cm/s, Rover's (and boat's) in m/s. */}
         <ParamNumber name="RTL_SPEED" label={t("failsafe.rtlSpeed")} help={t("failsafe.zeroDefault")} unit="m/s" scale={rtlSpeedScale(cls)} step={rtlSpeedScale(cls) === 1 ? 0.1 : 1} min={0} />

@@ -84,8 +84,8 @@ export function LogsDrawer() {
         )}
       </div>
       <Row label={t("logs.folder")}>
-        <span className="text-[11px] text-muted num truncate max-w-[150px]" title={status?.dir ?? ""} dir="rtl">
-          {status?.dir ?? "—"}
+        <span className="text-[11px] text-muted num truncate max-w-[150px] [unicode-bidi:normal]!" title={status?.dir ?? ""} dir="rtl">
+          <bdi dir="ltr">{status?.dir ?? "—"}</bdi>
         </span>
         <button
           className="btn h-6"

@@ -82,6 +82,7 @@ import { BarTitles, Row, SectionTitle } from "./ParamControls";
 import { Fold, FoldScope } from "./Fold";
 import { setAllFolds } from "../lib/folds";
 import { HudOutputSection } from "./HudOutput";
+import { GoLiveSection } from "./GoLive";
 import { VehicleActions } from "./VehicleActions";
 import { PreflightDrawer } from "./PreflightDrawer";
 import { freshPrearm, useChecklist } from "../lib/preflight";
@@ -110,6 +111,7 @@ import { linkCameraBrand } from "../lib/uavlink";
 import { VideoPlaceChips, VideoSourceActions } from "./VideoSourceActions";
 import { contentName, pluginName, usePlugins } from "../lib/plugins";
 import { applyPluginTheme, runningThemes } from "../lib/pluginContent";
+import { isolate } from "../lib/bidi";
 import { locale } from "../lib/locale";
 
 type Tab = { id: DrawerId; icon: typeof Plane; key: string };
@@ -830,7 +832,7 @@ function VideoDrawer() {
         title={t("video.storage")}
         summary={[
           st.recordFormat.toUpperCase(),
-          st.recordAutoDelete ? `${st.recordMaxGB} GB` : null,
+          st.recordAutoDelete ? isolate(`${st.recordMaxGB} GB`) : null,
         ]
           .filter(Boolean)
           .join(" · ")}
@@ -870,6 +872,7 @@ function VideoDrawer() {
           <span className="text-xs text-dim">GB</span>
         </Row>
       </Fold>
+      <GoLiveSection />
       <HudOutputSection />
     </div>
   );

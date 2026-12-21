@@ -84,6 +84,8 @@ import {
 import { hudPrefs, live, useApp } from "../lib/store";
 import { Hud } from "./Hud";
 import { PickerPanel } from "./FieldPicker";
+import { isolate } from "../lib/bidi";
+import { shortcutKey } from "../lib/windowKeys";
 
 const PANEL_W = 300;
 
@@ -251,12 +253,12 @@ function Editor({
       "input, select, textarea",
     );
     const mod = e.ctrlKey || e.metaKey;
-    if (mod && e.key.toLowerCase() === "z") {
+    if (mod && shortcutKey(e) === "z") {
       e.preventDefault();
       e.stopPropagation();
       return e.shiftKey ? redo() : undo();
     }
-    if (mod && e.key.toLowerCase() === "y") {
+    if (mod && shortcutKey(e) === "y") {
       e.preventDefault();
       e.stopPropagation();
       return redo();
@@ -915,7 +917,7 @@ function ElementPanel(p: SideProps & { id: string }) {
           <Seg
             label={t("hudEdit.ladderStep")}
             value={st.step ?? LADDER_STEP}
-            options={LADDER_STEPS.map((v) => ({ v, label: `${v}°` }))}
+            options={LADDER_STEPS.map((v) => ({ v, label: isolate(`${v}°`) }))}
             onChange={(v) => set({ step: v === LADDER_STEP ? undefined : v })}
           />
           <Slider
@@ -924,7 +926,7 @@ function ElementPanel(p: SideProps & { id: string }) {
             value={st.range ?? LADDER_RANGE_DEFAULT}
             range={LADDER_RANGE}
             step={1}
-            fmt={(v) => `±${Math.round(v)}°`}
+            fmt={(v) => isolate(`±${Math.round(v)}°`)}
             onDone={done}
             onChange={(v) => slide({ range: v === LADDER_RANGE_DEFAULT ? undefined : v })}
           />
@@ -935,7 +937,7 @@ function ElementPanel(p: SideProps & { id: string }) {
             value={st.arc ?? ARC_DEFAULT}
             range={ARC_RANGE}
             step={5}
-            fmt={(v) => `±${Math.round(v)}°`}
+            fmt={(v) => isolate(`±${Math.round(v)}°`)}
             onDone={done}
             onChange={(v) => slide({ arc: v === ARC_DEFAULT ? undefined : v })}
           />
@@ -1174,7 +1176,7 @@ function Slider({
   );
 }
 
-const times = (v: number) => `${(Math.round(v * 100) / 100).toString()}×`;
+const times = (v: number) => isolate(`${(Math.round(v * 100) / 100).toString()}×`);
 
 function Section({ children }: { children: React.ReactNode }) {
   return <div className="text-[10px] font-semibold uppercase tracking-wider text-dim pt-1.5">{children}</div>;

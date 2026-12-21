@@ -37,6 +37,7 @@ import {
   type SurveySettings,
 } from "../lib/survey";
 import { addRing, applyVehicleDefaults, cancelSurvey, changeKind, commitSurvey, currentVehicle, followPlaced, insertion, placeSurvey, previewPlan, removeRing, ringsOf, sortieMissions, startSurvey, useSurvey, useSurveyPrefs } from "../lib/surveyState";
+import { isolate } from "../lib/bidi";
 
 export const KIND_ICON = { grid: Grid3x3, corridor: Route, structure: TowerControl } as const;
 
@@ -547,7 +548,7 @@ export function SurveyPanel({ sel }: { sel: number[] }) {
           <Stat label={kind === "structure" ? t("survey.stats.layerSpacing") : t("survey.stats.spacing")} value={fmtDist(st.laneSpacing)} />
           <Stat label={t("survey.stats.trigger")} value={fmtDist(st.triggerDist)} />
           {st.geo && <Stat label={t("survey.stats.gsd")} value={`${st.geo.gsd.toFixed(2)} cm/px`} />}
-          {st.geo && <Stat label={t("survey.stats.footprint")} value={`${st.geo.across.toFixed(0)}×${st.geo.along.toFixed(0)} m`} />}
+          {st.geo && <Stat label={t("survey.stats.footprint")} value={isolate(`${st.geo.across.toFixed(0)}×${st.geo.along.toFixed(0)} m`)} />}
           {flights > 0 && <Stat label={t("survey.split.flights")} value={String(flights)} />}
         </div>
         {plan.passes.length === 0 && <p className="text-warn">{t("survey.empty")}</p>}

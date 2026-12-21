@@ -15,10 +15,12 @@ import {
   applyLogbook,
   dueParts,
   fmtDuration,
+  flightTimesOk,
   fmtHours,
   logbookApi,
   newPart,
   partStatus,
+  pilotNames,
   pilotTotals,
   nightOf,
   refreshLogbook,
@@ -47,6 +49,7 @@ import { NumberInput } from "../../components/NumberInput";
 import { useApp } from "../../lib/store";
 import { vehicleName } from "../../lib/fleet";
 import { inTauri } from "../../lib/core";
+import { isolate } from "../../lib/bidi";
 import { locale } from "../../lib/locale";
 
 type Tab = "flights" | "aircraft" | "people";
@@ -228,11 +231,17 @@ function FlightsTab({ view }: { view: LogbookView }) {
   const [exportOpen, setExportOpen] = useState(false);
   const ctx = useExportCtx(view);
   const d = view.data;
+  // The saved filters, without a pilot or aircraft the logbook no longer knows
+  // (renamed or removed): the lists would say "All" while hiding every flight.
+  const pilots = pilotNames(d);
+  const aircraft = Object.values(d.aircraft).filter((a) => p.showSimulated || !a.simulated);
+  const byPilot = pilots.includes(p.pilot) ? p.pilot : "";
+  const byAircraft = aircraft.some((a) => a.key === p.aircraft) ? p.aircraft : "";
   const range = periodRange(p.period, Date.now());
   const flights = useMemo(
-    () => selectFlights(d, { aircraft: p.aircraft || undefined, pilot: p.pilot || undefined, ...range, simulated: p.showSimulated, q }),
+    () => selectFlights(d, { aircraft: byAircraft || undefined, pilot: byPilot || undefined, ...range, simulated: p.showSimulated, q }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [d, p.aircraft, p.pilot, p.period, p.showSimulated, q],
+    [d, byAircraft, byPilot, p.period, p.showSimulated, q],
   );
   const counted = flights.filter((f) => !f.simulated);
   const total = counted.reduce((s, f) => s + f.airS, 0);
@@ -250,16 +259,15 @@ function FlightsTab({ view }: { view: LogbookView }) {
   const doExport = (pdf: boolean) => {
     setExportOpen(false);
     const c = ctx();
-    const stem = [t("logbook.file.flightLog"), p.pilot, p.aircraft ? aircraftName(d.aircraft[p.aircraft], typeName) : ""].filter(Boolean).join(" ");
-    const text = pdf ? flightsPdf(oldestFirst, { pilot: p.pilot, aircraft: p.aircraft, ...range }, c) : flightsCsv(oldestFirst, c);
+    const stem = [t("logbook.file.flightLog"), byPilot, byAircraft ? aircraftName(d.aircraft[byAircraft], typeName) : ""].filter(Boolean).join(" ");
+    const text = pdf ? flightsPdf(oldestFirst, { pilot: byPilot, aircraft: byAircraft, ...range }, c) : flightsCsv(oldestFirst, c);
     void save(exportName(stem, pdf ? "pdf" : "csv", c.nowMs), pdf, text, toast, t);
   };
-  const aircraft = Object.values(d.aircraft).filter((a) => p.showSimulated || !a.simulated);
 
   return (
     <div className="flex flex-col min-h-full">
       <div className="flex items-center gap-2 flex-wrap px-3 py-2 border-b border-line/60">
-        <select className="input h-7 text-xs w-44" value={p.aircraft} onChange={(e) => p.set({ aircraft: e.target.value })} aria-label={t("logbook.col.aircraft")}>
+        <select className="input h-7 text-xs w-44" value={byAircraft} onChange={(e) => p.set({ aircraft: e.target.value })} aria-label={t("logbook.col.aircraft")}>
           <option value="">{t("logbook.allAircraft")}</option>
           {aircraft.map((a) => (
             <option key={a.key} value={a.key}>
@@ -267,9 +275,9 @@ function FlightsTab({ view }: { view: LogbookView }) {
             </option>
           ))}
         </select>
-        <select className="input h-7 text-xs w-36" value={p.pilot} onChange={(e) => p.set({ pilot: e.target.value })} aria-label={t("logbook.col.pilot")}>
+        <select className="input h-7 text-xs w-36" value={byPilot} onChange={(e) => p.set({ pilot: e.target.value })} aria-label={t("logbook.col.pilot")}>
           <option value="">{t("logbook.allPilots")}</option>
-          {[...new Set([...d.pilots.map((x) => x.name), ...d.flights.map((f) => f.pilot).filter(Boolean)])].map((n) => (
+          {pilots.map((n) => (
             <option key={n} value={n}>
               {n}
             </option>
@@ -415,8 +423,8 @@ function FlightRow({ f, view, onEdit }: { f: Flight; view: LogbookView; onEdit: 
       <td className="px-2 max-w-[180px] truncate text-muted" title={f.takeoff ? `${f.takeoff.lat.toFixed(5)}, ${f.takeoff.lon.toFixed(5)}` : undefined}>
         {f.site || (f.takeoff ? `${f.takeoff.lat.toFixed(4)}, ${f.takeoff.lon.toFixed(4)}` : "—")}
       </td>
-      <td className="num text-end px-2">{f.manual ? "—" : `${Math.round(f.maxAltM)} m`}</td>
-      <td className="num text-end px-2">{f.manual ? "—" : f.distanceM >= 1000 ? `${(f.distanceM / 1000).toFixed(1)} km` : `${Math.round(f.distanceM)} m`}</td>
+      <td className="num text-end px-2">{f.manual ? "—" : isolate(`${Math.round(f.maxAltM)} m`)}</td>
+      <td className="num text-end px-2">{f.manual ? "—" : f.distanceM >= 1000 ? isolate(`${(f.distanceM / 1000).toFixed(1)} km`) : isolate(`${Math.round(f.distanceM)} m`)}</td>
       <td className="px-2 max-w-0 w-full">
         <span className="flex items-center gap-1 min-w-0">
           {light && light !== "day" && <Tag tone="dim">{t(`logbook.light.${light}`)}</Tag>}
@@ -458,7 +466,8 @@ function FlightRow({ f, view, onEdit }: { f: Flight; view: LogbookView; onEdit: 
 }
 
 /** "2026-12-14T18:01" for a datetime-local input. */
-const toInput = (ms: number) => `${localDate(ms)}T${localTime(ms)}`;
+const toInput = (ms: number) => (Number.isFinite(ms) ? `${localDate(ms)}T${localTime(ms)}` : "");
+/** NaN while the box is empty or half typed; `flightTimesOk` keeps that from being saved. */
 const fromInput = (s: string) => new Date(s).getTime();
 
 function FlightEditor({ flight, view, onClose }: { flight: Flight; view: LogbookView; onClose: () => void }) {
@@ -552,7 +561,7 @@ function FlightEditor({ flight, view, onClose }: { flight: Flight; view: Logbook
         <textarea className="input text-xs w-full h-16 py-1" value={f.occurrence} onChange={(e) => set({ occurrence: e.target.value })} />
       </Field>
       <div className="flex items-center gap-2 pt-1">
-        <button className="btn btn-primary h-7 text-xs" onClick={() => void submit()} disabled={!f.aircraft || f.landingMs <= f.takeoffMs}>
+        <button className="btn btn-primary h-7 text-xs" onClick={() => void submit()} disabled={!f.aircraft || (f.manual && !flightTimesOk(f))}>
           {t("logbook.save")}
         </button>
         <button className="btn btn-ghost h-7 text-xs" onClick={onClose}>
@@ -1004,7 +1013,7 @@ function WorkEditor({ a, part, onClose }: { a: Aircraft; part: string; onClose: 
         </select>
       </Field>
       <Field label={t("logbook.col.date")}>
-        <input type="date" className="input text-xs w-full" value={localDate(r.ms)} max={localDate(Date.now())} onChange={(e) => set({ ms: new Date(`${e.target.value}T12:00`).getTime() })} />
+        <input type="date" className="input text-xs w-full" value={Number.isFinite(r.ms) ? localDate(r.ms) : ""} max={localDate(Date.now())} onChange={(e) => set({ ms: new Date(`${e.target.value}T12:00`).getTime() })} />
       </Field>
       <Field label={t("logbook.col.work")}>
         <textarea autoFocus className="input text-xs w-full h-20 py-1" value={r.text} onChange={(e) => set({ text: e.target.value })} />
@@ -1014,7 +1023,7 @@ function WorkEditor({ a, part, onClose }: { a: Aircraft; part: string; onClose: 
       </Field>
       {resets && <p className="text-[11px] text-dim">{t("logbook.resetsNote")}</p>}
       <div className="flex items-center gap-2 pt-1">
-        <button className="btn btn-primary h-7 text-xs" disabled={!r.text.trim()} onClick={() => void submit()}>
+        <button className="btn btn-primary h-7 text-xs" disabled={!r.text.trim() || !Number.isFinite(r.ms)} onClick={() => void submit()}>
           {t("logbook.save")}
         </button>
         <button className="btn btn-ghost h-7 text-xs" onClick={onClose}>

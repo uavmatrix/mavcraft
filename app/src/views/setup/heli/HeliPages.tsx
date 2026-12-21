@@ -30,6 +30,7 @@ import { ParamNumber, ParamSeg, ParamSelect, SectionTitle, useParam } from "../.
 import { Lead, useLiveFrame } from "../common";
 import { namedOptions, Notice } from "../hardware/common";
 import { ServoTable } from "../hardware/ServosPage";
+import { isolate } from "../../../lib/bidi";
 
 // ------------------------------------------------------------ shared
 
@@ -413,7 +414,7 @@ function ThrottleCurve() {
         </svg>
         <div className="grid grid-cols-5 gap-1.5">
           {THRCRV.map((name, i) => (
-            <CurvePoint key={name} name={name} label={`${i * 25}%`} />
+            <CurvePoint key={name} name={name} label={isolate(`${i * 25}%`)} />
           ))}
         </div>
       </div>

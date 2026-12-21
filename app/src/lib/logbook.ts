@@ -242,6 +242,11 @@ export function aircraftTotals(d: LogbookData, key: string): Totals {
 /** Night seconds of a flight: its air time times the night share of its take-off to landing. */
 export const nightOf = (night: Record<string, number>, f: Flight): number => f.airS * (night[f.id] ?? 0);
 
+/** Every pilot to filter by: the listed ones, and names only old flights have. */
+export function pilotNames(d: LogbookData): string[] {
+  return [...new Set([...d.pilots.map((p) => p.name), ...d.flights.map((f) => f.pilot)])].filter(Boolean);
+}
+
 /** A pilot's totals over the logbook (by name), with night time. */
 export function pilotTotals(d: LogbookData, night: Record<string, number>, name: string): Totals & { nightS: number } {
   let flights = 0;
@@ -309,6 +314,10 @@ export function dueParts(d: LogbookData, nowMs: number, only?: string): DueItem[
   }
   return out.sort((x, y) => y.status.share - x.status.share);
 }
+
+/** Both times of a flight added by hand are filled in, landing after take-off. */
+export const flightTimesOk = (f: Pick<Flight, "takeoffMs" | "landingMs">): boolean =>
+  Number.isFinite(f.takeoffMs) && Number.isFinite(f.landingMs) && f.landingMs > f.takeoffMs;
 
 /** "h:mm" for flight time. */
 export function fmtHours(s: number): string {

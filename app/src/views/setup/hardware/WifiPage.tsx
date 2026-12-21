@@ -27,6 +27,7 @@ import {
 import { openExternal } from "../../../lib/help";
 import { Lead } from "../common";
 import { Notice, Stat, StatStrip } from "./common";
+import { arrow, isolate } from "../../../lib/bidi";
 import { locale } from "../../../lib/locale";
 
 /**
@@ -133,7 +134,7 @@ function ModuleCard({ view }: { view: WifiBridgeView | null }) {
               <span className="text-[13px]">{view.gcs_port && view.local_port ? `${view.gcs_port} / ${view.local_port}` : "–"}</span>
             </Stat>
             <Stat label={t("wifi.lost")} tone={lossTone(view)}>
-              <span className="text-[13px]">{view.lost_vehicle_pct === null ? "–" : `${view.lost_vehicle_pct}% · ${view.lost_gcs_pct}%`}</span>
+              <span className="text-[13px]">{view.lost_vehicle_pct === null ? "–" : isolate(`${view.lost_vehicle_pct}% · ${view.lost_gcs_pct}%`)}</span>
             </Stat>
           </div>
         )}
@@ -399,7 +400,7 @@ function Review({ old, next }: { old: WifiSettings; next: WifiSettings }) {
             <tr key={f} className="border-b border-line/50">
               <td className="py-1 pe-2 text-muted">{t(`wifi.field.${f}`)}</td>
               <td className="py-1 pe-2 text-dim line-through num">{show(f, old)}</td>
-              <td className="py-1 text-fg num">→ {show(f, next)}</td>
+              <td className="py-1 text-fg num">{arrow()} {show(f, next)}</td>
             </tr>
           ))}
         </tbody>

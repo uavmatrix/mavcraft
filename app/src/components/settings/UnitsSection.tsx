@@ -1,6 +1,7 @@
 // App drawer → Units: a one-click system preset, or each quantity on its own.
 import { useTranslation } from "react-i18next";
 import { Row, SectionTitle } from "../ParamControls";
+import { isolate } from "../../lib/bidi";
 import { UNIT_CHOICES, UNIT_PRESETS, presetOf, useUnits, type UnitPrefs } from "../../lib/units";
 
 export function UnitsSection() {
@@ -24,7 +25,7 @@ export function UnitsSection() {
           <div className="seg">
             {UNIT_CHOICES[k].map((v) => (
               <button key={v} data-on={u[k] === v} onClick={() => u.set({ [k]: v } as Partial<UnitPrefs>)}>
-                {t(`units.names.${v}`)}
+                {isolate(t(`units.names.${v}`))}
               </button>
             ))}
           </div>

@@ -16,6 +16,7 @@ import { maintenanceFor, useLogbook, type MaintenanceCheck } from "./logbook";
 import { prefs as unitPrefs, toDisplay, unitOf, type UnitPrefs } from "./units";
 import { usePluginLive, type PluginPreflight } from "./pluginLive";
 import { pluginManifest, pluginName, runningManifests, usePlugins, type PluginsState } from "./plugins";
+import { isolate } from "./bidi";
 
 const runningIds = (st: PluginsState | null) => new Set(runningManifests(st).map((m) => m.id));
 
@@ -237,7 +238,7 @@ export function pluginRows(items: Record<string, PluginPreflight>, running: Set<
     .sort((a, b) => a.label.localeCompare(b.label));
 }
 
-const pct = (v: number) => `${Math.floor(v * 100)} %`;
+const pct = (v: number) => isolate(`${Math.floor(v * 100)} %`);
 
 /** Map and elevation stored for the mission's area. Not cached only fails while offline: online, the map still loads. */
 function mapCheck(c: MissionCache | undefined, online: boolean): CheckResult {
@@ -288,7 +289,7 @@ export function evaluate(check: AutoCheck, t: Telemetry | null, threshold: numbe
       const q = Math.max(0, Math.min(100, Math.round(100 - t.link_loss_pct)));
       const ok = ctx.linkAgeOk && q >= lim;
       const rssi = t.rssi > 0 && t.rssi < 255 ? ` · RSSI ${t.rssi}` : "";
-      return { level: ok ? "ok" : "bad", value: `${ctx.linkAgeOk ? q : 0}%${rssi}`, rule: `≥ ${lim}%` };
+      return { level: ok ? "ok" : "bad", value: `${ctx.linkAgeOk ? q : 0}%${rssi}`, rule: isolate(`≥ ${lim}%`) };
     }
     case "battV": {
       const v = t.battery_voltage;
@@ -300,13 +301,13 @@ export function evaluate(check: AutoCheck, t: Telemetry | null, threshold: numbe
         min = arm > 0 ? arm : low;
         source = arm > 0 ? "BATT_ARM_VOLT" : low > 0 ? "BATT_LOW_VOLT" : "";
       }
-      if (!(v > 0.5)) return { level: "bad", value: "0 V", rule: min ? `> ${min.toFixed(1)} V` : "> 0 V" };
-      return { level: v > min ? "ok" : "bad", value: `${v.toFixed(2)} V`, rule: min ? `> ${min.toFixed(1)} V` : "> 0 V", detail: source || undefined };
+      if (!(v > 0.5)) return { level: "bad", value: "0 V", rule: min ? isolate(`> ${min.toFixed(1)} V`) : "> 0 V" };
+      return { level: v > min ? "ok" : "bad", value: isolate(`${v.toFixed(2)} V`), rule: min ? isolate(`> ${min.toFixed(1)} V`) : "> 0 V", detail: source || undefined };
     }
     case "battPct": {
       const r = t.battery_remaining;
-      if (r < 0) return { level: "unknown", value: "—", rule: `≥ ${lim}%`, detail: tr("preflight.noBattPct") };
-      return { level: r >= lim ? "ok" : "bad", value: `${r}%`, rule: `≥ ${lim}%` };
+      if (r < 0) return { level: "unknown", value: "—", rule: isolate(`≥ ${lim}%`), detail: tr("preflight.noBattPct") };
+      return { level: r >= lim ? "ok" : "bad", value: isolate(`${r}%`), rule: isolate(`≥ ${lim}%`) };
     }
     case "mode": {
       const known = !!t.mode && !/^(unknown|mode \d+|\d+)$/i.test(t.mode);

@@ -82,6 +82,7 @@ import { isSynthView, SYNTH_VIEW, useSynth } from "../lib/synthView";
 import { revealSetting } from "../lib/settingsIndex";
 import { linkCameraBrand } from "../lib/uavlink";
 import { canHaveSound, resumeAudio } from "../lib/videoAudio";
+import { isolate } from "../lib/bidi";
 
 /** The format a capture device is asked for: its best up to 1080p30, or a fixed one. */
 function CaptureFormatSub({ url, done }: { url: string; done: () => void }) {
@@ -99,7 +100,7 @@ function CaptureFormatSub({ url, done }: { url: string; done: () => void }) {
       </Item>
       {CAPTURE_FORMATS.map((f) => (
         <Item key={`${f.w}x${f.h}@${f.fps}`} icon={c.w === f.w && c.h === f.h && c.fps === f.fps ? Check : Circle} onClick={() => set(f)} mono>
-          {`${f.w}×${f.h} · ${f.fps} fps`}
+          {isolate(`${f.w}×${f.h} · ${f.fps} fps`)}
         </Item>
       ))}
     </Sub>

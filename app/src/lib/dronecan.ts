@@ -2,7 +2,7 @@
 // values typed by the operator, and the page's live state. The protocol
 // itself is in the core (mavcraft-core `dronecan`); this only shows it.
 import { create } from "zustand";
-import { core, inTauri, type CanNode, type CanParam, type CanState, type CanTrafficRow, type CanValue } from "./core";
+import { core, inTauri, isCoreError, type CanNode, type CanParam, type CanState, type CanTrafficRow, type CanValue } from "./core";
 import { definePrefs } from "./prefs";
 
 type Params = Record<string, { value: number } | undefined>;
@@ -261,3 +261,46 @@ export function selectNode(k: NodeKey | null) {
   useCan.getState().set({ selected: k, ports: false });
   if (inTauri) void core.canFocus(k ? k.bus : null);
 }
+
+/** What a write to a node ended with: the list as the node has it, and the names not written. */
+export interface CanWritten {
+  list: CanParam[];
+  left: string[];
+  errors: { name: string; error: unknown }[];
+}
+
+/**
+ * Write the edits one by one, each answered with the value the node stored.
+ * After `wrong_vehicle` (another drone became active) the rest is not tried:
+ * that drone may have a node with the same id.
+ */
+export async function writeCanParams(list: CanParam[], edits: { name: string; value: CanValue }[], set: (name: string, value: CanValue) => Promise<CanParam>): Promise<CanWritten> {
+  const out: CanWritten = { list: [...list], left: [], errors: [] };
+  for (const [i, e] of edits.entries()) {
+    try {
+      const back = await set(e.name, e.value);
+      out.list = out.list.map((p) => (p.name === back.name ? back : p));
+    } catch (error) {
+      out.errors.push({ name: e.name, error });
+      if (isCoreError(error) && error.code === "wrong_vehicle") {
+        out.left.push(...edits.slice(i).map((x) => x.name));
+        break;
+      }
+      out.left.push(e.name);
+    }
+  }
+  return out;
+}
+
+// Edits a write left over after its page was gone (another drone was picked, or
+// the node closed), as typed. Kept for the same drone, bus and node only.
+const unwritten = new Map<string, Record<string, string>>();
+const nodeKey = (sysid: number | null, k: NodeKey) => `${sysid}/${k.bus}/${k.id}`;
+
+export function keepUnwritten(sysid: number | null, k: NodeKey, edits: Record<string, string>) {
+  if (Object.keys(edits).length) unwritten.set(nodeKey(sysid, k), edits);
+}
+
+export const unwrittenEdits = (sysid: number | null, k: NodeKey): Record<string, string> => unwritten.get(nodeKey(sysid, k)) ?? {};
+
+export const forgetUnwritten = (sysid: number | null, k: NodeKey) => void unwritten.delete(nodeKey(sysid, k));

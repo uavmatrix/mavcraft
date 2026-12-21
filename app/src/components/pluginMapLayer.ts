@@ -105,6 +105,8 @@ export function pluginMapLayer(map: L.Map, cards = true) {
   // escaped). Found by position rather than by the shape's own click: the
   // map draws on canvases, and the ones above this pane take the events.
   const onClick = (e: L.LeafletMouseEvent) => {
+    // Fixing a measure or picking a camera point (mapToolsLayer): that click is used, as on the 3D map.
+    if ((e.originalEvent as MouseEvent & { mvxTool?: boolean }).mvxTool) return;
     const at: [number, number] = [e.latlng.lat, e.latlng.lng];
     const px = (ll: [number, number]) => map.latLngToContainerPoint(ll);
     for (const [key, shapes] of [...live.entries()].reverse()) {

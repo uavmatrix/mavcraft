@@ -439,6 +439,8 @@ fn geotag_by_triggers_and_by_time() {
         .unwrap();
     }
     std::fs::write(dir.join("notes.txt"), "x").unwrap();
+    // What a Mac leaves beside a photo on a memory card.
+    std::fs::write(dir.join("._IMG_0001.JPG"), b"\0\x05\x16\x07").unwrap();
     let photos = geotag::scan(&dir).unwrap();
     assert_eq!(photos.len(), 16);
     assert_eq!(photos[0].name, "IMG_0001.JPG");

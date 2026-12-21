@@ -7,6 +7,7 @@ import { fmtValue } from "./fields";
 import { staleAge } from "./staleness";
 import { fmtDist, fmtNum, prefs, unitOf } from "./units";
 import { modeLabel } from "./modeName";
+import { isolate } from "./bidi";
 
 /** Values a label can show. Kept to what every vehicle in a fleet reports. */
 export const LABEL_FIELDS = ["name", "mode", "armed", "alt", "speed", "climb", "battery", "voltage", "gps", "home", "wp", "link"] as const;
@@ -112,11 +113,11 @@ export function labelParts(v: LabelSource, fields: readonly string[], t: TFuncti
         break;
       }
       case "battery":
-        if (v.battery_remaining >= 0) out.push({ f, text: `${v.battery_remaining}%`, tone: batteryTone(v.battery_remaining) });
-        else if (!fields.includes("voltage")) out.push({ f, text: `${v.battery_voltage.toFixed(1)} V`, tone: "" });
+        if (v.battery_remaining >= 0) out.push({ f, text: isolate(`${v.battery_remaining}%`), tone: batteryTone(v.battery_remaining) });
+        else if (!fields.includes("voltage")) out.push({ f, text: isolate(`${v.battery_voltage.toFixed(1)} V`), tone: "" });
         break;
       case "voltage":
-        out.push({ f, text: `${v.battery_voltage.toFixed(1)} V`, tone: "" });
+        out.push({ f, text: isolate(`${v.battery_voltage.toFixed(1)} V`), tone: "" });
         break;
       case "gps":
         out.push({ f, text: v.gps_fix < 2 ? t("vehicleLabel.noFix") : t("vehicleLabel.sats", { n: v.gps_sats }), tone: v.gps_fix < 3 ? "crit" : v.gps_sats < 8 ? "warn" : "" });

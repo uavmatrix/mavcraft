@@ -17,10 +17,11 @@ import {
 import { errorText, loadProfile, popAutopilot, run } from "./actions";
 import { dropVehicleTexts } from "./messageLog";
 import { live, useApp, vehicleSwitches } from "./store";
+import { keepSquawksOf } from "./transponder";
 import type { TrailPoint } from "./trailLine";
 import type { IconSize } from "./iconSize";
 import { resetGeoForVehicle } from "./geofence";
-import { noteOpenLinks, useSavedFleets } from "./savedFleets";
+import { isReplayLink, noteOpenLinks, useSavedFleets } from "./savedFleets";
 import { setFleetDirectory, setVehicleShower, type Directory, type DirectoryLink } from "./fleetDirectory";
 import { linkName, linkNamed } from "./linkNames";
 import { adoptLegacyMeta, lookupMeta, metaKey, metaSysid, ownKeys, type MetaMap, type VehicleMeta } from "./vehicleMetaKey";
@@ -172,7 +173,14 @@ function linkOf(sysid: number): string | undefined {
  * doesn't take them (vehicleMetaKey.ts).
  */
 export function vehicleMetaOf(sysid: number, meta: MetaMap = useApp.getState().settings.vehicleMeta, link: string | undefined = linkOf(sysid)): VehicleMeta | undefined {
+  // A demo, a simulator or a replayed log never takes a name kept by id alone: it was given to a real drone.
+  if (link !== undefined && meta[sysid] && pretendLink(link)) return lookupMeta({ ...meta, [sysid]: undefined as never }, sysid, link);
   return lookupMeta(meta, sysid, link, linkNamed);
+}
+
+/** Whether what comes over this link is no real drone: the demo, a built-in simulator or a replayed log. */
+function pretendLink(link: string): boolean {
+  return isReplayLink(link) || isSimLink(link) || useFleet.getState().vehicles.some((v) => v.link === link && (v.sim || v.on_sim_link));
 }
 
 export function vehicleColor(sysid: number) {
@@ -238,7 +246,9 @@ export function setVehicleMeta(sysid: number, p: { name?: string; color?: string
     const keyed = ownKeys(all, sysid);
     next[keyed.length === 1 && !all[sysid] ? keyed[0] : sysid] = { ...cur, ...p };
   } else {
-    next[metaKey(sysid, link)] = { ...cur, ...p };
+    // Said now: once the link is closed nothing else tells it was a simulator's.
+    const { sim: _, ...given } = { ...cur, ...p };
+    next[metaKey(sysid, link)] = pretendLink(link) ? { ...given, sim: true } : given;
     // An entry by id alone this one took over: it would apply to other drones with this id.
     if (cur === all[sysid]) delete next[sysid];
   }
@@ -263,7 +273,8 @@ function adoptOldNames(list: FleetVehicle[]) {
   const s = useApp.getState();
   const meta = s.settings.vehicleMeta;
   if (!Object.keys(meta).some((k) => /^\d+$/.test(k))) return;
-  const next = adoptLegacyMeta(meta, list, linkNamed);
+  const real = list.filter((v) => !v.sim && !v.on_sim_link && !isSimLink(v.link) && !isReplayLink(v.link));
+  const next = adoptLegacyMeta(meta, real, linkNamed);
   if (next) s.setSettings({ vehicleMeta: next });
 }
 
@@ -924,6 +935,7 @@ function onFleet(list: FleetVehicle[]) {
   }
   const f = useFleet.getState();
   const present = new Set(list.map((v) => v.sysid));
+  keepSquawksOf(present);
   const selection = f.selection.filter((s) => present.has(s));
   f.set({ vehicles: list, selection: selection.length === f.selection.length ? f.selection : selection });
   // Fetch each new vehicle's modes once, for the Mode menu and plans, and
@@ -1066,6 +1078,7 @@ async function onEvent(e: CoreEvent) {
       forgetModes();
       resetActiveSwitch();
       f.set({ vehicles: [], selection: [], follow: null, fitAll: true, links: [] });
+      keepSquawksOf(new Set());
       fleetLive.vehicles = [];
       fleetLive.trails = {};
       break;

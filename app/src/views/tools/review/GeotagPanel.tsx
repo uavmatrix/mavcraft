@@ -9,6 +9,7 @@ import { tools } from "../../../lib/tools";
 import { useApp } from "../../../lib/store";
 import { api, fmtCamera, fmtLogTime, reviewError, useReview, type GeotagMode, type Matched, type Photo, type Preview, type Written } from "../../../lib/review";
 import { ReviewMap } from "./ReviewMap";
+import { isolate } from "../../../lib/bidi";
 
 export function GeotagPanel() {
   const { t } = useTranslation();
@@ -197,7 +198,7 @@ export function GeotagPanel() {
                     <td className="py-1 num text-muted">{p?.taken_us != null ? fmtCamera(p.taken_us) : "–"}</td>
                     <td className="py-1 pe-3 text-end">
                       {m.status === "ok" ? (
-                        <span className="num text-muted" title={`${m.lat.toFixed(7)}, ${m.lon.toFixed(7)}, ${m.alt.toFixed(1)} m`}>
+                        <span className="num text-muted" title={isolate(`${m.lat.toFixed(7)}, ${m.lon.toFixed(7)}, ${m.alt.toFixed(1)} m`)}>
                           {m.trigger !== null ? `#${m.trigger + 1} · ` : ""}
                           {m.t !== null ? fmtLogTime(m.t) : ""}
                         </span>
@@ -223,7 +224,7 @@ export function GeotagPanel() {
                 {sel.lat.toFixed(7)}, {sel.lon.toFixed(7)}
                 <br />
                 {t("review.geo.alt", { alt: sel.alt.toFixed(1) })}
-                {sel.yaw !== null ? ` · ${Math.round(sel.yaw)}°` : ""}
+                {sel.yaw !== null ? ` · ${isolate(`${Math.round(sel.yaw)}°`)}` : ""}
               </div>
             ) : (
               <div className="text-warn">{t(`review.geo.status.${sel.status}`)}</div>
