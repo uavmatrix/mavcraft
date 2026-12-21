@@ -16,12 +16,14 @@ import {
   applyLogbook,
   dueParts,
   fmtDuration,
+  flightTimesOk,
   fmtHours,
   logbookApi,
   newPart,
   partStatus,
   pilotTotals,
   nightOf,
+  numberWithin,
   refreshLogbook,
   selectFlights,
   startLogbook,
@@ -457,7 +459,8 @@ function FlightRow({ f, view, onEdit }: { f: Flight; view: LogbookView; onEdit: 
 }
 
 /** "2026-12-14T18:01" for a datetime-local input. */
-const toInput = (ms: number) => `${localDate(ms)}T${localTime(ms)}`;
+const toInput = (ms: number) => (Number.isFinite(ms) ? `${localDate(ms)}T${localTime(ms)}` : "");
+/** NaN while the box is empty or half typed; `flightTimesOk` keeps that from being saved. */
 const fromInput = (s: string) => new Date(s).getTime();
 
 function FlightEditor({ flight, view, onClose }: { flight: Flight; view: LogbookView; onClose: () => void }) {
@@ -551,7 +554,7 @@ function FlightEditor({ flight, view, onClose }: { flight: Flight; view: Logbook
         <textarea className="input text-xs w-full h-16 py-1" value={f.occurrence} onChange={(e) => set({ occurrence: e.target.value })} />
       </Field>
       <div className="flex items-center gap-2 pt-1">
-        <button className="btn btn-primary h-7 text-xs" onClick={() => void submit()} disabled={!f.aircraft || f.landingMs <= f.takeoffMs}>
+        <button className="btn btn-primary h-7 text-xs" onClick={() => void submit()} disabled={!f.aircraft || (f.manual && !flightTimesOk(f))}>
           {t("logbook.save")}
         </button>
         <button className="btn btn-ghost h-7 text-xs" onClick={onClose}>
@@ -799,10 +802,10 @@ function AircraftDetail({ a, view }: { a: Aircraft; view: LogbookView }) {
           <input className="input text-xs w-full" value={draft.registration} onChange={(e) => set({ registration: e.target.value })} />
         </Field>
         <Field label={t("logbook.baseHours")} help={t("logbook.baseHelp")}>
-          <input type="number" min={0} step={0.1} className="input num text-xs w-full" value={Math.round((draft.baseAirS / 3600) * 10) / 10} onChange={(e) => set({ baseAirS: Math.max(0, Number(e.target.value)) * 3600 })} />
+          <NumBox min={0} step={0.1} className="input num text-xs w-full" value={Math.round((draft.baseAirS / 3600) * 10) / 10} onValue={(v) => set({ baseAirS: v * 3600 })} />
         </Field>
         <Field label={t("logbook.baseFlights")}>
-          <input type="number" min={0} step={1} className="input num text-xs w-full" value={draft.baseFlights} onChange={(e) => set({ baseFlights: Math.max(0, Math.round(Number(e.target.value))) })} />
+          <NumBox min={0} step={1} className="input num text-xs w-full" value={draft.baseFlights} onValue={(v) => set({ baseFlights: Math.round(v) })} />
         </Field>
         <Field label={t("logbook.col.fcSerial")} help={t("logbook.fcSerialHelp")}>
           <span className="num text-[11px] text-muted break-all">{a.fcSerial || t("logbook.noFcSerial")}</span>
@@ -1003,7 +1006,7 @@ function WorkEditor({ a, part, onClose }: { a: Aircraft; part: string; onClose: 
         </select>
       </Field>
       <Field label={t("logbook.col.date")}>
-        <input type="date" className="input text-xs w-full" value={localDate(r.ms)} max={localDate(Date.now())} onChange={(e) => set({ ms: new Date(`${e.target.value}T12:00`).getTime() })} />
+        <input type="date" className="input text-xs w-full" value={Number.isFinite(r.ms) ? localDate(r.ms) : ""} max={localDate(Date.now())} onChange={(e) => set({ ms: new Date(`${e.target.value}T12:00`).getTime() })} />
       </Field>
       <Field label={t("logbook.col.work")}>
         <textarea autoFocus className="input text-xs w-full h-20 py-1" value={r.text} onChange={(e) => set({ text: e.target.value })} />
@@ -1013,7 +1016,7 @@ function WorkEditor({ a, part, onClose }: { a: Aircraft; part: string; onClose: 
       </Field>
       {resets && <p className="text-[11px] text-dim">{t("logbook.resetsNote")}</p>}
       <div className="flex items-center gap-2 pt-1">
-        <button className="btn btn-primary h-7 text-xs" disabled={!r.text.trim()} onClick={() => void submit()}>
+        <button className="btn btn-primary h-7 text-xs" disabled={!r.text.trim() || !Number.isFinite(r.ms)} onClick={() => void submit()}>
           {t("logbook.save")}
         </button>
         <button className="btn btn-ghost h-7 text-xs" onClick={onClose}>
@@ -1153,13 +1156,13 @@ function PeopleTab({ view }: { view: LogbookView }) {
                     <input className="input h-6 text-xs w-48" value={s.name} onChange={(e) => upd({ name: e.target.value })} />
                   </td>
                   <td className="px-2">
-                    <input type="number" step={0.00001} className="input num h-6 text-xs w-28" value={s.lat} onChange={(e) => upd({ lat: Number(e.target.value) })} />
+                    <NumBox min={-90} max={90} step={0.00001} className="input num h-6 text-xs w-28" value={s.lat} onValue={(lat) => upd({ lat })} />
                   </td>
                   <td className="px-2">
-                    <input type="number" step={0.00001} className="input num h-6 text-xs w-28" value={s.lon} onChange={(e) => upd({ lon: Number(e.target.value) })} />
+                    <NumBox min={-180} max={180} step={0.00001} className="input num h-6 text-xs w-28" value={s.lon} onValue={(lon) => upd({ lon })} />
                   </td>
                   <td className="px-2">
-                    <input type="number" min={10} step={10} className="input num h-6 text-xs w-20" value={s.radiusM} onChange={(e) => upd({ radiusM: Math.max(10, Number(e.target.value)) })} /> m
+                    <NumBox min={10} step={10} className="input num h-6 text-xs w-20" value={s.radiusM} onValue={(radiusM) => upd({ radiusM })} /> m
                   </td>
                   <td className="px-2 num text-end">{d.flights.filter((f) => f.site === s.name && !f.simulated).length}</td>
                   <td className="text-end">
@@ -1239,6 +1242,32 @@ function Field({ label, help, children }: { label: string; help?: string; childr
       {children}
       {help && <span className="text-[10.5px] text-dim leading-snug">{help}</span>}
     </label>
+  );
+}
+
+/**
+ * A number box that keeps what is typed: only a number within the limits is
+ * passed on, so "5" on the way to "500" isn't turned into the smallest value,
+ * and a minus sign or an empty box isn't turned into 0. On leaving the box it
+ * shows the value in use.
+ */
+function NumBox({ value, onValue, min, max, step, className }: { value: number; onValue: (v: number) => void; min: number; max?: number; step: number; className: string }) {
+  const [text, setText] = useState<string | null>(null);
+  return (
+    <input
+      type="number"
+      min={min}
+      max={max}
+      step={step}
+      className={className}
+      value={text ?? String(value)}
+      onChange={(e) => {
+        setText(e.target.value);
+        const v = numberWithin(e.target.value, min, max);
+        if (v !== null) onValue(v);
+      }}
+      onBlur={() => setText(null)}
+    />
   );
 }
 
