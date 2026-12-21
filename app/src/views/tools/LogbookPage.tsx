@@ -15,6 +15,7 @@ import {
   applyLogbook,
   dueParts,
   fmtDuration,
+  flightTimesOk,
   fmtHours,
   logbookApi,
   newPart,
@@ -458,7 +459,8 @@ function FlightRow({ f, view, onEdit }: { f: Flight; view: LogbookView; onEdit: 
 }
 
 /** "2026-12-14T18:01" for a datetime-local input. */
-const toInput = (ms: number) => `${localDate(ms)}T${localTime(ms)}`;
+const toInput = (ms: number) => (Number.isFinite(ms) ? `${localDate(ms)}T${localTime(ms)}` : "");
+/** NaN while the box is empty or half typed; `flightTimesOk` keeps that from being saved. */
 const fromInput = (s: string) => new Date(s).getTime();
 
 function FlightEditor({ flight, view, onClose }: { flight: Flight; view: LogbookView; onClose: () => void }) {
@@ -552,7 +554,7 @@ function FlightEditor({ flight, view, onClose }: { flight: Flight; view: Logbook
         <textarea className="input text-xs w-full h-16 py-1" value={f.occurrence} onChange={(e) => set({ occurrence: e.target.value })} />
       </Field>
       <div className="flex items-center gap-2 pt-1">
-        <button className="btn btn-primary h-7 text-xs" onClick={() => void submit()} disabled={!f.aircraft || f.landingMs <= f.takeoffMs}>
+        <button className="btn btn-primary h-7 text-xs" onClick={() => void submit()} disabled={!f.aircraft || (f.manual && !flightTimesOk(f))}>
           {t("logbook.save")}
         </button>
         <button className="btn btn-ghost h-7 text-xs" onClick={onClose}>
@@ -1004,7 +1006,7 @@ function WorkEditor({ a, part, onClose }: { a: Aircraft; part: string; onClose: 
         </select>
       </Field>
       <Field label={t("logbook.col.date")}>
-        <input type="date" className="input text-xs w-full" value={localDate(r.ms)} max={localDate(Date.now())} onChange={(e) => set({ ms: new Date(`${e.target.value}T12:00`).getTime() })} />
+        <input type="date" className="input text-xs w-full" value={Number.isFinite(r.ms) ? localDate(r.ms) : ""} max={localDate(Date.now())} onChange={(e) => set({ ms: new Date(`${e.target.value}T12:00`).getTime() })} />
       </Field>
       <Field label={t("logbook.col.work")}>
         <textarea autoFocus className="input text-xs w-full h-20 py-1" value={r.text} onChange={(e) => set({ text: e.target.value })} />
@@ -1014,7 +1016,7 @@ function WorkEditor({ a, part, onClose }: { a: Aircraft; part: string; onClose: 
       </Field>
       {resets && <p className="text-[11px] text-dim">{t("logbook.resetsNote")}</p>}
       <div className="flex items-center gap-2 pt-1">
-        <button className="btn btn-primary h-7 text-xs" disabled={!r.text.trim()} onClick={() => void submit()}>
+        <button className="btn btn-primary h-7 text-xs" disabled={!r.text.trim() || !Number.isFinite(r.ms)} onClick={() => void submit()}>
           {t("logbook.save")}
         </button>
         <button className="btn btn-ghost h-7 text-xs" onClick={onClose}>
