@@ -136,7 +136,10 @@ export function startAlerts() {
         const crit = m.severity <= 2;
         if (crit) beep("crit");
         else if (m.severity <= 4) beep("warn");
-        sayLine(m.text, crit);
+        // Another drone's message ("David PI5: PreArm: ..."): its name, then the message.
+        const name = m.from && m.text.endsWith(m.from.text) ? m.text.slice(0, m.text.length - m.from.text.length).replace(/[:\s]+$/, "") : "";
+        if (m.from && name) sayLine(m.from.text, crit, name);
+        else sayLine(m.text, crit);
       }
     }
   });

@@ -9,7 +9,7 @@ import { fleetLive, vehicleName } from "./fleet";
 import { useLogs } from "./logs";
 import { isMuted, useMessageLog } from "./messageLog";
 import { findSilence } from "./silence";
-import { beep, say } from "./speech";
+import { beep, sayLine } from "./speech";
 import { readMavValues } from "./mavFields";
 import { live, useApp } from "./store";
 import { toDisplay } from "./units";
@@ -107,7 +107,8 @@ export function fire(f: Firing) {
   if (isMuted(text) || isMuted(raw)) return;
   const quiet = !!findSilence(raw, f.sysid);
   if (!quiet && r.tone && r.severity !== "info") beep(r.severity);
-  if (!quiet && r.speak) say(text, r.severity === "crit");
+  // Said by Ava once she has the rule's words (fetched the first time), name first.
+  if (!quiet && r.speak) sayLine(raw, r.severity === "crit", fleet ? vehicleName(f.sysid) : undefined, true);
   if (r.message) {
     const kind = SEVERITY_TOAST[r.severity];
     // Info is below what the panel collects on its own, so add its row here.

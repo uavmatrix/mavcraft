@@ -22,7 +22,7 @@ export function LeakBanner() {
   if (!leak) return null;
   const s = subOf(useApp.getState().t)!;
   return (
-    <div ref={box} className="absolute start-1/2 -translate-x-1/2 top-12 z-660 pointer-events-auto">
+    <div ref={box} className="absolute left-1/2 -translate-x-1/2 top-12 z-660 pointer-events-auto">
       <div role="alert" data-leak-banner className="flex items-center gap-3 h-11 ps-3.5 pe-2 rounded-lg bg-[#c62828] text-white shadow-[0_8px_28px_rgba(0,0,0,.5)] text-[13px] whitespace-nowrap">
         <Droplet size={17} strokeWidth={2.2} className={muted === null ? "animate-pulse" : ""} />
         <span className="font-bold tracking-wide uppercase">{t("sub.leakBanner")}</span>

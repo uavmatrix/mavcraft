@@ -8,7 +8,8 @@ import { distanceM } from "./geo";
 import { definePrefs } from "./prefs";
 import { useApp } from "./store";
 import { registerJob, useFleet } from "./fleet";
-import { useGeo } from "./geofence";
+import { fenceUnion, useGeo } from "./geofence";
+import { paramValue } from "./paramNames";
 import { CMD } from "./mission";
 import { heightAboveHome } from "./missionSync";
 import { MAX_GAP } from "./fleetPlan";
@@ -75,15 +76,19 @@ export function recompute(force = false) {
   const mission = useApp.getState().mission;
   const zones = useGeo.getState().zones;
   const o = syncOptions();
+  // Only the active vehicle's parameters are known; the others get the autopilots' default.
+  const { t, params } = useApp.getState();
+  const unionOn = t && fenceUnion(t.firmware, paramValue(params, "FENCE_OPTIONS", t.firmware)) ? t.sysid : null;
   const inputs = JSON.stringify([mission, zones, o, st.targets]);
   const key = JSON.stringify([
     inputs,
+    unionOn,
     vs.map((v) => [v.sysid, v.lat.toFixed(5), v.lon.toFixed(5), v.has_position, v.health, v.armed, v.mode, v.gps_fix, Math.round(v.battery_remaining / 5), v.home_lat.toFixed(5), v.home_lon.toFixed(5)]),
   ]);
   if (!force && key === lastKey && st.plan) return;
   lastKey = key;
   lastInputs = inputs;
-  st.set({ plan: keepSentRoutes(planSync(mission, vs, o, zones), inputs, vs) });
+  st.set({ plan: keepSentRoutes(planSync(mission, vs, o, zones, (sysid) => sysid === unionOn), inputs, vs) });
 }
 
 // The routes as they were sent, by vehicle, and what they were laid out from.

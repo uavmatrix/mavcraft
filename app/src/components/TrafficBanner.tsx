@@ -36,7 +36,7 @@ export function TrafficBanner() {
   if (!th && !demo) return null;
   const warning = th?.threat === "warning";
   return (
-    <div ref={box} style={{ top }} className="absolute start-1/2 -translate-x-1/2 z-650 flex flex-col items-center gap-1.5 pointer-events-none">
+    <div ref={box} style={{ top }} className="absolute left-1/2 -translate-x-1/2 z-650 flex flex-col items-center gap-1.5 pointer-events-none">
       {th && (
         <div
           role="alert"
