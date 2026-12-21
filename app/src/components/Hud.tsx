@@ -3,6 +3,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
+import { watchCanvasSize } from "../lib/canvasSize";
 import type { Telemetry } from "../lib/core";
 import { bearingDeg } from "../lib/geo";
 import { wrap180 } from "../lib/angles";
@@ -121,7 +122,7 @@ export function Hud({ mode = "full", transparent = false, vehicle, sample = fals
     let w = 0;
     let h = 0;
     const paint = createHudPainter();
-    const ro = new ResizeObserver(() => {
+    const stopSize = watchCanvasSize(canvas, () => {
       const r = canvas.getBoundingClientRect();
       const dpr = window.devicePixelRatio || 1;
       w = r.width;
@@ -130,7 +131,6 @@ export function Hud({ mode = "full", transparent = false, vehicle, sample = fals
       canvas.height = Math.max(1, Math.round(h * dpr));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     });
-    ro.observe(canvas);
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
       if (w < 10 || h < 10) return;
@@ -140,7 +140,7 @@ export function Hud({ mode = "full", transparent = false, vehicle, sample = fals
     raf = requestAnimationFrame(frame);
     return () => {
       cancelAnimationFrame(raf);
-      ro.disconnect();
+      stopSize();
     };
   }, [mode, transparent, detached, vehicle, sample, synth]);
 
