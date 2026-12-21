@@ -1,0 +1,389 @@
+{
+  "intro": "Egy soros portot, UDP-portot vagy TCP-címet ellenőriz úgy, ahogy egy kapcsolat csatlakozna, és megmondja, miért nem kapcsolódik: hiányzó vagy foglalt port, rossz baud-sebesség (mindet kipróbálja), GPS vagy vevő repülésvezérlő helyett, rádió, amely nem hallja a drónt, két jármű azonos azonosítóval, aláírás, tűzfal.",
+  "kinds": {
+    "serial": "Soros / USB",
+    "udp": "UDP figyelés",
+    "tcp": "TCP",
+    "udpout": "UDP küldés"
+  },
+  "anyBaud": "Minden baud-sebesség kipróbálása",
+  "baudHelp": "A te által választott sebesség először próbálódik.",
+  "udpHelp": "UDP-kapcsolatként figyel; előbb zárd be a kapcsolatokat ezen a porton.",
+  "tcpHelp": "SITL, MAVProxy, WiFi-hidak (5760, 5762, 23).",
+  "udpoutHelp": "Heartbeat-eket küld oda, és választ vár.",
+  "refreshPorts": "Portok keresése újra",
+  "run": "Ellenőrzések futtatása",
+  "running": "Ellenőrzés…",
+  "seconds_one": "{{count}} s",
+  "seconds_other": "{{count}} s",
+  "step": {
+    "open": "Megnyitás…",
+    "baud": "Figyelés {{baud}} baud-on…",
+    "sik": "Kérdezés a rádiótól {{baud}} baud-on…",
+    "listen": "Figyelés…",
+    "connect": "Csatlakozás…"
+  },
+  "verdict": {
+    "works": "Működő kapcsolat találva",
+    "problem": "Probléma találva",
+    "nothing": "Nincs találat",
+    "cancelled": "Leállítva"
+  },
+  "verdictHelp": {
+    "works": "Csatlakozz a működő beállításokkal.",
+    "problem": "Az alábbiakban látható, mit találtunk és hogyan javítható.",
+    "nothing": "Egyik ellenőrzés sem tudott lefutni.",
+    "cancelled": "Az ellenőrzések a vége előtt leálltak."
+  },
+  "connectWith": "Csatlakozás ezzel: {{url}}",
+  "add": "Hozzáadás",
+  "addHelp": "Ezt a kapcsolatot a már csatlakoztatottak mellé adja",
+  "added": "Kapcsolat hozzáadva",
+  "alreadyOpen": "Már csatlakoztatva",
+  "howToFix": "Javítás módja",
+  "variant": " Firmware: {{variant}}.",
+  "thisComputer": "ennek a számítógépnek az IP-címe",
+  "details": "Részletek",
+  "took": "{{s}} s-ig tartott",
+  "copy": "Jelentés másolása",
+  "copied": "Másolva",
+  "device": "Eszköz",
+  "deviceKind": {
+    "autopilot": "Repülésvezérlő (USB)",
+    "bootloader": "Repülésvezérlő bootloader",
+    "stmVcp": "STM32 kártya (INAV, Betaflight vagy ArduPilot)",
+    "adapter": "USB-soros adapter vagy telemetriarádió",
+    "gps": "GPS-vevő",
+    "esp": "ESP32 / ESP8266 kártya",
+    "bluetooth": "Bluetooth soros port",
+    "other": "Soros port"
+  },
+  "col": {
+    "baud": "Baud",
+    "heard": "Hallva",
+    "bytes": "Bájtok",
+    "frames": "Keretek",
+    "time": "Idő"
+  },
+  "protocol": {
+    "mavlink": "MAVLink",
+    "msp": "MSP (INAV / Betaflight)",
+    "nmea": "NMEA GPS",
+    "ubx": "u-blox GPS",
+    "crsf": "CRSF vevő",
+    "text": "Szöveg",
+    "unknown": "Nem dekódolható bájtok",
+    "silent": "Semmi"
+  },
+  "poked": "heartbeat-et küldött",
+  "mavStats": "MAVLink 1: {{v1}} · MAVLink 2: {{v2}} · sérült: {{bad}} · aláírt: {{signed}}",
+  "heartbeats_one": "{{count}} heartbeat",
+  "heartbeats_other": "{{count}} heartbeat",
+  "signed": "aláírt",
+  "senders": "Küldők",
+  "packets_one": "{{count}} csomag",
+  "packets_other": "{{count}} csomag",
+  "sik": "SiK rádió",
+  "remoteYes": "a drón rádiója válaszol",
+  "remoteNo": "a drón rádiója nem válaszol",
+  "portsHere": "Portok ezen a számítógépen",
+  "checkThis": "Nem csatlakozik? Ellenőrizd ezt a kapcsolatot",
+  "checkHelp": "Link Doctor megnyitása ezen a porton vagy címen",
+  "action": {
+    "signing": "Aláírás megnyitása",
+    "groundId": "MAVLink rendszerazonosító megnyitása",
+    "yourPosition": "Saját pozíció megnyitása",
+    "radio": "Telemetriarádió megnyitása",
+    "firmware": "Firmware megnyitása",
+    "pauseAndTest": "Ezen kapcsolat lezárása és ellenőrzés"
+  },
+  "f": {
+    "vehicleFound": {
+      "title": "{{sysid}}. jármű megtalálva: {{name}}",
+      "why": "Heartbeat-eket küld {{sysid}} rendszerként, {{compid}} komponensként."
+    },
+    "manyVehicles": {
+      "title": "{{count}} jármű ezen a kapcsolaton (azonosítók: {{ids}})",
+      "why": "A MavCraft mindegyiket megjeleníti; a járműválasztóval válassz közülük."
+    },
+    "isMsp": {
+      "title": "INAV vagy Betaflight kártya (MSP)",
+      "why": "MSP-re válaszol, nem MAVLinkre.{{variant}}",
+      "fix": "Csatlakozz úgy, hogy a protokoll MSP legyen. Ezt a tetején lévő Csatlakozás gomb teszi meg."
+    },
+    "wrongBaud": {
+      "title": "Rossz baud-sebesség: {{found}} sebességen beszél, nem {{asked}}-en",
+      "why": "{{asked}} baud-on a bájtok nem értelmezhetők; {{found}} baud-on dekódolhatók.",
+      "fix": "Csatlakozz {{found}} baud-on. Ezt a tetején lévő Csatlakozás gomb teszi meg.\nVagy változtasd meg a repülésvezérlő portsebességét (SERIALn_BAUD) és a rádió soros sebességét {{asked}}-re."
+    },
+    "signedNoKey": {
+      "title": "A jármű aláírja az üzeneteit",
+      "why": "{{signed}} aláírt üzenet érkezett. Az aláíró jármű figyelmen kívül hagyhatja az alá nem írt parancsokat, a MavCraft pedig nem ír alá (a Kapcsolataim aláírása ki van kapcsolva).",
+      "fix": "Add meg a jármű kulcsát vagy jelmondatát a Kapcsolatok › Haladó › Üzenetaláírás menüpontban, és kapcsold be a Kapcsolataim aláírását.\nVagy töröld a kulcsot a járműről USB-n keresztül."
+    },
+    "signedWrongKey": {
+      "title": "Az aláírókulcs nem egyezik",
+      "why": "A jármű a MavCraft kulcsától eltérő kulccsal ír alá, ezért eldobja, amit a MavCraft küld, a MavCraft pedig eldobja, amit ő küld.",
+      "fix": "Add meg a jármű kulcsát vagy jelmondatát a Kapcsolatok › Haladó › Üzenetaláírás menüpontban."
+    },
+    "signedOk": {
+      "title": "A saját kulcsoddal aláírva",
+      "why": "{{signed}} aláírt üzenet ellenőrizhető a MavCraft kulcsával."
+    },
+    "unsignedRejected": {
+      "title": "A MavCraft eldobja ennek a járműnek az alá nem írt üzeneteit",
+      "why": "{{unsigned}} alá nem írt üzenet érkezett, de az Alá nem írt üzenetek elfogadása ki van kapcsolva, ezért a MavCraft kapcsolatai eldobják őket.",
+      "fix": "Állítsd be ugyanezt a kulcsot a járművön, hogy aláírjon.\nVagy kapcsold be az Alá nem írt üzenetek elfogadását a Kapcsolatok › Haladó › Üzenetaláírás menüpontban."
+    },
+    "onlyGcs": {
+      "title": "Csak földi állomás van itt (azonosító: {{ids}}), jármű nincs",
+      "why": "Az egyetlen heartbeat egy földi állomástól jön: egy másik alkalmazás vagy a MAVProxy továbbítja a saját üzeneteit, de mögötte nincs jármű.",
+      "fix": "Ellenőrizd, hogy az útválasztó vagy továbbító csatlakozik a járműhöz.\nEllenőrizd, hogy a repülésvezérlő kap áramot, és a portja MAVLinket küld."
+    },
+    "noVehicleHeartbeat": {
+      "title": "MAVLink, de nincs jármű-heartbeat",
+      "why": "Üzenetek érkeznek ({{senders}} küldőtől), de nincs HEARTBEAT egy járműtől, ezért a MavCraft nem tudja hozzáadni.",
+      "fix": "ArduPilotnál állítsd a port protokollját MAVLink2-re (SERIALn_PROTOCOL = 2), és a folyamsebességeket 0 fölé; PX4-nél ellenőrizd a MAV_n_MODE értékét.\nLehet, hogy egy útválasztó szűri a heartbeat-eket."
+    },
+    "sysidClash": {
+      "title": "Két jármű használja ugyanazt az azonosítót ({{ids}})",
+      "why": "Egy rendszerazonosítóval rendelkező üzenetek két küldőtől jönnek: a sorszámaik összefésülődnek, vagy különböző járművekről szólnak. A MavCraft egybe keverné őket.",
+      "fix": "Adj minden járműnek saját azonosítót: ArduPilotnál SYSID_THISMAV, PX4-nél MAV_SYS_ID, majd indítsd újra."
+    },
+    "sameIdAsGcs": {
+      "title": "A jármű a MavCraft azonosítóját használja ({{sysid}})",
+      "why": "A MavCraft is {{sysid}} rendszerként küld, ezért a jármű a MavCraft üzeneteit a sajátjának nézheti, és figyelmen kívül hagyhatja őket.",
+      "fix": "Változtasd meg a földi állomás MAVLink rendszerazonosítóját a Kapcsolatok › Haladó menüpontban.\nVagy adj a járműnek másik azonosítót."
+    },
+    "otherGcsSameId": {
+      "title": "Egy másik földi állomás a MavCraft azonosítóját használja ({{sysid}})",
+      "why": "Két földi állomás azonos azonosítóval összezavarja a járművet: a paraméter- és misszióátvitelek meghiúsulnak.",
+      "fix": "Adj a MavCraftnak másik MAVLink rendszerazonosítót a Kapcsolatok › Haladó menüpontban, vagy változtasd meg a másik földi állomásét."
+    },
+    "badCrc": {
+      "title": "Az üzenetek {{percent}} %-a sérülten érkezik",
+      "why": "Az ellenőrző összegeik hibásak: gyenge rádiókapcsolat, majdnem jó baud-sebesség, vagy hosszú vagy árnyékolatlan vezetékek.",
+      "fix": "Ellenőrizd az antennákat és a távolságot.\nRövidebb vagy árnyékolt kábelt használj.\nPróbálj alacsonyabb baud-sebességet mindkét végén."
+    },
+    "duplicates": {
+      "title": "Minden üzenet kétszer érkezik",
+      "why": "Két útvonal hozza ugyanazt a járművet ide, például két továbbító, vagy a mavlink-router és a MAVProxy együtt.",
+      "fix": "Tarts meg egy továbbítót, amely erre a portra küld."
+    },
+    "mavlink1": {
+      "title": "Csak MAVLink 1",
+      "why": "Működik, de az aláíráshoz és az újabb üzenetekhez MAVLink 2 kell.",
+      "fix": "Állítsd a port protokollját MAVLink2-re (SERIALn_PROTOCOL = 2)."
+    },
+    "manySenders": {
+      "title": "{{count}} számítógép küld erre a portra",
+      "why": "A Részletek alatt vannak felsorolva. Ez rendben van, ha mindegyik más jármű."
+    },
+    "isNmea": {
+      "title": "Ez egy GPS (NMEA {{baud}} baud-on)",
+      "why": "Pozíciómondatokat küld ({{kinds}}), nem MAVLinket. Nem repülésvezérlő.",
+      "fix": "A saját pozíciód térképen való megjelenítéséhez használd a Kapcsolatok › Saját pozíció menüpontban.\nDrón csatlakoztatásához válaszd a saját portját."
+    },
+    "isUbx": {
+      "title": "Ez egy u-blox GPS",
+      "why": "u-blox binárisan (UBX) beszél, nem MAVLinken.",
+      "fix": "RTK-bázisállomásként használd a Beállítás › RTK-korrekciók menüpontot.\nDrón csatlakoztatásához válaszd a saját portját."
+    },
+    "isCrsf": {
+      "title": "Ez egy CRSF vevő vagy ExpressLRS / Crossfire modul",
+      "why": "CRSF-et küld (botkormány-adatok és kapcsolatminőség), nem MAVLinket.",
+      "fix": "ExpressLRS-en keresztüli telemetriához állítsd a modul kapcsolati módját MAVLinkre (ELRS 3.5 vagy újabb), a repülésvezérlő portját pedig MAVLink2-re."
+    },
+    "isText": {
+      "title": "A port szöveget küld, nem MAVLinket",
+      "why": "Ezt mondja: „{{sample}}”. Ez egy konzol, egy parancssor, egy modem vagy indítási üzenetek.",
+      "fix": "Válaszd ki a repülésvezérlő MAVLink-portját, vagy állítsd ennek a portnak a protokollját MAVLink2-re a repülésvezérlőn.\nElőbb zárd be a kártya parancssorát (CLI)."
+    },
+    "noProtocol": {
+      "title": "Érkeznek adatok, de semmi sem dekódolódik",
+      "why": "Bájtok érkeznek, de nincs MAVLink, MSP, GPS vagy CRSF egyik gyakori baud-sebességen sem.",
+      "fix": "Ellenőrizd a portsebességet a repülésvezérlőn (SERIALn_BAUD) és a rádión.\nLehet, hogy a jel invertált (SBUS), vagy a port másik protokollt használ."
+    },
+    "silentUsb": {
+      "title": "A kártya csatlakozik, de nem küld semmit",
+      "why": "Az USB-port megnyílt, de nem jött MAVLink, még a MavCraft heartbeat-je után sem.",
+      "fix": "Várd meg, amíg befejezi az indítást (legfeljebb 10 s), vagy húzd ki és dugd vissza.\nLehet, hogy az USB-port protokollja nem MAVLink (ArduPilotnál SERIAL0_PROTOCOL).\nAz éppen frissített kártya még lehet a bootloaderében."
+    },
+    "silentUart": {
+      "title": "Semmi sem érkezik erre: {{port}}",
+      "why": "Az adapter működik, de a másik vég egyetlen baud-sebességen sem küldött semmit.",
+      "fix": "A drón kap áramot?\nKeresztezd a vezetékeket (TX–RX, RX–TX), és kösd össze a földet.\nÁllítsd a repülésvezérlő portját MAVLink2-re (SERIALn_PROTOCOL = 2) egy gyakori baud-sebességen."
+    },
+    "silentGps": {
+      "title": "A GPS nem küld semmit",
+      "why": "A port megnyílt, de semmi sem jött egyik baud-sebességen sem.",
+      "fix": "Ellenőrizd az áramellátását és a bekötését; egyes GPS-ek csak beállítás után küldenek."
+    },
+    "silent": {
+      "title": "Semmi sem érkezik erre: {{port}}",
+      "why": "A port megnyílt, de semmi sem jött egyik baud-sebességen sem.",
+      "fix": "Kap áramot az eszköz, és be van dugva?\nEllenőrizd a bekötést és a másik vég portbeállításait."
+    },
+    "sikNoRemote": {
+      "title": "A rádiód működik, de nem hallja a drón rádióját",
+      "why": "A(z) {{port}} SiK rádiója válaszol ({{banner}}, NetID {{netid}}), de a drónon lévő párja nem.",
+      "fix": "Kapcsold be a drónt.\nMindkét rádiónak ugyanaz a NetID, frekvencia és légsebesség kell: hasonlítsd össze őket a Eszközök › Telemetriarádió menüpontban.\nEllenőrizd az antennákat, és közelebb menj."
+    },
+    "sikNoData": {
+      "title": "A rádiók hallják egymást, de a repülésvezérlő nem küld semmit",
+      "why": "Mindkét SiK rádió válaszol ({{banner}}), így a rádiókapcsolat működik. A repülésvezérlőtől nem érkezik semmi rajtuk keresztül.",
+      "fix": "A repülésvezérlőn állítsd a rádió portját MAVLink2-re (SERIALn_PROTOCOL = 2) a rádió soros sebességén (általában 57600).\nEllenőrizd a drón rádiója és a repülésvezérlő közti vezetékeket (TX–RX)."
+    },
+    "portMissing": {
+      "title": "A {{port}} nincs ezen a számítógépen",
+      "why": "Ki lett húzva, vagy most más nevet kapott.",
+      "fix_windows": "Válassz egy portot alul.\nHa az eszköz nincs felsorolva, a Windowsnak szüksége lehet a meghajtójára (CP210x, CH340 vagy FTDI): nézd meg az Eszközkezelőben a Egyéb eszközök alatt.\nEgyes USB-kábelek csak töltenek: próbálj egy másikat.",
+      "fix_linux": "Válassz egy portot alul.\nDugd be, majd futtasd a dmesg parancsot, hogy lásd, mit talált a rendszer.\nUbuntun a brltty csomag elfoglalhatja a CH340 adaptereket: távolítsd el.",
+      "fix_macos": "Válassz egy portot alul.\nRégebbi macOS-en a CH340 adapterekhez a WCH meghajtó kell.\nEgyes USB-kábelek csak töltenek: próbálj egy másikat."
+    },
+    "noPorts": {
+      "title": "Nincsenek soros portok ezen a számítógépen",
+      "why": "Az eszközt egyáltalán nem látja a rendszer.",
+      "fix_windows": "Dugd be újra, és próbálj egy másik USB-kábelt (egyesek csak töltenek).\nA Windowsnak szüksége lehet a meghajtójára (CP210x, CH340 vagy FTDI): nézd meg az Eszközkezelőben a Egyéb eszközök alatt.",
+      "fix_linux": "Dugd be újra, és próbálj egy másik USB-kábelt (egyesek csak töltenek).\nDugd be, majd futtasd a dmesg parancsot. Ubuntun a brltty csomag elfoglalhatja a CH340 adaptereket: távolítsd el.",
+      "fix_macos": "Dugd be újra, és próbálj egy másik USB-kábelt (egyesek csak töltenek).\nRégebbi macOS-en a CH340 adapterekhez a WCH meghajtó kell."
+    },
+    "portBusy": {
+      "title": "A {{port}}-ot egy másik program használja",
+      "why": "Egyszerre csak egy program nyithat meg egy soros portot.",
+      "fix_windows": "Zárd be a Mission Plannert, a QGroundControlt, a MAVProxyt, a soros terminált vagy az Arduino IDE-t, vagy ott szakíts le, majd ellenőrizz újra.",
+      "fix_linux": "Zárd be a másik földi állomást vagy terminált, majd ellenőrizz újra. A ModemManager néhány másodpercig még elfoglalhatja az új portokat.",
+      "fix_macos": "Zárd be a másik földi állomást vagy terminált, majd ellenőrizz újra."
+    },
+    "permissionDenied": {
+      "title": "Nincs jogosultság a {{port}} megnyitásához",
+      "why": "{{detail}}",
+      "fix_windows": "Zárd be a többi programot, amely esetleg foglalja, majd ellenőrizz újra.",
+      "fix_linux": "Add magad a dialout csoporthoz: sudo usermod -aG dialout $USER, majd jelentkezz ki és vissza.",
+      "fix_macos": "Ellenőrizd, hogy más felhasználó vagy program nem foglalja-e a portot."
+    },
+    "openFailed": {
+      "title": "Nem sikerült megnyitni",
+      "why": "{{detail}}",
+      "fix": "Húzd ki az eszközt, dugd vissza, majd ellenőrizz újra."
+    },
+    "readFailed": {
+      "title": "Nem sikerült olvasni innen: {{port}}",
+      "why": "{{detail}}",
+      "fix": "Húzd ki az eszközt, dugd vissza, majd ellenőrizz újra."
+    },
+    "inBootloader": {
+      "title": "A kártya a bootloaderében van",
+      "why": "A(z) {{product}} a bootloader. Bekapcsolás után pár másodpercig, vagy egy sikertelen frissítés után ott marad, és nem küld MAVLinket.",
+      "fix": "Várj pár másodpercet, és ellenőrizz újra.\nHa ott marad, telepíts firmware-t a Eszközök › Firmware menüpontban."
+    },
+    "deviceGps": {
+      "title": "Az USB-eszköz egy u-blox GPS",
+      "why": "Az USB-azonosítói ezt jelzik."
+    },
+    "deviceEsp": {
+      "title": "Az USB-eszköz ESP32 vagy ESP8266",
+      "why": "A WiFi-hidak (DroneBridge, ESP-Link) általában WiFi-n (UDP vagy TCP) kapcsolódnak, nem ezen a porton."
+    },
+    "deviceBluetooth": {
+      "title": "Bluetooth soros port",
+      "why": "A Bluetooth-eszközt párosítani kell, és be kell kapcsolni."
+    },
+    "udpBusy": {
+      "title": "Az UDP-port, {{port}}, már foglalt",
+      "why": "Egy másik program figyel rajta: Mission Planner, QGroundControl, MAVProxy vagy mavlink-router.",
+      "fix": "Zárd be, vagy állítsd úgy, hogy egy másik portra (például 14551) továbbítson, és ott figyeljen."
+    },
+    "udpSilent": {
+      "title": "Semmi sem érkezik az UDP-porton: {{port}}",
+      "why": "4 másodperce nem érkezett csomag.",
+      "fix": "A járműnek vagy az útválasztónak ide kell küldenie: {{ip}}, {{port}} port.\nEngedélyezd a MavCraftnak a tűzfalon (a Windows először rákérdez; ha nemet mondtál, a Windows Defender tűzfalban engedélyezd).\nMindkettőnek ugyanazon a hálózaton vagy VPN-en kell lennie."
+    },
+    "udpNotMavlink": {
+      "title": "Érkeznek csomagok, de nem MAVLink",
+      "why": "Valami más küld az UDP-portra: {{port}}.",
+      "fix": "Ellenőrizd, mi küld erre a portra, vagy használj másikat."
+    },
+    "tcpRefused": {
+      "title": "Nincs figyelő itt: {{host}}:{{port}}",
+      "why": "A számítógép válaszolt, de elutasította a kapcsolatot.",
+      "fix": "Indítsd el a SITL-t, a MAVProxy-t vagy a hidat, vagy ellenőrizd a portszámot.\nA SITL portonként egyszerre egy földi állomást fogad."
+    },
+    "tcpTimeout": {
+      "title": "Nincs válasz innen: {{host}}",
+      "why": "A kapcsolat időtúllépés miatt megszakadt: rossz cím, az eszköz ki van kapcsolva vagy másik hálózaton van, vagy tűzfal blokkolja.",
+      "fix": "Ellenőrizd az IP-címet, és hogy mindkettő ugyanazon a hálózaton van-e."
+    },
+    "tcpFailed": {
+      "title": "Nem sikerült csatlakozni ide: {{host}}:{{port}}",
+      "why": "{{detail}}"
+    },
+    "tcpClosed": {
+      "title": "A {{host}}:{{port}} lezárta a kapcsolatot",
+      "why": "Elfogadta, majd azonnal lezárta. Egy szerver, amely egy klienst fogad (mint a SITL), már lehet, hogy egy klienst kapott.",
+      "fix": "Zárd be a másik földi állomást, vagy csatlakozz a következő portjához."
+    },
+    "tcpSilent": {
+      "title": "Csatlakozva, de nem érkezik semmi",
+      "why": "A {{host}}:{{port}} nem küldött semmit, még a MavCraft heartbeat-je után sem.",
+      "fix": "Lehet, hogy a szerver még nincs csatlakoztatva a járműhöz: ellenőrizd a saját kapcsolatát."
+    },
+    "dnsFailed": {
+      "title": "Nem található: {{host}}",
+      "why": "A név nem oldódik fel címmé.",
+      "fix": "Ellenőrizd a helyesírást, vagy használd az IP-címet."
+    },
+    "udpoutRefused": {
+      "title": "Nincs figyelő itt: {{host}}:{{port}}",
+      "why": "Az ottani számítógép szerint az UDP-port zárva van.",
+      "fix": "Ellenőrizd a portszámot, és hogy a jármű oldalán van-e rajta figyelő."
+    },
+    "udpoutSilent": {
+      "title": "Nincs válasz innen: {{host}}:{{port}}",
+      "why": "A MavCraft 4 másodpercig küldött heartbeat-eket, de semmi sem jött vissza.",
+      "fix": "Ellenőrizd a címet és a portot; a tűzfal blokkolhatja a válaszokat."
+    },
+    "usedByMavcraft": {
+      "title": "A MavCraft már megnyitva tartja ezt",
+      "why": "A(z) {{link}} kapcsolat használja. Az ellenőrzéshez az a kapcsolat az ellenőrzés idejére lezárul, utána újra megnyílik.",
+      "fix": "Előbb lefegyverezz: az adott kapcsolaton lévő jármű az ellenőrzés alatt nem érhető el."
+    }
+  },
+  "mavType": {
+    "generic": "általános",
+    "plane": "repülőgép",
+    "quadcopter": "quadkopter",
+    "coaxialHeli": "koaxiális helikopter",
+    "helicopter": "helikopter",
+    "antennaTracker": "antennakövető",
+    "groundStation": "földi állomás",
+    "airship": "léghajó",
+    "balloon": "léggömb",
+    "rocket": "rakéta",
+    "rover": "rover",
+    "boat": "csónak",
+    "submarine": "tengeralattjáró",
+    "hexacopter": "hexakopter",
+    "octocopter": "oktokopter",
+    "tricopter": "trikopter",
+    "flappingWing": "csapkodó szárny",
+    "kite": "sárkány",
+    "companion": "társ-számítógép",
+    "gimbal": "gimbal",
+    "parafoil": "ejtőernyős szárny",
+    "dodecacopter": "dodekakopter",
+    "camera": "kamera",
+    "chargingStation": "töltőállomás",
+    "servo": "szervó",
+    "openDroneId": "Nyílt Drone ID",
+    "decacopter": "dekakopter",
+    "battery": "akkumulátor",
+    "parachute": "ejtőernyő",
+    "log": "naplózó",
+    "winch": "csörlő",
+    "multirotor": "multirotor",
+    "illuminator": "megvilágító",
+    "spacecraft": "űrjármű",
+    "other": "{{n}}. típus"
+  }
+}

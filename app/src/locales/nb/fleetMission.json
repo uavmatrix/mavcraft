@@ -1,0 +1,58 @@
+{
+  "button": "Til flåten",
+  "buttonTitle": "Send denne planen til flere fartøy, hver på sin egen rute",
+  "needTwo": "Krever to eller flere fartøy i flåten",
+  "title": "Send til flåten",
+  "help": "Hvert fartøy får sin egen kopi av denne planen: side om side med et mellomrom mellom rutene, eller sin egen andel av veipunktene (feielinjer). Hver kan fly høyere enn den før, og de starter etter hverandre. Rutene sjekkes mot hverandre over tid før noe sendes.",
+  "vehicles": "Fartøy",
+  "include": "Send til dette fartøyet",
+  "leaveOut": "Utelat dette fartøyet",
+  "pattern": {
+    "offset": "Side om side",
+    "split": "Delte baner"
+  },
+  "patternHelp": {
+    "offset": "Hvert fartøy flyr hele planen, flyttet sidelengs fra det neste",
+    "split": "Veipunktene deles ut: hvert fartøy flyr sin egen rekke med baner"
+  },
+  "side": "Avstand mellom ruter",
+  "spread": "Rutene går",
+  "spreadOpt": {
+    "centre": "Rundt planen",
+    "right": "Til høyre",
+    "left": "Til venstre"
+  },
+  "altStep": "Høydesteg",
+  "gap": "Startavstand",
+  "minSep": "Hold avstand",
+  "pickVehicles": "Velg fartøyene som får denne planen.",
+  "closest": "Nærmest: {{dist}} mellom {{a}} og {{b}}, {{time}} etter start",
+  "tooClose": "{{a}} og {{b}} kommer innenfor {{dist}} av hverandre {{time}} etter start (hold avstand {{min}}). Øk avstanden, legg til et høydesteg eller en startavstand.",
+  "mapTooClose": "{{a}} og {{b}}: {{dist}}",
+  "trailHint": "Ruter som er nærmere enn avstandskravet, holder seg klare bare via høydesteg eller startavstand.",
+  "upload": "Last opp til {{count}} fartøy",
+  "uploadAnyway": "Last opp likevel til {{count}} fartøy",
+  "armedHint": "Avarmer fartøyene først: en flåteplan sendes bare på bakken.",
+  "changed": "Planen endret seg etter at den ble sendt. Last opp på nytt før start.",
+  "slideStart": "Dra for å starte {{count}} fartøy",
+  "releaseStart": "Slipp for å starte",
+  "stopAll": "Stopp alle",
+  "offsetNote": "Fartøyene kobles til rutene fra venstre mot høyre slik de står, så ingen krysser ved start. Hvert tar av der det står.",
+  "splitNote": "Hvert fartøy får avgangen og innstillingene før veipunktene, sin egen rekke med baner, og radene etter dem (retur eller landing).",
+  "check": {
+    "unsupported": "Ukjent fartøytype: den får ingenting",
+    "noMission": "Dette fartøyet kan ikke fly oppdrag",
+    "linkLost": "Forbindelsen er tapt",
+    "linkStale": "Forbindelsen er treg",
+    "noGps": "Ingen GPS-fiks ennå",
+    "lowBattery": "Batteri {{pct}} %",
+    "inMission": "Flyr et oppdrag nå: dette erstatter det",
+    "groundTakeoff": "Planen har en avgang; dette fartøyet kjører",
+    "needsVtol": "Planen har VTOL-punkter; dette fartøyet er ikke en VTOL",
+    "planeNoTakeoff": "Et fly trenger et avgangspunkt i planen",
+    "outsideFence": "Rad {{n}} er utenfor gjerdet",
+    "noPosition": "Ingen posisjon ennå"
+  },
+  "partial": "Ikke alle fartøyene fikk oppdraget sitt, og startavstandene og avstandssjekken regner med alle. Last opp på nytt, eller utelat de som feilet og last opp den nye planen.",
+  "speedNote": "Hvert oppdrag får en fartsendring til planfarten etter avgang, slik at fartøyene flyr tidsplanen som er sjekket her."
+}

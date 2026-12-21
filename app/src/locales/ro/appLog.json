@@ -1,0 +1,31 @@
+{
+  "level": "Nivel",
+  "filters": {
+    "all": "Toate",
+    "info": "Info+",
+    "warn": "Avertismente+",
+    "error": "Erori"
+  },
+  "search": "Caută în jurnal",
+  "counts": "{{lines}} linii · {{warnings}} avertismente · {{errors}} erori",
+  "countsTip": "În liniile pe care le conține această vedere (cele mai noi 5000).",
+  "pause": "Pauză",
+  "resume": "Reia",
+  "pauseTip": "Oprește adăugarea de linii noi ca să poți citi",
+  "resumeTip": "Recuperează și continuă să adauge linii noi",
+  "copy": "Copiază",
+  "copyTip": "Copiază liniile afișate (cu filtrul și căutarea aplicate)",
+  "copied": "Copiate {{count}} linii de jurnal",
+  "clearTip": "Golește această vedere (fișierul jurnal este păstrat)",
+  "noMatch": "Nicio linie nu se potrivește.",
+  "older": "{{count}} linii mai vechi care se potrivesc nu sunt desenate. Copiază le ia pe toate.",
+  "latest": "Mergi la cele mai noi",
+  "export": "Exportă",
+  "exportTip": "Salvează într-un fișier",
+  "exportShown": "Liniile afișate ({{count}}) ca .txt",
+  "exportFile": "Tot fișierul jurnal",
+  "exported": "Salvat {{path}}",
+  "exportFailed": "Nu s-a putut salva: {{error}}",
+  "exportText": "Rânduri afișate ca text (.txt)",
+  "exportCsv": "Rânduri afișate ca CSV (.csv)"
+}

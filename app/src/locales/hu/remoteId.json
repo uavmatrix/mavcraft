@@ -1,0 +1,157 @@
+{
+  "chip": "RID",
+  "chipTitle": "Remote ID: mire van szüksége a sugárzásnak. Kattintson a részletekért.",
+  "chipAria": "Remote ID, {{state}}",
+  "title": "Remote ID",
+  "allGood": "Sugárzás, készen áll a fegyverzésre",
+  "tone": {
+    "ok": "Kész",
+    "warn": "Ellenőrizze",
+    "bad": "Nincs kész"
+  },
+  "enforced": "Ez a jármű nem fegyverez, amíg a Remote ID nincs készen (DID_OPTIONS).",
+  "openSetup": "Remote ID beállítása",
+  "check": {
+    "transmitter": "Adó",
+    "location": "Az Ön helye",
+    "operator": "Üzemeltetői azonosító",
+    "aircraft": "Légi jármű azonosító",
+    "sending": "Küldés"
+  },
+  "why": {
+    "noTransmitter": "Nem érzékelhető",
+    "transmitterQuiet": "Néhány másodperce nincs állapot",
+    "goodToArm": "Készen áll a fegyverzésre",
+    "transmitterSays": "{{error}}",
+    "no_fix": "Nincs pozíció. Állítsa be a helyzetét lentebb.",
+    "stale": "A pozíció már nem érkezik",
+    "no_home": "A járműnek még nincs otthon-pozíciója",
+    "not_set": "Nincs megadott pont",
+    "src": {
+      "live": "Élő GPS",
+      "takeoff": "Felszállási pont",
+      "fixed": "Rögzített pont"
+    },
+    "value": "{{value}}",
+    "notSet": "Nincs beállítva",
+    "fromTransmitter": "Itt nincs beállítva (az adó saját)",
+    "sendingOff": "Kikapcsolva",
+    "sendingOk": "Másodpercenként",
+    "notSending": "Nincs küldés",
+    "id": {
+      "too_long": "Túl hosszú: legfeljebb 20 karakter",
+      "bad_chars": "Csak egyszerű betűk, számjegyek és jelek (ékezet vagy szóköz nélkül)",
+      "format": "Nem a megfelelő formátumban",
+      "checksum": "Az ellenőrző karakter nem egyezik: elírás, vagy rossz titkos rész"
+    }
+  },
+  "region": {
+    "faa": "USA (FAA)",
+    "eu": "EU (EASA)",
+    "other": "Egyéb"
+  },
+  "ua": {
+    "0": "Nincs megadva",
+    "1": "Repülőgép",
+    "2": "Multikopter vagy helikopter",
+    "3": "Giroplán",
+    "4": "VTOL (hibrid emelés)",
+    "5": "Ornitopter",
+    "6": "Vitorlázórepülő",
+    "7": "Sárkány",
+    "8": "Szabad léggömb",
+    "9": "Kötött léggömb",
+    "10": "Léghajó",
+    "11": "Szabadesés vagy ejtőernyő",
+    "12": "Rakéta",
+    "13": "Kötött repülő eszköz",
+    "14": "Földi akadály",
+    "15": "Egyéb"
+  },
+  "idType": {
+    "1": "Sorozatszám (ANSI/CTA-2063)",
+    "2": "CAA-lajstromjel",
+    "3": "UTM által kiosztott azonosító",
+    "4": "Munkamenet-azonosító"
+  },
+  "euCategory": {
+    "0": "Nincs megadva",
+    "1": "Nyílt",
+    "2": "Speciális",
+    "3": "Tanúsított"
+  },
+  "setup": {
+    "lead": "A Remote ID sugározza, hogy ki és hol van ez a légi jármű, és hol áll az üzemeltetője. Az adó a jármű pozícióját a repülésvezérlőtől veszi át. A MavCraft mindent mást küld: az Ön helyzetét másodpercenként, az üzemeltetői azonosítóját, egy rövid leírást és a légi jármű azonosítóját.",
+    "legal": "A szabályok országonként eltérnek. Használja a regisztrációkor kapott üzemeltetői és légijármű-számokat, és olyan adót, amely engedélyezett ott, ahol repül.",
+    "notFitted": "Ehhez a járműhöz még nincs Remote ID. Kapcsolja be lentebb, és csatlakoztasson egy Remote ID adót (például ArduRemoteID-t) soros portra vagy a CAN-buszra.",
+    "vehicle": "Jármű",
+    "enable": "Remote ID",
+    "on": "Be",
+    "off": "Ki",
+    "none": "Nincs",
+    "mavPort": "Adó soros porton",
+    "mavPortHelp": "Az a soros port, amelyre az adó kötve van (MAVLink). Nincs, ha a CAN-buszon van.",
+    "canDriver": "Adó CAN-en",
+    "canDriverHelp": "Az a CAN-illesztőprogram, amelyen az adó van (DroneCAN).",
+    "noPort": "Válassza ki azt a soros portot vagy CAN-illesztőprogramot, amelyen az adó van, majd indítsa újra.",
+    "options": "Beállítások",
+    "optionsHelp": "A fegyverzéskor kényszerítés megakadályozza a fegyverzést, amíg az adó, az Ön helye és az azonosítók nincsenek a helyükön.",
+    "opt": {
+      "0": "Kényszerítés fegyverzéskor",
+      "1": "Nem GPS-pozíció engedélyezése",
+      "2": "Légi jármű azonosító zárolása",
+      "0Help": "Ne fegyverezzen, amíg a Remote ID nincs készen",
+      "1Help": "Ne jelentsen vészhelyzetet GPS-jel nélküli repülésnél",
+      "2Help": "Az első kapott sorozatszámot véglegesen tárolja a repülésvezérlő. Később nem módosítható."
+    },
+    "baroAcc": "Barométer pontossága",
+    "baroAccHelp": "A barométer beépített állapotának függőleges pontossága. A -1 ismeretlenen hagyja.",
+    "px4Arm": "Fegyverzési ellenőrzés",
+    "aircraft": "Légi jármű azonosító (jármű {{sysid}})",
+    "aircraftLead": "Minden járműnek saját van. Az ArduPilotnak fegyverzéshez ez kell, hacsak az azonosító nincs zárolva a repülésvezérlőben. Hagyja üresen, ha az adója a saját sorozatszámát küldi.",
+    "uaType": "Légi jármű típusa",
+    "idType": "Azonosító típusa",
+    "uasId": "Légi jármű azonosító",
+    "uasIdPlaceholder": "Nincs beállítva",
+    "serialHelp": "Ahogy a légi járművön vagy az adón szerepel: 4 karakteres gyártókód, egy hosszúságkarakter, majd a sorozatszám (nincs O vagy I).",
+    "uasIdHelp": "Legfeljebb 20 karakter.",
+    "operator": "Üzemeltető",
+    "send": "Küldés a járműveknek",
+    "sendHelp": "Az Ön helye és azonosítói minden Remote ID-s járműnek másodpercenként elmennek. A nélküle lévő járművek semmit sem kapnak.",
+    "offNote": "Semmi sem küldődik. A Remote ID-t kényszerítő járművek nem fognak fegyverezni.",
+    "offArmed": "Semmi sem küldődik. A fegyverzett jármű már nem sugározza, hol van Ön.",
+    "region": "Szabályok",
+    "regionHelp": {
+      "faa": "USA-szabályok: az élő pozíciója szükséges.",
+      "eu": "EU- és brit szabályok: üzemeltetői szám az ellenőrző karakterrel, felszállási vagy rögzített hely engedélyezett.",
+      "other": "Más országok: az azonosítók úgy kerülnek küldésre, ahogy be lettek írva. Az EU- vagy brit üzemeltetői szám soha nem küldi el a 3 titkos karakterét."
+    },
+    "operatorId": "Üzemeltetői azonosító",
+    "operatorIdHelp": {
+      "faa": "Az USA-ban opcionális (FAA-lajstromszám).",
+      "eu": "A teljes EU- vagy brit üzemeltetői szám a végén a 3 titkos karakterrel. Csak az első 16 karakter kerül sugárzásra.",
+      "other": "Az üzemeltetői lajstromszáma, legfeljebb 20 karakter. EU- vagy brit szám esetén csak az első 16 karakter kerül sugárzásra."
+    },
+    "euBroadcast": "Érvényes. Sugárzva mint {{id}}.",
+    "selfId": "Leírás",
+    "selfIdHelp": "Opcionális, legfeljebb 23 karakter, változtatás nélkül sugározva (\"Survey, field 4\").",
+    "euCategory": "Kategória",
+    "euClass": "Osztály",
+    "location": "Üzemeltetői hely",
+    "locationSource": "Forrás",
+    "faaLive": "USA-szabályok: az élő pozíciója (itt egy GPS, vagy ennek a számítógépnek a helye).",
+    "srcHelp": {
+      "live": "Az élő pozíciója: egy GPS ezen a számítógépen vagy a hálózaton, vagy ennek a számítógépnek a helye.",
+      "takeoff": "Az egyes járművek otthon- (felszállási) pontja.",
+      "fixed": "Egy Ön által megadott pont, például ahol aznap áll."
+    },
+    "point": "Pont",
+    "pointHelp": "Szélesség és hosszúság fokban, magasság méterben a tengerszint felett (opcionális).",
+    "lat": "Szélesség",
+    "lon": "Hosszúság",
+    "alt": "Magasság m",
+    "badPoint": "Ez nem érvényes szélesség és hosszúság.",
+    "useMine": "Használja most a helyzetemet",
+    "useHome": "Jármű otthonának használata"
+  }
+}

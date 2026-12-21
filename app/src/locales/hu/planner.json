@@ -1,0 +1,17 @@
+{
+  "takeoffAlt": "Felszállási magasság",
+  "frame": "Magasságvonatkoztatás",
+  "speed": "Utazósebesség (időkhöz)",
+  "spline": "Útpont típusa",
+  "types": {
+    "straight": "Egyenes",
+    "spline": "Spline"
+  },
+  "splineHelp": "A spline-útpontok simán ívelnek át minden ponton (ArduCopter és Rover).",
+  "holdS": "Tartás az útponton",
+  "acceptRadius": "Elfogadási sugár",
+  "acceptHelp": "0 esetén a jármű saját beállítása használatos (WPNAV_RADIUS, WP_RADIUS).",
+  "verifyHeight": "Magasság ellenőrzése",
+  "verifyHelp": "Az otthon fölötti új útpontok ugyanazt a magasságot tartják a talaj fölött: az otthonhoz képesti domborzatkülönbség hozzáadódik. A fenti magasságforrást használja.",
+  "appliesNew": "Ezek a mostantól hozzáadott útpontokra vonatkoznak."
+}

@@ -1,0 +1,23 @@
+{
+  "needsKey": "{{name}} necesită acum o cheie API plătită",
+  "badKey": "{{name}} a refuzat cheia API",
+  "refused": "{{name}} a refuzat cererea (HTTP {{code}})",
+  "retryMin": "se încearcă din nou în {{min}} min",
+  "fallbackKey": "{{from}} necesită acum o cheie API plătită, deci traficul vine acum de la {{to}}. Adaugă o cheie mai jos sau alege altă sursă.",
+  "fallbackBadKey": "{{from}} a refuzat cheia ta API, deci traficul vine acum de la {{to}}. Verifică cheia de mai jos.",
+  "fallbackRefused": "{{from}} a refuzat cererea (HTTP {{code}}), deci traficul vine acum de la {{to}}.",
+  "serverError": "{{name}} are o problemă din partea sa (HTTP {{code}})",
+  "notFound": "{{name}} nu mai răspunde la această cerere (HTTP 404); API-ul său s-ar fi putut schimba",
+  "httpError": "{{name}} a răspuns HTTP {{code}}",
+  "key": "Cheie API",
+  "keyHelp": "De la un plan plătit airplanes.live. Alimentatorii primesc acces gratuit de la IP-ul receptorului lor.",
+  "keySet": "O cheie este salvată în trusa de chei a sistemului.",
+  "keyPlaceholder": "Lipește cheia ta",
+  "save": "Salvează",
+  "removeKey": "Elimină cheia",
+  "keySaved": "Cheie airplanes.live salvată în trusa de chei a sistemului.",
+  "keySession": "Nu există trusă de chei aici: cheia este păstrată până se închide MavCraft.",
+  "keyRemoved": "Cheie airplanes.live eliminată.",
+  "plans": "Planuri",
+  "termsPaid": "cheie API plătită, gratuită pentru alimentatori"
+}

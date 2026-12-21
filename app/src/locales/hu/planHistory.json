@@ -1,0 +1,15 @@
+{
+  "undo": "Visszavonás",
+  "redo": "Újra",
+  "found": "Mentetlen terv az előző munkamenetből",
+  "items": "Misszióelemek: {{n}}",
+  "zones": "Határolózónák: {{n}}",
+  "rally": "Gyülekezőpontok: {{n}}",
+  "savedAt": "mentve: {{when}}",
+  "restore": "Visszaállítás",
+  "discard": "Elvetés",
+  "later": "Később döntök",
+  "startToast": "Az előző munkamenet mentetlen terve megmaradt. A visszaállításhoz nyissa meg a Tervet.",
+  "keyUndo": "Tervszerkesztés visszavonása",
+  "keyRedo": "Tervszerkesztés újra"
+}

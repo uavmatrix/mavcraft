@@ -1,0 +1,13 @@
+{
+  "maxAlt": "Høyeste høyde over hjem",
+  "maxRadius": "Lengst fra hjem",
+  "maxSpeed": "Høyeste fart",
+  "minBattery": "Laveste batteri",
+  "minBatteryHelp": "Ingen nye bevegelser under dette, og en jobb under dette returnerer hjem.",
+  "maxTilt": "Største vipp (kopter)",
+  "maxJob": "Lengste jobb",
+  "copied": "Kopiert",
+  "copyFailed": "Kunne ikke kopiere",
+  "limitsTitle": "Grenser for flyvende utvidelser",
+  "limitsNote": "Alle utvidelser som flyr, inkludert Agent MCP, holder seg innenfor disse grensene: {{appName}}s kommandoportvakt og tilsyn håndhever dem. Tillat hver drone på utvidelsens side under Flytilgang."
+}

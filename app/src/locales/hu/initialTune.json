@@ -1,0 +1,116 @@
+{
+  "lead": "Kezdőértékek egy új multikopterhez, a légcsavar mérete és az akkumulátor alapján: giroszkóp- és szögsebesség-szűrők, gyorsulási határok, tolóerő-görbe és akkumulátor-feszültségek. Ezeket az első lebegés előtt állítsa be, majd repülje az automatikus hangolást. Jelölje be a módosítandókat; semmi nem kerül elküldésre, amíg át nem nézi és nem írja.",
+  "leadQuadPlane": "Kezdőértékek a QuadPlane emelőmotorjaihoz (Q_A_ és Q_M_ értékek), a légcsavar mérete és az akkumulátor alapján. Ezeket az első VTOL-lebegés előtt állítsa be. Jelölje be a módosítandókat; semmi nem kerül elküldésre, amíg át nem nézi és nem írja.",
+  "notMulti": "A kezdeti hangolás ArduPilot multikopterekhez és QuadPlane-ekhez való. Ennek a járműnek nincsenek azok az értékei, amelyeket beállít.",
+  "inch": "hüvelyk",
+  "in": {
+    "prop": "Légcsavar mérete",
+    "cells": "Akkumulátor-cellák",
+    "chemistry": "Akkumulátor típusa",
+    "cellVolts": "Cella teli / lemerült",
+    "cellMax": "Cellafeszültség teli állapotban",
+    "cellMin": "Cellafeszültség lemerült állapotban",
+    "flameEsc": "T-Motor Flame ESC",
+    "flameEscHelp": "lineáris tolóerő, PWM 1100–1940 µs",
+    "safety": "Akkumulátor-hibabiztosság és alap kerítés beállítása is"
+  },
+  "chem": {
+    "lipo": "LiPo",
+    "lipohv": "LiPo HV",
+    "liion": "Li-ion",
+    "custom": "Egyéni"
+  },
+  "err": {
+    "prop": "A légcsavar méretének 1 és 80 hüvelyk között kell lennie.",
+    "cells": "A cellák száma 1 és 24 közötti egész szám legyen.",
+    "cellMax": "A teli cellafeszültségnek 3,5 és 4,5 V között kell lennie.",
+    "cellMin": "A lemerült cellafeszültségnek 2,5 és 3,8 V között kell lennie.",
+    "cellOrder": "A lemerült cellafeszültségnek a teli alatt kell lennie.",
+    "cellGap": "A teli és a lemerült cellafeszültség túl közel van egymáshoz: a fegyverzési feszültség egy teli csomag fölött lenne."
+  },
+  "col": {
+    "param": "Érték",
+    "vehicle": "Jármű",
+    "suggested": "Javasolt",
+    "change": "Változás"
+  },
+  "group": {
+    "filters": "Szűrők",
+    "accel": "Gyorsulási határok",
+    "motors": "Motorok és tolóerő",
+    "battery": "Akkumulátor",
+    "safety": "Hibabiztosság és kerítés"
+  },
+  "p": {
+    "gyroFilter": "Giroszkóp-szűrő",
+    "accelFilter": "Gyorsulásmérő-szűrő",
+    "rollFltt": "Roll-szögsebesség cél szűrő",
+    "rollFltd": "Roll-szögsebesség D-tag szűrő",
+    "rollFlte": "Roll-szögsebesség hibaszűrő",
+    "pitchFltt": "Pitch-szögsebesség cél szűrő",
+    "pitchFltd": "Pitch-szögsebesség D-tag szűrő",
+    "pitchFlte": "Pitch-szögsebesség hibaszűrő",
+    "yawFltt": "Yaw-szögsebesség cél szűrő",
+    "yawFltd": "Yaw-szögsebesség D-tag szűrő",
+    "yawFlte": "Yaw-szögsebesség hibaszűrő",
+    "rollFilt": "Roll-szögsebesség szűrő",
+    "pitchFilt": "Pitch-szögsebesség szűrő",
+    "yawFilt": "Yaw-szögsebesség szűrő",
+    "accelRoll": "Roll maximális gyorsulás",
+    "accelPitch": "Pitch maximális gyorsulás",
+    "accelYaw": "Yaw maximális gyorsulás",
+    "acroYawP": "Acro yaw-szögsebesség erősítés",
+    "acroYRate": "Acro yaw-szögsebesség",
+    "thrMixMan": "Gázkeverés kézi módokban",
+    "thrustExpo": "Tolóerő-görbe expo",
+    "thrustHover": "Lebegési tolóerő",
+    "pwmMin": "Motor PWM min",
+    "pwmMax": "Motor PWM max",
+    "batVoltMax": "Akkumulátor-feszültség a teljes tolóerő skálázásához (max)",
+    "batVoltMin": "Akkumulátor-feszültség a tolóerő skálázásához (min)",
+    "battArm": "Minimális feszültség a fegyverzéshez",
+    "battLow": "Alacsony akkumulátor-feszültség",
+    "battCrit": "Kritikus akkumulátor-feszültség",
+    "fsLowAct": "Alacsony akkumulátor művelete",
+    "fsCrtAct": "Kritikus akkumulátor művelete",
+    "fenceEnable": "Kerítés",
+    "fenceType": "Kerítés típusai",
+    "fenceAction": "Kerítés-áthágás művelete",
+    "fenceAltMax": "Kerítés max. magassága",
+    "fenceRadius": "Kerítés sugara",
+    "acczP": "Függőleges gyorsulás P",
+    "acczI": "Függőleges gyorsulás I"
+  },
+  "opt": {
+    "fsLowAct": {
+      "2": "RTL"
+    },
+    "fsCrtAct": {
+      "1": "Leszállás"
+    },
+    "fenceEnable": {
+      "1": "be"
+    },
+    "fenceType": {
+      "7": "magasság, kör, sokszög"
+    },
+    "fenceAction": {
+      "3": "SmartRTL, különben RTL, különben leszállás"
+    }
+  },
+  "already": "Már beállítva",
+  "allSet": "A járműnek már vannak ezek az értékei.",
+  "picked_one": "{{count}} / {{total}} változás bejelölve",
+  "picked_other": "{{count}} / {{total}} változás bejelölve",
+  "reviewWrite_one": "{{count}} érték átnézése és írása",
+  "reviewWrite_other": "{{count}} érték átnézése és írása",
+  "next": "Írás után",
+  "step1": "Lebegjen AltHold vagy Loiter módban egy percig, hogy a jármű megtanulja a lebegési tolóerejét (a Stabilize nem tanulja meg). Figyelje a rezgést, és ha rázkódik, szálljon le.",
+  "step2": "Szálljon le és fegyverezze le, majd emelje a gázkeverést 0,5-re, és állítsa be a függőleges gyorsulás szabályzót a megtanult lebegési tolóerő alapján.",
+  "hoverNow": "Megtanult lebegési tolóerő: {{value}}",
+  "step3": "Állítsa be a harmonikus notch-et egy repülési naplóból:",
+  "step4": "Repülje az automatikus hangolást mindkét tengelyen, majd a hangolási grafikonon ellenőrizze az eredményt.",
+  "source": "Az ArduPilot hangolási útmutatóból (Setting the Aircraft Up for Tuning). Ezek kiindulópontok egy tipikus kerethez; minden értéket ellenőrizzen, mielőtt repül.",
+  "step1Q": "Lebegjen QHOVER vagy QLOITER módban egy percig, hogy a jármű megtanulja a VTOL lebegési tolóerejét. Figyelje a rezgést, és ha rázkódik, szálljon le.",
+  "step4Q": "Repülje a QAUTOTUNE-t mindkét tengelyen az emelőszabályzó hangolásához, majd a hangolási grafikonon ellenőrizze az eredményt."
+}

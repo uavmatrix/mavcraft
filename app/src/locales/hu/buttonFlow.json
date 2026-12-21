@@ -1,0 +1,9 @@
+{
+  "title": "Gombok",
+  "row": "Sor",
+  "column": "Oszlop",
+  "grid": "Rács",
+  "cols": "Gomboszlopok",
+  "colsN": "{{n}} oszlop",
+  "inGroup": "Gombok ebben: {{name}}"
+}

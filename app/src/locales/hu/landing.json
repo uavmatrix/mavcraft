@@ -1,0 +1,65 @@
+{
+  "button": "Leszállás",
+  "buttonTitle": "Leszállási kör hozzáadása repülőgéphez vagy VTOL-hoz: lassú leereszkedés, beállás, leszállás",
+  "planesOnly": "A leszállási körök repülőgépekhez és VTOL-okhoz valók",
+  "kind": {
+    "fixedwing": "Merev szárnyú",
+    "vtol": "VTOL"
+  },
+  "kindHelp": {
+    "fixedwing": "Siklás le a végső szakaszra, és leszállás a kifutóra",
+    "vtol": "Repülje a végső szakaszt, váltson lebegésre a pont fölött, és szálljon le függőlegesen"
+  },
+  "vtolUnknown": "A repülőgép paramétereire várva, hogy eldöntse, VTOL-e, így csak merev szárnyú leszállás ajánlott.",
+  "needsVtol": "VTOL repülőgép kell",
+  "close": "Leszállási kör bezárása",
+  "vehicle": "Jármű",
+  "approachAlt": "Megközelítési magasság",
+  "landAlt": "Érintési magasság",
+  "final": "Végső szakasz hossza",
+  "finalVtol": "Megközelítés hossza",
+  "slope": "Siklási szög",
+  "heading": "Végső pálya",
+  "reverse": "Leszállás a másik irányban",
+  "radius": "Körözési sugár",
+  "loiter": "Körözés le a megközelítési magasságig",
+  "loiterHelp": "Körözzön le a körözési ponton, és hagyja a végső szakasszal egy vonalban. Ki: repüljön egyenesen a végső szakasz kezdetéig.",
+  "cw": "Óramutató járásával egyező",
+  "ccw": "Óramutató járásával ellentétes",
+  "stopCamera": "Kamera leállítása leszállás előtt",
+  "stopCameraHelp": "Megállítást ad minden kameraparancshoz, amelyet a küldetés indít (távolság-kiváltó, fotók, videó).",
+  "stats": {
+    "slope": "Siklás",
+    "descent": "Ereszkedés",
+    "vertical": "függőleges",
+    "course": "Pálya",
+    "final": "Végső",
+    "loiterDist": "Körözésig"
+  },
+  "warn": {
+    "steep": "8°-nál meredekebb: a legtöbb repülőgép nem tudja így tartani, sebességet nyer. Hosszabbítsa a végső szakaszt, vagy süllyessze a megközelítést.",
+    "shallow": "2°-nál laposabb: hosszú, alacsony végső szakasz a kifutó előtt levő minden felett.",
+    "shortVtol": "Rövid megközelítés: a repülőgép elszállhat a pont mellett, mielőtt lelassulna lebegésre.",
+    "lowLoiter": "A megközelítési magasság alacsony a körözéshez."
+  },
+  "px4Slope": "A PX4 saját siklási szöget repül az érintési pontig (FW_LND_ANG); a végső szakasz adja meg, milyen irányból érkezik.",
+  "rtlOff": "Az ArduPlane nem fegyverez ezzel a leszállással, amíg az RTL_AUTOLAND értéke 0. Állítsa 2-re, hogy a Visszatérés ezt a leszállást repülje?",
+  "rtlOffPx4": "A visszatérés hazamegy (RTL_TYPE 0). Inkább a küldetés leszállását használja a visszatéréshez?",
+  "rtlUse": "Beállítás",
+  "rtlSet": "A visszatérés mostantól a küldetés leszállását repüli",
+  "insert": "Leszállás beszúrása",
+  "update": "Leszállás frissítése",
+  "done": "Kész",
+  "inserted": "Leszállási kör hozzáadva ({{count}} elem)",
+  "insertedReplacing": "Leszállási kör hozzáadva a záró Visszatérés helyett ({{count}} elem)",
+  "updated": "Leszállási kör frissítve ({{count}} elem)",
+  "mapHelp": "Húzza a rombuszt az érintési pont áthelyezéséhez, a kört pedig a megközelítés körbeforgatásához.",
+  "map": {
+    "touchdown": "Érintés: húzással mozgatható a leszállás",
+    "loiter": "Körözés: húzással módosítható a megközelítés",
+    "vtol": "VTOL"
+  },
+  "rtlNote": "Az ArduPlane csak akkor fegyverez leszállási szekvenciával, ha az RTL_AUTOLAND be van állítva (1 vagy 2).",
+  "cwShort": "CW",
+  "ccwShort": "CCW"
+}

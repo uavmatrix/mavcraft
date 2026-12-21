@@ -1,0 +1,6 @@
+{
+  "title": "A rajmód alfa tesztelés alatt áll",
+  "body": "A {{appName}} rajmódja alfa állapotban van. Számíts hibákra, és teszteld propellerek nélkül, vagy biztonságos területen. Tartsd készenlétben a pilótát, hogy minden járművet kézzel át tudjon venni. Az egyes járművek failsafe-jei továbbra is érvényesek.",
+  "dontShow": "Ne mutasd újra",
+  "ok": "Értem"
+}

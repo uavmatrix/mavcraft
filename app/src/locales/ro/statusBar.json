@@ -1,0 +1,13 @@
+{
+  "label": "Bară de stare",
+  "drawers": "Sertare",
+  "alt": "Alt",
+  "altTitle": "Înălțime față de home",
+  "speed": "GS",
+  "speedTitle": "Viteză față de sol",
+  "climb": "VS",
+  "climbTitle": "Rată de urcare",
+  "homeTitle": "Distanța până la home",
+  "loss": "Pierdere",
+  "lossTitle": "Pierderea pachetelor pe legătură"
+}

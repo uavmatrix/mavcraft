@@ -1,0 +1,23 @@
+{
+  "title": "Semnarea mesajelor",
+  "help": "Semnare MAVLink 2: doar stațiile la sol cu aceeași cheie pot comanda vehiculul. Setează întâi cheia pe vehicul, apoi pornește semnarea aici.",
+  "passphrase": "Frază de acces",
+  "passphrasePlaceholder": "Scrie o frază de acces",
+  "fromPassphrase": "Creează cheia",
+  "random": "Cheie aleatorie",
+  "key": "Cheie",
+  "show": "Arată",
+  "hide": "Ascunde",
+  "keyHelp": "64 de cifre hexazecimale. Aceeași frază dă aceeași cheie ca în Mission Planner. Păstrată doar pe acest calculator.",
+  "sendKey": "Trimite cheia la vehicul",
+  "removeKey": "Șterge cheia de pe vehicul",
+  "sent": "Cheie trimisă. Pornește semnarea și reconectează-te.",
+  "removed": "Cheia a fost ștearsă de pe vehicul.",
+  "sign": "Semnează legăturile mele",
+  "allowUnsigned": "Acceptă mesajele nesemnate",
+  "allowUnsignedHelp": "Lasă pornit cât timp unele vehicule sau radiouri nu au cheie.",
+  "applies": "Se aplică legăturilor deschise de acum înainte.",
+  "reconnect": "Reconectează acum",
+  "noVehicle": "Conectează-te la vehicul ca să-i trimiți cheia.",
+  "badKey": "Încă nu este o cheie validă."
+}

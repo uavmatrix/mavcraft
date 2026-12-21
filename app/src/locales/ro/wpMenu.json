@@ -1,0 +1,18 @@
+{
+  "addHere": "Adaugă punct de traseu aici",
+  "addHereHint": "La sfârșitul planului; Scrie îl trimite",
+  "edit": "Editează",
+  "editHint": "Deschide rândul său în tabelul misiunii",
+  "editInPlan": "Editează în Plan",
+  "altitude": "Altitudine",
+  "set": "Setează",
+  "type": "Schimbă tipul",
+  "insertBefore": "Inserează punct de traseu înainte",
+  "insertAfter": "Inserează punct de traseu după",
+  "moveEarlier": "Mută mai devreme",
+  "moveLater": "Mută mai târziu",
+  "flyFromHere": "Zboară misiunea de aici",
+  "flyFromHereHint": "Setează acesta ca element curent al vehiculului",
+  "writeFirst": "Scrie sau Citește mai întâi planul: vehiculul poate avea altul",
+  "delete": "Șterge"
+}

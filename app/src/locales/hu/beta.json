@@ -1,0 +1,7 @@
+{
+  "title": "Alfa szoftver",
+  "body": "A {{appName}} alfa állapotban van. Számíts hibákra, teszteld óvatosan, és valódi jármű repítésekor ne legyen az egyetlen segédeszközöd.",
+  "report": "Jelents minden problémát ide:",
+  "dontShow": "Ne mutasd újra",
+  "ok": "Értem"
+}

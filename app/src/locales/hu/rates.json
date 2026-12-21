@@ -1,0 +1,29 @@
+{
+  "title": "Telemetria-sebességek",
+  "mode": "Sebességek",
+  "modes": {
+    "auto": "Automatikus",
+    "custom": "Egyéni",
+    "vehicle": "Jármű"
+  },
+  "modeHelp": {
+    "auto": "Gyors hozzáállás a sima HUD-hoz, a többi szükség szerint. Újra kérik, ha a jármű elejti őket.",
+    "custom": "Az Ön sebességei csoportonként, Hz-ben. A 0 kikapcsolja a csoportot.",
+    "vehicle": "Ne kérjen semmit: a jármű SRx_ (ArduPilot) vagy MAV_x (PX4) beállításai döntenek. Más földi állomással közös kapcsolatokhoz."
+  },
+  "groups": {
+    "attitude": "Hozzáállás",
+    "hud": "Sebesség és magasság",
+    "position": "Pozíció",
+    "status": "Állapot, GPS és akkumulátor",
+    "rc": "RC-bemenet és szervókimenet",
+    "sensors": "Nyers érzékelők",
+    "extra": "Rezgés, EKF és egyebek"
+  },
+  "lowBandwidth": "Alacsony sávszélesség",
+  "lora": "LoRa-követő",
+  "loraHint": "Kb. 0,2 kB/s: pozíció és HUD másodpercenként, léggömb- és rakétakövetőkhöz LoRa-n",
+  "fromAuto": "Indulás az Automatikusból",
+  "estimate": "Kb. {{kb}} kB/s a járműtől (57600 baudon egy rádió kb. 5 kB/s-ot visz).",
+  "fleetNote": "A flotta többi járműve mindig alacsony sebességet kap."
+}

@@ -1,0 +1,39 @@
+{
+  "title": "Syntetisk syn",
+  "help": "Kartet du bruker, lagt over terreng og sett fra fartøyet. Terreng og bygninger kommer fra 3D-innstillingene over, alltid i riktig høyde. Google 3D-fliser brukes ikke her (hver lasting er en fakturert økt).",
+  "behindHud": "Terreng bak HUD",
+  "behindHudHelp": "Der HUD-en ikke har video under seg, vis terrenget foran i stedet for ren himmel og bakke. Det står på linje med HUD-ens horisont og stigestige.",
+  "camera": "Terrengkamera",
+  "cameraHelp": "En kameravisning av terrenget, vist som en videostrøm: i hovedpanelet, som en flis eller i eget vindu. Synsfelt og tilt under gjelder for den.",
+  "show": "Vis terrengvisning",
+  "shown": "Viser",
+  "name": "Terrengvisning (syntetisk)",
+  "kind": "syntetisk",
+  "tag": "Syntetisk",
+  "waiting": "Venter på fartøyets posisjon…",
+  "settings": "Innstillinger for syntetisk syn…",
+  "fov": "Synsfelt",
+  "fovHelp": "Match HUD holder terrenget på HUD-ens stigestige. Egendefinert: kameraets horisontale synsfelt.",
+  "matchHud": "Match HUD",
+  "custom": "Egendefinert",
+  "tiltFrom": "Kameratilt",
+  "tiltSource": {
+    "fixed": "Fast",
+    "servo": "Servoutgang",
+    "gimbal": "Gimbal"
+  },
+  "tiltHelp": {
+    "fixed": "Tiltet fra nesen med en fast vinkel (negativ ser nedover), som et fast FPV-kamera.",
+    "servo": "Tilt leses fra en servoutgang som styrer kameratilten, via to kalibreringspunkter.",
+    "gimbal": "Følger gimbalens rapporterte stamp og gir, holdt horisontalt som et stabilisert kamera."
+  },
+  "tilt": "Tilt",
+  "servo": "Servoutgang",
+  "servoNow": "nå {{pwm}} µs → {{tilt}}°",
+  "servoNone": "ingen signal",
+  "low": "Lav ende: PWM og tilt",
+  "high": "Høy ende: PWM og tilt",
+  "servoFallback": "Uten signal på den utgangen ser kameraet rett frem.",
+  "mission": "Oppdragsrute",
+  "traffic": "Andre fartøy og trafikk"
+}

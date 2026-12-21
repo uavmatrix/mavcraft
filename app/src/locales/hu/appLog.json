@@ -1,0 +1,31 @@
+{
+  "level": "Szint",
+  "filters": {
+    "all": "Mind",
+    "info": "Infó+",
+    "warn": "Figyelmeztetés+",
+    "error": "Hibák"
+  },
+  "search": "Napló keresése",
+  "counts": "{{lines}} sor · {{warnings}} figyelmeztetés · {{errors}} hiba",
+  "countsTip": "Ebben a nézetben tárolt sorok között (a legújabb 5000).",
+  "pause": "Szünet",
+  "resume": "Folytatás",
+  "pauseTip": "Új sorok hozzáadásának leállítása, hogy elolvashasd",
+  "resumeTip": "Utolérés és az új sorok hozzáadásának folytatása",
+  "copy": "Másolás",
+  "copyTip": "A látható sorok másolása (a szűrő és a keresés alkalmazva)",
+  "copied": "{{count}} naplósor másolva",
+  "clearTip": "Ez a nézet törlése (a naplófájl megmarad)",
+  "noMatch": "Nincs egyező sor.",
+  "older": "{{count}} régebbi egyező sor nincs kirajzolva. A másolás mindet tartalmazza.",
+  "latest": "Ugrás a legújabbra",
+  "export": "Exportálás",
+  "exportTip": "Mentés fájlba",
+  "exportShown": "A látható sorok ({{count}}) .txt formátumban",
+  "exportFile": "Teljes naplófájl",
+  "exported": "Mentve: {{path}}",
+  "exportFailed": "Nem sikerült menteni: {{error}}",
+  "exportText": "A látható sorok szövegként (.txt)",
+  "exportCsv": "A látható sorok CSV-ként (.csv)"
+}

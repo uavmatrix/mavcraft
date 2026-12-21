@@ -1,0 +1,25 @@
+{
+  "camera": "Cameră {{n}}",
+  "udpPort": "UDP {{port}}",
+  "rtsp": "RTSP {{path}}",
+  "mjpeg": "MJPEG {{path}}",
+  "menu": "Nume și vehicul",
+  "name": "Nume flux",
+  "namePlaceholder": "de ex. Cameră de sub vehicul",
+  "vehicle": "Provine de la",
+  "auto": "Stabilește automat",
+  "autoIs": "Stabilește automat ({{name}})",
+  "none": "Niciun vehicul",
+  "how": {
+    "user": "Tu ai ales acest vehicul",
+    "link": "Camera acestei legături directe",
+    "address": "Trimis de la adresa acestui vehicul",
+    "only": "Singurul vehicul conectat"
+  },
+  "url": "Adresă",
+  "hud": "HUD",
+  "hudOtherHelp2": "HUD-ul arată {{hud}}, vehiculul activ, peste video de la {{video}}.",
+  "hudOtherClick": "Dă clic ca să faci {{video}} activ.",
+  "noCameraHelp": "{{hud}} nu are cameră, deci video rămâne pe ultima.",
+  "noCamera": "nicio cameră"
+}

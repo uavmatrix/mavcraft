@@ -1,0 +1,23 @@
+{
+  "needsKey": "A {{name}} mostantól fizetős API-kulcsot igényel",
+  "badKey": "A {{name}} elutasította az API-kulcsot",
+  "refused": "A {{name}} elutasította a kérést (HTTP {{code}})",
+  "retryMin": "újrapróbálás {{min}} perc múlva",
+  "fallbackKey": "A {{from}} mostantól fizetős API-kulcsot igényel, ezért a forgalmat helyette a {{to}} adja. Adj meg lentebb kulcsot, vagy válassz másik forrást.",
+  "fallbackBadKey": "A {{from}} elutasította az API-kulcsodat, ezért a forgalmat helyette a {{to}} adja. Ellenőrizd a lenti kulcsot.",
+  "fallbackRefused": "A {{from}} elutasította a kérést (HTTP {{code}}), ezért a forgalmat helyette a {{to}} adja.",
+  "serverError": "A {{name}} oldalán hiba van (HTTP {{code}})",
+  "notFound": "A {{name}} már nem válaszol erre a kérésre (HTTP 404); lehet, hogy az API megváltozott",
+  "httpError": "A {{name}} HTTP {{code}} választ adott",
+  "key": "API-kulcs",
+  "keyHelp": "Fizetős airplanes.live csomagból. A vevők ingyenes hozzáférést kapnak a vevőjük IP-címéről.",
+  "keySet": "A kulcs a rendszer kulcstartójában van mentve.",
+  "keyPlaceholder": "Illeszd be a kulcsot",
+  "save": "Mentés",
+  "removeKey": "Kulcs eltávolítása",
+  "keySaved": "Az airplanes.live kulcs mentve a rendszer kulcstartójában.",
+  "keySession": "Nincs kulcstartó: a kulcs a MavCraft bezárásáig marad meg.",
+  "keyRemoved": "Az airplanes.live kulcs eltávolítva.",
+  "plans": "Csomagok",
+  "termsPaid": "fizetős API-kulcs, vevőknek ingyenes"
+}

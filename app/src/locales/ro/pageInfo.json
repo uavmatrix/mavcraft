@@ -1,0 +1,301 @@
+{
+  "hint": {
+    "off": "Oprit",
+    "ardupilotOnly": "Doar ArduPilot",
+    "heliOnly": "Doar elicoptere",
+    "notOnHeli": "Nu pe elicoptere",
+    "copterOnly": "Doar multicoptere",
+    "subOnly": "Doar ArduSub",
+    "planeOnly": "Doar avioane",
+    "quadPlaneOnly": "Doar QuadPlane",
+    "noCanPort": "Fără port CAN",
+    "noWifiModule": "Niciun modul găsit",
+    "notInFirmware": "Nu este în firmware",
+    "notForVehicle": "Nu pentru acest vehicul",
+    "mspBoard": "Nu pentru INAV sau Betaflight",
+    "bfUntested": "Deocamdată doar INAV"
+  },
+  "why": {
+    "noVehicle": "Niciun vehicul nu este conectat încă. Conectează unul și această pagină se deschide cu setările lui.",
+    "ardupilotOnly": "Este o funcție ArduPilot. Vehiculul conectat rulează PX4, care nu o are.",
+    "heliOnly": "Aceste pagini sunt pentru elicoptere clasice care rulează firmware ArduCopter heli. Vehiculul conectat nu este unul.",
+    "notOnHeli": "Firmware-ul de elicopter nu are asta. Turația rotorului și coada se setează pe paginile elicopterului.",
+    "copterOnly": "Doar ArduCopter are asta. Vehiculul conectat este alt tip.",
+    "subOnly": "Aceste setări sunt pentru ArduSub (vehicule subacvatice). Vehiculul conectat nu este un submarin.",
+    "planeOnly": "Doar ArduPlane are asta. Vehiculul conectat este alt tip.",
+    "quadPlaneOnly": "Este pentru avioane cu motoare de ridicare VTOL (QuadPlane, tiltrotor, tailsitter). VTOL este oprit pe acest avion. Dacă are motoare de ridicare, pornește VTOL din pagina VTOL.",
+    "noCanPort": "Controlerul de zbor nu are port CAN, deci nu există magistrală CAN de configurat.",
+    "noWifiModule": "Nu s-a auzit niciun modul de telemetrie WiFi pe acest vehicul. Pagina se deschide când răspunde un modul ESP8266 sau ESP32 cu MavESP8266 (sau DroneBridge): conectează-l la un port de telemetrie setat pe MAVLink, la aceeași viteză în baud ca modulul, și conectează-te prin el sau printr-o altă legătură.",
+    "notInFirmware": "Firmware-ul acestui controler de zbor a fost compilat fără acest driver. Plăcile cu puțină memorie flash lasă afară unele drivere; o compilare personalizată poate să-l adauge.",
+    "notForVehicle": "Asta nu se aplică vehiculului conectat.",
+    "mspBoard": "Această pagină configurează vehicule ArduPilot și PX4. Placa conectată rulează INAV sau Betaflight: MavCraft arată datele ei de zbor și îi setează modurile de zbor (Setări › Moduri), cadrul și mixerul (Setări › Cadru), calibrarea accelerometrului și a busolei (Setări › Accelerometru, Busolă), porturile seriale (Setări › Porturi), receptorul (Setări › Radio), PID-urile și ratele (Setări › Reglaj), testul motoarelor (Setări › Motoare) și, pe INAV, servomotoarele (Setări › Servo) și aspectul OSD (Setări › OSD), prin MSP. Restul se configurează deocamdată în INAV Configurator sau Betaflight Configurator.",
+    "bfUntested": "MavCraft configurează asta pe plăcile INAV. Deocamdată nu este disponibil pentru Betaflight: simulatorul Betaflight este compilat fără el, așa că MavCraft nu a putut fi testat împotriva lui. Folosește deocamdată Betaflight Configurator pentru asta."
+  },
+  "needsTitle": "Ce ai nevoie",
+  "whyTitle": "De ce nu este disponibil",
+  "connect": "Conectează un vehicul",
+  "enable": "Activează",
+  "enabled": "{{param}} setat. Repornește vehiculul ca să termini.",
+  "reboot": "Repornește vehiculul",
+  "rebootConfirm": "Apasă din nou ca să repornești",
+  "open": "Deschide {{page}}",
+  "offLead": "Oprit pe acest vehicul. Pornește-l mai jos.",
+  "pages": {
+    "frame": {
+      "what": "Spune autopilotului ce zboară: clasa cadrului și aranjarea motoarelor, și cum este montat controlerul de zbor.",
+      "needs": [
+        "Un vehicul conectat"
+      ]
+    },
+    "modes": {
+      "what": "Alege modul de zbor pentru fiecare poziție a comutatorului de moduri de pe emițătorul tău.",
+      "needs": [
+        "Un vehicul conectat",
+        "Un emițător cu un comutator de 3 sau 6 poziții pe un canal liber"
+      ]
+    },
+    "accel": {
+      "what": "Calibrează accelerometrele ținând vehiculul în șase poziții, apoi nivelează-l.",
+      "needs": [
+        "Un vehicul conectat pe banc"
+      ]
+    },
+    "compass": {
+      "what": "Calibrează busolele rotind vehiculul în toate direcțiile și alege care busolă folosește autopilotul întâi.",
+      "needs": [
+        "Un vehicul conectat, departe de metal și magneți"
+      ]
+    },
+    "compassmot": {
+      "what": "Măsoară cât curentul motoarelor perturbă busola și lasă autopilotul să corecteze în zbor.",
+      "needs": [
+        "Un vehicul ArduCopter",
+        "Elice montate și vehiculul legat de sol",
+        "Un senzor de curent pe baterie"
+      ]
+    },
+    "radio": {
+      "what": "Calibrează manetele și comutatoarele emițătorului RC ca autopilotul să citească întreaga lor cursă.",
+      "needs": [
+        "Un vehicul conectat",
+        "Un receptor RC conectat la controlerul de zbor"
+      ]
+    },
+    "joystick": {
+      "what": "Zboară cu un gamepad sau joystick pe acest computer, în locul sau pe lângă un emițător RC.",
+      "needs": [
+        "Un joystick sau gamepad conectat la acest computer"
+      ]
+    },
+    "motors": {
+      "what": "Pornește fiecare motor separat ca să verifici ordinea și sensul lui.",
+      "needs": [
+        "Un vehicul conectat",
+        "Elicele demontate"
+      ]
+    },
+    "vtol": {
+      "what": "Spune dacă avionul decolează vertical. Da pornește motoarele sale de ridicare VTOL (Q_ENABLE).",
+      "needs": [
+        "Un vehicul ArduPlane"
+      ]
+    },
+    "loopRate": {
+      "what": "Setează cât de des rulează autopilotul bucla sa de control. Un QuadPlane are nevoie de cel puțin 100 Hz; 300 Hz este valoarea implicită.",
+      "needs": [
+        "Un QuadPlane"
+      ]
+    },
+    "firstHover": {
+      "what": "Pregătește un QuadPlane nereglat pentru primul stat pe loc: valori de accelerație sigure și o listă scurtă de verificare pentru zbor.",
+      "needs": [
+        "Un QuadPlane"
+      ]
+    },
+    "quicktune": {
+      "what": "Lasă autopilotul să regleze câștigurile de rată VTOL în zbor, de pe un comutator RC.",
+      "needs": [
+        "Un QuadPlane",
+        "Un comutator liber de 2 sau 3 poziții pe emițător"
+      ]
+    },
+    "rtl": {
+      "what": "Setează altitudinea la care avionul zboară spre casă la Întoarcere (RTL) și cum aterizează un QuadPlane când ajunge.",
+      "needs": [
+        "Un vehicul ArduPlane"
+      ]
+    },
+    "esc": {
+      "what": "Calibrează domeniul de accelerație al ESC-urilor și alege protocolul motoarelor.",
+      "needs": [
+        "Un vehicul conectat",
+        "Elicele demontate"
+      ]
+    },
+    "failsafe": {
+      "what": "Ce face vehiculul când pierde radioul, legătura cu stația la sol sau bateria.",
+      "needs": [
+        "Un vehicul conectat"
+      ]
+    },
+    "arming": {
+      "what": "Verificările pe care le rulează autopilotul înainte să te lase să armezi.",
+      "needs": [
+        "Un vehicul conectat"
+      ]
+    },
+    "heliSwash": {
+      "what": "Configurează servomotoarele plăcii oscilante și domeniul pasului colectiv al unui elicopter clasic.",
+      "needs": [
+        "Firmware ArduCopter heli",
+        "Un elicopter cu placă oscilantă"
+      ]
+    },
+    "heliRotor": {
+      "what": "Configurează controlul turației rotorului unui elicopter clasic: curba de accelerație sau guvernorul, timpul de pornire și rampa.",
+      "needs": [
+        "Firmware ArduCopter heli"
+      ]
+    },
+    "heliTail": {
+      "what": "Configurează coada unui elicopter clasic: servo sau motor direct, și sensul lui.",
+      "needs": [
+        "Firmware ArduCopter heli",
+        "Un elicopter cu un singur rotor"
+      ]
+    },
+    "tracker": {
+      "what": "Configurează o antenă de urmărire: un cap pan și tilt la sol care ține o antenă directivă îndreptată spre drona ta.",
+      "needs": [
+        "Un tracker cu firmware ArduPilot AntennaTracker",
+        "O legătură cu trackerul (USB, radio sau UDP)"
+      ]
+    },
+    "rtk": {
+      "what": "Transmite corecțiile RTK de la un caster NTRIP sau de la propria stație de bază către GPS-ul vehiculului, pentru precizie de centimetri.",
+      "needs": [
+        "Un cont NTRIP sau un GPS de bază conectat la acest computer",
+        "Un GPS compatibil RTK pe vehicul"
+      ]
+    },
+    "serial": {
+      "what": "Alege cu ce vorbește fiecare port serial al controlerului de zbor: telemetrie, GPS, telemetru laser, telemetria ESC și altele.",
+      "needs": [
+        "Un vehicul ArduPilot"
+      ]
+    },
+    "battery": {
+      "what": "Configurează monitorul bateriei ca tensiunea, curentul și capacitatea să fie corecte, și calibrează-le față de un aparat de măsură.",
+      "needs": [
+        "Un modul de putere sau o baterie inteligentă conectată la controlerul de zbor"
+      ]
+    },
+    "servos": {
+      "what": "Alege ce comandă fiecare ieșire (motoare, servomotoare, declanșator de cameră, relee) și domeniul și sensul ei.",
+      "needs": [
+        "Un vehicul ArduPilot"
+      ]
+    },
+    "airspeed": {
+      "what": "Configurează și calibrează un senzor de viteză aerodinamică (tub Pitot) pentru avioane și VTOL.",
+      "needs": [
+        "Un senzor de viteză aerodinamică pe I2C, CAN sau un pin analogic"
+      ]
+    },
+    "rangefinder": {
+      "what": "Configurează un senzor de distanță orientat în jos sau înainte (lidar, sonar, radar) și verifică citirea lui în timp real.",
+      "needs": [
+        "Un telemetru laser conectat la un port serial, I2C sau CAN"
+      ]
+    },
+    "flow": {
+      "what": "Configurează un senzor de flux optic ca vehiculul să poată menține poziția fără GPS.",
+      "needs": [
+        "Un senzor de flux optic",
+        "Un telemetru laser orientat în jos"
+      ]
+    },
+    "gimbal": {
+      "what": "Configurează un gimbal de cameră: tipul lui, limitele unghiurilor și controlul RC.",
+      "needs": [
+        "Un gimbal pe un port serial, CAN sau ieșiri servo"
+      ]
+    },
+    "parachute": {
+      "what": "Configurează un parașută de recuperare: ieșirea sau releul care o declanșează, când are voie să se declanșeze, un comutator RC și un test la sol.",
+      "needs": [
+        "ArduCopter sau ArduPlane (PX4: oprire de zbor cu o ieșire Parachute)",
+        "Un eliberator de parașută pe o ieșire servo sau pe un releu"
+      ]
+    },
+    "sub": {
+      "what": "Butoanele de joystick ale ArduSub, luminile, înclinarea camerei și detectorul de scurgeri.",
+      "needs": [
+        "Un vehicul ArduSub"
+      ]
+    },
+    "transponder": {
+      "what": "Configurează un transponder sau receptor ADS-B: indicativ, adresă ICAO, cod squawk și ce transmite.",
+      "needs": [
+        "Un transponder sau receptor ADS-B conectat la un port serial"
+      ]
+    },
+    "remoteid": {
+      "what": "Configurează emisia Remote ID: locația operatorului, identificatorii și verificările la armare, cerute în multe țări.",
+      "needs": [
+        "Un modul Remote ID sau o placă cu Remote ID integrat",
+        "Firmware compilat cu Open Drone ID"
+      ]
+    },
+    "osd": {
+      "what": "Aranjează afișajul pe ecran care se desenează peste videoul FPV.",
+      "needs": [
+        "Un cip OSD pe placă sau un sistem video MSP DisplayPort"
+      ]
+    },
+    "wifi": {
+      "what": "Configurează un modul WiFi de telemetrie ESP8266 sau ESP32: propria rețea sau una la care să se alăture, parola, canalul și viteza serială.",
+      "needs": [
+        "Un modul ESP8266 sau ESP32 cu MavESP8266 sau DroneBridge",
+        "Conectat la un port de telemetrie al controlerului de zbor setat pe MAVLink"
+      ]
+    },
+    "can": {
+      "what": "Găsește dispozitivele DroneCAN de pe magistrala CAN, le setează parametrii și le actualizează firmware-ul.",
+      "needs": [
+        "Un controler de zbor cu port CAN",
+        "GPS, ESC-uri, senzori sau alte noduri DroneCAN"
+      ]
+    },
+    "tuningInitial": {
+      "what": "Stabilește filtrele de start, limitele și scalarea bateriei din elicele și bateria ta, înainte de primul zbor.",
+      "needs": [
+        "Un vehicul ArduCopter sau QuadPlane"
+      ]
+    },
+    "tuning": {
+      "what": "Butoanele principale de reglaj: cât de ascuțit și cât de moale zboară vehiculul.",
+      "needs": [
+        "Un vehicul conectat"
+      ]
+    },
+    "tuningExt": {
+      "what": "Toate câștigurile regulatoarelor de rată și de unghi, una lângă alta.",
+      "needs": [
+        "Un vehicul conectat"
+      ]
+    },
+    "tuningGraph": {
+      "what": "Grafice în timp real cu ce i s-a cerut vehiculului față de ce a făcut, cât timp reglezi.",
+      "needs": [
+        "Un vehicul conectat"
+      ]
+    },
+    "tuningNotch": {
+      "what": "Găsește frecvențele zgomotului motoarelor într-un jurnal de zbor și setează filtrul notch armonic ca să le elimine.",
+      "needs": [
+        "Un jurnal de zbor ArduPilot (.bin) cu eșantionare în lot"
+      ]
+    }
+  }
+}

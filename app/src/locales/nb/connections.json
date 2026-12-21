@@ -1,0 +1,21 @@
+{
+  "ok": "{{count}} OK",
+  "waiting": "{{count}} venter",
+  "lost": "{{count}} tapt",
+  "armed": "{{count}} armert",
+  "disconnectAll": "Koble fra alle",
+  "filter": "Filtrer fartøyer",
+  "noMatch": "Inget fartøy stemmer",
+  "cameras": "Kameraer",
+  "more": "Mer",
+  "copyId": "Kopier Connect-ID",
+  "link": "Link",
+  "route": "Rute",
+  "sysid": "System {{sysid}}",
+  "loss": "{{pct}} % tap",
+  "rename": "Gi nytt navn",
+  "renameHint": "Dobbeltklikk for å gi nytt navn",
+  "linkCount_one": "{{count}} link",
+  "linkCount_other": "{{count}} linker",
+  "waitingMany": "Linker åpne, venter på fartøyer…"
+}

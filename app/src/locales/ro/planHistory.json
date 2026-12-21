@@ -1,0 +1,15 @@
+{
+  "undo": "Anulează",
+  "redo": "Refă",
+  "found": "Plan nesalvat din ultima ta sesiune",
+  "items": "Elemente de misiune: {{n}}",
+  "zones": "Zone de gard: {{n}}",
+  "rally": "Puncte de adunare: {{n}}",
+  "savedAt": "salvat {{when}}",
+  "restore": "Restabilește",
+  "discard": "Renunță",
+  "later": "Decide mai târziu",
+  "startToast": "Un plan nesalvat din ultima ta sesiune a fost păstrat. Deschide Planul ca să-l restabilești.",
+  "keyUndo": "Anulează o modificare în Plan",
+  "keyRedo": "Refă o modificare în Plan"
+}

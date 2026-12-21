@@ -1,0 +1,54 @@
+{
+  "scriptValues": "Valori de script",
+  "scriptValueHelp": "{{name}}, trimis de un script Lua de pe vehicul. Apare cât timp vehiculul îl trimite.",
+  "noScriptValues": "Valorile trimise de scripturile tale Lua cu gcs:send_named_float apar aici.",
+  "title": "Etichete vehicul",
+  "show": "Arată",
+  "modes": {
+    "off": "Oprit",
+    "fleet": "Flotă",
+    "always": "Mereu"
+  },
+  "showHelp": {
+    "off": "Nicio etichetă deasupra vehiculelor. Treci cu mouse-ul peste un vehicul ca să-i vezi detaliile.",
+    "fleet": "O etichetă deasupra fiecărui vehicul când sunt mai multe, sau când i-ai dat un nume.",
+    "always": "O etichetă deasupra fiecărui vehicul, chiar și dacă este singurul."
+  },
+  "fields": "Eticheta arată",
+  "fieldsHelp": "Etichetele dintr-o flotă se dau la o parte sau se micșorează la nume, în loc să se acopere.",
+  "field": {
+    "name": "Nume",
+    "mode": "Mod",
+    "armed": "Armat",
+    "alt": "Altitudine",
+    "speed": "Viteză",
+    "climb": "Urcare",
+    "battery": "Baterie %",
+    "voltage": "Tensiune",
+    "gps": "GPS",
+    "home": "Până la home",
+    "wp": "Punct de traseu",
+    "link": "Legătură"
+  },
+  "fieldHelp": {
+    "name": "Numele vehiculului, din Nume și culoare din meniul său",
+    "mode": "Mod de zbor",
+    "armed": "Armat sau dezarmat",
+    "alt": "Altitudinea deasupra home",
+    "speed": "Viteza față de sol",
+    "climb": "Rata de urcare sau coborâre",
+    "battery": "Baterie rămasă, chihlimbariu la 30%, roșu la 15%",
+    "voltage": "Tensiunea bateriei",
+    "gps": "Sateliți, sau fără fix",
+    "home": "Distanța până la home",
+    "wp": "Punctul de traseu curent și distanța până la el, într-o misiune",
+    "link": "Calitatea legăturii (pachete primite)"
+  },
+  "armedShort": "ARMAT",
+  "disarmedShort": "DEZARMAT",
+  "noFix": "Fără fix",
+  "sats": "{{n}} sat",
+  "stale": "Legătură veche",
+  "link": "Legătură",
+  "noLink": "Fără legătură"
+}

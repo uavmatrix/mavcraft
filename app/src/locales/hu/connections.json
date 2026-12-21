@@ -1,0 +1,21 @@
+{
+  "ok": "{{count}} rendben",
+  "waiting": "{{count}} vár",
+  "lost": "{{count}} elveszett",
+  "armed": "{{count}} fegyverezve",
+  "disconnectAll": "Összes lecsatlakoztatása",
+  "filter": "Járművek szűrése",
+  "noMatch": "Nincs egyező jármű",
+  "cameras": "Kamerák",
+  "more": "Több",
+  "copyId": "Connect-azonosító másolása",
+  "link": "Kapcsolat",
+  "route": "Útvonal",
+  "sysid": "Rendszer {{sysid}}",
+  "loss": "{{pct}}% elveszett",
+  "rename": "Átnevezés",
+  "renameHint": "Átnevezéshez kattints duplán",
+  "linkCount_one": "{{count}} kapcsolat",
+  "linkCount_other": "{{count}} kapcsolat",
+  "waitingMany": "A kapcsolatok nyitva, járművekre várunk…"
+}

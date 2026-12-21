@@ -1,0 +1,18 @@
+{
+  "addHere": "Legg til waypoint her",
+  "addHereHint": "Til slutt i planen; Skriv sender den",
+  "edit": "Rediger",
+  "editHint": "Åpner raden i oppdragstabellen",
+  "editInPlan": "Rediger i Plan",
+  "altitude": "Høyde",
+  "set": "Sett",
+  "type": "Endre type",
+  "insertBefore": "Sett inn waypoint før",
+  "insertAfter": "Sett inn waypoint etter",
+  "moveEarlier": "Flytt tidligere",
+  "moveLater": "Flytt senere",
+  "flyFromHere": "Flyg oppdraget herfra",
+  "flyFromHereHint": "Setter dette som fartøyets gjeldende punkt",
+  "writeFirst": "Skriv eller Les planen først: fartøyet kan ha en annen",
+  "delete": "Slett"
+}

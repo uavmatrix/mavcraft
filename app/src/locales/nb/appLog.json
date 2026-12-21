@@ -1,0 +1,31 @@
+{
+  "level": "Nivå",
+  "filters": {
+    "all": "Alle",
+    "info": "Info+",
+    "warn": "Advarsler+",
+    "error": "Feil"
+  },
+  "search": "Søk i loggen",
+  "counts": "{{lines}} linjer · {{warnings}} adv. · {{errors}} feil",
+  "countsTip": "I linjene denne visningen holder (nyeste 5000).",
+  "pause": "Pause",
+  "resume": "Fortsett",
+  "pauseTip": "Slutt å legge til nye linjer slik at du kan lese",
+  "resumeTip": "Hent igjen og fortsett å legge til nye linjer",
+  "copy": "Kopier",
+  "copyTip": "Kopier de viste linjene (filter og søk brukt)",
+  "copied": "Kopierte {{count}} loggelinjer",
+  "clearTip": "Tøm denne visningen (loggfilen beholdes)",
+  "noMatch": "Ingen linjer treffer.",
+  "older": "{{count}} eldre treffende linjer er ikke tegnet. Kopier tar dem alle.",
+  "latest": "Hopp til nyeste",
+  "export": "Eksporter",
+  "exportTip": "Lagre til en fil",
+  "exportShown": "Viste linjer ({{count}}) som .txt",
+  "exportFile": "Hele loggfilen",
+  "exported": "Lagret {{path}}",
+  "exportFailed": "Kunne ikke lagre: {{error}}",
+  "exportText": "Viste rader som tekst (.txt)",
+  "exportCsv": "Viste rader som CSV (.csv)"
+}

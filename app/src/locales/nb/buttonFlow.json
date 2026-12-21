@@ -1,0 +1,9 @@
+{
+  "title": "Knapper",
+  "row": "Rad",
+  "column": "Kolonne",
+  "grid": "Rutenett",
+  "cols": "Knappekolonner",
+  "colsN": "{{n}} kolonner",
+  "inGroup": "Knapper i {{name}}"
+}

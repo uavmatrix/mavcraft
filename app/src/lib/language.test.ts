@@ -25,8 +25,19 @@ describe("matchLanguage", () => {
     expect(matchLanguage("tr-TR")).toBe("tr");
     expect(matchLanguage("en-US")).toBe("en");
   });
+  it("maps every Norwegian tag to Bokmål", () => {
+    expect(matchLanguage("nb-NO")).toBe("nb");
+    expect(matchLanguage("no")).toBe("nb");
+    expect(matchLanguage("nn-NO")).toBe("nb");
+  });
+  it("matches the newer languages", () => {
+    expect(matchLanguage("ar-SA")).toBe("ar");
+    expect(matchLanguage("ro-RO")).toBe("ro");
+    expect(matchLanguage("hu-HU")).toBe("hu");
+    expect(matchLanguage("el-GR")).toBe("el");
+  });
   it("returns null for unsupported languages", () => {
-    expect(matchLanguage("ar-SA")).toBeNull();
+    expect(matchLanguage("sw-KE")).toBeNull();
     expect(matchLanguage("la")).toBeNull();
     expect(matchLanguage("")).toBeNull();
     expect(matchLanguage(undefined)).toBeNull();
@@ -43,19 +54,20 @@ describe("initialLanguage", () => {
     expect(initialLanguage("xx", ["zh-TW"])).toBe("zh-Hant");
   });
   it("picks the first system language with a locale", () => {
-    expect(initialLanguage(null, ["ar-SA", "zh-CN", "en-US"])).toBe("zh-Hans");
+    expect(initialLanguage(null, ["sw-KE", "zh-CN", "en-US"])).toBe("zh-Hans");
     expect(initialLanguage(null, ["la-VA", "pt-BR", "en-GB"])).toBe("pt");
-    expect(initialLanguage(null, ["ar-SA", "en-GB"])).toBe("en");
+    expect(initialLanguage(null, ["sw-KE", "en-GB"])).toBe("en");
   });
   it("falls back to English", () => {
     expect(initialLanguage(null, [])).toBe("en");
     expect(initialLanguage(undefined, undefined)).toBe("en");
-    expect(initialLanguage(null, ["ar-SA"])).toBe("en");
+    expect(initialLanguage(null, ["sw-KE"])).toBe("en");
   });
   it("recognises every listed code", () => {
     expect(isLangCode("ru")).toBe(true);
     expect(isLangCode("fil")).toBe(true);
-    expect(isLangCode("ar")).toBe(false);
+    expect(isLangCode("nb")).toBe(true);
+    expect(isLangCode("sw")).toBe(false);
   });
 });
 

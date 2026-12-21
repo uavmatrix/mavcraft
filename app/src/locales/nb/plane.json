@@ -1,0 +1,133 @@
+{
+  "written": "{{n}} parametere skrevet",
+  "vtol": {
+    "ask": "Tar dette flyet av og lander vertikalt med løftemotorer (en QuadPlane, en tiltrotor eller en halesitter)?",
+    "yes": "Ja, det tar av vertikalt",
+    "yesConfirm": "Klikk igjen for å slå på VTOL (Q_ENABLE = 1)",
+    "no": "Nei? Ingenting å endre: trykk Neste.",
+    "after": "Ja setter Q_ENABLE til 1. VTOL-innstillingene (ramme, løftemotorer, sløyfefrekvens) vises etter at autopiloten har startet på nytt; veiviseren legger så til QuadPlane-stegene.",
+    "enabled": "VTOL slått på. Start autopiloten på nytt for å sette opp løftemotorene.",
+    "on": "VTOL er på (Q_ENABLE = 1). Sett løftemotorrammen på Ramme-siden.",
+    "toFrame": "Åpne Ramme",
+    "noParam": "Denne fly-firmwaren ble bygget uten QuadPlane-støtte.",
+    "off": "Ikke en VTOL? Slå av VTOL",
+    "offConfirm": "Klikk igjen for å slå av VTOL (Q_ENABLE = 0)",
+    "disabled": "VTOL slått av. Start autopiloten på nytt for å fly som et vanlig fly.",
+    "offAfter": "Å slå av VTOL setter Q_ENABLE til 0. Etter omstart forsvinner løftemotorinnstillingene og QuadPlane-sidene, og flyet flyr som et vanlig fastvinget fly."
+  },
+  "frame": {
+    "vtolOn": "VTOL er på for dette flyet (Q_ENABLE = 1). Rammeklassen og -typen nedenfor gjelder bare VTOL-løftemotorene, ikke selve flyet.",
+    "vtolOffHint": "Et vanlig fastvinget fly uten løftemotorer trenger VTOL av.",
+    "fixedWing": "Et fastvinget fly har ingen motorramme å velge. Sett opp roerflatene og trottelmotoren under Servoutganger.",
+    "toServos": "Åpne Servoutganger",
+    "toVtol": "Har løftemotorer? Åpne VTOL",
+    "liftClass": "Løftemotorrammeklasse",
+    "liftType": "Løftemotorrammetype"
+  },
+  "loop": {
+    "lead": "Hvor ofte autopiloten kjører kontrollsløyfen. ArduPlane vil ikke arme en QuadPlane under 100 Hz, og setter selv 300 Hz når VTOL slås på.",
+    "param": "Hovedsløyfefrekvens",
+    "tooLow": "{{rate}} Hz er under 100 Hz: fartøyet vil ikke armes (\"quadplane needs SCHED_LOOP_RATE >= 100\").",
+    "set": "Sett {{rate}} Hz",
+    "sizes": "De fleste QuadPlaner trenger ikke mer enn 300 Hz. Svært små (under 1 kg) kan ha nytte av 400 Hz; tyngre gir bare større logger. Start på nytt etter en endring."
+  },
+  "hover": {
+    "lead": "Den første avgangen til en ustemt QuadPlane er det mest risikable øyeblikket i dens liv. Disse verdiene holder den første svevingen mild.",
+    "mixMan": "Manuell gassmiks",
+    "mixManHelp": "Q_A_THR_MIX_MAN. 0.1 for de første flyvningene.",
+    "thstHover": "Svevegass",
+    "thstHoverHelp": "Q_M_THST_HOVER. 0.25 eller lavere enn forventet svevegass; lav er trygt. Den læres i flyging senere.",
+    "use": "Bruk verdier for første flyging ({{values}})",
+    "alreadySet": "Verdier for første flyging er satt",
+    "before": "Før flyging",
+    "prep": {
+      "1": "Sjekk motorrekkefølge og retning på motortestsiden, og at riktig ramme er satt.",
+      "2": "Sjekk at motorene går rent på Q_M_SPIN_ARM og gir litt skyvkraft på Q_M_SPIN_MIN.",
+      "3": "Kalibrer radioen og sett opp en arme/avarme-bryter, og test den.",
+      "4": "Velg en rolig dag. Hold tilskuere og deg selv på trygg avstand."
+    },
+    "flight": "Første sveving, i QSTABILIZE",
+    "steps": {
+      "1": "Bytt til QSTABILIZE. Ikke ta av i QHOVER før høydeholdet er prøvd i flyging.",
+      "2": "Væp, og avvæp med en gang for å sjekke at avvæpningen fungerer.",
+      "3": "Væp igjen og øk gassen sakte, og følg med på oscillasjon.",
+      "4": "Så snart den løfter seg, sett den forsiktig ned igjen og avvæp.",
+      "5": "Hvis den så stabil ut, ta av igjen og sveve ca. 1 m opp.",
+      "6": "Gi små (ca. 5°) rull- og stampkommandoer.",
+      "7": "Land med en gang hvis den oscillerer. Senk rate-forsterkningene (Q_A_RAT_*) før du prøver igjen."
+    },
+    "source": "Fra ArduPilots QuadPlane-justeringsprosess (ardupilot.org, Plane › QuadPlane VTOL tuning)."
+  },
+  "qwik": {
+    "lead": "Quicktune øker VTOL-rate-forsterkningene i flyging inntil den ser en oscillasjon, og trekker dem så tilbake. Den kjører bare i QHOVER, QLOITER og GUIDED.",
+    "enable": "Slå på Quicktune",
+    "axes": "Akser å justere",
+    "axis": {
+      "roll": "Rull",
+      "pitch": "Stamp",
+      "yaw": "Gir"
+    },
+    "switch": "Quicktune-bryter:",
+    "threePos": "(3 posisjoner: lav stopper og tilbakestiller, midt justerer, høy lagrer)",
+    "twoPos": "(2 posisjoner: høy justerer, lav stopper og tilbakestiller; bare autolagringstiden lagrer)",
+    "switchKind": "Brytertype (QWIK_OPTIONS):",
+    "kind3": "3-posisjon",
+    "kind2": "2-posisjon",
+    "noAutoSave": "En 2-posisjonsbryter kan ikke lagre justeringen: sett Autolagring under, ellers går forsterkningene tilbake når du slår lav eller lander.",
+    "noSwitch": "Ingen RC-bryter starter Quicktune ennå (RCx_OPTION 181). Velg en ledig 3-posisjonsbryterkanal (en 2-posisjonsbryter fungerer også når du har satt brytertypen og en autolagringstid):",
+    "pick": "Kanal…",
+    "channel": "RC{{n}} (nå: {{now}})",
+    "useChannel": "Bruk for Quicktune",
+    "autoSave": "Autolagre etter",
+    "autoSaveHelp": "Lagrer justeringen dette antall sekunder etter at den er ferdig. 0 = lagre med bryterens høye posisjon.",
+    "flight": "Justeringsflyging",
+    "steps": {
+      "1": "Velg en rolig dag og et åpent område med god GPS. Følg med på meldingene: justeringen rapporterer der.",
+      "2": "Sett Quicktune-bryteren lav, væp og ta av i QLOITER. Stig til ca. 3 m.",
+      "3": "Flytt bryteren for å justere. Å bevege spakene pauser justeringen; den fortsetter noen sekunder etter at de er midtstilt.",
+      "4": "Hvis den oscillerer kraftig, sett bryteren lav for å stoppe og gå tilbake til de gamle forsterkningene. Den stopper også selv hvis den vipper mer enn QWIK_ANGLE_MAX.",
+      "5": "Når den sier at den er ferdig, sett bryteren høy for å lagre (eller vent på autolagringen).",
+      "6": "Land og avvæp."
+    },
+    "source": "Fra ArduPilots VTOL Quicktune-side (ardupilot.org, Plane › Quicktune)."
+  },
+  "rtl": {
+    "lead": "Ved retur (RTL) stiger eller synker flyet til denne høyden over hjem og flyr tilbake. Sett den over trær, master og åser rundt plassen.",
+    "alt": "Returhøyde",
+    "altHelp": "Over hjem. -1 beholder høyden den har. Samlepunkter bruker sin egen høyde.",
+    "vtol": "QuadPlane-retur",
+    "qMode": "VTOL-landing ved retur",
+    "qModeHelp": "Q_RTL_MODE",
+    "qModes": {
+      "0": "Av: kretse over hjem som et fly",
+      "1": "Bytt til QRTL nær hjem",
+      "2": "VTOL-innflyging",
+      "3": "Alltid QRTL i stedet for RTL"
+    },
+    "qAlt": "QRTL-høyde",
+    "qAltHelp": "Høyden QRTL flyr mot først (Q_RTL_ALT)."
+  },
+  "servos": {
+    "lead": "Før du gir servoene strøm for første gang: sjekk at ingen motor står på to utganger, og begrens roerflatene, slik at feil trim eller retning ikke kan kjøre en servo mot endestoppet. Sett trim og retninger etterpå.",
+    "duplicate": "{{fn}} står på mer enn én utgang: {{outs}}. Hver motor trenger sin egen utgang.",
+    "travelLead": "Roerflatenes utslag ({{n}} utganger):",
+    "safe": "Begrens til {{min}}–{{max}} µs, trim {{trim}}",
+    "safeDone": "Begrenset til 1400–1600 µs",
+    "default": "Fullt utslag {{min}}–{{max}} µs, trim {{trim}}",
+    "defaultDone": "Ved fullt utslag 1100–1900 µs",
+    "confirm": "Klikk igjen for å skrive {{n}} verdier",
+    "vtolTitle": "VTOL-utganger",
+    "bothOn": "Halesitter (Q_TAILSIT_ENABLE) og tiltrotorer (Q_TILT_ENABLE) er begge på. ArduPlane stopper ved oppstart med \"set TAILSIT_ENABLE 0 or TILT_ENABLE 0\". Behold én:",
+    "keepTilt": "Det er en tiltrotor",
+    "keepTailsitter": "Det er en halesitter",
+    "singleDual": "En Single/Dual-ramme (Q_FRAME_CLASS 10) er enten en halesitter eller en bikopter-tiltrotor (Q_TILT_TYPE 3). Hva er det?",
+    "tailsitter": "Halesitter",
+    "bicopter": "Bikopter-tiltrotor",
+    "bicopterReadAgain": "Tiltrotorer er på, men Q_TILT_TYPE er ikke lest ennå. Velg Bikopter igjen for å sette den til 3 før du starter på nytt, ellers slås halesitteren også på ved oppstart.",
+    "tiltOff": "{{outs}} driver en tiltservo, men tiltrotorer er av (Q_TILT_ENABLE 0).",
+    "tiltOn": "Slå på tiltrotorer",
+    "mask": "Motorer som tilter (Q_TILT_MASK):",
+    "maskEmpty": "Tiltrotorer er på, men ingen motor er merket som tiltende (Q_TILT_MASK 0). Kryss av motorene som tilter:",
+    "motor": "Motor {{n}}"
+  }
+}

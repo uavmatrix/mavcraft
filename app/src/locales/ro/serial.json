@@ -1,0 +1,38 @@
+{
+  "lead": "Ce vorbește fiecare port serial al controlerului de zbor: radiouri de telemetrie și computere de bord (MAVLink), GPS, receptoare RC, telemetrie ESC și altele. Modificările se aplică după o repornire.",
+  "board": "Placă",
+  "unknownBoard": "necunoscută",
+  "thisLink": "Această legătură:",
+  "finding": "se caută portul…",
+  "notFound": "portul nu este cunoscut",
+  "found": {
+    "probe": "verificat cu vehiculul",
+    "usb": "conexiune USB",
+    "unknown": "nu s-a putut stabili"
+  },
+  "checkAgain": "Verifică din nou",
+  "unknownHelp": "MavCraft nu a putut stabili prin ce port trece această legătură (un port poate ignora cererile de rată a fluxului). Fiecare port MAVLink este tratat ca și cum ar putea-o transporta: verifică înainte să schimbi unul.",
+  "note": {
+    "rcinTwice": "Mai multe porturi sunt setate pe RCIN. ArduPilot citește receptorul RC de pe un singur port.",
+    "usbNotMavlink": "SERIAL0 (de obicei USB) nu este setat pe MAVLink, deci o stație la sol nu se poate conecta prin USB.",
+    "noMavlink": "Niciun port nu este setat pe MAVLink: nicio stație la sol nu se poate conecta după o repornire."
+  },
+  "rebootPending": "Repornește ca să aplici modificările pe {{ports}}.",
+  "rebootConfirm": "Repornești acum controlerul de zbor? Legătura se întrerupe câteva secunde.",
+  "reboot": "Repornește",
+  "port": "Port",
+  "connector": "Conector",
+  "protocol": "Protocol",
+  "baud": "Baud",
+  "options": "Opțiuni",
+  "noOptions": "Niciuna",
+  "pendingOne": "Modificat: se aplică după o repornire",
+  "channelHelp": "Canal MAVLink: ratele lui de flux sunt parametrii SRn (4.7: MAVn+1)",
+  "autoBaud": "Acest protocol detectează singur rata baud; setarea nu este folosită.",
+  "thisLinkChip": "Această legătură",
+  "lockedHelp": "MavCraft este conectat prin acest port. Deblochează ca să-l modifici.",
+  "unlockedHelp": "Deblocat: o modificare poate tăia această legătură după repornire. Apasă ca să blochezi din nou.",
+  "maybeChip": "Poate fi această legătură",
+  "maybeHelp": "MavCraft nu a putut stabili prin ce port este conectat și acest port vorbește MAVLink.",
+  "footer": "Numele conectorilor provin din definiția plăcii ArduPilot pentru această placă. Plăcile de la alți producători pot avea pe carcasă alte nume."
+}

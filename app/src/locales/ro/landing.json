@@ -1,0 +1,65 @@
+{
+  "button": "Aterizare",
+  "buttonTitle": "Adaugă un tipar de aterizare pentru avion sau VTOL: coborâre în plutire, aliniere, aterizare",
+  "planesOnly": "Tiparele de aterizare sunt pentru avioane și VTOL",
+  "kind": {
+    "fixedwing": "Cu aripă fixă",
+    "vtol": "VTOL"
+  },
+  "kindHelp": {
+    "fixedwing": "Planează pe finală și aterizează pe pistă",
+    "vtol": "Zboară finala, trece în plutire deasupra punctului și aterizează vertical"
+  },
+  "vtolUnknown": "Se așteaptă parametrii avionului ca să se știe dacă este VTOL, deci se oferă doar o aterizare cu aripă fixă.",
+  "needsVtol": "Are nevoie de un avion VTOL",
+  "close": "Închide tiparul de aterizare",
+  "vehicle": "Vehicul",
+  "approachAlt": "Altitudine apropiere",
+  "landAlt": "Altitudine atingere",
+  "final": "Lungime finală",
+  "finalVtol": "Lungime apropiere",
+  "slope": "Pantă de planare",
+  "heading": "Cursul finalei",
+  "reverse": "Aterizează în sens invers",
+  "radius": "Raza de plutire",
+  "loiter": "Coboară în plutire până la altitudinea de apropiere",
+  "loiterHelp": "Coboară în cerc la punctul de plutire și lasă-l aliniat cu finala. Oprit: zboară direct la începutul finalei.",
+  "cw": "În sensul acelor de ceasornic",
+  "ccw": "În sens trigonometric",
+  "stopCamera": "Oprește camera înainte de aterizare",
+  "stopCameraHelp": "Adaugă o oprire pentru fiecare comandă de cameră pe care o pornește misiunea (declanșare la distanță, fotografii, video).",
+  "stats": {
+    "slope": "Planare",
+    "descent": "Coborâre",
+    "vertical": "verticală",
+    "course": "Curs",
+    "final": "Finală",
+    "loiterDist": "Până la plutire"
+  },
+  "warn": {
+    "steep": "Mai abruptă de 8°: majoritatea avioanelor nu pot ține asta fără să câștige viteză. Fă finala mai lungă sau apropierea mai joasă.",
+    "shallow": "Mai lină de 2°: o finală lungă și joasă peste orice se află înaintea pistei.",
+    "shortVtol": "O apropiere scurtă: avionul poate trece de punct înainte să fi încetinit până la plutire.",
+    "lowLoiter": "Altitudinea de apropiere este joasă pentru a face cercuri."
+  },
+  "px4Slope": "PX4 zboară propria pantă de planare până la punctul de atingere (FW_LND_ANG); finala stabilește direcția din care vine.",
+  "rtlOff": "ArduPlane nu se armează cu această aterizare cât timp RTL_AUTOLAND este 0. Îl setezi la 2, ca Revenirea să zboare această aterizare?",
+  "rtlOffPx4": "Revenirea merge acasă (RTL_TYPE este 0). Folosești aterizarea misiunii pentru Revenire în schimb?",
+  "rtlUse": "Setează",
+  "rtlSet": "Revenirea va zbura acum aterizarea misiunii",
+  "insert": "Inserează aterizarea",
+  "update": "Actualizează aterizarea",
+  "done": "Gata",
+  "inserted": "Tipar de aterizare adăugat ({{count}} elemente)",
+  "insertedReplacing": "Tipar de aterizare adăugat în locul Revenirii de la final ({{count}} elemente)",
+  "updated": "Tipar de aterizare actualizat ({{count}} elemente)",
+  "mapHelp": "Trage romburile ca să muți punctul de atingere, iar cercul ca să învârți apropierea în jurul lui.",
+  "map": {
+    "touchdown": "Atingere: trage ca să muți aterizarea",
+    "loiter": "Plutire: trage ca să schimbi apropierea",
+    "vtol": "VTOL"
+  },
+  "rtlNote": "ArduPlane se armează cu o secvență de aterizare doar când RTL_AUTOLAND este setat (1 sau 2).",
+  "cwShort": "CW",
+  "ccwShort": "CCW"
+}

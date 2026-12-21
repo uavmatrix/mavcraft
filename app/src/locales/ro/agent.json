@@ -1,0 +1,13 @@
+{
+  "maxAlt": "Cea mai mare altitudine deasupra punctului de start",
+  "maxRadius": "Cel mai departe de punctul de start",
+  "maxSpeed": "Cea mai mare viteză",
+  "minBattery": "Bateria cea mai scăzută",
+  "minBatteryHelp": "Nicio mișcare nouă sub acest prag, iar o misiune sub el se întoarce acasă.",
+  "maxTilt": "Cea mai mare înclinare (multicoptere)",
+  "maxJob": "Cea mai lungă misiune",
+  "copied": "Copiat",
+  "copyFailed": "Nu s-a putut copia",
+  "limitsTitle": "Limite pentru pluginurile care zboară",
+  "limitsNote": "Fiecare plugin care zboară, inclusiv Agent MCP, rămâne în aceste limite: poarta de comenzi și supervizorul {{appName}} le impun. Permite fiecare dronă pe pagina pluginului, la Acces de zbor."
+}

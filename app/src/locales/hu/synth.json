@@ -1,0 +1,39 @@
+{
+  "title": "Szintetikus látás",
+  "help": "Az Ön által használt térkép, terepre ráhúzva és a járműről nézve. A terepet és épületeket a fenti 3D-nézet beállításai adják, mindig valódi magasságban. A Google 3D-csempéket itt nem használjuk (minden betöltés számlázott munkamenet).",
+  "behindHud": "Terep a HUD mögött",
+  "behindHudHelp": "Ahol a HUD alatt nincs videó, ott a terep látszik előre, sima ég és föld helyett. A HUD horizontjához és dőlésskálájához igazodik.",
+  "camera": "Terepkamera",
+  "cameraHelp": "A terep kameranézete, videofolyamként megjelenítve: a főpanelen, csempeként vagy saját ablakban. Az alábbi látószög és dőlés erre is vonatkozik.",
+  "show": "Terepnézet megjelenítése",
+  "shown": "Megjelenítve",
+  "name": "Terepnézet (szintetikus)",
+  "kind": "szintetikus",
+  "tag": "Szintetikus",
+  "waiting": "Várakozás a jármű pozíciójára…",
+  "settings": "Szintetikus látás beállításai…",
+  "fov": "Látószög",
+  "fovHelp": "A HUD-hoz igazít: a terep a HUD dőlésskáláján marad. Egyedi: a kamera vízszintes látószöge.",
+  "matchHud": "HUD-hoz igazítás",
+  "custom": "Egyedi",
+  "tiltFrom": "Kamera dőlése",
+  "tiltSource": {
+    "fixed": "Rögzített",
+    "servo": "Szervokimenet",
+    "gimbal": "Gimbal"
+  },
+  "tiltHelp": {
+    "fixed": "Az orrhoz képest egy beállított szöggel dől (negatív lefelé néz), mint egy rögzített FPV-kamera.",
+    "servo": "A dőlést a kamera dőlését hajtó szervokimenetről olvassa, két kalibrációs ponttal.",
+    "gimbal": "A gimbal jelentett dőlését és elfordulását követi, stabilizált kameraként vízszintesen tartva."
+  },
+  "tilt": "Dőlés",
+  "servo": "Szervokimenet",
+  "servoNow": "most {{pwm}} µs → {{tilt}}°",
+  "servoNone": "nincs jel",
+  "low": "Alsó végpont: PWM és dőlés",
+  "high": "Felső végpont: PWM és dőlés",
+  "servoFallback": "Ha az adott kimenetről nincs jel, a kamera egyenesen előre néz.",
+  "mission": "Missziós útvonal",
+  "traffic": "Más járművek és forgalom"
+}

@@ -1,0 +1,13 @@
+{
+  "maxAlt": "Legmagasabb magasság otthon felett",
+  "maxRadius": "Legtávolabbi távolság otthontól",
+  "maxSpeed": "Legnagyobb sebesség",
+  "minBattery": "Legalacsonyabb akkumulátor",
+  "minBatteryHelp": "Ez alatt nincs új mozgás, az ez alatti feladat pedig hazatér.",
+  "maxTilt": "Legnagyobb dőlés (multikopterek)",
+  "maxJob": "Leghosszabb feladat",
+  "copied": "Másolva",
+  "copyFailed": "Nem sikerült másolni",
+  "limitsTitle": "Korlátok a repülő bővítményekhez",
+  "limitsNote": "Minden repülő bővítmény, beleértve az Agent MCP-t, ezeken a korlátokon belül marad: a {{appName}} parancskapuja és felügyelője érvényesíti őket. Engedélyezd az egyes drónokat a bővítmény oldalán, a Repülési hozzáférés alatt."
+}

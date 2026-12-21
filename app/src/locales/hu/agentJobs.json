@@ -1,0 +1,25 @@
+{
+  "title": "Ágens-feladatok",
+  "chipTitle": "Egy AI-ágens által kért feladatok",
+  "chipWaiting_one": "Ágens: jóváhagyod?",
+  "chipWaiting_other": "Ágens: {{count}} jóváhagyásra vár",
+  "chipRunning_one": "Ágens repül",
+  "chipRunning_other": "Ágens: {{count}} feladat",
+  "chipDone": "Ágens",
+  "needsApproval": "Egy AI-ágens repülést kér: {{what}}. Hagyd jóvá vagy utasítsd el a felső sávban, az Ágens alatt.",
+  "untitled": "Feladat: {{id}}",
+  "approve": "Jóváhagyás",
+  "reject": "Elutasítás",
+  "stop": "Leállítás",
+  "stopAll": "Összes leállítása",
+  "status": {
+    "awaiting_approval": "Várja a jóváhagyásodat",
+    "running": "Fut",
+    "done": "Kész",
+    "failed": "Ellenőrzés állította meg",
+    "aborted": "Leállítva",
+    "overridden": "Átvetted az irányítást",
+    "rejected": "Elutasítva",
+    "expired": "Nem hagyták jóvá időben"
+  }
+}

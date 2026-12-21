@@ -1,0 +1,29 @@
+{
+  "title": "Flytilgang",
+  "help": "Uten tillatelse ser denne utvidelsen hver drone, men kan ikke styre den. Alt den ber om går gjennom {{appName}}s kommandoport og veileder, innenfor grensene satt under App › Utvidelser › Grenser for flygende utvidelser. Du kan ta over når som helst: en modusendring, spakene eller Retur pauser jobben.",
+  "unverified": "Ikke-verifisert utvidelse: den kan bare noen gang fly simulatorer.",
+  "notAgreed": "Du har ikke godtatt at denne utvidelsen flyr dronen. Godta i installasjonsdialogen først.",
+  "off": "Utvidelsen er av: tillatelser trer i kraft når den er på.",
+  "noVehicles": "Ingen droner tilkoblet.",
+  "sim": "Sim",
+  "real": "Ekte",
+  "realRefused": "Utvidelser kan ikke styre ekte droner i denne versjonen.",
+  "simTitle": "En utprøvd simulator: du kan la denne utvidelsen fly den.",
+  "demo": "Demo",
+  "demoRefused": "Demodroner er ikke utprøvde simulatorer, så utvidelser kan ikke fly dem.",
+  "checking": "Sjekker…",
+  "checkingTitle": "Sjekker om denne dronen er en simulator. Utvidelser kan bare fly utprøvde simulatorer.",
+  "levelFor": "Hva denne utvidelsen kan gjøre med {{name}}",
+  "level": {
+    "read": "Nei (kun se)",
+    "supervised": "Spør for hver jobb",
+    "autonomous": "Uten å spørre"
+  },
+  "howLong": "Hvor lenge",
+  "session": "Denne økten",
+  "always": "Alltid",
+  "revoke": "Trekk tilbake",
+  "revokeAll": "Trekk tilbake alle",
+  "flying": "{{plugin}} flyr {{drone}}",
+  "needsApproval": "{{plugin}} ber om å fly: {{what}}. Godkjenn eller avslå den i topplinjen."
+}

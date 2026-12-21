@@ -1,0 +1,97 @@
+{
+  "switchTitle": "Térkép megjelenítése síkban (2D) vagy 3D-ben, domborzattal",
+  "camera": {
+    "free": "Szabad",
+    "follow": "Követés",
+    "chase": "Üldözés",
+    "pilot": "Pilóta",
+    "top": "Felülnézet"
+  },
+  "cameraHelp": {
+    "free": "Mozgassa a kamerát saját maga",
+    "follow": "A járművel együtt mozog, az Ön által beállított szögből",
+    "chase": "A jármű mögött, arra nézve, amerre repül",
+    "pilot": "A járműből, előre nézve",
+    "top": "Egyenesen lefelé a jármű felett"
+  },
+  "cameraTitle": "Kamera",
+  "layers": "Rétegek",
+  "layersTitle": "3D nézet beállításai: domborzat, épületek és kulcsok",
+  "chip": "Domborzat ×{{x}} · Épületek: {{b}}",
+  "buildingsShort": {
+    "none": "nincs",
+    "osm": "OSM",
+    "google": "Google 3D"
+  },
+  "agl": "{{v}} AGL",
+  "tilt": "dőlés {{v}}°",
+  "north": "Nézet északra állítása",
+  "zoomIn": "Nagyítás",
+  "zoomOut": "Kicsinyítés",
+  "dragHint": "Húzza a jelölőket felfelé vagy lefelé a magasság beállításához · Shift-húzás az áthelyezéshez · Kattintás a hozzáadáshoz",
+  "loading": "3D betöltése…",
+  "noWebgl": "A 3D nézethez WebGL kell, amelyet ez a számítógép nem biztosít.",
+  "back2d": "Vissza 2D-be",
+  "problem": {
+    "terrainKey": "A Cesium World Terrain kulcsot igényel: az ingyenes domborzat jelenik meg",
+    "buildingsKey": "Az épületekhez kulcs kell: adja hozzá a Térkép › 3D nézet menüben",
+    "terrainFailed": "A domborzati forrás nem válaszolt: az ingyenes domborzat jelenik meg",
+    "buildingsFailed": "Az épületek nem töltődtek be: ellenőrizze a kulcsot a Térkép › 3D nézet menüben"
+  },
+  "leg": "A(z) {{from}} → {{to}} szakasz {{clear}} távolsággal halad el a(z) {{what}} felett (min. {{min}}).",
+  "what": {
+    "terrain": "talaj",
+    "building": "épületek"
+  },
+  "fix": "WP {{seq}} emelése {{z}} magasságra",
+  "more": "+{{count}} további",
+  "clearBadge": "{{v}} szabad",
+  "clearBadgeTitle": "Ez a szakasz a minimális távolságnál közelebb halad a talajhoz vagy az épületekhez",
+  "usageWarn": "Google 3D: {{used}} / {{limit}} munkamenet ebben a hónapban",
+  "section": "3D nézet",
+  "sectionHelp": "Alapból ingyenes: a térkép az alkalmazás által már használt magassági adatok fölé kerül. Az épületekhez saját kulcs kell.",
+  "terrain": "Domborzat (talaj alakja)",
+  "terrainName": {
+    "aws": "AWS Terrain Tiles",
+    "cesium": "Cesium World Terrain"
+  },
+  "terrainNote": {
+    "aws": "Ingyenes · alapértelmezett · gyorsítótárazott, offline is működik",
+    "cesium": "Cesium ion tokent igényel"
+  },
+  "exaggeration": "Túlzás",
+  "exaggerationHelp": "A dombokat magasabban rajzolja, hogy a talaj jobban látszódjon. A számokban szereplő magasságok valósak maradnak.",
+  "buildings": "Épületek és 3D felület",
+  "buildingsName": {
+    "none": "Nincs",
+    "osm": "OSM épületek",
+    "google": "Google Photorealistic 3D"
+  },
+  "buildingsNote": {
+    "none": "Lapos térkép a domborzaton",
+    "osm": "Szürke dobozok, világszerte · Cesium ion token",
+    "google": "Textúrázott város- és domborzathálót · saját Google Maps kulcs · csak 3D térkép, nem a HUD mögött"
+  },
+  "freeTier": "Ingyenes csomag",
+  "paidByYou": "Ön fizeti",
+  "keys": "Az Ön kulcsai",
+  "cesiumKey": "Cesium ion token",
+  "googleKey": "Google Maps Platform kulcs",
+  "cesiumHelp": "A Cesium közösségi csomagja ingyenes személyes és nem kereskedelmi használatra. Cégeknek a Cesium kereskedelmi csomagja kell.",
+  "googleHelp": "A Google a saját fiókjára számláz. Kapcsolja be a Map Tiles API-t a kulcshoz. Egy térképes munkamenet legfeljebb 3 óráig tart. A Google-csempék csak streamelve jelennek meg, offline használatra soha nem mentődnek.",
+  "paste": "Kulcs beillesztése",
+  "test": "Tesztelés",
+  "save": "Mentés",
+  "remove": "Eltávolítás",
+  "result": {
+    "ok": "működik",
+    "bad": "elutasítva",
+    "offline": "nincs válasz"
+  },
+  "keychain": "A kulcsok ennek a számítógépnek a kulcstartójában maradnak, és csak a Cesiumhoz vagy a Google-hoz kerülnek, soha az UAVmatrixhoz.",
+  "session": "Ennek a számítógépnek nincs kulcstartója: a kulcs az alkalmazás bezárásáig marad meg.",
+  "usage": "Ebben a hónapban (ezen a számítógépen)",
+  "usageLine": "{{google}} Google-munkamenet · {{ion}} Cesium ion betöltés",
+  "limit": "Havi Google-munkamenet-keretem",
+  "warn": "Figyelmeztessen, ha a keret 80 %-át meghaladom"
+}

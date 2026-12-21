@@ -1,0 +1,15 @@
+{
+  "undo": "Angre",
+  "redo": "Gjør om",
+  "found": "Ulagret plan fra forrige økt",
+  "items": "Oppdragspunkter: {{n}}",
+  "zones": "Gjerdesoner: {{n}}",
+  "rally": "Samlepunkter: {{n}}",
+  "savedAt": "lagret {{when}}",
+  "restore": "Gjenopprett",
+  "discard": "Forkast",
+  "later": "Bestem senere",
+  "startToast": "En ulagret plan fra forrige økt ble beholdt. Åpne Plan for å gjenopprette den.",
+  "keyUndo": "Angre en Plan-endring",
+  "keyRedo": "Gjør om en Plan-endring"
+}

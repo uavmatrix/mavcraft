@@ -1,0 +1,58 @@
+{
+  "button": "Către flotă",
+  "buttonTitle": "Trimite acest plan mai multor vehicule, fiecare pe propria rută",
+  "needTwo": "Are nevoie de două sau mai multe vehicule în flotă",
+  "title": "Trimite către flotă",
+  "help": "Fiecare vehicul primește propria copie a acestui plan: unul lângă altul, cu un spațiu între rute, sau propria parte din punctele de traseu (benzi de cartografiere). Fiecare poate zbura mai sus decât cel dinainte, iar pornesc unul după altul. Rutele sunt verificate între ele în timp înainte de a fi trimis ceva.",
+  "vehicles": "Vehicule",
+  "include": "Trimite acestui vehicul",
+  "leaveOut": "Lasă acest vehicul afară",
+  "pattern": {
+    "offset": "Unul lângă altul",
+    "split": "Benzi împărțite"
+  },
+  "patternHelp": {
+    "offset": "Fiecare vehicul zboară tot planul, mutat lateral față de următorul",
+    "split": "Punctele de traseu sunt împărțite: fiecare vehicul zboară propria serie de benzi"
+  },
+  "side": "Spațiu între rute",
+  "spread": "Rutele merg",
+  "spreadOpt": {
+    "centre": "În jurul planului",
+    "right": "Spre dreapta",
+    "left": "Spre stânga"
+  },
+  "altStep": "Pas de altitudine",
+  "gap": "Decalaj de pornire",
+  "minSep": "Păstrează distanța",
+  "pickVehicles": "Alege vehiculele care primesc acest plan.",
+  "closest": "Cel mai apropiat: {{dist}} între {{a}} și {{b}}, {{time}} după pornire",
+  "tooClose": "{{a}} și {{b}} ajung la mai puțin de {{dist}} unul de altul la {{time}} după pornire (păstrează distanța {{min}}). Mărește spațiul, adaugă un pas de altitudine sau un decalaj de pornire.",
+  "mapTooClose": "{{a}} și {{b}}: {{dist}}",
+  "trailHint": "Rutele mai apropiate decât distanța de păstrat rămân libere doar prin pasul de altitudine sau decalajul de pornire.",
+  "upload": "Încarcă pe {{count}} vehicule",
+  "uploadAnyway": "Încarcă oricum pe {{count}} vehicule",
+  "armedHint": "Dezarmează mai întâi vehiculele: un plan de flotă se trimite doar la sol.",
+  "changed": "Planul s-a schimbat după ce a fost trimis. Încarcă din nou înainte de pornire.",
+  "slideStart": "Glisează ca să pornești {{count}} vehicule",
+  "releaseStart": "Eliberează ca să pornești",
+  "stopAll": "Oprește tot",
+  "offsetNote": "Vehiculele sunt asociate rutelor de la stânga la dreapta, așa cum stau, ca nimeni să nu se intersecteze la pornire. Fiecare decolează de unde se află.",
+  "splitNote": "Fiecare vehicul primește decolarea și setările dinaintea punctelor de traseu, propria serie de benzi și rândurile de după ele (revenire sau aterizare).",
+  "check": {
+    "unsupported": "Tip de vehicul necunoscut: nu primește nimic",
+    "noMission": "Acest vehicul nu poate zbura misiuni",
+    "linkLost": "Legătură pierdută",
+    "linkStale": "Legătura este lentă",
+    "noGps": "Încă nu există fix GPS",
+    "lowBattery": "Baterie {{pct}} %",
+    "inMission": "Zboară acum o misiune: aceasta o înlocuiește",
+    "groundTakeoff": "Planul are o decolare; acest vehicul conduce",
+    "needsVtol": "Planul are elemente VTOL; acest vehicul nu este VTOL",
+    "planeNoTakeoff": "Un avion are nevoie de un element de decolare în plan",
+    "outsideFence": "Rândul {{n}} este în afara gardului",
+    "noPosition": "Încă nu există poziție"
+  },
+  "partial": "Nu toate vehiculele au primit misiunea, iar decalajele de pornire și verificarea distanței se bazează pe toate. Încarcă din nou sau lasă afară cele care au eșuat și încarcă planul nou.",
+  "speedNote": "Fiecare misiune primește o schimbare de viteză la viteza planului după decolare, ca vehiculele să zboare la sincronizarea verificată aici."
+}

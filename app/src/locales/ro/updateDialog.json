@@ -1,0 +1,15 @@
+{
+  "title": "Versiune nouă disponibilă",
+  "body": "{{appName}} {{version}} este disponibil. Tu ai {{current}}.",
+  "hint": "Poți actualiza {{appName}} din setările aplicației.",
+  "dontShow": "Nu mai arăta",
+  "open": "Deschide setările aplicației",
+  "close": "Închide",
+  "updateNow": "Actualizează acum",
+  "downloading": "Se descarcă…",
+  "downloadingPct": "Se descarcă… {{pct}}%",
+  "installing": "Se instalează, {{appName}} repornește…",
+  "armed": "Nu cât timp vehiculul este armat. Dezarmează-l mai întâi sau actualizează după aterizare.",
+  "download": "Descarcă",
+  "mobileHint": "Se descarcă în browserul tău. Deschide fișierul ca să instalezi peste această versiune; setările rămân."
+}

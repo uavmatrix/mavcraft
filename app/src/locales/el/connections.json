@@ -1,0 +1,21 @@
+{
+  "ok": "{{count}} OK",
+  "waiting": "{{count}} σε αναμονή",
+  "lost": "{{count}} χαμένα",
+  "armed": "{{count}} οπλισμένα",
+  "disconnectAll": "Αποσύνδεση όλων",
+  "filter": "Φιλτράρισμα οχημάτων",
+  "noMatch": "Κανένα όχημα δεν ταιριάζει",
+  "cameras": "Κάμερες",
+  "more": "Περισσότερα",
+  "copyId": "Αντιγραφή Connect ID",
+  "link": "Σύνδεση",
+  "route": "Διαδρομή",
+  "sysid": "Σύστημα {{sysid}}",
+  "loss": "{{pct}}% απώλεια",
+  "rename": "Μετονομασία",
+  "renameHint": "Διπλό κλικ για μετονομασία",
+  "linkCount_one": "{{count}} σύνδεση",
+  "linkCount_other": "{{count}} συνδέσεις",
+  "waitingMany": "Συνδέσεις ανοιχτές, αναμονή για οχήματα…"
+}

@@ -1,0 +1,19 @@
+{
+  "title": "Diagnostikk",
+  "help": "Noe fungerer ikke? Last ned en diagnostikkfil og send den til support. Den inneholder applogg, krasjrapporter, system- og tilkoblingsdetaljer, og innstillingene dine med nøkler, tokener og passord fjernet. Ingenting sendes noe sted: du velger hvor den lagres og hvem som får den.",
+  "download": "Last ned diagnostikk…",
+  "saving": "Lagrer…",
+  "saved": "Diagnostikk lagret: {{path}}",
+  "includeFlight": "Ta med den nyeste flyloggen (tlog)",
+  "crashHelp": "En krasjrapport ble lagret. Last ned diagnostikk og send filen til support, slik at vi kan fikse det.",
+  "verbose": "Detaljert logging",
+  "verboseHelp": "Logger mye mer detalj. Slå den på, få problemet til å skje igjen, og last ned diagnostikk. Forblir på etter en omstart.",
+  "forced": "Satt av RUST_LOG mens appen kjører.",
+  "appLog": "Applogg",
+  "counts": "Siden start: {{warnings}} advarsel(er), {{errors}} feil",
+  "showLog": "Vis",
+  "hideLog": "Skjul",
+  "onlyProblems": "Bare advarsler og feil",
+  "empty": "Ingenting logget ennå.",
+  "popOut": "Åpne den direkte applogg i eget vindu"
+}

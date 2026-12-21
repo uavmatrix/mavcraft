@@ -1,0 +1,19 @@
+{
+  "title": "Diagnostic",
+  "help": "Ceva nu funcționează? Descarcă un fișier de diagnostic și trimite-l echipei de suport. Conține jurnalul aplicației, rapoartele de prăbușire, detaliile sistemului și conexiunii, și setările tale fără chei, token-uri și parole. Nu se trimite nimic nicăieri: tu alegi unde se salvează și cine îl primește.",
+  "download": "Descarcă diagnosticul…",
+  "saving": "Se salvează…",
+  "saved": "Diagnostic salvat: {{path}}",
+  "includeFlight": "Include cel mai nou jurnal de zbor (tlog)",
+  "crashHelp": "A fost salvat un raport de prăbușire. Descarcă diagnosticul și trimite fișierul echipei de suport, ca să-l putem remedia.",
+  "verbose": "Jurnalizare detaliată",
+  "verboseHelp": "Jurnalizează mult mai multe detalii. Pornește-o, reproduce problema, apoi descarcă diagnosticul. Rămâne pornită după o repornire.",
+  "forced": "Setat de RUST_LOG cât timp rulează aplicația.",
+  "appLog": "Jurnalul aplicației",
+  "counts": "De la pornire: {{warnings}} avertisment(e), {{errors}} eroare(i)",
+  "showLog": "Arată",
+  "hideLog": "Ascunde",
+  "onlyProblems": "Doar avertismente și erori",
+  "empty": "Nimic înregistrat încă.",
+  "popOut": "Deschide jurnalul live al aplicației în fereastra lui"
+}

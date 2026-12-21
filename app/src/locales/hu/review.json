@@ -1,0 +1,269 @@
+{
+  "title": "Naplóelemzés",
+  "open": "Napló megnyitása",
+  "close": "Napló bezárása",
+  "loading": "{{name}} megnyitása…",
+  "exported": "{{format}} mentve",
+  "exportTip": "A repülési útvonal mentése Google Earth-höz (KML) vagy térképező eszközökhöz (GPX)",
+  "tabs": {
+    "graph": "Grafikon",
+    "report": "Jelentés",
+    "photos": "Földrajzi címkézés",
+    "params": "Paraméterek"
+  },
+  "empty": {
+    "title": "Repülési napló átnézése",
+    "body": "Nyisson meg egy ArduPilot DataFlash-naplót (.bin), egy PX4 ULog-ot (.ulg) vagy a MavCraft által rögzített telemetriai naplót (.tlog), vagy húzzon egyet az ablakra. Ábrázoljon bármilyen értéket, olvassa el az automatikus jelentést, exportálja az útvonalat KML vagy GPX formátumba, és földrajzilag címkézze a fotóit.",
+    "recent": "Legutóbbi naplók"
+  },
+  "graph": {
+    "empty": "Válasszon grafikont vagy mezőt balra. Húzással nagyítson egy időtartományra, görgessen a nagyításhoz, jobb egérgombbal húzva mozgasson, dupla kattintással a teljes repülést mutatja.",
+    "axisFlip": "Áthelyezés a másik tengelyre",
+    "remove": "Eltávolítás",
+    "clear": "Törlés",
+    "search": "Üzenetek és mezők keresése",
+    "msgTip": "{{count}} minta, {{hz}} Hz",
+    "back": "Vissza",
+    "backTip": "Vissza az előző nagyításhoz (jobb klikk vagy Backspace)",
+    "resetTip": "Teljes repülés, az értékek illesztve (dupla kattintás)",
+    "fitY": "Értékek illesztése",
+    "fitYTip": "Az értéktengelyek újraillesztése az adatokhoz (dupla kattintás egy tengelyen az egyhez)",
+    "help": {
+      "title": "Egér és billentyűk",
+      "drag": "Húzás: nagyítás egy időtartományra",
+      "box": "Shift-húzás: nagyítás egy téglalapra (idő és értékek)",
+      "wheel": "Görgetés: időnagyítás · Shift-görgetés: mozgatás",
+      "values": "Görgetés vagy húzás egy tengelyen, vagy Alt-görgetés: értékek nagyítása vagy mozgatása",
+      "pan": "Jobb- vagy középső gombbal húzva, Ctrl-húzással vagy Space-húzással: mozgatás",
+      "back": "Jobb klikk vagy Backspace: vissza · dupla kattintás: teljes repülés",
+      "keys": "← → mozgatás · + − nagyítás · Home: teljes repülés"
+    }
+  },
+  "presets": {
+    "attitude": "Hozzáállás",
+    "vibration": "Rezgés",
+    "battery": "Akkumulátor",
+    "gps": "GPS",
+    "altitude": "Magasság",
+    "motors": "Motorok",
+    "ekf": "EKF",
+    "compass": "Iránytű"
+  },
+  "timeline": {
+    "armed": "Fegyverezve"
+  },
+  "ev": {
+    "armed": "Fegyverezve",
+    "disarmed": "Lefegyverezve",
+    "error": "{{sub}} hiba (kód: {{code}})",
+    "errorCleared": "{{sub}} törölve",
+    "event": "Esemény {{id}}"
+  },
+  "evId": {
+    "15": "Automatikusan fegyverezve",
+    "17": "Valószínűleg leszállt",
+    "18": "Leszállt",
+    "19": "GPS elveszett",
+    "21": "Fordulás elkezdődött",
+    "22": "Fordulás befejeződött",
+    "25": "Otthon beállítva",
+    "28": "Felszállt",
+    "33": "Automatikus hangolás sikeres",
+    "34": "Automatikus hangolás sikertelen",
+    "37": "Automatikus hangolás erősítései mentve",
+    "41": "Határoló bekapcsolva",
+    "42": "Határoló kikapcsolva",
+    "51": "Ejtőernyő kioldva",
+    "54": "Motorok vészleállítása",
+    "55": "Motorok vészleállítása törölve",
+    "56": "Motor-reteszelés kikapcsolva",
+    "57": "Motor-reteszelés bekapcsolva",
+    "60": "EKF-magasság visszaállítva",
+    "61": "A pilóta megszakította a leszállást",
+    "62": "EKF-irány visszaállítva",
+    "67": "Elsődleges GPS megváltozott"
+  },
+  "subsys": {
+    "1": "Fő",
+    "2": "Rádió",
+    "3": "Iránytű",
+    "4": "Optikai áramlás",
+    "5": "Rádió failsafe",
+    "6": "Akkumulátor failsafe",
+    "7": "GPS failsafe",
+    "8": "Földi állomás failsafe",
+    "9": "Határoló failsafe",
+    "10": "Repülési mód",
+    "11": "GPS",
+    "12": "Ütközésellenőrzés",
+    "13": "Fordulás",
+    "14": "Automatikus hangolás",
+    "15": "Ejtőernyő",
+    "16": "EKF-ellenőrzés",
+    "17": "EKF failsafe",
+    "18": "Barométer",
+    "19": "CPU",
+    "20": "ADS-B failsafe",
+    "21": "Domborzat",
+    "22": "Navigáció",
+    "23": "Domborzat failsafe",
+    "24": "EKF elsődleges",
+    "25": "Tolóerő-vesztés",
+    "26": "Érzékelő failsafe",
+    "27": "Szivárgás failsafe",
+    "28": "Pilótai bemenet",
+    "29": "Rezgés failsafe",
+    "30": "Belső hiba",
+    "31": "Holtszámítás failsafe",
+    "other": "{{n}}. alrendszer"
+  },
+  "errors": {
+    "unknown_format": "Ez nem DataFlash (.bin), ULog (.ulg) vagy telemetriai (.tlog) napló.",
+    "empty": "A naplóban nincsenek olvasható üzenetek.",
+    "io": "A naplót nem lehetett beolvasni.",
+    "none": "Előbb nyisson meg egy naplót.",
+    "stale": "Egy másik ablak naplót nyitott meg, ezért ez be lett zárva."
+  },
+  "status": {
+    "pass": "MEGFELELT",
+    "warn": "FIGYELEM",
+    "fail": "HIBA",
+    "na": "N/A"
+  },
+  "overall": {
+    "pass": "Ebben a repülésben nincs semmi szokatlan.",
+    "warn": "A következő repülés előtt érdemes ránézni.",
+    "fail": "Valami elromlott. Javítsa ki, mielőtt újra repülne.",
+    "na": "A naplóban nincs elég adat az ellenőrzéshez."
+  },
+  "report": {
+    "running": "A napló ellenőrzése…",
+    "show": "Megjelenítés a grafikonon",
+    "showAt": "Megjelenítés ekkor: {{time}}",
+    "note": "Csak azt az időt ellenőrizzük, amikor a jármű fegyverezve volt. Az ellenőrzések az ArduPilot és a PX4 naplóolvasási útmutatóit követik; valószínű problémákra mutatnak, de nem pótolják a grafikonok átnézését."
+  },
+  "stats": {
+    "flightTime": "Fegyverzett idő",
+    "distance": "Távolság",
+    "maxAlt": "Max. magasság",
+    "maxSpeed": "Max. sebesség",
+    "duration": "Napló hossza"
+  },
+  "events": {
+    "title_one": "{{count}} esemény",
+    "title_other": "{{count}} esemény",
+    "none": "Nincsenek események ebben a naplóban."
+  },
+  "check": {
+    "vibration": {
+      "title": "Rezgés",
+      "noData": "A naplóban nincs rezgésadat.",
+      "ok": "A rezgés alacsony maradt, legfeljebb {{peak}} m/s² ({{axis}}), levágás nélkül.",
+      "high": "A rezgés elérte a {{peak}} m/s²-t a(z) {{axis}} tengelyen (30 alatt rendben, 60 felett probléma). {{clips}} gyorsulásmérő-levágás. Ellenőrizze a légcsavarok kiegyensúlyozását és a repülésvezérlő rögzítését.",
+      "clipping": "A gyorsulásmérők {{clips}}-szor levágtak: az erős ütések átléptek a tartományukon, pedig az átlagos rezgés ({{peak}} m/s²) rendben látszik.",
+      "okPx4": "A rezgés alacsony maradt (metrika: {{peak}}), levágás nélkül.",
+      "highPx4": "A rezgésmetrika elérte a {{peak}}-t (a PX4 4,9 felett magasnak tekinti). {{clips}} gyorsulásmérő-levágás. Ellenőrizze a légcsavarok kiegyensúlyozását és a repülésvezérlő rögzítését."
+    },
+    "compass": {
+      "title": "Iránytű-zavar",
+      "noData": "A naplóban nincs iránytűadat.",
+      "ok": "Az iránytű-mező alig változik a gázzal ({{pct}}%).",
+      "interference": "Az iránytű-mező {{pct}}%-kal változik a gázzal (30% alatt rendben). Tápvezetékek vagy motorok zavarják az iránytűt: vigye távolabb, vagy végezzen iránytű–motor kalibrációt.",
+      "okNoThrottle": "Az iránytű-mező erőssége normálisnak tűnik ({{field}}).",
+      "strength": "Az iránytű-mező erőssége ({{field}}) kívül esik azon, amit a Föld mezejének kellene mutatnia. Keressen fémet vagy mágneseket az iránytű közelében, és kalibráljon újra."
+    },
+    "power": {
+      "title": "Kártya tápellátása",
+      "noData": "A naplóban nincs kártyafeszültség.",
+      "ok": "A kártya feszültsége {{min}} V és {{max}} V között stabil volt.",
+      "edge": "A kártya feszültsége {{min}} V és {{max}} V között ingadozott, a határok közelében (4,8–5,4 V biztonságos). Ellenőrizze a teljesítménymodult vagy a BEC-et.",
+      "unsteady": "A kártya feszültsége {{min}} V és {{max}} V között ingadozott. Egy stabilabb táplálás megbízhatóbbá teszi az érzékelőket.",
+      "out": "A kártya feszültsége {{min}} V és {{max}} V közé esett, ami kívül esik azon, amit a repülésvezérlő elvisel. Javítsa a tápellátást, mielőtt újra repülne."
+    },
+    "battery": {
+      "title": "Akkumulátor",
+      "noData": "A naplóban nincs akkumulátorfeszültség.",
+      "ok": "A legalacsonyabb akkumulátorfeszültség repülés közben {{min}} V ({{perCell}} V cellánként, {{cells}} cella).",
+      "low": "Az akkumulátor {{min}} V-ra esett repülés közben ({{perCell}} V cellánként, {{cells}} cella). Szálljon le hamarabb, vagy használjon nagyobb vagy frissebb akkumulátort."
+    },
+    "gps": {
+      "title": "GPS",
+      "noData": "A naplóban nincs GPS-adat.",
+      "ok": "3D-s jel a teljes repülés alatt, HDOP legfeljebb {{hdop}}, legalább {{sats}} műhold.",
+      "okPx4": "3D-s jel a teljes repülés alatt, pontosság {{eph}} m vagy jobb, legalább {{sats}} műhold.",
+      "weak": "A jel kitartott, de a HDOP elérte a {{hdop}}-t, vagy a műholdak száma {{sats}}-re csökkent. A pozíciótartás elcsúszhat.",
+      "weakPx4": "A jel kitartott, de a pontosság elérte a {{eph}} m-t, vagy a műholdak száma {{sats}}-re csökkent. A pozíciótartás elcsúszhat.",
+      "glitch": "{{count}} GPS-hiba: a pozíció a jármű repülési képességeinél nagyobbat ugrott.",
+      "lost": "A GPS elvesztette 3D-s jelét fegyverzett állapotban."
+    },
+    "ekf": {
+      "title": "Helyzetbecslés (EKF)",
+      "noData": "A naplóban nincs EKF-adat.",
+      "ok": "Az EKF az egész repülés alatt megbízott az érzékelőiben (tesztarányok legfeljebb {{ratio}}).",
+      "high": "Az EKF {{which}} tesztaránya elérte a {{ratio}}-t (0,5 alatt rendben). Egy érzékelő nem egyezik a többivel.",
+      "rejected": "Az EKF {{which}} tesztaránya elérte a {{ratio}}-t: elutasította az érzékelő adatait. Nézze meg a GPS-t, az iránytűt és a rezgést.",
+      "failsafe": "Az EKF failsafe vagy EKF-ellenőrzés {{count}}-szor aktiválódott."
+    },
+    "motors": {
+      "title": "Motorok",
+      "notMulti": "Csak multikoptereken ellenőrzött.",
+      "noData": "A naplóban nincsenek motorkimenetek.",
+      "ok": "A motoroknak volt tartalékuk, és kiegyensúlyozottak maradtak.",
+      "saturated": "Egy motor a repülés {{pct}}%-ában teljes kimeneten volt (a {{motor}}. motor dolgozott a legkeményebben). Lehet, hogy a jármű túl nehéz, vagy egy motor vagy légcsavar gyenge.",
+      "imbalance": "A {{motor}}. motor {{spread}}%-kal többet dolgozik az átlagnál. Ellenőrizze, nincs-e meghajlott kar, elcsavarodott motor vagy a tömegközéppont."
+    },
+    "errors": {
+      "title": "Hibák és failsafe-ek",
+      "ok": "Nincsenek hibák vagy failsafe-ek.",
+      "found": "{{count}} hiba, az első ebből: {{sub}}. Lásd lentebb az eseményeket.",
+      "foundPx4": "{{count}} hibaüzenet, az első: {{text}}"
+    },
+    "logging": {
+      "title": "Naplózás",
+      "noData": "Nincs mit ellenőrizni.",
+      "ok": "Nincsenek hiányok a naplóban.",
+      "dropped": "{{count}} naplóüzenet elveszett. Használjon gyorsabb SD-kártyát, vagy naplózzon kevesebbet.",
+      "dropouts": "A naplóban {{count}} hiány van (összesen {{ms}} ms). Használjon gyorsabb SD-kártyát, vagy naplózzon kevesebbet."
+    }
+  },
+  "params": {
+    "search": "Paraméterek keresése",
+    "count_one": "{{count}} paraméter",
+    "count_other": "{{count}} paraméter"
+  },
+  "geo": {
+    "intro": "Adja meg a fotóknak azt a pozíciót, ahol a jármű volt, amikor készültek. Válassza ki a repülés fotóit tartalmazó mappát.",
+    "pick": "Fotómappa kiválasztása",
+    "change": "Másik mappa",
+    "found_one": "{{count}} fotó, ebből {{withTime}} idővel",
+    "found_other": "{{count}} fotó, ebből {{withTime}} idővel",
+    "match": "Illesztés",
+    "byTrigger": "Kamera-exponálások ({{count}})",
+    "byTime": "Fotó ideje",
+    "skip": "Igazítás",
+    "skipHelp": "Shift, ha a kamera kihagyott egy exponálást vagy egy plusz képet készített",
+    "offset": "Eltolás",
+    "suggest": "{{s}} s használata",
+    "offsetHelp": "Ennyi másodpercet kell hozzáadni a kamera óráihoz, hogy UTC-t kapjunk. Tartalmazza az időzónát (az UTC+1-en lévő kamerának −3600 kell).",
+    "noLogTime": "Ebben a naplóban nincs GPS-idő, így a fotók csak a kamera-exponálásokhoz illeszthetők.",
+    "matched": "{{matched}} / {{count}} fotó elhelyezve",
+    "countDiffers": "{{shots}} exponálás, {{photos}} fotó",
+    "write_one": "Pozíció írása {{count}} fotóba",
+    "write_other": "Pozíciók írása {{count}} fotóba",
+    "inPlace": "Az eredeti fotók felülírása",
+    "inPlaceHelp": "Az eredetiek kapják meg a pozíciókat. Tartson meg egy másolatot, ha nem biztos benne.",
+    "copyHelp": "A címkézett másolatok a \"geotagged\" mappába kerülnek; az eredetiek érintetlenek maradnak.",
+    "done_one": "{{count}} fotó címkézve. Mappa megjelenítése",
+    "done_other": "{{count}} fotó címkézve. Mappa megjelenítése",
+    "someFailed_one": "{{count}} fotót nem lehetett írni ({{first}})",
+    "someFailed_other": "{{count}} fotót nem lehetett írni ({{first}})",
+    "alt": "{{alt}} m a tengerszint felett",
+    "status": {
+      "ok": "Elhelyezve",
+      "noTime": "Nincs idő a fotón",
+      "outside": "A repülésen kívül",
+      "noTrigger": "Nincs kamera-exponálás",
+      "noLogTime": "A naplóban nincs GPS-idő"
+    }
+  }
+}

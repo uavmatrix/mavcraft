@@ -1,0 +1,15 @@
+{
+  "title": "Új verzió érhető el",
+  "body": "{{appName}} {{version}} elérhető. Önnél a {{current}} van.",
+  "hint": "A {{appName}} az Alkalmazásbeállításokban frissíthető.",
+  "dontShow": "Ne mutassa újra",
+  "open": "Alkalmazásbeállítások megnyitása",
+  "close": "Bezárás",
+  "updateNow": "Frissítés most",
+  "downloading": "Letöltés…",
+  "downloadingPct": "Letöltés… {{pct}}%",
+  "installing": "Telepítés, a {{appName}} újraindul…",
+  "armed": "Nem frissíthető, amíg a jármű élesítve van. Előbb szüntesse meg az élesítést, vagy frissítsen leszállás után.",
+  "download": "Letöltés",
+  "mobileHint": "A böngészőjében tölt le. Nyissa meg a fájlt, hogy felülírja ezt a verziót; a beállításai megmaradnak."
+}
