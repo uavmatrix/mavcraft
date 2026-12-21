@@ -28,7 +28,7 @@ import { resolveMap } from "../../lib/maps";
 import { groundElevation, importedSets, useOffline } from "../../lib/offline";
 import { live, useApp } from "../../lib/store";
 import { currentUsage, loadKeys, nearLimit, tiltDeg, useKeys, useMap3d, useUsage, view3d } from "../../lib/map3d";
-import { computeProfile, useProfilePrefs, type Profile } from "../../lib/terrainProfile";
+import { computeProfile, looksProfile, useProfilePrefs, type Profile } from "../../lib/terrainProfile";
 import { legClearance, samplesKey, useBuildingTops, type LegClearance } from "../../lib/clearance";
 import { activeVehicleColor, fleetLive, makeActive, select, useFleet, vehicleColor, vehicleIconSize, vehicleLabelsShown, vehicleName } from "../../lib/fleet";
 import { frameIcon, vehicleIconSvg } from "../vehicleIcon";
@@ -418,7 +418,7 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
       const scene = sceneRef.current;
       if (!scene) return;
       const items: MissionItem[] = mission;
-      const p: Profile | null = items.length > 1 ? await computeProfile(items, minClearance, groundElevation).catch(() => null) : null;
+      const p: Profile | null = items.length > 1 ? ((await computeProfile(items, minClearance, groundElevation).catch(() => null)) ?? (await looksProfile(items, groundElevation).catch(() => null))) : null;
       if (my !== turn.current) return;
       const zOf = (seq: number) => items[seq]?.z ?? 0;
       let tops: (number | null)[] | null = null;
