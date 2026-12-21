@@ -1009,6 +1009,9 @@ const stepDecimals = (step: number) => (String(+step.toPrecision(3)).split(".")[
  * gadget fixes min or max), X axis in seconds back from now, warn/crit lines,
  * min/max over the window, and a hover readout of the exact value and time.
  */
+/** What a graph's samples are of: while this stays the same they go on one trace. */
+export const traceSource = (f: Pick<Field, "key" | "unit">, sysid: number | undefined) => `${f.key}|${f.unit}|${sysid ?? ""}`;
+
 /** The CSS colours a spark graph draws with. */
 const SPARK_VARS = ["--line", "--dim", "--fg", "--primary", "--warn", "--bad", "--raised"];
 
@@ -1289,8 +1292,19 @@ function Spark({ g, f }: { g: GadgetCfg; f: Field }) {
     }
   };
 
+  const source = useRef<string | null>(null);
   useLive(f, (v, dt) => {
     acc.current += dt;
+    // Samples of another value, in another unit or from another vehicle don't belong on this trace: start over.
+    const src = traceSource(f, live.t?.sysid);
+    if (source.current !== src) {
+      if (source.current !== null) {
+        ts.current = [];
+        vs.current = [];
+        hover.current = null;
+      }
+      source.current = src;
+    }
     if (value.current) {
       setText(value.current, fmt(v, f));
       setStyle(value.current, "color", valueColor(level(v, f.bad, warn, crit)));
