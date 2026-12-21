@@ -943,21 +943,77 @@ pub async fn plugin_fetch(
             )))
         }
     };
-    // No redirects: a listed host must not be able to send the plugin's
-    // request on to a host it doesn't list. A 3xx comes back as it is.
+    let ua = format!("{} plugin/{}", h.agent, m.id);
+    fetch(ua, route(&url), post).await
+}
+
+/// The request itself. On desktops it goes through the system's own TLS
+/// (SChannel, Secure Transport, OpenSSL): some public services (the FAA
+/// NOTAM Search, behind Akamai) turn away rustls' handshake with a 403.
+/// No redirects: a listed host must not be able to send the plugin's
+/// request on to a host it doesn't list. A 3xx comes back as it is.
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+async fn fetch(
+    ua: String,
+    url: String,
+    post: Option<(&'static str, String)>,
+) -> CmdResult<FetchResult> {
+    let client = reqwest::Client::builder()
+        .tls_backend_native()
+        .connect_timeout(Duration::from_secs(8))
+        .timeout(Duration::from_secs(20))
+        .redirect(reqwest::redirect::Policy::none())
+        .user_agent(ua)
+        .build()
+        .map_err(io_err)?;
+    let req = match post {
+        None => client.get(&url),
+        Some((ct, b)) => client.post(&url).header("content-type", ct).body(b),
+    };
+    let mut r = req
+        .send()
+        .await
+        .map_err(|e| io_err(format!("offline: {e}")))?;
+    let status = r.status().as_u16();
+    let content_type = r
+        .headers()
+        .get("content-type")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+        .to_string();
+    let mut body = Vec::new();
+    while let Some(chunk) = r.chunk().await.map_err(io_err)? {
+        if body.len() as u64 + chunk.len() as u64 > MAX_FETCH_BYTES {
+            return Err(io_err("the answer is larger than 8 MB"));
+        }
+        body.extend_from_slice(&chunk);
+    }
+    Ok(FetchResult {
+        status,
+        content_type,
+        body: String::from_utf8_lossy(&body).to_string(),
+    })
+}
+
+#[cfg(any(target_os = "android", target_os = "ios"))]
+async fn fetch(
+    ua: String,
+    url: String,
+    post: Option<(&'static str, String)>,
+) -> CmdResult<FetchResult> {
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_connect(Some(Duration::from_secs(8)))
         .timeout_global(Some(Duration::from_secs(20)))
         .http_status_as_error(false)
         .max_redirects(0)
-        .user_agent(format!("{} plugin/{}", h.agent, m.id))
+        .user_agent(ua)
         .build()
         .into();
     tauri::async_runtime::spawn_blocking(move || {
         let sent = match post {
-            None => agent.get(&route(&url)).call(),
+            None => agent.get(&url).call(),
             Some((ct, b)) => agent
-                .post(&route(&url))
+                .post(&url)
                 .header("content-type", ct)
                 .send(b.as_bytes()),
         };

@@ -2,7 +2,21 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => null) }));
 
-import { addedPerms, compareVersions, listings, pluginAdds, pluginName, sortedPerms, unverifiedMayRun, usePlugins, worksWith, type InstalledPlugin, type IndexView, type Manifest, type PluginsState } from "./plugins";
+import {
+  addedPerms,
+  compareVersions,
+  listings,
+  pluginAdds,
+  pluginName,
+  sortedPerms,
+  unverifiedMayRun,
+  usePlugins,
+  worksWith,
+  type InstalledPlugin,
+  type IndexView,
+  type Manifest,
+  type PluginsState,
+} from "./plugins";
 import { _test, values } from "./pluginHost";
 import { live, useApp } from "./store";
 import { useFleet } from "./fleet";
@@ -30,40 +44,92 @@ function manifest(p: Partial<Manifest> = {}): Manifest {
   };
 }
 
-function installed(m: Manifest, p: Partial<InstalledPlugin> = {}): InstalledPlugin {
-  return { id: m.id, version: m.version, source: "registry", enabled: true, acked: [...m.permissions], installedAt: 0, manifest: m, problem: null, runs: true, ...p };
+function installed(
+  m: Manifest,
+  p: Partial<InstalledPlugin> = {},
+): InstalledPlugin {
+  return {
+    id: m.id,
+    version: m.version,
+    source: "registry",
+    enabled: true,
+    acked: [...m.permissions],
+    installedAt: 0,
+    manifest: m,
+    problem: null,
+    runs: true,
+    ...p,
+  };
 }
 
 function state(p: Partial<PluginsState> = {}): PluginsState {
-  return { safe: false, allOff: false, allowUnverified: false, api: 1, version: "0.1.0", installed: [], builtins: [], ...p };
+  return {
+    safe: false,
+    allOff: false,
+    allowUnverified: false,
+    api: 1,
+    version: "0.1.0",
+    installed: [],
+    builtins: [],
+    ...p,
+  };
 }
 
 function index(entries: Manifest[], p: Partial<IndexView> = {}): IndexView {
-  return { entries: entries.map((m) => ({ section: m.id.startsWith("com.uavmatrix") ? "official" : "community", reviewed: true, manifest: m })), blocked: [], fetched: 0, error: null, ...p };
+  return {
+    entries: entries.map((m) => ({
+      section: m.id.startsWith("com.uavmatrix") ? "official" : "community",
+      reviewed: true,
+      manifest: m,
+    })),
+    blocked: [],
+    fetched: 0,
+    error: null,
+    ...p,
+  };
 }
 
 describe("plugin listings", () => {
   it("merges built-ins, the registry and what is installed, one card each", () => {
-    const mcp = manifest({ id: "com.uavmatrix.agent-mcp", kind: "native", permissions: ["telemetry.read", "local.server", "flight.command"] });
+    const mcp = manifest({
+      id: "com.uavmatrix.agent-mcp",
+      kind: "native",
+      permissions: ["telemetry.read", "local.server", "flight.command"],
+    });
     const rain = manifest({ id: "com.uavmatrix.rain-watch" });
     const hello = manifest({ id: "dev.example.hello" });
     const side = manifest({ id: "dev.me.mine" });
     const l = listings(
-      state({ builtins: [mcp], installed: [installed(rain), installed(side, { source: "sideload" })] }),
+      state({
+        builtins: [mcp],
+        installed: [installed(rain), installed(side, { source: "sideload" })],
+      }),
       index([mcp, rain, hello], { blocked: ["dev.example.hello"] }),
     );
-    expect(l.map((x) => x.manifest.id)).toEqual(["com.uavmatrix.agent-mcp", "com.uavmatrix.rain-watch", "dev.example.hello", "dev.me.mine"]);
+    expect(l.map((x) => x.manifest.id)).toEqual([
+      "com.uavmatrix.agent-mcp",
+      "com.uavmatrix.rain-watch",
+      "dev.example.hello",
+      "dev.me.mine",
+    ]);
     expect(l[0].section).toBe("official");
     expect(l[1].installed?.id).toBe("com.uavmatrix.rain-watch");
     expect(l[2].section).toBe("community");
     expect(l[2].blocked).toBe(true);
     // A plugin from a folder is never "reviewed" and always "Unverified".
-    expect(l[3]).toMatchObject({ section: "community", reviewed: false, unverified: true });
+    expect(l[3]).toMatchObject({
+      section: "community",
+      reviewed: false,
+      unverified: true,
+    });
   });
 
   it("offers an update only for a newer registry version, and names the new permissions", () => {
     const v1 = manifest({ version: "1.2.0" });
-    const v2 = manifest({ version: "1.10.0", permissions: ["telemetry.read", "gadget", "net"] });
+    const v2 = manifest({
+      version: "1.10.0",
+      permissions: ["telemetry.read", "gadget", "net"],
+    });
     const [l] = listings(state({ installed: [installed(v1)] }), index([v2]));
     expect(l.update?.version).toBe("1.10.0");
     expect(addedPerms(l)).toEqual(["net"]);
@@ -78,22 +144,35 @@ describe("plugin versions", () => {
     expect(compareVersions("1.0.0", "1.0.0-beta.2")).toBeGreaterThan(0);
     expect(compareVersions("1.0.0-beta.10", "1.0.0-beta.9")).toBeGreaterThan(0);
     expect(compareVersions("1.0.0-alpha", "1.0.0-alpha.1")).toBeLessThan(0);
-    expect(compareVersions("1.0.0-alpha.beta", "1.0.0-alpha.1")).toBeGreaterThan(0);
+    expect(
+      compareVersions("1.0.0-alpha.beta", "1.0.0-alpha.1"),
+    ).toBeGreaterThan(0);
     expect(compareVersions("1.10.0", "1.9.9")).toBeGreaterThan(0);
     expect(compareVersions("1.0.0+build.5", "1.0.0")).toBe(0);
   });
 
   it("offer a stable release over the beta that is installed", () => {
     const beta = manifest({ version: "1.0.0-beta.1" });
-    const [l] = listings(state({ installed: [installed(beta)] }), index([manifest({ version: "1.0.0" })]));
+    const [l] = listings(
+      state({ installed: [installed(beta)] }),
+      index([manifest({ version: "1.0.0" })]),
+    );
     expect(l.update?.version).toBe("1.0.0");
   });
 });
 
 describe("plugin telemetry", () => {
   it("sends attitude in degrees, yaw 0-360", () => {
-    live.t = { roll: Math.PI / 6, pitch: -Math.PI / 12, yaw: -Math.PI / 2, alt_rel: 12 } as never;
-    const v = values(["roll", "pitch", "yaw", "alt_rel"]) as Record<string, number>;
+    live.t = {
+      roll: Math.PI / 6,
+      pitch: -Math.PI / 12,
+      yaw: -Math.PI / 2,
+      alt_rel: 12,
+    } as never;
+    const v = values(["roll", "pitch", "yaw", "alt_rel"]) as Record<
+      string,
+      number
+    >;
     expect(v.roll).toBeCloseTo(30);
     expect(v.pitch).toBeCloseTo(-15);
     expect(v.yaw).toBeCloseTo(270);
@@ -104,7 +183,11 @@ describe("plugin telemetry", () => {
 
 describe("plugin manifests", () => {
   it("shows the worst permission first", () => {
-    expect(sortedPerms(manifest({ permissions: ["gadget", "flight.command", "net"] }))[0]).toBe("flight.command");
+    expect(
+      sortedPerms(
+        manifest({ permissions: ["gadget", "flight.command", "net"] }),
+      )[0],
+    ).toBe("flight.command");
   });
 
   it("uses the translated name when there is one", () => {
@@ -115,44 +198,115 @@ describe("plugin manifests", () => {
   });
 
   it("knows which drones a plugin works with", () => {
-    const m = manifest({ vehicles: ["copter", "plane"], firmware: ["ardupilot"] });
+    const m = manifest({
+      vehicles: ["copter", "plane"],
+      firmware: ["ardupilot"],
+    });
     expect(worksWith(m, { class: "copter", firmware: "ardupilot" })).toBe(true);
     // A QuadPlane is "vtol", a traditional helicopter "heli": not plane / copter.
-    expect(worksWith(m, { class: "plane", firmware: "ardupilot", vtol: "yes", mav_type: 1 })).toBe(false);
-    expect(worksWith(manifest({ vehicles: ["vtol"] }), { class: "plane", firmware: "px4", vtol: "yes", mav_type: 22 })).toBe(true);
-    expect(worksWith(m, { class: "copter", firmware: "ardupilot", vtol: "no", mav_type: 4 })).toBe(false);
-    expect(worksWith(manifest({ vehicles: ["heli"] }), { class: "copter", firmware: "ardupilot", vtol: "no", mav_type: 4 })).toBe(true);
+    expect(
+      worksWith(m, {
+        class: "plane",
+        firmware: "ardupilot",
+        vtol: "yes",
+        mav_type: 1,
+      }),
+    ).toBe(false);
+    expect(
+      worksWith(manifest({ vehicles: ["vtol"] }), {
+        class: "plane",
+        firmware: "px4",
+        vtol: "yes",
+        mav_type: 22,
+      }),
+    ).toBe(true);
+    expect(
+      worksWith(m, {
+        class: "copter",
+        firmware: "ardupilot",
+        vtol: "no",
+        mav_type: 4,
+      }),
+    ).toBe(false);
+    expect(
+      worksWith(manifest({ vehicles: ["heli"] }), {
+        class: "copter",
+        firmware: "ardupilot",
+        vtol: "no",
+        mav_type: 4,
+      }),
+    ).toBe(true);
     expect(worksWith(m, { class: "rover", firmware: "ardupilot" })).toBe(false);
     expect(worksWith(m, { class: "plane", firmware: "px4" })).toBe(false);
     expect(worksWith(m, null)).toBe(true);
-    expect(worksWith(manifest(), { class: "sub", firmware: "ardupilot" })).toBe(true);
+    expect(worksWith(manifest(), { class: "sub", firmware: "ardupilot" })).toBe(
+      true,
+    );
   });
 });
 
 describe("plugin broker", () => {
   const m = manifest({ id: "dev.example.b", permissions: ["gadget"] });
-  const frame = () => ({ win: {} as Window, ctx: { pluginId: m.id, gadget: { id: "g", instance: "i" }, getConfig: () => ({ a: 1 }) }, subs: new Map(), window: { start: 0, n: 0 }, ready: false, queue: [], plan: false, port: null });
+  const frame = () => ({
+    win: {} as Window,
+    ctx: {
+      pluginId: m.id,
+      gadget: { id: "g", instance: "i" },
+      getConfig: () => ({ a: 1 }),
+    },
+    subs: new Map(),
+    window: { start: 0, n: 0 },
+    ready: false,
+    queue: [],
+    plan: false,
+    port: null,
+  });
 
-  beforeEach(() => usePlugins.setState({ state: state({ installed: [installed(m)] }) }));
+  beforeEach(() =>
+    usePlugins.setState({ state: state({ installed: [installed(m)] }) }),
+  );
 
   it("answers hello with data only (no functions, so it can be posted)", async () => {
     const v = await _test.handle(frame(), "hello", null);
     expect(() => structuredClone(v)).not.toThrow();
-    expect(v).toMatchObject({ api: 1, plugin: { id: m.id }, gadget: { id: "g", config: { a: 1 } } });
+    expect(v).toMatchObject({
+      api: 1,
+      plugin: { id: m.id },
+      gadget: { id: "g", config: { a: 1 } },
+    });
   });
 
   it("refuses what the plugin didn't ask for", async () => {
-    await expect(_test.handle(frame(), "telemetry.subscribe", { key: "1", fields: ["lat"] })).rejects.toThrow(/telemetry\.read/);
-    await expect(_test.handle(frame(), "net.fetch", { url: "https://example.com" })).rejects.toThrow(/net/);
-    await expect(_test.handle(frame(), "notify", { text: "x" })).rejects.toThrow(/notify/);
-    await expect(_test.handle(frame(), "gadget.config", null)).resolves.toEqual({ a: 1 });
+    await expect(
+      _test.handle(frame(), "telemetry.subscribe", {
+        key: "1",
+        fields: ["lat"],
+      }),
+    ).rejects.toThrow(/telemetry\.read/);
+    await expect(
+      _test.handle(frame(), "net.fetch", { url: "https://example.com" }),
+    ).rejects.toThrow(/net/);
+    await expect(
+      _test.handle(frame(), "notify", { text: "x" }),
+    ).rejects.toThrow(/notify/);
+    await expect(_test.handle(frame(), "gadget.config", null)).resolves.toEqual(
+      { a: 1 },
+    );
   });
 
   it("refuses everything once the plugin is off, or its permission wasn't agreed to", async () => {
-    usePlugins.setState({ state: state({ installed: [installed(m, { runs: false })] }) });
-    await expect(_test.handle(frame(), "gadget.config", null)).rejects.toThrow();
-    usePlugins.setState({ state: state({ installed: [installed(m, { acked: [] })] }) });
-    await expect(_test.handle(frame(), "gadget.config", null)).rejects.toThrow(/gadget/);
+    usePlugins.setState({
+      state: state({ installed: [installed(m, { runs: false })] }),
+    });
+    await expect(
+      _test.handle(frame(), "gadget.config", null),
+    ).rejects.toThrow();
+    usePlugins.setState({
+      state: state({ installed: [installed(m, { acked: [] })] }),
+    });
+    await expect(_test.handle(frame(), "gadget.config", null)).rejects.toThrow(
+      /gadget/,
+    );
   });
 });
 
@@ -166,13 +320,28 @@ describe("what a plugin adds", () => {
       ],
       adds: [
         { id: "chip", kind: "chip", name: "Chip", place: "Top bar" },
-        { id: "warn", kind: "gadget", name: "Warning gadget", open: "gadget:h" },
-        { id: "settings", kind: "settings", name: "Settings", open: "settings" },
+        {
+          id: "warn",
+          kind: "gadget",
+          name: "Warning gadget",
+          open: "gadget:h",
+        },
+        {
+          id: "settings",
+          kind: "settings",
+          name: "Settings",
+          open: "settings",
+        },
       ],
       i18n: { nb: { adds: { chip: "Brikke" }, gadgets: { g: "Gé" } } },
     });
     const list = pluginAdds(m, "en");
-    expect(list.map((a) => a.id)).toEqual(["settings", "warn", "gadget:g", "chip"]);
+    expect(list.map((a) => a.id)).toEqual([
+      "settings",
+      "warn",
+      "gadget:g",
+      "chip",
+    ]);
     // A gadget the manifest already lists isn't listed twice.
     expect(list.filter((a) => a.open === "gadget:h")).toHaveLength(1);
     expect(list.find((a) => a.id === "gadget:g")?.open).toBe("gadget:g");
@@ -182,7 +351,12 @@ describe("what a plugin adds", () => {
   });
 
   it("keeps a gadget listed when only an action links to it, and never clashes with own ids", () => {
-    const m = manifest({ adds: [{ id: "warning", kind: "action", name: "Warning", open: "gadget:g" }, { id: "gadget-g", kind: "chip", name: "Chip" }] });
+    const m = manifest({
+      adds: [
+        { id: "warning", kind: "action", name: "Warning", open: "gadget:g" },
+        { id: "gadget-g", kind: "chip", name: "Chip" },
+      ],
+    });
     const list = pluginAdds(m, "en");
     expect(list.map((a) => a.id)).toEqual(["gadget:g", "warning", "gadget-g"]);
     expect(new Set(list.map((a) => a.id)).size).toBe(list.length);
@@ -194,11 +368,32 @@ describe("what a plugin adds", () => {
     expect(pluginAdds(m, "en").map((a) => a.open)).toEqual(["gadget:g"]);
     expect(pluginAdds(manifest({ gadgets: [] }), "en")).toEqual([]);
   });
+
+  it("opens a map layer at its own row in the Map drawer", () => {
+    const m = manifest({
+      gadgets: [],
+      map_layers: [
+        { id: "n", name: "NOTAMs" },
+      ] as unknown as Manifest["map_layers"],
+    });
+    const a = pluginAdds(m, "en").find((x) => x.id === "map:n");
+    expect(a?.open).toBe("drawer:map");
+    expect(a?.reveal).toBe('[data-plugin-layer="dev.example.x/n"]');
+  });
 });
 
 describe("unverified plugins run only without a real drone", () => {
-  const v = (sysid: number, p: Partial<FleetVehicle>) => ({ sysid, link: `udpin:0.0.0.0:${14550 + sysid}`, ...p }) as FleetVehicle;
-  const base = { safe: false, allOff: false, allowUnverified: false, api: 1, version: "0.1.0", installed: [], builtins: [] };
+  const v = (sysid: number, p: Partial<FleetVehicle>) =>
+    ({ sysid, link: `udpin:0.0.0.0:${14550 + sysid}`, ...p }) as FleetVehicle;
+  const base = {
+    safe: false,
+    allOff: false,
+    allowUnverified: false,
+    api: 1,
+    version: "0.1.0",
+    installed: [],
+    builtins: [],
+  };
   beforeEach(() => {
     usePlugins.setState({ state: base });
     useApp.setState({ demo: false, linkUrl: null });
@@ -206,7 +401,9 @@ describe("unverified plugins run only without a real drone", () => {
   it("runs with no drone, simulators and demo drones", () => {
     useFleet.setState({ vehicles: [] });
     expect(unverifiedMayRun()).toBe(true);
-    useFleet.setState({ vehicles: [v(1, { sim: true }), v(2, { on_sim_link: true })] });
+    useFleet.setState({
+      vehicles: [v(1, { sim: true }), v(2, { on_sim_link: true })],
+    });
     expect(unverifiedMayRun()).toBe(true);
   });
   it("stops when a real drone joins, even while the demo runs", () => {

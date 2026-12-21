@@ -17,12 +17,31 @@ export interface SettingEntry {
   plugin?: string;
 }
 
-const e = (drawer: DrawerId, keys: string[], kw: Record<string, string> = {}): SettingEntry[] => keys.map((key) => ({ drawer, key, kw: kw[key] }));
+const e = (
+  drawer: DrawerId,
+  keys: string[],
+  kw: Record<string, string> = {},
+): SettingEntry[] => keys.map((key) => ({ drawer, key, kw: kw[key] }));
 
 export const SETTINGS_INDEX: SettingEntry[] = [
-  ...e("map", ["map.teleStrip"], { "map.teleStrip": "telemetry strip readout alt gs vs hdg home wp thr current values" }),
-  ...e("vehicle", ["actions.takeoffAlt", "actions.modes", "health.title"], { "actions.takeoffAlt": "takeoff altitude default", "health.title": "sensors health prearm" }),
-  ...e("preflight", ["preflight.automatic", "preflight.manual", "preflight.options", "preflight.warnOnArm"], { "preflight.automatic": "checks", "preflight.warnOnArm": "arm warning" }),
+  ...e("map", ["map.teleStrip"], {
+    "map.teleStrip":
+      "telemetry strip readout alt gs vs hdg home wp thr current values",
+  }),
+  ...e("vehicle", ["actions.takeoffAlt", "actions.modes", "health.title"], {
+    "actions.takeoffAlt": "takeoff altitude default",
+    "health.title": "sensors health prearm",
+  }),
+  ...e(
+    "preflight",
+    [
+      "preflight.automatic",
+      "preflight.manual",
+      "preflight.options",
+      "preflight.warnOnArm",
+    ],
+    { "preflight.automatic": "checks", "preflight.warnOnArm": "arm warning" },
+  ),
   ...e(
     "alerts",
     [
@@ -47,7 +66,13 @@ export const SETTINGS_INDEX: SettingEntry[] = [
       "alerts.altMax",
       "alerts.distMax",
     ],
-    { "alerts.battLowV": "battery voltage callout warning", "alerts.battCritV": "battery voltage critical", "alerts.cellSpreadV": "cell imbalance battery", "alerts.speech": "voice speech mute", "alerts.altMax": "altitude limit" },
+    {
+      "alerts.battLowV": "battery voltage callout warning",
+      "alerts.battCritV": "battery voltage critical",
+      "alerts.cellSpreadV": "cell imbalance battery",
+      "alerts.speech": "voice speech mute",
+      "alerts.altMax": "altitude limit",
+    },
   ),
   ...e(
     "alerts",
@@ -73,21 +98,78 @@ export const SETTINGS_INDEX: SettingEntry[] = [
       "messages.settingsPane.muted": "mute hide ignore",
     },
   ),
-  ...e("alerts", ["warnRules.title"], { "warnRules.title": "warning manager custom alert rule threshold rpm temperature speak condition" }),
+  ...e("alerts", ["warnRules.title"], {
+    "warnRules.title":
+      "warning manager custom alert rule threshold rpm temperature speak condition",
+  }),
   ...e(
     "video",
-    ["video.source", "video.sources", "video.display", "video.decoding", "video.storage", "video.autoStart", "video.mainView", "video.hudOverlay", "video.followActive", "video.maxStreamsSetting", "video.aspect", "video.lowLatency", "video.decoderPriority", "video.recordFormat", "video.maxStorage", "video.autoDelete"],
-    { "video.recordFormat": "recording mp4 mkv", "video.lowLatency": "latency delay", "video.hudOverlay": "hud overlay", "video.followActive": "camera switch vehicle follow", "video.maxStreamsSetting": "streams cameras limit how many" },
+    [
+      "video.source",
+      "video.sources",
+      "video.display",
+      "video.decoding",
+      "video.storage",
+      "video.autoStart",
+      "video.mainView",
+      "video.hudOverlay",
+      "video.followActive",
+      "video.maxStreamsSetting",
+      "video.aspect",
+      "video.lowLatency",
+      "video.decoderPriority",
+      "video.recordFormat",
+      "video.maxStorage",
+      "video.autoDelete",
+    ],
+    {
+      "video.recordFormat": "recording mp4 mkv",
+      "video.lowLatency": "latency delay",
+      "video.hudOverlay": "hud overlay",
+      "video.followActive": "camera switch vehicle follow",
+      "video.maxStreamsSetting": "streams cameras limit how many",
+    },
   ),
-  ...e(
-    "video",
-    ["hudOut.title", "hudOut.rtsp", "hudOut.udp"],
-    { "hudOut.title": "hud output stream share obs vlc record osd overlay rtsp rtp restream", "hudOut.rtsp": "rtsp server stream", "hudOut.udp": "rtp udp send stream qgc" },
-  ),
+  ...e("video", ["hudOut.title", "hudOut.rtsp", "hudOut.udp"], {
+    "hudOut.title":
+      "hud output stream share obs vlc record osd overlay rtsp rtp restream",
+    "hudOut.rtsp": "rtsp server stream",
+    "hudOut.udp": "rtp udp send stream qgc",
+  }),
   ...e(
     "link",
-    ["link.connectTitle", "link.recent", "link.type", "link.serialPort", "link.baud", "link.host", "link.port", "link.listenPort", "groundStation.title", "groundStation.sysid", "groundStation.heartbeat", "groundStation.forwarding", "groundStation.forwardEnable", "groundStation.forwardHost", "cot.title", "cot.target", "cot.callsign", "rates.title", "rates.mode", "signing.title", "signing.sign", "signing.allowUnsigned"],
-    { "link.baud": "baudrate serial speed", "rates.title": "stream rates hz telemetry bandwidth", "signing.title": "signing key passphrase security", "groundStation.forwarding": "forward udp mavlink router", "cot.title": "tak atak wintak itak cursor on target cot situational awareness" },
+    [
+      "link.connectTitle",
+      "link.recent",
+      "link.type",
+      "link.serialPort",
+      "link.baud",
+      "link.host",
+      "link.port",
+      "link.listenPort",
+      "groundStation.title",
+      "groundStation.sysid",
+      "groundStation.heartbeat",
+      "groundStation.forwarding",
+      "groundStation.forwardEnable",
+      "groundStation.forwardHost",
+      "cot.title",
+      "cot.target",
+      "cot.callsign",
+      "rates.title",
+      "rates.mode",
+      "signing.title",
+      "signing.sign",
+      "signing.allowUnsigned",
+    ],
+    {
+      "link.baud": "baudrate serial speed",
+      "rates.title": "stream rates hz telemetry bandwidth",
+      "signing.title": "signing key passphrase security",
+      "groundStation.forwarding": "forward udp mavlink router",
+      "cot.title":
+        "tak atak wintak itak cursor on target cot situational awareness",
+    },
   ),
   ...e(
     "map",
@@ -154,36 +236,112 @@ export const SETTINGS_INDEX: SettingEntry[] = [
       "cursorInfo.title",
       "cursorInfo.format",
     ],
-    { "map3d.section": "3d view terrain buildings cesium ion google photorealistic token key", "map3d.exaggeration": "3d terrain height scale", "map3d.limit": "google 3d sessions budget usage", "synth.title": "synthetic vision terrain camera fpv fov tilt servo gimbal", "synth.behindHud": "synthetic vision terrain hud no video", "map.offline.title": "offline download area tiles", "adsb.title": "adsb traffic aircraft", "map.lines.title": "heading lines", "map.lines.legend": "direction lines legend key colours hide help", "proximity.onMap": "proximity radar obstacle avoidance lidar", "vehicleLabel.title": "vehicle label name tag callout above icon", "cursorInfo.format": "coordinates mgrs dms utm", "airspace.title": "airspace ctr tma restricted danger prohibited no fly zone openaip", "airspace.airports": "airports airfield heliport ourairports", "airspace.files": "openair import airspace file", "weather.title": "weather forecast meteo met", "weather.showRadar": "rain radar precipitation showers rainviewer nexrad", "weather.showWind": "wind particles arrows animated streamlines", "weather.level": "wind aloft altitude pressure level 850 hpa", "weather.forecast": "forecast hours ahead time", "weather.briefing": "launch site weather briefing go no go gusts rain kp", "weather.limits": "weather limits max wind gust rain temperature kp", "weather.openMeteo": "open-meteo api key commercial", "adsb.ogn.title": "ogn open glider network flarm fanet gliders paragliders", "adsb.ogn.show": "ogn gliders flarm traffic" },
+    {
+      "map3d.section":
+        "3d view terrain buildings cesium ion google photorealistic token key",
+      "map3d.exaggeration": "3d terrain height scale",
+      "map3d.limit": "google 3d sessions budget usage",
+      "synth.title":
+        "synthetic vision terrain camera fpv fov tilt servo gimbal",
+      "synth.behindHud": "synthetic vision terrain hud no video",
+      "map.offline.title": "offline download area tiles",
+      "adsb.title": "adsb traffic aircraft",
+      "map.lines.title": "heading lines",
+      "map.lines.legend": "direction lines legend key colours hide help",
+      "proximity.onMap": "proximity radar obstacle avoidance lidar",
+      "vehicleLabel.title": "vehicle label name tag callout above icon",
+      "cursorInfo.format": "coordinates mgrs dms utm",
+      "airspace.title":
+        "airspace ctr tma restricted danger prohibited no fly zone openaip",
+      "airspace.airports": "airports airfield heliport ourairports",
+      "airspace.files": "openair import airspace file",
+      "weather.title": "weather forecast meteo met",
+      "weather.showRadar": "rain radar precipitation showers rainviewer nexrad",
+      "weather.showWind": "wind particles arrows animated streamlines",
+      "weather.level": "wind aloft altitude pressure level 850 hpa",
+      "weather.forecast": "forecast hours ahead time",
+      "weather.briefing": "launch site weather briefing go no go gusts rain kp",
+      "weather.limits": "weather limits max wind gust rain temperature kp",
+      "weather.openMeteo": "open-meteo api key commercial",
+      "adsb.ogn.title":
+        "ogn open glider network flarm fanet gliders paragliders",
+      "adsb.ogn.show": "ogn gliders flarm traffic",
+    },
   ),
-  ...e("logs", ["logs.recording", "logs.telemetryLog", "logs.maxAge", "logs.afterFlight", "logs.csv", "logs.folder", "logs.files"], { "logs.telemetryLog": "tlog record armed always", "logs.maxAge": "delete cleanup age" }),
-  ...e("app", ["app.appearance", "app.theme", "app.language", "display.scale", "units.title", "units.preset", "ai.section", "updates.title", "updates.channel", "updates.auto", "fileTypes.title", "fileTypes.makeDefault", "app.about"], {
-    "fileTypes.title": "open with file association double click tlog bin ulg plan waypoints explorer finder",
-    "fileTypes.makeDefault": "default app open with tlog bin ulg mission planner windows",
-    "display.scale": "zoom size ui scale",
-    "units.title": "units metric imperial feet",
-    "ai.section": "ai assistant chat claude openai gpt ollama llm ask help",
-    "updates.channel": "beta stable update",
-  }),
+  ...e(
+    "logs",
+    [
+      "logs.recording",
+      "logs.telemetryLog",
+      "logs.maxAge",
+      "logs.afterFlight",
+      "logs.csv",
+      "logs.folder",
+      "logs.files",
+    ],
+    {
+      "logs.telemetryLog": "tlog record armed always",
+      "logs.maxAge": "delete cleanup age",
+    },
+  ),
+  ...e(
+    "app",
+    [
+      "app.appearance",
+      "app.theme",
+      "app.language",
+      "display.scale",
+      "units.title",
+      "units.preset",
+      "ai.section",
+      "updates.title",
+      "updates.channel",
+      "updates.auto",
+      "fileTypes.title",
+      "fileTypes.makeDefault",
+      "app.about",
+    ],
+    {
+      "fileTypes.title":
+        "open with file association double click tlog bin ulg plan waypoints explorer finder",
+      "fileTypes.makeDefault":
+        "default app open with tlog bin ulg mission planner windows",
+      "display.scale": "zoom size ui scale",
+      "units.title": "units metric imperial feet",
+      "ai.section": "ai assistant chat claude openai gpt ollama llm ask help",
+      "updates.channel": "beta stable update",
+    },
+  ),
   // The pilot's limits for every flying plugin (the Agent MCP included), in App › Plugins.
   ...e("app", ["agent.limitsTitle"], {
-    "agent.limitsTitle": "flying plugins limits altitude radius speed battery tilt agent mcp claude ai autonomous",
+    "agent.limitsTitle":
+      "flying plugins limits altitude radius speed battery tilt agent mcp claude ai autonomous",
   }),
   ...e("assistant", ["ai.enable", "ai.provider", "ai.apiKey"], {
     "ai.enable": "ai assistant on off enable chat claude openai gpt ollama llm",
     "ai.provider": "ai provider anthropic openai ollama own server model",
     "ai.apiKey": "ai api key token anthropic openai",
   }),
-  ...e("help", ["diagnostics.title", "diagnostics.verbose", "help.resources", "app.shortcuts"], {
-    "app.shortcuts": "keys keyboard hotkeys",
-    "diagnostics.title": "report problem bug support bundle download logs crash zip",
-    "diagnostics.verbose": "debug logging verbose log level",
-  }),
+  ...e(
+    "help",
+    [
+      "diagnostics.title",
+      "diagnostics.verbose",
+      "help.resources",
+      "app.shortcuts",
+    ],
+    {
+      "app.shortcuts": "keys keyboard hotkeys",
+      "diagnostics.title":
+        "report problem bug support bundle download logs crash zip",
+      "diagnostics.verbose": "debug logging verbose log level",
+    },
+  ),
 ];
 
 /**
  * Scroll the setting labelled `label` into view and flash it, once its drawer
- * has rendered. Gives up quietly after about a second. Drawers live in the
+ * has rendered. Gives up after about a second, with a note unless `quiet`. Drawers live in the
  * main window, so from a pop-out this runs there.
  */
 export const revealSetting = mainOnly("revealSetting", revealSettingHere);
@@ -191,31 +349,86 @@ export const revealSetting = mainOnly("revealSetting", revealSettingHere);
 /** Ids of the collapsed sections (data-fold) that hold `el`, innermost first; a header's own section counts. */
 export function closedFolds(el: Element | undefined): string[] {
   const out: string[] = [];
-  for (let f = el?.closest<HTMLElement>("[data-fold]"); f; f = f.parentElement?.closest<HTMLElement>("[data-fold]") ?? null) {
+  for (
+    let f = el?.closest<HTMLElement>("[data-fold]");
+    f;
+    f = f.parentElement?.closest<HTMLElement>("[data-fold]") ?? null
+  ) {
     if (f.dataset.open !== "true" && f.dataset.fold) out.push(f.dataset.fold);
   }
   return out;
 }
 
-function revealSettingHere(label: string) {
-  const started = Date.now();
+function revealSettingHere(label: string, quiet = false) {
   const want = label.trim();
+  revealWhere(
+    () => {
+      const all = [
+        ...document.querySelectorAll<HTMLElement>(
+          "aside h4, aside [data-fold-title], aside [data-subtitle], aside span.text-sm, [data-drawer] h4, [data-drawer] [data-fold-title], [data-drawer] [data-subtitle], [data-drawer] span.text-sm",
+        ),
+      ].filter((x) => x.textContent?.trim() === want);
+      return { el: all.find((x) => x.offsetParent !== null), any: all[0] };
+    },
+    (el) => {
+      const head = el.closest<HTMLElement>("[data-fold-head]");
+      return (
+        head ??
+        (el.tagName === "H4" || el.hasAttribute("data-subtitle")
+          ? el
+          : (el.parentElement ?? el))
+      );
+    },
+    // Rows that depend on other settings (Serial port with UDP picked, Recent
+    // with no recent links, Acceptance radius with spline waypoints) aren't
+    // drawn: say so instead of opening the drawer and doing nothing.
+    // A direct answer to a pick: shown whatever the pop-up level (as SilenceMenu does).
+    () =>
+      !quiet &&
+      useApp
+        .getState()
+        .toast("info", i18n.t("palette.notShown", { label: want }), {
+          popupFrom: "info",
+        }),
+  );
+}
+
+/**
+ * Scroll the drawer element that matches `selector` into view and flash it,
+ * opening the sections around it first. Gives up quietly after about a second.
+ */
+export const revealElement = mainOnly("revealElement", (selector: string) => {
+  revealWhere(
+    () => {
+      const all = [...document.querySelectorAll<HTMLElement>(selector)];
+      return { el: all.find((x) => x.offsetParent !== null), any: all[0] };
+    },
+    (el) => el,
+    () => undefined,
+  );
+});
+
+/** Look for an element (`find`) until the drawer has drawn it, open its sections, then scroll to and flash `target(el)`. */
+function revealWhere(
+  find: () => { el?: HTMLElement; any?: HTMLElement },
+  target: (el: HTMLElement) => HTMLElement,
+  missing: () => unknown,
+) {
+  const started = Date.now();
   const step = () => {
-    const all = [...document.querySelectorAll<HTMLElement>("aside h4, aside [data-fold-title], aside [data-subtitle], aside span.text-sm, [data-drawer] h4, [data-drawer] [data-fold-title], [data-drawer] [data-subtitle], [data-drawer] span.text-sm")].filter((x) => x.textContent?.trim() === want);
-    const el = all.find((x) => x.offsetParent !== null);
+    const { el, any } = find();
     // A row in a collapsed section (perhaps inside another one), or a section
     // header: open every section around it first, then look again.
-    const closed = closedFolds(el ?? all[0]);
+    const closed = closedFolds(el ?? any);
     if (closed.length) {
       for (const id of closed) setFold(id, true);
       if (!el) return retry();
     }
     if (el) {
-      const head = el.closest<HTMLElement>("[data-fold-head]");
-      const target = head ?? (el.tagName === "H4" || el.hasAttribute("data-subtitle") ? el : (el.parentElement ?? el));
-      target.scrollIntoView({ block: "center", behavior: "smooth" });
-      target.dataset.flash = "1";
-      setTimeout(() => delete target.dataset.flash, 1800);
+      const t = target(el);
+      t.scrollIntoView({ block: "center", behavior: "smooth" });
+      t.dataset.flash = "1";
+      setTimeout(() => delete t.dataset.flash, 1800);
       return;
     }
     retry();
@@ -223,11 +436,7 @@ function revealSettingHere(label: string) {
   const retry = () => {
     // Give the drawer about 1.5 s to draw (timers can run slower than asked).
     if (Date.now() - started < 1500) setTimeout(step, 30);
-    // Rows that depend on other settings (Serial port with UDP picked, Recent
-    // with no recent links, Acceptance radius with spline waypoints) aren't
-    // drawn: say so instead of opening the drawer and doing nothing.
-    // A direct answer to a pick: shown whatever the pop-up level (as SilenceMenu does).
-    else useApp.getState().toast("info", i18n.t("palette.notShown", { label: want }), { popupFrom: "info" });
+    else missing();
   };
   setTimeout(step, 30);
 }
