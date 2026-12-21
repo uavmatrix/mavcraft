@@ -5,14 +5,13 @@ import { useTranslation } from "react-i18next";
 import { Check, Circle, Cpu, FileUp, Loader2, RotateCcw, Search, Usb, Unplug, Zap } from "lucide-react";
 import { errorText, run } from "../../lib/actions";
 import { useApp } from "../../lib/store";
-import { FW_FINAL, fmtBytes, frac, installSteps, linkIsUsb, rankChoices, tools, useTools, type BootloaderBoard, type Channel, type FirmwareChoice, type Fit, type ImageInfo, type InstallStep } from "../../lib/tools";
+import { FW_FINAL, fmtBytes, frac, installSteps, linkIsUsb, FW_VEHICLES, fwVehicleOf, rankChoices, tools, useTools, type BootloaderBoard, type Channel, type FirmwareChoice, type Fit, type FwVehicle, type ImageInfo, type InstallStep } from "../../lib/tools";
 import { isCoreError } from "../../lib/core";
 import { Step } from "../setup/common";
 import { Bar, Header } from "./common";
 import { DfuPanel } from "./DfuPanel";
 
 type Ap = "ardupilot" | "px4";
-const VEHICLES = ["Copter", "Plane", "Rover", "Sub", "Heli"];
 
 export function FirmwarePage() {
   const { t } = useTranslation();
@@ -23,9 +22,23 @@ export function FirmwarePage() {
   const [board, setBoard] = useState<BootloaderBoard | null>(null);
   const [ap, setAp] = useState<Ap>(vehicleFw === "px4" ? "px4" : "ardupilot");
   const [channel, setChannel] = useState<Channel>("stable");
-  const [kind, setKind] = useState("Copter");
+  // The build for the connected vehicle's type, until the user picks another.
+  const vehicleKind = useApp((s) => (s.vehicleSeen ? fwVehicleOf(s.t?.class, s.t?.mav_type) : null));
+  const [kind, setKind] = useState<FwVehicle>(vehicleKind ?? "Copter");
+  const picked = useRef({ ap: false, kind: false });
+  useEffect(() => {
+    // Kept when the vehicle goes away (it restarts into its bootloader).
+    if (vehicleKind && !picked.current.kind) setKind(vehicleKind);
+  }, [vehicleKind]);
+  useEffect(() => {
+    if (!picked.current.ap && (vehicleFw === "px4" || vehicleFw === "ardupilot")) setAp(vehicleFw);
+  }, [vehicleFw]);
   const [filter, setFilter] = useState("");
-  const [choices, setChoices] = useState<FirmwareChoice[] | null>(null);
+  // The list belongs to one autopilot: another's builds must never show, or be
+  // preselected, while the new list is still on its way.
+  const [loaded, setLoaded] = useState<{ ap: Ap; list: FirmwareChoice[] } | null>(null);
+  const choices = loaded?.ap === ap ? loaded.list : null;
+  const turn = useRef(0);
   const [listing, setListing] = useState(false);
   const [listError, setListError] = useState<string | null>(null);
   // `auto`: preselected for the detected board, replaced when the list changes.
@@ -82,16 +95,22 @@ export function FirmwarePage() {
   const linkKind = linkUrl?.split(":")[0].replace(/(in|out)$/, "").toUpperCase() ?? "";
 
   const loadList = async (which: Ap = ap) => {
+    // Only the latest request counts: a slow one must not replace a newer list.
+    const mine = ++turn.current;
     setListing(true);
     setListError(null);
     try {
-      setChoices(await tools.fwList(which, boardId ?? 0));
+      const list = await tools.fwList(which, boardId ?? 0);
+      if (mine === turn.current) setLoaded({ ap: which, list });
     } catch (e) {
+      if (mine !== turn.current) return;
       setListError(errorText(e));
-      setChoices(null);
+      setLoaded(null);
     } finally {
-      setListing(false);
-      useTools.getState().set({ fwDownload: null });
+      if (mine === turn.current) {
+        setListing(false);
+        useTools.getState().set({ fwDownload: null });
+      }
     }
   };
 
@@ -109,6 +128,9 @@ export function FirmwarePage() {
     return rankChoices(list, boardId, boardName ? [boardName] : []).slice(0, 200);
   }, [choices, channel, kind, filter, ap, boardId, boardName]);
 
+  // The label names the vehicle: the same board and version exist for each type.
+  const buildLabel = (c: FirmwareChoice) => [c.autopilot === "ardupilot" && t(`tools.fw.vehicle.${c.vehicle}`, { defaultValue: c.vehicle }), c.platform, c.version].filter(Boolean).join(" ");
+
   const recommended = shown.find((x) => x.fit === "recommended")?.c ?? null;
   const sameIdCount = shown.filter((x) => x.fit !== "other").length;
 
@@ -117,11 +139,17 @@ export function FirmwarePage() {
     if (pick && !pick.auto) return;
     if (recommended) {
       if (pick?.url !== recommended.url) {
-        setPick({ url: recommended.url, label: `${recommended.platform} ${recommended.version}`, auto: true });
+        setPick({ url: recommended.url, label: buildLabel(recommended), auto: true });
         setFileInfo(null);
       }
     } else if (pick) setPick(null);
   }, [recommended]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Another type or channel on show: a build picked from the old list isn't in
+  // sight any more, so it goes. A local file stays.
+  const dropPick = () => {
+    if (pick?.url) setPick(null);
+  };
 
   const resetLive = () => useTools.getState().set({ fw: null, fwDownload: null, fwSearching: false, fwPhase: null, fwRetry: null });
 
@@ -203,6 +231,7 @@ export function FirmwarePage() {
             // The new bootloader waits for firmware: find it and carry on
             // here. Only look: never restart or drop a connected vehicle.
             setDfuMode(false);
+            picked.current.ap = true;
             setAp(autopilot);
             setPick(null);
             void detect(20, true);
@@ -297,7 +326,13 @@ export function FirmwarePage() {
           <div className="flex flex-wrap items-center gap-2 px-3 py-2 border-b border-line">
             <div className="seg">
               {(["ardupilot", "px4"] as Ap[]).map((a) => (
-                <button key={a} data-on={ap === a} onClick={() => (setAp(a), setPick(null))}>
+                <button key={a} data-on={ap === a} onClick={() => {
+                    picked.current.ap = true;
+                    if (a === ap) return;
+                    setAp(a);
+                    setPick(null);
+                    if (a === "px4" && channel === "dev") setChannel("stable"); // PX4 has no such tab
+                  }}>
                   {t(`firmware.${a}`)}
                 </button>
               ))}
@@ -306,15 +341,18 @@ export function FirmwarePage() {
               {(["stable", "beta", "dev"] as Channel[])
                 .filter((c) => ap === "ardupilot" || c !== "dev")
                 .map((c) => (
-                  <button key={c} data-on={channel === c} onClick={() => setChannel(c)}>
+                  <button key={c} data-on={channel === c} onClick={() => c !== channel && (setChannel(c), dropPick())}>
                     {t(`tools.fw.channel.${c}`)}
                   </button>
                 ))}
             </div>
             {ap === "ardupilot" && (
               <div className="seg">
-                {VEHICLES.map((v) => (
-                  <button key={v} data-on={kind === v} onClick={() => setKind(v)}>
+                {FW_VEHICLES.map((v) => (
+                  <button key={v} data-on={kind === v} onClick={() => {
+                      picked.current.kind = true;
+                      if (v !== kind) (setKind(v), dropPick());
+                    }}>
                     {t(`tools.fw.vehicle.${v}`)}
                   </button>
                 ))}
@@ -369,7 +407,7 @@ export function FirmwarePage() {
                     return (
                       <tr
                         key={c.url}
-                        onClick={() => (setPick({ url: c.url, label: `${c.platform} ${c.version}` }), setFileInfo(null))}
+                        onClick={() => (setPick({ url: c.url, label: buildLabel(c) }), setFileInfo(null))}
                         className={`border-b border-line/50 cursor-default ${on ? "bg-primary-soft" : "hover:bg-raised/50"}`}
                       >
                         <td className="px-3 py-1 w-5">
