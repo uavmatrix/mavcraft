@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import i18n from "../i18n";
 import { BatteryFull, Boxes, CircleDot, Clock, CloudSun, Compass, Crosshair, Gauge, Navigation, Palette, GripHorizontal, LayoutGrid, Lock, Plane, Plug, Plus, Radar, Settings2, Waves, X } from "lucide-react";
+import { watchCanvasSize } from "../lib/canvasSize";
 import { field, fieldLabel, fmtValue, guessRange, hasName, isMav, level, MAV, mavValues, type Field, type Level } from "../lib/fields";
 import { diveCardShown, subOf } from "../lib/sub";
 import { mavCatalog, watchMavKeys } from "../lib/mavFields";
@@ -1034,14 +1035,13 @@ function Spark({ g, f }: { g: GadgetCfg; f: Field }) {
   useEffect(() => {
     const c = canvas.current;
     if (!c) return;
-    const ro = new ResizeObserver(() => {
+    const stopSize = watchCanvasSize(c, () => {
       const dpr = window.devicePixelRatio || 1;
       c.width = Math.round(c.clientWidth * dpr);
       c.height = Math.round(c.clientHeight * dpr);
       dirty.current = true;
     });
-    ro.observe(c);
-    return () => ro.disconnect();
+    return stopSize;
   }, []);
   useEffect(() => {
     dirty.current = true;

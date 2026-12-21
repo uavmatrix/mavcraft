@@ -106,7 +106,7 @@ export function weatherLayer(map: L.Map) {
     L.DomUtil.setPosition(canvas, tl);
     const s = map.getSize();
     const dpr = window.devicePixelRatio || 1;
-    if (s.x !== w || s.y !== h) {
+    if (s.x !== w || s.y !== h || canvas.width !== Math.round(s.x * dpr)) {
       w = s.x;
       h = s.y;
       canvas.width = Math.round(w * dpr);
