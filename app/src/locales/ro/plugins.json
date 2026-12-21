@@ -1,9 +1,6 @@
 {
   "title": "Plugin-uri",
   "search": "Caută plugin-uri",
-  "byUavmatrix": "De la UAVmatrix",
-  "community": "Comunitate",
-  "categories": "Categorii",
   "cat": {
     "maps": "Hărți",
     "planning": "Planificare",
@@ -15,13 +12,6 @@
     "themes": "Teme",
     "ai": "AI",
     "other": "Altele"
-  },
-  "chip": {
-    "all": "Toate",
-    "packs": "Pachete",
-    "reviewed": "Verificate",
-    "updates": "Actualizări",
-    "fits": "Funcționează cu această dronă"
   },
   "official": "oficial",
   "reviewed": "verificat",
@@ -171,7 +161,6 @@
   "listFetched": "Lista din {{time}}",
   "listError": "Lista de plugin-uri nu a putut fi încărcată: {{error}}",
   "refresh": "Verifică din nou registrul",
-  "noCommunity": "Încă nu există plugin-uri din comunitate. Oricine poate adăuga unul printr-o cerere de modificare către registrul de plugin-uri.",
   "nothingFound": "Niciun plugin nu corespunde.",
   "pickOne": "Alege un plugin ca să vezi ce face.",
   "devHint": "Faci un plugin? Încarcă-l din dosarul lui ca să-l testezi cu un simulator.",
@@ -200,8 +189,6 @@
     "unverified": "Plugin neverificat: doar cu simulatoare, demo sau redare.",
     "blocked": "Acest plugin a fost blocat de registru."
   },
-  "installedN": "Instalate · {{n}}",
-  "updatesN": "Actualizări · {{n}}",
   "addsList": {
     "title": "Ce adaugă",
     "place": {
@@ -288,10 +275,8 @@
     "busy": "Termină mai întâi calibrarea.",
     "stagedHint": "Propus de {{plugin}}; trimis doar când apeși Scrie"
   },
-  "installedBadge": "Instalat",
   "suggest": "Sugerează un plugin",
   "howToBuild": "Cum se face unul",
-  "resizeDetail": "Trage ca să redimensionezi. Dublu clic resetează.",
   "replace": {
     "shownBy": "Afișat de {{name}}",
     "useBuiltIn": "Folosește vederea integrată",
@@ -394,5 +379,14 @@
     "secretSave": "Salvează",
     "secretPlaceholder": "Lipește cheia"
   },
-  "mcpMoved": "Agent MCP este acum un plugin: instalează-l din Plugin-uri › De la UAVmatrix. Limitele tale sunt păstrate; permite fiecare dronă pe pagina ei, la Acces la zbor."
+  "mcpMoved": "Agent MCP este acum un plugin: instalează-l din Plugin-uri › De la UAVmatrix. Limitele tale sunt păstrate; permite fiecare dronă pe pagina ei, la Acces la zbor.",
+  "groupInstalled": "Instalate",
+  "groupAvailable": "Disponibile",
+  "groupVoices": "Voci",
+  "updatesCount_few": "{{count}} actualizări",
+  "updatesCount_one": "{{count}} actualizare",
+  "updatesCount_other": "{{count}} de actualizări",
+  "clearSearch": "Șterge căutarea",
+  "resizeList": "Redimensionează lista",
+  "emptyList": "Încă nu sunt pluginuri listate."
 }

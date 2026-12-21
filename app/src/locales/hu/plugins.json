@@ -1,9 +1,6 @@
 {
   "title": "Bővítmények",
   "search": "Bővítmények keresése",
-  "byUavmatrix": "Az UAVmatrixtől",
-  "community": "Közösség",
-  "categories": "Kategóriák",
   "cat": {
     "maps": "Térképek",
     "planning": "Tervezés",
@@ -15,13 +12,6 @@
     "themes": "Témák",
     "ai": "MI",
     "other": "Egyéb"
-  },
-  "chip": {
-    "all": "Mind",
-    "packs": "Csomagok",
-    "reviewed": "Átnézett",
-    "updates": "Frissítések",
-    "fits": "Működik ezzel a drónnal"
   },
   "official": "hivatalos",
   "reviewed": "átnézett",
@@ -171,7 +161,6 @@
   "listFetched": "Lista ekkor: {{time}}",
   "listError": "A bővítménylista nem töltődött be: {{error}}",
   "refresh": "Regiszter újraellenőrzése",
-  "noCommunity": "Még nincsenek közösségi bővítmények. Bárki hozzáadhat egyet egy pull requesttel a bővítményregiszterhez.",
   "nothingFound": "Nincs egyező bővítmény.",
   "pickOne": "Válasszon egy bővítményt, hogy lássa, mit csinál.",
   "devHint": "Bővítményt készít? Töltse be a mappájából, hogy szimulátorral kipróbálja.",
@@ -200,8 +189,6 @@
     "unverified": "Nem ellenőrzött bővítmény: csak szimulátorokkal, demóval vagy visszajátszással.",
     "blocked": "Ezt a bővítményt a regiszter letiltotta."
   },
-  "installedN": "Telepítve · {{n}}",
-  "updatesN": "Frissítések · {{n}}",
   "addsList": {
     "title": "Mit ad hozzá",
     "place": {
@@ -285,10 +272,8 @@
     "busy": "Előbb fejezze be a kalibrációt.",
     "stagedHint": "A(z) {{plugin}} javasolta; csak az Írás gomb megnyomásakor kerül elküldésre"
   },
-  "installedBadge": "Telepítve",
   "suggest": "Bővítmény javaslása",
   "howToBuild": "Hogyan készítsen egyet",
-  "resizeDetail": "Húzással átméretezhető. Dupla kattintás visszaállítja.",
   "replace": {
     "shownBy": "{{name}} jeleníti meg",
     "useBuiltIn": "Beépített nézet használata",
@@ -391,5 +376,13 @@
     "secretSave": "Mentés",
     "secretPlaceholder": "Illessze be a kulcsot"
   },
-  "mcpMoved": "Az Agent MCP mostantól bővítmény: telepítse a Bővítmények › UAVmatrixtől menüből. A korlátai megmaradnak; minden drónt az oldalán engedélyezzen a Repülési hozzáférés alatt."
+  "mcpMoved": "Az Agent MCP mostantól bővítmény: telepítse a Bővítmények › UAVmatrixtől menüből. A korlátai megmaradnak; minden drónt az oldalán engedélyezzen a Repülési hozzáférés alatt.",
+  "groupInstalled": "Telepítve",
+  "groupAvailable": "Elérhető",
+  "groupVoices": "Hangok",
+  "updatesCount_one": "{{count}} frissítés",
+  "updatesCount_other": "{{count}} frissítés",
+  "clearSearch": "Keresés törlése",
+  "resizeList": "A lista átméretezése",
+  "emptyList": "Még nincsenek bővítmények a listán."
 }

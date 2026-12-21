@@ -1,9 +1,6 @@
 {
   "title": "Utvidelser",
   "search": "Søk i utvidelser",
-  "byUavmatrix": "Av UAVmatrix",
-  "community": "Fellesskap",
-  "categories": "Kategorier",
   "cat": {
     "maps": "Kart",
     "planning": "Planlegging",
@@ -15,13 +12,6 @@
     "themes": "Temaer",
     "ai": "KI",
     "other": "Annet"
-  },
-  "chip": {
-    "all": "Alle",
-    "packs": "Pakker",
-    "reviewed": "Gjennomgått",
-    "updates": "Oppdateringer",
-    "fits": "Fungerer med denne dronen"
   },
   "official": "offisiell",
   "reviewed": "gjennomgått",
@@ -171,7 +161,6 @@
   "listFetched": "Liste fra {{time}}",
   "listError": "Utvidelseslisten ble ikke lastet: {{error}}",
   "refresh": "Sjekk registeret på nytt",
-  "noCommunity": "Ingen fellesskapsutvidelser ennå. Alle kan legge til en med en pull request til utvidelsesregisteret.",
   "nothingFound": "Ingen utvidelser samsvarer.",
   "pickOne": "Velg en utvidelse for å se hva den gjør.",
   "devHint": "Lager du en utvidelse? Last den inn fra mappen for å prøve den med en simulator.",
@@ -200,8 +189,6 @@
     "unverified": "Ikke-verifisert utvidelse: bare med simulatorer, demoen eller en avspilling.",
     "blocked": "Denne utvidelsen ble blokkert av registeret."
   },
-  "installedN": "Installert · {{n}}",
-  "updatesN": "Oppdateringer · {{n}}",
   "addsList": {
     "title": "Hva den legger til",
     "place": {
@@ -285,10 +272,8 @@
     "busy": "Fullfør kalibreringen først.",
     "stagedHint": "Foreslått av {{plugin}}; sendes bare når du trykker Skriv"
   },
-  "installedBadge": "Installert",
   "suggest": "Foreslå en utvidelse",
   "howToBuild": "Slik lager du en",
-  "resizeDetail": "Dra for å endre størrelse. Dobbeltklikk tilbakestiller.",
   "replace": {
     "shownBy": "Vist av {{name}}",
     "useBuiltIn": "Bruk innebygd visning",
@@ -391,5 +376,13 @@
     "secretSave": "Lagre",
     "secretPlaceholder": "Lim inn nøkkelen"
   },
-  "mcpMoved": "Agent MCP er nå en utvidelse: installer den fra Utvidelser › Av UAVmatrix. Grensene dine beholdes; tillat hver drone på siden under Flytilgang."
+  "mcpMoved": "Agent MCP er nå en utvidelse: installer den fra Utvidelser › Av UAVmatrix. Grensene dine beholdes; tillat hver drone på siden under Flytilgang.",
+  "groupInstalled": "Installert",
+  "groupAvailable": "Tilgjengelig",
+  "groupVoices": "Stemmer",
+  "updatesCount_one": "{{count}} oppdatering",
+  "updatesCount_other": "{{count}} oppdateringer",
+  "clearSearch": "Tøm søk",
+  "resizeList": "Endre størrelse på listen",
+  "emptyList": "Ingen utvidelser er oppført ennå."
 }
