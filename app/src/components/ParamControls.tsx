@@ -178,7 +178,7 @@ export function SectionTitle({ children }: { children: React.ReactNode }) {
 /** A group of rows inside a settings section: a shaded strip, so it reads as part of the section above it. */
 export function SubTitle({ children }: { children: React.ReactNode }) {
   return (
-    <h5 className="mx-2 mt-2.5 mb-0.5 px-2 py-1 rounded bg-raised/60 text-[10.5px] font-semibold uppercase tracking-wider text-muted flex items-center gap-1">
+    <h5 data-subtitle className="mx-2 mt-2.5 mb-0.5 px-2 py-1 rounded bg-raised/60 text-[10.5px] font-semibold uppercase tracking-wider text-muted flex items-center gap-1">
       {children}
     </h5>
   );
