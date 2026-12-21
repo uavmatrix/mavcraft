@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fillTextCentred, inkCentreOffset } from "./canvasText";
+import { fillTextCentred, inkCentreOffset, isolateRtl } from "./canvasText";
 
 function fakeCtx(ascent: number, descent: number) {
   const calls: { text: string; x: number; y: number; baseline: string }[] = [];
@@ -32,5 +32,16 @@ describe("canvasText", () => {
     c.font = "600 20px other";
     fillTextCentred(c, "12", 0, 0);
     expect(calls[0].y).toBeCloseTo(7.2);
+  });
+});
+
+describe("isolateRtl", () => {
+  it("wraps Hebrew and Arabic in isolates and leaves other text alone", () => {
+    expect(isolateRtl("סוללה")).toBe("\u2068סוללה\u2069");
+    expect(isolateRtl("بطارية 2")).toBe("\u2068بطارية 2\u2069");
+    expect(isolateRtl("רוח")).toBe("\u2068רוח\u2069");
+    expect(isolateRtl("Akku")).toBe("Akku");
+    expect(isolateRtl("电池")).toBe("电池");
+    expect(isolateRtl("—")).toBe("—");
   });
 });

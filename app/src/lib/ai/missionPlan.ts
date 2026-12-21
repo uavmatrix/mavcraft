@@ -5,7 +5,7 @@
 // the Plan view's own Write button is the only thing that sends it to the
 // vehicle. Nothing here talks to the vehicle.
 import type { MissionItem } from "../core";
-import { CMD, FRAME_MISSION, FRAME_RELATIVE, newWaypoint, renumber } from "../mission";
+import { CMD, FRAME_MISSION, FRAME_RELATIVE, newWaypoint, renumber, spliceRows } from "../mission";
 import { missionStats, type SpeedModel } from "../missionStats";
 import { placeSurvey, surveyBlock, type Block } from "../surveyState";
 import {
@@ -227,9 +227,11 @@ export function draftMission(req: MissionRequest, pc: PlanContext): MissionDraft
     let count = (JSON.parse(placed.block.rows) as unknown[]).length;
     // Takeoff and return are asked for separately; the panel has one switch for both.
     const drop = (keep: (it: MissionItem) => boolean) => {
-      const block = items.slice(start, start + count).filter(keep);
-      items = [...items.slice(0, start), ...block, ...items.slice(start + count)];
-      count = block.length;
+      for (let i = start + count - 1; i >= start; i--) {
+        if (keep(items[i])) continue;
+        items = spliceRows(items, i, 1, []);
+        count--;
+      }
     };
     if (!wantTakeoff) drop((it) => !TAKEOFFS.has(it.command));
     if (!wantRtl) drop((it) => !ENDS.has(it.command));
@@ -238,7 +240,7 @@ export function draftMission(req: MissionRequest, pc: PlanContext): MissionDraft
     if (tk >= 0 && start > 1) {
       const row = items[start + tk];
       drop((it) => it !== row);
-      items = [items[0], row, ...items.slice(1)];
+      items = spliceRows(items, 1, 0, [row]);
       start += 1;
     }
     items = renumber(items);
@@ -308,7 +310,7 @@ export function draftMission(req: MissionRequest, pc: PlanContext): MissionDraft
   }
   if (wantRtl && !after.some((it) => ENDS.has(it.command)) && !before.slice(1).some((it) => ENDS.has(it.command))) post.push(rtlRow());
   // A new takeoff goes right after home, before any waypoints already there.
-  const items = renumber([before[0], ...takeoff, ...before.slice(1), ...rows, ...after, ...post]);
+  const items = renumber([...spliceRows(spliceRows(base, at, 0, rows), 1, 0, takeoff), ...post]);
   return finish(items, takeoff.length + rows.length + post.length, replace, undefined, undefined, warnings, pc, anchor, source);
 }
 
