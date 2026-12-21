@@ -26,6 +26,7 @@ import { openVideoMenu } from "../components/VideoMenu";
 import { AddGadgetButton, GadgetLayer, addGadget } from "../components/Gadgets";
 import { fmtDistance } from "../lib/geo";
 import { fmtNum, unitOf, useUnits } from "../lib/units";
+import { valuesOld } from "../lib/staleness";
 import { useApp } from "../lib/store";
 import { controlsFit, subOf } from "../lib/sub";
 import { useLogs } from "../lib/logs";
@@ -557,6 +558,7 @@ function MainPanel({
 export function TelemetryStrip({ bottom = 0, windowed = false }: { bottom?: number; windowed?: boolean }) {
   const { t } = useTranslation();
   const tel = useApp((s) => s.t);
+  const old = useApp(valuesOld);
   useUnits((u) => `${u.dist}${u.alt}${u.speed}${u.vspeed}`); // re-render on a unit change
   const pos = useApp((s) => s.settings.teleCard);
   const shown = useApp((s) => s.settings.teleStrip);
@@ -654,7 +656,7 @@ export function TelemetryStrip({ bottom = 0, windowed = false }: { bottom?: numb
     // Its own window: the values wrap to the width. Gadgets live on the Fly view, so only Remove here.
     return (
       <div className="h-full overflow-auto select-none" data-tele-window>
-        <div className="flex flex-wrap gap-x-5 gap-y-2 px-3 py-2">{values}</div>
+        <div className={`flex flex-wrap gap-x-5 gap-y-2 px-3 py-2 ${old ? "opacity-50" : ""}`}>{values}</div>
         {menu && (
           <div className="fixed inset-0 z-2100" onMouseDown={() => setMenu(null)} onContextMenu={(e) => (e.preventDefault(), setMenu(null))}>
             <div
@@ -678,7 +680,7 @@ export function TelemetryStrip({ bottom = 0, windowed = false }: { bottom?: numb
       >
         <GripVertical size={12} />
       </div>
-      <div className="flex gap-4 px-3 py-1.5">{values}</div>
+      <div className={`flex gap-4 px-3 py-1.5 ${old ? "opacity-50" : ""}`}>{values}</div>
       <button
         className="w-5 flex items-center justify-center text-dim hover:text-fg border-s border-line/60"
         title={t("tele.minimize")}
