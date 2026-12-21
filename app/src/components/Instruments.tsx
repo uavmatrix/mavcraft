@@ -525,10 +525,10 @@ function Gauge({ g }: { g: GadgetCfg }) {
     const raw = baro ? toDisplay("alt", pressureAlt(live.t?.press_abs ?? NaN, qnh), prefs()) : valueOf(f);
     const ok = isFinite(raw) && (!live.t || live.t.heartbeat_age_ms < 5000 || isMav(f.key));
     show(flag.current, !ok && !!opt(g, "flag"));
-    if (val.current) setText(val.current, ok ? fmtValue(raw, decimals ?? (alti ? 0 : f.decimals)) : "—");
+    if (val.current) setText(val.current, ok ? fmtValue(raw, decimals ?? (alti ? 0 : f.decimals), f.wrap) : "—");
     if (subVal.current && sub) {
       const v = valueOf(sub);
-      setText(subVal.current, isFinite(v) ? `${fmtValue(v, sub.decimals)} ${sub.unit}`.trim() : "—");
+      setText(subVal.current, isFinite(v) ? `${fmtValue(v, sub.decimals, sub.wrap)} ${sub.unit}`.trim() : "—");
     }
     if (!ok) return;
     sm.current = ease(sm.current, raw, dt, alti ? 8 : 10);
