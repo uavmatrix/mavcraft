@@ -7,7 +7,7 @@ import { signedFixed } from "../lib/units";
 import { useRef } from "react";
 import { live, useApp } from "../lib/store";
 import { useBlocker } from "../lib/placement";
-import { DROP_MS, NET_PROVIDERS, THREAT_COLOR, isNetSource, altColor, emitterKey, fmtRelAlt, targetName, trails } from "../lib/traffic";
+import { DROP_MS, NET_PROVIDERS, THREAT_COLOR, activeNetProvider, altColor, emitterKey, fmtRelAlt, targetName, trails } from "../lib/traffic";
 
 const KT = 0.514444;
 const FT = 0.3048;
@@ -60,8 +60,8 @@ function Profile({ icao }: { icao: string }) {
 /** "Internet · airplanes.live (delayed)". */
 function InternetSource() {
   const { t } = useTranslation();
-  const src = useApp((s) => s.settings.adsbSource);
-  return <>{t("adsb.source.internet", { name: isNetSource(src) ? NET_PROVIDERS[src].name : "" })}</>;
+  const active = useApp((s) => activeNetProvider(s.settings.adsbSource, s.net));
+  return <>{t("adsb.source.internet", { name: active ? NET_PROVIDERS[active].name : "" })}</>;
 }
 
 export function TrafficPanel() {

@@ -1,0 +1,23 @@
+{
+  "needsKey": "{{name}} vraagt nu een betaalde API-sleutel",
+  "badKey": "{{name}} heeft de API-sleutel geweigerd",
+  "refused": "{{name}} heeft het verzoek geweigerd (HTTP {{code}})",
+  "retryMin": "nieuwe poging over {{min}} min",
+  "fallbackKey": "{{from}} vraagt nu een betaalde API-sleutel, dus het verkeer komt nu van {{to}}. Voeg hieronder een sleutel toe of kies een andere bron.",
+  "fallbackBadKey": "{{from}} heeft je API-sleutel geweigerd, dus het verkeer komt nu van {{to}}. Controleer de sleutel hieronder.",
+  "fallbackRefused": "{{from}} heeft het verzoek geweigerd (HTTP {{code}}), dus het verkeer komt nu van {{to}}.",
+  "serverError": "{{name}} heeft een probleem aan zijn kant (HTTP {{code}})",
+  "notFound": "{{name}} beantwoordt dit verzoek niet meer (HTTP 404); de API is misschien veranderd",
+  "httpError": "{{name}} antwoordde HTTP {{code}}",
+  "key": "API-sleutel",
+  "keyHelp": "Van een betaald airplanes.live-abonnement. Feeders hebben gratis toegang vanaf het IP van hun ontvanger.",
+  "keySet": "Er staat een sleutel in de sleutelhanger van het systeem.",
+  "keyPlaceholder": "Plak je sleutel",
+  "save": "Opslaan",
+  "removeKey": "Sleutel verwijderen",
+  "keySaved": "airplanes.live-sleutel opgeslagen in de sleutelhanger van het systeem.",
+  "keySession": "Geen sleutelhanger hier: de sleutel blijft tot MavCraft sluit.",
+  "keyRemoved": "airplanes.live-sleutel verwijderd.",
+  "plans": "Abonnementen",
+  "termsPaid": "betaalde API-sleutel, gratis voor feeders"
+}

@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("./core", () => ({ core: {}, subscribeTraffic: vi.fn() }));
 vi.mock("../i18n", () => ({ default: { t: (k: string) => k } }));
-import { ageAlpha, emitterKey, fmtRelAlt, netConfig, targetDetail, worstThreat } from "./traffic";
+import { activeNetProvider, ageAlpha, emitterKey, fmtRelAlt, netConfig, netErrorText, netStatusText, targetDetail, worstThreat } from "./traffic";
 import type { TrafficTarget } from "./core";
+import type { TFunction } from "i18next";
 
 const tgt = (p: Partial<TrafficTarget>): TrafficTarget => ({
   icao: "ABCDEF",
@@ -72,5 +73,30 @@ describe("internet traffic source", () => {
   it("names MAVLink emitter types, skipping unassigned ones", () => {
     expect(emitterKey(16)).toBeNull();
     expect(emitterKey(17)).toBe("adsb.emitter.17");
+  });
+});
+
+describe("internet source status", () => {
+  const t = ((k: string, o?: Record<string, unknown>) => (o ? `${k}${JSON.stringify(o)}` : k)) as unknown as TFunction;
+  const refusal = { provider: "airplanesLive" as const, code: 403, needs_key: true, key_sent: false, message: "Missing or invalid API key." };
+
+  it("says airplanes.live needs a key and credits the fallback", () => {
+    const net = { state: "ok" as const, provider: "adsbFi" as const, aircraft: 4, requests: 2, fallback_from: refusal };
+    expect(activeNetProvider("airplanesLive", net)).toBe("adsbFi");
+    expect(activeNetProvider("adsbLol", { state: "off", requests: 0, fallback_from: null })).toBe("adsbLol");
+    expect(activeNetProvider("sbs", net)).toBeNull();
+    const s = netStatusText(t, net);
+    expect(s.tone).toBe("ok");
+    expect(s.note).toBe('adsbNet.fallbackKey{"from":"airplanes.live","to":"adsb.fi","code":403}');
+    expect(netStatusText(t, { ...net, fallback_from: { ...refusal, key_sent: true } }).note).toContain("adsbNet.fallbackBadKey");
+  });
+
+  it("explains refusals and HTTP errors instead of a bare code", () => {
+    const refused = { state: "refused" as const, ...refusal, provider: "adsbFi" as const, needs_key: false, retry_s: 600, requests: 3, fallback_from: null };
+    expect(netStatusText(t, refused)).toEqual({ text: 'adsbNet.refused{"name":"adsb.fi","code":403} · adsbNet.retryMin{"min":10}', tone: "error", note: null });
+    expect(netErrorText(t, "adsbLol", "HTTP 503")).toBe('adsbNet.serverError{"name":"adsb.lol","code":503}');
+    expect(netErrorText(t, "adsbLol", "HTTP 404")).toBe('adsbNet.notFound{"name":"adsb.lol"}');
+    expect(netErrorText(t, "adsbLol", "HTTP 418")).toBe('adsbNet.httpError{"name":"adsb.lol","code":418}');
+    expect(netErrorText(t, "adsbLol", "connection refused")).toBe("connection refused");
   });
 });

@@ -683,15 +683,88 @@ async fn adsb_net(
     state: State<'_, AppState>,
     cfg: Option<mavcraft_core::adsb_net::NetConfig>,
 ) -> CmdResult<()> {
-    let c = app.config();
-    let ua = format!(
-        "{}/{} (+https://uavmatrix.com)",
-        c.product_name.as_deref().unwrap_or("app").replace(' ', ""),
-        c.version.as_deref().unwrap_or("0")
-    );
+    let ua = format!("{} (+https://uavmatrix.com)", app_agent(&app));
     let g = state.gcs.clone();
-    // Stopping a feed joins its thread: not on the UI's thread.
-    tauri::async_runtime::spawn_blocking(move || g.adsb_net(cfg, &ua))
+    // Stopping a feed joins its thread, and the keychain can block: not on
+    // the UI's thread.
+    tauri::async_runtime::spawn_blocking(move || {
+        let key = cfg
+            .filter(|c| c.provider.takes_key())
+            .and_then(|_| adsb_key::get());
+        g.adsb_net(cfg, &ua, key)
+    })
+    .await
+    .map_err(io_err)
+}
+
+/// The airplanes.live API key, kept in the OS keychain (or for this session
+/// when there is none).
+mod adsb_key {
+    use std::sync::Mutex;
+
+    const SERVICE: &str = "com.uavmatrix.oxide.airplaneslive";
+    const ACCOUNT: &str = "api-key";
+    /// This session's key when the keychain couldn't take the change: a key,
+    /// or "" for "removed" (so an older keychain key isn't read back).
+    static SESSION: Mutex<Option<String>> = Mutex::new(None);
+
+    fn entry() -> Option<keyring::Entry> {
+        keyring::Entry::new(SERVICE, ACCOUNT).ok()
+    }
+
+    pub fn get() -> Option<String> {
+        if let Some(k) = SESSION.lock().unwrap().clone() {
+            return Some(k).filter(|k| !k.is_empty());
+        }
+        entry()
+            .and_then(|e| e.get_password().ok())
+            .filter(|k| !k.trim().is_empty())
+    }
+
+    /// Store `key` (empty removes it). Returns where the change went: the
+    /// keychain, or only this session when the keychain refused it.
+    pub fn set(key: &str) -> &'static str {
+        let key = key.trim();
+        let stored = match entry() {
+            Some(e) if key.is_empty() => match e.delete_credential() {
+                Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+                Err(err) => Err(err),
+            },
+            Some(e) => e.set_password(key),
+            None => Err(keyring::Error::NoStorageAccess(
+                "no keychain".to_string().into(),
+            )),
+        };
+        let mut session = SESSION.lock().unwrap();
+        match stored {
+            Ok(()) => {
+                *session = None;
+                "keychain"
+            }
+            Err(err) => {
+                log::warn!(
+                    "keychain unavailable, keeping the airplanes.live key change for this session: {err}"
+                );
+                *session = Some(key.to_string());
+                "session"
+            }
+        }
+    }
+}
+
+/// Whether an airplanes.live API key is set.
+#[tauri::command]
+async fn adsb_has_key() -> CmdResult<bool> {
+    tauri::async_runtime::spawn_blocking(|| adsb_key::get().is_some())
+        .await
+        .map_err(io_err)
+}
+
+/// Store the airplanes.live API key (empty deletes it). Returns where it went.
+/// The UI restarts the feed afterwards.
+#[tauri::command]
+async fn adsb_set_key(key: String) -> CmdResult<&'static str> {
+    tauri::async_runtime::spawn_blocking(move || adsb_key::set(&key))
         .await
         .map_err(io_err)
 }
@@ -2674,6 +2747,8 @@ pub fn run() {
             adsb_sbs,
             adsb_demo,
             adsb_net,
+            adsb_has_key,
+            adsb_set_key,
             adsb_net_centre,
             adsb_proximity,
             auto_connect,

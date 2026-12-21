@@ -1,0 +1,23 @@
+{
+  "needsKey": "{{name}} braucht jetzt einen kostenpflichtigen API-Schlüssel",
+  "badKey": "{{name}} hat den API-Schlüssel abgelehnt",
+  "refused": "{{name}} hat die Anfrage abgelehnt (HTTP {{code}})",
+  "retryMin": "neuer Versuch in {{min}} min",
+  "fallbackKey": "{{from}} braucht jetzt einen kostenpflichtigen API-Schlüssel, daher kommt der Verkehr stattdessen von {{to}}. Unten einen Schlüssel eintragen oder eine andere Quelle wählen.",
+  "fallbackBadKey": "{{from}} hat deinen API-Schlüssel abgelehnt, daher kommt der Verkehr stattdessen von {{to}}. Prüfe den Schlüssel unten.",
+  "fallbackRefused": "{{from}} hat die Anfrage abgelehnt (HTTP {{code}}), daher kommt der Verkehr stattdessen von {{to}}.",
+  "serverError": "{{name}} hat ein Problem auf seiner Seite (HTTP {{code}})",
+  "notFound": "{{name}} beantwortet diese Anfrage nicht mehr (HTTP 404); die API hat sich vielleicht geändert",
+  "httpError": "{{name}} antwortete mit HTTP {{code}}",
+  "key": "API-Schlüssel",
+  "keyHelp": "Aus einem kostenpflichtigen airplanes.live-Tarif. Feeder haben über die IP ihres Empfängers freien Zugang.",
+  "keySet": "Ein Schlüssel ist im Schlüsselbund des Systems gespeichert.",
+  "keyPlaceholder": "Schlüssel einfügen",
+  "save": "Speichern",
+  "removeKey": "Schlüssel entfernen",
+  "keySaved": "airplanes.live-Schlüssel im Schlüsselbund gespeichert.",
+  "keySession": "Kein Schlüsselbund verfügbar: Der Schlüssel bleibt, bis MavCraft geschlossen wird.",
+  "keyRemoved": "airplanes.live-Schlüssel entfernt.",
+  "plans": "Tarife",
+  "termsPaid": "kostenpflichtiger API-Schlüssel, frei für Feeder"
+}

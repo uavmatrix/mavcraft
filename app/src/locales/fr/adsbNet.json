@@ -1,0 +1,23 @@
+{
+  "needsKey": "{{name}} exige désormais une clé d'API payante",
+  "badKey": "{{name}} a refusé la clé d'API",
+  "refused": "{{name}} a refusé la requête (HTTP {{code}})",
+  "retryMin": "nouvel essai dans {{min}} min",
+  "fallbackKey": "{{from}} exige désormais une clé d'API payante, le trafic vient donc de {{to}}. Ajoutez une clé ci-dessous ou choisissez une autre source.",
+  "fallbackBadKey": "{{from}} a refusé votre clé d'API, le trafic vient donc de {{to}}. Vérifiez la clé ci-dessous.",
+  "fallbackRefused": "{{from}} a refusé la requête (HTTP {{code}}), le trafic vient donc de {{to}}.",
+  "serverError": "{{name}} a un problème de son côté (HTTP {{code}})",
+  "notFound": "{{name}} ne répond plus à cette requête (HTTP 404) ; son API a peut-être changé",
+  "httpError": "{{name}} a répondu HTTP {{code}}",
+  "key": "Clé d'API",
+  "keyHelp": "D'une offre payante airplanes.live. Les contributeurs ont un accès gratuit depuis l'IP de leur récepteur.",
+  "keySet": "Une clé est enregistrée dans le trousseau du système.",
+  "keyPlaceholder": "Collez votre clé",
+  "save": "Enregistrer",
+  "removeKey": "Supprimer la clé",
+  "keySaved": "Clé airplanes.live enregistrée dans le trousseau du système.",
+  "keySession": "Pas de trousseau ici : la clé est conservée jusqu'à la fermeture de MavCraft.",
+  "keyRemoved": "Clé airplanes.live supprimée.",
+  "plans": "Offres",
+  "termsPaid": "clé d'API payante, gratuite pour les contributeurs"
+}

@@ -1,0 +1,23 @@
+{
+  "needsKey": "{{name}} 現在需要付費 API 金鑰",
+  "badKey": "{{name}} 拒絕了 API 金鑰",
+  "refused": "{{name}} 拒絕了請求 (HTTP {{code}})",
+  "retryMin": "{{min}} 分鐘後重試",
+  "fallbackKey": "{{from}} 現在需要付費 API 金鑰，因此改用 {{to}} 的交通資料。請在下方加入金鑰，或選擇其他來源。",
+  "fallbackBadKey": "{{from}} 拒絕了你的 API 金鑰，因此改用 {{to}} 的交通資料。請檢查下方的金鑰。",
+  "fallbackRefused": "{{from}} 拒絕了請求 (HTTP {{code}})，因此改用 {{to}} 的交通資料。",
+  "serverError": "{{name}} 服務端發生問題 (HTTP {{code}})",
+  "notFound": "{{name}} 不再回應此請求 (HTTP 404)，其 API 可能已變更",
+  "httpError": "{{name}} 回傳 HTTP {{code}}",
+  "key": "API 金鑰",
+  "keyHelp": "來自 airplanes.live 付費方案。資料提供者可從其接收機 IP 免費存取。",
+  "keySet": "已有金鑰儲存在系統鑰匙圈中。",
+  "keyPlaceholder": "貼上你的金鑰",
+  "save": "儲存",
+  "removeKey": "移除金鑰",
+  "keySaved": "airplanes.live 金鑰已儲存到系統鑰匙圈。",
+  "keySession": "此處沒有鑰匙圈：金鑰保留到 MavCraft 關閉。",
+  "keyRemoved": "已移除 airplanes.live 金鑰。",
+  "plans": "方案",
+  "termsPaid": "付費 API 金鑰，資料提供者免費"
+}

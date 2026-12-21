@@ -1,0 +1,23 @@
+{
+  "needsKey": "{{name}} wymaga teraz płatnego klucza API",
+  "badKey": "{{name}} odrzucił klucz API",
+  "refused": "{{name}} odrzucił żądanie (HTTP {{code}})",
+  "retryMin": "ponowna próba za {{min}} min",
+  "fallbackKey": "{{from}} wymaga teraz płatnego klucza API, więc ruch pochodzi z {{to}}. Dodaj klucz poniżej lub wybierz inne źródło.",
+  "fallbackBadKey": "{{from}} odrzucił twój klucz API, więc ruch pochodzi z {{to}}. Sprawdź klucz poniżej.",
+  "fallbackRefused": "{{from}} odrzucił żądanie (HTTP {{code}}), więc ruch pochodzi z {{to}}.",
+  "serverError": "{{name}} ma problem po swojej stronie (HTTP {{code}})",
+  "notFound": "{{name}} nie odpowiada już na to żądanie (HTTP 404); jego API mogło się zmienić",
+  "httpError": "{{name}} odpowiedział HTTP {{code}}",
+  "key": "Klucz API",
+  "keyHelp": "Z płatnego planu airplanes.live. Dostawcy danych mają darmowy dostęp z IP swojego odbiornika.",
+  "keySet": "Klucz jest zapisany w systemowym pęku kluczy.",
+  "keyPlaceholder": "Wklej swój klucz",
+  "save": "Zapisz",
+  "removeKey": "Usuń klucz",
+  "keySaved": "Klucz airplanes.live zapisany w systemowym pęku kluczy.",
+  "keySession": "Brak pęku kluczy: klucz zostaje do zamknięcia MavCraft.",
+  "keyRemoved": "Klucz airplanes.live usunięty.",
+  "plans": "Plany",
+  "termsPaid": "płatny klucz API, darmowy dla dostawców danych"
+}

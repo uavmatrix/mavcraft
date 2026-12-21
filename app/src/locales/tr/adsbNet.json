@@ -1,0 +1,23 @@
+{
+  "needsKey": "{{name}} artık ücretli bir API anahtarı istiyor",
+  "badKey": "{{name}} API anahtarını reddetti",
+  "refused": "{{name}} isteği reddetti (HTTP {{code}})",
+  "retryMin": "{{min}} dk sonra yeniden denenecek",
+  "fallbackKey": "{{from}} artık ücretli bir API anahtarı istiyor, bu yüzden trafik {{to}} üzerinden geliyor. Aşağıya bir anahtar ekleyin veya başka bir kaynak seçin.",
+  "fallbackBadKey": "{{from}} API anahtarınızı reddetti, bu yüzden trafik {{to}} üzerinden geliyor. Aşağıdaki anahtarı kontrol edin.",
+  "fallbackRefused": "{{from}} isteği reddetti (HTTP {{code}}), bu yüzden trafik {{to}} üzerinden geliyor.",
+  "serverError": "{{name}} tarafında bir sorun var (HTTP {{code}})",
+  "notFound": "{{name}} artık bu isteğe yanıt vermiyor (HTTP 404); API'si değişmiş olabilir",
+  "httpError": "{{name}} HTTP {{code}} döndürdü",
+  "key": "API anahtarı",
+  "keyHelp": "Ücretli bir airplanes.live planından. Veri besleyenler alıcılarının IP'sinden ücretsiz erişir.",
+  "keySet": "Sistem anahtar zincirinde kayıtlı bir anahtar var.",
+  "keyPlaceholder": "Anahtarınızı yapıştırın",
+  "save": "Kaydet",
+  "removeKey": "Anahtarı kaldır",
+  "keySaved": "airplanes.live anahtarı sistem anahtar zincirine kaydedildi.",
+  "keySession": "Anahtar zinciri yok: anahtar MavCraft kapanana kadar tutulur.",
+  "keyRemoved": "airplanes.live anahtarı kaldırıldı.",
+  "plans": "Planlar",
+  "termsPaid": "ücretli API anahtarı, veri besleyenlere ücretsiz"
+}

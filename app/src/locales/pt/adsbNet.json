@@ -1,0 +1,23 @@
+{
+  "needsKey": "{{name}} agora exige uma chave de API paga",
+  "badKey": "{{name}} recusou a chave de API",
+  "refused": "{{name}} recusou o pedido (HTTP {{code}})",
+  "retryMin": "nova tentativa em {{min}} min",
+  "fallbackKey": "{{from}} agora exige uma chave de API paga, por isso o tráfego vem de {{to}}. Adicione uma chave abaixo ou escolha outra fonte.",
+  "fallbackBadKey": "{{from}} recusou a sua chave de API, por isso o tráfego vem de {{to}}. Verifique a chave abaixo.",
+  "fallbackRefused": "{{from}} recusou o pedido (HTTP {{code}}), por isso o tráfego vem de {{to}}.",
+  "serverError": "{{name}} tem um problema do lado dele (HTTP {{code}})",
+  "notFound": "{{name}} já não responde a este pedido (HTTP 404); a API pode ter mudado",
+  "httpError": "{{name}} respondeu HTTP {{code}}",
+  "key": "Chave de API",
+  "keyHelp": "De um plano pago da airplanes.live. Quem envia dados tem acesso grátis a partir do IP do recetor.",
+  "keySet": "Há uma chave guardada no porta-chaves do sistema.",
+  "keyPlaceholder": "Cole a sua chave",
+  "save": "Guardar",
+  "removeKey": "Remover chave",
+  "keySaved": "Chave da airplanes.live guardada no porta-chaves do sistema.",
+  "keySession": "Sem porta-chaves: a chave fica até fechar o MavCraft.",
+  "keyRemoved": "Chave da airplanes.live removida.",
+  "plans": "Planos",
+  "termsPaid": "chave de API paga, grátis para quem envia dados"
+}

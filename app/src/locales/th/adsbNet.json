@@ -1,0 +1,23 @@
+{
+  "needsKey": "ตอนนี้ {{name}} ต้องใช้คีย์ API แบบเสียเงิน",
+  "badKey": "{{name}} ปฏิเสธคีย์ API",
+  "refused": "{{name}} ปฏิเสธคำขอ (HTTP {{code}})",
+  "retryMin": "ลองใหม่ใน {{min}} นาที",
+  "fallbackKey": "ตอนนี้ {{from}} ต้องใช้คีย์ API แบบเสียเงิน จึงดึงข้อมูลจราจรจาก {{to}} แทน เพิ่มคีย์ด้านล่างหรือเลือกแหล่งอื่น",
+  "fallbackBadKey": "{{from}} ปฏิเสธคีย์ API ของคุณ จึงดึงข้อมูลจราจรจาก {{to}} แทน ตรวจสอบคีย์ด้านล่าง",
+  "fallbackRefused": "{{from}} ปฏิเสธคำขอ (HTTP {{code}}) จึงดึงข้อมูลจราจรจาก {{to}} แทน",
+  "serverError": "{{name}} มีปัญหาฝั่งผู้ให้บริการ (HTTP {{code}})",
+  "notFound": "{{name}} ไม่ตอบคำขอนี้แล้ว (HTTP 404) API อาจเปลี่ยนไป",
+  "httpError": "{{name}} ตอบกลับ HTTP {{code}}",
+  "key": "คีย์ API",
+  "keyHelp": "จากแผนเสียเงินของ airplanes.live ผู้ส่งข้อมูลใช้ฟรีจาก IP ของเครื่องรับ",
+  "keySet": "มีคีย์บันทึกไว้ในพวงกุญแจของระบบ",
+  "keyPlaceholder": "วางคีย์ของคุณ",
+  "save": "บันทึก",
+  "removeKey": "ลบคีย์",
+  "keySaved": "บันทึกคีย์ airplanes.live ในพวงกุญแจของระบบแล้ว",
+  "keySession": "ไม่มีพวงกุญแจ: เก็บคีย์ไว้จนกว่าจะปิด MavCraft",
+  "keyRemoved": "ลบคีย์ airplanes.live แล้ว",
+  "plans": "แผน",
+  "termsPaid": "คีย์ API แบบเสียเงิน ฟรีสำหรับผู้ส่งข้อมูล"
+}

@@ -1,0 +1,23 @@
+{
+  "needsKey": "{{name}} 现在需要付费 API 密钥",
+  "badKey": "{{name}} 拒绝了 API 密钥",
+  "refused": "{{name}} 拒绝了请求 (HTTP {{code}})",
+  "retryMin": "{{min}} 分钟后重试",
+  "fallbackKey": "{{from}} 现在需要付费 API 密钥，因此改用 {{to}} 的交通数据。请在下方添加密钥，或选择其他来源。",
+  "fallbackBadKey": "{{from}} 拒绝了你的 API 密钥，因此改用 {{to}} 的交通数据。请检查下方的密钥。",
+  "fallbackRefused": "{{from}} 拒绝了请求 (HTTP {{code}})，因此改用 {{to}} 的交通数据。",
+  "serverError": "{{name}} 服务端出现问题 (HTTP {{code}})",
+  "notFound": "{{name}} 不再响应此请求 (HTTP 404)，其 API 可能已更改",
+  "httpError": "{{name}} 返回 HTTP {{code}}",
+  "key": "API 密钥",
+  "keyHelp": "来自 airplanes.live 付费套餐。数据贡献者可从其接收机 IP 免费访问。",
+  "keySet": "已有密钥保存在系统钥匙串中。",
+  "keyPlaceholder": "粘贴你的密钥",
+  "save": "保存",
+  "removeKey": "移除密钥",
+  "keySaved": "airplanes.live 密钥已保存到系统钥匙串。",
+  "keySession": "此处没有钥匙串：密钥保留到 MavCraft 关闭。",
+  "keyRemoved": "已移除 airplanes.live 密钥。",
+  "plans": "套餐",
+  "termsPaid": "付费 API 密钥，数据贡献者免费"
+}
