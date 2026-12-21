@@ -310,9 +310,6 @@ const round7 = (v: number) => Math.round(v * 1e7) / 1e7;
 /** Running simulators' links. */
 export { isSimLink };
 
-/** Addresses of the built-in simulators, the demo and replayed logs. */
-const PRETEND_LINK = /^(tcpout:127\.0\.0\.1:|udpin:127\.0\.0\.1:|replay:)/;
-
 /**
  * System ids of real vehicles this app knows: in the fleet or offered now,
  * remembered as paired, given a name or colour, or picked as a video's
@@ -324,13 +321,12 @@ export function realVehicleIds(): number[] {
   const f = useFleet.getState();
   // The ground station's own id is no vehicle's either.
   const ids = new Set<number>([...s.paired, s.gcsSysid]);
-  for (const k of Object.keys(s.vehicleMeta ?? {})) {
+  for (const [k, m] of Object.entries(s.vehicleMeta ?? {})) {
     // A name given on a simulator's own link is no real drone's, nor one given
-    // in the demo or a replayed log. By address too: after a restart nothing
-    // else tells that the link was a simulator's. A real drone heard over a
-    // forwarder on this computer is among the paired ones above.
+    // in the demo or a replayed log. The entry says so itself: after a restart
+    // nothing else tells that the link was a simulator's.
     const link = metaLink(k);
-    if (link === null || !(isSimLink(link) || PRETEND_LINK.test(link))) ids.add(metaSysid(k));
+    if (!m.sim && (link === null || !isSimLink(link))) ids.add(metaSysid(k));
   }
   for (const v of Object.values(s.videoVehicle ?? {})) ids.add(v);
   for (const v of f.vehicles) if (!v.sim && !isSimLink(v.link)) ids.add(v.sysid);

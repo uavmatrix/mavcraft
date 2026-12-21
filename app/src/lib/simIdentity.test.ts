@@ -35,7 +35,7 @@ vi.mock("./core", () => ({
 vi.mock("./offline", () => ({ groundElevation: async () => 10 }));
 
 import { DEFAULT_SETTINGS, useApp } from "./store";
-import { useFleet, vehicleName } from "./fleet";
+import { setVehicleMeta, useFleet, vehicleName } from "./fleet";
 import type { FleetVehicle } from "./core";
 import { realVehicleIds, startSim } from "./sitl";
 import { simLinks, simNumber } from "./simLinks";
@@ -86,12 +86,14 @@ describe("built-in simulator identity", () => {
   });
 
   it("takes its usual id back after a restart, named or not", () => {
-    // simLinks is empty in a new run: the address alone says whose name it was.
-    useApp.getState().setSettings({
-      paired: [],
-      videoVehicle: {},
-      vehicleMeta: { "1@tcpout:127.0.0.1:5760": { name: "Test plane" }, "2@udpin:127.0.0.1:14599": { color: "#fff" }, "3@replay:/logs/a.tlog": { name: "Old" }, "4@udpin:0.0.0.0:14550": { name: "Quad" } },
-    });
+    useApp.getState().setSettings({ paired: [], videoVehicle: {}, vehicleMeta: {} });
+    simLinks.set("tcpout:127.0.0.1:5760", 1);
+    useFleet.setState({ vehicles: [vehicle(1, "tcpout:127.0.0.1:5760"), { ...vehicle(2, "udpin:127.0.0.1:14600"), on_sim_link: true }, vehicle(3, "replay:/logs/a.tlog"), vehicle(4, "udpin:127.0.0.1:14550")] });
+    for (const id of [1, 2, 3, 4]) setVehicleMeta(id, { name: `Name ${id}` });
+    // In a new run nothing is connected and no simulator link is known.
+    simLinks.clear();
+    useFleet.setState({ vehicles: [] });
+    // A real drone forwarded on this computer keeps its id, also when unpaired.
     expect(realVehicleIds()).toEqual([4]);
   });
 
