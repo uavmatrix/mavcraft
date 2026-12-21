@@ -51,9 +51,11 @@
 :root {
   /* Width of the drawer tab rails at the screen edges. */
   --rail-w: 34px;
-  /* How much a page keeps clear at its end for the rail floating over it: --rail-w in the
-     main window's Setup, Params and Tools views (App.tsx), 0 in pop-out windows. */
+  /* How much a page keeps clear at its end for a rail floating over it. 0 everywhere now:
+     full-page views have no rail (the status bar replaces it), pop-out windows have none. */
   --under-rail: 0px;
+  /* Height of the bottom status bar: set on the full-page views (App.tsx), 0 elsewhere. */
+  --status-h: 0px;
   --bg: oklch(0.985 0 0);
   --panel: oklch(1 0 0);
   --raised: oklch(0.96 0 0);
@@ -441,6 +443,21 @@ input, select, textarea { user-select: text; }
 }
 [data-side="right"] .drawer-chip-accent { right: 2px; }
 [data-side="left"] .drawer-chip-accent { left: 2px; }
+/* Bottom status bar of the full-page views (components/StatusBar.tsx). */
+.status-bar-warn { color: var(--warn); background: color-mix(in oklch, var(--warn) 9%, transparent); }
+.status-bar-warn[data-level="error"] { color: var(--bad); background: color-mix(in oklch, var(--bad) 12%, transparent); }
+.status-bar-warn:hover { background: color-mix(in oklch, var(--warn) 16%, transparent); }
+.status-bar-warn[data-level="error"]:hover { background: color-mix(in oklch, var(--bad) 20%, transparent); }
+.status-bar-icon { color: var(--muted); }
+.status-bar-icon:hover { color: var(--fg); background: color-mix(in oklch, var(--fg) 7%, transparent); }
+.status-bar-icon[data-level="warn"] { color: var(--warn); }
+.status-bar-icon[data-level="error"] { color: var(--bad); }
+.status-bar-icon[data-active] { color: var(--primary); background: color-mix(in oklch, var(--primary) 15%, transparent); }
+.status-bar-icon:focus-visible { outline: 2px solid var(--primary); outline-offset: -1px; }
+.status-bar-dot { position: absolute; top: 2px; right: 4px; width: 6px; height: 6px; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--panel); }
+.status-bar-dot[data-level="warn"] { background: var(--warn); }
+.status-bar-dot[data-level="error"] { background: var(--bad); }
+
 /* Icon-only chips. The name shows in a tooltip (.drawer-tip) on hover or focus. */
 .drawer-chip { display: grid; place-items: center; width: 100%; padding: 9px 0; }
 /* Tab state: amber on a warning, red on an error, with a small "!" badge. Shown in

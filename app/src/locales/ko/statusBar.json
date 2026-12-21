@@ -1,0 +1,13 @@
+{
+  "label": "상태 표시줄",
+  "drawers": "패널",
+  "alt": "고도",
+  "altTitle": "홈 기준 높이",
+  "speed": "GS",
+  "speedTitle": "대지 속도",
+  "climb": "VS",
+  "climbTitle": "상승률",
+  "homeTitle": "홈까지 거리",
+  "loss": "손실",
+  "lossTitle": "링크 패킷 손실"
+}

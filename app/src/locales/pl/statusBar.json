@@ -1,0 +1,13 @@
+{
+  "label": "Pasek stanu",
+  "drawers": "Panele",
+  "alt": "Wys",
+  "altTitle": "Wysokość nad punktem startu",
+  "speed": "PN",
+  "speedTitle": "Prędkość względem ziemi",
+  "climb": "PP",
+  "climbTitle": "Prędkość pionowa",
+  "homeTitle": "Odległość do punktu startu",
+  "loss": "Utrata",
+  "lossTitle": "Utrata pakietów łącza"
+}

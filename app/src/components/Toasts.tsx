@@ -18,9 +18,9 @@ const PLACE: Record<ToastPos, string> = {
   "top-left": "top-[50px] items-start",
   top: "top-[50px] start-1/2 -translate-x-1/2 items-center",
   "top-right": "top-[50px] items-end",
-  "bottom-left": "bottom-3 items-start",
-  bottom: "bottom-3 start-1/2 -translate-x-1/2 items-center",
-  "bottom-right": "bottom-3 items-end",
+  "bottom-left": "bottom-[calc(var(--status-h)+0.75rem)] items-start",
+  bottom: "bottom-[calc(var(--status-h)+0.75rem)] start-1/2 -translate-x-1/2 items-center",
+  "bottom-right": "bottom-[calc(var(--status-h)+0.75rem)] items-end",
 };
 /** Fixed control bars along the bottom of the Fly view that pop-ups at the bottom rise above (the sub's cards). */
 const BOTTOM_BARS = ["subLights", "subModes", "subStatus"];

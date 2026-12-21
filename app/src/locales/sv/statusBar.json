@@ -1,0 +1,13 @@
+{
+  "label": "Statusfält",
+  "drawers": "Paneler",
+  "alt": "Höjd",
+  "altTitle": "Höjd över hempunkt",
+  "speed": "MH",
+  "speedTitle": "Markhastighet",
+  "climb": "VH",
+  "climbTitle": "Stighastighet",
+  "homeTitle": "Avstånd till hempunkt",
+  "loss": "Förlust",
+  "lossTitle": "Paketförlust på länken"
+}

@@ -1,0 +1,13 @@
+{
+  "label": "Barra de estado",
+  "drawers": "Paneles",
+  "alt": "Alt",
+  "altTitle": "Altura sobre el punto de inicio",
+  "speed": "VS",
+  "speedTitle": "Velocidad respecto al suelo",
+  "climb": "VV",
+  "climbTitle": "Velocidad vertical",
+  "homeTitle": "Distancia al punto de inicio",
+  "loss": "Pérdida",
+  "lossTitle": "Pérdida de paquetes del enlace"
+}

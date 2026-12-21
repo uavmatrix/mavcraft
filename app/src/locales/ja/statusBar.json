@@ -1,0 +1,13 @@
+{
+  "label": "ステータスバー",
+  "drawers": "パネル",
+  "alt": "高度",
+  "altTitle": "ホームからの高さ",
+  "speed": "対地",
+  "speedTitle": "対地速度",
+  "climb": "昇降",
+  "climbTitle": "昇降率",
+  "homeTitle": "ホームまでの距離",
+  "loss": "損失",
+  "lossTitle": "リンクのパケット損失"
+}
