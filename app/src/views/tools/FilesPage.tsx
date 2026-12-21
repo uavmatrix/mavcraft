@@ -1,5 +1,5 @@
 // MAVFTP file browser: browse, download, upload, rename, delete, new folder.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowUp, Download, File, Folder, FolderPlus, Pencil, RefreshCw, Trash2, Upload } from "lucide-react";
 import { errorText, ftpErrorText, run } from "../../lib/actions";
@@ -34,30 +34,35 @@ export function FilesPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const [edit, setEdit] = useState<{ kind: "rename" | "mkdir"; from?: string; value: string } | null>(null);
+  const [edit, setEdit] = useState<{ kind: "rename" | "mkdir"; dir: string; from?: string; value: string } | null>(null);
   const [confirm, setConfirm] = useState<string | null>(null);
   const ftp = useTools((s) => s.ftp);
   const firmware = useApp((s) => s.t?.firmware);
   const [sdRoot, setSdRoot] = useState("/fs/microsd");
   const shortcuts = fileShortcuts(firmware, sdRoot);
 
+  // The folder last asked for: a transfer that ends later must not go back to its own.
+  const going = useRef(path);
   const load = useCallback(
     async (p: string) => {
+      going.current = p;
       setLoading(true);
       setError(null);
       setProblem(null);
       try {
         const l = await tools.ftpList(p);
+        if (going.current !== p) return;
         setEntries(l.entries);
         if (p === "/") setSdRoot(px4SdRoot(l.entries));
         setProblem(l.problem ? (ftpErrorText(l.problem) ?? l.problem) : null);
         setPath(p);
       } catch (e) {
+        if (going.current !== p) return;
         setError(errorText(e));
         setEntries(null);
         setPath(p);
       } finally {
-        setLoading(false);
+        if (going.current === p) setLoading(false);
       }
     },
     [],
@@ -69,13 +74,20 @@ export function FilesPage() {
 
   if (!has) return <NeedVehicle />;
 
+  /** Read folder `p` again after a change in it, if it is still the one on show. */
+  const refresh = (p: string) => {
+    if (going.current === p) void load(p);
+  };
+
   const submitEdit = async () => {
     if (!edit || !edit.value.trim()) return setEdit(null);
     const name = edit.value.trim();
-    if (edit.kind === "mkdir") await run(tools.ftpMkdir(joinPath(path, name)));
-    else if (edit.from) await run(tools.ftpRename(joinPath(path, edit.from), joinPath(path, name)));
+    // In the folder it was typed for, not the one opened since.
+    const { dir } = edit;
     setEdit(null);
-    void load(path);
+    if (edit.kind === "mkdir") await run(tools.ftpMkdir(joinPath(dir, name)));
+    else if (edit.from) await run(tools.ftpRename(joinPath(dir, edit.from), joinPath(dir, name)));
+    refresh(dir);
   };
 
   const crumbs = path === "/" ? [] : path.replace(/^\//, "").split("/");
@@ -89,7 +101,7 @@ export function FilesPage() {
         <button className="btn btn-ghost" title={t("tools.files.refresh")} onClick={() => load(path)}>
           <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
         </button>
-        <button className="btn" onClick={() => setEdit({ kind: "mkdir", value: "" })}>
+        <button className="btn" onClick={() => setEdit({ kind: "mkdir", dir: path, value: "" })}>
           <FolderPlus size={14} />
           {t("tools.files.newFolder")}
         </button>
@@ -98,7 +110,7 @@ export function FilesPage() {
           disabled={!!ftp || busy}
           onClick={async () => {
             const p = await transfer(() => tools.ftpUpload(path));
-            if (p) void load(path);
+            if (p) refresh(path);
           }}
         >
           <Upload size={14} />
@@ -135,7 +147,7 @@ export function FilesPage() {
         </div>
       )}
 
-      {edit && (
+      {edit && edit.dir === path && (
         <form
           className="flex items-center gap-2 px-3 py-1.5 border-b border-line bg-raised/40"
           onSubmit={(e) => {
@@ -187,7 +199,7 @@ export function FilesPage() {
                         </button>
                       )}
                       {!e.dir && (
-                        <button className="btn btn-ghost h-6 px-1.5" title={t("tools.files.rename")} onClick={() => setEdit({ kind: "rename", from: e.name, value: e.name })}>
+                        <button className="btn btn-ghost h-6 px-1.5" title={t("tools.files.rename")} onClick={() => setEdit({ kind: "rename", dir: path, from: e.name, value: e.name })}>
                           <Pencil size={13} />
                         </button>
                       )}
@@ -199,7 +211,7 @@ export function FilesPage() {
                           if (confirm !== full) return setConfirm(full);
                           setConfirm(null);
                           await run(tools.ftpRemove(full, e.dir), "tools.files.deleted", { name: e.name });
-                          void load(path);
+                          refresh(path);
                         }}
                       >
                         <Trash2 size={13} />
