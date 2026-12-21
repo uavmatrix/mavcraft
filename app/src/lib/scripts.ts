@@ -33,12 +33,13 @@ export interface AppletIndex {
 }
 
 export const scripting = {
-  list: () => invoke<ScriptsListing>("scripts_list"),
-  read: (path: string) => invoke<string>("script_read", { path }),
+  /** `expect`: the drone it is for; refused when another one is active by then. */
+  list: (expect?: number | null) => invoke<ScriptsListing>("scripts_list", { expect }),
+  read: (path: string, expect: number | null) => invoke<string>("script_read", { path, expect }),
   save: (dir: string, name: string, text: string) => invoke<string>("script_save", { dir, name, text }),
   upload: (dir: string) => invoke<string[]>("script_upload", { dir }),
   /** Stop and start every script. Callers go through guard({ kind: "scripts" }). */
-  restart: () => invoke<void>("scripting_restart"),
+  restart: (expect: number | null) => invoke<void>("scripting_restart", { expect }),
   applets: () => invoke<AppletIndex>("applets_list"),
   appletSource: (gitRef: string, file: string) => invoke<string>("applet_source", { gitRef, file }),
   install: (gitRef: string, file: string, dir: string) => invoke<string>("applet_install", { gitRef, file, dir }),
@@ -304,32 +305,40 @@ export function patchScripts(of: number | null, patch: (s: OfVehicle) => Partial
 const MAX_LINES = 500;
 let nextId = 1;
 let watching = false;
-const seen = new WeakSet<StatusText>();
+// Per drone: changing back to one loads its messages again, as new objects.
+const seen = new Map<number | null, Set<string>>();
+const messageKey = (m: StatusText) => `${m.t_ms}|${m.severity}|${m.text}`;
 
 function toLine(m: StatusText, at: number | null): ConsoleLine {
   return { id: nextId++, at, severity: m.severity, text: m.text, error: parseLuaError(m.text) };
+}
+
+/** Add the shown drone's messages to its console, each one once. */
+export function takeMessages(msgs: StatusText[], at: number | null) {
+  const had = seen.get(owner) ?? new Set<string>();
+  const fresh = msgs.filter((m) => !had.has(messageKey(m)));
+  if (!fresh.length) return;
+  // The vehicle's own list is capped: once there are many keys, only the ones still in it matter.
+  const now = had.size > 4 * MAX_LINES ? new Set<string>() : had;
+  msgs.forEach((m) => now.add(messageKey(m)));
+  seen.set(owner, now);
+  const s = useScripts.getState();
+  const lines = [...s.lines, ...fresh.map((m) => toLine(m, at))].slice(-MAX_LINES);
+  const restarted = fresh.some((m) => isRestart(m.text));
+  s.set(restarted ? { lines, changed: new Set() } : { lines });
 }
 
 /** Feed new STATUSTEXT into the console. Safe to call more than once. */
 export function watchConsole() {
   if (watching) return;
   watching = true;
-  const take = (msgs: StatusText[], at: number | null) => {
-    const fresh = msgs.filter((m) => !seen.has(m));
-    if (!fresh.length) return;
-    fresh.forEach((m) => seen.add(m));
-    const s = useScripts.getState();
-    const lines = [...s.lines, ...fresh.map((m) => toLine(m, at))].slice(-MAX_LINES);
-    const restarted = fresh.some((m) => isRestart(m.text));
-    s.set(restarted ? { lines, changed: new Set() } : { lines });
-  };
   const follow = () => showScriptsOf(shownSysid());
   follow();
   useFleet.subscribe(follow);
-  take(useApp.getState().messages, null);
+  takeMessages(useApp.getState().messages, null);
   useApp.subscribe((s, prev) => {
     follow(); // before its messages, so they land with the right drone
-    if (s.messages !== prev.messages) take(s.messages, Date.now());
+    if (s.messages !== prev.messages) takeMessages(s.messages, Date.now());
   });
 }
 

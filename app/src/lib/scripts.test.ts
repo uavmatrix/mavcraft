@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { appletVehicle, isEngineInfo, filterApplets, lastError, linesForScript, markChanged, newScriptTemplate, parseLuaError, patchScripts, scriptName, scriptsOwner, scriptStatus, showScriptsOf, useScripts, type Applet, type ConsoleLine } from "./scripts";
+import { appletVehicle, isEngineInfo, filterApplets, lastError, linesForScript, markChanged, newScriptTemplate, parseLuaError, patchScripts, scriptName, scriptsOwner, scriptStatus, showScriptsOf, takeMessages, useScripts, type Applet, type ConsoleLine } from "./scripts";
 
 let id = 0;
 const line = (text: string, severity = 6): ConsoleLine => ({ id: id++, at: 0, severity, text, error: parseLuaError(text) });
@@ -113,5 +113,23 @@ describe("scripts of several drones", () => {
   it("keeps what is shown while no drone is known", () => {
     showScriptsOf(null);
     expect(shown().open).toBe(path);
+  });
+
+  it("shows a drone's messages once when its list is loaded again", () => {
+    const list = () => [
+      { severity: 6, text: "Scripting: restarted", t_ms: 1000 },
+      { severity: 6, text: "hello", t_ms: 2000 },
+    ];
+    showScriptsOf(1);
+    takeMessages(list(), null);
+    const before = useScripts.getState().lines.length;
+    markChanged("a.lua");
+    showScriptsOf(2);
+    takeMessages(list(), null); // the same words from another drone are its own
+    expect(useScripts.getState().lines.slice(-2).map((l) => l.text)).toEqual(["Scripting: restarted", "hello"]);
+    showScriptsOf(1);
+    takeMessages([...list(), { severity: 6, text: "hello", t_ms: 3000 }], 5);
+    expect(useScripts.getState().lines).toHaveLength(before + 1);
+    expect([...useScripts.getState().changed]).toContain("a.lua");
   });
 });

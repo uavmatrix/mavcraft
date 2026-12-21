@@ -56,7 +56,7 @@ async function reload() {
   const own = scriptsOwner();
   patchScripts(own, () => ({ loading: true, error: null }));
   try {
-    const listing = await scripting.list();
+    const listing = await scripting.list(own);
     patchScripts(own, () => ({ listing, loading: false }));
   } catch (e) {
     patchScripts(own, () => ({ error: errorText(e), loading: false }));
@@ -69,7 +69,7 @@ async function openScript(path: string, name: string) {
   if (s.buffers[path]) return;
   const own = scriptsOwner();
   try {
-    const text = await scripting.read(path);
+    const text = await scripting.read(path, own);
     patchScripts(own, (n) => ({ buffers: { ...n.buffers, [path]: { path, name, text, saved: text } } }));
   } catch (e) {
     useApp.getState().toast("error", errorText(e));
@@ -104,7 +104,8 @@ async function restart() {
   let ok: boolean | undefined;
   const own = scriptsOwner();
   patchScripts(own, () => ({ busy: "restart" }));
-  await guard({ kind: "scripts" }, async () => void (ok = await run(scripting.restart().then(() => true), "scripts.restarted")));
+  // Pinned to this drone: the question may be answered after changing to another.
+  await guard({ kind: "scripts" }, async () => void (ok = await run(scripting.restart(own).then(() => true), "scripts.restarted")));
   patchScripts(own, () => ({ busy: null, ...(ok ? { changed: new Set<string>() } : {}) }));
 }
 
