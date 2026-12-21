@@ -20,7 +20,7 @@ import { Messages, useLogHeight } from "../components/Messages";
 import { VideoView } from "../components/VideoView";
 import { VideoTiles } from "../components/VideoTiles";
 import { HudTitle, VideoTitle } from "../components/VideoTitle";
-import { canRecord, DEMO_CAMERA, detachHud, detachMainPanel, hudOut as hudOutOf, hudWindowShown, mainPanelOut, setMinimized, toggleRecording } from "../lib/video";
+import { canRecord, DEMO_CAMERA, detachHud, detachMainPanel, hudOut as hudOutOf, hudWindowShown, setMinimized, toggleRecording } from "../lib/video";
 import { AddCameraButton } from "../components/AddCamera";
 import { openVideoMenu } from "../components/VideoMenu";
 import { AddGadgetButton, GadgetLayer, addGadget } from "../components/Gadgets";
@@ -40,6 +40,7 @@ import { useFleetShown } from "../lib/fleet";
 import { attachMap, detachMap } from "../lib/mapWindow";
 import { TELE_SIZES } from "../lib/teleStrip";
 import { swapsOnDoubleClick } from "../lib/swapView";
+import { flyHudAway, flyVideo } from "../lib/flyPanel";
 import { ORDER, PlacementScope, VERTICAL, blockersOf, clearArea, settle, useBlocker, useFloating, usePlacement, usePlacementRoot, type Rect } from "../lib/placement";
 
 export function FlyView() {
@@ -61,16 +62,13 @@ export function FlyView() {
   // Replaying a log shows its recordings instead of live video.
   const replaying = useLogs((l) => !!l.replay);
   const rec = useReplayRecording();
+  const replay = { on: replaying, video: !!rec };
   // A stream open in its own window is hidden here until that window closes.
-  const poppedOut = s.detached.includes(s.settings.videoUrl);
-  const realVideo = s.settings.videoAutoStart && !!s.settings.videoUrl && !poppedOut;
   // The demo shows its synthetic camera while no real video is on.
-  // Not while the main stream is out with the HUD: the panel leaves the view then, demo or not.
-  const demoCam = s.demo && !replaying && !realVideo && !mainPanelOut(s);
+  const { on: videoOn, demoCam } = flyVideo(s, replay);
   const mainUrl = demoCam ? DEMO_CAMERA : s.settings.videoUrl;
-  const videoOn = replaying ? !!rec : realVideo || demoCam;
   // The HUD is in a window of its own: the HUD window, or the main stream's window with the HUD over it.
-  const hudAway = hudWindowShown(s) || (!replaying && mainPanelOut(s));
+  const hudAway = flyHudAway(s, replay);
   // The map open in its own window: video (or the HUD) takes the whole view,
   // and the map comes back where it was when that window closes.
   const mapOut = s.mapDetached;
