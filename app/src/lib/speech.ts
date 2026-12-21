@@ -6,7 +6,7 @@ import i18n from "../i18n";
 import type { TFunction } from "i18next";
 import { useAlerts } from "./alerts";
 import { loadBuiltin, packFor, planAlert, planText, type VoicePack } from "./voice/clips";
-import { playLine, stopClips } from "./voice/player";
+import { clipsGen, playLine, stopClips } from "./voice/player";
 
 const synth: SpeechSynthesis | null = typeof speechSynthesis !== "undefined" ? speechSynthesis : null;
 
@@ -166,6 +166,10 @@ export async function testVoices() {
   const pack = naturalPack(lang);
   const files = pack && planText(pack.index, line);
   if (!pack || !files) return say(line, true);
-  if (!(await playLine(pack, files, p.volume, true, p.rate))) say(line, true);
+  const played = playLine(pack, files, p.volume, true, p.rate);
+  const run = clipsGen(); // after playLine's own stop
+  const ok = await played;
+  if (clipsGen() !== run) return; // cut off by an urgent alert or another Test
+  if (!ok) say(line, true);
   say(t("alerts.testFallbackLine"));
 }

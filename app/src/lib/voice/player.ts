@@ -27,10 +27,29 @@ async function decodeInCore(c: AudioContext, bytes: ArrayBuffer): Promise<AudioB
   const view = new DataView(out);
   const rate = view.getUint32(0, true);
   const n = (out.byteLength - 4) >> 1;
-  const buf = c.createBuffer(1, Math.max(1, n), rate);
-  const ch = buf.getChannelData(0);
-  for (let i = 0; i < n; i++) ch[i] = view.getInt16(4 + i * 2, true) / 32768;
+  const pcm = new Float32Array(n);
+  for (let i = 0; i < n; i++) pcm[i] = view.getInt16(4 + i * 2, true) / 32768;
+  // decodeAudioData gives the context's rate; do the same, or the joined WAV
+  // (written at the context's rate) would play these clips too fast or slow.
+  const samples = resample(pcm, rate, c.sampleRate);
+  const buf = c.createBuffer(1, Math.max(1, samples.length), c.sampleRate);
+  buf.getChannelData(0).set(samples);
   return buf;
+}
+
+/** `samples` at rate `from` as rate `to` (linear: plenty for speech). */
+export function resample(samples: Float32Array, from: number, to: number): Float32Array {
+  if (from === to || !from || !to) return samples;
+  const out = new Float32Array(Math.max(1, Math.round((samples.length * to) / from)));
+  const step = from / to;
+  for (let i = 0; i < out.length; i++) {
+    const x = i * step;
+    const j = Math.floor(x);
+    const a = samples[Math.min(j, samples.length - 1)] ?? 0;
+    const b = samples[Math.min(j + 1, samples.length - 1)] ?? 0;
+    out[i] = a + (b - a) * (x - j);
+  }
+  return out;
 }
 
 async function clip(c: AudioContext, pack: VoicePack, file: string): Promise<AudioBuffer> {
@@ -158,6 +177,9 @@ export function stopClips() {
     p.line.done(true);
   }
 }
+
+/** Changes whenever playback is stopped (an urgent line, Stop, a new Test). */
+export const clipsGen = () => gen;
 
 /** Whether a line is playing or waiting. */
 export const clipsBusy = () => !!playing || queue.length > 0;
