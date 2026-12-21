@@ -109,7 +109,11 @@ function pointWord(lang: string): string | null {
   return typeof w === "string" ? w : null;
 }
 
-/** Clips for a number: 0-999 whole, thousands up to 9999, one point word for decimals. */
+/**
+ * Clips for a number up to 9999: a whole clip when the pack has one, else
+ * thousands + hundreds + 0-99 (packs carry 0-99, 100..900 and 1000..9000 to
+ * stay small), and one point word plus digits for decimals.
+ */
 export function numberClips(p: PackIndex, lang: string, v: string): string[] | null {
   const m = /^(\d+)(?:[.,](\d+))?$/.exec(v.trim());
   if (!m) return null;
@@ -121,13 +125,15 @@ export function numberClips(p: PackIndex, lang: string, v: string): string[] | n
     out.push(f);
     return true;
   };
-  if (whole <= 999) {
-    if (!add(String(whole))) return null;
-  } else if (whole <= 9999) {
+  if (whole > 9999) return null;
+  if (!add(String(whole))) {
     const th = Math.floor(whole / 1000) * 1000;
-    const rest = whole - th;
-    if (!add(String(th)) || (rest > 0 && !add(String(rest)))) return null;
-  } else return null;
+    const hu = Math.floor((whole - th) / 100) * 100;
+    const rest = whole - th - hu;
+    if (th && !add(String(th))) return null;
+    if (hu && !add(String(hu))) return null;
+    if (rest && !add(String(rest))) return null;
+  }
   if (m[2]) {
     const pw = pointWord(lang);
     if (!pw || !add(pw)) return null;

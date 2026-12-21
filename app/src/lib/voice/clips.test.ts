@@ -10,7 +10,7 @@ const pack = (texts: string[]): PackIndex => ({
   clips: Object.fromEntries(texts.map((t, i) => [norm(t), `c${i}.mp3`])),
 });
 
-const nums = Array.from({ length: 1000 }, (_, i) => String(i)).concat(["1000", "2000"]);
+const nums = Array.from({ length: 100 }, (_, i) => String(i)).concat(Array.from({ length: 9 }, (_, i) => String((i + 1) * 100)), ["1000", "2000"]);
 
 describe("natural voice", () => {
   it("normalises like the pack generator", () => {
@@ -33,7 +33,7 @@ describe("natural voice", () => {
   it("builds a line from its pieces", () => {
     const p = pack(["Altitude", "above your limit", "metres", ...nums]);
     const files = planAlert(p, "en", "altHigh", { alt: 120, unit: "metres" }, "Altitude 120 metres, above your limit");
-    expect(files).toEqual([p.clips["altitude"], p.clips["120"], p.clips["metres"], p.clips["above your limit"]]);
+    expect(files).toEqual([p.clips["altitude"], p.clips["100"], p.clips["20"], p.clips["metres"], p.clips["above your limit"]]);
   });
 
   it("gives up on the whole line when a piece is missing", () => {
@@ -43,7 +43,8 @@ describe("natural voice", () => {
 
   it("says thousands and decimals from number clips", () => {
     const p = pack([...nums, "point"]);
-    expect(numberClips(p, "en", "1250")).toEqual([p.clips["1000"], p.clips["250"]]);
+    expect(numberClips(p, "en", "1250")).toEqual([p.clips["1000"], p.clips["200"], p.clips["50"]]);
+    expect(numberClips(p, "en", "305")).toEqual([p.clips["300"], p.clips["5"]]);
     expect(numberClips(p, "en", "2000")).toEqual([p.clips["2000"]]);
     expect(numberClips(p, "en", "12.5")).toEqual([p.clips["12"], p.clips["point"], p.clips["5"]]);
     expect(numberClips(p, "en", "12000")).toBeNull();

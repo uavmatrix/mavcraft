@@ -92,7 +92,7 @@
       "waypoint": { "var": "n", "from": 1, "to": 99 }
     }
   },
-  "numbers": { "to": 999, "thousands": 9 },
+  "numbers": { "to": 99, "hundreds": 9, "thousands": 9 },
   "messages": [
     "PreArm: Need 3D Fix",
     "PreArm: Throttle too high",
