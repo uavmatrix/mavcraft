@@ -5,7 +5,7 @@ import i18n from "../i18n";
 import { windowTitle } from "./windowTitle";
 import { core } from "./core";
 import { useApp, type Cockpit, type GadgetCfg } from "./store";
-import { leaveGroups, loadGroups, membersOf, pruneGroups, stripGroup } from "./gadgetGroups";
+import { leaveGroups, loadGroups, membersOf, pruneGroups, stripGroup, type GadgetGroup } from "./gadgetGroups";
 import { cleanButton, type ActionButton } from "./actionButtons";
 import { WINDOW, mainOnly } from "./popout";
 import { detachMap } from "./mapWindow";
@@ -125,7 +125,8 @@ export async function popOutGadget(id: string) {
   // From the map window, the Fly view spot it had stays the one to go back to.
   const moved: GadgetCfg = { ...g, ...mapAtOf(g), fromMap: undefined, board: BOARD_ID, home: homeFor(g, g.w), ...spot };
   // A grouped gadget leaves its group: the group stays on the Fly view.
-  s.setSettings({ gadgets: s.settings.gadgets.map((x) => (x.id === id ? moved : x)), gadgetGroups: leaveGroups([id], s.settings.gadgetGroups ?? []), ...(open ? {} : { activeCockpit: null }) });
+  // Last in the list is drawn on top, in case it had to go over others.
+  s.setSettings({ gadgets: [...s.settings.gadgets.filter((x) => x.id !== id), moved], gadgetGroups: leaveGroups([id], s.settings.gadgetGroups ?? []), ...(open ? {} : { activeCockpit: null }) });
   await ensureBoard(g.w + PAD * 2, g.h + BAR + PAD);
 }
 
@@ -142,20 +143,24 @@ export async function popOutGroup(id: string, size: { w: number; h: number }) {
   const open = !!(await boardWindow());
   const spot = open ? await roomOnBoard(size.w, size.h, id) : { x: PAD, y: BAR };
   const gadgets = s.settings.gadgets.map((g) => (members.has(g.id) ? { ...g, fromMap: undefined, board: BOARD_ID, home: homeFor(g, g.w) } : g));
-  const gadgetGroups = groups.map((x) => (x.id === id ? { ...x, ...mapAtOf(x), fromMap: undefined, board: BOARD_ID, home: homeFor(x, size.w), ...spot, drawn: size } : x));
+  const gadgetGroups = [...groups.filter((x) => x.id !== id), { ...gr, ...mapAtOf(gr), fromMap: undefined, board: BOARD_ID, home: homeFor(gr, size.w), ...spot, drawn: size }];
   s.setSettings({ gadgets, gadgetGroups, ...(open ? {} : { activeCockpit: null }) });
   await ensureBoard(size.w + PAD * 2, size.h + BAR + PAD);
 }
 
-/** What is on the board now (gadgets and groups), without the gadget or group `except`. */
-function onBoard(except: string): Rect[] {
-  const s = useApp.getState();
-  const groups = (s.settings.gadgetGroups ?? []).filter((gr) => gr.board === BOARD_ID && gr.id !== except);
+/** The boxes these gadgets and groups are drawn in. */
+function boxes(gadgets: GadgetCfg[], groups: GadgetGroup[]): Rect[] {
   // Grouped gadgets are drawn by their group: their own x/y are old.
   const grouped = new Set(groups.flatMap((gr) => gr.items));
-  const gadgets = s.settings.gadgets.filter((x) => x.board === BOARD_ID && x.id !== except && !grouped.has(x.id)).map(({ x, y, w, h }) => ({ x, y, w, h }));
   // The board window records each group's drawn size (this may run in the main window).
-  return [...gadgets, ...groups.map((gr) => ({ x: gr.x, y: gr.y, w: gr.drawn?.w ?? 200, h: gr.drawn?.h ?? 120 }))];
+  return [...gadgets.filter((x) => !grouped.has(x.id)).map(({ x, y, w, h }) => ({ x, y, w, h })), ...groups.map((gr) => ({ x: gr.x, y: gr.y, w: gr.drawn?.w ?? 200, h: gr.drawn?.h ?? 120 }))];
+}
+
+/** What is on the board now, without the gadget or group `except`. */
+function onBoard(except: string): Rect[] {
+  const { gadgets, gadgetGroups } = useApp.getState().settings;
+  const here = (x: { id: string; board?: string }) => x.board === BOARD_ID && x.id !== except;
+  return boxes(gadgets.filter(here), (gadgetGroups ?? []).filter(here));
 }
 
 /** The open board's inner size, and how far it can grow on its screen, in CSS pixels. */
@@ -359,6 +364,15 @@ export async function saveCockpit(name: string) {
 }
 
 /**
+ * The window size for a cockpit: the one it was saved with, and never too small
+ * for what is in it (the window grew since, or it was saved at another scale).
+ */
+function cockpitSize(size: Bounds, gadgets: GadgetCfg[], groups: GadgetGroup[] = []): Bounds {
+  const items = boxes(gadgets, groups);
+  return { w: Math.max(size.w, ...items.map((r) => r.x + r.w + PAD)), h: Math.max(size.h, ...items.map((r) => r.y + r.h + PAD)) };
+}
+
+/**
  * Open a saved cockpit on the board, replacing what's there. That is put away
  * as when the board closes: saved into its own cockpit, or back to the Fly view.
  */
@@ -368,7 +382,10 @@ export async function openCockpit(id: string) {
   // It may have no gadgets left, so its window counts too.
   if (before.activeCockpit === id && (before.gadgets.some((g) => g.board === BOARD_ID) || BOARD || (await boardWindow().catch(() => null)))) {
     const open = before.cockpits.find((x) => x.id === id);
-    if (open && !BOARD) await ensureBoard(open.w, open.h);
+    if (open && !BOARD) {
+      const size = cockpitSize(open, open.gadgets, open.groups);
+      await ensureBoard(size.w, size.h);
+    }
     if (open) return;
   }
   if (!before.cockpits.some((x) => x.id === id)) return;
@@ -386,12 +403,13 @@ export async function openCockpit(id: string) {
   // The board's groups give way to the cockpit's, with their members' new ids.
   const groups = [...(s.settings.gadgetGroups ?? []), ...loadGroups(c.groups, ids, BOARD_ID)];
   s.setSettings({ gadgets: [...kept, ...loaded], gadgetGroups: pruneGroups([...kept, ...loaded], groups), activeCockpit: id });
+  const size = cockpitSize(c, c.gadgets, c.groups);
   if (BOARD) {
     const { getCurrentWindow, LogicalSize } = await import("@tauri-apps/api/window");
-    await getCurrentWindow().setSize(new LogicalSize(Math.ceil(c.w * uiZoom()), Math.ceil(c.h * uiZoom()))).catch(() => {});
+    await getCurrentWindow().setSize(new LogicalSize(Math.ceil(size.w * uiZoom()), Math.ceil(size.h * uiZoom()))).catch(() => {});
     return;
   }
-  await ensureBoard(c.w, c.h, true);
+  await ensureBoard(size.w, size.h, true);
 }
 
 export function renameCockpit(id: string, name: string) {
@@ -455,7 +473,7 @@ function closeBoardGadgets() {
   const isBoard = (b: string | undefined) => !!b && b !== MAP_SURFACE;
   const onBoard = s.settings.gadgets.filter((g) => isBoard(g.board));
   const boardGroups = (s.settings.gadgetGroups ?? []).filter((g) => isBoard(g.board));
-  const cockpits = active ? s.settings.cockpits.map((c) => (c.id === active.id ? { ...c, gadgets: onBoard.map(strip), groups: boardGroups.map(stripGroup) } : c)) : s.settings.cockpits;
+  const cockpits = active ? s.settings.cockpits.map((c) => (c.id === active.id ? { ...c, ...cockpitSize(c, onBoard, boardGroups), gadgets: onBoard.map(strip), groups: boardGroups.map(stripGroup) } : c)) : s.settings.cockpits;
   let n = 0;
   const gadgets = s.settings.gadgets.flatMap((g) => {
     if (!isBoard(g.board)) return [g];
@@ -481,8 +499,7 @@ export async function watchBoard() {
     if (s.settings.gadgets.some((g) => g.board && g.board !== BOARD_ID && g.board !== MAP_SURFACE)) closeBoardGadgets();
     if (!onBoard.length) return;
     const c = s.settings.cockpits.find((x) => x.id === s.settings.activeCockpit);
-    const w = c?.w ?? Math.max(...onBoard.map((g) => g.x + g.w)) + PAD;
-    const h = c?.h ?? Math.max(...onBoard.map((g) => g.y + g.h)) + PAD;
+    const { w, h } = cockpitSize(c ?? { w: 0, h: 0 }, onBoard, (s.settings.gadgetGroups ?? []).filter((g) => g.board === BOARD_ID));
     await ensureBoard(w, h).catch(() => closeBoardGadgets());
     return;
   }

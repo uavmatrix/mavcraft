@@ -197,4 +197,21 @@ describe("opening another cockpit on the board", () => {
     expect(onBoard()).toEqual([]);
     expect(setSize).not.toHaveBeenCalled();
   });
+
+  it("is never too small for its gadgets, also after more were added", async () => {
+    await openCockpit("c1");
+    useApp.getState().setSettings({ gadgets: [...useApp.getState().settings.gadgets, gadget("new", 600, 500, "1")] });
+    await openCockpit("c2");
+    expect(useApp.getState().settings.cockpits.find((c) => c.id === "c1")).toMatchObject({ w: 712, h: 562 });
+    setSize.mockClear();
+    await openCockpit("c1");
+    expect(setSize.mock.calls[0][0]).toMatchObject({ width: 712, height: 562 });
+  });
+
+  it("draws a gadget popped out last on top", async () => {
+    await openCockpit("c2");
+    useApp.getState().setSettings({ gadgets: [gadget("first", 500, 60), ...useApp.getState().settings.gadgets] });
+    await popOutGadget("first");
+    expect(useApp.getState().settings.gadgets.at(-1)!.id).toBe("first");
+  });
 });
