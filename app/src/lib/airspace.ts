@@ -6,7 +6,7 @@ import { create } from "zustand";
 import { definePrefs } from "./prefs";
 import type { MissionItem } from "./core";
 import { distanceM } from "./geo";
-import { CMD, FRAME_GLOBAL, isNavWithPosition } from "./mission";
+import { CMD, FRAME_GLOBAL, isNavWithPosition, isRoutePoint } from "./mission";
 
 export type Category = "prohibited" | "restricted" | "danger" | "controlled" | "other";
 export const CATEGORIES: Category[] = ["prohibited", "restricted", "danger", "controlled", "other"];
@@ -152,7 +152,7 @@ const FRAME_GLOBAL_INT = 5;
 const FRAME_TERRAIN_INT = 11;
 
 /**
- * The flown path: home, then every item with a position, with take-off,
+ * The flown path: home, then every item it flies to (not a camera target), with take-off,
  * land and RTL placed where the vehicle does them. `homeAmsl` turns
  * relative heights into AMSL; `ground` gives the terrain under a point
  * (AMSL), for floors measured from the ground.
@@ -175,7 +175,7 @@ export function missionPath(items: MissionItem[], homeAmsl: number | null, groun
       out.push({ seq: i, lat: home.lat, lon: home.lon, amsl: homeA, agl: 0 });
       continue;
     }
-    const hasPos = isNavWithPosition(it) && (it.x !== 0 || it.y !== 0);
+    const hasPos = isRoutePoint(it) && (it.x !== 0 || it.y !== 0);
     const lat = hasPos ? it.x : last.lat;
     const lon = hasPos ? it.y : last.lon;
     if (!hasPos && cmd !== CMD.NAV_TAKEOFF && cmd !== CMD.NAV_LAND) continue;

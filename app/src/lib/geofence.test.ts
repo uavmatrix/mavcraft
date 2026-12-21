@@ -7,10 +7,12 @@ import {
   fenceProblems,
   fenceToItems,
   fileKind,
-  homeBreaches,
+  fenceUnion,
+  homeBreach,
   insertIndex,
   itemsToFence,
   itemsToRally,
+  markWritten,
   newZone,
   polygonArea,
   rallyToItems,
@@ -134,10 +136,19 @@ describe("geometry", () => {
 
   it("warns when home is outside the keep-in zone or inside a keep-out zone", () => {
     const keepIn = newZone("circle", true, home, 200);
-    expect(homeBreaches([keepIn], home)).toBe(false);
-    expect(homeBreaches([keepIn], { lat: 59.91, lon: 10.7 })).toBe(true);
-    expect(homeBreaches([keepIn, newZone("polygon", false, home, 50)], home)).toBe(true);
-    expect(homeBreaches([keepIn], null)).toBe(false);
+    expect(homeBreach([keepIn], home, false)).toBeNull();
+    expect(homeBreach([keepIn], { lat: 59.91, lon: 10.7 }, false)).toBe("outside");
+    expect(homeBreach([keepIn, newZone("polygon", false, home, 50)], home, false)).toBe("outside");
+    expect(homeBreach([keepIn], null, false)).toBeNull();
+  });
+  it("wants home inside every keep-in zone, unless the vehicle allows their union", () => {
+    const zones = [newZone("circle", true, home, 200), newZone("polygon", true, { lat: 59.91, lon: 10.7 }, 200)];
+    expect(homeBreach(zones, home, false)).toBe("overlap");
+    expect(homeBreach(zones, home, true)).toBeNull();
+    expect(homeBreach(zones, { lat: 59.95, lon: 10.7 }, true)).toBe("outside");
+    expect(homeBreach([zones[0], newZone("polygon", true, home, 400)], home, false)).toBeNull();
+    // FENCE_OPTIONS bit 1, ArduPilot only.
+    expect([fenceUnion("ardupilot", undefined), fenceUnion("ardupilot", 1), fenceUnion("ardupilot", 3), fenceUnion("px4", 2)]).toEqual([false, false, true, false]);
   });
 });
 
@@ -162,5 +173,32 @@ describe("geoClickAt (a Plan map click, 2D or 3D)", () => {
     useGeo.setState({ layer: "fence", zones: [{ kind: "polygon", inclusion: true, points: pts, radius: 0 }], sel: { kind: "zone", i: 0 } });
     expect(geoClickAt(-0.1, 0.5)).toBe(true);
     expect(useGeo.getState().zones[0].points[1]).toEqual({ lat: -0.1, lon: 0.5 });
+  });
+});
+
+describe("markWritten", () => {
+  const start = () => {
+    useGeo.setState({ zones: [newZone("circle", true, home, 200)], ret: null, rally: [{ ...home, alt: 50 }], fenceDirty: true, rallyDirty: true });
+    return useGeo.getState();
+  };
+  it("clears the mark when nothing changed during the write", () => {
+    const sent = start();
+    markWritten("fence", sent);
+    expect(useGeo.getState()).toMatchObject({ fenceDirty: false, rallyDirty: true });
+    markWritten("rally", sent);
+    expect(useGeo.getState().rallyDirty).toBe(false);
+  });
+  it("keeps the mark for edits made during the write", () => {
+    let sent = start();
+    useGeo.setState({ zones: [...sent.zones, newZone("circle", false, home, 50)] });
+    markWritten("fence", sent);
+    expect(useGeo.getState().fenceDirty).toBe(true);
+    sent = start();
+    useGeo.setState({ ret: home });
+    markWritten("fence", sent);
+    expect(useGeo.getState().fenceDirty).toBe(true);
+    useGeo.setState({ rally: [] });
+    markWritten("rally", sent);
+    expect(useGeo.getState().rallyDirty).toBe(true);
   });
 });

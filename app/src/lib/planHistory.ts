@@ -17,6 +17,7 @@ import { create } from "zustand";
 import i18n from "../i18n";
 import type { MissionItem } from "./core";
 import { useGeo, type FenceZone, type LatLon, type RallyPoint } from "./geofence";
+import { leaveLibraryMission, useLibrary } from "./missionLibrary";
 import { useApp } from "./store";
 import { useSurvey, useSurveyPrefs } from "./surveyState";
 import { useLanding, useLandingPrefs } from "./landingState";
@@ -37,6 +38,8 @@ export interface PlanSnap {
   surveyPrefs: Record<string, unknown>;
   landingPrefs: Record<string, unknown>;
   deliveryPrefs: Record<string, unknown>;
+  /** The library mission this plan was (Library › Save goes over it without asking). Not a change of its own. */
+  library: unknown;
 }
 
 /** Steps kept; the oldest go first. */
@@ -71,6 +74,7 @@ export function snapNow(): PlanSnap {
     surveyPrefs: prefsOf(useSurveyPrefs.getState()),
     landingPrefs: prefsOf(useLandingPrefs.getState()),
     deliveryPrefs: prefsOf(useDeliveryPrefs.getState()),
+    library: useLibrary.getState().current,
   };
 }
 
@@ -308,6 +312,8 @@ function applySnap(p: PlanSnap) {
   const g = useGeo.getState();
   applying = true;
   try {
+    // A plan from before the library mission was opened or saved is not that mission.
+    if (p.library !== useLibrary.getState().current) leaveLibraryMission();
     if (a.mission !== p.mission) {
       const sel = a.selectedWp;
       a.set({ mission: p.mission, missionDirty: true, selectedWp: sel !== null && sel < p.mission.length ? sel : null });
@@ -451,6 +457,7 @@ export function restoreSaved() {
   asOneStep(() => {
     const a = useApp.getState();
     const g = useGeo.getState();
+    if (s.missionDirty) leaveLibraryMission();
     if (s.missionDirty) a.set({ mission: s.mission, missionDirty: true, selectedWp: null });
     if (s.fenceDirty || s.rallyDirty)
       g.set({
@@ -510,6 +517,12 @@ export function startPlanHistory() {
       if (s.delivery !== p.delivery || s.block !== p.block) onChange();
     }),
     useSurveyPrefs.subscribe(onChange),
+    // Opened from or saved to the library: that goes with the plan as it is now.
+    useLibrary.subscribe((s, p) => {
+      if (s.current === p.current || applying || !hist) return;
+      flushPending();
+      hist.cur = { ...hist.cur, library: s.current };
+    }),
     useLandingPrefs.subscribe(onChange),
     useDeliveryPrefs.subscribe(onChange),
   ];

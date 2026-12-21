@@ -7,6 +7,8 @@
   "voiceAva": "Ava (recorded)",
   "fallbackVoice": "Lines Ava hasn't recorded",
   "fallbackVoiceHelp": "Your own warning rules and drone messages she has no recording for. Ava speaks the built-in alerts.",
+  "onlineVoice": "Record new names and texts",
+  "onlineVoiceHelp": "The first time a drone's name, your own warning or a new message comes up, its words are sent once to UAVmatrix to be recorded in Ava's voice and kept on this computer. The system voice says it meanwhile. The text is not stored. Off: the system voice says these.",
   "getInPlugins": "Get Ava in Plugins",
   "testBoth": "Test: Ava, then {{voice}}",
   "testFallbackLine": "Lines Ava hasn't recorded sound like this.",

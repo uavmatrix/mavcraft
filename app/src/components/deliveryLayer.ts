@@ -6,7 +6,7 @@
 import L from "leaflet";
 import i18n from "../i18n";
 import { useApp } from "../lib/store";
-import { isNavWithPosition } from "../lib/mission";
+import { isRoutePoint } from "../lib/mission";
 import { fmtNum, unitOf } from "../lib/units";
 import { deliveryInsertion, useDelivery } from "../lib/deliveryState";
 import type { LatLon } from "../lib/survey";
@@ -70,7 +70,7 @@ export function deliveryLayer(map: L.Map): () => void {
     let from: LatLon | null = null;
     for (let i = Math.min(at, app.mission.length) - 1; i >= 0; i--) {
       const it = app.mission[i];
-      if (isNavWithPosition(it) || (i === 0 && it.x !== 0)) {
+      if (isRoutePoint(it) || (i === 0 && it.x !== 0)) {
         from = { lat: it.x, lon: it.y };
         break;
       }

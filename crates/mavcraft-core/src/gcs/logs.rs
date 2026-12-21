@@ -187,7 +187,6 @@ impl Gcs {
             }
         }
         self.inner.tap.tx(conn, msg);
-        use mavlink::MavConnection;
         let mut h = header();
         if view_only && matches!(msg, MavMessage::HEARTBEAT(_)) {
             h.system_id = crate::view_only::VIEW_ONLY_SYSID as u32;

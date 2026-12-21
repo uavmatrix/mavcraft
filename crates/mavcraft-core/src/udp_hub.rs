@@ -128,6 +128,12 @@ fn valid_sources(d: &[u8], signing: Option<&SigningData>, allow_unsigned: bool) 
                 allow_unsigned
             };
             if !ok {
+                // A telemetry radio's own report comes unsigned among the
+                // vehicle's signed frames: skip it, it names no peer.
+                if !signed && msgid == crate::link::RADIO_STATUS_ID {
+                    i += total;
+                    continue;
+                }
                 break;
             }
         }

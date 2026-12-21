@@ -63,7 +63,7 @@ export function QuickPanel({
         const el = values.current[i];
         if (!el) return;
         const v = tel || isMav(f.key) ? f.get(tel!) : NaN;
-        const s = fmtValue(v, f.decimals);
+        const s = fmtValue(v, f.decimals, f.wrap);
         setText(el, s);
         setStyle(el, "color", COLORS[level(v, f.bad, f.warn, f.crit)]);
       });
@@ -103,7 +103,7 @@ export function QuickPanel({
                 <span className="text-[9.5px] uppercase tracking-[0.07em] text-dim truncate" data-gl="label">
                   {tileLabel(t, k)}
                 </span>
-                <span className="flex items-baseline gap-1 leading-none min-w-0">
+                <span dir="ltr" className="self-start max-w-full flex items-baseline gap-1 leading-none min-w-0">
                   <span
                     ref={(el) => {
                       values.current[i] = el;

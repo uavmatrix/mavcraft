@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MissionItem } from "./core";
 import { useApp } from "./store";
 import { useGeo } from "./geofence";
+import { useLibrary } from "./missionLibrary";
 import { useSurvey, useSurveyPrefs } from "./surveyState";
 import { AUTOSAVE_KEY, History, asPartOfLastStep, changeKind, takeReplayedPlanFor, MERGE_MS, discardSaved, parseSaved, planToKeep, redoPlan, resetPlanHistoryForTests, restoreSaved, snapNow, startPlanHistory, undoPlan, usePlanHistory, usePlanRecovery } from "./planHistory";
 import { historyKey, keepsOwnUndo } from "../components/plan/PlanHistory";
@@ -22,6 +23,7 @@ function reset() {
   useApp.getState().set({ mission: [], missionDirty: false, selectedWp: null, view: "fly" });
   useGeo.getState().set({ zones: [], ret: null, rally: [], fenceDirty: false, rallyDirty: false, sel: null, layer: "mission" });
   useSurvey.getState().set({ shape: null, block: null });
+  useLibrary.getState().set({ current: null });
 }
 
 describe("History", () => {
@@ -144,6 +146,26 @@ describe("plan history in the stores", () => {
     expect(takeReplayedPlanFor("ap-copter")).toBe(true);
     expect(takeReplayedPlanFor("ap-copter")).toBe(false);
     expect(usePlanHistory.getState().canRedo).toBe(true);
+  });
+
+  it("undo past opening a library mission forgets it; undoing an edit of it doesn't", async () => {
+    const current = () => useLibrary.getState().current?.name ?? null;
+    useApp.getState().set({ mission: [wp(0), wp(1)] });
+    await Promise.resolve();
+    useApp.getState().set({ mission: [wp(0), wp(5), wp(6)] });
+    useLibrary.getState().set({ current: { path: "p", name: "Farm", site: "" } });
+    await Promise.resolve();
+    useApp.getState().set({ mission: [wp(0), wp(5)] });
+    await Promise.resolve();
+    undoPlan();
+    expect(useApp.getState().mission.length).toBe(3);
+    expect(current()).toBe("Farm");
+    undoPlan();
+    expect(useApp.getState().mission[1].seq).toBe(1);
+    expect(current()).toBeNull();
+    // Not guessed on the way back either: Save asks.
+    redoPlan();
+    expect(current()).toBeNull();
   });
 
   it("undoes a survey shape edit", () => {

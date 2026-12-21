@@ -151,6 +151,33 @@ export const useSik = create<SikStore>((set) => ({
   set: (p) => set(p),
 }));
 
+let pages = 0;
+/** The radio page is on screen. The returned function ends that: leaving the
+ *  page gives the port back to the MAVLink link. */
+export function sikPageShown(): () => void {
+  pages += 1;
+  return () => {
+    pages -= 1;
+    if (pages > 0 || !useSik.getState().radios) return;
+    useSik.getState().set({ radios: null, draft: emptyDraft(), reviewing: false });
+    void sik.close().catch(() => {});
+  };
+}
+
+/** Open a setup session. When the page was left meanwhile it is closed again:
+ *  nothing else would, and the vehicle link on that port stays paused. */
+export async function openRadios(port: string, baud: number): Promise<void> {
+  const radios = await sik.open(port, baud);
+  if (pages > 0) useSik.getState().set({ radios, draft: emptyDraft(), reviewing: false, history: [], report: null });
+  else await sik.close();
+}
+
+/** Show what a read, write or firmware update found, unless leaving the page
+ *  has closed the session since. */
+export function keepRadios(radios: Radios, more: Partial<SikStore> = {}) {
+  if (useSik.getState().radios) useSik.getState().set({ radios, ...more });
+}
+
 let started = false;
 /** Follow write and firmware progress from the core. */
 export async function startSikBridge() {

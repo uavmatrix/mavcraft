@@ -10,7 +10,6 @@ import { planViewFn, setPlanView, updateRally, updateZone, useGeo } from "../../
 import { landingGeometry, withLoiterAt } from "../../lib/landing";
 import { landingInsertion, useLanding } from "../../lib/landingState";
 import { deliveryInsertion, useDelivery } from "../../lib/deliveryState";
-import { isNavWithPosition } from "../../lib/mission";
 import { destination } from "../../lib/mapTools";
 import type { LatLon } from "../../lib/survey";
 import { currentLines, minPoints, ringPts, ringsOf, useSurvey, useSurveyPrefs, withRing } from "../../lib/surveyState";
@@ -100,7 +99,7 @@ export function plan3d(scene: Scene3D) {
       let from: LatLon | null = null;
       for (let i = Math.min(at, app.mission.length) - 1; i >= 0; i--) {
         const it = app.mission[i];
-        if (isNavWithPosition(it) || (i === 0 && it.x !== 0)) {
+        if (isRoutePoint(it) || (i === 0 && it.x !== 0)) {
           from = { lat: it.x, lon: it.y };
           break;
         }
@@ -119,7 +118,7 @@ export function plan3d(scene: Scene3D) {
       let from: LatLon | null = null;
       for (let i = Math.min(at, app.mission.length) - 1; i >= 0; i--) {
         const it = app.mission[i];
-        if (isNavWithPosition(it) || (i === 0 && it.x !== 0)) {
+        if (isRoutePoint(it) || (i === 0 && it.x !== 0)) {
           from = { lat: it.x, lon: it.y };
           break;
         }

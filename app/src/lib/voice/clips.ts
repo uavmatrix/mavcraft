@@ -118,12 +118,19 @@ function pointWord(lang: string): string | null {
 }
 
 /**
- * Clips for a number up to 9999: a whole clip when the pack has one, else
- * thousands + hundreds + 0-99 (packs carry 0-99, 100..900 and 1000..9000 to
- * stay small), and one point word plus digits for decimals.
+ * Clips for a number: a whole clip when the pack has one, else thousands +
+ * hundreds + 0-99 (packs carry 0-99, 100..900 and 1000..9000 to stay small),
+ * one point word plus digits for decimals; up to 999,999 and negative ones
+ * where the pack has "thousand" and "minus" (English).
  */
 export function numberClips(p: PackIndex, lang: string, v: string): string[] | null {
-  const m = /^(\d+)(?:[.,](\d+))?$/.exec(v.trim());
+  const t = v.trim();
+  if (t.startsWith("-")) {
+    const minus = p.clips[norm("minus")];
+    const rest = minus ? numberClips(p, lang, t.slice(1)) : null;
+    return rest ? [minus!, ...rest] : null;
+  }
+  const m = /^(\d+)(?:[.,](\d+))?$/.exec(t);
   if (!m) return null;
   const whole = Number(m[1]);
   const out: string[] = [];
@@ -133,8 +140,19 @@ export function numberClips(p: PackIndex, lang: string, v: string): string[] | n
     out.push(f);
     return true;
   };
-  if (whole > 9999) return null;
-  if (!add(String(whole))) {
+  // Above 9999 (baud rates, mAh): the thousands like a number, then "thousand".
+  if (whole > 9999) {
+    if (whole > 999_999) return null;
+    const head = numberClips(p, lang, String(Math.floor(whole / 1000)));
+    if (!head || !add("thousand")) return null;
+    out.unshift(...head);
+    const rest = whole % 1000;
+    if (rest) {
+      const tail = numberClips(p, lang, String(rest));
+      if (!tail) return null;
+      out.push(...tail);
+    }
+  } else if (!add(String(whole))) {
     const th = Math.floor(whole / 1000) * 1000;
     const hu = Math.floor((whole - th) / 100) * 100;
     const rest = whole - th - hu;

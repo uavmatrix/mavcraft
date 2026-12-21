@@ -3031,6 +3031,7 @@ pub fn run() {
             weather::weather_wind,
             weather::weather_radar,
             voice::voice_decode,
+            voice::voice_online_clip,
             weather::weather_has_key,
             weather::weather_set_key,
             weather::ogn_feed,

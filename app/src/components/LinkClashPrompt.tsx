@@ -11,7 +11,7 @@ import { Loader2, TriangleAlert } from "lucide-react";
 import { core, type Firmware, type PairCandidate } from "../lib/core";
 import { errorText } from "../lib/actions";
 import { useApp } from "../lib/store";
-import { jobCounts, refreshPairing, registerJob, useFleet, vehicleName } from "../lib/fleet";
+import { jobCounts, moveMetaWhenDone, moveVehicleMeta, refreshPairing, registerJob, useFleet, vehicleName } from "../lib/fleet";
 import { droneName, isUavlink, uavlinkId } from "../lib/uavlink";
 
 export const clashKey = (c: { sysid: number; link: string }) => `${c.sysid}@${c.link}`;
@@ -84,7 +84,10 @@ export function LinkClashPrompt() {
     if (!moved || own.health === "ok") return;
     void core
       .pairMoved(watch.sysid, watch.link, moved.sysid)
-      .then(() => useClashPrompt.setState({ watch: null }))
+      .then(() => {
+        moveVehicleMeta(watch.sysid, watch.link, moved.sysid);
+        useClashPrompt.setState({ watch: null });
+      })
       .catch(() => undefined);
   }, [watch, vehicles, candidates]);
 
@@ -128,6 +131,7 @@ export function LinkClashPrompt() {
     try {
       const id = await core.pairReassign(sysid, pick.link, to);
       registerJob(id, "reassign", t("pair.reassignLabel", { from: sysid, to }), [sysid], undefined, { [sysid]: pick.name });
+      void moveMetaWhenDone(id, pick.link, to);
       setJob({ key: clashKey(c), id, to, name: pick.name });
     } catch (e) {
       // Shown in the dialog, next to the button that was pressed.

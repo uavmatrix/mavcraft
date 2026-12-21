@@ -152,6 +152,11 @@ export function AlertsDrawer() {
           </select>
         </Row>
       )}
+      {a.natural && avas.length > 0 && (
+        <Row label={t("alerts.onlineVoice")} help={t("alerts.onlineVoiceHelp")}>
+          <Toggle k="onlineVoice" />
+        </Row>
+      )}
       <Row label={t("alerts.volume")}>
         <input type="range" className="w-32 accent-(--primary)" min={0} max={1} step={0.05} value={a.volume} onChange={(e) => a.set({ volume: Number(e.target.value) })} />
         <span className="num text-xs text-muted w-9 text-end">{Math.round(a.volume * 100)}%</span>

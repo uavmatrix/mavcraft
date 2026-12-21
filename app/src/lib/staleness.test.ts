@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { STALE_MS, STALE_SLOW_MS, heartbeatAge, isStale, staleAfter, staleAge, telemetryAge } from "./staleness";
+import { STALE_MS, STALE_SLOW_MS, heartbeatAge, isStale, staleAfter, staleAge, telemetryAge, valuesOld } from "./staleness";
 
 describe("stale telemetry", () => {
   it("is fresh while samples arrive with a recent heartbeat", () => {
@@ -62,5 +62,17 @@ describe("high latency (satellite) link", () => {
     expect(isStale({ heartbeat_age_ms: 14_000, high_latency: true }, 0, 0)).toBe(false);
     expect(isStale({ heartbeat_age_ms: 16_000, high_latency: true }, 0, 0)).toBe(true);
     expect(isStale({ heartbeat_age_ms: 6000, high_latency: false }, 0, 0)).toBe(true);
+  });
+});
+
+describe("values of a link that went quiet", () => {
+  it("are old once the vehicle is lost or telemetry stops, and not before", () => {
+    expect(valuesOld({ vehicleLost: false, telemetryStale: false })).toBe(false);
+    expect(valuesOld({ vehicleLost: true, telemetryStale: false })).toBe(true);
+    expect(valuesOld({ vehicleLost: false, telemetryStale: true })).toBe(true);
+  });
+  it("count a satellite link's 10 s gap as current, for the round instruments' OFF flag too", () => {
+    expect(isStale({ heartbeat_age_ms: 10_000, high_latency: true }, 0, 0)).toBe(false);
+    expect(isStale({ heartbeat_age_ms: 10_000 }, 0, 0)).toBe(true);
   });
 });

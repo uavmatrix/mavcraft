@@ -51,5 +51,6 @@
   "polygonBitOff": "Kendaraan mengabaikan zona ini: pagar poligon nonaktif di FENCE_TYPE.",
   "turnOn": "Nyalakan",
   "fenceDisabled": "Pagar dimatikan (FENCE_ENABLE). Nyalakan di Setup, Failsafe, atau dengan saklar RC.",
-  "homeOutside": "Home berada di luar zona aman atau di dalam zona larangan. Kendaraan akan menolak untuk arm."
+  "homeOutside": "Home berada di luar zona aman atau di dalam zona larangan. Kendaraan akan menolak untuk arm.",
+  "homeOverlap": "Home tidak berada di dalam semua zona aman. Kendaraan hanya boleh terbang di area tempat semuanya tumpang tindih, jadi akan menolak untuk arm."
 }
