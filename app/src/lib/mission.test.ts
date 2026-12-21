@@ -50,6 +50,11 @@ describe("waypoint grid", () => {
     const L2 = legs([{ ...h, x: 0, y: 0 }, abs], 10);
     expect(L2[1].grad).toBeNull();
   });
+  it("a package drop is level flight, and a VTOL take-off climbs before the first leg", () => {
+    const L = legs([home, { ...newWaypoint(1, 0, 0, 30), command: 84 }, { ...a }, { ...b, command: 94, z: 0 }, newWaypoint(4, 59.902, 10.702, 30)], 10);
+    expect(L[1].eta).toBeCloseTo(12, 6);
+    expect(L.slice(2).map((l) => l.grad)).toEqual([0, 0, 0]);
+  });
   it("gives a rover or boat no gradient and no climb time", () => {
     const air = legs([home, a, b], 10, { up: 1, down: 1 });
     const boat = legs([home, a, b], 10, { up: 1, down: 1 }, true);

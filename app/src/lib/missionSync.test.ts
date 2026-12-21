@@ -125,6 +125,13 @@ describe("slotOrder and buildMissions", () => {
 describe("track and separation", () => {
   const m = [home, takeoff, wp(2, 0, 100, 20), wp(3, 0, 300, 20), rtl];
 
+  it("flies to a package drop at the height it has, goes down and climbs back", () => {
+    const tr = track([home, takeoff, wp(2, 0, 100, 20), { ...wp(3, 0, 300, 0), command: 94 }, rtl], { lat: LAT, lon: LON }, 10, 0);
+    expect(tr.map((p) => p.alt)).toEqual([0, 20, 20, 20, 0, 20, 20, 0]);
+    // 8 s down and 8 s up over the drop.
+    expect(tr[5].t - tr[3].t).toBeCloseTo(16);
+  });
+
   it("climbs, flies the legs at speed and comes home", () => {
     const tr = track(m, { lat: LAT, lon: LON }, 10, 0);
     // Climb 20 m at 2.5 m/s = 8 s, 100 m, 200 m, 300 m back, 8 s down.

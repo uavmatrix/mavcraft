@@ -56,6 +56,49 @@ describe("clearance", () => {
     expect(legs[0].fix!.z).toBeLessThanOrEqual(80);
   });
 
+  it("a package drop is flown to and left at the height before it", async () => {
+    // NAV_PAYLOAD_PLACE is written with height 0, which the vehicle doesn't use.
+    const items = [home, takeoff, wp(10.002, 40), it_(94, 3, 60, 10.004, 0), wp(10.006, 40)];
+    const p = (await computeProfile(items, 30, flat))!;
+    expect(p.vertices.map((v) => v.amsl)).toEqual([100, 130, 140, 140, 140]);
+    expect(legClearance(p, null, 30, (s) => items[s].z)).toEqual([]);
+  });
+
+  it("flies level to a package drop after a terrain-following waypoint", async () => {
+    // Ground climbing 10 m per 0.001 degrees east of 10.0.
+    const slope = async (_lat: number, lon: number) => 100 + Math.max(0, lon - 10) * 10_000;
+    const items = [home, takeoff, wp(10.002, 50, 10), it_(94, 3, 60, 10.004, 0), wp(10.006, 50, 10)];
+    const p = (await computeProfile(items, 20, slope))!;
+    expect(p.vertices.map((v) => Math.round(v.amsl!))).toEqual([100, 130, 170, 170, 210]);
+    const into = p.planned.filter((_, i) => p.samples[i].to === 3);
+    expect(into.length).toBeGreaterThan(2);
+    for (const h of into) expect(h).toBeCloseTo(170);
+    // On from the drop, 30 m above the ground there, back up to 50 m.
+    const on = p.planned.filter((_, i) => p.samples[i].to === 4);
+    expect(on[0]!).toBeGreaterThan(170);
+    expect(on[0]!).toBeLessThan(180);
+    expect(on[on.length - 1]).toBeCloseTo(210);
+  });
+
+  it("raises the waypoint before a package drop, never the drop itself", async () => {
+    const items = [home, takeoff, wp(10.002, 60), it_(94, 3, 60, 10.004, 0), wp(10.006, 90)];
+    const p = (await computeProfile(items, 30, ridge))!;
+    const legs = legClearance(p, null, 30, (s) => items[s].z);
+    expect(legs.map((l) => [l.seq, l.fix?.seq])).toEqual([[3, 2]]);
+    expect((await minClearanceAfter(items, legs[0].fix!, 30, ridge)).filter((l) => l.seq === 3)).toEqual([]);
+    // The ridge after the drop: the next waypoint is raised.
+    const after = [home, takeoff, wp(9.998, 60), it_(94, 3, 60, 10.0015, 0), wp(10.005, 60)];
+    const q = (await computeProfile(after, 30, ridge))!;
+    expect(legClearance(q, null, 30, (s) => after[s].z).map((l) => [l.seq, l.fix?.seq])).toEqual([[4, 4]]);
+  });
+
+  it("does not warn on the way down to a VTOL landing", async () => {
+    const items = [home, it_(84, 3, 0, 0, 30), wp(10.002, 40), it_(85, 3, 60, 10.004, 0)];
+    const p = (await computeProfile(items, 30, flat))!;
+    expect(legClearance(p, null, 30, (s) => items[s].z)).toEqual([]);
+    expect(p.warnings).toEqual([]);
+  });
+
   it("does not raise home", async () => {
     const items = [home, wp(10.004, 40)];
     const p = (await computeProfile(items, 30, ridge))!;
