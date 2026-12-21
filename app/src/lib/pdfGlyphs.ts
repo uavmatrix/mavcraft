@@ -2,7 +2,7 @@
 // Arabic...), drawn with the system's own fonts on a canvas and turned into
 // 1-bit masks for lib/pdf.ts. Masks are sharp at print size (SCALE pixels
 // per point, 360 dpi) and stay small: one per distinct run of text.
-import type { GlyphRenderer } from "./pdf";
+import { readsRtl, type GlyphRenderer } from "./pdf";
 
 /** Pixels per point: 5 is 360 dpi, enough for clean print at 7-9 pt. */
 const SCALE = 5;
@@ -14,19 +14,39 @@ function font(size: number, bold: boolean): string {
   return `${bold ? "bold " : ""}${size * SCALE}px ${FAMILY}`;
 }
 
+const LRM = "\u200e";
+
+/**
+ * Text as the canvas needs it. The Linux webview ignores Unicode isolates on a
+ * canvas, so they become left-to-right marks, and dates and times in Arabic or
+ * Hebrew text get marks too: 2026-12-21 would be drawn as 21-12-2026.
+ */
+export function marked(s: string): string {
+  const t = s.replace(/[\u2066-\u2069]/g, LRM);
+  return readsRtl(t) ? t.replace(/\d[\dT]*(?:[-:+][\dT]+)+/g, `${LRM}$&${LRM}`) : t;
+}
+
 /** A renderer on a canvas; null where there is no canvas (tests, workers). */
 export function canvasGlyphs(): GlyphRenderer | null {
   if (typeof document === "undefined") return null;
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) return null;
+  // Set again after every resize, which clears the canvas's state.
+  const setup = (s: string, size: number, bold: boolean) => {
+    ctx.font = font(size, bold);
+    ctx.textAlign = "left";
+    ctx.direction = readsRtl(s) ? "rtl" : "ltr";
+  };
   return {
-    width(s, size, bold) {
-      ctx.font = font(size, bold);
+    width(text, size, bold) {
+      const s = marked(text);
+      setup(s, size, bold);
       return ctx.measureText(s).width / SCALE;
     },
-    mask(s, size, bold) {
-      ctx.font = font(size, bold);
+    mask(text, size, bold) {
+      const s = marked(text);
+      setup(s, size, bold);
       const m = ctx.measureText(s);
       // Room for accents above and descenders below the line.
       const ascent = Math.ceil(Math.max(m.actualBoundingBoxAscent || 0, size * SCALE * 0.95));
@@ -38,7 +58,7 @@ export function canvasGlyphs(): GlyphRenderer | null {
       canvas.width = w;
       canvas.height = h;
       ctx.clearRect(0, 0, w, h);
-      ctx.font = font(size, bold);
+      setup(s, size, bold);
       ctx.fillStyle = "#000";
       ctx.textBaseline = "alphabetic";
       ctx.fillText(s, left, ascent);

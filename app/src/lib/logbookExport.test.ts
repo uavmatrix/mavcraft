@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { csvField, flightsCsv, flightsPdf, aircraftPdf, isoLocal, place, recordsCsv, exportName } from "./logbookExport";
-import { wrap, winAnsi, textWidth, setGlyphRenderer, type GlyphRenderer } from "./pdf";
+import { runs, wrap, winAnsi, textWidth, setGlyphRenderer, type GlyphRenderer } from "./pdf";
+import { marked } from "./pdfGlyphs";
 import { aircraft, book, flight, part } from "./logbook.fixtures";
 
 const t = (k: string, o?: Record<string, unknown>) => (o ? `${k}:${JSON.stringify(o)}` : k);
@@ -169,6 +170,21 @@ describe("PDF text in any language", () => {
     setGlyphRenderer(fake);
     expect(textWidth("AЖ", 10)).toBeCloseTo(6.67 + 5);
     expect(wrap("Жжжж Жжжж", 25, 10)).toEqual(["Жжжж", "Жжжж"]);
+  });
+
+  it("keeps right-to-left text whole, so its words stay in order", () => {
+    setGlyphRenderer(fake);
+    expect(runs("علي حسن 4")).toEqual([{ other: "علي حسن 4" }]);
+    // Other languages still use Helvetica for what it has.
+    expect(runs("Иван 4")).toEqual([{ other: "Иван" }, { ansi: " 4" }]);
+    // Invisible direction marks are never drawn.
+    expect(runs("\u2066Kari\u2069")).toEqual([{ ansi: "Kari" }]);
+  });
+
+  it("keeps a date in order inside Arabic text", () => {
+    expect(marked("من 2026-12-21 إلى")).toBe("من \u200e2026-12-21\u200e إلى");
+    expect(marked("في \u20662026-12-21T12:00:00+01:00\u2069")).toContain("\u200e2026-12-21T12:00:00+01:00\u200e");
+    expect(marked("Mast 2026-12-21")).toBe("Mast 2026-12-21");
   });
 
   it("gives the document title in UTF-16 when it isn't Latin-1", () => {
