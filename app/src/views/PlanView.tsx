@@ -18,7 +18,7 @@ import { PlanSyncChip } from "../components/plan/PlanSyncChip";
 import { flyPlanInSim } from "../lib/sitl";
 import { fmtDistance } from "../lib/geo";
 import { fmtNum, fromDisplay, toDisplay, unitOf, useUnits, type Dim } from "../lib/units";
-import { bulkValues, CMD, fmtDuration, ignoresAltitude, legs, missingPosition, missingTakeoff, movedTo, moveRows, newWaypoint, newWaypointAlt, px4MissionNeeds, surfaceAlt, renumber, usesAlt, waypointAfter, withCommand, withTakeoff } from "../lib/mission";
+import { bulkValues, CMD, fmtDuration, heightRow, ignoresAltitude, isRoutePoint, legs, missingPosition, missingTakeoff, movedTo, moveRows, newWaypoint, newWaypointAlt, px4MissionNeeds, renumber, surfaceAlt, usesAlt, waypointAfter, withCommand, withTakeoff } from "../lib/mission";
 import { insertRow, removeRows } from "../lib/missionEdit";
 import { CATEGORIES, FRAMES, commandDef, commandsFor, defaultFrameFor, framesFor } from "../lib/missionCommands";
 import { useFieldKeys } from "../lib/fieldKeys";
@@ -222,7 +222,7 @@ export function PlanView() {
     const b = base();
     const wp = withPlannerDefaults(surfaceAlt(waypointAfter(b, i, newWaypointAlt(s.settings.defaultWpAlt, firmware, vehicleClass), defaultFrameFor(s.settings.defaultFrame, firmware), planCenter()), firmware, vehicleClass));
     update(insertRow(b, i + 1, wp), [i + 1]);
-    void verifyHeight(i + 1);
+    void verifyHeight(i + 1, heightRow(b, i));
   };
   const nudge = (d: -1 | 1) => {
     if (!sel.length) return;
@@ -844,8 +844,9 @@ export function Sep() {
   return <span className="w-px h-4 bg-line mx-1" />;
 }
 
+/** Where the route is before row `i` (not a camera target: that is beside it). */
 function prevPos(items: MissionItem[], i: number) {
-  for (let k = i - 1; k >= 0; k--) if (items[k].x !== 0 || items[k].y !== 0) return { lat: items[k].x, lon: items[k].y };
+  for (let k = i - 1; k >= 0; k--) if (isRoutePoint(items[k])) return { lat: items[k].x, lon: items[k].y };
   return undefined;
 }
 

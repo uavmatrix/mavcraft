@@ -19,7 +19,7 @@ describe("mission helpers", () => {
   });
 });
 
-import { bulkValues, fmtDuration, ignoresAltitude, legs, loiterRadius, missingPosition, movedTo, moveRows, newWaypointAlt, surfaceAlt, waypointAfter } from "./mission";
+import { bulkValues, fmtDuration, heightRow, ignoresAltitude, legs, loiterRadius, missingPosition, movedTo, moveRows, newWaypointAlt, surfaceAlt, waypointAfter } from "./mission";
 
 describe("waypoint grid", () => {
   const home = newWaypoint(0, 59.9, 10.7, 0, 0);
@@ -254,6 +254,22 @@ describe("spliceRows", () => {
     expect(spliceRows(plan(1), 0, 1, [])[0].x).toBe(9);
     expect(spliceRows(plan(1), 1, 0, [jump(4)])[1].param1).toBe(4);
     expect(spliceRows(plan(40), 1, 1, [])[4].param1).toBe(40);
+  });
+});
+
+describe("height of an inserted waypoint", () => {
+  const home = { ...newWaypoint(0, 60, 10, 120), frame: 0 };
+  const amsl = { ...newWaypoint(1, 60.001, 10, 600), frame: 0 };
+  const land = { ...newWaypoint(2, 60.002, 10, 0), command: CMD.NAV_LAND };
+  it("comes with the frame of the row it is taken from", () => {
+    expect(waypointAfter([home, amsl], 1, 30, 3)).toMatchObject({ z: 600, frame: 0 });
+  });
+  it("skips a landing, a package drop and home", () => {
+    expect(waypointAfter([home, amsl, land], 2, 30, 3)).toMatchObject({ z: 600, frame: 0 });
+    expect(waypointAfter([home, amsl, { ...land, command: 94 }], 2, 30, 3)).toMatchObject({ z: 600, frame: 0 });
+    expect(waypointAfter([home, land], 1, 30, 3)).toMatchObject({ z: 30, frame: 3 });
+    expect(heightRow([home, amsl, land], 2)).toBe(1);
+    expect(heightRow([home, land], 1)).toBeNull();
   });
 });
 
