@@ -15,6 +15,8 @@ export interface VehicleMeta {
   name?: string;
   color?: string;
   iconSize?: IconSize;
+  /** Given to a simulator, the demo or a replayed log, not to a real drone. Its address can't tell: a real drone can be forwarded over the same one. */
+  sim?: boolean;
 }
 export type MetaMap = Record<string, VehicleMeta>;
 
@@ -46,6 +48,11 @@ export function ownKeys(meta: MetaMap, sysid: number): string[] {
   return Object.keys(meta).filter((k) => k.startsWith(p));
 }
 
+/** Those given to a drone. A name on a simulator says nothing about the drone with that id. */
+function droneKeys(meta: MetaMap, sysid: number): string[] {
+  return ownKeys(meta, sysid).filter((k) => !meta[k].sim);
+}
+
 /**
  * The link an id-only entry was given on, when its name is the name of one
  * link the user knows (a UAVcast drone, a renamed link): `linkNamed` finds it.
@@ -70,7 +77,7 @@ export function lookupMeta(meta: MetaMap, sysid: number, link: string | undefine
     if (legacy) return legacy;
     return keyed.length === 1 ? meta[keyed[0]] : undefined;
   }
-  if (!legacy || keyed.length > 0) return undefined;
+  if (!legacy || droneKeys(meta, sysid).length > 0) return undefined;
   const home = legacyHome(legacy, linkNamed);
   if (home !== null && linkKey(home) !== linkKey(link)) return undefined;
   return legacy;
@@ -89,7 +96,7 @@ export function adoptLegacyMeta(meta: MetaMap, seen: { sysid: number; link: stri
     const sysid = Number(k);
     const legacy = meta[k];
     // A link with its own entry already: the old one no longer applies anywhere.
-    if (ownKeys(out, sysid).length === 0) {
+    if (droneKeys(out, sysid).length === 0) {
       const home = legacyHome(legacy, linkNamed);
       const here = seen.filter((v) => v.sysid === sysid);
       const target = home ?? (here.length === 1 ? here[0].link : null);

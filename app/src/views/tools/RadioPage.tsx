@@ -45,6 +45,7 @@ import {
   type Sample,
   type Spec,
 } from "../../lib/sik";
+import { leftNumber } from "../../lib/typedNumber";
 import { Bar, Header } from "./common";
 import { arrow, isolate } from "../../lib/bidi";
 
@@ -353,8 +354,8 @@ function Editor({ name, spec, value, changed, warn, max, freq, onChange }: { nam
         defaultValue={isFreq ? (value / 1000).toFixed(3) : value}
         inputMode="decimal"
         onBlur={(e) => {
-          const n = Number(e.target.value.replace(",", "."));
-          if (!Number.isFinite(n)) return void (e.target.value = String(isFreq ? (value / 1000).toFixed(3) : value));
+          const n = leftNumber(e.target.value, {});
+          if (n === null) return void (e.target.value = String(isFreq ? (value / 1000).toFixed(3) : value));
           const v = Math.round(isFreq ? n * 1000 : n);
           const c = Math.max(lo, Math.min(hi, v));
           if (c !== value) onChange(c);

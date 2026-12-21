@@ -3641,18 +3641,24 @@ dependencies = [
 name = "mavcraft-video"
 version = "0.1.0"
 dependencies = [
+ "aes 0.9.4",
+ "aws-lc-rs",
  "base64 0.22.1",
  "bytes",
+ "ctr",
  "futures",
  "log",
  "mp4",
  "retina",
+ "rustls-native-certs",
  "serde",
  "serde_json",
  "socket2 0.6.5",
  "thiserror 2.0.21",
  "tokio",
+ "tokio-rustls",
  "url",
+ "webpki-roots 1.0.12",
 ]
 
 [[package]]

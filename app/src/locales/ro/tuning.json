@@ -156,13 +156,13 @@
     "autotuneAxes": {
       "0": "Ruliu",
       "1": "Tangaj",
-      "2": "Yaw",
+      "2": "Girație",
       "3": "Yaw D"
     },
     "autotuneAxesQ": {
       "0": "Ruliu",
       "1": "Tangaj",
-      "2": "Yaw",
+      "2": "Girație",
       "3": "Yaw D"
     },
     "notchHarmonics": {

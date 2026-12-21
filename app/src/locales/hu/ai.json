@@ -69,7 +69,7 @@
   "examples": {
     "one": "Hogyan állíthatok be egy joystick-gombot repülési mód váltására?",
     "two": "Mérd fel a területet a térképen 60 m-es magasságban",
-    "three": "Miért nem fegyverezhető a járművem?",
+    "three": "Miért nem élesíthető a járművem?",
     "four": "Állítsd a SERIAL2-t 57600 baudra a telemetria-rádiómhoz",
     "five": "Adj hozzá 6 pontot 40 m-es körben az otthon körül",
     "six": "Mit csinál az akkumulátor failsafe ezen a járművön?",
@@ -103,7 +103,7 @@
     "vehicleGone": "A {{name}} most nincs csatlakoztatva"
   },
   "warn": {
-    "armed": "A jármű fegyverezve van. Földön módosítsd, hacsak nem tudod, hogy repülés közben is biztonságos.",
+    "armed": "A jármű élesítve van. Földön módosítsd, hacsak nem tudod, hogy repülés közben is biztonságos.",
     "calibration": "Kalibrációs érték: rendszerint kalibrálással kell beállítani, nem kézzel.",
     "usbPort": "A SERIAL0 rendszerint az USB-port: újraindítás után minden USB-n lévő eszköznek az új beállítást kell használnia.",
     "mavlinkOff": "Ez a port nem beszél tovább MAVLinkül. Ha földi állomás ezen keresztül kommunikál, ez a kapcsolat megszakad."
@@ -198,6 +198,6 @@
       "calRunning": "Kalibráció fut. Előbb fejezd be vagy szakítsd meg.",
       "busy": "Egy másik gomb hozzáadása folyamatban van. Próbáld újra."
     },
-    "confirmNote": "A fegyverzés vagy a kimenet funkciója további megerősítést kérhet."
+    "confirmNote": "Az élesítés vagy a kimenet funkciója további megerősítést kérhet."
   }
 }

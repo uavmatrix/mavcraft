@@ -49,6 +49,27 @@ describe("vehicle meta keys", () => {
   });
 });
 
+/** The fleet bridge with a fake core, started once: what the core sends goes in through these. */
+let wired: Promise<{ onList: (l: FleetVehicle[]) => void; onEvent: (e: CoreEvent) => void }> | null = null;
+function bridge() {
+  return (wired ??= (async () => {
+    let onList: (l: FleetVehicle[]) => void = () => {};
+    let onEvent: (e: CoreEvent) => void = () => {};
+    vi.spyOn(coreModule, "subscribeFleet").mockImplementation(async (cb) => {
+      onList = cb;
+    });
+    vi.spyOn(coreModule, "onCoreEvent").mockImplementation(async (cb) => {
+      onEvent = cb;
+      return () => {};
+    });
+    vi.spyOn(coreModule.core, "fleetModes").mockResolvedValue([]);
+    vi.spyOn(coreModule.core, "fleetList").mockResolvedValue([]);
+    vi.spyOn(coreModule.core, "setPaired").mockResolvedValue(undefined);
+    await startFleetBridge();
+    return { onList, onEvent };
+  })());
+}
+
 describe("names follow the drone, not its id", () => {
   const veh = (sysid: number, link: string) => ({ sysid, link, class: "copter" }) as unknown as FleetVehicle;
   beforeEach(() => {
@@ -86,16 +107,30 @@ describe("names follow the drone, not its id", () => {
     expect(useApp.getState().settings.vehicleMeta).toEqual({ [metaKey(4, USB)]: { name: "Quad", color: "#abcdef" } });
   });
 
+  it("a demo, a simulator or a replayed log never takes a real drone's old name", async () => {
+    const { onList } = await bridge();
+    const old = { 1: { name: "Survey quad", color: "#123456" } };
+    useApp.getState().setSettings({ vehicleMeta: old });
+    const pretend = [{ ...veh(1, "udpin:127.0.0.1:14599"), on_sim_link: true }, { ...veh(1, "tcpout:127.0.0.1:5760"), sim: true }, veh(1, "replay:/logs/a.tlog")];
+    for (const v of pretend) {
+      onList([v]);
+      expect(useApp.getState().settings.vehicleMeta[1]).toEqual(old[1]);
+      expect(vehicleName(1)).not.toBe("Survey quad");
+      // Naming the simulated one leaves the real drone's name alone too.
+      setVehicleMeta(1, { name: "Pretend" });
+      onList([v]);
+      expect(useApp.getState().settings.vehicleMeta[1]).toEqual(old[1]);
+      expect(vehicleName(1)).toBe("Pretend");
+    }
+    // The real drone is back, next to the names given to the others.
+    onList([veh(1, USB)]);
+    expect(vehicleName(1)).toBe("Survey quad");
+    expect(useApp.getState().settings.vehicleMeta[metaKey(1, USB)]).toEqual(old[1]);
+    expect(useApp.getState().settings.vehicleMeta[1]).toBeUndefined();
+  });
+
   it("a drone given a new id keeps its name, and the other one doesn't get it", async () => {
-    let onEvent: (e: CoreEvent) => void = () => {};
-    vi.spyOn(coreModule, "subscribeFleet").mockResolvedValue(undefined);
-    vi.spyOn(coreModule, "onCoreEvent").mockImplementation(async (cb) => {
-      onEvent = cb;
-      return () => {};
-    });
-    vi.spyOn(coreModule.core, "fleetList").mockResolvedValue([]);
-    vi.spyOn(coreModule.core, "setPaired").mockResolvedValue(undefined);
-    await startFleetBridge();
+    const { onEvent } = await bridge();
     const meta = { name: "Survey quad", color: "#123456" };
     const ended = (job: number, step: "done" | "failed") => onEvent({ type: "fleetJob", job, sysid: 1, step, reason: "noAnswer", detail: "" } as unknown as CoreEvent);
 

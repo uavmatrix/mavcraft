@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { SharingChip } from "./ShareDrawer";
+import { LiveChip } from "./GoLive";
 import { changeMode } from "../lib/armFirst";
 import { batteryLevel, useAlerts } from "../lib/alerts";
 import { useTranslation } from "react-i18next";
@@ -220,6 +221,8 @@ export function TopBar() {
           {t(`plan.progress.${s.missionProgress.op}`, { done: s.missionProgress.done, total: s.missionProgress.total })}
         </Chip>
       )}
+      {/* Also in demo mode: what is streamed there reaches viewers too. */}
+      <LiveChip />
       {s.demo ? (
         <DemoBadge />
       ) : (

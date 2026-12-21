@@ -82,6 +82,7 @@ import { BarTitles, Row, SectionTitle } from "./ParamControls";
 import { Fold, FoldScope } from "./Fold";
 import { setAllFolds } from "../lib/folds";
 import { HudOutputSection } from "./HudOutput";
+import { GoLiveSection } from "./GoLive";
 import { VehicleActions } from "./VehicleActions";
 import { PreflightDrawer } from "./PreflightDrawer";
 import { freshPrearm, useChecklist } from "../lib/preflight";
@@ -871,6 +872,7 @@ function VideoDrawer() {
           <span className="text-xs text-dim">GB</span>
         </Row>
       </Fold>
+      <GoLiveSection />
       <HudOutputSection />
     </div>
   );

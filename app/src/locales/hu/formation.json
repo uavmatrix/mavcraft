@@ -5,7 +5,7 @@
   "sub": "A kísérők a vezető körül tartják helyüket, miközben Ön repíti.",
   "leader": "Vezető",
   "leaderWhy": {
-    "notFlying": "A vezetőnek fegyverzettnek és repülőnek kell lennie. Előbb szálljon fel.",
+    "notFlying": "A vezetőnek élesítettnek és repülőnek kell lennie. Előbb szálljon fel.",
     "vehicleLost": "A vezető már nem hallható."
   },
   "shape": "Alakzat",

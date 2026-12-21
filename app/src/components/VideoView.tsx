@@ -20,6 +20,7 @@ import { HudOverlay, useVideoLabelSpot } from "./HudOverlay";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { setHudVideoSource } from "../lib/hudOutput";
 import { HudOutBadge } from "./HudOutput";
+import { LiveBadge } from "./GoLive";
 import { reportUiError } from "../lib/diag";
 import { isCapture } from "../lib/capture";
 import { CaptureStream } from "./CaptureStream";
@@ -64,6 +65,16 @@ export function VideoView(props: Props) {
   );
 }
 
+/** What the main video is being sent to right now, side by side. */
+function OutputBadges() {
+  return (
+    <div className="absolute inset-x-0 bottom-8 flex flex-wrap-reverse justify-center gap-1 pointer-events-none">
+      <LiveBadge />
+      <HudOutBadge />
+    </div>
+  );
+}
+
 /** A demo camera, with the HUD over it like a real stream. */
 function DemoStream({ url, hud, compact = false, primary = true }: Props) {
   const box = useRef<HTMLDivElement>(null);
@@ -86,7 +97,7 @@ function DemoStream({ url, hud, compact = false, primary = true }: Props) {
         <HudOverlay mode={hud} />
       )}
       {url !== DEMO_CAMERA_2 && <TapAim url={url} />}
-      {primary && url !== DEMO_CAMERA_2 && <HudOutBadge />}
+      {primary && url !== DEMO_CAMERA_2 && <OutputBadges />}
     </div>
   );
 }
@@ -360,7 +371,7 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false,
       )}
       {playing && <TapAim url={url} />}
       <RecBadge url={url} />
-      {primary && <HudOutBadge />}
+      {primary && <OutputBadges />}
       {senders && !isMjpeg && <SendersNotice url={url} senders={senders} compact={compact} />}
       {statsOn && stats && !isMjpeg ? (
         <VideoStats url={url} stats={stats} compact={compact} label={label} />

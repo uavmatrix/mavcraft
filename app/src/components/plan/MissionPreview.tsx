@@ -59,14 +59,16 @@ export function PreviewButton({ disabled }: { disabled: boolean }) {
 }
 
 /** The ground at a place, m above sea level, cached on a ~10 m grid per elevation provider. */
-const groundCache = new Map<string, number | null>();
+const groundCache = new Map<string, number>();
 async function groundAtCached(lat: number, lon: number): Promise<number | null> {
   const k = `${useApp.getState().settings.elevationProvider}:${lat.toFixed(4)},${lon.toFixed(4)}`;
-  if (!groundCache.has(k)) {
-    groundCache.set(k, await groundElevation(lat, lon).catch(() => null));
-    if (groundCache.size > 4000) groundCache.delete(groundCache.keys().next().value!);
-  }
-  return groundCache.get(k) ?? null;
+  const had = groundCache.get(k);
+  if (had !== undefined) return had;
+  const g = await groundElevation(lat, lon).catch(() => null);
+  // No height now (no internet, say) is not kept: it may be there next time.
+  if (g !== null) groundCache.set(k, g);
+  if (groundCache.size > 4000) groundCache.delete(groundCache.keys().next().value!);
+  return g;
 }
 
 /** Height of a row over home, for an ROI row (terrain-frame heights are taken as over home). */

@@ -6,7 +6,7 @@
 // only shapes that came or went.
 import L from "leaflet";
 import i18n from "../i18n";
-import { AIRPORT_COLOR, COLORS, airportRankFor, airspaceTitle, contains, limitsText, shown, useAirspaceCheck, useAirspacePrefs, type Airport, type Airspace } from "../lib/airspace";
+import { AIRPORT_COLOR, COLORS, airportRankFor, airspaceTitle, contains, limitsText, sameAirspace, shown, useAirspaceCheck, useAirspacePrefs, type Airport, type Airspace } from "../lib/airspace";
 import { ensureAirports, queryAirports, queryAirspace, useAirspaceData, type Bbox } from "../lib/airspaceData";
 import { fmtUnit } from "../lib/units";
 
@@ -63,6 +63,8 @@ export function airspaceLayer(map: L.Map) {
   const airports = new Map<string, { a: Airport; m: L.Marker; label: boolean }>();
   const rings = L.layerGroup().addTo(map);
   let ringKey = "";
+  /** Data revision the shapes were last compared with. */
+  let drawnRev = useAirspaceData.getState().rev;
   let seq = 0;
   let timer = 0;
   const tip = L.tooltip({ className: "mvx-astip", direction: "right", offset: [14, 0], opacity: 1 });
@@ -90,11 +92,15 @@ export function airspaceLayer(map: L.Map) {
     for (const { a, layer } of shapes.values()) layer.setStyle(style(a, hl.has(a.id)));
   };
 
-  const drawAirspace = (list: Airspace[]) => {
+  const drawAirspace = (list: Airspace[], rev: number) => {
     const p = useAirspacePrefs.getState();
     const want = new Map(list.filter((a) => shown(a, p)).map((a) => [a.id, a]));
+    // A file imported again keeps its ids, so a changed area is drawn anew.
+    const check = rev !== drawnRev;
+    drawnRev = rev;
     for (const [id, s] of shapes) {
-      if (!want.has(id)) {
+      const now = want.get(id);
+      if (!now || (check && !sameAirspace(s.a, now))) {
         s.layer.remove();
         shapes.delete(id);
       }
@@ -140,6 +146,7 @@ export function airspaceLayer(map: L.Map) {
 
   const refresh = async () => {
     const my = ++seq;
+    const rev = useAirspaceData.getState().rev;
     const p = useAirspacePrefs.getState();
     const z = map.getZoom();
     const b = map.getBounds().pad(0.15);
@@ -149,7 +156,7 @@ export function airspaceLayer(map: L.Map) {
       p.airports && z >= 5 ? queryAirports(bbox, airportRankFor(z)) : Promise.resolve([]),
     ]);
     if (my !== seq) return;
-    drawAirspace(sp);
+    drawAirspace(sp, rev);
     drawAirports(ap);
     // The airport list also tells which countries' airspace to fetch.
     if (p.airports || p.show) ensureAirports();

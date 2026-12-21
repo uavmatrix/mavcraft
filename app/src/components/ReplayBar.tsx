@@ -25,6 +25,7 @@ import {
   type OpEntry,
 } from "../lib/logs";
 import { useApp } from "../lib/store";
+import { shortcutKey } from "../lib/windowKeys";
 
 export const REPLAY_BAR_H = 58;
 
@@ -34,7 +35,7 @@ function useKeys() {
       const app = useApp.getState();
       const target = e.target as HTMLElement;
       if (app.paletteOpen || target.closest("input, select, textarea") || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === "b" || e.key === "B") {
+      if (shortcutKey(e) === "b") {
         e.preventDefault();
         void addBookmark();
         return;

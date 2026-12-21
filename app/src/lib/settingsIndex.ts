@@ -133,6 +133,9 @@ export const SETTINGS_INDEX: SettingEntry[] = [
       "video.maxStreamsSetting": "streams cameras limit how many",
     },
   ),
+  ...e("video", ["goLive.title"], {
+    "goLive.title": "go live stream youtube twitch facebook rtmp rtmps srt broadcast streaming internet",
+  }),
   ...e("video", ["hudOut.title", "hudOut.rtsp", "hudOut.udp"], {
     "hudOut.title":
       "hud output stream share obs vlc record osd overlay rtsp rtp restream",

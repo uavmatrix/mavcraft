@@ -60,7 +60,7 @@
     "2": "Következő képernyő másodpercenként, amíg magas"
   },
   "auto": {
-    "OSD_ARM_SCR": "Fegyverzéskor mutassa",
+    "OSD_ARM_SCR": "Élesítéskor mutassa",
     "OSD_DSARM_SCR": "Lefegyverzéskor mutassa",
     "OSD_FS_SCR": "Failsafe-állapotban mutassa"
   },
@@ -117,7 +117,7 @@
     "CLIMBEFF": "Emelkedési hatásfok",
     "SIDEBARS": "Sebesség- és magasságsávok",
     "CRSSHAIR": "Célkereszt",
-    "ARMING": "Fegyverzési állapot",
+    "ARMING": "Élesítési állapot",
     "STATS": "Repülési statisztika",
     "TER_HGT": "Magasság a talajtól",
     "RNGF": "Távolságmérő",

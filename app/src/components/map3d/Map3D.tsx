@@ -25,7 +25,7 @@ import { geoClickAt } from "../../lib/geofence";
 import { useMapTools } from "../../lib/mapTools";
 import type { MissionItem } from "../../lib/core";
 import { resolveMap } from "../../lib/maps";
-import { groundElevation, importedSets, useOffline } from "../../lib/offline";
+import { groundElevation, importedSets, mapView, useOffline } from "../../lib/offline";
 import { live, useApp } from "../../lib/store";
 import { currentUsage, loadKeys, nearLimit, tiltDeg, useKeys, useMap3d, useUsage, view3d } from "../../lib/map3d";
 import { computeProfile, looksProfile, useProfilePrefs, type Profile } from "../../lib/terrainProfile";
@@ -35,7 +35,7 @@ import { frameIcon, vehicleIconSvg } from "../vehicleIcon";
 import { iconPx } from "../../lib/iconSize";
 import { addWaypointAt } from "../../lib/planClick";
 import { fmtNum, unitOf } from "../../lib/units";
-import { areaRev, lastArea, rangeForZoom, save3d, saved3d, saveOnClose, setArea, viewKey, zoomForRange } from "../../lib/flyMapView";
+import { areaRev, boundsAround, lastArea, rangeForZoom, save3d, saved3d, saveOnClose, setArea, viewKey, zoomForRange } from "../../lib/flyMapView";
 import { newTileHealth, noteTile } from "../../lib/tileHealth";
 import { TilesFailing } from "../TilesFailing";
 import { useBlocker } from "../../lib/placement";
@@ -187,14 +187,25 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
     // The Plan map's cursor info box reads the ground under the mouse from here.
     const pick3d = (x: number, y: number) => scene.pickClient(x, y);
     if (editable) view3d.pick = pick3d;
-    // "Show on map" (a Plan finding): the camera goes over the place, keeping its distance and angle.
+    // Shown somewhere else on purpose: the camera stops following the vehicle, as the 2D map does.
+    const letGo = () => {
+      if (!editable && useMap3d.getState().camera !== "free") useMap3d.getState().set({ camera: "free" });
+    };
+    // "Show on map" (a Plan finding, an aircraft): the camera goes over the place, keeping its distance and angle.
     const focus = (lat: number, lon: number) => {
+      letGo();
       const range = scene.viewArea()?.range ?? 2000;
       const cam = scene.widget.scene.camera;
       const [heading, pitch] = [cam.heading, cam.pitch];
       void groundElevation(lat, lon).then((g) => !scene.widget.isDestroyed() && scene.frameArea(lat, lon, range, g ?? 0, heading, pitch));
     };
     view3d.focus.add(focus);
+    // "Show the whole flight", an offline area: all of it in view.
+    const fit = (points: { lat: number; lon: number }[]) => {
+      letGo();
+      void groundElevation(points[0].lat, points[0].lon).then((g) => !scene.widget.isDestroyed() && scene.frameRoute(points, g ?? 0));
+    };
+    view3d.fit.add(fit);
     scene.setCamera(editable ? "free" : useMap3d.getState().camera);
     // The area as this map last left it: saved with the camera, so another page's map that opens
     // before this one closes still counts as having moved it.
@@ -207,6 +218,8 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
       // The area for the other page's map to open over (see FlyMap).
       const { heightPx, fovY } = scene.viewSize();
       const zoom = Math.min(Math.max(zoomForRange(a.range, a.lat, heightPx, fovY), 2), 21);
+      mapView.bounds = boundsAround(a.lat, a.lon, zoom, scene.widget.scene.canvas.clientWidth, heightPx);
+      mapView.zoom = zoom;
       setArea(viewKey(windowed), { center: [a.lat, a.lon], zoom, centered: live.t?.has_position ? "fix" : "" });
       ownRev = areaRev(viewKey(windowed));
     };
@@ -327,6 +340,7 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
       saveView();
       if (view3d.pick === pick3d) view3d.pick = null;
       view3d.focus.delete(focus);
+      view3d.fit.delete(fit);
       scene.destroy();
       sceneRef.current = null;
     };

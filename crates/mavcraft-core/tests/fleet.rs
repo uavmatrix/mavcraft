@@ -312,6 +312,79 @@ fn switch_active_vehicle_and_forget() {
     });
 }
 
+/// Sends telemetry like an autopilot whose component id isn't 1 (PX4's
+/// MAV_COMP_ID), until dropped.
+struct OtherComponent(Arc<std::sync::atomic::AtomicBool>);
+
+impl OtherComponent {
+    fn start(port: u16, sysid: u32, compid: u8) -> Self {
+        use mavlink::dialects::ardupilotmega::*;
+        let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let done = stop.clone();
+        std::thread::spawn(move || {
+            let sock = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
+            let mut sequence = 0u8;
+            while !done.load(std::sync::atomic::Ordering::SeqCst) {
+                for msg in [
+                    MavMessage::HEARTBEAT(HEARTBEAT_DATA {
+                        autopilot: MavAutopilot::MAV_AUTOPILOT_PX4,
+                        mavtype: MavType::MAV_TYPE_QUADROTOR,
+                        ..Default::default()
+                    }),
+                    MavMessage::VFR_HUD(VFR_HUD_DATA {
+                        groundspeed: 7.0,
+                        ..Default::default()
+                    }),
+                ] {
+                    let mut frame = Vec::new();
+                    let header = mavlink::MavHeader {
+                        system_id: sysid,
+                        component_id: compid,
+                        sequence,
+                    };
+                    sequence = sequence.wrapping_add(1);
+                    mavlink::write_v2_msg(&mut frame, header, &msg).unwrap();
+                    let _ = sock.send_to(&frame, ("127.0.0.1", port));
+                }
+                sleep(Duration::from_millis(200));
+            }
+        });
+        Self(stop)
+    }
+}
+
+impl Drop for OtherComponent {
+    fn drop(&mut self) {
+        self.0.store(true, std::sync::atomic::Ordering::SeqCst);
+    }
+}
+
+#[test]
+fn an_added_vehicle_keeps_its_own_component_id() {
+    let (gcs, _events) = gcs();
+    gcs.set_paired([1]);
+    gcs.connect(&udp(14817)).unwrap();
+    let _a = sim(14817, 1, 0);
+    wait_until("vehicle 1", Duration::from_secs(5), || gcs.target().0 == 1);
+    let url = udp(14818).to_url();
+    gcs.add_link(&udp(14818)).unwrap();
+    let b = OtherComponent::start(14818, 9, 51);
+    wait_until("a new vehicle to add", Duration::from_secs(5), || {
+        gcs.pairing().candidates.iter().any(|c| c.sysid == 9)
+    });
+    // Restarted with another component id before the user adds it.
+    drop(b);
+    sleep(Duration::from_millis(500));
+    let _b = OtherComponent::start(14818, 9, 50);
+    sleep(Duration::from_millis(500));
+    gcs.pair_add(9, &url).unwrap();
+    wait_until("its telemetry", Duration::from_secs(5), || {
+        gcs.fleet()
+            .iter()
+            .any(|v| v.sysid == 9 && v.compid == 50 && v.groundspeed == 7.0)
+    });
+}
+
 #[test]
 fn a_vehicle_disconnected_on_a_shared_link_joins_on_another() {
     let (gcs, _events) = gcs();
@@ -1684,6 +1757,41 @@ fn a_link_closed_for_a_moment_comes_back_pinned_and_marked() {
     wait_until("simulator joins again", Duration::from_secs(5), || {
         gcs.fleet().iter().any(|v| v.sysid == 5)
     });
+}
+
+/// While a demo or simulator link closes, its vehicles are never listed as
+/// real ones: the app gives real drones their names and trust by that.
+#[test]
+fn a_closing_simulator_link_never_looks_real() {
+    let (gcs, _events) = gcs();
+    let (pinned, marked) = (udp(15196).to_url(), udp(15197).to_url());
+    gcs.mark_sim_link(&marked);
+    gcs.connect(&udp(15197)).unwrap();
+    let _a = sim(15197, 1, 0);
+    let add_pinned = || {
+        gcs.pin_link(&pinned, Some(2));
+        gcs.add_link(&udp(15196)).unwrap();
+        wait_until("both", Duration::from_secs(5), || gcs.fleet().len() == 2);
+    };
+    let _b = sim(15196, 2, 1);
+    add_pinned();
+    let closing = std::sync::atomic::AtomicBool::new(true);
+    std::thread::scope(|s| {
+        s.spawn(|| {
+            while closing.load(std::sync::atomic::Ordering::SeqCst) {
+                for v in gcs.fleet() {
+                    assert!(v.on_sim_link, "vehicle {} looks real", v.sysid);
+                }
+                sleep(Duration::from_millis(1));
+            }
+        });
+        gcs.remove_link(&pinned).unwrap();
+        add_pinned();
+        gcs.disconnect();
+        closing.store(false, std::sync::atomic::Ordering::SeqCst);
+    });
+    assert_eq!(gcs.link_pin(&pinned), None);
+    assert!(!gcs.is_sim_link(&marked));
 }
 
 #[test]

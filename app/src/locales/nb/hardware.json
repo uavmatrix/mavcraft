@@ -229,7 +229,7 @@
     "rcInputs": "RC-styring",
     "rcLead": "Sendekanalene som styrer hver akse.",
     "axis": {
-      "roll": "Rulling",
+      "roll": "Rull",
       "pitch": "Stamp (vipp)",
       "yaw": "Giring (sveip)"
     },

@@ -27,6 +27,7 @@ import {
   type XpdrMode,
 } from "../lib/transponder";
 import { arrow, isolate } from "../lib/bidi";
+import { shortcutKey } from "../lib/windowKeys";
 
 const MODES: XpdrMode[] = ["standby", "on", "alt"];
 
@@ -150,8 +151,9 @@ function Popover({ close }: { close: () => void }) {
       const el = e.target as HTMLElement | null;
       if (el && (el.tagName === "INPUT" || el.tagName === "SELECT" || el.tagName === "TEXTAREA")) return;
       if (useConfirm.getState().pending || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (/^[0-7]$/.test(e.key)) {
-        setEntry((s) => typeDigit(s, e.key));
+      const digit = shortcutKey(e);
+      if (/^[0-7]$/.test(digit)) {
+        setEntry((s) => typeDigit(s, digit));
         e.preventDefault();
       } else if (e.key === "Backspace") {
         setEntry((s) => s.slice(0, -1));
