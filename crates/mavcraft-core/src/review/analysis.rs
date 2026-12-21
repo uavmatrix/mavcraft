@@ -878,7 +878,9 @@ fn ekf_px4(log: &ReviewLog) -> Check {
 fn motors(log: &ReviewLog, df: bool) -> Check {
     let multi = matches!(log.info().vehicle, VehicleClass::Copter)
         || log.param("Q_ENABLE").unwrap_or(0.0) > 0.0;
-    if !multi {
+    // A helicopter's "motor" outputs are its swashplate and tail servos: they
+    // are never even, and at an end stop they aren't out of power.
+    if !multi || log.param("H_RSC_MODE").is_some() {
         return check("motors", Status::Na, "notMulti");
     }
     let mut outs: Vec<(String, Column)> = Vec::new();

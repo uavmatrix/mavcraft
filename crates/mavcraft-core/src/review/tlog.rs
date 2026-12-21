@@ -691,11 +691,15 @@ mod tests {
     fn battery_ekf_and_motors_are_checked_in_a_tlog() {
         // 40 s armed with a 4S pack that sags to `mv`, an EKF ratio and motor 1
         // at `pwm` on output 2; `functions` says whether the outputs are known.
-        let report = |mv: u16, ratio: f32, pwm: u16, functions: bool| {
+        let report = |mv: u16, ratio: f32, pwm: u16, functions: bool, heli: bool| {
             let mut d = Vec::new();
-            for n in 2..=5 {
+            for n in 2..=(if heli { 6 } else { 5 }) {
                 let mut id = [0u8; 16];
-                let name = format!("SERVO{n}_FUNCTION");
+                // The last one says it is a helicopter.
+                let name = match n {
+                    6 => "H_RSC_MODE".to_string(),
+                    _ => format!("SERVO{n}_FUNCTION"),
+                };
                 id[..name.len()].copy_from_slice(name.as_bytes());
                 if functions {
                     frame(
@@ -768,14 +772,14 @@ mod tests {
         };
         use analysis::Status;
 
-        let get = report(15_200, 0.2, 1510, true);
+        let get = report(15_200, 0.2, 1510, true, false);
         for id in ["battery", "ekf", "motors"] {
             assert_eq!(get(id).status, Status::Pass, "{:?}", get(id));
         }
         assert_eq!(get("battery").values["cells"], 4);
         assert_eq!(get("battery").values["min"], 15.2);
 
-        let get = report(13_000, 1.2, 1950, true);
+        let get = report(13_000, 1.2, 1950, true, false);
         assert_eq!(get("battery").status, Status::Fail);
         assert_eq!(get("battery").values["perCell"], 3.25);
         assert_eq!(get("ekf").reason, "rejected");
@@ -784,10 +788,11 @@ mod tests {
         assert_eq!(get("motors").values["motor"], 1);
 
         // Not known which outputs are motors: no guess.
-        assert_eq!(
-            report(15_200, 0.2, 1950, false)("motors").status,
-            Status::Na
-        );
+        let get = report(15_200, 0.2, 1950, false, false);
+        assert_eq!(get("motors").status, Status::Na);
+        // A helicopter's servos aren't motors.
+        let get = report(15_200, 0.2, 1950, true, true);
+        assert_eq!(get("motors").reason, "notMulti");
     }
 
     #[test]
