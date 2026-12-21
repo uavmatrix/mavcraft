@@ -25,9 +25,9 @@
   "axis": "Tengely",
   "ax": {
     "rp": "Dőlés+billenés",
-    "x": "Dőlés",
-    "y": "Billenés",
-    "z": "Forgás"
+    "x": "Roll",
+    "y": "Pitch",
+    "z": "Yaw"
   },
   "logX": "Napló Hz",
   "line": {

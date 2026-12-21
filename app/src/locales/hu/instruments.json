@@ -11,7 +11,7 @@
     "attitude": "Mesterséges horizont pitch-léptékkel és roll-skálával",
     "compass": "Iránykártya haza- és útpontjelzőkkel",
     "turn": "Fordulási sebesség és csúszógolyó",
-    "clock": "Napszak és a fegyverzés óta eltelt idő",
+    "clock": "Napszak és az élesítés óta eltelt idő",
     "gauge": "Bármely érték kerek skálán, saját skálával és színekkel"
   },
   "customGauge": "Kerek műszer bármely értékhez",
@@ -47,7 +47,7 @@
   "turnLabel": "Fordulatjelző",
   "noPitch": "NINCS PITCH-INFORMÁCIÓ",
   "local": "HELYI",
-  "flightTime": "Fegyverezve",
+  "flightTime": "Élesítve",
   "sec": {
     "shows": "Megjeleníti",
     "value": "Érték",

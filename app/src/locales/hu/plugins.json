@@ -283,7 +283,7 @@
   },
   "safety": {
     "title": "Biztonság",
-    "armedN": "{{n}} fegyverezve",
+    "armedN": "{{n}} élesítve",
     "flying": "{{name}} repül",
     "stop": "Leállítás",
     "allOffAsk": "Kikapcsolja az összes bővítményt?",

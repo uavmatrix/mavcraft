@@ -50,17 +50,17 @@
     "compass": "Iránytű"
   },
   "timeline": {
-    "armed": "Fegyverezve"
+    "armed": "Élesítve"
   },
   "ev": {
-    "armed": "Fegyverezve",
+    "armed": "Élesítve",
     "disarmed": "Lefegyverezve",
     "error": "{{sub}} hiba (kód: {{code}})",
     "errorCleared": "{{sub}} törölve",
     "event": "Esemény {{id}}"
   },
   "evId": {
-    "15": "Automatikusan fegyverezve",
+    "15": "Automatikusan élesítve",
     "17": "Valószínűleg leszállt",
     "18": "Leszállt",
     "19": "GPS elveszett",
@@ -140,10 +140,10 @@
     "running": "A napló ellenőrzése…",
     "show": "Megjelenítés a grafikonon",
     "showAt": "Megjelenítés ekkor: {{time}}",
-    "note": "Csak azt az időt ellenőrizzük, amikor a jármű fegyverezve volt. Az ellenőrzések az ArduPilot és a PX4 naplóolvasási útmutatóit követik; valószínű problémákra mutatnak, de nem pótolják a grafikonok átnézését."
+    "note": "Csak azt az időt ellenőrizzük, amikor a jármű élesítve volt. Az ellenőrzések az ArduPilot és a PX4 naplóolvasási útmutatóit követik; valószínű problémákra mutatnak, de nem pótolják a grafikonok átnézését."
   },
   "stats": {
-    "flightTime": "Fegyverzett idő",
+    "flightTime": "Élesített idő",
     "distance": "Távolság",
     "maxAlt": "Max. magasság",
     "maxSpeed": "Max. sebesség",
@@ -194,7 +194,7 @@
       "weak": "A jel kitartott, de a HDOP elérte a {{hdop}}-t, vagy a műholdak száma {{sats}}-re csökkent. A pozíciótartás elcsúszhat.",
       "weakPx4": "A jel kitartott, de a pontosság elérte a {{eph}} m-t, vagy a műholdak száma {{sats}}-re csökkent. A pozíciótartás elcsúszhat.",
       "glitch": "{{count}} GPS-hiba: a pozíció a jármű repülési képességeinél nagyobbat ugrott.",
-      "lost": "A GPS elvesztette 3D-s jelét fegyverzett állapotban."
+      "lost": "A GPS elvesztette 3D-s jelét élesített állapotban."
     },
     "ekf": {
       "title": "Helyzetbecslés (EKF)",

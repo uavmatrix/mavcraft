@@ -3,14 +3,14 @@
   "frameLead": "Hagyományos helikopter firmware. Állítsa be a billenőtárcsát, a rotorfordulatszámot és a farokrészt a Helikopter oldalakon.",
   "openSetup": "Helikopter-beállítás megnyitása",
   "outputs": "Kimenetek",
-  "blocksArming": "Megakadályozza a fegyverzést",
+  "blocksArming": "Megakadályozza az élesítést",
   "advice": "Ellenőrzés",
   "normal": "Normál",
   "reversed": "Fordított",
   "on": "Be",
   "off": "Ki",
   "issue": {
-    "servoManual": "A kézi szervomód be van kapcsolva: a billenőtárcsa rögzített helyzetben marad, amíg ki nem kapcsolja vagy nem fegyverez.",
+    "servoManual": "A kézi szervomód be van kapcsolva: a billenőtárcsa rögzített helyzetben marad, amíg ki nem kapcsolja vagy nem élesít.",
     "angMinUnset": "Mérje meg a lapátállást minimális kollektívnél, és adja meg minimális lapátállásként.",
     "angMaxUnset": "Mérje meg a lapátállást maximális kollektívnél, és adja meg maximális lapátállásként.",
     "colOrder": "A minimális kollektívnek a maximális kollektív alatt kell lennie.",
@@ -60,7 +60,7 @@
     "title": "Szervoteszt",
     "lead": "Tartsa a billenőtárcsát egy kollektív-állásban, hogy vízszintezze és megmérje a lapátállást. A motor ki marad.",
     "set": "Szervoteszt-mód beállítva",
-    "on": "A kézi szervomód be van kapcsolva. A billenőtárcsa és a farok figyelmen kívül hagyja a botkormányt, amíg ki nem kapcsolja, el nem hagyja ezt az oldalt, vagy nem fegyverez.",
+    "on": "A kézi szervomód be van kapcsolva. A billenőtárcsa és a farok figyelmen kívül hagyja a botkormányt, amíg ki nem kapcsolja, el nem hagyja ezt az oldalt, vagy nem élesít.",
     "mode": {
       "0": "Ki",
       "1": "Botkormány",
@@ -78,7 +78,7 @@
     "max2": "Maximális kollektív, 2. rotor",
     "angMin": "Lapátállás minimumnál",
     "angMax": "Lapátállás maximumnál",
-    "angHelp": "A lapátokon mérve. Az ArduPilot nem fegyverez, amíg mindkettő be nincs állítva.",
+    "angHelp": "A lapátokon mérve. Az ArduPilot nem élesít, amíg mindkettő be nincs állítva.",
     "zero": "Nulla tolóerő-lapátállás",
     "zeroHelp": "0° szimmetrikus lapátoknál, kicsit negatív a domború lapátoknál.",
     "landMin": "Legalacsonyabb lapátállás földön",
@@ -102,7 +102,7 @@
     }
   },
   "rsc": {
-    "lead": "A főrotor motorja vagy motorja hogyan hajtott. A motor csak akkor jár, ha fegyverzett és a motorreteszelés be van kapcsolva.",
+    "lead": "A főrotor motorja vagy motorja hogyan hajtott. A motor csak akkor jár, ha élesített és a motorreteszelés be van kapcsolva.",
     "mode": "Vezérlési mód",
     "modes": {
       "1": "RC-átengedés",
@@ -138,12 +138,12 @@
     "critical": "Kritikus rotor-fordulatszám",
     "criticalHelp": "Ez alatt a jármű a rotort megállt állapotnak tekinti (autorotáció, leszállás).",
     "idle": "Alapjárati kimenet",
-    "idleHelp": "A kimenet fegyverzett állapotban, a reteszelés kikapcsolva. Elektromos motoroknál tartsa alacsonyan.",
+    "idleHelp": "A kimenet élesített állapotban, a reteszelés kikapcsolva. Elektromos motoroknál tartsa alacsonyan.",
     "slew": "Gáz változási sebessége",
     "slewHelp": "Korlátozza, milyen gyorsan változhat a kimenet. 0 = nincs korlát.",
     "cooldown": "Hűtési idő",
     "cooldownHelp": "Motoroknál: idő alapjáraton a leállítás előtt. 0 = ki.",
-    "interlock": "A motorreteszelés egy RC-kapcsoló (RC-funkció 32, alapértelmezetten 8. csatorna). Fegyverezzen először, majd kapcsolja be a reteszelést a rotor forgatásához."
+    "interlock": "A motorreteszelés egy RC-kapcsoló (RC-funkció 32, alapértelmezetten 8. csatorna). Élesítsen először, majd kapcsolja be a reteszelést a rotor forgatásához."
   },
   "tail": {
     "lead": "Hogyan tartja a farok az irányt: szervo a farokrotor lapátállításán, vagy saját motor.",

@@ -41,7 +41,7 @@
   "nightWord": "éjszaka",
   "empty": {
     "title": "Még nincsenek repülések",
-    "body": "A repüléseket magától rögzíti: minden drón felszállásától a leszállásáig, amelyhez a MavCraft csatlakozik. A műhelyben történő fegyverzés felszállás nélkül nem repülés."
+    "body": "A repüléseket magától rögzíti: minden drón felszállásától a leszállásáig, amelyhez a MavCraft csatlakozik. A műhelyben történő élesítés felszállás nélkül nem repülés."
   },
   "noAircraft": {
     "title": "Még nincsenek repülőgépek",

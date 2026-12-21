@@ -139,7 +139,7 @@
       ]
     },
     "arming": {
-      "what": "Az ellenőrzések, amelyeket a repülésvezérlő futtat, mielőtt fegyverezni engedi.",
+      "what": "Az ellenőrzések, amelyeket a repülésvezérlő futtat, mielőtt élesíteni engedi.",
       "needs": [
         "Csatlakoztatott jármű"
       ]
@@ -241,7 +241,7 @@
       ]
     },
     "remoteid": {
-      "what": "Állítsa be a Remote ID sugárzást: üzemeltetői helyzet, azonosítók és fegyverzési ellenőrzések, ahogy sok ország előírja.",
+      "what": "Állítsa be a Remote ID sugárzást: üzemeltetői helyzet, azonosítók és élesítési ellenőrzések, ahogy sok ország előírja.",
       "needs": [
         "Remote ID modul, vagy beépített Remote ID-s kártya",
         "Open Drone ID-vel készült firmware"

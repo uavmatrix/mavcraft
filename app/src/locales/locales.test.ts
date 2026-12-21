@@ -175,4 +175,29 @@ describe("locales", () => {
     }
     expect(wrong).toEqual([]);
   });
+
+  // The mode picker lists every mode of one autopilot side by side: two of them with one name can't be told apart.
+  const MODE_LISTS: Record<string, string[]> = {
+    "ArduPilot copter": ["STABILIZE", "ACRO", "ALT_HOLD", "AUTO", "GUIDED", "LOITER", "RTL", "CIRCLE", "LAND", "DRIFT", "SPORT", "FLIP", "AUTOTUNE", "POSHOLD", "BRAKE", "THROW", "AVOID_ADSB", "GUIDED_NOGPS", "SMART_RTL", "FLOWHOLD", "FOLLOW", "ZIGZAG", "SYSTEMID", "AUTOROTATE", "AUTO_RTL"],
+    "ArduPilot plane": ["MANUAL", "CIRCLE", "STABILIZE", "TRAINING", "ACRO", "FBWA", "FBWB", "CRUISE", "AUTOTUNE", "AUTO", "RTL", "LOITER", "TAKEOFF", "AVOID_ADSB", "GUIDED", "QSTABILIZE", "QHOVER", "QLOITER", "QLAND", "QRTL", "QAUTOTUNE", "QACRO", "THERMAL", "LOITER_ALT_QLAND"],
+    "ArduPilot rover": ["MANUAL", "ACRO", "STEERING", "HOLD", "LOITER", "FOLLOW", "SIMPLE", "DOCK", "CIRCLE", "AUTO", "RTL", "SMART_RTL", "GUIDED"],
+    PX4: ["MANUAL", "ALTCTL", "POSCTL", "POSCTL_SLOW", "MISSION", "HOLD", "RTL", "ACRO", "OFFBOARD", "STABILIZED", "TAKEOFF", "LAND", "FOLLOW_TARGET", "PRECLAND", "ORBIT", "VTOL_TAKEOFF", "TERMINATION", "ALTITUDE_CRUISE"],
+  };
+  it("give the modes of one autopilot different names, also from Hold", () => {
+    const same: string[] = [];
+    for (const { code } of LANGUAGES) {
+      const { leaves } = load(code);
+      for (const [who, modes] of Object.entries(MODE_LISTS)) {
+        const seen = new Map<string, string>();
+        // Hold is also a flight button beside the modes, whatever the autopilot.
+        for (const m of new Set([...modes, "HOLD"])) {
+          const name = String(leaves.get(`mode.${m}`)).toLowerCase();
+          const other = seen.get(name);
+          if (other) same.push(`${code}, ${who}: ${other} and ${m} are both "${name}"`);
+          else seen.set(name, m);
+        }
+      }
+    }
+    expect(same).toEqual([]);
+  });
 });
