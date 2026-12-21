@@ -101,15 +101,18 @@ describe("names follow the drone, not its id", () => {
     const pretend = [{ ...veh(1, "udpin:127.0.0.1:14599"), on_sim_link: true }, { ...veh(1, "tcpout:127.0.0.1:5760"), sim: true }, veh(1, "replay:/logs/a.tlog")];
     for (const v of pretend) {
       onList([v]);
-      expect(useApp.getState().settings.vehicleMeta).toEqual(old);
+      expect(useApp.getState().settings.vehicleMeta[1]).toEqual(old[1]);
       expect(vehicleName(1)).not.toBe("Survey quad");
       // Naming the simulated one leaves the real drone's name alone too.
       setVehicleMeta(1, { name: "Pretend" });
+      onList([v]);
       expect(useApp.getState().settings.vehicleMeta[1]).toEqual(old[1]);
-      useApp.getState().setSettings({ vehicleMeta: old });
+      expect(vehicleName(1)).toBe("Pretend");
     }
+    // The real drone is back, next to the names given to the others.
     onList([veh(1, USB)]);
     expect(vehicleName(1)).toBe("Survey quad");
-    expect(useApp.getState().settings.vehicleMeta).toEqual({ [metaKey(1, USB)]: old[1] });
+    expect(useApp.getState().settings.vehicleMeta[metaKey(1, USB)]).toEqual(old[1]);
+    expect(useApp.getState().settings.vehicleMeta[1]).toBeUndefined();
   });
 });

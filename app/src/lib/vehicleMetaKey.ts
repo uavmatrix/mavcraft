@@ -40,10 +40,18 @@ export function metaLink(key: string): string | null {
   return at < 0 ? null : key.slice(at + 1);
 }
 
+/** Addresses of the built-in simulators, the demo and replayed logs: no real drone's. */
+const PRETEND_LINK = /^(tcpout:127\.0\.0\.1:|udpin:127\.0\.0\.1:|replay:)/;
+
 /** The "<sysid>@<link>" keys kept for this id. */
 export function ownKeys(meta: MetaMap, sysid: number): string[] {
   const p = `${sysid}@`;
   return Object.keys(meta).filter((k) => k.startsWith(p));
+}
+
+/** Those given to a drone. A name on a simulator says nothing about the drone with that id. */
+function droneKeys(meta: MetaMap, sysid: number): string[] {
+  return ownKeys(meta, sysid).filter((k) => !PRETEND_LINK.test(metaLink(k) ?? ""));
 }
 
 /**
@@ -70,7 +78,7 @@ export function lookupMeta(meta: MetaMap, sysid: number, link: string | undefine
     if (legacy) return legacy;
     return keyed.length === 1 ? meta[keyed[0]] : undefined;
   }
-  if (!legacy || keyed.length > 0) return undefined;
+  if (!legacy || droneKeys(meta, sysid).length > 0) return undefined;
   const home = legacyHome(legacy, linkNamed);
   if (home !== null && linkKey(home) !== linkKey(link)) return undefined;
   return legacy;
@@ -89,7 +97,7 @@ export function adoptLegacyMeta(meta: MetaMap, seen: { sysid: number; link: stri
     const sysid = Number(k);
     const legacy = meta[k];
     // A link with its own entry already: the old one no longer applies anywhere.
-    if (ownKeys(out, sysid).length === 0) {
+    if (droneKeys(out, sysid).length === 0) {
       const home = legacyHome(legacy, linkNamed);
       const here = seen.filter((v) => v.sysid === sysid);
       const target = home ?? (here.length === 1 ? here[0].link : null);
