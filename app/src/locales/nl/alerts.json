@@ -1,6 +1,10 @@
 {
   "voice": "Stem",
   "speech": "Waarschuwingen uitspreken",
+  "naturalVoice": "Natuurlijke stem",
+  "naturalVoiceHelp": "Een opgenomen, menselijk klinkende stem voor de meldingen waarvoor ze woorden heeft. Andere regels, zoals je eigen waarschuwingsregels, gebruiken de systeemstem hieronder.",
+  "naturalVoiceIs": "Ava, opgenomen stem",
+  "naturalNoPack": "Er is nog geen natuurlijke stem voor deze taal, dus meldingen gebruiken de systeemstem.",
   "speechMissing": "Dit systeem heeft geen spraakstemmen, dus waarschuwingen gebruiken alleen tonen.",
   "volume": "Volume",
   "rate": "Spreeksnelheid",
@@ -84,5 +88,6 @@
     "mph": "mijl per uur",
     "kn": "knopen",
     "ft/min": "voet per minuut"
-  }
+  },
+  "voicePoint": "komma"
 }

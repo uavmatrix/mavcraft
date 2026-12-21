@@ -1,6 +1,10 @@
 {
   "voice": "Stimme",
   "speech": "Warnungen sprechen",
+  "naturalVoice": "Natürliche Stimme",
+  "naturalVoiceHelp": "Eine aufgenommene, menschlich klingende Stimme für die Warnungen, für die sie Wörter hat. Andere Zeilen, etwa deine eigenen Warnregeln, nutzen die Systemstimme unten.",
+  "naturalVoiceIs": "Ava, aufgenommene Stimme",
+  "naturalNoPack": "Für diese Sprache gibt es noch keine natürliche Stimme, daher nutzen Warnungen die Systemstimme.",
   "speechMissing": "Dieses System hat keine Sprachstimmen, daher geben Warnungen nur Töne aus.",
   "volume": "Lautstärke",
   "rate": "Sprechgeschwindigkeit",
@@ -84,5 +88,6 @@
     "mph": "Meilen pro Stunde",
     "kn": "Knoten",
     "ft/min": "Fuß pro Minute"
-  }
+  },
+  "voicePoint": "Komma"
 }

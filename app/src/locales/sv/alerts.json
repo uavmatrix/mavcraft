@@ -1,6 +1,10 @@
 {
   "voice": "Röst",
   "speech": "Läs upp larm",
+  "naturalVoice": "Naturlig röst",
+  "naturalVoiceHelp": "En inspelad, mänsklig röst för de larm den har ord för. Andra rader, till exempel dina egna varningsregler, använder systemrösten nedan.",
+  "naturalVoiceIs": "Ava, inspelad röst",
+  "naturalNoPack": "Det finns ingen naturlig röst för det här språket än, så larm använder systemrösten.",
   "speechMissing": "Det här systemet har inga röster, så larm använder bara signaler.",
   "volume": "Volym",
   "rate": "Talhastighet",
@@ -84,5 +88,6 @@
     "mph": "miles per timme",
     "kn": "knop",
     "ft/min": "fot per minut"
-  }
+  },
+  "voicePoint": "komma"
 }

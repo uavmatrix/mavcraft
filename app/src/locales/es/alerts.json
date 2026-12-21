@@ -1,6 +1,10 @@
 {
   "voice": "Voz",
   "speech": "Anunciar alertas",
+  "naturalVoice": "Voz natural",
+  "naturalVoiceHelp": "Una voz grabada y humana para las alertas que tiene palabras. Otras líneas, como tus propias reglas de aviso, usan la voz del sistema de abajo.",
+  "naturalVoiceIs": "Ava, voz grabada",
+  "naturalNoPack": "Aún no hay voz natural para este idioma, así que las alertas usan la voz del sistema.",
   "speechMissing": "Este sistema no tiene voces de síntesis, así que las alertas usan solo tonos.",
   "volume": "Volumen",
   "rate": "Velocidad de habla",
@@ -84,5 +88,6 @@
     "mph": "millas por hora",
     "kn": "nudos",
     "ft/min": "pies por minuto"
-  }
+  },
+  "voicePoint": "coma"
 }

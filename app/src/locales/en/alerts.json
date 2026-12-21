@@ -1,6 +1,10 @@
 {
   "voice": "Voice",
   "speech": "Speak alerts",
+  "naturalVoice": "Natural voice",
+  "naturalVoiceHelp": "A recorded human-like voice for the alerts it has words for. Other lines, such as your own warning rules, use the system voice below.",
+  "naturalVoiceIs": "Ava, recorded voice",
+  "naturalNoPack": "No natural voice for this language yet, so alerts use the system voice.",
   "speechMissing": "This system has no speech voices, so alerts use tones only.",
   "volume": "Volume",
   "rate": "Speaking rate",
@@ -21,7 +25,13 @@
   "sayCritical": "Autopilot messages",
   "statusSeverity": "Speak messages from",
   "statusSeverityHelp": "Messages the autopilot sends (failsafes, pre-arm checks, EKF, calibration), this level and worse. Critical ones interrupt; repeats within 15 s are skipped.",
-  "severity": { "2": "Critical", "3": "Error", "4": "Warning", "5": "Notice", "6": "Info" },
+  "severity": {
+    "2": "Critical",
+    "3": "Error",
+    "4": "Warning",
+    "5": "Notice",
+    "6": "Info"
+  },
   "sayTraffic": "ADS-B traffic warnings",
   "altCallout": "Altitude callouts",
   "altCalloutHelp": "While armed, every so many {{unit}} (0 = off).",
@@ -78,5 +88,6 @@
     "mph": "miles per hour",
     "kn": "knots",
     "ft/min": "feet per minute"
-  }
+  },
+  "voicePoint": "point"
 }

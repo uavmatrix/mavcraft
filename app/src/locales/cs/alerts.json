@@ -1,6 +1,10 @@
 {
   "voice": "Hlas",
   "speech": "Hlasově hlásit upozornění",
+  "naturalVoice": "Přirozený hlas",
+  "naturalVoiceHelp": "Nahraný lidsky znějící hlas pro upozornění, pro která má slova. Ostatní věty, například vaše vlastní pravidla varování, používají systémový hlas níže.",
+  "naturalVoiceIs": "Ava, nahraný hlas",
+  "naturalNoPack": "Pro tento jazyk zatím není přirozený hlas, upozornění proto používají systémový hlas.",
   "speechMissing": "Tento systém nemá žádné hlasy pro řeč, takže upozornění jsou jen tóny.",
   "volume": "Hlasitost",
   "rate": "Rychlost řeči",
@@ -84,5 +88,6 @@
     "mph": "míle za hodinu",
     "kn": "uzly",
     "ft/min": "stopy za minutu"
-  }
+  },
+  "voicePoint": "celá"
 }

@@ -1,6 +1,10 @@
 {
   "voice": "Voix",
   "speech": "Annoncer les alertes à voix haute",
+  "naturalVoice": "Voix naturelle",
+  "naturalVoiceHelp": "Une voix enregistrée, proche d'une voix humaine, pour les alertes dont elle a les mots. Les autres lignes, comme vos propres règles d'avertissement, utilisent la voix du système ci-dessous.",
+  "naturalVoiceIs": "Ava, voix enregistrée",
+  "naturalNoPack": "Pas encore de voix naturelle pour cette langue : les alertes utilisent la voix du système.",
   "speechMissing": "Ce système n'a aucune voix de synthèse vocale, les alertes utilisent donc seulement des tonalités.",
   "volume": "Volume",
   "rate": "Vitesse de parole",
@@ -84,5 +88,6 @@
     "mph": "miles par heure",
     "kn": "nœuds",
     "ft/min": "pieds par minute"
-  }
+  },
+  "voicePoint": "virgule"
 }

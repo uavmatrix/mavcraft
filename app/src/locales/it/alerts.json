@@ -1,6 +1,10 @@
 {
   "voice": "Voce",
   "speech": "Leggi gli avvisi ad alta voce",
+  "naturalVoice": "Voce naturale",
+  "naturalVoiceHelp": "Una voce registrata, simile a quella umana, per gli avvisi di cui ha le parole. Le altre frasi, come le tue regole di avviso, usano la voce di sistema qui sotto.",
+  "naturalVoiceIs": "Ava, voce registrata",
+  "naturalNoPack": "Non c'è ancora una voce naturale per questa lingua, quindi gli avvisi usano la voce di sistema.",
   "speechMissing": "Questo sistema non ha voci di sintesi vocale, quindi gli avvisi usano solo toni.",
   "volume": "Volume",
   "rate": "Velocità di lettura",
@@ -84,5 +88,6 @@
     "mph": "miglia all'ora",
     "kn": "nodi",
     "ft/min": "piedi al minuto"
-  }
+  },
+  "voicePoint": "virgola"
 }
