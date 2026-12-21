@@ -21,6 +21,7 @@ import { fmtNum, fromDisplay, toDisplay, unitOf, useUnits, type Dim } from "../l
 import { CMD, fmtDuration, ignoresAltitude, legs, missingPosition, missingTakeoff, movedTo, moveRows, newWaypoint, newWaypointAlt, px4MissionNeeds, surfaceAlt, renumber, usesAlt, waypointAfter, withCommand, withTakeoff } from "../lib/mission";
 import { insertRow, removeRows } from "../lib/missionEdit";
 import { CATEGORIES, FRAMES, commandDef, commandsFor, defaultFrameFor, framesFor } from "../lib/missionCommands";
+import { useFieldKeys } from "../lib/fieldKeys";
 import { live, useApp } from "../lib/store";
 import { homeItem, withVehicleHome } from "../lib/homeItem";
 import { ImportPanel } from "../components/ImportPanel";
@@ -901,6 +902,12 @@ export function NumInput({
   const shown = String(+value.toFixed(digits));
   const [text, setText] = useState(shown);
   useEffect(() => setText(shown), [shown]);
+  const commit = () => {
+    const v = Number(text);
+    if (text.trim() === "" || !isFinite(v)) setText(shown);
+    else if (v !== value) onCommit(v);
+  };
+  const keys = useFieldKeys(commit, () => setText(shown));
   return (
     <input
       className={`input h-6 px-1 num text-end text-xs ${className}`}
@@ -911,18 +918,7 @@ export function NumInput({
       title={title}
       onChange={(e) => setText(e.target.value)}
       onFocus={(e) => e.target.select()}
-      onBlur={() => {
-        const v = Number(text);
-        if (text.trim() === "" || !isFinite(v)) setText(shown);
-        else if (v !== value) onCommit(v);
-      }}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") (e.target as HTMLInputElement).blur();
-        if (e.key === "Escape") {
-          setText(shown);
-          (e.target as HTMLInputElement).blur();
-        }
-      }}
+      {...keys}
     />
   );
 }
