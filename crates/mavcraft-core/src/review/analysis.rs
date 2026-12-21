@@ -146,7 +146,13 @@ pub fn analyze(log: &ReviewLog) -> Report {
         } else {
             gps_px4(log)
         },
-        if df { ekf_ap(log) } else { ekf_px4(log) },
+        if tl {
+            ekf_tlog(log)
+        } else if df {
+            ekf_ap(log)
+        } else {
+            ekf_px4(log)
+        },
         motors(log, df),
         errors(log, df),
         logging(log, df),
@@ -495,23 +501,34 @@ fn power(log: &ReviewLog, df: bool) -> Check {
 }
 
 fn battery(log: &ReviewLog, df: bool) -> Check {
-    let (key, field) = if df {
+    let (key, field, scale) = if df {
         match log.key("BAT", 0).or_else(|| log.key("CURR", 0)) {
-            Some(k) => (k, "Volt"),
+            Some(k) => (k, "Volt", 1.0),
             None => return check("battery", Status::Na, "noData"),
         }
+    } else if log.info().format == Format::Tlog {
+        // Millivolts; 65535 means unknown.
+        ("SYS_STATUS".to_string(), "voltage_battery", 0.001)
     } else {
         match log.key("battery_status", 0) {
-            Some(k) => (k, "voltage_v"),
+            Some(k) => (k, "voltage_v", 1.0),
             None => return check("battery", Status::Na, "noData"),
         }
     };
     let Some(c) = log.column(&key, field) else {
         return check("battery", Status::Na, "noData");
     };
-    let f = flying(log, &c);
-    let vals: Vec<f64> = f.v.iter().copied().filter(|v| *v > 1.0).collect();
-    let (Some(max), Some(min)) = (percentile(&vals, 99.0), percentile(&vals, 0.5)) else {
+    // Readings under 1 V are no battery at all, not a flat one.
+    let mut f = Column::default();
+    let all = flying(log, &c);
+    for (&t, &v) in all.t.iter().zip(&all.v) {
+        if v * scale > 1.0 && (scale == 1.0 || v < 65535.0) {
+            f.t.push(t);
+            f.v.push(v * scale);
+        }
+    }
+    let vals = &f.v;
+    let (Some(max), Some(min)) = (percentile(vals, 99.0), percentile(vals, 0.5)) else {
         return check("battery", Status::Na, "noData");
     };
     // Cells from the highest voltage: a pack starts at 3.8-4.2 V per cell
@@ -803,6 +820,41 @@ fn ekf_ap(log: &ReviewLog) -> Check {
     ekf_verdict(&key, &ratios, failures, fail_t)
 }
 
+/// A telemetry log: ArduPilot's EKF_STATUS_REPORT (the same numbers as XKF4
+/// in the log on the vehicle), or PX4's ESTIMATOR_STATUS.
+fn ekf_tlog(log: &ReviewLog) -> Check {
+    for (key, fields) in [
+        (
+            "EKF_STATUS_REPORT",
+            [
+                "velocity_variance",
+                "pos_horiz_variance",
+                "pos_vert_variance",
+                "compass_variance",
+            ],
+        ),
+        (
+            "ESTIMATOR_STATUS",
+            [
+                "vel_ratio",
+                "pos_horiz_ratio",
+                "pos_vert_ratio",
+                "mag_ratio",
+            ],
+        ),
+    ] {
+        let ratios: Vec<(&str, Column)> = fields
+            .iter()
+            .filter_map(|f| Some((*f, flying(log, &*log.column(key, f)?))))
+            .filter(|(_, c)| !c.v.is_empty())
+            .collect();
+        if !ratios.is_empty() {
+            return ekf_verdict(key, &ratios, 0, None);
+        }
+    }
+    check("ekf", Status::Na, "noData")
+}
+
 fn ekf_px4(log: &ReviewLog) -> Check {
     let Some(key) = log.key("estimator_status", 0) else {
         return check("ekf", Status::Na, "noData");
@@ -828,8 +880,13 @@ fn motors(log: &ReviewLog, df: bool) -> Check {
         return check("motors", Status::Na, "notMulti");
     }
     let mut outs: Vec<(String, Column)> = Vec::new();
-    let (key, top) = if df {
-        let Some(key) = log.key("RCOU", 0) else {
+    // ArduPilot sends the same outputs over the link, in microseconds too.
+    // Without its SERVOn_FUNCTION parameters they may be anything.
+    let tl = log.info().format == Format::Tlog;
+    let pwm = df || (tl && log.param("SERVO1_FUNCTION").is_some());
+    let (key, top) = if pwm {
+        let name = if tl { "SERVO_OUTPUT_RAW" } else { "RCOU" };
+        let Some(key) = log.key(name, 0) else {
             return check("motors", Status::Na, "noData");
         };
         // SERVOn_FUNCTION 33..40 are motors 1..8; without params, C1..C4.
@@ -839,12 +896,29 @@ fn motors(log: &ReviewLog, df: bool) -> Check {
                     .is_some_and(|f| (33.0..=40.0).contains(&f) || (82.0..=85.0).contains(&f))
             })
             .collect();
-        if chans.is_empty() {
+        if chans.is_empty() && df {
             chans = (1..=4).collect();
         }
         for n in chans {
-            if let Some(c) = log.column(&key, &format!("C{n}")) {
-                outs.push((format!("C{n}"), flying(log, &c)));
+            let field = if tl {
+                format!("servo{n}_raw")
+            } else {
+                format!("C{n}")
+            };
+            if let Some(c) = log.column(&key, &field) {
+                // Outputs 17 and up come in the same message, as port 1.
+                let port = tl.then(|| log.column(&key, "port")).flatten();
+                let main = |i: usize| port.as_ref().is_none_or(|p| p.v.get(i) == Some(&0.0));
+                let at: Vec<usize> = (0..c.v.len()).filter(|&i| main(i)).collect();
+                let c = Column {
+                    t: at.iter().map(|&i| c.t[i]).collect(),
+                    v: at.iter().map(|&i| c.v[i]).collect(),
+                };
+                let c = flying(log, &c);
+                // 0: an output the link doesn't report.
+                if df || c.v.iter().any(|v| *v > 0.0) {
+                    outs.push((field, c));
+                }
             }
         }
         let max = log
@@ -903,7 +977,7 @@ fn motors(log: &ReviewLog, df: bool) -> Check {
         .iter()
         .enumerate()
         .fold((0, f64::MIN), |a, (i, &m)| if m > a.1 { (i, m) } else { a });
-    let spread = if df {
+    let spread = if pwm {
         let lo = log
             .param("MOT_PWM_MIN")
             .filter(|v| *v > 0.0)

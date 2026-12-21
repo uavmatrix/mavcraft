@@ -688,6 +688,108 @@ mod tests {
     }
 
     #[test]
+    fn battery_ekf_and_motors_are_checked_in_a_tlog() {
+        // 40 s armed with a 4S pack that sags to `mv`, an EKF ratio and motor 1
+        // at `pwm`; `functions` says whether the outputs are known.
+        let report = |mv: u16, ratio: f32, pwm: u16, functions: bool| {
+            let mut d = Vec::new();
+            for n in 1..=4 {
+                let mut id = [0u8; 16];
+                let name = format!("SERVO{n}_FUNCTION");
+                id[..name.len()].copy_from_slice(name.as_bytes());
+                if functions {
+                    frame(
+                        &mut d,
+                        T0,
+                        1,
+                        1,
+                        MavMessage::PARAM_VALUE(PARAM_VALUE_DATA {
+                            param_value: 32.0 + n as f32,
+                            param_id: id.into(),
+                            param_type: MavParamType::MAV_PARAM_TYPE_INT16,
+                            param_count: 4,
+                            param_index: n - 1,
+                        }),
+                    );
+                }
+            }
+            for i in 0..80u64 {
+                let t = T0 + 1000 + i * 500_000;
+                frame(&mut d, t, 1, 1, hb(true, 5));
+                let voltage_battery = match i {
+                    0 => u16::MAX, // not measured yet
+                    1..40 => 16_400,
+                    _ => mv,
+                };
+                frame(
+                    &mut d,
+                    t,
+                    1,
+                    1,
+                    MavMessage::SYS_STATUS(SYS_STATUS_DATA {
+                        voltage_battery,
+                        ..Default::default()
+                    }),
+                );
+                frame(
+                    &mut d,
+                    t,
+                    1,
+                    1,
+                    MavMessage::EKF_STATUS_REPORT(EKF_STATUS_REPORT_DATA {
+                        velocity_variance: 0.1,
+                        compass_variance: ratio,
+                        ..Default::default()
+                    }),
+                );
+                for port in 0..2 {
+                    // Outputs 17 and up (port 1) are not the motors.
+                    let v = |x: u16| if port == 0 { x } else { 1950 };
+                    frame(
+                        &mut d,
+                        t,
+                        1,
+                        1,
+                        MavMessage::SERVO_OUTPUT_RAW(SERVO_OUTPUT_RAW_DATA {
+                            port,
+                            servo1_raw: v(pwm),
+                            servo2_raw: v(1500),
+                            servo3_raw: v(1500),
+                            servo4_raw: v(1500),
+                            ..Default::default()
+                        }),
+                    );
+                }
+            }
+            let log = ReviewLog::from_bytes(PathBuf::from("flight.tlog"), d).unwrap();
+            let r = analysis::analyze(&log);
+            move |id: &str| r.checks.iter().find(|c| c.id == id).unwrap().clone()
+        };
+        use analysis::Status;
+
+        let get = report(15_200, 0.2, 1510, true);
+        for id in ["battery", "ekf", "motors"] {
+            assert_eq!(get(id).status, Status::Pass, "{:?}", get(id));
+        }
+        assert_eq!(get("battery").values["cells"], 4);
+        assert_eq!(get("battery").values["min"], 15.2);
+
+        let get = report(13_000, 1.2, 1950, true);
+        assert_eq!(get("battery").status, Status::Fail);
+        assert_eq!(get("battery").values["perCell"], 3.25);
+        assert_eq!(get("ekf").reason, "rejected");
+        assert_eq!(get("ekf").values["which"], "compass_variance");
+        assert_eq!(get("motors").reason, "saturated");
+        assert_eq!(get("motors").values["motor"], 1);
+
+        // Not known which outputs are motors: no guess.
+        assert_eq!(
+            report(15_200, 0.2, 1950, false)("motors").status,
+            Status::Na
+        );
+    }
+
+    #[test]
     fn summary_of_a_tlog() {
         let dir = std::env::temp_dir().join(format!("mavcraft-sum-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
