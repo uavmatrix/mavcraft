@@ -313,6 +313,10 @@ export function dueParts(d: LogbookData, nowMs: number, only?: string): DueItem[
   return out.sort((x, y) => y.status.share - x.status.share);
 }
 
+/** Both times of a flight added by hand are filled in, landing after take-off. */
+export const flightTimesOk = (f: Pick<Flight, "takeoffMs" | "landingMs">): boolean =>
+  Number.isFinite(f.takeoffMs) && Number.isFinite(f.landingMs) && f.landingMs > f.takeoffMs;
+
 /** "h:mm" for flight time. */
 export function fmtHours(s: number): string {
   const m = Math.round(Math.max(0, s) / 60);

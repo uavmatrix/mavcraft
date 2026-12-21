@@ -3,13 +3,12 @@
 import { PlannerSection } from "./settings/PlannerSection";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import i18n from "../i18n";
 import { Download, FileDown, FileUp, Locate, Pencil, Plus, Trash2, X } from "lucide-react";
 import { run } from "../lib/actions";
 import { inTauri } from "../lib/core";
 import { ELEVATION_PROVIDERS, PROVIDERS, TOKENS, fmtBytes, providerById, providerTypes, resolveMap, type MapType } from "../lib/maps";
 import { TERRAIN_ONLY, clearMapForDrawing, importedSets, refreshOffline, startDraft, tiles, useOffline, type TileSet } from "../lib/offline";
-import { useApp } from "../lib/store";
+import { live, useApp } from "../lib/store";
 import { TELE_FIELDS } from "../lib/teleStrip";
 import { Row } from "./ParamControls";
 import { Fold } from "./Fold";
@@ -22,6 +21,7 @@ import { WeatherSection } from "./WeatherSection";
 import { PluginLayersSection } from "./PluginLayersSection";
 import { Map3DSection } from "./settings/Map3DSection";
 import { SynthSection } from "./settings/SynthSection";
+import { locale } from "../lib/locale";
 
 /** A text field that saves on Enter or when it loses focus, so typing a token
  *  doesn't reload the map on every key. */
@@ -296,8 +296,8 @@ function OfflineSection() {
           </button>
         </div>
       ) : (
-        <div className="flex gap-1.5 px-3 py-2">
-          <button className="btn btn-primary flex-1" disabled={!inTauri} onClick={addArea}>
+        <div className="flex flex-wrap gap-1.5 px-3 py-2">
+          <button className="btn btn-primary flex-1 whitespace-nowrap" disabled={!inTauri} onClick={addArea}>
             <Plus size={13} />
             {t("map.offline.add")}
           </button>
@@ -352,12 +352,12 @@ function SetRow({ set, picking, setPicking }: { set: TileSet; picking: Set<numbe
           <div className="truncate">{set.name}</div>
           <div className="text-[10.5px] text-dim num truncate" title={provider}>
             z{set.min_zoom}–{set.max_zoom} · {fmtBytes(running && progress ? Math.max(set.bytes, progress.bytes) : set.bytes)} ·{" "}
-            {complete ? t("map.offline.tiles", { count: have }) : t("map.offline.tilesOf", { n: have.toLocaleString(i18n.language), total: set.planned.toLocaleString(i18n.language) })}
+            {complete ? t("map.offline.tiles", { count: have }) : t("map.offline.tilesOf", { n: have.toLocaleString(locale()), total: set.planned.toLocaleString(locale()) })}
           </div>
         </div>
         {!picking && (
           <div className="flex items-center">
-            <button className="btn btn-ghost h-6 w-6 p-0" title={t("map.offline.show")} onClick={() => off.set({ focus: { bounds: set.bounds, rev: Date.now() } })}>
+            <button className="btn btn-ghost h-6 w-6 p-0" title={t("map.offline.show")} onClick={() => (live.fitTo = [[set.bounds.south, set.bounds.west], [set.bounds.north, set.bounds.east]])}>
               <Locate size={13} />
             </button>
             {!running && (

@@ -8,6 +8,7 @@ import { useRef } from "react";
 import { live, useApp } from "../lib/store";
 import { useBlocker } from "../lib/placement";
 import { DROP_MS, NET_PROVIDERS, THREAT_COLOR, activeNetProvider, altColor, emitterKey, fmtRelAlt, targetName, trails } from "../lib/traffic";
+import { locale } from "../lib/locale";
 
 const KT = 0.514444;
 const FT = 0.3048;
@@ -103,7 +104,7 @@ export function TrafficPanel() {
         </div>
       )}
       <div className={`grid grid-cols-2 divide-x divide-line/60 ${lost ? "opacity-50" : ""}`}>
-        <Stat label={t("adsb.tip.alt")} value={a.alt === null ? "—" : `${Math.round(a.alt)} m`} sub={a.alt === null ? undefined : `${Math.round(a.alt / FT).toLocaleString()} ft`} />
+        <Stat label={t("adsb.tip.alt")} value={a.alt === null ? "—" : `${Math.round(a.alt)} m`} sub={a.alt === null ? undefined : `${Math.round(a.alt / FT).toLocaleString(locale())} ft`} />
         <Stat label={t("adsb.tip.dalt")} value={fmtRelAlt(a.dalt)} />
       </div>
       <div className={`grid grid-cols-2 divide-x divide-line/60 border-t border-line/60 ${lost ? "opacity-50" : ""}`}>

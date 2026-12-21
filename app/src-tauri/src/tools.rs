@@ -437,14 +437,21 @@ pub fn ftp_cancel(state: State<'_, ToolsState>) {
 // ------------------------------------------------------------------ Lua scripts
 
 #[tauri::command]
-pub async fn scripts_list(state: State<'_, ToolsState>) -> CmdResult<ScriptsListing> {
-    let g = state.gcs.clone();
+pub async fn scripts_list(
+    state: State<'_, ToolsState>,
+    expect: Option<u8>,
+) -> CmdResult<ScriptsListing> {
+    let g = state.gcs.for_vehicle(expect);
     blocking(move || g.scripts_list().map_err(CmdError::from)).await
 }
 
 #[tauri::command]
-pub async fn script_read(state: State<'_, ToolsState>, path: String) -> CmdResult<String> {
-    let (g, cancel) = (state.gcs.clone(), state.cancel_ftp.clone());
+pub async fn script_read(
+    state: State<'_, ToolsState>,
+    expect: Option<u8>,
+    path: String,
+) -> CmdResult<String> {
+    let (g, cancel) = (state.gcs.for_vehicle(expect), state.cancel_ftp.clone());
     cancel.store(false, Ordering::SeqCst);
     blocking(move || g.script_read(&path, &cancel).map_err(CmdError::from)).await
 }

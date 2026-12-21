@@ -8,7 +8,7 @@ import type { Telemetry } from "../lib/core";
 import { bearingDeg } from "../lib/geo";
 import { wrap180 } from "../lib/angles";
 import { newHudSmooth, stepHudSmooth } from "../lib/hudSmooth";
-import { field, fieldLabel, isMav } from "../lib/fields";
+import { field, fieldLabel, fmtValue, isMav } from "../lib/fields";
 import { isStale, staleAge, telemetryAge } from "../lib/staleness";
 import { hudPrefs, live, useApp, type HudMode, type HudPrefs } from "../lib/store";
 import { replayPos, startReplayClock, useLogs } from "../lib/logs";
@@ -949,7 +949,7 @@ function valueText(tel: Telemetry, k: string, L: Labels): string | null {
   const f = field(k);
   const v = f.get(tel);
   if (!Number.isFinite(v)) return null;
-  const txt = f.decimals < 0 ? String(+v.toPrecision(6)) : fixed(v, f.decimals);
+  const txt = f.decimals < 0 ? String(+v.toPrecision(6)) : fmtValue(v, f.decimals, f.wrap);
   return `${userLabel(k, L)} ${txt}${f.unit ? " " + f.unit : ""}`;
 }
 
