@@ -7,6 +7,8 @@
   "voiceAva": "Ava (naka-record)",
   "fallbackVoice": "Mga linyang hindi pa na-record ni Ava",
   "fallbackVoiceHelp": "Ang sarili mong mga warning rule at mensahe ng drone na wala siyang recording. Si Ava ang nagsasabi ng mga built-in na alerto.",
+  "onlineVoice": "I-record ang mga bagong pangalan at teksto",
+  "onlineVoiceHelp": "Sa unang pagkakataong lumabas ang pangalan ng drone, sarili mong babala o bagong mensahe, ipinapadala nang isang beses ang mga salita sa UAVmatrix para i-record sa boses ni Ava at itago sa computer na ito. Samantala, ang boses ng system ang magsasabi nito. Hindi iniimbak ang teksto. Naka-off: ang boses ng system ang magsasabi ng mga ito.",
   "getInPlugins": "Kunin si Ava sa Plugins",
   "testBoth": "Test: Ava, tapos {{voice}}",
   "testFallbackLine": "Ganito ang tunog ng mga linyang hindi na-record ni Ava.",

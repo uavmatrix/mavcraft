@@ -7,6 +7,8 @@
   "voiceAva": "Ava (ghi âm)",
   "fallbackVoice": "Câu Ava chưa ghi âm",
   "fallbackVoiceHelp": "Quy tắc cảnh báo của riêng bạn và tin nhắn từ drone chưa có bản ghi. Ava đọc các cảnh báo có sẵn.",
+  "onlineVoice": "Ghi âm tên và văn bản mới",
+  "onlineVoiceHelp": "Lần đầu tên của một drone, cảnh báo của riêng bạn hoặc một tin nhắn mới xuất hiện, các từ đó được gửi một lần đến UAVmatrix để ghi âm bằng giọng Ava và lưu trên máy tính này. Trong lúc đó giọng hệ thống sẽ đọc. Văn bản không được lưu. Tắt: giọng hệ thống đọc chúng.",
   "getInPlugins": "Tải Ava trong Plugin",
   "testBoth": "Thử: Ava, rồi {{voice}}",
   "testFallbackLine": "Câu Ava chưa ghi âm sẽ nghe như thế này.",

@@ -7,6 +7,8 @@
   "voiceAva": "Ava (녹음)",
   "fallbackVoice": "Ava가 녹음하지 않은 문장",
   "fallbackVoiceHelp": "직접 만든 경고 규칙과 녹음이 없는 드론 메시지. Ava는 기본 알림을 말합니다.",
+  "onlineVoice": "새 이름과 텍스트 녹음",
+  "onlineVoiceHelp": "드론 이름, 직접 만든 경고, 새 메시지가 처음 나오면 그 말을 UAVmatrix로 한 번 보내 Ava의 목소리로 녹음하고 이 컴퓨터에 보관합니다. 그동안은 시스템 음성이 말합니다. 텍스트는 저장되지 않습니다. 끄기: 시스템 음성이 말합니다.",
   "getInPlugins": "플러그인에서 Ava 받기",
   "testBoth": "테스트: Ava, 그다음 {{voice}}",
   "testFallbackLine": "Ava가 녹음하지 않은 문장은 이렇게 들립니다.",
