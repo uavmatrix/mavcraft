@@ -1,4 +1,4 @@
-import { lastArea, save2d, saved2d, saveOnClose, setArea, viewKey } from "../lib/flyMapView";
+import { fitPadding, lastArea, save2d, saved2d, saveOnClose, setArea, viewKey } from "../lib/flyMapView";
 import { limitZoom } from "./mapZoomLimit";
 // The map: vehicle, home, trail and mission. Leaflet is driven imperatively so
 // telemetry updates never cause React renders.
@@ -290,7 +290,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
         live.fitTo = null;
         letGo();
         if (pts.length > 1) {
-          map.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [70, 70], paddingBottomRight: [360, 70], maxZoom: 16 });
+          map.fitBounds(L.latLngBounds(pts), { ...padded(map, [70, 70], [360, 70]), maxZoom: 16 });
           for (const f of view3d.fit) f(pts.map(([lat, lon]) => ({ lat, lon })));
         }
       }
@@ -666,6 +666,9 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
   useEffect(() => {
     if (!drafting) return;
     const map = mapRef.current!;
+    // Following would pan the area and its handles out of view.
+    setFollow(false);
+    if (!editable && (useFleet.getState().follow !== null || useFleet.getState().fitAll)) useFleet.getState().set({ follow: null, fitAll: false });
     const d0 = useOffline.getState().draft!;
     const rect = L.rectangle(boundsOf(d0.bounds), { color: "#f97316", weight: 2, fillOpacity: 0.12, interactive: false }).addTo(map);
     const handle = (cls: string) =>
@@ -717,7 +720,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     });
     place(boundsOf(d0.bounds));
     // Leave room for the panel at the top.
-    map.fitBounds(boundsOf(d0.bounds), { paddingTopLeft: [60, 300], paddingBottomRight: [60, 60], animate: false });
+    map.fitBounds(boundsOf(d0.bounds), { ...padded(map, [60, 300], [60, 60]), animate: false });
     // "Use current view" in the panel replaces the bounds from outside.
     const unsub = useOffline.subscribe((st, prev) => {
       if (st.draft && prev.draft && st.draft.viewRev !== prev.draft.viewRev) place(boundsOf(st.draft.bounds));
@@ -985,6 +988,14 @@ function VirtualSticksToggle() {
       <Gamepad2 size={15} />
     </button>
   );
+}
+
+/** Room for the cards over the map when framing something, less on a small map (the Fly map as an inset). */
+function padded(map: L.Map, topLeft: [number, number], bottomRight: [number, number]): L.FitBoundsOptions {
+  const { x, y } = map.getSize();
+  const [l, r] = fitPadding(x, topLeft[0], bottomRight[0]);
+  const [t, b] = fitPadding(y, topLeft[1], bottomRight[1]);
+  return { paddingTopLeft: [l, t], paddingBottomRight: [r, b] };
 }
 
 function boundsOf(b: { north: number; south: number; east: number; west: number }): L.LatLngBounds {

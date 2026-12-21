@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { areaRev, boundsAround, lastArea, rangeForZoom, resetFlyMapViews, save2d, save3d, saved2d, saved3d, saveOnClose, setArea, viewKey, zoomForRange } from "./flyMapView";
+import { areaRev, boundsAround, fitPadding, lastArea, rangeForZoom, resetFlyMapViews, save2d, save3d, saved2d, saved3d, saveOnClose, setArea, viewKey, zoomForRange } from "./flyMapView";
 
 const view2 = { center: [59.9, 10.7] as [number, number], zoom: 15, follow: false, centered: "fix" as const, fleetFitted: true };
 const view3 = { position: [3e6, 6e5, 5.5e6] as [number, number, number], heading: 1, pitch: -0.5, roll: 0, follow: null };
@@ -102,6 +102,20 @@ describe("last area looked at", () => {
     expect((b.east - b.west) * 111_320 * 0.5).toBeCloseTo(2389, -1);
     expect((b.north + b.south) / 2).toBeCloseTo(60, 6);
     expect((b.east + b.west) / 2).toBeCloseTo(10, 6);
+  });
+
+  it("keeps a view's bounds the right way up at the end of the web map", () => {
+    for (const lat of [85.02, 89, -89]) {
+      const b = boundsAround(lat, 10, 18, 1000, 500);
+      expect(b.north).toBeGreaterThan(b.south);
+      expect(Math.max(Math.abs(b.north), Math.abs(b.south))).toBeLessThan(85.06);
+    }
+  });
+
+  it("leaves half of a small map free of padding", () => {
+    expect(fitPadding(1200, 70, 360)).toEqual([70, 360]);
+    const [a, b] = fitPadding(380, 70, 360);
+    expect(a + b).toBeCloseTo(190, 6);
   });
 
   it("counts area changes per window, so a restored 3D camera knows it is stale", () => {

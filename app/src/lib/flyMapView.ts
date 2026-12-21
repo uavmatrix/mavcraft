@@ -167,10 +167,21 @@ export function zoomForRange(range: number, lat: number, heightPx: number, fovY:
   return Math.log2((156543.03392 * Math.cos((lat * Math.PI) / 180)) / mpp);
 }
 
+/** The latitude a web map ends at. */
+const MAX_LAT = 85.0511287798066;
+
+/** Room to leave at each side of a map (left and right, or top and bottom), px: as asked, but never more than half the map. */
+export function fitPadding(sizePx: number, before: number, after: number): [number, number] {
+  const k = Math.min(1, sizePx / 2 / (before + after));
+  return [before * k, after * k];
+}
+
 /** What a web map `widthPx` by `heightPx` large shows around a place at `zoom`. */
 export function boundsAround(lat: number, lon: number, zoom: number, widthPx: number, heightPx: number): { north: number; south: number; east: number; west: number } {
-  const m = metresPerPx(zoom, lat) / 2;
+  // The 3D globe goes on past where a web map ends.
+  const at = Math.max(-MAX_LAT, Math.min(MAX_LAT, lat));
+  const m = metresPerPx(zoom, at) / 2;
   const dLat = (m * heightPx) / 111_320;
-  const dLon = (m * widthPx) / (111_320 * Math.max(0.01, Math.cos((lat * Math.PI) / 180)));
-  return { north: Math.min(85, lat + dLat), south: Math.max(-85, lat - dLat), east: Math.min(180, lon + dLon), west: Math.max(-180, lon - dLon) };
+  const dLon = (m * widthPx) / (111_320 * Math.max(0.01, Math.cos((at * Math.PI) / 180)));
+  return { north: Math.min(MAX_LAT, at + dLat), south: Math.max(-MAX_LAT, at - dLat), east: Math.min(180, lon + dLon), west: Math.max(-180, lon - dLon) };
 }
