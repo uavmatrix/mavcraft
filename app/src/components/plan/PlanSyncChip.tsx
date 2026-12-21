@@ -8,12 +8,13 @@ import { CircleAlert, CircleCheck, Loader2, TriangleAlert, X } from "lucide-reac
 import { useApp } from "../../lib/store";
 import { vehicleName } from "../../lib/fleet";
 import { dismissFailure, syncView, usePlanOnVehicle } from "../../lib/planOnVehicle";
+import { locale } from "../../lib/locale";
 
 /** How long a fresh "Written" stays highlighted, ms. */
 const FRESH_MS = 2500;
 
 export function PlanSyncChip() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const items = useApp((s) => s.mission);
   const dirty = useApp((s) => s.missionDirty);
   const sysid = useApp((s) => (s.vehicleSeen ? s.t?.sysid : null));
@@ -70,7 +71,7 @@ export function PlanSyncChip() {
       );
     }
     case "onVehicle": {
-      const time = new Date(view.at).toLocaleTimeString(i18n.language, { hour: "numeric", minute: "2-digit" });
+      const time = new Date(view.at).toLocaleTimeString(locale(), { hour: "numeric", minute: "2-digit" });
       const text = view.how === "written" ? t("plan.sync.written", { name, count: view.count, time }) : t("plan.sync.read", { name, count: view.count });
       return (
         <span className={`${base} text-ok ${fresh ? "bg-ok/15" : ""}`} title={`${text}\n${t("plan.sync.onVehicleHint", { name })}`} data-testid="plan-sync" data-state="on-vehicle">

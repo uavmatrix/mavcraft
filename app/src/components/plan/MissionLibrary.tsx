@@ -12,6 +12,7 @@ import { fmtDist, useUnits } from "../../lib/units";
 import { useLogbook, startLogbook } from "../../lib/logbook";
 import { closeFleetMission } from "../../lib/fleetMission";
 import { defaultSite, groupMissions, libraryApi, missionAt, refreshLibrary, siteChoices, useLibrary, type LibraryMission } from "../../lib/missionLibrary";
+import { locale } from "../../lib/locale";
 
 export interface PlanNow {
   items: MissionItem[];
@@ -47,7 +48,7 @@ export function MissionLibraryButton() {
 const NEW_SITE = "\u0000new";
 
 export function MissionLibraryPanel({ plan, onOpen }: { plan: () => PlanNow; onOpen: (r: Opened, from: LibraryMission) => void }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   useUnits((u) => u.dist);
   const open = useLibrary((s) => s.open);
   const lib = useLibrary((s) => s.lib);
@@ -158,7 +159,7 @@ export function MissionLibraryPanel({ plan, onOpen }: { plan: () => PlanNow; onO
     }
   };
 
-  const date = (ms: number) => new Date(ms).toLocaleDateString(i18n.language, { year: "numeric", month: "short", day: "numeric" });
+  const date = (ms: number) => new Date(ms).toLocaleDateString(locale(), { year: "numeric", month: "short", day: "numeric" });
   const canSave = mission.length >= 2 && !!name.trim() && !(site === NEW_SITE && !newSite.trim());
   const total = lib?.missions.length ?? 0;
 

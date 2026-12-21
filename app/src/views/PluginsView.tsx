@@ -41,6 +41,7 @@ import { PluginAdds, PluginSettings } from "../components/PluginAdds";
 import { PluginDriver } from "../components/PluginDriver";
 import { PluginFlightAccess } from "../components/PluginFlightAccess";
 import { PluginNative } from "../components/PluginNative";
+import { locale } from "../lib/locale";
 
 export const CATEGORY_ICON: Record<Category, LucideIcon> = {
   maps: MapIcon,
@@ -389,7 +390,7 @@ export function PluginsView() {
           </div>
           <div className="flex items-center gap-1.5 px-0.5">
             <span className="text-[10.5px] text-dim truncate flex-1" data-testid="plugins-list-status">
-              {index?.error ? t("plugins.listError", { error: index.error }) : index?.fetched ? t("plugins.listFetched", { time: new Date(index.fetched * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) }) : ""}
+              {index?.error ? t("plugins.listError", { error: index.error }) : index?.fetched ? t("plugins.listFetched", { time: new Date(index.fetched * 1000).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) }) : ""}
             </span>
             <button className="btn btn-ghost h-5 w-5 p-0 grid place-items-center" onClick={() => void refreshIndex(true)} title={t("plugins.refresh")} aria-label={t("plugins.refresh")} disabled={loading}>
               <RefreshCw size={11} className={loading ? "animate-spin" : ""} />

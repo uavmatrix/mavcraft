@@ -8,6 +8,7 @@ import i18n from "../i18n";
 import { inTauri } from "./core";
 import { definePrefs } from "./prefs";
 import { mainOnly, WINDOW } from "./popout";
+import { locale } from "./locale";
 
 export type LogKind = "tlog" | "bin" | "ulg";
 export type ReportStatus = "na" | "pass" | "warn" | "fail";
@@ -189,7 +190,7 @@ export function dayLabel(us: number, now = Date.now()): string {
   if (key === dayKey((now - 86_400_000) * 1000)) return i18n.t("logLibrary.yesterday");
   const d = new Date(us / 1000);
   const year = d.getFullYear() !== new Date(now).getFullYear();
-  return d.toLocaleDateString(i18n.language, { day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}) });
+  return d.toLocaleDateString(locale(), { day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}) });
 }
 
 /** Files grouped by local day, newest day first (files keep their order). */
