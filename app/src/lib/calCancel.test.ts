@@ -233,7 +233,7 @@ describe("Enter and Space during the accelerometer calibration", () => {
     confirmsPosition({ key: "Enter", repeat: false, defaultPrevented: false, target: null, ...over } as never);
   const inside = { closest: () => ({}) };
   beforeEach(() => {
-    useApp.setState({ paletteOpen: false, drawer: null, appDrawer: null } as never);
+    useApp.setState({ paletteOpen: false, shortcutsOpen: false, drawer: null, appDrawer: null } as never);
     useConfirm.setState({ pending: null });
   });
 
@@ -247,6 +247,10 @@ describe("Enter and Space during the accelerometer calibration", () => {
   });
   it("answer the question that is open, not the calibration", () => {
     useConfirm.setState({ pending: { key: "x" } as never });
+    expect(press()).toBe(false);
+  });
+  it("stay with the shortcuts list while it is open", () => {
+    useApp.setState({ shortcutsOpen: true } as never);
     expect(press()).toBe(false);
   });
   it("do nothing while held down", () => {

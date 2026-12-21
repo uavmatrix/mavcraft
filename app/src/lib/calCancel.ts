@@ -129,7 +129,7 @@ export async function goView(view: View): Promise<boolean> {
 export function confirmsPosition(e: Pick<KeyboardEvent, "key" | "repeat" | "defaultPrevented" | "target">): boolean {
   if ((e.key !== "Enter" && e.key !== " ") || e.repeat || e.defaultPrevented) return false;
   const s = useApp.getState();
-  if (s.paletteOpen || s.drawer || s.appDrawer || useConfirm.getState().pending) return false;
+  if (s.paletteOpen || s.shortcutsOpen || s.drawer || s.appDrawer || useConfirm.getState().pending) return false;
   return !(e.target as Partial<Element> | null)?.closest?.("button, a, input, select, textarea, [contenteditable]");
 }
 
