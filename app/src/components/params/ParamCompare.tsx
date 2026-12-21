@@ -4,7 +4,9 @@
 import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowRight, Search, Upload, X } from "lucide-react";
-import { core, type Param } from "../../lib/core";
+import type { Param } from "../../lib/core";
+import { shownSysid } from "../../lib/fleet";
+import { writeFileValues } from "../../lib/paramWrite";
 import { useApp } from "../../lib/store";
 import { guard } from "../../lib/safety";
 import { countDiff, defaultPicks, diffParams, type DiffRow, type DiffStatus, type ParamFile } from "../../lib/paramFile";
@@ -62,39 +64,33 @@ export function ParamCompare({ fileName, file, params, docs, docOf, firmware, ca
   const write = async () => {
     const list = toWrite;
     if (!list.length) return;
+    // The file goes to the drone it was compared with, also if another one
+    // becomes active while it is confirmed or written.
+    const target = shownSysid();
     await guard({ kind: "params", count: list.length }, async () => {
       stop.current = false;
       setProgress({ done: 0, total: list.length });
-      let ok = 0;
-      const failed: string[] = [];
-      let reboot = false;
-      for (const r of list) {
-        if (stop.current) break;
-        const doc = docOf(r.name);
-        if (checkValue(doc, r.file!, params[r.name]?.ptype)) {
-          failed.push(r.name);
-        } else {
-          try {
-            await core.setParam(r.name, r.file!);
-            ok++;
-            if (doc?.r) reboot = true;
-          } catch {
-            failed.push(r.name);
-          }
-        }
-        setProgress({ done: ok + failed.length, total: list.length });
-      }
+      const { ok, failed } = await writeFileValues(
+        list.map((r) => ({ name: r.name, value: r.file! })),
+        target,
+        {
+          valid: (w) => !checkValue(docOf(w.name), w.value, params[w.name]?.ptype),
+          stopped: () => stop.current,
+          onProgress: (done) => setProgress({ done, total: list.length }),
+        },
+      );
+      const reboot = ok.some((n) => docOf(n)?.r);
       setProgress(null);
       const app = useApp.getState();
       app.toast(
         failed.length ? "warn" : "ok",
         failed.length
           ? t("paramDocs.writePartial", {
-              ok,
+              ok: ok.length,
               failed: failed.length,
               names: failed.slice(0, 5).join(", "),
             })
-          : t("params.writtenCount", { count: ok }),
+          : t("params.writtenCount", { count: ok.length }),
       );
       if (reboot) app.toast("warn", t("paramDocs.rebootAfter"));
     });
