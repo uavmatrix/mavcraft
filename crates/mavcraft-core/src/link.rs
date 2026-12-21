@@ -1,6 +1,6 @@
 //! Link configuration and opening of MAVLink transports.
 
-use std::sync::atomic::{AtomicU8, Ordering};
+use std::sync::Mutex;
 use std::time::Duration;
 
 use mavlink::dialects::ardupilotmega::MavMessage;
@@ -32,17 +32,26 @@ pub struct Connection {
 struct Signing {
     data: SigningData,
     allow_unsigned: bool,
-    sequence: AtomicU8,
+    /// The next sequence number. Held from signing until the bytes are out:
+    /// a receiver refuses a message signed before one it already has.
+    sequence: Mutex<u8>,
 }
 
 impl Connection {
-    fn new(mav: mavlink::Connection<MavMessage>, signing: Option<(SigningConfig, bool)>) -> Self {
+    fn new(
+        mut mav: mavlink::Connection<MavMessage>,
+        signing: Option<(SigningConfig, bool)>,
+    ) -> Self {
+        // Radios may report their signal in MAVLink 1 (see recv_raw).
+        if signing.is_some() {
+            mav.set_allow_recv_any_version(true);
+        }
         Self {
             mav,
             signing: signing.map(|(config, allow_unsigned)| Signing {
                 data: SigningData::from_config(config),
                 allow_unsigned,
-                sequence: AtomicU8::new(0),
+                sequence: Mutex::new(0),
             }),
         }
     }
@@ -54,13 +63,12 @@ impl Connection {
         let ok = match &self.signing {
             None => true,
             Some(s) => {
-                let signed = match &raw {
-                    MAVLinkMessageRaw::V2(m) => is_signed(m).then_some(m),
-                    MAVLinkMessageRaw::V1(_) => None,
-                };
-                match signed {
-                    Some(m) => s.data.verify_signature(m),
-                    None => s.allow_unsigned || raw.message_id() == RADIO_STATUS_ID,
+                let radio = raw.message_id() == RADIO_STATUS_ID;
+                match &raw {
+                    MAVLinkMessageRaw::V2(m) if is_signed(m) => s.data.verify_signature(m),
+                    MAVLinkMessageRaw::V2(_) => s.allow_unsigned || radio,
+                    // As without signing, only MAVLink 2 is read from vehicles.
+                    MAVLinkMessageRaw::V1(_) => radio,
                 }
             }
         };
@@ -77,10 +85,12 @@ impl Connection {
             return self.mav.send(header, msg);
         };
         let mut raw = MAVLinkV2MessageRaw::new();
+        let mut next = s.sequence.lock().unwrap();
         let header = MavHeader {
-            sequence: s.sequence.fetch_add(1, Ordering::Relaxed),
+            sequence: *next,
             ..*header
         };
+        *next = next.wrapping_add(1);
         raw.serialize_message_for_signing(header, msg);
         s.data.sign_message(&mut raw);
         self.mav.send_raw(&MAVLinkMessageRaw::V2(raw))
@@ -510,6 +520,7 @@ pub fn list_serial_ports() -> Vec<SerialPortInfo> {
 mod tests {
     use super::*;
     use mavlink::Message as _;
+    use std::sync::atomic::Ordering;
 
     #[test]
     fn parse_roundtrip() {
@@ -574,6 +585,17 @@ mod tests {
         // A telemetry radio has no key: its signal report still gets in.
         sender(&to, None).send(&h, &radio).unwrap();
         assert_eq!(link.recv_raw().unwrap().message_id(), RADIO_STATUS_ID);
+        // Also in MAVLink 1, which nothing else may use.
+        let v1 = |msg: &MavMessage| {
+            let mut b = Vec::new();
+            mavlink::write_v1_msg(&mut b, h, msg).unwrap();
+            let s = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
+            s.send_to(&b, &to).unwrap();
+        };
+        v1(&radio);
+        assert_eq!(link.recv_raw().unwrap().message_id(), RADIO_STATUS_ID);
+        v1(&heartbeat);
+        assert!(link.recv_raw().is_err());
         // Signed with another key is refused whatever it is.
         sender(&to, Some([8; 32])).send(&h, &radio).unwrap();
         assert!(link.recv_raw().is_err());
@@ -583,6 +605,35 @@ mod tests {
         assert_eq!(link.recv_raw().unwrap().message_id(), HEARTBEAT_ID);
         sender(&to, Some([8; 32])).send(&h, &heartbeat).unwrap();
         assert!(link.recv_raw().is_err());
+    }
+
+    #[test]
+    fn signed_messages_from_many_threads_all_arrive() {
+        // Heartbeats, terrain and commands share a link. A message signed
+        // first but sent last would be refused as a replay.
+        let (link, to) = signing_link(false);
+        let c = sender(&to, Some([7; 32]));
+        // Bursts small enough for the socket's buffer, all threads at once.
+        const THREADS: usize = 8;
+        const EACH: usize = 20;
+        for round in 0..30 {
+            let start = std::sync::Barrier::new(THREADS);
+            std::thread::scope(|s| {
+                for _ in 0..THREADS {
+                    s.spawn(|| {
+                        let m = MavMessage::HEARTBEAT(Default::default());
+                        start.wait();
+                        for _ in 0..EACH {
+                            c.send(&MavHeader::default(), &m).unwrap();
+                        }
+                    });
+                }
+            });
+            for i in 0..THREADS * EACH {
+                let r = link.recv_raw();
+                assert!(r.is_ok(), "round {round}, message {i}: {:?}", r.err());
+            }
+        }
     }
 
     #[test]
