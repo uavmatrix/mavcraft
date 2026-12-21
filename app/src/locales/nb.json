@@ -835,7 +835,7 @@
     "setup": "Oppsett",
     "params": "Parametere",
     "tools": "Verktøy",
-    "plugins": "Tillegg"
+    "plugins": "Utvidelser"
   },
   "palette": {
     "title": "Kommandopalett",
@@ -900,7 +900,7 @@
       "display": "Visning",
       "link": "Forbindelse",
       "logs": "Logger",
-      "plugins": "Tillegg"
+      "plugins": "Utvidelser"
     },
     "state": {
       "offline": "Ikke tilkoblet",
@@ -1705,7 +1705,7 @@
       "qLead": "PWM-ESC-er trenger samme gassområde. På en QuadPlane gjøres dette i QSTABILIZE med Q_ESC_CAL, som går tilbake til 0 av seg selv ved hver oppstart.",
       "qParam": "ESC-kalibreringsmodus",
       "qParamHelp": "Bare i QSTABILIZE når armert. Nullstilles til 0 ved oppstart.",
-      "qConfirm": "Propellene av? Trykk igjen",
+      "qConfirm": "Propellene fjernet? Trykk igjen",
       "qCal": {
         "0": "Av",
         "1": "Gasspak til alle løftemotorer",
@@ -5732,7 +5732,7 @@
       "modes": "Velg en flymodus for hver posisjon på moduskontakten.",
       "battery": "Still batterimonitoren slik at spenning og strøm vises riktig.",
       "failsafe": "Velg hva fartøyet gjør ved tap av RC, lavt batteri og tap av bakkestasjon.",
-      "motors": "Propellene av. Snu hver motor og kontroller rekkefølgen og retningen.",
+      "motors": "Fjern propellene. Kjør hver motor og kontroller rekkefølgen og retningen.",
       "arming": "Behold klareringssjekkene på med mindre du vet hvorfor en må være av.",
       "failsafeOff": "Ingen handling er satt ved RC-tap eller lavt batteri. Sjekk at dette er det du vil.",
       "heliSwash": "Still inn typen svingeplate, servoene og kollektivområdet.",

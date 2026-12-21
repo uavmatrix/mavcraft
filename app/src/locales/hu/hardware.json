@@ -340,7 +340,7 @@
     "testLead": "Lezárt állapotban a kioldási kimenetet a kioldási helyzetbe mozgatja, majd vissza. Az autopilóta itt nem old ki magától, így egy kopternek nincs szüksége repülésre, és egy repülőgépnek a után nem kell újraindítani.",
     "hold": "Kioldás tartása ennyi ideig",
     "seconds": "{{n}} s",
-    "safeCheck": "A légcsavarok le vannak véve, és az ejtőernyő le van kötve, vagy olyan irányba mutat, ahol senkit nem sérthet meg.",
+    "safeCheck": "A légcsavarok le vannak véve, és az ejtőernyő nincs élesítve (nincs betöltve), vagy olyan irányba mutat, ahol senkit nem sérthet meg.",
     "testSlide": "Csúsztassa a kioldás elsütéséhez",
     "testRelease": "Engedje el a teszteléshez",
     "testArmed": "Fegyverzés törlése a teszteléshez",

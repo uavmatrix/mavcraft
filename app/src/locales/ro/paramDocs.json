@@ -43,7 +43,7 @@
   "stop": "Oprește",
   "writePicked_few": "Scrie {{count}} pe vehicul",
   "writePicked_one": "Scrie {{count}} pe vehicul",
-  "writePicked_other": "Scrie {{count}} de pe vehicul",
+  "writePicked_other": "Scrie {{count}} pe vehicul",
   "writePartial": "Scrise {{ok}}, {{failed}} eșuate: {{names}}",
   "noDifferences": "Vehiculul are deja toate valorile din acest fișier",
   "nothingShown": "Nimic de arătat cu aceste filtre",

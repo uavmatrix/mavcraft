@@ -340,7 +340,7 @@
     "testLead": "Flytter utløsningsutgangen til utløseposisjon og tilbake mens den er avarmert. Autopiloten utløser ikke seg selv her, så en copter trenger ingen flyging, og et fly trenger ikke omstart etterpå.",
     "hold": "Hold utløsning i",
     "seconds": "{{n}} s",
-    "safeCheck": "Propellene er av, og fallskjermen er avlastet eller pekt dit den ikke kan skade noen.",
+    "safeCheck": "Propellene er fjernet, og fallskjermen er ikke ladet eller peker dit den ikke kan skade noen.",
     "testSlide": "Dra for å utløse",
     "testRelease": "Slipp for å teste",
     "testArmed": "Avarmer for å teste",

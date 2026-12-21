@@ -340,7 +340,7 @@
     "testLead": "Mută ieșirea de eliberare în poziția ei de eliberare și înapoi cât timp e dezarmat. Autopilotul nu se eliberează singur aici, deci un copter nu are nevoie de zbor, iar un avion nu are nevoie de repornire după.",
     "hold": "Ține eliberarea pentru",
     "seconds": "{{n}} s",
-    "safeCheck": "Elicele sunt oprite, iar parașuta este descărcată sau îndreptată unde nu poate răni pe nimeni.",
+    "safeCheck": "Elicele sunt demontate, iar parașuta este neîncărcată sau îndreptată unde nu poate răni pe nimeni.",
     "testSlide": "Glisează ca să declanșezi eliberarea",
     "testRelease": "Eliberează ca să testezi",
     "testArmed": "Dezarmează ca să testezi",
