@@ -388,11 +388,12 @@ fn scrub_pairs(text: &str) -> String {
             }
             // Whole word only: "tokens" is not "token".
             let before_ok = i == 0 || !lower.as_bytes()[i - 1].is_ascii_alphanumeric();
-            // JSON has a quote after the name.
+            // JSON has a quote after the name, and any white space around
+            // the colon.
             let quote = usize::from(text[after..].starts_with('"'));
             let sep = text[after + quote..]
                 .char_indices()
-                .find(|(_, c)| *c != ' ')
+                .find(|(_, c)| !c.is_whitespace())
                 .filter(|(_, c)| *c == '=' || (*c == ':' && *k != "key"))?;
             before_ok.then_some(after + quote + sep.0 + 1)
         });
@@ -400,13 +401,19 @@ fn scrub_pairs(text: &str) -> String {
             Some(value_at) => {
                 out.push_str(&text[i..value_at]);
                 let v = &text[value_at..];
-                let mut lead = v.len() - v.trim_start_matches(' ').len();
-                // A quoted value ends at its quote, whatever is in it.
+                let mut lead = v.len() - v.trim_start().len();
+                // A quoted value ends at its quote (not at an escaped one),
+                // whatever is in it.
                 let quoted = v[lead..].starts_with('"');
                 lead += usize::from(quoted);
                 let body = &v[lead..];
+                let mut escaped = false;
                 let end = body
                     .find(|c: char| {
+                        if quoted && (escaped || c == '\\') {
+                            escaped = !escaped;
+                            return false;
+                        }
                         c == '"' || !quoted && (c.is_whitespace() || matches!(c, '&' | ',' | ';'))
                     })
                     .unwrap_or(body.len());
@@ -943,6 +950,21 @@ mod tests {
             scrub(r#"{"password":"my pass, word","token": "abc","n":1}"#),
             r#"{"password":"(removed)","token": "(removed)","n":1}"#
         );
+        for (from, to) in [
+            ("{\"password\":\t\"tab\"}", "{\"password\":\t\"(removed)\"}"),
+            ("{\"password\"\t:\"tab\"}", "{\"password\"\t:\"(removed)\"}"),
+            // Escaped quotes and backslashes.
+            (
+                r#"{"password":"pre\"suf fix","n":1}"#,
+                r#"{"password":"(removed)","n":1}"#,
+            ),
+            (
+                r#"{"password":"pre\\","n":"x"}"#,
+                r#"{"password":"(removed)","n":"x"}"#,
+            ),
+        ] {
+            assert_eq!(scrub(from), to);
+        }
         // Several URLs, non-ASCII around them.
         assert_eq!(
             scrub("é http://a:b@x/ y https://c:d@z"),
