@@ -366,7 +366,7 @@ function FlowAxis({ axis, fit, param }: { axis: string; fit: FlowFit | null; par
             n: fit.n,
           })}
           <div className={fit.r < 0.8 ? "text-warn" : "text-dim"}>
-            {fit.r < 0.8 ? t("hardware.flow.noisy") : next === null ? t("hardware.flow.outOfRange") : `${param}: ${old} ${arrow()} ${next}`}
+            {fit.r < 0.8 ? t("hardware.flow.noisy") : next === null ? t("hardware.flow.outOfRange") : `${isolate(`${param}: ${old}`)} ${arrow()} ${isolate(String(next))}`}
           </div>
         </div>
       )}
