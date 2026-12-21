@@ -226,8 +226,10 @@ pub(crate) struct Fleet {
     unpaired_on: BTreeSet<(u8, u32)>,
     /// Unpaired vehicles heard recently, by (system id, link id).
     candidates: BTreeMap<(u8, u32), Candidate>,
-    /// Vehicles the user disconnected on a shared link; ignored until reconnecting.
-    ignored: BTreeSet<u8>,
+    /// Vehicles the user disconnected on a link they share with others, by
+    /// (system id, link id): ignored there until that link is opened again.
+    /// Heard on another link, they join as usual.
+    ignored: BTreeSet<(u8, u32)>,
     /// The newest fleet command for each vehicle; older ones stop at the next step.
     /// Only commands that steer (`FleetAction::steers`), formation and
     /// follow-me set it, so a camera trigger never cancels a Return that is
@@ -254,6 +256,11 @@ impl Fleet {
             e.link_id = new;
             e.conn = conn.clone();
         }
+        // Not listened to on this link: still so after a dropped connection.
+        self.ignored = std::mem::take(&mut self.ignored)
+            .into_iter()
+            .map(|(s, l)| (s, if l == old { new } else { l }))
+            .collect();
     }
 
     pub(crate) fn link_of(&self, sysid: u8) -> Option<u32> {
@@ -961,7 +968,7 @@ impl Gcs {
         let mut two_links: Option<(String, String)> = None;
         {
             let mut f = self.inner.fleet.lock().unwrap();
-            if f.ignored.contains(&sysid) {
+            if f.ignored.contains(&(sysid, src.id)) {
                 return;
             }
             // Back on the ordinary link it had before moving to the high
@@ -1739,7 +1746,6 @@ impl Gcs {
                 .any(|(s, o)| *s != sysid && o.link_id == e.link_id);
             (e.link_id, e.link_url.clone(), shared)
         };
-        let _ = link_id;
         if !shared {
             self.remove_link(&url)?;
             return Ok(ForgetOutcome::ClosedLink { url });
@@ -1747,7 +1753,7 @@ impl Gcs {
         {
             let mut f = self.inner.fleet.lock().unwrap();
             f.vehicles.remove(&sysid);
-            f.ignored.insert(sysid);
+            f.ignored.insert((sysid, link_id));
         }
         self.emit(CoreEvent::FleetLeft { sysid });
         if self.inner.target_sys.load(Ordering::SeqCst) == sysid {
@@ -1885,7 +1891,6 @@ impl Gcs {
         let c = f.candidates.remove(&key).unwrap();
         f.adopt.remove(&c.link_url);
         f.paired.insert(sysid);
-        f.ignored.remove(&sysid);
         f.unpaired_on.remove(&key);
         f.joined_once = true;
         let simulated = f.is_sim_link(&c.link_url);

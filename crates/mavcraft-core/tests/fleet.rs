@@ -313,6 +313,32 @@ fn switch_active_vehicle_and_forget() {
 }
 
 #[test]
+fn a_vehicle_disconnected_on_a_shared_link_joins_on_another() {
+    let (gcs, _events) = gcs();
+    gcs.set_paired([1, 2]);
+    gcs.connect(&udp(14815)).unwrap();
+    let _a = sim(14815, 1, 0);
+    let b = sim(14815, 2, 1);
+    wait_until("both vehicles", Duration::from_secs(5), || {
+        gcs.fleet().len() == 2
+    });
+    let out = gcs.fleet_forget(2).unwrap();
+    assert!(matches!(out, ForgetOutcome::Muted));
+    // Still sending on the shared link: not listened to there.
+    sleep(Duration::from_millis(1500));
+    assert_eq!(gcs.fleet().len(), 1);
+    // The user connects to it on a link of its own.
+    drop(b);
+    let url = udp(14816).to_url();
+    gcs.expect_vehicle_on(&url);
+    gcs.add_link(&udp(14816)).unwrap();
+    let _b = sim(14816, 2, 1);
+    wait_until("vehicle 2 on its own link", Duration::from_secs(5), || {
+        gcs.fleet().iter().any(|v| v.sysid == 2 && v.link == url)
+    });
+}
+
+#[test]
 fn new_vehicles_wait_to_be_added_and_id_clash() {
     let (gcs, _events) = gcs();
     // Vehicles 1 and 2 were paired in an earlier session; 2 isn't heard now.
