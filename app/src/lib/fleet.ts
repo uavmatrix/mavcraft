@@ -245,6 +245,19 @@ export function setVehicleMeta(sysid: number, p: { name?: string; color?: string
   s.setSettings({ vehicleMeta: next });
 }
 
+/** The drone on this link got a new MAVLink id: its name, colour and icon size go with it. */
+export function moveVehicleMeta(sysid: number, link: string, to: number) {
+  const s = useApp.getState();
+  const all = s.settings.vehicleMeta;
+  const own = vehicleMetaOf(sysid, all, link);
+  if (!own || sysid === to) return;
+  const next = { ...all, [metaKey(to, link)]: own };
+  delete next[metaKey(sysid, link)];
+  // Kept by id alone: it was this drone's, so not the other one's with the old id.
+  if (own === all[sysid]) delete next[sysid];
+  s.setSettings({ vehicleMeta: next });
+}
+
 /** Moves names kept by id alone (older versions) to the link of the drone they were given. */
 function adoptOldNames(list: FleetVehicle[]) {
   const s = useApp.getState();
@@ -610,6 +623,27 @@ export async function stopAll() {
 
 const pendingEvents: Record<number, FleetJobEvent[]> = {};
 
+/** Drones being given a new id, by job, until the job has ended. */
+const idMoves = new Map<number, { link: string; to: number }>();
+
+/**
+ * Job `id` gives the drone on `link` the id `to`: its name and colour move
+ * along once it is done. In the main window, so it also happens when the
+ * pop-out that started it is closed meanwhile.
+ */
+export const moveMetaWhenDone = mainOnly("moveMetaWhenDone", (id: number, link: string, to: number) => {
+  idMoves.set(id, { link, to });
+  // It may have ended before this window heard about it.
+  for (const e of pendingEvents[id] ?? []) finishIdMove(e);
+});
+
+function finishIdMove(e: FleetJobEvent) {
+  const m = idMoves.get(e.job);
+  if (!m || (e.step !== "done" && e.step !== "failed" && e.step !== "skipped")) return;
+  idMoves.delete(e.job);
+  if (e.step === "done") moveVehicleMeta(e.sysid, m.link, m.to);
+}
+
 export function registerJob(id: number, kind: Job["kind"], label: string, targets: number[], action?: FleetAction, names?: Record<number, string>) {
   const now = Date.now();
   const rows: Record<number, JobRow> = {};
@@ -935,6 +969,7 @@ async function onEvent(e: CoreEvent) {
   const f = useFleet.getState();
   switch (e.type) {
     case "fleetJob":
+      finishIdMove(e);
       applyJobEvent(e);
       break;
     case "activeVehicle": {

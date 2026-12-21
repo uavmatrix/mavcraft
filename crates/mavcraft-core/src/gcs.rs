@@ -9,7 +9,7 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use mavlink::dialects::ardupilotmega::*;
-use mavlink::{MavConnection, MavHeader, Message as _};
+use mavlink::{MavHeader, Message as _};
 use num_traits::FromPrimitive;
 use serde::Serialize;
 
@@ -753,6 +753,7 @@ impl Gcs {
         if self.link_urls().contains(&url) {
             return Ok(());
         }
+        self.fleet_hear_all_on(&url);
         let link = self.open_link(cfg).inspect_err(|e| {
             log::warn!(target: "mavcraft::link", "could not open {url}: {e}");
         })?;

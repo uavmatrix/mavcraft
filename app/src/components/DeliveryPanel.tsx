@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 import { Anchor, ArrowDownToLine, Check as CheckIcon, ChevronLeft, ChevronRight, Hand, Package, SlidersHorizontal, X, type LucideIcon } from "lucide-react";
 import { useApp } from "../lib/store";
 import { distanceM } from "../lib/geo";
-import { isNavWithPosition } from "../lib/mission";
+import { isRoutePoint } from "../lib/mission";
 import { fmtDist, useUnits } from "../lib/units";
 import { framesFor, planVehicleId, PLAN_VEHICLES } from "../lib/survey";
 import { currentVehicle, useSurvey, useSurveyPrefs } from "../lib/surveyState";
@@ -39,7 +39,7 @@ export function useDeliveryAction() {
       veh = currentVehicle().v;
     }
     // Start beside the last point of the plan, else in the middle of the map.
-    const last = [...useApp.getState().mission].reverse().find(isNavWithPosition);
+    const last = [...useApp.getState().mission].reverse().find(isRoutePoint);
     const view = useSurvey.getState().view?.();
     const at = last ? { lat: last.x + 0.0003, lon: last.y } : (view?.center ?? { lat: 59.9118, lon: 10.7509 });
     startDelivery(veh, at);
@@ -85,7 +85,7 @@ export function DeliveryPanel() {
   const warnings = deliveryWarnings(d);
   const hover = hoverSeconds(d, w);
   const rows = v && methods.length ? deliveryItems(d, prefs, v, w).length : 0;
-  const prev = [...mission.slice(0, ins.at)].reverse().find((it) => isNavWithPosition(it));
+  const prev = [...mission.slice(0, ins.at)].reverse().find((it) => isRoutePoint(it));
   const p = (n: string) => (connected ? pv(params, n) : undefined);
 
   const insert = () => {

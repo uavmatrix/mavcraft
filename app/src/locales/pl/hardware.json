@@ -68,7 +68,7 @@
     "noReading": "Ten monitor jest włączony, ale nie odczytuje napięcia. Sprawdź piny lub typ czujnika, po zmianach zrestartuj kontroler lotu i podłącz akumulator.",
     "add": "Dodaj monitor…",
     "disabledN": "Ten monitor jest wyłączony. Wybierz poniżej typ lub czujnik, aby go użyć.",
-    "canNote": "Akumulatory i moduły zasilania DroneCAN potrzebują włączonego portu CAN (Setup › CAN) i restartu.",
+    "canNote": "Akumulatory i moduły zasilania DroneCAN potrzebują włączonego portu CAN (Konfiguracja › CAN) i restartu.",
     "sumMask": "Monitory do zsumowania",
     "sumMaskHelp": "Podaje sumę monitorów wybranych tutaj, na przykład dwóch pakietów połączonych równolegle.",
     "board": "Płytka (wersja HW)",

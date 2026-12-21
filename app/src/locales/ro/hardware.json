@@ -68,7 +68,7 @@
     "noReading": "Acest monitor este pornit, dar nu citește tensiune. Verifică pinii sau tipul senzorului, repornește controlerul de zbor după ce le schimbi și conectează o baterie.",
     "add": "Adaugă monitor…",
     "disabledN": "Acest monitor este oprit. Alege un tip sau un senzor mai jos ca să-l folosești.",
-    "canNote": "Bateriile DroneCAN și modulele de alimentare au nevoie ca portul lor CAN să fie pornit (Configurare › CAN) și de o repornire.",
+    "canNote": "Bateriile DroneCAN și modulele de alimentare au nevoie ca portul lor CAN să fie pornit (Setup › CAN) și de o repornire.",
     "sumMask": "Monitoare de adunat",
     "sumMaskHelp": "Raportează totalul monitoarelor alese aici, de exemplu două pachete în paralel.",
     "board": "Placă (versiunea HW)",

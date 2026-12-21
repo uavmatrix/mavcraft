@@ -51,5 +51,6 @@
   "polygonBitOff": "Phương tiện bỏ qua các vùng này: hàng rào đa giác đang tắt trong FENCE_TYPE.",
   "turnOn": "Bật",
   "fenceDisabled": "Hàng rào đang tắt (FENCE_ENABLE). Hãy bật trong Thiết lập, Failsafe, hoặc bằng một công tắc RC.",
-  "homeOutside": "Home nằm ngoài vùng giữ trong hoặc nằm trong vùng giữ ngoài. Phương tiện sẽ từ chối arm."
+  "homeOutside": "Home nằm ngoài vùng giữ trong hoặc nằm trong vùng giữ ngoài. Phương tiện sẽ từ chối arm.",
+  "homeOverlap": "Home không nằm trong tất cả các vùng giữ trong. Phương tiện chỉ được bay ở nơi tất cả các vùng chồng lên nhau, nên sẽ từ chối arm."
 }

@@ -281,7 +281,7 @@
     "inBootloader": {
       "title": "Płytka jest w bootloaderze",
       "why": "{{product}} to bootloader. Zostaje w nim kilka sekund po włączeniu zasilania albo po nieudanym wgraniu firmware i nie wysyła MAVLink.",
-      "fix": "Poczekaj kilka sekund i sprawdź ponownie.\nJeśli nadal tam jest, zainstaluj firmware w Narzędzia › Firmware."
+      "fix": "Poczekaj kilka sekund i sprawdź ponownie.\nJeśli nadal tam jest, zainstaluj firmware w Narzędzia › Oprogramowanie."
     },
     "deviceGps": {
       "title": "Urządzenie USB to GPS u-blox",

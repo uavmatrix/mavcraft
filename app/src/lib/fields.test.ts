@@ -60,6 +60,14 @@ describe("raw MAVLink fields", () => {
     expect(fmtValue(NaN, -1)).toBe("—");
     expect(fmtValue(3.14159, 1)).toBe("3.1");
   });
+  it("never shows a compass angle as 360", async () => {
+    const { fmtValue } = await import("./fields");
+    expect(fmtValue(359.7, 0, true)).toBe("0");
+    expect(fmtValue(359.97, 1, true)).toBe("0.0");
+    expect(fmtValue(359.4, 0, true)).toBe("359");
+    // Any other value keeps its 360.
+    expect(fmtValue(359.7, 0)).toBe("360");
+  });
   it("guess a starting range", async () => {
     const { guessRange } = await import("./fields");
     expect(guessRange(1500)).toEqual({ min: 1000, max: 2000 });

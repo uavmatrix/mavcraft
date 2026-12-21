@@ -26,7 +26,6 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use mavlink::dialects::ardupilotmega::*;
-use mavlink::MavConnection;
 use serde::Serialize;
 
 use crate::link::Connection;

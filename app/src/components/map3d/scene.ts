@@ -130,6 +130,8 @@ const ORANGE = Color.fromCssColorString("#f97316");
 const STEM = Color.WHITE.withAlpha(0.55);
 
 /** Numbered round pin, drawn once per look. */
+/** A place the vehicle doesn't fly to (a camera target): grey, off the magenta route, as on the 2D map. */
+const LOOK_PIN = "#52525b";
 const pinCache = new Map<string, HTMLCanvasElement>();
 function pin(text: string, fill: string, selected: boolean): HTMLCanvasElement {
   const k = `${text}|${fill}|${selected}`;
@@ -681,7 +683,7 @@ export class Scene3D {
     const p = this.profile;
     const { items, legs, selected, minClearance, tops, editingDelivery } = this.mission;
     const blocks = deliveryBlocks(items);
-    if (p && p.samples.length > 1) {
+    if (p && (p.samples.length > 1 || p.looks?.length)) {
       // Path, broken where heights are unknown.
       const low = lowSamples(p, tops, minClearance);
       let run: Cartesian3[] = [];
@@ -740,13 +742,15 @@ export class Scene3D {
       flush();
       flushBad();
       // Pins and stems.
-      for (const v of p.vertices) {
+      const looks = p.looks ?? [];
+      for (const v of [...p.vertices, ...looks]) {
         if (v.seq === 0 || v.amsl === null) continue;
         // A delivery: one package pin at its first row, none for its other rows (or the card's handle while it is open).
         const blk = blockAt(blocks, v.seq);
         if (blk && (v.seq !== blk.start || blk.start === editingDelivery)) continue;
-        const k = p.samples.findIndex((s) => Math.abs(s.d - v.d) < 1e-6);
-        const g = k >= 0 ? p.ground[k] : null;
+        const look = looks.find((x) => x === v);
+        const k = look ? -1 : p.samples.findIndex((s) => Math.abs(s.d - v.d) < 1e-6);
+        const g = look ? look.ground : k >= 0 ? p.ground[k] : null;
         const it = items[v.seq];
         const at = this.pos(v.lat, v.lon, v.amsl);
         if (g !== null) {
@@ -754,7 +758,7 @@ export class Scene3D {
             ents.add({ polyline: { positions: [at, this.pos(v.lat, v.lon, g)], width: 1, material: new ColorMaterialProperty(STEM), arcType: 0 } }),
           );
         }
-        const kind = it?.command === 22 ? "#16a34a" : it?.command === 21 || it?.command === 85 ? "#f97316" : "#e040fb";
+        const kind = look ? LOOK_PIN : it?.command === 22 ? "#16a34a" : it?.command === 21 || it?.command === 85 ? "#f97316" : "#e040fb";
         const agl = g === null ? null : v.amsl - g;
         const e = ents.add({
           position: at,
@@ -830,7 +834,7 @@ export class Scene3D {
     }
     ents.resumeEvents();
     this.widget.scene.requestRender();
-    if (!this.framed && this.opts.editable && p && p.vertices.length > 1) this.frameRoute();
+    if (!this.framed && this.opts.editable && p && p.vertices.length + (p.looks?.length ?? 0) > 1) this.frameRoute();
   }
 
   /** The ground point in the middle of the view, or null when the view looks above the horizon. */
@@ -872,9 +876,14 @@ export class Scene3D {
     this.widget.scene.requestRender();
   }
 
+  /** Where a mission row's pin stands: on the route, or a camera target beside it. */
+  private pinVertex(seq: number) {
+    return this.profile?.vertices.find((x) => x.seq === seq) ?? this.profile?.looks?.find((x) => x.seq === seq);
+  }
+
   /** Point the camera at the whole route, or at `points` standing on ground `ground` (m AMSL), tilted. */
   frameRoute(points?: { lat: number; lon: number }[], ground?: number) {
-    const pts = points ?? this.profile?.vertices ?? [];
+    const pts = points ?? [...(this.profile?.vertices ?? []), ...(this.profile?.looks ?? [])];
     const f = frame(pts);
     if (!f) return;
     if (!points) this.framed = true;
@@ -1505,11 +1514,11 @@ export class Scene3D {
         const g = this.groundAt(e.endPosition);
         if (!g) return;
         d.at = g;
-        const v = this.profile?.vertices.find((x) => x.seq === d.seq);
+        const v = this.pinVertex(d.seq);
         if (v?.amsl != null) ent.position = new ConstantPositionProperty(this.pos(g.lat, g.lon, v.amsl));
       } else {
         d.dz = dragMetres(d.startY - e.endPosition.y, d.mpp, this.sources.exaggeration);
-        const v = this.profile?.vertices.find((x) => x.seq === d.seq);
+        const v = this.pinVertex(d.seq);
         if (v?.amsl != null) {
           ent.position = new ConstantPositionProperty(this.pos(v.lat, v.lon, v.amsl + d.dz));
           if (ent.label) ent.label.text = new ConstantProperty(dragText(d.dz));

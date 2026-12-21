@@ -3,11 +3,12 @@
 import { lazy, Suspense, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
+import { watchCanvasSize } from "../lib/canvasSize";
 import type { Telemetry } from "../lib/core";
 import { bearingDeg } from "../lib/geo";
 import { wrap180 } from "../lib/angles";
 import { newHudSmooth, stepHudSmooth } from "../lib/hudSmooth";
-import { field, fieldLabel, isMav } from "../lib/fields";
+import { field, fieldLabel, fmtValue, isMav } from "../lib/fields";
 import { isStale, staleAge, telemetryAge } from "../lib/staleness";
 import { hudPrefs, live, useApp, type HudMode, type HudPrefs } from "../lib/store";
 import { replayPos, startReplayClock, useLogs } from "../lib/logs";
@@ -121,7 +122,7 @@ export function Hud({ mode = "full", transparent = false, vehicle, sample = fals
     let w = 0;
     let h = 0;
     const paint = createHudPainter();
-    const ro = new ResizeObserver(() => {
+    const stopSize = watchCanvasSize(canvas, () => {
       const r = canvas.getBoundingClientRect();
       const dpr = window.devicePixelRatio || 1;
       w = r.width;
@@ -130,7 +131,6 @@ export function Hud({ mode = "full", transparent = false, vehicle, sample = fals
       canvas.height = Math.max(1, Math.round(h * dpr));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     });
-    ro.observe(canvas);
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
       if (w < 10 || h < 10) return;
@@ -140,7 +140,7 @@ export function Hud({ mode = "full", transparent = false, vehicle, sample = fals
     raf = requestAnimationFrame(frame);
     return () => {
       cancelAnimationFrame(raf);
-      ro.disconnect();
+      stopSize();
     };
   }, [mode, transparent, detached, vehicle, sample, synth]);
 
@@ -238,7 +238,7 @@ function DemoTag() {
   const demo = useApp((s) => s.demo);
   if (!demo) return null;
   return (
-    <span className="absolute start-1/2 -translate-x-1/2 bottom-[22%] px-1.5 rounded-[3px] bg-warn/85 text-[#1a1200] text-[9.5px] font-bold tracking-wider pointer-events-none">
+    <span className="absolute left-1/2 -translate-x-1/2 bottom-[22%] px-1.5 rounded-[3px] bg-warn/85 text-[#1a1200] text-[9.5px] font-bold tracking-wider pointer-events-none">
       {t("demo.hudTag")}
     </span>
   );
@@ -912,7 +912,7 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
   if ((!sub || tel.has_home) && begin("home")) {
     c.font = font(11, 600);
     c.fillStyle = SOFT;
-    c.fillText(`${L.home} ${fmtDist(tel.dist_to_home)}`, w - pad, by - 14 * s);
+    c.fillText(`${L.home} ${tel.has_home ? fmtDist(tel.dist_to_home) : "—"}`, w - pad, by - 14 * s);
     end();
   }
   // EKF / Vibe pills, above the battery lines.
@@ -949,7 +949,7 @@ function valueText(tel: Telemetry, k: string, L: Labels): string | null {
   const f = field(k);
   const v = f.get(tel);
   if (!Number.isFinite(v)) return null;
-  const txt = f.decimals < 0 ? String(+v.toPrecision(6)) : fixed(v, f.decimals);
+  const txt = f.decimals < 0 ? String(+v.toPrecision(6)) : fmtValue(v, f.decimals, f.wrap);
   return `${userLabel(k, L)} ${txt}${f.unit ? " " + f.unit : ""}`;
 }
 

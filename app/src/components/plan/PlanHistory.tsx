@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { History as HistoryIcon, Redo2, Undo2, X } from "lucide-react";
 import { discardSaved, redoPlan, restoreSaved, undoPlan, usePlanHistory, usePlanRecovery } from "../../lib/planHistory";
 import { shortcutKey } from "../../lib/windowKeys";
+import { locale } from "../../lib/locale";
 
 const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -65,14 +66,14 @@ export function UndoRedo() {
 
 /** Last session's unsaved plan, offered back at the top of the Plan map. */
 export function RecoveryCard() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const saved = usePlanRecovery((r) => r.saved);
   if (!saved) return null;
   const parts: string[] = [];
   if (saved.missionDirty) parts.push(t("planHistory.items", { n: saved.mission.length - 1 }));
   if (saved.fenceDirty) parts.push(t("planHistory.zones", { n: saved.zones.length }));
   if (saved.rallyDirty) parts.push(t("planHistory.rally", { n: saved.rally.length }));
-  const when = new Date(saved.at).toLocaleString(i18n.language, { dateStyle: "medium", timeStyle: "short" });
+  const when = new Date(saved.at).toLocaleString(locale(), { dateStyle: "medium", timeStyle: "short" });
   return (
     <div className="absolute top-14 start-3 z-650 flex items-center gap-2 rounded-md border border-primary/50 bg-panel/95 shadow-lg px-3 py-1.5 text-xs max-w-[min(560px,calc(100%-24px))]" data-testid="plan-recovery">
       <HistoryIcon size={14} className="text-primary shrink-0" />

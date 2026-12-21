@@ -34,9 +34,9 @@
   "back2d": "2Dに戻る",
   "problem": {
     "terrainKey": "Cesium World Terrainにはキーが必要です。無料の地形を表示しています",
-    "buildingsKey": "建物を表示するにはキーが必要です。マップ › 3D表示で追加してください",
+    "buildingsKey": "建物を表示するにはキーが必要です。地図 › 3D表示で追加してください",
     "terrainFailed": "地形のソースが応答しませんでした。無料の地形を表示しています",
-    "buildingsFailed": "建物を読み込めませんでした。マップ › 3D表示でキーを確認してください"
+    "buildingsFailed": "建物を読み込めませんでした。地図 › 3D表示でキーを確認してください"
   },
   "leg": "区間 {{from}} → {{to}} は、{{what}}の上を{{clear}}の余裕で通過します（最低 {{min}}）。",
   "what": {

@@ -68,7 +68,7 @@
     "noReading": "Denne monitor er tændt, men læser ingen spænding. Tjek pins eller sensortypen, genstart flyvecontrolleren efter ændringer, og tilslut et batteri.",
     "add": "Tilføj monitor…",
     "disabledN": "Denne monitor er slået fra. Vælg en type eller sensor nedenfor for at bruge den.",
-    "canNote": "DroneCAN-batterier og strømmoduler kræver at deres CAN-port er slået til (Setup › CAN) og en genstart.",
+    "canNote": "DroneCAN-batterier og strømmoduler kræver at deres CAN-port er slået til (Opsætning › CAN) og en genstart.",
     "sumMask": "Monitorer der skal lægges sammen",
     "sumMaskHelp": "Rapporterer summen af de monitorer, der vælges her, for eksempel to batterier i parallel.",
     "board": "Kort (HW-version)",

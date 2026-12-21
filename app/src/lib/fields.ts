@@ -44,7 +44,7 @@ export const FIELDS: Field[] = [
   { key: "battery_voltage", unit: "V", decimals: 2, min: 10, max: 26, bad: "low", get: (t) => t.battery_voltage },
   { key: "battery_remaining", unit: "%", decimals: 0, min: 0, max: 100, bad: "low", warn: 30, crit: 15, get: (t) => (t.battery_remaining < 0 ? NaN : t.battery_remaining) },
   { key: "battery_current", unit: "A", decimals: 1, min: 0, max: 100, bad: "high", warn: 60, crit: 80, get: (t) => t.battery_current },
-  { key: "dist_to_home", unit: "m", dim: "dist", decimals: 0, min: 0, max: 2000, bad: "high", warn: 1000, crit: 1500, get: (t) => t.dist_to_home },
+  { key: "dist_to_home", unit: "m", dim: "dist", decimals: 0, min: 0, max: 2000, bad: "high", warn: 1000, crit: 1500, get: (t) => (t.has_home ? t.dist_to_home : NaN) },
   { key: "wp_dist", unit: "m", dim: "dist", decimals: 0, min: 0, max: 1000, bad: "none", get: (t) => t.wp_dist },
   { key: "roll", unit: "°", decimals: 0, min: -60, max: 60, bad: "both", warn: 35, crit: 45, get: (t) => (t.roll * 180) / Math.PI },
   { key: "pitch", unit: "°", decimals: 0, min: -60, max: 60, bad: "both", warn: 30, crit: 40, get: (t) => (t.pitch * 180) / Math.PI },
@@ -200,8 +200,10 @@ export function fieldLabel(t: TFunction, k: string): string {
 export const hasName = (k: string) => !isMav(k) || !!knownMav(k.slice(MAV.length));
 
 /** Format a value; raw fields show integers as integers and keep ~4 significant digits. */
-export function fmtValue(v: number, decimals: number) {
+export function fmtValue(v: number, decimals: number, wrap = false): string {
   if (!isFinite(v)) return "—";
+  // A compass angle of 359.7° rounds to 0°, not 360°.
+  if (wrap && decimals >= 0 && Number(v.toFixed(decimals)) >= 360) return fixed(0, decimals);
   if (decimals >= 0) return fixed(v, decimals);
   if (Number.isInteger(v)) return String(v);
   const a = Math.abs(v);

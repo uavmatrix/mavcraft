@@ -12,6 +12,7 @@ import { fmtDist, useUnits } from "../../lib/units";
 import { useLogbook, startLogbook } from "../../lib/logbook";
 import { closeFleetMission } from "../../lib/fleetMission";
 import { defaultSite, groupMissions, libraryApi, missionAt, refreshLibrary, siteChoices, useLibrary, type LibraryMission } from "../../lib/missionLibrary";
+import { locale } from "../../lib/locale";
 
 export interface PlanNow {
   items: MissionItem[];
@@ -47,7 +48,7 @@ export function MissionLibraryButton() {
 const NEW_SITE = "\u0000new";
 
 export function MissionLibraryPanel({ plan, onOpen }: { plan: () => PlanNow; onOpen: (r: Opened, from: LibraryMission) => void }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   useUnits((u) => u.dist);
   const open = useLibrary((s) => s.open);
   const lib = useLibrary((s) => s.lib);
@@ -158,7 +159,7 @@ export function MissionLibraryPanel({ plan, onOpen }: { plan: () => PlanNow; onO
     }
   };
 
-  const date = (ms: number) => new Date(ms).toLocaleDateString(i18n.language, { year: "numeric", month: "short", day: "numeric" });
+  const date = (ms: number) => new Date(ms).toLocaleDateString(locale(), { year: "numeric", month: "short", day: "numeric" });
   const canSave = mission.length >= 2 && !!name.trim() && !(site === NEW_SITE && !newSite.trim());
   const total = lib?.missions.length ?? 0;
 
@@ -181,7 +182,7 @@ export function MissionLibraryPanel({ plan, onOpen }: { plan: () => PlanNow; onO
           {site === NEW_SITE && <input autoFocus className="input h-7 text-xs flex-1 min-w-0" placeholder={t("missionLibrary.newSitePlaceholder")} value={newSite} onChange={(e) => setNewSite(e.target.value)} />}
         </div>
         <div className="flex items-center gap-2">
-          <button className={`btn h-7 px-2 ${replace ? "border-warn/60 text-warn" : "btn-primary"}`} disabled={!canSave || busy} onClick={() => void saveNow()} title={mission.length < 2 ? t("plan.empty") : undefined}>
+          <button className={`btn h-7 px-2 whitespace-nowrap shrink-0 ${replace ? "border-warn/60 text-warn" : "btn-primary"}`} disabled={!canSave || busy} onClick={() => void saveNow()} title={mission.length < 2 ? t("plan.empty") : undefined}>
             {busy ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />}
             {replace ? t("missionLibrary.replace") : t("missionLibrary.save")}
           </button>

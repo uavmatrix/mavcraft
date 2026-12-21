@@ -7,6 +7,8 @@
   "voiceAva": "Ava (nagrana)",
   "fallbackVoice": "Zdania, których Ava nie nagrała",
   "fallbackVoiceHelp": "Twoje własne reguły ostrzeżeń i komunikaty drona, dla których nie ma nagrania. Ava mówi wbudowane alerty.",
+  "onlineVoice": "Nagrywaj nowe nazwy i teksty",
+  "onlineVoiceHelp": "Gdy nazwa drona, Twoje własne ostrzeżenie lub nowy komunikat pojawi się po raz pierwszy, słowa są raz wysyłane do UAVmatrix, nagrywane głosem Avy i zapisywane na tym komputerze. W międzyczasie mówi je głos systemowy. Tekst nie jest przechowywany. Wyłączone: mówi je głos systemowy.",
   "getInPlugins": "Pobierz Avę we wtyczkach",
   "testBoth": "Test: Ava, potem {{voice}}",
   "testFallbackLine": "Zdania, których Ava nie nagrała, brzmią tak.",

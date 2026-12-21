@@ -68,7 +68,7 @@
     "noReading": "此监测器已开启，但读不到电压。请检查引脚或传感器类型，修改后重启飞控，并连接电池。",
     "add": "添加监测器…",
     "disabledN": "此监测器已关闭。在下方选择类型或传感器即可启用。",
-    "canNote": "DroneCAN 电池和电源模块需要开启其 CAN 端口（Setup › CAN）并重启。",
+    "canNote": "DroneCAN 电池和电源模块需要开启其 CAN 端口（设置 › CAN）并重启。",
     "sumMask": "要相加的监测器",
     "sumMaskHelp": "显示此处所选监测器的总和，例如两组并联电池。",
     "board": "主板（HW 版本）",

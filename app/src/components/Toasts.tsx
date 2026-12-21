@@ -16,10 +16,10 @@ const DOT = { info: "bg-dim", ok: "bg-ok", warn: "bg-warn", error: "bg-bad" };
 /** Where the stack sits for each Position setting; the side ones keep clear of the rails and open drawers. */
 const PLACE: Record<ToastPos, string> = {
   "top-left": "top-[50px] items-start",
-  top: "top-[50px] start-1/2 -translate-x-1/2 items-center",
+  top: "top-[50px] left-1/2 -translate-x-1/2 items-center",
   "top-right": "top-[50px] items-end",
   "bottom-left": "bottom-[calc(var(--status-h)+0.75rem)] items-start",
-  bottom: "bottom-[calc(var(--status-h)+0.75rem)] start-1/2 -translate-x-1/2 items-center",
+  bottom: "bottom-[calc(var(--status-h)+0.75rem)] left-1/2 -translate-x-1/2 items-center",
   "bottom-right": "bottom-[calc(var(--status-h)+0.75rem)] items-end",
 };
 /** Fixed control bars along the bottom of the Fly view that pop-ups at the bottom rise above (the sub's cards). */

@@ -195,7 +195,7 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
             key={m.name}
             disabled={disabled}
             onClick={() => tel?.mode !== m.name && void changeMode(m.name)}
-            className={`h-6 rounded-[5px] text-[11px] font-medium border ${tel?.mode === m.name ? "bg-primary text-primary-fg border-primary" : "border-line bg-raised hover:brightness-110"}`}
+            className={`min-h-6 px-0.5 leading-tight rounded-[5px] text-[11px] font-medium border ${tel?.mode === m.name ? "bg-primary text-primary-fg border-primary" : "border-line bg-raised hover:brightness-110"}`}
           >
             {modeLabelOf(m.name)}
           </button>
@@ -213,7 +213,7 @@ export function VehicleActions({ compact = false }: { compact?: boolean }) {
               CORE_SETUP_PAGES.filter((p) => p !== "failsafe"),
               { fw: s.t?.firmware, cls: s.t?.class, params: s.params, wifiBridge: !!s.t?.wifi_bridge },
             ).map((p) => (
-              <button key={p} className="btn h-6 text-[11px] px-1" onClick={() => openSetup(p)}>
+              <button key={p} className="btn h-auto min-h-6 min-w-0 py-0.5 leading-tight text-[11px] px-0.5 hyphens-auto [overflow-wrap:anywhere]" onClick={() => openSetup(p)}>
                 {t(`setup.pages.${p}`)}
               </button>
             ))}

@@ -6,7 +6,7 @@ import { core } from "../../lib/core";
 import { run } from "../../lib/actions";
 import { ACCEL_POSES, POSE_TRANSFORM, POSE_UPRIGHT, poseMatches, useCal, type AccelPose } from "../../lib/calibration";
 import { useApp, useVehicle } from "../../lib/store";
-import { cancelCalibration, useCalEscape } from "../../lib/calCancel";
+import { cancelCalibration, confirmsPosition, useCalEscape } from "../../lib/calCancel";
 import { SectionTitle } from "../../components/ParamControls";
 import { Lead } from "./common";
 import { beginOnVehicle } from "../../lib/setupVehicle";
@@ -152,10 +152,9 @@ export function AccelPage() {
   useEffect(() => {
     if (accel.status !== "running") return;
     const onKey = (e: KeyboardEvent) => {
-      if ((e.key === "Enter" || e.key === " ") && !(e.target instanceof HTMLInputElement)) {
-        e.preventDefault();
-        next();
-      }
+      if (!confirmsPosition(e)) return;
+      e.preventDefault();
+      next();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

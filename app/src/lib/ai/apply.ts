@@ -7,6 +7,7 @@ import { currentCal } from "../calCancel";
 import { revealSetting } from "../settingsIndex";
 import { useAiTab } from "./settings";
 import { useWizardUi } from "../setupWizard";
+import { leaveLibraryMission } from "../missionLibrary";
 import { useApp } from "../store";
 import { useTools } from "../tools";
 import { useSurvey, useSurveyPrefs } from "../surveyState";
@@ -131,6 +132,8 @@ export function putInPlan(p: Extract<Proposal, { kind: "mission" }>): PutResult 
   if (missionKey(s.mission) !== p.draft.base) return "stale";
   const d = p.draft;
   useGeo.getState().set({ layer: "mission" });
+  // Before the first change: undo takes the survey and the mission back together.
+  if (d.replace) leaveLibraryMission();
   if (d.survey) {
     const { cameraId, camera, useCamera, portrait, frontlap, sidelap, alt, frame, laneSpacing, triggerDist, angle, crosshatch, turnaround, speed, autoSpeed, trigger, triggerInTurns, width, standoff, bottomAlt, topAlt, takeoffReturn } = d.survey.settings;
     useSurveyPrefs.getState().set({ cameraId, camera, useCamera, portrait, frontlap, sidelap, alt, frame, laneSpacing, triggerDist, angle, crosshatch, turnaround, speed, autoSpeed, trigger, triggerInTurns, width, standoff, bottomAlt, topAlt, takeoffReturn });

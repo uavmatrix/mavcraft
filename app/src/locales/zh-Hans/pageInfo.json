@@ -28,7 +28,7 @@
     "noWifiModule": "此飞行器未检测到 WiFi 遥测模块。当运行 MavESP8266（或 DroneBridge）的 ESP8266 或 ESP32 模块响应时，此页面将打开：将其接到设为 MAVLink 的遥测接口，波特率与模块一致，然后通过它或其他链路连接。",
     "notInFirmware": "此飞控的固件编译时未包含此驱动。闪存较小的主板会省略部分驱动；自定义固件编译可以将其加回。",
     "notForVehicle": "这不适用于当前连接的飞行器。",
-    "mspBoard": "此页面用于设置 ArduPilot 和 PX4 飞行器。当前连接的主板运行 INAV 或 Betaflight：MavCraft 通过 MSP 显示其飞行数据，并设置其飞行模式（设置 › Modes）、机架与混控（设置 › Frame）、加速度计和罗盘校准（设置 › Accelerometer、Compass）、串口（设置 › Ports）、接收机（设置 › Radio）、PID 与速率（设置 › Tuning）、电机测试（设置 › Motors）；在 INAV 上还可设置舵机（设置 › Servos）和 OSD 布局（设置 › OSD）。其余设置目前请在 INAV Configurator 或 Betaflight Configurator 中完成。",
+    "mspBoard": "此页面用于设置 ArduPilot 和 PX4 飞行器。当前连接的主板运行 INAV 或 Betaflight：MavCraft 通过 MSP 显示其飞行数据，并设置其飞行模式（设置 › Modes）、机架与混控（设置 › 机架）、加速度计和罗盘校准（设置 › 加速度计、罗盘）、串口（设置 › Ports）、接收机（设置 › 遥控器）、PID 与速率（设置 › Tuning）、电机测试（设置 › Motors）；在 INAV 上还可设置舵机（设置 › Servos）和 OSD 布局（设置 › OSD）。其余设置目前请在 INAV Configurator 或 Betaflight Configurator 中完成。",
     "bfUntested": "MavCraft 可在 INAV 主板上进行此设置。目前尚不支持 Betaflight：Betaflight 的模拟器未包含此功能，因此 MavCraft 无法对其进行测试。目前请使用 Betaflight Configurator 进行设置。"
   },
   "needsTitle": "所需条件",
