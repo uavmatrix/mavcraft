@@ -34,9 +34,9 @@
   "back2d": "Bumalik sa 2D",
   "problem": {
     "terrainKey": "Kailangan ng Cesium World Terrain ang iyong key: ipinapakita ang libreng terrain",
-    "buildingsKey": "Kailangan ng mga gusali ang iyong key: idagdag ito sa Map › 3D view",
+    "buildingsKey": "Kailangan ng mga gusali ang iyong key: idagdag ito sa Mapa › 3D view",
     "terrainFailed": "Hindi sumagot ang pinagmumulan ng terrain: ipinapakita ang libreng terrain",
-    "buildingsFailed": "Hindi na-load ang mga gusali: tingnan ang key mo sa Map › 3D view"
+    "buildingsFailed": "Hindi na-load ang mga gusali: tingnan ang key mo sa Mapa › 3D view"
   },
   "leg": "Ang leg na {{from}} → {{to}} ay dumadaan nang {{clear}} sa ibabaw ng {{what}} (min {{min}}).",
   "what": {

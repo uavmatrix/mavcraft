@@ -195,6 +195,16 @@ describe("checkVehicle", () => {
     expect(fenceBreach([...m.slice(0, 3), wp(3, 0, 500)], [zone])).toBe(3);
     expect(keys(checkVehicle(veh(), [...m.slice(0, 3), wp(3, 0, 500)], [zone]))).toEqual(["outsideFence"]);
   });
+  it("wants every row in all keep-in zones, unless the vehicle allows their union", () => {
+    const at = (n: number) => {
+      const [lat, lon] = f.from(0, n);
+      return { kind: "circle" as const, inclusion: true, points: [{ lat, lon }], radius: 60 };
+    };
+    const items = [...m.slice(0, 2), wp(2, 0, 50), wp(3, 0, 100)];
+    expect(fenceBreach(items, [at(50), at(100)])).toBe(null);
+    expect(fenceBreach(items, [at(50), at(150)])).toBe(2);
+    expect(fenceBreach(items, [at(50), at(150)], true)).toBe(null);
+  });
 });
 
 describe("planSync", () => {

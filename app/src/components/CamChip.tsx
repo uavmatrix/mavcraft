@@ -39,7 +39,7 @@ export function CamChip() {
   const i = Math.max(0, list.indexOf(cur));
   const btn = "grid place-items-center w-9 h-9 rounded-full text-white/90 active:bg-white/20";
   return (
-    <div className="absolute top-2 start-1/2 -translate-x-1/2 z-640 flex items-center gap-1 rounded-full bg-black/60 px-1 text-white text-[12px] backdrop-blur-sm" data-cam-chip>
+    <div className="absolute top-2 left-1/2 -translate-x-1/2 z-640 flex items-center gap-1 rounded-full bg-black/60 px-1 text-white text-[12px] backdrop-blur-sm" data-cam-chip>
       <button className={btn} aria-label={t("video.phone.prev")} onClick={() => stepCamera(list, -1)}>
         <ChevronLeft size={18} />
       </button>

@@ -51,5 +51,6 @@
   "polygonBitOff": "Het voertuig negeert deze zones: veelhoek-fences staan uit in FENCE_TYPE.",
   "turnOn": "Aanzetten",
   "fenceDisabled": "De geofence staat uit (FENCE_ENABLE). Zet hem aan in Instellen, Failsafe, of met een RC-schakelaar.",
-  "homeOutside": "Home ligt buiten de toegestane zone of in een verboden zone. Het voertuig zou weigeren te armen."
+  "homeOutside": "Home ligt buiten de toegestane zone of in een verboden zone. Het voertuig zou weigeren te armen.",
+  "homeOverlap": "Home ligt niet binnen alle toegestane zones. Het voertuig mag alleen vliegen waar ze allemaal overlappen en zou dus weigeren te armen."
 }

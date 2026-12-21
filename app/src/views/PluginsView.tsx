@@ -41,6 +41,7 @@ import { PluginAdds, PluginSettings } from "../components/PluginAdds";
 import { PluginDriver } from "../components/PluginDriver";
 import { PluginFlightAccess } from "../components/PluginFlightAccess";
 import { PluginNative } from "../components/PluginNative";
+import { locale } from "../lib/locale";
 
 export const CATEGORY_ICON: Record<Category, LucideIcon> = {
   maps: MapIcon,
@@ -230,11 +231,10 @@ function Detail({ l }: { l: Listing }) {
       {inst?.problem && <div className="text-[11.5px] text-bad break-words">{inst.problem}</div>}
       {l.unverified && <div className="text-[11.5px] text-warn leading-snug">{t(isHelper(m) ? "plugins.unverifiedNativeText" : "plugins.unverifiedText")}</div>}
       <p className="text-[12px] text-muted leading-relaxed">{pluginDescription(m)}</p>
-      {/* What runs is the installed version; a newer listing may add things it doesn't have yet. */}
-      <PluginAdds m={inst?.manifest ?? m} runs={!!inst?.runs} />
-      <PluginSettings m={inst?.manifest ?? m} installed={!!inst} />
-      {(inst?.manifest ?? m).kind === "driver" && <PluginDriver m={inst?.manifest ?? m} installed={!!inst} />}
-      {isHelper(inst?.manifest ?? m) && <PluginNative m={inst?.manifest ?? m} installed={!!inst} />}
+      <PluginAdds m={m} runs={!!inst?.runs} />
+      <PluginSettings m={m} installed={!!inst} />
+      {m.kind === "driver" && <PluginDriver m={m} installed={!!inst} />}
+      {isHelper(m) && <PluginNative m={m} installed={!!inst} />}
       {inst?.manifest && (inst.manifest.kind === "ui" || isHelper(inst.manifest)) && flies(inst.manifest) && <PluginFlightAccess inst={inst} />}
       <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">{t("plugins.permissions")}</div>
       <div className="flex flex-col gap-1.5">
@@ -389,7 +389,7 @@ export function PluginsView() {
           </div>
           <div className="flex items-center gap-1.5 px-0.5">
             <span className="text-[10.5px] text-dim truncate flex-1" data-testid="plugins-list-status">
-              {index?.error ? t("plugins.listError", { error: index.error }) : index?.fetched ? t("plugins.listFetched", { time: new Date(index.fetched * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) }) : ""}
+              {index?.error ? t("plugins.listError", { error: index.error }) : index?.fetched ? t("plugins.listFetched", { time: new Date(index.fetched * 1000).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) }) : ""}
             </span>
             <button className="btn btn-ghost h-5 w-5 p-0 grid place-items-center" onClick={() => void refreshIndex(true)} title={t("plugins.refresh")} aria-label={t("plugins.refresh")} disabled={loading}>
               <RefreshCw size={11} className={loading ? "animate-spin" : ""} />

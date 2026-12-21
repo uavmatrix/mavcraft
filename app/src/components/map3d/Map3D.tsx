@@ -28,7 +28,7 @@ import { resolveMap } from "../../lib/maps";
 import { groundElevation, importedSets, useOffline } from "../../lib/offline";
 import { live, useApp } from "../../lib/store";
 import { currentUsage, loadKeys, nearLimit, tiltDeg, useKeys, useMap3d, useUsage, view3d } from "../../lib/map3d";
-import { computeProfile, useProfilePrefs, type Profile } from "../../lib/terrainProfile";
+import { computeProfile, looksProfile, useProfilePrefs, type Profile } from "../../lib/terrainProfile";
 import { legClearance, samplesKey, useBuildingTops, type LegClearance } from "../../lib/clearance";
 import { activeVehicleColor, fleetLive, makeActive, select, useFleet, vehicleColor, vehicleIconSize, vehicleLabelsShown, vehicleName } from "../../lib/fleet";
 import { frameIcon, vehicleIconSvg } from "../vehicleIcon";
@@ -418,7 +418,7 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
       const scene = sceneRef.current;
       if (!scene) return;
       const items: MissionItem[] = mission;
-      const p: Profile | null = items.length > 1 ? await computeProfile(items, minClearance, groundElevation).catch(() => null) : null;
+      const p: Profile | null = items.length > 1 ? ((await computeProfile(items, minClearance, groundElevation).catch(() => null)) ?? (await looksProfile(items, groundElevation).catch(() => null))) : null;
       if (my !== turn.current) return;
       const zOf = (seq: number) => items[seq]?.z ?? 0;
       let tops: (number | null)[] | null = null;
@@ -465,13 +465,13 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
       {/* Like the 2D map, the scene runs on under the right-edge rail, so no strip is left uncovered. The controls stay clear of the rail. */}
       <div ref={el} className={`mvx-3d absolute start-0 top-0 bottom-0 bg-[#1c2420] ${windowed ? "end-0" : "-end-(--rail-w)"}`} />
       {problem && (
-        <button className="btn absolute start-1/2 -translate-x-1/2 top-2.5 z-10 shadow-lg text-xs" onClick={openDrawer}>
+        <button className="btn absolute left-1/2 -translate-x-1/2 top-2.5 z-10 shadow-lg text-xs" onClick={openDrawer}>
           <KeyRound size={13} className="text-warn" />
           {t(`map3d.problem.${problem.what}${problem.why === "key" ? "Key" : "Failed"}`)}
         </button>
       )}
       {googleNear && (
-        <button className={`btn absolute start-1/2 -translate-x-1/2 ${problem ? "top-11" : "top-2.5"} z-10 shadow-lg text-xs`} onClick={openDrawer}>
+        <button className={`btn absolute left-1/2 -translate-x-1/2 ${problem ? "top-11" : "top-2.5"} z-10 shadow-lg text-xs`} onClick={openDrawer}>
           <AlertTriangle size={13} className="text-warn" />
           {t("map3d.usageWarn", { used: usage.google, limit: prefs.googleMonthlyLimit })}
         </button>

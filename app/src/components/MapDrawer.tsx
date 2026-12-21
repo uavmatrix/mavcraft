@@ -3,7 +3,6 @@
 import { PlannerSection } from "./settings/PlannerSection";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import i18n from "../i18n";
 import { Download, FileDown, FileUp, Locate, Pencil, Plus, Trash2, X } from "lucide-react";
 import { run } from "../lib/actions";
 import { inTauri } from "../lib/core";
@@ -22,6 +21,7 @@ import { WeatherSection } from "./WeatherSection";
 import { PluginLayersSection } from "./PluginLayersSection";
 import { Map3DSection } from "./settings/Map3DSection";
 import { SynthSection } from "./settings/SynthSection";
+import { locale } from "../lib/locale";
 
 /** A text field that saves on Enter or when it loses focus, so typing a token
  *  doesn't reload the map on every key. */
@@ -352,7 +352,7 @@ function SetRow({ set, picking, setPicking }: { set: TileSet; picking: Set<numbe
           <div className="truncate">{set.name}</div>
           <div className="text-[10.5px] text-dim num truncate" title={provider}>
             z{set.min_zoom}–{set.max_zoom} · {fmtBytes(running && progress ? Math.max(set.bytes, progress.bytes) : set.bytes)} ·{" "}
-            {complete ? t("map.offline.tiles", { count: have }) : t("map.offline.tilesOf", { n: have.toLocaleString(i18n.language), total: set.planned.toLocaleString(i18n.language) })}
+            {complete ? t("map.offline.tiles", { count: have }) : t("map.offline.tilesOf", { n: have.toLocaleString(locale()), total: set.planned.toLocaleString(locale()) })}
           </div>
         </div>
         {!picking && (

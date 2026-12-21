@@ -3,7 +3,6 @@
 // handle on the map to change the area.
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import i18n from "../i18n";
 import type L from "leaflet";
 import { Download, Frame, X } from "lucide-react";
 import { run } from "../lib/actions";
@@ -20,6 +19,7 @@ import {
 } from "../lib/maps";
 import { TERRAIN_ONLY, importedSets, refreshOffline, tiles, useOffline } from "../lib/offline";
 import { useApp } from "../lib/store";
+import { locale } from "../lib/locale";
 
 const ZOOMS = Array.from({ length: 21 }, (_, i) => i);
 
@@ -71,7 +71,7 @@ export function OfflineAreaPanel({ zoom, viewBounds }: { zoom: number; viewBound
   };
 
   return (
-    <div className="absolute start-1/2 -translate-x-1/2 top-3 z-600 w-[330px] panel shadow-2xl p-2.5 flex flex-col gap-2 text-sm">
+    <div className="absolute left-1/2 -translate-x-1/2 top-3 z-600 w-[330px] panel shadow-2xl p-2.5 flex flex-col gap-2 text-sm">
       <div className="flex items-center gap-2">
         <b className="flex-1">{editing ? t("map.offline.editArea") : t("map.offline.newArea")}</b>
         <span className="text-[10.5px] text-dim">{providerName}</span>
@@ -123,7 +123,7 @@ export function OfflineAreaPanel({ zoom, viewBounds }: { zoom: number; viewBound
       </div>
       {notAllowed && <p className="text-[11px] text-warn">{t(m.problem ?? "map.offline.notAllowed")}</p>}
       {terrainOnly && <p className="text-[11px] text-muted">{t("map.offline.terrainOnlyHelp")}</p>}
-      {tooBig && <p className="text-[11px] text-warn">{t("map.offline.tooBig", { max: MAX_SET_TILES.toLocaleString(i18n.language) })}</p>}
+      {tooBig && <p className="text-[11px] text-warn">{t("map.offline.tooBig", { max: MAX_SET_TILES.toLocaleString(locale()) })}</p>}
       {!editing && !notAllowed && settings.mapProvider === "custom" && <p className="text-[10.5px] text-dim">{t("map.notes.custom")}</p>}
       <p className="text-[10.5px] text-dim">{t("map.offline.dragHint")}</p>
       <div className="flex gap-2">

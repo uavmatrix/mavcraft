@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("./speech", () => ({ beep: vi.fn(), say: vi.fn() }));
+vi.mock("./speech", () => ({ beep: vi.fn(), sayLine: vi.fn() }));
 vi.mock("./windowBridge", () => ({ shareToast: vi.fn() }));
 
 import { newRule, type Firing } from "./warnRules";
 import { fire, firingText } from "./warnRulesBridge";
-import { beep, say } from "./speech";
+import { beep, sayLine as say } from "./speech";
 import { groupRows, setMuted, useMessageLog, useMessagePrefs } from "./messageLog";
 import { useApp } from "./store";
 

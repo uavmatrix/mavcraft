@@ -7,6 +7,8 @@
   "voiceAva": "Ava (opgenomen)",
   "fallbackVoice": "Zinnen die Ava niet heeft opgenomen",
   "fallbackVoiceHelp": "Je eigen waarschuwingsregels en dronemeldingen waarvan ze geen opname heeft. Ava spreekt de ingebouwde meldingen.",
+  "onlineVoice": "Nieuwe namen en teksten opnemen",
+  "onlineVoiceHelp": "De eerste keer dat de naam van een drone, je eigen waarschuwing of een nieuw bericht voorkomt, worden de woorden één keer naar UAVmatrix gestuurd om met de stem van Ava te worden opgenomen en op deze computer bewaard. Intussen spreekt de systeemstem het uit. De tekst wordt niet bewaard. Uit: de systeemstem spreekt ze uit.",
   "getInPlugins": "Ava ophalen bij Plugins",
   "testBoth": "Test: Ava, dan {{voice}}",
   "testFallbackLine": "Zinnen die Ava niet heeft opgenomen klinken zo.",

@@ -7,6 +7,8 @@
   "voiceAva": "Ava (nahraná)",
   "fallbackVoice": "Věty, které Ava nenahrála",
   "fallbackVoiceHelp": "Vaše vlastní pravidla varování a zprávy z dronu, pro které nemá nahrávku. Ava říká vestavěná upozornění.",
+  "onlineVoice": "Nahrávat nová jména a texty",
+  "onlineVoiceHelp": "Když se poprvé objeví jméno dronu, vaše vlastní varování nebo nová zpráva, jejich slova se jednou odešlou do UAVmatrix, nahrají se hlasem Avy a uloží v tomto počítači. Mezitím je řekne systémový hlas. Text se neukládá. Vypnuto: říká je systémový hlas.",
   "getInPlugins": "Získat Avu v Pluginech",
   "testBoth": "Test: Ava, pak {{voice}}",
   "testFallbackLine": "Věty, které Ava nenahrála, zní takto.",

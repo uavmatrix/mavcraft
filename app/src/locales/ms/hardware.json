@@ -68,7 +68,7 @@
     "noReading": "Pemantau ini dihidupkan tetapi tidak membaca voltan. Semak pin atau jenis sensor, mulakan semula pengawal penerbangan selepas menukarnya, dan sambungkan bateri.",
     "add": "Tambah pemantau…",
     "disabledN": "Pemantau ini dimatikan. Pilih jenis atau sensor di bawah untuk menggunakannya.",
-    "canNote": "Bateri dan modul kuasa DroneCAN memerlukan port CAN dihidupkan (Setup › CAN) dan dimulakan semula.",
+    "canNote": "Bateri dan modul kuasa DroneCAN memerlukan port CAN dihidupkan (Persediaan › CAN) dan dimulakan semula.",
     "sumMask": "Pemantau untuk dijumlahkan",
     "sumMaskHelp": "Melaporkan jumlah pemantau yang dipilih di sini, contohnya dua paket secara selari.",
     "board": "Papan (versi HW)",

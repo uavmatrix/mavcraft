@@ -55,5 +55,6 @@
   "polygonBitOff": "Le véhicule ignore ces zones : les géofences polygonales sont désactivées dans FENCE_TYPE.",
   "turnOn": "Activer",
   "fenceDisabled": "La géofence est désactivée (FENCE_ENABLE). Activez-la dans Configuration, Sécurité, ou avec un interrupteur RC.",
-  "homeOutside": "Le départ est hors de la zone d'inclusion ou à l'intérieur d'une zone d'exclusion. Le véhicule refuserait de s'armer."
+  "homeOutside": "Le départ est hors de la zone d'inclusion ou à l'intérieur d'une zone d'exclusion. Le véhicule refuserait de s'armer.",
+  "homeOverlap": "Le départ n'est pas dans toutes les zones d'inclusion. Le véhicule ne peut voler que là où elles se recouvrent toutes, il refuserait donc de s'armer."
 }

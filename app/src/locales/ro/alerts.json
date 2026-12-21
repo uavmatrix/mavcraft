@@ -7,6 +7,8 @@
   "voiceAva": "Ava (înregistrată)",
   "fallbackVoice": "Replici pe care Ava nu le-a înregistrat",
   "fallbackVoiceHelp": "Propriile reguli de avertizare și mesajele dronei pentru care nu are înregistrare. Ava rostește alertele încorporate.",
+  "onlineVoice": "Înregistrează nume și texte noi",
+  "onlineVoiceHelp": "Prima dată când apare numele unei drone, propriul avertisment sau un mesaj nou, cuvintele sunt trimise o dată către UAVmatrix pentru a fi înregistrate cu vocea Avei și păstrate pe acest computer. Între timp le spune vocea sistemului. Textul nu este stocat. Oprit: le spune vocea sistemului.",
   "getInPlugins": "Obține Ava din Pluginuri",
   "testBoth": "Test: Ava, apoi {{voice}}",
   "testFallbackLine": "Replicile pe care Ava nu le-a înregistrat sună așa.",

@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { adoptLegacyMeta, linkKey, lookupMeta, metaKey, metaLink, metaSysid } from "./vehicleMetaKey";
-import { setVehicleMeta, startFleetBridge, useFleet, vehicleColor, vehicleName } from "./fleet";
+import { moveMetaWhenDone, moveVehicleMeta, registerJob, setVehicleMeta, startFleetBridge, useFleet, vehicleColor, vehicleName } from "./fleet";
 import { useApp } from "./store";
 import * as coreModule from "./core";
-import type { FleetVehicle } from "./core";
+import type { CoreEvent, FleetVehicle } from "./core";
 
 const DF3 = "uavlink:dc1f00";
 const USB = "serial:COM5:115200";
@@ -49,6 +49,27 @@ describe("vehicle meta keys", () => {
   });
 });
 
+/** The fleet bridge with a fake core, started once: what the core sends goes in through these. */
+let wired: Promise<{ onList: (l: FleetVehicle[]) => void; onEvent: (e: CoreEvent) => void }> | null = null;
+function bridge() {
+  return (wired ??= (async () => {
+    let onList: (l: FleetVehicle[]) => void = () => {};
+    let onEvent: (e: CoreEvent) => void = () => {};
+    vi.spyOn(coreModule, "subscribeFleet").mockImplementation(async (cb) => {
+      onList = cb;
+    });
+    vi.spyOn(coreModule, "onCoreEvent").mockImplementation(async (cb) => {
+      onEvent = cb;
+      return () => {};
+    });
+    vi.spyOn(coreModule.core, "fleetModes").mockResolvedValue([]);
+    vi.spyOn(coreModule.core, "fleetList").mockResolvedValue([]);
+    vi.spyOn(coreModule.core, "setPaired").mockResolvedValue(undefined);
+    await startFleetBridge();
+    return { onList, onEvent };
+  })());
+}
+
 describe("names follow the drone, not its id", () => {
   const veh = (sysid: number, link: string) => ({ sysid, link, class: "copter" }) as unknown as FleetVehicle;
   beforeEach(() => {
@@ -87,15 +108,7 @@ describe("names follow the drone, not its id", () => {
   });
 
   it("a demo, a simulator or a replayed log never takes a real drone's old name", async () => {
-    let onList: (l: FleetVehicle[]) => void = () => {};
-    vi.spyOn(coreModule, "subscribeFleet").mockImplementation(async (cb) => {
-      onList = cb;
-    });
-    vi.spyOn(coreModule, "onCoreEvent").mockResolvedValue(() => {});
-    vi.spyOn(coreModule.core, "fleetModes").mockResolvedValue([]);
-    vi.spyOn(coreModule.core, "fleetList").mockResolvedValue([]);
-    vi.spyOn(coreModule.core, "setPaired").mockResolvedValue(undefined);
-    await startFleetBridge();
+    const { onList } = await bridge();
     const old = { 1: { name: "Survey quad", color: "#123456" } };
     useApp.getState().setSettings({ vehicleMeta: old });
     const pretend = [{ ...veh(1, "udpin:127.0.0.1:14599"), on_sim_link: true }, { ...veh(1, "tcpout:127.0.0.1:5760"), sim: true }, veh(1, "replay:/logs/a.tlog")];
@@ -114,5 +127,35 @@ describe("names follow the drone, not its id", () => {
     expect(vehicleName(1)).toBe("Survey quad");
     expect(useApp.getState().settings.vehicleMeta[metaKey(1, USB)]).toEqual(old[1]);
     expect(useApp.getState().settings.vehicleMeta[1]).toBeUndefined();
+  });
+
+  it("a drone given a new id keeps its name, and the other one doesn't get it", async () => {
+    const { onEvent } = await bridge();
+    const meta = { name: "Survey quad", color: "#123456" };
+    const ended = (job: number, step: "done" | "failed") => onEvent({ type: "fleetJob", job, sysid: 1, step, reason: "noAnswer", detail: "" } as unknown as CoreEvent);
+
+    useApp.getState().setSettings({ vehicleMeta: { [metaKey(1, USB)]: meta } });
+    registerJob(1, "reassign", "ID 1 to 2", [1]);
+    void moveMetaWhenDone(1, USB, 2);
+    ended(1, "failed");
+    expect(useApp.getState().settings.vehicleMeta).toEqual({ [metaKey(1, USB)]: meta });
+    // Started in a pop-out: this window doesn't have the job.
+    void moveMetaWhenDone(2, USB, 2);
+    ended(2, "done");
+    expect(useApp.getState().settings.vehicleMeta).toEqual({ [metaKey(2, USB)]: meta });
+    useFleet.setState({ vehicles: [veh(1, DF3), veh(2, USB)] });
+    expect(vehicleName(2)).toBe("Survey quad");
+    expect(vehicleName(1)).not.toBe("Survey quad");
+
+    // Ended before this window was told what it was for.
+    useApp.getState().setSettings({ vehicleMeta: { [metaKey(1, USB)]: meta } });
+    ended(3, "done");
+    void moveMetaWhenDone(3, USB, 2);
+    expect(useApp.getState().settings.vehicleMeta).toEqual({ [metaKey(2, USB)]: meta });
+
+    // Kept by id alone from an older version: it moves too.
+    useApp.getState().setSettings({ vehicleMeta: { 1: meta } });
+    moveVehicleMeta(1, USB, 7);
+    expect(useApp.getState().settings.vehicleMeta).toEqual({ [metaKey(7, USB)]: meta });
   });
 });

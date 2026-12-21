@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pause, Play, Plus, Trash2, X } from "lucide-react";
+import { watchCanvasSize } from "../lib/canvasSize";
 import { core, inTauri } from "../lib/core";
 import { run } from "../lib/actions";
 import { useApp } from "../lib/store";
@@ -180,13 +181,12 @@ export function TuneGraph({
   useEffect(() => {
     const c = canvas.current;
     if (!c) return;
-    const ro = new ResizeObserver(() => {
+    const stopSize = watchCanvasSize(c, () => {
       const dpr = window.devicePixelRatio || 1;
       c.width = Math.round(c.clientWidth * dpr);
       c.height = Math.round(c.clientHeight * dpr);
     });
-    ro.observe(c);
-    return () => ro.disconnect();
+    return stopSize;
   }, []);
 
   // Paint loop.

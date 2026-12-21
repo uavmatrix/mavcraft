@@ -7,7 +7,7 @@ import { useApp } from "../lib/store";
 export function TilesFailing({ className }: { className: string }) {
   const { t } = useTranslation();
   return (
-    <button className={`btn absolute start-1/2 -translate-x-1/2 shadow-lg text-xs ${className}`} onClick={() => useApp.getState().set({ drawer: "map" })} data-tiles-failing>
+    <button className={`btn absolute left-1/2 -translate-x-1/2 shadow-lg text-xs ${className}`} onClick={() => useApp.getState().set({ drawer: "map" })} data-tiles-failing>
       <WifiOff size={13} className="text-warn" />
       {t("map.tilesFailing")}
     </button>

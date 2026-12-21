@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import i18n from "../i18n";
 import { BatteryFull, Boxes, CircleDot, Clock, CloudSun, Compass, Crosshair, Gauge, Navigation, Palette, GripHorizontal, LayoutGrid, Lock, Plane, Plug, Plus, Radar, Settings2, Waves, X } from "lucide-react";
+import { watchCanvasSize } from "../lib/canvasSize";
 import { field, fieldLabel, fmtValue, guessRange, hasName, isMav, level, MAV, mavValues, type Field, type Level } from "../lib/fields";
 import { diveCardShown, subOf } from "../lib/sub";
 import { mavCatalog, watchMavKeys } from "../lib/mavFields";
@@ -14,6 +15,7 @@ import { FieldPicker, PickerPanel } from "./FieldPicker";
 import { GadgetMenu, type GadgetActions } from "./GadgetMenu";
 import { GadgetLookPanel, useAnchoredPos, useCloseOutside } from "./GadgetLookPanel";
 import { axisColor, boxAttrs, boxStyle, contentStyle, detailScale, fitPatch, flightRowH, gridColor, packRows, labelColor, labelScale, panelFixedSize, partScale, valueOpacity, valueScale } from "../lib/gadgetLook";
+import { valuesOld } from "../lib/staleness";
 import { useUnits } from "../lib/units";
 import { wrapCrossing } from "../lib/angles";
 import { setAttr, setStyle, setText } from "../lib/domWrite";
@@ -420,6 +422,8 @@ function GadgetFrame({ g: cfg, group }: { g: GadgetCfg; group?: GadgetGroup }) {
   }, [cfg.id, cfg.h, g.h, cfg.w, g.w, fitKey]);
   const { t } = useTranslation();
   useUnits((u) => `${u.dist}${u.alt}${u.speed}${u.vspeed}`); // re-render on a unit change
+  // The link went quiet: these values are the last ones heard, not the present ones.
+  const old = useApp(valuesOld);
   const f = field(g.field);
   const box = useRef<HTMLDivElement>(null);
   const [live2, setLive2] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
@@ -651,7 +655,7 @@ function GadgetFrame({ g: cfg, group }: { g: GadgetCfg; group?: GadgetGroup }) {
         {...boxAttrs(g.look, g.kind)}
       >
         {(g.kind === "dial" || g.kind === "readout" || g.kind === "bar" || g.kind === "spark") && (
-          <div className="h-full" style={contentStyle(g.look)}>
+          <div className={`h-full ${old ? "opacity-50" : ""}`} data-old={old || undefined} style={contentStyle(g.look)}>
             {g.kind === "dial" && <Dial g={g} f={f} />}
             {g.kind === "readout" && <Readout g={g} f={f} />}
             {g.kind === "bar" && <Bar g={g} f={f} />}
@@ -681,7 +685,11 @@ function GadgetFrame({ g: cfg, group }: { g: GadgetCfg; group?: GadgetGroup }) {
             returnFocus={() => box.current?.focus()}
           />
         )}
-        {isQuick && <QuickPanel g={g} frame={quick} menu={quickMenu} setMenu={setQuickMenu} returnFocus={() => box.current?.focus()} />}
+        {isQuick && (
+          <div className={`h-full ${old ? "opacity-50" : ""}`} data-old={old || undefined}>
+            <QuickPanel g={g} frame={quick} menu={quickMenu} setMenu={setQuickMenu} returnFocus={() => box.current?.focus()} />
+          </div>
+        )}
         {isPanel && (
           <ButtonPanel
             g={g}
@@ -696,7 +704,7 @@ function GadgetFrame({ g: cfg, group }: { g: GadgetCfg; group?: GadgetGroup }) {
       </div>
       {/* hover chrome: drag handle, settings, remove, resize */}
       <div
-        className={`absolute start-1/2 -translate-x-1/2 -top-2.5 z-1 h-5 px-2 rounded-full bg-raised border border-line text-dim flex items-center gap-1.5 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity touch-none ${locked ? "" : "cursor-grab active:cursor-grabbing"}`}
+        className={`absolute left-1/2 -translate-x-1/2 -top-2.5 z-1 h-5 px-2 rounded-full bg-raised border border-line text-dim flex items-center gap-1.5 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity touch-none ${locked ? "" : "cursor-grab active:cursor-grabbing"}`}
         onPointerDown={(e) => start(e, "move")}
         onPointerEnter={() => group && setHot(true)}
         onPointerLeave={() => setHot(false)}
@@ -722,7 +730,7 @@ function GadgetFrame({ g: cfg, group }: { g: GadgetCfg; group?: GadgetGroup }) {
       </div>
       {!locked && !isFlight && (
         <div
-          className="absolute end-0 bottom-0 w-3.5 h-3.5 cursor-nwse-resize opacity-0 group-hover:opacity-100 touch-none"
+          className="absolute right-0 bottom-0 w-3.5 h-3.5 cursor-nwse-resize opacity-0 group-hover:opacity-100 touch-none"
           style={{ background: "linear-gradient(135deg, transparent 50%, var(--muted) 50%, var(--muted) 60%, transparent 60%, transparent 72%, var(--muted) 72%, var(--muted) 82%, transparent 82%)" }}
           onPointerDown={(e) => start(e, "size")}
         />
@@ -805,7 +813,7 @@ const range = (g: GadgetCfg, f: Field) => ({
   crit: g.crit ?? f.crit,
 });
 
-const fmt = (v: number, f: Field) => fmtValue(v, f.decimals);
+const fmt = (v: number, f: Field) => fmtValue(v, f.decimals, f.wrap);
 /** On the gadget itself a raw field shows just its name; the message is in the tooltip. */
 const shortLabel = (t: TFunction, k: string) => (isMav(k) && !hasName(k) ? k.slice(k.lastIndexOf(".") + 1) : fieldLabel(t, k));
 
@@ -924,7 +932,7 @@ function Readout({ g, f }: { g: GadgetCfg; f: Field }) {
           {shortLabel(t, f.key)}
         </span>
       )}
-      <span className="flex items-baseline gap-1 leading-none" style={{ opacity: valueOpacity(g.look) }}>
+      <span dir="ltr" className="self-start flex items-baseline gap-1 leading-none" style={{ opacity: valueOpacity(g.look) }}>
         <span ref={value} className="num font-semibold" style={{ fontSize: size }} data-gl="v">
           —
         </span>
@@ -966,7 +974,8 @@ function Bar({ g, f }: { g: GadgetCfg; f: Field }) {
           —
         </span>
       </div>
-      <div className="relative h-2.5 rounded-full bg-line overflow-hidden" style={{ background: gridColor(g.look) }}>
+      {/* Fills from the left in every language, as its limit marks and the graph run. */}
+      <div dir="ltr" className="relative h-2.5 rounded-full bg-line overflow-hidden" style={{ background: gridColor(g.look) }}>
         <div ref={fill} className="absolute inset-y-0 start-0 rounded-full" style={{ width: 0 }} />
         {[warn, crit].map((x, i) => x !== undefined && <div key={i} className="absolute inset-y-0 w-px bg-black/60" style={{ left: `${pct(x)}%` }} />)}
       </div>
@@ -1034,14 +1043,13 @@ function Spark({ g, f }: { g: GadgetCfg; f: Field }) {
   useEffect(() => {
     const c = canvas.current;
     if (!c) return;
-    const ro = new ResizeObserver(() => {
+    const stopSize = watchCanvasSize(c, () => {
       const dpr = window.devicePixelRatio || 1;
       c.width = Math.round(c.clientWidth * dpr);
       c.height = Math.round(c.clientHeight * dpr);
       dirty.current = true;
     });
-    ro.observe(c);
-    return () => ro.disconnect();
+    return stopSize;
   }, []);
   useEffect(() => {
     dirty.current = true;
@@ -1062,6 +1070,8 @@ function Spark({ g, f }: { g: GadgetCfg; f: Field }) {
     const H = c.clientHeight;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
+    // Time runs left to right in every language, so "-30s" and "12 m" do too.
+    ctx.direction = "ltr";
     const pal = colours.current;
     if (now - pal.at > 2000) {
       const css = getComputedStyle(c);

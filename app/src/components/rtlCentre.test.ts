@@ -1,0 +1,15 @@
+import { describe, expect, it } from "vitest";
+
+const files = Object.entries(import.meta.glob(["../**/*.tsx", "!../**/*.test.tsx"], { query: "?raw", import: "default", eager: true })) as [string, string][];
+const withLine = (hit: (line: string) => boolean) => files.filter(([, src]) => src.split("\n").some(hit)).map(([f]) => f);
+
+// Tailwind's translate and the drag maths are physical; start-*/end-* flip in Arabic and Hebrew.
+describe("floating boxes in right-to-left languages", () => {
+  it("centre with left-1/2, which a leftward shift goes with", () => {
+    expect(files.length).toBeGreaterThan(100);
+    expect(withLine((l) => /\bstart-1\/2\b/.test(l) && /(^|[\s"'`])-translate-x-1\/2\b/.test(l))).toEqual([]);
+  });
+  it("keep their resize grip at the bottom right, the corner the drag moves", () => {
+    expect(withLine((l) => l.includes("cursor-nwse-resize") && /\bend-0\b/.test(l))).toEqual([]);
+  });
+});

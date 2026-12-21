@@ -51,5 +51,6 @@
   "polygonBitOff": "Ilma-alus ei huomioi näitä alueita: monikulmiogeoaidat ovat pois päältä kohdassa FENCE_TYPE.",
   "turnOn": "Ota käyttöön",
   "fenceDisabled": "Geoaita on pois päältä (FENCE_ENABLE). Ota se käyttöön Setupissa, Failsafessa tai RC-kytkimellä.",
-  "homeOutside": "Koti on sisäpuolelle jäävän alueen ulkopuolella tai ulkopuolelle jäävän alueen sisällä. Ilma-alus kieltäytyisi armaamasta."
+  "homeOutside": "Koti on sisäpuolelle jäävän alueen ulkopuolella tai ulkopuolelle jäävän alueen sisällä. Ilma-alus kieltäytyisi armaamasta.",
+  "homeOverlap": "Koti ei ole kaikkien sisäpuolelle jäävien alueiden sisällä. Ilma-alus saa lentää vain siellä, missä ne kaikki ovat päällekkäin, joten se kieltäytyisi armaamasta."
 }

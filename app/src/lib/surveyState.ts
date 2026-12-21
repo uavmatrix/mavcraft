@@ -4,7 +4,7 @@
 // mission are untouched, "Update" replaces them in place.
 import { create } from "zustand";
 import type { MissionItem } from "./core";
-import { CMD, isNavWithPosition, isRoutePoint, renumber } from "./mission";
+import { CMD, isNavWithPosition, isRoutePoint, renumber, spliceRows } from "./mission";
 import { definePrefs } from "./prefs";
 import { live, useApp } from "./store";
 import { useGeo } from "./geofence";
@@ -289,10 +289,10 @@ export function placeSurvey(
   if (tk >= 0) {
     const row = items[tk];
     items = items.filter((_, i) => i !== tk);
-    const next = renumber([before[0], row, ...before.slice(1), ...items, ...after]);
+    const next = spliceRows(spliceRows(base, at, remove, items), 1, 0, [row]);
     return { mission: next, block: { start: at + 1, rows: JSON.stringify(next.slice(at + 1, at + 1 + items.length).map(strip)) }, plan: whole, from, home, datum, follow, problem, sortie: k };
   }
-  const next = renumber([...before, ...items, ...after]);
+  const next = spliceRows(base, at, remove, items);
   return { mission: next, block: { start: at, rows: JSON.stringify(next.slice(at, at + items.length).map(strip)) }, plan: whole, from, home, datum, follow, problem, sortie: k };
 }
 
