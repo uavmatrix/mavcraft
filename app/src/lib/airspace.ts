@@ -103,6 +103,11 @@ export function shown(a: Airspace, p: AirspacePrefs): boolean {
   return !p.maxFloorM || a.lower.m <= p.maxFloorM;
 }
 
+/** Whether two answers for the same id are the same area, drawn the same way. */
+export function sameAirspace(a: Airspace, b: Airspace): boolean {
+  return a === b || JSON.stringify(a) === JSON.stringify(b);
+}
+
 /** "R · EN R102 OSLO" style title. */
 export function airspaceTitle(a: Airspace): string {
   const k = a.class && a.kind === "OTHER" ? `Class ${a.class}` : a.class ? `${a.kind} ${a.class}` : a.kind;
