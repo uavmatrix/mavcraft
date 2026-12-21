@@ -7,6 +7,7 @@ import { px4ModeSlot, px4SlotModes, usePx4Meta } from "../../../lib/px4";
 import { ParamSelect, SectionTitle } from "../../../components/ParamControls";
 import { Lead, useLiveFrame } from "../common";
 import { MetaParam, useChannelOptions, usePx4MetaLoaded } from "./MetaParam";
+import { isolate } from "../../../lib/bidi";
 
 export function Px4ModesPage() {
   const { t } = useTranslation();
@@ -36,7 +37,7 @@ export function Px4ModesPage() {
     slots.current.forEach((el, i) => {
       if (el) el.dataset.on = String(i + 1 === active);
     });
-    if (pwmEl.current) pwmEl.current.textContent = pwm ? `${pwm} µs` : "–";
+    if (pwmEl.current) pwmEl.current.textContent = pwm ? isolate(`${pwm} µs`) : "–";
   });
 
   return (

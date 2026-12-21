@@ -5,6 +5,7 @@ import { create } from "zustand";
 import i18n from "../i18n";
 import { core, type HighLatencyLink } from "./core";
 import { useApp } from "./store";
+import { isolate } from "./bidi";
 
 export function isHighLatency(url: string): boolean {
   return (useApp.getState().settings.highLatencyLinks ?? []).includes(url);
@@ -26,9 +27,9 @@ export function hlLinkFor(links: HighLatencyLink[], url: string): HighLatencyLin
 
 /** "812 B", "3.4 kB", "1.2 MB". */
 export function formatBytes(n: number): string {
-  if (n < 1000) return `${n} B`;
-  if (n < 1_000_000) return `${(n / 1000).toFixed(n < 10_000 ? 1 : 0)} kB`;
-  return `${(n / 1_000_000).toFixed(1)} MB`;
+  if (n < 1000) return isolate(`${n} B`);
+  if (n < 1_000_000) return isolate(`${(n / 1000).toFixed(n < 10_000 ? 1 : 0)} kB`);
+  return isolate(`${(n / 1_000_000).toFixed(1)} MB`);
 }
 
 /** Bytes both ways on a link. */

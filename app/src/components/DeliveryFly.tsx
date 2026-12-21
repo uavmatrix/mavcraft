@@ -14,6 +14,7 @@ import { abortDrop, deliveryTarget, gripperCmd, hasGripper, hasWinch, outputActi
 import { guard } from "../lib/safety";
 import { holdVehicle, releaseVehicle, stopThenRelease, useHold } from "../lib/setupVehicle";
 import type { StripCtx } from "./FlightStrip";
+import { isolate } from "../lib/bidi";
 
 const HOLD_MS = 900;
 
@@ -203,9 +204,9 @@ export function DeliveryFlyPanel({ ctx, close }: { ctx: StripCtx; close: () => v
           </div>
           <div className="grid grid-cols-2 gap-x-3 rounded-md bg-bg/60 border border-line px-2 py-1 num" data-winch-status>
             <span className="text-dim">{t("delivery.fly.line")}</span>
-            <b className="text-end">{w ? `${w.line_m.toFixed(1)} m` : t("delivery.fly.noReport")}</b>
+            <b className="text-end">{w ? isolate(`${w.line_m.toFixed(1)} m`) : t("delivery.fly.noReport")}</b>
             <span className="text-dim">{t("delivery.fly.speed")}</span>
-            <b className="text-end">{w ? `${w.speed >= 0 ? "" : "−"}${Math.abs(w.speed).toFixed(2)} m/s` : "–"}</b>
+            <b className="text-end">{w ? isolate(`${w.speed >= 0 ? "" : "−"}${Math.abs(w.speed).toFixed(2)} m/s`) : "–"}</b>
           </div>
           <div className="grid grid-cols-3 gap-1.5">
             <LowerButton sysid={sysid} rate={rate} label={t("delivery.fly.lower")} />

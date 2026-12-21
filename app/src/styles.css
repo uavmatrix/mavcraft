@@ -111,9 +111,23 @@ body {
   overflow: hidden;
 }
 input, select, textarea { user-select: text; }
+
+/* Right-to-left languages (Arabic, Hebrew): numbers, units and keys still read left to right.
+   `plaintext` takes the direction from the text itself, so "+86 m" keeps its sign in front and a value
+   with Arabic words in it still reads from the right. It would also move the text to the left edge: match-parent keeps it where it was. */
+[dir="rtl"] :is(canvas, svg, .kbd) { direction: ltr; }
+[dir="rtl"] :is(.num, .tabular-nums):not([dir="ltr"] *) { unicode-bidi: plaintext; }
+@layer base {
+  [dir="rtl"] :is(.num, .tabular-nums):not([dir="ltr"] *) { text-align: -webkit-match-parent; text-align: match-parent; }
+  [dir="rtl"] input:is([type="number"], .num) { direction: ltr; text-align: right; }
+}
+[dir="rtl"] :is(.num, .tabular-nums):not([dir="ltr"] *).text-start { text-align: right; }
+[dir="rtl"] :is(.num, .tabular-nums):not([dir="ltr"] *).text-end { text-align: left; }
+/* Back, next and "opens to the side" point the other way. Not in maps and other parts kept left to right. */
+[dir="rtl"] :is(.lucide-chevron-left, .lucide-chevron-right, .lucide-arrow-left, .lucide-arrow-right):not([dir="ltr"] *) { scale: -1 1; }
+[dir="rtl"] .lucide-chevron-right.rotate-90:not([dir="ltr"] *) { rotate: -90deg; }
+
 .num { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
-/* In Arabic and Hebrew a value keeps its number before its unit ("182 m", not "m 182"): each reads in the direction of its own letters. */
-[dir="rtl"] :is(span, b).num { unicode-bidi: plaintext; }
 
 /* Gadget Appearance > Text. Panels tag their text with data-gl; the gadget box
    (lib/gadgetLook.ts boxStyle/boxAttrs) sets the variables, only when changed.

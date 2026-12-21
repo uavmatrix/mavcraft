@@ -10,6 +10,7 @@ import { MESSAGE_DEFAULTS, setMuted, useMessagePrefs, type PopupFrom, type TextS
 import { useApp } from "../../lib/store";
 import { vehicleName } from "../../lib/fleet";
 import { leftText, unsilence, unsilenceAll, useSilences } from "../../lib/silence";
+import { isolate } from "../../lib/bidi";
 
 const POSITIONS: ToastPos[] = ["top-left", "top", "top-right", "bottom-left", "bottom", "bottom-right"];
 const SIZES: TextSize[] = ["s", "m", "l", "xl"];
@@ -33,7 +34,7 @@ function durationSelect(value: number, set: (v: number) => void, never: string) 
     <select className="input w-36" value={value} onChange={(e) => set(Number(e.target.value))}>
       {DURATIONS.map((d) => (
         <option key={d} value={d}>
-          {d === 0 ? never : `${d} s`}
+          {d === 0 ? never : isolate(`${d} s`)}
         </option>
       ))}
     </select>
@@ -91,7 +92,7 @@ export function MessagesSection() {
           <select className="input w-36" value={p.groupWindowSec} onChange={(e) => p.set({ groupWindowSec: Number(e.target.value) })}>
             {[30, 60, 120, 300, 900, 3600].map((s) => (
               <option key={s} value={s}>
-                {s < 60 ? `${s} s` : `${s / 60} min`}
+                {s < 60 ? isolate(`${s} s`) : isolate(`${s / 60} min`)}
               </option>
             ))}
           </select>

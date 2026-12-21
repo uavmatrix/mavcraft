@@ -8,6 +8,7 @@ import { core, inTauri, type CameraSetting, type CameraSettingsView, type Camera
 import { errorText } from "./actions";
 import { guard } from "./safety";
 import { useApp } from "./store";
+import { isolate } from "./bidi";
 
 /** How often the open settings refresh. */
 export const SETTINGS_POLL_MS = 600;
@@ -87,9 +88,9 @@ export function showValue(s: CameraSetting, v: CameraValue | null = s.value): st
 /** MiB as "512 MB", "12.4 GB" or "1.9 TB". */
 export function fmtSize(mib: number): string {
   if (!Number.isFinite(mib) || mib < 0) return "—";
-  if (mib < 1024) return `${Math.round(mib)} MB`;
+  if (mib < 1024) return isolate(`${Math.round(mib)} MB`);
   const gib = mib / 1024;
-  if (gib < 1024) return `${gib < 100 ? gib.toFixed(1) : Math.round(gib)} GB`;
+  if (gib < 1024) return isolate(`${gib < 100 ? gib.toFixed(1) : Math.round(gib)} GB`);
   return `${(gib / 1024).toFixed(1)} TB`;
 }
 

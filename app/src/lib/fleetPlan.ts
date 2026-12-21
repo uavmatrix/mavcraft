@@ -4,6 +4,7 @@ import type { FleetAction, FleetVehicle } from "./core";
 import { speedTakesEffect, validSpeed } from "./speed";
 import { fmtUnit } from "./units";
 import { waitsForArming, type ArmIntent } from "./armIntent";
+import { isolate } from "./bidi";
 
 export type ActionKind = FleetAction["kind"];
 
@@ -150,7 +151,7 @@ export const MOVES: ActionKind[] = ["arm", "disarm", "takeoff", "flyMission", "m
 const m = (key: string, vars?: Msg["vars"]): Msg => ({ key, vars });
 
 export function fmtDist(d: number) {
-  return d >= 1000 ? `${(d / 1000).toFixed(1)} km` : `${Math.round(d)} m`;
+  return d >= 1000 ? isolate(`${(d / 1000).toFixed(1)} km`) : isolate(`${Math.round(d)} m`);
 }
 
 export function haversine(a: [number, number], b: [number, number]) {

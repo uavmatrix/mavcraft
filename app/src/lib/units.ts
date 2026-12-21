@@ -1,5 +1,6 @@
 // Display units. Everything inside the app stays SI (metres, m/s); values are
 // converted only where they are shown or typed.
+import { isolate } from "./bidi";
 import { definePrefs } from "./prefs";
 
 export type DistUnit = "m" | "ft";
@@ -56,7 +57,7 @@ export function prefs(): UnitPrefs {
 
 /** The unit a dimension is shown in now. */
 export function unitOf(dim: Dim, u: UnitPrefs = prefs()): string {
-  return dim === "temp" ? (u.temp === "F" ? "°F" : "°C") : u[dim];
+  return dim === "temp" ? isolate(u.temp === "F" ? "°F" : "°C") : u[dim];
 }
 
 /** SI value to the display unit of `dim`. */
@@ -93,7 +94,7 @@ export function fmtNum(dim: Dim, v: number, decimals = 1, u: UnitPrefs = prefs()
 
 /** "12.3 m/s". */
 export function fmtUnit(dim: Dim, v: number, decimals = 1, u: UnitPrefs = prefs()): string {
-  return `${fmtNum(dim, v, decimals, u)} ${unitOf(dim, u)}`;
+  return isolate(`${fmtNum(dim, v, decimals, u)} ${unitOf(dim, u)}`);
 }
 
 /**
@@ -104,7 +105,7 @@ export function fmtAlt(m: number, u: UnitPrefs = prefs()): string {
   if (!isFinite(m)) return "—";
   const v = toDisplay("alt", m, u);
   const s = Math.abs(v) >= 10 ? fixed(v, 0) : fixed(v, 1).replace(/\.0$/, "");
-  return `${s} ${unitOf("alt", u)}`;
+  return isolate(`${s} ${unitOf("alt", u)}`);
 }
 
 /** A horizontal distance with a sensible larger unit past 1 km or 1 mile. */
@@ -112,10 +113,10 @@ export function fmtDist(m: number, u: UnitPrefs = prefs()): string {
   if (!isFinite(m)) return "—";
   if (u.dist === "ft") {
     const ft = m / FT;
-    return Math.abs(ft) >= 5280 ? `${(m / 1609.344).toFixed(2)} mi` : `${fixed(ft, 0)} ft`;
+    return isolate(Math.abs(ft) >= 5280 ? `${(m / 1609.344).toFixed(2)} mi` : `${fixed(ft, 0)} ft`);
   }
   // A cross-track error is below zero on one side of the line.
-  return Math.abs(m) >= 1000 ? `${(m / 1000).toFixed(2)} km` : `${fixed(m, 0)} m`;
+  return isolate(Math.abs(m) >= 1000 ? `${(m / 1000).toFixed(2)} km` : `${fixed(m, 0)} m`);
 }
 
 /** Which preset the prefs match, if any. */

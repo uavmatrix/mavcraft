@@ -25,6 +25,7 @@ import {
   type StatsSample,
   type StreamStats,
 } from "../lib/videoStats";
+import { isolate } from "../lib/bidi";
 
 /** Health dot colours; fixed, because the overlay always sits on video. */
 const DOT: Record<Health, string> = {
@@ -165,16 +166,16 @@ function Card({ url, stats, grade, onClose }: { url: string; stats: StreamStats;
         "–"
       ) : (
         <Warn on={loss > 0.5} bad={loss > 3}>
-          {`${loss.toFixed(loss < 10 ? 2 : 1)} %`}
+          {isolate(`${loss.toFixed(loss < 10 ? 2 : 1)} %`)}
           <span className="text-white/45">{` · ${t("video.stats.lostTotal", { count: stats.lostTotal })}`}</span>
         </Warn>
       ),
       t("video.stats.lossHelp"),
     ],
-    [t("video.stats.jitter"), jitter === null ? "–" : <Warn on={jitter > 30}>{`${jitter.toFixed(1)} ms`}</Warn>, t("video.stats.jitterHelp")],
+    [t("video.stats.jitter"), jitter === null ? "–" : <Warn on={jitter > 30}>{isolate(`${jitter.toFixed(1)} ms`)}</Warn>, t("video.stats.jitterHelp")],
     [
       t("video.stats.decode"),
-      decode === null ? "–" : <Warn on={decode > 50}>{`${decode.toFixed(1)} ms`}<span className="text-white/45">{` · ${t("video.stats.max", { v: decodeMax.toFixed(0) })}`}</span></Warn>,
+      decode === null ? "–" : <Warn on={decode > 50}>{isolate(`${decode.toFixed(1)} ms`)}<span className="text-white/45">{` · ${t("video.stats.max", { v: decodeMax.toFixed(0) })}`}</span></Warn>,
       t("video.stats.decodeHelp"),
     ],
     [

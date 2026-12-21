@@ -72,6 +72,7 @@ import { formationOf, formationWingmen, openFormation, useFormation } from "../l
 import { firmwareKey } from "../lib/acfly";
 import { linkLabel } from "../lib/linkLabel";
 import { modeLabelOf } from "../lib/modeLabel";
+import { isolate } from "../lib/bidi";
 
 /** Translate a plan message; mode names in it are shown by their labels. */
 export function useMsg() {
@@ -735,7 +736,7 @@ function PreviewDialog({ action, targets, opts }: { action: ActionKind; targets:
 function rowState(v: { sysid: number; armed: boolean; airborne: boolean; mode: string; alt_rel: number } | undefined, t: TFunction) {
   if (!v) return "";
   const m = modeLabelOf(v.mode, v.sysid);
-  if (v.airborne) return `${m} · ${v.alt_rel.toFixed(0)} m`;
+  if (v.airborne) return `${m} · ${isolate(`${v.alt_rel.toFixed(0)} m`)}`;
   return `${m} · ${t(v.armed ? "fleet.armedShort" : "fleet.disarmedShort")}`;
 }
 

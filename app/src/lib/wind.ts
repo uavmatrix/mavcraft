@@ -2,6 +2,7 @@
 // and the map show it. Telemetry carries the direction the wind blows from,
 // like a weather report; the arrows point where it blows to.
 import { toDisplay, unitOf, type UnitPrefs, prefs } from "./units";
+import { isolate } from "./bidi";
 
 /** Below this the direction is noise: the arrow is hidden and "calm" is shown. */
 export const CALM_MS = 0.3;
@@ -40,7 +41,7 @@ export function fmtWindSpeed(ms: number, u: UnitPrefs = prefs()): string {
 
 /** "270°", the direction it comes from, three digits like a METAR. */
 export function fmtWindFrom(from: number): string {
-  return `${String(Math.round(from) % 360).padStart(3, "0")}°`;
+  return isolate(`${String(Math.round(from) % 360).padStart(3, "0")}°`);
 }
 
 export interface Box {

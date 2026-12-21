@@ -21,6 +21,7 @@ import {
   type BoardPictureOpts,
   type Dir,
 } from "../lib/boardOrientation";
+import { isolate } from "../lib/bidi";
 
 type VehicleShape = NonNullable<BoardPictureOpts["vehicle"]>;
 
@@ -215,7 +216,7 @@ export function AcflyDirPicker({ name, label, live = false, defaultOpen = true }
           <div className="text-sm" title={name}>
             {label}
           </div>
-          <div className="text-[12px] font-semibold">{`${Math.round(value)}°`}</div>
+          <div className="text-[12px] font-semibold">{isolate(`${Math.round(value)}°`)}</div>
           <div className="text-[11px] text-muted">{t("setup.boardOrient.arrowOnly", { arrow: dirWord(value) })}</div>
         </div>
         <button className="btn" onClick={() => setOpen(!open)} aria-expanded={open}>
@@ -237,7 +238,7 @@ export function AcflyDirPicker({ name, label, live = false, defaultOpen = true }
                 <span className="flex justify-center">
                   <Picture opts={{ rotation: { yawDeg: -d }, size: 72, vehicle: shape, accent: "var(--primary)" }} />
                 </span>
-                <span className="block text-[11px] font-semibold">{`${d}°`}</span>
+                <span className="block text-[11px] font-semibold">{isolate(`${d}°`)}</span>
                 <span className="block text-[10px] text-muted">{t("setup.boardOrient.arrowOnly", { arrow: dirWord(d) })}</span>
               </button>
             ))}

@@ -12,6 +12,7 @@ import { dropLinksForReplay, keepLinksForReplay, reopenAfterReplay, useSavedFlee
 import { live, useApp } from "./store";
 import type { TrailPoint } from "./trailLine";
 import { refreshLibrary } from "./logLibrary";
+import { isolate } from "./bidi";
 import { locale } from "./locale";
 
 export type OpKind =
@@ -463,9 +464,9 @@ export function fmtDate(us: number): string {
 }
 
 export function fmtSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+  if (bytes < 1024) return isolate(`${bytes} B`);
+  if (bytes < 1024 * 1024) return isolate(`${(bytes / 1024).toFixed(0)} KB`);
+  return isolate(`${(bytes / 1024 / 1024).toFixed(1)} MB`);
 }
 
 const num = (v: number | null) => (v === null ? "—" : Number.isInteger(v) ? String(v) : v.toPrecision(6).replace(/\.?0+$/, ""));

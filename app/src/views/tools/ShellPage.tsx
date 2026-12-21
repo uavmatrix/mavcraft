@@ -24,6 +24,7 @@ import {
 import { useApp, useVehicle } from "../../lib/store";
 import { Header, NeedVehicle, useHasVehicle } from "./common";
 import { TcpBridgeBar } from "./TcpBridgeBar";
+import { isolate } from "../../lib/bidi";
 
 const COLOUR_CLASS: Record<string, string> = {
   bad: "text-bad",
@@ -404,5 +405,5 @@ export function ShellPage() {
 }
 
 function fmtK(n: number) {
-  return n < 1024 ? `${n} B` : `${(n / 1024).toFixed(1)} kB`;
+  return n < 1024 ? isolate(`${n} B`) : isolate(`${(n / 1024).toFixed(1)} kB`);
 }

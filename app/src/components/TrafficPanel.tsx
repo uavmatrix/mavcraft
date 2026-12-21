@@ -8,6 +8,7 @@ import { useRef } from "react";
 import { live, useApp } from "../lib/store";
 import { useBlocker } from "../lib/placement";
 import { DROP_MS, NET_PROVIDERS, THREAT_COLOR, activeNetProvider, altColor, emitterKey, fmtRelAlt, targetName, trails } from "../lib/traffic";
+import { isolate } from "../lib/bidi";
 import { locale } from "../lib/locale";
 
 const KT = 0.514444;
@@ -104,16 +105,16 @@ export function TrafficPanel() {
         </div>
       )}
       <div className={`grid grid-cols-2 divide-x divide-line/60 ${lost ? "opacity-50" : ""}`}>
-        <Stat label={t("adsb.tip.alt")} value={a.alt === null ? "—" : `${Math.round(a.alt)} m`} sub={a.alt === null ? undefined : `${Math.round(a.alt / FT).toLocaleString(locale())} ft`} />
+        <Stat label={t("adsb.tip.alt")} value={a.alt === null ? "—" : isolate(`${Math.round(a.alt)} m`)} sub={a.alt === null ? undefined : `${Math.round(a.alt / FT).toLocaleString(locale())} ft`} />
         <Stat label={t("adsb.tip.dalt")} value={fmtRelAlt(a.dalt)} />
       </div>
       <div className={`grid grid-cols-2 divide-x divide-line/60 border-t border-line/60 ${lost ? "opacity-50" : ""}`}>
-        <Stat label={t("adsb.tip.speed")} value={a.speed === null ? "—" : `${Math.round(a.speed / KT)} kt`} sub={a.speed === null ? undefined : `${Math.round(a.speed)} m/s`} />
-        <Stat label={t("adsb.tip.track")} value={a.track === null ? "—" : `${Math.round(a.track)}°`} />
+        <Stat label={t("adsb.tip.speed")} value={a.speed === null ? "—" : `${Math.round(a.speed / KT)} kt`} sub={a.speed === null ? undefined : isolate(`${Math.round(a.speed)} m/s`)} />
+        <Stat label={t("adsb.tip.track")} value={a.track === null ? "—" : isolate(`${Math.round(a.track)}°`)} />
       </div>
       <div className={`grid grid-cols-2 divide-x divide-line/60 border-t border-line/60 ${lost ? "opacity-50" : ""}`}>
-        <Stat label={t("adsb.tip.climb")} value={a.climb === null ? "—" : `${signedFixed(a.climb, 1)} m/s`} />
-        <Stat label={t("adsb.tip.dist")} value={a.dist === null ? "—" : fmtDistance(a.dist)} sub={a.bearing === null ? undefined : `${Math.round(a.bearing)}°`} />
+        <Stat label={t("adsb.tip.climb")} value={a.climb === null ? "—" : isolate(`${signedFixed(a.climb, 1)} m/s`)} />
+        <Stat label={t("adsb.tip.dist")} value={a.dist === null ? "—" : fmtDistance(a.dist)} sub={a.bearing === null ? undefined : isolate(`${Math.round(a.bearing)}°`)} />
       </div>
       <div className="border-t border-line/60 pt-1.5">
         <Profile icao={a.icao} />

@@ -40,6 +40,7 @@ import { FLEET_PAGE, openPageWindow } from "../lib/pageWindows";
 import { isMobile } from "../lib/platform";
 import { setMinimized } from "../lib/video";
 import { modeLabelOf } from "../lib/modeLabel";
+import { isolate } from "../lib/bidi";
 
 export function HealthDot({ v, size = 7 }: { v: Pick<FleetVehicle, "health" | "age_ms">; size?: number }) {
   const { t } = useTranslation();
@@ -259,7 +260,7 @@ const VehicleRow = memo(function VehicleRow({ v, name, color, selected, switchin
         </div>
         <div className="text-[10.5px] text-dim num truncate">
           {modeLabelOf(v.mode, v.sysid)}
-          {v.airborne && ` · ${v.alt_rel.toFixed(0)} m`}
+          {v.airborne && ` · ${isolate(`${v.alt_rel.toFixed(0)} m`)}`}
           {fromYou ? ` · ${fromYou}` : v.has_home && v.dist_to_home > 5 && ` · ${fmtShort(v.dist_to_home)}`}
           {lost && ` · ${t("fleet.lostFor", { s: Math.round(v.age_ms / 1000) })}`}
           {!lost && v.warning && <span className="text-warn"> · {v.warning}</span>}
@@ -273,13 +274,13 @@ const VehicleRow = memo(function VehicleRow({ v, name, color, selected, switchin
 }, sameRow);
 
 function fmtShort(d: number) {
-  return d >= 1000 ? `${(d / 1000).toFixed(1)} km` : `${Math.round(d)} m`;
+  return d >= 1000 ? isolate(`${(d / 1000).toFixed(1)} km`) : isolate(`${Math.round(d)} m`);
 }
 
 function Battery({ pct, volts }: { pct: number; volts: number }) {
   if (pct < 0) return <span className="num text-[10.5px] text-dim w-[34px] text-end">{volts.toFixed(1)}V</span>;
   const tone = pct < 20 ? "text-bad" : pct < 35 ? "text-warn" : "text-muted";
-  return <span className={`num text-[10.5px] w-[34px] text-end ${tone}`} title={`${volts.toFixed(1)} V`}>{pct}%</span>;
+  return <span className={`num text-[10.5px] w-[34px] text-end ${tone}`} title={isolate(`${volts.toFixed(1)} V`)}>{pct}%</span>;
 }
 
 // ---------------------------------------------------------------- new vehicles
