@@ -6,12 +6,13 @@
 import { useEffect } from "react";
 import { core, videoStart } from "../lib/core";
 import { isSharing, useShare, useSharePrefs } from "../lib/share";
-import { keepStream, keptStreams, type KeepIo } from "../lib/shareKeep";
+import { keepable, keepStream, keptStreams, type KeepIo } from "../lib/shareKeep";
 import { wantVideo } from "../lib/shareVideo";
 import { useApp } from "../lib/store";
 import { useGoLive } from "../lib/goLive";
 import { createVideoSink, hasWebCodecs } from "../lib/videoSink";
-import { coreStreamLimit } from "../lib/video";
+import { coreStreamLimit, DEMO_CAMERA, mainPanelOut } from "../lib/video";
+import { VideoView } from "./VideoView";
 import { isPhone } from "../lib/platform";
 
 const io: KeepIo = {
@@ -34,10 +35,21 @@ export function ShareVideoKeeper() {
     const kept = keptStreams(s.settings, s.detached, { mapDetached: s.mapDetached, phone: isPhone });
     return (want ? kept : kept.filter((u) => u === s.settings.videoUrl)).join("\n");
   });
-  if (!urls || !hasWebCodecs) return null;
+  // A USB camera or the demo's has no encoded stream to decode: its view itself goes on, unseen.
+  const view = useApp((s) => {
+    if (!live) return "";
+    const url = s.settings.videoAutoStart && s.settings.videoUrl && !s.detached.includes(s.settings.videoUrl) ? s.settings.videoUrl : s.demo && !mainPanelOut(s) ? DEMO_CAMERA : "";
+    return url && !keepable(url) && !/^https?:/i.test(url) ? url : "";
+  });
+  if (!(urls && hasWebCodecs) && !view) return null;
   return (
     <>
-      {urls.split("\n").map((url) => (
+      {view && (
+        <div className="fixed top-0 start-0 w-[640px] h-[360px] opacity-0 pointer-events-none -z-10" aria-hidden inert data-testid="kept-view">
+          <VideoView url={view} hud="off" compact />
+        </div>
+      )}
+      {hasWebCodecs && urls && urls.split("\n").map((url) => (
         <KeptStream key={url} url={url} />
       ))}
     </>

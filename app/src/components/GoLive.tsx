@@ -16,6 +16,8 @@ import {
   problemText,
   readSrt,
   saveLiveSecret,
+  saveServer,
+  splitRtmp,
   startGoLive,
   stopGoLive,
   useGoLive,
@@ -85,12 +87,17 @@ function SecretRow({ id, label, help, disabled, version }: { id: LiveSecret; lab
   );
 }
 
-/** Text that is saved on Enter or when the field is left. */
-function TextField({ value, commit, ok, label, placeholder, disabled }: { value: string; commit: (v: string) => void; ok: (v: string) => boolean; label: string; placeholder: string; disabled: boolean }) {
+/** Text that is saved on Enter or when the field is left. `tidy` gives the part
+ * that stays in the field: a pasted address can have a key in it. */
+function TextField({ value, commit, tidy, ok, label, placeholder, disabled }: { value: string; commit: (v: string) => void; tidy: (v: string) => string; ok: (v: string) => boolean; label: string; placeholder: string; disabled: boolean }) {
   const [text, setText] = useState(value);
   useEffect(() => setText(value), [value]);
-  const bad = !!text.trim() && !ok(text);
-  const done = () => text.trim() !== value && commit(text.trim());
+  const bad = !!text.trim() && !ok(tidy(text));
+  const done = () => {
+    if (text.trim() === value) return;
+    commit(text.trim());
+    setText(tidy(text));
+  };
   return (
     <input
       className={`input w-[11.5rem] num ${bad ? "border-[#ef4444]" : ""}`}
@@ -118,17 +125,10 @@ export function GoLiveSection() {
   // Bumped when something else than the field itself saved a secret.
   const [version, setVersion] = useState(0);
   const encodes = p.content !== "video";
-  const setSrt = async (text: string) => {
-    const s = readSrt(text);
-    p.set({ srtHost: s.host, ...(s.latencyMs ? { srtLatencyMs: Math.min(8000, Math.max(20, s.latencyMs)) } : {}) });
-    if (s.streamId) await saveLiveSecret("srt.streamId", s.streamId);
-    if (s.passphrase) await saveLiveSecret("srt.passphrase", s.passphrase);
-    if (s.streamId || s.passphrase) setVersion((v) => v + 1);
-  };
-  useEffect(() => {
-    // Starting can move the key out of a pasted address.
-    if (rt.starting) return () => setVersion((v) => v + 1);
-  }, [rt.starting]);
+  const setServer = (service: "rtmp" | "srt") => (text: string) =>
+    void saveServer(service, text)
+      .then((secrets) => secrets && setVersion((v) => v + 1))
+      .catch((e) => useApp.getState().toast("error", errorText(e)));
   return (
     <Fold id="goLive" title={t("goLive.title")} testId="go-live" summary={rt.running ? t(`goLive.state.${rt.status?.state === "failed" ? "retrying" : (rt.status?.state ?? "connecting")}`) : t(`goLive.services.${p.service}`)}>
       <p className="px-3 pb-1 text-[10.5px] text-dim">{t("goLive.intro")}</p>
@@ -145,14 +145,14 @@ export function GoLiveSection() {
       )}
       {p.service === "rtmp" && (
         <Row label={t("goLive.server")}>
-          <TextField value={p.rtmpUrl} commit={(rtmpUrl) => p.set({ rtmpUrl })} ok={validRtmpUrl} label={t("goLive.server")} placeholder="rtmps://live.example.com/app" disabled={busy} />
+          <TextField value={p.rtmpUrl} commit={setServer("rtmp")} tidy={(v) => splitRtmp(v)?.url ?? v.trim()} ok={validRtmpUrl} label={t("goLive.server")} placeholder="rtmps://live.example.com/app" disabled={busy} />
         </Row>
       )}
       {p.service !== "srt" && <SecretRow key={p.service} id={`${p.service}.key`} label={t("goLive.key")} disabled={busy} version={version} />}
       {p.service === "srt" && (
         <>
           <Row label={t("goLive.server")}>
-            <TextField value={p.srtHost} commit={(v) => void setSrt(v)} ok={(v) => validSrtHost(readSrt(v).host)} label={t("goLive.server")} placeholder="203.0.113.5:9000" disabled={busy} />
+            <TextField value={p.srtHost} commit={setServer("srt")} tidy={(v) => readSrt(v).host} ok={validSrtHost} label={t("goLive.server")} placeholder="203.0.113.5:9000" disabled={busy} />
           </Row>
           <SecretRow id="srt.streamId" label={t("goLive.streamId")} disabled={busy} version={version} />
           <SecretRow id="srt.passphrase" label={t("goLive.passphrase")} help={t("goLive.passphraseHelp")} disabled={busy} version={version} />

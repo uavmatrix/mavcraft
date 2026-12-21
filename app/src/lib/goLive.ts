@@ -9,7 +9,7 @@ import i18n from "../i18n";
 import { invoke } from "./vehicleInvoke";
 import { definePrefs } from "./prefs";
 import { useApp } from "./store";
-import { outputSize, picture, pickEncoder, runEncoder, sourceSize, videoViewUrls, type HudOutContent } from "./hudOutput";
+import { outputSize, picture, pickEncoder, runEncoder, sourceSize, type HudOutContent } from "./hudOutput";
 import { canRecord } from "./video";
 
 export type LiveService = "youtube" | "rtmp" | "srt";
@@ -110,12 +110,14 @@ export function validSrtHost(s: string): boolean {
   return !!m && +m[2] > 0 && +m[2] < 65536;
 }
 
+/** Without a query: that is part of the key, and has no place in the settings. */
 export function validRtmpUrl(s: string): boolean {
-  return /^rtmps?:\/\/(\[[0-9a-fA-F:]+\]|[^\s:/?@]+)(:\d{1,5})?(\/\S*)?$/i.test(s.trim());
+  return /^rtmps?:\/\/(\[[0-9a-fA-F:]+\]|[^\s:/?@]+)(:\d{1,5})?(\/[^\s?]*)?$/i.test(s.trim());
 }
 
-/** The key at the end of a whole RTMP address (rtmp://host/app/key), for when
- * the key field is empty; null when there is none to take. */
+/** The key at the end of a whole RTMP address (rtmp://host/app/key); null when
+ * there is none to take. An app name with a slash in it ends in one too
+ * (rtmp://host/app/room/). */
 export function splitRtmp(url: string): { url: string; key: string } | null {
   const m = /^(rtmps?:\/\/[^/\s]+\/[^?\s]*[^/?\s])\/([^/?\s]+(?:\?\S*)?)$/i.exec(url.trim());
   return m ? { url: m[1], key: m[2] } : null;
@@ -149,14 +151,34 @@ export function problemText(e: LiveProblem): string {
 // ---------------------------------------------------------------- secrets
 
 /** Saves under way: starting waits for them, because pressing Go live is what
- * takes the focus out of the key field and saves it. */
+ * takes the focus out of a field and saves it. */
 const saving = new Set<Promise<unknown>>();
-
-export function saveLiveSecret(id: LiveSecret, value: string): Promise<"keychain" | "session"> {
-  const p = invoke<"keychain" | "session">("live_secret_set", { id, value });
+function whileSaving<T>(p: Promise<T>): Promise<T> {
   saving.add(p);
   void p.catch(() => {}).finally(() => saving.delete(p));
   return p;
+}
+
+export const saveLiveSecret = (id: LiveSecret, value: string) => whileSaving(invoke<"keychain" | "session">("live_secret_set", { id, value }));
+
+/** Save the server field. Keys and passphrases in a pasted address go to the
+ * keychain first, so they never reach the saved settings. True when it had any. */
+export function saveServer(service: "rtmp" | "srt", text: string): Promise<boolean> {
+  const p = useGoLivePrefs.getState();
+  const save = async () => {
+    if (service === "rtmp") {
+      const whole = splitRtmp(text);
+      if (whole) await saveLiveSecret("rtmp.key", whole.key);
+      p.set({ rtmpUrl: whole?.url ?? text.trim() });
+      return !!whole;
+    }
+    const s = readSrt(text);
+    if (s.streamId) await saveLiveSecret("srt.streamId", s.streamId);
+    if (s.passphrase) await saveLiveSecret("srt.passphrase", s.passphrase);
+    p.set({ srtHost: s.host, ...(s.latencyMs ? { srtLatencyMs: Math.min(8000, Math.max(20, s.latencyMs)) } : {}) });
+    return !!(s.streamId || s.passphrase);
+  };
+  return whileSaving(save());
 }
 
 export const hasLiveSecret = (id: LiveSecret) => invoke<"keychain" | "session" | null>("live_secret_has", { id });
@@ -168,6 +190,14 @@ let timer: ReturnType<typeof setInterval> | null = null;
 let skipped = 0;
 /** Bumped by every start and stop, so a slow start can tell it was cancelled. */
 let session = 0;
+/** Starts and stops reach the core one at a time and in order, so a cancelled
+ * start can't replace or end the one after it. */
+let queue: Promise<unknown> = Promise.resolve();
+const inTurn = <T>(f: () => Promise<T>): Promise<T> => {
+  const p = queue.then(f);
+  queue = p.catch(() => {});
+  return p;
+};
 
 function fail(msg: string) {
   useGoLive.setState({ ...IDLE, error: msg });
@@ -187,17 +217,13 @@ export async function startGoLive() {
   const mine = ++session;
   useGoLive.setState({ ...IDLE, starting: true });
   try {
-    await Promise.allSettled([...saving]);
-    let p = useGoLivePrefs.getState();
+    while (saving.size) await Promise.allSettled([...saving]);
+    const p = useGoLivePrefs.getState();
     if (p.service === "rtmp" && !validRtmpUrl(p.rtmpUrl)) return fail(i18n.t("goLive.badRtmp"));
     if (p.service === "srt" && !validSrtHost(p.srtHost)) return fail(i18n.t("goLive.badSrt"));
     if (p.service !== "srt" && !(await hasLiveSecret(`${p.service}.key`))) {
-      // The whole address in one box: its last part is the key.
-      const whole = p.service === "rtmp" ? splitRtmp(p.rtmpUrl) : null;
-      if (!whole) return fail(problemText({ code: "noKey", detail: null }));
-      await saveLiveSecret("rtmp.key", whole.key);
-      p.set({ rtmpUrl: whole.url });
-      p = useGoLivePrefs.getState();
+      if (mine !== session) return;
+      return fail(problemText({ code: "noKey", detail: null }));
     }
     let tap: string | null = null;
     if (p.content === "video") {
@@ -206,19 +232,22 @@ export async function startGoLive() {
     }
     if (mine !== session) return;
     let encoder: Runtime["encoder"] = null;
+    const start = (opts: ReturnType<typeof liveOptions>) => inTurn(async () => void (mine === session && (await invoke("live_start", { opts }))));
     if (tap) {
-      await invoke("live_start", { opts: liveOptions(p, tap) });
+      await start(liveOptions(p, tap));
     } else {
       const pic = picture();
       const [sw, sh] = pic ? sourceSize(pic) : [0, 0];
       const { w, h } = outputSize(p.content === "hud" ? 0 : sw, sh, p.size);
       const enc = await pickEncoder(w, h, p.fps, p.kbps);
+      if (mine !== session) return;
       if (!enc) return fail(i18n.t("hudOut.noEncoder"));
       encoder = enc.hardware ? "hardware" : "software";
-      await invoke("live_start", { opts: liveOptions(p, null) });
+      await start(liveOptions(p, null));
       if (mine === session) encode(enc.config, p, mine);
     }
-    if (mine !== session) return void invoke("live_stop").catch(() => {});
+    // Stopped meanwhile: that stop is behind this start in the queue.
+    if (mine !== session) return;
     useGoLive.setState({ running: true, starting: false, content: p.content, encoder });
     poll(tap);
   } catch (e) {
@@ -265,7 +294,7 @@ function end() {
   stopEngine = null;
   if (timer) clearInterval(timer);
   timer = null;
-  void invoke("live_stop").catch(() => {});
+  void inTurn(() => invoke("live_stop")).catch(() => {});
 }
 
 function stopWithError(msg: string) {
@@ -280,6 +309,8 @@ export function stopGoLive() {
 
 function poll(tap: string | null) {
   let last: { at: number; sent: number; frames: number } | null = null;
+  /** Seconds in a row without a frame. */
+  let empty = 0;
   const mine = session;
   const want = useGoLivePrefs.getState().fps;
   timer = setInterval(async () => {
@@ -290,7 +321,8 @@ function poll(tap: string | null) {
     // Video only follows the main video to another stream.
     if (tap) {
       const url = useApp.getState().settings.videoUrl;
-      if (url !== tap && canRecord(url) && (await invoke<boolean>("live_retap", { url }).catch(() => false))) tap = url;
+      if (url !== tap && url && !canRecord(url)) return stopWithError(i18n.t("hudOut.videoOnlyNeedsStream"));
+      if (url !== tap && url && (await invoke<boolean>("live_retap", { url }).catch(() => false))) tap = url;
     }
     const now = performance.now();
     let { kbps, fps } = rt;
@@ -301,6 +333,7 @@ function poll(tap: string | null) {
       kbps = Math.round(kbps ? kbps * 0.6 + rate * 0.4 : rate);
       fps = Math.round((st.frames - last.frames) / dt);
     }
+    empty = last && st.frames === last.frames ? empty + 1 : 0;
     last = { at: now, sent: st.sent, frames: st.frames };
     useGoLive.setState({
       status: st,
@@ -309,7 +342,7 @@ function poll(tap: string | null) {
       skipped,
       choppy: skipped > want / 3 ? rt.choppy + 1 : 0,
       since: rt.since || (st.state === "live" ? Date.now() : 0),
-      ...(tap ? { noVideo: fps === 0 && !videoViewUrls().includes(tap) } : {}),
+      ...(tap ? { noVideo: empty >= 3 } : {}),
     });
     skipped = 0;
   }, 1000);

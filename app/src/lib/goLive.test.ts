@@ -2,15 +2,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const calls: [string, unknown][] = [];
 const answers: Record<string, unknown> = {};
-vi.mock("./vehicleInvoke", () => ({
-  invoke: vi.fn(async (cmd: string, args?: unknown) => {
-    calls.push([cmd, args]);
-    return answers[cmd] ?? null;
-  }),
-}));
+vi.mock("./vehicleInvoke", () => ({ invoke: vi.fn() }));
 
-import { liveOptions, problemText, readSrt, splitRtmp, startGoLive, stopGoLive, useGoLive, useGoLivePrefs, validRtmpUrl, validSrtHost } from "./goLive";
+import { liveOptions, problemText, readSrt, saveServer, splitRtmp, startGoLive, stopGoLive, useGoLive, useGoLivePrefs, validRtmpUrl, validSrtHost } from "./goLive";
 import { useApp } from "./store";
+import { invoke } from "./vehicleInvoke";
 
 describe("addresses", () => {
   it("takes a pasted SRT address apart", () => {
@@ -26,7 +22,7 @@ describe("addresses", () => {
     expect(["10.0.0.5:9000", "[fd00::1]:9000", "a.b:1"].map(validSrtHost)).toEqual([true, true, true]);
     expect(["10.0.0.5", "a:0", "a:70000", "a b:1", ""].map(validSrtHost)).toEqual([false, false, false, false, false]);
     expect(["rtmp://h/live", "rtmps://h:443/app/", "RTMP://h"].map(validRtmpUrl)).toEqual([true, true, true]);
-    expect(["h/live", "https://h/live", "rtmp://", "rtmp://u:p@h/live", "rtmp://h/a b"].map(validRtmpUrl)).toEqual([false, false, false, false, false]);
+    expect(["h/live", "https://h/live", "rtmp://", "rtmp://u:p@h/live", "rtmp://h/a b", "rtmp://h/a?token=x"].map(validRtmpUrl)).toEqual([false, false, false, false, false, false]);
   });
   it("finds the key at the end of a whole RTMP address", () => {
     expect(splitRtmp("rtmp://h/live/abc?sig=1")).toEqual({ url: "rtmp://h/live", key: "abc?sig=1" });
@@ -37,10 +33,18 @@ describe("addresses", () => {
 });
 
 describe("starting", () => {
+  /** Everything the settings held, as they are saved on every change. */
+  const saved: string[] = [];
+  useGoLivePrefs.subscribe((p) => saved.push(JSON.stringify(p)));
   beforeEach(() => {
+    vi.mocked(invoke).mockImplementation(async (cmd: string, args?: unknown) => {
+      calls.push([cmd, args]);
+      return (answers[cmd] ?? null) as never;
+    });
     stopGoLive();
     useGoLivePrefs.getState().reset();
     calls.length = 0;
+    saved.length = 0;
     for (const k of Object.keys(answers)) delete answers[k];
     useApp.setState((s) => ({ settings: { ...s.settings, videoUrl: "udp://0.0.0.0:5600" } }));
   });
@@ -58,13 +62,60 @@ describe("starting", () => {
     expect(useGoLive.getState()).toMatchObject({ running: false, starting: false, error: "Enter the stream key first" });
   });
 
-  it("moves the key of a whole address to the keychain", async () => {
-    useGoLivePrefs.getState().set({ service: "rtmp", rtmpUrl: "rtmp://h/live/abc", content: "video" });
+  it("moves the key of a whole address to the keychain, and waits for it", async () => {
+    answers.live_secret_has = "keychain";
+    useGoLivePrefs.getState().set({ service: "rtmp", content: "video" });
+    void saveServer("rtmp", "rtmp://h/live/abc");
     await startGoLive();
+    expect(saved.join()).not.toContain("abc");
     expect(calls).toContainEqual(["live_secret_set", { id: "rtmp.key", value: "abc" }]);
     expect(useGoLivePrefs.getState().rtmpUrl).toBe("rtmp://h/live");
     expect(calls.at(-1)).toEqual(["live_start", { opts: { service: "rtmp", url: "rtmp://h/live", latencyMs: 200, tap: "udp://0.0.0.0:5600" } }]);
     expect(useGoLive.getState().running).toBe(true);
+  });
+
+  it("waits for every secret of a pasted SRT address", async () => {
+    useGoLivePrefs.getState().set({ service: "srt", content: "video" });
+    void saveServer("srt", "srt://h:9000?streamid=cam&passphrase=0123456789");
+    await startGoLive();
+    expect(names().filter((n) => /set|start/.test(n))).toEqual(["live_secret_set", "live_secret_set", "live_start"]);
+    expect(saved.join()).not.toMatch(/0123456789|cam/);
+  });
+
+  it("a start cancelled by stopping can't end the next one", async () => {
+    answers.live_secret_has = "keychain";
+    useGoLivePrefs.getState().set({ content: "video" });
+    let slow = () => {};
+    vi.mocked(invoke).mockImplementation(async (cmd: string) => {
+      calls.push([cmd, null]);
+      if (cmd === "live_start" && names().filter((n) => n === cmd).length === 1) await new Promise<void>((r) => (slow = r));
+      return (answers[cmd] ?? null) as never;
+    });
+    const first = startGoLive();
+    await vi.waitFor(() => expect(names()).toContain("live_start"));
+    stopGoLive();
+    const second = startGoLive();
+    await Promise.resolve();
+    slow();
+    await Promise.all([first, second]);
+    expect(names().filter((n) => /start|stop/.test(n)).slice(-3)).toEqual(["live_start", "live_stop", "live_start"]);
+    expect(useGoLive.getState().running).toBe(true);
+  });
+
+  it("video only: stops at a source it can't send, and says when frames stay away", async () => {
+    vi.useFakeTimers();
+    answers.live_secret_has = "keychain";
+    useGoLivePrefs.getState().set({ content: "video" });
+    await startGoLive();
+    answers.live_status = { frames: 5, width: 1, height: 1, state: "live", error: null, sent: 1, dropped: 0, slow: false, reconnects: 0, rttMs: null, resent: null };
+    await vi.advanceTimersByTimeAsync(2100);
+    expect(useGoLive.getState().noVideo).toBe(false);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(useGoLive.getState().noVideo).toBe(true);
+    useApp.setState((s) => ({ settings: { ...s.settings, videoUrl: "capture:cam" } }));
+    await vi.advanceTimersByTimeAsync(1100);
+    expect(useGoLive.getState()).toMatchObject({ running: false, error: "Video only needs an RTSP or RTP/UDP stream playing in the main view." });
+    vi.useRealTimers();
   });
 
   it("stopping while it starts leaves nothing running", async () => {

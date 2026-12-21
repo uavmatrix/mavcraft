@@ -5,6 +5,7 @@
 //! can store them and ask whether they are there, never read them back.
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 
 use mavcraft_video::live::{LiveOptions, LiveStatus};
@@ -24,6 +25,10 @@ const SERVICE: &str = "com.uavmatrix.oxide.golive";
 static SESSION: Mutex<Option<HashMap<String, String>>> = Mutex::new(None);
 
 static LIVE: Mutex<Option<Running>> = Mutex::new(None);
+
+/// Counts starts and stops, so a start that was slow (a keychain waiting for
+/// the user, say) can tell that it is no longer wanted.
+static TURN: AtomicU64 = AtomicU64::new(0);
 
 fn check(id: &str) -> CmdResult<()> {
     if ["youtube.key", "rtmp.key", "srt.streamId", "srt.passphrase"].contains(&id) {
@@ -111,6 +116,7 @@ pub(crate) struct StartOptions {
 #[tauri::command]
 pub(crate) async fn live_start(state: State<'_, AppState>, opts: StartOptions) -> CmdResult<()> {
     stop();
+    let turn = TURN.load(Ordering::SeqCst);
     let service = opts.service;
     let secrets = tauri::async_runtime::spawn_blocking(move || {
         let get = |id| load(id).map(|(k, _)| k).unwrap_or_default();
@@ -142,6 +148,9 @@ pub(crate) async fn live_start(state: State<'_, AppState>, opts: StartOptions) -
         e => io_err(e),
     })?;
     let mut slot = LIVE.lock().unwrap();
+    if TURN.load(Ordering::SeqCst) != turn {
+        return Ok(());
+    }
     // As in the HUD output: the slot stays locked so no config is missed.
     if let Some(url) = &opts.tap {
         let Some(cfg) = current_config(&state, url) else {
@@ -188,8 +197,10 @@ pub(crate) fn tap(id: u64, url: &str, ev: &VideoEvent, config: impl Fn() -> Opti
 }
 
 pub(crate) fn stop() {
+    let mut slot = LIVE.lock().unwrap();
+    TURN.fetch_add(1, Ordering::SeqCst);
     // Dropping the output says goodbye to the server in the background.
-    drop(LIVE.lock().unwrap().take());
+    slot.take();
 }
 
 #[tauri::command]
