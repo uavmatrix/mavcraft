@@ -6,6 +6,8 @@ import { inTauri } from "../../../lib/core";
 import { useApp } from "../../../lib/store";
 import { ACTION_TYPES, captureTravel, defaultAction, finishCal, joy, type Action, type AxisCal, type JoyLive, type Profile, type Source } from "../../../lib/joystick";
 import { modeLabelOf } from "../../../lib/modeLabel";
+import { leftNumber } from "../../../lib/typedNumber";
+import { NumberInput } from "../../../components/NumberInput";
 import { useFlightModes } from "../../../lib/flightModes";
 
 export type Frame = (l: JoyLive) => void;
@@ -111,7 +113,7 @@ export function NumInput({ value, onChange, min = 800, max = 2200, w = "w-[54px]
       max={max}
       onChange={(e) => setText(e.target.value)}
       onBlur={() => {
-        const v = Math.max(min, Math.min(max, Math.round(Number(text) || value)));
+        const v = leftNumber(text, { min, max, whole: true }) ?? value;
         setText(String(v));
         if (v !== value) onChange(v);
       }}
@@ -145,14 +147,13 @@ export function ActionParams({ action: a, onChange }: { action: Action; onChange
   const period = (value: number, set: (v: number) => void) => (
     <span className="flex items-center gap-1 text-[10.5px] text-dim">
       {t("joystick.param.period")}
-      <input
-        type="number"
+      <NumberInput
         step={0.1}
         min={0.1}
         max={60}
         className="input h-[20px] text-[10.5px] px-1 py-0 num w-[46px]"
         value={value}
-        onChange={(e) => set(Math.max(0.1, Number(e.target.value) || 1))}
+        onChange={set}
       />
       s
     </span>

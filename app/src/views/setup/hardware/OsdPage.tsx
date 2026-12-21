@@ -30,6 +30,7 @@ import {
   type ScreenNo,
 } from "../../../lib/osd";
 import { useApp, useVehicle } from "../../../lib/store";
+import { NumberInput } from "../../../components/NumberInput";
 import { ConfirmButton } from "../../../components/VehicleActions";
 import { Notice } from "./common";
 import { OsdCanvas } from "./OsdCanvas";
@@ -172,14 +173,13 @@ function OsdEditor() {
     params[pname] === undefined ? null : (
       <label key={pname} className="flex items-center justify-between gap-2 text-[12px]" title={pname}>
         <span className="text-muted">{label}</span>
-        <input
-          type="number"
+        <NumberInput
           className="input h-6 w-[78px] text-end num"
           min={min}
           max={max}
           step={step}
           value={val(pname)}
-          onChange={(e) => e.target.value !== "" && edit({ [pname]: Math.min(max, Math.max(min, Number(e.target.value))) })}
+          onChange={(v) => edit({ [pname]: v })}
         />
       </label>
     );
@@ -279,13 +279,13 @@ function OsdEditor() {
               ? params[`OSD${screen}_FONT`] !== undefined && (
                   <label className="flex items-center gap-1.5 text-[12px] text-muted" title={`OSD${screen}_FONT`}>
                     {t("osd.font")}
-                    <input
-                      type="number"
+                    <NumberInput
+                      whole
                       min={0}
                       max={21}
                       className="input h-6 w-[52px] text-end num"
                       value={val(`OSD${screen}_FONT`)}
-                      onChange={(e) => e.target.value !== "" && edit({ [`OSD${screen}_FONT`]: Math.min(21, Math.max(0, Number(e.target.value))) })}
+                      onChange={(v) => edit({ [`OSD${screen}_FONT`]: v })}
                     />
                   </label>
                 )
