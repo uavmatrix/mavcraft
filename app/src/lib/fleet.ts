@@ -245,7 +245,9 @@ export function setVehicleMeta(sysid: number, p: { name?: string; color?: string
     const keyed = ownKeys(all, sysid);
     next[keyed.length === 1 && !all[sysid] ? keyed[0] : sysid] = { ...cur, ...p };
   } else {
-    next[metaKey(sysid, link)] = { ...cur, ...p };
+    // Said now: once the link is closed nothing else tells it was a simulator's.
+    const { sim: _, ...given } = { ...cur, ...p };
+    next[metaKey(sysid, link)] = pretendLink(link) ? { ...given, sim: true } : given;
     // An entry by id alone this one took over: it would apply to other drones with this id.
     if (cur === all[sysid]) delete next[sysid];
   }

@@ -15,6 +15,8 @@ export interface VehicleMeta {
   name?: string;
   color?: string;
   iconSize?: IconSize;
+  /** Given to a simulator, the demo or a replayed log, not to a real drone. Its address can't tell: a real drone can be forwarded over the same one. */
+  sim?: boolean;
 }
 export type MetaMap = Record<string, VehicleMeta>;
 
@@ -40,9 +42,6 @@ export function metaLink(key: string): string | null {
   return at < 0 ? null : key.slice(at + 1);
 }
 
-/** Addresses of the built-in simulators, the demo and replayed logs: no real drone's. */
-const PRETEND_LINK = /^(tcpout:127\.0\.0\.1:|udpin:127\.0\.0\.1:|replay:)/;
-
 /** The "<sysid>@<link>" keys kept for this id. */
 export function ownKeys(meta: MetaMap, sysid: number): string[] {
   const p = `${sysid}@`;
@@ -51,7 +50,7 @@ export function ownKeys(meta: MetaMap, sysid: number): string[] {
 
 /** Those given to a drone. A name on a simulator says nothing about the drone with that id. */
 function droneKeys(meta: MetaMap, sysid: number): string[] {
-  return ownKeys(meta, sysid).filter((k) => !PRETEND_LINK.test(metaLink(k) ?? ""));
+  return ownKeys(meta, sysid).filter((k) => !meta[k].sim);
 }
 
 /**
