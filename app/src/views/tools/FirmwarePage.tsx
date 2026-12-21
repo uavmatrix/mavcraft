@@ -26,13 +26,6 @@ export function FirmwarePage() {
   const vehicleKind = useApp((s) => (s.vehicleSeen ? fwVehicleOf(s.t?.class, s.t?.mav_type) : null));
   const [kind, setKind] = useState<FwVehicle>(vehicleKind ?? "Copter");
   const picked = useRef({ ap: false, kind: false });
-  useEffect(() => {
-    // Kept when the vehicle goes away (it restarts into its bootloader).
-    if (vehicleKind && !picked.current.kind) setKind(vehicleKind);
-  }, [vehicleKind]);
-  useEffect(() => {
-    if (!picked.current.ap && (vehicleFw === "px4" || vehicleFw === "ardupilot")) setAp(vehicleFw);
-  }, [vehicleFw]);
   const [filter, setFilter] = useState("");
   // The list belongs to one autopilot: another's builds must never show, or be
   // preselected, while the new list is still on its way.
@@ -150,6 +143,24 @@ export function FirmwarePage() {
   const dropPick = () => {
     if (pick?.url) setPick(null);
   };
+  const showAp = (a: Ap) => {
+    if (a === ap) return;
+    setAp(a);
+    if (a === "px4" && channel === "dev") setChannel("stable"); // PX4 has no such tab
+    dropPick();
+  };
+  const showKind = (v: FwVehicle) => {
+    if (v === kind) return;
+    setKind(v);
+    dropPick();
+  };
+  // Follow the connected vehicle. Kept when it goes away (it restarts into its bootloader).
+  useEffect(() => {
+    if (vehicleKind && !picked.current.kind) showKind(vehicleKind);
+  }, [vehicleKind]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!picked.current.ap && (vehicleFw === "px4" || vehicleFw === "ardupilot")) showAp(vehicleFw);
+  }, [vehicleFw]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const resetLive = () => useTools.getState().set({ fw: null, fwDownload: null, fwSearching: false, fwPhase: null, fwRetry: null });
 
@@ -328,10 +339,8 @@ export function FirmwarePage() {
               {(["ardupilot", "px4"] as Ap[]).map((a) => (
                 <button key={a} data-on={ap === a} onClick={() => {
                     picked.current.ap = true;
-                    if (a === ap) return;
-                    setAp(a);
-                    setPick(null);
-                    if (a === "px4" && channel === "dev") setChannel("stable"); // PX4 has no such tab
+                    if (a !== ap) setPick(null);
+                    showAp(a);
                   }}>
                   {t(`firmware.${a}`)}
                 </button>
@@ -351,7 +360,7 @@ export function FirmwarePage() {
                 {FW_VEHICLES.map((v) => (
                   <button key={v} data-on={kind === v} onClick={() => {
                       picked.current.kind = true;
-                      if (v !== kind) (setKind(v), dropPick());
+                      showKind(v);
                     }}>
                     {t(`tools.fw.vehicle.${v}`)}
                   </button>
