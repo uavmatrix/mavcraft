@@ -356,15 +356,19 @@ fn open_url(_app: tauri::AppHandle, url: String) -> Result<(), String> {
 
 #[cfg(desktop)]
 fn open_with_system(parsed: &url::Url) -> Result<(), String> {
-    let opener = if cfg!(target_os = "windows") {
-        "explorer"
+    let mut cmd = if cfg!(target_os = "windows") {
+        // Not explorer.exe: given a URL with a query string ("?template=...")
+        // it opens File Explorer instead of the browser. The URL protocol
+        // handler passes the whole link to the default browser.
+        let mut c = std::process::Command::new("rundll32");
+        c.arg("url.dll,FileProtocolHandler");
+        c
     } else if cfg!(target_os = "macos") {
-        "open"
+        std::process::Command::new("open")
     } else {
-        "xdg-open"
+        std::process::Command::new("xdg-open")
     };
-    std::process::Command::new(opener)
-        .arg(parsed.as_str())
+    cmd.arg(parsed.as_str())
         .spawn()
         .map_err(|e| e.to_string())?;
     Ok(())
