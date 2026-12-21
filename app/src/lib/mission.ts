@@ -199,14 +199,19 @@ export function moveRows(items: MissionItem[], from: number[], to: number): Miss
  * targets in the rest of the plan follow the rows they point at; one that
  * pointed into the replaced rows keeps its place among the new ones, or goes to
  * the row that took their place. Jumps in `rows` are left as given.
+ *
+ * When `rows` are the old rows with others added between them, `kept[i]` says
+ * where old row `i` is in `rows`: jumps then stay on that very row, also the
+ * ones in `rows` themselves.
  */
-export function spliceRows(items: MissionItem[], at: number, remove: number, rows: MissionItem[]): MissionItem[] {
+export function spliceRows(items: MissionItem[], at: number, remove: number, rows: MissionItem[], kept?: number[]): MissionItem[] {
   const start = Math.max(1, Math.min(at, items.length));
   const end = Math.min(items.length, start + Math.max(0, remove));
   const total = items.length - (end - start) + rows.length;
   const moved = (t: number) => {
     if (t < start) return t;
     if (t >= end) return t - (end - start) + rows.length;
+    if (kept?.[t - start] !== undefined) return start + kept[t - start];
     const to = rows.length ? start + Math.min(t - start, rows.length - 1) : start;
     return Math.min(to, total - 1);
   };
@@ -218,7 +223,7 @@ export function spliceRows(items: MissionItem[], at: number, remove: number, row
     const to = moved(t);
     return to === it.param1 ? it : { ...it, param1: to };
   };
-  return renumber([...items.slice(0, start).map(follow), ...rows, ...items.slice(end).map(follow)]);
+  return renumber([...items.slice(0, start).map(follow), ...(kept ? rows.map(follow) : rows), ...items.slice(end).map(follow)]);
 }
 
 /** Where rows `from` end up after `moveRows(items, from, to)`, or null when nothing would change. */

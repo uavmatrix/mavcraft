@@ -217,6 +217,14 @@ describe("spliceRows", () => {
     // Its place is gone: the last of the new rows.
     expect(target(spliceRows(plan(3), 2, 2, [wp(20)]))).toBe(20);
   });
+  it("rows added between the old ones leave jumps on the row they were on", () => {
+    // Waypoints 2 and 3 stay, with 20 to 22 put in around them.
+    const rows = [wp(20), wp(2), wp(21), wp(22), wp(3)];
+    for (const to of [1, 2, 3, 4]) expect(target(spliceRows(plan(to), 2, 2, rows, [1, 4]))).toBe(to);
+    // A jump inside the block follows too.
+    const inside = renumber([wp(9), wp(1), wp(2), jump(2), wp(3)]);
+    expect(target(spliceRows(inside, 1, 3, [wp(1), wp(20), wp(2), jump(2)], [0, 2, 3]))).toBe(2);
+  });
   it("never touches home, jumps in the new rows, or a target outside the plan", () => {
     expect(spliceRows(plan(1), 0, 1, [])[0].x).toBe(9);
     expect(spliceRows(plan(1), 1, 0, [jump(4)])[1].param1).toBe(4);

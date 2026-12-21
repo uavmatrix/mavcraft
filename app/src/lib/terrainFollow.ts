@@ -199,12 +199,15 @@ export async function followTerrain(
   }
   const out: MissionItem[] = [];
   let added = 0;
+  // Where each old row ends up, so a jump to a waypoint still goes to that waypoint.
+  const kept: number[] = [];
   rows.forEach((it, i) => {
     const ex = insertBefore.get(i);
     if (ex) {
       out.push(...ex);
       added += ex.length;
     }
+    kept.push(out.length);
     out.push(newZ.has(i) ? { ...it, z: newZ.get(i)! } : it);
   });
   const tail = insertBefore.get(rows.length);
@@ -212,6 +215,6 @@ export async function followTerrain(
     out.push(...tail);
     added += tail.length;
   }
-  const items = spliceRows(mission, block.start, block.count, out);
+  const items = spliceRows(mission, block.start, block.count, out, kept);
   return { items, added, count: out.length, groundMin: isFinite(gMin) ? gMin : 0, groundMax: isFinite(gMax) ? gMax : 0, homeGround };
 }
