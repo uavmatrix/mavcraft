@@ -6,7 +6,7 @@
 import { create } from "zustand";
 import type { MissionItem } from "./core";
 import { bearingDeg, distanceM } from "./geo";
-import { CMD, isNavWithPosition, renumber } from "./mission";
+import { CMD, isNavWithPosition, spliceRows } from "./mission";
 import { definePrefs } from "./prefs";
 import { live, useApp } from "./store";
 import { useGeo } from "./geofence";
@@ -119,10 +119,8 @@ export function placeLanding(
 ): { mission: MissionItem[]; block: Block; replacesReturn: boolean } {
   const base = mission.length ? mission : [homeItem()];
   const { at, remove, replacesReturn } = landingInsertion(base, block);
-  const before = base.slice(0, at);
-  const after = base.slice(at + remove);
-  const items = landingItems(p, s, v, before);
-  const next = renumber([...before, ...items, ...after]);
+  const items = landingItems(p, s, v, base.slice(0, at));
+  const next = spliceRows(base, at, remove, items);
   return { mission: next, block: { start: at, rows: rowsOf(next.slice(at, at + items.length)) }, replacesReturn };
 }
 

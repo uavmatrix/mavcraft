@@ -2081,7 +2081,7 @@
         "halfDuplex": "Half duplex",
         "spiProtocol": "Protocolo SPI",
         "noSerialRx": "Esta build de firmware não tem suporte a receptor serial.",
-        "typeNote": "O tipo e o protocolo do receptor são lidos quando a placa inicia. Um receptor serial também precisa de uma porta com Serial RX em Setup › Portas.",
+        "typeNote": "O tipo e o protocolo do receptor são lidos quando a placa inicia. Um receptor serial também precisa de uma porta com Serial RX em Configurar › Portas.",
         "map": "Mapa de canais",
         "preset": "Ordem dos canais",
         "custom": "Personalizado",
@@ -2221,7 +2221,7 @@
         "loading": "Lendo o mixer da placa…",
         "leadInav": "Como a placa aciona seus motores: a plataforma e uma regra de mixagem por motor. O diagrama mostra onde cada motor fica e para que lado gira, calculado a partir das regras.",
         "leadBf": "Como a placa aciona seus motores: o tipo de mixer define onde cada motor fica e para que lado gira.",
-        "note": "A placa monta o mixer ao iniciar: as alterações valem depois que ela reiniciar. Depois, teste cada motor em Setup › Motores, com as hélices removidas.",
+        "note": "A placa monta o mixer ao iniciar: as alterações valem depois que ela reiniciar. Depois, teste cada motor em Configurar › Motores, com as hélices removidas.",
         "saved": "Salvo na placa. Reinicie-a para usar o novo mixer.",
         "notKept": "Salvo, mas a placa não manteve todas as configurações. A página mostra o que ela tem agora.",
         "restart": "Reinicie a placa (desconecte e conecte de novo) para que o novo mixer tenha efeito.",
@@ -2348,7 +2348,7 @@
       "osd": {
         "loading": "Lendo o OSD da placa…",
         "lead": "Onde cada item fica no OSD e se ele aparece, em cada layout da placa. Arraste um item para movê-lo; marque-o na lista para exibi-lo.",
-        "note": "Cada item aparece como uma etiqueta curta na sua primeira célula: a largura com que ele aparece nos óculos depende do item. As setas movem o item selecionado, Delete o oculta. O INAV alterna os layouts com os modos de layout OSD em Setup › Modos.",
+        "note": "Cada item aparece como uma etiqueta curta na sua primeira célula: a largura com que ele aparece nos óculos depende do item. As setas movem o item selecionado, Delete o oculta. O INAV alterna os layouts com os modos de layout OSD em Configurar › Modos.",
         "saved": "Salvo na placa.",
         "layout": "Layout",
         "layoutDefault": "Padrão",
@@ -5014,7 +5014,7 @@
       "open": "Abrir checklist",
       "armAnyway": "Armar mesmo assim"
     },
-    "mapCacheHow": "Plano › Armazenar esta missão baixa o que estiver faltando.",
+    "mapCacheHow": "Planejar › Armazenar esta missão baixa o que estiver faltando.",
     "mapCacheBrowsed": "Os termos deste mapa não permitem downloads: só são guardados os tiles que você já viu. Percorra a área da missão nos zooms que precisar, ou escolha Kartverket, USGS ou um servidor personalizado.",
     "maintenanceUnknown": "Ainda não está no diário de bordo. É adicionado após o primeiro voo."
   },
@@ -5094,7 +5094,7 @@
     "opacityFaint": "Fraca",
     "opacityHalf": "Meia",
     "opacityFull": "Total",
-    "configure": "Configurar em Setup › Joystick…",
+    "configure": "Configurar em Configurar › Joystick…",
     "stickHelp": "{{y}} (para cima e para baixo) e {{x}} (esquerda e direita)",
     "role": {
       "roll": "rolagem",
@@ -6436,7 +6436,7 @@
     "rebooting": "Reiniciando…",
     "disarmFirst": "Desarme antes de reiniciar.",
     "notBack": "O veículo não voltou após reiniciar. Verifique o link e leia os parâmetros novamente.",
-    "toast": "{{name}} mudou: reinicie o piloto automático para usar a nova estrutura VTOL (Configuração › Estrutura tem um botão Reiniciar).",
+    "toast": "{{name}} mudou: reinicie o piloto automático para usar a nova estrutura VTOL (Configurar › Chassi tem um botão Reiniciar).",
     "titleAny": "Reinicie para aplicar.",
     "bodyAny": "{{params}} mudou. O piloto automático lê isso só ao iniciar, então o valor antigo segue valendo até reiniciar, e o teste de motor está desligado.",
     "toastAny": "{{name}} mudou: reinicie o piloto automático para aplicar (Setup tem um botão Reiniciar)."

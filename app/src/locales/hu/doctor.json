@@ -187,7 +187,7 @@
     "isUbx": {
       "title": "Ez egy u-blox GPS",
       "why": "u-blox binárisan (UBX) beszél, nem MAVLinken.",
-      "fix": "RTK-bázisállomásként használd a Beállítás › RTK-korrekciók menüpontot.\nDrón csatlakoztatásához válaszd a saját portját."
+      "fix": "RTK-bázisállomásként használd a Beállítás › RTK korrekciók menüpontot.\nDrón csatlakoztatásához válaszd a saját portját."
     },
     "isCrsf": {
       "title": "Ez egy CRSF vevő vagy ExpressLRS / Crossfire modul",

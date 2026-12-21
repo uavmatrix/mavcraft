@@ -10,7 +10,7 @@
 // must have elevation data: a missing one refuses the whole plan rather than
 // guess a height.
 import type { MissionItem } from "./core";
-import { CMD, FRAME_RELATIVE, isRoutePoint, renumber } from "./mission";
+import { CMD, FRAME_RELATIVE, isRoutePoint, spliceRows } from "./mission";
 
 export interface LatLon {
   lat: number;
@@ -199,12 +199,15 @@ export async function followTerrain(
   }
   const out: MissionItem[] = [];
   let added = 0;
+  // Where each old row ends up, so a jump to a waypoint still goes to that waypoint.
+  const kept: number[] = [];
   rows.forEach((it, i) => {
     const ex = insertBefore.get(i);
     if (ex) {
       out.push(...ex);
       added += ex.length;
     }
+    kept.push(out.length);
     out.push(newZ.has(i) ? { ...it, z: newZ.get(i)! } : it);
   });
   const tail = insertBefore.get(rows.length);
@@ -212,6 +215,6 @@ export async function followTerrain(
     out.push(...tail);
     added += tail.length;
   }
-  const items = renumber([...mission.slice(0, block.start), ...out, ...mission.slice(block.start + block.count)]);
+  const items = spliceRows(mission, block.start, block.count, out, kept);
   return { items, added, count: out.length, groundMin: isFinite(gMin) ? gMin : 0, groundMax: isFinite(gMax) ? gMax : 0, homeGround };
 }

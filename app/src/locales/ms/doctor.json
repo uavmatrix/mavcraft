@@ -224,7 +224,7 @@
     "sikNoRemote": {
       "title": "Radio anda berfungsi, tetapi ia tidak dapat mendengar radio dron",
       "why": "Radio SiK pada {{port}} menjawab ({{banner}}, NetID {{netid}}), tetapi rakannya pada dron tidak menjawab.",
-      "fix": "Bekalkan kuasa kepada dron.\nKedua-dua radio memerlukan NetID, frekuensi dan kelajuan udara yang sama: bandingkannya dalam Alatan › Radio telemetri.\nSemak antena dan dekatkan diri."
+      "fix": "Bekalkan kuasa kepada dron.\nKedua-dua radio memerlukan NetID, frekuensi dan kelajuan udara yang sama: bandingkannya dalam Alat › Radio telemetri.\nSemak antena dan dekatkan diri."
     },
     "sikNoData": {
       "title": "Radio saling mendengar, tetapi pengawal penerbangan tidak menghantar apa-apa",
@@ -272,7 +272,7 @@
     "inBootloader": {
       "title": "Papan berada dalam bootloadernya",
       "why": "{{product}} ialah bootloader. Ia kekal di situ beberapa saat selepas dihidupkan, atau selepas flash yang gagal, dan tidak menghantar MAVLink.",
-      "fix": "Tunggu beberapa saat dan semak semula.\nJika ia kekal di situ, pasang perisian tegar dalam Alatan › Perisian tegar."
+      "fix": "Tunggu beberapa saat dan semak semula.\nJika ia kekal di situ, pasang perisian tegar dalam Alat › Perisian tegar."
     },
     "deviceGps": {
       "title": "Peranti USB ialah GPS u-blox",

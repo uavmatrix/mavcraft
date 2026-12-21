@@ -224,7 +224,7 @@
     "sikNoRemote": {
       "title": "Radio Anda berfungsi, tetapi tidak bisa mendengar radio drone",
       "why": "Radio SiK di {{port}} menjawab ({{banner}}, NetID {{netid}}), tetapi pasangannya di drone tidak menjawab.",
-      "fix": "Nyalakan drone.\nKedua radio membutuhkan NetID, frekuensi, dan kecepatan udara yang sama: bandingkan di Tools › Radio telemetri.\nPeriksa antena dan dekatkan jaraknya."
+      "fix": "Nyalakan drone.\nKedua radio membutuhkan NetID, frekuensi, dan kecepatan udara yang sama: bandingkan di Alat › Radio telemetri.\nPeriksa antena dan dekatkan jaraknya."
     },
     "sikNoData": {
       "title": "Radio saling mendengar, tetapi flight controller tidak mengirim apa pun",
@@ -272,7 +272,7 @@
     "inBootloader": {
       "title": "Board berada di bootloader-nya",
       "why": "{{product}} adalah bootloader. Ia tetap di sana beberapa detik setelah dinyalakan, atau setelah flash yang gagal, dan tidak mengirim MAVLink.",
-      "fix": "Tunggu beberapa detik lalu periksa lagi.\nJika tetap di sana, pasang firmware di Tools › Firmware."
+      "fix": "Tunggu beberapa detik lalu periksa lagi.\nJika tetap di sana, pasang firmware di Alat › Firmware."
     },
     "deviceGps": {
       "title": "Perangkat USB adalah GPS u-blox",

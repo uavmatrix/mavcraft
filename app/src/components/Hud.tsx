@@ -13,7 +13,7 @@ import { hudPrefs, live, useApp, type HudMode, type HudPrefs } from "../lib/stor
 import { replayPos, startReplayClock, useLogs } from "../lib/logs";
 import { batteryLevel, useAlerts } from "../lib/alerts";
 import { fixed, fmtDist, prefs, toDisplay, unitOf } from "../lib/units";
-import { fillTextCentred } from "../lib/canvasText";
+import { fillTextCentred, isolateRtl } from "../lib/canvasText";
 import { climbRange, hudMode, isHighAlt, tapeSteps } from "../lib/flight";
 import { CALM_MS, fmtWindFrom, fmtWindSpeed, windOf, windRelative } from "../lib/wind";
 import { ARC_DEFAULT, FIXED, LADDER_STEP, armGap, headingTapeW, rungHits, VALUE_PREFIX, currentHudVehicle, hudBoxes, ladderAngles, ladderMajor, layoutFor, place, rollTicks, sampleTelemetry, withAlpha, type HudLayout, type HudVehicle } from "../lib/hudLayout";
@@ -167,8 +167,13 @@ export function gpsFixNames(t: TFunction): string[] {
   return ["—", ...(Array.isArray(names) ? names.slice(1).map(String) : [])];
 }
 
-/** The HUD's translated labels; `user` are the user's extra HUD items. */
-export function hudLabels(t: TFunction, user: readonly string[]): Labels {
+/**
+ * The HUD's translated labels; `user` are the user's extra HUD items. Each is
+ * kept apart from the numbers drawn beside it, which an Arabic or Hebrew label
+ * would otherwise pull to its other side.
+ */
+export function hudLabels(tr: TFunction, user: readonly string[]): Labels {
+  const t = (key: string, o?: Record<string, unknown>) => isolateRtl(String(o ? tr(key, o) : tr(key)));
   return {
     armed: t("hud.armed"),
     disarmed: t("hud.disarmed"),
@@ -190,8 +195,8 @@ export function hudLabels(t: TFunction, user: readonly string[]): Labels {
     bottom: t("sub.hud.bottom"),
     aboveBottom: t("sub.hud.aboveBottom"),
     camTilt: t("sub.hud.camTilt"),
-    user: Object.fromEntries(user.map((k) => [k, fieldLabel(t, k)])),
-    fix: gpsFixNames(t),
+    user: Object.fromEntries(user.map((k) => [k, isolateRtl(fieldLabel(tr, k))])),
+    fix: gpsFixNames(tr).map(isolateRtl),
   };
 }
 
@@ -422,6 +427,8 @@ function draw(c: CanvasRenderingContext2D, w: number, h: number, tel: Telemetry 
 
 function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telemetry | null, sm: Smooth, mode: HudMode, transparent: boolean, L: Labels, vehicle?: HudVehicle, clear = true) {
   if (clear) c.clearRect(0, 0, w, h);
+  // The HUD reads left to right in every language, wherever its canvas sits.
+  c.direction = "ltr";
   const settings = useApp.getState().settings;
   const P: HudPrefs = hudPrefs(settings);
   const lay = layoutFor(settings, vehicle ?? currentHudVehicle(tel));
@@ -905,7 +912,7 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
   if ((!sub || tel.has_home) && begin("home")) {
     c.font = font(11, 600);
     c.fillStyle = SOFT;
-    c.fillText(`${L.home} ${fmtDist(tel.dist_to_home)}`, w - pad, by - 14 * s);
+    c.fillText(`${L.home} ${tel.has_home ? fmtDist(tel.dist_to_home) : "—"}`, w - pad, by - 14 * s);
     end();
   }
   // EKF / Vibe pills, above the battery lines.
@@ -928,7 +935,7 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
     c.textAlign = "center";
     c.font = sans(11, 600);
     c.fillStyle = WHITE === WHITE_0 ? (SEV_COLOR[m.severity] ?? WHITE) : WHITE;
-    c.fillText(m.text, cx, by);
+    c.fillText(isolateRtl(m.text), cx, by);
     end();
   }
 }
