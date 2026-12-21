@@ -1,6 +1,10 @@
 {
   "voice": "Giọng nói",
   "speech": "Đọc cảnh báo",
+  "naturalVoice": "Giọng tự nhiên",
+  "naturalVoiceHelp": "Giọng thu âm giống người thật cho các cảnh báo đã có sẵn từ ngữ. Các câu khác, như quy tắc cảnh báo của riêng bạn, dùng giọng hệ thống bên dưới.",
+  "naturalVoiceIs": "Ava, giọng thu âm",
+  "naturalNoPack": "Chưa có giọng tự nhiên cho ngôn ngữ này nên cảnh báo dùng giọng hệ thống.",
   "speechMissing": "Hệ thống này không có giọng đọc, nên cảnh báo chỉ dùng âm báo.",
   "volume": "Âm lượng",
   "rate": "Tốc độ đọc",
@@ -84,5 +88,6 @@
     "mph": "dặm trên giờ",
     "kn": "hải lý trên giờ",
     "ft/min": "feet trên phút"
-  }
+  },
+  "voicePoint": "phẩy"
 }

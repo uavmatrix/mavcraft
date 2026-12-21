@@ -1,6 +1,10 @@
 {
   "voice": "Suara",
   "speech": "Ucapkan peringatan",
+  "naturalVoice": "Suara alami",
+  "naturalVoiceHelp": "Suara rekaman yang mirip manusia untuk peringatan yang kata-katanya tersedia. Baris lain, seperti aturan peringatan Anda sendiri, memakai suara sistem di bawah.",
+  "naturalVoiceIs": "Ava, suara rekaman",
+  "naturalNoPack": "Belum ada suara alami untuk bahasa ini, jadi peringatan memakai suara sistem.",
   "speechMissing": "Sistem ini tidak punya suara ucapan, jadi peringatan hanya memakai nada.",
   "volume": "Volume",
   "rate": "Kecepatan bicara",
@@ -84,5 +88,6 @@
     "mph": "mil per jam",
     "kn": "knot",
     "ft/min": "kaki per menit"
-  }
+  },
+  "voicePoint": "koma"
 }

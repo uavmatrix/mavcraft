@@ -227,7 +227,8 @@
       "script": "Script Lua",
       "other": "Autre",
       "replace": "Remplace une vue",
-      "value": "Valeur"
+      "value": "Valeur",
+      "voice": "Voix enregistrée"
     }
   },
   "simOnlyBadge": "Simulateurs uniquement",
@@ -258,7 +259,9 @@
     "wrongVehicle": "Ce script n'est pas fait pour ce type de véhicule",
     "vehicleChanged": "Un autre drone a été choisi ; rien n'a été installé",
     "run": "Exécuter",
-    "cssRefused": "{{name}} : la feuille de style de son thème n'a pas été utilisée ({{error}})"
+    "cssRefused": "{{name}} : la feuille de style de son thème n'a pas été utilisée ({{error}})",
+    "playSample": "Écouter un extrait",
+    "sampleFailed": "Impossible de lire l'extrait. Vérifiez la sortie audio ou le réseau."
   },
   "commandPlace": {
     "palette": "Ctrl+K",

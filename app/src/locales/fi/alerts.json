@@ -1,6 +1,10 @@
 {
   "voice": "Ääni",
   "speech": "Puhu hälytykset",
+  "naturalVoice": "Luonnollinen ääni",
+  "naturalVoiceHelp": "Tallennettu, ihmismäinen ääni hälytyksille, joihin sillä on sanat. Muut rivit, kuten omat varoitussääntösi, käyttävät alla olevaa järjestelmän ääntä.",
+  "naturalVoiceIs": "Ava, tallennettu ääni",
+  "naturalNoPack": "Tälle kielelle ei vielä ole luonnollista ääntä, joten hälytykset käyttävät järjestelmän ääntä.",
   "speechMissing": "Tässä järjestelmässä ei ole puheääniä, joten hälytykset käyttävät vain äänimerkkejä.",
   "volume": "Äänenvoimakkuus",
   "rate": "Puhenopeus",
@@ -84,5 +88,6 @@
     "mph": "mailia tunnissa",
     "kn": "solmua",
     "ft/min": "jalkaa minuutissa"
-  }
+  },
+  "voicePoint": "pilkku"
 }

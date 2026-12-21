@@ -1,6 +1,10 @@
 {
   "voice": "Głos",
   "speech": "Ogłaszaj alarmy głosowo",
+  "naturalVoice": "Naturalny głos",
+  "naturalVoiceHelp": "Nagrany, ludzko brzmiący głos dla alertów, do których ma słowa. Inne komunikaty, np. Twoje własne reguły ostrzeżeń, używają głosu systemowego poniżej.",
+  "naturalVoiceIs": "Ava, nagrany głos",
+  "naturalNoPack": "Dla tego języka nie ma jeszcze naturalnego głosu, więc alerty używają głosu systemowego.",
   "speechMissing": "Ten system nie ma głosów syntezatora mowy, więc alarmy używają tylko sygnałów dźwiękowych.",
   "volume": "Głośność",
   "rate": "Szybkość mowy",
@@ -84,5 +88,6 @@
     "mph": "mile na godzinę",
     "kn": "węzły",
     "ft/min": "stopy na minutę"
-  }
+  },
+  "voicePoint": "przecinek"
 }

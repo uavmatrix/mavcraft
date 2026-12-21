@@ -367,12 +367,30 @@ file = "scripts/rf_alt.lua"    # the file name is the name on the vehicle
 description = "Says the rangefinder altitude every 10 s."
 vehicles = ["copter"]
 
+[[voices]]                     # a recorded voice for spoken alerts in one app language
+id = "ava"
+name = "Ava"
+lang = "nb"                    # app language code (de, pt, zh-Hans, ...)
+dir = "voice"                  # voice.json + clips/<name>.mp3
+sample = "voice/sample.mp3"    # "Play sample" on the plugin's page
+sample_url = "https://example.org/sample.mp3"  # optional: playable before install
+
 [i18n.nb]
 contents = { night-ops = "Nattoperasjon" }
 checklists = { club = ["Vindpølse sjekket", "Observatør orientert"] }
 ```
 
 Themes apply only while their plugin runs (safe start shows the plain look).
+
+A voice's `voice.json` is `{"format": 1, "clips": {"<line>": "clips/<name>.mp3"}}`,
+where `<line>` is the spoken text in lower case with single spaces and no
+punctuation at either end. While the plugin runs and Messages and alerts ›
+Voice › Natural voice is on, MavCraft says a line with the voice when it has
+a clip for the whole line, or for every piece of the alert (its words,
+numbers 0-99, 100-900 and 1000-9000, unit words, and "point" for decimals);
+otherwise the whole line uses the system voice. Clips are MP3, at most 1 MB
+each and 5000 per voice. The voices UAVmatrix lists are made with
+`voices/gen.py` in the plugin registry.
 
 A theme's `css` restyles every screen: fonts, density, radii, anything the
 colours can't. It goes on the page after MavCraft's own styles, is kept so

@@ -227,7 +227,8 @@
       "script": "Script Lua",
       "other": "Khác",
       "replace": "Thay thế một màn hình",
-      "value": "Giá trị"
+      "value": "Giá trị",
+      "voice": "Giọng nói ghi sẵn"
     }
   },
   "simOnlyBadge": "Chỉ trình mô phỏng",
@@ -258,7 +259,9 @@
     "wrongVehicle": "Script này không dành cho loại phương tiện này",
     "vehicleChanged": "Đã chọn drone khác; chưa cài gì",
     "run": "Chạy",
-    "cssRefused": "{{name}}: không dùng style sheet của giao diện ({{error}})"
+    "cssRefused": "{{name}}: không dùng style sheet của giao diện ({{error}})",
+    "playSample": "Phát mẫu",
+    "sampleFailed": "Không phát được mẫu. Hãy kiểm tra đầu ra âm thanh hoặc mạng."
   },
   "commandPlace": {
     "palette": "Ctrl+K",

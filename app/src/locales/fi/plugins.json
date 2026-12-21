@@ -227,7 +227,8 @@
       "script": "Lua-skripti",
       "other": "Muu",
       "replace": "Korvaa näkymän",
-      "value": "Arvo"
+      "value": "Arvo",
+      "voice": "Tallennettu ääni"
     }
   },
   "simOnlyBadge": "Vain simulaattorit",
@@ -258,7 +259,9 @@
     "wrongVehicle": "Tätä skriptiä ei ole tehty tälle kulkuneuvotyypille",
     "vehicleChanged": "Toinen drone valittiin; mitään ei asennettu",
     "run": "Suorita",
-    "cssRefused": "{{name}}: teeman tyylitiedostoa ei käytetty ({{error}})"
+    "cssRefused": "{{name}}: teeman tyylitiedostoa ei käytetty ({{error}})",
+    "playSample": "Toista näyte",
+    "sampleFailed": "Näytettä ei voitu toistaa. Tarkista äänilähtö tai verkko."
   },
   "commandPlace": {
     "palette": "Ctrl+K",

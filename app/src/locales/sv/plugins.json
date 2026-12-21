@@ -227,7 +227,8 @@
       "script": "Lua-skript",
       "other": "Övrigt",
       "replace": "Ersätter en vy",
-      "value": "Värde"
+      "value": "Värde",
+      "voice": "Inspelad röst"
     }
   },
   "simOnlyBadge": "Bara simulatorer",
@@ -258,7 +259,9 @@
     "wrongVehicle": "Det här skriptet är inte gjort för den här fordonstypen",
     "vehicleChanged": "En annan drönare valdes; inget installerades",
     "run": "Kör",
-    "cssRefused": "{{name}}: temats stilmall användes inte ({{error}})"
+    "cssRefused": "{{name}}: temats stilmall användes inte ({{error}})",
+    "playSample": "Spela upp prov",
+    "sampleFailed": "Det gick inte att spela upp provet. Kontrollera ljudutgången eller nätverket."
   },
   "commandPlace": {
     "palette": "Ctrl+K",

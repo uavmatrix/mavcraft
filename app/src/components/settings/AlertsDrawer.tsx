@@ -8,7 +8,8 @@ import { Row } from "../ParamControls";
 import { MessagesSection } from "./MessagesSection";
 import { WarnRulesSection } from "./WarnRulesSection";
 import { ALERT_DEFAULTS, useAlerts, type AlertPrefs } from "../../lib/alerts";
-import { beep, onVoicesChanged, say, speechAvailable, voices } from "../../lib/speech";
+import { beep, onVoicesChanged, sayLine, speechAvailable, voices } from "../../lib/speech";
+import { loadBuiltin, onPacksChanged, packFor } from "../../lib/voice/clips";
 import { fromDisplay, toDisplay, unitOf, useUnits } from "../../lib/units";
 import i18n from "../../i18n";
 
@@ -68,6 +69,11 @@ export function AlertsDrawer() {
   const u = useUnits();
   const [, bump] = useState(0);
   useEffect(() => onVoicesChanged(() => bump((n) => n + 1)), []);
+  useEffect(() => {
+    void loadBuiltin();
+    return onPacksChanged(() => bump((n) => n + 1));
+  }, []);
+  const pack = packFor(i18n.language);
   const vs = voices();
   const canSpeak = speechAvailable();
   const altU = unitOf("alt", u);
@@ -80,6 +86,14 @@ export function AlertsDrawer() {
       <Row label={t("alerts.speech")}>
         <Toggle k="speech" />
       </Row>
+      <div data-reveal="natural-voice">
+        <Row label={t("alerts.naturalVoice")} help={t("alerts.naturalVoiceHelp")}>
+          <Toggle k="natural" />
+        </Row>
+      </div>
+      {a.natural && (
+        <p className={`px-3 pb-1 text-[10.5px] ${pack ? "text-muted" : "text-dim"}`}>{pack ? t("alerts.naturalVoiceIs") : t("alerts.naturalNoPack")}</p>
+      )}
       <Row label={t("alerts.volume")}>
         <input type="range" className="w-32 accent-(--primary)" min={0} max={1} step={0.05} value={a.volume} onChange={(e) => a.set({ volume: Number(e.target.value) })} />
         <span className="num text-xs text-muted w-9 text-end">{Math.round(a.volume * 100)}%</span>
@@ -110,7 +124,7 @@ export function AlertsDrawer() {
           className="btn w-full"
           onClick={() => {
             beep("warn");
-            say(i18n.t("alerts.testLine"), true);
+            sayLine(i18n.t("alerts.testLine"), true);
           }}
         >
           <Play size={13} /> {t("alerts.test")}

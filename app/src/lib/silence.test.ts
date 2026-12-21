@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("./speech", () => ({ beep: vi.fn(), say: vi.fn() }));
+vi.mock("./speech", () => ({ beep: vi.fn(), say: vi.fn(), sayAlert: vi.fn(), sayLine: vi.fn() }));
 vi.mock("./windowBridge", () => ({ shareToast: vi.fn() }));
 
 import { useMessageLog, useMessagePrefs } from "./messageLog";
@@ -8,7 +8,7 @@ import { useApp } from "./store";
 import { emit } from "./alertsBridge";
 import { fire } from "./warnRulesBridge";
 import { newRule } from "./warnRules";
-import { beep, say } from "./speech";
+import { beep, say, sayAlert } from "./speech";
 import { maxMinutes, dropFlightSilences, noteArmed, activeSilences, allowed, choices, endFlight, findSilence, isSafety, leftText, silence, silenceKey, unsilence, unsilenceText, SAFETY_MAX_MIN } from "./silence";
 
 const T0 = 1_800_000_000_000;
@@ -19,6 +19,7 @@ beforeEach(() => {
   useApp.setState({ toasts: [], t: null });
   vi.mocked(beep).mockClear();
   vi.mocked(say).mockClear();
+  vi.mocked(sayAlert).mockClear();
 });
 
 describe("silenceKey", () => {
@@ -189,6 +190,7 @@ describe("silenced messages", () => {
     emit({ id: "battery", level: "crit", key: "batteryCritPct", vars: { pct: 8 }, toast: true } as never);
     expect(beep).not.toHaveBeenCalled();
     expect(say).not.toHaveBeenCalled();
+    expect(sayAlert).not.toHaveBeenCalled();
     expect(useApp.getState().toasts).toHaveLength(0);
     expect(useMessageLog.getState().app.map((i) => i.text)).toEqual(["Battery critical, 8 percent"]);
   });

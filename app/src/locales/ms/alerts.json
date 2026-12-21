@@ -1,6 +1,10 @@
 {
   "voice": "Suara",
   "speech": "Sebut amaran",
+  "naturalVoice": "Suara semula jadi",
+  "naturalVoiceHelp": "Suara rakaman seperti manusia untuk amaran yang ada perkataannya. Baris lain, seperti peraturan amaran anda sendiri, menggunakan suara sistem di bawah.",
+  "naturalVoiceIs": "Ava, suara rakaman",
+  "naturalNoPack": "Belum ada suara semula jadi untuk bahasa ini, jadi amaran menggunakan suara sistem.",
   "speechMissing": "Sistem ini tiada suara pertuturan, jadi amaran hanya guna nada.",
   "volume": "Kelantangan",
   "rate": "Kelajuan sebutan",
@@ -84,5 +88,6 @@
     "mph": "batu sejam",
     "kn": "knot",
     "ft/min": "kaki seminit"
-  }
+  },
+  "voicePoint": "perpuluhan"
 }

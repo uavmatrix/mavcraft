@@ -22,6 +22,7 @@ import {
   Settings2,
   SquareMenu,
   type LucideIcon,
+  AudioLines,
 } from "lucide-react";
 import { goView } from "../lib/calCancel";
 import { SURFACE } from "../lib/gadgetBoard";
@@ -56,6 +57,8 @@ import {
   usePluginLayers,
 } from "../lib/pluginContent";
 import { usePreflight } from "../lib/preflight";
+import { useAlerts } from "../lib/alerts";
+import { playSample } from "../lib/voice/pluginVoices";
 import { useTools } from "../lib/tools";
 import { ask } from "../lib/safety";
 import { errorText } from "../lib/actions";
@@ -99,6 +102,7 @@ const ICON: Record<AddKind, LucideIcon> = {
   hud: MonitorCog,
   checklist: ListChecks,
   script: FileCode2,
+  voice: AudioLines,
   replace: Replace,
   value: Activity,
   other: Plug,
@@ -110,6 +114,7 @@ const CONTENT: ReadonlySet<AddKind> = new Set([
   "map",
   "checklist",
   "script",
+  "voice",
 ]);
 
 const flash = (el: HTMLElement | null) => {
@@ -207,6 +212,8 @@ function ContentLine({
     a.kind === "checklist" ? m.checklists?.find((x) => x.id === id) : undefined;
   const script =
     a.kind === "script" ? m.scripts?.find((x) => x.id === id) : undefined;
+  const voice =
+    a.kind === "voice" ? m.voices?.find((x) => x.id === id) : undefined;
   const themeOn = useApp(
     (s) => !!theme && s.settings.pluginTheme === themeKey(m, theme),
   );
@@ -228,7 +235,9 @@ function ContentLine({
           ? `${t("drawer.map")} › ${t("plugins.content.layers")}`
           : a.kind === "checklist"
             ? t("drawer.preflight")
-            : `${t("nav.tools")} › ${t("tools.pages.scripts")}`;
+            : a.kind === "voice"
+              ? `${t("drawer.alerts")} › ${t("alerts.voice")}`
+              : `${t("nav.tools")} › ${t("tools.pages.scripts")}`;
   let button: { label: string; on?: boolean; go: () => unknown } | null = null;
   if (theme)
     button = {
@@ -310,6 +319,17 @@ function ContentLine({
         }
       },
     };
+  if (voice)
+    button = {
+      label: t("plugins.content.playSample"),
+      go: async () => {
+        try {
+          await playSample(m, voice, runs, useAlerts.getState().volume);
+        } catch {
+          toast("warn", t("plugins.content.sampleFailed"));
+        }
+      },
+    };
   return (
     <div className="flex items-start gap-2 py-1" data-plugin-add={a.id}>
       <Icon size={13} className="mt-0.5 shrink-0 text-primary" />
@@ -328,8 +348,8 @@ function ContentLine({
         <button
           className="btn h-6 px-2 text-[11px] shrink-0 disabled:opacity-40"
           data-on={button.on || undefined}
-          disabled={!runs || busy || (button.on && a.kind !== "map")}
-          title={runs ? undefined : t("plugins.addsList.turnOnFirst")}
+          disabled={(!runs && !(voice?.sample_url)) || busy || (button.on && a.kind !== "map")}
+          title={runs || voice?.sample_url ? undefined : t("plugins.addsList.turnOnFirst")}
           onClick={async () => {
             setBusy(true);
             try {
@@ -348,6 +368,7 @@ function ContentLine({
         (a.kind === "theme" ||
           a.kind === "map" ||
           a.kind === "script" ||
+          a.kind === "voice" ||
           a.kind === "checklist") && (
           <button
             className="btn btn-ghost h-6 px-1.5 text-[11px] shrink-0"

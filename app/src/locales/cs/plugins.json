@@ -227,7 +227,8 @@
       "script": "Lua skript",
       "other": "Jiné",
       "replace": "Nahrazuje zobrazení",
-      "value": "Hodnota"
+      "value": "Hodnota",
+      "voice": "Nahraný hlas"
     }
   },
   "simOnlyBadge": "Jen simulátory",
@@ -258,7 +259,9 @@
     "wrongVehicle": "Tento skript není pro tento typ vozidla",
     "vehicleChanged": "Byl vybrán jiný dron; nic nebylo nainstalováno",
     "run": "Spustit",
-    "cssRefused": "{{name}}: styl jeho motivu nebyl použit ({{error}})"
+    "cssRefused": "{{name}}: styl jeho motivu nebyl použit ({{error}})",
+    "playSample": "Přehrát ukázku",
+    "sampleFailed": "Ukázku nelze přehrát. Zkontrolujte zvukový výstup nebo síť."
   },
   "commandPlace": {
     "palette": "Ctrl+K",

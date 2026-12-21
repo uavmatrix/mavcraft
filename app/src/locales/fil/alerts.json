@@ -1,6 +1,10 @@
 {
   "voice": "Boses",
   "speech": "Bigkasin ang mga alerto",
+  "naturalVoice": "Natural na boses",
+  "naturalVoiceHelp": "Isang naka-record na boses na parang tao para sa mga alerto na may salita ito. Ang ibang linya, gaya ng sarili mong mga patakaran ng babala, ay gumagamit ng boses ng system sa ibaba.",
+  "naturalVoiceIs": "Ava, naka-record na boses",
+  "naturalNoPack": "Wala pang natural na boses para sa wikang ito, kaya boses ng system ang gamit ng mga alerto.",
   "speechMissing": "Walang boses ang sistemang ito, kaya tono lang ang gamit ng mga alerto.",
   "volume": "Volume",
   "rate": "Bilis ng pagsasalita",
@@ -84,5 +88,6 @@
     "mph": "milya bawat oras",
     "kn": "knots",
     "ft/min": "talampakan bawat minuto"
-  }
+  },
+  "voicePoint": "punto"
 }

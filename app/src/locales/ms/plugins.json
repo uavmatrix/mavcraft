@@ -227,7 +227,8 @@
       "script": "Skrip Lua",
       "other": "Lain-lain",
       "replace": "Menggantikan paparan",
-      "value": "Nilai"
+      "value": "Nilai",
+      "voice": "Suara rakaman"
     }
   },
   "simOnlyBadge": "Simulator sahaja",
@@ -258,7 +259,9 @@
     "wrongVehicle": "Skrip ini bukan untuk jenis kenderaan ini",
     "vehicleChanged": "Drone lain telah dipilih; tiada apa-apa dipasang",
     "run": "Jalankan",
-    "cssRefused": "{{name}}: helaian gaya temanya tidak digunakan ({{error}})"
+    "cssRefused": "{{name}}: helaian gaya temanya tidak digunakan ({{error}})",
+    "playSample": "Main sampel",
+    "sampleFailed": "Sampel tidak dapat dimainkan. Semak output bunyi atau rangkaian."
   },
   "commandPlace": {
     "palette": "Ctrl+K",

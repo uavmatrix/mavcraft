@@ -227,7 +227,8 @@
       "script": "Lua 脚本",
       "other": "其他",
       "replace": "替换视图",
-      "value": "数值"
+      "value": "数值",
+      "voice": "录制的语音"
     }
   },
   "simOnlyBadge": "仅限模拟器",
@@ -258,7 +259,9 @@
     "wrongVehicle": "此脚本不适用于该载具类型",
     "vehicleChanged": "已选择另一架无人机，未安装任何内容",
     "run": "运行",
-    "cssRefused": "{{name}}：未使用其主题样式表（{{error}}）"
+    "cssRefused": "{{name}}：未使用其主题样式表（{{error}}）",
+    "playSample": "播放示例",
+    "sampleFailed": "无法播放示例。请检查声音输出或网络。"
   },
   "commandPlace": {
     "palette": "Ctrl+K",

@@ -1,6 +1,10 @@
 {
   "voice": "Stemme",
   "speech": "Læs alarmer op",
+  "naturalVoice": "Naturlig stemme",
+  "naturalVoiceHelp": "En indspillet, menneskelig stemme til de advarsler, den har ord til. Andre linjer, fx dine egne advarselsregler, bruger systemstemmen nedenfor.",
+  "naturalVoiceIs": "Ava, indspillet stemme",
+  "naturalNoPack": "Der er endnu ingen naturlig stemme til dette sprog, så advarsler bruger systemstemmen.",
   "speechMissing": "Dette system har ingen talestemmer, så alarmer bruger kun toner.",
   "volume": "Lydstyrke",
   "rate": "Taletempo",
@@ -84,5 +88,6 @@
     "mph": "miles i timen",
     "kn": "knob",
     "ft/min": "fod per minut"
-  }
+  },
+  "voicePoint": "komma"
 }

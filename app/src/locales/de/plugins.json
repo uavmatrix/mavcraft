@@ -227,7 +227,8 @@
       "script": "Lua-Skript",
       "other": "Sonstiges",
       "replace": "Ersetzt eine Ansicht",
-      "value": "Wert"
+      "value": "Wert",
+      "voice": "Aufgenommene Stimme"
     }
   },
   "simOnlyBadge": "Nur Simulatoren",
@@ -258,7 +259,9 @@
     "wrongVehicle": "Dieses Skript ist nicht für diesen Fahrzeugtyp",
     "vehicleChanged": "Eine andere Drohne wurde gewählt; nichts wurde installiert",
     "run": "Ausführen",
-    "cssRefused": "{{name}}: Das Stylesheet des Themes wurde nicht verwendet ({{error}})"
+    "cssRefused": "{{name}}: Das Stylesheet des Themes wurde nicht verwendet ({{error}})",
+    "playSample": "Hörprobe abspielen",
+    "sampleFailed": "Die Hörprobe konnte nicht abgespielt werden. Prüfe die Tonausgabe oder das Netzwerk."
   },
   "commandPlace": {
     "palette": "Ctrl+K",

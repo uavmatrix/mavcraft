@@ -10,6 +10,8 @@ import { prefs as unitPrefs, toDisplay, unitOf, type UnitPrefs } from "./units";
 export interface AlertPrefs {
   /** Speak alerts. */
   speech: boolean;
+  /** Say alerts with the natural (recorded) voice where it has the words. */
+  natural: boolean;
   /** 0..1 */
   volume: number;
   /** Speaking rate, 0.5..2. */
@@ -54,6 +56,7 @@ export interface AlertPrefs {
 
 export const ALERT_DEFAULTS: AlertPrefs = {
   speech: true,
+  natural: true,
   volume: 0.9,
   rate: 1.05,
   voice: "",

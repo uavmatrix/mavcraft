@@ -108,6 +108,7 @@ export const ADD_KINDS = [
   "hud",
   "checklist",
   "script",
+  "voice",
   "replace",
   "value",
   "other",
@@ -198,6 +199,16 @@ export interface ScriptDef {
   vehicles: string[];
 }
 
+/** A recorded voice for spoken alerts (`[[voices]]`). */
+export interface VoiceDef {
+  id: string;
+  name: string;
+  lang: string;
+  dir: string;
+  sample: string;
+  sample_url?: string;
+}
+
 /** What a driver talks over (`[driver] port`). */
 export type DriverPort = "serial" | "udp" | "tcp";
 /** One value a driver publishes (`[driver] values`). */
@@ -283,6 +294,7 @@ export interface Manifest {
   map_layers?: MapLayerDef[];
   checklists?: ChecklistDef[];
   scripts?: ScriptDef[];
+  voices?: VoiceDef[];
   /** Drivers only; missing in lists from before drivers existed. */
   driver?: DriverDef | null;
   /** Full-access plugins: their program for each computer. */
@@ -674,6 +686,8 @@ export function pluginAdds(m: Manifest, lang = i18n.language): AddDef[] {
     })),
     ...(m.checklists ?? []).map(c("checklist", "drawer:preflight")),
     ...(m.scripts ?? []).map(c("script", "tools:scripts")),
+    // Recorded voices speak alerts once on: Messages and alerts › Voice.
+    ...(m.voices ?? []).map((v) => ({ ...c("voice", "drawer:alerts")(v), reveal: "[data-reveal=natural-voice]" })),
   ];
   const commands: AddDef[] = (m.commands ?? []).map((x) => ({
     id: `command:${x.id}`,

@@ -227,7 +227,8 @@
       "script": "Lua script",
       "other": "Other",
       "replace": "Replaces a view",
-      "value": "Value"
+      "value": "Value",
+      "voice": "Recorded voice"
     }
   },
   "simOnlyBadge": "Simulators only",
@@ -258,7 +259,9 @@
     "wrongVehicle": "This script isn't made for this vehicle type",
     "vehicleChanged": "Another drone was picked; nothing was installed",
     "run": "Run",
-    "cssRefused": "{{name}}: its theme style sheet was not used ({{error}})"
+    "cssRefused": "{{name}}: its theme style sheet was not used ({{error}})",
+    "playSample": "Play sample",
+    "sampleFailed": "Couldn't play the sample. Check your sound output or the network."
   },
   "commandPlace": {
     "palette": "Ctrl+K",
