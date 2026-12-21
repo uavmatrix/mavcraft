@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import { run } from "../lib/actions";
 import { core, type MissionItem } from "../lib/core";
 import { current, defaultFrom, finished, remaining, skippedBefore, stepFrom, useResume, type ResumeRecord } from "../lib/missionResume";
+import { leaveLibraryMission } from "../lib/missionLibrary";
 import { ORDER, VERTICAL, anchorCss, useFloating } from "../lib/placement";
 import { guard } from "../lib/safety";
 import { useApp } from "../lib/store";
@@ -136,6 +137,7 @@ export function ResumeCard() {
       // The core refuses when the vehicle no longer has the mission this offer is for.
       const r = await run(core.missionResume(n, rec.fp), "resume.rebuilt", { n });
       if (r) {
+        leaveLibraryMission();
         useApp.getState().set({ mission: r.items, missionDirty: false, selectedWp: null });
         update({ stoppedAt: null, readyAt: r.resume_at, fp: r.fingerprint });
       }
@@ -145,6 +147,7 @@ export function ResumeCard() {
     busyRun(async () => {
       const ok = await run(core.missionClear(), "resume.removed");
       if (ok !== undefined) {
+        leaveLibraryMission();
         useApp.getState().set({ mission: [], missionDirty: false, selectedWp: null });
         dismiss();
       }

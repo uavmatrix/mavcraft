@@ -206,7 +206,7 @@ export function GadgetLookPanel({ g, anchor, onClose }: { g: GadgetCfg; anchor: 
             <span className="text-muted">{t("gadgetLook.btn.face")}</span>
             <div className="seg w-full" role="radiogroup" aria-label={t("gadgetLook.btn.face")}>
               {BTN_FACES.map((f) => (
-                <button key={f} role="radio" aria-checked={(look.btnFace ?? "auto") === f} data-on={(look.btnFace ?? "auto") === f} className="flex-1 min-w-0 px-1! h-5! text-[10.5px]! truncate" title={t(`gadgetLook.btn.facesHint.${f}`)} onClick={() => save({ btnFace: f })}>
+                <button key={f} role="radio" aria-checked={(look.btnFace ?? "auto") === f} data-on={(look.btnFace ?? "auto") === f} className="flex-1 min-w-0 px-1! h-5! min-h-5! text-[10.5px]! truncate" title={t(`gadgetLook.btn.facesHint.${f}`)} onClick={() => save({ btnFace: f })}>
                   {t(`gadgetLook.btn.faces.${f}`)}
                 </button>
               ))}
@@ -338,7 +338,7 @@ function seg<K extends string | number>(label: string, options: { key: K; label:
       </span>
       <div className="seg w-full" role="radiogroup" aria-label={label}>
         {options.map((o) => (
-          <button key={o.key} role="radio" aria-checked={o.key === value} data-on={o.key === value} className="flex-1 px-1! h-5! text-[10.5px]!" style={o.style} title={o.name} aria-label={o.name ?? o.label} onClick={() => pick(o.key)}>
+          <button key={o.key} role="radio" aria-checked={o.key === value} data-on={o.key === value} className="flex-1 px-1! h-5! min-h-5! text-[10.5px]!" style={o.style} title={o.name} aria-label={o.name ?? o.label} onClick={() => pick(o.key)}>
             {o.label}
           </button>
         ))}

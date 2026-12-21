@@ -5,7 +5,6 @@ import { drawerDocUrl } from "../lib/docs";
 import { ReadMore } from "./ReadMore";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import i18n from "../i18n";
 import { LanguagePicker } from "./LanguagePicker";
 import { isSharing, useShare } from "../lib/share";
 import {
@@ -111,6 +110,7 @@ import { linkCameraBrand } from "../lib/uavlink";
 import { VideoPlaceChips, VideoSourceActions } from "./VideoSourceActions";
 import { contentName, pluginName, usePlugins } from "../lib/plugins";
 import { applyPluginTheme, runningThemes } from "../lib/pluginContent";
+import { locale } from "../lib/locale";
 
 type Tab = { id: DrawerId; icon: typeof Plane; key: string };
 
@@ -1192,7 +1192,7 @@ export function AdsbSettings() {
     else if (sbs?.state === "connected")
       status = t("adsb.sbs.connected", {
         endpoint: sbs.endpoint,
-        messages: sbs.messages.toLocaleString(i18n.language),
+        messages: sbs.messages.toLocaleString(locale()),
       });
     else if (sbs?.state === "error")
       status = t("adsb.sbs.error", { error: sbs.error, s: sbs.retry_s });
@@ -1403,7 +1403,7 @@ function OgnSettings() {
   else if (ogn.state === "connected")
     status = t("adsb.ogn.connected", {
       count: ogn.aircraft,
-      messages: ogn.messages.toLocaleString(i18n.language),
+      messages: ogn.messages.toLocaleString(locale()),
     });
   else if (ogn.state === "error")
     status = t("adsb.ogn.error", { error: ogn.error, s: ogn.retry_s });

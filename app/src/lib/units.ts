@@ -112,9 +112,10 @@ export function fmtDist(m: number, u: UnitPrefs = prefs()): string {
   if (!isFinite(m)) return "—";
   if (u.dist === "ft") {
     const ft = m / FT;
-    return ft >= 5280 ? `${(m / 1609.344).toFixed(2)} mi` : `${ft.toFixed(0)} ft`;
+    return Math.abs(ft) >= 5280 ? `${(m / 1609.344).toFixed(2)} mi` : `${fixed(ft, 0)} ft`;
   }
-  return m >= 1000 ? `${(m / 1000).toFixed(2)} km` : `${m.toFixed(0)} m`;
+  // A cross-track error is below zero on one side of the line.
+  return Math.abs(m) >= 1000 ? `${(m / 1000).toFixed(2)} km` : `${fixed(m, 0)} m`;
 }
 
 /** Which preset the prefs match, if any. */

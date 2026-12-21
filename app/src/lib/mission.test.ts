@@ -191,6 +191,26 @@ describe("withTakeoff on a QuadPlane", () => {
   });
 });
 
+describe("a camera target (ROI) in the plan", () => {
+  const wp = (n: number, lat: number, lon: number) => newWaypoint(n, lat, lon, 30);
+  const roi = { ...wp(3, 60.01, 10), command: 195, z: 0 };
+  const plan = [{ ...wp(0, 60, 10), frame: 0, z: 100 }, wp(1, 60.001, 10), roi, wp(3, 60.002, 10)];
+
+  it("adds nothing to the route's length", () => {
+    expect(pathLength(plan)).toBeCloseTo(222.4, 0);
+  });
+  it("is no leg: the next waypoint is measured from the one before it", () => {
+    const l = legs(plan, 10);
+    expect(l[2]).toMatchObject({ dist: null, az: null, grad: null });
+    expect(l[3].dist).toBeCloseTo(111.2, 0);
+    expect(l[3].az).toBeCloseTo(0, 1);
+    expect(l[3].grad).toBeCloseTo(0, 5);
+  });
+  it("a new waypoint after it goes between the waypoints around it", () => {
+    expect(waypointAfter(plan, 2, 30, 3).x).toBeCloseTo(60.0015, 6);
+  });
+});
+
 describe("spliceRows", () => {
   const wp = (n: number) => newWaypoint(0, n, n, 30);
   const jump = (to: number): MissionItem => ({ ...newWaypoint(0, 0, 0, 0, 2), command: CMD.DO_JUMP, param1: to, param2: 2 });
