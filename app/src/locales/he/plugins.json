@@ -1,9 +1,6 @@
 {
   "title": "תוספים",
   "search": "חיפוש תוספים",
-  "byUavmatrix": "מאת UAVmatrix",
-  "community": "קהילה",
-  "categories": "קטגוריות",
   "cat": {
     "maps": "מפות",
     "planning": "תכנון",
@@ -15,13 +12,6 @@
     "themes": "ערכות נושא",
     "ai": "AI",
     "other": "אחר"
-  },
-  "chip": {
-    "all": "הכול",
-    "packs": "חבילות",
-    "reviewed": "נבדקו",
-    "updates": "עדכונים",
-    "fits": "עובד עם רחפן זה"
   },
   "official": "רשמי",
   "reviewed": "נבדק",
@@ -171,7 +161,6 @@
   "listFetched": "רשימה מ־{{time}}",
   "listError": "רשימת התוספים לא נטענה: {{error}}",
   "refresh": "בדוק את המאגר שוב",
-  "noCommunity": "עדיין אין תוספי קהילה. כל אחד יכול להוסיף תוסף באמצעות בקשת משיכה (pull request) למאגר התוספים.",
   "nothingFound": "אין תוספים תואמים.",
   "pickOne": "בחר תוסף כדי לראות מה הוא עושה.",
   "devHint": "יוצר תוסף? טען אותו מהתיקייה שלו כדי לנסות אותו עם סימולטור.",
@@ -200,8 +189,6 @@
     "unverified": "תוסף לא מאומת: רק עם סימולטורים, הדגמה או הפעלה חוזרת.",
     "blocked": "התוסף הזה נחסם על ידי המאגר."
   },
-  "installedN": "מותקנים · {{n}}",
-  "updatesN": "עדכונים · {{n}}",
   "addsList": {
     "title": "מה הוא מוסיף",
     "place": {
@@ -288,10 +275,8 @@
     "busy": "סיימו קודם את הכיול.",
     "stagedHint": "הוצע על ידי {{plugin}}; נשלח רק כשלוחצים על כתוב"
   },
-  "installedBadge": "מותקן",
   "suggest": "הצעת תוסף",
   "howToBuild": "איך בונים תוסף",
-  "resizeDetail": "גררו כדי לשנות גודל. לחיצה כפולה מאפסת.",
   "replace": {
     "shownBy": "מוצג על ידי {{name}}",
     "useBuiltIn": "שימוש בתצוגה המובנית",
@@ -394,5 +379,14 @@
     "secretSave": "שמירה",
     "secretPlaceholder": "הדביקו את המפתח"
   },
-  "mcpMoved": "Agent MCP הוא עכשיו תוסף: התקינו אותו מתוספים › מאת UAVmatrix. המגבלות שלכם נשמרות; אשרו כל רחפן בדף שלו, תחת גישת טיסה."
+  "mcpMoved": "Agent MCP הוא עכשיו תוסף: התקינו אותו מתוספים › מאת UAVmatrix. המגבלות שלכם נשמרות; אשרו כל רחפן בדף שלו, תחת גישת טיסה.",
+  "groupInstalled": "מותקנים",
+  "groupAvailable": "זמינים",
+  "groupVoices": "קולות",
+  "updatesCount_one": "עדכון {{count}}",
+  "updatesCount_two": "{{count}} עדכונים",
+  "updatesCount_other": "{{count}} עדכונים",
+  "clearSearch": "ניקוי החיפוש",
+  "resizeList": "שינוי רוחב הרשימה",
+  "emptyList": "עדיין אין תוספים ברשימה."
 }

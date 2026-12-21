@@ -1,9 +1,6 @@
 {
   "title": "Plugin",
   "search": "Cari plugin",
-  "byUavmatrix": "Oleh UAVmatrix",
-  "community": "Komunitas",
-  "categories": "Kategori",
   "cat": {
     "maps": "Peta",
     "planning": "Perencanaan",
@@ -15,13 +12,6 @@
     "themes": "Tema",
     "ai": "AI",
     "other": "Lainnya"
-  },
-  "chip": {
-    "all": "Semua",
-    "packs": "Paket",
-    "reviewed": "Ditinjau",
-    "updates": "Pembaruan",
-    "fits": "Cocok dengan drone ini"
   },
   "official": "resmi",
   "reviewed": "ditinjau",
@@ -171,7 +161,6 @@
   "listFetched": "Daftar dari {{time}}",
   "listError": "Daftar plugin tidak dimuat: {{error}}",
   "refresh": "Periksa registri lagi",
-  "noCommunity": "Belum ada plugin komunitas. Siapa pun dapat menambahkan satu lewat pull request ke registri plugin.",
   "nothingFound": "Tidak ada plugin yang cocok.",
   "pickOne": "Pilih plugin untuk melihat apa yang dilakukannya.",
   "devHint": "Sedang membuat plugin? Muat dari foldernya untuk mencobanya dengan simulator.",
@@ -200,8 +189,6 @@
     "unverified": "Plugin yang belum diverifikasi: hanya dengan simulator, demo, atau pemutaran ulang.",
     "blocked": "Plugin ini diblokir oleh registri."
   },
-  "installedN": "Terpasang · {{n}}",
-  "updatesN": "Pembaruan · {{n}}",
   "addsList": {
     "title": "Yang ditambahkan",
     "place": {
@@ -282,10 +269,8 @@
     "busy": "Selesaikan kalibrasi dulu.",
     "stagedHint": "Diusulkan oleh {{plugin}}; dikirim hanya saat Anda menekan Tulis"
   },
-  "installedBadge": "Terpasang",
   "suggest": "Usulkan plugin",
   "howToBuild": "Cara membuatnya",
-  "resizeDetail": "Seret untuk mengubah ukuran. Klik dua kali untuk mengatur ulang.",
   "replace": {
     "shownBy": "Ditampilkan oleh {{name}}",
     "useBuiltIn": "Gunakan tampilan bawaan",
@@ -388,5 +373,12 @@
     "secretSave": "Simpan",
     "secretPlaceholder": "Tempel kunci"
   },
-  "mcpMoved": "Agent MCP kini sebuah plugin: pasang dari Plugin › Oleh UAVmatrix. Batas Anda tetap; izinkan setiap drone di halamannya pada Akses terbang."
+  "mcpMoved": "Agent MCP kini sebuah plugin: pasang dari Plugin › Oleh UAVmatrix. Batas Anda tetap; izinkan setiap drone di halamannya pada Akses terbang.",
+  "groupInstalled": "Terpasang",
+  "groupAvailable": "Tersedia",
+  "groupVoices": "Suara",
+  "updatesCount_other": "{{count}} pembaruan",
+  "clearSearch": "Hapus pencarian",
+  "resizeList": "Ubah lebar daftar",
+  "emptyList": "Belum ada plugin dalam daftar."
 }

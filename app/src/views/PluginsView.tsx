@@ -1,25 +1,27 @@
-// Plugins: the in-app store (mock B). Sections and categories on the left,
-// a dense card grid split into By UAVmatrix and Community in the middle, and
-// the picked plugin's details, permissions and buttons on the right, with
-// what it adds to the app (each with a link) and, for built-in plugins,
-// their settings.
+// Plugins: the in-app store. One list on the start side with a search box on
+// top and two groups, Installed and Available (each plugin's source badge
+// says official, reviewed or community); the picked plugin's details,
+// permissions and buttons fill the rest of the page, with what it adds to the
+// app (each with a link) and, for built-in plugins, their settings.
 // Installing goes through the install dialog (components/PluginInstall.tsx);
 // switching plugins on and off is also in App › Plugins.
 import { useEffect, useMemo, useRef, useState } from "react";
+import i18n from "../i18n";
 import { useTranslation } from "react-i18next";
-import { BookOpen, Bot, Check, CloudSun, Code2, Cpu, FolderOpen, Lightbulb, Layers, Map as MapIcon, Palette, Plug, RefreshCw, Route, Search, Ship, Video, Wrench, type LucideIcon } from "lucide-react";
+import { BookOpen, Bot, ChevronDown, ChevronRight, CloudSun, Code2, Cpu, FolderOpen, Lightbulb, Layers, Map as MapIcon, Palette, Plug, RefreshCw, Route, Search, Ship, Video, Wrench, X, type LucideIcon } from "lucide-react";
 import { useFleet } from "../lib/fleet";
 import { openExternal } from "../lib/help";
 import { PLUGIN_DEV_DOCS, PLUGIN_IDEA_URL } from "../lib/docs";
 import { ResizeGrip } from "../components/ResizeGrip";
 import {
   anyArmed,
-  CATEGORIES,
   flies,
   fullAccess,
   isHelper,
   kindKey,
+  isVoicePack,
   listings,
+  pluginSearchText,
   pluginDescription,
   pluginName,
   refreshIndex,
@@ -31,7 +33,6 @@ import {
   sideload,
   sortedPerms,
   usePlugins,
-  worksWith,
   type Category,
   type Listing,
 } from "../lib/plugins";
@@ -54,9 +55,6 @@ export const CATEGORY_ICON: Record<Category, LucideIcon> = {
   other: Layers,
 };
 
-type Nav = "official" | "community" | "installed" | "updates" | Category;
-type Chip = "all" | "packs" | "reviewed" | "updates" | "fits";
-
 export function PluginIcon({ l, size = 30 }: { l: Listing; size?: number }) {
   const Icon = CATEGORY_ICON[l.manifest.category] ?? Plug;
   return (
@@ -66,90 +64,97 @@ export function PluginIcon({ l, size = 30 }: { l: Listing; size?: number }) {
   );
 }
 
-// The detail panel's width: dragged by its edge, kept between starts.
-const ASIDE_KEY = "mavcraft.pluginsAsideWidth";
-const ASIDE_DEFAULT = 360;
-const ASIDE_MIN = 280;
-const ASIDE_MAX = 760;
-export function clampAside(w: number): number {
-  // Never wider than half the window, so the card grid keeps room.
-  const max = typeof window !== "undefined" && window.innerWidth ? Math.max(ASIDE_MIN, Math.min(ASIDE_MAX, Math.round(window.innerWidth / 2))) : ASIDE_MAX;
-  return Math.round(Math.min(max, Math.max(ASIDE_MIN, Number.isFinite(w) ? w : ASIDE_DEFAULT)));
+// The list's width: dragged by its edge, kept between starts.
+const LIST_KEY = "mavcraft.pluginsListWidth";
+const LIST_DEFAULT = 340;
+const LIST_MIN = 260;
+const LIST_MAX = 560;
+export function clampList(w: number): number {
+  // Never wider than half the window, so the details keep room.
+  const max = typeof window !== "undefined" && window.innerWidth ? Math.max(LIST_MIN, Math.min(LIST_MAX, Math.round(window.innerWidth / 2))) : LIST_MAX;
+  return Math.round(Math.min(max, Math.max(LIST_MIN, Number.isFinite(w) ? w : LIST_DEFAULT)));
 }
-function loadAsideWidth(): number {
+function loadListWidth(): number {
   try {
-    const v = Number(localStorage.getItem(ASIDE_KEY));
-    return v ? clampAside(v) : ASIDE_DEFAULT;
+    const v = Number(localStorage.getItem(LIST_KEY));
+    return v ? clampList(v) : LIST_DEFAULT;
   } catch {
-    return ASIDE_DEFAULT;
+    return LIST_DEFAULT;
   }
 }
 
-function Card({ l, on, pick }: { l: Listing; on: boolean; pick: () => void }) {
+type GroupId = "installed" | "available" | "voices";
+const GROUP_LABEL: Record<GroupId, string> = { installed: "plugins.groupInstalled", available: "plugins.groupAvailable", voices: "plugins.groupVoices" };
+/** Rows drawn per step of the infinite scroll. */
+const PAGE = 40;
+
+/** Installed first those with an update, then by name. */
+function byName(a: Listing, b: Listing): number {
+  return Number(!!b.update) - Number(!!a.update) || pluginName(a.manifest).localeCompare(pluginName(b.manifest));
+}
+
+function Row({ l, on, pick }: { l: Listing; on: boolean; pick: () => void }) {
   const { t } = useTranslation();
   const busy = usePlugins((s) => s.busy[l.manifest.id]);
   const m = l.manifest;
   const inst = l.installed;
   return (
-    // A div, not a button: an available plugin's card holds its own Install button.
+    // A div, not a button: an available plugin's row holds its own Install button.
     <div
       role="button"
       tabIndex={0}
+      aria-current={on || undefined}
       onClick={pick}
       onKeyDown={(e) => {
         if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
         e.preventDefault();
         pick();
       }}
-      className={`relative text-start rounded-lg border p-2.5 flex flex-col gap-1.5 min-w-0 cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-primary ${inst ? "bg-panel" : "bg-panel/50"} hover:border-muted/60 ${on ? "border-primary ring-1 ring-primary/40" : "border-line"}`}
+      className={`flex items-start gap-2.5 px-3 py-2 border-s-2 cursor-pointer outline-none focus-visible:bg-raised/70 ${on ? "bg-raised border-primary" : "border-transparent hover:bg-raised/50"}`}
       data-plugin-card={m.id}
       data-installed={inst ? (inst.runs ? "on" : "off") : undefined}
     >
-      <div className="flex items-center gap-2 min-w-0">
-        <PluginIcon l={l} />
-        <div className="min-w-0 flex-1">
-          <div className="text-[12.5px] font-semibold truncate">{pluginName(m)}</div>
-          <div className="text-[10.5px] text-muted flex items-center gap-1 min-w-0">
-            <span className="truncate">{m.author}</span>
+      <PluginIcon l={l} size={34} />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <span className="text-[12.5px] font-semibold truncate">{pluginName(m)}</span>
+          <span className="shrink-0">
             <SourceBadge l={l} />
-          </div>
+          </span>
+          <span className="flex-1" />
+          {l.blocked ? (
+            <span className="shrink-0 text-[10.5px] text-bad font-semibold">{t("plugins.blocked")}</span>
+          ) : l.update ? (
+            <span className="shrink-0 text-[10.5px] text-primary font-semibold" title={t("plugins.updateTo", { v: l.update.version })}>
+              {t("plugins.update")}
+            </span>
+          ) : inst ? (
+            <span className={`shrink-0 inline-flex items-center gap-1 text-[10.5px] font-semibold ${inst.runs ? "text-ok" : "text-dim"}`} data-testid="plugin-onoff">
+              <span className={`w-1.5 h-1.5 rounded-full ${inst.runs ? "bg-ok" : "bg-dim"}`} />
+              {inst.runs ? t("plugins.on") : t("plugins.offShort")}
+            </span>
+          ) : (
+            <button
+              className="shrink-0 btn btn-primary h-5 px-2 text-[10.5px] disabled:opacity-40"
+              disabled={!!busy}
+              onClick={(e) => {
+                e.stopPropagation();
+                pick();
+                askInstall(l);
+              }}
+              data-testid="plugin-card-install"
+            >
+              {busy ? t("plugins.installing") : t("plugins.install.button")}
+            </button>
+          )}
         </div>
-        {inst && (
-          <span className="self-start shrink-0 inline-flex items-center gap-0.5 rounded-full bg-ok/15 text-ok px-1.5 h-4 text-[9.5px] font-semibold" data-testid="plugin-installed-badge">
-            <Check size={10} strokeWidth={3} /> {t("plugins.installedBadge")}
+        <div className="text-[11px] text-muted truncate">{pluginDescription(m)}</div>
+        <div className="flex items-center gap-1.5 text-[10px] text-dim min-w-0 mt-0.5">
+          <span className="truncate">
+            {m.author} · {t(`plugins.cat.${m.category}`)}
           </span>
-        )}
-      </div>
-      <div className="text-[11px] text-muted leading-snug line-clamp-2 min-h-[29px]">{pluginDescription(m)}</div>
-      <div className="flex items-center gap-1.5 text-[10px] text-dim min-w-0 h-5">
-        {/* A plugin that flies shows that instead of its category: the card has room for one. */}
-        {fullAccess(m) ? <FullAccessBadge small /> : flies(m) ? <FliesBadge small /> : <span className="rounded border border-line px-1.5 h-4 inline-flex items-center">{t(`plugins.cat.${m.category}`)}</span>}
-        <span className="flex-1" />
-        {/* The version only where there's room: a flying plugin's two badges take it (the panel shows it). */}
-        {!flies(m) && <span className="num">v{inst?.version ?? m.version}</span>}
-        {l.blocked ? (
-          <span className="text-bad font-semibold">{t("plugins.blocked")}</span>
-        ) : l.update ? (
-          <span className="text-primary font-semibold">{t("plugins.updateTo", { v: l.update.version })}</span>
-        ) : inst ? (
-          <span className={`inline-flex items-center gap-1 rounded-full border px-1.5 h-[18px] font-semibold ${inst.runs ? "border-ok/50 text-ok" : "border-line text-dim"}`} data-testid="plugin-onoff">
-            <span className={`w-1.5 h-1.5 rounded-full ${inst.runs ? "bg-ok" : "bg-dim"}`} />
-            {inst.runs ? t("plugins.on") : t("plugins.offShort")}
-          </span>
-        ) : (
-          <button
-            className="btn btn-primary h-5 px-2 text-[10.5px] disabled:opacity-40"
-            disabled={!!busy}
-            onClick={(e) => {
-              e.stopPropagation();
-              pick();
-              askInstall(l);
-            }}
-            data-testid="plugin-card-install"
-          >
-            {busy ? t("plugins.installing") : t("plugins.install.button")}
-          </button>
-        )}
+          {fullAccess(m) ? <FullAccessBadge small /> : flies(m) ? <FliesBadge small /> : null}
+        </div>
       </div>
     </div>
   );
@@ -264,24 +269,18 @@ export function PluginsView() {
   const loading = usePlugins((s) => s.loadingIndex);
   const pick = usePlugins((s) => s.pick);
   const pickSeq = usePlugins((s) => s.pickSeq);
-  // The active vehicle's kind only, as a string: no re-render on every telemetry tick.
-  const vehicleKey = useFleet((s) => {
-    const v = s.vehicles.find((x) => x.active);
-    return v ? JSON.stringify({ class: v.class, firmware: v.firmware, vtol: v.vtol, mav_type: v.mav_type }) : "";
-  });
-  const vehicle = useMemo(() => (vehicleKey ? (JSON.parse(vehicleKey) as { class: string | null; firmware: string | null; vtol: string; mav_type: number }) : null), [vehicleKey]);
   const [q, setQ] = useState("");
-  const [nav, setNav] = useState<Nav | null>(null);
-  const [chip, setChip] = useState<Chip>("all");
+  const [closed, setClosed] = useState<Partial<Record<GroupId, boolean>>>({});
   const [sel, setSel] = useState<string | null>(null);
-  const [asideW, setAsideW] = useState(loadAsideWidth);
-  const asideDrag = useRef<{ x: number; w: number } | null>(null);
-  const [asideDragging, setAsideDragging] = useState(false);
-  const saveAside = (w: number) => {
-    const v = clampAside(w);
-    setAsideW(v);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const [listW, setListW] = useState(loadListWidth);
+  const listDrag = useRef<{ x: number; w: number } | null>(null);
+  const [listDragging, setListDragging] = useState(false);
+  const saveList = (w: number) => {
+    const v = clampList(w);
+    setListW(v);
     try {
-      localStorage.setItem(ASIDE_KEY, String(v));
+      localStorage.setItem(LIST_KEY, String(v));
     } catch {
       /* private mode: the width just isn't kept */
     }
@@ -295,157 +294,175 @@ export function PluginsView() {
   useEffect(() => {
     if (pick) setSel(pick);
   }, [pick, pickSeq]);
+  // Ctrl/Cmd+F goes to the search box.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "f") {
+        e.preventDefault();
+        searchRef.current?.focus();
+        searchRef.current?.select();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const all = useMemo(() => listings(state, index), [state, index]);
-  const counts = {
-    installed: all.filter((l) => l.installed).length,
-    updates: all.filter((l) => l.update).length,
-  };
   const ql = q.trim().toLowerCase();
-  const shown = all.filter((l) => {
-    const m = l.manifest;
-    if (ql && ![pluginName(m), m.name, m.author, pluginDescription(m), m.description, t(`plugins.cat.${m.category}`)].some((s) => s.toLowerCase().includes(ql))) return false;
-    if (nav === "official" && l.section !== "official") return false;
-    if (nav === "community" && l.section !== "community") return false;
-    if (nav === "installed" && !l.installed) return false;
-    if (nav === "updates" && !l.update) return false;
-    if (nav && (CATEGORIES as readonly string[]).includes(nav) && m.category !== nav) return false;
-    if (chip === "packs" && m.kind !== "pack") return false;
-    if (chip === "reviewed" && !(l.reviewed || l.section === "official")) return false;
-    if (chip === "updates" && !l.update) return false;
-    if (chip === "fits" && !worksWith(m, vehicle)) return false;
-    return true;
-  });
-  const official = shown.filter((l) => l.section === "official");
-  const community = shown.filter((l) => l.section !== "official");
-  const selected = all.find((l) => l.manifest.id === sel) ?? shown[0] ?? null;
-  const cats = CATEGORIES.filter((c) => all.some((l) => l.manifest.category === c));
+  const lang = i18n.language;
+  const shown = all.filter((l) => !ql || pluginSearchText(l, t, lang).includes(ql));
+  const installed = shown.filter((l) => l.installed).sort(byName);
+  // UAVmatrix's own plugins first, then the community's; voice packs (one per language) in their own group.
+  const rest = shown.filter((l) => !l.installed).sort((a, b) => Number(b.section === "official") - Number(a.section === "official") || byName(a, b));
+  const available = rest.filter((l) => !isVoicePack(l.manifest));
+  const voices = rest.filter((l) => isVoicePack(l.manifest));
+  const updates = all.filter((l) => l.update).length;
+  const selected = all.find((l) => l.manifest.id === sel) ?? installed[0] ?? available[0] ?? voices[0] ?? null;
 
-  const navItem = (id: Nav, label: string) => (
+  // One flat list of group heads and rows, drawn a page at a time as it scrolls (infinite scroll).
+  type Item = { head: GroupId; n: number } | { row: Listing };
+  const items: Item[] = [];
+  const addGroup = (id: GroupId, list: Listing[]) => {
+    if (!list.length) return;
+    items.push({ head: id, n: list.length });
+    if (!closed[id]) for (const l of list) items.push({ row: l });
+  };
+  addGroup("installed", installed);
+  addGroup("available", available);
+  addGroup("voices", voices);
+  const [limit, setLimit] = useState(PAGE);
+  useEffect(() => setLimit(PAGE), [ql]);
+  const more = items.length > limit;
+  const sentinel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el || !more) return;
+    const io = new IntersectionObserver((es) => {
+      if (es.some((e) => e.isIntersecting)) setLimit((n) => n + PAGE);
+    }, { rootMargin: "200px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [more, limit]);
+
+  const head = (id: GroupId, n: number) => (
     <button
-      key={id}
-      onClick={() => setNav(nav === id ? null : id)}
-      className={`w-[calc(100%-12px)] mx-1.5 flex items-center gap-2 text-start px-2 py-1 rounded text-[12px] ${nav === id ? "bg-raised text-fg" : "text-muted hover:text-fg"}`}
-      data-plugins-nav={id}
+      key={`head-${id}`}
+      className="sticky top-0 z-[1] bg-bg w-full flex items-center gap-1 px-2 h-7 text-[10.5px] font-semibold text-dim uppercase tracking-wider hover:text-fg"
+      onClick={() => setClosed({ ...closed, [id]: !closed[id] })}
+      aria-expanded={!closed[id]}
+      data-plugins-group={id}
     >
-      {label}
+      {closed[id] ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
+      {t(GROUP_LABEL[id])}
+      <span className="num">· {n}</span>
+      {id === "installed" && updates > 0 && (
+        <span className="ms-auto rounded-full bg-primary text-black px-1.5 h-4 inline-flex items-center normal-case tracking-normal text-[9.5px]">{t("plugins.updatesCount", { count: updates })}</span>
+      )}
     </button>
-  );
-
-  const grid = (list: Listing[]) => (
-    <div className="grid gap-2" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(210px, 1fr))" }}>
-      {list.map((l) => (
-        <Card key={l.manifest.id} l={l} on={selected?.manifest.id === l.manifest.id} pick={() => setSel(l.manifest.id)} />
-      ))}
-    </div>
   );
 
   return (
     <div className="absolute inset-0 flex bg-bg" data-testid="plugins-view">
-      <nav className="w-[200px] border-e border-line py-2 overflow-y-auto shrink-0 flex flex-col">
-        <div className="mx-2 mb-2 flex items-center gap-1.5 rounded-md border border-line bg-panel px-2 h-7">
-          <Search size={12} className="text-dim shrink-0" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("plugins.search")} className="bg-transparent outline-none text-[12px] flex-1 min-w-0" data-testid="plugins-search" />
-        </div>
-        {navItem("official", t("plugins.byUavmatrix"))}
-        {navItem("community", t("plugins.community"))}
-        {navItem("installed", t("plugins.installedN", { n: counts.installed }))}
-        {navItem("updates", t("plugins.updatesN", { n: counts.updates }))}
-        {cats.length > 0 && <h5 className="px-3 pt-3 pb-1 text-[10.5px] font-semibold text-dim uppercase tracking-wider">{t("plugins.categories")}</h5>}
-        {cats.map((c) => navItem(c, t(`plugins.cat.${c}`)))}
-        <span className="flex-1" />
-        <div className="px-3 pt-3 text-[10.5px] text-dim leading-snug">{t("plugins.devHint")}</div>
-        <button className="mx-2 mt-1.5 btn h-7 px-2 text-xs inline-flex items-center gap-1.5" onClick={() => void sideload()} data-testid="plugins-sideload">
-          <FolderOpen size={12} /> {t("plugins.loadFolder")}
-        </button>
-        <button className="mx-2 mt-1.5 btn btn-ghost h-7 px-2 text-xs inline-flex items-center gap-1.5 justify-start" onClick={() => void openExternal(PLUGIN_DEV_DOCS)} data-testid="plugins-howto">
-          <BookOpen size={12} /> {t("plugins.howToBuild")}
-        </button>
-        <button className="mx-2 btn btn-ghost h-7 px-2 text-xs inline-flex items-center gap-1.5 justify-start" onClick={() => void openExternal(PLUGIN_IDEA_URL)} data-testid="plugins-suggest">
-          <Lightbulb size={12} /> {t("plugins.suggest")}
-        </button>
-      </nav>
-      <div className="rail-pad flex-1 min-w-0 flex">
-        <div className="flex-1 min-w-0 overflow-y-auto p-3">
-          {state?.safe && <div className="mb-2 rounded-md border border-warn/60 bg-warn/10 px-3 py-2 text-[12px]">{t("plugins.safeStart")}</div>}
-          {state?.allOff && <div className="mb-2 rounded-md border border-warn/60 bg-warn/10 px-3 py-2 text-[12px]">{t("plugins.allOffBanner")}</div>}
-          <div className="flex items-center gap-1.5 mb-3 flex-wrap">
-            {(["all", "packs", "reviewed", "updates", "fits"] as Chip[]).map((c) => (
-              <button key={c} className={`h-6 px-2.5 rounded-full border text-[11px] ${chip === c ? "border-primary text-primary bg-primary/10" : "border-line text-muted hover:text-fg"}`} onClick={() => setChip(c)} data-plugins-chip={c}>
-                {t(`plugins.chip.${c}`)}
+      <nav className="relative border-e border-line shrink-0 flex flex-col min-h-0" style={{ width: listW }} data-testid="plugins-list">
+        <div className="p-2.5 border-b border-line flex flex-col gap-1.5">
+          <div className="flex items-center gap-2 rounded-lg border border-line bg-panel px-3 h-9 focus-within:border-primary">
+            <Search size={15} className="text-muted shrink-0" />
+            <input
+              ref={searchRef}
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape" && q) {
+                  e.preventDefault();
+                  setQ("");
+                }
+              }}
+              placeholder={t("plugins.search")}
+              className="bg-transparent outline-none text-[13px] flex-1 min-w-0"
+              data-testid="plugins-search"
+            />
+            {q && (
+              <button className="text-dim hover:text-fg" onClick={() => setQ("")} title={t("plugins.clearSearch")} aria-label={t("plugins.clearSearch")}>
+                <X size={14} />
               </button>
-            ))}
-            <span className="flex-1" />
-            <span className="text-[10.5px] text-dim" data-testid="plugins-list-status">
+            )}
+          </div>
+          <div className="flex items-center gap-1.5 px-0.5">
+            <span className="text-[10.5px] text-dim truncate flex-1" data-testid="plugins-list-status">
               {index?.error ? t("plugins.listError", { error: index.error }) : index?.fetched ? t("plugins.listFetched", { time: new Date(index.fetched * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) }) : ""}
             </span>
-            <button className="btn btn-ghost h-6 w-6 p-0 grid place-items-center" onClick={() => void refreshIndex(true)} title={t("plugins.refresh")} disabled={loading}>
-              <RefreshCw size={12} className={loading ? "animate-spin" : ""} />
+            <button className="btn btn-ghost h-5 w-5 p-0 grid place-items-center" onClick={() => void refreshIndex(true)} title={t("plugins.refresh")} aria-label={t("plugins.refresh")} disabled={loading}>
+              <RefreshCw size={11} className={loading ? "animate-spin" : ""} />
             </button>
           </div>
-          {official.length > 0 && (
-            <>
-              <h5 className="text-[10.5px] font-semibold text-dim uppercase tracking-wider mb-1.5">{t("plugins.byUavmatrix")}</h5>
-              {grid(official)}
-            </>
-          )}
-          {(community.length > 0 || nav === "community") && (
-            <>
-              <h5 className={`text-[10.5px] font-semibold text-dim uppercase tracking-wider mb-1.5 ${official.length ? "mt-4" : ""}`}>{t("plugins.community")}</h5>
-              {community.length ? grid(community) : <p className="text-[12px] text-muted">{t("plugins.noCommunity")}</p>}
-            </>
-          )}
-          {shown.length === 0 && nav !== "community" && <p className="text-[12px] text-muted mt-6 text-center">{t("plugins.nothingFound")}</p>}
-          {anyArmed() && counts.updates > 0 && <p className="text-[11px] text-dim mt-3">{t("plugins.updateArmed")}</p>}
         </div>
-        <aside className="relative border-s border-line shrink-0 bg-panel/40 flex" style={{ width: asideW }} data-testid="plugins-aside">
-          {/* Drag the edge to resize; double-click resets; arrow keys step it. */}
-          <div
-            role="separator"
-            aria-orientation="vertical"
-            aria-label={t("plugins.resizeDetail")}
-            aria-valuemin={ASIDE_MIN}
-            aria-valuemax={ASIDE_MAX}
-            aria-valuenow={asideW}
-            tabIndex={0}
-            title={t("plugins.resizeDetail")}
-            data-axis="x"
-            data-active={asideDragging ? "" : undefined}
-            className="resize-edge start-0 ms-[-6px]"
-            onPointerDown={(e) => {
-              e.currentTarget.setPointerCapture(e.pointerId);
-              asideDrag.current = { x: e.clientX, w: asideW };
-              setAsideDragging(true);
-            }}
-            onPointerMove={(e) => {
-              if (!asideDrag.current) return;
-              // The panel is on the end side: dragging towards the start makes it wider (mirrored in RTL).
-              const dir = document.dir === "rtl" ? 1 : -1;
-              setAsideW(clampAside(asideDrag.current.w + dir * (e.clientX - asideDrag.current.x)));
-            }}
-            onPointerUp={() => {
-              if (!asideDrag.current) return;
-              asideDrag.current = null;
-              setAsideDragging(false);
-              saveAside(asideW);
-            }}
-            onPointerCancel={() => {
-              asideDrag.current = null;
-              setAsideDragging(false);
-              setAsideW(loadAsideWidth());
-            }}
-            onDoubleClick={() => saveAside(ASIDE_DEFAULT)}
-            onKeyDown={(e) => {
-              if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-              e.preventDefault();
-              const wider = (e.key === "ArrowLeft") !== (document.dir === "rtl");
-              saveAside(asideW + (wider ? 24 : -24));
-            }}
-          >
-            <ResizeGrip />
-          </div>
-          <div className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden">{selected ? <Detail l={selected} /> : <p className="p-4 text-[12px] text-muted">{t("plugins.pickOne")}</p>}</div>
-        </aside>
+        <div className="flex-1 min-h-0 overflow-y-auto pb-2">
+          {state?.safe && <div className="m-2 rounded-md border border-warn/60 bg-warn/10 px-3 py-2 text-[12px]">{t("plugins.safeStart")}</div>}
+          {state?.allOff && <div className="m-2 rounded-md border border-warn/60 bg-warn/10 px-3 py-2 text-[12px]">{t("plugins.allOffBanner")}</div>}
+          {items.slice(0, limit).map((it) => ("head" in it ? head(it.head, it.n) : <Row key={it.row.manifest.id} l={it.row} on={selected?.manifest.id === it.row.manifest.id} pick={() => setSel(it.row.manifest.id)} />))}
+          {more && <div ref={sentinel} className="h-8" data-testid="plugins-more" />}
+          {shown.length === 0 && <p className="text-[12px] text-muted mt-6 px-3 text-center">{ql ? t("plugins.nothingFound") : t("plugins.emptyList")}</p>}
+          {anyArmed() && updates > 0 && <p className="text-[11px] text-dim mt-2 px-3">{t("plugins.updateArmed")}</p>}
+        </div>
+        <div className="border-t border-line px-2 py-1.5 flex items-center gap-1 text-[11px] flex-wrap" title={t("plugins.devHint")}>
+          <button className="btn btn-ghost h-6 px-1.5 text-[11px] inline-flex items-center gap-1" onClick={() => void sideload()} data-testid="plugins-sideload">
+            <FolderOpen size={12} /> {t("plugins.loadFolder")}
+          </button>
+          <button className="btn btn-ghost h-6 px-1.5 text-[11px] inline-flex items-center gap-1" onClick={() => void openExternal(PLUGIN_DEV_DOCS)} data-testid="plugins-howto">
+            <BookOpen size={12} /> {t("plugins.howToBuild")}
+          </button>
+          <button className="btn btn-ghost h-6 px-1.5 text-[11px] inline-flex items-center gap-1" onClick={() => void openExternal(PLUGIN_IDEA_URL)} data-testid="plugins-suggest">
+            <Lightbulb size={12} /> {t("plugins.suggest")}
+          </button>
+        </div>
+        {/* Drag the edge to resize; double-click resets; arrow keys step it. */}
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label={t("plugins.resizeList")}
+          aria-valuemin={LIST_MIN}
+          aria-valuemax={LIST_MAX}
+          aria-valuenow={listW}
+          tabIndex={0}
+          title={t("plugins.resizeList")}
+          data-axis="x"
+          data-active={listDragging ? "" : undefined}
+          className="resize-edge end-0 me-[-6px]"
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            listDrag.current = { x: e.clientX, w: listW };
+            setListDragging(true);
+          }}
+          onPointerMove={(e) => {
+            if (!listDrag.current) return;
+            // The list is on the start side: dragging towards the end makes it wider (mirrored in RTL).
+            const dir = document.dir === "rtl" ? -1 : 1;
+            setListW(clampList(listDrag.current.w + dir * (e.clientX - listDrag.current.x)));
+          }}
+          onPointerUp={() => {
+            if (!listDrag.current) return;
+            listDrag.current = null;
+            setListDragging(false);
+            saveList(listW);
+          }}
+          onPointerCancel={() => {
+            listDrag.current = null;
+            setListDragging(false);
+            setListW(loadListWidth());
+          }}
+          onDoubleClick={() => saveList(LIST_DEFAULT)}
+          onKeyDown={(e) => {
+            if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+            e.preventDefault();
+            const wider = (e.key === "ArrowRight") !== (document.dir === "rtl");
+            saveList(listW + (wider ? 24 : -24));
+          }}
+        >
+          <ResizeGrip />
+        </div>
+      </nav>
+      <div className="rail-pad flex-1 min-w-0 overflow-y-auto overflow-x-hidden" data-testid="plugins-aside">
+        <div className="max-w-[880px]">{selected ? <Detail l={selected} /> : <p className="p-4 text-[12px] text-muted">{t("plugins.pickOne")}</p>}</div>
       </div>
     </div>
   );

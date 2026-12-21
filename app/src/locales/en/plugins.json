@@ -1,9 +1,6 @@
 {
   "title": "Plugins",
   "search": "Search plugins",
-  "byUavmatrix": "By UAVmatrix",
-  "community": "Community",
-  "categories": "Categories",
   "cat": {
     "maps": "Maps",
     "planning": "Planning",
@@ -15,13 +12,6 @@
     "themes": "Themes",
     "ai": "AI",
     "other": "Other"
-  },
-  "chip": {
-    "all": "All",
-    "packs": "Packs",
-    "reviewed": "Reviewed",
-    "updates": "Updates",
-    "fits": "Works with this drone"
   },
   "official": "official",
   "reviewed": "reviewed",
@@ -171,7 +161,6 @@
   "listFetched": "List from {{time}}",
   "listError": "Plugin list not loaded: {{error}}",
   "refresh": "Check the registry again",
-  "noCommunity": "No community plugins yet. Anyone can add one with a pull request to the plugin registry.",
   "nothingFound": "No plugins match.",
   "pickOne": "Pick a plugin to see what it does.",
   "devHint": "Making a plugin? Load it from its folder to try it with a simulator.",
@@ -200,8 +189,6 @@
     "unverified": "Unverified plugin: only with simulators, the demo or a replay.",
     "blocked": "This plugin was blocked by the registry."
   },
-  "installedN": "Installed · {{n}}",
-  "updatesN": "Updates · {{n}}",
   "addsList": {
     "title": "What it adds",
     "place": {
@@ -285,10 +272,8 @@
     "busy": "Finish the calibration first.",
     "stagedHint": "Proposed by {{plugin}}; sent only when you press Write"
   },
-  "installedBadge": "Installed",
   "suggest": "Suggest a plugin",
   "howToBuild": "How to build one",
-  "resizeDetail": "Drag to resize. Double-click resets.",
   "replace": {
     "shownBy": "Shown by {{name}}",
     "useBuiltIn": "Use built-in view",
@@ -391,5 +376,13 @@
     "secretSave": "Save",
     "secretPlaceholder": "Paste the key"
   },
-  "mcpMoved": "The Agent MCP is now a plugin: install it from Plugins › By UAVmatrix. Your limits are kept; allow each drone on its page under Flight access."
+  "mcpMoved": "The Agent MCP is now a plugin: install it from Plugins › By UAVmatrix. Your limits are kept; allow each drone on its page under Flight access.",
+  "groupInstalled": "Installed",
+  "groupAvailable": "Available",
+  "groupVoices": "Voices",
+  "updatesCount_one": "{{count}} update",
+  "updatesCount_other": "{{count}} updates",
+  "clearSearch": "Clear search",
+  "resizeList": "Resize the list",
+  "emptyList": "No plugins listed yet."
 }

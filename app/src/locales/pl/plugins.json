@@ -1,9 +1,6 @@
 {
   "title": "Wtyczki",
   "search": "Szukaj wtyczek",
-  "byUavmatrix": "Autor: UAVmatrix",
-  "community": "Społeczność",
-  "categories": "Kategorie",
   "cat": {
     "maps": "Mapy",
     "planning": "Planowanie",
@@ -15,13 +12,6 @@
     "themes": "Motywy",
     "ai": "AI",
     "other": "Inne"
-  },
-  "chip": {
-    "all": "Wszystkie",
-    "packs": "Pakiety",
-    "reviewed": "Sprawdzone",
-    "updates": "Aktualizacje",
-    "fits": "Działa z tym dronem"
   },
   "official": "oficjalna",
   "reviewed": "sprawdzona",
@@ -171,7 +161,6 @@
   "listFetched": "Lista z {{time}}",
   "listError": "Nie wczytano listy wtyczek: {{error}}",
   "refresh": "Sprawdź rejestr ponownie",
-  "noCommunity": "Nie ma jeszcze wtyczek społeczności. Każdy może dodać jedną, wysyłając pull request do rejestru wtyczek.",
   "nothingFound": "Brak pasujących wtyczek.",
   "pickOne": "Wybierz wtyczkę, aby zobaczyć, co robi.",
   "devHint": "Tworzysz wtyczkę? Wczytaj ją z jej folderu, aby wypróbować ją z symulatorem.",
@@ -200,8 +189,6 @@
     "unverified": "Niezweryfikowana wtyczka: tylko z symulatorami, wersją demo lub odtwarzaniem.",
     "blocked": "Ta wtyczka została zablokowana przez rejestr."
   },
-  "installedN": "Zainstalowane · {{n}}",
-  "updatesN": "Aktualizacje · {{n}}",
   "addsList": {
     "title": "Co dodaje",
     "place": {
@@ -291,10 +278,8 @@
     "busy": "Najpierw zakończ kalibrację.",
     "stagedHint": "Zaproponowane przez {{plugin}}; wysyłane dopiero po kliknięciu Zapisz"
   },
-  "installedBadge": "Zainstalowano",
   "suggest": "Zaproponuj wtyczkę",
   "howToBuild": "Jak ją zbudować",
-  "resizeDetail": "Przeciągnij, aby zmienić rozmiar. Dwuklik przywraca.",
   "replace": {
     "shownBy": "Wyświetla {{name}}",
     "useBuiltIn": "Użyj wbudowanego widoku",
@@ -397,5 +382,15 @@
     "secretSave": "Zapisz",
     "secretPlaceholder": "Wklej klucz"
   },
-  "mcpMoved": "Agent MCP jest teraz wtyczką: zainstaluj go w Wtyczki › Autor: UAVmatrix. Twoje limity zostają; zezwól na każdego drona na jego stronie w sekcji Dostęp do lotu."
+  "mcpMoved": "Agent MCP jest teraz wtyczką: zainstaluj go w Wtyczki › Autor: UAVmatrix. Twoje limity zostają; zezwól na każdego drona na jego stronie w sekcji Dostęp do lotu.",
+  "groupInstalled": "Zainstalowane",
+  "groupAvailable": "Dostępne",
+  "groupVoices": "Głosy",
+  "updatesCount_one": "{{count}} aktualizacja",
+  "updatesCount_few": "{{count}} aktualizacje",
+  "updatesCount_many": "{{count}} aktualizacji",
+  "updatesCount_other": "{{count}} aktualizacji",
+  "clearSearch": "Wyczyść wyszukiwanie",
+  "resizeList": "Zmień szerokość listy",
+  "emptyList": "Na liście nie ma jeszcze wtyczek."
 }
