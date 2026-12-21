@@ -1,5 +1,5 @@
 // Controls bound to a single vehicle parameter. Shown only when the vehicle has it.
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { core } from "../lib/core";
 import { run } from "../lib/actions";
@@ -153,6 +153,33 @@ export function ParamNumber({
   );
 }
 
+/** True inside a folding section's body (components/Fold.tsx), where titles are sub-groups. */
+export const InFold = createContext(false);
+
+/** True in a settings drawer whose sections don't fold (App, Logs, Help): titles are drawn as title bars. */
+export const BarTitles = createContext(false);
+
+/** The title bar of a settings drawer section; Fold.tsx draws the same bar with a chevron. */
+export const SECTION_BAR = "sticky top-0 z-10 bg-raised border-y border-line";
+/** The orange line under an open section's title bar. */
+export const SECTION_OPEN = "shadow-[inset_0_-2px_0_var(--color-primary)]";
+
 export function SectionTitle({ children }: { children: React.ReactNode }) {
+  const inFold = useContext(InFold);
+  const bar = useContext(BarTitles);
+  if (inFold) return <SubTitle>{children}</SubTitle>;
+  if (bar)
+    return (
+      <h4 className={`${SECTION_BAR} ${SECTION_OPEN} mt-1.5 first:mt-0 mb-1 px-3 py-2.5 text-[13.5px] font-semibold text-fg first-letter:uppercase`}>{children}</h4>
+    );
   return <h4 className="px-3 pt-3 pb-1 text-[10.5px] font-semibold uppercase tracking-wider text-dim">{children}</h4>;
+}
+
+/** A group of rows inside a settings section: a shaded strip, so it reads as part of the section above it. */
+export function SubTitle({ children }: { children: React.ReactNode }) {
+  return (
+    <h5 className="mx-2 mt-2.5 mb-0.5 px-2 py-1 rounded bg-raised/60 text-[10.5px] font-semibold uppercase tracking-wider text-muted flex items-center gap-1">
+      {children}
+    </h5>
+  );
 }

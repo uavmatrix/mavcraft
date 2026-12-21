@@ -8,7 +8,7 @@
 import { createContext, useContext, useEffect } from "react";
 import { ChevronRight } from "lucide-react";
 import { foldOpen, registerFold, toggleFold, useFolds } from "../lib/folds";
-import { SectionTitle } from "./ParamControls";
+import { InFold, SECTION_BAR, SECTION_OPEN, SectionTitle } from "./ParamControls";
 
 /** The drawer whose sections fold; ids are prefixed with it ("map.base"). */
 export const FoldScope = createContext<string | null>(null);
@@ -55,19 +55,21 @@ export function Fold({
       </div>
     );
   return (
-    <section data-fold={key} data-open={open} data-testid={testId} className="border-b border-line/60">
+    <section data-fold={key} data-open={open} data-testid={testId} className="mt-1.5 first:mt-0">
+      {/* A solid title bar that stays at the top of the drawer while its rows scroll
+          under it, so it is always clear which section a row belongs to. */}
+      <div className={`flex items-center ${SECTION_BAR} ${open ? SECTION_OPEN : ""}`}>
       {/* The heading wraps the button, so screen readers keep heading navigation. */}
-      <div className="flex items-center">
       <h4 className="m-0 flex-1 min-w-0">
         <button
           type="button"
           data-fold-head
           aria-expanded={open}
-          className="w-full flex items-center gap-1.5 px-3 py-2 text-start hover:bg-white/[.03] outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary"
+          className="w-full flex items-center gap-2 px-3 py-2.5 text-start hover:bg-white/[.03] outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary"
           onClick={() => toggleFold(key)}
         >
-          <ChevronRight size={12} className={`shrink-0 text-dim transition-transform ${open ? "rotate-90" : ""}`} />
-          <span data-fold-title className={`min-w-min text-[10.5px] font-semibold uppercase tracking-wider ${open ? "text-primary" : "text-dim"}`}>
+          <ChevronRight size={14} className={`shrink-0 text-primary transition-transform ${open ? "rotate-90" : ""}`} />
+          <span data-fold-title className="min-w-min text-[13.5px] font-semibold text-fg first-letter:uppercase">
             {title}
           </span>
           {!open && summary ? <span className="ms-auto min-w-[3em] truncate ps-2 text-[11px] text-muted">{summary}</span> : null}
@@ -75,8 +77,8 @@ export function Fold({
       </h4>
       {open && actions ? <div className="flex items-center gap-0.5 pe-2">{actions}</div> : null}
       </div>
-      <div hidden={!open} className="pb-1">
-        {children}
+      <div hidden={!open} className="pt-1.5 pb-1">
+        <InFold.Provider value={true}>{children}</InFold.Provider>
       </div>
     </section>
   );

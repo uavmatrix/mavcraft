@@ -20,7 +20,7 @@ import {
   type KeyId,
   type KeyTest,
 } from "../../lib/map3d";
-import { Row } from "../ParamControls";
+import { Row, SubTitle } from "../ParamControls";
 import { Fold } from "../Fold";
 
 function Radio<T extends string>({ value, on, onPick, name, note, keyed, tag }: { value: T; on: boolean; onPick: (v: T) => void; name: string; note: string; keyed?: boolean; tag?: { text: string; tone: "ok" | "warn" } }) {
@@ -49,7 +49,7 @@ export function Map3DSection() {
   return (
     <Fold id="3d" title={t("map3d.section")} summary={`${t(`map3d.terrainName.${p.terrain}`)} · ${t(`map3d.buildingsName.${p.buildings}`)}`}>
       <p className="px-3 -mt-0.5 pb-1 text-[10.5px] text-dim">{t("map3d.sectionHelp")}</p>
-      <h5 className="px-3 pt-1.5 pb-0.5 text-[10.5px] text-dim uppercase tracking-wider">{t("map3d.terrain")}</h5>
+      <SubTitle>{t("map3d.terrain")}</SubTitle>
       {TERRAINS.map((x) => (
         <Radio
           key={x}
@@ -74,7 +74,7 @@ export function Map3DSection() {
         />
         <span className="num text-xs w-9 text-end">×{p.exaggeration.toFixed(1)}</span>
       </Row>
-      <h5 className="px-3 pt-2 pb-0.5 text-[10.5px] text-dim uppercase tracking-wider">{t("map3d.buildings")}</h5>
+      <SubTitle>{t("map3d.buildings")}</SubTitle>
       {BUILDINGS.map((x) => (
         <Radio
           key={x}
@@ -86,9 +86,9 @@ export function Map3DSection() {
           tag={x === "osm" ? { text: t("map3d.freeTier"), tone: "ok" } : x === "google" ? { text: t("map3d.paidByYou"), tone: "warn" } : undefined}
         />
       ))}
-      <h5 className="px-3 pt-2.5 pb-0.5 text-[10.5px] text-dim uppercase tracking-wider flex items-center gap-1">
+      <SubTitle>
         <KeyRound size={11} /> {t("map3d.keys")}
-      </h5>
+      </SubTitle>
       <KeyField id="cesium" label={t("map3d.cesiumKey")} help={t("map3d.cesiumHelp")} />
       <KeyField id="google" label={t("map3d.googleKey")} help={t("map3d.googleHelp")} />
       <p className="px-3 pt-1 pb-2 text-[10.5px] text-dim flex items-center gap-1">
