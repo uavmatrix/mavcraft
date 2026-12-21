@@ -1,6 +1,6 @@
 {
-  "title": "Plugin-uri",
-  "search": "Caută plugin-uri",
+  "title": "Pluginuri",
+  "search": "Caută pluginuri",
   "cat": {
     "maps": "Hărți",
     "planning": "Planificare",
@@ -8,7 +8,7 @@
     "marine": "Marin",
     "weather": "Meteo",
     "video": "Video",
-    "tools": "Unelte",
+    "tools": "Instrumente",
     "themes": "Teme",
     "ai": "AI",
     "other": "Altele"
@@ -16,7 +16,7 @@
   "official": "oficial",
   "reviewed": "verificat",
   "unverified": "Neverificat",
-  "unverifiedText": "Încărcat dintr-un dosar de pe acest computer, nu din registrul de plugin-uri. Rulează doar cu simulatoare, demo sau redare, decât dacă permiți pluginurile neverificate pe drone reale în Aplicație › Pluginuri.",
+  "unverifiedText": "Încărcat dintr-un dosar de pe acest computer, nu din registrul de pluginuri. Rulează doar cu simulatoare, demo sau redare, decât dacă permiți pluginurile neverificate pe drone reale în Aplicație › Pluginuri.",
   "builtIn": "integrat",
   "broken": "nu poate fi citit",
   "flies": "Zboară drona",
@@ -159,7 +159,7 @@
     "betaflight": "Betaflight"
   },
   "listFetched": "Lista din {{time}}",
-  "listError": "Lista de plugin-uri nu a putut fi încărcată: {{error}}",
+  "listError": "Lista de pluginuri nu a putut fi încărcată: {{error}}",
   "refresh": "Verifică din nou registrul",
   "nothingFound": "Niciun plugin nu corespunde.",
   "pickOne": "Alege un plugin ca să vezi ce face.",
@@ -169,11 +169,11 @@
   "allOff": "Toate pluginurile oprite",
   "allOffHelp": "Oprește toate pluginurile deodată, inclusiv Agent MCP. Gadgeturile lor își păstrează locul.",
   "allOffBanner": "Toate pluginurile sunt oprite (Aplicație › Pluginuri).",
-  "allowUnverified": "Plugin-uri neverificate pe drone reale",
+  "allowUnverified": "Pluginuri neverificate pe drone reale",
   "allowUnverifiedHelp": "Oprit: pluginurile încărcate dintr-un dosar rulează doar cu simulatoare, demo sau redare.",
   "noneInstalled": "Niciun plugin instalat.",
-  "openPage": "Deschide Plugin-urile",
-  "menu": "Meniul plugin-urilor",
+  "openPage": "Deschide Pluginurile",
+  "menu": "Meniul pluginurilor",
   "failed": "Plugin: {{error}}",
   "gadget": {
     "aria": "Gadget de plugin",
@@ -337,9 +337,9 @@
   "fullAccess": "Acces complet la acest computer",
   "fullAccessText": "Rulează propriul program cu drepturile contului tău de utilizator: poate citi și modifica fișierele tale, folosi rețeaua și dispozitivele și să facă orice poți face tu. {{appName}} nu o poate izola.",
   "fullAccessNote": "Programul lui poate face orice poate face contul tău de utilizator. Comenzile lui de zbor trec tot prin poarta de comenzi a lui {{appName}}. Pluginurile cu acces complet din registru sunt open source și verificate de un întreținător.",
-  "unverifiedNativeText": "Încărcat dintr-un dosar de pe acest computer, nu din registrul de plugin-uri. Programul lui pornește doar când activezi Rulează pluginurile neverificate cu acces complet în Aplicație › Pluginuri și niciodată cât timp este conectată o dronă reală.",
+  "unverifiedNativeText": "Încărcat dintr-un dosar de pe acest computer, nu din registrul de pluginuri. Programul lui pornește doar când activezi Rulează pluginurile neverificate cu acces complet în Aplicație › Pluginuri și niciodată cât timp este conectată o dronă reală.",
   "allowUnverifiedNative": "Rulează pluginurile neverificate cu acces complet",
-  "allowUnverifiedNativeHelp": "Pentru dezvoltatorii de plugin-uri. Oprit: programele pluginurilor cu acces complet încărcate dintr-un dosar nu pornesc. Pornit: pornesc, dar niciodată cât timp este conectată o dronă reală.",
+  "allowUnverifiedNativeHelp": "Pentru dezvoltatorii de pluginuri. Oprit: programele pluginurilor cu acces complet încărcate dintr-un dosar nu pornesc. Pornit: pornesc, dar niciodată cât timp este conectată o dronă reală.",
   "native": {
     "title": "Program",
     "start": "Pornește",

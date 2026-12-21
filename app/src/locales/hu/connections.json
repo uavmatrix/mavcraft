@@ -2,7 +2,7 @@
   "ok": "{{count}} rendben",
   "waiting": "{{count}} vár",
   "lost": "{{count}} elveszett",
-  "armed": "{{count}} fegyverezve",
+  "armed": "{{count}} élesítve",
   "disconnectAll": "Összes lecsatlakoztatása",
   "filter": "Járművek szűrése",
   "noMatch": "Nincs egyező jármű",

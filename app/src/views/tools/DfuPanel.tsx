@@ -132,6 +132,15 @@ export function DfuPanel({ onBack, onBootloader }: { onBack: () => void; onBootl
     [list, channel, vehicle, query, want, board],
   );
 
+  // Another list on show: a build picked from the old one isn't in sight any
+  // more, so it goes. A local file stays.
+  const show = (next: { channel?: Channel; vehicle?: string }) => {
+    if ((next.channel ?? channel) === channel && (next.vehicle ?? vehicle) === vehicle) return;
+    if (next.channel) setChannel(next.channel);
+    if (next.vehicle) setVehicle(next.vehicle);
+    setPick((p) => (p && "url" in p ? null : p));
+  };
+
   const select = (c: FirmwareChoice) =>
     setPick(
       want === "inav"
@@ -323,7 +332,7 @@ export function DfuPanel({ onBack, onBootloader }: { onBack: () => void; onBootl
           {want === "inav" ? (
             <div className="seg">
               {(["stable", "beta"] as Channel[]).map((c) => (
-                <button key={c} data-on={channel === c} onClick={() => setChannel(c)}>
+                <button key={c} data-on={channel === c} onClick={() => show({ channel: c })}>
                   {t(`tools.fw.channel.${c}`)}
                 </button>
               ))}
@@ -332,14 +341,14 @@ export function DfuPanel({ onBack, onBootloader }: { onBack: () => void; onBootl
             <>
               <div className="seg">
                 {(["stable", "beta", "dev"] as Channel[]).map((c) => (
-                  <button key={c} data-on={channel === c} onClick={() => setChannel(c)}>
+                  <button key={c} data-on={channel === c} onClick={() => show({ channel: c })}>
                     {t(`tools.fw.channel.${c}`)}
                   </button>
                 ))}
               </div>
               <div className="seg">
                 {VEHICLES.map((v) => (
-                  <button key={v} data-on={vehicle === v} onClick={() => setVehicle(v)}>
+                  <button key={v} data-on={vehicle === v} onClick={() => show({ vehicle: v })}>
                     {t(`tools.fw.vehicle.${v}`)}
                   </button>
                 ))}

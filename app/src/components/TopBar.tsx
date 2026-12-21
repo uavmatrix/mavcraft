@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { SharingChip } from "./ShareDrawer";
+import { LiveChip } from "./GoLive";
 import { changeMode } from "../lib/armFirst";
 import { batteryLevel, useAlerts } from "../lib/alerts";
 import { useTranslation } from "react-i18next";
@@ -219,6 +220,8 @@ export function TopBar() {
           {t(`plan.progress.${s.missionProgress.op}`, { done: s.missionProgress.done, total: s.missionProgress.total })}
         </Chip>
       )}
+      {/* Also in demo mode: what is streamed there reaches viewers too. */}
+      <LiveChip />
       {s.demo ? (
         <DemoBadge />
       ) : (
@@ -619,7 +622,7 @@ function ModePicker({ mode }: { mode: string }) {
                   setOpen(false);
                   if (m.name !== mode) void changeMode(m.name);
                 }}
-                className={`h-7 rounded-[5px] text-[11.5px] font-medium border ${m.name === mode ? "bg-primary text-primary-fg border-primary" : "border-line bg-raised hover:brightness-125"}`}
+                className={`min-h-7 px-0.5 leading-tight rounded-[5px] text-[11.5px] font-medium border ${m.name === mode ? "bg-primary text-primary-fg border-primary" : "border-line bg-raised hover:brightness-125"}`}
               >
                 {label(m.name)}
               </button>

@@ -3,11 +3,11 @@
     "title": "Műveletek",
     "arm": "Élesítés",
     "armed": "Élesítve",
-    "disarm": "Élesítés visszavonása",
-    "disarmed": "Élesítés visszavonva",
+    "disarm": "Lefegyverzés",
+    "disarmed": "Lefegyverezve",
     "confirm": "Koppintson újra a megerősítéshez",
     "forceConfirm": "Koppintson újra a kényszerítéshez",
-    "forceDisarm": "Élesítés visszavonása kényszerítéssel",
+    "forceDisarm": "Kényszerített lefegyverzés",
     "land": "Leszállás",
     "abortLanding": "Leszállás megszakítása",
     "abortLandingTip": "Körözés: emelkedjen a leszállás megszakítási magasságáig, és hajtsa végre újra a leszállást",
@@ -23,10 +23,10 @@
     "takeoffAlt": "Felszállási magasság",
     "takingOff": "Felszállás {{alt}} magasságba",
     "slideArm": "Csúsztassa az élesítéshez",
-    "slideDisarm": "Csúsztassa az élesítés visszavonásához",
+    "slideDisarm": "Csúsztassa a lefegyverzéshez",
     "releaseArm": "Engedje el az élesítéshez",
-    "releaseDisarm": "Engedje el az élesítés visszavonásához",
-    "unsupported": "A jármű típusa nem ismert: a parancsok le vannak tiltva, hogy ne küldjünk rossz jelentésű parancsot. Az élesítés visszavonása továbbra is működik."
+    "releaseDisarm": "Engedje el a lefegyverzéshez",
+    "unsupported": "A jármű típusa nem ismert: a parancsok le vannak tiltva, hogy ne küldjünk rossz jelentésű parancsot. A lefegyverzés továbbra is működik."
   },
   "app": {
     "about": "Névjegy",
@@ -216,7 +216,7 @@
       "3": "Leszállás",
       "4": "Visszatérés",
       "5": "Leállítás",
-      "6": "Élesítés visszavonása"
+      "6": "Lefegyverzés"
     },
     "px4Batt": {
       "0": "Csak figyelmeztetés",
@@ -319,7 +319,7 @@
   "hud": {
     "armed": "Élesítve",
     "battery": "Akk",
-    "disarmed": "Élesítés visszavonva",
+    "disarmed": "Lefegyverezve",
     "gps": "GPS",
     "home": "Home",
     "noVehicle": "Nincs jármű",
@@ -610,7 +610,7 @@
     },
     "tip": {
       "armed": "Élesítve",
-      "disarmed": "Élesítés visszavonva",
+      "disarmed": "Lefegyverezve",
       "alt": "Magasság",
       "speed": "Sebesség",
       "battery": "Akkumulátor",
@@ -864,7 +864,7 @@
     "kw": {
       "assistant": "ai asszisztens csevegés kérdés claude openai gpt ollama llm súgó",
       "sim": "sitl szimulátor szimuláció szoftver a hurokban raj teszt misszió",
-      "vehicle": "jármű élesítés élesítés visszavonása felszállás mód állapot szenzorok újraindítás",
+      "vehicle": "jármű élesítés lefegyverzés felszállás mód állapot szenzorok újraindítás",
       "safety": "failsafe akkumulátor kerítés rtl geokerítés élesítés",
       "alerts": "riasztások hang beszéd audio hangjelzés figyelmeztetés küszöb akkumulátor rssi sípolás némítás",
       "video": "videó kamera adatfolyam rtsp udp hud",
@@ -905,7 +905,7 @@
     "state": {
       "offline": "Nincs kapcsolat",
       "armed": "Élesítve",
-      "disarmed": "Élesítés visszavonva"
+      "disarmed": "Lefegyverezve"
     },
     "foot": {
       "move": "mozgás",
@@ -2063,7 +2063,7 @@
           "r": "Roll",
           "p": "Pitch",
           "y": "Yaw",
-          "t": "Gázkar"
+          "t": "Gáz"
         },
         "auxN": "AUX {{n}}",
         "range": "Kar tartomány",
@@ -2120,7 +2120,7 @@
           "roll": "Roll",
           "pitch": "Pitch",
           "yaw": "Yaw",
-          "throttle": "Gázkar"
+          "throttle": "Gáz"
         },
         "rates": "Ráták",
         "inavRate": "Ráta",
@@ -2181,7 +2181,7 @@
         "lead": "Tartsa lenyomva a gombot a motor pörgetéséhez; engedje el, és leáll. Ellenőrizze, hogy minden motor a keverő által várt irányba és helyen forog-e.",
         "loading": "A vezérlő motorjainak olvasása…",
         "none": "A vezérlő nem hajt meg motorokat: a keverője nincs beállítva.",
-        "throttle": "Gázkar",
+        "throttle": "Gáz",
         "hold": "Tartás: {{n}}. motor",
         "holdAll": "Tartás: összes motor",
         "note": "A gázkar a leállítási értéktől a teljes értékig tartó út aránya. A vezérlő a tesztértéket addig tartja, amíg nem mondják mást, ezért a MavCraft tartás közben megújítja, és ha a megújítások megszűnnek (elengedés, oldal elhagyása, az ablak fókuszának elvesztése vagy az alkalmazás bezárása), nagyjából egy másodpercen belül leállítja a motorokat. Ha a kapcsolat megszakad a teszt közben, a motorok a kapcsolat visszatértekor állnak le; ha nem tér vissza, húzza ki az akkumulátort."
@@ -2217,7 +2217,7 @@
         "front": "Elöl",
         "diagram": "A motorelrendezés felülnézetből, orral felfelé",
         "axis": {
-          "throttle": "Gázkar",
+          "throttle": "Gáz",
           "roll": "Roll",
           "pitch": "Pitch",
           "yaw": "Yaw"
@@ -3006,7 +3006,7 @@
     "alt_msl": "Magasság MSL",
     "climb": "Emelkedési sebesség",
     "heading": "Irány",
-    "throttle": "Gázkar",
+    "throttle": "Gáz",
     "battery_voltage": "Akkufeszültség",
     "battery_remaining": "Akku",
     "battery_current": "Áram",
@@ -5733,7 +5733,7 @@
       "battery": "Állítsd be az akkufigyelőt, hogy a feszültség és az áram helyes értéket mutasson.",
       "failsafe": "Válaszd ki, mit tegyen a jármű RC-kapcsolat elvesztésekor, alacsony akkunál és GCS-kapcsolat elvesztésekor.",
       "motors": "Propellerek nélkül. Pörgesd meg minden motort, és ellenőrizd a sorrendjüket és az irányukat.",
-      "arming": "Hagyd bekapcsolva a fegyverzési ellenőrzéseket, hacsak nem tudod, miért kell valamelyiknek kikapcsoltnak lennie.",
+      "arming": "Hagyd bekapcsolva az élesítési ellenőrzéseket, hacsak nem tudod, miért kell valamelyiknek kikapcsoltnak lennie.",
       "failsafeOff": "Nincs beállítva művelet RC-kapcsolat vagy alacsony akkumulátor esetére. Ellenőrizd, hogy ez a kívánt-e.",
       "heliSwash": "Állítsd be a swashplate típusát, a szervókat és a kollektív tartományt.",
       "heliRotor": "Állítsd be a rotor fordulatszám-szabályzót és a fejfordulatszámot.",
@@ -5751,11 +5751,11 @@
       "accel": "A gyorsulásmérő még nincs kalibrálva.",
       "compass": "Az iránytű még nincs kalibrálva.",
       "radio": "A rádió még nincs kalibrálva. Nincs RC vevőd? Hagyd ki ezt a lépést.",
-      "arming": "A fegyverzési ellenőrzések ki vannak kapcsolva.",
+      "arming": "Az élesítési ellenőrzések ki vannak kapcsolva.",
       "modes": "Nincs repülési mód csatorna beállítva.",
       "servos": "Előbb javítsd a kimeneteket: egy motor két kimeneten van, vagy a billentési / tailsitter beállítások nem egyeznek.",
-      "esc": "Egy emelőmotor-beállítás miatt a jármű nem fegyverezhető. Lásd a fenti figyelmeztetést.",
-      "loopRate": "A ciklusfrekvencia 100 Hz alatt van: az ArduPlane így nem fegyverez QuadPlane-t."
+      "esc": "Egy emelőmotor-beállítás miatt a jármű nem élesíthető. Lásd a fenti figyelmeztetést.",
+      "loopRate": "A ciklusfrekvencia 100 Hz alatt van: az ArduPlane így nem élesít QuadPlane-t."
     }
   },
   "proximity": {
@@ -5846,7 +5846,7 @@
     "inFlight": "Repülés közbeni vezérlők",
     "showShort": {
       "always": "Mindig",
-      "armed": "Fegyverezve",
+      "armed": "Élesítve",
       "flying": "Repülés közben"
     },
     "showButton": "Megjelenítés",
@@ -5874,7 +5874,7 @@
       "speed": "Módosítja a repülés vagy haladás sebességét.",
       "loiter": "A repülőgépek körözési sugara. Csak repülőgépeken látszik.",
       "abortLanding": "Megszakított leszállás. Csak misszióban, leszállás közben látszik.",
-      "parachute": "Leoldja az ejtőernyőt: a motorok leállnak. Csak fegyverezett állapotban látszik, ha az ejtőernyő be van állítva; mindig tartást vagy csúsztatást kér."
+      "parachute": "Leoldja az ejtőernyőt: a motorok leállnak. Csak élesített állapotban látszik, ha az ejtőernyő be van állítva; mindig tartást vagy csúsztatást kér."
     },
     "addButton": "Gomb hozzáadása",
     "addHint": "Szünet, Magasság, Sebesség és saját gombjaid egy kis sorban",
@@ -5918,7 +5918,7 @@
     "faster": "Gyorsabb",
     "help": "Az utazósebességet állítja be. A gázkar állása nem változik.",
     "helpAir": "A célzott légsebességet állítja be. A gázkar állása nem változik.",
-    "notArmed": "Fegyverezd a járművet a sebesség módosításához",
+    "notArmed": "Élesítsd a járművet a sebesség módosításához",
     "notForVehicle": "Ez a jármű innen nem tudja módosítani a sebességet",
     "bad": "Adj meg 0-nál nagyobb, legfeljebb {{max}} sebességet",
     "modeHint": "{{mode}} módban nem érvényesül: válts Auto vagy Guided módra"
@@ -6017,7 +6017,7 @@
     "rebuild": "Misszió feltöltése a WP {{n}} ponttól",
     "rebuilt": "A misszió a WP {{n}} ponttól újraépítve és feltöltve",
     "ready": "A misszió a járművön van: felszállás, majd WP {{n}}.",
-    "armFirst": "Fegyverezd a járművet, majd indítsd a missziót.",
+    "armFirst": "Élesítsd a járművet, majd indítsd a missziót.",
     "remove": "Misszió eltávolítása a járműről",
     "removeShort": "Eltávolítás",
     "removed": "A misszió eltávolítva a járműről",
@@ -6200,7 +6200,7 @@
     "found_one": "{{count}} talált",
     "found_other": "{{count}} talált",
     "running": "Fut",
-    "armed": "Fegyverezve",
+    "armed": "Élesítve",
     "disarmed": "Lefegyverezve",
     "done": "{{done}} / {{total}} kész",
     "channels_one": "{{count}} csatorna",
@@ -6235,18 +6235,18 @@
     "fenceSimple": "Sugár és magasság",
     "fencePolygons": "Feltöltött kerítések",
     "fenceAltMin": "Legalacsonyabb magasság",
-    "switchLead": "A repülési mód a módkapcsoló hat állásához, fegyverezett állapotban.",
+    "switchLead": "A repülési mód a módkapcsoló hat állásához, élesített állapotban.",
     "afunc": {
       "36": "Visszatérés egy pontra"
     },
     "cfg": {
-      "noArmHeading": "Fegyverzés tiltása, ha az irány rendellenes",
-      "noArmNoPosition": "Fegyverzés tiltása pozíció nélkül",
-      "armBadVoltage": "Fegyverzés engedélyezése rendellenes feszültséggel",
-      "armBadPosition": "Fegyverzés engedélyezése rendellenes pozícióbecsléssel",
-      "noArmSdFull": "Fegyverzés tiltása, ha az SD-kártya tele van",
+      "noArmHeading": "Élesítés tiltása, ha az irány rendellenes",
+      "noArmNoPosition": "Élesítés tiltása pozíció nélkül",
+      "armBadVoltage": "Élesítés engedélyezése rendellenes feszültséggel",
+      "armBadPosition": "Élesítés engedélyezése rendellenes pozícióbecsléssel",
+      "noArmSdFull": "Élesítés tiltása, ha az SD-kártya tele van",
       "noMissionNoFix": "Misszió tiltása GPS-jel nélkül",
-      "resetWp0": "A misszió újraindítása az első ponttól fegyverzés után",
+      "resetWp0": "A misszió újraindítása az első ponttól élesítés után",
       "missionRcLossRtl": "Visszatérés otthonba, ha az RC megszakad misszió közben",
       "noSticksInAuto": "A botkormány figyelmen kívül hagyása az automatikus módokban",
       "resumeAuto": "Az automatikus mód folytatása 3 s-mal azután, hogy elengedik a botkormányt",
@@ -6277,18 +6277,18 @@
     "error": "Nem indítható a Cursor-on-Target: {{error}}"
   },
   "armFirst": {
-    "title": "Előbb fegyverezni kell",
+    "title": "Előbb élesíteni kell",
     "body": {
-      "takeoffMode": "A {{mode}} nem tesz semmit, amíg a {{name}} lefegyverezett. Fegyverezd és emelkedj {{alt}} magasságba egyetlen csúsztatással.",
-      "takeoff": "A {{name}} lefegyverezett, így a felszállás nem tenne semmit. Fegyverezd, és emelkedj {{alt}} magasságba egyetlen csúsztatással.",
-      "missionMode": "A {{name}} a földön áll {{mode}} módban, amíg nincs fegyverezve. Fegyverezd, és indítsd a missziót egyetlen csúsztatással.",
-      "mission": "A {{name}} lefegyverezett, így a misszió nem indulna. Fegyverezd, és indítsd a missziót egyetlen csúsztatással."
+      "takeoffMode": "A {{mode}} nem tesz semmit, amíg a {{name}} lefegyverezett. Élesítsd és emelkedj {{alt}} magasságba egyetlen csúsztatással.",
+      "takeoff": "A {{name}} lefegyverezett, így a felszállás nem tenne semmit. Élesítsd, és emelkedj {{alt}} magasságba egyetlen csúsztatással.",
+      "missionMode": "A {{name}} a földön áll {{mode}} módban, amíg nincs élesítve. Élesítsd, és indítsd a missziót egyetlen csúsztatással.",
+      "mission": "A {{name}} lefegyverezett, így a misszió nem indulna. Élesítsd, és indítsd a missziót egyetlen csúsztatással."
     },
     "slide": {
-      "takeoff": "Csúsztasd a fegyverzéshez és a {{alt}} magasságba emelkedéshez",
-      "mission": "Csúsztasd a fegyverzéshez és a misszió indításához"
+      "takeoff": "Csúsztasd az élesítéshez és a {{alt}} magasságba emelkedéshez",
+      "mission": "Csúsztasd az élesítéshez és a misszió indításához"
     },
-    "release": "Engedd el a fegyverzéshez",
+    "release": "Engedd el az élesítéshez",
     "wait": {
       "position": {
         "title": "GPS-pozícióra várakozás",
@@ -6301,7 +6301,7 @@
     },
     "heli": {
       "title": "Helikopter: előbb pörgesd fel a rotort",
-      "body": "A hagyományos helikopter nem tud egy lépésben fegyverezni és felszállni. Fegyverezd úgy, hogy a távirányítón a motor-reteszkapcsoló ki van kapcsolva, majd kapcsold be a rotor felpörgetéséhez. Felszállni vagy missziót indítani akkor lehet, ha a rotor már a megfelelő fordulaton van.",
+      "body": "A hagyományos helikopter nem tud egy lépésben élesíteni és felszállni. Élesítsd úgy, hogy a távirányítón a motor-reteszkapcsoló ki van kapcsolva, majd kapcsold be a rotor felpörgetéséhez. Felszállni vagy missziót indítani akkor lehet, ha a rotor már a megfelelő fordulaton van.",
       "interlock": "Motorreteszelés (RC{{ch}})",
       "interlockOn": "Be",
       "interlockOff": "Ki",
@@ -6310,39 +6310,39 @@
     "refused": "A jármű elutasította",
     "switchFailed": "Nem sikerült átváltani erre: {{name}}, ezért nem küldtünk semmit.",
     "onlyMode": "Csak átváltás erre: {{mode}}",
-    "onlyModeTip": "Mód váltása fegyverzés nélkül. Semmi sem történik, amíg a jármű nincs fegyverezve.",
+    "onlyModeTip": "Mód váltása élesítés nélkül. Semmi sem történik, amíg a jármű nincs élesítve.",
     "checks": {
-      "failing_zero": "A jármű jelzi, hogy most nem tud fegyverezni",
-      "failing_one": "{{count}} fegyverzési ellenőrzés hibás",
-      "failing_other": "{{count}} fegyverzési ellenőrzés hibás",
-      "ok": "Nincs jelentett hibás fegyverzési ellenőrzés",
-      "unknown": "A fegyverzési ellenőrzések még nincsenek jelentve",
+      "failing_zero": "A jármű jelzi, hogy most nem tud élesíteni",
+      "failing_one": "{{count}} élesítési ellenőrzés hibás",
+      "failing_other": "{{count}} élesítési ellenőrzés hibás",
+      "ok": "Nincs jelentett hibás élesítési ellenőrzés",
+      "unknown": "Az élesítési ellenőrzések még nincsenek jelentve",
       "fleetWarning": "A jármű legutóbbi üzenete",
       "more": "+{{count}} további",
       "preflight_one": "Repülés előtti ellenőrzőlista: {{count}} nyitott tétel",
       "preflight_other": "Repülés előtti ellenőrzőlista: {{count}} nyitott tétel",
-      "warnings_one": "Nincs hibás fegyverzési ellenőrzés, {{count}} figyelmeztetés",
-      "warnings_other": "Nincs hibás fegyverzési ellenőrzés, {{count}} figyelmeztetés"
+      "warnings_one": "Nincs hibás élesítési ellenőrzés, {{count}} figyelmeztetés",
+      "warnings_other": "Nincs hibás élesítési ellenőrzés, {{count}} figyelmeztetés"
     },
     "done": {
-      "takeoff": "Fegyverezve, felszállás {{alt}} magasságba",
-      "mission": "Fegyverezve, a misszió elindult"
+      "takeoff": "Élesítve, felszállás {{alt}} magasságba",
+      "mission": "Élesítve, a misszió elindult"
     },
-    "disarmedMode": "A {{mode}} kiválasztva, de a jármű lefegyverezett: semmi sem történik, amíg nincs fegyverezve.",
-    "disarmedModeFleet": "A {{name}} {{mode}} módban van, de lefegyverezett: semmi sem történik, amíg nincs fegyverezve.",
+    "disarmedMode": "A {{mode}} kiválasztva, de a jármű lefegyverezett: semmi sem történik, amíg nincs élesítve.",
+    "disarmedModeFleet": "A {{name}} {{mode}} módban van, de lefegyverezett: semmi sem történik, amíg nincs élesítve.",
     "button": {
-      "takeoff": "Fegyverzés és felszállás {{alt}} magasságba",
-      "mission": "Fegyverzés és misszió indítása"
+      "takeoff": "Élesítés és felszállás {{alt}} magasságba",
+      "mission": "Élesítés és misszió indítása"
     },
-    "buttonTip": "A jármű lefegyverezett: egyetlen csúsztatás előbb fegyverzi, a fegyverzési ellenőrzések láthatóan",
+    "buttonTip": "A jármű lefegyverezett: egyetlen csúsztatás előbb élesíti, az élesítési ellenőrzések láthatóan",
     "fleet": {
-      "takeoff_one": "A {{mode}} nem tesz semmit {{count}} lefegyverezett járművön, amíg nincsenek fegyverezve.",
-      "takeoff_other": "A {{mode}} nem tesz semmit {{count}} lefegyverezett járművön, amíg nincsenek fegyverezve.",
-      "mission_one": "A misszió nem indul el {{count}} lefegyverezett járművön, amíg nincs fegyverezve.",
-      "mission_other": "A misszió nem indul el {{count}} lefegyverezett járművön, amíg nincsenek fegyverezve.",
+      "takeoff_one": "A {{mode}} nem tesz semmit {{count}} lefegyverezett járművön, amíg nincsenek élesítve.",
+      "takeoff_other": "A {{mode}} nem tesz semmit {{count}} lefegyverezett járművön, amíg nincsenek élesítve.",
+      "mission_one": "A misszió nem indul el {{count}} lefegyverezett járművön, amíg nincs élesítve.",
+      "mission_other": "A misszió nem indul el {{count}} lefegyverezett járművön, amíg nincsenek élesítve.",
       "switch": {
-        "takeoff": "Fegyverzés és felszállás helyette",
-        "mission": "Fegyverzés és a misszió repülése helyette"
+        "takeoff": "Élesítés és felszállás helyette",
+        "mission": "Élesítés és a misszió repülése helyette"
       }
     }
   },

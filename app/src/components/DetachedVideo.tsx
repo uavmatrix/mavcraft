@@ -15,6 +15,7 @@ import { canRecord, DOCK_REFUSED, dockVideo, setVideoWindowHud, toggleRecording,
 import { VideoView } from "./VideoView";
 import { useWindowTitle, VideoTitle } from "./VideoTitle";
 import { PopoutShell, toggleFullscreen } from "./WindowShell";
+import { shortcutKey } from "../lib/windowKeys";
 
 export function DetachedVideo({ url }: { url: string }) {
   const { t } = useTranslation();
@@ -50,7 +51,7 @@ export function DetachedVideo({ url }: { url: string }) {
 
   // H is the video window's HUD, not the main window's HUD setting.
   const claimKey = useCallback((e: KeyboardEvent) => {
-    if (e.key !== "h" && e.key !== "H") return false;
+    if (shortcutKey(e) !== "h") return false;
     setVideoWindowHud(url, !videoWindowHasHud(url));
     return true;
   }, [url]);

@@ -18,8 +18,10 @@ import {
   linesForScript,
   markChanged,
   newScriptTemplate,
+  patchScripts,
   scriptName,
   scripting,
+  scriptsOwner,
   scriptStatus,
   useScripts,
   watchConsole,
@@ -51,13 +53,13 @@ function sevClass(sev: number): string {
 
 /** Reload the scripts folder listing. */
 async function reload() {
-  const s = useScripts.getState();
-  s.set({ loading: true, error: null });
+  const own = scriptsOwner();
+  patchScripts(own, () => ({ loading: true, error: null }));
   try {
-    const listing = await scripting.list();
-    useScripts.getState().set({ listing, loading: false });
+    const listing = await scripting.list(own);
+    patchScripts(own, () => ({ listing, loading: false }));
   } catch (e) {
-    useScripts.getState().set({ error: errorText(e), loading: false });
+    patchScripts(own, () => ({ error: errorText(e), loading: false }));
   }
 }
 
@@ -65,10 +67,10 @@ async function openScript(path: string, name: string) {
   const s = useScripts.getState();
   s.set({ open: path, tab: "vehicle" });
   if (s.buffers[path]) return;
+  const own = scriptsOwner();
   try {
-    const text = await scripting.read(path);
-    const b = useScripts.getState().buffers;
-    useScripts.getState().set({ buffers: { ...b, [path]: { path, name, text, saved: text } } });
+    const text = await scripting.read(path, own);
+    patchScripts(own, (n) => ({ buffers: { ...n.buffers, [path]: { path, name, text, saved: text } } }));
   } catch (e) {
     useApp.getState().toast("error", errorText(e));
   }
@@ -79,28 +81,32 @@ async function save(path: string) {
   const b = s.buffers[path];
   const dir = s.listing?.dir;
   if (!b || !dir || s.busy) return;
+  const own = scriptsOwner();
   s.set({ busy: "save" });
   try {
     const at = await scripting.save(dir, b.name, b.text);
-    const cur = useScripts.getState();
-    const buffers = { ...cur.buffers };
-    delete buffers[path];
-    buffers[at] = { ...b, path: at, saved: b.text, isNew: false };
-    cur.set({ buffers, open: cur.open === path ? at : cur.open });
-    markChanged(b.name);
-    void reload();
+    patchScripts(own, (cur) => {
+      const buffers = { ...cur.buffers };
+      delete buffers[path];
+      buffers[at] = { ...b, path: at, saved: b.text, isNew: false };
+      return { buffers, open: cur.open === path ? at : cur.open };
+    });
+    markChanged(b.name, own);
+    if (own === scriptsOwner()) void reload();
   } catch (e) {
     useApp.getState().toast("error", errorText(e));
   } finally {
-    useScripts.getState().set({ busy: null });
+    patchScripts(own, () => ({ busy: null }));
   }
 }
 
 async function restart() {
   let ok: boolean | undefined;
-  useScripts.getState().set({ busy: "restart" });
-  await guard({ kind: "scripts" }, async () => void (ok = await run(scripting.restart().then(() => true), "scripts.restarted")));
-  useScripts.getState().set({ busy: null, ...(ok ? { changed: new Set<string>() } : {}) });
+  const own = scriptsOwner();
+  patchScripts(own, () => ({ busy: "restart" }));
+  // Pinned to this drone: the question may be answered after changing to another.
+  await guard({ kind: "scripts" }, async () => void (ok = await run(scripting.restart(own).then(() => true), "scripts.restarted")));
+  patchScripts(own, () => ({ busy: null, ...(ok ? { changed: new Set<string>() } : {}) }));
 }
 
 export function ScriptsPage() {
@@ -263,13 +269,14 @@ function ScriptList() {
           disabled={!listing || busy === "upload"}
           onClick={async () => {
             if (!listing) return;
-            useScripts.getState().set({ busy: "upload" });
+            const own = scriptsOwner();
+            patchScripts(own, () => ({ busy: "upload" }));
             const names = await run(scripting.upload(listing.dir));
-            useScripts.getState().set({ busy: null });
+            patchScripts(own, () => ({ busy: null }));
             if (names?.length) {
-              names.forEach(markChanged);
+              names.forEach((n) => markChanged(n, own));
               useApp.getState().toast("ok", t("scripts.uploaded", { count: names.length }));
-              void reload();
+              if (own === scriptsOwner()) void reload();
             }
           }}
         >
@@ -387,14 +394,16 @@ function Workbench() {
                 onClick={async () => {
                   if (!confirmDelete) return setConfirmDelete(true);
                   setConfirmDelete(false);
+                  const own = scriptsOwner();
                   if (!buffer.isNew && (await run(tools.ftpRemove(buffer.path, false).then(() => true), "tools.files.deleted", { name: buffer.name })) !== true) return;
-                  const s = useScripts.getState();
-                  const buffers = { ...s.buffers };
-                  delete buffers[buffer.path];
-                  s.set({ buffers, open: null });
+                  patchScripts(own, (s) => {
+                    const buffers = { ...s.buffers };
+                    delete buffers[buffer.path];
+                    return { buffers, open: null };
+                  });
                   if (!buffer.isNew) {
-                    markChanged(buffer.name);
-                    void reload();
+                    markChanged(buffer.name, own);
+                    if (own === scriptsOwner()) void reload();
                   }
                 }}
               >
@@ -625,12 +634,13 @@ function AppletView() {
             disabled={!listing || busy === "install"}
             onClick={async () => {
               if (!listing) return;
-              useScripts.getState().set({ busy: "install" });
+              const own = scriptsOwner();
+              patchScripts(own, () => ({ busy: "install" }));
               const at = await run(scripting.install(index.git_ref, applet.file, listing.dir), "scripts.installedToast", { name: applet.file });
-              useScripts.getState().set({ busy: null });
+              patchScripts(own, () => ({ busy: null }));
               if (at) {
-                markChanged(applet.file);
-                void reload();
+                markChanged(applet.file, own);
+                if (own === scriptsOwner()) void reload();
               }
             }}
           >

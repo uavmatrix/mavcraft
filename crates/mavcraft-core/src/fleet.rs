@@ -163,6 +163,9 @@ impl Entry {
 
 /// A vehicle heard that is not paired (or a paired id heard on another link).
 pub(crate) struct Candidate {
+    /// Its autopilot's component id: usually 1, but settable (PX4's
+    /// MAV_COMP_ID).
+    compid: u8,
     firmware: Firmware,
     class: VehicleClass,
     link_url: String,
@@ -175,6 +178,15 @@ pub(crate) struct Candidate {
     first_seen: Instant,
     /// The UI was told about this clash after its check.
     announced: bool,
+}
+
+/// A vehicle `pair_add` put in the fleet.
+struct Added {
+    compid: u8,
+    firmware: Firmware,
+    class: VehicleClass,
+    url: String,
+    conn: Arc<Connection>,
 }
 
 /// How long a new id clash waits before it is shown: time to find out that
@@ -1084,6 +1096,7 @@ impl Gcs {
                     if is_vehicle && (foreign || !f.is_paired(sysid) || sim_elsewhere) {
                         let fresh = !f.candidates.contains_key(&(sysid, src.id));
                         let c = f.candidates.entry((sysid, src.id)).or_insert(Candidate {
+                            compid: hdr.component_id,
                             firmware: Firmware::from_autopilot(h.autopilot),
                             class: VehicleClass::from_mav_type(h.mavtype),
                             link_url: src.url.clone(),
@@ -1102,6 +1115,8 @@ impl Gcs {
                             new_candidate = true;
                         }
                         c.last_seen = Instant::now();
+                        // It may come back set to another component id.
+                        c.compid = hdr.component_id;
                         c.armed = h
                             .base_mode
                             .contains(MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED);
@@ -1859,24 +1874,18 @@ impl Gcs {
             let mut f = self.inner.fleet.lock().unwrap();
             self.pair_add_locked(&mut f, sysid, link)?
         };
-        let conn = added.3.clone();
-        self.announce_added(sysid, added);
+        self.announce_added(sysid, &added);
         if self.inner.target_sys.load(Ordering::SeqCst) == 0 {
             let _ = self.set_active(sysid);
         } else {
-            self.request_streams_on(&conn, sysid, 1, false);
+            self.request_streams_on(&added.conn, sysid, added.compid, false);
         }
         Ok(())
     }
 
     /// The fleet part of `pair_add`: the candidate heard on `link` becomes
     /// the fleet's vehicle `sysid`. Nothing is announced yet.
-    fn pair_add_locked(
-        &self,
-        f: &mut Fleet,
-        sysid: u8,
-        link: &str,
-    ) -> Result<(Firmware, VehicleClass, String, Arc<Connection>), Error> {
+    fn pair_add_locked(&self, f: &mut Fleet, sysid: u8, link: &str) -> Result<Added, Error> {
         let key = f
             .candidates
             .iter()
@@ -1898,7 +1907,7 @@ impl Gcs {
         f.vehicles.insert(
             sysid,
             Entry {
-                compid: 1,
+                compid: c.compid,
                 firmware: c.firmware,
                 class: c.class,
                 link_id: key.1,
@@ -1917,14 +1926,17 @@ impl Gcs {
                 simulated,
             },
         );
-        Ok((c.firmware, c.class, c.link_url, c.conn))
+        Ok(Added {
+            compid: c.compid,
+            firmware: c.firmware,
+            class: c.class,
+            url: c.link_url,
+            conn: c.conn,
+        })
     }
 
-    fn announce_added(
-        &self,
-        sysid: u8,
-        (fw, class, url, _): (Firmware, VehicleClass, String, Arc<Connection>),
-    ) {
+    fn announce_added(&self, sysid: u8, added: &Added) {
+        let (firmware, class, url) = (added.firmware, added.class, &added.url);
         self.op(OpKind::Command {
             command: format!("PAIR #{sysid}"),
             params: Vec::new(),
@@ -1932,16 +1944,16 @@ impl Gcs {
         });
         self.emit(CoreEvent::FleetPaired {
             sysid,
-            firmware: fw,
+            firmware,
             class,
             link: url.clone(),
             remember: true,
         });
         self.emit(CoreEvent::FleetJoined {
             sysid,
-            firmware: fw,
+            firmware,
             class,
-            link: url,
+            link: url.clone(),
         });
         self.emit(CoreEvent::PairingChanged);
         // Home and the EKF origin for the map, as for a vehicle that joins
@@ -2033,19 +2045,30 @@ impl Gcs {
                 .candidates
                 .iter()
                 .find(|((s, _), c)| *s == sysid && c.link_url == link)
-                .map(|((_, l), c)| (*l, c.firmware, c.class, c.armed, Arc::downgrade(&c.conn)))
+                .map(|((_, l), c)| {
+                    (
+                        *l,
+                        c.compid,
+                        c.firmware,
+                        c.class,
+                        c.armed,
+                        Arc::downgrade(&c.conn),
+                    )
+                })
                 .or_else(|| {
                     let e = f.vehicles.get(&sysid).filter(|e| e.link_url == link)?;
                     let armed = in_fleet.as_ref().is_some_and(|v| v.armed);
                     Some((
                         e.link_id,
+                        e.compid,
                         e.firmware,
                         e.class,
                         armed,
                         Arc::downgrade(&e.conn),
                     ))
                 });
-            let (link_id, fw, class, armed, conn) = found.ok_or(Error::UnknownVehicle(sysid))?;
+            let (link_id, comp, fw, class, armed, conn) =
+                found.ok_or(Error::UnknownVehicle(sysid))?;
             // Never reboot a vehicle that may be flying.
             if armed {
                 return Err(Error::Armed);
@@ -2053,7 +2076,7 @@ impl Gcs {
             (
                 Target {
                     sys: sysid,
-                    comp: 1,
+                    comp,
                     link_id,
                     fw,
                     class,
@@ -2199,13 +2222,12 @@ impl Gcs {
         };
         match added {
             Ok(a) => {
-                let conn = a.3.clone();
                 self.emit(CoreEvent::FleetLeft { sysid });
-                self.announce_added(sysid, a);
+                self.announce_added(sysid, &a);
                 if was_active || self.inner.target_sys.load(Ordering::SeqCst) == 0 {
                     let _ = self.set_active(sysid);
                 } else {
-                    self.request_streams_on(&conn, sysid, 1, false);
+                    self.request_streams_on(&a.conn, sysid, a.compid, false);
                 }
                 Ok(())
             }

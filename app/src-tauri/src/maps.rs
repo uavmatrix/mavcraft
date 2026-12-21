@@ -320,9 +320,10 @@ pub async fn tiles_import(maps: State<'_, Maps>) -> CmdResult<Vec<i64>> {
 }
 
 /// Ground height from Kartverket's terrain model (Norway, about 1 m). None
-/// outside Norway or when offline.
+/// where the model has no height (outside Norway, open sea); an error when the
+/// service didn't answer, so the caller can ask again later.
 #[tauri::command]
-pub async fn elevation_kartverket(lat: f64, lon: f64) -> Option<f64> {
+pub async fn elevation_kartverket(lat: f64, lon: f64) -> Result<Option<f64>, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let agent: ureq::Agent = ureq::Agent::config_builder()
             .timeout_global(Some(Duration::from_secs(5)))
@@ -331,24 +332,40 @@ pub async fn elevation_kartverket(lat: f64, lon: f64) -> Option<f64> {
         let url = format!(
             "https://ws.geonorge.no/hoydedata/v1/punkt?nord={lat}&ost={lon}&koordsys=4258&geojson=false"
         );
-        let body = agent
-            .get(&url)
-            .call()
-            .ok()?
-            .body_mut()
-            .read_to_string()
-            .ok()?;
-        let v: serde_json::Value = serde_json::from_str(&body).ok()?;
-        v.get("punkter")?.get(0)?.get("z")?.as_f64()
+        let body = match agent.get(&url).call() {
+            Ok(mut r) => r.body_mut().read_to_string().map_err(|e| e.to_string())?,
+            // The service refuses the point itself; asking again won't help.
+            Err(ureq::Error::StatusCode(400 | 404 | 422)) => return Ok(None),
+            Err(e) => return Err(e.to_string()),
+        };
+        point_height(&body)
     })
     .await
-    .ok()
-    .flatten()
+    .map_err(|e| e.to_string())?
+}
+
+/// The height in a Kartverket answer for one point.
+fn point_height(body: &str) -> Result<Option<f64>, String> {
+    let v: serde_json::Value = serde_json::from_str(body).map_err(|e| e.to_string())?;
+    let points = v
+        .get("punkter")
+        .and_then(|p| p.as_array())
+        .ok_or("no points in the answer")?;
+    Ok(points.first().and_then(|p| p.get("z")?.as_f64()))
 }
 
 #[cfg(test)]
 mod tests {
-    use super::parse;
+    use super::{parse, point_height};
+
+    #[test]
+    fn tells_no_height_from_no_answer() {
+        assert_eq!(point_height(r#"{"punkter":[{"z":12.5}]}"#), Ok(Some(12.5)));
+        assert_eq!(point_height(r#"{"punkter":[{"z":null}]}"#), Ok(None));
+        // A login page of a captive portal, or an error message.
+        assert!(point_height("<html></html>").is_err());
+        assert!(point_height(r#"{"detail":"try later"}"#).is_err());
+    }
 
     #[test]
     fn parses_tile_paths() {

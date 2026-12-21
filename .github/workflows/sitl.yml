@@ -95,7 +95,8 @@ name: All SITL
 #             (mission with takeoff, Pause/Continue, Return) and a standard
 #             VTOL (Takeoff, Land).
 #   video:    ffmpeg's test pattern as H.264/H.265 over RTP and MPEG-TS
-#             over UDP, read as the Fly view reads a camera.
+#             over UDP, read as the Fly view reads a camera; and Go live to
+#             ffmpeg as an RTMP server and an SRT receiver.
 #   app-smoke: the real app over WebDriver: every view, Setup and Tools page
 #             and drawer on a copter, plane and rover, and a copter flight
 #             through the UI (app/e2e/smoke.py).
@@ -1106,7 +1107,7 @@ jobs:
       - name: System libraries and ffmpeg
         run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config ffmpeg
       - name: Stream and read
-        run: MAVCRAFT_FFMPEG=1 cargo test -p mavcraft-video --test ffmpeg_sources -- --nocapture --test-threads 1
+        run: MAVCRAFT_FFMPEG=1 cargo test -p mavcraft-video --test ffmpeg_sources --test go_live -- --nocapture --test-threads 1
 
   summary:
     name: SITL summary

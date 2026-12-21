@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { encoderCodecs, fitRect, outputSize, rtspUrls, startOptions, useHudOutPrefs, validTarget, wireConfig, wireFrame } from "./hudOutput";
+import { encoderCodecs, fitRect, outputSize, restAfter, rtspUrls, startOptions, useHudOutPrefs, validTarget, wireConfig, wireFrame } from "./hudOutput";
 
 describe("hud output", () => {
   it("sizes the frame to the video's shape, even numbers, 16:9 without video", () => {
@@ -10,6 +10,12 @@ describe("hud output", () => {
     expect(outputSize(1000, 750, 481).w % 2).toBe(0);
     // A very wide picture never makes a frame wider than 16:9.
     expect(outputSize(4000, 1000, 720).w).toBe(1280);
+  });
+
+  it("leaves the window alone after a slow frame", () => {
+    expect(restAfter(5)).toBe(0);
+    // 100 ms of drawing gets at least three times that for the app.
+    expect(restAfter(100)).toBeGreaterThan(300);
   });
 
   it("letterboxes the video into the frame", () => {

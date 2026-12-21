@@ -12,6 +12,7 @@ import {
   homeBreach,
   itemsToFence,
   itemsToRally,
+  markWritten,
   newZone,
   planView,
   polygonArea,
@@ -83,7 +84,7 @@ export function GeoToolbar({ layer }: { layer: "fence" | "rally" }) {
     // An empty list clears what the vehicle has.
     const p: Promise<unknown> = items.length ? core.missionUpload(items, layer) : core.missionClear(layer);
     const ok = await run(p, fence ? "geofence.fenceWritten" : "geofence.rallyWritten", { count });
-    if (ok !== undefined) g.set(fence ? { fenceDirty: false } : { rallyDirty: false });
+    if (ok !== undefined) markWritten(layer, g);
   };
   const load = async () => {
     const items = await run(core.missionLoad());
