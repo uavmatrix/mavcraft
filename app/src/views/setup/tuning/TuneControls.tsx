@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, RotateCcw, Undo2 } from "lucide-react";
+import { useFieldKeys } from "../../../lib/fieldKeys";
 import { useApp } from "../../../lib/store";
 import { docFor, useParamDocs } from "../../../lib/paramDocs";
 import {
@@ -82,19 +83,16 @@ export function TuneInput({
     }
     onCommit(v);
   };
+  const keys = useFieldKeys(commit, () => setText(shown));
   return (
     <input
       className={`input h-6 w-[76px] text-end num ${className}`}
       value={text}
       inputMode="decimal"
       onChange={(e) => setText(e.target.value)}
-      onBlur={commit}
+      onBlur={keys.onBlur}
       onKeyDown={(e) => {
-        if (e.key === "Enter") (e.target as HTMLInputElement).blur();
-        if (e.key === "Escape") {
-          setText(shown);
-          (e.target as HTMLInputElement).blur();
-        }
+        keys.onKeyDown(e);
         if (e.key === "ArrowUp" || e.key === "ArrowDown") {
           e.preventDefault();
           const k = (e.shiftKey ? 10 : 1) * (e.key === "ArrowUp" ? 1 : -1);
