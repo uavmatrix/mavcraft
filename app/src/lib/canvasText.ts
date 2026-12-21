@@ -45,3 +45,15 @@ export function fillTextCentred(c: CanvasRenderingContext2D, text: string, x: nu
   c.fillText(text, x, cy + offsetFor(c));
   c.textBaseline = prev;
 }
+
+/** Hebrew and Arabic letters, with their presentation forms. */
+const RTL_CHARS = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/;
+
+/**
+ * Right-to-left text to put beside numbers and units on one canvas line, in
+ * Unicode isolates: without them "Battery 16.0V 72%" with an Arabic label has
+ * its number split and moved around the label. Other text is returned as it is.
+ */
+export function isolateRtl(text: string): string {
+  return RTL_CHARS.test(text) ? `\u2068${text}\u2069` : text;
+}
