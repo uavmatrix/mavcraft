@@ -7,6 +7,8 @@
   "voiceAva": "Ava (nauhoitettu)",
   "fallbackVoice": "Lauseet, joita Ava ei ole nauhoittanut",
   "fallbackVoiceHelp": "Omat varoitussääntösi ja drooniviestit, joista hänellä ei ole nauhoitusta. Ava sanoo sisäänrakennetut hälytykset.",
+  "onlineVoice": "Äänitä uudet nimet ja tekstit",
+  "onlineVoiceHelp": "Kun dronen nimi, oma varoituksesi tai uusi viesti tulee ensimmäisen kerran, sanat lähetetään kerran UAVmatrixille äänitettäväksi Avan äänellä ja tallennetaan tälle tietokoneelle. Sillä välin järjestelmän ääni sanoo sen. Tekstiä ei tallenneta. Pois: järjestelmän ääni sanoo ne.",
   "getInPlugins": "Hae Ava liitännäisistä",
   "testBoth": "Testi: Ava, sitten {{voice}}",
   "testFallbackLine": "Lauseet, joita Ava ei ole nauhoittanut, kuulostavat tältä.",

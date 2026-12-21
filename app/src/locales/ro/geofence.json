@@ -55,5 +55,6 @@
   "polygonBitOff": "Vehiculul ignoră aceste zone: gardurile poligonale sunt oprite în FENCE_TYPE.",
   "turnOn": "Pornește",
   "fenceDisabled": "Gardul este oprit (FENCE_ENABLE). Pornește-l în Configurare, Failsafe sau cu un comutator RC.",
-  "homeOutside": "Acasă este în afara zonei de ținere înăuntru sau în interiorul unei zone interzise. Vehiculul ar refuza să se armeze."
+  "homeOutside": "Acasă este în afara zonei de ținere înăuntru sau în interiorul unei zone interzise. Vehiculul ar refuza să se armeze.",
+  "homeOverlap": "Acasă nu este în toate zonele de ținere înăuntru. Vehiculul poate zbura doar acolo unde se suprapun toate, așa că ar refuza să se armeze."
 }

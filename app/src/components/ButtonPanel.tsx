@@ -94,7 +94,7 @@ import {
   type Confirm,
   type IconName,
 } from "../lib/actionButtons";
-import { buttonCtx, buttonOn, condText, kindName, lastPress, onRunning, runningStep, sendButton, stopSequence, whyText } from "../lib/buttonSend";
+import { buttonCtx, buttonOn, condText, kindName, lastPress, onRunning, runningStep, sendButton, stopSequence, vehicleId, whyText } from "../lib/buttonSend";
 import { MAX_RULES, OP_SIGN, SOURCE_KINDS, fromSample, fromShown, newCond, opsFor, shownUnit, sourceIndex, sourceKind, toShown, type Cond, type SourceKind } from "../lib/buttonRules";
 import { FieldPicker } from "./FieldPicker";
 import { renameTemplate } from "../lib/panelTemplates";
@@ -308,7 +308,13 @@ export function useButtonPresser(buttons: ActionButton[]) {
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** The button whose hold just sent: the click its release makes must not count as a press (it would stop a sequence). */
   const heldDone = useRef<{ id: string; at: number } | null>(null);
-  const [slide, setSlide] = useState<string | null>(null);
+  const [slide, openSlide] = useState<string | null>(null);
+  /** The vehicle the confirmation in progress (first click, hold, slide) began on. */
+  const startedOn = useRef<string | null>(null);
+  const setSlide = (id: string | null) => {
+    if (id) startedOn.current = vehicleId();
+    openSlide(id);
+  };
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const clearPending = () => {
@@ -334,6 +340,14 @@ export function useButtonPresser(buttons: ActionButton[]) {
       endHold();
     };
   }, []);
+
+  // Begun for one vehicle, a second click, hold or slide never completes for another (Disarm above all).
+  const vehicle = useApp(vehicleId);
+  useEffect(() => {
+    clearPending();
+    endHold();
+    setSlide(null);
+  }, [vehicle]);
 
   const sliding = buttons.find((b) => b.id === slide);
   // The vehicle changed under an open slide: close it rather than send something else.
@@ -371,11 +385,12 @@ export function useButtonPresser(buttons: ActionButton[]) {
     clearPending();
     endHold();
     setHolding(b.id);
+    startedOn.current = vehicleId();
     holdTimer.current = setTimeout(() => {
       holdTimer.current = null;
       setHolding(null);
       heldDone.current = { id: b.id, at: Date.now() };
-      void sendButton(b, "hold");
+      void sendButton(b, "hold", startedOn.current);
     }, HOLD_MS);
   };
 
@@ -396,10 +411,11 @@ export function useButtonPresser(buttons: ActionButton[]) {
     } else if (need === "click") {
       if (pending === b.id) {
         clearPending();
-        void sendButton(b, "click");
+        void sendButton(b, "click", startedOn.current);
       } else {
         clearPending();
         setPending(b.id);
+        startedOn.current = vehicleId();
         timer.current = setTimeout(() => setPending(null), 3000);
       }
     } else {
@@ -435,7 +451,13 @@ export function useButtonPresser(buttons: ActionButton[]) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keySig, buttons]);
 
-  return { pending, holding, slide, setSlide, sliding, slideOk, press, startHold, endHold, clearPending };
+  /** The slide was confirmed: send, to the vehicle it was opened for. */
+  const sendSlide = (b: ActionButton) => {
+    setSlide(null);
+    void sendButton(b, "slide", startedOn.current);
+  };
+
+  return { pending, holding, slide, setSlide, sendSlide, sliding, slideOk, press, startHold, endHold, clearPending };
 }
 
 export function ButtonPanel({
@@ -459,7 +481,7 @@ export function ButtonPanel({
   const ctx = useCtx();
   const buttons = g.buttons ?? [];
   useButtonStates(buttons);
-  const { pending, holding, sliding, slideOk, setSlide, press, startHold, endHold, clearPending } = useButtonPresser(buttons);
+  const { pending, holding, sliding, slideOk, setSlide, sendSlide, press, startHold, endHold, clearPending } = useButtonPresser(buttons);
   const [editing, setEditing] = useState<string | null>(null);
   // A button just added from elsewhere (the assistant): open its editor once it is drawn here.
   const editReq = usePanelRequest((r) => r.edit);
@@ -592,10 +614,7 @@ export function ButtonPanel({
               label={t("gadget.btn.slide", { what: faceLabel(t, sliding, buttonOn(sliding)) })}
               releaseLabel={t("gadget.btn.release", { what: faceLabel(t, sliding, buttonOn(sliding)) })}
               tone={pressActions(sliding, buttonOn(sliding)).some((a) => dangerous(a, ctx)) ? "danger" : "primary"}
-              onConfirm={() => {
-                setSlide(null);
-                void sendButton(sliding, "slide");
-              }}
+              onConfirm={() => sendSlide(sliding)}
             />
           </div>
           <button className="btn h-7 w-7 p-0 grid place-items-center shrink-0" title={t("common.cancel")} aria-label={t("common.cancel")} onClick={() => setSlide(null)}>

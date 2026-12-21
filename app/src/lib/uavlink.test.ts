@@ -10,8 +10,10 @@ const videoMock = vi.hoisted(() => ({
 vi.mock("./video", () => videoMock);
 
 import { DEFAULT_SETTINGS, useApp } from "./store";
-import { forgetDrone, keepLinkCamPlace, linkCamPending, parseConnectQr, isStaleLinkVideo, linkCameraLabel, rememberDrone, tidyLinkVideo, useUavlink, nextUdpPort, watchUavlinks } from "./uavlink";
+import { forgetDrone, keepLinkCamPlace, linkCamPending, parseConnectQr, isStaleLinkVideo, learnBoardNames, linkCameraLabel, rememberDrone, tidyLinkVideo, useUavlink, nextUdpPort, watchUavlinks } from "./uavlink";
 import { core, type UavLink } from "./core";
+import { linkName, setLinkName } from "./linkNames";
+import { MAX_FLEET_LINKS } from "./savedFleets";
 
 const a = "a".repeat(64);
 const b = "b".repeat(64);
@@ -32,6 +34,23 @@ describe("forgetting a drone", () => {
     useApp.getState().setSettings({ lastLink: `uavlink:${b}` });
     forgetDrone(a);
     expect(useApp.getState().settings.lastLink).toBe(`uavlink:${b}`);
+  });
+});
+
+describe("a fleet of many UAVcast drones", () => {
+  it("keeps every drone's name", () => {
+    const ids = Array.from({ length: MAX_FLEET_LINKS }, (_, i) => (i + 1).toString(16).padStart(64, "0"));
+    useApp.setState({ settings: { ...DEFAULT_SETTINGS } });
+    ids.forEach((id, i) => rememberDrone(id, `Quad ${i + 1}`));
+    expect(ids.map((id) => linkName(`uavlink:${id}`))).toEqual(ids.map((_, i) => `Quad ${i + 1}`));
+    // Named by their own board name, and by renaming the row.
+    useApp.setState({ settings: { ...DEFAULT_SETTINGS } });
+    learnBoardNames(ids.map((id, i) => ({ id, droneName: `DF${i + 1}` }) as UavLink));
+    expect(linkName(`uavlink:${ids[0]}`)).toBe("DF1");
+    useApp.setState({ settings: { ...DEFAULT_SETTINGS } });
+    ids.forEach((id, i) => setLinkName(`uavlink:${id}`, `Row ${i + 1}`));
+    expect(linkName(`uavlink:${ids[0]}`)).toBe("Row 1");
+    useApp.setState({ settings: { ...DEFAULT_SETTINGS } });
   });
 });
 

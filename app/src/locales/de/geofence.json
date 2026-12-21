@@ -51,5 +51,6 @@
   "polygonBitOff": "Das Fahrzeug ignoriert diese Zonen: Polygon-Geofences sind in FENCE_TYPE aus.",
   "turnOn": "Einschalten",
   "fenceDisabled": "Der Geofence ist ausgeschaltet (FENCE_ENABLE). Schalte ihn im Setup, unter Failsafe oder mit einem RC-Schalter ein.",
-  "homeOutside": "Home liegt außerhalb der Zone zum Bleiben oder innerhalb einer Zone zum Meiden. Das Fahrzeug würde sich nicht scharf schalten lassen."
+  "homeOutside": "Home liegt außerhalb der Zone zum Bleiben oder innerhalb einer Zone zum Meiden. Das Fahrzeug würde sich nicht scharf schalten lassen.",
+  "homeOverlap": "Home liegt nicht in allen Zonen zum Bleiben. Das Fahrzeug darf nur dort fliegen, wo sich alle überlappen, und würde sich daher nicht scharf schalten lassen."
 }

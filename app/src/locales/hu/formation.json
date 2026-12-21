@@ -45,7 +45,7 @@
   "stopped": {
     "user": "Leállítva.",
     "leaderLost": "Véget ért: a vezető elveszett. A kísérőknek tartást parancsoltak.",
-    "leaderDisarmed": "Véget ért: a vezető le lett élesítve. A kísérőknek tartást parancsoltak.",
+    "leaderDisarmed": "Véget ért: a vezető le lett fegyverezve. A kísérőknek tartást parancsoltak.",
     "leaderChanged": "Véget ért: a vezető azonosítója most már egy másik járműhöz tartozik. A kísérőknek tartást parancsoltak.",
     "noWingmen": "Véget ért: minden kísérő kilépett a kötelékből (az ok mindegyik mellett látható)."
   },
@@ -56,7 +56,7 @@
     "tooFar": "{{m}} m-re van a helyétől, túl messze",
     "modeChanged": "Kilépett: átváltott erre: {{mode}}",
     "otherCommand": "Kilépett: más parancsot kapott",
-    "disarmed": "Kilépett: le lett élesítve",
+    "disarmed": "Kilépett: le lett fegyverezve",
     "vehicleLost": "Kilépett: nem hallható",
     "vehicleChanged": "Kilépett: azonosítója másik járműhöz került",
     "slotJumped": "Kilépett: a helye elugrott, tartja a helyzetét",

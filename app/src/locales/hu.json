@@ -2973,7 +2973,7 @@
     "fw_io": "USB hiba: {{detail}}. Ellenőrizze a kábelt, és nyomja meg az Újrapróbálás gombot.",
     "fw_bad_image": "Ez a fájl nem érvényes firmware ({{detail}}).",
     "fw_armed": "A jármű élesítve van. Lefegyverzés után telepítsen firmware-t.",
-    "armed": "Élesített jármű esetén nem. Előbb élesítse le.",
+    "armed": "Élesített jármű esetén nem. Előbb fegyverezze le.",
     "view_only": "Csak megtekintés: ez az eszköz nem módosítja a járművet. Kérdezze meg a pilótát.",
     "drone_view_only": "Csak megtekintés: a drón tulajdonosa csak nézni engedi ezt a számítógépet, irányítani nem. Teljes hozzáférést az UAVcastban adhat a Földi állomások › Közvetlen kapcsolat menüpontban.",
     "not_armed": "Nincs élesítve, ezért semmi nem lett elküldve. Az Élesítés és felszállás csúszkával egyszerre élesítheti és felszállhat.",
@@ -3530,7 +3530,7 @@
     },
     "vehicle": {
       "reboot": "Újraindítás",
-      "rebootHelp": "A repülésvezérlő újraindítása. Előbb élesítse le.",
+      "rebootHelp": "A repülésvezérlő újraindítása. Előbb fegyverezze le.",
       "rebootBtn": "Újraindítás",
       "rebooting": "Újraindítás folyamatban",
       "bootloader": "Rendszerbetöltő",

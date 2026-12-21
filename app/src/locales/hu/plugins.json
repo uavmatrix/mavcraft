@@ -27,7 +27,7 @@
   "offShort": "Ki",
   "updateTo": "Frissítés erre: {{v}}",
   "update": "Frissítés",
-  "updateArmed": "A frissítések addig várnak, amíg minden drón le nincs élesítve.",
+  "updateArmed": "A frissítések addig várnak, amíg minden drón le nincs fegyverezve.",
   "install": {
     "title": "Telepíti: {{name}}?",
     "updateTitle": "Frissíti: {{name}}?",

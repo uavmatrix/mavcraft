@@ -28,6 +28,34 @@ describe("minimized views in the navigation", () => {
     expect(html).not.toContain(">Cam 1<");
   });
 
+  const setMain = (over: object, app: object = {}) => {
+    const init = useApp.getInitialState();
+    Object.assign(init, { view: "fly", mapDetached: false, ...app, settings: { ...init.settings, minimized: ["mainPanel"], videoAutoStart: true, videoUrl: "udp://0.0.0.0:5600", mainView: "map", hudOverVideo: "full", ...over } });
+    return renderToStaticMarkup(<Rail />);
+  };
+
+  it("says Map when the views are swapped and the small panel is the map", () => {
+    const html = setMain({ mainView: "video" });
+    expect(chips(html)).toEqual(["Map"]);
+    expect(html).toContain('aria-label="Open in its own window: Map"');
+    // The HUD swaps with the map without video too.
+    expect(chips(setMain({ mainView: "video", videoAutoStart: false }))).toEqual(["Map"]);
+  });
+
+  it("names the camera and the HUD apart when the HUD has its own panel", () => {
+    expect(chips(setMain({ hudOverVideo: "off", minimized: ["mainPanel", "hudPanel"] }))).toEqual(["Camera 1", "HUD"]);
+    // The HUD is in its own window: only the camera is left in the panel.
+    expect(chips(setMain({}, { hudDetached: true }))).toEqual(["Camera 1"]);
+    useApp.getInitialState().hudDetached = false;
+    // The overlay is back on: that HUD panel is gone, so it has no chip.
+    expect(chips(setMain({ minimized: ["mainPanel", "hudPanel"] }))).toEqual(["HUD"]);
+  });
+
+  it("has no chip for a panel that is not in the view", () => {
+    expect(setMain({}, { mapDetached: true })).not.toContain("data-minimized-chips");
+    setMain({}); // put the map back for the tests below
+  });
+
   it("shows nothing when nothing is minimized, or away from the Fly view", () => {
     setApp("fly", []);
     expect(renderToStaticMarkup(<Rail />)).not.toContain("data-minimized-chips");

@@ -7,6 +7,8 @@
   "voiceAva": "Ava (enregistrée)",
   "fallbackVoice": "Phrases qu'Ava n'a pas enregistrées",
   "fallbackVoiceHelp": "Vos propres règles d'alerte et les messages du drone qu'elle n'a pas enregistrés. Ava dit les alertes intégrées.",
+  "onlineVoice": "Enregistrer les nouveaux noms et textes",
+  "onlineVoiceHelp": "La première fois qu'apparaît le nom d'un drone, votre propre alerte ou un nouveau message, ses mots sont envoyés une fois à UAVmatrix pour être enregistrés avec la voix d'Ava et conservés sur cet ordinateur. En attendant, la voix du système le dit. Le texte n'est pas conservé. Désactivé : la voix du système les dit.",
   "getInPlugins": "Obtenir Ava dans les plugins",
   "testBoth": "Test : Ava, puis {{voice}}",
   "testFallbackLine": "Les phrases qu'Ava n'a pas enregistrées sonnent ainsi.",

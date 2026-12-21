@@ -32,7 +32,7 @@
   "trailHint": "A tartandó távolságnál közelebbi útvonalak csak magasságlépcsővel vagy indulási eltolással maradnak biztonságban.",
   "upload": "Feltöltés {{count}} járműre",
   "uploadAnyway": "Feltöltés mindenképp {{count}} járműre",
-  "armedHint": "Előbb a járműveket le kell élesíteni: a flotta-tervet csak földön lehet elküldeni.",
+  "armedHint": "Előbb a járműveket le kell fegyverezni: a flotta-tervet csak földön lehet elküldeni.",
   "changed": "A terv a küldés után megváltozott. Indítás előtt töltse fel újra.",
   "slideStart": "Csúsztassa az indításhoz: {{count}} jármű",
   "releaseStart": "Engedje el az indításhoz",

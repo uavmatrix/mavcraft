@@ -7,6 +7,8 @@
   "voiceAva": "Ava (felvett)",
   "fallbackVoice": "Mondatok, amelyeket Ava nem vett fel",
   "fallbackVoiceHelp": "A saját figyelmeztetési szabályaid és a drónüzenetek, amelyekhez nincs felvétele. Ava a beépített riasztásokat mondja.",
+  "onlineVoice": "Új nevek és szövegek felvétele",
+  "onlineVoiceHelp": "Amikor egy drón neve, a saját figyelmeztetésed vagy egy új üzenet először jelenik meg, a szavakat egyszer elküldjük a UAVmatrixnak, Ava hangján felvesszük és ezen a számítógépen tároljuk. Addig a rendszerhang mondja. A szöveget nem tároljuk. Ki: a rendszerhang mondja őket.",
   "getInPlugins": "Ava letöltése a Bővítményekből",
   "testBoth": "Teszt: Ava, majd {{voice}}",
   "testFallbackLine": "Az Ava által fel nem vett mondatok így hangzanak.",

@@ -7,6 +7,8 @@
   "voiceAva": "Ava（録音）",
   "fallbackVoice": "Ava が録音していない文",
   "fallbackVoiceHelp": "独自の警告ルールや、録音のないドローンのメッセージ。Ava は組み込みのアラートを読み上げます。",
+  "onlineVoice": "新しい名前とテキストを録音",
+  "onlineVoiceHelp": "ドローンの名前、自分で作った警告、新しいメッセージが初めて出たとき、その言葉を一度だけ UAVmatrix に送って Ava の声で録音し、このコンピューターに保存します。それまではシステムの声が読み上げます。テキストは保存されません。オフ: システムの声が読み上げます。",
   "getInPlugins": "プラグインで Ava を入手",
   "testBoth": "テスト：Ava、次に {{voice}}",
   "testFallbackLine": "Ava が録音していない文はこのように聞こえます。",

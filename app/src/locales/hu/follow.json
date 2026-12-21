@@ -91,7 +91,7 @@
   "stop": {
     "user": "A követés leállt.",
     "modeChanged": "A követés leállt: a mód átváltott erre: {{mode}}.",
-    "disarmed": "A követés leállt: a jármű le lett élesítve.",
+    "disarmed": "A követés leállt: a jármű le lett fegyverezve.",
     "positionLost": "A követés leállt: az Ön pozíciója elveszett.",
     "positionLostHold": "A követés leállt: az Ön pozíciója elveszett. A jármű átváltott erre: {{mode}}.",
     "tooFar": "A követés leállt: a jármű túl messze van Öntől.",

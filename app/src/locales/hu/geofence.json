@@ -51,5 +51,6 @@
   "polygonBitOff": "A jármű figyelmen kívül hagyja ezeket a zónákat: a sokszög-kerítések ki vannak kapcsolva a FENCE_TYPE-ban.",
   "turnOn": "Bekapcsolás",
   "fenceDisabled": "A kerítés ki van kapcsolva (FENCE_ENABLE). Kapcsolja be a Beállításban, a Hibabiztosságban vagy egy RC-kapcsolóval.",
-  "homeOutside": "A haza a bent tartó zónán kívül vagy egy kint tartó zónán belül van. A jármű nem fog élesíteni."
+  "homeOutside": "A haza a bent tartó zónán kívül vagy egy kint tartó zónán belül van. A jármű nem fog élesíteni.",
+  "homeOverlap": "A haza nincs benne minden bent tartó zónában. A jármű csak ott repülhet, ahol mindegyik átfedi egymást, ezért nem fog élesíteni."
 }

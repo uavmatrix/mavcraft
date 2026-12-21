@@ -51,5 +51,6 @@
   "polygonBitOff": "Fartøyet ignorerer disse sonene: polygongjerder er av i FENCE_TYPE.",
   "turnOn": "Slå på",
   "fenceDisabled": "Gjerdet er slått av (FENCE_ENABLE). Slå det på i Oppsett, Nødsikring, eller med en RC-bryter.",
-  "homeOutside": "Hjem er utenfor området å holde seg innenfor, eller innenfor et område å holde seg utenfor. Fartøyet vil nekte å armere."
+  "homeOutside": "Hjem er utenfor området å holde seg innenfor, eller innenfor et område å holde seg utenfor. Fartøyet vil nekte å armere.",
+  "homeOverlap": "Hjem er ikke innenfor alle områdene å holde seg innenfor. Fartøyet kan bare fly der alle overlapper, så det vil nekte å armere."
 }
