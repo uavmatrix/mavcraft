@@ -51,5 +51,6 @@
   "polygonBitOff": "Kenderaan mengabaikan zon ini: pagar poligon dimatikan dalam FENCE_TYPE.",
   "turnOn": "Hidupkan",
   "fenceDisabled": "Pagar dimatikan (FENCE_ENABLE). Hidupkannya dalam Persediaan, Failsafe, atau dengan suis RC.",
-  "homeOutside": "Home berada di luar zon kekal dalam atau di dalam zon kekal luar. Kenderaan akan enggan diarmkan."
+  "homeOutside": "Home berada di luar zon kekal dalam atau di dalam zon kekal luar. Kenderaan akan enggan diarmkan.",
+  "homeOverlap": "Home tidak berada di dalam semua zon kekal dalam. Kenderaan hanya boleh terbang di kawasan semuanya bertindih, jadi ia akan enggan diarmkan."
 }

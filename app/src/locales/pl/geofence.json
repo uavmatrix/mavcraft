@@ -59,5 +59,6 @@
   "polygonBitOff": "Pojazd ignoruje te strefy: geofence wielokątny jest wyłączony w FENCE_TYPE.",
   "turnOn": "Włącz",
   "fenceDisabled": "Geofence jest wyłączony (FENCE_ENABLE). Włącz go w Konfiguracji, Failsafe, lub przełącznikiem RC.",
-  "homeOutside": "Home jest poza strefą dozwoloną lub w strefie zakazanej. Pojazd odmówiłby uzbrojenia."
+  "homeOutside": "Home jest poza strefą dozwoloną lub w strefie zakazanej. Pojazd odmówiłby uzbrojenia.",
+  "homeOverlap": "Home nie leży we wszystkich strefach dozwolonych. Pojazd może latać tylko tam, gdzie wszystkie się pokrywają, więc odmówiłby uzbrojenia."
 }

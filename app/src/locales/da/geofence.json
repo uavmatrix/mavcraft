@@ -51,5 +51,6 @@
   "polygonBitOff": "Køretøjet ignorerer disse zoner: polygonhegn er slået fra i FENCE_TYPE.",
   "turnOn": "Slå til",
   "fenceDisabled": "Hegnet er slået fra (FENCE_ENABLE). Slå det til under Setup, Failsafe, eller med en RC-kontakt.",
-  "homeOutside": "Hjemmepunktet er uden for zonen der holdes inden for, eller inde i en zone der holdes ude. Køretøjet vil nægte at arme."
+  "homeOutside": "Hjemmepunktet er uden for zonen der holdes inden for, eller inde i en zone der holdes ude. Køretøjet vil nægte at arme.",
+  "homeOverlap": "Hjemmepunktet er ikke inden for alle zoner, der holdes inden for. Køretøjet må kun flyve, hvor de alle overlapper, så det vil nægte at arme."
 }

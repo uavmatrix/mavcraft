@@ -59,5 +59,6 @@
   "polygonBitOff": "Vozidlo tyto zóny ignoruje: mnohoúhelníkové geofence jsou v FENCE_TYPE vypnuté.",
   "turnOn": "Zapnout",
   "fenceDisabled": "Geofence je vypnutý (FENCE_ENABLE). Zapněte jej v Nastavení, Failsafe nebo přepínačem RC.",
-  "homeOutside": "Domov je mimo povolený prostor nebo uvnitř zakázané zóny. Vozidlo odmítne zbrojení."
+  "homeOutside": "Domov je mimo povolený prostor nebo uvnitř zakázané zóny. Vozidlo odmítne zbrojení.",
+  "homeOverlap": "Domov není uvnitř všech povolených prostorů. Vozidlo smí létat jen tam, kde se všechny překrývají, takže odmítne zbrojení."
 }

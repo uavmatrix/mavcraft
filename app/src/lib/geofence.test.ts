@@ -7,7 +7,8 @@ import {
   fenceProblems,
   fenceToItems,
   fileKind,
-  homeBreaches,
+  fenceUnion,
+  homeBreach,
   insertIndex,
   itemsToFence,
   itemsToRally,
@@ -134,10 +135,19 @@ describe("geometry", () => {
 
   it("warns when home is outside the keep-in zone or inside a keep-out zone", () => {
     const keepIn = newZone("circle", true, home, 200);
-    expect(homeBreaches([keepIn], home)).toBe(false);
-    expect(homeBreaches([keepIn], { lat: 59.91, lon: 10.7 })).toBe(true);
-    expect(homeBreaches([keepIn, newZone("polygon", false, home, 50)], home)).toBe(true);
-    expect(homeBreaches([keepIn], null)).toBe(false);
+    expect(homeBreach([keepIn], home, false)).toBeNull();
+    expect(homeBreach([keepIn], { lat: 59.91, lon: 10.7 }, false)).toBe("outside");
+    expect(homeBreach([keepIn, newZone("polygon", false, home, 50)], home, false)).toBe("outside");
+    expect(homeBreach([keepIn], null, false)).toBeNull();
+  });
+  it("wants home inside every keep-in zone, unless the vehicle allows their union", () => {
+    const zones = [newZone("circle", true, home, 200), newZone("polygon", true, { lat: 59.91, lon: 10.7 }, 200)];
+    expect(homeBreach(zones, home, false)).toBe("overlap");
+    expect(homeBreach(zones, home, true)).toBeNull();
+    expect(homeBreach(zones, { lat: 59.95, lon: 10.7 }, true)).toBe("outside");
+    expect(homeBreach([zones[0], newZone("polygon", true, home, 400)], home, false)).toBeNull();
+    // FENCE_OPTIONS bit 1, ArduPilot only.
+    expect([fenceUnion("ardupilot", undefined), fenceUnion("ardupilot", 1), fenceUnion("ardupilot", 3), fenceUnion("px4", 2)]).toEqual([false, false, true, false]);
   });
 });
 

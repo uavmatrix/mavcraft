@@ -3,7 +3,7 @@
 // _RALLY), and the checks that run before an upload. Pure apart from the
 // small store at the bottom.
 import { create } from "zustand";
-import type { MissionItem } from "./core";
+import type { Firmware, MissionItem } from "./core";
 import { distanceM } from "./geo";
 import { useApp } from "./store";
 
@@ -258,12 +258,32 @@ export function fenceProblems(zones: FenceZone[]): FenceProblem[] {
   return out;
 }
 
-/** True when `home` is outside every keep-in zone or inside a keep-out zone. */
-export function homeBreaches(zones: FenceZone[], home: LatLon | null): boolean {
-  if (!home || (!home.lat && !home.lon)) return false;
+/**
+ * Whether being inside one keep-in zone is enough (their union). It isn't by
+ * default: ArduPilot (and PX4 from 1.15) allows only where all keep-in zones
+ * overlap. ArduPilot 4.6 and later can be told otherwise with FENCE_OPTIONS bit 1.
+ */
+export function fenceUnion(firmware: Firmware | null | undefined, fenceOptions: number | undefined): boolean {
+  return firmware === "ardupilot" && fenceOptions !== undefined && (fenceOptions & 2) !== 0;
+}
+
+/**
+ * How `p` breaks the fence, or null: inside a keep-out zone or outside every
+ * keep-in zone ("outside"), or inside one keep-in zone but not another while
+ * it must be in all of them ("overlap").
+ */
+export function breachAt(zones: FenceZone[], p: LatLon, union: boolean): "outside" | "overlap" | null {
+  if (zones.some((z) => !z.inclusion && inZone(p, z))) return "outside";
   const keepIn = zones.filter((z) => z.inclusion);
-  if (keepIn.length && !keepIn.some((z) => inZone(home, z))) return true;
-  return zones.some((z) => !z.inclusion && inZone(home, z));
+  const inside = keepIn.filter((z) => inZone(p, z)).length;
+  if (keepIn.length && !inside) return "outside";
+  return !union && inside < keepIn.length ? "overlap" : null;
+}
+
+/** How home breaks the fence (breachAt), or null, also when there is no home yet. */
+export function homeBreach(zones: FenceZone[], home: LatLon | null, union: boolean) {
+  if (!home || (!home.lat && !home.lon)) return null;
+  return breachAt(zones, home, union);
 }
 
 // ------------------------------------------------------------- store
