@@ -33,8 +33,9 @@ export function mainPanelHolds(s: FlyState, replay: ReplayState): MainPanelView 
   if (s.mapDetached || (flyHudAway(s, replay) && !video)) return null;
   // Swapped: the map is the small one. A phone without video keeps the map big.
   if (s.settings.mainView === "video" && (video || !isMobile)) return "map";
-  // Video with the HUD over it is the HUD. With the overlay off the HUD has a panel of its own.
-  return video && s.settings.hudOverVideo === "off" ? "video" : "hud";
+  // Video with the HUD over it is the HUD. It is only the camera while the overlay is off
+  // (the HUD has a panel of its own then) or the HUD is in its own window.
+  return video && (s.settings.hudOverVideo === "off" || hudWindowShown(s)) ? "video" : "hud";
 }
 
 /** The HUD has a panel of its own only beside video without the overlay. */

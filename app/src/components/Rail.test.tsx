@@ -44,6 +44,9 @@ describe("minimized views in the navigation", () => {
 
   it("names the camera and the HUD apart when the HUD has its own panel", () => {
     expect(chips(setMain({ hudOverVideo: "off", minimized: ["mainPanel", "hudPanel"] }))).toEqual(["Camera 1", "HUD"]);
+    // The HUD is in its own window: only the camera is left in the panel.
+    expect(chips(setMain({}, { hudDetached: true }))).toEqual(["Camera 1"]);
+    useApp.getInitialState().hudDetached = false;
     // The overlay is back on: that HUD panel is gone, so it has no chip.
     expect(chips(setMain({ minimized: ["mainPanel", "hudPanel"] }))).toEqual(["HUD"]);
   });
