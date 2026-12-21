@@ -274,6 +274,9 @@ async function terrainTilesHeight(lat: number, lon: number): Promise<number | nu
 }
 
 const kvCache = new Map<string, number | null>();
+/** After Kartverket didn't answer, terrain tiles are used for this long before asking again. */
+const KV_RETRY_MS = 30_000;
+let kvRetryAt = 0;
 
 /** Ground height in metres above sea level, from the chosen elevation provider. */
 export async function groundElevation(lat: number, lon: number): Promise<number | null> {
@@ -281,9 +284,14 @@ export async function groundElevation(lat: number, lon: number): Promise<number 
   if (provider === "off") return null;
   if (provider === "kartverket" && inTauri) {
     const k = `${lat.toFixed(5)},${lon.toFixed(5)}`;
-    if (!kvCache.has(k)) {
-      kvCache.set(k, await invoke<number | null>("elevation_kartverket", { lat, lon }).catch(() => null));
-      if (kvCache.size > 500) kvCache.delete(kvCache.keys().next().value!);
+    if (!kvCache.has(k) && Date.now() >= kvRetryAt) {
+      // null = no height there (outside Norway), which is kept. No answer isn't.
+      try {
+        kvCache.set(k, await invoke<number | null>("elevation_kartverket", { lat, lon }));
+        if (kvCache.size > 500) kvCache.delete(kvCache.keys().next().value!);
+      } catch {
+        kvRetryAt = Date.now() + KV_RETRY_MS;
+      }
     }
     const v = kvCache.get(k);
     if (v !== null && v !== undefined) return v;
