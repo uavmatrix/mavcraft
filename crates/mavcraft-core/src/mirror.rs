@@ -53,6 +53,10 @@ struct Prints {
 struct Pair {
     count: u32,
     last: Instant,
+    /// False once other traffic on the links showed two vehicles, until a new
+    /// match says otherwise. Kept apart from the messages that showed it,
+    /// which are forgotten when one of the links goes quiet.
+    holds: bool,
 }
 
 #[derive(Default)]
@@ -138,6 +142,16 @@ impl Mirrors {
                 also_on: others.clone(),
             });
         }
+        // Too little in common on a pair of this link: two vehicles.
+        let apart: Vec<_> = self
+            .pairs
+            .keys()
+            .filter(|(s, a, b)| *s == sysid && (*a == link || *b == link))
+            .filter(|(s, a, b)| {
+                !(self.mostly_shared(*s, *a, *b, now) && self.mostly_shared(*s, *b, *a, now))
+            })
+            .copied()
+            .collect();
         let mut found = Vec::new();
         for other in others {
             let pair = self
@@ -146,22 +160,30 @@ impl Mirrors {
                 .or_insert(Pair {
                     count: 0,
                     last: now,
+                    holds: true,
                 });
             if now.duration_since(pair.last) > VALID {
                 pair.count = 0;
             }
             pair.count += 1;
             pair.last = now;
+            pair.holds = true;
             if pair.count == NEEDED {
                 found.push(other);
+            }
+        }
+        for k in apart {
+            if let Some(p) = self.pairs.get_mut(&k) {
+                p.holds = false;
             }
         }
         found
     }
 
     /// Enough of `link`'s settled messages (old enough to have had their
-    /// chance) also came on `other`. Too few settled yet: true. Messages from
-    /// after `other` went quiet say nothing: no copy could come there.
+    /// chance) also came on `other`. Too few settled yet: true. When `other`
+    /// went quiet, only messages that had their full chance before that
+    /// count: a slower link takes the copies on their way down with it.
     fn mostly_shared(&self, sysid: u8, link: u32, other: u32, now: Instant) -> bool {
         let Some(p) = self.prints.get(&(sysid, link)) else {
             return true;
@@ -172,7 +194,7 @@ impl Mirrors {
         let settled = p
             .seen
             .iter()
-            .filter(|e| now.duration_since(e.at) > WINDOW && e.at <= until);
+            .filter(|e| now.duration_since(e.at) > WINDOW && e.at + WINDOW <= until);
         let (mut total, mut shared) = (0usize, 0usize);
         for e in settled {
             total += 1;
@@ -198,7 +220,7 @@ impl Mirrors {
         // One link went down: the vehicle on the other is still the same one.
         let one_quiet = talks(a) != talks(b);
         self.pairs.get(&pair_key(sysid, a, b)).is_some_and(|p| {
-            p.count >= NEEDED && (one_quiet || now.duration_since(p.last) <= VALID)
+            p.count >= NEEDED && p.holds && (one_quiet || now.duration_since(p.last) <= VALID)
         }) && self.mostly_shared(sysid, a, b, now)
             && self.mostly_shared(sysid, b, a, now)
     }
@@ -298,6 +320,48 @@ mod tests {
             clash |= !m.same_at(3, 10, 20, now);
         }
         assert!(clash);
+    }
+
+    #[test]
+    fn a_disproved_match_does_not_come_back_when_a_link_goes_quiet() {
+        // One vehicle on links 10 and 20; then link 20 carries another one
+        // with the same id, and link 10 goes down.
+        let mut m = Mirrors::default();
+        let t0 = Instant::now();
+        let mut clash = false;
+        for i in 0..1000u32 {
+            let now = t0 + Duration::from_millis(100 * i as u64);
+            let a = att(1000 + i * 100, 0.001 * i as f32);
+            if i < 300 {
+                m.on_attitude(3, 1, 10, &a, now);
+            }
+            if i < 100 {
+                m.on_attitude(3, 1, 20, &a, now);
+            } else {
+                m.on_attitude(3, 1, 20, &att(9000 + i * 100, 0.002 * i as f32), now);
+            }
+            if i > 200 {
+                assert!(!m.same_at(3, 10, 20, now), "one vehicle again after {i}");
+                clash = true;
+            }
+        }
+        assert!(clash);
+    }
+
+    #[test]
+    fn a_slow_link_going_down_is_not_a_clash() {
+        // Link 10 is a relay 4 s behind. It stops with copies on their way.
+        let mut m = Mirrors::default();
+        let t0 = Instant::now();
+        let a = |i: u32| att(1000 + i * 100, 0.001 * i as f32);
+        for i in 0..1000u32 {
+            let now = t0 + Duration::from_millis(100 * i as u64);
+            m.on_attitude(3, 1, 20, &a(i), now);
+            if (40..200).contains(&i) {
+                m.on_attitude(3, 1, 10, &a(i - 40), now);
+            }
+            assert!(i < 60 || m.same_at(3, 10, 20, now), "clash after {i}");
+        }
     }
 
     #[test]
