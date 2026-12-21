@@ -124,13 +124,17 @@ export async function writeReviewed() {
   for (const n of Object.keys(pending))
     if (list.some((c) => c.linkedTo === n && c.name in before))
       delete pending[n];
-  useTune.setState({
-    writing: false,
-    review: null,
-    pending,
-    linked,
-    last: Object.keys(before).length ? before : useTune.getState().last,
-  });
+  // Another drone is active now: what is left, and the old values behind Undo,
+  // are the first drone's and must not be offered for this one.
+  if (shownSysid() !== target) resetTune();
+  else
+    useTune.setState({
+      writing: false,
+      review: null,
+      pending,
+      linked,
+      last: Object.keys(before).length ? before : useTune.getState().last,
+    });
   const app = useApp.getState();
   if (failed.length)
     app.toast(

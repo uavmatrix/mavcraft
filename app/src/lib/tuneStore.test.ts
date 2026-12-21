@@ -1,6 +1,13 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const invoke = vi.fn(async (..._args: unknown[]) => undefined as unknown);
+vi.mock("@tauri-apps/api/core", () => ({ invoke: (...a: unknown[]) => invoke(...a), Channel: class {} }));
+vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) }));
+
+import type { FleetVehicle } from "./core";
+import { useFleet } from "./fleet";
 import { useApp } from "./store";
-import { changes, discard, edit, resetTune, useTune } from "./tuneStore";
+import { changes, discard, edit, openReview, resetTune, useTune, writeReviewed } from "./tuneStore";
 
 const params = {
   ATC_RAT_RLL_P: { value: 0.135 },
@@ -37,5 +44,35 @@ describe("staged tuning edits", () => {
     expect(changes().map((c) => c.name)).toEqual(["ATC_RAT_RLL_P"]);
     discard("ATC_RAT_RLL_P");
     expect(useTune.getState().linked).toEqual({});
+  });
+});
+
+describe("writing the reviewed edits", () => {
+  const show = (active: number) => useFleet.setState({ vehicles: [1, 2].map((sysid) => ({ sysid, active: sysid === active }) as FleetVehicle) });
+  const setParams = () => invoke.mock.calls.filter((c) => c[0] === "set_param");
+
+  beforeEach(() => {
+    invoke.mockReset();
+    invoke.mockImplementation(async () => undefined);
+    show(1);
+    useApp.setState({ params: params as never });
+    resetTune();
+    edit("ATC_RAT_RLL_P", 0.15);
+    openReview();
+  });
+
+  it("keeps the old values to take the write back", async () => {
+    await writeReviewed();
+    expect(setParams()).toHaveLength(1);
+    expect(useTune.getState()).toMatchObject({ pending: {}, review: null, writing: false, last: { ATC_RAT_RLL_P: 0.135 } });
+  });
+  it("offers none of the first drone's values when another became active meanwhile", async () => {
+    invoke.mockImplementation(async (cmd) => {
+      if (cmd !== "set_param") return;
+      show(2);
+      resetTune(); // the tuning page does this as the shown drone changes
+    });
+    await writeReviewed();
+    expect(useTune.getState()).toMatchObject({ pending: {}, review: null, writing: false, last: {} });
   });
 });
