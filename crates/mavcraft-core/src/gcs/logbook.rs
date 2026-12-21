@@ -86,11 +86,10 @@ impl FcSerial {
     /// The vehicle's AUTOPILOT_VERSION arrived (asked for by anyone).
     pub(crate) fn on_version(&mut self, v: &AUTOPILOT_VERSION_DATA) {
         let serial = logbook::fc_serial(v.uid, &v.uid2);
-        if let (Some(Some(old)), Some(new)) = (&self.serial, &serial) {
-            if old != new {
-                // Another vehicle: a flight still open was the old one's.
-                self.generation = next_generation();
-            }
+        // Another serial, or one where there was none (or none where there was
+        // one): another vehicle. A flight still open was the old one's.
+        if self.serial.as_ref().is_some_and(|old| *old != serial) {
+            self.generation = next_generation();
         }
         self.serial = Some(serial);
         self.recheck = false;
@@ -450,5 +449,11 @@ mod tests {
         fc.on_version(&id(2));
         assert_ne!(fc.serial, was);
         assert_ne!(fc.generation(), first);
+        // Swapped for one that has no serial: not the last one either.
+        let second = fc.generation();
+        fc.back_after_gap();
+        fc.on_version(&id(0));
+        assert_eq!(fc.serial, Some(None));
+        assert_ne!(fc.generation(), second);
     }
 }

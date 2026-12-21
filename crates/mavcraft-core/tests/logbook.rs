@@ -9,7 +9,7 @@ use std::thread::sleep;
 use std::time::{Duration, Instant};
 
 use mavcraft_core::fleet::FleetAction;
-use mavcraft_core::logbook::{Data, Op};
+use mavcraft_core::logbook::{Data, EndReason, Op};
 use mavcraft_core::{Gcs, LinkConfig};
 use mavcraft_sim::{fleet_home, Sim, SimOptions};
 
@@ -286,8 +286,9 @@ fn demo_flights_stay_simulated_when_the_demo_is_stopped_in_the_air() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// A copter that only says it is there and answers AUTOPILOT_VERSION
-/// requests with `serial`; `asked` counts them. Stops when dropped.
+/// A copter that only says it is there, armed at 20 m, and answers
+/// AUTOPILOT_VERSION requests with `serial`; `asked` counts them. Stops when
+/// dropped.
 struct Bare(Arc<std::sync::atomic::AtomicBool>);
 
 impl Bare {
@@ -317,6 +318,14 @@ impl Bare {
                 send(&MavMessage::HEARTBEAT(HEARTBEAT_DATA {
                     autopilot: MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
                     mavtype: MavType::MAV_TYPE_QUADROTOR,
+                    base_mode: MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED,
+                    ..Default::default()
+                }));
+                send(&MavMessage::GLOBAL_POSITION_INT(GLOBAL_POSITION_INT_DATA {
+                    lat: 600_000_000,
+                    lon: 100_000_000,
+                    alt: 120_000,
+                    relative_alt: 20_000,
                     ..Default::default()
                 }));
                 while let Ok(n) = sock.recv(&mut buf) {
@@ -346,7 +355,8 @@ impl Drop for Bare {
 #[test]
 fn another_drone_on_the_same_link_and_id_is_its_own_aircraft() {
     // One drone is switched off and the next one on, on the same radio. Both
-    // have system id 1; nobody touches the connection.
+    // have system id 1; nobody touches the connection. Both fly, so the swap
+    // also has to end the first one's flight.
     use std::sync::atomic::{AtomicUsize, Ordering};
     let gcs = Gcs::new(Arc::new(|_| {}));
     gcs.pair_trusted(&[1]);
@@ -367,12 +377,34 @@ fn another_drone_on_the_same_link_and_id_is_its_own_aircraft() {
     wait_until("asked again", Duration::from_secs(10), || {
         asked.load(Ordering::SeqCst) > 0
     });
+    // Long enough in the air to count as a flight.
+    sleep(Duration::from_secs(5));
     assert_eq!(key(), format!("fc:{}", "11".repeat(12)));
     drop(first);
     sleep(Duration::from_secs(3));
 
-    let _second = Bare::start(port, 1, 0x22, asked);
+    // Still in the air as far as anyone heard: no flight logged yet.
+    assert!(gcs.logbook().data.flights.is_empty());
+    let second = Bare::start(port, 1, 0x22, asked);
     wait_until("the second drone", Duration::from_secs(10), || {
         key() == format!("fc:{}", "22".repeat(12))
     });
+    let flights = || gcs.logbook().data.flights;
+    wait_until("the first drone's flight", Duration::from_secs(5), || {
+        flights().len() == 1
+    });
+    let first = &flights()[0];
+    assert_eq!(first.aircraft, format!("fc:{}", "11".repeat(12)));
+    assert_eq!(first.ended, EndReason::LinkLost);
+
+    // The second one's flight is its own.
+    sleep(Duration::from_secs(7));
+    drop(second);
+    gcs.disconnect();
+    wait_until("the second drone's flight", Duration::from_secs(10), || {
+        flights().len() == 2
+    });
+    assert!(flights()
+        .iter()
+        .any(|f| f.aircraft == format!("fc:{}", "22".repeat(12))));
 }
