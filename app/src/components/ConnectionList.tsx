@@ -11,7 +11,7 @@ import { core, type FleetVehicle } from "../lib/core";
 import { run } from "../lib/actions";
 import { guard, guarded } from "../lib/safety";
 import { useApp } from "../lib/store";
-import { setVehicleMeta, useFleet, vehicleColor, vehicleName } from "../lib/fleet";
+import { setVehicleMeta, useFleet, vehicleColor, vehicleMetaOf, vehicleName } from "../lib/fleet";
 import { makeMain } from "../lib/video";
 import { UAVLINK_PREFIX, droneBrand, droneName, useUavlink, isUavlink, linkSummary, noTelemetry, useUavLinkFor, type UavLink } from "../lib/uavlink";
 import { PathWord, UavlinkDetails } from "./UavcastLink";
@@ -470,7 +470,7 @@ function RowMenu({ url, id, removable, armed, onRename }: { url: string; id: str
 function RenameField({ url, on, onDone }: { url: string; on: FleetVehicle[]; onDone: () => void }) {
   const { t } = useTranslation();
   const solo = on.length === 1 ? on[0] : null;
-  const ownName = solo ? (useApp.getState().settings.vehicleMeta[solo.sysid]?.name ?? "") : "";
+  const ownName = solo ? (vehicleMetaOf(solo.sysid, undefined, solo.link)?.name ?? "") : "";
   const [value, setValue] = useState(() => ownName || linkName(url));
   const done = useRef(false);
   const finish = (keep: boolean) => {

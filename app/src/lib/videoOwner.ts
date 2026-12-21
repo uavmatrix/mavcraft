@@ -7,7 +7,7 @@
 // address of a vehicle's link; the only vehicle there is. A name the user gave
 // the stream names the camera part.
 import i18n from "../i18n";
-import { useFleet, vehicleColor, vehicleName } from "./fleet";
+import { useFleet, vehicleColor, vehicleMetaOf, vehicleName } from "./fleet";
 import { useApp } from "./store";
 import { droneName, useUavlink, UAVLINK_PREFIX } from "./uavlink";
 import { cleanLinkName } from "./linkNames";
@@ -81,7 +81,7 @@ export function videoOwner(url: string, o: { ignorePick?: boolean } = {}): Video
   if (picked !== undefined) {
     if (vehicles.some((v) => v.sysid === picked)) return ofVehicle(picked, "user");
     // Not here now: still named as the user said.
-    const meta = settings.vehicleMeta[picked];
+    const meta = vehicleMetaOf(picked, settings.vehicleMeta);
     return { sysid: null, name: meta?.name || i18n.t("fleet.vehicle") + ` ${picked}`, color: meta?.color ?? null, how: "user" };
   }
   // A capture device (HDMI/USB receiver) is only ever tied to a vehicle by the user.

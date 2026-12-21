@@ -47,6 +47,7 @@ import {
   setHudPinned,
   runPlan,
   setVehicleMeta,
+  vehicleMetaOf,
   toggleInGroup,
   saveGroup,
   useFleet,
@@ -233,7 +234,7 @@ function VehicleMenu({ x, y, sysid }: { x: number; y: number; sysid: number }) {
   const openDrawer = useApp((s) => s.openDrawer);
   const [sub, setSub] = useState<"mode" | "group" | "icon" | "label" | null>(null);
   const iconStyle = useApp((x) => x.settings.vehicleIconStyle);
-  const ownIconSize = useApp((x) => x.settings.vehicleMeta[sysid]?.iconSize);
+  const ownIconSize = useApp((x) => vehicleMetaOf(sysid, x.settings.vehicleMeta)?.iconSize);
   const iconSize = useApp((x) => x.settings.vehicleIconSize);
   const sizeNow = ownIconSize ?? iconSize;
   const labelShow = useApp((x) => x.settings.vehicleLabel);
@@ -836,7 +837,7 @@ function JobDialog({ id }: { id: number }) {
 
 function RenameDialog({ sysid }: { sysid: number }) {
   const { t } = useTranslation();
-  const meta = useApp((s) => s.settings.vehicleMeta[sysid]);
+  const meta = vehicleMetaOf(sysid, useApp((s) => s.settings.vehicleMeta));
   const [name, setName] = useState(meta?.name ?? "");
   const [color, setColor] = useState(vehicleColor(sysid));
   const save = () => {

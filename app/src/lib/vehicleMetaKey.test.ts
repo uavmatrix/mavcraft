@@ -1,0 +1,76 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { adoptLegacyMeta, linkKey, lookupMeta, metaKey, metaLink, metaSysid } from "./vehicleMetaKey";
+import { setVehicleMeta, useFleet, vehicleColor, vehicleName } from "./fleet";
+import { useApp } from "./store";
+import type { FleetVehicle } from "./core";
+
+const DF3 = "uavlink:dc1f00";
+const USB = "serial:COM5:115200";
+const named = (n: string) => (n === "DF3" ? DF3 : null);
+
+describe("vehicle meta keys", () => {
+  it("keys by id and link, serial without its baud rate", () => {
+    expect(linkKey(USB)).toBe("serial:COM5");
+    expect(metaKey(1, USB)).toBe("1@serial:COM5");
+    expect(metaKey(1, "serial:COM5:57600")).toBe(metaKey(1, USB));
+    expect(metaSysid("1@udp://0.0.0.0:14550")).toBe(1);
+    expect(metaSysid("12")).toBe(12);
+    expect(metaSysid("x")).toBeNaN();
+    expect(metaLink("3@uavlink:ab")).toBe("uavlink:ab");
+    expect(metaLink("3")).toBeNull();
+  });
+
+  it("a name given on one link doesn't show on another drone with the same id", () => {
+    const meta = { [metaKey(1, DF3)]: { name: "DF3" } };
+    expect(lookupMeta(meta, 1, DF3)?.name).toBe("DF3");
+    expect(lookupMeta(meta, 1, USB)).toBeUndefined();
+    // Not connected: the id's only name.
+    expect(lookupMeta(meta, 1, undefined)?.name).toBe("DF3");
+  });
+
+  it("an old id-only name named after a link stays with that link's drone", () => {
+    const meta = { 1: { name: "DF3", color: "#fff" } };
+    expect(lookupMeta(meta, 1, USB, named)).toBeUndefined();
+    expect(lookupMeta(meta, 1, DF3, named)?.name).toBe("DF3");
+    // Any other old name still applies until a link has its own.
+    expect(lookupMeta({ 1: { name: "Quad" } }, 1, USB, named)?.name).toBe("Quad");
+    expect(lookupMeta({ 1: { name: "Quad" }, [metaKey(1, DF3)]: { name: "X" } }, 1, USB, named)).toBeUndefined();
+  });
+
+  it("moves old names to their link", () => {
+    expect(adoptLegacyMeta({ 1: { name: "DF3" } }, [{ sysid: 1, link: USB }], named)).toEqual({ [metaKey(1, DF3)]: { name: "DF3" } });
+    expect(adoptLegacyMeta({ 2: { name: "Quad" } }, [{ sysid: 2, link: USB }], named)).toEqual({ [metaKey(2, USB)]: { name: "Quad" } });
+    // Not seen, or seen on two links: kept for now.
+    expect(adoptLegacyMeta({ 2: { name: "Quad" } }, [], named)).toBeNull();
+    expect(adoptLegacyMeta({ 2: { name: "Quad" } }, [{ sysid: 2, link: USB }, { sysid: 2, link: DF3 }], named)).toBeNull();
+    expect(adoptLegacyMeta({ [metaKey(1, DF3)]: { name: "DF3" } }, [{ sysid: 1, link: USB }], named)).toBeNull();
+  });
+});
+
+describe("names follow the drone, not its id", () => {
+  const veh = (sysid: number, link: string) => ({ sysid, link, class: "copter" }) as unknown as FleetVehicle;
+  beforeEach(() => {
+    useApp.getState().setSettings({ vehicleMeta: {}, uavcastDrones: [{ id: "dc1f00", name: "DF3" }], linkNames: {} });
+  });
+
+  it("a flight controller on USB with DF3's id isn't called DF3", () => {
+    useFleet.setState({ vehicles: [veh(1, DF3)] });
+    setVehicleMeta(1, { name: "DF3 quad", color: "#123456" });
+    useFleet.setState({ vehicles: [veh(1, USB)] });
+    expect(vehicleName(1)).not.toBe("DF3 quad");
+    expect(vehicleColor(1)).not.toBe("#123456");
+    // Renaming the USB one leaves DF3's name alone.
+    setVehicleMeta(1, { name: "Egeland Direct" });
+    expect(vehicleName(1)).toBe("Egeland Direct");
+    useFleet.setState({ vehicles: [veh(1, DF3)] });
+    expect(vehicleName(1)).toBe("DF3 quad");
+    expect(vehicleColor(1)).toBe("#123456");
+  });
+
+  it("an old name by id moves to the drone it was given when renamed", () => {
+    useApp.getState().setSettings({ vehicleMeta: { 4: { name: "Quad" } } });
+    useFleet.setState({ vehicles: [veh(4, USB)] });
+    setVehicleMeta(4, { color: "#abcdef" });
+    expect(useApp.getState().settings.vehicleMeta).toEqual({ [metaKey(4, USB)]: { name: "Quad", color: "#abcdef" } });
+  });
+});

@@ -14,7 +14,7 @@ import { joy, joyTakeOver, joyWaitText, sticksIgnored, useJoy } from "../lib/joy
 import { paramValue } from "../lib/paramNames";
 import { SlideToConfirm } from "./SlideToConfirm";
 import { openSetup } from "../views/SetupView";
-import { activeVehicleColor, useFleet, useFleetShown, vehicleColor, vehicleName } from "../lib/fleet";
+import { activeVehicleColor, useFleet, useFleetShown, vehicleColor, vehicleMetaOf, vehicleName } from "../lib/fleet";
 import { TerrainChip } from "./TerrainChip";
 import { TransponderChip } from "./TransponderChip";
 import { SetupChip } from "../views/setup/Wizard";
@@ -94,7 +94,8 @@ export function TopBar() {
   const batTone = !tel || (tel.battery_remaining < 0 && tel.battery_voltage < 0.5) ? "off" : batLevel === "crit" ? "bad" : batLevel === "warn" ? "warn" : "ok";
   const fleetShown = useFleetShown();
   // A name or colour from the vehicle's "Name and colour" dialog shows with one vehicle too.
-  const meta = useApp((st) => (tel ? st.settings.vehicleMeta[tel.sysid] : undefined));
+  const allMeta = useApp((st) => st.settings.vehicleMeta);
+  const meta = tel ? vehicleMetaOf(tel.sysid, allMeta) : undefined;
   // A transponder driver is set up (ADSB_TYPE > 0): the squawk chip shows.
   const hasXpdr = useApp((st) => (st.params.ADSB_TYPE?.value ?? 0) > 0);
   useFleet((f) => f.vehicles.length); // re-render names when the fleet changes
