@@ -138,13 +138,17 @@ export interface MavCraft {
   on(ev: "settings", cb: (values: Record<string, boolean | number | string>) => void): () => void;
   telemetry: { subscribe(fields: string[], cb: (u: TelemetryUpdate) => void): () => void };
   vehicles(): Promise<Array<{ sysid: number; name: string; class: string | null; firmware: string | null; armed: boolean; sim: boolean; active: boolean; lat: number | null; lon: number | null }>>;
-  net: { fetch(url: string): Promise<FetchResult> };
+  net: {
+    fetch(url: string, opts?: { method?: "GET" | "POST"; body?: string; contentType?: "application/x-www-form-urlencoded" | "application/json" }): Promise<FetchResult>;
+  };
   /** Its [[settings]] (plugin.toml) as the pilot set them on its page. No permission. */
   settings: { get(): Promise<Record<string, boolean | number | string>> };
   /** Its live [[map_layers]] (live = true). Needs map.layer. */
   map: {
     set(layer: string, geojson: unknown): Promise<{ shapes: number }>;
     clear(layer: string): Promise<{ shapes: number }>;
+    /** The middle of the main map and its zoom, or null before a map has shown. */
+    view(): Promise<{ lat: number; lon: number; zoom: number; bounds: { north: number; south: number; east: number; west: number } } | null>;
   };
   /** Check the plan in the Plan view. Needs plan.check. */
   plan: {

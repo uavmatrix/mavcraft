@@ -8,6 +8,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { _test, registerFrame } from "./pluginHost";
 import { usePlugins, type InstalledPlugin, type Manifest } from "./plugins";
 import { liveShapes, setPreflight, usePluginLive } from "./pluginLive";
+import { mapView } from "./offline";
 
 function manifest(p: Partial<Manifest> = {}): Manifest {
   return {
@@ -131,5 +132,19 @@ describe("live data calls in the broker", () => {
     setPreflight(m.id, { level: "bad", value: "x", at: 0 });
     off();
     expect(usePluginLive.getState().preflight[m.id]).toBeUndefined();
+  });
+
+  it("tells where the map looks (map.view) and passes a POST on to the fetch", async () => {
+    const f = frame(m.id);
+    mapView.bounds = null;
+    expect(await _test.handle(f, "map.view", {})).toBeNull();
+    mapView.bounds = { north: 60, south: 59, east: 11, west: 10 };
+    mapView.zoom = 9;
+    expect(await _test.handle(f, "map.view", {})).toMatchObject({ lat: 59.5, lon: 10.5, zoom: 9 });
+    const withNet = manifest({ permissions: [...m.permissions, "net"], net: { domains: ["notams.example.com"] } });
+    usePlugins.setState({ state: { safe: false, allOff: false, allowUnverified: false, api: 1, version: "0.1.0", installed: [installed(withNet)], builtins: [] } as never });
+    vi.mocked(invoke).mockClear();
+    await _test.handle(f, "net.fetch", { url: "https://notams.example.com/s", method: "POST", body: "a=1", contentType: "application/x-www-form-urlencoded" });
+    expect(vi.mocked(invoke)).toHaveBeenCalledWith("plugin_fetch", { id: m.id, url: "https://notams.example.com/s", method: "POST", body: "a=1", contentType: "application/x-www-form-urlencoded" });
   });
 });

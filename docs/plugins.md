@@ -779,6 +779,8 @@ const stop = mc.telemetry.subscribe(["lat", "lon", "armed", "mode"], (u) => {
 const fleet = await mc.vehicles(); // [{ sysid, name, class, firmware, armed, sim, active, lat, lon }]
 
 const r = await mc.net.fetch("https://api.example.com/x?lat=59.9"); // { status, ok, contentType, text(), json() }
+// POST a form or JSON (at most 64 KB). No redirects are followed.
+await mc.net.fetch("https://api.example.com/search", { method: "POST", body: "q=ENOR", contentType: "application/x-www-form-urlencoded" });
 await mc.storage.set({ last: 1 }); const saved = await mc.storage.get();
 await mc.notify("Rain in 20 minutes", "warn"); // info | ok | warn | error
 await mc.gadget.setConfig({ lead: 30 }); const cfg = await mc.gadget.config();
@@ -801,6 +803,7 @@ await mc.mission.propose([{ command: 22, lat: 59.91, lon: 10.75, alt: 20 }, { co
 // stroke-dasharray, fill, fill-opacity. Each set replaces the layer; 2 MB at most.
 await mc.map.set("notams", { type: "FeatureCollection", features: [/* ... */] });
 await mc.map.clear("notams");
+const v = await mc.map.view(); // { lat, lon, zoom, bounds } of the main map, or null; for "where is the pilot looking" without GPS
 
 // plan.check: the plan now and after each edit (debounced), with the route
 // as flown: path [{ t, lat, lon, amsl, agl }], start (ms), duration (s).

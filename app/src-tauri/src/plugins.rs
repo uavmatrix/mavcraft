@@ -41,6 +41,7 @@ const INDEX_TTL: Duration = Duration::from_secs(3600);
 /// The largest answer `net.fetch` passes on: whole feeds such as a country's
 /// NOTAM bulletin run to a few megabytes.
 const MAX_FETCH_BYTES: u64 = 8 << 20;
+const MAX_FETCH_BODY: usize = 64 << 10;
 const MAX_STORAGE_BYTES: usize = 256 << 10;
 
 /// Plugins built into MavCraft (none now: the Agent MCP is a registry
@@ -873,6 +874,33 @@ pub fn https_host(url: &str) -> Option<String> {
     Some(auth.to_ascii_lowercase())
 }
 
+/// A POST body: at most 64 KB, sent as a form or as JSON only.
+fn fetch_body(
+    body: Option<String>,
+    content_type: Option<String>,
+) -> CmdResult<(&'static str, String)> {
+    let body = body.unwrap_or_default();
+    if body.len() > MAX_FETCH_BODY {
+        return Err(io_err("a POST body may be at most 64 KB"));
+    }
+    let ct = match content_type
+        .as_deref()
+        .map(|c| c.trim().to_ascii_lowercase())
+        .as_deref()
+    {
+        None | Some("") | Some("application/x-www-form-urlencoded") => {
+            "application/x-www-form-urlencoded"
+        }
+        Some("application/json") => "application/json",
+        Some(other) => {
+            return Err(io_err(format!(
+                "content type {other} isn't allowed (form or JSON)"
+            )))
+        }
+    };
+    Ok((ct, body))
+}
+
 fn route(url: &str) -> String {
     // Debug builds only: send plugin requests to a local test server.
     if cfg!(debug_assertions) {
@@ -887,7 +915,13 @@ fn route(url: &str) -> String {
 
 /// A GET for a plugin, only to a domain its manifest lists.
 #[tauri::command]
-pub async fn plugin_fetch(id: String, url: String) -> CmdResult<FetchResult> {
+pub async fn plugin_fetch(
+    id: String,
+    url: String,
+    method: Option<String>,
+    body: Option<String>,
+    content_type: Option<String>,
+) -> CmdResult<FetchResult> {
     let h = host()?;
     let m = running_manifest(h, &id)?;
     if !granted(h, &m, Permission::Net) {
@@ -900,6 +934,15 @@ pub async fn plugin_fetch(id: String, url: String) -> CmdResult<FetchResult> {
             "{host_name} isn't in this plugin's [net] domains"
         )));
     }
+    let post = match method.as_deref().map(str::to_ascii_uppercase).as_deref() {
+        None | Some("GET") => None,
+        Some("POST") => Some(fetch_body(body, content_type)?),
+        Some(other) => {
+            return Err(io_err(format!(
+                "method {other} isn't allowed (GET or POST)"
+            )))
+        }
+    };
     // No redirects: a listed host must not be able to send the plugin's
     // request on to a host it doesn't list. A 3xx comes back as it is.
     let agent: ureq::Agent = ureq::Agent::config_builder()
@@ -911,10 +954,14 @@ pub async fn plugin_fetch(id: String, url: String) -> CmdResult<FetchResult> {
         .build()
         .into();
     tauri::async_runtime::spawn_blocking(move || {
-        let mut r = agent
-            .get(&route(&url))
-            .call()
-            .map_err(|e| io_err(format!("offline: {e}")))?;
+        let sent = match post {
+            None => agent.get(&route(&url)).call(),
+            Some((ct, b)) => agent
+                .post(&route(&url))
+                .header("content-type", ct)
+                .send(b.as_bytes()),
+        };
+        let mut r = sent.map_err(|e| io_err(format!("offline: {e}")))?;
         let status = r.status().as_u16();
         let content_type = r
             .headers()
@@ -1535,6 +1582,20 @@ fn serve(path: &str) -> Response<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_post_body_is_a_form_or_json_and_small() {
+        assert_eq!(
+            fetch_body(Some("a=1".into()), None).unwrap().0,
+            "application/x-www-form-urlencoded"
+        );
+        assert_eq!(
+            fetch_body(None, Some("Application/JSON".into())).unwrap(),
+            ("application/json", String::new())
+        );
+        assert!(fetch_body(None, Some("text/xml".into())).is_err());
+        assert!(fetch_body(Some("x".repeat(MAX_FETCH_BODY + 1)), None).is_err());
+    }
 
     #[test]
     fn the_old_built_in_agent_mcp_is_retired_once() {
