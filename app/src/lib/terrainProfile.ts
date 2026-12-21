@@ -8,7 +8,7 @@
 import { create } from "zustand";
 import type { MissionItem } from "./core";
 import { distanceM } from "./geo";
-import { CMD, isNavWithPosition } from "./mission";
+import { CMD, isNavWithPosition, isRoutePoint } from "./mission";
 import { definePrefs } from "./prefs";
 
 export type ProfileFrame = "amsl" | "rel" | "agl";
@@ -48,7 +48,7 @@ export interface Sample {
   to: number;
 }
 
-/** The route's corners: home, then every item with a position (a takeoff or VTOL takeoff without one climbs at the previous spot). */
+/** The route's corners: home, then every item it flies to (not a camera target; a takeoff or VTOL takeoff without one climbs at the previous spot). */
 export function routeVertices(items: MissionItem[]): Vertex[] {
   const out: Vertex[] = [];
   const home = items[0];
@@ -58,13 +58,18 @@ export function routeVertices(items: MissionItem[]): Vertex[] {
     const prev = out[out.length - 1];
     let lat: number;
     let lon: number;
-    if (isNavWithPosition(it)) [lat, lon] = [it.x, it.y];
+    if (isRoutePoint(it)) [lat, lon] = [it.x, it.y];
     else if ((it.command === CMD.NAV_TAKEOFF || it.command === 84) /* NAV_VTOL_TAKEOFF */ && prev) [lat, lon] = [prev.lat, prev.lon];
     else continue;
     const d = prev ? prev.d + distanceM(prev.lat, prev.lon, lat, lon) : 0;
     out.push({ seq: i, lat, lon, z: it.z, frame: it.frame, d, land: it.command === CMD.NAV_LAND });
   }
   return out;
+}
+
+/** Items with a position that the vehicle doesn't fly to: a camera target (ROI), a home to set. */
+export function lookVertices(items: MissionItem[]): Vertex[] {
+  return items.flatMap((it, i) => (i > 0 && isNavWithPosition(it) && !isRoutePoint(it) ? [{ seq: i, lat: it.x, lon: it.y, z: it.z, frame: it.frame, d: 0, land: false }] : []));
 }
 
 /** Points along the route about `step` metres apart, every vertex included. */
@@ -97,6 +102,8 @@ export interface Profile {
   /** Planned altitude AMSL at each sample; null where it can't be known. */
   planned: (number | null)[];
   vertices: (Vertex & { amsl: number | null })[];
+  /** Places off the route (lookVertices), with the ground under each, for their pins in 3D. */
+  looks?: (Vertex & { amsl: number | null; ground: number | null })[];
   homeGround: number | null;
   total: number;
   /** Stretches closer to the ground than the minimum, by the mission row they lead to. */
@@ -110,6 +117,7 @@ export function buildProfile(
   ground: (number | null)[],
   vertexGround: (number | null)[],
   minClearance: number,
+  looks: { v: Vertex; ground: number | null }[] = [],
 ): Profile {
   const homeGround = vertices[0]?.seq === 0 ? vertexGround[0] : null;
   const amslAt = (v: Vertex, g: number | null): number | null => {
@@ -150,7 +158,7 @@ export function buildProfile(
       if (c < w.clearance) Object.assign(w, { clearance: c, d: s.d });
     } else warnings.push({ seq, clearance: c, d: s.d });
   }
-  return { samples, ground, planned, vertices: vx, homeGround, total: vertices[vertices.length - 1]?.d ?? 0, warnings };
+  return { samples, ground, planned, vertices: vx, looks: looks.map((l) => ({ ...l.v, amsl: amslAt(l.v, l.ground), ground: l.ground })), homeGround, total: vertices[vertices.length - 1]?.d ?? 0, warnings };
 }
 
 /** Values for the chart in the chosen frame. */
@@ -175,7 +183,8 @@ export async function computeProfile(items: MissionItem[], minClearance: number,
   const samples = sampleRoute(v, stepFor(v[v.length - 1].d));
   const ground = await Promise.all(samples.map((s) => elev(s.lat, s.lon).catch(() => null)));
   const vertexGround = await Promise.all(v.map((x) => elev(x.lat, x.lon).catch(() => null)));
-  return buildProfile(v, samples, ground, vertexGround, minClearance);
+  const looks = await Promise.all(lookVertices(items).map(async (x) => ({ v: x, ground: await elev(x.lat, x.lon).catch(() => null) })));
+  return buildProfile(v, samples, ground, vertexGround, minClearance, looks);
 }
 
 /**

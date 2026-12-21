@@ -6,7 +6,7 @@
 import { create } from "zustand";
 import type { MissionItem } from "./core";
 import { bearingDeg, distanceM } from "./geo";
-import { CMD, isNavWithPosition, renumber } from "./mission";
+import { CMD, isRoutePoint, renumber } from "./mission";
 import { definePrefs } from "./prefs";
 import { live, useApp } from "./store";
 import { useGeo } from "./geofence";
@@ -66,7 +66,7 @@ export function startLanding(v: SurveyVehicle | null, fallback: LatLon) {
   let heading = 0;
   for (let i = mission.length - 1; i >= 1; i--) {
     const it = mission[i];
-    if (isNavWithPosition(it) && distanceM(it.x, it.y, land.lat, land.lon) > 50) {
+    if (isRoutePoint(it) && distanceM(it.x, it.y, land.lat, land.lon) > 50) {
       heading = Math.round(bearingDeg(it.x, it.y, land.lat, land.lon));
       break;
     }

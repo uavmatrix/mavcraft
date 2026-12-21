@@ -44,6 +44,15 @@ describe("profile", () => {
     expect(inFrame(p, "agl").planned[p.planned.length - 1]).toBe(30);
   });
 
+  it("leaves a camera target out of the route, but knows where it is and the ground there", async () => {
+    // An ROI on the ground, past a hill: flying to it would be far too low.
+    const roi = it_(195, 3, 60, 10.02, 0);
+    const p = (await computeProfile([home, takeoff, wp(10.002, 30), roi, wp(10.004, 30)], 20, async (_lat, lon) => (lon > 10.01 ? 140 : 100)))!;
+    expect(p.vertices.map((v) => v.seq)).toEqual([0, 1, 2, 4]);
+    expect(p.warnings).toEqual([]);
+    expect(p.looks).toMatchObject([{ seq: 3, lat: 60, lon: 10.02, amsl: 100, ground: 140 }]);
+  });
+
   it("warns on the leg that runs into a slope", async () => {
     // 30 m relative over ground climbing ~56 m per 0.0001°: the second leg hits it.
     const p = (await computeProfile([home, takeoff, wp(10.0001, 30), wp(10.001, 30)], 20, slope))!;
