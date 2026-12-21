@@ -418,6 +418,31 @@ impl TlogLog {
         tr
     }
 
+    /// The highest ground speed the vehicle reported while `counts`, in m/s;
+    /// None when it never moved by its own account.
+    pub fn top_speed(&self, counts: impl Fn(f64) -> bool) -> Option<f64> {
+        for id in [33u32, 24] {
+            let top = self
+                .vehicle_msgs(&[id])
+                .filter(|(t, _)| counts(*t))
+                .filter_map(|(_, m)| match m {
+                    MavMessage::GLOBAL_POSITION_INT(p) => {
+                        Some(f64::from(p.vx).hypot(f64::from(p.vy)) / 100.0)
+                    }
+                    // 65535 means unknown.
+                    MavMessage::GPS_RAW_INT(g) if g.fix_type as u32 >= 2 && g.vel < u16::MAX => {
+                        Some(f64::from(g.vel) / 100.0)
+                    }
+                    _ => None,
+                })
+                .fold(0.0, f64::max);
+            if top > 0.0 {
+                return Some(top);
+            }
+        }
+        None
+    }
+
     /// Camera shots the vehicle reported (CAMERA_FEEDBACK, CAMERA_IMAGE_CAPTURED).
     pub fn triggers(&self) -> Vec<Trigger> {
         let mut out = Vec::new();
@@ -688,8 +713,9 @@ mod tests {
     }
 
     /// The distance and top speed of 20 s due north at 10 m/s, armed, with
-    /// the positions arriving at these times (seconds).
-    fn flown(times: impl Iterator<Item = f64>) -> (f64, f64) {
+    /// the positions arriving at these times (seconds). `vx`: the speed the
+    /// vehicle says it has, cm/s.
+    fn flown(times: impl Iterator<Item = f64>, vx: i16) -> (f64, f64) {
         let mut d = Vec::new();
         frame(&mut d, T0, 1, 1, hb(true, 5));
         for (i, at) in times.enumerate() {
@@ -704,6 +730,7 @@ mod tests {
                 MavMessage::GLOBAL_POSITION_INT(GLOBAL_POSITION_INT_DATA {
                     lat: 600_000_000 + (north / 111_195.0 * 1e7) as i32,
                     lon: 100_000_000,
+                    vx,
                     ..Default::default()
                 }),
             );
@@ -716,14 +743,28 @@ mod tests {
     #[test]
     fn speed_and_distance_at_any_message_rate() {
         // 20 positions a second.
-        let (dist, speed) = flown((0..400).map(|i| f64::from(i) * 0.05));
+        let (dist, speed) = flown((0..400).map(|i| f64::from(i) * 0.05), 0);
         assert!((dist - 199.0).abs() < 1.5, "{dist}");
         assert!((speed - 10.0).abs() < 0.5, "{speed}");
         // The same flight, delivered four at a time a millisecond apart.
-        let (dist, speed) =
-            flown((0..400).map(|i| f64::from(i / 4) * 0.2 + f64::from(i % 4) * 0.001));
+        let (dist, speed) = flown(
+            (0..400).map(|i| f64::from(i / 4) * 0.2 + f64::from(i % 4) * 0.001),
+            0,
+        );
         assert!((dist - 199.0).abs() < 2.5, "{dist}");
         assert!((speed - 10.0).abs() < 0.5, "{speed}");
+        // Four and eight at a time, so the arrival times say nothing about
+        // the speed: the vehicle's own number counts.
+        let (dist, speed) = flown(
+            (0..400).map(|i| {
+                let (round, n) = (i / 12, i % 12);
+                let (sent, k) = if n < 4 { (3, n) } else { (11, n - 4) };
+                f64::from(round * 12 + sent) * 0.05 + f64::from(k) * 0.001
+            }),
+            1000,
+        );
+        assert!((dist - 199.0).abs() < 5.0, "{dist}");
+        assert!((speed - 10.0).abs() < 0.01, "{speed}");
     }
 
     #[test]
