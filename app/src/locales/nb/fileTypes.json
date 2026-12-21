@@ -6,5 +6,5 @@
   "windowsHelp": "Windows lar bare deg endre standardappen. På siden som åpnes, velg {{name}} for .tlog, .bin og .ulg. Eller høyreklikk en logg › Åpne med › {{name}}, og kryss av Alltid.",
   "macHelp": "I Finder: velg en .tlog-fil og trykk ⌘I. Under Åpne med velger du {{name}}, og så Endre alle. Gjør det samme for .bin og .ulg.",
   "linuxHelp": "Høyreklikk en .tlog-fil › Åpne med › {{name}}, og sett den som standard (installert .deb- eller .rpm-pakke).",
-  "notWhileArmed": "{{name}} ble ikke åpnet mens fartøyet er armert. Åpne den fra Verktøy › Logger eller Plan etter landing."
+  "notWhileArmed": "{{name}} ble ikke åpnet mens fartøyet er armert. Åpne den fra Verktøy › Logger eller Planlegg etter landing."
 }

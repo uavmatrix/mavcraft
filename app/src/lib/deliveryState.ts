@@ -5,7 +5,7 @@
 // for editing one at a time.
 import { create } from "zustand";
 import type { MissionItem } from "./core";
-import { CMD, renumber } from "./mission";
+import { CMD, spliceRows } from "./mission";
 import { definePrefs } from "./prefs";
 import { useApp } from "./store";
 import { useGeo } from "./geofence";
@@ -129,7 +129,7 @@ export function placeDelivery(mission: MissionItem[], d: Delivery, s: DeliverySe
   const base = mission.length ? mission : [homeItem()];
   const { at, remove } = deliveryInsertion(base, block);
   const items = deliveryItems(d, s, v, winchTiming(p));
-  const next = renumber([...base.slice(0, at), ...items, ...base.slice(at + remove)]);
+  const next = spliceRows(base, at, remove, items);
   return { mission: next, block: { start: at, rows: rowsOf(next.slice(at, at + items.length)) } };
 }
 

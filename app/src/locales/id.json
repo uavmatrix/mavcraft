@@ -6320,7 +6320,7 @@
     "rebooting": "Memulai ulang…",
     "disarmFirst": "Disarm sebelum memulai ulang.",
     "notBack": "Wahana tidak kembali setelah dimulai ulang. Periksa tautan, lalu baca parameter lagi.",
-    "toast": "{{name}} berubah: mulai ulang autopilot untuk memakai rangka VTOL baru (Setup › Rangka punya tombol Mulai ulang).",
+    "toast": "{{name}} berubah: mulai ulang autopilot untuk memakai rangka VTOL baru (Setup › Bingkai punya tombol Mulai ulang).",
     "titleAny": "Reboot untuk menerapkan.",
     "bodyAny": "{{params}} berubah. Autopilot hanya membacanya saat mulai, jadi nilai lama tetap berjalan sampai di-reboot, dan uji motor dimatikan.",
     "toastAny": "{{name}} berubah: reboot autopilot untuk menerapkannya (Setup punya tombol Reboot)."

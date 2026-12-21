@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import { core } from "../../../lib/core";
 import { run } from "../../../lib/actions";
 import { useApp, useVehicle } from "../../../lib/store";
+import { useWizardUi } from "../../../lib/setupWizard";
 import { AUX_FUNCTIONS, SERVO_FUNCTIONS } from "../../../lib/apFunctions";
 import { ParamNumber, ParamSelect, SectionTitle } from "../../../components/ParamControls";
 import { ConfirmButton } from "../../../components/VehicleActions";
@@ -69,6 +70,7 @@ export function VtolPage() {
   const { t } = useTranslation();
   const q = useApp((s) => s.params.Q_ENABLE?.value);
   const armed = useVehicle((v) => v.armed, false);
+  const wizard = useWizardUi((s) => s.on);
   return (
     <div data-testid="plane-vtol">
       <SectionTitle>{t("setup.pages.vtol")}</SectionTitle>
@@ -92,7 +94,8 @@ export function VtolPage() {
             <ConfirmButton className="btn btn-primary h-7" disabled={armed} confirmText={t("plane.vtol.yesConfirm")} onConfirm={() => void run(core.setParam("Q_ENABLE", 1), "plane.vtol.enabled")}>
               {t("plane.vtol.yes")}
             </ConfirmButton>
-            <span className="text-[11.5px] text-dim">{t("plane.vtol.no")}</span>
+            {/* "press Next": only the wizard has that button. */}
+            {wizard && <span className="text-[11.5px] text-dim">{t("plane.vtol.no")}</span>}
           </div>
           <p className="px-3 pt-2 text-[11px] text-dim max-w-[560px]">{t("plane.vtol.after")}</p>
         </>
