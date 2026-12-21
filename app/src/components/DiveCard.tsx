@@ -12,7 +12,7 @@ import { core } from "../lib/core";
 import { pick, refOf, send, stream, usePayload, watchPayload } from "../lib/payload";
 import type { GadgetCfg } from "../lib/store";
 import { useApp } from "../lib/store";
-import { fmtNum, toDisplay, unitOf, useUnits } from "../lib/units";
+import { fmtNum, fmtUnit, toDisplay, unitOf, useUnits } from "../lib/units";
 import { DEPTH_STEP, fmtTurns, graphRange, lightsLevel, noLights, pct, press, stepDepth, subModeLabel, subOf, useDive, type DiveSample } from "../lib/sub";
 import { Item, MenuBox, Sep, MoveItems, type MoveTo } from "./GadgetMenu";
 import { isolate } from "../lib/bidi";

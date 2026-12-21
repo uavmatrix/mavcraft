@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowUpToLine, Droplet, Minus, Plus, RotateCw, Sun, Thermometer } from "lucide-react";
 import { useApp } from "../lib/store";
-import { fmtNum, unitOf, useUnits } from "../lib/units";
+import { fmtNum, fmtUnit, unitOf, useUnits } from "../lib/units";
 import { useBlocker } from "../lib/placement";
 import { SUB_BAR_MODES, controlsFit, fmtTurns, lightsLevel, noLights, pct, press, subModeLabel, subOf } from "../lib/sub";
 
