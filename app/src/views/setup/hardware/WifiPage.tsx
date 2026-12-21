@@ -28,6 +28,7 @@ import { openExternal } from "../../../lib/help";
 import { Lead } from "../common";
 import { Notice, Stat, StatStrip } from "./common";
 import { arrow, isolate } from "../../../lib/bidi";
+import { locale } from "../../../lib/locale";
 
 /**
  * `live`: what the core last heard (polled, for the card). `read`: the
@@ -330,7 +331,7 @@ function Editor({ view, onDone }: { view: WifiBridgeView; onDone: () => void }) 
         <select className="input pe-6 w-[150px] num" value={s.baud} onChange={(e) => set("baud", Number(e.target.value))}>
           {withCurrent(BAUDS, old.baud).map((b) => (
             <option key={b} value={b}>
-              {b.toLocaleString()}
+              {b.toLocaleString(locale())}
             </option>
           ))}
         </select>
@@ -386,7 +387,7 @@ function Review({ old, next }: { old: WifiSettings; next: WifiSettings }) {
     if (f === "mode") return t(`wifi.mode.${v}`);
     if (f === "ap_password" || f === "sta_password") return v === "" ? t("wifi.none") : maskPassword(v as string);
     if (f === "channel") return String(v);
-    if (f === "baud") return (v as number).toLocaleString();
+    if (f === "baud") return (v as number).toLocaleString(locale());
     return v === "" ? t("wifi.auto") : String(v);
   };
   const after = afterRestart(old, next);
@@ -408,7 +409,7 @@ function Review({ old, next }: { old: WifiSettings; next: WifiSettings }) {
         <li>{t("wifi.warnRestart")}</li>
         {after.includes("network") && <li>{t(next.mode === "client" ? "wifi.warnJoin" : "wifi.warnNetwork", { ssid: next.mode === "client" ? next.sta_ssid : next.ap_ssid })}</li>}
         {next.mode === "client" && old.mode !== "client" && <li>{t("wifi.warnFallback")}</li>}
-        {after.includes("baud") && <li>{t("wifi.warnBaud", { baud: next.baud.toLocaleString() })}</li>}
+        {after.includes("baud") && <li>{t("wifi.warnBaud", { baud: next.baud.toLocaleString(locale()) })}</li>}
       </ul>
     </div>
   );
@@ -491,7 +492,7 @@ function DroneBridgePanel({ view }: { view: WifiBridgeView }) {
       <StatStrip>
         <Stat label={t("wifi.dbMode")}>{d?.mode ? t(`wifi.dbModes.${d.mode}`, { defaultValue: String(d.mode) }) : "–"}</Stat>
         <Stat label={t("wifi.channel")}>{d?.channel ?? "–"}</Stat>
-        <Stat label={t("wifi.baud")}>{d?.baud ? d.baud.toLocaleString() : "–"}</Stat>
+        <Stat label={t("wifi.baud")}>{d?.baud ? d.baud.toLocaleString(locale()) : "–"}</Stat>
       </StatStrip>
       <Notice>{t("wifi.dbWeb", { url: DRONEBRIDGE_URL })}</Notice>
       <div className="px-3">

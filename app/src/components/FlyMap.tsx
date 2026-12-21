@@ -13,7 +13,7 @@ import { Crosshair, Gamepad2, KeyRound, Maximize, Maximize2, Minimize } from "lu
 import { useMap3d } from "../lib/map3d";
 import { inTauri, type MissionItem } from "../lib/core";
 import { resolveMap, type ResolvedLayer } from "../lib/maps";
-import { CMD, isNavWithPosition, loiterRadius } from "../lib/mission";
+import { CMD, isNavWithPosition, isRoutePoint, loiterRadius } from "../lib/mission";
 import { addWaypointAt } from "../lib/planClick";
 import { groundElevation, importedSets, mapView, tileBase, tiles as tilesApi, useOffline } from "../lib/offline";
 import { trailLayer } from "./trailLayer";
@@ -88,8 +88,8 @@ function activeIcon(frame: FrameIcon, style: VehicleIconStyle, color = ACTIVE_CO
   return L.divIcon({ className: "", html: `${linesHtml(half, half)}<div class="mvx-veh" style="width:${px}px;height:${px}px">${vehicleIconSvg(frame, color, px, style)}</div>`, iconSize: [px, px], iconAnchor: [half, half] });
 }
 
-function wpIcon(label: string, selected: boolean, kind: "wp" | "takeoff" | "land") {
-  const bg = kind === "takeoff" ? "#16a34a" : kind === "land" ? "#f97316" : "#e040fb";
+function wpIcon(label: string, selected: boolean, kind: "wp" | "takeoff" | "land" | "look") {
+  const bg = kind === "takeoff" ? "#16a34a" : kind === "land" ? "#f97316" : kind === "look" ? "#52525b" : "#e040fb";
   const ring = selected ? "box-shadow:0 0 0 3px #fff;" : "box-shadow:0 0 0 2px rgba(0,0,0,.6);";
   return L.divIcon({
     className: "",
@@ -816,13 +816,15 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       if (i === 0 || !isNavWithPosition(it)) return;
       const inBlock = blockAt(blocks, i);
       const ll: [number, number] = [it.x, it.y];
-      if (pendingExit) {
+      // A camera target (ROI) or a home to set is a place, not a stop: its pin stands off the route.
+      const onRoute = isRoutePoint(it);
+      if (onRoute && pendingExit) {
         const e = tangentExit(pendingExit.c, pendingExit.r, pendingExit.ccw, it);
         pts = [e];
         segs.push(pts);
         pendingExit = null;
       }
-      pts.push(ll);
+      if (onRoute) pts.push(ll);
       const r = loiterRadius(it);
       if (r > 0) {
         layer.addLayer(L.circle(ll, { radius: r, color: "#e040fb", weight: 1.5, opacity: 0.8, dashArray: "5 4", fill: false, interactive: false }));
@@ -830,7 +832,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       }
       // A delivery's rows are drawn by its package marker (or by the card's, while it is open).
       if (inBlock) return;
-      const kind = it.command === CMD.NAV_TAKEOFF ? "takeoff" : it.command === CMD.NAV_LAND || it.command === VTOL_LAND ? "land" : "wp";
+      const kind = !onRoute ? "look" : it.command === CMD.NAV_TAKEOFF ? "takeoff" : it.command === CMD.NAV_LAND || it.command === VTOL_LAND ? "land" : "wp";
       const m = L.marker(ll, { icon: wpIcon(String(i), selected === i, kind), draggable: editable, zIndexOffset: 500 });
       m.on("click", (e) => {
         L.DomEvent.stopPropagation(e);

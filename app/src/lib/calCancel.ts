@@ -17,7 +17,7 @@ import { useEffect } from "react";
 import i18n from "../i18n";
 import { core } from "./core";
 import { run } from "./actions";
-import { ask, type Ask } from "./safety";
+import { ask, useConfirm, type Ask } from "./safety";
 import { useCal, type AccelStatus } from "./calibration";
 import { px4CalBusy, usePx4Cal, type Px4CalState } from "./px4";
 import { useApp, type View } from "./store";
@@ -122,6 +122,15 @@ export async function goView(view: View): Promise<boolean> {
   if (view === "setup") useWizardUi.setState({ on: false, review: false });
   useApp.getState().set({ view });
   return true;
+}
+
+/** Whether Enter or Space confirms the position the drone is in: only a fresh
+ *  press that no button, field, dialog, drawer or the palette is there to take. */
+export function confirmsPosition(e: Pick<KeyboardEvent, "key" | "repeat" | "defaultPrevented" | "target">): boolean {
+  if ((e.key !== "Enter" && e.key !== " ") || e.repeat || e.defaultPrevented) return false;
+  const s = useApp.getState();
+  if (s.paletteOpen || s.shortcutsOpen || s.drawer || s.appDrawer || useConfirm.getState().pending) return false;
+  return !(e.target as Partial<Element> | null)?.closest?.("button, a, input, select, textarea, [contenteditable]");
 }
 
 /** Esc stops the calibration while `active`, unless a drawer, the palette or a

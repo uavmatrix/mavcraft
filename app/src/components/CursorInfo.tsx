@@ -9,7 +9,7 @@ import { useTranslation } from "react-i18next";
 import { COORD_FORMATS, fmtCoord } from "../lib/coords";
 import { groundElevation } from "../lib/offline";
 import { bearingDeg, distanceM, fmtDistance } from "../lib/geo";
-import { isNavWithPosition, pathLength } from "../lib/mission";
+import { isRoutePoint, pathLength } from "../lib/mission";
 import { live, useApp, type Settings } from "../lib/store";
 import { view3d } from "../lib/map3d";
 import { fmtUnit, useUnits } from "../lib/units";
@@ -39,7 +39,7 @@ function homeOf(): { lat: number; lon: number } | null {
 /** The last item with a position (MP's "previous waypoint"), else home. */
 function lastPoint(): { lat: number; lon: number } | null {
   const m = useApp.getState().mission;
-  for (let i = m.length - 1; i > 0; i--) if (isNavWithPosition(m[i]) && (m[i].x !== 0 || m[i].y !== 0)) return { lat: m[i].x, lon: m[i].y };
+  for (let i = m.length - 1; i > 0; i--) if (isRoutePoint(m[i]) && (m[i].x !== 0 || m[i].y !== 0)) return { lat: m[i].x, lon: m[i].y };
   return homeOf();
 }
 

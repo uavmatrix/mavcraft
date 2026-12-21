@@ -13,7 +13,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use mavlink::dialects::ardupilotmega::*;
-use mavlink::{MavConnection, MavHeader};
+use mavlink::MavHeader;
 
 use super::{CoreEvent, Gcs, LinkRef};
 use crate::tracker::{self, Entry, TrackerView};

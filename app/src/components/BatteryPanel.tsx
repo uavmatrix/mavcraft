@@ -14,6 +14,7 @@ import { fmtUnit, useUnits } from "../lib/units";
 import type { GadgetCfg } from "../lib/store";
 import { Item, MenuBox, Sep, MoveItems, type MoveTo } from "./GadgetMenu";
 import { isolate } from "../lib/bidi";
+import { locale } from "../lib/locale";
 
 const TEXT: Record<Tone, string> = { ok: "text-fg", warn: "text-warn", bad: "text-bad", dim: "text-dim" };
 const DOT: Record<Tone, string> = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad", dim: "bg-line" };
@@ -201,11 +202,11 @@ export function BatteryList() {
 }
 
 function Logbook() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const packs = useBatteryLog((s) => s.packs);
   const set = useBatteryLog((s) => s.set);
   const rows = logRows(packs);
-  const date = (ms: number | null) => (ms === null ? "—" : new Date(ms).toLocaleDateString(i18n.language, { day: "numeric", month: "short" }));
+  const date = (ms: number | null) => (ms === null ? "—" : new Date(ms).toLocaleDateString(locale(), { day: "numeric", month: "short" }));
   return (
     <div className="border-t border-line/60 mt-1">
       <div className="px-3 pt-2.5 pb-1 flex items-center gap-1.5">

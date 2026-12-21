@@ -1,13 +1,13 @@
 // "Updates" section of the App drawer: settings, status, and the only place
 // an update is downloaded or installed, always on the user's request.
 import { useTranslation } from "react-i18next";
-import i18n from "../i18n";
 import { useApp } from "../lib/store";
 import { useLogs } from "../lib/logs";
 import { checkForUpdate, downloadUpdate, installUpdateNow, setUpdateChannel, useUpdates } from "../lib/updates";
 import { Row, SectionTitle } from "./ParamControls";
 import { isMobile } from "../lib/platform";
 import { isolate } from "../lib/bidi";
+import { locale } from "../lib/locale";
 
 export function UpdatesSection() {
   const { t } = useTranslation();
@@ -104,7 +104,7 @@ function Status() {
       return (
         <p className="text-muted">
           {u.checkedAt
-            ? t("updates.upToDate", { version, time: new Date(u.checkedAt).toLocaleTimeString(i18n.language, { hour: "2-digit", minute: "2-digit" }) })
+            ? t("updates.upToDate", { version, time: new Date(u.checkedAt).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) })
             : t("updates.current", { version })}
         </p>
       );

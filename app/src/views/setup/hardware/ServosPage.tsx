@@ -1,10 +1,11 @@
 // Servo outputs (ArduPilot SERVOn_*): function, min, trim, max and reverse per
 // output, with each output's live PWM drawn against its range. PX4 maps its
 // outputs on the Actuators page instead.
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { core } from "../../../lib/core";
 import { run } from "../../../lib/actions";
+import { useFieldText } from "../../../lib/useFieldText";
 import { SERVO_FUNCTIONS } from "../../../lib/apFunctions";
 import { barPct, servoChannels, servoRangeError } from "../../../lib/hardware";
 import { isFlightCritical } from "../../../lib/outputs";
@@ -181,12 +182,13 @@ function ServoRow({
   );
 }
 
+const pwmText = (v: number) => String(Math.round(v));
+
 /** A compact PWM field: writes on Enter or leaving it, after checking the range. */
 function PwmCell({ name, value, disabled, check }: { name: string; value: number | undefined; disabled: boolean; check: (v: number) => string | null }) {
   const { t } = useTranslation();
-  const shown = value === undefined ? "" : String(Math.round(value));
-  const [text, setText] = useState(shown);
-  useEffect(() => setText(shown), [shown]);
+  const shown = value === undefined ? "" : pwmText(value);
+  const { text, setText, settle } = useFieldText(name, shown, pwmText);
   if (value === undefined) return <span />;
   const commit = () => {
     const v = Number(text);
@@ -196,7 +198,7 @@ function PwmCell({ name, value, disabled, check }: { name: string; value: number
       useApp.getState().toast("warn", t(`hardware.servos.err.${err}`));
       return setText(shown);
     }
-    void run(core.setParam(name, v));
+    settle(text, run(core.setParam(name, v)));
   };
   return (
     <input

@@ -55,6 +55,7 @@ import {
 import { levelName } from "./WeatherSection";
 import { Item, MenuBox, MoveItems, Sep, type MoveTo } from "./GadgetMenu";
 import { isolate } from "../lib/bidi";
+import { locale } from "../lib/locale";
 
 /** The verdict as a fill that reads without colour too: solid, striped, cross-hatched. */
 const VERDICT_BG: Record<Verdict, string> = {
@@ -80,7 +81,7 @@ export function symbolIcon(code: string): LucideIcon {
 }
 
 const fmtHour = (t: number) =>
-  new Date(t * 1000).toLocaleTimeString([], {
+  new Date(t * 1000).toLocaleTimeString(locale(), {
     hour: "2-digit",
     minute: "2-digit",
   });

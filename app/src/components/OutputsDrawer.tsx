@@ -163,11 +163,12 @@ function ServoRow({ ch, fn, cfg, update, editing }: { ch: number; fn: number | u
 
   return (
     <div role="row" className="border-b border-line/60">
-      <div className="grid grid-cols-[22px_1fr_auto] items-center gap-1.5 px-3 py-1">
-        <span className={`num text-[11px] text-center rounded-sm ${critical ? "bg-warn/15 text-warn" : "bg-raised text-muted"}`}>{ch}</span>
+      {/* The buttons go below the name when their words leave it no room (Russian, Ukrainian). */}
+      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 px-3 py-1">
+        <span className={`w-[22px] shrink-0 num text-[11px] text-center rounded-sm ${critical ? "bg-warn/15 text-warn" : "bg-raised text-muted"}`}>{ch}</span>
         {editing ? (
           <input
-            className="input h-6 text-xs"
+            className="input h-6 text-xs flex-[1_1_84px]"
             placeholder={fnName && fn !== 0 ? fnName : t("outputs.servoN", { n: ch })}
             defaultValue={name}
             aria-label={t("outputs.nameFor", { n: ch })}
@@ -177,7 +178,7 @@ function ServoRow({ ch, fn, cfg, update, editing }: { ch: number; fn: number | u
             }}
           />
         ) : (
-          <span className="min-w-0 leading-tight" title={inUse ? t("outputs.inUse", { fn: fnName }) : undefined}>
+          <span className="min-w-0 flex-[1_1_84px] leading-tight" title={inUse ? t("outputs.inUse", { fn: fnName }) : undefined}>
             <span className="block text-xs truncate">{name || t("outputs.servoN", { n: ch })}</span>
             <span className={`block text-[10px] truncate ${critical ? "text-warn" : "text-dim"}`}>
               {fnName ?? "—"}
@@ -197,7 +198,7 @@ function ServoRow({ ch, fn, cfg, update, editing }: { ch: number; fn: number | u
             <input className="input h-6 w-[52px] px-1 num text-xs text-end" inputMode="numeric" defaultValue={high} aria-label={t("outputs.highFor", { n: ch })} title={t("outputs.highHelp", { min: PWM_MIN, max: PWM_MAX })} onBlur={(e) => setLimit("high", e.target.value)} />
           </span>
         ) : (
-          <span className="seg">
+          <span className="seg ms-auto">
             {(
               [
                 ["outputs.low", low],

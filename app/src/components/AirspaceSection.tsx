@@ -2,7 +2,6 @@
 // key, imported OpenAir files, the airport list and the Plan check.
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import i18n from "../i18n";
 import { invoke } from "../lib/vehicleInvoke";
 import { FileUp, RefreshCw, Trash2 } from "lucide-react";
 import { CATEGORIES, COLORS, FLOOR_CHOICES, RING_CHOICES, useAirspacePrefs } from "../lib/airspace";
@@ -15,6 +14,7 @@ import { fmtDistance } from "../lib/geo";
 import { Row } from "./ParamControls";
 import { Fold } from "./Fold";
 import { OnOff } from "./HeadingLegend";
+import { locale } from "../lib/locale";
 
 const FILLS = [0.06, 0.12, 0.22];
 const FILL_NAMES = ["light", "medium", "strong"] as const;
@@ -85,7 +85,7 @@ export function AirspaceSection() {
   // nothing on the map; say why right where they are.
   const files = st?.imported?.reduce((n, f) => n + f.count, 0) ?? 0;
   const empty = !!st?.loaded && !files && !st.openaip_airspace;
-  const updated = st?.airports_updated ? new Date(st.airports_updated * 1000).toLocaleDateString(i18n.language) : null;
+  const updated = st?.airports_updated ? new Date(st.airports_updated * 1000).toLocaleDateString(locale()) : null;
 
   return (
     <Fold id="airspace" testId="airspace-settings" title={t("airspace.title")} summary={p.show ? t("common.on") : t("common.off")}>

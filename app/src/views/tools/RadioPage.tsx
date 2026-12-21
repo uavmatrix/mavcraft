@@ -21,7 +21,9 @@ import {
   defaultRadioPort,
   formatValue,
   groundOnBoth,
+  keepRadios,
   linkFields,
+  openRadios,
   perRadioFields,
   plan,
   pushSample,
@@ -29,6 +31,7 @@ import {
   serialBaud,
   shown,
   sik,
+  sikPageShown,
   startSikBridge,
   useSik,
   useSikPrefs,
@@ -108,15 +111,7 @@ export function RadioPage() {
   }, [open]);
 
   // Leaving the page gives the port back to the MAVLink link.
-  useEffect(
-    () => () => {
-      if (useSik.getState().radios && inTauri) {
-        useSik.getState().set({ radios: null, draft: emptyDraft(), reviewing: false });
-        void sik.close();
-      }
-    },
-    [],
-  );
+  useEffect(sikPageShown, []);
 
   return (
     <div className="absolute inset-0 flex">
@@ -155,9 +150,8 @@ function ClosedView({ error, setError }: { error: string | null; setError: (e: s
     const s = useSik.getState();
     s.set({ busy: "open" });
     try {
-      const radios = await sik.open(port, prefs.baud);
+      await openRadios(port, prefs.baud);
       prefs.set({ port });
-      s.set({ radios, draft: emptyDraft(), reviewing: false, history: [], report: null });
     } catch (e) {
       setError(sikError(t, e));
     } finally {
@@ -387,7 +381,7 @@ function OpenView({ error, setError }: { error: string | null; setError: (e: str
     setError(null);
     st.set({ busy: "read" });
     try {
-      st.set({ radios: await sik.read(), draft: emptyDraft() });
+      keepRadios(await sik.read(), { draft: emptyDraft() });
     } catch (e) {
       setError(sikError(t, e));
     } finally {
@@ -582,14 +576,14 @@ function ReviewPanel({ rows, setError }: { rows: ReviewRow[]; setError: (e: stri
     st.set({ busy: "write", step: null });
     try {
       const radios = await sik.write(changes);
-      useSik.getState().set({ radios, draft: emptyDraft(), reviewing: false });
+      keepRadios(radios, { draft: emptyDraft(), reviewing: false });
       useApp.getState().toast("ok", t("sik.written"));
     } catch (e) {
       setError(sikError(t, e));
       useSik.getState().set({ reviewing: false });
       // Show what the radios have now, whatever happened.
       try {
-        useSik.getState().set({ radios: await sik.read() });
+        keepRadios(await sik.read());
       } catch {
         /* the error above says enough */
       }
@@ -704,7 +698,7 @@ function FirmwarePanel({ onClose }: { onClose: () => void }) {
     st.set({ busy: "flash", flash: null });
     try {
       const radios = await sik.flash(file ?? undefined);
-      useSik.getState().set({ radios, draft: emptyDraft() });
+      keepRadios(radios, { draft: emptyDraft() });
       setResult({ ok: true, text: t("sik.fw.done", { fw: firmwareOf(radios.local) }) });
     } catch (e) {
       setResult({ ok: false, text: sikError(t, e) });

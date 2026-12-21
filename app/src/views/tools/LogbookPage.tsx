@@ -5,7 +5,6 @@
 // checklist and a dot on this page in the Tools list, never a pop-up.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import i18n from "../../i18n";
 import type { TFunction } from "i18next";
 import { BookOpen, Download, LineChart, MapPin, Pencil, Plus, Search, Settings2, Trash2, Wrench, X } from "lucide-react";
 import {
@@ -48,6 +47,7 @@ import { useApp } from "../../lib/store";
 import { vehicleName } from "../../lib/fleet";
 import { inTauri } from "../../lib/core";
 import { isolate } from "../../lib/bidi";
+import { locale } from "../../lib/locale";
 
 type Tab = "flights" | "aircraft" | "people";
 type Period = "all" | "year" | "12m" | "month";
@@ -342,7 +342,7 @@ function FlightsTab({ view }: { view: LogbookView }) {
             <tbody key={g.day}>
               <tr>
                 <td colSpan={9} className="ps-3 h-6 bg-panel/50 text-[10.5px] text-dim font-semibold tracking-wide uppercase">
-                  {new Date(g.flights[0].takeoffMs).toLocaleDateString(i18n.language, { weekday: "short", year: "numeric", month: "short", day: "numeric" })}
+                  {new Date(g.flights[0].takeoffMs).toLocaleDateString(locale(), { weekday: "short", year: "numeric", month: "short", day: "numeric" })}
                 </td>
               </tr>
               {g.flights.map((f) => (

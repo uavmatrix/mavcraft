@@ -622,7 +622,7 @@ function ModePicker({ mode }: { mode: string }) {
                   setOpen(false);
                   if (m.name !== mode) void changeMode(m.name);
                 }}
-                className={`h-7 rounded-[5px] text-[11.5px] font-medium border ${m.name === mode ? "bg-primary text-primary-fg border-primary" : "border-line bg-raised hover:brightness-125"}`}
+                className={`min-h-7 px-0.5 leading-tight rounded-[5px] text-[11.5px] font-medium border ${m.name === mode ? "bg-primary text-primary-fg border-primary" : "border-line bg-raised hover:brightness-125"}`}
               >
                 {label(m.name)}
               </button>

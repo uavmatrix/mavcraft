@@ -13,6 +13,7 @@ import { live, useApp } from "./store";
 import type { TrailPoint } from "./trailLine";
 import { refreshLibrary } from "./logLibrary";
 import { isolate } from "./bidi";
+import { locale } from "./locale";
 
 export type OpKind =
   | { kind: "link"; url: string; open: boolean }
@@ -448,11 +449,11 @@ export function fmtDur(us: number, tenths = false): string {
 
 /** Local wall-clock time of a log timestamp. */
 export function fmtClock(us: number): string {
-  return new Date(us / 1000).toLocaleTimeString(i18n.language, { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+  return new Date(us / 1000).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
 }
 
 export function fmtDate(us: number): string {
-  return new Date(us / 1000).toLocaleString(i18n.language, {
+  return new Date(us / 1000).toLocaleString(locale(), {
     weekday: "short",
     day: "numeric",
     month: "short",

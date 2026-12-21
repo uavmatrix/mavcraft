@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import i18n from "../i18n";
 import { BatteryFull, Boxes, CircleDot, Clock, CloudSun, Compass, Crosshair, Gauge, Navigation, Palette, GripHorizontal, LayoutGrid, Lock, Plane, Plug, Plus, Radar, Settings2, Waves, X } from "lucide-react";
+import { watchCanvasSize } from "../lib/canvasSize";
 import { field, fieldLabel, fmtValue, guessRange, hasName, isMav, level, MAV, mavValues, type Field, type Level } from "../lib/fields";
 import { diveCardShown, subOf } from "../lib/sub";
 import { mavCatalog, watchMavKeys } from "../lib/mavFields";
@@ -812,7 +813,7 @@ const range = (g: GadgetCfg, f: Field) => ({
   crit: g.crit ?? f.crit,
 });
 
-const fmt = (v: number, f: Field) => fmtValue(v, f.decimals);
+const fmt = (v: number, f: Field) => fmtValue(v, f.decimals, f.wrap);
 /** On the gadget itself a raw field shows just its name; the message is in the tooltip. */
 const shortLabel = (t: TFunction, k: string) => (isMav(k) && !hasName(k) ? k.slice(k.lastIndexOf(".") + 1) : fieldLabel(t, k));
 
@@ -1042,14 +1043,13 @@ function Spark({ g, f }: { g: GadgetCfg; f: Field }) {
   useEffect(() => {
     const c = canvas.current;
     if (!c) return;
-    const ro = new ResizeObserver(() => {
+    const stopSize = watchCanvasSize(c, () => {
       const dpr = window.devicePixelRatio || 1;
       c.width = Math.round(c.clientWidth * dpr);
       c.height = Math.round(c.clientHeight * dpr);
       dirty.current = true;
     });
-    ro.observe(c);
-    return () => ro.disconnect();
+    return stopSize;
   }, []);
   useEffect(() => {
     dirty.current = true;
