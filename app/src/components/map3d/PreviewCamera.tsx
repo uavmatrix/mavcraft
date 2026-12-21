@@ -12,6 +12,7 @@ import { resolveMap } from "../../lib/maps";
 import { groundElevation, importedSets, useOffline } from "../../lib/offline";
 import { useApp } from "../../lib/store";
 import { loadKeys, useKeys, useMap3d } from "../../lib/map3d";
+import { useVehicleHomeKey } from "../../lib/homeItem";
 import { computeProfile } from "../../lib/terrainProfile";
 import { cameraAxes } from "../../lib/synthView";
 import { usePreviewFrame } from "../../lib/missionPreview";
@@ -115,6 +116,7 @@ export default function PreviewCamera({ hfov, vfov, items }: { hfov: number; vfo
   }, [terrain, buildings, keys.cesium, keysLoaded]);
 
   // The mission's route and pins in the view.
+  const vHome = useVehicleHomeKey();
   useEffect(() => {
     let gone = false;
     const timer = window.setTimeout(async () => {
@@ -129,7 +131,7 @@ export default function PreviewCamera({ hfov, vfov, items }: { hfov: number; vfo
       gone = true;
       window.clearTimeout(timer);
     };
-  }, [items, provider]);
+  }, [items, provider, vHome]);
 
   useEffect(() => {
     sceneRef.current?.widget.scene.requestRender();

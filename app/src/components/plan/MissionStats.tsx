@@ -14,7 +14,7 @@ import { batteryEstimate, batteryParams, heightOverGround, missionStats, newTrac
 import { useEnergy, vehicleKey } from "../../lib/energyLearn";
 import { computeProfile, useProfilePrefs, type Profile } from "../../lib/terrainProfile";
 import { groundElevation } from "../../lib/offline";
-import { withVehicleHome } from "../../lib/homeItem";
+import { useVehicleHomeKey, withVehicleHome } from "../../lib/homeItem";
 
 /** Speeds, stats and battery for the mission in the store, recomputed on edits. */
 export function useMissionStats() {
@@ -29,7 +29,7 @@ export function useMissionStats() {
   const armed = useApp((s) => s.t?.armed ?? false);
   const remaining = useApp((s) => s.t?.battery_remaining ?? -1);
   // A home row planned with no drone measures from the vehicle's home once one is known (lib/homeItem.ts).
-  const vHome = useApp((s) => (s.t?.has_home ? `${s.t.home_lat},${s.t.home_lon},${s.t.home_alt}` : ""));
+  const vHome = useVehicleHomeKey();
   const learnedAll = useEnergy((e) => e.learned);
   const manualA = useEnergy((e) => e.manualA);
 
@@ -62,7 +62,7 @@ const useStatsProfile = create<{ items: MissionItem[] | null; profile: Profile |
 
 /** Ground over home's ground at each terrain-frame row, from the profile's vertices. */
 function groundLookup(p: Profile | null): ((seq: number) => number | null) | undefined {
-  if (!p || p.homeGround === null) return undefined;
+  if (!p || p.homeGround === null || p.homeGuessed) return undefined;
   const by = new Map<number, number>();
   for (const v of p.vertices) if ((v.frame === 10 || v.frame === 11) && v.amsl !== null) by.set(v.seq, v.amsl - v.z - p.homeGround);
   return (seq) => by.get(seq) ?? null;
@@ -75,6 +75,7 @@ function groundLookup(p: Profile | null): ((seq: number) => number | null) | und
 function useProfileSync(items: MissionItem[], needed: boolean) {
   const minClearance = useProfilePrefs((p) => p.minClearance);
   const provider = useApp((s) => s.settings.elevationProvider);
+  const vHome = useVehicleHomeKey();
   const turn = useRef(0);
   useEffect(() => {
     if (!needed) return;
@@ -84,7 +85,7 @@ function useProfileSync(items: MissionItem[], needed: boolean) {
       if (my === turn.current) useStatsProfile.setState({ items, profile: p });
     }, 300);
     return () => window.clearTimeout(timer);
-  }, [items, minClearance, provider, needed]);
+  }, [items, minClearance, provider, needed, vHome]);
 }
 
 const LEVEL_CLASS: Record<BatteryEstimate["level"], string> = { ok: "text-ok", low: "text-warn", crit: "text-bad" };

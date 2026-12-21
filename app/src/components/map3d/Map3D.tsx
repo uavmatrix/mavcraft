@@ -28,6 +28,7 @@ import { resolveMap } from "../../lib/maps";
 import { groundElevation, importedSets, useOffline } from "../../lib/offline";
 import { live, useApp } from "../../lib/store";
 import { currentUsage, loadKeys, nearLimit, tiltDeg, useKeys, useMap3d, useUsage, view3d } from "../../lib/map3d";
+import { useVehicleHomeKey } from "../../lib/homeItem";
 import { computeProfile, looksProfile, useProfilePrefs, type Profile } from "../../lib/terrainProfile";
 import { legClearance, samplesKey, useBuildingTops, type LegClearance } from "../../lib/clearance";
 import { activeVehicleColor, fleetLive, makeActive, select, useFleet, vehicleColor, vehicleIconSize, vehicleLabelsShown, vehicleName } from "../../lib/fleet";
@@ -411,6 +412,7 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
 
 
   // The mission: profile, building tops (when buildings are on), clearance.
+  const vHome = useVehicleHomeKey();
   const turn = useRef(0);
   useEffect(() => {
     const my = ++turn.current;
@@ -441,7 +443,7 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
       }
     }, editable ? 150 : 400);
     return () => window.clearTimeout(timer);
-  }, [mission, selected, minClearance, provider, surface, editable, editingDelivery]);
+  }, [mission, selected, minClearance, provider, surface, editable, editingDelivery, vHome]);
 
   // Warn once per session when Google use passes 80 % of the user's budget.
   const googleNear = prefs.buildings === "google" && prefs.warnUsage && nearLimit(usage.google, prefs.googleMonthlyLimit);

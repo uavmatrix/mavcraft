@@ -1064,6 +1064,7 @@
     "hit_other": "{{count}} đoạn chạm đất",
     "low_other": "{{count}} đoạn quá gần mặt đất",
     "chipHint": "Các đoạn đi vào mặt đất hoặc tòa nhà, hoặc đến gần hơn độ cao an toàn tối thiểu. Nhấp để xem.",
+    "homeGuessed": "Chưa biết home: độ cao được đo từ mặt đất tại điểm mốc đầu tiên.",
     "checkNote": "Được kiểm tra theo độ cao địa hình đã chọn trong Bản đồ › Độ cao và theo tòa nhà khi chế độ xem 3D đo được. Chỉ để lên kế hoạch.",
     "writeWarn_other": "{{count}} đoạn của nhiệm vụ này đi vào mặt đất. Kiểm tra cảnh báo địa hình trước khi bay.",
     "clear": "Không chạm địa hình",

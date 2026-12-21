@@ -1093,6 +1093,7 @@
     "low_many": "{{count}} tramos demasiado cerca del suelo",
     "low_other": "{{count}} tramos demasiado cerca del suelo",
     "chipHint": "Tramos que entran en el suelo o en edificios, o que se acercan más que la altura libre mínima. Haz clic para verlos.",
+    "homeGuessed": "Home aún no se conoce: las alturas se miden desde el suelo en el primer waypoint.",
     "checkNote": "Comprobado con las alturas del terreno elegidas en Mapa › Elevación, y con los edificios cuando la vista 3D los midió. Solo para planificación.",
     "writeWarn_one": "{{count}} tramo de esta misión entra en el suelo. Revisa la advertencia de terreno antes de volar.",
     "writeWarn_many": "{{count}} tramos de esta misión entran en el suelo. Revisa la advertencia de terreno antes de volar.",

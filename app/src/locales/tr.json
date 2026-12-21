@@ -1071,6 +1071,7 @@
     "low_one": "{{count}} segment yere çok yakın",
     "low_other": "{{count}} segment yere çok yakın",
     "chipHint": "Yere veya binalara giren ya da minimum güvenli yükseklikten daha yakına gelen segmentler. Görmek için tıklayın.",
+    "homeGuessed": "Ev konumu henüz bilinmiyor: yükseklikler ilk ara noktadaki yerden ölçülür.",
     "checkNote": "Harita › Yükseklik altında seçilen arazi yükseklikleriyle ve 3D görünümün ölçtüğü binalarla kontrol edilir. Yalnızca planlama içindir.",
     "writeWarn_one": "Bu görevin {{count}} segmenti yere giriyor. Uçuştan önce arazi uyarısını kontrol edin.",
     "writeWarn_other": "Bu görevin {{count}} segmenti yere giriyor. Uçuştan önce arazi uyarısını kontrol edin.",

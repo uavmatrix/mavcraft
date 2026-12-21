@@ -160,24 +160,28 @@ const FRAME_TERRAIN_INT = 11;
 export function missionPath(items: MissionItem[], homeAmsl: number | null, ground: (lat: number, lon: number) => number | null = () => null): PathPoint[] {
   const out: PathPoint[] = [];
   const h = items[0];
-  if (!h || (h.x === 0 && h.y === 0)) return out;
-  const home = { lat: h.x, lon: h.y };
-  const g0 = ground(home.lat, home.lon);
-  const homeA = homeAmsl ?? g0;
-  out.push({ seq: 0, lat: home.lat, lon: home.lon, amsl: homeA, agl: 0 });
+  if (!h) return out;
+  // Planned with no drone: no home yet, so the path starts at its first point and
+  // sea-level heights over home stay unknown (counted as inside, checkMission).
+  const home = h.x !== 0 || h.y !== 0 ? { lat: h.x, lon: h.y } : null;
+  const g0 = home ? ground(home.lat, home.lon) : null;
+  const homeA = home ? (homeAmsl ?? g0) : null;
+  if (home) out.push({ seq: 0, lat: home.lat, lon: home.lon, amsl: homeA, agl: 0 });
   for (let i = 1; i < items.length; i++) {
     const it = items[i];
-    const last = out[out.length - 1];
+    const last = out.at(-1);
     const cmd = it.command;
     if (cmd === CMD.NAV_RETURN_TO_LAUNCH) {
+      if (!home || !last) continue;
       // Comes back at its height, then lands at home.
       out.push({ ...last, seq: i, lat: home.lat, lon: home.lon, agl: last.amsl !== null && homeA !== null ? last.amsl - homeA : last.agl });
       out.push({ seq: i, lat: home.lat, lon: home.lon, amsl: homeA, agl: 0 });
       continue;
     }
     const hasPos = isRoutePoint(it) && (it.x !== 0 || it.y !== 0);
-    const lat = hasPos ? it.x : last.lat;
-    const lon = hasPos ? it.y : last.lon;
+    if (!hasPos && !last) continue;
+    const lat = hasPos ? it.x : last!.lat;
+    const lon = hasPos ? it.y : last!.lon;
     if (!hasPos && cmd !== CMD.NAV_TAKEOFF && cmd !== CMD.NAV_LAND) continue;
     const g = ground(lat, lon);
     let amsl: number | null;

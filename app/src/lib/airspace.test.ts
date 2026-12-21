@@ -98,6 +98,17 @@ describe("airspace mission check", () => {
     expect(checkMission(p, [zone])).toEqual([]);
   });
 
+  it("checks a plan made with no drone, which has no home yet", () => {
+    const m = mission(50);
+    m[0] = { ...m[0], x: 0, y: 0, z: 0 };
+    const p = missionPath(m, null);
+    expect(p.map((x) => [x.seq, x.amsl, x.agl])).toEqual([[2, null, 50], [3, null, 50]]);
+    const zone = box("z", "prohibited", 59.99, 10.025, 60.01, 10.035, gnd, ft(9500), "P");
+    // The ceiling is above sea level, which the plan can't be measured against yet.
+    expect(checkMission(p, [zone])).toMatchObject([{ airspace: { id: "z" }, from: 3, heightKnown: false }]);
+    expect(checkMission(p, [box("low", "prohibited", 59.99, 10.025, 60.01, 10.035, gnd, { m: 30, datum: "gnd", text: "30 m" }, "P")])).toEqual([]);
+  });
+
   it("skips airspace the filter leaves out", () => {
     const o = box("o", "other", 59.99, 10.015, 60.01, 10.025);
     expect(checkMission(missionPath(mission(), 100), [o], (a) => shown(a, AIRSPACE_DEFAULTS))).toEqual([]);

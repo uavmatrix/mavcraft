@@ -1071,6 +1071,7 @@
     "low_one": "{{count}} osuus liian lähellä maata",
     "low_other": "{{count}} osuutta liian lähellä maata",
     "chipHint": "Osuudet, jotka menevät maahan tai rakennuksiin tai tulevat lähemmäs kuin vähimmäisvapaakorkeus. Napsauta nähdäksesi ne.",
+    "homeGuessed": "Kotia ei vielä tiedetä: korkeudet mitataan maanpinnasta ensimmäisen reittipisteen kohdalta.",
     "checkNote": "Tarkistettu Kartta › Korkeus -kohdassa valittuja maastokorkeuksia vastaan, ja rakennuksia vastaan, kun 3D-näkymä mittasi ne. Vain suunnitteluun.",
     "writeWarn_one": "{{count}} tämän tehtävän osuus menee maahan. Tarkista maastovaroitus ennen lentoa.",
     "writeWarn_other": "{{count}} tämän tehtävän osuutta menee maahan. Tarkista maastovaroitus ennen lentoa.",

@@ -1071,6 +1071,7 @@
     "low_one": "{{count}} segment na masyadong malapit sa lupa",
     "low_other": "{{count}} na segment na masyadong malapit sa lupa",
     "chipHint": "Mga segment na pumapasok sa lupa o mga gusali, o lumalapit sa minimum na clearance. I-click para makita ang mga ito.",
+    "homeGuessed": "Hindi pa alam ang home: sinusukat ang taas mula sa lupa sa unang waypoint.",
     "checkNote": "Sinuri laban sa taas ng terrain na pinili sa ilalim ng Mapa › Elevation, at mga gusali kapag sinukat ng 3D view. Para lamang sa pagpaplano.",
     "writeWarn_one": "Ang {{count}} segment ng misyong ito ay pumapasok sa lupa. Suriin ang babala sa terrain bago lumipad.",
     "writeWarn_other": "Ang {{count}} na segment ng misyong ito ay pumapasok sa lupa. Suriin ang babala sa terrain bago lumipad.",

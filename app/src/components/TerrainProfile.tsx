@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { AlertTriangle } from "lucide-react";
 import type { MissionItem } from "../lib/core";
 import { fmtDistance } from "../lib/geo";
+import { useVehicleHomeKey } from "../lib/homeItem";
 import { groundElevation } from "../lib/offline";
 import { computeProfile, inFrame, useProfileCursor, useProfilePrefs, type Profile, type ProfileFrame } from "../lib/terrainProfile";
 import { fmtNum, fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
@@ -28,6 +29,7 @@ export function TerrainProfile({ items, onSelect }: { items: MissionItem[]; onSe
   const [hover, setHover] = useState<number | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(600);
+  const vHome = useVehicleHomeKey();
 
   useEffect(() => {
     const el = box.current;
@@ -50,7 +52,7 @@ export function TerrainProfile({ items, onSelect }: { items: MissionItem[]; onSe
       }
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [items, minClearance, provider]);
+  }, [items, minClearance, provider, vHome]);
 
   useEffect(() => () => useProfileCursor.setState({ at: null }), []);
 

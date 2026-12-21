@@ -1071,6 +1071,7 @@
     "low_one": "{{count}} szakasz túl közel van a talajhoz",
     "low_other": "{{count}} szakasz túl közel van a talajhoz",
     "chipHint": "A talajba vagy épületekbe menő szakaszok, illetve a minimális távolságnál közelebb kerülők. Kattintson a megtekintésükhöz.",
+    "homeGuessed": "A haza még nem ismert: a magasságok az első útpontnál lévő talajtól számítanak.",
     "checkNote": "A Térkép › Magasság alatt kiválasztott terepmagasságokkal és – ha a 3D nézet mérte – az épületekkel ellenőrizve. Csak tervezési célra.",
     "writeWarn_one": "A misszió {{count}} szakasza a talajba megy. Repülés előtt ellenőrizze a terepfigyelmeztetést.",
     "writeWarn_other": "A misszió {{count}} szakasza a talajba megy. Repülés előtt ellenőrizze a terepfigyelmeztetést.",
