@@ -27,6 +27,7 @@ function langName(code: string): string {
 const shortVoice = (name: string) => name.split(" - ")[0];
 import { loadBuiltin, loadedPacks, onPacksChanged } from "../../lib/voice/clips";
 import { fromDisplay, toDisplay, unitOf, useUnits } from "../../lib/units";
+import { isolate } from "../../lib/bidi";
 
 type BoolKey = { [K in keyof AlertPrefs]: AlertPrefs[K] extends boolean ? K : never }[keyof AlertPrefs];
 
@@ -206,7 +207,7 @@ export function AlertsDrawer() {
       </Row>
 
       </Fold>
-      <Fold id="thresholds" title={t("alerts.thresholds")} summary={`${a.battLowPct} % · ${a.battCritPct} %`}>
+      <Fold id="thresholds" title={t("alerts.thresholds")} summary={isolate(`${a.battLowPct} % · ${a.battCritPct} %`)}>
       <p className="px-3 pb-1 text-[10.5px] text-dim">{t("alerts.thresholdsHelp")}</p>
       <Row label={t("alerts.battLowPct")}>
         <NumField value={a.battLowPct} digits={0} max={100} unit="%" onCommit={(v) => a.set({ battLowPct: v })} />

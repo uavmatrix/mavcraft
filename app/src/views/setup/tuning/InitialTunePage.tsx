@@ -25,6 +25,7 @@ import { paramValue } from "../../../lib/paramNames";
 import { defFor, pctChange, shownValue } from "../../../lib/tuning";
 import { Lead } from "../common";
 import { PendingBar, ReviewDialog } from "./TuneControls";
+import { isolate } from "../../../lib/bidi";
 
 const usePrefs = definePrefs<TuneInputs>("initialTune", DEFAULT_INPUTS);
 
@@ -285,7 +286,7 @@ function SuggestionRow({ s, on, setOn }: { s: Suggestion; on: boolean; setOn: (v
         {opt && <span className="ms-1 text-[10.5px] font-normal text-dim">{opt}</span>}
       </td>
       <td className="py-0.5 text-end num text-[11px] text-dim whitespace-nowrap">
-        {same ? "" : p === undefined || def?.options || def?.bits ? "–" : `${p > 0 ? "+" : ""}${p.toFixed(Math.abs(p) < 10 ? 1 : 0)}%`}
+        {same ? "" : p === undefined || def?.options || def?.bits ? "–" : isolate(`${p > 0 ? "+" : ""}${p.toFixed(Math.abs(p) < 10 ? 1 : 0)}%`)}
       </td>
     </tr>
   );

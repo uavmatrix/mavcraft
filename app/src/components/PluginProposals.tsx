@@ -9,6 +9,7 @@ import { POPOUT } from "../lib/popout";
 import { usePlugins } from "../lib/plugins";
 import { dismissProposal, dropProposalsOf, proposalSummary, reviewProposal, useProposals, type Proposal } from "../lib/pluginProposals";
 import { useApp } from "../lib/store";
+import { arrow } from "../lib/bidi";
 
 export function PluginProposals() {
   const list = useProposals((s) => s.list);
@@ -50,7 +51,7 @@ function Card({ p }: { p: Proposal }) {
             <div key={c.name} className="flex gap-2">
               <span className="flex-1 truncate">{c.name}</span>
               <span className="text-dim">{c.from}</span>
-              <span className="text-dim">→</span>
+              <span className="text-dim">{arrow()}</span>
               <span className="text-primary">{c.to}</span>
             </div>
           ))}

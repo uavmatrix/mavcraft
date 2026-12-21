@@ -15,6 +15,7 @@ import { currentVehicle, useSurvey, useSurveyPrefs } from "../lib/surveyState";
 import { pv, deliveryItems, deliveryWarnings, hoverSeconds, methodsFor, readiness, winchSeconds, winchTiming, METHODS, type Delivery, type DropMethod } from "../lib/delivery";
 import { cancelDelivery, commitDelivery, deliveryInsertion, editDelivery, missionDeliveries, startDelivery, useDelivery, useDeliveryPrefs } from "../lib/deliveryState";
 import { Check, Field, Line, NumBox, Stat } from "./SurveyPanel";
+import { isolate } from "../lib/bidi";
 
 const ICON: Record<DropMethod, LucideIcon> = { place: ArrowDownToLine, gripper: Hand, winch: Anchor, servo: SlidersHorizontal };
 
@@ -58,7 +59,7 @@ export function DeliveryButton() {
   );
 }
 
-const fmtS = (s: number) => (s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s} s`);
+const fmtS = (s: number) => (s >= 60 ? isolate(`${Math.floor(s / 60)} min ${s % 60} s`) : isolate(`${s} s`));
 
 /** The delivery card, shown while a delivery is being edited. */
 export function DeliveryPanel() {
@@ -230,10 +231,10 @@ export function DeliveryPanel() {
         {d.method === "place" && connected && (
           <div className="rounded-md border border-line px-2 py-1.5 space-y-0.5 num">
             <div className="text-dim">{t("delivery.place.params")}</div>
-            <Stat label={t("delivery.place.speed")} value={p("PLDP_SPEED_DN") ? `${p("PLDP_SPEED_DN")} m/s` : t("delivery.place.speedLand")} title="PLDP_SPEED_DN" />
-            <Stat label={t("delivery.place.delay")} value={p("PLDP_DELAY") !== undefined ? `${p("PLDP_DELAY")} s` : "–"} title="PLDP_DELAY" />
-            <Stat label={t("delivery.place.thresh")} value={p("PLDP_THRESH") !== undefined ? `${Math.round(p("PLDP_THRESH")! * 100)} %` : "–"} title="PLDP_THRESH" />
-            <Stat label={t("delivery.place.range")} value={p("PLDP_RNG_MAX") ? `${p("PLDP_RNG_MAX")} m` : t("delivery.place.off")} title="PLDP_RNG_MAX" />
+            <Stat label={t("delivery.place.speed")} value={p("PLDP_SPEED_DN") ? isolate(`${p("PLDP_SPEED_DN")} m/s`) : t("delivery.place.speedLand")} title="PLDP_SPEED_DN" />
+            <Stat label={t("delivery.place.delay")} value={p("PLDP_DELAY") !== undefined ? isolate(`${p("PLDP_DELAY")} s`) : "–"} title="PLDP_DELAY" />
+            <Stat label={t("delivery.place.thresh")} value={p("PLDP_THRESH") !== undefined ? isolate(`${Math.round(p("PLDP_THRESH")! * 100)} %`) : "–"} title="PLDP_THRESH" />
+            <Stat label={t("delivery.place.range")} value={p("PLDP_RNG_MAX") ? isolate(`${p("PLDP_RNG_MAX")} m`) : t("delivery.place.off")} title="PLDP_RNG_MAX" />
           </div>
         )}
 

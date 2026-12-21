@@ -15,6 +15,7 @@ import { view3d } from "../lib/map3d";
 import { fmtUnit, useUnits } from "../lib/units";
 import { Row } from "./ParamControls";
 import { Fold } from "./Fold";
+import { isolate } from "../lib/bidi";
 
 type Pos = Settings["cursorInfoPos"];
 const FIELDS = ["total", "prev", "home", "pos", "ground", "rel"] as const;
@@ -122,7 +123,7 @@ export function CursorInfo({ mapRef }: { mapRef: React.RefObject<L.Map | null> }
       const prev = lastPoint();
       if (prev) {
         const d = distanceM(prev.lat, prev.lon, lat, lon);
-        v.prev.textContent = `${fmtDistance(d)} · AZ ${bearingDeg(prev.lat, prev.lon, lat, lon).toFixed(0)}°`;
+        v.prev.textContent = isolate(`${fmtDistance(d)} · AZ ${bearingDeg(prev.lat, prev.lon, lat, lon).toFixed(0)}°`);
       } else v.prev.textContent = "—";
       const home = homeOf();
       v.home.textContent = home ? fmtDistance(distanceM(home.lat, home.lon, lat, lon)) : "—";

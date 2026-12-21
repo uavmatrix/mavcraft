@@ -9,8 +9,6 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import {
   Anchor,
-  ArrowLeft,
-  ArrowRight,
   Bell,
   Camera,
   Check,
@@ -28,6 +26,8 @@ import {
   LayoutGrid,
   Lightbulb,
   Lock,
+  MoveLeft,
+  MoveRight,
   Palette,
   LockOpen,
   MapPin,
@@ -110,6 +110,8 @@ import { SlideToConfirm } from "./SlideToConfirm";
 import { modeLabelOf } from "../lib/modeLabel";
 import { btnSizes, btnStyle, ownSizeStyle, packRows, panelTitleH } from "../lib/gadgetLook";
 import { ButtonSizeFields } from "./ButtonSizeFields";
+import { arrow } from "../lib/bidi";
+import { isRtl } from "../lib/language";
 
 const ICON: Record<IconName, LucideIcon> = {
   home: House,
@@ -455,7 +457,7 @@ export function ButtonPanel({
   setSettings: (on: boolean) => void;
   returnFocus: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const ctx = useCtx();
   const buttons = g.buttons ?? [];
   useButtonStates(buttons);
@@ -507,6 +509,10 @@ export function ButtonPanel({
 
   const menuButton = buttons.find((b) => b.id === menu?.button);
   const idx = menuButton ? buttons.indexOf(menuButton) : -1;
+  // The first button is on the right in right-to-left languages.
+  const toLeft = isRtl(i18n.language) ? 1 : -1;
+  const toRight = isRtl(i18n.language) ? -1 : 1;
+  const canMove = (d: -1 | 1) => idx + d >= 0 && idx + d < buttons.length;
   const move = (d: -1 | 1) =>
     setButtons(g, (bs) => {
       const out = [...bs];
@@ -564,7 +570,7 @@ export function ButtonPanel({
                     : av.ok
                       ? `${label}: ${pressActions(b, on)
                           .map((a) => describe(t, a, ctx))
-                          .join(" → ")}${b.key ? ` (${b.key})` : ""}`
+                          .join(` ${arrow()} `)}${b.key ? ` (${b.key})` : ""}`
                       : `${label}: ${whyText(av)}${remap ? `. ${t("gadget.btn.remap")}` : ""}`
                 }
                 ok={av.ok || step >= 0}
@@ -614,10 +620,10 @@ export function ButtonPanel({
               <Item icon={Copy} onClick={run(() => setButtons(g, (bs) => [...bs.slice(0, idx + 1), { ...menuButton, id: newButtonId() }, ...bs.slice(idx + 1)], true))}>
                 {t("gadget.btn.duplicate")}
               </Item>
-              <Item icon={ArrowLeft} disabled={idx <= 0} onClick={run(() => move(-1))}>
+              <Item icon={MoveLeft} disabled={!canMove(toLeft)} onClick={run(() => move(toLeft))}>
                 {t("gadget.btn.moveLeft")}
               </Item>
-              <Item icon={ArrowRight} disabled={idx >= buttons.length - 1} onClick={run(() => move(1))}>
+              <Item icon={MoveRight} disabled={!canMove(toRight)} onClick={run(() => move(toRight))}>
                 {t("gadget.btn.moveRight")}
               </Item>
               <Item icon={Trash2} danger onClick={run(() => setButtons(g, (bs) => bs.filter((x) => x.id !== menuButton.id)))}>
@@ -910,7 +916,7 @@ export function ButtonEditor({
           {av.ok
             ? pressActions(b, on)
                 .map((x) => describe(t, x, ctx))
-                .join(" → ")
+                .join(` ${arrow()} `)
             : whyText(av)}
         </span>
       </div>

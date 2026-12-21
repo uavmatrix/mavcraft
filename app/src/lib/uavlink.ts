@@ -7,6 +7,7 @@ import { core, type UavLink } from "./core";
 import { DEFAULT_SETTINGS, useApp, type LinkCam, type LinkCamPlace, type Settings } from "./store";
 import { dropOpenLink } from "./savedFleets";
 import { cleanLinkName, linkName } from "./linkNames";
+import { isolate } from "./bidi";
 
 export type { UavLink };
 
@@ -197,7 +198,7 @@ export function linkSummary(l: UavLink | undefined): {
   if (l.access === "denied") return only(t("uavlink.state.denied"), "bad");
   if (l.access === "pending") return only(t("uavlink.state.pending"), "warn");
   const path = l.path === "relay" ? t("uavlink.path.relay") : t("uavlink.path.direct");
-  const rtt = l.rttMs != null ? ` · ${Math.round(l.rttMs)} ms` : "";
+  const rtt = l.rttMs != null ? ` · ${isolate(`${Math.round(l.rttMs)} ms`)}` : "";
   const view = l.viewOnly ? ` · ${t("uavlink.viewOnly")}` : "";
   const link = `${path}${rtt}${view}`;
   const quiet = noTelemetry(l);

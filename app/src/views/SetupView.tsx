@@ -71,6 +71,7 @@ import { SETUP_PAGES, VTOL_PAGES, type SetupPage } from "../lib/setupPages";
 import { FOREIGN_PX4_PAGES, foreignPx4 } from "../lib/foreignBoard";
 import { ForeignBoardPage } from "../components/ForeignBoardPage";
 import { modeLabelOf } from "../lib/modeLabel";
+import { isolate } from "../lib/bidi";
 export { SETUP_PAGES, type SetupPage };
 
 const isHardware = (p: SetupPage): p is HardwarePage => p === "compassmot" || (HARDWARE_PAGES as readonly string[]).includes(p);
@@ -416,7 +417,7 @@ function ModesPage() {
     slots.current.forEach((el, i) => {
       if (el) el.dataset.on = String(i + 1 === active);
     });
-    if (pwmEl.current) pwmEl.current.textContent = pwm ? `${pwm} µs` : "–";
+    if (pwmEl.current) pwmEl.current.textContent = pwm ? isolate(`${pwm} µs`) : "–";
   });
   if (!ready || !prefix) {
     return (

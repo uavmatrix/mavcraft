@@ -10,6 +10,7 @@ import type { FollowOverview, TrackerView } from "../lib/core";
 import { fleetLive, vehicleName } from "../lib/fleet";
 import { beamBearing, followingSysid, trackerState, useFollow } from "../lib/follow";
 import { destination } from "../lib/geo";
+import { isolate } from "../lib/bidi";
 
 const YOU = "#3d8bff";
 const ORANGE = "#f97316";
@@ -144,7 +145,7 @@ export function groundLayer(map: L.Map): () => void {
 
 function tooltip(t: TrackerView): string {
   const target = t.target === null ? "—" : vehicleName(t.target);
-  const az = t.yaw === null ? "—" : `${Math.round(t.yaw)}°`;
-  const el = t.pitch === null ? "—" : `${Math.round(t.pitch)}°`;
+  const az = t.yaw === null ? "—" : isolate(`${Math.round(t.yaw)}°`);
+  const el = t.pitch === null ? "—" : isolate(`${Math.round(t.pitch)}°`);
   return i18n.t("follow.map.tracker", { id: t.sysid, target, az, el });
 }

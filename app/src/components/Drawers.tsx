@@ -111,6 +111,7 @@ import { linkCameraBrand } from "../lib/uavlink";
 import { VideoPlaceChips, VideoSourceActions } from "./VideoSourceActions";
 import { contentName, pluginName, usePlugins } from "../lib/plugins";
 import { applyPluginTheme, runningThemes } from "../lib/pluginContent";
+import { isolate } from "../lib/bidi";
 
 type Tab = { id: DrawerId; icon: typeof Plane; key: string };
 
@@ -830,7 +831,7 @@ function VideoDrawer() {
         title={t("video.storage")}
         summary={[
           st.recordFormat.toUpperCase(),
-          st.recordAutoDelete ? `${st.recordMaxGB} GB` : null,
+          st.recordAutoDelete ? isolate(`${st.recordMaxGB} GB`) : null,
         ]
           .filter(Boolean)
           .join(" · ")}

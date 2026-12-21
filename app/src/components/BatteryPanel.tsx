@@ -13,6 +13,7 @@ import { batteryTone, cellFill, cellRange, cellTone, chargeTone, fmtTimeLeft, lo
 import { fmtUnit, useUnits } from "../lib/units";
 import type { GadgetCfg } from "../lib/store";
 import { Item, MenuBox, Sep, MoveItems, type MoveTo } from "./GadgetMenu";
+import { isolate } from "../lib/bidi";
 
 const TEXT: Record<Tone, string> = { ok: "text-fg", warn: "text-warn", bad: "text-bad", dim: "text-dim" };
 const DOT: Record<Tone, string> = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad", dim: "bg-line" };
@@ -99,9 +100,9 @@ export function BatteryBlock({ b, compact = false }: { b: BatteryView; compact?:
 
       {/* pack line: voltage, current, charge left, time left */}
       <div className="grid grid-cols-4 gap-2">
-        <Stat label={t("battery.voltage")} value={`${num(b.voltage, b.voltage !== null && b.voltage >= 100 ? 0 : 2)} V`} />
-        <Stat label={t("battery.current")} value={`${num(b.current, 1)} A`} />
-        <Stat label={t("battery.remaining")} value={pct === null ? "—" : `${pct} %`} tone={remainingTone(pct)} />
+        <Stat label={t("battery.voltage")} value={isolate(`${num(b.voltage, b.voltage !== null && b.voltage >= 100 ? 0 : 2)} V`)} />
+        <Stat label={t("battery.current")} value={isolate(`${num(b.current, 1)} A`)} />
+        <Stat label={t("battery.remaining")} value={pct === null ? "—" : isolate(`${pct} %`)} tone={remainingTone(pct)} />
         <Stat
           label={t("battery.timeLeft")}
           value={fmtTimeLeft(b.time_left)}
@@ -132,16 +133,16 @@ export function BatteryBlock({ b, compact = false }: { b: BatteryView; compact?:
       )}
 
       <div className={`grid gap-2 ${compact ? "grid-cols-3" : "grid-cols-4"}`}>
-        <Stat label={t("battery.used")} value={b.used_mah === null ? "—" : `${Math.round(b.used_mah)} mAh`} />
-        {!compact && <Stat label={t("battery.energy")} value={b.used_wh === null ? "—" : `${b.used_wh.toFixed(1)} Wh`} />}
+        <Stat label={t("battery.used")} value={b.used_mah === null ? "—" : isolate(`${Math.round(b.used_mah)} mAh`)} />
+        {!compact && <Stat label={t("battery.energy")} value={b.used_wh === null ? "—" : isolate(`${b.used_wh.toFixed(1)} Wh`)} />}
         <Stat label={t("battery.temp")} value={b.temperature === null ? "—" : fmtUnit("temp", b.temperature)} tone={tempTone(b.temperature)} />
-        <Stat label={t("battery.capacity")} value={b.capacity_mah === null ? "—" : `${Math.round(b.capacity_mah)} mAh`} />
+        <Stat label={t("battery.capacity")} value={b.capacity_mah === null ? "—" : isolate(`${Math.round(b.capacity_mah)} mAh`)} />
       </div>
 
       {!compact && info && (
         <div className="grid grid-cols-4 gap-2" data-info={info.source}>
           <Stat label={t("battery.cycles")} value={info.cycles === null ? "—" : String(info.cycles)} />
-          <Stat label={t("battery.health")} value={info.health === null ? "—" : `${info.health} %`} tone={info.health === null ? "dim" : info.health < 70 ? "bad" : info.health < 80 ? "warn" : "ok"} />
+          <Stat label={t("battery.health")} value={info.health === null ? "—" : isolate(`${info.health} %`)} tone={info.health === null ? "dim" : info.health < 70 ? "bad" : info.health < 80 ? "warn" : "ok"} />
           <Stat label={t("battery.serial")} value={info.serial ?? "—"} title={info.serial ?? undefined} />
           <Stat label={t("battery.made")} value={fmtDate(info.manufacture_date)} />
         </div>

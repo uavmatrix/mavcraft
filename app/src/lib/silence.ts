@@ -10,6 +10,7 @@
 // ends as soon as that vehicle arms.
 import { useEffect, useState } from "react";
 import { useMessagePrefs, type Silence } from "./messageLog";
+import { isolate } from "./bidi";
 
 /** Minutes offered (plus "this flight"). */
 export const SILENCE_MINUTES = [1, 5, 15, 30, 60] as const;
@@ -187,11 +188,11 @@ export function dropFlightSilences(now = Date.now()) {
 /** Time left as "45 s", "4 min", "1 h 5 min". */
 export function leftText(ms: number): string {
   const s = Math.max(0, Math.ceil(ms / 1000));
-  if (s < 60) return `${s} s`;
+  if (s < 60) return isolate(`${s} s`);
   const m = Math.ceil(s / 60);
-  if (m < 60) return `${m} min`;
+  if (m < 60) return isolate(`${m} min`);
   const h = Math.floor(m / 60);
-  return m % 60 ? `${h} h ${m % 60} min` : `${h} h`;
+  return m % 60 ? isolate(`${h} h ${m % 60} min`) : `${h} h`;
 }
 
 /** Running silences, re-rendered every second while there are any (for time left). */

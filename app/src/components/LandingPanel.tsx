@@ -16,6 +16,7 @@ import { currentVehicle, useSurvey, useSurveyPrefs } from "../lib/surveyState";
 import { cameraStops, finalForSlope, landingGeometry, landingKindsFor, landingWarnings, type LandingKind, type LandingPattern } from "../lib/landing";
 import { cancelLanding, changeLandingKind, commitLanding, landingInsertion, startLanding, useLanding, useLandingPrefs } from "../lib/landingState";
 import { Check, Field, Line, NumBox, Stat } from "./SurveyPanel";
+import { isolate } from "../lib/bidi";
 
 const KIND_ICON = { fixedwing: Plane, vtol: ArrowDownToDot } as const;
 
@@ -194,8 +195,8 @@ export function LandingPanel() {
         </div>
 
         <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 rounded-md bg-bg/60 border border-line px-2 py-1.5 num">
-          {fw ? <Stat label={t("landing.stats.slope")} value={`${g.slope.toFixed(1)}°`} warn={warnings.includes("steep") || warnings.includes("shallow")} /> : <Stat label={t("landing.stats.descent")} value={t("landing.stats.vertical")} />}
-          <Stat label={t("landing.stats.course")} value={`${Math.round(p.heading)}°`} />
+          {fw ? <Stat label={t("landing.stats.slope")} value={isolate(`${g.slope.toFixed(1)}°`)} warn={warnings.includes("steep") || warnings.includes("shallow")} /> : <Stat label={t("landing.stats.descent")} value={t("landing.stats.vertical")} />}
+          <Stat label={t("landing.stats.course")} value={isolate(`${Math.round(p.heading)}°`)} />
           <Stat label={t("landing.stats.final")} value={fmtDist(p.final)} warn={warnings.includes("shortVtol")} />
           <Stat label={t("landing.stats.loiterDist")} value={fmtDist(g.loiterDist)} />
         </div>

@@ -67,6 +67,7 @@ import i18n from "../i18n";
 import { fixedUpright, frameIcon, vehicleIconSvg, type FrameIcon } from "./vehicleIcon";
 import { ICON_SCALE, iconPx, type IconSize } from "../lib/iconSize";
 import { vehicleIconSize } from "../lib/fleet";
+import { isolate } from "../lib/bidi";
 
 // A redraw that reaches a canvas renderer after its map was removed must not throw (lib/canvasGuard.ts).
 guardCanvas(L.Canvas.prototype);
@@ -606,7 +607,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       const mine = ++seq;
       timer = window.setTimeout(() => {
         void groundElevation(lat, lng).then((h) => {
-          if (mine === seq && el.lastElementChild) el.lastElementChild.textContent = h === null ? "" : `${h.toFixed(0)} m`;
+          if (mine === seq && el.lastElementChild) el.lastElementChild.textContent = h === null ? "" : isolate(`${h.toFixed(0)} m`);
         });
       }, 120);
     };

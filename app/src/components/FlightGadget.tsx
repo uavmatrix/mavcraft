@@ -28,6 +28,7 @@ import { Item, MenuBox, MoveItems, Sep, type MoveTo } from "./GadgetMenu";
 import { TitleFields, TitleInRow, TitleRoom } from "./GroupTitle";
 import { SlideToConfirm } from "./SlideToConfirm";
 import { ButtonSizeFields } from "./ButtonSizeFields";
+import { arrow } from "../lib/bidi";
 
 const ITEM = new Map(FLIGHT_STRIP.map((i) => [i.id, i]));
 /** The built-in a list entry stands for; Pause shows as Continue while a target is paused. */
@@ -492,7 +493,7 @@ export function FlightGadget({
                 b={b}
                 ref={() => {}}
                 label={label}
-                tip={edit ? t("flightBar.editHint") : st.av.ok ? `${label}: ${pressActions(b, st.on).map((a) => describe(t, a, bctx)).join(" → ")}${b.key ? ` (${b.key})` : ""}` : `${label}: ${whyText(st.av)}`}
+                tip={edit ? t("flightBar.editHint") : st.av.ok ? `${label}: ${pressActions(b, st.on).map((a) => describe(t, a, bctx)).join(` ${arrow()} `)}${b.key ? ` (${b.key})` : ""}` : `${label}: ${whyText(st.av)}`}
                 ok={edit || st.av.ok || step >= 0}
                 remap={!edit && remap}
                 active={!edit && st.lit}

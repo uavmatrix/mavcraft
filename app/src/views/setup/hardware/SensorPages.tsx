@@ -23,6 +23,7 @@ import { Lead } from "../common";
 import { MetaParam, usePx4MetaLoaded } from "../px4/MetaParam";
 import { QuickPx4 } from "../px4/SensorPages";
 import { fmt, namedOptions, Notice, Stat, StatStrip } from "./common";
+import { arrow, isolate } from "../../../lib/bidi";
 
 // ---------------------------------------------------------------- airspeed
 
@@ -145,7 +146,7 @@ export function RangefinderPage() {
   const cm = px4 || reading.id === n - 1 ? reading.cm : NaN;
   const live = (
     <StatStrip>
-      <Stat label={t("hardware.range.distance")}>{isFinite(cm) ? `${(cm / 100).toFixed(2)} m` : "–"}</Stat>
+      <Stat label={t("hardware.range.distance")}>{isFinite(cm) ? isolate(`${(cm / 100).toFixed(2)} m`) : "–"}</Stat>
     </StatStrip>
   );
   if (px4) return <Px4RangefinderPage live={live} />;
@@ -365,7 +366,7 @@ function FlowAxis({ axis, fit, param }: { axis: string; fit: FlowFit | null; par
             n: fit.n,
           })}
           <div className={fit.r < 0.8 ? "text-warn" : "text-dim"}>
-            {fit.r < 0.8 ? t("hardware.flow.noisy") : next === null ? t("hardware.flow.outOfRange") : `${param}: ${old} → ${next}`}
+            {fit.r < 0.8 ? t("hardware.flow.noisy") : next === null ? t("hardware.flow.outOfRange") : `${param}: ${old} ${arrow()} ${next}`}
           </div>
         </div>
       )}

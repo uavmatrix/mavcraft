@@ -8,6 +8,7 @@ import { core, type SerialPortInfo } from "../lib/core";
 import { applySource, useDeviceError, useFollow, useFollowPrefs } from "../lib/follow";
 import { Row } from "./ParamControls";
 import { NumberInput } from "./RtkSection";
+import { isolate } from "../lib/bidi";
 
 const SOURCES = ["off", "serial", "tcp", "udp", "device"] as const;
 
@@ -100,7 +101,7 @@ export function YourPositionSection() {
           <i className={`w-[7px] h-[7px] rounded-full ${g.fix ? (g.fix.ageMs < 3000 ? "bg-ok" : "bg-warn") : g.state === "error" ? "bg-bad" : "bg-warn animate-pulse"}`} />
           <span className="flex-1 num text-muted truncate">
             {g.fix
-              ? `${g.fix.lat.toFixed(6)}, ${g.fix.lon.toFixed(6)} · ${t(`follow.fix.${g.fix.quality}`)}${g.fix.speed >= 0.7 ? ` · ${g.fix.speed.toFixed(1)} m/s` : ""}`
+              ? `${g.fix.lat.toFixed(6)}, ${g.fix.lon.toFixed(6)} · ${t(`follow.fix.${g.fix.quality}`)}${g.fix.speed >= 0.7 ? ` · ${isolate(`${g.fix.speed.toFixed(1)} m/s`)}` : ""}`
               : g.state === "error"
                 ? `${t(`follow.err.${g.code ?? "internal"}`)}${g.retryS ? ` · ${t("follow.retryIn", { s: g.retryS })}` : ""}`
                 : g.state === "connecting"

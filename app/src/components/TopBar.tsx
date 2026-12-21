@@ -36,6 +36,7 @@ import type { FlightPhase } from "../lib/core";
 import { nextSqueeze, SQUEEZE_MAX } from "../lib/topBarSqueeze";
 import { modeLabelOf } from "../lib/modeLabel";
 import { linkName } from "../lib/linkNames";
+import { arrow, isolate } from "../lib/bidi";
 
 function Chip({
   tone = "ok",
@@ -164,14 +165,14 @@ export function TopBar() {
           <Chip stale={stale} tone={tel.gps_fix >= 3 ? "ok" : "warn"} title={`${t("top.gps")} ${fixNames[tel.gps_fix] ?? tel.gps_fix} · ${tel.gps_sats}${lastKnown}`}>
             {t("top.gps")} <span data-squeeze="3">{fixNames[tel.gps_fix] ?? tel.gps_fix} ·</span> {tel.gps_sats}
           </Chip>
-          <Chip stale={stale} tone={batTone} title={`${tel.battery_voltage.toFixed(1)} V${tel.battery_remaining >= 0 ? ` · ${tel.battery_remaining}%` : ""}${lastKnown}`}>
+          <Chip stale={stale} tone={batTone} title={`${tel.battery_voltage.toFixed(1)} V${tel.battery_remaining >= 0 ? ` · ${isolate(`${tel.battery_remaining}%`)}` : ""}${lastKnown}`}>
             {tel.battery_remaining >= 0 ? (
               <>
-                <span data-squeeze="3">{tel.battery_voltage.toFixed(1)} V · </span>
+                <span data-squeeze="3">{isolate(`${tel.battery_voltage.toFixed(1)} V`)} · </span>
                 {tel.battery_remaining}%
               </>
             ) : (
-              `${tel.battery_voltage.toFixed(1)} V`
+              isolate(`${tel.battery_voltage.toFixed(1)} V`)
             )}
           </Chip>
           {!phone && <SetupChip />}
@@ -247,7 +248,9 @@ export function TopBar() {
         {s.connected ? <Plug size={14} /> : <Unplug size={14} />}
       </button>
       <button hidden={phone} className="btn shrink-0 h-[24px] px-2 text-muted" onClick={() => s.set({ paletteOpen: true })} title={t("palette.title")}>
-        <Command size={12} /> <span className="text-xs">K</span>
+        <span dir="ltr" className="inline-flex items-center gap-1.5">
+          <Command size={12} /> <span className="text-xs">K</span>
+        </span>
       </button>
     </header>
   );
@@ -473,7 +476,7 @@ function JoyChip() {
       >
         <i className={`w-1.5 h-1.5 rounded-full ${lost ? "bg-bad" : warn ? "bg-warn" : "bg-primary-fg animate-pulse"}`} />
         {t("joystick.chip")}
-        {lost ? ` · ${t("joystick.chipStopped")}` : name ? <span className="font-normal max-w-[140px] truncate">→ {name}</span> : null}
+        {lost ? ` · ${t("joystick.chipStopped")}` : name ? <span className="font-normal max-w-[140px] truncate">{arrow()} {name}</span> : null}
         {waiting && <span className="font-normal">· {t("joystick.chipWaitShort")}</span>}
         {ignored && <span className="font-normal">· {t(ignored.nudge ? "joystick.ignored.shortNudge" : "joystick.ignored.short", { mode: modeName })}</span>}
       </button>
@@ -632,7 +635,7 @@ function ModePicker({ mode }: { mode: string }) {
               openDrawer("vehicle");
             }}
           >
-            {t("top.moreActions")} →
+            {t("top.moreActions")} {arrow()}
           </button>
         </div>
       )}

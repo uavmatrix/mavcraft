@@ -4,6 +4,7 @@
 import type { Telemetry } from "./core";
 import type { DrawerId } from "./store";
 import { batteryLevel, type AlertPrefs } from "./alerts";
+import { isolate } from "./bidi";
 
 export type TabLevel = "ok" | "warn" | "error";
 /** One cause: its level, an i18n key under `drawer.state.` and the values it needs. */
@@ -88,9 +89,9 @@ export const failingSensors = (t: SensorBits) => {
 };
 
 export function formatBytes(n: number): string {
-  if (n >= 1024 ** 3) return `${(n / 1024 ** 3).toFixed(1)} GB`;
-  if (n >= 1024 ** 2) return `${Math.round(n / 1024 ** 2)} MB`;
-  return `${Math.max(0, Math.round(n / 1024))} KB`;
+  if (n >= 1024 ** 3) return isolate(`${(n / 1024 ** 3).toFixed(1)} GB`);
+  if (n >= 1024 ** 2) return isolate(`${Math.round(n / 1024 ** 2)} MB`);
+  return isolate(`${Math.max(0, Math.round(n / 1024))} KB`);
 }
 
 const RANK: Record<TabLevel, number> = { ok: 0, warn: 1, error: 2 };
@@ -116,7 +117,7 @@ export function tabStates(i: TabInputs): TabStates {
       add("safety", "warn", i.prearmText ? "prearmMsg" : "prearm", i.prearmText ? { detail: i.prearmText.replace(/^(PreArm|Preflight Fail|Arming denied|Arm)\s*:?\s*/i, "") } : undefined);
     const batt = batteryLevel(t, i.alertPrefs);
     if (batt !== "ok") {
-      const vars = { pct: t.battery_remaining >= 0 ? `${t.battery_remaining}%` : "—", volt: t.battery_voltage.toFixed(1) };
+      const vars = { pct: t.battery_remaining >= 0 ? isolate(`${t.battery_remaining}%`) : "—", volt: t.battery_voltage.toFixed(1) };
       add("alerts", batt === "crit" ? "error" : "warn", batt === "crit" ? "battCrit" : "battLow", vars);
     }
   }

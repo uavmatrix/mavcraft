@@ -26,6 +26,7 @@ import {
   type XpdrControl,
   type XpdrMode,
 } from "../lib/transponder";
+import { arrow, isolate } from "../lib/bidi";
 
 const MODES: XpdrMode[] = ["standby", "on", "alt"];
 
@@ -261,7 +262,7 @@ function Popover({ close }: { close: () => void }) {
           }}
         >
           {t(`transponder.kind.${view?.kind ?? "unknown"}`)}
-          {status && view?.kind === "uavionix_ucp" ? ` · ${status.temp_c}°C` : ""} →
+          {status && view?.kind === "uavionix_ucp" ? ` · ${isolate(`${status.temp_c}°C`)}` : ""} {arrow()}
         </button>
         {inEmergency ? (
           <button className="btn h-6 text-[11px] text-bad border-bad/50 whitespace-nowrap shrink-0" disabled={busy} onClick={() => void endEmergency()}>

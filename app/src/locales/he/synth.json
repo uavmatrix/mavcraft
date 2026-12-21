@@ -29,7 +29,7 @@
   },
   "tilt": "נטייה",
   "servo": "פלט סרוו",
-  "servoNow": "כעת {{pwm}} µs → {{tilt}}°",
+  "servoNow": "כעת {{pwm}} µs ← {{tilt}}°",
   "servoNone": "אין אות",
   "low": "קצה נמוך: PWM ונטייה",
   "high": "קצה גבוה: PWM ונטייה",

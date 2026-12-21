@@ -15,6 +15,7 @@ import { useApp } from "../lib/store";
 import { fmtNum, toDisplay, unitOf, useUnits } from "../lib/units";
 import { DEPTH_STEP, fmtTurns, graphRange, lightsLevel, noLights, pct, press, stepDepth, subModeLabel, subOf, useDive, type DiveSample } from "../lib/sub";
 import { Item, MenuBox, Sep, MoveItems, type MoveTo } from "./GadgetMenu";
+import { isolate } from "../lib/bidi";
 
 export type DiveMenuAt = { x: number; y: number };
 
@@ -172,7 +173,7 @@ function LightsTilt() {
           <Sun size={10} />
           <span data-gl="label">{t("sub.lights")}</span>
           <span className="ms-auto num text-[12px] text-fg normal-case tracking-normal" data-gl="value" title={noOut ?? (level === null ? t("sub.lightsOff") : undefined)}>
-            {dark || level === null ? "—" : `${pct(lights)}%`}
+            {dark || level === null ? "—" : isolate(`${pct(lights)}%`)}
           </span>
         </div>
         <div className="flex items-center gap-2 mt-1">
@@ -191,7 +192,7 @@ function LightsTilt() {
         <div className={head}>
           <Camera size={10} />
           <span data-gl="label">{t("sub.camTilt")}</span>
-          <span className="ms-auto num text-[12px] text-fg normal-case tracking-normal" data-gl="value">{tilt === null && drag === null ? "—" : `${Math.round(shown)}°`}</span>
+          <span className="ms-auto num text-[12px] text-fg normal-case tracking-normal" data-gl="value">{tilt === null && drag === null ? "—" : isolate(`${Math.round(shown)}°`)}</span>
         </div>
         <div className="flex items-center gap-2 mt-1">
           <span className="num text-[10px] text-dim" data-gl="detail">
@@ -302,7 +303,7 @@ function Footer() {
         <span className="text-dim" data-gl="label">
           {t("sub.water")}
         </span>
-        <span className="ms-auto num" data-gl="value">{wTemp === null ? "—" : `${fmtNum("temp", wTemp, 1)} ${unitOf("temp")}`}</span>
+        <span className="ms-auto num" data-gl="value">{wTemp === null ? "—" : fmtUnit("temp", wTemp, 1)}</span>
       </span>
       <span className={cell}>
         <span className="text-dim" data-gl="label">

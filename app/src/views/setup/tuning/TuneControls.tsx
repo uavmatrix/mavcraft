@@ -25,6 +25,7 @@ import {
   type Flag,
   type TuneDef,
 } from "../../../lib/tuning";
+import { isolate } from "../../../lib/bidi";
 
 /** The vehicle's value of `name` and the edit waiting for it, both in stored units. */
 export function useTuneValue(name: string): {
@@ -463,7 +464,7 @@ function ReviewLine({ c }: { c: Change }) {
       >
         {p === undefined || c.def.options || c.def.bits
           ? "–"
-          : `${p > 0 ? "+" : ""}${p.toFixed(Math.abs(p) < 10 ? 1 : 0)}%`}
+          : isolate(`${p > 0 ? "+" : ""}${p.toFixed(Math.abs(p) < 10 ? 1 : 0)}%`)}
       </td>
     </tr>
   );

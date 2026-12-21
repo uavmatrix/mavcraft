@@ -47,6 +47,7 @@ import { definePrefs } from "../../lib/prefs";
 import { useApp } from "../../lib/store";
 import { vehicleName } from "../../lib/fleet";
 import { inTauri } from "../../lib/core";
+import { isolate } from "../../lib/bidi";
 
 type Tab = "flights" | "aircraft" | "people";
 type Period = "all" | "year" | "12m" | "month";
@@ -414,8 +415,8 @@ function FlightRow({ f, view, onEdit }: { f: Flight; view: LogbookView; onEdit: 
       <td className="px-2 max-w-[180px] truncate text-muted" title={f.takeoff ? `${f.takeoff.lat.toFixed(5)}, ${f.takeoff.lon.toFixed(5)}` : undefined}>
         {f.site || (f.takeoff ? `${f.takeoff.lat.toFixed(4)}, ${f.takeoff.lon.toFixed(4)}` : "—")}
       </td>
-      <td className="num text-end px-2">{f.manual ? "—" : `${Math.round(f.maxAltM)} m`}</td>
-      <td className="num text-end px-2">{f.manual ? "—" : f.distanceM >= 1000 ? `${(f.distanceM / 1000).toFixed(1)} km` : `${Math.round(f.distanceM)} m`}</td>
+      <td className="num text-end px-2">{f.manual ? "—" : isolate(`${Math.round(f.maxAltM)} m`)}</td>
+      <td className="num text-end px-2">{f.manual ? "—" : f.distanceM >= 1000 ? isolate(`${(f.distanceM / 1000).toFixed(1)} km`) : isolate(`${Math.round(f.distanceM)} m`)}</td>
       <td className="px-2 max-w-0 w-full">
         <span className="flex items-center gap-1 min-w-0">
           {light && light !== "day" && <Tag tone="dim">{t(`logbook.light.${light}`)}</Tag>}

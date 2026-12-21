@@ -6,6 +6,7 @@ import { run } from "../../../lib/actions";
 import { rescale, zeroOffset } from "../../../lib/hardware";
 import { useApp, useVehicle } from "../../../lib/store";
 import { Row, useParam } from "../../../components/ParamControls";
+import { arrow } from "../../../lib/bidi";
 
 /** A tinted note: `warn` for things to fix, `info` for guidance. */
 export function Notice({ tone = "info", children }: { tone?: "info" | "warn"; children: React.ReactNode }) {
@@ -94,7 +95,7 @@ export function CalibrateRow({
       />
       <span className="text-xs text-dim w-4">{unit}</span>
       <span className="num text-[11px] text-dim w-[92px] truncate" title={preview ? t("hardware.cal.newValue", { name: param, value: preview }) : undefined}>
-        {preview ? `→ ${preview}` : ""}
+        {preview ? `${arrow()} ${preview}` : ""}
       </span>
       <button className="btn h-6" disabled={busy || armed || text.trim() === ""} onClick={() => void apply()}>
         {t("hardware.cal.apply")}

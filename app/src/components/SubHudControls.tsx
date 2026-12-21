@@ -173,7 +173,7 @@ function StatusCard() {
       <div className={row}>
         <Thermometer size={11} className="text-white/60 ms-4" />
         <span>{t("sub.inside")}</span>
-        <span className="ms-auto num">{inside === null ? "—" : `${fmtNum("temp", inside, 0)} ${unitOf("temp")}`}</span>
+        <span className="ms-auto num">{inside === null ? "—" : fmtUnit("temp", inside, 0)}</span>
       </div>
     </div>
   );

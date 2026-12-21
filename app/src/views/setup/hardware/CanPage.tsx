@@ -35,6 +35,7 @@ import {
 } from "../../../lib/dronecan";
 import { ParamNumber, ParamSelect, Row, SectionTitle, useParam } from "../../../components/ParamControls";
 import { Notice } from "./common";
+import { arrow, isolate } from "../../../lib/bidi";
 
 const TONE_BG = {
   ok: "bg-ok",
@@ -162,7 +163,7 @@ function BusLane({ bus, port, nodes }: { bus: number; port: number | undefined; 
         <b className="text-[12px]">{t("dronecan.bus", { n: bus + 1 })}</b>
         <span className="text-dim">
           {t("dronecan.protocolDroneCan")}
-          {port ? ` · ${port >= 1e6 ? `${port / 1e6} Mbit/s` : `${port / 1e3} kbit/s`}` : ""}
+          {port ? ` · ${port >= 1e6 ? isolate(`${port / 1e6} Mbit/s`) : isolate(`${port / 1e3} kbit/s`)}` : ""}
         </span>
         {live ? (
           <>
@@ -257,7 +258,7 @@ function TrafficView() {
                     <td className="px-3 py-0.5 text-dim w-[76px] text-end">{(r.t_ms / 1000).toFixed(3)}</td>
                     <td className="px-2 w-[70px] text-end whitespace-nowrap">
                       {r.source || "–"}
-                      {r.dest !== null && <span className="text-dim"> → {r.dest}</span>}
+                      {r.dest !== null && <span className="text-dim"> {arrow()} {r.dest}</span>}
                     </td>
                     <td className="px-2 w-[44px] text-dim text-end">{r.type_id}</td>
                     <td className="px-2 w-[230px] truncate max-w-[230px]" title={r.name ?? undefined}>
@@ -646,7 +647,7 @@ function PortsPanel() {
     .map((v) => ({ v, label: t(`dronecan.driver.${v}`) }));
   const bitrates = CAN_BITRATES.map((v) => ({
     v,
-    label: v >= 1e6 ? `${v / 1e6} Mbit/s` : `${v / 1e3} kbit/s`,
+    label: v >= 1e6 ? isolate(`${v / 1e6} Mbit/s`) : isolate(`${v / 1e3} kbit/s`),
   }));
   const protocols = CAN_PROTOCOLS.map(([v, label]) => ({ v, label }));
   return (

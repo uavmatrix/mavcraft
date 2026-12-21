@@ -10,6 +10,7 @@ import { setFieldProfile } from "./fields";
 import { definePrefs } from "./prefs";
 import { prefs, type UnitPrefs } from "./units";
 import type { TrailPoint } from "./trailLine";
+import { isolate } from "./bidi";
 
 /** MAV_TYPE values flown as a balloon or rocket. */
 export const MAV_TYPE_AIRSHIP = 7;
@@ -143,7 +144,7 @@ export function startFlightBridge(): () => void {
 export function fmtAltitude(m: number, u: UnitPrefs = prefs()): string {
   if (!isFinite(m)) return "—";
   if (u.alt === "ft") return `${Math.round(m / 0.3048).toLocaleString("en-US")} ft`;
-  return Math.abs(m) >= 10_000 ? `${(m / 1000).toFixed(2)} km` : `${Math.round(m)} m`;
+  return Math.abs(m) >= 10_000 ? isolate(`${(m / 1000).toFixed(2)} km`) : isolate(`${Math.round(m)} m`);
 }
 
 /** "1:02:05" or "4:07". */
