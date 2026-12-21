@@ -51,7 +51,7 @@ import { useEnergy } from "../lib/energyLearn";
 import { vehicleSpeeds } from "../lib/missionStats";
 import { FleetMissionButton, FleetMissionPanel, useFleetMissionAction } from "../components/FleetMissionPanel";
 import { MissionLibraryButton, MissionLibraryPanel, toggleLibrary } from "../components/plan/MissionLibrary";
-import { useLibrary } from "../lib/missionLibrary";
+import { leaveLibraryMission, useLibrary } from "../lib/missionLibrary";
 import { useLogs } from "../lib/logs";
 import { REPLAY_BAR_H } from "../components/ReplayBar";
 import { PLAN_HEADER_H, useAppRoot } from "../lib/planDock";
@@ -252,6 +252,7 @@ export function PlanView() {
     const epoch = usePlanOnVehicle.getState().epoch;
     const m = await run(core.missionDownload(), "plan.downloaded");
     if (m) {
+      leaveLibraryMission(ensureHome(useApp.getState().mission), ensureHome(m));
       s.set({ mission: m, missionDirty: false, selectedWp: null });
       setSel([]);
       if (sysid != null && live.t?.sysid === sysid) readFrom(sysid, m, live.t?.mission_id ?? 0, Date.now(), epoch);
@@ -293,7 +294,7 @@ export function PlanView() {
     const r = await run(core.planOpen());
     if (r) {
       // A file from outside the library: Library › Save names it afresh.
-      if (r.kind === "mission") useLibrary.getState().set({ current: null });
+      if (r.kind === "mission") leaveLibraryMission();
       apply(r);
     }
   };
@@ -307,7 +308,9 @@ export function PlanView() {
     usePendingPlan.setState({ path: null });
     const id = ++planRead.current;
     void run(core.planOpenPath(pendingPlan)).then((r) => {
-      if (r && planRead.current === id) apply(r);
+      if (!r || planRead.current !== id) return;
+      if (r.kind === "mission") leaveLibraryMission();
+      apply(r);
     });
   }, [pendingPlan]);
   const apply = (r: Opened) => {
@@ -561,7 +564,7 @@ export function PlanView() {
               </label>
               <Sep />
               <StatsSummary onOpen={() => !open && s.setSettings({ planOpen: true })} />
-              <button className="btn btn-ghost h-6 w-6 p-0 shrink-0 text-bad ms-1" title={t("plan.clearLocal")} onClick={() => (s.set({ mission: [], missionDirty: true, selectedWp: null }), setSel([]), useLibrary.getState().set({ current: null }))}>
+              <button className="btn btn-ghost h-6 w-6 p-0 shrink-0 text-bad ms-1" title={t("plan.clearLocal")} onClick={() => (s.set({ mission: [], missionDirty: true, selectedWp: null }), setSel([]), leaveLibraryMission())}>
                 <Trash2 size={13} />
               </button>
                 </>

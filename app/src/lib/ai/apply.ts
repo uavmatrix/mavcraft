@@ -7,6 +7,7 @@ import { currentCal } from "../calCancel";
 import { revealSetting } from "../settingsIndex";
 import { useAiTab } from "./settings";
 import { useWizardUi } from "../setupWizard";
+import { leaveLibraryMission } from "../missionLibrary";
 import { useApp } from "../store";
 import { useTools } from "../tools";
 import { useSurvey, useSurveyPrefs } from "../surveyState";
@@ -136,6 +137,7 @@ export function putInPlan(p: Extract<Proposal, { kind: "mission" }>): PutResult 
     useSurveyPrefs.getState().set({ cameraId, camera, useCamera, portrait, frontlap, sidelap, alt, frame, laneSpacing, triggerDist, angle, crosshatch, turnaround, speed, autoSpeed, trigger, triggerInTurns, width, standoff, bottomAlt, topAlt, takeoffReturn });
     useSurvey.getState().set({ shape: d.survey.shape, block: d.survey.block });
   }
+  if (d.replace) leaveLibraryMission();
   s.set({ mission: d.items.map((it) => ({ ...it })), missionDirty: true, selectedWp: null });
   useApplied.setState((a) => ({ done: [...a.done, p] }));
   if (s.view !== "plan" && !currentCal()) s.set({ view: "plan" });
