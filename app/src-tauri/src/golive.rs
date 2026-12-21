@@ -1,0 +1,221 @@
+//! Go live: publish the video with the HUD to YouTube, another RTMP(S)
+//! server or an SRT receiver. Runs beside the HUD output (`hudout.rs`) with
+//! its own encoder and settings, so neither can disturb the other. The
+//! stream key, SRT stream ID and passphrase stay in the OS keychain; the UI
+//! can store them and ask whether they are there, never read them back.
+
+use std::collections::HashMap;
+use std::sync::Mutex;
+
+use mavcraft_video::live::{LiveOptions, LiveStatus};
+use mavcraft_video::out::{Output, OutputOptions};
+use mavcraft_video::{VideoError, VideoEvent};
+use serde::{Deserialize, Serialize};
+use tauri::ipc::Request;
+use tauri::State;
+
+use crate::hudout::{current_config, push_event, Running};
+use crate::rtk::Stored;
+use crate::{io_err, AppState, CmdError, CmdResult};
+
+const SERVICE: &str = "com.uavmatrix.oxide.golive";
+
+/// Secrets kept for this session only, when the OS has no keychain.
+static SESSION: Mutex<Option<HashMap<String, String>>> = Mutex::new(None);
+
+static LIVE: Mutex<Option<Running>> = Mutex::new(None);
+
+fn check(id: &str) -> CmdResult<()> {
+    if ["youtube.key", "rtmp.key", "srt.streamId", "srt.passphrase"].contains(&id) {
+        Ok(())
+    } else {
+        Err(io_err("unknown secret"))
+    }
+}
+
+fn entry(id: &str) -> Option<keyring::Entry> {
+    keyring::Entry::new(SERVICE, id).ok()
+}
+
+fn load(id: &str) -> Option<(String, Stored)> {
+    if let Some(k) = SESSION.lock().unwrap().as_ref().and_then(|m| m.get(id)) {
+        return Some((k.clone(), Stored::Session));
+    }
+    entry(id)
+        .and_then(|e| e.get_password().ok())
+        .map(|k| (k, Stored::Keychain))
+}
+
+/// Save a secret; an empty one deletes it. Says where it went.
+#[tauri::command]
+pub(crate) async fn live_secret_set(id: String, value: String) -> CmdResult<Stored> {
+    check(&id)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut session = SESSION.lock().unwrap();
+        let session = session.get_or_insert_with(HashMap::new);
+        session.remove(&id);
+        let e = entry(&id);
+        let value = value.trim().to_string();
+        if value.is_empty() {
+            if let Some(e) = e {
+                let _ = e.delete_credential();
+            }
+            return Stored::Keychain;
+        }
+        match e.map(|e| e.set_password(&value)) {
+            Some(Ok(())) => Stored::Keychain,
+            other => {
+                if let Some(Err(err)) = other {
+                    log::warn!(
+                        "keychain unavailable, keeping the stream key for this session: {err}"
+                    );
+                }
+                session.insert(id, value);
+                Stored::Session
+            }
+        }
+    })
+    .await
+    .map_err(io_err)
+}
+
+/// Where a secret is kept, `None` when there is none.
+#[tauri::command]
+pub(crate) async fn live_secret_has(id: String) -> CmdResult<Option<Stored>> {
+    check(&id)?;
+    tauri::async_runtime::spawn_blocking(move || load(&id).map(|(_, s)| s))
+        .await
+        .map_err(io_err)
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) enum Service {
+    Youtube,
+    Rtmp,
+    Srt,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct StartOptions {
+    service: Service,
+    url: String,
+    #[serde(default)]
+    latency_ms: u32,
+    /// "Video only": the URL of the running stream to send on.
+    tap: Option<String>,
+}
+
+/// Start publishing. Replaces a running stream.
+#[tauri::command]
+pub(crate) async fn live_start(state: State<'_, AppState>, opts: StartOptions) -> CmdResult<()> {
+    stop();
+    let service = opts.service;
+    let secrets = tauri::async_runtime::spawn_blocking(move || {
+        let get = |id| load(id).map(|(k, _)| k).unwrap_or_default();
+        match service {
+            Service::Youtube => (get("youtube.key"), String::new(), String::new()),
+            Service::Rtmp => (get("rtmp.key"), String::new(), String::new()),
+            Service::Srt => (String::new(), get("srt.streamId"), get("srt.passphrase")),
+        }
+    })
+    .await
+    .map_err(io_err)?;
+    let live = LiveOptions {
+        url: opts.url,
+        key: secrets.0,
+        stream_id: secrets.1,
+        passphrase: secrets.2,
+        latency_ms: opts.latency_ms,
+        ..Default::default()
+    };
+    let out = OutputOptions {
+        live: Some(live),
+        ..Default::default()
+    };
+    let mut out = Output::start(&out, None).await.map_err(|e| match e {
+        VideoError::Live(e) => CmdError {
+            code: format!("goLive.{}", e.code),
+            detail: e.detail,
+        },
+        e => io_err(e),
+    })?;
+    let mut slot = LIVE.lock().unwrap();
+    // As in the HUD output: the slot stays locked so no config is missed.
+    if let Some(url) = &opts.tap {
+        let Some(cfg) = current_config(&state, url) else {
+            return Err(CmdError {
+                code: "goLive.noStream".into(),
+                detail: None,
+            });
+        };
+        if let Some((codec, desc, w, h)) = cfg {
+            out.config(&codec, &desc, w, h).map_err(io_err)?;
+        }
+    }
+    *slot = Some(Running::new(out, opts.tap));
+    Ok(())
+}
+
+/// "Video only": go on with another running stream (the main video changed).
+/// False when that stream isn't running (yet).
+#[tauri::command]
+pub(crate) fn live_retap(state: State<'_, AppState>, url: String) -> CmdResult<bool> {
+    let mut slot = LIVE.lock().unwrap();
+    let Some(r) = slot.as_mut().filter(|r| r.is_tap()) else {
+        return Ok(false);
+    };
+    let Some(cfg) = current_config(&state, &url) else {
+        return Ok(false);
+    };
+    r.retap(url);
+    if let Some((codec, desc, w, h)) = cfg {
+        r.out.config(&codec, &desc, w, h).map_err(io_err)?;
+    }
+    Ok(true)
+}
+
+/// One encoded event from the UI, in the video channel's binary form.
+#[tauri::command]
+pub(crate) fn live_push(request: Request<'_>) -> CmdResult<()> {
+    push_event(&LIVE, "goLive", &request)
+}
+
+/// Pass a received stream's event on when "video only" sends `url`.
+pub(crate) fn tap(url: &str, ev: &VideoEvent) {
+    crate::hudout::tap_into(&LIVE, url, ev);
+}
+
+pub(crate) fn stop() {
+    // Dropping the output says goodbye to the server in the background.
+    drop(LIVE.lock().unwrap().take());
+}
+
+#[tauri::command]
+pub(crate) fn live_stop() {
+    stop();
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct Status {
+    frames: u64,
+    width: u32,
+    height: u32,
+    #[serde(flatten)]
+    live: LiveStatus,
+}
+
+/// How the stream is doing, `None` when stopped.
+#[tauri::command]
+pub(crate) fn live_status() -> Option<Status> {
+    let g = LIVE.lock().unwrap();
+    let s = g.as_ref()?.out.stats();
+    Some(Status {
+        frames: s.frames,
+        width: s.width,
+        height: s.height,
+        live: s.live?,
+    })
+}

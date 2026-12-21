@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { SharingChip } from "./ShareDrawer";
+import { LiveChip } from "./GoLive";
 import { changeMode } from "../lib/armFirst";
 import { batteryLevel, useAlerts } from "../lib/alerts";
 import { useTranslation } from "react-i18next";
@@ -226,6 +227,7 @@ export function TopBar() {
           {!(s.connected && s.vehicleSeen) && !s.searching && !phone && <SimButton />}
           {!(s.connected && s.vehicleSeen) && !s.searching && <DemoButton />}
           <SimBadge />
+          <LiveChip />
           <SharingChip />
           {/* data-drawer-tabs: the chip toggles Connections instead of closing it and reopening it. */}
           <span data-drawer-tabs className="contents" hidden={phone}>

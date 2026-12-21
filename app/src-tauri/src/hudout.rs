@@ -14,17 +14,34 @@ use tauri::{AppHandle, Manager, State};
 
 use crate::{io_err, recording_name, AppState, CmdError, CmdResult};
 
-struct Running {
-    out: Output,
+/// One output being sent: this one, or the live stream (`golive.rs`).
+pub(crate) struct Running {
+    pub(crate) out: Output,
     /// For "video only": the stream URL whose frames go out as they are.
     tap: Option<String>,
+}
+
+impl Running {
+    pub(crate) fn new(out: Output, tap: Option<String>) -> Self {
+        Self { out, tap }
+    }
+    pub(crate) fn is_tap(&self) -> bool {
+        self.tap.is_some()
+    }
+    pub(crate) fn retap(&mut self, url: String) {
+        self.tap = Some(url);
+    }
 }
 
 static OUT: Mutex<Option<Running>> = Mutex::new(None);
 
 /// Pass a received stream's event on when "video only" output taps `url`.
 pub(crate) fn tap(url: &str, ev: &VideoEvent) {
-    let mut g = OUT.lock().unwrap();
+    tap_into(&OUT, url, ev);
+}
+
+pub(crate) fn tap_into(slot: &Mutex<Option<Running>>, url: &str, ev: &VideoEvent) {
+    let mut g = slot.lock().unwrap();
     let Some(r) = g.as_mut() else { return };
     if r.tap.as_deref() != Some(url) {
         return;
@@ -32,6 +49,17 @@ pub(crate) fn tap(url: &str, ev: &VideoEvent) {
     if let Err(e) = r.out.event(ev) {
         log::warn!("hud output: {e}");
     }
+}
+
+type StreamConfig = (String, Vec<u8>, u32, u32);
+
+/// The config stream `url` runs with: `None` when no such stream runs, and
+/// `Some(None)` while its first config is still to come.
+pub(crate) fn current_config(state: &AppState, url: &str) -> Option<Option<StreamConfig>> {
+    let streams = state.video.lock().unwrap();
+    let mut running = streams.values().filter(|s| s.url == url).peekable();
+    running.peek()?;
+    Some(running.find_map(|s| s.ctl.lock().unwrap().config.clone()))
 }
 
 #[derive(Debug, Deserialize)]
@@ -101,15 +129,12 @@ pub(crate) async fn hud_out_start(
     // slot stays locked from here until the output is in it, so a config the
     // stream sends meanwhile waits in `tap` and reaches the output after this.
     if let Some(url) = &opts.tap {
-        let streams = state.video.lock().unwrap();
-        let mut running = streams.values().filter(|s| &s.url == url).peekable();
-        if running.peek().is_none() {
+        let Some(cfg) = current_config(&state, url) else {
             return Err(CmdError {
                 code: "hudOut.noStream".into(),
                 detail: Some(url.clone()),
             });
-        }
-        let cfg = running.find_map(|s| s.ctl.lock().unwrap().config.clone());
+        };
         if let Some((codec, desc, w, h)) = cfg {
             out.config(&codec, &desc, w, h).map_err(io_err)?;
         }
@@ -121,7 +146,7 @@ pub(crate) async fn hud_out_start(
         opts.record,
         opts.tap
     );
-    *slot = Some(Running { out, tap: opts.tap });
+    *slot = Some(Running::new(out, opts.tap));
     Ok(first)
 }
 
@@ -138,13 +163,21 @@ struct WireConfig {
 /// timestamp in µs, AVC length-prefixed data).
 #[tauri::command]
 pub(crate) fn hud_out_push(request: Request<'_>) -> CmdResult<()> {
+    push_event(&OUT, "hudOut", &request)
+}
+
+pub(crate) fn push_event(
+    slot: &Mutex<Option<Running>>,
+    what: &str,
+    request: &Request<'_>,
+) -> CmdResult<()> {
     let InvokeBody::Raw(b) = request.body() else {
         return Err(io_err("expected a binary body"));
     };
-    let mut g = OUT.lock().unwrap();
+    let mut g = slot.lock().unwrap();
     let Some(r) = g.as_mut() else {
         return Err(CmdError {
-            code: "hudOut.notRunning".into(),
+            code: format!("{what}.notRunning"),
             detail: None,
         });
     };
@@ -163,7 +196,7 @@ pub(crate) fn hud_out_push(request: Request<'_>) -> CmdResult<()> {
         _ => return Err(io_err("bad HUD output message")),
     };
     res.map_err(|e| CmdError {
-        code: "hudOut.failed".into(),
+        code: format!("{what}.failed"),
         detail: Some(e.to_string()),
     })
 }

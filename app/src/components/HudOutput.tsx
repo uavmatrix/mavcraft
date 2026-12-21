@@ -9,7 +9,7 @@ import { HUD_OUT_FPS, HUD_OUT_SIZES, rtspUrls, startHudOutput, stopHudOutput, us
 
 const CONTENTS: HudOutContent[] = ["videoHud", "hud", "video"];
 
-function Seg<T extends string | number | boolean>({ value, options, set, label, disabled }: { value: T; options: readonly T[]; set: (v: T) => void; label: (v: T) => string; disabled?: boolean }) {
+export function Seg<T extends string | number | boolean>({ value, options, set, label, disabled }: { value: T; options: readonly T[]; set: (v: T) => void; label: (v: T) => string; disabled?: boolean }) {
   return (
     <div className="seg">
       {options.map((o) => (
@@ -181,7 +181,7 @@ export function HudOutBadge() {
   const mmss = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
   return (
     <div
-      className="absolute start-1/2 -translate-x-1/2 bottom-8 flex items-center gap-1.5 rounded-sm bg-black/55 px-1.5 py-0.5 text-[10.5px] num font-semibold text-white pointer-events-none"
+      className="flex items-center gap-1.5 rounded-sm bg-black/55 px-1.5 py-0.5 text-[10.5px] num font-semibold text-white pointer-events-none"
       title={t("hudOut.badgeTitle", { count: clients })}
     >
       <span className="h-2 w-2 rounded-full bg-primary animate-pulse" />

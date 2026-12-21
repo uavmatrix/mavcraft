@@ -196,10 +196,14 @@ export function sourceSize(el: Picture): [number, number] {
   return [el.width, el.height];
 }
 
-/** The source's element when it has a picture to draw. */
+/** The source's element when it has a picture to draw. Off the Fly page the
+ * main stream can be running off screen (components/ShareVideoKeeper.tsx). */
 export function picture(): Picture | null {
-  return drawable(source?.get() ?? null);
+  return drawable(source?.get() ?? null) ?? (source ? null : pictureOf(useApp.getState().settings.videoUrl));
 }
+
+/** The stream URL of the main video view, if there is one. */
+export const mainSourceUrl = (): string | null => source?.url ?? null;
 
 function drawable(el: Picture | null): Picture | null {
   if (!el) return null;
@@ -211,12 +215,9 @@ function drawable(el: Picture | null): Picture | null {
 
 // ---------------------------------------------------------------- engine
 
-const push = (b: Uint8Array) => invoke("hud_out_push", b);
-
-
-export async function pickEncoder(w: number, h: number, fps: number, kbps: number): Promise<{ config: VideoEncoderConfig; hardware: boolean } | null> {
+export async function pickEncoder(w: number, h: number, fps: number, kbps: number, software = false): Promise<{ config: VideoEncoderConfig; hardware: boolean } | null> {
   if (typeof VideoEncoder === "undefined") return null;
-  for (const hw of ["prefer-hardware", "no-preference"] as const) {
+  for (const hw of software ? (["prefer-software", "no-preference"] as const) : (["prefer-hardware", "no-preference"] as const)) {
     for (const codec of encoderCodecs(w, h)) {
       const config: VideoEncoderConfig = {
         codec,
@@ -269,7 +270,12 @@ export async function startHudOutput() {
       if (!enc) return fail(i18n.t("hudOut.noEncoder"));
       encoder = enc.hardware ? "hardware" : "software";
       await invoke("hud_out_start", { opts: startOptions(p, null, recordFormat, maxMb) });
-      stopEnc = runEncoder(enc.config, p);
+      stopEnc = runEncoder(enc.config, p, {
+        push: (b) => invoke("hud_out_push", b),
+        failed: stopWithError,
+        skipped: () => skippedLastSecond++,
+        noVideo: (noVideo) => useHudOut.getState().noVideo !== noVideo && useHudOut.setState({ noVideo }),
+      });
     } else {
       await invoke("hud_out_start", { opts: startOptions(p, tap, recordFormat, maxMb) });
     }
@@ -361,8 +367,24 @@ export function drawDemoTag(c: CanvasRenderingContext2D, w: number, h: number, t
   c.restore();
 }
 
+/** Where the composited stream goes and who hears about it. */
+export interface EncoderIo {
+  /** Hand one message in the binary wire form to the core. */
+  push: (b: Uint8Array) => Promise<unknown>;
+  /** The encoder or the core gave up; called once. */
+  failed: (msg: string) => void;
+  /** A frame was skipped because the encoder or the core is behind. */
+  skipped: () => void;
+  /** Called for every frame: whether the picture is missing. */
+  noVideo: (none: boolean) => void;
+}
+
+/** Longest time between keyframes. YouTube wants at most 4 s; a frame count
+ * alone stretches when the computer can't keep the frame rate. */
+const KEY_MS = 2000;
+
 /** Composite and encode at the set rate. Returns a stop function. */
-function runEncoder(config: VideoEncoderConfig, p: HudOutPrefs): () => void {
+export function runEncoder(config: VideoEncoderConfig, p: Pick<HudOutPrefs, "content" | "fps" | "hudMode">, io: EncoderIo): () => void {
   const w = config.width;
   const h = config.height;
   const canvas = document.createElement("canvas");
@@ -380,11 +402,12 @@ function runEncoder(config: VideoEncoderConfig, p: HudOutPrefs): () => void {
   let configSent = "";
   const send = (b: Uint8Array) => {
     inFlight++;
-    void push(b)
+    void io
+      .push(b)
       .catch((e: { detail?: string; code?: string } | string) => {
         if (closed) return;
         closed = true;
-        stopWithError(typeof e === "string" ? e : (e?.detail ?? e?.code ?? String(e)));
+        io.failed(typeof e === "string" ? e : (e?.detail ?? e?.code ?? String(e)));
       })
       .finally(() => inFlight--);
   };
@@ -409,16 +432,15 @@ function runEncoder(config: VideoEncoderConfig, p: HudOutPrefs): () => void {
     error: (e) => {
       if (closed) return;
       closed = true;
-      stopWithError(e.message);
+      io.failed(e.message);
     },
   });
   encoder.configure(config);
-  const gop = Math.max(1, Math.round(p.fps * 2));
-  let n = 0;
+  let keyAt = -Infinity;
   const tick = () => {
     if (closed || encoder.state !== "configured") return;
     if (encoder.encodeQueueSize > 2 || inFlight > 6) {
-      skippedLastSecond++;
+      io.skipped();
       return;
     }
     const now = performance.now();
@@ -437,7 +459,7 @@ function runEncoder(config: VideoEncoderConfig, p: HudOutPrefs): () => void {
       ctx.drawImage(video, r.x, r.y, r.w, r.h);
     }
     const noVideo = p.content === "videoHud" && !video;
-    if (useHudOut.getState().noVideo !== noVideo) useHudOut.setState({ noVideo });
+    io.noVideo(noVideo);
     // Without video (HUD only, or the stream is down) the HUD gets its sky and ground.
     paint(ctx, w, h, now, p.hudMode, !!video, labels, { clear: false });
     // A simulated vehicle is never sent out as a real one.
@@ -445,16 +467,17 @@ function runEncoder(config: VideoEncoderConfig, p: HudOutPrefs): () => void {
     try {
       const frame = new VideoFrame(canvas, { timestamp: Math.round(now * 1000) });
       try {
-        encoder.encode(frame, { keyFrame: n % gop === 0 });
+        // Half a frame of slack, so the timer's jitter doesn't push it a frame later.
+        const keyFrame = now - keyAt >= KEY_MS - 500 / p.fps;
+        if (keyFrame) keyAt = now;
+        encoder.encode(frame, { keyFrame });
       } finally {
         frame.close();
       }
     } catch (e) {
       closed = true;
-      stopWithError(e instanceof Error ? e.message : String(e));
-      return;
+      io.failed(e instanceof Error ? e.message : String(e));
     }
-    n++;
   };
   const stopClock = workerClock(Math.round(1000 / p.fps), tick);
   return () => {

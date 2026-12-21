@@ -36,6 +36,7 @@ mod dronecan;
 mod fleet;
 mod flight;
 mod follow;
+mod golive;
 mod hudout;
 mod joystick;
 mod link_doctor;
@@ -2079,6 +2080,7 @@ fn video_start(
             while let Some(ev) = rx.recv().await {
                 record_event(&task_ctl, &ev, &channel);
                 hudout::tap(&url, &ev);
+                golive::tap(&url, &ev);
                 let bytes = ev.to_wire();
                 if channel.send(InvokeResponseBody::Raw(bytes)).is_err() {
                     return;
@@ -2359,6 +2361,7 @@ pub(crate) fn page_gone<R: tauri::Runtime>(app: &tauri::AppHandle<R>, label: &st
         log::info!("window {label}: stopped its {n} video stream(s), its page ended");
     }
     if label == "main" {
+        golive::stop();
         hudout::hud_out_stop();
     }
 }
@@ -2689,6 +2692,7 @@ pub fn run() {
                     let _ = stop_streams(&state, |w| main || w == window.label());
                     // The HUD output is encoded in the main window: finish its file too.
                     if main {
+                        golive::stop();
                         hudout::hud_out_stop();
                     }
                 }
@@ -2812,6 +2816,13 @@ pub fn run() {
             video_record,
             video_source,
             video_audio,
+            golive::live_secret_set,
+            golive::live_secret_has,
+            golive::live_start,
+            golive::live_retap,
+            golive::live_push,
+            golive::live_stop,
+            golive::live_status,
             hudout::hud_out_start,
             hudout::hud_out_push,
             hudout::hud_out_stop,
