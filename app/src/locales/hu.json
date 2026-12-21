@@ -2197,7 +2197,7 @@
         "frame": "Keret",
         "type": "Keverő típusa",
         "platform": "Platform",
-        "reversed": "A motorok fordítva forognak (légcsavar nélkül)",
+        "reversed": "A motorok fordítva forognak (props out)",
         "reversedHint": "Megmondja a keverőnek, melyik irányba forognak a motorok. Nem változtatja meg a motorokat: az ESC-kben állítsa be az irányt, hogy egyezzen.",
         "flaps": "Szárnyfelhajtók",
         "flapsHint": "Lehetővé teszi a FLAPERON mód kiválasztását",

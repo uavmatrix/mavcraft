@@ -2197,7 +2197,7 @@
         "frame": "Ramme",
         "type": "Mikstype",
         "platform": "Plattform",
-        "reversed": "Motorer snurrer omvendt (propeller ut)",
+        "reversed": "Motorene snurrer omvendt (props out)",
         "reversedHint": "Forteller mikseren hvilken vei motorene snurrer. Den endrer ikke motorene: sett retningen i regulatorene (ESC) tilsvarende.",
         "flaps": "Klaffer",
         "flapsHint": "Lar FLAPERON-modusen velges",

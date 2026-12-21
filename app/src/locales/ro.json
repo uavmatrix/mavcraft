@@ -2228,7 +2228,7 @@
         "frame": "Cadru",
         "type": "Tip mixer",
         "platform": "Platformă",
-        "reversed": "Motoare care se învârt invers (elice montate)",
+        "reversed": "Motoarele se rotesc invers (props out)",
         "reversedHint": "Îi spune mixerului în ce sens se învârt motoarele. Nu schimbă motoarele: setați sensul în ESC-uri ca să se potrivească.",
         "flaps": "Flapsuri",
         "flapsHint": "Permite alegerea modului FLAPERON",
