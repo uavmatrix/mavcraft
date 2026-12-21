@@ -18,7 +18,7 @@ import { PlanSyncChip } from "../components/plan/PlanSyncChip";
 import { flyPlanInSim } from "../lib/sitl";
 import { fmtDistance } from "../lib/geo";
 import { fmtNum, fromDisplay, toDisplay, unitOf, useUnits, type Dim } from "../lib/units";
-import { CMD, fmtDuration, ignoresAltitude, legs, missingPosition, missingTakeoff, movedTo, moveRows, newWaypoint, newWaypointAlt, px4MissionNeeds, surfaceAlt, renumber, usesAlt, waypointAfter, withCommand, withTakeoff } from "../lib/mission";
+import { bulkValues, CMD, fmtDuration, ignoresAltitude, legs, missingPosition, missingTakeoff, movedTo, moveRows, newWaypoint, newWaypointAlt, px4MissionNeeds, surfaceAlt, renumber, usesAlt, waypointAfter, withCommand, withTakeoff } from "../lib/mission";
 import { insertRow, removeRows } from "../lib/missionEdit";
 import { CATEGORIES, FRAMES, commandDef, commandsFor, defaultFrameFor, framesFor } from "../lib/missionCommands";
 import { useFieldKeys } from "../lib/fieldKeys";
@@ -583,7 +583,7 @@ export function PlanView() {
                   />
                 )}
                 {sel.length > 1 && sel.some((k) => !blockAt(blocks, k)) && (
-                  <BulkBar items={items} sel={sel.filter((k) => !blockAt(blocks, k))} count={sel.length} onApply={(next) => update(next)} onDelete={removeSel} />
+                  <BulkBar key={sel.join()} items={items} sel={sel.filter((k) => !blockAt(blocks, k))} count={sel.length} onApply={(next) => update(next)} onDelete={removeSel} />
                 )}
                 <div className="flex-1 overflow-auto min-h-0">
                   <div ref={listRef} className="min-w-[1100px] relative">
@@ -926,16 +926,18 @@ export function NumInput({
   );
 }
 
-function CommandSelect({ value, onChange, className = "", locked = false }: { value: number; onChange: (c: number) => void; className?: string; locked?: boolean }) {
+/** `value` null: several rows with different commands; picking any one sets them all. */
+function CommandSelect({ value, onChange, className = "", locked = false }: { value: number | null; onChange: (c: number) => void; className?: string; locked?: boolean }) {
   const { t } = useTranslation();
   const firmware = useApp((a) => a.t?.firmware);
   const commands = commandsFor(firmware);
-  const known = !!commandDef(value, firmware);
+  const known = value === null || !!commandDef(value, firmware);
   // A command this vehicle can't fly (a plan made for another autopilot): named, and marked.
-  const other = commandDef(value);
+  const other = value === null ? undefined : commandDef(value);
   return (
-    <select className={`input h-6 px-1 text-xs ${className} ${known ? "" : "text-warn"}`} value={value} disabled={locked} onChange={(e) => onChange(Number(e.target.value))}>
-      {!known && (
+    <select className={`input h-6 px-1 text-xs ${className} ${known ? "" : "text-warn"}`} value={value ?? ""} disabled={locked} onChange={(e) => e.target.value !== "" && onChange(Number(e.target.value))}>
+      {value === null && <option value="">—</option>}
+      {value !== null && !known && (
         <option value={value}>
           {other && firmware === "inav"
             ? t("plan.cmd.notOnInav", { name: t(`plan.cmdName.${other.name}`, { defaultValue: other.name }) })
@@ -1120,8 +1122,9 @@ function BulkBar({ items, sel, count, onApply, onDelete }: { items: MissionItem[
   const firmware = useApp((a) => a.t?.firmware);
   const { t } = useTranslation();
   const set = new Set(sel);
-  const first = items[sel[0]];
-  const [alt, setAlt] = useState(first?.z ?? 30);
+  // What the selected rows have now: their height starts from the first with one, never from home's.
+  const has = bulkValues(items, sel);
+  const [alt, setAlt] = useState(has.alt ?? 30);
   const apply = (f: (it: MissionItem, i: number) => MissionItem) => onApply(items.map((it, i) => (set.has(i) && i > 0 ? f(it, i) : it)));
   return (
     <div className="flex items-center gap-2 px-3 py-1 border-b border-line bg-primary/10 text-xs shrink-0">
@@ -1142,7 +1145,7 @@ function BulkBar({ items, sel, count, onApply, onDelete }: { items: MissionItem[
         ))}
       </select>
       <span className="text-dim ms-2">{t("plan.command")}</span>
-      <CommandSelect value={first?.command ?? CMD.NAV_WAYPOINT} onChange={(c) => apply((it, i) => withCommand(it, c, prevPos(items, i) ?? planCenter(), firmware))} className="w-44" />
+      <CommandSelect value={has.command} onChange={(c) => apply((it, i) => (it.command === c ? it : withCommand(it, c, prevPos(items, i) ?? planCenter(), firmware)))} className="w-44" />
       <span className="flex-1" />
       <button className="btn h-6 px-2 text-bad" onClick={onDelete}>
         <Trash2 size={12} /> {t("plan.deleteSelected")}
