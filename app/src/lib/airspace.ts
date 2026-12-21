@@ -6,7 +6,7 @@ import { create } from "zustand";
 import { definePrefs } from "./prefs";
 import type { MissionItem } from "./core";
 import { distanceM } from "./geo";
-import { CMD, FRAME_GLOBAL, isNavWithPosition, isRoutePoint } from "./mission";
+import { CMD, FRAME_GLOBAL, isLanding, isNavWithPosition, isRoutePoint, keepsHeight } from "./mission";
 
 export type Category = "prohibited" | "restricted" | "danger" | "controlled" | "other";
 export const CATEGORIES: Category[] = ["prohibited", "restricted", "danger", "controlled", "other"];
@@ -178,13 +178,16 @@ export function missionPath(items: MissionItem[], homeAmsl: number | null, groun
     const hasPos = isRoutePoint(it) && (it.x !== 0 || it.y !== 0);
     const lat = hasPos ? it.x : last.lat;
     const lon = hasPos ? it.y : last.lon;
-    if (!hasPos && cmd !== CMD.NAV_TAKEOFF && cmd !== CMD.NAV_LAND) continue;
+    if (!hasPos && cmd !== CMD.NAV_TAKEOFF && cmd !== 84 /* NAV_VTOL_TAKEOFF */ && !isLanding(it)) continue;
     const g = ground(lat, lon);
     let amsl: number | null;
     let agl: number | null;
-    if (cmd === CMD.NAV_LAND) {
+    if (isLanding(it)) {
       amsl = g;
       agl = 0;
+    } else if (keepsHeight(it)) {
+      amsl = last.amsl;
+      agl = last.amsl !== null && g !== null ? last.amsl - g : last.agl;
     } else if (it.frame === FRAME_GLOBAL || it.frame === FRAME_GLOBAL_INT) {
       amsl = it.z;
       agl = g !== null ? it.z - g : homeA !== null ? it.z - homeA : null;

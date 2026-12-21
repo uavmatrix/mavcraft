@@ -8,7 +8,7 @@
 import { create } from "zustand";
 import type { MissionItem } from "./core";
 import { distanceM } from "./geo";
-import { CMD, isNavWithPosition, isRoutePoint } from "./mission";
+import { CMD, isLanding, isNavWithPosition, isRoutePoint, keepsHeight } from "./mission";
 import { definePrefs } from "./prefs";
 
 export type ProfileFrame = "amsl" | "rel" | "agl";
@@ -38,6 +38,8 @@ export interface Vertex {
   d: number;
   /** The leg into this vertex ends in a landing. */
   land: boolean;
+  /** Flown to at the height of the vertex before (keepsHeight): `z` and `frame` are that one's, and the row's own height changes nothing. */
+  holds?: boolean;
 }
 
 export interface Sample {
@@ -62,7 +64,8 @@ export function routeVertices(items: MissionItem[]): Vertex[] {
     else if ((it.command === CMD.NAV_TAKEOFF || it.command === 84) /* NAV_VTOL_TAKEOFF */ && prev) [lat, lon] = [prev.lat, prev.lon];
     else continue;
     const d = prev ? prev.d + distanceM(prev.lat, prev.lon, lat, lon) : 0;
-    out.push({ seq: i, lat, lon, z: it.z, frame: it.frame, d, land: it.command === CMD.NAV_LAND });
+    if (prev && keepsHeight(it)) out.push({ seq: i, lat, lon, z: prev.z, frame: prev.frame, d, land: false, holds: true });
+    else out.push({ seq: i, lat, lon, z: it.z, frame: it.frame, d, land: isLanding(it) });
   }
   return out;
 }

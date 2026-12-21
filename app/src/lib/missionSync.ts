@@ -3,7 +3,7 @@
 // and the routes are checked against each other over time before anything
 // is sent. Pure functions (tested); the card is FleetMissionPanel.tsx.
 import type { FleetVehicle, MissionItem } from "./core";
-import { CMD, heightAboveHome, isNavWithPosition, renumber, usesAlt } from "./mission";
+import { CMD, heightAboveHome, isNavWithPosition, keepsHeight, renumber, usesAlt } from "./mission";
 import { commandDef } from "./missionCommands";
 import { breachAt, type FenceZone } from "./geofence";
 
@@ -318,7 +318,7 @@ export function track(items: MissionItem[], start: { lat: number; lon: number },
       go(start.lat, start.lon, cur.alt);
       go(start.lat, start.lon, 0);
     } else if (LAND_CMDS.includes(it.command) && !isNavWithPosition(it)) go(cur.lat, cur.lon, 0);
-    else if (isRoutePoint(it)) go(it.x, it.y, LAND_CMDS.includes(it.command) ? 0 : heightAboveHome(it, homeAlt));
+    else if (isRoutePoint(it)) go(it.x, it.y, LAND_CMDS.includes(it.command) ? 0 : keepsHeight(it) ? cur.alt : heightAboveHome(it, homeAlt));
     const h = commandDef(it.command)?.holdS;
     if (h) hold(h([it.param1, it.param2, it.param3, it.param4]));
   }
