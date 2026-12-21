@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aircraftName, aircraftTotals, dueParts, fittedParts, flightTimesOk, fmtDuration, fmtHours, keepDraft, numberWithin, partStatus, pilotTotals, selectFlights, simNotLogged, type LogbookView } from "./logbook";
+import { aircraftName, aircraftTotals, dueParts, fittedParts, flightTimesOk, fmtDuration, fmtHours, keepDraft, partStatus, pilotTotals, selectFlights, simNotLogged, type LogbookView } from "./logbook";
 import { aircraft, book, flight, part } from "./logbook.fixtures";
 
 const H = 3_600_000;
@@ -130,15 +130,5 @@ describe("editors", () => {
     // An emptied date box reads as NaN.
     expect(flightTimesOk({ takeoffMs: 1, landingMs: NaN })).toBe(false);
     expect(flightTimesOk({ takeoffMs: NaN, landingMs: 2 })).toBe(false);
-  });
-
-  it("takes a typed number only when it is complete and within the limits", () => {
-    expect(numberWithin("500", 10)).toBe(500);
-    // On the way to 500 or -120.5: nothing is changed yet.
-    expect(numberWithin("5", 10)).toBeNull();
-    expect(numberWithin("", -180, 180)).toBeNull();
-    expect(numberWithin("-", -180, 180)).toBeNull();
-    expect(numberWithin("-120.5", -180, 180)).toBe(-120.5);
-    expect(numberWithin("181", -180, 180)).toBeNull();
   });
 });

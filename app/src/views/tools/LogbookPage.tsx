@@ -23,7 +23,6 @@ import {
   partStatus,
   pilotTotals,
   nightOf,
-  numberWithin,
   refreshLogbook,
   selectFlights,
   startLogbook,
@@ -802,10 +801,10 @@ function AircraftDetail({ a, view }: { a: Aircraft; view: LogbookView }) {
           <input className="input text-xs w-full" value={draft.registration} onChange={(e) => set({ registration: e.target.value })} />
         </Field>
         <Field label={t("logbook.baseHours")} help={t("logbook.baseHelp")}>
-          <NumBox min={0} step={0.1} className="input num text-xs w-full" value={Math.round((draft.baseAirS / 3600) * 10) / 10} onValue={(v) => set({ baseAirS: v * 3600 })} />
+          <input type="number" min={0} step={0.1} className="input num text-xs w-full" value={Math.round((draft.baseAirS / 3600) * 10) / 10} onChange={(e) => set({ baseAirS: Math.max(0, Number(e.target.value)) * 3600 })} />
         </Field>
         <Field label={t("logbook.baseFlights")}>
-          <NumBox min={0} step={1} className="input num text-xs w-full" value={draft.baseFlights} onValue={(v) => set({ baseFlights: Math.round(v) })} />
+          <input type="number" min={0} step={1} className="input num text-xs w-full" value={draft.baseFlights} onChange={(e) => set({ baseFlights: Math.max(0, Math.round(Number(e.target.value))) })} />
         </Field>
         <Field label={t("logbook.col.fcSerial")} help={t("logbook.fcSerialHelp")}>
           <span className="num text-[11px] text-muted break-all">{a.fcSerial || t("logbook.noFcSerial")}</span>
@@ -1156,13 +1155,13 @@ function PeopleTab({ view }: { view: LogbookView }) {
                     <input className="input h-6 text-xs w-48" value={s.name} onChange={(e) => upd({ name: e.target.value })} />
                   </td>
                   <td className="px-2">
-                    <NumBox min={-90} max={90} step={0.00001} className="input num h-6 text-xs w-28" value={s.lat} onValue={(lat) => upd({ lat })} />
+                    <input type="number" step={0.00001} className="input num h-6 text-xs w-28" value={s.lat} onChange={(e) => upd({ lat: Number(e.target.value) })} />
                   </td>
                   <td className="px-2">
-                    <NumBox min={-180} max={180} step={0.00001} className="input num h-6 text-xs w-28" value={s.lon} onValue={(lon) => upd({ lon })} />
+                    <input type="number" step={0.00001} className="input num h-6 text-xs w-28" value={s.lon} onChange={(e) => upd({ lon: Number(e.target.value) })} />
                   </td>
                   <td className="px-2">
-                    <NumBox min={10} step={10} className="input num h-6 text-xs w-20" value={s.radiusM} onValue={(radiusM) => upd({ radiusM })} /> m
+                    <input type="number" min={10} step={10} className="input num h-6 text-xs w-20" value={s.radiusM} onChange={(e) => upd({ radiusM: Math.max(10, Number(e.target.value)) })} /> m
                   </td>
                   <td className="px-2 num text-end">{d.flights.filter((f) => f.site === s.name && !f.simulated).length}</td>
                   <td className="text-end">
@@ -1242,32 +1241,6 @@ function Field({ label, help, children }: { label: string; help?: string; childr
       {children}
       {help && <span className="text-[10.5px] text-dim leading-snug">{help}</span>}
     </label>
-  );
-}
-
-/**
- * A number box that keeps what is typed: only a number within the limits is
- * passed on, so "5" on the way to "500" isn't turned into the smallest value,
- * and a minus sign or an empty box isn't turned into 0. On leaving the box it
- * shows the value in use.
- */
-function NumBox({ value, onValue, min, max, step, className }: { value: number; onValue: (v: number) => void; min: number; max?: number; step: number; className: string }) {
-  const [text, setText] = useState<string | null>(null);
-  return (
-    <input
-      type="number"
-      min={min}
-      max={max}
-      step={step}
-      className={className}
-      value={text ?? String(value)}
-      onChange={(e) => {
-        setText(e.target.value);
-        const v = numberWithin(e.target.value, min, max);
-        if (v !== null) onValue(v);
-      }}
-      onBlur={() => setText(null)}
-    />
   );
 }
 

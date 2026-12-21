@@ -312,12 +312,6 @@ export function dueParts(d: LogbookData, nowMs: number, only?: string): DueItem[
 export const flightTimesOk = (f: Pick<Flight, "takeoffMs" | "landingMs">): boolean =>
   Number.isFinite(f.takeoffMs) && Number.isFinite(f.landingMs) && f.landingMs > f.takeoffMs;
 
-/** The number typed in a box, or null when it is empty, not a number or outside the limits. */
-export function numberWithin(text: string, min: number, max = Infinity): number | null {
-  const v = Number(text);
-  return text.trim() === "" || !Number.isFinite(v) || v < min || v > max ? null : v;
-}
-
 /** "h:mm" for flight time. */
 export function fmtHours(s: number): string {
   const m = Math.round(Math.max(0, s) / 60);
