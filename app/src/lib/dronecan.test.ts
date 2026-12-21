@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { CanParam, CanState, CanTrafficRow } from "./core";
-import { applyState, canPorts, dronecanBuses, filterTraffic, fmtUptime, fwProgress, healthTone, modeKey, parseValue, sameValue, shortName, showValue, typeLabel } from "./dronecan";
+import type { CanParam, CanValue, CanState, CanTrafficRow } from "./core";
+import { applyState, canPorts, dronecanBuses, filterTraffic, fmtUptime, fwProgress, healthTone, modeKey, parseValue, sameValue, shortName, showValue, typeLabel, writeCanParams } from "./dronecan";
 import { hardwarePageApplies } from "./hardware";
 
 const p = (o: Record<string, number>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { value: v }]));
@@ -97,5 +97,34 @@ describe("traffic", () => {
     const b = applyState({ ...a, paused: true }, { ...s, traffic: [row(6, 1, null)] });
     expect(b.traffic.map((r) => r.seq)).toEqual([5]);
     expect(b.rates[0]).toEqual([100, 100]);
+  });
+});
+
+describe("writing a node's parameters", () => {
+  const int = (v: number): CanValue => ({ type: "int", value: v }) as CanValue;
+  const par = (name: string, v: number) => ({ name, value: int(v), default: int(0), min: int(0), max: int(9) }) as CanParam;
+  const list = [par("A", 1), par("B", 1), par("C", 1)];
+  const edits = ["A", "B", "C"].map((name) => ({ name, value: int(5) }));
+
+  it("keeps the edits that failed and shows what the node stored", async () => {
+    const r = await writeCanParams(list, edits, async (name) => {
+      if (name === "B") throw { code: "timeout" };
+      return par(name, 4);
+    });
+    expect(r.left).toEqual(["B"]);
+    expect(r.list).toEqual([par("A", 4), par("B", 1), par("C", 4)]);
+    expect(r.errors.map((e) => e.name)).toEqual(["B"]);
+  });
+
+  it("stops when another drone became active", async () => {
+    const sent: string[] = [];
+    const r = await writeCanParams(list, edits, async (name) => {
+      sent.push(name);
+      if (name === "B") throw { code: "wrong_vehicle" };
+      return par(name, 5);
+    });
+    expect(sent).toEqual(["A", "B"]);
+    expect(r.left).toEqual(["B", "C"]);
+    expect(r.errors).toHaveLength(1);
   });
 });
