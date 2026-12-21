@@ -318,7 +318,13 @@ export function track(items: MissionItem[], start: { lat: number; lon: number },
       go(start.lat, start.lon, cur.alt);
       go(start.lat, start.lon, 0);
     } else if (LAND_CMDS.includes(it.command) && !isNavWithPosition(it)) go(cur.lat, cur.lon, 0);
-    else if (isRoutePoint(it)) go(it.x, it.y, LAND_CMDS.includes(it.command) ? 0 : keepsHeight(it) ? cur.alt : heightAboveHome(it, homeAlt));
+    else if (keepsHeight(it)) {
+      // Over the spot at the height it has, down with the package, up again.
+      const alt = cur.alt;
+      if (isRoutePoint(it)) go(it.x, it.y, alt);
+      go(cur.lat, cur.lon, 0);
+      go(cur.lat, cur.lon, alt);
+    } else if (isRoutePoint(it)) go(it.x, it.y, LAND_CMDS.includes(it.command) ? 0 : heightAboveHome(it, homeAlt));
     const h = commandDef(it.command)?.holdS;
     if (h) hold(h([it.param1, it.param2, it.param3, it.param4]));
   }

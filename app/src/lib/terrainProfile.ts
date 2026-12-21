@@ -38,7 +38,7 @@ export interface Vertex {
   d: number;
   /** The leg into this vertex ends in a landing. */
   land: boolean;
-  /** Flown to at the height of the vertex before (keepsHeight): `z` and `frame` are that one's, and the row's own height changes nothing. */
+  /** Flown to level, at the sea-level height of the vertex before (keepsHeight): `z` and `frame` are that one's, and the row's own height changes nothing. */
   holds?: boolean;
 }
 
@@ -129,7 +129,16 @@ export function buildProfile(
     if (TERRAIN_FRAMES.has(v.frame)) return g === null ? null : g + v.z;
     return homeGround === null ? null : homeGround + v.z;
   };
-  const vx = vertices.map((v, k) => ({ ...v, amsl: amslAt(v, vertexGround[k]) }));
+  const vx: Profile["vertices"] = [];
+  for (const [k, v] of vertices.entries()) vx.push({ ...v, amsl: v.holds && k > 0 ? vx[k - 1].amsl : amslAt(v, vertexGround[k]) });
+  // Height above the ground a terrain-following leg starts from.
+  const aglAt = (k: number): number | null => {
+    const v = vx[k];
+    if (v.seq === 0) return 0;
+    if (!v.holds) return v.z;
+    const g = vertexGround[k];
+    return v.amsl === null || g === null ? null : v.amsl - g;
+  };
   const planned = samples.map((s, i) => {
     if (s.to === 0) return vx[0]?.amsl ?? null;
     const a = vx[s.to - 1];
@@ -137,10 +146,10 @@ export function buildProfile(
     const len = b.d - a.d;
     const f = len > 0 ? (s.d - a.d) / len : 1;
     // Terrain-following leg: keep the height above ground, blended between the ends.
-    if (TERRAIN_FRAMES.has(b.frame) && (TERRAIN_FRAMES.has(a.frame) || a.seq === 0)) {
+    if (!b.holds && TERRAIN_FRAMES.has(b.frame) && (TERRAIN_FRAMES.has(a.frame) || a.seq === 0)) {
       const g = ground[i];
-      const za = a.seq === 0 ? 0 : a.z;
-      return g === null ? null : g + za + (b.z - za) * f;
+      const za = aglAt(s.to - 1);
+      return g === null || za === null ? null : g + za + (b.z - za) * f;
     }
     if (a.amsl === null || b.amsl === null) return null;
     return a.amsl + (b.amsl - a.amsl) * f;

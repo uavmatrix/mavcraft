@@ -64,6 +64,22 @@ describe("clearance", () => {
     expect(legClearance(p, null, 30, (s) => items[s].z)).toEqual([]);
   });
 
+  it("flies level to a package drop after a terrain-following waypoint", async () => {
+    // Ground climbing 10 m per 0.001 degrees east of 10.0.
+    const slope = async (_lat: number, lon: number) => 100 + Math.max(0, lon - 10) * 10_000;
+    const items = [home, takeoff, wp(10.002, 50, 10), it_(94, 3, 60, 10.004, 0), wp(10.006, 50, 10)];
+    const p = (await computeProfile(items, 20, slope))!;
+    expect(p.vertices.map((v) => Math.round(v.amsl!))).toEqual([100, 130, 170, 170, 210]);
+    const into = p.planned.filter((_, i) => p.samples[i].to === 3);
+    expect(into.length).toBeGreaterThan(2);
+    for (const h of into) expect(h).toBeCloseTo(170);
+    // On from the drop, 30 m above the ground there, back up to 50 m.
+    const on = p.planned.filter((_, i) => p.samples[i].to === 4);
+    expect(on[0]!).toBeGreaterThan(170);
+    expect(on[0]!).toBeLessThan(180);
+    expect(on[on.length - 1]).toBeCloseTo(210);
+  });
+
   it("raises the waypoint before a package drop, never the drop itself", async () => {
     const items = [home, takeoff, wp(10.002, 60), it_(94, 3, 60, 10.004, 0), wp(10.006, 90)];
     const p = (await computeProfile(items, 30, ridge))!;
