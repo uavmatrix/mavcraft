@@ -85,6 +85,16 @@ describe("built-in simulator identity", () => {
     expect(vehicleName(1)).toBe("DF3");
   });
 
+  it("takes its usual id back after a restart, named or not", () => {
+    // simLinks is empty in a new run: the address alone says whose name it was.
+    useApp.getState().setSettings({
+      paired: [],
+      videoVehicle: {},
+      vehicleMeta: { "1@tcpout:127.0.0.1:5760": { name: "Test plane" }, "2@udpin:127.0.0.1:14599": { color: "#fff" }, "3@replay:/logs/a.tlog": { name: "Old" }, "4@udpin:0.0.0.0:14550": { name: "Quad" } },
+    });
+    expect(realVehicleIds()).toEqual([4]);
+  });
+
   it("never gives a real drone's video to a simulator", () => {
     useFleet.setState({ vehicles: [{ ...vehicle(5, "tcpout:127.0.0.1:5760"), sim: true }] });
     expect(videoOwner("udp://0.0.0.0:5600")).toBeNull();
