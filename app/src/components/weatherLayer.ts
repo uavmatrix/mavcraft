@@ -4,6 +4,7 @@
 // under the airspace and never take clicks. The radar keeps one tile layer per
 // frame and shows one at a time, so looping costs no reloads.
 import L from "leaflet";
+import { watchDensity } from "../lib/canvasSize";
 import { DENSITY, RADAR_MAX_ZOOM, fromUv, hourIndex, sampleWind, useWeatherPrefs, windColor, type RadarFrame, type WindGrid } from "../lib/weather";
 import { loadWind, useRadar, useRadarFeed, useWind, windLevel } from "../lib/weatherData";
 import { fmtWindSpeed } from "../lib/wind";
@@ -328,6 +329,7 @@ export function weatherLayer(map: L.Map) {
   };
   const onVisible = () => !document.hidden && redrawWind();
 
+  const stopDensity = watchDensity(redrawWind);
   map.on("movestart zoomstart", onMoveStart);
   map.on("moveend zoomend resize", onMoveEnd);
   document.addEventListener("visibilitychange", onVisible);
@@ -365,6 +367,7 @@ export function weatherLayer(map: L.Map) {
     clearTimeout(fetchTimer);
     clearInterval(levelTimer);
     clearInterval(refreshTimer);
+    stopDensity();
     map.off("movestart zoomstart", onMoveStart);
     map.off("moveend zoomend resize", onMoveEnd);
     document.removeEventListener("visibilitychange", onVisible);
