@@ -1,15 +1,95 @@
 //! Link configuration and opening of MAVLink transports.
 
+use std::sync::atomic::{AtomicU8, Ordering};
 use std::time::Duration;
 
 use mavlink::dialects::ardupilotmega::MavMessage;
-use mavlink::{Connectable, SerialConfig, TcpConfig, TcpMode, UdpConfig, UdpMode};
+use mavlink::error::{MessageReadError, MessageWriteError};
+use mavlink::{
+    Connectable, MAVLinkMessageRaw, MAVLinkV2MessageRaw, MavConnection, MavHeader, SerialConfig,
+    SigningConfig, SigningData, TcpConfig, TcpMode, UdpConfig, UdpMode,
+};
 use serde::{Deserialize, Serialize};
 
 use crate::Error;
 
-/// The concrete connection type for the ArduPilot dialect (a superset of common).
-pub type Connection = mavlink::Connection<MavMessage>;
+/// Accepted unsigned with signing on: telemetry radios report their signal
+/// themselves and have no key. ArduPilot takes it unsigned too.
+pub(crate) const RADIO_STATUS_ID: u32 = 109;
+
+/// An open link in the ArduPilot dialect (a superset of common), with the
+/// signing settings in force when it opened.
+///
+/// Signatures are checked here, not by the mavlink crate: that skips refused
+/// frames inside one read call, so while a vehicle with another key keeps
+/// sending, its read never returns, a closed link's reader never ends and
+/// the serial port stays taken.
+pub struct Connection {
+    mav: mavlink::Connection<MavMessage>,
+    signing: Option<Signing>,
+}
+
+struct Signing {
+    data: SigningData,
+    allow_unsigned: bool,
+    sequence: AtomicU8,
+}
+
+impl Connection {
+    fn new(mav: mavlink::Connection<MavMessage>, signing: Option<(SigningConfig, bool)>) -> Self {
+        Self {
+            mav,
+            signing: signing.map(|(config, allow_unsigned)| Signing {
+                data: SigningData::from_config(config),
+                allow_unsigned,
+                sequence: AtomicU8::new(0),
+            }),
+        }
+    }
+
+    /// The next frame. A frame that signing refuses is an `Interrupted`
+    /// error, so the caller gets to look at its stop flag.
+    pub fn recv_raw(&self) -> Result<MAVLinkMessageRaw, MessageReadError> {
+        let raw = self.mav.recv_raw()?;
+        let ok = match &self.signing {
+            None => true,
+            Some(s) => {
+                let signed = match &raw {
+                    MAVLinkMessageRaw::V2(m) => is_signed(m).then_some(m),
+                    MAVLinkMessageRaw::V1(_) => None,
+                };
+                match signed {
+                    Some(m) => s.data.verify_signature(m),
+                    None => s.allow_unsigned || raw.message_id() == RADIO_STATUS_ID,
+                }
+            }
+        };
+        if ok {
+            Ok(raw)
+        } else {
+            Err(MessageReadError::Io(std::io::ErrorKind::Interrupted.into()))
+        }
+    }
+
+    /// Send a message, signed when signing is on. Returns the bytes written.
+    pub fn send(&self, header: &MavHeader, msg: &MavMessage) -> Result<usize, MessageWriteError> {
+        let Some(s) = &self.signing else {
+            return self.mav.send(header, msg);
+        };
+        let mut raw = MAVLinkV2MessageRaw::new();
+        let header = MavHeader {
+            sequence: s.sequence.fetch_add(1, Ordering::Relaxed),
+            ..*header
+        };
+        raw.serialize_message_for_signing(header, msg);
+        s.data.sign_message(&mut raw);
+        self.mav.send_raw(&MAVLinkMessageRaw::V2(raw))
+    }
+}
+
+fn is_signed(m: &MAVLinkV2MessageRaw) -> bool {
+    m.incompatibility_flags() & 1 != 0
+}
 
 /// How to reach a vehicle.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -205,11 +285,11 @@ impl LinkConfig {
                     .read_timeout(Duration::from_millis(200))
                     .connect::<MavMessage>()
                     .map_err(err)?;
-                let wake = match crate::signing::config() {
-                    Some(c) => Wake::UdpIn(*port, c),
-                    None => Wake::Nothing,
-                };
-                Ok((signed(conn), Some(LinkGuard::UdpHub(hub)), Waker(wake)))
+                Ok((
+                    signed(conn),
+                    Some(LinkGuard::UdpHub(hub)),
+                    Waker(Wake::Nothing),
+                ))
             }
             _ => Ok((self.open()?, None, Waker(Wake::Nothing))),
         }
@@ -249,27 +329,21 @@ impl LinkConfig {
 }
 
 /// The connection with the signing settings in force now.
-fn signed(mut conn: Connection) -> Connection {
-    use mavlink::MavConnection;
-    conn.setup_signing(crate::signing::config());
-    conn
+fn signed(conn: mavlink::Connection<MavMessage>) -> Connection {
+    let config = crate::signing::config();
+    Connection::new(conn, config.map(|c| (c, crate::signing::allows_unsigned())))
 }
 
 /// Gets a link's reader back to its stop flag when the link closes.
 ///
-/// The reader normally returns every read timeout. But with signing on,
-/// mavlink-core skips frames that fail the signature check inside one read
-/// call: while a vehicle keeps sending with another key, the read never
-/// returns and closing the link would wait forever.
+/// Most readers return every read timeout; a TCP one is woken by shutting
+/// its socket.
 pub struct Waker(Wake);
 
 enum Wake {
     Nothing,
     /// Shut the socket: the read fails at once.
     Tcp(std::net::TcpStream),
-    /// Send ourselves one frame signed with our own key, the one frame the
-    /// reader accepts.
-    UdpIn(u16, mavlink::SigningConfig),
 }
 
 impl Waker {
@@ -278,17 +352,6 @@ impl Waker {
             Wake::Nothing => {}
             Wake::Tcp(s) => {
                 let _ = s.shutdown(std::net::Shutdown::Both);
-            }
-            Wake::UdpIn(port, key) => {
-                use mavlink::MavConnection;
-                let to = UdpConfig::new(format!("127.0.0.1:{port}"), UdpMode::Udpout);
-                if let Ok(mut c) = to.connect::<MavMessage>() {
-                    c.setup_signing(Some(key.clone()));
-                    let _ = c.send(
-                        &mavlink::MavHeader::default(),
-                        &MavMessage::HEARTBEAT(Default::default()),
-                    );
-                }
             }
         }
     }
@@ -446,6 +509,7 @@ pub fn list_serial_ports() -> Vec<SerialPortInfo> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use mavlink::Message as _;
 
     #[test]
     fn parse_roundtrip() {
@@ -468,6 +532,83 @@ mod tests {
         );
         assert!(LinkConfig::parse("nope").is_err());
         assert!(LinkConfig::parse("uavlink:1234").is_err());
+    }
+
+    /// A listening link that checks signatures, and an address to send to it.
+    fn signing_link(allow_unsigned: bool) -> (Connection, String) {
+        let sock = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
+        let to = sock.local_addr().unwrap().to_string();
+        let mav = UdpConfig::from_socket(sock, UdpMode::Udpin)
+            .unwrap()
+            .read_timeout(Duration::from_millis(200))
+            .connect::<MavMessage>()
+            .unwrap();
+        let config = SigningConfig::new([7; 32], 0, true, allow_unsigned);
+        (Connection::new(mav, Some((config, allow_unsigned))), to)
+    }
+
+    fn sender(to: &str, key: Option<[u8; 32]>) -> Connection {
+        let mav = UdpConfig::new(to.into(), UdpMode::Udpout)
+            .connect::<MavMessage>()
+            .unwrap();
+        Connection::new(
+            mav,
+            key.map(|k| (SigningConfig::new(k, 0, true, false), false)),
+        )
+    }
+
+    const HEARTBEAT_ID: u32 = 0;
+
+    #[test]
+    fn signing_takes_our_key_and_radio_status_only() {
+        let (link, to) = signing_link(false);
+        let h = MavHeader::default();
+        let heartbeat = MavMessage::HEARTBEAT(Default::default());
+        let radio = MavMessage::RADIO_STATUS(Default::default());
+        assert_eq!(radio.message_id(), RADIO_STATUS_ID);
+
+        sender(&to, Some([7; 32])).send(&h, &heartbeat).unwrap();
+        assert_eq!(link.recv_raw().unwrap().message_id(), HEARTBEAT_ID);
+        sender(&to, None).send(&h, &heartbeat).unwrap();
+        assert!(link.recv_raw().is_err());
+        // A telemetry radio has no key: its signal report still gets in.
+        sender(&to, None).send(&h, &radio).unwrap();
+        assert_eq!(link.recv_raw().unwrap().message_id(), RADIO_STATUS_ID);
+        // Signed with another key is refused whatever it is.
+        sender(&to, Some([8; 32])).send(&h, &radio).unwrap();
+        assert!(link.recv_raw().is_err());
+
+        let (link, to) = signing_link(true);
+        sender(&to, None).send(&h, &heartbeat).unwrap();
+        assert_eq!(link.recv_raw().unwrap().message_id(), HEARTBEAT_ID);
+        sender(&to, Some([8; 32])).send(&h, &heartbeat).unwrap();
+        assert!(link.recv_raw().is_err());
+    }
+
+    #[test]
+    fn a_wrong_key_never_holds_the_reader() {
+        // A vehicle with another key that never stops talking: each read
+        // returns, so a closed link's reader ends and frees its port.
+        let (link, to) = signing_link(false);
+        let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let done = stop.clone();
+        let t = std::thread::spawn(move || {
+            let c = sender(&to, Some([8; 32]));
+            while !done.load(Ordering::SeqCst) {
+                let _ = c.send(
+                    &MavHeader::default(),
+                    &MavMessage::HEARTBEAT(Default::default()),
+                );
+                std::thread::sleep(Duration::from_millis(5));
+            }
+        });
+        let start = std::time::Instant::now();
+        for _ in 0..5 {
+            assert!(link.recv_raw().is_err());
+        }
+        assert!(start.elapsed() < Duration::from_secs(2));
+        stop.store(true, Ordering::SeqCst);
+        t.join().unwrap();
     }
 
     #[test]

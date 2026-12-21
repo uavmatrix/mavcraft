@@ -9,7 +9,7 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use mavlink::dialects::ardupilotmega::*;
-use mavlink::{MavConnection, MavHeader, Message as _};
+use mavlink::{MavHeader, Message as _};
 use num_traits::FromPrimitive;
 use serde::Serialize;
 
