@@ -3,9 +3,10 @@
 // through the Web Speech API. Where the webview has neither (some Linux
 // builds have no system voices), alerts fall back to tones.
 import i18n from "../i18n";
+import type { TFunction } from "i18next";
 import { useAlerts } from "./alerts";
 import { loadBuiltin, packFor, planAlert, planText, type VoicePack } from "./voice/clips";
-import { playLine, stopClips } from "./voice/player";
+import { clipsGen, playLine, stopClips } from "./voice/player";
 
 const synth: SpeechSynthesis | null = typeof speechSynthesis !== "undefined" ? speechSynthesis : null;
 
@@ -72,35 +73,53 @@ function play(pack: VoicePack, files: string[], text: string, urgent: boolean) {
     synth?.cancel();
     queued = 0;
   }
-  void playLine(pack, files, p.volume, urgent).then((ok) => {
+  void playLine(pack, files, p.volume, urgent, p.rate).then((ok) => {
     if (!ok) say(text, urgent);
   });
 }
 
 /**
- * Say alert `key` (under alerts.say) with `vars` in spoken form. `text` is
- * the whole line, said by the system voice when the natural voice can't say
- * all of it.
+ * The language alerts are spoken in: with the natural voice on, the Ava
+ * voice the pilot picked (else the app's language if Ava has it, else
+ * English); with the system voice, the app's language.
  */
-export function sayAlert(key: string, vars: Record<string, string | number>, text: string, urgent = false) {
+export function speakLang(): string {
   const p = useAlerts.getState();
-  if (!p.speech || !text) return;
-  const lang = i18n.language;
+  const app = i18n.language;
+  if (!p.natural) return app;
+  void loadBuiltin();
+  for (const l of [p.voiceLang, app, "en"]) if (l && packFor(l)) return l;
+  return app;
+}
+
+/**
+ * Say alert `key` (under alerts.say) in the spoken language; `vars(t)` gives
+ * its values in spoken form for that language. When the natural voice
+ * can't say all of it, the system voice says the whole line.
+ */
+export function sayAlert(key: string, vars: (t: TFunction) => Record<string, string | number>, urgent = false) {
+  const p = useAlerts.getState();
+  if (!p.speech) return;
+  const lang = speakLang();
+  const t = i18n.getFixedT(lang);
+  const v = vars(t);
+  const text = t(`alerts.say.${key}`, v);
+  if (!text) return;
   const pack = naturalPack(lang);
-  const files = pack && planAlert(pack.index, lang, key, vars, text);
+  const files = pack && planAlert(pack.index, lang, key, v, text);
   if (pack && files) return play(pack, files, text, urgent);
   say(text, urgent);
 }
 
 /**
- * Say a whole line as written (an autopilot message, the test line): the
- * natural voice when its pack for the app language, or else the English
- * one (autopilot messages are English), has this exact line.
+ * Say a whole line as written (an autopilot message): the natural voice
+ * when its pack for the spoken language, or else the English one (autopilot
+ * messages are English), has this exact line.
  */
 export function sayLine(text: string, urgent = false) {
   const p = useAlerts.getState();
   if (!p.speech || !text) return;
-  for (const lang of [i18n.language, "en"]) {
+  for (const lang of [speakLang(), "en"]) {
     const pack = naturalPack(lang);
     const files = pack && planText(pack.index, text);
     if (pack && files) return play(pack, files, text, urgent);
@@ -131,4 +150,26 @@ export function beep(level: "warn" | "crit") {
     o.start(t0);
     o.stop(t0 + 0.15);
   }
+}
+
+/**
+ * The Test button: the test line in the voice that speaks alerts, then, when
+ * that is Ava, one line in the system voice that says what she hasn't recorded.
+ */
+export async function testVoices() {
+  stopSpeaking();
+  const p = useAlerts.getState();
+  if (!p.speech) return;
+  const lang = speakLang();
+  const t = i18n.getFixedT(lang);
+  const line = t("alerts.testLine");
+  const pack = naturalPack(lang);
+  const files = pack && planText(pack.index, line);
+  if (!pack || !files) return say(line, true);
+  const played = playLine(pack, files, p.volume, true, p.rate);
+  const run = clipsGen(); // after playLine's own stop
+  const ok = await played;
+  if (clipsGen() !== run) return; // cut off by an urgent alert or another Test
+  if (!ok) say(line, true);
+  say(t("alerts.testFallbackLine"));
 }

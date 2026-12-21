@@ -5,6 +5,9 @@
 import { invoke } from "../vehicleInvoke";
 import { runningManifests, usePlugins, type Manifest, type VoiceDef } from "../plugins";
 import { addPack, loadedPacks, removePacks, type PackIndex } from "./clips";
+import { useAlerts } from "../alerts";
+
+let synced = false;
 
 const sourceOf = (m: Manifest, v: VoiceDef) => `plugin:${m.id}/${v.id}@${m.version}`;
 
@@ -34,16 +37,26 @@ export function syncPluginVoices(): Promise<void> {
     const want = new Map<string, { m: Manifest; v: VoiceDef }>();
     for (const m of runningManifests()) for (const v of m.voices ?? []) want.set(sourceOf(m, v), { m, v });
     const have = new Set(loadedPacks().map((p) => p.source).filter((s) => s.startsWith("plugin:")));
+    // Same plugin + voice before an update (the source carries the version).
+    const known = new Set([...have].map((s) => s.slice(0, s.lastIndexOf("@"))));
+    let added: string | null = null;
     for (const s of have) if (!want.has(s)) removePacks(s);
     for (const [source, { m, v }] of want) {
       if (have.has(source)) continue;
       try {
         const index = readIndex(await voiceFile(m, v, "voice.json"), v.lang);
-        if (index) addPack({ index, source, read: (f) => voiceFile(m, v, f) });
+        if (index) {
+          addPack({ index, source, read: (f) => voiceFile(m, v, f) });
+          if (!known.has(source.slice(0, source.lastIndexOf("@")))) added = v.lang;
+        }
       } catch {
         // Plugin stopped meanwhile, or its files are broken: no voice from it.
       }
     }
+    // A voice pack the pilot installs becomes the one alerts are spoken in.
+    // Not at start-up, nor on an update.
+    if (synced && added) useAlerts.getState().set({ natural: true, voiceLang: added });
+    synced = true;
   });
   return busy;
 }
