@@ -6,6 +6,7 @@ import { listen } from "@tauri-apps/api/event";
 import { create } from "zustand";
 import { inTauri } from "./core";
 import { allLayers, ELEVATION_LAYER, terrarium, type Bounds, type ImportedSet, type SetLayer } from "./maps";
+import { useMap3d } from "./map3d";
 import { useApp } from "./store";
 import type { WarmTile } from "./tileWarm";
 
@@ -77,8 +78,6 @@ interface OfflineStore {
   stats: CacheStats | null;
   progress: Record<number, Progress>;
   draft: Draft | null;
-  /** Ask the map to show this area; `rev` makes repeats count. */
-  focus: { bounds: Bounds; rev: number } | null;
   set: (p: Partial<OfflineStore>) => void;
 }
 
@@ -87,7 +86,6 @@ export const useOffline = create<OfflineStore>((set) => ({
   stats: null,
   progress: {},
   draft: null,
-  focus: null,
   set: (p) => set(p),
 }));
 
@@ -112,12 +110,28 @@ export function startDraft(name: string) {
   });
 }
 
-/** Close the drawer (unless pinned) so the whole map is free for drawing, and make sure a map is on screen. */
+/** The maps switched from 3D to 2D for drawing an area; they go back when it is done. */
+let back3d: { fly?: true; plan?: true } = {};
+
+/** Close the drawer (unless pinned) so the whole map is free for drawing, and make sure a 2D map
+ *  is on screen: the area and its handles are drawn there only. */
 export function clearMapForDrawing() {
   const st = useApp.getState();
-  if (st.view !== "fly" && st.view !== "plan") st.set({ view: "fly" });
+  // The Fly view has no map while that is in its own window.
+  if (st.view !== "plan" && (st.view !== "fly" || st.mapDetached)) st.set({ view: st.mapDetached ? "plan" : "fly" });
   if (!st.drawerPinned) st.set({ drawer: null });
+  const map = useApp.getState().view === "plan" ? "plan" : "fly";
+  if (useMap3d.getState()[map]) {
+    back3d = { ...back3d, [map]: true };
+    useMap3d.getState().set({ [map]: false });
+  }
 }
+
+useOffline.subscribe((s, p) => {
+  if (s.draft || !p.draft) return;
+  if (back3d.fly || back3d.plan) useMap3d.getState().set(back3d);
+  back3d = {};
+});
 
 export const tiles = {
   stats: () => invoke<CacheStats>("tiles_stats"),
