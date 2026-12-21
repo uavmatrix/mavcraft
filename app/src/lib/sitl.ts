@@ -13,7 +13,8 @@ import { core, type FleetAction, type MissionItem } from "./core";
 import { errorText } from "./actions";
 import { definePrefs } from "./prefs";
 import { guarded, guardLinkChange } from "./safety";
-import { fleetLive, jobLabel, registerJob, useFleet, vehicleName } from "./fleet";
+import { fleetLive, jobLabel, registerJob, useFleet, vehicleMetaOf, vehicleName } from "./fleet";
+import { metaLink, metaSysid } from "./vehicleMetaKey";
 import { hasMissionPosition, missionBlocks } from "./missionReady";
 import { forgetOpenLinks } from "./savedFleets";
 import { isSimLink, simLinks } from "./simLinks";
@@ -69,7 +70,7 @@ export interface SimInstance {
  * gave it), never its MAVLink id.
  */
 export function simName(r: Pick<SimInstance, "instance" | "sysid">): string {
-  if (useApp.getState().settings.vehicleMeta[r.sysid]?.name || useFleet.getState().vehicles.some((v) => v.sysid === r.sysid)) return vehicleName(r.sysid);
+  if (vehicleMetaOf(r.sysid)?.name || useFleet.getState().vehicles.some((v) => v.sysid === r.sysid)) return vehicleName(r.sysid);
   return i18n.t("sim.vehicleName", { n: r.instance + 1 });
 }
 
@@ -320,7 +321,11 @@ export function realVehicleIds(): number[] {
   const f = useFleet.getState();
   // The ground station's own id is no vehicle's either.
   const ids = new Set<number>([...s.paired, s.gcsSysid]);
-  for (const k of Object.keys(s.vehicleMeta ?? {})) ids.add(Number(k));
+  for (const k of Object.keys(s.vehicleMeta ?? {})) {
+    // A name given on a simulator's own link is no real drone's.
+    const link = metaLink(k);
+    if (link === null || !isSimLink(link)) ids.add(metaSysid(k));
+  }
   for (const v of Object.values(s.videoVehicle ?? {})) ids.add(v);
   for (const v of f.vehicles) if (!v.sim && !isSimLink(v.link)) ids.add(v.sysid);
   for (const c of f.pairing.candidates) if (!isSimLink(c.link)) ids.add(c.sysid);

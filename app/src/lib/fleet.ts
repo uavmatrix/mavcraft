@@ -22,7 +22,8 @@ import type { IconSize } from "./iconSize";
 import { resetGeoForVehicle } from "./geofence";
 import { noteOpenLinks, useSavedFleets } from "./savedFleets";
 import { setFleetDirectory, setVehicleShower, type Directory, type DirectoryLink } from "./fleetDirectory";
-import { linkName } from "./linkNames";
+import { linkName, linkNamed } from "./linkNames";
+import { adoptLegacyMeta, lookupMeta, metaKey, metaSysid, ownKeys, type MetaMap, type VehicleMeta } from "./vehicleMetaKey";
 import { isSimLink, simNumber } from "./simLinks";
 import { planAction, type ActionKind, type Plan, type PlanOptions } from "./fleetPlan";
 import { armFirstFor, openArmFirst } from "./armFirst";
@@ -160,8 +161,22 @@ export const fleetLive: { vehicles: FleetVehicle[]; trails: Record<number, Trail
 
 // ------------------------------------------------------------------ names and colours
 
+/** The link vehicle `sysid` is on now, if it is in the fleet. */
+function linkOf(sysid: number): string | undefined {
+  return useFleet.getState().vehicles.find((v) => v.sysid === sysid)?.link;
+}
+
+/**
+ * The name, colour and icon size the user gave this vehicle. They belong to
+ * the vehicle on its link, so another drone with the same id on another link
+ * doesn't take them (vehicleMetaKey.ts).
+ */
+export function vehicleMetaOf(sysid: number, meta: MetaMap = useApp.getState().settings.vehicleMeta, link: string | undefined = linkOf(sysid)): VehicleMeta | undefined {
+  return lookupMeta(meta, sysid, link, linkNamed);
+}
+
 export function vehicleColor(sysid: number) {
-  const meta = useApp.getState().settings.vehicleMeta[sysid];
+  const meta = vehicleMetaOf(sysid);
   if (meta?.color) return meta.color;
   return PALETTE[(sysid - 1 + PALETTE.length) % PALETTE.length];
 }
@@ -169,12 +184,12 @@ export function vehicleColor(sysid: number) {
 /** The active vehicle's map colour: the one picked in "Name and colour", else the app's orange. */
 export const ACTIVE_COLOR = "#f97316";
 export function activeVehicleColor(sysid: number) {
-  return useApp.getState().settings.vehicleMeta[sysid]?.color ?? ACTIVE_COLOR;
+  return vehicleMetaOf(sysid)?.color ?? ACTIVE_COLOR;
 }
 
 /** True when the vehicle was given a name in "Name and colour". */
 export function hasVehicleName(sysid: number) {
-  return !!useApp.getState().settings.vehicleMeta[sysid]?.name;
+  return !!vehicleMetaOf(sysid)?.name;
 }
 
 /**
@@ -189,7 +204,7 @@ export function vehicleLabelsShown(activeSysid?: number) {
 }
 
 export function vehicleName(sysid: number) {
-  const meta = useApp.getState().settings.vehicleMeta[sysid];
+  const meta = vehicleMetaOf(sysid);
   if (meta?.name) return meta.name;
   const all = useFleet.getState().vehicles;
   const v = all.find((x) => x.sysid === sysid);
@@ -208,13 +223,35 @@ export function vehicleName(sysid: number) {
 /** The icon size for this vehicle: its own choice, else the map's default. */
 export function vehicleIconSize(sysid: number): IconSize {
   const s = useApp.getState().settings;
-  return s.vehicleMeta[sysid]?.iconSize ?? s.vehicleIconSize;
+  return vehicleMetaOf(sysid, s.vehicleMeta)?.iconSize ?? s.vehicleIconSize;
 }
 
+/** Gives the vehicle on its link a name, colour or icon size (by id alone while it isn't connected). */
 export function setVehicleMeta(sysid: number, p: { name?: string; color?: string; iconSize?: IconSize }) {
   const s = useApp.getState();
-  const cur = s.settings.vehicleMeta[sysid] ?? {};
-  s.setSettings({ vehicleMeta: { ...s.settings.vehicleMeta, [sysid]: { ...cur, ...p } } });
+  const all = s.settings.vehicleMeta;
+  const link = linkOf(sysid);
+  const cur = vehicleMetaOf(sysid, all, link) ?? {};
+  const next = { ...all };
+  if (link === undefined) {
+    // Not connected now: the id's one link entry if it has one, so the change stays when it is back.
+    const keyed = ownKeys(all, sysid);
+    next[keyed.length === 1 && !all[sysid] ? keyed[0] : sysid] = { ...cur, ...p };
+  } else {
+    next[metaKey(sysid, link)] = { ...cur, ...p };
+    // An entry by id alone this one took over: it would apply to other drones with this id.
+    if (cur === all[sysid]) delete next[sysid];
+  }
+  s.setSettings({ vehicleMeta: next });
+}
+
+/** Moves names kept by id alone (older versions) to the link of the drone they were given. */
+function adoptOldNames(list: FleetVehicle[]) {
+  const s = useApp.getState();
+  const meta = s.settings.vehicleMeta;
+  if (!Object.keys(meta).some((k) => /^\d+$/.test(k))) return;
+  const next = adoptLegacyMeta(meta, list, linkNamed);
+  if (next) s.setSettings({ vehicleMeta: next });
 }
 
 /**
@@ -375,8 +412,18 @@ export function directory(): Directory {
     for (const [u, n] of Object.entries(f.names ?? {})) if (n) fleetNames[u] ??= n;
   }
   const remembered = [...new Set([...s.uavcastDrones.map((d) => `uavlink:${d.id}`), ...Object.keys(s.linkNames ?? {}), ...fleets.flatMap((f) => f.links).filter((u) => u.startsWith("uavlink:") || fleetNames[u])])].filter((u) => !urls.has(u));
+  // Names from Name and colour by id: a connected drone's own, else any kept for an id not connected.
   const names: Record<number, string> = {};
-  for (const [k, m] of Object.entries(s.vehicleMeta)) if (m?.name) names[Number(k)] = m.name;
+  for (const v of vehicles) {
+    const n = vehicleMetaOf(v.sysid, s.vehicleMeta, v.link)?.name;
+    if (n) names[v.sysid] = n;
+  }
+  // Ids not connected now only: another link's name is no connected drone's alias.
+  const connected = new Set(vehicles.map((v) => v.sysid));
+  for (const [k, m] of Object.entries(s.vehicleMeta)) {
+    const id = metaSysid(k);
+    if (m?.name && Number.isInteger(id) && !connected.has(id)) names[id] ??= m.name;
+  }
   return {
     vehicles: vehicles.map((v) => {
       const name = vehicleName(v.sysid);
@@ -824,6 +871,8 @@ function onFleet(list: FleetVehicle[]) {
   for (const v of list) armTimer(v, now);
   // Only one window writes old loiter radii back, or two jobs would race.
   if (!watchOnly) checkLoiterRestore(list, restoreLoiterRadius);
+  // One window writes settings.
+  if (!watchOnly) adoptOldNames(list);
   // One window warns, or every window would pop the same warning.
   if (!watchOnly) {
     for (const sysid of homesResetOnArm(homeWatch, list, Date.now())) {
@@ -931,7 +980,7 @@ async function onEvent(e: CoreEvent) {
       void refreshPairing();
       if (f.vehicles.length >= 1) {
         const sim = isSimLink(e.link) ? simNumber(e.link) : null;
-        const name = s.settings.vehicleMeta[e.sysid]?.name ?? (sim !== null ? t("sim.vehicleName", { n: sim }) : `${t(`vehicleClass.${e.class}`)} ${e.sysid}`);
+        const name = vehicleMetaOf(e.sysid, s.settings.vehicleMeta, e.link)?.name ?? (sim !== null ? t("sim.vehicleName", { n: sim }) : `${t(`vehicleClass.${e.class}`)} ${e.sysid}`);
         s.toast("ok", t("fleet.joined", { name, sysid: e.sysid, link: linkLabel(e.link) }));
       }
       break;
