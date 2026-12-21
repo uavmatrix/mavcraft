@@ -54,6 +54,14 @@ export function usesAlt(it: MissionItem) {
   return def ? def.pos || !!def.alt : it.frame !== FRAME_MISSION;
 }
 
+/** What the rows of a bulk edit have now: the height of the first that has one, and their
+ *  command when they all share it. The home row (0) is never edited, so it doesn't count. */
+export function bulkValues(items: MissionItem[], sel: number[]): { alt: number | null; command: number | null } {
+  const rows = sel.filter((i) => i > 0 && items[i]).map((i) => items[i]);
+  const same = rows.length > 0 && rows.every((r) => r.command === rows[0].command);
+  return { alt: rows.find(usesAlt)?.z ?? null, command: same ? rows[0].command : null };
+}
+
 /** Loiter radius of a mission row, m, as the maps draw it (0: not a loiter, or no radius set). */
 export function loiterRadius(it: MissionItem): number {
   if (it.command === 31) return Math.abs(it.param2); // LOITER_TO_ALT
@@ -127,6 +135,20 @@ export function heightAboveHome(it: MissionItem, homeAlt?: number) {
   return homeAlt !== undefined && (it.frame === 0 || it.frame === 5) ? it.z - homeAlt : it.z;
 }
 
+/** Lands at its position: NAV_LAND and NAV_VTOL_LAND. */
+export function isLanding(it: MissionItem) {
+  return it.command === CMD.NAV_LAND || it.command === 85;
+}
+
+/**
+ * NAV_PAYLOAD_PLACE: its altitude is not used. ArduCopter flies to the spot at
+ * the height it already has, goes down to put the package on the ground, and
+ * climbs back to that height.
+ */
+export function keepsHeight(it: MissionItem) {
+  return it.command === 94;
+}
+
 /**
  * Per-row distance, gradient, bearing and ETA, like a ground station's waypoint
  * grid. `speed` is the cruise speed in m/s; DO_CHANGE_SPEED rows change it.
@@ -146,6 +168,7 @@ export function legs(items: MissionItem[], speed: number, rates: { up: number; d
   let t = 0;
   let v = speed > 0 ? speed : 5;
   return items.map((it, i) => {
+    const alt = keepsHeight(it) ? prevAlt : h(it);
     const out: Leg = { dist: null, grad: null, az: null, eta: null };
     if (i === 0) {
       if (isRoutePoint(it)) prev = it;
@@ -153,7 +176,7 @@ export function legs(items: MissionItem[], speed: number, rates: { up: number; d
     }
     if (it.command === CMD.DO_CHANGE_SPEED && it.param2 > 0) v = it.param2;
     const def = commandDef(it.command);
-    if (it.command === CMD.NAV_TAKEOFF) {
+    if (it.command === CMD.NAV_TAKEOFF || it.command === 84 /* NAV_VTOL_TAKEOFF */) {
       t += vz(h(it) - prevAlt);
       prevAlt = h(it);
     }
@@ -162,11 +185,11 @@ export function legs(items: MissionItem[], speed: number, rates: { up: number; d
         const d = distanceM(prev.x, prev.y, it.x, it.y);
         out.dist = d;
         out.az = d > 0.5 ? bearingDeg(prev.x, prev.y, it.x, it.y) : null;
-        out.grad = d > 0.5 && !surface ? ((h(it) - prevAlt) / d) * 100 : null;
-        t += Math.max(d / v, vz(h(it) - prevAlt));
+        out.grad = d > 0.5 && !surface ? ((alt - prevAlt) / d) * 100 : null;
+        t += Math.max(d / v, vz(alt - prevAlt));
       }
       prev = it;
-      prevAlt = h(it);
+      prevAlt = alt;
     }
     out.eta = t;
     if (def?.holdS) t += Math.max(0, def.holdS([it.param1, it.param2, it.param3, it.param4]));

@@ -19,7 +19,7 @@ describe("mission helpers", () => {
   });
 });
 
-import { fmtDuration, ignoresAltitude, legs, loiterRadius, missingPosition, movedTo, moveRows, newWaypointAlt, surfaceAlt, waypointAfter } from "./mission";
+import { bulkValues, fmtDuration, ignoresAltitude, legs, loiterRadius, missingPosition, movedTo, moveRows, newWaypointAlt, surfaceAlt, waypointAfter } from "./mission";
 
 describe("waypoint grid", () => {
   const home = newWaypoint(0, 59.9, 10.7, 0, 0);
@@ -49,6 +49,11 @@ describe("waypoint grid", () => {
     // A home with no spot yet: no leg (or gradient) from it.
     const L2 = legs([{ ...h, x: 0, y: 0 }, abs], 10);
     expect(L2[1].grad).toBeNull();
+  });
+  it("a package drop is level flight, and a VTOL take-off climbs before the first leg", () => {
+    const L = legs([home, { ...newWaypoint(1, 0, 0, 30), command: 84 }, { ...a }, { ...b, command: 94, z: 0 }, newWaypoint(4, 59.902, 10.702, 30)], 10);
+    expect(L[1].eta).toBeCloseTo(12, 6);
+    expect(L.slice(2).map((l) => l.grad)).toEqual([0, 0, 0]);
   });
   it("gives a rover or boat no gradient and no climb time", () => {
     const air = legs([home, a, b], 10, { up: 1, down: 1 });
@@ -249,5 +254,20 @@ describe("spliceRows", () => {
     expect(spliceRows(plan(1), 0, 1, [])[0].x).toBe(9);
     expect(spliceRows(plan(1), 1, 0, [jump(4)])[1].param1).toBe(4);
     expect(spliceRows(plan(40), 1, 1, [])[4].param1).toBe(40);
+  });
+});
+
+describe("bulkValues", () => {
+  const items = renumber([{ ...newWaypoint(0, 60, 10, 120), frame: 0 }, { ...newWaypoint(1, 0, 0, 25), command: CMD.NAV_TAKEOFF }, newWaypoint(2, 60.1, 10, 40), newWaypoint(3, 60.2, 10, 50)]);
+  it("leaves home's height above sea level out", () => {
+    expect(bulkValues(items, [0, 2, 3])).toEqual({ alt: 40, command: CMD.NAV_WAYPOINT });
+  });
+  it("has no command when the rows differ, so any can be picked for all", () => {
+    expect(bulkValues(items, [1, 2])).toEqual({ alt: 25, command: null });
+  });
+  it("skips rows with no height", () => {
+    const m = [...items, { ...newWaypoint(4, 0, 0, 0, 2), command: CMD.NAV_RETURN_TO_LAUNCH }];
+    expect(bulkValues(m, [4, 3])).toEqual({ alt: 50, command: null });
+    expect(bulkValues(m, [4])).toEqual({ alt: null, command: CMD.NAV_RETURN_TO_LAUNCH });
   });
 });

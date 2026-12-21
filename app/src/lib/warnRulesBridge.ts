@@ -1,16 +1,16 @@
 // Runs the user's warning rules (warnRules.ts) four times a second in the main
 // window: reads each value the way gadgets do, then speaks, beeps and posts a
 // pop-up and a Messages panel row. Quiet while a log is replayed.
-import { invoke } from "./vehicleInvoke";
 import i18n from "../i18n";
 import type { FleetVehicle, Telemetry } from "./core";
 import { inTauri } from "./core";
-import { field, fieldLabel, fmtValue, MAV, mavValues } from "./fields";
+import { field, fieldLabel, fmtValue } from "./fields";
 import { fleetLive, vehicleName } from "./fleet";
 import { useLogs } from "./logs";
 import { isMuted, useMessageLog } from "./messageLog";
 import { findSilence } from "./silence";
 import { beep, sayLine } from "./speech";
+import { readMavValues } from "./mavFields";
 import { live, useApp } from "./store";
 import { toDisplay } from "./units";
 import { shareToast } from "./windowBridge";
@@ -135,10 +135,7 @@ export function startWarnRules() {
     const raw = rawKeys(rules);
     if (raw.length && inTauri && !polling) {
       polling = true;
-      invoke<(number | null)[]>("mav_values", { keys: raw.map((k) => k.slice(MAV.length)) })
-        .then((v) => raw.forEach((k, i) => mavValues.set(k, v[i] ?? NaN)))
-        .catch(() => raw.forEach((k) => mavValues.set(k, NaN)))
-        .finally(() => (polling = false));
+      void readMavValues(raw).finally(() => (polling = false));
     }
     for (const f of evaluateRules(rules, samples(), state, performance.now(), thresholdShown)) fire(f);
   }, TICK_MS);

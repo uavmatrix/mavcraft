@@ -5,6 +5,7 @@ import { invoke } from "./vehicleInvoke";
 import { create } from "zustand";
 import type { StatusText, VehicleClass } from "./core";
 import type { DirEntry } from "./tools";
+import { shownSysid, useFleet } from "./fleet";
 import { useApp } from "./store";
 
 export interface ScriptsListing {
@@ -32,12 +33,13 @@ export interface AppletIndex {
 }
 
 export const scripting = {
-  list: () => invoke<ScriptsListing>("scripts_list"),
-  read: (path: string) => invoke<string>("script_read", { path }),
+  /** `expect`: the drone it is for; refused when another one is active by then. */
+  list: (expect?: number | null) => invoke<ScriptsListing>("scripts_list", { expect }),
+  read: (path: string, expect: number | null) => invoke<string>("script_read", { path, expect }),
   save: (dir: string, name: string, text: string) => invoke<string>("script_save", { dir, name, text }),
   upload: (dir: string) => invoke<string[]>("script_upload", { dir }),
   /** Stop and start every script. Callers go through guard({ kind: "scripts" }). */
-  restart: () => invoke<void>("scripting_restart"),
+  restart: (expect: number | null) => invoke<void>("scripting_restart", { expect }),
   applets: () => invoke<AppletIndex>("applets_list"),
   appletSource: (gitRef: string, file: string) => invoke<string>("applet_source", { gitRef, file }),
   install: (gitRef: string, file: string, dir: string) => invoke<string>("applet_install", { gitRef, file, dir }),
@@ -267,38 +269,80 @@ export const useScripts = create<ScriptsState>((set) => ({
   set: (p) => set(p),
 }));
 
+/** What belongs to one drone: its folder, the scripts open from it with unsaved edits, and its output. */
+type OfVehicle = Pick<ScriptsState, "listing" | "loading" | "error" | "open" | "buffers" | "lines" | "changed" | "busy">;
+const blank = (): OfVehicle => ({ listing: null, loading: false, error: null, open: null, buffers: {}, lines: [], changed: new Set(), busy: null });
+const ofVehicle = ({ listing, loading, error, open, buffers, lines, changed, busy }: OfVehicle): OfVehicle => ({ listing, loading, error, open, buffers, lines, changed, busy });
+
+let owner: number | null = null;
+const kept = new Map<number, OfVehicle>();
+
+/** The drone the store shows now, to hand to `patchScripts` once a transfer ends. */
+export const scriptsOwner = () => owner;
+
+/**
+ * Show the scripts of drone `sysid`. The other drone's are put away with
+ * their unsaved edits and come back when it is shown again: both drones may
+ * hold a script of the same name, so one's text must not be saved to the other.
+ */
+export function showScriptsOf(sysid: number | null) {
+  if (sysid === null || sysid === owner) return;
+  const s = useScripts.getState();
+  if (owner !== null) kept.set(owner, ofVehicle(s));
+  // Nobody's yet (opened before a vehicle was known): it is this drone's.
+  if (owner !== null || kept.has(sysid)) s.set(kept.get(sysid) ?? blank());
+  kept.delete(sysid);
+  owner = sysid;
+}
+
+/** Update the scripts of the drone something was started for, shown or not. */
+export function patchScripts(of: number | null, patch: (s: OfVehicle) => Partial<OfVehicle>) {
+  if (of === owner || of === null) return useScripts.getState().set(patch(useScripts.getState()));
+  const s = kept.get(of) ?? blank();
+  kept.set(of, { ...s, ...patch(s) });
+}
+
 const MAX_LINES = 500;
 let nextId = 1;
 let watching = false;
-const seen = new WeakSet<StatusText>();
+// Per drone: changing back to one loads its messages again, as new objects.
+const seen = new Map<number | null, Set<string>>();
+const messageKey = (m: StatusText) => `${m.t_ms}|${m.severity}|${m.text}`;
 
 function toLine(m: StatusText, at: number | null): ConsoleLine {
   return { id: nextId++, at, severity: m.severity, text: m.text, error: parseLuaError(m.text) };
+}
+
+/** Add the shown drone's messages to its console, each one once. */
+export function takeMessages(msgs: StatusText[], at: number | null) {
+  const had = seen.get(owner) ?? new Set<string>();
+  const fresh = msgs.filter((m) => !had.has(messageKey(m)));
+  if (!fresh.length) return;
+  // The vehicle's own list is capped: once there are many keys, only the ones still in it matter.
+  const now = had.size > 4 * MAX_LINES ? new Set<string>() : had;
+  msgs.forEach((m) => now.add(messageKey(m)));
+  seen.set(owner, now);
+  const s = useScripts.getState();
+  const lines = [...s.lines, ...fresh.map((m) => toLine(m, at))].slice(-MAX_LINES);
+  const restarted = fresh.some((m) => isRestart(m.text));
+  s.set(restarted ? { lines, changed: new Set() } : { lines });
 }
 
 /** Feed new STATUSTEXT into the console. Safe to call more than once. */
 export function watchConsole() {
   if (watching) return;
   watching = true;
-  const take = (msgs: StatusText[], at: number | null) => {
-    const fresh = msgs.filter((m) => !seen.has(m));
-    if (!fresh.length) return;
-    fresh.forEach((m) => seen.add(m));
-    const s = useScripts.getState();
-    const lines = [...s.lines, ...fresh.map((m) => toLine(m, at))].slice(-MAX_LINES);
-    const restarted = fresh.some((m) => isRestart(m.text));
-    s.set(restarted ? { lines, changed: new Set() } : { lines });
-  };
-  take(useApp.getState().messages, null);
+  const follow = () => showScriptsOf(shownSysid());
+  follow();
+  useFleet.subscribe(follow);
+  takeMessages(useApp.getState().messages, null);
   useApp.subscribe((s, prev) => {
-    if (s.messages !== prev.messages) take(s.messages, Date.now());
+    follow(); // before its messages, so they land with the right drone
+    if (s.messages !== prev.messages) takeMessages(s.messages, Date.now());
   });
 }
 
 /** Mark a script as changed on the vehicle since the last restart. */
-export function markChanged(name: string) {
-  const s = useScripts.getState();
-  const changed = new Set(s.changed);
-  changed.add(name);
-  s.set({ changed });
+export function markChanged(name: string, of: number | null = owner) {
+  patchScripts(of, (s) => ({ changed: new Set(s.changed).add(name) }));
 }

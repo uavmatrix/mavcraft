@@ -25,9 +25,9 @@
     "liftType": "Emelőmotor vázának típusa"
   },
   "loop": {
-    "lead": "Milyen gyakran fusson le a repülésvezérlő szabályozási ciklusa. Az ArduPlane 100 Hz alatt nem fegyveriz QuadPlane-t, és a VTOL bekapcsolásakor maga 300 Hz-re állítja.",
+    "lead": "Milyen gyakran fusson le a repülésvezérlő szabályozási ciklusa. Az ArduPlane 100 Hz alatt nem élesít QuadPlane-t, és a VTOL bekapcsolásakor maga 300 Hz-re állítja.",
     "param": "Fő ciklusfrekvencia",
-    "tooLow": "{{rate}} Hz 100 Hz alatt van: a jármű nem fegyverezhető (\"quadplane needs SCHED_LOOP_RATE >= 100\").",
+    "tooLow": "{{rate}} Hz 100 Hz alatt van: a jármű nem élesíthető (\"quadplane needs SCHED_LOOP_RATE >= 100\").",
     "set": "{{rate}} Hz beállítása",
     "sizes": "A legtöbb QuadPlane-nek nincs szüksége 300 Hz-nél többre. A nagyon kicsik (1 kg alatt) profitálhatnak a 400 Hz-ből; a nehezebbeknél csak nagyobb naplók lesznek. Változtatás után indítsa újra."
   },
@@ -43,14 +43,14 @@
     "prep": {
       "1": "Ellenőrizze a motorok sorrendjét és forgásirányát a Motorteszt oldalon, és hogy a helyes váz van beállítva.",
       "2": "Ellenőrizze, hogy a motorok tisztán pörögnek a Q_M_SPIN_ARM értéknél, és kis tolóerőt adnak a Q_M_SPIN_MIN értéknél.",
-      "3": "Kalibrálja a rádiót, állítson be egy fegyverezés/lefegyverzés kapcsolót, és tesztelje.",
+      "3": "Kalibrálja a rádiót, állítson be egy élesítés/lefegyverzés kapcsolót, és tesztelje.",
       "4": "Válasszon nyugodt napot. Tartsa biztonságos távolságra a nézőket és saját magát."
     },
     "flight": "Első lebegés, QSTABILIZE módban",
     "steps": {
       "1": "Váltson QSTABILIZE módra. Ne szálljon fel QHOVER módban, amíg a magasságtartást nem próbálta ki repülés közben.",
-      "2": "Fegyverezzen, majd azonnal lefegyverezzen, hogy ellenőrizze, működik-e a lefegyverzés.",
-      "3": "Fegyverezzen újra, és lassan emelje a gázt, figyelve a rezgést.",
+      "2": "Élesítsen, majd azonnal lefegyverezzen, hogy ellenőrizze, működik-e a lefegyverzés.",
+      "3": "Élesítsen újra, és lassan emelje a gázt, figyelve a rezgést.",
       "4": "Amint felemelkedik, azonnal tegye vissza óvatosan, és lefegyverezzen.",
       "5": "Ha stabilnak tűnt, szálljon fel újra, és lebegjen körülbelül 1 m magasan.",
       "6": "Adjon kis (kb. 5°-os) dőlés- és billentésbemenetet.",
@@ -63,9 +63,9 @@
     "enable": "Quicktune bekapcsolása",
     "axes": "Hangolandó tengelyek",
     "axis": {
-      "roll": "Dőlés",
-      "pitch": "Billenés",
-      "yaw": "Forgás"
+      "roll": "Roll",
+      "pitch": "Pitch",
+      "yaw": "Yaw"
     },
     "switch": "Quicktune kapcsoló:",
     "threePos": "(3 állás: alul leáll és visszaáll, középen hangol, felül ment)",
@@ -83,7 +83,7 @@
     "flight": "Hangoló repülés",
     "steps": {
       "1": "Válasszon nyugodt napot és nyílt területet, jó GPS-jellel. Figyelje az üzeneteket: a hangolás ott jelez.",
-      "2": "Állítsa a Quicktune kapcsolót alulra, majd fegyverezzen és szálljon fel QLOITER módban. Emelkedjen körülbelül 3 m-re.",
+      "2": "Állítsa a Quicktune kapcsolót alulra, majd élesítsen és szálljon fel QLOITER módban. Emelkedjen körülbelül 3 m-re.",
       "3": "Kapcsolja a kapcsolót a hangolás állásába. A botok mozgatása szünetelteti a hangolást; néhány másodperccel a botok középre állítása után folytatódik.",
       "4": "Ha erősen rezeg, kapcsolja alulra a leállításhoz, és térjen vissza a régi erősítésekhez. A QWIK_ANGLE_MAX-nál nagyobb dőlésnél magától is leáll.",
       "5": "Amikor jelzi, hogy kész, kapcsolja felülre a mentéshez (vagy várja meg az automatikus mentést).",

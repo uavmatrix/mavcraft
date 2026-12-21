@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AIRSPACE_DEFAULTS, airportRankFor, airspaceTitle, checkMission, contains, limitsText, missionBbox, missionPath, nearAirports, shown, worst, type Airport, type Airspace, type Category, type Limit } from "./airspace";
+import { AIRSPACE_DEFAULTS, airportRankFor, airspaceTitle, checkMission, contains, limitsText, missionBbox, missionPath, nearAirports, sameAirspace, shown, worst, type Airport, type Airspace, type Category, type Limit } from "./airspace";
 import type { MissionItem } from "./core";
 import { CMD, FRAME_GLOBAL, FRAME_RELATIVE } from "./mission";
 
@@ -112,6 +112,25 @@ describe("airspace mission check", () => {
     expect(checkMission(agl, [box("low", "prohibited", 59.99, 10.025, 60.01, 10.035, gnd, { m: 30, datum: "gnd", text: "30 m" }, "P")])).toEqual([]);
   });
 
+  it("a VTOL take-off climbs on the spot, a VTOL landing ends on the ground, a package drop goes down and up again", () => {
+    const m = [mission()[0], item(1, 84, 0, 0, 50), item(2, 94, 60.0, 10.02, 0), item(3, 85, 60.0, 10.04, 30)];
+    const p = missionPath(m, 100, (_lat, lon) => (lon > 10.01 ? 120 : 100));
+    expect(p.map((x) => [x.seq, x.lon, x.amsl, x.agl])).toEqual([
+      [0, 10.0, 100, 0],
+      [1, 10.0, 150, 50],
+      [2, 10.02, 150, 30],
+      [2, 10.02, 120, 0],
+      [2, 10.02, 150, 30],
+      [3, 10.04, 120, 0],
+    ]);
+  });
+
+  it("finds a zone a package drop descends through, below the route and above the ground", () => {
+    const m = [mission()[0], item(1, 22, 0, 0, 100), item(2, 94, 60.0, 10.02, 0), item(3, 16, 60.0, 10.04, 100)];
+    const mid = box("mid", "danger", 59.99, 10.015, 60.01, 10.025, ft(330 + 30), ft(330 + 100), "D");
+    expect(checkMission(missionPath(m, 100, () => 100), [mid]).map((x) => [x.airspace.id, x.from, x.to])).toEqual([["mid", 2, 2]]);
+  });
+
   it("skips airspace the filter leaves out", () => {
     const o = box("o", "other", 59.99, 10.015, 60.01, 10.025);
     expect(checkMission(missionPath(mission(), 100), [o], (a) => shown(a, AIRSPACE_DEFAULTS))).toEqual([]);
@@ -160,5 +179,17 @@ describe("airspace display", () => {
     expect(worst([{ airspace: ctr, from: 1, to: 1, heightKnown: true }, { airspace: box("p", "prohibited", 0, 0, 1, 1), from: 2, to: 2, heightKnown: true }])).toBe("prohibited");
     expect(airportRankFor(5)).toBe(3);
     expect(airportRankFor(12)).toBe(0);
+  });
+});
+
+describe("sameAirspace", () => {
+  const a = box("r1", "restricted", 60, 10, 60.1, 10.1);
+  it("knows an unchanged area sent again", () => {
+    expect(sameAirspace(a, structuredClone(a))).toBe(true);
+  });
+  it("sees a new outline, limit or kind under the same id", () => {
+    expect(sameAirspace(a, box("r1", "restricted", 60, 10, 60.2, 10.1))).toBe(false);
+    expect(sameAirspace(a, box("r1", "restricted", 60, 10, 60.1, 10.1, gnd, ft(4000)))).toBe(false);
+    expect(sameAirspace(a, box("r1", "danger", 60, 10, 60.1, 10.1))).toBe(false);
   });
 });

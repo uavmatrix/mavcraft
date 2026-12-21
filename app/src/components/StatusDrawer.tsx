@@ -85,7 +85,7 @@ function ValuesPane() {
       else {
         const f = field(key);
         const v = isMav(key) ? rawToDisplay(key, raw.current.get(key.slice(4)) ?? NaN) : tel ? f.get(tel) : NaN;
-        s = fmtValue(v, f.decimals);
+        s = fmtValue(v, f.decimals, f.wrap);
         lv = level(v, f.bad, f.warn, f.crit);
       }
       if (el.textContent !== s) el.textContent = s;

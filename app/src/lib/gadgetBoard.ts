@@ -76,10 +76,14 @@ async function boardWindow() {
   return WebviewWindow.getByLabel(LABEL);
 }
 
-/** Open the board window (if needed) at an inner size; returns whether it was already open. */
-async function ensureBoard(w: number, h: number): Promise<boolean> {
+/** Open the board window (if needed) at an inner size; returns whether it was already open (`resize`: then set to that size too). */
+async function ensureBoard(w: number, h: number, resize = false): Promise<boolean> {
   const existing = await boardWindow();
   if (existing) {
+    if (resize) {
+      const { LogicalSize } = await import("@tauri-apps/api/window");
+      await existing.setSize(new LogicalSize(w, h)).catch(() => {});
+    }
     await existing.setFocus();
     return true;
   }
@@ -313,14 +317,25 @@ export async function saveCockpit(name: string) {
   s.toast("ok", i18n.t("gadget.cockpitSaved", { name: c.name }));
 }
 
-/** Open a saved cockpit on the board, replacing what's there (popped-out gadgets go home). */
+/**
+ * Open a saved cockpit on the board, replacing what's there. That is put away
+ * as when the board closes: saved into its own cockpit, or back to the Fly view.
+ */
 export async function openCockpit(id: string) {
+  // The one that is open already: only bring its window to the front.
+  const before = useApp.getState().settings;
+  // It may have no gadgets left, so its window counts too.
+  if (before.activeCockpit === id && (before.gadgets.some((g) => g.board === BOARD_ID) || BOARD || (await boardWindow().catch(() => null)))) {
+    const open = before.cockpits.find((x) => x.id === id);
+    if (open && !BOARD) await ensureBoard(open.w, open.h);
+    if (open) return;
+  }
+  if (!before.cockpits.some((x) => x.id === id)) return;
+  closeBoardGadgets();
   const s = useApp.getState();
   const c = s.settings.cockpits.find((x) => x.id === id);
   if (!c) return;
-  const kept = s.settings.gadgets.flatMap((g) => (g.board !== BOARD_ID ? [g] : g.home ? [{ ...strip(g), ...g.home, ...mapAtOf(g) }] : []));
-  // Groups popped out from the Fly view go back there; the board's own give way to the cockpit's.
-  const home = (s.settings.gadgetGroups ?? []).flatMap((g) => (g.board === BOARD_ID && g.home ? [{ ...stripGroup(g), ...g.home, ...mapAtOf(g) }] : []));
+  const kept = s.settings.gadgets;
   const ids = new Map<string, string>();
   const loaded = c.gadgets.map((g) => {
     const nid = newId();
@@ -328,14 +343,14 @@ export async function openCockpit(id: string) {
     return { ...g, id: nid, board: BOARD_ID };
   });
   // The board's groups give way to the cockpit's, with their members' new ids.
-  const groups = [...(s.settings.gadgetGroups ?? []).filter((g) => g.board !== BOARD_ID), ...home, ...loadGroups(c.groups, ids, BOARD_ID)];
+  const groups = [...(s.settings.gadgetGroups ?? []), ...loadGroups(c.groups, ids, BOARD_ID)];
   s.setSettings({ gadgets: [...kept, ...loaded], gadgetGroups: pruneGroups([...kept, ...loaded], groups), activeCockpit: id });
   if (BOARD) {
     const { getCurrentWindow, LogicalSize } = await import("@tauri-apps/api/window");
     await getCurrentWindow().setSize(new LogicalSize(c.w, c.h)).catch(() => {});
     return;
   }
-  await ensureBoard(c.w, c.h);
+  await ensureBoard(c.w, c.h, true);
 }
 
 export function renameCockpit(id: string, name: string) {
@@ -404,7 +419,7 @@ function closeBoardGadgets() {
   const gadgets = s.settings.gadgets.flatMap((g) => {
     if (!isBoard(g.board)) return [g];
     if (!g.home && active) return [];
-    const home = g.home ?? { x: Math.max(400, window.innerWidth - g.w - 120), y: 48 + 24 * n++ };
+    const home = g.home ?? { x: Math.max(400, (typeof window === "undefined" ? 1400 : window.innerWidth) - g.w - 120), y: 48 + 24 * n++ };
     return [{ ...strip(g), x: home.x, y: home.y, ...mapAtOf(g) }];
   });
   // The board's groups close with their cockpit; without one they come to the Fly view with their gadgets.

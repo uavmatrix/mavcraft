@@ -6,7 +6,7 @@
   "noBus": "Ezen a repülésvezérlőn még egyik CAN-port sem futtat DroneCAN-t.",
   "noBusHelp": "Nyisd meg a Port beállításokat, adj egy portnak meghajtót, és állítsd ennek a meghajtónak a protokollját DroneCAN-re, majd indítsd újra a repülésvezérlőt.",
   "portSettings": "Port beállítások",
-  "armed": "A jármű fegyverezve van. A busz figyelése forgalmat ad a telemetriakapcsolathoz, és az újraindítások és firmware-frissítések le vannak tiltva.",
+  "armed": "A jármű élesítve van. A busz figyelése forgalmat ad a telemetriakapcsolathoz, és az újraindítások és firmware-frissítések le vannak tiltva.",
   "forwardError": {
     "rejected": "A repülésvezérlő elutasította a CAN-keretek továbbítását. Az ArduPilot 4.1 vagy újabb verziója kell, a porttal engedélyezve.",
     "no_answer": "A repülésvezérlő nem válaszolt a CAN-keretek továbbítására vonatkozó kérésre.",

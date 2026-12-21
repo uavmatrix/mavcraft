@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { invoke } from "./vehicleInvoke";
 import { core, inTauri } from "./core";
 import { MAV, mavValues } from "./fields";
+import { live } from "./store";
 
 export interface MsgFields {
   name: string;
@@ -22,6 +23,23 @@ const POLL_MS = 100;
 let keys: string[] = [];
 let running = false;
 
+/** The vehicle `mavValues` were last read from: its telemetry may show in the window before its raw fields do. */
+export const mavSource: { sysid: number | undefined } = { sysid: undefined };
+
+/** Read these `mav:` keys once into `mavValues`. A reply that crossed a change of vehicle is of neither for certain: no value. */
+export async function readMavValues(ks: string[]) {
+  const sysid = live.t?.sysid;
+  let v: (number | null)[] = [];
+  try {
+    v = await invoke<(number | null)[]>("mav_values", { keys: ks.map((k) => k.slice(MAV.length)) });
+  } catch {
+    /* no values */
+  }
+  const same = live.t?.sysid === sysid;
+  ks.forEach((k, i) => mavValues.set(k, same ? (v[i] ?? NaN) : NaN));
+  if (same) mavSource.sysid = sysid;
+}
+
 /** Poll these `mav:` keys into `mavValues` until called with another set. */
 export function watchMavKeys(next: string[]) {
   keys = [...new Set(next)];
@@ -32,13 +50,7 @@ export function watchMavKeys(next: string[]) {
 async function loop() {
   running = true;
   while (keys.length) {
-    const ks = keys;
-    try {
-      const v = await invoke<(number | null)[]>("mav_values", { keys: ks.map((k) => k.slice(MAV.length)) });
-      ks.forEach((k, i) => mavValues.set(k, v[i] ?? NaN));
-    } catch {
-      ks.forEach((k) => mavValues.set(k, NaN));
-    }
+    await readMavValues(keys);
     await new Promise((r) => setTimeout(r, POLL_MS));
   }
   running = false;

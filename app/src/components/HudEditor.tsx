@@ -84,6 +84,7 @@ import {
 import { hudPrefs, live, useApp } from "../lib/store";
 import { Hud } from "./Hud";
 import { PickerPanel } from "./FieldPicker";
+import { shortcutKey } from "../lib/windowKeys";
 
 const PANEL_W = 300;
 
@@ -251,12 +252,12 @@ function Editor({
       "input, select, textarea",
     );
     const mod = e.ctrlKey || e.metaKey;
-    if (mod && e.key.toLowerCase() === "z") {
+    if (mod && shortcutKey(e) === "z") {
       e.preventDefault();
       e.stopPropagation();
       return e.shiftKey ? redo() : undo();
     }
-    if (mod && e.key.toLowerCase() === "y") {
+    if (mod && shortcutKey(e) === "y") {
       e.preventDefault();
       e.stopPropagation();
       return redo();

@@ -15,6 +15,7 @@ import { addWeatherGadget } from "./Gadgets";
 import { Row, SectionTitle } from "./ParamControls";
 import { Fold } from "./Fold";
 import { OnOff } from "./HeadingLegend";
+import { locale } from "../lib/locale";
 
 /** "120 m", or "≈ 1500 m (850 hPa)" for a pressure level, in the user's units. */
 export function levelName(t: TFunction, l: Level | "auto"): string {
@@ -70,7 +71,7 @@ export function WeatherSection() {
   };
 
   const on = [p.radar && t("weather.radar"), p.wind && t("weather.wind")].filter(Boolean).join(" · ");
-  const latest = radar.frames.length ? new Date(radar.frames[radar.frames.length - 1].t * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : null;
+  const latest = radar.frames.length ? new Date(radar.frames[radar.frames.length - 1].t * 1000).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) : null;
   const badUrl = p.radarSource === "custom" && !validTileUrl(p.radarUrl);
 
   return (

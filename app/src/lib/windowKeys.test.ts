@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { keyAction, swallowsKey, type KeyContext } from "./windowKeys";
+import { keyAction, shortcutKey, swallowsKey, type KeyContext } from "./windowKeys";
 
 const key = (k: string, mods: Partial<{ ctrlKey: boolean; metaKey: boolean; altKey: boolean }> = {}) => ({ key: k, ctrlKey: false, metaKey: false, altKey: false, ...mods });
 const main: KeyContext = { popout: false, inField: false, paletteOpen: false, overlay: false };
@@ -44,5 +44,41 @@ describe("shortcuts in every window", () => {
     expect(swallowsKey(keyAction(key("4"), main)!)).toBe(true);
     expect(swallowsKey(keyAction(key("k", { ctrlKey: true }), main)!)).toBe(true);
     expect(swallowsKey(keyAction(key("h"), main)!)).toBe(false);
+  });
+});
+
+describe("other keyboard layouts", () => {
+  const ctrl = { ctrlKey: true, metaKey: false, altKey: false };
+  const plain = { ctrlKey: false, metaKey: false, altKey: false };
+
+  it.each([
+    ["Greek", "κ"],
+    ["Russian", "л"],
+    ["Hebrew", "ל"],
+    ["Arabic", "ن"],
+  ])("open the palette with Ctrl+K on a %s keyboard", (_name, typed) => {
+    expect(keyAction({ key: typed, code: "KeyK", ...ctrl }, main)).toEqual({ kind: "palette" });
+  });
+
+  it("switch views and the HUD where the letter or digit is typed differently", () => {
+    expect(keyAction({ key: "η", code: "KeyH", ...plain }, main)).toEqual({ kind: "hud" });
+    expect(keyAction({ key: "&", code: "Digit1", ...plain }, main)).toEqual({ kind: "view", view: "fly" });
+    expect(keyAction({ key: "\u0663", code: "Digit3", ...plain }, main)).toEqual({ kind: "view", view: "setup" });
+    expect(keyAction({ key: "؟", code: "Slash", shiftKey: true, ...plain }, main)).toEqual({ kind: "shortcuts" });
+  });
+
+  it("go by the letter on Latin layouts, wherever it is", () => {
+    // Dvorak has T where QWERTY has K, and French has Z where QWERTY has W.
+    expect(shortcutKey({ key: "t", code: "KeyK" })).toBe("t");
+    expect(shortcutKey({ key: "Z", code: "KeyW", shiftKey: true })).toBe("z");
+    expect(shortcutKey({ key: "!", code: "Digit1", shiftKey: true })).toBe("!");
+    expect(shortcutKey({ key: "Enter", code: "Enter" })).toBe("enter");
+    // AltGr on a Polish or Latvian keyboard types a letter; Windows reports it as Ctrl+Alt.
+    expect(shortcutKey({ key: "ś", code: "KeyS" })).toBe("ś");
+    expect(keyAction({ key: "ķ", code: "KeyK", ctrlKey: true, metaKey: false, altKey: true }, main)).toBeNull();
+  });
+
+  it("take the Arabic B, which types two letters", () => {
+    expect(shortcutKey({ key: "لا", code: "KeyB" })).toBe("b");
   });
 });

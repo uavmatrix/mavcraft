@@ -6,7 +6,7 @@ import { create } from "zustand";
 import { definePrefs } from "./prefs";
 import type { MissionItem } from "./core";
 import { distanceM } from "./geo";
-import { CMD, FRAME_GLOBAL, isNavWithPosition, isRoutePoint } from "./mission";
+import { CMD, FRAME_GLOBAL, isLanding, isNavWithPosition, isRoutePoint, keepsHeight } from "./mission";
 
 export type Category = "prohibited" | "restricted" | "danger" | "controlled" | "other";
 export const CATEGORIES: Category[] = ["prohibited", "restricted", "danger", "controlled", "other"];
@@ -103,6 +103,11 @@ export function shown(a: Airspace, p: AirspacePrefs): boolean {
   return !p.maxFloorM || a.lower.m <= p.maxFloorM;
 }
 
+/** Whether two answers for the same id are the same area, drawn the same way. */
+export function sameAirspace(a: Airspace, b: Airspace): boolean {
+  return a === b || JSON.stringify(a) === JSON.stringify(b);
+}
+
 /** "R · EN R102 OSLO" style title. */
 export function airspaceTitle(a: Airspace): string {
   const k = a.class && a.kind === "OTHER" ? `Class ${a.class}` : a.class ? `${a.kind} ${a.class}` : a.kind;
@@ -182,13 +187,19 @@ export function missionPath(items: MissionItem[], homeAmsl: number | null, groun
     if (!hasPos && !last) continue;
     const lat = hasPos ? it.x : last!.lat;
     const lon = hasPos ? it.y : last!.lon;
-    if (!hasPos && cmd !== CMD.NAV_TAKEOFF && cmd !== CMD.NAV_LAND) continue;
+    if (!hasPos && cmd !== CMD.NAV_TAKEOFF && cmd !== 84 /* NAV_VTOL_TAKEOFF */ && !isLanding(it) && !keepsHeight(it)) continue;
     const g = ground(lat, lon);
     let amsl: number | null;
     let agl: number | null;
-    if (cmd === CMD.NAV_LAND) {
+    if (isLanding(it)) {
       amsl = g;
       agl = 0;
+    } else if (keepsHeight(it)) {
+      // The first point of a plan with no home: the height it comes at isn't known.
+      amsl = last?.amsl ?? null;
+      agl = amsl !== null && g !== null ? amsl - g : (last?.agl ?? null);
+      // Down to the ground with the package, then up again to go on.
+      out.push({ seq: i, lat, lon, amsl, agl }, { seq: i, lat, lon, amsl: g, agl: 0 });
     } else if (it.frame === FRAME_GLOBAL || it.frame === FRAME_GLOBAL_INT) {
       amsl = it.z;
       agl = g !== null ? it.z - g : homeA !== null ? it.z - homeA : null;
@@ -232,10 +243,14 @@ const EPS_M = 0.5;
 /** Spacing of the samples along each leg, metres. */
 const STEP_M = 50;
 
-/** Points along the path every ~50 m, heights eased linearly between rows. */
+/** Spacing in height, so a straight descent can't skip a zone between its ends, metres. */
+const STEP_UP_M = 5;
+
+/** Points along the path every ~50 m (every ~5 m of climb or descent), heights eased linearly between rows. */
 export function samplePath(path: PathPoint[]): PathPoint[] {
   const out: PathPoint[] = [];
   const lerp = (a: number | null, b: number | null, k: number) => (a === null || b === null ? null : a + (b - a) * k);
+  const rise = (a: number | null, b: number | null) => (a === null || b === null ? 0 : Math.abs(b - a));
   for (let i = 0; i < path.length; i++) {
     const b = path[i];
     if (i === 0) {
@@ -244,7 +259,8 @@ export function samplePath(path: PathPoint[]): PathPoint[] {
     }
     const a = path[i - 1];
     const d = distanceM(a.lat, a.lon, b.lat, b.lon);
-    const n = Math.min(400, Math.max(1, Math.ceil(d / STEP_M)));
+    const up = Math.max(rise(a.amsl, b.amsl), rise(a.agl, b.agl));
+    const n = Math.min(400, Math.max(1, Math.ceil(d / STEP_M), Math.ceil(up / STEP_UP_M)));
     for (let k = 1; k <= n; k++) {
       const f = k / n;
       out.push({ seq: b.seq, lat: a.lat + (b.lat - a.lat) * f, lon: a.lon + (b.lon - a.lon) * f, amsl: lerp(a.amsl, b.amsl, f), agl: lerp(a.agl, b.agl, f) });

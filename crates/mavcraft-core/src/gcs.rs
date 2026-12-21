@@ -9,7 +9,7 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use mavlink::dialects::ardupilotmega::*;
-use mavlink::{MavConnection, MavHeader, Message as _};
+use mavlink::{MavHeader, Message as _};
 use num_traits::FromPrimitive;
 use serde::Serialize;
 
@@ -753,6 +753,7 @@ impl Gcs {
         if self.link_urls().contains(&url) {
             return Ok(());
         }
+        self.fleet_hear_all_on(&url);
         let link = self.open_link(cfg).inspect_err(|e| {
             log::warn!(target: "mavcraft::link", "could not open {url}: {e}");
         })?;
@@ -765,8 +766,14 @@ impl Gcs {
     /// Close one link by URL. Vehicles only heard on it leave the fleet; if the
     /// active vehicle was one of them, another vehicle becomes active.
     pub fn remove_link(&self, url: &str) -> Result<(), Error> {
+        let r = self.remove_link_and_vehicles(url);
+        // After its vehicles left the fleet: see `disconnect`.
         self.pin_link(url, None);
         self.unmark_sim_link(url);
+        r
+    }
+
+    fn remove_link_and_vehicles(&self, url: &str) -> Result<(), Error> {
         // An extra link being reopened: stop that and drop its vehicles.
         if let Some(old_id) = self.cancel_extra_reconnect(url) {
             self.fleet_drop_link(old_id, true);
@@ -882,7 +889,7 @@ impl Gcs {
         self.remote_log_stop();
         // Stops every reconnect loop; the UI still needs to hear the link
         // closed. Extra links waiting to be reopened go with the rest.
-        self.stop_extra_reconnects();
+        let mut closed = self.stop_extra_reconnects();
         self.events_reset();
         self.wifi_bridge_forget_all();
         if let Some((url, _)) = self.inner.reconnecting.lock().unwrap().take() {
@@ -890,18 +897,14 @@ impl Gcs {
         }
         let extra: Vec<ActiveLink> = self.inner.extra_links.lock().unwrap().drain(..).collect();
         for l in extra {
-            // A closed simulator link keeps no pin: a later link at the same
-            // address may be anything.
-            self.pin_link(&l.url, None);
-            self.unmark_sim_link(&l.url);
             l.halt();
             join_bounded(l.threads);
             self.op_link(&l.url, false);
+            closed.push(l.url);
         }
         let link = self.inner.link.lock().unwrap().take();
         if let Some(link) = link {
-            self.pin_link(&link.url, None);
-            self.unmark_sim_link(&link.url);
+            closed.push(link.url.clone());
             link.halt();
             self.stop_replay();
             // Wake any running transaction so it gives up the link.
@@ -916,6 +919,13 @@ impl Gcs {
         }
         self.inner.target_sys.store(0, Ordering::SeqCst);
         self.inner.fleet.lock().unwrap().reset();
+        // A closed simulator link keeps no pin: a later link at the same
+        // address may be anything. Only now that its vehicles are gone, or
+        // they would be listed as real ones while the link closes.
+        for url in closed {
+            self.pin_link(&url, None);
+            self.unmark_sim_link(&url);
+        }
         // Also when no link was installed (closed while reconnecting): the
         // next vehicle may reuse these ids.
         self.forget_logged_vehicles();
@@ -1036,8 +1046,12 @@ impl Gcs {
                         self.close_log(&l.url, true);
                         // Nothing is left open: extra links still being
                         // reopened go with the rest.
-                        self.stop_extra_reconnects();
+                        let closed = self.stop_extra_reconnects();
                         self.inner.fleet.lock().unwrap().reset();
+                        for url in closed {
+                            self.pin_link(&url, None);
+                            self.unmark_sim_link(&url);
+                        }
                         self.inner.target_sys.store(0, Ordering::SeqCst);
                         self.emit(CoreEvent::LinkClosed {
                             url: l.url,
@@ -1076,19 +1090,15 @@ impl Gcs {
     }
 
     /// Bump `link_gen` (every reconnect loop stops) and forget the extra
-    /// links waiting to be reopened, with their pins and simulator marks.
+    /// links waiting to be reopened. Returns them: their pins and simulator
+    /// marks go once their vehicles have left.
     /// Done under the waiting list's lock, so a reader failing at the same
     /// moment can't register a reopen after it (`start_extra_reconnect`).
-    fn stop_extra_reconnects(&self) {
-        let urls: Vec<String> = {
-            let mut waiting = self.inner.reconnecting_extra.lock().unwrap();
-            self.inner.link_gen.fetch_add(1, Ordering::SeqCst);
-            std::mem::take(&mut *waiting).into_keys().collect()
-        };
-        for url in urls {
-            self.pin_link(&url, None);
-            self.unmark_sim_link(&url);
-        }
+    #[must_use]
+    fn stop_extra_reconnects(&self) -> Vec<String> {
+        let mut waiting = self.inner.reconnecting_extra.lock().unwrap();
+        self.inner.link_gen.fetch_add(1, Ordering::SeqCst);
+        std::mem::take(&mut *waiting).into_keys().collect()
     }
 
     /// Ask every vehicle heard on a reopened link for its telemetry again

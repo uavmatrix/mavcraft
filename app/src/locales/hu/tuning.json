@@ -141,7 +141,7 @@
     },
     "notchMode": {
       "0": "Rögzített",
-      "1": "Gázkar",
+      "1": "Gáz",
       "2": "RPM",
       "3": "ESC",
       "4": "FFT",
@@ -150,14 +150,14 @@
   },
   "bit": {
     "autotuneAxes": {
-      "0": "Dőlés",
-      "1": "Billenés",
+      "0": "Roll",
+      "1": "Pitch",
       "2": "Yaw",
       "3": "Yaw D"
     },
     "autotuneAxesQ": {
-      "0": "Dőlés",
-      "1": "Billenés",
+      "0": "Roll",
+      "1": "Pitch",
       "2": "Yaw",
       "3": "Yaw D"
     },
@@ -249,8 +249,8 @@
       "i": "I",
       "d": "D",
       "ff": "FF",
-      "roll": "Dőlés",
-      "pitch": "Billenés",
+      "roll": "Roll",
+      "pitch": "Pitch",
       "rollTarget": "Dőlés cél",
       "pitchTarget": "Billenés cél",
       "rollRate": "Dőlési sebesség",

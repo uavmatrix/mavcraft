@@ -99,6 +99,14 @@ export function legClearance(p: Profile, buildings: (number | null)[] | null, mi
       if (f > 0.98) startOk = false;
       else needStart = Math.max(needStart, need / (1 - f));
     }
+    // A row flown to at the height before it can't be raised itself. As the end
+    // it goes up with the start, so the whole leg does.
+    if (a.holds) startOk = false;
+    if (p.vertices[to].holds) {
+      endOk = false;
+      startOk = a.seq !== 0 && !a.holds;
+      needStart = legIdx.reduce((m, i) => (p.planned[i] === null || h[i] === null ? m : Math.max(m, minClearance - (p.planned[i]! - h[i]!))), 0);
+    }
     const endSeq = p.vertices[to].seq;
     const startSeq = p.vertices[to - 1].seq;
     let fix: LegClearance["fix"] = null;

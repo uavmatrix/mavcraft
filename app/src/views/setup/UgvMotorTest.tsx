@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { core, isCoreError } from "../../lib/core";
 import { errorText, run } from "../../lib/actions";
 import { useApp, useVehicle } from "../../lib/store";
+import { NumberInput } from "../../components/NumberInput";
 import { SectionTitle } from "../../components/ParamControls";
 import { Lead, useLiveFrame } from "./common";
 import { burstOnVehicle, shownSysid, stopThenRelease } from "../../lib/setupVehicle";
@@ -76,16 +77,13 @@ export function UgvMotorTest({ boat }: { boat: boolean }) {
         <label className="text-[11px] text-dim">
           <span className="flex items-center gap-2">
             {t("setup.motors.throttle")}
-            <input
-              type="number"
+            <NumberInput
+              whole
               min={-100}
               max={100}
               step={1}
               value={pct}
-              onChange={(e) => {
-                const v = Math.round(Number(e.target.value));
-                if (Number.isFinite(v)) setPct(Math.max(-100, Math.min(100, v)));
-              }}
+              onChange={setPct}
               className="input h-6 w-16 num text-fg"
               data-testid="ugv-pct"
             />

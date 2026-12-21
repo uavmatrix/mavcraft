@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boardFit, fileShortcuts, installSteps, frac, fmtBytes, joinPath, linkIsUsb, newestFirst, parentPath, px4SdRoot, rankChoices, type FirmwareChoice } from "./tools";
+import { boardFit, fileShortcuts, installSteps, frac, fmtBytes, fwVehicleOf, joinPath, linkIsUsb, newestFirst, parentPath, px4SdRoot, rankChoices, type FirmwareChoice } from "./tools";
 
 describe("tools", () => {
   it("formats byte counts", () => {
@@ -69,6 +69,21 @@ describe("firmware board fit", () => {
     expect(linkIsUsb("serial:COM5:115200")).toBe(true);
     expect(linkIsUsb("udpin:0.0.0.0:14550")).toBe(false);
     expect(linkIsUsb(null)).toBe(false);
+  });
+});
+
+describe("the build for a connected vehicle", () => {
+  it("follows the vehicle's type", () => {
+    expect(fwVehicleOf("copter", 2)).toBe("Copter");
+    expect(fwVehicleOf("copter", 4)).toBe("Heli");
+    expect(fwVehicleOf("plane", 1)).toBe("Plane");
+    expect(fwVehicleOf("rover", 10)).toBe("Rover");
+    expect(fwVehicleOf("boat", 11)).toBe("Rover");
+    expect(fwVehicleOf("sub", 12)).toBe("Sub");
+  });
+  it("is unknown for the rest", () => {
+    expect(fwVehicleOf("other", 5)).toBeNull();
+    expect(fwVehicleOf(null, undefined)).toBeNull();
   });
 });
 
