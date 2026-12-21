@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { appletVehicle, isEngineInfo, filterApplets, lastError, linesForScript, newScriptTemplate, parseLuaError, scriptName, scriptStatus, type Applet, type ConsoleLine } from "./scripts";
+import { beforeEach, describe, expect, it } from "vitest";
+import { appletVehicle, isEngineInfo, filterApplets, lastError, linesForScript, markChanged, newScriptTemplate, parseLuaError, patchScripts, scriptName, scriptsOwner, scriptStatus, showScriptsOf, useScripts, type Applet, type ConsoleLine } from "./scripts";
 
 let id = 0;
 const line = (text: string, severity = 6): ConsoleLine => ({ id: id++, at: 0, severity, text, error: parseLuaError(text) });
@@ -72,5 +72,46 @@ describe("applets", () => {
   it("maps vehicle classes", () => {
     expect(appletVehicle("boat")).toBe("Rover");
     expect(appletVehicle("sub")).toBeNull();
+  });
+});
+
+describe("scripts of several drones", () => {
+  const path = "/APM/scripts/hello.lua";
+  const buffer = (text: string) => ({ [path]: { path, name: "hello.lua", text, saved: "" } });
+  const shown = () => useScripts.getState();
+
+  beforeEach(() => {
+    showScriptsOf(1);
+    patchScripts(2, () => ({ buffers: {}, open: null, changed: new Set(), busy: null }));
+    shown().set({ buffers: buffer("drone 1"), open: path, changed: new Set(["hello.lua"]) });
+  });
+
+  it("puts one drone's open script away when another is shown, and brings it back", () => {
+    showScriptsOf(2);
+    expect(shown()).toMatchObject({ buffers: {}, open: null });
+    expect(shown().changed.size).toBe(0);
+    shown().set({ buffers: buffer("drone 2"), open: path });
+    showScriptsOf(1);
+    expect(shown().buffers[path].text).toBe("drone 1");
+    expect(shown().changed.has("hello.lua")).toBe(true);
+    showScriptsOf(2);
+    expect(shown().buffers[path].text).toBe("drone 2");
+  });
+  it("gives a transfer that ends after a switch to the drone it was started for", () => {
+    const own = scriptsOwner();
+    shown().set({ busy: "save" });
+    showScriptsOf(2);
+    patchScripts(own, () => ({ busy: null, buffers: buffer("saved on 1") }));
+    markChanged("late.lua", own);
+    expect(shown()).toMatchObject({ busy: null, buffers: {} });
+    expect(shown().changed.size).toBe(0);
+    showScriptsOf(1);
+    expect(shown()).toMatchObject({ busy: null, open: path });
+    expect(shown().buffers[path].text).toBe("saved on 1");
+    expect(shown().changed.has("late.lua")).toBe(true);
+  });
+  it("keeps what is shown while no drone is known", () => {
+    showScriptsOf(null);
+    expect(shown().open).toBe(path);
   });
 });

@@ -5,6 +5,7 @@ import { invoke } from "./vehicleInvoke";
 import { create } from "zustand";
 import type { StatusText, VehicleClass } from "./core";
 import type { DirEntry } from "./tools";
+import { shownSysid, useFleet } from "./fleet";
 import { useApp } from "./store";
 
 export interface ScriptsListing {
@@ -267,6 +268,39 @@ export const useScripts = create<ScriptsState>((set) => ({
   set: (p) => set(p),
 }));
 
+/** What belongs to one drone: its folder, the scripts open from it with unsaved edits, and its output. */
+type OfVehicle = Pick<ScriptsState, "listing" | "loading" | "error" | "open" | "buffers" | "lines" | "changed" | "busy">;
+const blank = (): OfVehicle => ({ listing: null, loading: false, error: null, open: null, buffers: {}, lines: [], changed: new Set(), busy: null });
+const ofVehicle = ({ listing, loading, error, open, buffers, lines, changed, busy }: OfVehicle): OfVehicle => ({ listing, loading, error, open, buffers, lines, changed, busy });
+
+let owner: number | null = null;
+const kept = new Map<number, OfVehicle>();
+
+/** The drone the store shows now, to hand to `patchScripts` once a transfer ends. */
+export const scriptsOwner = () => owner;
+
+/**
+ * Show the scripts of drone `sysid`. The other drone's are put away with
+ * their unsaved edits and come back when it is shown again: both drones may
+ * hold a script of the same name, so one's text must not be saved to the other.
+ */
+export function showScriptsOf(sysid: number | null) {
+  if (sysid === null || sysid === owner) return;
+  const s = useScripts.getState();
+  if (owner !== null) kept.set(owner, ofVehicle(s));
+  // Nobody's yet (opened before a vehicle was known): it is this drone's.
+  if (owner !== null || kept.has(sysid)) s.set(kept.get(sysid) ?? blank());
+  kept.delete(sysid);
+  owner = sysid;
+}
+
+/** Update the scripts of the drone something was started for, shown or not. */
+export function patchScripts(of: number | null, patch: (s: OfVehicle) => Partial<OfVehicle>) {
+  if (of === owner || of === null) return useScripts.getState().set(patch(useScripts.getState()));
+  const s = kept.get(of) ?? blank();
+  kept.set(of, { ...s, ...patch(s) });
+}
+
 const MAX_LINES = 500;
 let nextId = 1;
 let watching = false;
@@ -289,16 +323,17 @@ export function watchConsole() {
     const restarted = fresh.some((m) => isRestart(m.text));
     s.set(restarted ? { lines, changed: new Set() } : { lines });
   };
+  const follow = () => showScriptsOf(shownSysid());
+  follow();
+  useFleet.subscribe(follow);
   take(useApp.getState().messages, null);
   useApp.subscribe((s, prev) => {
+    follow(); // before its messages, so they land with the right drone
     if (s.messages !== prev.messages) take(s.messages, Date.now());
   });
 }
 
 /** Mark a script as changed on the vehicle since the last restart. */
-export function markChanged(name: string) {
-  const s = useScripts.getState();
-  const changed = new Set(s.changed);
-  changed.add(name);
-  s.set({ changed });
+export function markChanged(name: string, of: number | null = owner) {
+  patchScripts(of, (s) => ({ changed: new Set(s.changed).add(name) }));
 }
