@@ -823,26 +823,28 @@ fn ekf_ap(log: &ReviewLog) -> Check {
 /// A telemetry log: ArduPilot's EKF_STATUS_REPORT (the same numbers as XKF4
 /// in the log on the vehicle), or PX4's ESTIMATOR_STATUS.
 fn ekf_tlog(log: &ReviewLog) -> Check {
-    for (key, fields) in [
+    let known: [(&str, &[&str]); 2] = [
         (
             "EKF_STATUS_REPORT",
-            [
+            &[
                 "velocity_variance",
                 "pos_horiz_variance",
                 "pos_vert_variance",
                 "compass_variance",
+                "airspeed_variance",
             ],
         ),
         (
             "ESTIMATOR_STATUS",
-            [
+            &[
                 "vel_ratio",
                 "pos_horiz_ratio",
                 "pos_vert_ratio",
                 "mag_ratio",
             ],
         ),
-    ] {
+    ];
+    for (key, fields) in known {
         let ratios: Vec<(&str, Column)> = fields
             .iter()
             .filter_map(|f| Some((*f, flying(log, &*log.column(key, f)?))))
@@ -881,9 +883,10 @@ fn motors(log: &ReviewLog, df: bool) -> Check {
     }
     let mut outs: Vec<(String, Column)> = Vec::new();
     // ArduPilot sends the same outputs over the link, in microseconds too.
-    // Without its SERVOn_FUNCTION parameters they may be anything.
+    // Without its SERVOn_FUNCTION parameters they may be anything, and none
+    // is picked below.
     let tl = log.info().format == Format::Tlog;
-    let pwm = df || (tl && log.param("SERVO1_FUNCTION").is_some());
+    let pwm = df || tl;
     let (key, top) = if pwm {
         let name = if tl { "SERVO_OUTPUT_RAW" } else { "RCOU" };
         let Some(key) = log.key(name, 0) else {

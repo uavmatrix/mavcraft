@@ -690,10 +690,10 @@ mod tests {
     #[test]
     fn battery_ekf_and_motors_are_checked_in_a_tlog() {
         // 40 s armed with a 4S pack that sags to `mv`, an EKF ratio and motor 1
-        // at `pwm`; `functions` says whether the outputs are known.
+        // at `pwm` on output 2; `functions` says whether the outputs are known.
         let report = |mv: u16, ratio: f32, pwm: u16, functions: bool| {
             let mut d = Vec::new();
-            for n in 1..=4 {
+            for n in 2..=5 {
                 let mut id = [0u8; 16];
                 let name = format!("SERVO{n}_FUNCTION");
                 id[..name.len()].copy_from_slice(name.as_bytes());
@@ -704,11 +704,11 @@ mod tests {
                         1,
                         1,
                         MavMessage::PARAM_VALUE(PARAM_VALUE_DATA {
-                            param_value: 32.0 + n as f32,
+                            param_value: 31.0 + n as f32,
                             param_id: id.into(),
                             param_type: MavParamType::MAV_PARAM_TYPE_INT16,
                             param_count: 4,
-                            param_index: n - 1,
+                            param_index: n - 2,
                         }),
                     );
                 }
@@ -738,7 +738,7 @@ mod tests {
                     1,
                     MavMessage::EKF_STATUS_REPORT(EKF_STATUS_REPORT_DATA {
                         velocity_variance: 0.1,
-                        compass_variance: ratio,
+                        airspeed_variance: ratio,
                         ..Default::default()
                     }),
                 );
@@ -752,10 +752,11 @@ mod tests {
                         1,
                         MavMessage::SERVO_OUTPUT_RAW(SERVO_OUTPUT_RAW_DATA {
                             port,
-                            servo1_raw: v(pwm),
-                            servo2_raw: v(1500),
+                            servo1_raw: v(1950), // not a motor
+                            servo2_raw: v(pwm),
                             servo3_raw: v(1500),
                             servo4_raw: v(1500),
+                            servo5_raw: v(1500),
                             ..Default::default()
                         }),
                     );
@@ -778,7 +779,7 @@ mod tests {
         assert_eq!(get("battery").status, Status::Fail);
         assert_eq!(get("battery").values["perCell"], 3.25);
         assert_eq!(get("ekf").reason, "rejected");
-        assert_eq!(get("ekf").values["which"], "compass_variance");
+        assert_eq!(get("ekf").values["which"], "airspeed_variance");
         assert_eq!(get("motors").reason, "saturated");
         assert_eq!(get("motors").values["motor"], 1);
 
