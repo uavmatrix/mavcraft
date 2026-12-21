@@ -194,6 +194,13 @@ describe("what a plugin adds", () => {
     expect(pluginAdds(m, "en").map((a) => a.open)).toEqual(["gadget:g"]);
     expect(pluginAdds(manifest({ gadgets: [] }), "en")).toEqual([]);
   });
+
+  it("opens a map layer at its own row in the Map drawer", () => {
+    const m = manifest({ gadgets: [], map_layers: [{ id: "n", name: "NOTAMs" }] as unknown as Manifest["map_layers"] });
+    const a = pluginAdds(m, "en").find((x) => x.id === "map:n");
+    expect(a?.open).toBe("drawer:map");
+    expect(a?.reveal).toBe("NOTAMs");
+  });
 });
 
 describe("unverified plugins run only without a real drone", () => {

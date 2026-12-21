@@ -183,7 +183,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
 
 /**
  * Scroll the setting labelled `label` into view and flash it, once its drawer
- * has rendered. Gives up quietly after about a second. Drawers live in the
+ * has rendered. Gives up after about a second, with a note unless `quiet`. Drawers live in the
  * main window, so from a pop-out this runs there.
  */
 export const revealSetting = mainOnly("revealSetting", revealSettingHere);
@@ -197,7 +197,7 @@ export function closedFolds(el: Element | undefined): string[] {
   return out;
 }
 
-function revealSettingHere(label: string) {
+function revealSettingHere(label: string, quiet = false) {
   const started = Date.now();
   const want = label.trim();
   const step = () => {
@@ -227,7 +227,7 @@ function revealSettingHere(label: string) {
     // with no recent links, Acceptance radius with spline waypoints) aren't
     // drawn: say so instead of opening the drawer and doing nothing.
     // A direct answer to a pick: shown whatever the pop-up level (as SilenceMenu does).
-    else useApp.getState().toast("info", i18n.t("palette.notShown", { label: want }), { popupFrom: "info" });
+    else if (!quiet) useApp.getState().toast("info", i18n.t("palette.notShown", { label: want }), { popupFrom: "info" });
   };
   setTimeout(step, 30);
 }

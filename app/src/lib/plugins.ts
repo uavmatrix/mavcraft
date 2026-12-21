@@ -60,6 +60,8 @@ export interface AddDef {
   place?: string | null;
   /** `settings`, `gadget:<id>`, `view:<view>` or `drawer:<drawer>`. */
   open?: string | null;
+  /** With a `drawer:` link: the row or section title to scroll to and flash there. */
+  reveal?: string;
 }
 
 /** Where a command is offered: Ctrl+K, a map's right-click menu (with the place), a vehicle's menu (with the vehicle). */
@@ -471,9 +473,10 @@ export function pluginAdds(m: Manifest, lang = i18n.language): AddDef[] {
   const gadgets: AddDef[] = m.gadgets.filter((g) => !listed.has(`gadget:${g.id}`)).map((g) => ({ id: `gadget:${g.id}`, kind: "gadget", name: gadgetName(m, g, lang), open: `gadget:${g.id}` }));
   const c = (kind: AddKind, open: string | null) => (x: { id: string; name: string }): AddDef => ({ id: `${kind}:${x.id}`, kind, name: contentName(m, x, lang), open });
   const contents: AddDef[] = [
-    ...(m.themes ?? []).map(c("theme", "drawer:app")),
+    ...(m.themes ?? []).map(c("theme", "drawer:app")).map((a) => ({ ...a, reveal: i18n.t("app.appearance") })),
     ...(m.hud_layouts ?? []).map(c("hud", null)),
-    ...(m.map_layers ?? []).map(c("map", "drawer:map")),
+    // A layer's switch is a row named after it in Map › Plugin layers.
+    ...(m.map_layers ?? []).map(c("map", "drawer:map")).map((a) => ({ ...a, reveal: a.name })),
     ...(m.checklists ?? []).map(c("checklist", "drawer:preflight")),
     ...(m.scripts ?? []).map(c("script", "tools:scripts")),
   ];

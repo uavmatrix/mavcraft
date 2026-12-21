@@ -15,6 +15,7 @@ import { useTools } from "../lib/tools";
 import { ask } from "../lib/safety";
 import { errorText } from "../lib/actions";
 import { runPluginCommand } from "../lib/pluginCommands";
+import { revealSetting } from "../lib/settingsIndex";
 import { drawerSide, live, useApp, type DrawerId, type View } from "../lib/store";
 import { shownVehicle } from "../lib/shownVehicle";
 import { groupOf, updateGroup } from "../lib/gadgetGroups";
@@ -58,8 +59,8 @@ function onFly(m: Manifest, gadget: string, gadgets = useApp.getState().settings
   return gadgets.filter((g) => g.kind === "plugin" && g.plugin === key && g.board === SURFACE).map((g) => g.id);
 }
 
-/** Follow an [[adds]] link. */
-export async function openAdd(m: Manifest, open: string) {
+/** Follow an [[adds]] link; `reveal` names the row to show in a drawer. */
+export async function openAdd(m: Manifest, open: string, reveal?: string) {
   if (open === "settings") {
     flash(document.querySelector<HTMLElement>(`[data-plugin-settings="${m.id}"]`));
     return;
@@ -74,6 +75,8 @@ export async function openAdd(m: Manifest, open: string) {
     // Flight drawers open over the Fly view.
     if (drawerSide(d) === "right" && !(await goView("fly"))) return;
     useApp.getState().showDrawer(d);
+    // Open the sections around the row, scroll to it and flash it.
+    if (reveal) void revealSetting(reveal, true);
   } else if (what === "gadget") {
     const g = m.gadgets.find((x) => x.id === arg);
     if (!g || !(await goView("fly"))) return;
@@ -190,7 +193,7 @@ function ContentLine({ m, a, runs }: { m: Manifest; a: AddDef; runs: boolean }) 
         </button>
       )}
       {a.open && runs && (a.kind === "map" || a.kind === "script" || a.kind === "checklist") && (
-        <button className="btn btn-ghost h-6 px-1.5 text-[11px] shrink-0" onClick={() => void openAdd(m, a.open!)} title={t("plugins.addsList.open")}>
+        <button className="btn btn-ghost h-6 px-1.5 text-[11px] shrink-0" onClick={() => void openAdd(m, a.open!, a.reveal)} title={t("plugins.addsList.open")}>
           {t("plugins.addsList.open")}
         </button>
       )}
@@ -234,7 +237,7 @@ function ReplaceLine({ m, a, runs }: { m: Manifest; a: AddDef; runs: boolean }) 
         {on ? t("plugins.replace.useBuiltIn") : t("plugins.replace.useInstead", { view: viewName })}
       </button>
       {on && runs && (
-        <button className="btn btn-ghost h-6 px-1.5 text-[11px] shrink-0" onClick={() => void openAdd(m, a.open!)} title={t("plugins.addsList.open")}>
+        <button className="btn btn-ghost h-6 px-1.5 text-[11px] shrink-0" onClick={() => void openAdd(m, a.open!, a.reveal)} title={t("plugins.addsList.open")}>
           {t("plugins.addsList.open")}
         </button>
       )}
@@ -276,7 +279,7 @@ function Line({ m, a, runs }: { m: Manifest; a: AddDef; runs: boolean }) {
           className="btn h-6 px-2 text-[11px] shrink-0 disabled:opacity-40"
           disabled={!runs}
           title={runs ? undefined : t("plugins.addsList.turnOnFirst")}
-          onClick={() => void openAdd(m, a.open!)}
+          onClick={() => void openAdd(m, a.open!, a.reveal)}
           data-plugin-add-open={a.id}
         >
           {label}
