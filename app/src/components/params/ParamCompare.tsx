@@ -7,7 +7,7 @@ import { ArrowRight, Search, Upload, X } from "lucide-react";
 import type { Param } from "../../lib/core";
 import { shownSysid } from "../../lib/fleet";
 import { writeFileValues } from "../../lib/paramWrite";
-import { useApp } from "../../lib/store";
+import { useApp, vehicleSwitches } from "../../lib/store";
 import { guard } from "../../lib/safety";
 import { countDiff, defaultPicks, diffParams, type DiffRow, type DiffStatus, type ParamFile } from "../../lib/paramFile";
 import { valueLabel, type Doc, type Docs } from "../../lib/paramDocs";
@@ -67,6 +67,7 @@ export function ParamCompare({ fileName, file, params, docs, docOf, firmware, ca
     // The file goes to the drone it was compared with, also if another one
     // becomes active while it is confirmed or written.
     const target = shownSysid();
+    const switches = vehicleSwitches.n;
     await guard({ kind: "params", count: list.length }, async () => {
       stop.current = false;
       setProgress({ done: 0, total: list.length });
@@ -74,6 +75,7 @@ export function ParamCompare({ fileName, file, params, docs, docOf, firmware, ca
         list.map((r) => ({ name: r.name, value: r.file! })),
         target,
         {
+          switches,
           valid: (w) => !checkValue(docOf(w.name), w.value, params[w.name]?.ptype),
           stopped: () => stop.current,
           onProgress: (done) => setProgress({ done, total: list.length }),
