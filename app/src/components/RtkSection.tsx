@@ -12,6 +12,7 @@ import { useFleet, vehicleName } from "../lib/fleet";
 import { distanceM } from "../lib/geo";
 import { fixedCount, isStale, rateText, refreshRtk, rtcmKind, rtkStateText, sortMountpoints, sourceFrom, useRtk, useRtkPrefs, vehicleFix, watchRtk, type FixKind } from "../lib/rtk";
 import { Row, SectionTitle } from "./ParamControls";
+import { isolate } from "../lib/bidi";
 
 const FIX_CLASS: Record<FixKind | "lost", string> = {
   fixed: "bg-ok/15 text-ok border-ok/40",
@@ -209,7 +210,7 @@ function NtripForm() {
                 <b className="text-xs num truncate">{m.name}</b>
                 {m.networkSolution && <span className="text-[9.5px] px-1 rounded-sm border border-line text-muted">{t("rtk.vrs")}</span>}
                 {m.fee && <span className="text-[9.5px] px-1 rounded-sm border border-warn/40 text-warn">{t("rtk.fee")}</span>}
-                <span className="ms-auto text-[10.5px] text-dim num">{m.distM !== null ? `${(m.distM / 1000).toFixed(m.distM < 10_000 ? 1 : 0)} km` : ""}</span>
+                <span className="ms-auto text-[10.5px] text-dim num">{m.distM !== null ? isolate(`${(m.distM / 1000).toFixed(m.distM < 10_000 ? 1 : 0)} km`) : ""}</span>
               </span>
               <span className="block text-[10.5px] text-dim truncate">{[m.identifier, m.format, m.navSystem, m.country].filter(Boolean).join(" · ")}</span>
             </button>
@@ -373,8 +374,8 @@ function RtkRunning({ s }: { s: RtkStatus }) {
       </div>
       <div className="grid grid-cols-3 border-t border-line/60 text-center">
         <Stat label={t("rtk.rate")} value={rateText(s.rateBps)} />
-        <Stat label={t("rtk.age")} value={s.ageMs === null ? "–" : `${(s.ageMs / 1000).toFixed(1)} s`} warn={isStale(s)} />
-        <Stat label={t("rtk.sent")} value={s.bytes >= 1e6 ? `${(s.bytes / 1e6).toFixed(1)} MB` : `${(s.bytes / 1e3).toFixed(0)} kB`} />
+        <Stat label={t("rtk.age")} value={s.ageMs === null ? "–" : isolate(`${(s.ageMs / 1000).toFixed(1)} s`)} warn={isStale(s)} />
+        <Stat label={t("rtk.sent")} value={s.bytes >= 1e6 ? isolate(`${(s.bytes / 1e6).toFixed(1)} MB`) : isolate(`${(s.bytes / 1e3).toFixed(0)} kB`)} />
       </div>
       {s.surveyIn && <SurveyIn s={s} />}
       {s.baseConfigured === false && <p className="px-3 py-1.5 text-[10.5px] text-bad border-t border-line/60">{t("rtk.baseRefused")}</p>}
@@ -479,7 +480,7 @@ function Details({ s }: { s: RtkStatus }) {
               <tr key={m.msgType} className="text-muted">
                 <td className="ps-3 pe-2 w-12 text-fg num">{m.msgType}</td>
                 <td className="truncate max-w-0 w-full">{k.key === "msm" ? t("rtk.msg.msm", { gnss: t(`rtk.gnss.${k.gnss}`), n: k.msm }) : t(`rtk.msg.${k.key}`)}</td>
-                <td className="text-end px-2 whitespace-nowrap num">{m.rateHz >= 0.95 ? `${m.rateHz.toFixed(0)} Hz` : m.rateHz > 0 ? `${(1 / m.rateHz).toFixed(0)} s` : "–"}</td>
+                <td className="text-end px-2 whitespace-nowrap num">{m.rateHz >= 0.95 ? isolate(`${m.rateHz.toFixed(0)} Hz`) : m.rateHz > 0 ? isolate(`${(1 / m.rateHz).toFixed(0)} s`) : "–"}</td>
                 <td className="text-end pe-3 text-dim num">{m.count}</td>
               </tr>
             );

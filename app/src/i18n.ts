@@ -32,6 +32,7 @@ import ru from "./locales/ru.json";
 import tr from "./locales/tr.json";
 import zhHans from "./locales/zh-Hans.json";
 import zhHant from "./locales/zh-Hant.json";
+import { isolate, setRtl } from "./lib/bidi";
 import { LANGUAGE_KEY, LANGUAGES, initialLanguage, isLangCode, isRtl, type LangCode } from "./lib/language";
 
 // Settings areas keep their strings in their own file, locales/<lang>/<area>.json,
@@ -95,11 +96,13 @@ function savedLanguage(): string | null {
 // user picks one in Settings, that choice is kept.
 const startLang = initialLanguage(savedLanguage(), globalThis.navigator?.languages);
 
+i18n.on("languageChanged", (code) => setRtl(isRtl(code)));
 void i18n.use(initReactI18next).init({
   resources: Object.fromEntries(LANGUAGES.map((l) => [l.code, { translation: translationFor(l.code) }])),
   lng: startLang,
   fallbackLng: "en",
-  interpolation: { escapeValue: false, defaultVariables: { appName: branding.name } },
+  // React escapes HTML itself: `escape` is only used to keep values readable in right-to-left languages.
+  interpolation: { escapeValue: true, escape: (v) => isolate(String(v)), defaultVariables: { appName: branding.name } },
   returnNull: false,
 });
 setHtmlLang(startLang);

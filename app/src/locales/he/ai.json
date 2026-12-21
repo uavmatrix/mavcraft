@@ -159,7 +159,7 @@
     "servo_one": "פעולת סרוו {{count}}",
     "servo_two": "{{count}} פעולות סרוו",
     "servo_other": "{{count}} פעולות סרוו",
-    "servoAt": "סרוו {{n}} → {{pwm}} µs בהגעה לשורה {{row}}"
+    "servoAt": "סרוו {{n}} ← {{pwm}} µs בהגעה לשורה {{row}}"
   },
   "tabs": {
     "chat": "צ׳אט",

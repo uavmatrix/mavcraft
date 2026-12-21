@@ -14,6 +14,7 @@ import { SectionTitle, useParam } from "../../../components/ParamControls";
 import { Lead, useLiveFrame } from "../common";
 import { Notice } from "./common";
 import { PlaneServoHelper } from "../plane/PlanePages";
+import { isolate } from "../../../lib/bidi";
 
 const FUNCTION_OPTIONS = Object.entries(SERVO_FUNCTIONS)
   .map(([v, name]) => ({ v: Number(v), name }))
@@ -152,7 +153,7 @@ function ServoRow({
           </option>
         ))}
       </select>
-      <div className="relative h-3.5 rounded-sm bg-raised" title={`${lo} – ${hi} µs`}>
+      <div className="relative h-3.5 rounded-sm bg-raised" title={isolate(`${lo} – ${hi} µs`)}>
         <i
           className="absolute top-0 bottom-0 bg-primary/15"
           style={{

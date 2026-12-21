@@ -5,9 +5,13 @@ import {
   defaultCallsign,
   fmtIcao,
   fmtSquawk,
+  forgetSquawk,
+  keepSquawksOf,
   nextControl,
   parseIcao,
   randomIcao,
+  rememberSquawk,
+  squawkAfterEmergency,
   squawkFor,
   typeDigit,
   validSquawk,
@@ -149,5 +153,38 @@ describe("safety", () => {
     expect(askFor({ kind: "transponder", what: "emergency", code: "7700" }, false)).toMatchObject({ key: "xpdrEmergency", danger: true });
     expect(askFor({ kind: "transponder", what: "standby" }, false)).toBeNull();
     expect(askFor({ kind: "transponder", what: "standby" }, true)).toMatchObject({ key: "xpdrStandbyArmed" });
+  });
+});
+
+describe("the squawk after an emergency", () => {
+  it("goes back to the code each vehicle had", () => {
+    rememberSquawk(1, 4521);
+    rememberSquawk(2, 1200);
+    expect(squawkAfterEmergency(1, 7700, 7000)).toBe(4521);
+    expect(squawkAfterEmergency(2, 7700, 7000)).toBe(1200);
+    // Going from one emergency code to another keeps the first code.
+    rememberSquawk(1, 7700);
+    expect(squawkAfterEmergency(1, 7600, 7000)).toBe(4521);
+  });
+  it("forgets the code once the emergency is over", () => {
+    rememberSquawk(1, 4521);
+    forgetSquawk(1);
+    expect(squawkAfterEmergency(1, 7700, 1234)).toBe(1234);
+  });
+  it("drops the code of a vehicle that left, for the next one with its id", () => {
+    rememberSquawk(1, 4521);
+    rememberSquawk(2, 1200);
+    keepSquawksOf(new Set([2]));
+    expect(squawkAfterEmergency(1, 7700, 1234)).toBe(1234);
+    expect(squawkAfterEmergency(2, 7700, 1234)).toBe(1200);
+  });
+  it("keeps a normal code that is shown", () => {
+    rememberSquawk(1, 4521);
+    expect(squawkAfterEmergency(1, 2000, 7000)).toBe(2000);
+  });
+  it("uses the parameter, then VFR, when no code was kept", () => {
+    expect(squawkAfterEmergency(3, 7700, 1234)).toBe(1234);
+    expect(squawkAfterEmergency(3, 7700, 7700)).toBe(7000);
+    expect(squawkAfterEmergency(3, null, undefined)).toBe(7000);
   });
 });

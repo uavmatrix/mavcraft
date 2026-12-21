@@ -7,6 +7,7 @@ import { Network, Square } from "lucide-react";
 import { errorText } from "../../lib/actions";
 import { deviceKey, deviceLabel, shell, shellTcp, type BridgeStatus, type Device } from "../../lib/shell";
 import { definePrefs } from "../../lib/prefs";
+import { isolate } from "../../lib/bidi";
 
 const usePrefs = definePrefs("shellTcp", { port: 5500 });
 
@@ -89,5 +90,5 @@ export function TcpBridgeBar({ device, baud, armed }: { device: Device; baud: nu
 }
 
 function fmtK(n: number) {
-  return n < 1024 ? `${n} B` : `${(n / 1024).toFixed(1)} kB`;
+  return n < 1024 ? isolate(`${n} B`) : isolate(`${(n / 1024).toFixed(1)} kB`);
 }

@@ -321,10 +321,12 @@ export function realVehicleIds(): number[] {
   const f = useFleet.getState();
   // The ground station's own id is no vehicle's either.
   const ids = new Set<number>([...s.paired, s.gcsSysid]);
-  for (const k of Object.keys(s.vehicleMeta ?? {})) {
-    // A name given on a simulator's own link is no real drone's.
+  for (const [k, m] of Object.entries(s.vehicleMeta ?? {})) {
+    // A name given on a simulator's own link is no real drone's, nor one given
+    // in the demo or a replayed log. The entry says so itself: after a restart
+    // nothing else tells that the link was a simulator's.
     const link = metaLink(k);
-    if (link === null || !isSimLink(link)) ids.add(metaSysid(k));
+    if (!m.sim && (link === null || !isSimLink(link))) ids.add(metaSysid(k));
   }
   for (const v of Object.values(s.videoVehicle ?? {})) ids.add(v);
   for (const v of f.vehicles) if (!v.sim && !isSimLink(v.link)) ids.add(v.sysid);

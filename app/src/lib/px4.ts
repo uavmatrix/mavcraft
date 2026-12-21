@@ -3,6 +3,7 @@
 // so ArduPilot users never pay for them), the
 // calibration state machine driven by the vehicle's `[cal]` messages, and
 // helpers for PX4's flight mode switch and rotor geometry.
+import { isolate } from "./bidi";
 import { create } from "zustand";
 import { core, inTauri, onCoreEvent, type Px4CalStep } from "./core";
 import type { MotorPos } from "./calibration";
@@ -208,7 +209,7 @@ export async function px4Defaults(have: Record<string, unknown>): Promise<Record
 export function unitLabel(u?: string): string {
   if (!u) return "";
   const map: Record<string, string> = { us: "µs", deg: "°", norm: "", "%/100": "", celcius: "°C", "deg/s": "°/s" };
-  return map[u] ?? u;
+  return isolate(map[u] ?? u);
 }
 
 /** Why a value can't be written, or null when it's fine. `ptype` (MAV_PARAM_TYPE)

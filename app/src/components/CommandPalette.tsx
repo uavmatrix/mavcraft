@@ -94,6 +94,7 @@ import {
   type Section,
 } from "../lib/palette";
 import { modeLabelOf } from "../lib/modeLabel";
+import { isolate } from "../lib/bidi";
 
 const LIVE_FIELDS = [...FIELDS, ...STATUS_FIELDS];
 const PAINT_MS = 250;
@@ -558,7 +559,7 @@ function sparkHistory(key: string, v: number) {
   const d = Math.max(f.decimals, 1);
   return {
     path,
-    window: `−${Math.round(win / 1000)} s`,
+    window: isolate(`−${Math.round(win / 1000)} s`),
     minmax: i18n.t("palette.preview.minmax", { min: fmtValue(mn, f.decimals), max: fmtValue(mx, f.decimals) }),
     rate: h[h.length - 1].at - h[0].at > 3000 && Math.abs(per) > 10 ** -d ? i18n.t("palette.preview.perMin", { v: `${per > 0 ? "+" : "−"}${fmtValue(Math.abs(per), d)}` }) : "",
   };
@@ -1005,7 +1006,7 @@ function buildItems(
     if (i === 0 || !(isNavWithPosition(it) || it.command === JUMP_TAG)) return;
     const def = commandDef(it.command);
     const name = def ? t(`plan.cmdName.${def.name}`, { defaultValue: def.name }) : `CMD ${it.command}`;
-    out.push({ id: `wp.${i}`, group: "mission", label: t("palette.jumpTo", { n: i, what: name }), crumb: `${Math.round(it.z)} m`, keywords: `wp waypoint ${i} jump goto`, vehicle: true, preview: true, run: () => mapCommand("missionCurrent", { seq: i }) });
+    out.push({ id: `wp.${i}`, group: "mission", label: t("palette.jumpTo", { n: i, what: name }), crumb: isolate(`${Math.round(it.z)} m`), keywords: `wp waypoint ${i} jump goto`, vehicle: true, preview: true, run: () => mapCommand("missionCurrent", { seq: i }) });
   });
 
   // Parameters last: there are hundreds.

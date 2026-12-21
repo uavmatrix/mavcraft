@@ -36,6 +36,7 @@ import { Lead } from "../common";
 import { MetaParam, usePx4MetaLoaded } from "../px4/MetaParam";
 import { BitChips } from "../acfly/AcflyPages";
 import { CalibrateRow, fmt, Notice, Stat, StatStrip, ZeroOffsetRow, namedOptions } from "./common";
+import { isolate } from "../../../lib/bidi";
 
 /**
  * Preset writes waiting for a reboot (ArduPilot creates a monitor's scale
@@ -75,8 +76,8 @@ function LiveBattery({ n, monitor }: { n: number; monitor?: number }) {
           {fmt(v, 2)} V
         </Stat>
         <Stat label={t("hardware.battery.current")}>{fmt(a, 2)} A</Stat>
-        <Stat label={t("hardware.battery.used")}>{used === null || used === undefined ? "–" : `${Math.round(used)} mAh`}</Stat>
-        <Stat label={t("hardware.battery.remaining")}>{pct < 0 ? "–" : `${pct} %`}</Stat>
+        <Stat label={t("hardware.battery.used")}>{used === null || used === undefined ? "–" : isolate(`${Math.round(used)} mAh`)}</Stat>
+        <Stat label={t("hardware.battery.remaining")}>{pct < 0 ? "–" : isolate(`${pct} %`)}</Stat>
       </StatStrip>
       {dead && <Notice tone="warn">{t("hardware.battery.noReading")}</Notice>}
     </>
@@ -443,7 +444,7 @@ function AcflyCurve({ pre, st, volts }: { pre: string; st: number; volts: number
   return (
     <>
       <SectionTitle>{t("hardware.battery.curve")}</SectionTitle>
-      <Lead>{t("hardware.battery.curveLead", { st: fmt(st, 2), pct: isFinite(pct) && volts > 0.5 ? `${Math.round(pct)} %` : "–" })}</Lead>
+      <Lead>{t("hardware.battery.curveLead", { st: fmt(st, 2), pct: isFinite(pct) && volts > 0.5 ? isolate(`${Math.round(pct)} %`) : "–" })}</Lead>
       {bad !== null && <Notice tone="warn">{t("hardware.battery.curveBad", { a: (bad - 1) * 10, b: bad * 10 })}</Notice>}
       {names.map((k, i) => (
         <ParamNumber key={k} name={k} label={t("hardware.battery.curvePoint", { pct: i * 10, v: fmt(st + (pts[i] as number), 2) })} unit="V" step={0.05} min={-50} max={50} />

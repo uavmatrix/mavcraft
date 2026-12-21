@@ -64,6 +64,7 @@ import {
 import { fmtDist, maxCircleSpeed, MAX_ORBIT_RADIUS, MIN_ORBIT_RADIUS } from "../lib/fleetPlan";
 import { live, useApp } from "../lib/store";
 import { fmtNum, unitOf } from "../lib/units";
+import { isolate } from "../lib/bidi";
 
 const JUMP_TAG = 600;
 
@@ -173,7 +174,7 @@ function MapMenu({ x, y, lat, lon, amsl, video }: MapMenuAt) {
             {tv.length === 1 && <span className="w-2 h-2 rounded-full shrink-0" style={{ background: vehicleColor(tv[0].sysid) }} />}
             <span className="truncate">
               {who}
-              {from && ` · ${fmtDist(from.dist)} ${Math.round(from.brg)}°`}
+              {from && ` · ${isolate(`${fmtDist(from.dist)} ${Math.round(from.brg)}°`)}`}
             </span>
           </div>
         </div>

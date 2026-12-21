@@ -50,10 +50,11 @@ export function fillTextCentred(c: CanvasRenderingContext2D, text: string, x: nu
 const RTL_CHARS = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/;
 
 /**
- * Right-to-left text to put beside numbers and units on one canvas line, in
- * Unicode isolates: without them "Battery 16.0V 72%" with an Arabic label has
- * its number split and moved around the label. Other text is returned as it is.
+ * Right-to-left text to put beside numbers and units on one canvas line, between
+ * left-to-right marks: without them "Battery 16.0V 72%" with an Arabic label has
+ * its number split and moved around the label. Marks, not isolates: the Linux
+ * webview ignores isolates on a canvas. Other text is returned as it is.
  */
 export function isolateRtl(text: string): string {
-  return RTL_CHARS.test(text) ? `\u2068${text}\u2069` : text;
+  return RTL_CHARS.test(text) ? `\u200e${text}\u200e` : text;
 }

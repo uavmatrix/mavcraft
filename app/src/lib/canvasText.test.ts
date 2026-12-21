@@ -37,9 +37,9 @@ describe("canvasText", () => {
 
 describe("isolateRtl", () => {
   it("wraps Hebrew and Arabic in isolates and leaves other text alone", () => {
-    expect(isolateRtl("סוללה")).toBe("\u2068סוללה\u2069");
-    expect(isolateRtl("بطارية 2")).toBe("\u2068بطارية 2\u2069");
-    expect(isolateRtl("רוח")).toBe("\u2068רוח\u2069");
+    expect(isolateRtl("סוללה")).toBe("\u200eסוללה\u200e");
+    expect(isolateRtl("بطارية 2")).toBe("\u200eبطارية 2\u200e");
+    expect(isolateRtl("רוח")).toBe("\u200eרוח\u200e");
     expect(isolateRtl("Akku")).toBe("Akku");
     expect(isolateRtl("电池")).toBe("电池");
     expect(isolateRtl("—")).toBe("—");

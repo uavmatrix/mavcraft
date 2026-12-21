@@ -22,6 +22,7 @@ import { Field } from "./SurveyPanel";
 import { HelpTip } from "./HelpTip";
 import { SlideToConfirm } from "./SlideToConfirm";
 import { useMsg } from "./FleetDialogs";
+import { isolate } from "../lib/bidi";
 
 /** The "To fleet" toolbar button. Needs two or more vehicles and a plan. */
 /** Open or close "Send to fleet": what the toolbar button and the More menu use. */
@@ -187,7 +188,7 @@ export function FleetMissionPanel() {
                     <b className="font-semibold truncate flex-1">{vehicleName(r.sysid)}</b>
                     <span className="num text-muted">
                       {fmtDist(r.dist)} · {fmtDuration(r.time)}
-                      {r.delay > 0 && ` · +${Math.round(r.delay)} s`}
+                      {r.delay > 0 && ` · ${isolate(`+${Math.round(r.delay)} s`)}`}
                     </span>
                   </div>
                   {live && (

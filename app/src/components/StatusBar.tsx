@@ -9,6 +9,7 @@ import { useApp, type View } from "../lib/store";
 import { valuesOld } from "../lib/staleness";
 import { fmtAlt, fmtDist, fmtUnit, useUnits } from "../lib/units";
 import { FLIGHT_TABS, issueText, stateText, useTabStates } from "./Drawers";
+import { isolate } from "../lib/bidi";
 
 /** Height of the bar, in px. */
 export const STATUS_BAR_H = 26;
@@ -56,7 +57,7 @@ function useLiveCells(): { k: string; v: string; title: string }[] | null {
               : []),
             {
               k: t("statusBar.loss"),
-              v: `${Math.round(tel.link_loss_pct)}%`,
+              v: isolate(`${Math.round(tel.link_loss_pct)}%`),
               title: t("statusBar.lossTitle"),
             },
           ]

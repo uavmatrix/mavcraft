@@ -57,6 +57,7 @@ import { leaveLibraryMission, useLibrary } from "../lib/missionLibrary";
 import { useLogs } from "../lib/logs";
 import { REPLAY_BAR_H } from "../components/ReplayBar";
 import { PLAN_HEADER_H, useAppRoot } from "../lib/planDock";
+import { isolate } from "../lib/bidi";
 
 const COLS = "18px 26px minmax(150px,1.4fr) repeat(4,62px) 96px 96px 60px 84px 62px 50px 40px 50px 44px";
 
@@ -1062,8 +1063,8 @@ function Row({ i, it, leg, selected, onSelect, onPatch, onCommand, onInsert, onD
         <span />
       )}
       <span className="num text-end text-muted">{leg.dist !== null ? fmtDistance(leg.dist) : ""}</span>
-      <span className={`num text-end ${leg.grad !== null && Math.abs(leg.grad) > 30 ? "text-warn" : "text-muted"}`}>{leg.grad !== null ? `${leg.grad.toFixed(0)}%` : ""}</span>
-      <span className="num text-end text-muted">{leg.az !== null ? `${leg.az.toFixed(0)}°` : ""}</span>
+      <span className={`num text-end ${leg.grad !== null && Math.abs(leg.grad) > 30 ? "text-warn" : "text-muted"}`}>{leg.grad !== null ? isolate(`${leg.grad.toFixed(0)}%`) : ""}</span>
+      <span className="num text-end text-muted">{leg.az !== null ? isolate(`${leg.az.toFixed(0)}°`) : ""}</span>
       <span className="num text-end text-muted">{fmtDuration(leg.eta)}</span>
       {inner ? (
         <span />

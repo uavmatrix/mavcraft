@@ -50,10 +50,11 @@ import { setAutoLogs, setLogDir, useTools } from "../../lib/tools";
 import { useHasVehicle } from "./common";
 import { VehicleLogs } from "./LogsPage";
 import { DroneIcon } from "./logIcons";
+import { isolate } from "../../lib/bidi";
 
 const LOG_FILE = /\.(bin|ulg|tlog)$/i;
 
-const fmtBig = (b: number) => (b >= 1024 ** 3 ? `${(b / 1024 ** 3).toFixed(1)} GB` : fmtSize(b));
+const fmtBig = (b: number) => (b >= 1024 ** 3 ? isolate(`${(b / 1024 ** 3).toFixed(1)} GB`) : fmtSize(b));
 
 const review = (path: string) => reviewLog(path);
 
@@ -551,8 +552,8 @@ function Card({ f, s, live }: { f: LibraryFile; s: LogSummary | null | false | u
           <span className="flex-1" />
           <span className="num text-muted whitespace-nowrap">
             {fmtLen(len)}
-            {s && s.distance_m > 0 && ` · ${(s.distance_m / 1000).toFixed(1)} km`}
-            {s && s.max_alt_m > 0 && ` · ↑${Math.round(s.max_alt_m)} m`}
+            {s && s.distance_m > 0 && ` · ${isolate(`${(s.distance_m / 1000).toFixed(1)} km`)}`}
+            {s && s.max_alt_m > 0 && ` · ${isolate(`↑${Math.round(s.max_alt_m)} m`)}`}
           </span>
         </div>
         <div className="flex items-center gap-1.5 min-w-0">

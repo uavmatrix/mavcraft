@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowUpToLine, Droplet, Minus, Plus, RotateCw, Sun, Thermometer } from "lucide-react";
 import { useApp } from "../lib/store";
-import { fmtNum, unitOf, useUnits } from "../lib/units";
+import { fmtNum, fmtUnit, unitOf, useUnits } from "../lib/units";
 import { useBlocker } from "../lib/placement";
 import { SUB_BAR_MODES, controlsFit, fmtTurns, lightsLevel, noLights, pct, press, subModeLabel, subOf } from "../lib/sub";
 
@@ -173,7 +173,7 @@ function StatusCard() {
       <div className={row}>
         <Thermometer size={11} className="text-white/60 ms-4" />
         <span>{t("sub.inside")}</span>
-        <span className="ms-auto num">{inside === null ? "—" : `${fmtNum("temp", inside, 0)} ${unitOf("temp")}`}</span>
+        <span className="ms-auto num">{inside === null ? "—" : fmtUnit("temp", inside, 0)}</span>
       </div>
     </div>
   );

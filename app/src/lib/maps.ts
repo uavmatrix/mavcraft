@@ -6,6 +6,7 @@
 // offered, because their terms forbid using the tiles outside their own SDKs.
 // Offline downloads are only allowed where the provider's terms permit
 // bulk downloading.
+import { isolate } from "./bidi";
 
 export type MapType = "street" | "satellite" | "hybrid" | "terrain" | "custom";
 export type TokenId = "mapbox" | "esri" | "maptiler" | "vworld";
@@ -413,8 +414,8 @@ export function estimateBytes(b: Bounds, minZoom: number, maxZoom: number, layer
 export const MAX_SET_TILES = 300_000;
 
 export function fmtBytes(n: number): string {
-  if (n < 1024) return `${n} B`;
-  if (n < 1024 ** 2) return `${(n / 1024).toFixed(0)} KB`;
-  if (n < 1024 ** 3) return `${(n / 1024 ** 2).toFixed(1)} MB`;
-  return `${(n / 1024 ** 3).toFixed(2)} GB`;
+  if (n < 1024) return isolate(`${n} B`);
+  if (n < 1024 ** 2) return isolate(`${(n / 1024).toFixed(0)} KB`);
+  if (n < 1024 ** 3) return isolate(`${(n / 1024 ** 2).toFixed(1)} MB`);
+  return isolate(`${(n / 1024 ** 3).toFixed(2)} GB`);
 }

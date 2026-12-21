@@ -35,6 +35,7 @@ import { BOARD } from "../lib/gadgetBoard";
 import { live, type GadgetCfg } from "../lib/store";
 import { MenuBox, Item, Sep, MoveItems, type MoveTo } from "./GadgetMenu";
 import { CameraSettings } from "./CameraSettings";
+import { isolate } from "../lib/bidi";
 
 export type PayloadMenuAt = { x: number; y: number };
 
@@ -250,7 +251,7 @@ function Readout({ label, v }: { label: string; v: number | null }) {
       <span className="text-[9.5px] uppercase tracking-wider text-dim" data-gl="label">
         {label}
       </span>
-      <span className="num text-[12px] font-semibold" data-gl="value">{v === null ? "—" : `${signedFixed(v, 0)}°`}</span>
+      <span className="num text-[12px] font-semibold" data-gl="value">{v === null ? "—" : isolate(`${signedFixed(v, 0)}°`)}</span>
     </span>
   );
 }
@@ -509,7 +510,7 @@ function CameraSection({ c, all, choose }: { c: CameraView; all: CameraView[]; c
                 <span className="flex-1" />
               )}
               <Hold icon={Plus} label={t("payload.zoomIn")} on={() => void core.cameraZoom(ref, { type: "step", value: 1 }).catch(() => {})} off={() => void core.cameraZoom(ref, { type: "step", value: 0 }).catch(() => {})} />
-              <span className="num w-8 text-end text-[11px] text-muted" data-gl="value">{c.zoom === null ? "" : `${Math.round(zoomDrag ?? c.zoom)}%`}</span>
+              <span className="num w-8 text-end text-[11px] text-muted" data-gl="value">{c.zoom === null ? "" : isolate(`${Math.round(zoomDrag ?? c.zoom)}%`)}</span>
             </div>
           )}
           {c.can_focus && (

@@ -14,6 +14,7 @@ import { useApp } from "./store";
 import { paramValue } from "./paramNames";
 import { useFleet, vehicleName } from "./fleet";
 import { modeLabelOf } from "./modeLabel";
+import { arrow } from "./bidi";
 
 export const CHANNELS = 18;
 
@@ -482,7 +483,7 @@ export function actionLabel(a: Action): string {
     case "servo":
     case "servo_hold":
     case "servo_repeat":
-      return `${base} ${a.servo} → ${a.pwm}`;
+      return `${base} ${a.servo} ${arrow()} ${a.pwm}`;
     default:
       return base;
   }

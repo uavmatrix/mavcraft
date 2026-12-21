@@ -13,6 +13,7 @@ import { fmtDistance } from "../lib/geo";
 import { fmtDuration, type legs } from "../lib/mission";
 import { FRAMES } from "../lib/missionCommands";
 import { fmtNum, unitOf } from "../lib/units";
+import { isolate } from "../lib/bidi";
 
 interface Props {
   found: FoundDelivery;
@@ -107,8 +108,8 @@ export function DeliveryRow({ found, index, legs, items, cols, selected, expande
       <span className="num text-end text-muted">{fmtNum("alt", head?.z ?? d.cruiseAlt, 1)}</span>
       <span className="text-muted truncate">{frame ? t(frame.key) : found.frame}</span>
       <span className="num text-end text-muted">{leg?.dist != null ? fmtDistance(leg.dist) : ""}</span>
-      <span className="num text-end text-muted">{leg?.grad != null ? `${leg.grad.toFixed(0)}%` : ""}</span>
-      <span className="num text-end text-muted">{leg?.az != null ? `${leg.az.toFixed(0)}°` : ""}</span>
+      <span className="num text-end text-muted">{leg?.grad != null ? isolate(`${leg.grad.toFixed(0)}%`) : ""}</span>
+      <span className="num text-end text-muted">{leg?.az != null ? isolate(`${leg.az.toFixed(0)}°`) : ""}</span>
       <span className="num text-end text-muted">{fmtDuration(eta)}</span>
       <span className="flex justify-end gap-0.5">
         <button className="text-dim hover:text-primary" onClick={edit} title={t("delivery.table.edit")} data-testid="delivery-row-edit">

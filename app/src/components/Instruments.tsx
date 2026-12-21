@@ -37,6 +37,7 @@ import {
 } from "../lib/instruments";
 import { Item, MenuBox, MoveItems, Sep } from "./GadgetMenu";
 import type { GadgetActions } from "./GadgetMenu";
+import { isolate } from "../lib/bidi";
 
 const C = 100;
 const D2R = Math.PI / 180;
@@ -291,8 +292,8 @@ function Attitude({ g }: { g: GadgetCfg }) {
     if (roll.current) setAttr(roll.current, "transform", `rotate(${r1(-s.r)} ${C} ${C})`);
     if (pitch.current) setAttr(pitch.current, "transform", `translate(0 ${r1(Math.max(-60, Math.min(60, s.p)) * ppd)})`);
     if (ball.current) setAttr(ball.current, "cx", String(r1(C + s.b * 22)));
-    if (hdg.current) setText(hdg.current, `${String(Math.round(((s.h % 360) + 360) % 360) % 360).padStart(3, "0")}°`);
-    if (rp.current) setText(rp.current, `R ${Math.round(s.r)}°  P ${Math.round(s.p)}°`);
+    if (hdg.current) setText(hdg.current, isolate(`${String(Math.round(((s.h % 360) + 360) % 360) % 360).padStart(3, "0")}°`));
+    if (rp.current) setText(rp.current, isolate(`R ${Math.round(s.r)}°  P ${Math.round(s.p)}°`));
   });
   // Pitch ladder: majors every `step` with numbers, halves between.
   const rungs: { deg: number; major: boolean }[] = [];
