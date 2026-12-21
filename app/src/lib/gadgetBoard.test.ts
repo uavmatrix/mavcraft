@@ -188,4 +188,13 @@ describe("opening another cockpit on the board", () => {
     await openCockpit("c1");
     expect(onBoard()).toMatchObject([{ id: k.id, x: 90 }]);
   });
+
+  it("leaves the open cockpit alone when its last gadget was removed", async () => {
+    await openCockpit("c1");
+    useApp.getState().setSettings({ gadgets: useApp.getState().settings.gadgets.filter((g) => g.board !== "1") });
+    setSize.mockClear();
+    await openCockpit("c1");
+    expect(onBoard()).toEqual([]);
+    expect(setSize).not.toHaveBeenCalled();
+  });
 });

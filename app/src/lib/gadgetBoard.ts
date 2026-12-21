@@ -324,7 +324,8 @@ export async function saveCockpit(name: string) {
 export async function openCockpit(id: string) {
   // The one that is open already: only bring its window to the front.
   const before = useApp.getState().settings;
-  if (before.activeCockpit === id && before.gadgets.some((g) => g.board === BOARD_ID)) {
+  // It may have no gadgets left, so its window counts too.
+  if (before.activeCockpit === id && (before.gadgets.some((g) => g.board === BOARD_ID) || BOARD || (await boardWindow().catch(() => null)))) {
     const open = before.cockpits.find((x) => x.id === id);
     if (open && !BOARD) await ensureBoard(open.w, open.h);
     if (open) return;
