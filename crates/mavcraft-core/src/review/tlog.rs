@@ -687,6 +687,45 @@ mod tests {
         assert_eq!(get("gps").status, analysis::Status::Pass);
     }
 
+    /// The distance and top speed of 20 s due north at 10 m/s, armed, with
+    /// the positions arriving at these times (seconds).
+    fn flown(times: impl Iterator<Item = f64>) -> (f64, f64) {
+        let mut d = Vec::new();
+        frame(&mut d, T0, 1, 1, hb(true, 5));
+        for (i, at) in times.enumerate() {
+            let t = T0 + (at * 1e6) as u64;
+            // 0.05 s of flight between two positions: 0.5 m.
+            let north = i as f64 * 0.5;
+            frame(
+                &mut d,
+                t,
+                1,
+                1,
+                MavMessage::GLOBAL_POSITION_INT(GLOBAL_POSITION_INT_DATA {
+                    lat: 600_000_000 + (north / 111_195.0 * 1e7) as i32,
+                    lon: 100_000_000,
+                    ..Default::default()
+                }),
+            );
+        }
+        let log = ReviewLog::from_bytes(PathBuf::from("flight.tlog"), d).unwrap();
+        let s = &log.info().stats;
+        (s.distance_m, s.max_speed_ms)
+    }
+
+    #[test]
+    fn speed_and_distance_at_any_message_rate() {
+        // 20 positions a second.
+        let (dist, speed) = flown((0..400).map(|i| f64::from(i) * 0.05));
+        assert!((dist - 199.0).abs() < 1.5, "{dist}");
+        assert!((speed - 10.0).abs() < 0.5, "{speed}");
+        // The same flight, delivered four at a time a millisecond apart.
+        let (dist, speed) =
+            flown((0..400).map(|i| f64::from(i / 4) * 0.2 + f64::from(i % 4) * 0.001));
+        assert!((dist - 199.0).abs() < 2.5, "{dist}");
+        assert!((speed - 10.0).abs() < 0.5, "{speed}");
+    }
+
     #[test]
     fn summary_of_a_tlog() {
         let dir = std::env::temp_dir().join(format!("mavcraft-sum-{}", std::process::id()));

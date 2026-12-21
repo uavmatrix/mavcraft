@@ -473,18 +473,25 @@ impl ReviewLog {
             ..Default::default()
         };
         let in_air = |t: f64| self.info.armed.is_empty() || self.armed_at(t);
+        // Measured in steps of at least 0.1 s, however often the positions
+        // come: a radio link delivers them in bursts, and over a millisecond
+        // any move looks like a jump.
+        let mut from = 0;
         for i in 1..tr.len() {
             if !in_air(tr.t[i]) {
+                from = i;
                 continue;
             }
-            let d = haversine(tr.lat[i - 1], tr.lon[i - 1], tr.lat[i], tr.lon[i]);
-            let dt = tr.t[i] - tr.t[i - 1];
+            let dt = tr.t[i] - tr.t[from];
+            if (0.0..0.1).contains(&dt) {
+                continue;
+            }
+            let d = haversine(tr.lat[from], tr.lon[from], tr.lat[i], tr.lon[i]);
+            from = i;
             // A jump faster than any drone is a GPS glitch, not distance.
             if dt > 0.0 && d / dt < 150.0 {
                 s.distance_m += d;
-                if dt >= 0.1 {
-                    s.max_speed_ms = s.max_speed_ms.max(d / dt);
-                }
+                s.max_speed_ms = s.max_speed_ms.max(d / dt);
             }
         }
         // Height above the take-off point, not MSL.
