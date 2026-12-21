@@ -135,6 +135,9 @@ describe("plugin listings", () => {
     const [l] = listings(state({ installed: [installed(v1)] }), index([v2]));
     expect(l.update?.version).toBe("1.10.0");
     expect(addedPerms(l)).toEqual(["net"]);
+    // The page describes what is installed: the update's permissions aren't granted yet.
+    expect(l.manifest.version).toBe("1.2.0");
+    expect(l.manifest.permissions).not.toContain("net");
     const [same] = listings(state({ installed: [installed(v2)] }), index([v1]));
     expect(same.update).toBeNull();
   });
