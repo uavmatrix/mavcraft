@@ -362,9 +362,21 @@ pub(crate) fn scrub(text: &str) -> String {
     scrub_pairs(&out)
 }
 
-/// `password=hunter2` / `token: abc` → `password=(removed)`.
+/// `password=hunter2` / `token: abc` / `"token":"abc"` → `password=(removed)`.
 fn scrub_pairs(text: &str) -> String {
-    const KEYS: [&str; 6] = ["password", "passwd", "pwd", "token", "secret", "apikey"];
+    const KEYS: [&str; 9] = [
+        "password",
+        "passphrase",
+        "passwd",
+        "pass",
+        "pwd",
+        "token",
+        "secret",
+        "apikey",
+        // Only as `key=`, as in a web address: "key: value" is said about
+        // much that isn't secret.
+        "key",
+    ];
     let lower = text.to_ascii_lowercase();
     let mut out = String::with_capacity(text.len());
     let mut i = 0;
@@ -376,21 +388,26 @@ fn scrub_pairs(text: &str) -> String {
             }
             // Whole word only: "tokens" is not "token".
             let before_ok = i == 0 || !lower.as_bytes()[i - 1].is_ascii_alphanumeric();
-            let sep = text[after..]
+            // JSON has a quote after the name.
+            let quote = usize::from(text[after..].starts_with('"'));
+            let sep = text[after + quote..]
                 .char_indices()
                 .find(|(_, c)| *c != ' ')
-                .filter(|(_, c)| *c == '=' || *c == ':')?;
-            before_ok.then_some(after + sep.0 + 1)
+                .filter(|(_, c)| *c == '=' || (*c == ':' && *k != "key"))?;
+            before_ok.then_some(after + quote + sep.0 + 1)
         });
         match hit {
             Some(value_at) => {
                 out.push_str(&text[i..value_at]);
                 let v = &text[value_at..];
-                let lead = v.len() - v.trim_start_matches(' ').len();
+                let mut lead = v.len() - v.trim_start_matches(' ').len();
+                // A quoted value ends at its quote, whatever is in it.
+                let quoted = v[lead..].starts_with('"');
+                lead += usize::from(quoted);
                 let body = &v[lead..];
                 let end = body
                     .find(|c: char| {
-                        c.is_whitespace() || c == '&' || c == ',' || c == ';' || c == '"'
+                        c == '"' || !quoted && (c.is_whitespace() || matches!(c, '&' | ',' | ';'))
                     })
                     .unwrap_or(body.len());
                 out.push_str(&v[..lead]);
@@ -905,6 +922,27 @@ mod tests {
         );
         // Whole words only.
         assert_eq!(scrub("tokens=3 passwords:"), "tokens=3 passwords:");
+        // Cameras and streams that take them in the address.
+        assert_eq!(
+            scrub("video rtsp://10.0.0.5/live?user=admin&pass=hunter2 stalled"),
+            "video rtsp://10.0.0.5/live?user=admin&pass=(removed) stalled"
+        );
+        assert_eq!(
+            scrub("srt://x.example:4201?passphrase=hunter2hunter2&latency=200"),
+            "srt://x.example:4201?passphrase=(removed)&latency=200"
+        );
+        assert_eq!(
+            scrub("GET https://tiles.example/1/2/3?key=AbC123 failed"),
+            "GET https://tiles.example/1/2/3?key=(removed) failed"
+        );
+        // Said about things that aren't secret.
+        let plain = "unknown key: roll; pass 2 of 3, 5 passed";
+        assert_eq!(scrub(plain), plain);
+        // JSON, with a quoted value that has a space and a comma in it.
+        assert_eq!(
+            scrub(r#"{"password":"my pass, word","token": "abc","n":1}"#),
+            r#"{"password":"(removed)","token": "(removed)","n":1}"#
+        );
         // Several URLs, non-ASCII around them.
         assert_eq!(
             scrub("é http://a:b@x/ y https://c:d@z"),
