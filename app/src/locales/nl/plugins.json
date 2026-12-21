@@ -261,11 +261,7 @@
     "run": "Uitvoeren",
     "cssRefused": "{{name}}: het stijlblad van het thema is niet gebruikt ({{error}})",
     "playSample": "Voorbeeld afspelen",
-    "sampleFailed": "Het voorbeeld kon niet worden afgespeeld. Controleer de geluidsuitvoer of het netwerk.",
-    "download": "Downloaden ({{size}})",
-    "downloading": "Downloaden…",
-    "remove": "Verwijderen",
-    "voiceFailed": "Kon {{name}} niet ophalen: {{error}}"
+    "sampleFailed": "Het voorbeeld kon niet worden afgespeeld. Controleer de geluidsuitvoer of het netwerk."
   },
   "commandPlace": {
     "palette": "Ctrl+K",

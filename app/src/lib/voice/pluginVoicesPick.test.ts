@@ -12,7 +12,7 @@ vi.mock("../vehicleInvoke", () => ({
 import { syncPluginVoices } from "./pluginVoices";
 import { useAlerts } from "../alerts";
 
-const pack = (lang: string) => ({ id: `voice-${lang}`, version: "1.0.0", voices: [{ id: "ava", name: "Ava", lang, dir: "voice" }] });
+const pack = (lang: string) => ({ id: `voice-${lang}`, version: "1.0.0", voices: [{ id: "ava", name: "Ava", lang, dir: "voice", sample: "voice/sample.mp3" }] });
 
 describe("newly installed voice", () => {
   beforeEach(() => useAlerts.getState().set({ natural: false, voiceLang: "" }));

@@ -1349,40 +1349,6 @@ pub(crate) fn storage_rw(
     }
 }
 
-/// Where plugin `id`'s downloaded voice `voice` lives.
-fn voice_download_dir(h: &Host, id: &str, voice: &str) -> PathBuf {
-    h.data_dir.join(id).join("voices").join(voice)
-}
-
-/// The folder of a running plugin's voice (in the plugin, or downloaded) and
-/// the name of its sample in it.
-fn voice_folder(h: &Host, id: &str, voice: &str) -> CmdResult<(PathBuf, String)> {
-    let m = running_manifest(h, id)?;
-    let v = m
-        .voices
-        .iter()
-        .find(|v| v.id == voice)
-        .ok_or_else(|| io_err("no such voice in this plugin"))?;
-    match v.local_dir() {
-        Some(rel) => {
-            let dir = h
-                .store
-                .lock()
-                .unwrap()
-                .dir_of(id)
-                .ok_or_else(|| io_err("not installed"))?;
-            let sample = v
-                .sample
-                .as_deref()
-                .and_then(|x| x.strip_prefix(&format!("{rel}/")))
-                .unwrap_or("")
-                .to_string();
-            Ok((dir.join(rel), sample))
-        }
-        None => Ok((voice_download_dir(h, id, voice), "sample.mp3".into())),
-    }
-}
-
 /// A file of a running plugin's recorded voice: its `voice.json`, a clip it
 /// names (`clips/<name>.mp3`) or its sample, as bytes. Nothing else in the
 /// plugin's folder can be read this way.
@@ -1396,7 +1362,14 @@ pub async fn plugin_voice_file(
         voice_clip_name, MAX_VOICE_CLIP_BYTES, MAX_VOICE_INDEX_BYTES,
     };
     let h = host()?;
-    let (dir, sample) = voice_folder(h, &id, &voice)?;
+    let m = running_manifest(h, &id)?;
+    let v = m
+        .voices
+        .iter()
+        .find(|v| v.id == voice)
+        .ok_or_else(|| io_err("no such voice in this plugin"))?;
+    let dir_rel = v.dir.trim_end_matches('/').to_string();
+    let sample = v.sample.strip_prefix(&format!("{dir_rel}/")).unwrap_or("");
     let limit = if file == "voice.json" {
         MAX_VOICE_INDEX_BYTES
     } else if file == sample || voice_clip_name(&file) {
@@ -1404,19 +1377,16 @@ pub async fn plugin_voice_file(
     } else {
         return Err(io_err("not a file of this voice"));
     };
-    let root = h
+    let dir = h
         .store
         .lock()
         .unwrap()
         .dir_of(&id)
         .ok_or_else(|| io_err("not installed"))?;
-    let data = h.data_dir.join(&id);
     tauri::async_runtime::spawn_blocking(move || {
-        let full = dir.join(&file);
-        let inside = match full.canonicalize() {
-            Ok(f) => [&root, &data]
-                .iter()
-                .any(|d| d.canonicalize().is_ok_and(|d| f.starts_with(d))),
+        let full = dir.join(&dir_rel).join(&file);
+        let inside = match (full.canonicalize(), dir.canonicalize()) {
+            (Ok(f), Ok(d)) => f.starts_with(&d),
             _ => false,
         };
         if !inside {
@@ -1431,80 +1401,6 @@ pub async fn plugin_voice_file(
     })
     .await
     .map_err(io_err)?
-}
-
-/// Which of a running plugin's downloadable voices are on this computer.
-#[tauri::command]
-pub async fn plugin_voices_here(id: String) -> CmdResult<Vec<String>> {
-    let h = host()?;
-    let m = running_manifest(h, &id)?;
-    Ok(m.voices
-        .iter()
-        .filter(|v| {
-            v.archive.is_some()
-                && voice_download_dir(h, &id, &v.id)
-                    .join("voice.json")
-                    .is_file()
-        })
-        .map(|v| v.id.clone())
-        .collect())
-}
-
-/// Download a running plugin's voice: the archive its signed manifest names,
-/// checked against its size and SHA-256, unpacked and checked again.
-#[tauri::command]
-pub async fn plugin_voice_download(id: String, voice: String) -> CmdResult<()> {
-    let h = host()?;
-    let m = running_manifest(h, &id)?;
-    let a = m
-        .voices
-        .iter()
-        .find(|v| v.id == voice)
-        .and_then(|v| v.archive.clone())
-        .ok_or_else(|| io_err("this voice isn't a download"))?;
-    let dest = voice_download_dir(h, &id, &voice);
-    let agent_name = format!("{} plugin/{id}", h.agent);
-    tauri::async_runtime::spawn_blocking(move || {
-        let agent = http(&agent_name, Duration::from_secs(300));
-        let bytes = get_bytes(&agent, &a.url, a.size).map_err(io_err)?;
-        mavcraft_plugins::package::check(&bytes, &a.sha256, a.size).map_err(io_err)?;
-        let tmp = dest.with_extension("part");
-        let _ = std::fs::remove_dir_all(&tmp);
-        if let Some(p) = tmp.parent() {
-            std::fs::create_dir_all(p).map_err(io_err)?;
-        }
-        mavcraft_plugins::package::unpack_tree(
-            std::io::Cursor::new(bytes),
-            &tmp,
-            mavcraft_plugins::manifest::MAX_VOICE_ARCHIVE_BYTES * 2,
-        )
-        .map_err(io_err)?;
-        if let Err(e) = mavcraft_plugins::manifest::check_voice_dir(&tmp) {
-            let _ = std::fs::remove_dir_all(&tmp);
-            return Err(io_err(e));
-        }
-        let _ = std::fs::remove_dir_all(&dest);
-        std::fs::rename(&tmp, &dest).map_err(io_err)
-    })
-    .await
-    .map_err(io_err)?
-}
-
-/// Remove a downloaded voice from this computer.
-#[tauri::command]
-pub async fn plugin_voice_remove(id: String, voice: String) -> CmdResult<()> {
-    let h = host()?;
-    if !mavcraft_plugins::manifest::valid_id(&id)
-        || !voice.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
-        || voice.is_empty()
-    {
-        return Err(io_err("bad name"));
-    }
-    let dest = voice_download_dir(h, &id, &voice);
-    match std::fs::remove_dir_all(&dest) {
-        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(io_err(e)),
-        _ => Ok(()),
-    }
 }
 
 /// A content file of a running plugin (a HUD layout, GeoJSON layer or Lua

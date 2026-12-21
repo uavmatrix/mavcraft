@@ -261,11 +261,7 @@
     "run": "Uruchom",
     "cssRefused": "{{name}}: arkusz stylów motywu nie został użyty ({{error}})",
     "playSample": "Odtwórz próbkę",
-    "sampleFailed": "Nie udało się odtworzyć próbki. Sprawdź wyjście dźwięku lub sieć.",
-    "download": "Pobierz ({{size}})",
-    "downloading": "Pobieranie…",
-    "remove": "Usuń",
-    "voiceFailed": "Nie udało się pobrać {{name}}: {{error}}"
+    "sampleFailed": "Nie udało się odtworzyć próbki. Sprawdź wyjście dźwięku lub sieć."
   },
   "commandPlace": {
     "palette": "Ctrl+K",

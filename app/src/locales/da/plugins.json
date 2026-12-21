@@ -261,11 +261,7 @@
     "run": "Kør",
     "cssRefused": "{{name}}: temaets stilark blev ikke brugt ({{error}})",
     "playSample": "Afspil prøve",
-    "sampleFailed": "Kunne ikke afspille prøven. Tjek lydudgangen eller netværket.",
-    "download": "Hent ({{size}})",
-    "downloading": "Henter…",
-    "remove": "Fjern",
-    "voiceFailed": "Kunne ikke hente {{name}}: {{error}}"
+    "sampleFailed": "Kunne ikke afspille prøven. Tjek lydudgangen eller netværket."
   },
   "commandPlace": {
     "palette": "Ctrl+K",

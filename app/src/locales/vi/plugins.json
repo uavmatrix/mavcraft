@@ -261,11 +261,7 @@
     "run": "Chạy",
     "cssRefused": "{{name}}: không dùng style sheet của giao diện ({{error}})",
     "playSample": "Phát mẫu",
-    "sampleFailed": "Không phát được mẫu. Hãy kiểm tra đầu ra âm thanh hoặc mạng.",
-    "download": "Tải xuống ({{size}})",
-    "downloading": "Đang tải…",
-    "remove": "Gỡ bỏ",
-    "voiceFailed": "Không tải được {{name}}: {{error}}"
+    "sampleFailed": "Không phát được mẫu. Hãy kiểm tra đầu ra âm thanh hoặc mạng."
   },
   "commandPlace": {
     "palette": "Ctrl+K",

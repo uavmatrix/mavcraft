@@ -261,11 +261,7 @@
     "run": "चलाएँ",
     "cssRefused": "{{name}}: इसकी थीम स्टाइल शीट इस्तेमाल नहीं हुई ({{error}})",
     "playSample": "नमूना चलाएँ",
-    "sampleFailed": "नमूना नहीं चल सका। साउंड आउटपुट या नेटवर्क जाँचें।",
-    "download": "डाउनलोड ({{size}})",
-    "downloading": "डाउनलोड हो रहा है…",
-    "remove": "हटाएँ",
-    "voiceFailed": "{{name}} नहीं मिल सका: {{error}}"
+    "sampleFailed": "नमूना नहीं चल सका। साउंड आउटपुट या नेटवर्क जाँचें।"
   },
   "commandPlace": {
     "palette": "Ctrl+K",

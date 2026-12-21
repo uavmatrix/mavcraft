@@ -261,11 +261,7 @@
     "run": "실행",
     "cssRefused": "{{name}}: 테마 스타일 시트를 사용하지 않았습니다 ({{error}})",
     "playSample": "샘플 재생",
-    "sampleFailed": "샘플을 재생할 수 없습니다. 사운드 출력이나 네트워크를 확인하세요.",
-    "download": "다운로드 ({{size}})",
-    "downloading": "다운로드 중…",
-    "remove": "제거",
-    "voiceFailed": "{{name}}을(를) 받을 수 없습니다: {{error}}"
+    "sampleFailed": "샘플을 재생할 수 없습니다. 사운드 출력이나 네트워크를 확인하세요."
   },
   "commandPlace": {
     "palette": "Ctrl+K",

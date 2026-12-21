@@ -261,11 +261,7 @@
     "run": "Jalankan",
     "cssRefused": "{{name}}: helaian gaya temanya tidak digunakan ({{error}})",
     "playSample": "Main sampel",
-    "sampleFailed": "Sampel tidak dapat dimainkan. Semak output bunyi atau rangkaian.",
-    "download": "Muat turun ({{size}})",
-    "downloading": "Memuat turun…",
-    "remove": "Buang",
-    "voiceFailed": "Tidak dapat mendapatkan {{name}}: {{error}}"
+    "sampleFailed": "Sampel tidak dapat dimainkan. Semak output bunyi atau rangkaian."
   },
   "commandPlace": {
     "palette": "Ctrl+K",

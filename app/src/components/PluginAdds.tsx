@@ -40,7 +40,6 @@ import {
   type AddDef,
   type AddKind,
   type Manifest,
-  type VoiceDef,
   type SettingDef,
   type SettingValue,
 } from "../lib/plugins";
@@ -59,9 +58,7 @@ import {
 } from "../lib/pluginContent";
 import { usePreflight } from "../lib/preflight";
 import { useAlerts } from "../lib/alerts";
-import { downloadVoice, playSample, removeVoice, voiceHere } from "../lib/voice/pluginVoices";
-import { onPacksChanged } from "../lib/voice/clips";
-import i18n from "../i18n";
+import { playSample } from "../lib/voice/pluginVoices";
 import { useTools } from "../lib/tools";
 import { ask } from "../lib/safety";
 import { errorText } from "../lib/actions";
@@ -347,7 +344,6 @@ function ContentLine({
           </div>
         )}
       </div>
-      {voice && <VoiceGet m={m} v={voice} runs={runs} />}
       {button && (
         <button
           className="btn h-6 px-2 text-[11px] shrink-0 disabled:opacity-40"
@@ -515,48 +511,6 @@ function Line({ m, a, runs }: { m: Manifest; a: AddDef; runs: boolean }) {
         </button>
       )}
     </div>
-  );
-}
-
-/** Download / Remove for a voice the pilot fetches on the plugin's page. */
-function VoiceGet({ m, v, runs }: { m: Manifest; v: VoiceDef; runs: boolean }) {
-  const { t } = useTranslation();
-  const [, bump] = useState(0);
-  const [busy, setBusy] = useState(false);
-  useEffect(() => onPacksChanged(() => bump((n) => n + 1)), []);
-  const inUse = useAlerts((a) => a.natural && (a.voiceLang || i18n.language) === v.lang);
-  if (!v.archive) return null;
-  const here = voiceHere(m, v);
-  const toast = useApp.getState().toast;
-  const run = async (f: () => Promise<void>) => {
-    setBusy(true);
-    try {
-      await f();
-    } catch (e) {
-      toast("error", t("plugins.content.voiceFailed", { name: v.name, error: errorText(e) }));
-    } finally {
-      setBusy(false);
-    }
-  };
-  if (!here)
-    return (
-      <button
-        className="btn btn-primary h-6 px-2 text-[11px] shrink-0 disabled:opacity-40"
-        disabled={!runs || busy}
-        title={runs ? undefined : t("plugins.addsList.turnOnFirst")}
-        onClick={() => void run(() => downloadVoice(m, v))}
-        data-voice-download={v.id}
-      >
-        {busy ? t("plugins.content.downloading") : t("plugins.content.download", { size: `${(v.archive.size / 1e6).toFixed(1)} MB` })}
-      </button>
-    );
-  return (
-    <>
-      {inUse && <span className="text-[10.5px] text-ok shrink-0 mt-1">{t("plugins.content.inUse")}</span>}
-      <button className="btn btn-ghost h-6 px-1.5 text-[11px] shrink-0" disabled={busy} onClick={() => void run(() => removeVoice(m, v))} data-voice-remove={v.id}>
-        {t("plugins.content.remove")}
-      </button>
-    </>
   );
 }
 

@@ -261,11 +261,7 @@
     "run": "Exécuter",
     "cssRefused": "{{name}} : la feuille de style de son thème n'a pas été utilisée ({{error}})",
     "playSample": "Écouter un extrait",
-    "sampleFailed": "Impossible de lire l'extrait. Vérifiez la sortie audio ou le réseau.",
-    "download": "Télécharger ({{size}})",
-    "downloading": "Téléchargement…",
-    "remove": "Retirer",
-    "voiceFailed": "Impossible d'obtenir {{name}} : {{error}}"
+    "sampleFailed": "Impossible de lire l'extrait. Vérifiez la sortie audio ou le réseau."
   },
   "commandPlace": {
     "palette": "Ctrl+K",

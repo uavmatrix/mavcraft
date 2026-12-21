@@ -204,11 +204,9 @@ export interface VoiceDef {
   id: string;
   name: string;
   lang: string;
-  /** In the package; else `archive`, downloaded on the plugin's page. */
-  dir?: string;
-  sample?: string;
+  dir: string;
+  sample: string;
   sample_url?: string;
-  archive?: { url: string; sha256: string; size: number };
 }
 
 /** What a driver talks over (`[driver] port`). */

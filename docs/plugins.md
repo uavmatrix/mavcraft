@@ -375,13 +375,6 @@ dir = "voice"                  # voice.json + clips/<name>.mp3
 sample = "voice/sample.mp3"    # "Play sample" on the plugin's page
 sample_url = "https://example.org/sample.mp3"  # optional: playable before install
 
-[[voices]]                     # or a download the pilot picks on the plugin page
-id = "da"
-name = "Dansk"
-lang = "da"
-sample_url = "https://example.org/da.mp3"      # required for downloads
-archive = { url = "https://example.org/da.zip", sha256 = "<64 hex>", size = 3600000 }
-
 [i18n.nb]
 contents = { night-ops = "Nattoperasjon" }
 checklists = { club = ["Vindpølse sjekket", "Observatør orientert"] }
@@ -391,13 +384,9 @@ Themes apply only while their plugin runs (safe start shows the plain look).
 
 A voice's `voice.json` is `{"format": 1, "clips": {"<line>": "clips/<name>.mp3"}}`,
 where `<line>` is the spoken text in lower case with single spaces and no
-punctuation at either end. A voice is a folder in the pack (`dir`) or a
-download (`archive`: a zip of `voice.json`, `clips/` and `sample.mp3`, at
-most 32 MB, pinned by SHA-256 and size). A download is fetched only when the
-pilot presses **Download** next to it on the plugin page, so one plugin can
-offer many languages. Every voice on this computer is listed in Messages and
-alerts › Voice, and the one installed or downloaded last is used. While the plugin runs and an
-Ava-style voice is picked there, MavCraft says a line with it when it has
+punctuation at either end. Every installed voice is listed in Messages and
+alerts › Voice, and a voice pack the pilot installs becomes the one in use.
+While the plugin runs and its voice is picked there, MavCraft says a line with it when it has
 a clip for the whole line, or for every piece of the alert (its words,
 numbers 0-99, 100-900 and 1000-9000, unit words, and "point" for decimals);
 otherwise the whole line uses the system voice. Clips are MP3, at most 1 MB

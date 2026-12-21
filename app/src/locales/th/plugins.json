@@ -261,11 +261,7 @@
     "run": "เรียกใช้",
     "cssRefused": "{{name}}: ไม่ได้ใช้สไตล์ชีตของธีม ({{error}})",
     "playSample": "เล่นตัวอย่าง",
-    "sampleFailed": "เล่นตัวอย่างไม่ได้ ตรวจสอบเอาต์พุตเสียงหรือเครือข่าย",
-    "download": "ดาวน์โหลด ({{size}})",
-    "downloading": "กำลังดาวน์โหลด…",
-    "remove": "ลบ",
-    "voiceFailed": "รับ {{name}} ไม่ได้: {{error}}"
+    "sampleFailed": "เล่นตัวอย่างไม่ได้ ตรวจสอบเอาต์พุตเสียงหรือเครือข่าย"
   },
   "commandPlace": {
     "palette": "Ctrl+K",
