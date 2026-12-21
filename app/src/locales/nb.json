@@ -1071,6 +1071,7 @@
     "low_one": "{{count}} etappe for nær bakken",
     "low_other": "{{count}} etapper for nær bakken",
     "chipHint": "Etapper som går inn i bakken eller bygninger, eller kommer nærmere enn minste klaring. Klikk for å se dem.",
+    "homeGuessed": "Hjem er ikke kjent ennå: høyder måles fra bakken ved det første veipunktet.",
     "checkNote": "Kontrollert mot terrenghøydene valgt under Kart › Høydedata, og bygninger når 3D-visningen målte dem. Kun til planlegging.",
     "writeWarn_one": "{{count}} etappe i dette oppdraget går inn i bakken. Sjekk terrengadvarselen før flyging.",
     "writeWarn_other": "{{count}} etapper i dette oppdraget går inn i bakken. Sjekk terrengadvarselen før flyging.",

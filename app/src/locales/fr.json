@@ -1093,6 +1093,7 @@
     "low_many": "{{count}} segments trop proches du sol",
     "low_other": "{{count}} segments trop proches du sol",
     "chipHint": "Segments qui pénètrent dans le sol ou les bâtiments, ou passent sous la hauteur de dégagement minimale. Cliquez pour les afficher.",
+    "homeGuessed": "Le départ n'est pas encore connu : les hauteurs sont mesurées depuis le sol au premier waypoint.",
     "checkNote": "Vérifié par rapport aux altitudes du terrain choisies dans Carte › Élévation, et aux bâtiments lorsque la vue 3D les a mesurés. Uniquement pour la planification.",
     "writeWarn_one": "{{count}} segment de cette mission pénètre dans le sol. Vérifiez l'avertissement de terrain avant le vol.",
     "writeWarn_many": "{{count}} segments de cette mission pénètrent dans le sol. Vérifiez l'avertissement de terrain avant le vol.",

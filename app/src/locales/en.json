@@ -1071,6 +1071,7 @@
     "low_one": "{{count}} leg too close to the ground",
     "low_other": "{{count}} legs too close to the ground",
     "chipHint": "Legs that go into the ground or buildings, or come closer than the minimum clearance. Click to see them.",
+    "homeGuessed": "No home is known yet: heights are measured from the ground at the first waypoint.",
     "checkNote": "Checked against the terrain heights picked under Map › Elevation, and buildings when the 3D view measured them. For planning only.",
     "writeWarn_one": "{{count}} leg of this mission goes into the ground. Check the terrain warning before flying.",
     "writeWarn_other": "{{count}} legs of this mission go into the ground. Check the terrain warning before flying.",

@@ -10,6 +10,7 @@ import { useAirspaceData } from "../../lib/airspaceData";
 import { checkMissionAirspace } from "../../lib/airspaceCheck";
 import { live as liveStore, useApp } from "../../lib/store";
 import { fmtDistance } from "../../lib/geo";
+import { useVehicleHomeKey } from "../../lib/homeItem";
 import { usePluginLive, type FindingLevel } from "../../lib/pluginLive";
 import { currentFindings } from "../../lib/pluginPlan";
 import { installedOf, pluginName } from "../../lib/plugins";
@@ -25,6 +26,8 @@ export function AirspaceCheck() {
   const mission = useApp((s) => s.mission);
   const rev = useAirspaceData((s) => s.rev);
   const prefs = useAirspacePrefs();
+  // The path starts at the vehicle's home when the plan has none of its own.
+  const vHome = useVehicleHomeKey();
   const { conflicts, near } = useAirspaceCheck();
   const [open, setOpen] = useState(false);
   // Findings of plugins for this very plan (none while they are still checking an edit).
@@ -41,7 +44,7 @@ export function AirspaceCheck() {
       clearTimeout(timer);
     };
     // prefs: any filter change re-checks.
-  }, [mission, rev, prefs]);
+  }, [mission, rev, prefs, vHome]);
 
   // Leaving the Plan view clears the highlight.
   useEffect(() => () => useAirspaceCheck.setState({ conflicts: [], near: [] }), []);

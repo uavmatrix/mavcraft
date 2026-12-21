@@ -1070,6 +1070,7 @@
     "low_one": "{{count}} segment for tæt på jorden",
     "low_other": "{{count}} segmenter for tæt på jorden",
     "chipHint": "Segmenter der går ned i terræn eller bygninger, eller kommer tættere end minimum frihøjde. Klik for at se dem.",
+    "homeGuessed": "Hjemmepunktet kendes ikke endnu: højder måles fra jorden ved det første waypoint.",
     "checkNote": "Kontrolleret mod terrænhøjderne valgt under Kort › Højde, og bygninger når 3D-visningen har målt dem. Kun til planlægning.",
     "writeWarn_one": "{{count}} segment af denne mission går ned i jorden. Tjek terrænadvarslen før flyvning.",
     "writeWarn_other": "{{count}} segmenter af denne mission går ned i jorden. Tjek terrænadvarslen før flyvning.",

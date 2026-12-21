@@ -3,6 +3,7 @@
 // rings, against the path the mission flies.
 import { checkMission, missionBbox, missionPath, nearAirports, shown, useAirspacePrefs, type Conflict, type NearAirport } from "./airspace";
 import { queryAirports, queryAirspace } from "./airspaceData";
+import { withVehicleHome } from "./homeItem";
 import { isNavWithPosition } from "./mission";
 import { groundElevation } from "./offline";
 import { live } from "./store";
@@ -29,7 +30,8 @@ export interface AirspaceResult {
  * Airspace the mission enters and airports it passes near. `strict`: a data
  * error gives checked: false instead of an empty (clear-looking) result.
  */
-export async function checkMissionAirspace(items: MissionItem[], strict = false): Promise<AirspaceResult> {
+export async function checkMissionAirspace(mission: MissionItem[], strict = false): Promise<AirspaceResult> {
+  const items = withVehicleHome(mission);
   const p = useAirspacePrefs.getState();
   const bbox = missionBbox(items, 1000);
   if (!p.planCheck || !bbox || items.length < 2) return { conflicts: [], near: [], checked: false };

@@ -2,7 +2,7 @@
 // (map click, survey, landing pattern, delivery, Write), so they all agree.
 import type { MissionItem } from "./core";
 import { CMD } from "./mission";
-import { live } from "./store";
+import { live, useApp } from "./store";
 
 /**
  * Home from the vehicle when it knows one, with its height above sea level
@@ -28,6 +28,13 @@ export function homeItem(): MissionItem {
 export function vehicleHome(): { lat: number; lon: number; alt: number } | null {
   const t = live.t;
   return t?.has_home ? { lat: t.home_lat, lon: t.home_lon, alt: Number.isFinite(t.home_alt) ? t.home_alt : 0 } : null;
+}
+
+/** The vehicle's home as text ("" while it has none), to work something out again when it is set or moved. */
+export const useVehicleHomeKey = (): string => useApp((s) => vehicleHomeKey(s.t));
+
+export function vehicleHomeKey(t: { has_home: boolean; home_lat: number; home_lon: number; home_alt: number } | null | undefined = live.t): string {
+  return t?.has_home ? `${t.home_lat},${t.home_lon},${t.home_alt}` : "";
 }
 
 /**

@@ -145,6 +145,6 @@ export function topsFor(p: Profile | null, st: BuildingTops, buildings: string):
 }
 
 /** The legs that are too low, for the Plan table's badges, the toolbar chip
- *  and the 2D Plan map's red legs, with the mission they were checked for.
+ *  and the 2D Plan map's red legs, with the mission and the vehicle's home (vehicleHomeKey) they were checked for.
  *  Set by the Plan toolbar's TerrainCheck. */
-export const useLowLegs = create<{ legs: LegClearance[]; mission: MissionItem[] | null }>(() => ({ legs: [], mission: null }));
+export const useLowLegs = create<{ legs: LegClearance[]; mission: MissionItem[] | null; home: string }>(() => ({ legs: [], mission: null, home: "" }));

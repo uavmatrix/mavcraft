@@ -1114,6 +1114,7 @@
     "low_many": "{{count}} úseků je příliš blízko země",
     "low_other": "{{count}} úseků je příliš blízko země",
     "chipHint": "Úseky, které zasahují do země nebo budov, nebo se přiblíží pod minimální bezpečnou výšku nad terénem. Kliknutím je zobrazíte.",
+    "homeGuessed": "Domov ještě není znám: výšky se měří od země u prvního bodu trasy.",
     "checkNote": "Kontrolováno podle výšek terénu zvolených v Mapa › Nadmořská výška a podle budov, pokud je 3D zobrazení změřilo. Pouze pro plánování.",
     "writeWarn_one": "{{count}} úsek této mise jde do země. Před letem zkontrolujte varování o terénu.",
     "writeWarn_few": "{{count}} úseky této mise jdou do země. Před letem zkontrolujte varování o terénu.",

@@ -1071,6 +1071,7 @@
     "low_one": "{{count}} segment te dicht bij de grond",
     "low_other": "{{count}} segmenten te dicht bij de grond",
     "chipHint": "Segmenten die de grond of gebouwen ingaan, of dichter bij de grond komen dan de minimale veiligheidshoogte. Klik om ze te bekijken.",
+    "homeGuessed": "Home is nog niet bekend: hoogtes worden gemeten vanaf de grond bij het eerste waypoint.",
     "checkNote": "Gecontroleerd tegen de terreinhoogten die zijn gekozen onder Kaart › Hoogte, en gebouwen wanneer de 3D-weergave ze heeft gemeten. Alleen voor planning.",
     "writeWarn_one": "{{count}} segment van deze missie gaat de grond in. Controleer de terreinwaarschuwing voor het vliegen.",
     "writeWarn_other": "{{count}} segmenten van deze missie gaan de grond in. Controleer de terreinwaarschuwing voor het vliegen.",

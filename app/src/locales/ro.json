@@ -1093,6 +1093,7 @@
     "low_one": "{{count}} segment prea aproape de sol",
     "low_other": "{{count}} de segmente prea aproape de sol",
     "chipHint": "Segmentele care intră în sol sau în clădiri, sau se apropie mai mult decât distanța minimă. Apasă ca să le vezi.",
+    "homeGuessed": "Acasă nu este încă cunoscută: înălțimile se măsoară de la sol la primul punct de traseu.",
     "checkNote": "Verificat față de înălțimile terenului alese la Hartă › Elevație și, când vederea 3D le-a măsurat, față de clădiri. Doar pentru planificare.",
     "writeWarn_few": "{{count}} segmente ale acestei misiuni intră în sol. Verifică avertismentul de teren înainte de zbor.",
     "writeWarn_one": "{{count}} segment al acestei misiuni intră în sol. Verifică avertismentul de teren înainte de zbor.",

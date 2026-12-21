@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MissionItem } from "./core";
+import { live } from "./store";
 import { buildProfile, computeProfile, inFrame, looksProfile, routeVertices, sampleRoute } from "./terrainProfile";
 
 const it_ = (command: number, frame: number, x: number, y: number, z: number): MissionItem => ({ seq: 0, frame, command, param1: 0, param2: 0, param3: 0, param4: 0, x, y, z });
@@ -60,6 +61,29 @@ describe("profile", () => {
     expect(p.samples).toEqual([]);
     expect(p.looks).toMatchObject([{ seq: 1, lon: 10.02, amsl: 105, ground: 100 }]);
     expect(await looksProfile([home, wp(10.002, 30)], flat)).toBeNull();
+  });
+
+  it("planned with no drone: the first waypoint alone still has a pin", async () => {
+    const items = [{ ...home, x: 0, y: 0 }, takeoff, wp(10.0004, 30)];
+    expect(await computeProfile(items, 20, flat)).toBeNull();
+    const p = (await looksProfile(items, flat))!;
+    expect(p.vertices).toMatchObject([{ seq: 2, amsl: 130 }]);
+    expect(p.samples).toHaveLength(1);
+    expect([p.ground, p.planned, p.warnings]).toEqual([[100], [130], []]);
+  });
+
+  it("planned with no drone: measures from the ground at the first waypoint, and from the vehicle's home once known", async () => {
+    // The ground rises 56 m from the first waypoint to the second.
+    const items = [{ ...home, x: 0, y: 0 }, takeoff, wp(10.0004, 30), wp(10.001, 30)];
+    const p = (await computeProfile(items, 20, slope))!;
+    expect(p.homeGuessed).toBe(true);
+    expect(p.vertices.map((v) => [v.seq, Math.round(v.amsl!)])).toEqual([[2, 170], [3, 170]]);
+    expect(p.warnings.map((w) => w.seq)).toEqual([3]);
+    live.t = { has_home: true, home_lat: 60, home_lon: 10, home_alt: 100 } as never;
+    const q = (await computeProfile(items, 20, slope))!;
+    live.t = null;
+    expect(q.homeGuessed).toBe(false);
+    expect(q.vertices.map((v) => [v.seq, Math.round(v.amsl!)])).toEqual([[0, 100], [1, 130], [2, 130], [3, 130]]);
   });
 
   it("warns on the leg that runs into a slope", async () => {

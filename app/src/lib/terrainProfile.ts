@@ -9,6 +9,7 @@ import { create } from "zustand";
 import type { MissionItem } from "./core";
 import { distanceM } from "./geo";
 import { CMD, isLanding, isNavWithPosition, isRoutePoint, keepsHeight } from "./mission";
+import { withVehicleHome } from "./homeItem";
 import { definePrefs } from "./prefs";
 
 export type ProfileFrame = "amsl" | "rel" | "agl";
@@ -108,6 +109,8 @@ export interface Profile {
   /** Places off the route (lookVertices), with the ground under each, for their pins in 3D. */
   looks?: (Vertex & { amsl: number | null; ground: number | null })[];
   homeGround: number | null;
+  /** No home is known (planned with no drone): heights over home are measured from the ground at the route's first point. */
+  homeGuessed: boolean;
   total: number;
   /** Stretches closer to the ground than the minimum, by the mission row they lead to. */
   warnings: { seq: number; clearance: number; d: number }[];
@@ -122,7 +125,8 @@ export function buildProfile(
   minClearance: number,
   looks: { v: Vertex; ground: number | null }[] = [],
 ): Profile {
-  const homeGround = vertices[0]?.seq === 0 ? vertexGround[0] : null;
+  const homeGuessed = vertices.length > 0 && vertices[0].seq !== 0;
+  const homeGround = vertexGround[0] ?? null;
   const amslAt = (v: Vertex, g: number | null): number | null => {
     if (v.seq === 0) return g;
     if (ABSOLUTE_FRAMES.has(v.frame)) return v.z;
@@ -170,7 +174,7 @@ export function buildProfile(
       if (c < w.clearance) Object.assign(w, { clearance: c, d: s.d });
     } else warnings.push({ seq, clearance: c, d: s.d });
   }
-  return { samples, ground, planned, vertices: vx, looks: looks.map((l) => ({ ...l.v, amsl: amslAt(l.v, l.ground), ground: l.ground })), homeGround, total: vertices[vertices.length - 1]?.d ?? 0, warnings };
+  return { samples, ground, planned, vertices: vx, looks: looks.map((l) => ({ ...l.v, amsl: amslAt(l.v, l.ground), ground: l.ground })), homeGround, homeGuessed, total: vertices[vertices.length - 1]?.d ?? 0, warnings };
 }
 
 /** Values for the chart in the chosen frame. */
@@ -190,21 +194,23 @@ export function inFrame(p: Profile, frame: ProfileFrame) {
 
 /**
  * A profile with no route, only the places beside it (lookVertices) and home:
- * a plan with nothing but a camera target still shows its pin in 3D. Null when
- * there are none.
+ * a plan with nothing but a camera target still shows its pin in 3D. So does
+ * the first waypoint of a plan with no home yet. Null when there are none.
  */
 export async function looksProfile(items: MissionItem[], elev: (lat: number, lon: number) => Promise<number | null>): Promise<Profile | null> {
   const at = lookVertices(items);
-  if (!at.length) return null;
-  const v = routeVertices(items).slice(0, 1);
+  const v = routeVertices(withVehicleHome(items)).slice(0, 1);
+  const lone = v.length > 0 && v[0].seq !== 0;
+  if (!at.length && !lone) return null;
   const get = (x: Vertex) => elev(x.lat, x.lon).catch(() => null);
   const [home, looks] = await Promise.all([Promise.all(v.map(get)), Promise.all(at.map(async (x) => ({ v: x, ground: await get(x) })))]);
-  return buildProfile(v, [], [], home, 0, looks);
+  return buildProfile(v, lone ? sampleRoute(v, 1) : [], lone ? home : [], home, 0, looks);
 }
 
-/** Fetch ground heights and build the profile. `elev` is offline.groundElevation (injected for tests). */
+/** Fetch ground heights and build the profile. `elev` is offline.groundElevation (injected for tests).
+ *  A home row without a spot (planned with no drone) is the vehicle's home once it has one. */
 export async function computeProfile(items: MissionItem[], minClearance: number, elev: (lat: number, lon: number) => Promise<number | null>): Promise<Profile | null> {
-  const v = routeVertices(items);
+  const v = routeVertices(withVehicleHome(items));
   if (v.length < 2) return null;
   const samples = sampleRoute(v, stepFor(v[v.length - 1].d));
   const ground = await Promise.all(samples.map((s) => elev(s.lat, s.lon).catch(() => null)));

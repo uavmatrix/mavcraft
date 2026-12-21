@@ -1070,6 +1070,7 @@
     "low_one": "{{count}} sträcka för nära marken",
     "low_other": "{{count}} sträckor för nära marken",
     "chipHint": "Sträckor som går ner i marken eller byggnader, eller kommer närmare än minsta frigång. Klicka för att se dem.",
+    "homeGuessed": "Hem är inte känt ännu: höjder mäts från marken vid den första waypointen.",
     "checkNote": "Kontrollerat mot terränghöjderna som valts under Karta › Höjd, och byggnader när 3D-vyn mätt dem. Endast för planering.",
     "writeWarn_one": "{{count}} sträcka i det här uppdraget går ner i marken. Kontrollera terrängvarningen före flygning.",
     "writeWarn_other": "{{count}} sträckor i det här uppdraget går ner i marken. Kontrollera terrängvarningen före flygning.",

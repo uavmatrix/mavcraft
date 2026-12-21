@@ -98,6 +98,20 @@ describe("airspace mission check", () => {
     expect(checkMission(p, [zone])).toEqual([]);
   });
 
+  it("checks a plan made with no drone, which has no home yet", () => {
+    const m = mission(50);
+    m[0] = { ...m[0], x: 0, y: 0, z: 0 };
+    const p = missionPath(m, null);
+    expect(p.map((x) => [x.seq, x.amsl, x.agl])).toEqual([[2, null, null], [3, null, null]]);
+    const zone = box("z", "prohibited", 59.99, 10.025, 60.01, 10.035, gnd, ft(9500), "P");
+    // The route is measured from a home that isn't known, so every limit but "from the ground up" is a maybe.
+    expect(checkMission(p, [zone])).toMatchObject([{ airspace: { id: "z" }, from: 3, heightKnown: false }]);
+    expect(checkMission(p, [box("low", "prohibited", 59.99, 10.025, 60.01, 10.035, gnd, { m: 30, datum: "gnd", text: "30 m" }, "P")])).toMatchObject([{ airspace: { id: "low" }, heightKnown: false }]);
+    // Rows above the ground don't need a home.
+    const agl = missionPath(m.map((x, i) => (i ? { ...x, frame: 10 } : x)), null);
+    expect(checkMission(agl, [box("low", "prohibited", 59.99, 10.025, 60.01, 10.035, gnd, { m: 30, datum: "gnd", text: "30 m" }, "P")])).toEqual([]);
+  });
+
   it("a VTOL take-off climbs on the spot, a VTOL landing ends on the ground, a package drop goes down and up again", () => {
     const m = [mission()[0], item(1, 84, 0, 0, 50), item(2, 94, 60.0, 10.02, 0), item(3, 85, 60.0, 10.04, 30)];
     const p = missionPath(m, 100, (_lat, lon) => (lon > 10.01 ? 120 : 100));

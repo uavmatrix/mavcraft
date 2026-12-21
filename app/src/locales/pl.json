@@ -1115,6 +1115,7 @@
     "low_many": "{{count}} odcinków zbyt blisko ziemi",
     "low_other": "{{count}} odcinków zbyt blisko ziemi",
     "chipHint": "Odcinki wchodzące w ziemię lub budynki albo zbliżające się bliżej niż minimalny prześwit. Kliknij, aby je zobaczyć.",
+    "homeGuessed": "Home nie jest jeszcze znany: wysokości są mierzone od ziemi przy pierwszym punkcie trasy.",
     "checkNote": "Sprawdzane względem wysokości terenu wybranych w Mapa › Wysokość oraz budynków, gdy widok 3D je zmierzył. Tylko do planowania.",
     "writeWarn_one": "{{count}} odcinek tej misji wchodzi w ziemię. Przed lotem sprawdź ostrzeżenie o terenie.",
     "writeWarn_few": "{{count}} odcinki tej misji wchodzą w ziemię. Przed lotem sprawdź ostrzeżenie o terenie.",

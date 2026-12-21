@@ -1064,6 +1064,7 @@
     "hit_other": "{{count}} segmen menyentuh tanah",
     "low_other": "{{count}} segmen terlalu dekat dengan tanah",
     "chipHint": "Segmen yang masuk ke tanah atau bangunan, atau lebih dekat dari jarak aman minimum. Klik untuk melihatnya.",
+    "homeGuessed": "Home belum diketahui: ketinggian diukur dari permukaan tanah di waypoint pertama.",
     "checkNote": "Diperiksa terhadap ketinggian medan yang dipilih di Peta › Elevasi, dan bangunan saat tampilan 3D mengukurnya. Hanya untuk perencanaan.",
     "writeWarn_other": "{{count}} segmen misi ini masuk ke tanah. Periksa peringatan medan sebelum terbang.",
     "clear": "Bebas dari terrain",

@@ -1064,6 +1064,7 @@
     "hit_other": "{{count}} segmen menyentuh tanah",
     "low_other": "{{count}} segmen terlalu dekat dengan tanah",
     "chipHint": "Segmen yang memasuki tanah atau bangunan, atau lebih dekat daripada ketinggian selamat minimum. Klik untuk melihatnya.",
+    "homeGuessed": "Home belum diketahui: ketinggian diukur dari permukaan tanah di titik laluan pertama.",
     "checkNote": "Disemak terhadap ketinggian rupa bumi yang dipilih di bawah Peta › Ketinggian, dan bangunan apabila paparan 3D mengukurnya. Untuk perancangan sahaja.",
     "writeWarn_other": "{{count}} segmen misi ini memasuki tanah. Semak amaran rupa bumi sebelum terbang.",
     "clear": "Bebas daripada rupa bumi",

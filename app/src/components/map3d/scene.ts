@@ -683,7 +683,7 @@ export class Scene3D {
     const p = this.profile;
     const { items, legs, selected, minClearance, tops, editingDelivery } = this.mission;
     const blocks = deliveryBlocks(items);
-    if (p && (p.samples.length > 1 || p.looks?.length)) {
+    if (p && (p.vertices.some((v) => v.seq !== 0) || p.looks?.length)) {
       // Path, broken where heights are unknown.
       const low = lowSamples(p, tops, minClearance);
       let run: Cartesian3[] = [];

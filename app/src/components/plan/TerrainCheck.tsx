@@ -10,6 +10,7 @@ import { Mountain } from "lucide-react";
 import { useApp } from "../../lib/store";
 import type { MissionItem } from "../../lib/core";
 import { groundElevation } from "../../lib/offline";
+import { useVehicleHomeKey, vehicleHomeKey } from "../../lib/homeItem";
 import { computeProfile, useProfilePrefs, type Profile } from "../../lib/terrainProfile";
 import { legClearance, topsFor, useBuildingTops, useLowLegs, type LegClearance } from "../../lib/clearance";
 import { useMap3d } from "../../lib/map3d";
@@ -24,7 +25,7 @@ export const hitsGround = (legs: LegClearance[]) => legs.filter((l) => l.clearan
 export async function groundHits(mission: MissionItem[], waitMs = 3000): Promise<number | null> {
   if (useApp.getState().settings.elevationProvider === "off" || mission.length < 2) return 0;
   const low = useLowLegs.getState();
-  if (low.mission === mission) return hitsGround(low.legs).length;
+  if (low.mission === mission && low.home === vehicleHomeKey()) return hitsGround(low.legs).length;
   const minClearance = useProfilePrefs.getState().minClearance;
   const timeout = new Promise<null>((r) => window.setTimeout(() => r(null), waitMs));
   const p = await Promise.race([computeProfile(mission, minClearance, groundElevation).catch(() => null), timeout]);
@@ -42,22 +43,23 @@ export function TerrainCheck() {
   const buildings = useMap3d((s) => s.buildings);
   // The last check and what it was made for: while a newer one runs, its legs still show, but
   // its fixes (heights and row numbers of the plan before the edit) are not offered.
-  const [checked, setChecked] = useState<{ profile: Profile; mission: MissionItem[]; minClearance: number } | null>(null);
+  const [checked, setChecked] = useState<{ profile: Profile; mission: MissionItem[]; minClearance: number; home: string } | null>(null);
+  const vHome = useVehicleHomeKey();
   const [open, setOpen] = useState(false);
-  const fresh = !!checked && checked.mission === mission && checked.minClearance === minClearance;
+  const fresh = !!checked && checked.mission === mission && checked.minClearance === minClearance && checked.home === vHome;
 
   // Recompute after edits settle; a newer run wins.
   useEffect(() => {
     let stale = false;
     const timer = window.setTimeout(async () => {
       const p = provider !== "off" && mission.length > 1 ? await computeProfile(mission, minClearance, groundElevation).catch(() => null) : null;
-      if (!stale) setChecked(p ? { profile: p, mission, minClearance } : null);
+      if (!stale) setChecked(p ? { profile: p, mission, minClearance, home: vHome } : null);
     }, 400);
     return () => {
       stale = true;
       window.clearTimeout(timer);
     };
-  }, [mission, minClearance, provider]);
+  }, [mission, minClearance, provider, vHome]);
 
   const profile = checked?.profile ?? null;
   const tops = useBuildingTops((st) => topsFor(profile, st, buildings));
@@ -66,10 +68,10 @@ export function TerrainCheck() {
     [checked, tops],
   );
   useEffect(() => {
-    if (fresh || !checked) useLowLegs.setState({ legs, mission: checked?.mission ?? null });
+    if (fresh || !checked) useLowLegs.setState({ legs, mission: checked?.mission ?? null, home: checked?.home ?? "" });
   }, [legs, fresh, checked]);
   // Leaving the Plan view clears the badges and red legs.
-  useEffect(() => () => useLowLegs.setState({ legs: [], mission: null }), []);
+  useEffect(() => () => useLowLegs.setState({ legs: [], mission: null, home: "" }), []);
 
   if (!legs.length) return null;
   const hit = hitsGround(legs).length;
@@ -112,6 +114,7 @@ export function TerrainCheck() {
               )}
             </div>
           ))}
+          {profile?.homeGuessed && <div className="px-2 pt-1.5 text-[10.5px] text-dim">{t("profile.homeGuessed")}</div>}
           <div className="px-2 pt-1.5 text-[10.5px] text-dim">{t("profile.checkNote")}</div>
         </div>
       )}
