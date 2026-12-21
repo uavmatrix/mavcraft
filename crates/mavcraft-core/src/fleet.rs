@@ -1112,6 +1112,8 @@ impl Gcs {
                             new_candidate = true;
                         }
                         c.last_seen = Instant::now();
+                        // It may come back set to another component id.
+                        c.compid = hdr.component_id;
                         c.armed = h
                             .base_mode
                             .contains(MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED);

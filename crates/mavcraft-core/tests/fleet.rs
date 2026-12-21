@@ -368,10 +368,15 @@ fn an_added_vehicle_keeps_its_own_component_id() {
     wait_until("vehicle 1", Duration::from_secs(5), || gcs.target().0 == 1);
     let url = udp(14818).to_url();
     gcs.add_link(&udp(14818)).unwrap();
-    let _b = OtherComponent::start(14818, 9, 50);
+    let b = OtherComponent::start(14818, 9, 51);
     wait_until("a new vehicle to add", Duration::from_secs(5), || {
         gcs.pairing().candidates.iter().any(|c| c.sysid == 9)
     });
+    // Restarted with another component id before the user adds it.
+    drop(b);
+    sleep(Duration::from_millis(500));
+    let _b = OtherComponent::start(14818, 9, 50);
+    sleep(Duration::from_millis(500));
     gcs.pair_add(9, &url).unwrap();
     wait_until("its telemetry", Duration::from_secs(5), || {
         gcs.fleet()
