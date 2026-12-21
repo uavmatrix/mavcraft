@@ -2079,8 +2079,9 @@ fn video_start(
             }));
             while let Some(ev) = rx.recv().await {
                 record_event(&task_ctl, &ev, &channel);
-                hudout::tap(&url, &ev);
-                golive::tap(&url, &ev);
+                let config = || task_ctl.lock().unwrap().config.clone();
+                hudout::tap(id, &url, &ev, config);
+                golive::tap(id, &url, &ev, config);
                 let bytes = ev.to_wire();
                 if channel.send(InvokeResponseBody::Raw(bytes)).is_err() {
                     return;

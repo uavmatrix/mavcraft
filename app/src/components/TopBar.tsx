@@ -220,6 +220,8 @@ export function TopBar() {
           {t(`plan.progress.${s.missionProgress.op}`, { done: s.missionProgress.done, total: s.missionProgress.total })}
         </Chip>
       )}
+      {/* Also in demo mode: what is streamed there reaches viewers too. */}
+      <LiveChip />
       {s.demo ? (
         <DemoBadge />
       ) : (
@@ -227,7 +229,6 @@ export function TopBar() {
           {!(s.connected && s.vehicleSeen) && !s.searching && !phone && <SimButton />}
           {!(s.connected && s.vehicleSeen) && !s.searching && <DemoButton />}
           <SimBadge />
-          <LiveChip />
           <SharingChip />
           {/* data-drawer-tabs: the chip toggles Connections instead of closing it and reopening it. */}
           <span data-drawer-tabs className="contents" hidden={phone}>

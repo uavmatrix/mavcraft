@@ -201,13 +201,56 @@ const MAX_QUEUE_BYTES: usize = 24 * 1024 * 1024;
 struct Item {
     track: Arc<Track>,
     key: bool,
+    /// When it is shown.
     ts_us: i64,
+    /// When it is decoded: earlier in a stream with B-frames.
+    dts_us: i64,
     data: Vec<u8>,
+}
+
+/// Works out decode times. Cameras send only the time a frame is shown, but
+/// servers want both, and a decode time that never goes back.
+#[derive(Default)]
+struct Order {
+    /// The newest show times, latest first.
+    seen: VecDeque<i64>,
+    /// The most frames seen that are sent before one shown earlier.
+    depth: usize,
+}
+
+impl Order {
+    /// H.264 and H.265 reorder over at most 16 frames.
+    const MAX: usize = 16;
+
+    fn dts(&mut self, pts: i64) -> i64 {
+        // Another clock: the camera or the source changed.
+        if self
+            .seen
+            .front()
+            .is_some_and(|&last| pts < last - 1_000_000 || pts > last + 60_000_000)
+        {
+            self.seen.clear();
+        }
+        let later = self.seen.iter().take_while(|t| **t > pts).count();
+        self.depth = self.depth.max(later.min(Self::MAX));
+        self.seen.insert(later, pts);
+        self.seen.truncate(Self::MAX + 1);
+        // With `depth` frames ahead of their turn, this one is decoded when
+        // the frame that many places back is shown.
+        match self.seen.get(self.depth) {
+            Some(t) => *t,
+            None => {
+                let missing = (self.depth + 1 - self.seen.len()) as i64;
+                self.seen.back().map_or(pts, |t| t - missing * 10_000)
+            }
+        }
+    }
 }
 
 #[derive(Default)]
 struct Queue {
     track: Option<Arc<Track>>,
+    order: Order,
     items: VecDeque<Item>,
     bytes: usize,
     /// Throw frames away until the next keyframe.
@@ -247,6 +290,18 @@ impl Feed {
         {
             let mut q = self.lock();
             let Some(track) = q.track.clone() else { return };
+            let depth = q.order.depth;
+            let dts_us = q.order.dts(ts_us);
+            if q.idle && q.order.depth > depth {
+                // Now known better, and nothing was sent yet.
+                let mut o = Order {
+                    depth: q.order.depth,
+                    ..Default::default()
+                };
+                for i in &mut q.items {
+                    i.dts_us = o.dts(i.ts_us);
+                }
+            }
             if q.idle && key {
                 q.items.clear();
                 q.bytes = 0;
@@ -261,7 +316,7 @@ impl Feed {
             let behind = q
                 .items
                 .front()
-                .is_some_and(|f| (ts_us - f.ts_us).abs() > MAX_QUEUE_US)
+                .is_some_and(|f| (dts_us - f.dts_us).abs() > MAX_QUEUE_US)
                 || q.bytes + data.len() > MAX_QUEUE_BYTES;
             if behind {
                 if q.begun {
@@ -283,6 +338,7 @@ impl Feed {
                     track,
                     key,
                     ts_us,
+                    dts_us,
                     data: data.to_vec(),
                 });
             }
@@ -324,11 +380,19 @@ impl Feed {
 
     /// Wait until a keyframe is there to start from, and say what it is.
     async fn ready(&self) -> Arc<Track> {
+        let mut since = None;
         loop {
-            if let Some(i) = self.lock().items.front() {
-                return i.track.clone();
+            {
+                let q = self.lock();
+                if let Some(i) = q.items.front() {
+                    // A few frames show in what order the camera sends them.
+                    let t = *since.get_or_insert_with(Instant::now);
+                    if q.order.seen.len() > 5 || t.elapsed() > Duration::from_secs(1) {
+                        return i.track.clone();
+                    }
+                }
             }
-            self.more.notified().await;
+            let _ = tokio::time::timeout(Duration::from_millis(250), self.more.notified()).await;
         }
     }
 }
@@ -347,11 +411,17 @@ impl Clock {
             last: 0,
         }
     }
+    /// When `i` is decoded and shown, in microseconds since the first frame.
+    fn item(&mut self, i: &Item) -> (i64, i64) {
+        let dts = self.at(i.dts_us);
+        (dts, dts + (i.ts_us - i.dts_us).max(0))
+    }
+
     /// Microseconds since the first frame.
     fn at(&mut self, ts_us: i64) -> i64 {
         let base = *self.base.get_or_insert(ts_us);
         let mut t = ts_us.saturating_sub(base);
-        // Frames shown out of order step back a little; a new clock steps far.
+        // A little jitter is no new clock; a new one steps far.
         if t < self.last - 1_000_000 || t > self.last + 60_000_000 {
             t = self.last + 40_000;
             self.base = Some(ts_us.saturating_sub(t));
@@ -418,7 +488,9 @@ impl Live {
     }
 
     pub fn track(&self, t: &Track) {
-        self.feed.lock().track = Some(Arc::new(t.clone()));
+        let mut q = self.feed.lock();
+        q.track = Some(Arc::new(t.clone()));
+        q.order = Order::default();
     }
 
     /// Queue one access unit. Never waits.
@@ -644,7 +716,7 @@ pub(crate) mod tests {
         let mut c = Clock::new();
         assert_eq!(c.at(5_000_000_000), 0);
         assert_eq!(c.at(5_000_040_000), 40_000);
-        // A frame shown out of order.
+        // A little jitter.
         assert_eq!(c.at(5_000_020_000), 20_000);
         // The camera's clock starts over.
         assert_eq!(c.at(7), 80_000);
@@ -653,6 +725,41 @@ pub(crate) mod tests {
         assert_eq!(c.at(9_000_000_000), 160_000);
         // Ten quiet seconds stay ten seconds.
         assert_eq!(c.at(9_010_000_000), 10_160_000);
+    }
+
+    #[test]
+    fn decode_times_go_forward_and_never_pass_the_show_time() {
+        // Without B-frames the two are the same.
+        let mut o = Order::default();
+        for t in [0, 40, 81, 119, 5_000] {
+            assert_eq!(o.dts(t * 1000), t * 1000);
+        }
+        // One and two reference B-frames, and a camera whose clock starts over.
+        for g in [
+            &[0i64, 3, 1, 2][..],
+            &[0, 4, 2, 1, 3],
+            &[0, 8, 4, 2, 1, 3, 6, 5, 7],
+        ] {
+            let mut o = Order::default();
+            let n = g.len() as i64 - 1;
+            let mut last = i64::MIN;
+            for gop in 0..40 {
+                for &p in &g[usize::from(gop % 20 > 0)..] {
+                    let base = if gop < 20 { 90_000_000 } else { -900_000_000 };
+                    if gop == 20 && p == 0 {
+                        last = i64::MIN;
+                    }
+                    let pts = base + (gop * n + p) * 40_000;
+                    let dts = o.dts(pts);
+                    // The first few frames show how far they are reordered.
+                    if gop > 0 {
+                        assert!(dts > last, "{g:?} {gop} {p}: {dts} after {last}");
+                    }
+                    assert!(dts <= pts);
+                    last = dts;
+                }
+            }
+        }
     }
 
     #[test]

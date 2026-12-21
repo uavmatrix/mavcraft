@@ -31,31 +31,42 @@ impl TsMux {
         }
     }
 
-    /// One access unit as TS packets. `t_us` counts from the start.
-    pub fn frame(&mut self, t: &Track, key: bool, t_us: i64, au: &[u8]) -> Vec<u8> {
+    /// One access unit as TS packets, decoded and shown at these times in µs
+    /// from the start.
+    pub fn frame(&mut self, t: &Track, key: bool, (dts, pts): (i64, i64), au: &[u8]) -> Vec<u8> {
         let mut out = Vec::with_capacity(au.len() + au.len() / 40 + PACKET * 4);
         if t.hevc != self.hevc {
             self.hevc = t.hevc;
             self.version = (self.version + 1) & 0x1f;
             self.psi_at = None;
         }
-        if key || self.psi_at.is_none_or(|at| t_us - at >= 400_000) {
-            self.psi_at = Some(t_us);
+        if key || self.psi_at.is_none_or(|at| dts - at >= 400_000) {
+            self.psi_at = Some(dts);
             self.psi(&mut out);
         }
-        let ticks = (t_us.max(0) as u64) * 9 / 100;
-        // The clock reference never steps back, even for a frame shown out of order.
-        let pcr = ticks.max(self.pcr_last);
+        let ticks = |us: i64| (us.max(0) as u64) * 9 / 100;
+        // The clock reference never steps back.
+        let pcr = ticks(dts).max(self.pcr_last);
         self.pcr_last = pcr;
-        let mut pes = vec![0, 0, 1, 0xe0, 0, 0, 0x84, 0x80, 5];
-        let pts = (ticks + DELAY) & 0x1_ffff_ffff;
-        pes.extend_from_slice(&[
-            0x21 | ((pts >> 29) as u8 & 0x0e),
-            (pts >> 22) as u8,
-            0x01 | ((pts >> 14) as u8 & 0xfe),
-            (pts >> 7) as u8,
-            0x01 | ((pts << 1) as u8),
-        ]);
+        let stamp = |mark: u8, ticks: u64| {
+            let t = (ticks + DELAY) & 0x1_ffff_ffff;
+            [
+                mark << 4 | 1 | ((t >> 29) as u8 & 0x0e),
+                (t >> 22) as u8,
+                0x01 | ((t >> 14) as u8 & 0xfe),
+                (t >> 7) as u8,
+                0x01 | ((t << 1) as u8),
+            ]
+        };
+        let mut pes = vec![0, 0, 1, 0xe0, 0, 0, 0x84];
+        if pts > dts {
+            pes.extend_from_slice(&[0xc0, 10]);
+            pes.extend_from_slice(&stamp(3, ticks(pts)));
+            pes.extend_from_slice(&stamp(1, pcr));
+        } else {
+            pes.extend_from_slice(&[0x80, 5]);
+            pes.extend_from_slice(&stamp(2, ticks(pts)));
+        }
         t.annex_b(key, au, &mut pes);
         let mut rest = &pes[..];
         let mut first = true;
@@ -198,7 +209,7 @@ mod tests {
             let mut n = vec![if key { 0x65 } else { 0x41 }, 0x9a];
             n.extend((0..i).map(|x| (x % 200) as u8 + 1));
             sizes.push((key, n.clone()));
-            let ts = m.frame(&t, key, i as i64 * 40_000, &nal(&n));
+            let ts = m.frame(&t, key, (i as i64 * 40_000, i as i64 * 40_000), &nal(&n));
             assert_eq!(ts.len() % PACKET, 0);
             assert!(ts.chunks(PACKET).all(|p| p[0] == 0x47));
             for dg in ts.chunks(PACKET * 7) {

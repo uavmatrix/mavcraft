@@ -65,6 +65,8 @@ interface Runtime {
   kbps: number;
   fps: number;
   skipped: number;
+  /** Seconds in a row in which this computer left out a third of the frames or more. */
+  choppy: number;
   noVideo: boolean;
   error: string | null;
 }
@@ -79,6 +81,7 @@ const IDLE: Runtime = {
   kbps: 0,
   fps: 0,
   skipped: 0,
+  choppy: 0,
   noVideo: false,
   error: null,
 };
@@ -278,6 +281,7 @@ export function stopGoLive() {
 function poll(tap: string | null) {
   let last: { at: number; sent: number; frames: number } | null = null;
   const mine = session;
+  const want = useGoLivePrefs.getState().fps;
   timer = setInterval(async () => {
     const st = await invoke<LiveStatus | null>("live_status").catch(() => null);
     const rt = useGoLive.getState();
@@ -303,6 +307,7 @@ function poll(tap: string | null) {
       kbps,
       fps,
       skipped,
+      choppy: skipped > want / 3 ? rt.choppy + 1 : 0,
       since: rt.since || (st.state === "live" ? Date.now() : 0),
       ...(tap ? { noVideo: fps === 0 && !videoViewUrls().includes(tap) } : {}),
     });

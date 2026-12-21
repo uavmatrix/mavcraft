@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 use tauri::ipc::Request;
 use tauri::State;
 
-use crate::hudout::{current_config, push_event, Running};
+use crate::hudout::{current_config, push_event, Running, StreamConfig};
 use crate::rtk::Stored;
 use crate::{io_err, AppState, CmdError, CmdResult};
 
@@ -183,8 +183,8 @@ pub(crate) fn live_push(request: Request<'_>) -> CmdResult<()> {
 }
 
 /// Pass a received stream's event on when "video only" sends `url`.
-pub(crate) fn tap(url: &str, ev: &VideoEvent) {
-    crate::hudout::tap_into(&LIVE, url, ev);
+pub(crate) fn tap(id: u64, url: &str, ev: &VideoEvent, config: impl Fn() -> Option<StreamConfig>) {
+    crate::hudout::tap_into(&LIVE, id, url, ev, config);
 }
 
 pub(crate) fn stop() {

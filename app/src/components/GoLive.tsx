@@ -2,7 +2,7 @@
 // chip in the top bar.
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ExternalLink, Eye, EyeOff, X } from "lucide-react";
+import { Eye, EyeOff, Globe, X } from "lucide-react";
 import { Fold } from "./Fold";
 import { Seg } from "./HudOutput";
 import { Row } from "./ParamControls";
@@ -138,7 +138,7 @@ export function GoLiveSection() {
       {p.service === "youtube" && (
         <div className="px-3 py-1.5 border-b border-line/60">
           <button className="btn btn-ghost h-6 text-[11px] gap-1 inline-flex items-center" onClick={() => void openExternal(YOUTUBE_STUDIO)}>
-            <ExternalLink size={12} />
+            <Globe size={12} />
             {t("goLive.openStudio")}
           </button>
         </div>
@@ -200,7 +200,9 @@ export function GoLiveSection() {
   );
 }
 
-const dot = (state: string | undefined) => (state === "live" ? "bg-[#ef4444] animate-pulse" : "bg-warn");
+// The dots stay still: without working graphics one pulsing dot over the video
+// takes the whole window to 3 frames a second.
+const dot = (state: string | undefined) => (state === "live" ? "bg-[#ef4444]" : "bg-warn");
 
 /** How the stream is doing. */
 function LiveLine() {
@@ -230,6 +232,7 @@ function LiveLine() {
       ))}
       {st?.error && <span className="basis-full text-warn">{problemText(st.error)}</span>}
       {st?.slow && <span className="basis-full text-warn">{t("goLive.slow")}</span>}
+      {rt.choppy >= 3 && <span className="basis-full text-warn">{t("goLive.choppy")}</span>}
       {rt.noVideo && <span className="basis-full text-warn">{t(rt.content === "video" ? "goLive.noVideoOnly" : "goLive.noVideo")}</span>}
     </div>
   );
@@ -278,11 +281,11 @@ export function LiveChip() {
     <button
       data-drawer-tabs
       data-testid="live-chip"
-      className={`inline-flex items-center gap-1.5 h-[22px] px-2 rounded-[5px] text-white text-xs font-bold hover:brightness-110 whitespace-nowrap ${live ? "bg-bad" : "bg-[#b45309]"}`}
+      className={`shrink-0 inline-flex items-center gap-1.5 h-[22px] px-2 rounded-[5px] text-white text-xs font-bold hover:brightness-110 whitespace-nowrap ${live ? "bg-bad" : "bg-[#b45309]"}`}
       title={t(retrying ? "goLive.chipRetrying" : "goLive.chipHelp")}
       onClick={() => useApp.getState().showDrawer("video")}
     >
-      <i className={`w-1.5 h-1.5 rounded-full bg-white ${live ? "animate-pulse" : "opacity-50"}`} />
+      <i className={`w-1.5 h-1.5 rounded-full bg-white ${live ? "" : "opacity-50"}`} />
       {t("goLive.badge")} <span className="num font-semibold">{time}</span>
     </button>
   );

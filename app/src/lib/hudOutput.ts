@@ -373,7 +373,7 @@ export interface EncoderIo {
   push: (b: Uint8Array) => Promise<unknown>;
   /** The encoder or the core gave up; called once. */
   failed: (msg: string) => void;
-  /** A frame was skipped because the encoder or the core is behind. */
+  /** A frame was skipped because the encoder, the core or this window is behind. */
   skipped: () => void;
   /** Called for every frame: whether the picture is missing. */
   noVideo: (none: boolean) => void;
@@ -382,6 +382,12 @@ export interface EncoderIo {
 /** Longest time between keyframes. YouTube wants at most 4 s; a frame count
  * alone stretches when the computer can't keep the frame rate. */
 const KEY_MS = 2000;
+
+/** How long to leave the window alone after a frame that took `ms` to draw.
+ * A few ms, as on any computer with working graphics, need no pause. Without
+ * them a frame can take 100 ms or more, and then the stream gets fewer frames
+ * instead of the HUD on screen. */
+export const restAfter = (ms: number) => Math.max(0, ms - 8) * 4;
 
 /** Composite and encode at the set rate. Returns a stop function. */
 export function runEncoder(config: VideoEncoderConfig, p: Pick<HudOutPrefs, "content" | "fps" | "hudMode">, io: EncoderIo): () => void {
@@ -437,13 +443,14 @@ export function runEncoder(config: VideoEncoderConfig, p: Pick<HudOutPrefs, "con
   });
   encoder.configure(config);
   let keyAt = -Infinity;
+  let restUntil = 0;
   const tick = () => {
     if (closed || encoder.state !== "configured") return;
-    if (encoder.encodeQueueSize > 2 || inFlight > 6) {
+    const now = performance.now();
+    if (encoder.encodeQueueSize > 2 || inFlight > 6 || now < restUntil) {
       io.skipped();
       return;
     }
-    const now = performance.now();
     // Labels follow the language and the user's HUD items, checked now and then.
     if (now - labelsAt > 2000) {
       labelsAt = now;
@@ -478,6 +485,8 @@ export function runEncoder(config: VideoEncoderConfig, p: Pick<HudOutPrefs, "con
       closed = true;
       io.failed(e instanceof Error ? e.message : String(e));
     }
+    const done = performance.now();
+    restUntil = done + restAfter(done - now);
   };
   const stopClock = workerClock(Math.round(1000 / p.fps), tick);
   return () => {

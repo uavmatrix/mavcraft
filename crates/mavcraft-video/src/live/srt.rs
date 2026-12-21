@@ -630,9 +630,9 @@ async fn send(l: &mut Link, feed: &Feed, p: &mut Progress) -> Result<(), LiveErr
                 }
             }
             i = feed.next() => {
-                let at = clock.at(i.ts_us);
+                let (dts, pts) = clock.item(&i);
                 let m = mux.get_or_insert_with(|| TsMux::new(&i.track));
-                let ts = m.frame(&i.track, i.key, at, &i.data);
+                let ts = m.frame(&i.track, i.key, (dts, pts), &i.data);
                 let now = l.ts().to_be_bytes();
                 for c in ts.chunks(PAYLOAD) {
                     let mut b = vec![0u8; HEADER + c.len()];

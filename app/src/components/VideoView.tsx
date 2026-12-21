@@ -68,7 +68,7 @@ export function VideoView(props: Props) {
 /** What the main video is being sent to right now, side by side. */
 function OutputBadges() {
   return (
-    <div className="absolute start-1/2 -translate-x-1/2 bottom-8 flex items-center gap-1 pointer-events-none">
+    <div className="absolute inset-x-0 bottom-8 flex flex-wrap-reverse justify-center gap-1 pointer-events-none">
       <LiveBadge />
       <HudOutBadge />
     </div>

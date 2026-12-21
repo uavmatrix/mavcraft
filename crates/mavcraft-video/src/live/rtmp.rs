@@ -495,14 +495,10 @@ impl Flv {
     }
 
     fn item(&mut self, out: &mut Vec<u8>, i: &super::Item) {
-        let ms = self.clock.at(i.ts_us) / 1000;
-        // Sending order never goes back in time; a frame shown out of order
-        // carries the difference.
-        let dts = if self.last_ms < 0 {
-            ms
-        } else {
-            ms.max(self.last_ms + 1)
-        };
+        let (dts, pts) = self.clock.item(i);
+        let (dts, pts) = (dts / 1000, pts / 1000);
+        // Two frames never share a millisecond, and none goes back.
+        let dts = dts.max(self.last_ms + 1);
         self.last_ms = dts;
         let ts = dts as u32;
         if self.track.as_deref() != Some(&*i.track) {
@@ -525,7 +521,7 @@ impl Flv {
             chunks(out, 6, 9, ts, self.sid, &[head, &i.track.config].concat());
             self.track = Some(i.track.clone());
         }
-        let ct = ((ms - dts) as i32).to_be_bytes();
+        let ct = ((pts - dts).max(0) as i32).to_be_bytes();
         let kind = if i.key { 1u8 } else { 2 };
         let mut body = Vec::with_capacity(i.data.len() + 8);
         if i.track.hevc {
@@ -927,6 +923,7 @@ mod tests {
             track: Arc::new(track()),
             key,
             ts_us,
+            dts_us: ts_us,
             data: nal(&vec![if key { 0x65 } else { 0x41 }; n]),
         }
     }
@@ -978,8 +975,10 @@ mod tests {
     fn out_of_order_frames_carry_the_difference() {
         let mut m = Flv::new(1);
         let mut out = Vec::new();
-        for ts in [0, 120_000, 40_000, 80_000, 240_000] {
-            m.item(&mut out, &item(ts == 0, ts, 10));
+        for (dts, pts) in [(-40, 0), (0, 120), (40, 40), (80, 80), (120, 240)] {
+            let mut i = item(pts == 0, pts * 1000, 10);
+            i.dts_us = dts * 1000;
+            m.item(&mut out, &i);
         }
         let v: Vec<_> = unchunk(&out)
             .into_iter()
@@ -989,11 +988,7 @@ mod tests {
                 (m.1, m.1 as i32 + c)
             })
             .collect();
-        assert!(v.windows(2).all(|w| w[1].0 > w[0].0));
-        assert_eq!(
-            v.iter().map(|x| x.1).collect::<Vec<_>>(),
-            [0, 120, 40, 80, 240]
-        );
+        assert_eq!(v, [(0, 40), (40, 160), (80, 80), (120, 120), (160, 280)]);
     }
 
     #[test]

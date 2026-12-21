@@ -36,6 +36,7 @@
     "retrying": "Reconnecting"
   },
   "slow": "The internet connection can't keep up, so viewers miss parts. Lower the bitrate.",
+  "choppy": "This computer can't draw the stream fast enough, so viewers see fewer frames. Lower the size or the frame rate.",
   "dropped_one": "{{count}} frame lost",
   "dropped_other": "{{count}} frames lost",
   "reconnects_one": "reconnected {{count}} time",
