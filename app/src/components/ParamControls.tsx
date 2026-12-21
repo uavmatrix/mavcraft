@@ -6,6 +6,7 @@ import { run } from "../lib/actions";
 import { useApp } from "../lib/store";
 import { paramValue } from "../lib/paramNames";
 import { enumOption } from "../lib/paramDocs";
+import { parseNumberText, stepNumber } from "../lib/numberText";
 
 /**
  * A parameter's value in the unit of `name`, under either ArduPilot release's
@@ -16,8 +17,9 @@ export function useParam(name: string): number | undefined {
   return useApp((s) => paramValue(s.params, name, s.t?.firmware));
 }
 
-async function write(name: string, value: number) {
-  await run(core.setParam(name, value), "params.saved", { name, value });
+/** False when it didn't get there (the reason was shown). */
+async function write(name: string, value: number): Promise<boolean> {
+  return (await run(core.setParam(name, value), "params.saved", { name, value })) !== undefined;
 }
 
 interface RowProps {
@@ -117,20 +119,25 @@ export function ParamNumber({
   useEffect(() => setText(shown), [shown]);
   if (value === undefined) return null;
   const commit = () => {
-    const v = Number(text);
-    if (!isFinite(v)) return setText(shown);
+    const v = parseNumberText(text);
+    if (v === null) return setText(shown);
     if ((min !== undefined && v < min) || (max !== undefined && v > max)) {
       useApp.getState().toast("warn", t("params.outOfRange", { min: min ?? "−∞", max: max ?? "∞" }));
       return setText(shown);
     }
     const raw = v / scale;
-    if (Math.abs(raw - value) > 1e-9) void write(name, raw);
+    if (Math.abs(raw - value) > 1e-9) send(raw, text);
   };
+  // Refused or not sent: show what the vehicle has again, not what was asked for.
+  const send = (raw: number, asked: string) =>
+    void write(name, raw).then((ok) => {
+      if (!ok) setText((now) => (now === asked ? shown : now));
+    });
   const bump = (d: number) => {
-    const v = +(Number(text) + d).toFixed(4);
+    const v = stepNumber(parseNumberText(text) ?? Number(shown), d, min, max);
+    if (v === null) return;
     setText(String(v));
-    const raw = v / scale;
-    void write(name, raw);
+    send(v / scale, String(v));
   };
   return (
     <Row label={label} help={help} name={name}>

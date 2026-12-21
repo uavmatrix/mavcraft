@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { core } from "../../../lib/core";
 import { run } from "../../../lib/actions";
+import { parseNumberText } from "../../../lib/numberText";
 import {
   bladePitch,
   collectivePwm,
@@ -426,13 +427,16 @@ function CurvePoint({ name, label }: { name: string; label: string }) {
   const [text, setText] = useState(shown);
   useEffect(() => setText(shown), [shown]);
   const commit = () => {
-    const v = Number(text);
     if (text === shown) return;
-    if (!isFinite(v) || v < 0 || v > 100) {
+    const v = parseNumberText(text);
+    if (v === null) return setText(shown);
+    if (v < 0 || v > 100) {
       useApp.getState().toast("warn", t("params.outOfRange", { min: 0, max: 100 }));
       return setText(shown);
     }
-    void run(core.setParam(name, v), "params.saved", { name, value: v });
+    void run(core.setParam(name, v), "params.saved", { name, value: v }).then((r) => {
+      if (r === undefined) setText((now) => (now === text ? shown : now));
+    });
   };
   return (
     <label className="flex flex-col items-center gap-0.5" title={name}>

@@ -195,7 +195,9 @@ function PwmCell({ name, value, disabled, check }: { name: string; value: number
       useApp.getState().toast("warn", t(`hardware.servos.err.${err}`));
       return setText(shown);
     }
-    void run(core.setParam(name, v));
+    void run(core.setParam(name, v)).then((r) => {
+      if (r === undefined) setText((now) => (now === text ? shown : now));
+    });
   };
   return (
     <input
