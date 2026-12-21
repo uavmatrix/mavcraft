@@ -19,6 +19,7 @@ import { flyPlanInSim } from "../lib/sitl";
 import { fmtDistance } from "../lib/geo";
 import { fmtNum, fromDisplay, toDisplay, unitOf, useUnits, type Dim } from "../lib/units";
 import { CMD, fmtDuration, ignoresAltitude, legs, missingPosition, missingTakeoff, movedTo, moveRows, newWaypoint, newWaypointAlt, px4MissionNeeds, surfaceAlt, renumber, usesAlt, waypointAfter, withCommand, withTakeoff } from "../lib/mission";
+import { insertRow, removeRows } from "../lib/missionEdit";
 import { CATEGORIES, FRAMES, commandDef, commandsFor, defaultFrameFor, framesFor } from "../lib/missionCommands";
 import { live, useApp } from "../lib/store";
 import { homeItem, withVehicleHome } from "../lib/homeItem";
@@ -212,18 +213,14 @@ export function PlanView() {
 
   const removeSel = () => {
     if (!sel.length) return;
-    const set = new Set(sel);
-    update(
-      items.filter((_, j) => j === 0 || !set.has(j)),
-      [],
-    );
+    update(removeRows(items, sel), []);
   };
   const insertAfter = (row: number) => {
     const blk = blockAt(blocks, row);
     const i = blk ? blk.start + blk.count - 1 : row;
     const b = base();
     const wp = withPlannerDefaults(surfaceAlt(waypointAfter(b, i, newWaypointAlt(s.settings.defaultWpAlt, firmware, vehicleClass), defaultFrameFor(s.settings.defaultFrame, firmware), planCenter()), firmware, vehicleClass));
-    update([...b.slice(0, i + 1), wp, ...b.slice(i + 1)], [i + 1]);
+    update(insertRow(b, i + 1, wp), [i + 1]);
     void verifyHeight(i + 1);
   };
   const nudge = (d: -1 | 1) => {
@@ -342,14 +339,14 @@ export function PlanView() {
   const addTakeoff = () => {
     const b = base();
     const tk: MissionItem = { seq: 1, frame: defaultFrameFor(s.settings.defaultFrame, firmware), command: CMD.NAV_TAKEOFF, param1: 0, param2: 0, param3: 0, param4: 0, x: 0, y: 0, z: s.settings.takeoffAlt };
-    update([b[0], tk, ...b.slice(1)], [1]);
+    update(insertRow(b, 1, tk), [1]);
   };
   const addCommand = (command: number) => {
     const b = base();
     const at = gapOutsideBlocks(sel.length ? Math.max(...sel) + 1 : b.length, deliveryBlocks(b));
     // Start where the item before it is (or the middle of the map), never at 0°, 0°.
     const it = withCommand({ ...newWaypoint(at, 0, 0, newWaypointAlt(s.settings.defaultWpAlt, firmware, vehicleClass), defaultFrameFor(s.settings.defaultFrame, firmware)) }, command, prevPos(b, at) ?? planCenter(), firmware);
-    update([...b.slice(0, at), it, ...b.slice(at)], [at]);
+    update(insertRow(b, at, it), [at]);
   };
 
   const vtol = s.profile?.kind.vtol === "yes";
@@ -632,7 +629,7 @@ export function PlanView() {
                             })}
                             onSelect={(e) => select(i, e)}
                             onInsert={() => insertAfter(i)}
-                            onDelete={() => update(items.filter((_, j) => j < blk.start || j >= blk.start + blk.count), [])}
+                            onDelete={() => update(removeRows(items, withWholeBlocks([i], blocks)), [])}
                             dragging={dragging.has(i)}
                             onGripDown={(e) => startDrag(i, e)}
                           />,
@@ -651,7 +648,7 @@ export function PlanView() {
                           onPatch={(p) => patch(i, p)}
                           onCommand={(c) => update(items.map((x, j) => (j === i ? withCommand(x, c, prevPos(items, i) ?? planCenter(), firmware) : x)))}
                           onInsert={() => insertAfter(i)}
-                          onDelete={() => update(items.filter((_, j) => j !== i), [])}
+                          onDelete={() => update(removeRows(items, [i]), [])}
                           dragging={dragging.has(i)}
                           onGripDown={(e) => startDrag(i, e)}
                           inner={!!blk}

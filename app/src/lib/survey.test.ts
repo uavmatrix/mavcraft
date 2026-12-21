@@ -250,6 +250,19 @@ describe("placing in the mission", () => {
     expect(setup.block.start).toBe(2);
   });
 
+  it("a jump keeps pointing at its waypoint when a survey and its takeoff go in before it", () => {
+    const at = (y: number) => ({ ...wp(0, 0), ...{ x: f.from({ x: 0, y }).lat, y: HOME.lon } });
+    const m = [home, at(10), at(20), { ...wp(0, 0), command: 177, frame: 2, param1: 2, param2: 3, x: 0, y: 0, z: 0 }];
+    const s = S({ takeoffReturn: true });
+    const r = placeSurvey(m, shape, s, vehicle("ap-copter"), null, [1]);
+    const jump = r.mission.find((i) => i.command === 177)!;
+    expect(r.mission[jump.param1].x).toBe(m[2].x);
+    // Updating it with more rows keeps it there too.
+    const wider = placeSurvey(r.mission, shape, { ...s, useCamera: false, laneSpacing: 5 }, vehicle("ap-copter"), r.block, []);
+    expect(wider.mission.length).not.toBe(r.mission.length);
+    expect(wider.mission[wider.mission.find((i) => i.command === 177)!.param1].x).toBe(m[2].x);
+  });
+
   it("updates its own rows in place, and inserts anew once they were edited", () => {
     const s = S({ takeoffReturn: false, useCamera: false, laneSpacing: 30 });
     const first = placeSurvey([home], shape, s, vehicle("ap-copter"), null, []);
