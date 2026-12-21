@@ -9,7 +9,7 @@ import i18n from "../i18n";
 import { BatteryFull, Boxes, CircleDot, Clock, CloudSun, Compass, Crosshair, Gauge, Navigation, Palette, GripHorizontal, LayoutGrid, Lock, Plane, Plug, Plus, Radar, Settings2, Waves, X } from "lucide-react";
 import { field, fieldLabel, fmtValue, guessRange, hasName, isMav, level, MAV, mavValues, type Field, type Level } from "../lib/fields";
 import { diveCardShown, subOf } from "../lib/sub";
-import { mavCatalog, watchMavKeys } from "../lib/mavFields";
+import { mavCatalog, mavSource, watchMavKeys } from "../lib/mavFields";
 import { FieldPicker, PickerPanel } from "./FieldPicker";
 import { GadgetMenu, type GadgetActions } from "./GadgetMenu";
 import { GadgetLookPanel, useAnchoredPos, useCloseOutside } from "./GadgetLookPanel";
@@ -1313,7 +1313,9 @@ function Spark({ g, f }: { g: GadgetCfg; f: Field }) {
     if (acc.current >= SAMPLE_S) {
       acc.current = 0;
       ts.current.push(now);
-      vs.current.push(isFinite(v) ? v : NaN);
+      // Raw fields come with their own poll: until it has read this vehicle, they are the last one's.
+      const mine = !isMav(f.key) || mavSource.sysid === live.t?.sysid;
+      vs.current.push(isFinite(v) && mine ? v : NaN);
       const keep = now - span * 1000 - 1000;
       let cut = 0;
       while (cut < ts.current.length && ts.current[cut] < keep) cut++;
