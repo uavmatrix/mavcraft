@@ -4,7 +4,10 @@ import { PLANNER_DEFAULTS, usePlanner, verifyHeight, withPlannerDefaults } from 
 import { useApp } from "./store";
 
 // Ground climbing 100 m for each 0.001° north of 60°.
-vi.mock("./offline", async (orig) => ({ ...(await orig<typeof import("./offline")>()), groundElevation: async (lat: number) => (lat - 60) * 100_000 }));
+vi.mock("./offline", async (orig) => ({ ...(await orig<typeof import("./offline")>()), groundElevation: async (lat: number) => (await slow(lat), (lat - 60) * 100_000) }));
+/** Holds back the answer for a latitude until released. */
+const held = new Map<number, Promise<void>>();
+const slow = (lat: number) => held.get(lat);
 
 describe("planner defaults", () => {
   const wp = newWaypoint(1, 60, 10, 30);
@@ -41,5 +44,28 @@ describe("verify height", () => {
     useApp.setState((s) => ({ mission: s.mission.map((m, i) => (i === 2 ? { ...m, z: 30 } : m)) }));
     await verifyHeight(2);
     expect(useApp.getState().mission[2].z).toBe(230);
+  });
+  it("adds what the row it was copied from is still to be raised by", async () => {
+    usePlanner.setState({ verifyHeight: true });
+    let release = () => {};
+    held.set(60.001, new Promise((r) => (release = r)));
+    const home = { ...newWaypoint(0, 60, 10, 0), frame: 0 };
+    useApp.setState({ mission: [home, newWaypoint(1, 60.001, 10, 30)] });
+    const first = verifyHeight(1);
+    // Added after it before its ground height came: the height copied is the old one.
+    useApp.setState((s) => ({ mission: [...s.mission, newWaypoint(2, 60.002, 10, 30)] }));
+    const second = verifyHeight(2, 1);
+    release();
+    await Promise.all([first, second]);
+    held.clear();
+    expect(useApp.getState().mission.map((m) => m.z)).toEqual([0, 130, 230]);
+  });
+  it("finds the row again when another was put in before it", async () => {
+    usePlanner.setState({ verifyHeight: true });
+    useApp.setState({ mission: [{ ...newWaypoint(0, 60, 10, 0), frame: 0 }, newWaypoint(1, 60.002, 10, 30)] });
+    const done = verifyHeight(1);
+    useApp.setState((s) => ({ mission: [s.mission[0], newWaypoint(1, 60.001, 10, 77), { ...s.mission[1], seq: 2 }] }));
+    await done;
+    expect(useApp.getState().mission.map((m) => m.z)).toEqual([0, 77, 230]);
   });
 });
