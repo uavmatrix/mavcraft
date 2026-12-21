@@ -227,9 +227,10 @@ pub(crate) struct Fleet {
     /// Unpaired vehicles heard recently, by (system id, link id).
     candidates: BTreeMap<(u8, u32), Candidate>,
     /// Vehicles the user disconnected on a link they share with others, by
-    /// (system id, link id): ignored there until that link is opened again.
-    /// Heard on another link, they join as usual.
-    ignored: BTreeSet<(u8, u32)>,
+    /// link address: ignored there until the user opens that link again, also
+    /// when a dropped connection comes back. Heard on another link, they join
+    /// as usual.
+    ignored: BTreeMap<String, BTreeSet<u8>>,
     /// The newest fleet command for each vehicle; older ones stop at the next step.
     /// Only commands that steer (`FleetAction::steers`), formation and
     /// follow-me set it, so a camera trigger never cancels a Return that is
@@ -256,11 +257,6 @@ impl Fleet {
             e.link_id = new;
             e.conn = conn.clone();
         }
-        // Not listened to on this link: still so after a dropped connection.
-        self.ignored = std::mem::take(&mut self.ignored)
-            .into_iter()
-            .map(|(s, l)| (s, if l == old { new } else { l }))
-            .collect();
     }
 
     pub(crate) fn link_of(&self, sysid: u8) -> Option<u32> {
@@ -968,7 +964,7 @@ impl Gcs {
         let mut two_links: Option<(String, String)> = None;
         {
             let mut f = self.inner.fleet.lock().unwrap();
-            if f.ignored.contains(&(sysid, src.id)) {
+            if f.ignored.get(&src.url).is_some_and(|s| s.contains(&sysid)) {
                 return;
             }
             // Back on the ordinary link it had before moving to the high
@@ -1715,6 +1711,11 @@ impl Gcs {
         self.find_param_on(&v, name).map(|p| p.value)
     }
 
+    /// The user opens this link (again): listen to every vehicle on it.
+    pub(crate) fn fleet_hear_all_on(&self, url: &str) {
+        self.inner.fleet.lock().unwrap().ignored.remove(url);
+    }
+
     /// Which fleet entry a vehicle is: a number that changes whenever the
     /// vehicle leaves the fleet and joins again (a new link, a reconnect, a
     /// different vehicle on the same id), and the flight controller's serial
@@ -1737,14 +1738,14 @@ impl Gcs {
     /// Disconnect one vehicle: close its link if it has one of its own, or
     /// stop listening to it on a shared link.
     pub fn fleet_forget(&self, sysid: u8) -> Result<ForgetOutcome, Error> {
-        let (link_id, url, shared) = {
+        let (url, shared) = {
             let f = self.inner.fleet.lock().unwrap();
             let e = f.vehicles.get(&sysid).ok_or(Error::UnknownVehicle(sysid))?;
             let shared = f
                 .vehicles
                 .iter()
                 .any(|(s, o)| *s != sysid && o.link_id == e.link_id);
-            (e.link_id, e.link_url.clone(), shared)
+            (e.link_url.clone(), shared)
         };
         if !shared {
             self.remove_link(&url)?;
@@ -1753,7 +1754,7 @@ impl Gcs {
         {
             let mut f = self.inner.fleet.lock().unwrap();
             f.vehicles.remove(&sysid);
-            f.ignored.insert((sysid, link_id));
+            f.ignored.entry(url).or_default().insert(sysid);
         }
         self.emit(CoreEvent::FleetLeft { sysid });
         if self.inner.target_sys.load(Ordering::SeqCst) == sysid {

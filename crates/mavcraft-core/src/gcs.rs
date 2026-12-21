@@ -753,6 +753,7 @@ impl Gcs {
         if self.link_urls().contains(&url) {
             return Ok(());
         }
+        self.fleet_hear_all_on(&url);
         let link = self.open_link(cfg).inspect_err(|e| {
             log::warn!(target: "mavcraft::link", "could not open {url}: {e}");
         })?;

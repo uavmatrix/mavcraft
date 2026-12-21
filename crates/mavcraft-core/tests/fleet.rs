@@ -338,6 +338,76 @@ fn a_vehicle_disconnected_on_a_shared_link_joins_on_another() {
     });
 }
 
+/// A connection that drops and comes back is still the link the vehicle was
+/// disconnected from, also for a message that arrives the moment it is back.
+#[test]
+fn a_vehicle_disconnected_on_a_shared_link_stays_away_after_a_reconnect() {
+    use mavlink::dialects::ardupilotmega::{
+        MavAutopilot, MavMessage, MavState, MavType, HEARTBEAT_DATA,
+    };
+    use std::io::Write;
+    use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+    // Two vehicles behind one TCP server, talking from the first moment.
+    let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = l.local_addr().unwrap().port();
+    let (drop_it, opened) = (
+        Arc::new(AtomicBool::new(false)),
+        Arc::new(AtomicU32::new(0)),
+    );
+    let (cut, count) = (drop_it.clone(), opened.clone());
+    std::thread::spawn(move || {
+        for s in l.incoming() {
+            let Ok(mut s) = s else { return };
+            count.fetch_add(1, Ordering::SeqCst);
+            'open: while !cut.swap(false, Ordering::SeqCst) {
+                for sysid in [1u32, 2] {
+                    let h = mavlink::MavHeader {
+                        system_id: sysid,
+                        component_id: 1,
+                        sequence: 0,
+                    };
+                    let m = MavMessage::HEARTBEAT(HEARTBEAT_DATA {
+                        mavtype: MavType::MAV_TYPE_QUADROTOR,
+                        autopilot: MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+                        system_status: MavState::MAV_STATE_STANDBY,
+                        mavlink_version: 3,
+                        ..Default::default()
+                    });
+                    let mut b = Vec::new();
+                    mavlink::write_v2_msg(&mut b, h, &m).unwrap();
+                    if s.write_all(&b).is_err() {
+                        break 'open;
+                    }
+                }
+                sleep(Duration::from_millis(20));
+            }
+        }
+    });
+    let (gcs, _events) = gcs();
+    gcs.set_paired([1, 2]);
+    let link = LinkConfig::Tcp {
+        host: "127.0.0.1".into(),
+        port,
+    };
+    gcs.connect(&link).unwrap();
+    let ids = || gcs.fleet().iter().map(|v| v.sysid).collect::<Vec<_>>();
+    wait_until("both vehicles", Duration::from_secs(5), || ids() == [1, 2]);
+    assert!(matches!(gcs.fleet_forget(2).unwrap(), ForgetOutcome::Muted));
+    drop_it.store(true, Ordering::SeqCst);
+    wait_until("the reconnect", Duration::from_secs(10), || {
+        opened.load(Ordering::SeqCst) == 2
+    });
+    let t = Instant::now();
+    while t.elapsed() < Duration::from_secs(2) {
+        assert_eq!(ids(), [1]);
+        sleep(Duration::from_millis(10));
+    }
+    // Opened again by the user: everything on it is heard.
+    gcs.disconnect();
+    gcs.connect(&link).unwrap();
+    wait_until("both again", Duration::from_secs(5), || ids() == [1, 2]);
+}
+
 #[test]
 fn new_vehicles_wait_to_be_added_and_id_clash() {
     let (gcs, _events) = gcs();
