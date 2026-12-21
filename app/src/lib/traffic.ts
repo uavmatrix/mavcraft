@@ -6,6 +6,7 @@ import i18n from "../i18n";
 import { core, subscribeTraffic, type AdsbSource, type NetConfig, type NetProvider, type NetStatus, type OgnConfig, type Threat, type TrafficAlert, type TrafficTarget } from "./core";
 import { fmtDistance } from "./geo";
 import { live, useApp, type Settings } from "./store";
+import { isolate } from "./bidi";
 
 /** Fully drawn until this age, then fading to `MIN_ALPHA` when the core drops it (60 s). */
 export const FADE_FROM_MS = 10_000;
@@ -98,15 +99,15 @@ export const targetName = (t: TrafficTarget) => t.callsign || t.icao;
 export function fmtRelAlt(dalt: number | null): string {
   if (dalt === null) return "—";
   const v = Math.round(dalt);
-  return `${v > 0 ? "+" : v < 0 ? "−" : "±"}${Math.abs(v)} m`;
+  return isolate(`${v > 0 ? "+" : v < 0 ? "−" : "±"}${Math.abs(v)} m`);
 }
 
 /** Second label line: altitude, heading and, once it is getting old, age. */
 export function targetDetail(t: TrafficTarget): string {
   const parts: string[] = [];
-  parts.push(t.alt === null ? "— m" : `${Math.round(t.alt)} m`);
-  if (t.track !== null) parts.push(`${Math.round(t.track)}°`);
-  if (t.age_ms >= 3000) parts.push(`${Math.round(t.age_ms / 1000)} s`);
+  parts.push(t.alt === null ? "— m" : isolate(`${Math.round(t.alt)} m`));
+  if (t.track !== null) parts.push(isolate(`${Math.round(t.track)}°`));
+  if (t.age_ms >= 3000) parts.push(isolate(`${Math.round(t.age_ms / 1000)} s`));
   return parts.join(" · ");
 }
 

@@ -54,6 +54,7 @@ import {
 } from "../lib/weatherData";
 import { levelName } from "./WeatherSection";
 import { Item, MenuBox, MoveItems, Sep, type MoveTo } from "./GadgetMenu";
+import { isolate } from "../lib/bidi";
 import { locale } from "../lib/locale";
 
 /** The verdict as a fill that reads without colour too: solid, striped, cross-hatched. */
@@ -516,14 +517,14 @@ function Hourly({ d }: { d: Briefing }) {
                 <Cell>
                   {(h.rain ?? 0).toFixed(1)}{" "}
                   <span className="text-dim">
-                    {h.rain_prob !== null ? `${Math.round(h.rain_prob)}%` : ""}
+                    {h.rain_prob !== null ? isolate(`${Math.round(h.rain_prob)}%`) : ""}
                   </span>
                 </Cell>
                 <Cell>
                   {h.temp !== null ? fmtUnit("temp", h.temp, 0) : "—"}
                 </Cell>
                 <Cell>
-                  {h.cloud !== null ? `${Math.round(h.cloud)}%` : "—"}
+                  {h.cloud !== null ? isolate(`${Math.round(h.cloud)}%`) : "—"}
                 </Cell>
                 <Cell>
                   <VerdictChip v={a.verdict} small />

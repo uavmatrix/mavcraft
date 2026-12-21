@@ -19,7 +19,7 @@ describe("HUD labels in a right-to-left language", () => {
   it("are kept apart from the numbers beside them", async () => {
     await i18n.changeLanguage("ar");
     const L = hudLabels(i18n.t, ["alt_rel"]);
-    for (const text of [L.home, L.bat, L.bat2, L.wind, L.user.alt_rel]) expect(text).toMatch(/^\u2068.+\u2069$/);
+    for (const text of [L.home, L.bat, L.bat2, L.wind, L.user.alt_rel]) expect(text).toMatch(/^\u200e.+\u200e$/);
     await i18n.changeLanguage("en");
     expect(hudLabels(i18n.t, []).home).toBe("Home");
   });

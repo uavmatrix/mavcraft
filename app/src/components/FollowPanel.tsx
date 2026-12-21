@@ -27,6 +27,7 @@ import { linkLabel } from "../lib/linkLabel";
 import { Dial } from "./TrackerDial";
 import { openSetup } from "../views/SetupView";
 import { modeLabelOf } from "../lib/modeLabel";
+import { arrow, isolate } from "../lib/bidi";
 
 const PLACEMENTS: Placement[] = ["above", "behind", "left", "right"];
 
@@ -59,7 +60,7 @@ function YouRow({ g }: { g: GroundStatus }) {
     if (!fix) return `${src} · ${t("follow.noFix")}`;
     const parts = [src, t(`follow.fix.${fix.quality}`)];
     if (fix.sats !== null) parts.push(t("follow.sats", { n: fix.sats }));
-    if (fix.accuracy !== null) parts.push(`±${fix.accuracy < 1 ? fix.accuracy.toFixed(2) : fix.accuracy < 10 ? fix.accuracy.toFixed(1) : Math.round(fix.accuracy)} m`);
+    if (fix.accuracy !== null) parts.push(isolate(`±${fix.accuracy < 1 ? fix.accuracy.toFixed(2) : fix.accuracy < 10 ? fix.accuracy.toFixed(1) : Math.round(fix.accuracy)} m`));
     else if (fix.hdop !== null) parts.push(`HDOP ${fix.hdop.toFixed(1)}`);
     return parts.join(" · ");
   })();
@@ -97,8 +98,8 @@ function TrackerRow({ tr }: { tr: TrackerView }) {
   const { t } = useTranslation();
   const st = trackerState(tr);
   const err = pointingError(tr);
-  const az = tr.yaw === null ? "—" : `${Math.round(tr.yaw).toString().padStart(3, "0")}°`;
-  const el = tr.pitch === null ? "—" : `${Math.round(tr.pitch)}°`;
+  const az = tr.yaw === null ? "—" : isolate(`${Math.round(tr.yaw).toString().padStart(3, "0")}°`);
+  const el = tr.pitch === null ? "—" : isolate(`${Math.round(tr.pitch)}°`);
   return (
     <div
       role="button"
@@ -118,7 +119,7 @@ function TrackerRow({ tr }: { tr: TrackerView }) {
           {t("follow.tracker")} <span className="text-[10.5px] font-normal text-dim num">{t("follow.sys", { id: tr.sysid })}</span>
         </div>
         <div className="text-[10.5px] text-dim num truncate">
-          {tr.target !== null ? `→ ${vehicleName(tr.target)}` : t("follow.noTarget")} · {az} ↑{el}
+          {tr.target !== null ? `${arrow()} ${vehicleName(tr.target)}` : t("follow.noTarget")} · {az} ↑{el}
           {err !== null && st === "tracking" && <> · {t("follow.err.short", { e: err.toFixed(1) })}</>}
         </div>
       </div>
@@ -385,13 +386,13 @@ function TrackerPopover({ sysid, x, y }: { sysid: number; x: number; y: number }
         <Dial yaw={tr.yaw} want={tr.wantBearing} />
         <div className="flex-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[12px]">
           <span className="text-dim">{t("follow.azimuth")}</span>
-          <span className="num">{tr.yaw === null ? "—" : `${Math.round(tr.yaw)}°`}</span>
+          <span className="num">{tr.yaw === null ? "—" : isolate(`${Math.round(tr.yaw)}°`)}</span>
           <span className="text-dim">{t("follow.elevation")}</span>
-          <span className="num">{tr.pitch === null ? "—" : `${Math.round(tr.pitch)}°`}</span>
+          <span className="num">{tr.pitch === null ? "—" : isolate(`${Math.round(tr.pitch)}°`)}</span>
           <span className="text-dim">{t("follow.range")}</span>
           <span className="num">{tr.distance ? fmtRange(tr.distance) : "—"}</span>
           <span className="text-dim">{t("follow.error")}</span>
-          <span className={`num ${pointingError(tr) !== null && (pointingError(tr) ?? 0) < 5 ? "text-ok" : "text-warn"}`}>{pointingError(tr) === null ? "—" : `${pointingError(tr)!.toFixed(1)}°`}</span>
+          <span className={`num ${pointingError(tr) !== null && (pointingError(tr) ?? 0) < 5 ? "text-ok" : "text-warn"}`}>{pointingError(tr) === null ? "—" : isolate(`${pointingError(tr)!.toFixed(1)}°`)}</span>
         </div>
       </div>
       <label className="flex items-center gap-2 mb-2">
@@ -449,6 +450,6 @@ function TrackerPopover({ sysid, x, y }: { sysid: number; x: number; y: number }
 }
 
 function fmtRange(m: number) {
-  return m >= 1000 ? `${(m / 1000).toFixed(2)} km` : `${Math.round(m)} m`;
+  return m >= 1000 ? isolate(`${(m / 1000).toFixed(2)} km`) : isolate(`${Math.round(m)} m`);
 }
 

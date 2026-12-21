@@ -47,6 +47,7 @@ import {
 } from "../../lib/sik";
 import { leftNumber } from "../../lib/typedNumber";
 import { Bar, Header } from "./common";
+import { arrow, isolate } from "../../lib/bidi";
 
 const BAUDS = [57600, 115200, 38400, 19200, 9600, 230400, 460800];
 
@@ -250,9 +251,9 @@ function RadioCard({ side, name, fw, rssi, noise, history, pick, pickNoise, miss
         <p className="text-[11px] text-warn mt-2.5 h-[34px]">{missing}</p>
       ) : (
         <div className="flex items-end gap-4 mt-2 min-w-0">
-          <Stat k={t("sik.rssi")} v={has ? `${Math.round(dbm(rssi!))} dBm` : "–"} tone={has ? tone(dbm(rssi!), dbm(noise!)) : undefined} />
-          <Stat k={t("sik.noise")} v={has ? `${Math.round(dbm(noise!))} dBm` : "–"} />
-          <Stat k={t("sik.margin")} v={has ? `${Math.round(dbm(rssi!) - dbm(noise!))} dB` : "–"} />
+          <Stat k={t("sik.rssi")} v={has ? isolate(`${Math.round(dbm(rssi!))} dBm`) : "–"} tone={has ? tone(dbm(rssi!), dbm(noise!)) : undefined} />
+          <Stat k={t("sik.noise")} v={has ? isolate(`${Math.round(dbm(noise!))} dBm`) : "–"} />
+          <Stat k={t("sik.margin")} v={has ? isolate(`${Math.round(dbm(rssi!) - dbm(noise!))} dB`) : "–"} />
           <svg viewBox="0 0 150 34" preserveAspectRatio="none" className="ms-auto h-[34px] flex-1 min-w-0 max-w-[150px]">
             <Spark data={history} pick={pick} w={150} h={34} color="var(--ok)" fill />
             <Spark data={history} pick={pickNoise} w={150} h={34} color="var(--dim)" />
@@ -555,7 +556,7 @@ function fmt(t: TFunction, name: string, v: number, spec?: Spec): string {
 
 function rowSummary(t: TFunction, x: ReviewRow, spec?: Spec): string {
   if (x.name === "KEY") return t("sik.key");
-  return `${label(t, x.name)} ${fmt(t, x.name, x.from, spec)} → ${fmt(t, x.name, x.to, spec)}`;
+  return `${label(t, x.name)} ${isolate(fmt(t, x.name, x.from, spec))} ${arrow()} ${isolate(fmt(t, x.name, x.to, spec))}`;
 }
 
 // ---------------------------------------------------------------- review

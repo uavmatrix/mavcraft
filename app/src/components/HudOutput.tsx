@@ -6,6 +6,7 @@ import { Check, Copy } from "lucide-react";
 import { Row } from "./ParamControls";
 import { NumField } from "./settings/NumField";
 import { HUD_OUT_FPS, HUD_OUT_SIZES, rtspUrls, startHudOutput, stopHudOutput, useHudOut, useHudOutPrefs, validTarget, type HudOutContent } from "../lib/hudOutput";
+import { isolate } from "../lib/bidi";
 
 const CONTENTS: HudOutContent[] = ["videoHud", "hud", "video"];
 
@@ -139,8 +140,8 @@ function LiveLine() {
   const st = rt.status;
   const parts = [
     st && st.width ? `${st.width}×${st.height}` : null,
-    `${rt.fps} fps`,
-    `${(rt.kbps / 1000).toFixed(1)} Mbit/s`,
+    isolate(`${rt.fps} fps`),
+    isolate(`${(rt.kbps / 1000).toFixed(1)} Mbit/s`),
     rt.encoder ? t(`hudOut.encoder.${rt.encoder}`) : t("hudOut.passthrough"),
     st ? t("hudOut.clients", { count: st.rtspClients }) : null,
     rt.skipped > 0 ? t("hudOut.skipped", { count: rt.skipped }) : null,

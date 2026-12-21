@@ -5,6 +5,7 @@ import L from "leaflet";
 import i18n from "../i18n";
 import { vehicleName } from "../lib/fleet";
 import { fmtUnit } from "../lib/units";
+import { isolate } from "../lib/bidi";
 
 export interface TipSource {
   sysid: number;
@@ -24,7 +25,7 @@ function esc(s: string) {
 
 export function vehicleTipHtml(v: TipSource): string {
   const t = i18n.t.bind(i18n);
-  const bat = `${v.battery_voltage.toFixed(1)} V${v.battery_remaining >= 0 ? ` · ${v.battery_remaining}%` : ""}`;
+  const bat = `${v.battery_voltage.toFixed(1)} V${v.battery_remaining >= 0 ? ` · ${isolate(`${v.battery_remaining}%`)}` : ""}`;
   const fix = t(`map.tip.fix.${Math.min(Math.max(v.gps_fix, 0), 6)}`);
   const rows: [string, string][] = [
     [t("map.tip.alt"), fmtUnit("alt", v.alt_rel, 0)],

@@ -16,6 +16,7 @@ import { ParamSelect, SectionTitle } from "../../../components/ParamControls";
 import { Lead, Step } from "../common";
 import { fmt, Notice, Stat, StatStrip } from "./common";
 import { beginOnVehicle, releaseVehicle } from "../../../lib/setupVehicle";
+import { isolate } from "../../../lib/bidi";
 
 /** Asked once per session, like the motor test's props check. */
 let securedConfirmed = false;
@@ -107,7 +108,7 @@ export function CompassMotPage() {
               <Stat label={t("hardware.mot.current")}>{fmt(st?.current, 1)} A</Stat>
               <Stat label={t("hardware.mot.interference")}>{fmt(st?.interference_pct, 0)} %</Stat>
               <Stat label={t("hardware.mot.peak")} tone={grade === "good" ? "ok" : grade === "ok" ? "warn" : grade ? "bad" : undefined}>
-                {mot.peak ? `${mot.peak.toFixed(0)} %` : "–"}
+                {mot.peak ? isolate(`${mot.peak.toFixed(0)} %`) : "–"}
               </Stat>
             </div>
           </div>

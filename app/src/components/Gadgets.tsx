@@ -20,7 +20,7 @@ import { useUnits } from "../lib/units";
 import { wrapCrossing } from "../lib/angles";
 import { setAttr, setStyle, setText } from "../lib/domWrite";
 import { live, useApp, type GadgetCfg, type GadgetKind } from "../lib/store";
-import { BOARD, SURFACE, destinations, moveGadget, surfaceEl } from "../lib/gadgetBoard";
+import { BOARD, SURFACE, destinations, fitOnBoard, moveGadget, surfaceEl } from "../lib/gadgetBoard";
 import { MoveButton } from "./GadgetMove";
 import { ORDER, VERTICAL, placementBounds, settle, useBlocker, useFloating } from "../lib/placement";
 import { CockpitList } from "./Cockpits";
@@ -85,7 +85,8 @@ export function addGadget(kind: GadgetKind, fieldKey: string, sample = NaN, extr
   const gap = 10;
   const hits = (x: number, y: number) => list.some((o) => x < o.x + o.w + gap && x + w + gap > o.x && y < o.y + o.h + gap && y + h + gap > o.y);
   const id = `${Date.now().toString(36)}${list.length}`;
-  let spot = { x: W - w - 12, y: 48 };
+  let spot = { x: Math.max(0, W - w - 12), y: 48 };
+  let found = false;
   // On the Fly view the layout manager knows about every card, drawer and button.
   if (!BOARD && placementBounds()) spot = settle(`gadget:${id}`, { ...spot, w, h }, VERTICAL);
   else
@@ -93,6 +94,7 @@ export function addGadget(kind: GadgetKind, fieldKey: string, sample = NaN, extr
     for (let y = 48; y + h <= H; y += 12) {
       if (!hits(x, y)) {
         spot = { x, y };
+        found = true;
         break search;
       }
     }
@@ -102,6 +104,8 @@ export function addGadget(kind: GadgetKind, fieldKey: string, sample = NaN, extr
   // Asked for from a group's "Add a new gadget": it goes straight in.
   const into = takeJoinNext();
   if (into && (s.settings.gadgetGroups ?? []).some((gr) => gr.id === into)) addToGroup(into, id);
+  // The Gadgets window grows when it has no room for it.
+  else if (BOARD && !found) void fitOnBoard(id);
   return id;
 }
 

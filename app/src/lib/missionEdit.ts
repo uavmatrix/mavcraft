@@ -4,7 +4,7 @@
 // run in the main window, which owns the plan: from the map's own window they
 // are sent there, and the changed mission comes back (lib/mapWindow.ts).
 import type { MissionItem } from "./core";
-import { CMD, moveRows, newWaypointAlt, renumber, surfaceAlt, waypointAfter, withCommand } from "./mission";
+import { CMD, heightRow, moveRows, newWaypointAlt, renumber, surfaceAlt, waypointAfter, withCommand } from "./mission";
 import { commandDef, defaultFrameFor } from "./missionCommands";
 import { appendWaypoint } from "./planClick";
 import { mainOnly } from "./popout";
@@ -81,7 +81,7 @@ export const insertNear = mainOnly("wp.insert", (i: number, where: "before" | "a
   const c = live.planCenter;
   const wp = withPlannerDefaults(surfaceAlt(waypointAt(items, at, newWaypointAlt(s.settings.defaultWpAlt, s.t?.firmware, s.t?.class), defaultFrameFor(s.settings.defaultFrame, s.t?.firmware), c ? { lat: c[0], lon: c[1] } : undefined), s.t?.firmware, s.t?.class));
   commit(insertRow(items, at, wp), at);
-  void verifyHeight(at);
+  void verifyHeight(at, heightRow(items, at - 1));
 });
 
 /** Move row `i` one place earlier or later (home stays first). */

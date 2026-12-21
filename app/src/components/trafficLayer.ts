@@ -15,6 +15,7 @@ import type { TrafficTarget } from "../lib/core";
 import { fmtDistance } from "../lib/geo";
 import { live, useApp } from "../lib/store";
 import { GROUND_COLOR, THREAT_COLOR, TRAIL_DRAW_MS, ageAlpha, altColor, fmtRelAlt, targetName, trails } from "../lib/traffic";
+import { isolate } from "../lib/bidi";
 
 // ---------------------------------------------------------------- silhouettes
 // Our own drawings, nose up (north), centred on 0,0, about 24 px across at scale 1.
@@ -227,7 +228,7 @@ export function addTrafficLayer(map: L.Map, opts: TrafficOptions) {
       tw = ctx.measureText(name).width;
       widths.set(name, tw);
     }
-    const line2 = detail ? `${t.alt === null ? "—" : Math.round(t.alt)} m${t.age_ms >= 3000 ? ` · ${Math.round(t.age_ms / 1000)} s` : ""}` : "";
+    const line2 = detail ? `${t.alt === null ? "—" : Math.round(t.alt)} m${t.age_ms >= 3000 ? ` · ${isolate(`${Math.round(t.age_ms / 1000)} s`)}` : ""}` : "";
     ctx.font = "500 9px 'JetBrains Mono', ui-monospace, monospace";
     const w2 = line2 ? ctx.measureText(line2).width : 0;
     const bw = Math.max(tw, w2) + 8;
@@ -440,7 +441,7 @@ function tipHtml(t: TrafficTarget, selectable: boolean): string {
   const color = t.on_ground ? GROUND_COLOR : THREAT_COLOR[t.threat];
   const row = (k: string, v: string) => `<span>${esc(i18n.t(`adsb.tip.${k}`))}</span><b>${v}</b>`;
   const rows = [
-    row("alt", t.alt === null ? "—" : `${Math.round(t.alt)} m`),
+    row("alt", t.alt === null ? "—" : isolate(`${Math.round(t.alt)} m`)),
     t.dalt !== null ? row("dalt", fmtRelAlt(t.dalt)) : "",
     t.dist !== null ? row("dist", fmtDistance(t.dist)) : "",
     t.speed !== null ? row("speed", `${Math.round(t.speed / 0.514444)} kt`) : "",

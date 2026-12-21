@@ -15,6 +15,7 @@ import { useEnergy, vehicleKey } from "../../lib/energyLearn";
 import { computeProfile, useProfilePrefs, type Profile } from "../../lib/terrainProfile";
 import { groundElevation } from "../../lib/offline";
 import { useVehicleHomeKey, withVehicleHome } from "../../lib/homeItem";
+import { isolate } from "../../lib/bidi";
 
 /** Speeds, stats and battery for the mission in the store, recomputed on edits. */
 export function useMissionStats() {
@@ -195,14 +196,14 @@ export function MissionStatsPanel() {
       <Group title={t("missionStats.battery")}>
         {battery ? (
           <>
-            <Cell label={t("missionStats.used")} value={`${Math.round(battery.usedMah)} mAh${battery.usedPct !== null ? ` · ${Math.round(battery.usedPct)}%` : ""}`} cls="font-semibold" />
+            <Cell label={t("missionStats.used")} value={`${Math.round(battery.usedMah)} mAh${battery.usedPct !== null ? ` · ${isolate(`${Math.round(battery.usedPct)}%`)}` : ""}`} cls="font-semibold" />
             <Cell
               label={t("missionStats.leftAtEnd")}
               value={battery.leftMah !== null ? `${Math.round(battery.leftMah)} mAh · ${Math.round(battery.leftPct!)}%` : "—"}
               cls={LEVEL_CLASS[battery.level]}
               hint={battery.leftMah === null ? t("missionStats.noCapacity") : battery.level !== "ok" ? t(battery.fromFailsafe ? `missionStats.under.${battery.level}` : `missionStats.underDefault.${battery.level}`) : undefined}
             />
-            <Cell label={t("missionStats.start")} value={`${Math.round(startPct)}%${capacity ? ` · ${capacity} mAh` : ""}`} />
+            <Cell label={t("missionStats.start")} value={`${Math.round(startPct)}%${capacity ? ` · ${isolate(`${capacity} mAh`)}` : ""}`} />
           </>
         ) : (
           <p className="text-dim leading-snug">{t("missionStats.noCurrent")}</p>

@@ -8,6 +8,7 @@ import { errorText } from "./actions";
 import { inTauri, type Firmware } from "./core";
 import { useApp } from "./store";
 import { WINDOW } from "./popout";
+import { isolate } from "./bidi";
 
 export interface DirEntry {
   name: string;
@@ -398,7 +399,7 @@ export async function startToolsBridge() {
 
 /** 1536 -> "1.5 KB". */
 export function fmtBytes(n: number): string {
-  if (n < 1024) return `${n} B`;
+  if (n < 1024) return isolate(`${n} B`);
   const units = ["KB", "MB", "GB"];
   let v = n / 1024;
   let i = 0;

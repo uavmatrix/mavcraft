@@ -18,6 +18,7 @@ import { SectionTitle } from "../../components/ParamControls";
 import { ConfirmButton } from "../../components/VehicleActions";
 import { Dial } from "../../components/TrackerDial";
 import { pct } from "./common";
+import { arrow, isolate } from "../../lib/bidi";
 
 export function TrackerPage() {
   const { t } = useTranslation();
@@ -174,7 +175,7 @@ function Status({ tr }: { tr: TrackerView }) {
   const { busy, msg, run } = useRunner();
   const st = trackerState(tr);
   const err = pointingError(tr);
-  const deg = (v: number | null) => (v === null ? "—" : `${Math.round(v)}°`);
+  const deg = (v: number | null) => (v === null ? "—" : isolate(`${Math.round(v)}°`));
   return (
     <>
       <SectionTitle>{t("tracker.status.title")}</SectionTitle>
@@ -192,16 +193,16 @@ function Status({ tr }: { tr: TrackerView }) {
             </span>
             <span className="text-dim">{t("follow.azimuth")}</span>
             <span className="num">
-              {deg(tr.yaw)} <span className="text-dim">→ {deg(tr.wantBearing)}</span>
+              {isolate(deg(tr.yaw))} <span className="text-dim">{arrow()} {isolate(deg(tr.wantBearing))}</span>
             </span>
             <span className="text-dim">{t("follow.elevation")}</span>
             <span className="num">
-              {deg(tr.pitch)} <span className="text-dim">→ {deg(tr.wantPitch)}</span>
+              {isolate(deg(tr.pitch))} <span className="text-dim">{arrow()} {isolate(deg(tr.wantPitch))}</span>
             </span>
             <span className="text-dim">{t("follow.range")}</span>
-            <span className="num">{tr.distance ? (tr.distance >= 1000 ? `${(tr.distance / 1000).toFixed(2)} km` : `${Math.round(tr.distance)} m`) : "—"}</span>
+            <span className="num">{tr.distance ? (tr.distance >= 1000 ? isolate(`${(tr.distance / 1000).toFixed(2)} km`) : isolate(`${Math.round(tr.distance)} m`)) : "—"}</span>
             <span className="text-dim">{t("follow.error")}</span>
-            <span className={`num ${err !== null && err < 5 ? "text-ok" : "text-warn"}`}>{err === null ? "—" : `${err.toFixed(1)}°`}</span>
+            <span className={`num ${err !== null && err < 5 ? "text-ok" : "text-warn"}`}>{err === null ? "—" : isolate(`${err.toFixed(1)}°`)}</span>
           </div>
         </div>
         {tr.lost && <div className="text-[11px] text-bad mt-2">{t("tracker.status.lost", { s: Math.round(tr.ageMs / 1000) })}</div>}

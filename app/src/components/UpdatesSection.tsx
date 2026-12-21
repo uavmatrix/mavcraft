@@ -6,6 +6,7 @@ import { useLogs } from "../lib/logs";
 import { checkForUpdate, downloadUpdate, installUpdateNow, setUpdateChannel, useUpdates } from "../lib/updates";
 import { Row, SectionTitle } from "./ParamControls";
 import { isMobile } from "../lib/platform";
+import { isolate } from "../lib/bidi";
 import { locale } from "../lib/locale";
 
 export function UpdatesSection() {
@@ -93,7 +94,7 @@ function Status() {
       return (
         <p>
           {t("updates.downloading", { version: u.info?.version })}
-          {u.progress != null && ` ${Math.round(u.progress * 100)} %`}
+          {u.progress != null && isolate(` ${Math.round(u.progress * 100)} %`)}
         </p>
       );
     case "ready":

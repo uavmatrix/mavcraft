@@ -12,6 +12,7 @@ import { ACFLY_CONFIG_BITS, ACFLY_SWITCH_MODES, acflyVoltOff, setBit } from "../
 import { ParamNumber, ParamSelect, Row, SectionTitle, useParam } from "../../../components/ParamControls";
 import { Fold } from "../../../components/Fold";
 import { Lead } from "../common";
+import { isolate } from "../../../lib/bidi";
 
 function write(name: string, value: number) {
   return run(core.setParam(name, value), "params.saved", { name, value });
@@ -126,7 +127,7 @@ export function AcflyFailsafe() {
         <BitSeg name="Sf_SfRtMode" label={t("failsafe.rcAction")} bit={0} off={t("acfly.rcHover")} on={t("acfly.rcRtl")} />
       </Fold>
 
-      <Fold id="acflyReturn" title={t("failsafe.return")} summary={speed === undefined ? undefined : `${+(speed / 100).toFixed(1)} m/s`}>
+      <Fold id="acflyReturn" title={t("failsafe.return")} summary={speed === undefined ? undefined : isolate(`${+(speed / 100).toFixed(1)} m/s`)}>
         <ParamNumber name="Sf_RtSpeed" label={t("failsafe.rtlSpeed")} unit="m/s" scale={0.01} step={1} min={1} max={20} />
         <ParamNumber name="Sf_GbRtHeight" label={t("failsafe.rtlAlt")} help={t("acfly.rtHeightHelp")} unit="m" scale={0.01} step={5} min={0} max={500} />
         <ParamNumber name="Sf_GbRtHRange" label={t("acfly.rtRange")} help={t("acfly.rtRangeHelp")} unit="m" scale={0.01} step={5} min={0} max={1000} />
