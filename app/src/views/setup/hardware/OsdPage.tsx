@@ -178,7 +178,8 @@ function OsdEditor() {
           min={min}
           max={max}
           step={step}
-          value={val(pname)}
+          // Stored as a 32-bit float: 3.6 comes back as 3.5999999046325684.
+          value={+val(pname)!.toFixed(4)}
           onChange={(v) => edit({ [pname]: v })}
         />
       </label>
