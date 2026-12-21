@@ -103,7 +103,7 @@ export function pluginLayers3d(scene: Scene3D) {
         const k = `pl-${r.key}-${i}`;
         const color = cesiumColor(s.color);
         if (s.kind === "point") items.push({ k, icon: dot(color), at: s.rings[0][0], size: 12, label: s.name || undefined });
-        else if (s.kind === "line") items.push({ k, line: s.rings[0], color, width: s.width, alpha: l.opacity });
+        else if (s.kind === "line") items.push({ k, line: s.rings[0], color, width: s.width, alpha: l.opacity, dash: s.dashed ? 12 : undefined });
         else {
           items.push({ k: `${k}-f`, poly: s.rings[0], holes: s.rings.slice(1).filter((h) => h.length >= 3), color: cesiumColor(s.fill, color), alpha: Math.min(0.9, s.fillOpacity * l.opacity) });
           items.push({ k, line: [...s.rings[0], s.rings[0][0]], color, width: s.width, alpha: l.opacity, dash: s.dashed ? 12 : undefined });
