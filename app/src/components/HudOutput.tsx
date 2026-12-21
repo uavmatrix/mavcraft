@@ -9,7 +9,7 @@ import { HUD_OUT_FPS, HUD_OUT_SIZES, rtspUrls, startHudOutput, stopHudOutput, us
 
 const CONTENTS: HudOutContent[] = ["videoHud", "hud", "video"];
 
-function Seg<T extends string | number | boolean>({ value, options, set, label, disabled }: { value: T; options: readonly T[]; set: (v: T) => void; label: (v: T) => string; disabled?: boolean }) {
+export function Seg<T extends string | number | boolean>({ value, options, set, label, disabled }: { value: T; options: readonly T[]; set: (v: T) => void; label: (v: T) => string; disabled?: boolean }) {
   return (
     <div className="seg">
       {options.map((o) => (
@@ -148,7 +148,7 @@ function LiveLine() {
   return (
     <div className="px-3 pb-2 text-[10.5px] num text-muted flex flex-wrap gap-x-2">
       <span className="flex items-center gap-1 font-semibold">
-        <span className="h-1.5 w-1.5 rounded-full bg-[#ef4444] animate-pulse" />
+        <span className="h-1.5 w-1.5 rounded-full bg-[#ef4444]" />
         {t("hudOut.live")}
       </span>
       {parts.map((p) => (
@@ -181,10 +181,10 @@ export function HudOutBadge() {
   const mmss = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
   return (
     <div
-      className="absolute left-1/2 -translate-x-1/2 bottom-8 flex items-center gap-1.5 rounded-sm bg-black/55 px-1.5 py-0.5 text-[10.5px] num font-semibold text-white pointer-events-none"
+      className="flex items-center gap-1.5 rounded-sm bg-black/55 px-1.5 py-0.5 text-[10.5px] num font-semibold text-white whitespace-nowrap pointer-events-none"
       title={t("hudOut.badgeTitle", { count: clients })}
     >
-      <span className="h-2 w-2 rounded-full bg-primary animate-pulse" />
+      <span className="h-2 w-2 rounded-full bg-primary" />
       {t("hudOut.badge")} {mmss}
     </div>
   );

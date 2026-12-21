@@ -1,8 +1,9 @@
 //! Send a stream on to other apps: RTP over UDP to one address, an RTSP
-//! server they can play, and a recording. It takes the same events the UI
-//! decodes (an avcC/hvcC config, then length-prefixed access units), so a
-//! received stream passes through untouched and the UI's HUD encoder only
-//! has to hand over what WebCodecs produced. Nothing here decodes or encodes.
+//! server they can play, a live service ([`crate::live`]), and a recording. It
+//! takes the same events the UI decodes (an avcC/hvcC config, then
+//! length-prefixed access units), so a received stream passes through
+//! untouched and the UI's HUD encoder only has to hand over what WebCodecs
+//! produced. Nothing here decodes or encodes.
 
 use std::net::{IpAddr, SocketAddr, UdpSocket};
 use std::path::PathBuf;
@@ -16,6 +17,7 @@ use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::{broadcast, mpsc, watch};
 
+use crate::live::{Live, LiveOptions, LiveStatus};
 use crate::record::Recorder;
 use crate::{h264, h265, VideoError, VideoEvent};
 
@@ -103,6 +105,36 @@ impl Track {
             i += n;
         }
         out
+    }
+
+    /// Append an access unit with start codes instead of lengths: a delimiter
+    /// first, and the parameter sets in front of a keyframe that has none.
+    pub(crate) fn annex_b(&self, key: bool, au: &[u8], out: &mut Vec<u8>) {
+        const START: [u8; 4] = [0, 0, 0, 1];
+        out.extend_from_slice(&START);
+        if self.hevc {
+            out.extend_from_slice(&[h265::NAL_AUD << 1, 1, 0x50]);
+        } else {
+            out.extend_from_slice(&[h264::NAL_AUD, 0xf0]);
+        }
+        let nals = self.nals(au);
+        let mut put = |n: &[u8]| {
+            out.extend_from_slice(&START);
+            out.extend_from_slice(n);
+        };
+        if key && !nals.iter().any(|n| self.is_param(n)) {
+            self.params.iter().for_each(|p| put(p));
+        }
+        let aud = if self.hevc {
+            h265::NAL_AUD
+        } else {
+            h264::NAL_AUD
+        };
+        for n in nals {
+            if self.nal_type(n) != aud {
+                put(n);
+            }
+        }
     }
 
     /// SDP media description for this track. `port` is 0 for RTSP.
@@ -280,6 +312,8 @@ pub struct OutputOptions {
     /// `host:port` to send RTP to (unicast or multicast).
     pub udp: Option<String>,
     pub rtsp: Option<RtspOptions>,
+    /// Publish to an RTMP(S) or SRT server.
+    pub live: Option<LiveOptions>,
 }
 
 #[derive(Debug, Clone, serde::Deserialize)]
@@ -305,6 +339,7 @@ pub struct OutputStats {
     pub recording: Option<String>,
     /// Why recording stopped, if it failed.
     pub error: Option<String>,
+    pub live: Option<LiveStatus>,
 }
 
 /// A running output. Feed it with [`Output::event`]; drop it to stop.
@@ -315,6 +350,7 @@ pub struct Output {
     pack: Packetizer,
     udp: Option<(UdpSocket, SocketAddr)>,
     rtsp: Option<tokio::task::JoinHandle<()>>,
+    live: Option<Live>,
     clients: Arc<AtomicUsize>,
     frames: AtomicU64,
     bytes: AtomicU64,
@@ -355,6 +391,10 @@ impl Output {
             }
             None => None,
         };
+        let live = match &opts.live {
+            Some(l) => Some(Live::start(l).map_err(VideoError::Live)?),
+            None => None,
+        };
         let (track_tx, _) = watch::channel(None);
         // A few frames of slack per client; a client further behind skips to
         // the next keyframe rather than adding delay.
@@ -387,6 +427,7 @@ impl Output {
             pack: Packetizer::new(ssrc()),
             udp,
             rtsp,
+            live,
             clients,
             frames: AtomicU64::new(0),
             bytes: AtomicU64::new(0),
@@ -431,6 +472,9 @@ impl Output {
         }
         // An MP4 track has one config: a new one starts a new file.
         self.close_recording();
+        if let Some(l) = &self.live {
+            l.track(&t);
+        }
         self.track_tx.send_replace(Some(t.clone()));
         self.track = Some(t);
         self.open_recording()
@@ -484,6 +528,9 @@ impl Output {
                 let _ = self.aus.send(au);
             }
         }
+        if let Some(l) = &self.live {
+            l.frame(key, ts_us, data);
+        }
         if let Some(r) = self.recorder.as_mut() {
             if let Err(e) = r.push(key, ts_us, data) {
                 self.close_recording();
@@ -508,6 +555,7 @@ impl Output {
                 .as_ref()
                 .map(|r| r.path().display().to_string()),
             error: self.error.clone(),
+            live: self.live.as_ref().map(|l| l.status()),
         }
     }
 
@@ -1035,6 +1083,7 @@ mod tests {
         };
         let opts = OutputOptions {
             udp: None,
+            live: None,
             rtsp: Some(RtspOptions {
                 port,
                 lan: false,
@@ -1082,6 +1131,7 @@ mod tests {
     async fn rtsp_out(port: u16) -> Output {
         let opts = OutputOptions {
             udp: None,
+            live: None,
             rtsp: Some(RtspOptions {
                 port,
                 lan: false,
@@ -1165,6 +1215,7 @@ mod tests {
         let opts = OutputOptions {
             udp: Some(format!("127.0.0.1:{port}")),
             rtsp: None,
+            live: None,
         };
         let mut out = Output::start(&opts, None).await.unwrap();
         let t = track();

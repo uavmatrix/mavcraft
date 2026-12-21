@@ -18,6 +18,7 @@
 pub mod detect;
 mod h264;
 mod h265;
+pub mod live;
 mod mkv;
 pub mod out;
 pub mod playback;
@@ -138,6 +139,8 @@ pub enum VideoError {
     /// session opens again with the audio track.
     #[error("opening the stream again with sound")]
     Reopen,
+    #[error("{0}")]
+    Live(live::LiveError),
 }
 
 /// Run a source until the receiver is dropped or the task is aborted.
