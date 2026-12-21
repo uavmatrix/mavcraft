@@ -75,4 +75,19 @@ describe("writing the reviewed edits", () => {
     await writeReviewed();
     expect(useTune.getState()).toMatchObject({ pending: {}, review: null, writing: false, last: {} });
   });
+  it("keeps the edits made on the new drone while the first one's write was ending", async () => {
+    invoke.mockImplementation(async (cmd) => {
+      if (cmd !== "set_param") return;
+      show(2);
+      resetTune();
+      edit("ATC_RAT_PIT_P", 0.2);
+    });
+    await writeReviewed();
+    expect(useTune.getState()).toMatchObject({ pending: { ATC_RAT_PIT_P: 0.2 }, writing: false, last: {} });
+  });
+  it("drops the first drone's values when the tuning page wasn't open to do it", async () => {
+    invoke.mockImplementation(async (cmd) => void (cmd === "set_param" && show(2)));
+    await writeReviewed();
+    expect(useTune.getState()).toMatchObject({ pending: {}, review: null, writing: false, last: {} });
+  });
 });
