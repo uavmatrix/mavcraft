@@ -145,7 +145,8 @@ input, select, textarea { user-select: text; }
   .panel { @apply bg-panel/90 border border-line rounded-lg backdrop-blur-xs; }
   .label { @apply text-xs text-dim; }
   .seg { @apply inline-flex rounded-md border border-line overflow-hidden; }
-  .seg > button { @apply px-2 h-6 text-xs text-muted border-l border-line first:border-l-0 hover:bg-raised; }
+  /* min-h: a long label wraps to two lines in some languages, and the button grows with it. */
+  .seg > button { @apply px-2 min-h-6 text-xs text-muted border-s border-line first:border-s-0 hover:bg-raised; }
   .seg > button[data-on="true"] { @apply bg-primary text-primary-fg font-semibold; }
   /* A count or hint in grey (text-dim) on the filled orange pill is unreadable: use the pill's text colour, a little lighter. !important: utilities (text-dim) sit in a later cascade layer than components. */
   .seg > button[data-on="true"] .text-dim { color: inherit !important; opacity: 0.8; }
