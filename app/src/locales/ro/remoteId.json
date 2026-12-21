@@ -1,0 +1,157 @@
+{
+  "chip": "RID",
+  "chipTitle": "Remote ID: ce cere emisia. Dă click pentru detalii.",
+  "chipAria": "Remote ID, {{state}}",
+  "title": "Remote ID",
+  "allGood": "Emite, gata de armare",
+  "tone": {
+    "ok": "Gata",
+    "warn": "Verifică",
+    "bad": "Nu este gata"
+  },
+  "enforced": "Acest vehicul nu se armează până când Remote ID nu este gata (DID_OPTIONS).",
+  "openSetup": "Configurarea Remote ID",
+  "check": {
+    "transmitter": "Emițător",
+    "location": "Locația ta",
+    "operator": "ID operator",
+    "aircraft": "ID aeronavă",
+    "sending": "Trimitere"
+  },
+  "why": {
+    "noTransmitter": "Nu se aude",
+    "transmitterQuiet": "Niciun status de câteva secunde",
+    "goodToArm": "Gata de armare",
+    "transmitterSays": "{{error}}",
+    "no_fix": "Nicio poziție. Setează-ți poziția mai jos.",
+    "stale": "Pozițiile nu mai sosesc",
+    "no_home": "Vehiculul nu are încă poziție de start",
+    "not_set": "Niciun punct introdus",
+    "src": {
+      "live": "GPS live",
+      "takeoff": "Punctul de decolare",
+      "fixed": "Punct fix"
+    },
+    "value": "{{value}}",
+    "notSet": "Nesetat",
+    "fromTransmitter": "Nesetat aici (al emițătorului)",
+    "sendingOff": "Oprit",
+    "sendingOk": "În fiecare secundă",
+    "notSending": "Nimic trimis",
+    "id": {
+      "too_long": "Prea lung: cel mult 20 de caractere",
+      "bad_chars": "Doar litere, cifre și simboluri simple (fără diacritice sau spații)",
+      "format": "Nu este în formatul corect",
+      "checksum": "Caracterul de control nu se potrivește: o greșeală de scriere sau o parte secretă greșită"
+    }
+  },
+  "region": {
+    "faa": "SUA (FAA)",
+    "eu": "UE (EASA)",
+    "other": "Altele"
+  },
+  "ua": {
+    "0": "Nedeclarat",
+    "1": "Avion",
+    "2": "Multirotor sau elicopter",
+    "3": "Girocopter",
+    "4": "VTOL (ridicare hibridă)",
+    "5": "Ornitopter",
+    "6": "Planor",
+    "7": "Zmeu",
+    "8": "Balon liber",
+    "9": "Balon captiv",
+    "10": "Dirijabil",
+    "11": "Cădere liberă sau parașută",
+    "12": "Rachetă",
+    "13": "Aeronavă legată",
+    "14": "Obstacol la sol",
+    "15": "Altele"
+  },
+  "idType": {
+    "1": "Număr de serie (ANSI/CTA-2063)",
+    "2": "Înmatriculare CAA",
+    "3": "ID atribuit de UTM",
+    "4": "ID de sesiune"
+  },
+  "euCategory": {
+    "0": "Nedeclarat",
+    "1": "Deschisă",
+    "2": "Specifică",
+    "3": "Certificată"
+  },
+  "setup": {
+    "lead": "Remote ID transmite cine și unde este această aeronavă și unde se află operatorul ei. Emițătorul ia poziția aeronavei de la autopilot. MavCraft trimite restul: locația ta o dată pe secundă, ID-ul tău de operator, o scurtă descriere și ID-ul aeronavei.",
+    "legal": "Regulile diferă de la o țară la alta. Folosește numerele de operator și de aeronavă primite la înregistrare și un emițător aprobat în zona în care zbori.",
+    "notFitted": "Acest vehicul nu are încă Remote ID. Activează-l mai jos și conectează un emițător Remote ID (de exemplu ArduRemoteID) la un port serial sau la magistrala CAN.",
+    "vehicle": "Vehicul",
+    "enable": "Remote ID",
+    "on": "Pornit",
+    "off": "Oprit",
+    "none": "Niciunul",
+    "mavPort": "Emițător pe portul serial",
+    "mavPortHelp": "Portul serial la care este conectat emițătorul (MAVLink). Niciunul când este pe magistrala CAN.",
+    "canDriver": "Emițător pe CAN",
+    "canDriverHelp": "Driverul CAN pe care este emițătorul (DroneCAN).",
+    "noPort": "Alege portul serial sau driverul CAN pe care este emițătorul, apoi repornește.",
+    "options": "Opțiuni",
+    "optionsHelp": "Impunerea la armare blochează armarea până când emițătorul, locația ta și ID-urile sunt pregătite.",
+    "opt": {
+      "0": "Impune la armare",
+      "1": "Permite poziție fără GPS",
+      "2": "Blochează ID-ul aeronavei",
+      "0Help": "Refuză armarea până când Remote ID este gata",
+      "1Help": "Nu declara urgență când zboară fără o poziție GPS",
+      "2Help": "Păstrează definitiv în controlerul de zbor primul număr de serie primit. Nu mai poate fi schimbat după aceea."
+    },
+    "baroAcc": "Precizia barometrului",
+    "baroAccHelp": "Precizia verticală a barometrului montat. -1 o lasă necunoscută.",
+    "px4Arm": "Verificarea la armare",
+    "aircraft": "ID aeronavă (vehiculul {{sysid}})",
+    "aircraftLead": "Fiecare vehicul are al lui. ArduPilot îl cere ca să se armeze, decât dacă ID-ul este blocat în controlerul de zbor. Lasă-l gol dacă emițătorul tău trimite propriul număr de serie.",
+    "uaType": "Tipul aeronavei",
+    "idType": "Tipul ID-ului",
+    "uasId": "ID aeronavă",
+    "uasIdPlaceholder": "Nesetat",
+    "serialHelp": "Așa cum este imprimat pe aeronavă sau pe emițător: cod de producător din 4 caractere, un caracter de lungime, apoi seria (fără O sau I).",
+    "uasIdHelp": "Până la 20 de caractere.",
+    "operator": "Operator",
+    "send": "Trimite către vehicule",
+    "sendHelp": "Locația ta și ID-urile merg către fiecare vehicul cu Remote ID, o dată pe secundă. Vehiculele fără el nu primesc nimic.",
+    "offNote": "Nu se trimite nimic. Vehiculele care impun Remote ID nu se vor arma.",
+    "offArmed": "Nu se trimite nimic. Vehiculul armat nu mai emite unde te afli.",
+    "region": "Reguli",
+    "regionHelp": {
+      "faa": "Reguli din SUA: poziția ta live este obligatorie.",
+      "eu": "Reguli UE și Regatul Unit: număr de operator cu verificarea lui, locație de decolare sau fixă permisă.",
+      "other": "Alte țări: ID-urile se trimit cum sunt scrise. Un număr de operator UE sau britanic nu trimite niciodată cele 3 caractere secrete."
+    },
+    "operatorId": "ID operator",
+    "operatorIdHelp": {
+      "faa": "Opțional în SUA (număr de înregistrare FAA).",
+      "eu": "Numărul tău complet de operator UE sau britanic, cu cele 3 caractere secrete la sfârșit. Se emit doar primele 16 caractere.",
+      "other": "Numărul tău de înregistrare ca operator, până la 20 de caractere. Pentru un număr UE sau britanic, se emit doar primele 16 caractere."
+    },
+    "euBroadcast": "Valid. Se emite ca {{id}}.",
+    "selfId": "Descriere",
+    "selfIdHelp": "Opțional, până la 23 de caractere, emis așa cum este („Relevare, câmpul 4”).",
+    "euCategory": "Categorie",
+    "euClass": "Clasă",
+    "location": "Locația operatorului",
+    "locationSource": "De la",
+    "faaLive": "Reguli din SUA: poziția ta live (un GPS aici sau locația acestui computer).",
+    "srcHelp": {
+      "live": "Poziția ta live: un GPS pe acest computer sau din rețea, ori locația acestui computer.",
+      "takeoff": "Punctul de start (decolare) al fiecărui vehicul.",
+      "fixed": "Un punct pe care îl introduci, de exemplu unde stai în acea zi."
+    },
+    "point": "Punct",
+    "pointHelp": "Latitudine și longitudine în grade, altitudine în metri deasupra nivelului mării (opțional).",
+    "lat": "Latitudine",
+    "lon": "Longitudine",
+    "alt": "Alt m",
+    "badPoint": "Aceasta nu este o latitudine și longitudine valabile.",
+    "useMine": "Folosește acum poziția mea",
+    "useHome": "Folosește punctul de start al vehiculului"
+  }
+}

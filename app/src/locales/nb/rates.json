@@ -1,0 +1,29 @@
+{
+  "title": "Telemetrifrekvenser",
+  "mode": "Frekvenser",
+  "modes": {
+    "auto": "Auto",
+    "custom": "Egendefinert",
+    "vehicle": "Fartøy"
+  },
+  "modeHelp": {
+    "auto": "Rask holdning for en jevn HUD, resten etter behov. Bes om på nytt hvis fartøyet mister dem.",
+    "custom": "Dine frekvenser per gruppe, i Hz. 0 slår av en gruppe.",
+    "vehicle": "Be om ingenting: fartøyets SRx_- (ArduPilot) eller MAV_x- (PX4) innstillinger bestemmer. For linker delt med en annen bakkestasjon."
+  },
+  "groups": {
+    "attitude": "Holdning",
+    "hud": "Fart og høyde",
+    "position": "Posisjon",
+    "status": "Status, GPS og batteri",
+    "rc": "RC inn og servo ut",
+    "sensors": "Rå sensorer",
+    "extra": "Vibrasjon, EKF og mer"
+  },
+  "lowBandwidth": "Lav båndbredde",
+  "lora": "LoRa-tracker",
+  "loraHint": "Om 0,2 kB/s: posisjon og HUD én gang i sekundet, for ballong- og rakettrackere på LoRa",
+  "fromAuto": "Start fra Auto",
+  "estimate": "Om {{kb}} kB/s fra fartøyet (ved 57600 baud bærer en radio omtrent 5 kB/s).",
+  "fleetNote": "Andre fartøyer i en flåte får alltid lave frekvenser."
+}

@@ -1,0 +1,27 @@
+{
+  "title": "Unități",
+  "preset": "Sistem",
+  "presets": {
+    "metric": "Metric",
+    "imperial": "Imperial",
+    "aviation": "Aviație"
+  },
+  "presetHelp": "Aviație: picioare pentru altitudine, noduri și ft/min, metri pentru distanță.",
+  "custom": "Personalizat",
+  "dist": "Distanță",
+  "alt": "Altitudine",
+  "speed": "Viteză",
+  "vspeed": "Rată de urcare",
+  "temp": "Temperatură",
+  "names": {
+    "m": "m",
+    "ft": "ft",
+    "m/s": "m/s",
+    "km/h": "km/h",
+    "mph": "mph",
+    "kn": "kn",
+    "ft/min": "ft/min",
+    "C": "°C",
+    "F": "°F"
+  }
+}

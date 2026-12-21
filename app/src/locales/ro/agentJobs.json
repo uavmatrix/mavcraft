@@ -1,0 +1,27 @@
+{
+  "title": "Misiuni ale agentului",
+  "chipTitle": "Misiuni cerute de un agent AI",
+  "chipWaiting_few": "Agent: {{count}} cereri de aprobat",
+  "chipWaiting_one": "Agent: aprobați?",
+  "chipWaiting_other": "Agent: {{count}} de cereri de aprobat",
+  "chipRunning_few": "Agent: {{count}} misiuni",
+  "chipRunning_one": "Agent în zbor",
+  "chipRunning_other": "Agent: {{count}} de misiuni",
+  "chipDone": "Agent",
+  "needsApproval": "Un agent AI cere să zboare: {{what}}. Aprobă sau respinge în Agent din bara de sus.",
+  "untitled": "Misiunea {{id}}",
+  "approve": "Aprobă",
+  "reject": "Respinge",
+  "stop": "Oprește",
+  "stopAll": "Oprește tot",
+  "status": {
+    "awaiting_approval": "Așteaptă aprobarea ta",
+    "running": "În rulare",
+    "done": "Terminat",
+    "failed": "Oprit de o verificare",
+    "aborted": "Oprit",
+    "overridden": "Ai preluat controlul",
+    "rejected": "Respins",
+    "expired": "Neaprobat la timp"
+  }
+}

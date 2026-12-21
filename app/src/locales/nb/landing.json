@@ -1,0 +1,65 @@
+{
+  "button": "Landing",
+  "buttonTitle": "Legg til et landingsmønster for fly eller VTOL: sirkle ned, rett inn, land",
+  "planesOnly": "Landingsmønstre er for fly og VTOL-er",
+  "kind": {
+    "fixedwing": "Fastvinget",
+    "vtol": "VTOL"
+  },
+  "kindHelp": {
+    "fixedwing": "Glid ned på sluttnavigeringen og land på rullebanen",
+    "vtol": "Flyg sluttnavigeringen, bytt til sveving over punktet og land vertikalt"
+  },
+  "vtolUnknown": "Venter på flyets parametere for å se om det er en VTOL, så bare en fastvinget landing tilbys.",
+  "needsVtol": "Krever et VTOL-fly",
+  "close": "Lukk landingsmønsteret",
+  "vehicle": "Fartøy",
+  "approachAlt": "Innflyvingshøyde",
+  "landAlt": "Touchdown-høyde",
+  "final": "Sluttnavigeringens lengde",
+  "finalVtol": "Innflyvingens lengde",
+  "slope": "Glidebane",
+  "heading": "Kurs for sluttnavigering",
+  "reverse": "Land den andre veien",
+  "radius": "Sirkelradius",
+  "loiter": "Sirkle ned til innflyvingshøyde",
+  "loiterHelp": "Sirkle ned ved sirkelpunktet og la det være rettet inn med sluttnavigeringen. Av: fly rett til starten av sluttnavigeringen.",
+  "cw": "Med klokken",
+  "ccw": "Mot klokken",
+  "stopCamera": "Stopp kameraet før landing",
+  "stopCameraHelp": "Legger til en stopp for hver kamerakommando oppdraget starter (avstandsutløser, bilder, video).",
+  "stats": {
+    "slope": "Glid",
+    "descent": "Nedstigning",
+    "vertical": "vertikalt",
+    "course": "Kurs",
+    "final": "Sluttnavigering",
+    "loiterDist": "Til sirkling"
+  },
+  "warn": {
+    "steep": "Brattere enn 8°: de fleste fly klarer ikke dette uten å få fart. Gjør sluttnavigeringen lengre eller innflyvingen lavere.",
+    "shallow": "Slakere enn 2°: en lang, lav sluttnavigering over det som er før rullebanen.",
+    "shortVtol": "En kort innflyvning: flyet kan passere punktet før det har bremset ned til sveving.",
+    "lowLoiter": "Innflyvingshøyden er lav for sirkling."
+  },
+  "px4Slope": "PX4 flyr sin egen glidebane til touchdown-punktet (FW_LND_ANG); sluttnavigeringen setter retningen den kommer inn fra.",
+  "rtlOff": "ArduPlane nekter å armere med denne landingen mens RTL_AUTOLAND er 0. Sett den til 2, så Retur flyr denne landingen?",
+  "rtlOffPx4": "Retur går hjem (RTL_TYPE er 0). Bruke oppdragets landing for Retur i stedet?",
+  "rtlUse": "Sett den",
+  "rtlSet": "Retur vil nå flyge oppdragets landing",
+  "insert": "Sett inn landing",
+  "update": "Oppdater landing",
+  "done": "Ferdig",
+  "inserted": "Landingsmønster lagt til ({{count}} elementer)",
+  "insertedReplacing": "Landingsmønster lagt til i stedet for den avsluttende Retur ({{count}} elementer)",
+  "updated": "Landingsmønster oppdatert ({{count}} elementer)",
+  "mapHelp": "Dra diamanten for å flytte touchdown-punktet, og sirkelen for å svinge innflyvingen rundt det.",
+  "map": {
+    "touchdown": "Touchdown: dra for å flytte landingen",
+    "loiter": "Sirkling: dra for å endre innflyvingen",
+    "vtol": "VTOL"
+  },
+  "rtlNote": "ArduPlane armerer bare med en landingssekvens når RTL_AUTOLAND er satt (1 eller 2).",
+  "cwShort": "MK",
+  "ccwShort": "MOK"
+}

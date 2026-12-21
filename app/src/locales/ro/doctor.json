@@ -1,0 +1,392 @@
+{
+  "intro": "Verifică un port serial, un port UDP sau o adresă TCP așa cum ar face-o o conexiune și îți spune de ce nu se conectează: un port lipsă sau ocupat, o rată de baud greșită (le încearcă pe toate), un GPS sau un receptor în loc de controler de zbor, un radio care nu aude drona, doi vehicule cu același ID, semnarea, firewall-ul.",
+  "kinds": {
+    "serial": "Serial / USB",
+    "udp": "Ascultare UDP",
+    "tcp": "TCP",
+    "udpout": "Trimitere UDP"
+  },
+  "anyBaud": "Încearcă fiecare rată de baud",
+  "baudHelp": "Rata aleasă de tine se încearcă prima.",
+  "udpHelp": "Ascultă ca o legătură UDP; închide mai întâi legăturile de pe acest port.",
+  "tcpHelp": "SITL, MAVProxy, punți WiFi (5760, 5762, 23).",
+  "udpoutHelp": "Trimite heartbeat-uri acolo și așteaptă un răspuns.",
+  "refreshPorts": "Caută din nou porturile",
+  "run": "Rulează verificările",
+  "running": "Se verifică…",
+  "seconds_few": "{{count}} s",
+  "seconds_one": "{{count}} s",
+  "seconds_other": "{{count}} s",
+  "step": {
+    "open": "Se deschide…",
+    "baud": "Se ascultă la {{baud}} baud…",
+    "sik": "Se întreabă radioul la {{baud}} baud…",
+    "listen": "Se ascultă…",
+    "connect": "Se conectează…"
+  },
+  "verdict": {
+    "works": "Legătură funcțională găsită",
+    "problem": "Problemă găsită",
+    "nothing": "Nimic găsit",
+    "cancelled": "Oprit"
+  },
+  "verdictHelp": {
+    "works": "Conectează-te cu setările care au funcționat.",
+    "problem": "Ce s-a găsit și cum se remediază este mai jos.",
+    "nothing": "Nu s-a putut rula nicio verificare.",
+    "cancelled": "Verificările au fost oprite înainte de final."
+  },
+  "connectWith": "Conectează-te cu {{url}}",
+  "add": "Adaugă",
+  "addHelp": "Adaugă această legătură lângă cele conectate",
+  "added": "Legătură adăugată",
+  "alreadyOpen": "Deja conectat",
+  "howToFix": "Cum se remediază",
+  "variant": " Firmware: {{variant}}.",
+  "thisComputer": "adresa IP a acestui computer",
+  "details": "Detalii",
+  "took": "a durat {{s}} s",
+  "copy": "Copiază raportul",
+  "copied": "Copiat",
+  "device": "Dispozitiv",
+  "deviceKind": {
+    "autopilot": "Controler de zbor (USB)",
+    "bootloader": "Bootloader al controlerului de zbor",
+    "stmVcp": "Placă STM32 (INAV, Betaflight sau ArduPilot)",
+    "adapter": "Adaptor USB-serial sau radio de telemetrie",
+    "gps": "Receptor GPS",
+    "esp": "Placă ESP32 / ESP8266",
+    "bluetooth": "Port serial Bluetooth",
+    "other": "Port serial"
+  },
+  "col": {
+    "baud": "Baud",
+    "heard": "Auzit",
+    "bytes": "Octeți",
+    "frames": "Cadre",
+    "time": "Timp"
+  },
+  "protocol": {
+    "mavlink": "MAVLink",
+    "msp": "MSP (INAV / Betaflight)",
+    "nmea": "GPS NMEA",
+    "ubx": "GPS u-blox",
+    "crsf": "Receptor CRSF",
+    "text": "Text",
+    "unknown": "Octeți care nu se decodifică",
+    "silent": "Nimic"
+  },
+  "poked": "a trimis un heartbeat",
+  "mavStats": "MAVLink 1: {{v1}} · MAVLink 2: {{v2}} · corupte: {{bad}} · semnate: {{signed}}",
+  "heartbeats_few": "{{count}} heartbeat-uri",
+  "heartbeats_one": "{{count}} heartbeat",
+  "heartbeats_other": "{{count}} de heartbeat-uri",
+  "signed": "semnate",
+  "senders": "Expeditori",
+  "packets_few": "{{count}} pachete",
+  "packets_one": "{{count}} pachet",
+  "packets_other": "{{count}} de pachete",
+  "sik": "Radio SiK",
+  "remoteYes": "radioul dronei răspunde",
+  "remoteNo": "radioul dronei nu răspunde",
+  "portsHere": "Porturi pe acest computer",
+  "checkThis": "Nu te conectezi? Verifică această legătură",
+  "checkHelp": "Deschide Link Doctor pe acest port sau adresă",
+  "action": {
+    "signing": "Deschide Semnarea",
+    "groundId": "Deschide ID-ul de sistem MAVLink",
+    "yourPosition": "Deschide Poziția ta",
+    "radio": "Deschide Radioul de telemetrie",
+    "firmware": "Deschide Firmware",
+    "pauseAndTest": "Închide acea legătură și verifică"
+  },
+  "f": {
+    "vehicleFound": {
+      "title": "Vehiculul {{sysid}} găsit: {{name}}",
+      "why": "Trimite heartbeat-uri ca sistemul {{sysid}}, componenta {{compid}}."
+    },
+    "manyVehicles": {
+      "title": "{{count}} vehicule pe această legătură (ID-urile {{ids}})",
+      "why": "MavCraft le arată pe fiecare; alege unul cu selectorul de vehicul."
+    },
+    "isMsp": {
+      "title": "Placă INAV sau Betaflight (MSP)",
+      "why": "Răspunde prin MSP, nu prin MAVLink.{{variant}}",
+      "fix": "Conectează-te cu protocolul setat la MSP. Butonul Conectare de sus face asta."
+    },
+    "wrongBaud": {
+      "title": "Rată baud greșită: vorbește la {{found}}, nu la {{asked}}",
+      "why": "La {{asked}} baud octeții nu au sens; la {{found}} se decodifică.",
+      "fix": "Conectează-te la {{found}} baud. Butonul Conectare de sus face asta.\nSau schimbă viteza portului controlerului de zbor (SERIALn_BAUD) și viteza serială a radioului la {{asked}}."
+    },
+    "signedNoKey": {
+      "title": "Vehiculul își semnează mesajele",
+      "why": "Au sosit {{signed}} mesaje semnate. Un vehicul care semnează poate ignora comenzile nesemnate, iar MavCraft nu semnează (Semnează legăturile mele este oprit).",
+      "fix": "Pune cheia sau fraza de acces a vehiculului în Conexiuni › Avansat › Semnarea mesajelor și pornește Semnează legăturile mele.\nSau șterge cheia de pe vehicul prin USB."
+    },
+    "signedWrongKey": {
+      "title": "Cheia de semnare nu se potrivește",
+      "why": "Vehiculul semnează cu o cheie diferită de cea a MavCraft, deci elimină ce trimite MavCraft, iar MavCraft elimină ce trimite el.",
+      "fix": "Pune cheia sau fraza de acces a vehiculului în Conexiuni › Avansat › Semnarea mesajelor."
+    },
+    "signedOk": {
+      "title": "Semnat cu cheia ta",
+      "why": "{{signed}} mesaje semnate se verifică cu cheia MavCraft."
+    },
+    "unsignedRejected": {
+      "title": "MavCraft elimină mesajele nesemnate ale acestui vehicul",
+      "why": "Au sosit {{unsigned}} mesaje nesemnate, dar Acceptă mesaje nesemnate este oprit, deci legăturile MavCraft le elimină.",
+      "fix": "Setează aceeași cheie pe vehicul ca să semneze.\nSau pornește Acceptă mesaje nesemnate în Conexiuni › Avansat › Semnarea mesajelor."
+    },
+    "onlyGcs": {
+      "title": "Doar o stație la sol aici (ID {{ids}}), niciun vehicul",
+      "why": "Singurele heartbeat-uri vin de la o stație la sol: altă aplicație sau MAVProxy își transmit propriile mesaje, dar în spatele lor nu există vehicul.",
+      "fix": "Verifică dacă routerul sau transmițătorul este conectat la vehicul.\nVerifică dacă controlerul de zbor este alimentat și dacă portul său trimite MAVLink."
+    },
+    "noVehicleHeartbeat": {
+      "title": "MAVLink, dar fără heartbeat de vehicul",
+      "why": "Mesajele sosesc (de la {{senders}}), dar nu vine niciun HEARTBEAT de la un vehicul, deci MavCraft nu îl poate adăuga.",
+      "fix": "Pe ArduPilot setează protocolul portului la MAVLink2 (SERIALn_PROTOCOL = 2) și ratele de flux peste 0; pe PX4 verifică MAV_n_MODE.\nUn router ar putea filtra heartbeat-urile."
+    },
+    "sysidClash": {
+      "title": "Două vehicule folosesc același ID ({{ids}})",
+      "why": "Mesajele cu un singur ID de sistem vin de la doi expeditori: numerele lor de secvență se intercalează sau spun că sunt vehicule diferite. MavCraft le-ar amesteca într-unul.",
+      "fix": "Dă fiecărui vehicul propriul ID: SYSID_THISMAV pe ArduPilot, MAV_SYS_ID pe PX4, apoi repornește-l."
+    },
+    "sameIdAsGcs": {
+      "title": "Vehiculul folosește ID-ul MavCraft ({{sysid}})",
+      "why": "MavCraft trimite și el ca sistemul {{sysid}}, deci vehiculul ar putea lua mesajele MavCraft drept ale lui și să le ignore.",
+      "fix": "Schimbă ID-ul MAVLink de sistem al stației la sol în Conexiuni › Avansat.\nSau dă vehiculului alt ID."
+    },
+    "otherGcsSameId": {
+      "title": "Altă stație la sol folosește ID-ul MavCraft ({{sysid}})",
+      "why": "Două stații la sol cu același ID încurcă vehiculul: transferurile de parametri și de misiuni eșuează.",
+      "fix": "Dă MavCraft alt ID MAVLink de sistem în Conexiuni › Avansat, sau schimbă-l pe celălalt al stației la sol."
+    },
+    "badCrc": {
+      "title": "{{percent}} % din mesaje sosesc corupte",
+      "why": "Sumele lor de control sunt greșite: o legătură radio slabă, o rată baud aproape corectă sau cabluri lungi ori nemandrinate.",
+      "fix": "Verifică antenele și distanța.\nFolosește un cablu mai scurt sau ecranat.\nÎncearcă o rată baud mai mică la ambele capete."
+    },
+    "duplicates": {
+      "title": "Fiecare mesaj sosește de două ori",
+      "why": "Două rute aduc același vehicul aici, de exemplu doi transmițători, sau mavlink-router și MAVProxy împreună.",
+      "fix": "Păstrează un singur transmițător care trimite spre acest port."
+    },
+    "mavlink1": {
+      "title": "Doar MAVLink 1",
+      "why": "Funcționează, dar semnarea și mesajele mai noi cer MAVLink 2.",
+      "fix": "Setează protocolul portului la MAVLink2 (SERIALn_PROTOCOL = 2)."
+    },
+    "manySenders": {
+      "title": "{{count}} computere trimit către acest port",
+      "why": "Sunt listate la Detalii. Este în regulă dacă fiecare este un vehicul diferit."
+    },
+    "isNmea": {
+      "title": "Acesta este un GPS (NMEA la {{baud}} baud)",
+      "why": "Trimite propoziții de poziție ({{kinds}}), nu MAVLink. Nu este un controler de zbor.",
+      "fix": "Pentru a-ți arăta propria poziție pe hartă, folosește-l în Conexiuni › Poziția ta.\nPentru a conecta o dronă, alege propriul ei port."
+    },
+    "isUbx": {
+      "title": "Acesta este un GPS u-blox",
+      "why": "Vorbește binar u-blox (UBX), nu MAVLink.",
+      "fix": "Ca stație de bază RTK, folosește Configurare › Corecții RTK.\nPentru a conecta o dronă, alege propriul ei port."
+    },
+    "isCrsf": {
+      "title": "Acesta este un receptor CRSF sau un modul ExpressLRS / Crossfire",
+      "why": "Trimite CRSF (joystickuri și calitatea legăturii), nu MAVLink.",
+      "fix": "Pentru telemetrie prin ExpressLRS, setează modul de legătură al modulului la MAVLink (ELRS 3.5 sau mai nou) și portul controlerului de zbor la MAVLink2."
+    },
+    "isText": {
+      "title": "Portul trimite text, nu MAVLink",
+      "why": "Spune: „{{sample}}”. Aceasta este o consolă, o linie de comandă, un modem sau mesaje de pornire.",
+      "fix": "Alege portul MAVLink al controlerului de zbor sau setează protocolul acestui port la MAVLink2 pe controlerul de zbor.\nÎnchide mai întâi linia de comandă (CLI) a plăcii."
+    },
+    "noProtocol": {
+      "title": "Sosesc date, dar nimic nu se decodifică",
+      "why": "Sosesc octeți, dar nu MAVLink, MSP, GPS sau CRSF la nicio rată baud obișnuită.",
+      "fix": "Verifică viteza portului pe controlerul de zbor (SERIALn_BAUD) și pe radio.\nSemnalul poate fi inversat (SBUS) sau portul poate folosi alt protocol."
+    },
+    "silentUsb": {
+      "title": "Placa este conectată, dar nu trimite nimic",
+      "why": "Portul USB s-a deschis, dar nu a venit MAVLink, nici după ce MavCraft a trimis un heartbeat.",
+      "fix": "Așteaptă să termine de pornit (până la 10 s), sau scoate-o din priză și pune-o la loc.\nProtocolul portului USB poate să nu fie MAVLink (SERIAL0_PROTOCOL pe ArduPilot).\nO placă tocmai flashuită poate fi încă în bootloader."
+    },
+    "silentUart": {
+      "title": "Nimic nu sosește pe {{port}}",
+      "why": "Adaptorul funcționează, dar celălalt capăt nu a trimis nimic la nicio rată baud.",
+      "fix": "Drona este alimentată?\nInversează firele (TX la RX, RX la TX) și conectează masa.\nSetează portul controlerului de zbor la MAVLink2 (SERIALn_PROTOCOL = 2) la o rată baud obișnuită."
+    },
+    "silentGps": {
+      "title": "GPS-ul nu trimite nimic",
+      "why": "Portul s-a deschis, dar nu a venit nimic la nicio rată baud.",
+      "fix": "Verifică alimentarea și cablajul; unele GPS-uri trimit doar după ce sunt configurate."
+    },
+    "silent": {
+      "title": "Nimic nu sosește pe {{port}}",
+      "why": "Portul s-a deschis, dar nu a venit nimic la nicio rată baud.",
+      "fix": "Dispozitivul este alimentat și conectat?\nVerifică cablajul și setările portului de la celălalt capăt."
+    },
+    "sikNoRemote": {
+      "title": "Radioul tău funcționează, dar nu aude radioul dronei",
+      "why": "Radioul SiK de pe {{port}} răspunde ({{banner}}, NetID {{netid}}), dar partenerul său de pe dronă nu.",
+      "fix": "Alimentează drona.\nAmbele radiouri au nevoie de același NetID, frecvență și viteză de aer: compară-le în Unelte › Radio de telemetrie.\nVerifică antenele și apropie-te."
+    },
+    "sikNoData": {
+      "title": "Radiourile se aud între ele, dar controlerul de zbor nu trimite nimic",
+      "why": "Ambele radiouri SiK răspund ({{banner}}), deci legătura radio funcționează. Nimic nu vine de la controlerul de zbor prin ele.",
+      "fix": "Pe controlerul de zbor setează portul radioului la MAVLink2 (SERIALn_PROTOCOL = 2) la viteza serială a radioului (de obicei 57600).\nVerifică firele dintre radioul dronei și controlerul de zbor (TX la RX)."
+    },
+    "portMissing": {
+      "title": "{{port}} nu se află pe acest computer",
+      "why": "A fost scos din priză sau are acum alt nume.",
+      "fix_windows": "Alege un port mai jos.\nDacă dispozitivul nu apare, Windows poate avea nevoie de driverul lui (CP210x, CH340 sau FTDI): caută în Gestionarea dispozitivelor, la Alte dispozitive.\nUnele cabluri USB doar încarcă: încearcă altul.",
+      "fix_linux": "Alege un port mai jos.\nRulează dmesg după conectare ca să vezi ce a găsit sistemul.\nPe Ubuntu, pachetul brltty poate prelua adaptoarele CH340: elimină-l.",
+      "fix_macos": "Alege un port mai jos.\nAdaptoarele CH340 au nevoie de driverul WCH pe macOS mai vechi.\nUnele cabluri USB doar încarcă: încearcă altul."
+    },
+    "noPorts": {
+      "title": "Niciun port serial pe acest computer",
+      "why": "Dispozitivul nu este deloc văzut.",
+      "fix_windows": "Conectează-l din nou și încearcă alt cablu USB (unele doar încarcă).\nWindows poate avea nevoie de driverul lui (CP210x, CH340 sau FTDI): caută în Gestionarea dispozitivelor, la Alte dispozitive.",
+      "fix_linux": "Conectează-l din nou și încearcă alt cablu USB (unele doar încarcă).\nRulează dmesg după conectare. Pe Ubuntu, pachetul brltty poate prelua adaptoarele CH340: elimină-l.",
+      "fix_macos": "Conectează-l din nou și încearcă alt cablu USB (unele doar încarcă).\nAdaptoarele CH340 au nevoie de driverul WCH pe macOS mai vechi."
+    },
+    "portBusy": {
+      "title": "{{port}} este folosit de alt program",
+      "why": "Doar un program poate deschide un port serial pe rând.",
+      "fix_windows": "Închide Mission Planner, QGroundControl, MAVProxy, un terminal serial sau Arduino IDE, sau deconectează-te acolo, apoi verifică din nou.",
+      "fix_linux": "Închide cealaltă stație la sol sau terminalul, apoi verifică din nou. ModemManager poate prelua și el porturi noi câteva secunde.",
+      "fix_macos": "Închide cealaltă stație la sol sau terminalul, apoi verifică din nou."
+    },
+    "permissionDenied": {
+      "title": "Nu ai permisiune să deschizi {{port}}",
+      "why": "{{detail}}",
+      "fix_windows": "Închide alte programe care l-ar putea ține, apoi verifică din nou.",
+      "fix_linux": "Adaugă-te în grupul dialout: sudo usermod -aG dialout $USER, apoi deconectează-te și conectează-te din nou.",
+      "fix_macos": "Verifică dacă niciun alt utilizator sau program nu ține portul."
+    },
+    "openFailed": {
+      "title": "Nu s-a putut deschide",
+      "why": "{{detail}}",
+      "fix": "Scoate dispozitivul din priză, conectează-l la loc și verifică din nou."
+    },
+    "readFailed": {
+      "title": "Citirea de pe {{port}} a eșuat",
+      "why": "{{detail}}",
+      "fix": "Scoate dispozitivul din priză, conectează-l la loc și verifică din nou."
+    },
+    "inBootloader": {
+      "title": "Placa este în bootloader-ul ei",
+      "why": "{{product}} este bootloader-ul. Rămâne acolo câteva secunde după pornire sau după un flash eșuat și nu trimite MAVLink.",
+      "fix": "Așteaptă câteva secunde și verifică din nou.\nDacă rămâne acolo, instalează firmware în Unelte › Firmware."
+    },
+    "deviceGps": {
+      "title": "Dispozitivul USB este un GPS u-blox",
+      "why": "ID-urile sale USB spun asta."
+    },
+    "deviceEsp": {
+      "title": "Dispozitivul USB este un ESP32 sau ESP8266",
+      "why": "Punțile WiFi (DroneBridge, ESP-Link) se conectează de obicei prin WiFi (UDP sau TCP), nu prin acest port."
+    },
+    "deviceBluetooth": {
+      "title": "Port serial Bluetooth",
+      "why": "Dispozitivul Bluetooth trebuie asociat și pornit."
+    },
+    "udpBusy": {
+      "title": "Portul UDP {{port}} este deja ocupat",
+      "why": "Un alt program ascultă pe el: Mission Planner, QGroundControl, MAVProxy sau mavlink-router.",
+      "fix": "Închide-l, sau fă-l să redirecționeze pe alt port (de exemplu 14551) și ascultă acolo."
+    },
+    "udpSilent": {
+      "title": "Nimic nu sosește pe portul UDP {{port}}",
+      "why": "Niciun pachet nu a venit timp de 4 secunde.",
+      "fix": "Vehiculul sau routerul trebuie să trimită către {{ip}}, portul {{port}}.\nPermite MavCraft prin firewall (Windows întreabă prima dată; dacă ai spus nu, permite-l în Windows Defender Firewall).\nAmbele trebuie să fie în aceeași rețea sau VPN."
+    },
+    "udpNotMavlink": {
+      "title": "Pachetele sosesc, dar nu sunt MAVLink",
+      "why": "Altceva trimite către portul UDP {{port}}.",
+      "fix": "Verifică ce trimite către acest port sau folosește alt port."
+    },
+    "tcpRefused": {
+      "title": "Nimic nu ascultă la {{host}}:{{port}}",
+      "why": "Computerul a răspuns, dar a refuzat conexiunea.",
+      "fix": "Pornește SITL, MAVProxy sau puntea, sau verifică numărul portului.\nSITL acceptă o stație la sol pe rând pe fiecare port."
+    },
+    "tcpTimeout": {
+      "title": "Niciun răspuns de la {{host}}",
+      "why": "Conexiunea a expirat: o adresă greșită, dispozitivul este oprit sau pe altă rețea, ori un firewall o blochează.",
+      "fix": "Verifică adresa IP și că ambele sunt în aceeași rețea."
+    },
+    "tcpFailed": {
+      "title": "Nu s-a putut conecta la {{host}}:{{port}}",
+      "why": "{{detail}}"
+    },
+    "tcpClosed": {
+      "title": "{{host}}:{{port}} a închis conexiunea",
+      "why": "A acceptat și a închis imediat. Un server care acceptă un singur client (ca SITL) poate avea deja unul.",
+      "fix": "Închide cealaltă stație la sol sau conectează-te la următorul său port."
+    },
+    "tcpSilent": {
+      "title": "Conectat, dar nu sosește nimic",
+      "why": "{{host}}:{{port}} nu a trimis nimic, nici după ce MavCraft a trimis un heartbeat.",
+      "fix": "Serverul s-ar putea să nu fie încă conectat la vehicul: verifică propria conexiune."
+    },
+    "dnsFailed": {
+      "title": "Nu găsesc {{host}}",
+      "why": "Numele nu se rezolvă într-o adresă.",
+      "fix": "Verifică scrierea sau folosește adresa IP."
+    },
+    "udpoutRefused": {
+      "title": "Nimic nu ascultă la {{host}}:{{port}}",
+      "why": "Calculatorul de acolo spune că portul UDP este închis.",
+      "fix": "Verifică numărul portului și dacă partea vehiculului ascultă pe el."
+    },
+    "udpoutSilent": {
+      "title": "Niciun răspuns de la {{host}}:{{port}}",
+      "why": "MavCraft a trimis heartbeat-uri timp de 4 secunde și nu a venit nimic înapoi.",
+      "fix": "Verifică adresa și portul; un firewall poate bloca răspunsurile."
+    },
+    "usedByMavcraft": {
+      "title": "MavCraft are deja deschis acest port",
+      "why": "Legătura {{link}} îl folosește. Pentru verificare, această legătură se închide în timpul verificării și se redeschide după.",
+      "fix": "Dezarmează mai întâi: vehiculul de pe legătura respectivă nu poate fi controlat în timpul verificării."
+    }
+  },
+  "mavType": {
+    "generic": "generic",
+    "plane": "avion",
+    "quadcopter": "quadcopter",
+    "coaxialHeli": "elicopter coaxial",
+    "helicopter": "elicopter",
+    "antennaTracker": "tracker de antenă",
+    "groundStation": "stație de sol",
+    "airship": "dirijabil",
+    "balloon": "balon",
+    "rocket": "rachetă",
+    "rover": "rover",
+    "boat": "barcă",
+    "submarine": "submarin",
+    "hexacopter": "hexacopter",
+    "octocopter": "octocopter",
+    "tricopter": "tricopter",
+    "flappingWing": "aripă battantă",
+    "kite": "zmeu",
+    "companion": "calculator companion",
+    "gimbal": "gimbal",
+    "parafoil": "parafoil",
+    "dodecacopter": "dodecacopter",
+    "camera": "cameră",
+    "chargingStation": "stație de încărcare",
+    "servo": "servo",
+    "openDroneId": "Open Drone ID",
+    "decacopter": "decacopter",
+    "battery": "baterie",
+    "parachute": "parașută",
+    "log": "înregistrator",
+    "winch": "troliu",
+    "multirotor": "multirotor",
+    "illuminator": "iluminator",
+    "spacecraft": "vehicul spațial",
+    "other": "tipul {{n}}"
+  }
+}

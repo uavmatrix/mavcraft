@@ -1,0 +1,13 @@
+{
+  "label": "Állapotsor",
+  "drawers": "Fiókok",
+  "alt": "Mag.",
+  "altTitle": "Magasság a home felett",
+  "speed": "GS",
+  "speedTitle": "Földi sebesség",
+  "climb": "VS",
+  "climbTitle": "Emelkedési sebesség",
+  "homeTitle": "Távolság a home-tól",
+  "loss": "Veszt.",
+  "lossTitle": "Kapcsolati csomagvesztés"
+}

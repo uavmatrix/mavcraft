@@ -1,0 +1,17 @@
+{
+  "takeoffAlt": "Altitudinea de decolare",
+  "frame": "Cadrul altitudinii",
+  "speed": "Viteză de croazieră (pentru timpi)",
+  "spline": "Tipul punctului de traseu",
+  "types": {
+    "straight": "Dreaptă",
+    "spline": "Spline"
+  },
+  "splineHelp": "Punctele de traseu spline curbează lin prin fiecare punct (ArduCopter și Rover).",
+  "holdS": "Ține la punctul de traseu",
+  "acceptRadius": "Rază de acceptare",
+  "acceptHelp": "0 folosește setarea proprie a vehiculului (WPNAV_RADIUS, WP_RADIUS).",
+  "verifyHeight": "Verifică înălțimea",
+  "verifyHelp": "Punctele noi de traseu deasupra punctului de start păstrează aceeași înălțime față de sol: se adaugă diferența de teren față de punctul de start. Folosește sursa de altitudine de mai sus.",
+  "appliesNew": "Acestea se aplică punctelor de traseu pe care le adaugi de acum încolo."
+}

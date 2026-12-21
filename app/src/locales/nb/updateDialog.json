@@ -1,0 +1,15 @@
+{
+  "title": "Ny versjon tilgjengelig",
+  "body": "{{appName}} {{version}} er tilgjengelig. Du har {{current}}.",
+  "hint": "Du kan oppdatere {{appName}} fra App-innstillinger.",
+  "dontShow": "Ikke vis igjen",
+  "open": "Åpne App-innstillinger",
+  "close": "Lukk",
+  "updateNow": "Oppdater nå",
+  "downloading": "Laster ned…",
+  "downloadingPct": "Laster ned… {{pct}} %",
+  "installing": "Installerer, {{appName}} starter på nytt…",
+  "armed": "Ikke mens fartøyet er armert. Desarmer det først, eller oppdater etter landing.",
+  "download": "Last ned",
+  "mobileHint": "Det lastes ned i nettleseren din. Åpne filen for å installere den over denne versjonen; innstillingene dine beholdes."
+}

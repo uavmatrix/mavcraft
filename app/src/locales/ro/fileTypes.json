@@ -1,0 +1,10 @@
+{
+  "title": "Fișiere deschise",
+  "what": "Jurnalele de telemetrie (.tlog), jurnalele de zbor (.bin, .ulg) și misiunile (.plan, .waypoints) se deschid aici când dai dublu clic pe ele: jurnalele în Analiză jurnal, misiunile în Planificare.",
+  "makeDefault": "Aplicația implicită pentru jurnale",
+  "choose": "Alege…",
+  "windowsHelp": "Windows îți permite doar ție să schimbi aplicația implicită. În pagina care se deschide, alege {{name}} pentru .tlog, .bin și .ulg. Sau fă clic dreapta pe un jurnal › Deschide cu › {{name}}, și bifează Întotdeauna.",
+  "macHelp": "În Finder, selectează un fișier .tlog și apasă ⌘I. La Deschide cu, alege {{name}}, apoi Schimbă tot. Fă la fel pentru .bin și .ulg.",
+  "linuxHelp": "Fă clic dreapta pe un fișier .tlog › Deschide cu › {{name}}, și setează-l ca implicit (pachet .deb sau .rpm instalat).",
+  "notWhileArmed": "{{name}} nu a fost deschis cât timp vehiculul este armat. Deschide-l din Unelte › Jurnale sau Planificare după aterizare."
+}

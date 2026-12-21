@@ -1,0 +1,269 @@
+{
+  "title": "Logggjennomgang",
+  "open": "Åpne logg",
+  "close": "Lukk logg",
+  "loading": "Åpner {{name}}…",
+  "exported": "{{format}} lagret",
+  "exportTip": "Lagre flybanen for Google Earth (KML) eller kartverktøy (GPX)",
+  "tabs": {
+    "graph": "Graf",
+    "report": "Rapport",
+    "photos": "Geotagging",
+    "params": "Parametere"
+  },
+  "empty": {
+    "title": "Gjennomgå en flylogg",
+    "body": "Åpne en DataFlash-logg (.bin) fra ArduPilot, en ULog (.ulg) fra PX4 eller en telemetrilogg (.tlog) MavCraft har tatt opp, eller slipp en på vinduet. Tegn en hvilken som helst verdi, les den automatiske rapporten, eksporter banen til KML eller GPX og geotagg bildene dine.",
+    "recent": "Nylige logger"
+  },
+  "graph": {
+    "empty": "Velg en graf eller et felt til venstre. Dra for å zoome til et tidsområde, rull for å zoome, høyreklikk-dra for å panorere, dobbeltklikk for hele flyvningen.",
+    "axisFlip": "Flytt til den andre aksen",
+    "remove": "Fjern",
+    "clear": "Tøm",
+    "search": "Søk i meldinger og felt",
+    "msgTip": "{{count}} prøver, {{hz}} Hz",
+    "back": "Tilbake",
+    "backTip": "Tilbake til forrige zoom (høyreklikk eller Backspace)",
+    "resetTip": "Hele flyvningen, verdier tilpasset (dobbeltklikk)",
+    "fitY": "Tilpass verdier",
+    "fitYTip": "Tilpass verdiaksene til dataene igjen (dobbeltklikk en akse for én)",
+    "help": {
+      "title": "Mus og taster",
+      "drag": "Dra: zoom til et tidsområde",
+      "box": "Shift-dra: zoom til en boks (tid og verdier)",
+      "wheel": "Rull: zoom tid · Shift-rull: flytt langs",
+      "values": "Rull eller dra på en akse, eller Alt-rull: zoom eller flytt verdier",
+      "pan": "Høyre- eller midtknapp-dra, Ctrl-dra eller Mellomrom-dra: panorer",
+      "back": "Høyreklikk eller Backspace: tilbake · dobbeltklikk: hele flyvningen",
+      "keys": "← → flytt · + − zoom · Home: hele flyvningen"
+    }
+  },
+  "presets": {
+    "attitude": "Holdning",
+    "vibration": "Vibrasjon",
+    "battery": "Batteri",
+    "gps": "GPS",
+    "altitude": "Høyde",
+    "motors": "Motorer",
+    "ekf": "EKF",
+    "compass": "Kompass"
+  },
+  "timeline": {
+    "armed": "Armert"
+  },
+  "ev": {
+    "armed": "Armert",
+    "disarmed": "Avarmert",
+    "error": "{{sub}}-feil (kode {{code}})",
+    "errorCleared": "{{sub}} nullstilt",
+    "event": "Hendelse {{id}}"
+  },
+  "evId": {
+    "15": "Autoarmert",
+    "17": "Kanskje landet",
+    "18": "Landet",
+    "19": "GPS tapt",
+    "21": "Rulling startet",
+    "22": "Rulling fullført",
+    "25": "Hjem satt",
+    "28": "Tok av",
+    "33": "Autotune lyktes",
+    "34": "Autotune mislyktes",
+    "37": "Autotune-forsterkninger lagret",
+    "41": "Gjerde slått på",
+    "42": "Gjerde slått av",
+    "51": "Fallskjerm utløst",
+    "54": "Motorer nødstoppet",
+    "55": "Motornødstopp nullstilt",
+    "56": "Motorlås av",
+    "57": "Motorlås på",
+    "60": "EKF-høyde nullstilt",
+    "61": "Landing avbrutt av piloten",
+    "62": "EKF-gir nullstilt",
+    "67": "Primær GPS endret"
+  },
+  "subsys": {
+    "1": "Hoved",
+    "2": "Radio",
+    "3": "Kompass",
+    "4": "Optisk flyt",
+    "5": "Radio-failsafe",
+    "6": "Batteri-failsafe",
+    "7": "GPS-failsafe",
+    "8": "Bakkestasjon-failsafe",
+    "9": "Gjerde-failsafe",
+    "10": "Flymodus",
+    "11": "GPS",
+    "12": "Krasjsjekk",
+    "13": "Rulling",
+    "14": "Autotune",
+    "15": "Fallskjerm",
+    "16": "EKF-sjekk",
+    "17": "EKF-failsafe",
+    "18": "Barometer",
+    "19": "CPU",
+    "20": "ADS-B-failsafe",
+    "21": "Terreng",
+    "22": "Navigasjon",
+    "23": "Terreng-failsafe",
+    "24": "EKF primær",
+    "25": "Skyvekraft-tap",
+    "26": "Sensor-failsafe",
+    "27": "Lekkasje-failsafe",
+    "28": "Pilotinnsats",
+    "29": "Vibrasjons-failsafe",
+    "30": "Intern feil",
+    "31": "Dead reckoning-failsafe",
+    "other": "Undersystem {{n}}"
+  },
+  "errors": {
+    "unknown_format": "Dette er ikke en DataFlash- (.bin), ULog- (.ulg) eller telemetrilogg (.tlog).",
+    "empty": "Loggen har ingen lesbare meldinger.",
+    "io": "Kunne ikke lese loggen.",
+    "none": "Åpne en logg først.",
+    "stale": "Et annet vindu åpnet en logg, så denne ble lukket."
+  },
+  "status": {
+    "pass": "BESTÅTT",
+    "warn": "ADVARSEL",
+    "fail": "FEIL",
+    "na": "I/T"
+  },
+  "overall": {
+    "pass": "Ingenting utenom det vanlige i denne flyvningen.",
+    "warn": "Verdt å se på før neste flyvning.",
+    "fail": "Noe gikk galt. Rett det før du flyr igjen.",
+    "na": "Loggen har ikke nok data til å sjekke."
+  },
+  "report": {
+    "running": "Sjekker loggen…",
+    "show": "Vis i graf",
+    "showAt": "Vis ved {{time}}",
+    "note": "Bare tiden fartøyet var armert sjekkes. Sjekkene følger veiledningene fra ArduPilot og PX4 for å lese logger; de peker på sannsynlige problemer, men kan ikke erstatte et blikk på grafene."
+  },
+  "stats": {
+    "flightTime": "Armert tid",
+    "distance": "Avstand",
+    "maxAlt": "Maks høyde",
+    "maxSpeed": "Maks fart",
+    "duration": "Loggens lengde"
+  },
+  "events": {
+    "title_one": "{{count}} hendelse",
+    "title_other": "{{count}} hendelser",
+    "none": "Ingen hendelser i denne loggen."
+  },
+  "check": {
+    "vibration": {
+      "title": "Vibrasjon",
+      "noData": "Loggen har ingen vibrasjonsdata.",
+      "ok": "Vibrasjonen holdt seg lav, på det meste {{peak}} m/s² ({{axis}}), uten klipping.",
+      "high": "Vibrasjonen nådde {{peak}} m/s² på {{axis}} (fin under 30, et problem over 60). {{clips}} klipp i akselerometeret. Sjekk propellbalansen og flykontrollerens montering.",
+      "clipping": "Akselerometrene klippet {{clips}} ganger: harde støt gikk utenfor området sitt, selv om gjennomsnittlig vibrasjon ({{peak}} m/s²) ser fin ut.",
+      "okPx4": "Vibrasjonen holdt seg lav (metrisk {{peak}}), uten klipping.",
+      "highPx4": "Vibrasjonsmetrikken nådde {{peak}} (PX4 kaller over 4,9 høy). {{clips}} klipp i akselerometeret. Sjekk propellbalansen og flykontrollerens montering."
+    },
+    "compass": {
+      "title": "Kompassforstyrrelse",
+      "noData": "Loggen har ingen kompassdata.",
+      "ok": "Kompassfeltet endrer seg knapt med gass ({{pct}}%).",
+      "interference": "Kompassfeltet endrer seg {{pct}}% med gass (fint under 30%). Strømkabler eller motorer forstyrrer kompasset: flytt det bort, eller kjør en kompass-motor-kalibrering.",
+      "okNoThrottle": "Styrken på kompassfeltet ser normal ut ({{field}}).",
+      "strength": "Styrken på kompassfeltet ({{field}}) er utenfor det jordfeltet skal vise. Se etter metall eller magneter nær kompasset, og kalibrer på nytt."
+    },
+    "power": {
+      "title": "Kortstrøm",
+      "noData": "Loggen har ingen kortspenning.",
+      "ok": "Kortspenningen stabil mellom {{min}} V og {{max}} V.",
+      "edge": "Kortspenningen gikk fra {{min}} V til {{max}} V, nær grensene (4,8–5,4 V er trygt). Sjekk strømmodulen eller BEC-en.",
+      "unsteady": "Kortspenningen svingte fra {{min}} V til {{max}} V. En jevnere forsyning gjør sensorene mer pålitelige.",
+      "out": "Kortspenningen gikk fra {{min}} V til {{max}} V, utenfor det flykontrolleren tåler. Rett strømforsyningen før du flyr igjen."
+    },
+    "battery": {
+      "title": "Batteri",
+      "noData": "Loggen har ingen batterispenning.",
+      "ok": "Laveste batterispenning i flyging {{min}} V ({{perCell}} V per celle, {{cells}} celler).",
+      "low": "Batteriet falt til {{min}} V i flyging ({{perCell}} V per celle, {{cells}} celler). Land tidligere, eller bruk et større eller ferskere batteri."
+    },
+    "gps": {
+      "title": "GPS",
+      "noData": "Loggen har ingen GPS-data.",
+      "ok": "3D-fiks hele flyvningen, HDOP opptil {{hdop}}, minst {{sats}} satellitter.",
+      "okPx4": "3D-fiks hele flyvningen, nøyaktighet {{eph}} m eller bedre, minst {{sats}} satellitter.",
+      "weak": "Fiksen holdt, men HDOP nådde {{hdop}} eller satellitter falt til {{sats}}. Posisjonsholdet kan vandre.",
+      "weakPx4": "Fiksen holdt, men nøyaktigheten nådde {{eph}} m eller satellitter falt til {{sats}}. Posisjonsholdet kan vandre.",
+      "glitch": "{{count}} GPS-feil: posisjonen hoppet lenger enn fartøyet kunne fly.",
+      "lost": "GPS-en mistet sin 3D-fiks mens den var armert."
+    },
+    "ekf": {
+      "title": "Posisjonsestimat (EKF)",
+      "noData": "Loggen har ingen EKF-data.",
+      "ok": "EKF stolte på sensorene sine hele flyvningen (testforhold opptil {{ratio}}).",
+      "high": "EKF-ens {{which}}-testforhold nådde {{ratio}} (fint under 0,5). En sensor er uenig med de andre.",
+      "rejected": "EKF-ens {{which}}-testforhold nådde {{ratio}}: den avviste sensordata. Se på GPS, kompass og vibrasjon.",
+      "failsafe": "EKF-failsafe eller EKF-sjekk utløste {{count}} ganger."
+    },
+    "motors": {
+      "title": "Motorer",
+      "notMulti": "Sjekkes bare på multikoptere.",
+      "noData": "Loggen har ingen motorutganger.",
+      "ok": "Motorene hadde margin å gå på og holdt seg balansert.",
+      "saturated": "En motor var på full effekt {{pct}}% av flyvningen (motor {{motor}} jobbet hardest). Fartøyet kan være for tungt, eller en motor eller propell svak.",
+      "imbalance": "Motor {{motor}} jobber {{spread}}% hardere enn gjennomsnittet. Se etter en bøyd arm, en vridd motor eller tyngdepunktet."
+    },
+    "errors": {
+      "title": "Feil og failsafe",
+      "ok": "Ingen feil eller failsafe.",
+      "found": "{{count}} feil, den første fra {{sub}}. Se hendelsene nedenfor.",
+      "foundPx4": "{{count}} feilmelding(er), den første: {{text}}"
+    },
+    "logging": {
+      "title": "Logging",
+      "noData": "Ingenting å sjekke.",
+      "ok": "Ingen hull i loggen.",
+      "dropped": "{{count}} loggmeldinger ble droppet. Bruk et raskere SD-kort, eller logg mindre.",
+      "dropouts": "Loggen har {{count}} hull ({{ms}} ms til sammen). Bruk et raskere SD-kort, eller logg mindre."
+    }
+  },
+  "params": {
+    "search": "Søk i parametere",
+    "count_one": "{{count}} parameter",
+    "count_other": "{{count}} parametere"
+  },
+  "geo": {
+    "intro": "Gi bildene dine posisjonen fartøyet hadde da hvert ble tatt. Velg mappen med bildene fra denne flyvningen.",
+    "pick": "Velg bildemappe",
+    "change": "Annen mappe",
+    "found_one": "{{count}} bilde, {{withTime}} med tid",
+    "found_other": "{{count}} bilder, {{withTime}} med tid",
+    "match": "Match etter",
+    "byTrigger": "Kamerabilder ({{count}})",
+    "byTime": "Bildetid",
+    "skip": "Juster",
+    "skipHelp": "Skift når kameraet bommet på et bilde eller tok et ekstra",
+    "offset": "Forskyvning",
+    "suggest": "Bruk {{s}} s",
+    "offsetHelp": "Sekunder å legge til kameraets klokke for å få UTC. Ta med tidssonen (et kamera på UTC+1 trenger −3600).",
+    "noLogTime": "Denne loggen har ingen GPS-tid, så bilder kan bare matches til kamerabilder.",
+    "matched": "{{matched}} av {{count}} bilder plassert",
+    "countDiffers": "{{shots}} bilder, {{photos}} foto",
+    "write_one": "Skriv posisjon til {{count}} bilde",
+    "write_other": "Skriv posisjoner til {{count}} bilder",
+    "inPlace": "Overskriv originalbildene",
+    "inPlaceHelp": "Originalene får posisjonene. Behold en kopi hvis du er usikker.",
+    "copyHelp": "Merkede kopier går til en mappe «geotagged»; originalene er urørt.",
+    "done_one": "{{count}} bilde merket. Vis mappe",
+    "done_other": "{{count}} bilder merket. Vis mappe",
+    "someFailed_one": "{{count}} bilde kunne ikke skrives ({{first}})",
+    "someFailed_other": "{{count}} bilder kunne ikke skrives ({{first}})",
+    "alt": "{{alt}} m over havet",
+    "status": {
+      "ok": "Plassert",
+      "noTime": "Ingen tid i bildet",
+      "outside": "Utenfor flyvningen",
+      "noTrigger": "Ingen kamerabilde",
+      "noLogTime": "Loggen har ingen GPS-tid"
+    }
+  }
+}

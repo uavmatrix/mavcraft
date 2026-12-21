@@ -1,0 +1,275 @@
+{
+  "title": "Analiza jurnalului",
+  "open": "Deschide jurnalul",
+  "close": "Închide jurnalul",
+  "loading": "Se deschide {{name}}…",
+  "exported": "{{format}} salvat",
+  "exportTip": "Salvează traseul de zbor pentru Google Earth (KML) sau unelte de cartografiere (GPX)",
+  "tabs": {
+    "graph": "Grafic",
+    "report": "Raport",
+    "photos": "Geoetichetare",
+    "params": "Parametri"
+  },
+  "empty": {
+    "title": "Analizează un jurnal de zbor",
+    "body": "Deschide un jurnal DataFlash (.bin) de la ArduPilot, un ULog (.ulg) de la PX4 sau un jurnal de telemetrie (.tlog) înregistrat de MavCraft, ori trage-l pe fereastră. Trasează orice valoare, citește raportul automat, exportă traseul în KML sau GPX și geoetichetează-ți fotografiile.",
+    "recent": "Jurnale recente"
+  },
+  "graph": {
+    "empty": "Alege un grafic sau un câmp din stânga. Trage ca să mărești un interval de timp, derulează ca să mărești, trage cu click-dreapta ca să muți, dublu clic pentru tot zborul.",
+    "axisFlip": "Mută pe cealaltă axă",
+    "remove": "Elimină",
+    "clear": "Golește",
+    "search": "Caută mesaje și câmpuri",
+    "msgTip": "{{count}} eșantioane, {{hz}} Hz",
+    "back": "Înapoi",
+    "backTip": "Înapoi la mărirea anterioară (click-dreapta sau Backspace)",
+    "resetTip": "Tot zborul, valori încadrate (dublu clic)",
+    "fitY": "Încadrează valorile",
+    "fitYTip": "Încadrează din nou axele valorilor pe date (dublu clic pe o axă pentru una singură)",
+    "help": {
+      "title": "Mouse și taste",
+      "drag": "Trage: mărește un interval de timp",
+      "box": "Shift + trage: mărește o zonă (timp și valori)",
+      "wheel": "Derulare: mărește timpul · Shift + derulare: deplasează-te",
+      "values": "Derulează sau trage pe o axă, sau Alt + derulare: mărește sau mută valorile",
+      "pan": "Trage cu click-dreapta sau mijlocul, Ctrl + trage sau Space + trage: deplasare",
+      "back": "Click-dreapta sau Backspace: înapoi · dublu clic: tot zborul",
+      "keys": "← → mută · + − mărește · Home: tot zborul"
+    }
+  },
+  "presets": {
+    "attitude": "Atitudine",
+    "vibration": "Vibrații",
+    "battery": "Baterie",
+    "gps": "GPS",
+    "altitude": "Altitudine",
+    "motors": "Motoare",
+    "ekf": "EKF",
+    "compass": "Busolă"
+  },
+  "timeline": {
+    "armed": "Armat"
+  },
+  "ev": {
+    "armed": "Armat",
+    "disarmed": "Dezarmat",
+    "error": "Eroare {{sub}} (cod {{code}})",
+    "errorCleared": "{{sub}} șters",
+    "event": "Eveniment {{id}}"
+  },
+  "evId": {
+    "15": "Armat automat",
+    "17": "Posibil aterizat",
+    "18": "Aterizat",
+    "19": "GPS pierdut",
+    "21": "Rotire pornită",
+    "22": "Rotire terminată",
+    "25": "Punct de start setat",
+    "28": "Decolat",
+    "33": "Autotune reușit",
+    "34": "Autotune eșuat",
+    "37": "Câștigurile autotune salvate",
+    "41": "Gard activat",
+    "42": "Gard dezactivat",
+    "51": "Parașută eliberată",
+    "54": "Motoare oprite de urgență",
+    "55": "Oprirea de urgență a motoarelor anulată",
+    "56": "Blocare motoare oprită",
+    "57": "Interblocare motor activată",
+    "60": "Resetare altitudine EKF",
+    "61": "Aterizare anulată de pilot",
+    "62": "Resetare yaw EKF",
+    "67": "GPS principal schimbat"
+  },
+  "subsys": {
+    "1": "Principal",
+    "2": "Radio",
+    "3": "Busolă",
+    "4": "Flux optic",
+    "5": "Failsafe radio",
+    "6": "Failsafe baterie",
+    "7": "Failsafe GPS",
+    "8": "Failsafe stație la sol",
+    "9": "Failsafe gard virtual",
+    "10": "Mod de zbor",
+    "11": "GPS",
+    "12": "Verificare prăbușire",
+    "13": "Flip",
+    "14": "Autotune",
+    "15": "Parașută",
+    "16": "Verificare EKF",
+    "17": "Failsafe EKF",
+    "18": "Barometru",
+    "19": "CPU",
+    "20": "Failsafe ADS-B",
+    "21": "Teren",
+    "22": "Navigație",
+    "23": "Failsafe teren",
+    "24": "EKF principal",
+    "25": "Pierdere de tracțiune",
+    "26": "Failsafe senzor",
+    "27": "Failsafe infiltrație",
+    "28": "Intrare pilot",
+    "29": "Failsafe vibrații",
+    "30": "Eroare internă",
+    "31": "Failsafe navigație inerțială",
+    "other": "Subsistem {{n}}"
+  },
+  "errors": {
+    "unknown_format": "Acesta nu este un jurnal DataFlash (.bin), ULog (.ulg) sau de telemetrie (.tlog).",
+    "empty": "Jurnalul nu conține mesaje care pot fi citite.",
+    "io": "Jurnalul nu a putut fi citit.",
+    "none": "Deschide mai întâi un jurnal.",
+    "stale": "O altă fereastră a deschis un jurnal, deci acesta a fost închis."
+  },
+  "status": {
+    "pass": "TRECUT",
+    "warn": "ATENȚIE",
+    "fail": "EȘUAT",
+    "na": "N/A"
+  },
+  "overall": {
+    "pass": "Nimic neobișnuit în acest zbor.",
+    "warn": "Merită o verificare înainte de următorul zbor.",
+    "fail": "Ceva nu a mers bine. Remediază înainte de a zbura din nou.",
+    "na": "Jurnalul nu are suficiente date pentru verificare."
+  },
+  "report": {
+    "running": "Se verifică jurnalul…",
+    "show": "Arată în grafic",
+    "showAt": "Arată la {{time}}",
+    "note": "Se verifică doar intervalul în care vehiculul era armat. Verificările urmează ghidurile ArduPilot și PX4 pentru citirea jurnalelor; indică probleme probabile, dar nu pot înlocui o privire asupra graficelor."
+  },
+  "stats": {
+    "flightTime": "Timp armat",
+    "distance": "Distanță",
+    "maxAlt": "Înălțime maximă",
+    "maxSpeed": "Viteză maximă",
+    "duration": "Durata jurnalului"
+  },
+  "events": {
+    "title_few": "{{count}} evenimente",
+    "title_one": "{{count}} eveniment",
+    "title_other": "{{count}} de evenimente",
+    "none": "Niciun eveniment în acest jurnal."
+  },
+  "check": {
+    "vibration": {
+      "title": "Vibrații",
+      "noData": "Jurnalul nu conține date despre vibrații.",
+      "ok": "Vibrațiile au rămas scăzute, cel mult {{peak}} m/s² ({{axis}}), fără saturare.",
+      "high": "Vibrațiile au ajuns la {{peak}} m/s² pe {{axis}} (acceptabil sub 30, problemă peste 60). {{clips}} saturări ale accelerometrului. Verifică echilibrarea elicelor și montajul controlerului de zbor.",
+      "clipping": "Accelerometrele s-au saturat de {{clips}} ori: loviturile puternice au depășit domeniul lor, deși vibrația medie ({{peak}} m/s²) pare în regulă.",
+      "okPx4": "Vibrațiile au rămas scăzute (valoarea metrică {{peak}}), fără saturare.",
+      "highPx4": "Valoarea metrică a vibrațiilor a ajuns la {{peak}} (PX4 consideră ridicat peste 4.9). {{clips}} saturări ale accelerometrului. Verifică echilibrarea elicelor și montajul controlerului de zbor."
+    },
+    "compass": {
+      "title": "Interferență busolă",
+      "noData": "Jurnalul nu conține date de busolă.",
+      "ok": "Câmpul busolei aproape nu se modifică odată cu gazul ({{pct}}%).",
+      "interference": "Câmpul busolei se modifică cu {{pct}}% odată cu gazul (acceptabil sub 30%). Firele de alimentare sau motoarele perturbă busola: mut-o mai departe sau rulează o calibrare busolă-motor.",
+      "okNoThrottle": "Intensitatea câmpului busolei pare normală ({{field}}).",
+      "strength": "Intensitatea câmpului busolei ({{field}}) nu corespunde câmpului Pământului. Caută metal sau magneți lângă busolă și recalibreaz-o."
+    },
+    "power": {
+      "title": "Alimentare placă",
+      "noData": "Jurnalul nu conține tensiunea plăcii.",
+      "ok": "Tensiunea plăcii stabilă între {{min}} V și {{max}} V.",
+      "edge": "Tensiunea plăcii a variat de la {{min}} V la {{max}} V, aproape de limite (4.8–5.4 V este sigur). Verifică modulul de alimentare sau BEC-ul.",
+      "unsteady": "Tensiunea plăcii a oscilat între {{min}} V și {{max}} V. O alimentare mai stabilă face senzorii mai fiabili.",
+      "out": "Tensiunea plăcii a variat de la {{min}} V la {{max}} V, în afara a ceea ce poate suporta controlerul de zbor. Remediază alimentarea înainte de a zbura din nou."
+    },
+    "battery": {
+      "title": "Baterie",
+      "noData": "Jurnalul nu conține tensiunea bateriei.",
+      "ok": "Cea mai mică tensiune a bateriei în zbor {{min}} V ({{perCell}} V per celulă, {{cells}} celule).",
+      "low": "Bateria a scăzut la {{min}} V în zbor ({{perCell}} V per celulă, {{cells}} celule). Aterizează mai devreme sau folosește un pachet mai mare sau mai proaspăt."
+    },
+    "gps": {
+      "title": "GPS",
+      "noData": "Jurnalul nu conține date GPS.",
+      "ok": "Fix 3D pe tot zborul, HDOP până la {{hdop}}, cel puțin {{sats}} sateliți.",
+      "okPx4": "Fix 3D pe tot zborul, precizie {{eph}} m sau mai bună, cel puțin {{sats}} sateliți.",
+      "weak": "Fixul s-a menținut, dar HDOP a ajuns la {{hdop}} sau sateliții au scăzut la {{sats}}. Menținerea poziției poate deriva.",
+      "weakPx4": "Fixul s-a menținut, dar precizia a ajuns la {{eph}} m sau sateliții au scăzut la {{sats}}. Menținerea poziției poate deriva.",
+      "glitch": "{{count}} salturi GPS: poziția a sărit mai departe decât putea zbura vehiculul.",
+      "lost": "GPS-ul și-a pierdut fixul 3D cât timp vehiculul era armat."
+    },
+    "ekf": {
+      "title": "Estimarea poziției (EKF)",
+      "noData": "Jurnalul nu conține date EKF.",
+      "ok": "EKF s-a bazat pe senzorii săi pe tot zborul (rapoarte de test până la {{ratio}}).",
+      "high": "Raportul de test {{which}} al EKF a ajuns la {{ratio}} (acceptabil sub 0.5). Un senzor nu este de acord cu ceilalți.",
+      "rejected": "Raportul de test {{which}} al EKF a ajuns la {{ratio}}: a respins date de la senzori. Verifică GPS-ul, busola și vibrațiile.",
+      "failsafe": "Failsafe-ul EKF sau verificarea EKF s-a declanșat de {{count}} ori."
+    },
+    "motors": {
+      "title": "Motoare",
+      "notMulti": "Se verifică doar la multicoptere.",
+      "noData": "Jurnalul nu conține ieșiri pentru motoare.",
+      "ok": "Motoarele au avut rezervă și au rămas echilibrate.",
+      "saturated": "Un motor a fost la putere maximă {{pct}}% din zbor (motorul {{motor}} a lucrat cel mai mult). Vehiculul poate fi prea greu, sau un motor ori o elice slabă.",
+      "imbalance": "Motorul {{motor}} lucrează cu {{spread}}% mai mult decât media. Verifică un braț îndoit, un motor strâmb sau centrul de greutate."
+    },
+    "errors": {
+      "title": "Erori și failsafe-uri",
+      "ok": "Nicio eroare sau failsafe.",
+      "found": "{{count}} eroare(e), prima de la {{sub}}. Vezi evenimentele de mai jos.",
+      "foundPx4": "{{count}} mesaj(e) de eroare, primul: {{text}}"
+    },
+    "logging": {
+      "title": "Jurnalizare",
+      "noData": "Nimic de verificat.",
+      "ok": "Nicio lacună în jurnal.",
+      "dropped": "{{count}} mesaje din jurnal au fost pierdute. Folosește un card SD mai rapid sau înregistrează mai puțin.",
+      "dropouts": "Jurnalul are {{count}} lacune ({{ms}} ms în total). Folosește un card SD mai rapid sau înregistrează mai puțin."
+    }
+  },
+  "params": {
+    "search": "Caută parametri",
+    "count_few": "{{count}} parametri",
+    "count_one": "{{count}} parametru",
+    "count_other": "{{count}} de parametri"
+  },
+  "geo": {
+    "intro": "Dă fotografiilor poziția în care se afla vehiculul când au fost făcute. Alege folderul cu fotografiile din acest zbor.",
+    "pick": "Alege folderul cu fotografii",
+    "change": "Alt folder",
+    "found_few": "{{count}} fotografii, {{withTime}} cu oră",
+    "found_one": "{{count}} fotografie, {{withTime}} cu oră",
+    "found_other": "{{count}} de fotografii, {{withTime}} cu oră",
+    "match": "Potrivește după",
+    "byTrigger": "Declanșări cameră ({{count}})",
+    "byTime": "Ora fotografiei",
+    "skip": "Aliniere",
+    "skipHelp": "Deplasează când camera a ratat o declanșare sau a făcut una în plus",
+    "offset": "Decalaj",
+    "suggest": "Folosește {{s}} s",
+    "offsetHelp": "Secunde de adăugat la ceasul camerei pentru a obține UTC. Include fusul orar (o cameră pe UTC+1 are nevoie de −3600).",
+    "noLogTime": "Acest jurnal nu are oră GPS, deci fotografiile pot fi potrivite doar cu declanșările camerei.",
+    "matched": "{{matched}} din {{count}} fotografii plasate",
+    "countDiffers": "{{shots}} declanșări, {{photos}} fotografii",
+    "write_few": "Scrie pozițiile în {{count}} fotografii",
+    "write_one": "Scrie poziția în {{count}} fotografie",
+    "write_other": "Scrie pozițiile în {{count}} de fotografii",
+    "inPlace": "Suprascrie fotografiile originale",
+    "inPlaceHelp": "Originalele primesc pozițiile. Păstrează o copie dacă nu ești sigur.",
+    "copyHelp": "Copiile etichetate merg într-un folder „geotagged”; originalele nu sunt modificate.",
+    "done_few": "{{count}} fotografii etichetate. Arată folderul",
+    "done_one": "{{count}} fotografie etichetată. Arată folderul",
+    "done_other": "{{count}} de fotografii etichetate. Arată folderul",
+    "someFailed_few": "{{count}} fotografii nu au putut fi scrise ({{first}})",
+    "someFailed_one": "{{count}} fotografie nu a putut fi scrisă ({{first}})",
+    "someFailed_other": "{{count}} de fotografii nu au putut fi scrise ({{first}})",
+    "alt": "{{alt}} m deasupra nivelului mării",
+    "status": {
+      "ok": "Plasată",
+      "noTime": "Fără oră în fotografie",
+      "outside": "În afara zborului",
+      "noTrigger": "Fără declanșare a camerei",
+      "noLogTime": "Jurnalul nu are oră GPS"
+    }
+  }
+}

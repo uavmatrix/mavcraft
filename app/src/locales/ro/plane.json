@@ -1,0 +1,133 @@
+{
+  "written": "{{n}} parametri scriși",
+  "vtol": {
+    "ask": "Avionul decolează și aterizează vertical cu motoare de ridicare (un QuadPlane, un tiltrotor sau un tailsitter)?",
+    "yes": "Da, decolează vertical",
+    "yesConfirm": "Apasă din nou ca să pornești VTOL (Q_ENABLE = 1)",
+    "no": "Nu? Nimic de schimbat: apasă Următorul.",
+    "after": "Da setează Q_ENABLE la 1. Setările VTOL (cadru, motoare de ridicare, frecvența buclei) apar după ce autopilotul se repornește; apoi expertul adaugă pașii QuadPlane.",
+    "enabled": "VTOL pornit. Repornește autopilotul ca să configurezi motoarele de ridicare.",
+    "on": "VTOL este pornit (Q_ENABLE = 1). Setează cadrul motoarelor de ridicare pe pagina Cadru.",
+    "toFrame": "Deschide Cadrul",
+    "noParam": "Acest firmware de avion a fost compilat fără suport QuadPlane.",
+    "off": "Nu e VTOL? Oprește VTOL",
+    "offConfirm": "Apasă din nou ca să oprești VTOL (Q_ENABLE = 0)",
+    "disabled": "VTOL oprit. Repornește autopilotul ca să zbori ca avion obișnuit.",
+    "offAfter": "Oprirea VTOL setează Q_ENABLE la 0. După o repornire, setările motoarelor de ridicare și paginile QuadPlane dispar, iar avionul zboară ca un aripă fixă normală."
+  },
+  "frame": {
+    "vtolOn": "VTOL este pornit pentru acest avion (Q_ENABLE = 1). Clasa și tipul cadrului de mai jos sunt doar pentru motoarele de ridicare VTOL, nu pentru avionul în sine.",
+    "vtolOffHint": "Un avion cu aripă fixă fără motoare de ridicare are nevoie de VTOL oprit.",
+    "fixedWing": "Un avion cu aripă fixă nu are cadru de motoare de ales. Configurează suprafețele de comandă și motorul de propulsie la Ieșiri servo.",
+    "toServos": "Deschide Ieșirile servo",
+    "toVtol": "Are motoare de ridicare? Deschide VTOL",
+    "liftClass": "Clasa cadrului motoarelor de ridicare",
+    "liftType": "Tipul cadrului motoarelor de ridicare"
+  },
+  "loop": {
+    "lead": "Cât de des rulează autopilotul bucla sa de control. ArduPlane nu armează un QuadPlane sub 100 Hz și setează singur 300 Hz când pornești VTOL.",
+    "param": "Frecvența buclei principale",
+    "tooLow": "{{rate}} Hz este sub 100 Hz: vehiculul nu se va arma („quadplane needs SCHED_LOOP_RATE >= 100”).",
+    "set": "Setează {{rate}} Hz",
+    "sizes": "Majoritatea QuadPlane-urilor nu au nevoie de mai mult de 300 Hz. Cele foarte mici (sub 1 kg) pot câștiga de la 400 Hz; cele mai grele doar produc jurnale mai mari. Repornește după o modificare."
+  },
+  "hover": {
+    "lead": "Primul decolaj al unui QuadPlane nereglat este cel mai riscant moment al vieții lui. Aceste valori fac primul stat pe loc blând.",
+    "mixMan": "Amestec manual al accelerației",
+    "mixManHelp": "Q_A_THR_MIX_MAN. 0.1 pentru primele zboruri.",
+    "thstHover": "Accelerația de stat pe loc",
+    "thstHoverHelp": "Q_M_THST_HOVER. 0.25 sau mai puțin decât accelerația de stat pe loc așteptată; valoarea joasă este sigură. Se învață mai târziu în zbor.",
+    "use": "Folosește valorile pentru primul zbor ({{values}})",
+    "alreadySet": "Valorile pentru primul zbor sunt setate",
+    "before": "Înainte de zbor",
+    "prep": {
+      "1": "Verifică ordinea și sensul motoarelor pe pagina Test motoare și că este setat cadrul corect.",
+      "2": "Verifică dacă motoarele pornesc curat la Q_M_SPIN_ARM și dau puțin tracțiune la Q_M_SPIN_MIN.",
+      "3": "Calibrează radioul, configurează un comutator de armare/dezarmare și testează-l.",
+      "4": "Alege o zi liniștită. Ține spectatorii și pe tine la distanță sigură."
+    },
+    "flight": "Primul stat pe loc, în QSTABILIZE",
+    "steps": {
+      "1": "Comută pe QSTABILIZE. Nu decola în QHOVER până când menținerea altitudinii nu a fost încercată în zbor.",
+      "2": "Armează, apoi dezarmează imediat ca să verifici că dezarmarea funcționează.",
+      "3": "Armează din nou și ridică accelerația încet, urmărind oscilațiile.",
+      "4": "Imediat ce se ridică de la sol, coboar-o blând și dezarmează.",
+      "5": "Dacă a părut stabil, decolează din nou și stai pe loc la aproximativ 1 m înălțime.",
+      "6": "Aplică mici comenzi (aproximativ 5°) de ruliu și tangaj.",
+      "7": "Aterizează imediat dacă oscilează. Scade câștigurile de rată (Q_A_RAT_*) înainte să mai încerci."
+    },
+    "source": "Din procesul ArduPilot de reglaj QuadPlane (ardupilot.org, Plane › Reglajul VTOL QuadPlane)."
+  },
+  "qwik": {
+    "lead": "Quicktune crește câștigurile de rată VTOL în zbor până vede o oscilație, apoi le reduce. Rulează doar în QHOVER, QLOITER și GUIDED.",
+    "enable": "Pornește Quicktune",
+    "axes": "Axe de reglat",
+    "axis": {
+      "roll": "Ruliu",
+      "pitch": "Tangaj",
+      "yaw": "Girație"
+    },
+    "switch": "Comutatorul Quicktune:",
+    "threePos": "(3 poziții: jos oprește și revine, mijloc reglează, sus salvează)",
+    "twoPos": "(2 poziții: sus reglează, jos oprește și revine; doar timpul de salvare automată salvează)",
+    "switchKind": "Tipul comutatorului (QWIK_OPTIONS):",
+    "kind3": "3 poziții",
+    "kind2": "2 poziții",
+    "noAutoSave": "Un comutator cu 2 poziții nu poate salva reglajul: setează mai jos Salvare automată, altfel câștigurile revin când treci jos sau aterizezi.",
+    "noSwitch": "Niciun comutator RC nu pornește încă Quicktune (RCx_OPTION 181). Alege un canal liber de comutator cu 3 poziții (și un comutator cu 2 poziții merge, după ce setezi tipul comutatorului și un timp de salvare automată):",
+    "pick": "Canal…",
+    "channel": "RC{{n}} (acum: {{now}})",
+    "useChannel": "Folosește pentru Quicktune",
+    "autoSave": "Salvare automată după",
+    "autoSaveHelp": "Salvează reglajul la această numărătoare de secunde după ce s-a terminat. 0 = salvează la poziția sus a comutatorului.",
+    "flight": "Zbor de reglaj",
+    "steps": {
+      "1": "Alege o zi liniștită și un loc deschis cu GPS bun. Urmărește mesajele: reglajul raportează acolo.",
+      "2": "Pune comutatorul Quicktune jos, apoi armează și decolează în QLOITER. Urcă la aproximativ 3 m.",
+      "3": "Mută comutatorul ca să reglezi. Mișcarea manetelor oprește reglajul; continuă câteva secunde după ce sunt centrate.",
+      "4": "Dacă oscilează tare, treci comutatorul jos ca să oprești și să revii la vechile câștiguri. Se oprește și singur dacă se înclină mai mult decât QWIK_ANGLE_MAX.",
+      "5": "Când spune că a terminat, treci comutatorul sus ca să salvezi (sau așteaptă salvarea automată).",
+      "6": "Aterizează și dezarmează."
+    },
+    "source": "Din pagina ArduPilot Quicktune VTOL (ardupilot.org, Plane › Quicktune)."
+  },
+  "rtl": {
+    "lead": "La Întoarcere (RTL) avionul urcă sau coboară la această înălțime deasupra punctului de start și zboară înapoi. Setează-o peste copaci, catarge și dealurile din jurul terenului.",
+    "alt": "Altitudinea de întoarcere",
+    "altHelp": "Deasupra punctului de start. -1 păstrează înălțimea la care este. Punctele de adunare își folosesc propria altitudine.",
+    "vtol": "Întoarcere QuadPlane",
+    "qMode": "Aterizare VTOL la întoarcere",
+    "qModeHelp": "Q_RTL_MODE",
+    "qModes": {
+      "0": "Oprit: se învârte deasupra punctului de start ca avion",
+      "1": "Trece pe QRTL aproape de punctul de start",
+      "2": "Apropiere VTOL",
+      "3": "Mereu QRTL în loc de RTL"
+    },
+    "qAlt": "Altitudinea QRTL",
+    "qAltHelp": "Înălțimea spre care se duce QRTL întâi (Q_RTL_ALT)."
+  },
+  "servos": {
+    "lead": "Înainte de a alimenta servomotoarele prima dată: verifică că niciun motor nu este pe două ieșiri și limitează suprafețele de comandă, ca un trim sau un sens greșit să nu împingă un servo în capătul de cursă. Setează trimurile și sensurile după aceea.",
+    "duplicate": "{{fn}} este pe mai multe ieșiri: {{outs}}. Fiecare motor are nevoie de propria ieșire.",
+    "travelLead": "Cursa suprafețelor de comandă ({{n}} ieșiri):",
+    "safe": "Limitează la {{min}}–{{max}} µs, trim {{trim}}",
+    "safeDone": "Limitat la 1400–1600 µs",
+    "default": "Cursă completă {{min}}–{{max}} µs, trim {{trim}}",
+    "defaultDone": "La cursă completă 1100–1900 µs",
+    "confirm": "Apasă din nou ca să scrii {{n}} valori",
+    "vtolTitle": "Ieșiri VTOL",
+    "bothOn": "Tailsitter (Q_TAILSIT_ENABLE) și tiltrotoarele (Q_TILT_ENABLE) sunt amândouă pornite. ArduPlane se oprește la pornire cu „set TAILSIT_ENABLE 0 or TILT_ENABLE 0”. Păstrează unul:",
+    "keepTilt": "Este un tiltrotor",
+    "keepTailsitter": "Este un tailsitter",
+    "singleDual": "Un cadru Single/Dual (Q_FRAME_CLASS 10) este fie un tailsitter, fie un tiltrotor bicopter (Q_TILT_TYPE 3). Care este?",
+    "tailsitter": "Tailsitter",
+    "bicopter": "Tiltrotor bicopter",
+    "bicopterReadAgain": "Tiltrotoarele sunt pornite, dar Q_TILT_TYPE nu a fost citit încă. Alege din nou Bicopter ca să-l setezi la 3 înainte de repornire, altfel tailsitter-ul se pornește și el la boot.",
+    "tiltOff": "{{outs}} comandă un servo de înclinare, dar tiltrotoarele sunt oprite (Q_TILT_ENABLE 0).",
+    "tiltOn": "Pornește tiltrotoarele",
+    "mask": "Motoare care se înclină (Q_TILT_MASK):",
+    "maskEmpty": "Tiltrotoarele sunt pornite, dar niciun motor nu e marcat ca fiind înclinabil (Q_TILT_MASK 0). Bifează motoarele care se înclină:",
+    "motor": "Motorul {{n}}"
+  }
+}

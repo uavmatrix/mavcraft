@@ -1,0 +1,97 @@
+{
+  "switchTitle": "Arată harta plată (2D) sau în 3D cu relief",
+  "camera": {
+    "free": "Liber",
+    "follow": "Urmărire",
+    "chase": "Din spate",
+    "pilot": "Pilot",
+    "top": "De sus"
+  },
+  "cameraHelp": {
+    "free": "Mișcă tu camera",
+    "follow": "Se mișcă odată cu vehiculul, din unghiul pe care l-ai setat",
+    "chase": "În spatele vehiculului, privind încotro zboară",
+    "pilot": "Din vehicul, privind înainte",
+    "top": "Drept în jos, deasupra vehiculului"
+  },
+  "cameraTitle": "Cameră",
+  "layers": "Straturi",
+  "layersTitle": "Setări vedere 3D: relief, clădiri și cheile tale",
+  "chip": "Relief ×{{x}} · Clădiri: {{b}}",
+  "buildingsShort": {
+    "none": "niciuna",
+    "osm": "OSM",
+    "google": "Google 3D"
+  },
+  "agl": "{{v}} AGL",
+  "tilt": "înclinare {{v}}°",
+  "north": "Orientează vederea spre nord",
+  "zoomIn": "Mărește",
+  "zoomOut": "Micșorează",
+  "dragHint": "Trage punctele în sus sau în jos ca să setezi altitudinea · Shift + trage ca să muți · Click ca să adaugi",
+  "loading": "Se încarcă 3D…",
+  "noWebgl": "Vederea 3D are nevoie de WebGL, pe care acest computer nu îl oferă.",
+  "back2d": "Înapoi la 2D",
+  "problem": {
+    "terrainKey": "Cesium World Terrain are nevoie de cheia ta: se afișează relieful gratuit",
+    "buildingsKey": "Clădirile au nevoie de cheia ta: adaug-o în Hartă › Vedere 3D",
+    "terrainFailed": "Sursa de relief nu a răspuns: se afișează relieful gratuit",
+    "buildingsFailed": "Clădirile nu s-au încărcat: verifică cheia în Hartă › Vedere 3D"
+  },
+  "leg": "Segmentul {{from}} → {{to}} trece la {{clear}} peste {{what}} (minim {{min}}).",
+  "what": {
+    "terrain": "solul",
+    "building": "clădirile"
+  },
+  "fix": "Ridică WP {{seq}} la {{z}}",
+  "more": "+{{count}} în plus",
+  "clearBadge": "{{v}} liber",
+  "clearBadgeTitle": "Acest segment trece mai aproape decât distanța minimă față de sol sau clădiri",
+  "usageWarn": "Google 3D: {{used}} din cele {{limit}} sesiuni ale tale în această lună",
+  "section": "Vedere 3D",
+  "sectionHelp": "Gratuit implicit: harta ta este întinsă peste altitudinea deja folosită de aplicație. Clădirile au nevoie de cheia ta.",
+  "terrain": "Relief (forma terenului)",
+  "terrainName": {
+    "aws": "AWS Terrain Tiles",
+    "cesium": "Cesium World Terrain"
+  },
+  "terrainNote": {
+    "aws": "Gratuit · implicit · se memorează și funcționează offline",
+    "cesium": "Necesită tokenul tău Cesium ion"
+  },
+  "exaggeration": "Exagerare",
+  "exaggerationHelp": "Desenează dealurile mai înalte ca să citești mai bine terenul. Înălțimile din cifre rămân corecte.",
+  "buildings": "Clădiri și suprafață 3D",
+  "buildingsName": {
+    "none": "Niciuna",
+    "osm": "Clădiri OSM",
+    "google": "Google Photorealistic 3D"
+  },
+  "buildingsNote": {
+    "none": "Hartă plată întinsă peste relief",
+    "osm": "Cutii gri, în toată lumea · token Cesium ion",
+    "google": "Plasă texturată a orașului și a terenului · cheia ta Google Maps · doar hartă 3D, nu în spatele HUD-ului"
+  },
+  "freeTier": "Nivel gratuit",
+  "paidByYou": "Plătit de tine",
+  "keys": "Cheile tale",
+  "cesiumKey": "Token Cesium ion",
+  "googleKey": "Cheie Google Maps Platform",
+  "cesiumHelp": "Planul Community al Cesium este gratuit pentru uz personal și necomercial. Companiile au nevoie de planul comercial Cesium.",
+  "googleHelp": "Google facturează contul tău. Activează Map Tiles API pentru cheie. O sesiune de hartă durează până la 3 h. Imaginile Google se transmit doar în flux și nu se salvează niciodată pentru utilizare offline.",
+  "paste": "Lipește cheia",
+  "test": "Testează",
+  "save": "Salvează",
+  "remove": "Elimină",
+  "result": {
+    "ok": "funcționează",
+    "bad": "respinsă",
+    "offline": "fără răspuns"
+  },
+  "keychain": "Cheile rămân în keychain-ul acestui computer și ajung doar la Cesium sau Google, niciodată la UAVmatrix.",
+  "session": "Acest computer nu are keychain: cheia se păstrează până se închide aplicația.",
+  "usage": "În această lună (de pe acest computer)",
+  "usageLine": "{{google}} sesiuni Google · {{ion}} încărcări Cesium ion",
+  "limit": "Bugetul meu lunar de sesiuni Google",
+  "warn": "Avertizează-mă când trec de 80 % din buget"
+}

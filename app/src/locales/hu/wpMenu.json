@@ -1,0 +1,18 @@
+{
+  "addHere": "Útpont hozzáadása ide",
+  "addHereHint": "A terv végére; az Írás elküldi",
+  "edit": "Szerkesztés",
+  "editHint": "Megnyitja a sorát a missziótáblázatban",
+  "editInPlan": "Szerkesztés a Tervben",
+  "altitude": "Magasság",
+  "set": "Beállítás",
+  "type": "Típus módosítása",
+  "insertBefore": "Útpont beszúrása elé",
+  "insertAfter": "Útpont beszúrása mögé",
+  "moveEarlier": "Mozgatás korábbra",
+  "moveLater": "Mozgatás későbbre",
+  "flyFromHere": "Misszió repülése innen",
+  "flyFromHereHint": "Ezt állítja be a jármű aktuális elemének",
+  "writeFirst": "Előbb írja vagy olvassa be a tervet: a jármű más tervet tarthat",
+  "delete": "Törlés"
+}

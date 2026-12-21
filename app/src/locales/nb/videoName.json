@@ -1,0 +1,25 @@
+{
+  "camera": "Kamera {{n}}",
+  "udpPort": "UDP {{port}}",
+  "rtsp": "RTSP {{path}}",
+  "mjpeg": "MJPEG {{path}}",
+  "menu": "Navn og fartøy",
+  "name": "Strømnavn",
+  "namePlaceholder": "f.eks. Magekamera",
+  "vehicle": "Kommer fra",
+  "auto": "Finn ut selv",
+  "autoIs": "Finn ut selv ({{name}})",
+  "none": "Ingen fartøy",
+  "how": {
+    "user": "Du valgte dette fartøyet",
+    "link": "Kamera på denne direkte lenken",
+    "address": "Sendt fra dette fartøyets adresse",
+    "only": "Det eneste tilkoblede fartøyet"
+  },
+  "url": "Adresse",
+  "hud": "HUD",
+  "hudOtherHelp2": "HUD-en viser {{hud}}, det aktive fartøyet, over video fra {{video}}.",
+  "hudOtherClick": "Klikk for å gjøre {{video}} aktiv.",
+  "noCameraHelp": "{{hud}} har ikke kamera, så videoen blir på det siste.",
+  "noCamera": "ingen kamera"
+}

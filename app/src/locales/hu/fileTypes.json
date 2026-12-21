@@ -1,0 +1,10 @@
+{
+  "title": "Fájlok megnyitása",
+  "what": "A telemetriai naplók (.tlog), a repülési naplók (.bin, .ulg) és a küldetések (.plan, .waypoints) duplakattintásra itt nyílnak meg: a naplók a Naplóelemzőben, a küldetések a Tervezőben.",
+  "makeDefault": "Alapértelmezett alkalmazás a naplókhoz",
+  "choose": "Választás…",
+  "windowsHelp": "A Windows csak Önnek engedi megváltoztatni az alapértelmezett alkalmazást. A megnyíló oldalon a .tlog, .bin és .ulg fájlokhoz válassza a {{name}} alkalmazást. Vagy kattintson jobb gombbal egy naplóra › Megnyitás ezzel › {{name}}, és pipálja be az Mindig opciót.",
+  "macHelp": "A Finderben jelöljön ki egy .tlog fájlt, és nyomja meg a ⌘I billentyűt. A Megnyitás ezzel alatt válassza a {{name}} alkalmazást, majd a Módosítás mindre lehetőséget. Ugyanezt tegye a .bin és .ulg fájlokkal is.",
+  "linuxHelp": "Kattintson jobb gombbal egy .tlog fájlra › Megnyitás ezzel › {{name}}, és állítsa alapértelmezettnek (telepített .deb vagy .rpm csomag).",
+  "notWhileArmed": "A {{name}} nem nyílt meg, mert a jármű fegyverzett. Leszállás után nyissa meg az Eszközök › Naplók vagy a Tervezés menüpontból."
+}

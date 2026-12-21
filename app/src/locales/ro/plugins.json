@@ -1,0 +1,398 @@
+{
+  "title": "Plugin-uri",
+  "search": "Caută plugin-uri",
+  "byUavmatrix": "De la UAVmatrix",
+  "community": "Comunitate",
+  "categories": "Categorii",
+  "cat": {
+    "maps": "Hărți",
+    "planning": "Planificare",
+    "hardware": "Hardware",
+    "marine": "Marin",
+    "weather": "Meteo",
+    "video": "Video",
+    "tools": "Unelte",
+    "themes": "Teme",
+    "ai": "AI",
+    "other": "Altele"
+  },
+  "chip": {
+    "all": "Toate",
+    "packs": "Pachete",
+    "reviewed": "Verificate",
+    "updates": "Actualizări",
+    "fits": "Funcționează cu această dronă"
+  },
+  "official": "oficial",
+  "reviewed": "verificat",
+  "unverified": "Neverificat",
+  "unverifiedText": "Încărcat dintr-un dosar de pe acest computer, nu din registrul de plugin-uri. Rulează doar cu simulatoare, demo sau redare, decât dacă permiți pluginurile neverificate pe drone reale în Aplicație › Plugin-uri.",
+  "builtIn": "integrat",
+  "broken": "nu poate fi citit",
+  "flies": "Zboară drona",
+  "fliesNote": "Poate trimite comenzi de zbor. Fiecare trece prin poarta de comenzi și supervizorul lui {{appName}}, iar tu alegi pentru fiecare dronă ce are voie să facă.",
+  "blocked": "Blocat",
+  "blockedText": "Registrul a blocat acest plugin. Este oprit și nu mai poate fi pornit.",
+  "on": "Pornit",
+  "offShort": "Oprit",
+  "updateTo": "Actualizează la {{v}}",
+  "update": "Actualizează",
+  "updateArmed": "Actualizările așteaptă până când toate dronele sunt dezarmate.",
+  "install": {
+    "title": "Instalezi {{name}}?",
+    "updateTitle": "Actualizezi {{name}}?",
+    "button": "Instalează",
+    "able": "Va putea să",
+    "nothing": "Nimic în afară de afișarea propriului conținut.",
+    "cant": "Nu poate trimite comenzi de zbor și nici scrie parametri.",
+    "communityTitle": "Plugin din comunitate.",
+    "communityText": "A fost făcut de un alt utilizator, nu de UAVmatrix. UAVmatrix nu l-a testat complet și nu poate garanta că funcționează în siguranță cu drona ta. Testează-l mai întâi în simulator.",
+    "riskTick": "Înțeleg riscurile și folosesc acest plugin pe propria răspundere.",
+    "fliesText": "Acest plugin îți poate zbura dronele. Comenzile lui trec prin poarta de comenzi și supervizorul lui {{appName}}, și nimic nu zboară până nu îi permiți pentru o dronă. Îl poți opri în orice moment.",
+    "flyTick": "Înțeleg că acest plugin poate trimite comenzi de zbor dronelor pe care le permit.",
+    "offAnytime": "Îl poți opri oricând în Aplicație › Plugin-uri.",
+    "fullText": "Acest plugin rulează propriul program pe acest computer, cu toate drepturile contului tău de utilizator. Poate citi, modifica și trimite fișierele tale, folosi rețeaua și dispozitivele și rula cât timp pluginul este pornit. Instalează-l doar dacă ai încredere în autorul lui.",
+    "fullTick": "Înțeleg că acest program poate face orice poate face contul meu de utilizator."
+  },
+  "installing": "Se instalează…",
+  "turnOn": "Pornește",
+  "turnOff": "Oprește",
+  "turnedOn": "{{name}} este pornit.",
+  "turnedOff": "{{name}} este oprit.",
+  "remove": "Elimină",
+  "rollback": "Revino la {{v}}",
+  "source": "Sursa",
+  "permissions": "Permisiuni",
+  "permissionsDetails": "Detalii și permisiuni",
+  "newPerm": "nou",
+  "perm": {
+    "telemetry_read": {
+      "title": "Citește telemetria",
+      "what": "poziția, înălțimea, viteza, bateria și modul dronelor tale"
+    },
+    "gadget": {
+      "title": "Adaugă gadgeturi",
+      "what": "{{list}}"
+    },
+    "notify": {
+      "title": "Arată mesaje",
+      "what": "ferestre scurte cu numele său"
+    },
+    "storage": {
+      "title": "Păstrează propriile setări",
+      "what": "un mic depozit pe acest computer"
+    },
+    "net": {
+      "title": "Accesează internetul",
+      "what": "doar {{list}}"
+    },
+    "service": {
+      "title": "Rulează în fundal",
+      "what": "o pagină fără fereastră continuă să ruleze cât timp pluginul este pornit"
+    },
+    "params_propose": {
+      "title": "Propune modificări de parametri",
+      "what": "le verifici în Parametri; nimic nu se scrie până nu apeși Scrie"
+    },
+    "mission_propose": {
+      "title": "Propune misiuni",
+      "what": "le verifici în Plan; nimic nu se trimite până nu apeși Scrie"
+    },
+    "local_server": {
+      "title": "Ascultă pe acest computer",
+      "what": "doar pentru programe de pe acest computer (127.0.0.1), cu un token secret"
+    },
+    "vehicle_scripts": {
+      "title": "Pune scripturi Lua pe dronă",
+      "what": "doar când apeși Instalează cu toate dronele dezarmate; rulează pe controlerul de zbor"
+    },
+    "flight_command": {
+      "title": "Zboară drona",
+      "what": "moduri, decolare, deplasare la un punct, misiuni, întoarcere și aterizare, prin poarta de comenzi, doar pe dronele pe care le permiți"
+    },
+    "ui_replace": {
+      "title": "Înlocuiește vederile integrate",
+      "what": "poate arăta propria pagină în loc de {{list}}, doar după ce o pornești; o bară te duce mereu înapoi"
+    },
+    "device_port": {
+      "title": "Folosește un port de dispozitiv",
+      "what": "doar {{list}} pe care o alegi pe pagina lui; fără drone, fișiere sau internet"
+    },
+    "system_full": {
+      "title": "Acces complet la acest computer",
+      "what": "rulează propriul program cu drepturile contului tău de utilizator; {{appName}} nu poate limita ce face"
+    },
+    "map_layer": {
+      "title": "Desenează pe hărți",
+      "what": "propriile forme pe {{list}}, pe fiecare hartă"
+    },
+    "plan_check": {
+      "title": "Verifică planurile tale",
+      "what": "citește planul din Plan și adaugă constatări la verificarea spațiului aerian"
+    },
+    "preflight_item": {
+      "title": "Adaugă un element de pre-zbor",
+      "what": "un element automat în lista de verificare pre-zbor"
+    }
+  },
+  "info": {
+    "version": "Versiune",
+    "needs": "necesită {{req}}",
+    "kind": "Tip",
+    "licence": "Licență",
+    "worksWith": "Funcționează cu",
+    "any": "Orice dronă",
+    "id": "ID"
+  },
+  "kind": {
+    "ui": "Gadgeturi și pagini într-o zonă izolată",
+    "pack": "Doar date, nimic nu rulează",
+    "native": "Integrat în {{appName}}",
+    "driver": "Driver de dispozitiv: rulează izolat pe un singur port pe care îl alegi",
+    "program": "Program cu acces complet pe acest computer"
+  },
+  "veh": {
+    "copter": "Multicopter",
+    "plane": "Avion",
+    "vtol": "VTOL",
+    "heli": "Elicopter",
+    "rover": "Rover",
+    "boat": "Barcă",
+    "sub": "Submarin",
+    "tracker": "Antenă de urmărire",
+    "other": "Altele"
+  },
+  "fw": {
+    "ardupilot": "ArduPilot",
+    "px4": "PX4",
+    "inav": "INAV",
+    "betaflight": "Betaflight"
+  },
+  "listFetched": "Lista din {{time}}",
+  "listError": "Lista de plugin-uri nu a putut fi încărcată: {{error}}",
+  "refresh": "Verifică din nou registrul",
+  "noCommunity": "Încă nu există plugin-uri din comunitate. Oricine poate adăuga unul printr-o cerere de modificare către registrul de plugin-uri.",
+  "nothingFound": "Niciun plugin nu corespunde.",
+  "pickOne": "Alege un plugin ca să vezi ce face.",
+  "devHint": "Faci un plugin? Încarcă-l din dosarul lui ca să-l testezi cu un simulator.",
+  "loadFolder": "Încarcă din dosar…",
+  "safeStart": "Pornire sigură: {{appName}} a fost pornit cu --no-plugins, deci fiecare plugin este oprit.",
+  "allOff": "Toate pluginurile oprite",
+  "allOffHelp": "Oprește toate pluginurile deodată, inclusiv Agent MCP. Gadgeturile lor își păstrează locul.",
+  "allOffBanner": "Toate pluginurile sunt oprite (Aplicație › Plugin-uri).",
+  "allowUnverified": "Plugin-uri neverificate pe drone reale",
+  "allowUnverifiedHelp": "Oprit: pluginurile încărcate dintr-un dosar rulează doar cu simulatoare, demo sau redare.",
+  "noneInstalled": "Niciun plugin instalat.",
+  "openPage": "Deschide Plugin-urile",
+  "menu": "Meniul plugin-urilor",
+  "failed": "Plugin: {{error}}",
+  "gadget": {
+    "aria": "Gadget de plugin",
+    "from": "Din plugin-ul {{name}}",
+    "addHint": "Din plugin-ul {{name}}",
+    "menu": "Gadget de plugin",
+    "reload": "Reîncarcă",
+    "remove": "Elimină gadgetul",
+    "missing": "Acest plugin nu este instalat.",
+    "off": "Plugin oprit",
+    "safe": "Pornire sigură: pluginurile sunt oprite",
+    "left": "Acest plugin și-a părăsit pagina, deci a fost oprit.",
+    "unverified": "Plugin neverificat: doar cu simulatoare, demo sau redare.",
+    "blocked": "Acest plugin a fost blocat de registru."
+  },
+  "installedN": "Instalate · {{n}}",
+  "updatesN": "Actualizări · {{n}}",
+  "addsList": {
+    "title": "Ce adaugă",
+    "place": {
+      "settings": "Mai jos pe această pagină"
+    },
+    "show": "Arată",
+    "addToFly": "Adaugă la {{view}}",
+    "open": "Deschide",
+    "turnOnFirst": "Pornește-l ca să folosești aceste legături.",
+    "settingsOff": "Instalează-l și pornește-l ca să schimbi aceste setări.",
+    "kind": {
+      "settings": "Setări",
+      "gadget": "Gadget",
+      "chip": "Element din bara de sus",
+      "menu": "Element de meniu",
+      "view": "Vedere",
+      "map": "Strat de hartă",
+      "server": "Server local",
+      "action": "Acțiune",
+      "theme": "Temă de culori",
+      "hud": "Aspect HUD",
+      "checklist": "Listă de verificare pre-zbor",
+      "script": "Script Lua",
+      "other": "Altele",
+      "replace": "Înlocuiește o vedere",
+      "value": "Valoare",
+      "voice": "Voce înregistrată"
+    }
+  },
+  "simOnlyBadge": "Doar simulatoare",
+  "simOnlyText": "În această versiune alfa comandă doar simulatoare. Dronele reale rămân doar pentru citire: le poate vedea, dar nu le poate zbura.",
+  "content": {
+    "pluginTheme": "Tema pluginului",
+    "noPluginTheme": "Niciuna",
+    "place": {
+      "hud": "HUD, pentru tipul lui de vehicul"
+    },
+    "layers": "Straturile pluginului",
+    "layersOn": "{{on}} din {{count}} pornite",
+    "use": "Folosește",
+    "inUse": "În uz",
+    "useHud": "Folosește pe HUD",
+    "hudSet": "Aspectul HUD setat pentru {{vehicle}}",
+    "show": "Arată",
+    "hide": "Ascunde",
+    "added": "Adăugat",
+    "addToPreflight": "Adaugă la pre-zbor",
+    "checklistAdded": "{{name}} a fost adăugat la lista de verificare pre-zbor",
+    "install": "Instalează pe dronă",
+    "disarmFirst": "Dezarmează mai întâi toate dronele",
+    "scriptInstalled": "{{file}} instalat. Rulează după ce scripturile repornesc.",
+    "addFromPlugin": "Adaugă elemente dintr-un plugin…",
+    "noVehicle": "Conectează mai întâi o dronă",
+    "ardupilotOnly": "Scripturile Lua rulează doar pe ArduPilot",
+    "wrongVehicle": "Acest script nu este făcut pentru acest tip de vehicul",
+    "vehicleChanged": "A fost aleasă altă dronă; nu s-a instalat nimic",
+    "run": "Rulează",
+    "cssRefused": "{{name}}: foaia lui de stil pentru temă nu a fost folosită ({{error}})",
+    "playSample": "Redă un exemplu",
+    "sampleFailed": "Exemplul nu a putut fi redat. Verifică ieșirea audio sau rețeaua."
+  },
+  "commandPlace": {
+    "palette": "Ctrl+K",
+    "map": "Meniul clic-dreapta de pe hartă",
+    "vehicle": "Meniul vehiculului"
+  },
+  "commandNoFrame": "Nimic din {{plugin}} nu rulează ca să preia asta. Arată mai întâi gadgetul lui.",
+  "proposal": {
+    "title": "{{plugin}} sugerează",
+    "params_few": "{{count}} modificări de parametri",
+    "params_one": "{{count}} modificare de parametru",
+    "params_other": "{{count}} de modificări de parametri",
+    "mission_few": "O misiune cu {{count}} elemente",
+    "mission_one": "O misiune cu {{count}} element",
+    "mission_other": "O misiune cu {{count}} de elemente",
+    "paramsHint": "Verifică-le le pune în Parametri ca modificări nesalvate. Nimic nu se schimbă pe dronă până nu apeși Scrie.",
+    "missionHint": "Verifică înlocuiește planul din Plan cu acesta, nesalvat. Nimic nu se trimite până nu apeși Scrie.",
+    "review": "Verifică",
+    "dismiss": "Închide",
+    "more_few": "încă {{count}}",
+    "more_one": "încă {{count}}",
+    "more_other": "încă {{count}} de",
+    "otherVehicle": "Asta a fost făcut pentru o altă dronă.",
+    "busy": "Termină mai întâi calibrarea.",
+    "stagedHint": "Propus de {{plugin}}; trimis doar când apeși Scrie"
+  },
+  "installedBadge": "Instalat",
+  "suggest": "Sugerează un plugin",
+  "howToBuild": "Cum se face unul",
+  "resizeDetail": "Trage ca să redimensionezi. Dublu clic resetează.",
+  "replace": {
+    "shownBy": "Afișat de {{name}}",
+    "useBuiltIn": "Folosește vederea integrată",
+    "useInstead": "Folosește în locul lui {{view}}",
+    "isOn": "în uz",
+    "otherOn": "{{name}} este afișat acolo acum"
+  },
+  "safety": {
+    "title": "Siguranță",
+    "armedN": "{{n}} armate",
+    "flying": "{{name}} zboară",
+    "stop": "Oprește",
+    "allOffAsk": "Oprești toate pluginurile?",
+    "allOffYes": "Oprește-le pe toate",
+    "cancel": "Renunță"
+  },
+  "driver": {
+    "title": "Port de dispozitiv",
+    "portKind": {
+      "serial": "Citește un dispozitiv de pe un port serial al acestui computer.",
+      "udp": "Vorbește cu un dispozitiv prin UDP: un port local pe care să asculte, sau gazda:portul dispozitivului.",
+      "tcp": "Se conectează la un dispozitiv prin TCP, la gazda:portul."
+    },
+    "portName": {
+      "serial": "port serial",
+      "udp": "soclu UDP",
+      "tcp": "conexiune TCP"
+    },
+    "pickPort": "Alege un port…",
+    "refreshPorts": "Caută din nou porturile",
+    "baud": "Viteză (baud)",
+    "start": "Pornește",
+    "stop": "Oprește",
+    "state": {
+      "stopped": "Oprit",
+      "starting": "Se pornește…",
+      "running": "Rulează · {{rate}} valori/s",
+      "retrying": "Oprit cu o eroare · încearcă din nou în {{s}} s (încercarea {{n}} din 3)",
+      "failed": "Oprit după 3 încercări"
+    },
+    "held": {
+      "off": "Se așteaptă: pornește pluginul (pluginurile sunt oprite în pornirea sigură)",
+      "notDriver": "Se așteaptă: acest plugin nu are driver",
+      "notGranted": "Se așteaptă: acceptă mai întâi noile lui permisiuni",
+      "unverified": "În pauză: pluginurile neverificate rulează doar cu simulatoare, demo sau redare",
+      "noPort": "Alege mai întâi un port",
+      "portInUse": "În pauză: o legătură de dronă folosește acest port",
+      "desktop": "Driverele rulează doar pe computere desktop"
+    },
+    "lastError": "Ultima eroare: {{error}}",
+    "failedHelp": "Rămâne oprit. Verifică dispozitivul și portul, apoi apasă Pornește.",
+    "log": "Jurnalul driverului",
+    "sandbox": "Driverul rulează izolat în {{appName}}, cu CPU și memorie limitate. Primește doar acest port: fără drone, comenzi de zbor, fișiere sau internet.",
+    "desktopOnly": "Driverele rulează doar pe computere desktop.",
+    "valueLabel": "{{name}} ({{plugin}})",
+    "pickerGroup": "Valorile pluginului"
+  },
+  "fullAccess": "Acces complet la acest computer",
+  "fullAccessText": "Rulează propriul program cu drepturile contului tău de utilizator: poate citi și modifica fișierele tale, folosi rețeaua și dispozitivele și să facă orice poți face tu. {{appName}} nu o poate izola.",
+  "fullAccessNote": "Programul lui poate face orice poate face contul tău de utilizator. Comenzile lui de zbor trec tot prin poarta de comenzi a lui {{appName}}. Pluginurile cu acces complet din registru sunt open source și verificate de un întreținător.",
+  "unverifiedNativeText": "Încărcat dintr-un dosar de pe acest computer, nu din registrul de plugin-uri. Programul lui pornește doar când activezi Rulează pluginurile neverificate cu acces complet în Aplicație › Plugin-uri și niciodată cât timp este conectată o dronă reală.",
+  "allowUnverifiedNative": "Rulează pluginurile neverificate cu acces complet",
+  "allowUnverifiedNativeHelp": "Pentru dezvoltatorii de plugin-uri. Oprit: programele pluginurilor cu acces complet încărcate dintr-un dosar nu pornesc. Pornit: pornesc, dar niciodată cât timp este conectată o dronă reală.",
+  "native": {
+    "title": "Program",
+    "start": "Pornește",
+    "stop": "Oprește",
+    "state": {
+      "running": "Rulează",
+      "runningPid": "Rulează · procesul {{pid}}",
+      "stopped": "Oprit",
+      "stoppedWait": "Oprit · apasă Pornește ca să-l rulezi din nou",
+      "retrying": "S-a încheiat cu o eroare · pornește din nou în {{s}} s (încercarea {{n}} din 3)",
+      "failed": "Oprit după 3 încercări"
+    },
+    "held": {
+      "off": "Se așteaptă: pornește pluginul (pluginurile sunt oprite în pornirea sigură)",
+      "notGranted": "Se așteaptă: acceptă mai întâi permisiunile lui",
+      "noProgram": "Acest plugin nu are program pentru acest computer",
+      "unverified": "În pauză: pornește Rulează pluginurile neverificate cu acces complet în Aplicație › Plugin-uri",
+      "realVehicle": "În pauză: pluginurile neverificate cu acces complet nu rulează niciodată cât timp este conectată o dronă reală",
+      "tampered": "Nepornit: programul lui a fost modificat după instalare. Instalează din nou pluginul.",
+      "desktop": "Pluginurile cu acces complet rulează doar pe computere desktop"
+    },
+    "restarts": "Reporniri după o cădere: {{n}}",
+    "failedHelp": "Rămâne oprit. Verifică-i jurnalul, apoi apasă Pornește.",
+    "log": "Jurnalul programului",
+    "rules": "Comenzile lui de zbor trec doar prin poarta de comenzi, către dronele pe care le permiți. Pornirea sigură, Toate pluginurile oprite și oprirea pluginului îl opresc și tot ce a pornit.",
+    "safeStart": "Pornire sigură: programul lui nu pornește.",
+    "desktopOnly": "Pluginurile cu acces complet rulează doar pe computere desktop.",
+    "info": "Raportat de program"
+  },
+  "settings": {
+    "title": "Setări",
+    "secretSet": "Setat",
+    "secretSession": "Setat doar pentru această rulare",
+    "secretSessionHelp": "Niciun keychain al sistemului nu l-a păstrat: MavCraft îl uită când se închide.",
+    "secretChange": "Schimbă",
+    "secretRemove": "Elimină",
+    "secretSave": "Salvează",
+    "secretPlaceholder": "Lipește cheia"
+  },
+  "mcpMoved": "Agent MCP este acum un plugin: instalează-l din Plugin-uri › De la UAVmatrix. Limitele tale sunt păstrate; permite fiecare dronă pe pagina ei, la Acces la zbor."
+}

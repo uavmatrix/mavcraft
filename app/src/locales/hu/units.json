@@ -1,0 +1,27 @@
+{
+  "title": "Mértékegységek",
+  "preset": "Rendszer",
+  "presets": {
+    "metric": "Metrikus",
+    "imperial": "Angolszász",
+    "aviation": "Repülési"
+  },
+  "presetHelp": "Repülési: láb a magassághoz, csomó és láb/perc, méter a távolsághoz.",
+  "custom": "Egyedi",
+  "dist": "Távolság",
+  "alt": "Magasság",
+  "speed": "Sebesség",
+  "vspeed": "Emelkedési sebesség",
+  "temp": "Hőmérséklet",
+  "names": {
+    "m": "m",
+    "ft": "ft",
+    "m/s": "m/s",
+    "km/h": "km/h",
+    "mph": "mph",
+    "kn": "kn",
+    "ft/min": "ft/min",
+    "C": "°C",
+    "F": "°F"
+  }
+}

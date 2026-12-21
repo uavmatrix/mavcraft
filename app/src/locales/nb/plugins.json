@@ -1,0 +1,395 @@
+{
+  "title": "Utvidelser",
+  "search": "Søk i utvidelser",
+  "byUavmatrix": "Av UAVmatrix",
+  "community": "Fellesskap",
+  "categories": "Kategorier",
+  "cat": {
+    "maps": "Kart",
+    "planning": "Planlegging",
+    "hardware": "Maskinvare",
+    "marine": "Marine",
+    "weather": "Vær",
+    "video": "Video",
+    "tools": "Verktøy",
+    "themes": "Temaer",
+    "ai": "KI",
+    "other": "Annet"
+  },
+  "chip": {
+    "all": "Alle",
+    "packs": "Pakker",
+    "reviewed": "Gjennomgått",
+    "updates": "Oppdateringer",
+    "fits": "Fungerer med denne dronen"
+  },
+  "official": "offisiell",
+  "reviewed": "gjennomgått",
+  "unverified": "Ikke verifisert",
+  "unverifiedText": "Lastet fra en mappe på denne datamaskinen, ikke fra utvidelsesregisteret. Den kjører bare med simulatorer, demoen eller en avspilling, med mindre du tillater ikke-verifiserte utvidelser på ekte droner under App › Utvidelser.",
+  "builtIn": "innebygd",
+  "broken": "kan ikke leses",
+  "flies": "Flyr dronen",
+  "fliesNote": "Den kan sende flykommandoer. Hver av dem går gjennom {{appName}}s kommandoport og veileder, og du velger per drone hva den kan gjøre.",
+  "blocked": "Blokkert",
+  "blockedText": "Registeret har blokkert denne utvidelsen. Den er av og kan ikke slås på igjen.",
+  "on": "På",
+  "offShort": "Av",
+  "updateTo": "Oppdater til {{v}}",
+  "update": "Oppdater",
+  "updateArmed": "Oppdateringer venter til alle droner er avarmert.",
+  "install": {
+    "title": "Installere {{name}}?",
+    "updateTitle": "Oppdatere {{name}}?",
+    "button": "Installer",
+    "able": "Den vil kunne",
+    "nothing": "Ingenting utover å vise sitt eget innhold.",
+    "cant": "Den kan ikke sende flykommandoer eller skrive parametere.",
+    "communityTitle": "Fellesskapsutvidelse.",
+    "communityText": "Den er laget av en annen bruker, ikke av UAVmatrix. UAVmatrix har ikke testet den fullt ut og kan ikke love at den fungerer trygt med dronen din. Test den i simulatoren først.",
+    "riskTick": "Jeg forstår risikoen og bruker denne utvidelsen på eget ansvar.",
+    "fliesText": "Denne utvidelsen kan fly dronene dine. Kommandoene går gjennom {{appName}}s kommandoport og veileder, og ingenting flyr før du tillater det for en drone. Du kan stoppe den når som helst.",
+    "flyTick": "Jeg forstår at denne utvidelsen kan sende flykommandoer til dronene jeg tillater den.",
+    "offAnytime": "Du kan slå den av når som helst under App › Utvidelser.",
+    "fullText": "Denne utvidelsen kjører sitt eget program på denne datamaskinen med full rettighet for brukerkontoen din. Den kan lese, endre og sende filene dine, bruke nettverket og enheter, og fortsette å kjøre så lenge utvidelsen er på. Installer den bare hvis du stoler på forfatteren.",
+    "fullTick": "Jeg forstår at dette programmet kan gjøre alt brukerkontoen min kan."
+  },
+  "installing": "Installerer…",
+  "turnOn": "Slå på",
+  "turnOff": "Slå av",
+  "turnedOn": "{{name}} er på.",
+  "turnedOff": "{{name}} er av.",
+  "remove": "Fjern",
+  "rollback": "Gå tilbake til {{v}}",
+  "source": "Kilde",
+  "permissions": "Tillatelser",
+  "permissionsDetails": "Detaljer og tillatelser",
+  "newPerm": "ny",
+  "perm": {
+    "telemetry_read": {
+      "title": "Les telemetri",
+      "what": "posisjon, høyde, fart, batteri og modus for dronene dine"
+    },
+    "gadget": {
+      "title": "Legg til gadgets",
+      "what": "{{list}}"
+    },
+    "notify": {
+      "title": "Vis meldinger",
+      "what": "korte oppsprettingsvinduer med navnet sitt"
+    },
+    "storage": {
+      "title": "Behold egne innstillinger",
+      "what": "en liten lagring på denne datamaskinen"
+    },
+    "net": {
+      "title": "Nå internett",
+      "what": "bare {{list}}"
+    },
+    "service": {
+      "title": "Kjør i bakgrunnen",
+      "what": "en side uten vindu fortsetter å kjøre så lenge utvidelsen er på"
+    },
+    "params_propose": {
+      "title": "Foreslå parameterendringer",
+      "what": "du gjennomgår dem i Parametere; ingenting skrives før du trykker Skriv"
+    },
+    "mission_propose": {
+      "title": "Foreslå oppdrag",
+      "what": "du gjennomgår dem i Plan; ingenting sendes før du trykker Skriv"
+    },
+    "local_server": {
+      "title": "Lytt på denne datamaskinen",
+      "what": "bare for programmer på denne datamaskinen (127.0.0.1), med en hemmelig token"
+    },
+    "vehicle_scripts": {
+      "title": "Legg Lua-skript på dronen",
+      "what": "bare når du trykker Installer mens alle droner er avarmert; de kjører på flykontrolleren"
+    },
+    "flight_command": {
+      "title": "Fly dronen",
+      "what": "moduser, ta av, dra til, oppdrag, retur og landing, gjennom kommandoporten, bare på droner du tillater"
+    },
+    "ui_replace": {
+      "title": "Erstatt innebygde visninger",
+      "what": "kan vise sin egen side i stedet for {{list}}, bare etter at du har slått den på; en linje tar deg alltid tilbake"
+    },
+    "device_port": {
+      "title": "Bruk en enhetsport",
+      "what": "bare {{list}} du velger på siden; ingen droner, filer eller internett"
+    },
+    "system_full": {
+      "title": "Full tilgang til denne datamaskinen",
+      "what": "kjører sitt eget program med rettighetene til brukerkontoen din; {{appName}} kan ikke begrense hva det gjør"
+    },
+    "map_layer": {
+      "title": "Tegn på kartene",
+      "what": "egne former på {{list}}, på alle kart"
+    },
+    "plan_check": {
+      "title": "Sjekk planene dine",
+      "what": "leser planen i Plan og legger til funn i sjekken av luftrom"
+    },
+    "preflight_item": {
+      "title": "Legg til et forflyvningspunkt",
+      "what": "ett automatisk punkt i forflyvningssjekklisten"
+    }
+  },
+  "info": {
+    "version": "Versjon",
+    "needs": "krever {{req}}",
+    "kind": "Type",
+    "licence": "Lisens",
+    "worksWith": "Fungerer med",
+    "any": "Alle droner",
+    "id": "ID"
+  },
+  "kind": {
+    "ui": "Gadgets og sider i en sandkasse",
+    "pack": "Bare data, ingenting kjører",
+    "native": "Innebygd i {{appName}}",
+    "driver": "Enhetsdriver: kjører sandkassert på én port du velger",
+    "program": "Program med full tilgang på denne datamaskinen"
+  },
+  "veh": {
+    "copter": "Multikopter",
+    "plane": "Fly",
+    "vtol": "VTOL",
+    "heli": "Helikopter",
+    "rover": "Rover",
+    "boat": "Båt",
+    "sub": "Ubåt",
+    "tracker": "Antennetracker",
+    "other": "Annet"
+  },
+  "fw": {
+    "ardupilot": "ArduPilot",
+    "px4": "PX4",
+    "inav": "INAV",
+    "betaflight": "Betaflight"
+  },
+  "listFetched": "Liste fra {{time}}",
+  "listError": "Utvidelseslisten ble ikke lastet: {{error}}",
+  "refresh": "Sjekk registeret på nytt",
+  "noCommunity": "Ingen fellesskapsutvidelser ennå. Alle kan legge til en med en pull request til utvidelsesregisteret.",
+  "nothingFound": "Ingen utvidelser samsvarer.",
+  "pickOne": "Velg en utvidelse for å se hva den gjør.",
+  "devHint": "Lager du en utvidelse? Last den inn fra mappen for å prøve den med en simulator.",
+  "loadFolder": "Last inn fra mappe…",
+  "safeStart": "Sikker start: {{appName}} ble startet med --no-plugins, så alle utvidelser er av.",
+  "allOff": "Alle utvidelser av",
+  "allOffHelp": "Stopper alle utvidelser samtidig, inkludert Agent MCP. Gadgetene deres beholder plassen sin.",
+  "allOffBanner": "Alle utvidelser er av (App › Utvidelser).",
+  "allowUnverified": "Ikke-verifiserte utvidelser på ekte droner",
+  "allowUnverifiedHelp": "Av: utvidelser lastet fra en mappe kjører bare med simulatorer, demoen eller en avspilling.",
+  "noneInstalled": "Ingen utvidelser installert.",
+  "openPage": "Åpne Utvidelser",
+  "menu": "Utvidelsesmeny",
+  "failed": "Utvidelse: {{error}}",
+  "gadget": {
+    "aria": "Utvidelsesgadget",
+    "from": "Fra utvidelsen {{name}}",
+    "addHint": "Fra utvidelsen {{name}}",
+    "menu": "Utvidelsesgadget",
+    "reload": "Last inn på nytt",
+    "remove": "Fjern gadget",
+    "missing": "Denne utvidelsen er ikke installert.",
+    "off": "Utvidelse av",
+    "safe": "Sikker start: utvidelser er av",
+    "left": "Denne utvidelsen forlot siden sin, så den ble stoppet.",
+    "unverified": "Ikke-verifisert utvidelse: bare med simulatorer, demoen eller en avspilling.",
+    "blocked": "Denne utvidelsen ble blokkert av registeret."
+  },
+  "installedN": "Installert · {{n}}",
+  "updatesN": "Oppdateringer · {{n}}",
+  "addsList": {
+    "title": "Hva den legger til",
+    "place": {
+      "settings": "Lenger ned på denne siden"
+    },
+    "show": "Vis",
+    "addToFly": "Legg til i {{view}}",
+    "open": "Åpne",
+    "turnOnFirst": "Slå den på for å bruke disse lenkene.",
+    "settingsOff": "Installer den og slå den på for å endre disse innstillingene.",
+    "kind": {
+      "settings": "Innstillinger",
+      "gadget": "Gadget",
+      "chip": "Topplinjebrikke",
+      "menu": "Menypunkt",
+      "view": "Visning",
+      "map": "Kartlag",
+      "server": "Lokal server",
+      "action": "Handling",
+      "theme": "Fargetema",
+      "hud": "HUD-oppsett",
+      "checklist": "Forflyvningssjekkliste",
+      "script": "Lua-skript",
+      "other": "Annet",
+      "replace": "Erstatter en visning",
+      "value": "Verdi",
+      "voice": "Innspilt stemme"
+    }
+  },
+  "simOnlyBadge": "Kun simulatorer",
+  "simOnlyText": "I denne alfaen styrer den bare simulatorer. Ekte droner forblir skrivebeskyttet: den kan se dem, men ikke fly dem.",
+  "content": {
+    "pluginTheme": "Utvidelsestema",
+    "noPluginTheme": "Ingen",
+    "place": {
+      "hud": "HUD, for dens fartøytype"
+    },
+    "layers": "Utvidelseslag",
+    "layersOn": "{{on}} av {{count}} på",
+    "use": "Bruk",
+    "inUse": "I bruk",
+    "useHud": "Bruk på HUD",
+    "hudSet": "HUD-oppsett satt for {{vehicle}}",
+    "show": "Vis",
+    "hide": "Skjul",
+    "added": "Lagt til",
+    "addToPreflight": "Legg til i forflyvning",
+    "checklistAdded": "{{name}} lagt til i forflyvningssjekklisten",
+    "install": "Installer på drone",
+    "disarmFirst": "Avarmer alle droner først",
+    "scriptInstalled": "{{file}} installert. Den kjører når skriptingen starter på nytt.",
+    "addFromPlugin": "Legg til punkter fra en utvidelse…",
+    "noVehicle": "Koble til en drone først",
+    "ardupilotOnly": "Lua-skript kjører bare på ArduPilot",
+    "wrongVehicle": "Dette skriptet er ikke laget for denne fartøytypen",
+    "vehicleChanged": "En annen drone ble valgt; ingenting ble installert",
+    "run": "Kjør",
+    "cssRefused": "{{name}}: stilarket for temaet ble ikke brukt ({{error}})",
+    "playSample": "Spill prøve",
+    "sampleFailed": "Kunne ikke spille prøven. Sjekk lydutgangen eller nettverket."
+  },
+  "commandPlace": {
+    "palette": "Ctrl+K",
+    "map": "Kart høyreklikkmeny",
+    "vehicle": "Fartøymeny"
+  },
+  "commandNoFrame": "Ingenting av {{plugin}} kjører for å ta dette. Vis gadgeten først.",
+  "proposal": {
+    "title": "{{plugin}} foreslår",
+    "params_one": "{{count}} parameterendring",
+    "params_other": "{{count}} parameterendringer",
+    "mission_one": "Et oppdrag med {{count}} punkt",
+    "mission_other": "Et oppdrag med {{count}} punkter",
+    "paramsHint": "Gjennomgå legger dem i Parametere som ulagrede endringer. Ingenting endres på dronen før du trykker Skriv.",
+    "missionHint": "Gjennomgå erstatter planen i Plan med denne, ulagret. Ingenting sendes før du trykker Skriv.",
+    "review": "Gjennomgå",
+    "dismiss": "Avvis",
+    "more_one": "{{count}} til",
+    "more_other": "{{count}} til",
+    "otherVehicle": "Denne var laget for en annen drone.",
+    "busy": "Fullfør kalibreringen først.",
+    "stagedHint": "Foreslått av {{plugin}}; sendes bare når du trykker Skriv"
+  },
+  "installedBadge": "Installert",
+  "suggest": "Foreslå en utvidelse",
+  "howToBuild": "Slik lager du en",
+  "resizeDetail": "Dra for å endre størrelse. Dobbeltklikk tilbakestiller.",
+  "replace": {
+    "shownBy": "Vist av {{name}}",
+    "useBuiltIn": "Bruk innebygd visning",
+    "useInstead": "Bruk i stedet for {{view}}",
+    "isOn": "i bruk",
+    "otherOn": "{{name}} vises der nå"
+  },
+  "safety": {
+    "title": "Sikkerhet",
+    "armedN": "{{n}} armert",
+    "flying": "{{name}} flyr",
+    "stop": "Stopp",
+    "allOffAsk": "Slå av alle utvidelser?",
+    "allOffYes": "Slå av alle",
+    "cancel": "Avbryt"
+  },
+  "driver": {
+    "title": "Enhetsport",
+    "portKind": {
+      "serial": "Leser en enhet på en serieport på denne datamaskinen.",
+      "udp": "Snakker med en enhet over UDP: en lokal port å lytte på, eller enhetens vert:port.",
+      "tcp": "Kobler til en enhet over TCP på vert:port."
+    },
+    "portName": {
+      "serial": "serieport",
+      "udp": "UDP-socket",
+      "tcp": "TCP-forbindelse"
+    },
+    "pickPort": "Velg en port…",
+    "refreshPorts": "Se etter porter igjen",
+    "baud": "Hastighet (baud)",
+    "start": "Start",
+    "stop": "Stopp",
+    "state": {
+      "stopped": "Stoppet",
+      "starting": "Starter…",
+      "running": "Kjører · {{rate}} verdier/s",
+      "retrying": "Stoppet med en feil · prøver igjen om {{s}} s (forsøk {{n}} av 3)",
+      "failed": "Stoppet etter 3 forsøk"
+    },
+    "held": {
+      "off": "Venter: slå på utvidelsen (utvidelser er av i sikker start)",
+      "notDriver": "Venter: denne utvidelsen har ingen driver",
+      "notGranted": "Venter: godta de nye tillatelsene først",
+      "unverified": "Pauset: ikke-verifiserte utvidelser kjører bare med simulatorer, demoen eller en avspilling",
+      "noPort": "Velg en port først",
+      "portInUse": "Pauset: en droneforbindelse bruker denne porten",
+      "desktop": "Drivere kjører bare på stasjonære datamaskiner"
+    },
+    "lastError": "Siste feil: {{error}}",
+    "failedHelp": "Den forblir stoppet. Sjekk enheten og porten, og trykk deretter Start.",
+    "log": "Driverlogg",
+    "sandbox": "Driveren kjører i en sandkasse i {{appName}} med begrenset CPU og minne. Den får bare denne porten: ingen droner, flykommandoer, filer eller internett.",
+    "desktopOnly": "Drivere kjører bare på stasjonære datamaskiner.",
+    "valueLabel": "{{name}} ({{plugin}})",
+    "pickerGroup": "Utvidelsesverdier"
+  },
+  "fullAccess": "Full tilgang til denne datamaskinen",
+  "fullAccessText": "Den kjører sitt eget program med rettighetene til brukerkontoen din: den kan lese og endre filene dine, bruke nettverket og enheter, og gjøre alt du kan. {{appName}} kan ikke sette den i en sandkasse.",
+  "fullAccessNote": "Programmet kan gjøre alt brukerkontoen din kan. Flykommandoene går fortsatt gjennom {{appName}}s kommandoport. Utvidelser med full tilgang i registeret er åpen kildekode og gjennomgått av en vedlikeholder.",
+  "unverifiedNativeText": "Lastet fra en mappe på denne datamaskinen, ikke fra utvidelsesregisteret. Programmet starter bare når du slår på Kjør ikke-verifiserte utvidelser med full tilgang under App › Utvidelser, og aldri mens en ekte drone er tilkoblet.",
+  "allowUnverifiedNative": "Kjør ikke-verifiserte utvidelser med full tilgang",
+  "allowUnverifiedNativeHelp": "For utviklere av utvidelser. Av: programmene til utvidelser med full tilgang som er lastet fra en mappe, starter ikke. På: de starter, men aldri mens en ekte drone er tilkoblet.",
+  "native": {
+    "title": "Program",
+    "start": "Start",
+    "stop": "Stopp",
+    "state": {
+      "running": "Kjører",
+      "runningPid": "Kjører · prosess {{pid}}",
+      "stopped": "Stoppet",
+      "stoppedWait": "Stoppet · trykk Start for å kjøre det igjen",
+      "retrying": "Avsluttet med en feil · starter igjen om {{s}} s (forsøk {{n}} av 3)",
+      "failed": "Stoppet etter 3 forsøk"
+    },
+    "held": {
+      "off": "Venter: slå på utvidelsen (utvidelser er av i sikker start)",
+      "notGranted": "Venter: godta tillatelsene dine først",
+      "noProgram": "Denne utvidelsen har ikke et program for denne datamaskinen",
+      "unverified": "Pauset: slå på Kjør ikke-verifiserte utvidelser med full tilgang under App › Utvidelser",
+      "realVehicle": "Pauset: ikke-verifiserte utvidelser med full tilgang kjører aldri mens en ekte drone er tilkoblet",
+      "tampered": "Ikke startet: programmet ble endret etter at det ble installert. Installer utvidelsen på nytt.",
+      "desktop": "Utvidelser med full tilgang kjører bare på stasjonære datamaskiner"
+    },
+    "restarts": "Omstarter etter krasj: {{n}}",
+    "failedHelp": "Den forblir stoppet. Sjekk loggen, og trykk deretter Start.",
+    "log": "Programlogg",
+    "rules": "Flykommandoene går bare gjennom kommandoporten, til droner du tillater. Sikker start, Alle utvidelser av og å slå av utvidelsen stopper den og alt den startet.",
+    "safeStart": "Sikker start: programmet starter ikke.",
+    "desktopOnly": "Utvidelser med full tilgang kjører bare på stasjonære datamaskiner.",
+    "info": "Rapportert av programmet"
+  },
+  "settings": {
+    "title": "Innstillinger",
+    "secretSet": "Satt",
+    "secretSession": "Satt for denne kjøringen bare",
+    "secretSessionHelp": "Ingen systemnøkkelring tok den: MavCraft glemmer den når den lukkes.",
+    "secretChange": "Endre",
+    "secretRemove": "Fjern",
+    "secretSave": "Lagre",
+    "secretPlaceholder": "Lim inn nøkkelen"
+  },
+  "mcpMoved": "Agent MCP er nå en utvidelse: installer den fra Utvidelser › Av UAVmatrix. Grensene dine beholdes; tillat hver drone på siden under Flytilgang."
+}

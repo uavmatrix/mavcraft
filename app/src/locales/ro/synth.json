@@ -1,0 +1,39 @@
+{
+  "title": "Vedere sintetică",
+  "help": "Harta pe care o folosești, drapată peste teren și văzută din vehicul. Terenul și clădirile vin din setările vederii 3D de mai sus, mereu la înălțimea reală. Plăcile Google 3D nu sunt folosite aici (fiecare încărcare este o sesiune facturată).",
+  "behindHud": "Teren în spatele HUD-ului",
+  "behindHudHelp": "Acolo unde HUD-ul nu are video dedesubt, arată terenul din față în loc de cer și sol simplu. Se aliniază cu orizontul HUD-ului și cu scara de tangaj.",
+  "camera": "Cameră de teren",
+  "cameraHelp": "O vedere de cameră a terenului, arătată ca un flux video: în panoul principal, ca o plăcuță sau în fereastra proprie. Câmpul vizual și înclinarea de mai jos i se aplică.",
+  "show": "Arată vederea terenului",
+  "shown": "Se arată",
+  "name": "Vederea terenului (sintetică)",
+  "kind": "sintetică",
+  "tag": "Sintetică",
+  "waiting": "Se așteaptă poziția vehiculului…",
+  "settings": "Setările vederii sintetice…",
+  "fov": "Câmp vizual",
+  "fovHelp": "Potrivește HUD păstrează terenul pe scara de tangaj a HUD-ului. Personalizat: câmpul vizual orizontal al camerei tale.",
+  "matchHud": "Potrivește HUD",
+  "custom": "Personalizat",
+  "tiltFrom": "Înclinarea camerei",
+  "tiltSource": {
+    "fixed": "Fixă",
+    "servo": "Ieșire servo",
+    "gimbal": "Gimbal"
+  },
+  "tiltHelp": {
+    "fixed": "Înclinată față de bot cu un unghi setat (negativ privește în jos), ca o cameră FPV fixă.",
+    "servo": "Înclinarea citită de la o ieșire servo care acționează înclinarea camerei, prin două puncte de calibrare.",
+    "gimbal": "Urmează tangajul și giul raportate de gimbal, menținute orizontal ca o cameră stabilizată."
+  },
+  "tilt": "Înclinare",
+  "servo": "Ieșire servo",
+  "servoNow": "acum {{pwm}} µs → {{tilt}}°",
+  "servoNone": "fără semnal",
+  "low": "Capăt jos: PWM și înclinare",
+  "high": "Capăt sus: PWM și înclinare",
+  "servoFallback": "Fără semnal pe acea ieșire, camera privește drept înainte.",
+  "mission": "Traseul misiunii",
+  "traffic": "Alte vehicule și trafic"
+}

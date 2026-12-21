@@ -1,0 +1,133 @@
+{
+  "written": "{{n}} paraméter írva",
+  "vtol": {
+    "ask": "Felszáll-e és száll-e le függőlegesen ez a repülőgép emelőmotorokkal (QuadPlane, billenőrotoros vagy farokülő)?",
+    "yes": "Igen, függőlegesen száll fel",
+    "yesConfirm": "Kattintson újra a VTOL bekapcsolásához (Q_ENABLE = 1)",
+    "no": "Nem? Nincs változtatnivaló: nyomja a Tovább gombot.",
+    "after": "Az Igen a Q_ENABLE értékét 1-re állítja. A VTOL-beállítások (váz, emelőmotorok, ciklusfrekvencia) a repülésvezérlő újraindítása után jelennek meg; a varázsló ezután hozzáadja a QuadPlane-lépéseket.",
+    "enabled": "VTOL bekapcsolva. Indítsa újra a repülésvezérlőt az emelőmotorok beállításához.",
+    "on": "A VTOL be van kapcsolva (Q_ENABLE = 1). Állítsa be az emelőmotor-vázat a Váz oldalon.",
+    "toFrame": "Váz megnyitása",
+    "noParam": "Ezt a repülőgép-firmware-t QuadPlane-támogatás nélkül építették.",
+    "off": "Nem VTOL? Kapcsolja ki a VTOL-t",
+    "offConfirm": "Kattintson újra a VTOL kikapcsolásához (Q_ENABLE = 0)",
+    "disabled": "VTOL kikapcsolva. Indítsa újra a repülésvezérlőt, hogy sima repülőgépként repüljön.",
+    "offAfter": "A VTOL kikapcsolása a Q_ENABLE értékét 0-ra állítja. Újraindítás után az emelőmotor-beállítások és a QuadPlane-oldalak eltűnnek, és a repülőgép hagyományos merevszárnyúként repül."
+  },
+  "frame": {
+    "vtolOn": "A VTOL be van kapcsolva ehhez a repülőgéphez (Q_ENABLE = 1). Az alábbi vázosztály és váztípus kizárólag a VTOL-emelőmotorokra vonatkozik, nem magára a repülőgépre.",
+    "vtolOffHint": "Emelőmotorok nélküli sima merevszárnyúhoz a VTOL kikapcsolása szükséges.",
+    "fixedWing": "A merevszárnyú repülőgépnek nincs választható motorváza. A kormányfelületeket és a tolómotort a Szervókimenetek alatt állítsa be.",
+    "toServos": "Szervókimenetek megnyitása",
+    "toVtol": "Vannak emelőmotorjai? Nyissa meg a VTOL-t",
+    "liftClass": "Emelőmotor vázosztálya",
+    "liftType": "Emelőmotor vázának típusa"
+  },
+  "loop": {
+    "lead": "Milyen gyakran fusson le a repülésvezérlő szabályozási ciklusa. Az ArduPlane 100 Hz alatt nem fegyveriz QuadPlane-t, és a VTOL bekapcsolásakor maga 300 Hz-re állítja.",
+    "param": "Fő ciklusfrekvencia",
+    "tooLow": "{{rate}} Hz 100 Hz alatt van: a jármű nem fegyverezhető (\"quadplane needs SCHED_LOOP_RATE >= 100\").",
+    "set": "{{rate}} Hz beállítása",
+    "sizes": "A legtöbb QuadPlane-nek nincs szüksége 300 Hz-nél többre. A nagyon kicsik (1 kg alatt) profitálhatnak a 400 Hz-ből; a nehezebbeknél csak nagyobb naplók lesznek. Változtatás után indítsa újra."
+  },
+  "hover": {
+    "lead": "Egy be nem hangolt QuadPlane első felszállása élete legkockázatosabb pillanata. Ezek az értékek szelídebbé teszik az első lebegést.",
+    "mixMan": "Kézi gázkeverés",
+    "mixManHelp": "Q_A_THR_MIX_MAN. Az első repülésekhez 0,1.",
+    "thstHover": "Lebegési gáz",
+    "thstHoverHelp": "Q_M_THST_HOVER. 0,25, vagy a várt lebegési gáznál alacsonyabb; az alacsony biztonságos. Később repülés közben tanulja meg.",
+    "use": "Első repülési értékek használata ({{values}})",
+    "alreadySet": "Az első repülési értékek be vannak állítva",
+    "before": "Repülés előtt",
+    "prep": {
+      "1": "Ellenőrizze a motorok sorrendjét és forgásirányát a Motorteszt oldalon, és hogy a helyes váz van beállítva.",
+      "2": "Ellenőrizze, hogy a motorok tisztán pörögnek a Q_M_SPIN_ARM értéknél, és kis tolóerőt adnak a Q_M_SPIN_MIN értéknél.",
+      "3": "Kalibrálja a rádiót, állítson be egy fegyverezés/lefegyverzés kapcsolót, és tesztelje.",
+      "4": "Válasszon nyugodt napot. Tartsa biztonságos távolságra a nézőket és saját magát."
+    },
+    "flight": "Első lebegés, QSTABILIZE módban",
+    "steps": {
+      "1": "Váltson QSTABILIZE módra. Ne szálljon fel QHOVER módban, amíg a magasságtartást nem próbálta ki repülés közben.",
+      "2": "Fegyverezzen, majd azonnal lefegyverezzen, hogy ellenőrizze, működik-e a lefegyverzés.",
+      "3": "Fegyverezzen újra, és lassan emelje a gázt, figyelve a rezgést.",
+      "4": "Amint felemelkedik, azonnal tegye vissza óvatosan, és lefegyverezzen.",
+      "5": "Ha stabilnak tűnt, szálljon fel újra, és lebegjen körülbelül 1 m magasan.",
+      "6": "Adjon kis (kb. 5°-os) dőlés- és billentésbemenetet.",
+      "7": "Ha rezeg, azonnal szálljon le. Csökkentse a sebességerősítéseket (Q_A_RAT_*), mielőtt újra próbálkozna."
+    },
+    "source": "Az ArduPilot QuadPlane-hangolási folyamatából (ardupilot.org, Plane › QuadPlane VTOL tuning)."
+  },
+  "qwik": {
+    "lead": "A Quicktune repülés közben emeli a VTOL-sebességerősítéseket, amíg rezgést nem lát, majd visszaveszi őket. Csak QHOVER, QLOITER és GUIDED módban fut.",
+    "enable": "Quicktune bekapcsolása",
+    "axes": "Hangolandó tengelyek",
+    "axis": {
+      "roll": "Dőlés",
+      "pitch": "Billenés",
+      "yaw": "Forgás"
+    },
+    "switch": "Quicktune kapcsoló:",
+    "threePos": "(3 állás: alul leáll és visszaáll, középen hangol, felül ment)",
+    "twoPos": "(2 állás: felül hangol, alul leáll és visszaáll; csak az automatikus mentési idő ment)",
+    "switchKind": "Kapcsoló típusa (QWIK_OPTIONS):",
+    "kind3": "3 állású",
+    "kind2": "2 állású",
+    "noAutoSave": "A 2 állású kapcsoló nem tudja menteni a hangolást: állítson be alább automatikus mentést, különben az értékek visszaállnak, amikor alulra kapcsol vagy leszáll.",
+    "noSwitch": "Még nincs RC-kapcsoló, amely elindítaná a Quicktune-t (RCx_OPTION 181). Válasszon egy szabad 3 állású kapcsoló csatornát (a 2 állású is működik, ha beállítja a kapcsoló típusát és egy automatikus mentési időt):",
+    "pick": "Csatorna…",
+    "channel": "RC{{n}} (most: {{now}})",
+    "useChannel": "Használat a Quicktune-hoz",
+    "autoSave": "Automatikus mentés ennyi után",
+    "autoSaveHelp": "A hangolást ennyi másodperccel a befejezése után menti. 0 = mentés a kapcsoló felső állásával.",
+    "flight": "Hangoló repülés",
+    "steps": {
+      "1": "Válasszon nyugodt napot és nyílt területet, jó GPS-jellel. Figyelje az üzeneteket: a hangolás ott jelez.",
+      "2": "Állítsa a Quicktune kapcsolót alulra, majd fegyverezzen és szálljon fel QLOITER módban. Emelkedjen körülbelül 3 m-re.",
+      "3": "Kapcsolja a kapcsolót a hangolás állásába. A botok mozgatása szünetelteti a hangolást; néhány másodperccel a botok középre állítása után folytatódik.",
+      "4": "Ha erősen rezeg, kapcsolja alulra a leállításhoz, és térjen vissza a régi erősítésekhez. A QWIK_ANGLE_MAX-nál nagyobb dőlésnél magától is leáll.",
+      "5": "Amikor jelzi, hogy kész, kapcsolja felülre a mentéshez (vagy várja meg az automatikus mentést).",
+      "6": "Szálljon le és lefegyverezzen."
+    },
+    "source": "Az ArduPilot VTOL Quicktune oldalából (ardupilot.org, Plane › Quicktune)."
+  },
+  "rtl": {
+    "lead": "Visszatéréskor (RTL) a repülőgép az otthon fölötti ezen a magasságon emelkedik vagy süllyed, és visszarepül. Állítsa a terepen lévő fák, árbocok és dombok fölé.",
+    "alt": "Visszatérési magasság",
+    "altHelp": "Az otthon fölött. A -1 megtartja a jelenlegi magasságot. A gyülekezőpontok a saját magasságukat használják.",
+    "vtol": "QuadPlane-visszatérés",
+    "qMode": "VTOL-leszállás visszatéréskor",
+    "qModeHelp": "Q_RTL_MODE",
+    "qModes": {
+      "0": "Ki: körözés az otthon fölött repülőgépként",
+      "1": "Váltás QRTL-re az otthon közelében",
+      "2": "VTOL-megközelítés",
+      "3": "Mindig QRTL az RTL helyett"
+    },
+    "qAlt": "QRTL-magasság",
+    "qAltHelp": "Az a magasság, amelyre a QRTL először tart (Q_RTL_ALT)."
+  },
+  "servos": {
+    "lead": "Mielőtt először áramot adna a szervókra: ellenőrizze, hogy egyetlen motor sincs két kimeneten, és korlátozza a kormányfelületeket, hogy egy rossz trim vagy irány ne hajthasson egy szervót a végütközőbe. A trimeket és az irányokat utána állítsa be.",
+    "duplicate": "{{fn}} több kimeneten is van: {{outs}}. Minden motornak saját kimenet kell.",
+    "travelLead": "Kormányfelület-kitérés ({{n}} kimenet):",
+    "safe": "Korlátozás {{min}}–{{max}} µs-ra, trim {{trim}}",
+    "safeDone": "1400–1600 µs-ra korlátozva",
+    "default": "Teljes kitérés {{min}}–{{max}} µs, trim {{trim}}",
+    "defaultDone": "Teljes kitérésen 1100–1900 µs",
+    "confirm": "Kattintson újra {{n}} érték írásához",
+    "vtolTitle": "VTOL-kimenetek",
+    "bothOn": "A farokülő (Q_TAILSIT_ENABLE) és a billenőrotorok (Q_TILT_ENABLE) is be vannak kapcsolva. Az ArduPlane indításkor ezzel leáll: \"set TAILSIT_ENABLE 0 or TILT_ENABLE 0\". Tartsa meg az egyiket:",
+    "keepTilt": "Billenőrotoros",
+    "keepTailsitter": "Farokülő",
+    "singleDual": "Egy/kettős váz (Q_FRAME_CLASS 10) lehet farokülő vagy kétrotoros billenőrotoros (Q_TILT_TYPE 3). Melyik?",
+    "tailsitter": "Farokülő",
+    "bicopter": "Kétrotoros billenőrotoros",
+    "bicopterReadAgain": "A billenőrotorok be vannak kapcsolva, de a Q_TILT_TYPE még nincs beolvasva. Válassza újra a Kétrotoros lehetőséget, hogy újraindítás előtt 3-ra állítsa, különben a farokülő is indításkor bekapcsol.",
+    "tiltOff": "{{outs}} billentőszervót hajt, de a billenőrotorok ki vannak kapcsolva (Q_TILT_ENABLE 0).",
+    "tiltOn": "Billenőrotorok bekapcsolása",
+    "mask": "Billenő motorok (Q_TILT_MASK):",
+    "maskEmpty": "A billenőrotorok be vannak kapcsolva, de egyetlen motor sincs billenőként megjelölve (Q_TILT_MASK 0). Jelölje be a billenő motorokat:",
+    "motor": "{{n}}. motor"
+  }
+}

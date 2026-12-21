@@ -1,0 +1,23 @@
+{
+  "title": "Meldingssignering",
+  "help": "MAVLink 2-signering: bare bakkestasjoner med samme nøkkel kan styre fartøyet. Sett nøkkelen på fartøyet først, og slå deretter på signering her.",
+  "passphrase": "Passfrase",
+  "passphrasePlaceholder": "Skriv en passfrase",
+  "fromPassphrase": "Lag nøkkel",
+  "random": "Tilfeldig nøkkel",
+  "key": "Nøkkel",
+  "show": "Vis",
+  "hide": "Skjul",
+  "keyHelp": "64 heksadesimale siffer. Den samme passfrasen gir samme nøkkel som i Mission Planner. Lagres bare på denne datamaskinen.",
+  "sendKey": "Send nøkkel til fartøy",
+  "removeKey": "Fjern nøkkel fra fartøy",
+  "sent": "Nøkkel sendt. Slå på signering og koble til på nytt.",
+  "removed": "Nøkkelen er fjernet fra fartøyet.",
+  "sign": "Signer lenkene mine",
+  "allowUnsigned": "Godta usignerte meldinger",
+  "allowUnsignedHelp": "La dette stå på mens noen fartøy eller radioer ikke har nøkkel.",
+  "applies": "Gjelder lenker som åpnes fra nå av.",
+  "reconnect": "Koble til på nytt nå",
+  "noVehicle": "Koble til fartøyet for å sende det nøkkelen.",
+  "badKey": "Ikke en gyldig nøkkel ennå."
+}

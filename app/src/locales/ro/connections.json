@@ -1,0 +1,22 @@
+{
+  "ok": "{{count}} OK",
+  "waiting": "{{count}} în așteptare",
+  "lost": "{{count}} pierdute",
+  "armed": "{{count}} armate",
+  "disconnectAll": "Deconectează tot",
+  "filter": "Filtrează vehiculele",
+  "noMatch": "Niciun vehicul nu se potrivește",
+  "cameras": "Camere",
+  "more": "Mai mult",
+  "copyId": "Copiază ID-ul Connect",
+  "link": "Legătură",
+  "route": "Rută",
+  "sysid": "Sistemul {{sysid}}",
+  "loss": "{{pct}}% pierdere",
+  "rename": "Redenumește",
+  "renameHint": "Fă dublu clic pentru a redenumi",
+  "linkCount_few": "{{count}} legături",
+  "linkCount_one": "{{count}} legătură",
+  "linkCount_other": "{{count}} de legături",
+  "waitingMany": "Legături deschise, se așteaptă vehicule…"
+}

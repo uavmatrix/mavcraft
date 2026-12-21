@@ -1,0 +1,13 @@
+{
+  "label": "Statuslinje",
+  "drawers": "Paneler",
+  "alt": "Høyde",
+  "altTitle": "Høyde over hjem",
+  "speed": "BH",
+  "speedTitle": "Bakkehastighet",
+  "climb": "VH",
+  "climbTitle": "Stigehastighet",
+  "homeTitle": "Avstand til hjem",
+  "loss": "Tap",
+  "lossTitle": "Pakketap på lenken"
+}

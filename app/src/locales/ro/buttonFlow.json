@@ -1,0 +1,9 @@
+{
+  "title": "Butoane",
+  "row": "Rând",
+  "column": "Coloană",
+  "grid": "Grilă",
+  "cols": "Coloane de butoane",
+  "colsN": "{{n}} coloane",
+  "inGroup": "Butoane în {{name}}"
+}

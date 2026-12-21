@@ -1,0 +1,38 @@
+{
+  "lead": "A repülésvezérlő minden soros portja mivel kommunikál: telemetriai rádiók és kísérőszámítógépek (MAVLink), GPS, RC-vevők, ESC-telemetria és egyebek. A változtatások újraindítás után lépnek életbe.",
+  "board": "Kártya",
+  "unknownBoard": "nem ismert",
+  "thisLink": "Ez a kapcsolat:",
+  "finding": "port keresése…",
+  "notFound": "a port nem ismert",
+  "found": {
+    "probe": "a járművel ellenőrizve",
+    "usb": "USB-kapcsolat",
+    "unknown": "nem lehet megállapítani"
+  },
+  "checkAgain": "Újraellenőrzés",
+  "unknownHelp": "A MavCraft nem tudta megállapítani, melyik porton keresztül fut ez a kapcsolat (egy port figyelmen kívül hagyhatja az adatfolyam-sebesség-kéréseket). Minden MAVLink-portot úgy kezel, mintha ezt vihetné: változtatás előtt ellenőrizze.",
+  "note": {
+    "rcinTwice": "Egynél több port RCIN-re van állítva. Az ArduPilot az RC-vevőt csak az egyik portról olvassa.",
+    "usbNotMavlink": "A SERIAL0 (általában USB) nincs MAVLink-re állítva, ezért a földi állomás nem tud USB-n csatlakozni.",
+    "noMavlink": "Egyik port sincs MAVLink-re állítva: újraindítás után egyetlen földi állomás sem tud csatlakozni."
+  },
+  "rebootPending": "Indítsa újra a változtatások alkalmazásához ezen: {{ports}}.",
+  "rebootConfirm": "Újraindítja most a repülésvezérlőt? A kapcsolat néhány másodpercre megszakad.",
+  "reboot": "Újraindítás",
+  "port": "Port",
+  "connector": "Csatlakozó",
+  "protocol": "Protokoll",
+  "baud": "Baud",
+  "options": "Beállítások",
+  "noOptions": "Nincs",
+  "pendingOne": "Módosítva: újraindítás után lép életbe",
+  "channelHelp": "MAVLink-csatorna: az adatfolyam-sebességei az SRn (4.7: MAVn+1) paraméterek",
+  "autoBaud": "Ez a protokoll maga érzékeli a baud-rátát; a beállítás nem használt.",
+  "thisLinkChip": "Ez a kapcsolat",
+  "lockedHelp": "A MavCraft ezen a porton keresztül kapcsolódik. Feloldással módosítható.",
+  "unlockedHelp": "Feloldva: a változtatás újraindítás után megszakíthatja ezt a kapcsolatot. Kattintson a visszazáráshoz.",
+  "maybeChip": "Lehet, hogy ez a kapcsolat",
+  "maybeHelp": "A MavCraft nem tudta megállapítani, melyik porton keresztül kapcsolódik, és ez a port MAVLink-et beszél.",
+  "footer": "A csatlakozók neveit az ArduPilot ehhez a kártyához tartozó kártyadefiníciója adja. Más gyártók kártyáin eltérő nevek lehetnek a házon."
+}

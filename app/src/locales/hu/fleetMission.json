@@ -1,0 +1,58 @@
+{
+  "button": "Flottának",
+  "buttonTitle": "Ennek a tervnek az elküldése több járműnek, mindegyiknek saját útvonallal",
+  "needTwo": "Legalább két jármű kell a flottában",
+  "title": "Küldés a flottának",
+  "help": "Minden jármű a terv saját példányát kapja: egymás mellett, az útvonalak között résszel, vagy az útpontok saját részét (felmérő sávok). Mindegyik magasabbra repülhet, mint az előző, és egymás után indulnak. Az útvonalakat az időben egymáshoz képest ellenőrzik, mielőtt bármit elküldenének.",
+  "vehicles": "Járművek",
+  "include": "Küldés ennek a járműnek",
+  "leaveOut": "Ez a jármű kimarad",
+  "pattern": {
+    "offset": "Egymás mellett",
+    "split": "Megosztott sávok"
+  },
+  "patternHelp": {
+    "offset": "Minden jármű a teljes tervet repüli, a következőtől oldalra eltolva",
+    "split": "Az útpontok szét vannak osztva: minden jármű a saját sávsorát repüli"
+  },
+  "side": "Távolság az útvonalak között",
+  "spread": "Az útvonalak",
+  "spreadOpt": {
+    "centre": "A terv körül",
+    "right": "Jobbra",
+    "left": "Balra"
+  },
+  "altStep": "Magasságlépcső",
+  "gap": "Indulási eltolás",
+  "minSep": "Tartandó távolság",
+  "pickVehicles": "Válassza ki azokat a járműveket, amelyek megkapják ezt a tervet.",
+  "closest": "Legközelebb: {{dist}} a(z) {{a}} és {{b}} között, {{time}} az indulás után",
+  "tooClose": "A(z) {{a}} és {{b}} az indulás után {{time}} múlva {{dist}}-en belülre kerül egymástól (tartandó távolság: {{min}}). Növelje a rést, adjon magasságlépcsőt vagy indulási eltolást.",
+  "mapTooClose": "A(z) {{a}} és {{b}}: {{dist}}",
+  "trailHint": "A tartandó távolságnál közelebbi útvonalak csak magasságlépcsővel vagy indulási eltolással maradnak biztonságban.",
+  "upload": "Feltöltés {{count}} járműre",
+  "uploadAnyway": "Feltöltés mindenképp {{count}} járműre",
+  "armedHint": "Előbb a járműveket le kell fegyverezni: a flotta-tervet csak földön lehet elküldeni.",
+  "changed": "A terv a küldés után megváltozott. Indítás előtt töltse fel újra.",
+  "slideStart": "Csúsztassa az indításhoz: {{count}} jármű",
+  "releaseStart": "Engedje el az indításhoz",
+  "stopAll": "Összes leállítása",
+  "offsetNote": "A járművek balról jobbra, a jelenlegi állásuk szerint kapják az útvonalakat, így indulás közben senki sem keresztezi a másikat. Mindegyik onnan száll fel, ahol van.",
+  "splitNote": "Minden jármű megkapja a felszállást és az útpontok előtti beállításokat, a saját sávsorát, valamint az utána következő sorokat (visszatérés vagy leszállás).",
+  "check": {
+    "unsupported": "Ismeretlen járműtípus: nem kap semmit",
+    "noMission": "Ez a jármű nem tud küldetést repülni",
+    "linkLost": "Kapcsolat megszakadt",
+    "linkStale": "A kapcsolat lassú",
+    "noGps": "Még nincs GPS-jel",
+    "lowBattery": "Akkumulátor {{pct}} %",
+    "inMission": "Most küldetést repül: ez felülírja",
+    "groundTakeoff": "A tervben felszállás van; ez a jármű gurul",
+    "needsVtol": "A tervben VTOL-elemek vannak; ez a jármű nem VTOL",
+    "planeNoTakeoff": "A repülőgépnek felszállási elem kell a tervben",
+    "outsideFence": "A(z) {{n}}. sor a kerítésen kívül van",
+    "noPosition": "Még nincs pozíció"
+  },
+  "partial": "Nem minden jármű kapta meg a küldetését, az indulási eltolások és a távolságellenőrzés mindegyikre számol. Töltse fel újra, vagy hagyja ki a sikerteleneket, és töltse fel az új tervet.",
+  "speedNote": "Minden küldetés a felszállás után a terv sebességére vált, így a járművek az itt ellenőrzött időzítés szerint repülnek."
+}

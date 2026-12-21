@@ -1,0 +1,118 @@
+{
+  "lead": "Valori de pornire pentru un multicopter nou, din mărimea elicei și a bateriei: filtre pentru giroscop și rată, limite de accelerație, curbă de împingere și tensiuni ale bateriei. Setează-le înainte de prima plutire, apoi zboară autotune. Bifează pe cele de schimbat; nimic nu se trimite până nu revizuiești și scrii.",
+  "leadQuadPlane": "Valori de pornire pentru motoarele de ridicare ale unui QuadPlane (valorile Q_A_ și Q_M_), din mărimea elicei și a bateriei. Setează-le înainte de prima plutire VTOL. Bifează pe cele de schimbat; nimic nu se trimite până nu revizuiești și scrii.",
+  "notMulti": "Ajustarea inițială este pentru multicoptere ArduPilot și QuadPlane. Acest vehicul nu are niciuna dintre valorile pe care le setează.",
+  "inch": "in",
+  "in": {
+    "prop": "Mărimea elicei",
+    "cells": "Celule baterie",
+    "chemistry": "Tip de baterie",
+    "cellVolts": "Celulă plină / goală",
+    "cellMax": "Tensiunea celulei când este plină",
+    "cellMin": "Tensiunea celulei când este goală",
+    "flameEsc": "ESC T-Motor Flame",
+    "flameEscHelp": "împingere liniară, PWM 1100–1940 µs",
+    "safety": "Setează și failsafe-ul bateriei și un gard de bază"
+  },
+  "chem": {
+    "lipo": "LiPo",
+    "lipohv": "LiPo HV",
+    "liion": "Li-ion",
+    "custom": "Personalizat"
+  },
+  "err": {
+    "prop": "Mărimea elicei trebuie să fie între 1 și 80 de inch.",
+    "cells": "Celulele trebuie să fie un număr întreg de la 1 la 24.",
+    "cellMax": "Tensiunea celulei pline trebuie să fie între 3,5 și 4,5 V.",
+    "cellMin": "Tensiunea celulei goale trebuie să fie între 2,5 și 3,8 V.",
+    "cellOrder": "Tensiunea celulei goale trebuie să fie sub cea plină.",
+    "cellGap": "Tensiunile celulelor pline și goale sunt prea apropiate: tensiunea de armare ar fi peste cea a unui pachet plin."
+  },
+  "col": {
+    "param": "Valoare",
+    "vehicle": "Vehicul",
+    "suggested": "Sugerat",
+    "change": "Schimbare"
+  },
+  "group": {
+    "filters": "Filtre",
+    "accel": "Limite de accelerație",
+    "motors": "Motoare și împingere",
+    "battery": "Baterie",
+    "safety": "Failsafe și gard"
+  },
+  "p": {
+    "gyroFilter": "Filtru giroscop",
+    "accelFilter": "Filtru accelerometru",
+    "rollFltt": "Filtru țintă rată ruliu",
+    "rollFltd": "Filtru termen D rată ruliu",
+    "rollFlte": "Filtru eroare rată ruliu",
+    "pitchFltt": "Filtru țintă rată tangaj",
+    "pitchFltd": "Filtru termen D rată tangaj",
+    "pitchFlte": "Filtru eroare rată tangaj",
+    "yawFltt": "Filtru țintă rată giere",
+    "yawFltd": "Filtru termen D rată giere",
+    "yawFlte": "Filtru eroare rată giere",
+    "rollFilt": "Filtru rată ruliu",
+    "pitchFilt": "Filtru rată tangaj",
+    "yawFilt": "Filtru rată giere",
+    "accelRoll": "Accelerație maximă la ruliu",
+    "accelPitch": "Accelerație maximă la tangaj",
+    "accelYaw": "Accelerație maximă la giere",
+    "acroYawP": "Câștig rată giere în Acro",
+    "acroYRate": "Rată giere în Acro",
+    "thrMixMan": "Amestecul gazului în moduri manuale",
+    "thrustExpo": "Expo curbă de împingere",
+    "thrustHover": "Împingere în plutire",
+    "pwmMin": "PWM motor min",
+    "pwmMax": "PWM motor max",
+    "batVoltMax": "Tensiunea bateriei pentru scalarea împingerii maxime (max)",
+    "batVoltMin": "Tensiunea bateriei pentru scalarea împingerii (min)",
+    "battArm": "Tensiune minimă pentru armare",
+    "battLow": "Tensiune baterie slabă",
+    "battCrit": "Tensiune critică a bateriei",
+    "fsLowAct": "Acțiune la baterie slabă",
+    "fsCrtAct": "Acțiune la baterie critică",
+    "fenceEnable": "Gard",
+    "fenceType": "Tipuri de gard",
+    "fenceAction": "Acțiune la încălcarea gardului",
+    "fenceAltMax": "Altitudine maximă a gardului",
+    "fenceRadius": "Raza gardului",
+    "acczP": "P accelerație verticală",
+    "acczI": "I accelerație verticală"
+  },
+  "opt": {
+    "fsLowAct": {
+      "2": "RTL"
+    },
+    "fsCrtAct": {
+      "1": "Aterizare"
+    },
+    "fenceEnable": {
+      "1": "pornit"
+    },
+    "fenceType": {
+      "7": "altitudine, cerc, poligon"
+    },
+    "fenceAction": {
+      "3": "SmartRTL, altfel RTL, altfel Aterizare"
+    }
+  },
+  "already": "Deja setat",
+  "allSet": "Vehiculul are deja aceste valori.",
+  "picked_few": "{{count}} din {{total}} schimbări bifate",
+  "picked_one": "{{count}} din {{total}} schimbare bifată",
+  "picked_other": "{{count}} din {{total}} de schimbări bifate",
+  "reviewWrite_few": "Revizuiește și scrie {{count}} valori",
+  "reviewWrite_one": "Revizuiește și scrie {{count}} valoare",
+  "reviewWrite_other": "Revizuiește și scrie {{count}} de valori",
+  "next": "După scriere",
+  "step1": "Plutește în AltHold sau Loiter un minut ca vehiculul să învețe împingerea sa în plutire (Stabilize nu o învață). Fii atent la oscilații și aterizează dacă tremură.",
+  "step2": "Aterizează și dezarmează, apoi ridică amestecul gazului la 0,5 și setează controlerul de accelerație verticală din împingerea în plutire învățată.",
+  "hoverNow": "Împingere în plutire învățată: {{value}}",
+  "step3": "Setează filtrul armonic notch dintr-un jurnal de zbor:",
+  "step4": "Zboară autotune pe fiecare axă, apoi verifică rezultatul pe graficul de reglaj.",
+  "source": "Din ghidul de reglaj ArduPilot (Setting the Aircraft Up for Tuning). Acestea sunt puncte de pornire pentru un cadru tipic; verifică fiecare valoare înainte de zbor.",
+  "step1Q": "Plutește în QHOVER sau QLOITER un minut ca vehiculul să își învețe împingerea de plutire VTOL. Fii atent la oscilații și aterizează dacă tremură.",
+  "step4Q": "Zboară QAUTOTUNE pe fiecare axă ca să reglezi controlerul de ridicare, apoi verifică rezultatul pe graficul de reglaj."
+}

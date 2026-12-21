@@ -1,0 +1,157 @@
+{
+  "chip": "RID",
+  "chipTitle": "Remote ID: hva kringkastingen trenger. Klikk for detaljer.",
+  "chipAria": "Remote ID, {{state}}",
+  "title": "Remote ID",
+  "allGood": "Kringkaster, klar til å arme",
+  "tone": {
+    "ok": "Klar",
+    "warn": "Sjekk",
+    "bad": "Ikke klar"
+  },
+  "enforced": "Dette fartøyet armes ikke før Remote ID er klar (DID_OPTIONS).",
+  "openSetup": "Remote ID-oppsett",
+  "check": {
+    "transmitter": "Sender",
+    "location": "Din posisjon",
+    "operator": "Operatør-ID",
+    "aircraft": "Fartøy-ID",
+    "sending": "Sender"
+  },
+  "why": {
+    "noTransmitter": "Ikke hørt",
+    "transmitterQuiet": "Ingen status på noen sekunder",
+    "goodToArm": "Klar til å arme",
+    "transmitterSays": "{{error}}",
+    "no_fix": "Ingen posisjon. Sett opp posisjonen din nedenfor.",
+    "stale": "Posisjonen slutter å komme",
+    "no_home": "Fartøyet har ingen hjemposisjon ennå",
+    "not_set": "Ingen punkt angitt",
+    "src": {
+      "live": "Live-GPS",
+      "takeoff": "Avgangspunkt",
+      "fixed": "Fast punkt"
+    },
+    "value": "{{value}}",
+    "notSet": "Ikke satt",
+    "fromTransmitter": "Ikke satt her (senderens egen)",
+    "sendingOff": "Slått av",
+    "sendingOk": "Hvert sekund",
+    "notSending": "Sender ingenting",
+    "id": {
+      "too_long": "For lang: maks 20 tegn",
+      "bad_chars": "Bare vanlige bokstaver, sifre og symboler (ingen aksenter eller mellomrom)",
+      "format": "Ikke på riktig format",
+      "checksum": "Kontrolltegnet stemmer ikke: en skrivefeil, eller feil hemmelig del"
+    }
+  },
+  "region": {
+    "faa": "USA (FAA)",
+    "eu": "EU (EASA)",
+    "other": "Annet"
+  },
+  "ua": {
+    "0": "Ikke erklært",
+    "1": "Fly",
+    "2": "Multikopter eller helikopter",
+    "3": "Gyrokopter",
+    "4": "VTOL (hybrid løft)",
+    "5": "Ornitopter",
+    "6": "Seilfly",
+    "7": "Drage",
+    "8": "Fri ballong",
+    "9": "Fastholdt ballong",
+    "10": "Luftskip",
+    "11": "Fritt fall eller fallskjerm",
+    "12": "Rakett",
+    "13": "Fastholdt fartøy",
+    "14": "Hinder på bakken",
+    "15": "Annet"
+  },
+  "idType": {
+    "1": "Serienummer (ANSI/CTA-2063)",
+    "2": "CAA-registrering",
+    "3": "UTM-tildelt ID",
+    "4": "Økt-ID"
+  },
+  "euCategory": {
+    "0": "Ikke erklært",
+    "1": "Åpen",
+    "2": "Spesifikk",
+    "3": "Sertifisert"
+  },
+  "setup": {
+    "lead": "Remote ID kringkaster hvem og hvor dette fartøyet er, og hvor operatøren står. Senderen henter fartøyets posisjon fra autopiloten. MavCraft sender resten: posisjonen din hvert sekund, operatør-ID-en din, en kort beskrivelse og fartøy-ID-en.",
+    "legal": "Reglene varierer fra land til land. Bruk operatør- og fartøynumrene du fikk da du registrerte deg, og en sender godkjent der du flyr.",
+    "notFitted": "Dette fartøyet har ikke Remote ID ennå. Slå det på nedenfor og koble en Remote ID-sender (for eksempel ArduRemoteID) til en serieport eller CAN-bussen.",
+    "vehicle": "Fartøy",
+    "enable": "Remote ID",
+    "on": "På",
+    "off": "Av",
+    "none": "Ingen",
+    "mavPort": "Sender på serieport",
+    "mavPortHelp": "Serieporten senderen er koblet til (MAVLink). Ingen når den er på CAN-bussen.",
+    "canDriver": "Sender på CAN",
+    "canDriverHelp": "CAN-driveren senderen er på (DroneCAN).",
+    "noPort": "Velg serieporten eller CAN-driveren senderen er på, og start deretter på nytt.",
+    "options": "Alternativer",
+    "optionsHelp": "Håndhev ved væpning blokkerer væpning til senderen, posisjonen din og ID-ene er på plass.",
+    "opt": {
+      "0": "Håndhev ved væpning",
+      "1": "Tillat posisjon uten GPS",
+      "2": "Lås fartøy-ID",
+      "0Help": "Nekt å arme før Remote ID er klar",
+      "1Help": "Ikke erklær nødsituasjon når du flyr uten GPS-fiks",
+      "2Help": "Lagre det første serienummeret mottatt i flykontrolleren for godt. Det kan ikke endres etterpå."
+    },
+    "baroAcc": "Barometernøyaktighet",
+    "baroAccHelp": "Vertikal nøyaktighet for barometeret slik det er montert. -1 lar den være ukjent.",
+    "px4Arm": "Armerkontroll",
+    "aircraft": "Fartøy-ID (fartøy {{sysid}})",
+    "aircraftLead": "Hvert fartøy har sin egen. ArduPilot trenger den for å arme med mindre ID-en er låst i flykontrolleren. La den stå tom hvis senderen sender sitt eget serienummer.",
+    "uaType": "Fartøytype",
+    "idType": "ID-type",
+    "uasId": "Fartøy-ID",
+    "uasIdPlaceholder": "Ikke satt",
+    "serialHelp": "Som skrevet på fartøyet eller senderen: 4-tegns produsentkode, et lengdetegn, og deretter serienummeret (ingen O eller I).",
+    "uasIdHelp": "Opptil 20 tegn.",
+    "operator": "Operatør",
+    "send": "Send til fartøyer",
+    "sendHelp": "Posisjonen din og ID-ene går til hvert fartøy med Remote ID, hvert sekund. Fartøy uten det får ingenting.",
+    "offNote": "Ingenting sendes. Fartøy som håndhever Remote ID vil ikke armes.",
+    "offArmed": "Ingenting sendes. Det armede fartøyet kringkaster ikke lenger hvor du er.",
+    "region": "Regler",
+    "regionHelp": {
+      "faa": "USA-regler: din live-posisjon kreves.",
+      "eu": "EU- og Storbritannia-regler: operatørnummer med kontrollsiffer, avgangs- eller fast posisjon tillatt.",
+      "other": "Andre land: ID-er sendes som skrevet. Et EU- eller Storbritannia-operatørnummer sender aldri sine 3 hemmelige tegn."
+    },
+    "operatorId": "Operatør-ID",
+    "operatorIdHelp": {
+      "faa": "Valgfritt i USA (FAA-registreringsnummer).",
+      "eu": "Ditt fulle EU- eller Storbritannia-operatørnummer med de 3 hemmelige tegnene på slutten. Bare de første 16 tegnene kringkastes.",
+      "other": "Ditt operatørregistreringsnummer, opptil 20 tegn. For et EU- eller Storbritannia-nummer kringkastes bare de første 16 tegnene."
+    },
+    "euBroadcast": "Gyldig. Kringkastes som {{id}}.",
+    "selfId": "Beskrivelse",
+    "selfIdHelp": "Valgfritt, opptil 23 tegn, kringkastes slik den er (\"Kartlegging, felt 4\").",
+    "euCategory": "Kategori",
+    "euClass": "Klasse",
+    "location": "Operatørposisjon",
+    "locationSource": "Fra",
+    "faaLive": "USA-regler: din live-posisjon (en GPS her, eller denne datamaskinens posisjon).",
+    "srcHelp": {
+      "live": "Din live-posisjon: en GPS på denne datamaskinen eller nettverket, eller denne datamaskinens posisjon.",
+      "takeoff": "Hvert fartøys hjem (avgang)-punkt.",
+      "fixed": "Et punkt du angir, for eksempel der du står for dagen."
+    },
+    "point": "Punkt",
+    "pointHelp": "Breddegrad og lengdegrad i grader, høyde i meter over havet (valgfritt).",
+    "lat": "Breddegrad",
+    "lon": "Lengdegrad",
+    "alt": "Høyde m",
+    "badPoint": "Dette er ikke en gyldig breddegrad og lengdegrad.",
+    "useMine": "Bruk min posisjon nå",
+    "useHome": "Bruk fartøyets hjem"
+  }
+}

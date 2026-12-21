@@ -1,0 +1,19 @@
+{
+  "title": "Diagnosztika",
+  "help": "Valami nem működik? Töltsd le a diagnosztikai fájlt, és küldd el a támogatásnak. Tartalmazza az alkalmazásnaplót, az összeomlási jelentéseket, a rendszer- és kapcsolatadatokat, valamint a beállításaidat kulcsok, tokenek és jelszavak nélkül. Semmit sem küldünk sehova: te döntöd el, hová mented és ki kapja meg.",
+  "download": "Diagnosztika letöltése…",
+  "saving": "Mentés…",
+  "saved": "Diagnosztika mentve: {{path}}",
+  "includeFlight": "A legújabb repülési napló (tlog) mellékelése",
+  "crashHelp": "Összeomlási jelentés mentődött. Töltsd le a diagnosztikát, és küldd el a fájlt a támogatásnak, hogy javíthassuk.",
+  "verbose": "Részletes naplózás",
+  "verboseHelp": "Sokkal több részletet naplóz. Kapcsold be, idézd elő újra a problémát, majd töltsd le a diagnosztikát. Újraindítás után is bekapcsolva marad.",
+  "forced": "A RUST_LOG állítja be, amíg az alkalmazás fut.",
+  "appLog": "Alkalmazásnapló",
+  "counts": "Indítás óta: {{warnings}} figyelmeztetés, {{errors}} hiba",
+  "showLog": "Mutat",
+  "hideLog": "Elrejt",
+  "onlyProblems": "Csak figyelmeztetések és hibák",
+  "empty": "Még nincs naplózott adat.",
+  "popOut": "Élő alkalmazásnapló megnyitása saját ablakban"
+}

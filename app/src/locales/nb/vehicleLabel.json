@@ -1,0 +1,54 @@
+{
+  "scriptValues": "Skriptverdier",
+  "scriptValueHelp": "{{name}}, sendt av et Lua-skript på fartøyet. Vises mens fartøyet sender den.",
+  "noScriptValues": "Verdier dine Lua-skript sender med gcs:send_named_float vises her.",
+  "title": "Fartøyetiketter",
+  "show": "Vis",
+  "modes": {
+    "off": "Av",
+    "fleet": "Flåte",
+    "always": "Alltid"
+  },
+  "showHelp": {
+    "off": "Ingen etikett over fartøyene. Hold musen over et fartøy for detaljene.",
+    "fleet": "En etikett over hvert fartøy når det er mer enn ett, eller når du ga fartøyet et navn.",
+    "always": "En etikett over hvert fartøy, også når det bare er ett."
+  },
+  "fields": "Etiketten viser",
+  "fieldsHelp": "Etiketter i en flåte flytter seg til siden, eller krymper til navnet, i stedet for å dekke hverandre.",
+  "field": {
+    "name": "Navn",
+    "mode": "Modus",
+    "armed": "Armert",
+    "alt": "Høyde",
+    "speed": "Hastighet",
+    "climb": "Stigning",
+    "battery": "Batteri %",
+    "voltage": "Spenning",
+    "gps": "GPS",
+    "home": "Til hjem",
+    "wp": "Waypoint",
+    "link": "Lenke"
+  },
+  "fieldHelp": {
+    "name": "Fartøyets navn, fra Navn og farge i menyen",
+    "mode": "Flygemodus",
+    "armed": "Armert eller trygt",
+    "alt": "Høyde over hjem",
+    "speed": "Bakkehastighet",
+    "climb": "Stige- eller synkehastighet",
+    "battery": "Gjenværende batteri, gult ved 30 %, rødt ved 15 %",
+    "voltage": "Batterispenning",
+    "gps": "Satellitter, eller ingen løsning",
+    "home": "Avstand til hjem",
+    "wp": "Gjeldende waypoint og avstand til det, i et oppdrag",
+    "link": "Lenkekvalitet (mottatte pakker)"
+  },
+  "armedShort": "ARMERT",
+  "disarmedShort": "TRYGT",
+  "noFix": "Ingen løsning",
+  "sats": "{{n}} sat",
+  "stale": "Lenke utdatert",
+  "link": "Lenke",
+  "noLink": "Ingen lenke"
+}

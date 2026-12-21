@@ -1,0 +1,93 @@
+{
+  "fromLog": "Beállítás naplóból",
+  "lead": "Keresse meg a motorzajt egy repülési naplóban, és állítsa be a harmonikus szűrőt a kiszűrésére. A napló saját giroszkóp-mintái megmutatják, mit tenne az egyes beállítás, mielőtt bármi íródna.",
+  "open": "Napló megnyitása…",
+  "reading": "Olvasás…",
+  "useReview": "{{name}} használata",
+  "imu": "IMU",
+  "imuN": "IMU {{n}}",
+  "source": {
+    "batch": "Kötegelt minták",
+    "raw": "Nyers IMU"
+  },
+  "rate": "{{rate}} Hz · {{n}} minta",
+  "windows_one": "{{count}} / {{total}} spektrum a repülésben",
+  "windows_other": "{{count}} / {{total}} spektrum a repülésben",
+  "postLogged": "Szűrés utáni minták naplózva",
+  "step1": "Giroszkóp naplózása teljes sebességgel",
+  "step1Body": "Az IMU 1 kötegelt naplózása a szűrők előtt és után (INS_LOG_BAT_MASK 1, INS_LOG_BAT_OPT 4). Újraindítás után lép életbe.",
+  "setupLogging": "Naplózás beállítása",
+  "step2": "Rövid lebegés repülése",
+  "step2Body": "Egy-két perc lebegés stabil módban, néhány finom emelkedéssel és süllyedéssel, hogy a motorok különböző fordulatszámon járjanak.",
+  "step3": "Töltse le a naplót, és nyissa meg itt",
+  "step3Body": "Töltse le a repülés .bin naplóját a Eszközök › Naplók › A járművön menüpontban, majd nyissa meg a fenti Napló megnyitása gombbal.",
+  "spectrum": "Giroszkóp-zaj",
+  "axis": "Tengely",
+  "ax": {
+    "rp": "Dőlés+billenés",
+    "x": "Dőlés",
+    "y": "Billenés",
+    "z": "Forgás"
+  },
+  "logX": "Napló Hz",
+  "line": {
+    "pre": "Szűrők előtt",
+    "post": "Szűrők után (naplózva)",
+    "logged": "Szűrők a naplóban (becslés)",
+    "draft": "Ezekkel a beállításokkal (becslés)",
+    "bands": "Notch"
+  },
+  "trackThrottle": "Zajfrekvencia a gázhoz képest",
+  "trackEsc": "Zajfrekvencia a motorfrekvenciához képest (Hz)",
+  "trackPeak": "Zajcsúcs",
+  "trackNotch": "Notch",
+  "found": "Motorzaj",
+  "peakAt": "Hz · {{db}} dB a zajszint felett",
+  "rms": {
+    "pre": "fok/s a szűrők előtt",
+    "logged": "fok/s a napló szűrőivel",
+    "draft": "fok/s ezekkel a beállításokkal"
+  },
+  "f": {
+    "peak": "Zajcsúcs {{hz}} Hz-nél, {{db}} dB-lel a zajszint felett.",
+    "noPeak": "Nincs egyértelmű zajcsúcs ({{rms}} fok/s a sávon). A notch-szűrő keveset segítene; az aluláteresztő szűrő elég.",
+    "harmonic": "{{n}}. felharmonikus {{hz}} Hz-nél.",
+    "otherPeak": "Másik csúcs {{hz}} Hz-nél ({{db}} dB), amely nem a motorok felharmonikusa: vázrezonancia? Egy második, ide hangolt notch segíthet.",
+    "fixed": "A zaj {{hz}} Hz-en marad, amikor a gáz változik, így egy rögzített notch illik hozzá.",
+    "esc": "A zaj követi a motorfordulatszámot, amelyet az ESC-k jelentenek (×{{ratio}}), így a notch követheti az ESC-ket.",
+    "noThrottle": "A naplóban nincs gázadat, így a notch nem állítható úgy, hogy kövesse.",
+    "short_one": "Csak {{count}} spektrum van a repülésben. Lebegjen tovább a biztosabb válaszért.",
+    "short_other": "Csak {{count}} spektrum van a repülésben. Lebegjen tovább a biztosabb válaszért.",
+    "notFlying": "A jármű nem repült ebben a naplóban, ezért a teljes napló felhasználásra került. A motorzaj repülés közben látszik a legjobban.",
+    "postOnly": "A naplóban csak a szűrők utáni minták vannak, így nem látható az, amit kiszűrnek. Naplózzon a szűrők előtt és után is (INS_LOG_BAT_OPT 4).",
+    "atPeak": "A zajcsúcsnál: {{logged}} dB a napló szűrőivel, {{suggested}} dB a javaslattal."
+  },
+  "suggested": "Javasolt notch",
+  "settings": "Notch",
+  "reset": "Vissza a javaslathoz",
+  "why": {
+    "throttle": "Követi a gázt: a lebegési zajra van középre állítva, és a gázzal együtt mozog.",
+    "esc": "Követi a motor fordulatszámát az ESC-telemetriából. A középfrekvencia a legalacsonyabb, amit elér.",
+    "fixed": "Rögzítve a zaj frekvenciájára."
+  },
+  "vehicle": "Jármű",
+  "new": "Új",
+  "connectToWrite": "Csatlakozzon a járműhöz a beállítások írásához.",
+  "noNotch": "Ennek a járműnek nincs harmonikus notch-szűrője.",
+  "enableFirst": "A notch ki van kapcsolva. Kapcsolja be, és indítsa újra; utána írhatók a beállításai.",
+  "turnOn": "Notch bekapcsolása",
+  "reboot": "Újraindítás a bekapcsolás befejezéséhez",
+  "rebootConfirm": "Újraindítja most a repülésvezérlőt?",
+  "rebooting": "Újraindítás…",
+  "write_one": "{{count}} változtatás átnézése és írása",
+  "write_other": "{{count}} változtatás átnézése és írása",
+  "onVehicle": "A járművön ezek a beállítások vannak.",
+  "after": "Repüljön újra, és nyissa meg az új naplót az eredmény ellenőrzéséhez.",
+  "err": {
+    "notch_not_ardu_pilot": "A notch beállítása ArduPilot .bin naplókat olvas.",
+    "notch_no_gyro_data": "Ebben a naplóban nincsenek nagy sebességű giroszkóp-minták. Kapcsolja be a kötegelt naplózást (az alábbi lépések), repüljön, és nyissa meg az új naplót.",
+    "review_unknown_format": "Nem .bin vagy .ulg napló.",
+    "review_empty": "A naplóban nincsenek olvasható üzenetek.",
+    "other": "A naplót nem lehetett beolvasni ({{code}})."
+  }
+}

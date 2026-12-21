@@ -1,0 +1,5 @@
+{
+  "scale": "Felület mérete",
+  "scaleHelp": "Minden ablak, térkép és HUD is. A Ctrl + és Ctrl − módosítja, a Ctrl 0 visszaállítja.",
+  "custom": "Egyéni"
+}

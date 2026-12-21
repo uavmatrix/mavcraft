@@ -1,0 +1,25 @@
+{
+  "camera": "{{n}}. kamera",
+  "udpPort": "UDP {{port}}",
+  "rtsp": "RTSP {{path}}",
+  "mjpeg": "MJPEG {{path}}",
+  "menu": "Név és jármű",
+  "name": "Adatfolyam neve",
+  "namePlaceholder": "pl. Hasi kamera",
+  "vehicle": "Ettől származik",
+  "auto": "Automatikus meghatározás",
+  "autoIs": "Automatikus ({{name}})",
+  "none": "Nincs jármű",
+  "how": {
+    "user": "Ön választotta ezt a járművet",
+    "link": "Ennek a közvetlen kapcsolatnak a kamerája",
+    "address": "Ennek a járműnek a címéről küldve",
+    "only": "Az egyetlen csatlakoztatott jármű"
+  },
+  "url": "Cím",
+  "hud": "HUD",
+  "hudOtherHelp2": "A HUD a {{hud}} aktív járművet mutatja a {{video}} videója fölött.",
+  "hudOtherClick": "Kattintson a {{video}} aktívvá tételéhez.",
+  "noCameraHelp": "A {{hud}}-nek nincs kamerája, ezért a videó az utolsónál marad.",
+  "noCamera": "nincs kamera"
+}

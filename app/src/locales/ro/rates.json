@@ -1,0 +1,29 @@
+{
+  "title": "Ratele telemetriei",
+  "mode": "Rate",
+  "modes": {
+    "auto": "Auto",
+    "custom": "Personalizat",
+    "vehicle": "Vehicul"
+  },
+  "modeHelp": {
+    "auto": "Atitudine rapidă pentru un HUD fluid, restul după nevoie. Se cer din nou dacă vehiculul le pierde.",
+    "custom": "Ratele tale pe grupă, în Hz. 0 oprește o grupă.",
+    "vehicle": "Nu cere nimic: decid setările SRx_ (ArduPilot) sau MAV_x (PX4) ale vehiculului. Pentru legături partajate cu o altă stație la sol."
+  },
+  "groups": {
+    "attitude": "Atitudine",
+    "hud": "Viteză și altitudine",
+    "position": "Poziție",
+    "status": "Stare, GPS și baterie",
+    "rc": "RC intrare și ieșire servo",
+    "sensors": "Senzori brute",
+    "extra": "Vibrații, EKF și altele"
+  },
+  "lowBandwidth": "Lățime de bandă redusă",
+  "lora": "Tracker LoRa",
+  "loraHint": "Aproximativ 0,2 kB/s: poziția și HUD-ul o dată pe secundă, pentru trackere de baloane și rachete pe LoRa",
+  "fromAuto": "Pornește de la Auto",
+  "estimate": "Aproximativ {{kb}} kB/s de la vehicul (la 57600 baud, un radio transportă circa 5 kB/s).",
+  "fleetNote": "Celelalte vehicule ale unei flote primesc mereu rate reduse."
+}

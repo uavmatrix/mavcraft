@@ -1,0 +1,33 @@
+{
+  "title": "مهام الوكيل",
+  "chipTitle": "مهام طلبها وكيل ذكاء اصطناعي",
+  "chipWaiting_few": "الوكيل: {{count}} بانتظار الموافقة",
+  "chipWaiting_many": "الوكيل: {{count}} بانتظار الموافقة",
+  "chipWaiting_one": "الوكيل: هل توافق؟",
+  "chipWaiting_two": "الوكيل: {{count}} بانتظار الموافقة",
+  "chipWaiting_zero": "الوكيل: {{count}} بانتظار الموافقة",
+  "chipWaiting_other": "الوكيل: {{count}} بانتظار الموافقة",
+  "chipRunning_few": "الوكيل: {{count}} مهام",
+  "chipRunning_many": "الوكيل: {{count}} مهمة",
+  "chipRunning_one": "الوكيل يطير",
+  "chipRunning_two": "الوكيل: {{count}} مهمتان",
+  "chipRunning_zero": "الوكيل: {{count}} مهمة",
+  "chipRunning_other": "الوكيل: {{count}} مهمة",
+  "chipDone": "الوكيل",
+  "needsApproval": "يطلب وكيل ذكاء اصطناعي الطيران: {{what}}. وافق عليه أو ارفضه ضمن «الوكيل» في الشريط العلوي.",
+  "untitled": "المهمة {{id}}",
+  "approve": "موافقة",
+  "reject": "رفض",
+  "stop": "إيقاف",
+  "stopAll": "إيقاف الكل",
+  "status": {
+    "awaiting_approval": "في انتظارك",
+    "running": "قيد التنفيذ",
+    "done": "تمت",
+    "failed": "أوقفها فحص",
+    "aborted": "أُوقفت",
+    "overridden": "تولّيت التحكم",
+    "rejected": "مرفوضة",
+    "expired": "لم تُوافَق في الوقت المحدد"
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "scriptValues": "Szkriptértékek",
+  "scriptValueHelp": "{{name}}, amelyet a járművön futó Lua-szkript küld. Amíg a jármű küldi, megjelenik.",
+  "noScriptValues": "Itt jelennek meg azok az értékek, amelyeket a Lua-szkriptjei a gcs:send_named_float paranccsal küldenek.",
+  "title": "Jármű-címkék",
+  "show": "Megjelenítés",
+  "modes": {
+    "off": "Ki",
+    "fleet": "Flotta",
+    "always": "Mindig"
+  },
+  "showHelp": {
+    "off": "Nincs címke a járművek fölött. Vigye az egeret egy jármű fölé a részletekért.",
+    "fleet": "Címke minden jármű fölött, ha egynél több van, vagy ha nevet adott a járműnek.",
+    "always": "Címke minden jármű fölött, az egyetlen is."
+  },
+  "fields": "A címke mutatja",
+  "fieldsHelp": "A flotta címkéi félrehúzódnak, vagy csak a névig zsugorodnak, ahelyett hogy egymást takarnák.",
+  "field": {
+    "name": "Név",
+    "mode": "Mód",
+    "armed": "Élesítve",
+    "alt": "Magasság",
+    "speed": "Sebesség",
+    "climb": "Emelkedés",
+    "battery": "Akku %",
+    "voltage": "Feszültség",
+    "gps": "GPS",
+    "home": "Home-ig",
+    "wp": "Útpont",
+    "link": "Kapcsolat"
+  },
+  "fieldHelp": {
+    "name": "A jármű neve, a menüjében a Név és szín alatt",
+    "mode": "Repülési mód",
+    "armed": "Élesítve vagy biztonságban",
+    "alt": "Magasság a home felett",
+    "speed": "Földi sebesség",
+    "climb": "Emelkedési vagy süllyedési sebesség",
+    "battery": "Fennmaradó akkumulátor, borostyán 30%-nál, piros 15%-nál",
+    "voltage": "Akkufeszültség",
+    "gps": "Műholdak, vagy nincs fix",
+    "home": "Távolság a home-ig",
+    "wp": "Aktuális útpont és a hozzá vezető távolság, misszióban",
+    "link": "Kapcsolatminőség (vett csomagok)"
+  },
+  "armedShort": "ÉLESÍTVE",
+  "disarmedShort": "BIZTONSÁGBAN",
+  "noFix": "Nincs fix",
+  "sats": "{{n}} műhold",
+  "stale": "Elavult kapcsolat",
+  "link": "Kapcsolat",
+  "noLink": "Nincs kapcsolat"
+}

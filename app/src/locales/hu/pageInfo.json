@@ -1,0 +1,301 @@
+{
+  "hint": {
+    "off": "Ki",
+    "ardupilotOnly": "Csak ArduPilot",
+    "heliOnly": "Csak helikopterek",
+    "notOnHeli": "Helikoptereken nem",
+    "copterOnly": "Csak kopterek",
+    "subOnly": "Csak ArduSub",
+    "planeOnly": "Csak repülőgépek",
+    "quadPlaneOnly": "Csak QuadPlane-ek",
+    "noCanPort": "Nincs CAN-port",
+    "noWifiModule": "Nem található modul",
+    "notInFirmware": "Nincs a firmware-ben",
+    "notForVehicle": "Nem ehhez a járműhöz",
+    "mspBoard": "Nem INAV-hoz vagy Betaflighthoz",
+    "bfUntested": "Egyelőre csak INAV-hoz"
+  },
+  "why": {
+    "noVehicle": "Még nincs jármű csatlakoztatva. Csatlakoztasson egyet, és ez az oldal a beállításaival együtt megnyílik.",
+    "ardupilotOnly": "Ez egy ArduPilot-funkció. A csatlakoztatott jármű PX4-et futtat, amelyben ez nincs meg.",
+    "heliOnly": "Ezek az oldalak hagyományos helikopterekhez készültek, ArduCopter heli firmware-rel. A csatlakoztatott jármű nem ilyen.",
+    "notOnHeli": "A helikopter-firmware nem rendelkezik ezzel. A rotor fordulatszámát és a farokrészt a helikopter-oldalakon állítja be.",
+    "copterOnly": "Ezt csak az ArduCopter tudja. A csatlakoztatott jármű más típusú.",
+    "subOnly": "Ezek a beállítások az ArduSub-hoz (víz alatti járművek) tartoznak. A csatlakoztatott jármű nem sub.",
+    "planeOnly": "Ezt csak az ArduPlane tudja. A csatlakoztatott jármű más típusú.",
+    "quadPlaneOnly": "Ez VTOL-emelőmotorral rendelkező repülőgépekhez való (QuadPlane, billenőrotoros, farokülő). A VTOL ezen a repülőgépen ki van kapcsolva. Ha vannak emelőmotorjai, kapcsolja be a VTOL oldalon.",
+    "noCanPort": "A repülésvezérlőn nincs CAN-port, így nincs beállítható CAN-busz.",
+    "noWifiModule": "Ezen a járművön nem érzékelhető WiFi-telemetriamodul. Az oldal akkor nyílik meg, ha a MavESP8266-ot (vagy DroneBridge-et) futtató ESP8266 vagy ESP32 modul válaszol: kösse egy MAVLink-re állított telemetriaporthoz, a modul baud rátájával, és csatlakozzon rajta keresztül vagy egy másik kapcsolaton.",
+    "notInFirmware": "Ennek a repülésvezérlőnek a firmware-ét ez az illesztőprogram nélkül építették. A kevés flash-memóriás kártyákról néhány illesztőprogram kimarad; egyedi firmware-build visszaadhatja.",
+    "notForVehicle": "Ez nem vonatkozik a csatlakoztatott járműre.",
+    "mspBoard": "Ez az oldal ArduPilot- és PX4-járműveket állít be. A csatlakoztatott kártya INAV-ot vagy Betaflightot futtat: a MavCraft megjeleníti a repülési adatait, és MSP-n keresztül beállítja a repülési módokat (Beállítás › Módok), a vázat és a keverőt (Beállítás › Váz), a gyorsulásmérő- és iránytű-kalibrációt (Beállítás › Gyorsulásmérő, Iránytű), a soros portokat (Beállítás › Portok), a vevőt (Beállítás › Rádió), a PID-eket és sebességeket (Beállítás › Hangolás), a motortesztet (Beállítás › Motorok), valamint INAV-on a szervókat (Beállítás › Szervók) és az OSD-elrendezést (Beállítás › OSD). A többit egyelőre az INAV Configuratorban vagy a Betaflight Configuratorban állítsa be.",
+    "bfUntested": "A MavCraft ezt INAV-kártyákon állítja be. Betaflightra még nincs: a Betaflight szimulátora nélküle készült, így a MavCraftot nem lehetett ellene tesztelni. Egyelőre ehhez használja a Betaflight Configuratort."
+  },
+  "needsTitle": "Mire van szüksége",
+  "whyTitle": "Miért nem érhető el",
+  "connect": "Jármű csatlakoztatása",
+  "enable": "Bekapcsolás",
+  "enabled": "{{param}} beállítva. A befejezéshez indítsa újra a járművet.",
+  "reboot": "Jármű újraindítása",
+  "rebootConfirm": "Kattintson újra az újraindításhoz",
+  "open": "{{page}} megnyitása",
+  "offLead": "Ezen a járművön ki van kapcsolva. Alul kapcsolja be.",
+  "pages": {
+    "frame": {
+      "what": "Mondja meg a repülésvezérlőnek, mit repül: a váz osztályát és motorelrendezését, valamint a repülésvezérlő rögzítését.",
+      "needs": [
+        "Csatlakoztatott jármű"
+      ]
+    },
+    "modes": {
+      "what": "Válassza ki a repülési módot a rádió módkapcsolójának minden állásához.",
+      "needs": [
+        "Csatlakoztatott jármű",
+        "3 vagy 6 állású kapcsoló egy szabad csatornán lévő rádión"
+      ]
+    },
+    "accel": {
+      "what": "Kalibrálja a gyorsulásmérőket úgy, hogy a járművet hat állásban tartja, majd vízszintezi.",
+      "needs": [
+        "Csatlakoztatott jármű a munkapadon"
+      ]
+    },
+    "compass": {
+      "what": "Kalibrálja az iránytűket a jármű minden irányba forgatásával, és válassza ki, melyik iránytűt használja előbb a repülésvezérlő.",
+      "needs": [
+        "Csatlakoztatott jármű, fémtől és mágnesektől távol"
+      ]
+    },
+    "compassmot": {
+      "what": "Mérje meg, mennyire zavarja az iránytűt a motoráram, és hagyja, hogy a repülésvezérlő repülés közben korrigálja.",
+      "needs": [
+        "ArduCopter jármű",
+        "Légcsavarok felszerelve, a jármű rögzítve",
+        "Áramérzékelő az akkumulátoron"
+      ]
+    },
+    "radio": {
+      "what": "Kalibrálja a távirányító botjait és kapcsolóit, hogy a repülésvezérlő teljes tartományukat lássa.",
+      "needs": [
+        "Csatlakoztatott jármű",
+        "A repülésvezérlőhöz kötött RC-vevő"
+      ]
+    },
+    "joystick": {
+      "what": "Repüljön gamepaddel vagy joystickkal ezen a számítógépen a távirányító helyett, vagy azzal együtt.",
+      "needs": [
+        "Ehhez a számítógéphez csatlakoztatott joystick vagy gamepad"
+      ]
+    },
+    "motors": {
+      "what": "Pörgesse meg az egyes motorokat külön, hogy ellenőrizze a sorrendjüket és forgásirányukat.",
+      "needs": [
+        "Csatlakoztatott jármű",
+        "Légcsavarok leszerelve"
+      ]
+    },
+    "vtol": {
+      "what": "Mondja meg, függőlegesen száll-e fel a repülőgép. Az igen bekapcsolja a VTOL-emelőmotorjait (Q_ENABLE).",
+      "needs": [
+        "ArduPlane jármű"
+      ]
+    },
+    "loopRate": {
+      "what": "Állítsa be, milyen gyakran fusson le a repülésvezérlő szabályozási ciklusa. A QuadPlane-hez legalább 100 Hz kell; az alapértelmezés 300 Hz.",
+      "needs": [
+        "QuadPlane"
+      ]
+    },
+    "firstHover": {
+      "what": "Készítsen elő egy be nem hangolt QuadPlane-t az első lebegésre: biztonságos gázértékek és rövid repülési ellenőrzőlista.",
+      "needs": [
+        "QuadPlane"
+      ]
+    },
+    "quicktune": {
+      "what": "Hagyja, hogy a repülésvezérlő repülés közben hangolja a VTOL-sebességerősítéseket egy RC-kapcsolóról.",
+      "needs": [
+        "QuadPlane",
+        "Szabad 2 vagy 3 állású kapcsoló a rádión"
+      ]
+    },
+    "rtl": {
+      "what": "Állítsa be azt a magasságot, amelyen a repülőgép hazarepül a visszatérésnél (RTL), és hogy a QuadPlane hogyan száll le, amikor odaér.",
+      "needs": [
+        "ArduPlane jármű"
+      ]
+    },
+    "esc": {
+      "what": "Kalibrálja az ESC-k gáztartományát, és válassza ki a motorprotokollt.",
+      "needs": [
+        "Csatlakoztatott jármű",
+        "Légcsavarok leszerelve"
+      ]
+    },
+    "failsafe": {
+      "what": "Mit tegyen a jármű, ha elveszíti a rádiókapcsolatot, a földi állomás kapcsolatát vagy az akkumulátort.",
+      "needs": [
+        "Csatlakoztatott jármű"
+      ]
+    },
+    "arming": {
+      "what": "Az ellenőrzések, amelyeket a repülésvezérlő futtat, mielőtt fegyverezni engedi.",
+      "needs": [
+        "Csatlakoztatott jármű"
+      ]
+    },
+    "heliSwash": {
+      "what": "Állítsa be a hagyományos helikopter lemezbillentő szervóit és a kollektív hajlásszög-tartományt.",
+      "needs": [
+        "ArduCopter heli firmware",
+        "Lemezbillentős helikopter"
+      ]
+    },
+    "heliRotor": {
+      "what": "Állítsa be a hagyományos helikopter rotorfordulatszám-szabályozását: gázgörbe vagy kormányzó, felpörgetési idő és felfutás.",
+      "needs": [
+        "ArduCopter heli firmware"
+      ]
+    },
+    "heliTail": {
+      "what": "Állítsa be a hagyományos helikopter farokrészét: szervó vagy közvetlen hajtású motor, és annak forgásiránya.",
+      "needs": [
+        "ArduCopter heli firmware",
+        "Egyrotoros helikopter"
+      ]
+    },
+    "tracker": {
+      "what": "Állítson be egy antennakövetőt: a földön egy forgó-döntő fejet, amely irányban tartja az irányított antennát a drónon.",
+      "needs": [
+        "ArduPilot AntennaTracker firmware-t futtató követő",
+        "Kapcsolat a követővel (USB, rádió vagy UDP)"
+      ]
+    },
+    "rtk": {
+      "what": "Küldjön RTK-korrekciókat egy NTRIP-szerverről vagy a saját bázisállomásáról a jármű GPS-éhez, centiméteres pontossághoz.",
+      "needs": [
+        "NTRIP-fiók vagy ehhez a számítógéphez csatlakoztatott bázis-GPS",
+        "RTK-képes GPS a járművön"
+      ]
+    },
+    "serial": {
+      "what": "Válassza ki, mivel beszél a repülésvezérlő minden soros portja: telemetria, GPS, távolságmérő, ESC-telemetria és egyebek.",
+      "needs": [
+        "ArduPilot jármű"
+      ]
+    },
+    "battery": {
+      "what": "Állítsa be az akkumulátorfigyelőt, hogy a feszültség, az áram és a kapacitás helyes legyen, és kalibrálja egy mérőeszköz alapján.",
+      "needs": [
+        "A repülésvezérlőhöz kötött teljesítménymodul vagy intelligens akkumulátor"
+      ]
+    },
+    "servos": {
+      "what": "Válassza ki, mit hajt az egyes kimenetek (motorok, szervók, kameraexponálás, relék), valamint azok tartományát és irányát.",
+      "needs": [
+        "ArduPilot jármű"
+      ]
+    },
+    "airspeed": {
+      "what": "Állítson be és kalibráljon egy légsebesség-érzékelőt (Pitot-csövet) repülőgépekhez és VTOL-okhoz.",
+      "needs": [
+        "Légsebesség-érzékelő I2C-n, CAN-en vagy analóg lábon"
+      ]
+    },
+    "rangefinder": {
+      "what": "Állítson be egy lefelé vagy előre néző távolságérzékelőt (lidar, szonár, radar), és ellenőrizze az élő értékét.",
+      "needs": [
+        "Soros portra, I2C-re vagy CAN-re kötött távolságmérő"
+      ]
+    },
+    "flow": {
+      "what": "Állítson be egy optikai áramlásérzékelőt, hogy a jármű GPS nélkül is tudja tartani a pozícióját.",
+      "needs": [
+        "Optikai áramlásérzékelő",
+        "Lefelé néző távolságmérő"
+      ]
+    },
+    "gimbal": {
+      "what": "Állítson be egy kameragimbalt: típusát, szögkorlátait és RC-vezérlését.",
+      "needs": [
+        "Gimbal soros porton, CAN-en vagy szervókimeneteken"
+      ]
+    },
+    "parachute": {
+      "what": "Állítson be egy mentőejtőernyőt: a kimenetet vagy relét, amely kioldja, mikor oldódhat ki, egy RC-kapcsolót és egy földi tesztet.",
+      "needs": [
+        "ArduCopter vagy ArduPlane (PX4: repüléshatárolás Parachute kimenettel)",
+        "Ejtőernyő-kioldó szervókimeneten vagy reléen"
+      ]
+    },
+    "sub": {
+      "what": "Az ArduSub joystick-gombjai, fényei, kamera-döntése és szivárgásérzékelője.",
+      "needs": [
+        "ArduSub jármű"
+      ]
+    },
+    "transponder": {
+      "what": "Állítson be egy ADS-B adót vagy vevőt: hívójel, ICAO-cím, squawk és az, amit küld.",
+      "needs": [
+        "Soros portra kötött ADS-B adó vagy vevő"
+      ]
+    },
+    "remoteid": {
+      "what": "Állítsa be a Remote ID sugárzást: üzemeltetői helyzet, azonosítók és fegyverzési ellenőrzések, ahogy sok ország előírja.",
+      "needs": [
+        "Remote ID modul, vagy beépített Remote ID-s kártya",
+        "Open Drone ID-vel készült firmware"
+      ]
+    },
+    "osd": {
+      "what": "Rendezze el a képernyőkijelzést, amely az FPV-videó fölé rajzolódik.",
+      "needs": [
+        "OSD-chip a kártyán, vagy MSP DisplayPort videórendszer"
+      ]
+    },
+    "wifi": {
+      "what": "Állítson be egy ESP8266 vagy ESP32 WiFi-telemetriamodult: saját hálózatát vagy egy csatlakozni kívánt hálózatot, jelszavát, csatornáját és soros baud rátáját.",
+      "needs": [
+        "ESP8266 vagy ESP32 modul MavESP8266 vagy DroneBridge firmware-rel",
+        "Repülésvezérlő MAVLink-re állított telemetriaportjához kötve"
+      ]
+    },
+    "can": {
+      "what": "Keressen DroneCAN-eszközöket a CAN-buszon, állítsa be a paramétereiket, és frissítse a firmware-üket.",
+      "needs": [
+        "CAN-porttal rendelkező repülésvezérlő",
+        "DroneCAN GPS, ESC-k, érzékelők vagy más csomópontok"
+      ]
+    },
+    "tuningInitial": {
+      "what": "Számítsa ki a kezdő szűrőket, korlátokat és akkumulátor-skálázást a légcsavarokból és az akkumulátorból, az első repülés előtt.",
+      "needs": [
+        "ArduCopter vagy QuadPlane jármű"
+      ]
+    },
+    "tuning": {
+      "what": "A fő hangolási gombok: mennyire élesen és mennyire lágyan repül a jármű.",
+      "needs": [
+        "Csatlakoztatott jármű"
+      ]
+    },
+    "tuningExt": {
+      "what": "Minden sebesség- és szögszabályozó erősítés egymás mellett.",
+      "needs": [
+        "Csatlakoztatott jármű"
+      ]
+    },
+    "tuningGraph": {
+      "what": "Élő grafikonok arról, hogy a járműtől mit kértek szemben azzal, amit tett, hangolás közben.",
+      "needs": [
+        "Csatlakoztatott jármű"
+      ]
+    },
+    "tuningNotch": {
+      "what": "Keresse meg a motorzaj frekvenciáit egy repülési naplóban, és állítsa be a harmonikus notch-szűrőt a kiszűrésükhöz.",
+      "needs": [
+        "ArduPilot repülési napló (.bin) kötegelt mintavétellel"
+      ]
+    }
+  }
+}

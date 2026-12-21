@@ -1,0 +1,25 @@
+{
+  "title": "Agentjobber",
+  "chipTitle": "Jobber en KI-agent ba om",
+  "chipWaiting_one": "Agent: godkjenne?",
+  "chipWaiting_other": "Agent: {{count}} å godkjenne",
+  "chipRunning_one": "Agent flyr",
+  "chipRunning_other": "Agent: {{count}} jobber",
+  "chipDone": "Agent",
+  "needsApproval": "En KI-agent ber om å fly: {{what}}. Godkjenn eller avslå under Agent i topplinjen.",
+  "untitled": "Jobb {{id}}",
+  "approve": "Godkjenn",
+  "reject": "Avslå",
+  "stop": "Stopp",
+  "stopAll": "Stopp alle",
+  "status": {
+    "awaiting_approval": "Venter på deg",
+    "running": "Kjører",
+    "done": "Ferdig",
+    "failed": "Stoppet av en kontroll",
+    "aborted": "Stoppet",
+    "overridden": "Du tok over",
+    "rejected": "Avslått",
+    "expired": "Ikke godkjent i tide"
+  }
+}

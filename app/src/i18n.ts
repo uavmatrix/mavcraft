@@ -14,6 +14,11 @@ import sv from "./locales/sv.json";
 import da from "./locales/da.json";
 import cs from "./locales/cs.json";
 import he from "./locales/he.json";
+import ar from "./locales/ar.json";
+import el from "./locales/el.json";
+import hu from "./locales/hu.json";
+import nb from "./locales/nb.json";
+import ro from "./locales/ro.json";
 import ms from "./locales/ms.json";
 import th from "./locales/th.json";
 import uk from "./locales/uk.json";
@@ -57,8 +62,13 @@ const roots: Record<LangCode, Record<string, unknown>> = {
   ko,
   sv,
   da,
+  nb,
   cs,
+  hu,
+  ro,
+  el,
   he,
+  ar,
   "zh-Hans": zhHans,
   "zh-Hant": zhHant,
 };

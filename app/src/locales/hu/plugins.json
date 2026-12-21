@@ -1,0 +1,395 @@
+{
+  "title": "Bővítmények",
+  "search": "Bővítmények keresése",
+  "byUavmatrix": "Az UAVmatrixtől",
+  "community": "Közösség",
+  "categories": "Kategóriák",
+  "cat": {
+    "maps": "Térképek",
+    "planning": "Tervezés",
+    "hardware": "Hardver",
+    "marine": "Tengeri",
+    "weather": "Időjárás",
+    "video": "Videó",
+    "tools": "Eszközök",
+    "themes": "Témák",
+    "ai": "MI",
+    "other": "Egyéb"
+  },
+  "chip": {
+    "all": "Mind",
+    "packs": "Csomagok",
+    "reviewed": "Átnézett",
+    "updates": "Frissítések",
+    "fits": "Működik ezzel a drónnal"
+  },
+  "official": "hivatalos",
+  "reviewed": "átnézett",
+  "unverified": "Nem ellenőrzött",
+  "unverifiedText": "Egy mappából töltődött be ezen a számítógépen, nem a bővítményregiszterből. Csak szimulátorokkal, demóval vagy visszajátszással fut, hacsak nem engedélyezi a nem ellenőrzött bővítményeket valódi drónokon az App › Bővítmények menüben.",
+  "builtIn": "beépített",
+  "broken": "nem olvasható",
+  "flies": "Repüli a drónt",
+  "fliesNote": "Repülési parancsokat küldhet. Mindegyik a(z) {{appName}} parancskapuján és felügyeletén megy keresztül, a drónonkénti beállítás szerint, hogy mit tehet.",
+  "blocked": "Letiltva",
+  "blockedText": "A regiszter letiltotta ezt a bővítményt. Ki van kapcsolva, és nem kapcsolható be újra.",
+  "on": "Be",
+  "offShort": "Ki",
+  "updateTo": "Frissítés erre: {{v}}",
+  "update": "Frissítés",
+  "updateArmed": "A frissítések addig várnak, amíg minden drón le nincs fegyverezve.",
+  "install": {
+    "title": "Telepíti: {{name}}?",
+    "updateTitle": "Frissíti: {{name}}?",
+    "button": "Telepítés",
+    "able": "Képes lesz",
+    "nothing": "Semmi más, mint a saját tartalmának megjelenítése.",
+    "cant": "Nem küldhet repülési parancsokat, és nem írhat paramétereket.",
+    "communityTitle": "Közösségi bővítmény.",
+    "communityText": "Egy másik felhasználó készítette, nem az UAVmatrix. Az UAVmatrix nem tesztelte teljesen, és nem ígérheti, hogy biztonságosan működik az Ön drónjával. Először szimulátorban tesztelje.",
+    "riskTick": "Értem a kockázatokat, és saját felelősségemre használom ezt a bővítményt.",
+    "fliesText": "Ez a bővítmény repülheti a drónjait. Parancsai a(z) {{appName}} parancskapuján és felügyeletén mennek keresztül, és semmi sem repül, amíg egy drónhoz nem engedélyezi. Bármikor leállíthatja.",
+    "flyTick": "Értem, hogy ez a bővítmény repülési parancsokat küldhet az általam engedélyezett drónoknak.",
+    "offAnytime": "Bármikor kikapcsolhatja az App › Bővítmények menüben.",
+    "fullText": "Ez a bővítmény saját programot futtat ezen a számítógépen, a felhasználói fiókja teljes jogaival. Olvashatja, módosíthatja és küldheti a fájljait, használhatja a hálózatot és az eszközöket, és futhat, amíg be van kapcsolva. Csak akkor telepítse, ha megbízik a szerzőjében.",
+    "fullTick": "Értem, hogy ez a program bármit megtehet, amit a felhasználói fiókom."
+  },
+  "installing": "Telepítés…",
+  "turnOn": "Bekapcsolás",
+  "turnOff": "Kikapcsolás",
+  "turnedOn": "{{name}} be van kapcsolva.",
+  "turnedOff": "{{name}} ki van kapcsolva.",
+  "remove": "Eltávolítás",
+  "rollback": "Visszaállítás erre: {{v}}",
+  "source": "Forrás",
+  "permissions": "Engedélyek",
+  "permissionsDetails": "Részletek és engedélyek",
+  "newPerm": "új",
+  "perm": {
+    "telemetry_read": {
+      "title": "Telemetria olvasása",
+      "what": "a drónjai pozíciója, magassága, sebessége, akkumulátora és módja"
+    },
+    "gadget": {
+      "title": "Kisalkalmazások hozzáadása",
+      "what": "{{list}}"
+    },
+    "notify": {
+      "title": "Üzenetek megjelenítése",
+      "what": "rövid, nevével ellátott felugró ablakok"
+    },
+    "storage": {
+      "title": "Saját beállítások megtartása",
+      "what": "egy kis tároló ezen a számítógépen"
+    },
+    "net": {
+      "title": "Internet elérése",
+      "what": "csak ezek: {{list}}"
+    },
+    "service": {
+      "title": "Futás a háttérben",
+      "what": "ablak nélküli oldal, amely futhat, amíg a bővítmény be van kapcsolva"
+    },
+    "params_propose": {
+      "title": "Paraméter-módosítások javaslása",
+      "what": "a Paraméterekben átnézheti őket; az Írás gomb megnyomásáig semmi sem íródik"
+    },
+    "mission_propose": {
+      "title": "Missziók javaslása",
+      "what": "a Tervben átnézheti őket; az Írás gomb megnyomásáig semmi sem megy el"
+    },
+    "local_server": {
+      "title": "Hallgatózás ezen a számítógépen",
+      "what": "csak ezen a számítógépen futó programoknak (127.0.0.1), titkos tokennel"
+    },
+    "vehicle_scripts": {
+      "title": "Lua-szkriptek feltöltése a drónra",
+      "what": "csak akkor, ha a Telepítés gombot minden drón lefegyverzett állapotában nyomja meg; a repülésvezérlőn futnak"
+    },
+    "flight_command": {
+      "title": "A drón repülése",
+      "what": "módok, felszállás, odarepülés, missziók, visszatérés és leszállás a parancskapun keresztül, csak az Ön által engedélyezett drónokon"
+    },
+    "ui_replace": {
+      "title": "Beépített nézetek cseréje",
+      "what": "a {{list}} helyett saját oldalt mutathat, csak miután bekapcsolta; a sáv mindig visszavisz"
+    },
+    "device_port": {
+      "title": "Eszközport használata",
+      "what": "csak a(z) {{list}}, amelyet az oldalán kiválaszt; nincs drón, fájl vagy internet"
+    },
+    "system_full": {
+      "title": "Teljes hozzáférés ehhez a számítógéphez",
+      "what": "saját programot futtat a felhasználói fiókja jogaival; a {{appName}} nem tudja korlátozni, mit csinál"
+    },
+    "map_layer": {
+      "title": "Rajzolás a térképekre",
+      "what": "saját alakzatai ezeken: {{list}}, minden térképen"
+    },
+    "plan_check": {
+      "title": "Tervek ellenőrzése",
+      "what": "beolvassa a Tervben lévő tervet, és hozzáadja a megállapításait a légtérellenőrzéshez"
+    },
+    "preflight_item": {
+      "title": "Repülés előtti elem hozzáadása",
+      "what": "egy automatikus elem a repülés előtti ellenőrzőlistában"
+    }
+  },
+  "info": {
+    "version": "Verzió",
+    "needs": "szükséges: {{req}}",
+    "kind": "Típus",
+    "licence": "Licenc",
+    "worksWith": "Működik ezzel",
+    "any": "Bármely drón",
+    "id": "Azonosító"
+  },
+  "kind": {
+    "ui": "Kisalkalmazások és oldalak homokozóban",
+    "pack": "Csak adatok, nem fut semmi",
+    "native": "A(z) {{appName}} része",
+    "driver": "Eszközillesztő: homokozóban fut egy kiválasztott porton",
+    "program": "Teljes hozzáférésű program ezen a számítógépen"
+  },
+  "veh": {
+    "copter": "Kopter",
+    "plane": "Repülőgép",
+    "vtol": "VTOL",
+    "heli": "Helikopter",
+    "rover": "Rover",
+    "boat": "Hajó",
+    "sub": "Sub",
+    "tracker": "Antennakövető",
+    "other": "Egyéb"
+  },
+  "fw": {
+    "ardupilot": "ArduPilot",
+    "px4": "PX4",
+    "inav": "INAV",
+    "betaflight": "Betaflight"
+  },
+  "listFetched": "Lista ekkor: {{time}}",
+  "listError": "A bővítménylista nem töltődött be: {{error}}",
+  "refresh": "Regiszter újraellenőrzése",
+  "noCommunity": "Még nincsenek közösségi bővítmények. Bárki hozzáadhat egyet egy pull requesttel a bővítményregiszterhez.",
+  "nothingFound": "Nincs egyező bővítmény.",
+  "pickOne": "Válasszon egy bővítményt, hogy lássa, mit csinál.",
+  "devHint": "Bővítményt készít? Töltse be a mappájából, hogy szimulátorral kipróbálja.",
+  "loadFolder": "Betöltés mappából…",
+  "safeStart": "Biztonságos indítás: a(z) {{appName}} --no-plugins kapcsolóval indult, így minden bővítmény ki van kapcsolva.",
+  "allOff": "Minden bővítmény kikapcsolva",
+  "allOffHelp": "Egyszerre leállít minden bővítményt, beleértve az Agent MCP-t is. A kisalkalmazásaik megtartják helyüket.",
+  "allOffBanner": "Minden bővítmény ki van kapcsolva (App › Bővítmények).",
+  "allowUnverified": "Nem ellenőrzött bővítmények valódi drónokon",
+  "allowUnverifiedHelp": "Ki: a mappából betöltött bővítmények csak szimulátorokkal, demóval vagy visszajátszással futnak.",
+  "noneInstalled": "Nincs telepített bővítmény.",
+  "openPage": "Bővítmények megnyitása",
+  "menu": "Bővítménymenü",
+  "failed": "Bővítmény: {{error}}",
+  "gadget": {
+    "aria": "Bővítmény-kisalkalmazás",
+    "from": "A(z) {{name}} bővítménytől",
+    "addHint": "A(z) {{name}} bővítménytől",
+    "menu": "Bővítmény-kisalkalmazás",
+    "reload": "Újratöltés",
+    "remove": "Kisalkalmazás eltávolítása",
+    "missing": "Ez a bővítmény nincs telepítve.",
+    "off": "Bővítmény ki van kapcsolva",
+    "safe": "Biztonságos indítás: a bővítmények ki vannak kapcsolva",
+    "left": "Ez a bővítmény elhagyta az oldalát, ezért leállították.",
+    "unverified": "Nem ellenőrzött bővítmény: csak szimulátorokkal, demóval vagy visszajátszással.",
+    "blocked": "Ezt a bővítményt a regiszter letiltotta."
+  },
+  "installedN": "Telepítve · {{n}}",
+  "updatesN": "Frissítések · {{n}}",
+  "addsList": {
+    "title": "Mit ad hozzá",
+    "place": {
+      "settings": "Lentebb ezen az oldalon"
+    },
+    "show": "Megjelenítés",
+    "addToFly": "Hozzáadás ide: {{view}}",
+    "open": "Megnyitás",
+    "turnOnFirst": "Kapcsolja be, hogy használhassa ezeket a hivatkozásokat.",
+    "settingsOff": "Telepítse és kapcsolja be a beállítások módosításához.",
+    "kind": {
+      "settings": "Beállítások",
+      "gadget": "Kisalkalmazás",
+      "chip": "Felső sávbeli gomb",
+      "menu": "Menüpont",
+      "view": "Nézet",
+      "map": "Térképréteg",
+      "server": "Helyi szerver",
+      "action": "Művelet",
+      "theme": "Színtéma",
+      "hud": "HUD-elrendezés",
+      "checklist": "Repülés előtti ellenőrzőlista",
+      "script": "Lua-szkript",
+      "other": "Egyéb",
+      "replace": "Nézetet cserél",
+      "value": "Érték",
+      "voice": "Felvett hang"
+    }
+  },
+  "simOnlyBadge": "Csak szimulátorok",
+  "simOnlyText": "Ebben az alfa verzióban csak szimulátorokat irányít. A valódi drónok csak olvashatók: láthatja őket, de nem repítheti.",
+  "content": {
+    "pluginTheme": "Bővítménytéma",
+    "noPluginTheme": "Nincs",
+    "place": {
+      "hud": "HUD, a jármű típusához"
+    },
+    "layers": "Bővítményrétegek",
+    "layersOn": "{{on}} / {{count}} be",
+    "use": "Használat",
+    "inUse": "Használatban",
+    "useHud": "Használat a HUD-on",
+    "hudSet": "HUD-elrendezés beállítva ehhez: {{vehicle}}",
+    "show": "Megjelenítés",
+    "hide": "Elrejtés",
+    "added": "Hozzáadva",
+    "addToPreflight": "Hozzáadás a repülés előtti ellenőrzéshez",
+    "checklistAdded": "{{name}} hozzáadva a repülés előtti ellenőrzőlistához",
+    "install": "Telepítés a drónra",
+    "disarmFirst": "Előbb lefegyverezze az összes drónt",
+    "scriptInstalled": "{{file}} telepítve. A szkriptelés újraindításakor fut.",
+    "addFromPlugin": "Elemek hozzáadása egy bővítményből…",
+    "noVehicle": "Előbb csatlakoztasson egy drónt",
+    "ardupilotOnly": "A Lua-szkriptek csak ArduPilot-on futnak",
+    "wrongVehicle": "Ez a szkript nem ehhez a járműtípushoz készült",
+    "vehicleChanged": "Másik drónt választottak; semmi sem lett telepítve",
+    "run": "Futtatás",
+    "cssRefused": "{{name}}: a témastílus-lapját nem használták ({{error}})",
+    "playSample": "Minta lejátszása",
+    "sampleFailed": "A mintát nem lehet lejátszani. Ellenőrizze a hangkimenetet vagy a hálózatot."
+  },
+  "commandPlace": {
+    "palette": "Ctrl+K",
+    "map": "Térkép jobb klikk menüje",
+    "vehicle": "Jármű menüje"
+  },
+  "commandNoFrame": "A(z) {{plugin}} nem fut semmi, ami ezt átvegye. Előbb jelenítse meg a kisalkalmazását.",
+  "proposal": {
+    "title": "{{plugin}} javasolja",
+    "params_one": "{{count}} paraméter-módosítás",
+    "params_other": "{{count}} paraméter-módosítás",
+    "mission_one": "{{count}} elemből álló misszió",
+    "mission_other": "{{count}} elemből álló misszió",
+    "paramsHint": "Az Átnézés a Paraméterekbe menti szerkesztetlen módosításként. A drónon semmi sem változik, amíg meg nem nyomja az Írás gombot.",
+    "missionHint": "Az Átnézés a Tervben lévő tervet ezzel cseréli, mentés nélkül. Semmi sem megy el, amíg meg nem nyomja az Írás gombot.",
+    "review": "Átnézés",
+    "dismiss": "Elvetés",
+    "more_one": "még {{count}}",
+    "more_other": "még {{count}}",
+    "otherVehicle": "Ezt egy másik drónhoz készítették.",
+    "busy": "Előbb fejezze be a kalibrációt.",
+    "stagedHint": "A(z) {{plugin}} javasolta; csak az Írás gomb megnyomásakor kerül elküldésre"
+  },
+  "installedBadge": "Telepítve",
+  "suggest": "Bővítmény javaslása",
+  "howToBuild": "Hogyan készítsen egyet",
+  "resizeDetail": "Húzással átméretezhető. Dupla kattintás visszaállítja.",
+  "replace": {
+    "shownBy": "{{name}} jeleníti meg",
+    "useBuiltIn": "Beépített nézet használata",
+    "useInstead": "Használat ehelyett: {{view}}",
+    "isOn": "használatban",
+    "otherOn": "{{name}} most ott látható"
+  },
+  "safety": {
+    "title": "Biztonság",
+    "armedN": "{{n}} fegyverezve",
+    "flying": "{{name}} repül",
+    "stop": "Leállítás",
+    "allOffAsk": "Kikapcsolja az összes bővítményt?",
+    "allOffYes": "Mindet kikapcsolja",
+    "cancel": "Mégse"
+  },
+  "driver": {
+    "title": "Eszközport",
+    "portKind": {
+      "serial": "Ezen a számítógépen egy soros porton lévő eszközt olvas.",
+      "udp": "UDP-n keresztül beszél az eszközzel: egy helyi figyelőport, vagy az eszköz host:port címe.",
+      "tcp": "TCP-n keresztül csatlakozik az eszközhöz host:port címen."
+    },
+    "portName": {
+      "serial": "soros port",
+      "udp": "UDP-socket",
+      "tcp": "TCP-kapcsolat"
+    },
+    "pickPort": "Válasszon portot…",
+    "refreshPorts": "Portok újrakeresése",
+    "baud": "Sebesség (baud)",
+    "start": "Indítás",
+    "stop": "Leállítás",
+    "state": {
+      "stopped": "Leállítva",
+      "starting": "Indítás…",
+      "running": "Fut · {{rate}} érték/s",
+      "retrying": "Hibával leállt · újrapróbálkozás {{s}} s múlva (próba: {{n}} / 3)",
+      "failed": "3 próba után leállt"
+    },
+    "held": {
+      "off": "Várakozás: kapcsolja be a bővítményt (biztonságos indításkor a bővítmények ki vannak kapcsolva)",
+      "notDriver": "Várakozás: ennek a bővítménynek nincs illesztőprogramja",
+      "notGranted": "Várakozás: előbb fogadja el az új engedélyeit",
+      "unverified": "Szüneteltetve: a nem ellenőrzött bővítmények csak szimulátorokkal, demóval vagy visszajátszással futnak",
+      "noPort": "Előbb válasszon portot",
+      "portInUse": "Szüneteltetve: egy drónkapcsolat használja ezt a portot",
+      "desktop": "Az illesztőprogramok csak asztali számítógépeken futnak"
+    },
+    "lastError": "Utolsó hiba: {{error}}",
+    "failedHelp": "Leállítva marad. Ellenőrizze az eszközt és a portot, majd nyomja meg az Indítás gombot.",
+    "log": "Illesztőprogram-napló",
+    "sandbox": "Az illesztőprogram a(z) {{appName}} homokozójában fut, korlátozott processzor- és memóriahasználattal. Csak ezt a portot kapja: nincs drón, repülési parancs, fájl vagy internet.",
+    "desktopOnly": "Az illesztőprogramok csak asztali számítógépeken futnak.",
+    "valueLabel": "{{name}} ({{plugin}})",
+    "pickerGroup": "Bővítményértékek"
+  },
+  "fullAccess": "Teljes hozzáférés ehhez a számítógéphez",
+  "fullAccessText": "Saját programot futtat a felhasználói fiókja jogaival: olvashatja és módosíthatja a fájljait, használhatja a hálózatot és az eszközöket, és bármit megtehet, amit Ön. A {{appName}} nem tudja homokozóba zárni.",
+  "fullAccessNote": "A programja bármit megtehet, amit a felhasználói fiókja. Repülési parancsai továbbra is a(z) {{appName}} parancskapuján mennek keresztül. A regiszterben szereplő teljes hozzáférésű bővítmények nyílt forráskódúak, és egy karbantartó átnézi őket.",
+  "unverifiedNativeText": "Egy mappából töltődött be ezen a számítógépen, nem a bővítményregiszterből. A programja csak akkor indul el, ha bekapcsolja a Nem ellenőrzött teljes hozzáférésű bővítmények futtatása opciót az App › Bővítmények menüben, és soha nem fut, ha valódi drón van csatlakoztatva.",
+  "allowUnverifiedNative": "Nem ellenőrzött teljes hozzáférésű bővítmények futtatása",
+  "allowUnverifiedNativeHelp": "Bővítményfejlesztőknek. Ki: a mappából betöltött teljes hozzáférésű bővítmények programjai nem indulnak. Be: elindulnak, de soha nem valódi drón csatlakoztatott állapotában.",
+  "native": {
+    "title": "Program",
+    "start": "Indítás",
+    "stop": "Leállítás",
+    "state": {
+      "running": "Fut",
+      "runningPid": "Fut · folyamat: {{pid}}",
+      "stopped": "Leállítva",
+      "stoppedWait": "Leállítva · az újraindításhoz nyomja meg az Indítás gombot",
+      "retrying": "Hibával ért véget · {{s}} s múlva újraindul ({{n}}. próba a 3-ból)",
+      "failed": "3 próba után leállt"
+    },
+    "held": {
+      "off": "Várakozás: kapcsolja be a bővítményt (biztonságos indításkor a bővítmények ki vannak kapcsolva)",
+      "notGranted": "Várakozás: előbb fogadja el az engedélyeit",
+      "noProgram": "Ennek a bővítménynek nincs programja ehhez a számítógéphez",
+      "unverified": "Szüneteltetve: kapcsolja be a Nem ellenőrzött teljes hozzáférésű bővítmények futtatása opciót az App › Bővítmények menüben",
+      "realVehicle": "Szüneteltetve: a nem ellenőrzött teljes hozzáférésű bővítmények soha nem futnak, amíg valódi drón csatlakozik",
+      "tampered": "Nem indult el: a programját a telepítés után módosították. Telepítse újra a bővítményt.",
+      "desktop": "A teljes hozzáférésű bővítmények csak asztali számítógépeken futnak"
+    },
+    "restarts": "Összeomlás utáni újraindítások: {{n}}",
+    "failedHelp": "Leállítva marad. Ellenőrizze a naplóját, majd nyomja meg az Indítás gombot.",
+    "log": "Programnapló",
+    "rules": "Repülési parancsai csak a parancskapun keresztül, az Ön által engedélyezett drónokhoz mennek. A biztonságos indítás, az Összes bővítmény kikapcsolása és a bővítmény kikapcsolása leállítja, és vele mindent, amit elindított.",
+    "safeStart": "Biztonságos indítás: a programja nem indul el.",
+    "desktopOnly": "A teljes hozzáférésű bővítmények csak asztali számítógépeken futnak.",
+    "info": "A program jelentése"
+  },
+  "settings": {
+    "title": "Beállítások",
+    "secretSet": "Beállítva",
+    "secretSession": "Csak erre a futásra beállítva",
+    "secretSessionHelp": "Nem vette át egyik rendszer-kulcstartó sem: a MavCraft bezáráskor elfelejti.",
+    "secretChange": "Módosítás",
+    "secretRemove": "Eltávolítás",
+    "secretSave": "Mentés",
+    "secretPlaceholder": "Illessze be a kulcsot"
+  },
+  "mcpMoved": "Az Agent MCP mostantól bővítmény: telepítse a Bővítmények › UAVmatrixtől menüből. A korlátai megmaradnak; minden drónt az oldalán engedélyezzen a Repülési hozzáférés alatt."
+}

@@ -1,0 +1,23 @@
+{
+  "title": "Üzenetek aláírása",
+  "help": "MAVLink 2 aláírás: csak az azonos kulccsal rendelkező földi állomások irányíthatják a járművet. Először állítsa be a kulcsot a járművön, majd kapcsolja be itt az aláírást.",
+  "passphrase": "Jelmondat",
+  "passphrasePlaceholder": "Írjon be egy jelmondatot",
+  "fromPassphrase": "Kulcs készítése",
+  "random": "Véletlen kulcs",
+  "key": "Kulcs",
+  "show": "Megjelenítés",
+  "hide": "Elrejtés",
+  "keyHelp": "64 hexadecimális számjegy. Ugyanaz a jelmondat ugyanazt a kulcsot adja, mint a Mission Plannerben. Csak ezen a számítógépen tárolódik.",
+  "sendKey": "Kulcs küldése a járműre",
+  "removeKey": "Kulcs eltávolítása a járműről",
+  "sent": "A kulcs elküldve. Kapcsolja be az aláírást, és csatlakozzon újra.",
+  "removed": "A kulcs eltávolítva a járműről.",
+  "sign": "Kapcsolataim aláírása",
+  "allowUnsigned": "Aláírás nélküli üzenetek elfogadása",
+  "allowUnsignedHelp": "Hagyja bekapcsolva, amíg néhány járműnek vagy rádiónak nincs kulcsa.",
+  "applies": "A mostantól megnyitott kapcsolatokra vonatkozik.",
+  "reconnect": "Újracsatlakozás most",
+  "noVehicle": "Csatlakozzon a járműhöz, hogy elküldhesse neki a kulcsot.",
+  "badKey": "Még nem érvényes kulcs."
+}

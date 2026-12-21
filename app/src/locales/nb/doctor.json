@@ -1,0 +1,389 @@
+{
+  "intro": "Sjekker en seriell port, UDP-port eller TCP-adresse slik en tilkobling ville gjort, og forteller deg hvorfor den ikke kobler til: en manglende eller opptatt port, feil baudrate (den prøver dem alle), en GPS eller mottaker i stedet for en flykontroller, en radio som ikke hører dronen, to fartøyer med én ID, signering, brannmuren.",
+  "kinds": {
+    "serial": "Seriell / USB",
+    "udp": "UDP-lytting",
+    "tcp": "TCP",
+    "udpout": "UDP-sending"
+  },
+  "anyBaud": "Prøv alle baudrater",
+  "baudHelp": "En hastighet du velger prøves først.",
+  "udpHelp": "Lytter som en UDP-link; lukk linker på denne porten først.",
+  "tcpHelp": "SITL, MAVProxy, WiFi-broer (5760, 5762, 23).",
+  "udpoutHelp": "Sender heartbeat dit og venter på et svar.",
+  "refreshPorts": "Søk etter porter igjen",
+  "run": "Kjør sjekker",
+  "running": "Sjekker…",
+  "seconds_one": "{{count}} s",
+  "seconds_other": "{{count}} s",
+  "step": {
+    "open": "Åpner…",
+    "baud": "Lytter på {{baud}} baud…",
+    "sik": "Spør radioen på {{baud}} baud…",
+    "listen": "Lytter…",
+    "connect": "Kobler til…"
+  },
+  "verdict": {
+    "works": "Fant en fungerende link",
+    "problem": "Fant et problem",
+    "nothing": "Fant ingenting",
+    "cancelled": "Stoppet"
+  },
+  "verdictHelp": {
+    "works": "Koble til med innstillingene som fungerte.",
+    "problem": "Hva som ble funnet og hvordan det fikses står nedenfor.",
+    "nothing": "Ingen sjekker kunne kjøres.",
+    "cancelled": "Sjekkene ble stoppet før slutten."
+  },
+  "connectWith": "Koble til med {{url}}",
+  "add": "Legg til",
+  "addHelp": "Legg til denne linken ved siden av de tilkoblede",
+  "added": "Link lagt til",
+  "alreadyOpen": "Allerede tilkoblet",
+  "howToFix": "Slik fikser du",
+  "variant": " Fastvare: {{variant}}.",
+  "thisComputer": "denne datamaskinens IP-adresse",
+  "details": "Detaljer",
+  "took": "tok {{s}} s",
+  "copy": "Kopier rapport",
+  "copied": "Kopiert",
+  "device": "Enhet",
+  "deviceKind": {
+    "autopilot": "Flykontroller (USB)",
+    "bootloader": "Flykontroller-bootloader",
+    "stmVcp": "STM32-kort (INAV, Betaflight eller ArduPilot)",
+    "adapter": "USB-seriell adapter eller telemetriradio",
+    "gps": "GPS-mottaker",
+    "esp": "ESP32 / ESP8266-kort",
+    "bluetooth": "Bluetooth-seriell port",
+    "other": "Seriell port"
+  },
+  "col": {
+    "baud": "Baud",
+    "heard": "Hørt",
+    "bytes": "Byte",
+    "frames": "Rammer",
+    "time": "Tid"
+  },
+  "protocol": {
+    "mavlink": "MAVLink",
+    "msp": "MSP (INAV / Betaflight)",
+    "nmea": "NMEA GPS",
+    "ubx": "u-blox GPS",
+    "crsf": "CRSF-mottaker",
+    "text": "Tekst",
+    "unknown": "Byte som ikke kan dekodes",
+    "silent": "Ingenting"
+  },
+  "poked": "sendte en heartbeat",
+  "mavStats": "MAVLink 1: {{v1}} · MAVLink 2: {{v2}} · ødelagt: {{bad}} · signert: {{signed}}",
+  "heartbeats_one": "{{count}} heartbeat",
+  "heartbeats_other": "{{count}} heartbeats",
+  "signed": "signert",
+  "senders": "Avsendere",
+  "packets_one": "{{count}} pakke",
+  "packets_other": "{{count}} pakker",
+  "sik": "SiK-radio",
+  "remoteYes": "dronens radio svarer",
+  "remoteNo": "dronens radio svarer ikke",
+  "portsHere": "Porter på denne datamaskinen",
+  "checkThis": "Kobler du ikke til? Sjekk denne linken",
+  "checkHelp": "Åpne Link Doctor på denne porten eller adressen",
+  "action": {
+    "signing": "Åpne Signering",
+    "groundId": "Åpne MAVLink System-ID",
+    "yourPosition": "Åpne Din posisjon",
+    "radio": "Åpne Telemetriradio",
+    "firmware": "Åpne Fastvare",
+    "pauseAndTest": "Lukk den linken og sjekk"
+  },
+  "f": {
+    "vehicleFound": {
+      "title": "Fartøy {{sysid}} funnet: {{name}}",
+      "why": "Den sender heartbeat som system {{sysid}}, komponent {{compid}}."
+    },
+    "manyVehicles": {
+      "title": "{{count}} fartøyer på denne linken (ID-er {{ids}})",
+      "why": "MavCraft viser hver av dem; velg én med fartøyvelgeren."
+    },
+    "isMsp": {
+      "title": "INAV- eller Betaflight-kort (MSP)",
+      "why": "Det svarer på MSP, ikke MAVLink.{{variant}}",
+      "fix": "Koble til med protokollen satt til MSP. Koble til-knappen øverst gjør det."
+    },
+    "wrongBaud": {
+      "title": "Feil baudrate: den snakker på {{found}}, ikke {{asked}}",
+      "why": "På {{asked}} baud gir bytene ingen mening; på {{found}} dekoder de.",
+      "fix": "Koble til på {{found}} baud. Koble til-knappen øverst gjør det.\nEller endre flykontrollerens portfart (SERIALn_BAUD) og radioens seriefart til {{asked}}."
+    },
+    "signedNoKey": {
+      "title": "Fartøyet signerer sine meldinger",
+      "why": "{{signed}} signerte meldinger kom inn. Et fartøy som signerer kan ignorere usignerte kommandoer, og MavCraft signerer ikke (Signer mine linker er av).",
+      "fix": "Legg fartøyets nøkkel eller passfrase i Tilkoblinger › Avansert › Meldingssignering og slå på Signer mine linker.\nEller fjern nøkkelen fra fartøyet over USB."
+    },
+    "signedWrongKey": {
+      "title": "Signeringsnøkkelen stemmer ikke",
+      "why": "Fartøyet signerer med en annen nøkkel enn MavCraft sin, så den forkaster det MavCraft sender, og MavCraft forkaster det den sender.",
+      "fix": "Legg fartøyets nøkkel eller passfrase i Tilkoblinger › Avansert › Meldingssignering."
+    },
+    "signedOk": {
+      "title": "Signert med din nøkkel",
+      "why": "{{signed}} signerte meldinger stemmer med MavCrafts nøkkel."
+    },
+    "unsignedRejected": {
+      "title": "MavCraft forkaster dette fartøyets usignerte meldinger",
+      "why": "{{unsigned}} usignerte meldinger kom inn, men Godta usignerte meldinger er av, så MavCrafts linker forkaster dem.",
+      "fix": "Sett samme nøkkel på fartøyet slik at den signerer.\nEller slå på Godta usignerte meldinger i Tilkoblinger › Avansert › Meldingssignering."
+    },
+    "onlyGcs": {
+      "title": "Bare en bakkestasjon her (ID {{ids}}), inget fartøy",
+      "why": "De eneste heartbeat-ene kommer fra en bakkestasjon: en annen app eller MAVProxy videresender sine egne meldinger, men inget fartøy står bak den.",
+      "fix": "Sjekk at ruteren eller videresenderen er koblet til fartøyet.\nSjekk at flykontrolleren har strøm og at porten sender MAVLink."
+    },
+    "noVehicleHeartbeat": {
+      "title": "MAVLink, men inget fartøy-heartbeat",
+      "why": "Meldinger kommer (fra {{senders}}), men ingen HEARTBEAT fra et fartøy, så MavCraft kan ikke legge den til.",
+      "fix": "På ArduPilot sett portens protokoll til MAVLink2 (SERIALn_PROTOCOL = 2) og strømhastighetene over 0; på PX4 sjekk MAV_n_MODE.\nEn ruter kan filtrere bort heartbeat."
+    },
+    "sysidClash": {
+      "title": "To fartøyer bruker samme ID ({{ids}})",
+      "why": "Meldinger med én system-ID kommer fra to avsendere: sekvensnumrene deres flettes sammen, eller de sier at de er ulike fartøyer. MavCraft ville blande dem til én.",
+      "fix": "Gi hvert fartøy sin egen ID: SYSID_THISMAV på ArduPilot, MAV_SYS_ID på PX4, og start den deretter på nytt."
+    },
+    "sameIdAsGcs": {
+      "title": "Fartøyet bruker MavCrafts ID ({{sysid}})",
+      "why": "MavCraft sender også som system {{sysid}}, så fartøyet kan ta MavCrafts meldinger for sine egne og ignorere dem.",
+      "fix": "Endre bakkestasjonens MAVLink System-ID under Tilkoblinger › Avansert.\nEller gi fartøyet en annen ID."
+    },
+    "otherGcsSameId": {
+      "title": "En annen bakkestasjon bruker MavCrafts ID ({{sysid}})",
+      "why": "To bakkestasjoner med én ID forvirrer fartøyet: overføring av parametere og oppdrag mislykkes.",
+      "fix": "Gi MavCraft en annen MAVLink System-ID under Tilkoblinger › Avansert, eller endre den andre bakkestasjonens."
+    },
+    "badCrc": {
+      "title": "{{percent}} % av meldingene kommer ødelagt",
+      "why": "Sjekksummene deres er feil: en svak radiolink, en baudrate som nesten stemmer, eller lange eller uskjermede ledninger.",
+      "fix": "Sjekk antennene og avstanden.\nBruk en kortere eller skjermet kabel.\nPrøv en lavere baudrate i begge ender."
+    },
+    "duplicates": {
+      "title": "Hver melding kommer to ganger",
+      "why": "To ruter bringer den samme fartøyet hit, for eksempel to videresendere, eller mavlink-router og MAVProxy sammen.",
+      "fix": "Behold én videresender som sender til denne porten."
+    },
+    "mavlink1": {
+      "title": "Bare MAVLink 1",
+      "why": "Det fungerer, men signering og nyere meldinger krever MAVLink 2.",
+      "fix": "Sett portens protokoll til MAVLink2 (SERIALn_PROTOCOL = 2)."
+    },
+    "manySenders": {
+      "title": "{{count}} datamaskiner sender til denne porten",
+      "why": "De er listet under Detaljer. Det er greit hvis hver er en eget fartøy."
+    },
+    "isNmea": {
+      "title": "Dette er en GPS (NMEA på {{baud}} baud)",
+      "why": "Den sender posisjonssetninger ({{kinds}}), ikke MAVLink. Det er ingen flykontroller.",
+      "fix": "For å vise din egen posisjon på kartet, bruk den under Tilkoblinger › Din posisjon.\nFor å koble til en drone, velg dens egen port."
+    },
+    "isUbx": {
+      "title": "Dette er en u-blox GPS",
+      "why": "Den snakker u-blox binær (UBX), ikke MAVLink.",
+      "fix": "Som en RTK-basestasjon, bruk Oppsett › RTK-korreksjoner.\nFor å koble til en drone, velg dens egen port."
+    },
+    "isCrsf": {
+      "title": "Dette er en CRSF-mottaker eller ExpressLRS / Crossfire-modul",
+      "why": "Den sender CRSF (spaker og linkkvalitet), ikke MAVLink.",
+      "fix": "For telemetri over ExpressLRS, sett modulens linkmodus til MAVLink (ELRS 3.5 eller nyere) og flykontrollerens port til MAVLink2."
+    },
+    "isText": {
+      "title": "Porten sender tekst, ikke MAVLink",
+      "why": "Den sier: “{{sample}}”. Det er en konsoll, en kommandolinje, et modem eller oppstartsmeldinger.",
+      "fix": "Velg flykontrollerens MAVLink-port, eller sett denne portens protokoll til MAVLink2 på flykontrolleren.\nLukk kortets kommandolinje (CLI) først."
+    },
+    "noProtocol": {
+      "title": "Data kommer, men ingenting dekodes",
+      "why": "Byte kommer, men ingen MAVLink, MSP, GPS eller CRSF på noen vanlig baudrate.",
+      "fix": "Sjekk portfarten på flykontrolleren (SERIALn_BAUD) og på radioen.\nSignalet kan være invertert (SBUS), eller porten kan bruke en annen protokoll."
+    },
+    "silentUsb": {
+      "title": "Kortet er tilkoblet, men sender ingenting",
+      "why": "USB-porten åpnet seg, men ingen MAVLink kom, heller ikke etter at MavCraft sendte en heartbeat.",
+      "fix": "Vent til den er ferdig med å starte (opptil 10 s), eller koble den fra og til igjen.\nUSB-portens protokoll er kanskje ikke MAVLink (SERIAL0_PROTOCOL på ArduPilot).\nEt kort som nettopp er flashet, kan fortsatt være i bootloaderen."
+    },
+    "silentUart": {
+      "title": "Ingenting kommer på {{port}}",
+      "why": "Adapteren fungerer, men den andre enden sendte ingenting på noen baudrate.",
+      "fix": "Har dronen strøm?\nKrysskoble ledningene (TX til RX, RX til TX) og koble til jord.\nSett flykontrollerens port til MAVLink2 (SERIALn_PROTOCOL = 2) på en vanlig baudrate."
+    },
+    "silentGps": {
+      "title": "GPS-en sender ingenting",
+      "why": "Porten åpnet seg, men ingenting kom på noen baudrate.",
+      "fix": "Sjekk strøm og kabling; noen GPS-er sender først etter at de er konfigurert."
+    },
+    "silent": {
+      "title": "Ingenting kommer på {{port}}",
+      "why": "Porten åpnet seg, men ingenting kom på noen baudrate.",
+      "fix": "Er enheten har strøm og er koblet til?\nSjekk kablingen og den andre endens portinnstillinger."
+    },
+    "sikNoRemote": {
+      "title": "Radioen din fungerer, men den kan ikke høre dronens radio",
+      "why": "SiK-radioen på {{port}} svarer ({{banner}}, NetID {{netid}}), men dens partner på dronen gjør ikke det.",
+      "fix": "Gi dronen strøm.\nBegge radioene trenger samme NetID, frekvens og luftfart: sammenlign dem under Verktøy › Telemetriradio.\nSjekk antennene og flytt nærmere."
+    },
+    "sikNoData": {
+      "title": "Radioene hører hverandre, men flykontrolleren sender ingenting",
+      "why": "Begge SiK-radioene svarer ({{banner}}), så radiolinken fungerer. Ingenting kommer fra flykontrolleren gjennom dem.",
+      "fix": "På flykontrolleren, sett radioens port til MAVLink2 (SERIALn_PROTOCOL = 2) på radioens seriefart (vanligvis 57600).\nSjekk ledningene mellom dronens radio og flykontrolleren (TX til RX)."
+    },
+    "portMissing": {
+      "title": "{{port}} finnes ikke på denne datamaskinen",
+      "why": "Den ble koblet fra, eller har et annet navn nå.",
+      "fix_windows": "Velg en port nedenfor.\nHvis enheten ikke står oppført, kan Windows trenge driveren sin (CP210x, CH340 eller FTDI): se i Enhetsbehandling under Andre enheter.\nNoen USB-kabler lader bare: prøv en annen.",
+      "fix_linux": "Velg en port nedenfor.\nKjør dmesg etter at den er koblet til for å se hva systemet fant.\nPå Ubuntu kan pakken brltty ta CH340-adaptere: fjern den.",
+      "fix_macos": "Velg en port nedenfor.\nCH340-adaptere trenger WCH-driveren på eldre macOS.\nNoen USB-kabler lader bare: prøv en annen."
+    },
+    "noPorts": {
+      "title": "Ingen seriellporter på denne datamaskinen",
+      "why": "Enheten blir ikke sett i det hele tatt.",
+      "fix_windows": "Koble den til igjen, og prøv en annen USB-kabel (noen lader bare).\nWindows kan trenge driveren sin (CP210x, CH340 eller FTDI): se i Enhetsbehandling under Andre enheter.",
+      "fix_linux": "Koble den til igjen, og prøv en annen USB-kabel (noen lader bare).\nKjør dmesg etter at den er koblet til. På Ubuntu kan pakken brltty ta CH340-adaptere: fjern den.",
+      "fix_macos": "Koble den til igjen, og prøv en annen USB-kabel (noen lader bare).\nCH340-adaptere trenger WCH-driveren på eldre macOS."
+    },
+    "portBusy": {
+      "title": "{{port}} er i bruk av et annet program",
+      "why": "Bare ett program kan åpne en seriell port om gangen.",
+      "fix_windows": "Lukk Mission Planner, QGroundControl, MAVProxy, en seriell terminal eller Arduino IDE, eller koble fra der, og sjekk igjen.",
+      "fix_linux": "Lukk den andre bakkestasjonen eller terminalen, og sjekk igjen. ModemManager kan også ta nye porter i noen sekunder.",
+      "fix_macos": "Lukk den andre bakkestasjonen eller terminalen, og sjekk igjen."
+    },
+    "permissionDenied": {
+      "title": "Ingen tillatelse til å åpne {{port}}",
+      "why": "{{detail}}",
+      "fix_windows": "Lukk andre programmer som kan holde den, og sjekk igjen.",
+      "fix_linux": "Legg deg selv til i gruppen dialout: sudo usermod -aG dialout $USER, logg deretter ut og inn igjen.",
+      "fix_macos": "Sjekk at ingen annen bruker eller ingen annet program holder porten."
+    },
+    "openFailed": {
+      "title": "Kunne ikke åpne den",
+      "why": "{{detail}}",
+      "fix": "Koble enheten fra, koble den til igjen, og sjekk på nytt."
+    },
+    "readFailed": {
+      "title": "Lesing fra {{port}} mislyktes",
+      "why": "{{detail}}",
+      "fix": "Koble enheten fra, koble den til igjen, og sjekk på nytt."
+    },
+    "inBootloader": {
+      "title": "Kortet er i bootloaderen",
+      "why": "{{product}} er bootloaderen. Den blir der noen sekunder etter oppstart, eller etter en flashing som mislyktes, og sender ingen MAVLink.",
+      "fix": "Vent noen sekunder og sjekk igjen.\nHvis den blir stående, installer fastvare under Verktøy › Fastvare."
+    },
+    "deviceGps": {
+      "title": "USB-enheten er en u-blox GPS",
+      "why": "USB-ID-ene sier det."
+    },
+    "deviceEsp": {
+      "title": "USB-enheten er en ESP32 eller ESP8266",
+      "why": "WiFi-broer (DroneBridge, ESP-Link) kobler vanligvis til over WiFi (UDP eller TCP), ikke denne porten."
+    },
+    "deviceBluetooth": {
+      "title": "Bluetooth-seriell port",
+      "why": "Bluetooth-enheten må være paret og slått på."
+    },
+    "udpBusy": {
+      "title": "UDP-port {{port}} er allerede tatt",
+      "why": "Et annet program lytter på den: Mission Planner, QGroundControl, MAVProxy eller mavlink-router.",
+      "fix": "Lukk det, eller la det videresende til en annen port (for eksempel 14551) og lytt der."
+    },
+    "udpSilent": {
+      "title": "Ingenting kommer på UDP-port {{port}}",
+      "why": "Ingen pakke kom på 4 sekunder.",
+      "fix": "Fartøyet eller ruteren må sende til {{ip}}, port {{port}}.\nTillat MavCraft gjennom brannmuren (Windows spør første gang; hvis du sa nei, tillat det i Windows Defender-brannmur).\nBegge må være på samme nettverk eller VPN."
+    },
+    "udpNotMavlink": {
+      "title": "Pakker kommer, men de er ikke MAVLink",
+      "why": "Noe annet sender til UDP-port {{port}}.",
+      "fix": "Sjekk hva som sender til denne porten, eller bruk en annen."
+    },
+    "tcpRefused": {
+      "title": "Ingen lytter på {{host}}:{{port}}",
+      "why": "Datamaskinen svarte, men avviste tilkoblingen.",
+      "fix": "Start SITL, MAVProxy eller broen, eller sjekk portnummeret.\nSITL tar én bakkestasjon om gangen på hver port."
+    },
+    "tcpTimeout": {
+      "title": "Ingen svar fra {{host}}",
+      "why": "Tilkoblingen fikk tidsavbrudd: feil adresse, enheten er av eller på et annet nettverk, eller en brannmur blokkerer den.",
+      "fix": "Sjekk IP-adressen og at begge er på samme nettverk."
+    },
+    "tcpFailed": {
+      "title": "Kunne ikke koble til {{host}}:{{port}}",
+      "why": "{{detail}}"
+    },
+    "tcpClosed": {
+      "title": "{{host}}:{{port}} lukket tilkoblingen",
+      "why": "Den aksepterte og la på med en gang. En server som tar én klient (som SITL) har kanskje allerede én.",
+      "fix": "Lukk den andre bakkestasjonen, eller koble til neste port."
+    },
+    "tcpSilent": {
+      "title": "Tilkoblet, men ingenting kommer",
+      "why": "{{host}}:{{port}} sendte ingenting, heller ikke etter at MavCraft sendte en heartbeat.",
+      "fix": "Serveren er kanskje ikke tilkoblet fartøyet ennå: sjekk dens egen tilkobling."
+    },
+    "dnsFailed": {
+      "title": "Finner ikke {{host}}",
+      "why": "Navnet løses ikke til en adresse.",
+      "fix": "Sjekk stavemåten, eller bruk IP-adressen."
+    },
+    "udpoutRefused": {
+      "title": "Ingen lytter på {{host}}:{{port}}",
+      "why": "Datamaskinen der sier at UDP-porten er lukket.",
+      "fix": "Sjekk portnummeret og at fartøysiden lytter på den."
+    },
+    "udpoutSilent": {
+      "title": "Ingen svar fra {{host}}:{{port}}",
+      "why": "MavCraft sendte heartbeat i 4 sekunder, og ingenting kom tilbake.",
+      "fix": "Sjekk adressen og porten; en brannmur kan blokkere svarene."
+    },
+    "usedByMavcraft": {
+      "title": "MavCraft har denne åpen allerede",
+      "why": "Linken {{link}} bruker den. For å sjekke den, lukkes den linken under sjekken og åpnes igjen etterpå.",
+      "fix": "Avarmer først: fartøyet på den linken er utenfor rekkevidde under sjekken."
+    }
+  },
+  "mavType": {
+    "generic": "generisk",
+    "plane": "fly",
+    "quadcopter": "quadkopter",
+    "coaxialHeli": "koaksialhelikopter",
+    "helicopter": "helikopter",
+    "antennaTracker": "antennesporer",
+    "groundStation": "bakkestasjon",
+    "airship": "luftskip",
+    "balloon": "ballong",
+    "rocket": "rakett",
+    "rover": "rover",
+    "boat": "båt",
+    "submarine": "ubåt",
+    "hexacopter": "heksakopter",
+    "octocopter": "oktokopter",
+    "tricopter": "trikopter",
+    "flappingWing": "flaksvinge",
+    "kite": "drage",
+    "companion": "følgedatamaskin",
+    "gimbal": "gimbal",
+    "parafoil": "parafoil",
+    "dodecacopter": "dodekakopter",
+    "camera": "kamera",
+    "chargingStation": "ladestasjon",
+    "servo": "servo",
+    "openDroneId": "Open Drone ID",
+    "decacopter": "dekakopter",
+    "battery": "batteri",
+    "parachute": "fallskjerm",
+    "log": "logger",
+    "winch": "vinsj",
+    "multirotor": "multirotor",
+    "illuminator": "lyskilde",
+    "spacecraft": "romfartøy",
+    "other": "type {{n}}"
+  }
+}

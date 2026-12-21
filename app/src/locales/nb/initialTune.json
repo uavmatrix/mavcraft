@@ -1,0 +1,116 @@
+{
+  "lead": "Startverdier for en ny multikopter, ut fra propellstørrelse og batteri: gyro- og ratefiltre, akselerasjonsgrenser, skyvkraftkurve og batterispenninger. Sett disse før første sveving, og flyg så autotune. Kryss av dem du vil endre; ingenting sendes før du har gjennomgått og skrevet.",
+  "leadQuadPlane": "Startverdier for en QuadPlanes løftemotorer (Q_A_- og Q_M_-verdier), ut fra propellstørrelse og batteri. Sett disse før første VTOL-sveving. Kryss av dem du vil endre; ingenting sendes før du har gjennomgått og skrevet.",
+  "notMulti": "Startinnstillingen gjelder for ArduPilot-multikoptere og QuadPlanes. Dette fartøyet har ingen av verdiene den setter.",
+  "inch": "tm",
+  "in": {
+    "prop": "Propellstørrelse",
+    "cells": "Battericeller",
+    "chemistry": "Batteritype",
+    "cellVolts": "Celle full / tom",
+    "cellMax": "Cellespenning når full",
+    "cellMin": "Cellespenning når tom",
+    "flameEsc": "T-Motor Flame ESC",
+    "flameEscHelp": "lineær skyvkraft, PWM 1100–1940 µs",
+    "safety": "Sett også batterinødsikring og et enkelt gjerde"
+  },
+  "chem": {
+    "lipo": "LiPo",
+    "lipohv": "LiPo HV",
+    "liion": "Li-ion",
+    "custom": "Egendefinert"
+  },
+  "err": {
+    "prop": "Propellstørrelsen må være mellom 1 og 80 tommer.",
+    "cells": "Celler må være et heltall fra 1 til 24.",
+    "cellMax": "Full cellespenning må være mellom 3,5 og 4,5 V.",
+    "cellMin": "Tom cellespenning må være mellom 2,5 og 3,8 V.",
+    "cellOrder": "Tom cellespenning må være under full.",
+    "cellGap": "Full og tom cellespenning ligger for tett: armeringsspenningen ville være over et fullt batteri."
+  },
+  "col": {
+    "param": "Verdi",
+    "vehicle": "Fartøy",
+    "suggested": "Foreslått",
+    "change": "Endring"
+  },
+  "group": {
+    "filters": "Filtre",
+    "accel": "Akselerasjonsgrenser",
+    "motors": "Motorer og skyvkraft",
+    "battery": "Batteri",
+    "safety": "Nødsikring og gjerde"
+  },
+  "p": {
+    "gyroFilter": "Gyrofilter",
+    "accelFilter": "Akselerometerfilter",
+    "rollFltt": "Rullingsrate-målfilter",
+    "rollFltd": "Rullingsrate D-ledd-filter",
+    "rollFlte": "Rullingsrate-feilfilter",
+    "pitchFltt": "Stamprate-målfilter",
+    "pitchFltd": "Stamprate D-ledd-filter",
+    "pitchFlte": "Stamprate-feilfilter",
+    "yawFltt": "Girrate-målfilter",
+    "yawFltd": "Girrate D-ledd-filter",
+    "yawFlte": "Girrate-feilfilter",
+    "rollFilt": "Rullingsratefilter",
+    "pitchFilt": "Stampratefilter",
+    "yawFilt": "Giringsratefilter",
+    "accelRoll": "Maks rullingsakselerasjon",
+    "accelPitch": "Maks stampakselerasjon",
+    "accelYaw": "Maks giringsakselerasjon",
+    "acroYawP": "Acro girrate-forsterkning",
+    "acroYRate": "Acro girrate",
+    "thrMixMan": "Gassblanding i manuelle moduser",
+    "thrustExpo": "Skyvkraftkurve expo",
+    "thrustHover": "Svevskyvkraft",
+    "pwmMin": "Motor-PWM min",
+    "pwmMax": "Motor-PWM maks",
+    "batVoltMax": "Batterispenning for full skyvkraftskalering (maks)",
+    "batVoltMin": "Batterispenning for skyvkraftskalering (min)",
+    "battArm": "Minimum spenning for armering",
+    "battLow": "Lav batterispenning",
+    "battCrit": "Kritisk batterispenning",
+    "fsLowAct": "Handling ved lavt batteri",
+    "fsCrtAct": "Handling ved kritisk batteri",
+    "fenceEnable": "Gjerde",
+    "fenceType": "Gjerdetyper",
+    "fenceAction": "Handling ved gjerdebrudd",
+    "fenceAltMax": "Maks gjerdehøyde",
+    "fenceRadius": "Gjerderadius",
+    "acczP": "Vertikal akselerasjon P",
+    "acczI": "Vertikal akselerasjon I"
+  },
+  "opt": {
+    "fsLowAct": {
+      "2": "Retur"
+    },
+    "fsCrtAct": {
+      "1": "Land"
+    },
+    "fenceEnable": {
+      "1": "på"
+    },
+    "fenceType": {
+      "7": "høyde, sirkel, polygon"
+    },
+    "fenceAction": {
+      "3": "SmartRTL, ellers RTL, ellers Land"
+    }
+  },
+  "already": "Allerede satt",
+  "allSet": "Fartøyet har allerede disse verdiene.",
+  "picked_one": "{{count}} av {{total}} endringer avkrysset",
+  "picked_other": "{{count}} av {{total}} endringer avkrysset",
+  "reviewWrite_one": "Gjennomgå og skriv {{count}} verdi",
+  "reviewWrite_other": "Gjennomgå og skriv {{count}} verdier",
+  "next": "Etter skriving",
+  "step1": "Sveve i AltHold eller Loiter i et minutt, så fartøyet lærer sin svevskyvkraft (Stabilize lærer den ikke). Se etter svingninger, og land hvis det rister.",
+  "step2": "Land og avarmer, løft så gassblandingen til 0,5 og sett regulatoren for vertikal akselerasjon ut fra den lærte svevskyvkraften.",
+  "hoverNow": "Lært svevskyvkraft: {{value}}",
+  "step3": "Sett opp harmonisk notch fra en flylogg:",
+  "step4": "Flyg autotune på hver akse, og sjekk så resultatet i innstillingsgrafen.",
+  "source": "Fra ArduPilot-innstillingsguiden (Setting the Aircraft Up for Tuning). Dette er utgangspunkter for en vanlig ramme; sjekk hver verdi før du flyr.",
+  "step1Q": "Sveve i QHOVER eller QLOITER i et minutt, så fartøyet lærer sin VTOL-svevskyvkraft. Se etter svingninger, og land hvis det rister.",
+  "step4Q": "Flyg QAUTOTUNE på hver akse for å stille løftregulatoren, og sjekk så resultatet i innstillingsgrafen."
+}
