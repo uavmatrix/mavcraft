@@ -26,6 +26,7 @@ import { startPluginFlight, usePluginFlight, type PluginJob } from "./pluginFlig
 import { geojsonShapes, layerKey } from "./pluginContent";
 import { cleanFindings, cleanPreflight, dropPlugin, keepOnly, setFindings, setLiveLayer, setPreflight, usePluginLive } from "./pluginLive";
 import { planEvent, planInputs, type PlanEvent } from "./pluginPlan";
+import { lastArea, viewKey } from "./flyMapView";
 
 export const API = 1;
 
@@ -271,7 +272,13 @@ async function handle(f: Frame, call: string, args: Record<string, unknown> | nu
       }));
     case "net.fetch":
       need(id, "net");
-      return invoke("plugin_fetch", { id, url: String(a.url ?? "") });
+      return invoke("plugin_fetch", {
+        id,
+        url: String(a.url ?? ""),
+        method: typeof a.method === "string" ? a.method : null,
+        body: typeof a.body === "string" ? a.body : null,
+        contentType: typeof a.contentType === "string" ? a.contentType : null,
+      });
     case "settings.get":
       // Its own [[settings]] as the pilot set them; no permission (they're the plugin's own).
       return settingsFor(id);
@@ -320,6 +327,14 @@ async function handle(f: Frame, call: string, args: Record<string, unknown> | nu
       const shapes = geojsonShapes(JSON.parse(json));
       setLiveLayer(layerKey(m, l), shapes);
       return { shapes: shapes.length };
+    }
+    case "map.view": {
+      // Where the pilot is looking: the centre and zoom of the main window's map as the shown
+      // renderer (2D or 3D, Fly or Plan) last left it, or null before a map has shown.
+      need(id, "map.layer");
+      const a = lastArea(viewKey(false));
+      if (!a) return null;
+      return { lat: a.center[0], lon: a.center[1], zoom: a.zoom };
     }
     case "plan.watch":
       need(id, "plan.check");
