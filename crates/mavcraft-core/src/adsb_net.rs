@@ -10,6 +10,12 @@
 //! The poller keeps each provider's rate limit (one request per interval, the
 //! interval never shorter than the provider allows), backs off when offline
 //! and honours `429 Too Many Requests` with its `Retry-After`.
+//!
+//! A refusal (401/403) is reported with the provider's own reason. Since Dec
+//! 2026 airplanes.live answers 403 "Missing or invalid API key" unless the
+//! request carries a paid key (`X-API-Key`) or comes from a feeder's IP; when
+//! it refuses, the poller moves to its free fallback (adsb.fi) and says so in
+//! [`NetStatus::fallback_from`].
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -35,7 +41,8 @@ pub const NON_ICAO_BIT: u32 = 0x100_0000;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Provider {
-    /// api.airplanes.live: 1 request/s, personal and non-commercial use.
+    /// api.airplanes.live: needs a paid API key (`X-API-Key`) since Dec 2026,
+    /// or a feeder's IP. Falls back to adsb.fi when refused.
     AirplanesLive,
     /// opendata.adsb.fi: 1 request/s, personal and non-commercial use,
     /// must be credited with a link.
@@ -74,6 +81,19 @@ impl Provider {
             // eight hours of use a day.
             Provider::AdsbLol => Duration::from_secs(60),
         }
+    }
+
+    /// Free provider to use instead when this one refuses us (401/403).
+    pub fn fallback(self) -> Option<Provider> {
+        match self {
+            Provider::AirplanesLive => Some(Provider::AdsbFi),
+            Provider::AdsbFi | Provider::AdsbLol => None,
+        }
+    }
+
+    /// Whether this provider takes an API key in `X-API-Key`.
+    pub fn takes_key(self) -> bool {
+        matches!(self, Provider::AirplanesLive)
     }
 
     pub fn name(self) -> &'static str {
@@ -124,6 +144,17 @@ pub enum NetState {
     },
     /// The provider's rate limit (429); retrying in `retry_s`.
     Limited { provider: Provider, retry_s: u32 },
+    /// The provider refused us (401/403), with its own reason when it gave
+    /// one. `needs_key`: it wants an API key (none sent, or the one sent was
+    /// refused when `key_sent`).
+    Refused {
+        provider: Provider,
+        code: u16,
+        needs_key: bool,
+        key_sent: bool,
+        message: Option<String>,
+        retry_s: u32,
+    },
 }
 
 #[derive(Debug, Clone, Serialize, Default)]
@@ -132,6 +163,19 @@ pub struct NetStatus {
     pub state: NetState,
     /// Requests sent since the source started.
     pub requests: u64,
+    /// The picked provider when it refused us and the state is from its
+    /// fallback instead.
+    pub fallback_from: Option<FallbackFrom>,
+}
+
+/// Why the feed moved to another provider.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct FallbackFrom {
+    pub provider: Provider,
+    pub code: u16,
+    pub needs_key: bool,
+    pub key_sent: bool,
+    pub message: Option<String>,
 }
 
 /// One aircraft in a readsb-style (ADSBExchange v2) JSON response. Only the
@@ -311,28 +355,44 @@ impl Drop for NetFeed {
 
 impl NetFeed {
     /// Poll `cfg.provider` around `centre` until dropped.
+    /// `api_key` goes to providers that take one ([`Provider::takes_key`]).
     pub fn start(
         cfg: NetConfig,
         user_agent: String,
+        api_key: Option<String>,
         centre: Centre,
         traffic: Arc<Mutex<Traffic>>,
         status: Arc<Mutex<NetStatus>>,
     ) -> Self {
-        Self::start_at(
-            cfg.provider.base().to_string(),
+        Self::spawn(None, cfg, user_agent, api_key, centre, traffic, status)
+    }
+
+    /// As [`start`](Self::start), with every provider at `base` (tests).
+    pub fn start_at(
+        base: String,
+        cfg: NetConfig,
+        user_agent: String,
+        api_key: Option<String>,
+        centre: Centre,
+        traffic: Arc<Mutex<Traffic>>,
+        status: Arc<Mutex<NetStatus>>,
+    ) -> Self {
+        Self::spawn(
+            Some(base),
             cfg,
             user_agent,
+            api_key,
             centre,
             traffic,
             status,
         )
     }
 
-    /// As [`start`](Self::start), against another base URL (tests).
-    pub fn start_at(
-        base: String,
+    fn spawn(
+        base: Option<String>,
         cfg: NetConfig,
         user_agent: String,
+        api_key: Option<String>,
         centre: Centre,
         traffic: Arc<Mutex<Traffic>>,
         status: Arc<Mutex<NetStatus>>,
@@ -342,21 +402,77 @@ impl NetFeed {
             let stop = stop.clone();
             thread::Builder::new()
                 .name("adsb-net".into())
-                .spawn(move || run(&base, cfg, &user_agent, &centre, &traffic, &status, &stop))
+                .spawn(move || {
+                    let feed = Poll {
+                        base,
+                        user_agent,
+                        api_key: api_key.filter(|k| !k.trim().is_empty()),
+                    };
+                    run(&feed, cfg, &centre, &traffic, &status, &stop)
+                })
                 .ok()
         };
         Self { stop, thread }
     }
 }
 
+/// How long to wait before asking a provider that refused us again.
+const REFUSED_RETRY: Duration = Duration::from_secs(10 * 60);
+
+struct Poll {
+    /// Every provider at this base URL instead of its own (tests).
+    base: Option<String>,
+    user_agent: String,
+    api_key: Option<String>,
+}
+
 enum Outcome {
     Ok(Vec<NetAc>),
     Limited(Duration),
+    Refused { code: u16, message: Option<String> },
     Err(String),
 }
 
-fn fetch(agent: &ureq::Agent, url: &str) -> Outcome {
-    let mut resp = match agent.get(url).header("Accept", "application/json").call() {
+/// The provider's own reason in a refusal body: `{"message": ".."}`,
+/// `{"error": ".."}` or short plain text. Trimmed and capped for the UI.
+pub fn refusal_message(body: &[u8]) -> Option<String> {
+    let text = String::from_utf8_lossy(body);
+    let msg = match serde_json::from_str::<serde_json::Value>(&text) {
+        Ok(v) => ["message", "error", "detail", "msg"]
+            .iter()
+            .find_map(|k| v.get(*k).and_then(|m| m.as_str()).map(str::to_string))?,
+        // Plain text, but not an HTML error page.
+        Err(_) if !text.trim_start().starts_with('<') => text.into_owned(),
+        Err(_) => return None,
+    };
+    let msg = msg.split_whitespace().collect::<Vec<_>>().join(" ");
+    if msg.is_empty() {
+        return None;
+    }
+    Some(if msg.chars().count() > 240 {
+        let mut m: String = msg.chars().take(239).collect();
+        m.push('…');
+        m
+    } else {
+        msg
+    })
+}
+
+/// Whether a refusal is about an API key.
+fn wants_key(p: Provider, code: u16, message: Option<&str>) -> bool {
+    let m = message.unwrap_or("").to_ascii_lowercase();
+    m.contains("api key")
+        || m.contains("api-key")
+        || m.contains("apikey")
+        || (p.takes_key() && code == 401)
+}
+
+fn fetch(agent: &ureq::Agent, url: &str, key: Option<&str>) -> Outcome {
+    let mut req = agent.get(url).header("Accept", "application/json");
+    if let Some(k) = key {
+        req = req.header("X-API-Key", k.trim());
+    }
+    let mut resp = match req.call() {
         Ok(r) => r,
         Err(e) => return Outcome::Err(e.to_string()),
     };
@@ -370,6 +486,18 @@ fn fetch(agent: &ureq::Agent, url: &str) -> Outcome {
             .unwrap_or(60)
             .clamp(5, 6 * 3600);
         return Outcome::Limited(Duration::from_secs(after));
+    }
+    if code == 401 || code == 403 {
+        let body = resp
+            .body_mut()
+            .with_config()
+            .limit(64 * 1024)
+            .read_to_vec()
+            .unwrap_or_default();
+        return Outcome::Refused {
+            code,
+            message: refusal_message(&body),
+        };
     }
     if code != 200 {
         return Outcome::Err(format!("HTTP {code}"));
@@ -389,24 +517,23 @@ fn fetch(agent: &ureq::Agent, url: &str) -> Outcome {
 }
 
 fn run(
-    base: &str,
+    feed: &Poll,
     cfg: NetConfig,
-    user_agent: &str,
     centre: &Mutex<Option<(f64, f64)>>,
     traffic: &Mutex<Traffic>,
     status: &Mutex<NetStatus>,
     stop: &AtomicBool,
 ) {
-    let p = cfg.provider;
+    let mut p = cfg.provider;
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_connect(Some(Duration::from_secs(5)))
         .timeout_global(Some(Duration::from_secs(15)))
         .http_status_as_error(false)
-        .user_agent(user_agent)
+        .user_agent(feed.user_agent.as_str())
         .build()
         .into();
     let set = |s: NetState| status.lock().unwrap().state = s;
-    let interval = cfg.interval();
+    let mut interval = cfg.interval();
     let mut backoff = Duration::from_secs(5);
     let mut next = Instant::now();
     while !stop.load(Ordering::SeqCst) {
@@ -419,10 +546,12 @@ fn run(
             next = Instant::now() + Duration::from_secs(1);
             continue;
         };
+        let base = feed.base.as_deref().unwrap_or(p.base());
         let url = format!("{base}{}", p.path(lat, lon, cfg.radius_nm));
+        let key = feed.api_key.as_deref().filter(|_| p.takes_key());
         let started = Instant::now();
         status.lock().unwrap().requests += 1;
-        let out = fetch(&agent, &url);
+        let out = fetch(&agent, &url, key);
         if stop.load(Ordering::SeqCst) {
             break;
         }
@@ -443,6 +572,49 @@ fn run(
                     retry_s: after.as_secs() as u32,
                 });
                 next = Instant::now() + after.max(interval);
+            }
+            Outcome::Refused { code, message } => {
+                let needs_key = wants_key(p, code, message.as_deref());
+                let key_sent = key.is_some();
+                log::warn!(
+                    "ADS-B {}: refused, HTTP {code}{}{}",
+                    p.name(),
+                    message
+                        .as_deref()
+                        .map(|m| format!(": {m}"))
+                        .unwrap_or_default(),
+                    if key_sent { " (API key sent)" } else { "" }
+                );
+                // Keep traffic coming from the free fallback, once.
+                if let Some(f) = p
+                    .fallback()
+                    .filter(|_| status.lock().unwrap().fallback_from.is_none())
+                {
+                    log::info!("ADS-B: using {} instead of {}", f.name(), p.name());
+                    status.lock().unwrap().fallback_from = Some(FallbackFrom {
+                        provider: p,
+                        code,
+                        needs_key,
+                        key_sent,
+                        message,
+                    });
+                    p = f;
+                    interval = NetConfig { provider: f, ..cfg }.interval();
+                    backoff = Duration::from_secs(5);
+                    next = Instant::now();
+                    continue;
+                }
+                // Asking again soon won't change the answer.
+                let wait = REFUSED_RETRY.max(interval);
+                set(NetState::Refused {
+                    provider: p,
+                    code,
+                    needs_key,
+                    key_sent,
+                    message,
+                    retry_s: wait.as_secs() as u32,
+                });
+                next = Instant::now() + wait;
             }
             Outcome::Err(e) => {
                 log::info!("ADS-B {}: {e}; retrying in {backoff:?}", p.name());
@@ -571,6 +743,9 @@ mod tests {
                     if r.read_line(&mut h).unwrap() == 0 || h == "\r\n" {
                         break;
                     }
+                    if let Some(k) = h.to_ascii_lowercase().strip_prefix("x-api-key:") {
+                        seen.lock().unwrap().push(format!("key={}", k.trim()));
+                    }
                 }
                 let mut s = s;
                 let _ = write!(
@@ -613,6 +788,7 @@ mod tests {
             base,
             cfg,
             "test".into(),
+            None,
             centre.clone(),
             traffic.clone(),
             status.clone(),
@@ -650,6 +826,7 @@ mod tests {
             base,
             cfg,
             "test".into(),
+            None,
             centre,
             Default::default(),
             status.clone(),
@@ -677,6 +854,7 @@ mod tests {
             base,
             cfg,
             "test".into(),
+            None,
             centre,
             traffic.clone(),
             status.clone(),
@@ -688,6 +866,129 @@ mod tests {
             )
         });
         assert_eq!(traffic.lock().unwrap().len(), 1);
+        drop(feed);
+    }
+
+    #[test]
+    fn refusal_messages() {
+        let b = br#"{"message":"Missing or invalid API key. To get an API key, contact us at contact@airplanes.live or visit https://airplanes.live/api-plans/"}"#;
+        let m = refusal_message(b).unwrap();
+        assert!(m.starts_with("Missing or invalid API key."));
+        assert!(wants_key(Provider::AirplanesLive, 403, Some(&m)));
+        assert_eq!(
+            refusal_message(br#"{"error":"  Forbidden \n"}"#).as_deref(),
+            Some("Forbidden")
+        );
+        assert_eq!(refusal_message(b"blocked").as_deref(), Some("blocked"));
+        assert_eq!(refusal_message(b"<html><body>403</body></html>"), None);
+        assert_eq!(refusal_message(b"{}"), None);
+        assert_eq!(refusal_message(&[b'x'; 500]).unwrap().chars().count(), 240);
+        assert!(!wants_key(Provider::AdsbFi, 403, Some("Forbidden")));
+        assert!(wants_key(Provider::AirplanesLive, 401, None));
+    }
+
+    #[test]
+    fn refused_airplanes_live_falls_back_to_adsb_fi() {
+        let (base, seen) = server(vec![
+            (
+                403,
+                "",
+                r#"{"message":"Missing or invalid API key. To get an API key, contact us at contact@airplanes.live or visit https://airplanes.live/api-plans/"}"#,
+            ),
+            (
+                200,
+                "",
+                r#"{"ac":[{"hex":"4ca2d6","lat":59.9,"lon":10.7,"alt_geom":1000}]}"#,
+            ),
+        ]);
+        let traffic = Arc::new(Mutex::new(Traffic::default()));
+        let status = Arc::new(Mutex::new(NetStatus::default()));
+        let centre: Centre = Arc::new(Mutex::new(Some((59.9, 10.7))));
+        let cfg = NetConfig {
+            provider: Provider::AirplanesLive,
+            radius_nm: 27.0,
+            interval_s: 60.0,
+        };
+        let feed = NetFeed::start_at(
+            base,
+            cfg,
+            "test".into(),
+            None,
+            centre,
+            traffic.clone(),
+            status.clone(),
+        );
+        wait(|| {
+            matches!(
+                status.lock().unwrap().state,
+                NetState::Ok {
+                    provider: Provider::AdsbFi,
+                    aircraft: 1
+                }
+            )
+        });
+        let st = status.lock().unwrap().clone();
+        let from = st.fallback_from.unwrap();
+        assert_eq!(from.provider, Provider::AirplanesLive);
+        assert_eq!(from.code, 403);
+        assert!(from.needs_key && !from.key_sent);
+        assert!(from
+            .message
+            .unwrap()
+            .starts_with("Missing or invalid API key"));
+        assert_eq!(
+            *seen.lock().unwrap(),
+            [
+                "/v2/point/59.9000/10.7000/27",
+                "/v3/lat/59.9000/lon/10.7000/dist/27"
+            ]
+        );
+        assert_eq!(traffic.lock().unwrap().len(), 1);
+        drop(feed);
+    }
+
+    #[test]
+    fn api_key_goes_to_airplanes_live_only() {
+        let (base, seen) = server(vec![
+            (403, "", r#"{"message":"Missing or invalid API key."}"#),
+            (403, "", r#"{"message":"Forbidden"}"#),
+        ]);
+        let status = Arc::new(Mutex::new(NetStatus::default()));
+        let centre: Centre = Arc::new(Mutex::new(Some((59.9, 10.7))));
+        let cfg = NetConfig {
+            provider: Provider::AirplanesLive,
+            radius_nm: 27.0,
+            interval_s: 60.0,
+        };
+        let feed = NetFeed::start_at(
+            base,
+            cfg,
+            "test".into(),
+            Some(" k123 ".into()),
+            centre,
+            Default::default(),
+            status.clone(),
+        );
+        // The fallback refuses too: reported, and not asked again for 10 min.
+        wait(|| matches!(status.lock().unwrap().state, NetState::Refused { .. }));
+        let st = status.lock().unwrap().clone();
+        assert!(st.fallback_from.as_ref().unwrap().key_sent);
+        assert_eq!(
+            st.state,
+            NetState::Refused {
+                provider: Provider::AdsbFi,
+                code: 403,
+                needs_key: false,
+                key_sent: false,
+                message: Some("Forbidden".into()),
+                retry_s: 600,
+            }
+        );
+        let seen = seen.lock().unwrap().clone();
+        assert_eq!(seen[0], "/v2/point/59.9000/10.7000/27");
+        assert_eq!(seen[1], "key=k123");
+        assert_eq!(seen[2], "/v3/lat/59.9000/lon/10.7000/dist/27");
+        assert_eq!(seen.len(), 3);
         drop(feed);
     }
 }

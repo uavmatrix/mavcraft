@@ -1,0 +1,23 @@
+{
+  "needsKey": "{{name}} giờ cần khóa API trả phí",
+  "badKey": "{{name}} đã từ chối khóa API",
+  "refused": "{{name}} đã từ chối yêu cầu (HTTP {{code}})",
+  "retryMin": "thử lại sau {{min}} phút",
+  "fallbackKey": "{{from}} giờ cần khóa API trả phí, nên dữ liệu bay lấy từ {{to}} thay thế. Thêm khóa bên dưới hoặc chọn nguồn khác.",
+  "fallbackBadKey": "{{from}} đã từ chối khóa API của bạn, nên dữ liệu bay lấy từ {{to}} thay thế. Kiểm tra khóa bên dưới.",
+  "fallbackRefused": "{{from}} đã từ chối yêu cầu (HTTP {{code}}), nên dữ liệu bay lấy từ {{to}} thay thế.",
+  "serverError": "{{name}} gặp sự cố phía họ (HTTP {{code}})",
+  "notFound": "{{name}} không còn trả lời yêu cầu này (HTTP 404); API có thể đã thay đổi",
+  "httpError": "{{name}} trả về HTTP {{code}}",
+  "key": "Khóa API",
+  "keyHelp": "Từ gói trả phí của airplanes.live. Người cấp dữ liệu được truy cập miễn phí từ IP của bộ thu.",
+  "keySet": "Đã lưu một khóa trong chuỗi khóa hệ thống.",
+  "keyPlaceholder": "Dán khóa của bạn",
+  "save": "Lưu",
+  "removeKey": "Xóa khóa",
+  "keySaved": "Đã lưu khóa airplanes.live trong chuỗi khóa hệ thống.",
+  "keySession": "Không có chuỗi khóa: khóa được giữ đến khi đóng MavCraft.",
+  "keyRemoved": "Đã xóa khóa airplanes.live.",
+  "plans": "Gói",
+  "termsPaid": "khóa API trả phí, miễn phí cho người cấp dữ liệu"
+}

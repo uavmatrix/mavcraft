@@ -1,0 +1,23 @@
+{
+  "needsKey": "{{name}} vaatii nyt maksullisen API-avaimen",
+  "badKey": "{{name}} hylkäsi API-avaimen",
+  "refused": "{{name}} hylkäsi pyynnön (HTTP {{code}})",
+  "retryMin": "uusi yritys {{min}} min kuluttua",
+  "fallbackKey": "{{from}} vaatii nyt maksullisen API-avaimen, joten liikenne tulee sen sijaan lähteestä {{to}}. Lisää avain alla tai valitse toinen lähde.",
+  "fallbackBadKey": "{{from}} hylkäsi API-avaimesi, joten liikenne tulee sen sijaan lähteestä {{to}}. Tarkista avain alla.",
+  "fallbackRefused": "{{from}} hylkäsi pyynnön (HTTP {{code}}), joten liikenne tulee sen sijaan lähteestä {{to}}.",
+  "serverError": "Palvelussa {{name}} on ongelma (HTTP {{code}})",
+  "notFound": "{{name}} ei enää vastaa tähän pyyntöön (HTTP 404); sen API on ehkä muuttunut",
+  "httpError": "{{name}} vastasi HTTP {{code}}",
+  "key": "API-avain",
+  "keyHelp": "Maksullisesta airplanes.live-tilauksesta. Syöttäjät saavat ilmaisen pääsyn vastaanottimensa IP-osoitteesta.",
+  "keySet": "Avain on tallennettu järjestelmän avainnippuun.",
+  "keyPlaceholder": "Liitä avaimesi",
+  "save": "Tallenna",
+  "removeKey": "Poista avain",
+  "keySaved": "airplanes.live-avain tallennettu järjestelmän avainnippuun.",
+  "keySession": "Avainnippua ei ole: avain säilyy, kunnes MavCraft suljetaan.",
+  "keyRemoved": "airplanes.live-avain poistettu.",
+  "plans": "Tilaukset",
+  "termsPaid": "maksullinen API-avain, ilmainen syöttäjille"
+}

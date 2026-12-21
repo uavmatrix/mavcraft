@@ -1,0 +1,23 @@
+{
+  "needsKey": "Kailangan na ngayon ng {{name}} ng bayad na API key",
+  "badKey": "Tinanggihan ng {{name}} ang API key",
+  "refused": "Tinanggihan ng {{name}} ang request (HTTP {{code}})",
+  "retryMin": "susubukan ulit sa loob ng {{min}} min",
+  "fallbackKey": "Kailangan na ngayon ng {{from}} ng bayad na API key, kaya galing sa {{to}} ang traffic. Maglagay ng key sa ibaba o pumili ng ibang source.",
+  "fallbackBadKey": "Tinanggihan ng {{from}} ang iyong API key, kaya galing sa {{to}} ang traffic. Suriin ang key sa ibaba.",
+  "fallbackRefused": "Tinanggihan ng {{from}} ang request (HTTP {{code}}), kaya galing sa {{to}} ang traffic.",
+  "serverError": "May problema sa panig ng {{name}} (HTTP {{code}})",
+  "notFound": "Hindi na sinasagot ng {{name}} ang request na ito (HTTP 404); maaaring nagbago ang API nito",
+  "httpError": "Sumagot ang {{name}} ng HTTP {{code}}",
+  "key": "API key",
+  "keyHelp": "Mula sa bayad na plan ng airplanes.live. Libre ang access ng mga feeder mula sa IP ng kanilang receiver.",
+  "keySet": "May naka-save na key sa keychain ng system.",
+  "keyPlaceholder": "I-paste ang iyong key",
+  "save": "I-save",
+  "removeKey": "Alisin ang key",
+  "keySaved": "Naka-save ang airplanes.live key sa keychain ng system.",
+  "keySession": "Walang keychain dito: itatago ang key hanggang isara ang MavCraft.",
+  "keyRemoved": "Inalis ang airplanes.live key.",
+  "plans": "Mga plan",
+  "termsPaid": "bayad na API key, libre para sa mga feeder"
+}

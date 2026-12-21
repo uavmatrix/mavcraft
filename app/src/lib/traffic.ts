@@ -1,8 +1,9 @@
 // ADS-B traffic: the bridge from the core's traffic channel into `live` and
 // the store, applying the SBS and proximity settings, and small helpers the
 // map layer and the warning banner share.
+import type { TFunction } from "i18next";
 import i18n from "../i18n";
-import { core, subscribeTraffic, type AdsbSource, type NetConfig, type NetProvider, type OgnConfig, type Threat, type TrafficAlert, type TrafficTarget } from "./core";
+import { core, subscribeTraffic, type AdsbSource, type NetConfig, type NetProvider, type NetStatus, type OgnConfig, type Threat, type TrafficAlert, type TrafficTarget } from "./core";
 import { fmtDistance } from "./geo";
 import { live, useApp, type Settings } from "./store";
 
@@ -157,26 +158,24 @@ export interface NetProviderInfo {
   url: string;
   /** Credit shown on the map while the source is on (HTML for Leaflet). */
   attribution: string;
-  /** Terms in a few words (`adsb.net.terms.<key>`). */
+  /** Terms in a few words (`adsb.net.terms.<key>` or `adsbNet.terms.<key>`). */
   terms: string;
   /** Seconds between requests: inside each provider's published limit. */
   interval: number;
+  /** Takes an API key (kept in the OS keychain); where to get one. */
+  keyUrl?: string;
 }
 
 /**
- * Free aggregators with a radius endpoint. Limits and terms as published in
- * Dec 2026: airplanes.live and adsb.fi allow 1 request/s for personal,
- * non-commercial use (adsb.fi must be credited with a link); adsb.lol data is
- * ODbL 1.0 and limited to 500 requests a day per IP without a key.
+ * Aggregators with a radius endpoint, free ones first. Limits and terms as
+ * published in Dec 2026: adsb.fi allows 1 request/s for personal,
+ * non-commercial use and must be credited with a link; adsb.lol data is ODbL
+ * 1.0 and limited to 500 requests a day per IP without a key. airplanes.live
+ * answers 403 "Missing or invalid API key" since 21 Dec 2026 unless the
+ * request carries a paid key or comes from a feeder's IP; the core then
+ * moves to adsb.fi by itself.
  */
 export const NET_PROVIDERS: Record<NetProvider, NetProviderInfo> = {
-  airplanesLive: {
-    name: "airplanes.live",
-    url: "https://airplanes.live",
-    attribution: 'Traffic © <a href="https://airplanes.live">airplanes.live</a>',
-    terms: "personal",
-    interval: 5,
-  },
   adsbFi: {
     name: "adsb.fi",
     url: "https://adsb.fi",
@@ -191,9 +190,71 @@ export const NET_PROVIDERS: Record<NetProvider, NetProviderInfo> = {
     terms: "odbl",
     interval: 60,
   },
+  airplanesLive: {
+    name: "airplanes.live",
+    url: "https://airplanes.live",
+    attribution: 'Traffic © <a href="https://airplanes.live">airplanes.live</a>',
+    terms: "paid",
+    interval: 5,
+    keyUrl: "https://airplanes.live/api-plans/",
+  },
 };
 
 export const isNetSource = (s: AdsbSource): s is NetProvider => s in NET_PROVIDERS;
+
+/**
+ * The provider traffic is coming from now: the picked one, or its fallback
+ * when the picked one refused us.
+ */
+export function activeNetProvider(src: AdsbSource, net: NetStatus | null | undefined): NetProvider | null {
+  if (!isNetSource(src)) return null;
+  return net && "provider" in net && net.fallback_from?.provider === src ? net.provider : src;
+}
+
+type T = TFunction;
+
+/** Why a provider refused us, in words. */
+export function refusalText(t: T, r: { provider: NetProvider; code: number; needs_key: boolean; key_sent: boolean }): string {
+  const name = NET_PROVIDERS[r.provider].name;
+  if (r.needs_key) return t(r.key_sent ? "adsbNet.badKey" : "adsbNet.needsKey", { name });
+  return t("adsbNet.refused", { name, code: r.code });
+}
+
+/** A transport error from the core in words: HTTP codes get a reason. */
+export function netErrorText(t: T, provider: NetProvider, error: string): string {
+  const name = NET_PROVIDERS[provider].name;
+  const m = /^HTTP (\d{3})$/.exec(error.trim());
+  if (!m) return error;
+  const code = Number(m[1]);
+  if (code === 404) return t("adsbNet.notFound", { name });
+  if (code >= 500) return t("adsbNet.serverError", { name, code });
+  return t("adsbNet.httpError", { name, code });
+}
+
+/** The status line for the internet source, and a longer note when it fell back. */
+export function netStatusText(t: T, net: NetStatus | null | undefined): { text: string; tone: "ok" | "wait" | "error"; note: string | null } {
+  const n = net && net.state !== "off" ? net : null;
+  const from = n?.fallback_from ?? null;
+  const note =
+    n && "provider" in n && from
+      ? t(from.needs_key ? (from.key_sent ? "adsbNet.fallbackBadKey" : "adsbNet.fallbackKey") : "adsbNet.fallbackRefused", {
+          from: NET_PROVIDERS[from.provider].name,
+          to: NET_PROVIDERS[n.provider].name,
+          code: from.code,
+        })
+      : null;
+  if (!n || n.state === "noCentre") return { text: t("adsb.net.waiting"), tone: "wait", note };
+  switch (n.state) {
+    case "ok":
+      return { text: t("adsb.net.ok", { count: n.aircraft, s: NET_PROVIDERS[n.provider].interval }), tone: "ok", note };
+    case "limited":
+      return { text: t("adsb.net.limited", { s: n.retry_s }), tone: "error", note };
+    case "refused":
+      return { text: `${refusalText(t, n)} · ${t("adsbNet.retryMin", { min: Math.max(1, Math.round(n.retry_s / 60)) })}`, tone: "error", note };
+    case "error":
+      return { text: t("adsb.net.error", { error: netErrorText(t, n.provider, n.error), s: n.retry_s }), tone: "error", note };
+  }
+}
 
 /** Settings → the core's internet source config, or null when it is off. */
 export function netConfig(s: Pick<Settings, "adsbSource" | "adsbRadiusKm">): NetConfig | null {
@@ -224,6 +285,11 @@ function pushCentre() {
   if (k === sentCentre) return;
   sentCentre = k;
   core.adsbNetCentre(c[0], c[1]).catch((e) => console.warn("adsb_net_centre", e));
+}
+
+/** Restart the internet source with the same settings (after its API key changed). */
+export function restartNet() {
+  applyNet(useApp.getState().settings);
 }
 
 function applyNet(s: Settings) {

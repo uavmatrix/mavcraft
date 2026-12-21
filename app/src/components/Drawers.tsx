@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 import i18n from "../i18n";
 import { LanguagePicker } from "./LanguagePicker";
 import { isSharing, useShare } from "../lib/share";
-import { Bell, ChevronsDownUp, ChevronsUpDown, CircleHelp, ListChecks, Map as MapIcon, OctagonAlert, TriangleAlert, Pin, PinOff, Plane, ScrollText, Settings, Share2, ShieldCheck, Sparkles, SlidersHorizontal, TableProperties, Video, X } from "lucide-react";
+import { Bell, ChevronsDownUp, ChevronsUpDown, CircleHelp, Info, ListChecks, Map as MapIcon, OctagonAlert, TriangleAlert, Pin, PinOff, Plane, ScrollText, Settings, Share2, ShieldCheck, Sparkles, SlidersHorizontal, TableProperties, Video, X } from "lucide-react";
 import branding from "../branding.json";
 import { LogoMark } from "./Logo";
 import { ResizeGrip } from "./ResizeGrip";
@@ -29,9 +29,9 @@ import { OutputsDrawer } from "./OutputsDrawer";
 import { MapDrawer } from "./MapDrawer";
 import { REPLAY_BAR_H } from "./ReplayBar";
 import { useLogs } from "../lib/logs";
-import { NET_PROVIDERS, isNetSource, toggleDemo } from "../lib/traffic";
+import { NET_PROVIDERS, activeNetProvider, isNetSource, netStatusText, restartNet, toggleDemo } from "../lib/traffic";
 import { openExternal } from "../lib/help";
-import type { AdsbSource, NetProvider } from "../lib/core";
+import { core, inTauri, type AdsbSource, type NetProvider } from "../lib/core";
 import { Row, SectionTitle } from "./ParamControls";
 import { Fold, FoldScope } from "./Fold";
 import { setAllFolds } from "../lib/folds";
@@ -751,6 +751,63 @@ function CommitInput({ value, onCommit, className, numeric }: { value: string; o
   );
 }
 
+/** The airplanes.live API key, kept in the OS keychain. */
+function AdsbKeyRow({ keyUrl }: { keyUrl: string }) {
+  const { t } = useTranslation();
+  const toast = useApp((s) => s.toast);
+  const [hasKey, setHasKey] = useState(false);
+  const [key, setKey] = useState("");
+  useEffect(() => {
+    if (inTauri) void core.adsbHasKey().then(setHasKey, () => {});
+  }, []);
+  const save = async (v: string) => {
+    let where: "keychain" | "session";
+    try {
+      where = await core.adsbSetKey(v);
+    } catch (e) {
+      const { errorText } = await import("../lib/actions");
+      toast("error", errorText(e));
+      return;
+    }
+    setKey("");
+    setHasKey(!!v.trim());
+    toast("ok", t(v.trim() ? (where === "session" ? "adsbNet.keySession" : "adsbNet.keySaved") : "adsbNet.keyRemoved"));
+    restartNet();
+  };
+  return (
+    <Row
+      label={t("adsbNet.key")}
+      help={
+        <>
+          {hasKey ? t("adsbNet.keySet") : t("adsbNet.keyHelp")}{" "}
+          <button className="underline decoration-dotted hover:text-fg" onClick={() => void openExternal(keyUrl)}>
+            {t("adsbNet.plans")}
+          </button>
+        </>
+      }
+    >
+      <input
+        className="input num text-xs w-32"
+        type="password"
+        autoComplete="off"
+        spellCheck={false}
+        value={key}
+        placeholder={hasKey ? "••••••••" : t("adsbNet.keyPlaceholder")}
+        onChange={(e) => setKey(e.target.value)}
+        onKeyDown={(e) => e.key === "Enter" && key.trim() && void save(key)}
+      />
+      <button className="btn h-7 px-2 text-xs" disabled={!key.trim()} onClick={() => void save(key)}>
+        {t("adsbNet.save")}
+      </button>
+      {hasKey && (
+        <button className="btn btn-ghost h-7 w-7 p-0 text-bad" title={t("adsbNet.removeKey")} aria-label={t("adsbNet.removeKey")} onClick={() => void save("")}>
+          <X size={14} />
+        </button>
+      )}
+    </Row>
+  );
+}
+
 export function AdsbSettings() {
   const { t } = useTranslation();
   const st = useApp((s) => s.settings);
@@ -768,6 +825,7 @@ export function AdsbSettings() {
   // One status line for whichever source is picked.
   let state = "off";
   let status = "";
+  let fallbackNote: string | null = null;
   if (src === "sbs") {
     state = sbs?.state ?? "connecting";
     status = t("adsb.sbs.off");
@@ -775,13 +833,15 @@ export function AdsbSettings() {
     else if (sbs?.state === "connected") status = t("adsb.sbs.connected", { endpoint: sbs.endpoint, messages: sbs.messages.toLocaleString(i18n.language) });
     else if (sbs?.state === "error") status = t("adsb.sbs.error", { error: sbs.error, s: sbs.retry_s });
   } else if (provider) {
-    const n = net && net.state !== "off" ? net : null;
-    state = !n || n.state === "noCentre" ? "connecting" : n.state === "ok" ? "connected" : "error";
-    status = t("adsb.net.waiting");
-    if (n?.state === "ok") status = t("adsb.net.ok", { count: n.aircraft, s: provider.interval });
-    else if (n?.state === "error") status = t("adsb.net.error", { error: n.error, s: n.retry_s });
-    else if (n?.state === "limited") status = t("adsb.net.limited", { s: n.retry_s });
+    const ns = netStatusText(t, net);
+    state = ns.tone === "ok" ? "connected" : ns.tone === "wait" ? "connecting" : "error";
+    status = ns.text;
+    fallbackNote = ns.note;
   }
+  // Credit whoever the data comes from now (the fallback when the picked one refused).
+  const active = activeNetProvider(src, net);
+  const shown = active ? NET_PROVIDERS[active] : null;
+  const refusal = net?.fallback_from ?? (net?.state === "refused" ? net : null);
   const dot = state === "connected" ? "bg-ok" : state === "error" ? "bg-bad" : state === "connecting" ? "bg-warn" : "bg-line";
   return (
     <Fold id="adsb" title={t("adsb.title")} summary={src === "off" ? t("adsb.sources.off") : src === "sbs" ? t("adsb.sources.sbs") : (provider?.name ?? "")}>
@@ -835,19 +895,26 @@ export function AdsbSettings() {
       {src !== "off" && (
         <div className="flex items-center gap-2 px-3 py-1.5 border-b border-line/60 text-xs text-muted">
           <i className={`w-2 h-2 rounded-full shrink-0 ${dot}`} />
-          <span className="truncate" title={status}>
+          <span className="truncate" title={refusal?.message ? `${status}\n${refusal.message}` : status}>
             {status}
           </span>
         </div>
       )}
-      {provider && (
+      {provider && fallbackNote && (
+        <div className="mx-3 my-2 flex gap-2 rounded-md border border-warn/40 bg-warn/10 px-2.5 py-2 text-[11px] leading-snug" data-testid="adsb-fallback">
+          <Info size={14} className="shrink-0 mt-px text-warn" />
+          <span title={refusal?.message ?? undefined}>{fallbackNote}</span>
+        </div>
+      )}
+      {src === "airplanesLive" && <AdsbKeyRow keyUrl={NET_PROVIDERS.airplanesLive.keyUrl!} />}
+      {shown && (
         <p className="px-3 py-1.5 border-b border-line/60 text-[10.5px] text-dim">
           {t("adsb.net.dataFrom")}{" "}
-          <button className="underline decoration-dotted hover:text-fg" onClick={() => void openExternal(provider.url)}>
-            {provider.name}
+          <button className="underline decoration-dotted hover:text-fg" onClick={() => void openExternal(shown.url)}>
+            {shown.name}
           </button>
           {" · "}
-          {t(`adsb.net.terms.${provider.terms}`)}
+          {t(shown.terms === "paid" ? "adsbNet.termsPaid" : `adsb.net.terms.${shown.terms}`)}
         </p>
       )}
       <OgnSettings />

@@ -1012,7 +1012,21 @@ export type NetStatus = (
   | { state: "ok"; provider: NetProvider; aircraft: number }
   | { state: "error"; provider: NetProvider; error: string; retry_s: number }
   | { state: "limited"; provider: NetProvider; retry_s: number }
-) & { requests: number };
+  /** 401/403, with the provider's own reason when it gave one. */
+  | { state: "refused"; provider: NetProvider; code: number; needs_key: boolean; key_sent: boolean; message: string | null; retry_s: number }
+) & {
+  requests: number;
+  /** The picked provider refused us; the state is from its free fallback. */
+  fallback_from: NetRefusal | null;
+};
+
+export interface NetRefusal {
+  provider: NetProvider;
+  code: number;
+  needs_key: boolean;
+  key_sent: boolean;
+  message: string | null;
+}
 
 /** The Open Glider Network feed (the core's `ogn::Status`). */
 export type OgnStatus = (
@@ -1942,6 +1956,8 @@ export const core = {
   /** Poll an internet aggregator around the vehicle (or the map centre), or stop it (null). */
   adsbNet: (cfg: NetConfig | null) => invoke<void>("adsb_net", { cfg }),
   /** Where the internet source looks while the vehicle has no position. */
+  adsbHasKey: () => invoke<boolean>("adsb_has_key"),
+  adsbSetKey: (key: string) => invoke<"keychain" | "session">("adsb_set_key", { key }),
   adsbNetCentre: (lat: number, lon: number) => invoke<void>("adsb_net_centre", { lat, lon }),
   adsbProximity: (proximity: Proximity) => invoke<void>("adsb_proximity", { proximity }),
   /** Glider traffic from the Open Glider Network, or off (null). */

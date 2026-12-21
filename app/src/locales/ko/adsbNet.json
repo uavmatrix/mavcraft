@@ -1,0 +1,23 @@
+{
+  "needsKey": "이제 {{name}}에 유료 API 키가 필요합니다",
+  "badKey": "{{name}}이(가) API 키를 거부했습니다",
+  "refused": "{{name}}이(가) 요청을 거부했습니다 (HTTP {{code}})",
+  "retryMin": "{{min}}분 후 다시 시도",
+  "fallbackKey": "이제 {{from}}에 유료 API 키가 필요해서 {{to}}에서 대신 가져옵니다. 아래에 키를 추가하거나 다른 소스를 고르세요.",
+  "fallbackBadKey": "{{from}}이(가) API 키를 거부해서 {{to}}에서 대신 가져옵니다. 아래 키를 확인하세요.",
+  "fallbackRefused": "{{from}}이(가) 요청을 거부해서 (HTTP {{code}}) {{to}}에서 대신 가져옵니다.",
+  "serverError": "{{name}} 쪽에 문제가 있습니다 (HTTP {{code}})",
+  "notFound": "{{name}}이(가) 더 이상 이 요청에 응답하지 않습니다 (HTTP 404). API가 바뀌었을 수 있습니다",
+  "httpError": "{{name}} 응답: HTTP {{code}}",
+  "key": "API 키",
+  "keyHelp": "airplanes.live 유료 요금제의 키. 피더는 수신기 IP에서 무료로 이용할 수 있습니다.",
+  "keySet": "키가 시스템 키체인에 저장되어 있습니다.",
+  "keyPlaceholder": "키 붙여넣기",
+  "save": "저장",
+  "removeKey": "키 삭제",
+  "keySaved": "airplanes.live 키를 시스템 키체인에 저장했습니다.",
+  "keySession": "키체인이 없습니다: MavCraft를 닫을 때까지 키를 보관합니다.",
+  "keyRemoved": "airplanes.live 키를 삭제했습니다.",
+  "plans": "요금제",
+  "termsPaid": "유료 API 키, 피더는 무료"
+}

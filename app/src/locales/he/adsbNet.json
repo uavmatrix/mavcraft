@@ -1,0 +1,23 @@
+{
+  "needsKey": "{{name}} דורש כעת מפתח API בתשלום",
+  "badKey": "{{name}} דחה את מפתח ה-API",
+  "refused": "{{name}} דחה את הבקשה (HTTP {{code}})",
+  "retryMin": "ניסיון חוזר בעוד {{min}} דק'",
+  "fallbackKey": "{{from}} דורש כעת מפתח API בתשלום, ולכן התנועה מגיעה מ-{{to}} במקום. הוסיפו מפתח למטה או בחרו מקור אחר.",
+  "fallbackBadKey": "{{from}} דחה את מפתח ה-API שלכם, ולכן התנועה מגיעה מ-{{to}} במקום. בדקו את המפתח למטה.",
+  "fallbackRefused": "{{from}} דחה את הבקשה (HTTP {{code}}), ולכן התנועה מגיעה מ-{{to}} במקום.",
+  "serverError": "ל-{{name}} יש תקלה בצד שלו (HTTP {{code}})",
+  "notFound": "{{name}} כבר לא עונה לבקשה הזו (HTTP 404); ייתכן שה-API שלו השתנה",
+  "httpError": "{{name}} ענה HTTP {{code}}",
+  "key": "מפתח API",
+  "keyHelp": "מתוכנית בתשלום של airplanes.live. מזיני נתונים מקבלים גישה חינם מכתובת ה-IP של המקלט שלהם.",
+  "keySet": "מפתח שמור במחזיק המפתחות של המערכת.",
+  "keyPlaceholder": "הדביקו את המפתח",
+  "save": "שמירה",
+  "removeKey": "הסרת מפתח",
+  "keySaved": "מפתח airplanes.live נשמר במחזיק המפתחות של המערכת.",
+  "keySession": "אין כאן מחזיק מפתחות: המפתח נשמר עד לסגירת MavCraft.",
+  "keyRemoved": "מפתח airplanes.live הוסר.",
+  "plans": "תוכניות",
+  "termsPaid": "מפתח API בתשלום, חינם למזיני נתונים"
+}

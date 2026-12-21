@@ -1,0 +1,23 @@
+{
+  "needsKey": "{{name}} kräver nu en betald API-nyckel",
+  "badKey": "{{name}} avvisade API-nyckeln",
+  "refused": "{{name}} avvisade förfrågan (HTTP {{code}})",
+  "retryMin": "försöker igen om {{min}} min",
+  "fallbackKey": "{{from}} kräver nu en betald API-nyckel, så trafiken kommer från {{to}} i stället. Lägg till en nyckel nedan eller välj en annan källa.",
+  "fallbackBadKey": "{{from}} avvisade din API-nyckel, så trafiken kommer från {{to}} i stället. Kontrollera nyckeln nedan.",
+  "fallbackRefused": "{{from}} avvisade förfrågan (HTTP {{code}}), så trafiken kommer från {{to}} i stället.",
+  "serverError": "{{name}} har ett problem på sin sida (HTTP {{code}})",
+  "notFound": "{{name}} svarar inte längre på den här förfrågan (HTTP 404); API:et kan ha ändrats",
+  "httpError": "{{name}} svarade HTTP {{code}}",
+  "key": "API-nyckel",
+  "keyHelp": "Från en betald airplanes.live-plan. Matare får gratis åtkomst från mottagarens IP.",
+  "keySet": "En nyckel är sparad i systemets nyckelring.",
+  "keyPlaceholder": "Klistra in din nyckel",
+  "save": "Spara",
+  "removeKey": "Ta bort nyckel",
+  "keySaved": "airplanes.live-nyckeln sparad i systemets nyckelring.",
+  "keySession": "Ingen nyckelring här: nyckeln sparas tills MavCraft stängs.",
+  "keyRemoved": "airplanes.live-nyckeln borttagen.",
+  "plans": "Planer",
+  "termsPaid": "betald API-nyckel, gratis för matare"
+}

@@ -1,0 +1,23 @@
+{
+  "needsKey": "{{name}} は有料の API キーが必要になりました",
+  "badKey": "{{name}} が API キーを拒否しました",
+  "refused": "{{name}} がリクエストを拒否しました (HTTP {{code}})",
+  "retryMin": "{{min}} 分後に再試行",
+  "fallbackKey": "{{from}} は有料の API キーが必要になったため、代わりに {{to}} から取得しています。下でキーを追加するか、別のソースを選んでください。",
+  "fallbackBadKey": "{{from}} が API キーを拒否したため、代わりに {{to}} から取得しています。下のキーを確認してください。",
+  "fallbackRefused": "{{from}} がリクエストを拒否したため (HTTP {{code}})、代わりに {{to}} から取得しています。",
+  "serverError": "{{name}} 側で問題が発生しています (HTTP {{code}})",
+  "notFound": "{{name}} はこのリクエストに応答しなくなりました (HTTP 404)。API が変わった可能性があります",
+  "httpError": "{{name}} が HTTP {{code}} を返しました",
+  "key": "API キー",
+  "keyHelp": "airplanes.live の有料プランのキー。フィーダーは受信機の IP から無料で利用できます。",
+  "keySet": "キーはシステムのキーチェーンに保存されています。",
+  "keyPlaceholder": "キーを貼り付け",
+  "save": "保存",
+  "removeKey": "キーを削除",
+  "keySaved": "airplanes.live のキーをシステムのキーチェーンに保存しました。",
+  "keySession": "キーチェーンがありません: MavCraft を閉じるまでキーを保持します。",
+  "keyRemoved": "airplanes.live のキーを削除しました。",
+  "plans": "プラン",
+  "termsPaid": "有料 API キー、フィーダーは無料"
+}

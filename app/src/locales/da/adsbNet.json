@@ -1,0 +1,23 @@
+{
+  "needsKey": "{{name}} kræver nu en betalt API-nøgle",
+  "badKey": "{{name}} afviste API-nøglen",
+  "refused": "{{name}} afviste forespørgslen (HTTP {{code}})",
+  "retryMin": "prøver igen om {{min}} min",
+  "fallbackKey": "{{from}} kræver nu en betalt API-nøgle, så trafikken kommer fra {{to}} i stedet. Tilføj en nøgle nedenfor, eller vælg en anden kilde.",
+  "fallbackBadKey": "{{from}} afviste din API-nøgle, så trafikken kommer fra {{to}} i stedet. Tjek nøglen nedenfor.",
+  "fallbackRefused": "{{from}} afviste forespørgslen (HTTP {{code}}), så trafikken kommer fra {{to}} i stedet.",
+  "serverError": "{{name}} har et problem i sin ende (HTTP {{code}})",
+  "notFound": "{{name}} svarer ikke længere på denne forespørgsel (HTTP 404); API'et er måske ændret",
+  "httpError": "{{name}} svarede HTTP {{code}}",
+  "key": "API-nøgle",
+  "keyHelp": "Fra et betalt airplanes.live-abonnement. Feedere får gratis adgang fra modtagerens IP.",
+  "keySet": "En nøgle er gemt i systemets nøglering.",
+  "keyPlaceholder": "Indsæt din nøgle",
+  "save": "Gem",
+  "removeKey": "Fjern nøgle",
+  "keySaved": "airplanes.live-nøgle gemt i systemets nøglering.",
+  "keySession": "Ingen nøglering her: nøglen gemmes, indtil MavCraft lukkes.",
+  "keyRemoved": "airplanes.live-nøgle fjernet.",
+  "plans": "Abonnementer",
+  "termsPaid": "betalt API-nøgle, gratis for feedere"
+}

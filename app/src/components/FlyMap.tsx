@@ -20,7 +20,7 @@ import { trailLayer } from "./trailLayer";
 import { live, useApp, type VehicleIconStyle } from "../lib/store";
 import { useLowLegs } from "../lib/clearance";
 import { addTrafficLayer } from "./trafficLayer";
-import { NET_PROVIDERS, isNetSource } from "../lib/traffic";
+import { NET_PROVIDERS, activeNetProvider } from "../lib/traffic";
 import { OfflineAreaPanel } from "./OfflineArea";
 import { fitFleet, fleetLive, useFleet, useFleetShown } from "../lib/fleet";
 import { backdropOf, warmKey, warmTilesFor, type WarmTile } from "../lib/tileWarm";
@@ -198,7 +198,6 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
   const editingDelivery = useDelivery((s) => (s.delivery ? s.block : null));
   const adsbShow = useApp((s) => s.settings.adsbShow);
   const adsbLabels = useApp((s) => s.settings.adsbLabels);
-  const adsbSource = useApp((s) => s.settings.adsbSource);
 
   // Create the map once.
   useEffect(() => {
@@ -500,13 +499,15 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
   useEffect(() => traffic.current?.setOptions({ show: adsbShow, labels: adsbLabels, selectable: !editable }), [adsbShow, adsbLabels, editable]);
 
   // Credit the internet traffic source while it is on (adsb.fi and ODbL data require it).
+  // When the picked one refused us, the core's fallback is credited instead.
+  const netActive = useApp((s) => activeNetProvider(s.settings.adsbSource, s.net));
   useEffect(() => {
-    if (!isNetSource(adsbSource)) return;
+    if (!netActive) return;
     const ctl = mapRef.current?.attributionControl;
-    const text = NET_PROVIDERS[adsbSource].attribution;
+    const text = NET_PROVIDERS[netActive].attribution;
     ctl?.addAttribution(text);
     return () => void ctl?.removeAttribution(text);
-  }, [adsbSource]);
+  }, [netActive]);
 
   // Credit OGN (ODbL) and Open-Meteo (CC BY 4.0) while their data is on the map.
   const ognOn = useApp((s) => s.settings.ognOn);

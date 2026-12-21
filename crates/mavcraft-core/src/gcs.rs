@@ -2044,7 +2044,13 @@ impl Gcs {
     /// point from [`adsb_net_centre`](Self::adsb_net_centre) without a vehicle
     /// position); `None` stops it and removes its aircraft. Replaces any
     /// running source. `user_agent` identifies the app to the provider.
-    pub fn adsb_net(&self, cfg: Option<crate::adsb_net::NetConfig>, user_agent: &str) {
+    /// `api_key` goes to providers that take one (airplanes.live).
+    pub fn adsb_net(
+        &self,
+        cfg: Option<crate::adsb_net::NetConfig>,
+        user_agent: &str,
+        api_key: Option<String>,
+    ) {
         let mut slot = self.inner.net.lock().unwrap();
         // Stop the old feed first (joins its thread) so it can't overwrite the status.
         slot.take();
@@ -2059,6 +2065,7 @@ impl Gcs {
             *slot = Some(crate::adsb_net::NetFeed::start(
                 cfg,
                 user_agent.to_string(),
+                api_key,
                 self.inner.net_centre.clone(),
                 self.inner.traffic.clone(),
                 self.inner.net_status.clone(),

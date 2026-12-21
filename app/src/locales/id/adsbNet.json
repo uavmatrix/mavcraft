@@ -1,0 +1,23 @@
+{
+  "needsKey": "{{name}} kini memerlukan kunci API berbayar",
+  "badKey": "{{name}} menolak kunci API",
+  "refused": "{{name}} menolak permintaan (HTTP {{code}})",
+  "retryMin": "mencoba lagi dalam {{min}} mnt",
+  "fallbackKey": "{{from}} kini memerlukan kunci API berbayar, jadi lalu lintas diambil dari {{to}}. Tambahkan kunci di bawah atau pilih sumber lain.",
+  "fallbackBadKey": "{{from}} menolak kunci API Anda, jadi lalu lintas diambil dari {{to}}. Periksa kunci di bawah.",
+  "fallbackRefused": "{{from}} menolak permintaan (HTTP {{code}}), jadi lalu lintas diambil dari {{to}}.",
+  "serverError": "{{name}} mengalami masalah di sisinya (HTTP {{code}})",
+  "notFound": "{{name}} tidak lagi menjawab permintaan ini (HTTP 404); API-nya mungkin berubah",
+  "httpError": "{{name}} menjawab HTTP {{code}}",
+  "key": "Kunci API",
+  "keyHelp": "Dari paket berbayar airplanes.live. Feeder mendapat akses gratis dari IP penerima mereka.",
+  "keySet": "Kunci tersimpan di keychain sistem.",
+  "keyPlaceholder": "Tempel kunci Anda",
+  "save": "Simpan",
+  "removeKey": "Hapus kunci",
+  "keySaved": "Kunci airplanes.live disimpan di keychain sistem.",
+  "keySession": "Tidak ada keychain: kunci disimpan sampai MavCraft ditutup.",
+  "keyRemoved": "Kunci airplanes.live dihapus.",
+  "plans": "Paket",
+  "termsPaid": "kunci API berbayar, gratis untuk feeder"
+}

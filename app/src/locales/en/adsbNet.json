@@ -1,0 +1,23 @@
+{
+  "needsKey": "{{name}} now needs a paid API key",
+  "badKey": "{{name}} refused the API key",
+  "refused": "{{name}} refused the request (HTTP {{code}})",
+  "retryMin": "trying again in {{min}} min",
+  "fallbackKey": "{{from}} now needs a paid API key, so traffic comes from {{to}} instead. Add a key below or pick another source.",
+  "fallbackBadKey": "{{from}} refused your API key, so traffic comes from {{to}} instead. Check the key below.",
+  "fallbackRefused": "{{from}} refused the request (HTTP {{code}}), so traffic comes from {{to}} instead.",
+  "serverError": "{{name}} has a problem on its side (HTTP {{code}})",
+  "notFound": "{{name}} no longer answers this request (HTTP 404); its API may have changed",
+  "httpError": "{{name}} answered HTTP {{code}}",
+  "key": "API key",
+  "keyHelp": "From a paid airplanes.live plan. Feeders get free access from their receiver's IP.",
+  "keySet": "A key is saved in the system keychain.",
+  "keyPlaceholder": "Paste your key",
+  "save": "Save",
+  "removeKey": "Remove key",
+  "keySaved": "airplanes.live key saved in the system keychain.",
+  "keySession": "No keychain here: the key is kept until MavCraft closes.",
+  "keyRemoved": "airplanes.live key removed.",
+  "plans": "Plans",
+  "termsPaid": "paid API key, free for feeders"
+}
