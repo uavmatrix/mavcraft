@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { dbm, defaultRadioPort, DEMO_PORT, differing, emptyDraft, formatValue, groundOnBoth, HISTORY, linkFields, perRadioFields, plan, pushSample, serialBaud, shown, validKey, warnings, canFlash, type Radios, type Spec } from "./sik";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { dbm, defaultRadioPort, DEMO_PORT, differing, emptyDraft, formatValue, groundOnBoth, HISTORY, keepRadios, linkFields, openRadios, perRadioFields, plan, pushSample, serialBaud, shown, sik, sikPageShown, useSik, validKey, warnings, canFlash, type Radios, type Spec } from "./sik";
 
 const base: Record<string, number> = { FORMAT: 25, SERIAL_SPEED: 57, AIR_SPEED: 64, NETID: 25, TXPOWER: 20, ECC: 0, MAVLINK: 1, OPPRESEND: 0, MIN_FREQ: 915000, MAX_FREQ: 928000, NUM_CHANNELS: 50, DUTY_CYCLE: 100, LBT_RSSI: 0, MANCHESTER: 0, RTSCTS: 0, MAX_WINDOW: 131 };
 const regs = (o: Record<string, number> = {}) => Object.entries({ ...base, ...o }).map(([name, value], index) => ({ bank: "S", index, name, value }));
@@ -126,5 +126,48 @@ describe("defaultRadioPort", () => {
   });
   it("is empty with no ports outside Demo mode", () => {
     expect(defaultRadioPort("", [], null, false)).toBe("");
+  });
+});
+
+describe("leaving the radio page", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    useSik.getState().set({ radios: null, draft: emptyDraft(), busy: null });
+  });
+
+  it("closes a session that finished opening after the page was left", async () => {
+    const close = vi.spyOn(sik, "close").mockResolvedValue();
+    let done: (r: Radios) => void = () => {};
+    vi.spyOn(sik, "open").mockReturnValue(new Promise((ok) => (done = ok)));
+    const left = sikPageShown();
+    const opening = openRadios("COM7", 57600);
+    left();
+    expect(close).not.toHaveBeenCalled();
+    done(radios());
+    await opening;
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(useSik.getState().radios).toBeNull();
+  });
+
+  it("keeps the session when the page is shown again before it opened", async () => {
+    const close = vi.spyOn(sik, "close").mockResolvedValue();
+    vi.spyOn(sik, "open").mockResolvedValue(radios());
+    sikPageShown()();
+    const left = sikPageShown();
+    await openRadios("COM7", 57600);
+    expect(useSik.getState().radios?.port).toBe("COM7");
+    expect(close).not.toHaveBeenCalled();
+    left();
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not show a closed session as open when a write ends later", async () => {
+    vi.spyOn(sik, "close").mockResolvedValue();
+    vi.spyOn(sik, "open").mockResolvedValue(radios());
+    const left = sikPageShown();
+    await openRadios("COM7", 57600);
+    left();
+    keepRadios(radios({ TXPOWER: 10 }));
+    expect(useSik.getState().radios).toBeNull();
   });
 });
