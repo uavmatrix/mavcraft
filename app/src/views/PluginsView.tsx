@@ -41,6 +41,7 @@ import { PluginAdds, PluginSettings } from "../components/PluginAdds";
 import { PluginDriver } from "../components/PluginDriver";
 import { PluginFlightAccess } from "../components/PluginFlightAccess";
 import { PluginNative } from "../components/PluginNative";
+import { shortcutKey } from "../lib/windowKeys";
 
 export const CATEGORY_ICON: Record<Category, LucideIcon> = {
   maps: MapIcon,
@@ -297,7 +298,7 @@ export function PluginsView() {
   // Ctrl/Cmd+F goes to the search box.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "f") {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && shortcutKey(e) === "f") {
         e.preventDefault();
         searchRef.current?.focus();
         searchRef.current?.select();

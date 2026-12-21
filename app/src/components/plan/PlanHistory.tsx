@@ -4,13 +4,14 @@ import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { History as HistoryIcon, Redo2, Undo2, X } from "lucide-react";
 import { discardSaved, redoPlan, restoreSaved, undoPlan, usePlanHistory, usePlanRecovery } from "../../lib/planHistory";
+import { shortcutKey } from "../../lib/windowKeys";
 
 const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 
 /** Which history key this is: Ctrl/Cmd+Z undo, Ctrl+Y or Ctrl/Cmd+Shift+Z redo. */
-export function historyKey(e: { key: string; ctrlKey: boolean; metaKey: boolean; altKey: boolean; shiftKey: boolean }): "undo" | "redo" | null {
+export function historyKey(e: { key: string; code?: string; ctrlKey: boolean; metaKey: boolean; altKey: boolean; shiftKey: boolean }): "undo" | "redo" | null {
   if (!(e.ctrlKey || e.metaKey) || e.altKey) return null;
-  const k = e.key.toLowerCase();
+  const k = shortcutKey(e);
   if (k === "z") return e.shiftKey ? "redo" : "undo";
   if (k === "y" && !e.shiftKey) return "redo";
   return null;

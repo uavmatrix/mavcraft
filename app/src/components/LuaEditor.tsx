@@ -3,6 +3,7 @@
 // Native undo, selection and IME keep working; Tab indents, Ctrl/Cmd+S saves.
 import { forwardRef, useImperativeHandle, useMemo, useRef } from "react";
 import { tokenizeLua, TOKEN_CLASS } from "../lib/luaHighlight";
+import { shortcutKey } from "../lib/windowKeys";
 
 export interface LuaEditorHandle {
   /** Put the caret on a 1-based line and scroll it into view. */
@@ -44,7 +45,7 @@ export const LuaEditor = forwardRef<LuaEditorHandle, Props>(function LuaEditor({
   }));
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
+    if ((e.metaKey || e.ctrlKey) && shortcutKey(e) === "s") {
       e.preventDefault();
       onSave?.();
       return;
