@@ -249,3 +249,15 @@ export function updateRecord(key: string, f: (r: VehicleRecord) => VehicleRecord
 
 /** Whether Setup shows the wizard, and the review page at its end. */
 export const useWizardUi = create<{ on: boolean; review: boolean }>(() => ({ on: false, review: false }));
+
+/**
+ * The system id of the vehicle the logbook was asked about after it connected.
+ * Until then the logbook may still name the last vehicle with that id, so the
+ * wizard neither shows nor changes a record.
+ */
+export const useIdentified = create<{ sysid: number | null }>(() => ({ sysid: null }));
+
+/** Whether the vehicle's key is its own: asked about, and its serial isn't still on its way. */
+export function identified(sysid: number, asked: number | null, asking: number[] | undefined): boolean {
+  return asked === sysid && !asking?.includes(sysid);
+}

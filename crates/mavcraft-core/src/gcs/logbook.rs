@@ -77,6 +77,15 @@ impl FcSerial {
         }
     }
 
+    /// Whether an answer may still come: not answered, and not given up.
+    fn asking(&self, now: Instant) -> bool {
+        self.serial.is_none()
+            && (self.asks < SERIAL_TRIES
+                || self
+                    .asked
+                    .is_some_and(|t| now.duration_since(t) < SERIAL_RETRY))
+    }
+
     /// Time to ask (again)?
     fn due(&mut self, now: Instant) -> bool {
         if self.serial.is_some() || self.asks >= SERIAL_TRIES {
@@ -114,6 +123,9 @@ pub struct LogbookView {
     pub error: Option<String>,
     /// The aircraft key of each fleet vehicle now, by system id.
     pub fleet: BTreeMap<u8, String>,
+    /// Vehicles still being asked for their flight controller serial: their
+    /// key in `fleet` may change when they answer.
+    pub asking: Vec<u8>,
     /// Vehicles flying now: airborne seconds so far, by system id.
     pub flying: BTreeMap<u8, f64>,
     /// Day or night of each flight under the logbook's night rule, by id.
@@ -143,6 +155,7 @@ impl Gcs {
 
     pub fn logbook(&self) -> LogbookView {
         let fleet = self.logbook_keys();
+        let asking = self.logbook_asking();
         let s = self.inner.logbook.lock().unwrap();
         let rule = s.book.data.settings.night_rule;
         let mut light = BTreeMap::new();
@@ -167,6 +180,7 @@ impl Gcs {
             path: s.book.path().map(|p| p.display().to_string()),
             error: s.book.error.clone(),
             fleet,
+            asking,
             flying: s
                 .trackers
                 .iter()
@@ -234,6 +248,26 @@ impl Gcs {
         self.logbook_who()
             .into_iter()
             .map(|(s, w)| (s, w.key))
+            .collect()
+    }
+
+    /// The vehicles whose serial may still come. None where nobody asks (a
+    /// replay or a view-only window, see `logbook_tick`).
+    fn logbook_asking(&self) -> Vec<u8> {
+        if self.is_replaying()
+            || self
+                .inner
+                .view_only
+                .load(std::sync::atomic::Ordering::Relaxed)
+        {
+            return Vec::new();
+        }
+        let now = Instant::now();
+        let f = self.inner.fleet.lock().unwrap();
+        f.vehicles
+            .iter()
+            .filter(|(_, e)| !e.link_url.starts_with("replay:") && e.fc.asking(now))
+            .map(|(sys, _)| *sys)
             .collect()
     }
 
@@ -383,14 +417,18 @@ mod tests {
     fn serial_is_asked_three_times_five_seconds_apart() {
         let mut fc = FcSerial::default();
         let t0 = Instant::now();
+        assert!(fc.asking(t0));
         assert!(fc.due(t0));
         assert!(!fc.due(t0 + Duration::from_secs(1)));
         assert!(fc.due(t0 + Duration::from_secs(5)));
         assert!(fc.due(t0 + Duration::from_secs(10)));
+        // The last answer gets its time too, then it is given up.
+        assert!(fc.asking(t0 + Duration::from_secs(12)));
+        assert!(!fc.asking(t0 + Duration::from_secs(60)));
         assert!(!fc.due(t0 + Duration::from_secs(60)));
         let mut fc = FcSerial::default();
         fc.on_version(&AUTOPILOT_VERSION_DATA::default());
-        assert!(!fc.due(t0));
+        assert!(!fc.due(t0) && !fc.asking(t0));
         assert_eq!(fc.serial, Some(None));
         assert_eq!(fc.version, None);
         fc.on_version(&AUTOPILOT_VERSION_DATA {

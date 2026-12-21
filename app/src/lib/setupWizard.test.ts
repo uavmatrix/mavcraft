@@ -11,6 +11,7 @@ import {
   progress,
   shouldRemind,
   stepState,
+  identified,
   vehicleKey,
   wizardSteps,
   type VehicleRecord,
@@ -129,6 +130,17 @@ describe("top bar reminder", () => {
     // Two drones with the same id are told apart by their flight controllers.
     expect(vehicleKey(copter, "fc:3a001f")).toBe("fc:3a001f");
     expect(vehicleKey(copter, "sys:ardupilot/copter/1")).toBe("ardupilot:copter:1");
+  });
+
+  it("waits until the vehicle on this id is known", () => {
+    // Not asked since it connected: the logbook may still name the last one.
+    expect(identified(1, null, [])).toBe(false);
+    expect(identified(1, 2, [])).toBe(false);
+    // Its serial is on its way.
+    expect(identified(1, 1, [1])).toBe(false);
+    expect(identified(1, 1, [2])).toBe(true);
+    // Not in the app (no logbook).
+    expect(identified(1, 1, undefined)).toBe(true);
   });
 });
 
