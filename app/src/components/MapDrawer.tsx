@@ -296,8 +296,8 @@ function OfflineSection() {
           </button>
         </div>
       ) : (
-        <div className="flex gap-1.5 px-3 py-2">
-          <button className="btn btn-primary flex-1" disabled={!inTauri} onClick={addArea}>
+        <div className="flex flex-wrap gap-1.5 px-3 py-2">
+          <button className="btn btn-primary flex-1 whitespace-nowrap" disabled={!inTauri} onClick={addArea}>
             <Plus size={13} />
             {t("map.offline.add")}
           </button>
