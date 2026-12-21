@@ -683,7 +683,7 @@ export class Scene3D {
     const p = this.profile;
     const { items, legs, selected, minClearance, tops, editingDelivery } = this.mission;
     const blocks = deliveryBlocks(items);
-    if (p && p.samples.length > 1) {
+    if (p && (p.samples.length > 1 || p.looks?.length)) {
       // Path, broken where heights are unknown.
       const low = lowSamples(p, tops, minClearance);
       let run: Cartesian3[] = [];
@@ -834,7 +834,7 @@ export class Scene3D {
     }
     ents.resumeEvents();
     this.widget.scene.requestRender();
-    if (!this.framed && this.opts.editable && p && p.vertices.length > 1) this.frameRoute();
+    if (!this.framed && this.opts.editable && p && p.vertices.length + (p.looks?.length ?? 0) > 1) this.frameRoute();
   }
 
   /** The ground point in the middle of the view, or null when the view looks above the horizon. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MissionItem } from "./core";
-import { buildProfile, computeProfile, inFrame, routeVertices, sampleRoute } from "./terrainProfile";
+import { buildProfile, computeProfile, inFrame, looksProfile, routeVertices, sampleRoute } from "./terrainProfile";
 
 const it_ = (command: number, frame: number, x: number, y: number, z: number): MissionItem => ({ seq: 0, frame, command, param1: 0, param2: 0, param3: 0, param4: 0, x, y, z });
 const home = it_(16, 0, 60, 10, 0);
@@ -51,6 +51,15 @@ describe("profile", () => {
     expect(p.vertices.map((v) => v.seq)).toEqual([0, 1, 2, 4]);
     expect(p.warnings).toEqual([]);
     expect(p.looks).toMatchObject([{ seq: 3, lat: 60, lon: 10.02, amsl: 100, ground: 140 }]);
+  });
+
+  it("a plan with only a camera target has no route, but its place is known", async () => {
+    const items = [home, it_(195, 3, 60, 10.02, 5)];
+    expect(await computeProfile(items, 20, flat)).toBeNull();
+    const p = (await looksProfile(items, flat))!;
+    expect(p.samples).toEqual([]);
+    expect(p.looks).toMatchObject([{ seq: 1, lon: 10.02, amsl: 105, ground: 100 }]);
+    expect(await looksProfile([home, wp(10.002, 30)], flat)).toBeNull();
   });
 
   it("warns on the leg that runs into a slope", async () => {
