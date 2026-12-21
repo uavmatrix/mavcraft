@@ -10,14 +10,49 @@ import { useApp } from "./store";
 import { useFleet } from "./fleet";
 import { POPOUT } from "./popout";
 
-export type Permission = "telemetry.read" | "gadget" | "notify" | "storage" | "net" | "service" | "params.propose" | "mission.propose" | "ui.replace" | "local.server" | "device.port" | "vehicle.scripts" | "flight.command" | "system.full" | "map.layer" | "plan.check" | "preflight.item";
+export type Permission =
+  | "telemetry.read"
+  | "gadget"
+  | "notify"
+  | "storage"
+  | "net"
+  | "service"
+  | "params.propose"
+  | "mission.propose"
+  | "ui.replace"
+  | "local.server"
+  | "device.port"
+  | "vehicle.scripts"
+  | "flight.command"
+  | "system.full"
+  | "map.layer"
+  | "plan.check"
+  | "preflight.item";
 /** `full`: a program with the pilot's full rights on this computer (`system.full`), above every sandboxed risk. */
 export type Risk = "low" | "medium" | "high" | "full";
 export type PluginKind = "pack" | "ui" | "native" | "driver";
 export type Section = "official" | "community";
 export type Source = "builtin" | "registry" | "sideload";
 
-export const PERMISSIONS: Permission[] = ["telemetry.read", "gadget", "notify", "storage", "net", "service", "params.propose", "mission.propose", "ui.replace", "local.server", "device.port", "vehicle.scripts", "flight.command", "system.full", "map.layer", "plan.check", "preflight.item"];
+export const PERMISSIONS: Permission[] = [
+  "telemetry.read",
+  "gadget",
+  "notify",
+  "storage",
+  "net",
+  "service",
+  "params.propose",
+  "mission.propose",
+  "ui.replace",
+  "local.server",
+  "device.port",
+  "vehicle.scripts",
+  "flight.command",
+  "system.full",
+  "map.layer",
+  "plan.check",
+  "preflight.item",
+];
 export const RISK: Record<Permission, Risk> = {
   "telemetry.read": "low",
   gadget: "low",
@@ -38,7 +73,18 @@ export const RISK: Record<Permission, Risk> = {
   "system.full": "full",
 };
 
-export const CATEGORIES = ["maps", "planning", "hardware", "marine", "weather", "video", "tools", "themes", "ai", "other"] as const;
+export const CATEGORIES = [
+  "maps",
+  "planning",
+  "hardware",
+  "marine",
+  "weather",
+  "video",
+  "tools",
+  "themes",
+  "ai",
+  "other",
+] as const;
 export type Category = (typeof CATEGORIES)[number];
 
 export interface GadgetDef {
@@ -49,7 +95,23 @@ export interface GadgetDef {
 }
 
 /** Kinds of things a plugin can say it adds (`[[adds]]` in plugin.toml). */
-export const ADD_KINDS = ["settings", "gadget", "chip", "menu", "view", "map", "server", "action", "theme", "hud", "checklist", "script", "replace", "value", "other"] as const;
+export const ADD_KINDS = [
+  "settings",
+  "gadget",
+  "chip",
+  "menu",
+  "view",
+  "map",
+  "server",
+  "action",
+  "theme",
+  "hud",
+  "checklist",
+  "script",
+  "replace",
+  "value",
+  "other",
+] as const;
 export type AddKind = (typeof ADD_KINDS)[number];
 
 /** One thing a plugin adds to the app; `open` is where its link goes (checked by the core). */
@@ -60,7 +122,7 @@ export interface AddDef {
   place?: string | null;
   /** `settings`, `gadget:<id>`, `view:<view>` or `drawer:<drawer>`. */
   open?: string | null;
-  /** With a `drawer:` link: the row or section title to scroll to and flash there. */
+  /** With a `drawer:` link: the element (CSS selector) to scroll to and flash there. */
   reveal?: string;
 }
 
@@ -86,7 +148,13 @@ export interface ThemeDef {
 }
 
 /** Views a UI plugin can show one of its gadgets in place of (`[[replaces]]`, crates/mavcraft-plugins VIEWS). */
-export const REPLACEABLE_VIEWS = ["fly", "plan", "setup", "params", "tools"] as const;
+export const REPLACEABLE_VIEWS = [
+  "fly",
+  "plan",
+  "setup",
+  "params",
+  "tools",
+] as const;
 export type ReplaceableView = (typeof REPLACEABLE_VIEWS)[number];
 /** A built-in view the plugin can stand in for, with one of its gadgets (needs `ui.replace`). */
 export interface ReplaceDef {
@@ -296,12 +364,17 @@ export const usePlugins = create<PluginStore>((set) => ({
 /** The Agent MCP plugin: built in until it moved to the registry as a full-access plugin. */
 export const MCP_ID = "com.uavmatrix.agent-mcp";
 
-const err = (e: unknown) => (typeof e === "object" && e && "detail" in e ? String((e as { detail?: string }).detail ?? "") : String(e));
+const err = (e: unknown) =>
+  typeof e === "object" && e && "detail" in e
+    ? String((e as { detail?: string }).detail ?? "")
+    : String(e);
 
 export async function refreshPlugins() {
   if (!inTauri) return;
   try {
-    usePlugins.getState().set({ state: await invoke<PluginsState>("plugins_state") });
+    usePlugins
+      .getState()
+      .set({ state: await invoke<PluginsState>("plugins_state") });
   } catch (e) {
     console.warn("plugins_state", e);
   }
@@ -320,7 +393,9 @@ export async function refreshIndex(force = false) {
     await refreshPlugins();
     applyBlockList();
   } catch (e) {
-    usePlugins.getState().set({ index: { entries: [], blocked: [], fetched: 0, error: err(e) } });
+    usePlugins
+      .getState()
+      .set({ index: { entries: [], blocked: [], fetched: 0, error: err(e) } });
   } finally {
     usePlugins.getState().set({ loadingIndex: false });
   }
@@ -328,7 +403,10 @@ export async function refreshIndex(force = false) {
 
 /** Any drone armed now: updates and removals of running plugins wait until none is. */
 export function anyArmed(): boolean {
-  return useFleet.getState().vehicles.some((v) => v.armed) || !!useApp.getState().t?.armed;
+  return (
+    useFleet.getState().vehicles.some((v) => v.armed) ||
+    !!useApp.getState().t?.armed
+  );
 }
 
 /** A plugin on the registry's block list is switched off (display plugins at the next disarm). */
@@ -336,11 +414,16 @@ function applyBlockList() {
   const s = usePlugins.getState();
   if (!s.index || !s.state) return;
   for (const p of s.state.installed) {
-    if (p.enabled && s.index.blocked.includes(p.id) && !anyArmed()) void setEnabled(p.id, false, true);
+    if (p.enabled && s.index.blocked.includes(p.id) && !anyArmed())
+      void setEnabled(p.id, false, true);
   }
 }
 
-async function run(id: string, what: string, f: () => Promise<PluginsState | null>) {
+async function run(
+  id: string,
+  what: string,
+  f: () => Promise<PluginsState | null>,
+) {
   const s = usePlugins.getState();
   s.set({ busy: { ...s.busy, [id]: what } });
   try {
@@ -348,7 +431,9 @@ async function run(id: string, what: string, f: () => Promise<PluginsState | nul
     if (state) usePlugins.getState().set({ state });
     return true;
   } catch (e) {
-    useApp.getState().toast("error", i18n.t("plugins.failed", { error: err(e) }));
+    useApp
+      .getState()
+      .toast("error", i18n.t("plugins.failed", { error: err(e) }));
     return false;
   } finally {
     const b = { ...usePlugins.getState().busy };
@@ -358,18 +443,44 @@ async function run(id: string, what: string, f: () => Promise<PluginsState | nul
 }
 
 export const install = (m: Manifest, acked: string[]) =>
-  run(m.id, "install", () => invoke<PluginsState>("plugins_install", { id: m.id, version: m.version, acked }));
+  run(m.id, "install", () =>
+    invoke<PluginsState>("plugins_install", {
+      id: m.id,
+      version: m.version,
+      acked,
+    }),
+  );
 export const setEnabled = (id: string, on: boolean, quiet = false) =>
-  run(id, "toggle", () => invoke<PluginsState>("plugins_set_enabled", { id, on })).then((ok) => {
-    if (ok && !quiet) useApp.getState().toast("info", i18n.t(on ? "plugins.turnedOn" : "plugins.turnedOff", { name: pluginName(pluginManifest(id)) }));
+  run(id, "toggle", () =>
+    invoke<PluginsState>("plugins_set_enabled", { id, on }),
+  ).then((ok) => {
+    if (ok && !quiet)
+      useApp.getState().toast(
+        "info",
+        i18n.t(on ? "plugins.turnedOn" : "plugins.turnedOff", {
+          name: pluginName(pluginManifest(id)),
+        }),
+      );
     return ok;
   });
-export const setAllOff = (on: boolean) => run("*", "allOff", () => invoke<PluginsState>("plugins_all_off", { on }));
-export const setAllowUnverified = (on: boolean) => run("*", "unverified", () => invoke<PluginsState>("plugins_allow_unverified", { on }));
-export const setAllowUnverifiedNative = (on: boolean) => run("*", "unverifiedNative", () => invoke<PluginsState>("plugins_allow_unverified_native", { on }));
-export const remove = (id: string) => run(id, "remove", () => invoke<PluginsState>("plugins_remove", { id }));
-export const rollback = (id: string) => run(id, "rollback", () => invoke<PluginsState>("plugins_rollback", { id }));
-export const sideload = (path?: string) => run("*", "sideload", () => invoke<PluginsState | null>("plugins_sideload", { path: path ?? null }));
+export const setAllOff = (on: boolean) =>
+  run("*", "allOff", () => invoke<PluginsState>("plugins_all_off", { on }));
+export const setAllowUnverified = (on: boolean) =>
+  run("*", "unverified", () =>
+    invoke<PluginsState>("plugins_allow_unverified", { on }),
+  );
+export const setAllowUnverifiedNative = (on: boolean) =>
+  run("*", "unverifiedNative", () =>
+    invoke<PluginsState>("plugins_allow_unverified_native", { on }),
+  );
+export const remove = (id: string) =>
+  run(id, "remove", () => invoke<PluginsState>("plugins_remove", { id }));
+export const rollback = (id: string) =>
+  run(id, "rollback", () => invoke<PluginsState>("plugins_rollback", { id }));
+export const sideload = (path?: string) =>
+  run("*", "sideload", () =>
+    invoke<PluginsState | null>("plugins_sideload", { path: path ?? null }),
+  );
 
 export function installedOf(id: string): InstalledPlugin | undefined {
   return usePlugins.getState().state?.installed.find((p) => p.id === id);
@@ -387,63 +498,116 @@ export function pluginManifest(id: string): Manifest | null {
 }
 
 /** The listing text in MavCraft's language, from the manifest's [i18n]. */
-export function pluginName(m: Manifest | null | undefined, lang = i18n.language): string {
+export function pluginName(
+  m: Manifest | null | undefined,
+  lang = i18n.language,
+): string {
   if (!m) return "";
   return m.i18n?.[lang]?.name ?? m.i18n?.[lang.split("-")[0]]?.name ?? m.name;
 }
 export function pluginDescription(m: Manifest, lang = i18n.language): string {
-  return m.i18n?.[lang]?.description ?? m.i18n?.[lang.split("-")[0]]?.description ?? m.description;
+  return (
+    m.i18n?.[lang]?.description ??
+    m.i18n?.[lang.split("-")[0]]?.description ??
+    m.description
+  );
 }
-export function gadgetName(m: Manifest, g: GadgetDef, lang = i18n.language): string {
-  return m.i18n?.[lang]?.gadgets?.[g.id] ?? m.i18n?.[lang.split("-")[0]]?.gadgets?.[g.id] ?? g.name;
+export function gadgetName(
+  m: Manifest,
+  g: GadgetDef,
+  lang = i18n.language,
+): string {
+  return (
+    m.i18n?.[lang]?.gadgets?.[g.id] ??
+    m.i18n?.[lang.split("-")[0]]?.gadgets?.[g.id] ??
+    g.name
+  );
 }
 
 function tr(m: Manifest, lang: string): Translation[] {
-  return [m.i18n?.[lang], m.i18n?.[lang.split("-")[0]]].filter((x): x is Translation => !!x);
+  return [m.i18n?.[lang], m.i18n?.[lang.split("-")[0]]].filter(
+    (x): x is Translation => !!x,
+  );
 }
 
 /** A theme, HUD layout, map layer, checklist or script name in MavCraft's language. */
-export function contentName(m: Manifest, c: { id: string; name: string }, lang = i18n.language): string {
+export function contentName(
+  m: Manifest,
+  c: { id: string; name: string },
+  lang = i18n.language,
+): string {
   for (const x of tr(m, lang)) if (x.contents?.[c.id]) return x.contents[c.id];
   return c.name;
 }
 /** What the plugin calls its stand-in for a view: its own name, else its gadget's (translated). */
-export function replaceName(m: Manifest, r: ReplaceDef, lang = i18n.language): string {
+export function replaceName(
+  m: Manifest,
+  r: ReplaceDef,
+  lang = i18n.language,
+): string {
   if (r.name) return r.name;
   const g = m.gadgets.find((x) => x.id === r.gadget);
   return g ? gadgetName(m, g, lang) : pluginName(m, lang);
 }
 /** A driver value's name in MavCraft's language. */
-export function driverValueName(m: Manifest, v: DriverValue, lang = i18n.language): string {
+export function driverValueName(
+  m: Manifest,
+  v: DriverValue,
+  lang = i18n.language,
+): string {
   for (const x of tr(m, lang)) if (x.values?.[v.id]) return x.values[v.id];
   return v.name;
 }
 /** A command's name in MavCraft's language. */
-export function commandName(m: Manifest, c: CommandDef, lang = i18n.language): string {
+export function commandName(
+  m: Manifest,
+  c: CommandDef,
+  lang = i18n.language,
+): string {
   for (const x of tr(m, lang)) if (x.commands?.[c.id]) return x.commands[c.id];
   return c.name;
 }
 /** A setting's name in MavCraft's language. */
-export function settingName(m: Manifest, d: SettingDef, lang = i18n.language): string {
+export function settingName(
+  m: Manifest,
+  d: SettingDef,
+  lang = i18n.language,
+): string {
   for (const x of tr(m, lang)) if (x.settings?.[d.id]) return x.settings[d.id];
   return d.name;
 }
 /** A setting's help line in MavCraft's language. */
-export function settingHelp(m: Manifest, d: SettingDef, lang = i18n.language): string | null {
-  for (const x of tr(m, lang)) if (x.settings_help?.[d.id]) return x.settings_help[d.id];
+export function settingHelp(
+  m: Manifest,
+  d: SettingDef,
+  lang = i18n.language,
+): string | null {
+  for (const x of tr(m, lang))
+    if (x.settings_help?.[d.id]) return x.settings_help[d.id];
   return d.help ?? null;
 }
 /** A choice's name in MavCraft's language. */
-export function choiceName(m: Manifest, d: SettingDef, c: { id: string; name: string }, lang = i18n.language): string {
-  for (const x of tr(m, lang)) if (x.settings?.[`${d.id}.${c.id}`]) return x.settings[`${d.id}.${c.id}`];
+export function choiceName(
+  m: Manifest,
+  d: SettingDef,
+  c: { id: string; name: string },
+  lang = i18n.language,
+): string {
+  for (const x of tr(m, lang))
+    if (x.settings?.[`${d.id}.${c.id}`]) return x.settings[`${d.id}.${c.id}`];
   return c.name;
 }
 
 /** Where a command is offered; none listed: Ctrl+K. */
-export const commandPlaces = (c: CommandDef): CommandPlace[] => (c.places?.length ? c.places : ["palette"]);
+export const commandPlaces = (c: CommandDef): CommandPlace[] =>
+  c.places?.length ? c.places : ["palette"];
 
 /** A checklist's items in MavCraft's language. */
-export function checklistItems(m: Manifest, c: ChecklistDef, lang = i18n.language): string[] {
+export function checklistItems(
+  m: Manifest,
+  c: ChecklistDef,
+  lang = i18n.language,
+): string[] {
   for (const x of tr(m, lang)) {
     const items = x.checklists?.[c.id];
     if (items && items.length === c.items.length) return items;
@@ -452,11 +616,16 @@ export function checklistItems(m: Manifest, c: ChecklistDef, lang = i18n.languag
 }
 
 /** A file of a running plugin's contents (HUD layout, GeoJSON, Lua), read by the core. */
-export const loadContent = (id: string, file: string) => invoke<string>("plugin_content", { id, file });
+export const loadContent = (id: string, file: string) =>
+  invoke<string>("plugin_content", { id, file });
 
 /** Manifests of the plugins that run now (packs included). */
-export function runningManifests(st: PluginsState | null = usePlugins.getState().state): Manifest[] {
-  return (st?.installed ?? []).filter((p) => p.runs && p.manifest).map((p) => p.manifest!);
+export function runningManifests(
+  st: PluginsState | null = usePlugins.getState().state,
+): Manifest[] {
+  return (st?.installed ?? [])
+    .filter((p) => p.runs && p.manifest)
+    .map((p) => p.manifest!);
 }
 
 /**
@@ -465,18 +634,44 @@ export function runningManifests(st: PluginsState | null = usePlugins.getState()
  * it. Settings first, then gadgets, then the rest in manifest order.
  */
 export function pluginAdds(m: Manifest, lang = i18n.language): AddDef[] {
-  const tr = (id: string, fallback: string) => m.i18n?.[lang]?.adds?.[id] ?? m.i18n?.[lang.split("-")[0]]?.adds?.[id] ?? fallback;
+  const tr = (id: string, fallback: string) =>
+    m.i18n?.[lang]?.adds?.[id] ??
+    m.i18n?.[lang.split("-")[0]]?.adds?.[id] ??
+    fallback;
   const own = (m.adds ?? []).map((a) => ({ ...a, name: tr(a.id, a.name) }));
   // An own entry of kind gadget stands for that gadget; an action that links to it doesn't.
-  const listed = new Set(own.filter((a) => a.kind === "gadget").map((a) => a.open));
+  const listed = new Set(
+    own.filter((a) => a.kind === "gadget").map((a) => a.open),
+  );
   // ":" can't appear in a manifest id, so these never clash with an own entry.
-  const gadgets: AddDef[] = m.gadgets.filter((g) => !listed.has(`gadget:${g.id}`)).map((g) => ({ id: `gadget:${g.id}`, kind: "gadget", name: gadgetName(m, g, lang), open: `gadget:${g.id}` }));
-  const c = (kind: AddKind, open: string | null) => (x: { id: string; name: string }): AddDef => ({ id: `${kind}:${x.id}`, kind, name: contentName(m, x, lang), open });
+  const gadgets: AddDef[] = m.gadgets
+    .filter((g) => !listed.has(`gadget:${g.id}`))
+    .map((g) => ({
+      id: `gadget:${g.id}`,
+      kind: "gadget",
+      name: gadgetName(m, g, lang),
+      open: `gadget:${g.id}`,
+    }));
+  const c =
+    (kind: AddKind, open: string | null) =>
+    (x: { id: string; name: string }): AddDef => ({
+      id: `${kind}:${x.id}`,
+      kind,
+      name: contentName(m, x, lang),
+      open,
+    });
   const contents: AddDef[] = [
-    ...(m.themes ?? []).map(c("theme", "drawer:app")).map((a) => ({ ...a, reveal: i18n.t("app.appearance") })),
+    // Plugin themes are picked in App › Appearance › Plugin theme.
+    ...(m.themes ?? [])
+      .map(c("theme", "drawer:app"))
+      .map((a) => ({ ...a, reveal: "[data-reveal=plugin-theme]" })),
     ...(m.hud_layouts ?? []).map(c("hud", null)),
-    // A layer's switch is a row named after it in Map › Plugin layers.
-    ...(m.map_layers ?? []).map(c("map", "drawer:map")).map((a) => ({ ...a, reveal: a.name })),
+    // A layer's switch is its row in Map › Plugin layers (names can repeat, keys can't).
+    ...(m.map_layers ?? []).map((l) => ({
+      ...c("map", "drawer:map")(l),
+      // Ids are [a-z0-9._-]: safe inside a quoted attribute value.
+      reveal: `[data-plugin-layer="${m.id}/${l.id}"]`,
+    })),
     ...(m.checklists ?? []).map(c("checklist", "drawer:preflight")),
     ...(m.scripts ?? []).map(c("script", "tools:scripts")),
   ];
@@ -489,11 +684,37 @@ export function pluginAdds(m: Manifest, lang = i18n.language): AddDef[] {
       .map((p) => i18n.t(`plugins.commandPlace.${p}`))
       .join(" · "),
   }));
-  const replaces: AddDef[] = (m.replaces ?? []).map((r) => ({ id: `replace:${r.view}`, kind: "replace", name: replaceName(m, r, lang), open: `view:${r.view}` }));
+  const replaces: AddDef[] = (m.replaces ?? []).map((r) => ({
+    id: `replace:${r.view}`,
+    kind: "replace",
+    name: replaceName(m, r, lang),
+    open: `view:${r.view}`,
+  }));
   // A driver's values: numbers show in Status and gadgets, text on this page only.
-  const values: AddDef[] = (m.driver?.values ?? []).map((v) => ({ id: `value:${v.id}`, kind: "value", name: driverValueName(m, v, lang), open: v.kind === "text" ? null : "drawer:status" }));
-  const rank = (a: AddDef) => (a.kind === "settings" ? 0 : a.kind === "gadget" ? 1 : a.kind === "replace" ? 2 : a.kind === "value" ? 3 : 4);
-  return [...own, ...gadgets, ...replaces, ...values, ...commands, ...contents].sort((a, b) => rank(a) - rank(b));
+  const values: AddDef[] = (m.driver?.values ?? []).map((v) => ({
+    id: `value:${v.id}`,
+    kind: "value",
+    name: driverValueName(m, v, lang),
+    open: v.kind === "text" ? null : "drawer:status",
+  }));
+  const rank = (a: AddDef) =>
+    a.kind === "settings"
+      ? 0
+      : a.kind === "gadget"
+        ? 1
+        : a.kind === "replace"
+          ? 2
+          : a.kind === "value"
+            ? 3
+            : 4;
+  return [
+    ...own,
+    ...gadgets,
+    ...replaces,
+    ...values,
+    ...commands,
+    ...contents,
+  ].sort((a, b) => rank(a) - rank(b));
 }
 
 /**
@@ -505,7 +726,8 @@ export const SIM_ONLY = true;
 
 export const flies = (m: Manifest) => m.permissions.includes("flight.command");
 /** Runs a program with the pilot's full rights on this computer: the biggest red label. */
-export const fullAccess = (m: Manifest) => m.permissions.includes("system.full");
+export const fullAccess = (m: Manifest) =>
+  m.permissions.includes("system.full");
 /** A full-access plugin's own program (kind native with [native]), not a plugin built into the app. */
 export const isHelper = (m: Manifest) => m.kind === "native" && !!m.native;
 /** The `plugins.kind.*` key for what it is. */
@@ -514,7 +736,9 @@ export const kindKey = (m: Manifest) => (isHelper(m) ? "program" : m.kind);
 /** Permissions shown worst first. */
 export function sortedPerms(m: Manifest): Permission[] {
   const order: Risk[] = ["full", "high", "medium", "low"];
-  return [...m.permissions].sort((a, b) => order.indexOf(RISK[a]) - order.indexOf(RISK[b]));
+  return [...m.permissions].sort(
+    (a, b) => order.indexOf(RISK[a]) - order.indexOf(RISK[b]),
+  );
 }
 
 /** One card on the Plugins page: the registry entry, a built-in or a sideloaded plugin. */
@@ -535,12 +759,18 @@ export interface Listing {
 export function compareVersions(a: string, b: string): number {
   const parse = (v: string) => {
     const [core, pre] = v.split("+")[0].split(/-(.*)/s);
-    return { nums: core.split(".").map((x) => parseInt(x, 10) || 0), pre: pre ? pre.split(".") : [] };
+    return {
+      nums: core.split(".").map((x) => parseInt(x, 10) || 0),
+      pre: pre ? pre.split(".") : [],
+    };
   };
   const x = parse(a);
   const y = parse(b);
-  for (let i = 0; i < 3; i++) if ((x.nums[i] ?? 0) !== (y.nums[i] ?? 0)) return (x.nums[i] ?? 0) - (y.nums[i] ?? 0);
-  if (!x.pre.length || !y.pre.length) return (x.pre.length ? -1 : 0) - (y.pre.length ? -1 : 0);
+  for (let i = 0; i < 3; i++)
+    if ((x.nums[i] ?? 0) !== (y.nums[i] ?? 0))
+      return (x.nums[i] ?? 0) - (y.nums[i] ?? 0);
+  if (!x.pre.length || !y.pre.length)
+    return (x.pre.length ? -1 : 0) - (y.pre.length ? -1 : 0);
   for (let i = 0; i < Math.max(x.pre.length, y.pre.length); i++) {
     const [p, q] = [x.pre[i], y.pre[i]];
     if (p === undefined) return -1;
@@ -557,15 +787,36 @@ export function compareVersions(a: string, b: string): number {
 const newer = (a: string, b: string) => compareVersions(a, b) > 0;
 
 /** Everything the Plugins page shows: built-ins, the registry and what is installed, one card each. */
-export function listings(state: PluginsState | null, index: IndexView | null): Listing[] {
+export function listings(
+  state: PluginsState | null,
+  index: IndexView | null,
+): Listing[] {
   const out = new Map<string, Listing>();
   const blocked = new Set(index?.blocked ?? []);
   for (const b of state?.builtins ?? []) {
-    out.set(b.id, { manifest: b, section: "official", reviewed: true, installed: null, update: null, unverified: false, blocked: blocked.has(b.id), entry: null });
+    out.set(b.id, {
+      manifest: b,
+      section: "official",
+      reviewed: true,
+      installed: null,
+      update: null,
+      unverified: false,
+      blocked: blocked.has(b.id),
+      entry: null,
+    });
   }
   for (const e of index?.entries ?? []) {
     if (out.has(e.manifest.id)) continue;
-    out.set(e.manifest.id, { manifest: e.manifest, section: e.section, reviewed: e.reviewed, installed: null, update: null, unverified: false, blocked: blocked.has(e.manifest.id), entry: e });
+    out.set(e.manifest.id, {
+      manifest: e.manifest,
+      section: e.section,
+      reviewed: e.reviewed,
+      installed: null,
+      update: null,
+      unverified: false,
+      blocked: blocked.has(e.manifest.id),
+      entry: e,
+    });
   }
   for (const p of state?.installed ?? []) {
     const l = out.get(p.id);
@@ -573,11 +824,26 @@ export function listings(state: PluginsState | null, index: IndexView | null): L
     if (!m) continue;
     if (l) {
       l.installed = p;
-      if (p.source === "registry" && l.entry && newer(l.entry.manifest.version, p.version)) l.update = l.entry.manifest;
-      if (p.manifest) l.manifest = p.source === "sideload" ? p.manifest : l.manifest;
+      if (
+        p.source === "registry" &&
+        l.entry &&
+        newer(l.entry.manifest.version, p.version)
+      )
+        l.update = l.entry.manifest;
+      if (p.manifest)
+        l.manifest = p.source === "sideload" ? p.manifest : l.manifest;
       if (p.source === "sideload") l.unverified = true;
     } else {
-      out.set(p.id, { manifest: m, section: "community", reviewed: false, installed: p, update: null, unverified: p.source === "sideload", blocked: blocked.has(p.id), entry: null });
+      out.set(p.id, {
+        manifest: m,
+        section: "community",
+        reviewed: false,
+        installed: p,
+        update: null,
+        unverified: p.source === "sideload",
+        blocked: blocked.has(p.id),
+        entry: null,
+      });
     }
   }
   return [...out.values()];
@@ -590,7 +856,11 @@ export function addedPerms(l: Listing): Permission[] {
 }
 
 /** What plugin.toml `vehicles` calls a vehicle: the core's class, plus heli, VTOL and tracker it doesn't split out. */
-export function pluginVehicleKind(v: { class: string | null; vtol?: string | null; mav_type?: number | null }): string {
+export function pluginVehicleKind(v: {
+  class: string | null;
+  vtol?: string | null;
+  mav_type?: number | null;
+}): string {
   if (v.mav_type === 4) return "heli"; // MAV_TYPE_HELICOPTER
   if (v.mav_type === 5) return "tracker"; // MAV_TYPE_ANTENNA_TRACKER
   if (v.vtol === "yes") return "vtol";
@@ -598,10 +868,20 @@ export function pluginVehicleKind(v: { class: string | null; vtol?: string | nul
 }
 
 /** Whether a plugin says it works with this vehicle (empty lists: every vehicle / firmware). */
-export function worksWith(m: Manifest, v: { class: string | null; firmware: string | null; vtol?: string | null; mav_type?: number | null } | null): boolean {
+export function worksWith(
+  m: Manifest,
+  v: {
+    class: string | null;
+    firmware: string | null;
+    vtol?: string | null;
+    mav_type?: number | null;
+  } | null,
+): boolean {
   if (!v) return true;
-  if (m.vehicles.length && !m.vehicles.includes(pluginVehicleKind(v))) return false;
-  if (m.firmware.length && v.firmware && !m.firmware.includes(v.firmware)) return false;
+  if (m.vehicles.length && !m.vehicles.includes(pluginVehicleKind(v)))
+    return false;
+  if (m.firmware.length && v.firmware && !m.firmware.includes(v.firmware))
+    return false;
   return true;
 }
 
@@ -619,15 +899,27 @@ export function unverifiedMayRun(): boolean {
 }
 
 /** What `unverifiedMayRun` depends on, for components to re-render when it may change. */
-export const unverifiedDeps = (vehicles: { sim?: boolean; on_sim_link?: boolean }[]) => vehicles.map((v) => (v.sim || v.on_sim_link ? "s" : "r")).join("");
+export const unverifiedDeps = (
+  vehicles: { sim?: boolean; on_sim_link?: boolean }[],
+) => vehicles.map((v) => (v.sim || v.on_sim_link ? "s" : "r")).join("");
 
 /** The plugin gadget kinds that can be added now: from installed, running UI plugins. */
-export function pluginGadgets(): { plugin: Manifest; gadget: GadgetDef; key: string }[] {
+export function pluginGadgets(): {
+  plugin: Manifest;
+  gadget: GadgetDef;
+  key: string;
+}[] {
   const st = usePlugins.getState().state;
   if (!st) return [];
   return st.installed
     .filter((p) => p.runs && p.manifest?.kind === "ui")
-    .flatMap((p) => p.manifest!.gadgets.map((g) => ({ plugin: p.manifest!, gadget: g, key: `${p.id}/${g.id}` })));
+    .flatMap((p) =>
+      p.manifest!.gadgets.map((g) => ({
+        plugin: p.manifest!,
+        gadget: g,
+        key: `${p.id}/${g.id}`,
+      })),
+    );
 }
 
 let started = false;
