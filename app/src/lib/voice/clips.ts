@@ -46,20 +46,22 @@ export function spokenMode(mode: string): string {
   return mode.replace(/_/g, " ").toLowerCase().replace(/^./, (c) => c.toUpperCase());
 }
 
+/** Loaded packs by source; a plugin's pack wins over the built-in one for its language. */
 const packs = new Map<string, VoicePack>();
 const listeners = new Set<() => void>();
-
-/** Adds (or replaces) the voice pack for its language. */
-export function addPack(p: VoicePack) {
-  packs.set(p.index.lang, p);
+const changed = () => {
   for (const l of listeners) l();
+};
+
+/** Adds (or replaces) a voice pack. */
+export function addPack(p: VoicePack) {
+  packs.set(p.source, p);
+  changed();
 }
 
-/** Removes a plugin's voice pack. */
+/** Removes the pack from `source`. */
 export function removePacks(source: string) {
-  let changed = false;
-  for (const [lang, p] of packs) if (p.source === source) changed = packs.delete(lang) || changed;
-  if (changed) for (const l of listeners) l();
+  if (packs.delete(source)) changed();
 }
 
 export function onPacksChanged(cb: () => void): () => void {
@@ -67,9 +69,15 @@ export function onPacksChanged(cb: () => void): () => void {
   return () => listeners.delete(cb);
 }
 
-/** The pack for a language, if one is loaded. */
+/** The pack for a language, if one is loaded (a plugin's before the built-in one). */
 export function packFor(lang: string): VoicePack | undefined {
-  return packs.get(lang);
+  let found: VoicePack | undefined;
+  for (const p of packs.values()) {
+    if (p.index.lang !== lang) continue;
+    if (p.source !== "builtin") return p;
+    found = p;
+  }
+  return found;
 }
 
 export function loadedPacks(): VoicePack[] {

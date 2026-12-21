@@ -227,7 +227,8 @@
       "script": "Lua betiği",
       "other": "Diğer",
       "replace": "Bir görünümü değiştirir",
-      "value": "Değer"
+      "value": "Değer",
+      "voice": "Kayıtlı ses"
     }
   },
   "simOnlyBadge": "Yalnızca simülatörler",
@@ -258,7 +259,9 @@
     "wrongVehicle": "Bu betik bu araç türü için değil",
     "vehicleChanged": "Başka bir dron seçildi; hiçbir şey kurulmadı",
     "run": "Çalıştır",
-    "cssRefused": "{{name}}: tema stil sayfası kullanılmadı ({{error}})"
+    "cssRefused": "{{name}}: tema stil sayfası kullanılmadı ({{error}})",
+    "playSample": "Örneği çal",
+    "sampleFailed": "Örnek çalınamadı. Ses çıkışını veya ağı kontrol edin."
   },
   "commandPlace": {
     "palette": "Ctrl+K",

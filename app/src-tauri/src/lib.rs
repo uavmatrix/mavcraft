@@ -3057,6 +3057,7 @@ pub fn run() {
             plugins::plugins_rollback,
             plugins::plugins_sideload,
             plugins::plugin_content,
+            plugins::plugin_voice_file,
             plugins::plugin_settings_get,
             plugins::plugin_settings_set,
             plugin_drivers::plugin_drivers_status,

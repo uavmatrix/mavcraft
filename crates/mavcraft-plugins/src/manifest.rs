@@ -264,6 +264,25 @@ pub struct ScriptDef {
     pub vehicles: Vec<String>,
 }
 
+/// A recorded voice for spoken alerts (a voice pack): `dir` holds
+/// `voice.json` (line of text -> clip) and the clips it names, all MP3.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct VoiceDef {
+    pub id: String,
+    pub name: String,
+    /// The app language it speaks (`de`, `pt`, `zh-Hans`, ...).
+    pub lang: String,
+    /// Folder in the plugin with `voice.json` and its clips.
+    pub dir: String,
+    /// A short MP3 in `dir` the pilot can play on the plugin's page.
+    pub sample: String,
+    /// Where the sample can be played from before the plugin is installed
+    /// (https only).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sample_url: Option<String>,
+}
+
 /// What a driver talks over: the pilot picks which one on the plugin's page.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -484,6 +503,9 @@ pub struct Manifest {
     pub checklists: Vec<ChecklistDef>,
     #[serde(default)]
     pub scripts: Vec<ScriptDef>,
+    /// Recorded voices for spoken alerts (packs).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub voices: Vec<VoiceDef>,
     /// Drivers: the module, its port and its values.
     #[serde(default)]
     pub driver: Option<DriverDef>,
@@ -679,7 +701,7 @@ impl Manifest {
                     return bad("a pack is data only: no entry or gadgets, and no permissions but net (map tiles) and vehicle.scripts".into());
                 }
                 if self.contents_count() == 0 {
-                    return bad("a pack needs at least one of [[themes]], [[hud_layouts]], [[map_layers]], [[checklists]] or [[scripts]]".into());
+                    return bad("a pack needs at least one of [[themes]], [[hud_layouts]], [[map_layers]], [[checklists]], [[scripts]] or [[voices]]".into());
                 }
             }
             Kind::Native => {
@@ -1200,6 +1222,7 @@ impl Manifest {
             + self.map_layers.len()
             + self.checklists.len()
             + self.scripts.len()
+            + self.voices.len()
     }
 
     /// Every file the contents point to (for `mavcraft-plugin check` and the
@@ -1211,6 +1234,7 @@ impl Manifest {
             .chain(self.hud_layouts.iter().map(|h| h.file.as_str()))
             .chain(self.map_layers.iter().filter_map(|l| l.file.as_deref()))
             .chain(self.scripts.iter().map(|x| x.file.as_str()))
+            .chain(self.voices.iter().map(|v| v.sample.as_str()))
             .collect()
     }
 
@@ -1407,6 +1431,46 @@ impl Manifest {
                 }
             }
         }
+        for v in &self.voices {
+            id("voice", &v.id, &v.name)?;
+            let lang_ok = (2..=8).contains(&v.lang.len())
+                && v.lang.chars().all(|c| c.is_ascii_alphabetic() || c == '-')
+                && !v.lang.starts_with('-');
+            if !lang_ok {
+                return bad(format!(
+                    "voice \"{}\": lang must be a language code such as de or zh-Hans",
+                    v.id
+                ));
+            }
+            if !safe_rel_path(&v.dir) {
+                return bad(format!(
+                    "voice \"{}\": dir must be a folder inside the plugin",
+                    v.id
+                ));
+            }
+            let in_dir = v
+                .sample
+                .strip_prefix(&format!("{}/", v.dir.trim_end_matches('/')));
+            if !safe_rel_path(&v.sample)
+                || !v.sample.ends_with(".mp3")
+                || in_dir.is_none_or(|r| r.contains('/'))
+            {
+                return bad(format!(
+                    "voice \"{}\": sample must be an .mp3 file directly in dir",
+                    v.id
+                ));
+            }
+            if v.sample_url.as_ref().is_some_and(|u| {
+                !u.starts_with("https://")
+                    || u.len() > 300
+                    || u.chars().any(|c| c.is_whitespace() || c.is_control())
+            }) {
+                return bad(format!(
+                    "voice \"{}\": sample_url must be an https URL",
+                    v.id
+                ));
+            }
+        }
         if !self.scripts.is_empty() && !self.has(Permission::VehicleScripts) {
             return bad("[[scripts]] needs the vehicle.scripts permission".into());
         }
@@ -1434,6 +1498,11 @@ impl Manifest {
 /// Largest content file MavCraft reads: GeoJSON, HUD layout, Lua script.
 pub const MAX_CONTENT_BYTES: u64 = 8 << 20;
 pub const MAX_SCRIPT_BYTES: u64 = 256 << 10;
+/// Largest voice clip or sample, and largest `voice.json`.
+pub const MAX_VOICE_CLIP_BYTES: u64 = 1 << 20;
+pub const MAX_VOICE_INDEX_BYTES: u64 = 2 << 20;
+/// Most clips one voice may name.
+pub const MAX_VOICE_CLIPS: usize = 5000;
 /// Largest theme style sheet.
 pub const MAX_THEME_CSS_BYTES: u64 = 64 << 10;
 
@@ -1633,6 +1702,32 @@ pub fn check_content_files(dir: &std::path::Path, m: &Manifest) -> std::result::
             check_theme_css(text).map_err(|e| format!("{f}: {e}"))?;
         }
     }
+    for v in &m.voices {
+        let index = format!("{}/voice.json", v.dir.trim_end_matches('/'));
+        let j: serde_json::Value = serde_json::from_slice(&read(&index, MAX_VOICE_INDEX_BYTES)?)
+            .map_err(|e| format!("{index}: not JSON ({e})"))?;
+        let clips = j.get("clips").and_then(|c| c.as_object());
+        let Some(clips) = clips.filter(|_| j.get("format").and_then(|f| f.as_u64()) == Some(1))
+        else {
+            return Err(format!(
+                "{index}: needs \"format\": 1 and a \"clips\" object"
+            ));
+        };
+        if clips.len() > MAX_VOICE_CLIPS {
+            return Err(format!("{index}: at most {MAX_VOICE_CLIPS} clips"));
+        }
+        for f in clips.values() {
+            let f = f.as_str().unwrap_or("");
+            if !voice_clip_name(f) {
+                return Err(format!("{index}: clip \"{f}\" must be clips/<name>.mp3"));
+            }
+            read(
+                &format!("{}/{f}", v.dir.trim_end_matches('/')),
+                MAX_VOICE_CLIP_BYTES,
+            )?;
+        }
+        read(&v.sample, MAX_VOICE_CLIP_BYTES)?;
+    }
     for x in &m.scripts {
         let b = read(&x.file, MAX_SCRIPT_BYTES)?;
         if std::str::from_utf8(&b).is_err() {
@@ -1762,6 +1857,18 @@ pub fn valid_host(h: &str) -> bool {
 }
 
 /// A path inside the plugin: relative, `/`-separated, no `..`, no drive.
+/// A clip path in a voice's `voice.json`: `clips/` and a plain `.mp3` name.
+pub fn voice_clip_name(f: &str) -> bool {
+    f.strip_prefix("clips/")
+        .and_then(|n| n.strip_suffix(".mp3"))
+        .is_some_and(|n| {
+            !n.is_empty()
+                && n.len() <= 64
+                && n.chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+        })
+}
+
 pub fn safe_rel_path(p: &str) -> bool {
     !p.is_empty()
         && p.len() <= 200
@@ -2014,6 +2121,88 @@ category = "themes"
             "adds = { nope = \"Nei\" }",
         );
         assert!(Manifest::parse(&unknown).is_err());
+    }
+
+    const VOICE: &str = r##"
+id = "com.uavmatrix.voice-de"
+name = "Deutsche Stimme"
+version = "1.0.0"
+api = 1
+kind = "pack"
+author = "UAVmatrix"
+license = "CC-BY-4.0"
+description = "Spoken alerts in German."
+category = "other"
+
+[[voices]]
+id = "ava"
+name = "Ava"
+lang = "de"
+dir = "voice"
+sample = "voice/sample.mp3"
+sample_url = "https://example.org/sample.mp3"
+"##;
+
+    #[test]
+    fn voice_packs_name_a_folder_and_a_sample_in_it() {
+        let m = Manifest::parse(VOICE).unwrap();
+        assert_eq!(m.voices[0].lang, "de");
+        assert_eq!(m.contents_count(), 1);
+        assert!(m.content_files().contains(&"voice/sample.mp3"));
+        for (from, to) in [
+            ("lang = \"de\"", "lang = \"../de\""),
+            ("lang = \"de\"", "lang = \"d\""),
+            ("dir = \"voice\"", "dir = \"../voice\""),
+            (
+                "sample = \"voice/sample.mp3\"",
+                "sample = \"other/sample.mp3\"",
+            ),
+            (
+                "sample = \"voice/sample.mp3\"",
+                "sample = \"voice/sample.wav\"",
+            ),
+            (
+                "sample = \"voice/sample.mp3\"",
+                "sample = \"voice/clips/a.mp3\"",
+            ),
+            ("https://example.org", "http://example.org"),
+        ] {
+            assert!(Manifest::parse(&VOICE.replace(from, to)).is_err(), "{to}");
+        }
+        assert!(voice_clip_name("clips/0a1b.mp3"));
+        for bad in [
+            "clips/../x.mp3",
+            "x.mp3",
+            "clips/a/b.mp3",
+            "clips/.mp3",
+            "clips/a.wav",
+        ] {
+            assert!(!voice_clip_name(bad), "{bad}");
+        }
+    }
+
+    #[test]
+    fn voice_files_are_checked() {
+        let dir = std::env::temp_dir().join(format!("voice-pack-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("voice/clips")).unwrap();
+        let m = Manifest::parse(VOICE).unwrap();
+        let index = |clip: &str| {
+            std::fs::write(
+                dir.join("voice/voice.json"),
+                format!("{{\"format\":1,\"clips\":{{\"armed\":\"{clip}\"}}}}"),
+            )
+            .unwrap()
+        };
+        std::fs::write(dir.join("voice/sample.mp3"), b"x").unwrap();
+        std::fs::write(dir.join("voice/clips/a1.mp3"), b"x").unwrap();
+        index("clips/a1.mp3");
+        assert_eq!(check_content_files(&dir, &m), Ok(()));
+        index("clips/missing.mp3");
+        assert!(check_content_files(&dir, &m).is_err());
+        index("../plugin.toml");
+        assert!(check_content_files(&dir, &m).is_err());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     const PACK: &str = r##"

@@ -1349,6 +1349,60 @@ pub(crate) fn storage_rw(
     }
 }
 
+/// A file of a running plugin's recorded voice: its `voice.json`, a clip it
+/// names (`clips/<name>.mp3`) or its sample, as bytes. Nothing else in the
+/// plugin's folder can be read this way.
+#[tauri::command]
+pub async fn plugin_voice_file(
+    id: String,
+    voice: String,
+    file: String,
+) -> CmdResult<tauri::ipc::Response> {
+    use mavcraft_plugins::manifest::{
+        voice_clip_name, MAX_VOICE_CLIP_BYTES, MAX_VOICE_INDEX_BYTES,
+    };
+    let h = host()?;
+    let m = running_manifest(h, &id)?;
+    let v = m
+        .voices
+        .iter()
+        .find(|v| v.id == voice)
+        .ok_or_else(|| io_err("no such voice in this plugin"))?;
+    let dir_rel = v.dir.trim_end_matches('/').to_string();
+    let sample = v.sample.strip_prefix(&format!("{dir_rel}/")).unwrap_or("");
+    let limit = if file == "voice.json" {
+        MAX_VOICE_INDEX_BYTES
+    } else if file == sample || voice_clip_name(&file) {
+        MAX_VOICE_CLIP_BYTES
+    } else {
+        return Err(io_err("not a file of this voice"));
+    };
+    let dir = h
+        .store
+        .lock()
+        .unwrap()
+        .dir_of(&id)
+        .ok_or_else(|| io_err("not installed"))?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let full = dir.join(&dir_rel).join(&file);
+        let inside = match (full.canonicalize(), dir.canonicalize()) {
+            (Ok(f), Ok(d)) => f.starts_with(&d),
+            _ => false,
+        };
+        if !inside {
+            return Err(io_err("not in the plugin"));
+        }
+        if std::fs::metadata(&full).map_err(io_err)?.len() > limit {
+            return Err(io_err("too big"));
+        }
+        Ok(tauri::ipc::Response::new(
+            std::fs::read(&full).map_err(io_err)?,
+        ))
+    })
+    .await
+    .map_err(io_err)?
+}
+
 /// A content file of a running plugin (a HUD layout, GeoJSON layer or Lua
 /// script it lists in plugin.toml), as text for the app. Nothing else in the
 /// plugin's folder can be read this way.

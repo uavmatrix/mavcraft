@@ -227,7 +227,8 @@
       "script": "Lua 腳本",
       "other": "其他",
       "replace": "取代檢視",
-      "value": "數值"
+      "value": "數值",
+      "voice": "錄製的語音"
     }
   },
   "simOnlyBadge": "僅限模擬器",
@@ -258,7 +259,9 @@
     "wrongVehicle": "此腳本不適用於此載具類型",
     "vehicleChanged": "已選擇另一架無人機，未安裝任何內容",
     "run": "執行",
-    "cssRefused": "{{name}}：未使用其主題樣式表（{{error}}）"
+    "cssRefused": "{{name}}：未使用其主題樣式表（{{error}}）",
+    "playSample": "播放範例",
+    "sampleFailed": "無法播放範例。請檢查聲音輸出或網路。"
   },
   "commandPlace": {
     "palette": "Ctrl+K",

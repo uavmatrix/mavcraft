@@ -227,7 +227,8 @@
       "script": "Lua-script",
       "other": "Overig",
       "replace": "Vervangt een weergave",
-      "value": "Waarde"
+      "value": "Waarde",
+      "voice": "Opgenomen stem"
     }
   },
   "simOnlyBadge": "Alleen simulators",
@@ -258,7 +259,9 @@
     "wrongVehicle": "Dit script is niet voor dit voertuigtype",
     "vehicleChanged": "Er is een andere drone gekozen; er is niets geïnstalleerd",
     "run": "Uitvoeren",
-    "cssRefused": "{{name}}: het stijlblad van het thema is niet gebruikt ({{error}})"
+    "cssRefused": "{{name}}: het stijlblad van het thema is niet gebruikt ({{error}})",
+    "playSample": "Voorbeeld afspelen",
+    "sampleFailed": "Het voorbeeld kon niet worden afgespeeld. Controleer de geluidsuitvoer of het netwerk."
   },
   "commandPlace": {
     "palette": "Ctrl+K",

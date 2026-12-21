@@ -227,7 +227,8 @@
       "script": "Lua script",
       "other": "Iba pa",
       "replace": "Pinapalitan ang isang view",
-      "value": "Value"
+      "value": "Value",
+      "voice": "Naka-record na boses"
     }
   },
   "simOnlyBadge": "Simulator lang",
@@ -258,7 +259,9 @@
     "wrongVehicle": "Hindi para sa ganitong uri ng sasakyan ang script na ito",
     "vehicleChanged": "Ibang drone ang napili; walang na-install",
     "run": "Patakbuhin",
-    "cssRefused": "{{name}}: hindi ginamit ang style sheet ng tema nito ({{error}})"
+    "cssRefused": "{{name}}: hindi ginamit ang style sheet ng tema nito ({{error}})",
+    "playSample": "I-play ang sample",
+    "sampleFailed": "Hindi ma-play ang sample. Suriin ang sound output o ang network."
   },
   "commandPlace": {
     "palette": "Ctrl+K",

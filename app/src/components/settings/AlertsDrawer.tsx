@@ -86,9 +86,11 @@ export function AlertsDrawer() {
       <Row label={t("alerts.speech")}>
         <Toggle k="speech" />
       </Row>
-      <Row label={t("alerts.naturalVoice")} help={t("alerts.naturalVoiceHelp")}>
-        <Toggle k="natural" />
-      </Row>
+      <div data-reveal="natural-voice">
+        <Row label={t("alerts.naturalVoice")} help={t("alerts.naturalVoiceHelp")}>
+          <Toggle k="natural" />
+        </Row>
+      </div>
       {a.natural && (
         <p className={`px-3 pb-1 text-[10.5px] ${pack ? "text-muted" : "text-dim"}`}>{pack ? t("alerts.naturalVoiceIs") : t("alerts.naturalNoPack")}</p>
       )}

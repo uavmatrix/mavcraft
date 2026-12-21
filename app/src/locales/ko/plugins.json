@@ -227,7 +227,8 @@
       "script": "Lua 스크립트",
       "other": "기타",
       "replace": "보기 대체",
-      "value": "값"
+      "value": "값",
+      "voice": "녹음된 음성"
     }
   },
   "simOnlyBadge": "시뮬레이터만",
@@ -258,7 +259,9 @@
     "wrongVehicle": "이 스크립트는 이 기체 유형용이 아닙니다",
     "vehicleChanged": "다른 드론이 선택되어 아무것도 설치하지 않았습니다",
     "run": "실행",
-    "cssRefused": "{{name}}: 테마 스타일 시트를 사용하지 않았습니다 ({{error}})"
+    "cssRefused": "{{name}}: 테마 스타일 시트를 사용하지 않았습니다 ({{error}})",
+    "playSample": "샘플 재생",
+    "sampleFailed": "샘플을 재생할 수 없습니다. 사운드 출력이나 네트워크를 확인하세요."
   },
   "commandPlace": {
     "palette": "Ctrl+K",

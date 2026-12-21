@@ -227,7 +227,8 @@
       "script": "סקריפט Lua",
       "other": "אחר",
       "replace": "מחליף תצוגה",
-      "value": "ערך"
+      "value": "ערך",
+      "voice": "קול מוקלט"
     }
   },
   "simOnlyBadge": "סימולטורים בלבד",
@@ -258,7 +259,9 @@
     "wrongVehicle": "הסקריפט הזה לא מיועד לסוג כלי זה",
     "vehicleChanged": "נבחר רחפן אחר; שום דבר לא הותקן",
     "run": "הפעל",
-    "cssRefused": "{{name}}: גיליון הסגנונות של ערכת הנושא לא שימש ({{error}})"
+    "cssRefused": "{{name}}: גיליון הסגנונות של ערכת הנושא לא שימש ({{error}})",
+    "playSample": "השמע דוגמה",
+    "sampleFailed": "לא ניתן להשמיע את הדוגמה. בדקו את פלט השמע או את הרשת."
   },
   "commandPlace": {
     "palette": "Ctrl+K",

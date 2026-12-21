@@ -227,7 +227,8 @@
       "script": "Skrypt Lua",
       "other": "Inne",
       "replace": "Zastępuje widok",
-      "value": "Wartość"
+      "value": "Wartość",
+      "voice": "Nagrany głos"
     }
   },
   "simOnlyBadge": "Tylko symulatory",
@@ -258,7 +259,9 @@
     "wrongVehicle": "Ten skrypt nie jest dla tego typu pojazdu",
     "vehicleChanged": "Wybrano innego drona; nic nie zainstalowano",
     "run": "Uruchom",
-    "cssRefused": "{{name}}: arkusz stylów motywu nie został użyty ({{error}})"
+    "cssRefused": "{{name}}: arkusz stylów motywu nie został użyty ({{error}})",
+    "playSample": "Odtwórz próbkę",
+    "sampleFailed": "Nie udało się odtworzyć próbki. Sprawdź wyjście dźwięku lub sieć."
   },
   "commandPlace": {
     "palette": "Ctrl+K",

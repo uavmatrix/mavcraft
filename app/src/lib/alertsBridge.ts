@@ -4,6 +4,7 @@ import i18n from "../i18n";
 import { evaluate, initialState, isUnitVar, stateForVehicle, useAlerts, type Alert, type AlertState } from "./alerts";
 import { useLogs } from "./logs";
 import { beep, sayAlert, sayLine } from "./speech";
+import { startPluginVoices } from "./voice/pluginVoices";
 import { loadBuiltin, spokenMode } from "./voice/clips";
 import { useApp } from "./store";
 import { isMuted, logItemFor } from "./messageLog";
@@ -62,6 +63,7 @@ export function startAlerts() {
   if (started) return;
   started = true;
   void loadBuiltin();
+  startPluginVoices();
   let state = initialState();
   const states = new Map<number, AlertState>();
   let lastSys = 0;

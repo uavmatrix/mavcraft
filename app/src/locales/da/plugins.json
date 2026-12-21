@@ -227,7 +227,8 @@
       "script": "Lua-script",
       "other": "Andet",
       "replace": "Erstatter en visning",
-      "value": "Værdi"
+      "value": "Værdi",
+      "voice": "Indspillet stemme"
     }
   },
   "simOnlyBadge": "Kun simulatorer",
@@ -258,7 +259,9 @@
     "wrongVehicle": "Dette script er ikke lavet til denne fartøjstype",
     "vehicleChanged": "En anden drone blev valgt; intet blev installeret",
     "run": "Kør",
-    "cssRefused": "{{name}}: temaets stilark blev ikke brugt ({{error}})"
+    "cssRefused": "{{name}}: temaets stilark blev ikke brugt ({{error}})",
+    "playSample": "Afspil prøve",
+    "sampleFailed": "Kunne ikke afspille prøven. Tjek lydudgangen eller netværket."
   },
   "commandPlace": {
     "palette": "Ctrl+K",
