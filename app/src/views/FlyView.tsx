@@ -618,7 +618,7 @@ export function TelemetryStrip({ bottom = 0, windowed = false }: { bottom?: numb
     [t("tele.gs"), fmtNum("speed", tel.groundspeed), unitOf("speed"), "groundspeed"],
     [t("tele.vs"), fmtNum("vspeed", tel.climb), unitOf("vspeed"), "climb"],
     [t("tele.hdg"), tel.heading.toFixed(0), "°", "heading"],
-    [t("tele.home"), fmtDistance(tel.dist_to_home), undefined, "dist_to_home"],
+    [t("tele.home"), tel.has_home ? fmtDistance(tel.dist_to_home) : "—", undefined, "dist_to_home"],
     [t("tele.wp"), tel.wp_current ? `${tel.wp_current} · ${fmtDistance(tel.wp_dist)}` : "—", undefined, "wp_dist"],
     [t("tele.thr"), String(tel.throttle), "%", "throttle"],
     [t("tele.current"), tel.battery_current.toFixed(1), "A", "battery_current"],

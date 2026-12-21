@@ -905,7 +905,7 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
   if ((!sub || tel.has_home) && begin("home")) {
     c.font = font(11, 600);
     c.fillStyle = SOFT;
-    c.fillText(`${L.home} ${fmtDist(tel.dist_to_home)}`, w - pad, by - 14 * s);
+    c.fillText(`${L.home} ${tel.has_home ? fmtDist(tel.dist_to_home) : "—"}`, w - pad, by - 14 * s);
     end();
   }
   // EKF / Vibe pills, above the battery lines.
