@@ -1,6 +1,6 @@
 {
   "title": "Acces la zbor",
-  "help": "Fără o permisiune, acest plugin vede fiecare dronă, dar nu o poate comanda. Tot ce cere trece prin poarta de comenzi și supervizorul lui {{appName}}, în limitele setate la Aplicație › Plugin-uri › Limite pentru pluginurile care zboară. Poți prelua oricând: o schimbare de mod, manetele sau Întoarcerea îi opresc activitatea.",
+  "help": "Fără o permisiune, acest plugin vede fiecare dronă, dar nu o poate comanda. Tot ce cere trece prin poarta de comenzi și supervizorul lui {{appName}}, în limitele setate la Aplicație › Pluginuri › Limite pentru pluginurile care zboară. Poți prelua oricând: o schimbare de mod, manetele sau Întoarcerea îi opresc activitatea.",
   "unverified": "Plugin neverificat: poate zbura doar simulatoare.",
   "notAgreed": "Nu ai acceptat ca acest plugin să zboare cu drona. Acceptă mai întâi în fereastra de instalare.",
   "off": "Pluginul este oprit: permisiunile intră în vigoare când este pornit.",

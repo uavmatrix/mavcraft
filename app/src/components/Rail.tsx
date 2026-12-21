@@ -2,7 +2,7 @@ import { LABEL_W, railLabelPx } from "../lib/railLabel";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { Activity, Camera, Gauge, Hammer, Layers, Maximize2, Plane, Plug, Route, SlidersHorizontal, SquareArrowOutUpRight, Wrench } from "lucide-react";
+import { Activity, Camera, Gauge, Hammer, Layers, Map as MapIcon, Maximize2, Plane, Plug, Route, SlidersHorizontal, SquareArrowOutUpRight, Wrench } from "lucide-react";
 import { useApp, type View } from "../lib/store";
 import { useUpdates } from "../lib/updates";
 import { LogoMark } from "./Logo";
@@ -15,6 +15,8 @@ import { useFleetShown } from "../lib/fleet";
 import { fleetPoppedOut } from "../lib/fleetWindow";
 import { useTools } from "../lib/tools";
 import { popOutHidden } from "../lib/popOutHidden";
+import { hudPanelInView, mainPanelHolds } from "../lib/flyPanel";
+import { useLogs } from "../lib/logs";
 import { isMobile } from "../lib/platform";
 
 /** Right-click Setup, Params or Tools: open the page that view shows in a window of its own. */
@@ -383,6 +385,10 @@ function MinimizedChips() {
   const tiles = useApp((s) => s.settings.videoTiles);
   const videoOn = useApp((s) => s.settings.videoAutoStart && !!s.settings.videoUrl);
   const mainUrl = useApp((s) => s.settings.videoUrl);
+  const replayOn = useLogs((l) => !!l.replay);
+  const replayVideo = useLogs((l) => l.recordings.length > 0);
+  const panel = useApp((s) => mainPanelHolds(s, { on: replayOn, video: replayVideo }));
+  const hudPanel = useApp((s) => hudPanelInView(s, { on: replayOn, video: replayVideo }));
   // A camera may be recording here or in its own window.
   const recording = useApp((s) => s.recording);
   const recordingElsewhere = useApp((s) => s.recordingElsewhere);
@@ -402,11 +408,17 @@ function MinimizedChips() {
   });
   const hud: Chip = { id: "hudPanel", label: t("video.chipHud"), short: t("video.chipHud"), Icon: Gauge };
   const chips: Chip[] = [];
-  // The main panel is the HUD, with or without video under it, so it always says HUD.
-  // The tooltip still names the camera underneath and its REC state.
-  if (minimized.includes("mainPanel"))
-    chips.push(videoOn ? { ...cam("mainPanel", mainUrl, 1), label: hud.label, short: hud.short, Icon: Gauge } : { ...hud, id: "mainPanel" });
-  if (minimized.includes("hudPanel")) chips.push(hud);
+  // Named by what comes back: the map after a swap, else the HUD, with or without video
+  // under it. The tooltip still names the camera underneath and its REC state. Only the
+  // camera itself, with the HUD in a panel of its own, is a camera chip.
+  if (minimized.includes("mainPanel") && panel) {
+    const camera = videoOn && !replayOn ? cam("mainPanel", mainUrl, 1) : null;
+    const map = t("map.window.title");
+    if (panel === "map") chips.push({ id: "mainPanel", label: map, short: map, Icon: MapIcon });
+    else if (panel === "video") chips.push(camera ?? { id: "mainPanel", label: t("video.chipCamera", { n: 1 }), short: t("video.chipCameraShort", { n: 1 }), Icon: Camera });
+    else chips.push(camera ? { ...camera, label: hud.label, short: hud.short, Icon: Gauge } : { ...hud, id: "mainPanel" });
+  }
+  if (minimized.includes("hudPanel") && hudPanel) chips.push(hud);
   if (minimized.includes("telemetry") && !teleOut) chips.push({ id: "telemetry", label: t("tele.chip"), short: t("tele.chipShort"), Icon: Activity });
   // Only while the fleet is worth showing (two vehicles...), as its card is.
   if (minimized.includes("fleetPanel") && fleetShown) chips.push({ id: "fleetPanel", label: t("fleet.title"), short: t("fleet.title"), Icon: Layers });

@@ -7,6 +7,8 @@
   "voiceAva": "Ava (kayıtlı)",
   "fallbackVoice": "Ava'nın kaydetmediği cümleler",
   "fallbackVoiceHelp": "Kendi uyarı kurallarınız ve kaydı olmayan dron mesajları. Ava yerleşik uyarıları söyler.",
+  "onlineVoice": "Yeni adları ve metinleri kaydet",
+  "onlineVoiceHelp": "Bir dronun adı, kendi uyarınız veya yeni bir mesaj ilk kez geldiğinde, sözcükleri Ava'nın sesiyle kaydedilmek üzere bir kez UAVmatrix'e gönderilir ve bu bilgisayarda saklanır. Bu arada sistem sesi söyler. Metin saklanmaz. Kapalı: bunları sistem sesi söyler.",
   "getInPlugins": "Ava'yı Eklentiler'den al",
   "testBoth": "Test: Ava, ardından {{voice}}",
   "testFallbackLine": "Ava'nın kaydetmediği cümleler böyle duyulur.",

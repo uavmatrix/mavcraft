@@ -129,7 +129,7 @@ function command(a: ButtonAction): Promise<boolean> {
 }
 
 /** Which vehicle is on the link: a press, and every step of a sequence, goes to the one it started on. */
-const vehicleId = (s = useApp.getState()) => (s.vehicleSeen && s.t ? `${s.t.sysid}/${s.t.compid}` : null);
+export const vehicleId = (s: Pick<ReturnType<typeof useApp.getState>, "vehicleSeen" | "t"> = useApp.getState()) => (s.vehicleSeen && s.t ? `${s.t.sysid}/${s.t.compid}` : null);
 
 /**
  * Why the action may not be sent right now, or null: the vehicle changed, the
@@ -151,10 +151,15 @@ function blockedNow(b: ActionButton, a: ButtonAction, vehicle: string | null, st
  * Send the button's command. `confirmedWith` is the confirmation the operator
  * gave on the button (slide or second click); when it covers what the action
  * needs now, `guard` doesn't ask again, otherwise it asks in its dialog.
- * Returns false when nothing was sent.
+ * `startedOn` is the vehicle (vehicleId) that confirmation began on: it never
+ * completes for another one. Returns false when nothing was sent.
  */
-export async function sendButton(b: ActionButton, confirmedWith: Confirm): Promise<boolean> {
+export async function sendButton(b: ActionButton, confirmedWith: Confirm, startedOn?: string | null): Promise<boolean> {
   const s = useApp.getState();
+  if (startedOn !== undefined && vehicleId(s) !== startedOn) {
+    s.toast("warn", `${i18n.t("gadget.btn.notSent")}: ${i18n.t("gadget.btn.why.vehicleChanged")}`);
+    return false;
+  }
   const ctx = buttonCtx(s);
   const on = buttonOn(b);
   const av = buttonAvailability(b, ctx, s.t, on);

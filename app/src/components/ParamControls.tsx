@@ -1,11 +1,13 @@
 // Controls bound to a single vehicle parameter. Shown only when the vehicle has it.
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext } from "react";
 import { useTranslation } from "react-i18next";
 import { core } from "../lib/core";
 import { run } from "../lib/actions";
 import { useApp } from "../lib/store";
 import { paramValue } from "../lib/paramNames";
 import { enumOption } from "../lib/paramDocs";
+import { parseNumberText, stepNumber } from "../lib/numberText";
+import { useFieldText } from "../lib/useFieldText";
 
 /**
  * A parameter's value in the unit of `name`, under either ArduPilot release's
@@ -16,8 +18,9 @@ export function useParam(name: string): number | undefined {
   return useApp((s) => paramValue(s.params, name, s.t?.firmware));
 }
 
-async function write(name: string, value: number) {
-  await run(core.setParam(name, value), "params.saved", { name, value });
+/** The value the vehicle stored, or undefined when it didn't get there (the reason was shown). */
+async function write(name: string, value: number): Promise<number | undefined> {
+  return run(core.setParam(name, value), "params.saved", { name, value });
 }
 
 interface RowProps {
@@ -112,25 +115,25 @@ export function ParamNumber({
 }) {
   const { t } = useTranslation();
   const value = useParam(name);
-  const shown = value === undefined ? "" : String(+(value * scale).toFixed(4));
-  const [text, setText] = useState(shown);
-  useEffect(() => setText(shown), [shown]);
+  const format = useCallback((v: number) => String(+(v * scale).toFixed(4)), [scale]);
+  const shown = value === undefined ? "" : format(value);
+  const { text, setText, settle } = useFieldText(name, shown, format);
   if (value === undefined) return null;
   const commit = () => {
-    const v = Number(text);
-    if (!isFinite(v)) return setText(shown);
+    const v = parseNumberText(text);
+    if (v === null) return setText(shown);
     if ((min !== undefined && v < min) || (max !== undefined && v > max)) {
       useApp.getState().toast("warn", t("params.outOfRange", { min: min ?? "−∞", max: max ?? "∞" }));
       return setText(shown);
     }
     const raw = v / scale;
-    if (Math.abs(raw - value) > 1e-9) void write(name, raw);
+    if (Math.abs(raw - value) > 1e-9) settle(text, write(name, raw));
   };
   const bump = (d: number) => {
-    const v = +(Number(text) + d).toFixed(4);
+    const v = stepNumber(parseNumberText(text) ?? Number(shown), d, min, max);
+    if (v === null) return;
     setText(String(v));
-    const raw = v / scale;
-    void write(name, raw);
+    settle(String(v), write(name, v / scale));
   };
   return (
     <Row label={label} help={help} name={name}>

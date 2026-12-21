@@ -20,7 +20,7 @@ import { live, useApp, vehicleSwitches } from "./store";
 import type { TrailPoint } from "./trailLine";
 import type { IconSize } from "./iconSize";
 import { resetGeoForVehicle } from "./geofence";
-import { noteOpenLinks, useSavedFleets } from "./savedFleets";
+import { isReplayLink, noteOpenLinks, useSavedFleets } from "./savedFleets";
 import { setFleetDirectory, setVehicleShower, type Directory, type DirectoryLink } from "./fleetDirectory";
 import { linkName, linkNamed } from "./linkNames";
 import { adoptLegacyMeta, lookupMeta, metaKey, metaSysid, ownKeys, type MetaMap, type VehicleMeta } from "./vehicleMetaKey";
@@ -172,7 +172,14 @@ function linkOf(sysid: number): string | undefined {
  * doesn't take them (vehicleMetaKey.ts).
  */
 export function vehicleMetaOf(sysid: number, meta: MetaMap = useApp.getState().settings.vehicleMeta, link: string | undefined = linkOf(sysid)): VehicleMeta | undefined {
+  // A demo, a simulator or a replayed log never takes a name kept by id alone: it was given to a real drone.
+  if (link !== undefined && meta[sysid] && pretendLink(link)) return lookupMeta({ ...meta, [sysid]: undefined as never }, sysid, link);
   return lookupMeta(meta, sysid, link, linkNamed);
+}
+
+/** Whether what comes over this link is no real drone: the demo, a built-in simulator or a replayed log. */
+function pretendLink(link: string): boolean {
+  return isReplayLink(link) || isSimLink(link) || useFleet.getState().vehicles.some((v) => v.link === link && (v.sim || v.on_sim_link));
 }
 
 export function vehicleColor(sysid: number) {
@@ -238,10 +245,25 @@ export function setVehicleMeta(sysid: number, p: { name?: string; color?: string
     const keyed = ownKeys(all, sysid);
     next[keyed.length === 1 && !all[sysid] ? keyed[0] : sysid] = { ...cur, ...p };
   } else {
-    next[metaKey(sysid, link)] = { ...cur, ...p };
+    // Said now: once the link is closed nothing else tells it was a simulator's.
+    const { sim: _, ...given } = { ...cur, ...p };
+    next[metaKey(sysid, link)] = pretendLink(link) ? { ...given, sim: true } : given;
     // An entry by id alone this one took over: it would apply to other drones with this id.
     if (cur === all[sysid]) delete next[sysid];
   }
+  s.setSettings({ vehicleMeta: next });
+}
+
+/** The drone on this link got a new MAVLink id: its name, colour and icon size go with it. */
+export function moveVehicleMeta(sysid: number, link: string, to: number) {
+  const s = useApp.getState();
+  const all = s.settings.vehicleMeta;
+  const own = vehicleMetaOf(sysid, all, link);
+  if (!own || sysid === to) return;
+  const next = { ...all, [metaKey(to, link)]: own };
+  delete next[metaKey(sysid, link)];
+  // Kept by id alone: it was this drone's, so not the other one's with the old id.
+  if (own === all[sysid]) delete next[sysid];
   s.setSettings({ vehicleMeta: next });
 }
 
@@ -250,7 +272,8 @@ function adoptOldNames(list: FleetVehicle[]) {
   const s = useApp.getState();
   const meta = s.settings.vehicleMeta;
   if (!Object.keys(meta).some((k) => /^\d+$/.test(k))) return;
-  const next = adoptLegacyMeta(meta, list, linkNamed);
+  const real = list.filter((v) => !v.sim && !v.on_sim_link && !isSimLink(v.link) && !isReplayLink(v.link));
+  const next = adoptLegacyMeta(meta, real, linkNamed);
   if (next) s.setSettings({ vehicleMeta: next });
 }
 
@@ -610,6 +633,27 @@ export async function stopAll() {
 
 const pendingEvents: Record<number, FleetJobEvent[]> = {};
 
+/** Drones being given a new id, by job, until the job has ended. */
+const idMoves = new Map<number, { link: string; to: number }>();
+
+/**
+ * Job `id` gives the drone on `link` the id `to`: its name and colour move
+ * along once it is done. In the main window, so it also happens when the
+ * pop-out that started it is closed meanwhile.
+ */
+export const moveMetaWhenDone = mainOnly("moveMetaWhenDone", (id: number, link: string, to: number) => {
+  idMoves.set(id, { link, to });
+  // It may have ended before this window heard about it.
+  for (const e of pendingEvents[id] ?? []) finishIdMove(e);
+});
+
+function finishIdMove(e: FleetJobEvent) {
+  const m = idMoves.get(e.job);
+  if (!m || (e.step !== "done" && e.step !== "failed" && e.step !== "skipped")) return;
+  idMoves.delete(e.job);
+  if (e.step === "done") moveVehicleMeta(e.sysid, m.link, m.to);
+}
+
 export function registerJob(id: number, kind: Job["kind"], label: string, targets: number[], action?: FleetAction, names?: Record<number, string>) {
   const now = Date.now();
   const rows: Record<number, JobRow> = {};
@@ -935,6 +979,7 @@ async function onEvent(e: CoreEvent) {
   const f = useFleet.getState();
   switch (e.type) {
     case "fleetJob":
+      finishIdMove(e);
       applyJobEvent(e);
       break;
     case "activeVehicle": {

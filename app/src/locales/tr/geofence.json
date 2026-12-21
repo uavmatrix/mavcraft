@@ -51,5 +51,6 @@
   "polygonBitOff": "Araç bu bölgeleri yok sayıyor: çokgen sınırlar FENCE_TYPE içinde kapalı.",
   "turnOn": "Aç",
   "fenceDisabled": "Coğrafi sınır kapalı (FENCE_ENABLE). Kurulum, Failsafe içinden veya bir RC anahtarıyla açın.",
-  "homeOutside": "Ev konumu izinli bölgenin dışında veya yasak bir bölgenin içinde. Araç arm olmayı reddeder."
+  "homeOutside": "Ev konumu izinli bölgenin dışında veya yasak bir bölgenin içinde. Araç arm olmayı reddeder.",
+  "homeOverlap": "Ev konumu tüm izinli bölgelerin içinde değil. Araç yalnızca hepsinin örtüştüğü yerde uçabilir, bu yüzden arm olmayı reddeder."
 }

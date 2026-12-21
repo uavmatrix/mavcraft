@@ -92,12 +92,12 @@ export function withCommand(it: MissionItem, command: number, fallbackPos?: { la
   return next;
 }
 
-/** Total horizontal path length in metres, home first. */
+/** Total horizontal path length in metres, home first. A camera target (ROI) is not flown to. */
 export function pathLength(items: MissionItem[], dist: (a: number, b: number, c: number, d: number) => number = distanceM) {
   let total = 0;
   let prev: MissionItem | null = null;
   for (const it of items) {
-    if (!isNavWithPosition(it)) continue;
+    if (!isRoutePoint(it)) continue;
     if (prev) total += dist(prev.x, prev.y, it.x, it.y);
     prev = it;
   }
@@ -105,11 +105,11 @@ export function pathLength(items: MissionItem[], dist: (a: number, b: number, c:
 }
 
 export interface Leg {
-  /** Horizontal distance from the previous positioned item, metres. */
+  /** Horizontal distance from the previous place on the route, metres. Null on a row that is not flown to (a camera target, a servo). */
   dist: number | null;
   /** Climb over distance, percent. */
   grad: number | null;
-  /** Bearing from the previous positioned item, degrees. */
+  /** Bearing from the previous place on the route, degrees. */
   az: number | null;
   /** Seconds from the start of the mission when this item is reached. */
   eta: number | null;
@@ -148,7 +148,7 @@ export function legs(items: MissionItem[], speed: number, rates: { up: number; d
   return items.map((it, i) => {
     const out: Leg = { dist: null, grad: null, az: null, eta: null };
     if (i === 0) {
-      if (isNavWithPosition(it)) prev = it;
+      if (isRoutePoint(it)) prev = it;
       return out;
     }
     if (it.command === CMD.DO_CHANGE_SPEED && it.param2 > 0) v = it.param2;
@@ -157,7 +157,7 @@ export function legs(items: MissionItem[], speed: number, rates: { up: number; d
       t += vz(h(it) - prevAlt);
       prevAlt = h(it);
     }
-    if (isNavWithPosition(it)) {
+    if (isRoutePoint(it)) {
       if (prev) {
         const d = distanceM(prev.x, prev.y, it.x, it.y);
         out.dist = d;
@@ -194,6 +194,38 @@ export function moveRows(items: MissionItem[], from: number[], to: number): Miss
   );
 }
 
+/**
+ * Replace `remove` rows at `at` with `rows` (home, row 0, stays). DO_JUMP
+ * targets in the rest of the plan follow the rows they point at; one that
+ * pointed into the replaced rows keeps its place among the new ones, or goes to
+ * the row that took their place. Jumps in `rows` are left as given.
+ *
+ * When `rows` are the old rows with others added between them, `kept[i]` says
+ * where old row `i` is in `rows`: jumps then stay on that very row, also the
+ * ones in `rows` themselves.
+ */
+export function spliceRows(items: MissionItem[], at: number, remove: number, rows: MissionItem[], kept?: number[]): MissionItem[] {
+  const start = Math.max(1, Math.min(at, items.length));
+  const end = Math.min(items.length, start + Math.max(0, remove));
+  const total = items.length - (end - start) + rows.length;
+  const moved = (t: number) => {
+    if (t < start) return t;
+    if (t >= end) return t - (end - start) + rows.length;
+    if (kept?.[t - start] !== undefined) return start + kept[t - start];
+    const to = rows.length ? start + Math.min(t - start, rows.length - 1) : start;
+    return Math.min(to, total - 1);
+  };
+  const follow = (it: MissionItem) => {
+    if (it.command !== CMD.DO_JUMP) return it;
+    const t = Math.round(it.param1);
+    // A target outside the plan points at nothing: left alone.
+    if (t < 1 || t >= items.length) return it;
+    const to = moved(t);
+    return to === it.param1 ? it : { ...it, param1: to };
+  };
+  return renumber([...items.slice(0, start).map(follow), ...(kept ? rows.map(follow) : rows), ...items.slice(end).map(follow)]);
+}
+
 /** Where rows `from` end up after `moveRows(items, from, to)`, or null when nothing would change. */
 export function movedTo(count: number, from: number[], to: number): number[] | null {
   const sorted = [...new Set(from.filter((i) => i > 0 && i < count))].sort((a, b) => a - b);
@@ -213,10 +245,10 @@ export function missingPosition(it: MissionItem) {
   return (it.command === CMD.NAV_WAYPOINT || it.command === 82) && it.frame !== FRAME_MISSION && it.x === 0 && it.y === 0;
 }
 
-/** A waypoint after row `i`, halfway to the next positioned row (or nudged north-east). */
+/** A waypoint after row `i`, halfway to the next place on the route (or nudged north-east). */
 export function waypointAfter(items: MissionItem[], i: number, alt: number, frame: number, fallback?: { lat: number; lon: number }): MissionItem {
   const pos = (from: number, step: number) => {
-    for (let k = from; k >= 0 && k < items.length; k += step) if (isNavWithPosition(items[k])) return items[k];
+    for (let k = from; k >= 0 && k < items.length; k += step) if (isRoutePoint(items[k])) return items[k];
     return null;
   };
   const a = pos(i, -1);

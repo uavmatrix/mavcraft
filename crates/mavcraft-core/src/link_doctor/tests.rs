@@ -383,6 +383,19 @@ fn mavlink_problems() {
     }
     assert!(check(b.clone(), &strict).has("unsignedRejected"));
     assert!(!check(b, &right).has("unsignedRejected"));
+    // A telemetry radio's own unsigned report among signed messages is taken.
+    let mut b = Vec::new();
+    for i in 0..3u8 {
+        b.extend(sign_v2(hb(1, 1, i, 2, 3), &key, 7000 + u64::from(i)));
+        let header = mavlink::MavHeader {
+            system_id: 51,
+            component_id: 68,
+            sequence: i,
+        };
+        let radio = mavlink::dialects::ardupilotmega::MavMessage::RADIO_STATUS(Default::default());
+        mavlink::write_v1_msg(&mut b, header, &radio).unwrap();
+    }
+    assert!(!check(b, &strict).has("unsignedRejected"));
 }
 
 fn fast() -> Options {

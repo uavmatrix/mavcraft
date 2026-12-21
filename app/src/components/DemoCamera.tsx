@@ -4,6 +4,7 @@
 // a synthetic view drawn from live telemetry stands in.
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { watchCanvasSize } from "../lib/canvasSize";
 import { live } from "../lib/store";
 import { approachDeg360, wrapPi } from "../lib/angles";
 
@@ -67,7 +68,7 @@ function SyntheticCamera() {
     const ctx = canvas.getContext("2d")!;
     let w = 0;
     let h = 0;
-    const ro = new ResizeObserver(() => {
+    const stopSize = watchCanvasSize(canvas, () => {
       const r = canvas.getBoundingClientRect();
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       w = r.width;
@@ -76,7 +77,6 @@ function SyntheticCamera() {
       canvas.height = Math.max(1, Math.round(h * dpr));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     });
-    ro.observe(canvas);
     let origin: [number, number] | null = null;
     const cam = { n: 0, e: 0, h: 1.5, yaw: 0, roll: 0 };
     let seeded = false;
@@ -107,7 +107,7 @@ function SyntheticCamera() {
     raf = requestAnimationFrame(frame);
     return () => {
       cancelAnimationFrame(raf);
-      ro.disconnect();
+      stopSize();
     };
   }, []);
 

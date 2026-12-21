@@ -325,7 +325,7 @@ export interface Settings {
   /** Paired vehicles by system id; only these join the fleet and get commands. */
   paired: number[];
   /** Names and colours the user gave vehicles, by system id. */
-  vehicleMeta: Record<string, { name?: string; color?: string; iconSize?: IconSize }>;
+  vehicleMeta: Record<string, { name?: string; color?: string; iconSize?: IconSize; sim?: boolean }>;
   /** Saved selections of vehicles. */
   groups: { id: string; name: string; members: number[] }[];
   /** Group RTL: lowest return altitude and the step between vehicles, m. */

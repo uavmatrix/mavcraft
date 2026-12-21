@@ -98,14 +98,26 @@ export function Px4ArmingPage() {
         <>
           <SectionTitle>{t("setup.px4.arm.flight")}</SectionTitle>
           <MetaParam name="MIS_TAKEOFF_ALT" label={t("setup.px4.arm.takeoffAlt")} />
-          {/* A fixed-wing flies its mission at the trim airspeed; MPC_* (multicopter
-              position control) are in its build too but do nothing on a plane. */}
-          {plane ? <MetaParam name="FW_AIRSPD_TRIM" label={t("setup.wpSpeed")} /> : <MetaParam name="MPC_XY_CRUISE" label={t("setup.wpSpeed")} />}
-          <MetaParam name="MPC_XY_VEL_MAX" label={t("setup.px4.arm.maxSpeed")} />
-          <MetaParam name="MPC_Z_VEL_MAX_UP" label={t("setup.climbSpeed")} />
-          <MetaParam name="MPC_Z_VEL_MAX_DN" label={t("setup.px4.arm.descentSpeed")} />
-          <MetaParam name="MPC_TILTMAX_AIR" label={t("setup.angleMax")} />
-          <MetaParam name="MPC_LAND_SPEED" label={t("failsafe.landSpeed")} />
+          {/* A fixed-wing flies by FW_*; MPC_* (multicopter position control)
+              are in its build too but do nothing on a plane. */}
+          {plane ? (
+            <>
+              <MetaParam name="FW_AIRSPD_TRIM" label={t("setup.wpSpeed")} />
+              <MetaParam name="FW_AIRSPD_MAX" label={t("setup.px4.arm.maxSpeed")} />
+              <MetaParam name="FW_T_CLMB_MAX" label={t("setup.climbSpeed")} />
+              <MetaParam name="FW_T_SINK_MAX" label={t("setup.px4.arm.descentSpeed")} />
+              <MetaParam name="FW_R_LIM" label={t("setup.angleMax")} />
+            </>
+          ) : (
+            <>
+              <MetaParam name="MPC_XY_CRUISE" label={t("setup.wpSpeed")} />
+              <MetaParam name="MPC_XY_VEL_MAX" label={t("setup.px4.arm.maxSpeed")} />
+              <MetaParam name="MPC_Z_VEL_MAX_UP" label={t("setup.climbSpeed")} />
+              <MetaParam name="MPC_Z_VEL_MAX_DN" label={t("setup.px4.arm.descentSpeed")} />
+              <MetaParam name="MPC_TILTMAX_AIR" label={t("setup.angleMax")} />
+              <MetaParam name="MPC_LAND_SPEED" label={t("failsafe.landSpeed")} />
+            </>
+          )}
         </>
       )}
     </div>

@@ -7,6 +7,8 @@
   "voiceAva": "Ava (aufgenommen)",
   "fallbackVoice": "Sätze, die Ava nicht aufgenommen hat",
   "fallbackVoiceHelp": "Deine eigenen Warnregeln und Drohnenmeldungen, für die sie keine Aufnahme hat. Ava spricht die eingebauten Warnungen.",
+  "onlineVoice": "Neue Namen und Texte aufnehmen",
+  "onlineVoiceHelp": "Wenn der Name einer Drohne, eine eigene Warnung oder eine neue Meldung zum ersten Mal vorkommt, werden die Wörter einmal an UAVmatrix gesendet, mit Avas Stimme aufgenommen und auf diesem Computer gespeichert. Bis dahin spricht die Systemstimme. Der Text wird nicht gespeichert. Aus: Die Systemstimme spricht sie.",
   "getInPlugins": "Ava in Plugins holen",
   "testBoth": "Test: Ava, dann {{voice}}",
   "testFallbackLine": "Sätze, die Ava nicht aufgenommen hat, klingen so.",

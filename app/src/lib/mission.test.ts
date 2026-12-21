@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { distanceM } from "./geo";
-import { CMD, isNavWithPosition, missingTakeoff, newWaypoint, pathLength, px4MissionNeeds, renumber, withCommand, withTakeoff } from "./mission";
+import { CMD, isNavWithPosition, missingTakeoff, newWaypoint, pathLength, px4MissionNeeds, renumber, spliceRows, withCommand, withTakeoff } from "./mission";
 import type { MissionItem } from "./core";
 
 describe("mission helpers", () => {
@@ -188,5 +188,66 @@ describe("withTakeoff on a QuadPlane", () => {
     const home: MissionItem = { seq: 0, frame: 0, command: 16, param1: 0, param2: 0, param3: 0, param4: 0, x: 58.29, y: 8.29, z: 0 };
     const wp: MissionItem = { ...home, seq: 1, frame: 3, x: 58.3, z: 40 };
     expect(withTakeoff([home, wp], "ardupilot", true)[1]).toMatchObject({ command: 84, z: 40 });
+  });
+});
+
+describe("a camera target (ROI) in the plan", () => {
+  const wp = (n: number, lat: number, lon: number) => newWaypoint(n, lat, lon, 30);
+  const roi = { ...wp(3, 60.01, 10), command: 195, z: 0 };
+  const plan = [{ ...wp(0, 60, 10), frame: 0, z: 100 }, wp(1, 60.001, 10), roi, wp(3, 60.002, 10)];
+
+  it("adds nothing to the route's length", () => {
+    expect(pathLength(plan)).toBeCloseTo(222.4, 0);
+  });
+  it("is no leg: the next waypoint is measured from the one before it", () => {
+    const l = legs(plan, 10);
+    expect(l[2]).toMatchObject({ dist: null, az: null, grad: null });
+    expect(l[3].dist).toBeCloseTo(111.2, 0);
+    expect(l[3].az).toBeCloseTo(0, 1);
+    expect(l[3].grad).toBeCloseTo(0, 5);
+  });
+  it("a new waypoint after it goes between the waypoints around it", () => {
+    expect(waypointAfter(plan, 2, 30, 3).x).toBeCloseTo(60.0015, 6);
+  });
+});
+
+describe("spliceRows", () => {
+  const wp = (n: number) => newWaypoint(0, n, n, 30);
+  const jump = (to: number): MissionItem => ({ ...newWaypoint(0, 0, 0, 0, 2), command: CMD.DO_JUMP, param1: to, param2: 2 });
+  // Home, waypoints 1 to 4, then a jump.
+  const plan = (to: number) => renumber([wp(9), wp(1), wp(2), wp(3), wp(4), jump(to)]);
+  /** Where the plan's jump goes, by the waypoint there. */
+  const target = (m: MissionItem[]) => m[m.find((it) => it.command === CMD.DO_JUMP)!.param1].x;
+
+  it("inserted rows push the jump's target down", () => {
+    const m = spliceRows(plan(3), 2, 0, [wp(20), wp(21)]);
+    expect(m.map((it) => it.seq)).toEqual(m.map((_, i) => i));
+    expect(m.map((it) => it.x)).toEqual([9, 1, 20, 21, 2, 3, 4, 0]);
+    expect(target(m)).toBe(3);
+  });
+  it("rows inserted after the target leave it alone", () => {
+    expect(target(spliceRows(plan(1), 3, 0, [wp(20)]))).toBe(1);
+  });
+  it("removed rows pull the target up", () => {
+    expect(target(spliceRows(plan(4), 1, 2, []))).toBe(4);
+  });
+  it("replacing a block keeps a jump to its first row there, and later targets on their rows", () => {
+    expect(target(spliceRows(plan(2), 2, 2, [wp(20), wp(21), wp(22)]))).toBe(20);
+    expect(target(spliceRows(plan(4), 2, 2, [wp(20), wp(21), wp(22)]))).toBe(4);
+    // Its place is gone: the last of the new rows.
+    expect(target(spliceRows(plan(3), 2, 2, [wp(20)]))).toBe(20);
+  });
+  it("rows added between the old ones leave jumps on the row they were on", () => {
+    // Waypoints 2 and 3 stay, with 20 to 22 put in around them.
+    const rows = [wp(20), wp(2), wp(21), wp(22), wp(3)];
+    for (const to of [1, 2, 3, 4]) expect(target(spliceRows(plan(to), 2, 2, rows, [1, 4]))).toBe(to);
+    // A jump inside the block follows too.
+    const inside = renumber([wp(9), wp(1), wp(2), jump(2), wp(3)]);
+    expect(target(spliceRows(inside, 1, 3, [wp(1), wp(20), wp(2), jump(2)], [0, 2, 3]))).toBe(2);
+  });
+  it("never touches home, jumps in the new rows, or a target outside the plan", () => {
+    expect(spliceRows(plan(1), 0, 1, [])[0].x).toBe(9);
+    expect(spliceRows(plan(1), 1, 0, [jump(4)])[1].param1).toBe(4);
+    expect(spliceRows(plan(40), 1, 1, [])[4].param1).toBe(40);
   });
 });

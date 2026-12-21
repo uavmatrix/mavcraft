@@ -227,7 +227,7 @@
     "sikNoRemote": {
       "title": "Dein Funkmodul funktioniert, hört aber das Funkmodul der Drohne nicht",
       "why": "Das SiK-Funkmodul an {{port}} antwortet ({{banner}}, NetID {{netid}}), sein Partner auf der Drohne aber nicht.",
-      "fix": "Schalte die Drohne ein.\nBeide Funkmodule brauchen dieselbe NetID, Frequenz und Luftgeschwindigkeit: vergleiche sie unter Werkzeuge › Telemetrie-Funk.\nPrüfe die Antennen und geh näher heran."
+      "fix": "Schalte die Drohne ein.\nBeide Funkmodule brauchen dieselbe NetID, Frequenz und Luftgeschwindigkeit: vergleiche sie unter Werkzeuge › Telemetriefunk.\nPrüfe die Antennen und geh näher heran."
     },
     "sikNoData": {
       "title": "Die Funkmodule hören einander, aber die Flugsteuerung sendet nichts",

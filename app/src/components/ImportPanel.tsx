@@ -8,6 +8,7 @@ import type { GeoFeature } from "../lib/core";
 import { appendWaypoints, featuresToWaypoints, summarize, useImportTargets, useOverlays, usePendingImport, waypointPoints } from "../lib/planImport";
 import { defaultFrameFor, framesFor } from "../lib/missionCommands";
 import { fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
+import { leaveLibraryMission } from "../lib/missionLibrary";
 import { useApp } from "../lib/store";
 
 type Action = "waypoints" | "overlay" | string;
@@ -50,6 +51,7 @@ function Panel({ name, features }: { name: string; features: GeoFeature[] }) {
       const kept = s.mission[0];
       const home = kept && (kept.x !== 0 || kept.y !== 0) ? kept : null;
       const mission = appendWaypoints(replace ? [] : s.mission, wps, home);
+      if (replace) leaveLibraryMission();
       s.set({ mission, missionDirty: true, selectedWp: null });
       s.toast("ok", t("planImport.addedWaypoints", { count: wps.length }));
     } else if (action === "overlay") {

@@ -55,5 +55,6 @@
   "polygonBitOff": "O veículo ignora estas zonas: as geocercas poligonais estão desligadas em FENCE_TYPE.",
   "turnOn": "Ligar",
   "fenceDisabled": "A geocerca está desligada (FENCE_ENABLE). Ligue-a em Configuração, Failsafe, ou com um interruptor RC.",
-  "homeOutside": "A home está fora da zona permitida ou dentro de uma zona proibida. O veículo recusaria armar."
+  "homeOutside": "A home está fora da zona permitida ou dentro de uma zona proibida. O veículo recusaria armar.",
+  "homeOverlap": "A home não está dentro de todas as zonas permitidas. O veículo só pode voar onde todas se sobrepõem, por isso recusaria armar."
 }

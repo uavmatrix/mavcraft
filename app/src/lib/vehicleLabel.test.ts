@@ -15,6 +15,7 @@ const v: LabelSource = {
   battery_voltage: 15.1,
   gps_fix: 3,
   gps_sats: 14,
+  has_home: true,
   dist_to_home: 1234,
   wp_current: 3,
   wp_dist: 80,
@@ -53,6 +54,10 @@ describe("vehicle label values", () => {
     expect(labelParts({ ...v, battery_remaining: -1 }, ["battery"], t).map((p) => p.text)).toEqual(["15.1 V"]);
     // Not twice when voltage is picked as well.
     expect(labelParts({ ...v, battery_remaining: -1 }, ["battery", "voltage"], t).map((p) => p.text)).toEqual(["15.1 V"]);
+  });
+
+  it("leaves out the distance home while there is no home", () => {
+    expect(labelParts({ ...v, has_home: false, dist_to_home: 0 }, ["home"], t)).toEqual([]);
   });
 
   it("leaves out the waypoint outside a mission and says when GPS has no fix", () => {

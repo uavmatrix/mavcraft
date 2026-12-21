@@ -18,7 +18,7 @@ export function ChuteBanner() {
   useBlocker("chuteBanner", box, { transient: true });
   if (!released || dismissed === since) return null;
   return (
-    <div ref={box} className="absolute start-1/2 -translate-x-1/2 top-12 z-660 pointer-events-auto">
+    <div ref={box} className="absolute left-1/2 -translate-x-1/2 top-12 z-660 pointer-events-auto">
       <div role="alert" data-chute-banner className="flex items-center gap-3 h-11 ps-1.5 pe-2 rounded-lg bg-[#c62828] text-white shadow-[0_8px_28px_rgba(0,0,0,.5)] text-[13px] whitespace-nowrap">
         <span className="w-12 h-10 rounded-md bg-white/95 text-[#2b2b2b] flex items-center justify-center overflow-hidden">
           <ParachuteArt state="released" className="w-12 h-auto" />

@@ -8,7 +8,7 @@ import { create } from "zustand";
 import type { MissionItem } from "./core";
 import { activeNow, useFleet, vehicleColor, vehicleName } from "./fleet";
 import { useGeo, type FenceZone } from "./geofence";
-import { isNavWithPosition } from "./mission";
+import { isRoutePoint } from "./mission";
 import { definePrefs } from "./prefs";
 import { autoStep, qualityLevel, setShareVideoLevel, shareVideoKeyFrame, shareVideoLevel, syncShareVideo, wantVideo, type ShareQuality } from "./shareVideo";
 import { useApp } from "./store";
@@ -114,11 +114,11 @@ const shareCore = {
   status: () => invoke<ShareInfo>("share_status"),
 };
 
-/** Mission items the map draws as waypoints, as the viewer gets them. Item 0
+/** Mission items the vehicle flies to (not a camera target), as the viewer gets them. Item 0
  * (home on ArduPilot) is left out, so a mission never gives home away. */
 export function missionPoints(items: MissionItem[]): MissionPoint[] {
   return items
-    .filter((it, i) => i > 0 && isNavWithPosition(it) && Number.isFinite(it.x) && Number.isFinite(it.y))
+    .filter((it, i) => i > 0 && isRoutePoint(it) && Number.isFinite(it.x) && Number.isFinite(it.y))
     .map((it) => ({ seq: it.seq, lat: it.x, lon: it.y, alt: it.z }));
 }
 

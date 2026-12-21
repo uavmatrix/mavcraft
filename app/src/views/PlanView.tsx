@@ -19,7 +19,9 @@ import { flyPlanInSim } from "../lib/sitl";
 import { fmtDistance } from "../lib/geo";
 import { fmtNum, fromDisplay, toDisplay, unitOf, useUnits, type Dim } from "../lib/units";
 import { CMD, fmtDuration, ignoresAltitude, legs, missingPosition, missingTakeoff, movedTo, moveRows, newWaypoint, newWaypointAlt, px4MissionNeeds, surfaceAlt, renumber, usesAlt, waypointAfter, withCommand, withTakeoff } from "../lib/mission";
+import { insertRow, removeRows } from "../lib/missionEdit";
 import { CATEGORIES, FRAMES, commandDef, commandsFor, defaultFrameFor, framesFor } from "../lib/missionCommands";
+import { useFieldKeys } from "../lib/fieldKeys";
 import { live, useApp } from "../lib/store";
 import { homeItem, withVehicleHome } from "../lib/homeItem";
 import { ImportPanel } from "../components/ImportPanel";
@@ -51,7 +53,7 @@ import { useEnergy } from "../lib/energyLearn";
 import { vehicleSpeeds } from "../lib/missionStats";
 import { FleetMissionButton, FleetMissionPanel, useFleetMissionAction } from "../components/FleetMissionPanel";
 import { MissionLibraryButton, MissionLibraryPanel, toggleLibrary } from "../components/plan/MissionLibrary";
-import { useLibrary } from "../lib/missionLibrary";
+import { leaveLibraryMission, useLibrary } from "../lib/missionLibrary";
 import { useLogs } from "../lib/logs";
 import { REPLAY_BAR_H } from "../components/ReplayBar";
 import { PLAN_HEADER_H, useAppRoot } from "../lib/planDock";
@@ -212,18 +214,14 @@ export function PlanView() {
 
   const removeSel = () => {
     if (!sel.length) return;
-    const set = new Set(sel);
-    update(
-      items.filter((_, j) => j === 0 || !set.has(j)),
-      [],
-    );
+    update(removeRows(items, sel), []);
   };
   const insertAfter = (row: number) => {
     const blk = blockAt(blocks, row);
     const i = blk ? blk.start + blk.count - 1 : row;
     const b = base();
     const wp = withPlannerDefaults(surfaceAlt(waypointAfter(b, i, newWaypointAlt(s.settings.defaultWpAlt, firmware, vehicleClass), defaultFrameFor(s.settings.defaultFrame, firmware), planCenter()), firmware, vehicleClass));
-    update([...b.slice(0, i + 1), wp, ...b.slice(i + 1)], [i + 1]);
+    update(insertRow(b, i + 1, wp), [i + 1]);
     void verifyHeight(i + 1);
   };
   const nudge = (d: -1 | 1) => {
@@ -252,6 +250,7 @@ export function PlanView() {
     const epoch = usePlanOnVehicle.getState().epoch;
     const m = await run(core.missionDownload(), "plan.downloaded");
     if (m) {
+      leaveLibraryMission(ensureHome(useApp.getState().mission), ensureHome(m));
       s.set({ mission: m, missionDirty: false, selectedWp: null });
       setSel([]);
       if (sysid != null && live.t?.sysid === sysid) readFrom(sysid, m, live.t?.mission_id ?? 0, Date.now(), epoch);
@@ -293,7 +292,7 @@ export function PlanView() {
     const r = await run(core.planOpen());
     if (r) {
       // A file from outside the library: Library › Save names it afresh.
-      if (r.kind === "mission") useLibrary.getState().set({ current: null });
+      if (r.kind === "mission") leaveLibraryMission();
       apply(r);
     }
   };
@@ -307,7 +306,9 @@ export function PlanView() {
     usePendingPlan.setState({ path: null });
     const id = ++planRead.current;
     void run(core.planOpenPath(pendingPlan)).then((r) => {
-      if (r && planRead.current === id) apply(r);
+      if (!r || planRead.current !== id) return;
+      if (r.kind === "mission") leaveLibraryMission();
+      apply(r);
     });
   }, [pendingPlan]);
   const apply = (r: Opened) => {
@@ -342,14 +343,14 @@ export function PlanView() {
   const addTakeoff = () => {
     const b = base();
     const tk: MissionItem = { seq: 1, frame: defaultFrameFor(s.settings.defaultFrame, firmware), command: CMD.NAV_TAKEOFF, param1: 0, param2: 0, param3: 0, param4: 0, x: 0, y: 0, z: s.settings.takeoffAlt };
-    update([b[0], tk, ...b.slice(1)], [1]);
+    update(insertRow(b, 1, tk), [1]);
   };
   const addCommand = (command: number) => {
     const b = base();
     const at = gapOutsideBlocks(sel.length ? Math.max(...sel) + 1 : b.length, deliveryBlocks(b));
     // Start where the item before it is (or the middle of the map), never at 0°, 0°.
     const it = withCommand({ ...newWaypoint(at, 0, 0, newWaypointAlt(s.settings.defaultWpAlt, firmware, vehicleClass), defaultFrameFor(s.settings.defaultFrame, firmware)) }, command, prevPos(b, at) ?? planCenter(), firmware);
-    update([...b.slice(0, at), it, ...b.slice(at)], [at]);
+    update(insertRow(b, at, it), [at]);
   };
 
   const vtol = s.profile?.kind.vtol === "yes";
@@ -561,7 +562,7 @@ export function PlanView() {
               </label>
               <Sep />
               <StatsSummary onOpen={() => !open && s.setSettings({ planOpen: true })} />
-              <button className="btn btn-ghost h-6 w-6 p-0 shrink-0 text-bad ms-1" title={t("plan.clearLocal")} onClick={() => (s.set({ mission: [], missionDirty: true, selectedWp: null }), setSel([]), useLibrary.getState().set({ current: null }))}>
+              <button className="btn btn-ghost h-6 w-6 p-0 shrink-0 text-bad ms-1" title={t("plan.clearLocal")} onClick={() => (s.set({ mission: [], missionDirty: true, selectedWp: null }), setSel([]), leaveLibraryMission())}>
                 <Trash2 size={13} />
               </button>
                 </>
@@ -632,7 +633,7 @@ export function PlanView() {
                             })}
                             onSelect={(e) => select(i, e)}
                             onInsert={() => insertAfter(i)}
-                            onDelete={() => update(items.filter((_, j) => j < blk.start || j >= blk.start + blk.count), [])}
+                            onDelete={() => update(removeRows(items, withWholeBlocks([i], blocks)), [])}
                             dragging={dragging.has(i)}
                             onGripDown={(e) => startDrag(i, e)}
                           />,
@@ -651,7 +652,7 @@ export function PlanView() {
                           onPatch={(p) => patch(i, p)}
                           onCommand={(c) => update(items.map((x, j) => (j === i ? withCommand(x, c, prevPos(items, i) ?? planCenter(), firmware) : x)))}
                           onInsert={() => insertAfter(i)}
-                          onDelete={() => update(items.filter((_, j) => j !== i), [])}
+                          onDelete={() => update(removeRows(items, [i]), [])}
                           dragging={dragging.has(i)}
                           onGripDown={(e) => startDrag(i, e)}
                           inner={!!blk}
@@ -904,6 +905,12 @@ export function NumInput({
   const shown = String(+value.toFixed(digits));
   const [text, setText] = useState(shown);
   useEffect(() => setText(shown), [shown]);
+  const commit = () => {
+    const v = Number(text);
+    if (text.trim() === "" || !isFinite(v)) setText(shown);
+    else if (v !== value) onCommit(v);
+  };
+  const keys = useFieldKeys(commit, () => setText(shown));
   return (
     <input
       className={`input h-6 px-1 num text-end text-xs ${className}`}
@@ -914,18 +921,7 @@ export function NumInput({
       title={title}
       onChange={(e) => setText(e.target.value)}
       onFocus={(e) => e.target.select()}
-      onBlur={() => {
-        const v = Number(text);
-        if (text.trim() === "" || !isFinite(v)) setText(shown);
-        else if (v !== value) onCommit(v);
-      }}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") (e.target as HTMLInputElement).blur();
-        if (e.key === "Escape") {
-          setText(shown);
-          (e.target as HTMLInputElement).blur();
-        }
-      }}
+      {...keys}
     />
   );
 }

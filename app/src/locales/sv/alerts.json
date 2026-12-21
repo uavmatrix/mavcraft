@@ -7,6 +7,8 @@
   "voiceAva": "Ava (inspelad)",
   "fallbackVoice": "Meningar Ava inte har spelat in",
   "fallbackVoiceHelp": "Dina egna varningsregler och drönarmeddelanden hon saknar inspelning för. Ava säger de inbyggda varningarna.",
+  "onlineVoice": "Spela in nya namn och texter",
+  "onlineVoiceHelp": "Första gången en drönares namn, din egen varning eller ett nytt meddelande dyker upp skickas orden en gång till UAVmatrix, spelas in med Avas röst och sparas på den här datorn. Under tiden säger systemrösten det. Texten sparas inte. Av: systemrösten säger dem.",
   "getInPlugins": "Hämta Ava i Plugins",
   "testBoth": "Test: Ava, sedan {{voice}}",
   "testFallbackLine": "Meningar Ava inte har spelat in låter så här.",

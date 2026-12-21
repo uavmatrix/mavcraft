@@ -20,12 +20,14 @@ import { Messages, useLogHeight } from "../components/Messages";
 import { VideoView } from "../components/VideoView";
 import { VideoTiles } from "../components/VideoTiles";
 import { HudTitle, VideoTitle } from "../components/VideoTitle";
-import { canRecord, DEMO_CAMERA, detachHud, detachMainPanel, hudOut as hudOutOf, hudWindowShown, mainPanelOut, setMinimized, toggleRecording } from "../lib/video";
+import { canRecord, DEMO_CAMERA, detachHud, detachMainPanel, hudOut as hudOutOf, hudWindowShown, setMinimized, toggleRecording } from "../lib/video";
 import { AddCameraButton } from "../components/AddCamera";
 import { openVideoMenu } from "../components/VideoMenu";
 import { AddGadgetButton, GadgetLayer, addGadget } from "../components/Gadgets";
+import { fmtValue } from "../lib/fields";
 import { fmtDistance } from "../lib/geo";
 import { fmtNum, unitOf, useUnits } from "../lib/units";
+import { valuesOld } from "../lib/staleness";
 import { useApp } from "../lib/store";
 import { controlsFit, subOf } from "../lib/sub";
 import { useLogs } from "../lib/logs";
@@ -40,6 +42,7 @@ import { useFleetShown } from "../lib/fleet";
 import { attachMap, detachMap } from "../lib/mapWindow";
 import { TELE_SIZES } from "../lib/teleStrip";
 import { swapsOnDoubleClick } from "../lib/swapView";
+import { flyHudAway, flyVideo } from "../lib/flyPanel";
 import { ORDER, PlacementScope, VERTICAL, blockersOf, clearArea, settle, useBlocker, useFloating, usePlacement, usePlacementRoot, type Rect } from "../lib/placement";
 
 export function FlyView() {
@@ -61,16 +64,13 @@ export function FlyView() {
   // Replaying a log shows its recordings instead of live video.
   const replaying = useLogs((l) => !!l.replay);
   const rec = useReplayRecording();
+  const replay = { on: replaying, video: !!rec };
   // A stream open in its own window is hidden here until that window closes.
-  const poppedOut = s.detached.includes(s.settings.videoUrl);
-  const realVideo = s.settings.videoAutoStart && !!s.settings.videoUrl && !poppedOut;
   // The demo shows its synthetic camera while no real video is on.
-  // Not while the main stream is out with the HUD: the panel leaves the view then, demo or not.
-  const demoCam = s.demo && !replaying && !realVideo && !mainPanelOut(s);
+  const { on: videoOn, demoCam } = flyVideo(s, replay);
   const mainUrl = demoCam ? DEMO_CAMERA : s.settings.videoUrl;
-  const videoOn = replaying ? !!rec : realVideo || demoCam;
   // The HUD is in a window of its own: the HUD window, or the main stream's window with the HUD over it.
-  const hudAway = hudWindowShown(s) || (!replaying && mainPanelOut(s));
+  const hudAway = flyHudAway(s, replay);
   // The map open in its own window: video (or the HUD) takes the whole view,
   // and the map comes back where it was when that window closes.
   const mapOut = s.mapDetached;
@@ -531,7 +531,7 @@ function MainPanel({
     >
       <div
         data-drag-handle
-        className="absolute start-1/2 -translate-x-1/2 -top-2 z-720 h-4 px-3 rounded-full bg-raised border border-line text-dim flex items-center opacity-0 group-hover:opacity-100 transition-opacity cursor-grab active:cursor-grabbing touch-none"
+        className="absolute left-1/2 -translate-x-1/2 -top-2 z-720 h-4 px-3 rounded-full bg-raised border border-line text-dim flex items-center opacity-0 group-hover:opacity-100 transition-opacity cursor-grab active:cursor-grabbing touch-none"
         title={t("video.panelDrag")}
         onPointerDown={(e) => track(e, (dx, dy) => clamp(p.x + dx, p.y + dy, p.w, p.h))}
         onDoubleClick={() => setSettings({ [which]: null })}
@@ -541,7 +541,7 @@ function MainPanel({
       {/* The small map or HUD inside the panel is not part of the view's layout. */}
       <PlacementScope.Provider value={false}>{children}</PlacementScope.Provider>
       <div
-        className="absolute end-0 bottom-0 w-4 h-4 cursor-nwse-resize z-720 opacity-80 hover:opacity-100 touch-none"
+        className="absolute right-0 bottom-0 w-4 h-4 cursor-nwse-resize z-720 opacity-80 hover:opacity-100 touch-none"
         title={t("video.resize")}
         style={{ background: "linear-gradient(135deg, transparent 50%, rgba(255,255,255,.4) 50%)" }}
         onPointerDown={(e) =>
@@ -559,6 +559,7 @@ function MainPanel({
 export function TelemetryStrip({ bottom = 0, windowed = false }: { bottom?: number; windowed?: boolean }) {
   const { t } = useTranslation();
   const tel = useApp((s) => s.t);
+  const old = useApp(valuesOld);
   useUnits((u) => `${u.dist}${u.alt}${u.speed}${u.vspeed}`); // re-render on a unit change
   const pos = useApp((s) => s.settings.teleCard);
   const shown = useApp((s) => s.settings.teleStrip);
@@ -617,8 +618,8 @@ export function TelemetryStrip({ bottom = 0, windowed = false }: { bottom?: numb
     [t("tele.alt"), fmtNum("alt", tel.alt_rel), unitOf("alt"), "alt_rel"],
     [t("tele.gs"), fmtNum("speed", tel.groundspeed), unitOf("speed"), "groundspeed"],
     [t("tele.vs"), fmtNum("vspeed", tel.climb), unitOf("vspeed"), "climb"],
-    [t("tele.hdg"), tel.heading.toFixed(0), "°", "heading"],
-    [t("tele.home"), fmtDistance(tel.dist_to_home), undefined, "dist_to_home"],
+    [t("tele.hdg"), fmtValue(tel.heading, 0, true), "°", "heading"],
+    [t("tele.home"), tel.has_home ? fmtDistance(tel.dist_to_home) : "—", undefined, "dist_to_home"],
     [t("tele.wp"), tel.wp_current ? `${tel.wp_current} · ${fmtDistance(tel.wp_dist)}` : "—", undefined, "wp_dist"],
     [t("tele.thr"), String(tel.throttle), "%", "throttle"],
     [t("tele.current"), tel.battery_current.toFixed(1), "A", "battery_current"],
@@ -656,7 +657,7 @@ export function TelemetryStrip({ bottom = 0, windowed = false }: { bottom?: numb
     // Its own window: the values wrap to the width. Gadgets live on the Fly view, so only Remove here.
     return (
       <div className="h-full overflow-auto select-none" data-tele-window>
-        <div className="flex flex-wrap gap-x-5 gap-y-2 px-3 py-2">{values}</div>
+        <div className={`flex flex-wrap gap-x-5 gap-y-2 px-3 py-2 ${old ? "opacity-50" : ""}`}>{values}</div>
         {menu && (
           <div className="fixed inset-0 z-2100" onMouseDown={() => setMenu(null)} onContextMenu={(e) => (e.preventDefault(), setMenu(null))}>
             <div
@@ -680,7 +681,7 @@ export function TelemetryStrip({ bottom = 0, windowed = false }: { bottom?: numb
       >
         <GripVertical size={12} />
       </div>
-      <div className="flex gap-4 px-3 py-1.5">{values}</div>
+      <div className={`flex gap-4 px-3 py-1.5 ${old ? "opacity-50" : ""}`}>{values}</div>
       <button
         className="w-5 flex items-center justify-center text-dim hover:text-fg border-s border-line/60"
         title={t("tele.minimize")}

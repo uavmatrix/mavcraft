@@ -313,6 +313,102 @@ fn switch_active_vehicle_and_forget() {
 }
 
 #[test]
+fn a_vehicle_disconnected_on_a_shared_link_joins_on_another() {
+    let (gcs, _events) = gcs();
+    gcs.set_paired([1, 2]);
+    gcs.connect(&udp(14815)).unwrap();
+    let _a = sim(14815, 1, 0);
+    let b = sim(14815, 2, 1);
+    wait_until("both vehicles", Duration::from_secs(5), || {
+        gcs.fleet().len() == 2
+    });
+    let out = gcs.fleet_forget(2).unwrap();
+    assert!(matches!(out, ForgetOutcome::Muted));
+    // Still sending on the shared link: not listened to there.
+    sleep(Duration::from_millis(1500));
+    assert_eq!(gcs.fleet().len(), 1);
+    // The user connects to it on a link of its own.
+    drop(b);
+    let url = udp(14816).to_url();
+    gcs.expect_vehicle_on(&url);
+    gcs.add_link(&udp(14816)).unwrap();
+    let _b = sim(14816, 2, 1);
+    wait_until("vehicle 2 on its own link", Duration::from_secs(5), || {
+        gcs.fleet().iter().any(|v| v.sysid == 2 && v.link == url)
+    });
+}
+
+/// A connection that drops and comes back is still the link the vehicle was
+/// disconnected from, also for a message that arrives the moment it is back.
+#[test]
+fn a_vehicle_disconnected_on_a_shared_link_stays_away_after_a_reconnect() {
+    use mavlink::dialects::ardupilotmega::{
+        MavAutopilot, MavMessage, MavState, MavType, HEARTBEAT_DATA,
+    };
+    use std::io::Write;
+    use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+    // Two vehicles behind one TCP server, talking from the first moment.
+    let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = l.local_addr().unwrap().port();
+    let (drop_it, opened) = (
+        Arc::new(AtomicBool::new(false)),
+        Arc::new(AtomicU32::new(0)),
+    );
+    let (cut, count) = (drop_it.clone(), opened.clone());
+    std::thread::spawn(move || {
+        for s in l.incoming() {
+            let Ok(mut s) = s else { return };
+            count.fetch_add(1, Ordering::SeqCst);
+            'open: while !cut.swap(false, Ordering::SeqCst) {
+                for sysid in [1u32, 2] {
+                    let h = mavlink::MavHeader {
+                        system_id: sysid,
+                        component_id: 1,
+                        sequence: 0,
+                    };
+                    let m = MavMessage::HEARTBEAT(HEARTBEAT_DATA {
+                        mavtype: MavType::MAV_TYPE_QUADROTOR,
+                        autopilot: MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+                        system_status: MavState::MAV_STATE_STANDBY,
+                        mavlink_version: 3,
+                        ..Default::default()
+                    });
+                    let mut b = Vec::new();
+                    mavlink::write_v2_msg(&mut b, h, &m).unwrap();
+                    if s.write_all(&b).is_err() {
+                        break 'open;
+                    }
+                }
+                sleep(Duration::from_millis(20));
+            }
+        }
+    });
+    let (gcs, _events) = gcs();
+    gcs.set_paired([1, 2]);
+    let link = LinkConfig::Tcp {
+        host: "127.0.0.1".into(),
+        port,
+    };
+    gcs.connect(&link).unwrap();
+    let ids = || gcs.fleet().iter().map(|v| v.sysid).collect::<Vec<_>>();
+    wait_until("both vehicles", Duration::from_secs(5), || ids() == [1, 2]);
+    assert!(matches!(gcs.fleet_forget(2).unwrap(), ForgetOutcome::Muted));
+    drop_it.store(true, Ordering::SeqCst);
+    wait_until("the reconnect", Duration::from_secs(10), || {
+        opened.load(Ordering::SeqCst) == 2
+    });
+    let t = Instant::now();
+    while t.elapsed() < Duration::from_secs(2) {
+        assert_eq!(ids(), [1]);
+        sleep(Duration::from_millis(10));
+    }
+    // Opened again by the user: everything on it is heard.
+    gcs.disconnect();
+    gcs.connect(&link).unwrap();
+    wait_until("both again", Duration::from_secs(5), || ids() == [1, 2]);
+}
+
+#[test]
 fn new_vehicles_wait_to_be_added_and_id_clash() {
     let (gcs, _events) = gcs();
     // Vehicles 1 and 2 were paired in an earlier session; 2 isn't heard now.
@@ -1588,6 +1684,41 @@ fn a_link_closed_for_a_moment_comes_back_pinned_and_marked() {
     wait_until("simulator joins again", Duration::from_secs(5), || {
         gcs.fleet().iter().any(|v| v.sysid == 5)
     });
+}
+
+/// While a demo or simulator link closes, its vehicles are never listed as
+/// real ones: the app gives real drones their names and trust by that.
+#[test]
+fn a_closing_simulator_link_never_looks_real() {
+    let (gcs, _events) = gcs();
+    let (pinned, marked) = (udp(15196).to_url(), udp(15197).to_url());
+    gcs.mark_sim_link(&marked);
+    gcs.connect(&udp(15197)).unwrap();
+    let _a = sim(15197, 1, 0);
+    let add_pinned = || {
+        gcs.pin_link(&pinned, Some(2));
+        gcs.add_link(&udp(15196)).unwrap();
+        wait_until("both", Duration::from_secs(5), || gcs.fleet().len() == 2);
+    };
+    let _b = sim(15196, 2, 1);
+    add_pinned();
+    let closing = std::sync::atomic::AtomicBool::new(true);
+    std::thread::scope(|s| {
+        s.spawn(|| {
+            while closing.load(std::sync::atomic::Ordering::SeqCst) {
+                for v in gcs.fleet() {
+                    assert!(v.on_sim_link, "vehicle {} looks real", v.sysid);
+                }
+                sleep(Duration::from_millis(1));
+            }
+        });
+        gcs.remove_link(&pinned).unwrap();
+        add_pinned();
+        gcs.disconnect();
+        closing.store(false, std::sync::atomic::Ordering::SeqCst);
+    });
+    assert_eq!(gcs.link_pin(&pinned), None);
+    assert!(!gcs.is_sim_link(&marked));
 }
 
 #[test]

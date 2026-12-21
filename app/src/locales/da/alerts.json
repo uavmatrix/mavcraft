@@ -7,6 +7,8 @@
   "voiceAva": "Ava (indspillet)",
   "fallbackVoice": "Sætninger Ava ikke har indspillet",
   "fallbackVoiceHelp": "Dine egne advarselsregler og dronebeskeder, hun ikke har en optagelse af. Ava siger de indbyggede advarsler.",
+  "onlineVoice": "Indtal nye navne og tekster",
+  "onlineVoiceHelp": "Første gang en drones navn, din egen advarsel eller en ny besked dukker op, sendes ordene én gang til UAVmatrix, indtales med Avas stemme og gemmes på denne computer. Imens siger systemstemmen det. Teksten gemmes ikke. Fra: systemstemmen siger dem.",
   "getInPlugins": "Hent Ava i Plugins",
   "testBoth": "Test: Ava, derefter {{voice}}",
   "testFallbackLine": "Sætninger Ava ikke har indspillet, lyder sådan her.",

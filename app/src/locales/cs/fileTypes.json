@@ -6,5 +6,5 @@
   "windowsHelp": "Windows umožňují změnit výchozí aplikaci jen vám. Na stránce, která se otevře, vyberte pro .tlog, .bin a .ulg položku {{name}}. Nebo klikněte pravým tlačítkem na protokol › Otevřít v aplikaci › {{name}} a zaškrtněte Vždy.",
   "macHelp": "Ve Finderu vyberte soubor .tlog a stiskněte ⌘I. V části Otevřít v aplikaci vyberte {{name}} a pak Změnit vše. Totéž udělejte pro .bin a .ulg.",
   "linuxHelp": "Klikněte pravým tlačítkem na soubor .tlog › Otevřít pomocí › {{name}} a nastavte jako výchozí (nainstalovaný balíček .deb nebo .rpm).",
-  "notWhileArmed": "{{name}} se neotevřel, protože je vozidlo uzbrojeno. Otevřete jej po přistání z Nástroje › Protokoly nebo Plán."
+  "notWhileArmed": "{{name}} se neotevřel, protože je vozidlo uzbrojeno. Otevřete jej po přistání z Nástroje › Logy nebo Plán."
 }

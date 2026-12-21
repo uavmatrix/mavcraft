@@ -25,6 +25,9 @@ pub struct Sniff {
     /// Signed MAVLink 2 frames, and how many of them our key verifies.
     pub mav_signed: u32,
     pub mav_signed_ok: u32,
+    /// Unsigned RADIO_STATUS from a telemetry radio: links take it with
+    /// signing on.
+    pub mav_radio: u32,
     /// Every sender's HEARTBEAT, one entry per system, component and kind.
     pub heartbeats: Vec<Heartbeat>,
     /// Message ids seen per sender ("sysid/compid"), counted.
@@ -235,6 +238,9 @@ fn mavlink_frames(b: &[u8], key: Option<&[u8; 32]>, s: &mut Sniff) {
             s.mav_v2 += 1;
         } else {
             s.mav_v1 += 1;
+        }
+        if !signed && msgid == crate::link::RADIO_STATUS_ID {
+            s.mav_radio += 1;
         }
         if signed {
             s.mav_signed += 1;

@@ -7,6 +7,8 @@
   "voiceAva": "Ava (dirakam)",
   "fallbackVoice": "Ayat yang belum dirakam oleh Ava",
   "fallbackVoiceHelp": "Peraturan amaran anda sendiri dan mesej dron yang tiada rakamannya. Ava menyebut amaran terbina dalam.",
+  "onlineVoice": "Rakam nama dan teks baharu",
+  "onlineVoiceHelp": "Kali pertama nama dron, amaran anda sendiri atau mesej baharu muncul, perkataannya dihantar sekali ke UAVmatrix untuk dirakam dengan suara Ava dan disimpan dalam komputer ini. Sementara itu suara sistem menyebutnya. Teks tidak disimpan. Mati: suara sistem menyebutnya.",
   "getInPlugins": "Dapatkan Ava dalam Plugin",
   "testBoth": "Uji: Ava, kemudian {{voice}}",
   "testFallbackLine": "Ayat yang belum dirakam Ava berbunyi begini.",

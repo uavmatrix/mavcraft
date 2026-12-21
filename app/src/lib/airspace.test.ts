@@ -90,6 +90,14 @@ describe("airspace mission check", () => {
     expect(c[0].heightKnown).toBe(false);
   });
 
+  it("a camera target inside airspace is not flying into it", () => {
+    const zone = box("z", "prohibited", 60.05, 10.0, 60.06, 10.05, gnd, ft(9500), "P");
+    const m = mission(50);
+    const roi = { ...m[2], command: 195, x: 60.055, y: 10.02 };
+    const p = missionPath([...m.slice(0, 3), roi, ...m.slice(3)], 100);
+    expect(checkMission(p, [zone])).toEqual([]);
+  });
+
   it("skips airspace the filter leaves out", () => {
     const o = box("o", "other", 59.99, 10.015, 60.01, 10.025);
     expect(checkMission(missionPath(mission(), 100), [o], (a) => shown(a, AIRSPACE_DEFAULTS))).toEqual([]);
