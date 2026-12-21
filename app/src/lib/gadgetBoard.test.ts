@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const detachMap = vi.fn(async () => {});
 vi.mock("./mapWindow", () => ({ detachMap: () => detachMap() }));
 // The board window is already open.
-vi.mock("@tauri-apps/api/webviewWindow", () => ({ WebviewWindow: { getByLabel: async () => ({ setFocus: async () => {} }) } }));
+const setSize = vi.hoisted(() => vi.fn(async (_: { width: number; height: number }) => {}));
+vi.mock("@tauri-apps/api/webviewWindow", () => ({ WebviewWindow: { getByLabel: async () => ({ setFocus: async () => {}, setSize }) } }));
 
 import { MAP_SURFACE, destinations, dockMapGadgets, undockMapGadgets, gadgetBackToFly, gadgetToMap, groupBackToFly, groupToMap, openCockpit, popOutGadget, popOutGroup, surfaceOf } from "./gadgetBoard";
 import { addToGroup, createGroup } from "./gadgetGroups";
@@ -136,5 +137,55 @@ describe("map window gadgets on the board", () => {
     expect(group(id).items).toEqual(["m", "n"]);
     expect(find("m")).toBeDefined();
     expect(find("n")).toBeDefined();
+  });
+});
+
+describe("opening another cockpit on the board", () => {
+  const onBoard = () => useApp.getState().settings.gadgets.filter((g) => g.board === "1");
+  beforeEach(() => {
+    setSize.mockClear();
+    useApp.getState().setSettings({
+      gadgets: [gadget("f", 500, 60)],
+      gadgetGroups: [],
+      cockpits: [
+        { id: "c1", name: "One", w: 400, h: 300, gadgets: [gadget("k", 12, 44)], groups: [] },
+        { id: "c2", name: "Two", w: 700, h: 500, gadgets: [gadget("l", 12, 44)], groups: [] },
+      ],
+      activeCockpit: null,
+    });
+  });
+
+  it("saves what was changed in the one that was open, as closing the window does", async () => {
+    await openCockpit("c1");
+    // Moved, and another gadget added.
+    const [k] = onBoard();
+    useApp.getState().setSettings({ gadgets: [...useApp.getState().settings.gadgets.map((g) => (g.id === k.id ? { ...g, x: 90 } : g)), gadget("new", 200, 44, "1")] });
+    await openCockpit("c2");
+    const one = useApp.getState().settings.cockpits.find((c) => c.id === "c1")!;
+    expect(one.gadgets.map((g) => g.x)).toEqual([90, 200]);
+    expect(onBoard()).toHaveLength(1);
+    expect(useApp.getState().settings.activeCockpit).toBe("c2");
+    expect(find("f")).toMatchObject({ x: 500, y: 60 });
+  });
+
+  it("keeps gadgets made on a board that is not a cockpit: they come to the Fly view", async () => {
+    useApp.getState().setSettings({ gadgets: [gadget("f", 500, 60), gadget("made", 12, 44, "1")] });
+    await openCockpit("c1");
+    expect(find("made")).toBeDefined();
+    expect(find("made").board).toBeUndefined();
+    expect(onBoard()).toHaveLength(1);
+  });
+
+  it("gives the open window the cockpit's size", async () => {
+    await openCockpit("c2");
+    expect(setSize.mock.calls[0][0]).toMatchObject({ width: 700, height: 500 });
+  });
+
+  it("leaves the open cockpit as it is when it is picked again", async () => {
+    await openCockpit("c1");
+    const [k] = onBoard();
+    useApp.getState().setSettings({ gadgets: useApp.getState().settings.gadgets.map((g) => (g.id === k.id ? { ...g, x: 90 } : g)) });
+    await openCockpit("c1");
+    expect(onBoard()).toMatchObject([{ id: k.id, x: 90 }]);
   });
 });
