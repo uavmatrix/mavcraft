@@ -1,6 +1,6 @@
 {
-  "title": "Plugin-uri",
-  "search": "Caută plugin-uri",
+  "title": "Pluginuri",
+  "search": "Caută pluginuri",
   "cat": {
     "maps": "Hărți",
     "planning": "Planificare",
@@ -8,7 +8,7 @@
     "marine": "Marin",
     "weather": "Meteo",
     "video": "Video",
-    "tools": "Unelte",
+    "tools": "Instrumente",
     "themes": "Teme",
     "ai": "AI",
     "other": "Altele"
@@ -16,7 +16,7 @@
   "official": "oficial",
   "reviewed": "verificat",
   "unverified": "Neverificat",
-  "unverifiedText": "Încărcat dintr-un dosar de pe acest computer, nu din registrul de plugin-uri. Rulează doar cu simulatoare, demo sau redare, decât dacă permiți pluginurile neverificate pe drone reale în Aplicație › Plugin-uri.",
+  "unverifiedText": "Încărcat dintr-un dosar de pe acest computer, nu din registrul de pluginuri. Rulează doar cu simulatoare, demo sau redare, decât dacă permiți pluginurile neverificate pe drone reale în Aplicație › Pluginuri.",
   "builtIn": "integrat",
   "broken": "nu poate fi citit",
   "flies": "Zboară drona",
@@ -40,7 +40,7 @@
     "riskTick": "Înțeleg riscurile și folosesc acest plugin pe propria răspundere.",
     "fliesText": "Acest plugin îți poate zbura dronele. Comenzile lui trec prin poarta de comenzi și supervizorul lui {{appName}}, și nimic nu zboară până nu îi permiți pentru o dronă. Îl poți opri în orice moment.",
     "flyTick": "Înțeleg că acest plugin poate trimite comenzi de zbor dronelor pe care le permit.",
-    "offAnytime": "Îl poți opri oricând în Aplicație › Plugin-uri.",
+    "offAnytime": "Îl poți opri oricând în Aplicație › Pluginuri.",
     "fullText": "Acest plugin rulează propriul program pe acest computer, cu toate drepturile contului tău de utilizator. Poate citi, modifica și trimite fișierele tale, folosi rețeaua și dispozitivele și rula cât timp pluginul este pornit. Instalează-l doar dacă ai încredere în autorul lui.",
     "fullTick": "Înțeleg că acest program poate face orice poate face contul meu de utilizator."
   },
@@ -159,7 +159,7 @@
     "betaflight": "Betaflight"
   },
   "listFetched": "Lista din {{time}}",
-  "listError": "Lista de plugin-uri nu a putut fi încărcată: {{error}}",
+  "listError": "Lista de pluginuri nu a putut fi încărcată: {{error}}",
   "refresh": "Verifică din nou registrul",
   "nothingFound": "Niciun plugin nu corespunde.",
   "pickOne": "Alege un plugin ca să vezi ce face.",
@@ -168,12 +168,12 @@
   "safeStart": "Pornire sigură: {{appName}} a fost pornit cu --no-plugins, deci fiecare plugin este oprit.",
   "allOff": "Toate pluginurile oprite",
   "allOffHelp": "Oprește toate pluginurile deodată, inclusiv Agent MCP. Gadgeturile lor își păstrează locul.",
-  "allOffBanner": "Toate pluginurile sunt oprite (Aplicație › Plugin-uri).",
-  "allowUnverified": "Plugin-uri neverificate pe drone reale",
+  "allOffBanner": "Toate pluginurile sunt oprite (Aplicație › Pluginuri).",
+  "allowUnverified": "Pluginuri neverificate pe drone reale",
   "allowUnverifiedHelp": "Oprit: pluginurile încărcate dintr-un dosar rulează doar cu simulatoare, demo sau redare.",
   "noneInstalled": "Niciun plugin instalat.",
-  "openPage": "Deschide Plugin-urile",
-  "menu": "Meniul plugin-urilor",
+  "openPage": "Deschide Pluginurile",
+  "menu": "Meniul pluginurilor",
   "failed": "Plugin: {{error}}",
   "gadget": {
     "aria": "Gadget de plugin",
@@ -337,9 +337,9 @@
   "fullAccess": "Acces complet la acest computer",
   "fullAccessText": "Rulează propriul program cu drepturile contului tău de utilizator: poate citi și modifica fișierele tale, folosi rețeaua și dispozitivele și să facă orice poți face tu. {{appName}} nu o poate izola.",
   "fullAccessNote": "Programul lui poate face orice poate face contul tău de utilizator. Comenzile lui de zbor trec tot prin poarta de comenzi a lui {{appName}}. Pluginurile cu acces complet din registru sunt open source și verificate de un întreținător.",
-  "unverifiedNativeText": "Încărcat dintr-un dosar de pe acest computer, nu din registrul de plugin-uri. Programul lui pornește doar când activezi Rulează pluginurile neverificate cu acces complet în Aplicație › Plugin-uri și niciodată cât timp este conectată o dronă reală.",
+  "unverifiedNativeText": "Încărcat dintr-un dosar de pe acest computer, nu din registrul de pluginuri. Programul lui pornește doar când activezi Rulează pluginurile neverificate cu acces complet în Aplicație › Pluginuri și niciodată cât timp este conectată o dronă reală.",
   "allowUnverifiedNative": "Rulează pluginurile neverificate cu acces complet",
-  "allowUnverifiedNativeHelp": "Pentru dezvoltatorii de plugin-uri. Oprit: programele pluginurilor cu acces complet încărcate dintr-un dosar nu pornesc. Pornit: pornesc, dar niciodată cât timp este conectată o dronă reală.",
+  "allowUnverifiedNativeHelp": "Pentru dezvoltatorii de pluginuri. Oprit: programele pluginurilor cu acces complet încărcate dintr-un dosar nu pornesc. Pornit: pornesc, dar niciodată cât timp este conectată o dronă reală.",
   "native": {
     "title": "Program",
     "start": "Pornește",
@@ -356,7 +356,7 @@
       "off": "Se așteaptă: pornește pluginul (pluginurile sunt oprite în pornirea sigură)",
       "notGranted": "Se așteaptă: acceptă mai întâi permisiunile lui",
       "noProgram": "Acest plugin nu are program pentru acest computer",
-      "unverified": "În pauză: pornește Rulează pluginurile neverificate cu acces complet în Aplicație › Plugin-uri",
+      "unverified": "În pauză: pornește Rulează pluginurile neverificate cu acces complet în Aplicație › Pluginuri",
       "realVehicle": "În pauză: pluginurile neverificate cu acces complet nu rulează niciodată cât timp este conectată o dronă reală",
       "tampered": "Nepornit: programul lui a fost modificat după instalare. Instalează din nou pluginul.",
       "desktop": "Pluginurile cu acces complet rulează doar pe computere desktop"

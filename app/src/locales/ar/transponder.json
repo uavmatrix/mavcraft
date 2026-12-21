@@ -47,7 +47,7 @@
   "identActive": "IDENT مفعّل",
   "identHelp": "يُبرز هذه الطائرة على رادار المراقب لنحو 18 ثانية. فقط عندما يطلبه مراقب الحركة الجوية.",
   "identSent": "تم إرسال IDENT",
-  "noLiveControl": "هذا المشغّل يأخذ رمز Squawk وإعداد الإرسال من المعلمات. يحتاج IDENT والطوارئ إلى uAvionix UCP أو Sagetech MX.",
+  "noLiveControl": "هذا المشغّل يأخذ رمز Squawk وإعداد الإرسال من المعاملات. يحتاج IDENT والطوارئ إلى uAvionix UCP أو Sagetech MX.",
   "setSquawk": "تعيين {{code}}",
   "cancel": "إلغاء",
   "vfr": "VFR {{code}}",

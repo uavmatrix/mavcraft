@@ -2093,8 +2093,8 @@
         "fn": {
           "r": "Ruliu",
           "p": "Tangaj",
-          "y": "Giraj",
-          "t": "Accelerație"
+          "y": "Girație",
+          "t": "Gaz"
         },
         "auxN": "AUX {{n}}",
         "range": "Interval manșă",
@@ -2150,8 +2150,8 @@
         "axis": {
           "roll": "Ruliu",
           "pitch": "Tangaj",
-          "yaw": "Giraj",
-          "throttle": "Accelerație"
+          "yaw": "Girație",
+          "throttle": "Gaz"
         },
         "rates": "Rate",
         "inavRate": "Rată",
@@ -2212,7 +2212,7 @@
         "lead": "Țineți un buton pentru a învârti acel motor; eliberați-l și se oprește. Verificați că fiecare motor se învârte acolo unde se așteaptă mixerul și în sensul corect.",
         "loading": "Se citesc motoarele plăcii…",
         "none": "Placa nu acționează niciun motor: mixerul ei nu are niciunul configurat.",
-        "throttle": "Accelerație",
+        "throttle": "Gaz",
         "hold": "Ține: motorul {{n}}",
         "holdAll": "Ține: toate motoarele",
         "note": "Accelerația este proporția de drum de la valoarea de oprire până la maxim. Placa păstrează o valoare de test până când i se spune altceva, așa că MavCraft o reînnoiește cât timp țineți și oprește motoarele dacă reînnoirile se opresc (eliberat, pagină părăsită, fereastră nefocalizată sau aplicație închisă) în aproximativ o secundă. Dacă legătura cade în timpul testului, motoarele se opresc când revine; scoateți bateria dacă nu revine."
@@ -2248,10 +2248,10 @@
         "front": "Față",
         "diagram": "Configurația motoarelor văzută de sus, nas în sus",
         "axis": {
-          "throttle": "Accelerație",
+          "throttle": "Gaz",
           "roll": "Ruliu",
           "pitch": "Tangaj",
-          "yaw": "Giraj"
+          "yaw": "Girație"
         },
         "layout": {
           "TRI": "Tricopter",
@@ -3041,7 +3041,7 @@
     "alt_msl": "Altitudine MSL",
     "climb": "Viteză de urcare",
     "heading": "Cap",
-    "throttle": "Accelerație",
+    "throttle": "Gaz",
     "battery_voltage": "Tensiune baterie",
     "battery_remaining": "Baterie",
     "battery_current": "Curent",
@@ -3347,7 +3347,7 @@
     }
   },
   "tools": {
-    "title": "Unelte",
+    "title": "Instrumente",
     "needVehicle": "Conectați un vehicul ca să folosiți această unealtă.",
     "pages": {
       "files": "Fișiere",
@@ -5414,7 +5414,7 @@
     },
     "f": {
       "named": "{{name}}",
-      "yaw": "Yaw",
+      "yaw": "Girație",
       "rollRate": "Viteză de ruliu",
       "pitchRate": "Viteză de tangaj",
       "yawRate": "Viteză de yaw",
@@ -5565,7 +5565,7 @@
     "otherControl": "Stația de sol {{id}} controlează acest gimbal",
     "takeControl": "Preia controlul",
     "pitch": "Tangaj",
-    "yaw": "Yaw",
+    "yaw": "Girație",
     "pitchShort": "T",
     "yawShort": "Y",
     "yawMode": "Mod yaw",

@@ -26,7 +26,7 @@
     "cellMax": "A teli cellafeszültségnek 3,5 és 4,5 V között kell lennie.",
     "cellMin": "A lemerült cellafeszültségnek 2,5 és 3,8 V között kell lennie.",
     "cellOrder": "A lemerült cellafeszültségnek a teli alatt kell lennie.",
-    "cellGap": "A teli és a lemerült cellafeszültség túl közel van egymáshoz: a fegyverzési feszültség egy teli csomag fölött lenne."
+    "cellGap": "A teli és a lemerült cellafeszültség túl közel van egymáshoz: az élesítési feszültség egy teli csomag fölött lenne."
   },
   "col": {
     "param": "Érték",
@@ -68,7 +68,7 @@
     "pwmMax": "Motor PWM max",
     "batVoltMax": "Akkumulátor-feszültség a teljes tolóerő skálázásához (max)",
     "batVoltMin": "Akkumulátor-feszültség a tolóerő skálázásához (min)",
-    "battArm": "Minimális feszültség a fegyverzéshez",
+    "battArm": "Minimális feszültség az élesítéshez",
     "battLow": "Alacsony akkumulátor-feszültség",
     "battCrit": "Kritikus akkumulátor-feszültség",
     "fsLowAct": "Alacsony akkumulátor művelete",
@@ -106,7 +106,7 @@
   "reviewWrite_other": "{{count}} érték átnézése és írása",
   "next": "Írás után",
   "step1": "Lebegjen AltHold vagy Loiter módban egy percig, hogy a jármű megtanulja a lebegési tolóerejét (a Stabilize nem tanulja meg). Figyelje a rezgést, és ha rázkódik, szálljon le.",
-  "step2": "Szálljon le és fegyverezze le, majd emelje a gázkeverést 0,5-re, és állítsa be a függőleges gyorsulás szabályzót a megtanult lebegési tolóerő alapján.",
+  "step2": "Szálljon le és élesítse le, majd emelje a gázkeverést 0,5-re, és állítsa be a függőleges gyorsulás szabályzót a megtanult lebegési tolóerő alapján.",
   "hoverNow": "Megtanult lebegési tolóerő: {{value}}",
   "step3": "Állítsa be a harmonikus notch-et egy repülési naplóból:",
   "step4": "Repülje az automatikus hangolást mindkét tengelyen, majd a hangolási grafikonon ellenőrizze az eredményt.",

@@ -43,7 +43,7 @@
     "lowLoiter": "A megközelítési magasság alacsony a körözéshez."
   },
   "px4Slope": "A PX4 saját siklási szöget repül az érintési pontig (FW_LND_ANG); a végső szakasz adja meg, milyen irányból érkezik.",
-  "rtlOff": "Az ArduPlane nem fegyverez ezzel a leszállással, amíg az RTL_AUTOLAND értéke 0. Állítsa 2-re, hogy a Visszatérés ezt a leszállást repülje?",
+  "rtlOff": "Az ArduPlane nem élesít ezzel a leszállással, amíg az RTL_AUTOLAND értéke 0. Állítsa 2-re, hogy a Visszatérés ezt a leszállást repülje?",
   "rtlOffPx4": "A visszatérés hazamegy (RTL_TYPE 0). Inkább a küldetés leszállását használja a visszatéréshez?",
   "rtlUse": "Beállítás",
   "rtlSet": "A visszatérés mostantól a küldetés leszállását repüli",
@@ -59,7 +59,7 @@
     "loiter": "Körözés: húzással módosítható a megközelítés",
     "vtol": "VTOL"
   },
-  "rtlNote": "Az ArduPlane csak akkor fegyverez leszállási szekvenciával, ha az RTL_AUTOLAND be van állítva (1 vagy 2).",
+  "rtlNote": "Az ArduPlane csak akkor élesít leszállási szekvenciával, ha az RTL_AUTOLAND be van állítva (1 vagy 2).",
   "cwShort": "CW",
   "ccwShort": "CCW"
 }
