@@ -84,6 +84,29 @@ export const EMERGENCIES: Emergency[] = ["general", "no_comm", "minimum_fuel", "
 /** Conspicuity codes offered as one-click buttons (VFR US / VFR Europe). */
 export const VFR_CODES = [1200, 7000] as const;
 
+/** True for a squawk that is not one of the emergency codes. */
+const normalSquawk = (code: number | null | undefined): code is number => code !== null && code !== undefined && !(code in EMERGENCY_SQUAWKS);
+
+// The squawk each vehicle had before its emergency, by system id. Kept here and
+// not in the popover, which closes on any click beside it.
+const beforeEmergency = new Map<number, number>();
+
+/** An emergency code is about to replace `shown`: keep it to go back to. */
+export function rememberSquawk(sysid: number, shown: number | null): void {
+  if (normalSquawk(shown)) beforeEmergency.set(sysid, shown);
+}
+
+/**
+ * The squawk to go back to when an emergency ends: the shown one (an emergency
+ * without its own code keeps it), the one from before, the parameter, else VFR.
+ */
+export function squawkAfterEmergency(sysid: number, shown: number | null, param: number | undefined): number {
+  if (normalSquawk(shown)) return shown;
+  const before = beforeEmergency.get(sysid);
+  if (before !== undefined) return before;
+  return normalSquawk(param) ? param : VFR_CODES[1];
+}
+
 /**
  * Type a digit into a squawk being entered. `entry` holds the digits typed
  * so far (0 to 4); typing past four starts again. Digits 8 and 9 are ignored.

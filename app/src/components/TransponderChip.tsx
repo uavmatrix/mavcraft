@@ -15,7 +15,9 @@ import {
   fmtSquawk,
   nextControl,
   refreshTransponder,
+  rememberSquawk,
   reportedState,
+  squawkAfterEmergency,
   squawkFor,
   typeDigit,
   useTransponder,
@@ -82,8 +84,6 @@ function Popover({ close }: { close: () => void }) {
   const [entry, setEntry] = useState("");
   const [busy, setBusy] = useState(false);
   const [emergencyOpen, setEmergencyOpen] = useState(false);
-  // The squawk before an emergency, to go back to when it is over.
-  const before = useRef<number | null>(null);
   const cmd = view?.commanded?.control ?? null;
   const inEmergency = (cmd?.emergency ?? "none") !== "none" || (chip.squawk !== null && chip.squawk in EMERGENCY_SQUAWKS);
 
@@ -101,7 +101,7 @@ function Popover({ close }: { close: () => void }) {
     if (!validSquawk(code)) return void useApp.getState().toast("warn", t("transponder.badSquawk"));
     const em = EMERGENCY_SQUAWKS[code];
     const apply = async () => {
-      if (em && chip.squawk !== null && !(chip.squawk in EMERGENCY_SQUAWKS)) before.current = chip.squawk;
+      if (em && view) rememberSquawk(view.sysid, chip.squawk);
       if (live) await send({ squawk: code, ...(em ? {} : { emergency: "none" }) }, "transponder.squawkSet", { code: fmtSquawk(code) });
       else await run(core.setParam("ADSB_SQUAWK", code), "transponder.squawkSet", { code: fmtSquawk(code) });
       setEntry("");
@@ -128,18 +128,16 @@ function Popover({ close }: { close: () => void }) {
     setEmergencyOpen(false);
     const shown = code === null ? t(`transponder.emergency.${e}`) : fmtSquawk(code);
     await guard({ kind: "transponder", what: "emergency", code: shown }, async () => {
-      if (code !== null && chip.squawk !== null && !(chip.squawk in EMERGENCY_SQUAWKS)) before.current = chip.squawk;
+      if (code !== null && view) rememberSquawk(view.sysid, chip.squawk);
       await send({ ...(code === null ? {} : { squawk: code }), emergency: e }, "transponder.emergencySet", { code: shown });
     });
   };
 
   const endEmergency = async () => {
-    // An emergency without its own squawk keeps the squawk it had.
-    const keep = chip.squawk !== null && !(chip.squawk in EMERGENCY_SQUAWKS) ? chip.squawk : null;
-    const back = keep ?? before.current ?? (params.ADSB_SQUAWK?.value !== undefined && !(params.ADSB_SQUAWK.value in EMERGENCY_SQUAWKS) ? params.ADSB_SQUAWK.value : VFR_CODES[1]);
+    if (!view) return;
+    const back = squawkAfterEmergency(view.sysid, chip.squawk, params.ADSB_SQUAWK?.value);
     if (live) await send({ squawk: back, emergency: "none" }, "transponder.emergencyEnded", { code: fmtSquawk(back) });
     else await run(core.setParam("ADSB_SQUAWK", back), "transponder.emergencyEnded", { code: fmtSquawk(back) });
-    before.current = null;
   };
 
   // Typing digits, Enter to set, Backspace and Esc. Runs before the app's
