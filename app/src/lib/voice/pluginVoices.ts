@@ -7,6 +7,8 @@ import { runningManifests, usePlugins, type Manifest, type VoiceDef } from "../p
 import { addPack, loadedPacks, removePacks, type PackIndex } from "./clips";
 import { useAlerts } from "../alerts";
 
+let synced = false;
+
 const sourceOf = (m: Manifest, v: VoiceDef) => `plugin:${m.id}/${v.id}@${m.version}`;
 
 /** The bytes of a file of plugin `m`'s voice `v`. */
@@ -49,16 +51,26 @@ export function syncPluginVoices(): Promise<void> {
       for (const v of m.voices ?? []) if (voiceHere(m, v)) want.set(sourceOf(m, v), { m, v });
     }
     const have = new Set(loadedPacks().map((p) => p.source).filter((s) => s.startsWith("plugin:")));
+    // Same plugin + voice before an update (the source carries the version).
+    const known = new Set([...have].map((s) => s.slice(0, s.lastIndexOf("@"))));
+    let added: string | null = null;
     for (const s of have) if (!want.has(s)) removePacks(s);
     for (const [source, { m, v }] of want) {
       if (have.has(source)) continue;
       try {
         const index = readIndex(await voiceFile(m, v, "voice.json"), v.lang);
-        if (index) addPack({ index, source, read: (f) => voiceFile(m, v, f) });
+        if (index) {
+          addPack({ index, source, read: (f) => voiceFile(m, v, f) });
+          if (!known.has(source.slice(0, source.lastIndexOf("@")))) added = v.lang;
+        }
       } catch {
         // Plugin stopped meanwhile, or its files are broken: no voice from it.
       }
     }
+    // A voice the pilot adds (installs a pack, or downloads a language) becomes
+    // the one alerts are spoken in. Not at start-up, nor on an update.
+    if (synced && added) useAlerts.getState().set({ natural: true, voiceLang: added });
+    synced = true;
   });
   return busy;
 }
@@ -78,14 +90,12 @@ export function startPluginVoices() {
 }
 
 /**
- * Download voice `v` of plugin `m`; the first language added becomes the one
+ * Download voice `v` of plugin `m`; a language added becomes the one
  * alerts are spoken in.
  */
 export async function downloadVoice(m: Manifest, v: VoiceDef): Promise<void> {
-  const first = !loadedPacks().some((p) => p.source.startsWith("plugin:"));
   await invoke("plugin_voice_download", { id: m.id, voice: v.id });
   await syncPluginVoices();
-  if (first) useAlerts.getState().set({ natural: true, voiceLang: v.lang });
 }
 
 /** Remove a downloaded voice; alerts then use another voice that is here. */

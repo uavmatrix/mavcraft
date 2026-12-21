@@ -396,7 +396,7 @@ download (`archive`: a zip of `voice.json`, `clips/` and `sample.mp3`, at
 most 32 MB, pinned by SHA-256 and size). A download is fetched only when the
 pilot presses **Download** next to it on the plugin page, so one plugin can
 offer many languages. Every voice on this computer is listed in Messages and
-alerts › Voice (the first one added is used). While the plugin runs and an
+alerts › Voice, and the one installed or downloaded last is used. While the plugin runs and an
 Ava-style voice is picked there, MavCraft says a line with it when it has
 a clip for the whole line, or for every piece of the alert (its words,
 numbers 0-99, 100-900 and 1000-9000, unit words, and "point" for decimals);
