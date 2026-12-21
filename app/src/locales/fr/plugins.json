@@ -1,9 +1,6 @@
 {
   "title": "Extensions",
   "search": "Rechercher des extensions",
-  "byUavmatrix": "Par UAVmatrix",
-  "community": "Communauté",
-  "categories": "Catégories",
   "cat": {
     "maps": "Cartes",
     "planning": "Planification",
@@ -15,13 +12,6 @@
     "themes": "Thèmes",
     "ai": "IA",
     "other": "Autres"
-  },
-  "chip": {
-    "all": "Tous",
-    "packs": "Packs",
-    "reviewed": "Vérifiées",
-    "updates": "Mises à jour",
-    "fits": "Compatible avec ce drone"
   },
   "official": "officiel",
   "reviewed": "vérifié",
@@ -171,7 +161,6 @@
   "listFetched": "Liste du {{time}}",
   "listError": "Liste d'extensions non chargée : {{error}}",
   "refresh": "Vérifier à nouveau le registre",
-  "noCommunity": "Aucune extension de la communauté pour l'instant. Chacun peut en ajouter une par une demande de fusion dans le registre des extensions.",
   "nothingFound": "Aucune extension ne correspond.",
   "pickOne": "Choisissez une extension pour voir ce qu'elle fait.",
   "devHint": "Vous créez une extension ? Chargez-la depuis son dossier pour l'essayer avec un simulateur.",
@@ -200,8 +189,6 @@
     "unverified": "Extension non vérifiée : uniquement avec les simulateurs, la démo ou un rejeu.",
     "blocked": "Cette extension a été bloquée par le registre."
   },
-  "installedN": "Installées · {{n}}",
-  "updatesN": "Mises à jour · {{n}}",
   "addsList": {
     "title": "Ce qu'il ajoute",
     "place": {
@@ -288,10 +275,8 @@
     "busy": "Terminez d'abord la calibration.",
     "stagedHint": "Proposé par {{plugin}} ; envoyé seulement quand vous appuyez sur Écrire"
   },
-  "installedBadge": "Installé",
   "suggest": "Proposer un plugin",
   "howToBuild": "Comment en créer un",
-  "resizeDetail": "Faites glisser pour redimensionner. Double-clic pour réinitialiser.",
   "replace": {
     "shownBy": "Affiché par {{name}}",
     "useBuiltIn": "Utiliser la vue intégrée",
@@ -394,5 +379,14 @@
     "secretSave": "Enregistrer",
     "secretPlaceholder": "Collez la clé"
   },
-  "mcpMoved": "Agent MCP est désormais une extension : installez-la depuis Extensions › Par UAVmatrix. Vos limites sont conservées ; autorisez chaque drone sur sa page, sous Accès au vol."
+  "mcpMoved": "Agent MCP est désormais une extension : installez-la depuis Extensions › Par UAVmatrix. Vos limites sont conservées ; autorisez chaque drone sur sa page, sous Accès au vol.",
+  "groupInstalled": "Installés",
+  "groupAvailable": "Disponibles",
+  "groupVoices": "Voix",
+  "updatesCount_one": "{{count}} mise à jour",
+  "updatesCount_many": "{{count}} mises à jour",
+  "updatesCount_other": "{{count}} mises à jour",
+  "clearSearch": "Effacer la recherche",
+  "resizeList": "Redimensionner la liste",
+  "emptyList": "Aucun plugin dans la liste pour l’instant."
 }

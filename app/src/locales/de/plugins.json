@@ -1,9 +1,6 @@
 {
   "title": "Erweiterungen",
   "search": "Erweiterungen suchen",
-  "byUavmatrix": "Von UAVmatrix",
-  "community": "Community",
-  "categories": "Kategorien",
   "cat": {
     "maps": "Karten",
     "planning": "Planung",
@@ -15,13 +12,6 @@
     "themes": "Designs",
     "ai": "KI",
     "other": "Sonstiges"
-  },
-  "chip": {
-    "all": "Alle",
-    "packs": "Pakete",
-    "reviewed": "Geprüft",
-    "updates": "Updates",
-    "fits": "Passt zu dieser Drohne"
   },
   "official": "offiziell",
   "reviewed": "geprüft",
@@ -171,7 +161,6 @@
   "listFetched": "Liste von {{time}}",
   "listError": "Erweiterungsliste nicht geladen: {{error}}",
   "refresh": "Register erneut prüfen",
-  "noCommunity": "Noch keine Community-Erweiterungen. Jeder kann eine per Pull Request an das Erweiterungsregister hinzufügen.",
   "nothingFound": "Keine Erweiterung passt.",
   "pickOne": "Wähle eine Erweiterung, um zu sehen, was sie tut.",
   "devHint": "Entwickelst du eine Erweiterung? Lade sie aus ihrem Ordner, um sie mit einem Simulator zu testen.",
@@ -200,8 +189,6 @@
     "unverified": "Ungeprüfte Erweiterung: nur mit Simulatoren, der Demo oder einer Wiedergabe.",
     "blocked": "Diese Erweiterung wurde vom Register gesperrt."
   },
-  "installedN": "Installiert · {{n}}",
-  "updatesN": "Updates · {{n}}",
   "addsList": {
     "title": "Was es hinzufügt",
     "place": {
@@ -285,10 +272,8 @@
     "busy": "Beenden Sie zuerst die Kalibrierung.",
     "stagedHint": "Vorgeschlagen von {{plugin}}; wird erst gesendet, wenn Sie auf Schreiben drücken"
   },
-  "installedBadge": "Installiert",
   "suggest": "Plugin vorschlagen",
   "howToBuild": "So baust du eins",
-  "resizeDetail": "Ziehen ändert die Breite. Doppelklick setzt sie zurück.",
   "replace": {
     "shownBy": "Angezeigt von {{name}}",
     "useBuiltIn": "Eingebaute Ansicht nutzen",
@@ -391,5 +376,13 @@
     "secretSave": "Speichern",
     "secretPlaceholder": "Schlüssel einfügen"
   },
-  "mcpMoved": "Der Agent MCP ist jetzt eine Erweiterung: Installiere ihn unter Erweiterungen › Von UAVmatrix. Deine Grenzen bleiben erhalten; erlaube jede Drohne auf seiner Seite unter Flugzugriff."
+  "mcpMoved": "Der Agent MCP ist jetzt eine Erweiterung: Installiere ihn unter Erweiterungen › Von UAVmatrix. Deine Grenzen bleiben erhalten; erlaube jede Drohne auf seiner Seite unter Flugzugriff.",
+  "groupInstalled": "Installiert",
+  "groupAvailable": "Verfügbar",
+  "groupVoices": "Stimmen",
+  "updatesCount_one": "{{count}} Update",
+  "updatesCount_other": "{{count}} Updates",
+  "clearSearch": "Suche löschen",
+  "resizeList": "Listenbreite ändern",
+  "emptyList": "Noch keine Erweiterungen in der Liste."
 }

@@ -1,9 +1,6 @@
 {
   "title": "Plugin",
   "search": "Tìm plugin",
-  "byUavmatrix": "Bởi UAVmatrix",
-  "community": "Cộng đồng",
-  "categories": "Danh mục",
   "cat": {
     "maps": "Bản đồ",
     "planning": "Lập kế hoạch",
@@ -15,13 +12,6 @@
     "themes": "Giao diện",
     "ai": "AI",
     "other": "Khác"
-  },
-  "chip": {
-    "all": "Tất cả",
-    "packs": "Gói",
-    "reviewed": "Đã duyệt",
-    "updates": "Cập nhật",
-    "fits": "Hoạt động với drone này"
   },
   "official": "chính thức",
   "reviewed": "đã duyệt",
@@ -171,7 +161,6 @@
   "listFetched": "Danh sách lúc {{time}}",
   "listError": "Chưa tải được danh sách plugin: {{error}}",
   "refresh": "Kiểm tra lại kho plugin",
-  "noCommunity": "Chưa có plugin cộng đồng nào. Ai cũng có thể thêm một plugin bằng pull request vào kho plugin.",
   "nothingFound": "Không có plugin phù hợp.",
   "pickOne": "Chọn một plugin để xem nó làm gì.",
   "devHint": "Đang tự viết plugin? Tải nó từ thư mục để thử với mô phỏng.",
@@ -200,8 +189,6 @@
     "unverified": "Plugin chưa xác minh: chỉ chạy với mô phỏng, bản demo hoặc phát lại.",
     "blocked": "Kho plugin đã chặn plugin này."
   },
-  "installedN": "Đã cài · {{n}}",
-  "updatesN": "Cập nhật · {{n}}",
   "addsList": {
     "title": "Những gì nó thêm vào",
     "place": {
@@ -282,10 +269,8 @@
     "busy": "Hãy hoàn tất hiệu chuẩn trước.",
     "stagedHint": "{{plugin}} đề xuất; chỉ gửi khi bạn nhấn Ghi"
   },
-  "installedBadge": "Đã cài",
   "suggest": "Đề xuất plugin",
   "howToBuild": "Cách tạo plugin",
-  "resizeDetail": "Kéo để đổi kích thước. Nhấp đúp để đặt lại.",
   "replace": {
     "shownBy": "Do {{name}} hiển thị",
     "useBuiltIn": "Dùng màn hình có sẵn",
@@ -388,5 +373,12 @@
     "secretSave": "Lưu",
     "secretPlaceholder": "Dán khóa"
   },
-  "mcpMoved": "Agent MCP giờ là một plugin: cài đặt từ Plugin › Bởi UAVmatrix. Giới hạn của bạn được giữ nguyên; cho phép từng drone trên trang của nó, mục Quyền bay."
+  "mcpMoved": "Agent MCP giờ là một plugin: cài đặt từ Plugin › Bởi UAVmatrix. Giới hạn của bạn được giữ nguyên; cho phép từng drone trên trang của nó, mục Quyền bay.",
+  "groupInstalled": "Đã cài",
+  "groupAvailable": "Có sẵn",
+  "groupVoices": "Giọng nói",
+  "updatesCount_other": "{{count}} bản cập nhật",
+  "clearSearch": "Xóa tìm kiếm",
+  "resizeList": "Đổi độ rộng danh sách",
+  "emptyList": "Chưa có plugin nào trong danh sách."
 }

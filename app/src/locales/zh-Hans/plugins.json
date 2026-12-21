@@ -1,9 +1,6 @@
 {
   "title": "插件",
   "search": "搜索插件",
-  "byUavmatrix": "由 UAVmatrix 提供",
-  "community": "社区",
-  "categories": "分类",
   "cat": {
     "maps": "地图",
     "planning": "规划",
@@ -15,13 +12,6 @@
     "themes": "主题",
     "ai": "AI",
     "other": "其他"
-  },
-  "chip": {
-    "all": "全部",
-    "packs": "数据包",
-    "reviewed": "已审核",
-    "updates": "更新",
-    "fits": "适用于此无人机"
   },
   "official": "官方",
   "reviewed": "已审核",
@@ -171,7 +161,6 @@
   "listFetched": "列表更新于 {{time}}",
   "listError": "未能加载插件列表：{{error}}",
   "refresh": "重新检查注册表",
-  "noCommunity": "暂无社区插件。任何人都可以通过向插件注册表提交拉取请求来添加。",
   "nothingFound": "没有匹配的插件。",
   "pickOne": "选择一个插件，查看它的功能。",
   "devHint": "正在开发插件？从其文件夹加载，即可用模拟器进行测试。",
@@ -200,8 +189,6 @@
     "unverified": "未验证插件：仅可配合模拟器、演示或回放使用。",
     "blocked": "此插件已被注册表屏蔽。"
   },
-  "installedN": "已安装 · {{n}}",
-  "updatesN": "更新 · {{n}}",
   "addsList": {
     "title": "添加的内容",
     "place": {
@@ -282,10 +269,8 @@
     "busy": "请先完成校准。",
     "stagedHint": "由 {{plugin}} 提议；只有点击写入后才会发送"
   },
-  "installedBadge": "已安装",
   "suggest": "建议插件",
   "howToBuild": "如何开发插件",
-  "resizeDetail": "拖动以调整宽度，双击恢复默认。",
   "replace": {
     "shownBy": "由 {{name}} 显示",
     "useBuiltIn": "使用内置视图",
@@ -388,5 +373,12 @@
     "secretSave": "保存",
     "secretPlaceholder": "粘贴密钥"
   },
-  "mcpMoved": "Agent MCP 现在是一个插件：请从“插件 › 由 UAVmatrix 提供”安装。你的限制会保留；请在其页面的“飞行权限”中逐架允许无人机。"
+  "mcpMoved": "Agent MCP 现在是一个插件：请从“插件 › 由 UAVmatrix 提供”安装。你的限制会保留；请在其页面的“飞行权限”中逐架允许无人机。",
+  "groupInstalled": "已安装",
+  "groupAvailable": "可安装",
+  "groupVoices": "语音",
+  "updatesCount_other": "{{count}} 个更新",
+  "clearSearch": "清除搜索",
+  "resizeList": "调整列表宽度",
+  "emptyList": "列表中还没有插件。"
 }

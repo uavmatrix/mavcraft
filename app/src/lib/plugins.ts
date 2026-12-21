@@ -970,3 +970,25 @@ usePlugins.subscribe((s) => {
   retiredShown = true;
   useApp.getState().toast("info", i18n.t("plugins.mcpMoved"));
 });
+
+/** A pack that only carries recorded voices (one per language). */
+export function isVoicePack(m: Manifest): boolean {
+  return m.kind === "pack" && (m.voices?.length ?? 0) > 0 && !m.themes?.length && !m.hud_layouts?.length && !m.map_layers?.length && !m.checklists?.length && !m.scripts?.length;
+}
+
+/** What the search box matches: names, author, description, category and, for voices, the language in the app's language and in English. */
+export function pluginSearchText(l: Listing, t: (k: string) => string, uiLang: string): string {
+  const m = l.manifest;
+  const parts = [pluginName(m), m.name, m.author, pluginDescription(m), m.description, t(`plugins.cat.${m.category}`)];
+  for (const v of m.voices ?? []) {
+    parts.push(v.name, v.lang);
+    for (const at of [uiLang, "en"]) {
+      try {
+        parts.push(new Intl.DisplayNames([at], { type: "language" }).of(v.lang) ?? "");
+      } catch {
+        /* unknown code or no Intl.DisplayNames: the code itself still matches */
+      }
+    }
+  }
+  return parts.join("\n").toLowerCase();
+}
