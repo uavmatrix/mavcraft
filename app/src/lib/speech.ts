@@ -6,6 +6,8 @@ import i18n from "../i18n";
 import type { TFunction } from "i18next";
 import { useAlerts } from "./alerts";
 import { loadBuiltin, packFor, planAlert, planText, type VoicePack } from "./voice/clips";
+import { loadMessages, planMessage } from "./voice/messages";
+import { prepare, sendable, withOnline } from "./voice/online";
 import { clipsGen, playLine, stopClips } from "./voice/player";
 
 const synth: SpeechSynthesis | null = typeof speechSynthesis !== "undefined" ? speechSynthesis : null;
@@ -42,16 +44,22 @@ export function say(text: string, urgent = false) {
   } else if (queued >= 3) {
     return; // don't build up a backlog of stale announcements
   }
+  speak(text, () => {});
+}
+
+function speak(text: string, after: () => void) {
+  const p = useAlerts.getState();
   const u = new SpeechSynthesisUtterance(text);
   u.volume = p.volume;
   u.rate = p.rate;
-  const v = p.voice && synth.getVoices().find((x) => x.name === p.voice);
+  const v = p.voice && synth!.getVoices().find((x) => x.name === p.voice);
   if (v) u.voice = v;
   queued++;
   u.onend = u.onerror = () => {
     queued = Math.max(0, queued - 1);
+    after();
   };
-  synth.speak(u);
+  synth!.speak(u);
 }
 
 export function stopSpeaking() {
@@ -64,6 +72,7 @@ export function stopSpeaking() {
 function naturalPack(lang: string): VoicePack | null {
   if (!useAlerts.getState().natural) return null;
   void loadBuiltin();
+  void loadMessages();
   return packFor(lang) ?? null;
 }
 
@@ -112,19 +121,69 @@ export function sayAlert(key: string, vars: (t: TFunction) => Record<string, str
 }
 
 /**
- * Say a whole line as written (an autopilot message): the natural voice
- * when its pack for the spoken language, or else the English one (autopilot
- * messages are English), has this exact line.
+ * Say a message: an autopilot's (STATUSTEXT) or a pilot's own warning. The
+ * natural voice says it when its pack for the spoken language, or else the
+ * English one (autopilot messages are English), can say all of it: a recorded
+ * line, a known ArduPilot/PX4 message built from its pieces, or a clip
+ * fetched before (lib/voice/online). Else the system voice says it, and its
+ * clip is fetched for next time (`fixed` text, a pilot's own warning, even
+ * with numbers in it). `from` is the drone's name when it isn't the drone in
+ * view: said first, the same way.
+ *
+ * Nothing waits for the network: at most a clip kept on this computer is read.
  */
-export function sayLine(text: string, urgent = false) {
+export function sayLine(text: string, urgent = false, from?: string, fixed = false) {
   const p = useAlerts.getState();
   if (!p.speech || !text) return;
-  for (const lang of [speakLang(), "en"]) {
-    const pack = naturalPack(lang);
-    const files = pack && planText(pack.index, text);
-    if (pack && files) return play(pack, files, text, urgent);
+  if (!p.natural) return say(from ? `${from}: ${text}` : text, urgent);
+  // One after another, so a line that needs a disk read keeps its place.
+  lines = lines.then(() => sayNatural(text, urgent, from, fixed)).catch(() => {});
+}
+
+let lines: Promise<void> = Promise.resolve();
+
+function planBody(lang: string, text: string): { pack: VoicePack; files: string[] } | null {
+  for (const l of [lang, "en"]) {
+    const base = naturalPack(l);
+    const pack = base && withOnline(base, l);
+    const files = pack && planMessage(pack.index, l, text);
+    if (pack && files) return { pack, files };
   }
-  say(text, urgent);
+  return null;
+}
+
+/**
+ * Whether a line Ava can't say yet is worth recording: a pilot's own warning
+ * (`fixed`) is; an autopilot or script message only without numbers in it
+ * (numbers change, so each one would be new text every time).
+ */
+const worthFetching = (text: string, fixed: boolean) => sendable(text) && (fixed || !/\d/.test(text));
+
+async function sayNatural(text: string, urgent: boolean, from: string | undefined, fixed: boolean) {
+  const lang = speakLang();
+  // The message formats ship with the app; a kept name clip is a disk read.
+  await Promise.all([loadMessages().catch(() => {}), from ? prepare(lang, from) : null]);
+  let body = planBody(lang, text);
+  if (!body && worthFetching(text, fixed)) {
+    // Kept from an earlier time: ready now. Else fetched for next time.
+    if (await prepare(fixed ? lang : "en", text)) body = planBody(lang, text);
+  }
+  if (!body) {
+    say(from ? `${from}: ${text}` : text, urgent);
+    return;
+  }
+  if (!from) return play(body.pack, body.files, text, urgent);
+  const name = planText(body.pack.index, from);
+  if (name) return play(body.pack, [...name, ...body.files], `${from}: ${text}`, urgent);
+  // Name not recorded yet (fetching now): the system voice says it, then Ava the rest.
+  if (!synth) return play(body.pack, body.files, text, urgent);
+  if (urgent) {
+    stopClips();
+    synth.cancel();
+    queued = 0;
+  } else if (queued >= 3) return;
+  const { pack, files } = body;
+  speak(from, () => play(pack, files, text, urgent));
 }
 
 let audio: AudioContext | null = null;

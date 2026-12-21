@@ -7,6 +7,8 @@
   "voiceAva": "Ava（录制）",
   "fallbackVoice": "Ava 未录制的语句",
   "fallbackVoiceHelp": "你自己的警告规则，以及她没有录音的无人机消息。Ava 播报内置警报。",
+  "onlineVoice": "录制新的名称和文字",
+  "onlineVoiceHelp": "当无人机名称、你自己的警告或新消息第一次出现时，其文字会发送一次到 UAVmatrix，用 Ava 的声音录制并保存在这台电脑上。在此之前由系统语音朗读。文字不会被保存。关闭：由系统语音朗读。",
   "getInPlugins": "在插件中获取 Ava",
   "testBoth": "测试：先 Ava，再 {{voice}}",
   "testFallbackLine": "Ava 未录制的语句听起来是这样的。",
