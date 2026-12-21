@@ -18,9 +18,9 @@ export interface VehicleMeta {
 }
 export type MetaMap = Record<string, VehicleMeta>;
 
-/** The link part of the key: a serial port without its baud rate, any other link as it is. */
+/** The link part of the key: a serial port (MAVLink or MSP) without its baud rate, any other link as it is. */
 export function linkKey(link: string): string {
-  if (link.startsWith("serial:")) return link.replace(/:\d+$/, "");
+  if (link.startsWith("serial:") || link.startsWith("msp:serial:")) return link.replace(/:\d+$/, "");
   return link;
 }
 
@@ -40,7 +40,8 @@ export function metaLink(key: string): string | null {
   return at < 0 ? null : key.slice(at + 1);
 }
 
-function ownKeys(meta: MetaMap, sysid: number): string[] {
+/** The "<sysid>@<link>" keys kept for this id. */
+export function ownKeys(meta: MetaMap, sysid: number): string[] {
   const p = `${sysid}@`;
   return Object.keys(meta).filter((k) => k.startsWith(p));
 }

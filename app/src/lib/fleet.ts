@@ -23,7 +23,7 @@ import { resetGeoForVehicle } from "./geofence";
 import { noteOpenLinks, useSavedFleets } from "./savedFleets";
 import { setFleetDirectory, setVehicleShower, type Directory, type DirectoryLink } from "./fleetDirectory";
 import { linkName, linkNamed } from "./linkNames";
-import { adoptLegacyMeta, lookupMeta, metaKey, metaSysid, type MetaMap, type VehicleMeta } from "./vehicleMetaKey";
+import { adoptLegacyMeta, lookupMeta, metaKey, metaSysid, ownKeys, type MetaMap, type VehicleMeta } from "./vehicleMetaKey";
 import { isSimLink, simNumber } from "./simLinks";
 import { planAction, type ActionKind, type Plan, type PlanOptions } from "./fleetPlan";
 import { armFirstFor, openArmFirst } from "./armFirst";
@@ -234,7 +234,9 @@ export function setVehicleMeta(sysid: number, p: { name?: string; color?: string
   const cur = vehicleMetaOf(sysid, all, link) ?? {};
   const next = { ...all };
   if (link === undefined) {
-    next[sysid] = { ...cur, ...p };
+    // Not connected now: the id's one link entry if it has one, so the change stays when it is back.
+    const keyed = ownKeys(all, sysid);
+    next[keyed.length === 1 && !all[sysid] ? keyed[0] : sysid] = { ...cur, ...p };
   } else {
     next[metaKey(sysid, link)] = { ...cur, ...p };
     // An entry by id alone this one took over: it would apply to other drones with this id.
@@ -410,15 +412,17 @@ export function directory(): Directory {
     for (const [u, n] of Object.entries(f.names ?? {})) if (n) fleetNames[u] ??= n;
   }
   const remembered = [...new Set([...s.uavcastDrones.map((d) => `uavlink:${d.id}`), ...Object.keys(s.linkNames ?? {}), ...fleets.flatMap((f) => f.links).filter((u) => u.startsWith("uavlink:") || fleetNames[u])])].filter((u) => !urls.has(u));
-  // Names from Name and colour by id: a connected drone's own, else any kept for the id.
+  // Names from Name and colour by id: a connected drone's own, else any kept for an id not connected.
   const names: Record<number, string> = {};
   for (const v of vehicles) {
     const n = vehicleMetaOf(v.sysid, s.vehicleMeta, v.link)?.name;
     if (n) names[v.sysid] = n;
   }
+  // Ids not connected now only: another link's name is no connected drone's alias.
+  const connected = new Set(vehicles.map((v) => v.sysid));
   for (const [k, m] of Object.entries(s.vehicleMeta)) {
     const id = metaSysid(k);
-    if (m?.name && Number.isInteger(id)) names[id] ??= m.name;
+    if (m?.name && Number.isInteger(id) && !connected.has(id)) names[id] ??= m.name;
   }
   return {
     vehicles: vehicles.map((v) => {

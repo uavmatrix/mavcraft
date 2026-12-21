@@ -13,6 +13,7 @@ describe("vehicle meta keys", () => {
     expect(linkKey(USB)).toBe("serial:COM5");
     expect(metaKey(1, USB)).toBe("1@serial:COM5");
     expect(metaKey(1, "serial:COM5:57600")).toBe(metaKey(1, USB));
+    expect(linkKey("msp:serial:COM7:115200")).toBe("msp:serial:COM7");
     expect(metaSysid("1@udp://0.0.0.0:14550")).toBe(1);
     expect(metaSysid("12")).toBe(12);
     expect(metaSysid("x")).toBeNaN();
@@ -65,6 +66,16 @@ describe("names follow the drone, not its id", () => {
     useFleet.setState({ vehicles: [veh(1, DF3)] });
     expect(vehicleName(1)).toBe("DF3 quad");
     expect(vehicleColor(1)).toBe("#123456");
+  });
+
+  it("a rename while the drone is away stays with its link", () => {
+    useFleet.setState({ vehicles: [veh(3, USB)] });
+    setVehicleMeta(3, { name: "Before" });
+    useFleet.setState({ vehicles: [] });
+    setVehicleMeta(3, { name: "After" });
+    expect(useApp.getState().settings.vehicleMeta).toEqual({ [metaKey(3, USB)]: { name: "After" } });
+    useFleet.setState({ vehicles: [veh(3, USB)] });
+    expect(vehicleName(3)).toBe("After");
   });
 
   it("an old name by id moves to the drone it was given when renamed", () => {
