@@ -1,5 +1,5 @@
 // Controls bound to a single vehicle parameter. Shown only when the vehicle has it.
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext } from "react";
 import { useTranslation } from "react-i18next";
 import { core } from "../lib/core";
 import { run } from "../lib/actions";
@@ -7,6 +7,7 @@ import { useApp } from "../lib/store";
 import { paramValue } from "../lib/paramNames";
 import { enumOption } from "../lib/paramDocs";
 import { parseNumberText, stepNumber } from "../lib/numberText";
+import { useFieldText } from "../lib/useFieldText";
 
 /**
  * A parameter's value in the unit of `name`, under either ArduPilot release's
@@ -17,9 +18,9 @@ export function useParam(name: string): number | undefined {
   return useApp((s) => paramValue(s.params, name, s.t?.firmware));
 }
 
-/** False when it didn't get there (the reason was shown). */
-async function write(name: string, value: number): Promise<boolean> {
-  return (await run(core.setParam(name, value), "params.saved", { name, value })) !== undefined;
+/** The value the vehicle stored, or undefined when it didn't get there (the reason was shown). */
+async function write(name: string, value: number): Promise<number | undefined> {
+  return run(core.setParam(name, value), "params.saved", { name, value });
 }
 
 interface RowProps {
@@ -114,9 +115,9 @@ export function ParamNumber({
 }) {
   const { t } = useTranslation();
   const value = useParam(name);
-  const shown = value === undefined ? "" : String(+(value * scale).toFixed(4));
-  const [text, setText] = useState(shown);
-  useEffect(() => setText(shown), [shown]);
+  const format = useCallback((v: number) => String(+(v * scale).toFixed(4)), [scale]);
+  const shown = value === undefined ? "" : format(value);
+  const { text, setText, settle } = useFieldText(name, shown, format);
   if (value === undefined) return null;
   const commit = () => {
     const v = parseNumberText(text);
@@ -126,18 +127,13 @@ export function ParamNumber({
       return setText(shown);
     }
     const raw = v / scale;
-    if (Math.abs(raw - value) > 1e-9) send(raw, text);
+    if (Math.abs(raw - value) > 1e-9) settle(text, write(name, raw));
   };
-  // Refused or not sent: show what the vehicle has again, not what was asked for.
-  const send = (raw: number, asked: string) =>
-    void write(name, raw).then((ok) => {
-      if (!ok) setText((now) => (now === asked ? shown : now));
-    });
   const bump = (d: number) => {
     const v = stepNumber(parseNumberText(text) ?? Number(shown), d, min, max);
     if (v === null) return;
     setText(String(v));
-    send(v / scale, String(v));
+    settle(String(v), write(name, v / scale));
   };
   return (
     <Row label={label} help={help} name={name}>

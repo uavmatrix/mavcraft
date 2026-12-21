@@ -1,11 +1,12 @@
 // Traditional helicopter setup (ArduCopter heli firmware): swashplate and
 // collective, rotor speed controller, and tail. Shown only on heli frames.
 // The rules (mixers, outputs, checks) live in lib/heli.ts.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { core } from "../../../lib/core";
 import { run } from "../../../lib/actions";
 import { parseNumberText } from "../../../lib/numberText";
+import { useFieldText } from "../../../lib/useFieldText";
 import {
   bladePitch,
   collectivePwm,
@@ -420,12 +421,13 @@ function ThrottleCurve() {
   );
 }
 
+const curveText = (v: number) => String(+v.toFixed(1));
+
 function CurvePoint({ name, label }: { name: string; label: string }) {
   const { t } = useTranslation();
   const value = useParam(name);
-  const shown = value === undefined ? "" : String(+value.toFixed(1));
-  const [text, setText] = useState(shown);
-  useEffect(() => setText(shown), [shown]);
+  const shown = value === undefined ? "" : curveText(value);
+  const { text, setText, settle } = useFieldText(name, shown, curveText);
   const commit = () => {
     if (text === shown) return;
     const v = parseNumberText(text);
@@ -434,9 +436,7 @@ function CurvePoint({ name, label }: { name: string; label: string }) {
       useApp.getState().toast("warn", t("params.outOfRange", { min: 0, max: 100 }));
       return setText(shown);
     }
-    void run(core.setParam(name, v), "params.saved", { name, value: v }).then((r) => {
-      if (r === undefined) setText((now) => (now === text ? shown : now));
-    });
+    settle(text, run(core.setParam(name, v), "params.saved", { name, value: v }));
   };
   return (
     <label className="flex flex-col items-center gap-0.5" title={name}>
