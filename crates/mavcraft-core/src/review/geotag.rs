@@ -30,10 +30,16 @@ pub struct Photo {
 }
 
 /// Every JPEG in `dir` (not subfolders), in the order they were taken.
+/// Hidden files are left out: a Mac writes a `._IMG_1.JPG` beside each photo on
+/// a memory card, which is no picture.
 pub fn scan(dir: &Path) -> std::io::Result<Vec<Photo>> {
     let mut out = Vec::new();
     for e in std::fs::read_dir(dir)? {
-        let p = e?.path();
+        let e = e?;
+        if e.file_name().to_string_lossy().starts_with('.') {
+            continue;
+        }
+        let p = e.path();
         let ext = p
             .extension()
             .map(|x| x.to_string_lossy().to_ascii_lowercase());
