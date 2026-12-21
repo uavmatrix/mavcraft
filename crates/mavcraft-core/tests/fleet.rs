@@ -1759,6 +1759,41 @@ fn a_link_closed_for_a_moment_comes_back_pinned_and_marked() {
     });
 }
 
+/// While a demo or simulator link closes, its vehicles are never listed as
+/// real ones: the app gives real drones their names and trust by that.
+#[test]
+fn a_closing_simulator_link_never_looks_real() {
+    let (gcs, _events) = gcs();
+    let (pinned, marked) = (udp(15196).to_url(), udp(15197).to_url());
+    gcs.mark_sim_link(&marked);
+    gcs.connect(&udp(15197)).unwrap();
+    let _a = sim(15197, 1, 0);
+    let add_pinned = || {
+        gcs.pin_link(&pinned, Some(2));
+        gcs.add_link(&udp(15196)).unwrap();
+        wait_until("both", Duration::from_secs(5), || gcs.fleet().len() == 2);
+    };
+    let _b = sim(15196, 2, 1);
+    add_pinned();
+    let closing = std::sync::atomic::AtomicBool::new(true);
+    std::thread::scope(|s| {
+        s.spawn(|| {
+            while closing.load(std::sync::atomic::Ordering::SeqCst) {
+                for v in gcs.fleet() {
+                    assert!(v.on_sim_link, "vehicle {} looks real", v.sysid);
+                }
+                sleep(Duration::from_millis(1));
+            }
+        });
+        gcs.remove_link(&pinned).unwrap();
+        add_pinned();
+        gcs.disconnect();
+        closing.store(false, std::sync::atomic::Ordering::SeqCst);
+    });
+    assert_eq!(gcs.link_pin(&pinned), None);
+    assert!(!gcs.is_sim_link(&marked));
+}
+
 #[test]
 fn the_only_link_closed_for_a_moment_comes_back_pinned() {
     let (gcs, _events) = gcs();

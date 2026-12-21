@@ -40,7 +40,7 @@ describe("simName", () => {
   });
 
   it("keeps a name the user gave the simulator", () => {
-    useApp.getState().setSettings({ vehicleMeta: { 3: { name: "Test bird" } } });
+    useApp.getState().setSettings({ vehicleMeta: { "3@tcpout:127.0.0.1:5770": { name: "Test bird" } } });
     expect(simName({ instance: 1, sysid: 3 })).toBe("Test bird");
     useFleet.setState({ vehicles: [sim(3, 5770)] });
     expect(simName({ instance: 1, sysid: 3 })).toBe("Test bird");
