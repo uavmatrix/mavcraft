@@ -20,6 +20,14 @@ describe("minimized views in the navigation", () => {
     expect(chips(html)).toEqual(["HUD"]);
   });
 
+  it("still says HUD when the minimized HUD has video under it", () => {
+    const init = useApp.getInitialState();
+    Object.assign(init, { view: "fly", settings: { ...init.settings, minimized: ["mainPanel"], videoAutoStart: true, videoUrl: "udp://0.0.0.0:5600" } });
+    const html = renderToStaticMarkup(<Rail />);
+    expect(chips(html)[0]).toMatch(/^HUD/);
+    expect(html).not.toContain(">Cam 1<");
+  });
+
   it("shows nothing when nothing is minimized, or away from the Fly view", () => {
     setApp("fly", []);
     expect(renderToStaticMarkup(<Rail />)).not.toContain("data-minimized-chips");

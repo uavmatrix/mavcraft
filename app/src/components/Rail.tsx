@@ -391,7 +391,7 @@ function MinimizedChips() {
   const teleOut = usePageWindows((p) => telemetryPoppedOut(p.open));
   if (!onFly || !minimized.length) return null;
   // Cameras are numbered as they are on screen: the main stream is 1, then the tiles.
-  // The chip says "Cam 1"; the tooltip names the vehicle and camera ("DF3 · Camera 1").
+  // A camera chip says "Cam 2"; the tooltip names the vehicle and camera ("DF3 · Camera 1").
   const cam = (id: string, url: string, n: number): Chip => ({
     id,
     label: t("video.chipCamera", { n }),
@@ -402,7 +402,10 @@ function MinimizedChips() {
   });
   const hud: Chip = { id: "hudPanel", label: t("video.chipHud"), short: t("video.chipHud"), Icon: Gauge };
   const chips: Chip[] = [];
-  if (minimized.includes("mainPanel")) chips.push(videoOn ? cam("mainPanel", mainUrl, 1) : { ...hud, id: "mainPanel" });
+  // The main panel is the HUD, with or without video under it, so it always says HUD.
+  // The tooltip still names the camera underneath and its REC state.
+  if (minimized.includes("mainPanel"))
+    chips.push(videoOn ? { ...cam("mainPanel", mainUrl, 1), label: hud.label, short: hud.short, Icon: Gauge } : { ...hud, id: "mainPanel" });
   if (minimized.includes("hudPanel")) chips.push(hud);
   if (minimized.includes("telemetry") && !teleOut) chips.push({ id: "telemetry", label: t("tele.chip"), short: t("tele.chipShort"), Icon: Activity });
   // Only while the fleet is worth showing (two vehicles...), as its card is.
