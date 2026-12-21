@@ -261,22 +261,22 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         // Not here and not allowed to fetch: nothing, and no request.
         assert_eq!(
-            online_clip(&dir, "http://127.0.0.1:9/x", "en", "David PI5", false).unwrap(),
+            online_clip(&dir, "http://127.0.0.1:9/x", "en", "Field PI5", false).unwrap(),
             None
         );
         let (url, req) = serve(200, clip.clone(), std::time::Duration::ZERO);
-        let got = online_clip(&dir, &url, "en", " David   PI5 ", true)
+        let got = online_clip(&dir, &url, "en", " Field   PI5 ", true)
             .unwrap()
             .unwrap();
         assert_eq!(got, clip);
         let sent = req.recv().unwrap();
         assert!(
-            sent.contains(r#""text":"David PI5""#) && sent.contains(r#""lang":"en""#),
+            sent.contains(r#""text":"Field PI5""#) && sent.contains(r#""lang":"en""#),
             "{sent}"
         );
         // Kept: served offline, case-insensitive, without a server.
         assert_eq!(
-            online_clip(&dir, "http://127.0.0.1:9/x", "en", "david pi5", false).unwrap(),
+            online_clip(&dir, "http://127.0.0.1:9/x", "en", "field pi5", false).unwrap(),
             Some(clip)
         );
         let _ = std::fs::remove_dir_all(&dir);

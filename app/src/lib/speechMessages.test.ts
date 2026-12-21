@@ -91,35 +91,35 @@ beforeEach(() => {
 const said = () => synth.queue.map((u) => u.text);
 
 describe("drone messages in Ava's voice", () => {
-  it("says 'David PI5, PreArm: Waiting for RC': name by the system voice the first time, the rest by Ava", async () => {
-    sayLine("PreArm: Waiting for RC", true, "David PI5");
+  it("says 'Field PI5, PreArm: Waiting for RC': name by the system voice the first time, the rest by Ava", async () => {
+    sayLine("PreArm: Waiting for RC", true, "Field PI5");
     await settle();
-    expect(said()).toEqual(["David PI5"]);
+    expect(said()).toEqual(["Field PI5"]);
     expect(played).toEqual([["c/prearm", "c/wait"]]);
     // The name was fetched in the background, for next time.
-    expect(core.calls).toContainEqual({ text: "David PI5", lang: "en", fetch: true });
+    expect(core.calls).toContainEqual({ text: "Field PI5", lang: "en", fetch: true });
   });
 
   it("the next time, Ava says the name too (kept clip), with no system voice", async () => {
-    sayLine("PreArm: Waiting for RC", true, "David PI5");
+    sayLine("PreArm: Waiting for RC", true, "Field PI5");
     await settle();
     await settle();
     await settle();
     synth.queue.length = 0;
     played.length = 0;
-    sayLine("PreArm: GPS 1: Bad fix", true, "David PI5");
+    sayLine("PreArm: GPS 1: Bad fix", true, "Field PI5");
     await settle();
     expect(said()).toEqual([]);
-    expect(played).toEqual([["online:david pi5", "c/prearm", "c/gps", "c/1", "c/badfix"]]);
+    expect(played).toEqual([["online:field pi5", "c/prearm", "c/gps", "c/1", "c/badfix"]]);
   });
 
   it("offline after a restart: a name fetched before comes from this computer", async () => {
-    core.disk.set("en|david pi5", new Uint8Array([9]).buffer);
+    core.disk.set("en|field pi5", new Uint8Array([9]).buffer);
     core.service = "offline";
-    sayLine("PreArm: Waiting for RC", false, "David PI5");
+    sayLine("PreArm: Waiting for RC", false, "Field PI5");
     await settle();
     expect(said()).toEqual([]);
-    expect(played[0][0]).toBe("online:david pi5");
+    expect(played[0][0]).toBe("online:field pi5");
     expect(core.calls.every((c) => !c.fetch)).toBe(true);
   });
 
@@ -150,11 +150,11 @@ describe("drone messages in Ava's voice", () => {
 
   it("with Record new names off, nothing is sent", async () => {
     useAlerts.getState().set({ onlineVoice: false });
-    sayLine("PreArm: Waiting for RC", true, "David PI5");
+    sayLine("PreArm: Waiting for RC", true, "Field PI5");
     sayLine("Lua: hello pilot", true);
     await settle();
     expect(core.calls.some((c) => c.fetch)).toBe(false);
-    expect(said()).toEqual(["David PI5", "Lua: hello pilot"]);
+    expect(said()).toEqual(["Field PI5", "Lua: hello pilot"]);
   });
 
   it("an unknown message: system voice now, recorded for next time only when it has no numbers", async () => {
@@ -175,9 +175,9 @@ describe("drone messages in Ava's voice", () => {
 
   it("the system voice only, when the natural voice is off", async () => {
     useAlerts.getState().set({ natural: false });
-    sayLine("PreArm: Waiting for RC", true, "David PI5");
+    sayLine("PreArm: Waiting for RC", true, "Field PI5");
     await settle();
-    expect(said()).toEqual(["David PI5: PreArm: Waiting for RC"]);
+    expect(said()).toEqual(["Field PI5: PreArm: Waiting for RC"]);
     expect(core.calls).toEqual([]);
   });
 });
