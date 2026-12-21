@@ -2744,7 +2744,7 @@
       "fixTitle": "Paano makikita silang lahat",
       "fixWindows": "I-click ang Sariling window para makita ang isang drone sa sarili nitong window, o ang Ipakita lahat sa mga window para sa bawat drone. Walang nagbabago sa mga drone.",
       "fixPort": "O bigyan ang isang drone ng sarili nitong port: sa UAVcast-Pro nito, buksan ang Ground stations, i-click ang ⋯ sa row ng computer na ito, piliin ang Edit at itakda ang video port sa {{next}}. Pagkatapos, idagdag dito ang udp://0.0.0.0:{{next}} bilang camera view.",
-      "fixLink": "O ikonekta ang drone na iyon gamit ang Direct link (Connections › UAVcast 4G/5G) at i-off ang video sa IP row nito para sa computer na ito. Palaging nakakakuha ng sariling port ang video ng Direct link."
+      "fixLink": "O ikonekta ang drone na iyon gamit ang Direct link (Mga koneksyon › UAVcast 4G/5G) at i-off ang video sa IP row nito para sa computer na ito. Palaging nakakakuha ng sariling port ang video ng Direct link."
     },
     "tapAim": {
       "menu": "Tumutok at sumubaybay mula sa video",
@@ -4959,7 +4959,7 @@
       "open": "Buksan ang checklist",
       "armAnyway": "Mag-arm pa rin"
     },
-    "mapCacheHow": "Plan › I-cache ang mission na ito ay magda-download ng mga kulang pa.",
+    "mapCacheHow": "Plano › I-cache ang mission na ito ay magda-download ng mga kulang pa.",
     "mapCacheBrowsed": "Hindi pinapayagan ng mga tuntunin ng mapang ito ang pag-download: tanging mga tile na nakita mo lang ang naitatago. I-pan ang lugar ng mission sa mga zoom na kailangan mo, o pumili ng Kartverket, USGS, o custom server.",
     "maintenanceUnknown": "Wala pa sa logbook. Idinadagdag ito pagkatapos ng unang paglipad."
   },

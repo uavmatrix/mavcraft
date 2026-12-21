@@ -1,6 +1,6 @@
 {
   "title": "Repülési hozzáférés",
-  "help": "Engedély nélkül ez a bővítmény látja a drónokat, de nem irányíthatja őket. Minden kérése a(z) {{appName}} parancskapuján és felügyeletén megy keresztül, az App › Bővítmények › Korlátok (repülő bővítmények) menüben beállított határokon belül. Bármikor átveheti az irányítást: módváltás, a botok vagy a Visszatérés szünetelteti a feladatát.",
+  "help": "Engedély nélkül ez a bővítmény látja a drónokat, de nem irányíthatja őket. Minden kérése a(z) {{appName}} parancskapuján és felügyeletén megy keresztül, az Alkalmazás › Bővítmények › Korlátok (repülő bővítmények) menüben beállított határokon belül. Bármikor átveheti az irányítást: módváltás, a botok vagy a Visszatérés szünetelteti a feladatát.",
   "unverified": "Nem ellenőrzött bővítmény: csak szimulátorokat repülhet.",
   "notAgreed": "Nem egyezett bele, hogy ez a bővítmény repülje a drónt. Előbb a telepítési párbeszédpanelen fogadja el.",
   "off": "A bővítmény ki van kapcsolva: az engedélyek akkor lépnek életbe, ha be van kapcsolva.",

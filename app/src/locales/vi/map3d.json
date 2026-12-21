@@ -34,9 +34,9 @@
   "back2d": "Quay lại 2D",
   "problem": {
     "terrainKey": "Cesium World Terrain cần khóa của bạn: đang hiện địa hình miễn phí",
-    "buildingsKey": "Tòa nhà cần khóa của bạn: thêm trong Map › 3D view",
+    "buildingsKey": "Tòa nhà cần khóa của bạn: thêm trong Bản đồ › 3D view",
     "terrainFailed": "Nguồn địa hình không phản hồi: đang hiện địa hình miễn phí",
-    "buildingsFailed": "Tòa nhà không tải được: hãy kiểm tra khóa trong Map › 3D view"
+    "buildingsFailed": "Tòa nhà không tải được: hãy kiểm tra khóa trong Bản đồ › 3D view"
   },
   "leg": "Đoạn {{from}} → {{to}} đi qua {{clear}} phía trên {{what}} (tối thiểu {{min}}).",
   "what": {

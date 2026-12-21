@@ -4959,7 +4959,7 @@
       "open": "Avaa tarkistuslista",
       "armAnyway": "Poista lukitus silti"
     },
-    "mapCacheHow": "Suunnittelu › Tallenna tämä tehtävä lataa puuttuvat osat.",
+    "mapCacheHow": "Suunnittele › Tallenna tämä tehtävä lataa puuttuvat osat.",
     "mapCacheBrowsed": "Tämän kartan käyttöehdot eivät salli latauksia: tallennetaan vain laatat, joita olet katsonut. Siirrä kartta tehtäväalueen päälle tarvitsemillasi zoomitasoilla, tai valitse Kartverket, USGS tai mukautettu palvelin.",
     "maintenanceUnknown": "Ei vielä lokikirjassa. Se lisätään ensimmäisen lennon jälkeen."
   },
@@ -6362,7 +6362,7 @@
     "rebooting": "Käynnistetään uudelleen…",
     "disarmFirst": "Pura viritys ennen uudelleenkäynnistystä.",
     "notBack": "Alus ei palannut uudelleenkäynnistyksen jälkeen. Tarkista yhteys ja lue parametrit uudelleen.",
-    "toast": "{{name}} muuttui: käynnistä autopilotti uudelleen käyttääksesi uutta VTOL-runkoa (Asetukset › Runko -sivulla on uudelleenkäynnistyspainike).",
+    "toast": "{{name}} muuttui: käynnistä autopilotti uudelleen käyttääksesi uutta VTOL-runkoa (Setup › Runko -sivulla on uudelleenkäynnistyspainike).",
     "titleAny": "Käynnistä uudelleen, jotta muutos tulee voimaan.",
     "bodyAny": "{{params}} muuttui. Lentokontrolleri lukee sen vain käynnistyessään, joten vanha arvo on käytössä, kunnes se käynnistyy uudelleen, ja moottoritesti on pois päältä.",
     "toastAny": "{{name}} muuttui: käynnistä lentokontrolleri uudelleen, jotta muutos tulee voimaan (Asetuksissa on Käynnistä uudelleen -painike)."

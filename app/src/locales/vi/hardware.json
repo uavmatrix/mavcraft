@@ -68,7 +68,7 @@
     "noReading": "Bộ giám sát này đang bật nhưng không đọc được điện áp. Kiểm tra chân hoặc loại cảm biến, khởi động lại bộ điều khiển bay sau khi thay đổi và kết nối pin.",
     "add": "Thêm bộ giám sát…",
     "disabledN": "Bộ giám sát này đang tắt. Chọn loại hoặc cảm biến bên dưới để sử dụng.",
-    "canNote": "Pin DroneCAN và mô-đun nguồn cần bật cổng CAN (Setup › CAN) và khởi động lại.",
+    "canNote": "Pin DroneCAN và mô-đun nguồn cần bật cổng CAN (Thiết lập › CAN) và khởi động lại.",
     "sumMask": "Bộ giám sát cần cộng lại",
     "sumMaskHelp": "Báo tổng của các bộ giám sát được chọn ở đây, ví dụ hai pin mắc song song.",
     "board": "Bo mạch (phiên bản HW)",

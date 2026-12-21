@@ -28,7 +28,7 @@
     "noWifiModule": "이 기체에서 WiFi 텔레메트리 모듈이 감지되지 않았습니다. 이 페이지는 MavESP8266(또는 DroneBridge)을 실행하는 ESP8266 또는 ESP32 모듈이 응답하면 열립니다. 모듈을 MAVLink로 설정된 텔레메트리 포트에 연결하고, 모듈과 같은 보드레이트를 쓰며, 그 모듈을 통하거나 다른 링크로 연결하세요.",
     "notInFirmware": "이 비행 컨트롤러의 펌웨어는 이 드라이버 없이 빌드되었습니다. 플래시 용량이 작은 보드는 일부 드라이버를 제외합니다. 사용자 펌웨어 빌드로 추가할 수 있습니다.",
     "notForVehicle": "연결된 기체에는 해당하지 않습니다.",
-    "mspBoard": "이 페이지는 ArduPilot과 PX4 기체를 설정합니다. 연결된 보드는 INAV 또는 Betaflight를 실행합니다. MavCraft는 비행 데이터를 표시하고, MSP를 통해 비행 모드(설정 › 모드), 프레임과 믹서(설정 › 프레임), 가속도계 및 컴퍼스 보정(설정 › 가속도계, 컴퍼스), 시리얼 포트(설정 › 포트), 수신기(설정 › 라디오), PID와 레이트(설정 › 튜닝), 모터 테스트(설정 › 모터)와, INAV에서는 서보(설정 › 서보)와 OSD 레이아웃(설정 › OSD)을 설정합니다. 나머지는 지금은 INAV Configurator 또는 Betaflight Configurator에서 설정하세요.",
+    "mspBoard": "이 페이지는 ArduPilot과 PX4 기체를 설정합니다. 연결된 보드는 INAV 또는 Betaflight를 실행합니다. MavCraft는 비행 데이터를 표시하고, MSP를 통해 비행 모드(설정 › 모드), 프레임과 믹서(설정 › 프레임), 가속도계 및 컴퍼스 보정(설정 › 가속도계, 컴퍼스), 시리얼 포트(설정 › 포트), 수신기(설정 › 무선), PID와 레이트(설정 › 튜닝), 모터 테스트(설정 › 모터)와, INAV에서는 서보(설정 › 서보)와 OSD 레이아웃(설정 › OSD)을 설정합니다. 나머지는 지금은 INAV Configurator 또는 Betaflight Configurator에서 설정하세요.",
     "bfUntested": "MavCraft는 INAV 보드에서 이를 설정합니다. Betaflight용은 아직 없습니다. Betaflight 시뮬레이터에는 이 기능이 빠져 있어 MavCraft를 테스트할 수 없었습니다. 당분간 이 기능은 Betaflight Configurator를 사용하세요."
   },
   "needsTitle": "필요한 것",

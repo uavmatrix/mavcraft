@@ -185,7 +185,7 @@
     "isNmea": {
       "title": "Questo è un GPS (NMEA a {{baud}} baud)",
       "why": "Invia frasi di posizione ({{kinds}}), non MAVLink. Non è un flight controller.",
-      "fix": "Per mostrare la tua posizione sulla mappa, usalo in Connessioni › La tua posizione.\nPer collegare un drone, scegli la sua porta."
+      "fix": "Per mostrare la tua posizione sulla mappa, usalo in Collegamenti › La tua posizione.\nPer collegare un drone, scegli la sua porta."
     },
     "isUbx": {
       "title": "Questo è un GPS u-blox",
@@ -230,7 +230,7 @@
     "sikNoRemote": {
       "title": "La tua radio funziona, ma non sente la radio del drone",
       "why": "La radio SiK su {{port}} risponde ({{banner}}, NetID {{netid}}), ma la sua controparte sul drone no.",
-      "fix": "Accendi il drone.\nEntrambe le radio devono avere lo stesso NetID, la stessa frequenza e la stessa velocità in aria: confrontali in Strumenti › Radio telemetrica.\nControlla le antenne e avvicinati."
+      "fix": "Accendi il drone.\nEntrambe le radio devono avere lo stesso NetID, la stessa frequenza e la stessa velocità in aria: confrontali in Strumenti › Radio telemetria.\nControlla le antenne e avvicinati."
     },
     "sikNoData": {
       "title": "Le radio si sentono, ma il flight controller non invia nulla",
