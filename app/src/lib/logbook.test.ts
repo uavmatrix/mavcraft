@@ -117,6 +117,8 @@ describe("flying now", () => {
     path: null,
     error: null,
     fleet: { "1": "sim:ardupilot/copter/1", "2": "fc:abc" },
+    asking: [],
+    unsure: [],
     flying: { "1": 5, "2": 7 },
     light: {},
     night: {},

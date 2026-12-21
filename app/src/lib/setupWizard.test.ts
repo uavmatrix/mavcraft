@@ -11,6 +11,8 @@ import {
   progress,
   shouldRemind,
   stepState,
+  fleetKey,
+  identified,
   vehicleKey,
   wizardSteps,
   type VehicleRecord,
@@ -126,6 +128,28 @@ describe("top bar reminder", () => {
   it("keys records by firmware, class and system id", () => {
     expect(vehicleKey(copter)).toBe("ardupilot:copter:1");
     expect(vehicleKey({ ...copter, sysid: 7, class: "plane" })).toBe("ardupilot:plane:7");
+    // Two drones with the same id are told apart by their flight controllers.
+    expect(vehicleKey(copter, "fc:3a001f")).toBe("fc:3a001f");
+    expect(vehicleKey(copter, "sys:ardupilot/copter/1")).toBe("ardupilot:copter:1");
+  });
+
+  it("waits until the vehicle on this id is known", () => {
+    // Not asked since it connected: the logbook may still name the last one.
+    expect(identified(1, null, [])).toBe(false);
+    expect(identified(1, 2, [])).toBe(false);
+    // Its serial is on its way.
+    expect(identified(1, 1, [1])).toBe(false);
+    expect(identified(1, 1, [2])).toBe(true);
+    // Not in the app (no logbook).
+    expect(identified(1, 1, undefined)).toBe(true);
+  });
+
+  it("doesn't use the last vehicle's key when this one never says who it is", () => {
+    const fleet = { "1": "fc:3a001f" };
+    expect(fleetKey({ fleet, unsure: [] }, 1)).toBe("fc:3a001f");
+    expect(fleetKey({ fleet, unsure: [2] }, 1)).toBe("fc:3a001f");
+    expect(vehicleKey(copter, fleetKey({ fleet, unsure: [1] }, 1))).toBe("ardupilot:copter:1");
+    expect(fleetKey(null, 1)).toBeUndefined();
   });
 });
 

@@ -13,6 +13,7 @@ import { create } from "zustand";
 import type { Firmware, VehicleClass } from "./core";
 import { hardwarePageApplies } from "./hardware";
 import { heliFrame, heliPageApplies, heliStatus } from "./heli";
+import type { LogbookView } from "./logbook";
 import { definePrefs } from "./prefs";
 import { asksVtol, escIssues, isQuadPlane, loopRateCheck, rtlParam, servosCheck } from "./planeSetup";
 import { ardupilotStatus, px4Status } from "./setupStatus";
@@ -163,7 +164,14 @@ export type VehicleRecord = {
 
 const EMPTY: VehicleRecord = { reviewed: [], skipped: [], hidden: "" };
 
-export function vehicleKey(v: Vehicle): string {
+/**
+ * What a vehicle's record is saved under: its flight controller's serial when
+ * the logbook knows it (`aircraft` is its key there, "fc:<serial>"). Every new
+ * drone has system id 1, so without the serial the next one would show the
+ * steps looked over on the last one as done.
+ */
+export function vehicleKey(v: Vehicle, aircraft?: string): string {
+  if (aircraft?.startsWith("fc:")) return aircraft;
   return `${v.firmware ?? "?"}:${v.class ?? "?"}:${v.sysid}`;
 }
 
@@ -242,3 +250,20 @@ export function updateRecord(key: string, f: (r: VehicleRecord) => VehicleRecord
 
 /** Whether Setup shows the wizard, and the review page at its end. */
 export const useWizardUi = create<{ on: boolean; review: boolean }>(() => ({ on: false, review: false }));
+
+/**
+ * The system id of the vehicle the logbook was asked about after it connected.
+ * Until then the logbook may still name the last vehicle with that id, so the
+ * wizard neither shows nor changes a record.
+ */
+export const useIdentified = create<{ sysid: number | null }>(() => ({ sysid: null }));
+
+/** Whether the vehicle's key is its own: asked about, and its serial isn't still on its way. */
+export function identified(sysid: number, asked: number | null, asking: number[] | undefined): boolean {
+  return asked === sysid && !asking?.includes(sysid);
+}
+
+/** The logbook's key of the vehicle on this id. None when it may be the last vehicle's (it never said who it is after a gap). */
+export function fleetKey(book: Pick<LogbookView, "fleet" | "unsure"> | null | undefined, sysid: number): string | undefined {
+  return book?.unsure.includes(sysid) ? undefined : book?.fleet[String(sysid)];
+}

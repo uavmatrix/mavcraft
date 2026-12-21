@@ -1,13 +1,16 @@
 // The first-run setup wizard's own pieces: the checklist that replaces the
 // Setup sidebar, the Back/Skip/Next bar, the review page at the end and the
 // quiet top bar chip. The pages themselves are the normal Setup pages.
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { ArrowLeft, ArrowRight } from "lucide-react";
+import { refreshLogbook, useLogbook } from "../../lib/logbook";
 import { useApp } from "../../lib/store";
 import {
   failsafeWarning,
   firstOpen,
+  fleetKey,
   markHidden,
   markNext,
   markSkip,
@@ -17,8 +20,10 @@ import {
   progress,
   shouldRemind,
   stepState,
+  identified,
   recordFor,
   updateRecord,
+  useIdentified,
   useWizardRecord,
   useWizardUi,
   vehicleKey,
@@ -36,9 +41,11 @@ export function useWizard() {
   const params = useApp((s) => s.params);
   const loading = useApp((s) => !!s.paramProgress);
   const v = { firmware, class: cls, vtol, sysid };
-  const key = vehicleKey(v);
+  const key = vehicleKey(v, useLogbook((s) => fleetKey(s.view, sysid)));
   const rec = useWizardRecord(key);
-  const steps = Object.keys(params).length && !loading ? wizardSteps(v, params) : [];
+  const asked = useIdentified((s) => s.sysid);
+  const asking = useLogbook((s) => s.view?.asking);
+  const steps = Object.keys(params).length && !loading && identified(sysid, asked, asking) ? wizardSteps(v, params) : [];
   return { firmware, cls, params, key, rec, steps };
 }
 
@@ -48,8 +55,33 @@ type Model = ReturnType<typeof useWizard>;
 function modelNow(): Pick<Model, "firmware" | "params" | "rec" | "steps"> {
   const s = useApp.getState();
   const v = { firmware: s.t?.firmware ?? null, class: s.t?.class ?? null, vtol: s.profile?.kind.vtol ?? null, sysid: s.t?.sysid ?? 0 };
-  const steps = Object.keys(s.params).length && !s.paramProgress ? wizardSteps(v, s.params) : [];
-  return { firmware: v.firmware, params: s.params, rec: recordFor(vehicleKey(v)), steps };
+  const book = useLogbook.getState().view;
+  const known = identified(v.sysid, useIdentified.getState().sysid, book?.asking);
+  const steps = Object.keys(s.params).length && !s.paramProgress && known ? wizardSteps(v, s.params) : [];
+  return { firmware: v.firmware, params: s.params, rec: recordFor(vehicleKey(v, fleetKey(book, v.sysid))), steps };
+}
+
+/** Find out which vehicle this is, on every connection. Mounted once, in the top bar. */
+export function useIdentifyVehicle() {
+  const sysid = useApp((s) => s.t?.sysid ?? 0);
+  const loaded = useApp((s) => Object.keys(s.params).length > 0 && !s.paramProgress);
+  useEffect(() => {
+    useIdentified.setState({ sysid: null });
+    if (!loaded) return;
+    let stop = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const ask = async () => {
+      await refreshLogbook();
+      if (stop) return;
+      useIdentified.setState({ sysid });
+      if (useLogbook.getState().view?.asking?.includes(sysid)) timer = setTimeout(() => void ask(), 500);
+    };
+    void ask();
+    return () => {
+      stop = true;
+      clearTimeout(timer);
+    };
+  }, [loaded, sysid]);
 }
 
 /** Open the wizard on the first step that isn't done. */

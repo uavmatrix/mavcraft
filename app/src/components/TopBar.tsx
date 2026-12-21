@@ -18,7 +18,7 @@ import { openSetup } from "../views/SetupView";
 import { activeVehicleColor, useFleet, useFleetShown, vehicleColor, vehicleMetaOf, vehicleName } from "../lib/fleet";
 import { TerrainChip } from "./TerrainChip";
 import { TransponderChip } from "./TransponderChip";
-import { SetupChip } from "../views/setup/Wizard";
+import { SetupChip, useIdentifyVehicle } from "../views/setup/Wizard";
 import { ArmChecksChip } from "./AutopilotChecks";
 import { AgentChip } from "./AgentChip";
 import { RemoteIdChip } from "./RemoteIdChip";
@@ -85,6 +85,7 @@ const TONE_TEXT: Record<string, string> = { ok: "text-ok", warn: "text-warn", ba
 export function TopBar() {
   const { t } = useTranslation();
   const s = useApp();
+  useIdentifyVehicle();
   const tel = s.t;
   const fixNames = t("gps.fix", { returnObjects: true }) as string[];
   const vehicle = s.connected && s.vehicleSeen && tel;
