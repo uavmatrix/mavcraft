@@ -29,6 +29,10 @@ pub(crate) const SILENT_END: Duration = Duration::from_secs(600);
 
 static GENERATION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
 
+fn next_generation() -> u64 {
+    GENERATION.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+}
+
 /// What a fleet vehicle has said about its flight controller serial, and
 /// which fleet entry it is (a new entry on the same system id is another
 /// vehicle, or the same one reconnected: its flight in progress ends).
@@ -41,6 +45,8 @@ pub(crate) struct FcSerial {
     pub(crate) version: Option<(String, u8)>,
     asks: u8,
     asked: Option<Instant>,
+    /// Quiet since it answered: ask again, it may be another vehicle now.
+    recheck: bool,
     generation: u64,
     /// How often the vehicle went quiet and came back (or moved back to its
     /// own link): it may have been swapped meanwhile.
@@ -54,8 +60,9 @@ impl Default for FcSerial {
             version: None,
             asks: 0,
             asked: None,
+            recheck: false,
             gaps: 0,
-            generation: GENERATION.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
+            generation: next_generation(),
         }
     }
 }
@@ -66,9 +73,27 @@ impl FcSerial {
         self.generation
     }
 
+    /// The vehicle was quiet and is back. Someone may have switched one drone
+    /// off and the next one on, on the same radio and with the same system id:
+    /// ask for the serial again. Until it answers, it counts as the same one.
+    pub(crate) fn back_after_gap(&mut self) {
+        self.gaps += 1;
+        self.recheck = true;
+        self.asks = 0;
+        self.asked = None;
+    }
+
     /// The vehicle's AUTOPILOT_VERSION arrived (asked for by anyone).
     pub(crate) fn on_version(&mut self, v: &AUTOPILOT_VERSION_DATA) {
-        self.serial = Some(logbook::fc_serial(v.uid, &v.uid2));
+        let serial = logbook::fc_serial(v.uid, &v.uid2);
+        if let (Some(Some(old)), Some(new)) = (&self.serial, &serial) {
+            if old != new {
+                // Another vehicle: a flight still open was the old one's.
+                self.generation = next_generation();
+            }
+        }
+        self.serial = Some(serial);
+        self.recheck = false;
         if v.flight_sw_version != 0 {
             self.version = Some((
                 crate::inspector::version_text(v),
@@ -79,7 +104,7 @@ impl FcSerial {
 
     /// Time to ask (again)?
     fn due(&mut self, now: Instant) -> bool {
-        if self.serial.is_some() || self.asks >= SERIAL_TRIES {
+        if (self.serial.is_some() && !self.recheck) || self.asks >= SERIAL_TRIES {
             return false;
         }
         if self
@@ -398,5 +423,32 @@ mod tests {
             ..Default::default()
         });
         assert_eq!(fc.version, Some(("4.6.2".into(), 255)));
+    }
+
+    #[test]
+    fn asks_for_the_serial_again_after_a_gap() {
+        let id = |n: u64| AUTOPILOT_VERSION_DATA {
+            uid: n,
+            ..Default::default()
+        };
+        let mut fc = FcSerial::default();
+        let t0 = Instant::now();
+        fc.on_version(&id(1));
+        let first = fc.generation();
+        assert!(!fc.due(t0));
+        // Quiet for a while, and the same drone answers: nothing changes.
+        fc.back_after_gap();
+        assert!(fc.due(t0));
+        fc.on_version(&id(1));
+        assert!(!fc.due(t0 + Duration::from_secs(5)));
+        assert_eq!(fc.generation(), first);
+        // Swapped for another one: its own serial, and a new entry.
+        fc.back_after_gap();
+        let was = fc.serial.clone();
+        assert!(fc.due(t0));
+        assert_eq!(fc.serial, was);
+        fc.on_version(&id(2));
+        assert_ne!(fc.serial, was);
+        assert_ne!(fc.generation(), first);
     }
 }
