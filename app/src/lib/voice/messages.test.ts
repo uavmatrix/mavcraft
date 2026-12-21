@@ -46,6 +46,8 @@ describe("autopilot messages in Ava's voice", () => {
     expect(said("PreArm: GPS 1: Bad fix")).toEqual(["prearm", "gps", "1", "bad fix"]);
     expect(said("GPS 1: probing for u-blox at 230400 baud")?.join(" ")).toMatch(/^gps 1 probing for .*200 30 thousand 400 baud$/);
     expect(said("Arm: Land mode not armable")).toEqual(["arm", "land", "mode not armable"]);
+    // The sign is said, never dropped.
+    expect(said("PreArm: GPS -3: Bad fix")).toEqual(["prearm", "gps", "minus", "3", "bad fix"]);
     expect(said("Battery 1 is low 10.50V used 1500 mAh")?.join(" ")).toContain("point 5 0");
   });
 

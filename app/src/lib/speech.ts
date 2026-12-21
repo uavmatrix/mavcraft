@@ -63,6 +63,7 @@ function speak(text: string, after: () => void) {
 }
 
 export function stopSpeaking() {
+  cancelLines();
   stopClips();
   synth?.cancel();
   queued = 0;
@@ -76,14 +77,18 @@ function naturalPack(lang: string): VoicePack | null {
   return packFor(lang) ?? null;
 }
 
-function play(pack: VoicePack, files: string[], text: string, urgent: boolean) {
+/** Plays a planned line; resolves when it has been said (or cut off). */
+function play(pack: VoicePack, files: string[], text: string, urgent: boolean): Promise<void> {
   const p = useAlerts.getState();
   if (urgent) {
     synth?.cancel();
     queued = 0;
   }
-  void playLine(pack, files, p.volume, urgent, p.rate).then((ok) => {
-    if (!ok) say(text, urgent);
+  const played = playLine(pack, files, p.volume, urgent, p.rate);
+  const run = clipsGen(); // after playLine's own stop
+  return played.then((ok) => {
+    // Not when it was cut off: by an urgent line, Stop or mute.
+    if (!ok && clipsGen() === run) say(text, urgent);
   });
 }
 
@@ -136,18 +141,43 @@ export function sayLine(text: string, urgent = false, from?: string, fixed = fal
   const p = useAlerts.getState();
   if (!p.speech || !text) return;
   if (!p.natural) return say(from ? `${from}: ${text}` : text, urgent);
-  // One after another, so a line that needs a disk read keeps its place.
-  lines = lines.then(() => sayNatural(text, urgent, from, fixed)).catch(() => {});
+  if (urgent) {
+    // Cuts in: lines waiting their turn are dropped, what is playing stops.
+    cancelLines();
+    stopClips();
+    synth?.cancel();
+    queued = 0;
+  } else if (waiting >= 3) {
+    return; // don't build up a backlog of stale announcements
+  }
+  // One after another (name and message together), so a line that needs a
+  // disk read keeps its place and two drones' lines never overlap.
+  const run = lineGen;
+  waiting++;
+  lines = lines
+    .then(() => (run === lineGen ? sayNatural(run, text, urgent, from, fixed) : undefined))
+    .catch(() => {})
+    .finally(() => {
+      waiting = Math.max(0, waiting - 1);
+    });
 }
 
 let lines: Promise<void> = Promise.resolve();
+let waiting = 0;
+/** Bumped by Stop, mute and urgent lines: lines started before it are dropped. */
+let lineGen = 0;
+function cancelLines() {
+  lineGen++;
+}
+/** Whether a line started at `run` should still be said. */
+const live = (run: number) => run === lineGen && useAlerts.getState().speech;
 
-function planBody(lang: string, text: string): { pack: VoicePack; files: string[] } | null {
+function planBody(lang: string, text: string): { lang: string; pack: VoicePack; files: string[] } | null {
   for (const l of [lang, "en"]) {
     const base = naturalPack(l);
     const pack = base && withOnline(base, l);
     const files = pack && planMessage(pack.index, l, text);
-    if (pack && files) return { pack, files };
+    if (pack && files) return { lang: l, pack, files };
   }
   return null;
 }
@@ -159,32 +189,51 @@ function planBody(lang: string, text: string): { pack: VoicePack; files: string[
  */
 const worthFetching = (text: string, fixed: boolean) => sendable(text) && (fixed || !/\d/.test(text));
 
-async function sayNatural(text: string, urgent: boolean, from: string | undefined, fixed: boolean) {
+async function sayNatural(run: number, text: string, urgent: boolean, from: string | undefined, fixed: boolean) {
   const lang = speakLang();
-  // The message formats ship with the app; a kept name clip is a disk read.
-  await Promise.all([loadMessages().catch(() => {}), from ? prepare(lang, from) : null]);
+  // The message formats ship with the app.
+  await loadMessages().catch(() => {});
+  if (!live(run)) return;
   let body = planBody(lang, text);
   if (!body && worthFetching(text, fixed)) {
     // Kept from an earlier time: ready now. Else fetched for next time.
     if (await prepare(fixed ? lang : "en", text)) body = planBody(lang, text);
+    if (!live(run)) return;
   }
   if (!body) {
     say(from ? `${from}: ${text}` : text, urgent);
     return;
   }
-  if (!from) return play(body.pack, body.files, text, urgent);
+  if (!from) return atMost(play(body.pack, body.files, text, urgent), 30_000);
+  // The name in the pack that says the message (English when the picked
+  // language has no pattern for it): a kept clip is a disk read, else it is
+  // fetched for next time in that language.
+  if (await prepare(body.lang, from)) body = planBody(lang, text) ?? body;
+  if (!live(run)) return;
   const name = planText(body.pack.index, from);
-  if (name) return play(body.pack, [...name, ...body.files], `${from}: ${text}`, urgent);
-  // Name not recorded yet (fetching now): the system voice says it, then Ava the rest.
-  if (!synth) return play(body.pack, body.files, text, urgent);
+  if (name) return atMost(play(body.pack, [...name, ...body.files], `${from}: ${text}`, urgent), 30_000);
+  // Name not recorded yet: the system voice says it, then Ava the rest.
+  if (!synth) return atMost(play(body.pack, body.files, text, urgent), 30_000);
   if (urgent) {
     stopClips();
     synth.cancel();
     queued = 0;
-  } else if (queued >= 3) return;
-  const { pack, files } = body;
-  speak(from, () => play(pack, files, text, urgent));
+  }
+  await atMost(new Promise<void>((done) => speak(from, done)), 10_000);
+  if (!live(run)) return;
+  await atMost(play(body.pack, body.files, text, urgent), 30_000);
 }
+
+/** Waits for `p`, but never longer than `ms`: a webview that drops an
+ * utterance's end event must not hold every later line. */
+const atMost = (p: Promise<void>, ms: number) =>
+  new Promise<void>((done) => {
+    const t = setTimeout(done, ms);
+    void p.finally(() => {
+      clearTimeout(t);
+      done();
+    });
+  });
 
 let audio: AudioContext | null = null;
 

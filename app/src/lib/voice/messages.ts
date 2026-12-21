@@ -49,6 +49,8 @@ export const messagesReady = () => compiled !== null;
 function planPart(pack: PackIndex, lang: string, text: string, depth: number): string[] | null {
   const n = norm(text);
   if (!n) return [];
+  // "-3": norm() drops the sign, so the clip for 3 must not be used.
+  if (/^\s*-\s*\d/.test(text)) return numberClips(pack, lang, text);
   const whole = pack.clips[n];
   if (whole) return [whole];
   const num = numberClips(pack, lang, text);

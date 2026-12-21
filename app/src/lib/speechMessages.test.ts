@@ -29,9 +29,12 @@ const synth = vi.hoisted(() => {
 });
 
 const played: string[][] = [];
+/** How long a played line lasts. */
+const clip = vi.hoisted(() => ({ ms: 0 }));
 vi.mock("./voice/player", () => ({
   playLine: vi.fn(async (_p: unknown, files: string[]) => {
     played.push(files);
+    if (clip.ms) await new Promise((r) => setTimeout(r, clip.ms));
     return true;
   }),
   stopClips: vi.fn(),
@@ -66,7 +69,7 @@ import { useAlerts } from "./alerts";
 import { addPack, removePacks } from "./voice/clips";
 import { setPatterns } from "./voice/messages";
 import { resetOnline } from "./voice/online";
-import { sayLine } from "./speech";
+import { sayLine, stopSpeaking } from "./speech";
 
 const settle = () => new Promise((r) => setTimeout(r, 20));
 
@@ -77,6 +80,7 @@ beforeEach(() => {
   core.calls.length = 0;
   core.disk.clear();
   core.service = "ok";
+  clip.ms = 0;
   resetOnline();
   removePacks("builtin");
   addPack({
@@ -125,8 +129,8 @@ describe("drone messages in Ava's voice", () => {
 
   it("a slow service never holds a line back", async () => {
     core.service = "slow";
-    sayLine("PreArm: Waiting for RC", true, "Plane 2");
-    sayLine("PreArm: GPS 1: Bad fix", true, "Plane 2");
+    sayLine("PreArm: Waiting for RC", false, "Plane 2");
+    sayLine("PreArm: GPS 1: Bad fix", false, "Plane 2");
     await settle();
     expect(said()).toEqual(["Plane 2", "Plane 2"]);
     expect(played).toHaveLength(2);
@@ -150,8 +154,8 @@ describe("drone messages in Ava's voice", () => {
 
   it("with Record new names off, nothing is sent", async () => {
     useAlerts.getState().set({ onlineVoice: false });
-    sayLine("PreArm: Waiting for RC", true, "Field PI5");
-    sayLine("Lua: hello pilot", true);
+    sayLine("PreArm: Waiting for RC", false, "Field PI5");
+    sayLine("Lua: hello pilot", false);
     await settle();
     expect(core.calls.some((c) => c.fetch)).toBe(false);
     expect(said()).toEqual(["Field PI5", "Lua: hello pilot"]);
@@ -179,5 +183,56 @@ describe("drone messages in Ava's voice", () => {
     await settle();
     expect(said()).toEqual(["Field PI5: PreArm: Waiting for RC"]);
     expect(core.calls).toEqual([]);
+  });
+
+  it("muting drops lines still being prepared: nothing plays after it", async () => {
+    sayLine("PreArm: Waiting for RC", false, "Field PI5");
+    sayLine("PreArm: GPS 1: Bad fix", false);
+    useAlerts.getState().set({ speech: false });
+    stopSpeaking();
+    await settle();
+    await settle();
+    expect(played).toEqual([]);
+    expect(said()).toEqual([]);
+  });
+
+  it("an urgent line cuts in: lines waiting their turn are dropped", async () => {
+    clip.ms = 30;
+    sayLine("PreArm: GPS 1: Bad fix", false);
+    sayLine("PreArm: GPS 1: Bad fix", false, "Plane 2");
+    sayLine("PreArm: Waiting for RC", true);
+    await settle();
+    await settle();
+    await settle();
+    expect(played).toEqual([["c/prearm", "c/wait"]]);
+  });
+
+  it("two drones' lines never overlap: the next name waits until Ava has said the message", async () => {
+    clip.ms = 30;
+    sayLine("PreArm: Waiting for RC", false, "Plane 2");
+    sayLine("PreArm: GPS 1: Bad fix", false, "Rover 3");
+    await settle();
+    // Plane 2's message is playing: Rover 3's name isn't said yet.
+    expect(said()).toEqual(["Plane 2"]);
+    expect(played).toHaveLength(1);
+    await new Promise((r) => setTimeout(r, 40));
+    expect(said()).toEqual(["Plane 2", "Rover 3"]);
+    await new Promise((r) => setTimeout(r, 40));
+    expect(played).toHaveLength(2);
+  });
+
+  it("a name is kept for the pack that says the message (English for autopilot text)", async () => {
+    addPack({
+      source: "test-da",
+      index: { format: 1, lang: "da", voice: "ava", name: "Ava", clips: { hej: "da/hej" } },
+      read: async () => new ArrayBuffer(0),
+    });
+    useAlerts.getState().set({ voiceLang: "da" });
+    core.disk.set("en|field pi5", new Uint8Array([9]).buffer);
+    sayLine("PreArm: Waiting for RC", false, "Field PI5");
+    await settle();
+    expect(said()).toEqual([]);
+    expect(played).toEqual([["online:field pi5", "c/prearm", "c/wait"]]);
+    removePacks("test-da");
   });
 });

@@ -60,7 +60,8 @@ def literals_first_arg(src, i):
     return cur, arg
 
 def scan(root, funcs, exts=(".cpp", ".h", ".c", ".hpp")):
-    pat = re.compile(r"(?<![\w.])(?:[\w:>.\-]*?)(%s)\s*\(" % "|".join(re.escape(f) for f in funcs))
+    # events::send<uint8_t, float>(...) too: template arguments (one level of nesting).
+    pat = re.compile(r"(?<![\w.])(?:[\w:>.\-]*?)(%s)\s*(?:<(?:[^<>()]|<[^<>()]*>)*>\s*)?\(" % "|".join(re.escape(f) for f in funcs))
     found = {}
     for d, _, files in os.walk(root):
         rel = os.path.relpath(d, root)
