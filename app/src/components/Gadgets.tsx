@@ -703,7 +703,7 @@ function GadgetFrame({ g: cfg, group }: { g: GadgetCfg; group?: GadgetGroup }) {
       </div>
       {/* hover chrome: drag handle, settings, remove, resize */}
       <div
-        className={`absolute start-1/2 -translate-x-1/2 -top-2.5 z-1 h-5 px-2 rounded-full bg-raised border border-line text-dim flex items-center gap-1.5 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity touch-none ${locked ? "" : "cursor-grab active:cursor-grabbing"}`}
+        className={`absolute left-1/2 -translate-x-1/2 -top-2.5 z-1 h-5 px-2 rounded-full bg-raised border border-line text-dim flex items-center gap-1.5 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity touch-none ${locked ? "" : "cursor-grab active:cursor-grabbing"}`}
         onPointerDown={(e) => start(e, "move")}
         onPointerEnter={() => group && setHot(true)}
         onPointerLeave={() => setHot(false)}
@@ -729,7 +729,7 @@ function GadgetFrame({ g: cfg, group }: { g: GadgetCfg; group?: GadgetGroup }) {
       </div>
       {!locked && !isFlight && (
         <div
-          className="absolute end-0 bottom-0 w-3.5 h-3.5 cursor-nwse-resize opacity-0 group-hover:opacity-100 touch-none"
+          className="absolute right-0 bottom-0 w-3.5 h-3.5 cursor-nwse-resize opacity-0 group-hover:opacity-100 touch-none"
           style={{ background: "linear-gradient(135deg, transparent 50%, var(--muted) 50%, var(--muted) 60%, transparent 60%, transparent 72%, var(--muted) 72%, var(--muted) 82%, transparent 82%)" }}
           onPointerDown={(e) => start(e, "size")}
         />
@@ -931,7 +931,7 @@ function Readout({ g, f }: { g: GadgetCfg; f: Field }) {
           {shortLabel(t, f.key)}
         </span>
       )}
-      <span className="flex items-baseline gap-1 leading-none" style={{ opacity: valueOpacity(g.look) }}>
+      <span dir="ltr" className="self-start flex items-baseline gap-1 leading-none" style={{ opacity: valueOpacity(g.look) }}>
         <span ref={value} className="num font-semibold" style={{ fontSize: size }} data-gl="v">
           —
         </span>
@@ -973,7 +973,8 @@ function Bar({ g, f }: { g: GadgetCfg; f: Field }) {
           —
         </span>
       </div>
-      <div className="relative h-2.5 rounded-full bg-line overflow-hidden" style={{ background: gridColor(g.look) }}>
+      {/* Fills from the left in every language, as its limit marks and the graph run. */}
+      <div dir="ltr" className="relative h-2.5 rounded-full bg-line overflow-hidden" style={{ background: gridColor(g.look) }}>
         <div ref={fill} className="absolute inset-y-0 start-0 rounded-full" style={{ width: 0 }} />
         {[warn, crit].map((x, i) => x !== undefined && <div key={i} className="absolute inset-y-0 w-px bg-black/60" style={{ left: `${pct(x)}%` }} />)}
       </div>
@@ -1069,6 +1070,8 @@ function Spark({ g, f }: { g: GadgetCfg; f: Field }) {
     const H = c.clientHeight;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
+    // Time runs left to right in every language, so "-30s" and "12 m" do too.
+    ctx.direction = "ltr";
     const pal = colours.current;
     if (now - pal.at > 2000) {
       const css = getComputedStyle(c);

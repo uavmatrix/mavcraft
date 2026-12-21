@@ -879,7 +879,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       {windowed && !isPhone && <View3DBar windowed />}
       {editable && <CursorInfo mapRef={mapRef} />}
       {problem && (
-        <button className="btn absolute start-1/2 -translate-x-1/2 top-3 z-500 shadow-lg" onClick={() => useApp.getState().set({ drawer: "map" })}>
+        <button className="btn absolute left-1/2 -translate-x-1/2 top-3 z-500 shadow-lg" onClick={() => useApp.getState().set({ drawer: "map" })}>
           <KeyRound size={13} className="text-warn" />
           {t(problem)}
         </button>

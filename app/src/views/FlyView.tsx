@@ -530,7 +530,7 @@ function MainPanel({
     >
       <div
         data-drag-handle
-        className="absolute start-1/2 -translate-x-1/2 -top-2 z-720 h-4 px-3 rounded-full bg-raised border border-line text-dim flex items-center opacity-0 group-hover:opacity-100 transition-opacity cursor-grab active:cursor-grabbing touch-none"
+        className="absolute left-1/2 -translate-x-1/2 -top-2 z-720 h-4 px-3 rounded-full bg-raised border border-line text-dim flex items-center opacity-0 group-hover:opacity-100 transition-opacity cursor-grab active:cursor-grabbing touch-none"
         title={t("video.panelDrag")}
         onPointerDown={(e) => track(e, (dx, dy) => clamp(p.x + dx, p.y + dy, p.w, p.h))}
         onDoubleClick={() => setSettings({ [which]: null })}
@@ -540,7 +540,7 @@ function MainPanel({
       {/* The small map or HUD inside the panel is not part of the view's layout. */}
       <PlacementScope.Provider value={false}>{children}</PlacementScope.Provider>
       <div
-        className="absolute end-0 bottom-0 w-4 h-4 cursor-nwse-resize z-720 opacity-80 hover:opacity-100 touch-none"
+        className="absolute right-0 bottom-0 w-4 h-4 cursor-nwse-resize z-720 opacity-80 hover:opacity-100 touch-none"
         title={t("video.resize")}
         style={{ background: "linear-gradient(135deg, transparent 50%, rgba(255,255,255,.4) 50%)" }}
         onPointerDown={(e) =>

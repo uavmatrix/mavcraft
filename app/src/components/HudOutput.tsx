@@ -181,7 +181,7 @@ export function HudOutBadge() {
   const mmss = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
   return (
     <div
-      className="absolute start-1/2 -translate-x-1/2 bottom-8 flex items-center gap-1.5 rounded-sm bg-black/55 px-1.5 py-0.5 text-[10.5px] num font-semibold text-white pointer-events-none"
+      className="absolute left-1/2 -translate-x-1/2 bottom-8 flex items-center gap-1.5 rounded-sm bg-black/55 px-1.5 py-0.5 text-[10.5px] num font-semibold text-white pointer-events-none"
       title={t("hudOut.badgeTitle", { count: clients })}
     >
       <span className="h-2 w-2 rounded-full bg-primary animate-pulse" />

@@ -112,6 +112,8 @@ body {
 }
 input, select, textarea { user-select: text; }
 .num { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+/* In Arabic and Hebrew a value keeps its number before its unit ("182 m", not "m 182"): each reads in the direction of its own letters. */
+[dir="rtl"] :is(span, b).num { unicode-bidi: plaintext; }
 
 /* Gadget Appearance > Text. Panels tag their text with data-gl; the gadget box
    (lib/gadgetLook.ts boxStyle/boxAttrs) sets the variables, only when changed.
