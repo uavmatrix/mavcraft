@@ -9,14 +9,14 @@ import { leaveGroups, loadGroups, membersOf, pruneGroups, stripGroup } from "./g
 import { cleanButton, type ActionButton } from "./actionButtons";
 import { WINDOW, mainOnly } from "./popout";
 import { detachMap } from "./mapWindow";
+import { BAR, PAD, boardSpot } from "./boardSpot";
+import type { Bounds, Rect } from "./placement";
+import { clampScale, useUiScale } from "./uiScale";
 
 const cleanButtons = (xs: unknown): ActionButton[] => (Array.isArray(xs) ? xs.flatMap((x, i) => cleanButton(x, `${newId()}${i}`) ?? []) : []);
 
 const BOARD_ID = "1";
 const LABEL = `gadgets-${BOARD_ID}`;
-/** Margin around gadgets in the board window, and room for its toolbar. */
-const PAD = 12;
-const BAR = 44;
 
 /** This window's board id, or undefined in the main window. */
 export const BOARD: string | undefined = (() => {
@@ -76,7 +76,10 @@ async function boardWindow() {
   return WebviewWindow.getByLabel(LABEL);
 }
 
-/** Open the board window (if needed) at an inner size; returns whether it was already open. */
+/** Window pixels per CSS pixel: gadgets are laid out in the second, windows are sized in the first. */
+const uiZoom = () => clampScale(useUiScale.getState().scale);
+
+/** Open the board window (if needed) at an inner size in CSS pixels; returns whether it was already open. */
 async function ensureBoard(w: number, h: number): Promise<boolean> {
   const existing = await boardWindow();
   if (existing) {
@@ -88,8 +91,8 @@ async function ensureBoard(w: number, h: number): Promise<boolean> {
   const win = new WebviewWindow(LABEL, {
     url: `index.html#gadgets=${BOARD_ID}`,
     title: windowTitle(i18n.t("gadget.board")),
-    width: Math.max(160, w),
-    height: Math.max(120, h),
+    width: Math.max(160, Math.ceil(w * uiZoom())),
+    height: Math.max(120, Math.ceil(h * uiZoom())),
     minWidth: 160,
     minHeight: 120,
     ...(pos ? { x: pos.x, y: pos.y } : {}),
@@ -113,10 +116,10 @@ export async function popOutGadget(id: string) {
   const g = s.settings.gadgets.find((x) => x.id === id);
   if (!g) return;
   const open = !!(await boardWindow());
-  // A new board holds just this gadget; an open one gets it below the others.
-  const y = open ? boardBottom() : BAR;
+  // A new board holds just this gadget; an open one gets it beside the others.
+  const spot = open ? await roomOnBoard(g.w, g.h, id) : { x: PAD, y: BAR };
   // From the map window, the Fly view spot it had stays the one to go back to.
-  const moved: GadgetCfg = { ...g, ...mapAtOf(g), fromMap: undefined, board: BOARD_ID, home: homeFor(g, g.w), x: PAD, y };
+  const moved: GadgetCfg = { ...g, ...mapAtOf(g), fromMap: undefined, board: BOARD_ID, home: homeFor(g, g.w), ...spot };
   // A grouped gadget leaves its group: the group stays on the Fly view.
   s.setSettings({ gadgets: s.settings.gadgets.map((x) => (x.id === id ? moved : x)), gadgetGroups: leaveGroups([id], s.settings.gadgetGroups ?? []), ...(open ? {} : { activeCockpit: null }) });
   await ensureBoard(g.w + PAD * 2, g.h + BAR + PAD);
@@ -133,23 +136,61 @@ export async function popOutGroup(id: string, size: { w: number; h: number }) {
   if (!gr || gr.board === BOARD_ID) return;
   const members = new Set(membersOf(gr, s.settings.gadgets).map((g) => g.id));
   const open = !!(await boardWindow());
-  const y = open ? boardBottom() : BAR;
+  const spot = open ? await roomOnBoard(size.w, size.h, id) : { x: PAD, y: BAR };
   const gadgets = s.settings.gadgets.map((g) => (members.has(g.id) ? { ...g, fromMap: undefined, board: BOARD_ID, home: homeFor(g, g.w) } : g));
-  const gadgetGroups = groups.map((x) => (x.id === id ? { ...x, ...mapAtOf(x), fromMap: undefined, board: BOARD_ID, home: homeFor(x, size.w), x: PAD, y, drawn: size } : x));
+  const gadgetGroups = groups.map((x) => (x.id === id ? { ...x, ...mapAtOf(x), fromMap: undefined, board: BOARD_ID, home: homeFor(x, size.w), ...spot, drawn: size } : x));
   s.setSettings({ gadgets, gadgetGroups, ...(open ? {} : { activeCockpit: null }) });
   await ensureBoard(size.w + PAD * 2, size.h + BAR + PAD);
 }
 
-/** Below everything on the board now (gadgets and groups). */
-function boardBottom() {
+/** What is on the board now (gadgets and groups), without the gadget or group `except`. */
+function onBoard(except: string): Rect[] {
   const s = useApp.getState();
-  const groups = (s.settings.gadgetGroups ?? []).filter((gr) => gr.board === BOARD_ID);
+  const groups = (s.settings.gadgetGroups ?? []).filter((gr) => gr.board === BOARD_ID && gr.id !== except);
   // Grouped gadgets are drawn by their group: their own x/y are old.
   const grouped = new Set(groups.flatMap((gr) => gr.items));
-  const bottoms = s.settings.gadgets.filter((x) => x.board === BOARD_ID && !grouped.has(x.id)).map((x) => x.y + x.h + PAD);
+  const gadgets = s.settings.gadgets.filter((x) => x.board === BOARD_ID && x.id !== except && !grouped.has(x.id)).map(({ x, y, w, h }) => ({ x, y, w, h }));
   // The board window records each group's drawn size (this may run in the main window).
-  for (const gr of groups) bottoms.push(gr.y + (gr.drawn?.h ?? 120) + PAD);
-  return Math.max(BAR, ...bottoms);
+  return [...gadgets, ...groups.map((gr) => ({ x: gr.x, y: gr.y, w: gr.drawn?.w ?? 200, h: gr.drawn?.h ?? 120 }))];
+}
+
+/** The open board's inner size, and how far it can grow on its screen, in CSS pixels. */
+async function boardSize(): Promise<{ size: Bounds; max: Bounds } | null> {
+  const win = await boardWindow();
+  if (!win) return null;
+  const { availableMonitors } = await import("@tauri-apps/api/window");
+  const [f, inner, pos, full, monitors] = await Promise.all([win.scaleFactor(), win.innerSize(), win.outerPosition(), win.isMaximized(), availableMonitors()]);
+  const px = f * uiZoom();
+  const size = { w: inner.width / px, h: inner.height / px };
+  // Minimized: its size says nothing.
+  if (size.w < 50 || size.h < 50) return null;
+  const m = monitors.find((x) => pos.x >= x.position.x && pos.x < x.position.x + x.size.width && pos.y >= x.position.y && pos.y < x.position.y + x.size.height);
+  if (full || !m) return { size, max: size };
+  // Room for the window's title bar and a task bar.
+  const spare = 80 * f;
+  return { size, max: { w: (m.position.x + m.size.width - pos.x) / px, h: (m.position.y + m.size.height - pos.y - spare) / px } };
+}
+
+/** A spot on the open board for an item this big, in sight: the window grows when it has no room for it. */
+async function roomOnBoard(w: number, h: number, id: string): Promise<{ x: number; y: number }> {
+  const taken = onBoard(id);
+  const b = await boardSize().catch(() => null);
+  if (!b) return { x: PAD, y: Math.max(BAR, ...taken.map((r) => r.y + r.h + PAD)) };
+  const { x, y, grow } = boardSpot(w, h, taken, b.size, b.max);
+  if (grow) {
+    const { LogicalSize } = await import("@tauri-apps/api/window");
+    await (await boardWindow())?.setSize(new LogicalSize(Math.ceil(grow.w * uiZoom()), Math.ceil(grow.h * uiZoom()))).catch(() => {});
+  }
+  return { x: Math.round(x), y: Math.round(y) };
+}
+
+/** Board window: a gadget added here that found no room gets some. */
+export async function fitOnBoard(id: string) {
+  const g = useApp.getState().settings.gadgets.find((x) => x.id === id);
+  if (!g) return;
+  const spot = await roomOnBoard(g.w, g.h, id);
+  const s = useApp.getState();
+  s.setSettings({ gadgets: s.settings.gadgets.map((x) => (x.id === id ? { ...x, ...spot } : x)) });
 }
 
 /** Pop a gadget out to the board from any window (only the main window opens it). */
@@ -303,8 +344,8 @@ export async function saveCockpit(name: string) {
   const c: Cockpit = {
     id,
     name: name.trim() || i18n.t("gadget.cockpitDefault"),
-    w: Math.round(size.width / f),
-    h: Math.round(size.height / f),
+    w: Math.round(size.width / f / uiZoom()),
+    h: Math.round(size.height / f / uiZoom()),
     gadgets: s.settings.gadgets.filter((g) => g.board === BOARD_ID).map(strip),
     groups: (s.settings.gadgetGroups ?? []).filter((g) => g.board === BOARD_ID).map(stripGroup),
   };
