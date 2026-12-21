@@ -5,7 +5,7 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: (...a: unknown[]) => invoke(...
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) }));
 
 import type { Telemetry } from "./core";
-import { cancelCalibration, cancelQuestion, goView, runningCal } from "./calCancel";
+import { cancelCalibration, cancelQuestion, confirmsPosition, goView, runningCal } from "./calCancel";
 import { accelLost, accelOnPos, ACCEL_FAILED, ACCEL_LOST_MS, ACCEL_RESENDS, ACCEL_SUCCESS, MOT_IDLE, useCal } from "./calibration";
 import { PX4_CAL_IDLE, usePx4Cal } from "./px4";
 import { answer, useConfirm } from "./safety";
@@ -225,5 +225,31 @@ describe("goView to Setup", () => {
     await goView("setup");
     expect(useWizardUi.getState().on).toBe(false);
     expect(useApp.getState().view).toBe("setup");
+  });
+});
+
+describe("Enter and Space during the accelerometer calibration", () => {
+  const press = (over: Partial<Record<"key" | "repeat" | "defaultPrevented" | "target", unknown>> = {}) =>
+    confirmsPosition({ key: "Enter", repeat: false, defaultPrevented: false, target: null, ...over } as never);
+  const inside = { closest: () => ({}) };
+  beforeEach(() => {
+    useApp.setState({ paletteOpen: false, drawer: null, appDrawer: null } as never);
+    useConfirm.setState({ pending: null });
+  });
+
+  it("confirm the position", () => {
+    expect(press()).toBe(true);
+    expect(press({ key: " ", target: { closest: () => null } })).toBe(true);
+    expect(press({ key: "a" })).toBe(false);
+  });
+  it("press the focused button (Cancel) instead of confirming", () => {
+    expect(press({ target: inside })).toBe(false);
+  });
+  it("answer the question that is open, not the calibration", () => {
+    useConfirm.setState({ pending: { key: "x" } as never });
+    expect(press()).toBe(false);
+  });
+  it("do nothing while held down", () => {
+    expect(press({ repeat: true })).toBe(false);
   });
 });
