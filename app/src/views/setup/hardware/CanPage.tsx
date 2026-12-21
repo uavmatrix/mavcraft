@@ -2,7 +2,7 @@
 // live traffic below, and the picked node (parameters, firmware, info) or the
 // port settings in a panel on the right. The autopilot forwards one bus at a
 // time; the core takes turns between buses and stays on a selected node's bus.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { X, Settings2, Pause, Play, Upload, RotateCw, Save } from "lucide-react";
@@ -18,8 +18,10 @@ import {
   dronecanBuses,
   filterTraffic,
   fmtUptime,
+  forgetUnwritten,
   fwProgress,
   healthTone,
+  keepUnwritten,
   modeKey,
   parseValue,
   sameValue,
@@ -29,6 +31,7 @@ import {
   showValue,
   swVersion,
   typeLabel,
+  unwrittenEdits,
   useCan,
   useCanPrefs,
   vcsHex,
@@ -335,23 +338,29 @@ function NodeParams({ node }: { node: CanNode }) {
   const armed = useVehicle((v) => v.armed, false);
   const [list, setList] = useState<CanParam[] | null>(null);
   const [loading, setLoading] = useState(false);
-  const [edits, setEdits] = useState<Record<string, string>>({});
+  // What an interrupted write to this node left over is typed in again.
+  const [edits, setEdits] = useState<Record<string, string>>(() => unwrittenEdits(shownSysid(), node));
+  const alive = useRef(false);
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
   const toast = useApp((s) => s.toast);
 
   const load = async () => {
-    if (!inTauri) return;
+    if (!inTauri) return false;
     setLoading(true);
     const r = await run(core.canParams(node.bus, node.id));
     setLoading(false);
-    if (r) {
-      setList(r);
-      setEdits({});
-    }
+    if (r) setList(r);
+    return !!r;
+  };
+  const reload = async () => {
+    if (await load()) setEdits({});
   };
   useEffect(() => {
+    alive.current = true;
+    forgetUnwritten(shownSysid(), node);
     void load();
+    return () => void (alive.current = false);
     // A new node (key on the panel) loads its own list.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -377,7 +386,9 @@ function NodeParams({ node }: { node: CanNode }) {
       for (const e of r.errors) toast("error", `${e.name}: ${errorText(e.error)}`);
       setList(r.list);
       // What didn't get through stays typed in, to try again.
-      setEdits((x) => Object.fromEntries(Object.entries(x).filter(([k]) => r.left.includes(k))));
+      const left = (x: Record<string, string>) => Object.fromEntries(Object.entries(x).filter(([k]) => r.left.includes(k)));
+      if (alive.current) setEdits(left);
+      else keepUnwritten(own, node, left(edits));
       setBusy(false);
       const ok = edited.length - r.left.length;
       if (ok) toast("ok", t("dronecan.written", { count: ok }));
@@ -412,7 +423,7 @@ function NodeParams({ node }: { node: CanNode }) {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
-        <button className="btn h-6" disabled={loading || busy} onClick={() => void load()} title={t("dronecan.reload")}>
+        <button className="btn h-6" disabled={loading || busy} onClick={() => void reload()} title={t("dronecan.reload")}>
           <RotateCw size={12} className={loading ? "animate-spin" : ""} />
         </button>
         <button className="btn btn-primary h-6 whitespace-nowrap" disabled={busy || dirty.length === 0 || bad.length > 0} onClick={() => void write()}>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CanParam, CanValue, CanState, CanTrafficRow } from "./core";
-import { applyState, canPorts, dronecanBuses, filterTraffic, fmtUptime, fwProgress, healthTone, modeKey, parseValue, sameValue, shortName, showValue, typeLabel, writeCanParams } from "./dronecan";
+import { applyState, canPorts, dronecanBuses, filterTraffic, fmtUptime, forgetUnwritten, fwProgress, healthTone, keepUnwritten, modeKey, parseValue, sameValue, shortName, showValue, typeLabel, unwrittenEdits, writeCanParams } from "./dronecan";
 import { hardwarePageApplies } from "./hardware";
 
 const p = (o: Record<string, number>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { value: v }]));
@@ -127,4 +127,15 @@ describe("writing a node's parameters", () => {
     expect(r.left).toEqual(["B", "C"]);
     expect(r.errors).toHaveLength(1);
   });
+});
+
+it("keeps what an interrupted write left over for that drone, bus and node only", () => {
+  const node = { bus: 0, id: 10 };
+  keepUnwritten(1, node, { GPS_TYPE: "3" });
+  expect(unwrittenEdits(1, node)).toEqual({ GPS_TYPE: "3" });
+  expect(unwrittenEdits(2, node)).toEqual({});
+  expect(unwrittenEdits(1, { bus: 1, id: 10 })).toEqual({});
+  expect(unwrittenEdits(1, { bus: 0, id: 11 })).toEqual({});
+  forgetUnwritten(1, node);
+  expect(unwrittenEdits(1, node)).toEqual({});
 });

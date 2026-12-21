@@ -291,3 +291,16 @@ export async function writeCanParams(list: CanParam[], edits: { name: string; va
   }
   return out;
 }
+
+// Edits a write left over after its page was gone (another drone was picked, or
+// the node closed), as typed. Kept for the same drone, bus and node only.
+const unwritten = new Map<string, Record<string, string>>();
+const nodeKey = (sysid: number | null, k: NodeKey) => `${sysid}/${k.bus}/${k.id}`;
+
+export function keepUnwritten(sysid: number | null, k: NodeKey, edits: Record<string, string>) {
+  if (Object.keys(edits).length) unwritten.set(nodeKey(sysid, k), edits);
+}
+
+export const unwrittenEdits = (sysid: number | null, k: NodeKey): Record<string, string> => unwritten.get(nodeKey(sysid, k)) ?? {};
+
+export const forgetUnwritten = (sysid: number | null, k: NodeKey) => void unwritten.delete(nodeKey(sysid, k));
