@@ -1172,13 +1172,16 @@ fn orbit_here_copter_and_px4() {
 /// vehicle on two links. Replies from either port go back to the simulator.
 struct Fanout {
     stop: Arc<std::sync::atomic::AtomicBool>,
+    /// The port nothing reaches any more (that link is down), 0 for none.
+    down: Arc<std::sync::atomic::AtomicU16>,
 }
 
 impl Fanout {
     fn start(listen: u16, to: [u16; 2]) -> Fanout {
         use std::net::{SocketAddr, UdpSocket};
-        use std::sync::atomic::{AtomicBool, Ordering};
+        use std::sync::atomic::{AtomicBool, AtomicU16, Ordering};
         let stop = Arc::new(AtomicBool::new(false));
+        let down = Arc::new(AtomicU16::new(0));
         let input = Arc::new(UdpSocket::bind(("127.0.0.1", listen)).unwrap());
         input
             .set_read_timeout(Some(Duration::from_millis(100)))
@@ -1197,13 +1200,17 @@ impl Fanout {
         {
             let (stop, input, outs, sim_addr) =
                 (stop.clone(), input.clone(), outs.clone(), sim_addr.clone());
+            let down = down.clone();
             std::thread::spawn(move || {
                 let mut buf = [0u8; 2048];
                 while !stop.load(Ordering::SeqCst) {
                     if let Ok((n, from)) = input.recv_from(&mut buf) {
                         *sim_addr.lock().unwrap() = Some(from);
-                        for o in &outs {
-                            let _ = o.send(&buf[..n]);
+                        let down = down.load(Ordering::SeqCst);
+                        for (o, port) in outs.iter().zip(to) {
+                            if port != down {
+                                let _ = o.send(&buf[..n]);
+                            }
                         }
                     }
                 }
@@ -1222,7 +1229,7 @@ impl Fanout {
                 }
             });
         }
-        Fanout { stop }
+        Fanout { stop, down }
     }
 }
 
@@ -1276,6 +1283,47 @@ fn same_vehicle_on_two_links_is_not_an_id_clash() {
             .any(|c| c.sysid == 3 && c.clash && c.link == "udpin:127.0.0.1:14973")
     });
     assert_eq!(gcs.fleet().len(), 1);
+}
+
+/// One of the two links to a vehicle goes down: the vehicle still heard on
+/// the other is not "another vehicle with the same id".
+#[test]
+fn losing_one_of_two_links_is_not_an_id_clash() {
+    let (gcs, _events) = gcs();
+    gcs.set_paired([3]);
+    gcs.connect(&udp(14975)).unwrap();
+    gcs.add_link(&udp(14976)).unwrap();
+    let relay = Fanout::start(14977, [14975, 14976]);
+    let _a = Sim::start_with(
+        "udpout:127.0.0.1:14977",
+        SimOptions {
+            sysid: 3,
+            imu_noise: true,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    wait_until("vehicle 3", Duration::from_secs(5), || gcs.target().0 == 3);
+    sleep(Duration::from_secs(4));
+    // Cut the link it was placed on, whichever of the two heard it first.
+    let used = gcs.fleet()[0].link.clone();
+    let port = if used.ends_with("14975") {
+        14975
+    } else {
+        14976
+    };
+    assert_eq!(used, udp(port).to_url());
+    relay.down.store(port, std::sync::atomic::Ordering::SeqCst);
+    let t = Instant::now();
+    while t.elapsed() < Duration::from_secs(15) {
+        let p = gcs.pairing();
+        assert!(
+            p.candidates.iter().all(|c| !c.clash),
+            "its own second link shown as a clash after {:?}",
+            t.elapsed()
+        );
+        sleep(Duration::from_millis(100));
+    }
 }
 
 /// A built-in simulator's link is pinned to the simulator's own id: a real
