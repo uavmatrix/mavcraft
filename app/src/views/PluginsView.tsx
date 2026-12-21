@@ -110,7 +110,7 @@ function Row({ l, on, pick }: { l: Listing; on: boolean; pick: () => void }) {
         e.preventDefault();
         pick();
       }}
-      className={`flex items-start gap-2.5 px-3 py-2 border-s-2 cursor-pointer outline-none focus-visible:bg-raised/70 ${on ? "bg-raised border-primary" : "border-transparent hover:bg-raised/50"}`}
+      className={`scroll-mt-7 flex items-start gap-2.5 px-3 py-2 border-s-2 cursor-pointer outline-none focus-visible:bg-raised/70 ${on ? "bg-raised border-primary" : "border-transparent hover:bg-raised/50"}`}
       data-plugin-card={m.id}
       data-installed={inst ? (inst.runs ? "on" : "off") : undefined}
     >
@@ -271,6 +271,11 @@ export function PluginsView() {
   const pickSeq = usePlugins((s) => s.pickSeq);
   const [q, setQ] = useState("");
   const [closed, setClosed] = useState<Partial<Record<GroupId, boolean>>>({});
+  // A search starts with every group open, so no hit is out of sight; what was folded is folded again after it.
+  const [closedInSearch, setClosedInSearch] = useState<Partial<Record<GroupId, boolean>>>({});
+  // A plugin asked for from elsewhere (Ctrl+K, a gadget): its row still has to be brought into view.
+  const [reveal, setReveal] = useState<string | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const [sel, setSel] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const [listW, setListW] = useState(loadListWidth);
@@ -292,7 +297,10 @@ export function PluginsView() {
     void refreshIndex(true);
   }, []);
   useEffect(() => {
-    if (pick) setSel(pick);
+    if (!pick) return;
+    setSel(pick);
+    setReveal(pick);
+    setQ("");
   }, [pick, pickSeq]);
   // Ctrl/Cmd+F goes to the search box.
   useEffect(() => {
@@ -322,10 +330,13 @@ export function PluginsView() {
   // One flat list of group heads and rows, drawn a page at a time as it scrolls (infinite scroll).
   type Item = { head: GroupId; n: number } | { row: Listing };
   const items: Item[] = [];
+  const folded = ql ? closedInSearch : closed;
+  const fold = ql ? setClosedInSearch : setClosed;
+  useEffect(() => setClosedInSearch({}), [ql]);
   const addGroup = (id: GroupId, list: Listing[]) => {
     if (!list.length) return;
     items.push({ head: id, n: list.length });
-    if (!closed[id]) for (const l of list) items.push({ row: l });
+    if (!folded[id]) for (const l of list) items.push({ row: l });
   };
   addGroup("installed", installed);
   addGroup("available", available);
@@ -333,6 +344,16 @@ export function PluginsView() {
   const [limit, setLimit] = useState(PAGE);
   useEffect(() => setLimit(PAGE), [ql]);
   const more = items.length > limit;
+  useEffect(() => {
+    if (!reveal) return;
+    const group: GroupId | null = installed.some((l) => l.manifest.id === reveal) ? "installed" : available.some((l) => l.manifest.id === reveal) ? "available" : voices.some((l) => l.manifest.id === reveal) ? "voices" : null;
+    if (!group) return; // the list is still loading
+    if (folded[group]) return fold({ ...folded, [group]: false });
+    const at = items.findIndex((it) => "row" in it && it.row.manifest.id === reveal);
+    if (at >= limit) return setLimit(at + PAGE);
+    listRef.current?.querySelector(`[data-plugin-card="${CSS.escape(reveal)}"]`)?.scrollIntoView({ block: "nearest" });
+    setReveal(null);
+  });
   const sentinel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = sentinel.current;
@@ -348,11 +369,11 @@ export function PluginsView() {
     <button
       key={`head-${id}`}
       className="sticky top-0 z-[1] bg-bg w-full flex items-center gap-1 px-2 h-7 text-[10.5px] font-semibold text-dim uppercase tracking-wider hover:text-fg"
-      onClick={() => setClosed({ ...closed, [id]: !closed[id] })}
-      aria-expanded={!closed[id]}
+      onClick={() => fold({ ...folded, [id]: !folded[id] })}
+      aria-expanded={!folded[id]}
       data-plugins-group={id}
     >
-      {closed[id] ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
+      {folded[id] ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
       {t(GROUP_LABEL[id])}
       <span className="num">· {n}</span>
       {id === "installed" && updates > 0 && (
@@ -396,10 +417,10 @@ export function PluginsView() {
             </button>
           </div>
         </div>
-        <div className="flex-1 min-h-0 overflow-y-auto pb-2">
+        <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto pb-2">
           {state?.safe && <div className="m-2 rounded-md border border-warn/60 bg-warn/10 px-3 py-2 text-[12px]">{t("plugins.safeStart")}</div>}
           {state?.allOff && <div className="m-2 rounded-md border border-warn/60 bg-warn/10 px-3 py-2 text-[12px]">{t("plugins.allOffBanner")}</div>}
-          {items.slice(0, limit).map((it) => ("head" in it ? head(it.head, it.n) : <Row key={it.row.manifest.id} l={it.row} on={selected?.manifest.id === it.row.manifest.id} pick={() => setSel(it.row.manifest.id)} />))}
+          {items.slice(0, limit).map((it) => ("head" in it ? head(it.head, it.n) : <Row key={it.row.manifest.id} l={it.row} on={selected?.manifest.id === it.row.manifest.id} pick={() => (setSel(it.row.manifest.id), setReveal(null))} />))}
           {more && <div ref={sentinel} className="h-8" data-testid="plugins-more" />}
           {shown.length === 0 && <p className="text-[12px] text-muted mt-6 px-3 text-center">{ql ? t("plugins.nothingFound") : t("plugins.emptyList")}</p>}
           {anyArmed() && updates > 0 && <p className="text-[11px] text-dim mt-2 px-3">{t("plugins.updateArmed")}</p>}
