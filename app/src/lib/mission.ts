@@ -245,7 +245,18 @@ export function missingPosition(it: MissionItem) {
   return (it.command === CMD.NAV_WAYPOINT || it.command === 82) && it.frame !== FRAME_MISSION && it.x === 0 && it.y === 0;
 }
 
-/** A waypoint after row `i`, halfway to the next place on the route (or nudged north-east). */
+/** Landings and package drops: their height is on the ground, not one to fly on at. */
+const DOWN = new Set<number>([CMD.NAV_LAND, 85, 94]);
+
+/** The row a waypoint put in after row `i` takes its height and frame from: the last place
+ *  flown at height before it. Null when only home (above sea level) or landings come before. */
+export function heightRow(items: MissionItem[], i: number): number | null {
+  for (let k = Math.min(i, items.length - 1); k > 0; k--) if (isRoutePoint(items[k]) && !DOWN.has(items[k].command)) return k;
+  return null;
+}
+
+/** A waypoint after row `i`, halfway to the next place on the route (or nudged north-east),
+ *  at the height of the row before it (in that row's frame), else at `alt` in `frame`. */
 export function waypointAfter(items: MissionItem[], i: number, alt: number, frame: number, fallback?: { lat: number; lon: number }): MissionItem {
   const pos = (from: number, step: number) => {
     for (let k = from; k >= 0 && k < items.length; k += step) if (isRoutePoint(items[k])) return items[k];
@@ -268,7 +279,8 @@ export function waypointAfter(items: MissionItem[], i: number, alt: number, fram
     lat = fallback.lat;
     lon = fallback.lon;
   }
-  return newWaypoint(i + 1, lat, lon, a && a !== items[0] ? a.z : alt, frame);
+  const like = heightRow(items, i);
+  return like === null ? newWaypoint(i + 1, lat, lon, alt, frame) : newWaypoint(i + 1, lat, lon, items[like].z, items[like].frame);
 }
 
 export function fmtDuration(s: number | null): string {

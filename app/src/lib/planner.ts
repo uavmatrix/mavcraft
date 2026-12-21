@@ -57,15 +57,20 @@ export async function terrainAdjusted(alt: number, lat: number, lon: number, hom
   return Math.round((alt + (g - h)) * 10) / 10;
 }
 
-/** After adding item `seq`: with verify height on, raise or lower it by the terrain. Skips if the user changed it meanwhile. */
-export async function verifyHeight(seq: number) {
+/**
+ * After adding item `seq`: with verify height on, raise or lower it by the terrain. Skips if the user changed it meanwhile.
+ * `like`: the row its height was copied from. That height already fits the ground there, so only the difference
+ * from that row counts; without one, the difference from home.
+ */
+export async function verifyHeight(seq: number, like: number | null = null) {
   if (!usePlanner.getState().verifyHeight) return;
   const s = useApp.getState();
   // A rover or boat drives on the ground or water: its waypoints keep altitude 0.
   if (ignoresAltitude(s.t?.firmware, s.t?.class)) return;
   const it = s.mission[seq];
   if (!it || (it.frame !== FRAME_RELATIVE && it.frame !== FRAME_RELATIVE_INT) || (it.x === 0 && it.y === 0)) return;
-  const home = planHome(s.mission);
+  const from = like === null ? null : s.mission[like];
+  const home = from ? { lat: from.x, lon: from.y } : planHome(s.mission);
   if (!home) return;
   const z = await terrainAdjusted(it.z, it.x, it.y, home);
   if (z === null) return;
