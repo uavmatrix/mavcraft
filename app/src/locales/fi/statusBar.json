@@ -1,0 +1,13 @@
+{
+  "label": "Tilarivi",
+  "drawers": "Paneelit",
+  "alt": "Kork",
+  "altTitle": "Korkeus lähtöpisteen yläpuolella",
+  "speed": "MN",
+  "speedTitle": "Maanopeus",
+  "climb": "PN",
+  "climbTitle": "Nousunopeus",
+  "homeTitle": "Etäisyys lähtöpisteeseen",
+  "loss": "Hävikki",
+  "lossTitle": "Yhteyden pakettihävikki"
+}

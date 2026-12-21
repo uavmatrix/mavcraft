@@ -1,0 +1,13 @@
+{
+  "label": "Statuslinje",
+  "drawers": "Paneler",
+  "alt": "Højde",
+  "altTitle": "Højde over hjemmepunkt",
+  "speed": "GS",
+  "speedTitle": "Hastighed over jorden",
+  "climb": "VS",
+  "climbTitle": "Stigehastighed",
+  "homeTitle": "Afstand til hjemmepunkt",
+  "loss": "Tab",
+  "lossTitle": "Pakketab på forbindelsen"
+}

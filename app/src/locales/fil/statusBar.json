@@ -1,0 +1,13 @@
+{
+  "label": "Status bar",
+  "drawers": "Mga panel",
+  "alt": "Taas",
+  "altTitle": "Taas mula sa home",
+  "speed": "GS",
+  "speedTitle": "Bilis sa lupa",
+  "climb": "VS",
+  "climbTitle": "Bilis ng pag-akyat",
+  "homeTitle": "Layo sa home",
+  "loss": "Nawala",
+  "lossTitle": "Nawalang packet ng link"
+}

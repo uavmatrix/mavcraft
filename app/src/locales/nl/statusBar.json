@@ -1,0 +1,13 @@
+{
+  "label": "Statusbalk",
+  "drawers": "Panelen",
+  "alt": "Hgt",
+  "altTitle": "Hoogte boven thuispunt",
+  "speed": "GS",
+  "speedTitle": "Grondsnelheid",
+  "climb": "VS",
+  "climbTitle": "Stijgsnelheid",
+  "homeTitle": "Afstand tot thuispunt",
+  "loss": "Verlies",
+  "lossTitle": "Pakketverlies van de verbinding"
+}

@@ -115,7 +115,7 @@ import { applyPluginTheme, runningThemes } from "../lib/pluginContent";
 type Tab = { id: DrawerId; icon: typeof Plane; key: string };
 
 /** Right rail: what you change in flight. */
-const FLIGHT_TABS: Tab[] = [
+export const FLIGHT_TABS: Tab[] = [
   { id: "vehicle", icon: Plane, key: "drawer.vehicle" },
   { id: "outputs", icon: SlidersHorizontal, key: "drawer.outputs" },
   { id: "preflight", icon: ListChecks, key: "drawer.preflight" },
@@ -399,7 +399,7 @@ export function Drawer({ side }: { side: DrawerSide }) {
     <aside
       ref={asideRef}
       data-side={side}
-      style={{ bottom: bottomH, width }}
+      style={{ bottom: `calc(${bottomH}px + var(--status-h))`, width }}
       className={`drawer-panel absolute top-[38px] bg-panel border-line z-30 flex flex-col ${
         left
           ? "start-[52px] border-e shadow-[24px_0_48px_rgba(0,0,0,.45)]"

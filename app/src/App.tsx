@@ -3,6 +3,7 @@ import { SharedOverlays, useTheme, useWindowKeys } from "./components/WindowShel
 import { PluginServices } from "./components/PluginServices";
 import { PluginProposals } from "./components/PluginProposals";
 import { Drawer, DrawerTabs } from "./components/Drawers";
+import { isFullPage, StatusBar, STATUS_BAR_H } from "./components/StatusBar";
 import { Rail } from "./components/Rail";
 import { UpdateNotice } from "./components/UpdateNotice";
 import { TopBar } from "./components/TopBar";
@@ -108,21 +109,21 @@ export function App() {
 
   // The Plan view portals its mission dock here, in front of the right tab rail.
   const [root, setRoot] = useState<HTMLDivElement | null>(null);
-  const underRail = view === "setup" || view === "params" || view === "tools" || view === "plugins";
+  // Full-page views have no right tab rail: the status bar at the bottom opens the flight
+  // drawers there, so --rail-w is 0 for everything inside (drawer, toasts, replay bar).
+  const fullPage = isFullPage(view);
 
   return (
     <AppRoot.Provider value={root}>
-      <div ref={setRoot} className="h-full relative">
+      <div ref={setRoot} className="h-full relative" style={fullPage ? ({ "--rail-w": "0px", "--status-h": `${STATUS_BAR_H}px` } as CSSProperties) : undefined}>
         <Rail />
         <TopBar />
         {/* isolate: keeps Leaflet's high z-indexes (400-1000) from covering the drawers.
-            Pages run full width under the right tab rail, which floats over them; --under-rail
-            tells them how much to keep clear at the end (styles.css, .rail-pad). Fly and Plan
+            Full pages run to the window's edge and stop above the status bar. Fly and Plan
             keep their floating cards clear of the rail and let only their maps run under it. */}
         <main
-          className={`absolute start-[52px] top-[38px] bottom-0 isolate ${underRail ? "end-0" : "end-(--rail-w)"}`}
-          style={{ ...(replaying ? { bottom: REPLAY_BAR_H } : {}), ...(underRail ? { "--under-rail": "var(--rail-w)" } : {}) } as CSSProperties}
-          data-under-rail={underRail || undefined}
+          className={`absolute start-[52px] top-[38px] isolate ${fullPage ? "end-0" : "end-(--rail-w)"}`}
+          style={{ bottom: `calc(${replaying ? REPLAY_BAR_H : 0}px + var(--status-h))` }}
         >
           {/* A plugin the pilot picked can stand in for a built-in view (lib/pluginViews.ts). */}
           {replaced ? (
@@ -143,7 +144,7 @@ export function App() {
         <ReplayBar />
         {/* App drawers open from the left navigation, flight drawers from the right rail. */}
         <Drawer side="left" />
-        <DrawerTabs />
+        {fullPage ? <StatusBar /> : <DrawerTabs />}
         <Drawer side="right" />
         <SharedOverlays />
         <PluginServices />

@@ -1,0 +1,13 @@
+{
+  "label": "Status bar",
+  "drawers": "Drawers",
+  "alt": "Alt",
+  "altTitle": "Height above home",
+  "speed": "GS",
+  "speedTitle": "Ground speed",
+  "climb": "VS",
+  "climbTitle": "Climb rate",
+  "homeTitle": "Distance to home",
+  "loss": "Loss",
+  "lossTitle": "Link packet loss"
+}

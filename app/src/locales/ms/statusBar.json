@@ -1,0 +1,13 @@
+{
+  "label": "Bar status",
+  "drawers": "Panel",
+  "alt": "Ting",
+  "altTitle": "Ketinggian di atas titik mula",
+  "speed": "GS",
+  "speedTitle": "Kelajuan darat",
+  "climb": "VS",
+  "climbTitle": "Kadar naik",
+  "homeTitle": "Jarak ke titik mula",
+  "loss": "Hilang",
+  "lossTitle": "Paket pautan hilang"
+}

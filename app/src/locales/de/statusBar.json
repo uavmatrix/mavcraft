@@ -1,0 +1,13 @@
+{
+  "label": "Statusleiste",
+  "drawers": "Seitenleisten",
+  "alt": "Höhe",
+  "altTitle": "Höhe über Startpunkt",
+  "speed": "GS",
+  "speedTitle": "Geschwindigkeit über Grund",
+  "climb": "VS",
+  "climbTitle": "Steigrate",
+  "homeTitle": "Entfernung zum Startpunkt",
+  "loss": "Verlust",
+  "lossTitle": "Paketverlust der Verbindung"
+}

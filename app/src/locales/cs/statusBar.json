@@ -1,0 +1,13 @@
+{
+  "label": "Stavový řádek",
+  "drawers": "Panely",
+  "alt": "Výš",
+  "altTitle": "Výška nad domovským bodem",
+  "speed": "RZ",
+  "speedTitle": "Rychlost vůči zemi",
+  "climb": "VR",
+  "climbTitle": "Stoupavost",
+  "homeTitle": "Vzdálenost k domovskému bodu",
+  "loss": "Ztráta",
+  "lossTitle": "Ztráta paketů spojení"
+}

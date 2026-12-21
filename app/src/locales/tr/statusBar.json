@@ -1,0 +1,13 @@
+{
+  "label": "Durum çubuğu",
+  "drawers": "Paneller",
+  "alt": "İrt",
+  "altTitle": "Kalkış noktasına göre yükseklik",
+  "speed": "YH",
+  "speedTitle": "Yer hızı",
+  "climb": "DH",
+  "climbTitle": "Tırmanma hızı",
+  "homeTitle": "Kalkış noktasına uzaklık",
+  "loss": "Kayıp",
+  "lossTitle": "Bağlantı paket kaybı"
+}

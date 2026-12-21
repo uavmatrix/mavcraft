@@ -1,0 +1,13 @@
+{
+  "label": "स्टेटस बार",
+  "drawers": "पैनल",
+  "alt": "ऊँचाई",
+  "altTitle": "होम से ऊँचाई",
+  "speed": "GS",
+  "speedTitle": "ज़मीनी गति",
+  "climb": "VS",
+  "climbTitle": "चढ़ाई दर",
+  "homeTitle": "होम से दूरी",
+  "loss": "हानि",
+  "lossTitle": "लिंक पैकेट हानि"
+}

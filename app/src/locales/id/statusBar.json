@@ -1,0 +1,13 @@
+{
+  "label": "Bilah status",
+  "drawers": "Panel",
+  "alt": "Ting",
+  "altTitle": "Ketinggian di atas titik awal",
+  "speed": "GS",
+  "speedTitle": "Kecepatan darat",
+  "climb": "VS",
+  "climbTitle": "Laju naik",
+  "homeTitle": "Jarak ke titik awal",
+  "loss": "Hilang",
+  "lossTitle": "Paket tautan hilang"
+}

@@ -1,0 +1,13 @@
+{
+  "label": "状态栏",
+  "drawers": "面板",
+  "alt": "高度",
+  "altTitle": "相对起飞点高度",
+  "speed": "地速",
+  "speedTitle": "对地速度",
+  "climb": "升降",
+  "climbTitle": "爬升率",
+  "homeTitle": "到起飞点距离",
+  "loss": "丢包",
+  "lossTitle": "链路丢包率"
+}

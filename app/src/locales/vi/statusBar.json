@@ -1,0 +1,13 @@
+{
+  "label": "Thanh trạng thái",
+  "drawers": "Bảng",
+  "alt": "Cao",
+  "altTitle": "Độ cao so với điểm xuất phát",
+  "speed": "GS",
+  "speedTitle": "Tốc độ mặt đất",
+  "climb": "VS",
+  "climbTitle": "Tốc độ lên",
+  "homeTitle": "Khoảng cách đến điểm xuất phát",
+  "loss": "Mất",
+  "lossTitle": "Mất gói liên kết"
+}
