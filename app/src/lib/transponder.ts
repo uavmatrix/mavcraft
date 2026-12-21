@@ -96,6 +96,14 @@ export function rememberSquawk(sysid: number, shown: number | null): void {
   if (normalSquawk(shown)) beforeEmergency.set(sysid, shown);
 }
 
+/** The vehicle went back to a normal squawk: the kept one no longer applies. */
+export const forgetSquawk = (sysid: number) => void beforeEmergency.delete(sysid);
+
+/** Drop the codes of vehicles that are gone: another one can come with the same id. */
+export function keepSquawksOf(present: ReadonlySet<number>): void {
+  for (const id of beforeEmergency.keys()) if (!present.has(id)) beforeEmergency.delete(id);
+}
+
 /**
  * The squawk to go back to when an emergency ends: the shown one (an emergency
  * without its own code keeps it), the one from before, the parameter, else VFR.

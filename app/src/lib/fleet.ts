@@ -17,6 +17,7 @@ import {
 import { errorText, loadProfile, popAutopilot, run } from "./actions";
 import { dropVehicleTexts } from "./messageLog";
 import { live, useApp, vehicleSwitches } from "./store";
+import { keepSquawksOf } from "./transponder";
 import type { TrailPoint } from "./trailLine";
 import type { IconSize } from "./iconSize";
 import { resetGeoForVehicle } from "./geofence";
@@ -890,6 +891,7 @@ function onFleet(list: FleetVehicle[]) {
   }
   const f = useFleet.getState();
   const present = new Set(list.map((v) => v.sysid));
+  keepSquawksOf(present);
   const selection = f.selection.filter((s) => present.has(s));
   f.set({ vehicles: list, selection: selection.length === f.selection.length ? f.selection : selection });
   // Fetch each new vehicle's modes once, for the Mode menu and plans, and
@@ -1031,6 +1033,7 @@ async function onEvent(e: CoreEvent) {
       forgetModes();
       resetActiveSwitch();
       f.set({ vehicles: [], selection: [], follow: null, fitAll: true, links: [] });
+      keepSquawksOf(new Set());
       fleetLive.vehicles = [];
       fleetLive.trails = {};
       break;

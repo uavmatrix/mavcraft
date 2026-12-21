@@ -5,6 +5,8 @@ import {
   defaultCallsign,
   fmtIcao,
   fmtSquawk,
+  forgetSquawk,
+  keepSquawksOf,
   nextControl,
   parseIcao,
   randomIcao,
@@ -163,6 +165,18 @@ describe("the squawk after an emergency", () => {
     // Going from one emergency code to another keeps the first code.
     rememberSquawk(1, 7700);
     expect(squawkAfterEmergency(1, 7600, 7000)).toBe(4521);
+  });
+  it("forgets the code once the emergency is over", () => {
+    rememberSquawk(1, 4521);
+    forgetSquawk(1);
+    expect(squawkAfterEmergency(1, 7700, 1234)).toBe(1234);
+  });
+  it("drops the code of a vehicle that left, for the next one with its id", () => {
+    rememberSquawk(1, 4521);
+    rememberSquawk(2, 1200);
+    keepSquawksOf(new Set([2]));
+    expect(squawkAfterEmergency(1, 7700, 1234)).toBe(1234);
+    expect(squawkAfterEmergency(2, 7700, 1234)).toBe(1200);
   });
   it("keeps a normal code that is shown", () => {
     rememberSquawk(1, 4521);
