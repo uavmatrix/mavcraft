@@ -132,12 +132,13 @@ export function putInPlan(p: Extract<Proposal, { kind: "mission" }>): PutResult 
   if (missionKey(s.mission) !== p.draft.base) return "stale";
   const d = p.draft;
   useGeo.getState().set({ layer: "mission" });
+  // Before the first change: undo takes the survey and the mission back together.
+  if (d.replace) leaveLibraryMission();
   if (d.survey) {
     const { cameraId, camera, useCamera, portrait, frontlap, sidelap, alt, frame, laneSpacing, triggerDist, angle, crosshatch, turnaround, speed, autoSpeed, trigger, triggerInTurns, width, standoff, bottomAlt, topAlt, takeoffReturn } = d.survey.settings;
     useSurveyPrefs.getState().set({ cameraId, camera, useCamera, portrait, frontlap, sidelap, alt, frame, laneSpacing, triggerDist, angle, crosshatch, turnaround, speed, autoSpeed, trigger, triggerInTurns, width, standoff, bottomAlt, topAlt, takeoffReturn });
     useSurvey.getState().set({ shape: d.survey.shape, block: d.survey.block });
   }
-  if (d.replace) leaveLibraryMission();
   s.set({ mission: d.items.map((it) => ({ ...it })), missionDirty: true, selectedWp: null });
   useApplied.setState((a) => ({ done: [...a.done, p] }));
   if (s.view !== "plan" && !currentCal()) s.set({ view: "plan" });
