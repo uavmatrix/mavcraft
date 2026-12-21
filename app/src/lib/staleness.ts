@@ -53,6 +53,9 @@ export const STALE_HL_MS = 15000;
 
 type StaleTel = Pick<Telemetry, "heartbeat_age_ms"> & Partial<Pick<Telemetry, "link_msgs_per_s" | "high_latency">>;
 
+/** The link says the values on screen are old (store flags): a readout without a stale mark of its own dims while this is true. */
+export const valuesOld = (s: { vehicleLost: boolean; telemetryStale: boolean }) => s.vehicleLost || s.telemetryStale;
+
 /** How old data may get before it is shown as stale, for this link. */
 export function staleAfter(tel: StaleTel | null): number {
   if (tel?.high_latency) return STALE_HL_MS;

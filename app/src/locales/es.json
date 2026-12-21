@@ -2082,7 +2082,7 @@
         "halfDuplex": "Semidúplex",
         "spiProtocol": "Protocolo SPI",
         "noSerialRx": "Esta compilación de firmware no tiene soporte para receptor serie.",
-        "typeNote": "El tipo de receptor y el protocolo se leen al arrancar la placa. Un receptor serie también necesita un puerto con Serial RX en Configuración › Puertos.",
+        "typeNote": "El tipo de receptor y el protocolo se leen al arrancar la placa. Un receptor serie también necesita un puerto con Serial RX en Configurar › Puertos.",
         "map": "Mapa de canales",
         "preset": "Orden de canales",
         "custom": "Personalizado",
@@ -2222,7 +2222,7 @@
         "loading": "Leyendo el mezclador de la placa…",
         "leadInav": "Cómo maneja la placa sus motores: la plataforma y una regla de mezcla por motor. El diagrama muestra dónde está cada motor y en qué sentido gira, calculado a partir de las reglas.",
         "leadBf": "Cómo maneja la placa sus motores: el tipo de mezclador determina dónde está cada motor y en qué sentido gira.",
-        "note": "La placa construye su mezclador al arrancar: los cambios surten efecto tras reiniciarla. Compruebe después cada motor con Configuración › Motores, sin hélices.",
+        "note": "La placa construye su mezclador al arrancar: los cambios surten efecto tras reiniciarla. Compruebe después cada motor con Configurar › Motores, sin hélices.",
         "saved": "Guardado en la placa. Reinicie para usar el nuevo mezclador.",
         "notKept": "Guardado, pero la placa no conservó todos los ajustes. La página muestra lo que tiene ahora.",
         "restart": "Reinicie la placa (desconéctela y vuelva a conectarla) para que surta efecto el nuevo mezclador.",
@@ -2349,7 +2349,7 @@
       "osd": {
         "loading": "Leyendo el OSD de la placa…",
         "lead": "Dónde está cada elemento en el OSD y si se muestra, en cada una de las disposiciones de la placa. Arrastre un elemento para moverlo; márquelo en la lista para mostrarlo.",
-        "note": "Cada elemento se muestra como una etiqueta corta en su primera celda: cuánto ocupa en las gafas depende del elemento. Las teclas de flecha mueven el elemento seleccionado, Supr lo oculta. INAV cambia de disposición con los modos de disposición OSD en Configuración › Modos.",
+        "note": "Cada elemento se muestra como una etiqueta corta en su primera celda: cuánto ocupa en las gafas depende del elemento. Las teclas de flecha mueven el elemento seleccionado, Supr lo oculta. INAV cambia de disposición con los modos de disposición OSD en Configurar › Modos.",
         "saved": "Guardado en la placa.",
         "layout": "Disposición",
         "layoutDefault": "Por defecto",
@@ -5015,7 +5015,7 @@
       "open": "Abrir lista de comprobación",
       "armAnyway": "Armar de todos modos"
     },
-    "mapCacheHow": "Plan › Guardar esta misión descarga lo que falta.",
+    "mapCacheHow": "Planificar › Guardar esta misión descarga lo que falta.",
     "mapCacheBrowsed": "Las condiciones de este mapa no permiten descargas: solo se guardan las teselas que ha visto. Desplácese por la zona de la misión con los zooms que necesite, o elija Kartverket, USGS o un servidor personalizado.",
     "maintenanceUnknown": "Todavía no está en el libro de vuelo. Se añade tras su primer vuelo."
   },
@@ -5095,7 +5095,7 @@
     "opacityFaint": "Tenue",
     "opacityHalf": "Media",
     "opacityFull": "Total",
-    "configure": "Configurar en Configuración › Joystick…",
+    "configure": "Configurar en Configurar › Joystick…",
     "stickHelp": "{{y}} (arriba y abajo) y {{x}} (izquierda y derecha)",
     "role": {
       "roll": "alabeo",
@@ -6437,7 +6437,7 @@
     "rebooting": "Reiniciando…",
     "disarmFirst": "Desarma antes de reiniciar.",
     "notBack": "El vehículo no volvió tras el reinicio. Revisa el enlace y vuelve a leer los parámetros.",
-    "toast": "{{name}} cambió: reinicia el autopiloto para usar el nuevo bastidor VTOL (Configuración › Bastidor tiene un botón Reiniciar).",
+    "toast": "{{name}} cambió: reinicia el autopiloto para usar el nuevo bastidor VTOL (Configurar › Chasis tiene un botón Reiniciar).",
     "titleAny": "Reinicia para aplicar.",
     "bodyAny": "{{params}} cambió. El piloto automático lo lee solo al arrancar, así que el valor anterior sigue activo hasta que se reinicie, y la prueba de motores está desactivada.",
     "toastAny": "{{name}} cambió: reinicia el piloto automático para aplicarlo (Setup tiene un botón de Reiniciar)."

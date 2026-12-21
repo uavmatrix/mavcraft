@@ -34,9 +34,9 @@
   "back2d": "Zurück zu 2D",
   "problem": {
     "terrainKey": "Cesium World Terrain benötigt Ihren Schlüssel: Es wird das kostenlose Gelände angezeigt",
-    "buildingsKey": "Gebäude benötigen Ihren Schlüssel: Fügen Sie ihn unter Map › 3D view hinzu",
+    "buildingsKey": "Gebäude benötigen Ihren Schlüssel: Fügen Sie ihn unter Karte › 3D view hinzu",
     "terrainFailed": "Die Geländequelle hat nicht geantwortet: Es wird das kostenlose Gelände angezeigt",
-    "buildingsFailed": "Gebäude konnten nicht geladen werden: Prüfen Sie Ihren Schlüssel unter Map › 3D view"
+    "buildingsFailed": "Gebäude konnten nicht geladen werden: Prüfen Sie Ihren Schlüssel unter Karte › 3D view"
   },
   "leg": "Der Abschnitt {{from}} → {{to}} verläuft mit {{clear}} Abstand zu {{what}} (min. {{min}}).",
   "what": {

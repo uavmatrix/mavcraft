@@ -7,8 +7,9 @@ import { run } from "../../lib/actions";
 import {
   fenceProblems,
   fenceToItems,
+  fenceUnion,
   fileKind,
-  homeBreaches,
+  homeBreach,
   itemsToFence,
   itemsToRally,
   newZone,
@@ -179,7 +180,8 @@ function FenceList() {
   const hasPolys = g.zones.length > 0;
   // ArduPilot ignores uploaded zones unless FENCE_TYPE has its polygon bit (4).
   const polyOff = fw !== "px4" && hasPolys && fenceType !== undefined && (fenceType & 4) === 0;
-  const breach = homeBreaches(g.zones, home);
+  const fenceOptions = useApp((s) => paramValue(s.params, "FENCE_OPTIONS", s.t?.firmware));
+  const breach = homeBreach(g.zones, home, fenceUnion(fw, fenceOptions));
 
   return (
     <div className="flex-1 overflow-auto min-h-0 text-xs">
@@ -197,7 +199,7 @@ function FenceList() {
             </Note>
           )}
           {fw !== "px4" && hasPolys && fenceEnable === 0 && <Note>{t("geofence.fenceDisabled")}</Note>}
-          {breach && <Note>{t("geofence.homeOutside")}</Note>}
+          {breach && <Note>{t(breach === "overlap" ? "geofence.homeOverlap" : "geofence.homeOutside")}</Note>}
         </div>
       )}
       {g.zones.length === 0 && <p className="p-3 text-sm text-dim">{t("geofence.emptyFence")}</p>}

@@ -337,7 +337,7 @@ export function GroupFrame({ gr, members, render }: { gr: GadgetGroup; members: 
       {/* Not while collapsed: the chip itself drags, its arrow expands, and right-click has the rest. */}
       {!gr.collapsed && (
       <div
-        className={`absolute start-1/2 -translate-x-1/2 -bottom-3 z-2 h-6 ps-1 pe-2 rounded-full bg-[color-mix(in_oklch,var(--primary)_22%,var(--raised))] border border-primary text-fg flex items-center gap-1.5 opacity-0 group-hover/grp:opacity-100 focus-within:opacity-100 transition-opacity touch-none whitespace-nowrap shadow-[0_4px_12px_rgba(0,0,0,.4)] ${gr.locked ? "" : "cursor-grab active:cursor-grabbing"}`}
+        className={`absolute left-1/2 -translate-x-1/2 -bottom-3 z-2 h-6 ps-1 pe-2 rounded-full bg-[color-mix(in_oklch,var(--primary)_22%,var(--raised))] border border-primary text-fg flex items-center gap-1.5 opacity-0 group-hover/grp:opacity-100 focus-within:opacity-100 transition-opacity touch-none whitespace-nowrap shadow-[0_4px_12px_rgba(0,0,0,.4)] ${gr.locked ? "" : "cursor-grab active:cursor-grabbing"}`}
         onPointerDown={startMove}
         onPointerEnter={() => setHot(true)}
         onPointerLeave={() => setHot(false)}
@@ -365,7 +365,7 @@ export function GroupFrame({ gr, members, render }: { gr: GadgetGroup; members: 
       )}
       {!gr.locked && !gr.collapsed && !empty && (
         <div
-          className="absolute end-0 bottom-0 z-2 w-3.5 h-3.5 cursor-nwse-resize opacity-0 group-hover/grp:opacity-100 touch-none"
+          className="absolute right-0 bottom-0 z-2 w-3.5 h-3.5 cursor-nwse-resize opacity-0 group-hover/grp:opacity-100 touch-none"
           style={{ background: "linear-gradient(135deg, transparent 50%, var(--primary) 50%, var(--primary) 60%, transparent 60%, transparent 72%, var(--primary) 72%, var(--primary) 82%, transparent 82%)" }}
           onPointerDown={startSize}
           data-group-resize

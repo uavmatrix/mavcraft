@@ -2082,7 +2082,7 @@
         "halfDuplex": "Half duplex",
         "spiProtocol": "Protocollo SPI",
         "noSerialRx": "Questa build del firmware non supporta il ricevitore seriale.",
-        "typeNote": "Il tipo di ricevitore e il protocollo vengono letti all'avvio della scheda. Un ricevitore seriale richiede anche una porta con Serial RX in Setup › Porte.",
+        "typeNote": "Il tipo di ricevitore e il protocollo vengono letti all'avvio della scheda. Un ricevitore seriale richiede anche una porta con Serial RX in Configura › Porte.",
         "map": "Mappa dei canali",
         "preset": "Ordine dei canali",
         "custom": "Personalizzato",
@@ -2222,7 +2222,7 @@
         "loading": "Lettura del mixer della scheda…",
         "leadInav": "Come la scheda comanda i motori: la piattaforma e una regola di miscelazione per motore. Il diagramma mostra dove si trova ogni motore e in che verso gira, ricavato dalle regole.",
         "leadBf": "Come la scheda comanda i motori: il tipo di mixer stabilisce dove si trova ogni motore e in che verso gira.",
-        "note": "La scheda costruisce il suo mixer all'avvio: le modifiche hanno effetto dopo un suo riavvio. Poi controlla ogni motore con Setup › Motori, senza eliche.",
+        "note": "La scheda costruisce il suo mixer all'avvio: le modifiche hanno effetto dopo un suo riavvio. Poi controlla ogni motore con Configura › Motori, senza eliche.",
         "saved": "Salvato sulla scheda. Riavviala per usare il nuovo mixer.",
         "notKept": "Salvato, ma la scheda non ha mantenuto ogni impostazione. La pagina mostra ciò che ha ora.",
         "restart": "Riavvia la scheda (scollegala e ricollegala) perché il nuovo mixer abbia effetto.",
@@ -2349,7 +2349,7 @@
       "osd": {
         "loading": "Lettura dell'OSD della scheda…",
         "lead": "Dove si trova ogni elemento sull'OSD e se viene mostrato, in ciascuno dei layout della scheda. Trascina un elemento per spostarlo; spuntalo nell'elenco per mostrarlo.",
-        "note": "Ogni elemento appare come una breve etichetta nella sua prima cella: quanto è larga sugli occhiali dipende dall'elemento. I tasti freccia spostano l'elemento selezionato, Canc lo nasconde. INAV cambia layout con le modalità layout OSD in Setup › Modalità.",
+        "note": "Ogni elemento appare come una breve etichetta nella sua prima cella: quanto è larga sugli occhiali dipende dall'elemento. I tasti freccia spostano l'elemento selezionato, Canc lo nasconde. INAV cambia layout con le modalità layout OSD in Configura › Modalità.",
         "saved": "Salvato sulla scheda.",
         "layout": "Layout",
         "layoutDefault": "Predefinito",
@@ -2777,7 +2777,7 @@
       "fixTitle": "Come vederli tutti",
       "fixWindows": "Fai clic su Finestra propria per vedere un drone in una finestra dedicata, oppure su Mostra tutte in finestre per tutti i droni. Nei droni non cambia nulla.",
       "fixPort": "Oppure assegna a un drone una porta propria: nel suo UAVcast-Pro apri Stazioni di terra, fai clic su ⋯ nella riga di questo computer, scegli Modifica e imposta la porta video su {{next}}. Poi aggiungi qui udp://0.0.0.0:{{next}} come vista telecamera.",
-      "fixLink": "Oppure collega quel drone con Collegamento diretto (Connessioni › UAVcast 4G/5G) e disattiva il video sulla sua riga IP per questo computer. Il video del collegamento diretto ottiene sempre una porta propria."
+      "fixLink": "Oppure collega quel drone con Collegamento diretto (Collegamenti › UAVcast 4G/5G) e disattiva il video sulla sua riga IP per questo computer. Il video del collegamento diretto ottiene sempre una porta propria."
     },
     "tapAim": {
       "menu": "Punta e traccia dal video",
@@ -5015,7 +5015,7 @@
       "open": "Apri la checklist",
       "armAnyway": "Arma comunque"
     },
-    "mapCacheHow": "Piano › Memorizza questa missione scarica ciò che manca.",
+    "mapCacheHow": "Pianifica › Memorizza questa missione scarica ciò che manca.",
     "mapCacheBrowsed": "I termini di questa mappa non permettono i download: si conservano solo i tile che hai visto. Scorri sull'area della missione agli zoom che ti servono, oppure scegli Kartverket, USGS o un server personalizzato.",
     "maintenanceUnknown": "Non ancora nel registro. Viene aggiunta dopo il primo volo."
   },
@@ -5095,7 +5095,7 @@
     "opacityFaint": "Leggera",
     "opacityHalf": "Metà",
     "opacityFull": "Piena",
-    "configure": "Configura in Setup › Joystick…",
+    "configure": "Configura in Configura › Joystick…",
     "stickHelp": "{{y}} (su e giù) e {{x}} (sinistra e destra)",
     "role": {
       "roll": "rollio",
@@ -6437,7 +6437,7 @@
     "rebooting": "Riavvio…",
     "disarmFirst": "Disarma prima di riavviare.",
     "notBack": "Il veicolo non è tornato dopo il riavvio. Controlla il collegamento e rileggi i parametri.",
-    "toast": "{{name}} cambiato: riavvia l'autopilota per usare il nuovo telaio VTOL (Configurazione › Telaio ha un pulsante Riavvia).",
+    "toast": "{{name}} cambiato: riavvia l'autopilota per usare il nuovo telaio VTOL (Configura › Telaio ha un pulsante Riavvia).",
     "titleAny": "Riavvia per applicare.",
     "bodyAny": "{{params}} modificato. L'autopilota lo legge solo all'avvio, quindi resta in uso il valore vecchio finché non si riavvia, e il test motori è disattivato.",
     "toastAny": "{{name}} modificato: riavvia l'autopilota per applicarlo (Setup ha un pulsante Riavvia)."

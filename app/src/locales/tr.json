@@ -4960,7 +4960,7 @@
       "open": "Kontrol listesini aç",
       "armAnyway": "Yine de kilidi aç"
     },
-    "mapCacheHow": "Plan › Bu görevi önbelleğe al, eksik olanları indirir.",
+    "mapCacheHow": "Planla › Bu görevi önbelleğe al, eksik olanları indirir.",
     "mapCacheBrowsed": "Bu haritanın koşulları indirmeye izin vermiyor: yalnızca baktığınız karolar saklanır. İhtiyacınız olan yakınlıklarda görev alanında gezinin veya Kartverket, USGS ya da özel bir sunucu seçin.",
     "maintenanceUnknown": "Uçuş günlüğünde henüz yok. İlk uçuştan sonra eklenir."
   },
@@ -5040,7 +5040,7 @@
     "opacityFaint": "Soluk",
     "opacityHalf": "Yarı",
     "opacityFull": "Tam",
-    "configure": "Setup › Joystick… bölümünden yapılandırın",
+    "configure": "Kurulum › Joystick… bölümünden yapılandırın",
     "stickHelp": "{{y}} (yukarı ve aşağı) ve {{x}} (sol ve sağ)",
     "role": {
       "roll": "yalpa",

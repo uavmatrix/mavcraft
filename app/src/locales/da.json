@@ -2050,7 +2050,7 @@
         "halfDuplex": "Halv duplex",
         "spiProtocol": "SPI-protokol",
         "noSerialRx": "Denne firmwareudgave understøtter ikke seriel modtager.",
-        "typeNote": "Modtagertype og protokol læses, når controlleren starter. En seriel modtager kræver også en port med Serial RX under Setup › Porte.",
+        "typeNote": "Modtagertype og protokol læses, når controlleren starter. En seriel modtager kræver også en port med Serial RX under Opsætning › Porte.",
         "map": "Kanalkort",
         "preset": "Kanalrækkefølge",
         "custom": "Tilpasset",
@@ -2190,7 +2190,7 @@
         "loading": "Læser controllerens mixer…",
         "leadInav": "Hvordan controlleren driver sine motorer: platformen og én mixerregel pr. motor. Diagrammet viser, hvor hver motor sidder, og hvilken vej den drejer, udregnet ud fra reglerne.",
         "leadBf": "Hvordan controlleren driver sine motorer: mixertypen bestemmer, hvor hver motor sidder, og hvilken vej den drejer.",
-        "note": "Controlleren bygger sin mixer, når den starter: ændringer træder i kraft efter en genstart. Kontroller bagefter hver motor under Setup › Motorer, med propellerne af.",
+        "note": "Controlleren bygger sin mixer, når den starter: ændringer træder i kraft efter en genstart. Kontroller bagefter hver motor under Opsætning › Motorer, med propellerne af.",
         "saved": "Gemt på controlleren. Genstart den for at bruge den nye mixer.",
         "notKept": "Gemt, men controlleren beholdt ikke alle indstillinger. Siden viser, hvad den har nu.",
         "restart": "Genstart controlleren (tag strømmen fra og sæt den i igen), så den nye mixer træder i kraft.",
@@ -2317,7 +2317,7 @@
       "osd": {
         "loading": "Læser controllerens OSD…",
         "lead": "Hvor hvert punkt sidder på OSD'en, og om det vises, i hvert af controllerens layouts. Træk et punkt for at flytte det; sæt flueben i listen for at vise det.",
-        "note": "Hvert punkt vises som et kort mærke i sin første celle: hvor bredt det tegnes i brillerne, afhænger af punktet. Piletaster flytter det valgte punkt lidt, og Delete skjuler det. INAV skifter layout med OSD-layouttilstandene under Setup › Tilstande.",
+        "note": "Hvert punkt vises som et kort mærke i sin første celle: hvor bredt det tegnes i brillerne, afhænger af punktet. Piletaster flytter det valgte punkt lidt, og Delete skjuler det. INAV skifter layout med OSD-layouttilstandene under Opsætning › Tilstande.",
         "saved": "Gemt på controlleren.",
         "layout": "Layout",
         "layoutDefault": "Standard",
@@ -4958,7 +4958,7 @@
       "open": "Åbn tjekliste",
       "armAnyway": "Arm alligevel"
     },
-    "mapCacheHow": "Plan › Cache denne mission henter det, der mangler.",
+    "mapCacheHow": "Planlæg › Cache denne mission henter det, der mangler.",
     "mapCacheBrowsed": "Dette korts vilkår tillader ikke downloads: kun fliser, du har kigget på, gemmes. Panorer over missionsområdet i de zoomniveauer, du har brug for, eller vælg Kartverket, USGS eller en egen server.",
     "maintenanceUnknown": "Ikke i logbogen endnu. Den tilføjes efter den første flyvning."
   },
@@ -6361,7 +6361,7 @@
     "rebooting": "Genstarter…",
     "disarmFirst": "Afvæbn før genstart.",
     "notBack": "Fartøjet kom ikke tilbage efter genstarten. Tjek forbindelsen, og læs parametrene igen.",
-    "toast": "{{name}} ændret: genstart autopiloten for at bruge den nye VTOL-ramme (Setup › Ramme har en genstartsknap).",
+    "toast": "{{name}} ændret: genstart autopiloten for at bruge den nye VTOL-ramme (Opsætning › Ramme har en genstartsknap).",
     "titleAny": "Genstart for at anvende.",
     "bodyAny": "{{params}} er ændret. Autopiloten læser det først, når den starter, så den gamle værdi kører, indtil den genstarter, og motortesten er slået fra.",
     "toastAny": "{{name}} er ændret: genstart autopiloten for at anvende det (Setup har en Genstart-knap)."

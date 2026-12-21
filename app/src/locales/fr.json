@@ -5095,7 +5095,7 @@
     "opacityFaint": "Faible",
     "opacityHalf": "Moyenne",
     "opacityFull": "Pleine",
-    "configure": "Configurer dans Configuration › Joystick…",
+    "configure": "Configurer dans Configuration › Manette…",
     "stickHelp": "{{y}} (haut et bas) et {{x}} (gauche et droite)",
     "role": {
       "roll": "roulis",
@@ -6437,7 +6437,7 @@
     "rebooting": "Redémarrage…",
     "disarmFirst": "Désarmez avant de redémarrer.",
     "notBack": "Le véhicule n'est pas revenu après le redémarrage. Vérifiez la liaison, puis relisez les paramètres.",
-    "toast": "{{name}} a changé : redémarrez l'autopilote pour utiliser le nouveau châssis VTOL (Configuration › Châssis a un bouton Redémarrer).",
+    "toast": "{{name}} a changé : redémarrez l'autopilote pour utiliser le nouveau châssis VTOL (Configuration › Cadre a un bouton Redémarrer).",
     "titleAny": "Redémarrer pour appliquer.",
     "bodyAny": "{{params}} modifié. Le pilote automatique ne le lit qu’au démarrage : l’ancienne valeur reste active jusqu’au redémarrage, et le test moteur est désactivé.",
     "toastAny": "{{name}} modifié : redémarrez le pilote automatique pour l’appliquer (Configuration a un bouton Redémarrer)."

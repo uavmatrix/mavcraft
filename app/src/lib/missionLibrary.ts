@@ -8,6 +8,7 @@ import { invoke } from "./vehicleInvoke";
 import { inTauri, type MissionItem, type Opened, type PlanFence, type RallyPoint } from "./core";
 import { distanceM } from "./geo";
 import type { LatLon, Site } from "./logbook";
+import { planSignature } from "./planOnVehicle";
 
 export interface LibraryMission {
   path: string;
@@ -52,6 +53,18 @@ interface LibraryStore {
 }
 
 export const useLibrary = create<LibraryStore>((set) => ({ open: false, lib: null, error: null, current: null, set: (p) => set(p) }));
+
+/**
+ * The planner now holds another plan than the library mission opened or saved
+ * last (read from the vehicle, a file, a drafted mission): Library › Save must
+ * name it afresh, not save over that mission without asking. `was` and `now`
+ * are given when it may still be the same plan (a mission read back).
+ */
+export function leaveLibraryMission(was?: MissionItem[], now?: MissionItem[]) {
+  if (!useLibrary.getState().current) return;
+  if (was && now && planSignature(was) === planSignature(now)) return;
+  useLibrary.getState().set({ current: null });
+}
 
 export async function refreshLibrary(): Promise<void> {
   if (!inTauri) return;

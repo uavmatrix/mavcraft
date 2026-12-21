@@ -4932,7 +4932,7 @@
       "open": "開啟檢查清單",
       "armAnyway": "仍要解鎖"
     },
-    "mapCacheHow": "計畫 › 「快取此任務」會下載缺少的內容。",
+    "mapCacheHow": "規劃 › 「快取此任務」會下載缺少的內容。",
     "mapCacheBrowsed": "此地圖的條款不允許下載：僅保留您瀏覽過的圖磚。請以所需的縮放等級瀏覽任務區域，或選擇 Kartverket、USGS 或自訂伺服器。",
     "maintenanceUnknown": "飛行日誌中尚無紀錄。首次飛行後會加入。"
   },

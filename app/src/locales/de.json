@@ -4960,7 +4960,7 @@
       "open": "Checkliste öffnen",
       "armAnyway": "Trotzdem scharf schalten"
     },
-    "mapCacheHow": "Plan › Zwischenspeichern dieser Mission lädt, was fehlt.",
+    "mapCacheHow": "Planen › Zwischenspeichern dieser Mission lädt, was fehlt.",
     "mapCacheBrowsed": "Die Bedingungen dieser Karte erlauben keine Downloads: Es werden nur Kacheln gespeichert, die Sie angesehen haben. Verschieben Sie die Karte über das Missionsgebiet in den nötigen Zoomstufen oder wählen Sie Kartverket, USGS oder einen eigenen Server.",
     "maintenanceUnknown": "Noch nicht im Logbuch. Es wird nach dem ersten Flug hinzugefügt."
   },

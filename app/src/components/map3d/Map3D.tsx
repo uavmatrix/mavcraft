@@ -467,13 +467,13 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
       {/* Like the 2D map, the scene runs on under the right-edge rail, so no strip is left uncovered. The controls stay clear of the rail. */}
       <div ref={el} className={`mvx-3d absolute start-0 top-0 bottom-0 bg-[#1c2420] ${windowed ? "end-0" : "-end-(--rail-w)"}`} />
       {problem && (
-        <button className="btn absolute start-1/2 -translate-x-1/2 top-2.5 z-10 shadow-lg text-xs" onClick={openDrawer}>
+        <button className="btn absolute left-1/2 -translate-x-1/2 top-2.5 z-10 shadow-lg text-xs" onClick={openDrawer}>
           <KeyRound size={13} className="text-warn" />
           {t(`map3d.problem.${problem.what}${problem.why === "key" ? "Key" : "Failed"}`)}
         </button>
       )}
       {googleNear && (
-        <button className={`btn absolute start-1/2 -translate-x-1/2 ${problem ? "top-11" : "top-2.5"} z-10 shadow-lg text-xs`} onClick={openDrawer}>
+        <button className={`btn absolute left-1/2 -translate-x-1/2 ${problem ? "top-11" : "top-2.5"} z-10 shadow-lg text-xs`} onClick={openDrawer}>
           <AlertTriangle size={13} className="text-warn" />
           {t("map3d.usageWarn", { used: usage.google, limit: prefs.googleMonthlyLimit })}
         </button>

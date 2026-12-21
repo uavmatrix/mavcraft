@@ -2038,7 +2038,7 @@
         "halfDuplex": "Separuh dupleks",
         "spiProtocol": "Protokol SPI",
         "noSerialRx": "Binaan perisian tegar ini tidak menyokong penerima bersiri.",
-        "typeNote": "Jenis dan protokol penerima dibaca apabila papan bermula. Penerima bersiri juga memerlukan port dengan Serial RX dalam Setup › Ports.",
+        "typeNote": "Jenis dan protokol penerima dibaca apabila papan bermula. Penerima bersiri juga memerlukan port dengan Serial RX dalam Persediaan › Ports.",
         "map": "Peta saluran",
         "preset": "Susunan saluran",
         "custom": "Tersuai",
@@ -2178,7 +2178,7 @@
         "loading": "Membaca mixer papan…",
         "leadInav": "Cara papan memacu motornya: platform dan satu peraturan pencampuran untuk setiap motor. Rajah menunjukkan kedudukan setiap motor dan arah putarannya, dikira daripada peraturan.",
         "leadBf": "Cara papan memacu motornya: jenis mixer menetapkan kedudukan setiap motor dan arah putarannya.",
-        "note": "Papan membina mixernya semasa ia bermula: perubahan berkuat kuasa selepas ia dimulakan semula. Semak setiap motor dengan Setup › Motors selepas itu, baling dicabut.",
+        "note": "Papan membina mixernya semasa ia bermula: perubahan berkuat kuasa selepas ia dimulakan semula. Semak setiap motor dengan Persediaan › Motors selepas itu, baling dicabut.",
         "saved": "Disimpan pada papan. Mulakan semula untuk menggunakan mixer baharu.",
         "notKept": "Disimpan, tetapi papan tidak mengekalkan setiap tetapan. Halaman ini memaparkan apa yang dimilikinya sekarang.",
         "restart": "Mulakan semula papan (cabut dan pasang semula) supaya mixer baharu berkuat kuasa.",
@@ -2305,7 +2305,7 @@
       "osd": {
         "loading": "Membaca OSD papan…",
         "lead": "Kedudukan setiap item pada OSD dan sama ada ia dipaparkan, dalam setiap susun atur papan. Seret item untuk mengalihkannya; tanda dalam senarai untuk memaparkannya.",
-        "note": "Setiap item dipaparkan sebagai tag pendek pada sel pertamanya: lebar lukisannya pada cermin mata bergantung pada item. Kekunci anak panah menolak item yang dipilih, Delete menyembunyikannya. INAV menukar susun atur dengan mod susun atur OSD dalam Setup › Modes.",
+        "note": "Setiap item dipaparkan sebagai tag pendek pada sel pertamanya: lebar lukisannya pada cermin mata bergantung pada item. Kekunci anak panah menolak item yang dipilih, Delete menyembunyikannya. INAV menukar susun atur dengan mod susun atur OSD dalam Persediaan › Modes.",
         "saved": "Disimpan pada papan.",
         "layout": "Susun atur",
         "layoutDefault": "Lalai",
@@ -2731,7 +2731,7 @@
       "fixTitle": "Cara melihat semuanya",
       "fixWindows": "Klik Tetingkap sendiri untuk melihat satu drone dalam tetingkapnya sendiri, atau Papar semua dalam tetingkap untuk setiap drone. Tiada yang berubah pada drone.",
       "fixPort": "Atau berikan satu drone port sendiri: dalam UAVcast-Pro, buka Stesen darat, klik ⋯ pada baris komputer ini, pilih Edit dan tetapkan port video kepada {{next}}. Kemudian tambah udp://0.0.0.0:{{next}} di sini sebagai paparan kamera.",
-      "fixLink": "Atau sambungkan drone itu dengan Pautan terus (Connections › UAVcast 4G/5G) dan matikan video pada baris IP untuk komputer ini. Video pautan terus sentiasa mendapat port sendiri."
+      "fixLink": "Atau sambungkan drone itu dengan Pautan terus (Sambungan › UAVcast 4G/5G) dan matikan video pada baris IP untuk komputer ini. Video pautan terus sentiasa mendapat port sendiri."
     },
     "tapAim": {
       "menu": "Sasar dan jejak daripada video",
@@ -4935,7 +4935,7 @@
       "open": "Buka senarai semak",
       "armAnyway": "ARM juga"
     },
-    "mapCacheHow": "Plan › Simpan misi ini memuat turun apa yang belum ada.",
+    "mapCacheHow": "Rancang › Simpan misi ini memuat turun apa yang belum ada.",
     "mapCacheBrowsed": "Terma peta ini tidak membenarkan muat turun: hanya jubin yang anda lihat disimpan. Gerakkan peta ke atas kawasan misi pada zum yang anda perlukan, atau pilih Kartverket, USGS atau pelayan tersuai.",
     "maintenanceUnknown": "Belum ada dalam buku log. Ia ditambah selepas penerbangan pertamanya."
   },
@@ -5015,7 +5015,7 @@
     "opacityFaint": "Samar",
     "opacityHalf": "Separuh",
     "opacityFull": "Penuh",
-    "configure": "Tetapkan dalam Setup › Joystick…",
+    "configure": "Tetapkan dalam Persediaan › Alat kawalan…",
     "stickHelp": "{{y}} (naik dan turun) dan {{x}} (kiri dan kanan)",
     "role": {
       "roll": "roll",
@@ -6321,7 +6321,7 @@
     "rebooting": "Memulakan semula…",
     "disarmFirst": "Nyahsenjata sebelum mulakan semula.",
     "notBack": "Kenderaan tidak kembali selepas dimulakan semula. Semak pautan, kemudian baca parameter sekali lagi.",
-    "toast": "{{name}} berubah: mulakan semula autopilot untuk menggunakan rangka VTOL baharu (Persediaan › Rangka ada butang Mulakan semula).",
+    "toast": "{{name}} berubah: mulakan semula autopilot untuk menggunakan rangka VTOL baharu (Persediaan › Bingkai ada butang Mulakan semula).",
     "titleAny": "Mulakan semula untuk guna.",
     "bodyAny": "{{params}} berubah. Autopilot membacanya hanya apabila ia bermula, jadi nilai lama berjalan sehingga ia dimulakan semula, dan ujian motor dimatikan.",
     "toastAny": "{{name}} berubah: mulakan semula autopilot untuk guna (Setup mempunyai butang Reboot)."

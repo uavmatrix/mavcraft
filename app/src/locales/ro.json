@@ -2082,7 +2082,7 @@
         "halfDuplex": "Semi-duplex",
         "spiProtocol": "Protocol SPI",
         "noSerialRx": "Această versiune de firmware nu are suport pentru receptor serial.",
-        "typeNote": "Tipul receptorului și protocolul sunt citite la pornirea plăcii. Un receptor serial are nevoie și de un port cu Serial RX în Setare › Porturi.",
+        "typeNote": "Tipul receptorului și protocolul sunt citite la pornirea plăcii. Un receptor serial are nevoie și de un port cu Serial RX în Setup › Porturi.",
         "map": "Harta canalelor",
         "preset": "Ordinea canalelor",
         "custom": "Personalizată",
@@ -2222,7 +2222,7 @@
         "loading": "Se citește mixerul plăcii…",
         "leadInav": "Cum acționează placa motoarele: platforma și câte o regulă de mixare pentru fiecare motor. Diagrama arată unde stă fiecare motor și în ce sens se învârte, calculat din reguli.",
         "leadBf": "Cum acționează placa motoarele: tipul mixerului stabilește unde stă fiecare motor și în ce sens se învârte.",
-        "note": "Placa își construiește mixerul la pornire: modificările au efect după repornire. Verificați apoi fiecare motor cu Setare › Motoare, fără elice.",
+        "note": "Placa își construiește mixerul la pornire: modificările au efect după repornire. Verificați apoi fiecare motor cu Setup › Motoare, fără elice.",
         "saved": "Salvat pe placă. Reporniți-o pentru a folosi noul mixer.",
         "notKept": "Salvat, dar placa nu a păstrat fiecare setare. Pagina arată ce are acum.",
         "restart": "Reporniți placa (scoateți și reconectați) pentru ca noul mixer să aibă efect.",
@@ -2349,7 +2349,7 @@
       "osd": {
         "loading": "Se citește OSD-ul plăcii…",
         "lead": "Unde stă fiecare element pe OSD și dacă se afișează, în fiecare layout al plăcii. Trageți un element ca să-l mutați; bifați-l în listă ca să-l afișați.",
-        "note": "Fiecare element apare ca o etichetă scurtă în prima sa celulă: cât de lat se desenează pe ochelari depinde de element. Tastele cu săgeți mută elementul selectat, Delete îl ascunde. INAV schimbă layout-urile cu modurile de layout OSD din Setare › Moduri.",
+        "note": "Fiecare element apare ca o etichetă scurtă în prima sa celulă: cât de lat se desenează pe ochelari depinde de element. Tastele cu săgeți mută elementul selectat, Delete îl ascunde. INAV schimbă layout-urile cu modurile de layout OSD din Setup › Moduri.",
         "saved": "Salvat pe placă.",
         "layout": "Layout",
         "layoutDefault": "Implicit",
@@ -5014,7 +5014,7 @@
       "open": "Deschide lista de verificare",
       "armAnyway": "Armează oricum"
     },
-    "mapCacheHow": "Planificare › Cache pentru această misiune descarcă ce lipsește.",
+    "mapCacheHow": "Plan › Cache pentru această misiune descarcă ce lipsește.",
     "mapCacheBrowsed": "Termenii acestei hărți nu permit descărcări: se păstrează doar plăcile pe care le-ați vizualizat. Parcurgeți zona misiunii la zoom-urile de care aveți nevoie, sau alegeți Kartverket, USGS sau un server propriu.",
     "maintenanceUnknown": "Încă nu este în jurnal. Se adaugă după primul zbor."
   },
@@ -5094,7 +5094,7 @@
     "opacityFaint": "Slabă",
     "opacityHalf": "Jumătate",
     "opacityFull": "Completă",
-    "configure": "Configurează în Configurare › Joystick…",
+    "configure": "Configurează în Setup › Joystick…",
     "stickHelp": "{{y}} (sus și jos) și {{x}} (stânga și dreapta)",
     "role": {
       "roll": "ruliu",
@@ -6436,7 +6436,7 @@
     "rebooting": "Se repornește…",
     "disarmFirst": "Dezarmează înainte de repornire.",
     "notBack": "Vehiculul nu a revenit după repornire. Verifică legătura, apoi citește din nou parametrii.",
-    "toast": "{{name}} s-a schimbat: repornește pilotul automat pentru a folosi noul cadru VTOL (Configurare › Cadru are un buton Repornire).",
+    "toast": "{{name}} s-a schimbat: repornește pilotul automat pentru a folosi noul cadru VTOL (Setup › Cadru are un buton Repornire).",
     "titleAny": "Repornește pentru a aplica.",
     "bodyAny": "{{params}} s-au schimbat. Pilotul automat le citește doar la pornire, deci valoarea veche rulează până la repornire, iar testul motoarelor este oprit.",
     "toastAny": "{{name}} s-a schimbat: repornește pilotul automat pentru a o aplica (Configurare are un buton Repornire)."

@@ -8,6 +8,12 @@ const UAV = "uavlink:";
 /** Longest name kept; longer ones are cut. */
 export const MAX_LINK_NAME = 60;
 
+/**
+ * How many UAVcast drones are remembered, with their names. Well above the
+ * links one saved fleet can hold, so opening a big fleet drops nobody's name.
+ */
+export const MAX_REMEMBERED_DRONES = 200;
+
 export function cleanLinkName(name: unknown): string {
   return typeof name === "string" ? name.replace(/\s+/g, " ").trim().slice(0, MAX_LINK_NAME) : "";
 }
@@ -36,7 +42,7 @@ export function setLinkName(url: string, name: string) {
     const old = s.uavcastDrones.find((d) => d.id === id);
     // Keeping the board name as it is: no name of our own, so a rename in UAVcast still shows.
     const own = old?.boardName && n === old.boardName ? "" : n;
-    const drones = old ? s.uavcastDrones.map((d) => (d.id === id ? { ...d, name: own } : d)) : [{ id, name: own }, ...s.uavcastDrones].slice(0, 20);
+    const drones = old ? s.uavcastDrones.map((d) => (d.id === id ? { ...d, name: own } : d)) : [{ id, name: own }, ...s.uavcastDrones].slice(0, MAX_REMEMBERED_DRONES);
     app.setSettings({ uavcastDrones: drones });
     return;
   }
