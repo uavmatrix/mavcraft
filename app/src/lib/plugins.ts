@@ -844,8 +844,8 @@ export function listings(
         newer(l.entry.manifest.version, p.version)
       )
         l.update = l.entry.manifest;
-      if (p.manifest)
-        l.manifest = p.source === "sideload" ? p.manifest : l.manifest;
+      // What is on this computer: `update` and `entry` hold the registry's newer version, with its new permissions.
+      if (p.manifest) l.manifest = p.manifest;
       if (p.source === "sideload") l.unverified = true;
     } else {
       out.set(p.id, {

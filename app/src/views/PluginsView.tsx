@@ -230,11 +230,10 @@ function Detail({ l }: { l: Listing }) {
       {inst?.problem && <div className="text-[11.5px] text-bad break-words">{inst.problem}</div>}
       {l.unverified && <div className="text-[11.5px] text-warn leading-snug">{t(isHelper(m) ? "plugins.unverifiedNativeText" : "plugins.unverifiedText")}</div>}
       <p className="text-[12px] text-muted leading-relaxed">{pluginDescription(m)}</p>
-      {/* What runs is the installed version; a newer listing may add things it doesn't have yet. */}
-      <PluginAdds m={inst?.manifest ?? m} runs={!!inst?.runs} />
-      <PluginSettings m={inst?.manifest ?? m} installed={!!inst} />
-      {(inst?.manifest ?? m).kind === "driver" && <PluginDriver m={inst?.manifest ?? m} installed={!!inst} />}
-      {isHelper(inst?.manifest ?? m) && <PluginNative m={inst?.manifest ?? m} installed={!!inst} />}
+      <PluginAdds m={m} runs={!!inst?.runs} />
+      <PluginSettings m={m} installed={!!inst} />
+      {m.kind === "driver" && <PluginDriver m={m} installed={!!inst} />}
+      {isHelper(m) && <PluginNative m={m} installed={!!inst} />}
       {inst?.manifest && (inst.manifest.kind === "ui" || isHelper(inst.manifest)) && flies(inst.manifest) && <PluginFlightAccess inst={inst} />}
       <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">{t("plugins.permissions")}</div>
       <div className="flex flex-col gap-1.5">
