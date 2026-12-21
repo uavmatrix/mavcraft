@@ -199,7 +199,7 @@
       clear: function (layer) {
         return call("map.clear", { layer: String(layer) });
       },
-      /** The middle of the main map and its zoom ({ lat, lon, zoom, bounds }), or null before a map has shown. Needs map.layer. */
+      /** The middle of the main window's map (2D or 3D, Fly or Plan) and its zoom ({ lat, lon, zoom }), or null before a map has shown. Needs map.layer. */
       view: function () {
         return call("map.view");
       },

@@ -148,7 +148,7 @@ export interface MavCraft {
     set(layer: string, geojson: unknown): Promise<{ shapes: number }>;
     clear(layer: string): Promise<{ shapes: number }>;
     /** The middle of the main map and its zoom, or null before a map has shown. */
-    view(): Promise<{ lat: number; lon: number; zoom: number; bounds: { north: number; south: number; east: number; west: number } } | null>;
+    view(): Promise<{ lat: number; lon: number; zoom: number } | null>;
   };
   /** Check the plan in the Plan view. Needs plan.check. */
   plan: {

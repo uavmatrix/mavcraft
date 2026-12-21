@@ -26,7 +26,7 @@ import { startPluginFlight, usePluginFlight, type PluginJob } from "./pluginFlig
 import { geojsonShapes, layerKey } from "./pluginContent";
 import { cleanFindings, cleanPreflight, dropPlugin, keepOnly, setFindings, setLiveLayer, setPreflight, usePluginLive } from "./pluginLive";
 import { planEvent, planInputs, type PlanEvent } from "./pluginPlan";
-import { mapView } from "./offline";
+import { lastArea, viewKey } from "./flyMapView";
 
 export const API = 1;
 
@@ -329,11 +329,12 @@ async function handle(f: Frame, call: string, args: Record<string, unknown> | nu
       return { shapes: shapes.length };
     }
     case "map.view": {
-      // Where the pilot is looking: the middle of the map and its zoom, or null before a map has shown.
+      // Where the pilot is looking: the centre and zoom of the main window's map as the shown
+      // renderer (2D or 3D, Fly or Plan) last left it, or null before a map has shown.
       need(id, "map.layer");
-      const b = mapView.bounds;
-      if (!b) return null;
-      return { lat: (b.north + b.south) / 2, lon: (b.east + b.west) / 2, zoom: mapView.zoom, bounds: { ...b } };
+      const a = lastArea(viewKey(false));
+      if (!a) return null;
+      return { lat: a.center[0], lon: a.center[1], zoom: a.zoom };
     }
     case "plan.watch":
       need(id, "plan.check");

@@ -803,7 +803,7 @@ await mc.mission.propose([{ command: 22, lat: 59.91, lon: 10.75, alt: 20 }, { co
 // stroke-dasharray, fill, fill-opacity. Each set replaces the layer; 2 MB at most.
 await mc.map.set("notams", { type: "FeatureCollection", features: [/* ... */] });
 await mc.map.clear("notams");
-const v = await mc.map.view(); // { lat, lon, zoom, bounds } of the main map, or null; for "where is the pilot looking" without GPS
+const v = await mc.map.view(); // { lat, lon, zoom } of the main window's map (2D or 3D), or null; for "where is the pilot looking" without GPS
 
 // plan.check: the plan now and after each edit (debounced), with the route
 // as flown: path [{ t, lat, lon, amsl, agl }], start (ms), duration (s).
