@@ -79,7 +79,7 @@ export function CockpitList({ onDone }: { onDone: () => void }) {
   );
 }
 
-/** Board window: cockpit name and Save, top left. */
+/** Board window: cockpit name and Save, in its toolbar. The name gives way first, then the label. */
 export function CockpitBar() {
   const { t } = useTranslation();
   const active = useApp((s) => s.settings.cockpits.find((c) => c.id === s.settings.activeCockpit));
@@ -87,7 +87,7 @@ export function CockpitBar() {
   const value = name ?? active?.name ?? "";
   return (
     <form
-      className="absolute start-2.5 top-2.5 z-640 flex items-center gap-1"
+      className="min-w-0 flex items-center gap-1"
       onSubmit={(e) => {
         e.preventDefault();
         void saveCockpit(value);
@@ -95,13 +95,13 @@ export function CockpitBar() {
       }}
     >
       <input
-        className="input h-7 w-[150px] text-xs"
+        className="input h-7 w-[150px] min-w-0 shrink text-xs"
         placeholder={t("gadget.cockpitName")}
         value={value}
         onChange={(e) => setName(e.target.value)}
       />
-      <button className="btn h-7 px-2" title={t(active ? "gadget.saveCockpit" : "gadget.saveAsCockpit")}>
-        <Save size={13} /> {t("common.save")}
+      <button className="btn h-7 px-2 shrink-0" title={t(active ? "gadget.saveCockpit" : "gadget.saveAsCockpit")}>
+        <Save size={13} /> <span className="@max-[340px]:hidden">{t("common.save")}</span>
       </button>
     </form>
   );

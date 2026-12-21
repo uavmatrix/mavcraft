@@ -1525,7 +1525,8 @@ function InstrumentList({ onDone }: { onDone: () => void }) {
 }
 
 /** `beside`: another button holds the top-right corner, so this one sits left of it. */
-export function AddGadgetButton({ beside = false }: { beside?: boolean }) {
+/** `beside`: left of the corner button. `inline`: part of a toolbar, which places it. */
+export function AddGadgetButton({ beside = false, inline = false }: { beside?: boolean; inline?: boolean }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [custom, setCustom] = useState({ kind: "dial" as GadgetKind, field: "airspeed", sample: NaN });
@@ -1551,10 +1552,10 @@ export function AddGadgetButton({ beside = false }: { beside?: boolean }) {
   }, [open]);
   return (
     // Open, its menu goes over the video cards and the messages dock (z-650).
-    <div ref={ref} data-add-gadget className={`absolute top-2.5 ${open ? "z-670" : "z-640"} ${beside ? "end-[48px]" : "end-2.5"}`}>
+    <div ref={ref} data-add-gadget className={inline ? "relative shrink-0" : `absolute top-2.5 ${open ? "z-670" : "z-640"} ${beside ? "end-[48px]" : "end-2.5"}`}>
       <button className="btn h-7 px-2 shadow-[0_4px_14px_rgba(0,0,0,.35)]" onClick={() => setOpen(!open)} title={t("gadget.addTitle")}>
         <Gauge size={14} /> <Plus size={12} className="-ms-1" />
-        {t("gadget.add")}
+        <span className={inline ? "@max-[340px]:hidden" : undefined}>{t("gadget.add")}</span>
       </button>
       {open && (
         <div className="absolute end-0 top-full mt-1.5 w-[250px] max-h-[calc(100vh-90px)] overflow-y-auto panel py-1 text-[12.5px]">
