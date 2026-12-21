@@ -103,7 +103,7 @@ impl FcSerial {
 
     /// Whether an answer may still come: not answered, and not given up.
     fn asking(&self, now: Instant) -> bool {
-        self.serial.is_none()
+        (self.serial.is_none() || self.recheck)
             && (self.asks < SERIAL_TRIES
                 || self
                     .asked
@@ -475,8 +475,10 @@ mod tests {
         assert!(!fc.due(t0));
         // Quiet for a while, and the same drone answers: nothing changes.
         fc.back_after_gap();
+        assert!(fc.asking(t0));
         assert!(fc.due(t0));
         fc.on_version(&id(1));
+        assert!(!fc.asking(t0));
         assert!(!fc.due(t0 + Duration::from_secs(5)));
         assert_eq!(fc.generation(), first);
         // Swapped for another one: its own serial, and a new entry.
