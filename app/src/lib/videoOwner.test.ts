@@ -104,12 +104,12 @@ describe("stream addresses", () => {
 describe("names of a vehicle's streams without a camera name", () => {
   it("tells RTSP and MJPEG streams apart by their path", () => {
     useFleet.setState({ vehicles: [vehicle(7, "udpin:0.0.0.0:14550")] });
-    useApp.getState().setSettings({ vehicleMeta: { 7: { name: "DF1" } } });
-    expect(videoTitle("rtsp://127.0.0.1:8554/opus")).toBe("DF1 · RTSP opus");
-    expect(videoTitle("rtsp://user:pw@10.0.0.5:8554/live/sub?x=1")).toBe("DF1 · RTSP sub");
-    expect(videoTitle("rtsp://10.0.0.5:8554/")).toBe("DF1 · RTSP 10.0.0.5:8554");
-    expect(videoTitle("http://10.0.0.5:8080/video")).toBe("DF1 · MJPEG video");
-    expect(videoTitle("udp://0.0.0.0:5600")).toBe("DF1 · UDP 5600");
+    useApp.getState().setSettings({ vehicleMeta: { 7: { name: "Survey" } } });
+    expect(videoTitle("rtsp://127.0.0.1:8554/opus")).toBe("Survey · RTSP opus");
+    expect(videoTitle("rtsp://user:pw@10.0.0.5:8554/live/sub?x=1")).toBe("Survey · RTSP sub");
+    expect(videoTitle("rtsp://10.0.0.5:8554/")).toBe("Survey · RTSP 10.0.0.5:8554");
+    expect(videoTitle("http://10.0.0.5:8080/video")).toBe("Survey · MJPEG video");
+    expect(videoTitle("udp://0.0.0.0:5600")).toBe("Survey · UDP 5600");
     // Several RTSP streams of one vehicle no longer share one name.
     expect(videoTitle("rtsp://127.0.0.1:8554/pcmu")).not.toBe(videoTitle("rtsp://127.0.0.1:8554/aac"));
   });

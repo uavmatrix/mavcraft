@@ -32,7 +32,7 @@ import { useLogs } from "../lib/logs";
 import { NET_PROVIDERS, activeNetProvider, isNetSource, netStatusText, restartNet, toggleDemo } from "../lib/traffic";
 import { openExternal } from "../lib/help";
 import { core, inTauri, type AdsbSource, type NetProvider } from "../lib/core";
-import { Row, SectionTitle } from "./ParamControls";
+import { BarTitles, Row, SectionTitle } from "./ParamControls";
 import { Fold, FoldScope } from "./Fold";
 import { setAllFolds } from "../lib/folds";
 import { HudOutputSection } from "./HudOutput";
@@ -359,6 +359,7 @@ export function Drawer({ side }: { side: DrawerSide }) {
       </div>
       <div key={drawer} className={`drawer-body flex-1 min-h-0 ${drawer === "status" || drawer === "assistant" ? "overflow-hidden" : "overflow-y-auto"}`}>
         <DrawerIssues id={drawer} />
+        <BarTitles.Provider value={drawer !== "status" && drawer !== "assistant"}>
         <FoldScope.Provider value={folds ? drawer : null}>
         {drawer === "link" && <LinkDrawer />}
         {drawer === "sim" && <SimDrawer />}
@@ -376,6 +377,7 @@ export function Drawer({ side }: { side: DrawerSide }) {
         {drawer === "app" && <AppDrawer />}
         {drawer === "help" && <HelpDrawer />}
         </FoldScope.Provider>
+        </BarTitles.Provider>
       </div>
     </aside>
   );

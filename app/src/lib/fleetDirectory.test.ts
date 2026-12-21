@@ -13,6 +13,16 @@ const veh = (sysid: number, link: string, active = false) =>
   ({ sysid, compid: 1, link, active, health: "ok", age_ms: 0, firmware: "ardupilot", class: "copter", mode: "LOITER", armed: false, battery_remaining: 50 }) as unknown as FleetVehicle;
 
 describe("the drone directory the assistant reads", () => {
+  it("another link's name for the same id is no alias of a connected drone", () => {
+    useApp.getState().setSettings({ uavcastDrones: [{ id: "df3", name: "DF3" }], linkNames: {}, vehicleMeta: { "1@uavlink:df3": { name: "DF3" } } });
+    useSavedFleets.getState().set({ fleets: [] });
+    useFleet.getState().set({ vehicles: [veh(1, "serial:COM5:115200", true)], links: ["serial:COM5:115200"] });
+    const d = fleetDirectory();
+    expect(d.vehicles[0].name).not.toBe("DF3");
+    expect(d.vehicles[0].aliases).not.toContain("DF3");
+    expect(d.vehicleNames[1]).toBeUndefined();
+  });
+
   it("names connected drones, open links, and drones known only from settings or a saved fleet", () => {
     const s = useApp.getState();
     s.setSettings({

@@ -56,3 +56,20 @@ export function linkNamesFor(links: string[]): Record<string, string> {
   }
   return out;
 }
+
+/**
+ * The one link that goes by `name` (a UAVcast drone by its name or board
+ * name, another link by the name it was given), or null when none or more
+ * than one does.
+ */
+export function linkNamed(name: string): string | null {
+  const want = cleanLinkName(name).toLowerCase();
+  if (!want) return null;
+  const s = useApp.getState().settings;
+  const hits = new Set<string>();
+  for (const d of s.uavcastDrones) {
+    if ([d.name, d.boardName].some((n) => cleanLinkName(n).toLowerCase() === want)) hits.add(`${UAV}${d.id}`);
+  }
+  for (const [u, n] of Object.entries(s.linkNames ?? {})) if (cleanLinkName(n).toLowerCase() === want) hits.add(u);
+  return hits.size === 1 ? [...hits][0] : null;
+}

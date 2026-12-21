@@ -141,12 +141,19 @@
     },
     net: {
       /**
-       * GET an https URL on a domain plugin.toml lists under [net]. MavCraft
-       * makes the request, so there is no CORS. Answers up to 8 MB. Needs net.
-       * Resolves with { status, contentType, text(), json() }.
+       * GET (or POST) an https URL on a domain plugin.toml lists under [net].
+       * MavCraft makes the request, so there is no CORS. Answers up to 8 MB.
+       * Needs net. opts: { method: "GET" | "POST", body: string (at most
+       * 64 KB), contentType: "application/x-www-form-urlencoded" (default)
+       * or "application/json" }. Resolves with { status, contentType, text(), json() }.
        */
-      fetch: function (url) {
-        return call("net.fetch", { url: String(url) }).then(function (r) {
+      fetch: function (url, opts) {
+        var o = opts || {};
+        var args = { url: String(url) };
+        if (o.method) args.method = String(o.method);
+        if (o.body !== undefined && o.body !== null) args.body = String(o.body);
+        if (o.contentType) args.contentType = String(o.contentType);
+        return call("net.fetch", args).then(function (r) {
           return {
             status: r.status,
             ok: r.status >= 200 && r.status < 300,
@@ -191,6 +198,10 @@
       /** Empty one of its live map layers. Needs map.layer. */
       clear: function (layer) {
         return call("map.clear", { layer: String(layer) });
+      },
+      /** The middle of the main window's map (2D or 3D, Fly or Plan) and its zoom ({ lat, lon, zoom }), or null before a map has shown. Needs map.layer. */
+      view: function () {
+        return call("map.view");
       },
     },
     plan: {
