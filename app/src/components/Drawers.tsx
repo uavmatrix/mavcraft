@@ -791,6 +791,7 @@ function AdsbKeyRow({ keyUrl }: { keyUrl: string }) {
         type="password"
         autoComplete="off"
         spellCheck={false}
+        aria-label={t("adsbNet.key")}
         value={key}
         placeholder={hasKey ? "••••••••" : t("adsbNet.keyPlaceholder")}
         onChange={(e) => setKey(e.target.value)}

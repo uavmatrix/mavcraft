@@ -704,6 +704,8 @@ mod adsb_key {
 
     const SERVICE: &str = "com.uavmatrix.oxide.airplaneslive";
     const ACCOUNT: &str = "api-key";
+    /// This session's key when the keychain couldn't take the change: a key,
+    /// or "" for "removed" (so an older keychain key isn't read back).
     static SESSION: Mutex<Option<String>> = Mutex::new(None);
 
     fn entry() -> Option<keyring::Entry> {
@@ -712,39 +714,41 @@ mod adsb_key {
 
     pub fn get() -> Option<String> {
         if let Some(k) = SESSION.lock().unwrap().clone() {
-            return Some(k);
+            return Some(k).filter(|k| !k.is_empty());
         }
         entry()
             .and_then(|e| e.get_password().ok())
             .filter(|k| !k.trim().is_empty())
     }
 
-    /// Store `key` (empty deletes it). Returns where it went.
-    pub fn set(key: &str) -> Result<&'static str, String> {
+    /// Store `key` (empty removes it). Returns where the change went: the
+    /// keychain, or only this session when the keychain refused it.
+    pub fn set(key: &str) -> &'static str {
         let key = key.trim();
-        *SESSION.lock().unwrap() = None;
-        let e = entry();
-        if key.is_empty() {
-            if let Some(e) = e {
-                match e.delete_credential() {
-                    Ok(()) | Err(keyring::Error::NoEntry) => {}
-                    Err(err) => return Err(format!("keychain: {err}")),
-                }
+        let stored = match entry() {
+            Some(e) if key.is_empty() => match e.delete_credential() {
+                Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+                Err(err) => Err(err),
+            },
+            Some(e) => e.set_password(key),
+            None => Err(keyring::Error::NoStorageAccess(
+                "no keychain".to_string().into(),
+            )),
+        };
+        let mut session = SESSION.lock().unwrap();
+        match stored {
+            Ok(()) => {
+                *session = None;
+                "keychain"
             }
-            return Ok("keychain");
-        }
-        Ok(match e.map(|e| e.set_password(key)) {
-            Some(Ok(())) => "keychain",
-            other => {
-                if let Some(Err(err)) = other {
-                    log::warn!(
-                        "keychain unavailable, keeping the airplanes.live key for this session: {err}"
-                    );
-                }
-                *SESSION.lock().unwrap() = Some(key.to_string());
+            Err(err) => {
+                log::warn!(
+                    "keychain unavailable, keeping the airplanes.live key change for this session: {err}"
+                );
+                *session = Some(key.to_string());
                 "session"
             }
-        })
+        }
     }
 }
 
@@ -762,7 +766,6 @@ async fn adsb_has_key() -> CmdResult<bool> {
 async fn adsb_set_key(key: String) -> CmdResult<&'static str> {
     tauri::async_runtime::spawn_blocking(move || adsb_key::set(&key))
         .await
-        .map_err(io_err)?
         .map_err(io_err)
 }
 
