@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { adoptLegacyMeta, linkKey, lookupMeta, metaKey, metaLink, metaSysid } from "./vehicleMetaKey";
-import { setVehicleMeta, useFleet, vehicleColor, vehicleName } from "./fleet";
+import { setVehicleMeta, startFleetBridge, useFleet, vehicleColor, vehicleName } from "./fleet";
 import { useApp } from "./store";
+import * as coreModule from "./core";
 import type { FleetVehicle } from "./core";
 
 const DF3 = "uavlink:dc1f00";
@@ -83,5 +84,32 @@ describe("names follow the drone, not its id", () => {
     useFleet.setState({ vehicles: [veh(4, USB)] });
     setVehicleMeta(4, { color: "#abcdef" });
     expect(useApp.getState().settings.vehicleMeta).toEqual({ [metaKey(4, USB)]: { name: "Quad", color: "#abcdef" } });
+  });
+
+  it("a demo, a simulator or a replayed log never takes a real drone's old name", async () => {
+    let onList: (l: FleetVehicle[]) => void = () => {};
+    vi.spyOn(coreModule, "subscribeFleet").mockImplementation(async (cb) => {
+      onList = cb;
+    });
+    vi.spyOn(coreModule, "onCoreEvent").mockResolvedValue(() => {});
+    vi.spyOn(coreModule.core, "fleetModes").mockResolvedValue([]);
+    vi.spyOn(coreModule.core, "fleetList").mockResolvedValue([]);
+    vi.spyOn(coreModule.core, "setPaired").mockResolvedValue(undefined);
+    await startFleetBridge();
+    const old = { 1: { name: "Survey quad", color: "#123456" } };
+    useApp.getState().setSettings({ vehicleMeta: old });
+    const pretend = [{ ...veh(1, "udpin:127.0.0.1:14599"), on_sim_link: true }, { ...veh(1, "tcpout:127.0.0.1:5760"), sim: true }, veh(1, "replay:/logs/a.tlog")];
+    for (const v of pretend) {
+      onList([v]);
+      expect(useApp.getState().settings.vehicleMeta).toEqual(old);
+      expect(vehicleName(1)).not.toBe("Survey quad");
+      // Naming the simulated one leaves the real drone's name alone too.
+      setVehicleMeta(1, { name: "Pretend" });
+      expect(useApp.getState().settings.vehicleMeta[1]).toEqual(old[1]);
+      useApp.getState().setSettings({ vehicleMeta: old });
+    }
+    onList([veh(1, USB)]);
+    expect(vehicleName(1)).toBe("Survey quad");
+    expect(useApp.getState().settings.vehicleMeta).toEqual({ [metaKey(1, USB)]: old[1] });
   });
 });
