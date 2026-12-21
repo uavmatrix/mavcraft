@@ -10,6 +10,7 @@ import { ParamSelect, SectionTitle } from "../../components/ParamControls";
 import { Lead, pct, Step, useLiveFrame } from "./common";
 import { beginOnVehicle, useHeldWhile, useHold } from "../../lib/setupVehicle";
 import { shownSysid, useShownSysid } from "../../lib/fleet";
+import { modeParams } from "../../lib/modeChannel";
 
 type Phase = "idle" | "extremes" | "center" | "review";
 
@@ -20,6 +21,7 @@ export function RadioPage() {
   const params = useApp((s) => s.params);
   const count = useVehicle((v) => v.rc_count, 0);
   const armed = useVehicle((v) => v.armed, false);
+  const cls = useVehicle((v) => v.class, null);
   // PX4 names the same settings differently.
   const px4 = useApp((s) => s.t?.firmware === "px4");
   const map = px4 ? "RC_MAP_" : "RCMAP_";
@@ -34,7 +36,7 @@ export function RadioPage() {
     const ch = params[`${map}${r}`]?.value;
     if (ch) roles[ch] = t(`setup.radio.role.${r.toLowerCase()}`);
   });
-  const modeCh = px4 ? params.RC_MAP_FLTMODE?.value : params.FLTMODE_CH?.value;
+  const modeCh = params[px4 ? "RC_MAP_FLTMODE" : modeParams(cls).chParam]?.value;
   if (modeCh && !roles[modeCh]) roles[modeCh] = t("setup.radio.role.mode");
   const throttleCh = params[`${map}THROTTLE`]?.value ?? 3;
   // PX4 ignores the radio until it is calibrated (RC_CHAN_CNT > 0) and at
