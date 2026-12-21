@@ -51,5 +51,6 @@
   "polygonBitOff": "The vehicle ignores these zones: polygon fences are off in FENCE_TYPE.",
   "turnOn": "Turn on",
   "fenceDisabled": "The fence is turned off (FENCE_ENABLE). Turn it on in Setup, Failsafe, or with an RC switch.",
-  "homeOutside": "Home is outside the keep-in zone or inside a keep-out zone. The vehicle would refuse to arm."
+  "homeOutside": "Home is outside the keep-in zone or inside a keep-out zone. The vehicle would refuse to arm.",
+  "homeOverlap": "Home is not inside every keep-in zone. The vehicle may only fly where they all overlap, so it would refuse to arm."
 }

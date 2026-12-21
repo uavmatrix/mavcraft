@@ -55,5 +55,6 @@
   "polygonBitOff": "Il veicolo ignora queste zone: i geofence poligonali sono disattivati in FENCE_TYPE.",
   "turnOn": "Attiva",
   "fenceDisabled": "Il geofence è disattivato (FENCE_ENABLE). Attivalo in Configurazione, Failsafe, o con un interruttore RC.",
-  "homeOutside": "La home è fuori dalla zona consentita o dentro una zona vietata. Il veicolo rifiuterebbe di armarsi."
+  "homeOutside": "La home è fuori dalla zona consentita o dentro una zona vietata. Il veicolo rifiuterebbe di armarsi.",
+  "homeOverlap": "La home non è dentro tutte le zone consentite. Il veicolo può volare solo dove si sovrappongono tutte, quindi rifiuterebbe di armarsi."
 }

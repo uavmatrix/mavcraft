@@ -5,7 +5,7 @@
 import type { FleetVehicle, MissionItem } from "./core";
 import { CMD, heightAboveHome, isNavWithPosition, renumber, usesAlt } from "./mission";
 import { commandDef } from "./missionCommands";
-import { inZone, type FenceZone } from "./geofence";
+import { breachAt, type FenceZone } from "./geofence";
 
 export type SyncPattern = "offset" | "split";
 /** Which side of the route the copies go: around it, or all to one side. */
@@ -497,7 +497,7 @@ export function vehicleBlocks(v: FleetVehicle): Msg[] {
   return blocks;
 }
 
-export function checkVehicle(v: FleetVehicle, items: MissionItem[], zones: FenceZone[]): VehicleCheck {
+export function checkVehicle(v: FleetVehicle, items: MissionItem[], zones: FenceZone[], union = false): VehicleCheck {
   const blocks = vehicleBlocks(v);
   const warnings: Msg[] = [];
   const m = msg;
@@ -509,21 +509,18 @@ export function checkVehicle(v: FleetVehicle, items: MissionItem[], zones: Fence
   if (ground && items.some((it) => it.command === CMD.NAV_TAKEOFF || VTOL_CMDS.includes(it.command))) warnings.push(m("groundTakeoff"));
   if (v.vtol !== "yes" && items.some((it) => VTOL_CMDS.includes(it.command))) warnings.push(m("needsVtol"));
   if (v.class === "plane" && v.vtol !== "yes" && !items.some((it) => it.command === CMD.NAV_TAKEOFF)) warnings.push(m("planeNoTakeoff"));
-  const out = fenceBreach(items, zones);
+  const out = fenceBreach(items, zones, union);
   if (out !== null) warnings.push(m("outsideFence", { n: out }));
   return { sysid: v.sysid, blocks, warnings };
 }
 
-/** The first row (app numbering) outside the fence, or null. */
-export function fenceBreach(items: MissionItem[], zones: FenceZone[]): number | null {
-  const keepIn = zones.filter((z) => z.inclusion);
-  const keepOut = zones.filter((z) => !z.inclusion);
-  if (!keepIn.length && !keepOut.length) return null;
+/** The first row (app numbering) outside the fence, or null. `union`: one keep-in zone is enough (fenceUnion). */
+export function fenceBreach(items: MissionItem[], zones: FenceZone[], union = false): number | null {
+  if (!zones.length) return null;
   for (let i = 1; i < items.length; i++) {
     const it = items[i];
     if (!isRoutePoint(it)) continue;
-    const p = { lat: it.x, lon: it.y };
-    if ((keepIn.length && !keepIn.some((z) => inZone(p, z))) || keepOut.some((z) => inZone(p, z))) return i;
+    if (breachAt(zones, { lat: it.x, lon: it.y }, union)) return i;
   }
   return null;
 }
@@ -578,7 +575,7 @@ export interface SyncPlan {
  * Everything the "Send to fleet" card shows: each vehicle's mission, start
  * delay, length, time and checks, and how close the routes come.
  */
-export function planSync(items: MissionItem[], vehicles: FleetVehicle[], o: SyncOptions, zones: FenceZone[] = []): SyncPlan {
+export function planSync(items: MissionItem[], vehicles: FleetVehicle[], o: SyncOptions, zones: FenceZone[] = [], union: (sysid: number) => boolean = () => false): SyncPlan {
   const left: VehicleCheck[] = [];
   const starts: Start[] = [];
   const homes: Record<number, { lat: number; lon: number }> = {};
@@ -604,7 +601,7 @@ export function planSync(items: MissionItem[], vehicles: FleetVehicle[], o: Sync
     const homeAlt = v.has_home ? v.home_alt : undefined;
     const tr = track(items, s, o.speed, delay, homeAlt);
     const st = trackStats(tr);
-    return { sysid: b.sysid, slot, items, delay, dist: st.dist, time: st.time, check: checkVehicle(v, items, zones), track: tr, homeAlt };
+    return { sysid: b.sysid, slot, items, delay, dist: st.dist, time: st.time, check: checkVehicle(v, items, zones, union(v.sysid)), track: tr, homeAlt };
   });
   const closest = separation(rows.map((r) => ({ sysid: r.sysid, track: r.track, base: r.homeAlt })));
   return { rows, left, closest, tooClose: closest.length > 0 && closest[0].dist < o.minSep };

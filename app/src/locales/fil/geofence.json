@@ -51,5 +51,6 @@
   "polygonBitOff": "Binabalewala ng sasakyan ang mga zone na ito: naka-off ang polygon fence sa FENCE_TYPE.",
   "turnOn": "I-on",
   "fenceDisabled": "Naka-off ang fence (FENCE_ENABLE). I-on ito sa Setup, Failsafe, o gamit ang RC switch.",
-  "homeOutside": "Nasa labas ng zone na pananatilihan ang home, o nasa loob ng zone na iiwasan. Tatanggi ang sasakyan na mag-arm."
+  "homeOutside": "Nasa labas ng zone na pananatilihan ang home, o nasa loob ng zone na iiwasan. Tatanggi ang sasakyan na mag-arm.",
+  "homeOverlap": "Wala ang home sa loob ng lahat ng zone na pananatilihan. Makakalipad lang ang sasakyan kung saan nagsasapawan ang lahat ng ito, kaya tatanggi itong mag-arm."
 }
