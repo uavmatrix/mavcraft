@@ -73,5 +73,12 @@ describe("other keyboard layouts", () => {
     expect(shortcutKey({ key: "Z", code: "KeyW", shiftKey: true })).toBe("z");
     expect(shortcutKey({ key: "!", code: "Digit1", shiftKey: true })).toBe("!");
     expect(shortcutKey({ key: "Enter", code: "Enter" })).toBe("enter");
+    // AltGr on a Polish or Latvian keyboard types a letter; Windows reports it as Ctrl+Alt.
+    expect(shortcutKey({ key: "ś", code: "KeyS" })).toBe("ś");
+    expect(keyAction({ key: "ķ", code: "KeyK", ctrlKey: true, metaKey: false, altKey: true }, main)).toBeNull();
+  });
+
+  it("take the Arabic B, which types two letters", () => {
+    expect(shortcutKey({ key: "لا", code: "KeyB" })).toBe("b");
   });
 });

@@ -43,9 +43,9 @@ export function shortcutKey(e: { key: string; code?: string; shiftKey?: boolean 
   if (e.key === "?" || e.key === "\u061f" || e.key === "\uff1f") return "?";
   const digit = /^Digit(\d)$/.exec(e.code ?? "")?.[1];
   if (digit && !e.shiftKey) return digit;
-  // Only a printed character: "Enter" and "F5" are the same on every layout.
+  // Latin letters stay what they are, "ś" from AltGr+S too. Arabic types two letters ("لا") on the B.
   const letter = /^Key([A-Z])$/.exec(e.code ?? "")?.[1];
-  if (letter && e.key.length === 1 && e.key > "\u007f") return letter.toLowerCase();
+  if (letter && /\p{L}/u.test(e.key) && !/\p{Script=Latin}/u.test(e.key)) return letter.toLowerCase();
   return e.key.toLowerCase();
 }
 
