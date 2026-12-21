@@ -1,9 +1,6 @@
 {
   "title": "Eklentiler",
   "search": "Eklenti ara",
-  "byUavmatrix": "UAVmatrix tarafından",
-  "community": "Topluluk",
-  "categories": "Kategoriler",
   "cat": {
     "maps": "Haritalar",
     "planning": "Planlama",
@@ -15,13 +12,6 @@
     "themes": "Temalar",
     "ai": "YZ",
     "other": "Diğer"
-  },
-  "chip": {
-    "all": "Tümü",
-    "packs": "Paketler",
-    "reviewed": "İncelenmiş",
-    "updates": "Güncellemeler",
-    "fits": "Bu dronla çalışır"
   },
   "official": "resmi",
   "reviewed": "incelendi",
@@ -171,7 +161,6 @@
   "listFetched": "{{time}} tarihli liste",
   "listError": "Eklenti listesi yüklenemedi: {{error}}",
   "refresh": "Kaydı yeniden kontrol et",
-  "noCommunity": "Henüz topluluk eklentisi yok. Herkes eklenti kaydına bir pull request ile ekleyebilir.",
   "nothingFound": "Eşleşen eklenti yok.",
   "pickOne": "Ne yaptığını görmek için bir eklenti seçin.",
   "devHint": "Eklenti mi geliştiriyorsunuz? Bir simülatörle denemek için klasöründen yükleyin.",
@@ -200,8 +189,6 @@
     "unverified": "Doğrulanmamış eklenti: yalnızca simülatörler, demo veya tekrar oynatma ile.",
     "blocked": "Bu eklenti kayıt tarafından engellendi."
   },
-  "installedN": "Yüklü · {{n}}",
-  "updatesN": "Güncellemeler · {{n}}",
   "addsList": {
     "title": "Neler ekler",
     "place": {
@@ -285,10 +272,8 @@
     "busy": "Önce kalibrasyonu bitirin.",
     "stagedHint": "{{plugin}} önerdi; yalnızca Yaz'a basınca gönderilir"
   },
-  "installedBadge": "Yüklü",
   "suggest": "Eklenti öner",
   "howToBuild": "Nasıl yapılır",
-  "resizeDetail": "Boyutlandırmak için sürükleyin. Çift tıklama sıfırlar.",
   "replace": {
     "shownBy": "{{name}} tarafından gösteriliyor",
     "useBuiltIn": "Yerleşik görünümü kullan",
@@ -391,5 +376,13 @@
     "secretSave": "Kaydet",
     "secretPlaceholder": "Anahtarı yapıştırın"
   },
-  "mcpMoved": "Agent MCP artık bir eklenti: Eklentiler › UAVmatrix tarafından bölümünden kurun. Sınırlarınız korunur; her drona onun sayfasında Uçuş erişimi altında izin verin."
+  "mcpMoved": "Agent MCP artık bir eklenti: Eklentiler › UAVmatrix tarafından bölümünden kurun. Sınırlarınız korunur; her drona onun sayfasında Uçuş erişimi altında izin verin.",
+  "groupInstalled": "Yüklü",
+  "groupAvailable": "Kullanılabilir",
+  "groupVoices": "Sesler",
+  "updatesCount_one": "{{count}} güncelleme",
+  "updatesCount_other": "{{count}} güncelleme",
+  "clearSearch": "Aramayı temizle",
+  "resizeList": "Listenin genişliğini değiştir",
+  "emptyList": "Listede henüz eklenti yok."
 }

@@ -1,9 +1,6 @@
 {
   "title": "プラグイン",
   "search": "プラグインを検索",
-  "byUavmatrix": "UAVmatrix 提供",
-  "community": "コミュニティ",
-  "categories": "カテゴリ",
   "cat": {
     "maps": "地図",
     "planning": "計画",
@@ -15,13 +12,6 @@
     "themes": "テーマ",
     "ai": "AI",
     "other": "その他"
-  },
-  "chip": {
-    "all": "すべて",
-    "packs": "パック",
-    "reviewed": "レビュー済み",
-    "updates": "アップデート",
-    "fits": "このドローンで使えます"
   },
   "official": "公式",
   "reviewed": "レビュー済み",
@@ -171,7 +161,6 @@
   "listFetched": "{{time}} 時点のリスト",
   "listError": "プラグインリストを読み込めません: {{error}}",
   "refresh": "レジストリを再確認",
-  "noCommunity": "コミュニティプラグインはまだありません。誰でもプラグインレジストリへのプルリクエストで追加できます。",
   "nothingFound": "一致するプラグインはありません。",
   "pickOne": "プラグインを選ぶと、その機能を確認できます。",
   "devHint": "プラグインを作成中ですか? フォルダーから読み込んで、シミュレーターで試せます。",
@@ -200,8 +189,6 @@
     "unverified": "未検証のプラグイン: シミュレーター、デモ、リプレイでのみ使用できます。",
     "blocked": "このプラグインはレジストリによりブロックされました。"
   },
-  "installedN": "インストール済み · {{n}}",
-  "updatesN": "アップデート · {{n}}",
   "addsList": {
     "title": "追加されるもの",
     "place": {
@@ -282,10 +269,8 @@
     "busy": "先にキャリブレーションを終えてください。",
     "stagedHint": "{{plugin}} の提案。書き込むを押したときだけ送信されます"
   },
-  "installedBadge": "インストール済み",
   "suggest": "プラグインを提案",
   "howToBuild": "作り方",
-  "resizeDetail": "ドラッグでサイズ変更。ダブルクリックで元に戻ります。",
   "replace": {
     "shownBy": "{{name}} が表示中",
     "useBuiltIn": "組み込みビューを使う",
@@ -388,5 +373,12 @@
     "secretSave": "保存",
     "secretPlaceholder": "キーを貼り付け"
   },
-  "mcpMoved": "Agent MCP はプラグインになりました。「プラグイン › UAVmatrix 提供」からインストールしてください。制限はそのまま残ります。各ドローンはそのページの「飛行アクセス」で許可してください。"
+  "mcpMoved": "Agent MCP はプラグインになりました。「プラグイン › UAVmatrix 提供」からインストールしてください。制限はそのまま残ります。各ドローンはそのページの「飛行アクセス」で許可してください。",
+  "groupInstalled": "インストール済み",
+  "groupAvailable": "利用可能",
+  "groupVoices": "音声",
+  "updatesCount_other": "更新 {{count}} 件",
+  "clearSearch": "検索をクリア",
+  "resizeList": "リストの幅を変更",
+  "emptyList": "まだプラグインはありません。"
 }

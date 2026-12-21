@@ -1,9 +1,6 @@
 {
   "title": "外掛",
   "search": "搜尋外掛",
-  "byUavmatrix": "由 UAVmatrix 提供",
-  "community": "社群",
-  "categories": "分類",
   "cat": {
     "maps": "地圖",
     "planning": "規劃",
@@ -15,13 +12,6 @@
     "themes": "主題",
     "ai": "AI",
     "other": "其他"
-  },
-  "chip": {
-    "all": "全部",
-    "packs": "資料包",
-    "reviewed": "已審核",
-    "updates": "更新",
-    "fits": "適用於此無人機"
   },
   "official": "官方",
   "reviewed": "已審核",
@@ -171,7 +161,6 @@
   "listFetched": "清單更新於 {{time}}",
   "listError": "無法載入外掛清單：{{error}}",
   "refresh": "重新檢查註冊表",
-  "noCommunity": "目前沒有社群外掛。任何人都可以透過向外掛註冊表提交 pull request 來新增。",
   "nothingFound": "沒有符合的外掛。",
   "pickOne": "選擇一個外掛，查看它的功能。",
   "devHint": "正在開發外掛？從其資料夾載入，即可搭配模擬器測試。",
@@ -200,8 +189,6 @@
     "unverified": "未驗證外掛：僅能搭配模擬器、示範或重播使用。",
     "blocked": "此外掛已被註冊表封鎖。"
   },
-  "installedN": "已安裝 · {{n}}",
-  "updatesN": "更新 · {{n}}",
   "addsList": {
     "title": "新增的內容",
     "place": {
@@ -282,10 +269,8 @@
     "busy": "請先完成校正。",
     "stagedHint": "由 {{plugin}} 提議；按下寫入後才會傳送"
   },
-  "installedBadge": "已安裝",
   "suggest": "建議外掛",
   "howToBuild": "如何開發外掛",
-  "resizeDetail": "拖曳以調整寬度，按兩下恢復預設。",
   "replace": {
     "shownBy": "由 {{name}} 顯示",
     "useBuiltIn": "使用內建檢視",
@@ -388,5 +373,12 @@
     "secretSave": "儲存",
     "secretPlaceholder": "貼上金鑰"
   },
-  "mcpMoved": "Agent MCP 現在是一個外掛：請從「外掛 › 由 UAVmatrix 提供」安裝。你的限制會保留；請在其頁面的「飛行權限」中逐架允許無人機。"
+  "mcpMoved": "Agent MCP 現在是一個外掛：請從「外掛 › 由 UAVmatrix 提供」安裝。你的限制會保留；請在其頁面的「飛行權限」中逐架允許無人機。",
+  "groupInstalled": "已安裝",
+  "groupAvailable": "可安裝",
+  "groupVoices": "語音",
+  "updatesCount_other": "{{count}} 個更新",
+  "clearSearch": "清除搜尋",
+  "resizeList": "調整清單寬度",
+  "emptyList": "清單中還沒有外掛程式。"
 }

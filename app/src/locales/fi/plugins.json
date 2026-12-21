@@ -1,9 +1,6 @@
 {
   "title": "Liitännäiset",
   "search": "Hae liitännäisiä",
-  "byUavmatrix": "UAVmatrixilta",
-  "community": "Yhteisö",
-  "categories": "Luokat",
   "cat": {
     "maps": "Kartat",
     "planning": "Suunnittelu",
@@ -15,13 +12,6 @@
     "themes": "Teemat",
     "ai": "Tekoäly",
     "other": "Muut"
-  },
-  "chip": {
-    "all": "Kaikki",
-    "packs": "Paketit",
-    "reviewed": "Tarkistetut",
-    "updates": "Päivitykset",
-    "fits": "Toimii tämän dronen kanssa"
   },
   "official": "virallinen",
   "reviewed": "tarkistettu",
@@ -171,7 +161,6 @@
   "listFetched": "Lista ajalta {{time}}",
   "listError": "Liitännäislistaa ei ladattu: {{error}}",
   "refresh": "Tarkista rekisteri uudelleen",
-  "noCommunity": "Yhteisön liitännäisiä ei ole vielä. Kuka tahansa voi lisätä sellaisen liitännäisrekisteriin pull requestilla.",
   "nothingFound": "Ei hakua vastaavia liitännäisiä.",
   "pickOne": "Valitse liitännäinen nähdäksesi, mitä se tekee.",
   "devHint": "Teetkö liitännäistä? Lataa se kansiosta ja kokeile simulaattorilla.",
@@ -200,8 +189,6 @@
     "unverified": "Vahvistamaton liitännäinen: vain simulaattoreilla, demolla tai toistolla.",
     "blocked": "Rekisteri esti tämän liitännäisen."
   },
-  "installedN": "Asennettu · {{n}}",
-  "updatesN": "Päivitykset · {{n}}",
   "addsList": {
     "title": "Mitä se lisää",
     "place": {
@@ -285,10 +272,8 @@
     "busy": "Viimeistele ensin kalibrointi.",
     "stagedHint": "{{plugin}} ehdotti; lähetetään vasta kun painat Kirjoita"
   },
-  "installedBadge": "Asennettu",
   "suggest": "Ehdota laajennusta",
   "howToBuild": "Näin teet oman",
-  "resizeDetail": "Muuta kokoa vetämällä. Kaksoisnapsautus palauttaa.",
   "replace": {
     "shownBy": "Näyttää: {{name}}",
     "useBuiltIn": "Käytä sisäänrakennettua näkymää",
@@ -391,5 +376,13 @@
     "secretSave": "Tallenna",
     "secretPlaceholder": "Liitä avain"
   },
-  "mcpMoved": "Agent MCP on nyt liitännäinen: asenna se kohdasta Liitännäiset › UAVmatrixilta. Rajasi säilyvät; salli kukin drooni sen sivulla kohdassa Lentooikeus."
+  "mcpMoved": "Agent MCP on nyt liitännäinen: asenna se kohdasta Liitännäiset › UAVmatrixilta. Rajasi säilyvät; salli kukin drooni sen sivulla kohdassa Lentooikeus.",
+  "groupInstalled": "Asennetut",
+  "groupAvailable": "Saatavilla",
+  "groupVoices": "Äänet",
+  "updatesCount_one": "{{count}} päivitys",
+  "updatesCount_other": "{{count}} päivitystä",
+  "clearSearch": "Tyhjennä haku",
+  "resizeList": "Muuta luettelon leveyttä",
+  "emptyList": "Luettelossa ei ole vielä laajennuksia."
 }

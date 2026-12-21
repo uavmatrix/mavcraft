@@ -1,9 +1,6 @@
 {
   "title": "Pluginy",
   "search": "Hledat pluginy",
-  "byUavmatrix": "Od UAVmatrix",
-  "community": "Komunita",
-  "categories": "Kategorie",
   "cat": {
     "maps": "Mapy",
     "planning": "Plánování",
@@ -15,13 +12,6 @@
     "themes": "Motivy",
     "ai": "AI",
     "other": "Ostatní"
-  },
-  "chip": {
-    "all": "Vše",
-    "packs": "Balíčky",
-    "reviewed": "Ověřené",
-    "updates": "Aktualizace",
-    "fits": "Funguje s tímto dronem"
   },
   "official": "oficiální",
   "reviewed": "ověřený",
@@ -171,7 +161,6 @@
   "listFetched": "Seznam z {{time}}",
   "listError": "Seznam pluginů se nenačetl: {{error}}",
   "refresh": "Znovu zkontrolovat registr",
-  "noCommunity": "Zatím nejsou žádné pluginy komunity. Kdokoli může přidat svůj pull requestem do registru pluginů.",
   "nothingFound": "Žádný plugin neodpovídá.",
   "pickOne": "Vyberte plugin a zjistěte, co dělá.",
   "devHint": "Vytváříte plugin? Načtěte ho ze složky a vyzkoušejte se simulátorem.",
@@ -200,8 +189,6 @@
     "unverified": "Neověřený plugin: jen se simulátory, ukázkou nebo přehráním.",
     "blocked": "Tento plugin zablokoval registr."
   },
-  "installedN": "Nainstalované · {{n}}",
-  "updatesN": "Aktualizace · {{n}}",
   "addsList": {
     "title": "Co přidává",
     "place": {
@@ -291,10 +278,8 @@
     "busy": "Nejdřív dokončete kalibraci.",
     "stagedHint": "Navrhl {{plugin}}; odešle se, až stisknete Zapsat"
   },
-  "installedBadge": "Nainstalováno",
   "suggest": "Navrhnout plugin",
   "howToBuild": "Jak ho vytvořit",
-  "resizeDetail": "Táhnutím změníte šířku. Dvojklik ji obnoví.",
   "replace": {
     "shownBy": "Zobrazuje {{name}}",
     "useBuiltIn": "Použít vestavěné zobrazení",
@@ -397,5 +382,15 @@
     "secretSave": "Uložit",
     "secretPlaceholder": "Vložte klíč"
   },
-  "mcpMoved": "Agent MCP je nyní plugin: nainstalujte jej v Pluginy › Od UAVmatrix. Vaše limity zůstávají; každý dron povolte na jeho stránce v části Přístup k letu."
+  "mcpMoved": "Agent MCP je nyní plugin: nainstalujte jej v Pluginy › Od UAVmatrix. Vaše limity zůstávají; každý dron povolte na jeho stránce v části Přístup k letu.",
+  "groupInstalled": "Nainstalované",
+  "groupAvailable": "Dostupné",
+  "groupVoices": "Hlasy",
+  "updatesCount_one": "{{count}} aktualizace",
+  "updatesCount_few": "{{count}} aktualizace",
+  "updatesCount_many": "{{count}} aktualizace",
+  "updatesCount_other": "{{count}} aktualizací",
+  "clearSearch": "Vymazat hledání",
+  "resizeList": "Změnit šířku seznamu",
+  "emptyList": "Zatím tu nejsou žádné pluginy."
 }

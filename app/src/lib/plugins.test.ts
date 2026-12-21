@@ -5,9 +5,11 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => null) }));
 import {
   addedPerms,
   compareVersions,
+  isVoicePack,
   listings,
   pluginAdds,
   pluginName,
+  pluginSearchText,
   sortedPerms,
   unverifiedMayRun,
   usePlugins,
@@ -419,5 +421,25 @@ describe("unverified plugins run only without a real drone", () => {
     useApp.setState({ linkUrl: "udpin:0.0.0.0:14550" });
     usePlugins.setState({ state: { ...base, allowUnverified: true } });
     expect(unverifiedMayRun()).toBe(true);
+  });
+});
+
+describe("plugin list search and voice packs", () => {
+  const voice = manifest({ id: "com.example.voice-de", name: "Voice: Deutsch (Ava)", kind: "pack", category: "other", voices: [{ id: "ava", name: "Ava", lang: "de", dir: "voice", sample: "s.mp3" }] });
+  const listing = (m: Manifest) => listings(null, { entries: [{ section: "official", reviewed: true, manifest: m }], blocked: [], fetched: 0, error: null })[0];
+  const t = (k: string) => k;
+
+  it("tells a voice-only pack from other packs", () => {
+    expect(isVoicePack(voice)).toBe(true);
+    expect(isVoicePack({ ...voice, themes: [{ id: "a", name: "A", base: "dark", colors: {} } as never] })).toBe(false);
+    expect(isVoicePack(manifest({ kind: "pack" }))).toBe(false);
+    expect(isVoicePack({ ...voice, kind: "ui" })).toBe(false);
+  });
+
+  it("finds a voice by its language in English and in the app's language", () => {
+    expect(pluginSearchText(listing(voice), t, "nb")).toContain("german");
+    expect(pluginSearchText(listing(voice), t, "nb")).toContain("tysk");
+    expect(pluginSearchText(listing(voice), t, "en")).toContain("deutsch");
+    expect(pluginSearchText(listing(manifest({ name: "Rain watch" })), t, "en")).toContain("rain watch");
   });
 });

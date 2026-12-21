@@ -1,9 +1,6 @@
 {
   "title": "Tillägg",
   "search": "Sök tillägg",
-  "byUavmatrix": "Av UAVmatrix",
-  "community": "Community",
-  "categories": "Kategorier",
   "cat": {
     "maps": "Kartor",
     "planning": "Planering",
@@ -15,13 +12,6 @@
     "themes": "Teman",
     "ai": "AI",
     "other": "Övrigt"
-  },
-  "chip": {
-    "all": "Alla",
-    "packs": "Paket",
-    "reviewed": "Granskade",
-    "updates": "Uppdateringar",
-    "fits": "Fungerar med den här drönaren"
   },
   "official": "officiell",
   "reviewed": "granskad",
@@ -171,7 +161,6 @@
   "listFetched": "Lista från {{time}}",
   "listError": "Tilläggslistan lästes inte in: {{error}}",
   "refresh": "Kontrollera registret igen",
-  "noCommunity": "Inga community-tillägg ännu. Vem som helst kan lägga till ett med en pull request till tilläggsregistret.",
   "nothingFound": "Inga tillägg matchar.",
   "pickOne": "Välj ett tillägg för att se vad det gör.",
   "devHint": "Bygger du ett tillägg? Läs in det från dess mapp för att prova det med en simulator.",
@@ -200,8 +189,6 @@
     "unverified": "Overifierat tillägg: bara med simulatorer, demot eller en uppspelning.",
     "blocked": "Registret blockerade det här tillägget."
   },
-  "installedN": "Installerade · {{n}}",
-  "updatesN": "Uppdateringar · {{n}}",
   "addsList": {
     "title": "Vad den lägger till",
     "place": {
@@ -285,10 +272,8 @@
     "busy": "Slutför kalibreringen först.",
     "stagedHint": "Föreslagen av {{plugin}}; skickas bara när du trycker på Skriv"
   },
-  "installedBadge": "Installerad",
   "suggest": "Föreslå ett tillägg",
   "howToBuild": "Så bygger du ett",
-  "resizeDetail": "Dra för att ändra storlek. Dubbelklicka för att återställa.",
   "replace": {
     "shownBy": "Visas av {{name}}",
     "useBuiltIn": "Använd inbyggd vy",
@@ -391,5 +376,13 @@
     "secretSave": "Spara",
     "secretPlaceholder": "Klistra in nyckeln"
   },
-  "mcpMoved": "Agent MCP är nu ett tillägg: installera det från Tillägg › Av UAVmatrix. Dina gränser behålls; tillåt varje drönare på dess sida under Flygåtkomst."
+  "mcpMoved": "Agent MCP är nu ett tillägg: installera det från Tillägg › Av UAVmatrix. Dina gränser behålls; tillåt varje drönare på dess sida under Flygåtkomst.",
+  "groupInstalled": "Installerade",
+  "groupAvailable": "Tillgängliga",
+  "groupVoices": "Röster",
+  "updatesCount_one": "{{count}} uppdatering",
+  "updatesCount_other": "{{count}} uppdateringar",
+  "clearSearch": "Rensa sökningen",
+  "resizeList": "Ändra listans bredd",
+  "emptyList": "Inga tillägg i listan än."
 }

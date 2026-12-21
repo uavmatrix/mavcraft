@@ -1,9 +1,6 @@
 {
   "title": "Mga plugin",
   "search": "Maghanap ng plugin",
-  "byUavmatrix": "Ni UAVmatrix",
-  "community": "Komunidad",
-  "categories": "Mga kategorya",
   "cat": {
     "maps": "Mapa",
     "planning": "Pagpaplano",
@@ -15,13 +12,6 @@
     "themes": "Mga tema",
     "ai": "AI",
     "other": "Iba pa"
-  },
-  "chip": {
-    "all": "Lahat",
-    "packs": "Mga pack",
-    "reviewed": "Nasuri",
-    "updates": "Mga update",
-    "fits": "Gumagana sa drone na ito"
   },
   "official": "opisyal",
   "reviewed": "nasuri",
@@ -171,7 +161,6 @@
   "listFetched": "Listahan mula {{time}}",
   "listError": "Hindi na-load ang listahan ng plugin: {{error}}",
   "refresh": "Tingnan muli ang registry",
-  "noCommunity": "Wala pang plugin ng komunidad. Puwedeng magdagdag ang sinuman ng isa sa pamamagitan ng pull request sa plugin registry.",
   "nothingFound": "Walang tugmang plugin.",
   "pickOne": "Pumili ng plugin para makita kung ano ang ginagawa nito.",
   "devHint": "Gumagawa ng plugin? I-load ito mula sa folder nito para subukan gamit ang simulator.",
@@ -200,8 +189,6 @@
     "unverified": "Hindi beripikadong plugin: sa mga simulator, demo, o replay lang.",
     "blocked": "Na-block ng registry ang plugin na ito."
   },
-  "installedN": "Naka-install · {{n}}",
-  "updatesN": "Mga update · {{n}}",
   "addsList": {
     "title": "Ano ang idinadagdag",
     "place": {
@@ -285,10 +272,8 @@
     "busy": "Tapusin muna ang calibration.",
     "stagedHint": "Iminungkahi ng {{plugin}}; ipapadala lang kapag pinindot mo ang Isulat"
   },
-  "installedBadge": "Naka-install",
   "suggest": "Magmungkahi ng plugin",
   "howToBuild": "Paano gumawa nito",
-  "resizeDetail": "I-drag para baguhin ang laki. I-double-click para i-reset.",
   "replace": {
     "shownBy": "Ipinapakita ng {{name}}",
     "useBuiltIn": "Gamitin ang built-in na view",
@@ -391,5 +376,13 @@
     "secretSave": "I-save",
     "secretPlaceholder": "I-paste ang key"
   },
-  "mcpMoved": "Plugin na ngayon ang Agent MCP: i-install ito mula sa Mga plugin › Ni UAVmatrix. Nananatili ang iyong mga limitasyon; payagan ang bawat drone sa pahina nito sa ilalim ng Access sa paglipad."
+  "mcpMoved": "Plugin na ngayon ang Agent MCP: i-install ito mula sa Mga plugin › Ni UAVmatrix. Nananatili ang iyong mga limitasyon; payagan ang bawat drone sa pahina nito sa ilalim ng Access sa paglipad.",
+  "groupInstalled": "Naka-install",
+  "groupAvailable": "Available",
+  "groupVoices": "Mga boses",
+  "updatesCount_one": "{{count}} update",
+  "updatesCount_other": "{{count}} na update",
+  "clearSearch": "I-clear ang paghahanap",
+  "resizeList": "Baguhin ang lapad ng listahan",
+  "emptyList": "Wala pang plugin sa listahan."
 }

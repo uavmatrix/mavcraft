@@ -1,9 +1,6 @@
 {
   "title": "Plugin",
   "search": "Cerca plugin",
-  "byUavmatrix": "Di UAVmatrix",
-  "community": "Comunità",
-  "categories": "Categorie",
   "cat": {
     "maps": "Mappe",
     "planning": "Pianificazione",
@@ -15,13 +12,6 @@
     "themes": "Temi",
     "ai": "IA",
     "other": "Altro"
-  },
-  "chip": {
-    "all": "Tutti",
-    "packs": "Pacchetti",
-    "reviewed": "Verificati",
-    "updates": "Aggiornamenti",
-    "fits": "Compatibile con questo drone"
   },
   "official": "ufficiale",
   "reviewed": "verificato",
@@ -171,7 +161,6 @@
   "listFetched": "Elenco del {{time}}",
   "listError": "Elenco dei plugin non caricato: {{error}}",
   "refresh": "Ricontrolla il registro",
-  "noCommunity": "Ancora nessun plugin della comunità. Chiunque può aggiungerne uno con una pull request al registro dei plugin.",
   "nothingFound": "Nessun plugin corrisponde.",
   "pickOne": "Scegli un plugin per vedere cosa fa.",
   "devHint": "Stai creando un plugin? Caricalo dalla sua cartella per provarlo con un simulatore.",
@@ -200,8 +189,6 @@
     "unverified": "Plugin non verificato: solo con simulatori, demo o replay.",
     "blocked": "Questo plugin è stato bloccato dal registro."
   },
-  "installedN": "Installati · {{n}}",
-  "updatesN": "Aggiornamenti · {{n}}",
   "addsList": {
     "title": "Cosa aggiunge",
     "place": {
@@ -288,10 +275,8 @@
     "busy": "Completa prima la calibrazione.",
     "stagedHint": "Proposto da {{plugin}}; inviato solo quando premi Scrivi"
   },
-  "installedBadge": "Installato",
   "suggest": "Suggerisci un plugin",
   "howToBuild": "Come crearne uno",
-  "resizeDetail": "Trascina per ridimensionare. Doppio clic per ripristinare.",
   "replace": {
     "shownBy": "Mostrato da {{name}}",
     "useBuiltIn": "Usa la vista integrata",
@@ -394,5 +379,14 @@
     "secretSave": "Salva",
     "secretPlaceholder": "Incolla la chiave"
   },
-  "mcpMoved": "Agent MCP ora è un plugin: installalo da Plugin › Di UAVmatrix. I tuoi limiti restano; consenti ogni drone nella sua pagina, in Accesso al volo."
+  "mcpMoved": "Agent MCP ora è un plugin: installalo da Plugin › Di UAVmatrix. I tuoi limiti restano; consenti ogni drone nella sua pagina, in Accesso al volo.",
+  "groupInstalled": "Installati",
+  "groupAvailable": "Disponibili",
+  "groupVoices": "Voci",
+  "updatesCount_one": "{{count}} aggiornamento",
+  "updatesCount_many": "{{count}} aggiornamenti",
+  "updatesCount_other": "{{count}} aggiornamenti",
+  "clearSearch": "Cancella ricerca",
+  "resizeList": "Ridimensiona l’elenco",
+  "emptyList": "Nessun plugin ancora in elenco."
 }
