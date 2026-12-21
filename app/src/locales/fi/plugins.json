@@ -261,7 +261,11 @@
     "run": "Suorita",
     "cssRefused": "{{name}}: teeman tyylitiedostoa ei käytetty ({{error}})",
     "playSample": "Toista näyte",
-    "sampleFailed": "Näytettä ei voitu toistaa. Tarkista äänilähtö tai verkko."
+    "sampleFailed": "Näytettä ei voitu toistaa. Tarkista äänilähtö tai verkko.",
+    "download": "Lataa ({{size}})",
+    "downloading": "Ladataan…",
+    "remove": "Poista",
+    "voiceFailed": "Kohdetta {{name}} ei saatu: {{error}}"
   },
   "commandPlace": {
     "palette": "Ctrl+K",

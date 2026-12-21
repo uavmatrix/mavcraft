@@ -12,6 +12,8 @@ export interface AlertPrefs {
   speech: boolean;
   /** Say alerts with the natural (recorded) voice where it has the words. */
   natural: boolean;
+  /** The language Ava speaks alerts in (one of the voices on this computer); "" = the app's. */
+  voiceLang: string;
   /** 0..1 */
   volume: number;
   /** Speaking rate, 0.5..2. */
@@ -57,6 +59,7 @@ export interface AlertPrefs {
 export const ALERT_DEFAULTS: AlertPrefs = {
   speech: true,
   natural: true,
+  voiceLang: "",
   volume: 0.9,
   rate: 1.05,
   voice: "",

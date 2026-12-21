@@ -79,6 +79,20 @@ pub fn unpack<R: Read + Seek>(r: R, dest: &Path) -> Result<Manifest> {
 
 /// [`unpack`] with another limit on the unpacked size (see [`limits`]).
 pub fn unpack_max<R: Read + Seek>(r: R, dest: &Path, max: u64) -> Result<Manifest> {
+    unpack_tree(r, dest, max)?;
+    let res = std::fs::read_to_string(dest.join(MANIFEST))
+        .map_err(|_| Error::Package("no plugin.toml at the top of the package".into()))
+        .and_then(|text| Manifest::parse(&text));
+    if res.is_err() {
+        let _ = std::fs::remove_dir_all(dest);
+    }
+    res
+}
+
+/// Unpack any zip into `dest` (which must not exist) with the same checks as
+/// a package (safe paths, no links, at most [`MAX_FILES`] files and `max`
+/// bytes); `dest` is removed again when it fails.
+pub fn unpack_tree<R: Read + Seek>(r: R, dest: &Path, max: u64) -> Result<()> {
     if dest.exists() {
         return Err(Error::Package(format!("{} already exists", dest.display())));
     }
@@ -131,9 +145,7 @@ pub fn unpack_max<R: Read + Seek>(r: R, dest: &Path, max: u64) -> Result<Manifes
             }
             std::fs::write(&out, &buf)?;
         }
-        let text = std::fs::read_to_string(dest.join(MANIFEST))
-            .map_err(|_| Error::Package("no plugin.toml at the top of the package".into()))?;
-        Manifest::parse(&text)
+        Ok(())
     })();
     if res.is_err() {
         let _ = std::fs::remove_dir_all(dest);

@@ -261,7 +261,11 @@
     "run": "Çalıştır",
     "cssRefused": "{{name}}: tema stil sayfası kullanılmadı ({{error}})",
     "playSample": "Örneği çal",
-    "sampleFailed": "Örnek çalınamadı. Ses çıkışını veya ağı kontrol edin."
+    "sampleFailed": "Örnek çalınamadı. Ses çıkışını veya ağı kontrol edin.",
+    "download": "İndir ({{size}})",
+    "downloading": "İndiriliyor…",
+    "remove": "Kaldır",
+    "voiceFailed": "{{name}} alınamadı: {{error}}"
   },
   "commandPlace": {
     "palette": "Ctrl+K",

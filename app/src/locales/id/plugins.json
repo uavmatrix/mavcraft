@@ -261,7 +261,11 @@
     "run": "Jalankan",
     "cssRefused": "{{name}}: style sheet temanya tidak digunakan ({{error}})",
     "playSample": "Putar contoh",
-    "sampleFailed": "Contoh tidak dapat diputar. Periksa output suara atau jaringan."
+    "sampleFailed": "Contoh tidak dapat diputar. Periksa output suara atau jaringan.",
+    "download": "Unduh ({{size}})",
+    "downloading": "Mengunduh…",
+    "remove": "Hapus",
+    "voiceFailed": "Tidak dapat mengambil {{name}}: {{error}}"
   },
   "commandPlace": {
     "palette": "Ctrl+K",

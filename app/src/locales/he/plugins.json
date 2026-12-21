@@ -261,7 +261,11 @@
     "run": "הפעל",
     "cssRefused": "{{name}}: גיליון הסגנונות של ערכת הנושא לא שימש ({{error}})",
     "playSample": "השמע דוגמה",
-    "sampleFailed": "לא ניתן להשמיע את הדוגמה. בדקו את פלט השמע או את הרשת."
+    "sampleFailed": "לא ניתן להשמיע את הדוגמה. בדקו את פלט השמע או את הרשת.",
+    "download": "הורדה ({{size}})",
+    "downloading": "מוריד…",
+    "remove": "הסר",
+    "voiceFailed": "לא ניתן לקבל את {{name}}: {{error}}"
   },
   "commandPlace": {
     "palette": "Ctrl+K",

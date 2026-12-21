@@ -261,7 +261,11 @@
     "run": "Kör",
     "cssRefused": "{{name}}: temats stilmall användes inte ({{error}})",
     "playSample": "Spela upp prov",
-    "sampleFailed": "Det gick inte att spela upp provet. Kontrollera ljudutgången eller nätverket."
+    "sampleFailed": "Det gick inte att spela upp provet. Kontrollera ljudutgången eller nätverket.",
+    "download": "Ladda ner ({{size}})",
+    "downloading": "Laddar ner…",
+    "remove": "Ta bort",
+    "voiceFailed": "Kunde inte hämta {{name}}: {{error}}"
   },
   "commandPlace": {
     "palette": "Ctrl+K",

@@ -5,6 +5,7 @@
 import { invoke } from "../vehicleInvoke";
 import { runningManifests, usePlugins, type Manifest, type VoiceDef } from "../plugins";
 import { addPack, loadedPacks, removePacks, type PackIndex } from "./clips";
+import { useAlerts } from "../alerts";
 
 const sourceOf = (m: Manifest, v: VoiceDef) => `plugin:${m.id}/${v.id}@${m.version}`;
 
@@ -27,12 +28,26 @@ export function readIndex(bytes: ArrayBuffer, lang: string): PackIndex | null {
 }
 
 let busy: Promise<void> = Promise.resolve();
+/** Downloaded voices by plugin id (as the core last said). */
+const here = new Map<string, Set<string>>();
+
+/** Whether voice `v` of `m` is on this computer (always, for one in the package). */
+export const voiceHere = (m: Manifest, v: VoiceDef) => !v.archive || !!here.get(m.id)?.has(v.id);
 
 /** Bring the loaded plugin voices in line with the running plugins. */
 export function syncPluginVoices(): Promise<void> {
   busy = busy.then(async () => {
     const want = new Map<string, { m: Manifest; v: VoiceDef }>();
-    for (const m of runningManifests()) for (const v of m.voices ?? []) want.set(sourceOf(m, v), { m, v });
+    for (const m of runningManifests()) {
+      if ((m.voices ?? []).some((v) => v.archive)) {
+        try {
+          here.set(m.id, new Set(await invoke<string[]>("plugin_voices_here", { id: m.id })));
+        } catch {
+          here.delete(m.id);
+        }
+      }
+      for (const v of m.voices ?? []) if (voiceHere(m, v)) want.set(sourceOf(m, v), { m, v });
+    }
     const have = new Set(loadedPacks().map((p) => p.source).filter((s) => s.startsWith("plugin:")));
     for (const s of have) if (!want.has(s)) removePacks(s);
     for (const [source, { m, v }] of want) {
@@ -62,6 +77,24 @@ export function startPluginVoices() {
   void syncPluginVoices();
 }
 
+/**
+ * Download voice `v` of plugin `m`; the first language added becomes the one
+ * alerts are spoken in.
+ */
+export async function downloadVoice(m: Manifest, v: VoiceDef): Promise<void> {
+  const first = !loadedPacks().some((p) => p.source.startsWith("plugin:"));
+  await invoke("plugin_voice_download", { id: m.id, voice: v.id });
+  await syncPluginVoices();
+  if (first) useAlerts.getState().set({ natural: true, voiceLang: v.lang });
+}
+
+/** Remove a downloaded voice; alerts then use another voice that is here. */
+export async function removeVoice(m: Manifest, v: VoiceDef): Promise<void> {
+  await invoke("plugin_voice_remove", { id: m.id, voice: v.id });
+  await syncPluginVoices();
+  if (useAlerts.getState().voiceLang === v.lang) useAlerts.getState().set({ voiceLang: "" });
+}
+
 let sample: { stop: () => void } | null = null;
 
 /**
@@ -73,8 +106,9 @@ export async function playSample(m: Manifest, v: VoiceDef, runs: boolean, volume
   sample?.stop();
   let url: string;
   let revoke = false;
-  if (runs) {
-    url = URL.createObjectURL(new Blob([await voiceFile(m, v, v.sample.split("/").pop()!)], { type: "audio/mpeg" }));
+  if (runs && voiceHere(m, v)) {
+    const file = v.sample ? v.sample.split("/").pop()! : "sample.mp3";
+    url = URL.createObjectURL(new Blob([await voiceFile(m, v, file)], { type: "audio/mpeg" }));
     revoke = true;
   } else if (v.sample_url?.startsWith("https://")) {
     url = v.sample_url;

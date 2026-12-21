@@ -261,7 +261,11 @@
     "run": "Ejecutar",
     "cssRefused": "{{name}}: no se usó la hoja de estilo de su tema ({{error}})",
     "playSample": "Reproducir muestra",
-    "sampleFailed": "No se pudo reproducir la muestra. Revisa la salida de sonido o la red."
+    "sampleFailed": "No se pudo reproducir la muestra. Revisa la salida de sonido o la red.",
+    "download": "Descargar ({{size}})",
+    "downloading": "Descargando…",
+    "remove": "Quitar",
+    "voiceFailed": "No se pudo obtener {{name}}: {{error}}"
   },
   "commandPlace": {
     "palette": "Ctrl+K",

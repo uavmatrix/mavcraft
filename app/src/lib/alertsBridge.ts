@@ -1,6 +1,7 @@
 // Runs the alert rules on live telemetry in the main window: speaks, beeps
 // and shows toasts. Quiet while a log is replayed.
 import i18n from "../i18n";
+import type { TFunction } from "i18next";
 import { evaluate, initialState, isUnitVar, stateForVehicle, useAlerts, type Alert, type AlertState } from "./alerts";
 import { useLogs } from "./logs";
 import { beep, sayAlert, sayLine } from "./speech";
@@ -19,15 +20,17 @@ export function alertText(a: Pick<Alert, "key" | "vars">): string {
   return i18n.t(`alerts.say.${a.key}`, unitWords(a));
 }
 
-function unitWords(a: Pick<Alert, "vars">): Record<string, string | number> {
+type T = TFunction;
+
+function unitWords(a: Pick<Alert, "vars">, t: T = i18n.t): Record<string, string | number> {
   const vars: Record<string, string | number> = {};
-  for (const [k, v] of Object.entries(a.vars ?? {})) vars[k] = isUnitVar(k) ? i18n.t(`alerts.unitWords.${v}`, { defaultValue: String(v) }) : v;
+  for (const [k, v] of Object.entries(a.vars ?? {})) vars[k] = isUnitVar(k) ? t(`alerts.unitWords.${v}`, { defaultValue: String(v) }) : v;
   return vars;
 }
 
-/** An alert's values as said aloud: unit words, and modes by name ("Altitude hold", not ALT_HOLD). */
-export function spokenVars(a: Pick<Alert, "key" | "vars">): Record<string, string | number> {
-  const vars = unitWords(a);
+/** An alert's values as said aloud in `t`'s language: unit words, and modes by name ("Altitude hold", not ALT_HOLD). */
+export function spokenVars(a: Pick<Alert, "key" | "vars">, t: T = i18n.t): Record<string, string | number> {
+  const vars = unitWords(a, t);
   if (a.key === "mode" && typeof vars.mode === "string") vars.mode = spokenMode(vars.mode);
   return vars;
 }
@@ -39,8 +42,7 @@ export function emit(a: Alert) {
   const quiet = !!findSilence(text, sysid);
   if (!quiet && (a.level === "warn" || a.level === "crit")) beep(a.level);
   if (!quiet) {
-    const vars = spokenVars(a);
-    sayAlert(a.key, vars, i18n.t(`alerts.say.${a.key}`, vars), a.level === "crit");
+    sayAlert(a.key, (t) => spokenVars(a, t), a.level === "crit");
   }
   if (a.toast) {
     const kind = a.level === "crit" ? "error" : a.level === "warn" ? "warn" : "info";

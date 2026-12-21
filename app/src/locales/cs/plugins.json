@@ -261,7 +261,11 @@
     "run": "Spustit",
     "cssRefused": "{{name}}: styl jeho motivu nebyl použit ({{error}})",
     "playSample": "Přehrát ukázku",
-    "sampleFailed": "Ukázku nelze přehrát. Zkontrolujte zvukový výstup nebo síť."
+    "sampleFailed": "Ukázku nelze přehrát. Zkontrolujte zvukový výstup nebo síť.",
+    "download": "Stáhnout ({{size}})",
+    "downloading": "Stahuje se…",
+    "remove": "Odebrat",
+    "voiceFailed": "{{name}} se nepodařilo získat: {{error}}"
   },
   "commandPlace": {
     "palette": "Ctrl+K",

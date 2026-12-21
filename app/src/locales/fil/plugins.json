@@ -261,7 +261,11 @@
     "run": "Patakbuhin",
     "cssRefused": "{{name}}: hindi ginamit ang style sheet ng tema nito ({{error}})",
     "playSample": "I-play ang sample",
-    "sampleFailed": "Hindi ma-play ang sample. Suriin ang sound output o ang network."
+    "sampleFailed": "Hindi ma-play ang sample. Suriin ang sound output o ang network.",
+    "download": "I-download ({{size}})",
+    "downloading": "Dina-download…",
+    "remove": "Alisin",
+    "voiceFailed": "Hindi makuha ang {{name}}: {{error}}"
   },
   "commandPlace": {
     "palette": "Ctrl+K",

@@ -261,7 +261,11 @@
     "run": "Ausführen",
     "cssRefused": "{{name}}: Das Stylesheet des Themes wurde nicht verwendet ({{error}})",
     "playSample": "Hörprobe abspielen",
-    "sampleFailed": "Die Hörprobe konnte nicht abgespielt werden. Prüfe die Tonausgabe oder das Netzwerk."
+    "sampleFailed": "Die Hörprobe konnte nicht abgespielt werden. Prüfe die Tonausgabe oder das Netzwerk.",
+    "download": "Herunterladen ({{size}})",
+    "downloading": "Wird geladen…",
+    "remove": "Entfernen",
+    "voiceFailed": "{{name}} konnte nicht geladen werden: {{error}}"
   },
   "commandPlace": {
     "palette": "Ctrl+K",

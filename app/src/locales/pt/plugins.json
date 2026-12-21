@@ -261,7 +261,11 @@
     "run": "Executar",
     "cssRefused": "{{name}}: a folha de estilo do tema não foi usada ({{error}})",
     "playSample": "Ouvir amostra",
-    "sampleFailed": "Não foi possível reproduzir a amostra. Verifique a saída de som ou a rede."
+    "sampleFailed": "Não foi possível reproduzir a amostra. Verifique a saída de som ou a rede.",
+    "download": "Transferir ({{size}})",
+    "downloading": "A transferir…",
+    "remove": "Remover",
+    "voiceFailed": "Não foi possível obter {{name}}: {{error}}"
   },
   "commandPlace": {
     "palette": "Ctrl+K",

@@ -261,7 +261,11 @@
     "run": "Esegui",
     "cssRefused": "{{name}}: il foglio di stile del tema non è stato usato ({{error}})",
     "playSample": "Ascolta un esempio",
-    "sampleFailed": "Impossibile riprodurre l'esempio. Controlla l'uscita audio o la rete."
+    "sampleFailed": "Impossibile riprodurre l'esempio. Controlla l'uscita audio o la rete.",
+    "download": "Scarica ({{size}})",
+    "downloading": "Download in corso…",
+    "remove": "Rimuovi",
+    "voiceFailed": "Impossibile ottenere {{name}}: {{error}}"
   },
   "commandPlace": {
     "palette": "Ctrl+K",

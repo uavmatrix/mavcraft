@@ -261,7 +261,11 @@
     "run": "Run",
     "cssRefused": "{{name}}: its theme style sheet was not used ({{error}})",
     "playSample": "Play sample",
-    "sampleFailed": "Couldn't play the sample. Check your sound output or the network."
+    "sampleFailed": "Couldn't play the sample. Check your sound output or the network.",
+    "download": "Download ({{size}})",
+    "downloading": "Downloading…",
+    "remove": "Remove",
+    "voiceFailed": "Couldn't get {{name}}: {{error}}"
   },
   "commandPlace": {
     "palette": "Ctrl+K",

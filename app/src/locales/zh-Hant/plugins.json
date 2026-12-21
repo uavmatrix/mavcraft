@@ -261,7 +261,11 @@
     "run": "執行",
     "cssRefused": "{{name}}：未使用其主題樣式表（{{error}}）",
     "playSample": "播放範例",
-    "sampleFailed": "無法播放範例。請檢查聲音輸出或網路。"
+    "sampleFailed": "無法播放範例。請檢查聲音輸出或網路。",
+    "download": "下載（{{size}}）",
+    "downloading": "正在下載…",
+    "remove": "移除",
+    "voiceFailed": "無法取得 {{name}}：{{error}}"
   },
   "commandPlace": {
     "palette": "Ctrl+K",

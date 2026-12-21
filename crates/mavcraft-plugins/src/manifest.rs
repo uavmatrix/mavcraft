@@ -273,14 +273,40 @@ pub struct VoiceDef {
     pub name: String,
     /// The app language it speaks (`de`, `pt`, `zh-Hans`, ...).
     pub lang: String,
-    /// Folder in the plugin with `voice.json` and its clips.
-    pub dir: String,
+    /// Folder in the plugin with `voice.json` and its clips (a voice that
+    /// comes with the package). Either this or `archive`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dir: Option<String>,
     /// A short MP3 in `dir` the pilot can play on the plugin's page.
-    pub sample: String,
-    /// Where the sample can be played from before the plugin is installed
-    /// (https only).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sample: Option<String>,
+    /// Where the sample can be played from before the voice is on this
+    /// computer (https only).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sample_url: Option<String>,
+    /// A voice the pilot downloads on the plugin's page, one language at a
+    /// time: a zip of `voice.json`, `clips/<name>.mp3` and `sample.mp3`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub archive: Option<VoiceArchive>,
+}
+
+/// Where a downloadable voice is, and what it must be.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct VoiceArchive {
+    pub url: String,
+    pub sha256: String,
+    pub size: u64,
+}
+
+/// Largest downloadable voice.
+pub const MAX_VOICE_ARCHIVE_BYTES: u64 = 32 << 20;
+
+impl VoiceDef {
+    /// The folder of its files inside the plugin (`None` for a download).
+    pub fn local_dir(&self) -> Option<&str> {
+        self.dir.as_deref().map(|d| d.trim_end_matches('/'))
+    }
 }
 
 /// What a driver talks over: the pilot picks which one on the plugin's page.
@@ -1234,7 +1260,7 @@ impl Manifest {
             .chain(self.hud_layouts.iter().map(|h| h.file.as_str()))
             .chain(self.map_layers.iter().filter_map(|l| l.file.as_deref()))
             .chain(self.scripts.iter().map(|x| x.file.as_str()))
-            .chain(self.voices.iter().map(|v| v.sample.as_str()))
+            .chain(self.voices.iter().filter_map(|v| v.sample.as_deref()))
             .collect()
     }
 
@@ -1442,29 +1468,73 @@ impl Manifest {
                     v.id
                 ));
             }
-            if !safe_rel_path(&v.dir) {
-                return bad(format!(
-                    "voice \"{}\": dir must be a folder inside the plugin",
-                    v.id
-                ));
+            let https = |u: &str| {
+                u.starts_with("https://")
+                    && u.len() <= 300
+                    && !u.chars().any(|c| c.is_whitespace() || c.is_control())
+            };
+            match (&v.dir, &v.archive) {
+                (Some(dir), None) => {
+                    if !safe_rel_path(dir) {
+                        return bad(format!(
+                            "voice \"{}\": dir must be a folder inside the plugin",
+                            v.id
+                        ));
+                    }
+                    let sample = v.sample.as_deref().unwrap_or("");
+                    let in_dir = sample.strip_prefix(&format!("{}/", dir.trim_end_matches('/')));
+                    if !safe_rel_path(sample)
+                        || !sample.ends_with(".mp3")
+                        || in_dir.is_none_or(|r| r.contains('/'))
+                    {
+                        return bad(format!(
+                            "voice \"{}\": sample must be an .mp3 file directly in dir",
+                            v.id
+                        ));
+                    }
+                }
+                (None, Some(a)) => {
+                    if v.sample.is_some() {
+                        return bad(format!("voice \"{}\": a downloaded voice has its sample.mp3 in the archive; set sample_url", v.id));
+                    }
+                    if !https(&a.url) {
+                        return bad(format!(
+                            "voice \"{}\": archive url must be an https URL",
+                            v.id
+                        ));
+                    }
+                    if a.sha256.len() != 64
+                        || !a
+                            .sha256
+                            .chars()
+                            .all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase())
+                    {
+                        return bad(format!(
+                            "voice \"{}\": archive sha256 must be 64 lower-case hex digits",
+                            v.id
+                        ));
+                    }
+                    if a.size == 0 || a.size > MAX_VOICE_ARCHIVE_BYTES {
+                        return bad(format!(
+                            "voice \"{}\": archive size must be 1 byte to 32 MB",
+                            v.id
+                        ));
+                    }
+                    if v.sample_url.is_none() {
+                        return bad(format!(
+                            "voice \"{}\": a downloaded voice needs sample_url",
+                            v.id
+                        ));
+                    }
+                }
+                _ => {
+                    return bad(format!(
+                        "voice \"{}\": needs either dir (with sample) or archive",
+                        v.id
+                    ));
+                }
             }
-            let in_dir = v
-                .sample
-                .strip_prefix(&format!("{}/", v.dir.trim_end_matches('/')));
-            if !safe_rel_path(&v.sample)
-                || !v.sample.ends_with(".mp3")
-                || in_dir.is_none_or(|r| r.contains('/'))
-            {
-                return bad(format!(
-                    "voice \"{}\": sample must be an .mp3 file directly in dir",
-                    v.id
-                ));
-            }
-            if v.sample_url.as_ref().is_some_and(|u| {
-                !u.starts_with("https://")
-                    || u.len() > 300
-                    || u.chars().any(|c| c.is_whitespace() || c.is_control())
-            }) {
+            if v.sample_url.as_deref().is_some_and(|u| !https(u)) {
                 return bad(format!(
                     "voice \"{}\": sample_url must be an https URL",
                     v.id
@@ -1703,7 +1773,9 @@ pub fn check_content_files(dir: &std::path::Path, m: &Manifest) -> std::result::
         }
     }
     for v in &m.voices {
-        let index = format!("{}/voice.json", v.dir.trim_end_matches('/'));
+        // A downloaded voice is checked when the pilot downloads it.
+        let Some(dir) = v.local_dir() else { continue };
+        let index = format!("{dir}/voice.json");
         let j: serde_json::Value = serde_json::from_slice(&read(&index, MAX_VOICE_INDEX_BYTES)?)
             .map_err(|e| format!("{index}: not JSON ({e})"))?;
         let clips = j.get("clips").and_then(|c| c.as_object());
@@ -1721,12 +1793,12 @@ pub fn check_content_files(dir: &std::path::Path, m: &Manifest) -> std::result::
             if !voice_clip_name(f) {
                 return Err(format!("{index}: clip \"{f}\" must be clips/<name>.mp3"));
             }
-            read(
-                &format!("{}/{f}", v.dir.trim_end_matches('/')),
-                MAX_VOICE_CLIP_BYTES,
-            )?;
+            read(&format!("{dir}/{f}"), MAX_VOICE_CLIP_BYTES)?;
         }
-        read(&v.sample, MAX_VOICE_CLIP_BYTES)?;
+        read(
+            v.sample.as_deref().unwrap_or_default(),
+            MAX_VOICE_CLIP_BYTES,
+        )?;
     }
     for x in &m.scripts {
         let b = read(&x.file, MAX_SCRIPT_BYTES)?;
@@ -1857,6 +1929,41 @@ pub fn valid_host(h: &str) -> bool {
 }
 
 /// A path inside the plugin: relative, `/`-separated, no `..`, no drive.
+/// Checks a downloaded voice's folder: `voice.json` (format 1, clips named
+/// `clips/<name>.mp3`, at most [`MAX_VOICE_CLIPS`]) and every clip it names,
+/// each at most [`MAX_VOICE_CLIP_BYTES`], plus `sample.mp3`.
+pub fn check_voice_dir(dir: &std::path::Path) -> std::result::Result<(), String> {
+    let small = |f: &str, limit: u64| -> std::result::Result<(), String> {
+        let md = std::fs::symlink_metadata(dir.join(f)).map_err(|_| format!("{f} is missing"))?;
+        if !md.is_file() || md.len() > limit {
+            return Err(format!("{f}: not a file of at most {limit} bytes"));
+        }
+        Ok(())
+    };
+    small("voice.json", MAX_VOICE_INDEX_BYTES)?;
+    let j: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(dir.join("voice.json")).map_err(|e| e.to_string())?)
+            .map_err(|e| format!("voice.json: not JSON ({e})"))?;
+    let Some(clips) = j
+        .get("clips")
+        .and_then(|c| c.as_object())
+        .filter(|_| j.get("format").and_then(|f| f.as_u64()) == Some(1))
+    else {
+        return Err("voice.json needs \"format\": 1 and a \"clips\" object".into());
+    };
+    if clips.len() > MAX_VOICE_CLIPS {
+        return Err(format!("voice.json: at most {MAX_VOICE_CLIPS} clips"));
+    }
+    for f in clips.values() {
+        let f = f.as_str().unwrap_or("");
+        if !voice_clip_name(f) {
+            return Err(format!("voice.json: clip \"{f}\" must be clips/<name>.mp3"));
+        }
+        small(f, MAX_VOICE_CLIP_BYTES)?;
+    }
+    small("sample.mp3", MAX_VOICE_CLIP_BYTES)
+}
+
 /// A clip path in a voice's `voice.json`: `clips/` and a plain `.mp3` name.
 pub fn voice_clip_name(f: &str) -> bool {
     f.strip_prefix("clips/")
@@ -2179,6 +2286,57 @@ sample_url = "https://example.org/sample.mp3"
         ] {
             assert!(!voice_clip_name(bad), "{bad}");
         }
+    }
+
+    #[test]
+    fn voices_can_be_downloads_with_a_pinned_archive() {
+        let remote = VOICE.replace("dir = \"voice\"\nsample = \"voice/sample.mp3\"\n", "")
+            + "\n[voices.archive]\nurl = \"https://example.org/de.zip\"\nsha256 = \""
+            + &"a".repeat(64)
+            + "\"\nsize = 3600000\n";
+        let m = Manifest::parse(&remote).unwrap();
+        assert!(m.voices[0].local_dir().is_none());
+        assert!(m.content_files().is_empty());
+        for (from, to) in [
+            ("https://example.org/de.zip", "http://example.org/de.zip"),
+            ("size = 3600000", "size = 0"),
+            ("size = 3600000", "size = 99000000"),
+            (&"a".repeat(64)[..], "AB"),
+            ("sample_url = \"https://example.org/sample.mp3\"\n", ""),
+            (
+                "lang = \"de\"",
+                "lang = \"de\"\nsample = \"voice/sample.mp3\"",
+            ),
+            ("lang = \"de\"", "lang = \"de\"\ndir = \"voice\""),
+        ] {
+            assert!(Manifest::parse(&remote.replace(from, to)).is_err(), "{to}");
+        }
+        // Neither a folder nor a download.
+        let neither = VOICE.replace("dir = \"voice\"\nsample = \"voice/sample.mp3\"\n", "");
+        assert!(Manifest::parse(&neither).is_err());
+    }
+
+    #[test]
+    fn a_downloaded_voice_folder_is_checked() {
+        let dir = std::env::temp_dir().join(format!("voice-dl-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("clips")).unwrap();
+        std::fs::write(
+            dir.join("voice.json"),
+            r#"{"format":1,"clips":{"armed":"clips/a1.mp3"}}"#,
+        )
+        .unwrap();
+        std::fs::write(dir.join("clips/a1.mp3"), b"x").unwrap();
+        assert!(check_voice_dir(&dir).is_err(), "no sample.mp3");
+        std::fs::write(dir.join("sample.mp3"), b"x").unwrap();
+        assert_eq!(check_voice_dir(&dir), Ok(()));
+        std::fs::write(
+            dir.join("voice.json"),
+            r#"{"format":1,"clips":{"x":"../plugin.toml"}}"#,
+        )
+        .unwrap();
+        assert!(check_voice_dir(&dir).is_err());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
