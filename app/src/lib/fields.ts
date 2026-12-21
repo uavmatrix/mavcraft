@@ -200,8 +200,10 @@ export function fieldLabel(t: TFunction, k: string): string {
 export const hasName = (k: string) => !isMav(k) || !!knownMav(k.slice(MAV.length));
 
 /** Format a value; raw fields show integers as integers and keep ~4 significant digits. */
-export function fmtValue(v: number, decimals: number) {
+export function fmtValue(v: number, decimals: number, wrap = false): string {
   if (!isFinite(v)) return "—";
+  // A compass angle of 359.7° rounds to 0°, not 360°.
+  if (wrap && decimals >= 0 && Number(v.toFixed(decimals)) >= 360) return fixed(0, decimals);
   if (decimals >= 0) return fixed(v, decimals);
   if (Number.isInteger(v)) return String(v);
   const a = Math.abs(v);

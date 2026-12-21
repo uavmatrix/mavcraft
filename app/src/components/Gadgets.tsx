@@ -813,7 +813,7 @@ const range = (g: GadgetCfg, f: Field) => ({
   crit: g.crit ?? f.crit,
 });
 
-const fmt = (v: number, f: Field) => fmtValue(v, f.decimals);
+const fmt = (v: number, f: Field) => fmtValue(v, f.decimals, f.wrap);
 /** On the gadget itself a raw field shows just its name; the message is in the tooltip. */
 const shortLabel = (t: TFunction, k: string) => (isMav(k) && !hasName(k) ? k.slice(k.lastIndexOf(".") + 1) : fieldLabel(t, k));
 
