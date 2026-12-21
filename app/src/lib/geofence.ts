@@ -295,6 +295,15 @@ export const useGeo = create<GeoState>((set) => ({
   set: (p) => set(p),
 }));
 
+/** The vehicle took a fence or rally list. Edits made while it was being sent
+ * aren't on the vehicle, so they stay marked as not written. */
+export function markWritten(layer: "fence" | "rally", sent: Pick<GeoState, "zones" | "ret" | "rally">) {
+  const now = useGeo.getState();
+  if (layer === "fence") {
+    if (now.zones === sent.zones && now.ret === sent.ret) now.set({ fenceDirty: false });
+  } else if (now.rally === sent.rally) now.set({ rallyDirty: false });
+}
+
 /** Replace the fence zones (marked unsaved), e.g. from an import. */
 export function loadFence(zones: FenceZone[]) {
   useGeo.getState().set({ zones, fenceDirty: true, sel: null });

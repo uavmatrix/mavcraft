@@ -11,6 +11,7 @@ import {
   insertIndex,
   itemsToFence,
   itemsToRally,
+  markWritten,
   newZone,
   polygonArea,
   rallyToItems,
@@ -162,5 +163,32 @@ describe("geoClickAt (a Plan map click, 2D or 3D)", () => {
     useGeo.setState({ layer: "fence", zones: [{ kind: "polygon", inclusion: true, points: pts, radius: 0 }], sel: { kind: "zone", i: 0 } });
     expect(geoClickAt(-0.1, 0.5)).toBe(true);
     expect(useGeo.getState().zones[0].points[1]).toEqual({ lat: -0.1, lon: 0.5 });
+  });
+});
+
+describe("markWritten", () => {
+  const start = () => {
+    useGeo.setState({ zones: [newZone("circle", true, home, 200)], ret: null, rally: [{ ...home, alt: 50 }], fenceDirty: true, rallyDirty: true });
+    return useGeo.getState();
+  };
+  it("clears the mark when nothing changed during the write", () => {
+    const sent = start();
+    markWritten("fence", sent);
+    expect(useGeo.getState()).toMatchObject({ fenceDirty: false, rallyDirty: true });
+    markWritten("rally", sent);
+    expect(useGeo.getState().rallyDirty).toBe(false);
+  });
+  it("keeps the mark for edits made during the write", () => {
+    let sent = start();
+    useGeo.setState({ zones: [...sent.zones, newZone("circle", false, home, 50)] });
+    markWritten("fence", sent);
+    expect(useGeo.getState().fenceDirty).toBe(true);
+    sent = start();
+    useGeo.setState({ ret: home });
+    markWritten("fence", sent);
+    expect(useGeo.getState().fenceDirty).toBe(true);
+    useGeo.setState({ rally: [] });
+    markWritten("rally", sent);
+    expect(useGeo.getState().rallyDirty).toBe(true);
   });
 });
