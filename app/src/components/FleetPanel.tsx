@@ -15,6 +15,7 @@ import {
   jobCounts,
   newVehicles,
   pairAdd,
+  moveMetaWhenDone,
   registerJob,
   makeActive,
   openAddDrone,
@@ -362,7 +363,8 @@ function NewVehicleRow({ c }: { c: PairCandidate }) {
             onClick={async () => {
               const id = await run(core.pairReassign(c.sysid, c.link, to));
               if (id === undefined) return;
-              registerJob(id, "reassign", t("pair.reassignLabel", { from: c.sysid, to }), [c.sysid], undefined, undefined, { link: c.link, to });
+              registerJob(id, "reassign", t("pair.reassignLabel", { from: c.sysid, to }), [c.sysid]);
+              void moveMetaWhenDone(id, c.link, to);
               setJob({ id, to });
             }}
           >

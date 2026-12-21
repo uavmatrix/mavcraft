@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { adoptLegacyMeta, linkKey, lookupMeta, metaKey, metaLink, metaSysid } from "./vehicleMetaKey";
-import { moveVehicleMeta, registerJob, setVehicleMeta, startFleetBridge, useFleet, vehicleColor, vehicleName } from "./fleet";
+import { moveMetaWhenDone, moveVehicleMeta, registerJob, setVehicleMeta, startFleetBridge, useFleet, vehicleColor, vehicleName } from "./fleet";
 import { useApp } from "./store";
 import * as coreModule from "./core";
 import type { CoreEvent, FleetVehicle } from "./core";
@@ -100,15 +100,23 @@ describe("names follow the drone, not its id", () => {
     const ended = (job: number, step: "done" | "failed") => onEvent({ type: "fleetJob", job, sysid: 1, step, reason: "noAnswer", detail: "" } as unknown as CoreEvent);
 
     useApp.getState().setSettings({ vehicleMeta: { [metaKey(1, USB)]: meta } });
-    registerJob(1, "reassign", "ID 1 to 2", [1], undefined, undefined, { link: USB, to: 2 });
+    registerJob(1, "reassign", "ID 1 to 2", [1]);
+    void moveMetaWhenDone(1, USB, 2);
     ended(1, "failed");
     expect(useApp.getState().settings.vehicleMeta).toEqual({ [metaKey(1, USB)]: meta });
-    registerJob(2, "reassign", "ID 1 to 2", [1], undefined, undefined, { link: USB, to: 2 });
+    // Started in a pop-out: this window doesn't have the job.
+    void moveMetaWhenDone(2, USB, 2);
     ended(2, "done");
     expect(useApp.getState().settings.vehicleMeta).toEqual({ [metaKey(2, USB)]: meta });
     useFleet.setState({ vehicles: [veh(1, DF3), veh(2, USB)] });
     expect(vehicleName(2)).toBe("Survey quad");
     expect(vehicleName(1)).not.toBe("Survey quad");
+
+    // Ended before this window was told what it was for.
+    useApp.getState().setSettings({ vehicleMeta: { [metaKey(1, USB)]: meta } });
+    ended(3, "done");
+    void moveMetaWhenDone(3, USB, 2);
+    expect(useApp.getState().settings.vehicleMeta).toEqual({ [metaKey(2, USB)]: meta });
 
     // Kept by id alone from an older version: it moves too.
     useApp.getState().setSettings({ vehicleMeta: { 1: meta } });
