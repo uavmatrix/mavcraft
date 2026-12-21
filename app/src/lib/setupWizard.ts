@@ -13,6 +13,7 @@ import { create } from "zustand";
 import type { Firmware, VehicleClass } from "./core";
 import { hardwarePageApplies } from "./hardware";
 import { heliFrame, heliPageApplies, heliStatus } from "./heli";
+import type { LogbookView } from "./logbook";
 import { definePrefs } from "./prefs";
 import { asksVtol, escIssues, isQuadPlane, loopRateCheck, rtlParam, servosCheck } from "./planeSetup";
 import { ardupilotStatus, px4Status } from "./setupStatus";
@@ -260,4 +261,9 @@ export const useIdentified = create<{ sysid: number | null }>(() => ({ sysid: nu
 /** Whether the vehicle's key is its own: asked about, and its serial isn't still on its way. */
 export function identified(sysid: number, asked: number | null, asking: number[] | undefined): boolean {
   return asked === sysid && !asking?.includes(sysid);
+}
+
+/** The logbook's key of the vehicle on this id. None when it may be the last vehicle's (it never said who it is after a gap). */
+export function fleetKey(book: Pick<LogbookView, "fleet" | "unsure"> | null | undefined, sysid: number): string | undefined {
+  return book?.unsure.includes(sysid) ? undefined : book?.fleet[String(sysid)];
 }

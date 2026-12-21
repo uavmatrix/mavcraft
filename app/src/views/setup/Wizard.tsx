@@ -10,6 +10,7 @@ import { useApp } from "../../lib/store";
 import {
   failsafeWarning,
   firstOpen,
+  fleetKey,
   markHidden,
   markNext,
   markSkip,
@@ -40,7 +41,7 @@ export function useWizard() {
   const params = useApp((s) => s.params);
   const loading = useApp((s) => !!s.paramProgress);
   const v = { firmware, class: cls, vtol, sysid };
-  const key = vehicleKey(v, useLogbook((s) => s.view?.fleet[String(sysid)]));
+  const key = vehicleKey(v, useLogbook((s) => fleetKey(s.view, sysid)));
   const rec = useWizardRecord(key);
   const asked = useIdentified((s) => s.sysid);
   const asking = useLogbook((s) => s.view?.asking);
@@ -57,7 +58,7 @@ function modelNow(): Pick<Model, "firmware" | "params" | "rec" | "steps"> {
   const book = useLogbook.getState().view;
   const known = identified(v.sysid, useIdentified.getState().sysid, book?.asking);
   const steps = Object.keys(s.params).length && !s.paramProgress && known ? wizardSteps(v, s.params) : [];
-  return { firmware: v.firmware, params: s.params, rec: recordFor(vehicleKey(v, book?.fleet[String(v.sysid)])), steps };
+  return { firmware: v.firmware, params: s.params, rec: recordFor(vehicleKey(v, fleetKey(book, v.sysid))), steps };
 }
 
 /** Find out which vehicle this is, on every connection. Mounted once, in the top bar. */

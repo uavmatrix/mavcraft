@@ -151,6 +151,8 @@ export interface LogbookView {
   fleet: Record<string, string>;
   /** Vehicles still being asked for their serial: their key in `fleet` may change. */
   asking: number[];
+  /** Vehicles that never answered again after a gap: their key in `fleet` may be another vehicle's. */
+  unsure: number[];
   /** Vehicles flying now: airborne seconds so far, by system id. */
   flying: Record<string, number>;
   /** Day/night of each flight under the night rule, by flight id. */

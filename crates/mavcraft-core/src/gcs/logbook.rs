@@ -110,6 +110,12 @@ impl FcSerial {
                     .is_some_and(|t| now.duration_since(t) < SERIAL_RETRY))
     }
 
+    /// Quiet since its serial came, and it never answered again: maybe another
+    /// vehicle now, which can't be told.
+    fn unsure(&self, now: Instant) -> bool {
+        self.recheck && self.serial.is_some() && !self.asking(now)
+    }
+
     /// Time to ask (again)?
     fn due(&mut self, now: Instant) -> bool {
         if (self.serial.is_some() && !self.recheck) || self.asks >= SERIAL_TRIES {
@@ -150,6 +156,9 @@ pub struct LogbookView {
     /// Vehicles still being asked for their flight controller serial: their
     /// key in `fleet` may change when they answer.
     pub asking: Vec<u8>,
+    /// Vehicles that never answered again after a gap: their key in `fleet` is
+    /// from before it, and may be another vehicle's.
+    pub unsure: Vec<u8>,
     /// Vehicles flying now: airborne seconds so far, by system id.
     pub flying: BTreeMap<u8, f64>,
     /// Day or night of each flight under the logbook's night rule, by id.
@@ -178,8 +187,7 @@ impl Gcs {
     }
 
     pub fn logbook(&self) -> LogbookView {
-        let fleet = self.logbook_keys();
-        let asking = self.logbook_asking();
+        let (fleet, asking, unsure) = self.logbook_fleet();
         let s = self.inner.logbook.lock().unwrap();
         let rule = s.book.data.settings.night_rule;
         let mut light = BTreeMap::new();
@@ -205,6 +213,7 @@ impl Gcs {
             error: s.book.error.clone(),
             fleet,
             asking,
+            unsure,
             flying: s
                 .trackers
                 .iter()
@@ -268,41 +277,35 @@ impl Gcs {
         self.inner.fleet.lock().unwrap().sim_links.contains(url)
     }
 
-    fn logbook_keys(&self) -> BTreeMap<u8, String> {
-        self.logbook_who()
-            .into_iter()
-            .map(|(s, w)| (s, w.key))
-            .collect()
-    }
-
-    /// The vehicles whose serial may still come. None where nobody asks (a
-    /// replay or a view-only window, see `logbook_tick`).
-    fn logbook_asking(&self) -> Vec<u8> {
-        if self.is_replaying()
-            || self
+    /// The aircraft key of each fleet vehicle (replayed ones have none), the
+    /// vehicles whose serial may still come, and those that never answered
+    /// again. All from one look at the fleet, so that a key and its state
+    /// belong together.
+    fn logbook_fleet(&self) -> (BTreeMap<u8, String>, Vec<u8>, Vec<u8>) {
+        // Nobody asks in a replay or a view-only window (see `logbook_tick`).
+        let asks = !self.is_replaying()
+            && !self
                 .inner
                 .view_only
-                .load(std::sync::atomic::Ordering::Relaxed)
-        {
-            return Vec::new();
-        }
+                .load(std::sync::atomic::Ordering::Relaxed);
         let now = Instant::now();
+        let mut keys = BTreeMap::new();
+        let mut asking = Vec::new();
+        let mut unsure = Vec::new();
         let f = self.inner.fleet.lock().unwrap();
-        f.vehicles
-            .iter()
-            .filter(|(_, e)| !e.link_url.starts_with("replay:") && e.fc.asking(now))
-            .map(|(sys, _)| *sys)
-            .collect()
-    }
-
-    /// Who each fleet vehicle is, for the logbook (replayed ones aren't).
-    fn logbook_who(&self) -> BTreeMap<u8, Who> {
-        let f = self.inner.fleet.lock().unwrap();
-        f.vehicles
-            .iter()
-            .filter(|(_, e)| !e.link_url.starts_with("replay:"))
-            .map(|(sys, e)| (*sys, f.logbook_who(*sys, e)))
-            .collect()
+        for (sys, e) in &f.vehicles {
+            if e.link_url.starts_with("replay:") {
+                continue;
+            }
+            keys.insert(*sys, f.logbook_who(*sys, e).key);
+            if asks && e.fc.asking(now) {
+                asking.push(*sys);
+            }
+            if asks && e.fc.unsure(now) {
+                unsure.push(*sys);
+            }
+        }
+        (keys, asking, unsure)
     }
 
     /// Sample every fleet vehicle, end and log flights, ask for serials.
@@ -489,6 +492,15 @@ mod tests {
         fc.on_version(&id(2));
         assert_ne!(fc.serial, was);
         assert_ne!(fc.generation(), first);
+        // Quiet again, and no answer this time: the serial may be the last one's.
+        fc.back_after_gap();
+        for s in [0, 5, 10] {
+            assert!(fc.due(t0 + Duration::from_secs(s)));
+            assert!(!fc.unsure(t0 + Duration::from_secs(s)));
+        }
+        assert!(fc.unsure(t0 + Duration::from_secs(60)));
+        fc.on_version(&id(2));
+        assert!(!fc.unsure(t0 + Duration::from_secs(60)));
         // Swapped for one that has no serial: not the last one either.
         let second = fc.generation();
         fc.back_after_gap();
