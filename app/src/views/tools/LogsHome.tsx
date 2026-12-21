@@ -393,8 +393,8 @@ function Table({ files }: { files: LibraryFile[] }) {
     <table className="w-full text-[12px] whitespace-nowrap">
       <thead>
         <tr className="text-[10.5px] text-dim text-start border-b border-line">
-          <th className="font-normal text-start ps-3 py-1.5 w-14">{t("logLibrary.col.time")}</th>
-          <th className="font-normal text-start w-14">{t("logLibrary.col.type")}</th>
+          <th className="font-normal text-start ps-3 pe-2 py-1.5 w-14">{t("logLibrary.col.time")}</th>
+          <th className="font-normal text-start pe-2 w-14">{t("logLibrary.col.type")}</th>
           <th className="font-normal text-start">{t("logLibrary.col.vehicle")}</th>
           <th className="font-normal text-end px-2 w-[70px]">{t("logLibrary.col.length")}</th>
           <th className="font-normal text-end px-2 w-[70px]">{t("logLibrary.col.armed")}</th>
@@ -424,8 +424,8 @@ function Table({ files }: { files: LibraryFile[] }) {
                 onClick={() => setSel(f.path)}
                 onDoubleClick={() => void review(f.path)}
               >
-                <td className="ps-3 num text-muted">{fmtTimeOfDay(f.start_us)}</td>
-                <td>
+                <td className="ps-3 pe-2 num text-muted">{fmtTimeOfDay(f.start_us)}</td>
+                <td className="pe-2">
                   <KindTag kind={f.kind} />
                 </td>
                 <td className="max-w-0 w-full">
