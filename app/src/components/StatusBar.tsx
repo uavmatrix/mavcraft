@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TriangleAlert, OctagonAlert } from "lucide-react";
 import { useApp, type View } from "../lib/store";
+import { valuesOld } from "../lib/staleness";
 import { fmtAlt, fmtDist, fmtUnit, useUnits } from "../lib/units";
 import { FLIGHT_TABS, issueText, stateText, useTabStates } from "./Drawers";
 
@@ -78,7 +79,7 @@ export function StatusBar() {
   const show = useApp((s) => s.showDrawer);
   const states = useTabStates();
   const cells = useLiveCells();
-  const lost = useApp((s) => s.vehicleLost || s.telemetryStale);
+  const lost = useApp(valuesOld);
   // Warnings first, worst first: errors before warnings, in rail order.
   const warned = FLIGHT_TABS.filter(({ id }) => {
     const l = states[id]?.level;

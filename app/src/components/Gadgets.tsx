@@ -14,6 +14,7 @@ import { FieldPicker, PickerPanel } from "./FieldPicker";
 import { GadgetMenu, type GadgetActions } from "./GadgetMenu";
 import { GadgetLookPanel, useAnchoredPos, useCloseOutside } from "./GadgetLookPanel";
 import { axisColor, boxAttrs, boxStyle, contentStyle, detailScale, fitPatch, flightRowH, gridColor, packRows, labelColor, labelScale, panelFixedSize, partScale, valueOpacity, valueScale } from "../lib/gadgetLook";
+import { valuesOld } from "../lib/staleness";
 import { useUnits } from "../lib/units";
 import { wrapCrossing } from "../lib/angles";
 import { setAttr, setStyle, setText } from "../lib/domWrite";
@@ -420,6 +421,8 @@ function GadgetFrame({ g: cfg, group }: { g: GadgetCfg; group?: GadgetGroup }) {
   }, [cfg.id, cfg.h, g.h, cfg.w, g.w, fitKey]);
   const { t } = useTranslation();
   useUnits((u) => `${u.dist}${u.alt}${u.speed}${u.vspeed}`); // re-render on a unit change
+  // The link went quiet: these values are the last ones heard, not the present ones.
+  const old = useApp(valuesOld);
   const f = field(g.field);
   const box = useRef<HTMLDivElement>(null);
   const [live2, setLive2] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
@@ -651,7 +654,7 @@ function GadgetFrame({ g: cfg, group }: { g: GadgetCfg; group?: GadgetGroup }) {
         {...boxAttrs(g.look, g.kind)}
       >
         {(g.kind === "dial" || g.kind === "readout" || g.kind === "bar" || g.kind === "spark") && (
-          <div className="h-full" style={contentStyle(g.look)}>
+          <div className={`h-full ${old ? "opacity-50" : ""}`} data-old={old || undefined} style={contentStyle(g.look)}>
             {g.kind === "dial" && <Dial g={g} f={f} />}
             {g.kind === "readout" && <Readout g={g} f={f} />}
             {g.kind === "bar" && <Bar g={g} f={f} />}
@@ -681,7 +684,11 @@ function GadgetFrame({ g: cfg, group }: { g: GadgetCfg; group?: GadgetGroup }) {
             returnFocus={() => box.current?.focus()}
           />
         )}
-        {isQuick && <QuickPanel g={g} frame={quick} menu={quickMenu} setMenu={setQuickMenu} returnFocus={() => box.current?.focus()} />}
+        {isQuick && (
+          <div className={`h-full ${old ? "opacity-50" : ""}`} data-old={old || undefined}>
+            <QuickPanel g={g} frame={quick} menu={quickMenu} setMenu={setQuickMenu} returnFocus={() => box.current?.focus()} />
+          </div>
+        )}
         {isPanel && (
           <ButtonPanel
             g={g}
