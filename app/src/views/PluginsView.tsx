@@ -300,6 +300,8 @@ export function PluginsView() {
     if (!pick) return;
     setSel(pick);
     setReveal(pick);
+    // Taken: coming back to the page later must not go to it again.
+    usePlugins.setState({ pick: null });
     setQ("");
   }, [pick, pickSeq]);
   // Ctrl/Cmd+F goes to the search box.
@@ -341,8 +343,9 @@ export function PluginsView() {
   addGroup("installed", installed);
   addGroup("available", available);
   addGroup("voices", voices);
-  const [limit, setLimit] = useState(PAGE);
-  useEffect(() => setLimit(PAGE), [ql]);
+  // How far the list is drawn belongs to its search: a new search starts from the top in the same render.
+  const [drawn, setDrawn] = useState({ ql, n: PAGE });
+  const limit = drawn.ql === ql ? drawn.n : PAGE;
   const more = items.length > limit;
   useEffect(() => {
     if (!reveal) return;
@@ -350,7 +353,7 @@ export function PluginsView() {
     if (!group) return; // the list is still loading
     if (folded[group]) return fold({ ...folded, [group]: false });
     const at = items.findIndex((it) => "row" in it && it.row.manifest.id === reveal);
-    if (at >= limit) return setLimit(at + PAGE);
+    if (at >= limit) return setDrawn({ ql, n: at + PAGE });
     listRef.current?.querySelector(`[data-plugin-card="${CSS.escape(reveal)}"]`)?.scrollIntoView({ block: "nearest" });
     setReveal(null);
   });
@@ -359,11 +362,11 @@ export function PluginsView() {
     const el = sentinel.current;
     if (!el || !more) return;
     const io = new IntersectionObserver((es) => {
-      if (es.some((e) => e.isIntersecting)) setLimit((n) => n + PAGE);
+      if (es.some((e) => e.isIntersecting)) setDrawn({ ql, n: limit + PAGE });
     }, { rootMargin: "200px" });
     io.observe(el);
     return () => io.disconnect();
-  }, [more, limit]);
+  }, [more, limit, ql]);
 
   const head = (id: GroupId, n: number) => (
     <button
