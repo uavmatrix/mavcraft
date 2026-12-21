@@ -7,6 +7,8 @@
   "voiceAva": "Ava (grabada)",
   "fallbackVoice": "Frases que Ava no ha grabado",
   "fallbackVoiceHelp": "Tus propias reglas de aviso y los mensajes del dron que no tiene grabados. Ava dice los avisos integrados.",
+  "onlineVoice": "Grabar nombres y textos nuevos",
+  "onlineVoiceHelp": "La primera vez que aparece el nombre de un dron, una advertencia propia o un mensaje nuevo, sus palabras se envían una vez a UAVmatrix para grabarlas con la voz de Ava y guardarlas en este equipo. Mientras tanto lo dice la voz del sistema. El texto no se guarda. Desactivado: los dice la voz del sistema.",
   "getInPlugins": "Obtener Ava en Plugins",
   "testBoth": "Prueba: Ava y luego {{voice}}",
   "testFallbackLine": "Las frases que Ava no ha grabado suenan así.",

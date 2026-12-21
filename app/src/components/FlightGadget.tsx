@@ -18,7 +18,7 @@ import { useApp, type GadgetCfg } from "../lib/store";
 import { fmtUnit, fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
 import { changeSpeed } from "../lib/speedControl";
 import { ACTION_GROUPS, HOLD_MS, newAction, newButtonId, needsRemap, pressActions, type ActionType, type Confirm } from "../lib/actionButtons";
-import { buttonOn, runningStep, sendButton, whyText } from "../lib/buttonSend";
+import { buttonOn, runningStep, whyText } from "../lib/buttonSend";
 import { cleanTitle, titleStyleOf } from "../lib/groupTitle";
 import { btnSizes, btnStyle, flightOwnH, flightRowH, ownSizeStyle } from "../lib/gadgetLook";
 import { SHOWS, entrySize, builtinConfirm, confirmable, confirmsFor, entriesFor, flightButtonConfirm, groupOf, missingBuiltins, moveEntry, newEntry, resetGroup, setEntries, showsFor, stepTo, useFlightBar, type BarEntry, type Builtin, type Group, type Show } from "../lib/flightBar";
@@ -564,10 +564,7 @@ export function FlightGadget({
                 label={t("gadget.btn.slide", { what: faceLabel(t, slideEntry.button!, buttonOn(slideEntry.button!)) })}
                 releaseLabel={t("gadget.btn.release", { what: faceLabel(t, slideEntry.button!, buttonOn(slideEntry.button!)) })}
                 tone={pressActions(slideEntry.button!, buttonOn(slideEntry.button!)).some((a) => dangerous(a, bctx)) ? "danger" : "primary"}
-                onConfirm={() => {
-                  presser.setSlide(null);
-                  void sendButton(slideEntry.button!, "slide");
-                }}
+                onConfirm={() => presser.sendSlide(slideEntry.button!)}
               />
             </div>
             <button className="btn h-7 w-7 p-0 grid place-items-center shrink-0" aria-label={t("common.cancel")} onClick={() => presser.setSlide(null)}>

@@ -6,7 +6,7 @@ vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) })
 
 import type { Firmware, Telemetry, VehicleClass, VehicleCommands, VehicleProfile, Vtol } from "./core";
 import type { ActionButton } from "./actionButtons";
-import { condText, runningStep, sendButton, stopSequence } from "./buttonSend";
+import { condText, runningStep, sendButton, stopSequence, vehicleId } from "./buttonSend";
 import { answer, useConfirm } from "./safety";
 import { useApp } from "./store";
 import table from "./vehicleCommands.fixture.json";
@@ -64,6 +64,19 @@ describe("sendButton sends the vehicle's own command", () => {
     vehicle(profile("ardupilot", "copter"));
     expect(await sendButton(btn({ type: "mode", mode: "POSHOLD" }, { for: "ardupilot/copter" }), "none")).toBe(true);
     expect(sent()).toEqual([["set_mode", { mode: "POSHOLD" }]]);
+  });
+
+  it("never completes a confirmation begun on another vehicle", async () => {
+    vehicle(profile("ardupilot", "copter"), true);
+    const startedOn = vehicleId();
+    // Same kind of vehicle, other drone: the first click was on number 7.
+    useApp.setState({ t: { ...useApp.getState().t!, sysid: 8 } });
+    for (const how of ["click", "hold", "slide"] as const) expect(await sendButton(btn({ type: "disarm" }), how, startedOn)).toBe(false);
+    expect(sent()).toEqual([]);
+    expect(useApp.getState().toasts.at(-1)?.text).toContain("Another vehicle");
+    // On the one it began on it goes out.
+    expect(await sendButton(btn({ type: "rtl" }), "click", vehicleId())).toBe(true);
+    expect(sent()).toEqual([["rtl", undefined]]);
   });
 
   it("sends nothing when the vehicle became another type", async () => {

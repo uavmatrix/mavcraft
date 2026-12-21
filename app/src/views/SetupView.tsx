@@ -68,6 +68,7 @@ import { HeliRotorPage, HeliSwashPage, HeliTailPage } from "./setup/heli/HeliPag
 import { FirstHoverPage, LoopRatePage, PlaneFrameNotice, QuicktunePage, RtlPage, VtolPage } from "./setup/plane/PlanePages";
 
 import { SETUP_PAGES, VTOL_PAGES, type SetupPage } from "../lib/setupPages";
+import { modeChannels, modeParams } from "../lib/modeChannel";
 import { FOREIGN_PX4_PAGES, foreignPx4 } from "../lib/foreignBoard";
 import { ForeignBoardPage } from "../components/ForeignBoardPage";
 import { modeLabelOf } from "../lib/modeLabel";
@@ -431,9 +432,11 @@ function ModesPage() {
     <div>
       <SectionTitle>{t("setup.modeSwitch")}</SectionTitle>
       <div className="px-3 pb-1 flex gap-3 text-[11px] text-dim">
-        <span>
-          {t("setup.modes.switchPwm", { n: ch })} <span ref={pwmEl} className="num text-fg" />
-        </span>
+        {ch > 0 && (
+          <span>
+            {t("setup.modes.switchPwm", { n: ch })} <span ref={pwmEl} className="num text-fg" />
+          </span>
+        )}
         <span>
           {t("setup.modes.current")} <b className="text-fg">{mode ? modeLabelOf(mode) : "–"}</b>
         </span>
@@ -441,7 +444,7 @@ function ModesPage() {
       <ParamSelect
         name={chParam}
         label={t("setup.modeChannel")}
-        options={[5, 6, 7, 8, 9, 10, 11, 12].map((v) => ({ v, label: t("setup.channel", { n: v }) }))}
+        options={modeChannels(cls).map((v) => ({ v, label: v ? t("setup.channel", { n: v }) : t("common.off") }))}
       />
       {[1, 2, 3, 4, 5, 6].map((n) => (
         <div
@@ -458,14 +461,6 @@ function ModesPage() {
       ))}
     </div>
   );
-}
-
-/** ArduPilot's mode switch parameters: Rover calls them MODE1-6 and MODE_CH;
- *  Sub has no mode switch (it uses joystick buttons). */
-export function modeParams(cls: string | null): { prefix: string | null; chParam: string } {
-  if (cls === "rover" || cls === "boat") return { prefix: "MODE", chParam: "MODE_CH" };
-  if (cls === "sub" || cls === "other" || !cls) return { prefix: null, chParam: "FLTMODE_CH" };
-  return { prefix: "FLTMODE", chParam: "FLTMODE_CH" };
 }
 
 const PWM = ["0–1230", "1231–1360", "1361–1490", "1491–1620", "1621–1749", "1750+"];

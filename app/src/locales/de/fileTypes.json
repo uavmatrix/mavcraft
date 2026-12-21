@@ -6,5 +6,5 @@
   "windowsHelp": "Windows lässt nur Sie die Standard-App ändern. Wählen Sie auf der sich öffnenden Seite für .tlog, .bin und .ulg {{name}}. Oder klicken Sie mit der rechten Maustaste auf ein Log › Öffnen mit › {{name}} und aktivieren Sie Immer.",
   "macHelp": "Wählen Sie im Finder eine .tlog-Datei aus und drücken Sie ⌘I. Wählen Sie unter Öffnen mit {{name}}, dann Alle ändern. Tun Sie dasselbe für .bin und .ulg.",
   "linuxHelp": "Rechtsklick auf eine .tlog-Datei › Öffnen mit › {{name}} und als Standard festlegen (installiertes .deb- oder .rpm-Paket).",
-  "notWhileArmed": "{{name}} wurde nicht geöffnet, während das Fluggerät scharf ist. Öffnen Sie es über Werkzeuge › Logs oder Plan nach der Landung."
+  "notWhileArmed": "{{name}} wurde nicht geöffnet, während das Fluggerät scharf ist. Öffnen Sie es über Werkzeuge › Protokolle oder Planen nach der Landung."
 }

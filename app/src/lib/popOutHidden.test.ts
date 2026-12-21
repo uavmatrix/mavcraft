@@ -4,14 +4,19 @@ import { pageOfLabel, pageTitle, pageWindowLabel, parsePageKey, telemetryPoppedO
 
 describe("popOutTarget", () => {
   it("opens the main panel with its video, or the HUD alone without video", () => {
-    expect(popOutTarget("mainPanel", true)).toEqual({ kind: "mainPanel" });
-    expect(popOutTarget("mainPanel", false)).toEqual({ kind: "hud" });
-    expect(popOutTarget("hudPanel", true)).toEqual({ kind: "hud" });
+    expect(popOutTarget("mainPanel", "hud", true)).toEqual({ kind: "mainPanel" });
+    expect(popOutTarget("mainPanel", "video", true)).toEqual({ kind: "mainPanel" });
+    expect(popOutTarget("mainPanel", "hud", false)).toEqual({ kind: "hud" });
+    expect(popOutTarget("hudPanel", "video", true)).toEqual({ kind: "hud" });
+  });
+  it("opens the map window when the views are swapped and the panel is the map", () => {
+    expect(popOutTarget("mainPanel", "map", true)).toEqual({ kind: "map" });
+    expect(popOutTarget("mainPanel", "map", false)).toEqual({ kind: "map" });
   });
   it("opens telemetry and the fleet as page windows, cameras as their stream", () => {
-    expect(popOutTarget("telemetry", true)).toEqual({ kind: "page", key: "telemetry" });
-    expect(popOutTarget("fleetPanel", false)).toEqual({ kind: "page", key: "fleet" });
-    expect(popOutTarget("rtsp://10.0.0.2:8554/cam2", true)).toEqual({ kind: "video", url: "rtsp://10.0.0.2:8554/cam2" });
+    expect(popOutTarget("telemetry", "hud", true)).toEqual({ kind: "page", key: "telemetry" });
+    expect(popOutTarget("fleetPanel", "hud", false)).toEqual({ kind: "page", key: "fleet" });
+    expect(popOutTarget("rtsp://10.0.0.2:8554/cam2", "hud", true)).toEqual({ kind: "video", url: "rtsp://10.0.0.2:8554/cam2" });
   });
 });
 

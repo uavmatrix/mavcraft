@@ -6,7 +6,7 @@ import i18n from "../i18n";
 import { core, type UavLink } from "./core";
 import { DEFAULT_SETTINGS, useApp, type LinkCam, type LinkCamPlace, type Settings } from "./store";
 import { dropOpenLink } from "./savedFleets";
-import { cleanLinkName, linkName } from "./linkNames";
+import { cleanLinkName, linkName, MAX_REMEMBERED_DRONES } from "./linkNames";
 import { isolate } from "./bidi";
 
 export type { UavLink };
@@ -100,7 +100,7 @@ export function learnBoardNames(links: UavLink[]) {
     if (!board && !brand) continue;
     const old = drones.find((d) => d.id === l.id);
     if (old && (!board || old.boardName === board) && (!brand || old.brand === brand)) continue;
-    drones = old ? drones.map((d) => (d.id === l.id ? { ...d, ...learned } : d)) : [{ id: l.id, name: "", ...learned }, ...drones].slice(0, 20);
+    drones = old ? drones.map((d) => (d.id === l.id ? { ...d, ...learned } : d)) : [{ id: l.id, name: "", ...learned }, ...drones].slice(0, MAX_REMEMBERED_DRONES);
   }
   if (drones !== s.settings.uavcastDrones) s.setSettings({ uavcastDrones: drones });
 }
@@ -115,7 +115,7 @@ export function rememberDrone(id: string, name: string) {
   const old = s.settings.uavcastDrones.find((d) => d.id === id);
   // Keep what the drone told us about itself (board name, brand).
   const entry = { ...old, id, name: name.trim() || old?.name || "" };
-  s.setSettings({ uavcastDrones: [entry, ...s.settings.uavcastDrones.filter((d) => d.id !== id)].slice(0, 20) });
+  s.setSettings({ uavcastDrones: [entry, ...s.settings.uavcastDrones.filter((d) => d.id !== id)].slice(0, MAX_REMEMBERED_DRONES) });
 }
 
 export function forgetDrone(id: string) {

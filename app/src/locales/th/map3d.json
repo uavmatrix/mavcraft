@@ -34,9 +34,9 @@
   "back2d": "กลับไป 2D",
   "problem": {
     "terrainKey": "Cesium World Terrain ต้องใช้ key ของคุณ: กำลังแสดงภูมิประเทศฟรี",
-    "buildingsKey": "อาคารต้องใช้ key ของคุณ: เพิ่มได้ที่ Map › 3D view",
+    "buildingsKey": "อาคารต้องใช้ key ของคุณ: เพิ่มได้ที่ แผนที่ › 3D view",
     "terrainFailed": "แหล่งข้อมูลภูมิประเทศไม่ตอบสนอง: กำลังแสดงภูมิประเทศฟรี",
-    "buildingsFailed": "อาคารโหลดไม่สำเร็จ: ตรวจ key ของคุณที่ Map › 3D view"
+    "buildingsFailed": "อาคารโหลดไม่สำเร็จ: ตรวจ key ของคุณที่ แผนที่ › 3D view"
   },
   "leg": "ช่วง {{from}} → {{to}} ผ่าน {{clear}} เหนือ{{what}} (ต่ำสุด {{min}})",
   "what": {

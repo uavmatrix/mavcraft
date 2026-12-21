@@ -2050,7 +2050,7 @@
         "halfDuplex": "Halvduplex",
         "spiProtocol": "SPI-protokoll",
         "noSerialRx": "Denne firmwareversjonen har ikke støtte for seriell mottaker.",
-        "typeNote": "Mottakertype og protokoll leses når kortet starter. En seriell mottaker trenger også en port med Serial RX under Setup › Porter.",
+        "typeNote": "Mottakertype og protokoll leses når kortet starter. En seriell mottaker trenger også en port med Serial RX under Oppsett › Porter.",
         "map": "Kanalkart",
         "preset": "Kanalrekkefølge",
         "custom": "Egendefinert",
@@ -2190,7 +2190,7 @@
         "loading": "Leser kortets mikser…",
         "leadInav": "Hvordan kortet driver motorene sine: plattformen og én miksingsregel per motor. Diagrammet viser hvor hver motor sitter og hvilken vei den snurrer, regnet ut fra reglene.",
         "leadBf": "Hvordan kortet driver motorene sine: mikstypen angir hvor hver motor sitter og hvilken vei den snurrer.",
-        "note": "Kortet bygger mikseren sin når det starter: endringer trer i kraft etter omstart. Kontroller hver motor med Setup › Motorer etterpå, uten propeller.",
+        "note": "Kortet bygger mikseren sin når det starter: endringer trer i kraft etter omstart. Kontroller hver motor med Oppsett › Motorer etterpå, uten propeller.",
         "saved": "Lagret på kortet. Start det på nytt for å bruke den nye mikseren.",
         "notKept": "Lagret, men kortet beholdt ikke alle innstillinger. Siden viser det som er der nå.",
         "restart": "Start kortet på nytt (koble fra og til igjen) for at den nye mikseren skal gjelde.",
@@ -2317,7 +2317,7 @@
       "osd": {
         "loading": "Leser kortets OSD…",
         "lead": "Hvor hvert element sitter i OSD-en og om det vises, i hvert av kortets oppsett. Dra et element for å flytte det; kryss det av i listen for å vise det.",
-        "note": "Hvert element vises som en kort merkelapp i sin første celle: hvor bredt det tegnes i brillene avhenger av elementet. Piltastene flytter det valgte elementet, Delete skjuler det. INAV bytter oppsett med OSD-oppsettmodusene under Setup › Moduser.",
+        "note": "Hvert element vises som en kort merkelapp i sin første celle: hvor bredt det tegnes i brillene avhenger av elementet. Piltastene flytter det valgte elementet, Delete skjuler det. INAV bytter oppsett med OSD-oppsettmodusene under Oppsett › Moduser.",
         "saved": "Lagret på kortet.",
         "layout": "Oppsett",
         "layoutDefault": "Standard",
@@ -4958,7 +4958,7 @@
       "open": "Åpne sjekklisten",
       "armAnyway": "Armér likevel"
     },
-    "mapCacheHow": "Plan › Hurtigbuffer for dette oppdraget laster ned det som mangler.",
+    "mapCacheHow": "Planlegg › Hurtigbuffer for dette oppdraget laster ned det som mangler.",
     "mapCacheBrowsed": "Dette kartets vilkår tillater ikke nedlasting: bare fliser du har sett på lagres. Panorer over oppdragsområdet i zoomnivåene du trenger, eller velg Kartverket, USGS eller en egen server.",
     "maintenanceUnknown": "Ikke i loggen ennå. Den legges til etter første flyging."
   },

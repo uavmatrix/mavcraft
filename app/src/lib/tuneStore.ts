@@ -96,6 +96,7 @@ export async function writeReviewed() {
   useTune.setState({ writing: true });
   // All of it goes to the drone it was reviewed on: another drone active meanwhile refuses the rest.
   const target = shownSysid();
+  const started = resets;
   const before: Record<string, number> = {};
   const failed: string[] = [];
   // The review dialog already showed the armed warning; don't ask twice.
@@ -124,13 +125,19 @@ export async function writeReviewed() {
   for (const n of Object.keys(pending))
     if (list.some((c) => c.linkedTo === n && c.name in before))
       delete pending[n];
-  useTune.setState({
-    writing: false,
-    review: null,
-    pending,
-    linked,
-    last: Object.keys(before).length ? before : useTune.getState().last,
-  });
+  // The edits were dropped meanwhile (another drone): what is here now is the
+  // new drone's. Its edits stay, and it gets no Undo with the first one's values.
+  if (resets === started) {
+    if (shownSysid() !== target) resetTune();
+    else
+      useTune.setState({
+        writing: false,
+        review: null,
+        pending,
+        linked,
+        last: Object.keys(before).length ? before : useTune.getState().last,
+      });
+  }
   const app = useApp.getState();
   if (failed.length)
     app.toast(
@@ -140,8 +147,12 @@ export async function writeReviewed() {
   else app.toast("ok", i18n.t("tuning.review.written", { count: list.length }));
 }
 
+/** Counts resetTune() calls, so a write that ends after one leaves the newer edits alone. */
+let resets = 0;
+
 /** Forget everything (another vehicle became active). */
 export function resetTune() {
+  resets++;
   useTune.setState({
     pending: {},
     linked: {},

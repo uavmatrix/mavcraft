@@ -143,6 +143,8 @@ function Px4Failsafe() {
   usePx4MetaLoaded();
   // A rover or boat returns along the ground: no return or descent height, no landing.
   const ground = useApp((s) => s.profile?.kind.class === "rover" || s.profile?.kind.class === "boat");
+  // Only a multicopter or VTOL lands on MPC_LAND_SPEED; a plane lands by FW_*.
+  const plane = useApp((s) => s.profile?.kind.class === "plane" && s.profile.kind.vtol !== "yes");
   // Action lists come from the vehicle's own metadata (read over MAVFTP), so
   // they match its PX4 version; the bundled copy only when it serves none.
   return (
@@ -175,7 +177,7 @@ function Px4Failsafe() {
         {!ground && <MetaParam name="RTL_DESCEND_ALT" label={t("failsafe.rtlDescend")} />}
         {!ground && <MetaParam name="RTL_LAND_DELAY" label={t("failsafe.rtlLoiter")} help={t("failsafe.px4LandDelayHelp")} />}
         <MetaParam name="RTL_TYPE" label={t("failsafe.px4RtlType")} />
-        {!ground && <MetaParam name="MPC_LAND_SPEED" label={t("failsafe.landSpeed")} />}
+        {!ground && !plane && <MetaParam name="MPC_LAND_SPEED" label={t("failsafe.landSpeed")} />}
       </Section>
 
       <Section id="fence" title={t("failsafe.fence")}>

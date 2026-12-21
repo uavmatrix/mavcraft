@@ -35,6 +35,7 @@ export interface LabelSource {
   battery_voltage: number;
   gps_fix: number;
   gps_sats: number;
+  has_home: boolean;
   dist_to_home: number;
   wp_current: number;
   wp_dist: number;
@@ -122,7 +123,7 @@ export function labelParts(v: LabelSource, fields: readonly string[], t: TFuncti
         out.push({ f, text: v.gps_fix < 2 ? t("vehicleLabel.noFix") : t("vehicleLabel.sats", { n: v.gps_sats }), tone: v.gps_fix < 3 ? "crit" : v.gps_sats < 8 ? "warn" : "" });
         break;
       case "home":
-        out.push({ f, text: `⌂ ${fmtDist(v.dist_to_home, u)}`, tone: "" });
+        if (v.has_home) out.push({ f, text: `⌂ ${fmtDist(v.dist_to_home, u)}`, tone: "" });
         break;
       case "wp":
         if (v.wp_current > 0) out.push({ f, text: `WP${v.wp_current} ${fmtDist(v.wp_dist, u)}`, tone: "" });

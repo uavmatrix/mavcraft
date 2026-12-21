@@ -51,5 +51,6 @@
   "polygonBitOff": "Fordonet ignorerar de här zonerna: polygonstängsel är av i FENCE_TYPE.",
   "turnOn": "Slå på",
   "fenceDisabled": "Stängslet är avstängt (FENCE_ENABLE). Slå på det under Inställning, Failsafe, eller med en RC-omkopplare.",
-  "homeOutside": "Hem ligger utanför zonen att hålla inom eller inne i en zon att hålla utanför. Fordonet skulle vägra armera."
+  "homeOutside": "Hem ligger utanför zonen att hålla inom eller inne i en zon att hålla utanför. Fordonet skulle vägra armera.",
+  "homeOverlap": "Hem ligger inte inom alla zoner att hålla inom. Fordonet får bara flyga där alla överlappar, så det skulle vägra armera."
 }

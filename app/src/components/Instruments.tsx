@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 import { Boxes, Copy, ListTree, Lock, LockOpen, Palette, RotateCcw, Settings2, Trash2 } from "lucide-react";
 import { field, fieldLabel, fmtValue, isMav, type Field } from "../lib/fields";
 import { live, type GadgetCfg } from "../lib/store";
+import { isStale } from "../lib/staleness";
 import { setAttr, setStyle, setText } from "../lib/domWrite";
 import { detailScale, labelColor, labelScale, valueOpacity, valueScale } from "../lib/gadgetLook";
 import { prefs, toDisplay, unitOf, useUnits } from "../lib/units";
@@ -279,7 +280,7 @@ function Attitude({ g }: { g: GadgetCfg }) {
   const ppd = R / 32; // pixels per degree of pitch
   useFrame((dt) => {
     const tel = live.t;
-    const ok = !!tel && tel.heartbeat_age_ms < 5000;
+    const ok = !!tel && !isStale(tel, live.at, performance.now());
     show(flag.current, ok ? false : !!opt(g, "flag"));
     if (!tel) return;
     const s = sm.current;
@@ -524,7 +525,7 @@ function Gauge({ g }: { g: GadgetCfg }) {
       sm.current = NaN;
     }
     const raw = baro ? toDisplay("alt", pressureAlt(live.t?.press_abs ?? NaN, qnh), prefs()) : valueOf(f);
-    const ok = isFinite(raw) && (!live.t || live.t.heartbeat_age_ms < 5000 || isMav(f.key));
+    const ok = isFinite(raw) && (!live.t || !isStale(live.t, live.at, performance.now()) || isMav(f.key));
     show(flag.current, !ok && !!opt(g, "flag"));
     if (val.current) setText(val.current, ok ? fmtValue(raw, decimals ?? (alti ? 0 : f.decimals)) : "—");
     if (subVal.current && sub) {
@@ -733,7 +734,7 @@ function Compass({ g }: { g: GadgetCfg }) {
   const R = 84;
   useFrame((dt) => {
     const tel = live.t;
-    const ok = !!tel && tel.heartbeat_age_ms < 5000;
+    const ok = !!tel && !isStale(tel, live.at, performance.now());
     show(flag.current, !ok && !!opt(g, "flag"));
     if (!tel) return;
     const s = sm.current;
@@ -868,7 +869,7 @@ function Turn({ g }: { g: GadgetCfg }) {
   const MARK = 20;
   useFrame((dt) => {
     const tel = live.t;
-    const ok = !!tel && tel.heartbeat_age_ms < 5000;
+    const ok = !!tel && !isStale(tel, live.at, performance.now());
     show(flag.current, !ok && !!opt(g, "flag"));
     if (!tel) return;
     const s = sm.current;

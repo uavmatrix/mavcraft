@@ -183,7 +183,7 @@ function Tile({
       <div className="relative" style={{ height: (placed.w * 9) / 16 }} onDoubleClick={(e) => !demo && swapsOnDoubleClick(e.target) && makeMain(tile.url)}>
         <VideoView url={tile.url} hud="off" compact primary={false} />
         <div
-          className="absolute end-0 bottom-0 w-4 h-4 cursor-nwse-resize z-10 touch-none"
+          className="absolute right-0 bottom-0 w-4 h-4 cursor-nwse-resize z-10 touch-none"
           title={t("video.resize")}
           data-no-swap
           onPointerDown={onResize}

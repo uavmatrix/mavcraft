@@ -15,6 +15,7 @@ import { batteryParams } from "../lib/missionStats";
 import { useEnergy, vehicleKey } from "../lib/energyLearn";
 import { libraryApi, refreshLibrary } from "../lib/missionLibrary";
 import { FollowError, type FollowResult } from "../lib/terrainFollow";
+import { useFieldKeys } from "../lib/fieldKeys";
 import { useApp } from "../lib/store";
 import { fmtDist, fromDisplay, toDisplay, unitOf, useUnits, type Dim } from "../lib/units";
 import { fmtDuration } from "../lib/mission";
@@ -680,24 +681,19 @@ export function NumBox({ value: si, onCommit, digits, dim }: { value: number; on
   const shown = String(+value.toFixed(digits));
   const [text, setText] = useState(shown);
   useEffect(() => setText(shown), [shown]);
+  const commit = () => {
+    const n = Number(text);
+    if (text.trim() === "" || !isFinite(n)) setText(shown);
+    else if (String(n) !== shown) onCommit(dim ? fromDisplay(dim, n) : n);
+  };
+  const keys = useFieldKeys(commit, () => setText(shown));
   return (
     <input
       className="input h-6 px-1 num text-end text-xs w-full min-w-0"
       value={text}
       onChange={(e) => setText(e.target.value)}
       onFocus={(e) => e.target.select()}
-      onBlur={() => {
-        const n = Number(text);
-        if (text.trim() === "" || !isFinite(n)) setText(shown);
-        else if (String(n) !== shown) onCommit(dim ? fromDisplay(dim, n) : n);
-      }}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") (e.target as HTMLInputElement).blur();
-        if (e.key === "Escape") {
-          setText(shown);
-          (e.target as HTMLInputElement).blur();
-        }
-      }}
+      {...keys}
     />
   );
 }

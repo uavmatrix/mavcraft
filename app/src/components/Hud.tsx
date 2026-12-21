@@ -238,7 +238,7 @@ function DemoTag() {
   const demo = useApp((s) => s.demo);
   if (!demo) return null;
   return (
-    <span className="absolute start-1/2 -translate-x-1/2 bottom-[22%] px-1.5 rounded-[3px] bg-warn/85 text-[#1a1200] text-[9.5px] font-bold tracking-wider pointer-events-none">
+    <span className="absolute left-1/2 -translate-x-1/2 bottom-[22%] px-1.5 rounded-[3px] bg-warn/85 text-[#1a1200] text-[9.5px] font-bold tracking-wider pointer-events-none">
       {t("demo.hudTag")}
     </span>
   );
@@ -912,7 +912,7 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
   if ((!sub || tel.has_home) && begin("home")) {
     c.font = font(11, 600);
     c.fillStyle = SOFT;
-    c.fillText(`${L.home} ${fmtDist(tel.dist_to_home)}`, w - pad, by - 14 * s);
+    c.fillText(`${L.home} ${tel.has_home ? fmtDist(tel.dist_to_home) : "—"}`, w - pad, by - 14 * s);
     end();
   }
   // EKF / Vibe pills, above the battery lines.
