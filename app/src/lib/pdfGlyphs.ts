@@ -2,7 +2,7 @@
 // Arabic...), drawn with the system's own fonts on a canvas and turned into
 // 1-bit masks for lib/pdf.ts. Masks are sharp at print size (SCALE pixels
 // per point, 360 dpi) and stay small: one per distinct run of text.
-import { readsRtl, type GlyphRenderer } from "./pdf";
+import { hasRtl, readsRtl, type GlyphRenderer } from "./pdf";
 
 /** Pixels per point: 5 is 360 dpi, enough for clean print at 7-9 pt. */
 const SCALE = 5;
@@ -16,14 +16,18 @@ function font(size: number, bold: boolean): string {
 
 const LRM = "\u200e";
 
+/** A position ("60.1, -10.2"), a date or time, or a number with a sign. */
+const KEEP_LTR = /[-+]?\d+\.\d+, [-+]?\d+\.\d+|\d[\dT]*(?:[-:+][\dT]+)+|(?<![\p{L}\d])[-+]\d+(?:\.\d+)?/gu;
+
 /**
  * Text as the canvas needs it. The Linux webview ignores Unicode isolates on a
- * canvas, so they become left-to-right marks, and dates and times in Arabic or
- * Hebrew text get marks too: 2026-12-21 would be drawn as 21-12-2026.
+ * canvas, so they become left-to-right marks. In text with Arabic or Hebrew,
+ * positions, dates and signed numbers get marks too: 2026-12-21 would be drawn
+ * as 21-12-2026, a longitude before its latitude, and a minus after its number.
  */
 export function marked(s: string): string {
   const t = s.replace(/[\u2066-\u2069]/g, LRM);
-  return readsRtl(t) ? t.replace(/\d[\dT]*(?:[-:+][\dT]+)+/g, `${LRM}$&${LRM}`) : t;
+  return hasRtl(t) ? t.replace(KEEP_LTR, `${LRM}$&${LRM}`) : t;
 }
 
 /** A renderer on a canvas; null where there is no canvas (tests, workers). */

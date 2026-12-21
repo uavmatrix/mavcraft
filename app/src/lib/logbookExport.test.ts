@@ -185,6 +185,14 @@ describe("PDF text in any language", () => {
     expect(marked("من 2026-12-21 إلى")).toBe("من \u200e2026-12-21\u200e إلى");
     expect(marked("في \u20662026-12-21T12:00:00+01:00\u2069")).toContain("\u200e2026-12-21T12:00:00+01:00\u200e");
     expect(marked("Mast 2026-12-21")).toBe("Mast 2026-12-21");
+    // Also where the text starts in another language.
+    expect(marked("GPS: من 2026-12-21 إلى")).toContain("\u200e2026-12-21\u200e");
+  });
+
+  it("keeps a position and its signs in order beside an Arabic place name", () => {
+    expect(marked("حقل (30.04440, -31.23570)")).toBe("حقل (\u200e30.04440, -31.23570\u200e)");
+    // The same when the cell wraps between the two numbers.
+    expect(marked("حقل -31.23570)")).toBe("حقل \u200e-31.23570\u200e)");
   });
 
   it("gives the document title in UTF-16 when it isn't Latin-1", () => {

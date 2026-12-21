@@ -55,6 +55,9 @@ export function winAnsi(s: string): string {
 /** Hebrew and Arabic letters, with their presentation forms. */
 const RTL_LETTER = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/;
 
+/** Whether text has Hebrew or Arabic in it. */
+export const hasRtl = (s: string): boolean => RTL_LETTER.test(s);
+
 /** Whether text reads from right to left: its first letter does. */
 export function readsRtl(s: string): boolean {
   return RTL_LETTER.test(/\p{L}/u.exec(s)?.[0] ?? "");
@@ -69,7 +72,7 @@ const BIDI_MARKS = /[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
  * would be drawn from left to right, the last one where the first belongs.
  */
 export function runs(s: string): ({ ansi: string } | { other: string })[] {
-  if (glyphs && RTL_LETTER.test(s)) return [{ other: s }];
+  if (glyphs && hasRtl(s)) return [{ other: s }];
   s = s.replace(BIDI_MARKS, "");
   const out: ({ ansi: string } | { other: string })[] = [];
   for (const ch of s) {
