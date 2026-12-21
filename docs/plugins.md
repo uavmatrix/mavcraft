@@ -384,8 +384,9 @@ Themes apply only while their plugin runs (safe start shows the plain look).
 
 A voice's `voice.json` is `{"format": 1, "clips": {"<line>": "clips/<name>.mp3"}}`,
 where `<line>` is the spoken text in lower case with single spaces and no
-punctuation at either end. While the plugin runs and Messages and alerts ›
-Voice › Natural voice is on, MavCraft says a line with the voice when it has
+punctuation at either end. Every installed voice is listed in Messages and
+alerts › Voice, and a voice pack the pilot installs becomes the one in use.
+While the plugin runs and its voice is picked there, MavCraft says a line with it when it has
 a clip for the whole line, or for every piece of the alert (its words,
 numbers 0-99, 100-900 and 1000-9000, unit words, and "point" for decimals);
 otherwise the whole line uses the system voice. Clips are MP3, at most 1 MB

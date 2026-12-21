@@ -1,6 +1,8 @@
-// Plays natural-voice clips one line at a time through Web Audio: urgent
-// lines cut in, at most three wait. MP3 is decoded by the webview; where it
-// can't (some Linux webviews lack the codec), the core decodes it.
+// Plays natural-voice clips one line at a time: urgent lines cut in, at most
+// three wait. Clips are decoded with Web Audio (MP3 by the webview; where it
+// can't, some Linux webviews lack the codec, by the core) and joined into one
+// WAV, which an <audio> element plays at the speaking rate without changing
+// the voice's pitch.
 import { invoke } from "../vehicleInvoke";
 import type { VoicePack } from "./clips";
 
@@ -25,10 +27,29 @@ async function decodeInCore(c: AudioContext, bytes: ArrayBuffer): Promise<AudioB
   const view = new DataView(out);
   const rate = view.getUint32(0, true);
   const n = (out.byteLength - 4) >> 1;
-  const buf = c.createBuffer(1, Math.max(1, n), rate);
-  const ch = buf.getChannelData(0);
-  for (let i = 0; i < n; i++) ch[i] = view.getInt16(4 + i * 2, true) / 32768;
+  const pcm = new Float32Array(n);
+  for (let i = 0; i < n; i++) pcm[i] = view.getInt16(4 + i * 2, true) / 32768;
+  // decodeAudioData gives the context's rate; do the same, or the joined WAV
+  // (written at the context's rate) would play these clips too fast or slow.
+  const samples = resample(pcm, rate, c.sampleRate);
+  const buf = c.createBuffer(1, Math.max(1, samples.length), c.sampleRate);
+  buf.getChannelData(0).set(samples);
   return buf;
+}
+
+/** `samples` at rate `from` as rate `to` (linear: plenty for speech). */
+export function resample(samples: Float32Array, from: number, to: number): Float32Array {
+  if (from === to || !from || !to) return samples;
+  const out = new Float32Array(Math.max(1, Math.round((samples.length * to) / from)));
+  const step = from / to;
+  for (let i = 0; i < out.length; i++) {
+    const x = i * step;
+    const j = Math.floor(x);
+    const a = samples[Math.min(j, samples.length - 1)] ?? 0;
+    const b = samples[Math.min(j + 1, samples.length - 1)] ?? 0;
+    out[i] = a + (b - a) * (x - j);
+  }
+  return out;
 }
 
 async function clip(c: AudioContext, pack: VoicePack, file: string): Promise<AudioBuffer> {
@@ -55,12 +76,47 @@ interface Line {
   pack: VoicePack;
   files: string[];
   volume: number;
+  rate: number;
   done: (ok: boolean) => void;
 }
 
 const queue: Line[] = [];
-let playing: { sources: AudioBufferSourceNode[]; line: Line } | null = null;
+let playing: { audio: HTMLAudioElement; url: string; line: Line } | null = null;
 let gen = 0;
+
+/** The clips one after another with GAP seconds between them, as mono samples. */
+export function joinClips(bufs: { getChannelData(i: number): Float32Array; length: number }[], rate: number): Float32Array {
+  const gap = Math.round(GAP * rate);
+  const total = bufs.reduce((n, b) => n + b.length, 0) + gap * Math.max(0, bufs.length - 1);
+  const out = new Float32Array(total);
+  let at = 0;
+  for (const b of bufs) {
+    out.set(b.getChannelData(0), at);
+    at += b.length + gap;
+  }
+  return out;
+}
+
+/** 16-bit mono PCM WAV of `samples`. */
+export function wav(samples: Float32Array, rate: number): ArrayBuffer {
+  const b = new ArrayBuffer(44 + samples.length * 2);
+  const v = new DataView(b);
+  const text = (o: number, s: string) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  text(0, "RIFF");
+  v.setUint32(4, 36 + samples.length * 2, true);
+  text(8, "WAVEfmt ");
+  v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true);
+  v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true);
+  v.setUint32(28, rate * 2, true);
+  v.setUint16(32, 2, true);
+  v.setUint16(34, 16, true);
+  text(36, "data");
+  v.setUint32(40, samples.length * 2, true);
+  for (let i = 0; i < samples.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, samples[i])) * 32767, true);
+  return b;
+}
 
 async function next() {
   if (playing || !queue.length) return;
@@ -76,25 +132,22 @@ async function next() {
     return void next();
   }
   if (my !== gen) return line.done(true); // cut off by an urgent line while loading
-  const gain = c.createGain();
-  gain.gain.value = line.volume;
-  gain.connect(c.destination);
-  let at = c.currentTime + 0.02;
-  const sources = bufs.map((b) => {
-    const s = c.createBufferSource();
-    s.buffer = b;
-    s.connect(gain);
-    s.start(at);
-    at += b.duration + GAP;
-    return s;
-  });
-  playing = { sources, line };
-  sources[sources.length - 1].onended = () => {
+  const url = URL.createObjectURL(new Blob([wav(joinClips(bufs, c.sampleRate), c.sampleRate)], { type: "audio/wav" }));
+  const audio = new Audio(url);
+  audio.volume = Math.max(0, Math.min(1, line.volume));
+  audio.preservesPitch = true;
+  audio.playbackRate = line.rate;
+  playing = { audio, url, line };
+  const finish = (ok: boolean) => {
     if (playing?.line !== line) return;
     playing = null;
-    line.done(true);
+    URL.revokeObjectURL(url);
+    line.done(ok);
     void next();
   };
+  audio.onended = () => finish(true);
+  audio.onerror = () => finish(false);
+  audio.play().catch(() => finish(false));
 }
 
 /**
@@ -102,11 +155,11 @@ async function next() {
  * by an urgent line), false when it couldn't be (no audio, a clip missing):
  * the caller then says it with the system voice.
  */
-export function playLine(pack: VoicePack, files: string[], volume: number, urgent: boolean): Promise<boolean> {
+export function playLine(pack: VoicePack, files: string[], volume: number, urgent: boolean, rate = 1): Promise<boolean> {
   return new Promise((done) => {
     if (urgent) stopClips();
     else if (queue.length >= 3) return done(true); // don't build up stale announcements
-    queue.push({ pack, files, volume, done });
+    queue.push({ pack, files, volume, rate: Math.max(0.5, Math.min(2, rate)), done });
     void next();
   });
 }
@@ -118,17 +171,15 @@ export function stopClips() {
   if (playing) {
     const p = playing;
     playing = null;
-    for (const s of p.sources) {
-      s.onended = null;
-      try {
-        s.stop();
-      } catch {
-        // not started yet
-      }
-    }
+    p.audio.onended = p.audio.onerror = null;
+    p.audio.pause();
+    URL.revokeObjectURL(p.url);
     p.line.done(true);
   }
 }
+
+/** Changes whenever playback is stopped (an urgent line, Stop, a new Test). */
+export const clipsGen = () => gen;
 
 /** Whether a line is playing or waiting. */
 export const clipsBusy = () => !!playing || queue.length > 0;

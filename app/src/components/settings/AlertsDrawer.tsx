@@ -8,10 +8,25 @@ import { Row } from "../ParamControls";
 import { MessagesSection } from "./MessagesSection";
 import { WarnRulesSection } from "./WarnRulesSection";
 import { ALERT_DEFAULTS, useAlerts, type AlertPrefs } from "../../lib/alerts";
-import { beep, onVoicesChanged, sayLine, speechAvailable, voices } from "../../lib/speech";
-import { loadBuiltin, onPacksChanged, packFor } from "../../lib/voice/clips";
+import { beep, onVoicesChanged, speakLang, speechAvailable, testVoices, voices } from "../../lib/speech";
+import { goView } from "../../lib/calCancel";
+
+/** The voice-list value that means Ava (no system voice has this name). */
+const AVA = "\u0000ava:";
+/** A language's name in itself ("da" -> "Dansk"). */
+function langName(code: string): string {
+  try {
+    const n = new Intl.DisplayNames([code], { type: "language" }).of(code) ?? code;
+    return n.charAt(0).toLocaleUpperCase(code) + n.slice(1);
+  } catch {
+    return code;
+  }
+}
+
+/** "Microsoft Zira - English (United States)" -> "Microsoft Zira". */
+const shortVoice = (name: string) => name.split(" - ")[0];
+import { loadBuiltin, loadedPacks, onPacksChanged } from "../../lib/voice/clips";
 import { fromDisplay, toDisplay, unitOf, useUnits } from "../../lib/units";
-import i18n from "../../i18n";
 
 type BoolKey = { [K in keyof AlertPrefs]: AlertPrefs[K] extends boolean ? K : never }[keyof AlertPrefs];
 
@@ -73,7 +88,7 @@ export function AlertsDrawer() {
     void loadBuiltin();
     return onPacksChanged(() => bump((n) => n + 1));
   }, []);
-  const pack = packFor(i18n.language);
+  const avas = [...new Set(loadedPacks().map((p) => p.index.lang))].sort((x, y) => langName(x).localeCompare(langName(y)));
   const vs = voices();
   const canSpeak = speechAvailable();
   const altU = unitOf("alt", u);
@@ -87,35 +102,64 @@ export function AlertsDrawer() {
         <Toggle k="speech" />
       </Row>
       <div data-reveal="natural-voice">
-        <Row label={t("alerts.naturalVoice")} help={t("alerts.naturalVoiceHelp")}>
-          <Toggle k="natural" />
+        <Row label={t("alerts.voiceName")}>
+          <select
+            className="input w-44"
+            data-testid="voice-pick"
+            value={a.natural && avas.length ? `${AVA}${speakLang()}` : a.voice}
+            onChange={(e) => {
+              const v = e.target.value;
+              if (v.startsWith(AVA)) a.set({ natural: true, voiceLang: v.slice(AVA.length) });
+              else a.set({ natural: false, voice: v });
+            }}
+          >
+            {avas.length > 0 && (
+              <optgroup label={t("alerts.voiceGroupRecorded")}>
+                {avas.map((l) => (
+                  <option key={l} value={`${AVA}${l}`}>
+                    Ava · {langName(l)}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+            {canSpeak && (
+              <optgroup label={t("alerts.voiceGroupSystem")}>
+                <option value="">{t("alerts.systemVoice")}</option>
+                {vs.map((v) => (
+                  <option key={v.name} value={v.name}>
+                    {v.name} ({v.lang})
+                  </option>
+                ))}
+              </optgroup>
+            )}
+          </select>
         </Row>
       </div>
-      {a.natural && (
-        <p className={`px-3 pb-1 text-[10.5px] ${pack ? "text-muted" : "text-dim"}`}>{pack ? t("alerts.naturalVoiceIs") : t("alerts.naturalNoPack")}</p>
+      <p className="px-3 pb-1 -mt-1 text-[10.5px] text-dim">
+        <button className="text-primary hover:underline" onClick={() => void goView("plugins")}>
+          {t("alerts.getInPlugins")}
+        </button>
+      </p>
+      {a.natural && avas.length > 0 && canSpeak && (
+        <Row label={t("alerts.fallbackVoice")} help={t("alerts.fallbackVoiceHelp")}>
+          <select className="input w-44" data-testid="voice-fallback" value={a.voice} onChange={(e) => a.set({ voice: e.target.value })}>
+            <option value="">{t("alerts.systemVoice")}</option>
+            {vs.map((v) => (
+              <option key={v.name} value={v.name}>
+                {v.name} ({v.lang})
+              </option>
+            ))}
+          </select>
+        </Row>
       )}
       <Row label={t("alerts.volume")}>
         <input type="range" className="w-32 accent-(--primary)" min={0} max={1} step={0.05} value={a.volume} onChange={(e) => a.set({ volume: Number(e.target.value) })} />
         <span className="num text-xs text-muted w-9 text-end">{Math.round(a.volume * 100)}%</span>
       </Row>
-      {canSpeak && (
-        <>
-          <Row label={t("alerts.rate")}>
-            <input type="range" className="w-32 accent-(--primary)" min={0.6} max={1.8} step={0.05} value={a.rate} onChange={(e) => a.set({ rate: Number(e.target.value) })} />
-            <span className="num text-xs text-muted w-9 text-end">{a.rate.toFixed(2)}×</span>
-          </Row>
-          <Row label={t("alerts.voiceName")}>
-            <select className="input w-44" value={a.voice} onChange={(e) => a.set({ voice: e.target.value })}>
-              <option value="">{t("alerts.systemVoice")}</option>
-              {vs.map((v) => (
-                <option key={v.name} value={v.name}>
-                  {v.name} ({v.lang})
-                </option>
-              ))}
-            </select>
-          </Row>
-        </>
-      )}
+      <Row label={t("alerts.rate")}>
+        <input type="range" className="w-32 accent-(--primary)" min={0.6} max={1.8} step={0.05} value={a.rate} onChange={(e) => a.set({ rate: Number(e.target.value) })} />
+        <span className="num text-xs text-muted w-9 text-end">{a.rate.toFixed(2)}×</span>
+      </Row>
       <Row label={t("alerts.beep")} help={t("alerts.beepHelp")}>
         <Toggle k="beep" />
       </Row>
@@ -124,10 +168,13 @@ export function AlertsDrawer() {
           className="btn w-full"
           onClick={() => {
             beep("warn");
-            sayLine(i18n.t("alerts.testLine"), true);
+            void testVoices();
           }}
         >
-          <Play size={13} /> {t("alerts.test")}
+          <Play size={13} />{" "}
+          {a.natural && avas.length > 0 && canSpeak
+            ? t("alerts.testBoth", { voice: shortVoice(a.voice) || t("alerts.systemVoice") })
+            : t("alerts.test")}
         </button>
       </div>
 
