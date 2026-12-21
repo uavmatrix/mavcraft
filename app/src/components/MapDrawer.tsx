@@ -9,7 +9,7 @@ import { run } from "../lib/actions";
 import { inTauri } from "../lib/core";
 import { ELEVATION_PROVIDERS, PROVIDERS, TOKENS, fmtBytes, providerById, providerTypes, resolveMap, type MapType } from "../lib/maps";
 import { TERRAIN_ONLY, clearMapForDrawing, importedSets, refreshOffline, startDraft, tiles, useOffline, type TileSet } from "../lib/offline";
-import { useApp } from "../lib/store";
+import { live, useApp } from "../lib/store";
 import { TELE_FIELDS } from "../lib/teleStrip";
 import { Row } from "./ParamControls";
 import { Fold } from "./Fold";
@@ -357,7 +357,7 @@ function SetRow({ set, picking, setPicking }: { set: TileSet; picking: Set<numbe
         </div>
         {!picking && (
           <div className="flex items-center">
-            <button className="btn btn-ghost h-6 w-6 p-0" title={t("map.offline.show")} onClick={() => off.set({ focus: { bounds: set.bounds, rev: Date.now() } })}>
+            <button className="btn btn-ghost h-6 w-6 p-0" title={t("map.offline.show")} onClick={() => (live.fitTo = [[set.bounds.south, set.bounds.west], [set.bounds.north, set.bounds.east]])}>
               <Locate size={13} />
             </button>
             {!running && (

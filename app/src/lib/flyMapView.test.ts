@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { areaRev, lastArea, rangeForZoom, resetFlyMapViews, save2d, save3d, saved2d, saved3d, saveOnClose, setArea, viewKey, zoomForRange } from "./flyMapView";
+import { areaRev, boundsAround, lastArea, rangeForZoom, resetFlyMapViews, save2d, save3d, saved2d, saved3d, saveOnClose, setArea, viewKey, zoomForRange } from "./flyMapView";
 
 const view2 = { center: [59.9, 10.7] as [number, number], zoom: 15, follow: false, centered: "fix" as const, fleetFitted: true };
 const view3 = { position: [3e6, 6e5, 5.5e6] as [number, number, number], heading: 1, pitch: -0.5, roll: 0, follow: null };
@@ -93,6 +93,15 @@ describe("last area looked at", () => {
     expect(zoomForRange(r, 60, 900, fov)).toBeCloseTo(17, 6);
     // Closer is more zoomed in.
     expect(zoomForRange(r / 4, 60, 900, fov)).toBeCloseTo(19, 6);
+  });
+
+  it("knows what a view covers", () => {
+    // Zoom 15 at 60° N: 2.39 m a pixel, so 1000 x 500 px is about 2389 x 1194 m.
+    const b = boundsAround(60, 10, 15, 1000, 500);
+    expect((b.north - b.south) * 111_320).toBeCloseTo(1194, -1);
+    expect((b.east - b.west) * 111_320 * 0.5).toBeCloseTo(2389, -1);
+    expect((b.north + b.south) / 2).toBeCloseTo(60, 6);
+    expect((b.east + b.west) / 2).toBeCloseTo(10, 6);
   });
 
   it("counts area changes per window, so a restored 3D camera knows it is stale", () => {

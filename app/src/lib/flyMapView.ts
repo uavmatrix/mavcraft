@@ -166,3 +166,11 @@ export function zoomForRange(range: number, lat: number, heightPx: number, fovY:
   const mpp = (2 * range * Math.tan(fovY / 2)) / heightPx;
   return Math.log2((156543.03392 * Math.cos((lat * Math.PI) / 180)) / mpp);
 }
+
+/** What a web map `widthPx` by `heightPx` large shows around a place at `zoom`. */
+export function boundsAround(lat: number, lon: number, zoom: number, widthPx: number, heightPx: number): { north: number; south: number; east: number; west: number } {
+  const m = metresPerPx(zoom, lat) / 2;
+  const dLat = (m * heightPx) / 111_320;
+  const dLon = (m * widthPx) / (111_320 * Math.max(0.01, Math.cos((lat * Math.PI) / 180)));
+  return { north: Math.min(85, lat + dLat), south: Math.max(-85, lat - dLat), east: Math.min(180, lon + dLon), west: Math.max(-180, lon - dLon) };
+}
