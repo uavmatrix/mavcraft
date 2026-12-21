@@ -37,6 +37,8 @@ serialport = { version = "4", default-features = false }
 # The NTRIP caster password lives in the OS keychain.
 keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
 zip = { version = "9", default-features = false, features = ["deflate"] }
+# Decodes natural-voice clips (MP3) where the webview has no MP3 decoder.
+symphonia = { version = "0.6", default-features = false, features = ["mp3"] }
 
 # Desktop only: native file dialogs, self-update and window restore have no
 # Android backend.

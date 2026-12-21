@@ -65,6 +65,7 @@ mod updates;
 #[cfg(mobile)]
 #[path = "updates_mobile.rs"]
 mod updates;
+mod voice;
 mod weather;
 mod web_crash;
 
@@ -3013,6 +3014,7 @@ pub fn run() {
             weather::weather_brief,
             weather::weather_wind,
             weather::weather_radar,
+            voice::voice_decode,
             weather::weather_has_key,
             weather::weather_set_key,
             weather::ogn_feed,

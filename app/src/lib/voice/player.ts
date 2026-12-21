@@ -1,7 +1,7 @@
 // Plays natural-voice clips one line at a time through Web Audio: urgent
 // lines cut in, at most three wait. MP3 is decoded by the webview; where it
 // can't (some Linux webviews lack the codec), the core decodes it.
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "../vehicleInvoke";
 import type { VoicePack } from "./clips";
 
 /** Silence between the clips of one line, seconds. */

@@ -1,7 +1,11 @@
-// Speech and tones for alerts. Speech uses the system's voices through the
-// Web Speech API; where the webview has none (some Linux builds), alerts
-// fall back to tones.
+// Speech and tones for alerts. Lines the natural voice has clips for are
+// played from its voice pack (lib/voice); the rest use the system's voices
+// through the Web Speech API. Where the webview has neither (some Linux
+// builds have no system voices), alerts fall back to tones.
+import i18n from "../i18n";
 import { useAlerts } from "./alerts";
+import { loadBuiltin, packFor, planAlert, planText, type VoicePack } from "./voice/clips";
+import { playLine, stopClips } from "./voice/player";
 
 const synth: SpeechSynthesis | null = typeof speechSynthesis !== "undefined" ? speechSynthesis : null;
 
@@ -31,6 +35,7 @@ export function say(text: string, urgent = false) {
   const p = useAlerts.getState();
   if (!synth || !p.speech || !text) return;
   if (urgent) {
+    stopClips();
     synth.cancel();
     queued = 0;
   } else if (queued >= 3) {
@@ -49,8 +54,58 @@ export function say(text: string, urgent = false) {
 }
 
 export function stopSpeaking() {
+  stopClips();
   synth?.cancel();
   queued = 0;
+}
+
+/** The natural voice pack for `lang`, when the natural voice is on. */
+function naturalPack(lang: string): VoicePack | null {
+  if (!useAlerts.getState().natural) return null;
+  void loadBuiltin();
+  return packFor(lang) ?? null;
+}
+
+function play(pack: VoicePack, files: string[], text: string, urgent: boolean) {
+  const p = useAlerts.getState();
+  if (urgent) {
+    synth?.cancel();
+    queued = 0;
+  }
+  void playLine(pack, files, p.volume, urgent).then((ok) => {
+    if (!ok) say(text, urgent);
+  });
+}
+
+/**
+ * Say alert `key` (under alerts.say) with `vars` in spoken form. `text` is
+ * the whole line, said by the system voice when the natural voice can't say
+ * all of it.
+ */
+export function sayAlert(key: string, vars: Record<string, string | number>, text: string, urgent = false) {
+  const p = useAlerts.getState();
+  if (!p.speech || !text) return;
+  const lang = i18n.language;
+  const pack = naturalPack(lang);
+  const files = pack && planAlert(pack.index, lang, key, vars, text);
+  if (pack && files) return play(pack, files, text, urgent);
+  say(text, urgent);
+}
+
+/**
+ * Say a whole line as written (an autopilot message, the test line): the
+ * natural voice when its pack for the app language, or else the English
+ * one (autopilot messages are English), has this exact line.
+ */
+export function sayLine(text: string, urgent = false) {
+  const p = useAlerts.getState();
+  if (!p.speech || !text) return;
+  for (const lang of [i18n.language, "en"]) {
+    const pack = naturalPack(lang);
+    const files = pack && planText(pack.index, text);
+    if (pack && files) return play(pack, files, text, urgent);
+  }
+  say(text, urgent);
 }
 
 let audio: AudioContext | null = null;

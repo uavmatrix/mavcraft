@@ -3,7 +3,8 @@
 import i18n from "../i18n";
 import { evaluate, initialState, isUnitVar, stateForVehicle, useAlerts, type Alert, type AlertState } from "./alerts";
 import { useLogs } from "./logs";
-import { beep, say } from "./speech";
+import { beep, sayAlert, sayLine } from "./speech";
+import { loadBuiltin, spokenMode } from "./voice/clips";
 import { useApp } from "./store";
 import { isMuted, logItemFor } from "./messageLog";
 import { dropFlightSilences, endFlight, findSilence, noteArmed } from "./silence";
@@ -14,9 +15,20 @@ import { prefs as unitPrefs, toDisplay, unitOf } from "./units";
 
 /** Text to speak for an alert, units said as words. */
 export function alertText(a: Pick<Alert, "key" | "vars">): string {
+  return i18n.t(`alerts.say.${a.key}`, unitWords(a));
+}
+
+function unitWords(a: Pick<Alert, "vars">): Record<string, string | number> {
   const vars: Record<string, string | number> = {};
   for (const [k, v] of Object.entries(a.vars ?? {})) vars[k] = isUnitVar(k) ? i18n.t(`alerts.unitWords.${v}`, { defaultValue: String(v) }) : v;
-  return i18n.t(`alerts.say.${a.key}`, vars);
+  return vars;
+}
+
+/** An alert's values as said aloud: unit words, and modes by name ("Altitude hold", not ALT_HOLD). */
+export function spokenVars(a: Pick<Alert, "key" | "vars">): Record<string, string | number> {
+  const vars = unitWords(a);
+  if (a.key === "mode" && typeof vars.mode === "string") vars.mode = spokenMode(vars.mode);
+  return vars;
 }
 
 export function emit(a: Alert) {
@@ -25,7 +37,10 @@ export function emit(a: Alert) {
   // Silenced from its pop-up or row: still listed in Messages, but quiet.
   const quiet = !!findSilence(text, sysid);
   if (!quiet && (a.level === "warn" || a.level === "crit")) beep(a.level);
-  if (!quiet) say(text, a.level === "crit");
+  if (!quiet) {
+    const vars = spokenVars(a);
+    sayAlert(a.key, vars, i18n.t(`alerts.say.${a.key}`, vars), a.level === "crit");
+  }
   if (a.toast) {
     const kind = a.level === "crit" ? "error" : a.level === "warn" ? "warn" : "info";
     // A critical alert (battery critical, link lost, traffic) is MAVLink "alert" (1): a safety
@@ -46,6 +61,7 @@ const textSaid = new Map<string, number>();
 export function startAlerts() {
   if (started) return;
   started = true;
+  void loadBuiltin();
   let state = initialState();
   const states = new Map<number, AlertState>();
   let lastSys = 0;
@@ -116,7 +132,7 @@ export function startAlerts() {
         const crit = m.severity <= 2;
         if (crit) beep("crit");
         else if (m.severity <= 4) beep("warn");
-        say(m.text, crit);
+        sayLine(m.text, crit);
       }
     }
   });
