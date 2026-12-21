@@ -182,16 +182,17 @@ export function inFrame(p: Profile, frame: ProfileFrame) {
 
 /**
  * A profile with no route, only the places beside it (lookVertices) and home:
- * a plan with nothing but a camera target still shows its pin in 3D. Null when
- * there are none.
+ * a plan with nothing but a camera target still shows its pin in 3D. So does
+ * the first waypoint of a plan with no home yet. Null when there are none.
  */
 export async function looksProfile(items: MissionItem[], elev: (lat: number, lon: number) => Promise<number | null>): Promise<Profile | null> {
   const at = lookVertices(items);
-  if (!at.length) return null;
   const v = routeVertices(withVehicleHome(items)).slice(0, 1);
+  const lone = v.length > 0 && v[0].seq !== 0;
+  if (!at.length && !lone) return null;
   const get = (x: Vertex) => elev(x.lat, x.lon).catch(() => null);
   const [home, looks] = await Promise.all([Promise.all(v.map(get)), Promise.all(at.map(async (x) => ({ v: x, ground: await get(x) })))]);
-  return buildProfile(v, [], [], home, 0, looks);
+  return buildProfile(v, lone ? sampleRoute(v, 1) : [], lone ? home : [], home, 0, looks);
 }
 
 /** Fetch ground heights and build the profile. `elev` is offline.groundElevation (injected for tests).

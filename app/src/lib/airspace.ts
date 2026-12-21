@@ -162,7 +162,7 @@ export function missionPath(items: MissionItem[], homeAmsl: number | null, groun
   const h = items[0];
   if (!h) return out;
   // Planned with no drone: no home yet, so the path starts at its first point and
-  // sea-level heights over home stay unknown (counted as inside, checkMission).
+  // heights over home stay unknown (counted as inside, checkMission).
   const home = h.x !== 0 || h.y !== 0 ? { lat: h.x, lon: h.y } : null;
   const g0 = home ? ground(home.lat, home.lon) : null;
   const homeA = home ? (homeAmsl ?? g0) : null;
@@ -198,9 +198,9 @@ export function missionPath(items: MissionItem[], homeAmsl: number | null, groun
     } else {
       // Relative to home. Above the ground: the climb plus how much lower the
       // ground is than at home (both from the same terrain source), else as
-      // if the ground were as high as home.
+      // if the ground were as high as home. Unknown with no home.
       amsl = homeA !== null ? homeA + it.z : null;
-      agl = g0 !== null && g !== null ? it.z + g0 - g : it.z;
+      agl = g0 !== null && g !== null ? it.z + g0 - g : home ? it.z : null;
     }
     out.push({ seq: i, lat, lon, amsl, agl });
   }
