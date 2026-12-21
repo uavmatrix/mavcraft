@@ -1,8 +1,9 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { adoptLegacyMeta, linkKey, lookupMeta, metaKey, metaLink, metaSysid } from "./vehicleMetaKey";
-import { setVehicleMeta, useFleet, vehicleColor, vehicleName } from "./fleet";
+import { moveVehicleMeta, registerJob, setVehicleMeta, startFleetBridge, useFleet, vehicleColor, vehicleName } from "./fleet";
 import { useApp } from "./store";
-import type { FleetVehicle } from "./core";
+import * as coreModule from "./core";
+import type { CoreEvent, FleetVehicle } from "./core";
 
 const DF3 = "uavlink:dc1f00";
 const USB = "serial:COM5:115200";
@@ -83,5 +84,35 @@ describe("names follow the drone, not its id", () => {
     useFleet.setState({ vehicles: [veh(4, USB)] });
     setVehicleMeta(4, { color: "#abcdef" });
     expect(useApp.getState().settings.vehicleMeta).toEqual({ [metaKey(4, USB)]: { name: "Quad", color: "#abcdef" } });
+  });
+
+  it("a drone given a new id keeps its name, and the other one doesn't get it", async () => {
+    let onEvent: (e: CoreEvent) => void = () => {};
+    vi.spyOn(coreModule, "subscribeFleet").mockResolvedValue(undefined);
+    vi.spyOn(coreModule, "onCoreEvent").mockImplementation(async (cb) => {
+      onEvent = cb;
+      return () => {};
+    });
+    vi.spyOn(coreModule.core, "fleetList").mockResolvedValue([]);
+    vi.spyOn(coreModule.core, "setPaired").mockResolvedValue(undefined);
+    await startFleetBridge();
+    const meta = { name: "Survey quad", color: "#123456" };
+    const ended = (job: number, step: "done" | "failed") => onEvent({ type: "fleetJob", job, sysid: 1, step, reason: "noAnswer", detail: "" } as unknown as CoreEvent);
+
+    useApp.getState().setSettings({ vehicleMeta: { [metaKey(1, USB)]: meta } });
+    registerJob(1, "reassign", "ID 1 to 2", [1], undefined, undefined, { link: USB, to: 2 });
+    ended(1, "failed");
+    expect(useApp.getState().settings.vehicleMeta).toEqual({ [metaKey(1, USB)]: meta });
+    registerJob(2, "reassign", "ID 1 to 2", [1], undefined, undefined, { link: USB, to: 2 });
+    ended(2, "done");
+    expect(useApp.getState().settings.vehicleMeta).toEqual({ [metaKey(2, USB)]: meta });
+    useFleet.setState({ vehicles: [veh(1, DF3), veh(2, USB)] });
+    expect(vehicleName(2)).toBe("Survey quad");
+    expect(vehicleName(1)).not.toBe("Survey quad");
+
+    // Kept by id alone from an older version: it moves too.
+    useApp.getState().setSettings({ vehicleMeta: { 1: meta } });
+    moveVehicleMeta(1, USB, 7);
+    expect(useApp.getState().settings.vehicleMeta).toEqual({ [metaKey(7, USB)]: meta });
   });
 });

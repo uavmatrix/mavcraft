@@ -69,6 +69,8 @@ export interface Job {
   rows: Record<number, JobRow>;
   /** Names for rows whose system id doesn't say which drone (two drones on one id). */
   names?: Record<number, string>;
+  /** A new id for the drone on this link: its name and colour move along when it is done. */
+  moves?: { link: string; to: number };
   started: number;
   /** Summary toast shown. */
   reported?: boolean;
@@ -242,6 +244,19 @@ export function setVehicleMeta(sysid: number, p: { name?: string; color?: string
     // An entry by id alone this one took over: it would apply to other drones with this id.
     if (cur === all[sysid]) delete next[sysid];
   }
+  s.setSettings({ vehicleMeta: next });
+}
+
+/** The drone on this link got a new MAVLink id: its name, colour and icon size go with it. */
+export function moveVehicleMeta(sysid: number, link: string, to: number) {
+  const s = useApp.getState();
+  const all = s.settings.vehicleMeta;
+  const own = vehicleMetaOf(sysid, all, link);
+  if (!own || sysid === to) return;
+  const next = { ...all, [metaKey(to, link)]: own };
+  delete next[metaKey(sysid, link)];
+  // Kept by id alone: it was this drone's, so not the other one's with the old id.
+  if (own === all[sysid]) delete next[sysid];
   s.setSettings({ vehicleMeta: next });
 }
 
@@ -610,11 +625,11 @@ export async function stopAll() {
 
 const pendingEvents: Record<number, FleetJobEvent[]> = {};
 
-export function registerJob(id: number, kind: Job["kind"], label: string, targets: number[], action?: FleetAction, names?: Record<number, string>) {
+export function registerJob(id: number, kind: Job["kind"], label: string, targets: number[], action?: FleetAction, names?: Record<number, string>, moves?: Job["moves"]) {
   const now = Date.now();
   const rows: Record<number, JobRow> = {};
   for (const s of targets) rows[s] = { sysid: s, state: "pending", text: { key: "fleet.step.pending" }, notes: [], attempt: 0, started: now };
-  const jobs = { ...useFleet.getState().jobs, [id]: { id, kind, label, action, rows, names, started: now } };
+  const jobs = { ...useFleet.getState().jobs, [id]: { id, kind, label, action, rows, names, moves, started: now } };
   useFleet.getState().set({ jobs });
   for (const e of pendingEvents[id] ?? []) applyJobEvent(e);
   delete pendingEvents[id];
@@ -662,6 +677,7 @@ function applyJobEvent(e: FleetJobEvent) {
       break;
     }
     case "done":
+      if (job.moves) moveVehicleMeta(e.sysid, job.moves.link, job.moves.to);
       // A radius change the vehicle took: the circle moves to it.
       if (job.action?.kind === "orbit" && job.action.adjust && f.orbits[e.sysid]) {
         f.set({ orbits: { ...f.orbits, [e.sysid]: { ...f.orbits[e.sysid], radius: job.action.radius } } });
