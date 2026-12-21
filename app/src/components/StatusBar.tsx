@@ -98,7 +98,7 @@ export function StatusBar() {
     >
       {cells ? (
         <span
-          className={`flex items-center shrink-0 ${lost ? "opacity-60" : ""}`}
+          className={`flex items-center min-w-0 shrink overflow-hidden ${lost ? "opacity-60" : ""}`}
         >
           {cells.map((c) => (
             <span
