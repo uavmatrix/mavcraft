@@ -1,9 +1,11 @@
 // The first-run setup wizard's own pieces: the checklist that replaces the
 // Setup sidebar, the Back/Skip/Next bar, the review page at the end and the
 // quiet top bar chip. The pages themselves are the normal Setup pages.
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { ArrowLeft, ArrowRight } from "lucide-react";
+import { refreshLogbook, useLogbook } from "../../lib/logbook";
 import { useApp } from "../../lib/store";
 import {
   failsafeWarning,
@@ -36,10 +38,10 @@ export function useWizard() {
   const params = useApp((s) => s.params);
   const loading = useApp((s) => !!s.paramProgress);
   const v = { firmware, class: cls, vtol, sysid };
-  const key = vehicleKey(v);
+  const key = vehicleKey(v, useLogbook((s) => s.view?.fleet[String(sysid)]));
   const rec = useWizardRecord(key);
   const steps = Object.keys(params).length && !loading ? wizardSteps(v, params) : [];
-  return { firmware, cls, params, key, rec, steps };
+  return { firmware, cls, sysid, params, key, rec, steps };
 }
 
 type Model = ReturnType<typeof useWizard>;
@@ -49,7 +51,7 @@ function modelNow(): Pick<Model, "firmware" | "params" | "rec" | "steps"> {
   const s = useApp.getState();
   const v = { firmware: s.t?.firmware ?? null, class: s.t?.class ?? null, vtol: s.profile?.kind.vtol ?? null, sysid: s.t?.sysid ?? 0 };
   const steps = Object.keys(s.params).length && !s.paramProgress ? wizardSteps(v, s.params) : [];
-  return { firmware: v.firmware, params: s.params, rec: recordFor(vehicleKey(v)), steps };
+  return { firmware: v.firmware, params: s.params, rec: recordFor(vehicleKey(v, useLogbook.getState().view?.fleet[String(v.sysid)])), steps };
 }
 
 /** Open the wizard on the first step that isn't done. */
@@ -227,6 +229,11 @@ export function SetupChip() {
   const on = useWizardUi((s) => s.on);
   const view = useApp((s) => s.view);
   const armed = useApp((s) => !!s.t?.armed);
+  // The serial comes with the logbook: ask for it as soon as the vehicle is known.
+  const known = m.steps.length > 0;
+  useEffect(() => {
+    if (known) void refreshLogbook();
+  }, [known, m.sysid]);
   if (armed || (on && view === "setup") || !shouldRemind(m.steps, m.firmware, m.params, m.rec)) return null;
   const { done, total } = progress(m.steps, m.firmware, m.params, m.rec);
   return (

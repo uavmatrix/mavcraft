@@ -126,6 +126,9 @@ describe("top bar reminder", () => {
   it("keys records by firmware, class and system id", () => {
     expect(vehicleKey(copter)).toBe("ardupilot:copter:1");
     expect(vehicleKey({ ...copter, sysid: 7, class: "plane" })).toBe("ardupilot:plane:7");
+    // Two drones with the same id are told apart by their flight controllers.
+    expect(vehicleKey(copter, "fc:3a001f")).toBe("fc:3a001f");
+    expect(vehicleKey(copter, "sys:ardupilot/copter/1")).toBe("ardupilot:copter:1");
   });
 });
 

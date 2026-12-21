@@ -163,7 +163,14 @@ export type VehicleRecord = {
 
 const EMPTY: VehicleRecord = { reviewed: [], skipped: [], hidden: "" };
 
-export function vehicleKey(v: Vehicle): string {
+/**
+ * What a vehicle's record is saved under: its flight controller's serial when
+ * the logbook knows it (`aircraft` is its key there, "fc:<serial>"). Every new
+ * drone has system id 1, so without the serial the next one would show the
+ * steps looked over on the last one as done.
+ */
+export function vehicleKey(v: Vehicle, aircraft?: string): string {
+  if (aircraft?.startsWith("fc:")) return aircraft;
   return `${v.firmware ?? "?"}:${v.class ?? "?"}:${v.sysid}`;
 }
 
