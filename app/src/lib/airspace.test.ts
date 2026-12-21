@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AIRSPACE_DEFAULTS, airportRankFor, airspaceTitle, checkMission, contains, limitsText, missionBbox, missionPath, nearAirports, shown, worst, type Airport, type Airspace, type Category, type Limit } from "./airspace";
+import { AIRSPACE_DEFAULTS, airportRankFor, airspaceTitle, checkMission, contains, limitsText, missionBbox, missionPath, nearAirports, sameAirspace, shown, worst, type Airport, type Airspace, type Category, type Limit } from "./airspace";
 import type { MissionItem } from "./core";
 import { CMD, FRAME_GLOBAL, FRAME_RELATIVE } from "./mission";
 
@@ -146,5 +146,17 @@ describe("airspace display", () => {
     expect(worst([{ airspace: ctr, from: 1, to: 1, heightKnown: true }, { airspace: box("p", "prohibited", 0, 0, 1, 1), from: 2, to: 2, heightKnown: true }])).toBe("prohibited");
     expect(airportRankFor(5)).toBe(3);
     expect(airportRankFor(12)).toBe(0);
+  });
+});
+
+describe("sameAirspace", () => {
+  const a = box("r1", "restricted", 60, 10, 60.1, 10.1);
+  it("knows an unchanged area sent again", () => {
+    expect(sameAirspace(a, structuredClone(a))).toBe(true);
+  });
+  it("sees a new outline, limit or kind under the same id", () => {
+    expect(sameAirspace(a, box("r1", "restricted", 60, 10, 60.2, 10.1))).toBe(false);
+    expect(sameAirspace(a, box("r1", "restricted", 60, 10, 60.1, 10.1, gnd, ft(4000)))).toBe(false);
+    expect(sameAirspace(a, box("r1", "danger", 60, 10, 60.1, 10.1))).toBe(false);
   });
 });

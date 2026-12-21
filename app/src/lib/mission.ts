@@ -54,6 +54,14 @@ export function usesAlt(it: MissionItem) {
   return def ? def.pos || !!def.alt : it.frame !== FRAME_MISSION;
 }
 
+/** What the rows of a bulk edit have now: the height of the first that has one, and their
+ *  command when they all share it. The home row (0) is never edited, so it doesn't count. */
+export function bulkValues(items: MissionItem[], sel: number[]): { alt: number | null; command: number | null } {
+  const rows = sel.filter((i) => i > 0 && items[i]).map((i) => items[i]);
+  const same = rows.length > 0 && rows.every((r) => r.command === rows[0].command);
+  return { alt: rows.find(usesAlt)?.z ?? null, command: same ? rows[0].command : null };
+}
+
 /** Loiter radius of a mission row, m, as the maps draw it (0: not a loiter, or no radius set). */
 export function loiterRadius(it: MissionItem): number {
   if (it.command === 31) return Math.abs(it.param2); // LOITER_TO_ALT

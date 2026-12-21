@@ -63,7 +63,7 @@ export function QuickPanel({
         const el = values.current[i];
         if (!el) return;
         const v = tel || isMav(f.key) ? f.get(tel!) : NaN;
-        const s = fmtValue(v, f.decimals);
+        const s = fmtValue(v, f.decimals, f.wrap);
         setText(el, s);
         setStyle(el, "color", COLORS[level(v, f.bad, f.warn, f.crit)]);
       });

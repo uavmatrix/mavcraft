@@ -133,6 +133,18 @@ export function rankChoices(list: FirmwareChoice[], boardId: number | null, name
     .map(({ c, fit }) => ({ c, fit }));
 }
 
+/** The ArduPilot builds listed on the Firmware page, by vehicle. */
+export const FW_VEHICLES = ["Copter", "Plane", "Rover", "Sub", "Heli"] as const;
+export type FwVehicle = (typeof FW_VEHICLES)[number];
+
+/** The build that fits a connected vehicle, or null when its type has none in the list. */
+export function fwVehicleOf(cls: string | null | undefined, mavType: number | undefined): FwVehicle | null {
+  if (cls === "copter") return mavType === 4 ? "Heli" : "Copter"; // MAV_TYPE_HELICOPTER
+  if (cls === "plane") return "Plane";
+  if (cls === "rover" || cls === "boat") return "Rover";
+  return cls === "sub" ? "Sub" : null;
+}
+
 /** Link kind from a link URL: firmware can only be installed over USB. */
 export function linkIsUsb(url: string | null): boolean {
   return !!url && url.startsWith("serial:");

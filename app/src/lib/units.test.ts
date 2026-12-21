@@ -38,6 +38,11 @@ describe("units", () => {
     expect(fmtDist(100, I)).toBe("328 ft");
     expect(fmtDist(3218.688, I)).toBe("2.00 mi");
     expect(fmtDist(NaN, M)).toBe("—");
+    // Left of the line, a cross-track error is negative.
+    expect(fmtDist(-0.3, M)).toBe("0 m");
+    expect(fmtDist(-1500, M)).toBe("-1.50 km");
+    expect(fmtDist(-0.1, I)).toBe("0 ft");
+    expect(fmtDist(-3218.688, I)).toBe("-2.00 mi");
   });
   it("drops decimals for ft/min", () => {
     expect(fmtNum("vspeed", 1, 1, A)).toBe("197");

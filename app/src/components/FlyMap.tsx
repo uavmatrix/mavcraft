@@ -688,14 +688,28 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       const st = useOffline.getState();
       if (st.draft) st.set({ draft: { ...st.draft, bounds: { north: b.getNorth(), south: b.getSouth(), east: b.getEast(), west: b.getWest() } } });
     };
-    corners.forEach((c, i) =>
+    corners.forEach((c, i) => {
+      // The corner that stays put, from where the drag began: dragged across it, the
+      // handles trade places, so asking them on the way would lose it.
+      let fixed: L.LatLng | null = null;
+      c.on("dragstart", () => (fixed = corners[(i + 2) % 4].getLatLng()));
       c.on("drag", () => {
-        const opposite = corners[(i + 2) % 4].getLatLng();
-        const b = L.latLngBounds(c.getLatLng(), opposite);
-        place(b);
+        if (!fixed) return;
+        const at = c.getLatLng();
+        const b = L.latLngBounds(at, fixed);
+        rect.setBounds(b);
+        // The dragged handle keeps under the pointer; the others take the other corners.
+        const [r, k] = [corners[(i + 1) % 4], corners[(i + 3) % 4]];
+        corners[(i + 2) % 4].setLatLng(fixed);
+        const sameLat = i % 2 === 0; // nw and se share their latitude with the next corner
+        r.setLatLng(sameLat ? [at.lat, fixed.lng] : [fixed.lat, at.lng]);
+        k.setLatLng(sameLat ? [fixed.lat, at.lng] : [at.lat, fixed.lng]);
+        mid.setLatLng(b.getCenter());
         commit(b);
-      }),
-    );
+      });
+      // Each handle back at its own corner (its cursor shows which way it goes).
+      c.on("dragend", () => place(rect.getBounds()));
+    });
     let start: L.LatLng | null = null;
     let startB: L.LatLngBounds | null = null;
     mid.on("dragstart", () => {

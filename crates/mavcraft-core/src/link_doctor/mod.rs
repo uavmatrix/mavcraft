@@ -801,7 +801,7 @@ fn explain_mavlink(r: &mut Report, s: &Sniff, opt: &Options) {
             finding("signedOk", Level::Info, &a)
         });
     }
-    let unsigned = (s.mav_v1 + s.mav_v2).saturating_sub(s.mav_signed);
+    let unsigned = (s.mav_v1 + s.mav_v2).saturating_sub(s.mav_signed + s.mav_radio);
     if opt.key.is_some() && !opt.allow_unsigned && unsigned > 0 {
         r.findings.push(finding(
             "unsignedRejected",
