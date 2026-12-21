@@ -68,7 +68,7 @@
     "noReading": "Bu monitör açık ama gerilim okumuyor. Pinleri veya sensör tipini kontrol edin, değiştirdikten sonra uçuş kontrolcüsünü yeniden başlatın ve bir batarya bağlayın.",
     "add": "Monitör ekle…",
     "disabledN": "Bu monitör kapalı. Kullanmak için aşağıdan bir tür veya sensör seçin.",
-    "canNote": "DroneCAN bataryaları ve güç modüllerinin CAN portunun açık olması (Setup › CAN) ve yeniden başlatma gerekir.",
+    "canNote": "DroneCAN bataryaları ve güç modüllerinin CAN portunun açık olması (Kurulum › CAN) ve yeniden başlatma gerekir.",
     "sumMask": "Toplanacak monitörler",
     "sumMaskHelp": "Burada seçilen monitörlerin toplamını bildirir, örneğin paralel bağlı iki paket.",
     "board": "Kart (HW sürümü)",

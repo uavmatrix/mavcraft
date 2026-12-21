@@ -68,7 +68,7 @@
     "noReading": "Ce contrôleur est activé mais ne lit aucune tension. Vérifiez les broches ou le type de capteur, redémarrez le contrôleur de vol après modification et branchez une batterie.",
     "add": "Ajouter un contrôleur…",
     "disabledN": "Ce contrôleur est désactivé. Choisissez un type ou un capteur ci-dessous pour l'utiliser.",
-    "canNote": "Les batteries et modules de puissance DroneCAN ont besoin de leur port CAN activé (Setup › CAN) et d'un redémarrage.",
+    "canNote": "Les batteries et modules de puissance DroneCAN ont besoin de leur port CAN activé (Configuration › CAN) et d'un redémarrage.",
     "sumMask": "Contrôleurs à additionner",
     "sumMaskHelp": "Affiche le total des contrôleurs choisis ici, par exemple deux batteries en parallèle.",
     "board": "Carte (version HW)",

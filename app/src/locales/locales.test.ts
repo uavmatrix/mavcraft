@@ -141,4 +141,31 @@ describe("locales", () => {
       expect(badPlaceholder, `${name} uses placeholders English doesn't have`).toEqual([]);
     });
   }
+
+  // "Tools › Logs" in a help text must use the name the tab or drawer has on screen in that language.
+  it("name tabs and drawers in menu paths as the screen does", () => {
+    const wrong: string[] = [];
+    const labels = [...en].filter(([k, v]) => /^(nav|drawer)\.\w+$/.test(k) && typeof v === "string") as [string, string][];
+    for (const { code } of LANGUAGES) {
+      if (code === "en") continue;
+      const { leaves } = load(code);
+      for (const [key, text] of en) {
+        const got = leaves.get(key);
+        // Chapters on ardupilot.org ("Plane › Quicktune") aren't places in the app.
+        if (typeof text !== "string" || typeof got !== "string" || !text.includes("›") || text.includes("ardupilot.org")) continue;
+        const enParts = text.split("›");
+        const parts = got.split("›");
+        // A translation that words the path differently can't be compared piece by piece.
+        if (enParts.length !== parts.length) continue;
+        enParts.slice(0, -1).forEach((part, i) => {
+          const hit = labels.filter(([, v]) => new RegExp(`(^|\\W)${v}$`).test(part.trimEnd())).sort((a, b) => b[1].length - a[1].length)[0];
+          if (!hit) return;
+          const want = String(leaves.get(hit[0]));
+          const said = parts[i].replace(/[\s"”»“’]+$/, "");
+          if (!said.toLowerCase().endsWith(want.toLowerCase())) wrong.push(`${code} ${key}: "${said.slice(-30).trim()} ›" should be "${want} ›"`);
+        });
+      }
+    }
+    expect(wrong).toEqual([]);
+  });
 });

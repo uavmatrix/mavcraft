@@ -190,7 +190,7 @@
     "isUbx": {
       "title": "Acesta este un GPS u-blox",
       "why": "Vorbește binar u-blox (UBX), nu MAVLink.",
-      "fix": "Ca stație de bază RTK, folosește Configurare › Corecții RTK.\nPentru a conecta o dronă, alege propriul ei port."
+      "fix": "Ca stație de bază RTK, folosește Setup › Corecții RTK.\nPentru a conecta o dronă, alege propriul ei port."
     },
     "isCrsf": {
       "title": "Acesta este un receptor CRSF sau un modul ExpressLRS / Crossfire",
@@ -230,7 +230,7 @@
     "sikNoRemote": {
       "title": "Radioul tău funcționează, dar nu aude radioul dronei",
       "why": "Radioul SiK de pe {{port}} răspunde ({{banner}}, NetID {{netid}}), dar partenerul său de pe dronă nu.",
-      "fix": "Alimentează drona.\nAmbele radiouri au nevoie de același NetID, frecvență și viteză de aer: compară-le în Unelte › Radio de telemetrie.\nVerifică antenele și apropie-te."
+      "fix": "Alimentează drona.\nAmbele radiouri au nevoie de același NetID, frecvență și viteză de aer: compară-le în Instrumente › Radio de telemetrie.\nVerifică antenele și apropie-te."
     },
     "sikNoData": {
       "title": "Radiourile se aud între ele, dar controlerul de zbor nu trimite nimic",
@@ -278,7 +278,7 @@
     "inBootloader": {
       "title": "Placa este în bootloader-ul ei",
       "why": "{{product}} este bootloader-ul. Rămâne acolo câteva secunde după pornire sau după un flash eșuat și nu trimite MAVLink.",
-      "fix": "Așteaptă câteva secunde și verifică din nou.\nDacă rămâne acolo, instalează firmware în Unelte › Firmware."
+      "fix": "Așteaptă câteva secunde și verifică din nou.\nDacă rămâne acolo, instalează firmware în Instrumente › Firmware."
     },
     "deviceGps": {
       "title": "Dispozitivul USB este un GPS u-blox",
