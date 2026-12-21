@@ -19,8 +19,13 @@ export function GadgetBoard() {
   return (
     <PopoutShell className="bg-bg overflow-hidden" data-gadget-board>
       <GadgetLayer />
-      <CockpitBar />
-      <AddGadgetButton />
+      {/* One row, so nothing covers Save in a narrow window. */}
+      <div className="@container absolute inset-x-2.5 top-2.5 z-640 pointer-events-none">
+        <div className="flex items-start justify-between gap-1.5 *:pointer-events-auto">
+          <CockpitBar />
+          <AddGadgetButton inline />
+        </div>
+      </div>
     </PopoutShell>
   );
 }
