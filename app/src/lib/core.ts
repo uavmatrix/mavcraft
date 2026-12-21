@@ -2001,7 +2001,8 @@ export const core = {
   canCapture: (on: boolean) => invoke<void>("can_capture", { on }),
   canFocus: (bus: number | null) => invoke<void>("can_focus", { bus }),
   canParams: (bus: number, node: number) => invoke<CanParam[]>("can_params", { bus, node }),
-  canSetParam: (bus: number, node: number, name: string, value: CanValue) => invoke<CanParam>("can_set_param", { bus, node, name, value }),
+  /** `expect`: the drone the node is on. Node ids repeat between drones. */
+  canSetParam: (expect: number | null, bus: number, node: number, name: string, value: CanValue) => invoke<CanParam>("can_set_param", { expect, bus, node, name, value }),
   canSaveParams: (bus: number, node: number, erase: boolean) => invoke<void>("can_save_params", { bus, node, erase }),
   canRestart: (bus: number, node: number) => invoke<void>("can_restart", { bus, node }),
   /** iNav/Betaflight (MSP): flight modes and mode activation ranges. */
