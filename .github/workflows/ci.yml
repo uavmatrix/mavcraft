@@ -28,6 +28,13 @@ jobs:
       - name: System libraries
         # GTK and WebKit are only for checking the app crate below.
         run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config libwebkit2gtk-4.1-dev libgtk-3-dev
+      - name: Go live to YouTube with a made-up key
+        run: |
+          sudo apt-get install -y ffmpeg
+          ffmpeg -v error -f lavfi -i testsrc2=size=1280x720:rate=30 -t 20 -c:v libx264 -preset veryfast -g 60 -b:v 3M -pix_fmt yuv420p clip.ts
+          for u in rtmps://a.rtmps.youtube.com/live2 rtmp://a.rtmp.youtube.com/live2 rtmps://live.twitch.tv/app; do
+            echo "== $u"; LIVE_KEY=abcd-efgh-ijkl-mnop-qrst timeout 60 cargo run -q -p mavcraft-video --example live -- clip.ts $u 30; done
+          rm clip.ts
       - name: Format
         run: cargo fmt --all --check
       - name: Rust licences compatible with GPLv3
