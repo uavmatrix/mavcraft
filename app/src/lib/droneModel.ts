@@ -2,7 +2,7 @@
 // and which way they turn, and what is fitted. From the vehicle's parameters
 // when they are known, else from its type alone. Pure (tested); the shapes
 // are built in components/drone3d/build.ts.
-import { frameLayout, type MotorPos } from "./calibration";
+import { frameLayout, motorCount, motorPair, type MotorPos } from "./calibration";
 import type { Firmware, VehicleClass, Vtol } from "./core";
 import { frameIcon } from "../components/vehicleIcon";
 import { frameLayoutParams, frameSetup } from "./frameSetup";
@@ -43,12 +43,10 @@ export interface DroneInfo {
 
 type Params = Record<string, { value: number } | undefined>;
 
-const place = (m: MotorPos, seen: Map<string, number>): Rotor => {
+const place = (m: MotorPos, all: MotorPos[]): Rotor => {
   const a = (m.angle * Math.PI) / 180;
-  const key = String(Math.round(m.angle));
-  const n = seen.get(key) ?? 0;
-  seen.set(key, n + 1);
-  return { x: Math.sin(a), z: -Math.cos(a), cw: m.cw, test: m.test, out: m.out, below: n > 0 };
+  const arm = m.arm ?? 1;
+  return { x: Math.sin(a) * arm, z: -Math.cos(a) * arm, cw: m.cw, test: m.test, out: m.out, below: motorPair(all, m) === "lower" };
 };
 
 /** Rotors evenly round the frame, nothing known about each: a drone seen by its type only. */
@@ -62,6 +60,10 @@ function evenly(n: number): Rotor[] {
 }
 
 const COUNT: Partial<Record<string, number>> = { quad: 4, tri: 3, hexa: 6, octo: 8 };
+/** ArduPilot frame classes with two motors on each arm. */
+const STACKED = [4, 5, 12];
+/** Frame classes this can draw; single, coaxial and scripted ones look like nothing here, and no picture is better than a wrong one. */
+const DRAWN = [0, 1, 2, 3, 4, 5, 6, 7, 12, 14];
 
 /** The model for a vehicle; null for kinds with nothing to draw (balloons, rockets, unknown ones). */
 export function droneModel(v: DroneInfo, params: Params | null = null): DroneModel | null {
@@ -73,13 +75,19 @@ export function droneModel(v: DroneInfo, params: Params | null = null): DroneMod
     rangefinder: on(["RNGFND1_TYPE", "RNGFND2_TYPE"]),
     parachute: on(["CHUTE_ENABLED"]),
   };
+  // The frame class as set up: a Y6's heartbeat says hexacopter, and an octaquad's says octocopter.
+  const lp = v.firmware === "px4" || !params ? null : frameLayoutParams(frameSetup(v.class, v.vtol), params);
+  if (lp && !DRAWN.includes(lp.fc)) return null;
   const known = (): Rotor[] | null => {
     if (!params) return null;
-    const lp = v.firmware === "px4" ? null : frameLayoutParams(frameSetup(v.class, v.vtol), params);
     const layout = v.firmware === "px4" ? rotorLayout(params as Record<string, { value: number }>) : lp ? frameLayout(lp.fc, lp.ft) : null;
-    if (!layout || layout.length < 3) return null;
-    const seen = new Map<string, number>();
-    return layout.map((m) => place(m, seen));
+    if (layout && layout.length >= 3) return layout.map((m) => place(m, layout));
+    // A frame type without a layout here: the right number of motors, nothing said about each.
+    if (!lp || lp.fc === 0 || lp.fc === 6) return null;
+    const n = motorCount(lp.fc);
+    if (!STACKED.includes(lp.fc)) return evenly(n);
+    const top = evenly(n / 2);
+    return [...top, ...top.map((r) => ({ ...r, below: true }))];
   };
   switch (icon) {
     case "quad":
@@ -100,16 +108,17 @@ export function droneModel(v: DroneInfo, params: Params | null = null): DroneMod
   }
 }
 
-/** Which servo output (1-based) drives each motor, by its test number: ArduPilot SERVOn_FUNCTION, PX4 PWM_MAIN_FUNCn. */
-export function motorChannels(rotors: Rotor[], params: Params, firmware: Firmware | null | undefined): Map<number, number> {
+/** Which servo output (1-based) drives each motor, by its test number: ArduPilot SERVOn_FUNCTION, PX4 PWM_MAIN_FUNCn, or PWM_AUX_FUNCn (outputs 9 and up). */
+export function motorChannels(rotors: Pick<Rotor, "test" | "out">[], params: Params, firmware: Firmware | null | undefined): Map<number, number> {
   const out = new Map<number, number>();
   for (const r of rotors) {
     if (r.test === null || r.out === null) continue;
     const px4 = firmware === "px4";
     // Motor1-8 are functions 33-40, Motor9-12 are 82-85.
     const fn = px4 ? 100 + r.out : r.out <= 8 ? 32 + r.out : 73 + r.out;
+    const names = (n: number) => (!px4 ? `SERVO${n}_FUNCTION` : n > 8 && params[`PWM_AUX_FUNC${n - 8}`] ? `PWM_AUX_FUNC${n - 8}` : `PWM_MAIN_FUNC${n}`);
     for (let n = 1; n <= 32; n++)
-      if (params[`${px4 ? "PWM_MAIN_FUNC" : "SERVO"}${n}${px4 ? "" : "_FUNCTION"}`]?.value === fn) {
+      if (params[names(n)]?.value === fn) {
         out.set(r.test, n);
         break;
       }

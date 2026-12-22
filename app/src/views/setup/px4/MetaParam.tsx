@@ -23,6 +23,7 @@ export function MetaParam({
   unit,
   options,
   like,
+  say,
 }: {
   name: string;
   /** Use this parameter's metadata when `name` has none (PWM_AUX_TIMn like PWM_MAIN_TIM0). */
@@ -34,6 +35,8 @@ export function MetaParam({
   unit?: string;
   /** Override the metadata's enum labels (e.g. translated ones). */
   options?: { v: number; label: string }[];
+  /** Another name for one of the metadata's choices, or null to keep it. */
+  say?: (v: number) => string | null;
 }) {
   const { t } = useTranslation();
   const meta = usePx4Meta((s) => s.params?.[name] ?? (like ? s.params?.[like] : undefined));
@@ -60,7 +63,7 @@ export function MetaParam({
   if (meta?.t === "m" && meta.b) {
     return <BitmaskRow name={name} label={label} help={helpText} bits={meta.b} value={value} />;
   }
-  const opts = options ?? enumOptions(meta);
+  const opts = options ?? enumOptions(meta)?.map((o) => ({ v: o.v, label: say?.(o.v) ?? o.label }));
   if (opts && opts.length) {
     return opts.length <= 3 && opts.every((o) => o.label.length < 14) ? (
       <ParamSeg name={name} label={label} help={helpText} options={opts} />

@@ -89,10 +89,10 @@
   "inserted": "Tarama eklendi: {{count}} öğe",
   "updated": "Tarama güncellendi: {{count}} öğe",
   "mapHelp": {
-    "grid": "Alanı şekillendirmek için turuncu köşeleri sürükleyin. Bir köşe eklemek için küçük noktayı sürükleyin veya tıklayın; bir köşeyi silmek için üzerine sağ tıklayın.",
+    "grid": "Alanı şekillendirmek için köşeleri sürükleyin. Bir köşe eklemek için küçük noktayı sürükleyin veya tıklayın; bir köşeyi silmek için üzerine sağ tıklayın.",
     "corridor": "Koridoru izlemek için noktaları sürükleyin. Bir nokta eklemek için küçük noktayı sürükleyin veya tıklayın; bir noktayı silmek için üzerine sağ tıklayın.",
-    "structure": "Kareyi yapının merkezine, mavi noktayı kenarına sürükleyin. Halkalar, ayarladığınız mesafede yapının etrafında uçar.",
-    "gridAreas": "Alanı şekillendirmek için turuncu köşeleri, uçuşa yasak bölgeyi şekillendirmek için kırmızı köşeleri sürükleyin. Köşe eklemek için küçük noktayı sürükleyin veya tıklayın, köşeyi kaldırmak için sağ tıklayın."
+    "structure": "Ortadaki noktayı yapının merkezine, yanındakini kenarına sürükleyin. Halkalar, ayarladığınız mesafede yapının etrafında uçar.",
+    "gridAreas": "Alanı veya uçuşa yasak bölgeyi şekillendirmek için köşeleri sürükleyin. Köşe eklemek için küçük noktayı sürükleyin veya tıklayın, köşeyi kaldırmak için sağ tıklayın."
   },
   "map": {
     "vertex": "Taşımak için sürükleyin, silmek için sağ tıklayın",

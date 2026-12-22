@@ -1,11 +1,12 @@
 // Motor test and ESC calibration. Both spin motors, so both sit behind a
 // "propellers removed" check and only work while disarmed.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { OctagonX } from "lucide-react";
 import { core } from "../../lib/core";
 import { run } from "../../lib/actions";
 import { frameLayout, motorCount, motorLetter } from "../../lib/calibration";
+import { motorChannels } from "../../lib/droneModel";
 import { useApp, useVehicle } from "../../lib/store";
 import { ParamNumber, ParamSelect, SectionTitle } from "../../components/ParamControls";
 import { SlideToConfirm } from "../../components/SlideToConfirm";
@@ -76,17 +77,24 @@ function MultirotorMotorTest() {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // The multicopter layouts mean nothing on a rover, boat or sub (FRAME_CLASS 1 is a Rover there).
   const layout = multirotor ? frameLayout(fc, ft) : null;
-  const count = layout?.length ?? motorCount(fc);
-  const tests = Array.from({ length: count }, (_, i) => i + 1);
+  // A tricopter's third test is its tail servo, not a motor.
+  const tests = layout ? layout.map((m) => m.test).sort((a, b) => a - b) : Array.from({ length: motorCount(fc) }, (_, i) => i + 1);
+  const count = Math.max(...tests);
   // A new QuadPlane frame isn't built until a reboot: the test would spin the old frame's motors.
   const pendingBoot = usePendingFrameReboot();
   const frameWaits = pendingBoot.length > 0;
+  // The test itself counts as armed: that is no reason to ask for disarming.
+  const [testing, setTesting] = useState(false);
+  const calm = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const canSpin = safe && !armed && multirotor && !frameWaits;
 
   // Live output per motor, by test letter.
   // Without a known layout the output behind each test letter is unknown
   // (Betaflight X's motor A is output 2): show neither a number nor a bar then.
-  const outOf = (test: number) => layout?.find((m) => m.test === test)?.out;
+  // A QuadPlane's lift motors are on outputs 5 to 8: where SERVOn_FUNCTION says, not motor 1 on output 1.
+  const params = useApp((s) => s.params);
+  const channels = useMemo(() => motorChannels(layout ?? [], params, "ardupilot"), [layout, params]);
+  const outOf = (test: number) => channels.get(test);
   const bars = useRef<Record<number, HTMLDivElement | null>>({});
   const circles = useRef<Record<number, SVGCircleElement | null>>({});
   useLiveFrame((tel) => {
@@ -103,7 +111,13 @@ function MultirotorMotorTest() {
       }
     }
   });
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current);
+      clearTimeout(calm.current);
+    },
+    [],
+  );
 
   // Asked once (naming the drone, two or more connected), then held while you test.
   // Leaving the page stops the motors first, while the drone is still held, so
@@ -115,6 +129,9 @@ function MultirotorMotorTest() {
     if (!canSpin) return;
     if (!(await burstOnVehicle("motorTest", Math.max(30000, secs * n * 1000 + 5000)))) return;
     setActive(test);
+    setTesting(true);
+    clearTimeout(calm.current);
+    calm.current = setTimeout(() => setTesting(false), secs * n * 1000 + 3000);
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setActive(null), secs * n * 1000);
     // Ticked off only when the vehicle took the command.
@@ -149,7 +166,7 @@ function MultirotorMotorTest() {
       <SectionTitle>{t("setup.motors.title")}</SectionTitle>
       <Lead>{t("setup.motors.lead")}</Lead>
       <PropsOff onChange={setSafe} />
-      {armed && <p className="px-3 pt-2 text-[11px] text-warn">{t("setup.disarmFirst")}</p>}
+      {armed && !testing && <p className="px-3 pt-2 text-[11px] text-warn">{t("setup.disarmFirst")}</p>}
       {kind && !multirotor && <p className="px-3 pt-2 text-[11px] text-warn">{t("setup.motors.notMultirotor")}</p>}
       {frameWaits && <p className="px-3 pt-2 text-[11px] text-warn">{t(onlyFrameParams(pendingBoot) ? "setup.motors.frameReboot" : "setup.motors.bootReboot", { params: pendingBoot.join(", ") })}</p>}
       {beside ? (
@@ -185,6 +202,7 @@ function MultirotorMotorTest() {
                   layout={layout}
                   size={190}
                   active={active}
+                  outOf={outOf}
                   onMotor={canSpin ? (m) => spin(m) : undefined}
                   outputRefs={(test, el) => {
                     circles.current[test] = el;

@@ -1107,8 +1107,11 @@ html[data-mobile], html[data-mobile] body { overflow: hidden; position: fixed; i
   column-gap: 14px;
   margin-top: 16px;
 }
+/* Inline blocks: WebKit lets the space under a card spill into the next column. */
 .fs-cards > * {
-  break-inside: avoid;
+  display: inline-block;
+  width: 100%;
+  vertical-align: top;
   margin: 0 0 14px !important;
 }
 @container (max-width: 860px) {
@@ -1131,7 +1134,7 @@ html[data-mobile], html[data-mobile] body { overflow: hidden; position: fixed; i
 
 /* The Start screen: a big drone at the end side, ridges in the haze behind it. */
 .start-view .start-drone {
-  --off: calc(-1 * clamp(10px, 3vw, 60px));
+  --off: 0px;
   inset-block: 0;
   right: var(--off);
   left: auto;

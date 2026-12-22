@@ -89,10 +89,10 @@
   "inserted": "Kartlegging lagt til: {{count}} punkter",
   "updated": "Kartlegging oppdatert: {{count}} punkter",
   "mapHelp": {
-    "grid": "Dra de oransje hjørnene for å forme området. Dra eller klikk en liten prikk for å legge til et hjørne, høyreklikk et hjørne for å fjerne det.",
+    "grid": "Dra hjørnene for å forme området. Dra eller klikk en liten prikk for å legge til et hjørne, høyreklikk et hjørne for å fjerne det.",
     "corridor": "Dra punktene for å følge korridoren. Dra eller klikk en liten prikk for å legge til et punkt, høyreklikk et punkt for å fjerne det.",
-    "structure": "Dra firkanten til strukturens midte og den blå prikken til kanten. Ringene flyr rundt den i avstanden du satte.",
-    "gridAreas": "Dra de oransje hjørnene for å forme området, de røde for å forme en flysperresone. Dra eller klikk en liten prikk for å legge til et hjørne, høyreklikk et hjørne for å fjerne det."
+    "structure": "Dra midten til strukturens senter og punktet ved siden av til kanten. Ringene flyr rundt den i avstanden du satte.",
+    "gridAreas": "Dra hjørnene for å forme området eller en flysperresone. Dra eller klikk en liten prikk for å legge til et hjørne, høyreklikk et hjørne for å fjerne det."
   },
   "map": {
     "vertex": "Dra for å flytte, høyreklikk for å fjerne",

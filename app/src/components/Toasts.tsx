@@ -51,7 +51,9 @@ export function Toasts() {
     const next = atBottom && r && cards.length ? liftAbove(cards, r.left, r.right, r.height, window.innerHeight - logH - 12) : 0;
     if (next !== rise) setRise(next);
   });
-  const lift = atBottom ? { bottom: logH + 12 + rise } : undefined;
+  // Setup's 3D drone has what is missing before it can fly on its last line.
+  const onSetup = useApp((x) => x.view === "setup") && !POPOUT && pos.startsWith("bottom");
+  const lift = atBottom ? { bottom: logH + 12 + rise } : onSetup ? { bottom: "calc(var(--status-h) + 56px)" } : undefined;
   const rightDrawer = useApp((x) => (x.drawer ? (x.settings.drawerWidth ?? 340) : 0));
   const leftDrawer = useApp((x) => (x.appDrawer ? (x.settings.appDrawerWidth ?? 340) : 0));
   const side = pos.endsWith("left") ? { left: 64 + leftDrawer } : pos.endsWith("right") ? { right: `calc(var(--rail-w) + ${rightDrawer + 12}px)` } : undefined;

@@ -89,10 +89,10 @@
   "inserted": "Vermessung hinzugefügt: {{count}} Elemente",
   "updated": "Vermessung aktualisiert: {{count}} Elemente",
   "mapHelp": {
-    "grid": "Ziehe die orangefarbenen Ecken, um den Bereich zu formen. Ziehe einen kleinen Punkt oder klicke darauf, um eine Ecke hinzuzufügen; Rechtsklick auf eine Ecke entfernt sie.",
+    "grid": "Ziehe die Ecken, um das Gebiet zu formen. Ziehe einen kleinen Punkt oder klicke darauf, um eine Ecke hinzuzufügen; Rechtsklick auf eine Ecke entfernt sie.",
     "corridor": "Ziehe die Punkte, um dem Korridor zu folgen. Ziehe einen kleinen Punkt oder klicke darauf, um einen Punkt hinzuzufügen; Rechtsklick auf einen Punkt entfernt ihn.",
-    "structure": "Ziehe das Quadrat in die Mitte des Bauwerks und den blauen Punkt an seinen Rand. Die Ringe fliegen im eingestellten Abstand darum herum.",
-    "gridAreas": "Ziehen Sie die orangen Ecken, um das Gebiet zu formen, und die roten, um eine Flugverbotszone zu formen. Ziehen oder klicken Sie auf einen kleinen Punkt, um eine Ecke hinzuzufügen, Rechtsklick auf eine Ecke entfernt sie."
+    "structure": "Ziehe das Quadrat in die Mitte des Bauwerks und den Punkt daneben an seinen Rand. Die Ringe fliegen im eingestellten Abstand darum herum.",
+    "gridAreas": "Ziehe die Ecken, um das Gebiet oder eine Flugverbotszone zu formen. Ziehe einen kleinen Punkt oder klicke darauf, um eine Ecke hinzuzufügen; Rechtsklick auf eine Ecke entfernt sie."
   },
   "map": {
     "vertex": "Ziehen zum Verschieben, Rechtsklick zum Entfernen",

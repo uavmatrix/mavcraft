@@ -89,10 +89,10 @@
   "inserted": "Đã thêm khảo sát: {{count}} mục",
   "updated": "Đã cập nhật khảo sát: {{count}} mục",
   "mapHelp": {
-    "grid": "Kéo các góc màu cam để định hình khu vực. Kéo hoặc nhấp vào chấm nhỏ để thêm góc, nhấp chuột phải vào góc để xóa.",
+    "grid": "Kéo các góc để định hình khu vực. Kéo hoặc nhấp vào chấm nhỏ để thêm góc, nhấp chuột phải vào góc để xóa.",
     "corridor": "Kéo các điểm để bám theo hành lang. Kéo hoặc nhấp vào chấm nhỏ để thêm điểm, nhấp chuột phải vào điểm để xóa.",
-    "structure": "Kéo hình vuông tới tâm công trình và chấm xanh tới mép của nó. Các vòng bay quanh với khoảng cách bạn đặt.",
-    "gridAreas": "Kéo các góc màu cam để định hình khu vực, các góc màu đỏ để định hình vùng cấm bay. Kéo hoặc nhấp vào chấm nhỏ để thêm góc, nhấp chuột phải vào góc để xóa."
+    "structure": "Kéo phần giữa tới tâm công trình và điểm bên cạnh tới mép của nó. Các vòng bay quanh với khoảng cách bạn đặt.",
+    "gridAreas": "Kéo các góc để định hình khu vực hoặc vùng cấm bay. Kéo hoặc nhấp vào chấm nhỏ để thêm góc, nhấp chuột phải vào góc để xóa."
   },
   "map": {
     "vertex": "Kéo để di chuyển, nhấp chuột phải để xóa",

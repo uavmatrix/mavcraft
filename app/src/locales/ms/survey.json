@@ -89,10 +89,10 @@
   "inserted": "Tinjauan ditambah: {{count}} item",
   "updated": "Tinjauan dikemas kini: {{count}} item",
   "mapHelp": {
-    "grid": "Seret bucu oren untuk membentuk kawasan. Seret atau klik titik kecil untuk menambah bucu, klik kanan bucu untuk membuangnya.",
+    "grid": "Seret bucu untuk membentuk kawasan. Seret atau klik titik kecil untuk menambah bucu, klik kanan bucu untuk membuangnya.",
     "corridor": "Seret titik untuk mengikut koridor. Seret atau klik titik kecil untuk menambah titik, klik kanan titik untuk membuangnya.",
-    "structure": "Seret segi empat ke tengah struktur dan titik biru ke tepinya. Gelang terbang di sekelilingnya pada jarak yang anda tetapkan.",
-    "gridAreas": "Seret bucu oren untuk membentuk kawasan, bucu merah untuk membentuk zon larangan terbang. Seret atau klik titik kecil untuk menambah bucu, klik kanan bucu untuk membuangnya."
+    "structure": "Seret bahagian tengah ke pusat struktur dan titik di sebelahnya ke tepinya. Gelang terbang di sekelilingnya pada jarak yang anda tetapkan.",
+    "gridAreas": "Seret bucu untuk membentuk kawasan atau zon larangan terbang. Seret atau klik titik kecil untuk menambah bucu, klik kanan bucu untuk membuangnya."
   },
   "map": {
     "vertex": "Seret untuk alih, klik kanan untuk buang",

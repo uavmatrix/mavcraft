@@ -89,10 +89,10 @@
   "inserted": "Survey toegevoegd: {{count}} items",
   "updated": "Survey bijgewerkt: {{count}} items",
   "mapHelp": {
-    "grid": "Sleep de oranje hoeken om het gebied te vormen. Sleep of klik op een klein stipje om een hoek toe te voegen; klik met de rechtermuisknop op een hoek om die te verwijderen.",
+    "grid": "Sleep de hoeken om het gebied te vormen. Sleep of klik op een klein stipje om een hoek toe te voegen; klik met de rechtermuisknop op een hoek om die te verwijderen.",
     "corridor": "Sleep de punten om het corridor te volgen. Sleep of klik op een klein stipje om een punt toe te voegen; klik met de rechtermuisknop op een punt om het te verwijderen.",
-    "structure": "Sleep het vierkant naar het midden van de structuur en de blauwe stip naar de rand. De ringen vliegen op de ingestelde afstand eromheen.",
-    "gridAreas": "Sleep de oranje hoeken om het gebied te vormen, de rode om een no-fly zone te vormen. Sleep of klik op een klein puntje om een hoek toe te voegen, klik met de rechtermuisknop op een hoek om hem te verwijderen."
+    "structure": "Sleep het vierkant naar het midden van de structuur en het punt ernaast naar de rand. De ringen vliegen op de ingestelde afstand eromheen.",
+    "gridAreas": "Sleep de hoeken om het gebied of een no-fly zone te vormen. Sleep of klik op een klein stipje om een hoek toe te voegen; klik met de rechtermuisknop op een hoek om die te verwijderen."
   },
   "map": {
     "vertex": "Slepen om te verplaatsen, rechtermuisknop om te verwijderen",

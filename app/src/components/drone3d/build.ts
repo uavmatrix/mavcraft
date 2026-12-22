@@ -54,12 +54,15 @@ export function build(m: DroneModel, accent: string): Built {
 
   /** The part that is being built: everything added until it changes belongs to it. */
   let part: PartTag | null = null;
+  /** The motor being built, by its test number. */
+  let test: number | null = null;
   const add = (g: T.BufferGeometry, mt: T.Material, x = 0, y = 0, z = 0, to: T.Object3D = group) => {
     own.push(g);
     const o = new T.Mesh(g, mt);
     o.position.set(x, y, z);
     o.castShadow = o.receiveShadow = true;
     if (part) o.userData.part = part;
+    if (test !== null) o.userData.test = test;
     to.add(o);
     return o;
   };
@@ -227,6 +230,7 @@ export function build(m: DroneModel, accent: string): Built {
       box(0.09, 0.02, 0.022, 0.008, paint, 0, 0.012, -0.128);
       part = "motors";
       m.rotors.forEach((ro, i) => {
+        test = ro.test;
         const [x, z] = [ro.x * reach, ro.z * reach];
         if (!ro.below) {
           rod(v(ro.x * 0.07, 0.004, ro.z * 0.07), v(x, 0.002, z), 0.0135, carbon);
@@ -238,6 +242,7 @@ export function build(m: DroneModel, accent: string): Built {
         propeller(x, y, z, r, 0.7 + i, { rotor: ro });
         hubs.push({ rotor: ro, at: v(x, y + 0.02, z), r });
       });
+      test = null;
       part = null;
       for (const x of [-0.1, 0.1]) {
         cyl(0.006, 0.006, 0.3, carbon, x * 1.5, -0.2, 0, "z");
@@ -277,6 +282,7 @@ export function build(m: DroneModel, accent: string): Built {
         const booms = new Map<number, { min: number; max: number }>();
         const far = Math.max(...m.rotors.map((r) => Math.abs(r.z)), 0.5);
         m.rotors.forEach((ro, i) => {
+          test = ro.test;
           const side = Math.abs(ro.x) < 0.15 ? 0 : Math.sign(ro.x);
           const x = side * (Math.abs(ro.x) > 0.95 && m.rotors.length > 4 ? 0.62 : 0.44);
           const z = (ro.z / far) * 0.44;
@@ -287,6 +293,7 @@ export function build(m: DroneModel, accent: string): Built {
           const b = booms.get(x) ?? { min: z, max: z };
           booms.set(x, { min: Math.min(b.min, z), max: Math.max(b.max, z) });
         });
+        test = null;
         for (const x of [-0.44, 0.44]) if (!booms.has(x)) booms.set(x, { min: -0.1, max: 0.4 });
         for (const [x, b] of booms) {
           if (x === 0) continue;

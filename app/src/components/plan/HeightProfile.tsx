@@ -13,7 +13,7 @@ import { heightChart, ticksFor, type Chart, type Mark } from "../../lib/heightCh
 import { usesAlt } from "../../lib/mission";
 import { raiseRow, useProfileCursor, useProfilePrefs, type Profile, type ProfileFrame } from "../../lib/terrainProfile";
 import { fmtNum, fromDisplay, toDisplay, unitOf, useUnits } from "../../lib/units";
-import { actionGroups } from "../../lib/heightActions";
+import { actionGroups, tellingGroups } from "../../lib/heightActions";
 import type { MissionItem } from "../../lib/core";
 import { commandDef } from "../../lib/missionCommands";
 import { ActionIcon, rowValue } from "./actionIcon";
@@ -65,8 +65,8 @@ export function HeightProfile({ onSelect, onOpen, lead, empty }: { onSelect: (se
   // The buttons of what the drone does get a strip of their own, so they never cover a point.
   const lane = useMemo(() => (profile && size.h > 130 && actionGroups(items, profile.vertices.map((v) => ({ seq: v.seq, x: 0 })), 0).length ? 24 : 0), [profile, items, size.h]);
   const chart = useMemo(
-    () => (profile ? heightChart(profile, { ...size, pad: PAD, frame, minClearance, tops, markW: 22, lane, range: moving?.range }) : null),
-    [profile, size, frame, minClearance, tops, lane, moving],
+    () => (profile ? heightChart(profile, { ...size, pad: PAD, frame, minClearance, tops, markW: items.length > 1000 ? 34 : items.length > 100 ? 27 : 22, lane, range: moving?.range }) : null),
+    [profile, size, frame, minClearance, tops, lane, moving, items.length],
   );
   const blocks = useMemo(() => deliveryBlocks(items), [items]);
   const holds = useMemo(() => new Set(found?.vertices.filter((v) => v.holds).map((v) => v.seq)), [found]);
@@ -347,7 +347,7 @@ const Points = memo(function Points({ chart, items, selected, movable, act }: { 
               <circle r={r + 3} fill="none" stroke="var(--fg)" strokeWidth={1.5} className="opacity-0 group-focus-visible:opacity-80" />
               <circle r={r} fill={l.fill} stroke="var(--route)" strokeWidth={2.4} />
               {!isSel && <path d={wpArrow(wpKind(items[m.seq]?.command, false), r)} fill="var(--route)" />}
-              <text y={0.5} textAnchor="middle" dominantBaseline="central" fontFamily="Inter, sans-serif" fontWeight={700} fontSize={m.seq > 99 ? 8.5 : isSel ? 12.5 : 10.5} fill={l.text}>
+              <text y={0.5} textAnchor="middle" dominantBaseline="central" fontFamily="Inter, sans-serif" fontWeight={700} fontSize={m.seq > 999 ? 7.2 : m.seq > 99 ? 8.5 : isSel ? 12.5 : 10.5} fill={l.text}>
                 {m.seq}
               </text>
             </>
@@ -370,8 +370,10 @@ const Points = memo(function Points({ chart, items, selected, movable, act }: { 
 const Actions = memo(function Actions({ chart, items, w, selected, onOpen }: { chart: NonNullable<ReturnType<typeof heightChart>>; items: MissionItem[]; w: number; selected: number | null; onOpen: (seq: number) => void }) {
   const { t } = useTranslation();
   const firmware = useApp((s) => s.t?.firmware);
-  const groups = useMemo(() => actionGroups(items, chart.marks, w - PAD.r), [items, chart, w]);
-  return groups.map((g) => {
+  const groups = useMemo(() => tellingGroups(items, actionGroups(items, chart.marks, w - PAD.r)), [items, chart, w]);
+  const open = useMemo(() => (selected === null ? null : (actionGroups(items, chart.marks, w - PAD.r).find((g) => g.rows.includes(selected)) ?? null)), [items, chart, w, selected]);
+  // The one that is open always stands there.
+  return (open && !groups.some((g) => g.rows[0] === open.rows[0]) ? [...groups.filter((g) => Math.abs(g.x - open.x) >= 44), open] : groups).map((g) => {
     const on = selected !== null && g.rows.includes(selected);
     const row = on ? selected : g.rows[0];
     const it = items[row];

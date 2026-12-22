@@ -10,6 +10,7 @@ import { MetaParam, usePx4MetaLoaded } from "../views/setup/px4/MetaParam";
 import { AcflyFailsafe } from "../views/setup/acfly/AcflyPages";
 import { docFor, loadArduPilotDocs, useParamDocs, valueList } from "../lib/paramDocs";
 import { actionOptions } from "../lib/failsafeActions";
+import { failsafeChoices } from "../lib/failsafeWords";
 import { isolate } from "../lib/bidi";
 
 export function FailsafeSettings() {
@@ -36,8 +37,8 @@ export function FailsafeSettings() {
   return fw === "px4" ? <Px4Failsafe /> : <ApFailsafe />;
 }
 
-/** ArduPilot's failsafe action pickers, with the choices this vehicle's own documentation lists. */
-export function useApActions() {
+/** ArduPilot's failsafe action pickers, with the choices this vehicle's own documentation lists. `words`: named by what the drone will do. */
+export function useApActions(words = false) {
   const { t } = useTranslation();
   const fw = useApp((s) => s.t?.firmware);
   const params = useApp((s) => s.params);
@@ -47,6 +48,7 @@ export function useApActions() {
   useEffect(() => {
     if (sysid) void loadArduPilotDocs(`${sysid}:ardupilot`);
   }, [sysid]);
+  const inWords = (name: string, o: { v: number; label: string }[]) => (words ? failsafeChoices(cls, name, o, paramValue(params, name, fw), (w) => t(`failsafeTable.do.${w}`)) : o);
   const copter = (key: string, values: number[]) => values.map((v) => ({ v, label: t(`${key}.${v}`) }));
   const opts = {
     BATT_FS_LOW_ACT: actionOptions(docs, cls, "BATT_FS_LOW_ACT", copter("failsafe.battAction", [0, 1, 2, 3, 4, 5])),
@@ -64,13 +66,13 @@ export function useApActions() {
   };
   // A plain function, not a component: a component made here would remount every render.
   const action = (name: keyof typeof opts, label: string, seg?: boolean) => {
-    const o = opts[name];
-    if (!o) return <ParamNumber name={name} label={label} step={1} />;
-    return seg ? <ParamSeg name={name} label={label} options={o} /> : <ParamSelect name={name} label={label} options={o} />;
+    const o = opts[name] ?? (words ? inWords(name, []) : null);
+    if (!o?.length) return <ParamNumber name={name} label={label} step={1} />;
+    return seg ? <ParamSeg name={name} label={label} options={o} /> : <ParamSelect name={name} label={label} options={opts[name] ? inWords(name, o) : o} />;
   };
   // Plane's and Rover's own failsafe parameters: choices only from this vehicle's docs (a number until they load).
   const own = (name: string, label: string, help?: string) => {
-    const o = valueList(docFor(docs, name));
+    const o = inWords(name, valueList(docFor(docs, name)));
     return o.length ? <ParamSelect name={name} label={label} options={o} /> : <ParamNumber name={name} label={label} help={help} step={1} />;
   };
   const ownAct = (name: string) => {

@@ -75,7 +75,17 @@ export function landingLayer(map: L.Map): () => void {
     const g = landingGeometry(p);
     const b = L.latLngBounds([ll(p.land), ll(g.exit), ll(g.loiter)]).pad(0.15);
     b.extend(L.latLng(g.loiter.lat, g.loiter.lon).toBounds(2.4 * p.radius));
-    if (!map.getBounds().contains(b)) map.fitBounds(b, { paddingTopLeft: [40, 40], paddingBottomRight: [340, 40], maxZoom: 17 });
+    if (map.getBounds().contains(b)) return;
+    // Put down with a click: that place stays under the mouse, and the map only steps back.
+    if (map.getBounds().contains(ll(p.land))) {
+      const at = map.latLngToContainerPoint(ll(p.land));
+      const size = map.getSize();
+      const [nw, se] = [map.latLngToContainerPoint(b.getNorthWest()), map.latLngToContainerPoint(b.getSouthEast())];
+      const k = Math.max((at.x - nw.x) / Math.max(60, at.x - 100), (se.x - at.x) / Math.max(60, size.x - at.x - 340), (at.y - nw.y) / Math.max(60, at.y - 60), (se.y - at.y) / Math.max(60, size.y - at.y - 20));
+      if (k > 1) map.setZoomAround(ll(p.land), Math.max(map.getMinZoom(), map.getZoom() - Math.min(4, Math.ceil(Math.log2(k)))));
+      return;
+    }
+    map.fitBounds(b, { paddingTopLeft: [40, 40], paddingBottomRight: [340, 40], maxZoom: 17 });
   };
 
   const sync = () => {

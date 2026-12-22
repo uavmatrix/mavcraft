@@ -27,12 +27,25 @@ describe("droneModel", () => {
     const p = droneModel({ firmware: "px4", class: "copter", mav_type: 2 }, P({ CA_ROTOR_COUNT: 4, ...Object.fromEntries([[1, 1], [-1, -1], [1, -1], [-1, 1]].flatMap(([x, y], i) => [[`CA_ROTOR${i}_PX`, x], [`CA_ROTOR${i}_PY`, y], [`CA_ROTOR${i}_KM`, i < 2 ? 0.05 : -0.05]])) }))!;
     expect(p.rotors.map((r) => r.cw)).toEqual([false, false, true, true]);
   });
+  it("goes by the frame set on the vehicle, not by the type it reports", () => {
+    const n = (FRAME_CLASS: number) => droneModel({ firmware: "ardupilot", class: "copter", mav_type: 2 }, P({ FRAME_CLASS, FRAME_TYPE: 1 }))?.rotors;
+    expect([1, 2, 3, 4, 5, 7, 12, 14].map((c) => n(c)?.length)).toEqual([4, 6, 8, 8, 6, 3, 12, 10]);
+    // Two on each arm: half of them hang under the arm.
+    expect([4, 5, 12].map((c) => n(c)!.filter((r) => r.below).length)).toEqual([4, 3, 6]);
+    // A frame there is no layout for gets no picture instead of a wrong one.
+    expect(n(8)).toBeUndefined();
+  });
   it("has no picture for a balloon", () => {
     expect(droneModel({ class: "other", mav_type: 8 })).toBeNull();
   });
 });
 
 describe("motorChannels", () => {
+  it("finds PX4 motors on the AUX outputs", () => {
+    const rotors = [{ test: 1, out: 1 }, { test: 2, out: 2 }];
+    const ch = motorChannels(rotors, P({ PWM_MAIN_FUNC1: 201, PWM_AUX_FUNC1: 101, PWM_AUX_FUNC2: 102 }), "px4");
+    expect([...ch]).toEqual([[1, 9], [2, 10]]);
+  });
   it("finds a QuadPlane's lift motors on the outputs they are on", () => {
     const m = droneModel({ firmware: "ardupilot", class: "plane", vtol: "yes" }, P({ Q_FRAME_CLASS: 1, Q_FRAME_TYPE: 1 }))!;
     const ch = motorChannels(m.rotors, P({ SERVO5_FUNCTION: 33, SERVO6_FUNCTION: 34, SERVO7_FUNCTION: 35, SERVO8_FUNCTION: 36 }), "ardupilot");

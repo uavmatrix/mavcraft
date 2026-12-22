@@ -21,11 +21,9 @@ import { live, useApp, type VehicleIconStyle } from "../lib/store";
 import { lowSamples, obstacles, useLowLegs } from "../lib/clearance";
 import { isUnder } from "../lib/routePieces";
 import { insertOnLeg } from "../lib/missionEdit";
-import { routeParts, wpState, type WpState } from "../lib/missionProgress";
-import { refreshMissionProgress, useMissionProgress } from "../lib/missionProgressLive";
 import { routeVertices, useProfilePrefs } from "../lib/terrainProfile";
 import { withRoom } from "../lib/withRoom";
-import { FLOWN_COLOR, ROUTE_COLOR, WP_BOX, wpKind, wpSvg, type WpKind } from "../lib/wpLook";
+import { ROUTE_COLOR, WP_BOX, wpKind, wpSvg, type WpKind } from "../lib/wpLook";
 import { addTrafficLayer } from "./trafficLayer";
 import { NET_PROVIDERS, activeNetProvider } from "../lib/traffic";
 import { OfflineAreaPanel } from "./OfflineArea";
@@ -100,8 +98,22 @@ function activeIcon(frame: FrameIcon, style: VehicleIconStyle, color = ACTIVE_CO
 /** Where the Plan map marks the route too low or inside the ground. */
 const LOW_PANE = "mvx-low";
 
-function wpIcon(label: string, state: WpState, selected: boolean, kind: WpKind) {
-  return L.divIcon({ className: "mvx-wp", html: wpSvg(label, state, selected, kind), iconSize: [WP_BOX, WP_BOX], iconAnchor: [WP_BOX / 2, WP_BOX / 2] });
+function planWpIcon(label: string, selected: boolean, kind: WpKind) {
+  return L.divIcon({ className: "mvx-wp", html: wpSvg(label, "ahead", selected, kind), iconSize: [WP_BOX, WP_BOX], iconAnchor: [WP_BOX / 2, WP_BOX / 2] });
+}
+
+/** A waypoint on the Fly map: a solid dot, small beside the drone. */
+function flyWpIcon(label: string, selected: boolean, kind: WpKind) {
+  const bg = kind === "takeoff" ? "#16a34a" : kind === "land" ? "#f97316" : kind === "look" ? "#52525b" : ROUTE_COLOR;
+  const ring = selected ? "box-shadow:0 0 0 3px #fff;" : "box-shadow:0 0 0 2px rgba(0,0,0,.6);";
+  // Three and four digits stay inside it.
+  const font = label.length > 3 ? 7.5 : label.length > 2 ? 9 : 10;
+  return L.divIcon({
+    className: "",
+    html: `<div style="width:20px;height:20px;border-radius:50%;background:${bg};color:#fff;font:700 ${font}px Inter,sans-serif;display:grid;place-items:center;${ring}">${label}</div>`,
+    iconSize: [20, 20],
+    iconAnchor: [10, 10],
+  });
 }
 
 /** Up to this many pins are all shown, however close. */
@@ -155,7 +167,14 @@ const legDot = L.divIcon({
 /** Longer plans (surveys) would drown in dots. */
 const MAX_LEG_DOTS = 40;
 
-const homeIcon = L.divIcon({
+const flyHomeIcon = L.divIcon({
+  className: "",
+  html: `<div style="width:22px;height:22px;border-radius:5px;background:#0a0a0a;border:2px solid #f97316;color:#f97316;font:800 11px Inter,sans-serif;display:grid;place-items:center">H</div>`,
+  iconSize: [22, 22],
+  iconAnchor: [11, 11],
+});
+
+const planHomeIcon = L.divIcon({
   className: "",
   html: `<div style="width:24px;height:24px;border-radius:50%;background:#fff;color:#111214;font:800 13px Inter,sans-serif;display:grid;place-items:center;box-shadow:0 1px 5px rgba(0,0,0,.6)">H</div>`,
   iconSize: [24, 24],
@@ -314,7 +333,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     const delivery = editable ? deliveryLayer(map) : null;
     const preview = previewLayer(map);
     const fleetMission = editable ? fleetMissionLayer(map) : null;
-    const home = L.marker(start, { icon: homeIcon, interactive: false });
+    const home = L.marker(start, { icon: editable ? planHomeIcon : flyHomeIcon, interactive: false });
     const origin = L.marker(start, { icon: originIcon, interactive: true, keyboard: false });
     let originAlt = NaN;
     let shown = false;
@@ -502,7 +521,6 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     const frame = () => {
       raf = requestAnimationFrame(frame);
       step();
-      if (!editable) refreshMissionProgress(performance.now());
       // After the marker moved, so the active vehicle's label moves with it.
       labels?.frame();
       wind?.frame();
@@ -891,9 +909,6 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
   }, [editable, lowLegs, checked, mission]);
 
   // Mission overlay
-  const progress = useMissionProgress((s) => (editable ? null : s.p));
-  const route = useMissionProgress((s) => s.route);
-  const progressKey = progress ? `${progress.next}|${[...progress.flown].join()}` : "";
   useEffect(() => {
     const layer = missionLayer.current!;
     layer.clearLayers();
@@ -909,7 +924,6 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     const editing = editable ? editedBlockStart(mission) : null;
     // A long plan (a survey) has more points than the map has room for: those with room are shown, more as one zooms in.
     const pins: { seq: number; ll: [number, number]; make: () => L.Marker }[] = [];
-    const corners = new Map(progress ? route.map((v) => [v.seq, v]) : []);
     blocks.forEach((b) => {
       if (b.start === editing) return;
       const ll: [number, number] = [b.delivery.at.lat, b.delivery.at.lon];
@@ -960,10 +974,8 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       }
       // A delivery's rows are drawn by its package marker (or by the card's, while it is open).
       if (inBlock) return;
-      const corner = corners.get(i);
-      const state = corner && progress ? wpState(corner, progress) : "ahead";
       const make = () => {
-        const m = L.marker(ll, { icon: wpIcon(String(i), state, selected === i, wpKind(it.command, !onRoute)), draggable: editable, zIndexOffset: 500 });
+        const m = L.marker(ll, { icon: (editable ? planWpIcon : flyWpIcon)(String(i), selected === i, wpKind(it.command, !onRoute)), draggable: editable, zIndexOffset: 500 });
         m.on("click", (e) => {
           L.DomEvent.stopPropagation(e);
           if (editable) openPoint(i);
@@ -987,16 +999,20 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       pins.push({ seq: i, ll, make });
     });
     const offPins = showPins(mapRef.current!, layer, pins, selected);
+    if (!editable) {
+      for (const seg of segs) if (seg.length > 1) layer.addLayer(L.polyline(seg, { color: ROUTE_COLOR, weight: 2.5, dashArray: "6 4", interactive: false }));
+      return offPins;
+    }
     // A dark edge under the route keeps it readable over any map.
     for (const seg of segs) if (seg.length > 1) layer.addLayer(L.polyline(seg, { color: "#0a0a0a", weight: 6, opacity: 0.45, interactive: false }));
     for (const seg of segs) if (seg.length > 1) layer.addLayer(L.polyline(seg, { color: ROUTE_COLOR, weight: 3.5, interactive: false }));
-    if (!editable) return offPins;
     // Dots halfway along each leg: drag one to put a waypoint there.
     const legs = routeVertices(mission);
     if (legs.length - 1 > MAX_LEG_DOTS) return offPins;
     for (let k = 1; k < legs.length; k++) {
       const [a, b] = [legs[k - 1], legs[k]];
-      if (b.d - a.d < 1 || blockAt(blocks, b.seq)) continue;
+      // (A leg out of a loiter to a height leaves its circle on the side, not in the middle.)
+      if (b.d - a.d < 1 || blockAt(blocks, b.seq) || mission[a.seq]?.command === LOITER_TO_ALT) continue;
       const dot = L.marker([(a.lat + b.lat) / 2, (a.lon + b.lon) / 2], { icon: legDot, draggable: true, zIndexOffset: 300, keyboard: false, title: i18n.t("planList.legDot") });
       const line = L.polyline([], { color: ROUTE_COLOR, weight: 2.5, dashArray: "5 5", interactive: false });
       dot.on("click", (e) => L.DomEvent.stopPropagation(e));
@@ -1005,30 +1021,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       layer.addLayer(dot);
     }
     return offPins;
-    // Drawn again when a leg or waypoint turns from ahead to flown, not for every metre.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mission, selected, editable, editingDelivery, progressKey]);
-
-  // What has been flown of it, over the route (as on the 3D map).
-  useEffect(() => {
-    if (editable || !progress) return;
-    const g = L.layerGroup().addTo(mapRef.current!);
-    for (const part of routeParts(route, progress)) {
-      if (part.state !== "flown") continue;
-      const pts: [number, number][] = [];
-      for (let k = 1; k < route.length; k++) {
-        const [a, b] = [route[k - 1], route[k]];
-        if (b.d <= part.from || a.d >= part.to || b.d === a.d) continue;
-        const spot = (d: number): [number, number] => [a.lat + ((b.lat - a.lat) * (d - a.d)) / (b.d - a.d), a.lon + ((b.lon - a.lon) * (d - a.d)) / (b.d - a.d)];
-        if (!pts.length) pts.push(spot(Math.max(a.d, part.from)));
-        pts.push(spot(Math.min(b.d, part.to)));
-      }
-      g.addLayer(L.polyline(pts, { color: FLOWN_COLOR, weight: 4, interactive: false }));
-    }
-    return () => void g.remove();
-    // Drawn after the route above, so it lies over it: the same changes redraw it.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editable, progress, route, mission, selected]);
+  }, [mission, selected, editable, editingDelivery]);
 
   // A phone shows the 2D map only: 3D needs the camera bar, Layers and tilt controls the small screen has no room for.
   const in3d = useMap3d((p) => (editable ? p.plan : p.fly)) && !isPhone;
@@ -1056,12 +1049,12 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       {windowed && !isPhone && <View3DBar windowed />}
       {editable && <CursorInfo mapRef={mapRef} />}
       {problem && (
-        <button className="btn absolute left-1/2 -translate-x-1/2 top-3 z-500 shadow-lg" onClick={() => useApp.getState().set({ drawer: "map" })}>
+        <button className={`btn absolute left-1/2 -translate-x-1/2 top-3 z-500 shadow-lg ${editable ? "mt-24" : ""}`} onClick={() => useApp.getState().set({ drawer: "map" })}>
           <KeyRound size={13} className="text-warn" />
           {t(problem)}
         </button>
       )}
-      {!problem && tilesFailing && !in3d && <TilesFailing className="top-3 z-500" />}
+      {!problem && tilesFailing && !in3d && <TilesFailing className={`top-3 z-500 ${editable ? "mt-24" : ""}`} />}
       {draft && <OfflineAreaPanel zoom={zoom} viewBounds={() => mapRef.current?.getBounds() ?? null} />}
       <div ref={readout} style={{ display: "none" }} className="absolute end-[46px] bottom-[28px] z-500 h-[30px] px-2 rounded-md bg-panel/90 border border-line flex items-center gap-2 text-[11px] num pointer-events-none">
         <span className="text-muted" />

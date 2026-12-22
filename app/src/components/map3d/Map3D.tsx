@@ -32,6 +32,7 @@ import { useVehicleHomeKey } from "../../lib/homeItem";
 import { computeProfile, looksProfile, useProfilePrefs, type Profile } from "../../lib/terrainProfile";
 import { insertOnLeg } from "../../lib/missionEdit";
 import { refreshMissionProgress, useMissionProgress } from "../../lib/missionProgressLive";
+import { usePlanRoomy } from "../../lib/planDock";
 import { legClearance, samplesKey, useBuildingTops, type LegClearance } from "../../lib/clearance";
 import { activeVehicleColor, fleetLive, makeActive, select, useFleet, vehicleColor, vehicleIconSize, vehicleLabelsShown, vehicleName } from "../../lib/fleet";
 import { frameIcon, vehicleIconSvg } from "../vehicleIcon";
@@ -113,6 +114,8 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
   const editingDelivery = useDelivery((s) => (s.delivery ? s.block : null));
   const provider = useApp((s) => s.settings.elevationProvider);
   const minClearance = useProfilePrefs((p) => p.minClearance);
+  const roomy = usePlanRoomy();
+  const profileOpen = useApp((st) => st.settings.planMode !== "table");
   const adsbShow = useApp((s) => s.settings.adsbShow);
   const usage = currentUsage(useUsage());
 
@@ -523,23 +526,26 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
 
   const worst = legs.length ? legs.reduce((a, b) => (b.clearance < a.clearance ? b : a)) : null;
   const openDrawer = () => useApp.getState().set({ drawer: "map" });
+  const inProfile = roomy && profileOpen;
+  // Plan's hint and the "unsaved plan" card stand at the top of the map: these go under them.
+  const under = editable ? "mt-24" : "";
   return (
     <div className="absolute inset-0 z-[450]">
       {/* Like the 2D map, the scene runs on under the right-edge rail, so no strip is left uncovered. The controls stay clear of the rail. */}
       <div ref={el} className={`mvx-3d absolute start-0 top-0 bottom-0 bg-[#1c2420] ${windowed ? "end-0" : "-end-(--rail-w)"}`} />
       {problem && (
-        <button className="btn absolute left-1/2 -translate-x-1/2 top-2.5 z-10 shadow-lg text-xs" onClick={openDrawer}>
+        <button className={`btn absolute left-1/2 -translate-x-1/2 top-2.5 z-10 shadow-lg text-xs ${under}`} onClick={openDrawer}>
           <KeyRound size={13} className="text-warn" />
           {t(`map3d.problem.${problem.what}${problem.why === "key" ? "Key" : "Failed"}`)}
         </button>
       )}
       {googleNear && (
-        <button className={`btn absolute left-1/2 -translate-x-1/2 ${problem ? "top-11" : "top-2.5"} z-10 shadow-lg text-xs`} onClick={openDrawer}>
+        <button className={`btn absolute left-1/2 -translate-x-1/2 ${problem ? "top-11" : "top-2.5"} z-10 shadow-lg text-xs ${under}`} onClick={openDrawer}>
           <AlertTriangle size={13} className="text-warn" />
           {t("map3d.usageWarn", { used: usage.google, limit: prefs.googleMonthlyLimit })}
         </button>
       )}
-      {tilesFailing && <TilesFailing className={`z-10 ${problem && googleNear ? "top-[76px]" : problem || googleNear ? "top-11" : "top-2.5"}`} />}
+      {tilesFailing && <TilesFailing className={`z-10 ${under} ${problem && googleNear ? "top-[76px]" : problem || googleNear ? "top-11" : "top-2.5"}`} />}
       {/* Compass, zoom and tilt, right side under the top buttons (the 2D/3D chip folds into the top bar on Fly). */}
       <div ref={buttons} className={`absolute end-2.5 ${editable ? "top-[88px]" : "top-[46px]"} z-10 flex flex-col items-center gap-1.5`}>
         <button
@@ -565,9 +571,9 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
         </div>
         <span className="px-1.5 py-0.5 rounded bg-panel/85 border border-line text-[10.5px] num text-muted">{t("map3d.tilt", { v: tiltDeg(cam.pitch) })}</span>
       </div>
-      {/* Plan: the worst leg, with its fix. */}
-      {editable && worst && (
-        <div className="absolute start-2.5 bottom-[28px] z-10 max-w-[calc(100%-80px)] rounded-md bg-[#2a1210]/95 border border-bad/60 px-3 py-1.5 text-[12.5px] flex items-center gap-2 shadow-lg">
+      {/* Plan: the worst leg, with its fix. The height profile under the map says the same, with the same button. */}
+      {editable && worst && !inProfile && (
+        <div className="absolute start-[calc(var(--plan-tools-w,0px)+0.625rem)] bottom-[28px] z-10 max-w-[calc(100%-var(--plan-tools-w,0px)-80px)] rounded-md bg-[#2a1210]/95 border border-bad/60 px-3 py-1.5 text-[12.5px] flex items-center gap-2 shadow-lg">
           <AlertTriangle size={14} className="text-bad shrink-0" />
           <span>
             {t("map3d.leg", { from: worst.fromSeq, to: worst.seq, clear: alt(worst.clearance), what: t(`map3d.what.${worst.by}`), min: alt(minClearance) })}

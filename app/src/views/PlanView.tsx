@@ -720,11 +720,7 @@ export function PlanView() {
               <ChevronDown size={14} className="text-dim shrink-0" />
             </button>
             {layer !== "mission" ? (
-              <>
-                <UndoRedo />
-                <Sep />
-                <GeoToolbar layer={layer} />
-              </>
+              <GeoToolbar layer={layer} undo={<UndoRedo />} />
             ) : (
               <>
                 <PlanSyncChip />

@@ -89,10 +89,10 @@
   "inserted": "Felmérés hozzáadva: {{count}} elem",
   "updated": "Felmérés frissítve: {{count}} elem",
   "mapHelp": {
-    "grid": "Húzza a narancssárga sarkokat a terület alakításához. Húzással vagy kattintással adjon sarkot a kis pontokhoz, jobb kattintással törölje a sarkot.",
+    "grid": "Húzza a sarkokat a terület alakításához. Húzással vagy kattintással adjon sarkot a kis pontokhoz, jobb kattintással törölje a sarkot.",
     "corridor": "Húzza a pontokat a folyosó követéséhez. Húzással vagy kattintással adjon pontot a kis pontokhoz, jobb kattintással törölje a pontot.",
-    "structure": "Húzza a négyzetet az építmény közepére, a kék pontot a szélére. A gyűrűk a beállított távolságban repülnek körülötte.",
-    "gridAreas": "Húzza a narancssárga sarkokat a terület alakításához, a pirosakat a repülési tilalmi zóna alakításához. Húzással vagy kattintással adjon sarkot a kis pontokhoz, jobb kattintással törölje a sarkot."
+    "structure": "Húzza a középpontot az építmény közepére, a mellette lévő pontot a szélére. A gyűrűk a beállított távolságban repülnek körülötte.",
+    "gridAreas": "Húzza a sarkokat a terület vagy a repülési tilalmi zóna alakításához. Húzással vagy kattintással adjon sarkot a kis pontokhoz, jobb kattintással törölje a sarkot."
   },
   "map": {
     "vertex": "Húzással mozgatás, jobb kattintással törlés",

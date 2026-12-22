@@ -89,10 +89,10 @@
   "inserted": "Průzkum přidán: {{count}} položek",
   "updated": "Průzkum aktualizován: {{count}} položek",
   "mapHelp": {
-    "grid": "Přetáhněte oranžové rohy a tvarujte oblast. Přetažením nebo kliknutím na malou tečku přidáte roh, pravým klikem na roh ho odeberete.",
+    "grid": "Přetáhněte rohy a tvarujte oblast. Přetažením nebo kliknutím na malou tečku přidáte roh, pravým kliknutím na roh ho odeberete.",
     "corridor": "Přetáhněte body, aby sledovaly koridor. Přetažením nebo kliknutím na malou tečku přidáte bod, pravým klikem na bod ho odeberete.",
-    "structure": "Přetáhněte čtverec do středu struktury a modrou tečku na její okraj. Kruhy létají kolem ní ve vzdálenosti, kterou nastavíte.",
-    "gridAreas": "Přetažením oranžových rohů tvarujte oblast, červených tvarujte zónu zákazu letu. Přetažením nebo kliknutím na malou tečku přidáte roh, pravým tlačítkem roh odstraníte."
+    "structure": "Přetáhněte čtverec do středu stavby a tečku vedle něj na její okraj. Kruhy kolem ní létají ve vzdálenosti, kterou nastavíte.",
+    "gridAreas": "Přetažením rohů tvarujte oblast nebo zónu zákazu letu. Přetažením nebo kliknutím na malou tečku přidáte roh, pravým kliknutím na roh ho odeberete."
   },
   "map": {
     "vertex": "Přetažením přesunout, pravým klikem odebrat",

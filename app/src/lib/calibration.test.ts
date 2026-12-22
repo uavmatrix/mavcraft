@@ -11,6 +11,7 @@ import {
   maskBits,
   modeSlot,
   motorCount,
+  motorPair,
   motorLetter,
   poseMatches,
   poseRotate,
@@ -244,6 +245,32 @@ describe("frameLayout", () => {
       const cw = layout!.filter((m) => m.cw).length;
       expect(cw, `${cls}:${type} cw count`).toBe(n - cw);
     }
+  });
+});
+
+describe("stacked and odd frames", () => {
+  it("have every motor once, with as many as the frame class has", () => {
+    for (const cls of [1, 2, 3, 4, 5, 12, 14])
+      for (let type = 0; type < 20; type++) {
+        const l = frameLayout(cls, type);
+        if (!l) continue;
+        const all = Array.from({ length: motorCount(cls) }, (_, i) => i + 1);
+        expect(l.map((m) => m.out).sort((a, b) => a - b), `${cls}:${type}`).toEqual(all);
+        expect(l.map((m) => m.test).sort((a, b) => a - b), `${cls}:${type}`).toEqual(all);
+      }
+  });
+  it("tell the upper motor of a pair from the lower", () => {
+    for (const cls of [4, 5, 12]) {
+      const l = frameLayout(cls, 1)!;
+      const n = motorCount(cls) / 2;
+      expect(l.filter((m) => motorPair(l, m) === "upper")).toHaveLength(n);
+      expect(l.filter((m) => motorPair(l, m) === "lower")).toHaveLength(n);
+    }
+    const quad = frameLayout(1, 1)!;
+    expect(quad.map((m) => motorPair(quad, m))).toEqual([null, null, null, null]);
+  });
+  it("leave the tail servo out of a tricopter's motors, and its directions open", () => {
+    expect(frameLayout(7, 1)!.map((m) => [m.out, m.test, m.cw])).toEqual([[1, 1, null], [2, 4, null], [4, 2, null]]);
   });
 });
 

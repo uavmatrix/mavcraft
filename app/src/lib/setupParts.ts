@@ -34,9 +34,15 @@ export function setupParts(m: DroneModel, states: Record<SetupPage, PageState>, 
     ["parachute", "parachute"],
   ];
   const has = (a: Anchor) => (a === "servos" ? m.kind !== "copter" && m.kind !== "sub" : !EXTRAS.includes(a) || m[a as "gimbal"]);
+  // PX4 tests its control surfaces on its Actuators page.
+  const open = ([a, p]: [Anchor, SetupPage]): [Anchor, SetupPage] => {
+    const s = states[p];
+    return a === "servos" && s.kind === "unavailable" && s.goto === "motors" ? [a, "motors"] : [a, p];
+  };
   return pages
+    .map(open)
     .filter(([a, p]) => has(a) && pageUsable(states[p]))
-    .map(([anchor, page]) => ({ anchor, page, state: states[page].kind === "off" ? "off" : done[page] === true ? "done" : done[page] === false ? "todo" : "plain" }));
+    .map(([anchor, page]) => ({ anchor, page, state: anchor === "servos" && page === "motors" ? "plain" : states[page].kind === "off" ? "off" : done[page] === true ? "done" : done[page] === false ? "todo" : "plain" }));
 }
 
 /** The part a page is about, to point the camera at it. */

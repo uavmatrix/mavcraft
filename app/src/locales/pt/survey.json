@@ -89,10 +89,10 @@
   "inserted": "Levantamento adicionado: {{count}} itens",
   "updated": "Levantamento atualizado: {{count}} itens",
   "mapHelp": {
-    "grid": "Arraste os cantos laranja para moldar a área. Arraste ou clique em um pequeno ponto para adicionar um canto; clique com o botão direito em um canto para removê-lo.",
+    "grid": "Arraste os cantos para moldar a área. Arraste ou clique em um pequeno ponto para adicionar um canto; clique com o botão direito em um canto para removê-lo.",
     "corridor": "Arraste os pontos para seguir o corredor. Arraste ou clique em um pequeno ponto para adicionar um ponto; clique com o botão direito em um ponto para removê-lo.",
-    "structure": "Arraste o quadrado para o centro da estrutura e o ponto azul para a borda. Os anéis voam ao redor dela na distância definida.",
-    "gridAreas": "Arraste os cantos laranja para moldar a área e os vermelhos para moldar uma zona de voo proibido. Arraste ou clique num pequeno ponto para adicionar um canto; clique com o botão direito num canto para removê-lo."
+    "structure": "Arraste o quadrado para o centro da estrutura e o ponto ao lado para a borda. Os anéis voam ao redor dela na distância definida.",
+    "gridAreas": "Arraste os cantos para moldar a área ou uma zona de voo proibido. Arraste ou clique em um pequeno ponto para adicionar um canto; clique com o botão direito em um canto para removê-lo."
   },
   "map": {
     "vertex": "Arraste para mover, clique com o botão direito para remover",

@@ -89,10 +89,10 @@
   "inserted": "Rilievo aggiunto: {{count}} elementi",
   "updated": "Rilievo aggiornato: {{count}} elementi",
   "mapHelp": {
-    "grid": "Trascina gli angoli arancioni per modellare l'area. Trascina o clicca un piccolo punto per aggiungere un angolo; clic destro su un angolo per rimuoverlo.",
+    "grid": "Trascina gli angoli per modellare l'area. Trascina o clicca un piccolo punto per aggiungere un angolo; clic destro su un angolo per rimuoverlo.",
     "corridor": "Trascina i punti per seguire il corridoio. Trascina o clicca un piccolo punto per aggiungere un punto; clic destro su un punto per rimuoverlo.",
-    "structure": "Trascina il quadrato al centro della struttura e il punto blu al suo bordo. Gli anelli volano attorno alla struttura alla distanza impostata.",
-    "gridAreas": "Trascina gli angoli arancioni per modellare l'area, quelli rossi per modellare una zona di divieto di volo. Trascina o clicca un piccolo punto per aggiungere un angolo, clic destro su un angolo per rimuoverlo."
+    "structure": "Trascina il punto medio al centro della struttura e il punto accanto al suo bordo. Gli anelli volano attorno alla struttura alla distanza impostata.",
+    "gridAreas": "Trascina gli angoli per modellare l'area o una zona di divieto di volo. Trascina o clicca un piccolo punto per aggiungere un angolo, clic destro su un angolo per rimuoverlo."
   },
   "map": {
     "vertex": "Trascina per spostare, clic destro per rimuovere",

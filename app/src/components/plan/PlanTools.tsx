@@ -6,6 +6,7 @@ import { useLandingAction } from "../LandingPanel";
 import { cancelSurvey, useSurvey } from "../../lib/surveyState";
 import { cancelDraw, useDraw } from "../../lib/mapDraw";
 import { drawSurvey } from "../../lib/planDraw";
+import { cancelDelivery, useDelivery } from "../../lib/deliveryState";
 import { useGeo, type PlanLayer } from "../../lib/geofence";
 import type { SurveyKind } from "../../lib/survey";
 
@@ -23,6 +24,7 @@ export function PlanTools() {
   const kind = drawn === "grid" || drawn === "corridor" || drawn === "structure" ? drawn : shape;
   const { v, kinds } = useSurveyKinds();
   const landing = useLandingAction();
+  const delivering = useDelivery((d) => d.delivery !== null);
   const mission = layer === "mission";
   const to = (l: PlanLayer) => useGeo.getState().set({ layer: l, sel: null });
   /** Back to placing waypoints. */
@@ -31,6 +33,7 @@ export function PlanTools() {
     cancelDraw();
     if (kind) cancelSurvey();
     if (landing.open) landing.toggle();
+    if (delivering) cancelDelivery();
   };
   const survey = (k: SurveyKind) => {
     if (!mission || kind !== k) return drawSurvey(k);
@@ -48,7 +51,7 @@ export function PlanTools() {
       aria-orientation="vertical"
       data-testid="plan-palette"
     >
-      <Tool icon={MapPin} label={t("planList.tools.waypoint")} title={t("planList.tools.waypointHint")} on={mission && !kind && !landing.open && !drawn} onClick={waypoints} id="waypoint" />
+      <Tool icon={MapPin} label={t("planList.tools.waypoint")} title={t("planList.tools.waypointHint")} on={mission && !kind && !landing.open && !drawn && !delivering} onClick={waypoints} id="waypoint" />
       {(["grid", "corridor", "structure"] as SurveyKind[]).map((k) => {
         const ok = kinds.includes(k);
         return (
@@ -75,7 +78,7 @@ export function PlanTools() {
 function Tool({ icon: Icon, label, title, on, disabled, dot, onClick, id }: { icon: LucideIcon; label: string; title: string; on: boolean; disabled?: boolean; dot?: boolean; onClick: () => void; id: string }) {
   return (
     <button
-      className={`relative shrink-0 rounded-lg px-0.5 pt-2 pb-1.5 flex flex-col items-center gap-1 text-[11px] leading-tight transition-colors disabled:opacity-35 ${on ? "bg-fg/14 text-fg font-medium" : "text-muted enabled:hover:text-fg enabled:hover:bg-fg/6"}`}
+      className={`relative shrink-0 rounded-lg px-0.5 pt-2 pb-1.5 flex flex-col items-center gap-1 text-[11px] leading-tight transition-colors [@media(max-height:800px)]:pt-1 [@media(max-height:800px)]:pb-0.5 [@media(max-height:800px)]:gap-0.5 disabled:opacity-35 ${on ? "bg-fg/14 text-fg font-medium" : "text-muted enabled:hover:text-fg enabled:hover:bg-fg/6"}`}
       onClick={onClick}
       disabled={disabled}
       title={title}

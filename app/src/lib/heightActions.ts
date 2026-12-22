@@ -31,3 +31,14 @@ export function actionGroups(items: MissionItem[], marks: { seq: number; x: numb
   }
   return out;
 }
+
+/** Rows that start and stop a survey's photos. */
+const PHOTOS = [203, 206, 2000, 2001];
+/** More photo buttons than this side by side say nothing more than one does. */
+const MAX_PHOTOS = 8;
+
+/** The groups worth a button: in a long survey, where every line starts and stops the camera, not the photos. */
+export function tellingGroups(items: MissionItem[], groups: ActionGroup[]): ActionGroup[] {
+  const photos = (g: ActionGroup) => g.rows.every((r) => PHOTOS.includes(items[r].command));
+  return groups.filter(photos).length > MAX_PHOTOS ? groups.filter((g) => !photos(g)) : groups;
+}

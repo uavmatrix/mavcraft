@@ -24,6 +24,8 @@ export const HOME: { az: number; el: number } = { az: 213, el: 33 };
 const FOV = 24;
 /** How near a part's dot the mouse is on it, px. */
 const DOT_REACH = 13;
+/** As big as the dot is drawn, px. */
+const DOT_SELF = 5;
 const still = () => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export class Stage {
@@ -37,6 +39,8 @@ export class Stage {
   private arcs: { group: T.Group; mat: T.MeshBasicMaterial; test: number | null }[] = [];
   private arcParts: { dispose(): void }[] = [];
   private readonly box = new T.Box3();
+  /** How far out from the middle it goes, to any side. */
+  private reach = 0.7;
   private accent = "#f97316";
   private light = false;
   private w = 1;
@@ -115,6 +119,17 @@ export class Stage {
     this.accent = accent;
     const b = (this.built = build(m, accent));
     this.box.setFromObject(b.group);
+    this.reach = 0;
+    b.group.updateWorldMatrix(true, true);
+    const q = new T.Vector3();
+    b.group.traverse((o) => {
+      if (!(o instanceof T.Mesh)) return;
+      const at = (o.geometry as T.BufferGeometry).getAttribute("position");
+      for (let i = 0; i < at.count; i++) {
+        q.fromBufferAttribute(at as T.BufferAttribute, i).applyMatrix4(o.matrixWorld);
+        this.reach = Math.max(this.reach, Math.hypot(q.x, q.z));
+      }
+    });
     this.scene.add(b.group);
     this.floor.position.y = b.floor;
     const c = b.size * 1.5;
@@ -210,7 +225,11 @@ export class Stage {
   }
 
   private readonly ray = new T.Raycaster();
-  /** The part under a point on the canvas, of the ones in `parts`: its dot, else what is drawn there. */
+  /**
+   * The part under a point on the canvas, of the ones in `parts`: the one whose
+   * dot is there, else what is drawn there. A dot whose part is behind another
+   * one counts only right on it.
+   */
   partAt(x: number, y: number, parts: Anchor[]): Anchor | null {
     const b = this.built;
     if (!b) return null;
@@ -220,7 +239,7 @@ export class Stage {
       if (!at) continue;
       const q = this.project(at);
       const d = Math.hypot(q.x - x, q.y - y);
-      if (d < DOT_REACH && (!near || d < near.d)) near = { id, d };
+      if (d < DOT_REACH && (!near || d < near.d) && (d < DOT_SELF || !this.behind(id))) near = { id, d };
     }
     if (near) return near.id;
     this.ray.setFromCamera(new T.Vector2((x / this.w) * 2 - 1, 1 - (y / this.h) * 2), this.camera);
@@ -238,10 +257,21 @@ export class Stage {
     return disc;
   }
 
+  /** Whether another part stands between the camera and this one's dot. */
+  private behind(id: Anchor): boolean {
+    const b = this.built!;
+    const at = b.group.localToWorld(b.anchors[id]!.clone());
+    const from = this.camera.position;
+    this.ray.set(from, at.clone().sub(from).normalize());
+    const hit = this.ray.intersectObject(b.group, true).find((h) => !h.object.userData.disc);
+    const tag = hit?.object.userData.part as PartTag | undefined;
+    return !!hit && hit.distance < from.distanceTo(at) - 0.02 && !(Array.isArray(tag) ? tag.includes(id) : tag === id);
+  }
+
   private glowing: { mesh: T.Mesh; was: T.Material | T.Material[] }[] = [];
   private readonly lit = new Map<T.Material, T.Material>();
-  /** Lights up a part, under the mouse; null for none. */
-  setGlow(id: Anchor | null) {
+  /** Lights up a part, under the mouse; null for none. `test`: of the motors, only this one. */
+  setGlow(id: Anchor | null, test: number | null = null) {
     for (const g of this.glowing) g.mesh.material = g.was;
     this.glowing = [];
     this.dirty = true;
@@ -265,6 +295,7 @@ export class Stage {
     this.built.group.traverse((o) => {
       const tag = o.userData.part as PartTag | undefined;
       if (!tag || o.userData.disc || !(o instanceof T.Mesh) || !(Array.isArray(tag) ? tag.includes(id) : tag === id)) return;
+      if (test !== null && o.userData.test !== test) return;
       const was = o.material as T.Material | T.Material[];
       this.glowing.push({ mesh: o, was });
       o.material = Array.isArray(was) ? was.map(light) : light(was);
@@ -275,9 +306,12 @@ export class Stage {
     const size = this.built?.size ?? 0.7;
     const tan = Math.tan((FOV * Math.PI) / 360);
     const free = Math.max(0.3, (this.h - 2 * this.pad) / this.h);
-    // Wide and flat: it is about six tenths as tall on screen as it is wide.
-    const dist = Math.max((size * 1.02) / (tan * this.camera.aspect), (size * 0.66) / (tan * free)) / p.zoom + size * 0.35;
     const [az, el] = [(p.az * Math.PI) / 180, (p.el * Math.PI) / 180];
+    // Turned any way, it stays inside the sides: a ring as wide as it is, seen from this high.
+    const wide = (this.reach + Math.hypot(p.at.x, p.at.z)) * 1.03 * Math.hypot(1 / (tan * this.camera.aspect), Math.cos(el));
+    // Flat: it is about six tenths as tall on screen as it is wide, more from high up.
+    const steep = this.reach * 1.1 * (Math.sin(el) / (tan * free) + Math.cos(el));
+    const dist = Math.max(wide, steep, (size * 0.66) / (tan * free) / p.zoom + size * 0.35);
     this.camera.position.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(dist).add(p.at);
     this.camera.near = Math.max(0.05, dist - 4 * size);
     this.camera.far = dist + 14;

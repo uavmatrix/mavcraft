@@ -89,10 +89,10 @@
   "inserted": "Kartoitus lisätty: {{count}} kohdetta",
   "updated": "Kartoitus päivitetty: {{count}} kohdetta",
   "mapHelp": {
-    "grid": "Vedä oransseja kulmia muotoillaksesi aluetta. Vedä tai napsauta pientä pistettä lisätäksesi kulman, napsauta kulmaa hiiren oikealla poistaaksesi sen.",
+    "grid": "Vedä kulmia muotoillaksesi aluetta. Vedä tai napsauta pientä pistettä lisätäksesi kulman, napsauta kulmaa hiiren oikealla poistaaksesi sen.",
     "corridor": "Vedä pisteitä seuraamaan käytävää. Vedä tai napsauta pientä pistettä lisätäksesi pisteen, napsauta pistettä hiiren oikealla poistaaksesi sen.",
     "structure": "Vedä neliö rakenteen keskelle ja sininen piste sen reunaan. Renkaat lentävät sen ympäri asettamallasi etäisyydellä.",
-    "gridAreas": "Vedä oranssit kulmat muotoillaksesi aluetta, punaiset muotoillaksesi lentokieltoaluetta. Lisää kulma vetämällä tai napsauttamalla pientä pistettä, poista kulma hiiren oikealla painikkeella."
+    "gridAreas": "Vedä kulmia muotoillaksesi aluetta tai lentokieltoaluetta. Vedä tai napsauta pientä pistettä lisätäksesi kulman, napsauta kulmaa hiiren oikealla poistaaksesi sen."
   },
   "map": {
     "vertex": "Vedä siirtääksesi, napsauta hiiren oikealla poistaaksesi",

@@ -320,13 +320,16 @@ export interface MotorPos {
   out: number;
   /** Degrees clockwise from the nose. */
   angle: number;
-  cw: boolean;
+  /** Turns clockwise from above; null when the frame doesn't say. */
+  cw: boolean | null;
   /** Motor test order: 1 = A, 2 = B... clockwise from the front. */
   test: number;
+  /** How far out it sits, 1 (or nothing) at the end of the longest arm. */
+  arm?: number;
 }
 
-type Raw = [out: number, angle: number, dir: "cw" | "ccw", test: number][];
-const m = (raw: Raw): MotorPos[] => raw.map(([out, angle, dir, test]) => ({ out, angle, cw: dir === "cw", test }));
+type Raw = [out: number, angle: number, dir: "cw" | "ccw" | null, test: number, arm?: number][];
+const m = (raw: Raw): MotorPos[] => raw.map(([out, angle, dir, test, arm]) => ({ out, angle, cw: dir && dir === "cw", test, ...(arm ? { arm } : {}) }));
 
 /** Motor layouts for the common ArduCopter frames, keyed `class:type`
  *  (from AP_MotorsMatrix: angle, yaw factor + = CCW, test order). */
@@ -425,16 +428,304 @@ const LAYOUTS: Record<string, MotorPos[]> = {
     [7, -67.5, "cw", 7],
     [8, 112.5, "cw", 3],
   ]),
+  // Quad NYT PLUS
+  "1:16": m([
+    [1, 90, null, 2],
+    [2, -90, null, 4],
+    [3, 0, null, 1],
+    [4, 180, null, 3],
+  ]),
+  // Quad NYT X
+  "1:17": m([
+    [1, 45, null, 1],
+    [2, -135, null, 3],
+    [3, -45, null, 4],
+    [4, 135, null, 2],
+  ]),
+  // Quad Y4
+  "1:19": m([
+    [1, 45, "ccw", 1],
+    [2, -180, "cw", 2, 0.71],
+    [3, -180, "ccw", 3, 0.71],
+    [4, -45, "cw", 4],
+  ]),
+  // Hexa H
+  "2:3": m([
+    [1, 90, "cw", 2, 0.71],
+    [2, -90, "ccw", 5, 0.71],
+    [3, -45, "cw", 6],
+    [4, 135, "ccw", 3],
+    [5, 45, "ccw", 1],
+    [6, -135, "cw", 4],
+  ]),
+  // Hexa DJI X
+  "2:13": m([
+    [1, 30, "ccw", 1],
+    [2, -30, "cw", 6],
+    [3, -90, "ccw", 5],
+    [4, -150, "cw", 4],
+    [5, 150, "ccw", 3],
+    [6, 90, "cw", 2],
+  ]),
+  // Hexa CW X
+  "2:14": m([
+    [1, 30, "ccw", 1],
+    [2, 90, "cw", 2],
+    [3, 150, "ccw", 3],
+    [4, -150, "cw", 4],
+    [5, -90, "ccw", 5],
+    [6, -30, "cw", 6],
+  ]),
+  // Octa V
+  "3:2": m([
+    [1, -67.7, "cw", 7, 0.63],
+    [2, 115.5, "cw", 3, 0.53],
+    [3, -115.5, "ccw", 6, 0.53],
+    [4, 153.4, "ccw", 4, 0.79],
+    [5, -45, "ccw", 8],
+    [6, 67.7, "ccw", 2, 0.63],
+    [7, 45, "cw", 1],
+    [8, -153.4, "cw", 5, 0.79],
+  ]),
+  // Octa H
+  "3:3": m([
+    [1, 45, "cw", 1],
+    [2, -135, "cw", 5],
+    [3, 71.6, "ccw", 2, 0.75],
+    [4, 135, "ccw", 4],
+    [5, -45, "ccw", 8],
+    [6, -108.4, "ccw", 6, 0.75],
+    [7, -71.6, "cw", 7, 0.75],
+    [8, 108.4, "cw", 3, 0.75],
+  ]),
+  // Octa I
+  "3:15": m([
+    [1, -161.6, "cw", 5, 0.75],
+    [2, 18.4, "cw", 1, 0.75],
+    [3, -135, "ccw", 6],
+    [4, -18.4, "ccw", 8, 0.75],
+    [5, 161.6, "ccw", 4, 0.75],
+    [6, 45, "ccw", 2],
+    [7, 135, "cw", 3],
+    [8, -45, "cw", 7],
+  ]),
+  // Octa DJI X
+  "3:13": m([
+    [1, 22.5, "ccw", 1],
+    [2, -22.5, "cw", 8],
+    [3, -67.5, "ccw", 7],
+    [4, -112.5, "cw", 6],
+    [5, -157.5, "ccw", 5],
+    [6, 157.5, "cw", 4],
+    [7, 112.5, "ccw", 3],
+    [8, 67.5, "cw", 2],
+  ]),
+  // Octa CW X
+  "3:14": m([
+    [1, 22.5, "ccw", 1],
+    [2, 67.5, "cw", 2],
+    [3, 112.5, "ccw", 3],
+    [4, 157.5, "cw", 4],
+    [5, -157.5, "ccw", 5],
+    [6, -112.5, "cw", 6],
+    [7, -67.5, "ccw", 7],
+    [8, -22.5, "cw", 8],
+  ]),
+  // Octaquad PLUS
+  "4:0": m([
+    [1, 0, "ccw", 1],
+    [2, -90, "cw", 7],
+    [3, 180, "ccw", 5],
+    [4, 90, "cw", 3],
+    [5, -90, "ccw", 8],
+    [6, 0, "cw", 2],
+    [7, 90, "ccw", 4],
+    [8, 180, "cw", 6],
+  ]),
+  // Octaquad X
+  "4:1": m([
+    [1, 45, "ccw", 1],
+    [2, -45, "cw", 7],
+    [3, -135, "ccw", 5],
+    [4, 135, "cw", 3],
+    [5, -45, "ccw", 8],
+    [6, 45, "cw", 2],
+    [7, 135, "ccw", 4],
+    [8, -135, "cw", 6],
+  ]),
+  // Octaquad V
+  "4:2": m([
+    [1, 45, "ccw", 1],
+    [2, -45, "cw", 7],
+    [3, -135, "ccw", 5],
+    [4, 135, "cw", 3],
+    [5, -45, "ccw", 8],
+    [6, 45, "cw", 2],
+    [7, 135, "ccw", 4],
+    [8, -135, "cw", 6],
+  ]),
+  // Octaquad H
+  "4:3": m([
+    [1, 45, "cw", 1],
+    [2, -45, "ccw", 7],
+    [3, -135, "cw", 5],
+    [4, 135, "ccw", 3],
+    [5, -45, "cw", 8],
+    [6, 45, "ccw", 2],
+    [7, 135, "cw", 4],
+    [8, -135, "ccw", 6],
+  ]),
+  // Octaquad CW X
+  "4:14": m([
+    [1, 45, "ccw", 1],
+    [2, 45, "cw", 2],
+    [3, 135, "cw", 3],
+    [4, 135, "ccw", 4],
+    [5, -135, "ccw", 5],
+    [6, -135, "cw", 6],
+    [7, -45, "cw", 7],
+    [8, -45, "ccw", 8],
+  ]),
+  // Octaquad BF X
+  "4:12": m([
+    [1, 135, "cw", 3],
+    [2, 45, "ccw", 1],
+    [3, -135, "ccw", 5],
+    [4, -45, "cw", 7],
+    [5, 135, "ccw", 4],
+    [6, 45, "cw", 2],
+    [7, -135, "cw", 6],
+    [8, -45, "ccw", 8],
+  ]),
+  // Octaquad BF X REV
+  "4:18": m([
+    [1, 135, "ccw", 3],
+    [2, 45, "cw", 1],
+    [3, -135, "cw", 5],
+    [4, -45, "ccw", 7],
+    [5, 135, "cw", 4],
+    [6, 45, "ccw", 2],
+    [7, -135, "ccw", 6],
+    [8, -45, "cw", 8],
+  ]),
+  // Dodecahexa PLUS
+  "12:0": m([
+    [1, 0, "ccw", 1],
+    [2, 0, "cw", 2],
+    [3, 60, "cw", 3],
+    [4, 60, "ccw", 4],
+    [5, 120, "ccw", 5],
+    [6, 120, "cw", 6],
+    [7, 180, "cw", 7],
+    [8, 180, "ccw", 8],
+    [9, -120, "ccw", 9],
+    [10, -120, "cw", 10],
+    [11, -60, "cw", 11],
+    [12, -60, "ccw", 12],
+  ]),
+  // Dodecahexa X
+  "12:1": m([
+    [1, 30, "ccw", 1],
+    [2, 30, "cw", 2],
+    [3, 90, "cw", 3],
+    [4, 90, "ccw", 4],
+    [5, 150, "ccw", 5],
+    [6, 150, "cw", 6],
+    [7, -150, "cw", 7],
+    [8, -150, "ccw", 8],
+    [9, -90, "ccw", 9],
+    [10, -90, "cw", 10],
+    [11, -30, "cw", 11],
+    [12, -30, "ccw", 12],
+  ]),
+  // Deca PLUS
+  "14:0": m([
+    [1, 0, "ccw", 1],
+    [2, 36, "cw", 2],
+    [3, 72, "ccw", 3],
+    [4, 108, "cw", 4],
+    [5, 144, "ccw", 5],
+    [6, 180, "cw", 6],
+    [7, -144, "ccw", 7],
+    [8, -108, "cw", 8],
+    [9, -72, "ccw", 9],
+    [10, -36, "cw", 10],
+  ]),
+  // Deca X
+  "14:1": m([
+    [1, 18, "ccw", 1],
+    [2, 54, "cw", 2],
+    [3, 90, "ccw", 3],
+    [4, 126, "cw", 4],
+    [5, 162, "ccw", 5],
+    [6, -162, "cw", 6],
+    [7, -126, "ccw", 7],
+    [8, -90, "cw", 8],
+    [9, -54, "ccw", 9],
+    [10, -18, "cw", 10],
+  ]),
+  // Deca CW X
+  "14:14": m([
+    [1, 18, "ccw", 1],
+    [2, 54, "cw", 2],
+    [3, 90, "ccw", 3],
+    [4, 126, "cw", 4],
+    [5, 162, "ccw", 5],
+    [6, -162, "cw", 6],
+    [7, -126, "ccw", 7],
+    [8, -90, "cw", 8],
+    [9, -54, "ccw", 9],
+    [10, -18, "cw", 10],
+  ]),
+  // Y6: two motors on each of three arms. Y6B is the one with every upper motor turning the same way.
+  "5:10": m([
+    [1, 60, "cw", 1],
+    [2, 60, "ccw", 2],
+    [3, 180, "cw", 3],
+    [4, 180, "ccw", 4],
+    [5, -60, "cw", 5],
+    [6, -60, "ccw", 6],
+  ]),
+  // Y6F.
+  "5:11": m([
+    [1, 180, "ccw", 3],
+    [2, 60, "ccw", 1],
+    [3, -60, "ccw", 5],
+    [4, 180, "cw", 4],
+    [5, 60, "cw", 2],
+    [6, -60, "cw", 6],
+  ]),
 };
+/** Y6 with any other frame type. */
+const Y6: MotorPos[] = m([
+  [1, 60, "ccw", 2],
+  [2, -60, "cw", 5],
+  [3, -60, "ccw", 6],
+  [4, 180, "cw", 4],
+  [5, 60, "cw", 1],
+  [6, 180, "ccw", 3],
+]);
+/** A tricopter, any type (AP_MotorsTri). Test 3 is the tail servo, and the motors may turn either way. */
+const TRI: MotorPos[] = m([
+  [1, 60, null, 1],
+  [2, -60, null, 4],
+  [4, 180, null, 2],
+]);
 
 export function frameLayout(frameClass: number, frameType: number): MotorPos[] | null {
-  return LAYOUTS[`${frameClass}:${frameType}`] ?? null;
+  return LAYOUTS[`${frameClass}:${frameType}`] ?? (frameClass === 5 ? Y6 : frameClass === 7 ? TRI : null);
 }
 
 /** Motors per ArduCopter FRAME_CLASS (matches the core's `motor_count`). */
 export function motorCount(frameClass: number): number {
   const n: Record<number, number> = { 1: 4, 2: 6, 3: 8, 4: 8, 5: 6, 7: 3, 10: 1, 11: 2, 12: 12, 13: 4, 14: 10 };
   return n[frameClass] ?? 4;
+}
+
+/** Two motors on one arm, one above the other: the one tested first is the upper one. */
+export function motorPair(layout: MotorPos[], m: MotorPos): "upper" | "lower" | null {
+  const pair = layout.filter((x) => Math.abs(x.angle - m.angle) < 1 && Math.abs((x.arm ?? 1) - (m.arm ?? 1)) < 0.05);
+  return pair.length < 2 ? null : pair.every((x) => x.test >= m.test) ? "upper" : "lower";
 }
 
 export const motorLetter = (test: number) => String.fromCharCode(64 + test);

@@ -89,10 +89,10 @@
   "inserted": "Releveu adăugat: {{count}} elemente",
   "updated": "Releveu actualizat: {{count}} elemente",
   "mapHelp": {
-    "grid": "Trage colțurile portocalii ca să modelezi zona. Trage sau dă clic pe un punct mic ca să adaugi un colț, dă clic dreapta pe un colț ca să-l scoți.",
+    "grid": "Trage colțurile ca să modelezi zona. Trage sau dă clic pe un punct mic ca să adaugi un colț, dă clic dreapta pe un colț ca să-l scoți.",
     "corridor": "Trage punctele ca să urmezi coridorul. Trage sau dă clic pe un punct mic ca să adaugi un punct, dă clic dreapta pe un punct ca să-l scoți.",
-    "structure": "Trage pătratul spre centrul structurii și punctul albastru spre margine. Inelele zboară în jurul ei la distanța pe care o setezi.",
-    "gridAreas": "Trage colțurile portocalii ca să modelezi zona, pe cele roșii ca să modelezi o zonă fără zbor. Trage sau dă clic pe un punct mic ca să adaugi un colț, dă clic dreapta pe un colț ca să-l scoți."
+    "structure": "Trage pătratul spre centrul structurii și punctul de lângă el spre margine. Inelele zboară în jurul ei la distanța pe care o setezi.",
+    "gridAreas": "Trage colțurile ca să modelezi zona sau o zonă fără zbor. Trage sau dă clic pe un punct mic ca să adaugi un colț, dă clic dreapta pe un colț ca să-l scoți."
   },
   "map": {
     "vertex": "Trage ca să muți, dă clic dreapta ca să scoți",

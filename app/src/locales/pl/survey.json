@@ -89,10 +89,10 @@
   "inserted": "Dodano pomiar: {{count}} elementów",
   "updated": "Zaktualizowano pomiar: {{count}} elementów",
   "mapHelp": {
-    "grid": "Przeciągnij pomarańczowe narożniki, aby ukształtować obszar. Przeciągnij lub kliknij małą kropkę, aby dodać narożnik; kliknij prawym przyciskiem narożnik, aby go usunąć.",
+    "grid": "Przeciągnij narożniki, aby ukształtować obszar. Przeciągnij lub kliknij małą kropkę, aby dodać narożnik; kliknij prawym przyciskiem narożnik, aby go usunąć.",
     "corridor": "Przeciągnij punkty, aby wyznaczyć korytarz. Przeciągnij lub kliknij małą kropkę, aby dodać punkt; kliknij prawym przyciskiem punkt, aby go usunąć.",
-    "structure": "Przeciągnij kwadrat na środek konstrukcji, a niebieską kropkę na jej krawędź. Okręgi lecą wokół niej w ustawionej odległości.",
-    "gridAreas": "Przeciągnij pomarańczowe narożniki, aby ukształtować obszar, a czerwone, aby ukształtować strefę zakazu lotów. Przeciągnij lub kliknij małą kropkę, aby dodać narożnik, kliknij prawym przyciskiem narożnik, aby go usunąć."
+    "structure": "Przeciągnij kwadrat na środek konstrukcji, a kropkę obok na jej krawędź. Okręgi lecą wokół niej w ustawionej odległości.",
+    "gridAreas": "Przeciągnij narożniki, aby ukształtować obszar lub strefę zakazu lotów. Przeciągnij lub kliknij małą kropkę, aby dodać narożnik; kliknij prawym przyciskiem narożnik, aby go usunąć."
   },
   "map": {
     "vertex": "Przeciągnij, aby przesunąć, kliknij prawym, aby usunąć",

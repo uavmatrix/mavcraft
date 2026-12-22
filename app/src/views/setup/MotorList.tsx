@@ -3,7 +3,7 @@
 // button to spin it.
 import { useTranslation } from "react-i18next";
 import { Check } from "lucide-react";
-import { motorLetter, type MotorPos } from "../../lib/calibration";
+import { motorLetter, motorPair, type MotorPos } from "../../lib/calibration";
 
 const PLACES = ["ahead", "frontRight", "right", "rearRight", "behind", "rearLeft", "left", "frontLeft"] as const;
 /** Where a motor sits, in words, from its angle clockwise from the nose. */
@@ -32,8 +32,6 @@ export function MotorList({
   barRef: (test: number, el: HTMLDivElement | null) => void;
 }) {
   const { t } = useTranslation();
-  // Two motors on one arm have the same place: say which is above.
-  const same = (m: MotorPos) => layout!.filter((x) => Math.abs(x.angle - m.angle) < 1);
   return (
     <ul className="mx-3 mt-2" data-testid="motor-list">
       {tests.map((n) => {
@@ -41,10 +39,11 @@ export function MotorList({
         const name = numbered ? String(n) : motorLetter(n);
         const on = active === n;
         const out = outOf(n);
-        const pair = m ? same(m) : [];
+        // Two motors on one arm have the same place: say which is above.
+        const pair = m ? motorPair(layout!, m) : null;
         const facts = [
-          m && t(m.cw ? "setup.frame.cw" : "setup.frame.ccw"),
-          pair.length > 1 && t(pair[0] === m ? "droneStage.upper" : "droneStage.lower"),
+          m && m.cw !== null && t(m.cw ? "setup.frame.cw" : "setup.frame.ccw"),
+          pair && t(`droneStage.${pair}`),
           out !== undefined && t("setup.motors.output", { n: out }),
         ].filter(Boolean);
         return (

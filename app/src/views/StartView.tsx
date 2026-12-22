@@ -123,7 +123,7 @@ export function StartView() {
               <i className={`w-2 h-2 rounded-full shrink-0 ${status.tone}`} />
               {status.text}
             </p>
-            <h1 className="mt-2 font-semibold tracking-[-0.03em] leading-[1.04] text-balance wrap-anywhere line-clamp-3" style={{ fontSize: `clamp(34px, ${title.length > 22 ? 3.6 : title.length > 12 ? 4.6 : 6.2}vw, ${title.length > 22 ? 52 : title.length > 12 ? 66 : 88}px)` }} title={title}>
+            <h1 className="mt-2 font-semibold tracking-[-0.03em] leading-[1.04] pb-[0.16em] -mb-[0.16em] text-balance wrap-anywhere line-clamp-3" style={{ fontSize: `clamp(34px, ${title.length > 22 ? 3.6 : title.length > 12 ? 4.6 : 6.2}vw, ${title.length > 22 ? 52 : title.length > 12 ? 66 : 88}px)` }} title={title}>
               <bdi>{title}</bdi>
             </h1>
             <p className="mt-3 text-[16px] leading-relaxed text-fg/80">
@@ -139,7 +139,8 @@ export function StartView() {
                   )}
                 </>
               ) : hero ? (
-                linkLabel(hero.link)
+                // A link without a name has its address as the title already.
+                linkName(hero.link) && linkLabel(hero.link)
               ) : (
                 t("start.firstText")
               )}

@@ -22,6 +22,12 @@ describe("setupParts", () => {
     expect(by.rangefinder).toBeUndefined();
     expect(by.servos).toBeUndefined();
   });
+  it("opens PX4's one page of outputs from the wing and tail", () => {
+    const px = P({ CA_AIRFRAME: 1 });
+    const st = Object.fromEntries(SETUP_PAGES.map((p) => [p, setupPageState(p, { fw: "px4", cls: "plane", params: px })])) as Record<SetupPage, PageState>;
+    const servos = setupParts(droneModel({ firmware: "px4", class: "plane", mav_type: 1 }, px)!, st, {}).find((p) => p.anchor === "servos");
+    expect(servos).toMatchObject({ page: "motors", state: "plain" });
+  });
   it("finds the part a page is about", () => {
     expect(partOf(parts, "compass")).toBe("gps");
     expect(partOf(parts, "esc")).toBe("motors");
