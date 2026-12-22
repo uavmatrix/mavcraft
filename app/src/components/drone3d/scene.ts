@@ -90,6 +90,14 @@ export class Stage {
     this.dirty = true;
   }
 
+  /** Out of sight: nothing is drawn until it is shown again. */
+  setPaused(on: boolean) {
+    cancelAnimationFrame(this.raf);
+    if (on) return;
+    this.dirty = true;
+    this.raf = requestAnimationFrame(this.frame);
+  }
+
   private floating = false;
   setFloating(on: boolean) {
     this.floating = on;

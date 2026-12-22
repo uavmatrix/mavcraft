@@ -115,10 +115,10 @@ function MultirotorMotorTest() {
     if (!canSpin) return;
     if (!(await burstOnVehicle("motorTest", Math.max(30000, secs * n * 1000 + 5000)))) return;
     setActive(test);
-    setSpun((was) => new Set([...was, ...(n > 1 ? tests : [test])]));
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setActive(null), secs * n * 1000);
-    void run(core.motorTest(test, throttle, secs, n));
+    // Ticked off only when the vehicle took the command.
+    if (await run(core.motorTest(test, throttle, secs, n).then(() => true))) setSpun((was) => new Set([...was, ...(n > 1 ? tests : [test])]));
   };
   const stop = () => {
     clearTimeout(timer.current);

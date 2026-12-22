@@ -132,6 +132,7 @@ export default function DroneStage({ model, accent, hidden = false, labels = [],
   useEffect(() => stage.current?.setModel(shape, accent), [shape, accent]);
   useEffect(() => stage.current?.setTheme(theme === "light"), [theme]);
   useEffect(() => stage.current?.setFloating(floating), [floating]);
+  useEffect(() => stage.current?.setPaused(hidden), [hidden]);
 
   const half = Math.ceil(labels.length / 2);
   // Narrower labels rather than a second row.

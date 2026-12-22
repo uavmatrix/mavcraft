@@ -33,6 +33,7 @@ import {
   reopenAfterReplay,
   noteOpenLinks,
   openFleet,
+  openTogether,
   restoreOtherLinks,
   saveFleet,
   uniqueFleetName,
@@ -87,6 +88,15 @@ describe("links open last time", () => {
     expect(useSavedFleets.getState().lastOpen).toEqual([]);
     noteOpenLinks(["udpin:0.0.0.0:14550", ...demo], true, false, demo);
     expect(useSavedFleets.getState().lastOpen).toEqual(["udpin:0.0.0.0:14550"]);
+  });
+
+  it("opened together with every drone off are still on the list for the next start", async () => {
+    const want = ["udp:14550", `uavlink:${a}`];
+    core.connect.mockRejectedValue(new Error("unreachable"));
+    core.addLink.mockRejectedValue(new Error("unreachable"));
+    core.linkInfo.mockResolvedValue({ connected: false, demo: false, links: [] });
+    await openTogether(want);
+    expect(useSavedFleets.getState().lastOpen).toEqual(want);
   });
 
   it("come back on start next to the main link, and failed ones are kept for next time", async () => {

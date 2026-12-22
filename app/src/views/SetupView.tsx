@@ -186,6 +186,9 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
   }, [linkUp, connected]);
   const canStage = model !== null && !noStage && rowW - NAV_W - SIDE_W >= STAGE_MIN;
   const staged = canStage && !explain && !(wizOn && wizReview) && STAGE_PAGES.includes(page);
+  // Loaded with the first page that shows it, then kept (asleep) for the next one.
+  const [seen, setSeen] = useState(false);
+  if (staged && !seen) setSeen(true);
   // The motor page draws no drone of its own then.
   useLayoutEffect(() => useMotorStage.setState({ beside: staged }), [staged]);
   const nameOf = (p: SetupPage) => t(fw === "px4" ? `setup.px4.pages.${p}` : `setup.pages.${p}`, { defaultValue: t(`setup.pages.${p}`) });
@@ -248,7 +251,7 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
         ))}
       </nav>
       )}
-      {canStage && <SetupStage model={model} page={page} states={states} done={done} steps={wiz.steps} hidden={!staged} onFail={() => setNoStage(true)} pageName={nameOf} />}
+      {canStage && seen && <SetupStage model={model} page={page} states={states} done={done} steps={wiz.steps} hidden={!staged} onFail={() => setNoStage(true)} pageName={nameOf} />}
       {wizOn && wizReview ? (
         <div className="flex-1 overflow-y-auto rail-pad">
           <WizardReview m={wiz} />

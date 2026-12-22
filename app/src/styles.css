@@ -1187,6 +1187,7 @@ html[data-mobile], html[data-mobile] body { overflow: hidden; position: fixed; i
 
 /* While something is drawn on the 2D map, every click belongs to the drawing: pins and shapes let it through. */
 .mvx-drawing .leaflet-marker-icon,
+.mvx-drawing .leaflet-marker-icon *,
 .mvx-drawing .leaflet-interactive {
   pointer-events: none !important;
 }

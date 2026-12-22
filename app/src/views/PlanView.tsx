@@ -648,7 +648,7 @@ export function PlanView() {
   );
   const geoCount = useGeo((g) => (g.layer === "fence" ? g.zones.length : g.layer === "rally" ? g.rally.length : -1));
   // Without a zone or rally point there is only one line to read: the map keeps the room.
-  const bottomH = geoCount === 0 ? 40 : Math.min(s.settings.profileH, window.innerHeight - 300);
+  const bottomH = geoCount === 0 ? "40px" : `min(${s.settings.profileH}px, 100vh - 300px)`;
 
   return (
     <div className="absolute inset-0">

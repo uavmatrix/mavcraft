@@ -96,10 +96,10 @@ export function Px4ActuatorsPage() {
     if (!canSpin) return;
     if (!(await burstOnVehicle("actuators"))) return;
     setActive(m);
-    setSpun((was) => new Set([...was, m]));
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setActive(null), 2000);
-    void run(core.actuatorTest(m, throttle / 100, 2));
+    // Ticked off only when the vehicle took the command.
+    if (await run(core.actuatorTest(m, throttle / 100, 2).then(() => true))) setSpun((was) => new Set([...was, m]));
   };
   const stop = () => {
     clearTimeout(timer.current);

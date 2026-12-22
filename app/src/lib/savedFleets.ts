@@ -399,6 +399,9 @@ export async function openTogether(links: string[]) {
     await guardLinkChange(async () => {
       forgetOpenLinks();
       const mine = session;
+      // Kept from the start: with every drone still off, the list is there for the next try or the next start.
+      pending = cleanLinks(links);
+      useSavedFleets.getState().set({ lastOpen: pending });
       if (useApp.getState().connected) await core.disconnect().catch(() => {});
       useApp.getState().set({ connected: false });
       const failed = await openLinks(cleanLinks(links), mine);
