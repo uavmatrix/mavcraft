@@ -13,12 +13,17 @@ import { Crosshair, Gamepad2, KeyRound, Maximize, Maximize2, Minimize } from "lu
 import { useMap3d, view3d } from "../lib/map3d";
 import { inTauri, type MissionItem } from "../lib/core";
 import { resolveMap, type ResolvedLayer } from "../lib/maps";
-import { CMD, isNavWithPosition, isRoutePoint, loiterRadius } from "../lib/mission";
+import { isNavWithPosition, isRoutePoint, loiterRadius } from "../lib/mission";
 import { addWaypointAt } from "../lib/planClick";
 import { groundElevation, importedSets, mapView, tileBase, tiles as tilesApi, useOffline } from "../lib/offline";
 import { trailLayer } from "./trailLayer";
 import { live, useApp, type VehicleIconStyle } from "../lib/store";
-import { useLowLegs } from "../lib/clearance";
+import { lowSamples, useLowLegs } from "../lib/clearance";
+import { insertOnLeg } from "../lib/missionEdit";
+import { routeParts, wpState, type WpState } from "../lib/missionProgress";
+import { refreshMissionProgress, useMissionProgress } from "../lib/missionProgressLive";
+import { routeVertices, useProfilePrefs } from "../lib/terrainProfile";
+import { FLOWN_COLOR, ROUTE_COLOR, WP_BOX, wpKind, wpSvg, type WpKind } from "../lib/wpLook";
 import { addTrafficLayer } from "./trafficLayer";
 import { NET_PROVIDERS, activeNetProvider } from "../lib/traffic";
 import { OfflineAreaPanel } from "./OfflineArea";
@@ -88,22 +93,25 @@ function activeIcon(frame: FrameIcon, style: VehicleIconStyle, color = ACTIVE_CO
   return L.divIcon({ className: "", html: `${linesHtml(half, half)}<div class="mvx-veh" style="width:${px}px;height:${px}px">${vehicleIconSvg(frame, color, px, style)}</div>`, iconSize: [px, px], iconAnchor: [half, half] });
 }
 
-function wpIcon(label: string, selected: boolean, kind: "wp" | "takeoff" | "land" | "look") {
-  const bg = kind === "takeoff" ? "#16a34a" : kind === "land" ? "#f97316" : kind === "look" ? "#52525b" : "#e040fb";
-  const ring = selected ? "box-shadow:0 0 0 3px #fff;" : "box-shadow:0 0 0 2px rgba(0,0,0,.6);";
-  return L.divIcon({
-    className: "",
-    html: `<div style="width:20px;height:20px;border-radius:50%;background:${bg};color:#fff;font:700 10px Inter,sans-serif;display:grid;place-items:center;${ring}">${label}</div>`,
-    iconSize: [20, 20],
-    iconAnchor: [10, 10],
-  });
+function wpIcon(label: string, state: WpState, selected: boolean, kind: WpKind) {
+  return L.divIcon({ className: "mvx-wp", html: wpSvg(label, state, selected, kind), iconSize: [WP_BOX, WP_BOX], iconAnchor: [WP_BOX / 2, WP_BOX / 2] });
 }
+
+/** On the middle of a leg in Plan: drag it to put a waypoint there. */
+const legDot = L.divIcon({
+  className: "mvx-leg-dot",
+  html: `<div style="width:10px;height:10px;margin:7px;border-radius:50%;background:#fff;opacity:.92;box-shadow:0 0 0 1.5px rgba(0,0,0,.55)"></div>`,
+  iconSize: [24, 24],
+  iconAnchor: [12, 12],
+});
+/** Longer plans (surveys) would drown in dots. */
+const MAX_LEG_DOTS = 40;
 
 const homeIcon = L.divIcon({
   className: "",
-  html: `<div style="width:22px;height:22px;border-radius:5px;background:#0a0a0a;border:2px solid #f97316;color:#f97316;font:800 11px Inter,sans-serif;display:grid;place-items:center">H</div>`,
-  iconSize: [22, 22],
-  iconAnchor: [11, 11],
+  html: `<div style="width:24px;height:24px;border-radius:50%;background:#fff;color:#111214;font:800 13px Inter,sans-serif;display:grid;place-items:center;box-shadow:0 1px 5px rgba(0,0,0,.6)">H</div>`,
+  iconSize: [24, 24],
+  iconAnchor: [12, 12],
 });
 
 // The EKF origin: a crosshair, apart from home's H. Drawn only where it isn't
@@ -126,7 +134,6 @@ function distM(lat1: number, lon1: number, lat2: number, lon2: number) {
 }
 
 const LOITER_TO_ALT = 31;
-const VTOL_LAND = 85;
 
 
 /** Where a plane circling `c` (radius r) leaves on a tangent towards `next`. */
@@ -437,6 +444,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     const frame = () => {
       raf = requestAnimationFrame(frame);
       step();
+      if (!editable) refreshMissionProgress(performance.now());
       // After the marker moved, so the active vehicle's label moves with it.
       labels?.frame();
       wind?.frame();
@@ -775,17 +783,40 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       const it = mission[seq];
       return it && (it.x !== 0 || it.y !== 0) ? [it.x, it.y] : null;
     };
+    // Only the stretch that is too low, when the profile it was found on is at hand.
+    const { profile, tops, mission: checkedFor } = useLowLegs.getState();
+    const low = profile && checkedFor === mission ? lowSamples(profile, tops, useProfilePrefs.getState().minClearance) : null;
     for (const l of lowLegs) {
-      const a = at(l.fromSeq);
-      const b = at(l.seq);
-      const color = l.clearance < 0 ? "#ef4444" : "#f59e0b";
-      if (a && b) g.addLayer(L.polyline([a, b], { color, weight: 6, opacity: 0.75, interactive: false }));
-      g.addLayer(L.circleMarker([l.lat, l.lon], { radius: 5, color: "#fff", weight: 1.5, fillColor: color, fillOpacity: 1, interactive: false }));
+      const color = l.clearance < 0 ? "#ef4444" : "#facc15";
+      let line: [number, number][][] = [];
+      if (low && profile) {
+        const to = profile.vertices.findIndex((v) => v.seq === l.seq);
+        let run: [number, number][] = [];
+        profile.samples.forEach((s, i) => {
+          if (s.to === to && low[i]) {
+            // From the sample before, so a single low sample still shows.
+            if (!run.length && i > 0) run.push([profile.samples[i - 1].lat, profile.samples[i - 1].lon]);
+            run.push([s.lat, s.lon]);
+          } else if (run.length) {
+            line.push(run);
+            run = [];
+          }
+        });
+        if (run.length) line.push(run);
+      } else {
+        const [a, b] = [at(l.fromSeq), at(l.seq)];
+        if (a && b) line = [[a, b]];
+      }
+      for (const pts of line) g.addLayer(L.polyline(pts, { color, weight: 5, interactive: false }));
+      g.addLayer(L.circleMarker([l.lat, l.lon], { radius: 9, color: "#fff", weight: 2.5, fill: false, interactive: false }));
     }
     return () => void g.remove();
   }, [editable, lowLegs, mission]);
 
   // Mission overlay
+  const progress = useMissionProgress((s) => (editable ? null : s.p));
+  const route = useMissionProgress((s) => s.route);
+  const progressKey = progress ? `${progress.next}|${[...progress.flown].join()}` : "";
   useEffect(() => {
     const layer = missionLayer.current!;
     layer.clearLayers();
@@ -844,13 +875,14 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       if (onRoute) pts.push(ll);
       const r = loiterRadius(it);
       if (r > 0) {
-        layer.addLayer(L.circle(ll, { radius: r, color: "#e040fb", weight: 1.5, opacity: 0.8, dashArray: "5 4", fill: false, interactive: false }));
+        layer.addLayer(L.circle(ll, { radius: r, color: ROUTE_COLOR, weight: 1.5, opacity: 0.8, dashArray: "5 4", fill: false, interactive: false }));
         if (it.command === LOITER_TO_ALT) pendingExit = { c: it, r, ccw: it.param2 < 0 };
       }
       // A delivery's rows are drawn by its package marker (or by the card's, while it is open).
       if (inBlock) return;
-      const kind = !onRoute ? "look" : it.command === CMD.NAV_TAKEOFF ? "takeoff" : it.command === CMD.NAV_LAND || it.command === VTOL_LAND ? "land" : "wp";
-      const m = L.marker(ll, { icon: wpIcon(String(i), selected === i, kind), draggable: editable, zIndexOffset: 500 });
+      const corner = progress && route.find((v) => v.seq === i);
+      const state = corner ? wpState(corner, progress) : "ahead";
+      const m = L.marker(ll, { icon: wpIcon(String(i), state, selected === i, wpKind(it.command, !onRoute)), draggable: editable, zIndexOffset: 500 });
       m.on("click", (e) => {
         L.DomEvent.stopPropagation(e);
         useApp.getState().set({ selectedWp: i });
@@ -870,8 +902,47 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       m.bindTooltip(`${i} · ${fmtNum("alt", it.z, 0)} ${unitOf("alt")}`, { direction: "top", offset: [0, -10] });
       layer.addLayer(m);
     });
-    for (const seg of segs) if (seg.length > 1) layer.addLayer(L.polyline(seg, { color: "#e040fb", weight: 2.5, dashArray: editable ? undefined : "6 4", interactive: false }));
-  }, [mission, selected, editable, editingDelivery]);
+    // A dark edge under the route keeps it readable over any map.
+    for (const seg of segs) if (seg.length > 1) layer.addLayer(L.polyline(seg, { color: "#0a0a0a", weight: 6, opacity: 0.45, interactive: false }));
+    for (const seg of segs) if (seg.length > 1) layer.addLayer(L.polyline(seg, { color: ROUTE_COLOR, weight: 3.5, interactive: false }));
+    if (!editable) return;
+    // Dots halfway along each leg: drag one to put a waypoint there.
+    const corners = routeVertices(mission);
+    if (corners.length - 1 > MAX_LEG_DOTS) return;
+    for (let k = 1; k < corners.length; k++) {
+      const [a, b] = [corners[k - 1], corners[k]];
+      if (b.d - a.d < 1 || blockAt(blocks, b.seq)) continue;
+      const dot = L.marker([(a.lat + b.lat) / 2, (a.lon + b.lon) / 2], { icon: legDot, draggable: true, zIndexOffset: 300, keyboard: false, title: i18n.t("plan.legDot") });
+      const line = L.polyline([], { color: ROUTE_COLOR, weight: 2.5, dashArray: "5 5", interactive: false });
+      dot.on("click", (e) => L.DomEvent.stopPropagation(e));
+      dot.on("drag", () => line.addTo(layer).setLatLngs([[a.lat, a.lon], dot.getLatLng(), [b.lat, b.lon]]));
+      dot.on("dragend", () => insertOnLeg(a.seq, b.seq, dot.getLatLng().lat, dot.getLatLng().lng));
+      layer.addLayer(dot);
+    }
+    // Drawn again when a leg or waypoint turns from ahead to flown, not for every metre.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mission, selected, editable, editingDelivery, progressKey]);
+
+  // What has been flown of it, over the route (as on the 3D map).
+  useEffect(() => {
+    if (editable || !progress) return;
+    const g = L.layerGroup().addTo(mapRef.current!);
+    for (const part of routeParts(route, progress)) {
+      if (part.state !== "flown") continue;
+      const pts: [number, number][] = [];
+      for (let k = 1; k < route.length; k++) {
+        const [a, b] = [route[k - 1], route[k]];
+        if (b.d <= part.from || a.d >= part.to || b.d === a.d) continue;
+        const spot = (d: number): [number, number] => [a.lat + ((b.lat - a.lat) * (d - a.d)) / (b.d - a.d), a.lon + ((b.lon - a.lon) * (d - a.d)) / (b.d - a.d)];
+        if (!pts.length) pts.push(spot(Math.max(a.d, part.from)));
+        pts.push(spot(Math.min(b.d, part.to)));
+      }
+      g.addLayer(L.polyline(pts, { color: FLOWN_COLOR, weight: 4, interactive: false }));
+    }
+    return () => void g.remove();
+    // Drawn after the route above, so it lies over it: the same changes redraw it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editable, progress, route, mission, selected]);
 
   // A phone shows the 2D map only: 3D needs the camera bar, Layers and tilt controls the small screen has no room for.
   const in3d = useMap3d((p) => (editable ? p.plan : p.fly)) && !isPhone;

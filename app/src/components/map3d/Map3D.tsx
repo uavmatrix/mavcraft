@@ -30,6 +30,8 @@ import { live, useApp } from "../../lib/store";
 import { currentUsage, loadKeys, nearLimit, tiltDeg, useKeys, useMap3d, useUsage, view3d } from "../../lib/map3d";
 import { useVehicleHomeKey } from "../../lib/homeItem";
 import { computeProfile, looksProfile, useProfilePrefs, type Profile } from "../../lib/terrainProfile";
+import { insertOnLeg } from "../../lib/missionEdit";
+import { refreshMissionProgress, useMissionProgress } from "../../lib/missionProgressLive";
 import { legClearance, samplesKey, useBuildingTops, type LegClearance } from "../../lib/clearance";
 import { activeVehicleColor, fleetLive, makeActive, select, useFleet, vehicleColor, vehicleIconSize, vehicleLabelsShown, vehicleName } from "../../lib/fleet";
 import { frameIcon, vehicleIconSvg } from "../vehicleIcon";
@@ -177,7 +179,18 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
       airspace = airspace3d(scene);
       weather = weather3d(scene);
       pluginLayers = pluginLayers3d(scene);
-      if (editable) plan = plan3d(scene);
+      if (editable) {
+        plan = plan3d(scene);
+        // A leg's dot dragged somewhere: a waypoint there.
+        let to: { lat: number; lon: number } | null = null;
+        scene.onHandle((key, ev, at) => {
+          const leg = /^leg-(\d+)-(\d+)$/.exec(key);
+          if (!leg) return;
+          if (ev === "start") to = null;
+          else if (ev === "move" && at) scene.moveLegDot(key, (to = at));
+          else if (ev === "end" && to) insertOnLeg(Number(leg[1]), Number(leg[2]), to.lat, to.lon);
+        });
+      }
       // The mission preview's ghost: on every 3D map, as on every 2D one.
       preview = preview3d(scene);
     } catch {
@@ -289,6 +302,11 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
       scene.updateVehicle(t, icon, t ? tag : "");
       // The trail the 2D map draws, flown before 3D opened too.
       scene.syncTrail(live.trail, live.trailRev);
+      // What it has flown of the mission on screen.
+      if (!editable) {
+        refreshMissionProgress(now);
+        scene.setProgress(useMissionProgress.getState().p);
+      }
       // The other vehicles on Plan too, as on the 2D Plan map.
       if (fleetLive.rev !== lastFleet) {
         lastFleet = fleetLive.rev;

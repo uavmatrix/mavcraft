@@ -238,6 +238,10 @@ export interface Settings {
   /** The Fly view's Fleet card: position and width (null = top left, settled clear of the panels). */
   fleetPanel: { x: number; y: number; w: number } | null;
   planOpen: boolean;
+  /** Plan view: "list" is the map with the waypoints beside it and the height profile below, "table" every value of every row. */
+  planMode: "list" | "table";
+  /** Height of the List layout's height profile, px. */
+  profileH: number;
   planH: number;
   /** Cruise speed for ETA, m/s. */
   planSpeed: number;
@@ -437,6 +441,8 @@ export const DEFAULT_SETTINGS: Settings = {
   videoMaxStreams: 6,
   videoAutoShown: [],
   planOpen: true,
+  planMode: "list",
+  profileH: 260,
   planH: 300,
   planSpeed: 10,
   defaultFrame: 3,

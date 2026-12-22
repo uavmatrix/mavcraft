@@ -4,6 +4,7 @@
 // into the ground or come closer than the minimum clearance. It is the one
 // that fills useLowLegs, which the Plan table's badges and the 2D Plan map's
 // red legs read.
+import { usePopSide } from "../../lib/planPop";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Mountain } from "lucide-react";
@@ -54,7 +55,7 @@ export function TerrainCheck() {
     const timer = window.setTimeout(async () => {
       const p = provider !== "off" && mission.length > 1 ? await computeProfile(mission, minClearance, groundElevation).catch(() => null) : null;
       if (!stale) setChecked(p ? { profile: p, mission, minClearance, home: vHome } : null);
-    }, 400);
+    }, 200);
     return () => {
       stale = true;
       window.clearTimeout(timer);
@@ -68,11 +69,12 @@ export function TerrainCheck() {
     [checked, tops],
   );
   useEffect(() => {
-    if (fresh || !checked) useLowLegs.setState({ legs, mission: checked?.mission ?? null, home: checked?.home ?? "" });
-  }, [legs, fresh, checked]);
+    if (fresh || !checked) useLowLegs.setState({ legs, mission: checked?.mission ?? null, home: checked?.home ?? "", profile: checked?.profile ?? null, tops });
+  }, [legs, fresh, checked, tops]);
   // Leaving the Plan view clears the badges and red legs.
-  useEffect(() => () => useLowLegs.setState({ legs: [], mission: null, home: "" }), []);
+  useEffect(() => () => useLowLegs.setState({ legs: [], mission: null, home: "", profile: null, tops: null }), []);
 
+  const side = usePopSide();
   if (!legs.length) return null;
   const hit = hitsGround(legs).length;
   const alt = (m: number) => `${fmtNum("alt", m, 0)} ${unitOf("alt")}`;
@@ -100,7 +102,7 @@ export function TerrainCheck() {
         <span className="truncate">{label}</span>
       </button>
       {open && (
-        <div className="absolute start-0 bottom-7 z-800 w-[340px] max-h-[360px] overflow-y-auto overflow-x-hidden whitespace-normal panel bg-panel shadow-xl py-1 text-xs" onMouseLeave={() => setOpen(false)}>
+        <div className={`absolute start-0 ${side} z-800 w-[340px] max-h-[360px] overflow-y-auto overflow-x-hidden whitespace-normal panel bg-panel shadow-xl py-1 text-xs`} onMouseLeave={() => setOpen(false)}>
           {legs.map((l) => (
             <div key={l.seq} className="flex items-start gap-1.5 px-2 py-1 hover:bg-raised/50">
               <i className={`mt-1 inline-block w-2 h-2 rounded-sm shrink-0 ${l.clearance < 0 ? "bg-bad" : "bg-warn"}`} />

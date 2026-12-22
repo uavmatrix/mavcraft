@@ -3,7 +3,7 @@
 // marker updates the grid and editing the grid moves the marker.
 import { currentFindings } from "../lib/pluginPlan";
 import { verifyHeight, withPlannerDefaults } from "../lib/planner";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useShallow } from "zustand/react/shallow";
@@ -46,7 +46,7 @@ import { DeliveryRow } from "../components/DeliveryRow";
 import { AirspaceCheck } from "../components/plan/AirspaceCheck";
 import { TerrainCheck, groundHits } from "../components/plan/TerrainCheck";
 import { airspaceTitle, useAirspaceCheck } from "../lib/airspace";
-import { MissionStatsPanel, StatsSummary } from "../components/plan/MissionStats";
+import { MissionStatsPanel, PlanNumbers, StatsSummary } from "../components/plan/MissionStats";
 import { PreviewBar, PreviewButton } from "../components/plan/MissionPreview";
 import { openPreview, usePreview } from "../lib/missionPreview";
 import { useEnergy } from "../lib/energyLearn";
@@ -56,8 +56,17 @@ import { MissionLibraryButton, MissionLibraryPanel, toggleLibrary } from "../com
 import { leaveLibraryMission, useLibrary } from "../lib/missionLibrary";
 import { useLogs } from "../lib/logs";
 import { REPLAY_BAR_H } from "../components/ReplayBar";
-import { PLAN_HEADER_H, useAppRoot } from "../lib/planDock";
+import { PLAN_HEADER_H, useAppRoot, useListFits, usePlanList } from "../lib/planDock";
+import { PlanPopDown, popStyle } from "../lib/planPop";
+import { withSpeedOn } from "../lib/missionSpeed";
+import { HeightProfile } from "../components/plan/HeightProfile";
+import { ListTableSwitch, NewWaypointRow, PlanList } from "../components/plan/PlanList";
+import { PLAN_TOOLS_W, PlanTools as MapTools } from "../components/plan/PlanTools";
 import { isolate } from "../lib/bidi";
+
+/** The List layout: the bar over the map, and the waypoint list beside it. */
+const LIST_BAR_H = 44;
+const LIST_W = 316;
 
 const COLS = "18px 26px minmax(150px,1.4fr) repeat(4,62px) 96px 96px 60px 84px 62px 50px 40px 50px 44px";
 
@@ -187,7 +196,7 @@ export function PlanView() {
   const blocks = deliveryBlocks(items);
   const [openBlocks, setOpenBlocks] = useState<Set<string>>(() => new Set());
   const blockKey = (b: { start: number; delivery: { at: { lat: number; lon: number } } }) => `${b.delivery.at.lat},${b.delivery.at.lon}`;
-  const select = (i: number, e: React.MouseEvent) => {
+  const select = (i: number, e: { shiftKey: boolean; metaKey: boolean; ctrlKey: boolean }) => {
     let next: number[];
     if (e.shiftKey && anchor.current !== null) {
       const [a, b] = [Math.min(anchor.current, i), Math.max(anchor.current, i)];
@@ -482,9 +491,51 @@ export function PlanView() {
   const dragging = new Set(drag?.from ?? []);
   const showProfile = useProfilePrefs((p) => p.show);
 
+  const list = usePlanList();
+  const fits = useListFits();
+  const libraryName = useLibrary((l) => l.current?.name);
+  const clearPlan = () => {
+    s.set({ mission: [], missionDirty: true, selectedWp: null });
+    setSel([]);
+    leaveLibraryMission();
+  };
+  const pick = (i: number) => {
+    setSel(withWholeBlocks([i], blocks));
+    s.set({ selectedWp: i });
+  };
+  const command = (i: number, c: number) => update(items.map((x, j) => (j === i ? withCommand(x, c, prevPos(items, i) ?? planCenter(), firmware) : x)));
+  const speedTo = (i: number, v: number) => {
+    const plane = s.profile ? s.profile.commands.speed === "air" : vehicleClass === "plane";
+    const r = withSpeedOn(items, i, v, plane ? 0 : 1);
+    update(r.items, [r.row]);
+  };
+  const bulk = sel.length > 1 && sel.some((k) => !blockAt(blocks, k)) && (
+    <BulkBar key={sel.join()} items={items} sel={sel.filter((k) => !blockAt(blocks, k))} count={sel.length} onApply={(next) => update(next)} onDelete={removeSel} />
+  );
+  const readWrite = (
+    <>
+      <button className="btn h-6 px-2 shrink-0" onClick={download} disabled={!s.vehicleSeen} title={t("plan.download")}>
+        <Download size={13} /> <span className="max-lg:hidden">{t("plan.read")}</span>
+      </button>
+      <button className="btn btn-primary h-6 px-2 shrink-0" onClick={upload} disabled={!s.vehicleSeen || writing} title={t("plan.upload")} data-testid="plan-write">
+        {writing ? <Loader2 size={13} className="animate-spin" /> : <Upload size={13} />} <span className="max-lg:hidden">{t("plan.write")}</span>
+      </button>
+    </>
+  );
+  const addMenu = <AddMenu inav={firmware === "inav"} onTakeoff={addTakeoff} onCommand={addCommand} />;
+
   return (
     <div className="absolute inset-0">
-      <div className="absolute start-0 end-0 top-0" style={{ bottom: h }}>
+      {/* The same box in both layouts, so the map stays as it is when switching between them.
+          Beside the list nothing lies under the right tab rail: --rail-w is 0 for the map there. */}
+      <div
+        className="absolute start-0 isolate"
+        style={
+          list
+            ? ({ top: LIST_BAR_H, insetInlineEnd: LIST_W, bottom: Math.min(s.settings.profileH, window.innerHeight - 300), "--rail-w": "0px", "--plan-tools-w": `${PLAN_TOOLS_W}px` } as CSSProperties)
+            : { top: 0, insetInlineEnd: 0, bottom: h }
+        }
+      >
         <div className="absolute inset-0" dir="ltr">
           <FlyMap editable />
         </div>
@@ -496,9 +547,79 @@ export function PlanView() {
         {layer === "mission" && <MissionLibraryPanel plan={planNow} onOpen={(r) => apply(r)} />}
         <ImportPanel />
         <PreviewBar />
+        {list && <MapTools />}
+        {list && statsOpen && layer === "mission" && (
+          <div className="absolute inset-x-0 bottom-0 z-650 border-t border-line shadow-2xl max-h-full overflow-y-auto">
+            <MissionStatsPanel />
+          </div>
+        )}
       </div>
+      {list && (
+        <PlanPopDown.Provider value={true}>
+          <header className="absolute start-0 -end-(--rail-w) top-0 z-20 pe-[calc(var(--rail-w)+0.625rem)] ps-3 bg-panel border-b border-line flex items-center gap-1.5 text-xs whitespace-nowrap [&_.btn]:h-7 [&_.btn]:min-w-7 [&_.btn]:rounded-md" style={{ height: LIST_BAR_H }}>
+            <button className="btn btn-ghost !px-2 -ms-1 shrink min-w-0 text-fg" onClick={toggleLibrary} title={t("planList.libraryHint")} data-testid="plan-name">
+              <b className="text-[14.5px] font-semibold truncate max-w-[220px]">{libraryName ?? t("planList.untitled")}</b>
+              <ChevronDown size={14} className="text-dim shrink-0" />
+            </button>
+            {layer !== "mission" ? (
+              <>
+                <UndoRedo />
+                <Sep />
+                <GeoToolbar layer={layer} />
+              </>
+            ) : (
+              <>
+                <PlanSyncChip />
+                <Px4Needs />
+                <TakeoffNeeded />
+                <TerrainCheck />
+                <AirspaceCheck />
+                <PlanTools items={items} onLoad={load} onSave={save} showProfile={showProfile} />
+                <Sep />
+                <UndoRedo />
+                <Sep />
+                {readWrite}
+              </>
+            )}
+          </header>
+          <aside className="absolute -end-(--rail-w) bottom-0 z-10 pe-(--rail-w) bg-panel border-s border-line flex flex-col" style={{ top: LIST_BAR_H, width: `calc(${LIST_W}px + var(--rail-w))` }} data-testid="plan-side">
+            <PlanNumbers />
+            <div className="flex items-center gap-2 px-3 py-2 border-y border-line shrink-0">
+              <ListTableSwitch />
+              <span className="flex-1" />
+              {addMenu}
+            </div>
+            {bulk}
+            <PlanList
+              items={items}
+              sel={sel}
+              blocks={blocks}
+              dragging={dragging}
+              lineY={drag?.lineY ?? null}
+              overHome={!!drag?.home}
+              listRef={listRef}
+              onSelect={select}
+              onGripDown={startDrag}
+              onPatch={patch}
+              onCommand={command}
+              onSpeed={speedTo}
+              onInsert={insertAfter}
+              onDelete={(i) => update(removeRows(items, withWholeBlocks([i], blocks)), [])}
+              onNudge={nudge}
+              onOpen={toggleLibrary}
+            />
+            <NewWaypointRow surface={surface} onClear={clearPlan} />
+          </aside>
+          <section className="absolute start-0 bottom-0 z-10 bg-panel border-t border-line flex flex-col" style={{ insetInlineEnd: LIST_W, height: Math.min(s.settings.profileH, window.innerHeight - 300) }}>
+            <ResizeHandle height={s.settings.profileH} onChange={(v) => s.setSettings({ profileH: v })} />
+            {layer === "mission" ? <HeightProfile onSelect={pick} /> : <GeoList layer={layer} />}
+          </section>
+          {drag && <DragChip drag={drag} items={items} />}
+        </PlanPopDown.Provider>
+      )}
       {/* The mission dock spans the whole window, in front of the right tab rail (see planDock.ts). */}
       {root &&
+        !list &&
         createPortal(
           <section className="absolute start-[52px] end-0 z-45 bg-panel border-t border-line flex flex-col" style={{ height: h, bottom: replayBarH }}>
             {open && <ResizeHandle height={height} onChange={(v) => s.setSettings({ planH: v })} />}
@@ -507,6 +628,7 @@ export function PlanView() {
               <button className="btn btn-ghost h-6 w-6 p-0" onClick={() => s.setSettings({ planOpen: !open })} title={t(open ? "plan.collapse" : "plan.expand")}>
                 {open ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
               </button>
+              {fits && <ListTableSwitch />}
               <LayerSwitch />
               <UndoRedo />
               {layer !== "mission" ? (
@@ -518,13 +640,8 @@ export function PlanView() {
               <TakeoffNeeded />
               <TerrainCheck />
               <AirspaceCheck />
-              <button className="btn h-6 px-2 shrink-0" onClick={download} disabled={!s.vehicleSeen} title={t("plan.download")}>
-                <Download size={13} /> <span className="max-lg:hidden">{t("plan.read")}</span>
-              </button>
-              <button className="btn btn-primary h-6 px-2 shrink-0" onClick={upload} disabled={!s.vehicleSeen || writing} title={t("plan.upload")} data-testid="plan-write">
-                {writing ? <Loader2 size={13} className="animate-spin" /> : <Upload size={13} />} <span className="max-lg:hidden">{t("plan.write")}</span>
-              </button>
-              <AddMenu inav={firmware === "inav"} onTakeoff={addTakeoff} onCommand={addCommand} />
+              {readWrite}
+              {addMenu}
               <Sep />
               {/* The row tools always stay: the tools after them fold into "⋯" when the window is narrow. */}
               <button className="btn btn-ghost h-6 w-6 p-0 shrink-0" disabled={!sel.length} onClick={() => nudge(-1)} title={t("plan.moveUp")}>
@@ -563,7 +680,7 @@ export function PlanView() {
               </label>
               <Sep />
               <StatsSummary onOpen={() => !open && s.setSettings({ planOpen: true })} />
-              <button className="btn btn-ghost h-6 w-6 p-0 shrink-0 text-bad ms-1" title={t("plan.clearLocal")} onClick={() => (s.set({ mission: [], missionDirty: true, selectedWp: null }), setSel([]), leaveLibraryMission())}>
+              <button className="btn btn-ghost h-6 w-6 p-0 shrink-0 text-bad ms-1" title={t("plan.clearLocal")} onClick={clearPlan}>
                 <Trash2 size={13} />
               </button>
                 </>
@@ -577,15 +694,10 @@ export function PlanView() {
                 {showProfile && (
                   <TerrainProfile
                     items={items}
-                    onSelect={(i) => {
-                      setSel(withWholeBlocks([i], blocks));
-                      s.set({ selectedWp: i });
-                    }}
+                    onSelect={pick}
                   />
                 )}
-                {sel.length > 1 && sel.some((k) => !blockAt(blocks, k)) && (
-                  <BulkBar key={sel.join()} items={items} sel={sel.filter((k) => !blockAt(blocks, k))} count={sel.length} onApply={(next) => update(next)} onDelete={removeSel} />
-                )}
+                {bulk}
                 <div className="flex-1 overflow-auto min-h-0">
                   <div ref={listRef} className="min-w-[1100px] relative">
                     <div className="grid gap-1 px-2 py-1 text-[10.5px] text-dim border-b border-line sticky top-0 bg-panel z-10" style={{ gridTemplateColumns: COLS }}>
@@ -651,7 +763,7 @@ export function PlanView() {
                           selected={sel.includes(i)}
                           onSelect={select}
                           onPatch={(p) => patch(i, p)}
-                          onCommand={(c) => update(items.map((x, j) => (j === i ? withCommand(x, c, prevPos(items, i) ?? planCenter(), firmware) : x)))}
+                          onCommand={(c) => command(i, c)}
                           onInsert={() => insertAfter(i)}
                           onDelete={() => update(removeRows(items, [i]), [])}
                           dragging={dragging.has(i)}
@@ -748,6 +860,7 @@ function OverlaysButton() {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLSpanElement>(null);
   const r = open ? ref.current?.getBoundingClientRect() : undefined;
+  const down = useContext(PlanPopDown);
   return (
     <span ref={ref} className="relative">
       <button className={`btn btn-ghost h-6 px-1.5 ${open ? "text-primary" : ""}`} onClick={() => setOpen(!open)} title={t("planImport.overlays")}>
@@ -756,7 +869,7 @@ function OverlaysButton() {
       </button>
       {/* Fixed, so the tool row's clipping doesn't cut it off. */}
       {open && r && (
-        <div className="fixed z-800 w-[240px] panel bg-panel shadow-xl py-1" style={{ left: r.left, bottom: window.innerHeight - r.top + 4 }} onMouseLeave={() => setOpen(false)}>
+        <div className="fixed z-800 w-[240px] panel bg-panel shadow-xl py-1 overflow-y-auto" style={{ left: r.left, ...popStyle(down, r) }} onMouseLeave={() => setOpen(false)}>
           <OverlaysList />
         </div>
       )}
@@ -770,6 +883,7 @@ function OverlaysButton() {
  */
 function PlanTools({ items, onLoad, onSave, showProfile }: { items: MissionItem[]; onLoad: () => void; onSave: () => void; showProfile: boolean }) {
   const { t } = useTranslation();
+  const inList = useContext(PlanPopDown);
   const fleet = useFleetMissionAction();
   const previewOpen = usePreview((p) => p.open);
   const libraryOpen = useLibrary((l) => l.open);
@@ -838,7 +952,8 @@ function PlanTools({ items, onLoad, onSave, showProfile }: { items: MissionItem[
       menu: <MenuRow icon={<CloudDownload size={13} />} label={t("plan.cacheShort")} title={cache.title} disabled={cache.disabled} onClick={cache.run} />,
     },
   ];
-  return <OverflowRow items={list} />;
+  // In the List layout the height profile is always there.
+  return inList ? <OverflowRow items={list.filter((x) => x.id !== "profile")} className="justify-end" /> : <OverflowRow items={list} />;
 }
 
 export function Sep() {
@@ -929,7 +1044,7 @@ export function NumInput({
 }
 
 /** `value` null: several rows with different commands; picking any one sets them all. */
-function CommandSelect({ value, onChange, className = "", locked = false }: { value: number | null; onChange: (c: number) => void; className?: string; locked?: boolean }) {
+export function CommandSelect({ value, onChange, className = "", locked = false }: { value: number | null; onChange: (c: number) => void; className?: string; locked?: boolean }) {
   const { t } = useTranslation();
   const firmware = useApp((a) => a.t?.firmware);
   const commands = commandsFor(firmware);
@@ -1129,7 +1244,7 @@ function BulkBar({ items, sel, count, onApply, onDelete }: { items: MissionItem[
   const [alt, setAlt] = useState(has.alt ?? 30);
   const apply = (f: (it: MissionItem, i: number) => MissionItem) => onApply(items.map((it, i) => (set.has(i) && i > 0 ? f(it, i) : it)));
   return (
-    <div className="flex items-center gap-2 px-3 py-1 border-b border-line bg-primary/10 text-xs shrink-0">
+    <div className="flex flex-wrap items-center gap-2 px-3 py-1 border-b border-line bg-primary/10 text-xs shrink-0">
       <b>{t("plan.selected", { count })}</b>
       <span className="text-dim">{t("plan.alt")}</span>
       <NumInput className="w-14" dim="alt" digits={1} value={alt} onCommit={setAlt} />

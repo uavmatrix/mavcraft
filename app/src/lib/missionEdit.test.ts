@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { MissionItem } from "./core";
 import { CMD, newWaypoint } from "./mission";
-import { addWaypointHere, deleteItem, insertNear, insertRow, moveItem, removeRows, setItemAlt, setItemCommand, typeChoices, waypointAt } from "./missionEdit";
+import { addWaypointHere, deleteItem, insertNear, insertOnLeg, insertRow, moveItem, removeRows, setItemAlt, setItemCommand, typeChoices, waypointAt } from "./missionEdit";
 import { useApp } from "./store";
 
 const wp = (seq: number, lat: number, lon: number, z = 30): MissionItem => newWaypoint(seq, lat, lon, z);
@@ -76,6 +76,15 @@ describe("store actions", () => {
     expect(useApp.getState().selectedWp).toBe(2);
     insertNear(3, "after");
     expect(m()[4].x).toBeCloseTo(60.0025, 6);
+  });
+  it("adds a waypoint where a leg's dot was dropped, between its ends in height", () => {
+    useApp.getState().set({ mission: plan().map((x, i) => (i === 3 ? { ...x, z: 50 } : x)) });
+    insertOnLeg(2, 3, 60.0024, 10.001);
+    expect(m()[3]).toMatchObject({ seq: 3, x: 60.0024, y: 10.001, z: 40 });
+    expect(m()).toHaveLength(6);
+    // The jump still points at the row it did.
+    expect(m()[5].param1).toBe(2);
+    expect(useApp.getState().selectedWp).toBe(3);
   });
   it("moves an item but never above home", () => {
     moveItem(2, -1);

@@ -13,6 +13,7 @@ import { fmtDistance } from "../../lib/geo";
 import { useVehicleHomeKey } from "../../lib/homeItem";
 import { usePluginLive, type FindingLevel } from "../../lib/pluginLive";
 import { currentFindings } from "../../lib/pluginPlan";
+import { usePopSide } from "../../lib/planPop";
 import { installedOf, pluginName } from "../../lib/plugins";
 
 const FINDING_COLOR: Record<FindingLevel, string> = { block: "var(--bad)", caution: "var(--warn)", info: "var(--dim)" };
@@ -49,6 +50,7 @@ export function AirspaceCheck() {
   // Leaving the Plan view clears the highlight.
   useEffect(() => () => useAirspaceCheck.setState({ conflicts: [], near: [] }), []);
 
+  const side = usePopSide();
   const mine = prefs.planCheck ? conflicts.length + near.length : 0;
   if (!mine && !found.length) return null;
   const w = worst(conflicts);
@@ -83,7 +85,7 @@ export function AirspaceCheck() {
         <span className="truncate">{t("airspace.chip", { count })}</span>
       </button>
       {open && (
-        <div className="absolute start-0 bottom-7 z-800 w-[320px] max-h-[360px] overflow-y-auto overflow-x-hidden whitespace-normal panel bg-panel shadow-xl py-1 text-xs" onMouseLeave={() => setOpen(false)}>
+        <div className={`absolute start-0 ${side} z-800 w-[320px] max-h-[360px] overflow-y-auto overflow-x-hidden whitespace-normal panel bg-panel shadow-xl py-1 text-xs`} onMouseLeave={() => setOpen(false)}>
           {found.length > 0 && <div className="px-2 pb-1 text-dim">{t("airspace.fromPlugins")}</div>}
           {found.map((f, i) => (
             <button

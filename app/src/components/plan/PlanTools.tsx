@@ -1,0 +1,86 @@
+// The Plan map's tools, in the List layout: what a click on the map draws.
+import { useTranslation } from "react-i18next";
+import { Flag, MapPin, PlaneLanding, ShieldCheck, type LucideIcon } from "lucide-react";
+import { KIND_ICON, useSurveyKinds } from "../SurveyPanel";
+import { useLandingAction } from "../LandingPanel";
+import { cancelSurvey, startSurvey, useSurvey } from "../../lib/surveyState";
+import { useGeo, type PlanLayer } from "../../lib/geofence";
+import type { SurveyKind } from "../../lib/survey";
+
+/** Room the tools take at the map's start edge, px (--plan-tools-w): other cards on the map stay clear of it. */
+export const PLAN_TOOLS_W = 84;
+
+export function PlanTools() {
+  const { t } = useTranslation();
+  const layer = useGeo((g) => g.layer);
+  const fenceDirty = useGeo((g) => g.fenceDirty);
+  const rallyDirty = useGeo((g) => g.rallyDirty);
+  const kind = useSurvey((s) => s.shape?.kind ?? null);
+  const { v, kinds } = useSurveyKinds();
+  const landing = useLandingAction();
+  const mission = layer === "mission";
+  const to = (l: PlanLayer) => useGeo.getState().set({ layer: l, sel: null });
+  /** Back to placing waypoints. */
+  const waypoints = () => {
+    to("mission");
+    if (kind) cancelSurvey();
+    if (landing.open) landing.toggle();
+  };
+  const survey = (k: SurveyKind) => {
+    if (mission && kind === k) return cancelSurvey();
+    to("mission");
+    if (landing.open) landing.toggle();
+    startSurvey(k);
+  };
+  const land = () => {
+    if (!mission) to("mission");
+    if (kind) cancelSurvey();
+    if (mission || !landing.open) landing.toggle();
+  };
+  return (
+    <div
+      className="absolute start-3 top-3 z-500 w-[72px] p-1 rounded-xl border border-line bg-panel/88 backdrop-blur-md shadow-xl flex flex-col gap-0.5 max-h-[calc(100%-24px)] overflow-y-auto [scrollbar-width:none]"
+      role="toolbar"
+      aria-orientation="vertical"
+      data-testid="plan-palette"
+    >
+      <Tool icon={MapPin} label={t("planList.tools.waypoint")} title={t("planList.tools.waypointHint")} on={mission && !kind && !landing.open} onClick={waypoints} id="waypoint" />
+      {(["grid", "corridor", "structure"] as SurveyKind[]).map((k) => {
+        const ok = kinds.includes(k);
+        return (
+          <Tool
+            key={k}
+            icon={KIND_ICON[k]}
+            label={t(`planList.tools.${k === "grid" ? "survey" : k}`)}
+            title={ok ? t(`survey.kindHelp.${k}`) : v ? t("survey.needsHover") : t("survey.noVehicle")}
+            on={mission && kind === k}
+            disabled={!ok}
+            onClick={() => survey(k)}
+            id={k}
+          />
+        );
+      })}
+      <Tool icon={PlaneLanding} label={t("planList.tools.landing")} title={landing.ok ? t("landing.buttonTitle") : t("landing.planesOnly")} on={mission && landing.open} disabled={!landing.ok} onClick={land} id="landing" />
+      <span className="h-px bg-line mx-2 my-0.5 shrink-0" />
+      <Tool icon={ShieldCheck} label={t("planList.tools.fence")} title={t("geofence.layerHint.fence")} on={layer === "fence"} dot={fenceDirty} onClick={() => to(layer === "fence" ? "mission" : "fence")} id="fence" />
+      <Tool icon={Flag} label={t("planList.tools.rally")} title={t("geofence.layerHint.rally")} on={layer === "rally"} dot={rallyDirty} onClick={() => to(layer === "rally" ? "mission" : "rally")} id="rally" />
+    </div>
+  );
+}
+
+function Tool({ icon: Icon, label, title, on, disabled, dot, onClick, id }: { icon: LucideIcon; label: string; title: string; on: boolean; disabled?: boolean; dot?: boolean; onClick: () => void; id: string }) {
+  return (
+    <button
+      className={`relative shrink-0 rounded-lg px-0.5 pt-2 pb-1.5 flex flex-col items-center gap-1 text-[11px] leading-tight transition-colors disabled:opacity-35 ${on ? "bg-fg/14 text-fg font-medium" : "text-muted enabled:hover:text-fg enabled:hover:bg-fg/6"}`}
+      onClick={onClick}
+      disabled={disabled}
+      title={title}
+      aria-pressed={on}
+      data-tool={id}
+    >
+      <Icon size={18} strokeWidth={1.8} />
+      <span className="max-w-full truncate">{label}</span>
+      {dot && <i className="absolute top-1.5 end-3.5 w-1.5 h-1.5 rounded-full bg-warn" />}
+    </button>
+  );
+}

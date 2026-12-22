@@ -16,6 +16,7 @@ import { computeProfile, useProfilePrefs, type Profile } from "../../lib/terrain
 import { groundElevation } from "../../lib/offline";
 import { useVehicleHomeKey, withVehicleHome } from "../../lib/homeItem";
 import { isolate } from "../../lib/bidi";
+import { lowestClearance, useLowLegs } from "../../lib/clearance";
 
 /** Speeds, stats and battery for the mission in the store, recomputed on edits. */
 export function useMissionStats() {
@@ -90,6 +91,41 @@ function useProfileSync(items: MissionItem[], needed: boolean) {
 }
 
 const LEVEL_CLASS: Record<BatteryEstimate["level"], string> = { ok: "text-ok", low: "text-warn", crit: "text-bad" };
+
+/** The plan in four numbers, at the top of the List layout. Clicking them opens the stats table over the map. */
+export function PlanNumbers() {
+  const { t } = useTranslation();
+  useUnits((u) => `${u.dist}${u.alt}${u.speed}`);
+  const { items, stats, battery, surface } = useMissionStats();
+  const open = useEnergy((e) => e.open);
+  useProfileSync(items, open || items.some((it) => it.frame === 10 || it.frame === 11));
+  const minClearance = useProfilePrefs((p) => p.minClearance);
+  const { profile, tops, mission } = useLowLegs();
+  const least = useMemo(() => (profile && !surface && items.length > 1 ? lowestClearance(profile, tops) : null), [profile, tops, surface, items.length]);
+  const left = battery?.leftPct ?? null;
+  const cell = (value: string, label: string, cls = "", hint?: string) => (
+    <span className="min-w-0 flex flex-col text-start" title={hint}>
+      <span className={`num text-[21px] leading-[26px] truncate ${cls}`}>{value}</span>
+      <span className="text-xs text-muted truncate">{label}</span>
+    </span>
+  );
+  return (
+    <button
+      className={`w-full grid grid-cols-2 gap-x-3 gap-y-2 px-4 pt-3 pb-2.5 cursor-pointer transition-colors ${open ? "bg-raised/70" : "hover:bg-raised/50"}`}
+      onClick={() => useEnergy.getState().set({ open: !open })}
+      title={t(open ? "missionStats.hide" : "missionStats.show")}
+      aria-expanded={open}
+      data-testid="plan-numbers"
+    >
+      {cell(stats ? fmtDist(stats.distance) : "—", t("planList.stat.route"))}
+      {cell(stats ? `${fmtDuration(stats.time.total) || "0:00"}${stats.endless || stats.open ? "+" : ""}` : "—", t("planList.stat.time"))}
+      {cell(left !== null ? isolate(`${Math.max(0, Math.round(left))}%`) : "—", t("planList.stat.left"), left !== null && battery!.level !== "ok" ? LEVEL_CLASS[battery!.level] : "", t(left !== null ? "planList.stat.leftHint" : "planList.stat.leftUnknown"))}
+      {least !== null
+        ? cell(fmtUnit("alt", least, 0), t("planList.stat.clearance"), `${least < 0 ? "text-bad" : least < minClearance ? "text-warn" : ""} ${mission === items ? "" : "opacity-60"}`, t("planList.stat.clearanceHint"))
+        : cell(stats && !surface ? fmtUnit("alt", stats.maxAlt, 0) : "—", t("planList.stat.highest"))}
+    </button>
+  );
+}
 
 /** The toolbar summary. Clicking it folds the stats table out or in. */
 export function StatsSummary({ onOpen }: { onOpen: () => void }) {

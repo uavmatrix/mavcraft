@@ -4,7 +4,7 @@
 // run in the main window, which owns the plan: from the map's own window they
 // are sent there, and the changed mission comes back (lib/mapWindow.ts).
 import type { MissionItem } from "./core";
-import { CMD, heightRow, moveRows, newWaypointAlt, renumber, surfaceAlt, waypointAfter, withCommand } from "./mission";
+import { CMD, heightRow, moveRows, newWaypointAlt, renumber, surfaceAlt, usesAlt, waypointAfter, withCommand } from "./mission";
 import { commandDef, defaultFrameFor } from "./missionCommands";
 import { appendWaypoint } from "./planClick";
 import { mainOnly } from "./popout";
@@ -81,6 +81,25 @@ export const insertNear = mainOnly("wp.insert", (i: number, where: "before" | "a
   const c = live.planCenter;
   const wp = withPlannerDefaults(surfaceAlt(waypointAt(items, at, newWaypointAlt(s.settings.defaultWpAlt, s.t?.firmware, s.t?.class), defaultFrameFor(s.settings.defaultFrame, s.t?.firmware), c ? { lat: c[0], lon: c[1] } : undefined), s.t?.firmware, s.t?.class));
   commit(insertRow(items, at, wp), at);
+  void verifyHeight(at, heightRow(items, at - 1));
+});
+
+/**
+ * A waypoint on the leg into row `to`, at the place the leg's dot was dragged
+ * to on a Plan map: between its neighbours in height as well, when both count
+ * theirs from the same level.
+ */
+export const insertOnLeg = mainOnly("wp.leg", (from: number, to: number, lat: number, lon: number) => {
+  const s = useApp.getState();
+  const items = s.mission;
+  if (to <= 0 || to >= items.length || from < 0 || from >= to) return;
+  const at = gapOutsideBlocks(to, deliveryBlocks(items));
+  const [a, b] = [items[from], items[to]];
+  const { firmware, class: cls } = s.t ?? {};
+  let wp = { ...waypointAt(items, at, newWaypointAlt(s.settings.defaultWpAlt, firmware, cls), defaultFrameFor(s.settings.defaultFrame, firmware)), x: lat, y: lon };
+  const level = from > 0 && a.frame === b.frame && usesAlt(a) && usesAlt(b) && b.command !== CMD.NAV_LAND && b.command !== 85;
+  if (level) wp = { ...wp, frame: b.frame, z: Math.round(((a.z + b.z) / 2) * 10) / 10 };
+  commit(insertRow(items, at, withPlannerDefaults(surfaceAlt(wp, firmware, cls))), at);
   void verifyHeight(at, heightRow(items, at - 1));
 });
 

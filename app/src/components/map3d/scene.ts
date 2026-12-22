@@ -54,7 +54,7 @@ import { declutterTags } from "../../lib/labelDeclutter";
 import type { ResolvedLayer, ResolvedMap } from "../../lib/maps";
 import { tileBase } from "../../lib/offline";
 import { cameraOffset, countUse, pilotView, replacesTerrain, type Buildings3D, type Camera3D, type Terrain3D } from "../../lib/map3d";
-import type { Profile } from "../../lib/terrainProfile";
+import { raiseRow, type Profile } from "../../lib/terrainProfile";
 import { lowSamples, type LegClearance } from "../../lib/clearance";
 import { awsTerrain } from "./awsTerrain";
 import { fmtNum, unitOf } from "../../lib/units";
@@ -67,6 +67,10 @@ import type { Vec3 } from "../../lib/synthView";
 import { blockAt, deliveryBlocks } from "../../lib/delivery";
 import type { TrailPoint } from "../../lib/trailLine";
 import { Trail3D } from "./trail3d";
+import { Route3D, ROUTE_AHEAD } from "./route3d";
+import { routePieces } from "../../lib/routePieces";
+import { wpState, type MissionProgress } from "../../lib/missionProgress";
+import { WP_BOX, wpArrow, wpKind, wpLook, type WpKind } from "../../lib/wpLook";
 import { deliveryPinUrl } from "../deliveryMarker";
 
 export interface SceneOptions {
@@ -124,63 +128,102 @@ export interface Sources {
 /** Why a source didn't load, for the chip over the view. */
 export type SourceProblem = { what: "terrain" | "buildings"; why: "key" | "failed" } | null;
 
-const MAGENTA = Color.fromCssColorString("#e040fb");
-const RED = Color.fromCssColorString("#ef4b45");
 const ORANGE = Color.fromCssColorString("#f97316");
-const STEM = Color.WHITE.withAlpha(0.55);
 
-/** Numbered round pin, drawn once per look. */
-/** A place the vehicle doesn't fly to (a camera target): grey, off the magenta route, as on the 2D map. */
-const LOOK_PIN = "#52525b";
-const pinCache = new Map<string, HTMLCanvasElement>();
-function pin(text: string, fill: string, selected: boolean): HTMLCanvasElement {
-  const k = `${text}|${fill}|${selected}`;
-  const hit = pinCache.get(k);
+const canvasCache = new Map<string, HTMLCanvasElement>();
+/** A picture drawn once per key, at twice its size on screen, its middle at 0,0. */
+function drawn(key: string, w: number, h: number, draw: (g: CanvasRenderingContext2D) => void): HTMLCanvasElement {
+  const hit = canvasCache.get(key);
   if (hit) return hit;
-  const s = 2;
   const c = document.createElement("canvas");
-  c.width = c.height = 28 * s;
+  c.width = w * 2;
+  c.height = h * 2;
   const g = c.getContext("2d")!;
-  g.scale(s, s);
-  g.beginPath();
-  g.arc(14, 14, selected ? 12.5 : 11, 0, Math.PI * 2);
-  g.fillStyle = fill;
-  g.fill();
-  g.lineWidth = selected ? 3 : 2;
-  g.strokeStyle = selected ? "#ffffff" : "rgba(255,255,255,.9)";
-  g.stroke();
-  g.fillStyle = "#fff";
-  g.font = "700 11px Inter, sans-serif";
-  g.textAlign = "center";
-  g.textBaseline = "middle";
-  g.fillText(text, 14, 14.5);
-  pinCache.set(k, c);
+  g.setTransform(2, 0, 0, 2, w, h);
+  draw(g);
+  canvasCache.set(key, c);
   return c;
 }
 
-function homePin(): HTMLCanvasElement {
-  const k = "home";
-  const hit = pinCache.get(k);
-  if (hit) return hit;
-  const s = 2;
-  const c = document.createElement("canvas");
-  c.width = c.height = 26 * s;
-  const g = c.getContext("2d")!;
-  g.scale(s, s);
-  g.beginPath();
-  g.arc(13, 13, 10, 0, Math.PI * 2);
-  g.fillStyle = "rgba(10,10,10,.85)";
-  g.fill();
-  g.lineWidth = 2;
-  g.strokeStyle = "#3fb67a";
-  g.stroke();
-  g.fillStyle = "#3fb67a";
-  g.font = "800 10px Inter, sans-serif";
-  g.textAlign = "center";
-  g.textBaseline = "middle";
-  g.fillText("H", 13, 13.5);
-  pinCache.set(k, c);
-  return c;
+/** A waypoint's marker (lib/wpLook.ts), as the 2D map and the height profile draw it. */
+function pin(text: string, state: Parameters<typeof wpLook>[0], selected: boolean, kind: WpKind): HTMLCanvasElement {
+  return drawn(`wp|${text}|${state}|${selected}|${kind}`, WP_BOX, WP_BOX, (g) => {
+    const l = wpLook(state, selected, kind);
+    const w = l.dot ? 1.5 : 2.5;
+    const disc = (r: number, fill: string) => {
+      g.beginPath();
+      g.arc(0, 0, r, 0, Math.PI * 2);
+      g.fillStyle = fill;
+      g.fill();
+    };
+    disc(l.r + 1, "rgba(0,0,0,.45)");
+    disc(l.r - w / 2, l.fill);
+    g.lineWidth = w;
+    g.strokeStyle = l.ring;
+    g.stroke();
+    if (l.dot) return;
+    const arrow = wpArrow(kind, l.r);
+    if (arrow) {
+      const path = new Path2D(arrow);
+      g.lineWidth = 1.5;
+      g.strokeStyle = "rgba(0,0,0,.6)";
+      g.stroke(path);
+      g.fillStyle = l.ring;
+      g.fill(path);
+    }
+    g.fillStyle = l.text;
+    g.font = `700 ${text.length > 2 ? 9 : l.r > 12 ? 13 : 11}px Inter, sans-serif`;
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText(text, 0, 0.5);
+  });
+}
+
+/** Home: a white disc with an H. */
+const homePin = () =>
+  drawn("home", 30, 30, (g) => {
+    g.beginPath();
+    g.arc(0, 0, 12, 0, Math.PI * 2);
+    g.shadowColor = "rgba(0,0,0,.6)";
+    g.shadowBlur = 5;
+    g.fillStyle = "#ffffff";
+    g.fill();
+    g.shadowColor = "transparent";
+    g.fillStyle = "#111214";
+    g.font = "800 13px Inter, sans-serif";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText("H", 0, 0.5);
+  });
+
+/** On the middle of a leg in Plan. */
+const legDot = () =>
+  drawn("leg", 14, 14, (g) => {
+    g.beginPath();
+    g.arc(0, 0, 5, 0, Math.PI * 2);
+    g.fillStyle = "#ffffff";
+    g.fill();
+    g.lineWidth = 1.5;
+    g.strokeStyle = "rgba(0,0,0,.6)";
+    g.stroke();
+  });
+
+/** Where a stem meets the ground: a small shadow. */
+const footMark = () =>
+  drawn("foot", 14, 8, (g) => {
+    g.beginPath();
+    g.ellipse(0, 0, 6, 2.8, 0, 0, Math.PI * 2);
+    g.fillStyle = "rgba(0,0,0,.6)";
+    g.fill();
+  });
+
+/** The active vehicle's icon on a dark disc, so it reads over the route it flies along. */
+const BADGE = 60;
+function badge(svg: string): string {
+  if (!svg) return svg;
+  const size = Number(/width="([\d.]+)"/.exec(svg)?.[1] ?? 40);
+  const at = (BADGE - size) / 2;
+  return `<svg width="${BADGE}" height="${BADGE}" viewBox="0 0 ${BADGE} ${BADGE}"><circle cx="30" cy="30" r="28" fill="rgba(10,11,13,.66)"/>${svg.replace("<svg ", `<svg x="${at}" y="${at}" `)}</svg>`;
 }
 
 /** Vehicle icon (the 2D map's SVG) as an image, cached by its markup. */
@@ -268,7 +311,15 @@ export class Scene3D {
   private home: Billboard;
   // Mission, as entities (changes only on edits).
   private missionEntities: Entity[] = [];
+  /** The route's line and curtain. */
+  private route: Route3D;
+  private progress: MissionProgress | null = null;
+  /** Under the active vehicle: its mark on the ground, and its height over it. */
+  private foot: Billboard;
+  private aglTag: Label;
   private pins = new Map<number, Entity>();
+  /** Plan's dots halfway along the legs, by handle key (leg-<from>-<to>). */
+  private legDots = new Map<string, Entity>();
   private profile: Profile | null = null;
   private camera: Camera3D = "follow";
   private steering = false;
@@ -327,9 +378,28 @@ export class Scene3D {
       (p) => (this.trail.positions = p),
       (lat, lon, alt) => this.pos(lat, lon, alt),
     );
-    this.drop = this.lines.add({ positions: [], width: 1, material: Material.fromType("Color", { color: ORANGE.withAlpha(0.7) }), show: false });
-    this.home = this.bbs.add({ position: Cartesian3.ZERO, image: homePin(), show: false, disableDepthTestDistance: Number.POSITIVE_INFINITY, width: 26, height: 26 });
-    this.vehicle = this.bbs.add({ position: Cartesian3.ZERO, show: false, width: 48, height: 48, disableDepthTestDistance: Number.POSITIVE_INFINITY, id: { veh: "active" } satisfies Picked });
+    this.route = new Route3D(
+      scene,
+      (lat, lon, amsl) => this.pos(lat, lon, amsl),
+      (amsl, lat, lon) => this.H(amsl, lat, lon),
+    );
+    this.drop = this.lines.add({ positions: [], width: 1.5, material: Material.fromType("Color", { color: Color.WHITE.withAlpha(0.75) }), show: false });
+    this.foot = this.bbs.add({ position: Cartesian3.ZERO, image: footMark(), show: false, width: 14, height: 8, disableDepthTestDistance: Number.POSITIVE_INFINITY });
+    this.aglTag = this.labels.add({
+      position: Cartesian3.ZERO,
+      show: false,
+      font: LABEL_FONT,
+      style: LabelStyle.FILL_AND_OUTLINE,
+      fillColor: Color.WHITE,
+      outlineColor: Color.BLACK.withAlpha(0.8),
+      outlineWidth: 3,
+      pixelOffset: new Cartesian2(8, 0),
+      horizontalOrigin: HorizontalOrigin.LEFT,
+      verticalOrigin: VerticalOrigin.CENTER,
+      disableDepthTestDistance: Number.POSITIVE_INFINITY,
+    });
+    this.home = this.bbs.add({ position: Cartesian3.ZERO, image: homePin(), show: false, disableDepthTestDistance: Number.POSITIVE_INFINITY, width: 30, height: 30 });
+    this.vehicle = this.bbs.add({ position: Cartesian3.ZERO, show: false, width: BADGE, height: BADGE, disableDepthTestDistance: Number.POSITIVE_INFINITY, id: { veh: "active" } satisfies Picked });
     this.vehicleTag = this.labels.add({
       position: Cartesian3.ZERO,
       show: false,
@@ -603,7 +673,7 @@ export class Scene3D {
     if (!scene.sampleHeightSupported) return null;
     const cs = points.map((p) => Cartographic.fromDegrees(p.lon, p.lat));
     try {
-      const exclude = [...this.widget.entities.values, this.bbs, this.labels, this.lines];
+      const exclude = [...this.widget.entities.values, ...this.route.primitives, this.bbs, this.labels, this.lines];
       const got = await scene.sampleHeightMostDetailed(cs, exclude as never);
       const k = this.sources.exaggeration || 1;
       // Undo exaggeration, then ellipsoid → sea level.
@@ -672,77 +742,52 @@ export class Scene3D {
   /** First rows of the deliveries drawn as package pins: moved sideways as a whole (Shift-drag), never up or down. */
   private deliveryPins = new Set<number>();
 
+  /** A leg's dot being dragged: on the ground under the mouse. */
+  moveLegDot(key: string, at: GroundPick) {
+    const dot = this.legDots.get(key);
+    if (!dot) return;
+    const ground = this.groundAmsl(at.lat, at.lon) ?? at.amsl ?? 0;
+    dot.position = new ConstantPositionProperty(this.pos(at.lat, at.lon, ground));
+    this.widget.scene.requestRender();
+  }
+
+  /** How far along the mission the vehicle is (lib/missionProgress.ts); null when it isn't flying the one drawn. */
+  setProgress(p: MissionProgress | null) {
+    if (p === this.progress) return;
+    const pins = p?.next !== this.progress?.next || p?.flown.size !== this.progress?.flown.size;
+    this.progress = p;
+    if (pins) this.redrawMission();
+    else this.redrawRoute();
+  }
+
+  /** The route's line and curtain; `profile` is the plan's, or as it would be while a pin is dragged. */
+  private redrawRoute(profile = this.profile) {
+    if (this.destroyed) return;
+    const { minClearance, tops } = this.mission;
+    const pieces = profile ? routePieces(profile, lowSamples(profile, tops, minClearance), tops, this.progress) : [];
+    // Seen from the vehicle itself the curtain ahead would hide the ground it flies towards.
+    this.route.draw(pieces, this.opts.fpv ? { width: 3.5, curtain: 0.16 } : { width: 6, curtain: 0.42 });
+  }
+
   private redrawMission() {
     if (this.destroyed) return;
+    this.redrawRoute();
     const ents = this.widget.entities;
     ents.suspendEvents();
     for (const e of this.missionEntities) ents.remove(e);
     this.missionEntities = [];
     this.pins.clear();
+    this.legDots.clear();
     this.deliveryPins.clear();
     const p = this.profile;
-    const { items, legs, selected, minClearance, tops, editingDelivery } = this.mission;
+    const { items, legs, selected, editingDelivery } = this.mission;
     const blocks = deliveryBlocks(items);
     if (p && (p.vertices.some((v) => v.seq !== 0) || p.looks?.length)) {
-      // Path, broken where heights are unknown.
-      const low = lowSamples(p, tops, minClearance);
-      let run: Cartesian3[] = [];
-      let wall: number[] = [];
-      let floor: number[] = [];
-      let bad: Cartesian3[] = [];
-      const flush = () => {
-        if (run.length > 1) {
-          this.missionEntities.push(
-            ents.add({
-              polyline: {
-                positions: run,
-                width: this.opts.editable ? 3 : 2.5,
-                material: this.opts.editable ? new ColorMaterialProperty(MAGENTA) : new PolylineDashMaterialProperty({ color: MAGENTA, dashLength: 14 }),
-                arcType: 0,
-              },
-            }),
-          );
-          this.missionEntities.push(
-            ents.add({
-              wall: {
-                positions: Cartesian3.fromDegreesArrayHeights(wall),
-                minimumHeights: floor,
-                material: MAGENTA.withAlpha(0.13),
-                outline: false,
-              },
-            }),
-          );
-        }
-        run = [];
-        wall = [];
-        floor = [];
-      };
-      const flushBad = () => {
-        if (bad.length > 1) this.missionEntities.push(ents.add({ polyline: { positions: bad, width: 5, material: new ColorMaterialProperty(RED), arcType: 0 } }));
-        bad = [];
-      };
-      p.samples.forEach((s, i) => {
-        const a = p.planned[i];
-        const g = p.ground[i];
-        if (a === null || g === null) {
-          flush();
-          flushBad();
-          return;
-        }
-        const c = this.pos(s.lat, s.lon, a);
-        run.push(c);
-        wall.push(s.lon, s.lat, this.H(a, s.lat, s.lon));
-        floor.push(this.H(g, s.lat, s.lon));
-        if (low[i]) bad.push(c);
-        else {
-          if (bad.length) bad.push(c);
-          flushBad();
-        }
-      });
-      flush();
-      flushBad();
       // Pins and stems.
       const looks = p.looks ?? [];
+      // In Fly the heights of waypoints far from the camera fade out, so a long route stays readable from above.
+      const span = Math.max(p.total * 0.35, 800);
+      const fade = new NearFarScalar(span * 0.7, 1, span * 1.1, 0);
       for (const v of [...p.vertices, ...looks]) {
         if (v.seq === 0 || v.amsl === null) continue;
         // A delivery: one package pin at its first row, none for its other rows (or the card's handle while it is open).
@@ -753,37 +798,58 @@ export class Scene3D {
         const g = look ? look.ground : k >= 0 ? p.ground[k] : null;
         const it = items[v.seq];
         const at = this.pos(v.lat, v.lon, v.amsl);
+        const state = look ? "ahead" : wpState(v, this.progress);
+        const isSelected = selected !== null && (blk ? selected >= blk.start && selected < blk.start + blk.count : selected === v.seq);
+        const kind = wpKind(it?.command, !!look);
         if (g !== null) {
+          const foot = this.pos(v.lat, v.lon, g);
+          const color = look ? Color.WHITE : state === "flown" ? ORANGE : ROUTE_AHEAD;
           this.missionEntities.push(
-            ents.add({ polyline: { positions: [at, this.pos(v.lat, v.lon, g)], width: 1, material: new ColorMaterialProperty(STEM), arcType: 0 } }),
+            ents.add({ polyline: { positions: [at, foot], width: 1.5, material: new ColorMaterialProperty(color.withAlpha(0.7)), arcType: 0 } }),
+            ents.add({ position: foot, billboard: { image: footMark(), width: 14, height: 8, eyeOffset: new Cartesian3(0, 0, -Math.min(30, Math.max(1, (v.amsl - g) / 2))) } }),
           );
         }
-        const kind = look ? LOOK_PIN : it?.command === 22 ? "#16a34a" : it?.command === 21 || it?.command === 85 ? "#f97316" : "#e040fb";
         const agl = g === null ? null : v.amsl - g;
         const e = ents.add({
           position: at,
           billboard: blk
-            ? { image: deliveryPinUrl(v.seq, selected !== null && selected >= blk.start && selected < blk.start + blk.count), width: 32, height: 32, disableDepthTestDistance: Number.POSITIVE_INFINITY }
-            : { image: pin(String(v.seq), kind, selected === v.seq), width: 24, height: 24, disableDepthTestDistance: Number.POSITIVE_INFINITY },
+            ? { image: deliveryPinUrl(v.seq, isSelected), width: 32, height: 32, disableDepthTestDistance: Number.POSITIVE_INFINITY }
+            : { image: pin(String(v.seq), state, isSelected, kind), width: WP_BOX, height: WP_BOX, disableDepthTestDistance: Number.POSITIVE_INFINITY },
           // Behind the HUD the pins sit along the horizon, where their tags would pile up on each other and on the HUD's own symbols.
           label: {
-            show: !this.opts.fpv,
+            show: !this.opts.fpv && state !== "flown" && state !== "skipped",
             text: agl === null ? "" : aglText(agl),
             font: LABEL_FONT,
             showBackground: true,
             backgroundColor: LABEL_BG,
             fillColor: Color.WHITE,
-            pixelOffset: new Cartesian2(16, 0),
+            pixelOffset: new Cartesian2(21, 0),
             horizontalOrigin: HorizontalOrigin.LEFT,
             verticalOrigin: VerticalOrigin.CENTER,
             disableDepthTestDistance: Number.POSITIVE_INFINITY,
             scaleByDistance: new NearFarScalar(500, 1, 20000, 0.7),
+            // The one being flown to and the selected one always say how high.
+            translucencyByDistance: this.opts.editable || state === "next" || isSelected ? undefined : fade,
           },
         });
         (e as unknown as { tag: PinTag }).tag = { wp: v.seq };
         this.pins.set(v.seq, e);
         if (blk) this.deliveryPins.add(v.seq);
         this.missionEntities.push(e);
+      }
+      // Plan: a dot halfway along each leg, to drag a new waypoint out of it (as on the 2D map).
+      if (this.opts.editable && p.vertices.length <= 41) {
+        for (let k = 1; k < p.vertices.length; k++) {
+          const [a, b] = [p.vertices[k - 1], p.vertices[k]];
+          if (a.amsl === null || b.amsl === null || b.d - a.d < 1 || blockAt(blocks, b.seq)) continue;
+          const dot = ents.add({
+            position: this.pos((a.lat + b.lat) / 2, (a.lon + b.lon) / 2, (a.amsl + b.amsl) / 2),
+            billboard: { image: legDot(), width: 14, height: 14, disableDepthTestDistance: Number.POSITIVE_INFINITY },
+          });
+          (dot as unknown as { handle: string }).handle = `leg-${a.seq}-${b.seq}`;
+          this.legDots.set(`leg-${a.seq}-${b.seq}`, dot);
+          this.missionEntities.push(dot);
+        }
       }
       // Loiter circles at the row's height, as the 2D map draws them (planes circle there).
       for (const v of p.vertices) {
@@ -798,7 +864,7 @@ export class Scene3D {
           ring.push(this.pos(v.lat + (r * Math.cos(a)) / k, v.lon + (r * Math.sin(a)) / kx, v.amsl));
         }
         this.missionEntities.push(
-          ents.add({ polyline: { positions: ring, width: 1.5, material: new PolylineDashMaterialProperty({ color: MAGENTA.withAlpha(0.85), dashLength: 10 }), arcType: 0 } }),
+          ents.add({ polyline: { positions: ring, width: 1.5, material: new PolylineDashMaterialProperty({ color: ROUTE_AHEAD.withAlpha(0.85), dashLength: 10 }), arcType: 0 } }),
         );
       }
       // Warning flags at the worst point of each low leg. Two legs whose worst points sit at the
@@ -948,11 +1014,13 @@ export class Scene3D {
     this.steering = takeover;
     if (takeover) this.pendingFollow = null;
     this.vehicle.show = mode !== "pilot" && !!this.lastVeh;
+    if (mode === "pilot") this.drop.show = this.foot.show = this.aglTag.show = false;
     this.widget.scene.requestRender();
   }
 
   /** Ground under the vehicle (m AMSL), looked up now and then by the caller. */
   setGroundUnderVehicle(g: number | null) {
+    if (g !== this.groundUnderVehicle) this.drawnRev = -1; // redraw the drop line
     this.groundUnderVehicle = g;
   }
 
@@ -964,7 +1032,7 @@ export class Scene3D {
         this.vehicle.show = false;
         this.vehicleTag.show = false;
         this.vehicleTagWanted = false;
-        this.drop.show = false;
+        this.drop.show = this.foot.show = this.aglTag.show = false;
         scene.requestRender();
       }
       return;
@@ -976,7 +1044,7 @@ export class Scene3D {
     this.drawnRev = this.heightRev;
     if (icon !== this.vehicleIcon) {
       this.vehicleIcon = icon;
-      this.vehicle.image = svgImage(icon).src;
+      this.vehicle.image = svgImage(badge(icon)).src;
     }
     const at = this.pos(v.lat, v.lon, v.alt);
     // The tag changes without moving too (no link, mode, battery).
@@ -988,8 +1056,17 @@ export class Scene3D {
       this.vehicle.position = at;
       this.vehicleTag.position = at;
       if (this.groundUnderVehicle !== null) {
-        this.drop.positions = [at, this.pos(v.lat, v.lon, this.groundUnderVehicle)];
-        this.drop.show = this.camera !== "pilot" && !this.opts.fpv;
+        const foot = this.pos(v.lat, v.lon, this.groundUnderVehicle);
+        const agl = v.alt - this.groundUnderVehicle;
+        const airborne = agl > 2 && this.camera !== "pilot" && !this.opts.fpv;
+        this.drop.positions = [at, foot];
+        this.drop.show = airborne;
+        this.foot.position = foot;
+        this.foot.show = airborne;
+        this.aglTag.position = Cartesian3.lerp(at, foot, 0.55, new Cartesian3());
+        this.aglTag.show = airborne && !this.opts.editable;
+        const text = alt(agl);
+        if (this.aglTag.text !== text) this.aglTag.text = text;
       }
     }
     this.vehHome = t.has_home ? { lat: t.home_lat, lon: t.home_lon, alt: t.home_alt } : null;
@@ -1522,6 +1599,8 @@ export class Scene3D {
         if (v?.amsl != null) {
           ent.position = new ConstantPositionProperty(this.pos(v.lat, v.lon, v.amsl + d.dz));
           if (ent.label) ent.label.text = new ConstantProperty(dragText(d.dz));
+          // The line and curtain follow, yellow where it comes too low.
+          if (this.profile) this.redrawRoute(raiseRow(this.profile, d.seq, d.dz));
         }
       }
       scene.requestRender();

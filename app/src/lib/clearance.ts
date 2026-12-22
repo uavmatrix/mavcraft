@@ -59,6 +59,16 @@ export function lowSamples(p: Profile, buildings: (number | null)[] | null, minC
   });
 }
 
+/** The least height over the ground (or buildings) on the way, by the same rules; null when none is known. */
+export function lowestClearance(p: Profile, buildings: (number | null)[] | null): number | null {
+  const { h } = obstacles(p, buildings);
+  let least: number | null = null;
+  lowSamples(p, buildings, Infinity).forEach((counts, i) => {
+    if (counts) least = Math.min(least ?? Infinity, p.planned[i]! - h[i]!);
+  });
+  return least;
+}
+
 /** Every leg that comes closer than the minimum, worst point first within the leg,
  *  with the smallest single raise that fixes it. `zOf(seq)` is the row's altitude now. */
 export function legClearance(p: Profile, buildings: (number | null)[] | null, minClearance: number, zOf: (seq: number) => number): LegClearance[] {
@@ -146,5 +156,6 @@ export function topsFor(p: Profile | null, st: BuildingTops, buildings: string):
 
 /** The legs that are too low, for the Plan table's badges, the toolbar chip
  *  and the 2D Plan map's red legs, with the mission and the vehicle's home (vehicleHomeKey) they were checked for.
+ *  With the profile and building tops they came from, for the height profile and the map.
  *  Set by the Plan toolbar's TerrainCheck. */
-export const useLowLegs = create<{ legs: LegClearance[]; mission: MissionItem[] | null; home: string }>(() => ({ legs: [], mission: null, home: "" }));
+export const useLowLegs = create<{ legs: LegClearance[]; mission: MissionItem[] | null; home: string; profile: Profile | null; tops: (number | null)[] | null }>(() => ({ legs: [], mission: null, home: "", profile: null, tops: null }));

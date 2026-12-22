@@ -70,6 +70,9 @@
   --warn: oklch(0.72 0.17 75);
   --bad: oklch(0.58 0.22 27);
   --route: #d61fd6;
+  /* The ground in the Plan view's height profile, top to bottom. */
+  --hp-ground-1: #b9c2bc;
+  --hp-ground-2: #dde2de;
   --hud-sky: #2c5d8f;
   --hud-ground: #6b4a2b;
   /* The left navigation rail: white like the top bar in the light theme (a 25% darker
@@ -93,6 +96,8 @@
   --warn: oklch(0.84 0.16 85);
   --bad: oklch(0.7 0.19 22);
   --route: #e040fb;
+  --hp-ground-1: #55625c;
+  --hp-ground-2: #26302d;
   --nav-bg: color-mix(in oklch, var(--panel), black 25%);
   color-scheme: dark;
 }
@@ -245,6 +250,10 @@ input, select, textarea { user-select: text; }
 .dark .leaflet-container { background: #2a2f2c; }
 .leaflet-tile { transition: opacity 180ms ease-out; }
 /* Dark map for providers without a dark style: one filter on the layer, not per tile. */
+/* Waypoint pins: only the disc takes the pointer, not the corners of its box. */
+.leaflet-marker-icon.mvx-wp { pointer-events: none !important; }
+.leaflet-marker-icon.mvx-wp circle, .leaflet-marker-icon.mvx-wp text { pointer-events: auto; }
+.leaflet-marker-icon.mvx-leg-dot { cursor: copy; transition: opacity 120ms; }
 .leaflet-container.mvx-map-dark { background: #1b1e21; }
 .mvx-dark-tiles { filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.88) saturate(0.55); }
 /* Handles of an offline area being drawn. */

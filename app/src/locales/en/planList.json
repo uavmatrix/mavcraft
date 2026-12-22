@@ -1,0 +1,60 @@
+{
+  "list": "List",
+  "table": "Table",
+  "listHint": "The map with the waypoints beside it and the height profile below",
+  "tableHint": "Every value of every row, below the map",
+  "untitled": "New plan",
+  "libraryHint": "Open or save plans in the library",
+  "tools": {
+    "waypoint": "Waypoint",
+    "waypointHint": "Click the map to add waypoints",
+    "survey": "Survey",
+    "corridor": "Corridor",
+    "structure": "Structure",
+    "landing": "Landing",
+    "fence": "Fence",
+    "rally": "Rally"
+  },
+  "stat": {
+    "route": "route",
+    "time": "flight time",
+    "left": "left at landing",
+    "leftHint": "Battery left at the end, from the capacity and the current this vehicle uses in flight",
+    "leftUnknown": "Needs the battery's capacity and the current in flight. Click to fill it in.",
+    "clearance": "lowest clearance",
+    "clearanceHint": "The least height over the ground on the way, without the climb out and the landing",
+    "highest": "highest point"
+  },
+  "height": {
+    "title": "Height along the route",
+    "drag": "Drag a point up or down",
+    "minimum": "above the ground at least",
+    "low": "Only {{h}} above the ground here",
+    "hit": "{{h}} into the ground here",
+    "lowBuilding": "Only {{h}} above the buildings here",
+    "hitBuilding": "{{h}} into a building here",
+    "raise": "Raise waypoint {{n}} by {{by}}",
+    "more_one": "and {{count}} more place",
+    "more_other": "and {{count}} more places",
+    "point": "Height of waypoint {{n}}",
+    "resize": "Drag to make the height profile taller or lower",
+    "empty": "The route's height over the ground shows here once there are two points."
+  },
+  "row": {
+    "aboveHome": "Above home",
+    "aboveGround": "Above ground",
+    "aboveSea": "Above sea level",
+    "speed": "Speed from here",
+    "speedHint": "Sets the speed on the way to this waypoint and after it",
+    "wait": "Wait",
+    "more": "All settings",
+    "less": "Fewer settings",
+    "tooLow": "Too low",
+    "home": "Home",
+    "atHome": "Where the drone takes off"
+  },
+  "new": "New waypoints",
+  "emptyTitle": "Click the map to start",
+  "emptyText": "Each click adds a waypoint. Drag the white dots between them to bend the route, or open a plan you saved.",
+  "open": "Open a plan"
+}

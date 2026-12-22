@@ -15,6 +15,7 @@ import { fleetLive } from "./fleet";
 import { useGeo, type FenceZone, type RallyPoint } from "./geofence";
 import { mainOnly } from "./popout";
 import { usePreviewFrame, type PreviewFrame } from "./missionPreview";
+import { usePlanOnVehicle } from "./planOnVehicle";
 import { live, useApp } from "./store";
 import type { TrailPoint } from "./trailLine";
 import { usePluginLive } from "./pluginLive";
@@ -31,6 +32,8 @@ export interface MapState {
   /** Geofence zones and rally points, drawn on the map too. */
   zones?: FenceZone[];
   rally?: RallyPoint[];
+  /** What the vehicles were last seen to hold, so the map knows whether the mission is the one being flown. */
+  synced?: ReturnType<typeof usePlanOnVehicle.getState>["synced"];
   /** Sent once, when the pop-out says hello: what was flown before it opened. */
   trail?: TrailPoint[];
   trails?: Record<number, TrailPoint[]>;
@@ -91,6 +94,7 @@ export async function serveMapWindow() {
       mission: useApp.getState().mission,
       zones: useGeo.getState().zones,
       rally: useGeo.getState().rally,
+      synced: usePlanOnVehicle.getState().synced,
       trail: live.trail,
       trails: fleetLive.trails,
       preview: usePreviewFrame.getState().frame,
@@ -108,6 +112,9 @@ export async function serveMapWindow() {
   });
   useApp.subscribe((s, p) => {
     if (s.mission !== p.mission && s.mapDetached) send({ mission: s.mission });
+  });
+  usePlanOnVehicle.subscribe((s, p) => {
+    if (s.synced !== p.synced && useApp.getState().mapDetached) send({ synced: s.synced });
   });
   // The mission preview: at most 15 frames a second, and always the last one.
   let pending: PreviewFrame | null | undefined;
@@ -142,6 +149,7 @@ export function applyMapState(p: MapState) {
   if (Array.isArray(p.mission)) useApp.getState().set({ mission: p.mission });
   if (Array.isArray(p.zones)) useGeo.getState().set({ zones: p.zones });
   if (Array.isArray(p.rally)) useGeo.getState().set({ rally: p.rally });
+  if (p.synced && typeof p.synced === "object") usePlanOnVehicle.setState({ synced: p.synced });
   if (p.pluginLive && typeof p.pluginLive === "object") usePluginLive.setState({ layers: p.pluginLive.layers ?? {}, preflight: p.pluginLive.preflight ?? {} });
   if (p.preview !== undefined) usePreviewFrame.setState({ frame: p.preview && typeof p.preview === "object" ? p.preview : null });
   if (Array.isArray(p.trail) && p.trail.length > live.trail.length) {

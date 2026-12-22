@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowUpFromDot, ChevronDown, Home, MapPin, Package, PlaneLanding, Plus, ArrowDownToDot } from "lucide-react";
 import { CMD } from "../../lib/mission";
@@ -8,6 +8,7 @@ import { KIND_ICON, useSurveyKinds } from "../SurveyPanel";
 import { useLandingAction } from "../LandingPanel";
 import { useDeliveryAction } from "../DeliveryPanel";
 import { MenuRow } from "./OverflowRow";
+import { PlanPopDown, popStyle } from "../../lib/planPop";
 
 /**
  * One "+ Add" button for everything that adds to the mission: the single items (takeoff,
@@ -17,6 +18,7 @@ import { MenuRow } from "./OverflowRow";
 export function AddMenu({ inav, onTakeoff, onCommand }: { inav: boolean; onTakeoff: () => void; onCommand: (cmd: number) => void }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const down = useContext(PlanPopDown);
   const ref = useRef<HTMLDivElement>(null);
   const { v, kinds } = useSurveyKinds();
   const landing = useLandingAction();
@@ -43,9 +45,9 @@ export function AddMenu({ inav, onTakeoff, onCommand }: { inav: boolean; onTakeo
       </button>
       {open && (
         <div
-          className="absolute bottom-full mb-1 start-0 z-50 w-[270px] overflow-y-auto rounded-md border border-line bg-panel shadow-xl py-1 text-xs"
-          // Never taller than the room above the button, however high the mission dock is dragged.
-          style={{ maxHeight: Math.max(80, (ref.current?.getBoundingClientRect().top ?? window.innerHeight) - 12) }}
+          className={`absolute ${down ? "top-full mt-1 end-0" : "bottom-full mb-1 start-0"} z-50 w-[270px] overflow-y-auto rounded-md border border-line bg-panel shadow-xl py-1 text-xs`}
+          // Never taller than the room it has, however high the mission dock is dragged.
+          style={{ maxHeight: ref.current ? (down ? popStyle(true, ref.current.getBoundingClientRect()).maxHeight : Math.max(80, ref.current.getBoundingClientRect().top - 12)) : undefined }}
           onClick={(e) => (e.target as HTMLElement).closest("[data-menu-close]") && setOpen(false)}
         >
           {/* INAV missions have no takeoff item: the pilot takes off and switches to WP mode. */}
