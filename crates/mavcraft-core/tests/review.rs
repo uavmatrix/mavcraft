@@ -29,6 +29,10 @@ struct Opts {
     with_err: bool,
     /// The log starts with the vehicle armed: no arming event in it.
     armed_at_start: bool,
+    /// Board and servo rail voltage (POWR.Vcc, VServo) at each second.
+    powr: fn(f64) -> (f64, f64),
+    /// Parameters besides the ones every flight has.
+    params: &'static [(&'static str, f64)],
 }
 
 impl Default for Opts {
@@ -39,6 +43,8 @@ impl Default for Opts {
             motor_max: false,
             with_err: false,
             armed_at_start: false,
+            powr: |s| (5.1 + 0.02 * (s * 0.5).sin(), 0.0),
+            params: &[],
         }
     }
 }
@@ -111,6 +117,9 @@ fn copter_bin(o: &Opts) -> Vec<u8> {
         ("BATT_CELL_COUNT", 4.0),
     ] {
         w.msg("PARM", &[V::U(1_000_000), V::S(n), V::F(v)]);
+    }
+    for (n, v) in o.params {
+        w.msg("PARM", &[V::U(1_000_000), V::S(n), V::F(*v)]);
     }
     for k in 1..=4 {
         w.msg(
@@ -212,10 +221,8 @@ fn copter_bin(o: &Opts) -> Vec<u8> {
                 V::F(if flying { 18.0 } else { 0.5 }),
             ],
         );
-        w.msg(
-            "POWR",
-            &[V::U(t), V::F(5.1 + 0.02 * (s * 0.5).sin()), V::F(0.0)],
-        );
+        let (vcc, vservo) = (o.powr)(s);
+        w.msg("POWR", &[V::U(t), V::F(vcc), V::F(vservo)]);
         w.msg(
             "XKF4",
             &[
@@ -387,7 +394,7 @@ fn dataflash_problems_are_found() {
             gps_dropout: true,
             motor_max: true,
             with_err: true,
-            armed_at_start: false,
+            ..Opts::default()
         }),
         "bad.bin",
     );
@@ -403,6 +410,108 @@ fn dataflash_problems_are_found() {
     assert_eq!(m.values["motor"], 1);
     assert_eq!(status(&r, "errors"), Status::Fail);
     assert_eq!(r.overall, Status::Fail);
+}
+
+/// The report's check `id` for a flight with these voltages (Vcc, VServo at
+/// each second; armed 10-110 s) and parameters.
+fn powr_check(
+    id: &str,
+    powr: fn(f64) -> (f64, f64),
+    params: &'static [(&'static str, f64)],
+) -> Option<mavcraft_core::review::analysis::Check> {
+    let log = open(
+        copter_bin(&Opts {
+            powr,
+            params,
+            ..Opts::default()
+        }),
+        "powr.bin",
+    );
+    analyze(&log).checks.into_iter().find(|c| c.id == id)
+}
+
+#[test]
+fn board_voltage_counts_while_armed() {
+    let power = |powr, params| powr_check("power", powr, params).unwrap();
+    // One reading of 1200 dips: found, at its time.
+    let c = power(|s| (if s == 60.0 { 4.4 } else { 5.1 }, 0.0), &[]);
+    assert_eq!((c.status, c.reason), (Status::Fail, "out"), "{c:?}");
+    assert_eq!(c.values["min"], 4.4);
+    assert!((c.t.unwrap() - 60.0).abs() < 0.05, "{c:?}");
+    // The high one is pointed at when that is what's wrong.
+    let c = power(|s| (if s == 70.0 { 5.9 } else { 5.1 }, 0.0), &[]);
+    assert_eq!((c.status, c.reason), (Status::Fail, "out"), "{c:?}");
+    assert!((c.t.unwrap() - 70.0).abs() < 0.05, "{c:?}");
+    // On USB before arming and after landing: not the flight's supply.
+    let c = power(
+        |s| {
+            (
+                if (10.0..=110.0).contains(&s) {
+                    5.1
+                } else {
+                    4.4
+                },
+                0.0,
+            )
+        },
+        &[("BRD_VBUS_MIN", 4.3)],
+    );
+    assert_eq!((c.status, c.reason), (Status::Pass, "ok"), "{c:?}");
+    // Under the vehicle's own limit, though above 4.5 V.
+    let sag = |s: f64| (if s == 60.0 { 4.85 } else { 5.1 }, 0.0);
+    let c = power(sag, &[("BRD_VBUS_MIN", 4.9)]);
+    assert_eq!((c.status, c.reason), (Status::Fail, "belowMin"), "{c:?}");
+    assert_eq!(c.values["limit"], 4.9);
+    // 0 turns that limit off.
+    let c = power(sag, &[("BRD_VBUS_MIN", 0.0)]);
+    assert_eq!(c.status, Status::Pass, "{c:?}");
+    // Not measured: NaN since ArduPilot 4.4, 0 before.
+    for powr in [(|_| (f64::NAN, f64::NAN)) as fn(f64) -> _, |_| (0.0, 0.0)] {
+        let c = power(powr, &[("BRD_VBUS_MIN", 4.3)]);
+        assert_eq!((c.status, c.reason), (Status::Na, "noData"), "{c:?}");
+    }
+}
+
+#[test]
+fn servo_rail_against_its_limit() {
+    const LIMIT: &[(&str, f64)] = &[("BRD_VSERVO_MIN", 4.8)];
+    let sag = |s: f64| (5.1, if s == 60.0 { 4.6 } else { 6.0 });
+    let c = powr_check("servoRail", sag, LIMIT).unwrap();
+    assert_eq!((c.status, c.reason), (Status::Fail, "belowMin"), "{c:?}");
+    assert_eq!(
+        (&c.values["min"], &c.values["limit"]),
+        (&4.6.into(), &4.8.into())
+    );
+    assert!((c.t.unwrap() - 60.0).abs() < 0.05, "{c:?}");
+    assert_eq!(c.fields[0], ["POWR".to_string(), "VServo".to_string()]);
+    // Low only before arming (the BEC not yet on).
+    let c = powr_check(
+        "servoRail",
+        |s| (5.1, if s < 10.0 { 0.0 } else { 6.0 }),
+        LIMIT,
+    )
+    .unwrap();
+    assert_eq!((c.status, c.reason), (Status::Pass, "ok"), "{c:?}");
+    // No limit set: the range, without a verdict...
+    let c = powr_check("servoRail", sag, &[]).unwrap();
+    assert_eq!((c.status, c.reason), (Status::Na, "noLimit"), "{c:?}");
+    // ...unless the rail lost its supply in flight.
+    for cut in [
+        (|s| (5.1, if s > 100.0 { 0.0 } else { 6.0 })) as fn(f64) -> _,
+        |s| (5.1, if s > 20.0 { 0.0 } else { 6.0 }),
+    ] {
+        let c = powr_check("servoRail", cut, &[]).unwrap();
+        assert_eq!((c.status, c.reason), (Status::Fail, "lost"), "{c:?}");
+    }
+    // Nothing on the rail, or not measured: no line in the report.
+    for powr in [
+        (|_| (5.1, 0.0)) as fn(f64) -> _,
+        |_| (5.1, 0.4),
+        |_| (5.1, f64::NAN),
+    ] {
+        assert!(powr_check("servoRail", powr, &[]).is_none());
+    }
+    assert!(powr_check("servoRail", |_| (5.1, f64::NAN), LIMIT).is_none());
 }
 
 #[test]
@@ -753,7 +862,7 @@ fn write_logs_if_asked() {
             gps_dropout: true,
             motor_max: true,
             with_err: true,
-            armed_at_start: false,
+            ..Opts::default()
         }),
     )
     .unwrap();

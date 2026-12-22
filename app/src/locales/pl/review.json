@@ -180,7 +180,15 @@
       "ok": "Napięcie płyty stabilne, między {{min}} V a {{max}} V.",
       "edge": "Napięcie płyty zmieniało się od {{min}} V do {{max}} V, blisko granic (bezpiecznie 4,8–5,4 V). Sprawdź moduł zasilania lub BEC.",
       "unsteady": "Napięcie płyty wahało się od {{min}} V do {{max}} V. Stabilniejsze zasilanie poprawi niezawodność czujników.",
-      "out": "Napięcie płyty wynosiło od {{min}} V do {{max}} V, poza zakresem, który wytrzyma kontroler lotu. Napraw zasilanie przed kolejnym lotem."
+      "out": "Napięcie płyty wynosiło od {{min}} V do {{max}} V, poza zakresem, który wytrzyma kontroler lotu. Napraw zasilanie przed kolejnym lotem.",
+      "belowMin": "Napięcie płyty spadło do {{min}} V po uzbrojeniu, poniżej {{limit}} V, których ten pojazd potrzebuje, by się uzbroić (BRD_VBUS_MIN). Napraw zasilanie przed kolejnym lotem."
+    },
+    "servoRail": {
+      "title": "Zasilanie linii serw",
+      "ok": "Napięcie linii serw utrzymało się między {{min}} V a {{max}} V, powyżej {{limit}} V, których ten pojazd potrzebuje, by się uzbroić (BRD_VSERVO_MIN).",
+      "belowMin": "Linia serw spadła do {{min}} V po uzbrojeniu, poniżej {{limit}} V, których ten pojazd potrzebuje, by się uzbroić (BRD_VSERVO_MIN). Sprawdź zasilanie serw (BEC) przed kolejnym lotem.",
+      "lost": "Linia serw spadła do {{min}} V po uzbrojeniu, po osiągnięciu {{max}} V: serwa mogły stracić zasilanie. Sprawdź zasilanie serw (BEC) i ich złącza przed kolejnym lotem.",
+      "noLimit": "Linia serw między {{min}} V a {{max}} V. Aby ją sprawdzić, ustaw BRD_VSERVO_MIN na najniższe napięcie, którego potrzebują twoje serwa."
     },
     "battery": {
       "title": "Bateria",

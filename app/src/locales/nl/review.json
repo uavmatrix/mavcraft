@@ -178,7 +178,15 @@
       "ok": "Spanning van de boordcomputer stabiel tussen {{min}} V en {{max}} V.",
       "edge": "De spanning van de boordcomputer liep van {{min}} V tot {{max}} V, dicht bij de grenzen (4.8–5.4 V is veilig). Controleer de stroommodule of BEC.",
       "unsteady": "De spanning van de boordcomputer schommelde van {{min}} V tot {{max}} V. Een stabielere voeding maakt de sensoren betrouwbaarder.",
-      "out": "De spanning van de boordcomputer liep van {{min}} V tot {{max}} V, buiten wat de vluchtcontroller aankan. Los de voeding op voordat je weer vliegt."
+      "out": "De spanning van de boordcomputer liep van {{min}} V tot {{max}} V, buiten wat de vluchtcontroller aankan. Los de voeding op voordat je weer vliegt.",
+      "belowMin": "De spanning van de boordcomputer zakte naar {{min}} V terwijl het voertuig gescherpt was, onder de {{limit}} V die dit voertuig nodig heeft om te scherpen (BRD_VBUS_MIN). Los de voeding op voordat je weer vliegt."
+    },
+    "servoRail": {
+      "title": "Voeding van de servolijn",
+      "ok": "De servolijn bleef tussen {{min}} V en {{max}} V, boven de {{limit}} V die dit voertuig nodig heeft om te scherpen (BRD_VSERVO_MIN).",
+      "belowMin": "De servolijn zakte naar {{min}} V terwijl het voertuig gescherpt was, onder de {{limit}} V die dit voertuig nodig heeft om te scherpen (BRD_VSERVO_MIN). Controleer de servovoeding (BEC) voordat je weer vliegt.",
+      "lost": "De servolijn zakte naar {{min}} V terwijl het voertuig gescherpt was, nadat hij {{max}} V had bereikt: de servo's zijn mogelijk zonder stroom gevallen. Controleer de servovoeding (BEC) en de connectoren voordat je weer vliegt.",
+      "noLimit": "Servolijn tussen {{min}} V en {{max}} V. Om die te laten controleren, stel je BRD_VSERVO_MIN in op de laagste spanning die je servo's nodig hebben."
     },
     "battery": {
       "title": "Accu",

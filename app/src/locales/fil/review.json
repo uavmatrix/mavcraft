@@ -178,7 +178,15 @@
       "ok": "Matatag ang boltahe ng board sa pagitan ng {{min}} V at {{max}} V.",
       "edge": "Nagmula sa {{min}} V hanggang {{max}} V ang boltahe ng board, malapit sa limit (ligtas ang 4.8–5.4 V). Suriin ang power module o BEC.",
       "unsteady": "Nag-swing ang boltahe ng board mula {{min}} V hanggang {{max}} V. Mas maaasahan ang mga sensor kapag mas matatag ang supply.",
-      "out": "Nagmula sa {{min}} V hanggang {{max}} V ang boltahe ng board, sa labas ng kayang tanggapin ng flight controller. Ayusin ang power supply bago lumipad muli."
+      "out": "Nagmula sa {{min}} V hanggang {{max}} V ang boltahe ng board, sa labas ng kayang tanggapin ng flight controller. Ayusin ang power supply bago lumipad muli.",
+      "belowMin": "Bumaba ang boltahe ng board sa {{min}} V habang naka-arm, mas mababa sa {{limit}} V na kailangan ng sasakyang ito para ma-arm (BRD_VBUS_MIN). Ayusin ang power supply bago lumipad muli."
+    },
+    "servoRail": {
+      "title": "Power ng servo rail",
+      "ok": "Nanatili ang servo rail sa pagitan ng {{min}} V at {{max}} V, higit sa {{limit}} V na kailangan ng sasakyang ito para ma-arm (BRD_VSERVO_MIN).",
+      "belowMin": "Bumaba ang servo rail sa {{min}} V habang naka-arm, mas mababa sa {{limit}} V na kailangan ng sasakyang ito para ma-arm (BRD_VSERVO_MIN). Suriin ang supply ng servo (BEC) bago lumipad muli.",
+      "lost": "Bumaba ang servo rail sa {{min}} V habang naka-arm, matapos maabot ang {{max}} V: maaaring nawalan ng kuryente ang mga servo. Suriin ang supply ng servo (BEC) at ang mga konektor nito bago lumipad muli.",
+      "noLimit": "Servo rail sa pagitan ng {{min}} V at {{max}} V. Para masuri ito, itakda ang BRD_VSERVO_MIN sa pinakamababang boltahe na kailangan ng iyong mga servo."
     },
     "battery": {
       "title": "Baterya",

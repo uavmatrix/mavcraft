@@ -178,7 +178,15 @@
       "ok": "A kártya feszültsége {{min}} V és {{max}} V között stabil volt.",
       "edge": "A kártya feszültsége {{min}} V és {{max}} V között ingadozott, a határok közelében (4,8–5,4 V biztonságos). Ellenőrizze a teljesítménymodult vagy a BEC-et.",
       "unsteady": "A kártya feszültsége {{min}} V és {{max}} V között ingadozott. Egy stabilabb táplálás megbízhatóbbá teszi az érzékelőket.",
-      "out": "A kártya feszültsége {{min}} V és {{max}} V közé esett, ami kívül esik azon, amit a repülésvezérlő elvisel. Javítsa a tápellátást, mielőtt újra repülne."
+      "out": "A kártya feszültsége {{min}} V és {{max}} V közé esett, ami kívül esik azon, amit a repülésvezérlő elvisel. Javítsa a tápellátást, mielőtt újra repülne.",
+      "belowMin": "A kártya feszültsége {{min}} V-ra esett élesített állapotban, a {{limit}} V alá, amelyet a járműnek az élesítéshez kell elérnie (BRD_VBUS_MIN). Javítsa a tápellátást, mielőtt újra repülne."
+    },
+    "servoRail": {
+      "title": "Szervó-sín tápellátása",
+      "ok": "A szervó-sín feszültsége {{min}} V és {{max}} V között maradt, a {{limit}} V felett, amelyet a járműnek az élesítéshez kell elérnie (BRD_VSERVO_MIN).",
+      "belowMin": "A szervó-sín feszültsége {{min}} V-ra esett élesített állapotban, a {{limit}} V alá, amelyet a járműnek az élesítéshez kell elérnie (BRD_VSERVO_MIN). Ellenőrizze a szervók tápellátását (BEC), mielőtt újra repülne.",
+      "lost": "A szervó-sín feszültsége {{min}} V-ra esett élesített állapotban, miután elérte a {{max}} V-ot: a szervók áramellátása megszakadhatott. Ellenőrizze a szervók tápellátását (BEC) és csatlakozóit, mielőtt újra repülne.",
+      "noLimit": "Szervó-sín {{min}} V és {{max}} V között. Az ellenőrzéshez állítsa a BRD_VSERVO_MIN értékét arra a legalacsonyabb feszültségre, amelyre a szervóinak szüksége van."
     },
     "battery": {
       "title": "Akkumulátor",

@@ -178,7 +178,15 @@
       "ok": "Tegangan board stabil antara {{min}} V dan {{max}} V.",
       "edge": "Tegangan board berpindah dari {{min}} V ke {{max}} V, mendekati batas (4,8–5,4 V aman). Periksa modul daya atau BEC.",
       "unsteady": "Tegangan board berayun dari {{min}} V ke {{max}} V. Suplai yang lebih stabil membuat sensor lebih andal.",
-      "out": "Tegangan board berpindah dari {{min}} V ke {{max}} V, di luar yang bisa ditangani flight controller. Perbaiki suplai daya sebelum terbang lagi."
+      "out": "Tegangan board berpindah dari {{min}} V ke {{max}} V, di luar yang bisa ditangani flight controller. Perbaiki suplai daya sebelum terbang lagi.",
+      "belowMin": "Tegangan board turun ke {{min}} V saat armed, di bawah {{limit}} V yang dibutuhkan kendaraan ini untuk arming (BRD_VBUS_MIN). Perbaiki suplai daya sebelum terbang lagi."
+    },
+    "servoRail": {
+      "title": "Daya rel servo",
+      "ok": "Rel servo tetap di antara {{min}} V dan {{max}} V, di atas {{limit}} V yang dibutuhkan kendaraan ini untuk arming (BRD_VSERVO_MIN).",
+      "belowMin": "Rel servo turun ke {{min}} V saat armed, di bawah {{limit}} V yang dibutuhkan kendaraan ini untuk arming (BRD_VSERVO_MIN). Periksa suplai servo (BEC) sebelum terbang lagi.",
+      "lost": "Rel servo turun ke {{min}} V saat armed, setelah sempat mencapai {{max}} V: servo mungkin kehilangan daya. Periksa suplai servo (BEC) dan konektornya sebelum terbang lagi.",
+      "noLimit": "Rel servo antara {{min}} V dan {{max}} V. Untuk memeriksanya, atur BRD_VSERVO_MIN ke tegangan terendah yang dibutuhkan servo Anda."
     },
     "battery": {
       "title": "Baterai",

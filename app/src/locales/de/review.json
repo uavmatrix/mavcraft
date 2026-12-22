@@ -178,7 +178,15 @@
       "ok": "Platinenspannung stabil zwischen {{min}} V und {{max}} V.",
       "edge": "Die Platinenspannung lag zwischen {{min}} V und {{max}} V, nahe den Grenzen (4,8–5,4 V sind sicher). Prüfe das Strommodul oder den BEC.",
       "unsteady": "Die Platinenspannung schwankte von {{min}} V bis {{max}} V. Eine stabilere Versorgung macht die Sensoren zuverlässiger.",
-      "out": "Die Platinenspannung lag zwischen {{min}} V und {{max}} V, außerhalb dessen, was der Flugcontroller verträgt. Behebe die Stromversorgung, bevor du wieder fliegst."
+      "out": "Die Platinenspannung lag zwischen {{min}} V und {{max}} V, außerhalb dessen, was der Flugcontroller verträgt. Behebe die Stromversorgung, bevor du wieder fliegst.",
+      "belowMin": "Platinenspannung fiel im scharfen Zustand auf {{min}} V, unter die {{limit}} V, ab denen das Fahrzeug scharf geschaltet werden kann (BRD_VBUS_MIN). Behebe die Stromversorgung, bevor du wieder fliegst."
+    },
+    "servoRail": {
+      "title": "Versorgung der Servoschiene",
+      "ok": "Die Servoschienenspannung blieb zwischen {{min}} V und {{max}} V, über den {{limit}} V, ab denen das Fahrzeug scharf geschaltet werden kann (BRD_VSERVO_MIN).",
+      "belowMin": "Die Servoschiene fiel im scharfen Zustand auf {{min}} V, unter die {{limit}} V, ab denen das Fahrzeug scharf geschaltet werden kann (BRD_VSERVO_MIN). Prüfe die Servoversorgung (BEC), bevor du wieder fliegst.",
+      "lost": "Die Servoschiene fiel im scharfen Zustand auf {{min}} V, nachdem sie {{max}} V erreicht hatte: Die Servos haben womöglich Strom verloren. Prüfe die Servoversorgung (BEC) und ihre Stecker, bevor du wieder fliegst.",
+      "noLimit": "Servoschiene zwischen {{min}} V und {{max}} V. Zur Prüfung setze BRD_VSERVO_MIN auf die niedrigste Spannung, die deine Servos benötigen."
     },
     "battery": {
       "title": "Akku",

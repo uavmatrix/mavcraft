@@ -8,7 +8,9 @@
 //!   accelerometer clipping is worth a look. PX4: accel_vibration_metric.
 //! - Compass: the field should not change with throttle; a change over 30%
 //!   is a warning, over 60% a failure.
-//! - Power: board voltage 4.8-5.4 V and steady; battery under 3.5 V per cell
+//! - Power: board voltage 4.8-5.4 V and steady, and never under the voltage
+//!   the vehicle arms with (ArduPilot BRD_VBUS_MIN); the servo rail likewise
+//!   (BRD_VSERVO_MIN); battery under 3.5 V per cell
 //!   in flight is low, under 3.3 V a failure.
 //! - GPS: a 3D fix all through the flight, HDOP under 2, 6+ satellites.
 //! - EKF: innovation test ratios under 0.5 are good, over 1 means the EKF
@@ -33,7 +35,7 @@ pub enum Status {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct Check {
-    /// `vibration`, `compass`, `power`, `battery`, `gps`, `ekf`, `motors`, `errors`, `logging`.
+    /// `vibration`, `compass`, `power`, `servoRail`, `battery`, `gps`, `ekf`, `motors`, `errors`, `logging`.
     pub id: &'static str,
     pub status: Status,
     /// Which sentence the UI shows: `review.check.<id>.<reason>`.
@@ -124,7 +126,7 @@ fn min_at(c: &Column) -> Option<(f64, f64)> {
 pub fn analyze(log: &ReviewLog) -> Report {
     let df = log.info().format == Format::DataFlash;
     let tl = log.info().format == Format::Tlog;
-    let checks = vec![
+    let mut checks = vec![
         if tl {
             vibration_tlog(log)
         } else if df {
@@ -157,6 +159,14 @@ pub fn analyze(log: &ReviewLog) -> Report {
         errors(log, df),
         logging(log, df),
     ];
+    if let Some(c) = df.then(|| servo_rail(log)).flatten() {
+        // Next to the board's own supply.
+        let i = checks
+            .iter()
+            .position(|c| c.id == "power")
+            .map_or(0, |i| i + 1);
+        checks.insert(i, c);
+    }
     let overall = checks.iter().map(|c| c.status).max().unwrap_or(Status::Na);
     Report { overall, checks }
 }
@@ -477,14 +487,23 @@ fn power(log: &ReviewLog, df: bool) -> Check {
     let Some(c) = log.column(&key, field) else {
         return check("power", Status::Na, "noData");
     };
-    let all: Vec<f64> = c.v.iter().copied().filter(|v| *v > 0.5).collect();
-    if all.is_empty() {
+    // Only the time armed: on the bench the board often runs from USB. 0 and
+    // NaN mean the board doesn't measure its supply.
+    let c = measured(flying(log, &c), 0.5);
+    // The extremes themselves, not percentiles: a dip of one reading is
+    // enough to restart the board.
+    let (Some((lo, lo_t)), Some((hi, hi_t))) = (min_at(&c), max_at(&c)) else {
         return check("power", Status::Na, "noData");
-    }
-    let lo = percentile(&all, 1.0).unwrap_or(0.0);
-    let hi = percentile(&all, 99.0).unwrap_or(0.0);
-    let min_t = min_at(&c).map(|m| m.1);
-    let (status, reason) = if !(4.5..=5.8).contains(&lo) || hi > 5.8 {
+    };
+    // The lowest voltage this vehicle arms with (0: no limit of its own).
+    let limit = if df {
+        log.param("BRD_VBUS_MIN").filter(|v| *v > 0.0)
+    } else {
+        None
+    };
+    let (status, reason) = if limit.is_some_and(|l| lo < l) {
+        (Status::Fail, "belowMin")
+    } else if lo < 4.5 || hi > 5.8 {
         (Status::Fail, "out")
     } else if lo < 4.8 || hi > 5.4 {
         (Status::Warn, "edge")
@@ -493,11 +512,74 @@ fn power(log: &ReviewLog, df: bool) -> Check {
     } else {
         (Status::Pass, "ok")
     };
-    check("power", status, reason)
+    // Point at the voltage that broke the limit: the high one when only that did.
+    let too_high = hi > 5.8 && lo >= 4.5 || hi > 5.4 && lo >= 4.8;
+    let at = if too_high && reason != "belowMin" {
+        hi_t
+    } else {
+        lo_t
+    };
+    let mut out = check("power", status, reason)
         .v("min", r2(lo))
         .v("max", r2(hi))
-        .at((status != Status::Pass).then_some(min_t).flatten())
-        .show(&key, field)
+        .at((status != Status::Pass).then_some(at))
+        .show(&key, field);
+    if let Some(l) = limit.filter(|_| reason == "belowMin") {
+        out = out.v("limit", r2(l));
+    }
+    out
+}
+
+/// The least BRD_VSERVO_MIN can sensibly be (its documented range starts
+/// here): a servo rail that falls under it has lost its supply.
+const SERVO_RAIL_LOST: f64 = 3.3;
+
+/// ArduPilot's servo rail (POWR.VServo) while armed, against the voltage the
+/// vehicle needs to arm (BRD_VSERVO_MIN). What a rail should carry depends on
+/// the servos (5 to 8.4 V), so without that parameter only a rail that lost
+/// its supply is a failure. `None` when nothing powers the rail or the board
+/// doesn't measure it: most multicopters, and not worth a line in the report.
+fn servo_rail(log: &ReviewLog) -> Option<Check> {
+    let key = log.key("POWR", 0)?;
+    let c = {
+        let rail = log.column(&key, "VServo")?;
+        measured(flying(log, &rail), f64::NEG_INFINITY)
+    };
+    let ((lo, lo_t), (hi, _)) = (min_at(&c)?, max_at(&c)?);
+    let limit = log.param("BRD_VSERVO_MIN").filter(|v| *v > 0.0);
+    // An unconnected rail reads near 0, with whatever its pin picks up. One
+    // that had power for a part of the flight counts, however early it went.
+    let powered = percentile(&c.v, 95.0)? >= SERVO_RAIL_LOST;
+    if !powered && (limit.is_none() || hi <= 0.0) {
+        return None;
+    }
+    let (status, reason) = match limit {
+        Some(l) if lo < l => (Status::Fail, "belowMin"),
+        Some(_) => (Status::Pass, "ok"),
+        None if lo < SERVO_RAIL_LOST => (Status::Fail, "lost"),
+        None => (Status::Na, "noLimit"),
+    };
+    let mut out = check("servoRail", status, reason)
+        .v("min", r2(lo))
+        .v("max", r2(hi))
+        .at((status == Status::Fail).then_some(lo_t))
+        .show(&key, "VServo");
+    if let Some(l) = limit {
+        out = out.v("limit", r2(l));
+    }
+    Some(out)
+}
+
+/// The finite readings above `floor`.
+fn measured(c: Column, floor: f64) -> Column {
+    let mut out = Column::default();
+    for (&t, &v) in c.t.iter().zip(&c.v) {
+        if v.is_finite() && v > floor {
+            out.t.push(t);
+            out.v.push(v);
+        }
+    }
+    out
 }
 
 fn battery(log: &ReviewLog, df: bool) -> Check {

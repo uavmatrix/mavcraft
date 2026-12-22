@@ -179,7 +179,15 @@
       "ok": "Tension de carte stable entre {{min}} V et {{max}} V.",
       "edge": "La tension de carte est passée de {{min}} V à {{max}} V, proche des limites (4,8–5,4 V sont sûrs). Vérifiez le module d'alimentation ou le BEC.",
       "unsteady": "La tension de carte a oscillé de {{min}} V à {{max}} V. Une alimentation plus stable rend les capteurs plus fiables.",
-      "out": "La tension de carte est passée de {{min}} V à {{max}} V, hors de ce que le contrôleur de vol peut supporter. Corrigez l'alimentation avant de revoler."
+      "out": "La tension de carte est passée de {{min}} V à {{max}} V, hors de ce que le contrôleur de vol peut supporter. Corrigez l'alimentation avant de revoler.",
+      "belowMin": "La tension de carte est tombée à {{min}} V alors que le véhicule était armé, sous les {{limit}} V nécessaires à ce véhicule pour s'armer (BRD_VBUS_MIN). Corrigez l'alimentation avant de revoler."
+    },
+    "servoRail": {
+      "title": "Alimentation de la ligne servo",
+      "ok": "La ligne servo est restée entre {{min}} V et {{max}} V, au-dessus des {{limit}} V nécessaires à ce véhicule pour s'armer (BRD_VSERVO_MIN).",
+      "belowMin": "La ligne servo est tombée à {{min}} V alors que le véhicule était armé, sous les {{limit}} V nécessaires à ce véhicule pour s'armer (BRD_VSERVO_MIN). Vérifiez l'alimentation des servos (BEC) avant de revoler.",
+      "lost": "La ligne servo est tombée à {{min}} V alors que le véhicule était armé, après avoir atteint {{max}} V : les servos ont peut-être perdu leur alimentation. Vérifiez l'alimentation des servos (BEC) et leurs connecteurs avant de revoler.",
+      "noLimit": "Ligne servo entre {{min}} V et {{max}} V. Pour la faire contrôler, réglez BRD_VSERVO_MIN sur la tension la plus basse dont vos servos ont besoin."
     },
     "battery": {
       "title": "Batterie",

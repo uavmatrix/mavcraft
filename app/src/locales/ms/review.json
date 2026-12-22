@@ -178,7 +178,15 @@
       "ok": "Voltan papan stabil antara {{min}} V dan {{max}} V.",
       "edge": "Voltan papan berubah dari {{min}} V ke {{max}} V, hampir dengan had (4.8–5.4 V selamat). Semak modul kuasa atau BEC.",
       "unsteady": "Voltan papan berubah dari {{min}} V ke {{max}} V. Bekalan yang lebih stabil menjadikan sensor lebih boleh dipercayai.",
-      "out": "Voltan papan berubah dari {{min}} V ke {{max}} V, di luar yang boleh ditanggung pengawal penerbangan. Betulkan bekalan kuasa sebelum terbang semula."
+      "out": "Voltan papan berubah dari {{min}} V ke {{max}} V, di luar yang boleh ditanggung pengawal penerbangan. Betulkan bekalan kuasa sebelum terbang semula.",
+      "belowMin": "Voltan papan jatuh ke {{min}} V semasa ARM, di bawah {{limit}} V yang diperlukan kenderaan ini untuk diarmkan (BRD_VBUS_MIN). Betulkan bekalan kuasa sebelum terbang semula."
+    },
+    "servoRail": {
+      "title": "Kuasa rel servo",
+      "ok": "Rel servo kekal antara {{min}} V dan {{max}} V, melebihi {{limit}} V yang diperlukan kenderaan ini untuk diarmkan (BRD_VSERVO_MIN).",
+      "belowMin": "Rel servo jatuh ke {{min}} V semasa ARM, di bawah {{limit}} V yang diperlukan kenderaan ini untuk diarmkan (BRD_VSERVO_MIN). Semak bekalan servo (BEC) sebelum terbang semula.",
+      "lost": "Rel servo jatuh ke {{min}} V semasa ARM, selepas mencecah {{max}} V: servo mungkin telah kehilangan kuasa. Semak bekalan servo (BEC) dan penyambungnya sebelum terbang semula.",
+      "noLimit": "Rel servo antara {{min}} V dan {{max}} V. Untuk disemak, tetapkan BRD_VSERVO_MIN kepada voltan terendah yang diperlukan servo anda."
     },
     "battery": {
       "title": "Bateri",

@@ -178,7 +178,15 @@
       "ok": "Kart voltajı {{min}} V ile {{max}} V arasında sabit.",
       "edge": "Kart voltajı {{min}} V ile {{max}} V arasında değişti, sınırlara yakın (4,8–5,4 V güvenli). Güç modülünü ya da BEC'i kontrol et.",
       "unsteady": "Kart voltajı {{min}} V ile {{max}} V arasında dalgalandı. Daha sabit bir besleme sensörleri daha güvenilir yapar.",
-      "out": "Kart voltajı {{min}} V ile {{max}} V arasında değişti, uçuş kontrolcüsünün kaldırabileceği aralığın dışında. Tekrar uçmadan önce güç kaynağını düzelt."
+      "out": "Kart voltajı {{min}} V ile {{max}} V arasında değişti, uçuş kontrolcüsünün kaldırabileceği aralığın dışında. Tekrar uçmadan önce güç kaynağını düzelt.",
+      "belowMin": "Kart voltajı kilidi açıkken {{min}} V'a düştü; bu, aracın kilidini açmak için gereken {{limit}} V'un altında (BRD_VBUS_MIN). Tekrar uçmadan önce güç kaynağını düzelt."
+    },
+    "servoRail": {
+      "title": "Servo hattı gücü",
+      "ok": "Servo hattı {{min}} V ile {{max}} V arasında kaldı; aracın kilidini açmak için gereken {{limit}} V'un üzerindeydi (BRD_VSERVO_MIN).",
+      "belowMin": "Servo hattı kilidi açıkken {{min}} V'a düştü; bu, aracın kilidini açmak için gereken {{limit}} V'un altında (BRD_VSERVO_MIN). Tekrar uçmadan önce servo beslemesini (BEC) kontrol et.",
+      "lost": "Servo hattı, {{max}} V'a ulaştıktan sonra kilidi açıkken {{min}} V'a düştü: servolar gücünü kaybetmiş olabilir. Tekrar uçmadan önce servo beslemesini (BEC) ve bağlantılarını kontrol et.",
+      "noLimit": "Servo hattı {{min}} V ile {{max}} V arasında. Kontrol edilmesi için BRD_VSERVO_MIN'i servolarının ihtiyaç duyduğu en düşük voltaja ayarla."
     },
     "battery": {
       "title": "Batarya",
