@@ -547,9 +547,11 @@ fn servo_rail(log: &ReviewLog) -> Option<Check> {
     };
     let ((lo, lo_t), (hi, _)) = (min_at(&c)?, max_at(&c)?);
     let limit = log.param("BRD_VSERVO_MIN").filter(|v| *v > 0.0);
-    // An unconnected rail reads near 0, with whatever its pin picks up. One
-    // that had power for a part of the flight counts, however early it went.
-    let powered = percentile(&c.v, 95.0)? >= SERVO_RAIL_LOST;
+    // Powered at some point: a few readings in a row, however early the rail
+    // lost it. An unconnected rail reads near 0, with a stray spike from its pin.
+    let powered =
+        c.v.windows(5)
+            .any(|w| w.iter().all(|v| *v >= SERVO_RAIL_LOST));
     if !powered && (limit.is_none() || hi <= 0.0) {
         return None;
     }

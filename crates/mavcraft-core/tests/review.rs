@@ -499,6 +499,8 @@ fn servo_rail_against_its_limit() {
     for cut in [
         (|s| (5.1, if s > 100.0 { 0.0 } else { 6.0 })) as fn(f64) -> _,
         |s| (5.1, if s > 20.0 { 0.0 } else { 6.0 }),
+        // Gone within the first 1% of the time armed.
+        |s| (5.1, if s > 11.0 { 0.0 } else { 6.0 }),
     ] {
         let c = powr_check("servoRail", cut, &[]).unwrap();
         assert_eq!((c.status, c.reason), (Status::Fail, "lost"), "{c:?}");
@@ -507,6 +509,7 @@ fn servo_rail_against_its_limit() {
     for powr in [
         (|_| (5.1, 0.0)) as fn(f64) -> _,
         |_| (5.1, 0.4),
+        |s| (5.1, if s == 60.0 { 4.0 } else { 0.4 }),
         |_| (5.1, f64::NAN),
     ] {
         assert!(powr_check("servoRail", powr, &[]).is_none());
