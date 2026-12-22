@@ -32,7 +32,12 @@ fn frame_of(payload: &[u8]) -> MAVLinkMessageRaw {
     MAVLinkMessageRaw::V2(raw)
 }
 
-fn vehicle(port: u16, stop: Arc<AtomicBool>, fence: Arc<Mutex<Vec<Vec<u8>>>>) {
+fn vehicle(
+    port: u16,
+    stop: Arc<AtomicBool>,
+    fence: Arc<Mutex<Vec<Vec<u8>>>>,
+    out_of_step: Arc<AtomicBool>,
+) {
     let conn = mavlink::connect::<MavMessage>(&format!("udpout:127.0.0.1:{port}")).unwrap();
     let conn = Arc::new(conn);
     let h = MavHeader {
@@ -55,8 +60,16 @@ fn vehicle(port: u16, stop: Arc<AtomicBool>, fence: Arc<Mutex<Vec<Vec<u8>>>>) {
         }
     });
     let mut expect = 0usize;
+    let mut last: Option<u8> = None;
     while !stop.load(Ordering::SeqCst) {
         let Ok(raw) = conn.recv_raw() else { continue };
+        // One count for every message, those with a new command too.
+        if let Some(l) = last {
+            if raw.sequence() != l.wrapping_add(1) {
+                out_of_step.store(true, Ordering::SeqCst);
+            }
+        }
+        last = Some(raw.sequence());
         if raw.message_id() == 73 {
             let mut p = raw.payload().to_vec();
             p.resize(38, 0);
@@ -121,7 +134,9 @@ fn a_circle_around_home_is_written_and_read_back() {
     let stop = Arc::new(AtomicBool::new(false));
     let on_vehicle = Arc::new(Mutex::new(Vec::new()));
     let (s, f) = (stop.clone(), on_vehicle.clone());
-    std::thread::spawn(move || vehicle(port, s, f));
+    let out_of_step = Arc::new(AtomicBool::new(false));
+    let o = out_of_step.clone();
+    std::thread::spawn(move || vehicle(port, s, f, o));
     let t = Instant::now();
     while !(gcs.target().0 == 1 && gcs.vehicle_kind().supported()) {
         assert!(t.elapsed() < Duration::from_secs(5), "no vehicle");
@@ -148,6 +163,7 @@ fn a_circle_around_home_is_written_and_read_back() {
     }
     let back = gcs.mission_download_of(MissionType::Fence).unwrap();
     stop.store(true, Ordering::SeqCst);
+    assert!(!out_of_step.load(Ordering::SeqCst), "sequence numbers");
     assert_eq!(back.len(), 2);
     assert_eq!(back[0], fence[0]);
     assert_eq!((back[1].command, back[1].param1), (5004, 25.0));

@@ -1466,7 +1466,7 @@ export interface LatLon {
 /** A geofence as a QGC .plan stores it. */
 export interface PlanFence {
   polygons: { inclusion: boolean; points: LatLon[] }[];
-  /** `home`: the circle is around home, wherever that is; the position is where home was when saved. */
+  /** `home`: the circle is around home, wherever that is; the position is where home was when saved (0, 0: not known). */
   circles: { inclusion: boolean; lat: number; lon: number; radius: number; home?: boolean }[];
 }
 export interface RallyPoint {

@@ -37,7 +37,8 @@ pub struct FenceCircle {
     /// metres
     pub radius: f64,
     /// Around home, wherever that is (ArduPilot 4.8); the position is where
-    /// home was. Ours: other apps read a circle at that position.
+    /// home was, or 0, 0 when that wasn't known. Ours: other apps read a
+    /// circle at that position.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub home: bool,
 }
@@ -72,6 +73,14 @@ pub struct PlanFile {
 pub struct PlanVehicle {
     pub autopilot: u8,
     pub mav_type: u8,
+}
+
+/// Ours, in `geoFence`: circles around a home that wasn't known when saving.
+/// Not among `circles`, where other apps would put them at 0, 0.
+const HOME_CIRCLES: &str = "homeCircles";
+
+fn unplaced(c: &FenceCircle) -> bool {
+    c.home && c.lat == 0.0 && c.lon == 0.0
 }
 
 fn num(v: &Value) -> Option<f64> {
@@ -202,6 +211,21 @@ pub fn from_plan_file(text: &str) -> Result<PlanFile, Error> {
             home: c["home"].as_bool().unwrap_or(false),
         });
     }
+    for c in gf[HOME_CIRCLES]
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or(&[])
+    {
+        if let Some(radius) = c["radius"].as_f64() {
+            fence.circles.push(FenceCircle {
+                inclusion: true,
+                lat: 0.0,
+                lon: 0.0,
+                radius,
+                home: true,
+            });
+        }
+    }
     let rally = doc["rallyPoints"]["points"]
         .as_array()
         .map(Vec::as_slice)
@@ -277,7 +301,10 @@ pub fn to_plan_file(
                 "inclusion": p.inclusion,
                 "polygon": p.points.iter().map(|q| json!([q.lat, q.lon])).collect::<Vec<_>>(),
             })).collect::<Vec<_>>(),
-            "circles": fence.circles.iter().map(|c| {
+            HOME_CIRCLES: fence.circles.iter().filter(|c| unplaced(c)).map(|c| json!({
+                "radius": c.radius,
+            })).collect::<Vec<_>>(),
+            "circles": fence.circles.iter().filter(|c| !unplaced(c)).map(|c| {
                 let mut out = json!({
                     "version": 1,
                     "inclusion": c.inclusion,
@@ -339,7 +366,17 @@ mod tests {
             radius: 250.0,
             home: true,
         });
+        // Home not known: kept, and no circle at 0, 0 for other apps.
+        p.fence.circles.push(FenceCircle {
+            inclusion: true,
+            lat: 0.0,
+            lon: 0.0,
+            radius: 90.0,
+            home: true,
+        });
         let text = to_plan_file(&p.mission, &p.fence, &p.rally, PlanVehicle::default());
+        let doc: Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(doc["geoFence"]["circles"].as_array().unwrap().len(), 2);
         let back = from_plan_file(&text).unwrap();
         assert_eq!(back.mission.len(), p.mission.len());
         for (a, b) in back.mission.iter().zip(&p.mission) {

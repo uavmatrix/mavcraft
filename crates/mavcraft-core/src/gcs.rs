@@ -1592,6 +1592,10 @@ impl Gcs {
 
     /// A long message whose last part is lost, and nothing after it: show what came.
     fn show_cut_texts(&self) {
+        // A log has its own clock: there, the next message shows it.
+        if self.is_replaying() {
+            return;
+        }
         let cut = self.inner.state.lock().unwrap().take_cut_texts();
         for st in cut {
             self.emit(CoreEvent::StatusText(st));

@@ -222,6 +222,8 @@ describe("a circle around home", () => {
     const f = zonesToFence(placeZones([zone], home));
     expect(f.circles).toEqual([{ inclusion: true, ...home, radius: 300, home: true }]);
     expect(fenceToZones(f)).toEqual([zone]);
+    // Saved while home isn't known: kept all the same.
+    expect(fenceToZones(zonesToFence([zone]))).toEqual([zone]);
   });
 });
 

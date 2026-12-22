@@ -18,7 +18,9 @@ export function fenceToZones(f: PlanFence): FenceZone[] {
 export function zonesToFence(zones: FenceZone[]): PlanFence {
   return {
     polygons: zones.filter((z) => z.kind === "polygon").map((z) => ({ inclusion: z.inclusion, points: z.points })),
-    circles: zones.filter((z) => z.kind === "circle" && z.points[0]).map((z) => ({ inclusion: z.inclusion, lat: z.points[0].lat, lon: z.points[0].lon, radius: z.radius, ...(z.home ? { home: true } : {}) })),
+    circles: zones
+      .filter((z) => z.kind === "circle" && (z.points[0] || z.home))
+      .map((z) => ({ inclusion: z.inclusion, lat: z.points[0]?.lat ?? 0, lon: z.points[0]?.lon ?? 0, radius: z.radius, ...(z.home ? { home: true } : {}) })),
   };
 }
 
