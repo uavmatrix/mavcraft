@@ -41,15 +41,17 @@ pub fn looks_like_video(b: &[u8]) -> bool {
 }
 
 /// The smallest RTP packet that tells a port carries video. Sound is RTP
-/// with a dynamic payload type too (UAVcast Pro sends Opus to the video
+/// with a dynamic payload type too (UAVcast Pro sends sound to the video
 /// port plus two, also a usual video port), but its packets stay small
 /// (20 ms of Opus is a few hundred bytes at most), while video sends
-/// full-size packets with every key frame.
+/// full-size packets with every key frame. Several AAC frames in one packet
+/// can be as big, but are known by their headers.
 pub const MIN_VIDEO_PACKET: usize = 700;
 
 /// True if a port that received `b` carries video, not only sound.
 pub fn video_packet(b: &[u8]) -> bool {
-    crate::ts::is_ts(b) || (looks_like_rtp(b) && b.len() >= MIN_VIDEO_PACKET)
+    crate::ts::is_ts(b)
+        || (looks_like_rtp(b) && b.len() >= MIN_VIDEO_PACKET && !crate::rtp::is_aac(b))
 }
 
 /// Probe for `wait`; returns what answered, UDP first. `hosts` are vehicle
@@ -147,6 +149,23 @@ async fn probe_rtsp(url: &str, wait: Duration) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Sound with several AAC frames in one packet is as big as video.
+    #[test]
+    fn big_aac_packets_are_not_a_camera() {
+        let frame = [0x21u8; 500];
+        let mut p = vec![0x80, 98, 0, 1, 0, 0, 0, 0, 0, 0, 0, 7, 0, 48];
+        for _ in 0..3 {
+            p.extend_from_slice(&(500u16 << 3).to_be_bytes());
+        }
+        for _ in 0..3 {
+            p.extend_from_slice(&frame);
+        }
+        assert!(looks_like_rtp(&p) && p.len() > MIN_VIDEO_PACKET);
+        assert!(!video_packet(&p));
+        p[13] = 0;
+        assert!(video_packet(&p));
+    }
 
     #[test]
     fn rtp_header() {

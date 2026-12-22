@@ -33,7 +33,7 @@ Byte 0 is the channel, the rest is the payload.
 |---|---|---|
 | `0x00` | both | MAVLink bytes, as from a UDP endpoint |
 | `0x01 + N` | drone to GCS | RTP of camera N (0-based) |
-| `0x21 + N` | drone to GCS | Sound of camera N (0-based): RTP, Opus payload type 97. Sent only with video access. The ground delivers it to camera N's video port + 2, from the socket the video comes from |
+| `0x21 + N` | drone to GCS | Sound of camera N (0-based): RTP, Opus (payload type 97) or AAC (payload type 98, RFC 3640, 48 kHz stereo). Sent only with video access. The ground delivers it to camera N's video port + 2, from the socket the video comes from |
 | `0x7b` | drone to GCS | Brand: the drone software's brand ("UAVcast", "Acme"), UTF-8, every 5 s, only once approved |
 | `0x7c` | GCS to drone | Stamped MAVLink: a stamp (u32 LE, ms since the ground's connection started, wrapping), then MAVLink bytes. Sent instead of `0x00` once the drone announces `CAP_STAMPED`, for the rest of that connection |
 | `0x7d` | both | Hello: GCS to drone, this device's name, UTF-8, every 5 s. Drone to GCS, the board name ("DF1"), only once approved |

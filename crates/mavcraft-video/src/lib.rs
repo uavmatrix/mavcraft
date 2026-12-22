@@ -11,7 +11,7 @@
 //! MJPEG over HTTP is played directly by the UI and does not pass through here.
 //!
 //! Sound: an RTSP stream's audio track (Opus, AAC, G.711) and, for `udp://`,
-//! RTP audio on the video port + 2 (UAVcast Pro sends Opus there) are passed
+//! RTP audio on the video port + 2 (UAVcast Pro sends Opus or AAC there) are passed
 //! on as encoded audio frames while the UI has sound on for the stream (see
 //! [`run_audio`]). The UI decodes and plays them.
 
@@ -34,7 +34,8 @@ use tokio::time::Instant;
 
 use futures::StreamExt;
 use retina::client::{
-    Credentials, PlayOptions, Session, SessionGroup, SessionOptions, SetupOptions, Transport,
+    Credentials, InitialTimestampPolicy, PlayOptions, Session, SessionGroup, SessionOptions,
+    SetupOptions, Transport,
 };
 use retina::codec::{CodecItem, ParametersRef};
 use serde::Serialize;
@@ -437,7 +438,10 @@ async fn run_rtsp(
         .map(|(_, c)| c.clone())
         .unwrap_or_default();
     let mut playing = session
-        .play(PlayOptions::default())
+        // MediaMTX (UAVcast's video server) often leaves out `rtptime`, which
+        // retina wants by default once there are two tracks. Nothing here
+        // needs it: sound and picture are each played as they arrive.
+        .play(PlayOptions::default().initial_timestamp(InitialTimestampPolicy::Permissive))
         .await
         .map_err(src)?
         .demuxed()
