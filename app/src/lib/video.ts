@@ -1,5 +1,6 @@
 // Video source handling shared by the drawer, the right-click menu and startup
 // auto-detection.
+import { endHiddenHint, startHiddenHint } from "./hiddenHint";
 import i18n from "../i18n";
 import { windowTitle } from "./windowTitle";
 import { core, type VideoSource } from "./core";
@@ -24,18 +25,23 @@ export function showVideo(url: string) {
 }
 
 /**
- * Start the main video from the panel's menu. While no video plays, that panel
+ * Show `url` in the HUD's panel, on a person's request. While no video plays, that panel
  * shows the HUD alone, whatever "HUD over video" says, so an "Off" set long ago
  * stays invisible. Starting video there would then move the HUD to a second
  * panel. The person asked for video in the HUD they are looking at, so the HUD
- * goes over it. A HUD in its own window stays there. Runs in the main window,
- * which alone knows whether the HUD is out in its own window.
+ * goes over it. A HUD in its own window stays there. A minimized panel comes
+ * back, so the video is on screen and not a chip in the rail. Runs in the main
+ * window, which alone knows whether the HUD is out in its own window.
+ * False when the stream didn't fit.
  */
-function showVideoUnderHudHere(url: string) {
+function showVideoUnderHudHere(url: string): boolean {
   const s = useApp.getState();
   const wasOff = !(s.settings.videoAutoStart && !!s.settings.videoUrl);
-  if (!makeMain(url)) return;
+  if (!makeMain(url)) return false;
   if (wasOff && s.settings.hudOverVideo === "off" && !hudWindowShown(s)) s.setSettings({ hudOverVideo: "full" });
+  // Swapped, the panel holds the map and the video is the big view: a hidden map stays hidden.
+  if (s.settings.mainView !== "video" && s.settings.minimized.includes("mainPanel")) setMinimized("mainPanel", false);
+  return true;
 }
 
 export const showVideoUnderHud = mainOnly("showVideoUnderHud", showVideoUnderHudHere);
@@ -229,6 +235,9 @@ export function removeVideoTile(url: string) {
 export function setMinimized(id: string, on: boolean) {
   const s = useApp.getState();
   const rest = s.settings.minimized.filter((m) => m !== id);
+  // Before the view goes: the slide to the navigation starts from where it is.
+  if (on && rest.length === s.settings.minimized.length) startHiddenHint(id);
+  else if (!on) endHiddenHint(id);
   s.setSettings({ minimized: on ? [...rest, id] : rest });
 }
 
@@ -663,9 +672,7 @@ export async function showInPanel(url: string) {
   const s = useApp.getState();
   const out = s.detached.includes(url);
   // Replacing the panel's stream keeps the count; a new stream needs room (makeMain says so).
-  if (!makeMain(url)) return;
-  // It must be on screen, not a chip in the rail.
-  if (useApp.getState().settings.minimized.includes("mainPanel")) setMinimized("mainPanel", false);
+  if (!showVideoUnderHudHere(url)) return;
   if (out) await attachVideo(url);
 }
 

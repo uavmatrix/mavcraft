@@ -178,14 +178,10 @@ fn h264_in_mpeg_ts_over_udp() {
     check("H.264 MPEG-TS", &s, "avc1", 6);
 }
 
-/// A camera with sound as UAVcast Pro sends it: H.264 RTP on a port and
-/// Opus RTP on that port + 2. With sound on, the stream passes on both.
-#[test]
-fn h264_with_opus_sound_on_port_plus_two() {
-    if std::env::var("MAVCRAFT_FFMPEG").is_err() {
-        eprintln!("MAVCRAFT_FFMPEG not set: skipping");
-        return;
-    }
+/// A camera with sound as UAVcast Pro sends it: H.264 RTP on `port` and
+/// sound RTP on that port + 2. Returns the video frames, the sound's codec,
+/// channels and description, and the sound frames of 5 seconds.
+fn with_sound(port: u16, encode: &[&str]) -> (u64, (String, u16, Vec<u8>), u64) {
     let child = Command::new("ffmpeg")
         .args(["-hide_banner", "-loglevel", "error", "-re"])
         .args(["-f", "lavfi", "-i", "testsrc=size=640x480:rate=25"])
@@ -198,9 +194,10 @@ fn h264_with_opus_sound_on_port_plus_two() {
         ])
         .args(["-map", "0:v"])
         .args(H264)
-        .args(["-f", "rtp", "rtp://127.0.0.1:5616"])
-        .args(["-map", "1:a", "-c:a", "libopus", "-b:a", "32k"])
-        .args(["-f", "rtp", "rtp://127.0.0.1:5618"])
+        .args(["-f", "rtp", &format!("rtp://127.0.0.1:{port}")])
+        .args(["-map", "1:a"])
+        .args(encode)
+        .args(["-f", "rtp", &format!("rtp://127.0.0.1:{}", port + 2)])
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
@@ -211,19 +208,24 @@ fn h264_with_opus_sound_on_port_plus_two() {
         .enable_all()
         .build()
         .unwrap();
-    let (video, audio_codec, audio) = rt.block_on(async {
+    rt.block_on(async {
         let (tx, mut rx) = tokio::sync::mpsc::channel(256);
         let (_on, sound) = tokio::sync::watch::channel(true);
         let pick = tokio::sync::watch::channel(None).1;
         let src = tokio::spawn(async move {
-            mavcraft_video::run_audio("udp://0.0.0.0:5616", tx, pick, sound).await
+            mavcraft_video::run_audio(&format!("udp://0.0.0.0:{port}"), tx, pick, sound).await
         });
-        let (mut video, mut codec, mut audio) = (0u64, String::new(), 0u64);
+        let (mut video, mut codec, mut audio) = (0u64, (String::new(), 0, Vec::new()), 0u64);
         let end = tokio::time::Instant::now() + Duration::from_secs(5);
         while let Ok(Some(ev)) = tokio::time::timeout_at(end, rx.recv()).await {
             match ev {
                 VideoEvent::Frame { .. } => video += 1,
-                VideoEvent::AudioConfig { codec: c, .. } => codec = c,
+                VideoEvent::AudioConfig {
+                    codec: c,
+                    channels,
+                    description,
+                    ..
+                } => codec = (c, channels, description),
                 VideoEvent::Audio { data, .. } => {
                     assert!(!data.is_empty());
                     audio += 1
@@ -233,10 +235,36 @@ fn h264_with_opus_sound_on_port_plus_two() {
         }
         src.abort();
         (video, codec, audio)
-    });
-    eprintln!("video {video} frames, sound {audio_codec} {audio} frames");
+    })
+}
+
+#[test]
+fn h264_with_opus_sound_on_port_plus_two() {
+    if std::env::var("MAVCRAFT_FFMPEG").is_err() {
+        eprintln!("MAVCRAFT_FFMPEG not set: skipping");
+        return;
+    }
+    let (video, (codec, ..), audio) = with_sound(5616, &["-c:a", "libopus", "-b:a", "32k"]);
+    eprintln!("video {video} frames, sound {codec} {audio} frames");
     assert!(video >= 25 * 3, "{video} video frames");
-    assert_eq!(audio_codec, "opus");
+    assert_eq!(codec, "opus");
     // 20 ms Opus frames: 50 a second.
     assert!(audio >= 50 * 3, "{audio} sound frames");
+}
+
+/// The same with AAC, which has no SDP to say so either.
+#[test]
+fn h264_with_aac_sound_on_port_plus_two() {
+    if std::env::var("MAVCRAFT_FFMPEG").is_err() {
+        eprintln!("MAVCRAFT_FFMPEG not set: skipping");
+        return;
+    }
+    let aac = ["-c:a", "aac", "-ac", "2", "-ar", "48000", "-b:a", "128k"];
+    let (video, (codec, channels, description), audio) = with_sound(5621, &aac);
+    eprintln!("video {video} frames, sound {codec} {channels} ch {audio} frames");
+    assert!(video >= 25 * 3, "{video} video frames");
+    assert_eq!((codec.as_str(), channels), ("mp4a.40.2", 2));
+    assert_eq!(description, [0x11, 0x90]);
+    // 1024-sample frames at 48 kHz: 46.9 a second.
+    assert!(audio >= 46 * 3, "{audio} sound frames");
 }
