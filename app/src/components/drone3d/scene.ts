@@ -1,0 +1,316 @@
+// The stage the 3D drone stands on: light, camera, and what moves. Draws only
+// when something changed, so an idle page costs nothing.
+import * as T from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import type { DroneModel } from "../../lib/droneModel";
+import { build, type Anchor, type Built } from "./build";
+
+export interface Pose {
+  /** Where the camera stands: round the drone (180 is in front) and up, degrees. */
+  az: number;
+  el: number;
+  /** Closer than fitting the whole drone, 1 is all of it. */
+  zoom: number;
+  /** What it looks at, part of the way from the middle. */
+  at: T.Vector3;
+}
+export interface Tilt {
+  roll: number;
+  pitch: number;
+  yaw: number;
+}
+
+export const HOME: { az: number; el: number } = { az: 213, el: 33 };
+const FOV = 24;
+const still = () => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+export class Stage {
+  private readonly r: T.WebGLRenderer;
+  private readonly scene = new T.Scene();
+  private readonly camera = new T.PerspectiveCamera(FOV, 1, 0.1, 60);
+  private readonly env: T.WebGLRenderTarget;
+  private readonly key: T.DirectionalLight;
+  private readonly floor: T.Mesh<T.PlaneGeometry, T.ShadowMaterial>;
+  private built: Built | null = null;
+  private arcs: { group: T.Group; mat: T.MeshBasicMaterial; test: number | null }[] = [];
+  private arcParts: { dispose(): void }[] = [];
+  private readonly box = new T.Box3();
+  private accent = "#f97316";
+  private light = false;
+  private w = 1;
+  private h = 1;
+  private pad = 0;
+  pose: Pose = { ...HOME, zoom: 1, at: new T.Vector3() };
+  private goal: Pose = { ...HOME, zoom: 1, at: new T.Vector3() };
+  private tilt: Tilt = { roll: 0, pitch: 0, yaw: 0 };
+  private tiltGoal: Tilt = { roll: 0, pitch: 0, yaw: 0 };
+  /** How fast each motor turns, 0 to 1, by its test number. */
+  private spinning = new Map<number, number>();
+  private allSpin = 0;
+  private dirty = true;
+  private raf = 0;
+  private last = 0;
+  /** After every drawn frame: move the labels along. */
+  onDraw: () => void = () => {};
+
+  constructor(canvas: HTMLCanvasElement) {
+    this.r = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "low-power" });
+    this.r.setPixelRatio(Math.min(devicePixelRatio, 2));
+    this.r.setClearColor(0, 0);
+    this.r.toneMapping = T.ACESFilmicToneMapping;
+    this.r.shadowMap.enabled = true;
+    this.r.shadowMap.type = T.PCFShadowMap;
+    const pm = new T.PMREMGenerator(this.r);
+    const room = new RoomEnvironment();
+    this.env = pm.fromScene(room, 0.03);
+    room.dispose();
+    pm.dispose();
+    this.scene.environment = this.env.texture;
+    this.key = new T.DirectionalLight("#fff2e2", 1.7);
+    this.key.castShadow = true;
+    this.key.shadow.mapSize.set(2048, 2048);
+    this.key.shadow.bias = -0.0004;
+    this.key.shadow.normalBias = 0.004;
+    this.key.shadow.radius = 5;
+    const rim = new T.DirectionalLight("#9ec4ff", 2.2);
+    rim.position.set(3, 1.4, 3);
+    this.floor = new T.Mesh(new T.PlaneGeometry(30, 30), new T.ShadowMaterial({ opacity: 0.5 }));
+    this.floor.rotation.x = -Math.PI / 2;
+    this.floor.receiveShadow = true;
+    this.scene.add(this.key, rim, this.floor);
+    this.setTheme(false);
+    this.raf = requestAnimationFrame(this.frame);
+  }
+
+  setTheme(light: boolean) {
+    this.light = light;
+    this.scene.environmentIntensity = light ? 0.75 : 0.55;
+    this.floor.material.opacity = light ? 0.2 : 0.5;
+    this.colorArcs();
+    this.dirty = true;
+  }
+
+  setModel(m: DroneModel, accent: string) {
+    if (this.built) {
+      this.scene.remove(this.built.group);
+      this.built.dispose();
+    }
+    this.accent = accent;
+    const b = (this.built = build(m, accent));
+    this.box.setFromObject(b.group);
+    this.scene.add(b.group);
+    this.floor.position.y = b.floor;
+    const c = b.size * 1.5;
+    this.key.position.set(-2.4, 3.6, -1.6).multiplyScalar(Math.max(0.6, b.size));
+    Object.assign(this.key.shadow.camera, { left: -c, right: c, top: c, bottom: -c, near: 0.1, far: 12 });
+    this.key.shadow.camera.updateProjectionMatrix();
+    this.makeArcs();
+    this.dirty = true;
+  }
+
+  resize(w: number, h: number, pad: number) {
+    [this.w, this.h, this.pad] = [Math.max(1, w), Math.max(1, h), pad];
+    this.r.setSize(this.w, this.h, false);
+    this.camera.aspect = this.w / this.h;
+    this.dirty = true;
+  }
+
+  /** Move the camera; `now` jumps there. */
+  look(p: Partial<Omit<Pose, "at">> & { anchor?: Anchor | null }, now = false) {
+    const at = p.anchor && this.built?.anchors[p.anchor] ? this.built.anchors[p.anchor]!.clone().multiplyScalar(0.25) : new T.Vector3();
+    // The short way round.
+    let az = p.az ?? HOME.az;
+    az += 360 * Math.round((this.pose.az - az) / 360);
+    this.goal = { az, el: p.el ?? HOME.el, zoom: p.zoom ?? 1, at };
+    if (now || still()) this.pose = { ...this.goal, at: at.clone() };
+    this.dirty = true;
+  }
+  /** Turned by hand, degrees. */
+  orbit(dAz: number, dEl: number) {
+    this.goal.az += dAz;
+    this.goal.el = Math.max(-12, Math.min(85, this.goal.el + dEl));
+    this.pose.az = this.goal.az;
+    this.pose.el = this.goal.el;
+    this.dirty = true;
+  }
+
+  setTilt(t: Tilt) {
+    this.tiltGoal = t;
+  }
+  setSpin(test: number, level: number) {
+    if ((this.spinning.get(test) ?? 0) !== level) this.spinning.set(test, level);
+  }
+  /** Every propeller turning (armed). */
+  setAll(level: number) {
+    this.allSpin = level;
+  }
+  showArcs(on: boolean) {
+    for (const a of this.arcs) a.group.visible = on;
+    this.dirty = true;
+  }
+  setActive(test: number | null) {
+    this.active = test;
+    this.colorArcs();
+    this.dirty = true;
+  }
+  private active: number | null = null;
+
+  hubs() {
+    return this.built?.hubs ?? [];
+  }
+  anchors() {
+    return this.built?.anchors ?? {};
+  }
+  /** On the canvas, px. `settled`: where it will be once the camera has arrived. */
+  project(p: T.Vector3, settled = false): { x: number; y: number } {
+    if (settled) this.aim(this.goal);
+    const q = p.clone();
+    if (this.built) q.applyEuler(this.built.group.rotation).add(this.built.group.position);
+    q.project(this.camera);
+    if (settled) this.aim(this.pose);
+    return { x: ((q.x + 1) / 2) * this.w, y: ((1 - q.y) / 2) * this.h };
+  }
+
+  /** The top and bottom of the drone on the canvas, once the camera has arrived. */
+  extent(): { top: number; bottom: number } {
+    const b = this.box;
+    const ys: number[] = [];
+    for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) ys.push(this.project(new T.Vector3(x, y, z), true).y);
+    return { top: Math.min(...ys), bottom: Math.max(...ys) };
+  }
+
+  /** The motor under a point on the canvas. */
+  hit(x: number, y: number): number | null {
+    let best: { test: number; d: number } | null = null;
+    for (const h of this.hubs()) {
+      if (h.rotor.test === null) continue;
+      const p = this.project(h.at);
+      const edge = this.project(h.at.clone().add(new T.Vector3(h.r, 0, 0)));
+      const d = Math.hypot(p.x - x, p.y - y);
+      if (d < Math.max(18, Math.hypot(edge.x - p.x, edge.y - p.y) * 0.75) && (!best || d < best.d)) best = { test: h.rotor.test, d };
+    }
+    return best?.test ?? null;
+  }
+
+  private aim(p: Pose) {
+    const size = this.built?.size ?? 0.7;
+    const tan = Math.tan((FOV * Math.PI) / 360);
+    const free = Math.max(0.3, (this.h - 2 * this.pad) / this.h);
+    // Wide and flat: it is about six tenths as tall on screen as it is wide.
+    const dist = Math.max((size * 1.02) / (tan * this.camera.aspect), (size * 0.66) / (tan * free)) / p.zoom + size * 0.35;
+    const [az, el] = [(p.az * Math.PI) / 180, (p.el * Math.PI) / 180];
+    this.camera.position.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(dist).add(p.at);
+    this.camera.near = Math.max(0.05, dist - 4 * size);
+    this.camera.far = dist + 14;
+    this.camera.lookAt(p.at);
+    this.camera.updateProjectionMatrix();
+    this.camera.updateMatrixWorld();
+    // From below, the floor would hide the drone.
+    this.floor.visible = p.el > 2;
+  }
+
+  private readonly frame = (now: number) => {
+    this.raf = requestAnimationFrame(this.frame);
+    const dt = Math.min(0.05, (now - this.last) / 1000 || 0.016);
+    this.last = now;
+    const k = 1 - Math.exp(-dt * 5);
+    // Camera.
+    const [p, g] = [this.pose, this.goal];
+    const off = Math.abs(p.az - g.az) + Math.abs(p.el - g.el) + 100 * Math.abs(p.zoom - g.zoom) + 100 * p.at.distanceTo(g.at);
+    if (off > 0.05) {
+      p.az += (g.az - p.az) * k;
+      p.el += (g.el - p.el) * k;
+      p.zoom += (g.zoom - p.zoom) * k;
+      p.at.lerp(g.at, k);
+      this.dirty = true;
+    }
+    // Attitude.
+    const [t, w] = [this.tilt, this.tiltGoal];
+    const turn = ((((w.yaw - t.yaw + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI;
+    if (Math.abs(w.roll - t.roll) + Math.abs(w.pitch - t.pitch) + Math.abs(turn) > 0.002) {
+      const q = 1 - Math.exp(-dt * 12);
+      t.roll += (w.roll - t.roll) * q;
+      t.pitch += (w.pitch - t.pitch) * q;
+      t.yaw += turn * q;
+      this.dirty = true;
+    }
+    const b = this.built;
+    if (!b) return;
+    // Propellers.
+    for (const x of b.props) {
+      const level = Math.max(this.allSpin, x.rotor?.test != null ? (this.spinning.get(x.rotor.test) ?? 0) : 0);
+      const disc = x.disc.material as T.MeshBasicMaterial;
+      const want = 0.05 + level * 0.16;
+      if (Math.abs(disc.opacity - want) > 0.003) {
+        disc.opacity += (want - disc.opacity) * k;
+        this.dirty = true;
+      }
+      if (level > 0) {
+        // Slower than real, so its direction can be seen.
+        x.spin.rotation.y += (x.rotor?.cw === false ? 1 : -1) * (6 + 16 * level) * dt;
+        this.dirty = true;
+      }
+    }
+    if (!this.dirty) return;
+    this.dirty = false;
+    b.group.rotation.set(t.pitch, -t.yaw, -t.roll, "YXZ");
+    // Tilted, it lifts off the floor instead of sinking into it.
+    b.group.position.y = b.size * 0.75 * Math.max(0, Math.max(Math.abs(Math.sin(t.roll)), Math.abs(Math.sin(t.pitch))) - 0.05);
+    this.aim(p);
+    this.r.render(this.scene, this.camera);
+    this.onDraw();
+  };
+
+  /** An arrow round each numbered motor, the way it turns. */
+  private makeArcs() {
+    this.arcParts.forEach((x) => x.dispose());
+    this.arcParts = [];
+    this.arcs = [];
+    const b = this.built!;
+    for (const h of b.hubs) {
+      if (h.rotor.cw === null) continue;
+      const R = h.r * 1.08;
+      const long = (250 * Math.PI) / 180;
+      const ring = new T.TorusGeometry(R, 0.0042, 8, 64, long);
+      const tip = new T.ConeGeometry(0.019, 0.045, 20);
+      const mat = new T.MeshBasicMaterial({ transparent: true, depthWrite: false });
+      const g = new T.Group();
+      g.position.copy(h.at);
+      const a = new T.Mesh(ring, mat);
+      a.rotation.x = -Math.PI / 2;
+      const c = new T.Mesh(tip, mat);
+      // The torus runs counter-clockwise from above; the head sits at the end the motor turns towards.
+      const end = h.rotor.cw ? 0 : long;
+      c.position.set(Math.cos(end) * R, 0, -Math.sin(end) * R);
+      const dir = new T.Vector3(-Math.sin(end), 0, -Math.cos(end)).multiplyScalar(h.rotor.cw ? -1 : 1);
+      c.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), dir);
+      g.add(a, c);
+      g.rotation.y = 0.5;
+      g.visible = false;
+      b.group.add(g);
+      this.arcParts.push(ring, tip, mat);
+      this.arcs.push({ group: g, mat, test: h.rotor.test });
+    }
+    this.colorArcs();
+  }
+  private colorArcs() {
+    for (const a of this.arcs) {
+      const on = a.test !== null && a.test === this.active;
+      a.mat.color.set(on ? this.accent : this.light ? "#3f3f46" : "#ffffff");
+      a.mat.opacity = on ? 1 : 0.6;
+    }
+  }
+
+  dispose() {
+    cancelAnimationFrame(this.raf);
+    this.built?.dispose();
+    this.arcParts.forEach((x) => x.dispose());
+    this.floor.geometry.dispose();
+    this.floor.material.dispose();
+    this.env.dispose();
+    this.key.shadow.map?.dispose();
+    this.r.dispose();
+    // The browser keeps only a few 3D canvases alive: give this one back now.
+    this.r.forceContextLoss();
+  }
+}

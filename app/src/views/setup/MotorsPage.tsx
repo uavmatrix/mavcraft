@@ -2,6 +2,7 @@
 // "propellers removed" check and only work while disarmed.
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { OctagonX } from "lucide-react";
 import { core } from "../../lib/core";
 import { run } from "../../lib/actions";
 import { frameLayout, motorCount, motorLetter } from "../../lib/calibration";
@@ -10,12 +11,14 @@ import { ParamNumber, ParamSelect, SectionTitle } from "../../components/ParamCo
 import { SlideToConfirm } from "../../components/SlideToConfirm";
 import { ConfirmButton } from "../../components/VehicleActions";
 import { FrameDiagram, FrameLegend } from "./FrameDiagram";
+import { MotorList, MotorThrottle } from "./MotorList";
 import { Lead, Step, useLiveFrame } from "./common";
 import { beginOnVehicle, burstOnVehicle, stopThenRelease } from "../../lib/setupVehicle";
 import { usePendingFrameReboot } from "../../components/FrameRebootNotice";
 import { escCalKind, escIssues, isDigitalPwmType, motorPrefix } from "../../lib/planeSetup";
 import { onlyFrameParams } from "../../lib/frameReboot";
 import { docFor, loadArduPilotDocs, useParamDocs, valueList } from "../../lib/paramDocs";
+import { useMotorStage } from "../../lib/motorStage";
 import { UgvMotorTest } from "./UgvMotorTest";
 
 /** Shared for the session: confirming once covers both pages. Lifting a
@@ -68,6 +71,8 @@ function MultirotorMotorTest() {
   const [throttle, setThrottle] = useState(7);
   const [secs, setSecs] = useState(2);
   const [active, setActive] = useState<number | null>(null);
+  const [spun, setSpun] = useState<ReadonlySet<number>>(new Set());
+  const beside = useMotorStage((s) => s.beside);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // The multicopter layouts mean nothing on a rover, boat or sub (FRAME_CLASS 1 is a Rover there).
   const layout = multirotor ? frameLayout(fc, ft) : null;
@@ -110,6 +115,7 @@ function MultirotorMotorTest() {
     if (!canSpin) return;
     if (!(await burstOnVehicle("motorTest", Math.max(30000, secs * n * 1000 + 5000)))) return;
     setActive(test);
+    setSpun((was) => new Set([...was, ...(n > 1 ? tests : [test])]));
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setActive(null), secs * n * 1000);
     void run(core.motorTest(test, throttle, secs, n));
@@ -119,6 +125,24 @@ function MultirotorMotorTest() {
     setActive(null);
     void run(core.motorTestStop(count));
   };
+  // The 3D drone beside the page shows the motor, and a click on one of its motors spins it.
+  const spinRef = useRef(spin);
+  spinRef.current = spin;
+  useEffect(() => useMotorStage.setState({ active, spin: canSpin ? (n) => void spinRef.current(n) : null }), [active, canSpin]);
+  useEffect(() => () => useMotorStage.setState({ active: null, spin: null }), []);
+
+  const duration = (
+    <>
+      {t("setup.motors.duration")}
+      <div className="seg">
+        {[1, 2, 3, 5].map((s) => (
+          <button key={s} data-on={secs === s} onClick={() => setSecs(s)}>
+            {s} s
+          </button>
+        ))}
+      </div>
+    </>
+  );
 
   return (
     <div>
@@ -128,90 +152,109 @@ function MultirotorMotorTest() {
       {armed && <p className="px-3 pt-2 text-[11px] text-warn">{t("setup.disarmFirst")}</p>}
       {kind && !multirotor && <p className="px-3 pt-2 text-[11px] text-warn">{t("setup.motors.notMultirotor")}</p>}
       {frameWaits && <p className="px-3 pt-2 text-[11px] text-warn">{t(onlyFrameParams(pendingBoot) ? "setup.motors.frameReboot" : "setup.motors.bootReboot", { params: pendingBoot.join(", ") })}</p>}
-      <div className="mx-3 mt-2 rounded-lg border border-line bg-panel p-3 flex gap-4">
-        <div className="shrink-0 flex flex-col items-center gap-1">
-          {layout ? (
-            <FrameDiagram
-              layout={layout}
-              size={190}
-              active={active}
-              onMotor={canSpin ? (m) => spin(m) : undefined}
-              outputRefs={(test, el) => {
-                circles.current[test] = el;
-              }}
-            />
-          ) : (
-            <p className="w-[190px] text-[11px] text-dim">{t("setup.frame.noDiagram")}</p>
-          )}
-        </div>
-        <div className="flex-1 min-w-0 flex flex-col gap-2">
-          <label className="text-[11px] text-dim">
-            {t("setup.motors.throttle")} <b className="text-fg num">{throttle}%</b>
-            <input
-              type="range"
-              min={1}
-              max={30}
-              value={throttle}
-              onChange={(e) => setThrottle(Number(e.target.value))}
-              className="w-full accent-(--primary)"
-            />
-          </label>
-          <div className="flex items-center gap-2 text-[11px] text-dim">
-            {t("setup.motors.duration")}
-            <div className="seg">
-              {[1, 2, 3, 5].map((s) => (
-                <button key={s} data-on={secs === s} onClick={() => setSecs(s)}>
-                  {s} s
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="grid grid-cols-4 gap-1">
-            {tests.map((n) => (
-              <button
-                key={n}
-                className={`btn h-8 font-semibold ${active === n ? "btn-primary" : ""}`}
-                disabled={!canSpin}
-                onClick={() => spin(n)}
-                title={outOf(n) === undefined ? undefined : t("setup.motors.output", { n: outOf(n) })}
-              >
-                {t("setup.motors.motor", { m: motorLetter(n) })}
-              </button>
-            ))}
-          </div>
-          <div className="flex gap-1">
-            <button className="btn flex-1" disabled={!canSpin} onClick={() => spin(1, count)}>
+      {beside ? (
+        <>
+          <MotorList
+            tests={tests}
+            layout={layout}
+            outOf={outOf}
+            active={active}
+            spun={spun}
+            onSpin={canSpin ? (n) => void spin(n) : null}
+            barRef={(n, el) => {
+              bars.current[n] = el;
+            }}
+          />
+          <MotorThrottle value={throttle} max={30} onChange={setThrottle} />
+          <div className="mx-3 mt-3 flex flex-wrap items-center gap-2 text-[12px] text-muted">
+            {duration}
+            <button className="btn h-8 ms-auto" disabled={!canSpin} onClick={() => spin(1, count)}>
               {t("setup.motors.sequence")}
             </button>
-            <button className="btn btn-danger flex-1" onClick={stop}>
-              {t("setup.motors.stop")}
-            </button>
           </div>
-        </div>
-      </div>
-      <div className="mx-3 mt-2">
-        {tests.map((n) => (
-          <div key={n} className="grid grid-cols-[72px_1fr] items-center gap-2 h-[18px]">
-            <span className="text-[11px] text-dim num whitespace-nowrap">
-              {motorLetter(n)}
-              {outOf(n) !== undefined && <> · {t("setup.motors.out", { n: outOf(n) })}</>}
-            </span>
-            <div className="h-2 rounded-xs bg-raised overflow-hidden">
-              <div
-                ref={(el) => {
-                  bars.current[n] = el;
-                }}
-                className="h-full bg-primary"
-                style={{ width: 0 }}
-              />
+          <button className="btn btn-danger mx-3 mt-4 h-11 w-[calc(100%-24px)] justify-center text-[14px] font-semibold gap-2" onClick={stop}>
+            <OctagonX size={17} /> {t("setup.motors.stop")}
+          </button>
+        </>
+      ) : (
+        <>
+          <div className="mx-3 mt-2 rounded-lg border border-line bg-panel p-3 flex gap-4">
+            <div className="shrink-0 flex flex-col items-center gap-1">
+              {layout ? (
+                <FrameDiagram
+                  layout={layout}
+                  size={190}
+                  active={active}
+                  onMotor={canSpin ? (m) => spin(m) : undefined}
+                  outputRefs={(test, el) => {
+                    circles.current[test] = el;
+                  }}
+                />
+              ) : (
+                <p className="w-[190px] text-[11px] text-dim">{t("setup.frame.noDiagram")}</p>
+              )}
+            </div>
+            <div className="flex-1 min-w-0 flex flex-col gap-2">
+              <label className="text-[11px] text-dim">
+                {t("setup.motors.throttle")} <b className="text-fg num">{throttle}%</b>
+                <input
+                  type="range"
+                  min={1}
+                  max={30}
+                  value={throttle}
+                  onChange={(e) => setThrottle(Number(e.target.value))}
+                  className="w-full accent-(--primary)"
+                />
+              </label>
+              <div className="flex items-center gap-2 text-[11px] text-dim">{duration}</div>
+              <div className="grid grid-cols-4 gap-1">
+                {tests.map((n) => (
+                  <button
+                    key={n}
+                    className={`btn h-8 font-semibold ${active === n ? "btn-primary" : ""}`}
+                    disabled={!canSpin}
+                    onClick={() => spin(n)}
+                    title={outOf(n) === undefined ? undefined : t("setup.motors.output", { n: outOf(n) })}
+                  >
+                    {t("setup.motors.motor", { m: motorLetter(n) })}
+                  </button>
+                ))}
+              </div>
+              <div className="flex gap-1">
+                <button className="btn flex-1" disabled={!canSpin} onClick={() => spin(1, count)}>
+                  {t("setup.motors.sequence")}
+                </button>
+                <button className="btn btn-danger flex-1" onClick={stop}>
+                  {t("setup.motors.stop")}
+                </button>
+              </div>
             </div>
           </div>
-        ))}
-      </div>
-      {layout && (
-        <div className="px-3 pt-2">
-          <FrameLegend />
-        </div>
+          <div className="mx-3 mt-2">
+            {tests.map((n) => (
+              <div key={n} className="grid grid-cols-[72px_1fr] items-center gap-2 h-[18px]">
+                <span className="text-[11px] text-dim num whitespace-nowrap">
+                  {motorLetter(n)}
+                  {outOf(n) !== undefined && <> · {t("setup.motors.out", { n: outOf(n) })}</>}
+                </span>
+                <div className="h-2 rounded-xs bg-raised overflow-hidden">
+                  <div
+                    ref={(el) => {
+                      bars.current[n] = el;
+                    }}
+                    className="h-full bg-primary"
+                    style={{ width: 0 }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+          {layout && (
+            <div className="px-3 pt-2">
+              <FrameLegend />
+            </div>
+          )}
+        </>
       )}
     </div>
   );
