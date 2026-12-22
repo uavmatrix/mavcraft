@@ -1,0 +1,32 @@
+{
+  "reset": "Ibalik",
+  "calibrated": "Naka-calibrate",
+  "notCalibrated": "Hindi naka-calibrate",
+  "notSetUp": "Hindi pa naka-set up",
+  "done": "Naka-set up",
+  "satellites_one": "{{count}} satellite",
+  "satellites_other": "{{count}} na satellite",
+  "motors_one": "{{count}} motor",
+  "motors_other": "{{count}} na motor",
+  "left_one": "{{count}} bagay pa bago makalipad ang {{name}}:",
+  "left_other": "{{count}} na bagay pa bago makalipad ang {{name}}:",
+  "nothingLeft": "Naka-set up na ang lahat ng kayang suriin ng {{name}} mismo",
+  "spin": "I-spin",
+  "spinning": "Umiikot",
+  "spun": "Naka-spin na",
+  "upper": "Itaas",
+  "lower": "Ibaba",
+  "part": {
+    "gps": "GPS at compass",
+    "autopilot": "Flight controller",
+    "battery": "Baterya",
+    "radio": "Radio receiver",
+    "motors": "Mga motor",
+    "servos": "Control surfaces",
+    "airspeed": "Airspeed sensor",
+    "gimbal": "Gimbal",
+    "rangefinder": "Rangefinder",
+    "parachute": "Parachute",
+    "steering": "Steering"
+  }
+}

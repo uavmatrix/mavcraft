@@ -3,9 +3,10 @@
 // marker updates the grid and editing the grid moves the marker.
 import { currentFindings } from "../lib/pluginPlan";
 import { verifyHeight, withPlannerDefaults } from "../lib/planner";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useContext, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { useShallow } from "zustand/react/shallow";
 import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Clapperboard, CloudDownload, Download, Eye, FlaskConical, EyeOff, FolderOpen, GripVertical, Layers, Library as LibraryIcon, Loader2, MapPin, Mountain, Plus, Save, Trash2, Upload, Users, X } from "lucide-react";
 import { FlyMap } from "../components/FlyMap";
@@ -29,10 +30,14 @@ import { TerrainProfile } from "../components/TerrainProfile";
 import { ResizeGrip } from "../components/ResizeGrip";
 import { planSinks, useOverlays, usePendingImport } from "../lib/planImport";
 import { useProfilePrefs } from "../lib/terrainProfile";
-import { useLowLegs } from "../lib/clearance";
+import { lowLegAt, useLowLegs } from "../lib/clearance";
+import { useRowWindow } from "../lib/useRowWindow";
 import "../lib/geofenceImport";
 import "../lib/surveyImport";
 import { useGeo } from "../lib/geofence";
+import { useSurvey } from "../lib/surveyState";
+import { useLanding } from "../lib/landingState";
+import { useDelivery } from "../lib/deliveryState";
 import { GeoList, GeoToolbar, LayerSwitch } from "../components/plan/GeoPanel";
 import { SurveyPanel } from "../components/SurveyPanel";
 import { LandingPanel } from "../components/LandingPanel";
@@ -46,7 +51,7 @@ import { DeliveryRow } from "../components/DeliveryRow";
 import { AirspaceCheck } from "../components/plan/AirspaceCheck";
 import { TerrainCheck, groundHits } from "../components/plan/TerrainCheck";
 import { airspaceTitle, useAirspaceCheck } from "../lib/airspace";
-import { MissionStatsPanel, StatsSummary } from "../components/plan/MissionStats";
+import { MissionStatsPanel, PlanNumbers, StatsSummary } from "../components/plan/MissionStats";
 import { PreviewBar, PreviewButton } from "../components/plan/MissionPreview";
 import { openPreview, usePreview } from "../lib/missionPreview";
 import { useEnergy } from "../lib/energyLearn";
@@ -56,8 +61,19 @@ import { MissionLibraryButton, MissionLibraryPanel, toggleLibrary } from "../com
 import { leaveLibraryMission, useLibrary } from "../lib/missionLibrary";
 import { useLogs } from "../lib/logs";
 import { REPLAY_BAR_H } from "../components/ReplayBar";
-import { PLAN_HEADER_H, useAppRoot } from "../lib/planDock";
+import { PLAN_HEADER_H, useAppRoot, usePlanRoomy } from "../lib/planDock";
+import { PlanPopDown, popStyle } from "../lib/planPop";
+import { withSpeedOn } from "../lib/missionSpeed";
+import { HeightProfile } from "../components/plan/HeightProfile";
+import { PointCard } from "../components/plan/PointCard";
+import { MapHint } from "../components/plan/MapHint";
+import { cancelDraw, useDraw } from "../lib/mapDraw";
+import { openPoint, usePointCard } from "../lib/planMap";
+import { PLAN_TOOLS_W, PlanTools as MapTools } from "../components/plan/PlanTools";
 import { isolate } from "../lib/bidi";
+
+/** Height of the bar over the map, where there is room for the full layout. */
+const BAR_H = 44;
 
 const COLS = "18px 26px minmax(150px,1.4fr) repeat(4,62px) 96px 96px 60px 84px 62px 50px 40px 50px 44px";
 
@@ -187,7 +203,7 @@ export function PlanView() {
   const blocks = deliveryBlocks(items);
   const [openBlocks, setOpenBlocks] = useState<Set<string>>(() => new Set());
   const blockKey = (b: { start: number; delivery: { at: { lat: number; lon: number } } }) => `${b.delivery.at.lat},${b.delivery.at.lon}`;
-  const select = (i: number, e: React.MouseEvent) => {
+  const select = (i: number, e: { shiftKey: boolean; metaKey: boolean; ctrlKey: boolean }) => {
     let next: number[];
     if (e.shiftKey && anchor.current !== null) {
       const [a, b] = [Math.min(anchor.current, i), Math.max(anchor.current, i)];
@@ -347,6 +363,8 @@ export function PlanView() {
     update(insertRow(b, 1, tk), [1]);
   };
   const addCommand = (command: number) => {
+    // Its settings open: a row that is no place on the map would be easy to miss.
+    usePointCard.setState({ open: true });
     const b = base();
     const at = gapOutsideBlocks(sel.length ? Math.max(...sel) + 1 : b.length, deliveryBlocks(b));
     // Start where the item before it is (or the middle of the map), never at 0°, 0°.
@@ -401,7 +419,10 @@ export function PlanView() {
     const compute = () => {
       const rows = [...list.querySelectorAll<HTMLElement>("[data-row]")];
       const top = list.getBoundingClientRect().top;
-      let gap = count;
+      // Under the last one drawn: of a long table that needn't be the last row.
+      const end = Number(rows[rows.length - 1]?.dataset.row ?? count - 1);
+      const last = blockAt(blocks, end);
+      let gap = last ? last.start + last.count : end + 1;
       let line: number | null = rows.length ? rows[rows.length - 1].getBoundingClientRect().bottom - top : null;
       for (const r of rows) {
         const b = r.getBoundingClientRect();
@@ -411,7 +432,8 @@ export function PlanView() {
           break;
         }
       }
-      const home = !!rows.length && ptr.y < rows[0].getBoundingClientRect().top;
+      // Over the first row (a long table draws only the rows in view).
+      const home = Number(rows[0]?.dataset.row) === 1 && ptr.y < rows[0].getBoundingClientRect().top;
       gap = gapOutsideBlocks(gap, blocks);
       state = { from, gap, lineY: movedTo(count, from, gap) ? line : null, home, ...ptr };
       setDrag(state);
@@ -480,11 +502,185 @@ export function PlanView() {
     raf = requestAnimationFrame(tick);
   };
   const dragging = new Set(drag?.from ?? []);
+  const selected = useMemo(() => new Set(sel), [sel]);
   const showProfile = useProfilePrefs((p) => p.show);
+
+  const roomy = usePlanRoomy();
+  const table = s.settings.planMode === "table";
+  // One thing beside the map's points at a time: a tool's own card, or a drawing, comes first.
+  // Only whether they are open: their shape changes with every step of a corner being dragged.
+  const [drawn, survey, landing, delivery] = [useDraw((d) => d.job !== null), useSurvey((x) => x.shape !== null), useLanding((x) => x.pattern !== null), useDelivery((x) => x.delivery !== null)];
+  const busy = !!(drawn || survey || landing || delivery);
+  // A tool left half drawn goes away with the page.
+  useEffect(() => () => void cancelDraw(), []);
+  const libraryName = useLibrary((l) => l.current?.name);
+  const clearPlan = () => {
+    s.set({ mission: [], missionDirty: true, selectedWp: null });
+    setSel([]);
+    leaveLibraryMission();
+  };
+  const pick = (i: number) => {
+    setSel(withWholeBlocks([i], blocks));
+    s.set({ selectedWp: i });
+  };
+  const command = (i: number, c: number) => update(items.map((x, j) => (j === i ? withCommand(x, c, prevPos(items, i) ?? planCenter(), firmware) : x)));
+  const speedTo = (i: number, v: number) => {
+    const plane = s.profile ? s.profile.commands.speed === "air" : vehicleClass === "plane";
+    const r = withSpeedOn(items, i, v, plane ? 0 : 1);
+    update(r.items, [r.row]);
+  };
+  // The rows as the table shows them: a delivery is one line, its own rows (changed with its card) only when opened.
+  const shownRows = useMemo(() => {
+    const out: { i: number; group?: boolean }[] = [];
+    for (let i = 1; i < items.length; i++) {
+      const blk = blockAt(blocks, i);
+      if (blk?.start === i) out.push({ i, group: true });
+      if (!blk || openBlocks.has(blockKey(blk))) out.push({ i });
+    }
+    return out;
+  }, [items, blocks, openBlocks]);
+  const rowWin = useRowWindow(shownRows.length);
+  // The rows get the same functions every time, so only a row that changed is drawn again.
+  const latest = useRef<RowActs>(null!);
+  latest.current = {
+    select,
+    patch,
+    command,
+    insert: insertAfter,
+    remove: (i) => update(removeRows(items, [i]), []),
+    grip: startDrag,
+  };
+  const [rowActs] = useState<RowActs>(() => ({
+    select: (i, e) => latest.current.select(i, e),
+    patch: (i, p) => latest.current.patch(i, p),
+    command: (i, c) => latest.current.command(i, c),
+    insert: (i) => latest.current.insert(i),
+    remove: (i) => latest.current.remove(i),
+    grip: (i, e) => latest.current.grip(i, e),
+  }));
+  const bulk = sel.length > 1 && sel.some((k) => !blockAt(blocks, k)) && (
+    <BulkBar key={sel.join()} items={items} sel={sel.filter((k) => !blockAt(blocks, k))} count={sel.length} onApply={(next) => update(next)} onDelete={removeSel} />
+  );
+  const readWrite = (
+    <>
+      <button className="btn h-6 px-2 shrink-0" onClick={download} disabled={!s.vehicleSeen} title={t("plan.download")}>
+        <Download size={13} /> <span className="max-lg:hidden">{t("plan.read")}</span>
+      </button>
+      <button className="btn btn-primary h-6 px-2 shrink-0" onClick={upload} disabled={!s.vehicleSeen || writing} title={t("plan.upload")} data-testid="plan-write">
+        {writing ? <Loader2 size={13} className="animate-spin" /> : <Upload size={13} />} <span className="max-lg:hidden">{t("plan.write")}</span>
+      </button>
+    </>
+  );
+  const addMenu = <AddMenu inav={firmware === "inav"} onTakeoff={addTakeoff} onCommand={addCommand} />;
+
+  /** Every row with all its values: under the full layout's Table tab, and in the dock of a small window. */
+  const rows = (
+    <div className="flex-1 overflow-auto min-h-0" ref={rowWin.scroller}>
+      <div ref={listRef} className="min-w-[1100px] relative">
+        <div className="grid gap-1 px-2 py-1 text-[10.5px] text-dim border-b border-line sticky top-0 bg-panel z-10" style={{ gridTemplateColumns: COLS }}>
+          <span />
+          <span>#</span>
+          <span>{t("plan.command")}</span>
+          {[0, 1, 2, 3].map((k) => (
+            <span key={k} className="text-end truncate" title={pdef?.params[k] ? t(`plan.p.${pdef.params[k]!.key}`) : undefined}>
+              {pdef?.params[k] ? t(`plan.p.${pdef.params[k]!.key}`) : `P${k + 1}`}
+            </span>
+          ))}
+          <span className="text-end">{t("plan.lat")}</span>
+          <span className="text-end">{t("plan.lon")}</span>
+          <span className="text-end">
+            {t("plan.alt")} ({unitOf("alt")})
+          </span>
+          <span>{t("plan.frameCol")}</span>
+          <span className="text-end">{t("plan.dist")}</span>
+          <span className="text-end">{t("plan.grad")}</span>
+          <span className="text-end">{t("plan.az")}</span>
+          <span className="text-end">{t("plan.eta")}</span>
+          <span />
+        </div>
+        {items.length === 0 && <p className="p-3 text-sm text-dim">{t("plan.hint")}</p>}
+        {items.length > 0 && <HomeRow it={items[0]} blocked={!!drag?.home} onInsert={() => insertAfter(0)} />}
+        {/* Only the rows in view (and some around them): a survey can have thousands. */}
+        <div ref={rowWin.box} style={{ paddingTop: rowWin.above, paddingBottom: rowWin.below }}>
+          {shownRows.slice(rowWin.from, rowWin.to).map(({ i, group }) => {
+            const blk = blockAt(blocks, i);
+            if (group && blk)
+              return (
+                <DeliveryRow
+                  key={`d${i}`}
+                  found={blk}
+                  index={blocks.indexOf(blk)}
+                  legs={L}
+                  items={items}
+                  cols={COLS}
+                  selected={selected.has(i)}
+                  expanded={openBlocks.has(blockKey(blk))}
+                  onToggle={() => setOpenBlocks((o) => {
+                    const n = new Set(o);
+                    const k = blockKey(blk);
+                    if (n.has(k)) n.delete(k);
+                    else n.add(k);
+                    return n;
+                  })}
+                  onSelect={(e) => select(i, e)}
+                  onInsert={() => insertAfter(i)}
+                  onDelete={() => update(removeRows(items, withWholeBlocks([i], blocks)), [])}
+                  dragging={dragging.has(i)}
+                  onGripDown={(e) => startDrag(i, e)}
+                />
+              );
+            return <Row key={i} i={i} it={items[i]} leg={L[i]} selected={selected.has(i)} act={rowActs} dragging={dragging.has(i)} inner={!!blk} />;
+          })}
+        </div>
+        {drag && drag.lineY !== null && !drag.home && (
+          <div className="absolute start-0 end-0 h-0.5 -mt-px bg-primary pointer-events-none z-20" style={{ top: drag.lineY }}>
+            <span className="absolute -start-px -top-[3px] w-2 h-2 rounded-full bg-primary" />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+  const rowTools = (
+    <>
+      <button className="btn btn-ghost h-6 w-6 p-0 shrink-0" disabled={!sel.length} onClick={() => nudge(-1)} title={t("plan.moveUp")}>
+        <ArrowUp size={13} />
+      </button>
+      <button className="btn btn-ghost h-6 w-6 p-0 shrink-0" disabled={!sel.length} onClick={() => nudge(1)} title={t("plan.moveDown")}>
+        <ArrowDown size={13} />
+      </button>
+      <button className="btn btn-ghost h-6 w-6 p-0 shrink-0 text-bad" disabled={!sel.length} onClick={removeSel} title={t("plan.deleteSelected")}>
+        <X size={14} />
+      </button>
+    </>
+  );
+  const clearButton = (
+    <button className="btn btn-ghost h-6 w-6 p-0 shrink-0 text-bad" title={t("plan.clearLocal")} onClick={clearPlan} disabled={!items.length}>
+      <Trash2 size={13} />
+    </button>
+  );
+  const lead = (
+    <>
+      <HeightTableSwitch />
+      <PlanNumbers />
+      {addMenu}
+      {clearButton}
+    </>
+  );
+  const geoCount = useGeo((g) => (g.layer === "fence" ? g.zones.length : g.layer === "rally" ? g.rally.length : -1));
+  // Without a zone or rally point there is only one line to read: the map keeps the room.
+  const bottomH = geoCount === 0 ? "40px" : `min(${s.settings.profileH}px, 100vh - 300px)`;
 
   return (
     <div className="absolute inset-0">
-      <div className="absolute start-0 end-0 top-0" style={{ bottom: h }}>
+      {/* The same box in both layouts, so the map stays as it is when switching between them. */}
+      <div
+        className="absolute start-0 isolate"
+        style={
+          roomy
+            ? ({ top: BAR_H, insetInlineEnd: 0, bottom: bottomH, "--plan-tools-w": `${PLAN_TOOLS_W}px` } as CSSProperties)
+            : { top: 0, insetInlineEnd: 0, bottom: h }
+        }
+      >
         <div className="absolute inset-0" dir="ltr">
           <FlyMap editable />
         </div>
@@ -496,11 +692,81 @@ export function PlanView() {
         {layer === "mission" && <MissionLibraryPanel plan={planNow} onOpen={(r) => apply(r)} />}
         <ImportPanel />
         <PreviewBar />
+        <MapHint />
+        {layer === "mission" && !busy && sel.length === 1 && sel[0] > 0 && !blockAt(blocks, sel[0]) && (
+          <PointCard
+            i={sel[0]}
+            items={items}
+            onPatch={patch}
+            onCommand={command}
+            onSpeed={speedTo}
+            onInsert={insertAfter}
+            onDelete={(i) => update(removeRows(items, [i]), [])}
+            onNudge={nudge}
+          />
+        )}
+        {roomy && <MapTools />}
+        {roomy && statsOpen && layer === "mission" && (
+          <div className="absolute inset-x-0 bottom-0 z-650 border-t border-line shadow-2xl max-h-full overflow-y-auto">
+            <MissionStatsPanel />
+          </div>
+        )}
       </div>
-      {/* The mission dock spans the whole window, in front of the right tab rail (see planDock.ts). */}
+      {roomy && (
+        <PlanPopDown.Provider value={true}>
+          <header className="absolute inset-x-0 top-0 z-20 pe-2.5 ps-3 bg-panel border-b border-line flex items-center gap-1.5 text-xs whitespace-nowrap [&_.btn]:h-7 [&_.btn]:min-w-7 [&_.btn]:rounded-md" style={{ height: BAR_H }}>
+            <button className="btn btn-ghost !px-2 -ms-1 shrink min-w-0 text-fg" onClick={toggleLibrary} title={t("planList.libraryHint")} data-testid="plan-name">
+              <b className="text-[14.5px] font-semibold truncate max-w-[220px]">{libraryName ?? t("planList.untitled")}</b>
+              <ChevronDown size={14} className="text-dim shrink-0" />
+            </button>
+            {layer !== "mission" ? (
+              <GeoToolbar layer={layer} undo={<UndoRedo />} />
+            ) : (
+              <>
+                <PlanSyncChip />
+                <Px4Needs />
+                <TakeoffNeeded />
+                <TerrainCheck />
+                <AirspaceCheck />
+                <PlanTools items={items} onLoad={load} onSave={save} showProfile={showProfile} />
+                <Sep />
+                <UndoRedo />
+                <Sep />
+                {readWrite}
+              </>
+            )}
+          </header>
+        </PlanPopDown.Provider>
+      )}
+      {roomy && (
+        <section className="absolute inset-x-0 bottom-0 z-10 bg-panel border-t border-line flex flex-col" style={{ height: bottomH }}>
+          {geoCount !== 0 && <ResizeHandle height={s.settings.profileH} onChange={(v) => s.setSettings({ profileH: v })} />}
+          {layer !== "mission" ? (
+            <GeoList layer={layer} />
+          ) : table ? (
+            <>
+              <div className="flex items-center gap-3 ps-3 pe-4 pt-2 pb-1.5 text-xs whitespace-nowrap shrink-0 border-b border-line">
+                {lead}
+                <span className="flex-1" />
+                {rowTools}
+              </div>
+              {bulk}
+              {rows}
+            </>
+          ) : (
+            <>
+              {bulk}
+              <HeightProfile onSelect={pick} onOpen={openPoint} lead={lead} empty={<EmptyPlan />} />
+            </>
+          )}
+          {drag && <DragChip drag={drag} items={items} />}
+        </section>
+      )}
+      {/* The mission dock spans the whole window, in front of the drawers (see planDock.ts). */}
       {root &&
+        !roomy &&
         createPortal(
-          <section className="absolute start-[52px] end-0 z-45 bg-panel border-t border-line flex flex-col" style={{ height: h, bottom: replayBarH }}>
+          <section className="absolute start-[52px] end-0 z-45 bg-panel border-t border-line flex flex-col" style={{ height: h, bottom: `calc(${replayBarH}px + var(--status-h))` }}>
             {open && <ResizeHandle height={height} onChange={(v) => s.setSettings({ planH: v })} />}
             {/* toolbar */}
             <div className="flex items-center gap-1 px-2 h-[30px] shrink-0 border-b border-line text-xs whitespace-nowrap">
@@ -518,24 +784,11 @@ export function PlanView() {
               <TakeoffNeeded />
               <TerrainCheck />
               <AirspaceCheck />
-              <button className="btn h-6 px-2 shrink-0" onClick={download} disabled={!s.vehicleSeen} title={t("plan.download")}>
-                <Download size={13} /> <span className="max-lg:hidden">{t("plan.read")}</span>
-              </button>
-              <button className="btn btn-primary h-6 px-2 shrink-0" onClick={upload} disabled={!s.vehicleSeen || writing} title={t("plan.upload")} data-testid="plan-write">
-                {writing ? <Loader2 size={13} className="animate-spin" /> : <Upload size={13} />} <span className="max-lg:hidden">{t("plan.write")}</span>
-              </button>
-              <AddMenu inav={firmware === "inav"} onTakeoff={addTakeoff} onCommand={addCommand} />
+              {readWrite}
+              {addMenu}
               <Sep />
               {/* The row tools always stay: the tools after them fold into "⋯" when the window is narrow. */}
-              <button className="btn btn-ghost h-6 w-6 p-0 shrink-0" disabled={!sel.length} onClick={() => nudge(-1)} title={t("plan.moveUp")}>
-                <ArrowUp size={13} />
-              </button>
-              <button className="btn btn-ghost h-6 w-6 p-0 shrink-0" disabled={!sel.length} onClick={() => nudge(1)} title={t("plan.moveDown")}>
-                <ArrowDown size={13} />
-              </button>
-              <button className="btn btn-ghost h-6 w-6 p-0 shrink-0 text-bad" disabled={!sel.length} onClick={removeSel} title={t("plan.deleteSelected")}>
-                <X size={14} />
-              </button>
+              {rowTools}
               <Sep />
               <PlanTools items={items} onLoad={load} onSave={save} showProfile={showProfile} />
               {/* A rover or boat ignores waypoint altitude: its new waypoints go in at 0, so there is no height or frame to pick. */}
@@ -563,9 +816,7 @@ export function PlanView() {
               </label>
               <Sep />
               <StatsSummary onOpen={() => !open && s.setSettings({ planOpen: true })} />
-              <button className="btn btn-ghost h-6 w-6 p-0 shrink-0 text-bad ms-1" title={t("plan.clearLocal")} onClick={() => (s.set({ mission: [], missionDirty: true, selectedWp: null }), setSel([]), leaveLibraryMission())}>
-                <Trash2 size={13} />
-              </button>
+              {clearButton}
                 </>
               )}
             </div>
@@ -577,102 +828,50 @@ export function PlanView() {
                 {showProfile && (
                   <TerrainProfile
                     items={items}
-                    onSelect={(i) => {
-                      setSel(withWholeBlocks([i], blocks));
-                      s.set({ selectedWp: i });
-                    }}
+                    onSelect={pick}
                   />
                 )}
-                {sel.length > 1 && sel.some((k) => !blockAt(blocks, k)) && (
-                  <BulkBar key={sel.join()} items={items} sel={sel.filter((k) => !blockAt(blocks, k))} count={sel.length} onApply={(next) => update(next)} onDelete={removeSel} />
-                )}
-                <div className="flex-1 overflow-auto min-h-0">
-                  <div ref={listRef} className="min-w-[1100px] relative">
-                    <div className="grid gap-1 px-2 py-1 text-[10.5px] text-dim border-b border-line sticky top-0 bg-panel z-10" style={{ gridTemplateColumns: COLS }}>
-                      <span />
-                      <span>#</span>
-                      <span>{t("plan.command")}</span>
-                      {[0, 1, 2, 3].map((k) => (
-                        <span key={k} className="text-end truncate" title={pdef?.params[k] ? t(`plan.p.${pdef.params[k]!.key}`) : undefined}>
-                          {pdef?.params[k] ? t(`plan.p.${pdef.params[k]!.key}`) : `P${k + 1}`}
-                        </span>
-                      ))}
-                      <span className="text-end">{t("plan.lat")}</span>
-                      <span className="text-end">{t("plan.lon")}</span>
-                      <span className="text-end">
-                        {t("plan.alt")} ({unitOf("alt")})
-                      </span>
-                      <span>{t("plan.frameCol")}</span>
-                      <span className="text-end">{t("plan.dist")}</span>
-                      <span className="text-end">{t("plan.grad")}</span>
-                      <span className="text-end">{t("plan.az")}</span>
-                      <span className="text-end">{t("plan.eta")}</span>
-                      <span />
-                    </div>
-                    {items.length === 0 && <p className="p-3 text-sm text-dim">{t("plan.hint")}</p>}
-                    {items.map((it, i) => {
-                      if (i === 0) return <HomeRow key="home" it={it} blocked={!!drag?.home} onInsert={() => insertAfter(0)} />;
-                      const blk = blockAt(blocks, i);
-                      const expanded = !!blk && openBlocks.has(blockKey(blk));
-                      if (blk && i === blk.start)
-                        return [
-                          <DeliveryRow
-                            key={`d${i}`}
-                            found={blk}
-                            index={blocks.indexOf(blk)}
-                            legs={L}
-                            items={items}
-                            cols={COLS}
-                            selected={sel.includes(i)}
-                            expanded={expanded}
-                            onToggle={() => setOpenBlocks((o) => {
-                              const n = new Set(o);
-                              const k = blockKey(blk);
-                              if (n.has(k)) n.delete(k);
-                              else n.add(k);
-                              return n;
-                            })}
-                            onSelect={(e) => select(i, e)}
-                            onInsert={() => insertAfter(i)}
-                            onDelete={() => update(removeRows(items, withWholeBlocks([i], blocks)), [])}
-                            dragging={dragging.has(i)}
-                            onGripDown={(e) => startDrag(i, e)}
-                          />,
-                          expanded && <Row key={i} i={i} it={it} leg={L[i]} selected={sel.includes(i)} onSelect={select} onPatch={() => {}} onCommand={() => {}} onInsert={() => {}} onDelete={() => {}} dragging={dragging.has(i)} onGripDown={() => {}} inner />,
-                        ];
-                      // A delivery's own rows, shown only when its group is opened, and changed with its card.
-                      if (blk && !expanded) return null;
-                      return (
-                        <Row
-                          key={i}
-                          i={i}
-                          it={it}
-                          leg={L[i]}
-                          selected={sel.includes(i)}
-                          onSelect={select}
-                          onPatch={(p) => patch(i, p)}
-                          onCommand={(c) => update(items.map((x, j) => (j === i ? withCommand(x, c, prevPos(items, i) ?? planCenter(), firmware) : x)))}
-                          onInsert={() => insertAfter(i)}
-                          onDelete={() => update(removeRows(items, [i]), [])}
-                          dragging={dragging.has(i)}
-                          onGripDown={(e) => startDrag(i, e)}
-                          inner={!!blk}
-                        />
-                      );
-                    })}
-                    {drag && drag.lineY !== null && !drag.home && (
-                      <div className="absolute start-0 end-0 h-0.5 -mt-px bg-primary pointer-events-none z-20" style={{ top: drag.lineY }}>
-                        <span className="absolute -start-px -top-[3px] w-2 h-2 rounded-full bg-primary" />
-                      </div>
-                    )}
-                  </div>
-                </div>
+                {bulk}
+                {rows}
               </>
             )}
             {drag && <DragChip drag={drag} items={items} />}
           </section>,
           root,
         )}
+    </div>
+  );
+}
+
+/** What stands under the map: the route's height over the ground, or every row with all its values. */
+function HeightTableSwitch() {
+  const { t } = useTranslation();
+  const table = useApp((s) => s.settings.planMode === "table");
+  const set = useApp((s) => s.setSettings);
+  return (
+    <div className="seg seg-quiet" role="tablist">
+      <button role="tab" data-on={!table} aria-selected={!table} onClick={() => set({ planMode: "height" })} title={t("planList.height.title")} data-testid="plan-mode-height">
+        {t("planList.heightTab")}
+      </button>
+      <button role="tab" data-on={table} aria-selected={table} onClick={() => set({ planMode: "table" })} title={t("planList.tableHint")} data-testid="plan-mode-table">
+        {t("planList.table")}
+      </button>
+    </div>
+  );
+}
+
+/** Under the map while the plan is empty: how to begin. */
+function EmptyPlan() {
+  const { t } = useTranslation();
+  return (
+    <div className="absolute inset-0 grid place-items-center overflow-hidden px-6" dir={document.documentElement.dir}>
+      <div className="text-center flex flex-col items-center gap-1.5">
+        <b className="text-[15px] font-semibold">{t("planList.emptyTitle")}</b>
+        <p className="text-[13px] text-muted leading-relaxed max-w-[520px]">{t("planList.emptyText")}</p>
+        <button className="btn h-8 px-3.5 mt-1.5" onClick={toggleLibrary}>
+          <FolderOpen size={14} /> {t("planList.open")}
+        </button>
+      </div>
     </div>
   );
 }
@@ -748,6 +947,7 @@ function OverlaysButton() {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLSpanElement>(null);
   const r = open ? ref.current?.getBoundingClientRect() : undefined;
+  const down = useContext(PlanPopDown);
   return (
     <span ref={ref} className="relative">
       <button className={`btn btn-ghost h-6 px-1.5 ${open ? "text-primary" : ""}`} onClick={() => setOpen(!open)} title={t("planImport.overlays")}>
@@ -756,7 +956,7 @@ function OverlaysButton() {
       </button>
       {/* Fixed, so the tool row's clipping doesn't cut it off. */}
       {open && r && (
-        <div className="fixed z-800 w-[240px] panel bg-panel shadow-xl py-1" style={{ left: r.left, bottom: window.innerHeight - r.top + 4 }} onMouseLeave={() => setOpen(false)}>
+        <div className="fixed z-800 w-[240px] panel bg-panel shadow-xl py-1 overflow-y-auto" style={{ left: r.left, ...popStyle(down, r) }} onMouseLeave={() => setOpen(false)}>
           <OverlaysList />
         </div>
       )}
@@ -770,6 +970,7 @@ function OverlaysButton() {
  */
 function PlanTools({ items, onLoad, onSave, showProfile }: { items: MissionItem[]; onLoad: () => void; onSave: () => void; showProfile: boolean }) {
   const { t } = useTranslation();
+  const inList = useContext(PlanPopDown);
   const fleet = useFleetMissionAction();
   const previewOpen = usePreview((p) => p.open);
   const libraryOpen = useLibrary((l) => l.open);
@@ -838,7 +1039,8 @@ function PlanTools({ items, onLoad, onSave, showProfile }: { items: MissionItem[
       menu: <MenuRow icon={<CloudDownload size={13} />} label={t("plan.cacheShort")} title={cache.title} disabled={cache.disabled} onClick={cache.run} />,
     },
   ];
-  return <OverflowRow items={list} />;
+  // In the List layout the height profile is always there.
+  return inList ? <OverflowRow items={list.filter((x) => x.id !== "profile")} className="justify-end" /> : <OverflowRow items={list} />;
 }
 
 export function Sep() {
@@ -928,8 +1130,28 @@ export function NumInput({
   );
 }
 
+let optionsFor: { commands: ReturnType<typeof commandsFor>; t: TFunction; list: React.ReactNode } | null = null;
+/** The command menu's options: the same for every row, so worked out once. */
+function commandOptions(commands: ReturnType<typeof commandsFor>, t: TFunction) {
+  if (optionsFor?.commands !== commands || optionsFor.t !== t)
+    optionsFor = {
+      commands,
+      t,
+      list: CATEGORIES.map((cat) => (
+        <optgroup key={cat} label={t(`plan.cat.${cat}`)}>
+          {commands.filter((c) => c.cat === cat).map((c) => (
+            <option key={c.id} value={c.id}>
+              {t(`plan.cmdName.${c.name}`, { defaultValue: c.name })}
+            </option>
+          ))}
+        </optgroup>
+      )),
+    };
+  return optionsFor.list;
+}
+
 /** `value` null: several rows with different commands; picking any one sets them all. */
-function CommandSelect({ value, onChange, className = "", locked = false }: { value: number | null; onChange: (c: number) => void; className?: string; locked?: boolean }) {
+export function CommandSelect({ value, onChange, className = "", locked = false }: { value: number | null; onChange: (c: number) => void; className?: string; locked?: boolean }) {
   const { t } = useTranslation();
   const firmware = useApp((a) => a.t?.firmware);
   const commands = commandsFor(firmware);
@@ -946,17 +1168,19 @@ function CommandSelect({ value, onChange, className = "", locked = false }: { va
             : t("plan.cmd.other", { id: value })}
         </option>
       )}
-      {CATEGORIES.map((cat) => (
-        <optgroup key={cat} label={t(`plan.cat.${cat}`)}>
-          {commands.filter((c) => c.cat === cat).map((c) => (
-            <option key={c.id} value={c.id}>
-              {t(`plan.cmdName.${c.name}`, { defaultValue: c.name })}
-            </option>
-          ))}
-        </optgroup>
-      ))}
+      {commandOptions(commands, t)}
     </select>
   );
+}
+
+/** What a row of the table can do, by row number. */
+interface RowActs {
+  select: (i: number, e: React.MouseEvent) => void;
+  patch: (i: number, p: Partial<MissionItem>) => void;
+  command: (i: number, c: number) => void;
+  insert: (i: number) => void;
+  remove: (i: number) => void;
+  grip: (i: number, e: React.PointerEvent) => void;
 }
 
 interface RowProps {
@@ -964,19 +1188,17 @@ interface RowProps {
   it: MissionItem;
   leg: ReturnType<typeof legs>[number];
   selected: boolean;
-  onSelect: (i: number, e: React.MouseEvent) => void;
-  onPatch: (p: Partial<MissionItem>) => void;
-  onCommand: (c: number) => void;
-  onInsert: () => void;
-  onDelete: () => void;
+  act: RowActs;
   /** This row is being dragged. */
   dragging: boolean;
-  onGripDown: (e: React.PointerEvent) => void;
   /** One of a delivery's own rows: shown for reference, changed with the delivery card. */
   inner?: boolean;
 }
 
-function Row({ i, it, leg, selected, onSelect, onPatch, onCommand, onInsert, onDelete, dragging, onGripDown, inner = false }: RowProps) {
+const Row = memo(function Row({ i, it, leg, selected, act, dragging, inner = false }: RowProps) {
+  const onSelect = act.select;
+  const onPatch = (p: Partial<MissionItem>) => !inner && act.patch(i, p);
+  useUnits((u) => `${u.dist}${u.alt}${u.speed}`); // re-render on a unit change
   const { t } = useTranslation();
   const firmware = useApp((a) => a.t?.firmware);
   const def = commandDef(it.command, firmware) ?? commandDef(it.command);
@@ -988,7 +1210,7 @@ function Row({ i, it, leg, selected, onSelect, onPatch, onCommand, onInsert, onD
   // The leg into this row comes too close to the ground or buildings.
   // Not on a rover or boat: it drives on the ground or water, whatever the row's altitude says.
   const surface = useApp((a) => ignoresAltitude(a.t?.firmware, a.t?.class));
-  const low = useLowLegs((s) => (surface ? undefined : s.legs.find((l) => l.seq === i)));
+  const low = useLowLegs((s) => (surface ? undefined : lowLegAt(s.legs, i)));
   return (
     <div
       data-row={inner ? undefined : i}
@@ -1006,13 +1228,13 @@ function Row({ i, it, leg, selected, onSelect, onPatch, onCommand, onInsert, onD
       {inner ? (
         <span className="self-stretch border-s-2 border-primary/50 ms-2" />
       ) : (
-        <span onPointerDown={onGripDown} className="text-dim hover:text-fg cursor-grab touch-none self-stretch flex items-center justify-center" title={t("plan.dragRow")}>
+        <span onPointerDown={(e) => act.grip(i, e)} className="text-dim hover:text-fg cursor-grab touch-none self-stretch flex items-center justify-center" title={t("plan.dragRow")}>
           <GripVertical size={12} />
         </span>
       )}
       <span className="num text-muted">{i}</span>
       <div className="relative min-w-0">
-        <CommandSelect className="w-full" value={it.command} onChange={onCommand} locked={inner} />
+        <CommandSelect className="w-full" value={it.command} onChange={(c) => act.command(i, c)} locked={inner} />
         {low && (
           <span className="absolute end-6 top-1/2 -translate-y-1/2 px-1 rounded bg-bad/20 text-bad text-[10px] num pointer-events-none whitespace-nowrap" title={t("map3d.clearBadgeTitle")}>
             {t("map3d.clearBadge", { v: `${fmtNum("alt", low.clearance, 0)} ${unitOf("alt")}` })}
@@ -1070,17 +1292,17 @@ function Row({ i, it, leg, selected, onSelect, onPatch, onCommand, onInsert, onD
         <span />
       ) : (
         <span className="flex justify-end gap-0.5">
-          <button className="text-dim hover:text-fg" onClick={onInsert} title={t("plan.insertAfter")}>
+          <button className="text-dim hover:text-fg" onClick={() => act.insert(i)} title={t("plan.insertAfter")}>
             <Plus size={13} />
           </button>
-          <button className="text-dim hover:text-bad" onClick={onDelete} title={t("common.delete")}>
+          <button className="text-dim hover:text-bad" onClick={() => act.remove(i)} title={t("common.delete")}>
             <X size={13} />
           </button>
         </span>
       )}
     </div>
   );
-}
+});
 
 function HomeRow({ it, blocked, onInsert }: { it: MissionItem; blocked: boolean; onInsert: () => void }) {
   const { t } = useTranslation();
@@ -1129,7 +1351,7 @@ function BulkBar({ items, sel, count, onApply, onDelete }: { items: MissionItem[
   const [alt, setAlt] = useState(has.alt ?? 30);
   const apply = (f: (it: MissionItem, i: number) => MissionItem) => onApply(items.map((it, i) => (set.has(i) && i > 0 ? f(it, i) : it)));
   return (
-    <div className="flex items-center gap-2 px-3 py-1 border-b border-line bg-primary/10 text-xs shrink-0">
+    <div className="flex flex-wrap items-center gap-2 px-3 py-1 border-b border-line bg-primary/10 text-xs shrink-0">
       <b>{t("plan.selected", { count })}</b>
       <span className="text-dim">{t("plan.alt")}</span>
       <NumInput className="w-14" dim="alt" digits={1} value={alt} onCommit={setAlt} />

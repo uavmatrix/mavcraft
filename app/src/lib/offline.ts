@@ -302,7 +302,7 @@ export async function groundElevation(lat: number, lon: number): Promise<number 
       // null = no height there (outside Norway), which is kept. No answer isn't.
       try {
         kvCache.set(k, await invoke<number | null>("elevation_kartverket", { lat, lon }));
-        if (kvCache.size > 500) kvCache.delete(kvCache.keys().next().value!);
+        if (kvCache.size > 20_000) kvCache.delete(kvCache.keys().next().value!);
       } catch {
         kvRetryAt = Date.now() + KV_RETRY_MS;
       }

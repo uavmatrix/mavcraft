@@ -75,7 +75,7 @@ export function RecoveryCard() {
   if (saved.rallyDirty) parts.push(t("planHistory.rally", { n: saved.rally.length }));
   const when = new Date(saved.at).toLocaleString(locale(), { dateStyle: "medium", timeStyle: "short" });
   return (
-    <div className="absolute top-14 start-3 z-650 flex items-center gap-2 rounded-md border border-primary/50 bg-panel/95 shadow-lg px-3 py-1.5 text-xs max-w-[min(560px,calc(100%-24px))]" data-testid="plan-recovery">
+    <div className="absolute top-14 start-[calc(var(--plan-tools-w,0px)+0.75rem)] z-650 flex items-center gap-2 rounded-md border border-primary/50 bg-panel/95 shadow-lg px-3 py-1.5 text-xs max-w-[min(560px,calc(100%-24px))]" data-testid="plan-recovery">
       <HistoryIcon size={14} className="text-primary shrink-0" />
       <div className="min-w-0">
         <div className="font-medium">{t("planHistory.found")}</div>

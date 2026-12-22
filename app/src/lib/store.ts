@@ -215,6 +215,8 @@ export interface Settings {
   /** Telemetry card on the Fly map: position (null = default) and minimized. */
   teleCard: { x: number; y: number } | null;
   /** Show the telemetry strip (Alt, GS, VS…) on the Fly view. On by default; hide it in the Map drawer. */
+  /** Fly opens on the Start screen while no drone is connected. */
+  startScreen: boolean;
   teleStrip: boolean;
   /** Which values the strip shows, in order (see lib/teleStrip.ts). */
   teleFields: string[];
@@ -238,6 +240,10 @@ export interface Settings {
   /** The Fly view's Fleet card: position and width (null = top left, settled clear of the panels). */
   fleetPanel: { x: number; y: number; w: number } | null;
   planOpen: boolean;
+  /** What stands under the Plan map: the route's "height" over the ground, or the "table" with every value of every row. */
+  planMode: "height" | "table";
+  /** Height of what stands under the Plan map, px. */
+  profileH: number;
   planH: number;
   /** Cruise speed for ETA, m/s. */
   planSpeed: number;
@@ -422,6 +428,7 @@ export const DEFAULT_SETTINGS: Settings = {
   recordAutoDelete: false,
   recordMaxGB: 20,
   teleCard: null,
+  startScreen: true,
   teleStrip: true,
   teleFields: DEFAULT_TELE_FIELDS,
   teleSize: "normal",
@@ -437,6 +444,8 @@ export const DEFAULT_SETTINGS: Settings = {
   videoMaxStreams: 6,
   videoAutoShown: [],
   planOpen: true,
+  planMode: "height",
+  profileH: 260,
   planH: 300,
   planSpeed: 10,
   defaultFrame: 3,

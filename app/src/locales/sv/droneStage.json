@@ -1,0 +1,32 @@
+{
+  "reset": "Återställ",
+  "calibrated": "Kalibrerad",
+  "notCalibrated": "Inte kalibrerad",
+  "notSetUp": "Inte inställd än",
+  "done": "Inställd",
+  "satellites_one": "{{count}} satellit",
+  "satellites_other": "{{count}} satelliter",
+  "motors_one": "{{count}} motor",
+  "motors_other": "{{count}} motorer",
+  "left_one": "{{count}} sak kvar innan {{name}} kan flyga:",
+  "left_other": "{{count}} saker kvar innan {{name}} kan flyga:",
+  "nothingLeft": "{{name}} har allt inställt som den kan kontrollera själv",
+  "spin": "Snurra",
+  "spinning": "Snurrar",
+  "spun": "Testad",
+  "upper": "Övre",
+  "lower": "Nedre",
+  "part": {
+    "gps": "GPS och kompass",
+    "autopilot": "Flygkontroll",
+    "battery": "Batteri",
+    "radio": "Mottagare",
+    "motors": "Motorer",
+    "servos": "Styrytor",
+    "airspeed": "Lufthastighetsgivare",
+    "gimbal": "Gimbal",
+    "rangefinder": "Avståndsmätare",
+    "parachute": "Fallskärm",
+    "steering": "Styrning"
+  }
+}

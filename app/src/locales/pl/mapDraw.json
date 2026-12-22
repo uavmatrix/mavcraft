@@ -1,0 +1,36 @@
+{
+  "waypoint": "Kliknij mapę, aby dodać punkt trasy {{n}}",
+  "waypointFirst": "Kliknij mapę, aby postawić pierwszy punkt trasy",
+  "newPoints": "Nowe punkty trasy",
+  "newPointsHelp": "Ustawienia, jakie dostaje każdy nowy punkt. Kliknij punkt, aby zmienić go później.",
+  "measured": "Wysokość mierzona od",
+  "landing": "Kliknij miejsce, w którym pojazd ma wylądować",
+  "delivery": "Kliknij miejsce, do którego ma trafić paczka",
+  "fence": "Kliknij strefę, aby ją zmienić, lub narysuj nową z paska powyżej",
+  "fenceEmpty": "Wybierz strefę na pasku powyżej, a potem narysuj ją na mapie",
+  "rally": "Kliknij mapę, aby dodać punkt zbiórki",
+  "first": {
+    "grid": "Kliknij pierwszy róg obszaru do pomiaru",
+    "corridor": "Kliknij miejsce, w którym zaczyna się korytarz",
+    "structure": "Kliknij środek konstrukcji",
+    "moreArea": "Kliknij pierwszy róg nowego obszaru",
+    "noFly": "Kliknij pierwszy róg strefy zakazu lotów",
+    "keepInArea": "Kliknij pierwszy róg strefy, w której ma pozostać",
+    "keepInCircle": "Kliknij środek strefy, w której ma pozostać",
+    "keepOutArea": "Kliknij pierwszy róg strefy, której ma unikać",
+    "keepOutCircle": "Kliknij środek strefy, której ma unikać"
+  },
+  "area": {
+    "next": "Kliknij następny róg",
+    "last": "Kliknij kolejne rogi lub pierwszy, aby zakończyć"
+  },
+  "line": {
+    "next": "Kliknij następny punkt wzdłuż linii",
+    "last": "Kliknij kolejne punkty lub dwukrotnie ostatni, aby zakończyć"
+  },
+  "circle": {
+    "last": "Kliknij jego krawędź"
+  },
+  "back": "Usuń ostatni punkt",
+  "done": "Gotowe"
+}

@@ -70,6 +70,9 @@
   --warn: oklch(0.72 0.17 75);
   --bad: oklch(0.58 0.22 27);
   --route: #d61fd6;
+  /* The ground in the Plan view's height profile, top to bottom. */
+  --hp-ground-1: #b9c2bc;
+  --hp-ground-2: #dde2de;
   --hud-sky: #2c5d8f;
   --hud-ground: #6b4a2b;
   /* The left navigation rail: white like the top bar in the light theme (a 25% darker
@@ -93,6 +96,8 @@
   --warn: oklch(0.84 0.16 85);
   --bad: oklch(0.7 0.19 22);
   --route: #e040fb;
+  --hp-ground-1: #55625c;
+  --hp-ground-2: #26302d;
   --nav-bg: color-mix(in oklch, var(--panel), black 25%);
   color-scheme: dark;
 }
@@ -245,6 +250,10 @@ input, select, textarea { user-select: text; }
 .dark .leaflet-container { background: #2a2f2c; }
 .leaflet-tile { transition: opacity 180ms ease-out; }
 /* Dark map for providers without a dark style: one filter on the layer, not per tile. */
+/* Waypoint pins: only the disc takes the pointer, not the corners of its box. */
+.leaflet-marker-icon.mvx-wp { pointer-events: none !important; }
+.leaflet-marker-icon.mvx-wp circle, .leaflet-marker-icon.mvx-wp text { pointer-events: auto; }
+.leaflet-marker-icon.mvx-leg-dot { cursor: copy; transition: opacity 120ms; }
 .leaflet-container.mvx-map-dark { background: #1b1e21; }
 .mvx-dark-tiles { filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.88) saturate(0.55); }
 /* Handles of an offline area being drawn. */
@@ -879,3 +888,309 @@ html[data-mobile], html[data-mobile] body { overflow: hidden; position: fixed; i
 .mvx-shape-body { color: #cfcfcf; white-space: normal; max-height: 260px; overflow: auto; }
 .mvx-shape-card3d { position: absolute; left: 50%; top: 40%; transform: translate(-50%, calc(-100% - 12px)); z-index: 5; width: min(320px, 70%); padding: 9px 11px; font-size: 11.5px; line-height: 1.4; }
 .mvx-shape-card3d button { position: absolute; right: 6px; top: 4px; color: #aaa; font-size: 14px; }
+
+/* Setup's settings pages: the page's name in large, then its rows as lines of cards. */
+.setup-cards {
+  padding-inline: 28px;
+  font-size: 14px;
+  container-type: inline-size;
+}
+.setup-cards h4 {
+  padding: 24px 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--fg);
+}
+.setup-cards > div > h4:first-of-type,
+.setup-cards > div:not(:has(> h4)) > :first-child h4:not(.setup-card *),
+.setup-cards h4[data-page-title] {
+  padding: 0 0 14px;
+  font-size: 24px;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+.setup-cards .setup-lead {
+  margin: -8px 0 18px;
+  color: var(--muted);
+}
+/* The pages' own blocks line up with the cards. */
+.setup-cards .mx-3 {
+  margin-inline: 0;
+}
+.setup-cards > div > .px-3:not([class*="border"], [class*="bg-"]),
+.setup-cards [data-lead] {
+  padding-inline: 0;
+}
+.setup-cards .setup-card [data-lead] {
+  padding-inline: 18px;
+}
+.setup-cards [data-lead] {
+  padding-bottom: 12px;
+  font-size: 13px;
+  max-width: 640px;
+}
+/* Nothing stands right against the box over it: a value strip and its rows, a confirmation and its text. */
+.setup-cards .mx-3[class*="border"] + .setup-row {
+  margin-top: 12px;
+}
+.setup-cards label[class*="border"] + p {
+  margin-top: 10px;
+}
+.setup-cards input[type="checkbox"] {
+  accent-color: var(--primary);
+}
+.setup-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 20px;
+  min-height: 52px;
+  padding: 8px 18px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-top-color: transparent;
+}
+.setup-row em {
+  display: block;
+  font-style: normal;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--dim);
+}
+/* Rows that follow each other are one card. */
+.setup-row:not(.setup-row + .setup-row) {
+  border-top-color: var(--line);
+  border-start-start-radius: 14px;
+  border-start-end-radius: 14px;
+}
+.setup-row:not(:has(+ .setup-row)) {
+  border-end-start-radius: 14px;
+  border-end-end-radius: 14px;
+  margin-bottom: 12px;
+}
+/* A card drawn as such: its rows are only lines in it. */
+.setup-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.setup-card .setup-row.setup-row {
+  border-width: 0;
+  border-radius: 0;
+  margin: 0;
+  background: none;
+  min-height: 48px;
+}
+.setup-card > header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px 6px;
+}
+.setup-cards .setup-card > header h4 {
+  flex: 1;
+  padding: 0;
+  font-size: 15.5px;
+  font-weight: 600;
+}
+.setup-cards .setup-card p.px-3:not([data-lead]) {
+  padding: 4px 18px 16px;
+  font-size: 13px;
+}
+.setup-cards .setup-card + .setup-card {
+  margin-top: 14px;
+}
+.setup-cards .setup-row .input,
+.setup-cards .fs-line .input {
+  height: 34px;
+  border-radius: 9px;
+  padding-inline-start: 11px;
+}
+.setup-cards .setup-row select.input,
+.setup-cards .fs-line select.input {
+  width: 210px;
+  text-overflow: ellipsis;
+}
+.setup-cards .setup-row .seg,
+.setup-cards .fs-line .seg {
+  border-radius: 9px;
+}
+.setup-cards .setup-row .seg > button,
+.setup-cards .fs-line .seg > button {
+  min-height: 32px;
+  padding-inline: 13px;
+  font-size: 13px;
+}
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  width: 160px;
+  height: 34px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--bg);
+}
+.stepper:focus-within {
+  border-color: var(--primary);
+}
+.stepper[data-off] {
+  opacity: 0.5;
+}
+.stepper > button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 100%;
+  flex-shrink: 0;
+  color: var(--muted);
+}
+.stepper > button:hover:not(:disabled) {
+  color: var(--fg);
+}
+.stepper > label {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 5px;
+  cursor: text;
+}
+.stepper input {
+  min-width: 0;
+  text-align: end;
+  background: none;
+  outline: none;
+  font-size: 14px;
+}
+.stepper label > span {
+  font-size: 12.5px;
+  color: var(--dim);
+}
+
+/* Failsafe: when, limit, what the drone does. */
+.fs-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(230px, 0.95fr) minmax(230px, 0.85fr);
+  align-items: center;
+  gap: 8px 20px;
+  min-height: 62px;
+  padding: 9px 18px;
+}
+.fs-line + .fs-line {
+  border-top: 1px solid var(--line);
+}
+.fs-head {
+  min-height: 0;
+  padding-block: 0 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.fs-head > :last-child {
+  padding-inline-start: 28px;
+}
+.fs-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  background: var(--raised);
+  color: var(--muted);
+}
+.fs-cards {
+  columns: 2;
+  column-gap: 14px;
+  margin-top: 16px;
+}
+/* Inline blocks: WebKit lets the space under a card spill into the next column. */
+.fs-cards > * {
+  display: inline-block;
+  width: 100%;
+  vertical-align: top;
+  margin: 0 0 14px !important;
+}
+@container (max-width: 860px) {
+  .fs-head {
+    display: none;
+  }
+  .fs-line {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-block: 12px;
+  }
+  .fs-line > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+@container (max-width: 720px) {
+  .fs-cards {
+    columns: 1;
+  }
+}
+
+/* The Start screen: a big drone at the end side, ridges in the haze behind it. */
+.start-view .start-drone {
+  --off: 0px;
+  inset-block: 0;
+  right: var(--off);
+  left: auto;
+  width: 62%;
+}
+/* The stage itself is always left to right, so its end side is not the page's. */
+[dir="rtl"] .start-view .start-drone {
+  right: auto;
+  left: var(--off);
+}
+@media (max-width: 767px) {
+  .start-view .start-drone {
+    width: 100%;
+    opacity: 0.28;
+  }
+}
+.start-sky {
+  background: linear-gradient(180deg, color-mix(in srgb, #4d626e 30%, var(--bg)) 0%, color-mix(in srgb, #4d6672 62%, var(--bg)) 40%, var(--bg) 100%);
+  -webkit-mask-image: linear-gradient(180deg, #000 62%, transparent);
+  mask-image: linear-gradient(180deg, #000 62%, transparent);
+}
+.start-sky .ridge-a-0 {
+  stop-color: color-mix(in srgb, #3d5260 62%, var(--bg));
+}
+.start-sky .ridge-a-1 {
+  stop-color: color-mix(in srgb, #26393c 72%, var(--bg));
+}
+.start-sky .ridge-a-2 {
+  stop-color: color-mix(in srgb, #16231f 80%, var(--bg));
+}
+.start-sky .ridge-b {
+  stop-color: var(--bg);
+}
+/* The words stay readable whatever is behind them. */
+.start-sky::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to right, color-mix(in oklch, var(--bg) 72%, transparent), transparent 55%);
+}
+[dir="rtl"] .start-sky::after {
+  background: linear-gradient(to left, color-mix(in oklch, var(--bg) 72%, transparent), transparent 55%);
+}
+/* Fades out under the words beside it. */
+.start-view .start-pic {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 38%);
+  mask-image: linear-gradient(to right, transparent, #000 38%);
+}
+[dir="rtl"] .start-view .start-pic {
+  -webkit-mask-image: linear-gradient(to left, transparent, #000 38%);
+  mask-image: linear-gradient(to left, transparent, #000 38%);
+}
+
+/* While something is drawn on the 2D map, every click belongs to the drawing: pins and shapes let it through. */
+.mvx-drawing .leaflet-marker-icon,
+.mvx-drawing .leaflet-marker-icon *,
+.mvx-drawing .leaflet-interactive {
+  pointer-events: none !important;
+}

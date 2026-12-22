@@ -1,0 +1,29 @@
+{
+  "reset": "Đặt lại",
+  "calibrated": "Đã hiệu chỉnh",
+  "notCalibrated": "Chưa hiệu chỉnh",
+  "notSetUp": "Chưa thiết lập",
+  "done": "Đã thiết lập",
+  "satellites_other": "{{count}} vệ tinh",
+  "motors_other": "{{count}} động cơ",
+  "left_other": "Còn {{count}} mục cần xong trước khi {{name}} có thể bay:",
+  "nothingLeft": "{{name}} đã thiết lập mọi mục mà nó tự kiểm tra được",
+  "spin": "Quay thử",
+  "spinning": "Đang quay",
+  "spun": "Đã thử quay",
+  "upper": "Trên",
+  "lower": "Dưới",
+  "part": {
+    "gps": "GPS và la bàn",
+    "autopilot": "Bộ điều khiển bay",
+    "battery": "Pin",
+    "radio": "Bộ thu radio",
+    "motors": "Động cơ",
+    "servos": "Bề mặt điều khiển",
+    "airspeed": "Cảm biến tốc độ bay",
+    "gimbal": "Gimbal",
+    "rangefinder": "Cảm biến đo khoảng cách",
+    "parachute": "Dù",
+    "steering": "Lái"
+  }
+}

@@ -82,16 +82,17 @@
     "passes": "Lintasan"
   },
   "empty": "Area terlalu kecil untuk satu jalur. Perbesar area atau perkecil jaraknya.",
+  "tooBig": "Terlalu besar untuk diterbangi: sekitar {{h}} jam di udara. Perkecil atau terbang lebih tinggi.",
   "insert": "Sisipkan ke misi",
   "update": "Perbarui di misi",
   "done": "Selesai",
   "inserted": "Survei ditambahkan: {{count}} item",
   "updated": "Survei diperbarui: {{count}} item",
   "mapHelp": {
-    "grid": "Seret sudut oranye untuk membentuk area. Seret atau klik titik kecil untuk menambah sudut, klik kanan sudut untuk menghapusnya.",
+    "grid": "Seret sudut untuk membentuk area. Seret atau klik titik kecil untuk menambah sudut, klik kanan sudut untuk menghapusnya.",
     "corridor": "Seret titik untuk mengikuti koridor. Seret atau klik titik kecil untuk menambah titik, klik kanan titik untuk menghapusnya.",
-    "structure": "Seret kotak ke pusat struktur dan titik biru ke tepinya. Cincin terbang mengelilinginya pada jarak yang Anda atur.",
-    "gridAreas": "Seret sudut oranye untuk membentuk area, sudut merah untuk membentuk zona larangan terbang. Seret atau klik titik kecil untuk menambah sudut, klik kanan sudut untuk menghapusnya."
+    "structure": "Seret bagian tengah ke pusat struktur dan titik di sebelahnya ke tepinya. Cincin terbang mengelilinginya pada jarak yang Anda atur.",
+    "gridAreas": "Seret sudut untuk membentuk area atau zona larangan terbang. Seret atau klik titik kecil untuk menambah sudut, klik kanan sudut untuk menghapusnya."
   },
   "map": {
     "vertex": "Seret untuk memindahkan, klik kanan untuk menghapus",
@@ -168,5 +169,7 @@
     "saveAllHelp": "Menyimpan setiap penerbangan sebagai misi tersendiri di pustaka misi",
     "saveName": "Survei {{date}}",
     "saved": "{{n}} penerbangan disimpan ke pustaka misi"
-  }
+  },
+  "options": "Foto dan rute",
+  "numbers": "Semua angka"
 }

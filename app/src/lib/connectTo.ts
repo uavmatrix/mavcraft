@@ -1,17 +1,53 @@
 import { core } from "./core";
+import { makeActive, useFleet } from "./fleet";
 import { run, rememberLink } from "./actions";
 import { guardLinkChange } from "./safety";
 import { useApp } from "./store";
 import { forgetOpenLinks } from "./savedFleets";
 
 /** Close the current link (if any) and open `url`, remembering it on success. */
-export async function connectTo(url: string) {
+export async function connectTo(url: string, sysid?: number) {
+  stopWaiting();
   await guardLinkChange(async () => {
     // A new link replaces the set: next start reopens this one, not last time's drones.
     forgetOpenLinks();
     if (useApp.getState().connected) await core.disconnect().catch(() => {});
     // Picked by the user: the vehicle heard there joins the fleet by itself.
     const ok = await run(core.connect(url, true));
-    if (ok !== undefined) rememberLink(url);
+    if (ok === undefined) return;
+    rememberLink(url);
+    if (sysid !== undefined) stopWaiting = whenHeard(url, sysid);
   });
+}
+
+const WAIT_MS = 60_000;
+let stopWaiting = () => {};
+
+/**
+ * Several drones can share one link, and the first one heard becomes the one in
+ * use: switch to `sysid` when it is heard there. Not once the user picked
+ * another drone or link in the meantime.
+ */
+function whenHeard(url: string, sysid: number): () => void {
+  let first: number | null = null;
+  let open = false;
+  const look = () => {
+    // The address comes a moment after the connect; another one after that is another link.
+    if (useApp.getState().linkUrl === url) open = true;
+    else if (open) return stop();
+    const vehicles = useFleet.getState().vehicles.filter((v) => v.link === url);
+    const active = vehicles.find((v) => v.active)?.sysid ?? null;
+    if (active === sysid || (first !== null && active !== null && active !== first)) return stop();
+    first ??= active;
+    if (active === null || !vehicles.some((v) => v.sysid === sysid)) return;
+    stop();
+    void makeActive(sysid);
+  };
+  const off = useFleet.subscribe(look);
+  const timer = setTimeout(() => stop(), WAIT_MS);
+  const stop = () => {
+    off();
+    clearTimeout(timer);
+  };
+  return stop;
 }

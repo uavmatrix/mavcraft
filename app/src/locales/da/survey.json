@@ -82,16 +82,17 @@
     "passes": "Gennemflyvninger"
   },
   "empty": "Området er for lille til én bane. Gør det større, eller afstanden mindre.",
+  "tooBig": "Alt for stort til at flyve: omkring {{h}} timer i luften. Gør det mindre, eller flyv højere.",
   "insert": "Indsæt i mission",
   "update": "Opdater i mission",
   "done": "Færdig",
   "inserted": "Opmåling tilføjet: {{count}} punkter",
   "updated": "Opmåling opdateret: {{count}} punkter",
   "mapHelp": {
-    "grid": "Træk de orange hjørner for at forme området. Træk eller klik på en lille prik for at tilføje et hjørne, højreklik på et hjørne for at fjerne det.",
+    "grid": "Træk hjørnerne for at forme området. Træk eller klik på en lille prik for at tilføje et hjørne, højreklik på et hjørne for at fjerne det.",
     "corridor": "Træk punkterne for at følge korridoren. Træk eller klik på en lille prik for at tilføje et punkt, højreklik på et punkt for at fjerne det.",
-    "structure": "Træk firkanten til strukturens centrum og den blå prik til dens kant. Ringene flyver rundt om den i den afstand du har sat.",
-    "gridAreas": "Træk de orange hjørner for at forme området, de røde for at forme en no-fly zone. Træk eller klik på en lille prik for at tilføje et hjørne, højreklik på et hjørne for at fjerne det."
+    "structure": "Træk midten til bygningens centrum og punktet ved siden af til dens kant. Ringene flyver rundt om den i den afstand du har valgt.",
+    "gridAreas": "Træk hjørnerne for at forme området eller en no-fly-zone. Træk eller klik på en lille prik for at tilføje et hjørne, højreklik på et hjørne for at fjerne det."
   },
   "map": {
     "vertex": "Træk for at flytte, højreklik for at fjerne",
@@ -168,5 +169,7 @@
     "saveAllHelp": "Gemmer hver flyvning som sin egen mission i missionsbiblioteket",
     "saveName": "Kortlægning {{date}}",
     "saved": "{{n}} flyvninger gemt i missionsbiblioteket"
-  }
+  },
+  "options": "Billeder og rute",
+  "numbers": "Alle tal"
 }

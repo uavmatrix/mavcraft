@@ -1,0 +1,55 @@
+{
+  "table": "Tabel",
+  "tableHint": "Fiecare valoare a fiecărui punct de traseu",
+  "untitled": "Plan nou",
+  "libraryHint": "Deschide sau salvează planuri în bibliotecă",
+  "tools": {
+    "waypoint": "Punct de traseu",
+    "waypointHint": "Apasă pe hartă ca să adaugi puncte de traseu",
+    "survey": "Releveu",
+    "corridor": "Coridor",
+    "structure": "Structură",
+    "landing": "Aterizare",
+    "fence": "Geofence",
+    "rally": "Punct de adunare"
+  },
+  "stat": {
+    "route": "traseu",
+    "time": "timp de zbor",
+    "left": "rămas la aterizare",
+    "leftHint": "Bateria rămasă la final, din capacitate și din curentul pe care îl consumă vehiculul în zbor",
+    "clearance": "cea mai mică distanță față de sol",
+    "clearanceHint": "Cea mai mică altitudine față de sol pe traseu, fără urcarea de la decolare și aterizare",
+    "highest": "cel mai înalt punct"
+  },
+  "height": {
+    "title": "Altitudinea de-a lungul traseului",
+    "minimum": "deasupra solului cel puțin",
+    "low": "Aici doar {{h}} deasupra solului",
+    "hit": "Aici {{h}} în sol",
+    "lowBuilding": "Aici doar {{h}} deasupra clădirilor",
+    "hitBuilding": "Aici {{h}} într-o clădire",
+    "raise": "Ridică punctul de traseu {{n}} cu {{by}}",
+    "more_one": "și încă {{count}} loc",
+    "more_few": "și încă {{count}} locuri",
+    "more_other": "și încă {{count}} de locuri",
+    "point": "Altitudinea punctului de traseu {{n}}",
+    "resize": "Trage ca să faci profilul de altitudine mai înalt sau mai scund",
+    "empty": "Altitudinea traseului deasupra solului apare aici când sunt două puncte."
+  },
+  "row": {
+    "aboveHome": "Deasupra punctului de start",
+    "aboveGround": "Deasupra solului",
+    "aboveSea": "Deasupra nivelului mării",
+    "speed": "Viteza de aici",
+    "speedHint": "Setează viteza până la acest punct de traseu și după el",
+    "wait": "Așteaptă",
+    "more": "Toate setările",
+    "less": "Mai puține setări"
+  },
+  "emptyTitle": "Începe planul",
+  "emptyText": "Apasă pe hartă ca să pui puncte de traseu sau alege Releveu, Coridor ori Structură și desenează-l pe hartă. Altitudinea față de sol apare aici.",
+  "open": "Deschide un plan",
+  "legDot": "Trage ca să adaugi un punct de traseu aici",
+  "heightTab": "Altitudine"
+}

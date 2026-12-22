@@ -1,7 +1,7 @@
-// Bottom status bar of the full-page views (Setup, Params, Tools, Plugins). These
-// pages have no right tab rail floating over them: the bar carries what the rail
-// did there (every flight drawer, one click away, with its warning state) plus a
-// few live values the top bar does not show. Fly and Plan keep the rail.
+// Bottom status bar of every view but Fly (Plan, Setup, Params, Tools, Plugins).
+// These pages have no right tab rail floating over them: the bar carries what the
+// rail did there (every flight drawer, one click away, with its warning state) plus
+// a few live values the top bar does not show. Only Fly keeps the rail.
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TriangleAlert, OctagonAlert } from "lucide-react";
@@ -16,7 +16,7 @@ export const STATUS_BAR_H = 26;
 
 /** Views that fill the window as a page: the status bar replaces the right tab rail there. */
 export const isFullPage = (v: View) =>
-  v === "setup" || v === "params" || v === "tools" || v === "plugins";
+  v === "plan" || v === "setup" || v === "params" || v === "tools" || v === "plugins";
 
 /** Live values, read four times a second so telemetry never re-renders on every packet. */
 function useLiveCells(): { k: string; v: string; title: string }[] | null {
@@ -73,14 +73,41 @@ function useLiveCells(): { k: string; v: string; title: string }[] | null {
   return cells;
 }
 
+/** On its own, so the values changing four times a second draw only themselves. */
+function LiveCells() {
+  const { t } = useTranslation();
+  const cells = useLiveCells();
+  const lost = useApp(valuesOld);
+  if (!cells)
+    return (
+      <span className="px-2.5 text-dim whitespace-nowrap">
+        {t("hud.noVehicle")}
+      </span>
+    );
+  return (
+    <span
+      className={`flex items-center min-w-0 shrink overflow-hidden ${lost ? "opacity-60" : ""}`}
+    >
+      {cells.map((c) => (
+        <span
+          key={c.k}
+          title={c.title}
+          className="shrink-0 px-2.5 border-e border-line/70 whitespace-nowrap tabular-nums"
+        >
+          <span className="text-dim">{c.k}</span>{" "}
+          <span className="text-fg" dir="auto">{c.v}</span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
 export function StatusBar() {
   const { t } = useTranslation();
   const drawer = useApp((s) => s.drawer);
   const open = useApp((s) => s.openDrawer);
   const show = useApp((s) => s.showDrawer);
   const states = useTabStates();
-  const cells = useLiveCells();
-  const lost = useApp(valuesOld);
   // Warnings first, worst first: errors before warnings, in rail order.
   const warned = FLIGHT_TABS.filter(({ id }) => {
     const l = states[id]?.level;
@@ -98,26 +125,7 @@ export function StatusBar() {
       className="status-bar absolute start-[52px] end-0 bottom-0 z-30 flex items-center min-w-0 bg-panel border-t border-line text-[11.5px] text-muted select-none"
       style={{ height: STATUS_BAR_H }}
     >
-      {cells ? (
-        <span
-          className={`flex items-center min-w-0 shrink overflow-hidden ${lost ? "opacity-60" : ""}`}
-        >
-          {cells.map((c) => (
-            <span
-              key={c.k}
-              title={c.title}
-              className="shrink-0 px-2.5 border-e border-line/70 whitespace-nowrap tabular-nums"
-            >
-              <span className="text-dim">{c.k}</span>{" "}
-              <span className="text-fg" dir="auto">{c.v}</span>
-            </span>
-          ))}
-        </span>
-      ) : (
-        <span className="px-2.5 text-dim whitespace-nowrap">
-          {t("hud.noVehicle")}
-        </span>
-      )}
+      <LiveCells />
       {/* Each warning names its drawer and why; a click opens that drawer at its issue list. */}
       <span className="flex-1 flex items-stretch self-stretch min-w-0 overflow-hidden">
         {warned.map(({ id, key }) => {

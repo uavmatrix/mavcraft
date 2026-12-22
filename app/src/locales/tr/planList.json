@@ -1,0 +1,54 @@
+{
+  "table": "Tablo",
+  "tableHint": "Her noktanın her değeri",
+  "untitled": "Yeni plan",
+  "libraryHint": "Kütüphanede planları aç veya kaydet",
+  "tools": {
+    "waypoint": "Rota noktası",
+    "waypointHint": "Nokta eklemek için haritaya tıklayın",
+    "survey": "Tarama",
+    "corridor": "Koridor",
+    "structure": "Yapı",
+    "landing": "İniş",
+    "fence": "Coğrafi sınır",
+    "rally": "Toplanma noktaları"
+  },
+  "stat": {
+    "route": "rota",
+    "time": "uçuş süresi",
+    "left": "inişte kalan",
+    "leftHint": "Sonunda kalan batarya; kapasiteye ve aracın uçuşta çektiği akıma göre",
+    "clearance": "en düşük açıklık",
+    "clearanceHint": "Kalkış ve iniş hariç, rota boyunca yerden en düşük yükseklik",
+    "highest": "en yüksek nokta"
+  },
+  "height": {
+    "title": "Rota boyunca yükseklik",
+    "minimum": "yerden en az",
+    "low": "Burada yerden yalnızca {{h}}",
+    "hit": "Burada yere {{h}} girilir",
+    "lowBuilding": "Burada binalardan yalnızca {{h}} yukarıda",
+    "hitBuilding": "Burada bir binaya {{h}} girilir",
+    "raise": "{{n}} numaralı rota noktasını {{by}} yükseltin",
+    "more_one": "ve {{count}} yer daha",
+    "more_other": "ve {{count}} yer daha",
+    "point": "Rota noktası {{n}} yüksekliği",
+    "resize": "Yükseklik profilini daha uzun veya kısa yapmak için sürükleyin",
+    "empty": "İki nokta olduğunda rotanın yerden yüksekliği burada görünür."
+  },
+  "row": {
+    "aboveHome": "Evin üstünde",
+    "aboveGround": "Yerden yukarıda",
+    "aboveSea": "Deniz seviyesinden yukarıda",
+    "speed": "Buradan itibaren hız",
+    "speedHint": "Bu rota noktasına giden yolda ve sonrasında hızı ayarlar",
+    "wait": "Bekle",
+    "more": "Tüm ayarlar",
+    "less": "Daha az ayar"
+  },
+  "emptyTitle": "Planınıza başlayın",
+  "emptyText": "Nokta yerleştirmek için haritaya tıklayın, ya da Tarama, Koridor veya Yapı seçip haritaya çizin. Yerden yükseklik burada görünür.",
+  "open": "Plan aç",
+  "legDot": "Buraya rota noktası eklemek için sürükleyin",
+  "heightTab": "Yükseklik"
+}

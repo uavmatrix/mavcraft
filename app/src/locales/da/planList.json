@@ -1,0 +1,54 @@
+{
+  "table": "Tabel",
+  "tableHint": "Hver værdi for hvert punkt",
+  "untitled": "Ny plan",
+  "libraryHint": "Åbn eller gem planer i biblioteket",
+  "tools": {
+    "waypoint": "Waypoint",
+    "waypointHint": "Klik på kortet for at tilføje punkter",
+    "survey": "Opmåling",
+    "corridor": "Korridor",
+    "structure": "Struktur",
+    "landing": "Landing",
+    "fence": "Geofence",
+    "rally": "Samlepunkt"
+  },
+  "stat": {
+    "route": "rute",
+    "time": "flyvetid",
+    "left": "tilbage ved landing",
+    "leftHint": "Batteriets resterende ladning til sidst, ud fra kapaciteten og strømmen køretøjet bruger i luften",
+    "clearance": "laveste frihøjde",
+    "clearanceHint": "Den mindste højde over jorden undervejs, uden opstigning og landing",
+    "highest": "højeste punkt"
+  },
+  "height": {
+    "title": "Højde langs ruten",
+    "minimum": "mindst over jorden",
+    "low": "Kun {{h}} over jorden her",
+    "hit": "{{h}} ned i jorden her",
+    "lowBuilding": "Kun {{h}} over bygningerne her",
+    "hitBuilding": "{{h}} ind i en bygning her",
+    "raise": "Hæv waypoint {{n}} med {{by}}",
+    "more_one": "og {{count}} mere sted",
+    "more_other": "og {{count}} flere steder",
+    "point": "Højde for waypoint {{n}}",
+    "resize": "Træk for at gøre højdeprofilen højere eller lavere",
+    "empty": "Ruterens højde over jorden vises her, når der er to punkter."
+  },
+  "row": {
+    "aboveHome": "Over hjem",
+    "aboveGround": "Over jorden",
+    "aboveSea": "Over havet",
+    "speed": "Hastighed herfra",
+    "speedHint": "Sætter hastigheden på vejen til dette waypoint og efter det",
+    "wait": "Vent",
+    "more": "Alle indstillinger",
+    "less": "Færre indstillinger"
+  },
+  "emptyTitle": "Start din plan",
+  "emptyText": "Klik på kortet for at placere punkter, eller vælg Opmåling, Korridor eller Struktur og tegn den på kortet. Højden over jorden vises her.",
+  "open": "Åbn en plan",
+  "legDot": "Træk for at tilføje et waypoint her",
+  "heightTab": "Højde"
+}

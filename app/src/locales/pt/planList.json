@@ -1,0 +1,55 @@
+{
+  "table": "Tabela",
+  "tableHint": "Cada valor de cada ponto de passagem",
+  "untitled": "Novo plano",
+  "libraryHint": "Abra ou salve planos na biblioteca",
+  "tools": {
+    "waypoint": "Ponto de passagem",
+    "waypointHint": "Clique no mapa para adicionar pontos de passagem",
+    "survey": "Levantamento",
+    "corridor": "Corredor",
+    "structure": "Estrutura",
+    "landing": "Pouso",
+    "fence": "Cerca",
+    "rally": "Ponto de encontro"
+  },
+  "stat": {
+    "route": "rota",
+    "time": "tempo de voo",
+    "left": "restante no pouso",
+    "leftHint": "Bateria restante no fim, a partir da capacidade e da corrente que o veículo usa em voo",
+    "clearance": "menor altura livre",
+    "clearanceHint": "A menor altura sobre o solo no trajeto, sem a subida inicial e o pouso",
+    "highest": "ponto mais alto"
+  },
+  "height": {
+    "title": "Altura ao longo da rota",
+    "minimum": "acima do solo, no mínimo",
+    "low": "Só {{h}} acima do solo aqui",
+    "hit": "{{h}} dentro do solo aqui",
+    "lowBuilding": "Só {{h}} acima dos prédios aqui",
+    "hitBuilding": "{{h}} dentro de um prédio aqui",
+    "raise": "Suba o ponto de passagem {{n}} em {{by}}",
+    "more_one": "e mais {{count}} local",
+    "more_many": "e mais {{count}} locais",
+    "more_other": "e mais {{count}} locais",
+    "point": "Altura do ponto de passagem {{n}}",
+    "resize": "Arraste para deixar o perfil de altura mais alto ou mais baixo",
+    "empty": "A altura da rota sobre o solo aparece aqui quando houver dois pontos."
+  },
+  "row": {
+    "aboveHome": "Acima da casa",
+    "aboveGround": "Acima do solo",
+    "aboveSea": "Acima do nível do mar",
+    "speed": "Velocidade a partir daqui",
+    "speedHint": "Define a velocidade até este ponto de passagem e depois dele",
+    "wait": "Esperar",
+    "more": "Todas as configurações",
+    "less": "Menos configurações"
+  },
+  "emptyTitle": "Comece seu plano",
+  "emptyText": "Clique no mapa para colocar pontos de passagem, ou escolha Levantamento, Corredor ou Estrutura e desenhe no mapa. A altura sobre o solo aparece aqui.",
+  "open": "Abrir um plano",
+  "legDot": "Arraste para adicionar um ponto de passagem aqui",
+  "heightTab": "Altura"
+}

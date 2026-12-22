@@ -12,8 +12,10 @@ import { run } from "../lib/actions";
 import { paramValue } from "../lib/paramNames";
 import { fmtDist, useUnits } from "../lib/units";
 import { framesFor, planVehicleId, PLAN_VEHICLES } from "../lib/survey";
-import { currentVehicle, useSurvey, useSurveyPrefs } from "../lib/surveyState";
-import { cameraStops, finalForSlope, landingGeometry, landingKindsFor, landingWarnings, type LandingKind, type LandingPattern } from "../lib/landing";
+import { cancelDraw, useDraw } from "../lib/mapDraw";
+import { drawPlace } from "../lib/planDraw";
+import { currentVehicle, useSurveyPrefs } from "../lib/surveyState";
+import { cameraStops, finalForSlope, findLanding, landingGeometry, landingKindsFor, landingWarnings, type LandingKind, type LandingPattern } from "../lib/landing";
 import { cancelLanding, changeLandingKind, commitLanding, landingInsertion, startLanding, useLanding, useLandingPrefs } from "../lib/landingState";
 import { Check, Field, Line, NumBox, Stat } from "./SurveyPanel";
 import { isolate } from "../lib/bidi";
@@ -31,7 +33,8 @@ function useVehicle() {
 /** Start (or close) a landing pattern: what the Add menu and any button use. */
 export function useLandingAction() {
   const { v, connected } = useVehicle();
-  const open = useLanding((s) => s.pattern !== null);
+  const drawing = useDraw((d) => d.job?.tool === "landing");
+  const open = useLanding((s) => s.pattern !== null) || drawing;
   // Offline, any plan can get a landing: the pick switches to a plane.
   const ok = !connected || landingKindsFor(v).length > 0;
   const start = () => {
@@ -40,10 +43,16 @@ export function useLandingAction() {
       useSurveyPrefs.getState().set({ planFor: "ap-plane" });
       veh = currentVehicle().v;
     }
-    const view = useSurvey.getState().view?.();
-    startLanding(veh, view?.center ?? { lat: 59.9118, lon: 10.7509 });
+    // The mission's own landing opens as it is; a new one goes where the map is clicked.
+    const own = findLanding(useApp.getState().mission);
+    if (own) startLanding(veh, own.pattern.land);
+    else drawPlace("landing", (at) => startLanding(veh, at));
   };
-  return { ok, open, toggle: open ? cancelLanding : start };
+  const stop = () => {
+    cancelDraw();
+    cancelLanding();
+  };
+  return { ok, open, toggle: open ? stop : start };
 }
 
 export function LandingButton() {
@@ -97,7 +106,7 @@ export function LandingPanel() {
 
   return (
     <div
-      className="absolute end-3 top-3 z-600 w-[290px] max-h-[calc(100%-24px)] overflow-y-auto rounded-lg border border-line bg-panel/95 backdrop-blur shadow-2xl text-xs"
+      className="absolute end-3 top-3 z-600 w-[290px] max-h-[calc(100%-24px)] overflow-y-auto rounded-xl border border-line bg-panel/95 backdrop-blur shadow-2xl text-xs"
       onMouseDown={(e) => e.stopPropagation()}
       onDoubleClick={(e) => e.stopPropagation()}
       onWheel={(e) => e.stopPropagation()}
@@ -230,7 +239,6 @@ export function LandingPanel() {
             {block ? t("landing.done") : t("common.cancel")}
           </button>
         </div>
-        <p className="text-dim leading-snug">{t("landing.mapHelp")}</p>
       </div>
     </div>
   );

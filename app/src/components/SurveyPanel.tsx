@@ -5,8 +5,9 @@
 import { asPartOfLastStep, takeReplayedPlanFor } from "../lib/planHistory";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { create } from "zustand";
 import i18n from "../i18n";
-import { Ban, BatteryMedium, Camera as CameraIcon, ChevronDown, ChevronLeft, ChevronRight, Grid3x3, Loader, Loader2, Mountain, Plus, RotateCw, Route, Save, Shield, Square, TowerControl, Trash2, X } from "lucide-react";
+import { Ban, BatteryMedium, Camera as CameraIcon, ChevronDown, ChevronLeft, ChevronRight, Grid3x3, Loader, Loader2, Mountain, Plus, RotateCw, Route, Ruler, Save, Shield, SlidersHorizontal, Square, TowerControl, Trash2, X, type LucideIcon } from "lucide-react";
 import { inTauri } from "../lib/core";
 import { groundElevation } from "../lib/offline";
 import { useGeo, type FenceZone } from "../lib/geofence";
@@ -35,8 +36,10 @@ import {
   type SurveyKind,
   type LatLon,
   type SurveySettings,
+  TOO_LONG_S,
 } from "../lib/survey";
-import { addRing, applyVehicleDefaults, cancelSurvey, changeKind, commitSurvey, currentVehicle, followPlaced, insertion, placeSurvey, previewPlan, removeRing, ringsOf, sortieMissions, startSurvey, useSurvey, useSurveyPrefs } from "../lib/surveyState";
+import { addRing, applyVehicleDefaults, cancelSurvey, changeKind, commitSurvey, currentVehicle, followPlaced, insertion, placeSurvey, previewPlan, removeRing, ringsOf, sortieMissions, useSurvey, useSurveyPrefs } from "../lib/surveyState";
+import { drawRing, drawSurvey } from "../lib/planDraw";
 import { isolate } from "../lib/bidi";
 
 export const KIND_ICON = { grid: Grid3x3, corridor: Route, structure: TowerControl } as const;
@@ -79,7 +82,7 @@ export function SurveyMenu() {
                 disabled={!ok}
                 className="w-full flex items-start gap-2 px-2.5 py-1.5 text-start hover:bg-raised disabled:opacity-40 disabled:hover:bg-transparent"
                 onClick={() => {
-                  startSurvey(k);
+                  drawSurvey(k);
                   setOpen(false);
                 }}
               >
@@ -167,6 +170,7 @@ export function SurveyPanel({ sel }: { sel: number[] }) {
   const exclusions = zones.filter((z) => !z.inclusion);
   const so = plan.sorties?.[k];
   const tNow = terrain && terrain.key === tKey ? terrain : null;
+  const camSummary = s.useCamera ? `${s.cameraId === "custom" ? t("survey.customCamera") : (cameraById(s.cameraId)?.name ?? "")}` : t("survey.manual");
   // Altitude reference: the vehicle's frames, plus following the ground from elevation data.
   const altRef = s.terrainFollow ? "follow" : String(frames.includes(s.frame) ? s.frame : 3);
 
@@ -194,13 +198,13 @@ export function SurveyPanel({ sel }: { sel: number[] }) {
   return (
     <div
       data-testid="survey-panel"
-      className="absolute end-3 top-3 z-600 w-[300px] max-h-[calc(100%-24px)] overflow-y-auto rounded-lg border border-line bg-panel/95 backdrop-blur shadow-2xl text-xs"
+      className="absolute end-3 top-3 z-600 w-[308px] max-h-[calc(100%-24px)] overflow-y-auto rounded-xl border border-line bg-panel/95 backdrop-blur shadow-2xl text-xs"
       onMouseDown={(e) => e.stopPropagation()}
       onDoubleClick={(e) => e.stopPropagation()}
       onWheel={(e) => e.stopPropagation()}
     >
       {/* header: pattern tabs */}
-      <div className="flex items-center gap-1 px-2 h-8 border-b border-line sticky top-0 bg-panel z-10">
+      <div className="flex items-center gap-1 px-2 h-10 border-b border-line sticky top-0 bg-panel z-10">
         {(["grid", "corridor", "structure"] as SurveyKind[]).map((kk) => {
           const Icon = KIND_ICON[kk];
           const ok = !v || kindsFor(v).includes(kk);
@@ -223,7 +227,7 @@ export function SurveyPanel({ sel }: { sel: number[] }) {
         </button>
       </div>
 
-      <div className="p-2 space-y-2">
+      <div className="px-3 pt-2.5 pb-1 space-y-2.5">
         {/* vehicle */}
         <Line label={t("survey.vehicle")}>
           {connected ? (
@@ -243,14 +247,15 @@ export function SurveyPanel({ sel }: { sel: number[] }) {
         {/* area pattern */}
         {grid && (
           <div className="space-y-1">
-            <div className="flex gap-1" data-testid="survey-pattern">
+            <div className="seg seg-quiet w-full" data-testid="survey-pattern">
               {AREA_PATTERNS.map((p) => {
                 const Icon = PATTERN_ICON[p];
                 return (
                   <button
                     key={p}
                     data-testid={`survey-pattern-${p}`}
-                    className={`btn h-6 px-1.5 flex-1 gap-1 ${s.pattern === p ? "btn-primary" : ""}`}
+                    className="flex-1 flex items-center justify-center gap-1.5"
+                    data-on={s.pattern === p}
                     title={t(`survey.pattern.help.${p}`)}
                     onClick={() => set({ pattern: p })}
                   >
@@ -263,68 +268,6 @@ export function SurveyPanel({ sel }: { sel: number[] }) {
           </div>
         )}
 
-        {/* camera */}
-        {!ground && (
-          <Section title={t("survey.camera")} icon={<CameraIcon size={12} />}>
-            <div className="flex gap-1">
-              <button className={`btn h-6 px-2 flex-1 ${s.useCamera ? "btn-primary" : ""}`} onClick={() => set({ useCamera: true })}>
-                {t("survey.fromCamera")}
-              </button>
-              <button className={`btn h-6 px-2 flex-1 ${!s.useCamera ? "btn-primary" : ""}`} onClick={() => set({ useCamera: false })}>
-                {t("survey.manual")}
-              </button>
-            </div>
-            {s.useCamera && (
-              <>
-                <div className="flex gap-1">
-                  <select
-                    className="input h-6 px-1 text-xs flex-1 min-w-0"
-                    value={s.cameraId}
-                    onChange={(e) => {
-                      const c = cameraById(e.target.value);
-                      if (c) {
-                        const { id: _id, name: _name, ...spec } = c;
-                        set({ cameraId: c.id, camera: spec });
-                      } else set({ cameraId: "custom" });
-                    }}
-                  >
-                    {CAMERAS.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                    <option value="custom">{t("survey.customCamera")}</option>
-                  </select>
-                  <button className="btn btn-ghost h-6 px-1.5" onClick={() => setSpecs(!specs)} title={t("survey.specs")}>
-                    <ChevronDown size={12} className={specs ? "rotate-180" : ""} />
-                  </button>
-                </div>
-                {specs && (
-                  <div className="grid grid-cols-2 gap-x-2 gap-y-1">
-                    <Field label={t("survey.sensorW")} unit="mm" value={s.camera.sensorW} digits={2} onCommit={(x) => x > 0 && setCam({ sensorW: x })} />
-                    <Field label={t("survey.sensorH")} unit="mm" value={s.camera.sensorH} digits={2} onCommit={(x) => x > 0 && setCam({ sensorH: x })} />
-                    <Field label={t("survey.imageW")} unit="px" value={s.camera.imageW} digits={0} onCommit={(x) => x > 0 && setCam({ imageW: Math.round(x) })} />
-                    <Field label={t("survey.imageH")} unit="px" value={s.camera.imageH} digits={0} onCommit={(x) => x > 0 && setCam({ imageH: Math.round(x) })} />
-                    <Field label={t("survey.focal")} unit="mm" value={s.camera.focal} digits={2} onCommit={(x) => x > 0 && setCam({ focal: x })} />
-                    <Field label={t("survey.minInterval")} unit="s" value={s.camera.minInterval} digits={1} onCommit={(x) => x >= 0 && setCam({ minInterval: x })} />
-                  </div>
-                )}
-                <div className="flex gap-1">
-                  <button className={`btn h-6 px-2 flex-1 ${!s.portrait ? "btn-primary" : ""}`} onClick={() => set({ portrait: false })}>
-                    {t("survey.landscape")}
-                  </button>
-                  <button className={`btn h-6 px-2 flex-1 ${s.portrait ? "btn-primary" : ""}`} onClick={() => set({ portrait: true })}>
-                    {t("survey.portrait")}
-                  </button>
-                </div>
-                <div className="grid grid-cols-2 gap-x-2 gap-y-1">
-                  <Field label={t("survey.frontlap")} unit="%" value={s.frontlap} digits={0} onCommit={(x) => set({ frontlap: clamp(x, 0, 95) })} />
-                  <Field label={t("survey.sidelap")} unit="%" value={s.sidelap} digits={0} onCommit={(x) => set({ sidelap: clamp(x, 0, 95) })} />
-                </div>
-              </>
-            )}
-          </Section>
-        )}
         {(!s.useCamera || ground) && (
           <div className="grid grid-cols-2 gap-x-2 gap-y-1">
             <Field
@@ -422,8 +365,70 @@ export function SurveyPanel({ sel }: { sel: number[] }) {
           </p>
         )}
 
+        {/* camera */}
+        {!ground && (
+          <Part id="camera" title={t("survey.camera")} icon={CameraIcon} summary={camSummary}>
+            <div className="seg seg-quiet w-full">
+              <button className="flex-1" data-on={s.useCamera} onClick={() => set({ useCamera: true })}>
+                {t("survey.fromCamera")}
+              </button>
+              <button className="flex-1" data-on={!s.useCamera} onClick={() => set({ useCamera: false })}>
+                {t("survey.manual")}
+              </button>
+            </div>
+            {s.useCamera && (
+              <>
+                <div className="flex gap-1">
+                  <select
+                    className="input h-6 px-1 text-xs flex-1 min-w-0"
+                    value={s.cameraId}
+                    onChange={(e) => {
+                      const c = cameraById(e.target.value);
+                      if (c) {
+                        const { id: _id, name: _name, ...spec } = c;
+                        set({ cameraId: c.id, camera: spec });
+                      } else set({ cameraId: "custom" });
+                    }}
+                  >
+                    {CAMERAS.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                    <option value="custom">{t("survey.customCamera")}</option>
+                  </select>
+                  <button className="btn btn-ghost h-6 px-1.5" onClick={() => setSpecs(!specs)} title={t("survey.specs")}>
+                    <ChevronDown size={12} className={specs ? "rotate-180" : ""} />
+                  </button>
+                </div>
+                {specs && (
+                  <div className="grid grid-cols-2 gap-x-2 gap-y-1">
+                    <Field label={t("survey.sensorW")} unit="mm" value={s.camera.sensorW} digits={2} onCommit={(x) => x > 0 && setCam({ sensorW: x })} />
+                    <Field label={t("survey.sensorH")} unit="mm" value={s.camera.sensorH} digits={2} onCommit={(x) => x > 0 && setCam({ sensorH: x })} />
+                    <Field label={t("survey.imageW")} unit="px" value={s.camera.imageW} digits={0} onCommit={(x) => x > 0 && setCam({ imageW: Math.round(x) })} />
+                    <Field label={t("survey.imageH")} unit="px" value={s.camera.imageH} digits={0} onCommit={(x) => x > 0 && setCam({ imageH: Math.round(x) })} />
+                    <Field label={t("survey.focal")} unit="mm" value={s.camera.focal} digits={2} onCommit={(x) => x > 0 && setCam({ focal: x })} />
+                    <Field label={t("survey.minInterval")} unit="s" value={s.camera.minInterval} digits={1} onCommit={(x) => x >= 0 && setCam({ minInterval: x })} />
+                  </div>
+                )}
+                <div className="seg seg-quiet w-full">
+                  <button className="flex-1" data-on={!s.portrait} onClick={() => set({ portrait: false })}>
+                    {t("survey.landscape")}
+                  </button>
+                  <button className="flex-1" data-on={s.portrait} onClick={() => set({ portrait: true })}>
+                    {t("survey.portrait")}
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-x-2 gap-y-1">
+                  <Field label={t("survey.frontlap")} unit="%" value={s.frontlap} digits={0} onCommit={(x) => set({ frontlap: clamp(x, 0, 95) })} />
+                  <Field label={t("survey.sidelap")} unit="%" value={s.sidelap} digits={0} onCommit={(x) => set({ sidelap: clamp(x, 0, 95) })} />
+                </div>
+              </>
+            )}
+          </Part>
+        )}
         {/* options */}
-        <div className="flex flex-col gap-1">
+        <Part id="options" title={t("survey.options")} icon={SlidersHorizontal}>
           {grid && s.pattern === "lanes" && <Check label={t("survey.crosshatch")} value={s.crosshatch} onChange={(x) => set({ crosshatch: x })} />}
           {grid && s.pattern === "spiral" && <Check label={t("survey.pattern.spiralOut")} value={s.spiralOut} onChange={(x) => set({ spiralOut: x })} />}
           {s.useCamera && !ground && <Check label={t("survey.autoSpeed")} title={t("survey.autoSpeedHelp")} value={s.autoSpeed} onChange={(x) => set({ autoSpeed: x })} />}
@@ -437,11 +442,11 @@ export function SurveyPanel({ sel }: { sel: number[] }) {
               onChange={(x) => set({ takeoffReturn: x })}
             />
           )}
-        </div>
+        </Part>
 
         {/* areas and no-fly zones */}
         {kind !== "structure" && (
-          <Section title={t("survey.areas.title")} icon={<Ban size={12} />}>
+          <Part id="areas" title={t("survey.areas.title")} icon={Ban} summary={rings.length > 1 ? String(rings.length) : undefined} open={rings.length > 1 || !!st.blocked}>
             <div className="space-y-0.5" data-testid="survey-rings">
               {rings.map((r) => (
                 <div key={r.ref} className="flex items-center gap-1.5 h-5">
@@ -462,12 +467,12 @@ export function SurveyPanel({ sel }: { sel: number[] }) {
             </div>
             <div className="flex flex-wrap gap-1">
               {grid && (
-                <button className="btn h-6 px-2 gap-1" data-testid="survey-add-area" onClick={() => addRing(false)} title={t("survey.areas.addAreaHelp")}>
+                <button className="btn h-6 px-2 gap-1" data-testid="survey-add-area" onClick={() => drawRing(false)} title={t("survey.areas.addAreaHelp")}>
                   <Plus size={11} />
                   {t("survey.areas.addArea")}
                 </button>
               )}
-              <button className="btn h-6 px-2 gap-1" data-testid="survey-add-hole" onClick={() => addRing(true)} title={t("survey.areas.addHoleHelp")}>
+              <button className="btn h-6 px-2 gap-1" data-testid="survey-add-hole" onClick={() => drawRing(true)} title={t("survey.areas.addHoleHelp")}>
                 <Plus size={11} />
                 {t("survey.areas.addHole")}
               </button>
@@ -484,12 +489,12 @@ export function SurveyPanel({ sel }: { sel: number[] }) {
               </div>
             )}
             {st.blocked && <p className="text-bad">{t("survey.areas.blocked")}</p>}
-          </Section>
+          </Part>
         )}
 
         {/* one flight per battery (not rovers and boats: they have no return to budget around) */}
         {kind !== "structure" && !ground && (
-          <Section title={t("survey.split.title")} icon={<BatteryMedium size={12} />}>
+          <Part id="split" title={t("survey.split.title")} icon={BatteryMedium} summary={s.split && flights > 0 ? t("survey.split.flightN", { n: k + 1, total: flights }) : undefined}>
             <Check label={t("survey.split.on")} title={t("survey.split.help")} value={s.split} onChange={(x) => {
                 useSurvey.getState().set({ sortie: 0 });
                 set({ split: x });
@@ -534,15 +539,11 @@ export function SurveyPanel({ sel }: { sel: number[] }) {
                 )}
               </>
             )}
-          </Section>
+          </Part>
         )}
 
-        {/* stats */}
-        <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 rounded-md bg-bg/60 border border-line px-2 py-1.5 num">
-          <Stat label={t("survey.stats.area")} value={fmtArea(st.area)} />
-          <Stat label={t("survey.stats.time")} value={fmtDuration(st.time)} />
-          <Stat label={t("survey.stats.distance")} value={fmtDist(st.distance)} />
-          <Stat label={t("survey.stats.photos")} value={s.trigger ? String(st.photos) : "—"} />
+        <Part id="numbers" title={t("survey.numbers")} icon={Ruler}>
+        <div className="grid grid-cols-2 gap-x-3 gap-y-1 num">
           {kind === "structure" ? <Stat label={t("survey.stats.layers")} value={String(st.layers)} /> : <Stat label={lanes ? t("survey.stats.lanes") : t("survey.stats.passes")} value={String(st.lanes)} />}
           <Stat label={t("survey.stats.speed")} value={`${toDisplay("speed", st.speed).toFixed(1)} ${unitOf("speed")}`} warn={st.speed < s.speed - 0.05} title={st.speed < s.speed - 0.05 ? t("survey.stats.slowed") : undefined} />
           <Stat label={kind === "structure" ? t("survey.stats.layerSpacing") : t("survey.stats.spacing")} value={fmtDist(st.laneSpacing)} />
@@ -551,19 +552,39 @@ export function SurveyPanel({ sel }: { sel: number[] }) {
           {st.geo && <Stat label={t("survey.stats.footprint")} value={isolate(`${st.geo.across.toFixed(0)}×${st.geo.along.toFixed(0)} m`)} />}
           {flights > 0 && <Stat label={t("survey.split.flights")} value={String(flights)} />}
         </div>
-        {plan.passes.length === 0 && <p className="text-warn">{t("survey.empty")}</p>}
+        </Part>
+      </div>
 
+      {/* What it comes to, and putting it in the mission: always in view. */}
+      <div className="sticky bottom-0 z-10 bg-panel border-t border-line px-3 py-2.5 space-y-2">
+        <div className="flex flex-wrap justify-between gap-x-2 num text-[13px] whitespace-nowrap" data-testid="survey-sum">
+          <span title={t("survey.stats.area")}>{fmtArea(st.area)}</span>
+          <span title={t("survey.stats.distance")}>{fmtDist(st.distance)}</span>
+          <span title={t("survey.stats.time")}>{fmtDuration(st.time)}</span>
+          {s.trigger && (
+            <span title={t("survey.stats.photos")} className="flex items-center gap-1">
+              <CameraIcon size={12} className="text-dim" />
+              {st.photos}
+            </span>
+          )}
+        </div>
+        {plan.passes.length === 0 && <p className="text-warn">{t("survey.empty")}</p>}
+        {st.time > TOO_LONG_S && (
+          <p className="text-warn" data-testid="survey-too-big">
+            {t("survey.tooBig", { h: Math.round(st.time / 3600) })}
+          </p>
+        )}
         <div className="flex gap-1.5">
           <button
             data-testid="survey-insert"
-            className="btn btn-primary h-7 px-3 flex-1 gap-1"
+            className="btn btn-primary h-8 px-3 flex-1 gap-1"
             disabled={!v || plan.passes.length === 0 || busy || !!planProblem(plan) || (following && !!tNow?.err)}
             onClick={() => void insert()}
           >
             {busy && <Loader2 size={12} className="animate-spin" />}
             {flights ? (updating ? t("survey.split.updateN", { n: k + 1 }) : t("survey.split.insertN", { n: k + 1 })) : updating ? t("survey.update") : t("survey.insert")}
           </button>
-          <button className="btn h-7 px-3" onClick={cancelSurvey}>
+          <button className="btn h-8 px-3" onClick={cancelSurvey}>
             {block ? t("survey.done") : t("common.cancel")}
           </button>
         </div>
@@ -573,7 +594,6 @@ export function SurveyPanel({ sel }: { sel: number[] }) {
             {t("survey.split.saveAll", { n: flights })}
           </button>
         )}
-        <p className="text-dim leading-snug">{t(kind === "grid" ? "survey.mapHelp.gridAreas" : `survey.mapHelp.${kind}`)}</p>
       </div>
     </div>
   );
@@ -625,14 +645,26 @@ function useBatteryMinutes(): number | null {
   }, [vehicleSeen, firmware, params, learnedAll, manualA, cls, sysid]);
 }
 
-function Section({ title, icon, children }: { title: string; icon: React.ReactNode; children: React.ReactNode }) {
+/** Which parts of the card are open: kept while the app runs, so the next survey opens the same way. */
+const useParts = create<{ open: Record<string, boolean> }>(() => ({ open: {} }));
+
+/** A part of the card that folds away, with what it holds beside its title. `open` opens it until the user folds it. */
+function Part({ id, title, icon: Icon, summary, open: from = false, children }: { id: string; title: string; icon: LucideIcon; summary?: string; open?: boolean; children: React.ReactNode }) {
+  const open = useParts((p) => p.open[id] ?? from);
   return (
-    <div className="space-y-1">
-      <div className="flex items-center gap-1 text-[10.5px] uppercase tracking-wide text-dim">
-        {icon}
-        {title}
-      </div>
-      {children}
+    <div className="border-t border-line -mx-3 px-3">
+      <button
+        className="w-full h-9 flex items-center gap-2 text-start group"
+        aria-expanded={open}
+        onClick={() => useParts.setState((p) => ({ open: { ...p.open, [id]: !open } }))}
+        data-testid={`survey-part-${id}`}
+      >
+        <Icon size={14} className="text-muted shrink-0" />
+        <span className="font-medium text-[12.5px] whitespace-nowrap">{title}</span>
+        <span className="flex-1 min-w-0 truncate text-end text-dim">{!open && summary}</span>
+        <ChevronDown size={13} className={`shrink-0 text-dim group-hover:text-fg ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && <div className="pb-2.5 space-y-2">{children}</div>}
     </div>
   );
 }
@@ -703,7 +735,7 @@ function clamp(v: number, lo: number, hi: number) {
 }
 
 /** Area in m² / ha / km², or ft² / acres in imperial. */
-function fmtArea(m2: number): string {
+export function fmtArea(m2: number): string {
   if (unitOf("dist") === "ft") {
     const ft2 = m2 * 10.7639;
     return ft2 >= 43560 ? `${(ft2 / 43560).toFixed(1)} ac` : `${Math.round(ft2)} ft²`;

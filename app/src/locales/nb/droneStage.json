@@ -1,0 +1,32 @@
+{
+  "reset": "Tilbakestill",
+  "calibrated": "Kalibrert",
+  "notCalibrated": "Ikke kalibrert",
+  "notSetUp": "Ikke satt opp ennå",
+  "done": "Satt opp",
+  "satellites_one": "{{count}} satellitt",
+  "satellites_other": "{{count}} satellitter",
+  "motors_one": "{{count}} motor",
+  "motors_other": "{{count}} motorer",
+  "left_one": "{{count}} ting igjen før {{name}} kan fly:",
+  "left_other": "{{count}} ting igjen før {{name}} kan fly:",
+  "nothingLeft": "{{name}} har alt satt opp som den kan sjekke selv",
+  "spin": "Snurr",
+  "spinning": "Snurrer",
+  "spun": "Testet",
+  "upper": "Øvre",
+  "lower": "Nedre",
+  "part": {
+    "gps": "GPS og kompass",
+    "autopilot": "Flykontroller",
+    "battery": "Batteri",
+    "radio": "Mottaker",
+    "motors": "Motorer",
+    "servos": "Styreflater",
+    "airspeed": "Lufthastighetssensor",
+    "gimbal": "Gimbal",
+    "rangefinder": "Avstandsmåler",
+    "parachute": "Fallskjerm",
+    "steering": "Styring"
+  }
+}

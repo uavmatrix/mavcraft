@@ -82,16 +82,17 @@
     "passes": "Mga Pasada"
   },
   "empty": "Masyadong maliit ang lugar para sa isang lane. Gawing mas malaki ito o gawing mas maliit ang espasyo.",
+  "tooBig": "Masyadong malaki para liparin: mga {{h}} oras sa ere. Paliitin ito o lumipad nang mas mataas.",
   "insert": "Ipasok sa misyon",
   "update": "I-update sa misyon",
   "done": "Tapos",
   "inserted": "Naidagdag ang survey: {{count}} na item",
   "updated": "Na-update ang survey: {{count}} na item",
   "mapHelp": {
-    "grid": "I-drag ang mga kahel na sulok para hubugin ang lugar. I-drag o i-click ang maliit na tuldok para magdagdag ng sulok, i-right-click ang sulok para alisin ito.",
+    "grid": "I-drag ang mga sulok para hubugin ang lugar. I-drag o i-click ang maliit na tuldok para magdagdag ng sulok, i-right-click ang sulok para alisin ito.",
     "corridor": "I-drag ang mga punto para sundan ang corridor. I-drag o i-click ang maliit na tuldok para magdagdag ng punto, i-right-click ang punto para alisin ito.",
-    "structure": "I-drag ang parisukat sa gitna ng structure at ang asul na tuldok sa gilid nito. Lumilipad ang mga singsing sa paligid nito sa layong itinakda mo.",
-    "gridAreas": "I-drag ang mga orange na sulok para hubugin ang lugar, ang mga pula para sa no-fly zone. I-drag o i-click ang maliit na tuldok para magdagdag ng sulok, i-right-click ang sulok para alisin."
+    "structure": "I-drag ang parisukat sa gitna ng structure at ang tuldok sa tabi nito sa gilid nito. Lumilipad ang mga singsing sa paligid nito sa layong itinakda mo.",
+    "gridAreas": "I-drag ang mga sulok para hubugin ang lugar o no-fly zone. I-drag o i-click ang maliit na tuldok para magdagdag ng sulok, i-right-click ang sulok para alisin ito."
   },
   "map": {
     "vertex": "I-drag para ilipat, i-right-click para alisin",
@@ -168,5 +169,7 @@
     "saveAllHelp": "Sine-save ang bawat flight bilang sariling misyon sa mission library",
     "saveName": "Survey {{date}}",
     "saved": "{{n}} na flight ang na-save sa mission library"
-  }
+  },
+  "options": "Mga larawan at ruta",
+  "numbers": "Lahat ng numero"
 }

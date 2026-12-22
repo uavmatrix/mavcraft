@@ -8,7 +8,7 @@ import type { MissionItem } from "./core";
 import { bearingDeg, distanceM } from "./geo";
 import { CMD, isRoutePoint, spliceRows } from "./mission";
 import { definePrefs } from "./prefs";
-import { live, useApp } from "./store";
+import { useApp } from "./store";
 import { useGeo } from "./geofence";
 import { useSurvey } from "./surveyState";
 import { currentVehicle } from "./surveyState";
@@ -44,9 +44,9 @@ const rowsOf = (items: MissionItem[]) => JSON.stringify(items.map(strip));
 
 /**
  * Open the landing tool: the mission's own landing pattern if it has one,
- * else a new one at home (or `fallback`), lined up with the last leg.
+ * else a new one at `at`, lined up with the last leg.
  */
-export function startLanding(v: SurveyVehicle | null, fallback: LatLon) {
+export function startLanding(v: SurveyVehicle | null, at: LatLon) {
   const kinds = landingKindsFor(v);
   if (!kinds.length) return;
   // One tool on the map at a time.
@@ -59,9 +59,7 @@ export function startLanding(v: SurveyVehicle | null, fallback: LatLon) {
     useLanding.getState().set({ pattern: p, block: { start: found.start, rows: rowsOf(mission.slice(found.start, found.start + found.count)) } });
     return;
   }
-  const t = live.t;
-  const home = t?.has_home ? { lat: t.home_lat, lon: t.home_lon } : mission[0] && mission[0].x !== 0 ? { lat: mission[0].x, lon: mission[0].y } : null;
-  const land = home ?? fallback;
+  const land = at;
   // Fly the final from where the mission was: the last positioned row, if it isn't on top of the runway.
   let heading = 0;
   for (let i = mission.length - 1; i >= 1; i--) {

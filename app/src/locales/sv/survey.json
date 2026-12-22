@@ -82,16 +82,17 @@
     "passes": "Överflygningar"
   },
   "empty": "Området är för litet för en bana. Gör det större eller minska avståndet.",
+  "tooBig": "Alldeles för stort att flyga: ungefär {{h}} timmar i luften. Gör det mindre eller flyg högre.",
   "insert": "Infoga i uppdrag",
   "update": "Uppdatera i uppdrag",
   "done": "Klar",
   "inserted": "Kartering tillagd: {{count}} punkter",
   "updated": "Kartering uppdaterad: {{count}} punkter",
   "mapHelp": {
-    "grid": "Dra de orangea hörnen för att forma området. Dra eller klicka på en liten prick för att lägga till ett hörn, högerklicka på ett hörn för att ta bort det.",
+    "grid": "Dra hörnen för att forma området. Dra eller klicka på en liten prick för att lägga till ett hörn, högerklicka på ett hörn för att ta bort det.",
     "corridor": "Dra punkterna för att följa korridoren. Dra eller klicka på en liten prick för att lägga till en punkt, högerklicka på en punkt för att ta bort den.",
-    "structure": "Dra kvadraten till objektets mitt och den blå pricken till kanten. Ringarna flyger runt det på det avstånd du angett.",
-    "gridAreas": "Dra de orange hörnen för att forma området och de röda för att forma en flygförbudszon. Dra eller klicka på en liten punkt för att lägga till ett hörn, högerklicka på ett hörn för att ta bort det."
+    "structure": "Dra mitten till byggnadens centrum och punkten bredvid den till dess kant. Ringarna flyger runt det på det avstånd du angett.",
+    "gridAreas": "Dra hörnen för att forma området eller en flygförbudszon. Dra eller klicka på en liten prick för att lägga till ett hörn, högerklicka på ett hörn för att ta bort det."
   },
   "map": {
     "vertex": "Dra för att flytta, högerklicka för att ta bort",
@@ -168,5 +169,7 @@
     "saveAllHelp": "Sparar varje flygning som ett eget uppdrag i uppdragsbiblioteket",
     "saveName": "Inspektion {{date}}",
     "saved": "{{n}} flygningar sparades i uppdragsbiblioteket"
-  }
+  },
+  "options": "Foton och rutt",
+  "numbers": "Alla siffror"
 }

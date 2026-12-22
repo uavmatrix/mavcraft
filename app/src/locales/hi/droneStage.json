@@ -1,0 +1,32 @@
+{
+  "reset": "रीसेट करें",
+  "calibrated": "कैलिब्रेटेड",
+  "notCalibrated": "कैलिब्रेट नहीं हुआ",
+  "notSetUp": "अभी सेट अप नहीं हुआ",
+  "done": "सेट अप हो गया",
+  "satellites_one": "{{count}} सैटेलाइट",
+  "satellites_other": "{{count}} सैटेलाइट",
+  "motors_one": "{{count}} मोटर",
+  "motors_other": "{{count}} मोटर",
+  "left_one": "{{name}} उड़ने से पहले {{count}} चीज़ बाकी है:",
+  "left_other": "{{name}} उड़ने से पहले {{count}} चीज़ें बाकी हैं:",
+  "nothingLeft": "{{name}} में वह सब सेट है जो वह खुद जांच सकता है",
+  "spin": "स्पिन करें",
+  "spinning": "स्पिन हो रहा है",
+  "spun": "जांचा गया",
+  "upper": "ऊपर वाली",
+  "lower": "नीचे वाली",
+  "part": {
+    "gps": "GPS और कंपास",
+    "autopilot": "फ़्लाइट कंट्रोलर",
+    "battery": "बैटरी",
+    "radio": "रेडियो रिसीवर",
+    "motors": "मोटर",
+    "servos": "कंट्रोल सरफ़ेस",
+    "airspeed": "एयरस्पीड सेंसर",
+    "gimbal": "गिंबल",
+    "rangefinder": "रेंजफ़ाइंडर",
+    "parachute": "पैराशूट",
+    "steering": "स्टीयरिंग"
+  }
+}

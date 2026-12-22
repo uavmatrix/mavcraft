@@ -1,0 +1,54 @@
+{
+  "table": "Tabel",
+  "tableHint": "Elke waarde van elk waypoint",
+  "untitled": "Nieuw plan",
+  "libraryHint": "Plannen openen of opslaan in de bibliotheek",
+  "tools": {
+    "waypoint": "Waypoint",
+    "waypointHint": "Klik op de kaart om waypoints toe te voegen",
+    "survey": "Survey",
+    "corridor": "Corridor",
+    "structure": "Structuur",
+    "landing": "Landing",
+    "fence": "Geofence",
+    "rally": "Rallypunt"
+  },
+  "stat": {
+    "route": "route",
+    "time": "vliegtijd",
+    "left": "over bij landing",
+    "leftHint": "Accuvermogen aan het eind, uit de capaciteit en de stroom die het voertuig in de vlucht gebruikt",
+    "clearance": "laagste vrije hoogte",
+    "clearanceHint": "De kleinste hoogte boven de grond onderweg, zonder opstijgen en landen",
+    "highest": "hoogste punt"
+  },
+  "height": {
+    "title": "Hoogte langs de route",
+    "minimum": "minimaal boven de grond",
+    "low": "Hier maar {{h}} boven de grond",
+    "hit": "Hier {{h}} de grond in",
+    "lowBuilding": "Hier maar {{h}} boven de gebouwen",
+    "hitBuilding": "Hier {{h}} een gebouw in",
+    "raise": "Waypoint {{n}} omhoog met {{by}}",
+    "more_one": "en nog {{count}} plek",
+    "more_other": "en nog {{count}} plekken",
+    "point": "Hoogte van waypoint {{n}}",
+    "resize": "Sleep om het hoogteprofiel hoger of lager te maken",
+    "empty": "De hoogte van de route boven de grond verschijnt hier zodra er twee punten zijn."
+  },
+  "row": {
+    "aboveHome": "Boven start",
+    "aboveGround": "Boven grond",
+    "aboveSea": "Boven zeeniveau",
+    "speed": "Snelheid vanaf hier",
+    "speedHint": "Stelt de snelheid in op weg naar dit waypoint en daarna",
+    "wait": "Wachten",
+    "more": "Alle instellingen",
+    "less": "Minder instellingen"
+  },
+  "emptyTitle": "Begin je plan",
+  "emptyText": "Klik op de kaart om waypoints te plaatsen, of kies Survey, Corridor of Structuur en teken het op de kaart. De hoogte boven de grond verschijnt hier.",
+  "open": "Plan openen",
+  "legDot": "Sleep om hier een waypoint toe te voegen",
+  "heightTab": "Hoogte"
+}

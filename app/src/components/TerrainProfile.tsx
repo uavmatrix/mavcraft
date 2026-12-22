@@ -8,6 +8,7 @@ import type { MissionItem } from "../lib/core";
 import { fmtDistance } from "../lib/geo";
 import { useVehicleHomeKey } from "../lib/homeItem";
 import { groundElevation } from "../lib/offline";
+import { niceStep } from "../lib/heightChart";
 import { computeProfile, inFrame, useProfileCursor, useProfilePrefs, type Profile, type ProfileFrame } from "../lib/terrainProfile";
 import { fmtNum, fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
 import { useApp } from "../lib/store";
@@ -250,10 +251,4 @@ export function TerrainProfile({ items, onSelect }: { items: MissionItem[]; onSe
       </div>
     </div>
   );
-}
-
-function niceStep(raw: number) {
-  const p = 10 ** Math.floor(Math.log10(Math.max(raw, 1e-6)));
-  const n = raw / p;
-  return (n < 1.5 ? 1 : n < 3.5 ? 2 : n < 7.5 ? 5 : 10) * p;
 }

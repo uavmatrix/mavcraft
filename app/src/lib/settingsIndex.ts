@@ -297,6 +297,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
       "app.theme",
       "app.language",
       "display.scale",
+      "start.title",
       "units.title",
       "units.preset",
       "ai.section",
@@ -312,6 +313,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
         "open with file association double click tlog bin ulg plan waypoints explorer finder",
       "fileTypes.makeDefault":
         "default app open with tlog bin ulg mission planner windows",
+      "start.title": "home welcome launch drones connect",
       "display.scale": "zoom size ui scale",
       "units.title": "units metric imperial feet",
       "ai.section": "ai assistant chat claude openai gpt ollama llm ask help",

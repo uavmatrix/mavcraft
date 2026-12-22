@@ -1,0 +1,54 @@
+{
+  "table": "Tabell",
+  "tableHint": "Hver verdi for hvert waypoint",
+  "untitled": "Ny plan",
+  "libraryHint": "Åpne eller lagre planer i biblioteket",
+  "tools": {
+    "waypoint": "Waypoint",
+    "waypointHint": "Klikk på kartet for å legge til waypoints",
+    "survey": "Kartlegging",
+    "corridor": "Korridor",
+    "structure": "Struktur",
+    "landing": "Landing",
+    "fence": "Geofence",
+    "rally": "Samlepunkt"
+  },
+  "stat": {
+    "route": "rute",
+    "time": "flytid",
+    "left": "igjen ved landing",
+    "leftHint": "Batteriet som er igjen til slutt, fra kapasiteten og strømmen fartøyet bruker i flyging",
+    "clearance": "lavest klaring",
+    "clearanceHint": "Minste høyde over bakken underveis, uten stigning og landing",
+    "highest": "høyeste punkt"
+  },
+  "height": {
+    "title": "Høyde langs ruten",
+    "minimum": "minst over bakken",
+    "low": "Bare {{h}} over bakken her",
+    "hit": "{{h}} ned i bakken her",
+    "lowBuilding": "Bare {{h}} over bygningene her",
+    "hitBuilding": "{{h}} inn i en bygning her",
+    "raise": "Løft waypoint {{n}} med {{by}}",
+    "more_one": "og {{count}} sted til",
+    "more_other": "og {{count}} steder til",
+    "point": "Høyde for waypoint {{n}}",
+    "resize": "Dra for å gjøre høydeprofilen høyere eller lavere",
+    "empty": "Rutens høyde over bakken vises her når det er to punkter."
+  },
+  "row": {
+    "aboveHome": "Over hjem",
+    "aboveGround": "Over bakken",
+    "aboveSea": "Over havet",
+    "speed": "Fart herfra",
+    "speedHint": "Setter farten på veien til dette waypointet og etter det",
+    "wait": "Vent",
+    "more": "Alle innstillinger",
+    "less": "Færre innstillinger"
+  },
+  "emptyTitle": "Start planen din",
+  "emptyText": "Klikk på kartet for å plassere waypoints, eller velg Kartlegging, Korridor eller Struktur og tegn det på kartet. Høyden over bakken vises her.",
+  "open": "Åpne en plan",
+  "legDot": "Dra for å legge til et waypoint her",
+  "heightTab": "Høyde"
+}

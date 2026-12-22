@@ -2,6 +2,7 @@
 // through PX4's actuator test, and ESC calibration.
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { OctagonX } from "lucide-react";
 import { core } from "../../../lib/core";
 import { run } from "../../../lib/actions";
 import { useApp, useVehicle } from "../../../lib/store";
@@ -9,10 +10,12 @@ import { rotorLayout, usePx4Meta } from "../../../lib/px4";
 import { Row, SectionTitle, useParam } from "../../../components/ParamControls";
 import { FrameDiagram, FrameLegend } from "../FrameDiagram";
 import { PropsOff, propsOffSoFar } from "../MotorsPage";
+import { MotorList, MotorThrottle } from "../MotorList";
 import { Lead, Step, useLiveFrame } from "../common";
 import { MetaParam, usePx4MetaLoaded } from "./MetaParam";
 import { usePx4EscCal } from "./SensorPages";
 import { cancelCalibration } from "../../../lib/calCancel";
+import { useMotorStage } from "../../../lib/motorStage";
 import { burstOnVehicle, stopThenRelease } from "../../../lib/setupVehicle";
 import { px4MotorCount, px4OutputList, px4TimerGroups, pwmPrefix } from "../../../lib/px4Outputs";
 
@@ -40,6 +43,8 @@ export function Px4ActuatorsPage() {
   const [active, setActive] = useState<number | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const canSpin = safe && !armed;
+  const [spun, setSpun] = useState<ReadonlySet<number>>(new Set());
+  const beside = useMotorStage((s) => s.beside);
 
   // Which output drives each motor (from PWM_MAIN_FUNCn), for the live view.
   const outputs = Array.from({ length: 16 }, (_, i) => i + 1).filter((n) => params[`PWM_MAIN_FUNC${n}`] !== undefined);
@@ -48,6 +53,7 @@ export function Px4ActuatorsPage() {
   const bars = useRef<Record<number, HTMLDivElement | null>>({});
   const vals = useRef<Record<number, HTMLSpanElement | null>>({});
   const circles = useRef<Record<number, SVGCircleElement | null>>({});
+  const levels = useRef<Record<number, HTMLDivElement | null>>({});
   useLiveFrame((tel) => {
     for (const n of outputs) {
       const v = tel.servo?.[n - 1] ?? 0;
@@ -60,6 +66,8 @@ export function Px4ActuatorsPage() {
       const c = circles.current[m];
       const out = outOfMotor(m);
       const v = out ? tel.servo?.[out - 1] ?? 0 : 0;
+      const l = levels.current[m];
+      if (l) l.style.width = `${Math.max(0, Math.min(100, (v - 1000) / 10))}%`;
       if (c) {
         const on = v > 1050;
         c.style.fill = on ? "var(--primary)" : "";
@@ -90,13 +98,19 @@ export function Px4ActuatorsPage() {
     setActive(m);
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setActive(null), 2000);
-    void run(core.actuatorTest(m, throttle / 100, 2));
+    // Ticked off only when the vehicle took the command.
+    if (await run(core.actuatorTest(m, throttle / 100, 2).then(() => true))) setSpun((was) => new Set([...was, m]));
   };
   const stop = () => {
     clearTimeout(timer.current);
     setActive(null);
     void run(core.actuatorTestStop(motors));
   };
+  // The 3D drone beside the page shows the motor, and a click on one of its motors spins it.
+  const spinRef = useRef(spin);
+  spinRef.current = spin;
+  useEffect(() => useMotorStage.setState({ active, spin: canSpin ? (n) => void spinRef.current(n) : null }), [active, canSpin]);
+  useEffect(() => () => useMotorStage.setState({ active: null, spin: null }), []);
 
   return (
     <div>
@@ -104,55 +118,77 @@ export function Px4ActuatorsPage() {
       <Lead>{t("setup.px4.act.lead")}</Lead>
       <PropsOff onChange={setSafe} />
       {armed && <p className="px-3 pt-2 text-[11px] text-warn">{t("setup.disarmFirst")}</p>}
-      <div className="mx-3 mt-2 rounded-lg border border-line bg-panel p-3 flex gap-4">
-        <div className="shrink-0 flex flex-col items-center gap-1">
-          {layout ? (
-            <FrameDiagram
-              layout={layout}
-              size={190}
-              numbered
-              active={active}
-              onMotor={canSpin ? spin : undefined}
-              outputRefs={(m, el) => {
-                circles.current[m] = el;
-              }}
-            />
-          ) : (
-            <p className="w-[190px] text-[11px] text-dim">{t("setup.frame.noDiagram")}</p>
-          )}
-          <FrameLegend />
-        </div>
-        <div className="flex-1 min-w-0 flex flex-col gap-2">
-          <label className="text-[11px] text-dim">
-            {t("setup.motors.throttle")} <b className="text-fg num">{throttle}%</b>
-            <input
-              type="range"
-              min={1}
-              max={40}
-              value={throttle}
-              onChange={(e) => setThrottle(Number(e.target.value))}
-              className="w-full accent-(--primary)"
-            />
-          </label>
-          <div className="grid grid-cols-4 gap-1">
-            {Array.from({ length: motors }, (_, i) => i + 1).map((m) => (
-              <button
-                key={m}
-                className={`btn h-8 font-semibold ${active === m ? "btn-primary" : ""}`}
-                disabled={!canSpin}
-                onClick={() => spin(m)}
-                title={outOfMotor(m) ? t("setup.motors.output", { n: outOfMotor(m) }) : undefined}
-              >
-                {t("setup.motors.motor", { m })}
-              </button>
-            ))}
-          </div>
-          <button className="btn btn-ghost self-start text-bad" onClick={stop}>
-            {t("setup.motors.stop")}
+      {beside ? (
+        <>
+          <MotorList
+            tests={Array.from({ length: motors }, (_, i) => i + 1)}
+            layout={layout}
+            outOf={(m) => outOfMotor(m) || undefined}
+            numbered
+            active={active}
+            spun={spun}
+            onSpin={canSpin ? (m) => void spin(m) : null}
+            barRef={(m, el) => {
+              levels.current[m] = el;
+            }}
+          />
+          <MotorThrottle value={throttle} max={40} onChange={setThrottle} />
+          <p className="mx-3 mt-2 text-[11px] text-dim">{t("setup.px4.act.testHelp")}</p>
+          <button className="btn btn-danger mt-3 h-11 w-full justify-center text-[14px] font-semibold gap-2" onClick={stop}>
+            <OctagonX size={17} /> {t("setup.motors.stop")}
           </button>
-          <p className="text-[10.5px] text-dim">{t("setup.px4.act.testHelp")}</p>
+        </>
+      ) : (
+        <div className="mx-3 mt-2 rounded-lg border border-line bg-panel p-3 flex gap-4">
+          <div className="shrink-0 flex flex-col items-center gap-1">
+            {layout ? (
+              <FrameDiagram
+                layout={layout}
+                size={190}
+                numbered
+                active={active}
+                onMotor={canSpin ? spin : undefined}
+                outputRefs={(m, el) => {
+                  circles.current[m] = el;
+                }}
+              />
+            ) : (
+              <p className="w-[190px] text-[11px] text-dim">{t("setup.frame.noDiagram")}</p>
+            )}
+            <FrameLegend />
+          </div>
+          <div className="flex-1 min-w-0 flex flex-col gap-2">
+            <label className="text-[11px] text-dim">
+              {t("setup.motors.throttle")} <b className="text-fg num">{throttle}%</b>
+              <input
+                type="range"
+                min={1}
+                max={40}
+                value={throttle}
+                onChange={(e) => setThrottle(Number(e.target.value))}
+                className="w-full accent-(--primary)"
+              />
+            </label>
+            <div className="grid grid-cols-4 gap-1">
+              {Array.from({ length: motors }, (_, i) => i + 1).map((m) => (
+                <button
+                  key={m}
+                  className={`btn h-8 font-semibold ${active === m ? "btn-primary" : ""}`}
+                  disabled={!canSpin}
+                  onClick={() => spin(m)}
+                  title={outOfMotor(m) ? t("setup.motors.output", { n: outOfMotor(m) }) : undefined}
+                >
+                  {t("setup.motors.motor", { m })}
+                </button>
+              ))}
+            </div>
+            <button className="btn btn-ghost self-start text-bad" onClick={stop}>
+              {t("setup.motors.stop")}
+            </button>
+            <p className="text-[10.5px] text-dim">{t("setup.px4.act.testHelp")}</p>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Output functions and rotor geometry change the mixer at once: moving a
           motor's output or its position in flight loses that motor. Like the

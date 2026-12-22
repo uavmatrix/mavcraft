@@ -1,0 +1,36 @@
+{
+  "waypoint": "Klikk på kartet for å legge til waypoint {{n}}",
+  "waypointFirst": "Klikk på kartet for å plassere det første waypointet",
+  "newPoints": "Nye waypoints",
+  "newPointsHelp": "Hva hvert nytt waypoint får. Klikk på et waypoint for å endre det etterpå.",
+  "measured": "Høyde målt fra",
+  "landing": "Klikk der fartøyet skal lande",
+  "delivery": "Klikk der pakken skal leveres",
+  "fence": "Klikk på en sone for å endre den, eller tegn en ny fra linjen over",
+  "fenceEmpty": "Velg en sone i linjen over, og tegn den på kartet",
+  "rally": "Klikk på kartet for å legge til et samlingspunkt",
+  "first": {
+    "grid": "Klikk på første hjørne av området som skal kartlegges",
+    "corridor": "Klikk der korridoren starter",
+    "structure": "Klikk midt på strukturen",
+    "moreArea": "Klikk på første hjørne av det nye området",
+    "noFly": "Klikk på første hjørne av flyforbudssonen",
+    "keepInArea": "Klikk på første hjørne av sonen som skal holdes innenfor",
+    "keepInCircle": "Klikk midt i sonen som skal holdes innenfor",
+    "keepOutArea": "Klikk på første hjørne av sonen som skal unngås",
+    "keepOutCircle": "Klikk midt i sonen som skal unngås"
+  },
+  "area": {
+    "next": "Klikk på neste hjørne",
+    "last": "Klikk på flere hjørner, eller på det første for å fullføre"
+  },
+  "line": {
+    "next": "Klikk på neste punkt langs linjen",
+    "last": "Klikk på flere punkter, eller dobbeltklikk på det siste for å fullføre"
+  },
+  "circle": {
+    "last": "Klikk på kanten"
+  },
+  "back": "Fjern det siste punktet",
+  "done": "Ferdig"
+}

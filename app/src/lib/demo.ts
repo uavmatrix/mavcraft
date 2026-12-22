@@ -9,6 +9,7 @@ import { live, useApp } from "./store";
 import { linkLabel } from "./linkLabel";
 import { forgetLoadedFleet, isReplayLink } from "./savedFleets";
 import { useFleet } from "./fleet";
+import { readFrom } from "./planOnVehicle";
 import { forgetResume } from "./missionResume";
 import { dropDemoItems, setDemoLogging } from "./messageLog";
 
@@ -122,7 +123,11 @@ export function onDemoVehicle() {
     if (!s.demo || s.missionDirty || s.mission.length > 1) return;
     const m = await core.missionDownload().catch(() => null);
     const now = useApp.getState();
-    if (m && now.demo && !now.missionDirty && now.mission.length <= 1) now.set({ mission: m, selectedWp: null });
+    if (m && now.demo && !now.missionDirty && now.mission.length <= 1) {
+      now.set({ mission: m, selectedWp: null });
+      // What is on screen is what it flies: the maps show how far it is.
+      if (now.t) readFrom(now.t.sysid, m, now.t.mission_id ?? 0);
+    }
   }, 2500);
 }
 

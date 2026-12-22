@@ -64,7 +64,7 @@ function Panel({ name, features }: { name: string; features: GeoFeature[] }) {
   };
 
   return (
-    <div className="absolute start-3 top-3 z-700 w-[340px] max-h-[calc(100%-24px)] panel bg-panel shadow-2xl flex flex-col text-xs">
+    <div className="absolute start-[calc(var(--plan-tools-w,0px)+0.75rem)] top-3 z-700 w-[340px] max-h-[calc(100%-24px)] panel bg-panel shadow-2xl flex flex-col text-xs">
       <div className="flex items-center gap-2 px-3 h-9 border-b border-line shrink-0">
         <Layers size={14} className="text-primary" />
         <b className="text-sm truncate flex-1" title={name}>

@@ -288,7 +288,7 @@ export function PreviewBar() {
   if (!open) return null;
   if (!stats || !pose) {
     return (
-      <div className="absolute start-[60px] bottom-2 z-600 flex items-center gap-2 bg-panel/95 border border-line rounded px-3 h-9 text-xs shadow-lg" data-preview-bar>
+      <div className="absolute start-[calc(var(--plan-tools-w,0px)+60px)] bottom-2 z-600 flex items-center gap-2 bg-panel/95 border border-line rounded px-3 h-9 text-xs shadow-lg" data-preview-bar>
         <span className="text-dim">{t(homeOk ? "preview.empty" : "preview.noHome")}</span>
         <button className="btn btn-ghost h-6 w-6 p-0" title={t("common.close")} onClick={() => openPreview(false)}>
           <X size={13} />
@@ -312,7 +312,7 @@ export function PreviewBar() {
   return (
     <>
       <div
-        className="absolute start-[60px] end-[calc(var(--rail-w)+60px)] bottom-2 z-600 bg-panel/95 border border-line rounded shadow-lg text-xs select-none"
+        className="absolute start-[calc(var(--plan-tools-w,0px)+60px)] end-[calc(var(--rail-w)+60px)] bottom-2 z-600 bg-panel/95 border border-line rounded shadow-lg text-xs select-none"
         data-preview-bar
       >
         <div className="flex items-center gap-1.5 px-2 h-8">

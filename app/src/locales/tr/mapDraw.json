@@ -1,0 +1,36 @@
+{
+  "waypoint": "Nokta {{n}} eklemek için haritaya tıklayın",
+  "waypointFirst": "İlk noktayı yerleştirmek için haritaya tıklayın",
+  "newPoints": "Yeni noktalar",
+  "newPointsHelp": "Her yeni noktanın aldığı ayarlar. Sonradan değiştirmek için bir noktaya tıklayın.",
+  "measured": "Yükseklik şundan ölçüldü:",
+  "landing": "Hava aracının iniş yapacağı yere tıklayın",
+  "delivery": "Paketin bırakılacağı yere tıklayın",
+  "fence": "Değiştirmek için bir bölgeye tıklayın veya üstteki çubuktan yeni bir bölge çizin",
+  "fenceEmpty": "Üstteki çubuktan bir bölge seçin, sonra haritaya çizin",
+  "rally": "Toplanma noktası eklemek için haritaya tıklayın",
+  "first": {
+    "grid": "Taranacak alanın ilk köşesine tıklayın",
+    "corridor": "Koridorun başladığı yere tıklayın",
+    "structure": "Yapının ortasına tıklayın",
+    "moreArea": "Yeni alanın ilk köşesine tıklayın",
+    "noFly": "Uçuşa yasak bölgenin ilk köşesine tıklayın",
+    "keepInArea": "İçinde kalınacak bölgenin ilk köşesine tıklayın",
+    "keepInCircle": "İçinde kalınacak bölgenin ortasına tıklayın",
+    "keepOutArea": "Uzak durulacak bölgenin ilk köşesine tıklayın",
+    "keepOutCircle": "Uzak durulacak bölgenin ortasına tıklayın"
+  },
+  "area": {
+    "next": "Sonraki köşeye tıklayın",
+    "last": "Daha fazla köşe için tıklayın, bitirmek için ilk köşeye tıklayın"
+  },
+  "line": {
+    "next": "Çizgi boyunca sonraki noktaya tıklayın",
+    "last": "Daha fazla nokta için tıklayın, bitirmek için son noktaya çift tıklayın"
+  },
+  "circle": {
+    "last": "Kenarına tıklayın"
+  },
+  "back": "Son noktayı kaldırın",
+  "done": "Tamam"
+}

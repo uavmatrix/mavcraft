@@ -11,7 +11,9 @@ import { distanceM } from "../lib/geo";
 import { isRoutePoint } from "../lib/mission";
 import { fmtDist, useUnits } from "../lib/units";
 import { framesFor, planVehicleId, PLAN_VEHICLES } from "../lib/survey";
-import { currentVehicle, useSurvey, useSurveyPrefs } from "../lib/surveyState";
+import { cancelDraw, useDraw } from "../lib/mapDraw";
+import { drawPlace } from "../lib/planDraw";
+import { currentVehicle, useSurveyPrefs } from "../lib/surveyState";
 import { pv, deliveryItems, deliveryWarnings, hoverSeconds, methodsFor, readiness, winchSeconds, winchTiming, METHODS, type Delivery, type DropMethod } from "../lib/delivery";
 import { cancelDelivery, commitDelivery, deliveryInsertion, editDelivery, missionDeliveries, startDelivery, useDelivery, useDeliveryPrefs } from "../lib/deliveryState";
 import { Check, Field, Line, NumBox, Stat } from "./SurveyPanel";
@@ -30,7 +32,8 @@ function useVehicle() {
 /** Start (or close) a package delivery: what the Add menu and any button use. */
 export function useDeliveryAction() {
   const { v, connected } = useVehicle();
-  const open = useDelivery((s) => s.delivery !== null);
+  const drawing = useDraw((d) => d.job?.tool === "delivery");
+  const open = useDelivery((s) => s.delivery !== null) || drawing;
   // Offline, any plan can get a delivery: the pick switches to an ArduPilot copter.
   const ok = !connected || methodsFor(v).length > 0;
   const start = () => {
@@ -39,13 +42,13 @@ export function useDeliveryAction() {
       useSurveyPrefs.getState().set({ planFor: "ap-copter" });
       veh = currentVehicle().v;
     }
-    // Start beside the last point of the plan, else in the middle of the map.
-    const last = [...useApp.getState().mission].reverse().find(isRoutePoint);
-    const view = useSurvey.getState().view?.();
-    const at = last ? { lat: last.x + 0.0003, lon: last.y } : (view?.center ?? { lat: 59.9118, lon: 10.7509 });
-    startDelivery(veh, at);
+    drawPlace("delivery", (at) => startDelivery(veh, at));
   };
-  return { ok, open, toggle: open ? cancelDelivery : start };
+  const stop = () => {
+    cancelDraw();
+    cancelDelivery();
+  };
+  return { ok, open, toggle: open ? stop : start };
 }
 
 export function DeliveryButton() {
@@ -98,7 +101,7 @@ export function DeliveryPanel() {
 
   return (
     <div
-      className="absolute end-3 top-3 z-600 w-[300px] max-h-[calc(100%-24px)] overflow-y-auto rounded-lg border border-line bg-panel/95 backdrop-blur shadow-2xl text-xs"
+      className="absolute end-3 top-3 z-600 w-[300px] max-h-[calc(100%-24px)] overflow-y-auto rounded-xl border border-line bg-panel/95 backdrop-blur shadow-2xl text-xs"
       onMouseDown={(e) => e.stopPropagation()}
       onDoubleClick={(e) => e.stopPropagation()}
       onWheel={(e) => e.stopPropagation()}
@@ -262,7 +265,6 @@ export function DeliveryPanel() {
             {block ? t("delivery.done") : t("common.cancel")}
           </button>
         </div>
-        <p className="text-dim leading-snug">{t("delivery.mapHelp")}</p>
       </div>
     </div>
   );

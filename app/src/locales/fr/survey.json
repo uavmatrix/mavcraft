@@ -82,16 +82,17 @@
     "passes": "Passages"
   },
   "empty": "La zone est trop petite pour une passe. Agrandissez-la ou réduisez l'espacement.",
+  "tooBig": "Bien trop grand pour être survolé : environ {{h}} heures en l'air. Réduisez-le ou volez plus haut.",
   "insert": "Insérer dans la mission",
   "update": "Mettre à jour dans la mission",
   "done": "Terminé",
   "inserted": "Levé ajouté : {{count}} éléments",
   "updated": "Levé mis à jour : {{count}} éléments",
   "mapHelp": {
-    "grid": "Faites glisser les coins orange pour façonner la zone. Faites glisser ou cliquez sur un petit point pour ajouter un coin, clic droit sur un coin pour le retirer.",
+    "grid": "Faites glisser les coins pour façonner la zone. Faites glisser ou cliquez sur un petit point pour ajouter un coin, clic droit sur un coin pour le retirer.",
     "corridor": "Faites glisser les points pour suivre le couloir. Faites glisser ou cliquez sur un petit point pour ajouter un point, clic droit sur un point pour le retirer.",
-    "structure": "Faites glisser le carré jusqu'au centre de la structure et le point bleu jusqu'à son bord. Les anneaux volent autour à la distance que vous avez réglée.",
-    "gridAreas": "Faites glisser les coins orange pour dessiner la zone, les rouges pour une zone d'exclusion. Faites glisser ou cliquez sur un petit point pour ajouter un coin, faites un clic droit sur un coin pour le supprimer."
+    "structure": "Faites glisser le milieu jusqu’au centre de la structure et le point à côté jusqu’à son bord. Les anneaux volent autour à la distance que vous avez réglée.",
+    "gridAreas": "Faites glisser les coins pour façonner la zone ou une zone d’exclusion. Faites glisser ou cliquez sur un petit point pour ajouter un coin, clic droit sur un coin pour le retirer."
   },
   "map": {
     "vertex": "Glisser pour déplacer, clic droit pour retirer",
@@ -168,5 +169,7 @@
     "saveAllHelp": "Enregistre chaque vol comme sa propre mission dans la bibliothèque de missions",
     "saveName": "Relevé {{date}}",
     "saved": "{{n}} vols enregistrés dans la bibliothèque de missions"
-  }
+  },
+  "options": "Photos et trajet",
+  "numbers": "Tous les chiffres"
 }

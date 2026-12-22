@@ -82,16 +82,17 @@
     "passes": "Pasadas"
   },
   "empty": "El área es demasiado pequeña para una pasada. Hazla más grande o reduce la separación.",
+  "tooBig": "Demasiado grande para volarlo: unas {{h}} horas en el aire. Hágalo más pequeño o vuele más alto.",
   "insert": "Insertar en la misión",
   "update": "Actualizar en la misión",
   "done": "Hecho",
   "inserted": "Levantamiento añadido: {{count}} elementos",
   "updated": "Levantamiento actualizado: {{count}} elementos",
   "mapHelp": {
-    "grid": "Arrastra las esquinas naranjas para dar forma al área. Arrastra o haz clic en un punto pequeño para añadir una esquina; haz clic derecho en una esquina para quitarla.",
+    "grid": "Arrastra las esquinas para dar forma al área. Arrastra o haz clic en un punto pequeño para añadir una esquina; haz clic derecho en una esquina para quitarla.",
     "corridor": "Arrastra los puntos para seguir el corredor. Arrastra o haz clic en un punto pequeño para añadir un punto; haz clic derecho en un punto para quitarlo.",
-    "structure": "Arrastra el cuadrado al centro de la estructura y el punto azul a su borde. Los anillos vuelan alrededor a la distancia que definas.",
-    "gridAreas": "Arrastre las esquinas naranjas para dar forma al área, y las rojas para dar forma a una zona de vuelo prohibido. Arrastre o haga clic en un punto pequeño para añadir una esquina; clic derecho en una esquina para quitarla."
+    "structure": "Arrastra el cuadrado al centro de la estructura y el punto de al lado a su borde. Los anillos vuelan alrededor a la distancia que definas.",
+    "gridAreas": "Arrastra las esquinas para dar forma al área o a una zona de vuelo prohibido. Arrastra o haz clic en un punto pequeño para añadir una esquina; haz clic derecho en una esquina para quitarla."
   },
   "map": {
     "vertex": "Arrastra para mover, clic derecho para quitar",
@@ -168,5 +169,7 @@
     "saveAllHelp": "Guarda cada vuelo como su propia misión en la biblioteca de misiones",
     "saveName": "Levantamiento {{date}}",
     "saved": "{{n}} vuelos guardados en la biblioteca de misiones"
-  }
+  },
+  "options": "Fotos y ruta",
+  "numbers": "Todos los números"
 }

@@ -1,0 +1,54 @@
+{
+  "table": "Tabelle",
+  "tableHint": "Jeder Wert jedes Punkts",
+  "untitled": "Neuer Plan",
+  "libraryHint": "Pläne in der Bibliothek öffnen oder speichern",
+  "tools": {
+    "waypoint": "Wegpunkt",
+    "waypointHint": "Klicke auf die Karte, um Punkte hinzuzufügen",
+    "survey": "Vermessung",
+    "corridor": "Korridor",
+    "structure": "Bauwerk",
+    "landing": "Landung",
+    "fence": "Geofence",
+    "rally": "Sammelpunkt"
+  },
+  "stat": {
+    "route": "Route",
+    "time": "Flugzeit",
+    "left": "übrig bei Landung",
+    "leftHint": "Akkuladung am Ende, aus der Kapazität und dem Strom, den das Fahrzeug im Flug verbraucht",
+    "clearance": "geringste Bodenfreiheit",
+    "clearanceHint": "Die geringste Höhe über Grund auf dem Weg, ohne Start und Landung",
+    "highest": "höchster Punkt"
+  },
+  "height": {
+    "title": "Höhe entlang der Route",
+    "minimum": "mindestens über dem Boden",
+    "low": "Hier nur {{h}} über dem Boden",
+    "hit": "Hier {{h}} in den Boden",
+    "lowBuilding": "Hier nur {{h}} über den Gebäuden",
+    "hitBuilding": "Hier {{h}} in ein Gebäude",
+    "raise": "Wegpunkt {{n}} um {{by}} anheben",
+    "more_one": "und {{count}} weitere Stelle",
+    "more_other": "und {{count}} weitere Stellen",
+    "point": "Höhe von Wegpunkt {{n}}",
+    "resize": "Ziehen, um das Höhenprofil höher oder niedriger zu machen",
+    "empty": "Die Höhe der Route über Grund wird hier angezeigt, sobald es zwei Punkte gibt."
+  },
+  "row": {
+    "aboveHome": "Über Home",
+    "aboveGround": "Über Grund",
+    "aboveSea": "Über Meereshöhe",
+    "speed": "Geschwindigkeit ab hier",
+    "speedHint": "Legt die Geschwindigkeit auf dem Weg zu diesem Wegpunkt und danach fest",
+    "wait": "Warten",
+    "more": "Alle Einstellungen",
+    "less": "Weniger Einstellungen"
+  },
+  "emptyTitle": "Starte deinen Plan",
+  "emptyText": "Klicke auf die Karte, um Punkte zu setzen, oder wähle Vermessung, Korridor oder Bauwerk und zeichne es auf der Karte. Die Höhe über dem Boden wird hier angezeigt.",
+  "open": "Plan öffnen",
+  "legDot": "Ziehen, um hier einen Wegpunkt hinzuzufügen",
+  "heightTab": "Höhe"
+}

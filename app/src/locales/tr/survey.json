@@ -82,16 +82,17 @@
     "passes": "Geçiş"
   },
   "empty": "Alan tek bir hat için çok küçük. Alanı büyütün veya aralığı küçültün.",
+  "tooBig": "Uçmak için çok büyük: havada yaklaşık {{h}} saat. Küçültün veya daha yüksekten uçun.",
   "insert": "Göreve ekle",
   "update": "Görevde güncelle",
   "done": "Tamam",
   "inserted": "Tarama eklendi: {{count}} öğe",
   "updated": "Tarama güncellendi: {{count}} öğe",
   "mapHelp": {
-    "grid": "Alanı şekillendirmek için turuncu köşeleri sürükleyin. Bir köşe eklemek için küçük noktayı sürükleyin veya tıklayın; bir köşeyi silmek için üzerine sağ tıklayın.",
+    "grid": "Alanı şekillendirmek için köşeleri sürükleyin. Bir köşe eklemek için küçük noktayı sürükleyin veya tıklayın; bir köşeyi silmek için üzerine sağ tıklayın.",
     "corridor": "Koridoru izlemek için noktaları sürükleyin. Bir nokta eklemek için küçük noktayı sürükleyin veya tıklayın; bir noktayı silmek için üzerine sağ tıklayın.",
-    "structure": "Kareyi yapının merkezine, mavi noktayı kenarına sürükleyin. Halkalar, ayarladığınız mesafede yapının etrafında uçar.",
-    "gridAreas": "Alanı şekillendirmek için turuncu köşeleri, uçuşa yasak bölgeyi şekillendirmek için kırmızı köşeleri sürükleyin. Köşe eklemek için küçük noktayı sürükleyin veya tıklayın, köşeyi kaldırmak için sağ tıklayın."
+    "structure": "Ortadaki noktayı yapının merkezine, yanındakini kenarına sürükleyin. Halkalar, ayarladığınız mesafede yapının etrafında uçar.",
+    "gridAreas": "Alanı veya uçuşa yasak bölgeyi şekillendirmek için köşeleri sürükleyin. Köşe eklemek için küçük noktayı sürükleyin veya tıklayın, köşeyi kaldırmak için sağ tıklayın."
   },
   "map": {
     "vertex": "Taşımak için sürükleyin, silmek için sağ tıklayın",
@@ -168,5 +169,7 @@
     "saveAllHelp": "Her uçuşu görev kütüphanesinde kendi görevi olarak kaydeder",
     "saveName": "Tarama {{date}}",
     "saved": "{{n}} uçuş görev kütüphanesine kaydedildi"
-  }
+  },
+  "options": "Fotoğraflar ve rota",
+  "numbers": "Tüm sayılar"
 }

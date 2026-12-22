@@ -1,0 +1,36 @@
+{
+  "waypoint": "Klik på kortet for at tilføje punkt {{n}}",
+  "waypointFirst": "Klik på kortet for at placere det første punkt",
+  "newPoints": "Nye punkter",
+  "newPointsHelp": "Hvad hvert nyt punkt får. Klik på et punkt for at ændre det bagefter.",
+  "measured": "Højde målt fra",
+  "landing": "Klik, hvor dronen skal lande",
+  "delivery": "Klik, hvor pakken skal leveres",
+  "fence": "Klik på en zone for at ændre den, eller tegn en ny fra linjen ovenfor",
+  "fenceEmpty": "Vælg en zone i linjen ovenfor, og tegn den på kortet",
+  "rally": "Klik på kortet for at tilføje et samlepunkt",
+  "first": {
+    "grid": "Klik på det første hjørne af området, der skal opmåles",
+    "corridor": "Klik, hvor korridoren starter",
+    "structure": "Klik på midten af strukturen",
+    "moreArea": "Klik på det første hjørne af det nye område",
+    "noFly": "Klik på det første hjørne af flyforbudszonen",
+    "keepInArea": "Klik på det første hjørne af zonen, dronen skal blive inden for",
+    "keepInCircle": "Klik på midten af zonen, dronen skal blive inden for",
+    "keepOutArea": "Klik på det første hjørne af zonen, dronen skal holde sig uden for",
+    "keepOutCircle": "Klik på midten af zonen, dronen skal holde sig uden for"
+  },
+  "area": {
+    "next": "Klik på næste hjørne",
+    "last": "Klik på flere hjørner, eller på det første for at afslutte"
+  },
+  "line": {
+    "next": "Klik på næste punkt langs den",
+    "last": "Klik på flere punkter, eller dobbeltklik på det sidste for at afslutte"
+  },
+  "circle": {
+    "last": "Klik på kanten"
+  },
+  "back": "Fjern det sidste punkt",
+  "done": "Færdig"
+}

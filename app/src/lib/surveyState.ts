@@ -8,6 +8,8 @@ import { CMD, isNavWithPosition, isRoutePoint, renumber, spliceRows } from "./mi
 import { definePrefs } from "./prefs";
 import { live, useApp } from "./store";
 import { useGeo } from "./geofence";
+import { distanceM } from "./geo";
+import { cancelDraw } from "./mapDraw";
 import {
   PLAN_VEHICLES,
   SURVEY_DEFAULTS,
@@ -73,12 +75,17 @@ export function currentVehicle(): { v: SurveyVehicle | null; connected: boolean 
   return { v: (PLAN_VEHICLES.find((p) => p.id === id) ?? PLAN_VEHICLES[0]).v, connected: false };
 }
 
-/** Start a survey; `pts` is an imported polygon (grid) or line (corridor). */
+/** Start a survey; `pts` is a polygon (grid), a line (corridor), or a structure's middle and a point on its edge. */
 export function startSurvey(kind: SurveyKind, pts?: LatLon[]) {
+  cancelDraw();
   const st = useSurvey.getState();
   const view = st.view?.() ?? { center: posOrHome(), size: 300 };
   const shape = defaultShape(kind, view.center, Math.max(40, Math.min(1500, view.size * 0.5)));
-  if (pts && pts.length >= (kind === "grid" ? 3 : 2)) shape.pts = pts;
+  if (kind === "structure" && pts && pts.length >= 2) {
+    const [c, e] = pts;
+    shape.center = c;
+    shape.radius = Math.max(1, Math.round(distanceM(c.lat, c.lon, e.lat, e.lon)));
+  } else if (pts && pts.length >= (kind === "grid" ? 3 : 2)) shape.pts = pts;
   if (kind === "grid") useSurveyPrefs.getState().set({ angle: longestEdgeAngle(shape.pts) });
   st.set({ shape, block: null, sortie: 0 });
 }
@@ -165,7 +172,7 @@ export function changeKind(kind: SurveyKind) {
   const st = useSurvey.getState();
   if (!st.shape || st.shape.kind === kind) return;
   const view = st.view?.() ?? { center: st.shape.center, size: 300 };
-  const c = kind === "structure" ? centreOf(st.shape) : view.center;
+  const c = centreOf(st.shape);
   const next = defaultShape(kind, c, Math.max(40, Math.min(1500, view.size * 0.5)));
   if (st.shape.kind !== "structure" && kind !== "structure" && st.shape.pts.length >= (kind === "grid" ? 3 : 2)) next.pts = st.shape.pts;
   // No-fly zones stay with grids and corridors; extra areas only make sense on a grid.
@@ -239,13 +246,22 @@ export function startPoint(mission: MissionItem[], at: number): LatLon | null {
 const TAKEOFFS = new Set<number>([CMD.NAV_TAKEOFF, 84]);
 const ENDS = new Set<number>([CMD.NAV_RETURN_TO_LAUNCH, CMD.NAV_LAND, 85]);
 
-/** Where the survey's rows go and whether they replace the previous insert. */
-export function insertion(mission: MissionItem[], block: Block | null, sel: number[]): { at: number; remove: number } {
-  if (block) {
+/** The last answer: asked several times for every step of a corner being dragged, with thousands of rows. */
+let checkedBlock: { mission: MissionItem[]; block: Block; n: number } | null = null;
+/** How many rows the survey wrote, 0 when they are no longer in the mission as written. */
+function stillThere(mission: MissionItem[], block: Block): number {
+  if (checkedBlock?.mission !== mission || checkedBlock.block !== block) {
     const n = (JSON.parse(block.rows) as unknown[]).length;
     const now = mission.slice(block.start, block.start + n);
-    if (now.length === n && JSON.stringify(now.map(strip)) === block.rows) return { at: block.start, remove: n };
+    checkedBlock = { mission, block, n: now.length === n && JSON.stringify(now.map(strip)) === block.rows ? n : 0 };
   }
+  return checkedBlock.n;
+}
+
+/** Where the survey's rows go and whether they replace the previous insert. */
+export function insertion(mission: MissionItem[], block: Block | null, sel: number[]): { at: number; remove: number } {
+  const n = block ? stillThere(mission, block) : 0;
+  if (block && n) return { at: block.start, remove: n };
   // After the selection; else before a closing RTL/land; else at the end.
   if (sel.length) return { at: Math.max(1, Math.max(...sel) + 1), remove: 0 };
   let at = mission.length;

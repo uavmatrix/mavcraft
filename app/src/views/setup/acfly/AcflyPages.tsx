@@ -169,7 +169,7 @@ export function AcflyModesPage() {
     <div>
       <AcflyBanner />
       <SectionTitle>{t("setup.modeSwitch")}</SectionTitle>
-      <div className="px-3 pb-1 text-[11px] text-dim">
+      <div className="setup-lead">
         {t("setup.modes.current")} <b className="text-fg">{mode ? t(`mode.${mode}`, { defaultValue: mode }) : "–"}</b>
       </div>
       <Lead>{t("acfly.switchLead")}</Lead>

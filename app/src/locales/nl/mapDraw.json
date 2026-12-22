@@ -1,0 +1,36 @@
+{
+  "waypoint": "Klik op de kaart om waypoint {{n}} toe te voegen",
+  "waypointFirst": "Klik op de kaart om het eerste waypoint te plaatsen",
+  "newPoints": "Nieuwe waypoints",
+  "newPointsHelp": "Wat elk nieuw waypoint krijgt. Klik daarna op een waypoint om het te wijzigen.",
+  "measured": "Hoogte gemeten vanaf",
+  "landing": "Klik waar het voertuig moet landen",
+  "delivery": "Klik waar het pakket naartoe moet",
+  "fence": "Klik op een zone om die te wijzigen, of teken een nieuwe via de balk hierboven",
+  "fenceEmpty": "Kies een zone in de balk hierboven en teken die op de kaart",
+  "rally": "Klik op de kaart om een rallypunt toe te voegen",
+  "first": {
+    "grid": "Klik op de eerste hoek van het gebied dat je wilt surveyen",
+    "corridor": "Klik waar de corridor begint",
+    "structure": "Klik in het midden van de structuur",
+    "moreArea": "Klik op de eerste hoek van het nieuwe gebied",
+    "noFly": "Klik op de eerste hoek van de no-flyzone",
+    "keepInArea": "Klik op de eerste hoek van de zone waarbinnen je moet blijven",
+    "keepInCircle": "Klik in het midden van de zone waarbinnen je moet blijven",
+    "keepOutArea": "Klik op de eerste hoek van de zone die je moet vermijden",
+    "keepOutCircle": "Klik in het midden van de zone die je moet vermijden"
+  },
+  "area": {
+    "next": "Klik op de volgende hoek",
+    "last": "Klik op meer hoeken, of op de eerste om af te ronden"
+  },
+  "line": {
+    "next": "Klik op het volgende punt langs de lijn",
+    "last": "Klik op meer punten, of dubbelklik op het laatste om af te ronden"
+  },
+  "circle": {
+    "last": "Klik op de rand"
+  },
+  "back": "Verwijder het laatste punt",
+  "done": "Klaar"
+}

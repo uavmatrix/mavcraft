@@ -1,0 +1,53 @@
+{
+  "table": "Jadual",
+  "tableHint": "Setiap nilai bagi setiap titik laluan",
+  "untitled": "Rancangan baharu",
+  "libraryHint": "Buka atau simpan rancangan dalam pustaka",
+  "tools": {
+    "waypoint": "Titik laluan",
+    "waypointHint": "Klik peta untuk menambah titik laluan",
+    "survey": "Tinjauan",
+    "corridor": "Koridor",
+    "structure": "Struktur",
+    "landing": "Pendaratan",
+    "fence": "Pagar",
+    "rally": "Rally"
+  },
+  "stat": {
+    "route": "laluan",
+    "time": "masa penerbangan",
+    "left": "baki semasa mendarat",
+    "leftHint": "Baki bateri di hujung, daripada kapasiti dan arus yang digunakan kenderaan ini semasa terbang",
+    "clearance": "ruang bebas terendah",
+    "clearanceHint": "Ketinggian terendah di atas tanah sepanjang laluan, tanpa naik semasa berlepas dan mendarat",
+    "highest": "titik tertinggi"
+  },
+  "height": {
+    "title": "Ketinggian sepanjang laluan",
+    "minimum": "di atas tanah sekurang-kurangnya",
+    "low": "Hanya {{h}} di atas tanah di sini",
+    "hit": "{{h}} masuk ke dalam tanah di sini",
+    "lowBuilding": "Hanya {{h}} di atas bangunan di sini",
+    "hitBuilding": "{{h}} masuk ke dalam bangunan di sini",
+    "raise": "Naikkan titik laluan {{n}} sebanyak {{by}}",
+    "more_other": "dan {{count}} tempat lagi",
+    "point": "Ketinggian titik laluan {{n}}",
+    "resize": "Seret untuk menjadikan profil ketinggian lebih tinggi atau lebih rendah",
+    "empty": "Ketinggian laluan di atas tanah akan dipaparkan di sini apabila ada dua titik."
+  },
+  "row": {
+    "aboveHome": "Di atas home",
+    "aboveGround": "Di atas tanah",
+    "aboveSea": "Di atas aras laut",
+    "speed": "Kelajuan dari sini",
+    "speedHint": "Menetapkan kelajuan ke titik laluan ini dan selepasnya",
+    "wait": "Tunggu",
+    "more": "Semua tetapan",
+    "less": "Lebih sedikit tetapan"
+  },
+  "emptyTitle": "Mulakan rancangan anda",
+  "emptyText": "Klik peta untuk meletakkan titik laluan, atau pilih Tinjauan, Koridor atau Struktur dan lukisnya pada peta. Ketinggian di atas tanah dipaparkan di sini.",
+  "open": "Buka rancangan",
+  "legDot": "Seret untuk menambah titik laluan di sini",
+  "heightTab": "Ketinggian"
+}

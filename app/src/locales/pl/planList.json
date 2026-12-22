@@ -1,0 +1,56 @@
+{
+  "table": "Tabela",
+  "tableHint": "Każda wartość każdego punktu trasy",
+  "untitled": "Nowy plan",
+  "libraryHint": "Otwórz lub zapisz plany w bibliotece",
+  "tools": {
+    "waypoint": "Punkt trasy",
+    "waypointHint": "Kliknij mapę, aby dodać punkty trasy",
+    "survey": "Przegląd",
+    "corridor": "Korytarz",
+    "structure": "Konstrukcja",
+    "landing": "Lądowanie",
+    "fence": "Geofencing",
+    "rally": "Punkt zbiórki"
+  },
+  "stat": {
+    "route": "trasa",
+    "time": "czas lotu",
+    "left": "pozostało po lądowaniu",
+    "leftHint": "Bateria pozostała na końcu, z pojemności i prądu, jaki pojazd zużywa w locie",
+    "clearance": "najmniejszy prześwit",
+    "clearanceHint": "Najmniejsza wysokość nad ziemią na trasie, bez wznoszenia po starcie i lądowania",
+    "highest": "najwyższy punkt"
+  },
+  "height": {
+    "title": "Wysokość wzdłuż trasy",
+    "minimum": "co najmniej nad ziemią",
+    "low": "Tutaj tylko {{h}} nad ziemią",
+    "hit": "Tutaj {{h}} w ziemi",
+    "lowBuilding": "Tutaj tylko {{h}} nad budynkami",
+    "hitBuilding": "Tutaj {{h}} w budynku",
+    "raise": "Podnieś punkt trasy {{n}} o {{by}}",
+    "more_one": "i {{count}} kolejne miejsce",
+    "more_few": "i {{count}} kolejne miejsca",
+    "more_many": "i {{count}} kolejnych miejsc",
+    "more_other": "i {{count}} kolejnych miejsc",
+    "point": "Wysokość punktu trasy {{n}}",
+    "resize": "Przeciągnij, aby wykres wysokości był wyższy lub niższy",
+    "empty": "Wysokość trasy nad ziemią pojawi się tutaj, gdy będą dwa punkty."
+  },
+  "row": {
+    "aboveHome": "Nad startem",
+    "aboveGround": "Nad ziemią",
+    "aboveSea": "Nad poziomem morza",
+    "speed": "Prędkość od tego miejsca",
+    "speedHint": "Ustawia prędkość do tego punktu trasy i po nim",
+    "wait": "Czekaj",
+    "more": "Wszystkie ustawienia",
+    "less": "Mniej ustawień"
+  },
+  "emptyTitle": "Zacznij plan",
+  "emptyText": "Kliknij mapę, aby postawić punkty trasy, albo wybierz Przegląd, Korytarz lub Konstrukcję i narysuj na mapie. Wysokość nad ziemią pokaże się tutaj.",
+  "open": "Otwórz plan",
+  "legDot": "Przeciągnij, aby dodać tutaj punkt trasy",
+  "heightTab": "Wysokość"
+}

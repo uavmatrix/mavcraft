@@ -1,0 +1,54 @@
+{
+  "table": "Table",
+  "tableHint": "Bawat value ng bawat waypoint",
+  "untitled": "Bagong plano",
+  "libraryHint": "Magbukas o mag-save ng plano sa library",
+  "tools": {
+    "waypoint": "Waypoint",
+    "waypointHint": "I-click ang mapa para magdagdag ng mga waypoint",
+    "survey": "Survey",
+    "corridor": "Corridor",
+    "structure": "Structure",
+    "landing": "Landing",
+    "fence": "Fence",
+    "rally": "Rally"
+  },
+  "stat": {
+    "route": "ruta",
+    "time": "oras ng lipad",
+    "left": "natira sa paglapag",
+    "leftHint": "Natirang baterya sa dulo, mula sa kapasidad at kuryenteng ginagamit ng sasakyang ito habang lumilipad",
+    "clearance": "pinakamababang clearance",
+    "clearanceHint": "Pinakamababang taas mula sa lupa sa daan, hindi kasama ang pag-akyat sa pag-alis at ang paglapag",
+    "highest": "pinakamataas na punto"
+  },
+  "height": {
+    "title": "Taas sa kahabaan ng ruta",
+    "minimum": "sa ibabaw ng lupa nang hindi bababa sa",
+    "low": "{{h}} lang ang taas mula sa lupa dito",
+    "hit": "{{h}} ang lalim sa lupa dito",
+    "lowBuilding": "{{h}} lang ang taas sa ibabaw ng mga gusali dito",
+    "hitBuilding": "{{h}} ang lalim sa loob ng gusali dito",
+    "raise": "Itaas ang waypoint {{n}} ng {{by}}",
+    "more_one": "at {{count}} pang lugar",
+    "more_other": "at {{count}} pang lugar",
+    "point": "Taas ng waypoint {{n}}",
+    "resize": "I-drag para gawing mas mataas o mas mababa ang height profile",
+    "empty": "Lalabas dito ang taas ng ruta mula sa lupa kapag may dalawang punto na."
+  },
+  "row": {
+    "aboveHome": "Nasa ibabaw ng home",
+    "aboveGround": "Mula sa lupa",
+    "aboveSea": "Mula sa dagat",
+    "speed": "Bilis mula dito",
+    "speedHint": "Itinatakda ang bilis papunta sa waypoint na ito at pagkatapos nito",
+    "wait": "Maghintay",
+    "more": "Lahat ng setting",
+    "less": "Mas kaunting setting"
+  },
+  "emptyTitle": "Simulan ang plano mo",
+  "emptyText": "I-click ang mapa para maglagay ng mga waypoint, o pumili ng Survey, Corridor o Structure at iguhit ito sa mapa. Lalabas dito ang taas mula sa lupa.",
+  "open": "Magbukas ng plano",
+  "legDot": "I-drag para magdagdag ng waypoint dito",
+  "heightTab": "Taas"
+}

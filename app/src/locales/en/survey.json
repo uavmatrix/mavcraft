@@ -82,16 +82,17 @@
     "passes": "Passes"
   },
   "empty": "The area is too small for one lane. Make it larger or the spacing smaller.",
+  "tooBig": "Far too big to fly: about {{h}} hours in the air. Make it smaller or fly higher.",
   "insert": "Insert into mission",
   "update": "Update in mission",
   "done": "Done",
   "inserted": "Survey added: {{count}} items",
   "updated": "Survey updated: {{count}} items",
   "mapHelp": {
-    "grid": "Drag the orange corners to shape the area. Drag or click a small dot to add a corner, right-click a corner to remove it.",
+    "grid": "Drag the corners to shape the area. Drag or click a small dot to add a corner, right-click a corner to remove it.",
     "corridor": "Drag the points to follow the corridor. Drag or click a small dot to add a point, right-click a point to remove it.",
-    "structure": "Drag the square to the structure's centre and the blue dot to its edge. The rings fly around it at the distance you set.",
-    "gridAreas": "Drag the orange corners to shape the area, the red ones to shape a no-fly zone. Drag or click a small dot to add a corner, right-click a corner to remove it."
+    "structure": "Drag the middle to the structure's centre and the point beside it to its edge. The rings fly around it at the distance you set.",
+    "gridAreas": "Drag the corners to shape the area or a no-fly zone. Drag or click a small dot to add a corner, right-click a corner to remove it."
   },
   "map": {
     "vertex": "Drag to move, right-click to remove",
@@ -168,5 +169,7 @@
     "saveAllHelp": "Saves each flight as its own mission in the mission library",
     "saveName": "Survey {{date}}",
     "saved": "{{n}} flights saved to the mission library"
-  }
+  },
+  "options": "Photos and route",
+  "numbers": "All numbers"
 }

@@ -1,0 +1,36 @@
+{
+  "waypoint": "Klicka på kartan för att lägga till vägpunkt {{n}}",
+  "waypointFirst": "Klicka på kartan för att placera den första vägpunkten",
+  "newPoints": "Nya vägpunkter",
+  "newPointsHelp": "Vad varje ny vägpunkt får. Klicka på en vägpunkt för att ändra den efteråt.",
+  "measured": "Höjd mätt från",
+  "landing": "Klicka där farkosten ska landa",
+  "delivery": "Klicka där paketet ska levereras",
+  "fence": "Klicka på en zon för att ändra den, eller rita en ny från fältet ovanför",
+  "fenceEmpty": "Välj en zon i fältet ovanför och rita den sedan på kartan",
+  "rally": "Klicka på kartan för att lägga till en samlingspunkt",
+  "first": {
+    "grid": "Klicka på det första hörnet av området som ska karteras",
+    "corridor": "Klicka där korridoren börjar",
+    "structure": "Klicka på mitten av objektet",
+    "moreArea": "Klicka på det första hörnet av det nya området",
+    "noFly": "Klicka på det första hörnet av flygförbudszonen",
+    "keepInArea": "Klicka på det första hörnet av zonen där farkosten ska stanna",
+    "keepInCircle": "Klicka på mitten av zonen där farkosten ska stanna",
+    "keepOutArea": "Klicka på det första hörnet av zonen som farkosten ska hålla sig utanför",
+    "keepOutCircle": "Klicka på mitten av zonen som farkosten ska hålla sig utanför"
+  },
+  "area": {
+    "next": "Klicka på nästa hörn",
+    "last": "Klicka på fler hörn, eller på det första för att avsluta"
+  },
+  "line": {
+    "next": "Klicka på nästa punkt längs linjen",
+    "last": "Klicka på fler punkter, eller dubbelklicka på den sista för att avsluta"
+  },
+  "circle": {
+    "last": "Klicka på kanten"
+  },
+  "back": "Ta bort den sista punkten",
+  "done": "Klar"
+}

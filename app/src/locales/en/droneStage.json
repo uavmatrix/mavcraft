@@ -1,0 +1,32 @@
+{
+  "reset": "Turn it back",
+  "calibrated": "Calibrated",
+  "notCalibrated": "Not calibrated",
+  "notSetUp": "Not set up yet",
+  "done": "Set up",
+  "satellites_one": "{{count}} satellite",
+  "satellites_other": "{{count}} satellites",
+  "motors_one": "{{count}} motor",
+  "motors_other": "{{count}} motors",
+  "left_one": "{{count}} thing left before {{name}} can fly:",
+  "left_other": "{{count}} things left before {{name}} can fly:",
+  "nothingLeft": "{{name}} has everything set up that it can check itself",
+  "spin": "Spin",
+  "spinning": "Spinning",
+  "spun": "Spun",
+  "upper": "Upper",
+  "lower": "Lower",
+  "part": {
+    "gps": "GPS and compass",
+    "autopilot": "Flight controller",
+    "battery": "Battery",
+    "radio": "Radio receiver",
+    "motors": "Motors",
+    "servos": "Control surfaces",
+    "airspeed": "Airspeed sensor",
+    "gimbal": "Gimbal",
+    "rangefinder": "Rangefinder",
+    "parachute": "Parachute",
+    "steering": "Steering"
+  }
+}

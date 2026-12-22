@@ -1,17 +1,27 @@
 // The Plan view's mission table is a full-width dock along the bottom of the window,
-// in front of the right tab rail. The rail and the drawers stop above it, so nothing
-// hides a column of the table and the tab chips stay in view.
-import { createContext, useContext } from "react";
+// above the status bar. The drawers stop above it, so nothing hides a column of the table.
+import { createContext, useContext, useSyncExternalStore } from "react";
 import { useApp } from "./store";
 
 /** Height of the dock's toolbar: all that shows while the table is collapsed. */
 export const PLAN_HEADER_H = 30;
 
-/** Height the mission dock takes at the bottom of the window (0 outside the Plan view). */
+/** Room the full layout needs: tools on the map, and the height profile or the table under it. */
+const ROOMY = { w: 1080, h: 600 };
+const roomy = () => typeof window !== "undefined" && window.innerWidth >= ROOMY.w && window.innerHeight >= ROOMY.h;
+const onResize = (cb: () => void) => {
+  window.addEventListener("resize", cb);
+  return () => window.removeEventListener("resize", cb);
+};
+/** Whether the window is big enough for the full Plan layout; smaller ones get the table in a dock. */
+export const usePlanRoomy = () => useSyncExternalStore(onResize, roomy, roomy);
+
+/** Height the mission dock takes at the bottom of the window (0 outside the Plan view, and in the full layout, where nothing docks). */
 export function usePlanDockH(): number {
-  return useApp((s) => (s.view !== "plan" ? 0 : s.settings.planOpen ? s.settings.planH : PLAN_HEADER_H));
+  const full = usePlanRoomy();
+  return useApp((s) => (s.view !== "plan" || full ? 0 : s.settings.planOpen ? s.settings.planH : PLAN_HEADER_H));
 }
 
-/** The app's root box, so the dock can be portalled above the rail. */
+/** The app's root box, so the dock can be portalled in front of the drawers. */
 export const AppRoot = createContext<HTMLElement | null>(null);
 export const useAppRoot = () => useContext(AppRoot);

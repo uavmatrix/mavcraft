@@ -70,6 +70,7 @@ export function CompassPage() {
 
   return (
     <div>
+      {hasOrder && <SectionTitle>{t("setup.pages.compass")}</SectionTitle>}
       <CompassOrder />
       <SectionTitle>{t("setup.compass.title")}</SectionTitle>
       <Lead>{t("setup.compass.lead")}</Lead>

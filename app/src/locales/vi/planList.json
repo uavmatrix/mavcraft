@@ -1,0 +1,53 @@
+{
+  "table": "Bảng",
+  "tableHint": "Mọi giá trị của mọi điểm",
+  "untitled": "Kế hoạch mới",
+  "libraryHint": "Mở hoặc lưu kế hoạch trong thư viện",
+  "tools": {
+    "waypoint": "Điểm đường bay",
+    "waypointHint": "Nhấp vào bản đồ để thêm điểm",
+    "survey": "Khảo sát",
+    "corridor": "Hành lang",
+    "structure": "Công trình",
+    "landing": "Hạ cánh",
+    "fence": "Hàng rào địa lý",
+    "rally": "Điểm tập kết"
+  },
+  "stat": {
+    "route": "tuyến bay",
+    "time": "thời gian bay",
+    "left": "còn lại khi hạ cánh",
+    "leftHint": "Pin còn lại khi kết thúc, tính từ dung lượng và dòng điện drone dùng trong chuyến bay",
+    "clearance": "khoảng sáng thấp nhất",
+    "clearanceHint": "Độ cao thấp nhất so với mặt đất trên đường bay, không tính lúc cất cánh và hạ cánh",
+    "highest": "điểm cao nhất"
+  },
+  "height": {
+    "title": "Độ cao dọc tuyến bay",
+    "minimum": "cao hơn mặt đất ít nhất",
+    "low": "Ở đây chỉ cao {{h}} so với mặt đất",
+    "hit": "Ở đây đâm xuống đất {{h}}",
+    "lowBuilding": "Ở đây chỉ cao {{h}} so với các tòa nhà",
+    "hitBuilding": "Ở đây đâm vào tòa nhà {{h}}",
+    "raise": "Nâng điểm đường bay {{n}} thêm {{by}}",
+    "more_other": "và {{count}} nơi khác",
+    "point": "Độ cao điểm đường bay {{n}}",
+    "resize": "Kéo để biểu đồ độ cao cao hơn hoặc thấp hơn",
+    "empty": "Độ cao tuyến bay so với mặt đất sẽ hiện ở đây khi có hai điểm."
+  },
+  "row": {
+    "aboveHome": "Trên Home",
+    "aboveGround": "Trên mặt đất",
+    "aboveSea": "Trên mực nước biển",
+    "speed": "Tốc độ từ đây",
+    "speedHint": "Đặt tốc độ trên đường tới điểm này và sau đó",
+    "wait": "Chờ",
+    "more": "Mọi cài đặt",
+    "less": "Ít cài đặt hơn"
+  },
+  "emptyTitle": "Bắt đầu kế hoạch của bạn",
+  "emptyText": "Nhấp vào bản đồ để đặt điểm, hoặc chọn Khảo sát, Hành lang hoặc Công trình rồi vẽ trên bản đồ. Độ cao so với mặt đất hiển thị ở đây.",
+  "open": "Mở kế hoạch",
+  "legDot": "Kéo để thêm điểm đường bay ở đây",
+  "heightTab": "Độ cao"
+}

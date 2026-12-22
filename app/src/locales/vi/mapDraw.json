@@ -1,0 +1,36 @@
+{
+  "waypoint": "Nhấp vào bản đồ để thêm điểm {{n}}",
+  "waypointFirst": "Nhấp vào bản đồ để đặt điểm đầu tiên",
+  "newPoints": "Điểm mới",
+  "newPointsHelp": "Mỗi điểm mới sẽ nhận những gì. Nhấp vào một điểm để thay đổi sau.",
+  "measured": "Độ cao đo từ",
+  "landing": "Nhấp vào vị trí phương tiện sẽ hạ cánh",
+  "delivery": "Nhấp vào vị trí cần giao kiện hàng",
+  "fence": "Nhấp vào một vùng để thay đổi, hoặc vẽ vùng mới từ thanh phía trên",
+  "fenceEmpty": "Chọn một vùng trên thanh phía trên, rồi vẽ lên bản đồ",
+  "rally": "Nhấp vào bản đồ để thêm điểm tập kết",
+  "first": {
+    "grid": "Nhấp vào góc đầu tiên của khu vực cần khảo sát",
+    "corridor": "Nhấp vào nơi hành lang bắt đầu",
+    "structure": "Nhấp vào giữa công trình",
+    "moreArea": "Nhấp vào góc đầu tiên của khu vực mới",
+    "noFly": "Nhấp vào góc đầu tiên của vùng cấm bay",
+    "keepInArea": "Nhấp vào góc đầu tiên của vùng cần giữ bên trong",
+    "keepInCircle": "Nhấp vào giữa vùng cần giữ bên trong",
+    "keepOutArea": "Nhấp vào góc đầu tiên của vùng cần tránh",
+    "keepOutCircle": "Nhấp vào giữa vùng cần tránh"
+  },
+  "area": {
+    "next": "Nhấp vào góc tiếp theo",
+    "last": "Nhấp thêm góc, hoặc nhấp vào góc đầu tiên để hoàn tất"
+  },
+  "line": {
+    "next": "Nhấp vào điểm tiếp theo dọc theo đường",
+    "last": "Nhấp thêm điểm, hoặc nhấp đúp vào điểm cuối để hoàn tất"
+  },
+  "circle": {
+    "last": "Nhấp vào cạnh của vùng"
+  },
+  "back": "Xóa điểm cuối",
+  "done": "Xong"
+}

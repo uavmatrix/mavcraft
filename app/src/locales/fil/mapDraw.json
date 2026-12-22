@@ -1,0 +1,36 @@
+{
+  "waypoint": "I-click ang mapa para idagdag ang waypoint {{n}}",
+  "waypointFirst": "I-click ang mapa para ilagay ang unang waypoint",
+  "newPoints": "Mga bagong waypoint",
+  "newPointsHelp": "Ang makukuha ng bawat bagong waypoint. I-click ang isang waypoint para baguhin ito pagkatapos.",
+  "measured": "Taas na sinukat mula sa",
+  "landing": "I-click kung saan dapat lumapag ang sasakyan",
+  "delivery": "I-click kung saan dapat ihatid ang package",
+  "fence": "I-click ang isang zone para baguhin ito, o gumuhit ng bago mula sa bar sa itaas",
+  "fenceEmpty": "Pumili ng zone sa bar sa itaas, saka iguhit ito sa mapa",
+  "rally": "I-click ang mapa para magdagdag ng rally point",
+  "first": {
+    "grid": "I-click ang unang sulok ng lugar na i-survey",
+    "corridor": "I-click kung saan magsisimula ang corridor",
+    "structure": "I-click ang gitna ng structure",
+    "moreArea": "I-click ang unang sulok ng bagong lugar",
+    "noFly": "I-click ang unang sulok ng no-fly zone",
+    "keepInArea": "I-click ang unang sulok ng zone na dapat manatili sa loob",
+    "keepInCircle": "I-click ang gitna ng zone na dapat manatili sa loob",
+    "keepOutArea": "I-click ang unang sulok ng zone na dapat iwasan",
+    "keepOutCircle": "I-click ang gitna ng zone na dapat iwasan"
+  },
+  "area": {
+    "next": "I-click ang susunod na sulok",
+    "last": "I-click ang iba pang sulok, o ang una para tapusin"
+  },
+  "line": {
+    "next": "I-click ang susunod na waypoint sa linya",
+    "last": "I-click ang iba pang waypoint, o i-double-click ang huli para tapusin"
+  },
+  "circle": {
+    "last": "I-click ang gilid nito"
+  },
+  "back": "Alisin ang huling waypoint",
+  "done": "Tapos"
+}

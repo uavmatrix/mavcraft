@@ -177,6 +177,31 @@ export function buildProfile(
   return { samples, ground, planned, vertices: vx, looks: looks.map((l) => ({ ...l.v, amsl: amslAt(l.v, l.ground), ground: l.ground })), homeGround, homeGuessed, total: vertices[vertices.length - 1]?.d ?? 0, warnings };
 }
 
+/**
+ * The profile as it would be with one row `dz` metres higher, for drawing
+ * while the row is dragged. Rows flown to at the height before them
+ * (keepsHeight) move along; the ground stays.
+ */
+export function raiseRow(p: Profile, seq: number, dz: number): Profile {
+  const at = p.vertices.findIndex((v) => v.seq === seq);
+  if (at < 0 || dz === 0) return p;
+  let last = at;
+  while (p.vertices[last + 1]?.holds) last++;
+  const up = p.vertices.map((_, k) => (k >= at && k <= last ? dz : 0));
+  return {
+    ...p,
+    vertices: p.vertices.map((v, k) => (up[k] && v.amsl !== null ? { ...v, amsl: v.amsl + dz, z: v.z + dz } : v)),
+    planned: p.planned.map((a, i) => {
+      const s = p.samples[i];
+      if (a === null) return a;
+      if (s.to === 0) return a + up[0];
+      const [from, to] = [p.vertices[s.to - 1], p.vertices[s.to]];
+      const f = to.d > from.d ? (s.d - from.d) / (to.d - from.d) : 1;
+      return a + up[s.to - 1] * (1 - f) + up[s.to] * f;
+    }),
+  };
+}
+
 /** Values for the chart in the chosen frame. */
 export function inFrame(p: Profile, frame: ProfileFrame) {
   const shift = (v: number | null, i: number): number | null => {

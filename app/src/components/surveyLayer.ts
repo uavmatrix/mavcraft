@@ -67,19 +67,20 @@ export function surveyLayer(map: L.Map): () => void {
   const midOf = (a: LatLon, b: LatLon): LatLon => ({ lat: (a.lat + b.lat) / 2, lon: (a.lon + b.lon) / 2 });
 
   /** Rebuild the handles (only when the number of points or the kind changes). */
+  // Over the waypoint pins wherever they are: Leaflet adds how far down the map a marker is.
   const build = (sh: SurveyShape) => {
     handles.clearLayers();
     ringHandles = [];
     center = null;
     radius = null;
     if (sh.kind === "structure") {
-      center = L.marker(ll(sh.center), { icon: handleIcon("center"), draggable: true, zIndexOffset: 900, keyboard: false });
+      center = L.marker(ll(sh.center), { icon: handleIcon("center"), draggable: true, zIndexOffset: 5000, keyboard: false });
       center.bindTooltip(i18n.t("survey.map.center"), { direction: "top", offset: [0, -8] });
       center.on("drag", () => {
         const cur = useSurvey.getState().shape;
         if (cur) setShape({ ...cur, center: pt(center!.getLatLng()) });
       });
-      radius = L.marker(ll(radiusPoint(sh)), { icon: handleIcon("radius"), draggable: true, zIndexOffset: 900, keyboard: false });
+      radius = L.marker(ll(radiusPoint(sh)), { icon: handleIcon("radius"), draggable: true, zIndexOffset: 5000, keyboard: false });
       radius.bindTooltip(i18n.t("survey.map.radius"), { direction: "top", offset: [0, -8] });
       radius.on("drag", () => {
         const cur = useSurvey.getState().shape;
@@ -93,7 +94,7 @@ export function surveyLayer(map: L.Map): () => void {
       const closed = !(ref === 0 && sh.kind === "corridor");
       const rh = { ref, vertices: [] as L.Marker[], mids: [] as L.Marker[], closed };
       ring.pts.forEach((p, i) => {
-        const m = L.marker(ll(p), { icon: handleIcon("vertex", ring.hole), draggable: true, zIndexOffset: 900, keyboard: false });
+        const m = L.marker(ll(p), { icon: handleIcon("vertex", ring.hole), draggable: true, zIndexOffset: 5000, keyboard: false });
         m.bindTooltip(i18n.t(ring.hole ? "survey.map.holeVertex" : "survey.map.vertex"), { direction: "top", offset: [0, -8] });
         m.on("dragstart", () => (dragging = m));
         m.on("dragend", () => (dragging = null));
@@ -121,7 +122,7 @@ export function surveyLayer(map: L.Map): () => void {
       for (let i = 0; i < n; i++) {
         const a = ring.pts[i];
         const b = ring.pts[(i + 1) % ring.pts.length];
-        const m = L.marker(ll(midOf(a, b)), { icon: handleIcon("mid", ring.hole), draggable: true, zIndexOffset: 800, keyboard: false, opacity: 0.85 });
+        const m = L.marker(ll(midOf(a, b)), { icon: handleIcon("mid", ring.hole), draggable: true, zIndexOffset: 4000, keyboard: false, opacity: 0.85 });
         m.bindTooltip(i18n.t("survey.map.add"), { direction: "top", offset: [0, -6] });
         // Dragging a midpoint inserts a new point there.
         let inserted = false;

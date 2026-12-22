@@ -1,0 +1,29 @@
+{
+  "reset": "恢复",
+  "calibrated": "已校准",
+  "notCalibrated": "未校准",
+  "notSetUp": "尚未设置",
+  "done": "已设置",
+  "satellites_other": "{{count}} 颗卫星",
+  "motors_other": "{{count}} 个电机",
+  "left_other": "{{name}} 起飞前还剩 {{count}} 项：",
+  "nothingLeft": "{{name}} 能自检的设置已全部完成",
+  "spin": "试转",
+  "spinning": "转动中",
+  "spun": "已试转",
+  "upper": "上方",
+  "lower": "下方",
+  "part": {
+    "gps": "GPS 和罗盘",
+    "autopilot": "飞控",
+    "battery": "电池",
+    "radio": "接收机",
+    "motors": "电机",
+    "servos": "舵面",
+    "airspeed": "空速计",
+    "gimbal": "云台",
+    "rangefinder": "测距仪",
+    "parachute": "降落伞",
+    "steering": "转向"
+  }
+}

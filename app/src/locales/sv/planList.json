@@ -1,0 +1,54 @@
+{
+  "table": "Tabell",
+  "tableHint": "Varje värde för varje vägpunkt",
+  "untitled": "Ny plan",
+  "libraryHint": "Öppna eller spara planer i biblioteket",
+  "tools": {
+    "waypoint": "Vägpunkt",
+    "waypointHint": "Klicka på kartan för att lägga till vägpunkter",
+    "survey": "Kartering",
+    "corridor": "Korridor",
+    "structure": "Objekt",
+    "landing": "Landning",
+    "fence": "Geofence",
+    "rally": "Samlingspunkt"
+  },
+  "stat": {
+    "route": "rutt",
+    "time": "flygtid",
+    "left": "kvar vid landning",
+    "leftHint": "Batteriet som är kvar i slutet, från kapaciteten och strömmen fordonet använder i flygningen",
+    "clearance": "lägsta marginal",
+    "clearanceHint": "Lägsta höjd över marken på vägen, utan start och landning",
+    "highest": "högsta punkt"
+  },
+  "height": {
+    "title": "Höjd längs rutten",
+    "minimum": "över marken åtminstone",
+    "low": "Bara {{h}} över marken här",
+    "hit": "{{h}} in i marken här",
+    "lowBuilding": "Bara {{h}} över byggnaderna här",
+    "hitBuilding": "{{h}} in i en byggnad här",
+    "raise": "Höj vägpunkt {{n}} med {{by}}",
+    "more_one": "och {{count}} till plats",
+    "more_other": "och {{count}} till platser",
+    "point": "Höjd för vägpunkt {{n}}",
+    "resize": "Dra för att göra höjdprofilen högre eller lägre",
+    "empty": "Ruttens höjd över marken visas här när det finns två punkter."
+  },
+  "row": {
+    "aboveHome": "Över hem",
+    "aboveGround": "Över marken",
+    "aboveSea": "Över havsnivå",
+    "speed": "Hastighet härifrån",
+    "speedHint": "Ställer in hastigheten på vägen till denna vägpunkt och efter den",
+    "wait": "Vänta",
+    "more": "Alla inställningar",
+    "less": "Färre inställningar"
+  },
+  "emptyTitle": "Starta din plan",
+  "emptyText": "Klicka på kartan för att placera vägpunkter, eller välj Kartering, Korridor eller Objekt och rita det på kartan. Höjden över marken visas här.",
+  "open": "Öppna en plan",
+  "legDot": "Dra för att lägga till en vägpunkt här",
+  "heightTab": "Höjd"
+}

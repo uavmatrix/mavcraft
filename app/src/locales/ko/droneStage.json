@@ -1,0 +1,29 @@
+{
+  "reset": "되돌리기",
+  "calibrated": "보정됨",
+  "notCalibrated": "보정 안 됨",
+  "notSetUp": "아직 설정 안 됨",
+  "done": "설정됨",
+  "satellites_other": "위성 {{count}}개",
+  "motors_other": "모터 {{count}}개",
+  "left_other": "{{name}}이(가) 비행하기 전에 남은 항목 {{count}}개:",
+  "nothingLeft": "{{name}}은(는) 스스로 점검할 수 있는 항목을 모두 설정했습니다",
+  "spin": "잠깐 회전",
+  "spinning": "회전 중",
+  "spun": "회전 확인됨",
+  "upper": "위쪽",
+  "lower": "아래쪽",
+  "part": {
+    "gps": "GPS 및 나침반",
+    "autopilot": "비행 컨트롤러",
+    "battery": "배터리",
+    "radio": "수신기",
+    "motors": "모터",
+    "servos": "조종면",
+    "airspeed": "대기속도 센서",
+    "gimbal": "짐벌",
+    "rangefinder": "거리 센서",
+    "parachute": "낙하산",
+    "steering": "조향"
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "table": "Tabla",
+  "tableHint": "Cada valor de cada punto",
+  "untitled": "Plan nuevo",
+  "libraryHint": "Abre o guarda planes en la biblioteca",
+  "tools": {
+    "waypoint": "Waypoint",
+    "waypointHint": "Haz clic en el mapa para añadir puntos",
+    "survey": "Topografía",
+    "corridor": "Corredor",
+    "structure": "Estructura",
+    "landing": "Aterrizaje",
+    "fence": "Geovalla",
+    "rally": "Punto de rally"
+  },
+  "stat": {
+    "route": "ruta",
+    "time": "tiempo de vuelo",
+    "left": "restante al aterrizar",
+    "leftHint": "Batería que queda al final, según la capacidad y la corriente que usa el vehículo en vuelo",
+    "clearance": "altura libre mínima",
+    "clearanceHint": "La altura mínima sobre el suelo en el trayecto, sin contar el despegue ni el aterrizaje",
+    "highest": "punto más alto"
+  },
+  "height": {
+    "title": "Altura a lo largo de la ruta",
+    "minimum": "sobre el suelo como mínimo",
+    "low": "Solo {{h}} sobre el suelo aquí",
+    "hit": "{{h}} bajo el suelo aquí",
+    "lowBuilding": "Solo {{h}} sobre los edificios aquí",
+    "hitBuilding": "{{h}} dentro de un edificio aquí",
+    "raise": "Subir el waypoint {{n}} {{by}}",
+    "more_one": "y {{count}} lugar más",
+    "more_many": "y {{count}} lugares más",
+    "more_other": "y {{count}} lugares más",
+    "point": "Altura del waypoint {{n}}",
+    "resize": "Arrastra para hacer el perfil de altura más alto o más bajo",
+    "empty": "La altura de la ruta sobre el suelo aparece aquí cuando hay dos puntos."
+  },
+  "row": {
+    "aboveHome": "Sobre casa",
+    "aboveGround": "Sobre el suelo",
+    "aboveSea": "Sobre el nivel del mar",
+    "speed": "Velocidad desde aquí",
+    "speedHint": "Fija la velocidad en el trayecto hasta este waypoint y después",
+    "wait": "Esperar",
+    "more": "Todos los ajustes",
+    "less": "Menos ajustes"
+  },
+  "emptyTitle": "Empieza tu plan",
+  "emptyText": "Haz clic en el mapa para colocar puntos, o elige Topografía, Corredor o Estructura y dibújalo en el mapa. La altura sobre el suelo se muestra aquí.",
+  "open": "Abrir un plan",
+  "legDot": "Arrastra para añadir un waypoint aquí",
+  "heightTab": "Altura"
+}

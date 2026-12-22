@@ -1,7 +1,8 @@
 // The Plan view's Fence and Rally lists: the toolbar (read, write, load, save,
 // add) and the rows under it. The map side is components/geofenceLayer.ts.
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Circle, Download, FolderOpen, Hexagon, MapPin, Save, Trash2, TriangleAlert, Upload, X } from "lucide-react";
+import { Circle, Download, FolderOpen, Hexagon, Save, Trash2, TriangleAlert, Upload, X } from "lucide-react";
 import { core, type MissionItem } from "../../lib/core";
 import { run } from "../../lib/actions";
 import {
@@ -13,17 +14,15 @@ import {
   itemsToFence,
   itemsToRally,
   markWritten,
-  newZone,
-  planView,
   polygonArea,
   rallyToItems,
   updateRally,
   updateZone,
   useGeo,
-  type FenceZone,
   type PlanLayer,
 } from "../../lib/geofence";
 import { paramValue } from "../../lib/paramNames";
+import { drawZone } from "../../lib/planDraw";
 import { useApp } from "../../lib/store";
 import { useUnits } from "../../lib/units";
 import { NumInput, Sep } from "../../views/PlanView";
@@ -53,8 +52,8 @@ export function LayerSwitch() {
   );
 }
 
-/** Toolbar buttons for the open fence or rally list. */
-export function GeoToolbar({ layer }: { layer: "fence" | "rally" }) {
+/** Toolbar buttons for the open fence or rally list. `undo`: the undo buttons, when this is the bar over the map. */
+export function GeoToolbar({ layer, undo }: { layer: "fence" | "rally"; undo?: ReactNode }) {
   const { t } = useTranslation();
   const g = useGeo();
   const vehicleSeen = useApp((s) => s.vehicleSeen);
@@ -100,59 +99,78 @@ export function GeoToolbar({ layer }: { layer: "fence" | "rally" }) {
     const items: MissionItem[] = fence ? fenceToItems(g.zones, g.ret) : rallyToItems(g.rally);
     void run(core.missionSave(items, layer), "plan.saved");
   };
-  const add = (kind: FenceZone["kind"], inclusion: boolean) => {
-    const v = planView();
-    const zones = [...g.zones, newZone(kind, inclusion, v.center, v.span)];
-    g.set({
-      zones,
-      fenceDirty: true,
-      sel: { kind: "zone", i: zones.length - 1 },
-    });
-  };
   const clear = () => g.set(fence ? { zones: [], ret: null, fenceDirty: true, sel: null } : { rally: [], rallyDirty: true, sel: null });
 
-  return (
+  const unsaved = dirty && <span className="text-warn me-2">{t("plan.unsaved")}</span>;
+  const readWrite = (
     <>
-      {dirty && <span className="text-warn me-2">{t("plan.unsaved")}</span>}
       <button className="btn h-6 px-2" onClick={read} disabled={!vehicleSeen} title={t(fence ? "geofence.readFence" : "geofence.readRally")}>
         <Download size={13} /> {t("plan.read")}
       </button>
       <button className="btn btn-primary h-6 px-2" onClick={write} disabled={!vehicleSeen} title={t(fence ? "geofence.writeFence" : "geofence.writeRally")}>
         <Upload size={13} /> {t("plan.write")}
       </button>
-      <Sep />
+    </>
+  );
+  const files = (
+    <>
       <button className="btn btn-ghost h-6 px-1.5" onClick={load} title={t("plan.load")}>
         <FolderOpen size={13} />
       </button>
       <button className="btn btn-ghost h-6 px-1.5" onClick={save} disabled={!count} title={t("plan.save")}>
         <Save size={13} />
       </button>
-      <Sep />
-      {fence ? (
-        <>
-          <button className="btn btn-ghost h-6 px-1.5" onClick={() => add("polygon", true)} title={t("geofence.addHint")}>
-            <Hexagon size={13} className="text-ok" /> {t("geofence.addKeepInPolygon")}
-          </button>
-          <button className="btn btn-ghost h-6 px-1.5" onClick={() => add("circle", true)} title={t("geofence.addHint")}>
-            <Circle size={13} className="text-ok" /> {t("geofence.addKeepInCircle")}
-          </button>
-          <button className="btn btn-ghost h-6 px-1.5" onClick={() => add("polygon", false)} title={t("geofence.addHint")}>
-            <Hexagon size={13} className="text-bad" /> {t("geofence.addKeepOutPolygon")}
-          </button>
-          <button className="btn btn-ghost h-6 px-1.5" onClick={() => add("circle", false)} title={t("geofence.addHint")}>
-            <Circle size={13} className="text-bad" /> {t("geofence.addKeepOutCircle")}
-          </button>
-        </>
-      ) : (
-        <span className="text-dim flex items-center gap-1">
-          <MapPin size={13} /> {t("geofence.rallyHint")}
-        </span>
-      )}
-      <span className="flex-1" />
-      <span className="num text-muted">{fence ? t("geofence.zones", { count }) : t("geofence.points", { count })}</span>
-      <button className="btn btn-ghost h-6 w-6 p-0 text-bad ms-1" title={t("plan.clearLocal")} onClick={clear} disabled={!count}>
-        <Trash2 size={13} />
+    </>
+  );
+  const adds = fence ? (
+    <>
+      <button className="btn btn-ghost h-6 px-1.5" onClick={() => drawZone("polygon", true)} title={t("geofence.addHint")}>
+        <Hexagon size={13} className="text-ok" /> {t("geofence.addKeepInPolygon")}
       </button>
+      <button className="btn btn-ghost h-6 px-1.5" onClick={() => drawZone("circle", true)} title={t("geofence.addHint")}>
+        <Circle size={13} className="text-ok" /> {t("geofence.addKeepInCircle")}
+      </button>
+      <button className="btn btn-ghost h-6 px-1.5" onClick={() => drawZone("polygon", false)} title={t("geofence.addHint")}>
+        <Hexagon size={13} className="text-bad" /> {t("geofence.addKeepOutPolygon")}
+      </button>
+      <button className="btn btn-ghost h-6 px-1.5" onClick={() => drawZone("circle", false)} title={t("geofence.addHint")}>
+        <Circle size={13} className="text-bad" /> {t("geofence.addKeepOutCircle")}
+      </button>
+    </>
+  ) : null;
+  const counted = <span className="num text-muted">{fence ? t("geofence.zones", { count }) : t("geofence.points", { count })}</span>;
+  const bin = (
+    <button className="btn btn-ghost h-6 w-6 p-0 text-bad ms-1" title={t("plan.clearLocal")} onClick={clear} disabled={!count}>
+      <Trash2 size={13} />
+    </button>
+  );
+  // Over the map: everything where the mission's bar has it, Read and Write last.
+  if (undo)
+    return (
+      <>
+        {adds}
+        <span className="flex-1" />
+        {unsaved}
+        {counted}
+        {bin}
+        {files}
+        <Sep />
+        {undo}
+        <Sep />
+        {readWrite}
+      </>
+    );
+  return (
+    <>
+      {unsaved}
+      {readWrite}
+      <Sep />
+      {files}
+      <Sep />
+      {adds}
+      <span className="flex-1" />
+      {counted}
+      {bin}
     </>
   );
 }

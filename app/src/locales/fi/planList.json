@@ -1,0 +1,54 @@
+{
+  "table": "Taulukko",
+  "tableHint": "Jokainen arvo jokaiselta pisteeltä",
+  "untitled": "Uusi suunnitelma",
+  "libraryHint": "Avaa tai tallenna suunnitelmia kirjastossa",
+  "tools": {
+    "waypoint": "Välipiste",
+    "waypointHint": "Lisää pisteitä klikkaamalla karttaa",
+    "survey": "Kartoitus",
+    "corridor": "Käytävä",
+    "structure": "Rakenne",
+    "landing": "Laskeutuminen",
+    "fence": "Geofence",
+    "rally": "Kokoontumispiste"
+  },
+  "stat": {
+    "route": "reitti",
+    "time": "lentoaika",
+    "left": "jäljellä laskussa",
+    "leftHint": "Akun varaus lopussa, kapasiteetin ja ilma-aluksen lennon aikana käyttämän virran perusteella",
+    "clearance": "pienin vapaa korkeus",
+    "clearanceHint": "Pienin korkeus maanpinnasta matkalla, ilman nousua ja laskua",
+    "highest": "korkein kohta"
+  },
+  "height": {
+    "title": "Korkeus reitin varrella",
+    "minimum": "vähintään maanpinnan yläpuolella",
+    "low": "Täällä vain {{h}} maanpinnan yläpuolella",
+    "hit": "Täällä {{h}} maahan",
+    "lowBuilding": "Täällä vain {{h}} rakennusten yläpuolella",
+    "hitBuilding": "Täällä {{h}} rakennukseen",
+    "raise": "Nosta välipistettä {{n}} {{by}}",
+    "more_one": "ja {{count}} muu paikka",
+    "more_other": "ja {{count}} muuta paikkaa",
+    "point": "Välipisteen {{n}} korkeus",
+    "resize": "Vedä muuttaaksesi korkeusprofiilin kokoa",
+    "empty": "Reitin korkeus maanpinnasta näkyy tässä, kun pisteitä on kaksi."
+  },
+  "row": {
+    "aboveHome": "Kodin yläpuolella",
+    "aboveGround": "Maanpinnan yläpuolella",
+    "aboveSea": "Merenpinnan yläpuolella",
+    "speed": "Nopeus tästä eteenpäin",
+    "speedHint": "Asettaa nopeuden matkalla tähän välipisteeseen ja sen jälkeen",
+    "wait": "Odota",
+    "more": "Kaikki asetukset",
+    "less": "Vähemmän asetuksia"
+  },
+  "emptyTitle": "Aloita suunnitelma",
+  "emptyText": "Klikkaa karttaa asettaaksesi pisteitä, tai valitse Kartoitus, Käytävä tai Rakenne ja piirrä se kartalle. Korkeus maanpinnasta näkyy tässä.",
+  "open": "Avaa suunnitelma",
+  "legDot": "Vedä lisätäksesi tähän välipisteen",
+  "heightTab": "Korkeus"
+}

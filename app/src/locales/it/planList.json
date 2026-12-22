@@ -1,0 +1,55 @@
+{
+  "table": "Tabella",
+  "tableHint": "Ogni valore di ogni waypoint",
+  "untitled": "Nuovo piano",
+  "libraryHint": "Apri o salva i piani nella libreria",
+  "tools": {
+    "waypoint": "Waypoint",
+    "waypointHint": "Clicca sulla mappa per aggiungere waypoint",
+    "survey": "Rilievo",
+    "corridor": "Corridoio",
+    "structure": "Struttura",
+    "landing": "Atterraggio",
+    "fence": "Geofence",
+    "rally": "Punto di raccolta"
+  },
+  "stat": {
+    "route": "percorso",
+    "time": "tempo di volo",
+    "left": "residua all'atterraggio",
+    "leftHint": "Batteria residua alla fine, dalla capacità e dalla corrente che il veicolo usa in volo",
+    "clearance": "altezza minima",
+    "clearanceHint": "La minore altezza dal suolo lungo il percorso, senza la salita iniziale e l'atterraggio",
+    "highest": "punto più alto"
+  },
+  "height": {
+    "title": "Altezza lungo il percorso",
+    "minimum": "sopra il suolo almeno",
+    "low": "Qui solo {{h}} sopra il suolo",
+    "hit": "Qui {{h}} nel terreno",
+    "lowBuilding": "Qui solo {{h}} sopra gli edifici",
+    "hitBuilding": "Qui {{h}} dentro un edificio",
+    "raise": "Alza il waypoint {{n}} di {{by}}",
+    "more_one": "e {{count}} altro punto",
+    "more_many": "e altri {{count}} punti",
+    "more_other": "e altri {{count}} punti",
+    "point": "Altezza del waypoint {{n}}",
+    "resize": "Trascina per rendere il profilo di altezza più alto o più basso",
+    "empty": "L'altezza del percorso sul suolo appare qui quando ci sono due punti."
+  },
+  "row": {
+    "aboveHome": "Sopra la base",
+    "aboveGround": "Sopra il suolo",
+    "aboveSea": "Sopra il livello del mare",
+    "speed": "Velocità da qui",
+    "speedHint": "Imposta la velocità verso questo waypoint e dopo",
+    "wait": "Attesa",
+    "more": "Tutte le impostazioni",
+    "less": "Meno impostazioni"
+  },
+  "emptyTitle": "Inizia il tuo piano",
+  "emptyText": "Clicca sulla mappa per posizionare i waypoint, oppure scegli Rilievo, Corridoio o Struttura e disegnalo sulla mappa. Qui compare l'altezza dal suolo.",
+  "open": "Apri un piano",
+  "legDot": "Trascina per aggiungere un waypoint qui",
+  "heightTab": "Altezza"
+}

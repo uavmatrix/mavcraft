@@ -1,6 +1,7 @@
 // Controls bound to a single vehicle parameter. Shown only when the vehicle has it.
 import { createContext, useCallback, useContext } from "react";
 import { useTranslation } from "react-i18next";
+import { Minus, Plus } from "lucide-react";
 import { core } from "../lib/core";
 import { run } from "../lib/actions";
 import { useApp } from "../lib/store";
@@ -23,6 +24,11 @@ async function write(name: string, value: number): Promise<number | undefined> {
   return run(core.setParam(name, value), "params.saved", { name, value });
 }
 
+/** True on the Setup pages: rows are drawn larger, as lines of a card (styles.css .setup-cards). */
+export const SetupCards = createContext(false);
+/** True in a table cell that has its own label (the failsafe table): a control without its row. */
+export const Bare = createContext(false);
+
 interface RowProps {
   label: React.ReactNode;
   help?: React.ReactNode;
@@ -31,6 +37,18 @@ interface RowProps {
 }
 
 export function Row({ label, help, children, name }: RowProps) {
+  const cards = useContext(SetupCards);
+  if (useContext(Bare)) return <span title={name}>{children}</span>;
+  if (cards)
+    return (
+      <div className="setup-row">
+        <div className="min-w-0">
+          <span title={name}>{label}</span>
+          {help && <em>{help}</em>}
+        </div>
+        <div className="flex items-center justify-end gap-1.5 min-w-0">{children}</div>
+      </div>
+    );
   return (
     <div className="grid grid-cols-[1fr_auto] gap-x-2 gap-y-0.5 items-center px-3 py-1.5 border-b border-line/60">
       <span className="text-sm" title={name}>
@@ -78,7 +96,7 @@ export function ParamSelect({
   const known = enumOption(options, value);
   return (
     <Row label={label} help={help} name={name}>
-      <select className="input pe-6 max-w-[300px]" disabled={disabled} value={known ? known.v : value} onChange={(e) => write(name, Number(e.target.value))}>
+      <select className="input pe-6 max-w-[300px]" aria-label={label} disabled={disabled} value={known ? known.v : value} onChange={(e) => write(name, Number(e.target.value))}>
         {!known && <option value={value}>{value}</option>}
         {options.map((o) => (
           <option key={o.v} value={o.v}>
@@ -114,6 +132,7 @@ export function ParamNumber({
   disabled?: boolean;
 }) {
   const { t } = useTranslation();
+  const cards = useContext(SetupCards);
   const value = useParam(name);
   const format = useCallback((v: number) => String(+(v * scale).toFixed(4)), [scale]);
   const shown = value === undefined ? "" : format(value);
@@ -135,6 +154,32 @@ export function ParamNumber({
     setText(String(v));
     settle(String(v), write(name, v / scale));
   };
+  const field = {
+    disabled,
+    value: text,
+    "aria-label": label,
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => setText(e.target.value),
+    onBlur: commit,
+    onKeyDown: (e: React.KeyboardEvent) => e.key === "Enter" && (e.target as HTMLInputElement).blur(),
+  };
+  if (cards)
+    return (
+      <Row label={label} help={help} name={name}>
+        <div className="stepper" data-off={disabled || undefined}>
+          <button type="button" aria-label={t("failsafeTable.less")} disabled={disabled} onClick={() => bump(-step)}>
+            <Minus size={13} />
+          </button>
+          <label>
+            {/* As wide as what it holds, so the unit stands right after the number. */}
+            <input className="num" style={{ width: `${Math.max(1, Math.min(9, text.length)) + 0.5}ch` }} {...field} />
+            {unit && <span>{unit}</span>}
+          </label>
+          <button type="button" aria-label={t("failsafeTable.more")} disabled={disabled} onClick={() => bump(step)}>
+            <Plus size={13} />
+          </button>
+        </div>
+      </Row>
+    );
   return (
     <Row label={label} help={help} name={name}>
       <button className="btn h-6 w-6 p-0" disabled={disabled} onClick={() => bump(-step)}>
@@ -142,11 +187,7 @@ export function ParamNumber({
       </button>
       <input
         className="input h-6 w-[72px] text-end num"
-        disabled={disabled}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        onBlur={commit}
-        onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+        {...field}
       />
       <button className="btn h-6 w-6 p-0" disabled={disabled} onClick={() => bump(step)}>
         +

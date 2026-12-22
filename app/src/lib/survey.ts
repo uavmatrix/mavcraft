@@ -259,6 +259,16 @@ export function spacing(s: SurveySettings, dist = s.alt, facade = false): { lane
   return { lane, trigger, geo };
 }
 
+/** Longer in the air than this (s) is a slip of the mouse, not a survey: dozens of batteries. */
+export const TOO_LONG_S = 12 * 3600;
+
+/** About how long an area or a corridor takes (s), quick enough to ask while it is being drawn. */
+export function roughTime(kind: "grid" | "corridor", pts: LatLon[], s: SurveySettings): number {
+  const { lane } = spacing(s);
+  const length = kind === "grid" ? polygonArea(pts) / lane : lineLength(pts) * Math.max(1, Math.ceil(s.width / lane));
+  return length / Math.max(0.1, s.speed);
+}
+
 // ------------------------------------------------------------------ local frame
 
 const R = 6371000;

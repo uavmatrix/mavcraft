@@ -18,7 +18,10 @@ import { startSigning } from "./lib/signing";
 import { startHighLatency } from "./lib/highLatency";
 import { startStreamRates } from "./lib/streamRates";
 import { live, useApp } from "./lib/store";
+import { startKnownDrones } from "./lib/knownDrones";
+import { startStartScreen, useStartShown } from "./lib/startScreen";
 import { FlyView } from "./views/FlyView";
+import { StartView } from "./views/StartView";
 import { ParamsView } from "./views/ParamsView";
 import { PlanView } from "./views/PlanView";
 import { SetupView } from "./views/SetupView";
@@ -38,6 +41,7 @@ import { startWarnRules } from "./lib/warnRulesBridge";
 import { startLogbook } from "./lib/logbook";
 import { startBatteryLog } from "./lib/battery";
 import { startMissionResume } from "./lib/missionResumeBridge";
+import { startVehicleMission } from "./lib/vehicleMission";
 import { startVideoFollow } from "./lib/videoFollow";
 import { BetaNotice } from "./components/BetaNotice";
 import { ShareVideoKeeper } from "./components/ShareVideoKeeper";
@@ -99,7 +103,11 @@ export function App() {
   useEffect(() => startLogbook(), []);
   // The battery logbook notes every smart pack seen and counts its flights.
   useEffect(() => startBatteryLog(() => (live.t?.sysid ? { sysid: live.t.sysid, armed: live.t.armed } : null), () => !!useLogs.getState().replay), []);
+  // The Start screen shows the drones connected before.
+  useEffect(() => startKnownDrones(), []);
+  useEffect(() => startStartScreen(), []);
   useEffect(() => startMissionResume(), []);
+  useEffect(() => startVehicleMission(), []);
   // The video under the HUD follows the active vehicle to its camera.
   useEffect(() => startVideoFollow(), []);
   // Logs and missions opened from Explorer/Finder ("Open with MavCraft").
@@ -107,11 +115,12 @@ export function App() {
     if (inTauri) void startOpenedFiles();
   }, []);
 
-  // The Plan view portals its mission dock here, in front of the right tab rail.
+  // The Plan view portals its mission dock here, in front of the drawers.
   const [root, setRoot] = useState<HTMLDivElement | null>(null);
   // Full-page views have no right tab rail: the status bar at the bottom opens the flight
   // drawers there, so --rail-w is 0 for everything inside (drawer, toasts, replay bar).
-  const fullPage = isFullPage(view);
+  const start = useStartShown() && !replaced;
+  const fullPage = isFullPage(view) || start;
 
   return (
     <AppRoot.Provider value={root}>
@@ -119,8 +128,8 @@ export function App() {
         <Rail />
         <TopBar />
         {/* isolate: keeps Leaflet's high z-indexes (400-1000) from covering the drawers.
-            Full pages run to the window's edge and stop above the status bar. Fly and Plan
-            keep their floating cards clear of the rail and let only their maps run under it. */}
+            Full pages run to the window's edge and stop above the status bar. Fly keeps
+            its floating cards clear of the rail and lets only its map run under it. */}
         <main
           className={`absolute start-[52px] top-[38px] isolate ${fullPage ? "end-0" : "end-(--rail-w)"}`}
           style={{ bottom: `calc(${replaying ? REPLAY_BAR_H : 0}px + var(--status-h))` }}
@@ -130,7 +139,7 @@ export function App() {
             <ReplacedView key={`${replaced.view}/${replaced.m.id}`} rep={replaced} />
           ) : (
             <>
-              {view === "fly" && <FlyView />}
+              {view === "fly" && (start ? <StartView /> : <FlyView />)}
               {view === "plan" && <PlanView />}
               {view === "setup" && <SetupView />}
               {view === "params" && <ParamsView />}
@@ -140,7 +149,7 @@ export function App() {
           {view === "plugins" && <PluginsView />}
         </main>
         {/* Off Fly (or Fly shown by a plugin), a share or a live stream keeps its video running off screen. */}
-        {(view !== "fly" || replaced) && <ShareVideoKeeper />}
+        {(view !== "fly" || replaced || start) && <ShareVideoKeeper />}
         <ReplayBar />
         {/* App drawers open from the left navigation, flight drawers from the right rail. */}
         <Drawer side="left" />

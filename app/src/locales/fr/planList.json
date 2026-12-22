@@ -1,0 +1,55 @@
+{
+  "table": "Tableau",
+  "tableHint": "Chaque valeur de chaque point de cheminement",
+  "untitled": "Nouveau plan",
+  "libraryHint": "Ouvrir ou enregistrer des plans dans la bibliothèque",
+  "tools": {
+    "waypoint": "Point de cheminement",
+    "waypointHint": "Cliquez sur la carte pour ajouter des points de cheminement",
+    "survey": "Levé",
+    "corridor": "Couloir",
+    "structure": "Structure",
+    "landing": "Atterrissage",
+    "fence": "Géoclôture",
+    "rally": "Point de ralliement"
+  },
+  "stat": {
+    "route": "trajet",
+    "time": "durée de vol",
+    "left": "restant à l’atterrissage",
+    "leftHint": "Batterie restante à la fin, d’après la capacité et le courant que consomme le véhicule en vol",
+    "clearance": "dégagement minimal",
+    "clearanceHint": "La hauteur minimale au-dessus du sol sur le trajet, sans la montée ni l’atterrissage",
+    "highest": "point le plus haut"
+  },
+  "height": {
+    "title": "Hauteur le long du trajet",
+    "minimum": "au moins au-dessus du sol",
+    "low": "Seulement {{h}} au-dessus du sol ici",
+    "hit": "{{h}} dans le sol ici",
+    "lowBuilding": "Seulement {{h}} au-dessus des bâtiments ici",
+    "hitBuilding": "{{h}} dans un bâtiment ici",
+    "raise": "Monter le point de cheminement {{n}} de {{by}}",
+    "more_one": "et {{count}} autre endroit",
+    "more_many": "et {{count}} autres endroits",
+    "more_other": "et {{count}} autres endroits",
+    "point": "Hauteur du point de cheminement {{n}}",
+    "resize": "Faites glisser pour agrandir ou réduire le profil de hauteur",
+    "empty": "La hauteur du trajet au-dessus du sol s’affiche ici dès qu’il y a deux points."
+  },
+  "row": {
+    "aboveHome": "Au-dessus de l’origine",
+    "aboveGround": "Au-dessus du sol",
+    "aboveSea": "Au-dessus du niveau de la mer",
+    "speed": "Vitesse à partir d’ici",
+    "speedHint": "Règle la vitesse sur le trajet vers ce point de cheminement et après",
+    "wait": "Attente",
+    "more": "Tous les réglages",
+    "less": "Moins de réglages"
+  },
+  "emptyTitle": "Commencez votre plan",
+  "emptyText": "Cliquez sur la carte pour placer des points de cheminement, ou choisissez Levé, Couloir ou Structure et dessinez-le sur la carte. La hauteur au-dessus du sol s’affiche ici.",
+  "open": "Ouvrir un plan",
+  "legDot": "Faites glisser pour ajouter un point de cheminement ici",
+  "heightTab": "Hauteur"
+}
