@@ -20,7 +20,7 @@ import { isUavlink } from "./uavlink";
 export interface KnownDrone {
   link: string;
   sysid: number;
-  /** The name the user gave it, or "". */
+  /** Its own name, or "" when it goes by its link's name (read when shown: the user can change it) or has none. */
   name: string;
   /** Its map icon ("quad", "vtol"…), for the kind in words. */
   icon: string;
@@ -124,6 +124,13 @@ export function fleetDrones(links: string[], known: KnownDrone[]): StartEntry[] 
   });
 }
 
+/**
+ * The name to keep for a drone shown as `shown`: "" when that is only its
+ * link's name, or its type and number on a link without one. Several drones on
+ * a named link are told apart by type and number.
+ */
+export const ownName = (shown: string, given: boolean, link: string) => (given || (link && shown !== link) ? shown : "");
+
 /** The real drones heard now. The one in use has its parameters here; the others are known by their type. */
 function heardNow(): Parameters<typeof noteDrones>[1] {
   const s = useApp.getState();
@@ -140,7 +147,7 @@ function heardNow(): Parameters<typeof noteDrones>[1] {
       return {
         link: v.link,
         sysid: v.sysid,
-        name: hasVehicleName(v.sysid) || linkName(v.link) ? vehicleName(v.sysid) : "",
+        name: ownName(vehicleName(v.sysid), hasVehicleName(v.sysid), linkName(v.link)),
         icon: frameIcon(v.class, v.mav_type, v.vtol) ?? "",
         class: v.class,
         color: activeVehicleColor(v.sysid),

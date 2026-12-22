@@ -89,7 +89,9 @@ export function StartView() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [known, hidden, first, lastOpen, recent, uavcast, names],
   );
-  const [order] = useState(() => all.map((e) => e.link));
+  const [order, setOrder] = useState(() => [...new Set(all.map((e) => e.link))]);
+  const added = [...new Set(all.map((e) => e.link))].filter((u) => !order.includes(u));
+  if (added.length) setOrder([...order, ...added]);
   const entries = useMemo(() => inOrder(all, order), [all, order]);
   const hero = entries[0] ?? null;
   const rest = entries.slice(1);
@@ -185,7 +187,7 @@ export function StartView() {
                 <FleetCard
                   key={f.id}
                   name={f.name}
-                  drones={fleetDrones(f.links, known).map((e) => (e.drone ? nameOf(e) : fleetLinkName(f, e.link) || linkText(e.link)))}
+                  drones={fleetDrones(f.links, known).map((e) => e.drone?.name || fleetLinkName(f, e.link) || nameOf(e))}
                   open={connected && loadedId === f.id}
                   disabled={working}
                   onConnect={() => void open(() => openFleet(f))}
@@ -296,8 +298,8 @@ function PickUp({ entries, nameOf, last }: { entries: StartEntry[]; nameOf: (e: 
   const flownBy = (key: string) => {
     const a = aircraft?.[key];
     if (a?.name.trim()) return a.name.trim();
-    const named = entries.find((e) => e.drone?.aircraft === key && e.drone.name);
-    return named?.drone?.name || (a ? aircraftName(a, (cls) => t(`vehicleClass.${cls}`, { defaultValue: t("vehicleClass.other") })) : t("vehicleClass.other"));
+    const flown = entries.find((e) => e.drone?.aircraft === key);
+    return (flown && (flown.drone!.name || linkName(flown.link))) || (a ? aircraftName(a, (cls) => t(`vehicleClass.${cls}`, { defaultValue: t("vehicleClass.other") })) : t("vehicleClass.other"));
   };
   const plan = lib?.missions.filter((m) => !m.error).reduce<(typeof lib.missions)[number] | undefined>((a, b) => (!a || b.modifiedMs > a.modifiedMs ? b : a), undefined);
   const todo = entries.find((e) => e.drone?.setup.length);

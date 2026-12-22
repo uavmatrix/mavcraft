@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fleetDrones, inOrder, noteDrones, startEntries, type KnownDrone } from "./knownDrones";
+import { fleetDrones, inOrder, noteDrones, ownName, startEntries, type KnownDrone } from "./knownDrones";
 
 const d = (o: Partial<KnownDrone> = {}): KnownDrone => ({ link: "serial:COM5:115200", sysid: 1, name: "", icon: "quad", class: "copter", model: null, color: "#f97316", seen: 100, battery: 80, aircraft: "", setup: [], ...o });
 
@@ -16,6 +16,20 @@ describe("noteDrones", () => {
   it("keeps two drones on one link apart, last heard first", () => {
     const got = noteDrones([d()], [d({ sysid: 2, seen: 300 })]);
     expect(got.map((x) => x.sysid)).toEqual([2, 1]);
+  });
+});
+
+describe("ownName", () => {
+  it("keeps a name given to the drone, also when its link has the same one", () => {
+    expect(ownName("DF1", true, "")).toBe("DF1");
+    expect(ownName("DF1", true, "DF1")).toBe("DF1");
+  });
+  it("leaves out its link's name, which can change while it is away", () => {
+    expect(ownName("Boat", false, "Boat")).toBe("");
+    expect(ownName("Copter 3", false, "")).toBe("");
+  });
+  it("tells drones that share a named link apart", () => {
+    expect(ownName("Copter 3", false, "Boat")).toBe("Copter 3");
   });
 });
 
