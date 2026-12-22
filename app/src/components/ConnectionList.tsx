@@ -12,9 +12,9 @@ import { run } from "../lib/actions";
 import { guard, guarded } from "../lib/safety";
 import { useApp } from "../lib/store";
 import { setVehicleMeta, useFleet, vehicleColor, vehicleMetaOf, vehicleName } from "../lib/fleet";
-import { makeMain } from "../lib/video";
 import { UAVLINK_PREFIX, droneBrand, droneName, useUavlink, isUavlink, linkSummary, noTelemetry, useUavLinkFor, type UavLink } from "../lib/uavlink";
 import { PathWord, UavlinkDetails } from "./UavcastLink";
+import { VideoPlaceItems } from "./VideoSourceActions";
 import { forgetOpenLinks } from "../lib/savedFleets";
 import { userDisconnected } from "../lib/demo";
 import { closeReplay, useLogs } from "../lib/logs";
@@ -325,7 +325,7 @@ export function ConnectionRow({ url, removable }: { url: string; removable: bool
   );
 }
 
-/** A camera on the HUD in one click; with several, a short list to pick from. */
+/** Where to show the vehicle's camera: in the HUD panel, as a card or in its own window. With several, a group for each. */
 function CameraButton({ cams, all }: { cams: string[]; all: string[] }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -338,27 +338,27 @@ function CameraButton({ cams, all }: { cams: string[]; all: string[] }) {
         ref={btnRef}
         className="btn btn-ghost h-6 w-8 px-0 gap-0.5 text-muted"
         title={cams.length === 1 ? label(cams[0]) : t("connections.cameras")}
-        onClick={() => (cams.length === 1 ? makeMain(cams[0]) : setOpen((o) => !o))}
+        data-testid="conn-camera"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
       >
         <Video size={13} />
         {cams.length > 1 && <span className="text-[9px] font-semibold">{cams.length}</span>}
       </button>
       {open &&
         createPortal(
-          <div ref={menuRef} role="menu" style={style} onPointerDown={(e) => e.stopPropagation()} className="fixed z-[3000] min-w-32 rounded-md border border-line bg-panel shadow-lg py-1">
-            {cams.map((u) => (
-              <button
-                key={u}
-                role="menuitem"
-                className="w-full flex items-center gap-2 px-2.5 h-7 text-xs text-start hover:bg-raised"
-                onClick={() => {
-                  makeMain(u);
-                  setOpen(false);
-                }}
-              >
-                <Video size={12} className="text-dim" />
-                {label(u)}
-              </button>
+          <div ref={menuRef} role="menu" style={style} onPointerDown={(e) => e.stopPropagation()} className="fixed z-[3000] min-w-52 rounded-md border border-line bg-panel shadow-lg py-1">
+            {cams.map((u, i) => (
+              <div key={u} role="group" aria-label={label(u)} className={i ? "mt-1 pt-1 border-t border-line" : ""}>
+                {cams.length > 1 && (
+                  <div className="flex items-center gap-2 px-2.5 h-6 text-[10.5px] font-semibold text-muted">
+                    <Video size={12} />
+                    {label(u)}
+                  </div>
+                )}
+                <VideoPlaceItems url={u} onPick={() => setOpen(false)} />
+              </div>
             ))}
           </div>,
           document.body,
