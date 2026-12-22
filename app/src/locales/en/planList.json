@@ -56,5 +56,6 @@
   "new": "New waypoints",
   "emptyTitle": "Click the map to start",
   "emptyText": "Each click adds a waypoint. Drag the white dots between them to bend the route, or open a plan you saved.",
-  "open": "Open a plan"
+  "open": "Open a plan",
+  "legDot": "Drag to add a waypoint here"
 }

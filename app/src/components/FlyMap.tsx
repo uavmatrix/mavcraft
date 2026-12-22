@@ -912,7 +912,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     for (let k = 1; k < corners.length; k++) {
       const [a, b] = [corners[k - 1], corners[k]];
       if (b.d - a.d < 1 || blockAt(blocks, b.seq)) continue;
-      const dot = L.marker([(a.lat + b.lat) / 2, (a.lon + b.lon) / 2], { icon: legDot, draggable: true, zIndexOffset: 300, keyboard: false, title: i18n.t("plan.legDot") });
+      const dot = L.marker([(a.lat + b.lat) / 2, (a.lon + b.lon) / 2], { icon: legDot, draggable: true, zIndexOffset: 300, keyboard: false, title: i18n.t("planList.legDot") });
       const line = L.polyline([], { color: ROUTE_COLOR, weight: 2.5, dashArray: "5 5", interactive: false });
       dot.on("click", (e) => L.DomEvent.stopPropagation(e));
       dot.on("drag", () => line.addTo(layer).setLatLngs([[a.lat, a.lon], dot.getLatLng(), [b.lat, b.lon]]));

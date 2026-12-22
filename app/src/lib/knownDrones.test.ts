@@ -1,0 +1,36 @@
+import { describe, expect, it } from "vitest";
+import { noteDrones, startEntries, type KnownDrone } from "./knownDrones";
+
+const d = (o: Partial<KnownDrone> = {}): KnownDrone => ({ link: "serial:COM5:115200", sysid: 1, name: "", icon: "quad", class: "copter", model: null, color: "#f97316", seen: 100, battery: 80, aircraft: "", setup: [], ...o });
+
+describe("noteDrones", () => {
+  it("keeps what a new look doesn't know yet", () => {
+    const { model: _m, setup: _s, ...fresh } = d({ seen: 200, battery: -1 });
+    const [got] = noteDrones([d({ setup: ["compass"], aircraft: "a1" })], [fresh]);
+    expect(got).toMatchObject({ seen: 200, battery: 80, setup: ["compass"], aircraft: "a1" });
+  });
+  it("starts afresh when another kind of drone uses the same link and id", () => {
+    const { setup: _s, ...fresh } = d({ icon: "plane", battery: -1 });
+    expect(noteDrones([d({ setup: ["compass"] })], [fresh])[0]).toMatchObject({ icon: "plane", setup: [], battery: -1 });
+  });
+  it("keeps two drones on one link apart, last heard first", () => {
+    const got = noteDrones([d()], [d({ sysid: 2, seen: 300 })]);
+    expect(got.map((x) => x.sysid)).toEqual([2, 1]);
+  });
+});
+
+describe("startEntries", () => {
+  const o = { known: [] as KnownDrone[], lastOpen: [] as string[], recent: [] as string[], uavcast: [] as string[], named: () => false };
+  it("puts last time's drones first, then the last heard", () => {
+    const got = startEntries({ ...o, known: [d(), d({ link: "tcpout:10.0.0.2:5760", seen: 500 })], lastOpen: ["serial:COM5:115200"] });
+    expect(got.map((e) => e.link)).toEqual(["serial:COM5:115200", "tcpout:10.0.0.2:5760"]);
+  });
+  it("leaves out a listening port no drone was heard on", () => {
+    expect(startEntries({ ...o, lastOpen: ["udpin:0.0.0.0:14550"] })).toEqual([]);
+    expect(startEntries({ ...o, lastOpen: ["udpin:0.0.0.0:14550"], named: () => true })).toHaveLength(1);
+    expect(startEntries({ ...o, known: [d({ link: "udpin:0.0.0.0:14550" })], lastOpen: ["udpin:0.0.0.0:14550"] })).toHaveLength(1);
+  });
+  it("never offers a replayed log", () => {
+    expect(startEntries({ ...o, recent: ["replay:/tmp/a.tlog"] })).toEqual([]);
+  });
+});

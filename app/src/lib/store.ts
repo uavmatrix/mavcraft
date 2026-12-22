@@ -215,6 +215,8 @@ export interface Settings {
   /** Telemetry card on the Fly map: position (null = default) and minimized. */
   teleCard: { x: number; y: number } | null;
   /** Show the telemetry strip (Alt, GS, VS…) on the Fly view. On by default; hide it in the Map drawer. */
+  /** Fly opens on the Start screen while no drone is connected. */
+  startScreen: boolean;
   teleStrip: boolean;
   /** Which values the strip shows, in order (see lib/teleStrip.ts). */
   teleFields: string[];
@@ -426,6 +428,7 @@ export const DEFAULT_SETTINGS: Settings = {
   recordAutoDelete: false,
   recordMaxGB: 20,
   teleCard: null,
+  startScreen: true,
   teleStrip: true,
   teleFields: DEFAULT_TELE_FIELDS,
   teleSize: "normal",

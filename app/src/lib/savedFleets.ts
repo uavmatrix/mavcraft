@@ -391,6 +391,30 @@ async function openAll(fleet: SavedFleet) {
   else st.toast("ok", i18n.t("fleets.opened", { name: fleet.name, count: fleet.links.length }));
 }
 
+/** Open these links together, as last time: the first as the main link. Asks first while any vehicle is armed. */
+export async function openTogether(links: string[]) {
+  if (opening) return;
+  opening = true;
+  try {
+    await guardLinkChange(async () => {
+      forgetOpenLinks();
+      const mine = session;
+      if (useApp.getState().connected) await core.disconnect().catch(() => {});
+      useApp.getState().set({ connected: false });
+      const failed = await openLinks(cleanLinks(links), mine);
+      if (mine !== session) return;
+      const info = await core.linkInfo().catch(() => null);
+      if (mine !== session) return;
+      // The ones that didn't open stay on the list for next start: the drone may just be off.
+      pending = failed;
+      if (info) noteOpenLinks(info.links ?? [], info.connected, info.demo, info.simLinks);
+      if (failed.length) useApp.getState().toast("warn", i18n.t("fleets.restoreFailed", { count: failed.length }));
+    });
+  } finally {
+    opening = false;
+  }
+}
+
 /** Give links the names a fleet kept for them, without clearing names it doesn't know. */
 function applyLinkNames(names: SavedFleet["names"]) {
   for (const [u, n] of Object.entries(names ?? {})) if (n && linkName(u) !== n) setLinkName(u, n);

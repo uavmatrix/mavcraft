@@ -1529,6 +1529,19 @@ function AppDrawer() {
       <Row label={t("app.language")}>
         <LanguagePicker />
       </Row>
+      <Row label={t("start.title")} help={t("start.help")}>
+        <div className="seg">
+          {[true, false].map((on) => (
+            <button
+              key={String(on)}
+              data-on={s.settings.startScreen === on}
+              onClick={() => s.setSettings({ startScreen: on })}
+            >
+              {t(on ? "common.on" : "common.off")}
+            </button>
+          ))}
+        </div>
+      </Row>
       <UnitsSection />
       <AiLink />
       <PluginsSection />

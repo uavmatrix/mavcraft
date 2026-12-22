@@ -1,0 +1,141 @@
+// The drones this computer has been connected to, so the Start screen can show
+// them before anything is connected: name, kind, how it looks, when it was last
+// heard and what its setup still misses. Kept on this computer only.
+import { droneModel, type DroneModel } from "./droneModel";
+import type { FleetVehicle } from "./core";
+import { frameIcon } from "../components/vehicleIcon";
+import { activeVehicleColor, hasVehicleName, useFleet, vehicleName } from "./fleet";
+import { linkName } from "./linkNames";
+import { useLogbook } from "./logbook";
+import { useLogs } from "./logs";
+import { definePrefs } from "./prefs";
+import { isReplayLink } from "./savedFleets";
+import type { SetupPage } from "./setupPages";
+import { stepsLeft } from "./setupParts";
+import { wizardSteps } from "./setupWizard";
+import { isSimLink } from "./simLinks";
+import { useApp } from "./store";
+import { isUavlink } from "./uavlink";
+
+export interface KnownDrone {
+  link: string;
+  sysid: number;
+  /** The name the user gave it, or "". */
+  name: string;
+  /** Its map icon ("quad", "vtol"…), for the kind in words. */
+  icon: string;
+  class: string;
+  model: DroneModel | null;
+  color: string;
+  /** Last heard, ms since epoch. */
+  seen: number;
+  /** Battery then, percent; -1 when it wasn't known. */
+  battery: number;
+  /** Its key in the logbook, or "". */
+  aircraft: string;
+  /** Setup its parameters showed was missing. */
+  setup: SetupPage[];
+}
+
+const MAX = 24;
+
+export const useKnownDrones = definePrefs("knownDrones", { list: [] as KnownDrone[] });
+
+const same = (a: Pick<KnownDrone, "link" | "sysid">, b: Pick<KnownDrone, "link" | "sysid">) => a.link === b.link && a.sysid === b.sysid;
+
+/**
+ * `list` with what was just seen of these drones, last heard first. What a new
+ * look doesn't know (its parameters aren't read yet) stays as it was.
+ */
+export function noteDrones(list: KnownDrone[], now: (Omit<KnownDrone, "model" | "setup"> & Partial<Pick<KnownDrone, "model" | "setup">>)[]): KnownDrone[] {
+  const out = [...list];
+  for (const d of now) {
+    const i = out.findIndex((x) => same(x, d));
+    const old = i >= 0 ? out[i] : undefined;
+    // Another kind of drone behind the same id and link: nothing of the old one holds.
+    const kept = old && old.icon === d.icon ? old : undefined;
+    const next: KnownDrone = {
+      ...d,
+      battery: d.battery >= 0 ? d.battery : (kept?.battery ?? -1),
+      aircraft: d.aircraft || (kept?.aircraft ?? ""),
+      model: d.model ?? kept?.model ?? null,
+      setup: d.setup ?? kept?.setup ?? [],
+    };
+    if (i >= 0) out[i] = next;
+    else out.push(next);
+  }
+  return out.sort((a, b) => b.seen - a.seen).slice(0, MAX);
+}
+
+export function forgetKnownDrone(d: Pick<KnownDrone, "link" | "sysid">) {
+  useKnownDrones.getState().set({ list: useKnownDrones.getState().list.filter((x) => !same(x, d)) });
+}
+
+export interface StartEntry {
+  link: string;
+  drone: KnownDrone | null;
+}
+
+/**
+ * What the Start screen offers, the drones connected last time first. A UDP
+ * port that only listens says nothing about a drone, so it is left out until
+ * one was heard there or the user named it.
+ */
+export function startEntries(o: { known: KnownDrone[]; lastOpen: string[]; recent: string[]; uavcast: string[]; named: (link: string) => boolean }): StartEntry[] {
+  const known = [...o.known].sort((a, b) => b.seen - a.seen);
+  const links = [...new Set([...o.lastOpen, ...known.map((d) => d.link), ...o.recent, ...o.uavcast])].filter((u) => !isReplayLink(u));
+  return links.flatMap((link): StartEntry[] => {
+    const on = known.filter((d) => d.link === link);
+    if (on.length) return on.map((drone) => ({ link, drone }));
+    return isUavlink(link) || o.named(link) || !/^udp(in)?:/.test(link) ? [{ link, drone: null }] : [];
+  });
+}
+
+/** The real drones heard now. The one in use has its parameters here; the others are known by their type. */
+function heardNow(): Parameters<typeof noteDrones>[1] {
+  const s = useApp.getState();
+  if (!s.connected || s.demo || useLogs.getState().replay) return [];
+  const book = useLogbook.getState().view;
+  const real = (v: FleetVehicle) => v.link && !v.sim && !v.on_sim_link && !isSimLink(v.link) && !isReplayLink(v.link) && v.health === "ok";
+  return useFleet
+    .getState()
+    .vehicles.filter(real)
+    .map((v) => {
+      // Its own parameters, all of them: a half read list would call finished setup unfinished.
+      const params = s.paramsOf === v.sysid && !s.paramProgress && Object.keys(s.params).length ? s.params : null;
+      const kind = { firmware: v.firmware, class: v.class, mav_type: v.mav_type, vtol: v.vtol };
+      return {
+        link: v.link,
+        sysid: v.sysid,
+        name: hasVehicleName(v.sysid) || linkName(v.link) ? vehicleName(v.sysid) : "",
+        icon: frameIcon(v.class, v.mav_type, v.vtol) ?? "",
+        class: v.class,
+        color: activeVehicleColor(v.sysid),
+        seen: Date.now(),
+        battery: v.battery_remaining,
+        aircraft: book?.fleet[v.sysid] ?? "",
+        ...(params
+          ? { model: droneModel(kind, params), setup: stepsLeft(wizardSteps({ firmware: v.firmware, class: v.class, vtol: v.vtol, sysid: v.sysid }, params), v.firmware, params) as SetupPage[] }
+          : {}),
+        // Without parameters: its type, unless a better look was kept.
+        ...(params || useKnownDrones.getState().list.some((d) => d.link === v.link && d.sysid === v.sysid && d.model) ? {} : { model: droneModel(kind) }),
+      };
+    });
+}
+
+/** Keep the list up to date while drones are connected. Main window only. */
+export function startKnownDrones() {
+  const note = () => {
+    const now = heardNow();
+    if (now.length) useKnownDrones.getState().set({ list: noteDrones(useKnownDrones.getState().list, now) });
+  };
+  const id = setInterval(note, 10_000);
+  // Seen for less than that: when its parameters are in, too.
+  const off = useApp.subscribe((s, p) => {
+    if (p.paramProgress && !s.paramProgress) setTimeout(note, 500);
+  });
+  return () => {
+    clearInterval(id);
+    off();
+  };
+}

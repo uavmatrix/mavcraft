@@ -5,7 +5,7 @@ import { changeMode } from "../lib/armFirst";
 import { batteryLevel, useAlerts } from "../lib/alerts";
 import { useTranslation } from "react-i18next";
 import { isPhone as phone } from "../lib/platform";
-import { ChevronDown, Command, Eye, FlaskConical, Play, Plug, Square, Unplug } from "lucide-react";
+import { ChevronDown, Command, Eye, FlaskConical, House, Play, Plug, Square, Unplug } from "lucide-react";
 import { startSimBridge, stopSim, useSim } from "../lib/sitl";
 import { run } from "../lib/actions";
 import { useApp } from "../lib/store";
@@ -37,6 +37,8 @@ import type { FlightPhase } from "../lib/core";
 import { nextSqueeze, SQUEEZE_MAX } from "../lib/topBarSqueeze";
 import { modeLabelOf } from "../lib/modeLabel";
 import { linkName } from "../lib/linkNames";
+import { startPossible, useStart, useStartShown } from "../lib/startScreen";
+import { useLogs } from "../lib/logs";
 import { arrow, isolate } from "../lib/bidi";
 
 function Chip({
@@ -86,6 +88,7 @@ export function TopBar() {
   const { t } = useTranslation();
   const s = useApp();
   useIdentifyVehicle();
+  const start = useStartShown();
   const tel = s.t;
   const fixNames = t("gps.fix", { returnObjects: true }) as string[];
   const vehicle = s.connected && s.vehicleSeen && tel;
@@ -183,6 +186,7 @@ export function TopBar() {
       ) : (
         <span className="text-muted text-sm">{s.searching ? t("link.searching") : s.connected ? t("top.waitingVehicle") : t("top.notConnected")}</span>
       )}
+      {!phone && <StartButton />}
       {s.settings.viewOnly && (
         <span className="shrink-0 inline-flex items-center gap-1 rounded-[5px] border border-warn/60 bg-warn/15 px-2 py-0.5 text-[11px] font-semibold text-warn" title={t("viewOnly.badgeHelp")} data-view-only-badge>
           <Eye size={12} />
@@ -192,7 +196,7 @@ export function TopBar() {
       <span className="flex-1" />
       {/* The Fly or Plan map's 2D/3D chip, glued into the bar. Phones show the 2D map only. While the
           Fly map is in its own window, that window has the chip: here it would steer a map not shown. */}
-      {!phone && ((s.view === "fly" && !s.mapDetached) || s.view === "plan") && <View3DBar key={s.view} editable={s.view === "plan"} />}
+      {!phone && !start && ((s.view === "fly" && !s.mapDetached) || s.view === "plan") && <View3DBar key={s.view} editable={s.view === "plan"} />}
       {/* A phone keeps only what flying needs; the rest is in the drawers. */}
       {!phone && (
         <span className="contents" data-squeeze="2">
@@ -257,6 +261,20 @@ export function TopBar() {
         </span>
       </button>
     </header>
+  );
+}
+
+/** The Start screen was left for the Fly view, and still no drone: the way back. */
+function StartButton() {
+  const { t } = useTranslation();
+  const left = useStart((s) => s.left);
+  const replaying = useLogs((s) => !!s.replay);
+  const show = useApp((s) => startPossible(s, replaying));
+  if (!left || !show) return null;
+  return (
+    <button className="btn btn-ghost shrink-0 h-[24px] px-2 gap-1.5 text-xs text-muted" title={t("start.open")} onClick={() => useStart.setState({ left: false })} data-testid="start-back">
+      <House size={13} /> {t("start.title")}
+    </button>
   );
 }
 

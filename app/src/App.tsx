@@ -18,7 +18,10 @@ import { startSigning } from "./lib/signing";
 import { startHighLatency } from "./lib/highLatency";
 import { startStreamRates } from "./lib/streamRates";
 import { live, useApp } from "./lib/store";
+import { startKnownDrones } from "./lib/knownDrones";
+import { startStartScreen, useStartShown } from "./lib/startScreen";
 import { FlyView } from "./views/FlyView";
+import { StartView } from "./views/StartView";
 import { ParamsView } from "./views/ParamsView";
 import { PlanView } from "./views/PlanView";
 import { SetupView } from "./views/SetupView";
@@ -100,6 +103,9 @@ export function App() {
   useEffect(() => startLogbook(), []);
   // The battery logbook notes every smart pack seen and counts its flights.
   useEffect(() => startBatteryLog(() => (live.t?.sysid ? { sysid: live.t.sysid, armed: live.t.armed } : null), () => !!useLogs.getState().replay), []);
+  // The Start screen shows the drones connected before.
+  useEffect(() => startKnownDrones(), []);
+  useEffect(() => startStartScreen(), []);
   useEffect(() => startMissionResume(), []);
   useEffect(() => startVehicleMission(), []);
   // The video under the HUD follows the active vehicle to its camera.
@@ -113,7 +119,8 @@ export function App() {
   const [root, setRoot] = useState<HTMLDivElement | null>(null);
   // Full-page views have no right tab rail: the status bar at the bottom opens the flight
   // drawers there, so --rail-w is 0 for everything inside (drawer, toasts, replay bar).
-  const fullPage = isFullPage(view);
+  const start = useStartShown() && !replaced;
+  const fullPage = isFullPage(view) || start;
 
   return (
     <AppRoot.Provider value={root}>
@@ -132,7 +139,7 @@ export function App() {
             <ReplacedView key={`${replaced.view}/${replaced.m.id}`} rep={replaced} />
           ) : (
             <>
-              {view === "fly" && <FlyView />}
+              {view === "fly" && (start ? <StartView /> : <FlyView />)}
               {view === "plan" && <PlanView />}
               {view === "setup" && <SetupView />}
               {view === "params" && <ParamsView />}
@@ -142,7 +149,7 @@ export function App() {
           {view === "plugins" && <PluginsView />}
         </main>
         {/* Off Fly (or Fly shown by a plugin), a share or a live stream keeps its video running off screen. */}
-        {(view !== "fly" || replaced) && <ShareVideoKeeper />}
+        {(view !== "fly" || replaced || start) && <ShareVideoKeeper />}
         <ReplayBar />
         {/* App drawers open from the left navigation, flight drawers from the right rail. */}
         <Drawer side="left" />

@@ -902,3 +902,52 @@ html[data-mobile], html[data-mobile] body { overflow: hidden; position: fixed; i
 .setup-side input[type="checkbox"] {
   accent-color: var(--primary);
 }
+
+/* The Start screen: a big drone at the end side, ridges in the haze behind it. */
+.start-view .start-drone {
+  inset-block: 0;
+  inset-inline-end: calc(-1 * clamp(10px, 3vw, 60px));
+  width: 62%;
+}
+@media (max-width: 767px) {
+  .start-view .start-drone {
+    width: 100%;
+    opacity: 0.28;
+  }
+}
+.start-sky {
+  background: linear-gradient(180deg, color-mix(in srgb, #4d626e 30%, var(--bg)) 0%, color-mix(in srgb, #4d6672 62%, var(--bg)) 40%, var(--bg) 100%);
+  -webkit-mask-image: linear-gradient(180deg, #000 62%, transparent);
+  mask-image: linear-gradient(180deg, #000 62%, transparent);
+}
+.start-sky .ridge-a-0 {
+  stop-color: color-mix(in srgb, #3d5260 62%, var(--bg));
+}
+.start-sky .ridge-a-1 {
+  stop-color: color-mix(in srgb, #26393c 72%, var(--bg));
+}
+.start-sky .ridge-a-2 {
+  stop-color: color-mix(in srgb, #16231f 80%, var(--bg));
+}
+.start-sky .ridge-b {
+  stop-color: var(--bg);
+}
+/* The words stay readable whatever is behind them. */
+.start-sky::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to right, color-mix(in oklch, var(--bg) 72%, transparent), transparent 55%);
+}
+[dir="rtl"] .start-sky::after {
+  background: linear-gradient(to left, color-mix(in oklch, var(--bg) 72%, transparent), transparent 55%);
+}
+/* Fades out under the words beside it. */
+.start-view .start-pic {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 38%);
+  mask-image: linear-gradient(to right, transparent, #000 38%);
+}
+[dir="rtl"] .start-view .start-pic {
+  -webkit-mask-image: linear-gradient(to left, transparent, #000 38%);
+  mask-image: linear-gradient(to left, transparent, #000 38%);
+}

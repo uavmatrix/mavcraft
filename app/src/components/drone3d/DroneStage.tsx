@@ -32,6 +32,8 @@ export interface DroneStageProps {
   live?: (stage: Stage, tel: Telemetry | null) => void;
   /** Turns slowly by itself. */
   idle?: boolean;
+  /** In the air: no floor, no shadow under it. */
+  floating?: boolean;
   zoom?: number;
   onFail?: () => void;
   className?: string;
@@ -55,7 +57,7 @@ const MOTOR_VIEW = { az: 12, el: 56, zoom: 1 };
 const [LW_MAX, LW_MIN] = [168, 124];
 const LH = 50;
 
-export default function DroneStage({ model, accent, hidden = false, labels = [], active = null, onPick, motors = null, live, idle = false, zoom = 1, onFail, className = "" }: DroneStageProps) {
+export default function DroneStage({ model, accent, hidden = false, labels = [], active = null, onPick, motors = null, live, idle = false, floating = false, zoom = 1, onFail, className = "" }: DroneStageProps) {
   const { t } = useTranslation();
   const theme = useApp((s) => s.settings.theme);
   const box = useRef<HTMLDivElement>(null);
@@ -129,6 +131,7 @@ export default function DroneStage({ model, accent, hidden = false, labels = [],
   const shape = useMemo(() => model, [key]);
   useEffect(() => stage.current?.setModel(shape, accent), [shape, accent]);
   useEffect(() => stage.current?.setTheme(theme === "light"), [theme]);
+  useEffect(() => stage.current?.setFloating(floating), [floating]);
 
   const half = Math.ceil(labels.length / 2);
   // Narrower labels rather than a second row.

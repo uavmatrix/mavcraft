@@ -90,6 +90,12 @@ export class Stage {
     this.dirty = true;
   }
 
+  private floating = false;
+  setFloating(on: boolean) {
+    this.floating = on;
+    this.dirty = true;
+  }
+
   setModel(m: DroneModel, accent: string) {
     if (this.built) {
       this.scene.remove(this.built.group);
@@ -206,7 +212,7 @@ export class Stage {
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
     // From below, the floor would hide the drone.
-    this.floor.visible = p.el > 2;
+    this.floor.visible = !this.floating && p.el > 2;
   }
 
   private readonly frame = (now: number) => {
@@ -260,6 +266,17 @@ export class Stage {
     this.r.render(this.scene, this.camera);
     this.onDraw();
   };
+
+  /** One still picture of a drone, as an image address. */
+  picture(m: DroneModel, accent: string, light: boolean, w: number, h: number): string {
+    this.setTheme(light);
+    this.setModel(m, accent);
+    this.resize(w, h, 4);
+    this.look({ ...HOME, zoom: 1.08 }, true);
+    this.aim(this.pose);
+    this.r.render(this.scene, this.camera);
+    return this.r.domElement.toDataURL("image/png");
+  }
 
   /** An arrow round each numbered motor, the way it turns. */
   private makeArcs() {
