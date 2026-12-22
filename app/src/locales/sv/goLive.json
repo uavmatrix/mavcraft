@@ -23,7 +23,13 @@
   "show": "Visa",
   "hide": "Dölj",
   "forget": "Glöm",
-  "silent": "Strömmen har ett tyst ljudspår. Ljud från dronen skickas inte.",
+  "sound": "Ljud",
+  "soundHelp": "Skickar ljudet från huvudvideon, även när dina högtalare är avstängda. När den är av hör tittarna ingenting. Bilden från en RTSP-kamera kan stanna en kort stund när ljudet startar.",
+  "soundState": {
+    "on": "ljud på",
+    "none": "inget ljud från kameran",
+    "unsupported": "kamerans ljud kan inte användas"
+  },
   "start": "Gå live",
   "stop": "Avsluta sändningen",
   "failed": "Livesändningen avbröts: {{error}}",

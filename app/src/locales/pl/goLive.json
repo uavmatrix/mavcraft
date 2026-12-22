@@ -23,7 +23,13 @@
   "show": "Pokaż",
   "hide": "Ukryj",
   "forget": "Zapomnij",
-  "silent": "Transmisja ma cichą ścieżkę dźwiękową. Dźwięk z drona nie jest wysyłany.",
+  "sound": "Dźwięk",
+  "soundHelp": "Wysyła dźwięk z głównego wideo, nawet gdy głośniki są wyłączone. Gdy przełącznik jest wyłączony, widzowie nie słyszą nic. Obraz z kamery RTSP może na chwilę zamrzeć, gdy zaczyna się dźwięk.",
+  "soundState": {
+    "on": "dźwięk włączony",
+    "none": "brak dźwięku z kamery",
+    "unsupported": "dźwięku z kamery nie można użyć"
+  },
   "start": "Transmituj na żywo",
   "stop": "Zatrzymaj transmisję",
   "failed": "Transmisja na żywo zatrzymana: {{error}}",

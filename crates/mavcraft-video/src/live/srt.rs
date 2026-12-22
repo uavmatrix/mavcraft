@@ -13,8 +13,9 @@ use aws_lc_rs::rand::{SecureRandom, SystemRandom};
 use tokio::net::UdpSocket;
 use tokio::sync::watch;
 
+use super::sound::{Interleave, Out};
 use super::tsmux::TsMux;
-use super::{resolve, stopped, Clock, Feed, LiveError, LiveOptions, Progress};
+use super::{resolve, stopped, Feed, LiveError, LiveOptions, Progress};
 
 /// Seven TS packets: what every SRT receiver of TS expects.
 const PAYLOAD: usize = 1316;
@@ -478,7 +479,7 @@ async fn send(l: &mut Link, feed: &Feed, p: &mut Progress) -> Result<(), LiveErr
     // and a receiver plays packets at the pace they come.
     feed.restart(false);
     let mut mux: Option<TsMux> = None;
-    let mut clock = Clock::new();
+    let mut order = Interleave::new();
     let mut queue: VecDeque<Vec<u8>> = VecDeque::new();
     let mut history = History::default();
     let mut again: VecDeque<u32> = VecDeque::new();
@@ -630,9 +631,16 @@ async fn send(l: &mut Link, feed: &Feed, p: &mut Progress) -> Result<(), LiveErr
                 }
             }
             i = feed.next() => {
-                let (dts, pts) = clock.item(&i);
+                let mut ts = Vec::new();
                 let m = mux.get_or_insert_with(|| TsMux::new(&i.track));
-                let ts = m.frame(&i.track, i.key, (dts, pts), &i.data);
+                for o in order.item(i) {
+                    match o {
+                        Out::Video { item: i, dts, pts } => {
+                            m.frame(&mut ts, &i.track, i.key, (dts, pts), &i.data);
+                        }
+                        Out::Aac { ts: t, data } => m.sound(&mut ts, t, &data),
+                    }
+                }
                 let now = l.ts().to_be_bytes();
                 for c in ts.chunks(PAYLOAD) {
                     let mut b = vec![0u8; HEADER + c.len()];

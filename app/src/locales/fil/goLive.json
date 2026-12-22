@@ -23,7 +23,13 @@
   "show": "Ipakita",
   "hide": "Itago",
   "forget": "Burahin",
-  "silent": "Walang tunog ang stream. Hindi ipinapadala ang tunog mula sa drone.",
+  "sound": "Tunog",
+  "soundHelp": "Ipinapadala ang tunog ng pangunahing video, kahit naka-off ang iyong speaker. Kapag naka-off, walang naririnig ang mga manonood. Maaaring mapatigil nang saglit ang larawan ng RTSP camera kapag nagsimula ang tunog.",
+  "soundState": {
+    "on": "naka-on ang tunog",
+    "none": "walang tunog mula sa camera",
+    "unsupported": "hindi magamit ang tunog ng camera"
+  },
   "start": "Mag-live",
   "stop": "Itigil ang stream",
   "failed": "Huminto ang live stream: {{error}}",

@@ -267,11 +267,11 @@ async fn watchdog(
                             Err(mpsc::error::TrySendError::Closed(_)) => return Ok(()),
                         }
                     }
-                    // Sound is dropped rather than delayed too.
-                    VideoEvent::Audio { .. } => match tx.try_send(ev) {
-                        Ok(()) | Err(mpsc::error::TrySendError::Full(_)) => {}
-                        Err(mpsc::error::TrySendError::Closed(_)) => return Ok(()),
-                    },
+                    VideoEvent::Audio { .. } => {
+                        if !send_sound(&tx, ev).await {
+                            return Ok(());
+                        }
+                    }
                     other => {
                         if let Some(limit) = packets_keep {
                             if deadline.is_some() && bytes_arrived(&other) {
@@ -290,6 +290,24 @@ async fn watchdog(
                 return Err(VideoError::Stalled);
             }
         }
+    }
+}
+
+/// Pass a frame of sound on. Dropped rather than delayed when the UI is slow,
+/// but some cameras send twenty in one packet, which need a moment to get
+/// through. Leaves room for pictures, which don't wait. False when nobody
+/// listens any more.
+async fn send_sound(tx: &mpsc::Sender<VideoEvent>, ev: VideoEvent) -> bool {
+    let room = tx.max_capacity().min(4);
+    match tokio::time::timeout(Duration::from_millis(20), tx.reserve_many(room)).await {
+        Ok(Ok(mut slots)) => {
+            if let Some(slot) = slots.next() {
+                slot.send(ev);
+            }
+            true
+        }
+        Ok(Err(_)) => false,
+        Err(_) => true,
     }
 }
 
@@ -566,9 +584,8 @@ async fn run_rtsp(
                     timestamp_us: ts.elapsed() * 1_000_000 / ts.clock_rate().get() as i64,
                     data: f.data().to_vec(),
                 };
-                match tx.try_send(ev) {
-                    Ok(()) | Err(mpsc::error::TrySendError::Full(_)) => {}
-                    Err(mpsc::error::TrySendError::Closed(_)) => return Ok(()),
+                if !send_sound(&tx, ev).await {
+                    return Ok(());
                 }
             }
             _ => {}

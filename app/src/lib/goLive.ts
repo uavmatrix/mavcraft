@@ -11,6 +11,8 @@ import { definePrefs } from "./prefs";
 import { useApp } from "./store";
 import { outputSize, picture, pickEncoder, runEncoder, sourceSize, type HudOutContent } from "./hudOutput";
 import { canRecord } from "./video";
+import { sendMic } from "./liveMic";
+import { canHaveSound, resumeAudio } from "./videoAudio";
 
 export type LiveService = "youtube" | "rtmp" | "srt";
 export const LIVE_SERVICES: readonly LiveService[] = ["youtube", "rtmp", "srt"];
@@ -29,6 +31,8 @@ export const useGoLivePrefs = definePrefs("goLive", {
   fps: 30 as number,
   kbps: 4000,
   hudMode: "full" as "full" | "minimal",
+  /** Send the main video's own sound. Off, the stream's sound track is silent. */
+  sound: true,
 });
 export type GoLivePrefs = Omit<ReturnType<typeof useGoLivePrefs.getState>, "set" | "reset">;
 
@@ -51,6 +55,8 @@ export interface LiveStatus {
   reconnects: number;
   rttMs: number | null;
   resent: number | null;
+  /** The main video's sound: `none` while none comes in. */
+  sound: "on" | "none" | "unsupported";
 }
 
 interface Runtime {
@@ -132,12 +138,13 @@ export const LIVE_SECRETS = {
 export type LiveSecret = (typeof LIVE_SECRETS)[LiveService][number];
 
 /** What `live_start` gets. */
-export function liveOptions(p: GoLivePrefs, tap: string | null) {
+export function liveOptions(p: GoLivePrefs, tap: string | null, sound: string | null = null) {
   return {
     service: p.service,
     url: p.service === "youtube" ? YOUTUBE_URL : p.service === "rtmp" ? p.rtmpUrl.trim() : `srt://${p.srtHost.trim()}`,
     latencyMs: Math.round(p.srtLatencyMs),
     tap,
+    sound,
   };
 }
 
@@ -183,6 +190,40 @@ export function saveServer(service: "rtmp" | "srt", text: string): Promise<boole
 
 export const hasLiveSecret = (id: LiveSecret) => invoke<"keychain" | "session" | null>("live_secret_has", { id });
 
+// ---------------------------------------------------------------- sound
+
+/** The stream whose sound goes out: the main video's, when it can have any. */
+function soundUrl(): string | null {
+  const url = useApp.getState().settings.videoUrl;
+  return useGoLivePrefs.getState().sound && url && canHaveSound(url) ? url : null;
+}
+
+/** What the core was last told, and the capture device being read. */
+let sounding: string | null = null;
+let stopMic: (() => void) | null = null;
+
+function soundFrom(url: string | null) {
+  sounding = url;
+  stopMic?.();
+  stopMic = url && /^capture:/i.test(url) ? sendMic(url, (b) => invoke("live_push", b)) : null;
+}
+
+/** Follow the setting and the main video while live. */
+function updateSound() {
+  const url = soundUrl();
+  if (!useGoLive.getState().running || url === sounding) return;
+  soundFrom(url);
+  const mine = session;
+  void inTurn(async () => void (mine === session && (await invoke("live_sound", { url })))).catch(() => {});
+}
+
+/** Turn the live stream's sound on or off, also while live. */
+export function setLiveSound(sound: boolean) {
+  useGoLivePrefs.getState().set({ sound });
+  if (sound) resumeAudio();
+  updateSound();
+}
+
 // ---------------------------------------------------------------- engine
 
 let stopEngine: (() => void) | null = null;
@@ -215,6 +256,8 @@ export async function startGoLive() {
   const rt = useGoLive.getState();
   if (rt.running || rt.starting) return;
   const mine = ++session;
+  // A capture device's sound needs the click that starts the stream.
+  if (/^capture:/i.test(soundUrl() ?? "")) resumeAudio();
   useGoLive.setState({ ...IDLE, starting: true });
   try {
     while (saving.size) await Promise.allSettled([...saving]);
@@ -232,9 +275,10 @@ export async function startGoLive() {
     }
     if (mine !== session) return;
     let encoder: Runtime["encoder"] = null;
+    const sound = soundUrl();
     const start = (opts: ReturnType<typeof liveOptions>) => inTurn(async () => void (mine === session && (await invoke("live_start", { opts }))));
     if (tap) {
-      await start(liveOptions(p, tap));
+      await start(liveOptions(p, tap, sound));
     } else {
       const pic = picture();
       const [sw, sh] = pic ? sourceSize(pic) : [0, 0];
@@ -243,12 +287,14 @@ export async function startGoLive() {
       if (mine !== session) return;
       if (!enc) return fail(i18n.t("hudOut.noEncoder"));
       encoder = enc.hardware ? "hardware" : "software";
-      await start(liveOptions(p, null));
+      await start(liveOptions(p, null, sound));
       if (mine === session) encode(enc.config, p, mine);
     }
     // Stopped meanwhile: that stop is behind this start in the queue.
     if (mine !== session) return;
     useGoLive.setState({ running: true, starting: false, content: p.content, encoder });
+    soundFrom(sound);
+    updateSound();
     poll(tap);
   } catch (e) {
     if (mine !== session) return;
@@ -292,6 +338,7 @@ function end() {
   session++;
   stopEngine?.();
   stopEngine = null;
+  soundFrom(null);
   if (timer) clearInterval(timer);
   timer = null;
   void inTurn(() => invoke("live_stop")).catch(() => {});
@@ -324,6 +371,7 @@ function poll(tap: string | null) {
       if (url !== tap && url && !canRecord(url)) return stopWithError(i18n.t("hudOut.videoOnlyNeedsStream"));
       if (url !== tap && url && (await invoke<boolean>("live_retap", { url }).catch(() => false))) tap = url;
     }
+    updateSound();
     const now = performance.now();
     let { kbps, fps } = rt;
     if (last) {

@@ -23,7 +23,13 @@
   "show": "Vis",
   "hide": "Skjul",
   "forget": "Glem",
-  "silent": "Strømmen har et stille lydspor. Lyd fra dronen sendes ikke.",
+  "sound": "Lyd",
+  "soundHelp": "Sender lyden fra hovedvideoen, også når høyttalerne dine er av. Når bryteren er av, hører seerne ingenting. Bildet fra et RTSP-kamera kan stoppe et øyeblikk når lyden starter.",
+  "soundState": {
+    "on": "lyd på",
+    "none": "ingen lyd fra kameraet",
+    "unsupported": "kameraets lyd kan ikke brukes"
+  },
   "start": "Gå direkte",
   "stop": "Stopp strømmingen",
   "failed": "Direktesendingen stoppet: {{error}}",

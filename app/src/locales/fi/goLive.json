@@ -23,7 +23,13 @@
   "show": "Näytä",
   "hide": "Piilota",
   "forget": "Poista",
-  "silent": "Lähetyksessä on äänetön ääniraita. Dronen ääntä ei lähetetä.",
+  "sound": "Ääni",
+  "soundHelp": "Lähettää päävideon äänen, vaikka kaiuttimet olisivat pois päältä. Kun kytkin on pois päältä, katsojat eivät kuule mitään. RTSP-kameran kuva voi pysähtyä hetkeksi, kun ääni alkaa.",
+  "soundState": {
+    "on": "ääni päällä",
+    "none": "kamerasta ei tule ääntä",
+    "unsupported": "kameran ääntä ei voi käyttää"
+  },
   "start": "Lähetä suorana",
   "stop": "Lopeta lähetys",
   "failed": "Suora lähetys pysähtyi: {{error}}",

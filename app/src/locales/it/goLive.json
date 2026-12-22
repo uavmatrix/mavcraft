@@ -23,7 +23,13 @@
   "show": "Mostra",
   "hide": "Nascondi",
   "forget": "Elimina",
-  "silent": "La trasmissione ha una traccia audio muta. L'audio del drone non viene inviato.",
+  "sound": "Audio",
+  "soundHelp": "Invia l'audio del video principale, anche quando gli altoparlanti sono spenti. Disattivato, gli spettatori non sentono nulla. L'immagine di una telecamera RTSP può bloccarsi per un momento quando parte l'audio.",
+  "soundState": {
+    "on": "audio attivo",
+    "none": "nessun audio dalla telecamera",
+    "unsupported": "l'audio della telecamera non può essere usato"
+  },
   "start": "Vai in diretta",
   "stop": "Interrompi streaming",
   "failed": "Diretta interrotta: {{error}}",

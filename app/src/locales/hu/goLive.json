@@ -23,7 +23,13 @@
   "show": "Megjelenítés",
   "hide": "Elrejtés",
   "forget": "Elfelejtés",
-  "silent": "Az adásnak néma hangsávja van. A drón hangja nem kerül továbbításra.",
+  "sound": "Hang",
+  "soundHelp": "A fő videó hangját küldi akkor is, ha a hangszórói ki vannak kapcsolva. Kikapcsolt állapotban a nézők nem hallanak semmit. Az RTSP-kamera képe egy pillanatra megakadhat, amikor elindul a hang.",
+  "soundState": {
+    "on": "hang be",
+    "none": "nincs hang a kamerától",
+    "unsupported": "a kamera hangját nem lehet használni"
+  },
   "start": "Élő közvetítés indítása",
   "stop": "Közvetítés leállítása",
   "failed": "Az élő közvetítés leállt: {{error}}",

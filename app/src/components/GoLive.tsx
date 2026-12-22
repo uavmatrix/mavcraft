@@ -17,6 +17,7 @@ import {
   readSrt,
   saveLiveSecret,
   saveServer,
+  setLiveSound,
   splitRtmp,
   startGoLive,
   stopGoLive,
@@ -182,7 +183,9 @@ export function GoLiveSection() {
           </Row>
         </>
       )}
-      {p.service !== "srt" && <p className="px-3 pt-1.5 text-[10.5px] text-dim">{t("goLive.silent")}</p>}
+      <Row label={t("goLive.sound")} help={t("goLive.soundHelp")}>
+        <Seg value={p.sound} options={[true, false]} set={setLiveSound} label={(on) => t(on ? "common.on" : "common.off")} />
+      </Row>
       <div className="px-3 py-2 flex items-center gap-2">
         {busy ? (
           <button className="btn flex-1" onClick={stopGoLive}>
@@ -207,6 +210,7 @@ const dot = (state: string | undefined) => (state === "live" ? "bg-[#ef4444]" : 
 /** How the stream is doing. */
 function LiveLine() {
   const { t } = useTranslation();
+  const p = useGoLivePrefs();
   const rt = useGoLive();
   const st = rt.status;
   const state = st?.state ?? "connecting";
@@ -215,6 +219,7 @@ function LiveLine() {
     `${rt.fps} fps`,
     `${(rt.kbps / 1000).toFixed(1)} Mbit/s`,
     rt.encoder ? t(`hudOut.encoder.${rt.encoder}`) : t("hudOut.passthrough"),
+    p.sound && st ? t(`goLive.soundState.${st.sound}`) : null,
     st?.rttMs ? `${st.rttMs} ms` : null,
     st?.resent ? t("goLive.resent", { count: st.resent }) : null,
     st?.dropped ? t("goLive.dropped", { count: st.dropped }) : null,
@@ -227,8 +232,8 @@ function LiveLine() {
         <span className={`h-1.5 w-1.5 rounded-full ${dot(state)}`} />
         {t(`goLive.state.${state === "failed" ? "retrying" : state}`)}
       </span>
-      {parts.map((p) => (
-        <span key={p}>{p}</span>
+      {parts.map((s) => (
+        <span key={s}>{s}</span>
       ))}
       {st?.error && <span className="basis-full text-warn">{problemText(st.error)}</span>}
       {st?.slow && <span className="basis-full text-warn">{t("goLive.slow")}</span>}

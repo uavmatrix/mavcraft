@@ -23,7 +23,13 @@
   "show": "Tampilkan",
   "hide": "Sembunyikan",
   "forget": "Hapus",
-  "silent": "Streaming memiliki jalur suara senyap. Suara dari drone tidak dikirim.",
+  "sound": "Suara",
+  "soundHelp": "Mengirim suara dari video utama, meskipun speaker Anda mati. Saat sakelar mati, penonton tidak mendengar apa pun. Gambar kamera RTSP bisa berhenti sejenak saat suara mulai.",
+  "soundState": {
+    "on": "suara aktif",
+    "none": "tidak ada suara dari kamera",
+    "unsupported": "suara kamera tidak dapat digunakan"
+  },
   "start": "Mulai siaran langsung",
   "stop": "Hentikan streaming",
   "failed": "Siaran langsung berhenti: {{error}}",

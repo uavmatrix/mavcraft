@@ -23,7 +23,13 @@
   "show": "Göster",
   "hide": "Gizle",
   "forget": "Sil",
-  "silent": "Yayında sessiz bir ses kanalı var. Drone'dan gelen ses gönderilmiyor.",
+  "sound": "Ses",
+  "soundHelp": "Ana videonun sesini, hoparlörleriniz kapalıyken bile gönderir. Kapalıyken izleyiciler hiçbir şey duymaz. Ses başladığında bir RTSP kamerasının görüntüsü kısa süreliğine donabilir.",
+  "soundState": {
+    "on": "ses açık",
+    "none": "kameradan ses yok",
+    "unsupported": "kameranın sesi kullanılamıyor"
+  },
   "start": "Yayına geç",
   "stop": "Yayını durdur",
   "failed": "Canlı yayın durdu: {{error}}",

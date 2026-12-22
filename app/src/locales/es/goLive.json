@@ -23,7 +23,13 @@
   "show": "Mostrar",
   "hide": "Ocultar",
   "forget": "Borrar",
-  "silent": "La transmisión tiene una pista de sonido en silencio. El sonido del dron no se envía.",
+  "sound": "Sonido",
+  "soundHelp": "Envía el sonido del vídeo principal, incluso con los altavoces apagados. Desactivado, los espectadores no oyen nada. La imagen de una cámara RTSP puede detenerse un momento cuando empieza el sonido.",
+  "soundState": {
+    "on": "sonido activado",
+    "none": "la cámara no envía sonido",
+    "unsupported": "no se puede usar el sonido de la cámara"
+  },
   "start": "Emitir en directo",
   "stop": "Detener la transmisión",
   "failed": "La emisión en directo se detuvo: {{error}}",
