@@ -13,6 +13,8 @@
   "keepOut": "Αποκλεισμός",
   "polygon": "Πολύγωνο",
   "circle": "Κύκλος",
+  "homeCircle": "Κύκλος γύρω από το σπίτι",
+  "homeCircleUnknown": "Εμφανίζεται στον χάρτη μόλις γίνει γνωστό το σπίτι",
   "radius": "Ακτίνα",
   "corners_one": "{{count}} γωνία",
   "corners_other": "{{count}} γωνίες",

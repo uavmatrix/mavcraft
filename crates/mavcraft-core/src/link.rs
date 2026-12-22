@@ -82,16 +82,23 @@ impl Connection {
     /// Send a message, signed when signing is on. Returns the bytes written.
     pub fn send(&self, header: &MavHeader, msg: &MavMessage) -> Result<usize, MessageWriteError> {
         let Some(s) = &self.signing else {
-            return self.mav.send(header, msg);
+            // Without our sequence number: the connection keeps its own.
+            return match crate::newcmd::frame(header, msg, false) {
+                Some(raw) => self.mav.send_raw(&MAVLinkMessageRaw::V2(raw)),
+                None => self.mav.send(header, msg),
+            };
         };
-        let mut raw = MAVLinkV2MessageRaw::new();
         let mut next = s.sequence.lock().unwrap();
         let header = MavHeader {
             sequence: *next,
             ..*header
         };
         *next = next.wrapping_add(1);
-        raw.serialize_message_for_signing(header, msg);
+        let mut raw = crate::newcmd::frame(&header, msg, true).unwrap_or_else(|| {
+            let mut raw = MAVLinkV2MessageRaw::new();
+            raw.serialize_message_for_signing(header, msg);
+            raw
+        });
         s.data.sign_message(&mut raw);
         self.mav.send_raw(&MAVLinkMessageRaw::V2(raw))
     }

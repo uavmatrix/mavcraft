@@ -68,6 +68,7 @@ import { commandDef } from "../lib/missionCommands";
 import { isNavWithPosition } from "../lib/mission";
 import { loadPx4Meta, unitLabel, usePx4Meta, type ParamMeta } from "../lib/px4";
 import { fmtAlt, fmtUnit, fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
+import { parseNumberText } from "../lib/numberText";
 import { speedNow } from "../lib/speed";
 import { changeSpeed, openSpeed } from "../lib/speedControl";
 import { SETTINGS_INDEX, revealSetting } from "../lib/settingsIndex";
@@ -754,10 +755,9 @@ function paramPreview(
           onSubmit={(e) => {
             e.preventDefault();
             const el = e.currentTarget.elements.namedItem("v") as HTMLInputElement;
-            const text = el.value.trim().replace(",", ".");
-            // An empty box is not 0: Number("") would write 0 to the vehicle.
-            if (text === "") return;
-            write(Number(text));
+            // An empty box is not 0, and neither is one that holds no number.
+            const v = parseNumberText(el.value, unit === "mAh");
+            if (v !== null) write(v);
           }}
         >
           <input key={`${name}:${value}`} name="v" defaultValue={Number.isFinite(value) ? String(value) : ""} className="input h-8 w-36 num text-[14px] text-end" aria-label={name} />

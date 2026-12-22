@@ -13,6 +13,8 @@
   "keepOut": "Interzis intrarea",
   "polygon": "Poligon",
   "circle": "Cerc",
+  "homeCircle": "Cerc în jurul punctului acasă",
+  "homeCircleUnknown": "Apare pe hartă după ce punctul acasă este cunoscut",
   "radius": "Rază",
   "corners_few": "{{count}} colțuri",
   "corners_one": "{{count}} colț",

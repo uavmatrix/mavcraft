@@ -13,6 +13,8 @@
   "keepOut": "منع الدخول",
   "polygon": "مضلع",
   "circle": "دائرة",
+  "homeCircle": "دائرة حول نقطة البداية",
+  "homeCircleUnknown": "تظهر على الخريطة عند معرفة نقطة البداية",
   "radius": "نصف القطر",
   "corners_few": "{{count}} زوايا",
   "corners_many": "{{count}} زاوية",

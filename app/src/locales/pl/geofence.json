@@ -13,6 +13,8 @@
   "keepOut": "Na zewnątrz",
   "polygon": "Wielokąt",
   "circle": "Okrąg",
+  "homeCircle": "Okrąg wokół home",
+  "homeCircleUnknown": "Pojawi się na mapie, gdy home będzie znane",
   "radius": "Promień",
   "corners_one": "{{count}} wierzchołek",
   "corners_few": "{{count}} narożniki",

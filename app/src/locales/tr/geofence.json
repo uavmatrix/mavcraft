@@ -13,6 +13,8 @@
   "keepOut": "Dışarıda",
   "polygon": "Çokgen",
   "circle": "Daire",
+  "homeCircle": "Ev konumu çevresindeki daire",
+  "homeCircleUnknown": "Ev konumu bilindiğinde haritada gösterilir",
   "radius": "Yarıçap",
   "corners_one": "{{count}} köşe",
   "corners_other": "{{count}} köşe",

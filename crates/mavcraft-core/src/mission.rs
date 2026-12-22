@@ -22,6 +22,8 @@ pub mod cmd {
     pub const NAV_FENCE_POLYGON_VERTEX_EXCLUSION: u16 = 5002;
     pub const NAV_FENCE_CIRCLE_INCLUSION: u16 = 5003;
     pub const NAV_FENCE_CIRCLE_EXCLUSION: u16 = 5004;
+    /// A circle around home (ArduPilot 4.8): a radius, no location.
+    pub const NAV_FENCE_HOME_CIRCLE_INCLUSION: u16 = 5005;
     pub const NAV_RALLY_POINT: u16 = 5100;
 }
 

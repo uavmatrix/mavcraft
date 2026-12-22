@@ -6,7 +6,7 @@ import { ClassificationType, ColorMaterialProperty, ConstantPositionProperty, Co
 import { Cartesian2, Cartesian3, Color } from "@cesium/core";
 import i18n from "../../i18n";
 import type { GeoFeature } from "../../lib/core";
-import { useGeo, type FenceZone } from "../../lib/geofence";
+import { onFenceHome, placedZones, useGeo, type FenceZone } from "../../lib/geofence";
 import { useOverlays } from "../../lib/planImport";
 import { live } from "../../lib/store";
 import type { Scene3D } from "./scene";
@@ -41,7 +41,7 @@ export function shapes3d(scene: Scene3D, fly: boolean) {
     for (const e of geo) ents.remove(e);
     geo = [];
     const g = useGeo.getState();
-    g.zones.forEach((z, i) => {
+    placedZones().forEach((z, i) => {
       const line = zoneOutline(z);
       if (line.length < 3) return;
       const color = z.inclusion ? IN : OUT;
@@ -124,6 +124,7 @@ export function shapes3d(scene: Scene3D, fly: boolean) {
     useGeo.subscribe((s, p) => {
       if (s.zones !== p.zones || s.rally !== p.rally || s.sel !== p.sel || s.layer !== p.layer) drawGeo();
     }),
+    onFenceHome(drawGeo),
     useOverlays.subscribe((s, p) => s.overlays !== p.overlays && drawOverlays()),
   ];
 

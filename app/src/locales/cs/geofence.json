@@ -13,6 +13,8 @@
   "keepOut": "Zakázaný prostor",
   "polygon": "Mnohoúhelník",
   "circle": "Kruh",
+  "homeCircle": "Kruh kolem domova",
+  "homeCircleUnknown": "Na mapě se ukáže, až bude známa poloha domova",
   "radius": "Poloměr",
   "corners_one": "{{count}} roh",
   "corners_few": "{{count}} rohy",

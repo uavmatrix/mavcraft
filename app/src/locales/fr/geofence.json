@@ -13,6 +13,8 @@
   "keepOut": "Exclusion",
   "polygon": "Polygone",
   "circle": "Cercle",
+  "homeCircle": "Cercle autour du départ",
+  "homeCircleUnknown": "Affiché sur la carte dès que le départ est connu",
   "radius": "Rayon",
   "corners_one": "{{count}} coin",
   "corners_many": "{{count}} sommets",

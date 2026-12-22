@@ -13,6 +13,8 @@
   "keepOut": "Kint tartás",
   "polygon": "Sokszög",
   "circle": "Kör",
+  "homeCircle": "Kör a haza körül",
+  "homeCircleUnknown": "Megjelenik a térképen, amint a haza helye ismert",
   "radius": "Sugár",
   "corners_one": "{{count}} sarok",
   "corners_other": "{{count}} sarok",

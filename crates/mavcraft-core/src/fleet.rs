@@ -28,6 +28,7 @@ use crate::mission::{MissionItem, MissionType};
 use crate::param_names::{self, Convert};
 use crate::params::{self, ParamStore};
 use crate::state::{haversine_m, Telemetry, VehicleState};
+use crate::statustext::Heard;
 use crate::Error;
 
 /// After this long without a message a vehicle's link is stale, then lost.
@@ -1215,7 +1216,9 @@ impl Gcs {
                     if let MavMessage::AUTOPILOT_VERSION(v) = msg {
                         e.fc.on_version(v);
                     }
-                    if let Some(st) = e.state.apply(hdr.sequence, msg) {
+                    let cut = e.state.take_cut_texts();
+                    let whole = e.state.apply(hdr.sequence, msg);
+                    for st in cut.into_iter().chain(whole) {
                         if st.severity <= 4 {
                             e.warning = Some((now, st.text.clone()));
                             text = Some(st);
@@ -3621,15 +3624,7 @@ impl Gcs {
         let sub = self.fleet_subscribe();
         // What the vehicle says while answering: a refusal usually comes with
         // its reason ("PreArm: …", "Mode change to AUTO failed: …").
-        let mut said: Vec<(u8, String)> = Vec::new();
-        let mut joiner = crate::state::TextJoiner::default();
-        let mut hear = |m: &MavMessage, said: &mut Vec<(u8, String)>| {
-            if let MavMessage::STATUSTEXT(t) = m {
-                if let Some(text) = joiner.push(t) {
-                    said.push((t.severity as u8, text));
-                }
-            }
-        };
+        let mut heard = Heard::default();
         for attempt in 0..v.attempts() {
             if let Some(job) = job {
                 if !self.is_current(job, v.sys) {
@@ -3664,7 +3659,7 @@ impl Gcs {
             let ack = wait_fleet(&sub, v.sys, Some(v.link_id), v.ack_wait(), |m| match m {
                 MavMessage::COMMAND_ACK(a) if a.command == cmd => Some(a.result),
                 m => {
-                    hear(m, &mut said);
+                    heard.hear(m);
                     None
                 }
             });
@@ -3682,7 +3677,7 @@ impl Gcs {
                                         Some(a.result)
                                     }
                                     m => {
-                                        hear(m, &mut said);
+                                        heard.hear(m);
                                         None
                                     }
                                 }
@@ -3696,20 +3691,21 @@ impl Gcs {
                     None => continue,
                 };
             // The reason often comes just after the ACK.
-            if refusal_reason(&said, &[]).is_none() {
+            if refusal_reason(&heard.said, &[]).is_none() {
                 wait_fleet(
                     &sub,
                     v.sys,
                     Some(v.link_id),
                     Duration::from_millis(500),
                     |m| {
-                        hear(m, &mut said);
-                        refusal_reason(&said, &[]).map(|_| ())
+                        heard.hear(m);
+                        refusal_reason(&heard.said, &[]).map(|_| ())
                     },
                 );
+                heard.finish();
             }
             return Err(Error::Rejected(
-                refusal_reason(&said, &[]).unwrap_or_else(|| format!("{result:?}")),
+                refusal_reason(&heard.said, &[]).unwrap_or_else(|| format!("{result:?}")),
             ));
         }
         Err(Error::Timeout("command"))

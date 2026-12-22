@@ -13,6 +13,8 @@
   "keepOut": "Снаружи",
   "polygon": "Многоугольник",
   "circle": "Круг",
+  "homeCircle": "Круг вокруг дома",
+  "homeCircleUnknown": "Появится на карте, когда положение дома будет известно",
   "radius": "Радиус",
   "corners_one": "{{count}} вершина",
   "corners_few": "углов: {{count}}",

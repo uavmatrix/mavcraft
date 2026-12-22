@@ -923,7 +923,7 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
     let px = pad;
     if (on("ekf")) {
       // The next pill goes after this one's measured width, so a bigger text size never overlaps.
-      px += Math.max(38 * s, pill(c, px, py, "EKF", ekfBad < 0.5 ? GREEN : ekfBad < 0.8 ? YELLOW : RED, s) + 4 * s);
+      px += Math.max(38 * s, pill(c, px, py, "EKF", tel.has_ekf === false ? SOFT : ekfBad < 0.5 ? GREEN : ekfBad < 0.8 ? YELLOW : RED, s) + 4 * s);
     }
     if (on("vibe")) pill(c, px, py, "VIBE", vibe < 30 ? GREEN : vibe < 60 ? YELLOW : RED, s);
     end();

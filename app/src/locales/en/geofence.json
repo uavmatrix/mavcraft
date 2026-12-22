@@ -13,6 +13,8 @@
   "keepOut": "Keep out",
   "polygon": "Polygon",
   "circle": "Circle",
+  "homeCircle": "Circle around home",
+  "homeCircleUnknown": "Shown on the map once home is known",
   "radius": "Radius",
   "corners_one": "{{count}} corner",
   "corners_other": "{{count}} corners",

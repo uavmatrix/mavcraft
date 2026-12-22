@@ -267,7 +267,7 @@ function Health() {
       </div>
       <div className="grid grid-cols-2 gap-x-3 text-xs mt-2 num">
         <span className="text-dim">{t("health.ekf")}</span>
-        <span className={ekf < 0.5 ? "text-ok" : ekf < 0.8 ? "text-warn" : "text-bad"}>{ekf.toFixed(2)}</span>
+        {tel.has_ekf === false ? <span className="text-dim">—</span> : <span className={ekf < 0.5 ? "text-ok" : ekf < 0.8 ? "text-warn" : "text-bad"}>{ekf.toFixed(2)}</span>}
         <span className="text-dim">{t("health.vibe")}</span>
         <span className={vibe < 30 ? "text-ok" : vibe < 60 ? "text-warn" : "text-bad"}>
           {tel.vibe_x.toFixed(1)} / {tel.vibe_y.toFixed(1)} / {tel.vibe_z.toFixed(1)}

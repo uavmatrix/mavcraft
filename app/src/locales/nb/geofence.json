@@ -13,6 +13,8 @@
   "keepOut": "Hold utenfor",
   "polygon": "Polygon",
   "circle": "Sirkel",
+  "homeCircle": "Sirkel rundt hjem",
+  "homeCircleUnknown": "Vises på kartet når hjem er kjent",
   "radius": "Radius",
   "corners_one": "{{count}} hjørne",
   "corners_other": "{{count}} hjørner",

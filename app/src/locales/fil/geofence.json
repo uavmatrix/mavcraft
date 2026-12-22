@@ -13,6 +13,8 @@
   "keepOut": "Umiwas",
   "polygon": "Polygon",
   "circle": "Bilog",
+  "homeCircle": "Bilog sa paligid ng home",
+  "homeCircleUnknown": "Lalabas sa mapa kapag alam na ang home",
   "radius": "Radius",
   "corners_one": "{{count}} sulok",
   "corners_other": "{{count}} na sulok",

@@ -13,6 +13,8 @@
   "keepOut": "Pidä ulkona",
   "polygon": "Monikulmio",
   "circle": "Ympyrä",
+  "homeCircle": "Ympyrä kodin ympärillä",
+  "homeCircleUnknown": "Näkyy kartalla, kun koti on tiedossa",
   "radius": "Säde",
   "corners_one": "{{count}} kulma",
   "corners_other": "{{count}} kulmaa",

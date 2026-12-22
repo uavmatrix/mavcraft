@@ -11,7 +11,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use mavlink::dialects::ardupilotmega::{MavAutopilot, MavCmd, MavMessage, COMMAND_LONG_DATA};
-use mavlink::{MAVLinkMessageRaw, MavHeader, Message};
+use mavlink::{MAVLinkMessageRaw, MavHeader};
 
 use super::{header, ActiveLink, CoreEvent, Gcs, LinkRef};
 use crate::autopilot::{Firmware, VehicleClass};
@@ -134,7 +134,7 @@ impl Gcs {
                 path: p.display().to_string(),
             });
         }
-        let msg = MavMessage::parse(raw.version(), raw.message_id(), raw.payload()).ok()?;
+        let msg = crate::newcmd::parse(raw)?;
         Some((
             MavHeader {
                 system_id: raw.system_id() as _,

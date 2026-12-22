@@ -13,6 +13,8 @@
   "keepOut": "Заборона входу",
   "polygon": "Полігон",
   "circle": "Коло",
+  "homeCircle": "Коло навколо дому",
+  "homeCircleUnknown": "З'явиться на карті, коли положення дому буде відоме",
   "radius": "Радіус",
   "corners_one": "{{count}} кут",
   "corners_few": "{{count}} кути",

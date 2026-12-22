@@ -13,6 +13,8 @@
   "keepOut": "ห้ามเข้า",
   "polygon": "รูปหลายเหลี่ยม",
   "circle": "วงกลม",
+  "homeCircle": "วงกลมรอบจุดกลับบ้าน",
+  "homeCircleUnknown": "จะแสดงบนแผนที่เมื่อทราบจุดกลับบ้าน",
   "radius": "รัศมี",
   "corners_one": "มุม {{count}} มุม",
   "corners_other": "มุม {{count}} มุม",

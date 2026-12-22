@@ -13,6 +13,8 @@
   "keepOut": "Draußenbleiben",
   "polygon": "Polygon",
   "circle": "Kreis",
+  "homeCircle": "Kreis um Home",
+  "homeCircleUnknown": "Erscheint auf der Karte, sobald Home bekannt ist",
   "radius": "Radius",
   "corners_one": "{{count}} Ecke",
   "corners_other": "{{count}} Ecken",

@@ -36,6 +36,10 @@ pub struct FenceCircle {
     pub lon: f64,
     /// metres
     pub radius: f64,
+    /// Around home, wherever that is (ArduPilot 4.8); the position is where
+    /// home was. Ours: other apps read a circle at that position.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub home: bool,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
@@ -195,6 +199,7 @@ pub fn from_plan_file(text: &str) -> Result<PlanFile, Error> {
             lat: ctr.lat,
             lon: ctr.lon,
             radius: r,
+            home: c["home"].as_bool().unwrap_or(false),
         });
     }
     let rally = doc["rallyPoints"]["points"]
@@ -272,11 +277,17 @@ pub fn to_plan_file(
                 "inclusion": p.inclusion,
                 "polygon": p.points.iter().map(|q| json!([q.lat, q.lon])).collect::<Vec<_>>(),
             })).collect::<Vec<_>>(),
-            "circles": fence.circles.iter().map(|c| json!({
-                "version": 1,
-                "inclusion": c.inclusion,
-                "circle": { "center": [c.lat, c.lon], "radius": c.radius },
-            })).collect::<Vec<_>>(),
+            "circles": fence.circles.iter().map(|c| {
+                let mut out = json!({
+                    "version": 1,
+                    "inclusion": c.inclusion,
+                    "circle": { "center": [c.lat, c.lon], "radius": c.radius },
+                });
+                if c.home {
+                    out["home"] = json!(true);
+                }
+                out
+            }).collect::<Vec<_>>(),
         },
         "rallyPoints": {
             "version": 2,
@@ -318,7 +329,16 @@ mod tests {
 
     #[test]
     fn roundtrip() {
-        let p = from_plan_file(QGC).unwrap();
+        let mut p = from_plan_file(QGC).unwrap();
+        assert!(!p.fence.circles[0].home);
+        // A circle around home stays one.
+        p.fence.circles.push(FenceCircle {
+            inclusion: true,
+            lat: 47.0,
+            lon: 8.0,
+            radius: 250.0,
+            home: true,
+        });
         let text = to_plan_file(&p.mission, &p.fence, &p.rally, PlanVehicle::default());
         let back = from_plan_file(&text).unwrap();
         assert_eq!(back.mission.len(), p.mission.len());

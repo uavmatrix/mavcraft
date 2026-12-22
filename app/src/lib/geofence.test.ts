@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  breachAt,
+  fenceHome,
   geoClickAt,
   useGeo,
   FENCE_CMD,
@@ -14,11 +16,14 @@ import {
   itemsToRally,
   markWritten,
   newZone,
+  placeZones,
   polygonArea,
   rallyToItems,
   selfIntersects,
+  updateZone,
   type FenceZone,
 } from "./geofence";
+import { fenceToZones, zonesToFence } from "./geofenceImport";
 
 const home = { lat: 59.9, lon: 10.7 };
 
@@ -173,6 +178,50 @@ describe("geoClickAt (a Plan map click, 2D or 3D)", () => {
     useGeo.setState({ layer: "fence", zones: [{ kind: "polygon", inclusion: true, points: pts, radius: 0 }], sel: { kind: "zone", i: 0 } });
     expect(geoClickAt(-0.1, 0.5)).toBe(true);
     expect(useGeo.getState().zones[0].points[1]).toEqual({ lat: -0.1, lon: 0.5 });
+  });
+});
+
+describe("a circle around home", () => {
+  const zone: FenceZone = { kind: "circle", inclusion: true, points: [], radius: 300, home: true };
+  const away = { lat: 59.95, lon: 10.7 };
+
+  it("goes to the vehicle and into a file without a place, and comes back", () => {
+    const items = fenceToItems([zone, newZone("circle", false, home, 50)]);
+    expect(items[0]).toMatchObject({ seq: 0, command: 5005, param1: 300, x: 0, y: 0 });
+    const back = itemsToFence(items);
+    expect(back.skipped).toBe(0);
+    expect(back.zones[0]).toEqual(zone);
+    expect(fileKind(items)).toBe("fence");
+  });
+
+  it("is placed where home is, and says nothing while that isn't known", () => {
+    expect(breachAt([zone], away, false)).toBeNull();
+    const placed = placeZones([zone], home);
+    expect(placed[0].points).toEqual([home]);
+    expect(breachAt(placed, away, false)).toBe("outside");
+    expect(homeBreach(placed, home, false)).toBeNull();
+    const others = [newZone("circle", true, home, 50)];
+    expect(placeZones(others, away)).toBe(others);
+  });
+
+  it("takes home from the vehicle, else from the plan", () => {
+    const t = { has_home: true, home_lat: 1, home_lon: 2 };
+    const mission = fenceToItems([newZone("circle", true, home, 50)]);
+    expect(fenceHome({ t, mission })).toEqual({ lat: 1, lon: 2 });
+    expect(fenceHome({ t: { ...t, has_home: false }, mission })).toEqual(home);
+    expect(fenceHome({ t: null, mission: [] })).toBeNull();
+  });
+
+  it("keeps no centre when its radius is changed on the map", () => {
+    useGeo.setState({ zones: [zone] });
+    updateZone(0, { ...placeZones([zone], home)[0], radius: 120 });
+    expect(useGeo.getState().zones[0]).toEqual({ ...zone, radius: 120 });
+  });
+
+  it("is a plain circle for other apps in a .plan, and ours again when read back", () => {
+    const f = zonesToFence(placeZones([zone], home));
+    expect(f.circles).toEqual([{ inclusion: true, ...home, radius: 300, home: true }]);
+    expect(fenceToZones(f)).toEqual([zone]);
   });
 });
 

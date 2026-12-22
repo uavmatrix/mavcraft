@@ -138,8 +138,9 @@ export function ParamNumber({
   const shown = value === undefined ? "" : format(value);
   const { text, setText, settle } = useFieldText(name, shown, format);
   if (value === undefined) return null;
+  const large = unit === "mAh";
   const commit = () => {
-    const v = parseNumberText(text);
+    const v = parseNumberText(text, large);
     if (v === null) return setText(shown);
     if ((min !== undefined && v < min) || (max !== undefined && v > max)) {
       useApp.getState().toast("warn", t("params.outOfRange", { min: min ?? "−∞", max: max ?? "∞" }));
@@ -149,7 +150,7 @@ export function ParamNumber({
     if (Math.abs(raw - value) > 1e-9) settle(text, write(name, raw));
   };
   const bump = (d: number) => {
-    const v = stepNumber(parseNumberText(text) ?? Number(shown), d, min, max);
+    const v = stepNumber(parseNumberText(text, large) ?? Number(shown), d, min, max);
     if (v === null) return;
     setText(String(v));
     settle(String(v), write(name, v / scale));
