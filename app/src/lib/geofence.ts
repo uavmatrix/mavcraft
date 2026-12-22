@@ -3,7 +3,7 @@
 // _RALLY), and the checks that run before an upload. Pure apart from the
 // small store at the bottom.
 import { create } from "zustand";
-import type { Firmware, MissionItem } from "./core";
+import type { Firmware, MissionItem, Telemetry } from "./core";
 import { distanceM } from "./geo";
 import { useApp } from "./store";
 
@@ -20,6 +20,11 @@ export interface FenceZone {
   points: LatLon[];
   /** Circle radius in metres (0 for a polygon). */
   radius: number;
+  /**
+   * A keep-in circle around home, wherever that is (ArduPilot 4.8). It is kept
+   * without a centre; placeZones gives it one to draw it or check against it.
+   */
+  home?: true;
 }
 
 /** A rally point: a safe place to return to. Altitude is relative to home, in metres. */
@@ -35,6 +40,7 @@ export const FENCE_CMD = {
   POLYGON_EXCLUSION: 5002,
   CIRCLE_INCLUSION: 5003,
   CIRCLE_EXCLUSION: 5004,
+  HOME_CIRCLE_INCLUSION: 5005,
 } as const;
 export const RALLY_CMD = 5100;
 const FRAME_GLOBAL = 0;
@@ -62,7 +68,8 @@ export function fenceToItems(zones: FenceZone[], ret: LatLon | null = null): Mis
   const out: MissionItem[] = [];
   if (ret) out.push(item(out.length, FENCE_CMD.RETURN_POINT, FRAME_GLOBAL, 0, ret.lat, ret.lon));
   for (const z of zones) {
-    if (z.kind === "circle") {
+    if (z.home) out.push(item(out.length, FENCE_CMD.HOME_CIRCLE_INCLUSION, FRAME_GLOBAL, z.radius, 0, 0));
+    else if (z.kind === "circle") {
       const c = z.points[0];
       if (!c) continue;
       out.push(item(out.length, z.inclusion ? FENCE_CMD.CIRCLE_INCLUSION : FENCE_CMD.CIRCLE_EXCLUSION, FRAME_GLOBAL, z.radius, c.lat, c.lon));
@@ -88,6 +95,9 @@ export function itemsToFence(items: MissionItem[]): {
     const c = it.command;
     if (c === FENCE_CMD.RETURN_POINT) {
       ret = { lat: it.x, lon: it.y };
+      i++;
+    } else if (c === FENCE_CMD.HOME_CIRCLE_INCLUSION) {
+      zones.push({ kind: "circle", inclusion: true, points: [], radius: it.param1, home: true });
       i++;
     } else if (c === FENCE_CMD.CIRCLE_INCLUSION || c === FENCE_CMD.CIRCLE_EXCLUSION) {
       zones.push({
@@ -130,9 +140,22 @@ export function itemsToRally(items: MissionItem[]): RallyPoint[] {
 /** Which list a loaded file holds, from its commands. */
 export function fileKind(items: MissionItem[]): "mission" | "fence" | "rally" {
   const body = items.filter((it) => it.command !== 16 || it.seq !== 0);
-  if (body.length && body.every((it) => it.command >= 5000 && it.command <= 5004)) return "fence";
+  if (body.length && body.every((it) => it.command >= 5000 && it.command <= FENCE_CMD.HOME_CIRCLE_INCLUSION)) return "fence";
   if (body.length && body.every((it) => it.command === RALLY_CMD)) return "rally";
   return "mission";
+}
+
+/** Where home is for the fence: where the vehicle says, else the plan's home row. */
+export function fenceHome(s: { t: Pick<Telemetry, "has_home" | "home_lat" | "home_lon"> | null; mission: MissionItem[] }): LatLon | null {
+  if (s.t?.has_home && (s.t.home_lat || s.t.home_lon)) return { lat: s.t.home_lat, lon: s.t.home_lon };
+  const h = s.mission[0];
+  return h && (h.x || h.y) ? { lat: h.x, lon: h.y } : null;
+}
+
+/** The zones with the circles around home put where home is; those have no centre while it isn't known. */
+export function placeZones(zones: FenceZone[], home: LatLon | null): FenceZone[] {
+  if (!zones.some((z) => z.home)) return zones;
+  return zones.map((z) => (z.home ? { ...z, points: home ? [home] : [] } : z));
 }
 
 // ------------------------------------------------------------- geometry
@@ -274,7 +297,8 @@ export function fenceUnion(firmware: Firmware | null | undefined, fenceOptions: 
  */
 export function breachAt(zones: FenceZone[], p: LatLon, union: boolean): "outside" | "overlap" | null {
   if (zones.some((z) => !z.inclusion && inZone(p, z))) return "outside";
-  const keepIn = zones.filter((z) => z.inclusion);
+  // Nothing to say yet about a circle around a home that isn't known.
+  const keepIn = zones.filter((z) => z.inclusion && !(z.home && !z.points[0]));
   const inside = keepIn.filter((z) => inZone(p, z)).length;
   if (keepIn.length && !inside) return "outside";
   return !union && inside < keepIn.length ? "overlap" : null;
@@ -315,6 +339,22 @@ export const useGeo = create<GeoState>((set) => ({
   set: (p) => set(p),
 }));
 
+/** The zones as they are on the map now (see placeZones). */
+export function placedZones(): FenceZone[] {
+  return placeZones(useGeo.getState().zones, fenceHome(useApp.getState()));
+}
+
+/** Calls `cb` when home is set or moves while the fence has a circle around it. */
+export function onFenceHome(cb: () => void): () => void {
+  const key = (s: Parameters<typeof fenceHome>[0]) => {
+    const h = fenceHome(s);
+    return h ? `${h.lat},${h.lon}` : "";
+  };
+  return useApp.subscribe((s, p) => {
+    if ((s.t !== p.t || s.mission !== p.mission) && useGeo.getState().zones.some((z) => z.home) && key(s) !== key(p)) cb();
+  });
+}
+
 /** The vehicle took a fence or rally list. Edits made while it was being sent
  * aren't on the vehicle, so they stay marked as not written. */
 export function markWritten(layer: "fence" | "rally", sent: Pick<GeoState, "zones" | "ret" | "rally">) {
@@ -336,7 +376,8 @@ export function loadRally(points: RallyPoint[]) {
 
 export function updateZone(i: number, next: FenceZone | null) {
   const s = useGeo.getState();
-  const zones = next ? s.zones.map((z, j) => (j === i ? next : z)) : s.zones.filter((_, j) => j !== i);
+  const kept = next?.home ? { ...next, points: [] } : next;
+  const zones = kept ? s.zones.map((z, j) => (j === i ? kept : z)) : s.zones.filter((_, j) => j !== i);
   s.set({ zones, fenceDirty: true, ...(next ? {} : { sel: null }) });
 }
 

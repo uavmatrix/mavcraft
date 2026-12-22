@@ -10,7 +10,7 @@
 import L from "leaflet";
 import i18n from "../i18n";
 import { distanceM } from "../lib/geo";
-import { geoClickAt, setPlanView, updateRally, updateZone, useGeo, type FenceZone, type LatLon } from "../lib/geofence";
+import { geoClickAt, onFenceHome, placedZones, setPlanView, updateRally, updateZone, useGeo, type FenceZone, type LatLon } from "../lib/geofence";
 import { useApp } from "../lib/store";
 import { fmtNum, unitOf } from "../lib/units";
 
@@ -73,7 +73,7 @@ export function geofenceLayer(map: L.Map, editable: boolean): () => void {
     // While the flight plan is edited the fence stays visible but quiet.
     const quiet = editable && editing !== "fence";
 
-    g.zones.forEach((z, i) => {
+    placedZones().forEach((z, i) => {
       const color = z.inclusion ? IN : OUT;
       const selected = fenceEdit && g.sel?.kind === "zone" && g.sel.i === i;
       const style: L.PathOptions = {
@@ -90,7 +90,7 @@ export function geofenceLayer(map: L.Map, editable: boolean): () => void {
       if (!shape) return;
       if (fenceEdit) {
         shape.on("click", () => useGeo.getState().set({ sel: { kind: "zone", i } }));
-        shape.bindTooltip(i18n.t(z.inclusion ? "geofence.keepIn" : "geofence.keepOut"), { sticky: true, direction: "top" });
+        shape.bindTooltip(i18n.t(z.home ? "geofence.homeCircle" : z.inclusion ? "geofence.keepIn" : "geofence.keepOut"), { sticky: true, direction: "top" });
       }
       group.addLayer(shape);
       if (selected) addHandles(z, i, shape, color);
@@ -151,7 +151,8 @@ export function geofenceLayer(map: L.Map, editable: boolean): () => void {
         edge.openTooltip();
       });
       edge.on("dragend", () => updateZone(i, { ...z, radius: radius() }));
-      handles.addLayer(centre);
+      // A circle around home goes where home goes.
+      if (!z.home) handles.addLayer(centre);
       handles.addLayer(edge);
       return;
     }
@@ -217,8 +218,11 @@ export function geofenceLayer(map: L.Map, editable: boolean): () => void {
     if (s.zones !== p.zones || s.rally !== p.rally || s.sel !== p.sel || s.layer !== p.layer) draw();
   });
 
+  const unsubHome = onFenceHome(draw);
+
   return () => {
     unsub();
+    unsubHome();
     map.off("click", onClick);
     group.remove();
     handles.remove();

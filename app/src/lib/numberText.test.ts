@@ -12,6 +12,23 @@ describe("a typed number", () => {
   });
 });
 
+describe("a typed battery capacity", () => {
+  it("takes a thousands separator", () => {
+    for (const s of ["5000", "5,000", "5.000", "5 000", "5\u00a0000", "5\u202f000", "5'000", " 5,000 "]) expect(parseNumberText(s, true)).toBe(5000);
+    expect(parseNumberText("12,500", true)).toBe(12500);
+    expect(parseNumberText("1,000,000", true)).toBe(1000000);
+  });
+  it("still takes decimals and refuses junk", () => {
+    expect(parseNumberText("5200.5", true)).toBe(5200.5);
+    expect(parseNumberText("10,5", true)).toBe(10.5);
+    expect(parseNumberText("0", true)).toBe(0);
+    for (const s of ["", "1,2,3", "1,000.000", "5,0000,000", "abc"]) expect(parseNumberText(s, true)).toBeNull();
+  });
+  it("leaves other fields as they are", () => {
+    expect(parseNumberText("1,000")).toBe(1);
+  });
+});
+
 describe("the − and + buttons", () => {
   it("step without floating point noise", () => {
     expect(stepNumber(0.1, 0.2)).toBe(0.3);

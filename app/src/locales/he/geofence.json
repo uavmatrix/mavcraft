@@ -13,6 +13,8 @@
   "keepOut": "הרחקה",
   "polygon": "מצולע",
   "circle": "עיגול",
+  "homeCircle": "עיגול סביב הבית",
+  "homeCircleUnknown": "יוצג במפה כשמיקום הבית יהיה ידוע",
   "radius": "רדיוס",
   "corners_one": "פינה {{count}}",
   "corners_two": "{{count}} פינות",

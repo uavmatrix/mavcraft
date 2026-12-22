@@ -13,6 +13,8 @@
   "keepOut": "Zona larangan",
   "polygon": "Poligon",
   "circle": "Lingkaran",
+  "homeCircle": "Lingkaran di sekitar home",
+  "homeCircleUnknown": "Tampil di peta setelah home diketahui",
   "radius": "Radius",
   "corners_one": "{{count}} sudut",
   "corners_other": "{{count}} sudut",

@@ -13,6 +13,8 @@
   "keepOut": "Kekal luar",
   "polygon": "Poligon",
   "circle": "Bulatan",
+  "homeCircle": "Bulatan di sekeliling home",
+  "homeCircleUnknown": "Dipaparkan pada peta apabila home diketahui",
   "radius": "Jejari",
   "corners_one": "{{count}} bucu",
   "corners_other": "{{count}} bucu",

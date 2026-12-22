@@ -4,11 +4,13 @@ use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
 use mavlink::dialects::ardupilotmega::{
-    MavMessage, MavMissionType, MavModeFlag, MavSeverity, HIGH_LATENCY2_DATA, STATUSTEXT_DATA,
+    EkfStatusFlags, EstimatorStatusFlags, MavMessage, MavMissionType, MavModeFlag, MavSeverity,
+    HIGH_LATENCY2_DATA,
 };
 use serde::Serialize;
 
 use crate::autopilot::{self, Firmware, Flavor, VehicleClass};
+use crate::statustext::{before_cut, TextJoiner};
 
 /// A status message from the vehicle.
 #[derive(Debug, Clone, Serialize, Default, PartialEq)]
@@ -197,7 +199,8 @@ pub struct Telemetry {
     pub wind_speed: f32,
 
     // Health
-    /// An EKF_STATUS_REPORT came: `ekf_flags` means something.
+    /// The vehicle reports on its EKF (EKF_STATUS_REPORT, or PX4's
+    /// ESTIMATOR_STATUS): the `ekf_` fields mean something.
     pub has_ekf: bool,
     pub ekf_flags: u32,
     pub ekf_vel_var: f32,
@@ -260,7 +263,12 @@ impl Telemetry {
 /// Tracks link quality per sender.
 #[derive(Default, Clone)]
 struct LinkStats {
-    last_seq: Option<u8>,
+    /// The newest sequence number heard, not the latest to come in: over the
+    /// internet (4G, Starlink, a VPN) packets overtake each other.
+    newest: Option<u8>,
+    /// Bit n: the packet n + 1 before the newest one is counted as lost.
+    holes: u128,
+    last_at: Option<Instant>,
     received: u64,
     lost: u64,
     window_start: Option<Instant>,
@@ -268,18 +276,14 @@ struct LinkStats {
     rate: f32,
 }
 
+/// A sequence number going back after this long without a packet is a vehicle
+/// that restarted, not a late packet.
+const SEQ_RESTART: Duration = Duration::from_secs(1);
+
 impl LinkStats {
     fn on_packet(&mut self, seq: u8, now: Instant) {
-        if let Some(last) = self.last_seq {
-            let expected = last.wrapping_add(1);
-            let gap = seq.wrapping_sub(expected);
-            // Large gaps are usually a reboot or reorder; ignore them.
-            if gap < 128 {
-                self.lost += gap as u64;
-            }
-        }
-        self.last_seq = Some(seq);
-        self.received += 1;
+        self.count(seq, now);
+        self.last_at = Some(now);
         let start = *self.window_start.get_or_insert(now);
         self.window_count += 1;
         let dt = now.duration_since(start).as_secs_f32();
@@ -287,6 +291,44 @@ impl LinkStats {
             self.rate = self.window_count as f32 / dt;
             self.window_count = 0;
             self.window_start = Some(now);
+        }
+    }
+
+    fn count(&mut self, seq: u8, now: Instant) {
+        let Some(newest) = self.newest else {
+            self.newest = Some(seq);
+            self.received += 1;
+            return;
+        };
+        let ahead = seq.wrapping_sub(newest);
+        match ahead {
+            0 => {} // the same packet again
+            1..=127 => {
+                let missed = u32::from(ahead) - 1;
+                self.holes = (self.holes << ahead) | ((1u128 << missed) - 1);
+                self.lost += u64::from(missed);
+                self.newest = Some(seq);
+                self.received += 1;
+            }
+            _ => {
+                let quiet = self
+                    .last_at
+                    .is_none_or(|t| now.duration_since(t) >= SEQ_RESTART);
+                if quiet {
+                    self.newest = Some(seq);
+                    self.holes = 0;
+                    self.received += 1;
+                    return;
+                }
+                // Late: it was counted as lost and isn't. One that wasn't
+                // missing is the same packet again.
+                let hole = 1u128 << (newest.wrapping_sub(seq) - 1);
+                if self.holes & hole != 0 {
+                    self.holes &= !hole;
+                    self.lost -= 1;
+                    self.received += 1;
+                }
+            }
         }
     }
 
@@ -313,6 +355,8 @@ pub struct VehicleState {
     /// Latest copy of each message type, for gadgets showing any field.
     pub(crate) latest: crate::livefields::LatestMessages,
     text_chunks: TextJoiner,
+    /// When the last EKF_STATUS_REPORT came.
+    ekf_report_at: Option<Instant>,
     /// The vehicle's flight plan as commands by seq (0 = not known yet),
     /// ArduPilot numbering (home is item 0).
     mission_cmds: Vec<u16>,
@@ -389,6 +433,9 @@ fn fin(v: &mut f32) {
 /// EXTRA3 (1-2 Hz), PX4 WIND_COV at 1 Hz or less on slow links.
 const WIND_STALE: Duration = Duration::from_secs(10);
 
+/// ESTIMATOR_STATUS counts again after no EKF_STATUS_REPORT for this long.
+const EKF_REPORT_STALE: Duration = Duration::from_secs(10);
+
 /// Wind from a NED velocity (where the air moves to, m/s, as PX4's WIND_COV
 /// sends it): the direction it blows from, degrees 0..360, and its speed.
 pub fn wind_from_ned(north: f32, east: f32) -> (f32, f32) {
@@ -425,6 +472,7 @@ impl VehicleState {
             opened: Instant::now(),
             latest: Default::default(),
             text_chunks: TextJoiner::default(),
+            ekf_report_at: None,
             mission_cmds: Vec::new(),
             nav_checked: None,
             mission_id: 0,
@@ -607,10 +655,13 @@ impl VehicleState {
     /// two are one message. An event after its STATUSTEXT replaces it; a
     /// STATUSTEXT after its event is dropped.
     pub fn push_text(&mut self, st: StatusText) -> Pushed {
+        // A STATUSTEXT with its end missing: as far as it came.
+        let known = |t: &StatusText| before_cut(&t.text).to_string();
         let same = |m: &StatusText| {
-            st.t_ms.saturating_sub(m.t_ms) <= 2000
-                && (m.text.starts_with(&st.text) || st.text.starts_with(&m.text))
-                && m.event != st.event
+            m.event != st.event && st.t_ms.saturating_sub(m.t_ms) <= 2000 && {
+                let (a, b) = (known(m), known(&st));
+                !a.is_empty() && !b.is_empty() && (a.starts_with(&b) || b.starts_with(&a))
+            }
         };
         if let Some(m) = self.messages.iter_mut().rev().take(10).find(|m| same(m)) {
             if !st.event {
@@ -632,10 +683,39 @@ impl VehicleState {
         Pushed::Added(st)
     }
 
+    /// Status texts with a chunk missing that isn't coming any more, added to
+    /// the messages as far as they came. Asked for before every message, and
+    /// now and then in case no more messages come.
+    pub fn take_cut_texts(&mut self) -> Vec<StatusText> {
+        let cut = self.text_chunks.take_cut(self.text_ms());
+        cut.into_iter()
+            .filter_map(|c| {
+                let st = StatusText {
+                    severity: c.severity,
+                    text: c.text,
+                    t_ms: c.at,
+                    detail: None,
+                    event: false,
+                };
+                match self.push_text(st) {
+                    Pushed::Added(st) => Some(st),
+                    _ => None,
+                }
+            })
+            .collect()
+    }
+
     /// Apply one message from the vehicle. Returns a new status text if there is one.
     pub fn apply(&mut self, seq: u8, msg: &MavMessage) -> Option<StatusText> {
+        self.stats.on_packet(seq, Instant::now());
+        self.apply_uncounted(msg)
+    }
+
+    /// As `apply`, for a message from another component of the vehicle (a
+    /// companion computer): it numbers its packets on its own, so they say
+    /// nothing about the autopilot's.
+    pub(crate) fn apply_uncounted(&mut self, msg: &MavMessage) -> Option<StatusText> {
         let now = Instant::now();
-        self.stats.on_packet(seq, now);
         self.latest.insert(msg);
         let now_ms = self.elapsed_ms();
         let t = &mut self.telemetry;
@@ -826,7 +906,7 @@ impl VehicleState {
                 if seq >= self.mission_cmds.len() {
                     self.mission_cmds.resize(seq + 1, 0);
                 }
-                self.mission_cmds[seq] = it.command as u16;
+                self.mission_cmds[seq] = crate::newcmd::command_of(it);
                 if it.seq == t.wp_current {
                     self.nav_checked = Some((it.seq, now));
                 }
@@ -914,12 +994,29 @@ impl VehicleState {
                 t.ssa = a.SSA;
             }
             MavMessage::EKF_STATUS_REPORT(e) => {
+                self.ekf_report_at = Some(now);
                 t.has_ekf = true;
                 t.ekf_flags = e.flags.bits() as u32;
                 t.ekf_vel_var = e.velocity_variance;
                 t.ekf_pos_var = e.pos_horiz_variance;
                 t.ekf_hgt_var = e.pos_vert_variance;
                 t.ekf_compass_var = e.compass_variance;
+            }
+            // PX4's EKF health. A vehicle that sends both kinds is read from
+            // EKF_STATUS_REPORT.
+            MavMessage::ESTIMATOR_STATUS(e)
+                if self
+                    .ekf_report_at
+                    .is_none_or(|t| now.duration_since(t) > EKF_REPORT_STALE) =>
+            {
+                // NaN: this test isn't running.
+                let ratio = |v: f32| if v.is_nan() { 0.0 } else { v };
+                t.has_ekf = true;
+                t.ekf_flags = ekf_flags_from(e.flags);
+                t.ekf_vel_var = ratio(e.vel_ratio);
+                t.ekf_pos_var = ratio(e.pos_horiz_ratio);
+                t.ekf_hgt_var = ratio(e.pos_vert_ratio);
+                t.ekf_compass_var = ratio(e.mag_ratio);
             }
             MavMessage::VIBRATION(v) => {
                 t.vibe_x = v.vibration_x;
@@ -1004,7 +1101,7 @@ impl VehicleState {
                 }
             }
             MavMessage::STATUSTEXT(s) => {
-                let text = self.text_chunks.push(s)?;
+                let text = self.text_chunks.push(s, self.text_ms())?;
                 if let Some(f) = Flavor::from_status_text(&text) {
                     let t = &mut self.telemetry;
                     t.flavor = f.for_firmware(t.firmware.unwrap_or_default());
@@ -1027,37 +1124,14 @@ impl VehicleState {
     }
 }
 
-/// Puts long STATUSTEXT messages back together. Text longer than 50 characters comes in
-/// chunks sharing an id (PX4 does this); a chunk with a NUL in it is the last one.
-#[derive(Clone, Default)]
-pub(crate) struct TextJoiner {
-    /// (id, next chunk, text so far)
-    pending: Option<(u16, u8, String)>,
-}
-
-impl TextJoiner {
-    /// The whole text once its last chunk is in, trimmed, or None while waiting or when empty.
-    pub(crate) fn push(&mut self, s: &STATUSTEXT_DATA) -> Option<String> {
-        let raw = s.text.to_str().unwrap_or("");
-        let part = raw.trim_end_matches('\0');
-        let last = s.id == 0 || part.len() < 50 || raw.contains('\0');
-        let mut text = match self.pending.take() {
-            Some((id, next, mut so_far)) if s.id != 0 && id == s.id && next == s.chunk_seq => {
-                so_far.push_str(part);
-                so_far
-            }
-            _ => part.to_string(),
-        };
-        if !last {
-            self.pending = Some((s.id, s.chunk_seq.wrapping_add(1), text));
-            return None;
-        }
-        // PX4 puts a tab after the text, followed by an optional longer description.
-        if let Some(tab) = text.find('\t') {
-            text.truncate(tab);
-        }
-        let text = text.trim().to_string();
-        (!text.is_empty()).then_some(text)
+/// ESTIMATOR_STATUS flags as EKF_STATUS_REPORT has them: the first ten are the
+/// same. It has none for a bad accelerometer.
+fn ekf_flags_from(f: EstimatorStatusFlags) -> u32 {
+    let same = u32::from(f.bits()) & 0x3ff;
+    if f.contains(EstimatorStatusFlags::ESTIMATOR_GPS_GLITCH) {
+        same | u32::from(EkfStatusFlags::EKF_GPS_GLITCHING.bits())
+    } else {
+        same
     }
 }
 
@@ -1086,6 +1160,7 @@ fn set_accel(t: &mut Telemetry, x: f32, y: f32, z: f32, scale: f32) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use mavlink::dialects::ardupilotmega::STATUSTEXT_DATA;
     use mavlink::dialects::ardupilotmega::{GpsFixType, GPS_RAW_INT_DATA};
 
     fn current(seq: u16, total: u16) -> MavMessage {
@@ -1497,6 +1572,88 @@ mod tests {
         assert!((s.loss_pct() - 2.0 * 100.0 / 7.0).abs() < 0.01);
     }
 
+    #[test]
+    fn a_late_packet_is_not_lost() {
+        let mut s = LinkStats::default();
+        let now = Instant::now();
+        // Every tenth packet comes after the one behind it, around the wrap too.
+        for block in 0u16..100 {
+            for i in [0, 1, 2, 3, 4, 5, 6, 8, 7, 9] {
+                s.on_packet((block * 10 + i) as u8, now);
+            }
+        }
+        assert_eq!((s.lost, s.received), (0, 1000));
+        // The same packet twice (two routes) counts once.
+        s.on_packet((999u16 % 256) as u8, now);
+        s.on_packet((995u16 % 256) as u8, now);
+        assert_eq!((s.lost, s.received), (0, 1000));
+        // One really lost, and one that comes 100 packets late.
+        for i in (1000u16..1110).filter(|i| ![1004, 1008].contains(i)) {
+            s.on_packet(i as u8, now);
+        }
+        assert_eq!(s.lost, 2);
+        s.on_packet(1008u16 as u8, now);
+        assert_eq!((s.lost, s.received), (1, 1109));
+    }
+
+    #[test]
+    fn a_restart_starts_the_count_again() {
+        let mut s = LinkStats::default();
+        let now = Instant::now();
+        for seq in 0..100 {
+            s.on_packet(seq, now);
+        }
+        let later = now + Duration::from_secs(3);
+        for seq in [0, 1, 3] {
+            s.on_packet(seq, later);
+        }
+        assert_eq!((s.lost, s.received), (1, 103));
+    }
+
+    #[test]
+    fn px4_reports_its_ekf_too() {
+        use mavlink::dialects::ardupilotmega::{EKF_STATUS_REPORT_DATA, ESTIMATOR_STATUS_DATA};
+        let est = |vel: f32| {
+            MavMessage::ESTIMATOR_STATUS(ESTIMATOR_STATUS_DATA {
+                vel_ratio: vel,
+                pos_horiz_ratio: 0.2,
+                pos_vert_ratio: 0.3,
+                mag_ratio: f32::NAN,
+                flags: EstimatorStatusFlags::ESTIMATOR_ATTITUDE
+                    | EstimatorStatusFlags::ESTIMATOR_POS_HORIZ_ABS
+                    | EstimatorStatusFlags::ESTIMATOR_GPS_GLITCH
+                    | EstimatorStatusFlags::ESTIMATOR_ACCEL_ERROR,
+                ..Default::default()
+            })
+        };
+        let mut v = VehicleState::new();
+        assert!(!v.telemetry.has_ekf);
+        v.apply(0, &est(1.4));
+        let t = v.snapshot();
+        assert!(t.has_ekf);
+        assert_eq!(
+            [
+                t.ekf_vel_var,
+                t.ekf_pos_var,
+                t.ekf_hgt_var,
+                t.ekf_compass_var
+            ],
+            [1.4, 0.2, 0.3, 0.0]
+        );
+        // 1024 there is a GPS glitch, here "never healthy".
+        assert_eq!(t.ekf_flags, 1 | 16 | 32768);
+        // ArduPilot's own report wins while it comes.
+        v.apply(
+            1,
+            &MavMessage::EKF_STATUS_REPORT(EKF_STATUS_REPORT_DATA {
+                velocity_variance: 0.1,
+                ..Default::default()
+            }),
+        );
+        v.apply(2, &est(1.4));
+        assert_eq!(v.snapshot().ekf_vel_var, 0.1);
+    }
+
     fn text(id: u16, chunk_seq: u8, t: &str) -> MavMessage {
         MavMessage::STATUSTEXT(STATUSTEXT_DATA {
             severity: MavSeverity::MAV_SEVERITY_CRITICAL,
@@ -1535,6 +1692,32 @@ mod tests {
                 .text,
             "PreArm: Need Position Estimate"
         );
+    }
+
+    #[test]
+    fn a_long_statustext_with_its_end_lost_is_shown() {
+        let mut v = VehicleState::new();
+        const T: u64 = 1_797_781_409_000_000;
+        let start = "Arming denied: Resolve system health failures firs";
+        v.log_time_us = Some(T);
+        assert!(v.apply(0, &text(27, 0, start)).is_none());
+        assert!(v.take_cut_texts().is_empty());
+        v.log_time_us = Some(T + 1_500_000);
+        let cut = v.take_cut_texts();
+        assert_eq!(cut.len(), 1);
+        assert_eq!(cut[0].text, format!("{start} …"));
+        assert_eq!((cut[0].severity, cut[0].t_ms), (2, T / 1000));
+        assert_eq!(v.messages.len(), 1);
+        // The same news as a PX4 event takes its place.
+        let whole = StatusText {
+            severity: 2,
+            text: "Arming denied: Resolve system health failures first".into(),
+            t_ms: T / 1000 + 100,
+            detail: None,
+            event: true,
+        };
+        assert!(matches!(v.push_text(whole), Pushed::Upgraded { .. }));
+        assert_eq!(v.messages.len(), 1);
     }
 
     #[test]

@@ -13,6 +13,8 @@
   "keepOut": "Giữ ngoài",
   "polygon": "Đa giác",
   "circle": "Hình tròn",
+  "homeCircle": "Vòng tròn quanh home",
+  "homeCircleUnknown": "Hiện trên bản đồ khi đã biết vị trí home",
   "radius": "Bán kính",
   "corners_one": "{{count}} góc",
   "corners_other": "{{count}} góc",

@@ -19,6 +19,7 @@ use crate::link::{Connection, LinkConfig};
 use crate::mission::{MissionItem, MissionType};
 use crate::params::{self, Param, ParamStore};
 use crate::state::{StatusText, Telemetry, VehicleState};
+use crate::statustext::Heard;
 use crate::Error;
 
 mod comp_metadata;
@@ -1516,7 +1517,7 @@ impl Gcs {
         // set_active swaps the state, parameters and target while holding
         // these locks, so checking the target under each lock keeps a
         // message from the old vehicle out of the new vehicle's stores.
-        let (status, before, armed, firmware) = {
+        let (cut, status, before, armed, firmware) = {
             let mut state = self.inner.state.lock().unwrap();
             if self.inner.target_sys.load(Ordering::SeqCst) != sysid {
                 return;
@@ -1525,8 +1526,16 @@ impl Gcs {
                 .then(|| (state.telemetry.mode.clone(), state.telemetry.armed));
             state.telemetry.sysid = sysid;
             state.telemetry.compid = self.inner.target_comp.load(Ordering::SeqCst);
+            let cut = state.take_cut_texts();
+            // A companion computer's text: its packets are numbered on their own.
+            let own = hdr.component_id == state.telemetry.compid;
             (
-                state.apply(hdr.sequence, &msg),
+                cut,
+                if own {
+                    state.apply(hdr.sequence, &msg)
+                } else {
+                    state.apply_uncounted(&msg)
+                },
                 before,
                 state.telemetry.armed,
                 state.telemetry.firmware,
@@ -1537,7 +1546,7 @@ impl Gcs {
             self.op_mode_change(before);
             self.log_armed(armed);
         }
-        if let Some(st) = status {
+        for st in cut.into_iter().chain(status) {
             self.emit(CoreEvent::StatusText(st));
         }
         self.calibration_event(&msg);
@@ -1578,6 +1587,18 @@ impl Gcs {
             }
             tick += 1;
             thread::sleep(Duration::from_millis(100));
+        }
+    }
+
+    /// A long message whose last part is lost, and nothing after it: show what came.
+    fn show_cut_texts(&self) {
+        // A log has its own clock: there, the next message shows it.
+        if self.is_replaying() {
+            return;
+        }
+        let cut = self.inner.state.lock().unwrap().take_cut_texts();
+        for st in cut {
+            self.emit(CoreEvent::StatusText(st));
         }
     }
 
@@ -2235,15 +2256,7 @@ impl Gcs {
         let sub = self.subscribe();
         // What the vehicle said lately: repeating chatter is not the reason.
         let recent = self.recent_texts(Duration::from_secs(60));
-        let mut said: Vec<(u8, String)> = Vec::new();
-        let mut joiner = crate::state::TextJoiner::default();
-        let mut hear = |m: &MavMessage, said: &mut Vec<(u8, String)>| {
-            if let MavMessage::STATUSTEXT(t) = m {
-                if let Some(text) = joiner.push(t) {
-                    said.push((t.severity as u8, text));
-                }
-            }
-        };
+        let mut heard = Heard::default();
         for attempt in 0..attempts {
             self.send(&MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
                 param1: p[0],
@@ -2261,7 +2274,7 @@ impl Gcs {
             let ack = wait_for(&sub, wait, |m| match m {
                 MavMessage::COMMAND_ACK(a) if a.command == cmd => Some(a.result),
                 m => {
-                    hear(m, &mut said);
+                    heard.hear(m);
                     None
                 }
             });
@@ -2277,7 +2290,7 @@ impl Gcs {
                             Some(a.result)
                         }
                         m => {
-                            hear(m, &mut said);
+                            heard.hear(m);
                             None
                         }
                     });
@@ -2290,13 +2303,14 @@ impl Gcs {
                 None => continue,
             };
             // The autopilot often says why just before or after the ACK.
-            if refusal_reason(&said, &recent).is_none() {
+            if refusal_reason(&heard.said, &recent).is_none() {
                 wait_for(&sub, Duration::from_millis(500), |m| {
-                    hear(m, &mut said);
-                    refusal_reason(&said, &recent).map(|_| ())
+                    heard.hear(m);
+                    refusal_reason(&heard.said, &recent).map(|_| ())
                 });
+                heard.finish();
             }
-            let why = refusal_reason(&said, &recent);
+            let why = refusal_reason(&heard.said, &recent);
             if let Some(w) = &why {
                 let mut r = self.inner.refusals.lock().unwrap();
                 if !r.contains(w) {
@@ -3409,6 +3423,7 @@ fn supervisor_loop(weak: Weak<Inner>) {
         }
         if tick % 5 == 1 {
             g.logbook_tick();
+            g.show_cut_texts();
         }
         tick = tick.wrapping_add(1);
     }
@@ -3676,10 +3691,9 @@ pub(crate) fn upload_exchange(
     let total = items.len();
     // What the vehicle said meanwhile: ArduPilot often explains a refusal in a
     // status text next to its MISSION_ACK.
-    let mut said: Vec<(u8, String)> = Vec::new();
+    let mut heard = Heard::default();
     // The item the vehicle asked for last: the one a refusal is about.
     let mut last: Option<u16> = None;
-    let mut joiner = crate::state::TextJoiner::default();
     let send_count = || {
         send(&MavMessage::MISSION_COUNT(MISSION_COUNT_DATA {
             count: total as u16,
@@ -3712,10 +3726,8 @@ pub(crate) fn upload_exchange(
         let seq = match &msg {
             MavMessage::MISSION_REQUEST_INT(r) if r.mission_type == mt => Some(r.seq),
             MavMessage::MISSION_REQUEST(r) if r.mission_type == mt => Some(r.seq),
-            MavMessage::STATUSTEXT(t) => {
-                if let Some(text) = joiner.push(t) {
-                    said.push((t.severity as u8, text));
-                }
+            m @ MavMessage::STATUSTEXT(_) => {
+                heard.hear(m);
                 None
             }
             MavMessage::MISSION_ACK(a) if a.mission_type == mt => {
@@ -3727,23 +3739,22 @@ pub(crate) fn upload_exchange(
                     r => {
                         // The reason, when given, comes within a moment of the ACK.
                         let until = Instant::now() + Duration::from_millis(400);
-                        while refusal_reason(&said, &[]).is_none() && Instant::now() < until {
+                        while refusal_reason(&heard.said, &[]).is_none() && Instant::now() < until {
                             match recv(until.saturating_duration_since(Instant::now())) {
-                                Ok(Some(MavMessage::STATUSTEXT(t))) => {
-                                    if let Some(text) = joiner.push(&t) {
-                                        said.push((t.severity as u8, text));
-                                    }
-                                }
-                                Ok(_) => {}
+                                Ok(Some(m)) => heard.hear(&m),
+                                Ok(None) => {}
                                 Err(_) => break,
                             }
+                        }
+                        if refusal_reason(&heard.said, &[]).is_none() {
+                            heard.finish();
                         }
                         // `last` is None when it refused before asking for any item:
                         // about the whole plan (too many items, busy, denied).
                         Err(Error::MissionRejected(
                             format!("{r:?}"),
                             last,
-                            refusal_reason(&said, &[]),
+                            refusal_reason(&heard.said, &[]),
                         ))
                     }
                 };
@@ -3768,12 +3779,13 @@ pub(crate) fn upload_exchange(
 }
 
 pub(crate) fn from_item_int(it: &MISSION_ITEM_INT_DATA) -> MissionItem {
+    let (current, autocontinue) = crate::newcmd::flags_of(it);
     MissionItem {
         seq: it.seq,
         frame: it.frame as u8,
-        command: it.command as u16,
-        current: it.current != 0,
-        autocontinue: it.autocontinue != 0,
+        command: crate::newcmd::command_of(it),
+        current: current != 0,
+        autocontinue: autocontinue != 0,
         param1: it.param1,
         param2: it.param2,
         param3: it.param3,
@@ -3810,7 +3822,7 @@ pub(crate) fn to_item_int(
     comp: u8,
 ) -> Result<MISSION_ITEM_INT_DATA, Error> {
     let p = |i: usize, v: f32| mission_param(it.command, i, v);
-    Ok(MISSION_ITEM_INT_DATA {
+    let mut out = MISSION_ITEM_INT_DATA {
         param1: p(0, it.param1),
         param2: p(1, it.param2),
         param3: p(2, it.param3),
@@ -3819,15 +3831,17 @@ pub(crate) fn to_item_int(
         y: (it.y * 1e7).round() as i32,
         z: it.z,
         seq: it.seq,
-        command: MavCmd::from_u16(it.command)
-            .ok_or_else(|| Error::Rejected(format!("unknown command {}", it.command)))?,
         target_system: sys,
         target_component: comp,
         frame: MavFrame::from_u8(it.frame).unwrap_or(MavFrame::MAV_FRAME_GLOBAL_RELATIVE_ALT),
         current: it.current as u8,
         autocontinue: it.autocontinue as u8,
         ..Default::default()
-    })
+    };
+    if !crate::newcmd::set_command(&mut out, it.command) {
+        return Err(Error::Rejected(format!("unknown command {}", it.command)));
+    }
+    Ok(out)
 }
 
 /// Map of the vehicle's parameters grouped by prefix, for the parameter tree.

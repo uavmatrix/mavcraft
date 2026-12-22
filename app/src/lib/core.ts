@@ -562,7 +562,7 @@ export interface Telemetry {
   wind_dir: number;
   /** Horizontal wind speed, m/s. */
   wind_speed: number;
-  /** An EKF_STATUS_REPORT arrived: ekf_flags means something. */
+  /** The vehicle reports on its EKF (EKF_STATUS_REPORT or ESTIMATOR_STATUS): the ekf_ fields mean something. */
   has_ekf?: boolean;
   ekf_flags: number;
   ekf_vel_var: number;
@@ -1466,7 +1466,8 @@ export interface LatLon {
 /** A geofence as a QGC .plan stores it. */
 export interface PlanFence {
   polygons: { inclusion: boolean; points: LatLon[] }[];
-  circles: { inclusion: boolean; lat: number; lon: number; radius: number }[];
+  /** `home`: the circle is around home, wherever that is; the position is where home was when saved (0, 0: not known). */
+  circles: { inclusion: boolean; lat: number; lon: number; radius: number; home?: boolean }[];
 }
 export interface RallyPoint {
   lat: number;

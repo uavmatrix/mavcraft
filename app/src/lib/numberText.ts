@@ -1,8 +1,16 @@
 // Numbers as typed in a settings field.
 
-/** The number in `text` (decimal point or comma), or null when it is empty or no number. */
-export function parseNumberText(text: string): number | null {
-  const s = text.trim().replace(",", ".");
+/** Digits in groups of three: 5,000 or 5.000 or 5 000 or 5'000. */
+const GROUPED = /^[1-9]\d{0,2}(?:([.,'’\s])\d{3})(?:\1\d{3})*$/;
+
+/**
+ * The number in `text` (decimal point or comma), or null when it is empty or no
+ * number. `large`: the field holds whole numbers in the thousands (mAh), so
+ * "5,000" is five thousand there and not five.
+ */
+export function parseNumberText(text: string, large = false): number | null {
+  const typed = text.trim();
+  const s = large && GROUPED.test(typed) ? typed.replace(/\D/g, "") : typed.replace(",", ".");
   // Number("") is 0: a field that was cleared must never read as zero.
   if (s === "") return null;
   const v = Number(s);

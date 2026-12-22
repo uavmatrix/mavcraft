@@ -5,7 +5,7 @@
 import type { FleetVehicle, MissionItem } from "./core";
 import { CMD, heightAboveHome, isNavWithPosition, keepsHeight, renumber, usesAlt } from "./mission";
 import { commandDef } from "./missionCommands";
-import { breachAt, type FenceZone } from "./geofence";
+import { breachAt, placeZones, type FenceZone } from "./geofence";
 
 export type SyncPattern = "offset" | "split";
 /** Which side of the route the copies go: around it, or all to one side. */
@@ -607,7 +607,7 @@ export function planSync(items: MissionItem[], vehicles: FleetVehicle[], o: Sync
     const homeAlt = v.has_home ? v.home_alt : undefined;
     const tr = track(items, s, o.speed, delay, homeAlt);
     const st = trackStats(tr);
-    return { sysid: b.sysid, slot, items, delay, dist: st.dist, time: st.time, check: checkVehicle(v, items, zones, union(v.sysid)), track: tr, homeAlt };
+    return { sysid: b.sysid, slot, items, delay, dist: st.dist, time: st.time, check: checkVehicle(v, items, placeZones(zones, homes[v.sysid] ?? null), union(v.sysid)), track: tr, homeAlt };
   });
   const closest = separation(rows.map((r) => ({ sysid: r.sysid, track: r.track, base: r.homeAlt })));
   return { rows, left, closest, tooClose: closest.length > 0 && closest[0].dist < o.minSep };

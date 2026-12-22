@@ -13,6 +13,8 @@
   "keepOut": "Fuera",
   "polygon": "Polígono",
   "circle": "Círculo",
+  "homeCircle": "Círculo alrededor de Home",
+  "homeCircleUnknown": "Se muestra en el mapa cuando se conozca Home",
   "radius": "Radio",
   "corners_one": "{{count}} vértice",
   "corners_many": "{{count}} vértices",

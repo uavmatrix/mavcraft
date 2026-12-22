@@ -76,6 +76,9 @@ impl Drop for TlogWriter {
 /// Serialise a message the way it goes on the wire (MAVLink 2), for logging
 /// what we send.
 pub fn encode(header: MavHeader, msg: &MavMessage) -> Vec<u8> {
+    if let Some(raw) = crate::newcmd::frame(&header, msg, false) {
+        return raw.raw_bytes().to_vec();
+    }
     let mut buf = Vec::with_capacity(64);
     let _ = mavlink::write_versioned_msg(&mut buf, MavlinkVersion::V2, header, msg);
     buf

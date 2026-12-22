@@ -13,6 +13,8 @@
   "keepOut": "बाहर रखें",
   "polygon": "बहुभुज",
   "circle": "वृत्त",
+  "homeCircle": "घर के चारों ओर वृत्त",
+  "homeCircleUnknown": "घर का स्थान पता चलने पर नक्शे पर दिखेगा",
   "radius": "त्रिज्या",
   "corners_one": "{{count}} कोना",
   "corners_other": "{{count}} कोने",

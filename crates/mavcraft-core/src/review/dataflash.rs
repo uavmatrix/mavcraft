@@ -98,6 +98,43 @@ pub(crate) fn num(p: &[u8], c: u8) -> f64 {
     }
 }
 
+/// The unit of the numbers as they are in the log, where one of them times
+/// `mult` is in `unit`: battery use in Ah with 0.001 is logged in mAh.
+fn unit_of_logged(unit: &str, mult: f64) -> String {
+    let is = |m: f64| (mult - m).abs() < m * 1e-3;
+    if mult <= 0.0 || is(1.0) {
+        return unit.into();
+    }
+    if unit == "A.s" {
+        if is(3.6) {
+            return "mAh".into();
+        }
+        if is(3600.0) {
+            return "Ah".into();
+        }
+    }
+    let prefix = [
+        (1e-9, "n"),
+        (1e-6, "µ"),
+        (1e-3, "m"),
+        (1e-2, "c"),
+        (1e-1, "d"),
+        (1e3, "k"),
+    ]
+    .iter()
+    .find(|(m, _)| is(*m))
+    .map(|(_, p)| *p);
+    match (unit, prefix) {
+        ("m" | "m/s" | "m/s/s" | "l" | "l/s", Some(p)) => format!("{p}{unit}"),
+        (
+            "s" | "A" | "Ah" | "A.s" | "V" | "W" | "Watt" | "W.h" | "W.s" | "Hz" | "Pa" | "Ohm"
+            | "Gauss" | "B" | "B/s" | "N.m" | "rad" | "rad/s",
+            Some(p @ ("n" | "µ" | "m" | "k")),
+        ) => format!("{p}{unit}"),
+        _ => format!("{unit} × {mult}"),
+    }
+}
+
 fn text(p: &[u8]) -> String {
     let end = p.iter().position(|&b| b == 0).unwrap_or(p.len());
     String::from_utf8_lossy(&p[..end]).trim().to_string()
@@ -344,7 +381,8 @@ impl DataFlash {
             .collect()
     }
 
-    /// FMTU marks units and the instance field; UNIT names the unit ids.
+    /// FMTU marks units, multipliers and the instance field; UNIT names the
+    /// unit ids and MULT has the numbers behind the multiplier ids.
     fn apply_units(&mut self, data: &[u8]) {
         let mut units: HashMap<u8, String> = HashMap::new();
         for (f, p) in self.each(data, "UNIT") {
@@ -353,15 +391,22 @@ impl DataFlash {
                 units.insert(id as u8, label);
             }
         }
-        let mut fmtu: Vec<(u8, Vec<u8>)> = Vec::new();
+        let mut mults: HashMap<u8, f64> = HashMap::new();
+        for (f, p) in self.each(data, "MULT") {
+            if let (Some(id), Some(m)) = (Self::get(f, p, "Id"), Self::get(f, p, "Mult")) {
+                mults.insert(id as u8, m);
+            }
+        }
+        let mut fmtu: Vec<(u8, Vec<u8>, Vec<u8>)> = Vec::new();
         for (f, p) in self.each(data, "FMTU") {
             if let (Some(t), Some(ids)) =
                 (Self::get(f, p, "FmtType"), Self::get_text(f, p, "UnitIds"))
             {
-                fmtu.push((t as u8, ids.into_bytes()));
+                let m = Self::get_text(f, p, "MultIds").unwrap_or_default();
+                fmtu.push((t as u8, ids.into_bytes(), m.into_bytes()));
             }
         }
-        for (t, ids) in fmtu {
+        for (t, ids, mult_ids) in fmtu {
             let Some(f) = self.fmts[t as usize].as_mut() else {
                 continue;
             };
@@ -370,7 +415,16 @@ impl DataFlash {
                     f.instance = Some(i);
                 } else if let Some(l) = units.get(&u) {
                     if !l.is_empty() {
-                        f.units[i] = Some(l.clone());
+                        let mult = mult_ids.get(i).and_then(|m| mults.get(m));
+                        f.units[i] = Some(match mult {
+                            // `num` has already done what these formats say.
+                            Some(&m)
+                                if !matches!(f.format[i], b'c' | b'C' | b'e' | b'E' | b'L') =>
+                            {
+                                unit_of_logged(l, m)
+                            }
+                            _ => l.clone(),
+                        });
                     }
                 }
             }
@@ -1051,6 +1105,59 @@ mod tests {
         assert!((v.v[9] - 15.1).abs() < 1e-4);
         assert!((v.t[9] - 0.9).abs() < 1e-9);
         assert!((b0.rate_hz - 10.0).abs() < 0.01);
+    }
+
+    #[test]
+    fn units_are_those_of_the_logged_numbers() {
+        let mut w = Writer::new();
+        w.fmt(133, "MULT", "Qbd", "TimeUS,Id,Mult");
+        w.fmt(129, "UNIT", "QbZ", "TimeUS,Id,Label");
+        w.fmt(130, "FMTU", "QBNN", "TimeUS,FmtType,UnitIds,MultIds");
+        w.fmt(131, "BAT", "QfffH", "TimeUS,Volt,CurrTot,EnrgTot,Vcc");
+        w.fmt(132, "GPS", "QIcI", "TimeUS,GMS,HDop,Odd");
+        for (id, m) in [
+            ('-', 0.0),
+            ('?', 1.0),
+            ('0', 1.0),
+            ('B', 1e-2),
+            ('C', 1e-3),
+            ('F', 1e-6),
+            ('!', 3.6),
+        ] {
+            w.msg("MULT", &[V::U(1), V::I(id as i64), V::F(m)]);
+        }
+        for (id, l) in [
+            ('v', "V"),
+            ('a', "Ah"),
+            ('i', "A.s"),
+            ('s', "s"),
+            ('m', "m"),
+        ] {
+            w.msg("UNIT", &[V::U(1), V::I(id as i64), V::S(l)]);
+        }
+        w.msg("UNIT", &[V::U(1), V::I('O' as i64), V::S("degC")]);
+        w.msg("FMTU", &[V::U(1), V::U(131), V::S("svaiv"), V::S("F0C!C")]);
+        w.msg("FMTU", &[V::U(1), V::U(132), V::S("ssmO"), V::S("FCBB")]);
+        w.msg(
+            "BAT",
+            &[V::U(1), V::F(12.0), V::F(850.0), V::F(850.0), V::U(5012)],
+        );
+        w.msg("GPS", &[V::U(1), V::U(5000), V::I(80), V::U(2500)]);
+        let df = DataFlash::index(&w.buf).unwrap();
+        let msgs = df.messages(&w.buf);
+        let unit = |key: &str, field: &str| {
+            let m = msgs.iter().find(|m| m.key == key).unwrap();
+            let f = m.fields.iter().find(|f| f.name == field).unwrap();
+            f.unit.clone().unwrap_or_else(|| panic!("{key}.{field}"))
+        };
+        assert_eq!(unit("BAT", "Volt"), "V");
+        assert_eq!(unit("BAT", "CurrTot"), "mAh");
+        assert_eq!(unit("BAT", "EnrgTot"), "mAh");
+        assert_eq!(unit("BAT", "Vcc"), "mV");
+        assert_eq!(unit("GPS", "GMS"), "ms");
+        // The format has already made these metres.
+        assert_eq!(unit("GPS", "HDop"), "m");
+        assert_eq!(unit("GPS", "Odd"), "degC × 0.01");
     }
 
     #[test]

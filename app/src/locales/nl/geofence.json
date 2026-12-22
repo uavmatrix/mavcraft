@@ -13,6 +13,8 @@
   "keepOut": "Buiten",
   "polygon": "Veelhoek",
   "circle": "Cirkel",
+  "homeCircle": "Cirkel rond home",
+  "homeCircleUnknown": "Verschijnt op de kaart zodra home bekend is",
   "radius": "Straal",
   "corners_one": "{{count}} hoekpunt",
   "corners_other": "{{count}} hoekpunten",

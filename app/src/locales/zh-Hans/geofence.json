@@ -13,6 +13,8 @@
   "keepOut": "禁入",
   "polygon": "多边形",
   "circle": "圆形",
+  "homeCircle": "以起飞点为中心的圆",
+  "homeCircleUnknown": "知道起飞点后会显示在地图上",
   "radius": "半径",
   "corners_one": "{{count}} 个顶点",
   "corners_other": "{{count}} 个顶点",

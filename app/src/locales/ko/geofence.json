@@ -13,6 +13,8 @@
   "keepOut": "외부 유지",
   "polygon": "다각형",
   "circle": "원",
+  "homeCircle": "홈 주위 원",
+  "homeCircleUnknown": "홈 위치를 알게 되면 지도에 표시됩니다",
   "radius": "반경",
   "corners_one": "꼭짓점 {{count}}개",
   "corners_other": "꼭짓점 {{count}}개",

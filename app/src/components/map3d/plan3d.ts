@@ -6,7 +6,7 @@
 // fence corners and rally points while that list is open. Same stores and
 // rules as the 2D layers. New shapes start in the middle of the 3D view.
 import i18n from "../../i18n";
-import { planViewFn, setPlanView, updateRally, updateZone, useGeo } from "../../lib/geofence";
+import { onFenceHome, placedZones, planViewFn, setPlanView, updateRally, updateZone, useGeo } from "../../lib/geofence";
 import { landingGeometry, withLoiterAt } from "../../lib/landing";
 import { landingInsertion, useLanding } from "../../lib/landingState";
 import { deliveryInsertion, useDelivery } from "../../lib/deliveryState";
@@ -174,13 +174,14 @@ export function plan3d(scene: Scene3D) {
     const geo = useGeo.getState();
     if (geo.layer === "fence" && geo.sel?.kind === "zone") {
       const i = geo.sel.i;
-      const z = geo.zones[i];
+      const z = placedZones()[i];
       const color = z?.inclusion ? "#22c55e" : "#ef4444";
       if (z?.kind === "polygon") {
         z.points.forEach((p, j) => out.push({ k: `gf-v-${j}`, icon: HANDLE(color, "#fff"), at: ll(p), size: 14, handle: `gf-v-${j}` }));
         z.points.forEach((p, j) => out.push({ k: `gf-m-${j}`, icon: HANDLE(color, "rgba(255,255,255,.55)", 10), at: ll(mid(p, z.points[(j + 1) % z.points.length])), size: 10, handle: `gf-m-${j}` }));
       } else if (z?.kind === "circle" && z.points[0]) {
-        out.push({ k: "gf-c", icon: HANDLE(color, "#fff"), at: ll(z.points[0]), size: 14, handle: "gf-center" });
+        // A circle around home goes where home goes.
+        if (!z.home) out.push({ k: "gf-c", icon: HANDLE(color, "#fff"), at: ll(z.points[0]), size: 14, handle: "gf-center" });
         out.push({ k: "gf-r", icon: HANDLE(color, "#fff"), at: destination(z.points[0].lat, z.points[0].lon, Math.max(1, z.radius), 90), size: 14, handle: "gf-radius" });
       }
     }
@@ -269,7 +270,7 @@ export function plan3d(scene: Scene3D) {
       const g = useGeo.getState();
       if (g.sel?.kind !== "zone") return;
       const zi = g.sel.i;
-      const z = g.zones[zi];
+      const z = placedZones()[zi];
       if (!z) return;
       if (what === "center" && ev === "move" && p) updateZone(zi, { ...z, points: [p] });
       else if (what === "radius" && ev === "move" && p && z.points[0]) updateZone(zi, { ...z, radius: Math.max(1, Math.round(distM(z.points[0], p))) });
@@ -328,6 +329,7 @@ export function plan3d(scene: Scene3D) {
     useDelivery.subscribe((s, p) => (s.delivery !== p.delivery || s.block !== p.block) && schedule()),
     useFleetMission.subscribe((s, p) => (s.plan !== p.plan || s.open !== p.open) && schedule()),
     useGeo.subscribe((s, p) => (s.zones !== p.zones || s.rally !== p.rally || s.sel !== p.sel || s.layer !== p.layer) && schedule()),
+    onFenceHome(schedule),
     useApp.subscribe((s, p) => s.mission !== p.mission && schedule()),
   ];
   schedule();

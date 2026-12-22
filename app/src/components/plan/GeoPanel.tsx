@@ -2,7 +2,7 @@
 // add) and the rows under it. The map side is components/geofenceLayer.ts.
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Circle, Download, FolderOpen, Hexagon, Save, Trash2, TriangleAlert, Upload, X } from "lucide-react";
+import { Circle, Download, FolderOpen, Hexagon, House, Save, Trash2, TriangleAlert, Upload, X } from "lucide-react";
 import { core, type MissionItem } from "../../lib/core";
 import { run } from "../../lib/actions";
 import {
@@ -10,10 +10,12 @@ import {
   fenceToItems,
   fenceUnion,
   fileKind,
+  fenceHome,
   homeBreach,
   itemsToFence,
   itemsToRally,
   markWritten,
+  placeZones,
   polygonArea,
   rallyToItems,
   updateRally,
@@ -200,7 +202,8 @@ function FenceList() {
   // ArduPilot ignores uploaded zones unless FENCE_TYPE has its polygon bit (4).
   const polyOff = fw !== "px4" && hasPolys && fenceType !== undefined && (fenceType & 4) === 0;
   const fenceOptions = useApp((s) => paramValue(s.params, "FENCE_OPTIONS", s.t?.firmware));
-  const breach = homeBreach(g.zones, home, fenceUnion(fw, fenceOptions));
+  const homeKnown = useApp((s) => fenceHome(s) !== null);
+  const breach = homeBreach(placeZones(g.zones, home), home, fenceUnion(fw, fenceOptions));
 
   return (
     <div className="flex-1 overflow-auto min-h-0 text-xs">
@@ -232,9 +235,9 @@ function FenceList() {
             className={`grid grid-cols-[24px_20px_minmax(120px,240px)_auto_150px_80px_28px] justify-start items-center gap-2 px-2 h-8 border-b border-line/60 cursor-pointer ${selected ? "bg-raised" : "hover:bg-raised/50"}`}
           >
             <span className="num text-dim">{i + 1}</span>
-            {z.kind === "circle" ? <Circle size={14} className={z.inclusion ? "text-ok" : "text-bad"} /> : <Hexagon size={14} className={z.inclusion ? "text-ok" : "text-bad"} />}
-            <span className="truncate">
-              {t(z.kind === "circle" ? "geofence.circle" : "geofence.polygon")}
+            {z.home ? <House size={14} className="text-ok" /> : z.kind === "circle" ? <Circle size={14} className={z.inclusion ? "text-ok" : "text-bad"} /> : <Hexagon size={14} className={z.inclusion ? "text-ok" : "text-bad"} />}
+            <span className="truncate" title={z.home && !homeKnown ? t("geofence.homeCircleUnknown") : undefined}>
+              {t(z.home ? "geofence.homeCircle" : z.kind === "circle" ? "geofence.circle" : "geofence.polygon")}
               {problem && (
                 <span className="ms-2 text-warn inline-flex items-center gap-1">
                   <TriangleAlert size={12} /> {t(`geofence.problem.${problem.key}`, { n: i + 1 })}
@@ -245,7 +248,7 @@ function FenceList() {
               <button data-on={z.inclusion} onClick={() => !z.inclusion && updateZone(i, { ...z, inclusion: true })}>
                 {t("geofence.keepIn")}
               </button>
-              <button data-on={!z.inclusion} onClick={() => z.inclusion && updateZone(i, { ...z, inclusion: false })}>
+              <button data-on={!z.inclusion} disabled={z.home} onClick={() => z.inclusion && updateZone(i, { ...z, inclusion: false })}>
                 {t("geofence.keepOut")}
               </button>
             </div>

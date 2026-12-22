@@ -13,6 +13,8 @@
   "keepOut": "外側を禁止",
   "polygon": "ポリゴン",
   "circle": "円",
+  "homeCircle": "ホームを中心とする円",
+  "homeCircleUnknown": "ホームの位置が分かると地図に表示されます",
   "radius": "半径",
   "corners_one": "{{count}} 角",
   "corners_other": "{{count}} 角",

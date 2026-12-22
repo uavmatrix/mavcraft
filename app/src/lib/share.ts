@@ -7,7 +7,7 @@ import { invoke } from "./vehicleInvoke";
 import { create } from "zustand";
 import type { MissionItem } from "./core";
 import { activeNow, useFleet, vehicleColor, vehicleName } from "./fleet";
-import { useGeo, type FenceZone } from "./geofence";
+import { placedZones, type FenceZone } from "./geofence";
 import { isRoutePoint } from "./mission";
 import { definePrefs } from "./prefs";
 import { autoStep, qualityLevel, setShareVideoLevel, shareVideoKeyFrame, shareVideoLevel, syncShareVideo, wantVideo, type ShareQuality } from "./shareVideo";
@@ -150,7 +150,8 @@ export function buildOpts(): ShareOpts {
   const missions: ShareOpts["missions"] = [];
   if (active !== null) {
     const points = missionPoints(useApp.getState().mission);
-    const fences = fenceRings(useGeo.getState().zones);
+    // A circle around home shows where home is: only when home itself is shared.
+    const fences = fenceRings(placedZones().filter((z) => !z.home || p.home));
     if (points.length || fences.length) missions.push({ sysid: active, points, fences });
   }
   return {

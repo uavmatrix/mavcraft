@@ -27,14 +27,15 @@ pub(crate) const RADIO_STATUS_ID: u32 = 109;
 pub struct Connection {
     mav: mavlink::Connection<MavMessage>,
     signing: Option<Signing>,
+    /// The next sequence number, for every message we send. Held until the
+    /// bytes are out: a receiver refuses a message signed before one it
+    /// already has.
+    sequence: Mutex<u8>,
 }
 
 struct Signing {
     data: SigningData,
     allow_unsigned: bool,
-    /// The next sequence number. Held from signing until the bytes are out:
-    /// a receiver refuses a message signed before one it already has.
-    sequence: Mutex<u8>,
 }
 
 impl Connection {
@@ -51,8 +52,8 @@ impl Connection {
             signing: signing.map(|(config, allow_unsigned)| Signing {
                 data: SigningData::from_config(config),
                 allow_unsigned,
-                sequence: Mutex::new(0),
             }),
+            sequence: Mutex::new(0),
         }
     }
 
@@ -81,18 +82,25 @@ impl Connection {
 
     /// Send a message, signed when signing is on. Returns the bytes written.
     pub fn send(&self, header: &MavHeader, msg: &MavMessage) -> Result<usize, MessageWriteError> {
-        let Some(s) = &self.signing else {
-            return self.mav.send(header, msg);
-        };
-        let mut raw = MAVLinkV2MessageRaw::new();
-        let mut next = s.sequence.lock().unwrap();
+        let mut next = self.sequence.lock().unwrap();
         let header = MavHeader {
             sequence: *next,
             ..*header
         };
         *next = next.wrapping_add(1);
-        raw.serialize_message_for_signing(header, msg);
-        s.data.sign_message(&mut raw);
+        let signing = self.signing.as_ref();
+        let mut raw = crate::newcmd::frame(&header, msg, signing.is_some()).unwrap_or_else(|| {
+            let mut raw = MAVLinkV2MessageRaw::new();
+            if signing.is_some() {
+                raw.serialize_message_for_signing(header, msg);
+            } else {
+                raw.serialize_message(header, msg);
+            }
+            raw
+        });
+        if let Some(s) = signing {
+            s.data.sign_message(&mut raw);
+        }
         self.mav.send_raw(&MAVLinkMessageRaw::V2(raw))
     }
 }
