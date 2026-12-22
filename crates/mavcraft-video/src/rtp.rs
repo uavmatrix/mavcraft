@@ -1202,6 +1202,21 @@ fn aac_frames(payload: &[u8]) -> Option<Vec<&[u8]>> {
     data.is_empty().then_some(frames)
 }
 
+/// The payload (without padding) and timestamp of an RTP packet.
+fn sound_payload(pkt: &[u8]) -> Option<(&[u8], u32)> {
+    let (len, _, _, ts) = parse_rtp(pkt)?;
+    let mut end = pkt.len();
+    if pkt[0] & 0x20 != 0 {
+        end = end.saturating_sub(pkt[end - 1] as usize).max(len);
+    }
+    Some((&pkt[len..end], ts))
+}
+
+/// True if `pkt` is an RTP packet of AAC frames.
+pub(crate) fn is_aac(pkt: &[u8]) -> bool {
+    sound_payload(pkt).is_some_and(|(p, _)| aac_frames(p).is_some())
+}
+
 impl SoundPort {
     /// One packet from the sender shown; returns the events to pass on.
     /// `video_ssrc` is the SSRC of the video being shown, if RTP.
@@ -1210,22 +1225,25 @@ impl SoundPort {
         if crate::ts::is_ts(pkt) || pkt.len() < 12 || is_rtcp(pkt) {
             return out;
         }
-        let Some((len, _, _, ts)) = parse_rtp(pkt) else {
+        let Some((payload, ts)) = sound_payload(pkt) else {
             return out;
         };
-        let mut end = pkt.len();
-        if pkt[0] & 0x20 != 0 {
-            end = end.saturating_sub(pkt[end - 1] as usize).max(len);
-        }
-        let payload = &pkt[len..end];
         let ssrc = u32::from_be_bytes([pkt[8], pkt[9], pkt[10], pkt[11]]);
-        if self.video.contains(&ssrc) || payload.is_empty() {
+        let aac = aac_frames(payload);
+        if payload.is_empty() || (aac.is_none() && self.video.contains(&ssrc)) {
             return out;
         }
-        // Several AAC frames in one packet can be bigger than any Opus packet.
-        if (payload.len() > MAX_AUDIO_PAYLOAD && aac_frames(payload).is_none())
-            || video_ssrc == Some(ssrc)
-            || looks_like_video(payload)
+        let pt = pkt[1] & 0x7f;
+        let known = self
+            .codec
+            .filter(|&(p, _)| p == pt && self.ssrc == Some(ssrc))
+            .map(|(_, sound)| sound);
+        // Several AAC frames in one packet can be bigger than any Opus packet,
+        // and their headers can start like a video NAL unit. A damaged packet
+        // of a sender already heard in AAC doesn't make it video either.
+        let may_be_video = aac.is_none() && !matches!(known, Some(Sound::Aac { .. }));
+        if video_ssrc == Some(ssrc)
+            || (may_be_video && (payload.len() > MAX_AUDIO_PAYLOAD || looks_like_video(payload)))
         {
             self.video.push(ssrc);
             if self.ssrc == Some(ssrc) {
@@ -1234,9 +1252,9 @@ impl SoundPort {
             }
             return out;
         }
-        let pt = pkt[1] & 0x7f;
-        let sound = match self.codec {
-            Some((p, sound)) if self.ssrc == Some(ssrc) && p == pt => sound,
+        let sound = match known {
+            // AAC whose first packet came damaged was taken for Opus.
+            Some(sound) if aac.is_none() || sound != Sound::Opus => sound,
             _ => {
                 // A new sound (or the sender started again): configure the decoder.
                 let Some(sound) = Sound::of(pt, payload) else {
@@ -1253,7 +1271,7 @@ impl SoundPort {
         let at = |ticks: i64| ticks * 1_000_000 / sound.rate() as i64;
         if let Sound::Aac { .. } = sound {
             // A packet that isn't whole frames (damaged) would only upset the decoder.
-            for (i, frame) in aac_frames(payload).into_iter().flatten().enumerate() {
+            for (i, frame) in aac.into_iter().flatten().enumerate() {
                 out.push(VideoEvent::Audio {
                     timestamp_us: at(ticks + i as i64 * AAC_FRAME_SAMPLES as i64),
                     data: frame.to_vec(),
@@ -2105,6 +2123,27 @@ mod tests {
         // A damaged packet is left out and doesn't turn the sound into Opus.
         assert!(snd.push(&pkt(98, 8, 6000, 90), None).is_empty());
         assert_eq!(snd.push(&aac(98, 8, 7000, &[&stereo]), None).len(), 1);
+        // Also when it is bigger than any Opus packet, or looks like video.
+        assert!(snd.push(&pkt(98, 8, 8000, 1400), None).is_empty());
+        let mut nal = pkt(98, 8, 9000, 900);
+        nal[12] = 0x01;
+        assert!(snd.push(&nal, None).is_empty());
+        assert_eq!(snd.push(&aac(98, 8, 10000, &[&stereo]), None).len(), 1);
+        // The first packet came damaged: taken for Opus, or for video when big,
+        // until a whole one comes.
+        for (ssrc, len) in [(20, 90), (21, 1400)] {
+            snd.push(&pkt(98, ssrc, 0, len), None);
+            let ev = snd.push(&aac(98, ssrc, 1024, &[&stereo]), None);
+            assert!(
+                matches!(&ev[0], VideoEvent::AudioConfig { codec, .. } if codec == "mp4a.40.2")
+            );
+            assert_eq!(ev.len(), 2);
+            assert!(snd.push(&pkt(98, ssrc, 2048, len), None).is_empty());
+        }
+        // 16 frames in one packet: the headers' length reads as an H.264 slice.
+        let small: &[u8] = &[0x21; 50];
+        let ev = snd.push(&aac(98, 22, 0, &[small; 16]), None);
+        assert_eq!(ev.len(), 17);
         // Another sender: mono, a first frame that opens with filler, then
         // several frames in one packet bigger than any Opus packet.
         let filler = [0xdeu8, 0x02, 0x00];
