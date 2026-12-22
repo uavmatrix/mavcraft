@@ -11,7 +11,7 @@ describe("speed to a waypoint", () => {
     expect([1, 3, 4].map((i) => speedOn(plan, i, 12))).toEqual([12, 8, 8]);
   });
   it("changes the row already there for this leg", () => {
-    const r = withSpeedOn(plan, 3, 6, 1);
+    const r = withSpeedOn(plan, 3, 6, 0);
     expect(r.items).toHaveLength(5);
     expect(r.items[2].param2).toBe(6);
     expect(r.row).toBe(3);
@@ -23,6 +23,25 @@ describe("speed to a waypoint", () => {
     expect(r.row).toBe(5);
     expect(speedOn(r.items, 3, 12)).toBe(8);
     expect(speedOn(r.items, 5, 12)).toBe(15);
+  });
+  it("leaves climb and descent rates alone", () => {
+    const climb = { ...speed(3, 2), param1: 2 };
+    const p = [row(0, 16), row(1, 16), speed(2, 8), climb, row(4, 16)];
+    expect(speedOn(p, 4, 12)).toBe(8);
+    const r = withSpeedOn(p, 4, 6, 0);
+    expect(r.items).toHaveLength(5);
+    expect(r.items.map((x) => x.param2).slice(2, 4)).toEqual([6, 2]);
+  });
+  it("adds a row when the one there is of the other kind", () => {
+    const r = withSpeedOn(plan, 3, 6, 1);
+    expect(r.items.map((x) => [x.param1, x.param2]).slice(2, 4)).toEqual([
+      [0, 8],
+      [1, 6],
+    ]);
+    expect(speedOn(r.items, r.row, 12)).toBe(6);
+  });
+  it("goes back to the cruise speed after a reset", () => {
+    expect(speedOn([row(0, 16), speed(1, 8), row(2, 16), speed(3, -2), row(4, 16)], 4, 12)).toBe(12);
   });
   it("keeps jumps on the row they point at", () => {
     const jump = [...plan, row(5, 177, { param1: 4, param2: 1 })];

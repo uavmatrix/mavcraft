@@ -30,6 +30,11 @@ describe("raiseRow", () => {
     expect(up.vertices[2].amsl! - p.vertices[2].amsl!).toBeCloseTo(10);
     expect(up.vertices[3].amsl).toBe(p.vertices[3].amsl);
   });
+  it("moves the start of the route too, when no home is set", () => {
+    const at = (z: number) => profile([it3(0, 0, 0, { frame: 0, y: 0 }), it3(1, 60.01, z, { frame: 0 }), it3(2, 60.02, 200, { frame: 0 })]);
+    const got = raiseRow(at(200), 1, 40);
+    at(240).planned.forEach((a, i) => expect(got.planned[i]).toBeCloseTo(a!, 6));
+  });
   it("is the profile itself when nothing moves", () => {
     const p = profile();
     expect(raiseRow(p, 2, 0)).toBe(p);

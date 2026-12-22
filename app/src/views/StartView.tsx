@@ -14,7 +14,7 @@ import { startDemoMode } from "../lib/demo";
 import type { DroneModel } from "../lib/droneModel";
 import { ACTIVE_COLOR, useFleet } from "../lib/fleet";
 import { fmtDistance } from "../lib/geo";
-import { forgetKnownDrone, startEntries, useKnownDrones, type StartEntry } from "../lib/knownDrones";
+import { forgetStartEntry, startEntries, useKnownDrones, type StartEntry } from "../lib/knownDrones";
 import { linkAddress, linkLabel, linkText } from "../lib/linkLabel";
 import { locale } from "../lib/locale";
 import { linkName } from "../lib/linkNames";
@@ -62,6 +62,7 @@ export function StartView() {
   const { t } = useTranslation();
   useUnits();
   const known = useKnownDrones((s) => s.list);
+  const hidden = useKnownDrones((s) => s.hidden);
   const lastOpen = useSavedFleets((s) => s.lastOpen);
   const recent = useApp((s) => s.settings.recentLinks);
   const uavcast = useApp((s) => s.settings.uavcastDrones);
@@ -81,9 +82,9 @@ export function StartView() {
   // The order stays while the screen is open: connecting rewrites "last time".
   const [first] = useState(() => lastOpen);
   const entries = useMemo(
-    () => startEntries({ known, lastOpen: [...new Set([...first, ...lastOpen])], recent, uavcast: uavcast.map((d) => UAVLINK_PREFIX + d.id), named: (u) => !!linkName(u) }),
+    () => startEntries({ known, lastOpen: [...new Set([...first, ...lastOpen])], recent, uavcast: uavcast.map((d) => UAVLINK_PREFIX + d.id), hidden, named: (u) => !!linkName(u) }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [known, first, lastOpen, recent, uavcast, names],
+    [known, hidden, first, lastOpen, recent, uavcast, names],
   );
   const hero = entries[0] ?? null;
   const rest = entries.slice(1);
@@ -218,11 +219,9 @@ function DroneCard({ entry, name, kind, disabled, onConnect }: { entry: StartEnt
           </span>
         </span>
       </button>
-      {d && (
-        <button className="absolute end-2 top-2 h-6 w-6 grid place-items-center rounded-md text-dim hover:text-fg hover:bg-bg/60 opacity-0 group-hover:opacity-100 focus-visible:opacity-100" title={t("start.forget", { name })} aria-label={t("start.forget", { name })} onClick={() => forgetKnownDrone(d)}>
-          <X size={13} />
-        </button>
-      )}
+      <button className="absolute end-2 top-2 h-6 w-6 grid place-items-center rounded-md text-dim hover:text-fg hover:bg-bg/60 opacity-0 group-hover:opacity-100 focus-visible:opacity-100" title={t("start.forget", { name })} aria-label={t("start.forget", { name })} onClick={() => forgetStartEntry(entry)}>
+        <X size={13} />
+      </button>
     </div>
   );
 }

@@ -5,13 +5,13 @@
 // never stops: behind a ridge it goes on fainter, under the ground in full red.
 import { Material, MaterialAppearance, PolylineMaterialAppearance, Primitive, type Scene } from "@cesium/engine";
 import { ArcType, Cartesian3, Color, GeometryInstance, PolylineGeometry, WallGeometry } from "@cesium/core";
-import { FLOWN_COLOR, ROUTE_COLOR } from "../../lib/wpLook";
+import { FLOWN_COLOR, HIT_COLOR, ROUTE_COLOR } from "../../lib/wpLook";
 import type { PieceKind, RoutePiece } from "../../lib/routePieces";
 
 export const ROUTE_AHEAD = Color.fromCssColorString(ROUTE_COLOR);
 export const ROUTE_FLOWN = Color.fromCssColorString(FLOWN_COLOR);
 export const ROUTE_LOW = Color.fromCssColorString("#facc15");
-export const ROUTE_HIT = Color.fromCssColorString("#ef4b45");
+export const ROUTE_HIT = Color.fromCssColorString(HIT_COLOR);
 const EDGE = Color.fromCssColorString("#0a0a0a");
 
 const COLOR: Record<PieceKind, Color> = { ahead: ROUTE_AHEAD, flown: ROUTE_FLOWN, skipped: ROUTE_AHEAD, low: ROUTE_LOW, hit: ROUTE_HIT };

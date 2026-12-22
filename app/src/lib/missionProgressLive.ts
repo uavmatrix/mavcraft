@@ -13,13 +13,15 @@ export const useMissionProgress = create<{ p: MissionProgress | null; route: Ver
 /** Twice a second is plenty for a line on a map, and the 3D curtain is rebuilt each time. */
 const EVERY_MS = 500;
 let at = -Infinity;
+/** The drone the progress is of: another one starts from nothing. */
+let of = "";
 let made: { mission: MissionItem[]; home: string } | null = null;
 
 /** Call from a map's frame loop. */
 export function refreshMissionProgress(now: number) {
   if (now - at < EVERY_MS) return;
   at = now;
-  const { mission, profile } = useApp.getState();
+  const { mission, profile, linkUrl } = useApp.getState();
   const t = live.t;
   const cur = useMissionProgress.getState();
   // Only for the mission the vehicle holds: an edited or another plan on screen isn't what it flies.
@@ -34,6 +36,8 @@ export function refreshMissionProgress(now: number) {
     made = { mission, home };
     route = routeVertices(withVehicleHome(mission));
   }
-  const p = missionProgress(cur.p, t, profile?.commands.mission ?? null, route, live.trail);
+  const vehicle = `${linkUrl ?? ""}|${t.sysid}`;
+  const p = missionProgress(vehicle === of ? cur.p : null, t, profile?.commands.mission ?? null, route, live.trail);
+  of = vehicle;
   if (p !== cur.p || route !== cur.route) useMissionProgress.setState({ p, route });
 }

@@ -146,9 +146,9 @@ function drawn(key: string, w: number, h: number, draw: (g: CanvasRenderingConte
 }
 
 /** A waypoint's marker (lib/wpLook.ts), as the 2D map and the height profile draw it. */
-function pin(text: string, state: Parameters<typeof wpLook>[0], selected: boolean, kind: WpKind): HTMLCanvasElement {
-  return drawn(`wp|${text}|${state}|${selected}|${kind}`, WP_BOX, WP_BOX, (g) => {
-    const l = wpLook(state, selected, kind);
+function pin(text: string, state: Parameters<typeof wpLook>[0], selected: boolean, kind: WpKind, buried = false): HTMLCanvasElement {
+  return drawn(`wp|${text}|${state}|${selected}|${kind}|${buried}`, WP_BOX, WP_BOX, (g) => {
+    const l = wpLook(state, selected, kind, buried);
     const w = l.dot ? 1.5 : 2.5;
     const disc = (r: number, fill: string) => {
       g.beginPath();
@@ -801,9 +801,9 @@ export class Scene3D {
         const state = look ? "ahead" : wpState(v, this.progress);
         const isSelected = selected !== null && (blk ? selected >= blk.start && selected < blk.start + blk.count : selected === v.seq);
         const kind = wpKind(it?.command, !!look);
+        const buried = g !== null && g > v.amsl + 1;
         if (g !== null) {
           const foot = this.pos(v.lat, v.lon, g);
-          const buried = g > v.amsl + 1;
           const color = buried ? ROUTE_HIT : look ? Color.WHITE : state === "flown" ? ORANGE : ROUTE_AHEAD;
           this.missionEntities.push(
             ents.add({ polyline: { positions: [at, foot], width: 1.5, material: new ColorMaterialProperty(color.withAlpha(0.7)), ...(buried ? { depthFailMaterial: new ColorMaterialProperty(color.withAlpha(0.7)) } : {}), arcType: 0 } }),
@@ -815,7 +815,7 @@ export class Scene3D {
           position: at,
           billboard: blk
             ? { image: deliveryPinUrl(v.seq, isSelected), width: 32, height: 32, disableDepthTestDistance: Number.POSITIVE_INFINITY }
-            : { image: pin(String(v.seq), state, isSelected, kind), width: WP_BOX, height: WP_BOX, disableDepthTestDistance: Number.POSITIVE_INFINITY },
+            : { image: pin(String(v.seq), state, isSelected, kind, buried), width: WP_BOX, height: WP_BOX, disableDepthTestDistance: Number.POSITIVE_INFINITY },
           // Behind the HUD the pins sit along the horizon, where their tags would pile up on each other and on the HUD's own symbols.
           label: {
             show: !this.opts.fpv && state !== "flown" && state !== "skipped",

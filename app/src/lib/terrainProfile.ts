@@ -193,7 +193,8 @@ export function raiseRow(p: Profile, seq: number, dz: number): Profile {
     vertices: p.vertices.map((v, k) => (up[k] && v.amsl !== null ? { ...v, amsl: v.amsl + dz, z: v.z + dz } : v)),
     planned: p.planned.map((a, i) => {
       const s = p.samples[i];
-      if (a === null || s.to === 0) return a;
+      if (a === null) return a;
+      if (s.to === 0) return a + up[0];
       const [from, to] = [p.vertices[s.to - 1], p.vertices[s.to]];
       const f = to.d > from.d ? (s.d - from.d) / (to.d - from.d) : 1;
       return a + up[s.to - 1] * (1 - f) + up[s.to] * f;

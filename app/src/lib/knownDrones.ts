@@ -39,7 +39,11 @@ export interface KnownDrone {
 
 const MAX = 24;
 
-export const useKnownDrones = definePrefs("knownDrones", { list: [] as KnownDrone[] });
+export const useKnownDrones = definePrefs("knownDrones", {
+  list: [] as KnownDrone[],
+  /** Links taken off the Start screen, until a drone is heard there again. */
+  hidden: [] as string[],
+});
 
 const same = (a: Pick<KnownDrone, "link" | "sysid">, b: Pick<KnownDrone, "link" | "sysid">) => a.link === b.link && a.sysid === b.sysid;
 
@@ -67,8 +71,10 @@ export function noteDrones(list: KnownDrone[], now: (Omit<KnownDrone, "model" | 
   return out.sort((a, b) => b.seen - a.seen).slice(0, MAX);
 }
 
-export function forgetKnownDrone(d: Pick<KnownDrone, "link" | "sysid">) {
-  useKnownDrones.getState().set({ list: useKnownDrones.getState().list.filter((x) => !same(x, d)) });
+/** Take a card off the Start screen. Its link may still be in "last time" or the recent links, so it is hidden too. */
+export function forgetStartEntry(e: StartEntry) {
+  const { list, hidden, set } = useKnownDrones.getState();
+  set({ list: e.drone ? list.filter((x) => !same(x, e.drone!)) : list, hidden: [...new Set([...hidden, e.link])] });
 }
 
 export interface StartEntry {
@@ -81,12 +87,13 @@ export interface StartEntry {
  * port that only listens says nothing about a drone, so it is left out until
  * one was heard there or the user named it.
  */
-export function startEntries(o: { known: KnownDrone[]; lastOpen: string[]; recent: string[]; uavcast: string[]; named: (link: string) => boolean }): StartEntry[] {
+export function startEntries(o: { known: KnownDrone[]; lastOpen: string[]; recent: string[]; uavcast: string[]; hidden: string[]; named: (link: string) => boolean }): StartEntry[] {
   const known = [...o.known].sort((a, b) => b.seen - a.seen);
   const links = [...new Set([...o.lastOpen, ...known.map((d) => d.link), ...o.recent, ...o.uavcast])].filter((u) => !isReplayLink(u));
   return links.flatMap((link): StartEntry[] => {
     const on = known.filter((d) => d.link === link);
     if (on.length) return on.map((drone) => ({ link, drone }));
+    if (o.hidden.includes(link)) return [];
     return isUavlink(link) || o.named(link) || !/^udp(in)?:/.test(link) ? [{ link, drone: null }] : [];
   });
 }
@@ -127,7 +134,9 @@ function heardNow(): Parameters<typeof noteDrones>[1] {
 export function startKnownDrones() {
   const note = () => {
     const now = heardNow();
-    if (now.length) useKnownDrones.getState().set({ list: noteDrones(useKnownDrones.getState().list, now) });
+    if (!now.length) return;
+    const { list, hidden, set } = useKnownDrones.getState();
+    set({ list: noteDrones(list, now), hidden: hidden.filter((u) => !now.some((d) => d.link === u)) });
   };
   const id = setInterval(note, 10_000);
   // Seen for less than that: when its parameters are in, too.

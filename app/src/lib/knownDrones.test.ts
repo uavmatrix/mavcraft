@@ -20,7 +20,7 @@ describe("noteDrones", () => {
 });
 
 describe("startEntries", () => {
-  const o = { known: [] as KnownDrone[], lastOpen: [] as string[], recent: [] as string[], uavcast: [] as string[], named: () => false };
+  const o = { known: [] as KnownDrone[], lastOpen: [] as string[], recent: [] as string[], uavcast: [] as string[], hidden: [] as string[], named: () => false };
   it("puts last time's drones first, then the last heard", () => {
     const got = startEntries({ ...o, known: [d(), d({ link: "tcpout:10.0.0.2:5760", seen: 500 })], lastOpen: ["serial:COM5:115200"] });
     expect(got.map((e) => e.link)).toEqual(["serial:COM5:115200", "tcpout:10.0.0.2:5760"]);
@@ -29,6 +29,11 @@ describe("startEntries", () => {
     expect(startEntries({ ...o, lastOpen: ["udpin:0.0.0.0:14550"] })).toEqual([]);
     expect(startEntries({ ...o, lastOpen: ["udpin:0.0.0.0:14550"], named: () => true })).toHaveLength(1);
     expect(startEntries({ ...o, known: [d({ link: "udpin:0.0.0.0:14550" })], lastOpen: ["udpin:0.0.0.0:14550"] })).toHaveLength(1);
+  });
+  it("leaves out a link taken off the screen, but not the drones still known on it", () => {
+    const link = d().link;
+    expect(startEntries({ ...o, lastOpen: [link], recent: [link], hidden: [link] })).toEqual([]);
+    expect(startEntries({ ...o, known: [d({ sysid: 2 })], lastOpen: [link], hidden: [link] })).toHaveLength(1);
   });
   it("never offers a replayed log", () => {
     expect(startEntries({ ...o, recent: ["replay:/tmp/a.tlog"] })).toEqual([]);

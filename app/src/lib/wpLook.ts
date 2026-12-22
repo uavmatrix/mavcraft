@@ -8,6 +8,8 @@ import type { WpState } from "./missionProgress";
 export const ROUTE_COLOR = "#e040fb";
 /** What the vehicle has flown. */
 export const FLOWN_COLOR = "#f97316";
+/** A leg or waypoint in the ground. */
+export const HIT_COLOR = "#ef4b45";
 export const DISC = "#111214";
 
 export type WpKind = "wp" | "takeoff" | "land" | "look";
@@ -31,13 +33,13 @@ export interface WpLook {
   dot: boolean;
 }
 
-export function wpLook(state: WpState, selected: boolean, kind: WpKind = "wp"): WpLook {
+export function wpLook(state: WpState, selected: boolean, kind: WpKind = "wp", buried = false): WpLook {
   // A camera target: a place off the route, so not in the route's colour.
-  const color = kind === "look" ? "#a1a1aa" : ROUTE_COLOR;
+  const color = buried ? HIT_COLOR : kind === "look" ? "#a1a1aa" : ROUTE_COLOR;
   if (selected) return { r: 14, ring: color, fill: "#ffffff", text: "#111214", dot: false };
   if (state === "flown") return { r: 5, ring: "#111214", fill: FLOWN_COLOR, text: "", dot: true };
   if (state === "next") return { r: 14, ring: color, fill: color, text: "#1a061d", dot: false };
-  return { r: 11.5, ring: color, fill: DISC, text: "#ffffff", dot: false };
+  return { r: 11.5, ring: color, fill: buried ? color : DISC, text: "#ffffff", dot: false };
 }
 
 /** The small arrow over a takeoff and under a landing, as an SVG path around the disc's middle. */
