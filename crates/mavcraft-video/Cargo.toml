@@ -23,6 +23,10 @@ webpki-roots = "1"
 aws-lc-rs = "1"
 aes = "0.9"
 ctr = "0.10"
+# Go live: the camera's sound as AAC. Both plain Rust; the scalar AAC build has
+# no SIMD `unsafe`.
+opuscule = "0.2"
+rusty_aac = { version = "2.3", default-features = false }
 serde.workspace = true
 serde_json.workspace = true
 log.workspace = true

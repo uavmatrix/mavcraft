@@ -9,7 +9,7 @@ import { isSharing, useShare, useSharePrefs } from "../lib/share";
 import { keepable, keepStream, keptStreams, type KeepIo } from "../lib/shareKeep";
 import { wantVideo } from "../lib/shareVideo";
 import { useApp } from "../lib/store";
-import { useGoLive } from "../lib/goLive";
+import { useGoLive, useGoLivePrefs } from "../lib/goLive";
 import { createVideoSink, hasWebCodecs } from "../lib/videoSink";
 import { coreStreamLimit, DEMO_CAMERA, mainPanelOut } from "../lib/video";
 import { VideoView } from "./VideoView";
@@ -28,8 +28,9 @@ const io: KeepIo = {
 export function ShareVideoKeeper() {
   const videoOn = useSharePrefs((p) => p.video);
   const want = useShare((s) => wantVideo(isSharing(s.info), videoOn, s.info?.status.viewers ?? 0));
-  // A live stream sends the main video; the HUD alone needs none.
-  const live = useGoLive((s) => s.running && s.content !== "hud");
+  // A live stream sends the main video, or its sound; the HUD alone without sound needs none.
+  const sound = useGoLivePrefs((p) => p.sound);
+  const live = useGoLive((s) => s.running && (s.content !== "hud" || sound));
   const urls = useApp((s) => {
     if (!want && !live) return "";
     const kept = keptStreams(s.settings, s.detached, { mapDetached: s.mapDetached, phone: isPhone });

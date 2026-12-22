@@ -23,7 +23,13 @@
   "show": "Show",
   "hide": "Hide",
   "forget": "Forget",
-  "silent": "The stream has a silent sound track. Sound from the drone isn't sent.",
+  "sound": "Sound",
+  "soundHelp": "Send the sound of the main video, even while your speakers are off. Off, viewers hear nothing. An RTSP camera's picture can stop for a moment when its sound starts.",
+  "soundState": {
+    "on": "sound on",
+    "none": "no sound from the camera",
+    "unsupported": "the camera's sound can't be used"
+  },
   "start": "Go live",
   "stop": "Stop streaming",
   "failed": "Live stream stopped: {{error}}",

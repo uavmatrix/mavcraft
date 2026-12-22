@@ -23,7 +23,13 @@
   "show": "Anzeigen",
   "hide": "Verbergen",
   "forget": "Vergessen",
-  "silent": "Der Stream hat eine stumme Tonspur. Ton der Drohne wird nicht gesendet.",
+  "sound": "Ton",
+  "soundHelp": "Sendet den Ton des Hauptvideos, auch wenn Ihre Lautsprecher aus sind. Ist der Schalter aus, hören Zuschauer nichts. Das Bild einer RTSP-Kamera kann beim Start des Tons kurz stehen bleiben.",
+  "soundState": {
+    "on": "Ton an",
+    "none": "kein Ton von der Kamera",
+    "unsupported": "der Ton der Kamera kann nicht verwendet werden"
+  },
   "start": "Livestream starten",
   "stop": "Streaming beenden",
   "failed": "Livestream beendet: {{error}}",

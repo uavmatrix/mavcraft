@@ -451,10 +451,14 @@ impl Output {
                 timestamp_us,
                 data,
             } => self.frame(*key, *timestamp_us, data),
-            // Passthrough output carries the picture only.
-            VideoEvent::Status { .. }
-            | VideoEvent::AudioConfig { .. }
-            | VideoEvent::Audio { .. } => Ok(()),
+            // Sound goes to a live service only.
+            VideoEvent::AudioConfig { .. } | VideoEvent::Audio { .. } => {
+                if let Some(l) = &self.live {
+                    l.sound(ev);
+                }
+                Ok(())
+            }
+            VideoEvent::Status { .. } => Ok(()),
         }
     }
 
@@ -540,6 +544,21 @@ impl Output {
             }
         }
         Ok(())
+    }
+
+    /// Sound from a capture device: interleaved 16-bit samples.
+    pub fn pcm(&self, rate: u32, channels: u16, data: &[u8]) {
+        if let Some(l) = &self.live {
+            l.pcm(rate, channels, data);
+        }
+    }
+
+    /// Forget the sound so far: it comes from another camera from now on, or
+    /// was turned off.
+    pub fn clear_sound(&self) {
+        if let Some(l) = &self.live {
+            l.clear_sound();
+        }
     }
 
     pub fn stats(&self) -> OutputStats {

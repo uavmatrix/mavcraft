@@ -1,6 +1,6 @@
 //! RTMP and RTMPS publishing (Adobe's RTMP 1.0 specification, and Enhanced
-//! RTMP for H.265). The picture goes out as it was encoded, with a silent
-//! AAC track beside it: YouTube and others expect sound in a stream.
+//! RTMP for H.265). The picture goes out as it was encoded, with an AAC
+//! track beside it: YouTube and others expect sound in a stream.
 
 use std::collections::HashMap;
 use std::io;
@@ -11,7 +11,8 @@ use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::net::TcpStream;
 use tokio::sync::{mpsc, watch};
 
-use super::{resolve, stopped, Clock, Feed, LiveError, LiveOptions, Progress};
+use super::sound::{Interleave, Out, AAC_CONFIG, RATE};
+use super::{resolve, stopped, Feed, LiveError, LiveOptions, Progress};
 use crate::out::Track;
 
 /// For connecting, the TLS handshake and each answer from the server.
@@ -23,13 +24,6 @@ const STALLED: Duration = Duration::from_secs(10);
 const SEND_BUFFER: usize = 384 * 1024;
 /// Our chunk size.
 const CHUNK: usize = 4096;
-
-/// AAC-LC, 44.1 kHz, stereo.
-const AAC_CONFIG: [u8; 2] = [0x12, 0x10];
-/// One silent AAC frame.
-const AAC_SILENCE: [u8; 6] = [0x21, 0x10, 0x04, 0x60, 0x8c, 0x1c];
-const AAC_RATE: i64 = 44_100;
-const AAC_SAMPLES: i64 = 1024;
 
 pub struct Target {
     tls: bool,
@@ -465,7 +459,10 @@ async fn talk<W: AsyncWrite + Unpin>(
             i = feed.next() => i,
         };
         b.clear();
-        m.item(&mut b, &item);
+        m.item(&mut b, item);
+        if b.is_empty() {
+            continue;
+        }
         if let Err(e) = send(wr, &b).await {
             return Err(last_words(rx, e).await);
         }
@@ -473,29 +470,37 @@ async fn talk<W: AsyncWrite + Unpin>(
     }
 }
 
-/// Frames as FLV tags in RTMP messages, with silence beside them.
+/// Frames and sound as FLV tags in RTMP messages.
 struct Flv {
     sid: u32,
-    clock: Clock,
+    order: Interleave,
     track: Option<Arc<Track>>,
     last_ms: i64,
-    /// Silent audio frames sent.
-    audio: i64,
 }
 
 impl Flv {
     fn new(sid: u32) -> Self {
         Self {
             sid,
-            clock: Clock::new(),
+            order: Interleave::new(),
             track: None,
             last_ms: -1,
-            audio: 0,
         }
     }
 
-    fn item(&mut self, out: &mut Vec<u8>, i: &super::Item) {
-        let (dts, pts) = self.clock.item(i);
+    fn item(&mut self, out: &mut Vec<u8>, i: super::Item) {
+        for o in self.order.item(i) {
+            match o {
+                Out::Video { item, dts, pts } => self.picture(out, &item, dts, pts),
+                Out::Aac { ts, data } => {
+                    let body = [&[0xaf, 1], &data[..]].concat();
+                    chunks(out, 5, 8, (ts / 1000) as u32, self.sid, &body);
+                }
+            }
+        }
+    }
+
+    fn picture(&mut self, out: &mut Vec<u8>, i: &super::Item, dts: i64, pts: i64) {
         let (dts, pts) = (dts / 1000, pts / 1000);
         // Two frames never share a millisecond, and none goes back.
         let dts = dts.max(self.last_ms + 1);
@@ -533,20 +538,6 @@ impl Flv {
         body.extend_from_slice(&ct[1..]);
         body.extend_from_slice(&i.data);
         chunks(out, 6, 9, ts, self.sid, &body);
-        // Silence up to this picture.
-        let silence = [&[0xaf, 1], &AAC_SILENCE[..]].concat();
-        // After a long gap start again at the present instead of filling it in.
-        self.audio = self
-            .audio
-            .max((dts - 2_000) * AAC_RATE / AAC_SAMPLES / 1000);
-        loop {
-            let at = self.audio * AAC_SAMPLES * 1000 / AAC_RATE;
-            if at > dts {
-                break;
-            }
-            chunks(out, 5, 8, at as u32, self.sid, &silence);
-            self.audio += 1;
-        }
     }
 
     fn metadata(&self, out: &mut Vec<u8>, t: &Track) {
@@ -562,7 +553,7 @@ impl Flv {
                 Amf::Num(if t.hevc { hvc1 } else { 7.0 }),
             ),
             ("audiocodecid".into(), Amf::Num(10.0)),
-            ("audiosamplerate".into(), Amf::Num(AAC_RATE as f64)),
+            ("audiosamplerate".into(), Amf::Num(RATE as f64)),
             ("stereo".into(), Amf::Bool(true)),
             ("encoder".into(), Amf::Str("mavcraft".into())),
         ])
@@ -925,15 +916,19 @@ mod tests {
             ts_us,
             dts_us: ts_us,
             data: nal(&vec![if key { 0x65 } else { 0x41 }; n]),
+            sound: Vec::new(),
         }
     }
 
     #[test]
-    fn first_frame_brings_the_headers_and_silence_follows_the_picture() {
+    fn first_frame_brings_the_headers_and_silence_goes_with_the_picture() {
         let mut m = Flv::new(1);
+        let sound = super::super::sound::Sound::new(false);
         let mut out = Vec::new();
         for i in 0..100 {
-            m.item(&mut out, &item(i % 50 == 0, 7_000_000 + i * 40_000, 9_000));
+            let mut i = item(i % 50 == 0, 7_000_000 + i * 40_000, 9_000);
+            i.sound = sound.upto(i.dts_us);
+            m.item(&mut out, i);
         }
         let v = unchunk(&out);
         let kinds: Vec<u8> = v.iter().take(4).map(|m| m.0).collect();
@@ -943,15 +938,17 @@ mod tests {
         assert_eq!(v[3].1, 0);
         assert_eq!(v.iter().filter(|m| m.0 == 9 && m.2[1] == 0).count(), 1);
         let last = v.iter().rfind(|m| m.0 == 9).unwrap();
-        assert_eq!((last.1, last.2[0]), (99 * 40, 0x27));
-        // 3.96 s of silence, never ahead of the picture.
+        assert_eq!(last.2[0], 0x27);
+        // Held back for the sound that goes before it.
+        assert!((3_700..=3_960).contains(&last.1), "{}", last.1);
         let a: Vec<u32> = v
             .iter()
             .filter(|m| m.0 == 8 && m.2[1] == 1)
             .map(|m| m.1)
             .collect();
-        assert_eq!(a.len(), 3960 * 441 / 10 / 1024 + 1);
-        assert!(a.iter().all(|t| *t <= 3960));
+        assert!(a[0] < 22 && a.windows(2).all(|w| (21..=22).contains(&(w[1] - w[0]))));
+        // Everything in order of time.
+        assert!(v.windows(2).all(|w| w[0].1 <= w[1].1));
     }
 
     /// RTMP times stop fitting in three bytes after 4 h 39 min.
@@ -959,14 +956,12 @@ mod tests {
     fn long_streams_keep_the_right_time() {
         let mut m = Flv::new(1);
         let mut out = Vec::new();
-        m.item(&mut out, &item(true, 0, 10));
+        m.item(&mut out, item(true, 0, 10));
         for h in 1..=600i64 {
             out.clear();
-            m.item(&mut out, &item(true, h * 59_000_000, 9_000));
+            m.item(&mut out, item(true, h * 59_000_000, 9_000));
             let v = unchunk(&out);
             assert_eq!(v[0].1 as i64, h * 59_000);
-            // A quiet stretch isn't filled with a flood of silence.
-            assert!(v.len() < 100);
         }
         assert_eq!(m.last_ms, 600 * 59_000);
     }
@@ -978,7 +973,7 @@ mod tests {
         for (dts, pts) in [(-40, 0), (0, 120), (40, 40), (80, 80), (120, 240)] {
             let mut i = item(pts == 0, pts * 1000, 10);
             i.dts_us = dts * 1000;
-            m.item(&mut out, &i);
+            m.item(&mut out, i);
         }
         let v: Vec<_> = unchunk(&out)
             .into_iter()

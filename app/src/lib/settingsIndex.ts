@@ -134,7 +134,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     },
   ),
   ...e("video", ["goLive.title"], {
-    "goLive.title": "go live stream youtube twitch facebook rtmp rtmps srt broadcast streaming internet",
+    "goLive.title": "go live stream youtube twitch facebook rtmp rtmps srt broadcast streaming internet sound audio aac microphone",
   }),
   ...e("video", ["hudOut.title", "hudOut.rtsp", "hudOut.udp"], {
     "hudOut.title":

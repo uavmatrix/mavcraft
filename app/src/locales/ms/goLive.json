@@ -23,7 +23,13 @@
   "show": "Tunjuk",
   "hide": "Sembunyi",
   "forget": "Padam",
-  "silent": "Strim mempunyai trek bunyi senyap. Bunyi daripada dron tidak dihantar.",
+  "sound": "Bunyi",
+  "soundHelp": "Hantar bunyi video utama, walaupun pembesar suara anda dimatikan. Apabila dimatikan, penonton tidak mendengar apa-apa. Gambar kamera RTSP boleh berhenti seketika apabila bunyi bermula.",
+  "soundState": {
+    "on": "bunyi dihidupkan",
+    "none": "tiada bunyi daripada kamera",
+    "unsupported": "bunyi kamera tidak dapat digunakan"
+  },
   "start": "Mulakan siaran langsung",
   "stop": "Hentikan strim",
   "failed": "Siaran langsung dihentikan: {{error}}",

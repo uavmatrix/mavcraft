@@ -816,10 +816,14 @@ pub async fn run_udp_audio(
                         };
                         for ev in events {
                             let r = match ev {
-                                VideoEvent::Audio { .. } => match tx.try_send(ev) {
-                                    Err(mpsc::error::TrySendError::Closed(_)) => Err(()),
-                                    _ => Ok(()),
-                                },
+                                // A network hiccup brings many packets at once.
+                                VideoEvent::Audio { .. } => {
+                                    if crate::send_sound(&tx, ev).await {
+                                        Ok(())
+                                    } else {
+                                        Err(())
+                                    }
+                                }
                                 other => tx.send(other).await.map_err(|_| ()),
                             };
                             if r.is_err() {
