@@ -170,6 +170,18 @@ export function HeightProfile({ onSelect, onOpen, lead, empty }: { onSelect: (se
       <div className="flex items-center gap-3 ps-3 pe-4 pt-2 text-xs whitespace-nowrap shrink-0">
         {lead}
         <span className="flex-1" />
+        {/* The place under the pointer: up here, where it covers no point. */}
+        {hv !== null && !moving && chart && (
+          <div className="num text-[11px] flex gap-2.5 truncate max-lg:hidden">
+            <span>{fmtDistance(profile!.samples[hv].d)}</span>
+            <span>
+              <span className="text-dim">{t("profile.clearance")}</span> <span className={hp !== null && hg !== null && hp - hg < minClearance ? "text-warn" : ""}>{hp !== null && hg !== null ? height(hp - hg) : "—"}</span>
+            </span>
+            <span>
+              <span className="text-dim">{t("profile.ground")}</span> {hg !== null ? height(frame === "rel" ? hg - (profile!.homeGround ?? 0) : hg) : "—"}
+            </span>
+          </div>
+        )}
         <div className="seg seg-quiet self-center">
           {FRAMES.map((f) => (
             <button key={f} data-on={frame === f} onClick={() => useProfilePrefs.getState().set({ frame: f })} title={t(`profile.frameHint.${f}`)}>
@@ -305,17 +317,6 @@ export function HeightProfile({ onSelect, onOpen, lead, empty }: { onSelect: (se
               {height(Math.abs(moving.dz))}
             </span>
           </DragTip>
-        )}
-        {hv !== null && !moving && chart && (
-          <div className="absolute bottom-7 end-7 px-2 py-1 rounded-md bg-panel/92 border border-line num text-[11px] pointer-events-none flex gap-2.5">
-            <span>{fmtDistance(profile!.samples[hv].d)}</span>
-            <span>
-              <span className="text-dim">{t("profile.clearance")}</span> <span className={hp !== null && hg !== null && hp - hg < minClearance ? "text-warn" : ""}>{hp !== null && hg !== null ? height(hp - hg) : "—"}</span>
-            </span>
-            <span>
-              <span className="text-dim">{t("profile.ground")}</span> {hg !== null ? height(frame === "rel" ? hg - (profile!.homeGround ?? 0) : hg) : "—"}
-            </span>
-          </div>
         )}
       </div>
     </div>
