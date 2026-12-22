@@ -13,6 +13,7 @@ export interface RoutePoint {
   lon: number;
   /** Metres above sea level. */
   amsl: number;
+  /** The ground under it; the route's own height where the ground isn't known. */
   ground: number;
 }
 export interface RoutePiece {
@@ -20,8 +21,12 @@ export interface RoutePiece {
   points: RoutePoint[];
 }
 
+/** Deeper than this it is under the ground, whatever leg it is on: the climb out and the landing touch it. */
+const UNDER_M = 3;
+
 /**
- * The route cut into pieces of one look, broken where heights aren't known.
+ * The route cut into pieces of one look. It has no gaps where only the ground
+ * isn't known, nor where it runs under the ground: that part is a "hit".
  * `low` marks the samples under the minimum clearance; what is already flown
  * keeps its orange there, since there is nothing left to fix.
  */
@@ -31,8 +36,8 @@ export function routePieces(p: Profile, low: boolean[], tops: (number | null)[] 
   const cuts = parts.slice(1).map((x) => x.from);
   const stateAt = (d: number) => parts.find((x) => d <= x.to)?.state ?? parts[parts.length - 1]?.state ?? "ahead";
   const at = (i: number): RoutePoint | null => {
-    const [a, g] = [p.planned[i], p.ground[i]];
-    return a === null || g === null ? null : { lat: p.samples[i].lat, lon: p.samples[i].lon, amsl: a, ground: g };
+    const a = p.planned[i];
+    return a === null ? null : { lat: p.samples[i].lat, lon: p.samples[i].lon, amsl: a, ground: p.ground[i] ?? a };
   };
   const out: RoutePiece[] = [];
   let open: RoutePiece | null = null;
@@ -47,8 +52,8 @@ export function routePieces(p: Profile, low: boolean[], tops: (number | null)[] 
       continue;
     }
     const [da, db] = [p.samples[i - 1].d, p.samples[i].d];
-    const under = low[i - 1] || low[i];
-    const hits = under && [i - 1, i].some((k) => low[k] && h[k] !== null && p.planned[k]! < h[k]!);
+    const hits = [i - 1, i].some((k) => h[k] !== null && p.planned[k]! < h[k]! - (low[k] ? 0 : UNDER_M));
+    const under = low[i - 1] || low[i] || hits;
     const kind = (d: number): PieceKind => {
       const s = stateAt(d);
       return s === "ahead" && under ? (hits ? "hit" : "low") : s;

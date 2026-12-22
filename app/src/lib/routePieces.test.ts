@@ -32,8 +32,16 @@ describe("routePieces", () => {
     expect(last).toEqual(pieces[1].points[0]);
     expect((last.lat - 60) * 111_195).toBeCloseTo(d, -1);
   });
-  it("breaks where the ground isn't known", () => {
+  it("goes on where the ground isn't known", () => {
     const p = profile((lat) => (Math.abs(lat - 60.015) < 0.002 ? null : 100));
-    expect(routePieces(p, lowSamples(p, null, 20), null, null)).toHaveLength(2);
+    expect(kinds(p)).toEqual(["ahead"]);
+  });
+  it("has no gaps under the ground, on any leg, and marks what is under", () => {
+    // A mountain far over the whole route, from right after home.
+    const p = profile((lat) => (lat < 60.004 ? 100 : 900));
+    const pieces = routePieces(p, lowSamples(p, null, 20), null, null);
+    expect(pieces.map((x) => x.kind)).toEqual(["ahead", "hit"]);
+    expect(pieces[1].points[0]).toEqual(pieces[0].points[pieces[0].points.length - 1]);
+    expect(pieces[1].points[pieces[1].points.length - 1].lat).toBeCloseTo(60.03, 5);
   });
 });

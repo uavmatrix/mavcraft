@@ -67,7 +67,7 @@ import type { Vec3 } from "../../lib/synthView";
 import { blockAt, deliveryBlocks } from "../../lib/delivery";
 import type { TrailPoint } from "../../lib/trailLine";
 import { Trail3D } from "./trail3d";
-import { Route3D, ROUTE_AHEAD } from "./route3d";
+import { Route3D, ROUTE_AHEAD, ROUTE_HIT } from "./route3d";
 import { routePieces } from "../../lib/routePieces";
 import { wpState, type MissionProgress } from "../../lib/missionProgress";
 import { WP_BOX, wpArrow, wpKind, wpLook, type WpKind } from "../../lib/wpLook";
@@ -803,9 +803,10 @@ export class Scene3D {
         const kind = wpKind(it?.command, !!look);
         if (g !== null) {
           const foot = this.pos(v.lat, v.lon, g);
-          const color = look ? Color.WHITE : state === "flown" ? ORANGE : ROUTE_AHEAD;
+          const buried = g > v.amsl + 1;
+          const color = buried ? ROUTE_HIT : look ? Color.WHITE : state === "flown" ? ORANGE : ROUTE_AHEAD;
           this.missionEntities.push(
-            ents.add({ polyline: { positions: [at, foot], width: 1.5, material: new ColorMaterialProperty(color.withAlpha(0.7)), arcType: 0 } }),
+            ents.add({ polyline: { positions: [at, foot], width: 1.5, material: new ColorMaterialProperty(color.withAlpha(0.7)), ...(buried ? { depthFailMaterial: new ColorMaterialProperty(color.withAlpha(0.7)) } : {}), arcType: 0 } }),
             ents.add({ position: foot, billboard: { image: footMark(), width: 14, height: 8, eyeOffset: new Cartesian3(0, 0, -Math.min(30, Math.max(1, (v.amsl - g) / 2))) } }),
           );
         }

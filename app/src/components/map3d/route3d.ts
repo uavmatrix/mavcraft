@@ -1,8 +1,8 @@
 // The mission's route in 3D: a solid line with a dark edge at the height it is
 // flown, and a curtain from it down to the ground, so its height reads from any
 // angle. Flown legs are orange, the ones ahead magenta, places that come too
-// close to the ground yellow, and where it would hit the ground red. Behind a
-// ridge the line goes on, faint.
+// close to the ground yellow, and where it would hit the ground red. The line
+// never stops: behind a ridge it goes on fainter, under the ground in full red.
 import { Material, MaterialAppearance, PolylineMaterialAppearance, Primitive, type Scene } from "@cesium/engine";
 import { ArcType, Cartesian3, Color, GeometryInstance, PolylineGeometry, WallGeometry } from "@cesium/core";
 import { FLOWN_COLOR, ROUTE_COLOR } from "../../lib/wpLook";
@@ -69,17 +69,19 @@ export class Route3D {
     for (const [kind, list] of kinds) {
       const faint = kind === "skipped" ? 0.4 : 1;
       this.curtain(list, COLOR[kind].withAlpha(look.curtain * faint * (kind === "low" || kind === "hit" ? 1.4 : 1)));
-      this.line(list, COLOR[kind].withAlpha(faint), look.width);
+      this.line(list, COLOR[kind].withAlpha(faint), look.width, kind === "hit");
     }
     if (!this.shown.length) this.drop();
     this.scene.requestRender();
   }
 
   private add(p: Primitive) {
-    this.shown.push(this.scene.primitives.add(p));
+    // First in line: the part drawn through the ground would else cover the pins too.
+    this.shown.push(this.scene.primitives.add(p, 0));
   }
 
-  private line(list: RoutePiece[], color: Color, width: number) {
+  // The edge is solid, so the line draws with the solid things: before the pins, whose numbers stay on top.
+  private line(list: RoutePiece[], color: Color, width: number, buried: boolean) {
     const instances = list.flatMap((piece) => {
       const positions = distinct(piece.points.map((q) => this.pos(q.lat, q.lon, q.amsl)));
       if (positions.length < 2) return [];
@@ -89,8 +91,11 @@ export class Route3D {
     this.add(
       new Primitive({
         geometryInstances: instances,
-        appearance: new PolylineMaterialAppearance({ material: Material.fromType("PolylineOutline", { color, outlineColor: EDGE.withAlpha(0.75 * color.alpha), outlineWidth: 1.5 }) }),
-        depthFailAppearance: new PolylineMaterialAppearance({ material: Material.fromType("Color", { color: color.withAlpha(0.28 * color.alpha) }) }),
+        appearance: new PolylineMaterialAppearance({ material: Material.fromType("PolylineOutline", { color, outlineColor: EDGE.withAlpha(color.alpha), outlineWidth: 1.5 }) }),
+        // Behind a ridge: fainter. Under the ground: as strong as over it, since that is where the problem is.
+        depthFailAppearance: new PolylineMaterialAppearance({
+          material: buried ? Material.fromType("PolylineOutline", { color, outlineColor: EDGE, outlineWidth: 1.5 }) : Material.fromType("Color", { color: color.withAlpha(0.45 * color.alpha) }),
+        }),
         asynchronous: false,
         allowPicking: false,
       }),
@@ -110,7 +115,8 @@ export class Route3D {
         top.push(this.height(q.amsl, q.lat, q.lon));
         foot.push(this.height(Math.min(q.ground, q.amsl), q.lat, q.lon));
       }
-      if (top.length < 2) return [];
+      // On or under the ground all the way: nothing to hang.
+      if (top.length < 2 || top.every((h, i) => h - foot[i] < 0.5)) return [];
       return [new GeometryInstance({ geometry: new WallGeometry({ positions: Cartesian3.fromDegreesArray(deg), maximumHeights: top, minimumHeights: foot, vertexFormat: MaterialAppearance.MaterialSupport.TEXTURED.vertexFormat }) })];
     });
     if (!instances.length) return;
