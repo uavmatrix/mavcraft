@@ -9,6 +9,8 @@
   "battery": "그때 배터리는 {{percent}}였습니다.",
   "flown": "마지막 비행: {{when}}, 공중 체류 {{time}}.",
   "connectAll": "모두 연결 ({{n}})",
+  "drones": "드론",
+  "fleetDrones_other": "드론 {{count}}대",
   "map": "지도와 HUD",
   "mapHelp": "드론 없이 비행 화면 열기",
   "add": "드론 추가",

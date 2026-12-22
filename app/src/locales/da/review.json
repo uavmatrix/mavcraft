@@ -178,7 +178,15 @@
       "ok": "Printspændingen var stabil mellem {{min}} V og {{max}} V.",
       "edge": "Printspændingen gik fra {{min}} V til {{max}} V, tæt på grænserne (4,8–5,4 V er sikkert). Tjek strømmodulet eller BEC'en.",
       "unsteady": "Printspændingen svingede fra {{min}} V til {{max}} V. En mere stabil forsyning gør sensorerne mere pålidelige.",
-      "out": "Printspændingen gik fra {{min}} V til {{max}} V, uden for hvad flyvekontrolleren kan tåle. Ret strømforsyningen, før der flyves igen."
+      "out": "Printspændingen gik fra {{min}} V til {{max}} V, uden for hvad flyvekontrolleren kan tåle. Ret strømforsyningen, før der flyves igen.",
+      "belowMin": "Printspændingen faldt til {{min}} V, mens fartøjet var armeret, under de {{limit}} V fartøjet skal have for at kunne armeres (BRD_VBUS_MIN). Ret strømforsyningen, før der flyves igen."
+    },
+    "servoRail": {
+      "title": "Strøm til servoer",
+      "ok": "Servostrømmen lå stabilt mellem {{min}} V og {{max}} V, over de {{limit}} V fartøjet skal have for at kunne armeres (BRD_VSERVO_MIN).",
+      "belowMin": "Servostrømmen faldt til {{min}} V, mens fartøjet var armeret, under de {{limit}} V fartøjet skal have for at kunne armeres (BRD_VSERVO_MIN). Tjek servoforsyningen (BEC), før der flyves igen.",
+      "lost": "Servostrømmen faldt til {{min}} V, mens fartøjet var armeret, efter at have nået {{max}} V: servoerne har muligvis mistet strøm. Tjek servoforsyningen (BEC) og stikkene, før der flyves igen.",
+      "noLimit": "Servostrøm mellem {{min}} V og {{max}} V. For at få den kontrolleret, sæt BRD_VSERVO_MIN til den laveste spænding dine servoer kræver."
     },
     "battery": {
       "title": "Batteri",

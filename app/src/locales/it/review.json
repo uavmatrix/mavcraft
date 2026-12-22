@@ -179,7 +179,15 @@
       "ok": "Tensione della scheda stabile tra {{min}} V e {{max}} V.",
       "edge": "La tensione della scheda è passata da {{min}} V a {{max}} V, vicina ai limiti (4.8–5.4 V è sicuro). Controlla il modulo di alimentazione o il BEC.",
       "unsteady": "La tensione della scheda è oscillata da {{min}} V a {{max}} V. Un'alimentazione più stabile rende i sensori più affidabili.",
-      "out": "La tensione della scheda è passata da {{min}} V a {{max}} V, fuori dai limiti del controllore di volo. Correggi l'alimentazione prima di volare di nuovo."
+      "out": "La tensione della scheda è passata da {{min}} V a {{max}} V, fuori dai limiti del controllore di volo. Correggi l'alimentazione prima di volare di nuovo.",
+      "belowMin": "La tensione della scheda è scesa a {{min}} V a veicolo armato, sotto i {{limit}} V necessari a questo veicolo per armarsi (BRD_VBUS_MIN). Correggi l'alimentazione prima di volare di nuovo."
+    },
+    "servoRail": {
+      "title": "Alimentazione della linea servo",
+      "ok": "La linea servo è rimasta tra {{min}} V e {{max}} V, sopra i {{limit}} V necessari a questo veicolo per armarsi (BRD_VSERVO_MIN).",
+      "belowMin": "La linea servo è scesa a {{min}} V a veicolo armato, sotto i {{limit}} V necessari a questo veicolo per armarsi (BRD_VSERVO_MIN). Controlla l'alimentazione dei servo (BEC) prima di volare di nuovo.",
+      "lost": "La linea servo è scesa a {{min}} V a veicolo armato, dopo aver raggiunto {{max}} V: i servo potrebbero aver perso alimentazione. Controlla l'alimentazione dei servo (BEC) e i relativi connettori prima di volare di nuovo.",
+      "noLimit": "Linea servo tra {{min}} V e {{max}} V. Per farla verificare, imposta BRD_VSERVO_MIN alla tensione più bassa di cui hanno bisogno i tuoi servo."
     },
     "battery": {
       "title": "Batteria",

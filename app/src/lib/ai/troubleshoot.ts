@@ -201,9 +201,9 @@ export const TOPICS: Topic[] = [
       "Battery connector came loose or the main lead broke in a crash.",
       "Watchdog / internal error (firmware or hardware fault) - the next log starts with a watchdog message.",
     ],
-    check: ["read_log: board_vcc min (ArduPilot POWR.Vcc below ~4.6 V is a problem), 'power' check, 'ending' (log stops while armed in the air)."],
+    check: ["read_log: board_vcc min (ArduPilot POWR.Vcc below ~4.6 V is a problem), 'power' check (while armed, against BRD_VBUS_MIN), 'servoRail' check (POWR.VServo against BRD_VSERVO_MIN), 'ending' (log stops while armed in the air)."],
     fix: ["Power servos from a separate BEC, check connectors and the power module rating; look at the next log's first texts for watchdog reports."],
-    params: ["BRD_VSERVO_MIN", "BRD_PWM_VOLT_SEL"],
+    params: ["BRD_VBUS_MIN", "BRD_VSERVO_MIN", "BRD_PWM_VOLT_SEL"],
   },
   {
     id: "thrust",

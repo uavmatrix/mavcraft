@@ -178,7 +178,15 @@
       "ok": "Điện áp bo mạch ổn định, trong khoảng {{min}} V đến {{max}} V.",
       "edge": "Điện áp bo mạch từ {{min}} V đến {{max}} V, gần giới hạn (4,8–5,4 V là an toàn). Hãy kiểm tra mô-đun nguồn hoặc BEC.",
       "unsteady": "Điện áp bo mạch dao động từ {{min}} V đến {{max}} V. Nguồn ổn định hơn sẽ giúp cảm biến đáng tin cậy hơn.",
-      "out": "Điện áp bo mạch từ {{min}} V đến {{max}} V, vượt quá mức bộ điều khiển bay chịu được. Hãy khắc phục nguồn trước khi bay lại."
+      "out": "Điện áp bo mạch từ {{min}} V đến {{max}} V, vượt quá mức bộ điều khiển bay chịu được. Hãy khắc phục nguồn trước khi bay lại.",
+      "belowMin": "Điện áp bo mạch giảm xuống {{min}} V khi đã arm, thấp hơn {{limit}} V mà phương tiện này cần để arm (BRD_VBUS_MIN). Hãy khắc phục nguồn trước khi bay lại."
+    },
+    "servoRail": {
+      "title": "Nguồn đường servo",
+      "ok": "Điện áp đường servo luôn trong khoảng {{min}} V đến {{max}} V, cao hơn {{limit}} V mà phương tiện này cần để arm (BRD_VSERVO_MIN).",
+      "belowMin": "Điện áp đường servo giảm xuống {{min}} V khi đã arm, thấp hơn {{limit}} V mà phương tiện này cần để arm (BRD_VSERVO_MIN). Hãy kiểm tra nguồn servo (BEC) trước khi bay lại.",
+      "lost": "Điện áp đường servo giảm xuống {{min}} V khi đã arm, sau khi đạt {{max}} V: servo có thể đã mất nguồn. Hãy kiểm tra nguồn servo (BEC) và đầu nối trước khi bay lại.",
+      "noLimit": "Điện áp đường servo từ {{min}} V đến {{max}} V. Để kiểm tra, hãy đặt BRD_VSERVO_MIN thành điện áp thấp nhất mà servo của bạn cần."
     },
     "battery": {
       "title": "Pin",

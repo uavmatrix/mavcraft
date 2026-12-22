@@ -178,7 +178,15 @@
       "ok": "Kortspenningen stabil mellom {{min}} V og {{max}} V.",
       "edge": "Kortspenningen gikk fra {{min}} V til {{max}} V, nær grensene (4,8–5,4 V er trygt). Sjekk strømmodulen eller BEC-en.",
       "unsteady": "Kortspenningen svingte fra {{min}} V til {{max}} V. En jevnere forsyning gjør sensorene mer pålitelige.",
-      "out": "Kortspenningen gikk fra {{min}} V til {{max}} V, utenfor det flykontrolleren tåler. Rett strømforsyningen før du flyr igjen."
+      "out": "Kortspenningen gikk fra {{min}} V til {{max}} V, utenfor det flykontrolleren tåler. Rett strømforsyningen før du flyr igjen.",
+      "belowMin": "Kortspenningen falt til {{min}} V mens fartøyet var armert, under de {{limit}} V fartøyet trenger for å kunne armeres (BRD_VBUS_MIN). Rett strømforsyningen før du flyr igjen."
+    },
+    "servoRail": {
+      "title": "Strøm til servoskinnen",
+      "ok": "Servoskinnen holdt seg mellom {{min}} V og {{max}} V, over de {{limit}} V fartøyet trenger for å kunne armeres (BRD_VSERVO_MIN).",
+      "belowMin": "Servoskinnen falt til {{min}} V mens fartøyet var armert, under de {{limit}} V fartøyet trenger for å kunne armeres (BRD_VSERVO_MIN). Sjekk servoforsyningen (BEC) før du flyr igjen.",
+      "lost": "Servoskinnen falt til {{min}} V mens fartøyet var armert, etter at den hadde nådd {{max}} V: servoene kan ha mistet strøm. Sjekk servoforsyningen (BEC) og kontaktene før du flyr igjen.",
+      "noLimit": "Servoskinne mellom {{min}} V og {{max}} V. For å få den kontrollert, sett BRD_VSERVO_MIN til den laveste spenningen servoene dine trenger."
     },
     "battery": {
       "title": "Batteri",

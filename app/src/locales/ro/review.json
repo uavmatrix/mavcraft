@@ -179,7 +179,15 @@
       "ok": "Tensiunea plăcii stabilă între {{min}} V și {{max}} V.",
       "edge": "Tensiunea plăcii a variat de la {{min}} V la {{max}} V, aproape de limite (4.8–5.4 V este sigur). Verifică modulul de alimentare sau BEC-ul.",
       "unsteady": "Tensiunea plăcii a oscilat între {{min}} V și {{max}} V. O alimentare mai stabilă face senzorii mai fiabili.",
-      "out": "Tensiunea plăcii a variat de la {{min}} V la {{max}} V, în afara a ceea ce poate suporta controlerul de zbor. Remediază alimentarea înainte de a zbura din nou."
+      "out": "Tensiunea plăcii a variat de la {{min}} V la {{max}} V, în afara a ceea ce poate suporta controlerul de zbor. Remediază alimentarea înainte de a zbura din nou.",
+      "belowMin": "Tensiunea plăcii a scăzut la {{min}} V cu vehiculul armat, sub {{limit}} V necesari acestui vehicul pentru armare (BRD_VBUS_MIN). Remediază alimentarea înainte de a zbura din nou."
+    },
+    "servoRail": {
+      "title": "Alimentarea liniei de servo",
+      "ok": "Linia de servo a rămas între {{min}} V și {{max}} V, peste {{limit}} V necesari acestui vehicul pentru armare (BRD_VSERVO_MIN).",
+      "belowMin": "Linia de servo a scăzut la {{min}} V cu vehiculul armat, sub {{limit}} V necesari acestui vehicul pentru armare (BRD_VSERVO_MIN). Verifică alimentarea servo-urilor (BEC) înainte de a zbura din nou.",
+      "lost": "Linia de servo a scăzut la {{min}} V cu vehiculul armat, după ce ajunsese la {{max}} V: servo-urile și-ar fi putut pierde alimentarea. Verifică alimentarea servo-urilor (BEC) și conectorii înainte de a zbura din nou.",
+      "noLimit": "Linia de servo între {{min}} V și {{max}} V. Pentru verificare, setează BRD_VSERVO_MIN la cea mai mică tensiune de care au nevoie servo-urile tale."
     },
     "battery": {
       "title": "Baterie",

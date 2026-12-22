@@ -178,7 +178,15 @@
       "ok": "Piirilevyn jännite pysyi vakaana välillä {{min}} V ja {{max}} V.",
       "edge": "Piirilevyn jännite vaihteli välillä {{min}} V ja {{max}} V, lähellä rajoja (4,8–5,4 V on turvallinen). Tarkista virtamoduuli tai BEC.",
       "unsteady": "Piirilevyn jännite heilahti välillä {{min}} V ja {{max}} V. Vakaampi syöttö tekee antureista luotettavampia.",
-      "out": "Piirilevyn jännite vaihteli välillä {{min}} V ja {{max}} V, eli lentokontrolleri ei kestä sitä. Korjaa virransyöttö ennen seuraavaa lentoa."
+      "out": "Piirilevyn jännite vaihteli välillä {{min}} V ja {{max}} V, eli lentokontrolleri ei kestä sitä. Korjaa virransyöttö ennen seuraavaa lentoa.",
+      "belowMin": "Piirilevyn jännite laski {{min}} V:iin, kun laite oli armattu, alle {{limit}} V:n, jonka tämä laite tarvitsee armaukseen (BRD_VBUS_MIN). Korjaa virransyöttö ennen seuraavaa lentoa."
+    },
+    "servoRail": {
+      "title": "Servojen virransyöttö",
+      "ok": "Servojen syöttöjännite pysyi välillä {{min}} V ja {{max}} V, yli {{limit}} V:n, jonka tämä laite tarvitsee armaukseen (BRD_VSERVO_MIN).",
+      "belowMin": "Servojen syöttöjännite laski {{min}} V:iin, kun laite oli armattu, alle {{limit}} V:n, jonka tämä laite tarvitsee armaukseen (BRD_VSERVO_MIN). Tarkista servojen virransyöttö (BEC) ennen seuraavaa lentoa.",
+      "lost": "Servojen syöttöjännite laski {{min}} V:iin, kun laite oli armattu, saavutettuaan {{max}} V:n: servot ovat ehkä menettäneet virran. Tarkista servojen virransyöttö (BEC) ja liittimet ennen seuraavaa lentoa.",
+      "noLimit": "Servojen syöttöjännite välillä {{min}} V ja {{max}} V. Tarkistusta varten aseta BRD_VSERVO_MIN servojesi tarvitsemaan alimpaan jännitteeseen."
     },
     "battery": {
       "title": "Akku",

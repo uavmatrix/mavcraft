@@ -1,7 +1,7 @@
 // The Start screen: what Fly shows until a drone is heard. The drone from last
-// time with one Connect button, the others below it, and what was worked on
-// last. Everything here is real: names, times and looks were kept from when
-// the drones were connected (lib/knownDrones.ts).
+// time with one Connect button, the saved fleets and the other drones below it,
+// and what was worked on last. Everything here is real: names, times and looks
+// were kept from when the drones were connected (lib/knownDrones.ts).
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Cable, FlaskConical, ListChecks, LoaderCircle, Map as MapIcon, Play, Plus, Route, ScrollText, Search, X } from "lucide-react";
@@ -14,17 +14,17 @@ import { startDemoMode } from "../lib/demo";
 import type { DroneModel } from "../lib/droneModel";
 import { ACTIVE_COLOR, useFleet } from "../lib/fleet";
 import { fmtDistance } from "../lib/geo";
-import { forgetStartEntry, startEntries, useKnownDrones, type StartEntry } from "../lib/knownDrones";
+import { fleetDrones, forgetStartEntry, inOrder, startEntries, useKnownDrones, type StartEntry } from "../lib/knownDrones";
 import { linkAddress, linkLabel, linkText } from "../lib/linkLabel";
 import { locale } from "../lib/locale";
 import { linkName } from "../lib/linkNames";
-import { useLogbook, type Flight } from "../lib/logbook";
+import { aircraftName, useLogbook, type Flight } from "../lib/logbook";
 import { reviewLog } from "../lib/logLibrary";
 import { refreshLibrary, useLibrary } from "../lib/missionLibrary";
 import { handleOpened } from "../lib/openedFiles";
 import { ago, took } from "../lib/ago";
 import { ridge } from "../lib/ridges";
-import { forgetLoadedFleet, openTogether, useSavedFleets } from "../lib/savedFleets";
+import { fleetLinkName, forgetLoadedFleet, openFleet, openTogether, useSavedFleets } from "../lib/savedFleets";
 import { guardLinkChange } from "../lib/safety";
 import { useStart } from "../lib/startScreen";
 import { useApp } from "../lib/store";
@@ -64,6 +64,8 @@ export function StartView() {
   const known = useKnownDrones((s) => s.list);
   const hidden = useKnownDrones((s) => s.hidden);
   const lastOpen = useSavedFleets((s) => s.lastOpen);
+  const fleets = useSavedFleets((s) => s.fleets);
+  const loadedId = useSavedFleets((s) => s.loadedId);
   const recent = useApp((s) => s.settings.recentLinks);
   const uavcast = useApp((s) => s.settings.uavcastDrones);
   const names = useApp((s) => s.settings.linkNames);
@@ -79,13 +81,18 @@ export function StartView() {
     return () => clearInterval(id);
   }, []);
 
-  // The order stays while the screen is open: connecting rewrites "last time".
+  // The order stays while the screen is open: connecting rewrites "last time"
+  // and the recent links, and no card may move away under the mouse.
   const [first] = useState(() => lastOpen);
-  const entries = useMemo(
+  const all = useMemo(
     () => startEntries({ known, lastOpen: [...new Set([...first, ...lastOpen])], recent, uavcast: uavcast.map((d) => UAVLINK_PREFIX + d.id), hidden, named: (u) => !!linkName(u) }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [known, hidden, first, lastOpen, recent, uavcast, names],
   );
+  const [order, setOrder] = useState(() => [...new Set(all.map((e) => e.link))]);
+  const added = [...new Set(all.map((e) => e.link))].filter((u) => !order.includes(u));
+  if (added.length) setOrder([...order, ...added]);
+  const entries = useMemo(() => inOrder(all, order), [all, order]);
   const hero = entries[0] ?? null;
   const rest = entries.slice(1);
   const kindOf = (e: StartEntry) => (e.drone ? capital(t(KIND[e.drone.icon] ?? `vehicleClass.${e.drone.class}`)) : "");
@@ -139,8 +146,8 @@ export function StartView() {
                   )}
                 </>
               ) : hero ? (
-                // A link without a name has its address as the title already.
-                linkName(hero.link) && linkLabel(hero.link)
+                // The name is the title already, and so is the address of a link without one.
+                linkName(hero.link) && viaOf(hero.link)
               ) : (
                 t("start.firstText")
               )}
@@ -172,13 +179,32 @@ export function StartView() {
           </div>
         </section>
 
+        {fleets.length > 0 && (
+          <section className="pb-5" data-testid="start-fleets">
+            <h2 className="mb-2.5 text-[14px] font-semibold">{t("fleets.title")}</h2>
+            <div className="grid gap-3 grid-cols-[repeat(auto-fill,minmax(250px,1fr))]">
+              {fleets.map((f) => (
+                <FleetCard
+                  key={f.id}
+                  name={f.name}
+                  drones={fleetDrones(f.links, known).map((e) => e.drone?.name || fleetLinkName(f, e.link) || nameOf(e))}
+                  open={connected && loadedId === f.id}
+                  disabled={working}
+                  onConnect={() => void open(() => openFleet(f))}
+                />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {fleets.length > 0 && <h2 className="mb-2.5 text-[14px] font-semibold">{t("start.drones")}</h2>}
         <section className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(250px,1fr))]">
           {rest.slice(0, MAX_CARDS).map((e) => (
             <DroneCard key={`${e.link}#${e.drone?.sysid}`} entry={e} name={nameOf(e)} kind={kindOf(e)} disabled={working} onConnect={() => void open(() => connectTo(e.link, e.drone?.sysid))} />
           ))}
           <button
             data-drawer-tabs
-            className="min-h-[116px] w-full max-w-[640px] rounded-2xl border border-line bg-bg/40 hover:bg-raised/50 hover:border-muted/60 transition-colors text-start px-5 py-4 flex flex-col justify-center"
+            className="min-h-[140px] w-full max-w-[640px] rounded-2xl border border-line bg-bg/40 hover:bg-raised/50 hover:border-muted/60 transition-colors text-start px-5 py-4 flex flex-col justify-center"
             onClick={() => {
               if (useApp.getState().drawer !== "link") useApp.getState().openDrawer("link");
               if (connected) useFleet.getState().set({ addDrone: true });
@@ -198,26 +224,60 @@ export function StartView() {
   );
 }
 
+const CARD = "group relative rounded-2xl bg-panel/80 border border-line/60 hover:border-muted/60 hover:bg-raised/70 transition-colors overflow-hidden";
+
+/** The bottom line of a card: how it stands, and what a click does while the mouse or the keyboard is on it. */
+function CardFoot({ tone, status, action }: { tone: string; status: string; action: string }) {
+  return (
+    <span className="min-w-0 flex-1 h-6 flex items-center text-[12.5px]">
+      <span className="group-hover:hidden group-focus-within:hidden min-w-0 flex items-center gap-2 text-muted">
+        <i className={`w-1.5 h-1.5 rounded-full shrink-0 ${tone}`} />
+        <span className="truncate">{status}</span>
+      </span>
+      <span className="hidden group-hover:flex group-focus-within:flex min-w-0 items-center gap-1.5 text-primary font-semibold">
+        <Cable size={14} className="shrink-0" /> <span className="truncate">{action}</span>
+      </span>
+    </span>
+  );
+}
+
+/** A saved fleet: its name and drones, and all of them connected on a click. */
+function FleetCard({ name, drones, open, disabled, onConnect }: { name: string; drones: string[]; open: boolean; disabled: boolean; onConnect: () => void }) {
+  const { t } = useTranslation();
+  const list = drones.map(isolate).join(", ");
+  const count = t("start.fleetDrones", { count: drones.length });
+  const action = drones.length > 1 ? t("start.connectAll", { n: drones.length }) : t("link.connect");
+  return (
+    <div className={`${CARD} min-h-[104px]`} data-fleet={name}>
+      <button className="absolute inset-0 w-full text-start px-5 py-3.5 flex flex-col rounded-2xl" disabled={disabled} onClick={onConnect} title={`${name}\n${list}`} aria-label={`${name}, ${count}: ${action}`}>
+        <span className="max-w-full text-[16px] font-semibold truncate">
+          <bdi>{name}</bdi>
+        </span>
+        <span className="max-w-full text-[12.5px] text-muted truncate">{list}</span>
+        <span className="mt-auto w-full flex">
+          <CardFoot tone={open ? "bg-ok" : "bg-dim"} status={open ? `${count} · ${t("fleets.openNow")}` : count} action={action} />
+        </span>
+      </button>
+    </div>
+  );
+}
+
 /** One of the other drones: its picture, when it was last heard, and Connect on a click. */
 function DroneCard({ entry, name, kind, disabled, onConnect }: { entry: StartEntry; name: string; kind: string; disabled: boolean; onConnect: () => void }) {
   const { t } = useTranslation();
   const d = entry.drone;
   return (
-    <div className="group relative min-h-[116px] rounded-2xl bg-panel/80 border border-line/60 hover:border-muted/60 hover:bg-raised/70 transition-colors overflow-hidden">
-      {d?.model && <DronePicture model={d.model} accent={d.color} w={220} h={132} className="start-pic absolute end-0 top-1/2 -translate-y-1/2 opacity-85 group-hover:opacity-100 group-hover:scale-[1.04] transition duration-300 pointer-events-none" />}
-      <button className="absolute inset-0 w-full text-start px-5 py-4 flex flex-col rounded-2xl" disabled={disabled} onClick={onConnect} aria-label={`${t("link.connect")}: ${name}`}>
-        <span className="max-w-[62%] text-[16px] font-semibold truncate">
+    <div className={`${CARD} min-h-[140px]`}>
+      <button className="absolute inset-0 w-full text-start px-5 py-3.5 flex flex-col rounded-2xl" disabled={disabled} onClick={onConnect} aria-label={`${t("link.connect")}: ${name}`}>
+        {/* Room at the end for the button that takes the card away. */}
+        <span className="max-w-full pe-4 text-[16px] font-semibold truncate" title={name}>
           <bdi>{name}</bdi>
         </span>
-        <span className="max-w-[56%] text-[12.5px] text-muted truncate">{[kind, viaOf(entry.link)].filter((x) => x && x !== name).join(" · ")}</span>
-        <span className="mt-auto max-w-[62%] h-6 flex items-center gap-2 text-[12.5px]">
-          <span className="group-hover:hidden group-focus-within:hidden flex items-center gap-2 text-muted truncate">
-            <i className="w-1.5 h-1.5 rounded-full bg-dim shrink-0" />
-            {d ? ago(d.seen) : t("start.neverHeard")}
-          </span>
-          <span className="hidden group-hover:flex group-focus-within:flex items-center gap-1.5 text-primary font-semibold">
-            <Cable size={14} /> {t("link.connect")}
-          </span>
+        <span className="max-w-full text-[12.5px] text-muted truncate">{[kind, viaOf(entry.link)].filter((x) => x && x !== name).join(" · ")}</span>
+        <span className="mt-auto w-full flex items-end gap-2">
+          <CardFoot tone="bg-dim" status={d ? ago(d.seen) : t("start.neverHeard")} action={t("link.connect")} />
+          {/* Beside the words, never under them. Every kind of drone leaves the picture's sides empty: they are cut off. */}
+          {d?.model && <DronePicture model={d.model} accent={d.color} w={140} h={76} className="shrink-0 w-24 h-[76px] object-cover -me-2 -mb-1.5 opacity-85 group-hover:opacity-100 group-hover:scale-[1.04] transition duration-300 pointer-events-none" />}
         </span>
       </button>
       <button className="absolute end-2 top-2 h-6 w-6 grid place-items-center rounded-md text-dim hover:text-fg hover:bg-bg/60 opacity-0 group-hover:opacity-100 focus-visible:opacity-100" title={t("start.forget", { name })} aria-label={t("start.forget", { name })} onClick={() => forgetStartEntry(entry)}>
@@ -234,6 +294,13 @@ function PickUp({ entries, nameOf, last }: { entries: StartEntry[]; nameOf: (e: 
   const aircraft = useLogbook((s) => s.view?.data.aircraft);
   const points = useApp((s) => (s.missionDirty ? s.mission.length - 1 : 0));
   useEffect(() => void refreshLibrary(), []);
+  // The logbook's name for it, unless only the drone itself was given one.
+  const flownBy = (key: string) => {
+    const a = aircraft?.[key];
+    if (a?.name.trim()) return a.name.trim();
+    const flown = entries.find((e) => e.drone?.aircraft === key);
+    return (flown && (flown.drone!.name || linkName(flown.link))) || (a ? aircraftName(a, (cls) => t(`vehicleClass.${cls}`, { defaultValue: t("vehicleClass.other") })) : t("vehicleClass.other"));
+  };
   const plan = lib?.missions.filter((m) => !m.error).reduce<(typeof lib.missions)[number] | undefined>((a, b) => (!a || b.modifiedMs > a.modifiedMs ? b : a), undefined);
   const todo = entries.find((e) => e.drone?.setup.length);
   const items: ReactNode[] = [];
@@ -244,7 +311,7 @@ function PickUp({ entries, nameOf, last }: { entries: StartEntry[]; nameOf: (e: 
       <PickUpItem
         key="flight"
         icon={ScrollText}
-        title={t("start.flightTitle", { name: isolate(aircraft?.[last.aircraft]?.name || t("vehicleClass.other")), time: isolate(took(last.airS)), distance: isolate(fmtDistance(last.distanceM)) })}
+        title={t("start.flightTitle", { name: isolate(flownBy(last.aircraft)), time: isolate(took(last.airS)), distance: isolate(fmtDistance(last.distanceM)) })}
         text={t("start.flight", { when: ago(last.takeoffMs) })}
         onClick={() => {
           if (last.tlog) return void reviewLog(last.tlog);
