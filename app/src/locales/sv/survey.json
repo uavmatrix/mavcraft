@@ -82,6 +82,7 @@
     "passes": "Överflygningar"
   },
   "empty": "Området är för litet för en bana. Gör det större eller minska avståndet.",
+  "tooBig": "Alldeles för stort att flyga: ungefär {{h}} timmar i luften. Gör det mindre eller flyg högre.",
   "insert": "Infoga i uppdrag",
   "update": "Uppdatera i uppdrag",
   "done": "Klar",

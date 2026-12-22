@@ -82,6 +82,7 @@
     "passes": "Passagens"
   },
   "empty": "A área é pequena demais para uma faixa. Aumente-a ou reduza o espaçamento.",
+  "tooBig": "Grande demais para voar: cerca de {{h}} horas no ar. Reduza ou voe mais alto.",
   "insert": "Inserir na missão",
   "update": "Atualizar na missão",
   "done": "Concluído",

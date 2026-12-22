@@ -82,6 +82,7 @@
     "passes": "Laluan"
   },
   "empty": "Kawasan terlalu kecil untuk satu lorong. Jadikannya lebih besar atau jarak lebih kecil.",
+  "tooBig": "Terlalu besar untuk diterbangi: kira-kira {{h}} jam di udara. Kecilkan atau terbang lebih tinggi.",
   "insert": "Masukkan ke dalam misi",
   "update": "Kemas kini dalam misi",
   "done": "Selesai",

@@ -82,6 +82,7 @@
     "passes": "Pasadas"
   },
   "empty": "El área es demasiado pequeña para una pasada. Hazla más grande o reduce la separación.",
+  "tooBig": "Demasiado grande para volarlo: unas {{h}} horas en el aire. Hágalo más pequeño o vuele más alto.",
   "insert": "Insertar en la misión",
   "update": "Actualizar en la misión",
   "done": "Hecho",

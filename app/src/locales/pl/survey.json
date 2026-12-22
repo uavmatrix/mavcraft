@@ -82,6 +82,7 @@
     "passes": "Przeloty"
   },
   "empty": "Obszar jest za mały na jeden przelot. Powiększ go lub zmniejsz odstęp.",
+  "tooBig": "Zdecydowanie za duże, by to oblecieć: około {{h}} godz. w powietrzu. Zmniejsz to lub leć wyżej.",
   "insert": "Wstaw do misji",
   "update": "Zaktualizuj w misji",
   "done": "Gotowe",

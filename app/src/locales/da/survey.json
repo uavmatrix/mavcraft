@@ -82,6 +82,7 @@
     "passes": "Gennemflyvninger"
   },
   "empty": "Området er for lille til én bane. Gør det større, eller afstanden mindre.",
+  "tooBig": "Alt for stort til at flyve: omkring {{h}} timer i luften. Gør det mindre, eller flyv højere.",
   "insert": "Indsæt i mission",
   "update": "Opdater i mission",
   "done": "Færdig",

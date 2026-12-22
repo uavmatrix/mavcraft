@@ -82,6 +82,7 @@
     "passes": "Durchgänge"
   },
   "empty": "Der Bereich ist zu klein für eine Bahn. Mache ihn größer oder den Abstand kleiner.",
+  "tooBig": "Viel zu groß zum Abfliegen: etwa {{h}} Stunden in der Luft. Verkleinern oder höher fliegen.",
   "insert": "In Mission einfügen",
   "update": "In Mission aktualisieren",
   "done": "Fertig",

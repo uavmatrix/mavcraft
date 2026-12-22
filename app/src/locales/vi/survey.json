@@ -82,6 +82,7 @@
     "passes": "Lượt bay"
   },
   "empty": "Khu vực quá nhỏ cho một làn. Hãy làm lớn hơn hoặc giảm khoảng cách.",
+  "tooBig": "Quá lớn để bay: khoảng {{h}} giờ trên không. Hãy thu nhỏ hoặc bay cao hơn.",
   "insert": "Thêm vào nhiệm vụ",
   "update": "Cập nhật trong nhiệm vụ",
   "done": "Xong",

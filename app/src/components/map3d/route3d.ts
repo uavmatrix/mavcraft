@@ -65,7 +65,11 @@ export class Route3D {
     else this.old = this.shown;
     this.shown = [];
     const kinds = new Map<PieceKind, RoutePiece[]>();
-    for (const p of pieces) kinds.set(p.kind, [...(kinds.get(p.kind) ?? []), p]);
+    for (const p of pieces) {
+      const list = kinds.get(p.kind);
+      if (list) list.push(p);
+      else kinds.set(p.kind, [p]);
+    }
     for (const [kind, list] of kinds) {
       const faint = kind === "skipped" ? 0.4 : 1;
       this.curtain(list, COLOR[kind].withAlpha(look.curtain * faint * (kind === "low" || kind === "hit" ? 1.4 : 1)));

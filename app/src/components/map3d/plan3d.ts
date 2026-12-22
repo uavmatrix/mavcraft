@@ -51,6 +51,10 @@ export function plan3d(scene: Scene3D) {
   const render = () => scene.widget.scene.requestRender();
   /** A midpoint being dragged: the index of the point it inserted. */
   let midAt: number | null = null;
+  /** A survey's handle is being dragged: its lines follow the mouse, what takes longer to lay out waits. */
+  let dragging = false;
+  /** While drawing: the mouse has stopped, so the area's fill can be laid out. */
+  let resting = true;
 
   const items = (): Item[] => {
     const out: Item[] = [];
@@ -60,8 +64,8 @@ export function plan3d(scene: Scene3D) {
     const sh = useSurvey.getState().shape;
     if (sh) {
       if (sh.kind === "structure") {
-        out.push({ k: "sv-area", line: circle(sh.center, sh.radius), color: AREA, width: 2 });
-        out.push({ k: "sv-fill", poly: circle(sh.center, sh.radius).slice(0, -1), color: AREA, alpha: 0.15 });
+        out.push({ k: "sv-area", line: circle(sh.center, sh.radius), color: AREA, width: 2, moving: dragging });
+        if (!dragging) out.push({ k: "sv-fill", poly: circle(sh.center, sh.radius).slice(0, -1), color: AREA, alpha: 0.15 });
         out.push({ k: "sv-h-center", icon: HANDLE(AREA, "#fff"), at: ll(sh.center), size: 14, handle: "sv-center" });
         out.push({ k: "sv-h-radius", icon: HANDLE(AREA, "#fff"), at: destination(sh.center.lat, sh.center.lon, Math.max(1, sh.radius), 90), size: 14, handle: "sv-radius" });
       } else {
@@ -71,8 +75,8 @@ export function plan3d(scene: Scene3D) {
           const color = ring.hole ? HOLE : AREA;
           const closed = !(ring.ref === 0 && sh.kind === "corridor");
           const pts = ring.pts.map(ll);
-          if (pts.length > 1) out.push({ k: `sv-area-${r}`, line: closed ? [...pts, pts[0]] : pts, color, width: 2, dash: closed && !ring.hole ? undefined : 10 });
-          if (closed && pts.length > 2) out.push({ k: `sv-fill-${r}`, poly: pts, color, alpha: ring.hole ? 0.18 : 0.08 });
+          if (pts.length > 1) out.push({ k: `sv-area-${r}`, line: closed ? [...pts, pts[0]] : pts, color, width: 2, dash: closed && !ring.hole ? undefined : 10, moving: dragging });
+          if (closed && pts.length > 2 && !dragging) out.push({ k: `sv-fill-${r}`, poly: pts, color, alpha: ring.hole ? 0.18 : 0.08 });
           ring.pts.forEach((p, i) => out.push({ k: `sv-v-${i}-${r}`, icon: HANDLE(color, "#fff"), at: ll(p), size: 14, handle: `sv-v-${i}-${r}` }));
           const n = closed ? ring.pts.length : ring.pts.length - 1;
           for (let i = 0; i < n; i++) out.push({ k: `sv-m-${i}-${r}`, icon: HANDLE(color, "rgba(255,255,255,.55)", 10), at: ll(mid(ring.pts[i], ring.pts[(i + 1) % ring.pts.length])), size: 10, handle: `sv-m-${i}-${r}` });
@@ -82,10 +86,10 @@ export function plan3d(scene: Scene3D) {
       if (cur) {
         const { lines } = cur;
         lines.paths.forEach((p, i) => {
-          if (p.pts.length > 1) out.push({ k: `sv-path-${i}`, line: p.pts.map(ll), color: p.current ? PATH : OTHER, width: p.current ? 1.6 : 1.3, alpha: p.current ? 0.95 : 0.8 });
+          if (p.pts.length > 1) out.push({ k: `sv-path-${i}`, line: p.pts.map(ll), color: p.current ? PATH : OTHER, width: p.current ? 1.6 : 1.3, alpha: p.current ? 0.95 : 0.8, moving: dragging });
         });
-        if (lines.approach.length > 1) out.push({ k: "sv-approach", line: lines.approach.map(ll), color: PATH, width: 1.2, dash: 8, alpha: 0.6 });
-        if (lines.back.length > 1) out.push({ k: "sv-back", line: lines.back.map(ll), color: PATH, width: 1.2, dash: 8, alpha: 0.6 });
+        if (lines.approach.length > 1) out.push({ k: "sv-approach", line: lines.approach.map(ll), color: PATH, width: 1.2, dash: 8, alpha: 0.6, moving: dragging });
+        if (lines.back.length > 1) out.push({ k: "sv-back", line: lines.back.map(ll), color: PATH, width: 1.2, dash: 8, alpha: 0.6, moving: dragging });
         for (const f of lines.starts) out.push({ k: `sv-f-${f.n}`, icon: DOT(f.current ? PATH : OTHER), at: ll(f.at), size: 14, handle: `sv-f-${f.n}`, label: i18n.t("survey.map.flightStart", { n: f.n }) });
       }
     }
@@ -94,11 +98,11 @@ export function plan3d(scene: Scene3D) {
     if (dr.job) {
       const { color, shape } = dr.job;
       const { line, closed, circle: ring } = drawPreview(dr);
-      if (line.length > 1) out.push({ k: "dr-line", line: (closed ? [...line, line[0]] : line).map(ll), color, width: 2.5 });
-      if (closed) out.push({ k: "dr-fill", poly: line.map(ll), color, alpha: 0.14 });
+      if (line.length > 1) out.push({ k: "dr-line", line: (closed ? [...line, line[0]] : line).map(ll), color, width: 2.5, moving: true });
+      if (closed && resting) out.push({ k: "dr-fill", poly: line.map(ll), color, alpha: 0.14 });
       if (ring) {
-        out.push({ k: "dr-ring", line: circle(ring.c, ring.r), color, width: 2.5 });
-        out.push({ k: "dr-disc", poly: circle(ring.c, ring.r).slice(0, -1), color, alpha: 0.14 });
+        out.push({ k: "dr-ring", line: circle(ring.c, ring.r), color, width: 2.5, moving: true });
+        if (resting) out.push({ k: "dr-disc", poly: circle(ring.c, ring.r).slice(0, -1), color, alpha: 0.14 });
       }
       dr.pts.forEach((p, i) => {
         // The first corner closes an area: it grows once it can.
@@ -186,6 +190,16 @@ export function plan3d(scene: Scene3D) {
   };
 
   let raf = 0;
+  let rest = 0;
+  const drawn = () => {
+    resting = false;
+    clearTimeout(rest);
+    rest = window.setTimeout(() => {
+      resting = true;
+      schedule();
+    }, 150);
+    schedule();
+  };
   const schedule = () => {
     if (!raf)
       raf = requestAnimationFrame(() => {
@@ -200,6 +214,10 @@ export function plan3d(scene: Scene3D) {
     const [kind, what, n] = key.split("-");
     const i = Number(n);
     if (kind === "sv") {
+      if (ev === "move" || ev === "end") {
+        if (dragging !== (ev === "move")) schedule();
+        dragging = ev === "move";
+      }
       const s = useSurvey.getState();
       const sh = s.shape;
       if (!sh) return;
@@ -305,7 +323,7 @@ export function plan3d(scene: Scene3D) {
   const unsubs = [
     useSurvey.subscribe((s, p) => (s.shape !== p.shape || s.block !== p.block || s.sortie !== p.sortie) && schedule()),
     useSurveyPrefs.subscribe(schedule),
-    useDraw.subscribe(schedule),
+    useDraw.subscribe(drawn),
     useLanding.subscribe((s, p) => (s.pattern !== p.pattern || s.block !== p.block) && schedule()),
     useDelivery.subscribe((s, p) => (s.delivery !== p.delivery || s.block !== p.block) && schedule()),
     useFleetMission.subscribe((s, p) => (s.plan !== p.plan || s.open !== p.open) && schedule()),
@@ -317,6 +335,7 @@ export function plan3d(scene: Scene3D) {
   return {
     remove: () => {
       cancelAnimationFrame(raf);
+      clearTimeout(rest);
       unsubs.forEach((u) => u());
       offHandle();
       draw.remove();

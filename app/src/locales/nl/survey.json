@@ -82,6 +82,7 @@
     "passes": "Passen"
   },
   "empty": "Het gebied is te klein voor één baan. Maak het groter of de afstand kleiner.",
+  "tooBig": "Veel te groot om te vliegen: ongeveer {{h}} uur in de lucht. Maak het kleiner of vlieg hoger.",
   "insert": "Invoegen in missie",
   "update": "Bijwerken in missie",
   "done": "Klaar",

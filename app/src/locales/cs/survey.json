@@ -82,6 +82,7 @@
     "passes": "Průchody"
   },
   "empty": "Oblast je pro jeden tah příliš malá. Zvětšete ji, nebo zmenšete rozestup.",
+  "tooBig": "Příliš velké na let: asi {{h}} hodin ve vzduchu. Zmenšete to nebo leťte výš.",
   "insert": "Vložit do mise",
   "update": "Aktualizovat v misi",
   "done": "Hotovo",

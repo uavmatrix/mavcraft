@@ -3,9 +3,10 @@
 // marker updates the grid and editing the grid moves the marker.
 import { currentFindings } from "../lib/pluginPlan";
 import { verifyHeight, withPlannerDefaults } from "../lib/planner";
-import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { memo, useContext, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { useShallow } from "zustand/react/shallow";
 import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Clapperboard, CloudDownload, Download, Eye, FlaskConical, EyeOff, FolderOpen, GripVertical, Layers, Library as LibraryIcon, Loader2, MapPin, Mountain, Plus, Save, Trash2, Upload, Users, X } from "lucide-react";
 import { FlyMap } from "../components/FlyMap";
@@ -29,7 +30,8 @@ import { TerrainProfile } from "../components/TerrainProfile";
 import { ResizeGrip } from "../components/ResizeGrip";
 import { planSinks, useOverlays, usePendingImport } from "../lib/planImport";
 import { useProfilePrefs } from "../lib/terrainProfile";
-import { useLowLegs } from "../lib/clearance";
+import { lowLegAt, useLowLegs } from "../lib/clearance";
+import { useRowWindow } from "../lib/useRowWindow";
 import "../lib/geofenceImport";
 import "../lib/surveyImport";
 import { useGeo } from "../lib/geofence";
@@ -427,7 +429,8 @@ export function PlanView() {
           break;
         }
       }
-      const home = !!rows.length && ptr.y < rows[0].getBoundingClientRect().top;
+      // Over the first row (a long table draws only the rows in view).
+      const home = Number(rows[0]?.dataset.row) === 1 && ptr.y < rows[0].getBoundingClientRect().top;
       gap = gapOutsideBlocks(gap, blocks);
       state = { from, gap, lineY: movedTo(count, from, gap) ? line : null, home, ...ptr };
       setDrag(state);
@@ -496,12 +499,14 @@ export function PlanView() {
     raf = requestAnimationFrame(tick);
   };
   const dragging = new Set(drag?.from ?? []);
+  const selected = useMemo(() => new Set(sel), [sel]);
   const showProfile = useProfilePrefs((p) => p.show);
 
   const roomy = usePlanRoomy();
   const table = s.settings.planMode === "table";
   // One thing beside the map's points at a time: a tool's own card, or a drawing, comes first.
-  const [drawn, survey, landing, delivery] = [useDraw((d) => d.job), useSurvey((x) => x.shape), useLanding((x) => x.pattern), useDelivery((x) => x.delivery)];
+  // Only whether they are open: their shape changes with every step of a corner being dragged.
+  const [drawn, survey, landing, delivery] = [useDraw((d) => d.job !== null), useSurvey((x) => x.shape !== null), useLanding((x) => x.pattern !== null), useDelivery((x) => x.delivery !== null)];
   const busy = !!(drawn || survey || landing || delivery);
   // A tool left half drawn goes away with the page.
   useEffect(() => () => void cancelDraw(), []);
@@ -521,6 +526,35 @@ export function PlanView() {
     const r = withSpeedOn(items, i, v, plane ? 0 : 1);
     update(r.items, [r.row]);
   };
+  // The rows as the table shows them: a delivery is one line, its own rows (changed with its card) only when opened.
+  const shownRows = useMemo(() => {
+    const out: { i: number; group?: boolean }[] = [];
+    for (let i = 1; i < items.length; i++) {
+      const blk = blockAt(blocks, i);
+      if (blk?.start === i) out.push({ i, group: true });
+      if (!blk || openBlocks.has(blockKey(blk))) out.push({ i });
+    }
+    return out;
+  }, [items, blocks, openBlocks]);
+  const rowWin = useRowWindow(shownRows.length);
+  // The rows get the same functions every time, so only a row that changed is drawn again.
+  const latest = useRef<RowActs>(null!);
+  latest.current = {
+    select,
+    patch,
+    command,
+    insert: insertAfter,
+    remove: (i) => update(removeRows(items, [i]), []),
+    grip: startDrag,
+  };
+  const [rowActs] = useState<RowActs>(() => ({
+    select: (i, e) => latest.current.select(i, e),
+    patch: (i, p) => latest.current.patch(i, p),
+    command: (i, c) => latest.current.command(i, c),
+    insert: (i) => latest.current.insert(i),
+    remove: (i) => latest.current.remove(i),
+    grip: (i, e) => latest.current.grip(i, e),
+  }));
   const bulk = sel.length > 1 && sel.some((k) => !blockAt(blocks, k)) && (
     <BulkBar key={sel.join()} items={items} sel={sel.filter((k) => !blockAt(blocks, k))} count={sel.length} onApply={(next) => update(next)} onDelete={removeSel} />
   );
@@ -538,7 +572,7 @@ export function PlanView() {
 
   /** Every row with all its values: under the full layout's Table tab, and in the dock of a small window. */
   const rows = (
-    <div className="flex-1 overflow-auto min-h-0">
+    <div className="flex-1 overflow-auto min-h-0" ref={rowWin.scroller}>
       <div ref={listRef} className="min-w-[1100px] relative">
         <div className="grid gap-1 px-2 py-1 text-[10.5px] text-dim border-b border-line sticky top-0 bg-panel z-10" style={{ gridTemplateColumns: COLS }}>
           <span />
@@ -562,56 +596,39 @@ export function PlanView() {
           <span />
         </div>
         {items.length === 0 && <p className="p-3 text-sm text-dim">{t("plan.hint")}</p>}
-        {items.map((it, i) => {
-          if (i === 0) return <HomeRow key="home" it={it} blocked={!!drag?.home} onInsert={() => insertAfter(0)} />;
-          const blk = blockAt(blocks, i);
-          const expanded = !!blk && openBlocks.has(blockKey(blk));
-          if (blk && i === blk.start)
-            return [
-              <DeliveryRow
-                key={`d${i}`}
-                found={blk}
-                index={blocks.indexOf(blk)}
-                legs={L}
-                items={items}
-                cols={COLS}
-                selected={sel.includes(i)}
-                expanded={expanded}
-                onToggle={() => setOpenBlocks((o) => {
-                  const n = new Set(o);
-                  const k = blockKey(blk);
-                  if (n.has(k)) n.delete(k);
-                  else n.add(k);
-                  return n;
-                })}
-                onSelect={(e) => select(i, e)}
-                onInsert={() => insertAfter(i)}
-                onDelete={() => update(removeRows(items, withWholeBlocks([i], blocks)), [])}
-                dragging={dragging.has(i)}
-                onGripDown={(e) => startDrag(i, e)}
-              />,
-              expanded && <Row key={i} i={i} it={it} leg={L[i]} selected={sel.includes(i)} onSelect={select} onPatch={() => {}} onCommand={() => {}} onInsert={() => {}} onDelete={() => {}} dragging={dragging.has(i)} onGripDown={() => {}} inner />,
-            ];
-          // A delivery's own rows, shown only when its group is opened, and changed with its card.
-          if (blk && !expanded) return null;
-          return (
-            <Row
-              key={i}
-              i={i}
-              it={it}
-              leg={L[i]}
-              selected={sel.includes(i)}
-              onSelect={select}
-              onPatch={(p) => patch(i, p)}
-              onCommand={(c) => command(i, c)}
-              onInsert={() => insertAfter(i)}
-              onDelete={() => update(removeRows(items, [i]), [])}
-              dragging={dragging.has(i)}
-              onGripDown={(e) => startDrag(i, e)}
-              inner={!!blk}
-            />
-          );
-        })}
+        {items.length > 0 && <HomeRow it={items[0]} blocked={!!drag?.home} onInsert={() => insertAfter(0)} />}
+        {/* Only the rows in view (and some around them): a survey can have thousands. */}
+        <div ref={rowWin.box} style={{ paddingTop: rowWin.above, paddingBottom: rowWin.below }}>
+          {shownRows.slice(rowWin.from, rowWin.to).map(({ i, group }) => {
+            const blk = blockAt(blocks, i);
+            if (group && blk)
+              return (
+                <DeliveryRow
+                  key={`d${i}`}
+                  found={blk}
+                  index={blocks.indexOf(blk)}
+                  legs={L}
+                  items={items}
+                  cols={COLS}
+                  selected={selected.has(i)}
+                  expanded={openBlocks.has(blockKey(blk))}
+                  onToggle={() => setOpenBlocks((o) => {
+                    const n = new Set(o);
+                    const k = blockKey(blk);
+                    if (n.has(k)) n.delete(k);
+                    else n.add(k);
+                    return n;
+                  })}
+                  onSelect={(e) => select(i, e)}
+                  onInsert={() => insertAfter(i)}
+                  onDelete={() => update(removeRows(items, withWholeBlocks([i], blocks)), [])}
+                  dragging={dragging.has(i)}
+                  onGripDown={(e) => startDrag(i, e)}
+                />
+              );
+            return <Row key={i} i={i} it={items[i]} leg={L[i]} selected={selected.has(i)} act={rowActs} dragging={dragging.has(i)} inner={!!blk} />;
+          })}
+        </div>
         {drag && drag.lineY !== null && !drag.home && (
           <div className="absolute start-0 end-0 h-0.5 -mt-px bg-primary pointer-events-none z-20" style={{ top: drag.lineY }}>
             <span className="absolute -start-px -top-[3px] w-2 h-2 rounded-full bg-primary" />
@@ -1114,6 +1131,26 @@ export function NumInput({
   );
 }
 
+let optionsFor: { commands: ReturnType<typeof commandsFor>; t: TFunction; list: React.ReactNode } | null = null;
+/** The command menu's options: the same for every row, so worked out once. */
+function commandOptions(commands: ReturnType<typeof commandsFor>, t: TFunction) {
+  if (optionsFor?.commands !== commands || optionsFor.t !== t)
+    optionsFor = {
+      commands,
+      t,
+      list: CATEGORIES.map((cat) => (
+        <optgroup key={cat} label={t(`plan.cat.${cat}`)}>
+          {commands.filter((c) => c.cat === cat).map((c) => (
+            <option key={c.id} value={c.id}>
+              {t(`plan.cmdName.${c.name}`, { defaultValue: c.name })}
+            </option>
+          ))}
+        </optgroup>
+      )),
+    };
+  return optionsFor.list;
+}
+
 /** `value` null: several rows with different commands; picking any one sets them all. */
 export function CommandSelect({ value, onChange, className = "", locked = false }: { value: number | null; onChange: (c: number) => void; className?: string; locked?: boolean }) {
   const { t } = useTranslation();
@@ -1132,17 +1169,19 @@ export function CommandSelect({ value, onChange, className = "", locked = false 
             : t("plan.cmd.other", { id: value })}
         </option>
       )}
-      {CATEGORIES.map((cat) => (
-        <optgroup key={cat} label={t(`plan.cat.${cat}`)}>
-          {commands.filter((c) => c.cat === cat).map((c) => (
-            <option key={c.id} value={c.id}>
-              {t(`plan.cmdName.${c.name}`, { defaultValue: c.name })}
-            </option>
-          ))}
-        </optgroup>
-      ))}
+      {commandOptions(commands, t)}
     </select>
   );
+}
+
+/** What a row of the table can do, by row number. */
+interface RowActs {
+  select: (i: number, e: React.MouseEvent) => void;
+  patch: (i: number, p: Partial<MissionItem>) => void;
+  command: (i: number, c: number) => void;
+  insert: (i: number) => void;
+  remove: (i: number) => void;
+  grip: (i: number, e: React.PointerEvent) => void;
 }
 
 interface RowProps {
@@ -1150,19 +1189,16 @@ interface RowProps {
   it: MissionItem;
   leg: ReturnType<typeof legs>[number];
   selected: boolean;
-  onSelect: (i: number, e: React.MouseEvent) => void;
-  onPatch: (p: Partial<MissionItem>) => void;
-  onCommand: (c: number) => void;
-  onInsert: () => void;
-  onDelete: () => void;
+  act: RowActs;
   /** This row is being dragged. */
   dragging: boolean;
-  onGripDown: (e: React.PointerEvent) => void;
   /** One of a delivery's own rows: shown for reference, changed with the delivery card. */
   inner?: boolean;
 }
 
-function Row({ i, it, leg, selected, onSelect, onPatch, onCommand, onInsert, onDelete, dragging, onGripDown, inner = false }: RowProps) {
+const Row = memo(function Row({ i, it, leg, selected, act, dragging, inner = false }: RowProps) {
+  const onSelect = act.select;
+  const onPatch = (p: Partial<MissionItem>) => !inner && act.patch(i, p);
   const { t } = useTranslation();
   const firmware = useApp((a) => a.t?.firmware);
   const def = commandDef(it.command, firmware) ?? commandDef(it.command);
@@ -1174,7 +1210,7 @@ function Row({ i, it, leg, selected, onSelect, onPatch, onCommand, onInsert, onD
   // The leg into this row comes too close to the ground or buildings.
   // Not on a rover or boat: it drives on the ground or water, whatever the row's altitude says.
   const surface = useApp((a) => ignoresAltitude(a.t?.firmware, a.t?.class));
-  const low = useLowLegs((s) => (surface ? undefined : s.legs.find((l) => l.seq === i)));
+  const low = useLowLegs((s) => (surface ? undefined : lowLegAt(s.legs, i)));
   return (
     <div
       data-row={inner ? undefined : i}
@@ -1192,13 +1228,13 @@ function Row({ i, it, leg, selected, onSelect, onPatch, onCommand, onInsert, onD
       {inner ? (
         <span className="self-stretch border-s-2 border-primary/50 ms-2" />
       ) : (
-        <span onPointerDown={onGripDown} className="text-dim hover:text-fg cursor-grab touch-none self-stretch flex items-center justify-center" title={t("plan.dragRow")}>
+        <span onPointerDown={(e) => act.grip(i, e)} className="text-dim hover:text-fg cursor-grab touch-none self-stretch flex items-center justify-center" title={t("plan.dragRow")}>
           <GripVertical size={12} />
         </span>
       )}
       <span className="num text-muted">{i}</span>
       <div className="relative min-w-0">
-        <CommandSelect className="w-full" value={it.command} onChange={onCommand} locked={inner} />
+        <CommandSelect className="w-full" value={it.command} onChange={(c) => act.command(i, c)} locked={inner} />
         {low && (
           <span className="absolute end-6 top-1/2 -translate-y-1/2 px-1 rounded bg-bad/20 text-bad text-[10px] num pointer-events-none whitespace-nowrap" title={t("map3d.clearBadgeTitle")}>
             {t("map3d.clearBadge", { v: `${fmtNum("alt", low.clearance, 0)} ${unitOf("alt")}` })}
@@ -1256,17 +1292,17 @@ function Row({ i, it, leg, selected, onSelect, onPatch, onCommand, onInsert, onD
         <span />
       ) : (
         <span className="flex justify-end gap-0.5">
-          <button className="text-dim hover:text-fg" onClick={onInsert} title={t("plan.insertAfter")}>
+          <button className="text-dim hover:text-fg" onClick={() => act.insert(i)} title={t("plan.insertAfter")}>
             <Plus size={13} />
           </button>
-          <button className="text-dim hover:text-bad" onClick={onDelete} title={t("common.delete")}>
+          <button className="text-dim hover:text-bad" onClick={() => act.remove(i)} title={t("common.delete")}>
             <X size={13} />
           </button>
         </span>
       )}
     </div>
   );
-}
+});
 
 function HomeRow({ it, blocked, onInsert }: { it: MissionItem; blocked: boolean; onInsert: () => void }) {
   const { t } = useTranslation();

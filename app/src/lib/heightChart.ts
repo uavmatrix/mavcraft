@@ -133,11 +133,13 @@ export function heightChart(p: Profile, o: { w: number; h: number; pad: Pad; fra
   }
 
   const marks: Mark[] = [];
+  // The last sample of the leg into each point: where the point itself is.
+  const lastOf = new Map<number, number>();
+  s.forEach((x, j) => lastOf.set(x.to, j));
   let lastX = -Infinity;
   p.vertices.forEach((v, k) => {
     if (v.seq === 0) return;
-    let i = -1;
-    for (let j = 0; j < s.length; j++) if (s[j].to === k) i = j;
+    const i = lastOf.get(k) ?? -1;
     const x = sx(v.d);
     const small = x - lastX < o.markW;
     if (!small) lastX = x;

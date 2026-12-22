@@ -104,7 +104,7 @@ export function PointCard({ i, ...p }: PointEdits & { i: number }) {
       )}
       <div
         ref={box}
-        className="absolute z-600 w-[268px] max-h-[calc(100%-16px)] overflow-y-auto rounded-xl border border-line bg-panel/95 backdrop-blur-md shadow-2xl text-xs"
+        className="absolute z-600 w-[268px] max-h-[calc(100%-16px)] overflow-y-auto rounded-xl border border-line bg-panel/95 shadow-2xl text-xs"
         style={{ left: at?.left ?? 0, top: at?.top ?? 0, visibility: at ? undefined : "hidden" }}
         role="dialog"
         aria-label={name}

@@ -82,6 +82,7 @@
     "passes": "Passaggi"
   },
   "empty": "L'area è troppo piccola per una striscia. Rendila più grande o riduci la spaziatura.",
+  "tooBig": "Troppo grande da sorvolare: circa {{h}} ore in volo. Riducilo o vola più in alto.",
   "insert": "Inserisci nella missione",
   "update": "Aggiorna nella missione",
   "done": "Fatto",

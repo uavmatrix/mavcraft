@@ -71,6 +71,11 @@ export function CursorInfo({ mapRef }: { mapRef: React.RefObject<L.Map | null> }
     let seq = 0;
     let hooked: L.Map | null = null;
     let homeKey = "";
+    // Only read again when the box changes size: asking after each write would lay the page out every frame.
+    let size = { w: el.offsetWidth, h: el.offsetHeight };
+    const sized = new ResizeObserver(() => (size = { w: el.offsetWidth, h: el.offsetHeight }));
+    sized.observe(el);
+    let measured: unknown = null;
     let homeElev: Promise<number | null> = Promise.resolve(null);
 
     const schedule = () => {
@@ -101,7 +106,11 @@ export function CursorInfo({ mapRef }: { mapRef: React.RefObject<L.Map | null> }
         hooked = map;
         map.on("move", schedule);
       }
-      v.total.textContent = fmtDistance(pathLength(useApp.getState().mission));
+      const mission = useApp.getState().mission;
+      if (mission !== measured) {
+        measured = mission;
+        v.total.textContent = fmtDistance(pathLength(mission));
+      }
       // In 3D the hidden 2D map knows nothing of the 3D camera: ask the 3D view.
       const hr = host.getBoundingClientRect();
       let at: { lat: number; lon: number } | null = null;
@@ -131,10 +140,10 @@ export function CursorInfo({ mapRef }: { mapRef: React.RefObject<L.Map | null> }
       lookupGround(lat, lon);
       if (follow) {
         el.style.display = "";
-        const w = el.offsetWidth;
-        const h = el.offsetHeight;
-        const x = pt.x + 18 + w > host.clientWidth ? pt.x - 14 - w : pt.x + 18;
-        const y = pt.y + 20 + h > host.clientHeight ? pt.y - 12 - h : pt.y + 20;
+        if (!size.w) size = { w: el.offsetWidth, h: el.offsetHeight };
+        const { w, h } = size;
+        const x = pt.x + 18 + w > hr.width ? pt.x - 14 - w : pt.x + 18;
+        const y = pt.y + 20 + h > hr.height ? pt.y - 12 - h : pt.y + 20;
         el.style.transform = `translate(${Math.max(0, x)}px, ${Math.max(0, y)}px)`;
       }
     }
@@ -159,6 +168,7 @@ export function CursorInfo({ mapRef }: { mapRef: React.RefObject<L.Map | null> }
       view3d.moved.delete(schedule);
       cancelAnimationFrame(raf);
       clearTimeout(timer);
+      sized.disconnect();
       host.removeEventListener("mousemove", onMove);
       host.removeEventListener("mouseleave", onLeave);
       hooked?.off("move", schedule);
@@ -179,7 +189,7 @@ export function CursorInfo({ mapRef }: { mapRef: React.RefObject<L.Map | null> }
   return (
     <div
       ref={box}
-      className={`absolute ${place} z-480 pointer-events-none select-none rounded-md border border-line bg-panel/90 backdrop-blur-xs px-2 py-1.5 text-[11px] leading-[15px] shadow-lg grid grid-cols-[auto_minmax(9.5rem,auto)] gap-x-2.5`}
+      className={`absolute ${place} z-480 pointer-events-none select-none rounded-md border border-line bg-panel/95 px-2 py-1.5 text-[11px] leading-[15px] shadow-lg grid grid-cols-[auto_minmax(9.5rem,auto)] gap-x-2.5`}
       style={pos === "follow" ? { display: "none", willChange: "transform" } : undefined}
     >
       {line("total", t("cursorInfo.total"))}

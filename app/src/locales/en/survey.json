@@ -82,6 +82,7 @@
     "passes": "Passes"
   },
   "empty": "The area is too small for one lane. Make it larger or the spacing smaller.",
+  "tooBig": "Far too big to fly: about {{h}} hours in the air. Make it smaller or fly higher.",
   "insert": "Insert into mission",
   "update": "Update in mission",
   "done": "Done",

@@ -36,6 +36,7 @@ import {
   type SurveyKind,
   type LatLon,
   type SurveySettings,
+  TOO_LONG_S,
 } from "../lib/survey";
 import { addRing, applyVehicleDefaults, cancelSurvey, changeKind, commitSurvey, currentVehicle, followPlaced, insertion, placeSurvey, previewPlan, removeRing, ringsOf, sortieMissions, useSurvey, useSurveyPrefs } from "../lib/surveyState";
 import { drawRing, drawSurvey } from "../lib/planDraw";
@@ -556,7 +557,7 @@ export function SurveyPanel({ sel }: { sel: number[] }) {
 
       {/* What it comes to, and putting it in the mission: always in view. */}
       <div className="sticky bottom-0 z-10 bg-panel border-t border-line px-3 py-2.5 space-y-2">
-        <div className="flex justify-between gap-2 num text-[13px] whitespace-nowrap" data-testid="survey-sum">
+        <div className="flex flex-wrap justify-between gap-x-2 num text-[13px] whitespace-nowrap" data-testid="survey-sum">
           <span title={t("survey.stats.area")}>{fmtArea(st.area)}</span>
           <span title={t("survey.stats.distance")}>{fmtDist(st.distance)}</span>
           <span title={t("survey.stats.time")}>{fmtDuration(st.time)}</span>
@@ -568,6 +569,11 @@ export function SurveyPanel({ sel }: { sel: number[] }) {
           )}
         </div>
         {plan.passes.length === 0 && <p className="text-warn">{t("survey.empty")}</p>}
+        {st.time > TOO_LONG_S && (
+          <p className="text-warn" data-testid="survey-too-big">
+            {t("survey.tooBig", { h: Math.round(st.time / 3600) })}
+          </p>
+        )}
         <div className="flex gap-1.5">
           <button
             data-testid="survey-insert"

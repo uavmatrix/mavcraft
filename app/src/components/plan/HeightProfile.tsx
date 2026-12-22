@@ -2,14 +2,14 @@
 // the route over it, and every waypoint as a point to drag up or down. Where
 // it comes too close to the ground it is yellow (red: into the ground), with
 // the height it is at and one button that raises the waypoint just enough.
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowUpFromLine } from "lucide-react";
 import { useApp } from "../../lib/store";
 import { useLowLegs } from "../../lib/clearance";
 import { blockAt, deliveryBlocks } from "../../lib/delivery";
 import { fmtDistance } from "../../lib/geo";
-import { heightChart, ticksFor } from "../../lib/heightChart";
+import { heightChart, ticksFor, type Chart, type Mark } from "../../lib/heightChart";
 import { usesAlt } from "../../lib/mission";
 import { raiseRow, useProfileCursor, useProfilePrefs, type Profile, type ProfileFrame } from "../../lib/terrainProfile";
 import { fmtNum, fromDisplay, toDisplay, unitOf, useUnits } from "../../lib/units";
@@ -69,8 +69,9 @@ export function HeightProfile({ onSelect, onOpen, lead, empty }: { onSelect: (se
     [profile, size, frame, minClearance, tops, lane, moving],
   );
   const blocks = useMemo(() => deliveryBlocks(items), [items]);
+  const holds = useMemo(() => new Set(found?.vertices.filter((v) => v.holds).map((v) => v.seq)), [found]);
   /** Whether a row's height can be changed here. */
-  const movable = useCallback((seq: number) => !!items[seq] && usesAlt(items[seq]) && !blockAt(blocks, seq) && !profile?.vertices.find((v) => v.seq === seq)?.holds, [items, blocks, profile]);
+  const movable = useCallback((seq: number) => !!items[seq] && usesAlt(items[seq]) && !blockAt(blocks, seq) && !holds.has(seq), [items, blocks, holds]);
 
   const setZ = (seq: number, z: number) => {
     const s = useApp.getState();
@@ -134,6 +135,16 @@ export function HeightProfile({ onSelect, onOpen, lead, empty }: { onSelect: (se
     e.preventDefault();
     setZ(seq, snapped(seq, step * fromDisplay("alt", e.shiftKey ? 10 : 1)));
   };
+
+  const latest = useRef({ onSelect, onOpen, startDrag, onKey });
+  latest.current = { onSelect, onOpen, startDrag, onKey };
+  /** The same functions all along, so what they are given to isn't drawn again for them. */
+  const [act] = useState<PointActs>(() => ({
+    select: (seq) => latest.current.onSelect(seq),
+    open: (seq) => latest.current.onOpen(seq),
+    drag: (seq, e) => latest.current.startDrag(seq, e),
+    key: (seq, e) => latest.current.onKey(seq, e),
+  }));
 
   const onMove = (e: React.MouseEvent) => {
     if (!profile || !chart || (moving && !moving.done)) return;
@@ -236,53 +247,7 @@ export function HeightProfile({ onSelect, onOpen, lead, empty }: { onSelect: (se
               </g>
             )}
             {callout && <line x1={callout.x} x2={callout.x} y1={34} y2={callout.y} stroke={worst!.clearance < 0 ? "var(--bad)" : "#facc15"} strokeWidth={1.5} pointerEvents="none" />}
-            {[...chart.marks]
-              // The small dots under the numbered points, and the selected one over them all.
-              .sort((a, b) => Number(a.seq === selected) - Number(b.seq === selected) || Number(b.small) - Number(a.small))
-              .map((m) => {
-                if (m.y === null) return null;
-                const isSel = m.seq === selected;
-                const l = wpLook("ahead", isSel);
-                const canMove = movable(m.seq);
-                const r = isSel ? 13 : 10;
-                return (
-                  <g
-                    key={m.seq}
-                    transform={`translate(${m.x.toFixed(1)},${m.y.toFixed(1)})`}
-                    className={`outline-none group ${canMove ? "cursor-ns-resize" : "cursor-pointer"}`}
-                    onPointerDown={(e) => startDrag(m.seq, e)}
-                    onKeyDown={(e) => onKey(m.seq, e)}
-                    onFocus={() => !isSel && onSelect(m.seq)}
-                    tabIndex={0}
-                    role="slider"
-                    aria-orientation="vertical"
-                    aria-label={t("planList.height.point", { n: m.seq })}
-                    aria-valuenow={Math.round(toDisplay("alt", items[m.seq]?.z ?? 0))}
-                    aria-valuetext={height(items[m.seq]?.z ?? 0)}
-                    data-hp-point={m.seq}
-                  >
-                    <circle r={15} fill="transparent" />
-                    {m.small && !isSel ? (
-                      <circle r={3.2} fill="var(--route)" />
-                    ) : (
-                      <>
-                        <circle r={r + 3} fill="none" stroke="var(--fg)" strokeWidth={1.5} className="opacity-0 group-focus-visible:opacity-80" />
-                        <circle r={r} fill={l.fill} stroke="var(--route)" strokeWidth={2.4} />
-                        {!isSel && <path d={wpArrow(wpKind(items[m.seq]?.command, false), r)} fill="var(--route)" />}
-                        <text y={0.5} textAnchor="middle" dominantBaseline="central" fontFamily="Inter, sans-serif" fontWeight={700} fontSize={m.seq > 99 ? 8.5 : isSel ? 12.5 : 10.5} fill={l.text}>
-                          {m.seq}
-                        </text>
-                      </>
-                    )}
-                    {isSel && canMove && (
-                      <g fill="none" stroke="var(--fg)" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" pointerEvents="none">
-                        <path d="M0,-19V-29M-4,-25.5L0,-29.5L4,-25.5" />
-                        <path d="M0,19V29M-4,25.5L0,29.5L4,25.5" />
-                      </g>
-                    )}
-                  </g>
-                );
-              })}
+            <Points chart={chart} items={items} selected={selected} movable={movable} act={act} />
             {ticksFor(0, profile.total, Math.max(2, Math.round((size.w - PAD.l - PAD.r) / 150)), distUnit.m).map((d) => (
               <text key={d} x={chart.sx(d)} y={size.h - 8} textAnchor={d === 0 ? "start" : chart.sx(d) > size.w - PAD.r - 14 ? "end" : "middle"} className="fill-(--dim) num" fontSize={10.5}>
                 {d === 0 ? `0 ${distUnit.name}` : +(d / distUnit.m).toFixed(2)}
@@ -290,7 +255,7 @@ export function HeightProfile({ onSelect, onOpen, lead, empty }: { onSelect: (se
             ))}
           </svg>
         )}
-        {chart && profile && !moving && <Actions chart={chart} items={items} w={size.w} selected={selected} onOpen={onOpen} />}
+        {chart && profile && !moving && <Actions chart={chart} items={items} w={size.w} selected={selected} onOpen={act.open} />}
         {callout && worst && (
           <Callout x={callout.x} w={size.w} hit={worst.clearance < 0} fix={!!worst.fix}>
             <span className="truncate">
@@ -323,11 +288,86 @@ export function HeightProfile({ onSelect, onOpen, lead, empty }: { onSelect: (se
   );
 }
 
+/** Up to this many points all show, however close. */
+const ALL_POINTS = 60;
+/** Px between the small dots of a longer plan. */
+const DOT_GAP = 6;
+
+/** The points there is room for: in a plan of hundreds the small dots would lie on top of each other. */
+function thinned(marks: Mark[], selected: number | null): Mark[] {
+  if (marks.length <= ALL_POINTS) return [...marks];
+  let last = -Infinity;
+  return marks.filter((m) => {
+    if (m.small && m.seq !== selected && m.x - last < DOT_GAP) return false;
+    last = m.x;
+    return true;
+  });
+}
+
+interface PointActs {
+  select: (seq: number) => void;
+  open: (seq: number) => void;
+  drag: (seq: number, e: React.PointerEvent) => void;
+  key: (seq: number, e: React.KeyboardEvent) => void;
+}
+
+/** The waypoints on the route. On their own, so the mouse going over the profile doesn't draw them again. */
+const Points = memo(function Points({ chart, items, selected, movable, act }: { chart: Chart; items: MissionItem[]; selected: number | null; movable: (seq: number) => boolean; act: PointActs }) {
+  const { t } = useTranslation();
+  return thinned(chart.marks, selected)
+    // The small dots under the numbered points, and the selected one over them all.
+    .sort((a, b) => Number(a.seq === selected) - Number(b.seq === selected) || Number(b.small) - Number(a.small))
+    .map((m) => {
+      if (m.y === null) return null;
+      const isSel = m.seq === selected;
+      const l = wpLook("ahead", isSel);
+      const canMove = movable(m.seq);
+      const r = isSel ? 13 : 10;
+      return (
+        <g
+          key={m.seq}
+          transform={`translate(${m.x.toFixed(1)},${m.y.toFixed(1)})`}
+          className={`outline-none group ${canMove ? "cursor-ns-resize" : "cursor-pointer"}`}
+          onPointerDown={(e) => act.drag(m.seq, e)}
+          onKeyDown={(e) => act.key(m.seq, e)}
+          onFocus={() => !isSel && act.select(m.seq)}
+          tabIndex={0}
+          role="slider"
+          aria-orientation="vertical"
+          aria-label={t("planList.height.point", { n: m.seq })}
+          aria-valuenow={Math.round(toDisplay("alt", items[m.seq]?.z ?? 0))}
+          aria-valuetext={height(items[m.seq]?.z ?? 0)}
+          data-hp-point={m.seq}
+        >
+          <circle r={15} fill="transparent" />
+          {m.small && !isSel ? (
+            <circle r={3.2} fill="var(--route)" />
+          ) : (
+            <>
+              <circle r={r + 3} fill="none" stroke="var(--fg)" strokeWidth={1.5} className="opacity-0 group-focus-visible:opacity-80" />
+              <circle r={r} fill={l.fill} stroke="var(--route)" strokeWidth={2.4} />
+              {!isSel && <path d={wpArrow(wpKind(items[m.seq]?.command, false), r)} fill="var(--route)" />}
+              <text y={0.5} textAnchor="middle" dominantBaseline="central" fontFamily="Inter, sans-serif" fontWeight={700} fontSize={m.seq > 99 ? 8.5 : isSel ? 12.5 : 10.5} fill={l.text}>
+                {m.seq}
+              </text>
+            </>
+          )}
+          {isSel && canMove && (
+            <g fill="none" stroke="var(--fg)" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" pointerEvents="none">
+              <path d="M0,-19V-29M-4,-25.5L0,-29.5L4,-25.5" />
+              <path d="M0,19V29M-4,25.5L0,29.5L4,25.5" />
+            </g>
+          )}
+        </g>
+      );
+    });
+});
+
 /**
  * What the drone does on the way (photos, waits, speed changes…), under the leg
  * it happens on. Rows without a place of their own have no point to stand on.
  */
-function Actions({ chart, items, w, selected, onOpen }: { chart: NonNullable<ReturnType<typeof heightChart>>; items: MissionItem[]; w: number; selected: number | null; onOpen: (seq: number) => void }) {
+const Actions = memo(function Actions({ chart, items, w, selected, onOpen }: { chart: NonNullable<ReturnType<typeof heightChart>>; items: MissionItem[]; w: number; selected: number | null; onOpen: (seq: number) => void }) {
   const { t } = useTranslation();
   const firmware = useApp((s) => s.t?.firmware);
   const groups = useMemo(() => actionGroups(items, chart.marks, w - PAD.r), [items, chart, w]);
@@ -355,7 +395,7 @@ function Actions({ chart, items, w, selected, onOpen }: { chart: NonNullable<Ret
       </button>
     );
   });
-}
+});
 
 /** The distance unit under the profile: small ones for a short route. */
 function distStep(total: number): { m: number; name: string } {

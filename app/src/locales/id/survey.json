@@ -82,6 +82,7 @@
     "passes": "Lintasan"
   },
   "empty": "Area terlalu kecil untuk satu jalur. Perbesar area atau perkecil jaraknya.",
+  "tooBig": "Terlalu besar untuk diterbangi: sekitar {{h}} jam di udara. Perkecil atau terbang lebih tinggi.",
   "insert": "Sisipkan ke misi",
   "update": "Perbarui di misi",
   "done": "Selesai",

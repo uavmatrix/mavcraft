@@ -82,6 +82,7 @@
     "passes": "Treceri"
   },
   "empty": "Zona este prea mică pentru o bandă. Fă-o mai mare sau micșorează distanța.",
+  "tooBig": "Mult prea mare pentru zbor: aproximativ {{h}} ore în aer. Micșorați sau zburați mai sus.",
   "insert": "Inserează în misiune",
   "update": "Actualizează în misiune",
   "done": "Gata",

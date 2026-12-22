@@ -43,7 +43,7 @@ export function PlanTools() {
   };
   return (
     <div
-      className="absolute start-3 top-3 z-500 w-[72px] p-1 rounded-xl border border-line bg-panel/88 backdrop-blur-md shadow-xl flex flex-col gap-0.5 max-h-[calc(100%-24px)] overflow-y-auto [scrollbar-width:none]"
+      className="absolute start-3 top-3 z-500 w-[72px] p-1 rounded-xl border border-line bg-panel/95 shadow-xl flex flex-col gap-0.5 max-h-[calc(100%-24px)] overflow-y-auto [scrollbar-width:none]"
       role="toolbar"
       aria-orientation="vertical"
       data-testid="plan-palette"

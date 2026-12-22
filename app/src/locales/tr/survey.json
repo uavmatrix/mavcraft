@@ -82,6 +82,7 @@
     "passes": "Geçiş"
   },
   "empty": "Alan tek bir hat için çok küçük. Alanı büyütün veya aralığı küçültün.",
+  "tooBig": "Uçmak için çok büyük: havada yaklaşık {{h}} saat. Küçültün veya daha yüksekten uçun.",
   "insert": "Göreve ekle",
   "update": "Görevde güncelle",
   "done": "Tamam",

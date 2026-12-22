@@ -246,13 +246,22 @@ export function startPoint(mission: MissionItem[], at: number): LatLon | null {
 const TAKEOFFS = new Set<number>([CMD.NAV_TAKEOFF, 84]);
 const ENDS = new Set<number>([CMD.NAV_RETURN_TO_LAUNCH, CMD.NAV_LAND, 85]);
 
-/** Where the survey's rows go and whether they replace the previous insert. */
-export function insertion(mission: MissionItem[], block: Block | null, sel: number[]): { at: number; remove: number } {
-  if (block) {
+/** The last answer: asked several times for every step of a corner being dragged, with thousands of rows. */
+let checkedBlock: { mission: MissionItem[]; block: Block; n: number } | null = null;
+/** How many rows the survey wrote, 0 when they are no longer in the mission as written. */
+function stillThere(mission: MissionItem[], block: Block): number {
+  if (checkedBlock?.mission !== mission || checkedBlock.block !== block) {
     const n = (JSON.parse(block.rows) as unknown[]).length;
     const now = mission.slice(block.start, block.start + n);
-    if (now.length === n && JSON.stringify(now.map(strip)) === block.rows) return { at: block.start, remove: n };
+    checkedBlock = { mission, block, n: now.length === n && JSON.stringify(now.map(strip)) === block.rows ? n : 0 };
   }
+  return checkedBlock.n;
+}
+
+/** Where the survey's rows go and whether they replace the previous insert. */
+export function insertion(mission: MissionItem[], block: Block | null, sel: number[]): { at: number; remove: number } {
+  const n = block ? stillThere(mission, block) : 0;
+  if (block && n) return { at: block.start, remove: n };
   // After the selection; else before a closing RTL/land; else at the end.
   if (sel.length) return { at: Math.max(1, Math.max(...sel) + 1), remove: 0 };
   let at = mission.length;

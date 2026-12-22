@@ -82,6 +82,7 @@
     "passes": "Átrepülések"
   },
   "empty": "A terület túl kicsi egy sávhoz. Nagyobbítsa meg, vagy csökkentse a távolságot.",
+  "tooBig": "Túl nagy a berepüléshez: körülbelül {{h}} óra a levegőben. Csökkentse a méretét, vagy repüljön magasabban.",
   "insert": "Beszúrás a misszióba",
   "update": "Frissítés a misszióban",
   "done": "Kész",

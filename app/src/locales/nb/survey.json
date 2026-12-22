@@ -82,6 +82,7 @@
     "passes": "Passeringer"
   },
   "empty": "Området er for lite for én bane. Gjør det større eller avstanden mindre.",
+  "tooBig": "Alt for stort til å fly: omtrent {{h}} timer i lufta. Gjør det mindre, eller fly høyere.",
   "insert": "Sett inn i oppdrag",
   "update": "Oppdater i oppdrag",
   "done": "Ferdig",

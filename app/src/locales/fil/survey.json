@@ -82,6 +82,7 @@
     "passes": "Mga Pasada"
   },
   "empty": "Masyadong maliit ang lugar para sa isang lane. Gawing mas malaki ito o gawing mas maliit ang espasyo.",
+  "tooBig": "Masyadong malaki para liparin: mga {{h}} oras sa ere. Paliitin ito o lumipad nang mas mataas.",
   "insert": "Ipasok sa misyon",
   "update": "I-update sa misyon",
   "done": "Tapos",

@@ -82,6 +82,7 @@
     "passes": "Passages"
   },
   "empty": "La zone est trop petite pour une passe. Agrandissez-la ou réduisez l'espacement.",
+  "tooBig": "Bien trop grand pour être survolé : environ {{h}} heures en l'air. Réduisez-le ou volez plus haut.",
   "insert": "Insérer dans la mission",
   "update": "Mettre à jour dans la mission",
   "done": "Terminé",

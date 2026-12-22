@@ -39,9 +39,9 @@ const BG = new Color(0.04, 0.04, 0.04, 0.78);
 const svgUrl = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 
 type LL = [number, number];
-/** One thing to draw. `h` (m above sea level) puts it in the air; without it, it lies on the ground. */
+/** One thing to draw. `h` (m above sea level) puts it in the air; without it, it lies on the ground. `moving`: changed by every mouse move. */
 export type Item =
-  | { k: string; line: LL[]; color: string; width?: number; dash?: number; alpha?: number; h?: number }
+  | { k: string; line: LL[]; color: string; width?: number; dash?: number; alpha?: number; h?: number; moving?: boolean }
   | { k: string; poly: LL[]; holes?: LL[][]; color: string; alpha: number; click?: string }
   | { k: string; icon: string; at: LL; size: number; label?: string; h?: number; rotation?: number; offset?: [number, number]; handle?: string };
 
@@ -67,12 +67,13 @@ export class Draw3D {
       seen.add(it.k);
       // Air positions depend on the exaggeration too.
       const sig = JSON.stringify(it) + ("h" in it && it.h !== undefined ? `|${this.scene.heightKey}` : "");
-      if ("line" in it && it.h !== undefined) {
+      if ("line" in it && (it.h !== undefined || (it.moving && this.scene.hasGlobe))) {
         const had = this.air.get(it.k);
         if (had?.sig === sig) continue;
         changed = true;
         const style = `${it.color}|${it.width}|${it.dash}|${it.alpha}`;
-        const positions = it.line.map((q) => this.p(q, it.h));
+        const positions = it.h === undefined ? this.scene.overGround(it.line) : it.line.map((q) => this.p(q, it.h));
+        this.drop(this.ents, it.k, (v) => ents.remove(v.e));
         if (had && had.style === style) {
           had.p.positions = positions;
           had.sig = sig;
@@ -87,6 +88,7 @@ export class Draw3D {
       const had = this.ents.get(it.k);
       if (had?.sig === sig) continue;
       changed = true;
+      this.drop(this.air, it.k, (v) => this.lines.remove(v.p));
       const style = styleOf(it);
       if (had && had.style === style) {
         this.move(had.e, it);
@@ -117,6 +119,14 @@ export class Draw3D {
   remove() {
     this.set([]);
     this.scene.widget.scene.primitives.remove(this.lines);
+  }
+
+  /** It was drawn the other way until now (resting or moving). */
+  private drop<T>(map: Map<string, T>, k: string, remove: (v: T) => void) {
+    const had = map.get(k);
+    if (!had) return;
+    remove(had);
+    map.delete(k);
   }
 
   private p(at: LL, h?: number) {

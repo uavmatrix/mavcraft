@@ -24,6 +24,7 @@ import { insertOnLeg } from "../lib/missionEdit";
 import { routeParts, wpState, type WpState } from "../lib/missionProgress";
 import { refreshMissionProgress, useMissionProgress } from "../lib/missionProgressLive";
 import { routeVertices, useProfilePrefs } from "../lib/terrainProfile";
+import { withRoom } from "../lib/withRoom";
 import { FLOWN_COLOR, ROUTE_COLOR, WP_BOX, wpKind, wpSvg, type WpKind } from "../lib/wpLook";
 import { addTrafficLayer } from "./trafficLayer";
 import { NET_PROVIDERS, activeNetProvider } from "../lib/traffic";
@@ -101,6 +102,47 @@ const LOW_PANE = "mvx-low";
 
 function wpIcon(label: string, state: WpState, selected: boolean, kind: WpKind) {
   return L.divIcon({ className: "mvx-wp", html: wpSvg(label, state, selected, kind), iconSize: [WP_BOX, WP_BOX], iconAnchor: [WP_BOX / 2, WP_BOX / 2] });
+}
+
+/** Up to this many pins are all shown, however close. */
+const ALL_PINS = 60;
+
+/** Px between the pins shown of a longer plan. */
+const PIN_ROOM = 34;
+
+/** Puts the waypoints' pins on the map: all of a short plan's, and of a long one those in view that have room. */
+function showPins(map: L.Map, layer: L.LayerGroup, pins: { seq: number; ll: [number, number]; make: () => L.Marker }[], selected: number | null): () => void {
+  if (pins.length <= ALL_PINS) {
+    for (const p of pins) layer.addLayer(p.make());
+    return () => {};
+  }
+  // The picked one always shows, then the ends of the plan.
+  const last = pins.length - 1;
+  const rank = (p: (typeof pins)[number], i: number) => (p.seq === selected ? 0 : i === 0 || i === last ? 1 : 2);
+  const order = pins.map((p, i) => ({ p, rank: rank(p, i) })).sort((a, b) => a.rank - b.rank);
+  const shown = new Map<number, L.Marker>();
+  const place = () => {
+    const view = map.getBounds().pad(0.1);
+    const near = order.filter(({ p }) => view.contains(p.ll));
+    const keep = new Set(withRoom(near.map(({ p }) => map.latLngToContainerPoint(p.ll)), PIN_ROOM).map((i) => near[i].p));
+    for (const p of pins) {
+      const m = shown.get(p.seq);
+      if (keep.has(p) === !!m) continue;
+      if (m) {
+        // Not the one being dragged.
+        if ((m.dragging as unknown as { moved?: () => boolean } | undefined)?.moved?.()) continue;
+        layer.removeLayer(m);
+        shown.delete(p.seq);
+      } else {
+        const add = p.make();
+        shown.set(p.seq, add);
+        layer.addLayer(add);
+      }
+    }
+  };
+  place();
+  map.on("moveend resize", place);
+  return () => void map.off("moveend resize", place);
 }
 
 /** On the middle of a leg in Plan: drag it to put a waypoint there. */
@@ -829,17 +871,19 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       const { h } = obstacles(profile, tops);
       for (const pts of runs((i) => !low[i] && isUnder(profile, h, low, i))) g.addLayer(L.polyline(pts, { color: "#ef4444", weight: 5, interactive: false, pane: LOW_PANE }));
     }
-    for (const l of lowLegs) {
-      const color = l.clearance < 0 ? "#ef4444" : "#facc15";
+    // All of one colour is one line in pieces: a big survey can have a thousand legs that are too low.
+    const hits = new Map(lowLegs.map((l) => [l.seq, l.clearance < 0]));
+    for (const hit of [true, false]) {
       let line: [number, number][][] = [];
-      if (low && profile) {
-        const to = profile.vertices.findIndex((v) => v.seq === l.seq);
-        line = runs((i) => profile.samples[i].to === to && low[i]);
-      } else {
-        const [a, b] = [at(l.fromSeq), at(l.seq)];
-        if (a && b) line = [[a, b]];
-      }
-      for (const pts of line) g.addLayer(L.polyline(pts, { color, weight: 5, interactive: false, pane: LOW_PANE }));
+      if (low && profile) line = runs((i) => low[i] && hits.get(profile.vertices[profile.samples[i].to].seq) === hit);
+      else
+        for (const l of lowLegs) {
+          const [a, b] = [at(l.fromSeq), at(l.seq)];
+          if (a && b && l.clearance < 0 === hit) line.push([a, b]);
+        }
+      if (line.length) g.addLayer(L.polyline(line, { color: hit ? "#ef4444" : "#facc15", weight: 5, interactive: false, pane: LOW_PANE }));
+    }
+    for (const l of lowLegs) {
       // With many of them (a whole survey) the rings would only be noise.
       if (lowLegs.length <= 12) g.addLayer(L.circleMarker([l.lat, l.lon], { radius: 9, color: "#fff", weight: 2.5, fill: false, interactive: false, pane: LOW_PANE }));
     }
@@ -863,6 +907,9 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     // Deliveries: one package marker each instead of their rows' pins.
     const blocks = deliveryBlocks(mission);
     const editing = editable ? editedBlockStart(mission) : null;
+    // A long plan (a survey) has more points than the map has room for: those with room are shown, more as one zooms in.
+    const pins: { seq: number; ll: [number, number]; make: () => L.Marker }[] = [];
+    const corners = new Map(progress ? route.map((v) => [v.seq, v]) : []);
     blocks.forEach((b) => {
       if (b.start === editing) return;
       const ll: [number, number] = [b.delivery.at.lat, b.delivery.at.lon];
@@ -913,38 +960,42 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       }
       // A delivery's rows are drawn by its package marker (or by the card's, while it is open).
       if (inBlock) return;
-      const corner = progress && route.find((v) => v.seq === i);
-      const state = corner ? wpState(corner, progress) : "ahead";
-      const m = L.marker(ll, { icon: wpIcon(String(i), state, selected === i, wpKind(it.command, !onRoute)), draggable: editable, zIndexOffset: 500 });
-      m.on("click", (e) => {
-        L.DomEvent.stopPropagation(e);
-        if (editable) openPoint(i);
-        else useApp.getState().set({ selectedWp: i });
-      });
-      // Right-click: the waypoint menu (delete, insert, height, type, fly from here), on Fly and Plan alike.
-      m.on("contextmenu", (e) => {
-        L.DomEvent.stop(e);
-        L.DomEvent.preventDefault(e.originalEvent);
-        useMapTools.getState().set({ menu: { x: e.originalEvent.clientX, y: e.originalEvent.clientY, lat: it.x, lon: it.y, wp: i } });
-      });
-      m.on("dragend", () => {
-        const p = m.getLatLng();
-        const s = useApp.getState();
-        const items = s.mission.map((x, j) => (j === i ? { ...x, x: p.lat, y: p.lng } : x));
-        s.set({ mission: items, missionDirty: true, selectedWp: i });
-      });
-      m.bindTooltip(`${i} · ${fmtNum("alt", it.z, 0)} ${unitOf("alt")}`, { direction: "top", offset: [0, -10] });
-      layer.addLayer(m);
+      const corner = corners.get(i);
+      const state = corner && progress ? wpState(corner, progress) : "ahead";
+      const make = () => {
+        const m = L.marker(ll, { icon: wpIcon(String(i), state, selected === i, wpKind(it.command, !onRoute)), draggable: editable, zIndexOffset: 500 });
+        m.on("click", (e) => {
+          L.DomEvent.stopPropagation(e);
+          if (editable) openPoint(i);
+          else useApp.getState().set({ selectedWp: i });
+        });
+        // Right-click: the waypoint menu (delete, insert, height, type, fly from here), on Fly and Plan alike.
+        m.on("contextmenu", (e) => {
+          L.DomEvent.stop(e);
+          L.DomEvent.preventDefault(e.originalEvent);
+          useMapTools.getState().set({ menu: { x: e.originalEvent.clientX, y: e.originalEvent.clientY, lat: it.x, lon: it.y, wp: i } });
+        });
+        m.on("dragend", () => {
+          const p = m.getLatLng();
+          const s = useApp.getState();
+          const items = s.mission.map((x, j) => (j === i ? { ...x, x: p.lat, y: p.lng } : x));
+          s.set({ mission: items, missionDirty: true, selectedWp: i });
+        });
+        m.bindTooltip(`${i} · ${fmtNum("alt", it.z, 0)} ${unitOf("alt")}`, { direction: "top", offset: [0, -10] });
+        return m;
+      };
+      pins.push({ seq: i, ll, make });
     });
+    const offPins = showPins(mapRef.current!, layer, pins, selected);
     // A dark edge under the route keeps it readable over any map.
     for (const seg of segs) if (seg.length > 1) layer.addLayer(L.polyline(seg, { color: "#0a0a0a", weight: 6, opacity: 0.45, interactive: false }));
     for (const seg of segs) if (seg.length > 1) layer.addLayer(L.polyline(seg, { color: ROUTE_COLOR, weight: 3.5, interactive: false }));
-    if (!editable) return;
+    if (!editable) return offPins;
     // Dots halfway along each leg: drag one to put a waypoint there.
-    const corners = routeVertices(mission);
-    if (corners.length - 1 > MAX_LEG_DOTS) return;
-    for (let k = 1; k < corners.length; k++) {
-      const [a, b] = [corners[k - 1], corners[k]];
+    const legs = routeVertices(mission);
+    if (legs.length - 1 > MAX_LEG_DOTS) return offPins;
+    for (let k = 1; k < legs.length; k++) {
+      const [a, b] = [legs[k - 1], legs[k]];
       if (b.d - a.d < 1 || blockAt(blocks, b.seq)) continue;
       const dot = L.marker([(a.lat + b.lat) / 2, (a.lon + b.lon) / 2], { icon: legDot, draggable: true, zIndexOffset: 300, keyboard: false, title: i18n.t("planList.legDot") });
       const line = L.polyline([], { color: ROUTE_COLOR, weight: 2.5, dashArray: "5 5", interactive: false });
@@ -953,6 +1004,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       dot.on("dragend", () => insertOnLeg(a.seq, b.seq, dot.getLatLng().lat, dot.getLatLng().lng));
       layer.addLayer(dot);
     }
+    return offPins;
     // Drawn again when a leg or waypoint turns from ahead to flown, not for every metre.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mission, selected, editable, editingDelivery, progressKey]);

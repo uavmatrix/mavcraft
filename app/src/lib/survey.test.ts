@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import committed from "./survey.fixture.json";
 import type { MissionItem } from "./core";
 import {
+  TOO_LONG_S,
+  defaultShape,
+  roughTime,
   PLAN_VEHICLES,
   SURVEY_DEFAULTS,
   altForGsd,
@@ -296,5 +299,24 @@ describe("SITL fixture", () => {
       return;
     }
     expect(committed).toEqual(fresh);
+  });
+});
+
+describe("roughTime", () => {
+  const box = (km: number) => {
+    const d = km / 111.32;
+    return [{ lat: 0, lon: 0 }, { lat: d, lon: 0 }, { lat: d, lon: d }, { lat: 0, lon: d }];
+  };
+  const s = { ...SURVEY_DEFAULTS, useCamera: false, laneSpacing: 50, speed: 10 };
+  it("is near the plan's own time for an ordinary survey", () => {
+    const plan = planSurvey({ ...defaultShape("grid", { lat: 0, lon: 0 }, 1000), pts: box(1) }, s, null);
+    const rough = roughTime("grid", box(1), s);
+    expect(rough).toBeGreaterThan(plan.stats.time * 0.6);
+    expect(rough).toBeLessThan(plan.stats.time * 1.4);
+    expect(rough).toBeLessThan(TOO_LONG_S);
+  });
+  it("tells an area of hundreds of square kilometres apart", () => {
+    expect(roughTime("grid", box(18), s)).toBeGreaterThan(TOO_LONG_S);
+    expect(roughTime("corridor", [{ lat: 0, lon: 0 }, { lat: 1, lon: 0 }], { ...s, width: 40 })).toBeLessThan(TOO_LONG_S);
   });
 });

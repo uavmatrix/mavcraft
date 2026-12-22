@@ -82,6 +82,7 @@
     "passes": "Ajot"
   },
   "empty": "Alue on liian pieni yhdelle riville. Tee se suuremmaksi tai pienennä väliä.",
+  "tooBig": "Aivan liian suuri lennettäväksi: noin {{h}} tuntia ilmassa. Pienennä sitä tai lennä korkeammalla.",
   "insert": "Lisää suunnitelmaan",
   "update": "Päivitä suunnitelmassa",
   "done": "Valmis",

@@ -35,6 +35,9 @@ export async function groundHits(mission: MissionItem[], waitMs = 3000): Promise
   return hitsGround(legClearance(p, tops, minClearance, (seq) => mission[seq]?.z ?? 0)).length;
 }
 
+/** Legs named one by one in the list. */
+const LISTED = 100;
+
 export function TerrainCheck() {
   const { t } = useTranslation();
   useUnits((u) => u.alt);
@@ -103,7 +106,7 @@ export function TerrainCheck() {
       </button>
       {open && (
         <div className={`absolute start-0 ${side} z-800 w-[340px] max-h-[360px] overflow-y-auto overflow-x-hidden whitespace-normal panel bg-panel shadow-xl py-1 text-xs`} onMouseLeave={() => setOpen(false)}>
-          {legs.map((l) => (
+          {legs.slice(0, LISTED).map((l) => (
             <div key={l.seq} className="flex items-start gap-1.5 px-2 py-1 hover:bg-raised/50">
               <i className={`mt-1 inline-block w-2 h-2 rounded-sm shrink-0 ${l.clearance < 0 ? "bg-bad" : "bg-warn"}`} />
               <button className="flex-1 min-w-0 text-start" onClick={() => select(l.seq)}>
@@ -116,6 +119,7 @@ export function TerrainCheck() {
               )}
             </div>
           ))}
+          {legs.length > LISTED && <div className="px-2 py-1 text-dim">{t("planList.height.more", { count: legs.length - LISTED })}</div>}
           {profile?.homeGuessed && <div className="px-2 pt-1.5 text-[10.5px] text-dim">{t("profile.homeGuessed")}</div>}
           <div className="px-2 pt-1.5 text-[10.5px] text-dim">{t("profile.checkNote")}</div>
         </div>

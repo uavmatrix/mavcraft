@@ -10,6 +10,7 @@ import {
   ConstantProperty,
   Credit,
   type Entity,
+  HeightReference,
   HorizontalOrigin,
   KeyboardEventModifier,
   ImageryLayer,
@@ -49,6 +50,7 @@ import {
   Rectangle,
 } from "@cesium/core";
 import type { MissionItem, Telemetry, TrafficTarget, FleetVehicle } from "../../lib/core";
+import { withRoom } from "../../lib/withRoom";
 import { inTauri } from "../../lib/core";
 import { loiterRadius } from "../../lib/mission";
 import { declutterTags } from "../../lib/labelDeclutter";
@@ -273,6 +275,31 @@ interface PinTag {
   wp: number;
 }
 
+/** The height written at a pin, or a warning on the route. */
+interface HeightTag {
+  e: Entity;
+  at: Cartesian3;
+  text: string;
+  rank: number;
+  dy: number;
+  shown: boolean;
+}
+/** A pin (`seq`: its row) or a warning (null), made when there is room for it. */
+interface Spot {
+  at: Cartesian3;
+  rank: number;
+  seq: number | null;
+  make: () => { made: Entity[]; height: HeightTag };
+  on: { made: Entity[]; height: HeightTag } | null;
+}
+/** Up to this many pins and warnings are all on the map, however close. */
+const ALL_SPOTS = 80;
+/** Px between the pins, and between the warnings, of a longer plan. */
+const SPOT_ROOM = 34;
+const FLAG_ROOM = 90;
+/** Points of a line laid over the ground while it is being drawn. */
+const GROUND_STEPS = 128;
+
 export class Scene3D {
   readonly widget: CesiumWidget;
   private opts: SceneOptions;
@@ -419,6 +446,10 @@ export class Scene3D {
       this.declutterTraffic();
       this.declutterHeights();
     });
+
+    // The camera at rest: other pins may have room now. Not while one is being dragged.
+    (scene as unknown as { cameraEventWaitTime: number }).cameraEventWaitTime = 200;
+    scene.camera.moveEnd.addEventListener(() => !this.drag && this.placeSpots());
 
     this.handler = new ScreenSpaceEventHandler(scene.canvas);
     this.wireInput();
@@ -774,8 +805,9 @@ export class Scene3D {
     this.redrawRoute();
     const ents = this.widget.entities;
     ents.suspendEvents();
-    for (const e of this.missionEntities) ents.remove(e);
+    for (const e of [...this.missionEntities, ...this.spots.flatMap((s) => s.on?.made ?? [])]) ents.remove(e);
     this.missionEntities = [];
+    this.spots = [];
     this.pins.clear();
     this.heights = [];
     this.heightsFrom = "";
@@ -790,57 +822,63 @@ export class Scene3D {
       // In Fly the heights of waypoints far from the camera fade out, so a long route stays readable from above.
       const span = Math.max(p.total * 0.35, 800);
       const fade = new NearFarScalar(span * 0.7, 1, span * 1.1, 0);
+      const sampleAt = new Map(p.samples.map((s, i) => [s.d.toFixed(5), i]));
       for (const v of [...p.vertices, ...looks]) {
         if (v.seq === 0 || v.amsl === null) continue;
         // A delivery: one package pin at its first row, none for its other rows (or the card's handle while it is open).
         const blk = blockAt(blocks, v.seq);
         if (blk && (v.seq !== blk.start || blk.start === editingDelivery)) continue;
         const look = looks.find((x) => x === v);
-        const k = look ? -1 : p.samples.findIndex((s) => Math.abs(s.d - v.d) < 1e-6);
+        const k = look ? -1 : (sampleAt.get(v.d.toFixed(5)) ?? -1);
         const g = look ? look.ground : k >= 0 ? p.ground[k] : null;
         const it = items[v.seq];
         const at = this.pos(v.lat, v.lon, v.amsl);
         const state = look ? "ahead" : wpState(v, this.progress);
         const isSelected = selected !== null && (blk ? selected >= blk.start && selected < blk.start + blk.count : selected === v.seq);
         const kind = wpKind(it?.command, !!look);
-        const buried = g !== null && g > v.amsl + 1;
-        if (g !== null) {
-          const foot = this.pos(v.lat, v.lon, g);
-          const color = buried ? ROUTE_HIT : look ? Color.WHITE : state === "flown" ? ORANGE : ROUTE_AHEAD;
-          this.missionEntities.push(
-            ents.add({ polyline: { positions: [at, foot], width: 1.5, material: new ColorMaterialProperty(color.withAlpha(0.7)), ...(buried ? { depthFailMaterial: new ColorMaterialProperty(color.withAlpha(0.7)) } : {}), arcType: 0 } }),
-            ents.add({ position: foot, billboard: { image: footMark(), width: 14, height: 8, eyeOffset: new Cartesian3(0, 0, -Math.min(30, Math.max(1, (v.amsl - g) / 2))) } }),
-          );
-        }
-        const agl = g === null ? null : v.amsl - g;
-        const e = ents.add({
-          position: at,
-          billboard: blk
-            ? { image: deliveryPinUrl(v.seq, isSelected), width: 32, height: 32, disableDepthTestDistance: Number.POSITIVE_INFINITY }
-            : { image: pin(String(v.seq), state, isSelected, kind, buried), width: WP_BOX, height: WP_BOX, disableDepthTestDistance: Number.POSITIVE_INFINITY },
-          // Behind the HUD the pins sit along the horizon, where their tags would pile up on each other and on the HUD's own symbols.
-          label: {
-            show: !this.opts.fpv && state !== "flown" && state !== "skipped",
-            text: agl === null ? "" : aglText(agl),
-            font: LABEL_FONT,
-            showBackground: true,
-            backgroundColor: LABEL_BG,
-            fillColor: Color.WHITE,
-            pixelOffset: new Cartesian2(21, 0),
-            horizontalOrigin: HorizontalOrigin.LEFT,
-            verticalOrigin: VerticalOrigin.CENTER,
-            disableDepthTestDistance: Number.POSITIVE_INFINITY,
-            scaleByDistance: new NearFarScalar(500, 1, 20000, 0.7),
-            // The one being flown to and the selected one always say how high.
-            translucencyByDistance: this.opts.editable || state === "next" || isSelected ? undefined : fade,
-          },
-        });
-        const says = !this.opts.fpv && state !== "flown" && state !== "skipped" && agl !== null;
-        this.heights.push({ e, at, text: says ? aglText(agl) : "", rank: isSelected ? 0 : state === "next" ? 1 : 3, dy: 0, shown: true });
-        (e as unknown as { tag: PinTag }).tag = { wp: v.seq };
-        this.pins.set(v.seq, e);
-        if (blk) this.deliveryPins.add(v.seq);
-        this.missionEntities.push(e);
+        const amsl = v.amsl;
+        const buried = g !== null && g > amsl + 1;
+        const agl = g === null ? null : amsl - g;
+        const make = () => {
+          const made: Entity[] = [];
+          if (g !== null) {
+            const foot = this.pos(v.lat, v.lon, g);
+            const color = buried ? ROUTE_HIT : look ? Color.WHITE : state === "flown" ? ORANGE : ROUTE_AHEAD;
+            made.push(
+              ents.add({ polyline: { positions: [at, foot], width: 1.5, material: new ColorMaterialProperty(color.withAlpha(0.7)), ...(buried ? { depthFailMaterial: new ColorMaterialProperty(color.withAlpha(0.7)) } : {}), arcType: 0 } }),
+              ents.add({ position: foot, billboard: { image: footMark(), width: 14, height: 8, eyeOffset: new Cartesian3(0, 0, -Math.min(30, Math.max(1, (amsl - g) / 2))) } }),
+            );
+          }
+          const e = ents.add({
+            position: at,
+            billboard: blk
+              ? { image: deliveryPinUrl(v.seq, isSelected), width: 32, height: 32, disableDepthTestDistance: Number.POSITIVE_INFINITY }
+              : { image: pin(String(v.seq), state, isSelected, kind, buried), width: WP_BOX, height: WP_BOX, disableDepthTestDistance: Number.POSITIVE_INFINITY },
+            // Behind the HUD the pins sit along the horizon, where their tags would pile up on each other and on the HUD's own symbols.
+            label: {
+              show: !this.opts.fpv && state !== "flown" && state !== "skipped",
+              text: agl === null ? "" : aglText(agl),
+              font: LABEL_FONT,
+              showBackground: true,
+              backgroundColor: LABEL_BG,
+              fillColor: Color.WHITE,
+              pixelOffset: new Cartesian2(21, 0),
+              horizontalOrigin: HorizontalOrigin.LEFT,
+              verticalOrigin: VerticalOrigin.CENTER,
+              disableDepthTestDistance: Number.POSITIVE_INFINITY,
+              scaleByDistance: new NearFarScalar(500, 1, 20000, 0.7),
+              // The one being flown to and the selected one always say how high.
+              translucencyByDistance: this.opts.editable || state === "next" || isSelected ? undefined : fade,
+            },
+          });
+          const says = !this.opts.fpv && state !== "flown" && state !== "skipped" && agl !== null;
+          (e as unknown as { tag: PinTag }).tag = { wp: v.seq };
+          this.pins.set(v.seq, e);
+          if (blk) this.deliveryPins.add(v.seq);
+          made.push(e);
+          return { made, height: { e, at, text: says ? aglText(agl) : "", rank: isSelected ? 0 : state === "next" ? 1 : 3, dy: 0, shown: true } };
+        };
+        this.spots.push({ at, rank: isSelected ? 0 : state === "next" ? 1 : 3, seq: v.seq, make, on: null });
       }
       // Plan: a dot halfway along each leg, to drag a new waypoint out of it (as on the 2D map).
       if (this.opts.editable && p.vertices.length <= 41) {
@@ -876,43 +914,89 @@ export class Scene3D {
       // waypoint between them (a sample or two apart) would stack two flags: keep the lower one.
       const flags: { l: LegClearance; k: number }[] = [];
       for (const l of legs) {
-        const k = p.samples.findIndex((s) => Math.abs(s.d - l.d) < 1e-6);
-        if (k < 0) continue;
-        const same = flags.findIndex((f) => Math.abs(f.k - k) <= 2);
-        if (same < 0) flags.push({ l, k });
-        else if (l.clearance < flags[same].l.clearance) flags[same] = { l, k };
+        const k = sampleAt.get(l.d.toFixed(5));
+        if (k === undefined) continue;
+        // The legs come in order along the route: only the one before can be that near.
+        const last = flags[flags.length - 1];
+        if (!last || Math.abs(last.k - k) > 2) flags.push({ l, k });
+        else if (l.clearance < last.l.clearance) flags[flags.length - 1] = { l, k };
       }
       for (const { l, k } of flags) {
         const a = p.planned[k];
         if (a === null) continue;
         const at = this.pos(l.lat, l.lon, a);
-        const e = ents.add({
-          position: at,
-          label: {
-            text: `⚠ ${clearText(l.clearance)}`,
-            font: "600 12px Inter, sans-serif",
-            showBackground: true,
-            backgroundColor: new Color(0.35, 0.05, 0.05, 0.9),
-            fillColor: Color.fromCssColorString("#ffd0ce"),
-            pixelOffset: new Cartesian2(0, -18),
-            verticalOrigin: VerticalOrigin.BOTTOM,
-            style: LabelStyle.FILL,
-            disableDepthTestDistance: Number.POSITIVE_INFINITY,
-          },
-        });
-        this.missionEntities.push(e);
         // The deepest one keeps its place.
-        this.heights.push({ e, at, text: `⚠ ${clearText(l.clearance)}`, rank: 1 + 1 / (1 + Math.max(0, -l.clearance)), dy: -28, shown: true });
+        const rank = 1 + 1 / (1 + Math.max(0, -l.clearance));
+        const make = () => {
+          const e = ents.add({
+            position: at,
+            label: {
+              text: `⚠ ${clearText(l.clearance)}`,
+              font: "600 12px Inter, sans-serif",
+              showBackground: true,
+              backgroundColor: new Color(0.35, 0.05, 0.05, 0.9),
+              fillColor: Color.fromCssColorString("#ffd0ce"),
+              pixelOffset: new Cartesian2(0, -18),
+              verticalOrigin: VerticalOrigin.BOTTOM,
+              style: LabelStyle.FILL,
+              disableDepthTestDistance: Number.POSITIVE_INFINITY,
+            },
+          });
+          return { made: [e], height: { e, at, text: `⚠ ${clearText(l.clearance)}`, rank, dy: -28, shown: true } };
+        };
+        this.spots.push({ at, rank, seq: null, make, on: null });
       }
-      this.heights.sort((a, b) => a.rank - b.rank);
+      this.spots.sort((a, b) => a.rank - b.rank);
     }
+    this.placeSpots();
     ents.resumeEvents();
     this.widget.scene.requestRender();
     if (!this.framed && this.opts.editable && p && p.vertices.length + (p.looks?.length ?? 0) > 1) this.frameRoute();
   }
 
+  /** The pins and the warnings of the plan, the ones to keep first. `on`: what is on the map of it now. */
+  private spots: Spot[] = [];
+
+  /**
+   * Puts the pins and warnings on the map: all of a short plan's, and of a long one (a survey) those in
+   * view that have room, more as one zooms in. Hundreds side by side are only a smear, and slow to draw.
+   */
+  private placeSpots() {
+    const { scene, entities: ents } = this.widget;
+    let keep = new Set(this.spots);
+    if (this.spots.length > ALL_SPOTS) {
+      const [w, h, m] = [scene.canvas.clientWidth, scene.canvas.clientHeight, 60];
+      const seen: { s: Spot; x: number; y: number }[] = [];
+      for (const s of this.spots) {
+        const at = SceneTransforms.worldToWindowCoordinates(scene, s.at, new Cartesian2());
+        if (at && at.x > -m && at.y > -m && at.x < w + m && at.y < h + m) seen.push({ s, x: at.x, y: at.y });
+      }
+      const pins = seen.filter(({ s }) => s.seq !== null);
+      const flags = seen.filter(({ s }) => s.seq === null);
+      keep = new Set([...withRoom(pins, SPOT_ROOM).map((i) => pins[i].s), ...withRoom(flags, FLAG_ROOM).map((i) => flags[i].s)]);
+    }
+    if (this.spots.every((s) => keep.has(s) === !!s.on)) return;
+    ents.suspendEvents();
+    for (const s of this.spots) {
+      if (keep.has(s) === !!s.on) continue;
+      if (!s.on) s.on = s.make();
+      else {
+        for (const e of s.on.made) ents.remove(e);
+        if (s.seq !== null) {
+          this.pins.delete(s.seq);
+          this.deliveryPins.delete(s.seq);
+        }
+        s.on = null;
+      }
+    }
+    this.heights = this.spots.flatMap((s) => (s.on ? [s.on.height] : []));
+    this.heightsFrom = "";
+    ents.resumeEvents();
+    scene.requestRender();
+  }
+
   /** The heights at the pins and the warnings on the route, the ones to keep first. */
-  private heights: { e: Entity; at: Cartesian3; text: string; rank: number; dy: number; shown: boolean }[] = [];
+  private heights: HeightTag[] = [];
   /** The view they were last laid out for. */
   private heightsFrom = "";
 
@@ -1482,6 +1566,14 @@ export class Scene3D {
    * back above sea level, with exaggeration undone.
    */
   pickAt(pos: Cartesian2): GroundPick | null {
+    // Asked by several for the same mouse move (the drawing, the cursor's info box).
+    const at = [pos.x, pos.y, (this.widget.scene as unknown as { frameState: { frameNumber: number } }).frameState.frameNumber].join();
+    if (this.lastPick?.at !== at) this.lastPick = { at, pick: this.lookAt(pos) };
+    return this.lastPick.pick;
+  }
+  private lastPick: { at: string; pick: GroundPick | null } | null = null;
+
+  private lookAt(pos: Cartesian2): GroundPick | null {
     const scene = this.widget.scene;
     let c: Cartesian3 | undefined;
     if (this.tileset && scene.pickPositionSupported) {
@@ -1527,9 +1619,37 @@ export class Scene3D {
     return p ? { x: p.x, y: p.y } : null;
   }
 
+  /** Whether there is a globe to lay lines over (Google's 3D tiles bring their own ground). */
+  get hasGlobe(): boolean {
+    return this.widget.scene.globe.show;
+  }
+
+  /**
+   * A line over the ground as it is drawn now, in short steps so it follows it. For what changes with
+   * every mouse move: draping it properly takes longer than the next move does to come.
+   */
+  overGround(line: [number, number][]): Cartesian3[] {
+    const { globe, camera } = this.widget.scene;
+    // Just clear of the ground, more so from far away, where the ground is drawn coarser.
+    const lift = Math.max(1, camera.positionCartographic.height / 400);
+    const steps = Math.max(1, Math.floor(GROUND_STEPS / Math.max(1, line.length - 1)));
+    const out: Cartesian3[] = [];
+    line.forEach(([lat, lon], i) => {
+      const [a, b] = line[Math.max(0, i - 1)];
+      for (let k = i ? 1 : steps; k <= steps; k++) {
+        const f = k / steps;
+        const c = Cartographic.fromDegrees(b + (lon - b) * f, a + (lat - a) * f);
+        c.height = (globe.getHeight(c) ?? 0) + lift;
+        out.push(Cartographic.toCartesian(c));
+      }
+    });
+    return out;
+  }
+
   /** Where a mission item's pin is on screen (canvas pixels); null when it has none, or it is behind the camera. */
   pinOnScreen(seq: number): { x: number; y: number } | null {
-    const at = this.pins.get(seq)?.position?.getValue(undefined as never);
+    // A long plan's pin may have no room on the map now: its place is known all the same.
+    const at = this.pins.get(seq)?.position?.getValue(undefined as never) ?? this.spots.find((s) => s.seq === seq)?.at;
     const p = at && SceneTransforms.worldToWindowCoordinates(this.widget.scene, at, new Cartesian2());
     return p ? { x: p.x, y: p.y } : null;
   }
@@ -1540,6 +1660,36 @@ export class Scene3D {
     return () => {
       this.handleFns = this.handleFns.filter((f) => f !== fn);
     };
+  }
+
+  /**
+   * What can be dragged under (or right beside) a screen point, by where things are, without asking the
+   * graphics card: that draws the scene again for each look, far too slow for every mouse move.
+   */
+  private near(pos: Cartesian2): "handle" | "pin" | null {
+    const { scene, entities } = this.widget;
+    /** On its icon, or on the text beside it. */
+    const over = (at: Cartesian3 | undefined, size: number, text = "", dx = 0) => {
+      const p = at && SceneTransforms.worldToWindowCoordinates(scene, at, new Cartesian2());
+      if (!p) return false;
+      const [x, y] = [pos.x - p.x, pos.y - p.y];
+      return Math.max(Math.abs(x), Math.abs(y)) <= size / 2 + 3 || (!!text && Math.abs(y) <= 13 && x > 0 && x <= dx + text.length * 8 + 14);
+    };
+    const now = undefined as never;
+    if (this.handleFns.length)
+      for (const e of entities.values) {
+        if ((e as unknown as { handle?: string }).handle === undefined || !e.show || !e.billboard) continue;
+        let at = e.position?.getValue(now) as Cartesian3 | undefined;
+        if (at && (e.billboard.heightReference?.getValue(now) as HeightReference | undefined) === HeightReference.CLAMP_TO_GROUND) {
+          const c = Cartographic.fromCartesian(at);
+          const h = scene.globe.getHeight(c);
+          if (h !== undefined) at = Cartesian3.fromRadians(c.longitude, c.latitude, h);
+        }
+        const offset = e.label?.pixelOffset?.getValue(now) as Cartesian2 | undefined;
+        if (over(at, (e.billboard.width?.getValue(now) as number | undefined) ?? 16, e.label?.text?.getValue(now) as string | undefined, offset?.x)) return "handle";
+      }
+    for (const h of this.heights) if (h.e.billboard && over(h.e.position?.getValue(now), 26, h.shown ? h.text : "", 21)) return "pin";
+    return null;
   }
 
   private pickHandle(pos: Cartesian2): string | null {
@@ -1591,7 +1741,8 @@ export class Scene3D {
       this.handleClicked = false;
       if (this.opts.drawing?.()) return;
       // A handle (a survey corner on Plan, an orbit radius on Fly): drag it, not the view.
-      const hk = this.pickHandle(e.position);
+      const near = this.near(e.position);
+      const hk = near && this.pickHandle(e.position);
       if (hk !== null) {
         this.handleDrag = { key: hk, moved: false };
         scene.screenSpaceCameraController.enableInputs = false;
@@ -1600,7 +1751,7 @@ export class Scene3D {
       }
       // Dragging the view in a steered mode hands the camera to the user.
       if (!this.opts.editable) return userMoved();
-      const seq = this.pickPin(e.position);
+      const seq = near && this.pickPin(e.position);
       if (seq === null) return;
       const ent = this.pins.get(seq);
       const p = ent?.position?.getValue(undefined as never);
@@ -1630,8 +1781,8 @@ export class Scene3D {
       const d = this.drag;
       if (!d) {
         if (this.opts.drawing?.()) scene.canvas.style.cursor = "crosshair";
-        else if (this.opts.editable) scene.canvas.style.cursor = this.pickHandle(e.endPosition) !== null ? "move" : this.pickPin(e.endPosition) !== null ? "ns-resize" : "crosshair";
-        else if (this.handleFns.length) scene.canvas.style.cursor = this.pickHandle(e.endPosition) !== null ? "ew-resize" : "";
+        else if (this.opts.editable) scene.canvas.style.cursor = { handle: "move", pin: "ns-resize", none: "crosshair" }[this.near(e.endPosition) ?? "none"];
+        else if (this.handleFns.length) scene.canvas.style.cursor = this.near(e.endPosition) === "handle" ? "ew-resize" : "";
         this.opts.onHover?.(() => this.pickAt(e.endPosition));
         return;
       }

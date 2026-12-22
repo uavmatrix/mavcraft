@@ -83,6 +83,14 @@ export function legClearance(p: Profile, buildings: (number | null)[] | null, mi
     arr.push(i);
     byLeg.set(to, arr);
   });
+  // Every leg's samples, not only the low ones.
+  const ofLeg = new Map<number, number[]>();
+  if (byLeg.size)
+    p.samples.forEach((s, i) => {
+      const arr = ofLeg.get(s.to);
+      if (arr) arr.push(i);
+      else ofLeg.set(s.to, [i]);
+    });
   for (const [to, idx] of [...byLeg].sort((a, b) => a[0] - b[0])) {
     let worst = idx[0];
     for (const i of idx) if (p.planned[i]! - h[i]! < p.planned[worst]! - h[worst]!) worst = i;
@@ -94,7 +102,7 @@ export function legClearance(p: Profile, buildings: (number | null)[] | null, mi
     let startOk = p.vertices[to - 1].seq !== 0;
     // This leg's samples, plus its starting waypoint: that one is sampled as
     // the last point of the leg before, but a fix must clear it too.
-    const legIdx = p.samples.map((_, k) => k).filter((k) => p.samples[k].to === to);
+    const legIdx = [...ofLeg.get(to)!];
     const before = legIdx[0] - 1;
     if (before >= 0 && p.samples[before].to === to - 1) legIdx.unshift(before);
     const a = p.vertices[to - 1];
@@ -159,3 +167,11 @@ export function topsFor(p: Profile | null, st: BuildingTops, buildings: string):
  *  With the profile and building tops they came from, for the height profile and the map.
  *  Set by the Plan toolbar's TerrainCheck. */
 export const useLowLegs = create<{ legs: LegClearance[]; mission: MissionItem[] | null; home: string; profile: Profile | null; tops: (number | null)[] | null }>(() => ({ legs: [], mission: null, home: "", profile: null, tops: null }));
+
+const bySeq = new WeakMap<LegClearance[], Map<number, LegClearance>>();
+/** The low leg into row `seq`, if any: looked up by every row of the Plan table. */
+export function lowLegAt(legs: LegClearance[], seq: number): LegClearance | undefined {
+  let map = bySeq.get(legs);
+  if (!map) bySeq.set(legs, (map = new Map(legs.map((l) => [l.seq, l]))));
+  return map.get(seq);
+}

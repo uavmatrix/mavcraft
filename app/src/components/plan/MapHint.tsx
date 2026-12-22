@@ -11,8 +11,8 @@ import { cancelDraw, canFinish, drawPreview, finishDraw, undoDraw, useDraw, type
 import { ignoresAltitude } from "../../lib/mission";
 import { defaultFrameFor, framesFor } from "../../lib/missionCommands";
 import { usePreview } from "../../lib/missionPreview";
-import { lineLength } from "../../lib/survey";
-import { useSurvey } from "../../lib/surveyState";
+import { lineLength, roughTime, TOO_LONG_S } from "../../lib/survey";
+import { useSurvey, useSurveyPrefs } from "../../lib/surveyState";
 import { useApp } from "../../lib/store";
 import { fmtDist, fmtNum, unitOf, useUnits } from "../../lib/units";
 import { NumInput } from "../../views/PlanView";
@@ -31,7 +31,7 @@ const ICON: Record<DrawTool, LucideIcon> = {
   keepOutCircle: ShieldCheck,
 };
 
-const BAR = "pointer-events-auto max-w-full rounded-xl border border-line bg-panel/93 backdrop-blur-md shadow-xl text-[13px] flex items-center gap-2.5 ps-3 pe-1.5 min-h-10 py-1";
+const BAR = "pointer-events-auto max-w-full rounded-xl border border-line bg-panel/95 shadow-xl text-[13px] flex items-center gap-2.5 ps-3 pe-1.5 min-h-10 py-1";
 
 export function MapHint() {
   const draw = useDraw((d) => d.job);
@@ -72,8 +72,10 @@ function Tip({ icon: Icon, text }: { icon: LucideIcon; text: string }) {
 /** A drawing under way: what to click now, how big it is so far, and the ways to end it. */
 function DrawBar() {
   const { t } = useTranslation();
-  useUnits((u) => u.dist);
-  const d = useDraw();
+  // Not the mouse's place: only the size follows it.
+  const job = useDraw((d) => d.job);
+  const n = useDraw((d) => d.pts.length);
+  const ready = useDraw(canFinish);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).closest?.("input, select, textarea")) return;
@@ -90,19 +92,16 @@ function DrawBar() {
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, []);
-  if (!d.job) return null;
-  const { tool, shape, color } = d.job;
-  const n = d.pts.length;
+  if (!job) return null;
+  const { tool, shape, color } = job;
   const step = shape === "area" ? (n === 0 ? "first" : n < 3 ? "next" : "last") : shape === "line" ? (n === 0 ? "first" : n < 2 ? "next" : "last") : shape === "circle" ? (n === 0 ? "first" : "last") : null;
   const text = step === null ? t(`mapDraw.${tool}`) : step === "first" ? t(`mapDraw.first.${tool}`) : t(`mapDraw.${shape}.${step}`);
-  const { line, circle } = drawPreview(d);
-  const size = circle ? `${fmtNum("dist", circle.r, 0)} ${unitOf("dist")}` : shape === "area" ? (polygonArea(line) > 0 ? fmtArea(polygonArea(line)) : null) : line.length > 1 ? fmtDist(lineLength(line)) : null;
   const Icon = ICON[tool];
   return (
     <div className={BAR} role="status" aria-live="polite" data-testid="draw-bar">
       <Icon size={16} style={{ color }} className="shrink-0" />
       <span className="leading-snug font-medium">{text}</span>
-      {size && <span className="num text-[12.5px] text-muted whitespace-nowrap">{size}</span>}
+      <DrawSize />
       <span className="flex items-center gap-1 ms-1 shrink-0">
         {n > 0 && shape !== "circle" && (
           <button className="btn btn-ghost h-7 w-7 p-0" onClick={undoDraw} title={`${t("mapDraw.back")} (Backspace)`}>
@@ -110,7 +109,7 @@ function DrawBar() {
           </button>
         )}
         {(shape === "area" || shape === "line") && n > 0 && (
-          <button className="btn btn-primary h-7 px-3" disabled={!canFinish(d)} onClick={finishDraw} title="Enter" data-testid="draw-done">
+          <button className="btn btn-primary h-7 px-3" disabled={!ready} onClick={finishDraw} title="Enter" data-testid="draw-done">
             {t("mapDraw.done")}
           </button>
         )}
@@ -119,6 +118,35 @@ function DrawBar() {
         </button>
       </span>
     </div>
+  );
+}
+
+/** How big the drawing is with the mouse as its next point. */
+function DrawSize() {
+  const { t } = useTranslation();
+  useUnits((u) => u.dist);
+  const size = useDraw((d) => {
+    const { line, circle } = drawPreview(d);
+    if (circle) return `${fmtNum("dist", circle.r, 0)} ${unitOf("dist")}`;
+    if (d.job?.shape === "area") return polygonArea(line) > 0 ? fmtArea(polygonArea(line)) : null;
+    return line.length > 1 ? fmtDist(lineLength(line)) : null;
+  });
+  // An area nobody can fly: said now, before it is a mission of thousands of rows.
+  const hours = useDraw((d) => {
+    const tool = d.job?.tool;
+    if (tool !== "grid" && tool !== "corridor") return 0;
+    const s = roughTime(tool, drawPreview(d).line, useSurveyPrefs.getState());
+    return s > TOO_LONG_S ? Math.round(s / 3600) : 0;
+  });
+  return (
+    <>
+      {size && <span className={`num text-[12.5px] whitespace-nowrap tabular-nums ${hours ? "text-warn" : "text-muted"}`}>{size}</span>}
+      {hours > 0 && (
+        <span className="text-warn text-[12.5px] leading-snug" data-testid="draw-too-big">
+          {t("survey.tooBig", { h: hours })}
+        </span>
+      )}
+    </>
   );
 }
 
