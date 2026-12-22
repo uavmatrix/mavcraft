@@ -178,7 +178,15 @@
       "ok": "Board voltage steady between {{min}} V and {{max}} V.",
       "edge": "Board voltage went from {{min}} V to {{max}} V, close to the limits (4.8–5.4 V is safe). Check the power module or BEC.",
       "unsteady": "Board voltage swung from {{min}} V to {{max}} V. A steadier supply makes the sensors more reliable.",
-      "out": "Board voltage went from {{min}} V to {{max}} V, outside what the flight controller can take. Fix the power supply before flying again."
+      "out": "Board voltage went from {{min}} V to {{max}} V, outside what the flight controller can take. Fix the power supply before flying again.",
+      "belowMin": "Board voltage fell to {{min}} V while armed, under the {{limit}} V this vehicle needs to arm (BRD_VBUS_MIN). Fix the power supply before flying again."
+    },
+    "servoRail": {
+      "title": "Servo rail power",
+      "ok": "Servo rail stayed between {{min}} V and {{max}} V, above the {{limit}} V this vehicle needs to arm (BRD_VSERVO_MIN).",
+      "belowMin": "Servo rail fell to {{min}} V while armed, under the {{limit}} V this vehicle needs to arm (BRD_VSERVO_MIN). Check the servo supply (BEC) before flying again.",
+      "lost": "Servo rail fell to {{min}} V while armed, after reaching {{max}} V: the servos may have lost power. Check the servo supply (BEC) and its connectors before flying again.",
+      "noLimit": "Servo rail between {{min}} V and {{max}} V. To have it checked, set BRD_VSERVO_MIN to the lowest voltage your servos need."
     },
     "battery": {
       "title": "Battery",

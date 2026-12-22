@@ -178,7 +178,15 @@
       "ok": "Kortspänningen stabil mellan {{min}} V och {{max}} V.",
       "edge": "Kortspänningen gick från {{min}} V till {{max}} V, nära gränserna (4,8–5,4 V är säkert). Kontrollera strömmodulen eller BEC:en.",
       "unsteady": "Kortspänningen svängde från {{min}} V till {{max}} V. En jämnare matning gör sensorerna mer pålitliga.",
-      "out": "Kortspänningen gick från {{min}} V till {{max}} V, utanför vad flygkontrollen tål. Åtgärda strömförsörjningen innan du flyger igen."
+      "out": "Kortspänningen gick från {{min}} V till {{max}} V, utanför vad flygkontrollen tål. Åtgärda strömförsörjningen innan du flyger igen.",
+      "belowMin": "Kortspänningen sjönk till {{min}} V medan farkosten var armerad, under de {{limit}} V som farkosten behöver för att kunna armeras (BRD_VBUS_MIN). Åtgärda strömförsörjningen innan du flyger igen."
+    },
+    "servoRail": {
+      "title": "Servoskenans strömförsörjning",
+      "ok": "Servoskenan höll sig mellan {{min}} V och {{max}} V, över de {{limit}} V som farkosten behöver för att kunna armeras (BRD_VSERVO_MIN).",
+      "belowMin": "Servoskenan sjönk till {{min}} V medan farkosten var armerad, under de {{limit}} V som farkosten behöver för att kunna armeras (BRD_VSERVO_MIN). Kontrollera servoförsörjningen (BEC) innan du flyger igen.",
+      "lost": "Servoskenan sjönk till {{min}} V medan farkosten var armerad, efter att ha nått {{max}} V: servona kan ha förlorat strömmen. Kontrollera servoförsörjningen (BEC) och kontakterna innan du flyger igen.",
+      "noLimit": "Servoskena mellan {{min}} V och {{max}} V. För att få den kontrollerad, ställ in BRD_VSERVO_MIN på den lägsta spänning dina servon behöver."
     },
     "battery": {
       "title": "Batteri",

@@ -180,7 +180,15 @@
       "ok": "Napětí desky stabilní mezi {{min}} V a {{max}} V.",
       "edge": "Napětí desky kleslo z {{min}} V na {{max}} V, blízko limitů (bezpečné je 4,8–5,4 V). Zkontrolujte napájecí modul nebo BEC.",
       "unsteady": "Napětí desky kolísalo od {{min}} V do {{max}} V. Stabilnější zdroj zvýší spolehlivost senzorů.",
-      "out": "Napětí desky se pohybovalo od {{min}} V do {{max}} V, mimo to, co letový kontrolér unese. Před dalším letem opravte napájení."
+      "out": "Napětí desky se pohybovalo od {{min}} V do {{max}} V, mimo to, co letový kontrolér unese. Před dalším letem opravte napájení.",
+      "belowMin": "Napětí desky kleslo na {{min}} V ve vyzbrojeném stavu, pod {{limit}} V, které tento stroj potřebuje k vyzbrojení (BRD_VBUS_MIN). Před dalším letem opravte napájení."
+    },
+    "servoRail": {
+      "title": "Napájení serv",
+      "ok": "Napájení serv se drželo mezi {{min}} V a {{max}} V, nad {{limit}} V, které tento stroj potřebuje k vyzbrojení (BRD_VSERVO_MIN).",
+      "belowMin": "Napájení serv kleslo na {{min}} V ve vyzbrojeném stavu, pod {{limit}} V, které tento stroj potřebuje k vyzbrojení (BRD_VSERVO_MIN). Před dalším letem zkontrolujte napájení serv (BEC).",
+      "lost": "Napájení serv kleslo na {{min}} V ve vyzbrojeném stavu poté, co dosáhlo {{max}} V: serva mohla ztratit napájení. Před dalším letem zkontrolujte napájení serv (BEC) a jejich konektory.",
+      "noLimit": "Napájení serv mezi {{min}} V a {{max}} V. Pro kontrolu nastavte BRD_VSERVO_MIN na nejnižší napětí, které vaše serva potřebují."
     },
     "battery": {
       "title": "Baterie",

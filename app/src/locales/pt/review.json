@@ -179,7 +179,15 @@
       "ok": "Tensão da placa estável, entre {{min}} V e {{max}} V.",
       "edge": "A tensão da placa foi de {{min}} V a {{max}} V, perto dos limites (4,8–5,4 V é seguro). Verifique o módulo de energia ou o BEC.",
       "unsteady": "A tensão da placa oscilou de {{min}} V a {{max}} V. Uma alimentação mais estável deixa os sensores mais confiáveis.",
-      "out": "A tensão da placa foi de {{min}} V a {{max}} V, fora do que a controladora de voo suporta. Corrija a alimentação antes de voar de novo."
+      "out": "A tensão da placa foi de {{min}} V a {{max}} V, fora do que a controladora de voo suporta. Corrija a alimentação antes de voar de novo.",
+      "belowMin": "A tensão da placa caiu para {{min}} V com o veículo armado, abaixo dos {{limit}} V de que este veículo precisa para armar (BRD_VBUS_MIN). Corrija a alimentação antes de voar de novo."
+    },
+    "servoRail": {
+      "title": "Alimentação da linha dos servos",
+      "ok": "A linha dos servos ficou entre {{min}} V e {{max}} V, acima dos {{limit}} V de que este veículo precisa para armar (BRD_VSERVO_MIN).",
+      "belowMin": "A linha dos servos caiu para {{min}} V com o veículo armado, abaixo dos {{limit}} V de que este veículo precisa para armar (BRD_VSERVO_MIN). Verifique a alimentação dos servos (BEC) antes de voar de novo.",
+      "lost": "A linha dos servos caiu para {{min}} V com o veículo armado, depois de chegar a {{max}} V: os servos podem ter perdido energia. Verifique a alimentação dos servos (BEC) e os conectores antes de voar de novo.",
+      "noLimit": "Linha dos servos entre {{min}} V e {{max}} V. Para que seja verificada, defina BRD_VSERVO_MIN como a menor tensão de que os seus servos precisam."
     },
     "battery": {
       "title": "Bateria",

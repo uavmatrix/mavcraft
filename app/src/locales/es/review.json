@@ -179,7 +179,15 @@
       "ok": "Voltaje de la placa estable entre {{min}} V y {{max}} V.",
       "edge": "El voltaje de la placa fue de {{min}} V a {{max}} V, cerca de los límites (4.8–5.4 V es seguro). Revisa el módulo de potencia o el BEC.",
       "unsteady": "El voltaje de la placa osciló de {{min}} V a {{max}} V. Una alimentación más estable hace que los sensores sean más fiables.",
-      "out": "El voltaje de la placa fue de {{min}} V a {{max}} V, fuera de lo que admite la controladora de vuelo. Corrige la alimentación antes de volar otra vez."
+      "out": "El voltaje de la placa fue de {{min}} V a {{max}} V, fuera de lo que admite la controladora de vuelo. Corrige la alimentación antes de volar otra vez.",
+      "belowMin": "El voltaje de la placa bajó a {{min}} V con el vehículo armado, por debajo de los {{limit}} V que este vehículo necesita para armarse (BRD_VBUS_MIN). Corrige la alimentación antes de volar otra vez."
+    },
+    "servoRail": {
+      "title": "Alimentación del riel de servos",
+      "ok": "El riel de servos se mantuvo entre {{min}} V y {{max}} V, por encima de los {{limit}} V que este vehículo necesita para armarse (BRD_VSERVO_MIN).",
+      "belowMin": "El riel de servos bajó a {{min}} V con el vehículo armado, por debajo de los {{limit}} V que este vehículo necesita para armarse (BRD_VSERVO_MIN). Revisa la alimentación de los servos (BEC) antes de volar otra vez.",
+      "lost": "El riel de servos bajó a {{min}} V con el vehículo armado, tras llegar a {{max}} V: es posible que los servos se hayan quedado sin energía. Revisa la alimentación de los servos (BEC) y sus conectores antes de volar otra vez.",
+      "noLimit": "Riel de servos entre {{min}} V y {{max}} V. Para que se compruebe, ajusta BRD_VSERVO_MIN al voltaje más bajo que necesitan tus servos."
     },
     "battery": {
       "title": "Batería",
