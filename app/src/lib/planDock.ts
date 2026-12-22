@@ -15,7 +15,7 @@ const onResize = (cb: () => void) => {
   return () => window.removeEventListener("resize", cb);
 };
 /** Whether the window is big enough for the List layout; smaller ones always get the table. */
-export const useListFits = () => useSyncExternalStore(onResize, roomy);
+export const useListFits = () => useSyncExternalStore(onResize, roomy, roomy);
 /** The Plan view shows the List layout: picked, and it fits. */
 export function usePlanList(): boolean {
   const fits = useListFits();

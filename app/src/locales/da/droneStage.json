@@ -1,0 +1,32 @@
+{
+  "reset": "Nulstil",
+  "calibrated": "Kalibreret",
+  "notCalibrated": "Ikke kalibreret",
+  "notSetUp": "Ikke opsat endnu",
+  "done": "Opsat",
+  "satellites_one": "{{count}} satellit",
+  "satellites_other": "{{count}} satellitter",
+  "motors_one": "{{count}} motor",
+  "motors_other": "{{count}} motorer",
+  "left_one": "{{count}} ting mangler, før {{name}} kan flyve:",
+  "left_other": "{{count}} ting mangler, før {{name}} kan flyve:",
+  "nothingLeft": "{{name}} har alt opsat, som den selv kan tjekke",
+  "spin": "Kør",
+  "spinning": "Kører",
+  "spun": "Testet",
+  "upper": "Øvre",
+  "lower": "Nedre",
+  "part": {
+    "gps": "GPS og kompas",
+    "autopilot": "Flycontroller",
+    "battery": "Batteri",
+    "radio": "Modtager",
+    "motors": "Motorer",
+    "servos": "Styreflader",
+    "airspeed": "Lufthastighedssensor",
+    "gimbal": "Gimbal",
+    "rangefinder": "Afstandsmåler",
+    "parachute": "Faldskærm",
+    "steering": "Styring"
+  }
+}

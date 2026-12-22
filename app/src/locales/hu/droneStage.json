@@ -1,0 +1,32 @@
+{
+  "reset": "Visszaállítás",
+  "calibrated": "Kalibrálva",
+  "notCalibrated": "Nincs kalibrálva",
+  "notSetUp": "Még nincs beállítva",
+  "done": "Beállítva",
+  "satellites_one": "{{count}} műhold",
+  "satellites_other": "{{count}} műhold",
+  "motors_one": "{{count}} motor",
+  "motors_other": "{{count}} motor",
+  "left_one": "{{count}} dolog van hátra, mielőtt {{name}} repülhet:",
+  "left_other": "{{count}} dolog van hátra, mielőtt {{name}} repülhet:",
+  "nothingLeft": "{{name}}: minden kész, amit magától ellenőrizni tud",
+  "spin": "Pörgetés",
+  "spinning": "Pörög",
+  "spun": "Tesztelve",
+  "upper": "Felső",
+  "lower": "Alsó",
+  "part": {
+    "gps": "GPS és iránytű",
+    "autopilot": "Repülésvezérlő",
+    "battery": "Akkumulátor",
+    "radio": "Rádióvevő",
+    "motors": "Motorok",
+    "servos": "Kormányfelületek",
+    "airspeed": "Légsebesség-érzékelő",
+    "gimbal": "Gimbal",
+    "rangefinder": "Távolságmérő",
+    "parachute": "Ejtőernyő",
+    "steering": "Kormányzás"
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "list": "Liste",
+  "table": "Tabell",
+  "listHint": "Kartet med waypointene ved siden av og høydeprofilen under",
+  "tableHint": "Hver verdi på hver rad, under kartet",
+  "untitled": "Ny plan",
+  "libraryHint": "Åpne eller lagre planer i biblioteket",
+  "tools": {
+    "waypoint": "Waypoint",
+    "waypointHint": "Klikk på kartet for å legge til waypoints",
+    "survey": "Kartlegging",
+    "corridor": "Korridor",
+    "structure": "Struktur",
+    "landing": "Landing",
+    "fence": "Geofence",
+    "rally": "Samlepunkt"
+  },
+  "stat": {
+    "route": "rute",
+    "time": "flytid",
+    "left": "igjen ved landing",
+    "leftHint": "Batteriet som er igjen til slutt, fra kapasiteten og strømmen fartøyet bruker i flyging",
+    "leftUnknown": "Trenger batteriets kapasitet og strømmen i flyging. Klikk for å fylle inn.",
+    "clearance": "lavest klaring",
+    "clearanceHint": "Minste høyde over bakken underveis, uten stigning og landing",
+    "highest": "høyeste punkt"
+  },
+  "height": {
+    "title": "Høyde langs ruten",
+    "drag": "Dra et punkt opp eller ned",
+    "minimum": "minst over bakken",
+    "low": "Bare {{h}} over bakken her",
+    "hit": "{{h}} ned i bakken her",
+    "lowBuilding": "Bare {{h}} over bygningene her",
+    "hitBuilding": "{{h}} inn i en bygning her",
+    "raise": "Løft waypoint {{n}} med {{by}}",
+    "more_one": "og {{count}} sted til",
+    "more_other": "og {{count}} steder til",
+    "point": "Høyde for waypoint {{n}}",
+    "resize": "Dra for å gjøre høydeprofilen høyere eller lavere",
+    "empty": "Rutens høyde over bakken vises her når det er to punkter."
+  },
+  "row": {
+    "aboveHome": "Over hjem",
+    "aboveGround": "Over bakken",
+    "aboveSea": "Over havet",
+    "speed": "Fart herfra",
+    "speedHint": "Setter farten på veien til dette waypointet og etter det",
+    "wait": "Vent",
+    "more": "Alle innstillinger",
+    "less": "Færre innstillinger",
+    "tooLow": "For lavt",
+    "home": "Hjem",
+    "atHome": "Der dronen tar av"
+  },
+  "new": "Nye waypoints",
+  "emptyTitle": "Klikk på kartet for å starte",
+  "emptyText": "Hvert klikk legger til et waypoint. Dra de hvite prikkene mellom dem for å bøye ruten, eller åpne en lagret plan.",
+  "open": "Åpne en plan",
+  "legDot": "Dra for å legge til et waypoint her"
+}

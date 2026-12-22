@@ -1,0 +1,32 @@
+{
+  "reset": "Sıfırla",
+  "calibrated": "Kalibre edildi",
+  "notCalibrated": "Kalibre edilmedi",
+  "notSetUp": "Henüz kurulmadı",
+  "done": "Kuruldu",
+  "satellites_one": "{{count}} uydu",
+  "satellites_other": "{{count}} uydu",
+  "motors_one": "{{count}} motor",
+  "motors_other": "{{count}} motor",
+  "left_one": "{{name}} uçabilmesi için {{count}} şey kaldı:",
+  "left_other": "{{name}} uçabilmesi için {{count}} şey kaldı:",
+  "nothingLeft": "{{name}}, kendi kontrol edebildiği her şeyi kurmuş",
+  "spin": "Döndür",
+  "spinning": "Dönüyor",
+  "spun": "Test edildi",
+  "upper": "Üst",
+  "lower": "Alt",
+  "part": {
+    "gps": "GPS ve pusula",
+    "autopilot": "Uçuş kontrolcüsü",
+    "battery": "Batarya",
+    "radio": "Alıcı",
+    "motors": "Motorlar",
+    "servos": "Kumanda yüzeyleri",
+    "airspeed": "Hava hızı sensörü",
+    "gimbal": "Gimbal",
+    "rangefinder": "Mesafe ölçer",
+    "parachute": "Paraşüt",
+    "steering": "Direksiyon"
+  }
+}

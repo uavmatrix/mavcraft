@@ -1,0 +1,60 @@
+{
+  "list": "清單",
+  "table": "表格",
+  "listHint": "地圖旁顯示航點，下方顯示高度剖面",
+  "tableHint": "每列的所有數值，位於地圖下方",
+  "untitled": "新規劃",
+  "libraryHint": "在資料庫中開啟或儲存規劃",
+  "tools": {
+    "waypoint": "航點",
+    "waypointHint": "點擊地圖新增航點",
+    "survey": "測繪",
+    "corridor": "走廊",
+    "structure": "結構",
+    "landing": "降落",
+    "fence": "圍欄",
+    "rally": "集結點"
+  },
+  "stat": {
+    "route": "航線",
+    "time": "飛行時間",
+    "left": "降落時剩餘",
+    "leftHint": "根據電池容量與此載具飛行時的電流計算出的結束時剩餘電量",
+    "leftUnknown": "需要電池容量與飛行電流。點擊填寫。",
+    "clearance": "最低離地高度",
+    "clearanceHint": "不含起飛爬升與降落，航線上離地最低的高度",
+    "highest": "最高點"
+  },
+  "height": {
+    "title": "航線高度",
+    "drag": "拖曳節點上下調整",
+    "minimum": "離地至少",
+    "low": "此處離地僅 {{h}}",
+    "hit": "此處會扎入地面 {{h}}",
+    "lowBuilding": "此處高出建築物僅 {{h}}",
+    "hitBuilding": "此處會扎入建築物 {{h}}",
+    "raise": "將航點 {{n}} 升高 {{by}}",
+    "more_other": "另外 {{count}} 處",
+    "point": "航點 {{n}} 的高度",
+    "resize": "拖曳以調整高度剖面的高度",
+    "empty": "新增兩個點後，此處會顯示航線的離地高度。"
+  },
+  "row": {
+    "aboveHome": "起飛點上方",
+    "aboveGround": "離地",
+    "aboveSea": "海拔",
+    "speed": "從此處開始的速度",
+    "speedHint": "設定到此航點途中及之後的速度",
+    "wait": "等待",
+    "more": "全部設定",
+    "less": "收合設定",
+    "tooLow": "太低",
+    "home": "起飛點",
+    "atHome": "無人機起飛的位置"
+  },
+  "new": "新航點",
+  "emptyTitle": "點擊地圖開始",
+  "emptyText": "每次點擊都會新增一個航點。拖曳航點之間的白點可彎折航線，也可以開啟已儲存的規劃。",
+  "open": "開啟規劃",
+  "legDot": "拖曳以在此處新增航點"
+}

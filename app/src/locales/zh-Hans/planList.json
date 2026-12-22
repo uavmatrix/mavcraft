@@ -1,0 +1,60 @@
+{
+  "list": "列表",
+  "table": "表格",
+  "listHint": "地图旁显示航点，下方显示高度剖面",
+  "tableHint": "每行的所有数值，位于地图下方",
+  "untitled": "新规划",
+  "libraryHint": "在库中打开或保存规划",
+  "tools": {
+    "waypoint": "航点",
+    "waypointHint": "点击地图添加航点",
+    "survey": "测绘",
+    "corridor": "走廊",
+    "structure": "结构",
+    "landing": "降落",
+    "fence": "围栏",
+    "rally": "集结点"
+  },
+  "stat": {
+    "route": "航线",
+    "time": "飞行时间",
+    "left": "降落时剩余",
+    "leftHint": "根据电池容量和该飞行器飞行中的电流计算出的结束时剩余电量",
+    "leftUnknown": "需要电池容量和飞行电流。点击填写。",
+    "clearance": "最低离地高度",
+    "clearanceHint": "不含起飞爬升和降落，航线上离地最低的高度",
+    "highest": "最高点"
+  },
+  "height": {
+    "title": "航线高度",
+    "drag": "拖动节点上下调整",
+    "minimum": "离地至少",
+    "low": "此处离地仅 {{h}}",
+    "hit": "此处会扎入地面 {{h}}",
+    "lowBuilding": "此处高出建筑物仅 {{h}}",
+    "hitBuilding": "此处会扎入建筑物 {{h}}",
+    "raise": "将航点 {{n}} 升高 {{by}}",
+    "more_other": "另外 {{count}} 处",
+    "point": "航点 {{n}} 的高度",
+    "resize": "拖动以调整高度剖面的高度",
+    "empty": "添加两个点后，此处将显示航线的离地高度。"
+  },
+  "row": {
+    "aboveHome": "相对起飞点",
+    "aboveGround": "离地",
+    "aboveSea": "海拔",
+    "speed": "从此处开始的速度",
+    "speedHint": "设置到此航点途中及之后的速度",
+    "wait": "等待",
+    "more": "全部设置",
+    "less": "收起设置",
+    "tooLow": "太低",
+    "home": "起飞点",
+    "atHome": "无人机起飞的位置"
+  },
+  "new": "新航点",
+  "emptyTitle": "点击地图开始",
+  "emptyText": "每次点击都会添加一个航点。拖动航点之间的白点可弯折航线，也可以打开已保存的规划。",
+  "open": "打开规划",
+  "legDot": "拖动以在此处添加航点"
+}

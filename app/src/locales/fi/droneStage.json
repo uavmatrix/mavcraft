@@ -1,0 +1,32 @@
+{
+  "reset": "Palauta",
+  "calibrated": "Kalibroitu",
+  "notCalibrated": "Ei kalibroitu",
+  "notSetUp": "Ei vielä asetettu",
+  "done": "Asetettu",
+  "satellites_one": "{{count}} satelliitti",
+  "satellites_other": "{{count}} satelliittia",
+  "motors_one": "{{count}} moottori",
+  "motors_other": "{{count}} moottoria",
+  "left_one": "{{count}} kohta jäljellä, ennen kuin {{name}} voi lentää:",
+  "left_other": "{{count}} kohtaa jäljellä, ennen kuin {{name}} voi lentää:",
+  "nothingLeft": "{{name}}:n kaikki itse tarkistettavissa olevat asetukset on tehty",
+  "spin": "Pyöritä",
+  "spinning": "Pyörii",
+  "spun": "Testattu",
+  "upper": "Ylä",
+  "lower": "Ala",
+  "part": {
+    "gps": "GPS ja kompassi",
+    "autopilot": "Lentokontrolleri",
+    "battery": "Akku",
+    "radio": "Vastaanotin",
+    "motors": "Moottorit",
+    "servos": "Ohjainpinnat",
+    "airspeed": "Ilmanopeusanturi",
+    "gimbal": "Gimbaali",
+    "rangefinder": "Etäisyysanturi",
+    "parachute": "Laskuvarjo",
+    "steering": "Ohjaus"
+  }
+}

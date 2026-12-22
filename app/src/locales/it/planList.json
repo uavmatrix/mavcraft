@@ -1,0 +1,62 @@
+{
+  "list": "Lista",
+  "table": "Tabella",
+  "listHint": "La mappa con i waypoint accanto e il profilo di altezza sotto",
+  "tableHint": "Ogni valore di ogni riga, sotto la mappa",
+  "untitled": "Nuovo piano",
+  "libraryHint": "Apri o salva i piani nella libreria",
+  "tools": {
+    "waypoint": "Waypoint",
+    "waypointHint": "Clicca sulla mappa per aggiungere waypoint",
+    "survey": "Rilievo",
+    "corridor": "Corridoio",
+    "structure": "Struttura",
+    "landing": "Atterraggio",
+    "fence": "Geofence",
+    "rally": "Punto di raccolta"
+  },
+  "stat": {
+    "route": "percorso",
+    "time": "tempo di volo",
+    "left": "residua all'atterraggio",
+    "leftHint": "Batteria residua alla fine, dalla capacità e dalla corrente che il veicolo usa in volo",
+    "leftUnknown": "Servono la capacità della batteria e la corrente in volo. Clicca per inserirle.",
+    "clearance": "altezza minima",
+    "clearanceHint": "La minore altezza dal suolo lungo il percorso, senza la salita iniziale e l'atterraggio",
+    "highest": "punto più alto"
+  },
+  "height": {
+    "title": "Altezza lungo il percorso",
+    "drag": "Trascina un punto in alto o in basso",
+    "minimum": "sopra il suolo almeno",
+    "low": "Qui solo {{h}} sopra il suolo",
+    "hit": "Qui {{h}} nel terreno",
+    "lowBuilding": "Qui solo {{h}} sopra gli edifici",
+    "hitBuilding": "Qui {{h}} dentro un edificio",
+    "raise": "Alza il waypoint {{n}} di {{by}}",
+    "more_one": "e {{count}} altro punto",
+    "more_many": "e altri {{count}} punti",
+    "more_other": "e altri {{count}} punti",
+    "point": "Altezza del waypoint {{n}}",
+    "resize": "Trascina per rendere il profilo di altezza più alto o più basso",
+    "empty": "L'altezza del percorso sul suolo appare qui quando ci sono due punti."
+  },
+  "row": {
+    "aboveHome": "Sopra la base",
+    "aboveGround": "Sopra il suolo",
+    "aboveSea": "Sopra il livello del mare",
+    "speed": "Velocità da qui",
+    "speedHint": "Imposta la velocità verso questo waypoint e dopo",
+    "wait": "Attesa",
+    "more": "Tutte le impostazioni",
+    "less": "Meno impostazioni",
+    "tooLow": "Troppo basso",
+    "home": "Base",
+    "atHome": "Da dove decolla il drone"
+  },
+  "new": "Nuovi waypoint",
+  "emptyTitle": "Clicca sulla mappa per iniziare",
+  "emptyText": "Ogni clic aggiunge un waypoint. Trascina i punti bianchi tra di loro per piegare il percorso, oppure apri un piano salvato.",
+  "open": "Apri un piano",
+  "legDot": "Trascina per aggiungere un waypoint qui"
+}

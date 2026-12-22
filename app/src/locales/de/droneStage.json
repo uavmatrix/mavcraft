@@ -1,0 +1,32 @@
+{
+  "reset": "Zurücksetzen",
+  "calibrated": "Kalibriert",
+  "notCalibrated": "Nicht kalibriert",
+  "notSetUp": "Noch nicht eingerichtet",
+  "done": "Eingerichtet",
+  "satellites_one": "{{count}} Satellit",
+  "satellites_other": "{{count}} Satelliten",
+  "motors_one": "{{count}} Motor",
+  "motors_other": "{{count}} Motoren",
+  "left_one": "{{count}} Punkt fehlt, bevor {{name}} fliegen kann:",
+  "left_other": "{{count}} Punkte fehlen, bevor {{name}} fliegen kann:",
+  "nothingLeft": "Alles ist eingerichtet, was {{name}} selbst prüfen kann",
+  "spin": "Drehen",
+  "spinning": "Dreht sich",
+  "spun": "Getestet",
+  "upper": "Oben",
+  "lower": "Unten",
+  "part": {
+    "gps": "GPS und Kompass",
+    "autopilot": "Flugcontroller",
+    "battery": "Akku",
+    "radio": "Empfänger",
+    "motors": "Motoren",
+    "servos": "Steuerflächen",
+    "airspeed": "Fahrtsensor",
+    "gimbal": "Gimbal",
+    "rangefinder": "Entfernungsmesser",
+    "parachute": "Fallschirm",
+    "steering": "Lenkung"
+  }
+}

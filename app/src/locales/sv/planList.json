@@ -1,0 +1,61 @@
+{
+  "list": "Lista",
+  "table": "Tabell",
+  "listHint": "Kartan med vägpunkterna bredvid och höjdprofilen under",
+  "tableHint": "Varje värde på varje rad, under kartan",
+  "untitled": "Ny plan",
+  "libraryHint": "Öppna eller spara planer i biblioteket",
+  "tools": {
+    "waypoint": "Vägpunkt",
+    "waypointHint": "Klicka på kartan för att lägga till vägpunkter",
+    "survey": "Kartering",
+    "corridor": "Korridor",
+    "structure": "Objekt",
+    "landing": "Landning",
+    "fence": "Geofence",
+    "rally": "Samlingspunkt"
+  },
+  "stat": {
+    "route": "rutt",
+    "time": "flygtid",
+    "left": "kvar vid landning",
+    "leftHint": "Batteriet som är kvar i slutet, från kapaciteten och strömmen fordonet använder i flygningen",
+    "leftUnknown": "Behöver batteriets kapacitet och strömmen i flygning. Klicka för att fylla i.",
+    "clearance": "lägsta marginal",
+    "clearanceHint": "Lägsta höjd över marken på vägen, utan start och landning",
+    "highest": "högsta punkt"
+  },
+  "height": {
+    "title": "Höjd längs rutten",
+    "drag": "Dra en punkt uppåt eller nedåt",
+    "minimum": "över marken åtminstone",
+    "low": "Bara {{h}} över marken här",
+    "hit": "{{h}} in i marken här",
+    "lowBuilding": "Bara {{h}} över byggnaderna här",
+    "hitBuilding": "{{h}} in i en byggnad här",
+    "raise": "Höj vägpunkt {{n}} med {{by}}",
+    "more_one": "och {{count}} till plats",
+    "more_other": "och {{count}} till platser",
+    "point": "Höjd för vägpunkt {{n}}",
+    "resize": "Dra för att göra höjdprofilen högre eller lägre",
+    "empty": "Ruttens höjd över marken visas här när det finns två punkter."
+  },
+  "row": {
+    "aboveHome": "Över hem",
+    "aboveGround": "Över marken",
+    "aboveSea": "Över havsnivå",
+    "speed": "Hastighet härifrån",
+    "speedHint": "Ställer in hastigheten på vägen till denna vägpunkt och efter den",
+    "wait": "Vänta",
+    "more": "Alla inställningar",
+    "less": "Färre inställningar",
+    "tooLow": "För lågt",
+    "home": "Hem",
+    "atHome": "Där drönaren lyfter"
+  },
+  "new": "Nya vägpunkter",
+  "emptyTitle": "Klicka på kartan för att börja",
+  "emptyText": "Varje klick lägger till en vägpunkt. Dra de vita prickarna mellan dem för att böja rutten, eller öppna en sparad plan.",
+  "open": "Öppna en plan",
+  "legDot": "Dra för att lägga till en vägpunkt här"
+}

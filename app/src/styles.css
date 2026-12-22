@@ -905,9 +905,16 @@ html[data-mobile], html[data-mobile] body { overflow: hidden; position: fixed; i
 
 /* The Start screen: a big drone at the end side, ridges in the haze behind it. */
 .start-view .start-drone {
+  --off: calc(-1 * clamp(10px, 3vw, 60px));
   inset-block: 0;
-  inset-inline-end: calc(-1 * clamp(10px, 3vw, 60px));
+  right: var(--off);
+  left: auto;
   width: 62%;
+}
+/* The stage itself is always left to right, so its end side is not the page's. */
+[dir="rtl"] .start-view .start-drone {
+  right: auto;
+  left: var(--off);
 }
 @media (max-width: 767px) {
   .start-view .start-drone {

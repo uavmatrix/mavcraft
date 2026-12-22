@@ -1,0 +1,60 @@
+{
+  "list": "Daftar",
+  "table": "Tabel",
+  "listHint": "Peta dengan waypoint di sebelahnya dan profil ketinggian di bawah",
+  "tableHint": "Setiap nilai dari setiap baris, di bawah peta",
+  "untitled": "Rencana baru",
+  "libraryHint": "Buka atau simpan rencana di pustaka",
+  "tools": {
+    "waypoint": "Waypoint",
+    "waypointHint": "Klik peta untuk menambah waypoint",
+    "survey": "Survei",
+    "corridor": "Koridor",
+    "structure": "Struktur",
+    "landing": "Pendaratan",
+    "fence": "Fence",
+    "rally": "Rally"
+  },
+  "stat": {
+    "route": "rute",
+    "time": "waktu terbang",
+    "left": "sisa saat mendarat",
+    "leftHint": "Sisa baterai di akhir, dari kapasitas dan arus yang dipakai kendaraan ini saat terbang",
+    "leftUnknown": "Perlu kapasitas baterai dan arus saat terbang. Klik untuk mengisinya.",
+    "clearance": "jarak bebas terendah",
+    "clearanceHint": "Ketinggian terendah di atas tanah sepanjang jalur, tanpa naik saat lepas landas dan pendaratan",
+    "highest": "titik tertinggi"
+  },
+  "height": {
+    "title": "Ketinggian sepanjang rute",
+    "drag": "Seret titik ke atas atau bawah",
+    "minimum": "di atas tanah minimal",
+    "low": "Hanya {{h}} di atas tanah di sini",
+    "hit": "{{h}} masuk ke tanah di sini",
+    "lowBuilding": "Hanya {{h}} di atas bangunan di sini",
+    "hitBuilding": "{{h}} masuk ke dalam bangunan di sini",
+    "raise": "Naikkan waypoint {{n}} sebesar {{by}}",
+    "more_other": "dan {{count}} tempat lagi",
+    "point": "Ketinggian waypoint {{n}}",
+    "resize": "Seret untuk membuat profil ketinggian lebih tinggi atau lebih rendah",
+    "empty": "Ketinggian rute di atas tanah akan tampil di sini setelah ada dua titik."
+  },
+  "row": {
+    "aboveHome": "Di atas home",
+    "aboveGround": "Di atas tanah",
+    "aboveSea": "Di atas permukaan laut",
+    "speed": "Kecepatan dari sini",
+    "speedHint": "Mengatur kecepatan menuju waypoint ini dan setelahnya",
+    "wait": "Tunggu",
+    "more": "Semua pengaturan",
+    "less": "Lebih sedikit pengaturan",
+    "tooLow": "Terlalu rendah",
+    "home": "Home",
+    "atHome": "Tempat drone lepas landas"
+  },
+  "new": "Waypoint baru",
+  "emptyTitle": "Klik peta untuk mulai",
+  "emptyText": "Setiap klik menambahkan waypoint. Seret titik putih di antaranya untuk membelokkan rute, atau buka rencana yang sudah disimpan.",
+  "open": "Buka rencana",
+  "legDot": "Seret untuk menambah waypoint di sini"
+}

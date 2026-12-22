@@ -1,0 +1,63 @@
+{
+  "list": "Seznam",
+  "table": "Tabulka",
+  "listHint": "Mapa s body trasy vedle a profilem výšky dole",
+  "tableHint": "Všechny hodnoty každého řádku pod mapou",
+  "untitled": "Nový plán",
+  "libraryHint": "Otevřít nebo uložit plány v knihovně",
+  "tools": {
+    "waypoint": "Bod trasy",
+    "waypointHint": "Klikněte na mapu a přidejte body trasy",
+    "survey": "Průzkum",
+    "corridor": "Koridor",
+    "structure": "Struktura",
+    "landing": "Přistání",
+    "fence": "Geofence",
+    "rally": "Záchytný bod"
+  },
+  "stat": {
+    "route": "trasa",
+    "time": "doba letu",
+    "left": "zbývá při přistání",
+    "leftHint": "Zbývající baterie na konci podle kapacity a proudu, který vozidlo v letu odebírá",
+    "leftUnknown": "Potřebuje kapacitu baterie a proud v letu. Klikněte a doplňte je.",
+    "clearance": "nejmenší odstup",
+    "clearanceHint": "Nejmenší výška nad zemí na trase bez stoupání po vzletu a přistání",
+    "highest": "nejvyšší bod"
+  },
+  "height": {
+    "title": "Výška podél trasy",
+    "drag": "Přetáhněte bod nahoru nebo dolů",
+    "minimum": "nad zemí alespoň",
+    "low": "Tady jen {{h}} nad zemí",
+    "hit": "Tady {{h}} do země",
+    "lowBuilding": "Tady jen {{h}} nad budovami",
+    "hitBuilding": "Tady {{h}} do budovy",
+    "raise": "Zvedněte bod trasy {{n}} o {{by}}",
+    "more_one": "a ještě {{count}} místo",
+    "more_few": "a ještě {{count}} místa",
+    "more_many": "a ještě {{count}} míst",
+    "more_other": "a ještě {{count}} místa",
+    "point": "Výška bodu trasy {{n}}",
+    "resize": "Přetažením zvětšíte nebo zmenšíte profil výšky",
+    "empty": "Výška trasy nad zemí se zobrazí, jakmile budou dva body."
+  },
+  "row": {
+    "aboveHome": "Nad domovem",
+    "aboveGround": "Nad zemí",
+    "aboveSea": "Nad mořem",
+    "speed": "Rychlost od tohoto bodu",
+    "speedHint": "Nastaví rychlost k tomuto bodu trasy a za ním",
+    "wait": "Čekat",
+    "more": "Všechna nastavení",
+    "less": "Méně nastavení",
+    "tooLow": "Příliš nízko",
+    "home": "Domov",
+    "atHome": "Kde dron vzlétá"
+  },
+  "new": "Nové body trasy",
+  "emptyTitle": "Začněte kliknutím na mapu",
+  "emptyText": "Každé kliknutí přidá bod trasy. Přetažením bílých teček mezi body ohnete trasu, nebo otevřete uložený plán.",
+  "open": "Otevřít plán",
+  "legDot": "Přetažením sem přidáte bod trasy"
+}

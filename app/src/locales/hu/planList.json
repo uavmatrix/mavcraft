@@ -1,0 +1,61 @@
+{
+  "list": "Lista",
+  "table": "Táblázat",
+  "listHint": "A térkép mellette az útpontokkal, alatta a magassági profil",
+  "tableHint": "Minden sor minden értéke, a térkép alatt",
+  "untitled": "Új terv",
+  "libraryHint": "Tervek megnyitása vagy mentése a könyvtárban",
+  "tools": {
+    "waypoint": "Útpont",
+    "waypointHint": "Kattintson a térképre útpontok hozzáadásához",
+    "survey": "Felmérés",
+    "corridor": "Folyosó",
+    "structure": "Építmény",
+    "landing": "Leszállás",
+    "fence": "Geokerítés",
+    "rally": "Gyülekezőpont"
+  },
+  "stat": {
+    "route": "útvonal",
+    "time": "repülési idő",
+    "left": "megmaradt a leszálláskor",
+    "leftHint": "Az akkumulátor töltöttsége a végén, a kapacitásból és a járműnek repülés közben felvett áramból",
+    "leftUnknown": "Az akkumulátor kapacitása és a repülési áram szükséges. Kattintson a kitöltéshez.",
+    "clearance": "legkisebb magasság",
+    "clearanceHint": "A legkisebb magasság a talaj felett az útvonalon, a felszállás és a leszállás nélkül",
+    "highest": "legmagasabb pont"
+  },
+  "height": {
+    "title": "Magasság az útvonal mentén",
+    "drag": "Húzza egy pontot fel vagy le",
+    "minimum": "legalább a talaj felett",
+    "low": "Itt csak {{h}} a talaj felett",
+    "hit": "Itt {{h}} mélyen a talajba megy",
+    "lowBuilding": "Itt csak {{h}} az épületek felett",
+    "hitBuilding": "Itt {{h}} mélyen egy épületbe megy",
+    "raise": "{{n}}. útpont emelése ennyivel: {{by}}",
+    "more_one": "és még {{count}} hely",
+    "more_other": "és még {{count}} hely",
+    "point": "A(z) {{n}}. útpont magassága",
+    "resize": "Húzza, hogy a magassági profil magasabb vagy alacsonyabb legyen",
+    "empty": "Itt jelenik meg az útvonal magassága a talaj felett, ha két pont van."
+  },
+  "row": {
+    "aboveHome": "Home pont felett",
+    "aboveGround": "Talaj felett",
+    "aboveSea": "Tengerszint felett",
+    "speed": "Sebesség innentől",
+    "speedHint": "Ennek az útpontnak és az utána következő szakasznak a sebessége",
+    "wait": "Várakozás",
+    "more": "Minden beállítás",
+    "less": "Kevesebb beállítás",
+    "tooLow": "Túl alacsony",
+    "home": "Home",
+    "atHome": "Ahonnan a drón felszáll"
+  },
+  "new": "Új útpontok",
+  "emptyTitle": "Kattintson a térképre a kezdéshez",
+  "emptyText": "Minden kattintás egy útpontot ad hozzá. A közöttük lévő fehér pontokat húzva hajlíthatja az útvonalat, vagy megnyithat egy mentett tervet.",
+  "open": "Terv megnyitása",
+  "legDot": "Húzza ide egy útpont hozzáadásához"
+}

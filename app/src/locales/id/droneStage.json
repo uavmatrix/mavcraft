@@ -1,0 +1,29 @@
+{
+  "reset": "Kembalikan",
+  "calibrated": "Sudah dikalibrasi",
+  "notCalibrated": "Belum dikalibrasi",
+  "notSetUp": "Belum diatur",
+  "done": "Sudah diatur",
+  "satellites_other": "{{count}} satelit",
+  "motors_other": "{{count}} motor",
+  "left_other": "{{count}} hal lagi sebelum {{name}} bisa terbang:",
+  "nothingLeft": "{{name}} sudah mengatur semua yang bisa dicek sendiri",
+  "spin": "Putar",
+  "spinning": "Berputar",
+  "spun": "Sudah diputar",
+  "upper": "Atas",
+  "lower": "Bawah",
+  "part": {
+    "gps": "GPS dan kompas",
+    "autopilot": "Flight controller",
+    "battery": "Baterai",
+    "radio": "Penerima radio",
+    "motors": "Motor",
+    "servos": "Permukaan kendali",
+    "airspeed": "Sensor kecepatan udara",
+    "gimbal": "Gimbal",
+    "rangefinder": "Pengukur jarak",
+    "parachute": "Parasut",
+    "steering": "Kemudi"
+  }
+}

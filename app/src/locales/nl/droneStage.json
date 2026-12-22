@@ -1,0 +1,32 @@
+{
+  "reset": "Terugzetten",
+  "calibrated": "Gekalibreerd",
+  "notCalibrated": "Niet gekalibreerd",
+  "notSetUp": "Nog niet ingesteld",
+  "done": "Ingesteld",
+  "satellites_one": "{{count}} satelliet",
+  "satellites_other": "{{count}} satellieten",
+  "motors_one": "{{count}} motor",
+  "motors_other": "{{count}} motoren",
+  "left_one": "{{count}} punt nog open voordat {{name}} kan vliegen:",
+  "left_other": "{{count}} punten nog open voordat {{name}} kan vliegen:",
+  "nothingLeft": "{{name}} heeft alles ingesteld wat het zelf kan controleren",
+  "spin": "Draaien",
+  "spinning": "Draait",
+  "spun": "Getest",
+  "upper": "Boven",
+  "lower": "Onder",
+  "part": {
+    "gps": "GPS en kompas",
+    "autopilot": "Vluchtcontroller",
+    "battery": "Accu",
+    "radio": "Ontvanger",
+    "motors": "Motoren",
+    "servos": "Besturingsoppervlakken",
+    "airspeed": "Snelheidssensor",
+    "gimbal": "Gimbal",
+    "rangefinder": "Afstandsmeter",
+    "parachute": "Parachute",
+    "steering": "Sturing"
+  }
+}

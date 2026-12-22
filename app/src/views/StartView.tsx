@@ -122,8 +122,8 @@ export function StartView() {
               <i className={`w-2 h-2 rounded-full shrink-0 ${status.tone}`} />
               {status.text}
             </p>
-            <h1 className="mt-2 font-semibold tracking-[-0.03em] leading-[1.04] text-balance wrap-anywhere line-clamp-3" style={{ fontSize: `clamp(34px, ${title.length > 22 ? 3.6 : title.length > 12 ? 4.6 : 6.2}vw, ${title.length > 22 ? 52 : title.length > 12 ? 66 : 88}px)` }} dir="auto" title={title}>
-              {title}
+            <h1 className="mt-2 font-semibold tracking-[-0.03em] leading-[1.04] text-balance wrap-anywhere line-clamp-3" style={{ fontSize: `clamp(34px, ${title.length > 22 ? 3.6 : title.length > 12 ? 4.6 : 6.2}vw, ${title.length > 22 ? 52 : title.length > 12 ? 66 : 88}px)` }} title={title}>
+              <bdi>{title}</bdi>
             </h1>
             <p className="mt-3 text-[16px] leading-relaxed text-fg/80">
               {hero?.drone ? (
@@ -204,8 +204,8 @@ function DroneCard({ entry, name, kind, disabled, onConnect }: { entry: StartEnt
     <div className="group relative min-h-[116px] rounded-2xl bg-panel/80 border border-line/60 hover:border-muted/60 hover:bg-raised/70 transition-colors overflow-hidden">
       {d?.model && <DronePicture model={d.model} accent={d.color} w={220} h={132} className="start-pic absolute end-0 top-1/2 -translate-y-1/2 opacity-85 group-hover:opacity-100 group-hover:scale-[1.04] transition duration-300 pointer-events-none" />}
       <button className="absolute inset-0 w-full text-start px-5 py-4 flex flex-col rounded-2xl" disabled={disabled} onClick={onConnect} aria-label={`${t("link.connect")}: ${name}`}>
-        <span className="max-w-[62%] text-[16px] font-semibold truncate" dir="auto">
-          {name}
+        <span className="max-w-[62%] text-[16px] font-semibold truncate">
+          <bdi>{name}</bdi>
         </span>
         <span className="max-w-[56%] text-[12.5px] text-muted truncate">{[kind, viaOf(entry.link)].filter((x) => x && x !== name).join(" · ")}</span>
         <span className="mt-auto max-w-[62%] h-6 flex items-center gap-2 text-[12.5px]">
@@ -238,13 +238,13 @@ function PickUp({ entries, nameOf, last }: { entries: StartEntry[]; nameOf: (e: 
   const todo = entries.find((e) => e.drone?.setup.length);
   const items: ReactNode[] = [];
   if (points > 0) items.push(<PickUpItem key="draft" icon={Route} title={t("start.planUnsaved")} text={t("start.planPoints", { count: points })} onClick={() => useApp.getState().set({ view: "plan" })} />);
-  else if (plan) items.push(<PickUpItem key="plan" icon={Route} title={plan.name} text={t("start.planSaved", { when: ago(plan.modifiedMs) })} onClick={() => void handleOpened([plan.path])} />);
+  else if (plan) items.push(<PickUpItem key="plan" icon={Route} title={isolate(plan.name)} text={t("start.planSaved", { when: ago(plan.modifiedMs) })} onClick={() => void handleOpened([plan.path])} />);
   if (last)
     items.push(
       <PickUpItem
         key="flight"
         icon={ScrollText}
-        title={t("start.flightTitle", { name: aircraft?.[last.aircraft]?.name || t("vehicleClass.other"), time: isolate(took(last.airS)), distance: isolate(fmtDistance(last.distanceM)) })}
+        title={t("start.flightTitle", { name: isolate(aircraft?.[last.aircraft]?.name || t("vehicleClass.other")), time: isolate(took(last.airS)), distance: isolate(fmtDistance(last.distanceM)) })}
         text={t("start.flight", { when: ago(last.takeoffMs) })}
         onClick={() => {
           if (last.tlog) return void reviewLog(last.tlog);
@@ -258,7 +258,7 @@ function PickUp({ entries, nameOf, last }: { entries: StartEntry[]; nameOf: (e: 
       <PickUpItem
         key="setup"
         icon={ListChecks}
-        title={t("start.setupLeft", { name: nameOf(todo), count: todo.drone!.setup.length })}
+        title={t("start.setupLeft", { name: isolate(nameOf(todo)), count: todo.drone!.setup.length })}
         text={todo.drone!.setup.map((p) => t(`setup.pages.${p}`)).join(", ")}
         onClick={() => useApp.getState().set({ view: "setup", setupPage: todo.drone!.setup[0] })}
       />,
@@ -277,7 +277,7 @@ function PickUpItem({ icon: Icon, title, text, onClick }: { icon: typeof Route; 
     <button className="flex items-center gap-3.5 border-t border-line text-start px-1 py-3 min-w-0 group" onClick={onClick}>
       <Icon size={18} className="shrink-0 text-muted group-hover:text-primary transition-colors" />
       <span className="min-w-0">
-        <span className="block text-[14px] font-medium truncate group-hover:underline underline-offset-2" dir="auto">
+        <span className="block text-[14px] font-medium truncate group-hover:underline underline-offset-2">
           {title}
         </span>
         <span className="block text-[12.5px] text-muted truncate" title={text}>

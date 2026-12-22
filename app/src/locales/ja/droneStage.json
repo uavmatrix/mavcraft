@@ -1,0 +1,29 @@
+{
+  "reset": "元に戻す",
+  "calibrated": "校正済み",
+  "notCalibrated": "未校正",
+  "notSetUp": "未設定",
+  "done": "設定済み",
+  "satellites_other": "衛星 {{count}} 個",
+  "motors_other": "モーター {{count}} 基",
+  "left_other": "{{name}} が飛行できるまで、残り {{count}} 項目:",
+  "nothingLeft": "{{name}} は、自分で確認できる項目をすべて設定済みです",
+  "spin": "試し回転",
+  "spinning": "回転中",
+  "spun": "回転確認済み",
+  "upper": "上側",
+  "lower": "下側",
+  "part": {
+    "gps": "GPS とコンパス",
+    "autopilot": "フライトコントローラー",
+    "battery": "バッテリー",
+    "radio": "受信機",
+    "motors": "モーター",
+    "servos": "操縦翼面",
+    "airspeed": "対気速度センサー",
+    "gimbal": "ジンバル",
+    "rangefinder": "測距計",
+    "parachute": "パラシュート",
+    "steering": "ステアリング"
+  }
+}

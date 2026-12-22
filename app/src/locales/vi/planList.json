@@ -1,0 +1,60 @@
+{
+  "list": "Danh sách",
+  "table": "Bảng",
+  "listHint": "Bản đồ với các điểm đường bay bên cạnh và biểu đồ độ cao bên dưới",
+  "tableHint": "Mọi giá trị của mọi dòng, bên dưới bản đồ",
+  "untitled": "Kế hoạch mới",
+  "libraryHint": "Mở hoặc lưu kế hoạch trong thư viện",
+  "tools": {
+    "waypoint": "Điểm đường bay",
+    "waypointHint": "Nhấp vào bản đồ để thêm điểm đường bay",
+    "survey": "Khảo sát",
+    "corridor": "Hành lang",
+    "structure": "Công trình",
+    "landing": "Hạ cánh",
+    "fence": "Hàng rào địa lý",
+    "rally": "Điểm tập kết"
+  },
+  "stat": {
+    "route": "tuyến bay",
+    "time": "thời gian bay",
+    "left": "còn lại khi hạ cánh",
+    "leftHint": "Pin còn lại khi kết thúc, tính từ dung lượng và dòng điện drone dùng trong chuyến bay",
+    "leftUnknown": "Cần dung lượng pin và dòng điện khi bay. Nhấp để điền.",
+    "clearance": "khoảng sáng thấp nhất",
+    "clearanceHint": "Độ cao thấp nhất so với mặt đất trên đường bay, không tính lúc cất cánh và hạ cánh",
+    "highest": "điểm cao nhất"
+  },
+  "height": {
+    "title": "Độ cao dọc tuyến bay",
+    "drag": "Kéo một điểm lên hoặc xuống",
+    "minimum": "cao hơn mặt đất ít nhất",
+    "low": "Ở đây chỉ cao {{h}} so với mặt đất",
+    "hit": "Ở đây đâm xuống đất {{h}}",
+    "lowBuilding": "Ở đây chỉ cao {{h}} so với các tòa nhà",
+    "hitBuilding": "Ở đây đâm vào tòa nhà {{h}}",
+    "raise": "Nâng điểm đường bay {{n}} thêm {{by}}",
+    "more_other": "và {{count}} nơi khác",
+    "point": "Độ cao điểm đường bay {{n}}",
+    "resize": "Kéo để biểu đồ độ cao cao hơn hoặc thấp hơn",
+    "empty": "Độ cao tuyến bay so với mặt đất sẽ hiện ở đây khi có hai điểm."
+  },
+  "row": {
+    "aboveHome": "Trên Home",
+    "aboveGround": "Trên mặt đất",
+    "aboveSea": "Trên mực nước biển",
+    "speed": "Tốc độ từ đây",
+    "speedHint": "Đặt tốc độ trên đường tới điểm này và sau đó",
+    "wait": "Chờ",
+    "more": "Mọi cài đặt",
+    "less": "Ít cài đặt hơn",
+    "tooLow": "Quá thấp",
+    "home": "Home",
+    "atHome": "Nơi drone cất cánh"
+  },
+  "new": "Điểm đường bay mới",
+  "emptyTitle": "Nhấp vào bản đồ để bắt đầu",
+  "emptyText": "Mỗi lần nhấp thêm một điểm đường bay. Kéo các chấm trắng giữa chúng để uốn tuyến bay, hoặc mở một kế hoạch đã lưu.",
+  "open": "Mở kế hoạch",
+  "legDot": "Kéo để thêm điểm đường bay ở đây"
+}

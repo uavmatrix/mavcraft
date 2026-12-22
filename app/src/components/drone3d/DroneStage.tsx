@@ -261,7 +261,7 @@ export default function DroneStage({ model, accent, hidden = false, labels = [],
         return (
           <button
             key={s.id}
-            className="absolute text-start px-1.5 py-1 -ms-1.5 rounded-md hover:bg-fg/6 focus-visible:outline-1 focus-visible:outline-primary"
+            className="absolute text-left px-1.5 py-1 -ml-1.5 rounded-md hover:bg-fg/6 focus-visible:outline-1 focus-visible:outline-primary"
             style={{ left: s.left, top: s.top, width: lw - 8 }}
             onClick={() => onPick?.(l.id)}
             aria-pressed={on}
