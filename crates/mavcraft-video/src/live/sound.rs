@@ -11,7 +11,7 @@
 
 use std::collections::VecDeque;
 use std::panic::{catch_unwind, AssertUnwindSafe};
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
@@ -41,6 +41,22 @@ pub struct Chunk {
     /// When it was heard, in the picture's time.
     pub ts_us: i64,
     pub pcm: Option<Vec<Sample>>,
+    turn: Turn,
+}
+
+/// Which camera's sound this is, counted by [`Sound::clear`]. Sound can wait
+/// for a slow network for a while; what was not sent when it is turned off, or
+/// when another camera takes over, must not be heard any more.
+#[derive(Clone)]
+struct Turn {
+    now: Arc<AtomicU64>,
+    mine: u64,
+}
+
+impl Turn {
+    fn over(&self) -> bool {
+        self.now.load(Ordering::Relaxed) != self.mine
+    }
 }
 
 // ---------------------------------------------------------------- resampling
@@ -350,7 +366,13 @@ fn stereo(s: &[f32], channels: usize) -> impl Iterator<Item = Sample> + '_ {
         .map(|c| [c[0], *c.get(1).unwrap_or(&c[0])])
 }
 
+fn silence(n: usize) -> impl Iterator<Item = Sample> {
+    std::iter::repeat_n([0.0; 2], n)
+}
+
 struct Decode {
+    /// See [`Turn`].
+    turn: u64,
     config: Option<(String, u32, u16, Vec<u8>)>,
     codec: Option<Codec>,
     pcm: Vec<f32>,
@@ -395,8 +417,8 @@ impl Decode {
     /// came out.
     fn packet(&mut self, ts_us: i64, data: Vec<u8>, shared: &Shared) -> bool {
         if let Some((last, due, len)) = self.due {
-            if (last - 500_000..=last).contains(&ts_us) {
-                // Its place is gone.
+            if (last - 500_000..=last).contains(&ts_us) || self.held.iter().any(|h| h.0 == ts_us) {
+                // Its place is gone, or it is here already.
                 return false;
             }
             if (due + len / 2 + 1..=due + len * 5).contains(&ts_us) {
@@ -434,20 +456,21 @@ impl Decode {
         let Some((_, rate, channels, _)) = self.config.as_ref() else {
             return false;
         };
+        // Up to five lost packets are filled in: with what Opus makes of what
+        // was heard, or with silence. Without, what follows would come early.
+        let lost = match self.due {
+            Some((_, due, len)) if len > 0 => (ts_us - due + len / 2) / len,
+            _ => 0,
+        };
+        let lost = if (1..=5).contains(&lost) { lost } else { 0 };
         match self.codec.as_mut() {
             Some(Codec::Opus(d)) => {
                 // 120 ms is the longest packet there is.
                 self.pcm.resize(5760 * 2, 0.0);
-                if let Some((_, due, len)) = self.due.filter(|d| d.2 > 0) {
-                    // Up to five lost packets are filled in from what was heard.
-                    let lost = (ts_us - due + len / 2) / len;
-                    if (1..=5).contains(&lost) {
-                        let one = (len * RATE as i64 / 1_000_000) as usize * 2;
-                        for _ in 0..lost {
-                            if let Ok(n) = d.decode(None, &mut self.pcm[..one], false) {
-                                shared.push(RATE, stereo(&self.pcm[..n * 2], 2));
-                            }
-                        }
+                let one = self.due.map_or(0, |d| d.2 * RATE as i64 / 1_000_000) as usize * 2;
+                for _ in 0..lost {
+                    if let Ok(n) = d.decode(None, &mut self.pcm[..one], false) {
+                        shared.push(self.turn, RATE, stereo(&self.pcm[..n * 2], 2));
                     }
                 }
                 let Ok(n) = d.decode(Some(data), &mut self.pcm, false) else {
@@ -455,7 +478,7 @@ impl Decode {
                 };
                 let len = at(n as i64);
                 self.due = Some((ts_us, ts_us + len, len));
-                shared.push(RATE, stereo(&self.pcm[..n * 2], 2));
+                shared.push(self.turn, RATE, stereo(&self.pcm[..n * 2], 2));
                 n > 0
             }
             Some(Codec::Aac(d)) => {
@@ -468,7 +491,12 @@ impl Decode {
                 let n = f.samples.len() / f.channels as usize;
                 let len = n as i64 * 1_000_000 / f.sample_rate as i64;
                 self.due = Some((ts_us, ts_us + len, len));
-                shared.push(f.sample_rate, stereo(&f.samples, f.channels as usize));
+                shared.push(self.turn, f.sample_rate, silence(lost as usize * n));
+                shared.push(
+                    self.turn,
+                    f.sample_rate,
+                    stereo(&f.samples, f.channels as usize),
+                );
                 !f.samples.is_empty()
             }
             Some(Codec::G711(f)) => {
@@ -477,7 +505,8 @@ impl Decode {
                 let n = data.len() as i64 / (*channels).max(1) as i64;
                 let len = n * 1_000_000 / *rate as i64;
                 self.due = Some((ts_us, ts_us + len, len));
-                shared.push(*rate, stereo(&self.pcm, *channels as usize));
+                shared.push(self.turn, *rate, silence(lost as usize * n as usize));
+                shared.push(self.turn, *rate, stereo(&self.pcm, *channels as usize));
                 !data.is_empty()
             }
             None => false,
@@ -492,17 +521,27 @@ struct State {
 }
 
 #[derive(Clone)]
-struct Shared(Arc<Mutex<State>>);
+struct Shared {
+    state: Arc<Mutex<State>>,
+    turn: Arc<AtomicU64>,
+}
 
 impl Shared {
     fn lock(&self) -> MutexGuard<'_, State> {
-        self.0.lock().unwrap_or_else(|e| e.into_inner())
+        self.state.lock().unwrap_or_else(|e| e.into_inner())
     }
-    fn push(&self, rate: u32, s: impl Iterator<Item = Sample>) {
-        self.lock().buffer.push(rate, s);
+    /// The state, unless this sound is from before it was cleared.
+    fn of(&self, turn: u64) -> Option<MutexGuard<'_, State>> {
+        let g = self.lock();
+        (self.turn.load(Ordering::Relaxed) == turn).then_some(g)
     }
-    fn heard(&self) {
-        let mut g = self.lock();
+    fn push(&self, turn: u64, rate: u32, s: impl Iterator<Item = Sample>) {
+        if let Some(mut g) = self.of(turn) {
+            g.buffer.push(rate, s);
+        }
+    }
+    fn heard(&self, turn: u64) {
+        let Some(mut g) = self.of(turn) else { return };
         g.heard = Some(Instant::now());
         g.unsupported = false;
     }
@@ -510,6 +549,7 @@ impl Shared {
 
 fn decode(rx: Receiver<Msg>, shared: Shared, waiting: Arc<AtomicUsize>) {
     let mut d = Decode {
+        turn: 0,
         config: None,
         codec: None,
         pcm: Vec::new(),
@@ -527,13 +567,15 @@ fn decode(rx: Receiver<Msg>, shared: Shared, waiting: Arc<AtomicUsize>) {
             } => {
                 d.config = Some((codec, rate.clamp(7_000, 96_000), channels, asc));
                 let bad = d.open().is_err();
-                shared.lock().unsupported = bad;
+                if let Some(mut g) = shared.of(d.turn) {
+                    g.unsupported = bad;
+                }
             }
             Msg::Data { ts_us, data } => {
                 // What comes in is from the network. Should a decoder ever
                 // trip over it, the sound starts afresh and nothing else notices.
                 match catch_unwind(AssertUnwindSafe(|| d.packet(ts_us, data, &shared))) {
-                    Ok(true) => shared.heard(),
+                    Ok(true) => shared.heard(d.turn),
                     Ok(false) => {}
                     Err(_) => {
                         log::warn!("go live: the sound decoder failed, starting it again");
@@ -550,16 +592,17 @@ fn decode(rx: Receiver<Msg>, shared: Shared, waiting: Arc<AtomicUsize>) {
                     .chunks_exact(2)
                     .map(|b| i16::from_le_bytes([b[0], b[1]]) as f32 / 32768.0)
                     .collect();
-                shared.push(rate.clamp(7_000, 96_000), stereo(&s, channels as usize));
-                shared.heard();
+                shared.push(
+                    d.turn,
+                    rate.clamp(7_000, 96_000),
+                    stereo(&s, channels as usize),
+                );
+                shared.heard(d.turn);
             }
             Msg::Clear => {
+                d.turn += 1;
                 d.config = None;
                 let _ = d.open();
-                let mut g = shared.lock();
-                g.buffer = Buffer::new();
-                g.heard = None;
-                g.unsupported = false;
             }
         }
     }
@@ -621,11 +664,14 @@ impl Sound {
     pub fn new(encoded: bool) -> Self {
         let (tx, rx) = channel();
         let waiting = Arc::new(AtomicUsize::new(0));
-        let shared = Shared(Arc::new(Mutex::new(State {
-            buffer: Buffer::new(),
-            heard: None,
-            unsupported: false,
-        })));
+        let shared = Shared {
+            state: Arc::new(Mutex::new(State {
+                buffer: Buffer::new(),
+                heard: None,
+                unsupported: false,
+            })),
+            turn: Arc::default(),
+        };
         let (s, w) = (shared.clone(), waiting.clone());
         if let Err(e) = std::thread::Builder::new()
             .name("go-live-sound".into())
@@ -684,7 +730,14 @@ impl Sound {
         });
     }
 
+    /// Nothing that came in before this is heard from now on.
     pub fn clear(&self) {
+        // One lock over both, so the decoding thread's turns follow in order.
+        let mut g = self.shared.lock();
+        self.shared.turn.fetch_add(1, Ordering::Relaxed);
+        g.buffer = Buffer::new();
+        g.heard = None;
+        g.unsupported = false;
         self.send(Msg::Clear);
     }
 
@@ -695,12 +748,17 @@ impl Sound {
         if jumped {
             s.buffer.restart();
         }
+        let turn = Turn {
+            mine: self.shared.turn.load(Ordering::Relaxed),
+            now: self.shared.turn.clone(),
+        };
         due.into_iter()
             .map(|t| {
                 let pcm = s.buffer.pull(now - t);
                 Chunk {
                     ts_us: t - s.buffer.waited + self.drawn_us,
                     pcm,
+                    turn: turn.clone(),
                 }
             })
             .collect()
@@ -792,7 +850,7 @@ impl Interleave {
         let plain = sound.is_empty() && self.inside.is_empty();
         self.pictures.push_back(Out::Video { item, dts, pts });
         for c in sound {
-            self.sound(c.ts_us + shift, c.pcm);
+            self.sound(c.ts_us + shift, c.pcm.filter(|_| !c.turn.over()));
         }
         // Without sound, or with sound held up, the picture goes on.
         let until = if plain {
@@ -936,9 +994,9 @@ mod tests {
             channels: 1,
             description: Vec::new(),
         });
-        // 20 ms each. 3 comes after 4 and 5, 7 twice, 9 never, 6 much too late.
+        // 20 ms each. 3 comes after 4 (twice) and 5, 7 twice, 9 never, 6 much too late.
         // Then the clock starts over.
-        for n in [0, 1, 2, 4, 5, 3, 6, 7, 7, 8, 10, 11, 12, 6, 13, 500, 501] {
+        for n in [0, 1, 2, 4, 4, 5, 3, 6, 7, 7, 8, 10, 11, 12, 6, 13, 500, 501] {
             s.event(&VideoEvent::Audio {
                 timestamp_us: n * 20_000,
                 data: vec![0x80 + n as u8 % 100; 160],
@@ -947,7 +1005,8 @@ mod tests {
         settle(&s);
         let q = &s.shared.lock().buffer.q;
         let got: Vec<f32> = q.iter().step_by(160).map(|s| s[0]).collect();
-        let want = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 44, 45].map(|n| ulaw(0x80 + n));
+        // Silence where 9 is missing.
+        let want = [0, 1, 2, 3, 4, 5, 6, 7, 8, 127, 10, 11, 12, 13, 44, 45].map(|n| ulaw(0x80 + n));
         assert_eq!(got, want);
     }
 
@@ -1047,6 +1106,42 @@ mod tests {
             b.pull(0);
         }
         assert!(b.seconds() < MAX_S + MAX_TARGET_S, "{}", b.seconds());
+    }
+
+    /// Turned off, or another camera: what still waits for the network goes
+    /// out silent, and so does what the decoder had not taken yet.
+    #[test]
+    fn cleared_sound_is_not_heard() {
+        let s = Sound::new(false);
+        let mut items = Vec::new();
+        for i in 0..50 {
+            s.pcm(8_000, 1, &[0, 0x40].repeat(320));
+            settle(&s);
+            items.push(picture(i, &s));
+        }
+        let loud = |i: &Item| i.sound.iter().any(|c| c.pcm.is_some());
+        assert!(loud(items.last().unwrap()));
+        s.pcm(8_000, 1, &[0, 0x40].repeat(8_000));
+        s.clear();
+        assert!(!loud(&picture(50, &s)));
+        settle(&s);
+        assert!(s.shared.lock().buffer.q.is_empty());
+        assert_eq!(s.state(), SoundState::None);
+        let mut il = Interleave::new();
+        let mut d = AacDecoder::with_config_bytes(&AAC_CONFIG).unwrap();
+        let mut n = 0;
+        for o in items.into_iter().flat_map(|i| il.item(i)) {
+            if let Out::Aac { data, .. } = o {
+                let f = d.decode(&data, None).unwrap();
+                assert!(f.samples.iter().all(|v| v.abs() < 0.001));
+                n += 1;
+            }
+        }
+        assert!(n > 50, "{n}");
+        // And the next camera's is.
+        s.pcm(8_000, 1, &[0, 0x40].repeat(8_000));
+        settle(&s);
+        assert!(loud(&picture(51, &s)));
     }
 
     /// The network's delay changes: soon after, the sound is where it was
