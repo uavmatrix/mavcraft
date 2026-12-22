@@ -9,6 +9,8 @@
   "battery": "當時電池電量為 {{percent}}。",
   "flown": "上次飛行：{{when}}，空中飛行 {{time}}。",
   "connectAll": "全部連線（{{n}}）",
+  "drones": "無人機",
+  "fleetDrones_other": "{{count}} 架無人機",
   "map": "地圖和 HUD",
   "mapHelp": "不連線無人機，直接開啟飛行畫面",
   "add": "新增無人機",

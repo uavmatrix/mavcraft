@@ -23,6 +23,7 @@ import {
   exportFleet,
   fleetChanges,
   fleetFromFile,
+  fleetLinkName,
   importFleet,
   writeFleetFile,
   fleetToFile,
@@ -341,6 +342,16 @@ describe("connection names in fleets", () => {
     expect(f.names).toEqual({ "udp:14550": "Plane" });
     const back = fleetFromFile(JSON.stringify(fleetToFile(f)));
     expect(back.names).toEqual({ "udp:14550": "Plane" });
+  });
+
+  it("names a link as it is called now, else as it was called when the fleet was saved", () => {
+    const f = { drones: [{ id: a, name: "DF1" }], names: { "serial:COM5:57600": "Boat" } };
+    useApp.getState().setSettings({ uavcastDrones: [{ id: a, name: "New name" }], linkNames: {} });
+    expect(fleetLinkName(f, `uavlink:${a}`)).toBe("New name");
+    useApp.getState().setSettings({ uavcastDrones: [] });
+    expect(fleetLinkName(f, `uavlink:${a}`)).toBe("DF1");
+    expect(fleetLinkName(f, "serial:COM5:57600")).toBe("Boat");
+    expect(fleetLinkName(f, "udpin:0.0.0.0:14550")).toBe("");
   });
 
   it("drops names for links the file does not hold", () => {

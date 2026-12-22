@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { noteDrones, startEntries, type KnownDrone } from "./knownDrones";
+import { fleetDrones, inOrder, noteDrones, ownName, startEntries, type KnownDrone } from "./knownDrones";
 
 const d = (o: Partial<KnownDrone> = {}): KnownDrone => ({ link: "serial:COM5:115200", sysid: 1, name: "", icon: "quad", class: "copter", model: null, color: "#f97316", seen: 100, battery: 80, aircraft: "", setup: [], ...o });
 
@@ -16,6 +16,20 @@ describe("noteDrones", () => {
   it("keeps two drones on one link apart, last heard first", () => {
     const got = noteDrones([d()], [d({ sysid: 2, seen: 300 })]);
     expect(got.map((x) => x.sysid)).toEqual([2, 1]);
+  });
+});
+
+describe("ownName", () => {
+  it("keeps a name given to the drone, also when its link has the same one", () => {
+    expect(ownName("DF1", true, "")).toBe("DF1");
+    expect(ownName("DF1", true, "DF1")).toBe("DF1");
+  });
+  it("leaves out its link's name, which can change while it is away", () => {
+    expect(ownName("Boat", false, "Boat")).toBe("");
+    expect(ownName("Copter 3", false, "")).toBe("");
+  });
+  it("tells drones that share a named link apart", () => {
+    expect(ownName("Copter 3", false, "Boat")).toBe("Copter 3");
   });
 });
 
@@ -37,5 +51,30 @@ describe("startEntries", () => {
   });
   it("never offers a replayed log", () => {
     expect(startEntries({ ...o, recent: ["replay:/tmp/a.tlog"] })).toEqual([]);
+  });
+});
+
+describe("inOrder", () => {
+  it("keeps the cards where they were, with new links last", () => {
+    const e = (link: string) => ({ link, drone: null });
+    expect(inOrder([e("new"), e("c"), e("a"), e("b")], ["a", "b", "c"]).map((x) => x.link)).toEqual(["a", "b", "c", "new"]);
+  });
+});
+
+describe("fleetDrones", () => {
+  const [a, b] = ["serial:COM5:57600", "tcpout:10.0.0.2:5760"];
+  it("counts one drone for each link, in the fleet's order", () => {
+    expect(fleetDrones([b, a], [d({ link: a })])).toEqual([
+      { link: b, drone: null },
+      { link: a, drone: d({ link: a }) },
+    ]);
+  });
+  it("counts every drone heard together on one link", () => {
+    const known = [d({ link: a, sysid: 3, seen: 500_000 }), d({ link: a, sysid: 1, seen: 495_000 })];
+    expect(fleetDrones([a], known).map((e) => e.drone?.sysid)).toEqual([1, 3]);
+  });
+  it("leaves out a drone that used the same radio earlier", () => {
+    const known = [d({ link: a, sysid: 3, seen: 900_000 }), d({ link: a, sysid: 1, seen: 100_000 })];
+    expect(fleetDrones([a], known).map((e) => e.drone?.sysid)).toEqual([3]);
   });
 });

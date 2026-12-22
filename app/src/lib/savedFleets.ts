@@ -293,6 +293,11 @@ export function dronesFor(links: string[]): SavedFleet["drones"] {
   });
 }
 
+/** What a drone or link in a saved fleet is called: its name now, else the one kept with the fleet, or "". */
+export function fleetLinkName(f: Pick<SavedFleet, "drones" | "names">, url: string): string {
+  return linkName(url) || (isUavlink(url) ? f.drones.find((d) => d.id === uavlinkId(url))?.name : f.names?.[url]) || "";
+}
+
 /** The saved fleet `name` would replace (same name, any case), other than `except`. */
 export function fleetNamed(name: string, fleets: SavedFleet[], except?: string): SavedFleet | undefined {
   const n = name.trim().toLowerCase();

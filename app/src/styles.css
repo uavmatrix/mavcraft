@@ -1178,15 +1178,6 @@ html[data-mobile], html[data-mobile] body { overflow: hidden; position: fixed; i
 [dir="rtl"] .start-sky::after {
   background: linear-gradient(to left, color-mix(in oklch, var(--bg) 72%, transparent), transparent 55%);
 }
-/* Fades out under the words beside it. */
-.start-view .start-pic {
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 38%);
-  mask-image: linear-gradient(to right, transparent, #000 38%);
-}
-[dir="rtl"] .start-view .start-pic {
-  -webkit-mask-image: linear-gradient(to left, transparent, #000 38%);
-  mask-image: linear-gradient(to left, transparent, #000 38%);
-}
 
 /* While something is drawn on the 2D map, every click belongs to the drawing: pins and shapes let it through. */
 .mvx-drawing .leaflet-marker-icon,

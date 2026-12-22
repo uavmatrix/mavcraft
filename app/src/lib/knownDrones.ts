@@ -20,7 +20,7 @@ import { isUavlink } from "./uavlink";
 export interface KnownDrone {
   link: string;
   sysid: number;
-  /** The name the user gave it, or "". */
+  /** Its own name, or "" when it goes by its link's name (read when shown: the user can change it) or has none. */
   name: string;
   /** Its map icon ("quad", "vtol"…), for the kind in words. */
   icon: string;
@@ -98,6 +98,39 @@ export function startEntries(o: { known: KnownDrone[]; lastOpen: string[]; recen
   });
 }
 
+/** `entries` in the order their links have in `order`; links that aren't in it come last. */
+export function inOrder(entries: StartEntry[], order: string[]): StartEntry[] {
+  const at = (e: StartEntry) => (order.includes(e.link) ? order.indexOf(e.link) : order.length);
+  return [...entries].sort((a, b) => at(a) - at(b));
+}
+
+/** Drones on one link last heard within this long of each other were there together, ms. */
+const TOGETHER_MS = 120_000;
+
+/**
+ * The drones a saved fleet connects, in its order. A link stands for one drone
+ * until several were heard there together the last time; one that was there
+ * before that (another drone on the same radio) doesn't count.
+ */
+export function fleetDrones(links: string[], known: KnownDrone[]): StartEntry[] {
+  return links.flatMap((link): StartEntry[] => {
+    const on = known.filter((d) => d.link === link);
+    if (!on.length) return [{ link, drone: null }];
+    const last = Math.max(...on.map((d) => d.seen));
+    return on
+      .filter((d) => last - d.seen < TOGETHER_MS)
+      .sort((a, b) => a.sysid - b.sysid)
+      .map((drone) => ({ link, drone }));
+  });
+}
+
+/**
+ * The name to keep for a drone shown as `shown`: "" when that is only its
+ * link's name, or its type and number on a link without one. Several drones on
+ * a named link are told apart by type and number.
+ */
+export const ownName = (shown: string, given: boolean, link: string) => (given || (link && shown !== link) ? shown : "");
+
 /** The real drones heard now. The one in use has its parameters here; the others are known by their type. */
 function heardNow(): Parameters<typeof noteDrones>[1] {
   const s = useApp.getState();
@@ -114,7 +147,7 @@ function heardNow(): Parameters<typeof noteDrones>[1] {
       return {
         link: v.link,
         sysid: v.sysid,
-        name: hasVehicleName(v.sysid) || linkName(v.link) ? vehicleName(v.sysid) : "",
+        name: ownName(vehicleName(v.sysid), hasVehicleName(v.sysid), linkName(v.link)),
         icon: frameIcon(v.class, v.mav_type, v.vtol) ?? "",
         class: v.class,
         color: activeVehicleColor(v.sysid),

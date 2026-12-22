@@ -9,6 +9,8 @@
   "battery": "Bateri ketika itu ialah {{percent}}.",
   "flown": "Terakhir diterbangkan {{when}}, {{time}} di udara.",
   "connectAll": "Sambung semua ({{n}})",
+  "drones": "Dron",
+  "fleetDrones_other": "{{count}} dron",
   "map": "Peta dan HUD",
   "mapHelp": "Buka paparan Terbang tanpa dron",
   "add": "Tambah dron",

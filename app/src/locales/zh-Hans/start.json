@@ -9,6 +9,8 @@
   "battery": "当时电池电量为 {{percent}}。",
   "flown": "上次飞行：{{when}}，空中飞行 {{time}}。",
   "connectAll": "全部连接（{{n}}）",
+  "drones": "无人机",
+  "fleetDrones_other": "{{count}} 架无人机",
   "map": "地图和 HUD",
   "mapHelp": "不连接无人机，直接打开飞行视图",
   "add": "添加无人机",

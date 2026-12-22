@@ -9,6 +9,8 @@
   "battery": "その時点のバッテリーは {{percent}} でした。",
   "flown": "最後の飛行: {{when}}、空中時間 {{time}}。",
   "connectAll": "すべて接続 ({{n}})",
+  "drones": "ドローン",
+  "fleetDrones_other": "ドローン {{count}} 機",
   "map": "地図と HUD",
   "mapHelp": "ドローンなしで飛行画面を開く",
   "add": "ドローンを追加",
