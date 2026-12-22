@@ -24,7 +24,7 @@ export function FileTypesSection() {
   const name = branding.shortName;
   return (
     <div id="file-types">
-      <SectionTitle>{t("fileTypes.title")}</SectionTitle>
+      <SectionTitle doc="fileTypes">{t("fileTypes.title")}</SectionTitle>
       <p className="px-3 py-1.5 text-xs text-muted leading-relaxed">{t("fileTypes.what")}</p>
       {os === "windows" ? (
         <Row label={t("fileTypes.makeDefault")} help={t("fileTypes.windowsHelp", { name })}>

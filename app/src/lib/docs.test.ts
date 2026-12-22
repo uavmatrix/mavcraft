@@ -1,15 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { DRAWER_DOCS, drawerDocUrl } from "./docs";
+import { DOCS_LOCALES, DRAWER_DOCS, PLUGIN_DEV_DOCS, SECTION_DOCS, docUrl, sectionDoc } from "./docs";
+import { LANGUAGES } from "./language";
 
-describe("drawer guide links", () => {
-  it("point every link at the MavCraft guide over https", () => {
-    for (const url of Object.values(DRAWER_DOCS)) {
-      expect(url).toMatch(/^https:\/\/docs\.uavmatrix\.com\/mavcraft\//);
-    }
+describe("guide links", () => {
+  const paths = [...Object.values(DRAWER_DOCS), ...Object.values(SECTION_DOCS)];
+
+  it("point at a MavCraft guide page, with or without a place on it", () => {
+    // The slash before the "#" is the docs site's own form: without it the site redirects.
+    for (const path of paths) expect(path).toMatch(/^([a-z0-9-]+\/)+(#[a-z0-9-]+)?$/);
+    expect(PLUGIN_DEV_DOCS).toBe("https://docs.uavmatrix.com/mavcraft/plugins/developers/");
   });
 
-  it("returns undefined for a drawer with no guide page", () => {
-    expect(drawerDocUrl("logs")).toBeUndefined();
-    expect(drawerDocUrl("vehicle")).toContain("/settings#vehicle");
+  it("open in the app's language where the docs have it, in English otherwise", () => {
+    expect(docUrl("settings/go-live/", "en")).toBe("https://docs.uavmatrix.com/mavcraft/settings/go-live/");
+    expect(docUrl("settings/go-live/", "es")).toBe("https://docs.uavmatrix.com/es/mavcraft/settings/go-live/");
+    expect(docUrl("settings/go-live/", "zh-Hans")).toBe("https://docs.uavmatrix.com/zh-cn/mavcraft/settings/go-live/");
+    expect(docUrl("settings/go-live/", "nb")).toBe("https://docs.uavmatrix.com/mavcraft/settings/go-live/");
+    const codes: string[] = LANGUAGES.map((l) => l.code);
+    for (const lang of Object.keys(DOCS_LOCALES)) expect(codes).toContain(lang);
+  });
+
+  it("gives nothing for a section without a guide", () => {
+    expect(sectionDoc("video.goLive")).toBe("settings/go-live/");
+    expect(sectionDoc("video.nothing")).toBeUndefined();
   });
 });

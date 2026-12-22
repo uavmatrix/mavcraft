@@ -60,7 +60,7 @@ export function LogsDrawer() {
         </>
       )}
 
-      <SectionTitle>{t("logs.recording")}</SectionTitle>
+      <SectionTitle doc="logRecording">{t("logs.recording")}</SectionTitle>
       <Row label={t("logs.telemetryLog")} help={t("logs.telemetryLogHelp")}>
         <div className="seg">
           {(["always", "armed", "off"] as const).map((m) => (
@@ -139,10 +139,10 @@ export function LogsDrawer() {
         </button>
       </div>
 
-      <SectionTitle>{t(replay ? "logs.opsReplay" : "logs.opsLive")}</SectionTitle>
+      <SectionTitle doc="logOperator">{t(replay ? "logs.opsReplay" : "logs.opsLive")}</SectionTitle>
       <OpList ops={ops} seekable={!!replay} />
 
-      <SectionTitle>{t("logs.files")}</SectionTitle>
+      <SectionTitle doc="logFiles">{t("logs.files")}</SectionTitle>
       <div className="px-3 pb-2 flex gap-2">
         <button className="btn btn-primary flex-1" onClick={() => void openReplay()}>
           <FolderOpen size={12} /> {t("logs.openFile")}

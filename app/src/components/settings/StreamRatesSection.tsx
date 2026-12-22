@@ -10,7 +10,7 @@ export function StreamRatesSection() {
   const shown = r.mode === "auto" ? RATES_AUTO : r;
   return (
     <>
-      <SectionTitle>{t("rates.title")}</SectionTitle>
+      <SectionTitle doc="rates">{t("rates.title")}</SectionTitle>
       <Row label={t("rates.mode")} help={t(`rates.modeHelp.${r.mode}`)}>
         <div className="seg">
           {(["auto", "custom", "vehicle"] as RateMode[]).map((m) => (

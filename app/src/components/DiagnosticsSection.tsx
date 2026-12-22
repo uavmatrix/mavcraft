@@ -71,7 +71,7 @@ export function DiagnosticsSection() {
 
   return (
     <>
-      <SectionTitle>{t("diagnostics.title")}</SectionTitle>
+      <SectionTitle doc="diagnostics">{t("diagnostics.title")}</SectionTitle>
       <div className="px-3 py-2 flex flex-col gap-2">
         {diag?.unseen_crash && (
           <div role="status" className="rounded-[6px] border border-warn/50 bg-warn/10 px-2.5 py-2 text-xs leading-relaxed">

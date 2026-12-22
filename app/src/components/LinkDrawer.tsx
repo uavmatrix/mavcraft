@@ -458,7 +458,7 @@ function GroundStationSection() {
   };
   return (
     <>
-      <SectionTitle>{t("groundStation.title")}</SectionTitle>
+      <SectionTitle doc="groundStation">{t("groundStation.title")}</SectionTitle>
       <Row label={t("groundStation.sysid")} help={t("groundStation.sysidHelp")}>
         <input
           className="input w-20 num text-end"
@@ -491,7 +491,7 @@ function GroundStationSection() {
           </button>
         </div>
       </Row>
-      <SectionTitle>{t("groundStation.forwarding")}</SectionTitle>
+      <SectionTitle doc="forwarding">{t("groundStation.forwarding")}</SectionTitle>
       <Row label={t("groundStation.forwardEnable")} help={t("groundStation.forwardHelp")}>
         <div className="seg">
           <button data-on={s.settings.mavForward} onClick={() => set({ mavForward: true })}>

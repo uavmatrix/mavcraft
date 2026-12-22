@@ -7,6 +7,8 @@ import { run } from "../lib/actions";
 import { useApp } from "../lib/store";
 import { paramValue } from "../lib/paramNames";
 import { enumOption } from "../lib/paramDocs";
+import { SECTION_DOCS, type SectionDoc } from "../lib/docs";
+import { ReadMore } from "./ReadMore";
 import { parseNumberText, stepNumber } from "../lib/numberText";
 import { useFieldText } from "../lib/useFieldText";
 
@@ -208,13 +210,23 @@ export const SECTION_BAR = "sticky top-0 z-10 bg-raised border-y border-line";
 /** The orange line under an open section's title bar. */
 export const SECTION_OPEN = "shadow-[inset_0_-2px_0_var(--color-primary)]";
 
-export function SectionTitle({ children }: { children: React.ReactNode }) {
+export function SectionTitle({ children, doc }: { children: React.ReactNode; /** Its place in the guide: a "Read more" link at the end of the line. */ doc?: SectionDoc }) {
   const inFold = useContext(InFold);
   const bar = useContext(BarTitles);
-  if (inFold) return <SubTitle>{children}</SubTitle>;
+  const more = doc && <ReadMore path={SECTION_DOCS[doc]} about={children} className="ms-auto shrink-0" />;
+  if (inFold)
+    return (
+      <SubTitle>
+        {children}
+        {more}
+      </SubTitle>
+    );
   if (bar)
     return (
-      <h4 className={`${SECTION_BAR} ${SECTION_OPEN} mt-1.5 first:mt-0 mb-1 px-3 py-2.5 text-[13.5px] font-semibold text-fg first-letter:uppercase`}>{children}</h4>
+      <div className={`${SECTION_BAR} ${SECTION_OPEN} mt-1.5 first:mt-0 mb-1 px-3 py-2.5 flex items-center gap-2`}>
+        <h4 className="m-0 min-w-0 text-[13.5px] font-semibold text-fg first-letter:uppercase">{children}</h4>
+        {more}
+      </div>
     );
   return <h4 className="px-3 pt-3 pb-1 text-[10.5px] font-semibold uppercase tracking-wider text-dim">{children}</h4>;
 }

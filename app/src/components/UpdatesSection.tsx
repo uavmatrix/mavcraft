@@ -20,7 +20,7 @@ export function UpdatesSection() {
 
   return (
     <div id="updates">
-      <SectionTitle>{t("updates.title")}</SectionTitle>
+      <SectionTitle doc="updates">{t("updates.title")}</SectionTitle>
       {!u.supported ? (
         <p className="px-3 py-1.5 text-xs text-muted">{t("updates.unsupported")}</p>
       ) : (

@@ -51,7 +51,7 @@ export function CotSection() {
 
   return (
     <>
-      <SectionTitle>{t("cot.title")}</SectionTitle>
+      <SectionTitle doc="cot">{t("cot.title")}</SectionTitle>
       <Row label={t("cot.enable")} help={t("cot.help")}>
         <div className="seg">
           <button data-on={on} onClick={() => set({ cotOut: true })}>

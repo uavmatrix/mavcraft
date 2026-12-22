@@ -10,7 +10,7 @@ export function UnitsSection() {
   const preset = presetOf(u);
   return (
     <>
-      <SectionTitle>{t("units.title")}</SectionTitle>
+      <SectionTitle doc="units">{t("units.title")}</SectionTitle>
       <Row label={t("units.preset")} help={t("units.presetHelp")}>
         <div className="seg">
           {(Object.keys(UNIT_PRESETS) as (keyof typeof UNIT_PRESETS)[]).map((k) => (
