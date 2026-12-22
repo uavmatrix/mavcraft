@@ -968,8 +968,9 @@ pub async fn run_udp_audio(
 // ------------------------------------------------------------------ sound
 
 /// Where a UDP video stream's sound arrives: the video port + 2, as RTP.
-/// UAVcast Pro sends Opus there (payload type 97); G.711 (payload types 0
-/// and 8) plays too. The port + 1 is left to RTCP.
+/// UAVcast Pro sends Opus there (payload type 97) or AAC (payload type 98,
+/// see [`aac_frames`]); G.711 (payload types 0 and 8) plays too. The port + 1
+/// is left to RTCP.
 pub const AUDIO_PORT_OFFSET: u16 = 2;
 
 /// The biggest RTP payload taken as sound. An Opus packet is at most 1275
@@ -982,7 +983,8 @@ struct SoundPort {
     _hub: Arc<Hub>,
     rx: broadcast::Receiver<Heard>,
     ssrc: Option<u32>,
-    codec: Option<(&'static str, u32)>,
+    /// Payload type and format of the current sound.
+    codec: Option<(u8, Sound)>,
     /// First RTP timestamp of the current sound, for the frame times.
     base: u32,
     /// Senders (by SSRC) on this port that turned out to send video.
@@ -1111,13 +1113,93 @@ fn looks_like_video(payload: &[u8]) -> bool {
     h264 || h265
 }
 
-/// The WebCodecs codec and clock rate for an RTP audio payload type.
-fn audio_codec(pt: u8) -> (&'static str, u32) {
-    match pt {
-        0 => ("ulaw", 8000),
-        8 => ("alaw", 8000),
-        _ => ("opus", 48000),
+/// How a sound stream is encoded.
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Sound {
+    Ulaw,
+    Alaw,
+    Opus,
+    /// AAC-LC in RFC 3640 packets. Without an SDP the rate can't be known:
+    /// 48 kHz, as UAVcast Pro sends it.
+    Aac {
+        channels: u16,
+    },
+}
+
+/// Samples in one AAC-LC frame.
+const AAC_FRAME_SAMPLES: u32 = 1024;
+
+impl Sound {
+    /// Told from a stream's first packet; None if that packet can't tell yet.
+    fn of(pt: u8, payload: &[u8]) -> Option<Sound> {
+        match pt {
+            0 => Some(Sound::Ulaw),
+            8 => Some(Sound::Alaw),
+            _ => match aac_frames(payload) {
+                // The first element of a frame: one channel or a pair. Others
+                // (filler, which some encoders start with) don't tell.
+                Some(frames) => match frames[0].first()? >> 5 {
+                    0 => Some(Sound::Aac { channels: 1 }),
+                    1 => Some(Sound::Aac { channels: 2 }),
+                    _ => None,
+                },
+                None => Some(Sound::Opus),
+            },
+        }
     }
+
+    fn rate(self) -> u32 {
+        match self {
+            Sound::Ulaw | Sound::Alaw => 8000,
+            Sound::Opus | Sound::Aac { .. } => 48000,
+        }
+    }
+
+    fn config(self) -> VideoEvent {
+        let (codec, channels, description) = match self {
+            Sound::Ulaw => ("ulaw", 1, Vec::new()),
+            Sound::Alaw => ("alaw", 1, Vec::new()),
+            Sound::Opus => ("opus", 2, Vec::new()),
+            // AudioSpecificConfig: AAC-LC (2), 48 kHz (index 3), channels.
+            Sound::Aac { channels } => (
+                "mp4a.40.2",
+                channels,
+                vec![0x11, 0x80 | (channels as u8) << 3],
+            ),
+        };
+        VideoEvent::AudioConfig {
+            codec: codec.to_string(),
+            sample_rate: self.rate(),
+            channels,
+            description,
+        }
+    }
+}
+
+/// The AAC frames in an RFC 3640 (`mpeg4-generic`, AAC-hbr) payload: the
+/// length of the headers in bits, a 16-bit header per frame (13 bits size, 3
+/// bits index), then the frames. None if the payload isn't exactly that, which
+/// is what tells AAC from Opus without an SDP. A frame split over several
+/// packets isn't taken: at 48 kHz that needs over 500 kbit/s.
+fn aac_frames(payload: &[u8]) -> Option<Vec<&[u8]>> {
+    let bits = u16::from_be_bytes([*payload.first()?, *payload.get(1)?]) as usize;
+    if bits == 0 || bits % 16 != 0 {
+        return None;
+    }
+    let headers = payload.get(2..2 + bits / 8)?;
+    let mut data = &payload[2 + bits / 8..];
+    let mut frames = Vec::with_capacity(bits / 16);
+    for h in headers.chunks_exact(2) {
+        let h = u16::from_be_bytes([h[0], h[1]]);
+        let size = (h >> 3) as usize;
+        if h & 7 != 0 || size == 0 || size > data.len() {
+            return None;
+        }
+        let (frame, rest) = data.split_at(size);
+        frames.push(frame);
+        data = rest;
+    }
+    data.is_empty().then_some(frames)
 }
 
 impl SoundPort {
@@ -1140,7 +1222,8 @@ impl SoundPort {
         if self.video.contains(&ssrc) || payload.is_empty() {
             return out;
         }
-        if payload.len() > MAX_AUDIO_PAYLOAD
+        // Several AAC frames in one packet can be bigger than any Opus packet.
+        if (payload.len() > MAX_AUDIO_PAYLOAD && aac_frames(payload).is_none())
             || video_ssrc == Some(ssrc)
             || looks_like_video(payload)
         {
@@ -1151,24 +1234,37 @@ impl SoundPort {
             }
             return out;
         }
-        let codec = audio_codec(pkt[1] & 0x7f);
-        if self.ssrc != Some(ssrc) || self.codec != Some(codec) {
-            // A new sound (or the sender started again): configure the decoder.
-            self.ssrc = Some(ssrc);
-            self.codec = Some(codec);
-            self.base = ts;
-            out.push(VideoEvent::AudioConfig {
-                codec: codec.0.to_string(),
-                sample_rate: codec.1,
-                channels: if codec.0 == "opus" { 2 } else { 1 },
-                description: Vec::new(),
+        let pt = pkt[1] & 0x7f;
+        let sound = match self.codec {
+            Some((p, sound)) if self.ssrc == Some(ssrc) && p == pt => sound,
+            _ => {
+                // A new sound (or the sender started again): configure the decoder.
+                let Some(sound) = Sound::of(pt, payload) else {
+                    return out;
+                };
+                self.ssrc = Some(ssrc);
+                self.codec = Some((pt, sound));
+                self.base = ts;
+                out.push(sound.config());
+                sound
+            }
+        };
+        let ticks = ts.wrapping_sub(self.base) as i64;
+        let at = |ticks: i64| ticks * 1_000_000 / sound.rate() as i64;
+        if let Sound::Aac { .. } = sound {
+            // A packet that isn't whole frames (damaged) would only upset the decoder.
+            for (i, frame) in aac_frames(payload).into_iter().flatten().enumerate() {
+                out.push(VideoEvent::Audio {
+                    timestamp_us: at(ticks + i as i64 * AAC_FRAME_SAMPLES as i64),
+                    data: frame.to_vec(),
+                });
+            }
+        } else {
+            out.push(VideoEvent::Audio {
+                timestamp_us: at(ticks),
+                data: payload.to_vec(),
             });
         }
-        let ticks = ts.wrapping_sub(self.base) as i64;
-        out.push(VideoEvent::Audio {
-            timestamp_us: ticks * 1_000_000 / codec.1 as i64,
-            data: payload.to_vec(),
-        });
         out
     }
 }
@@ -1976,6 +2072,52 @@ mod tests {
         assert!(matches!(
             &snd.push(&big, None)[0],
             VideoEvent::AudioConfig { .. }
+        ));
+        // AAC as UAVcast Pro sends it: one stereo frame per packet, its header
+        // taken off. The config is the AudioSpecificConfig of 48 kHz stereo.
+        let aac = |pt: u8, ssrc: u32, ts: u32, frames: &[&[u8]]| {
+            let mut body = ((frames.len() * 16) as u16).to_be_bytes().to_vec();
+            for f in frames {
+                body.extend_from_slice(&((f.len() as u16) << 3).to_be_bytes());
+            }
+            body.extend(frames.concat());
+            let mut p = rtp(1, ts, true, &body);
+            p[1] = 0x80 | pt;
+            p[8..12].copy_from_slice(&ssrc.to_be_bytes());
+            p
+        };
+        let stereo = [0x21u8, 0x10, 0x05, 0x40];
+        let ev = snd.push(&aac(98, 8, 5000, &[&stereo]), None);
+        assert!(matches!(
+            &ev[..],
+            [VideoEvent::AudioConfig { codec, sample_rate: 48000, channels: 2, description },
+             VideoEvent::Audio { timestamp_us: 0, data }]
+                if codec == "mp4a.40.2" && description == &[0x11, 0x90] && data == &stereo
+        ));
+        let ev = snd.push(&aac(98, 8, 5000 + 48 * 1024, &[&stereo]), None);
+        assert!(matches!(
+            &ev[..],
+            [VideoEvent::Audio {
+                timestamp_us: 1_024_000,
+                ..
+            }]
+        ));
+        // A damaged packet is left out and doesn't turn the sound into Opus.
+        assert!(snd.push(&pkt(98, 8, 6000, 90), None).is_empty());
+        assert_eq!(snd.push(&aac(98, 8, 7000, &[&stereo]), None).len(), 1);
+        // Another sender: mono, a first frame that opens with filler, then
+        // several frames in one packet bigger than any Opus packet.
+        let filler = [0xdeu8, 0x02, 0x00];
+        assert!(snd.push(&aac(97, 9, 0, &[&filler]), None).is_empty());
+        let mono = [0x01u8; 500];
+        let ev = snd.push(&aac(97, 9, 1024, &[&mono, &mono, &mono]), None);
+        assert!(
+            matches!(&ev[0], VideoEvent::AudioConfig { channels: 1, description, .. } if description == &[0x11, 0x88])
+        );
+        assert_eq!(ev.len(), 4);
+        assert!(matches!(
+            &ev[3],
+            VideoEvent::Audio { timestamp_us: 42_666, data } if data == &mono
         ));
         // Another sender with Opus: configured again.
         let ev = snd.push(&pkt(97, 3, 5, 80), None);

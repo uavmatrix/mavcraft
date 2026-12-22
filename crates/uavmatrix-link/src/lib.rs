@@ -43,7 +43,7 @@ pub const ALPN: &[u8] = b"uavmatrix/link/0";
 pub const CH_MAVLINK: u8 = 0;
 /// Video RTP, drone -> GCS. Camera N uses `CH_VIDEO + N`.
 pub const CH_VIDEO: u8 = 1;
-/// Sound RTP (Opus), drone -> GCS. Camera N's sound uses `CH_AUDIO + N`,
+/// Sound RTP (Opus or AAC), drone -> GCS. Camera N's sound uses `CH_AUDIO + N`,
 /// sent with the same access as its video.
 pub const CH_AUDIO: u8 = 0x21;
 /// A display name (UTF-8). GCS -> drone: this device's name, shown in the

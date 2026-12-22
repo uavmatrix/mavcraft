@@ -41,7 +41,7 @@ pub fn looks_like_video(b: &[u8]) -> bool {
 }
 
 /// The smallest RTP packet that tells a port carries video. Sound is RTP
-/// with a dynamic payload type too (UAVcast Pro sends Opus to the video
+/// with a dynamic payload type too (UAVcast Pro sends sound to the video
 /// port plus two, also a usual video port), but its packets stay small
 /// (20 ms of Opus is a few hundred bytes at most), while video sends
 /// full-size packets with every key frame.
