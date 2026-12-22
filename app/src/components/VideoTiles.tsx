@@ -130,6 +130,7 @@ function Tile({
   return (
     <div
       ref={box}
+      data-fly-view={tile.url}
       className={`absolute z-650 panel overflow-hidden flex flex-col shadow-[0_10px_28px_rgba(0,0,0,.45)] ${live ? "" : "transition-[left,top] duration-150"}`}
       style={{ left: placed.x, top: placed.y, width: placed.w }}
     >

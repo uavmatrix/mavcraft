@@ -20,6 +20,14 @@ describe("minimized views in the navigation", () => {
     expect(chips(html)).toEqual(["HUD"]);
   });
 
+  it("marks each hidden view with an edge line and a label that names it with Show", () => {
+    setApp("fly", ["mainPanel", "telemetry"]);
+    const html = renderToStaticMarkup(<Rail />);
+    expect(html.match(/data-hidden-edge/g)).toHaveLength(2);
+    expect([...html.matchAll(/data-hidden-label="([^"]+)"/g)].map((m) => m[1])).toEqual(["mainPanel", "telemetry"]);
+    expect([...html.matchAll(/data-hidden-show="([^"]+)"/g)].map((m) => m[1])).toEqual(["mainPanel", "telemetry"]);
+  });
+
   it("still says HUD when the minimized HUD has video under it", () => {
     const init = useApp.getInitialState();
     Object.assign(init, { view: "fly", settings: { ...init.settings, minimized: ["mainPanel"], videoAutoStart: true, videoUrl: "udp://0.0.0.0:5600" } });
