@@ -7,7 +7,7 @@ import { CircleDot, SquareArrowOutUpRight, Maximize2, Minus, Square, X } from "l
 import { SoundButton } from "./SoundButton";
 import { create } from "zustand";
 import { useApp, type VideoTile } from "../lib/store";
-import { canRecord, DEMO_CAMERA_2, detachVideo, makeMain, removeVideoTile, setMinimized, toggleRecording } from "../lib/video";
+import { canRecord, DEMO_CAMERA_2, detachVideo, removeVideoTile, setMinimized, showVideoUnderHud, toggleRecording } from "../lib/video";
 import { SourceName } from "./SourceName";
 import { VideoView } from "./VideoView";
 import { ORDER, settle, useFloating } from "../lib/placement";
@@ -137,7 +137,9 @@ function Tile({
         className="flex items-center gap-1 ps-2 pe-1 border-b border-line/60 cursor-grab active:cursor-grabbing select-none touch-none"
         style={{ height: BAR_H }}
         onPointerDown={onDrag}
-        onDoubleClick={(e) => !demo && swapsOnDoubleClick(e.target) && makeMain(tile.url)}
+        onDoubleClick={(e) => {
+          if (!demo && swapsOnDoubleClick(e.target)) void showVideoUnderHud(tile.url);
+        }}
         title={demo ? undefined : t("video.tileHint")}
       >
         {demo ? (
@@ -164,7 +166,7 @@ function Tile({
             size={12}
             className="h-5 w-5 grid place-items-center rounded-sm hover:bg-raised text-muted hover:text-fg"
           />
-          <BarBtn title={t("video.makeMain")} onClick={() => makeMain(tile.url)}>
+          <BarBtn title={t("video.makeMain")} onClick={() => void showVideoUnderHud(tile.url)}>
             <Maximize2 size={11} />
           </BarBtn>
           <BarBtn title={t("video.detach")} onClick={() => void detachVideo(tile.url)}>
@@ -180,7 +182,13 @@ function Tile({
         )}
       </div>
       {/* Double-click the picture too (not its controls) to make it the main video. */}
-      <div className="relative" style={{ height: (placed.w * 9) / 16 }} onDoubleClick={(e) => !demo && swapsOnDoubleClick(e.target) && makeMain(tile.url)}>
+      <div
+        className="relative"
+        style={{ height: (placed.w * 9) / 16 }}
+        onDoubleClick={(e) => {
+          if (!demo && swapsOnDoubleClick(e.target)) void showVideoUnderHud(tile.url);
+        }}
+      >
         <VideoView url={tile.url} hud="off" compact primary={false} />
         <div
           className="absolute right-0 bottom-0 w-4 h-4 cursor-nwse-resize z-10 touch-none"

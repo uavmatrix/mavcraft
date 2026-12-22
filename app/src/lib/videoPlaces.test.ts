@@ -15,7 +15,7 @@ vi.mock("@tauri-apps/api/webviewWindow", () => ({
 vi.mock("@tauri-apps/api/event", () => ({ emit: async () => {} }));
 
 import { useApp } from "./store";
-import { showAsCard, showInPanel, showInWindow, stopEverywhere, videoPlaces, videoWindowLabel } from "./video";
+import { showAsCard, showInPanel, showInWindow, showVideoUnderHud, stopEverywhere, videoPlaces, videoWindowLabel } from "./video";
 
 const st = () => useApp.getState().settings;
 const tiles = () => st().videoTiles.map((t) => t.url);
@@ -30,6 +30,8 @@ describe("where a found camera plays, and moving it", () => {
       videoUrl: "",
       videoTiles: [],
       minimized: [],
+      mainView: "map",
+      hudOverVideo: "full",
       videoDismissed: [],
       videoMaxStreams: 6,
     } as never);
@@ -106,5 +108,28 @@ describe("where a found camera plays, and moving it", () => {
     useApp.getState().setSettings({ minimized: ["mainPanel"] } as never);
     await showInPanel("rtsp://a");
     expect(st().minimized).toEqual([]);
+  });
+
+  it("starting video in a minimized HUD brings the HUD back with the video under it", async () => {
+    useApp.getState().setSettings({ minimized: ["mainPanel", "telemetry"], hudOverVideo: "off" } as never);
+    await showInPanel("rtsp://a");
+    expect(st().minimized).toEqual(["telemetry"]);
+    expect(st().hudOverVideo).toBe("full");
+    expect(videoPlaces("rtsp://a")).toEqual(["panel"]);
+  });
+
+  it("making a card the main video brings a minimized HUD back", () => {
+    useApp.getState().setSettings({ videoAutoStart: true, videoUrl: "rtsp://a", minimized: ["mainPanel"] } as never);
+    void showAsCard("rtsp://b");
+    void showVideoUnderHud("rtsp://b");
+    expect(st().videoUrl).toBe("rtsp://b");
+    expect(tiles()).toEqual(["rtsp://a"]);
+    expect(st().minimized).toEqual([]);
+  });
+
+  it("leaves a hidden map hidden while the video is the big view", async () => {
+    useApp.getState().setSettings({ minimized: ["mainPanel"], mainView: "video" } as never);
+    await showInPanel("rtsp://a");
+    expect(st().minimized).toEqual(["mainPanel"]);
   });
 });
