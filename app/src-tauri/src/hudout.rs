@@ -18,6 +18,8 @@ use crate::{io_err, recording_name, AppState, CmdError, CmdResult};
 /// One output being sent: this one, or the live stream (`golive.rs`).
 pub(crate) struct Running {
     pub(crate) out: Output,
+    /// The stream the sound comes from (live streams only).
+    pub(crate) sound_from: Taken,
     /// For "video only": the stream URL whose frames go out as they are.
     tap: Option<String>,
     from: Taken,
@@ -30,10 +32,10 @@ const TAP_QUIET: Duration = Duration::from_millis(1500);
 /// Which running stream a tap takes. One camera can be open more than once
 /// (the main window and a pop-out), and every copy brings the same frames.
 #[derive(Default)]
-struct Taken(Option<(u64, Instant)>);
+pub(crate) struct Taken(Option<(u64, Instant)>);
 
 #[derive(Debug, PartialEq)]
-enum Take {
+pub(crate) enum Take {
     Yes,
     /// Yes, and it is another stream than before: its config goes first.
     Switch,
@@ -41,7 +43,7 @@ enum Take {
 }
 
 impl Taken {
-    fn take(&mut self, id: u64, key: bool, now: Instant) -> Take {
+    pub(crate) fn take(&mut self, id: u64, key: bool, now: Instant) -> Take {
         let r = match self.0 {
             Some((cur, _)) if cur == id => Take::Yes,
             Some((_, at)) if now.duration_since(at) < TAP_QUIET => return Take::No,
@@ -58,6 +60,7 @@ impl Running {
     pub(crate) fn new(out: Output, tap: Option<String>) -> Self {
         Self {
             out,
+            sound_from: Taken::default(),
             tap,
             from: Taken::default(),
         }
@@ -86,6 +89,13 @@ pub(crate) fn tap_into(
     ev: &VideoEvent,
     config: impl Fn() -> Option<StreamConfig>,
 ) {
+    // Sound has its own way (`golive::sound`).
+    if matches!(
+        ev,
+        VideoEvent::AudioConfig { .. } | VideoEvent::Audio { .. }
+    ) {
+        return;
+    }
     let mut g = slot.lock().unwrap();
     let Some(r) = g.as_mut() else { return };
     if r.tap.as_deref() != Some(url) {

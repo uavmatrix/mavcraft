@@ -23,7 +23,13 @@
   "show": "Arată",
   "hide": "Ascunde",
   "forget": "Uită",
-  "silent": "Transmisia are o pistă audio goală. Sunetul de la dronă nu este trimis.",
+  "sound": "Sunet",
+  "soundHelp": "Trimite sunetul videoclipului principal, chiar și când boxele sunt oprite. Când este oprit, spectatorii nu aud nimic. Imaginea unei camere RTSP se poate opri o clipă când pornește sunetul.",
+  "soundState": {
+    "on": "sunet activat",
+    "none": "nu există sunet de la cameră",
+    "unsupported": "sunetul camerei nu poate fi folosit"
+  },
   "start": "Începe transmisia live",
   "stop": "Oprește transmisia",
   "failed": "Transmisia live s-a oprit: {{error}}",

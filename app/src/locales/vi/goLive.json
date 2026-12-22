@@ -23,7 +23,13 @@
   "show": "Hiện",
   "hide": "Ẩn",
   "forget": "Xóa",
-  "silent": "Luồng có kênh âm thanh im lặng. Âm thanh từ drone không được gửi đi.",
+  "sound": "Âm thanh",
+  "soundHelp": "Gửi âm thanh của video chính, ngay cả khi loa của bạn đang tắt. Khi tắt, người xem không nghe thấy gì. Hình ảnh từ camera RTSP có thể dừng một lúc khi âm thanh bắt đầu.",
+  "soundState": {
+    "on": "đang gửi âm thanh",
+    "none": "camera không có âm thanh",
+    "unsupported": "không dùng được âm thanh của camera"
+  },
   "start": "Phát trực tiếp",
   "stop": "Dừng phát",
   "failed": "Đã dừng phát trực tiếp: {{error}}",

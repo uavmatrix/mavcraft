@@ -4,7 +4,8 @@ const calls: [string, unknown][] = [];
 const answers: Record<string, unknown> = {};
 vi.mock("./vehicleInvoke", () => ({ invoke: vi.fn() }));
 
-import { liveOptions, problemText, readSrt, saveServer, splitRtmp, startGoLive, stopGoLive, useGoLive, useGoLivePrefs, validRtmpUrl, validSrtHost } from "./goLive";
+import { liveOptions, problemText, readSrt, saveServer, setLiveSound, splitRtmp, startGoLive, stopGoLive, useGoLive, useGoLivePrefs, validRtmpUrl, validSrtHost } from "./goLive";
+import { wirePcm } from "./liveMic";
 import { useApp } from "./store";
 import { invoke } from "./vehicleInvoke";
 
@@ -52,7 +53,7 @@ describe("starting", () => {
 
   it("never puts a key in the options or the saved settings", () => {
     const o = liveOptions({ ...useGoLivePrefs.defaults, service: "srt", srtHost: "h:9000" }, null);
-    expect(o).toEqual({ service: "srt", url: "srt://h:9000", latencyMs: 200, tap: null });
+    expect(o).toEqual({ service: "srt", url: "srt://h:9000", latencyMs: 200, tap: null, sound: null });
     expect(Object.keys(useGoLivePrefs.defaults).join()).not.toMatch(/key|pass|secret|streamId/i);
   });
 
@@ -70,7 +71,7 @@ describe("starting", () => {
     expect(saved.join()).not.toContain("abc");
     expect(calls).toContainEqual(["live_secret_set", { id: "rtmp.key", value: "abc" }]);
     expect(useGoLivePrefs.getState().rtmpUrl).toBe("rtmp://h/live");
-    expect(calls.at(-1)).toEqual(["live_start", { opts: { service: "rtmp", url: "rtmp://h/live", latencyMs: 200, tap: "udp://0.0.0.0:5600" } }]);
+    expect(calls.at(-1)).toEqual(["live_start", { opts: { service: "rtmp", url: "rtmp://h/live", latencyMs: 200, tap: "udp://0.0.0.0:5600", sound: "udp://0.0.0.0:5600" } }]);
     expect(useGoLive.getState().running).toBe(true);
   });
 
@@ -155,6 +156,36 @@ describe("starting", () => {
     expect(calls.filter((c) => c[0] === "live_retap")).toEqual([["live_retap", { url: "udp://0.0.0.0:5602" }]]);
     expect(useGoLive.getState().since).toBeGreaterThan(0);
     vi.useRealTimers();
+  });
+
+  it("sends the main video's sound and follows it, and turns it off at once", async () => {
+    vi.useFakeTimers();
+    answers.live_secret_has = "keychain";
+    useGoLivePrefs.getState().set({ content: "video" });
+    await startGoLive();
+    const sounds = () => calls.filter((c) => c[0] === "live_sound").map((c) => (c[1] as { url: string | null }).url);
+    answers.live_status = { frames: 1, width: 1, height: 1, state: "live", error: null, sent: 1, dropped: 0, slow: false, reconnects: 0, rttMs: null, resent: null, sound: "on" };
+    await vi.advanceTimersByTimeAsync(2100);
+    expect(sounds()).toEqual([]);
+    useApp.setState((s) => ({ settings: { ...s.settings, videoUrl: "rtsp://cam/2" } }));
+    await vi.advanceTimersByTimeAsync(1100);
+    setLiveSound(false);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sounds()).toEqual(["rtsp://cam/2", null]);
+    await vi.advanceTimersByTimeAsync(2100);
+    setLiveSound(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sounds()).toEqual(["rtsp://cam/2", null, "rtsp://cam/2"]);
+    stopGoLive();
+    setLiveSound(false);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sounds()).toHaveLength(3);
+    vi.useRealTimers();
+  });
+
+  it("packs a capture device's sound for the core", () => {
+    const b = wirePcm(44100, [Float32Array.of(0, 1), Float32Array.of(-1, 0.5)]);
+    expect([...b]).toEqual([5, 2, 0x44, 0xac, 0, 0, 0, 0, 0, 0x80, 0xff, 0x7f, 0, 0x40]);
   });
 
   it("has words for a problem, and shows the code of one it doesn't know", () => {

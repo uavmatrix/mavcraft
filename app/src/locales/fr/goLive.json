@@ -23,7 +23,13 @@
   "show": "Afficher",
   "hide": "Masquer",
   "forget": "Supprimer",
-  "silent": "Le flux a une piste sonore muette. Le son du drone n'est pas envoyé.",
+  "sound": "Son",
+  "soundHelp": "Envoie le son de la vidéo principale, même lorsque vos haut-parleurs sont éteints. Désactivé, les spectateurs n'entendent rien. L'image d'une caméra RTSP peut se figer un instant au démarrage du son.",
+  "soundState": {
+    "on": "son activé",
+    "none": "aucun son de la caméra",
+    "unsupported": "le son de la caméra ne peut pas être utilisé"
+  },
   "start": "Passer en direct",
   "stop": "Arrêter la diffusion",
   "failed": "La diffusion en direct s'est arrêtée : {{error}}",

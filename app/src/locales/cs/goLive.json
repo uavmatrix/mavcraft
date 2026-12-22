@@ -23,7 +23,13 @@
   "show": "Zobrazit",
   "hide": "Skrýt",
   "forget": "Zapomenout",
-  "silent": "Stream má tichou zvukovou stopu. Zvuk z dronu se neposílá.",
+  "sound": "Zvuk",
+  "soundHelp": "Posílá zvuk hlavního videa, i když jsou vaše reproduktory vypnuté. Když je přepínač vypnutý, diváci neslyší nic. Obraz kamery RTSP se může na chvíli zastavit, když se spustí zvuk.",
+  "soundState": {
+    "on": "zvuk zapnut",
+    "none": "kamera neposílá žádný zvuk",
+    "unsupported": "zvuk kamery nelze použít"
+  },
   "start": "Zahájit živé vysílání",
   "stop": "Zastavit vysílání",
   "failed": "Živé vysílání skončilo: {{error}}",

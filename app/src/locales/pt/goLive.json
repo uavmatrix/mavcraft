@@ -23,7 +23,13 @@
   "show": "Mostrar",
   "hide": "Ocultar",
   "forget": "Esquecer",
-  "silent": "A transmissão tem uma faixa de áudio em silêncio. O som do drone não é enviado.",
+  "sound": "Som",
+  "soundHelp": "Envia o som do vídeo principal, mesmo com os alto-falantes desligados. Desligado, os espectadores não ouvem nada. A imagem de uma câmera RTSP pode travar por um momento quando o som começa.",
+  "soundState": {
+    "on": "som ativado",
+    "none": "sem som da câmera",
+    "unsupported": "o som da câmera não pode ser usado"
+  },
   "start": "Transmitir ao vivo",
   "stop": "Parar transmissão",
   "failed": "A transmissão ao vivo parou: {{error}}",

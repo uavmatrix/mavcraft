@@ -23,7 +23,13 @@
   "show": "Tonen",
   "hide": "Verbergen",
   "forget": "Vergeten",
-  "silent": "De stream heeft een stil geluidsspoor. Geluid van de drone wordt niet verstuurd.",
+  "sound": "Geluid",
+  "soundHelp": "Verstuurt het geluid van de hoofdvideo, ook als je luidsprekers uit staan. Uit betekent dat kijkers niets horen. Het beeld van een RTSP-camera kan even stilvallen wanneer het geluid begint.",
+  "soundState": {
+    "on": "geluid aan",
+    "none": "geen geluid van de camera",
+    "unsupported": "het geluid van de camera kan niet worden gebruikt"
+  },
   "start": "Live gaan",
   "stop": "Stream stoppen",
   "failed": "Livestream gestopt: {{error}}",

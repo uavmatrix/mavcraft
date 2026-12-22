@@ -1916,13 +1916,31 @@ struct Stream {
     ctl: Arc<Mutex<StreamCtl>>,
     /// The sender to show when several send to a UDP port (see `video_source`).
     pick: tokio::sync::watch::Sender<Option<String>>,
-    /// Sound on for this stream (see `video_audio`).
+    /// Whether the source passes sound on: for the UI, or the live stream.
     audio: tokio::sync::watch::Sender<bool>,
+    ui_audio: Arc<UiAudio>,
     /// The source URL, for the HUD output's "video only" tap.
     url: String,
     /// Where its frames go, to tell its view when the stream is stopped for
     /// another one (see `TOO_MANY_GRACE`).
     channel: Channel<InvokeResponseBody>,
+}
+
+/// Whether the UI plays a stream's sound (see `video_audio`).
+struct UiAudio {
+    on: std::sync::atomic::AtomicBool,
+    /// Counts the times it was turned on: each time the UI's decoder is new
+    /// and needs the config first.
+    turn: std::sync::atomic::AtomicU64,
+}
+
+impl Stream {
+    fn update_audio(&self) {
+        let on = self.ui_audio.on.load(std::sync::atomic::Ordering::SeqCst)
+            || golive::wants_sound(&self.url);
+        self.audio
+            .send_if_modified(|v| std::mem::replace(v, on) != on);
+    }
 }
 
 /// How long more than [`MAX_STREAMS`] may run in the main window before its
@@ -1981,6 +1999,8 @@ fn stop_extra_streams(streams: &mut std::collections::HashMap<u64, Stream>) {
 struct StreamCtl {
     /// The latest decoder config, so a recording can start mid-stream.
     config: Option<(String, Vec<u8>, u32, u32)>,
+    /// The latest [`VideoEvent::AudioConfig`], for who starts to listen later.
+    audio_config: Option<VideoEvent>,
     recorder: Option<mavcraft_video::record::Recorder>,
     /// Where the next file goes, while waiting for a config.
     record_to: Option<std::path::PathBuf>,
@@ -2064,10 +2084,18 @@ fn video_start(
     let ctl = Arc::new(Mutex::new(StreamCtl::default()));
     let task_ctl = ctl.clone();
     let (pick, pick_rx) = tokio::sync::watch::channel(source);
-    let (audio, audio_rx) = tokio::sync::watch::channel(audio.unwrap_or(false));
+    let ui_audio = Arc::new(UiAudio {
+        on: audio.unwrap_or(false).into(),
+        turn: 0.into(),
+    });
+    let ui = ui_audio.clone();
+    let (audio, audio_rx) =
+        tokio::sync::watch::channel(audio.unwrap_or(false) || golive::wants_sound(&url));
     let stream_url = url.clone();
     let view = channel.clone();
     let handle = tauri::async_runtime::spawn(async move {
+        // The UI's turn that has its audio config.
+        let mut configured = None;
         loop {
             let (tx, mut rx) = tokio::sync::mpsc::channel::<VideoEvent>(8);
             let u = url.clone();
@@ -2082,6 +2110,25 @@ fn video_start(
                 let config = || task_ctl.lock().unwrap().config.clone();
                 hudout::tap(id, &url, &ev, config);
                 golive::tap(id, &url, &ev, config);
+                if matches!(
+                    ev,
+                    VideoEvent::AudioConfig { .. } | VideoEvent::Audio { .. }
+                ) {
+                    let config = || task_ctl.lock().unwrap().audio_config.clone();
+                    golive::sound(id, &url, &ev, config);
+                    use std::sync::atomic::Ordering;
+                    if !ui.on.load(Ordering::SeqCst) {
+                        // Only the live stream wants it.
+                        continue;
+                    }
+                    let turn = Some(ui.turn.load(Ordering::SeqCst));
+                    if configured != turn {
+                        configured = turn;
+                        if let (VideoEvent::Audio { .. }, Some(c)) = (&ev, config()) {
+                            let _ = channel.send(InvokeResponseBody::Raw(c.to_wire()));
+                        }
+                    }
+                }
                 let bytes = ev.to_wire();
                 if channel.send(InvokeResponseBody::Raw(bytes)).is_err() {
                     return;
@@ -2117,10 +2164,15 @@ fn video_start(
             ctl,
             pick,
             audio,
+            ui_audio,
             url: stream_url,
             channel: view,
         },
     );
+    // The live stream may have begun to want its sound a moment ago.
+    if let Some(s) = streams.get(&id) {
+        s.update_audio();
+    }
     let in_window = streams
         .values()
         .filter(|s| limited_window(&s.window))
@@ -2149,11 +2201,15 @@ fn video_source(state: State<'_, AppState>, id: u64, source: Option<String>) {
 }
 
 /// Turn stream `id`'s sound on or off. Off, no sound reaches the UI; a UDP
-/// stream also stops listening on its audio port.
+/// stream also stops listening on its audio port, unless the live stream sends
+/// its sound.
 #[tauri::command]
 fn video_audio(state: State<'_, AppState>, id: u64, on: bool) {
     if let Some(s) = state.video.lock().unwrap().get(&id) {
-        s.audio.send_replace(on);
+        use std::sync::atomic::Ordering;
+        s.ui_audio.turn.fetch_add(1, Ordering::SeqCst);
+        s.ui_audio.on.store(on, Ordering::SeqCst);
+        s.update_audio();
     }
 }
 
@@ -2192,10 +2248,12 @@ fn record_event(ctl: &Mutex<StreamCtl>, ev: &VideoEvent, channel: &Channel<Invok
             Some(r) => r.push(*key, *timestamp_us, data).map_err(|e| e.to_string()),
             None => Ok(()),
         },
-        // Recordings are video only.
-        VideoEvent::Status { .. } | VideoEvent::AudioConfig { .. } | VideoEvent::Audio { .. } => {
+        VideoEvent::AudioConfig { .. } => {
+            c.audio_config = Some(ev.clone());
             Ok(())
         }
+        // Recordings are video only.
+        VideoEvent::Status { .. } | VideoEvent::Audio { .. } => Ok(()),
     };
     if let Err(e) = res {
         c.stop_recording();
@@ -2821,6 +2879,7 @@ pub fn run() {
             golive::live_secret_has,
             golive::live_start,
             golive::live_retap,
+            golive::live_sound,
             golive::live_push,
             golive::live_stop,
             golive::live_status,

@@ -32,7 +32,7 @@ let shared: AudioContext | null = null;
 const resumeWaiters = new Set<() => void>();
 
 /** The window's audio context, made on first use. */
-function context(): AudioContext | null {
+export function audioContext(): AudioContext | null {
   if (shared) return shared;
   if (typeof AudioContext === "undefined") return null;
   shared = new AudioContext({ latencyHint: "interactive" });
@@ -51,7 +51,7 @@ function context(): AudioContext | null {
 
 /** Ask the context to play: call from the click that turns sound on. */
 export function resumeAudio() {
-  const c = context();
+  const c = audioContext();
   if (c && c.state === "suspended") void c.resume();
 }
 
@@ -134,7 +134,7 @@ export function slot(next: number, now: number, dur: number): number | null {
 }
 
 export function createAudioPlayer(onState: (s: AudioState, detail?: string) => void): AudioPlayer {
-  const ctx = context();
+  const ctx = audioContext();
   const td = new TextDecoder();
   let closed = false;
   let decoder: AudioDecoder | null = null;
@@ -291,7 +291,7 @@ export function canHaveSound(url: string): boolean {
 
 /** Plays a microphone track (a capture device's own sound) on the window's audio context. */
 export function playMediaStream(stream: MediaStream, onState: (s: AudioState, detail?: string) => void): Pick<AudioPlayer, "setVolume" | "close"> {
-  const ctx = context();
+  const ctx = audioContext();
   if (!ctx) {
     onState("unsupported", "Web Audio");
     return { setVolume() {}, close() {} };

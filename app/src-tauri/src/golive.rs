@@ -7,15 +7,16 @@
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
+use std::time::Instant;
 
 use mavcraft_video::live::{LiveOptions, LiveStatus};
 use mavcraft_video::out::{Output, OutputOptions};
 use mavcraft_video::{VideoError, VideoEvent};
 use serde::{Deserialize, Serialize};
-use tauri::ipc::Request;
+use tauri::ipc::{InvokeBody, Request};
 use tauri::State;
 
-use crate::hudout::{current_config, push_event, Running, StreamConfig};
+use crate::hudout::{current_config, push_event, Running, StreamConfig, Take, Taken};
 use crate::rtk::Stored;
 use crate::{io_err, AppState, CmdError, CmdResult};
 
@@ -29,6 +30,52 @@ static LIVE: Mutex<Option<Running>> = Mutex::new(None);
 /// Counts starts and stops, so a start that was slow (a keychain waiting for
 /// the user, say) can tell that it is no longer wanted.
 static TURN: AtomicU64 = AtomicU64::new(0);
+
+/// The URL of the stream whose sound is sent, `None` for silence.
+static SOUND: Mutex<Option<String>> = Mutex::new(None);
+
+/// Whether the live stream needs the sound of `url`, whatever the speakers do.
+pub(crate) fn wants_sound(url: &str) -> bool {
+    SOUND.lock().unwrap().as_deref() == Some(url)
+}
+
+fn set_sound(state: &AppState, url: Option<String>) {
+    *SOUND.lock().unwrap() = url;
+    if let Some(r) = LIVE.lock().unwrap().as_mut() {
+        // At once: what is buffered must not go out after sound was turned off.
+        r.out.clear_sound();
+        r.sound_from = Taken::default();
+    }
+    for s in state.video.lock().unwrap().values() {
+        s.update_audio();
+    }
+}
+
+/// Send the sound of the running stream `url`, or none.
+#[tauri::command]
+pub(crate) fn live_sound(state: State<'_, AppState>, url: Option<String>) {
+    set_sound(&state, url);
+}
+
+/// Pass a received stream's sound on when the live stream sends it. `config`
+/// gives the [`VideoEvent::AudioConfig`] that sound runs with.
+pub(crate) fn sound(id: u64, url: &str, ev: &VideoEvent, config: impl Fn() -> Option<VideoEvent>) {
+    let mut g = LIVE.lock().unwrap();
+    let Some(r) = g.as_mut().filter(|_| wants_sound(url)) else {
+        return;
+    };
+    let take = r.sound_from.take(id, true, Instant::now());
+    if take == Take::No {
+        return;
+    }
+    if take == Take::Switch {
+        r.out.clear_sound();
+        if let (VideoEvent::Audio { .. }, Some(c)) = (ev, config()) {
+            let _ = r.out.event(&c);
+        }
+    }
+    let _ = r.out.event(ev);
+}
 
 fn check(id: &str) -> CmdResult<()> {
     if ["youtube.key", "rtmp.key", "srt.streamId", "srt.passphrase"].contains(&id) {
@@ -110,6 +157,8 @@ pub(crate) struct StartOptions {
     latency_ms: u32,
     /// "Video only": the URL of the running stream to send on.
     tap: Option<String>,
+    /// The URL of the stream whose sound is sent.
+    sound: Option<String>,
 }
 
 /// Start publishing. Replaces a running stream.
@@ -134,6 +183,7 @@ pub(crate) async fn live_start(state: State<'_, AppState>, opts: StartOptions) -
         stream_id: secrets.1,
         passphrase: secrets.2,
         latency_ms: opts.latency_ms,
+        encoded: opts.tap.is_none(),
         ..Default::default()
     };
     let out = OutputOptions {
@@ -164,6 +214,8 @@ pub(crate) async fn live_start(state: State<'_, AppState>, opts: StartOptions) -
         }
     }
     *slot = Some(Running::new(out, opts.tap));
+    drop(slot);
+    set_sound(&state, opts.sound);
     Ok(())
 }
 
@@ -185,9 +237,21 @@ pub(crate) fn live_retap(state: State<'_, AppState>, url: String) -> CmdResult<b
     Ok(true)
 }
 
-/// One encoded event from the UI, in the video channel's binary form.
+/// One encoded event from the UI, in the video channel's binary form, or sound
+/// from a capture device: byte 0 is 5, then channels, sample rate (u32 LE) and
+/// interleaved 16-bit samples.
 #[tauri::command]
 pub(crate) fn live_push(request: Request<'_>) -> CmdResult<()> {
+    if let InvokeBody::Raw(b) = request.body() {
+        if let [5, channels, r0, r1, r2, r3, pcm @ ..] = &b[..] {
+            let g = LIVE.lock().unwrap();
+            if let Some(r) = g.as_ref().filter(|_| SOUND.lock().unwrap().is_some()) {
+                let rate = u32::from_le_bytes([*r0, *r1, *r2, *r3]);
+                r.out.pcm(rate, *channels as u16, pcm);
+            }
+            return Ok(());
+        }
+    }
     push_event(&LIVE, "goLive", &request)
 }
 
@@ -201,11 +265,13 @@ pub(crate) fn stop() {
     TURN.fetch_add(1, Ordering::SeqCst);
     // Dropping the output says goodbye to the server in the background.
     slot.take();
+    *SOUND.lock().unwrap() = None;
 }
 
 #[tauri::command]
-pub(crate) fn live_stop() {
+pub(crate) fn live_stop(state: State<'_, AppState>) {
     stop();
+    set_sound(&state, None);
 }
 
 #[derive(Serialize)]

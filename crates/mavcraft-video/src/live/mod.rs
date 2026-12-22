@@ -7,6 +7,7 @@
 //! sends, and connects again after a break.
 
 mod rtmp;
+mod sound;
 mod srt;
 mod tsmux;
 
@@ -18,6 +19,9 @@ use serde::Serialize;
 use tokio::sync::{watch, Notify};
 
 use crate::out::Track;
+use crate::VideoEvent;
+pub use sound::SoundState;
+use sound::{Chunk, Sound};
 
 /// Where to publish. Has the stream key, so it is never logged or shown:
 /// use [`LiveOptions::label`].
@@ -34,6 +38,9 @@ pub struct LiveOptions {
     pub passphrase: String,
     /// SRT latency: how long the receiver waits for lost packets.
     pub latency_ms: u32,
+    /// The picture is drawn and encoded on this computer, so it comes a
+    /// little later than the sound that belongs to it.
+    pub encoded: bool,
     /// Extra trusted certificates (DER) for `rtmps://`, for tests.
     #[serde(skip)]
     pub extra_roots: Vec<Vec<u8>>,
@@ -140,6 +147,7 @@ pub struct LiveStatus {
     /// SRT only: round trip and packets sent again after a loss.
     pub rtt_ms: Option<u32>,
     pub resent: Option<u64>,
+    pub sound: SoundState,
 }
 
 struct Inner {
@@ -163,6 +171,7 @@ impl Shared {
                 reconnects: 0,
                 rtt_ms: None,
                 resent: None,
+                sound: SoundState::None,
             },
             slow_at: None,
         })))
@@ -206,6 +215,8 @@ struct Item {
     /// When it is decoded: earlier in a stream with B-frames.
     dts_us: i64,
     data: Vec<u8>,
+    /// The sound up to this picture.
+    sound: Vec<Chunk>,
 }
 
 /// Works out decode times. Cameras send only the time a frame is shown, but
@@ -264,18 +275,20 @@ struct Queue {
 /// The frame queue between the video path and the network task.
 struct Feed {
     q: Mutex<Queue>,
+    sound: Sound,
     more: Notify,
     shared: Shared,
 }
 
 impl Feed {
-    fn new(shared: Shared) -> Self {
+    fn new(shared: Shared, sound: Sound) -> Self {
         Self {
             q: Mutex::new(Queue {
                 need_key: true,
                 idle: true,
                 ..Default::default()
             }),
+            sound,
             more: Notify::new(),
             shared,
         }
@@ -292,6 +305,11 @@ impl Feed {
             let Some(track) = q.track.clone() else { return };
             let depth = q.order.depth;
             let dts_us = q.order.dts(ts_us);
+            // The newest picture is what the camera sees as this comes in; with
+            // B-frames that is later than `dts_us`. Taken for a picture that is
+            // thrown away too, to stay in step.
+            let newest = q.order.seen.front().copied().unwrap_or(ts_us);
+            let sound = self.sound.upto(newest);
             if q.idle && q.order.depth > depth {
                 // Now known better, and nothing was sent yet.
                 let mut o = Order {
@@ -340,6 +358,7 @@ impl Feed {
                     ts_us,
                     dts_us,
                     data: data.to_vec(),
+                    sound,
                 });
             }
         }
@@ -475,7 +494,7 @@ impl Live {
     pub fn start(opts: &LiveOptions) -> Result<Self, LiveError> {
         let target = parse(opts)?;
         let shared = Shared::new();
-        let feed = Arc::new(Feed::new(shared.clone()));
+        let feed = Arc::new(Feed::new(shared.clone(), Sound::new(opts.encoded)));
         let (stop, stopped) = watch::channel(false);
         tokio::spawn(run(
             target,
@@ -498,9 +517,27 @@ impl Live {
         self.feed.push(key, ts_us, data);
     }
 
+    /// The camera's sound: [`VideoEvent::AudioConfig`] and
+    /// [`VideoEvent::Audio`]. Never waits.
+    pub fn sound(&self, ev: &VideoEvent) {
+        self.feed.sound.event(ev);
+    }
+
+    /// Sound from a capture device: interleaved 16-bit samples.
+    pub fn pcm(&self, rate: u32, channels: u16, data: &[u8]) {
+        self.feed.sound.pcm(rate, channels, data);
+    }
+
+    /// Forget the sound so far: it comes from another camera from now on, or
+    /// was turned off.
+    pub fn clear_sound(&self) {
+        self.feed.sound.clear();
+    }
+
     pub fn status(&self) -> LiveStatus {
         let g = self.shared.lock();
         let mut s = g.status.clone();
+        s.sound = self.feed.sound.state();
         s.slow = s.state == LiveState::Live && g.slow_at.is_some_and(|t| t.elapsed() < SLOW_HOLD);
         s
     }
@@ -671,7 +708,7 @@ pub(crate) mod tests {
 
     fn feed() -> (Feed, Shared) {
         let s = Shared::new();
-        let f = Feed::new(s.clone());
+        let f = Feed::new(s.clone(), Sound::new(false));
         f.lock().track = Some(Arc::new(track()));
         (f, s)
     }
