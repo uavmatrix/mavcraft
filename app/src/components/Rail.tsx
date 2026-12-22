@@ -18,6 +18,8 @@ import { popOutHidden } from "../lib/popOutHidden";
 import { hudPanelInView, mainPanelHolds } from "../lib/flyPanel";
 import { useLogs } from "../lib/logs";
 import { isMobile } from "../lib/platform";
+import { useHiddenHint } from "../lib/hiddenHint";
+import { HiddenHint } from "./HiddenHint";
 
 /** Right-click Setup, Params or Tools: open the page that view shows in a window of its own. */
 function railPageKey(view: View): PageKey | null {
@@ -43,7 +45,8 @@ export function Rail() {
   const { t } = useTranslation();
   const view = useApp((s) => s.view);
   return (
-    <nav className="absolute start-0 top-0 bottom-0 w-[52px] bg-[var(--nav-bg)] border-e border-line flex flex-col items-center gap-1.5 z-30">
+    // One above the drawers: a hidden view's label slides out over an open left drawer.
+    <nav className="absolute start-0 top-0 bottom-0 w-[52px] bg-[var(--nav-bg)] border-e border-line flex flex-col items-center gap-1.5 z-31">
       <span className="h-[38px] grid place-items-center shrink-0" title={branding.name}>
         <LogoMark size={30} />
       </span>
@@ -189,8 +192,10 @@ function VersionTag() {
  * Minimized Fly views (HUD, cameras, telemetry) snap into the navigation under
  * Tools, one chip each, so they are always in the same place and never under the
  * map. They look like the nav buttons above them under a small "Hidden" caption,
- * not amber (which reads as a warning). Hover turns a chip orange with a restore
- * arrow; a camera still recording carries a red dot. A click puts the view back.
+ * not amber (which reads as a warning), with an orange line at the navigation's
+ * edge so they don't pass for more menu buttons. Hover or keyboard focus slides out
+ * a label with Show and pop out; a camera still recording carries a red dot. A click
+ * or tap on the chip puts the view back.
  */
 type Chip = { id: string; label: string; short: string; Icon: typeof Gauge; source?: string; rec?: boolean };
 
@@ -202,6 +207,54 @@ const CHIP =
 
 function RecDot() {
   return <i data-rec className="absolute top-1 end-1 w-[5px] h-[5px] rounded-full bg-bad shadow-[0_0_0_2px_var(--nav-bg)] group-hover:hidden" />;
+}
+
+/** The orange line at the navigation's edge that marks a hidden view. */
+function EdgeLine() {
+  return <i data-hidden-edge className="absolute inset-y-0 -end-1.5 w-1 rounded-s-[3px] bg-primary pointer-events-none" aria-hidden />;
+}
+
+/** Slides out over the map beside a chip: what is hidden, Show, and open in its own window. */
+function ChipLabel({ c, popTip }: { c: Chip; popTip: string }) {
+  const { t } = useTranslation();
+  return (
+    // The padding bridges the gap from the chip, so the pointer can cross to the label.
+    <div
+      data-hidden-label={c.id}
+      className="absolute inset-y-0 start-full ps-0.5 flex invisible opacity-0 -translate-x-1.5 rtl:translate-x-1.5 transition-[opacity,translate,visibility] duration-150 motion-reduce:transition-none group-hover/chip:visible group-hover/chip:opacity-100 group-hover/chip:translate-x-0 group-focus-within/chip:visible group-focus-within/chip:opacity-100 group-focus-within/chip:translate-x-0"
+    >
+      <div className="flex items-center gap-2.5 h-10 ps-2.5 pe-1.5 rounded-e-[10px] border border-line border-s-4 border-s-primary bg-panel shadow-[0_6px_20px_rgba(0,0,0,0.5)] whitespace-nowrap">
+        <span className="min-w-0 max-w-[200px] leading-tight">
+          <span className="block truncate text-[12.5px] font-semibold text-fg">{c.label}</span>
+          <span className="block truncate text-[10px] text-muted">
+            {c.source ?? t("video.hiddenViews")}
+            {c.rec && <span className="ms-1.5 font-semibold text-bad">{t("video.rec")}</span>}
+          </span>
+        </span>
+        {/* The chip itself does the same, so the keyboard skips this one. */}
+        <button
+          tabIndex={-1}
+          data-hidden-show={c.id}
+          onClick={() => setMinimized(c.id, false)}
+          className="flex items-center gap-1.5 h-7 px-2.5 rounded-md bg-primary text-primary-fg text-[11.5px] font-semibold hover:brightness-110"
+        >
+          <Maximize2 size={12} strokeWidth={2.4} aria-hidden />
+          {t("video.show")}
+        </button>
+        {!isMobile && (
+          <button
+            data-hidden-popout={c.id}
+            onClick={() => void popOutHidden(c.id)}
+            title={popTip}
+            aria-label={popTip}
+            className="grid place-items-center w-7 h-7 -ms-1 rounded-md text-muted hover:text-primary hover:bg-raised focus-visible:outline-none focus-visible:text-primary focus-visible:bg-raised"
+          >
+            <SquareArrowOutUpRight size={13} strokeWidth={1.9} aria-hidden />
+          </button>
+        )}
+      </div>
+    </div>
+  );
 }
 
 /**
@@ -283,6 +336,7 @@ function HiddenList({ chips, tip, popTip }: { chips: Chip[]; tip: (c: Chip) => s
         </i>
         {recAny && <i data-rec className="absolute top-1 start-1 w-[5px] h-[5px] rounded-full bg-bad" />}
       </button>
+      <EdgeLine />
       {open &&
         // Portalled above the drawers (a pinned left drawer shares the rail's layer).
         createPortal(
@@ -382,6 +436,7 @@ function MinimizedChips() {
   const { t } = useTranslation();
   const onFly = useApp((s) => s.view === "fly");
   const minimized = useApp((s) => s.settings.minimized);
+  const hinted = useHiddenHint((s) => (s.note ? s.id : null));
   const tiles = useApp((s) => s.settings.videoTiles);
   const videoOn = useApp((s) => s.settings.videoAutoStart && !!s.settings.videoUrl);
   const mainUrl = useApp((s) => s.settings.videoUrl);
@@ -439,11 +494,10 @@ function MinimizedChips() {
             {hidden}
           </span>
           {chips.map((c) => (
-            <div key={c.id} className="group/chip relative">
+            <div key={c.id} data-hidden-chip={c.id} className="group/chip relative">
               <button
                 onClick={() => setMinimized(c.id, false)}
                 className={`group relative w-10 h-10 rounded-lg grid place-items-center text-[9.5px] leading-tight ${CHIP}`}
-                title={tip(c)}
                 aria-label={`${t("video.restore")}: ${c.label}`}
               >
                 <span className="flex flex-col items-center gap-0.5 max-w-[38px]">
@@ -451,24 +505,15 @@ function MinimizedChips() {
                   <span className="truncate max-w-full">{c.short}</span>
                 </span>
                 {c.rec && <RecDot />}
-                <Maximize2 size={9} strokeWidth={2.4} className="absolute top-[3px] end-[3px] hidden group-hover:block group-focus-visible:block" aria-hidden />
               </button>
-              {/* Top-left corner on hover: open it in its own window instead. */}
-              {!isMobile && (
-                <button
-                  data-hidden-popout={c.id}
-                  onClick={() => void popOutHidden(c.id)}
-                  title={popTip(c)}
-                  aria-label={popTip(c)}
-                  className="absolute top-0 start-0 w-4 h-4 grid place-items-center rounded-tl-lg rounded-br-md text-primary opacity-0 group-hover/chip:opacity-100 focus-visible:opacity-100 hover:bg-primary hover:text-primary-fg focus-visible:outline-none"
-                >
-                  <SquareArrowOutUpRight size={9} strokeWidth={2.4} aria-hidden />
-                </button>
-              )}
+              <EdgeLine />
+              {/* While the note points at this chip it takes the label's place. */}
+              {hinted !== c.id && <ChipLabel c={c} popTip={popTip(c)} />}
             </div>
           ))}
         </>
       )}
+      <HiddenHint names={Object.fromEntries(chips.map((c) => [c.id, c.label]))} />
     </div>
   );
 }

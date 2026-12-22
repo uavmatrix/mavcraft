@@ -1,5 +1,6 @@
 // Video source handling shared by the drawer, the right-click menu and startup
 // auto-detection.
+import { endHiddenHint, startHiddenHint } from "./hiddenHint";
 import i18n from "../i18n";
 import { windowTitle } from "./windowTitle";
 import { core, type VideoSource } from "./core";
@@ -229,6 +230,9 @@ export function removeVideoTile(url: string) {
 export function setMinimized(id: string, on: boolean) {
   const s = useApp.getState();
   const rest = s.settings.minimized.filter((m) => m !== id);
+  // Before the view goes: the slide to the navigation starts from where it is.
+  if (on && rest.length === s.settings.minimized.length) startHiddenHint(id);
+  else if (!on) endHiddenHint(id);
   s.setSettings({ minimized: on ? [...rest, id] : rest });
 }
 

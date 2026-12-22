@@ -526,6 +526,7 @@ function MainPanel({
   return (
     <div
       ref={box}
+      data-fly-view={which}
       className={`group absolute flex flex-col gap-2 z-600 ${live ? "" : "transition-[left,top] duration-150"}`}
       style={{ left: p.x, top: p.y, width: p.w, height: p.h, maxHeight: `calc(100% - ${bottom + 20}px)` }}
     >
@@ -672,7 +673,7 @@ export function TelemetryStrip({ bottom = 0, windowed = false }: { bottom?: numb
       </div>
     );
   return (
-    <div ref={card} className={`absolute z-600 panel flex items-stretch select-none${moving}`} style={style}>
+    <div ref={card} data-fly-view="telemetry" className={`absolute z-600 panel flex items-stretch select-none${moving}`} style={style}>
       <div
         className="w-3.5 flex items-center justify-center cursor-grab active:cursor-grabbing text-dim hover:text-fg border-e border-line/60 touch-none"
         title={t("tele.drag")}
