@@ -1,7 +1,7 @@
 // Right-edge tabs and the drawers they open. Every setting in the app lives in
 // one tab, one section and one control: at most three clicks.
 import { NumField } from "./settings/NumField";
-import { drawerDocUrl } from "../lib/docs";
+import { DRAWER_DOCS } from "../lib/docs";
 import { ReadMore } from "./ReadMore";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -468,7 +468,7 @@ export function Drawer({ side }: { side: DrawerSide }) {
           <b key={drawer} className="drawer-body block text-[14px]">
             {t(`drawer.${drawer}`)}
           </b>
-          {drawerDocUrl(drawer) && <ReadMore url={drawerDocUrl(drawer)!} />}
+          {DRAWER_DOCS[drawer] && <ReadMore path={DRAWER_DOCS[drawer]} about={t(`drawer.${drawer}`)} />}
         </div>
         {folds && (
           <>
@@ -1418,7 +1418,7 @@ function OgnSettings() {
         : "bg-warn";
   return (
     <>
-      <SectionTitle>{t("adsb.ogn.title")}</SectionTitle>
+      <SectionTitle doc="ogn">{t("adsb.ogn.title")}</SectionTitle>
       <Row label={t("adsb.ogn.show")} help={t("adsb.ogn.help")}>
         <OnOff on={st.ognOn} set={(v) => setSettings({ ognOn: v })} />
       </Row>
@@ -1510,7 +1510,7 @@ function AppDrawer() {
   const s = useApp();
   return (
     <div>
-      <SectionTitle>{t("app.appearance")}</SectionTitle>
+      <SectionTitle doc="appearance">{t("app.appearance")}</SectionTitle>
       <Row label={t("app.theme")}>
         <div className="seg">
           {(["dark", "light"] as const).map((m) => (

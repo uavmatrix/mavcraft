@@ -33,7 +33,7 @@ export function SigningSection() {
   const valid = isKey(sg.key);
   return (
     <>
-      <SectionTitle>{t("signing.title")}</SectionTitle>
+      <SectionTitle doc="signing">{t("signing.title")}</SectionTitle>
       <p className="px-3 pb-1 text-[10.5px] text-dim">{t("signing.help")}</p>
       <div className="px-3 py-1.5 border-b border-line/60 flex gap-1.5">
         <input

@@ -5,9 +5,12 @@
 // find a row inside and open its section. Sections fold only inside a
 // <FoldScope> (the right-side settings drawers); elsewhere, such as the Setup
 // screen sharing the failsafe settings, they render as a plain section title.
+// An open section links to its place in the guide (SECTION_DOCS in lib/docs.ts).
 import { createContext, useContext, useEffect } from "react";
 import { ChevronRight, type LucideIcon } from "lucide-react";
+import { sectionDoc } from "../lib/docs";
 import { foldOpen, registerFold, toggleFold, useFolds } from "../lib/folds";
+import { ReadMore } from "./ReadMore";
 import { InFold, SECTION_BAR, SECTION_OPEN, SectionTitle, SetupCards } from "./ParamControls";
 
 /** The drawer whose sections fold; ids are prefixed with it ("map.base"). */
@@ -45,6 +48,7 @@ export function Fold({
   const key = `${scope}.${id}`;
   const open = useFolds((s) => foldOpen(s.open, key, defaultOpen));
   useEffect(() => (plain ? undefined : registerFold(key, defaultOpen)), [key, defaultOpen, plain]);
+  const doc = sectionDoc(key);
   if (plain && bare) return <>{children}</>;
   if (cards)
     return (
@@ -84,7 +88,7 @@ export function Fold({
           type="button"
           data-fold-head
           aria-expanded={open}
-          className="w-full flex items-center gap-2 px-3 py-2.5 text-start hover:bg-white/[.03] outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary"
+          className="w-full flex items-center gap-2 ps-3 pe-1.5 py-2.5 text-start hover:bg-white/[.03] outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary"
           onClick={() => toggleFold(key)}
         >
           <ChevronRight size={14} className={`shrink-0 text-primary transition-transform ${open ? "rotate-90" : ""}`} />
@@ -94,6 +98,7 @@ export function Fold({
           {!open && summary ? <span className="ms-auto min-w-[3em] truncate ps-2 text-[11px] text-muted">{summary}</span> : null}
         </button>
       </h4>
+      {open && doc ? <ReadMore path={doc} about={title} className={`shrink-0 py-2 ${actions ? "" : "pe-3"}`} /> : null}
       {open && actions ? <div className="flex items-center gap-0.5 pe-2">{actions}</div> : null}
       </div>
       <div hidden={!open} className="pt-1.5 pb-1">

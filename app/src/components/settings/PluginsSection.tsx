@@ -69,7 +69,7 @@ export function PluginsSection() {
   const hasUnverifiedNative = list.some((p) => p.source === "sideload" && p.manifest && isHelper(p.manifest));
   return (
     <div data-plugins-section>
-      <SectionTitle>{t("plugins.title")}</SectionTitle>
+      <SectionTitle doc="plugins">{t("plugins.title")}</SectionTitle>
       {st?.safe && <p className="mx-3 mb-1.5 rounded-md border border-warn/60 bg-warn/10 px-2.5 py-1.5 text-xs">{t("plugins.safeStart")}</p>}
       <Row label={t("plugins.allOff")} help={t("plugins.allOffHelp")}>
         <OnOff on={!!st?.allOff} set={(v) => void setAllOff(v)} />

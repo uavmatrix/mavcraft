@@ -4,11 +4,9 @@
 // plugin may fly is allowed on that plugin's page under Flight access.
 import { useTranslation } from "react-i18next";
 import { ShieldCheck } from "lucide-react";
-import { AGENT_DOCS } from "../../lib/docs";
 import { LIMIT_RANGES, applyLimits, useAgentPrefs } from "../../lib/agentControl";
 import { Row, SectionTitle } from "../ParamControls";
 import { NumField } from "./NumField";
-import { ReadMore } from "../ReadMore";
 
 export function FlyingLimitsSection() {
   const { t } = useTranslation();
@@ -19,7 +17,7 @@ export function FlyingLimitsSection() {
   };
   return (
     <div data-flying-limits>
-      <SectionTitle>{t("agent.limitsTitle")}</SectionTitle>
+      <SectionTitle doc="agentLimits">{t("agent.limitsTitle")}</SectionTitle>
       <div className="mx-3 mb-1.5 flex gap-2 rounded-md border border-line bg-raised/60 px-2.5 py-2 text-xs text-muted leading-relaxed">
         <ShieldCheck size={14} className="mt-0.5 shrink-0 text-ok" />
         <span>{t("agent.limitsNote")}</span>
@@ -42,9 +40,6 @@ export function FlyingLimitsSection() {
       <Row label={t("agent.maxJob")}>
         <NumField value={p.maxJobS / 60} min={1} max={LIMIT_RANGES.maxJobS[1] / 60} digits={0} unit="min" onCommit={(v) => set({ maxJobS: Math.round(v * 60) })} />
       </Row>
-      <div className="px-3 pb-2">
-        <ReadMore url={AGENT_DOCS} />
-      </div>
     </div>
   );
 }

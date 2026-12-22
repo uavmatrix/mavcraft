@@ -10,7 +10,7 @@ import { PROVIDERS, URL_HINTS, loadKeyState, modelOf, saveKey, shareOf, useAiKey
 import { useApp } from "../../lib/store";
 import { Row, SectionTitle } from "../ParamControls";
 import { ReadMore } from "../ReadMore";
-import { AI_DOCS } from "../../lib/docs";
+import { SECTION_DOCS } from "../../lib/docs";
 
 const SHARE: (keyof AiShare)[] = ["params", "settings", "messages", "logs", "mission", "telemetry"];
 
@@ -19,7 +19,7 @@ export function AiLink() {
   const { t } = useTranslation();
   return (
     <div data-ai-link>
-      <SectionTitle>{t("ai.section")}</SectionTitle>
+      <SectionTitle doc="assistant">{t("ai.section")}</SectionTitle>
       <p className="px-3 text-xs text-muted leading-relaxed">{t("ai.moved")}</p>
       <div className="px-3 pt-1.5 pb-2">
         <button
@@ -194,7 +194,7 @@ export function AiSection() {
       ))}
       <p className="px-3 pt-1 pb-2 text-[10.5px] text-dim">{t("ai.shareHelp")}</p>
       <div className="px-3 pb-2">
-        <ReadMore url={AI_DOCS} />
+        <ReadMore path={SECTION_DOCS.assistant} />
       </div>
     </div>
   );
