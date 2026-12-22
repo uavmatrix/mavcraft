@@ -22,12 +22,18 @@ export function HiddenHint({ names }: { names: Record<string, string> }) {
   const name = id === null ? undefined : names[id];
   const live = name !== undefined;
 
+  // Every render, so the note follows its chip when another view is put back or
+  // hidden, or the chips fold into one button. An unchanged place doesn't re-render.
+  useLayoutEffect(() => {
+    const chip = live && id !== null ? chipOf(id) : null;
+    if (chip) setTop(chip.getBoundingClientRect().top);
+  });
+
   useLayoutEffect(() => {
     if (!live || id === null || !from) return;
     const chip = chipOf(id);
     if (!chip) return;
     const to = chip.getBoundingClientRect();
-    setTop(to.top);
     // Back on the Fly view while the note is up: it already slid.
     if (performance.now() - at > SLIDE_MS) return;
     // Also skips where the webview has no Web Animations.
@@ -52,7 +58,7 @@ export function HiddenHint({ names }: { names: Record<string, string> }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [n, live]);
 
-  // The note's place is measured once: a new window size ends it.
+  // A new window size ends it: nothing here renders on a resize.
   useEffect(() => {
     if (id === null) return;
     const end = () => endHiddenHint();
