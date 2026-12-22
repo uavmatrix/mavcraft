@@ -419,7 +419,10 @@ export function PlanView() {
     const compute = () => {
       const rows = [...list.querySelectorAll<HTMLElement>("[data-row]")];
       const top = list.getBoundingClientRect().top;
-      let gap = count;
+      // Under the last one drawn: of a long table that needn't be the last row.
+      const end = Number(rows[rows.length - 1]?.dataset.row ?? count - 1);
+      const last = blockAt(blocks, end);
+      let gap = last ? last.start + last.count : end + 1;
       let line: number | null = rows.length ? rows[rows.length - 1].getBoundingClientRect().bottom - top : null;
       for (const r of rows) {
         const b = r.getBoundingClientRect();
@@ -1199,6 +1202,7 @@ interface RowProps {
 const Row = memo(function Row({ i, it, leg, selected, act, dragging, inner = false }: RowProps) {
   const onSelect = act.select;
   const onPatch = (p: Partial<MissionItem>) => !inner && act.patch(i, p);
+  useUnits((u) => `${u.dist}${u.alt}${u.speed}`); // re-render on a unit change
   const { t } = useTranslation();
   const firmware = useApp((a) => a.t?.firmware);
   const def = commandDef(it.command, firmware) ?? commandDef(it.command);

@@ -70,8 +70,8 @@ export default function DroneStage({ model, accent, hidden = false, labels = [],
   const names = useRef(new Map<number, HTMLElement | null>());
   const ids = labels.map((l) => l.id).join();
 
-  const props = useRef({ live, onFail, spots, motors });
-  props.current = { live, onFail, spots, motors };
+  const props = useRef({ live, onFail, spots, motors, onPick });
+  props.current = { live, onFail, spots, motors, onPick };
 
   useEffect(() => {
     // A canvas of its own each time: one whose 3D context was given back can't draw again.
@@ -110,6 +110,8 @@ export default function DroneStage({ model, accent, hidden = false, labels = [],
         const q = s.project(h.at);
         el.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px) translate(-50%,-50%)`;
       }
+      // It may have turned under a mouse that rests.
+      if (mouse.current) relook();
     };
     return () => {
       c.removeEventListener("webglcontextlost", lost);
@@ -183,6 +185,32 @@ export default function DroneStage({ model, accent, hidden = false, labels = [],
     return () => cancelAnimationFrame(id);
   }, [hidden, idle]);
 
+  /** The part under the mouse, on the drone or by its label: both light up. */
+  const [hover, setHover] = useState<Anchor | null>(null);
+  useEffect(() => stage.current?.setGlow(hover), [hover, shape, accent]);
+  // Labels gone from under the mouse (another vehicle, another page).
+  useEffect(() => setHover(null), [ids, hidden]);
+  const partAt = (x: number, y: number) => (props.current.onPick ? (stage.current?.partAt(x, y, props.current.spots.map((s) => s.id as Anchor)) ?? null) : null);
+  const looking = useRef(0);
+  const mouse = useRef<{ x: number; y: number } | null>(null);
+  // Once per frame, however often the mouse reports or the drone is drawn.
+  const relook = () => {
+    cancelAnimationFrame(looking.current);
+    looking.current = requestAnimationFrame(() => !dragging.current && mouse.current && setHover(partAt(mouse.current.x, mouse.current.y)));
+  };
+  const onHover = (e: React.PointerEvent) => {
+    if (e.pointerType === "touch" || dragging.current) return;
+    const r = box.current!.getBoundingClientRect();
+    mouse.current = { x: e.clientX - r.left, y: e.clientY - r.top };
+    relook();
+  };
+  const onLeave = () => {
+    mouse.current = null;
+    cancelAnimationFrame(looking.current);
+    setHover(null);
+  };
+  useEffect(() => () => cancelAnimationFrame(looking.current), []);
+
   const dragging = useRef(false);
   const onDown = (e: React.PointerEvent) => {
     if (e.button !== 0) return;
@@ -194,6 +222,7 @@ export default function DroneStage({ model, accent, hidden = false, labels = [],
     let moved = false;
     const move = (ev: PointerEvent) => {
       if (!moved && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < 4) return;
+      if (!moved) setHover(null);
       moved = dragging.current = true;
       s.orbit(-(ev.clientX - last.x) * 0.4, (ev.clientY - last.y) * 0.3);
       last = { x: ev.clientX, y: ev.clientY };
@@ -210,7 +239,9 @@ export default function DroneStage({ model, accent, hidden = false, labels = [],
       }
       const m = props.current.motors;
       const hit = m?.onPick ? s.hit(start.x - r.left, start.y - r.top) : null;
-      if (hit !== null) m!.onPick!(hit);
+      if (hit !== null) return m!.onPick!(hit);
+      const part = partAt(start.x - r.left, start.y - r.top);
+      if (part) props.current.onPick!(part);
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
@@ -225,10 +256,10 @@ export default function DroneStage({ model, accent, hidden = false, labels = [],
 
   return (
     <div ref={box} className={`relative overflow-hidden select-none ${className}`} dir="ltr" data-testid="drone-stage">
-      <div ref={holder} className="absolute inset-0 cursor-grab active:cursor-grabbing touch-none" onPointerDown={onDown} aria-hidden />
+      <div ref={holder} className={`absolute inset-0 active:cursor-grabbing touch-none ${hover ? "cursor-pointer" : "cursor-grab"}`} onPointerDown={onDown} onPointerMove={onHover} onPointerLeave={onLeave} data-hover={hover ?? undefined} aria-hidden />
       <svg className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden>
         {spots.map((s) => {
-          const on = s.id === active;
+          const on = s.id === active || s.id === hover;
           return (
             <g key={s.id} stroke={on ? "var(--primary)" : "var(--muted)"}>
               <line
@@ -246,7 +277,7 @@ export default function DroneStage({ model, accent, hidden = false, labels = [],
                 ref={(el) => {
                   lines.current.set(s.id, { ...(lines.current.get(s.id) ?? { line: null }), dot: el });
                 }}
-                r={4}
+                r={s.id === hover ? 6 : 4}
                 fill={on ? "var(--primary)" : "#fff"}
                 stroke="#111214"
                 strokeWidth={1.5}
@@ -262,14 +293,18 @@ export default function DroneStage({ model, accent, hidden = false, labels = [],
         return (
           <button
             key={s.id}
-            className="absolute text-left px-1.5 py-1 -ml-1.5 rounded-md hover:bg-fg/6 focus-visible:outline-1 focus-visible:outline-primary"
+            className={`absolute text-left px-1.5 py-1 -ml-1.5 rounded-md focus-visible:outline-1 focus-visible:outline-primary ${l.id === hover ? "bg-fg/6" : ""}`}
             style={{ left: s.left, top: s.top, width: lw - 8 }}
             onClick={() => onPick?.(l.id)}
+            onPointerEnter={() => setHover(l.id)}
+            onPointerLeave={() => setHover(null)}
+            onFocus={() => setHover(l.id)}
+            onBlur={() => setHover(null)}
             aria-pressed={on}
             data-part={l.id}
             dir="auto"
           >
-            <span className={`block ${lw < 134 ? "text-[11.5px]" : "text-[13px]"} font-semibold truncate ${on ? "text-primary" : "text-fg"}`}>{l.title}</span>
+            <span className={`block ${lw < 134 ? "text-[11.5px]" : "text-[13px]"} font-semibold truncate ${on || l.id === hover ? "text-primary" : "text-fg"}`}>{l.title}</span>
             <span className={`block text-[11.5px] truncate ${l.tone === "todo" ? "text-warn" : "text-muted"}`} title={l.text}>
               {l.text}
             </span>

@@ -51,7 +51,10 @@ export function SetupStage({ model, page, states, done, steps, hidden, onFail, p
     }
     return p.state === "done" ? t(p.page === "compass" || p.page === "accel" || p.page === "radio" ? "droneStage.calibrated" : "droneStage.done") : t("common.on");
   };
-  const labels: StageLabel[] = parts.map((p) => ({ id: p.anchor, title: t(`droneStage.part.${p.anchor === "servos" && (model.kind === "rover" || model.kind === "boat") ? "steering" : p.anchor}`), text: p.anchor === "radio" && p.state === "plain" ? "" : text(p), tone: p.state === "done" ? "ok" : p.state }));
+  const title = (p: Part) =>
+    // A helicopter has a rotor and a swashplate, named as their pages.
+    p.page === "heliRotor" || p.page === "heliSwash" ? pageName(p.page) : t(`droneStage.part.${p.anchor === "servos" && (model.kind === "rover" || model.kind === "boat") ? "steering" : p.anchor}`);
+  const labels: StageLabel[] = parts.map((p) => ({ id: p.anchor, title: title(p), text: p.anchor === "radio" && p.state === "plain" ? "" : text(p), tone: p.state === "done" ? "ok" : p.state }));
 
   const channels = useMemo(() => motorChannels(model.rotors, params, fw), [model, params, fw]);
   const left = stepsLeft(steps, fw, params);

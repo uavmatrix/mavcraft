@@ -7,6 +7,9 @@ import type { DroneModel, Rotor } from "../../lib/droneModel";
 
 export type Anchor = "gps" | "autopilot" | "battery" | "radio" | "motors" | "servos" | "airspeed" | "gimbal" | "rangefinder" | "parachute";
 
+/** What a mesh belongs to: one part, or the nearest of several inside the same body. */
+export type PartTag = Anchor | Anchor[];
+
 export interface Prop {
   /** Turned to spin it, round its own y. */
   spin: T.Object3D;
@@ -49,11 +52,14 @@ export function build(m: DroneModel, accent: string): Built {
   const hubs: Built["hubs"] = [];
   const v = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
 
+  /** The part that is being built: everything added until it changes belongs to it. */
+  let part: PartTag | null = null;
   const add = (g: T.BufferGeometry, mt: T.Material, x = 0, y = 0, z = 0, to: T.Object3D = group) => {
     own.push(g);
     const o = new T.Mesh(g, mt);
     o.position.set(x, y, z);
     o.castShadow = o.receiveShadow = true;
+    if (part) o.userData.part = part;
     to.add(o);
     return o;
   };
@@ -99,6 +105,7 @@ export function build(m: DroneModel, accent: string): Built {
     const disc = add(new T.CircleGeometry(r, 56), discMat, 0, 0.013, 0, holder);
     disc.rotation.x = -Math.PI / 2;
     disc.castShadow = disc.receiveShadow = false;
+    disc.userData.disc = true;
     props.push({ spin, blades, disc, rotor: o.rotor ?? null });
   }
   const motor = (x: number, y: number, z: number, ring: T.Material, down = false) => {
@@ -159,12 +166,17 @@ export function build(m: DroneModel, accent: string): Built {
     return f;
   };
   const gpsPuck = (x: number, y: number, z: number, mast: number) => {
+    const before = part;
+    part = "gps";
     cyl(0.004, 0.004, mast, carbon, x, y + mast / 2, z);
     cyl(0.034, 0.034, 0.016, dark, x, y + mast + 0.006, z);
     cyl(0.0342, 0.0342, 0.004, paint, x, y + mast + 0.002, z);
     anchors.gps = v(x, y + mast + 0.012, z);
+    part = before;
   };
   const gimbal = (y: number, z: number, k = 1) => {
+    const before = part;
+    part = "gimbal";
     const g = new T.Group();
     g.position.set(0, y, z);
     g.scale.setScalar(k);
@@ -174,18 +186,25 @@ export function build(m: DroneModel, accent: string): Built {
     cyl(0.024, 0.024, 0.02, glass, 0, -0.02, -0.038, "z", g);
     cyl(0.027, 0.027, 0.012, metal, 0, -0.02, -0.034, "z", g);
     anchors.gimbal = v(0, y - 0.02 * k, z - 0.045 * k);
+    part = before;
   };
   const rangefinder = (x: number, y: number, z: number) => {
+    const before = part;
+    part = "rangefinder";
     box(0.05, 0.024, 0.03, 0.006, dark, x, y, z);
     for (const s of [-0.011, 0.011]) cyl(0.008, 0.008, 0.008, glass, x + s, y - 0.013, z);
     anchors.rangefinder = v(x, y - 0.012, z);
+    part = before;
   };
   const antenna = (x: number, y: number, z: number, h: number, lean = 0) => {
+    const before = part;
+    part = "radio";
     const o = cyl(0.006, 0.006, h, metal, x, y + h / 2, z);
     o.rotation.z = lean;
     const tip = cyl(0.0075, 0.0075, 0.03, paint, x - Math.sin(lean) * h * 0.45, y + h * 0.95, z);
     tip.rotation.z = lean;
     anchors.radio = v(x - Math.sin(lean) * h * 0.5, y + h, z);
+    part = before;
   };
 
   let floor = -0.2;
@@ -197,12 +216,16 @@ export function build(m: DroneModel, accent: string): Built {
       const reach = arms > 6 ? 0.47 : arms > 4 ? 0.42 : 0.36;
       // Propellers as big as their neighbours leave room for.
       const r = Math.min(0.19, reach * Math.sin(Math.PI / Math.max(3, arms)) * 0.92);
+      part = "autopilot";
       box(0.2, 0.075, 0.26, 0.03, shell, 0, 0, 0);
+      part = "battery";
       box(0.12, 0.05, 0.17, 0.018, dark, 0, 0.055, 0.01);
       box(0.122, 0.008, 0.172, 0.004, paint, 0, 0.045, 0.01);
+      part = "autopilot";
       box(0.16, 0.03, 0.2, 0.012, dark, 0, -0.045, 0);
       // Which way is forward: a painted nose.
       box(0.09, 0.02, 0.022, 0.008, paint, 0, 0.012, -0.128);
+      part = "motors";
       m.rotors.forEach((ro, i) => {
         const [x, z] = [ro.x * reach, ro.z * reach];
         if (!ro.below) {
@@ -215,6 +238,7 @@ export function build(m: DroneModel, accent: string): Built {
         propeller(x, y, z, r, 0.7 + i, { rotor: ro });
         hubs.push({ rotor: ro, at: v(x, y + 0.02, z), r });
       });
+      part = null;
       for (const x of [-0.1, 0.1]) {
         cyl(0.006, 0.006, 0.3, carbon, x * 1.5, -0.2, 0, "z");
         for (const z of [-0.08, 0.08]) rod(v(x * 0.9, -0.05, z), v(x * 1.5, -0.2, z), 0.006, carbon);
@@ -222,6 +246,7 @@ export function build(m: DroneModel, accent: string): Built {
       if (m.gimbal) gimbal(-0.1, -0.12, 0.8);
       if (m.rangefinder) rangefinder(0, -0.066, 0.08);
       if (m.parachute) {
+        part = "parachute";
         cyl(0.034, 0.034, 0.07, paint, 0, 0.05, 0.15);
         anchors.parachute = v(0, 0.085, 0.15);
       }
@@ -237,11 +262,16 @@ export function build(m: DroneModel, accent: string): Built {
     case "plane":
     case "vtol": {
       const lift = m.kind === "vtol";
+      part = ["autopilot", "battery"];
       fuselage([[0, -0.66], [0.03, -0.655], [0.062, -0.62], [0.088, -0.55], [0.1, -0.42], [0.103, -0.2], [0.1, 0.05], [0.085, 0.28], [0.062, 0.46], [0.045, 0.55], [0, 0.56]]);
+      part = "autopilot";
       const canopy = add(new T.SphereGeometry(1, 44, 28), glass, 0, 0.062, -0.27);
       canopy.scale.set(0.066, 0.062, 0.2);
+      part = "battery";
       box(0.1, 0.012, 0.2, 0.005, dark, 0, 0.104, 0.03);
+      part = "servos";
       wing(lift ? 1.22 : 1.05, 0.27, 0.15, 0.05, 0.05, 0, 0.075, 0.02, true);
+      part = "motors";
       cyl(0.036, 0.03, 0.05, dark, 0, 0, 0.6, "z");
       if (lift) {
         const booms = new Map<number, { min: number; max: number }>();
@@ -264,18 +294,24 @@ export function build(m: DroneModel, accent: string): Built {
           cyl(0.0165, 0.0165, to - b.min + 0.05, carbon, x, 0.055, (to + b.min - 0.05) / 2, "z");
           cyl(0.0168, 0.0168, 0.02, paint, x, 0.055, b.min - 0.045, "z");
         }
+        part = "servos";
         wing(0.46, 0.15, 0.13, 0, 0, 0, 0.3, 0.72, false);
         for (const x of [-0.44, 0.44]) fin(x, 0.06, 0.7, 0.25);
+        part = null;
         for (const x of [-0.44, 0.44]) for (const z of [-0.3, 0.42]) cyl(0.007, 0.005, 0.2, carbon, x, -0.05, z);
+        part = "motors";
         propeller(0, 0, 0.64, 0.19, 0.9, { axis: "z" });
         floor = -0.15;
         size = 1.24;
       } else {
         // A tail behind the propeller would hide it: a T-tail on a boom over it.
+        part = "servos";
         cyl(0.017, 0.014, 0.52, carbon, 0, 0.075, 0.68, "z");
         fin(0, 0.08, 0.88, 0.24);
         wing(0.34, 0.14, 0.11, 0.02, 0, 0, 0.32, 0.9, false);
+        part = "motors";
         propeller(0, 0, 0.64, 0.066, 0.9, { axis: "z", blades: 3, chord: 0.7 });
+        part = null;
         rod(v(0, -0.09, -0.4), v(0, -0.15, -0.42), 0.006, carbon);
         for (const x of [-0.13, 0.13]) {
           rod(v(x * 0.5, -0.07, 0.05), v(x, -0.14, 0.06), 0.006, carbon);
@@ -287,12 +323,14 @@ export function build(m: DroneModel, accent: string): Built {
         anchors.motors = v(0, 0.02, 0.63);
       }
       if (m.airspeed) {
+        part = "airspeed";
         cyl(0.0045, 0.0045, 0.24, metal, -0.62, 0.095, -0.11, "z");
         anchors.airspeed = v(-0.62, 0.095, -0.23);
       }
       if (m.gimbal) gimbal(-0.13, -0.36);
       if (m.rangefinder) rangefinder(0, -0.11, 0.12);
       if (m.parachute) {
+        part = "parachute";
         box(0.09, 0.012, 0.12, 0.005, paint, 0, 0.1, 0.3);
         anchors.parachute = v(0, 0.108, 0.3);
       }
@@ -305,20 +343,27 @@ export function build(m: DroneModel, accent: string): Built {
       break;
     }
     case "heli": {
+      part = ["autopilot", "battery"];
       fuselage([[0, -0.36], [0.05, -0.35], [0.1, -0.29], [0.125, -0.18], [0.125, -0.02], [0.1, 0.12], [0.05, 0.26], [0.03, 0.34], [0, 0.35]], 1.2);
+      part = "battery";
       const canopy = add(new T.SphereGeometry(1, 44, 28), glass, 0, 0.02, -0.22);
       canopy.scale.set(0.11, 0.11, 0.13);
+      part = "autopilot";
       box(0.12, 0.05, 0.22, 0.02, dark, 0, 0.13, 0.0);
+      part = "motors";
       cyl(0.022, 0.014, 0.62, carbon, 0, 0.03, 0.56, "z");
       fin(0, -0.02, 0.86, 0.2);
       cyl(0.012, 0.012, 0.13, metal, 0, 0.2, 0);
+      part = "servos";
       cyl(0.045, 0.045, 0.01, metal, 0, 0.19, 0);
+      part = "motors";
       const main: Rotor = { x: 0, z: 0, cw: true, test: null, out: null, below: false };
       propeller(0, 0.255, 0, 0.72, 0.5, { rotor: main, chord: 1.5 });
       const tail = new T.Group();
       group.add(tail);
       propeller(0.035, 0.05, 0.87, 0.12, 0.3, {});
       props[props.length - 1].spin.parent!.rotation.z = -Math.PI / 2;
+      part = null;
       for (const x of [-0.12, 0.12]) {
         cyl(0.007, 0.007, 0.5, carbon, x * 1.15, -0.24, -0.02, "z");
         for (const z of [-0.14, 0.1]) rod(v(x * 0.6, -0.1, z), v(x * 1.15, -0.24, z), 0.007, carbon);
@@ -336,12 +381,17 @@ export function build(m: DroneModel, accent: string): Built {
       break;
     }
     case "rover": {
+      part = "autopilot";
       box(0.34, 0.1, 0.56, 0.035, shell, 0, 0.06, 0);
+      part = ["battery", "autopilot"];
       box(0.24, 0.07, 0.3, 0.025, dark, 0, 0.13, 0.04);
       box(0.242, 0.01, 0.302, 0.004, paint, 0, 0.108, 0.04);
+      part = "autopilot";
       box(0.3, 0.03, 0.03, 0.01, paint, 0, 0.05, -0.285);
       for (const x of [-0.21, 0.21])
         for (const z of [-0.19, 0.19]) {
+          // The rear ones drive, the front ones steer.
+          part = z > 0 ? "motors" : "servos";
           cyl(0.1, 0.1, 0.075, rubber, x, 0, z, "x");
           cyl(0.055, 0.055, 0.08, metal, x, 0, z, "x");
           for (let k = 0; k < 14; k++) {
@@ -350,11 +400,13 @@ export function build(m: DroneModel, accent: string): Built {
             lug.rotation.x = a;
           }
         }
+      part = m.gimbal ? "gimbal" : null;
       cyl(0.012, 0.012, 0.16, carbon, 0, 0.24, -0.12);
       if (m.gimbal) {
         gimbal(0.345, -0.12, 0.8);
       }
       if (m.rangefinder) {
+        part = "rangefinder";
         box(0.05, 0.024, 0.03, 0.006, dark, 0, 0.12, -0.27);
         anchors.rangefinder = v(0, 0.12, -0.285);
       }
@@ -369,6 +421,7 @@ export function build(m: DroneModel, accent: string): Built {
       break;
     }
     case "boat": {
+      part = ["battery", "autopilot"];
       const hull = new T.Shape();
       hull.moveTo(-0.19, 0.42);
       hull.lineTo(0.19, 0.42);
@@ -378,15 +431,19 @@ export function build(m: DroneModel, accent: string): Built {
       const g = new T.ExtrudeGeometry(hull, { depth: 0.1, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.035, bevelSegments: 6, curveSegments: 28 });
       g.rotateX(Math.PI / 2);
       add(g, shell, 0, 0.05, 0);
+      part = "battery";
       const deck = new T.ExtrudeGeometry(hull, { depth: 0.004, bevelEnabled: false, curveSegments: 28 });
       deck.rotateX(Math.PI / 2);
       deck.scale(0.96, 1, 0.96);
       add(deck, dark, 0, 0.092, 0);
+      part = "autopilot";
       box(0.22, 0.1, 0.3, 0.035, shell, 0, 0.13, 0.1);
       box(0.222, 0.03, 0.24, 0.012, glass, 0, 0.145, 0.05);
       box(0.224, 0.01, 0.3, 0.004, paint, 0, 0.105, 0.1);
+      part = "gps";
       cyl(0.009, 0.009, 0.22, carbon, 0, 0.28, 0.16);
       for (const x of [-0.1, 0.1]) {
+        part = x < 0 ? "motors" : "servos";
         box(0.05, 0.12, 0.06, 0.018, dark, x, 0.05, 0.47);
         cyl(0.018, 0.018, 0.08, metal, x, -0.045, 0.49, "z");
         propeller(x, -0.045, 0.52, 0.05, x * 9, { axis: "z", blades: 3, chord: 0.8 });
@@ -408,11 +465,15 @@ export function build(m: DroneModel, accent: string): Built {
         box(0.02, 0.24, 0.5, 0.01, dark, x, -0.03, 0);
         cyl(0.012, 0.012, 0.46, paint, x * 1.02, -0.16, 0, "z");
       }
+      part = ["gps", "autopilot", "radio"];
       box(0.32, 0.09, 0.4, 0.035, paint, 0, 0.12, 0.02);
       cyl(0.075, 0.075, 0.36, shell, 0, -0.02, 0, "z");
+      part = m.gimbal ? "gimbal" : "autopilot";
       const dome = add(new T.SphereGeometry(0.074, 36, 24), glass, 0, -0.02, -0.18);
       dome.scale.z = 0.8;
+      part = "battery";
       cyl(0.045, 0.045, 0.32, dark, 0, -0.13, 0.02, "z");
+      part = "motors";
       for (const x of [-0.15, 0.15])
         for (const z of [-0.2, 0.2]) {
           const g = new T.Group();
@@ -426,6 +487,7 @@ export function build(m: DroneModel, accent: string): Built {
         cyl(0.048, 0.048, 0.05, dark, x, 0.06, 0);
         propeller(x, 0.062, 0, 0.042, x * 5, { blades: 3, chord: 0.7 });
       }
+      part = null;
       for (const x of [-0.12, 0.12]) cyl(0.02, 0.026, 0.03, metal, x, -0.08, -0.25, "z");
       anchors.gps = v(0.08, 0.02, 0.1);
       anchors.autopilot = v(0.05, 0.02, -0.05);

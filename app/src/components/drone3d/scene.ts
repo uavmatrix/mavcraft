@@ -3,7 +3,7 @@
 import * as T from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { DroneModel } from "../../lib/droneModel";
-import { build, type Anchor, type Built } from "./build";
+import { build, type Anchor, type Built, type PartTag } from "./build";
 
 export interface Pose {
   /** Where the camera stands: round the drone (180 is in front) and up, degrees. */
@@ -22,6 +22,8 @@ export interface Tilt {
 
 export const HOME: { az: number; el: number } = { az: 213, el: 33 };
 const FOV = 24;
+/** How near a part's dot the mouse is on it, px. */
+const DOT_REACH = 13;
 const still = () => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export class Stage {
@@ -106,6 +108,7 @@ export class Stage {
 
   setModel(m: DroneModel, accent: string) {
     if (this.built) {
+      this.setGlow(null);
       this.scene.remove(this.built.group);
       this.built.dispose();
     }
@@ -206,6 +209,68 @@ export class Stage {
     return best?.test ?? null;
   }
 
+  private readonly ray = new T.Raycaster();
+  /** The part under a point on the canvas, of the ones in `parts`: its dot, else what is drawn there. */
+  partAt(x: number, y: number, parts: Anchor[]): Anchor | null {
+    const b = this.built;
+    if (!b) return null;
+    let near: { id: Anchor; d: number } | null = null;
+    for (const id of parts) {
+      const at = b.anchors[id];
+      if (!at) continue;
+      const q = this.project(at);
+      const d = Math.hypot(q.x - x, q.y - y);
+      if (d < DOT_REACH && (!near || d < near.d)) near = { id, d };
+    }
+    if (near) return near.id;
+    this.ray.setFromCamera(new T.Vector2((x / this.w) * 2 - 1, 1 - (y / this.h) * 2), this.camera);
+    let disc: Anchor | null = null;
+    for (const hit of this.ray.intersectObject(b.group, true)) {
+      const tag = hit.object.userData.part as PartTag | undefined;
+      const can = (Array.isArray(tag) ? tag : tag ? [tag] : []).filter((id) => parts.includes(id) && b.anchors[id]);
+      if (!can.length) continue;
+      const at = b.group.worldToLocal(hit.point.clone());
+      const id = can.reduce((p, q) => (b.anchors[q]!.distanceTo(at) < b.anchors[p]!.distanceTo(at) ? q : p));
+      // One can see through a turning propeller, and click through it.
+      if (hit.object.userData.disc) disc ??= id;
+      else return id;
+    }
+    return disc;
+  }
+
+  private glowing: { mesh: T.Mesh; was: T.Material | T.Material[] }[] = [];
+  private readonly lit = new Map<T.Material, T.Material>();
+  /** Lights up a part, under the mouse; null for none. */
+  setGlow(id: Anchor | null) {
+    for (const g of this.glowing) g.mesh.material = g.was;
+    this.glowing = [];
+    this.dirty = true;
+    if (!id || !this.built) {
+      this.lit.forEach((m) => m.dispose());
+      this.lit.clear();
+      return;
+    }
+    const light = (m: T.Material): T.Material => {
+      let x = this.lit.get(m);
+      if (!x) {
+        x = m.clone();
+        if (x instanceof T.MeshStandardMaterial) {
+          x.emissive.set(this.accent);
+          x.emissiveIntensity = 0.7;
+        }
+        this.lit.set(m, x);
+      }
+      return x;
+    };
+    this.built.group.traverse((o) => {
+      const tag = o.userData.part as PartTag | undefined;
+      if (!tag || o.userData.disc || !(o instanceof T.Mesh) || !(Array.isArray(tag) ? tag.includes(id) : tag === id)) return;
+      const was = o.material as T.Material | T.Material[];
+      this.glowing.push({ mesh: o, was });
+      o.material = Array.isArray(was) ? was.map(light) : light(was);
+    });
+  }
+
   private aim(p: Pose) {
     const size = this.built?.size ?? 0.7;
     const tan = Math.tan((FOV * Math.PI) / 360);
@@ -225,7 +290,9 @@ export class Stage {
 
   private readonly frame = (now: number) => {
     this.raf = requestAnimationFrame(this.frame);
-    const dt = Math.min(0.05, (now - this.last) / 1000 || 0.016);
+    // Capped so a stall doesn't make it jump, high enough that a slow computer
+    // gets there in the same time as a fast one.
+    const dt = Math.min(0.25, (now - this.last) / 1000 || 0.016);
     this.last = now;
     const k = 1 - Math.exp(-dt * 5);
     // Camera.
@@ -328,6 +395,7 @@ export class Stage {
 
   dispose() {
     cancelAnimationFrame(this.raf);
+    this.setGlow(null);
     this.built?.dispose();
     this.arcParts.forEach((x) => x.dispose());
     this.floor.geometry.dispose();
