@@ -146,7 +146,7 @@ export function StartView() {
               )}
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-2.5">
-              <button className="btn btn-primary h-12 min-w-32 px-7 justify-center rounded-xl text-[16px] font-semibold gap-2" disabled={working} onClick={() => void open(hero && !(waiting && linkUrl === hero.link) ? () => connectTo(hero.link) : find)} data-testid="start-connect">
+              <button className="btn btn-primary h-12 min-w-32 px-7 justify-center rounded-xl text-[16px] font-semibold gap-2" disabled={working} onClick={() => void open(hero && !(waiting && linkUrl === hero.link) ? () => connectTo(hero.link, hero.drone?.sysid) : find)} data-testid="start-connect">
                 {working ? <LoaderCircle size={18} className="animate-spin" /> : !hero || (waiting && linkUrl === hero.link) ? <Search size={18} /> : null}
                 {t(hero && !(waiting && linkUrl === hero.link) ? "link.connect" : "link.autoDetect")}
               </button>
@@ -174,7 +174,7 @@ export function StartView() {
 
         <section className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(250px,1fr))]">
           {rest.slice(0, MAX_CARDS).map((e) => (
-            <DroneCard key={`${e.link}#${e.drone?.sysid}`} entry={e} name={nameOf(e)} kind={kindOf(e)} disabled={working} onConnect={() => void open(() => connectTo(e.link))} />
+            <DroneCard key={`${e.link}#${e.drone?.sysid}`} entry={e} name={nameOf(e)} kind={kindOf(e)} disabled={working} onConnect={() => void open(() => connectTo(e.link, e.drone?.sysid))} />
           ))}
           <button
             data-drawer-tabs
