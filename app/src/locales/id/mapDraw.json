@@ -1,0 +1,36 @@
+{
+  "waypoint": "Klik peta untuk menambah waypoint {{n}}",
+  "waypointFirst": "Klik peta untuk menempatkan waypoint pertama",
+  "newPoints": "Waypoint baru",
+  "newPointsHelp": "Yang didapat setiap waypoint baru. Klik sebuah waypoint untuk mengubahnya nanti.",
+  "measured": "Ketinggian diukur dari",
+  "landing": "Klik tempat pesawat harus mendarat",
+  "delivery": "Klik tempat paket harus dikirim",
+  "fence": "Klik zona untuk mengubahnya, atau gambar zona baru dari bar di atas",
+  "fenceEmpty": "Pilih zona di bar di atas, lalu gambar di peta",
+  "rally": "Klik peta untuk menambah rally point",
+  "first": {
+    "grid": "Klik sudut pertama area yang akan disurvei",
+    "corridor": "Klik tempat koridor dimulai",
+    "structure": "Klik bagian tengah struktur",
+    "moreArea": "Klik sudut pertama area baru",
+    "noFly": "Klik sudut pertama no-fly zone",
+    "keepInArea": "Klik sudut pertama zona yang harus tetap di dalam",
+    "keepInCircle": "Klik bagian tengah zona yang harus tetap di dalam",
+    "keepOutArea": "Klik sudut pertama zona yang harus dihindari",
+    "keepOutCircle": "Klik bagian tengah zona yang harus dihindari"
+  },
+  "area": {
+    "next": "Klik sudut berikutnya",
+    "last": "Klik sudut lain, atau yang pertama untuk selesai"
+  },
+  "line": {
+    "next": "Klik waypoint berikutnya di sepanjang garis",
+    "last": "Klik waypoint lain, atau klik dua kali yang terakhir untuk selesai"
+  },
+  "circle": {
+    "last": "Klik tepinya"
+  },
+  "back": "Hapus waypoint terakhir",
+  "done": "Selesai"
+}

@@ -206,6 +206,8 @@ export function geofenceLayer(map: L.Map, editable: boolean): () => void {
   };
 
   const onClick = (e: L.LeafletMouseEvent) => {
+    // Taken by a tool on the map (measuring, drawing): not a click on the fence.
+    if ((e.originalEvent as MouseEvent & { mvxTool?: boolean }).mvxTool) return;
     if (editable) geoClickAt(e.latlng.lat, e.latlng.lng);
   };
   map.on("click", onClick);

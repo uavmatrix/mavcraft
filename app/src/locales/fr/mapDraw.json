@@ -1,0 +1,36 @@
+{
+  "waypoint": "Cliquez sur la carte pour ajouter le point de cheminement {{n}}",
+  "waypointFirst": "Cliquez sur la carte pour placer le premier point de cheminement",
+  "newPoints": "Nouveaux points de cheminement",
+  "newPointsHelp": "Ce que reçoit chaque nouveau point. Cliquez sur un point pour le modifier ensuite.",
+  "measured": "Hauteur mesurée depuis",
+  "landing": "Cliquez à l’endroit où l’appareil doit se poser",
+  "delivery": "Cliquez à l’endroit où le colis doit être déposé",
+  "fence": "Cliquez sur une zone pour la modifier, ou dessinez-en une nouvelle depuis la barre ci-dessus",
+  "fenceEmpty": "Choisissez une zone dans la barre ci-dessus, puis dessinez-la sur la carte",
+  "rally": "Cliquez sur la carte pour ajouter un point de ralliement",
+  "first": {
+    "grid": "Cliquez sur le premier coin de la zone à lever",
+    "corridor": "Cliquez là où le couloir commence",
+    "structure": "Cliquez au centre de la structure",
+    "moreArea": "Cliquez sur le premier coin de la nouvelle zone",
+    "noFly": "Cliquez sur le premier coin de la zone d’interdiction de vol",
+    "keepInArea": "Cliquez sur le premier coin de la zone où rester",
+    "keepInCircle": "Cliquez au centre de la zone où rester",
+    "keepOutArea": "Cliquez sur le premier coin de la zone à éviter",
+    "keepOutCircle": "Cliquez au centre de la zone à éviter"
+  },
+  "area": {
+    "next": "Cliquez sur le coin suivant",
+    "last": "Cliquez sur d’autres coins, ou sur le premier pour terminer"
+  },
+  "line": {
+    "next": "Cliquez sur le point de cheminement suivant",
+    "last": "Cliquez sur d’autres points, ou double-cliquez sur le dernier pour terminer"
+  },
+  "circle": {
+    "last": "Cliquez sur son bord"
+  },
+  "back": "Retirer le dernier point",
+  "done": "Terminé"
+}

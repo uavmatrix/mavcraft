@@ -23,6 +23,8 @@ export interface RoutePiece {
 
 /** Deeper than this it is under the ground, whatever leg it is on: the climb out and the landing touch it. */
 const UNDER_M = 3;
+/** Whether the route is inside the ground (or a building) at sample `i`. `h`: what stands there; `low`: it counts as too low there. */
+export const isUnder = (p: Profile, h: (number | null)[], low: boolean[], i: number) => p.planned[i] !== null && h[i] !== null && p.planned[i]! < h[i]! - (low[i] ? 0 : UNDER_M);
 
 /**
  * The route cut into pieces of one look. It has no gaps where only the ground
@@ -52,7 +54,7 @@ export function routePieces(p: Profile, low: boolean[], tops: (number | null)[] 
       continue;
     }
     const [da, db] = [p.samples[i - 1].d, p.samples[i].d];
-    const hits = [i - 1, i].some((k) => h[k] !== null && p.planned[k]! < h[k]! - (low[k] ? 0 : UNDER_M));
+    const hits = [i - 1, i].some((k) => isUnder(p, h, low, k));
     const under = low[i - 1] || low[i] || hits;
     const kind = (d: number): PieceKind => {
       const s = stateAt(d);

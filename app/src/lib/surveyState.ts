@@ -8,6 +8,8 @@ import { CMD, isNavWithPosition, isRoutePoint, renumber, spliceRows } from "./mi
 import { definePrefs } from "./prefs";
 import { live, useApp } from "./store";
 import { useGeo } from "./geofence";
+import { distanceM } from "./geo";
+import { cancelDraw } from "./mapDraw";
 import {
   PLAN_VEHICLES,
   SURVEY_DEFAULTS,
@@ -73,12 +75,17 @@ export function currentVehicle(): { v: SurveyVehicle | null; connected: boolean 
   return { v: (PLAN_VEHICLES.find((p) => p.id === id) ?? PLAN_VEHICLES[0]).v, connected: false };
 }
 
-/** Start a survey; `pts` is an imported polygon (grid) or line (corridor). */
+/** Start a survey; `pts` is a polygon (grid), a line (corridor), or a structure's middle and a point on its edge. */
 export function startSurvey(kind: SurveyKind, pts?: LatLon[]) {
+  cancelDraw();
   const st = useSurvey.getState();
   const view = st.view?.() ?? { center: posOrHome(), size: 300 };
   const shape = defaultShape(kind, view.center, Math.max(40, Math.min(1500, view.size * 0.5)));
-  if (pts && pts.length >= (kind === "grid" ? 3 : 2)) shape.pts = pts;
+  if (kind === "structure" && pts && pts.length >= 2) {
+    const [c, e] = pts;
+    shape.center = c;
+    shape.radius = Math.max(1, Math.round(distanceM(c.lat, c.lon, e.lat, e.lon)));
+  } else if (pts && pts.length >= (kind === "grid" ? 3 : 2)) shape.pts = pts;
   if (kind === "grid") useSurveyPrefs.getState().set({ angle: longestEdgeAngle(shape.pts) });
   st.set({ shape, block: null, sortie: 0 });
 }
@@ -165,7 +172,7 @@ export function changeKind(kind: SurveyKind) {
   const st = useSurvey.getState();
   if (!st.shape || st.shape.kind === kind) return;
   const view = st.view?.() ?? { center: st.shape.center, size: 300 };
-  const c = kind === "structure" ? centreOf(st.shape) : view.center;
+  const c = centreOf(st.shape);
   const next = defaultShape(kind, c, Math.max(40, Math.min(1500, view.size * 0.5)));
   if (st.shape.kind !== "structure" && kind !== "structure" && st.shape.pts.length >= (kind === "grid" ? 3 : 2)) next.pts = st.shape.pts;
   // No-fly zones stay with grids and corridors; extra areas only make sense on a grid.

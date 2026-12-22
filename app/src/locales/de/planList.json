@@ -1,13 +1,11 @@
 {
-  "list": "Liste",
   "table": "Tabelle",
-  "listHint": "Die Karte mit den Wegpunkten daneben und dem Höhenprofil darunter",
-  "tableHint": "Jeder Wert jeder Zeile, unter der Karte",
+  "tableHint": "Jeder Wert jedes Punkts",
   "untitled": "Neuer Plan",
   "libraryHint": "Pläne in der Bibliothek öffnen oder speichern",
   "tools": {
     "waypoint": "Wegpunkt",
-    "waypointHint": "Klicke auf die Karte, um Wegpunkte hinzuzufügen",
+    "waypointHint": "Klicke auf die Karte, um Punkte hinzuzufügen",
     "survey": "Vermessung",
     "corridor": "Korridor",
     "structure": "Bauwerk",
@@ -20,14 +18,12 @@
     "time": "Flugzeit",
     "left": "übrig bei Landung",
     "leftHint": "Akkuladung am Ende, aus der Kapazität und dem Strom, den das Fahrzeug im Flug verbraucht",
-    "leftUnknown": "Braucht die Akkukapazität und den Strom im Flug. Klicke, um sie einzutragen.",
     "clearance": "geringste Bodenfreiheit",
     "clearanceHint": "Die geringste Höhe über Grund auf dem Weg, ohne Start und Landung",
     "highest": "höchster Punkt"
   },
   "height": {
     "title": "Höhe entlang der Route",
-    "drag": "Einen Punkt nach oben oder unten ziehen",
     "minimum": "mindestens über dem Boden",
     "low": "Hier nur {{h}} über dem Boden",
     "hit": "Hier {{h}} in den Boden",
@@ -48,14 +44,11 @@
     "speedHint": "Legt die Geschwindigkeit auf dem Weg zu diesem Wegpunkt und danach fest",
     "wait": "Warten",
     "more": "Alle Einstellungen",
-    "less": "Weniger Einstellungen",
-    "tooLow": "Zu niedrig",
-    "home": "Home",
-    "atHome": "Hier startet die Drohne"
+    "less": "Weniger Einstellungen"
   },
-  "new": "Neue Wegpunkte",
-  "emptyTitle": "Klicke auf die Karte, um zu starten",
-  "emptyText": "Jeder Klick fügt einen Wegpunkt hinzu. Ziehe die weißen Punkte zwischen ihnen, um die Route zu biegen, oder öffne einen gespeicherten Plan.",
+  "emptyTitle": "Starte deinen Plan",
+  "emptyText": "Klicke auf die Karte, um Punkte zu setzen, oder wähle Vermessung, Korridor oder Bauwerk und zeichne es auf der Karte. Die Höhe über dem Boden wird hier angezeigt.",
   "open": "Plan öffnen",
-  "legDot": "Ziehen, um hier einen Wegpunkt hinzuzufügen"
+  "legDot": "Ziehen, um hier einen Wegpunkt hinzuzufügen",
+  "heightTab": "Höhe"
 }

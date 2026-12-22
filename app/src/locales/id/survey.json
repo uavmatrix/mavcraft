@@ -168,5 +168,7 @@
     "saveAllHelp": "Menyimpan setiap penerbangan sebagai misi tersendiri di pustaka misi",
     "saveName": "Survei {{date}}",
     "saved": "{{n}} penerbangan disimpan ke pustaka misi"
-  }
+  },
+  "options": "Foto dan rute",
+  "numbers": "Semua angka"
 }

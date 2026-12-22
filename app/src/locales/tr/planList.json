@@ -1,13 +1,11 @@
 {
-  "list": "Liste",
   "table": "Tablo",
-  "listHint": "Yanında rota noktaları, altında yükseklik profili olan harita",
-  "tableHint": "Haritanın altında her satırın her değeri",
+  "tableHint": "Her noktanın her değeri",
   "untitled": "Yeni plan",
   "libraryHint": "Kütüphanede planları aç veya kaydet",
   "tools": {
     "waypoint": "Rota noktası",
-    "waypointHint": "Rota noktası eklemek için haritaya tıklayın",
+    "waypointHint": "Nokta eklemek için haritaya tıklayın",
     "survey": "Tarama",
     "corridor": "Koridor",
     "structure": "Yapı",
@@ -20,14 +18,12 @@
     "time": "uçuş süresi",
     "left": "inişte kalan",
     "leftHint": "Sonunda kalan batarya; kapasiteye ve aracın uçuşta çektiği akıma göre",
-    "leftUnknown": "Bataryanın kapasitesi ve uçuş akımı gerekli. Doldurmak için tıklayın.",
     "clearance": "en düşük açıklık",
     "clearanceHint": "Kalkış ve iniş hariç, rota boyunca yerden en düşük yükseklik",
     "highest": "en yüksek nokta"
   },
   "height": {
     "title": "Rota boyunca yükseklik",
-    "drag": "Bir noktayı yukarı veya aşağı sürükleyin",
     "minimum": "yerden en az",
     "low": "Burada yerden yalnızca {{h}}",
     "hit": "Burada yere {{h}} girilir",
@@ -48,14 +44,11 @@
     "speedHint": "Bu rota noktasına giden yolda ve sonrasında hızı ayarlar",
     "wait": "Bekle",
     "more": "Tüm ayarlar",
-    "less": "Daha az ayar",
-    "tooLow": "Çok alçak",
-    "home": "Ev",
-    "atHome": "Aracın kalktığı yer"
+    "less": "Daha az ayar"
   },
-  "new": "Yeni rota noktaları",
-  "emptyTitle": "Başlamak için haritaya tıklayın",
-  "emptyText": "Her tıklama bir rota noktası ekler. Rotayı bükmek için aralarındaki beyaz noktaları sürükleyin ya da kayıtlı bir planı açın.",
+  "emptyTitle": "Planınıza başlayın",
+  "emptyText": "Nokta yerleştirmek için haritaya tıklayın, ya da Tarama, Koridor veya Yapı seçip haritaya çizin. Yerden yükseklik burada görünür.",
   "open": "Plan aç",
-  "legDot": "Buraya rota noktası eklemek için sürükleyin"
+  "legDot": "Buraya rota noktası eklemek için sürükleyin",
+  "heightTab": "Yükseklik"
 }

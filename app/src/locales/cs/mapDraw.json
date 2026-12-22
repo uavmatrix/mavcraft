@@ -1,0 +1,36 @@
+{
+  "waypoint": "Klikněte na mapu a přidejte bod {{n}}",
+  "waypointFirst": "Klikněte na mapu a umístěte první bod",
+  "newPoints": "Nové body",
+  "newPointsHelp": "Co dostane každý nový bod. Později jej změníte kliknutím na bod.",
+  "measured": "Výška měřená od",
+  "landing": "Klikněte, kde má dron přistát",
+  "delivery": "Klikněte, kam má dron doručit balík",
+  "fence": "Klikněte na zónu pro změnu, nebo nakreslete novou z lišty nahoře",
+  "fenceEmpty": "Vyberte zónu v liště nahoře a pak ji nakreslete na mapu",
+  "rally": "Klikněte na mapu a přidejte záchytný bod",
+  "first": {
+    "grid": "Klikněte na první roh oblasti, kterou chcete zmapovat",
+    "corridor": "Klikněte, kde koridor začíná",
+    "structure": "Klikněte na střed stavby",
+    "moreArea": "Klikněte na první roh nové oblasti",
+    "noFly": "Klikněte na první roh zakázané zóny",
+    "keepInArea": "Klikněte na první roh zóny, ve které má zůstat dron",
+    "keepInCircle": "Klikněte na střed zóny, ve které má zůstat dron",
+    "keepOutArea": "Klikněte na první roh zóny, které se má dron vyhnout",
+    "keepOutCircle": "Klikněte na střed zóny, které se má dron vyhnout"
+  },
+  "area": {
+    "next": "Klikněte na další roh",
+    "last": "Klikněte na další rohy, nebo na první roh pro dokončení"
+  },
+  "line": {
+    "next": "Klikněte na další bod podél něj",
+    "last": "Klikněte na další body, nebo dvojklikem na poslední bod dokončete"
+  },
+  "circle": {
+    "last": "Klikněte na jeho okraj"
+  },
+  "back": "Odebrat poslední bod",
+  "done": "Hotovo"
+}

@@ -1,0 +1,36 @@
+{
+  "waypoint": "Klik peta untuk menambah titik laluan {{n}}",
+  "waypointFirst": "Klik peta untuk meletakkan titik laluan pertama",
+  "newPoints": "Titik laluan baharu",
+  "newPointsHelp": "Apa yang diterima setiap titik laluan baharu. Klik titik kemudian untuk menukarnya.",
+  "measured": "Ketinggian diukur dari",
+  "landing": "Klik di tempat kenderaan perlu mendarat",
+  "delivery": "Klik di tempat bungkusan perlu pergi",
+  "fence": "Klik zon untuk menukarnya, atau lukis zon baharu dari bar di atas",
+  "fenceEmpty": "Pilih zon dalam bar di atas, kemudian lukisnya pada peta",
+  "rally": "Klik peta untuk menambah titik rally",
+  "first": {
+    "grid": "Klik bucu pertama kawasan yang hendak ditinjau",
+    "corridor": "Klik di tempat koridor bermula",
+    "structure": "Klik di tengah struktur",
+    "moreArea": "Klik bucu pertama kawasan baharu",
+    "noFly": "Klik bucu pertama zon larangan terbang",
+    "keepInArea": "Klik bucu pertama zon untuk kekal di dalamnya",
+    "keepInCircle": "Klik di tengah zon untuk kekal di dalamnya",
+    "keepOutArea": "Klik bucu pertama zon untuk dielakkan",
+    "keepOutCircle": "Klik di tengah zon untuk dielakkan"
+  },
+  "area": {
+    "next": "Klik bucu seterusnya",
+    "last": "Klik lebih banyak bucu, atau bucu pertama untuk selesai"
+  },
+  "line": {
+    "next": "Klik titik seterusnya di sepanjangnya",
+    "last": "Klik lebih banyak titik, atau klik dua kali titik terakhir untuk selesai"
+  },
+  "circle": {
+    "last": "Klik tepinya"
+  },
+  "back": "Buang titik terakhir",
+  "done": "Selesai"
+}

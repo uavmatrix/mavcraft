@@ -1,0 +1,36 @@
+{
+  "waypoint": "Clique no mapa para adicionar o ponto de passagem {{n}}",
+  "waypointFirst": "Clique no mapa para colocar o primeiro ponto de passagem",
+  "newPoints": "Novos pontos de passagem",
+  "newPointsHelp": "O que cada novo ponto recebe. Clique em um ponto depois para mudá-lo.",
+  "measured": "Altura medida a partir de",
+  "landing": "Clique onde o veículo deve pousar",
+  "delivery": "Clique onde o pacote deve ir",
+  "fence": "Clique em uma zona para mudá-la, ou desenhe uma nova na barra acima",
+  "fenceEmpty": "Escolha uma zona na barra acima e depois desenhe no mapa",
+  "rally": "Clique no mapa para adicionar um ponto de encontro",
+  "first": {
+    "grid": "Clique no primeiro canto da área do levantamento",
+    "corridor": "Clique onde o corredor começa",
+    "structure": "Clique no centro da estrutura",
+    "moreArea": "Clique no primeiro canto da nova área",
+    "noFly": "Clique no primeiro canto da zona de voo proibido",
+    "keepInArea": "Clique no primeiro canto da zona onde deve ficar",
+    "keepInCircle": "Clique no centro da zona onde deve ficar",
+    "keepOutArea": "Clique no primeiro canto da zona a evitar",
+    "keepOutCircle": "Clique no centro da zona a evitar"
+  },
+  "area": {
+    "next": "Clique no próximo canto",
+    "last": "Clique em mais cantos ou no primeiro para terminar"
+  },
+  "line": {
+    "next": "Clique no próximo ponto ao longo da linha",
+    "last": "Clique em mais pontos ou dê dois cliques no último para terminar"
+  },
+  "circle": {
+    "last": "Clique na borda"
+  },
+  "back": "Remover o último ponto",
+  "done": "Concluído"
+}

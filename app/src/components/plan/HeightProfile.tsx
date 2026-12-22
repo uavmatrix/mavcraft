@@ -2,7 +2,7 @@
 // the route over it, and every waypoint as a point to drag up or down. Where
 // it comes too close to the ground it is yellow (red: into the ground), with
 // the height it is at and one button that raises the waypoint just enough.
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowUpFromLine } from "lucide-react";
 import { useApp } from "../../lib/store";
@@ -13,6 +13,10 @@ import { heightChart, ticksFor } from "../../lib/heightChart";
 import { usesAlt } from "../../lib/mission";
 import { raiseRow, useProfileCursor, useProfilePrefs, type Profile, type ProfileFrame } from "../../lib/terrainProfile";
 import { fmtNum, fromDisplay, toDisplay, unitOf, useUnits } from "../../lib/units";
+import { actionGroups } from "../../lib/heightActions";
+import type { MissionItem } from "../../lib/core";
+import { commandDef } from "../../lib/missionCommands";
+import { ActionIcon, rowValue } from "./actionIcon";
 import { wpArrow, wpKind, wpLook } from "../../lib/wpLook";
 import { NumInput } from "../../views/PlanView";
 
@@ -30,7 +34,8 @@ interface Drag {
   done?: boolean;
 }
 
-export function HeightProfile({ onSelect }: { onSelect: (seq: number) => void }) {
+/** `lead`: what stands at the start of its bar. `empty`: shown while the plan has no route to draw. */
+export function HeightProfile({ onSelect, onOpen, lead, empty }: { onSelect: (seq: number) => void; onOpen: (seq: number) => void; lead?: ReactNode; empty?: ReactNode }) {
   const { t } = useTranslation();
   useUnits((u) => `${u.alt}${u.dist}`);
   const items = useApp((s) => s.mission);
@@ -57,9 +62,11 @@ export function HeightProfile({ onSelect }: { onSelect: (seq: number) => void })
   const moving = drag && drag.on === found ? drag : null;
   const profile = useMemo(() => (found && moving ? raiseRow(found, moving.seq, moving.dz) : found), [found, moving]);
   const fresh = checkedFor === items && !moving;
+  // The buttons of what the drone does get a strip of their own, so they never cover a point.
+  const lane = useMemo(() => (profile && size.h > 130 && actionGroups(items, profile.vertices.map((v) => ({ seq: v.seq, x: 0 })), 0).length ? 24 : 0), [profile, items, size.h]);
   const chart = useMemo(
-    () => (profile ? heightChart(profile, { ...size, pad: PAD, frame, minClearance, tops, markW: 22, range: moving?.range }) : null),
-    [profile, size, frame, minClearance, tops, moving],
+    () => (profile ? heightChart(profile, { ...size, pad: PAD, frame, minClearance, tops, markW: 22, lane, range: moving?.range }) : null),
+    [profile, size, frame, minClearance, tops, lane, moving],
   );
   const blocks = useMemo(() => deliveryBlocks(items), [items]);
   /** Whether a row's height can be changed here. */
@@ -82,7 +89,7 @@ export function HeightProfile({ onSelect }: { onSelect: (seq: number) => void })
     e.stopPropagation();
     (e.currentTarget as Element & { focus?: () => void }).focus?.();
     onSelect(seq);
-    if (!movable(seq) || checkedFor !== items) return;
+    if (!movable(seq) || checkedFor !== items) return onOpen(seq);
     const y0 = e.clientY;
     const { mPerPx, lo, hi } = chart;
     let z = items[seq].z;
@@ -99,7 +106,8 @@ export function HeightProfile({ onSelect }: { onSelect: (seq: number) => void })
       window.removeEventListener("pointercancel", cancel);
       window.removeEventListener("keydown", key, true);
       document.body.style.cursor = "";
-      if (!moved) return;
+      // A click, not a drag: its settings.
+      if (!moved) return keep ? onOpen(seq) : undefined;
       if (keep && useApp.getState().mission === items && z !== items[seq].z) {
         setDrag({ seq, dz: z - items[seq].z, on: found, range: { lo, hi }, done: true });
         setZ(seq, z);
@@ -120,6 +128,7 @@ export function HeightProfile({ onSelect }: { onSelect: (seq: number) => void })
     document.body.style.cursor = "ns-resize";
   };
   const onKey = (seq: number, e: React.KeyboardEvent) => {
+    if (e.key === "Enter") return onOpen(seq);
     const step = e.key === "ArrowUp" ? 1 : e.key === "ArrowDown" ? -1 : 0;
     if (!step || !movable(seq)) return;
     e.preventDefault();
@@ -158,9 +167,8 @@ export function HeightProfile({ onSelect }: { onSelect: (seq: number) => void })
 
   return (
     <div className="flex-1 min-h-0 flex flex-col" data-testid="height-profile">
-      <div className="flex items-baseline gap-3 ps-4 pe-5 pt-2.5 text-xs whitespace-nowrap overflow-hidden shrink-0">
-        <b className="text-[13.5px] font-semibold">{t("planList.height.title")}</b>
-        {chart && <span className="text-dim max-xl:hidden">{t("planList.height.drag")}</span>}
+      <div className="flex items-center gap-3 ps-3 pe-4 pt-2 text-xs whitespace-nowrap shrink-0">
+        {lead}
         <span className="flex-1" />
         <div className="seg seg-quiet self-center">
           {FRAMES.map((f) => (
@@ -174,11 +182,13 @@ export function HeightProfile({ onSelect }: { onSelect: (seq: number) => void })
             <line x1="1" x2="25" y1="4" y2="4" stroke="currentColor" strokeWidth="1.6" strokeDasharray="4 4" />
           </svg>
           <NumInput className="w-11" dim="alt" digits={0} value={minClearance} onCommit={(v) => v >= 0 && useProfilePrefs.getState().set({ minClearance: v })} />
-          {unitOf("alt")} {t("planList.height.minimum")}
+          {unitOf("alt")} <span className="max-xl:hidden">{t("planList.height.minimum")}</span>
         </label>
       </div>
       <div ref={box} className="relative flex-1 min-h-0 overflow-hidden" dir="ltr">
-        {provider === "off" || !chart || !profile ? (
+        {items.length < 2 && empty ? (
+          empty
+        ) : provider === "off" || !chart || !profile ? (
           <p className="absolute inset-0 grid place-items-center text-dim px-6 text-center">{t(provider === "off" ? "profile.noElevation" : items.length > 2 ? "profile.loading" : "planList.height.empty")}</p>
         ) : (
           <svg width={size.w} height={size.h} className="block select-none absolute inset-0" onMouseMove={onMove} onMouseLeave={leave}>
@@ -204,7 +214,7 @@ export function HeightProfile({ onSelect }: { onSelect: (seq: number) => void })
             <path d={chart.route} fill="none" stroke="var(--route)" strokeWidth={2.6} strokeLinejoin="round" />
             {chart.low.map((l, i) => (
               <g key={i} style={{ color: l.hits ? "var(--bad)" : "#facc15" }}>
-                <path d={l.area} fill="currentColor" fillOpacity={0.5} />
+                <path d={l.area} fill="currentColor" fillOpacity={l.hits ? 0.32 : 0.5} />
                 <path d={l.line} fill="none" stroke="currentColor" strokeWidth={4.5} strokeLinejoin="round" />
               </g>
             ))}
@@ -215,8 +225,8 @@ export function HeightProfile({ onSelect }: { onSelect: (seq: number) => void })
             )}
             {callout && <line x1={callout.x} x2={callout.x} y1={34} y2={callout.y} stroke={worst!.clearance < 0 ? "var(--bad)" : "#facc15"} strokeWidth={1.5} pointerEvents="none" />}
             {[...chart.marks]
-              // The selected one last, over its neighbours.
-              .sort((a, b) => Number(a.seq === selected) - Number(b.seq === selected))
+              // The small dots under the numbered points, and the selected one over them all.
+              .sort((a, b) => Number(a.seq === selected) - Number(b.seq === selected) || Number(b.small) - Number(a.small))
               .map((m) => {
                 if (m.y === null) return null;
                 const isSel = m.seq === selected;
@@ -268,8 +278,9 @@ export function HeightProfile({ onSelect }: { onSelect: (seq: number) => void })
             ))}
           </svg>
         )}
+        {chart && profile && !moving && <Actions chart={chart} items={items} w={size.w} selected={selected} onOpen={onOpen} />}
         {callout && worst && (
-          <Callout x={callout.x} w={size.w} hit={worst.clearance < 0}>
+          <Callout x={callout.x} w={size.w} hit={worst.clearance < 0} fix={!!worst.fix}>
             <span className="truncate">
               {t(`planList.height.${worst.clearance < 0 ? "hit" : "low"}${worst.by === "building" ? "Building" : ""}`, { h: height(Math.abs(worst.clearance)) })}
               {legs.length > 1 && <span className="opacity-70"> {t("planList.height.more", { count: legs.length - 1 })}</span>}
@@ -311,6 +322,40 @@ export function HeightProfile({ onSelect }: { onSelect: (seq: number) => void })
   );
 }
 
+/**
+ * What the drone does on the way (photos, waits, speed changes…), under the leg
+ * it happens on. Rows without a place of their own have no point to stand on.
+ */
+function Actions({ chart, items, w, selected, onOpen }: { chart: NonNullable<ReturnType<typeof heightChart>>; items: MissionItem[]; w: number; selected: number | null; onOpen: (seq: number) => void }) {
+  const { t } = useTranslation();
+  const firmware = useApp((s) => s.t?.firmware);
+  const groups = useMemo(() => actionGroups(items, chart.marks, w - PAD.r), [items, chart, w]);
+  return groups.map((g) => {
+    const on = selected !== null && g.rows.includes(selected);
+    const row = on ? selected : g.rows[0];
+    const it = items[row];
+    const def = commandDef(it.command, firmware) ?? commandDef(it.command);
+    const name = def ? t(`plan.cmdName.${def.name}`, { defaultValue: def.name }) : t("plan.cmd.other", { id: it.command });
+    const value = rowValue(it, def?.params);
+    const more = g.rows.length > 1 ? `${on ? `${g.rows.indexOf(row) + 1}/` : ""}${g.rows.length}` : "";
+    return (
+      <button
+        key={g.rows[0]}
+        className={`absolute bottom-[30px] h-6 -translate-x-1/2 rounded-full border px-2 flex items-center gap-1.5 text-[11.5px] whitespace-nowrap ${on ? "bg-raised border-(--route) text-fg" : "bg-panel/92 border-line text-muted hover:text-fg"}`}
+        style={{ left: g.x }}
+        title={`${row} · ${name}${value ? ` · ${value}` : ""}`}
+        // More than one there: each click goes to the next.
+        onClick={() => onOpen(on ? g.rows[(g.rows.indexOf(row) + 1) % g.rows.length] : row)}
+        data-hp-action={row}
+      >
+        <ActionIcon command={it.command} size={13} />
+        {g.room > 150 + (more ? 24 : 0) && <span className="truncate max-w-[110px]">{value || name}</span>}
+        {more && <span className="num text-[11px]">{more}</span>}
+      </button>
+    );
+  });
+}
+
 /** The distance unit under the profile: small ones for a short route. */
 function distStep(total: number): { m: number; name: string } {
   const imperial = unitOf("dist") === "ft";
@@ -319,7 +364,7 @@ function distStep(total: number): { m: number; name: string } {
 }
 
 /** The yellow (or red) note over the lowest spot, kept inside the profile. */
-function Callout({ x, w, hit, children }: { x: number; w: number; hit: boolean; children: React.ReactNode }) {
+function Callout({ x, w, hit, fix, children }: { x: number; w: number; hit: boolean; /** Ends in a button. */ fix: boolean; children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [cw, setCw] = useState(420);
   useLayoutEffect(() => {
@@ -329,7 +374,7 @@ function Callout({ x, w, hit, children }: { x: number; w: number; hit: boolean; 
   return (
     <div
       ref={ref}
-      className={`absolute top-1.5 h-[34px] ps-3 pe-1 rounded-lg flex items-center gap-3 text-[12.5px] font-semibold shadow-lg max-w-[calc(100%-16px)] ${hit ? "bg-[#ef4b45] text-white" : "bg-[#facc15] text-[#1b1603]"}`}
+      className={`absolute top-1.5 h-[34px] ps-3 ${fix ? "pe-1" : "pe-3"} rounded-lg flex items-center gap-3 text-[12.5px] font-semibold shadow-lg max-w-[calc(100%-16px)] ${hit ? "bg-[#ef4b45] text-white" : "bg-[#facc15] text-[#1b1603]"}`}
       style={{ left }}
       role="status"
     >

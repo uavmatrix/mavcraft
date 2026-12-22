@@ -168,5 +168,7 @@
     "saveAllHelp": "Tallentaa jokaisen lennon omana tehtävänään tehtäväkirjastoon",
     "saveName": "Mittaus {{date}}",
     "saved": "{{n}} lentoa tallennettu tehtäväkirjastoon"
-  }
+  },
+  "options": "Kuvat ja reitti",
+  "numbers": "Kaikki luvut"
 }

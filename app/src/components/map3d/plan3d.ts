@@ -13,6 +13,7 @@ import { deliveryInsertion, useDelivery } from "../../lib/deliveryState";
 import { destination } from "../../lib/mapTools";
 import type { LatLon } from "../../lib/survey";
 import { currentLines, minPoints, ringPts, ringsOf, useSurvey, useSurveyPrefs, withRing } from "../../lib/surveyState";
+import { drawPreview, useDraw } from "../../lib/mapDraw";
 import { useFleetMission, useSyncPrefs } from "../../lib/fleetMission";
 import { fmtDist } from "../../lib/fleetPlan";
 import { isRoutePoint } from "../../lib/missionSync";
@@ -31,6 +32,7 @@ const svgUrl = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURICom
 const HANDLE = (color: string, fill: string, size = 14) =>
   svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 14 14"><rect x="1.5" y="1.5" width="11" height="11" rx="2" fill="${fill}" stroke="${color}" stroke-width="2"/></svg>`);
 const DOT = (color: string) => svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.2" fill="${color}" stroke="#111" stroke-width="1.6"/></svg>`);
+const PLACED = (color: string) => svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 14 14"><circle cx="7" cy="7" r="5" fill="#fff" stroke="${color}" stroke-width="2.6"/></svg>`);
 const RALLY = (n: number, sel: boolean) =>
   svgUrl(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><rect x="2" y="2" width="20" height="20" rx="5" fill="#facc15" stroke="${sel ? "#fff" : "#0a0a0a"}" stroke-width="${sel ? 2.5 : 1.5}"/><text x="12" y="16" text-anchor="middle" font-family="Inter, sans-serif" font-size="10" font-weight="800" fill="#0a0a0a">R${n}</text></svg>`,
@@ -86,6 +88,23 @@ export function plan3d(scene: Scene3D) {
         if (lines.back.length > 1) out.push({ k: "sv-back", line: lines.back.map(ll), color: PATH, width: 1.2, dash: 8, alpha: 0.6 });
         for (const f of lines.starts) out.push({ k: `sv-f-${f.n}`, icon: DOT(f.current ? PATH : OTHER), at: ll(f.at), size: 14, handle: `sv-f-${f.n}`, label: i18n.t("survey.map.flightStart", { n: f.n }) });
       }
+    }
+    // What is being drawn: the points so far, and the line or area out to the mouse.
+    const dr = useDraw.getState();
+    if (dr.job) {
+      const { color, shape } = dr.job;
+      const { line, closed, circle: ring } = drawPreview(dr);
+      if (line.length > 1) out.push({ k: "dr-line", line: (closed ? [...line, line[0]] : line).map(ll), color, width: 2.5 });
+      if (closed) out.push({ k: "dr-fill", poly: line.map(ll), color, alpha: 0.14 });
+      if (ring) {
+        out.push({ k: "dr-ring", line: circle(ring.c, ring.r), color, width: 2.5 });
+        out.push({ k: "dr-disc", poly: circle(ring.c, ring.r).slice(0, -1), color, alpha: 0.14 });
+      }
+      dr.pts.forEach((p, i) => {
+        // The first corner closes an area: it grows once it can.
+        const ends = shape === "area" && i === 0 && dr.pts.length >= 3;
+        out.push({ k: `dr-p-${i}`, icon: PLACED(color), at: ll(p), size: ends ? 20 : 13 });
+      });
     }
     // Landing pattern.
     const lp = useLanding.getState().pattern;
@@ -286,6 +305,7 @@ export function plan3d(scene: Scene3D) {
   const unsubs = [
     useSurvey.subscribe((s, p) => (s.shape !== p.shape || s.block !== p.block || s.sortie !== p.sortie) && schedule()),
     useSurveyPrefs.subscribe(schedule),
+    useDraw.subscribe(schedule),
     useLanding.subscribe((s, p) => (s.pattern !== p.pattern || s.block !== p.block) && schedule()),
     useDelivery.subscribe((s, p) => (s.delivery !== p.delivery || s.block !== p.block) && schedule()),
     useFleetMission.subscribe((s, p) => (s.plan !== p.plan || s.open !== p.open) && schedule()),

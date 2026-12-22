@@ -36,6 +36,8 @@ import { legClearance, samplesKey, useBuildingTops, type LegClearance } from "..
 import { activeVehicleColor, fleetLive, makeActive, select, useFleet, vehicleColor, vehicleIconSize, vehicleLabelsShown, vehicleName } from "../../lib/fleet";
 import { frameIcon, vehicleIconSvg } from "../vehicleIcon";
 import { iconPx } from "../../lib/iconSize";
+import { mapMoved, openPoint, planMap } from "../../lib/planMap";
+import { DRAW_SNAP, drawClick, drawHover, drawing } from "../../lib/mapDraw";
 import { addWaypointAt } from "../../lib/planClick";
 import { fmtNum, unitOf } from "../../lib/units";
 import { areaRev, boundsAround, lastArea, rangeForZoom, save3d, saved3d, saveOnClose, setArea, viewKey, zoomForRange } from "../../lib/flyMapView";
@@ -77,6 +79,12 @@ function tagText(v: LabelSource, activeSysid: number | undefined, noLinkMs?: num
 }
 
 const alt = (m: number) => `${fmtNum("alt", m, 0)} ${unitOf("alt")}`;
+
+/** Whether a place on the ground is under a click (canvas pixels), near enough to mean it. */
+function onScreen(scene: Scene3D, q: { lat: number; lon: number }, px: { x: number; y: number }): boolean {
+  const p = scene.screenOf(q.lat, q.lon);
+  return !!p && Math.hypot(p.x - px.x, p.y - px.y) <= DRAW_SNAP;
+}
 
 export default function Map3D({ editable, windowed = false }: { editable: boolean; windowed?: boolean }) {
   const { t } = useTranslation();
@@ -139,16 +147,21 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
           s.set({ mission: items, missionDirty: true, selectedWp: seq });
         },
         onSelectWp: (seq) => {
-          useApp.getState().set({ selectedWp: seq });
+          if (editable) openPoint(seq);
+          else useApp.getState().set({ selectedWp: seq });
           // A delivery's pin on the Plan map opens its card, as on the 2D map.
           if (editable) editDeliveryAt(seq);
         },
         // The fence or rally list takes the click when open, as on the 2D Plan map.
         // A measure or camera point being picked takes the click first, as on the 2D Plan map.
-        onClickGround: (lat, lon) => void (tools?.click({ lat, lon }) || geoClickAt(lat, lon) || addWaypointAt(lat, lon)),
+        // Then what is being drawn, before anything that adds to a list.
+        onClickGround: (lat, lon, px) => void (tools?.click({ lat, lon }) || drawClick({ lat, lon }, (q) => onScreen(scene, q, px)) || geoClickAt(lat, lon) || addWaypointAt(lat, lon)),
         onCamera: (heading, pitch) => {
           setCam({ heading, pitch });
-          if (editable) for (const f of view3d.moved) f();
+          if (editable) {
+            for (const f of view3d.moved) f();
+            mapMoved();
+          }
         },
         onUserCamera: () => useMap3d.getState().set({ camera: "follow" }),
         // Fly: the same right-click menu and map tools as the 2D map.
@@ -168,7 +181,14 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
               if (s.trafficSel && !m.roiPick && !m.measureFrom) s.set({ trafficSel: null, trafficSelTarget: null });
               return tools?.click(at) ?? false;
             },
-        onHover: (pick) => tools?.hover(pick),
+        drawing: editable ? drawing : undefined,
+        onHover: (pick) => {
+          if (editable && drawing()) {
+            const at = pick();
+            drawHover(at && { lat: at.lat, lon: at.lon });
+          }
+          tools?.hover(pick);
+        },
         // Vehicles and traffic: select, make active, their menu; as on the 2D map.
         onPick: editable ? undefined : pickThing,
       });
@@ -201,6 +221,11 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
     // The Plan map's cursor info box reads the ground under the mouse from here.
     const pick3d = (x: number, y: number) => scene.pickClient(x, y);
     if (editable) view3d.pick = pick3d;
+    const pin3d = (seq: number) => scene.pinOnScreen(seq);
+    if (editable) {
+      planMap.solid = pin3d;
+      mapMoved();
+    }
     // Shown somewhere else on purpose: the camera stops following the vehicle, as the 2D map does.
     const letGo = () => {
       if (!editable && useMap3d.getState().camera !== "free") useMap3d.getState().set({ camera: "free" });
@@ -358,6 +383,10 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
       stopSaving?.();
       saveView();
       if (view3d.pick === pick3d) view3d.pick = null;
+      if (planMap.solid === pin3d) {
+        planMap.solid = null;
+        mapMoved();
+      }
       view3d.focus.delete(focus);
       view3d.fit.delete(fit);
       scene.destroy();

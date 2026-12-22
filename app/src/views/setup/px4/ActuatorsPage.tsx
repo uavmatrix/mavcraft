@@ -134,7 +134,7 @@ export function Px4ActuatorsPage() {
           />
           <MotorThrottle value={throttle} max={40} onChange={setThrottle} />
           <p className="mx-3 mt-2 text-[11px] text-dim">{t("setup.px4.act.testHelp")}</p>
-          <button className="btn btn-danger mx-3 mt-3 h-11 w-[calc(100%-24px)] justify-center text-[14px] font-semibold gap-2" onClick={stop}>
+          <button className="btn btn-danger mt-3 h-11 w-full justify-center text-[14px] font-semibold gap-2" onClick={stop}>
             <OctagonX size={17} /> {t("setup.motors.stop")}
           </button>
         </>

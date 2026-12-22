@@ -1,8 +1,6 @@
 {
-  "list": "Liste",
   "table": "Tableau",
-  "listHint": "La carte avec les points de cheminement à côté et le profil de hauteur en dessous",
-  "tableHint": "Chaque valeur de chaque ligne, sous la carte",
+  "tableHint": "Chaque valeur de chaque point de cheminement",
   "untitled": "Nouveau plan",
   "libraryHint": "Ouvrir ou enregistrer des plans dans la bibliothèque",
   "tools": {
@@ -20,14 +18,12 @@
     "time": "durée de vol",
     "left": "restant à l’atterrissage",
     "leftHint": "Batterie restante à la fin, d’après la capacité et le courant que consomme le véhicule en vol",
-    "leftUnknown": "Nécessite la capacité de la batterie et le courant en vol. Cliquez pour renseigner.",
     "clearance": "dégagement minimal",
     "clearanceHint": "La hauteur minimale au-dessus du sol sur le trajet, sans la montée ni l’atterrissage",
     "highest": "point le plus haut"
   },
   "height": {
     "title": "Hauteur le long du trajet",
-    "drag": "Faites glisser un point vers le haut ou le bas",
     "minimum": "au moins au-dessus du sol",
     "low": "Seulement {{h}} au-dessus du sol ici",
     "hit": "{{h}} dans le sol ici",
@@ -49,14 +45,11 @@
     "speedHint": "Règle la vitesse sur le trajet vers ce point de cheminement et après",
     "wait": "Attente",
     "more": "Tous les réglages",
-    "less": "Moins de réglages",
-    "tooLow": "Trop bas",
-    "home": "Origine",
-    "atHome": "Où le drone décolle"
+    "less": "Moins de réglages"
   },
-  "new": "Nouveaux points de cheminement",
-  "emptyTitle": "Cliquez sur la carte pour commencer",
-  "emptyText": "Chaque clic ajoute un point de cheminement. Faites glisser les points blancs entre eux pour courber le trajet, ou ouvrez un plan enregistré.",
+  "emptyTitle": "Commencez votre plan",
+  "emptyText": "Cliquez sur la carte pour placer des points de cheminement, ou choisissez Levé, Couloir ou Structure et dessinez-le sur la carte. La hauteur au-dessus du sol s’affiche ici.",
   "open": "Ouvrir un plan",
-  "legDot": "Faites glisser pour ajouter un point de cheminement ici"
+  "legDot": "Faites glisser pour ajouter un point de cheminement ici",
+  "heightTab": "Hauteur"
 }

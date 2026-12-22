@@ -1,0 +1,36 @@
+{
+  "waypoint": "Haz clic en el mapa para añadir el punto {{n}}",
+  "waypointFirst": "Haz clic en el mapa para colocar el primer punto",
+  "newPoints": "Puntos nuevos",
+  "newPointsHelp": "Lo que recibe cada punto nuevo. Haz clic en un punto para cambiarlo después.",
+  "measured": "Altura medida desde",
+  "landing": "Haz clic donde debe aterrizar el dron",
+  "delivery": "Haz clic donde debe llegar el paquete",
+  "fence": "Haz clic en una zona para cambiarla, o dibuja una nueva desde la barra de arriba",
+  "fenceEmpty": "Elige una zona en la barra de arriba y luego dibújala en el mapa",
+  "rally": "Haz clic en el mapa para añadir un punto de rally",
+  "first": {
+    "grid": "Haz clic en la primera esquina de la zona a levantar",
+    "corridor": "Haz clic donde empieza el corredor",
+    "structure": "Haz clic en el centro de la estructura",
+    "moreArea": "Haz clic en la primera esquina de la nueva zona",
+    "noFly": "Haz clic en la primera esquina de la zona de no vuelo",
+    "keepInArea": "Haz clic en la primera esquina de la zona donde debe quedarse el dron",
+    "keepInCircle": "Haz clic en el centro de la zona donde debe quedarse el dron",
+    "keepOutArea": "Haz clic en la primera esquina de la zona que el dron debe evitar",
+    "keepOutCircle": "Haz clic en el centro de la zona que el dron debe evitar"
+  },
+  "area": {
+    "next": "Haz clic en la siguiente esquina",
+    "last": "Haz clic en más esquinas, o en la primera para terminar"
+  },
+  "line": {
+    "next": "Haz clic en el siguiente punto a lo largo de él",
+    "last": "Haz clic en más puntos, o haz doble clic en el último para terminar"
+  },
+  "circle": {
+    "last": "Haz clic en su borde"
+  },
+  "back": "Quitar el último punto",
+  "done": "Hecho"
+}

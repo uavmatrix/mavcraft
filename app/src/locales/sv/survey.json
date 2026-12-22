@@ -168,5 +168,7 @@
     "saveAllHelp": "Sparar varje flygning som ett eget uppdrag i uppdragsbiblioteket",
     "saveName": "Inspektion {{date}}",
     "saved": "{{n}} flygningar sparades i uppdragsbiblioteket"
-  }
+  },
+  "options": "Foton och rutt",
+  "numbers": "Alla siffror"
 }

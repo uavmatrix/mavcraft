@@ -1,0 +1,36 @@
+{
+  "waypoint": "Kattintson a térképen a(z) {{n}}. útpont hozzáadásához",
+  "waypointFirst": "Kattintson a térképen az első útpont elhelyezéséhez",
+  "newPoints": "Új útpontok",
+  "newPointsHelp": "Minden új útpont ezt kapja. Később kattintson egy pontra a módosításhoz.",
+  "measured": "Ettől mért magasság",
+  "landing": "Kattintson arra a helyre, ahol a járműnek le kell szállnia",
+  "delivery": "Kattintson arra a helyre, ahová a csomagnak kerülnie kell",
+  "fence": "Kattintson egy zónára a módosításhoz, vagy rajzoljon újat a fenti sávból",
+  "fenceEmpty": "Válasszon zónát a fenti sávban, majd rajzolja meg a térképen",
+  "rally": "Kattintson a térképen gyülekezőpont hozzáadásához",
+  "first": {
+    "grid": "Kattintson a felmérendő terület első sarkára",
+    "corridor": "Kattintson arra a pontra, ahol a folyosó kezdődik",
+    "structure": "Kattintson az építmény közepére",
+    "moreArea": "Kattintson az új terület első sarkára",
+    "noFly": "Kattintson a repülési tilalmi zóna első sarkára",
+    "keepInArea": "Kattintson a zóna első sarkára, amelyen belül maradnia kell",
+    "keepInCircle": "Kattintson a zóna közepére, amelyen belül maradnia kell",
+    "keepOutArea": "Kattintson a zóna első sarkára, amelyet el kell kerülni",
+    "keepOutCircle": "Kattintson a zóna közepére, amelyet el kell kerülni"
+  },
+  "area": {
+    "next": "Kattintson a következő sarokra",
+    "last": "Kattintson további sarkokra, vagy az elsőre a befejezéshez"
+  },
+  "line": {
+    "next": "Kattintson a vonal következő útpontjára",
+    "last": "Kattintson további pontokra, vagy a befejezéshez kattintson duplán az utolsóra"
+  },
+  "circle": {
+    "last": "Kattintson a szélére"
+  },
+  "back": "Az utolsó pont eltávolítása",
+  "done": "Kész"
+}

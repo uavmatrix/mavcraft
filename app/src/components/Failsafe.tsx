@@ -1,8 +1,9 @@
 // Failsafe and return settings, shared by the Safety drawer and the Setup screen.
-import { Children, isValidElement, useEffect, type ReactNode } from "react";
+import { Children, isValidElement, useContext, useEffect, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useApp } from "../lib/store";
-import { ParamNumber, ParamSelect, ParamSeg } from "./ParamControls";
+import { ParamNumber, ParamSelect, ParamSeg, SetupCards } from "./ParamControls";
+import { ApFailsafeTable, Px4FailsafeTable } from "./FailsafeTable";
 import { Fold } from "./Fold";
 import { paramValue, resolveParam } from "../lib/paramNames";
 import { MetaParam, usePx4MetaLoaded } from "../views/setup/px4/MetaParam";
@@ -13,6 +14,7 @@ import { isolate } from "../lib/bidi";
 
 export function FailsafeSettings() {
   const { t } = useTranslation();
+  const table = useContext(SetupCards);
   const fw = useApp((s) => s.t?.firmware);
   const acfly = useApp((s) => s.t?.flavor === "acfly");
   const params = useApp((s) => s.params);
@@ -30,12 +32,12 @@ export function FailsafeSettings() {
   // an empty page: list the vehicle's own safety-looking parameters instead.
   const known = fw === "px4" ? PX4_NAMES : AP_NAMES;
   if (!known.some((n) => resolveParam(params, n, fw))) return <OtherFailsafe />;
-  if (fw === "px4") return <Px4Failsafe />;
-
-  return <ApFailsafe />;
+  if (table) return fw === "px4" ? <Px4FailsafeTable /> : <ApFailsafeTable />;
+  return fw === "px4" ? <Px4Failsafe /> : <ApFailsafe />;
 }
 
-function ApFailsafe() {
+/** ArduPilot's failsafe action pickers, with the choices this vehicle's own documentation lists. */
+export function useApActions() {
   const { t } = useTranslation();
   const fw = useApp((s) => s.t?.firmware);
   const params = useApp((s) => s.params);
@@ -76,6 +78,15 @@ function ApFailsafe() {
     if (v === undefined) return undefined;
     return valueList(docFor(docs, name)).find((o) => o.v === v)?.label ?? String(v);
   };
+  return { act, action, own, ownAct };
+}
+
+function ApFailsafe() {
+  const { t } = useTranslation();
+  const fw = useApp((s) => s.t?.firmware);
+  const params = useApp((s) => s.params);
+  const cls = useApp((s) => s.profile?.kind.class);
+  const { act, action, own, ownAct } = useApActions();
   const planeRtl = paramValue(params, "RTL_ALTITUDE", fw);
   const rtlAlt = paramValue(params, "RTL_ALT", fw);
   const fence = paramValue(params, "FENCE_ENABLE", fw);
@@ -206,7 +217,7 @@ function Section({ id, title, empty, defaultOpen, summary, children }: { id: str
 }
 
 /** ArduPilot only shows the BATT_* thresholds once a battery monitor is set (BATT_MONITOR). */
-function NoBatteryMonitor() {
+export function NoBatteryMonitor() {
   const { t } = useTranslation();
   const has = useApp((s) => "BATT_MONITOR" in s.params);
   return <p className="px-3 pb-2 text-xs text-dim leading-relaxed">{t(has ? "failsafe.noBattMonitor" : "failsafe.noBattParams")}</p>;

@@ -6,9 +6,9 @@
 // <FoldScope> (the right-side settings drawers); elsewhere, such as the Setup
 // screen sharing the failsafe settings, they render as a plain section title.
 import { createContext, useContext, useEffect } from "react";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, type LucideIcon } from "lucide-react";
 import { foldOpen, registerFold, toggleFold, useFolds } from "../lib/folds";
-import { InFold, SECTION_BAR, SECTION_OPEN, SectionTitle } from "./ParamControls";
+import { InFold, SECTION_BAR, SECTION_OPEN, SectionTitle, SetupCards } from "./ParamControls";
 
 /** The drawer whose sections fold; ids are prefixed with it ("map.base"). */
 export const FoldScope = createContext<string | null>(null);
@@ -23,6 +23,7 @@ export function Fold({
   flat = false,
   actions,
   bare = false,
+  icon: Icon,
 }: {
   id: string;
   title: React.ReactNode;
@@ -35,13 +36,31 @@ export function Fold({
   actions?: React.ReactNode;
   /** Outside a fold scope, show only the children (no title). */
   bare?: boolean;
+  /** Before the title, where the section is a card (the Setup pages). */
+  icon?: LucideIcon;
 }) {
   const scope = useContext(FoldScope);
+  const cards = useContext(SetupCards);
   const plain = flat || !scope;
   const key = `${scope}.${id}`;
   const open = useFolds((s) => foldOpen(s.open, key, defaultOpen));
   useEffect(() => (plain ? undefined : registerFold(key, defaultOpen)), [key, defaultOpen, plain]);
   if (plain && bare) return <>{children}</>;
+  if (cards)
+    return (
+      <section className="setup-card" data-testid={testId}>
+        <header>
+          {Icon && (
+            <i className="fs-icon">
+              <Icon size={17} />
+            </i>
+          )}
+          <h4>{title}</h4>
+          {actions}
+        </header>
+        {children}
+      </section>
+    );
   if (plain)
     return (
       <div data-testid={testId}>

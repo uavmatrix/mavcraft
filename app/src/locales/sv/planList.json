@@ -1,8 +1,6 @@
 {
-  "list": "Lista",
   "table": "Tabell",
-  "listHint": "Kartan med vägpunkterna bredvid och höjdprofilen under",
-  "tableHint": "Varje värde på varje rad, under kartan",
+  "tableHint": "Varje värde för varje vägpunkt",
   "untitled": "Ny plan",
   "libraryHint": "Öppna eller spara planer i biblioteket",
   "tools": {
@@ -20,14 +18,12 @@
     "time": "flygtid",
     "left": "kvar vid landning",
     "leftHint": "Batteriet som är kvar i slutet, från kapaciteten och strömmen fordonet använder i flygningen",
-    "leftUnknown": "Behöver batteriets kapacitet och strömmen i flygning. Klicka för att fylla i.",
     "clearance": "lägsta marginal",
     "clearanceHint": "Lägsta höjd över marken på vägen, utan start och landning",
     "highest": "högsta punkt"
   },
   "height": {
     "title": "Höjd längs rutten",
-    "drag": "Dra en punkt uppåt eller nedåt",
     "minimum": "över marken åtminstone",
     "low": "Bara {{h}} över marken här",
     "hit": "{{h}} in i marken här",
@@ -48,14 +44,11 @@
     "speedHint": "Ställer in hastigheten på vägen till denna vägpunkt och efter den",
     "wait": "Vänta",
     "more": "Alla inställningar",
-    "less": "Färre inställningar",
-    "tooLow": "För lågt",
-    "home": "Hem",
-    "atHome": "Där drönaren lyfter"
+    "less": "Färre inställningar"
   },
-  "new": "Nya vägpunkter",
-  "emptyTitle": "Klicka på kartan för att börja",
-  "emptyText": "Varje klick lägger till en vägpunkt. Dra de vita prickarna mellan dem för att böja rutten, eller öppna en sparad plan.",
+  "emptyTitle": "Starta din plan",
+  "emptyText": "Klicka på kartan för att placera vägpunkter, eller välj Kartering, Korridor eller Objekt och rita det på kartan. Höjden över marken visas här.",
   "open": "Öppna en plan",
-  "legDot": "Dra för att lägga till en vägpunkt här"
+  "legDot": "Dra för att lägga till en vägpunkt här",
+  "heightTab": "Höjd"
 }

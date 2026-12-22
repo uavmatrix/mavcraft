@@ -3,7 +3,9 @@ import { useTranslation } from "react-i18next";
 import { Flag, MapPin, PlaneLanding, ShieldCheck, type LucideIcon } from "lucide-react";
 import { KIND_ICON, useSurveyKinds } from "../SurveyPanel";
 import { useLandingAction } from "../LandingPanel";
-import { cancelSurvey, startSurvey, useSurvey } from "../../lib/surveyState";
+import { cancelSurvey, useSurvey } from "../../lib/surveyState";
+import { cancelDraw, useDraw } from "../../lib/mapDraw";
+import { drawSurvey } from "../../lib/planDraw";
 import { useGeo, type PlanLayer } from "../../lib/geofence";
 import type { SurveyKind } from "../../lib/survey";
 
@@ -15,7 +17,10 @@ export function PlanTools() {
   const layer = useGeo((g) => g.layer);
   const fenceDirty = useGeo((g) => g.fenceDirty);
   const rallyDirty = useGeo((g) => g.rallyDirty);
-  const kind = useSurvey((s) => s.shape?.kind ?? null);
+  const drawn = useDraw((d) => d.job?.tool ?? null);
+  const shape = useSurvey((s) => s.shape?.kind ?? null);
+  // Out from the first click on, while it is still being drawn.
+  const kind = drawn === "grid" || drawn === "corridor" || drawn === "structure" ? drawn : shape;
   const { v, kinds } = useSurveyKinds();
   const landing = useLandingAction();
   const mission = layer === "mission";
@@ -23,18 +28,17 @@ export function PlanTools() {
   /** Back to placing waypoints. */
   const waypoints = () => {
     to("mission");
+    cancelDraw();
     if (kind) cancelSurvey();
     if (landing.open) landing.toggle();
   };
   const survey = (k: SurveyKind) => {
-    if (mission && kind === k) return cancelSurvey();
-    to("mission");
-    if (landing.open) landing.toggle();
-    startSurvey(k);
+    if (!mission || kind !== k) return drawSurvey(k);
+    cancelDraw();
+    cancelSurvey();
   };
   const land = () => {
     if (!mission) to("mission");
-    if (kind) cancelSurvey();
     if (mission || !landing.open) landing.toggle();
   };
   return (
@@ -44,7 +48,7 @@ export function PlanTools() {
       aria-orientation="vertical"
       data-testid="plan-palette"
     >
-      <Tool icon={MapPin} label={t("planList.tools.waypoint")} title={t("planList.tools.waypointHint")} on={mission && !kind && !landing.open} onClick={waypoints} id="waypoint" />
+      <Tool icon={MapPin} label={t("planList.tools.waypoint")} title={t("planList.tools.waypointHint")} on={mission && !kind && !landing.open && !drawn} onClick={waypoints} id="waypoint" />
       {(["grid", "corridor", "structure"] as SurveyKind[]).map((k) => {
         const ok = kinds.includes(k);
         return (

@@ -168,5 +168,7 @@
     "saveAllHelp": "Gemmer hver flyvning som sin egen mission i missionsbiblioteket",
     "saveName": "Kortlægning {{date}}",
     "saved": "{{n}} flyvninger gemt i missionsbiblioteket"
-  }
+  },
+  "options": "Billeder og rute",
+  "numbers": "Alle tal"
 }

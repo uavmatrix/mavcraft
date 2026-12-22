@@ -1,8 +1,6 @@
 {
-  "list": "Liste",
   "table": "Tabell",
-  "listHint": "Kartet med waypointene ved siden av og høydeprofilen under",
-  "tableHint": "Hver verdi på hver rad, under kartet",
+  "tableHint": "Hver verdi for hvert waypoint",
   "untitled": "Ny plan",
   "libraryHint": "Åpne eller lagre planer i biblioteket",
   "tools": {
@@ -20,14 +18,12 @@
     "time": "flytid",
     "left": "igjen ved landing",
     "leftHint": "Batteriet som er igjen til slutt, fra kapasiteten og strømmen fartøyet bruker i flyging",
-    "leftUnknown": "Trenger batteriets kapasitet og strømmen i flyging. Klikk for å fylle inn.",
     "clearance": "lavest klaring",
     "clearanceHint": "Minste høyde over bakken underveis, uten stigning og landing",
     "highest": "høyeste punkt"
   },
   "height": {
     "title": "Høyde langs ruten",
-    "drag": "Dra et punkt opp eller ned",
     "minimum": "minst over bakken",
     "low": "Bare {{h}} over bakken her",
     "hit": "{{h}} ned i bakken her",
@@ -48,14 +44,11 @@
     "speedHint": "Setter farten på veien til dette waypointet og etter det",
     "wait": "Vent",
     "more": "Alle innstillinger",
-    "less": "Færre innstillinger",
-    "tooLow": "For lavt",
-    "home": "Hjem",
-    "atHome": "Der dronen tar av"
+    "less": "Færre innstillinger"
   },
-  "new": "Nye waypoints",
-  "emptyTitle": "Klikk på kartet for å starte",
-  "emptyText": "Hvert klikk legger til et waypoint. Dra de hvite prikkene mellom dem for å bøye ruten, eller åpne en lagret plan.",
+  "emptyTitle": "Start planen din",
+  "emptyText": "Klikk på kartet for å plassere waypoints, eller velg Kartlegging, Korridor eller Struktur og tegn det på kartet. Høyden over bakken vises her.",
   "open": "Åpne en plan",
-  "legDot": "Dra for å legge til et waypoint her"
+  "legDot": "Dra for å legge til et waypoint her",
+  "heightTab": "Høyde"
 }

@@ -1,13 +1,11 @@
 {
-  "list": "Lista",
   "table": "Táblázat",
-  "listHint": "A térkép mellette az útpontokkal, alatta a magassági profil",
-  "tableHint": "Minden sor minden értéke, a térkép alatt",
+  "tableHint": "Minden útpont minden értéke",
   "untitled": "Új terv",
   "libraryHint": "Tervek megnyitása vagy mentése a könyvtárban",
   "tools": {
     "waypoint": "Útpont",
-    "waypointHint": "Kattintson a térképre útpontok hozzáadásához",
+    "waypointHint": "Kattintson a térképen útpontok hozzáadásához",
     "survey": "Felmérés",
     "corridor": "Folyosó",
     "structure": "Építmény",
@@ -20,14 +18,12 @@
     "time": "repülési idő",
     "left": "megmaradt a leszálláskor",
     "leftHint": "Az akkumulátor töltöttsége a végén, a kapacitásból és a járműnek repülés közben felvett áramból",
-    "leftUnknown": "Az akkumulátor kapacitása és a repülési áram szükséges. Kattintson a kitöltéshez.",
     "clearance": "legkisebb magasság",
     "clearanceHint": "A legkisebb magasság a talaj felett az útvonalon, a felszállás és a leszállás nélkül",
     "highest": "legmagasabb pont"
   },
   "height": {
     "title": "Magasság az útvonal mentén",
-    "drag": "Húzza egy pontot fel vagy le",
     "minimum": "legalább a talaj felett",
     "low": "Itt csak {{h}} a talaj felett",
     "hit": "Itt {{h}} mélyen a talajba megy",
@@ -48,14 +44,11 @@
     "speedHint": "Ennek az útpontnak és az utána következő szakasznak a sebessége",
     "wait": "Várakozás",
     "more": "Minden beállítás",
-    "less": "Kevesebb beállítás",
-    "tooLow": "Túl alacsony",
-    "home": "Home",
-    "atHome": "Ahonnan a drón felszáll"
+    "less": "Kevesebb beállítás"
   },
-  "new": "Új útpontok",
-  "emptyTitle": "Kattintson a térképre a kezdéshez",
-  "emptyText": "Minden kattintás egy útpontot ad hozzá. A közöttük lévő fehér pontokat húzva hajlíthatja az útvonalat, vagy megnyithat egy mentett tervet.",
+  "emptyTitle": "Kezdje el a tervet",
+  "emptyText": "Kattintson a térképen az útpontok elhelyezéséhez, vagy válassza a Felmérés, Folyosó vagy Építmény lehetőséget, és rajzolja meg a térképen. A talaj feletti magasság itt jelenik meg.",
   "open": "Terv megnyitása",
-  "legDot": "Húzza ide egy útpont hozzáadásához"
+  "legDot": "Húzza ide egy útpont hozzáadásához",
+  "heightTab": "Magasság"
 }

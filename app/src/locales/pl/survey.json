@@ -168,5 +168,7 @@
     "saveAllHelp": "Zapisuje każdy lot jako osobną misję w bibliotece misji",
     "saveName": "Przegląd {{date}}",
     "saved": "{{n}} lotów zapisano w bibliotece misji"
-  }
+  },
+  "options": "Zdjęcia i trasa",
+  "numbers": "Wszystkie liczby"
 }

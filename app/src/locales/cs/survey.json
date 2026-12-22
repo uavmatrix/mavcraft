@@ -168,5 +168,7 @@
     "saveAllHelp": "Uloží každý let jako samostatnou misi do knihovny misí",
     "saveName": "Mapování {{date}}",
     "saved": "{{n}} letů uloženo do knihovny misí"
-  }
+  },
+  "options": "Fotky a trasa",
+  "numbers": "Všechna čísla"
 }

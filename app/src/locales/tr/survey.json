@@ -168,5 +168,7 @@
     "saveAllHelp": "Her uçuşu görev kütüphanesinde kendi görevi olarak kaydeder",
     "saveName": "Tarama {{date}}",
     "saved": "{{n}} uçuş görev kütüphanesine kaydedildi"
-  }
+  },
+  "options": "Fotoğraflar ve rota",
+  "numbers": "Tüm sayılar"
 }

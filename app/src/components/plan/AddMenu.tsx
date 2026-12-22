@@ -2,7 +2,7 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowUpFromDot, ChevronDown, Home, MapPin, Package, PlaneLanding, Plus, ArrowDownToDot } from "lucide-react";
 import { CMD } from "../../lib/mission";
-import { startSurvey } from "../../lib/surveyState";
+import { drawSurvey } from "../../lib/planDraw";
 import type { SurveyKind } from "../../lib/survey";
 import { KIND_ICON, useSurveyKinds } from "../SurveyPanel";
 import { useLandingAction } from "../LandingPanel";
@@ -67,7 +67,7 @@ export function AddMenu({ inav, onTakeoff, onCommand }: { inav: boolean; onTakeo
                 label={t(`survey.kind.${k}`)}
                 hint={ok ? t(`survey.kindHelp.${k}`) : v ? t("survey.needsHover") : t("survey.noVehicle")}
                 disabled={!ok}
-                onClick={() => startSurvey(k)}
+                onClick={() => drawSurvey(k)}
                 testid={`plan-add-survey-${k}`}
               />
             );

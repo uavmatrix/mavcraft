@@ -1,0 +1,36 @@
+{
+  "waypoint": "Apasă pe hartă ca să adaugi punctul de traseu {{n}}",
+  "waypointFirst": "Apasă pe hartă ca să pui primul punct de traseu",
+  "newPoints": "Puncte de traseu noi",
+  "newPointsHelp": "Ce primește fiecare punct nou. Apasă pe un punct ca să-l schimbi după aceea.",
+  "measured": "Altitudine măsurată de la",
+  "landing": "Apasă unde trebuie să aterizeze vehiculul",
+  "delivery": "Apasă unde trebuie să ajungă pachetul",
+  "fence": "Apasă pe o zonă ca s-o modifici sau desenează una nouă din bara de sus",
+  "fenceEmpty": "Alege o zonă din bara de sus, apoi desen-o pe hartă",
+  "rally": "Apasă pe hartă ca să adaugi un punct de adunare",
+  "first": {
+    "grid": "Apasă pe primul colț al zonei de releveu",
+    "corridor": "Apasă unde începe coridorul",
+    "structure": "Apasă în mijlocul structurii",
+    "moreArea": "Apasă pe primul colț al noii zone",
+    "noFly": "Apasă pe primul colț al zonei de interdicție",
+    "keepInArea": "Apasă pe primul colț al zonei în care trebuie să rămână",
+    "keepInCircle": "Apasă în mijlocul zonei în care trebuie să rămână",
+    "keepOutArea": "Apasă pe primul colț al zonei pe care trebuie s-o eviți",
+    "keepOutCircle": "Apasă în mijlocul zonei pe care trebuie s-o eviți"
+  },
+  "area": {
+    "next": "Apasă pe următorul colț",
+    "last": "Apasă pe mai multe colțuri sau pe primul ca să termini"
+  },
+  "line": {
+    "next": "Apasă pe următorul punct de-a lungul liniei",
+    "last": "Apasă pe mai multe puncte sau dă dublu clic pe ultimul ca să termini"
+  },
+  "circle": {
+    "last": "Apasă pe margine"
+  },
+  "back": "Șterge ultimul punct",
+  "done": "Gata"
+}

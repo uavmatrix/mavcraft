@@ -168,5 +168,7 @@
     "saveAllHelp": "Sine-save ang bawat flight bilang sariling misyon sa mission library",
     "saveName": "Survey {{date}}",
     "saved": "{{n}} na flight ang na-save sa mission library"
-  }
+  },
+  "options": "Mga larawan at ruta",
+  "numbers": "Lahat ng numero"
 }

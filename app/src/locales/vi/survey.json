@@ -168,5 +168,7 @@
     "saveAllHelp": "Lưu mỗi chuyến bay thành một nhiệm vụ riêng trong thư viện nhiệm vụ",
     "saveName": "Khảo sát {{date}}",
     "saved": "Đã lưu {{n}} chuyến bay vào thư viện nhiệm vụ"
-  }
+  },
+  "options": "Ảnh và đường bay",
+  "numbers": "Mọi con số"
 }

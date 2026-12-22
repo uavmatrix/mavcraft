@@ -13,17 +13,15 @@ import {
   itemsToFence,
   itemsToRally,
   markWritten,
-  newZone,
-  planView,
   polygonArea,
   rallyToItems,
   updateRally,
   updateZone,
   useGeo,
-  type FenceZone,
   type PlanLayer,
 } from "../../lib/geofence";
 import { paramValue } from "../../lib/paramNames";
+import { drawZone } from "../../lib/planDraw";
 import { useApp } from "../../lib/store";
 import { useUnits } from "../../lib/units";
 import { NumInput, Sep } from "../../views/PlanView";
@@ -100,15 +98,6 @@ export function GeoToolbar({ layer }: { layer: "fence" | "rally" }) {
     const items: MissionItem[] = fence ? fenceToItems(g.zones, g.ret) : rallyToItems(g.rally);
     void run(core.missionSave(items, layer), "plan.saved");
   };
-  const add = (kind: FenceZone["kind"], inclusion: boolean) => {
-    const v = planView();
-    const zones = [...g.zones, newZone(kind, inclusion, v.center, v.span)];
-    g.set({
-      zones,
-      fenceDirty: true,
-      sel: { kind: "zone", i: zones.length - 1 },
-    });
-  };
   const clear = () => g.set(fence ? { zones: [], ret: null, fenceDirty: true, sel: null } : { rally: [], rallyDirty: true, sel: null });
 
   return (
@@ -130,16 +119,16 @@ export function GeoToolbar({ layer }: { layer: "fence" | "rally" }) {
       <Sep />
       {fence ? (
         <>
-          <button className="btn btn-ghost h-6 px-1.5" onClick={() => add("polygon", true)} title={t("geofence.addHint")}>
+          <button className="btn btn-ghost h-6 px-1.5" onClick={() => drawZone("polygon", true)} title={t("geofence.addHint")}>
             <Hexagon size={13} className="text-ok" /> {t("geofence.addKeepInPolygon")}
           </button>
-          <button className="btn btn-ghost h-6 px-1.5" onClick={() => add("circle", true)} title={t("geofence.addHint")}>
+          <button className="btn btn-ghost h-6 px-1.5" onClick={() => drawZone("circle", true)} title={t("geofence.addHint")}>
             <Circle size={13} className="text-ok" /> {t("geofence.addKeepInCircle")}
           </button>
-          <button className="btn btn-ghost h-6 px-1.5" onClick={() => add("polygon", false)} title={t("geofence.addHint")}>
+          <button className="btn btn-ghost h-6 px-1.5" onClick={() => drawZone("polygon", false)} title={t("geofence.addHint")}>
             <Hexagon size={13} className="text-bad" /> {t("geofence.addKeepOutPolygon")}
           </button>
-          <button className="btn btn-ghost h-6 px-1.5" onClick={() => add("circle", false)} title={t("geofence.addHint")}>
+          <button className="btn btn-ghost h-6 px-1.5" onClick={() => drawZone("circle", false)} title={t("geofence.addHint")}>
             <Circle size={13} className="text-bad" /> {t("geofence.addKeepOutCircle")}
           </button>
         </>

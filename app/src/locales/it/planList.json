@@ -1,8 +1,6 @@
 {
-  "list": "Lista",
   "table": "Tabella",
-  "listHint": "La mappa con i waypoint accanto e il profilo di altezza sotto",
-  "tableHint": "Ogni valore di ogni riga, sotto la mappa",
+  "tableHint": "Ogni valore di ogni waypoint",
   "untitled": "Nuovo piano",
   "libraryHint": "Apri o salva i piani nella libreria",
   "tools": {
@@ -20,14 +18,12 @@
     "time": "tempo di volo",
     "left": "residua all'atterraggio",
     "leftHint": "Batteria residua alla fine, dalla capacità e dalla corrente che il veicolo usa in volo",
-    "leftUnknown": "Servono la capacità della batteria e la corrente in volo. Clicca per inserirle.",
     "clearance": "altezza minima",
     "clearanceHint": "La minore altezza dal suolo lungo il percorso, senza la salita iniziale e l'atterraggio",
     "highest": "punto più alto"
   },
   "height": {
     "title": "Altezza lungo il percorso",
-    "drag": "Trascina un punto in alto o in basso",
     "minimum": "sopra il suolo almeno",
     "low": "Qui solo {{h}} sopra il suolo",
     "hit": "Qui {{h}} nel terreno",
@@ -49,14 +45,11 @@
     "speedHint": "Imposta la velocità verso questo waypoint e dopo",
     "wait": "Attesa",
     "more": "Tutte le impostazioni",
-    "less": "Meno impostazioni",
-    "tooLow": "Troppo basso",
-    "home": "Base",
-    "atHome": "Da dove decolla il drone"
+    "less": "Meno impostazioni"
   },
-  "new": "Nuovi waypoint",
-  "emptyTitle": "Clicca sulla mappa per iniziare",
-  "emptyText": "Ogni clic aggiunge un waypoint. Trascina i punti bianchi tra di loro per piegare il percorso, oppure apri un piano salvato.",
+  "emptyTitle": "Inizia il tuo piano",
+  "emptyText": "Clicca sulla mappa per posizionare i waypoint, oppure scegli Rilievo, Corridoio o Struttura e disegnalo sulla mappa. Qui compare l'altezza dal suolo.",
   "open": "Apri un piano",
-  "legDot": "Trascina per aggiungere un waypoint qui"
+  "legDot": "Trascina per aggiungere un waypoint qui",
+  "heightTab": "Altezza"
 }

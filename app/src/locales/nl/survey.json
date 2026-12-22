@@ -168,5 +168,7 @@
     "saveAllHelp": "Slaat elke vlucht op als eigen missie in de missiebibliotheek",
     "saveName": "Inspectie {{date}}",
     "saved": "{{n}} vluchten opgeslagen in de missiebibliotheek"
-  }
+  },
+  "options": "Foto's en route",
+  "numbers": "Alle getallen"
 }

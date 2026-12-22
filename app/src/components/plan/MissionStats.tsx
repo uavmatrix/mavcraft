@@ -92,7 +92,7 @@ function useProfileSync(items: MissionItem[], needed: boolean) {
 
 const LEVEL_CLASS: Record<BatteryEstimate["level"], string> = { ok: "text-ok", low: "text-warn", crit: "text-bad" };
 
-/** The plan in four numbers, at the top of the List layout. Clicking them opens the stats table over the map. */
+/** The plan in a few numbers, over the height profile. Clicking them opens the stats table over the map. */
 export function PlanNumbers() {
   const { t } = useTranslation();
   useUnits((u) => `${u.dist}${u.alt}${u.speed}`);
@@ -103,26 +103,28 @@ export function PlanNumbers() {
   const { profile, tops, mission } = useLowLegs();
   const least = useMemo(() => (profile && !surface && items.length > 1 ? lowestClearance(profile, tops) : null), [profile, tops, surface, items.length]);
   const left = battery?.leftPct ?? null;
-  const cell = (value: string, label: string, cls = "", hint?: string) => (
-    <span className="min-w-0 flex flex-col text-start" title={hint}>
-      <span className={`num text-[21px] leading-[26px] truncate ${cls}`}>{value}</span>
-      <span className="text-xs text-muted truncate">{label}</span>
+  const cell = (value: string, label: string, o: { cls?: string; hint?: string; named?: boolean } = {}) => (
+    <span className="flex items-baseline gap-1.5 shrink-0" title={o.hint ?? label} aria-label={`${label}: ${value}`}>
+      <span className={`num text-[15px] text-fg ${o.cls ?? ""}`}>{value}</span>
+      {o.named && <span className="text-xs text-muted max-xl:hidden">{label}</span>}
     </span>
   );
   return (
     <button
-      className={`w-full grid grid-cols-2 gap-x-3 gap-y-2 px-4 pt-3 pb-2.5 cursor-pointer transition-colors ${open ? "bg-raised/70" : "hover:bg-raised/50"}`}
+      className={`flex items-baseline gap-4 h-8 px-2.5 rounded-lg cursor-pointer transition-colors whitespace-nowrap ${open ? "bg-raised" : "hover:bg-raised/60"}`}
       onClick={() => useEnergy.getState().set({ open: !open })}
       title={t(open ? "missionStats.hide" : "missionStats.show")}
       aria-expanded={open}
       data-testid="plan-numbers"
     >
-      {cell(stats ? fmtDist(stats.distance) : "—", t("planList.stat.route"))}
-      {cell(stats ? `${fmtDuration(stats.time.total) || "0:00"}${stats.endless || stats.open ? "+" : ""}` : "—", t("planList.stat.time"))}
-      {cell(left !== null ? isolate(`${Math.max(0, Math.round(left))}%`) : "—", t("planList.stat.left"), left !== null && battery!.level !== "ok" ? LEVEL_CLASS[battery!.level] : "", t(left !== null ? "planList.stat.leftHint" : "planList.stat.leftUnknown"))}
-      {least !== null
-        ? cell(fmtUnit("alt", least, 0), t("planList.stat.clearance"), `${least < 0 ? "text-bad" : least < minClearance ? "text-warn" : ""} ${mission === items ? "" : "opacity-60"}`, t("planList.stat.clearanceHint"))
-        : cell(stats && !surface ? fmtUnit("alt", stats.maxAlt, 0) : "—", t("planList.stat.highest"))}
+      <span className="self-center flex items-baseline gap-4">
+        {cell(stats ? fmtDist(stats.distance) : "—", t("planList.stat.route"))}
+        {cell(stats ? `${fmtDuration(stats.time.total) || "0:00"}${stats.endless || stats.open ? "+" : ""}` : "—", t("planList.stat.time"))}
+        {left !== null && cell(isolate(`${Math.max(0, Math.round(left))}%`), t("planList.stat.left"), { cls: battery!.level !== "ok" ? LEVEL_CLASS[battery!.level] : "", hint: t("planList.stat.leftHint"), named: true })}
+        {least !== null
+          ? cell(fmtUnit("alt", least, 0), t("planList.stat.clearance"), { cls: `${least < 0 ? "!text-bad" : least < minClearance ? "!text-warn" : ""} ${mission === items ? "" : "opacity-60"}`, hint: t("planList.stat.clearanceHint"), named: true })
+          : stats && !surface && cell(fmtUnit("alt", stats.maxAlt, 0), t("planList.stat.highest"), { named: true })}
+      </span>
     </button>
   );
 }

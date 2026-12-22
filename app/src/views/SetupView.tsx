@@ -8,7 +8,7 @@ import { droneModel } from "../lib/droneModel";
 import { useMotorStage } from "../lib/motorStage";
 import { SetupStage } from "./setup/SetupStage";
 import { FailsafeSettings } from "../components/Failsafe";
-import { ParamNumber, ParamSelect, SectionTitle } from "../components/ParamControls";
+import { ParamNumber, ParamSelect, SectionTitle, SetupCards } from "../components/ParamControls";
 import { frameLayout, modeSlot, startCalBridge, useCal } from "../lib/calibration";
 import { useApp, useVehicle } from "../lib/store";
 import { openPageMenu } from "../lib/pageWindows";
@@ -105,17 +105,16 @@ function pageWidth(page: SetupPage): number {
   if (page === "tuningNotch") return 1280;
   if (page === "tuningExt" || page === "tuningGraph") return 1100;
   if (page === "servos" || page === "serial" || page === "tracker" || page === "tuningInitial") return 860;
-  if (page === "tuning" || isHeli(page)) return 720;
-  return 640;
+  if (page === "failsafe") return 1160;
+  return 760;
 }
 /** Beside the 3D drone a page gets at least this much. */
-const SIDE_W = 460;
+const SIDE_W = 480;
+/** Pages that are about the drone itself, where seeing it helps: the rest keep the whole width for their settings. */
+const STAGE_PAGES: readonly SetupPage[] = ["frame", "motors", "esc", "accel", "compass", "compassmot"];
 const NAV_W = 212;
 /** The least room the 3D drone is worth showing in. */
 const STAGE_MIN = 420;
-/** Room a page needs beside the 3D drone; null when it keeps the whole width. The outputs table is wide. */
-const sideNeeds = (page: SetupPage) => (page === "servos" ? 760 : pageWidth(page) <= 640 ? SIDE_W : null);
-
 /** Open Setup on a page (for the palette and drawers). */
 export function openSetup(page: SetupPage) {
   // A page outside the wizard's steps leaves the wizard.
@@ -186,8 +185,7 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
     return () => ro.disconnect();
   }, [linkUp, connected]);
   const canStage = model !== null && !noStage && rowW - NAV_W - SIDE_W >= STAGE_MIN;
-  const need = sideNeeds(page);
-  const staged = canStage && !explain && !(wizOn && wizReview) && need !== null && rowW - NAV_W - need >= STAGE_MIN;
+  const staged = canStage && !explain && !(wizOn && wizReview) && STAGE_PAGES.includes(page);
   // The motor page draws no drone of its own then.
   useLayoutEffect(() => useMotorStage.setState({ beside: staged }), [staged]);
   const nameOf = (p: SetupPage) => t(fw === "px4" ? `setup.px4.pages.${p}` : `setup.pages.${p}`, { defaultValue: t(`setup.pages.${p}`) });
@@ -265,9 +263,10 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
           <CanPage />
         </div>
       ) : (
-        <div className={staged ? "setup-side shrink-0 flex flex-col border-s border-line bg-panel/40" : "flex-1 min-w-0 flex flex-col"} style={staged ? { width: Math.max(need!, Math.min(640, Math.round((rowW - NAV_W) * 0.4))) } : undefined}>
+        <div className={staged ? "shrink-0 flex flex-col border-s border-line" : "flex-1 min-w-0 flex flex-col"} style={staged ? { width: Math.max(SIDE_W, Math.min(640, Math.round((rowW - NAV_W) * 0.4))) } : undefined}>
         <div className="flex-1 overflow-y-auto rail-pad">
-        <div className="page py-2 pb-8" style={{ maxWidth: pageWidth(page) }}>
+        <SetupCards.Provider value={true}>
+        <div className="setup-cards py-6 pb-10" style={{ maxWidth: pageWidth(page) }}>
           <FrameRebootNotice />
           {page === "joystick" ? (
             // Works without a vehicle: map and test the device first.
@@ -365,6 +364,7 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
             </>
           )}
         </div>
+        </SetupCards.Provider>
         </div>
         {wizPage && <WizardFooter m={wiz} page={wizPage} />}
         </div>
@@ -476,7 +476,7 @@ function ModesPage() {
   return (
     <div>
       <SectionTitle>{t("setup.modeSwitch")}</SectionTitle>
-      <div className="px-3 pb-1 flex gap-3 text-[11px] text-dim">
+      <div className="setup-lead flex gap-4 flex-wrap">
         {ch > 0 && (
           <span>
             {t("setup.modes.switchPwm", { n: ch })} <span ref={pwmEl} className="num text-fg" />
@@ -486,6 +486,7 @@ function ModesPage() {
           {t("setup.modes.current")} <b className="text-fg">{mode ? modeLabelOf(mode) : "–"}</b>
         </span>
       </div>
+      <div className="setup-card">
       <ParamSelect
         name={chParam}
         label={t("setup.modeChannel")}
@@ -497,13 +498,12 @@ function ModesPage() {
           ref={(el) => {
             slots.current[n - 1] = el;
           }}
-          className="relative data-[on=true]:bg-primary-soft [&>div]:data-[on=true]:border-l-primary"
+          className="border-t border-line data-[on=true]:bg-primary-soft data-[on=true]:shadow-[inset_3px_0_0_var(--color-primary)] rtl:data-[on=true]:shadow-[inset_-3px_0_0_var(--color-primary)]"
         >
-          <div className="border-s-2 border-l-transparent">
-            <ParamSelect name={`${prefix}${n}`} label={t("setup.modeSlot", { n, pwm: PWM[n - 1] })} options={opts} />
-          </div>
+          <ParamSelect name={`${prefix}${n}`} label={t("setup.modeSlot", { n, pwm: PWM[n - 1] })} options={opts} />
         </div>
       ))}
+      </div>
     </div>
   );
 }

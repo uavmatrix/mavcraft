@@ -1,8 +1,6 @@
 {
-  "list": "Listă",
   "table": "Tabel",
-  "listHint": "Harta cu punctele de traseu lângă ea și profilul de altitudine dedesubt",
-  "tableHint": "Fiecare valoare din fiecare rând, sub hartă",
+  "tableHint": "Fiecare valoare a fiecărui punct de traseu",
   "untitled": "Plan nou",
   "libraryHint": "Deschide sau salvează planuri în bibliotecă",
   "tools": {
@@ -20,14 +18,12 @@
     "time": "timp de zbor",
     "left": "rămas la aterizare",
     "leftHint": "Bateria rămasă la final, din capacitate și din curentul pe care îl consumă vehiculul în zbor",
-    "leftUnknown": "Are nevoie de capacitatea bateriei și de curentul în zbor. Apasă ca să le completezi.",
     "clearance": "cea mai mică distanță față de sol",
     "clearanceHint": "Cea mai mică altitudine față de sol pe traseu, fără urcarea de la decolare și aterizare",
     "highest": "cel mai înalt punct"
   },
   "height": {
     "title": "Altitudinea de-a lungul traseului",
-    "drag": "Trage un punct în sus sau în jos",
     "minimum": "deasupra solului cel puțin",
     "low": "Aici doar {{h}} deasupra solului",
     "hit": "Aici {{h}} în sol",
@@ -49,14 +45,11 @@
     "speedHint": "Setează viteza până la acest punct de traseu și după el",
     "wait": "Așteaptă",
     "more": "Toate setările",
-    "less": "Mai puține setări",
-    "tooLow": "Prea jos",
-    "home": "Punct de start",
-    "atHome": "De unde decolează drona"
+    "less": "Mai puține setări"
   },
-  "new": "Puncte de traseu noi",
-  "emptyTitle": "Apasă pe hartă ca să începi",
-  "emptyText": "Fiecare clic adaugă un punct de traseu. Trage punctele albe dintre ele ca să îndoi traseul sau deschide un plan salvat.",
+  "emptyTitle": "Începe planul",
+  "emptyText": "Apasă pe hartă ca să pui puncte de traseu sau alege Releveu, Coridor ori Structură și desenează-l pe hartă. Altitudinea față de sol apare aici.",
   "open": "Deschide un plan",
-  "legDot": "Trage ca să adaugi un punct de traseu aici"
+  "legDot": "Trage ca să adaugi un punct de traseu aici",
+  "heightTab": "Altitudine"
 }

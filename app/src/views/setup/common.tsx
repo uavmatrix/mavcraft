@@ -26,7 +26,7 @@ export function useLiveFrame(fn: (t: Telemetry) => void) {
 
 /** A page intro: one or two lines of guidance under the title. */
 export function Lead({ children }: { children: React.ReactNode }) {
-  return <p className="px-3 pb-2 text-[11.5px] text-muted leading-relaxed max-w-[560px]">{children}</p>;
+  return <p data-lead className="px-3 pb-2 text-[11.5px] text-muted leading-relaxed max-w-[560px]">{children}</p>;
 }
 
 /** A numbered step in a guided flow. */

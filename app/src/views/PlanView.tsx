@@ -33,6 +33,9 @@ import { useLowLegs } from "../lib/clearance";
 import "../lib/geofenceImport";
 import "../lib/surveyImport";
 import { useGeo } from "../lib/geofence";
+import { useSurvey } from "../lib/surveyState";
+import { useLanding } from "../lib/landingState";
+import { useDelivery } from "../lib/deliveryState";
 import { GeoList, GeoToolbar, LayerSwitch } from "../components/plan/GeoPanel";
 import { SurveyPanel } from "../components/SurveyPanel";
 import { LandingPanel } from "../components/LandingPanel";
@@ -56,17 +59,19 @@ import { MissionLibraryButton, MissionLibraryPanel, toggleLibrary } from "../com
 import { leaveLibraryMission, useLibrary } from "../lib/missionLibrary";
 import { useLogs } from "../lib/logs";
 import { REPLAY_BAR_H } from "../components/ReplayBar";
-import { PLAN_HEADER_H, useAppRoot, useListFits, usePlanList } from "../lib/planDock";
+import { PLAN_HEADER_H, useAppRoot, usePlanRoomy } from "../lib/planDock";
 import { PlanPopDown, popStyle } from "../lib/planPop";
 import { withSpeedOn } from "../lib/missionSpeed";
 import { HeightProfile } from "../components/plan/HeightProfile";
-import { ListTableSwitch, NewWaypointRow, PlanList } from "../components/plan/PlanList";
+import { PointCard } from "../components/plan/PointCard";
+import { MapHint } from "../components/plan/MapHint";
+import { cancelDraw, useDraw } from "../lib/mapDraw";
+import { openPoint, usePointCard } from "../lib/planMap";
 import { PLAN_TOOLS_W, PlanTools as MapTools } from "../components/plan/PlanTools";
 import { isolate } from "../lib/bidi";
 
-/** The List layout: the bar over the map, and the waypoint list beside it. */
-const LIST_BAR_H = 44;
-const LIST_W = 316;
+/** Height of the bar over the map, where there is room for the full layout. */
+const BAR_H = 44;
 
 const COLS = "18px 26px minmax(150px,1.4fr) repeat(4,62px) 96px 96px 60px 84px 62px 50px 40px 50px 44px";
 
@@ -356,6 +361,8 @@ export function PlanView() {
     update(insertRow(b, 1, tk), [1]);
   };
   const addCommand = (command: number) => {
+    // Its settings open: a row that is no place on the map would be easy to miss.
+    usePointCard.setState({ open: true });
     const b = base();
     const at = gapOutsideBlocks(sel.length ? Math.max(...sel) + 1 : b.length, deliveryBlocks(b));
     // Start where the item before it is (or the middle of the map), never at 0°, 0°.
@@ -491,8 +498,13 @@ export function PlanView() {
   const dragging = new Set(drag?.from ?? []);
   const showProfile = useProfilePrefs((p) => p.show);
 
-  const list = usePlanList();
-  const fits = useListFits();
+  const roomy = usePlanRoomy();
+  const table = s.settings.planMode === "table";
+  // One thing beside the map's points at a time: a tool's own card, or a drawing, comes first.
+  const [drawn, survey, landing, delivery] = [useDraw((d) => d.job), useSurvey((x) => x.shape), useLanding((x) => x.pattern), useDelivery((x) => x.delivery)];
+  const busy = !!(drawn || survey || landing || delivery);
+  // A tool left half drawn goes away with the page.
+  useEffect(() => () => void cancelDraw(), []);
   const libraryName = useLibrary((l) => l.current?.name);
   const clearPlan = () => {
     s.set({ mission: [], missionDirty: true, selectedWp: null });
@@ -524,15 +536,128 @@ export function PlanView() {
   );
   const addMenu = <AddMenu inav={firmware === "inav"} onTakeoff={addTakeoff} onCommand={addCommand} />;
 
+  /** Every row with all its values: under the full layout's Table tab, and in the dock of a small window. */
+  const rows = (
+    <div className="flex-1 overflow-auto min-h-0">
+      <div ref={listRef} className="min-w-[1100px] relative">
+        <div className="grid gap-1 px-2 py-1 text-[10.5px] text-dim border-b border-line sticky top-0 bg-panel z-10" style={{ gridTemplateColumns: COLS }}>
+          <span />
+          <span>#</span>
+          <span>{t("plan.command")}</span>
+          {[0, 1, 2, 3].map((k) => (
+            <span key={k} className="text-end truncate" title={pdef?.params[k] ? t(`plan.p.${pdef.params[k]!.key}`) : undefined}>
+              {pdef?.params[k] ? t(`plan.p.${pdef.params[k]!.key}`) : `P${k + 1}`}
+            </span>
+          ))}
+          <span className="text-end">{t("plan.lat")}</span>
+          <span className="text-end">{t("plan.lon")}</span>
+          <span className="text-end">
+            {t("plan.alt")} ({unitOf("alt")})
+          </span>
+          <span>{t("plan.frameCol")}</span>
+          <span className="text-end">{t("plan.dist")}</span>
+          <span className="text-end">{t("plan.grad")}</span>
+          <span className="text-end">{t("plan.az")}</span>
+          <span className="text-end">{t("plan.eta")}</span>
+          <span />
+        </div>
+        {items.length === 0 && <p className="p-3 text-sm text-dim">{t("plan.hint")}</p>}
+        {items.map((it, i) => {
+          if (i === 0) return <HomeRow key="home" it={it} blocked={!!drag?.home} onInsert={() => insertAfter(0)} />;
+          const blk = blockAt(blocks, i);
+          const expanded = !!blk && openBlocks.has(blockKey(blk));
+          if (blk && i === blk.start)
+            return [
+              <DeliveryRow
+                key={`d${i}`}
+                found={blk}
+                index={blocks.indexOf(blk)}
+                legs={L}
+                items={items}
+                cols={COLS}
+                selected={sel.includes(i)}
+                expanded={expanded}
+                onToggle={() => setOpenBlocks((o) => {
+                  const n = new Set(o);
+                  const k = blockKey(blk);
+                  if (n.has(k)) n.delete(k);
+                  else n.add(k);
+                  return n;
+                })}
+                onSelect={(e) => select(i, e)}
+                onInsert={() => insertAfter(i)}
+                onDelete={() => update(removeRows(items, withWholeBlocks([i], blocks)), [])}
+                dragging={dragging.has(i)}
+                onGripDown={(e) => startDrag(i, e)}
+              />,
+              expanded && <Row key={i} i={i} it={it} leg={L[i]} selected={sel.includes(i)} onSelect={select} onPatch={() => {}} onCommand={() => {}} onInsert={() => {}} onDelete={() => {}} dragging={dragging.has(i)} onGripDown={() => {}} inner />,
+            ];
+          // A delivery's own rows, shown only when its group is opened, and changed with its card.
+          if (blk && !expanded) return null;
+          return (
+            <Row
+              key={i}
+              i={i}
+              it={it}
+              leg={L[i]}
+              selected={sel.includes(i)}
+              onSelect={select}
+              onPatch={(p) => patch(i, p)}
+              onCommand={(c) => command(i, c)}
+              onInsert={() => insertAfter(i)}
+              onDelete={() => update(removeRows(items, [i]), [])}
+              dragging={dragging.has(i)}
+              onGripDown={(e) => startDrag(i, e)}
+              inner={!!blk}
+            />
+          );
+        })}
+        {drag && drag.lineY !== null && !drag.home && (
+          <div className="absolute start-0 end-0 h-0.5 -mt-px bg-primary pointer-events-none z-20" style={{ top: drag.lineY }}>
+            <span className="absolute -start-px -top-[3px] w-2 h-2 rounded-full bg-primary" />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+  const rowTools = (
+    <>
+      <button className="btn btn-ghost h-6 w-6 p-0 shrink-0" disabled={!sel.length} onClick={() => nudge(-1)} title={t("plan.moveUp")}>
+        <ArrowUp size={13} />
+      </button>
+      <button className="btn btn-ghost h-6 w-6 p-0 shrink-0" disabled={!sel.length} onClick={() => nudge(1)} title={t("plan.moveDown")}>
+        <ArrowDown size={13} />
+      </button>
+      <button className="btn btn-ghost h-6 w-6 p-0 shrink-0 text-bad" disabled={!sel.length} onClick={removeSel} title={t("plan.deleteSelected")}>
+        <X size={14} />
+      </button>
+    </>
+  );
+  const clearButton = (
+    <button className="btn btn-ghost h-6 w-6 p-0 shrink-0 text-bad" title={t("plan.clearLocal")} onClick={clearPlan} disabled={!items.length}>
+      <Trash2 size={13} />
+    </button>
+  );
+  const lead = (
+    <>
+      <HeightTableSwitch />
+      <PlanNumbers />
+      {addMenu}
+      {clearButton}
+    </>
+  );
+  const geoCount = useGeo((g) => (g.layer === "fence" ? g.zones.length : g.layer === "rally" ? g.rally.length : -1));
+  // Without a zone or rally point there is only one line to read: the map keeps the room.
+  const bottomH = geoCount === 0 ? 40 : Math.min(s.settings.profileH, window.innerHeight - 300);
+
   return (
     <div className="absolute inset-0">
-      {/* The same box in both layouts, so the map stays as it is when switching between them.
-          Beside the list nothing lies under the right tab rail: --rail-w is 0 for the map there. */}
+      {/* The same box in both layouts, so the map stays as it is when switching between them. */}
       <div
         className="absolute start-0 isolate"
         style={
-          list
-            ? ({ top: LIST_BAR_H, insetInlineEnd: LIST_W, bottom: Math.min(s.settings.profileH, window.innerHeight - 300), "--rail-w": "0px", "--plan-tools-w": `${PLAN_TOOLS_W}px` } as CSSProperties)
+          roomy
+            ? ({ top: BAR_H, insetInlineEnd: 0, bottom: bottomH, "--plan-tools-w": `${PLAN_TOOLS_W}px` } as CSSProperties)
             : { top: 0, insetInlineEnd: 0, bottom: h }
         }
       >
@@ -547,16 +672,29 @@ export function PlanView() {
         {layer === "mission" && <MissionLibraryPanel plan={planNow} onOpen={(r) => apply(r)} />}
         <ImportPanel />
         <PreviewBar />
-        {list && <MapTools />}
-        {list && statsOpen && layer === "mission" && (
+        <MapHint />
+        {layer === "mission" && !busy && sel.length === 1 && sel[0] > 0 && !blockAt(blocks, sel[0]) && (
+          <PointCard
+            i={sel[0]}
+            items={items}
+            onPatch={patch}
+            onCommand={command}
+            onSpeed={speedTo}
+            onInsert={insertAfter}
+            onDelete={(i) => update(removeRows(items, [i]), [])}
+            onNudge={nudge}
+          />
+        )}
+        {roomy && <MapTools />}
+        {roomy && statsOpen && layer === "mission" && (
           <div className="absolute inset-x-0 bottom-0 z-650 border-t border-line shadow-2xl max-h-full overflow-y-auto">
             <MissionStatsPanel />
           </div>
         )}
       </div>
-      {list && (
+      {roomy && (
         <PlanPopDown.Provider value={true}>
-          <header className="absolute start-0 -end-(--rail-w) top-0 z-20 pe-[calc(var(--rail-w)+0.625rem)] ps-3 bg-panel border-b border-line flex items-center gap-1.5 text-xs whitespace-nowrap [&_.btn]:h-7 [&_.btn]:min-w-7 [&_.btn]:rounded-md" style={{ height: LIST_BAR_H }}>
+          <header className="absolute inset-x-0 top-0 z-20 pe-2.5 ps-3 bg-panel border-b border-line flex items-center gap-1.5 text-xs whitespace-nowrap [&_.btn]:h-7 [&_.btn]:min-w-7 [&_.btn]:rounded-md" style={{ height: BAR_H }}>
             <button className="btn btn-ghost !px-2 -ms-1 shrink min-w-0 text-fg" onClick={toggleLibrary} title={t("planList.libraryHint")} data-testid="plan-name">
               <b className="text-[14.5px] font-semibold truncate max-w-[220px]">{libraryName ?? t("planList.untitled")}</b>
               <ChevronDown size={14} className="text-dim shrink-0" />
@@ -582,53 +720,43 @@ export function PlanView() {
               </>
             )}
           </header>
-          <aside className="absolute -end-(--rail-w) bottom-0 z-10 pe-(--rail-w) bg-panel border-s border-line flex flex-col" style={{ top: LIST_BAR_H, width: `calc(${LIST_W}px + var(--rail-w))` }} data-testid="plan-side">
-            <PlanNumbers />
-            <div className="flex items-center gap-2 px-3 py-2 border-y border-line shrink-0">
-              <ListTableSwitch />
-              <span className="flex-1" />
-              {addMenu}
-            </div>
-            {bulk}
-            <PlanList
-              items={items}
-              sel={sel}
-              blocks={blocks}
-              dragging={dragging}
-              lineY={drag?.lineY ?? null}
-              overHome={!!drag?.home}
-              listRef={listRef}
-              onSelect={select}
-              onGripDown={startDrag}
-              onPatch={patch}
-              onCommand={command}
-              onSpeed={speedTo}
-              onInsert={insertAfter}
-              onDelete={(i) => update(removeRows(items, withWholeBlocks([i], blocks)), [])}
-              onNudge={nudge}
-              onOpen={toggleLibrary}
-            />
-            <NewWaypointRow surface={surface} onClear={clearPlan} />
-          </aside>
-          <section className="absolute start-0 bottom-0 z-10 bg-panel border-t border-line flex flex-col" style={{ insetInlineEnd: LIST_W, height: Math.min(s.settings.profileH, window.innerHeight - 300) }}>
-            <ResizeHandle height={s.settings.profileH} onChange={(v) => s.setSettings({ profileH: v })} />
-            {layer === "mission" ? <HeightProfile onSelect={pick} /> : <GeoList layer={layer} />}
-          </section>
-          {drag && <DragChip drag={drag} items={items} />}
         </PlanPopDown.Provider>
       )}
-      {/* The mission dock spans the whole window, in front of the right tab rail (see planDock.ts). */}
+      {roomy && (
+        <section className="absolute inset-x-0 bottom-0 z-10 bg-panel border-t border-line flex flex-col" style={{ height: bottomH }}>
+          {geoCount !== 0 && <ResizeHandle height={s.settings.profileH} onChange={(v) => s.setSettings({ profileH: v })} />}
+          {layer !== "mission" ? (
+            <GeoList layer={layer} />
+          ) : table ? (
+            <>
+              <div className="flex items-center gap-3 ps-3 pe-4 pt-2 pb-1.5 text-xs whitespace-nowrap shrink-0 border-b border-line">
+                {lead}
+                <span className="flex-1" />
+                {rowTools}
+              </div>
+              {bulk}
+              {rows}
+            </>
+          ) : (
+            <>
+              {bulk}
+              <HeightProfile onSelect={pick} onOpen={openPoint} lead={lead} empty={<EmptyPlan />} />
+            </>
+          )}
+          {drag && <DragChip drag={drag} items={items} />}
+        </section>
+      )}
+      {/* The mission dock spans the whole window, in front of the drawers (see planDock.ts). */}
       {root &&
-        !list &&
+        !roomy &&
         createPortal(
-          <section className="absolute start-[52px] end-0 z-45 bg-panel border-t border-line flex flex-col" style={{ height: h, bottom: replayBarH }}>
+          <section className="absolute start-[52px] end-0 z-45 bg-panel border-t border-line flex flex-col" style={{ height: h, bottom: `calc(${replayBarH}px + var(--status-h))` }}>
             {open && <ResizeHandle height={height} onChange={(v) => s.setSettings({ planH: v })} />}
             {/* toolbar */}
             <div className="flex items-center gap-1 px-2 h-[30px] shrink-0 border-b border-line text-xs whitespace-nowrap">
               <button className="btn btn-ghost h-6 w-6 p-0" onClick={() => s.setSettings({ planOpen: !open })} title={t(open ? "plan.collapse" : "plan.expand")}>
                 {open ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
               </button>
-              {fits && <ListTableSwitch />}
               <LayerSwitch />
               <UndoRedo />
               {layer !== "mission" ? (
@@ -644,15 +772,7 @@ export function PlanView() {
               {addMenu}
               <Sep />
               {/* The row tools always stay: the tools after them fold into "⋯" when the window is narrow. */}
-              <button className="btn btn-ghost h-6 w-6 p-0 shrink-0" disabled={!sel.length} onClick={() => nudge(-1)} title={t("plan.moveUp")}>
-                <ArrowUp size={13} />
-              </button>
-              <button className="btn btn-ghost h-6 w-6 p-0 shrink-0" disabled={!sel.length} onClick={() => nudge(1)} title={t("plan.moveDown")}>
-                <ArrowDown size={13} />
-              </button>
-              <button className="btn btn-ghost h-6 w-6 p-0 shrink-0 text-bad" disabled={!sel.length} onClick={removeSel} title={t("plan.deleteSelected")}>
-                <X size={14} />
-              </button>
+              {rowTools}
               <Sep />
               <PlanTools items={items} onLoad={load} onSave={save} showProfile={showProfile} />
               {/* A rover or boat ignores waypoint altitude: its new waypoints go in at 0, so there is no height or frame to pick. */}
@@ -680,9 +800,7 @@ export function PlanView() {
               </label>
               <Sep />
               <StatsSummary onOpen={() => !open && s.setSettings({ planOpen: true })} />
-              <button className="btn btn-ghost h-6 w-6 p-0 shrink-0 text-bad ms-1" title={t("plan.clearLocal")} onClick={clearPlan}>
-                <Trash2 size={13} />
-              </button>
+              {clearButton}
                 </>
               )}
             </div>
@@ -698,93 +816,46 @@ export function PlanView() {
                   />
                 )}
                 {bulk}
-                <div className="flex-1 overflow-auto min-h-0">
-                  <div ref={listRef} className="min-w-[1100px] relative">
-                    <div className="grid gap-1 px-2 py-1 text-[10.5px] text-dim border-b border-line sticky top-0 bg-panel z-10" style={{ gridTemplateColumns: COLS }}>
-                      <span />
-                      <span>#</span>
-                      <span>{t("plan.command")}</span>
-                      {[0, 1, 2, 3].map((k) => (
-                        <span key={k} className="text-end truncate" title={pdef?.params[k] ? t(`plan.p.${pdef.params[k]!.key}`) : undefined}>
-                          {pdef?.params[k] ? t(`plan.p.${pdef.params[k]!.key}`) : `P${k + 1}`}
-                        </span>
-                      ))}
-                      <span className="text-end">{t("plan.lat")}</span>
-                      <span className="text-end">{t("plan.lon")}</span>
-                      <span className="text-end">
-                        {t("plan.alt")} ({unitOf("alt")})
-                      </span>
-                      <span>{t("plan.frameCol")}</span>
-                      <span className="text-end">{t("plan.dist")}</span>
-                      <span className="text-end">{t("plan.grad")}</span>
-                      <span className="text-end">{t("plan.az")}</span>
-                      <span className="text-end">{t("plan.eta")}</span>
-                      <span />
-                    </div>
-                    {items.length === 0 && <p className="p-3 text-sm text-dim">{t("plan.hint")}</p>}
-                    {items.map((it, i) => {
-                      if (i === 0) return <HomeRow key="home" it={it} blocked={!!drag?.home} onInsert={() => insertAfter(0)} />;
-                      const blk = blockAt(blocks, i);
-                      const expanded = !!blk && openBlocks.has(blockKey(blk));
-                      if (blk && i === blk.start)
-                        return [
-                          <DeliveryRow
-                            key={`d${i}`}
-                            found={blk}
-                            index={blocks.indexOf(blk)}
-                            legs={L}
-                            items={items}
-                            cols={COLS}
-                            selected={sel.includes(i)}
-                            expanded={expanded}
-                            onToggle={() => setOpenBlocks((o) => {
-                              const n = new Set(o);
-                              const k = blockKey(blk);
-                              if (n.has(k)) n.delete(k);
-                              else n.add(k);
-                              return n;
-                            })}
-                            onSelect={(e) => select(i, e)}
-                            onInsert={() => insertAfter(i)}
-                            onDelete={() => update(removeRows(items, withWholeBlocks([i], blocks)), [])}
-                            dragging={dragging.has(i)}
-                            onGripDown={(e) => startDrag(i, e)}
-                          />,
-                          expanded && <Row key={i} i={i} it={it} leg={L[i]} selected={sel.includes(i)} onSelect={select} onPatch={() => {}} onCommand={() => {}} onInsert={() => {}} onDelete={() => {}} dragging={dragging.has(i)} onGripDown={() => {}} inner />,
-                        ];
-                      // A delivery's own rows, shown only when its group is opened, and changed with its card.
-                      if (blk && !expanded) return null;
-                      return (
-                        <Row
-                          key={i}
-                          i={i}
-                          it={it}
-                          leg={L[i]}
-                          selected={sel.includes(i)}
-                          onSelect={select}
-                          onPatch={(p) => patch(i, p)}
-                          onCommand={(c) => command(i, c)}
-                          onInsert={() => insertAfter(i)}
-                          onDelete={() => update(removeRows(items, [i]), [])}
-                          dragging={dragging.has(i)}
-                          onGripDown={(e) => startDrag(i, e)}
-                          inner={!!blk}
-                        />
-                      );
-                    })}
-                    {drag && drag.lineY !== null && !drag.home && (
-                      <div className="absolute start-0 end-0 h-0.5 -mt-px bg-primary pointer-events-none z-20" style={{ top: drag.lineY }}>
-                        <span className="absolute -start-px -top-[3px] w-2 h-2 rounded-full bg-primary" />
-                      </div>
-                    )}
-                  </div>
-                </div>
+                {rows}
               </>
             )}
             {drag && <DragChip drag={drag} items={items} />}
           </section>,
           root,
         )}
+    </div>
+  );
+}
+
+/** What stands under the map: the route's height over the ground, or every row with all its values. */
+function HeightTableSwitch() {
+  const { t } = useTranslation();
+  const table = useApp((s) => s.settings.planMode === "table");
+  const set = useApp((s) => s.setSettings);
+  return (
+    <div className="seg seg-quiet" role="tablist">
+      <button role="tab" data-on={!table} aria-selected={!table} onClick={() => set({ planMode: "height" })} title={t("planList.height.title")} data-testid="plan-mode-height">
+        {t("planList.heightTab")}
+      </button>
+      <button role="tab" data-on={table} aria-selected={table} onClick={() => set({ planMode: "table" })} title={t("planList.tableHint")} data-testid="plan-mode-table">
+        {t("planList.table")}
+      </button>
+    </div>
+  );
+}
+
+/** Under the map while the plan is empty: how to begin. */
+function EmptyPlan() {
+  const { t } = useTranslation();
+  return (
+    <div className="absolute inset-0 grid place-items-center overflow-hidden px-6" dir={document.documentElement.dir}>
+      <div className="text-center flex flex-col items-center gap-1.5">
+        <b className="text-[15px] font-semibold">{t("planList.emptyTitle")}</b>
+        <p className="text-[13px] text-muted leading-relaxed max-w-[520px]">{t("planList.emptyText")}</p>
+        <button className="btn h-8 px-3.5 mt-1.5" onClick={toggleLibrary}>
+          <FolderOpen size={14} /> {t("planList.open")}
+        </button>
+      </div>
     </div>
   );
 }

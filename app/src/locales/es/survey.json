@@ -168,5 +168,7 @@
     "saveAllHelp": "Guarda cada vuelo como su propia misión en la biblioteca de misiones",
     "saveName": "Levantamiento {{date}}",
     "saved": "{{n}} vuelos guardados en la biblioteca de misiones"
-  }
+  },
+  "options": "Fotos y ruta",
+  "numbers": "Todos los números"
 }

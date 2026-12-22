@@ -168,5 +168,7 @@
     "saveAllHelp": "Enregistre chaque vol comme sa propre mission dans la bibliothèque de missions",
     "saveName": "Relevé {{date}}",
     "saved": "{{n}} vols enregistrés dans la bibliothèque de missions"
-  }
+  },
+  "options": "Photos et trajet",
+  "numbers": "Tous les chiffres"
 }

@@ -172,7 +172,7 @@ function MultirotorMotorTest() {
               {t("setup.motors.sequence")}
             </button>
           </div>
-          <button className="btn btn-danger mx-3 mt-4 h-11 w-[calc(100%-24px)] justify-center text-[14px] font-semibold gap-2" onClick={stop}>
+          <button className="btn btn-danger mt-4 h-11 w-full justify-center text-[14px] font-semibold gap-2" onClick={stop}>
             <OctagonX size={17} /> {t("setup.motors.stop")}
           </button>
         </>

@@ -268,7 +268,7 @@ export default function DroneStage({ model, accent, hidden = false, labels = [],
             data-part={l.id}
             dir="auto"
           >
-            <span className={`block text-[13px] font-semibold truncate ${on ? "text-primary" : "text-fg"}`}>{l.title}</span>
+            <span className={`block ${lw < 134 ? "text-[11.5px]" : "text-[13px]"} font-semibold truncate ${on ? "text-primary" : "text-fg"}`}>{l.title}</span>
             <span className={`block text-[11.5px] truncate ${l.tone === "todo" ? "text-warn" : "text-muted"}`} title={l.text}>
               {l.text}
             </span>

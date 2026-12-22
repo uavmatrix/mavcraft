@@ -2,7 +2,8 @@
 // size, so the component only draws. Pure functions (tested).
 import type { Profile, ProfileFrame } from "./terrainProfile";
 import { inFrame } from "./terrainProfile";
-import { lowSamples } from "./clearance";
+import { lowSamples, obstacles } from "./clearance";
+import { isUnder } from "./routePieces";
 
 export interface Pad {
   l: number;
@@ -76,7 +77,7 @@ function runs(n: number, at: (i: number) => Pt | null): Pt[][] {
   return out;
 }
 
-export function heightChart(p: Profile, o: { w: number; h: number; pad: Pad; frame: ProfileFrame; minClearance: number; tops: (number | null)[] | null; markW: number; range?: { lo: number; hi: number } }): Chart | null {
+export function heightChart(p: Profile, o: { w: number; h: number; pad: Pad; frame: ProfileFrame; minClearance: number; tops: (number | null)[] | null; markW: number; /** Room kept free under the lowest height, px (the buttons of what the drone does). */ lane?: number; range?: { lo: number; hi: number } }): Chart | null {
   if (p.total <= 0) return null;
   const { ground: g, planned: a } = inFrame(p, o.frame);
   const top = p.ground.map((x, i) => {
@@ -89,21 +90,22 @@ export function heightChart(p: Profile, o: { w: number; h: number; pad: Pad; fra
   const [min, max] = [Math.min(...all), Math.max(...all)];
   const span = Math.max(20, max - min);
   const [lo, hi] = o.range ? [Math.min(min, o.range.lo), Math.max(max, o.range.hi)] : [min - span * 0.1, max + span * 0.08];
-  const [iw, ih] = [o.w - o.pad.l - o.pad.r, o.h - o.pad.t - o.pad.b];
+  const lane = o.lane ?? 0;
+  const [iw, ih] = [o.w - o.pad.l - o.pad.r, o.h - o.pad.t - o.pad.b - lane];
   const sx = (d: number) => o.pad.l + (d / p.total) * iw;
   const sy = (v: number) => o.pad.t + (1 - (v - lo) / (hi - lo)) * ih;
   const s = p.samples;
-  const base = sy(lo);
+  const base = sy(lo) + lane;
   const pt = (v: (number | null)[], dv = 0) => (i: number): Pt | null => (v[i] === null ? null : [sx(s[i].d), sy(v[i]! + dv)]);
 
   const ground = runs(s.length, pt(g)).filter((r) => r.length > 1).map((r) => `${path(r)}L${r[r.length - 1][0].toFixed(1)},${base}L${r[0][0].toFixed(1)},${base}Z`).join("");
   const route = runs(s.length, pt(a)).map(path).join("");
   const floor = o.minClearance > 0 ? runs(s.length, pt(g.map((x, i) => (x === null ? null : (top[i] ?? x))), o.minClearance)).map(path).join("") : "";
-  /** The shape between the route and the ground over samples from..to. */
-  const between = (from: number, to: number) => {
+  /** The shape between the route and the ground over samples from..to; `inside`: also where the ground is over the route. */
+  const between = (from: number, to: number, inside = false) => {
     const idx = Array.from({ length: to - from + 1 }, (_, k) => from + k).filter((i) => a[i] !== null && g[i] !== null);
     if (idx.length < 2) return "";
-    return `${path([...idx.map((i) => pt(a)(i)!), ...idx.reverse().map((i) => [sx(s[i].d), sy(Math.min(g[i]!, a[i]!))] as Pt)])}Z`;
+    return `${path([...idx.map((i) => pt(a)(i)!), ...idx.reverse().map((i) => [sx(s[i].d), sy(inside ? g[i]! : Math.min(g[i]!, a[i]!))] as Pt)])}Z`;
   };
   let buildings = "";
   const half = Math.max(1, iw / 600);
@@ -113,7 +115,10 @@ export function heightChart(p: Profile, o: { w: number; h: number; pad: Pad; fra
     buildings += `M${(x - half).toFixed(1)},${sy(g[i]!).toFixed(1)}V${sy(b).toFixed(1)}H${(x + half).toFixed(1)}V${sy(g[i]!).toFixed(1)}Z`;
   });
 
-  const isLow = lowSamples(p, o.tops, o.minClearance);
+  const { h } = obstacles(p, o.tops);
+  const counts = lowSamples(p, o.tops, o.minClearance);
+  // A landing or the climb out that runs through the ground is red here too, as on the map.
+  const isLow = counts.map((x, i) => x || isUnder(p, h, counts, i));
   const low: Chart["low"] = [];
   for (let i = 0; i < s.length; i++) {
     if (!isLow[i]) continue;
@@ -121,9 +126,9 @@ export function heightChart(p: Profile, o: { w: number; h: number; pad: Pad; fra
     while (isLow[end + 1]) end++;
     const [from, to] = [Math.max(0, i - 1), Math.min(s.length - 1, end + 1)];
     let hits = false;
-    for (let k = i; k <= end; k++) if (p.planned[k]! < (o.tops?.[k] ?? p.ground[k] ?? -Infinity)) hits = true;
+    for (let k = i; k <= end; k++) if (isUnder(p, h, counts, k)) hits = true;
     const line = runs(to - from + 1, (k) => pt(a)(from + k)).map(path).join("");
-    low.push({ line, area: between(from, to), hits });
+    low.push({ line, area: between(from, to, true), hits });
     i = end;
   }
 

@@ -1,0 +1,36 @@
+{
+  "waypoint": "Klicke auf die Karte, um Punkt {{n}} hinzuzufügen",
+  "waypointFirst": "Klicke auf die Karte, um den ersten Punkt zu setzen",
+  "newPoints": "Neue Punkte",
+  "newPointsHelp": "Was jeder neue Punkt bekommt. Klicke danach auf einen Punkt, um ihn zu ändern.",
+  "measured": "Höhe gemessen ab",
+  "landing": "Klicke, wo die Drohne landen soll",
+  "delivery": "Klicke, wohin das Paket geliefert werden soll",
+  "fence": "Klicke auf eine Zone, um sie zu ändern, oder zeichne über der Leiste oben eine neue",
+  "fenceEmpty": "Wähle oben in der Leiste eine Zone und zeichne sie dann auf der Karte",
+  "rally": "Klicke auf die Karte, um einen Sammelpunkt hinzuzufügen",
+  "first": {
+    "grid": "Klicke auf die erste Ecke des Bereichs, der vermessen werden soll",
+    "corridor": "Klicke, wo der Korridor beginnt",
+    "structure": "Klicke auf die Mitte des Bauwerks",
+    "moreArea": "Klicke auf die erste Ecke des neuen Bereichs",
+    "noFly": "Klicke auf die erste Ecke der Flugverbotszone",
+    "keepInArea": "Klicke auf die erste Ecke der Zone, in der die Drohne bleiben soll",
+    "keepInCircle": "Klicke auf die Mitte der Zone, in der die Drohne bleiben soll",
+    "keepOutArea": "Klicke auf die erste Ecke der Zone, die die Drohne meiden soll",
+    "keepOutCircle": "Klicke auf die Mitte der Zone, die die Drohne meiden soll"
+  },
+  "area": {
+    "next": "Klicke auf die nächste Ecke",
+    "last": "Klicke auf weitere Ecken oder auf die erste, um fertig zu werden"
+  },
+  "line": {
+    "next": "Klicke auf den nächsten Punkt entlang der Linie",
+    "last": "Klicke auf weitere Punkte oder doppelklicke auf den letzten, um fertig zu werden"
+  },
+  "circle": {
+    "last": "Klicke auf den Rand"
+  },
+  "back": "Letzten Punkt entfernen",
+  "done": "Fertig"
+}

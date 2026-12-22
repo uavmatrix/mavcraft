@@ -18,7 +18,8 @@ import { addWaypointAt } from "../lib/planClick";
 import { groundElevation, importedSets, mapView, tileBase, tiles as tilesApi, useOffline } from "../lib/offline";
 import { trailLayer } from "./trailLayer";
 import { live, useApp, type VehicleIconStyle } from "../lib/store";
-import { lowSamples, useLowLegs } from "../lib/clearance";
+import { lowSamples, obstacles, useLowLegs } from "../lib/clearance";
+import { isUnder } from "../lib/routePieces";
 import { insertOnLeg } from "../lib/missionEdit";
 import { routeParts, wpState, type WpState } from "../lib/missionProgress";
 import { refreshMissionProgress, useMissionProgress } from "../lib/missionProgressLive";
@@ -49,6 +50,8 @@ import { flightLayer } from "./flightLayer";
 import { loiterLayer } from "./loiterLayer";
 import { simLayer } from "./simLayer";
 import { surveyLayer } from "./surveyLayer";
+import { drawLayer } from "./drawLayer";
+import { mapMoved, openPoint, planMap } from "../lib/planMap";
 import { landingLayer } from "./landingLayer";
 import { deliveryLayer } from "./deliveryLayer";
 import { deliveryMarkerHtml } from "./deliveryMarker";
@@ -92,6 +95,9 @@ function activeIcon(frame: FrameIcon, style: VehicleIconStyle, color = ACTIVE_CO
   const half = px / 2;
   return L.divIcon({ className: "", html: `${linesHtml(half, half)}<div class="mvx-veh" style="width:${px}px;height:${px}px">${vehicleIconSvg(frame, color, px, style)}</div>`, iconSize: [px, px], iconAnchor: [half, half] });
 }
+
+/** Where the Plan map marks the route too low or inside the ground. */
+const LOW_PANE = "mvx-low";
 
 function wpIcon(label: string, state: WpState, selected: boolean, kind: WpKind) {
   return L.divIcon({ className: "mvx-wp", html: wpSvg(label, state, selected, kind), iconSize: [WP_BOX, WP_BOX], iconAnchor: [WP_BOX / 2, WP_BOX / 2] });
@@ -238,6 +244,16 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     const wind = editable ? null : windLayer(map, () => (shown ? vehicle.getLatLng() : null), () => [labels?.activeBox() ?? null, noGpsNoteBox(vehicle.getElement())]);
     // Plan too: the same right-click menu, measuring and points of interest as Fly.
     const tools = mapToolsLayer(map, (menu) => useMapTools.getState().set({ menu }));
+    // Before the layers that take clicks: what is being drawn gets them first.
+    const draw = editable ? drawLayer(map) : null;
+    const pin2d = (seq: number) => {
+      const it = useApp.getState().mission[seq];
+      return it && isRoutePoint(it) && (it.x !== 0 || it.y !== 0) ? map.latLngToContainerPoint([it.x, it.y]) : null;
+    };
+    if (editable) {
+      planMap.flat = pin2d;
+      map.on("move zoomend resize", mapMoved);
+    }
     const overlays = overlayLayer(map, editable);
     const uncached = uncachedLayer(map);
     const geofence = geofenceLayer(map, editable);
@@ -502,6 +518,8 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       labels?.remove();
       wind?.remove();
       tools.remove();
+      draw?.();
+      if (planMap.flat === pin2d) planMap.flat = null;
       survey?.();
       landing?.();
       delivery?.();
@@ -775,43 +793,58 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
   // Plan: legs that go into the ground (red) or come closer than the minimum
   // clearance (amber), as the 3D Plan map draws them; the dot is the closest point.
   const lowLegs = useLowLegs((s) => s.legs);
+  const checked = useLowLegs((s) => s.profile);
   useEffect(() => {
-    if (!editable || !lowLegs.length) return;
+    if (!editable || (!lowLegs.length && !checked)) return;
     const map = mapRef.current!;
+    // In a pane over the route: that is drawn anew when a point is picked, and would else cover the red.
+    if (!map.getPane(LOW_PANE)) map.createPane(LOW_PANE).style.cssText = "z-index:410;pointer-events:none";
     const g = L.layerGroup().addTo(map);
     const at = (seq: number): [number, number] | null => {
       const it = mission[seq];
       return it && (it.x !== 0 || it.y !== 0) ? [it.x, it.y] : null;
     };
     // Only the stretch that is too low, when the profile it was found on is at hand.
-    const { profile, tops, mission: checkedFor } = useLowLegs.getState();
+    const { tops, mission: checkedFor } = useLowLegs.getState();
+    const profile = checked;
     const low = profile && checkedFor === mission ? lowSamples(profile, tops, useProfilePrefs.getState().minClearance) : null;
+    /** The samples `on` marks, as lines: each from the sample before, so a single one still shows. */
+    const runs = (on: (i: number) => boolean) => {
+      const out: [number, number][][] = [];
+      let run: [number, number][] = [];
+      profile!.samples.forEach((s, i) => {
+        if (on(i)) {
+          if (!run.length && i > 0) run.push([profile!.samples[i - 1].lat, profile!.samples[i - 1].lon]);
+          run.push([s.lat, s.lon]);
+        } else if (run.length) {
+          out.push(run);
+          run = [];
+        }
+      });
+      if (run.length) out.push(run);
+      return out;
+    };
+    // A landing or the climb out inside the ground is no low leg to fix, but red all the same.
+    if (low && profile) {
+      const { h } = obstacles(profile, tops);
+      for (const pts of runs((i) => !low[i] && isUnder(profile, h, low, i))) g.addLayer(L.polyline(pts, { color: "#ef4444", weight: 5, interactive: false, pane: LOW_PANE }));
+    }
     for (const l of lowLegs) {
       const color = l.clearance < 0 ? "#ef4444" : "#facc15";
       let line: [number, number][][] = [];
       if (low && profile) {
         const to = profile.vertices.findIndex((v) => v.seq === l.seq);
-        let run: [number, number][] = [];
-        profile.samples.forEach((s, i) => {
-          if (s.to === to && low[i]) {
-            // From the sample before, so a single low sample still shows.
-            if (!run.length && i > 0) run.push([profile.samples[i - 1].lat, profile.samples[i - 1].lon]);
-            run.push([s.lat, s.lon]);
-          } else if (run.length) {
-            line.push(run);
-            run = [];
-          }
-        });
-        if (run.length) line.push(run);
+        line = runs((i) => profile.samples[i].to === to && low[i]);
       } else {
         const [a, b] = [at(l.fromSeq), at(l.seq)];
         if (a && b) line = [[a, b]];
       }
-      for (const pts of line) g.addLayer(L.polyline(pts, { color, weight: 5, interactive: false }));
-      g.addLayer(L.circleMarker([l.lat, l.lon], { radius: 9, color: "#fff", weight: 2.5, fill: false, interactive: false }));
+      for (const pts of line) g.addLayer(L.polyline(pts, { color, weight: 5, interactive: false, pane: LOW_PANE }));
+      // With many of them (a whole survey) the rings would only be noise.
+      if (lowLegs.length <= 12) g.addLayer(L.circleMarker([l.lat, l.lon], { radius: 9, color: "#fff", weight: 2.5, fill: false, interactive: false, pane: LOW_PANE }));
     }
     return () => void g.remove();
-  }, [editable, lowLegs, mission]);
+  }, [editable, lowLegs, checked, mission]);
 
   // Mission overlay
   const progress = useMissionProgress((s) => (editable ? null : s.p));
@@ -885,7 +918,8 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       const m = L.marker(ll, { icon: wpIcon(String(i), state, selected === i, wpKind(it.command, !onRoute)), draggable: editable, zIndexOffset: 500 });
       m.on("click", (e) => {
         L.DomEvent.stopPropagation(e);
-        useApp.getState().set({ selectedWp: i });
+        if (editable) openPoint(i);
+        else useApp.getState().set({ selectedWp: i });
       });
       // Right-click: the waypoint menu (delete, insert, height, type, fly from here), on Fly and Plan alike.
       m.on("contextmenu", (e) => {

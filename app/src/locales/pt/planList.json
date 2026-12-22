@@ -1,8 +1,6 @@
 {
-  "list": "Lista",
   "table": "Tabela",
-  "listHint": "O mapa com os pontos de passagem ao lado e o perfil de altura embaixo",
-  "tableHint": "Todos os valores de cada linha, abaixo do mapa",
+  "tableHint": "Cada valor de cada ponto de passagem",
   "untitled": "Novo plano",
   "libraryHint": "Abra ou salve planos na biblioteca",
   "tools": {
@@ -20,14 +18,12 @@
     "time": "tempo de voo",
     "left": "restante no pouso",
     "leftHint": "Bateria restante no fim, a partir da capacidade e da corrente que o veículo usa em voo",
-    "leftUnknown": "Precisa da capacidade da bateria e da corrente em voo. Clique para preencher.",
     "clearance": "menor altura livre",
     "clearanceHint": "A menor altura sobre o solo no trajeto, sem a subida inicial e o pouso",
     "highest": "ponto mais alto"
   },
   "height": {
     "title": "Altura ao longo da rota",
-    "drag": "Arraste um ponto para cima ou para baixo",
     "minimum": "acima do solo, no mínimo",
     "low": "Só {{h}} acima do solo aqui",
     "hit": "{{h}} dentro do solo aqui",
@@ -49,14 +45,11 @@
     "speedHint": "Define a velocidade até este ponto de passagem e depois dele",
     "wait": "Esperar",
     "more": "Todas as configurações",
-    "less": "Menos configurações",
-    "tooLow": "Baixo demais",
-    "home": "Casa",
-    "atHome": "Onde o drone decola"
+    "less": "Menos configurações"
   },
-  "new": "Novos pontos de passagem",
-  "emptyTitle": "Clique no mapa para começar",
-  "emptyText": "Cada clique adiciona um ponto de passagem. Arraste os pontos brancos entre eles para dobrar a rota, ou abra um plano salvo.",
+  "emptyTitle": "Comece seu plano",
+  "emptyText": "Clique no mapa para colocar pontos de passagem, ou escolha Levantamento, Corredor ou Estrutura e desenhe no mapa. A altura sobre o solo aparece aqui.",
   "open": "Abrir um plano",
-  "legDot": "Arraste para adicionar um ponto de passagem aqui"
+  "legDot": "Arraste para adicionar um ponto de passagem aqui",
+  "heightTab": "Altura"
 }

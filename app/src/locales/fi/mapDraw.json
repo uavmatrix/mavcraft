@@ -1,0 +1,36 @@
+{
+  "waypoint": "Lisää piste {{n}} klikkaamalla karttaa",
+  "waypointFirst": "Aseta ensimmäinen piste klikkaamalla karttaa",
+  "newPoints": "Uudet pisteet",
+  "newPointsHelp": "Mitä kukin uusi piste saa. Voit muuttaa pistettä myöhemmin klikkaamalla sitä.",
+  "measured": "Korkeus mitattu lähtien",
+  "landing": "Klikkaa kohta, johon drone laskeutuu",
+  "delivery": "Klikkaa kohta, johon paketti toimitetaan",
+  "fence": "Klikkaa aluetta muuttaaksesi sitä, tai piirrä uusi yläpalkista",
+  "fenceEmpty": "Valitse alue yläpalkista ja piirrä se sitten kartalle",
+  "rally": "Lisää kokoontumispiste klikkaamalla karttaa",
+  "first": {
+    "grid": "Klikkaa kartoitettavan alueen ensimmäistä kulmaa",
+    "corridor": "Klikkaa kohta, josta käytävä alkaa",
+    "structure": "Klikkaa rakenteen keskikohtaa",
+    "moreArea": "Klikkaa uuden alueen ensimmäistä kulmaa",
+    "noFly": "Klikkaa lentokiellon alueen ensimmäistä kulmaa",
+    "keepInArea": "Klikkaa alueen, jolla drone pysyy, ensimmäistä kulmaa",
+    "keepInCircle": "Klikkaa alueen, jolla drone pysyy, keskikohtaa",
+    "keepOutArea": "Klikkaa alueen, jota drone välttää, ensimmäistä kulmaa",
+    "keepOutCircle": "Klikkaa alueen, jota drone välttää, keskikohtaa"
+  },
+  "area": {
+    "next": "Klikkaa seuraavaa kulmaa",
+    "last": "Klikkaa lisää kulmia tai ensimmäistä lopettaaksesi"
+  },
+  "line": {
+    "next": "Klikkaa seuraavaa pistettä sen varrella",
+    "last": "Klikkaa lisää pisteitä tai kaksoisklikkaa viimeistä lopettaaksesi"
+  },
+  "circle": {
+    "last": "Klikkaa sen reunaa"
+  },
+  "back": "Poista viimeinen piste",
+  "done": "Valmis"
+}

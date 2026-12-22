@@ -168,5 +168,7 @@
     "saveAllHelp": "Salva ogni volo come missione separata nella libreria missioni",
     "saveName": "Rilevamento {{date}}",
     "saved": "{{n}} voli salvati nella libreria missioni"
-  }
+  },
+  "options": "Foto e percorso",
+  "numbers": "Tutti i numeri"
 }

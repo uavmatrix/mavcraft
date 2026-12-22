@@ -43,7 +43,7 @@ export function Px4ModesPage() {
   return (
     <div>
       <SectionTitle>{t("setup.modeSwitch")}</SectionTitle>
-      <div className="px-3 pb-1 flex gap-3 text-[11px] text-dim">
+      <div className="setup-lead flex gap-4 flex-wrap">
         <span>
           {ch ? t("setup.modes.switchPwm", { n: ch }) : t("setup.px4.modes.noSwitch")} <span ref={pwmEl} className="num text-fg" />
         </span>

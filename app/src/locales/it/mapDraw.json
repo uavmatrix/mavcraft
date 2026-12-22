@@ -1,0 +1,36 @@
+{
+  "waypoint": "Clicca sulla mappa per aggiungere il waypoint {{n}}",
+  "waypointFirst": "Clicca sulla mappa per posizionare il primo waypoint",
+  "newPoints": "Nuovi waypoint",
+  "newPointsHelp": "Cosa riceve ogni nuovo waypoint. Clicca su un waypoint per modificarlo in seguito.",
+  "measured": "Altezza misurata da",
+  "landing": "Clicca dove il velivolo deve toccare terra",
+  "delivery": "Clicca dove deve arrivare il pacco",
+  "fence": "Clicca su una zona per modificarla, oppure disegnane una nuova dalla barra sopra",
+  "fenceEmpty": "Scegli una zona nella barra sopra, poi disegnala sulla mappa",
+  "rally": "Clicca sulla mappa per aggiungere un punto di raccolta",
+  "first": {
+    "grid": "Clicca sul primo angolo dell'area da rilevare",
+    "corridor": "Clicca dove inizia il corridoio",
+    "structure": "Clicca al centro della struttura",
+    "moreArea": "Clicca sul primo angolo della nuova area",
+    "noFly": "Clicca sul primo angolo della zona di divieto di volo",
+    "keepInArea": "Clicca sul primo angolo della zona in cui restare",
+    "keepInCircle": "Clicca al centro della zona in cui restare",
+    "keepOutArea": "Clicca sul primo angolo della zona da evitare",
+    "keepOutCircle": "Clicca al centro della zona da evitare"
+  },
+  "area": {
+    "next": "Clicca sull'angolo successivo",
+    "last": "Clicca altri angoli, o il primo per finire"
+  },
+  "line": {
+    "next": "Clicca il waypoint successivo lungo la linea",
+    "last": "Clicca altri punti, o fai doppio clic sull'ultimo per finire"
+  },
+  "circle": {
+    "last": "Clicca sul suo bordo"
+  },
+  "back": "Rimuovi l'ultimo waypoint",
+  "done": "Fatto"
+}

@@ -1,8 +1,6 @@
 {
-  "list": "Daftar",
   "table": "Tabel",
-  "listHint": "Peta dengan waypoint di sebelahnya dan profil ketinggian di bawah",
-  "tableHint": "Setiap nilai dari setiap baris, di bawah peta",
+  "tableHint": "Setiap nilai dari setiap waypoint",
   "untitled": "Rencana baru",
   "libraryHint": "Buka atau simpan rencana di pustaka",
   "tools": {
@@ -20,14 +18,12 @@
     "time": "waktu terbang",
     "left": "sisa saat mendarat",
     "leftHint": "Sisa baterai di akhir, dari kapasitas dan arus yang dipakai kendaraan ini saat terbang",
-    "leftUnknown": "Perlu kapasitas baterai dan arus saat terbang. Klik untuk mengisinya.",
     "clearance": "jarak bebas terendah",
     "clearanceHint": "Ketinggian terendah di atas tanah sepanjang jalur, tanpa naik saat lepas landas dan pendaratan",
     "highest": "titik tertinggi"
   },
   "height": {
     "title": "Ketinggian sepanjang rute",
-    "drag": "Seret titik ke atas atau bawah",
     "minimum": "di atas tanah minimal",
     "low": "Hanya {{h}} di atas tanah di sini",
     "hit": "{{h}} masuk ke tanah di sini",
@@ -47,14 +43,11 @@
     "speedHint": "Mengatur kecepatan menuju waypoint ini dan setelahnya",
     "wait": "Tunggu",
     "more": "Semua pengaturan",
-    "less": "Lebih sedikit pengaturan",
-    "tooLow": "Terlalu rendah",
-    "home": "Home",
-    "atHome": "Tempat drone lepas landas"
+    "less": "Lebih sedikit pengaturan"
   },
-  "new": "Waypoint baru",
-  "emptyTitle": "Klik peta untuk mulai",
-  "emptyText": "Setiap klik menambahkan waypoint. Seret titik putih di antaranya untuk membelokkan rute, atau buka rencana yang sudah disimpan.",
+  "emptyTitle": "Mulai rencana Anda",
+  "emptyText": "Klik peta untuk menempatkan waypoint, atau pilih Survei, Koridor, atau Struktur lalu gambar di peta. Ketinggian di atas tanah tampil di sini.",
   "open": "Buka rencana",
-  "legDot": "Seret untuk menambah waypoint di sini"
+  "legDot": "Seret untuk menambah waypoint di sini",
+  "heightTab": "Ketinggian"
 }

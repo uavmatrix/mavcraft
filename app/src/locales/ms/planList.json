@@ -1,8 +1,6 @@
 {
-  "list": "Senarai",
   "table": "Jadual",
-  "listHint": "Peta dengan titik laluan di sebelahnya dan profil ketinggian di bawah",
-  "tableHint": "Setiap nilai bagi setiap baris, di bawah peta",
+  "tableHint": "Setiap nilai bagi setiap titik laluan",
   "untitled": "Rancangan baharu",
   "libraryHint": "Buka atau simpan rancangan dalam pustaka",
   "tools": {
@@ -20,14 +18,12 @@
     "time": "masa penerbangan",
     "left": "baki semasa mendarat",
     "leftHint": "Baki bateri di hujung, daripada kapasiti dan arus yang digunakan kenderaan ini semasa terbang",
-    "leftUnknown": "Perlu kapasiti bateri dan arus semasa terbang. Klik untuk mengisinya.",
     "clearance": "ruang bebas terendah",
     "clearanceHint": "Ketinggian terendah di atas tanah sepanjang laluan, tanpa naik semasa berlepas dan mendarat",
     "highest": "titik tertinggi"
   },
   "height": {
     "title": "Ketinggian sepanjang laluan",
-    "drag": "Seret titik ke atas atau bawah",
     "minimum": "di atas tanah sekurang-kurangnya",
     "low": "Hanya {{h}} di atas tanah di sini",
     "hit": "{{h}} masuk ke dalam tanah di sini",
@@ -47,14 +43,11 @@
     "speedHint": "Menetapkan kelajuan ke titik laluan ini dan selepasnya",
     "wait": "Tunggu",
     "more": "Semua tetapan",
-    "less": "Lebih sedikit tetapan",
-    "tooLow": "Terlalu rendah",
-    "home": "Home",
-    "atHome": "Tempat dron berlepas"
+    "less": "Lebih sedikit tetapan"
   },
-  "new": "Titik laluan baharu",
-  "emptyTitle": "Klik peta untuk mula",
-  "emptyText": "Setiap klik menambah titik laluan. Seret titik putih di antaranya untuk membengkokkan laluan, atau buka rancangan yang telah disimpan.",
+  "emptyTitle": "Mulakan rancangan anda",
+  "emptyText": "Klik peta untuk meletakkan titik laluan, atau pilih Tinjauan, Koridor atau Struktur dan lukisnya pada peta. Ketinggian di atas tanah dipaparkan di sini.",
   "open": "Buka rancangan",
-  "legDot": "Seret untuk menambah titik laluan di sini"
+  "legDot": "Seret untuk menambah titik laluan di sini",
+  "heightTab": "Ketinggian"
 }

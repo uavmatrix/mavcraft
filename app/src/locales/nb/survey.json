@@ -168,5 +168,7 @@
     "saveAllHelp": "Lagrer hver flyging som sitt eget oppdrag i oppdragsbiblioteket",
     "saveName": "Kartlegging {{date}}",
     "saved": "{{n}} flyginger lagret i oppdragsbiblioteket"
-  }
+  },
+  "options": "Bilder og rute",
+  "numbers": "Alle tall"
 }

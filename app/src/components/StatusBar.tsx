@@ -1,7 +1,7 @@
-// Bottom status bar of the full-page views (Setup, Params, Tools, Plugins). These
-// pages have no right tab rail floating over them: the bar carries what the rail
-// did there (every flight drawer, one click away, with its warning state) plus a
-// few live values the top bar does not show. Fly and Plan keep the rail.
+// Bottom status bar of every view but Fly (Plan, Setup, Params, Tools, Plugins).
+// These pages have no right tab rail floating over them: the bar carries what the
+// rail did there (every flight drawer, one click away, with its warning state) plus
+// a few live values the top bar does not show. Only Fly keeps the rail.
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TriangleAlert, OctagonAlert } from "lucide-react";
@@ -16,7 +16,7 @@ export const STATUS_BAR_H = 26;
 
 /** Views that fill the window as a page: the status bar replaces the right tab rail there. */
 export const isFullPage = (v: View) =>
-  v === "setup" || v === "params" || v === "tools" || v === "plugins";
+  v === "plan" || v === "setup" || v === "params" || v === "tools" || v === "plugins";
 
 /** Live values, read four times a second so telemetry never re-renders on every packet. */
 function useLiveCells(): { k: string; v: string; title: string }[] | null {

@@ -1,13 +1,11 @@
 {
-  "list": "Lista",
   "table": "Tabla",
-  "listHint": "El mapa con los waypoints a un lado y el perfil de altura abajo",
-  "tableHint": "Cada valor de cada fila, debajo del mapa",
+  "tableHint": "Cada valor de cada punto",
   "untitled": "Plan nuevo",
   "libraryHint": "Abre o guarda planes en la biblioteca",
   "tools": {
     "waypoint": "Waypoint",
-    "waypointHint": "Haz clic en el mapa para añadir waypoints",
+    "waypointHint": "Haz clic en el mapa para añadir puntos",
     "survey": "Topografía",
     "corridor": "Corredor",
     "structure": "Estructura",
@@ -20,14 +18,12 @@
     "time": "tiempo de vuelo",
     "left": "restante al aterrizar",
     "leftHint": "Batería que queda al final, según la capacidad y la corriente que usa el vehículo en vuelo",
-    "leftUnknown": "Necesita la capacidad de la batería y la corriente en vuelo. Haz clic para completarlo.",
     "clearance": "altura libre mínima",
     "clearanceHint": "La altura mínima sobre el suelo en el trayecto, sin contar el despegue ni el aterrizaje",
     "highest": "punto más alto"
   },
   "height": {
     "title": "Altura a lo largo de la ruta",
-    "drag": "Arrastra un punto hacia arriba o abajo",
     "minimum": "sobre el suelo como mínimo",
     "low": "Solo {{h}} sobre el suelo aquí",
     "hit": "{{h}} bajo el suelo aquí",
@@ -49,14 +45,11 @@
     "speedHint": "Fija la velocidad en el trayecto hasta este waypoint y después",
     "wait": "Esperar",
     "more": "Todos los ajustes",
-    "less": "Menos ajustes",
-    "tooLow": "Demasiado bajo",
-    "home": "Casa",
-    "atHome": "Donde despega el dron"
+    "less": "Menos ajustes"
   },
-  "new": "Waypoints nuevos",
-  "emptyTitle": "Haz clic en el mapa para empezar",
-  "emptyText": "Cada clic añade un waypoint. Arrastra los puntos blancos entre ellos para doblar la ruta, o abre un plan guardado.",
+  "emptyTitle": "Empieza tu plan",
+  "emptyText": "Haz clic en el mapa para colocar puntos, o elige Topografía, Corredor o Estructura y dibújalo en el mapa. La altura sobre el suelo se muestra aquí.",
   "open": "Abrir un plan",
-  "legDot": "Arrastra para añadir un waypoint aquí"
+  "legDot": "Arrastra para añadir un waypoint aquí",
+  "heightTab": "Altura"
 }

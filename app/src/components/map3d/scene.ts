@@ -3,6 +3,7 @@
 import "./cesiumBase";
 import {
   BillboardCollection,
+  BlendOption,
   CesiumWidget,
   ColorMaterialProperty,
   ConstantPositionProperty,
@@ -80,7 +81,8 @@ export interface SceneOptions {
   /** A pin was dragged: up/down to `z` (metres, the row's own frame), or along the ground. */
   onMoveWp: (seq: number, change: { dz?: number; lat?: number; lon?: number }) => void;
   onSelectWp: (seq: number) => void;
-  onClickGround: (lat: number, lon: number) => void;
+  /** `at`: the click in canvas pixels. */
+  onClickGround: (lat: number, lon: number, at: { x: number; y: number }) => void;
   /** The camera moved (for the compass and tilt read-outs). */
   onCamera: (heading: number, pitch: number) => void;
   /** The user took over the camera (drag or wheel) in a mode that steers it. */
@@ -98,6 +100,8 @@ export interface SceneOptions {
   onPick?: (what: Picked, how: "click" | "double" | "menu", x: number, y: number, multi: boolean) => boolean;
   /** Mouse moved over the scene; `pick` finds the ground under it (only call it when needed). */
   onHover?: (pick: () => GroundPick | null) => void;
+  /** Something is being drawn (lib/mapDraw.ts): every click is a place on the ground, pins and handles or not. */
+  drawing?: () => boolean;
 }
 
 /** A vehicle or traffic icon under the mouse: the active vehicle, a fleet vehicle by sysid, or an ADS-B target. */
@@ -217,15 +221,6 @@ const footMark = () =>
     g.fill();
   });
 
-/** The active vehicle's icon on a dark disc, so it reads over the route it flies along. */
-const BADGE = 60;
-function badge(svg: string): string {
-  if (!svg) return svg;
-  const size = Number(/width="([\d.]+)"/.exec(svg)?.[1] ?? 40);
-  const at = (BADGE - size) / 2;
-  return `<svg width="${BADGE}" height="${BADGE}" viewBox="0 0 ${BADGE} ${BADGE}"><circle cx="30" cy="30" r="28" fill="rgba(10,11,13,.66)"/>${svg.replace("<svg ", `<svg x="${at}" y="${at}" `)}</svg>`;
-}
-
 /** Vehicle icon (the 2D map's SVG) as an image, cached by its markup. */
 const svgCache = new Map<string, HTMLImageElement>();
 function svgImage(svg: string): HTMLImageElement {
@@ -292,6 +287,8 @@ export class Scene3D {
   private handler: ScreenSpaceEventHandler;
   // Live things, as primitives (cheap to move every frame).
   private bbs: BillboardCollection;
+  /** The vehicles, over every other marker: home, waypoints and foot marks. */
+  private craft: BillboardCollection;
   private labels: LabelCollection;
   private lines: PolylineCollection;
   private vehicle: Billboard;
@@ -371,6 +368,8 @@ export class Scene3D {
     // Keep the camera above ground: collision with terrain and tiles.
     scene.screenSpaceCameraController.enableCollisionDetection = true;
     this.bbs = scene.primitives.add(new BillboardCollection({ scene }));
+    // Markers over the terrain all share the nearest depth. Drawn as translucent, these come after the others and win a tie.
+    this.craft = scene.primitives.add(new BillboardCollection({ scene, blendOption: BlendOption.TRANSLUCENT }));
     this.labels = scene.primitives.add(new LabelCollection({ scene }));
     this.lines = scene.primitives.add(new PolylineCollection());
     this.trail = this.lines.add({ positions: [], width: 2, material: Material.fromType("Color", { color: ORANGE.withAlpha(0.8) }) });
@@ -384,6 +383,8 @@ export class Scene3D {
       (amsl, lat, lon) => this.H(amsl, lat, lon),
     );
     this.drop = this.lines.add({ positions: [], width: 1.5, material: Material.fromType("Color", { color: Color.WHITE.withAlpha(0.75) }), show: false });
+    this.vehicle = this.craft.add({ position: Cartesian3.ZERO, show: false, width: 48, height: 48, disableDepthTestDistance: Number.POSITIVE_INFINITY, id: { veh: "active" } satisfies Picked });
+    this.home = this.bbs.add({ position: Cartesian3.ZERO, image: homePin(), show: false, disableDepthTestDistance: Number.POSITIVE_INFINITY, width: 30, height: 30 });
     this.foot = this.bbs.add({ position: Cartesian3.ZERO, image: footMark(), show: false, width: 14, height: 8, disableDepthTestDistance: Number.POSITIVE_INFINITY });
     this.aglTag = this.labels.add({
       position: Cartesian3.ZERO,
@@ -398,8 +399,6 @@ export class Scene3D {
       verticalOrigin: VerticalOrigin.CENTER,
       disableDepthTestDistance: Number.POSITIVE_INFINITY,
     });
-    this.home = this.bbs.add({ position: Cartesian3.ZERO, image: homePin(), show: false, disableDepthTestDistance: Number.POSITIVE_INFINITY, width: 30, height: 30 });
-    this.vehicle = this.bbs.add({ position: Cartesian3.ZERO, show: false, width: BADGE, height: BADGE, disableDepthTestDistance: Number.POSITIVE_INFINITY, id: { veh: "active" } satisfies Picked });
     this.vehicleTag = this.labels.add({
       position: Cartesian3.ZERO,
       show: false,
@@ -418,6 +417,7 @@ export class Scene3D {
     scene.preRender.addEventListener(() => {
       this.layoutTags();
       this.declutterTraffic();
+      this.declutterHeights();
     });
 
     this.handler = new ScreenSpaceEventHandler(scene.canvas);
@@ -673,7 +673,7 @@ export class Scene3D {
     if (!scene.sampleHeightSupported) return null;
     const cs = points.map((p) => Cartographic.fromDegrees(p.lon, p.lat));
     try {
-      const exclude = [...this.widget.entities.values, ...this.route.primitives, this.bbs, this.labels, this.lines];
+      const exclude = [...this.widget.entities.values, ...this.route.primitives, this.bbs, this.craft, this.labels, this.lines];
       const got = await scene.sampleHeightMostDetailed(cs, exclude as never);
       const k = this.sources.exaggeration || 1;
       // Undo exaggeration, then ellipsoid → sea level.
@@ -777,6 +777,8 @@ export class Scene3D {
     for (const e of this.missionEntities) ents.remove(e);
     this.missionEntities = [];
     this.pins.clear();
+    this.heights = [];
+    this.heightsFrom = "";
     this.legDots.clear();
     this.deliveryPins.clear();
     const p = this.profile;
@@ -833,6 +835,8 @@ export class Scene3D {
             translucencyByDistance: this.opts.editable || state === "next" || isSelected ? undefined : fade,
           },
         });
+        const says = !this.opts.fpv && state !== "flown" && state !== "skipped" && agl !== null;
+        this.heights.push({ e, at, text: says ? aglText(agl) : "", rank: isSelected ? 0 : state === "next" ? 1 : 3, dy: 0, shown: true });
         (e as unknown as { tag: PinTag }).tag = { wp: v.seq };
         this.pins.set(v.seq, e);
         if (blk) this.deliveryPins.add(v.seq);
@@ -881,27 +885,64 @@ export class Scene3D {
       for (const { l, k } of flags) {
         const a = p.planned[k];
         if (a === null) continue;
-        this.missionEntities.push(
-          ents.add({
-            position: this.pos(l.lat, l.lon, a),
-            label: {
-              text: `⚠ ${clearText(l.clearance)}`,
-              font: "600 12px Inter, sans-serif",
-              showBackground: true,
-              backgroundColor: new Color(0.35, 0.05, 0.05, 0.9),
-              fillColor: Color.fromCssColorString("#ffd0ce"),
-              pixelOffset: new Cartesian2(0, -18),
-              verticalOrigin: VerticalOrigin.BOTTOM,
-              style: LabelStyle.FILL,
-              disableDepthTestDistance: Number.POSITIVE_INFINITY,
-            },
-          }),
-        );
+        const at = this.pos(l.lat, l.lon, a);
+        const e = ents.add({
+          position: at,
+          label: {
+            text: `⚠ ${clearText(l.clearance)}`,
+            font: "600 12px Inter, sans-serif",
+            showBackground: true,
+            backgroundColor: new Color(0.35, 0.05, 0.05, 0.9),
+            fillColor: Color.fromCssColorString("#ffd0ce"),
+            pixelOffset: new Cartesian2(0, -18),
+            verticalOrigin: VerticalOrigin.BOTTOM,
+            style: LabelStyle.FILL,
+            disableDepthTestDistance: Number.POSITIVE_INFINITY,
+          },
+        });
+        this.missionEntities.push(e);
+        // The deepest one keeps its place.
+        this.heights.push({ e, at, text: `⚠ ${clearText(l.clearance)}`, rank: 1 + 1 / (1 + Math.max(0, -l.clearance)), dy: -28, shown: true });
       }
+      this.heights.sort((a, b) => a.rank - b.rank);
     }
     ents.resumeEvents();
     this.widget.scene.requestRender();
     if (!this.framed && this.opts.editable && p && p.vertices.length + (p.looks?.length ?? 0) > 1) this.frameRoute();
+  }
+
+  /** The heights at the pins and the warnings on the route, the ones to keep first. */
+  private heights: { e: Entity; at: Cartesian3; text: string; rank: number; dy: number; shown: boolean }[] = [];
+  /** The view they were last laid out for. */
+  private heightsFrom = "";
+
+  /** A survey has points side by side: only the heights with room of their own are shown, more as one zooms in. */
+  private declutterHeights() {
+    if (!this.heights.length) return;
+    const { camera, canvas } = this.widget.scene;
+    const c = camera.positionWC;
+    const from = [c.x, c.y, c.z].map((v) => v.toFixed(1)).join() + [camera.heading, camera.pitch].map((v) => v.toFixed(3)).join() + canvas.clientWidth + "x" + canvas.clientHeight;
+    if (from === this.heightsFrom) return;
+    this.heightsFrom = from;
+    const kept: { x0: number; x1: number; y0: number; y1: number }[] = [];
+    let changed = false;
+    for (const h of this.heights) {
+      const p = h.text ? SceneTransforms.worldToWindowCoordinates(this.widget.scene, h.at, new Cartesian2()) : undefined;
+      let show = false;
+      if (p) {
+        // Beside the pin, or centred over the route for a warning.
+        const w = h.text.length * 7 + 12;
+        const x0 = h.dy ? p.x - w / 2 : p.x + 16;
+        const box = { x0, x1: x0 + w, y0: p.y + h.dy - 9, y1: p.y + h.dy + 9 };
+        show = !kept.some((k) => box.x0 < k.x1 && box.x1 > k.x0 && box.y0 < k.y1 && box.y1 > k.y0);
+        if (show) kept.push(box);
+      }
+      if (show === h.shown) continue;
+      h.shown = show;
+      h.e.label!.show = new ConstantProperty(show);
+      changed = true;
+    }
+    if (changed) this.widget.scene.requestRender();
   }
 
   /** The ground point in the middle of the view, or null when the view looks above the horizon. */
@@ -1045,7 +1086,7 @@ export class Scene3D {
     this.drawnRev = this.heightRev;
     if (icon !== this.vehicleIcon) {
       this.vehicleIcon = icon;
-      this.vehicle.image = svgImage(badge(icon)).src;
+      this.vehicle.image = svgImage(icon).src;
     }
     const at = this.pos(v.lat, v.lon, v.alt);
     // The tag changes without moving too (no link, mode, battery).
@@ -1195,7 +1236,7 @@ export class Scene3D {
       if (!e) {
         const line = this.lines.add({ positions: [], width: 1.6 });
         e = {
-          b: this.bbs.add({ position: Cartesian3.ZERO, width: 32, height: 32, disableDepthTestDistance: Number.POSITIVE_INFINITY, id: { veh: v.sysid } satisfies Picked }),
+          b: this.craft.add({ position: Cartesian3.ZERO, width: 32, height: 32, disableDepthTestDistance: Number.POSITIVE_INFINITY, id: { veh: v.sysid } satisfies Picked }),
           l: this.labels.add({
             position: Cartesian3.ZERO,
             font: LABEL_FONT,
@@ -1259,7 +1300,7 @@ export class Scene3D {
     }
     for (const [id, e] of this.fleetB) {
       if (seen.has(id)) continue;
-      this.bbs.remove(e.b);
+      this.craft.remove(e.b);
       this.labels.remove(e.l);
       this.lines.remove(e.line);
       this.fleetB.delete(id);
@@ -1471,7 +1512,6 @@ export class Scene3D {
     return this.pickAt(new Cartesian2(x - r.left, y - r.top));
   }
 
-  /** Listen to drags of draggable handles; returns the way to stop. */
   /** Listen to Fly map clicks on the ground that nothing else took (`at`: canvas pixels); return true to take one. */
   onGroundClick(fn: (lat: number, lon: number, at: { x: number; y: number }) => boolean): () => void {
     this.groundClickFns.push(fn);
@@ -1487,6 +1527,14 @@ export class Scene3D {
     return p ? { x: p.x, y: p.y } : null;
   }
 
+  /** Where a mission item's pin is on screen (canvas pixels); null when it has none, or it is behind the camera. */
+  pinOnScreen(seq: number): { x: number; y: number } | null {
+    const at = this.pins.get(seq)?.position?.getValue(undefined as never);
+    const p = at && SceneTransforms.worldToWindowCoordinates(this.widget.scene, at, new Cartesian2());
+    return p ? { x: p.x, y: p.y } : null;
+  }
+
+  /** Listen to drags of draggable handles; returns the way to stop. */
   onHandle(fn: HandleFn): () => void {
     this.handleFns.push(fn);
     return () => {
@@ -1541,6 +1589,7 @@ export class Scene3D {
     h.setInputAction(userMoved, ScreenSpaceEventType.RIGHT_DOWN);
     h.setInputAction((e: { position: Cartesian2 }) => {
       this.handleClicked = false;
+      if (this.opts.drawing?.()) return;
       // A handle (a survey corner on Plan, an orbit radius on Fly): drag it, not the view.
       const hk = this.pickHandle(e.position);
       if (hk !== null) {
@@ -1561,7 +1610,7 @@ export class Scene3D {
       scene.screenSpaceCameraController.enableInputs = false;
     }, ScreenSpaceEventType.LEFT_DOWN);
     const startShift = (e: { position: Cartesian2 }) => {
-      if (!this.opts.editable) return;
+      if (!this.opts.editable || this.opts.drawing?.()) return;
       const seq = this.pickPin(e.position);
       if (seq === null) return;
       this.drag = { seq, startY: e.position.y, mpp: 1, shift: true, moved: false, dz: 0 };
@@ -1580,7 +1629,8 @@ export class Scene3D {
       }
       const d = this.drag;
       if (!d) {
-        if (this.opts.editable) scene.canvas.style.cursor = this.pickHandle(e.endPosition) !== null ? "move" : this.pickPin(e.endPosition) !== null ? "ns-resize" : "crosshair";
+        if (this.opts.drawing?.()) scene.canvas.style.cursor = "crosshair";
+        else if (this.opts.editable) scene.canvas.style.cursor = this.pickHandle(e.endPosition) !== null ? "move" : this.pickPin(e.endPosition) !== null ? "ns-resize" : "crosshair";
         else if (this.handleFns.length) scene.canvas.style.cursor = this.pickHandle(e.endPosition) !== null ? "ew-resize" : "";
         this.opts.onHover?.(() => this.pickAt(e.endPosition));
         return;
@@ -1667,12 +1717,14 @@ export class Scene3D {
         return;
       }
       if (!this.opts.editable) return flyClick(false)(e);
-      if (this.pickPin(e.position) !== null) return;
-      // A shape that takes clicks (a fence zone): select it rather than add a point.
-      const ck = this.pickClick(e.position);
-      if (ck !== null) return this.emitHandle(ck, "click", null);
+      if (!this.opts.drawing?.()) {
+        if (this.pickPin(e.position) !== null) return;
+        // A shape that takes clicks (a fence zone): select it rather than add a point.
+        const ck = this.pickClick(e.position);
+        if (ck !== null) return this.emitHandle(ck, "click", null);
+      }
       const g = this.groundAt(e.position);
-      if (g) this.opts.onClickGround(g.lat, g.lon);
+      if (g) this.opts.onClickGround(g.lat, g.lon, { x: e.position.x, y: e.position.y });
     }, ScreenSpaceEventType.LEFT_CLICK);
     // Right-click (Cesium leaves out a right-drag, which zooms): the map menu.
     h.setInputAction((e: { position: Cartesian2 }) => {

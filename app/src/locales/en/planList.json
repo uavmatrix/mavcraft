@@ -1,13 +1,11 @@
 {
-  "list": "List",
   "table": "Table",
-  "listHint": "The map with the waypoints beside it and the height profile below",
-  "tableHint": "Every value of every row, below the map",
+  "tableHint": "Every value of every point",
   "untitled": "New plan",
   "libraryHint": "Open or save plans in the library",
   "tools": {
     "waypoint": "Waypoint",
-    "waypointHint": "Click the map to add waypoints",
+    "waypointHint": "Click the map to add points",
     "survey": "Survey",
     "corridor": "Corridor",
     "structure": "Structure",
@@ -20,14 +18,12 @@
     "time": "flight time",
     "left": "left at landing",
     "leftHint": "Battery left at the end, from the capacity and the current this vehicle uses in flight",
-    "leftUnknown": "Needs the battery's capacity and the current in flight. Click to fill it in.",
     "clearance": "lowest clearance",
     "clearanceHint": "The least height over the ground on the way, without the climb out and the landing",
     "highest": "highest point"
   },
   "height": {
     "title": "Height along the route",
-    "drag": "Drag a point up or down",
     "minimum": "above the ground at least",
     "low": "Only {{h}} above the ground here",
     "hit": "{{h}} into the ground here",
@@ -48,14 +44,11 @@
     "speedHint": "Sets the speed on the way to this waypoint and after it",
     "wait": "Wait",
     "more": "All settings",
-    "less": "Fewer settings",
-    "tooLow": "Too low",
-    "home": "Home",
-    "atHome": "Where the drone takes off"
+    "less": "Fewer settings"
   },
-  "new": "New waypoints",
-  "emptyTitle": "Click the map to start",
-  "emptyText": "Each click adds a waypoint. Drag the white dots between them to bend the route, or open a plan you saved.",
+  "emptyTitle": "Start your plan",
+  "emptyText": "Click the map to place points, or pick Survey, Corridor or Structure and draw it on the map. The height over the ground shows here.",
   "open": "Open a plan",
-  "legDot": "Drag to add a waypoint here"
+  "legDot": "Drag to add a waypoint here",
+  "heightTab": "Height"
 }

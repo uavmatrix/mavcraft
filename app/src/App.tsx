@@ -115,7 +115,7 @@ export function App() {
     if (inTauri) void startOpenedFiles();
   }, []);
 
-  // The Plan view portals its mission dock here, in front of the right tab rail.
+  // The Plan view portals its mission dock here, in front of the drawers.
   const [root, setRoot] = useState<HTMLDivElement | null>(null);
   // Full-page views have no right tab rail: the status bar at the bottom opens the flight
   // drawers there, so --rail-w is 0 for everything inside (drawer, toasts, replay bar).
@@ -128,8 +128,8 @@ export function App() {
         <Rail />
         <TopBar />
         {/* isolate: keeps Leaflet's high z-indexes (400-1000) from covering the drawers.
-            Full pages run to the window's edge and stop above the status bar. Fly and Plan
-            keep their floating cards clear of the rail and let only their maps run under it. */}
+            Full pages run to the window's edge and stop above the status bar. Fly keeps
+            its floating cards clear of the rail and lets only its map run under it. */}
         <main
           className={`absolute start-[52px] top-[38px] isolate ${fullPage ? "end-0" : "end-(--rail-w)"}`}
           style={{ bottom: `calc(${replaying ? REPLAY_BAR_H : 0}px + var(--status-h))` }}

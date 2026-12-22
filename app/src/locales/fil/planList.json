@@ -1,13 +1,11 @@
 {
-  "list": "Listahan",
   "table": "Table",
-  "listHint": "Ang mapa na may mga waypoint sa tabi at ang height profile sa ibaba",
-  "tableHint": "Bawat value ng bawat row, sa ibaba ng mapa",
+  "tableHint": "Bawat value ng bawat waypoint",
   "untitled": "Bagong plano",
   "libraryHint": "Magbukas o mag-save ng plano sa library",
   "tools": {
     "waypoint": "Waypoint",
-    "waypointHint": "I-click ang mapa para magdagdag ng waypoint",
+    "waypointHint": "I-click ang mapa para magdagdag ng mga waypoint",
     "survey": "Survey",
     "corridor": "Corridor",
     "structure": "Structure",
@@ -20,14 +18,12 @@
     "time": "oras ng lipad",
     "left": "natira sa paglapag",
     "leftHint": "Natirang baterya sa dulo, mula sa kapasidad at kuryenteng ginagamit ng sasakyang ito habang lumilipad",
-    "leftUnknown": "Kailangan ang kapasidad ng baterya at ang kuryente habang lumilipad. I-click para ilagay.",
     "clearance": "pinakamababang clearance",
     "clearanceHint": "Pinakamababang taas mula sa lupa sa daan, hindi kasama ang pag-akyat sa pag-alis at ang paglapag",
     "highest": "pinakamataas na punto"
   },
   "height": {
     "title": "Taas sa kahabaan ng ruta",
-    "drag": "I-drag ang punto pataas o pababa",
     "minimum": "sa ibabaw ng lupa nang hindi bababa sa",
     "low": "{{h}} lang ang taas mula sa lupa dito",
     "hit": "{{h}} ang lalim sa lupa dito",
@@ -48,14 +44,11 @@
     "speedHint": "Itinatakda ang bilis papunta sa waypoint na ito at pagkatapos nito",
     "wait": "Maghintay",
     "more": "Lahat ng setting",
-    "less": "Mas kaunting setting",
-    "tooLow": "Masyadong mababa",
-    "home": "Home",
-    "atHome": "Kung saan lilipad paalis ang drone"
+    "less": "Mas kaunting setting"
   },
-  "new": "Mga bagong waypoint",
-  "emptyTitle": "I-click ang mapa para magsimula",
-  "emptyText": "Bawat click ay nagdaragdag ng waypoint. I-drag ang mga puting tuldok sa pagitan para baguhin ang ruta, o magbukas ng planong na-save.",
+  "emptyTitle": "Simulan ang plano mo",
+  "emptyText": "I-click ang mapa para maglagay ng mga waypoint, o pumili ng Survey, Corridor o Structure at iguhit ito sa mapa. Lalabas dito ang taas mula sa lupa.",
   "open": "Magbukas ng plano",
-  "legDot": "I-drag para magdagdag ng waypoint dito"
+  "legDot": "I-drag para magdagdag ng waypoint dito",
+  "heightTab": "Taas"
 }

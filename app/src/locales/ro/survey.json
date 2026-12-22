@@ -168,5 +168,7 @@
     "saveAllHelp": "Salvează fiecare zbor ca propria misiune în biblioteca de misiuni",
     "saveName": "Releveu {{date}}",
     "saved": "{{n}} zboruri salvate în biblioteca de misiuni"
-  }
+  },
+  "options": "Fotografii și traseu",
+  "numbers": "Toate numerele"
 }

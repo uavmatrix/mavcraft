@@ -1,0 +1,36 @@
+{
+  "waypoint": "Click the map to add point {{n}}",
+  "waypointFirst": "Click the map to place the first point",
+  "newPoints": "New points",
+  "newPointsHelp": "What each new point gets. Click a point to change it afterwards.",
+  "measured": "Height measured from",
+  "landing": "Click where the aircraft should touch down",
+  "delivery": "Click where the package should go",
+  "fence": "Click a zone to change it, or draw a new one from the bar above",
+  "fenceEmpty": "Pick a zone in the bar above, then draw it on the map",
+  "rally": "Click the map to add a rally point",
+  "first": {
+    "grid": "Click the first corner of the area to survey",
+    "corridor": "Click where the corridor starts",
+    "structure": "Click the middle of the structure",
+    "moreArea": "Click the first corner of the new area",
+    "noFly": "Click the first corner of the no-fly zone",
+    "keepInArea": "Click the first corner of the zone to stay inside",
+    "keepInCircle": "Click the middle of the zone to stay inside",
+    "keepOutArea": "Click the first corner of the zone to stay out of",
+    "keepOutCircle": "Click the middle of the zone to stay out of"
+  },
+  "area": {
+    "next": "Click the next corner",
+    "last": "Click more corners, or the first one to finish"
+  },
+  "line": {
+    "next": "Click the next point along it",
+    "last": "Click more points, or double-click the last one to finish"
+  },
+  "circle": {
+    "last": "Click its edge"
+  },
+  "back": "Remove the last point",
+  "done": "Done"
+}

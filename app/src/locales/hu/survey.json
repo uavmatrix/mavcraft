@@ -168,5 +168,7 @@
     "saveAllHelp": "Minden repülést külön missziónként ment a missziókönyvtárba",
     "saveName": "Felmérés {{date}}",
     "saved": "{{n}} repülés mentve a missziókönyvtárba"
-  }
+  },
+  "options": "Fotók és útvonal",
+  "numbers": "Minden szám"
 }

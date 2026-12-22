@@ -1,8 +1,6 @@
 {
-  "list": "Lijst",
   "table": "Tabel",
-  "listHint": "De kaart met de waypoints ernaast en het hoogteprofiel eronder",
-  "tableHint": "Elke waarde van elke rij, onder de kaart",
+  "tableHint": "Elke waarde van elk waypoint",
   "untitled": "Nieuw plan",
   "libraryHint": "Plannen openen of opslaan in de bibliotheek",
   "tools": {
@@ -20,14 +18,12 @@
     "time": "vliegtijd",
     "left": "over bij landing",
     "leftHint": "Accuvermogen aan het eind, uit de capaciteit en de stroom die het voertuig in de vlucht gebruikt",
-    "leftUnknown": "Heeft de capaciteit van de accu en de stroom in de vlucht nodig. Klik om in te vullen.",
     "clearance": "laagste vrije hoogte",
     "clearanceHint": "De kleinste hoogte boven de grond onderweg, zonder opstijgen en landen",
     "highest": "hoogste punt"
   },
   "height": {
     "title": "Hoogte langs de route",
-    "drag": "Sleep een punt omhoog of omlaag",
     "minimum": "minimaal boven de grond",
     "low": "Hier maar {{h}} boven de grond",
     "hit": "Hier {{h}} de grond in",
@@ -48,14 +44,11 @@
     "speedHint": "Stelt de snelheid in op weg naar dit waypoint en daarna",
     "wait": "Wachten",
     "more": "Alle instellingen",
-    "less": "Minder instellingen",
-    "tooLow": "Te laag",
-    "home": "Start",
-    "atHome": "Waar de drone opstijgt"
+    "less": "Minder instellingen"
   },
-  "new": "Nieuwe waypoints",
-  "emptyTitle": "Klik op de kaart om te beginnen",
-  "emptyText": "Elke klik voegt een waypoint toe. Sleep de witte stippen ertussen om de route te buigen, of open een opgeslagen plan.",
+  "emptyTitle": "Begin je plan",
+  "emptyText": "Klik op de kaart om waypoints te plaatsen, of kies Survey, Corridor of Structuur en teken het op de kaart. De hoogte boven de grond verschijnt hier.",
   "open": "Plan openen",
-  "legDot": "Sleep om hier een waypoint toe te voegen"
+  "legDot": "Sleep om hier een waypoint toe te voegen",
+  "heightTab": "Hoogte"
 }

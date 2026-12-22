@@ -168,5 +168,7 @@
     "saveAllHelp": "Speichert jeden Flug als eigene Mission in der Missionsbibliothek",
     "saveName": "Vermessung {{date}}",
     "saved": "{{n}} Flüge in der Missionsbibliothek gespeichert"
-  }
+  },
+  "options": "Fotos und Route",
+  "numbers": "Alle Zahlen"
 }

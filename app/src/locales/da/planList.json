@@ -1,13 +1,11 @@
 {
-  "list": "Liste",
   "table": "Tabel",
-  "listHint": "Kortet med waypoints ved siden af og højdeprofilen nedenunder",
-  "tableHint": "Hver værdi i hver række, under kortet",
+  "tableHint": "Hver værdi for hvert punkt",
   "untitled": "Ny plan",
   "libraryHint": "Åbn eller gem planer i biblioteket",
   "tools": {
     "waypoint": "Waypoint",
-    "waypointHint": "Klik på kortet for at tilføje waypoints",
+    "waypointHint": "Klik på kortet for at tilføje punkter",
     "survey": "Opmåling",
     "corridor": "Korridor",
     "structure": "Struktur",
@@ -20,14 +18,12 @@
     "time": "flyvetid",
     "left": "tilbage ved landing",
     "leftHint": "Batteriets resterende ladning til sidst, ud fra kapaciteten og strømmen køretøjet bruger i luften",
-    "leftUnknown": "Kræver batteriets kapacitet og strømmen i luften. Klik for at udfylde.",
     "clearance": "laveste frihøjde",
     "clearanceHint": "Den mindste højde over jorden undervejs, uden opstigning og landing",
     "highest": "højeste punkt"
   },
   "height": {
     "title": "Højde langs ruten",
-    "drag": "Træk et punkt op eller ned",
     "minimum": "mindst over jorden",
     "low": "Kun {{h}} over jorden her",
     "hit": "{{h}} ned i jorden her",
@@ -48,14 +44,11 @@
     "speedHint": "Sætter hastigheden på vejen til dette waypoint og efter det",
     "wait": "Vent",
     "more": "Alle indstillinger",
-    "less": "Færre indstillinger",
-    "tooLow": "For lav",
-    "home": "Hjem",
-    "atHome": "Hvor dronen letter"
+    "less": "Færre indstillinger"
   },
-  "new": "Nye waypoints",
-  "emptyTitle": "Klik på kortet for at starte",
-  "emptyText": "Hvert klik tilføjer et waypoint. Træk de hvide prikker mellem dem for at bøje ruten, eller åbn en gemt plan.",
+  "emptyTitle": "Start din plan",
+  "emptyText": "Klik på kortet for at placere punkter, eller vælg Opmåling, Korridor eller Struktur og tegn den på kortet. Højden over jorden vises her.",
   "open": "Åbn en plan",
-  "legDot": "Træk for at tilføje et waypoint her"
+  "legDot": "Træk for at tilføje et waypoint her",
+  "heightTab": "Højde"
 }

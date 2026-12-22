@@ -1,8 +1,6 @@
 {
-  "list": "Lista",
   "table": "Tabela",
-  "listHint": "Mapa z punktami trasy obok i profilem wysokości pod spodem",
-  "tableHint": "Każda wartość każdego wiersza, pod mapą",
+  "tableHint": "Każda wartość każdego punktu trasy",
   "untitled": "Nowy plan",
   "libraryHint": "Otwórz lub zapisz plany w bibliotece",
   "tools": {
@@ -20,14 +18,12 @@
     "time": "czas lotu",
     "left": "pozostało po lądowaniu",
     "leftHint": "Bateria pozostała na końcu, z pojemności i prądu, jaki pojazd zużywa w locie",
-    "leftUnknown": "Potrzebna pojemność baterii i prąd w locie. Kliknij, aby uzupełnić.",
     "clearance": "najmniejszy prześwit",
     "clearanceHint": "Najmniejsza wysokość nad ziemią na trasie, bez wznoszenia po starcie i lądowania",
     "highest": "najwyższy punkt"
   },
   "height": {
     "title": "Wysokość wzdłuż trasy",
-    "drag": "Przeciągnij punkt w górę lub w dół",
     "minimum": "co najmniej nad ziemią",
     "low": "Tutaj tylko {{h}} nad ziemią",
     "hit": "Tutaj {{h}} w ziemi",
@@ -50,14 +46,11 @@
     "speedHint": "Ustawia prędkość do tego punktu trasy i po nim",
     "wait": "Czekaj",
     "more": "Wszystkie ustawienia",
-    "less": "Mniej ustawień",
-    "tooLow": "Za nisko",
-    "home": "Start",
-    "atHome": "Skąd dron startuje"
+    "less": "Mniej ustawień"
   },
-  "new": "Nowe punkty trasy",
-  "emptyTitle": "Kliknij mapę, aby zacząć",
-  "emptyText": "Każde kliknięcie dodaje punkt trasy. Przeciągnij białe kropki między nimi, aby zagiąć trasę, albo otwórz zapisany plan.",
+  "emptyTitle": "Zacznij plan",
+  "emptyText": "Kliknij mapę, aby postawić punkty trasy, albo wybierz Przegląd, Korytarz lub Konstrukcję i narysuj na mapie. Wysokość nad ziemią pokaże się tutaj.",
   "open": "Otwórz plan",
-  "legDot": "Przeciągnij, aby dodać tutaj punkt trasy"
+  "legDot": "Przeciągnij, aby dodać tutaj punkt trasy",
+  "heightTab": "Wysokość"
 }

@@ -168,5 +168,7 @@
     "saveAllHelp": "Saves each flight as its own mission in the mission library",
     "saveName": "Survey {{date}}",
     "saved": "{{n}} flights saved to the mission library"
-  }
+  },
+  "options": "Photos and route",
+  "numbers": "All numbers"
 }
