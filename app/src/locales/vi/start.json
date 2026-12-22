@@ -9,6 +9,8 @@
   "battery": "Lúc đó pin ở mức {{percent}}.",
   "flown": "Bay lần cuối {{when}}, {{time}} trên không.",
   "connectAll": "Kết nối tất cả ({{n}})",
+  "drones": "Drone",
+  "fleetDrones_other": "{{count}} drone",
   "map": "Bản đồ và HUD",
   "mapHelp": "Mở chế độ Bay mà không cần drone",
   "add": "Thêm drone",
