@@ -2,8 +2,8 @@
 // darker on slopes turned away from the sun and a little warmer on slopes
 // facing it. It is worked out per pixel from the elevation tiles the terrain
 // is made of, so it works with every map and needs no other source.
-import { ImageryLayer, UrlTemplateImageryProvider } from "@cesium/engine";
-import { ELEVATION_LAYER } from "../../lib/maps";
+import { Credit, ImageryLayer, UrlTemplateImageryProvider } from "@cesium/engine";
+import { ELEVATION_ATTRIBUTION, ELEVATION_LAYER } from "../../lib/maps";
 import { elevationTile } from "./awsTerrain";
 import { sunShade } from "./terrainMath";
 
@@ -15,6 +15,8 @@ export function sunShadeLayer(): ImageryLayer {
     tileWidth: 512,
     tileHeight: 512,
     enablePickFeatures: false,
+    // Written once with the terrain's own; Cesium's and Google's terrain don't name this source.
+    credit: new Credit(ELEVATION_ATTRIBUTION),
   });
   // Tiles that can't be had (offline) leave the ground as it was.
   p.errorEvent.addEventListener(() => undefined);
