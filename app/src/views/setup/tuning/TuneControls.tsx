@@ -69,7 +69,8 @@ export function TuneInput({
   useEffect(() => setText(shown), [shown]);
   const commit = () => {
     const v = typedValue(def, text, shown);
-    if (typeof v === "number") return onCommit(v);
+    // The box then shows what was kept, also when that is the old value.
+    if (typeof v === "number") onCommit(v);
     if (v === "range")
       useApp
         .getState()

@@ -32,6 +32,16 @@ describe("staged tuning edits", () => {
     expect(changes()).toEqual([]);
   });
 
+  it("keeps a typed gain, and whole numbers for a parameter that holds only those", () => {
+    useApp.setState({ params: { THR_DZ: { value: 100, ptype: 4 }, ANGLE_MAX: { value: 3000, ptype: 4 }, ATC_RAT_RLL_P: { value: 0.135, ptype: 9 } } as never });
+    edit("ATC_RAT_RLL_P", 0.1374);
+    edit("THR_DZ", 90.5);
+    edit("ANGLE_MAX", 3255); // 32.55° shown
+    expect(useTune.getState().pending).toEqual({ ATC_RAT_RLL_P: 0.1374, THR_DZ: 91, ANGLE_MAX: 3255 });
+    edit("THR_DZ", 100.4);
+    expect(useTune.getState().pending).not.toHaveProperty("THR_DZ");
+  });
+
   it("basic-page edits bring their linked values, table edits don't", () => {
     edit("ATC_RAT_RLL_P", 0.15, true);
     expect(changes().map((c) => c.name)).toEqual([
