@@ -266,7 +266,7 @@ function OsdEditor() {
                 )}
                 {!isListed && <p className="text-[12px] text-white/90 max-w-[360px]">{t("osd.noItemsYet")}</p>}
                 {rebootLists && (
-                  <ConfirmButton className="btn btn-primary" disabled={armed} confirmText={t("osd.rebootConfirm")} onConfirm={() => run(core.reboot(), "actions.rebooting")}>
+                  <ConfirmButton className="btn btn-primary" disabled={armed || busy} confirmText={t("osd.rebootConfirm")} onConfirm={() => run(core.reboot(), "actions.rebooting")}>
                     {t("osd.reboot")}
                   </ConfirmButton>
                 )}
