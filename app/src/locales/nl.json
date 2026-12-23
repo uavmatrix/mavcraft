@@ -1055,7 +1055,8 @@
     "addedOverlay": "{{name}} toegevoegd als kaartlaag",
     "overlays": "Kaartlagen",
     "show": "Tonen",
-    "hide": "Verbergen"
+    "hide": "Verbergen",
+    "holesLeft": "Gaten in de polygoon worden hier niet gebruikt."
   },
   "profile": {
     "toggle": "Terreinprofiel",

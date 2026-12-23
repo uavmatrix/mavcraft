@@ -1055,7 +1055,8 @@
     "addedOverlay": "{{name}} harita katmanı olarak eklendi",
     "overlays": "Harita katmanları",
     "show": "Göster",
-    "hide": "Gizle"
+    "hide": "Gizle",
+    "holesLeft": "Poligondaki delikler burada kullanılmaz."
   },
   "profile": {
     "toggle": "Arazi profili",

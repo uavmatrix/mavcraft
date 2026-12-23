@@ -1054,7 +1054,8 @@
     "addedOverlay": "Tilføjede {{name}} som kortoverlay",
     "overlays": "Kortoverlays",
     "show": "Vis",
-    "hide": "Skjul"
+    "hide": "Skjul",
+    "holesLeft": "Huller i polygonen bruges ikke her."
   },
   "profile": {
     "toggle": "Terrainprofil",

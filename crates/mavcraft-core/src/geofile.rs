@@ -1,9 +1,9 @@
 //! Shapes from GIS files for the planner: KML, KMZ and ESRI shapefiles (`.shp`
 //! with its `.dbf` names and `.prj` projection, alone or zipped).
 //!
-//! Everything comes out as WGS84 points, polygons and lines. Polygon holes are
-//! dropped (the planner has no use for them). Shapefiles in UTM are converted;
-//! other projected systems are refused with a message that says what to do.
+//! Everything comes out as WGS84 points, polygons (with their holes) and lines.
+//! Shapefiles in UTM are converted; other projected systems are refused with a
+//! message that says what to do.
 
 use std::io::{Cursor, Read};
 
@@ -38,6 +38,24 @@ pub struct Feature {
     pub shape: Shape,
     /// Polygons are open rings: the closing point is not repeated.
     pub points: Vec<GeoPoint>,
+    /// Holes of a polygon, open rings too.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub holes: Vec<Vec<GeoPoint>>,
+}
+
+impl Feature {
+    fn new(name: String, shape: Shape, points: Vec<GeoPoint>) -> Self {
+        Feature {
+            name,
+            shape,
+            points,
+            holes: Vec::new(),
+        }
+    }
+
+    fn len(&self) -> usize {
+        self.points.len() + self.holes.iter().map(Vec::len).sum::<usize>()
+    }
 }
 
 /// Read a GIS file. `sidecar(ext)` returns a sibling file with the same stem
@@ -72,7 +90,7 @@ fn bad(s: impl Into<String>) -> Error {
 }
 
 fn check_size(features: &[Feature]) -> Result<(), Error> {
-    let n: usize = features.iter().map(|f| f.points.len()).sum();
+    let n: usize = features.iter().map(Feature::len).sum();
     if n > MAX_POINTS {
         return Err(bad(format!(
             "{n} points is too many (at most {MAX_POINTS})"
@@ -109,7 +127,76 @@ fn close_ring(mut pts: Vec<GeoPoint>) -> Vec<GeoPoint> {
     pts
 }
 
-/// KML 2.2 placemarks: Point, LineString, Polygon (outer ring), LinearRing, in any MultiGeometry or folder.
+/// Area of a ring in square degrees: positive counter-clockwise, negative clockwise.
+fn ring_area(ring: &[GeoPoint]) -> f64 {
+    let Some(o) = ring.first() else { return 0.0 };
+    let xy = |p: &GeoPoint| (p.lon - o.lon, p.lat - o.lat);
+    let next = ring.iter().cycle().skip(1);
+    ring.iter()
+        .zip(next)
+        .map(|(a, b)| {
+            let ((ax, ay), (bx, by)) = (xy(a), xy(b));
+            (ax * by - bx * ay) / 2.0
+        })
+        .sum()
+}
+
+fn in_ring(p: &GeoPoint, ring: &[GeoPoint]) -> bool {
+    let mut inside = false;
+    let mut b = ring[ring.len() - 1];
+    for &a in ring {
+        if (a.lat > p.lat) != (b.lat > p.lat)
+            && p.lon < (b.lon - a.lon) * (p.lat - a.lat) / (b.lat - a.lat) + a.lon
+        {
+            inside = !inside;
+        }
+        b = a;
+    }
+    inside
+}
+
+/// The polygons of one shapefile record: its rings are outlines and holes in
+/// any order, told apart by the way they run. Outlines should run clockwise,
+/// but not every program writes them so; the largest ring is always one.
+fn polygons(name: &str, rings: Vec<Vec<GeoPoint>>) -> Vec<Feature> {
+    let rings: Vec<(f64, Vec<GeoPoint>)> = rings
+        .into_iter()
+        .map(close_ring)
+        .filter(|r| r.len() >= 3)
+        .map(|r| (ring_area(&r), r))
+        .collect();
+    let largest = rings
+        .iter()
+        .map(|r| r.0)
+        .max_by(|a, b| a.abs().total_cmp(&b.abs()))
+        .unwrap_or(0.0);
+    let (outlines, holes): (Vec<_>, Vec<_>) = rings
+        .into_iter()
+        .partition(|(area, _)| (*area < 0.0) == (largest < 0.0));
+    let mut out: Vec<(f64, Feature)> = outlines
+        .into_iter()
+        .map(|(area, r)| {
+            let f = Feature::new(name.to_string(), Shape::Polygon, r);
+            (area.abs(), f)
+        })
+        .collect();
+    let n = out.len();
+    for (area, hole) in holes {
+        // The smallest outline around it: a hole can have an island with holes.
+        let of = (0..n)
+            .filter(|&i| out[i].0 >= area.abs())
+            .filter(|&i| hole.iter().any(|p| in_ring(p, &out[i].1.points)))
+            .min_by(|&a, &b| out[a].0.total_cmp(&out[b].0));
+        match of {
+            Some(i) => out[i].1.holes.push(hole),
+            // Outside every outline, so it is no hole.
+            None => out.push((0.0, Feature::new(name.to_string(), Shape::Polygon, hole))),
+        }
+    }
+    out.into_iter().map(|(_, f)| f).collect()
+}
+
+/// KML 2.2 placemarks: Point, LineString, Polygon, LinearRing, in any MultiGeometry or folder.
 pub fn from_kml(text: &str) -> Result<Vec<Feature>, Error> {
     let mut r = Reader::from_str(text);
     let mut stack: Vec<String> = Vec::new();
@@ -117,6 +204,8 @@ pub fn from_kml(text: &str) -> Result<Vec<Feature>, Error> {
     // Placemark being read: its name and the shapes found so far.
     let mut name: Option<String> = None;
     let mut first = 0usize;
+    // Where the polygon being read starts in `out`.
+    let mut polygon = 0usize;
     let mut coords = String::new();
     let mut text_buf = String::new();
     let mut anon = 0;
@@ -127,6 +216,8 @@ pub fn from_kml(text: &str) -> Result<Vec<Feature>, Error> {
                 if n == "Placemark" {
                     name = None;
                     first = out.len();
+                } else if n == "Polygon" {
+                    polygon = out.len();
                 }
                 stack.push(n);
                 text_buf.clear();
@@ -139,7 +230,15 @@ pub fn from_kml(text: &str) -> Result<Vec<Feature>, Error> {
                     "name" if stack.last().is_some_and(|p| p == "Placemark") => {
                         name = Some(text_buf.trim().to_string());
                     }
-                    "coordinates" if !inside("innerBoundaryIs") => {
+                    "coordinates" if inside("innerBoundaryIs") => {
+                        let hole = close_ring(parse_coords(&coords));
+                        if let (Some(f), true) = (out.get_mut(polygon), hole.len() >= 3) {
+                            let f: &mut Feature = f;
+                            f.holes.push(hole);
+                        }
+                        coords.clear();
+                    }
+                    "coordinates" => {
                         let shape = if inside("Point") {
                             Some(Shape::Point)
                         } else if inside("LineString") {
@@ -162,15 +261,12 @@ pub fn from_kml(text: &str) -> Result<Vec<Feature>, Error> {
                                 Shape::Polygon => 3,
                             };
                             if pts.len() >= min {
-                                out.push(Feature {
-                                    name: String::new(),
-                                    shape,
-                                    points: if shape == Shape::Point {
-                                        pts[..1].to_vec()
-                                    } else {
-                                        pts
-                                    },
-                                });
+                                let pts = if shape == Shape::Point {
+                                    pts[..1].to_vec()
+                                } else {
+                                    pts
+                                };
+                                out.push(Feature::new(String::new(), shape, pts));
                             }
                         }
                         coords.clear();
@@ -187,7 +283,7 @@ pub fn from_kml(text: &str) -> Result<Vec<Feature>, Error> {
                     _ => {}
                 }
                 text_buf.clear();
-                if out.iter().map(|f| f.points.len()).sum::<usize>() > MAX_POINTS {
+                if out.iter().map(Feature::len).sum::<usize>() > MAX_POINTS {
                     check_size(&out)?;
                 }
             }
@@ -448,11 +544,8 @@ pub fn from_shapefile(
             1 | 11 | 21 => {
                 let (x, y) = xy(0, 4).ok_or_else(|| bad("shapefile: bad point"))?;
                 let alt = if ty == 11 { le_f64(body, 20) } else { None };
-                out.push(Feature {
-                    name,
-                    shape: Shape::Point,
-                    points: vec![to_point(x, y, alt, proj)?],
-                });
+                let p = to_point(x, y, alt, proj)?;
+                out.push(Feature::new(name, Shape::Point, vec![p]));
             }
             8 | 18 | 28 => {
                 let n = le_i32(body, 36).unwrap_or(0).max(0) as usize;
@@ -468,11 +561,8 @@ pub fn from_shapefile(
                     } else {
                         None
                     };
-                    out.push(Feature {
-                        name: name.clone(),
-                        shape: Shape::Point,
-                        points: vec![to_point(x, y, alt, proj)?],
-                    });
+                    let p = to_point(x, y, alt, proj)?;
+                    out.push(Feature::new(name.clone(), Shape::Point, vec![p]));
                 }
             }
             3 | 13 | 23 | 5 | 15 | 25 => {
@@ -488,18 +578,12 @@ pub fn from_shapefile(
                     .map(|p| le_i32(body, 44 + p * 4).unwrap_or(0).max(0) as usize)
                     .collect();
                 let polygon = matches!(ty, 5 | 15 | 25);
-                let mut rings: Vec<(Vec<GeoPoint>, f64)> = Vec::new();
+                let mut rings: Vec<Vec<GeoPoint>> = Vec::new();
                 for (p, &s) in starts.iter().enumerate() {
                     let e = starts.get(p + 1).copied().unwrap_or(n).min(n);
                     let mut ring = Vec::with_capacity(e.saturating_sub(s));
-                    let mut area = 0.0;
-                    let mut prev: Option<(f64, f64)> = None;
                     for i in s..e {
                         let (x, y) = xy(i, pts_at).ok_or_else(|| bad("shapefile: bad shape"))?;
-                        if let Some((px, py)) = prev {
-                            area += px * y - x * py;
-                        }
-                        prev = Some((x, y));
                         let alt = if has_z {
                             le_f64(body, zbase + i * 8)
                         } else {
@@ -507,31 +591,13 @@ pub fn from_shapefile(
                         };
                         ring.push(to_point(x, y, alt, proj)?);
                     }
-                    rings.push((ring, area));
+                    rings.push(ring);
                 }
                 if polygon {
-                    // Outer rings run clockwise (negative area); holes counter-clockwise.
-                    let any_cw = rings.iter().any(|r| r.1 < 0.0);
-                    for (ring, area) in rings {
-                        let ring = close_ring(ring);
-                        if (!any_cw || area < 0.0) && ring.len() >= 3 {
-                            out.push(Feature {
-                                name: name.clone(),
-                                shape: Shape::Polygon,
-                                points: ring,
-                            });
-                        }
-                    }
+                    out.extend(polygons(&name, rings));
                 } else {
-                    for (ring, _) in rings {
-                        if ring.len() >= 2 {
-                            out.push(Feature {
-                                name: name.clone(),
-                                shape: Shape::Line,
-                                points: ring,
-                            });
-                        }
-                    }
+                    let lines = rings.into_iter().filter(|r| r.len() >= 2);
+                    out.extend(lines.map(|r| Feature::new(name.clone(), Shape::Line, r)));
                 }
             }
             other => {
@@ -570,10 +636,14 @@ mod tests {
         assert_eq!(f[0].points[0].alt, Some(12.0));
         assert_eq!(f[1].shape, Shape::Line);
         assert_eq!(f[1].points.len(), 3);
-        // Polygon: closing point dropped, hole ignored.
+        // Polygon: closing point dropped, also of its hole.
         assert_eq!(f[2].name, "Field A");
         assert_eq!(f[2].shape, Shape::Polygon);
         assert_eq!(f[2].points.len(), 4);
+        assert_eq!(f[2].holes.len(), 1);
+        assert_eq!(f[2].holes[0].len(), 3);
+        assert_eq!(f[2].holes[0][0].lon, 10.705);
+        assert!(f[3].holes.is_empty());
         assert!(
             (f[2].points[0].lat - 59.9).abs() < 1e-9 && (f[2].points[0].lon - 10.7).abs() < 1e-9
         );
@@ -664,6 +734,47 @@ mod tests {
         assert_eq!(f[0].shape, Shape::Polygon);
         assert_eq!(f[0].points.len(), 4);
         assert_eq!(f[0].points[1].lon, 10.01);
+        assert_eq!(f[0].holes.len(), 1);
+        assert_eq!(f[0].holes[0].len(), 4);
+        // The other way round, as some programs write them.
+        let coords: Vec<_> = outer.iter().rev().chain(&hole).copied().collect();
+        let g = from_shapefile(&square_shp(&coords, &[0, 5]), None, None).unwrap();
+        assert_eq!(g.len(), 1);
+        assert_eq!((g[0].points.len(), g[0].holes.len()), (4, 1));
+        assert!((g[0].points[0].lat - 60.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn holes_go_to_the_polygon_around_them() {
+        let square = |x: f64, y: f64, d: f64, cw: bool| {
+            let mut r = [(x, y), (x, y + d), (x + d, y + d), (x + d, y), (x, y)];
+            if !cw {
+                r.reverse();
+            }
+            r
+        };
+        let rings = [
+            square(10.0, 60.0, 0.1, true),        // field
+            square(10.01, 60.01, 0.05, false),    // its lake
+            square(10.02, 60.02, 0.02, true),     // an island in the lake
+            square(10.025, 60.025, 0.005, false), // with a pond
+            square(10.2, 60.0, 0.1, true),        // a second field
+            square(10.21, 60.01, 0.01, false),    // and its hole
+        ];
+        let parts: Vec<i32> = (0..6).map(|i| i * 5).collect();
+        let f = from_shapefile(&square_shp(&rings.concat(), &parts), None, None).unwrap();
+        let got: Vec<_> = f
+            .iter()
+            .map(|f| (f.points[0].lon, f.holes.iter().map(|h| h[0].lon).collect()))
+            .collect::<Vec<(f64, Vec<f64>)>>();
+        assert_eq!(
+            got,
+            [
+                (10.0, vec![10.01]),
+                (10.02, vec![10.025]),
+                (10.2, vec![10.21])
+            ]
+        );
     }
 
     #[test]

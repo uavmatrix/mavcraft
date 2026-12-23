@@ -40,6 +40,9 @@ function Panel({ name, features }: { name: string; features: GeoFeature[] }) {
   const wpCount = useMemo(() => (action === "waypoints" ? waypointPoints(chosen, tol).length : 0), [action, chosen, tol]);
   const target = targets.find((x) => x.id === action);
   const targetShape = target ? chosen.find((f) => f.shape === target.accepts) : undefined;
+  // Waypoints follow the outline, and a keep-out zone is closed all over.
+  const used = action === "waypoints" ? chosen : target && targetShape && !target.holes ? [targetShape] : [];
+  const holesLeft = used.some((f) => f.holes?.length);
   const close = () => usePendingImport.setState({ pending: null });
 
   // Waypoints from a polygon only make sense for an outline flight; show that it closes.
@@ -58,7 +61,8 @@ function Panel({ name, features }: { name: string; features: GeoFeature[] }) {
       useOverlays.getState().add(name, chosen);
       s.toast("ok", t("planImport.addedOverlay", { name }));
     } else if (target && targetShape) {
-      target.use(targetShape.points.map((p) => ({ lat: p.lat, lon: p.lon })));
+      const ring = (pts: GeoFeature["points"]) => pts.map((p) => ({ lat: p.lat, lon: p.lon }));
+      target.use(ring(targetShape.points), targetShape.holes?.map(ring));
     }
     close();
   };
@@ -153,6 +157,7 @@ function Panel({ name, features }: { name: string; features: GeoFeature[] }) {
             </label>
           </div>
         )}
+        {holesLeft && <p className="text-warn">{t("planImport.holesLeft")}</p>}
         {target && !targetShape && <p className="text-warn">{t(`planImport.need.${target.accepts}`)}</p>}
         {target && targetShape && chosen.filter((f) => f.shape === target.accepts).length > 1 && <p className="text-dim">{t("planImport.firstOnly", { name: targetShape.name })}</p>}
       </div>

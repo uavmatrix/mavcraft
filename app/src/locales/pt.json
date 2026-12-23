@@ -1074,7 +1074,8 @@
     "hide": "Ocultar",
     "complex_many": "{{count}} padrões sem waypoints",
     "wpCount_many": "→ {{count}} waypoints",
-    "addedWaypoints_many": "{{count}} waypoints adicionados"
+    "addedWaypoints_many": "{{count}} waypoints adicionados",
+    "holesLeft": "Os buracos do polígono não são usados aqui."
   },
   "profile": {
     "toggle": "Perfil do terreno",

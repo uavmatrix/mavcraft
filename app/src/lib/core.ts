@@ -1497,6 +1497,8 @@ export interface GeoFeature {
   name: string;
   shape: "point" | "line" | "polygon";
   points: { lat: number; lon: number; alt: number | null }[];
+  /** Holes of a polygon. */
+  holes?: { lat: number; lon: number; alt: number | null }[][];
 }
 export type Opened = { kind: "mission"; name: string; file: PlanFile } | { kind: "shapes"; name: string; features: GeoFeature[] };
 

@@ -1074,7 +1074,8 @@
     "hide": "Ocultar",
     "complex_many": "{{count}} patrones sin puntos de ruta",
     "wpCount_many": "→ {{count}} puntos de ruta",
-    "addedWaypoints_many": "Se añadieron {{count}} puntos de ruta"
+    "addedWaypoints_many": "Se añadieron {{count}} puntos de ruta",
+    "holesLeft": "Los huecos del polígono no se usan aquí."
   },
   "profile": {
     "toggle": "Perfil del terreno",

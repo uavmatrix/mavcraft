@@ -1093,7 +1093,8 @@
     "wpCount_few": "→ {{count}} путевые точки",
     "wpCount_many": "→ {{count}} путевых точек",
     "addedWaypoints_few": "Добавлено путевых точек: {{count}}",
-    "addedWaypoints_many": "Добавлено путевых точек: {{count}}"
+    "addedWaypoints_many": "Добавлено путевых точек: {{count}}",
+    "holesLeft": "Отверстия в полигоне здесь не используются."
   },
   "profile": {
     "toggle": "Профиль рельефа",

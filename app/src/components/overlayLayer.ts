@@ -15,7 +15,7 @@ function draw(group: L.LayerGroup, features: GeoFeature[], preview: boolean) {
     let layer: L.Layer;
     if (f.shape === "point") layer = L.circleMarker(ll[0], { ...style, radius: 4, fillOpacity: 0.8, fillColor: style.color });
     else if (f.shape === "line") layer = L.polyline(ll, style);
-    else layer = L.polygon(ll, { ...style, fillOpacity: preview ? 0.08 : 0.06 });
+    else layer = L.polygon([ll, ...(f.holes ?? []).map((h) => h.map((p) => [p.lat, p.lon] as [number, number]))], { ...style, fillOpacity: preview ? 0.08 : 0.06 });
     if (!preview && f.name) (layer as L.Path).bindTooltip(f.name, { sticky: true });
     group.addLayer(layer);
   }

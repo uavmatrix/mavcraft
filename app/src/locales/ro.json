@@ -1074,7 +1074,8 @@
     "hide": "Ascunde",
     "complex_few": "{{count}} tipare fără puncte de traseu",
     "wpCount_few": "→ {{count}} puncte de traseu",
-    "addedWaypoints_few": "Am adăugat {{count}} puncte de traseu"
+    "addedWaypoints_few": "Am adăugat {{count}} puncte de traseu",
+    "holesLeft": "Găurile din poligon nu sunt folosite aici."
   },
   "profile": {
     "toggle": "Profil de teren",

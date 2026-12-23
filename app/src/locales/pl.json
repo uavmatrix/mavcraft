@@ -1093,7 +1093,8 @@
     "wpCount_few": "→ {{count}} punkty trasy",
     "wpCount_many": "→ {{count}} punktów trasy",
     "addedWaypoints_few": "Dodano {{count}} punkty trasy",
-    "addedWaypoints_many": "Dodano {{count}} punktów trasy"
+    "addedWaypoints_many": "Dodano {{count}} punktów trasy",
+    "holesLeft": "Otwory w wielokącie nie są tu używane."
   },
   "profile": {
     "toggle": "Profil terenu",

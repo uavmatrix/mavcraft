@@ -1050,7 +1050,8 @@
     "addedOverlay": "Ditambah {{name}} sebagai lapisan peta",
     "overlays": "Lapisan peta",
     "show": "Tunjuk",
-    "hide": "Sembunyi"
+    "hide": "Sembunyi",
+    "holesLeft": "Lubang dalam poligon tidak digunakan di sini."
   },
   "profile": {
     "toggle": "Profil rupa bumi",

@@ -1073,7 +1073,8 @@
     "hide": "הסתר",
     "complex_two": "שתי תבניות ללא נקודות דרך",
     "wpCount_two": "← שתי נקודות דרך",
-    "addedWaypoints_two": "נוספו שתי נקודות דרך"
+    "addedWaypoints_two": "נוספו שתי נקודות דרך",
+    "holesLeft": "החורים במצולע אינם בשימוש כאן."
   },
   "profile": {
     "toggle": "פרופיל שטח",

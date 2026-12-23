@@ -1055,7 +1055,8 @@
     "addedOverlay": "{{name}} als Kartenebene hinzugefügt",
     "overlays": "Kartenebenen",
     "show": "Anzeigen",
-    "hide": "Ausblenden"
+    "hide": "Ausblenden",
+    "holesLeft": "Löcher im Polygon werden hier nicht verwendet."
   },
   "profile": {
     "toggle": "Geländeprofil",
