@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(), Channel: class {} }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) }));
 
-import { noteCompassCal, resetCompassCal, setCompassRebooting, stillWaiting, useCompassCalReboot } from "./compassReboot";
+import { noteCompassCal, resetCompassCal, setCompassRebooting, stillWaiting, useCompassCalReboot, watchCompassReboots } from "./compassReboot";
 import type { FleetVehicle } from "./core";
 import { useFleet } from "./fleet";
 import { rebootSent } from "./rebootWatch";
@@ -10,6 +10,8 @@ import { useApp } from "./store";
 
 const v = (sysid: number, armed = false, health: FleetVehicle["health"] = "ok") => ({ sysid, armed, health }) as FleetVehicle;
 const waiting = () => useCompassCalReboot.getState().sysids;
+
+watchCompassReboots();
 
 describe("a compass calibration waits for a reboot", () => {
   beforeEach(() => {

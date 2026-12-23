@@ -67,18 +67,22 @@ export function stillWaiting(sysids: readonly number[], fleet: Seen[], before: S
   });
 }
 
-onRebootSent((sent) => {
-  const sysid = useApp.getState().t?.sysid;
-  if (sysid === undefined) return;
-  sent.then(
-    () => clearCompassCal(sysid),
-    () => {},
-  );
-});
+/** Follows reboots and the fleet, once per window at its start. Not done on
+ *  import: lib/actions.ts, lib/fleet.ts and this file import each other. */
+export function watchCompassReboots() {
+  onRebootSent((sent) => {
+    const sysid = useApp.getState().t?.sysid;
+    if (sysid === undefined) return;
+    sent.then(
+      () => clearCompassCal(sysid),
+      () => {},
+    );
+  });
 
-useFleet.subscribe((s, before) => {
-  const { sysids } = useCompassCalReboot.getState();
-  if (!sysids.length) return;
-  const left = stillWaiting(sysids, s.vehicles, before.vehicles);
-  if (left.length !== sysids.length) save(left);
-});
+  useFleet.subscribe((s, before) => {
+    const { sysids } = useCompassCalReboot.getState();
+    if (!sysids.length) return;
+    const left = stillWaiting(sysids, s.vehicles, before.vehicles);
+    if (left.length !== sysids.length) save(left);
+  });
+}
