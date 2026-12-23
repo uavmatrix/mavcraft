@@ -103,6 +103,17 @@ pub struct Tlog {
     pub path: PathBuf,
     data: Vec<u8>,
     pub frames: Vec<FrameRef>,
+    /// Stretches recorded before the clock was set.
+    moved: Vec<Moved>,
+}
+
+/// A stretch of the log whose times moved to the clock as it was set later.
+struct Moved {
+    /// First and last time as recorded, µs.
+    from: u64,
+    to: u64,
+    /// What to add to them.
+    by: i64,
 }
 
 /// Timestamps we accept: 2000-01-01 .. 2100-01-01.
@@ -198,6 +209,9 @@ impl Tlog {
     /// for the next plausible timestamp + frame.
     pub fn from_bytes(data: Vec<u8>) -> Self {
         let mut frames: Vec<FrameRef> = Vec::new();
+        let mut moved: Vec<Moved> = Vec::new();
+        // First frame since the clock was last set.
+        let mut since = 0usize;
         let mut i = 0usize;
         let mut known = std::collections::HashMap::new();
         while i + 8 + 8 <= data.len() {
@@ -211,14 +225,24 @@ impl Tlog {
                 // The computer's clock was set while recording. The next
                 // record goes on from there; otherwise only this timestamp
                 // is damaged, or these bytes aren't a frame at all.
-                if !frame_at(&data, next, &mut known).is_some_and(|n| follows(f.t_us, n.t_us)) {
+                if !frame_at(&data, next, &mut known)
+                    .is_some_and(|n| follows(f.t_us, n.t_us) && !follows(last, n.t_us))
+                {
                     i += 1;
                     continue;
                 }
                 // One timeline, by the clock as it was set: what came before
                 // moves up to it.
+                let by = f.t_us as i64 - last as i64;
+                moved.push(Moved {
+                    from: frames[since].t_us,
+                    to: last,
+                    by: 0,
+                });
+                since = frames.len();
+                moved.iter_mut().for_each(|m| m.by += by);
                 for e in &mut frames {
-                    e.t_us = (e.t_us + f.t_us).saturating_sub(last);
+                    e.t_us = e.t_us.saturating_add_signed(by);
                 }
             }
             frames.push(f);
@@ -228,7 +252,18 @@ impl Tlog {
             path: PathBuf::new(),
             data,
             frames,
+            moved,
         }
+    }
+
+    /// Where a time from the operator log is on this log's timeline. That one
+    /// is written by the same clock; a bookmark set in a replay is in place.
+    pub fn on_timeline(&self, t_us: u64) -> u64 {
+        if (self.start_us()..=self.end_us()).contains(&t_us) {
+            return t_us;
+        }
+        let hit = self.moved.iter().find(|m| (m.from..=m.to).contains(&t_us));
+        hit.map_or(t_us, |m| t_us.saturating_add_signed(m.by))
     }
 
     pub fn start_us(&self) -> u64 {
@@ -360,19 +395,31 @@ mod tests {
             for i in 0..10 {
                 rec(&mut d, from + u64::from(i) * 1_000_000, i);
             }
-            // One damaged timestamp is no clock change.
+            // One damaged timestamp is no clock change, ahead or back.
             rec(&mut d, t0 + 900 * DAY_US, 99);
+            rec(&mut d, from + 9_100_000, 98);
+            rec(&mut d, from - 7_200_000_000, 99);
             rec(&mut d, from + 10_000_000, 10);
             for i in 0..10 {
                 rec(&mut d, t0 + u64::from(i) * 1_000_000, 11 + i);
             }
+            let op = from + 3_000_000;
             let path = std::env::temp_dir().join(format!("mavcraft-clock-{}", std::process::id()));
             std::fs::write(&path, &d).unwrap();
             let span = quick_span(&path);
             let _ = std::fs::remove_file(&path);
             let log = Tlog::from_bytes(d);
-            let seqs: Vec<u8> = log.frames.iter().map(|f| f.seq).collect();
+            let seqs: Vec<u8> = log
+                .frames
+                .iter()
+                .map(|f| f.seq)
+                .filter(|s| *s < 90)
+                .collect();
             assert_eq!(seqs, (0..=20).collect::<Vec<_>>());
+            assert!(log.frames.iter().all(|f| f.seq != 99));
+            // The operator log follows; what is in place stays.
+            assert_eq!(log.on_timeline(op), log.start_us() + 3_000_000);
+            assert_eq!(log.on_timeline(t0), t0);
             // One timeline that ends by the clock as it was set.
             assert!(log.frames.windows(2).all(|w| w[0].t_us <= w[1].t_us));
             assert_eq!(log.start_us(), t0 - 10_000_000);

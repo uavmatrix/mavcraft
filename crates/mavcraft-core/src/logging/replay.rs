@@ -305,6 +305,11 @@ pub fn analyze(log: &Tlog) -> ReplayInfo {
             text,
         })
         .collect();
+    let mut ops = oplog::read(&oplog::ops_path(&log.path));
+    for o in &mut ops {
+        o.t_us = log.on_timeline(o.t_us);
+    }
+    ops.sort_by_key(|o| o.t_us);
     let step = track_full.len().div_ceil(4000).max(1);
     let mut track: Vec<[f64; 3]> = track_full.iter().step_by(step).copied().collect();
     if let (Some(last), Some(t)) = (track_full.last(), track.last()) {
@@ -328,7 +333,7 @@ pub fn analyze(log: &Tlog) -> ReplayInfo {
         class,
         modes,
         messages,
-        ops: oplog::read(&oplog::ops_path(&log.path)),
+        ops,
         track,
     }
 }
@@ -337,13 +342,14 @@ pub fn analyze(log: &Tlog) -> ReplayInfo {
 /// several batteries, output groups or rangefinders in turn.
 fn one_of_several(log: &Tlog, f: &FrameRef) -> u8 {
     // Decoding is only worth it for these.
-    if !matches!(f.msgid, 36 | 132 | 147 | 290 | 291 | 372) {
+    if !matches!(f.msgid, 36 | 132 | 147 | 290 | 291 | 370 | 372) {
         return 0;
     }
     match log.decode(f) {
         Some((_, MavMessage::SERVO_OUTPUT_RAW(m))) => m.port,
         Some((_, MavMessage::DISTANCE_SENSOR(m))) => m.orientation as u8,
         Some((_, MavMessage::BATTERY_STATUS(m))) => m.id,
+        Some((_, MavMessage::SMART_BATTERY_INFO(m))) => m.id,
         Some((_, MavMessage::BATTERY_INFO(m))) => m.id,
         Some((_, MavMessage::ESC_INFO(m))) => m.index,
         Some((_, MavMessage::ESC_STATUS(m))) => m.index,
