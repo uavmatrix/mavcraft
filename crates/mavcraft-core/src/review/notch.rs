@@ -523,6 +523,10 @@ fn centres(p: &NotchParams, ctx: &Ctx, i: usize, use_logged: bool) -> Vec<f64> {
         }
     }
     let fixed = vec![p.freq];
+    // ArduPilot tracks nothing with a reference of 0, in any mode.
+    if p.reference == 0.0 {
+        return fixed;
+    }
     match p.mode {
         mode::THROTTLE => match ctx.throttle {
             Some(t) if p.reference > 0.0 => vec![p.freq * (t.max(0.0) / p.reference).sqrt()],
@@ -540,7 +544,9 @@ fn centres(p: &NotchParams, ctx: &Ctx, i: usize, use_logged: bool) -> Vec<f64> {
             if on.is_empty() {
                 fixed
             } else if p.opts & opts::MULTI_SOURCE != 0 {
-                on.iter().map(|h| h * p.reference).collect()
+                // Notches per motor follow the motors as they are; only their
+                // average is scaled by the reference.
+                on
             } else {
                 vec![on.iter().sum::<f64>() / on.len() as f64 * p.reference]
             }
@@ -1313,6 +1319,33 @@ mod tests {
         // Second order: about 40 dB per decade.
         let d = db(lowpass_gain(20.0, 1000.0, 200.0));
         assert!(d < -36.0 && d > -44.0, "{d}");
+    }
+
+    /// As AP_Vehicle::update_dynamic_notch does it.
+    #[test]
+    fn reference_scales_the_average_only_and_zero_stops_tracking() {
+        let ctx = Ctx {
+            throttle: Some(0.5),
+            esc_hz: vec![90.0, 0.0, 110.0],
+            rpm_hz: [Some(50.0), None],
+            ..Default::default()
+        };
+        let at = |mode: u8, reference: f64, opts: u32| {
+            let p = NotchParams {
+                enable: true,
+                mode,
+                reference,
+                opts,
+                ..Default::default()
+            };
+            centres(&p, &ctx, 0, false)
+        };
+        assert_eq!(at(mode::ESC, 1.5, 0), [150.0]);
+        assert_eq!(at(mode::ESC, 1.5, opts::MULTI_SOURCE), [90.0, 110.0]);
+        for m in [mode::THROTTLE, mode::RPM, mode::ESC] {
+            assert_eq!(at(m, 0.0, 0), [80.0], "mode {m}");
+        }
+        assert_eq!(at(mode::ESC, 0.0, opts::MULTI_SOURCE), [80.0]);
     }
 
     #[test]

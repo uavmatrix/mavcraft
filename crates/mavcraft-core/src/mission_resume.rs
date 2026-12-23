@@ -49,7 +49,7 @@ pub fn is_nav(command: u16) -> bool {
     (16..=95).contains(&command)
 }
 
-fn is_takeoff(command: u16) -> bool {
+pub(crate) fn is_takeoff(command: u16) -> bool {
     command == rc::NAV_TAKEOFF || command == rc::NAV_VTOL_TAKEOFF
 }
 

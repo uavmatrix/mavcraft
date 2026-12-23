@@ -659,7 +659,6 @@ export function prepareSimPlan(plan: MissionItem[], cls: SimClass | null, autopi
       ? cls !== "multirotor" && px4MissionNeeds(1, plan) !== null
       : missingTakeoff(plan, "ardupilot", cls === "plane" || cls === "vtol" ? "plane" : "copter");
   if (needsTakeoff) out = withTakeoff(plan, autopilot, cls === "vtol");
-  if (autopilot === "px4") out = placePx4Takeoff(out);
   // The Plan shows what the simulator flies, when it shows this plan.
   if (out !== plan && app.mission.length > 1 && sameRoute(app.mission, plan)) {
     // A new takeoff is row 1: the picked row moves down with its item.
@@ -675,28 +674,6 @@ export function prepareSimPlan(plan: MissionItem[], cls: SimClass | null, autopi
     if (hit) useApp.getState().toast("warn", i18n.t("sim.intoTerrain", { n: hit.seq, m: Math.max(1, Math.round(-hit.clearance)) }));
   });
   return out;
-}
-
-/** NAV_TAKEOFF and NAV_VTOL_TAKEOFF. */
-const TAKEOFFS = new Set([22, 84]);
-
-/**
- * PX4 flies a takeoff towards the takeoff's own position: one without a
- * position (0°, 0°, as Plan's Add takeoff makes it) is "far from home" and
- * refused, and home itself goes nowhere. Such takeoffs get the first
- * waypoint's position; one placed by the user is kept. Returns `items` itself
- * when nothing changed.
- */
-export function placePx4Takeoff(items: MissionItem[]): MissionItem[] {
-  const to = items.slice(1).find((it) => it.command === 16 && (it.x !== 0 || it.y !== 0));
-  if (!to) return items;
-  let changed = false;
-  const out = items.map((it, i) => {
-    if (i === 0 || !TAKEOFFS.has(it.command) || it.x !== 0 || it.y !== 0) return it;
-    changed = true;
-    return { ...it, x: to.x, y: to.y };
-  });
-  return changed ? out : items;
 }
 
 /**
