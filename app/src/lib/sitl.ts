@@ -515,10 +515,9 @@ async function enableAutoland(items: MissionItem[], target: SimInstance) {
     return;
   }
   try {
-    // ArduPilot answers a refused write with the old value.
-    const got = await core.setParam("RTL_AUTOLAND", 2, target.sysid);
-    if (got === 2) app.toast("info", i18n.t("sim.autolandSet"));
-    else app.toast("warn", i18n.t("sim.autolandOff"));
+    // Fails too when ArduPilot refuses the write and keeps the old value.
+    await core.setParam("RTL_AUTOLAND", 2, target.sysid);
+    app.toast("info", i18n.t("sim.autolandSet"));
   } catch (e) {
     app.toast("warn", i18n.t("sim.autolandFailed", { error: errorText(e) }));
   }
