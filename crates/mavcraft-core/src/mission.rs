@@ -16,6 +16,7 @@ pub mod cmd {
     pub const NAV_RETURN_TO_LAUNCH: u16 = 20;
     pub const NAV_LAND: u16 = 21;
     pub const NAV_TAKEOFF: u16 = 22;
+    pub const DO_JUMP: u16 = 177;
     pub const DO_CHANGE_SPEED: u16 = 178;
     pub const NAV_FENCE_RETURN_POINT: u16 = 5000;
     pub const NAV_FENCE_POLYGON_VERTEX_INCLUSION: u16 = 5001;
@@ -128,7 +129,8 @@ pub fn renumber(items: &mut [MissionItem]) {
 
 /// PX4 keeps home outside the mission: item 0 is the first real item. The UI
 /// always works with home in slot 0 (ArduPilot's layout), so drop it on the
-/// way to a PX4 vehicle...
+/// way to a PX4 vehicle, and count the rows a DO_JUMP goes to from the first
+/// real item too...
 pub fn px4_outgoing(items: &[MissionItem]) -> Vec<MissionItem> {
     let skip = usize::from(
         items
@@ -136,6 +138,9 @@ pub fn px4_outgoing(items: &[MissionItem]) -> Vec<MissionItem> {
             .is_some_and(|h| h.command == cmd::NAV_WAYPOINT && h.frame == FRAME_GLOBAL),
     );
     let mut out = items[skip..].to_vec();
+    for it in out.iter_mut().filter(|it| it.command == cmd::DO_JUMP) {
+        it.param1 = (it.param1 - skip as f32).max(0.0);
+    }
     renumber(&mut out);
     out
 }
@@ -157,7 +162,12 @@ pub fn px4_incoming(items: Vec<MissionItem>, home: (f64, f64, f64)) -> Vec<Missi
         y: home.1,
         z: home.2 as f32,
     });
-    out.extend(items);
+    out.extend(items.into_iter().map(|mut it| {
+        if it.command == cmd::DO_JUMP {
+            it.param1 += 1.0;
+        }
+        it
+    }));
     renumber(&mut out);
     out
 }
@@ -258,6 +268,33 @@ mod tests {
         assert_eq!(back[2].seq, 2);
         // A mission without a home slot goes out unchanged.
         assert_eq!(px4_outgoing(&ui[1..]).len(), 2);
+    }
+
+    #[test]
+    fn px4_jump_counts_without_home() {
+        let home = px4_incoming(vec![], (59.9, 10.7, 30.0)).remove(0);
+        let jump = MissionItem {
+            command: cmd::DO_JUMP,
+            frame: FRAME_MISSION,
+            param1: 2.0,
+            param2: 1.0,
+            ..MissionItem::waypoint(0, 0.0, 0.0, 0.0)
+        };
+        let mut ui = vec![
+            home,
+            MissionItem::waypoint(0, 59.91, 10.71, 20.0),
+            MissionItem::waypoint(0, 59.92, 10.72, 20.0),
+            jump,
+        ];
+        renumber(&mut ui);
+        // Row 2 of the plan is PX4's item 1.
+        let out = px4_outgoing(&ui);
+        assert_eq!((out[2].param1, out[2].param2), (1.0, 1.0));
+        assert_eq!(out[1].x, 59.92);
+        let back = px4_incoming(out, (59.9, 10.7, 30.0));
+        assert_eq!(back[3].param1, 2.0);
+        // Without a home row the plan is counted as PX4 does.
+        assert_eq!(px4_outgoing(&ui[1..])[2].param1, 2.0);
     }
 
     #[test]

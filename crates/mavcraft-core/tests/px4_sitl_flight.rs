@@ -510,6 +510,77 @@ fn px4_plane_flies_a_mission() {
     });
 }
 
+/// A plan as the Plan view makes it, with a jump back to row 2: PX4 numbers
+/// its items without home, so the jump must come out one lower there.
+#[test]
+fn px4_quad_jumps_back_to_the_planned_row() {
+    let Some(_px4) = Px4::start("10040", "sihsim_quadx") else {
+        return;
+    };
+    let l = Link::open();
+    let gcs = &l.gcs;
+    let t = gcs.telemetry();
+    let (hl, ho) = (t.home_lat, t.home_lon);
+    let wp = |bearing: f64, m: f64| {
+        let (lat, lon) = geo::offset(hl, ho, bearing, m);
+        MissionItem {
+            param4: 0.0,
+            ..MissionItem::waypoint(0, lat, lon, 15.0)
+        }
+    };
+    let mut items = vec![
+        MissionItem {
+            frame: FRAME_GLOBAL,
+            ..wp(0.0, 0.0)
+        },
+        MissionItem {
+            command: cmd::NAV_TAKEOFF,
+            ..wp(0.0, 0.0)
+        },
+        wp(90.0, 50.0),
+        wp(135.0, 71.0),
+        MissionItem {
+            command: cmd::DO_JUMP,
+            frame: FRAME_MISSION,
+            param1: 2.0,
+            param2: 1.0,
+            param4: 0.0,
+            ..MissionItem::waypoint(0, 0.0, 0.0, 0.0)
+        },
+        MissionItem {
+            command: cmd::NAV_RETURN_TO_LAUNCH,
+            frame: FRAME_MISSION,
+            param4: 0.0,
+            ..MissionItem::waypoint(0, 0.0, 0.0, 0.0)
+        },
+    ];
+    mavcraft_core::mission::renumber(&mut items);
+    gcs.mission_upload(&items).unwrap();
+    assert_eq!(gcs.mission_download().unwrap()[4].param1, 2.0);
+
+    gcs.set_mode("HOLD").unwrap();
+    l.arm();
+    gcs.start_mission().unwrap();
+    let mut rows: Vec<u16> = Vec::new();
+    let t0 = Instant::now();
+    while gcs.telemetry().mode != "RTL" && rows.last() != Some(&5) {
+        let t = gcs.telemetry();
+        let r = t.wp_current;
+        if rows.last() != Some(&r) {
+            println!(
+                "row {r} heading {:.0} at {:.0} s",
+                t.heading,
+                t0.elapsed().as_secs_f32()
+            );
+            rows.push(r);
+        }
+        assert!(t0.elapsed() < Duration::from_secs(240), "stuck at {rows:?}");
+        sleep(Duration::from_millis(250));
+    }
+    let flown: Vec<u16> = rows.into_iter().filter(|r| matches!(r, 2 | 3)).collect();
+    assert_eq!(flown, [2, 3, 2, 3]);
+}
+
 #[test]
 fn px4_vtol_takes_off_and_lands() {
     let Some(_px4) = Px4::start("10043", "sihsim_standard_vtol") else {
