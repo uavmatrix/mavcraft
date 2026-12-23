@@ -137,6 +137,38 @@ fn a_cable_put_back_brings_the_vehicle_back() {
     gcs.disconnect();
 }
 
+/// The firmware page looks for the bootloader of a board that is plugged in
+/// again: the link that waits for the cable must leave it the port.
+#[test]
+fn a_waiting_link_leaves_the_port_to_the_bootloader() {
+    let waiting = Arc::new(AtomicBool::new(false));
+    let w = waiting.clone();
+    let gcs = Gcs::new(Arc::new(move |e| {
+        if matches!(e, CoreEvent::LinkReconnecting { .. }) {
+            w.store(true, Ordering::SeqCst);
+        }
+    }));
+    let device = Device::plug_in("mavcraft-boot", heartbeat());
+    let link = device.link();
+    gcs.connect(&link).unwrap();
+    assert_eq!(gcs.release_waiting_serial(), None, "the link is open");
+    wait_until("the vehicle", Duration::from_secs(5), || {
+        !gcs.fleet().is_empty()
+    });
+    drop(device);
+    wait_until("the lost port", Duration::from_secs(5), || {
+        waiting.load(Ordering::SeqCst)
+    });
+    assert_eq!(gcs.release_waiting_serial(), Some(link.to_url()));
+
+    let device = Device::plug_in("mavcraft-boot", vec![]);
+    let t = Instant::now();
+    while t.elapsed() < Duration::from_secs(4) {
+        assert!(!device.held(), "the link took the port");
+        sleep(Duration::from_millis(20));
+    }
+}
+
 /// Closing the link gives the port back when no message ever came: the device
 /// is silent, or its baud rate is another one and only garbage arrives.
 #[test]

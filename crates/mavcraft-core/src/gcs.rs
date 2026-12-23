@@ -655,6 +655,21 @@ impl Gcs {
         self.open_links().iter().any(|l| l.url == url)
     }
 
+    /// Stop reopening a serial link whose cable was pulled out, when no other
+    /// link is open, and return its URL. For who needs the port of the device
+    /// that is plugged in next: the link would take it first.
+    pub fn release_waiting_serial(&self) -> Option<String> {
+        if self.is_connected() {
+            return None;
+        }
+        let url = self
+            .link_urls()
+            .into_iter()
+            .find(|u| matches!(LinkConfig::parse(u), Ok(LinkConfig::Serial { .. })))?;
+        self.remove_link(&url).ok()?;
+        Some(url)
+    }
+
     /// How to put a link back as it was after closing it for a moment
     /// (Link Doctor's test): its pin and simulator mark, which
     /// `remove_link` takes away.
