@@ -30,6 +30,8 @@ export class ChunkedTrail<P, Line extends TrailLine<P>> {
   private lines: Line[] = [];
   private counts: number[] = [];
   private drawn = 0;
+  /** The first point drawn: another one means the trail is another one. */
+  private first: TrailPoint | undefined;
 
   constructor(
     private readonly host: { make: (points: TrailPoint[]) => Line; drop: (line: Line) => void },
@@ -45,9 +47,9 @@ export class ChunkedTrail<P, Line extends TrailLine<P>> {
   /** Draw `points`, of which the first ones drawn last time are unchanged. Returns how many are drawn. */
   sync(points: TrailPoint[]): number {
     const n = points.length;
+    // Cleared, trimmed, another vehicle's or drawn for the first time: one rebuild.
+    if (n < this.drawn || points[0] !== this.first) return this.reset(points);
     if (n === this.drawn) return n;
-    // Cleared, trimmed or drawn for the first time: one rebuild.
-    if (n < this.drawn || this.drawn === 0) return this.reset(points);
     let i = this.drawn;
     const last = this.lines.length - 1;
     const room = this.size - this.counts[last];
@@ -85,6 +87,7 @@ export class ChunkedTrail<P, Line extends TrailLine<P>> {
       start = end - 1;
     }
     this.drawn = n;
+    this.first = points[0];
     return n;
   }
 
@@ -94,6 +97,7 @@ export class ChunkedTrail<P, Line extends TrailLine<P>> {
     this.lines = [];
     this.counts = [];
     this.drawn = 0;
+    this.first = undefined;
   }
 
   private add(points: TrailPoint[]) {
