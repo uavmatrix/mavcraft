@@ -5,7 +5,8 @@ import { core } from "../../../lib/core";
 import { run } from "../../../lib/actions";
 import { rescale, zeroOffset } from "../../../lib/hardware";
 import type { InUse } from "../../../lib/inUse";
-import { ask } from "../../../lib/safety";
+import { armedNow, ask } from "../../../lib/safety";
+import { shownSysid } from "../../../lib/fleet";
 import { useApp, useVehicle } from "../../../lib/store";
 import { Row, useParam } from "../../../components/ParamControls";
 import { arrow } from "../../../lib/bidi";
@@ -159,7 +160,10 @@ export function ChannelSelect({
     const use = n > 0 ? inUse?.(n) : null;
     if (use) {
       const vars = { where: t(label, { n }), what: now(use) };
+      // The answer is for this drone, on the ground: not for another one shown meanwhile, nor once it armed.
+      const asked = shownSysid();
       if (use.role || !(await ask({ key: "inUse", vars, danger: !!use.critical }))) return;
+      if (shownSysid() !== asked || armedNow()) return;
     }
     onChange(n);
   };
