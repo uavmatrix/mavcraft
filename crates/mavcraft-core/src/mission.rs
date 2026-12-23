@@ -250,6 +250,7 @@ pub fn px4_incoming(items: Vec<MissionItem>, home: (f64, f64, f64)) -> Vec<Missi
         if it.command == cmd::DO_JUMP {
             it.param1 += 1.0;
         }
+        // PX4 never gives back a timed loiter's yaw: 0 isn't north there.
         if px4_yaw(it.command) && it.param4.is_nan() {
             it.param4 = 0.0;
         } else if has_yaw(it.command) && it.param4 == 0.0 {

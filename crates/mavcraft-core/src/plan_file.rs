@@ -12,10 +12,14 @@ use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-use crate::mission::{cmd, has_yaw, renumber, xy_from_file, MissionItem, FRAME_GLOBAL, YAW_NORTH};
+use crate::mission::{
+    cmd, has_yaw, px4_yaw, renumber, xy_from_file, MissionItem, FRAME_GLOBAL, YAW_NORTH,
+};
 use crate::Error;
 
 const DO_JUMP: u16 = 177;
+/// MAV_AUTOPILOT_PX4, a plan's `firmwareType`.
+const PX4: u8 = 12;
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
 pub struct LatLon {
@@ -184,7 +188,7 @@ pub fn from_plan_file(text: &str) -> Result<PlanFile, Error> {
         }
     }
     let north = doc["groundStation"].as_str() != Some("MavCraft")
-        && doc["mission"]["firmwareType"].as_u64() == Some(12);
+        && doc["mission"]["firmwareType"].as_u64() == Some(u64::from(PX4));
     for it in &mut items {
         if north && has_yaw(it.command) && it.param4 == 0.0 {
             it.param4 = YAW_NORTH;
@@ -307,12 +311,14 @@ pub fn to_plan_file(
         .is_some_and(|h| h.command == cmd::NAV_WAYPOINT && h.frame == FRAME_GLOBAL);
     let home = if has_home { items.first() } else { None };
     let body = if has_home { &items[1..] } else { items };
+    let px4 = vehicle.autopilot == PX4;
     let list: Vec<Value> = body
         .iter()
         .enumerate()
         .map(|(i, it)| {
             // A yaw that wasn't chosen: null, or other apps turn to north.
-            let unset = has_yaw(it.command) && it.param4 == 0.0;
+            let yaw_here = if px4 { px4_yaw } else { has_yaw };
+            let unset = yaw_here(it.command) && it.param4 == 0.0;
             let yaw = if unset { f32::NAN } else { it.param4 };
             json!({
                 "type": "SimpleItem",
@@ -487,6 +493,17 @@ mod tests {
         let yaw = |doc: &Value, i: usize| doc["mission"]["items"][i]["params"][3].clone();
         assert!(yaw(&doc, 0).is_null());
         assert_eq!((yaw(&doc, 1), yaw(&doc, 2)), (json!(360.0), json!(90.0)));
+
+        // A timed loiter has a yaw there on PX4, a way out on ArduPilot.
+        plan[1].command = cmd::NAV_LOITER_TIME;
+        for (autopilot, want) in [(PX4, Value::Null), (3, json!(0.0))] {
+            let vehicle = PlanVehicle {
+                autopilot,
+                mav_type: 2,
+            };
+            let text = to_plan_file(&plan, &PlanFence::default(), &[], vehicle);
+            assert_eq!(yaw(&serde_json::from_str(&text).unwrap(), 0), want);
+        }
 
         // A 0 is north in another app's plan for PX4 only.
         doc["mission"]["items"][0]["params"][3] = json!(0);

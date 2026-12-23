@@ -186,7 +186,14 @@ function Editor({ i, it, p, surface, more, onMore }: { i: number; it: MissionIte
     const label = d ? (WAITS.has(it.command) && d.key === "delay" ? t("planList.row.wait") : t(`plan.p.${d.key}`)) : `P${n + 1}`;
     return (
       <Tile key={n} label={label} title={label} unit={dim ? unitOf(dim) : d?.unit}>
-        <NumInput className={BIG} dim={dim} digits={dim ? 1 : 4} value={field.show(it[keys[n]])} empty={field.empty} onCommit={(v) => p.onPatch(i, { [keys[n]]: field.store(v) })} />
+        <NumInput
+          className={BIG}
+          dim={dim}
+          digits={dim ? 1 : 4}
+          value={field.show(it[keys[n]])}
+          onEmpty={field.empty === undefined ? undefined : () => p.onPatch(i, { [keys[n]]: field.empty })}
+          onCommit={(v) => p.onPatch(i, { [keys[n]]: field.store(v) })}
+        />
       </Tile>
     );
   };

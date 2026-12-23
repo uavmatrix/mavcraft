@@ -1098,7 +1098,7 @@ export function NumInput({
   title,
   digits = 4,
   dim,
-  empty,
+  onEmpty,
   locked = false,
 }: {
   /** null or NaN: not set, an empty field. */
@@ -1110,8 +1110,8 @@ export function NumInput({
   digits?: number;
   /** Show and type the value in the user's units (it stays SI in the mission). */
   dim?: Dim;
-  /** What emptying the field sets; without it the old value comes back. */
-  empty?: number;
+  /** Emptying the field commits this; without it the old value comes back. */
+  onEmpty?: () => void;
   /** Shown but not editable (and skipped by Tab). */
   locked?: boolean;
 }) {
@@ -1123,7 +1123,7 @@ export function NumInput({
   useEffect(() => setText(shown), [shown]);
   const commit = () => {
     const v = Number(text);
-    if (text.trim() === "" && empty !== undefined && shown !== "") commitSi(empty);
+    if (text.trim() === "" && onEmpty && shown !== "") onEmpty();
     else if (text.trim() === "" || !isFinite(v)) setText(shown);
     else if (v !== value) onCommit(v);
   };
@@ -1261,7 +1261,7 @@ const Row = memo(function Row({ i, it, leg, selected, act, dragging, inner = fal
           <NumInput
             key={k}
             value={field.show(it[k])}
-            empty={field.empty}
+            onEmpty={field.empty === undefined ? undefined : () => onPatch({ [k]: field.empty } as Partial<MissionItem>)}
             locked={inner}
             disabled={def ? !p : false}
             title={p ? `${t(`plan.p.${p.key}`)}${p.unit ? ` (${p.unit})` : ""}` : undefined}
