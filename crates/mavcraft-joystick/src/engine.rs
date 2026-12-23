@@ -1097,10 +1097,13 @@ impl Joystick {
             Action::ZoomIn => zoom_cam().and_then(|p| g.camera_zoom(p, Zoom::Step(1))),
             Action::ZoomOut => zoom_cam().and_then(|p| g.camera_zoom(p, Zoom::Step(-1))),
             Action::GimbalRate { .. } | Action::ZoomStop => Ok(()),
-            Action::GimbalMode { mode } => c(
-                MavCmd::MAV_CMD_DO_MOUNT_CONFIGURE,
-                [*mode as f32, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-            ),
+            Action::GimbalMode { mode } => {
+                g.note_camera_aim();
+                c(
+                    MavCmd::MAV_CMD_DO_MOUNT_CONFIGURE,
+                    [*mode as f32, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+                )
+            }
         };
         let err = r.as_ref().err().and_then(|e| serde_json::to_value(e).ok());
         let code = r.as_ref().err().map(|_| {

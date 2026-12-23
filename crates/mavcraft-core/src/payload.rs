@@ -1099,6 +1099,7 @@ impl Gcs {
         } else {
             yaw.clamp(g.yaw_min, g.yaw_max)
         };
+        self.note_camera_aim();
         if !wait && !self.stream_due() {
             return Ok(());
         }
@@ -1199,6 +1200,9 @@ impl Gcs {
             return Err(Error::Rejected("out of range".into()));
         }
         let stop = pitch_rate == 0.0 && yaw_rate == 0.0;
+        if !stop {
+            self.note_camera_aim();
+        }
         let dt = {
             let s = self.inner.payload.lock().unwrap();
             s.last_stream
@@ -1253,6 +1257,7 @@ impl Gcs {
         if !ok {
             return Err(Error::NotForVehicle(format!("{mode:?}").to_lowercase()));
         }
+        self.note_camera_aim();
         match g.protocol {
             Protocol::V2 => {
                 self.gimbal_control(&g, false);

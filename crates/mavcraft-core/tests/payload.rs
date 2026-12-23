@@ -6,6 +6,7 @@ use std::sync::Arc;
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
+use mavcraft_core::fleet::FleetAction;
 use mavcraft_core::payload::{CameraModeName, GimbalMode, PartRef, Protocol, Search, Zoom};
 use mavcraft_core::{Error, Gcs, LinkConfig};
 use mavcraft_sim::Sim;
@@ -61,6 +62,41 @@ fn found(gcs: &Gcs) -> (PartRef, PartRef) {
 fn gimbal_at(gcs: &Gcs, pitch: f32, yaw: f32) -> bool {
     let g = &gcs.payload().gimbals[0];
     g.pitch.is_some_and(|p| (p - pitch).abs() < 1.0) && g.yaw.is_some_and(|y| (y - yaw).abs() < 1.0)
+}
+
+/// "Point camera here" looks up the ground first: every other way to aim the
+/// camera meanwhile is counted, so the late aim is dropped.
+#[test]
+fn counts_every_camera_aim() {
+    let (_sim, gcs) = setup(14635);
+    let (g, _) = found(&gcs);
+    let me = [gcs.telemetry().sysid];
+    let mut last = gcs.aim_begin(&me);
+    assert_eq!(gcs.aim_counts(&me), last);
+    // Another vehicle's count is its own.
+    gcs.aim_begin(&[me[0] + 1]);
+    assert_eq!(gcs.aim_counts(&me), last);
+
+    let mut aimed = |what: &str| {
+        let now = gcs.aim_counts(&me);
+        assert_ne!(now, last, "{what}");
+        last = now;
+    };
+    gcs.gimbal_point(g, -20.0, 0.0, false, true).unwrap();
+    aimed("angle");
+    gcs.gimbal_aim_image(g, 0.1, 0.1, 60.0, 40.0).unwrap();
+    aimed("tap on the video");
+    gcs.gimbal_rate(g, -10.0, 0.0).unwrap();
+    aimed("joystick");
+    gcs.gimbal_mode(g, GimbalMode::Neutral).unwrap();
+    aimed("neutral");
+    gcs.fleet_run(FleetAction::RoiNone, me.to_vec()).unwrap();
+    aimed("stop pointing");
+    // Letting go of the stick, or taking a picture, aims nothing.
+    gcs.gimbal_rate(g, 0.0, 0.0).unwrap();
+    gcs.fleet_run(FleetAction::TriggerCamera, me.to_vec())
+        .unwrap();
+    assert_eq!(gcs.aim_counts(&me), last);
 }
 
 #[test]

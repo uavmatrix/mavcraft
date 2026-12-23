@@ -28,7 +28,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { core, type CameraView, type GimbalView, type PartRef } from "../lib/core";
-import { aiming, clampTo, fmtDuration, PAD_RATE, padRates, padSpot, pick, recordState, refOf, send, stream, usePayload, watchPayload } from "../lib/payload";
+import { clampTo, fmtDuration, PAD_RATE, padRates, padSpot, pick, recordState, refOf, send, stream, usePayload, watchPayload } from "../lib/payload";
 import { mapCommand, useMapTools } from "../lib/mapTools";
 import { signedFixed } from "../lib/units";
 import { BOARD } from "../lib/gadgetBoard";
@@ -170,8 +170,8 @@ function GimbalSection({ g, all, choose }: { g: GimbalView; all: GimbalView[]; c
     setTarget(next);
     // Locked: keep it locked, at the bearing that yaw is now.
     const y2 = lock ? bearingNow(next.yaw) : next.yaw;
-    if (wait) void send(aiming(() => core.gimbalPoint(ref, next.pitch, y2, lock, true)));
-    else stream(aiming(() => core.gimbalPoint(ref, next.pitch, y2, lock, false)));
+    if (wait) void send(() => core.gimbalPoint(ref, next.pitch, y2, lock, true));
+    else stream(() => core.gimbalPoint(ref, next.pitch, y2, lock, false));
   };
   const preset = (p: number, y: number) => aim(p, y, true);
   const parts = all.map((x, i) => ({ ref: refOf(x), label: t("payload.gimbalN", { n: i + 1 }) }));
@@ -207,14 +207,14 @@ function GimbalSection({ g, all, choose }: { g: GimbalView; all: GimbalView[]; c
         {g.has_yaw && <Readout label={t("payload.yawShort")} v={g.yaw} />}
         {g.can_lock && g.has_yaw && (
           <div className="seg ms-auto h-6" role="group" aria-label={t("payload.yawMode")}>
-            <button data-on={!lock} title={t("payload.followHint")} onClick={() => lock && void send(aiming(() => core.gimbalPoint(ref, g.pitch ?? 0, g.yaw ?? 0, false, true)))}>
+            <button data-on={!lock} title={t("payload.followHint")} onClick={() => lock && void send(() => core.gimbalPoint(ref, g.pitch ?? 0, g.yaw ?? 0, false, true))}>
               {t("payload.follow")}
             </button>
             <button
               data-on={lock}
               title={t("payload.lockHint")}
               // Hold the bearing it points at now: the nose's heading plus where it looks.
-              onClick={() => !lock && void send(aiming(() => core.gimbalPoint(ref, g.pitch ?? 0, bearingNow(g.yaw ?? 0), true, true)))}
+              onClick={() => !lock && void send(() => core.gimbalPoint(ref, g.pitch ?? 0, bearingNow(g.yaw ?? 0), true, true))}
             >
               {t("payload.lock")}
             </button>
@@ -224,7 +224,7 @@ function GimbalSection({ g, all, choose }: { g: GimbalView; all: GimbalView[]; c
       <div className="grid grid-cols-5 gap-1 px-2.5 pt-2">
         <Tool icon={Crosshair} label={t("payload.center")} onClick={() => preset(0, 0)} />
         <Tool icon={MoveDown} label={t("payload.nadir")} onClick={() => preset(-90, 0)} disabled={g.pitch_min > -89} />
-        <Tool icon={ArrowDownToLine} label={t("payload.retract")} onClick={() => void send(aiming(() => core.gimbalMode(ref, "retract")))} disabled={!g.can_retract} />
+        <Tool icon={ArrowDownToLine} label={t("payload.retract")} onClick={() => void send(() => core.gimbalMode(ref, "retract"))} disabled={!g.can_retract} />
         <Tool
           icon={ScanEye}
           label={t("payload.roi")}
@@ -308,7 +308,7 @@ function Pad({ g, aim }: { g: GimbalView; aim: (pitch: number, yaw: number, wait
     setKnob(cur);
     const tick = () => {
       const rates = padRates(g.has_yaw ? cur.x : 0, cur.y, PAD_RATE);
-      stream(aiming(() => core.gimbalRate(ref, rates.pitch, rates.yaw)));
+      stream(() => core.gimbalRate(ref, rates.pitch, rates.yaw));
     };
     tick();
     const id = setInterval(tick, 80);

@@ -252,6 +252,8 @@ pub(crate) struct Fleet {
     /// follow-me set it, so a camera trigger never cancels a Return that is
     /// still being sent, nor takes a wingman out of its formation.
     pub(crate) current_job: BTreeMap<u8, u64>,
+    /// How often each vehicle's camera was aimed (see `aim_begin`).
+    aims: BTreeMap<u8, u64>,
     /// The newest command that doesn't steer (camera, gimbal, home, mission
     /// upload...), per vehicle. It runs beside `current_job`: a newer one
     /// supersedes it, and so does a newer steering command.
@@ -267,6 +269,13 @@ pub(crate) struct Fleet {
 }
 
 impl Fleet {
+    /// The camera of `sys` is being aimed, or told to stop pointing.
+    fn note_aim(&mut self, sys: u8) -> u64 {
+        let n = self.aims.entry(sys).or_default();
+        *n += 1;
+        *n
+    }
+
     /// A link was reopened under a new id: its vehicles now talk over it.
     pub(crate) fn rebind_link(&mut self, old: u32, new: u32, conn: &Arc<Connection>) {
         for e in self.vehicles.values_mut().filter(|e| e.link_id == old) {
@@ -2523,7 +2532,14 @@ impl Gcs {
                 kind: action.kind(),
                 steers: action.steers(),
             };
+            let aims = matches!(
+                action,
+                FleetAction::Roi { .. } | FleetAction::RoiNone | FleetAction::Gimbal { .. }
+            );
             for s in &targets {
+                if aims {
+                    f.note_aim(*s);
+                }
                 if last.steers {
                     f.current_job.insert(*s, job);
                     f.side_job.remove(s);
@@ -2548,6 +2564,31 @@ impl Gcs {
                 .map_err(crate::view_only::io_err)?;
         }
         Ok(job)
+    }
+
+    /// The cameras of `targets` are being aimed at a place that still needs a
+    /// lookup (the ground height there). Returns each vehicle's aim count: if
+    /// [`Gcs::aim_counts`] gives another one once the answer is in, the pilot
+    /// aimed elsewhere or stopped pointing meanwhile, and the late aim must
+    /// not be sent. Every window, the joystick and the gimbal controls count.
+    pub fn aim_begin(&self, targets: &[u8]) -> Vec<u64> {
+        let mut f = self.inner.fleet.lock().unwrap();
+        targets.iter().map(|&s| f.note_aim(s)).collect()
+    }
+
+    /// How often each vehicle's camera was aimed so far.
+    pub fn aim_counts(&self, targets: &[u8]) -> Vec<u64> {
+        let f = self.inner.fleet.lock().unwrap();
+        targets
+            .iter()
+            .map(|s| f.aims.get(s).copied().unwrap_or(0))
+            .collect()
+    }
+
+    /// The active vehicle's camera is being aimed now.
+    pub fn note_camera_aim(&self) {
+        let sys = self.target().0;
+        self.inner.fleet.lock().unwrap().note_aim(sys);
     }
 
     /// Wait `delay` before this vehicle's part of a spaced command, giving up

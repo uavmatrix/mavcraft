@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowUpToLine, Camera, Lock, LockOpen, Minus, Palette, Plus, Sun, Trash2, Waves } from "lucide-react";
 import { core } from "../lib/core";
-import { aiming, pick, refOf, send, stream, usePayload, watchPayload } from "../lib/payload";
+import { pick, refOf, send, stream, usePayload, watchPayload } from "../lib/payload";
 import type { GadgetCfg } from "../lib/store";
 import { useApp } from "../lib/store";
 import { fmtNum, fmtUnit, toDisplay, unitOf, useUnits } from "../lib/units";
@@ -163,8 +163,8 @@ function LightsTilt() {
   const aim = (v: number, wait: boolean) => {
     if (!g) return;
     const ref = refOf(g);
-    if (wait) void send(aiming(() => core.gimbalPoint(ref, v, 0, false, true)));
-    else stream(aiming(() => core.gimbalPoint(ref, v, 0, false, false)));
+    if (wait) void send(() => core.gimbalPoint(ref, v, 0, false, true));
+    else stream(() => core.gimbalPoint(ref, v, 0, false, false));
   };
   return (
     <>

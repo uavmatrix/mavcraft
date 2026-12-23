@@ -7,7 +7,6 @@ import { core, inTauri, type CameraView, type GimbalView, type PartRef, type Pay
 import { errorText } from "./actions";
 import { guard } from "./safety";
 import { useApp } from "./store";
-import { noteAim } from "./aimTurn";
 
 /** How often the panel refreshes the payload state. */
 export const POLL_MS = 250;
@@ -112,13 +111,6 @@ export async function send(f: () => Promise<unknown>): Promise<boolean> {
     return false;
   }
 }
-
-/** A command that turns the active vehicle's gimbal: a slower "Point camera here" must not undo it. */
-export const aiming = (f: () => Promise<unknown>) => () => {
-  const sysid = useApp.getState().t?.sysid;
-  if (sysid) noteAim(sysid);
-  return f();
-};
 
 /** Streams (slider drags, the joystick): straight out, errors only logged. */
 export function stream(f: () => Promise<unknown>) {

@@ -5,7 +5,7 @@
 // gimbal points now.
 import i18n from "../i18n";
 import { core, type CameraView, type GimbalView, type PartRef, type PayloadView } from "./core";
-import { aiming, usePayload, send, sameRef, refOf } from "./payload";
+import { usePayload, send, sameRef, refOf } from "./payload";
 import { useApp, type TapAimBinding } from "./store";
 import { useFleet, vehicleName } from "./fleet";
 
@@ -132,5 +132,5 @@ export async function aimAt(url: string, x: number, y: number, aspect: number): 
   if (!b.gimbal || (!b.camera && camera)) setTapAimBinding(url, { gimbal: refOf(gimbal), camera: camera ? refOf(camera) : null });
   const { hfov, vfov } = fovFor(camera, b.fov, aspect);
   const part: PartRef = refOf(gimbal);
-  return send(aiming(() => core.gimbalAimImage(part, x, y, hfov, vfov)));
+  return send(() => core.gimbalAimImage(part, x, y, hfov, vfov));
 }

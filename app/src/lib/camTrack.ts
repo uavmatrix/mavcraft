@@ -6,7 +6,7 @@
 // from the top left.
 import i18n from "../i18n";
 import { core, type CameraView, type PayloadView, type TrackKind } from "./core";
-import { aiming, usePayload, send, sameRef, refOf } from "./payload";
+import { usePayload, send, sameRef, refOf } from "./payload";
 import { useApp, type TapAimBinding } from "./store";
 import { vehicleName } from "./fleet";
 import { setTapAimBinding } from "./tapAim";
@@ -79,8 +79,8 @@ export async function trackFrom(url: string, a: { x: number; y: number }, b: { x
   if (!binding.camera) setTapAimBinding(url, { camera: refOf(camera) });
   const part = refOf(camera);
   return req.kind === "rectangle"
-    ? send(aiming(() => core.cameraTrackRect(binding.sysid, part, ...req.rect)))
-    : send(aiming(() => core.cameraTrackPoint(binding.sysid, part, req.x, req.y, req.radius)));
+    ? send(() => core.cameraTrackRect(binding.sysid, part, ...req.rect))
+    : send(() => core.cameraTrackPoint(binding.sysid, part, req.x, req.y, req.radius));
 }
 
 /** Stop tracking on stream `url`'s camera. */

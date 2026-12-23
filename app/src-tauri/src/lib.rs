@@ -2821,6 +2821,8 @@ pub fn run() {
             fleet::active_lock,
             fleet::fleet_modes,
             fleet::fleet_run,
+            fleet::aim_begin,
+            fleet::aim_counts,
             fleet::fleet_forget,
             fleet::set_paired,
             fleet::pairing_state,

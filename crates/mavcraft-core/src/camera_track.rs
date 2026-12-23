@@ -287,6 +287,7 @@ impl Gcs {
             return Err(Error::Rejected("out of range".into()));
         };
         let c = self.tracking_camera(r, Some(TrackKind::Point))?;
+        self.note_camera_aim();
         self.command_long_to(
             Some(c.comp),
             MavCmd::MAV_CMD_CAMERA_TRACK_POINT,
@@ -311,6 +312,7 @@ impl Gcs {
             return Err(Error::Rejected("out of range".into()));
         };
         let c = self.tracking_camera(r, Some(TrackKind::Rectangle))?;
+        self.note_camera_aim();
         self.command_long_to(
             Some(c.comp),
             MavCmd::MAV_CMD_CAMERA_TRACK_RECTANGLE,

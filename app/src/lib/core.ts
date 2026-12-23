@@ -1748,6 +1748,10 @@ export const core = {
   /** Returns the job id; progress arrives as `fleetJob` events. */
   /** `gap`: seconds between vehicles, in `targets` order (spaced start). */
   fleetRun: (action: FleetAction, targets: number[], gap?: number) => invoke<number>("fleet_run", gap ? { action, targets, gap } : { action, targets }),
+  /** The cameras of `sysids` are being aimed at a place that needs a lookup first: each vehicle's aim count. */
+  aimBegin: (sysids: number[]) => invoke<number[]>("aim_begin", { sysids }),
+  /** The aim counts now: one that changed since `aimBegin` was aimed again, from any window or the joystick. */
+  aimCounts: (sysids: number[]) => invoke<number[]>("aim_counts", { sysids }),
   fleetForget: (sysid: number) => invoke<ForgetOutcome>("fleet_forget", { sysid }),
   setPaired: (sysids: number[]) => invoke<void>("set_paired", { sysids }),
   pairingState: () => invoke<PairingState>("pairing_state"),

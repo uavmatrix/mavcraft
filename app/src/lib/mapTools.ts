@@ -1,7 +1,6 @@
 // The Fly map's right-click tools: the open menu, points of interest, the
 // distance measure, camera footprints and the fence ring, plus sending map
 // commands (fly to, point camera, set home ...) to the right vehicles.
-import { lastAim, noteAim } from "./aimTurn";
 import { onSavedElsewhere } from "./prefs";
 import { create } from "zustand";
 import i18n from "../i18n";
@@ -355,13 +354,9 @@ export function mapCommand(kind: ActionKind, opts: PlanOptions, preview = false,
     s.toast("info", r?.skip ? t(r.skip.key, { ...r.skip.vars }) : t("fleet.preview.nothing"));
     return;
   }
-  if (AIMS.has(kind)) targets.forEach(noteAim);
   void runPlan(plan, true);
   if (kind === "triggerCamera") stampFootprint();
 }
-
-/** Map commands that turn the camera, or stop pointing it. */
-const AIMS: ReadonlySet<ActionKind> = new Set<ActionKind>(["roi", "roiNone", "gimbal"]);
 
 /** Ground height at a point, or null when the map doesn't know it within 2 s. */
 async function groundSoon(lat: number, lon: number): Promise<number | null> {
@@ -374,11 +369,15 @@ async function groundSoon(lat: number, lon: number): Promise<number | null> {
  * map's ground there less the map's ground at home, so an offset between the
  * map and the vehicle's sea level doesn't tilt the camera. Without elevation
  * data it aims at home's height, and the preview says so.
+ *
+ * The lookup can take 2 s. If the pilot aims the camera elsewhere or stops
+ * pointing meanwhile, that stands and the late aim is dropped. The core keeps
+ * count, because the joystick and the other windows aim it too.
  */
 export async function mapRoiCommand(point: { lat: number; lon: number }) {
   // The vehicles the menu showed, as for mapHomeCommand.
   const targets = mapTargets();
-  const turns = targets.map(noteAim);
+  const aims = core.aimBegin(targets);
   const vs = useFleet.getState().vehicles.filter((v) => targets.includes(v.sysid) && v.has_home);
   const [there, ...homes] = await Promise.all([groundSoon(point.lat, point.lon), ...vs.map((v) => groundSoon(v.home_lat, v.home_lon))]);
   const aimAlts: Record<number, number> = {};
@@ -386,8 +385,8 @@ export async function mapRoiCommand(point: { lat: number; lon: number }) {
     const home = homes[i];
     if (there !== null && home !== null) aimAlts[v.sysid] = Math.round((there - home) * 10) / 10;
   });
-  // Aimed elsewhere, or told to stop pointing, during the lookup: that stands.
-  const still = targets.filter((s, i) => lastAim(s, turns[i]));
+  const [before, now] = [await aims, await core.aimCounts(targets)];
+  const still = targets.filter((_, i) => now[i] === before[i]);
   if (targets.length && !still.length) return;
   mapCommand("roi", { point, aimAlts }, false, still);
 }

@@ -2467,7 +2467,7 @@ fn handle_command_int(v: &mut Vehicle, c: &COMMAND_INT_DATA) -> MavResult {
             if !v.armed || v.on_ground() {
                 return MAV_RESULT_FAILED;
             }
-            let alt = if c.frame == MavFrame::MAV_FRAME_GLOBAL_INT {
+            let alt = if sea_level(c.frame) {
                 c.z - v.home.2
             } else {
                 c.z
@@ -2501,7 +2501,7 @@ fn handle_command_int(v: &mut Vehicle, c: &COMMAND_INT_DATA) -> MavResult {
             };
             let alt = if !c.z.is_finite() {
                 v.alt
-            } else if c.frame == MavFrame::MAV_FRAME_GLOBAL_INT {
+            } else if sea_level(c.frame) {
                 c.z - v.home.2
             } else {
                 c.z
@@ -2516,7 +2516,7 @@ fn handle_command_int(v: &mut Vehicle, c: &COMMAND_INT_DATA) -> MavResult {
         MavCmd::MAV_CMD_DO_SET_ROI_LOCATION => {
             let (dn, de) = ne_offset(v.lat, v.lon, lat, lon);
             // PX4 reads the height as above sea level, whatever the frame.
-            let ground = if v.px4 || c.frame == MavFrame::MAV_FRAME_GLOBAL_INT {
+            let ground = if v.px4 || sea_level(c.frame) {
                 c.z - v.home.2
             } else {
                 c.z
@@ -2540,6 +2540,14 @@ fn handle_command_int(v: &mut Vehicle, c: &COMMAND_INT_DATA) -> MavResult {
         }
         _ => MAV_RESULT_UNSUPPORTED,
     }
+}
+
+/// Whether a command's height in this frame counts from sea level, not home.
+fn sea_level(frame: MavFrame) -> bool {
+    matches!(
+        frame,
+        MavFrame::MAV_FRAME_GLOBAL | MavFrame::MAV_FRAME_GLOBAL_INT
+    )
 }
 
 fn param_value(
@@ -2762,6 +2770,7 @@ mod tests {
         for (px4, frame, z) in [
             (false, relative, 0.0),
             (false, global, 30.0),
+            (false, MavFrame::MAV_FRAME_GLOBAL, 30.0),
             (true, global, 30.0),
         ] {
             let pitch = aim(px4, frame, z);
