@@ -52,6 +52,7 @@
     "readOnly": "μόνο ανάγνωση",
     "calibration": "βαθμονόμηση",
     "learned": "εκμαθημένο",
-    "volatile": "μετρητής"
+    "volatile": "μετρητής",
+    "identity": "ID αυτού του οχήματος"
   }
 }

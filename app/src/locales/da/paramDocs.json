@@ -52,6 +52,7 @@
     "readOnly": "skrivebeskyttet",
     "calibration": "kalibrering",
     "learned": "indlært",
-    "volatile": "tæller"
+    "volatile": "tæller",
+    "identity": "dette fartøjs ID"
   }
 }

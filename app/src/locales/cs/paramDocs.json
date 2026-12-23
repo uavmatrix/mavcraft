@@ -58,6 +58,7 @@
     "readOnly": "pouze pro čtení",
     "calibration": "kalibrace",
     "learned": "naučená",
-    "volatile": "počítadlo"
+    "volatile": "počítadlo",
+    "identity": "ID tohoto vozidla"
   }
 }

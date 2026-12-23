@@ -52,6 +52,7 @@
     "readOnly": "읽기 전용",
     "calibration": "캘리브레이션",
     "learned": "학습값",
-    "volatile": "카운터"
+    "volatile": "카운터",
+    "identity": "이 기체의 ID"
   }
 }

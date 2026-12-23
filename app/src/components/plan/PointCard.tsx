@@ -193,6 +193,7 @@ function Editor({ i, it, p, surface, more, onMore }: { i: number; it: MissionIte
   // Without a place or a height, the params are what the row is about.
   const first = [0, 1, 2, 3].filter((n) => (def?.params[n] ? !(route || hasAlt) || KEY_PARAMS.has(def.params[n]!.key) : false));
   const rest = [0, 1, 2, 3].filter((n) => !first.includes(n) && (!def || def.params[n]));
+  const p5 = def?.p5;
   return (
     <div className="px-3 pb-2.5 flex flex-col gap-2" data-testid="point-editor">
       <div className="grid grid-cols-2 gap-1.5">
@@ -209,6 +210,11 @@ function Editor({ i, it, p, surface, more, onMore }: { i: number; it: MissionIte
         {route && (
           <Tile label={t("planList.row.speed")} title={t("planList.row.speedHint")} unit={unitOf("speed")}>
             <NumInput className={BIG} dim="speed" digits={1} value={speedOn(p.items, i, cruise)} onCommit={(v) => v > 0 && p.onSpeed(i, v)} />
+          </Tile>
+        )}
+        {p5 && (
+          <Tile label={t(`plan.p.${p5.key}`)} title={t(`plan.p.${p5.key}`)}>
+            <NumInput className={BIG} digits={0} value={it.x} onCommit={(v) => p.onPatch(i, { x: Math.round(v) })} />
           </Tile>
         )}
         {first.map(param)}

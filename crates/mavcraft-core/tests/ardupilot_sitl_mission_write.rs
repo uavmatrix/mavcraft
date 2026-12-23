@@ -130,6 +130,29 @@ fn ardupilot_sitl_mission_write() {
         gcs.telemetry().mission_total == Some(6)
     });
 
+    // Parameters 5 and 6 of a command without a place are not degrees:
+    // ArduPilot keeps the shutter in a byte, where 1e7 would become 128.
+    let mut camera = plan(t.home_lat, t.home_lon, 4);
+    camera[2] = MissionItem {
+        command: 203, // DO_DIGICAM_CONTROL, as Mission Planner's survey writes it
+        frame: 3,
+        ..MissionItem::waypoint(2, 1.0, 0.0, 0.0)
+    };
+    camera[3] = MissionItem {
+        command: 1000, // DO_GIMBAL_MANAGER_PITCHYAW: yaw locked to north
+        frame: 2,
+        param1: -45.0,
+        param2: 90.0,
+        ..MissionItem::waypoint(3, 16.0, 0.0, 0.0)
+    };
+    gcs.mission_write(&camera, MissionType::Mission)
+        .expect("write camera rows");
+    let back = gcs.mission_download().expect("read");
+    println!("shutter {} gimbal flags {}", back[2].x, back[3].x);
+    assert_eq!((back[2].command, back[2].x), (203, 1.0));
+    assert_eq!((back[3].command, back[3].x), (1000, 16.0));
+    assert!((back[4].x - camera[4].x).abs() < 1e-6);
+
     // A refused plan: row 2 has a latitude no place on Earth has.
     let mut bad = plan(t.home_lat, t.home_lon, 3);
     bad[2].x = 95.0;

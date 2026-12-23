@@ -11,6 +11,7 @@ import L from "leaflet";
 import i18n from "../i18n";
 import { distanceM } from "../lib/geo";
 import { geoClickAt, onFenceHome, placedZones, setPlanView, updateRally, updateZone, useGeo, type FenceZone, type LatLon } from "../lib/geofence";
+import { FRAMES } from "../lib/missionCommands";
 import { useApp } from "../lib/store";
 import { fmtNum, unitOf } from "../lib/units";
 
@@ -105,7 +106,7 @@ export function geofenceLayer(map: L.Map, editable: boolean): () => void {
         zIndexOffset: 600,
         opacity: editable && !rallyEdit ? 0.7 : 1,
       });
-      m.bindTooltip(`${i18n.t("geofence.rallyPoint", { n: i + 1 })} · ${fmtNum("alt", r.alt, 0)} ${unitOf("alt")}`, { direction: "top", offset: [0, -10] });
+      m.bindTooltip(`${i18n.t("geofence.rallyPoint", { n: i + 1 })} · ${fmtNum("alt", r.alt, 0)} ${unitOf("alt")} ${i18n.t(FRAMES.find((f) => f.id === (r.frame ?? 3))!.key)}`, { direction: "top", offset: [0, -10] });
       if (rallyEdit) {
         m.on("click", (e) => {
           L.DomEvent.stopPropagation(e);

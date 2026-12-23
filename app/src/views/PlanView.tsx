@@ -32,7 +32,7 @@ import { planSinks, useOverlays, usePendingImport } from "../lib/planImport";
 import { useProfilePrefs } from "../lib/terrainProfile";
 import { lowLegAt, useLowLegs } from "../lib/clearance";
 import { useRowWindow } from "../lib/useRowWindow";
-import "../lib/geofenceImport";
+import { rallyForFile } from "../lib/geofenceImport";
 import "../lib/surveyImport";
 import { openGeoItems, useGeo } from "../lib/geofence";
 import { useSurvey } from "../lib/surveyState";
@@ -358,7 +358,10 @@ export function PlanView() {
     return tel?.firmware ? { autopilot: tel.firmware === "px4" ? 12 : 3, mav_type: tel.mav_type } : undefined;
   };
   const save = () => {
-    void run(core.planSave(ensureHome(items), planSinks.fence?.save(), planSinks.rally?.save(), vehicleOf()), "plan.saved");
+    void run(
+      rallyForFile(planSinks.rally?.save()).then((rally) => core.planSave(ensureHome(items), planSinks.fence?.save(), rally, vehicleOf())),
+      "plan.saved",
+    );
   };
   // What the Library card saves: the same as Save as file.
   const planNow = () => ({ items: ensureHome(items), fence: planSinks.fence?.save(), rally: planSinks.rally?.save(), vehicle: vehicleOf() });
@@ -591,7 +594,7 @@ export function PlanView() {
               {pdef?.params[k] ? t(`plan.p.${pdef.params[k]!.key}`) : `P${k + 1}`}
             </span>
           ))}
-          <span className="text-end">{t("plan.lat")}</span>
+          <span className="text-end">{pdef?.p5 ? t(`plan.p.${pdef.p5.key}`) : t("plan.lat")}</span>
           <span className="text-end">{t("plan.lon")}</span>
           <span className="text-end">
             {t("plan.alt")} ({unitOf("alt")})
@@ -1279,7 +1282,11 @@ const Row = memo(function Row({ i, it, leg, selected, act, dragging, inner = fal
         </button>
       ) : (
         <>
-          <NumInput value={it.x} digits={7} locked={inner} disabled={!hasPos} onCommit={(v) => onPatch({ x: v })} />
+          {def?.p5 ? (
+            <NumInput value={it.x} digits={0} locked={inner} title={t(`plan.p.${def.p5.key}`)} onCommit={(v) => onPatch({ x: Math.round(v) })} />
+          ) : (
+            <NumInput value={it.x} digits={7} locked={inner} disabled={!hasPos} onCommit={(v) => onPatch({ x: v })} />
+          )}
           <NumInput value={it.y} digits={7} locked={inner} disabled={!hasPos} onCommit={(v) => onPatch({ y: v })} />
         </>
       )}

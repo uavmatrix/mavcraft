@@ -67,9 +67,9 @@ pub struct MissionItem {
     pub param3: f32,
     #[serde(default, with = "nan_as_null")]
     pub param4: f32,
-    /// latitude in degrees
+    /// latitude in degrees, or parameter 5 of a command without a place (`has_place`)
     pub x: f64,
-    /// longitude in degrees
+    /// longitude in degrees, or parameter 6 of a command without a place
     pub y: f64,
     /// altitude in metres (frame dependent)
     pub z: f32,
@@ -116,7 +116,68 @@ impl MissionItem {
 
     /// True if this item has a position worth drawing on the map.
     pub fn has_position(&self) -> bool {
-        self.frame != FRAME_MISSION && (self.x != 0.0 || self.y != 0.0)
+        self.frame != FRAME_MISSION && has_place(self.command) && (self.x != 0.0 || self.y != 0.0)
+    }
+}
+
+/// Commands whose x and y are a latitude and longitude, degrees × 1e7 on the
+/// wire. For every other command they are its plain parameters 5 and 6 (the
+/// shutter of DO_DIGICAM_CONTROL, the flags of a gimbal angle, the arguments
+/// of a script), whatever the item's frame says: ArduPilot stores them so
+/// (`AP_Mission::stored_in_location`), and so do MAVLink's own definitions
+/// (`hasLocation`).
+pub fn has_place(command: u16) -> bool {
+    matches!(
+        command,
+        16..=19
+            | 21..=24
+            | 30..=31
+            | 34..=36
+            | 80..=82
+            | 84..=85
+            | 92
+            | 94
+            | 179
+            | 188..=189
+            | 191..=192
+            | 195
+            | 201
+            | 611
+            | 4001
+            | 4501
+            | 5000..=5005
+            | 5100
+            | 30001
+            | 31000..=31009
+            | 43003
+    )
+}
+
+/// x or y of an item read from a file. Older versions saved a plain parameter
+/// divided by 1e7; it can only be a whole number.
+pub fn xy_from_file(command: u16, v: f64) -> f64 {
+    if !has_place(command) && v != 0.0 && v.abs() < 0.01 {
+        (v * 1e7).round()
+    } else {
+        v
+    }
+}
+
+/// x or y of an item as sent in a MISSION_ITEM_INT.
+pub fn xy_to_wire(command: u16, v: f64) -> i32 {
+    if has_place(command) {
+        (v * 1e7).round() as i32
+    } else {
+        xy_from_file(command, v).round() as i32
+    }
+}
+
+/// x or y of a MISSION_ITEM_INT: degrees, or the plain parameter.
+pub fn xy_from_wire(command: u16, v: i32) -> f64 {
+    if has_place(command) {
+        f64::from(v) / 1e7
+    } else {
+        f64::from(v)
     }
 }
 
@@ -224,20 +285,30 @@ pub fn to_waypoints_file(items: &[MissionItem]) -> String {
     s
 }
 
+/// Reads what Mission Planner and ArduPilot's own tools read: fields apart by
+/// tabs, spaces or commas, `#` comment lines, and a list without its home row
+/// (the first number isn't 0), which gets an empty one, so that its first
+/// waypoint is not taken for home.
 pub fn from_waypoints_file(text: &str) -> Result<Vec<MissionItem>, Error> {
     let mut lines = text.lines();
     let header = lines.next().unwrap_or("");
-    if !header.starts_with("QGC WPL") {
+    if !header.contains("QGC WPL") {
         return Err(Error::BadFile("missing QGC WPL header".into()));
     }
-    let mut out = Vec::new();
+    let mut out: Vec<MissionItem> = Vec::new();
     for (n, line) in lines.enumerate() {
         let line = line.trim();
-        if line.is_empty() {
+        if line.is_empty() || line.starts_with('#') {
             continue;
         }
-        let f: Vec<&str> = line.split('\t').collect();
-        if f.len() < 12 {
+        let f: Vec<&str> = line
+            .split(|c: char| c.is_whitespace() || c == ',')
+            .filter(|s| !s.is_empty())
+            .collect();
+        // The last one, autocontinue, may be missing, but not when an empty
+        // one says the values have moved over.
+        let gap = line.split(['\t', ',']).any(|s| s.trim().is_empty());
+        if f.len() < 11 || (f.len() < 12 && gap) {
             return Err(Error::BadFile(format!(
                 "line {} has {} fields",
                 n + 2,
@@ -245,24 +316,53 @@ pub fn from_waypoints_file(text: &str) -> Result<Vec<MissionItem>, Error> {
             )));
         }
         let num = |i: usize| -> Result<f64, Error> {
-            f[i].trim()
-                .parse::<f64>()
+            f[i].parse::<f64>()
                 .map_err(|_| Error::BadFile(format!("line {} field {}", n + 2, i + 1)))
         };
+        let command = num(3)? as u16;
         out.push(MissionItem {
             seq: num(0)? as u16,
             current: num(1)? != 0.0,
             frame: num(2)? as u8,
-            command: num(3)? as u16,
+            command,
             param1: num(4)? as f32,
             param2: num(5)? as f32,
             param3: num(6)? as f32,
             param4: num(7)? as f32,
-            x: num(8)?,
-            y: num(9)?,
+            x: xy_from_file(command, num(8)?),
+            y: xy_from_file(command, num(9)?),
             z: num(10)? as f32,
-            autocontinue: num(11)? != 0.0,
+            autocontinue: f.len() < 12 || num(11)? != 0.0,
         });
+    }
+    // Fence and rally lists have no home of their own.
+    let listed = |c| {
+        (cmd::NAV_FENCE_RETURN_POINT..=cmd::NAV_FENCE_HOME_CIRCLE_INCLUSION).contains(&c)
+            || c == cmd::NAV_RALLY_POINT
+    };
+    if let Some(first) = out.first_mut().filter(|it| !listed(it.command)) {
+        if first.seq != 0 {
+            out.insert(
+                0,
+                MissionItem {
+                    frame: FRAME_GLOBAL,
+                    param4: 0.0,
+                    ..MissionItem::waypoint(0, 0.0, 0.0, 0.0)
+                },
+            );
+            // A jump goes to a row by the number it has in the file.
+            let was: Vec<u16> = out.iter().map(|it| it.seq).collect();
+            for it in out.iter_mut().filter(|it| it.command == 177) {
+                let to = |n: &u16| f32::from(*n) == it.param1;
+                if let Some(row) = was.iter().skip(1).position(to) {
+                    it.param1 = (row + 1) as f32;
+                }
+            }
+            renumber(&mut out);
+        } else if first.command == cmd::NAV_WAYPOINT {
+            // Row 0 is home whatever frame it was saved with.
+            first.frame = FRAME_GLOBAL;
+        }
     }
     Ok(out)
 }
@@ -375,6 +475,23 @@ mod tests {
     }
 
     #[test]
+    fn plain_parameters_of_older_files() {
+        // Shutter 1 and gimbal flags 16 as older versions saved them, the
+        // shutter as it is saved now, and a waypoint close to 0, 0.
+        let text = "QGC WPL 110\n\
+            0\t0\t2\t203\t0\t0\t0\t0\t0.00000010\t0\t0\t1\n\
+            1\t0\t2\t1000\t-30\t0\t0\t0\t0.00000160\t0\t0\t1\n\
+            2\t0\t2\t203\t0\t0\t0\t0\t1\t0\t0\t1\n\
+            3\t0\t3\t16\t0\t0\t0\t0\t0.001\t0.002\t10\t1\n";
+        let x: Vec<f64> = from_waypoints_file(text)
+            .unwrap()
+            .iter()
+            .map(|it| it.x)
+            .collect();
+        assert_eq!(x, [1.0, 16.0, 1.0, 0.001]);
+    }
+
+    #[test]
     fn nan_json_roundtrip() {
         let it = MissionItem::waypoint(1, 1.0, 2.0, 3.0);
         let j = serde_json::to_string(&it).unwrap();
@@ -386,5 +503,53 @@ mod tests {
     #[test]
     fn rejects_garbage() {
         assert!(from_waypoints_file("hello").is_err());
+        let short = "QGC WPL 110\n0\t1\t0\t16\t0\t0\t0\t0\t59.9\t10.7\n";
+        assert!(from_waypoints_file(short).is_err());
+        let no_altitude = "QGC WPL 110\n1\t0\t3\t16\t0\t0\t0\t0\t59.9\t10.7\t\t1\n";
+        assert!(from_waypoints_file(no_altitude).is_err());
+        let word = "QGC WPL 110\n0 1 0 16 0 0 0 0 59.9 east 0 1\n";
+        assert!(from_waypoints_file(word).is_err());
+    }
+
+    #[test]
+    fn reads_the_files_mission_planner_reads() {
+        // Spaces, comments and a home saved in the relative frame, as in
+        // ArduPilot's own test missions.
+        let file = "\u{feff}QGC WPL 110\r\n#s c f cmd p1\r\n\
+            0 1 3 16 0.0 0 0 0 -35.36 149.16 584 1\r\n\
+            # over the trees\r\n\
+            1\t0\t3\t22\t0\t0\t0\t0\t0\t0\t20\t1\r\n\
+            2,0,3,16,0,0,0,0,-35.37,149.17,30\r\n";
+        let m = from_waypoints_file(file).unwrap();
+        assert_eq!(m.len(), 3);
+        assert_eq!((m[0].frame, m[0].x, m[0].z), (FRAME_GLOBAL, -35.36, 584.0));
+        assert_eq!((m[1].command, m[1].frame, m[1].z), (22, 3, 20.0));
+        assert_eq!((m[2].x, m[2].y, m[2].autocontinue), (-35.37, 149.17, true));
+    }
+
+    #[test]
+    fn a_file_without_home_keeps_its_first_waypoint() {
+        let file = "QGC WPL 110\n\
+            1\t0\t3\t22\t0\t0\t0\t0\t0\t0\t20\t1\n\
+            2\t0\t3\t16\t0\t0\t0\t0\t59.9\t10.7\t30\t1\n\
+            3\t0\t2\t177\t2\t1\t0\t0\t0\t0\t0\t1\n";
+        let m = from_waypoints_file(file).unwrap();
+        assert_eq!(m.len(), 4);
+        assert_eq!((m[0].command, m[0].frame, m[0].x), (16, FRAME_GLOBAL, 0.0));
+        assert_eq!(m[1].command, cmd::NAV_TAKEOFF);
+        // The jump still goes to the same waypoint.
+        assert_eq!((m[2].seq, m[2].x, m[3].param1), (2, 59.9, 2.0));
+        // Also when the file's numbers start further on.
+        let part = "QGC WPL 110\n\
+            7 0 3 16 0 0 0 0 59.9 10.7 30 1\n\
+            8 0 2 177 7 1 0 0 0 0 0 1\n";
+        let m = from_waypoints_file(part).unwrap();
+        assert_eq!((m[1].x, m[2].seq, m[2].param1), (59.9, 2, 1.0));
+        // High command numbers that are no fence (a winch).
+        let winch = "QGC WPL 110\n1 0 2 42600 1 0 0 0 0 0 0 1\n";
+        assert_eq!(from_waypoints_file(winch).unwrap().len(), 2);
+        // A fence or rally list has none to miss.
+        let fence = "QGC WPL 110\n1 0 3 5001 3 0 0 0 59.9 10.7 0 1\n";
+        assert_eq!(from_waypoints_file(fence).unwrap().len(), 1);
     }
 }

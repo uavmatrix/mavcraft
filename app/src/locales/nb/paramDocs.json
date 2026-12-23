@@ -52,6 +52,7 @@
     "readOnly": "skrivebeskyttet",
     "calibration": "kalibrering",
     "learned": "lært",
-    "volatile": "teller"
+    "volatile": "teller",
+    "identity": "ID-en til dette fartøyet"
   }
 }

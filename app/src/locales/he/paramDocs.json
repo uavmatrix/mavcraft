@@ -55,6 +55,7 @@
     "readOnly": "לקריאה בלבד",
     "calibration": "כיול",
     "learned": "נלמד",
-    "volatile": "מונה"
+    "volatile": "מונה",
+    "identity": "המזהה של כלי זה"
   }
 }
