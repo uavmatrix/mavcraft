@@ -99,6 +99,9 @@ describe("plane landing", () => {
   it("says when the sensor is not used, or points another way", () => {
     expect(planeLanding(ps(p))).toBe("on");
     expect(planeLanding(ps({ ...p, RNGFND_LANDING: 0 }))).toBe("off");
+    // 4.7: a bitmask. Assistance (4) and climb (8) don't land with it.
+    for (const v of [4, 8, 12]) expect(planeLanding(ps({ ...p, MAV_SYSID: 1, RNGFND_LANDING: v }))).toBe("off");
+    for (const v of [1, 2, 6]) expect(planeLanding(ps({ ...p, MAV_SYSID: 1, RNGFND_LANDING: v }))).toBe("on");
     expect(planeLanding(ps({ ...p, RNGFND1_ORIENT: 0 }))).toBe("orient");
     expect(planeLanding(ps({ ...p, RNGFND2_TYPE: 7, RNGFND2_ORIENT: 25, RNGFND1_ORIENT: 0 }))).toBe("on");
   });

@@ -160,14 +160,15 @@ export const landingIsMask = (p: Params) => p.MAV_SYSID !== undefined;
 
 /**
  * Plane only: whether a rangefinder that is set up is used for landing.
- * `off`: RNGFND_LANDING is 0. `orient`: no rangefinder points the way
+ * `off`: RNGFND_LANDING is 0, or on 4.7 has neither the All nor the landing bit. `orient`: no rangefinder points the way
  * RNGFND_LND_ORNT says, so landing never sees one.
  */
 export function planeLanding(p: Params): "off" | "orient" | "on" | null {
   const use = p.RNGFND_LANDING?.value;
   const on = rangeInstances(p).filter((n) => typeOf(p, n) > 0);
   if (use === undefined || on.length === 0) return null;
-  if (use === 0) return "off";
+  // On 4.7 the assistance and climb bits alone leave landing without it.
+  if (use === 0 || (landingIsMask(p) && (use & 3) === 0)) return "off";
   const want = p.RNGFND_LND_ORNT?.value ?? 25;
   const points = on.map((n) => p[`RNGFND${rangeSuffix(n)}_ORIENT`]?.value);
   // An orientation the list doesn't have yet (read after a reboot) can't be judged.

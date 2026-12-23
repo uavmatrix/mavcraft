@@ -165,6 +165,7 @@ export function RangefinderPage() {
                   { v: 1, label: t("setup.on") },
                   { v: 0, label: t("setup.off") },
                 ]}
+                disabled={armed}
               />
             </>
           )}
@@ -273,6 +274,7 @@ function PlaneLanding({ disabled }: { disabled: boolean }) {
             { v: 1, label: t("setup.on") },
             { v: 0, label: t("setup.off") },
           ]}
+          disabled={disabled}
         />
       )}
       {/* Only tailsitters land on a sensor that points back. */}
