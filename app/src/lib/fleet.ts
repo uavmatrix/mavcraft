@@ -621,7 +621,8 @@ export async function retryFailed(job: Job) {
     if (r.impact && goal) r.impact = goal;
     if (alts?.has(r.sysid)) r.alt = alts.get(r.sysid);
   }
-  plan.action = a;
+  // Aimed again on purpose: a new aim, not the late answer to the old one.
+  plan.action = a.kind === "roi" ? { ...a, aims: undefined } : a;
   await runPlan(plan);
 }
 

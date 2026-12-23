@@ -984,6 +984,7 @@ mod tests {
             class,
             vtol: Vtol::No,
             flavor: Flavor::Stock,
+            heli: false,
         };
         assert!(ugv_motor_test(k(Firmware::ArduPilot, VehicleClass::Rover)));
         assert!(ugv_motor_test(k(Firmware::ArduPilot, VehicleClass::Boat)));

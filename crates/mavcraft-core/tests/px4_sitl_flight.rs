@@ -215,11 +215,11 @@ fn px4_quad_flies_a_mission() {
     assert_eq!(k.firmware, Firmware::Px4);
     assert_eq!(k.class, VehicleClass::Copter);
     let modes: Vec<_> = gcs.available_modes().iter().map(|m| m.name).collect();
-    for m in [
-        "HOLD", "MISSION", "RTL", "LAND", "TAKEOFF", "POSCTL", "ORBIT",
-    ] {
+    for m in ["HOLD", "MISSION", "RTL", "LAND", "TAKEOFF", "POSCTL"] {
         assert!(modes.contains(&m), "{m} missing from {modes:?}");
     }
+    // Only DO_ORBIT starts it: asked for by mode, PX4 goes to Position.
+    assert!(!modes.contains(&"ORBIT"), "{modes:?}");
     let c = k.commands();
     assert_eq!(c.rtl, Some("RTL"));
     // ArduPilot's names are refused, never sent as a number.
@@ -338,7 +338,9 @@ fn px4_quad_flies_a_mission() {
     // Pause stops it in Hold; Continue goes back to the mission.
     l.run(FleetAction::Pause);
     l.mode_is("HOLD", 10);
-    sleep(Duration::from_secs(3));
+    // Paused at speed, PX4 stops up to 7 m further on and flies back for
+    // several seconds to where it was paused.
+    sleep(Duration::from_secs(8));
     let held = l.v();
     sleep(Duration::from_secs(3));
     let still = l.v();
