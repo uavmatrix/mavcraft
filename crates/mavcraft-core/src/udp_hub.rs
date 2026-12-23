@@ -35,8 +35,8 @@ struct Peers {
     /// Every address heard from, and when.
     seen: HashMap<SocketAddr, Instant>,
     /// Addresses whose messages have our signature but an old time (see
-    /// [`signed_by`]). They get broadcasts, so the heartbeat that sets their
-    /// clock, and nothing addressed to a vehicle.
+    /// [`signed_by`]). They get our heartbeat, which sets their clock, and
+    /// nothing else.
     behind: HashMap<SocketAddr, Instant>,
 }
 
@@ -80,11 +80,14 @@ impl Peers {
         {
             return vec![*a];
         }
-        let mut to: Vec<SocketAddr> = self.seen.keys().copied().collect();
-        if target.is_none_or(|t| t == 0) {
-            self.behind.retain(|_, t| now.duration_since(*t) < PEER_TTL);
-            to.extend(self.behind.keys());
-        }
+        self.seen.keys().copied().collect()
+    }
+
+    /// Where our heartbeat goes: to everyone, also those with an old time.
+    fn route_heartbeat(&mut self, now: Instant) -> Vec<SocketAddr> {
+        self.behind.retain(|_, t| now.duration_since(*t) < PEER_TTL);
+        let mut to = self.route(None, now);
+        to.extend(self.behind.keys());
         to
     }
 }
@@ -166,14 +169,30 @@ fn valid_sources(d: &[u8], signing: Option<&SigningData>, allow_unsigned: bool) 
     out
 }
 
-/// Whether a datagram starts with a message signed with `key`, whatever time
-/// it was signed at. An autopilot without a clock signs with the time it saved
-/// last until its GPS has a fix or it hears a signed message from us. Signed
-/// more than a minute ago is refused as a replay, so a vehicle on the bench
-/// that only sends to our port was never answered, and never set its clock.
+/// Whether a datagram holds a message signed with `key`, whatever time it was
+/// signed at. An autopilot without a clock signs with the time it saved last
+/// until its GPS has a fix or it hears a signed message from us. Signed more
+/// than a minute ago is refused as a replay, so a vehicle on the bench that
+/// only sends to our port was never answered, and never set its clock.
 fn signed_by(d: &[u8], key: &[u8; 32]) -> bool {
-    if d.len() < 10 || d[0] != 0xFD || d[2] & 1 == 0 {
-        return false;
+    let mut d = d;
+    // A telemetry radio's own report comes unsigned among the vehicle's frames.
+    loop {
+        let (total, msgid) = match d.first() {
+            Some(0xFD) if d.len() >= 10 => {
+                if d[2] & 1 != 0 {
+                    break;
+                }
+                let id = u32::from(d[7]) | u32::from(d[8]) << 8 | u32::from(d[9]) << 16;
+                (12 + usize::from(d[1]), id)
+            }
+            Some(0xFE) if d.len() >= 6 => (8 + usize::from(d[1]), u32::from(d[5])),
+            _ => return false,
+        };
+        if msgid != crate::link::RADIO_STATUS_ID || d.len() <= total {
+            return false;
+        }
+        d = &d[total..];
     }
     let total = 10 + usize::from(d[1]) + 2 + 13;
     if d.len() < total {
@@ -185,6 +204,11 @@ fn signed_by(d: &[u8], key: &[u8; 32]) -> bool {
     let mut want = [0u8; mavlink::consts::v2::SIGNATURE_VALUE_SIZE];
     m.calculate_signature(key, &mut want);
     m.signature_value() == want
+}
+
+/// Whether a frame we send is our heartbeat (message 0).
+fn is_heartbeat(d: &[u8]) -> bool {
+    d.len() >= 10 && d[0] == 0xFD && d[7..10] == [0, 0, 0]
 }
 
 /// The system a frame is addressed to; `None` for a broadcast or a frame
@@ -296,7 +320,14 @@ pub fn open(
                     match inner.recv(&mut buf) {
                         Ok(n) => {
                             let d = &buf[..n];
-                            let to = peers.lock().unwrap().route(target_sysid(d), Instant::now());
+                            let to = {
+                                let mut p = peers.lock().unwrap();
+                                if is_heartbeat(d) {
+                                    p.route_heartbeat(Instant::now())
+                                } else {
+                                    p.route(target_sysid(d), Instant::now())
+                                }
+                            };
                             for a in to {
                                 let _ = public.send_to(d, a);
                             }
@@ -501,6 +532,16 @@ mod tests {
         };
         assert!(signed_by(&old(&KEY), &KEY));
         assert!(!signed_by(&old(&[8; 32]), &KEY));
+        // Behind a radio's report in the same datagram too, but nothing else.
+        let after = |first: &MavMessage| [frame(51, first), old(&KEY)].concat();
+        assert!(signed_by(
+            &after(&MavMessage::RADIO_STATUS(Default::default())),
+            &KEY
+        ));
+        assert!(!signed_by(
+            &after(&MavMessage::HEARTBEAT(Default::default())),
+            &KEY
+        ));
         assert!(!signed_by(
             &frame(4, &MavMessage::HEARTBEAT(Default::default())),
             &KEY
@@ -524,17 +565,23 @@ mod tests {
         let (ours, other) = (vehicle(&KEY), vehicle(&[8; 32]));
         std::thread::sleep(Duration::from_millis(200));
         let h = MavHeader::default();
-        // Broadcasts only: it hasn't shown yet that it is there now.
+        // The heartbeat only: it hasn't shown yet that it is there now.
+        // No command, and no other broadcast.
         let cmd = MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
             target_system: 4,
             ..Default::default()
         });
         gcs.send(&h, &cmd).unwrap();
+        gcs.send(
+            &h,
+            &MavMessage::GPS_RTCM_DATA(GPS_RTCM_DATA_DATA::default()),
+        )
+        .unwrap();
         gcs.send(&h, &MavMessage::HEARTBEAT(Default::default()))
             .unwrap();
         let mut buf = [0u8; 2048];
         let n = ours.recv(&mut buf).unwrap();
-        assert_eq!(target_sysid(&buf[..n]), None);
+        assert!(is_heartbeat(&buf[..n]));
         assert!(ours.recv(&mut buf).is_err());
         assert!(other.recv(&mut buf).is_err());
     }
