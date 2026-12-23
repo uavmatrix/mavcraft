@@ -228,7 +228,8 @@ impl TlogLog {
             last = Some((*s, *c, *msgid));
             let primary = *s == sysid && *c == compid;
             let device = match part {
-                Part::Name(name) => Some(name.clone()),
+                // A colon in a name mustn't look like the sender's.
+                Part::Name(name) => Some(name.replace('\\', "\\\\").replace(':', "\\:")),
                 Part::Id(id) if n > 0 => Some(id.to_string()),
                 _ => None,
             };
@@ -801,13 +802,18 @@ mod tests {
                 frame(&mut d, t, 1, 1, bat(80 - 60 * id as i8));
                 frame(&mut d, t, 1, 154, bat(50 + id as i8));
             }
-            for (name, value) in [("rpm", 5000.0), ("temp", 21.5)] {
+            for (compid, name, value) in [
+                (1, "rpm", 5000.0),
+                (1, "temp", 21.5),
+                (1, "1:154:rpm", 1.0),
+                (154, "rpm", 2.0),
+            ] {
                 let msg = NAMED_VALUE_FLOAT_DATA {
                     name: name.into(),
                     value,
                     ..Default::default()
                 };
-                frame(&mut d, t, 1, 1, MavMessage::NAMED_VALUE_FLOAT(msg));
+                frame(&mut d, t, 1, compid, MavMessage::NAMED_VALUE_FLOAT(msg));
             }
         }
         let log = ReviewLog::from_bytes(PathBuf::from("two.tlog"), d).unwrap();
@@ -823,6 +829,8 @@ mod tests {
         assert_eq!(all("BATTERY_STATUS[1:154:1]", "battery_remaining"), 51.0);
         assert_eq!(all("NAMED_VALUE_FLOAT[rpm]", "value"), 5000.0);
         assert_eq!(all("NAMED_VALUE_FLOAT[temp]", "value"), 21.5);
+        assert_eq!(all(r"NAMED_VALUE_FLOAT[1\:154\:rpm]", "value"), 1.0);
+        assert_eq!(all("NAMED_VALUE_FLOAT[1:154:rpm]", "value"), 2.0);
         // Presets take the first battery.
         assert_eq!(log.key("BATTERY_STATUS", 0).unwrap(), "BATTERY_STATUS");
         assert_eq!(log.key("BATTERY_STATUS", 1).unwrap(), "BATTERY_STATUS[1]");
