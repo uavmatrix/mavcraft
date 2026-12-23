@@ -15,6 +15,10 @@
   "loss": "{{pct}} % Verlust",
   "rename": "Umbenennen",
   "renameHint": "Zum Umbenennen doppelklicken",
+  "remove": "Verbindung entfernen",
+  "removeHelp": "Entfernt sie auch vom Startbildschirm, aus den zuletzt verwendeten Verbindungen und aus gespeicherten Flotten. Flüge und Logs bleiben.",
+  "removed": "{{name}} entfernt",
+  "removedFleets": "{{name}} entfernt, auch aus {{fleets}}",
   "linkCount_one": "{{count}} Verbindung",
   "linkCount_other": "{{count}} Verbindungen",
   "waitingMany": "Verbindungen offen, warte auf Fahrzeuge…"

@@ -15,6 +15,10 @@
   "loss": "{{pct}} % hävikki",
   "rename": "Nimeä uudelleen",
   "renameHint": "Nimeä uudelleen kaksoisnapsauttamalla",
+  "remove": "Poista yhteys",
+  "removeHelp": "Poistaa sen myös aloitusnäkymästä, viimeisimmistä yhteyksistä ja tallennetuista laivueista. Lennot ja lokit säilyvät.",
+  "removed": "{{name}} poistettu",
+  "removedFleets": "{{name}} poistettu, myös laivueista: {{fleets}}",
   "linkCount_one": "{{count}} yhteys",
   "linkCount_other": "{{count}} yhteyttä",
   "waitingMany": "Yhteydet auki, odotetaan aluksia…"

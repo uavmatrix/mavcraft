@@ -15,6 +15,10 @@
   "loss": "%{{pct}} kayıp",
   "rename": "Yeniden adlandır",
   "renameHint": "Yeniden adlandırmak için çift tıklayın",
+  "remove": "Bağlantıyı kaldır",
+  "removeHelp": "Başlangıç ekranından, son bağlantılardan ve kayıtlı filolardan da kaldırır. Uçuşlar ve günlükler kalır.",
+  "removed": "Kaldırıldı: {{name}}",
+  "removedFleets": "Kaldırıldı: {{name}}, şuradan da: {{fleets}}",
   "linkCount_one": "{{count}} bağlantı",
   "linkCount_other": "{{count}} bağlantı",
   "waitingMany": "Bağlantılar açık, araçlar bekleniyor…"

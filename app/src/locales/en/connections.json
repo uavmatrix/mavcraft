@@ -15,6 +15,10 @@
   "loss": "{{pct}}% loss",
   "rename": "Rename",
   "renameHint": "Double-click to rename",
+  "remove": "Remove connection",
+  "removeHelp": "Also takes it off the start screen, out of the recent links and out of saved fleets. Flights and logs stay.",
+  "removed": "Removed {{name}}",
+  "removedFleets": "Removed {{name}}, also from {{fleets}}",
   "linkCount_one": "{{count}} link",
   "linkCount_other": "{{count}} links",
   "waitingMany": "Links open, waiting for vehicles…"

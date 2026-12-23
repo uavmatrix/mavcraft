@@ -15,6 +15,10 @@
   "loss": "{{pct}} % förlust",
   "rename": "Byt namn",
   "renameHint": "Dubbelklicka för att byta namn",
+  "remove": "Ta bort anslutningen",
+  "removeHelp": "Tar också bort den från startskärmen, senaste länkar och sparade flottor. Flygningar och loggar finns kvar.",
+  "removed": "{{name}} har tagits bort",
+  "removedFleets": "{{name}} har tagits bort, även från {{fleets}}",
   "linkCount_one": "{{count}} länk",
   "linkCount_other": "{{count}} länkar",
   "waitingMany": "Länkar öppna, väntar på fordon…"

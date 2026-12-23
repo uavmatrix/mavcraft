@@ -20,6 +20,7 @@ import { simLinks } from "./simLinks";
 import {
   cleanLinks,
   deleteFleet,
+  dropOpenLink,
   exportFleet,
   fleetChanges,
   fleetFromFile,
@@ -50,6 +51,19 @@ beforeEach(() => {
   useApp.getState().set({ connected: false, demo: false });
   forgetOpenLinks();
   for (const f of Object.values(core)) f.mockReset();
+});
+
+describe("a link removed while last time's links are reopening", () => {
+  it("is not opened after all, nor kept for next start", async () => {
+    useApp.getState().set({ connected: true });
+    useSavedFleets.getState().set({ lastOpen: ["tcpout:10.0.0.1:1", "tcpout:10.0.0.2:1", "tcpout:10.0.0.3:1"] });
+    core.linkInfo.mockResolvedValue({ connected: true, url: "tcpout:10.0.0.1:1", links: ["tcpout:10.0.0.1:1", "tcpout:10.0.0.2:1"], demo: false, simLinks: [] });
+    core.addLink.mockImplementation(async () => dropOpenLink("tcpout:10.0.0.3:1"));
+    holdOpenLinks(true);
+    await restoreOtherLinks("tcpout:10.0.0.1:1", ["tcpout:10.0.0.1:1", "tcpout:10.0.0.2:1", "tcpout:10.0.0.3:1"]);
+    expect(core.addLink.mock.calls).toEqual([["tcpout:10.0.0.2:1"]]);
+    expect(useSavedFleets.getState().lastOpen).toEqual(["tcpout:10.0.0.1:1", "tcpout:10.0.0.2:1"]);
+  });
 });
 
 describe("link lists", () => {

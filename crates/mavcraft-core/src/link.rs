@@ -414,10 +414,13 @@ impl Waker {
 pub struct SerialPortInfo {
     pub name: String,
     pub description: String,
+    /// The port a flight controller talks MAVLink on over its own USB plug:
+    /// not its second port, and not while it is still in its bootloader.
+    pub autopilot: bool,
 }
 
 /// USB vendor ids of flight controllers (ArduPilot, 3DR/PX4, CubePilot, Holybro, mRo, CUAV...).
-const AUTOPILOT_VIDS: &[u16] = &[0x1209, 0x26ac, 0x2dae, 0x3162, 0x35a7, 0x3185, 0x27ac];
+pub(crate) const AUTOPILOT_VIDS: &[u16] = &[0x1209, 0x26ac, 0x2dae, 0x3162, 0x35a7, 0x3185, 0x27ac];
 
 /// vid, pid, serial number, interface, product name.
 type UsbIds = (u16, u16, Option<String>, Option<u8>, String);
@@ -437,6 +440,15 @@ fn strip_com_suffix(s: &str, port: &str) -> String {
         .unwrap_or(s)
         .trim()
         .to_string()
+}
+
+/// Whether a USB product name is a board's bootloader ("CubeOrange-BL",
+/// "PX4 BL FMU v5.x"), which it shows for a few seconds after it is plugged in.
+fn is_bootloader_name(product: &str) -> bool {
+    let p = product.trim().to_ascii_lowercase();
+    ["-bl", "_bl", " bl"].iter().any(|e| p.ends_with(e))
+        || p.starts_with("px4 bl ")
+        || p.contains("bootloader")
 }
 
 /// Name the ports. A flight controller with two USB serial interfaces (dual
@@ -465,6 +477,7 @@ fn describe(raw: Vec<RawPort>) -> Vec<SerialPortInfo> {
                     SerialPortInfo {
                         name: r.name.clone(),
                         description: d.into(),
+                        autopilot: false,
                     },
                 );
             };
@@ -488,6 +501,7 @@ fn describe(raw: Vec<RawPort>) -> Vec<SerialPortInfo> {
             if d.is_empty() {
                 d = format!("USB {vid:04x}:{pid:04x}");
             }
+            let bootloader = is_bootloader_name(&d);
             let mut order = 0;
             if siblings.len() > 1 {
                 let first = siblings
@@ -505,6 +519,7 @@ fn describe(raw: Vec<RawPort>) -> Vec<SerialPortInfo> {
                 SerialPortInfo {
                     name: r.name.clone(),
                     description: d,
+                    autopilot: known == 0 && order == 0 && !bootloader,
                 },
             )
         })
@@ -770,5 +785,47 @@ mod tests {
                 "COM1 "
             ]
         );
+    }
+
+    #[test]
+    fn autopilot_ports() {
+        let port = |name: &str, vid: u16, iface: Option<u8>, product: &str| RawPort {
+            name: name.into(),
+            usb: Some((vid, 0x5740, Some(name[..4].into()), iface, product.into())),
+            bluetooth: false,
+        };
+        let found = |raw: Vec<RawPort>| -> Vec<String> {
+            describe(raw)
+                .into_iter()
+                .filter(|p| p.autopilot)
+                .map(|p| p.name)
+                .collect()
+        };
+        assert_eq!(
+            found(vec![port("COM5", 0x1209, None, "Pixhawk1-1M")]),
+            ["COM5"]
+        );
+        // Windows' own driver names no board.
+        assert_eq!(
+            found(vec![port("COM5", 0x1209, None, "USB Serial Device (COM5)")]),
+            ["COM5"]
+        );
+        // One board with two ports: only the one that talks MAVLink.
+        assert_eq!(
+            found(vec![
+                port("COM4-2", 0x2dae, Some(2), "CubeOrange"),
+                port("COM4-0", 0x2dae, Some(0), "CubeOrange"),
+            ]),
+            ["COM4-0"]
+        );
+        // A telemetry radio, a GPS, and boards still in their bootloader.
+        for p in [
+            port("COM7", 0x10c4, None, "CP2102 USB to UART Bridge"),
+            port("COM8", 0x1546, None, "u-blox GNSS receiver"),
+            port("COM9", 0x2dae, None, "CubeOrange-BL (COM9)"),
+            port("COM3", 0x26ac, None, "PX4 BL FMU v5.x"),
+        ] {
+            assert!(found(vec![p.clone()]).is_empty(), "{p:?}");
+        }
     }
 }

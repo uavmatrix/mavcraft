@@ -823,6 +823,8 @@ export interface FlightMode {
 export interface SerialPortInfo {
   name: string;
   description: string;
+  /** A flight controller's own USB port, the one it talks MAVLink on. */
+  autopilot: boolean;
 }
 
 /** ADS-B proximity level, lowest first. */

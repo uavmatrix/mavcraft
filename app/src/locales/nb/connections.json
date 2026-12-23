@@ -15,6 +15,10 @@
   "loss": "{{pct}} % tap",
   "rename": "Gi nytt navn",
   "renameHint": "Dobbeltklikk for å gi nytt navn",
+  "remove": "Fjern forbindelsen",
+  "removeHelp": "Fjerner den også fra startskjermen, nylige forbindelser og lagrede flåter. Flyginger og logger blir værende.",
+  "removed": "{{name}} er fjernet",
+  "removedFleets": "{{name}} er fjernet, også fra {{fleets}}",
   "linkCount_one": "{{count}} link",
   "linkCount_other": "{{count}} linker",
   "waitingMany": "Linker åpne, venter på fartøyer…"
