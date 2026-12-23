@@ -4452,6 +4452,8 @@
       "help": "Asigna a cada vehículo su propio puerto UDP. Los vehículos se enrutan según el enlace en el que se vincularon."
     },
     "action": {
+      "vtolForward": "Cambiar a vuelo hacia delante",
+      "vtolHover": "Cambiar a vuelo estacionario",
       "arm": "Armar",
       "disarm": "Desarmar",
       "takeoff": "Despegar",
@@ -4501,6 +4503,8 @@
       "setHomeCurrent": "Fijar inicio en el vehículo"
     },
     "impact": {
+      "vtolForward": "Acelera y sigue volando como avión",
+      "vtolHover": "Frena y queda en vuelo estacionario",
       "loiterRadius": "Gira con radio de {{r}} m, en sentido horario ({{name}})",
       "loiterRadiusCcw": "Gira con radio de {{r}} m, en sentido antihorario ({{name}})",
       "arm": "Se arma en {{mode}}",
@@ -4561,6 +4565,10 @@
       "setHomeCurrentNew": "Fija el inicio donde está ahora"
     },
     "skip": {
+      "alreadyForward": "Ya está en vuelo hacia delante",
+      "alreadyHovering": "Ya está en vuelo estacionario",
+      "transitioning": "Cambiando entre vuelo estacionario y hacia delante",
+      "noForwardIn": "No se puede cambiar a vuelo hacia delante en {{mode}}",
       "alreadyArmed": "Ya está armado",
       "alreadyDisarmed": "Ya está desarmado",
       "airborne": "En el aire",
@@ -4679,6 +4687,7 @@
       "turn": "Esperando su turno (arranca tras {{s}} s)"
     },
     "what": {
+      "transition": "cambio entre vuelo estacionario y hacia delante",
       "arm": "armado",
       "disarm": "desarmado",
       "armed": "estado de armado",
@@ -5899,6 +5908,8 @@
     }
   },
   "flightStrip": {
+    "vtolForward": "Avanzar",
+    "vtolHover": "Estacionario",
     "label": "Controles de vuelo",
     "pause": "Pausa",
     "pauseHelp": "Se detiene donde está. En una misión, Continuar la retoma",
@@ -5967,6 +5978,7 @@
     "stepHelp": "Cambia en {{step}} desde ahora",
     "tooLow": "Eso lo bajaría por debajo de 1 m sobre casa",
     "about": {
+      "vtolTransition": "Cambia entre vuelo estacionario y hacia delante. Solo se muestra en VTOL con PX4.",
       "pause": "Se detiene donde está; cambia a Continuar mientras está en pausa.",
       "alt": "Sube o baja donde está y luego mantiene.",
       "speed": "Cambia la velocidad a la que vuela o avanza.",

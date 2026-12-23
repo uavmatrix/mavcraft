@@ -4408,6 +4408,8 @@
       "help": "Minden járműnek saját UDP portot adjon. A járműveket az a kapcsolat irányítja, amelyen párosítva lettek."
     },
     "action": {
+      "vtolForward": "Váltás előrerepülésre",
+      "vtolHover": "Váltás lebegésre",
       "arm": "Élesítés",
       "disarm": "Lefegyverzés",
       "takeoff": "Felszállás",
@@ -4457,6 +4459,8 @@
       "setHomeCurrent": "Otthon beállítása a jármű helyén"
     },
     "impact": {
+      "vtolForward": "Felgyorsul, és repülőgépként repül tovább",
+      "vtolHover": "Lelassul és lebeg",
       "loiterRadius": "Körözés {{r}} m sugarú körben, órajárással egyező ({{name}})",
       "loiterRadiusCcw": "Körözés {{r}} m sugarú körben, órajárással ellentétes ({{name}})",
       "arm": "Élesítés ebben: {{mode}}",
@@ -4517,6 +4521,10 @@
       "setHomeCurrentNew": "Az otthon oda kerül, ahol most van"
     },
     "skip": {
+      "alreadyForward": "Már előrerepülésben van",
+      "alreadyHovering": "Már lebeg",
+      "transitioning": "Éppen vált a lebegés és az előrerepülés között",
+      "noForwardIn": "{{mode}} módban nem lehet előrerepülésre váltani",
       "alreadyArmed": "Már élesítve",
       "alreadyDisarmed": "Már lefegyverezve",
       "airborne": "A levegőben",
@@ -4630,6 +4638,7 @@
       "turn": "Vár a sorára (további {{s}} s múlva indul)"
     },
     "what": {
+      "transition": "váltás a lebegés és az előrerepülés között",
       "arm": "élesítés",
       "disarm": "lefegyverzés",
       "armed": "élesített állapot",
@@ -5841,6 +5850,8 @@
     }
   },
   "flightStrip": {
+    "vtolForward": "Előre",
+    "vtolHover": "Lebegés",
     "label": "Repülésvezérlés",
     "pause": "Szünet",
     "pauseHelp": "Megáll, ahol van. Misszióban a Folytatás veszi fel újra",
@@ -5909,6 +5920,7 @@
     "stepHelp": "Módosítás {{step}} értékkel, az aktuálistól",
     "tooLow": "Ez 1 m alá vinné az otthon feletti magasságot",
     "about": {
+      "vtolTransition": "Vált a lebegés és az előrerepülés között. Csak PX4-es VTOL-oknál látszik.",
       "pause": "Helyben megáll; szünetelés alatt Folytatásra vált.",
       "alt": "Ahol van, emelkedik vagy ereszkedik, majd tartja a magasságot.",
       "speed": "Módosítja a repülés vagy haladás sebességét.",

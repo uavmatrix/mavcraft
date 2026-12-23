@@ -4406,6 +4406,8 @@
       "help": "Give each vehicle its own UDP port. Vehicles are routed by the link they were paired on."
     },
     "action": {
+      "vtolForward": "Switch to forward flight",
+      "vtolHover": "Switch to hover",
       "arm": "Arm",
       "disarm": "Disarm",
       "takeoff": "Take off",
@@ -4455,6 +4457,8 @@
       "setHomeCurrent": "Set home at vehicle"
     },
     "impact": {
+      "vtolForward": "Speeds up and flies on as a plane",
+      "vtolHover": "Slows down and hovers",
       "loiterRadius": "Circles at {{r}} m, clockwise ({{name}})",
       "loiterRadiusCcw": "Circles at {{r}} m, anticlockwise ({{name}})",
       "arm": "Arms in {{mode}}",
@@ -4515,6 +4519,10 @@
       "setHomeCurrentNew": "Sets home where it is now"
     },
     "skip": {
+      "alreadyForward": "Already in forward flight",
+      "alreadyHovering": "Already hovering",
+      "transitioning": "Busy switching between hover and forward flight",
+      "noForwardIn": "Can't switch to forward flight in {{mode}}",
       "alreadyArmed": "Already armed",
       "alreadyDisarmed": "Already disarmed",
       "airborne": "In the air",
@@ -4628,6 +4636,7 @@
       "turn": "Waiting its turn (starts after {{s}} s)"
     },
     "what": {
+      "transition": "switch between hover and forward flight",
       "arm": "arm",
       "disarm": "disarm",
       "armed": "armed state",
@@ -5839,6 +5848,8 @@
     }
   },
   "flightStrip": {
+    "vtolForward": "Forward",
+    "vtolHover": "Hover",
     "label": "Flight controls",
     "pause": "Pause",
     "pauseHelp": "Stop where it is. In a mission, Continue picks it up again",
@@ -5907,6 +5918,7 @@
     "stepHelp": "Change by {{step}} from now",
     "tooLow": "That would take it below 1 m above home",
     "about": {
+      "vtolTransition": "Switches between hover and forward flight. Shows on PX4 VTOLs only.",
       "pause": "Stops where it is; turns into Continue while paused.",
       "alt": "Climbs or descends where it is, then holds.",
       "speed": "Changes the speed it flies or drives at.",

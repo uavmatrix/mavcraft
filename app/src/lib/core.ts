@@ -195,6 +195,8 @@ export interface VehicleCommands {
   speed_modes: string[];
   /** Abort landing (MAV_CMD_DO_GO_AROUND) works while it flies a mission landing item (ArduPlane, QuadPlane). */
   go_around: boolean;
+  /** The switch between hover and forward flight is a command of its own (PX4 VTOL). */
+  vtol_transition?: boolean;
   /**
    * The radius a fixed-wing circles at when it loiters: `param` in metres
    * (WP_LOITER_RAD, NAV_LOITER_RAD), `direction` when a negative value
@@ -1255,6 +1257,8 @@ export interface FleetVehicle {
   wp_current: number;
   /** MISSION_CURRENT.mission_state: 5 = flown to the end; 0 unknown. */
   mission_state: number;
+  /** How a VTOL flies now (MAV_VTOL_STATE): 1 changing to forward flight, 2 to hover, 3 hovering, 4 forward flight; 0 for anything else. */
+  vtol_state?: number;
   wp_dist: number;
   nav_bearing: number;
   target_bearing: number;
@@ -1298,6 +1302,7 @@ export type FleetAction =
   | { kind: "jumpTag"; tag: number }
   /** Cruise speed now, m/s (ground speed or airspeed per vehicle, `VehicleCommands.speed`). */
   | { kind: "changeSpeed"; speed: number }
+  | { kind: "vtolTransition"; forward: boolean }
   /** Each vehicle's own flight plan (home first), by sysid. */
   | { kind: "uploadMission"; missions: [number, MissionItem[]][] }
   /** Take off if needed (to `alt`, or the vehicle's entry in `alts`), then fly the mission. */

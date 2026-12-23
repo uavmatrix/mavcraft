@@ -4408,6 +4408,8 @@
       "help": "Gi hvert fartøy sin egen UDP-port. Fartøyer rutes etter forbindelsen de ble koblet sammen på."
     },
     "action": {
+      "vtolForward": "Bytt til foroverflyging",
+      "vtolHover": "Bytt til sveving",
       "arm": "Armér",
       "disarm": "Avarmér",
       "takeoff": "Ta av",
@@ -4457,6 +4459,8 @@
       "setHomeCurrent": "Sett hjem ved fartøyet"
     },
     "impact": {
+      "vtolForward": "Øker farten og flyr videre som et fly",
+      "vtolHover": "Bremser ned og svever",
       "loiterRadius": "Sirkler på {{r}} m, med klokken ({{name}})",
       "loiterRadiusCcw": "Sirkler på {{r}} m, mot klokken ({{name}})",
       "arm": "Armeres i {{mode}}",
@@ -4517,6 +4521,10 @@
       "setHomeCurrentNew": "Setter hjem der den er nå"
     },
     "skip": {
+      "alreadyForward": "Flyr allerede forover",
+      "alreadyHovering": "Svever allerede",
+      "transitioning": "Bytter nå mellom sveving og foroverflyging",
+      "noForwardIn": "Kan ikke bytte til foroverflyging i {{mode}}",
       "alreadyArmed": "Allerede armert",
       "alreadyDisarmed": "Allerede avarmert",
       "airborne": "I luften",
@@ -4630,6 +4638,7 @@
       "turn": "Venter på sin tur (starter etter {{s}} s)"
     },
     "what": {
+      "transition": "bytte mellom sveving og foroverflyging",
       "arm": "armering",
       "disarm": "avarmering",
       "armed": "armert tilstand",
@@ -5841,6 +5850,8 @@
     }
   },
   "flightStrip": {
+    "vtolForward": "Forover",
+    "vtolHover": "Svev",
     "label": "Flykontroller",
     "pause": "Pause",
     "pauseHelp": "Stopp der den er. I et oppdrag henter Fortsett det igjen",
@@ -5909,6 +5920,7 @@
     "stepHelp": "Endre med {{step}} fra nå",
     "tooLow": "Det ville ta den under 1 m over hjem",
     "about": {
+      "vtolTransition": "Bytter mellom sveving og foroverflyging. Vises bare for VTOL-er med PX4.",
       "pause": "Stopper der den er; blir til Fortsett mens den er pauset.",
       "alt": "Stiger eller synker der den er, og holder deretter.",
       "speed": "Endrer farten den flyr eller kjører med.",

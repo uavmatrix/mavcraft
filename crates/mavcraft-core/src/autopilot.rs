@@ -683,6 +683,7 @@ impl Kind {
             speed: speed_type(*self),
             speed_modes: speed_modes(*self),
             go_around: go_around(*self),
+            vtol_transition: vtol_transition(*self),
             loiter_radius: loiter_radius(*self),
         }
     }
@@ -840,6 +841,8 @@ pub struct Commands {
     /// Abort landing (MAV_CMD_DO_GO_AROUND) works on this vehicle while it
     /// flies a mission landing item. See [`go_around`].
     pub go_around: bool,
+    /// The switch between hover and forward flight is a command (PX4 VTOL).
+    pub vtol_transition: bool,
     /// The parameter that sets the radius of the circles a fixed-wing flies
     /// when it loiters (Loiter, Guided, RTL and mission loiters), or `None`.
     pub loiter_radius: Option<LoiterRadius>,
@@ -887,8 +890,39 @@ pub enum OrbitMethod {
     Reposition,
 }
 
-/// How "Orbit here" works on this vehicle, if at all. Rovers, boats, subs,
-/// PX4 VTOLs (whose behaviour depends on the phase) and unknown vehicles can't.
+/// MAV_VTOL_STATE while a VTOL hovers and while it flies as a plane.
+pub const VTOL_HOVER: u8 = 3;
+pub const VTOL_FORWARD: u8 = 4;
+
+/// Whether the switch between hover and forward flight is a command of its
+/// own (MAV_CMD_DO_VTOL_TRANSITION): a PX4 VTOL. An ArduPilot QuadPlane does
+/// it with its flight modes and takes the command only in AUTO.
+pub fn vtol_transition(k: Kind) -> bool {
+    k.supported() && k.firmware == Firmware::Px4 && k.flavor == Flavor::Stock && k.vtol == Vtol::Yes
+}
+
+/// [`orbit_method`] for a vehicle in the air: a PX4 VTOL orbits like a
+/// multicopter while it hovers (EXTENDED_SYS_STATE.vtol_state) and like a
+/// plane in forward flight. PX4 refuses an orbit in between.
+pub fn orbit_method_now(k: Kind, vtol_state: u8) -> Option<Orbit> {
+    if !vtol_transition(k) {
+        return orbit_method(k);
+    }
+    let (mode, speed) = match vtol_state {
+        VTOL_HOVER => ("ORBIT", true),
+        VTOL_FORWARD => (hold_mode(k.firmware, k.class)?, false),
+        _ => return None,
+    };
+    Some(Orbit {
+        method: OrbitMethod::DoOrbit,
+        mode,
+        speed,
+    })
+}
+
+/// How "Orbit here" works on this vehicle, if at all. Rovers, boats, subs
+/// and unknown vehicles can't; a PX4 VTOL depends on how it flies now, see
+/// [`orbit_method_now`].
 pub fn orbit_method(k: Kind) -> Option<Orbit> {
     if !k.supported() {
         return None;
@@ -1460,6 +1494,37 @@ mod tests {
                 orbit_method(k(fw, class, vtol)).is_none(),
                 "{fw:?} {class:?}"
             );
+        }
+    }
+
+    #[test]
+    fn px4_vtol_orbits_as_it_flies() {
+        let vtol = kind(Firmware::Px4, VehicleClass::Plane, Vtol::Yes);
+        assert!(vtol.commands().vtol_transition);
+        let o = orbit_method_now(vtol, VTOL_HOVER).unwrap();
+        assert_eq!(
+            (o.method, o.mode, o.speed),
+            (OrbitMethod::DoOrbit, "ORBIT", true)
+        );
+        let o = orbit_method_now(vtol, VTOL_FORWARD).unwrap();
+        assert_eq!(
+            (o.method, o.mode, o.speed),
+            (OrbitMethod::DoOrbit, "HOLD", false)
+        );
+        // In between, or not heard yet.
+        for s in [0, 1, 2] {
+            assert!(orbit_method_now(vtol, s).is_none());
+        }
+        // Anything else orbits its one way, whatever it reports.
+        for (fw, class, v) in [
+            (Firmware::Px4, VehicleClass::Copter, Vtol::No),
+            (Firmware::Px4, VehicleClass::Plane, Vtol::No),
+            (Firmware::ArduPilot, VehicleClass::Plane, Vtol::Yes),
+        ] {
+            let k = kind(fw, class, v);
+            assert!(!k.commands().vtol_transition);
+            assert!(orbit_method(k).is_some());
+            assert_eq!(orbit_method_now(k, VTOL_FORWARD), orbit_method(k));
         }
     }
 

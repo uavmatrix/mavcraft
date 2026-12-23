@@ -4452,6 +4452,8 @@
       "help": "Dê a cada veículo sua própria porta UDP. Os veículos são roteados pelo link em que foram pareados."
     },
     "action": {
+      "vtolForward": "Mudar para voo à frente",
+      "vtolHover": "Mudar para voo pairado",
       "arm": "Armar",
       "disarm": "Desarmar",
       "takeoff": "Decolar",
@@ -4501,6 +4503,8 @@
       "setHomeCurrent": "Definir base na posição do veículo"
     },
     "impact": {
+      "vtolForward": "Acelera e segue voando como avião",
+      "vtolHover": "Desacelera e paira",
       "loiterRadius": "Gira em círculos de {{r}} m, no sentido horário ({{name}})",
       "loiterRadiusCcw": "Gira em círculos de {{r}} m, no sentido anti-horário ({{name}})",
       "arm": "Arma em {{mode}}",
@@ -4561,6 +4565,10 @@
       "setHomeCurrentNew": "Define a base onde está agora"
     },
     "skip": {
+      "alreadyForward": "Já em voo à frente",
+      "alreadyHovering": "Já está pairando",
+      "transitioning": "Mudando entre voo pairado e voo à frente",
+      "noForwardIn": "Não é possível mudar para voo à frente em {{mode}}",
       "alreadyArmed": "Já armado",
       "alreadyDisarmed": "Já desarmado",
       "airborne": "No ar",
@@ -4679,6 +4687,7 @@
       "turn": "Aguardando sua vez (inicia após {{s}} s)"
     },
     "what": {
+      "transition": "mudança entre voo pairado e voo à frente",
       "arm": "armar",
       "disarm": "desarmar",
       "armed": "estado armado",
@@ -5899,6 +5908,8 @@
     }
   },
   "flightStrip": {
+    "vtolForward": "À frente",
+    "vtolHover": "Pairar",
     "label": "Controles de voo",
     "pause": "Pausar",
     "pauseHelp": "Para onde está. Em uma missão, Continuar retoma",
@@ -5967,6 +5978,7 @@
     "stepHelp": "Muda em {{step}} a partir de agora",
     "tooLow": "Isso levaria abaixo de 1 m acima de home",
     "about": {
+      "vtolTransition": "Alterna entre voo pairado e voo à frente. Aparece só em VTOLs com PX4.",
       "pause": "Para onde está; vira Continuar enquanto pausado.",
       "alt": "Sobe ou desce onde está, e depois mantém.",
       "speed": "Muda a velocidade de voo ou de deslocamento.",
