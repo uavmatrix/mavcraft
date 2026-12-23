@@ -1101,8 +1101,9 @@ fn ulog_flight() {
 /// Several IMUs: the ones the vehicle flies on count, not just the first.
 #[test]
 fn px4_vibration_of_the_imus_in_use() {
-    // (vibration metric, clips per second) of each IMU; the one picked.
-    let ulg = |mode: i32, multi: i32, imus: &[(f32, u32)], picked: u32| {
+    // (vibration metric, clips per second) of each IMU; (from second, IMU)
+    // picked by the sensor voting. Armed from 5 s.
+    let ulg = |mode: i32, multi: i32, imus: &[(f32, u32)], picks: &[(u64, u32)]| {
         let mut w = UlWriter::new();
         w.info("char[3] sys_name", b"PX4");
         w.param_i("MAV_TYPE", 2);
@@ -1122,10 +1123,14 @@ fn px4_vibration_of_the_imus_in_use() {
         let ids: Vec<u16> = (0..imus.len())
             .map(|i| w.add("vehicle_imu_status", i as u8))
             .collect();
-        w.data(sel, &Body::default().u64(2_000_000).u32(100 + picked).0);
+        for (at, k) in picks {
+            let t = 2_000_000 + at * 1_000_000;
+            w.data(sel, &Body::default().u64(t).u32(100 + k).0);
+        }
         for i in 0..30u64 {
             let t = 2_000_000 + i * 1_000_000;
-            let status = Body::default().u64(t).u8(2).u8(2).u8(1).u8(0);
+            let arming = if i < 5 { 1 } else { 2 };
+            let status = Body::default().u64(t).u8(2).u8(arming).u8(1).u8(0);
             w.data(st, &status.0);
             for (k, (vibe, clips)) in imus.iter().enumerate() {
                 let body = Body::default().u64(t).u32(100 + k as u32).f32(*vibe);
@@ -1138,17 +1143,25 @@ fn px4_vibration_of_the_imus_in_use() {
     };
     let imus = [(1.0, 0), (12.0, 0), (1.5, 0)];
     // One estimator, on the IMU the voting picked.
-    let c = ulg(1, 0, &imus, 1);
+    let c = ulg(1, 0, &imus, &[(0, 1)]);
     assert_eq!(c.status, Status::Fail);
     assert_eq!(c.values["peak"], 12.0);
-    assert_eq!(ulg(1, 0, &imus, 0).status, Status::Pass);
+    assert_eq!(ulg(1, 0, &imus, &[(0, 0)]).status, Status::Pass);
+    // Dropped before arming, it doesn't; dropped in flight, it does.
+    let c = ulg(1, 0, &imus, &[(0, 1), (3, 0)]);
+    assert_eq!((c.status, &c.values["peak"]), (Status::Pass, &1.0.into()));
+    let c = ulg(1, 0, &imus, &[(0, 1), (20, 0)]);
+    assert_eq!(c.status, Status::Fail);
+    // Only the clips while it flew the vehicle count: from 5 to 9 s.
+    let c = ulg(1, 0, &[(1.0, 0), (1.0, 2)], &[(0, 1), (10, 0)]);
+    assert_eq!(c.values["clips"], 8);
     // An estimator per IMU: each of them counts, the ones without don't.
-    assert_eq!(ulg(0, 3, &imus, 0).status, Status::Fail);
-    assert_eq!(ulg(0, 1, &imus, 0).status, Status::Pass);
+    assert_eq!(ulg(0, 3, &imus, &[(0, 0)]).status, Status::Fail);
+    assert_eq!(ulg(0, 1, &imus, &[(0, 0)]).status, Status::Pass);
     // Clipping alone points at the counter that rose.
-    let c = ulg(0, 3, &[(1.0, 0), (1.0, 0), (1.0, 2)], 0);
+    let c = ulg(0, 3, &[(1.0, 0), (1.0, 0), (1.0, 2)], &[]);
     assert_eq!(c.status, Status::Warn);
-    assert_eq!(c.values["clips"], 58);
+    assert_eq!(c.values["clips"], 48);
     let show = serde_json::to_string(&c).unwrap();
     assert!(
         show.contains("vehicle_imu_status[2]") && show.contains("accel_clipping[1]"),

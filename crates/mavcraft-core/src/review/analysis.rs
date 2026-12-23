@@ -270,31 +270,45 @@ fn vibration_ap(log: &ReviewLog) -> Check {
         .show(key, &field)
 }
 
-/// The IMUs a PX4 vehicle flies on. With an estimator per IMU
-/// (`SENS_IMU_MODE` 0) the first `EKF2_MULTI_IMU`; else the one its sensor
-/// voting picked, which needn't be the first (or more, after a switch).
-fn imus_px4(log: &ReviewLog) -> Vec<String> {
+/// The IMUs a PX4 vehicle may fly on, each with the time it does (from, to).
+/// With an estimator per IMU (`SENS_IMU_MODE` 0) the first `EKF2_MULTI_IMU`
+/// all along; else the one its sensor voting picked, until it picks another.
+/// That needn't be the first.
+fn imus_px4(log: &ReviewLog) -> Vec<(String, Vec<(f64, f64)>)> {
     const TOPIC: &str = "vehicle_imu_status";
-    let all = |n: u32| (0..n).filter_map(|i| log.key(TOPIC, i));
+    const ALWAYS: (f64, f64) = (f64::NEG_INFINITY, f64::INFINITY);
+    let first = |n: u32| -> Vec<_> {
+        let keys = (0..n).filter_map(|i| log.key(TOPIC, i));
+        keys.map(|k| (k, vec![ALWAYS])).collect()
+    };
     if log.param("SENS_IMU_MODE") == Some(0.0) {
         let n = log.param("EKF2_MULTI_IMU").map_or(1, |v| v as u32);
-        return all(n.clamp(1, 4)).collect();
+        return first(n.clamp(1, 4));
     }
-    let ids = |key: &str| {
-        let c = log.column(key, "accel_device_id").unwrap_or_default();
-        c.v.iter()
-            .copied()
-            .filter(|id| *id > 0.0)
-            .collect::<Vec<_>>()
-    };
-    let picked = log
+    let picks = log
         .key("sensor_selection", 0)
-        .map_or(Vec::new(), |k| ids(&k));
-    let used: Vec<String> = all(4)
-        .filter(|k| ids(k).iter().any(|id| picked.contains(id)))
-        .collect();
+        .and_then(|k| log.column(&k, "accel_device_id"));
+    let mut used = Vec::new();
+    if let Some(p) = picks {
+        for (key, _) in first(4) {
+            let ids = log.column(&key, "accel_device_id").unwrap_or_default();
+            let Some(id) = ids.v.iter().find(|id| **id > 0.0) else {
+                continue;
+            };
+            let spans: Vec<(f64, f64)> = (0..p.v.len())
+                .filter(|&i| p.v[i] == *id)
+                .map(|i| {
+                    let from = if i == 0 { ALWAYS.0 } else { p.t[i] };
+                    (from, p.t.get(i + 1).copied().unwrap_or(ALWAYS.1))
+                })
+                .collect();
+            if !spans.is_empty() {
+                used.push((key, spans));
+            }
+        }
+    }
     if used.is_empty() {
-        return all(1).collect();
+        return first(1);
     }
     used
 }
@@ -306,23 +320,46 @@ fn vibration_px4(log: &ReviewLog) -> Check {
     // The rise of the clip counters, and which rose most: by how much, from when.
     let mut clips = 0.0;
     let mut clipped: (f64, Option<f64>, String, String) = Default::default();
-    for key in imus_px4(log) {
+    for (key, spans) in imus_px4(log) {
+        let within = |c: &Column, (from, to): (f64, f64)| {
+            let mut out = Column::default();
+            for (t, v) in c.t.iter().zip(&c.v) {
+                if (from..to).contains(t) {
+                    out.t.push(*t);
+                    out.v.push(*v);
+                }
+            }
+            out
+        };
         let Some(c) = log.column(&key, METRIC) else {
             continue;
         };
-        let f = flying(log, &c);
+        let all = flying(log, &c);
+        let mut f = Column::default();
+        for s in &spans {
+            let part = within(&all, *s);
+            f.t.extend(part.t);
+            f.v.extend(part.v);
+        }
+        if f.v.is_empty() {
+            continue; // only picked on the ground
+        }
         let peak = percentile(&f.v, 99.0).unwrap_or(0.0);
         for k in 0..3 {
             let name = format!("accel_clipping[{k}]");
             if let Some(c) = log.column(&key, &name) {
-                let f = flying(log, &c);
-                if let (Some(a), Some(b)) = (f.v.first(), f.v.last()) {
-                    let rise = (b - a).max(0.0);
-                    clips += rise;
-                    if rise > clipped.0 {
-                        let from = f.v.iter().position(|v| v > a).map(|i| f.t[i]);
-                        clipped = (rise, from, key.clone(), name);
+                let all = flying(log, &c);
+                let (mut rise, mut from) = (0.0, None);
+                for s in &spans {
+                    let f = within(&all, *s);
+                    if let (Some(a), Some(b)) = (f.v.first(), f.v.last()) {
+                        rise += (b - a).max(0.0);
+                        from = from.or(f.v.iter().position(|v| v > a).map(|i| f.t[i]));
                     }
+                }
+                clips += rise;
+                if rise > clipped.0 {
+                    clipped = (rise, from, key.clone(), name);
                 }
             }
         }
