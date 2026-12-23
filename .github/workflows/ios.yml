@@ -49,8 +49,11 @@ jobs:
   simulator:
     name: iPhone and iPad simulators
     if: github.event_name == 'pull_request'
-    runs-on: macos-26
+    # Not the machines the releases need: those are scarce. Same simulators.
+    runs-on: macos-15
     timeout-minutes: 75
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
