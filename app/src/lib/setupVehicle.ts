@@ -142,6 +142,9 @@ export function vehicleLost(sysid: number, kind: HoldKind) {
   useApp.getState().toast("error", t("setupVehicle.lost", { name, what: t(`setupVehicle.what.${kind}`) }));
 }
 
+/** What a vehicle forgets when it restarts. An ESC calibration restarts it on purpose. */
+const FORGOTTEN_AT_BOOT: HoldKind[] = ["accel", "compass", "compassMot", "px4Cal"];
+
 /**
  * The core says a drone or link went away. The calibration screens reset on
  * the same events, which would look like a normal end and let go quietly
@@ -151,6 +154,11 @@ export function onLossEvent(e: CoreEvent) {
   const h = useHold.getState().held;
   if (!h) return;
   if (e.type === "vehicleLost" && e.sysid === h.sysid) return vehicleLost(h.sysid, h.kinds[0]);
+  // Back so fast that it never counted as lost, but it forgot the calibration.
+  if (e.type === "vehicleRestarted" && e.sysid === h.sysid) {
+    const cal = h.kinds.find((k) => FORGOTTEN_AT_BOOT.includes(k));
+    if (cal) return vehicleLost(h.sysid, cal);
+  }
   if (e.type === "linkClosed") {
     const vs = useFleet.getState().vehicles;
     const v = vs.find((x) => x.sysid === h.sysid);

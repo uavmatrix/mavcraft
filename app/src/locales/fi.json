@@ -4482,6 +4482,7 @@
       "orbitCcwOwn": "Kiertää pistettä {{dist}} päässä vastapäivään: {{radius}} säde omalla nopeudellaan",
       "orbitRadius": "Kiertosäde muuttuu arvoon {{radius}}",
       "roi": "Kääntyy osoittamaan sijaintiin ({{dist}} päässä)",
+      "roiGimbal": "Suuntaa gimbalin sijaintiin ({{dist}} päässä)",
       "roiNone": "Lopettaa sijainnin osoittamisen",
       "triggerCamera": "Ottaa kuvan",
       "gimbal": "Gimbal kallistukseen {{pitch}}°, yaw {{yaw}}°",

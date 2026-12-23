@@ -652,6 +652,38 @@ fn is_secret_key(k: &str) -> bool {
     .any(|s| k.contains(s))
 }
 
+/// A name for a whole set of secrets, such as `mapTokens: { mapbox, esri }`.
+/// "key" alone isn't enough here: `keyboard` and `hotkeys` hold plain settings.
+fn is_secret_group(k: &str) -> bool {
+    let k = k.to_ascii_lowercase();
+    [
+        "token",
+        "password",
+        "passwd",
+        "passphrase",
+        "secret",
+        "credential",
+        "apikey",
+        "api_key",
+    ]
+    .iter()
+    .any(|s| k.contains(s))
+}
+
+/// Replace every value in a set of secrets. An empty one stays, to show that
+/// nothing is set.
+fn remove_all(v: &mut serde_json::Value) {
+    match v {
+        serde_json::Value::Object(m) => m.values_mut().for_each(remove_all),
+        serde_json::Value::Array(a) => a.iter_mut().for_each(remove_all),
+        serde_json::Value::String(s) if s.is_empty() => {}
+        serde_json::Value::String(_) | serde_json::Value::Number(_) => {
+            *v = serde_json::Value::String("(removed)".into());
+        }
+        _ => {}
+    }
+}
+
 /// Replace secrets in settings JSON, and passwords in URLs (`rtsp://user:pass@`).
 pub(crate) fn redact(v: &mut serde_json::Value) {
     match v {
@@ -659,6 +691,8 @@ pub(crate) fn redact(v: &mut serde_json::Value) {
             for (k, val) in m.iter_mut() {
                 if is_secret_key(k) && (val.is_string() || val.is_number()) {
                     *val = serde_json::Value::String("(removed)".into());
+                } else if is_secret_group(k) {
+                    remove_all(val);
                 } else {
                     redact(val);
                 }
@@ -912,6 +946,29 @@ mod tests {
         assert_eq!(v["cameras"][1], "udp://0.0.0.0:5600");
         // An object under a "key"-like name is walked, not replaced.
         assert_eq!(v["keyboard"]["layout"], "us");
+    }
+
+    /// The map keys are in one object, named after the map service: the
+    /// names in it say nothing about a secret.
+    #[test]
+    fn redacts_every_value_in_a_set_of_secrets() {
+        let mut v = serde_json::json!({
+            "mavcraft.settings": {
+                "mapTokens": { "mapbox": "pk.abc", "esri": "AAPK1", "maptiler": "" },
+                "hotkeys": { "arm": "Ctrl+A" },
+            },
+            "tokens": ["one", { "two": 2 }],
+        });
+        redact(&mut v);
+        let s = &v["mavcraft.settings"];
+        assert_eq!(s["mapTokens"]["mapbox"], "(removed)");
+        assert_eq!(s["mapTokens"]["esri"], "(removed)");
+        assert_eq!(s["mapTokens"]["maptiler"], "");
+        assert_eq!(s["hotkeys"]["arm"], "Ctrl+A");
+        assert_eq!(
+            v["tokens"],
+            serde_json::json!(["(removed)", { "two": "(removed)" }])
+        );
     }
 
     #[test]
