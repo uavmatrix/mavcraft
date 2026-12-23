@@ -3383,28 +3383,51 @@ impl Gcs {
         let sub = self.subscribe();
         let total = items.len();
         let px4 = kind == MissionType::Mission && self.firmware() == Firmware::Px4;
-        let id = upload_exchange(
-            items,
-            px4,
-            self.firmware() != Firmware::Inav,
-            mt,
-            sys,
-            comp,
-            &|m| self.send(m),
-            &mut |wait| match sub.0.recv_timeout(wait) {
-                Ok(m) => Ok(Some(m)),
-                Err(RecvTimeoutError::Timeout) => Ok(None),
-                Err(RecvTimeoutError::Disconnected) => Err(Error::NotConnected),
-            },
-            &|done| {
-                self.emit(CoreEvent::MissionProgress {
-                    kind: kind.as_str(),
-                    op: "upload",
-                    done,
-                    total,
-                })
-            },
-        )
+        let recv = |wait| match sub.0.recv_timeout(wait) {
+            Ok(m) => Ok(Some(m)),
+            Err(RecvTimeoutError::Timeout) => Ok(None),
+            Err(RecvTimeoutError::Disconnected) => Err(Error::NotConnected),
+        };
+        let write = || {
+            upload_exchange(
+                items,
+                px4,
+                self.firmware() != Firmware::Inav,
+                mt,
+                sys,
+                comp,
+                &|m| self.send(m),
+                &mut |wait| recv(wait),
+                &|done| {
+                    self.emit(CoreEvent::MissionProgress {
+                        kind: kind.as_str(),
+                        op: "upload",
+                        done,
+                        total,
+                    })
+                },
+            )
+        };
+        let erasable = kind == MissionType::Fence
+            && self.firmware() == Firmware::ArduPilot
+            && fence_may_be_erased(items);
+        let kept = || {
+            fence_kept(FENCE_WATCH, sys, comp, &|m| self.send(m), &mut |wait| {
+                recv(wait)
+            })
+        };
+        let id = write()
+            .and_then(|id| {
+                if !erasable || kept()? {
+                    return Ok(id);
+                }
+                log::warn!(target: "mavcraft::mission", "vehicle {sys} erased its new fence, writing it again");
+                let id = write()?;
+                if !kept()? {
+                    return Err(Error::Rejected("the vehicle erased the fence".into()));
+                }
+                Ok(id)
+            })
         .inspect_err(|_| self.mission_progress_over(kind, "upload"))
         .map_err(|e| match e {
             // PX4's items count from the first real one; the plan keeps home in row 0.
@@ -3986,6 +4009,86 @@ pub(crate) fn upload_exchange(
     )
 }
 
+/// The next message `f` wants, or `None` after `timeout`.
+fn wait_message(
+    recv: &mut dyn FnMut(Duration) -> Result<Option<MavMessage>, Error>,
+    timeout: Duration,
+    f: impl Fn(&MavMessage) -> bool,
+) -> Result<Option<MavMessage>, Error> {
+    let end = Instant::now() + timeout;
+    while let Some(left) = end.checked_duration_since(Instant::now()) {
+        match recv(left)? {
+            Some(m) if f(&m) => return Ok(Some(m)),
+            _ => {}
+        }
+    }
+    Ok(None)
+}
+
+/// Ask how long a mission, fence or rally list is, up to `tries` times: its
+/// length and id, or `None` without an answer.
+fn ask_count(
+    mt: MavMissionType,
+    sys: u8,
+    comp: u8,
+    tries: usize,
+    wait: Duration,
+    send: &dyn Fn(&MavMessage) -> Result<(), Error>,
+    recv: &mut dyn FnMut(Duration) -> Result<Option<MavMessage>, Error>,
+) -> Result<Option<(u16, u32)>, Error> {
+    for _ in 0..tries {
+        send(&MavMessage::MISSION_REQUEST_LIST(
+            MISSION_REQUEST_LIST_DATA {
+                target_system: sys,
+                target_component: comp,
+                mission_type: mt,
+            },
+        ))?;
+        if let Some(MavMessage::MISSION_COUNT(c)) = wait_message(
+            recv,
+            wait,
+            |m| matches!(m, MavMessage::MISSION_COUNT(c) if c.mission_type == mt),
+        )? {
+            return Ok(Some((c.count, c.opaque_id)));
+        }
+    }
+    Ok(None)
+}
+
+/// Whether ArduPilot (seen in 4.6 and 4.7) may erase this fence right after
+/// storing it. It keeps the number of corners and circles in FENCE_TOTAL, as 0
+/// when there are fewer than three, and takes a change to 0 for an old ground
+/// station's way to delete the fence. So one or two circles are gone when the
+/// fence before had more. Written again they stay, as the 0 no longer changes.
+fn fence_may_be_erased(items: &[MissionItem]) -> bool {
+    // 5000, the return point, is not counted.
+    !items.is_empty() && items.iter().filter(|i| i.command != 5000).count() < 3
+}
+
+/// ArduPilot looks at FENCE_TOTAL several times a second.
+const FENCE_WATCH: Duration = Duration::from_millis(1500);
+
+/// Whether the vehicle still has a fence `watch` after it took one.
+fn fence_kept(
+    watch: Duration,
+    sys: u8,
+    comp: u8,
+    send: &dyn Fn(&MavMessage) -> Result<(), Error>,
+    recv: &mut dyn FnMut(Duration) -> Result<Option<MavMessage>, Error>,
+) -> Result<bool, Error> {
+    let mt = MavMissionType::MAV_MISSION_TYPE_FENCE;
+    let until = Instant::now() + watch;
+    loop {
+        let last = Instant::now() >= until;
+        let (n, _) = ask_count(mt, sys, comp, 5, Duration::from_millis(1500), send, recv)?
+            .ok_or(Error::Timeout("mission count"))?;
+        if n == 0 || last {
+            return Ok(n > 0);
+        }
+        wait_message(recv, Duration::from_millis(250), |_| false)?;
+    }
+}
+
 /// Read a mission, fence or rally list: its items as the vehicle sends them,
 /// and the list's id (0 when the vehicle gives none). The vehicle is asked for
 /// the length up to `tries` times, `count_wait` each. `send` and `recv` as for
@@ -4001,33 +4104,7 @@ fn download_exchange(
     recv: &mut dyn FnMut(Duration) -> Result<Option<MavMessage>, Error>,
     progress: &dyn Fn(usize, usize),
 ) -> Result<(Vec<MISSION_ITEM_INT_DATA>, u32), Error> {
-    let mut wait = |timeout: Duration, f: &dyn Fn(&MavMessage) -> bool| {
-        let end = Instant::now() + timeout;
-        while let Some(left) = end.checked_duration_since(Instant::now()) {
-            match recv(left)? {
-                Some(m) if f(&m) => return Ok(Some(m)),
-                _ => {}
-            }
-        }
-        Ok::<_, Error>(None)
-    };
-    let mut count = None;
-    for _ in 0..tries {
-        send(&MavMessage::MISSION_REQUEST_LIST(
-            MISSION_REQUEST_LIST_DATA {
-                target_system: sys,
-                target_component: comp,
-                mission_type: mt,
-            },
-        ))?;
-        if let Some(MavMessage::MISSION_COUNT(c)) = wait(
-            count_wait,
-            &|m| matches!(m, MavMessage::MISSION_COUNT(c) if c.mission_type == mt),
-        )? {
-            count = Some((c.count, c.opaque_id));
-            break;
-        }
-    }
+    let count = ask_count(mt, sys, comp, tries, count_wait, send, recv)?;
     let (count, id) = count.ok_or(Error::Timeout("mission count"))?;
     let mut items = Vec::with_capacity(count as usize);
     for seq in 0..count {
@@ -4039,9 +4116,10 @@ fn download_exchange(
                 target_component: comp,
                 mission_type: mt,
             }))?;
-            if let Some(MavMessage::MISSION_ITEM_INT(it)) = wait(
+            if let Some(MavMessage::MISSION_ITEM_INT(it)) = wait_message(
+                recv,
                 Duration::from_millis(1000),
-                &|m| matches!(m, MavMessage::MISSION_ITEM_INT(it) if it.seq == seq && it.mission_type == mt),
+                |m| matches!(m, MavMessage::MISSION_ITEM_INT(it) if it.seq == seq && it.mission_type == mt),
             )? {
                 got = Some(it);
                 break;
@@ -4709,6 +4787,50 @@ mod upload_exchange_tests {
         assert!(same_item(&item(16, 5.0, 3), &item(16, 0.0, 3)));
         // A jump to another row.
         assert!(!same_item(&item(177, 2.0, 2), &item(177, 3.0, 2)));
+    }
+
+    #[test]
+    fn a_fence_the_vehicle_erases_is_noticed() {
+        let fence = |commands: &[u16]| -> Vec<MissionItem> {
+            let item = |&command| MissionItem {
+                command,
+                ..MissionItem::waypoint(0, 1.0, 2.0, 0.0)
+            };
+            commands.iter().map(item).collect()
+        };
+        assert!(fence_may_be_erased(&fence(&[5003])));
+        assert!(fence_may_be_erased(&fence(&[5000, 5003, 5004])));
+        assert!(!fence_may_be_erased(&fence(&[5001, 5001, 5001])));
+        assert!(!fence_may_be_erased(&fence(&[])));
+
+        // Asked again and again: the fence goes only after a moment.
+        let kept = |counts: &[u16]| {
+            let left = RefCell::new(counts.iter().copied().collect::<VecDeque<_>>());
+            let out = RefCell::new(VecDeque::new());
+            fence_kept(
+                Duration::from_millis(600),
+                1,
+                1,
+                &|_| {
+                    let count = left.borrow_mut().pop_front().unwrap_or(2);
+                    out.borrow_mut()
+                        .push_back(MavMessage::MISSION_COUNT(MISSION_COUNT_DATA {
+                            count,
+                            mission_type: MavMissionType::MAV_MISSION_TYPE_FENCE,
+                            ..Default::default()
+                        }));
+                    Ok(())
+                },
+                &mut |_| {
+                    std::thread::sleep(Duration::from_millis(5));
+                    Ok(out.borrow_mut().pop_front())
+                },
+            )
+            .unwrap()
+        };
+        assert!(kept(&[2, 2]));
+        assert!(!kept(&[0]));
+        assert!(!kept(&[2, 0]));
     }
 
     #[test]
