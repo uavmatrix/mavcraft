@@ -1028,6 +1028,7 @@
     "reboot": "vyžaduje restart",
     "notInteger": "Tento parametr přijímá pouze celá čísla",
     "notNumber": "Není číslo",
+    "typeValue": "Vlastní…",
     "modified": "Změněno",
     "default": "Výchozí",
     "noDefaults": "Toto vozidlo nehlásí výchozí hodnoty. ArduPilot 4.1 a novější je posílá přes MAVFTP",

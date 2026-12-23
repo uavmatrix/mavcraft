@@ -1016,6 +1016,7 @@
     "reboot": "redémarrage nécessaire",
     "notInteger": "Ce paramètre n'accepte que des nombres entiers",
     "notNumber": "Ce n'est pas un nombre",
+    "typeValue": "Personnalisé…",
     "modified": "Modifié",
     "default": "Par défaut",
     "noDefaults": "Ce véhicule ne signale pas de valeurs par défaut. ArduPilot 4.1 et versions ultérieures les envoient via MAVFTP",

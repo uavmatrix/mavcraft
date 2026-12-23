@@ -1002,6 +1002,7 @@
     "reboot": "genstart nødvendig",
     "notInteger": "Denne parameter tager kun hele tal",
     "notNumber": "Ikke et tal",
+    "typeValue": "Tilpasset…",
     "modified": "Ændret",
     "default": "Standard",
     "noDefaults": "Dette køretøj rapporterer ikke standardværdier. ArduPilot 4.1 og nyere sender dem over MAVFTP",

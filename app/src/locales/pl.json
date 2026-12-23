@@ -1029,6 +1029,7 @@
     "reboot": "wymagany restart",
     "notInteger": "Ten parametr przyjmuje tylko liczby całkowite",
     "notNumber": "To nie jest liczba",
+    "typeValue": "Własne…",
     "modified": "Zmieniony",
     "default": "Domyślna",
     "noDefaults": "Ten pojazd nie raportuje wartości domyślnych. ArduPilot 4.1 i nowsze wysyłają je przez MAVFTP",

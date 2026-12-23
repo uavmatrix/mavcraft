@@ -998,6 +998,7 @@
     "reboot": "cần khởi động lại",
     "notInteger": "Tham số này chỉ nhận số nguyên",
     "notNumber": "Không phải số",
+    "typeValue": "Tùy chỉnh…",
     "modified": "Đã đổi",
     "default": "Mặc định",
     "noDefaults": "Phương tiện này không báo cáo giá trị mặc định. ArduPilot 4.1 trở lên gửi chúng qua MAVFTP",
