@@ -336,12 +336,20 @@ fn ardupilot_battery_sitl() {
     let off = gcs.param("BATT3_AMP_OFFSET").expect("BATT3_AMP_OFFSET");
     let g0 = current_gap(&gcs);
     set(&gcs, "BATT3_AMP_OFFSET", off + 0.02);
-    let g1 = current_gap(&gcs) - g0;
     let want = 0.02 * apv as f32;
-    assert!(
-        (g1 - want).abs() < want * 0.15 + 0.1,
-        "offset +0.02 V: {g1} A less, want {want}"
-    );
+    // BATT3's current follows a moment later here too, so measure again until
+    // no reading from before the change is left in the mean.
+    let t0 = Instant::now();
+    loop {
+        let g1 = current_gap(&gcs) - g0;
+        if (g1 - want).abs() < want * 0.15 + 0.1 {
+            break;
+        }
+        assert!(
+            t0.elapsed() < Duration::from_secs(20),
+            "offset +0.02 V: {g1} A less, want {want}"
+        );
+    }
     set(&gcs, "BATT3_AMP_OFFSET", off);
 
     let analog = v.batteries.iter().find(|b| b.id == 1).unwrap();
