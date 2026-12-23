@@ -34,6 +34,10 @@ struct Peers {
     by_sysid: HashMap<u8, SocketAddr>,
     /// Every address heard from, and when.
     seen: HashMap<SocketAddr, Instant>,
+    /// Addresses whose messages have our signature but an old time (see
+    /// [`signed_by`]). They get broadcasts, so the heartbeat that sets their
+    /// clock, and nothing addressed to a vehicle.
+    behind: HashMap<SocketAddr, Instant>,
 }
 
 impl Peers {
@@ -45,10 +49,24 @@ impl Peers {
                 self.by_sysid.retain(|_, a| *a != old);
             }
         }
+        self.behind.remove(&from);
         self.seen.insert(from, now);
         for s in sysids {
             self.by_sysid.insert(*s, from);
         }
+    }
+
+    /// `from` sent a message signed with our key long ago.
+    fn heard_behind(&mut self, from: SocketAddr, now: Instant) {
+        if self.seen.contains_key(&from) {
+            return;
+        }
+        if !self.behind.contains_key(&from) && self.behind.len() >= MAX_PEERS {
+            if let Some(old) = self.behind.iter().min_by_key(|(_, t)| **t).map(|(a, _)| *a) {
+                self.behind.remove(&old);
+            }
+        }
+        self.behind.insert(from, now);
     }
 
     /// Where a frame for `target` goes: its vehicle's address when known,
@@ -62,7 +80,12 @@ impl Peers {
         {
             return vec![*a];
         }
-        self.seen.keys().copied().collect()
+        let mut to: Vec<SocketAddr> = self.seen.keys().copied().collect();
+        if target.is_none_or(|t| t == 0) {
+            self.behind.retain(|_, t| now.duration_since(*t) < PEER_TTL);
+            to.extend(self.behind.keys());
+        }
+        to
     }
 }
 
@@ -143,6 +166,27 @@ fn valid_sources(d: &[u8], signing: Option<&SigningData>, allow_unsigned: bool) 
     out
 }
 
+/// Whether a datagram starts with a message signed with `key`, whatever time
+/// it was signed at. An autopilot without a clock signs with the time it saved
+/// last until its GPS has a fix or it hears a signed message from us. Signed
+/// more than a minute ago is refused as a replay, so a vehicle on the bench
+/// that only sends to our port was never answered, and never set its clock.
+fn signed_by(d: &[u8], key: &[u8; 32]) -> bool {
+    if d.len() < 10 || d[0] != 0xFD || d[2] & 1 == 0 {
+        return false;
+    }
+    let total = 10 + usize::from(d[1]) + 2 + 13;
+    if d.len() < total {
+        return false;
+    }
+    let mut raw = [0u8; mavlink::consts::MAX_FRAME_SIZE];
+    raw[..total].copy_from_slice(&d[..total]);
+    let m = MAVLinkV2MessageRaw::from_bytes_unparsed(raw);
+    let mut want = [0u8; mavlink::consts::v2::SIGNATURE_VALUE_SIZE];
+    m.calculate_signature(key, &mut want);
+    m.signature_value() == want
+}
+
 /// The system a frame is addressed to; `None` for a broadcast or a frame
 /// that can't be read (it then goes to everyone, as before).
 fn target_sysid(d: &[u8]) -> Option<u8> {
@@ -188,11 +232,11 @@ fn gone(e: &std::io::Error) -> bool {
 }
 
 /// Listen on `addr`. Returns the socket the MAVLink connection uses (it
-/// talks to the relay only) and the relay. With `signing`, a vehicle's
-/// address is learned only from frames signed with the link's key.
+/// talks to the relay only) and the relay. With a signing `key`, a vehicle's
+/// address is learned only from frames signed with it.
 pub fn open(
     addr: &str,
-    signing: Option<SigningConfig>,
+    key: Option<[u8; 32]>,
     allow_unsigned: bool,
 ) -> std::io::Result<(UdpSocket, Hub)> {
     let public = UdpSocket::bind(addr)?;
@@ -217,7 +261,9 @@ pub fn open(
         thread::Builder::new()
             .name("udp-hub-in".into())
             .spawn(move || {
-                let signing = signing.map(SigningData::from_config);
+                let signing = key.map(|k| {
+                    SigningData::from_config(SigningConfig::new(k, 0, false, allow_unsigned))
+                });
                 let mut buf = [0u8; 65536];
                 while !stop.load(Ordering::SeqCst) {
                     match public.recv_from(&mut buf) {
@@ -228,6 +274,8 @@ pub fn open(
                             let ids = valid_sources(d, signing.as_ref(), allow_unsigned);
                             if !ids.is_empty() {
                                 peers.lock().unwrap().heard(from, &ids, Instant::now());
+                            } else if key.is_some_and(|k| signed_by(d, &k)) {
+                                peers.lock().unwrap().heard_behind(from, Instant::now());
                             }
                             let _ = inner.send(d);
                         }
@@ -431,6 +479,64 @@ mod tests {
         .unwrap();
         assert_eq!(got(&v[0]), vec![Some(1), None]);
         assert_eq!(got(&v[1]), vec![Some(2), None]);
+    }
+
+    #[test]
+    fn a_vehicle_with_its_clock_behind_gets_our_heartbeat() {
+        const KEY: [u8; 32] = [7; 32];
+        // A heartbeat signed at the start of 2015.
+        let old = |key: &[u8; 32]| {
+            let hb = MavMessage::HEARTBEAT(Default::default());
+            let h = MavHeader {
+                system_id: 4,
+                component_id: 1,
+                sequence: 0,
+            };
+            let mut raw = MAVLinkV2MessageRaw::new();
+            raw.serialize_message_for_signing(h, &hb);
+            let mut sig = [0u8; mavlink::consts::v2::SIGNATURE_VALUE_SIZE];
+            raw.calculate_signature(key, &mut sig);
+            raw.signature_value_mut().copy_from_slice(&sig);
+            raw.raw_bytes().to_vec()
+        };
+        assert!(signed_by(&old(&KEY), &KEY));
+        assert!(!signed_by(&old(&[8; 32]), &KEY));
+        assert!(!signed_by(
+            &frame(4, &MavMessage::HEARTBEAT(Default::default())),
+            &KEY
+        ));
+
+        let probe = UdpSocket::bind("127.0.0.1:0").unwrap();
+        let addr = probe.local_addr().unwrap();
+        drop(probe);
+        let (sock, _hub) = open(&addr.to_string(), Some(KEY), false).unwrap();
+        let gcs = UdpConfig::from_socket(sock, UdpMode::Udpout)
+            .unwrap()
+            .connect::<MavMessage>()
+            .unwrap();
+        let vehicle = |key: &[u8; 32]| {
+            let s = UdpSocket::bind("127.0.0.1:0").unwrap();
+            s.set_read_timeout(Some(Duration::from_millis(300)))
+                .unwrap();
+            s.send_to(&old(key), addr).unwrap();
+            s
+        };
+        let (ours, other) = (vehicle(&KEY), vehicle(&[8; 32]));
+        std::thread::sleep(Duration::from_millis(200));
+        let h = MavHeader::default();
+        // Broadcasts only: it hasn't shown yet that it is there now.
+        let cmd = MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
+            target_system: 4,
+            ..Default::default()
+        });
+        gcs.send(&h, &cmd).unwrap();
+        gcs.send(&h, &MavMessage::HEARTBEAT(Default::default()))
+            .unwrap();
+        let mut buf = [0u8; 2048];
+        let n = ours.recv(&mut buf).unwrap();
+        assert_eq!(target_sysid(&buf[..n]), None);
+        assert!(ours.recv(&mut buf).is_err());
+        assert!(other.recv(&mut buf).is_err());
     }
 
     #[test]
