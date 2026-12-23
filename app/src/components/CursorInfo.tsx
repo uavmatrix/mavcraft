@@ -10,6 +10,7 @@ import { ResetSection } from "./ResetSection";
 import { COORD_FORMATS, fmtCoord } from "../lib/coords";
 import { groundElevation } from "../lib/offline";
 import { bearingDeg, distanceM, fmtDistance } from "../lib/geo";
+import { vehicleHomeKey, withVehicleHome } from "../lib/homeItem";
 import { isRoutePoint, pathLength } from "../lib/mission";
 import { live, useApp, type Settings } from "../lib/store";
 import { view3d } from "../lib/map3d";
@@ -77,6 +78,7 @@ export function CursorInfo({ mapRef }: { mapRef: React.RefObject<L.Map | null> }
     const sized = new ResizeObserver(() => (size = { w: el.offsetWidth, h: el.offsetHeight }));
     sized.observe(el);
     let measured: unknown = null;
+    let measuredHome = "";
     let homeElev: Promise<number | null> = Promise.resolve(null);
 
     const schedule = () => {
@@ -108,9 +110,11 @@ export function CursorInfo({ mapRef }: { mapRef: React.RefObject<L.Map | null> }
         map.on("move", schedule);
       }
       const mission = useApp.getState().mission;
-      if (mission !== measured) {
+      const vHome = vehicleHomeKey();
+      if (mission !== measured || vHome !== measuredHome) {
         measured = mission;
-        v.total.textContent = fmtDistance(pathLength(mission));
+        measuredHome = vHome;
+        v.total.textContent = fmtDistance(pathLength(withVehicleHome(mission)));
       }
       // In 3D the hidden 2D map knows nothing of the 3D camera: ask the 3D view.
       const hr = host.getBoundingClientRect();
@@ -161,7 +165,7 @@ export function CursorInfo({ mapRef }: { mapRef: React.RefObject<L.Map | null> }
     host.addEventListener("mousemove", onMove, { passive: true });
     host.addEventListener("mouseleave", onLeave);
     const unsub = useApp.subscribe((s, p) => {
-      if (s.mission !== p.mission) schedule();
+      if (s.mission !== p.mission || (s.t !== p.t && vehicleHomeKey(s.t) !== vehicleHomeKey(p.t))) schedule();
     });
     view3d.moved.add(schedule);
     paint();

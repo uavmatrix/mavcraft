@@ -67,6 +67,7 @@ import { useWeatherPrefs } from "../lib/weather";
 import { useBlocker } from "../lib/placement";
 import { pxPerMetre, updateLines, linesHtml } from "./headingLines";
 import { syncTip } from "./vehicleTip";
+import { useVehicleHomeKey, withVehicleHome } from "../lib/homeItem";
 import { homeSpot, mapSpot, spotNoteKey } from "../lib/mapSpot";
 import { newTileHealth, noteTile } from "../lib/tileHealth";
 import { TilesFailing } from "./TilesFailing";
@@ -909,6 +910,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
   }, [editable, lowLegs, checked, mission]);
 
   // Mission overlay
+  const vehicleHome = useVehicleHomeKey();
   useEffect(() => {
     const layer = missionLayer.current!;
     layer.clearLayers();
@@ -916,7 +918,9 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     // loiter ends at its centre, the next one starts where the plane leaves it.
     const segs: [number, number][][] = [[]];
     let pts = segs[0];
-    const home = mission[0];
+    // From the vehicle's home when the plan has none: the route the stats count and 3D draws.
+    const route = withVehicleHome(mission);
+    const home = route[0];
     if (home && home.x !== 0) pts.push([home.x, home.y]);
     let pendingExit: { c: MissionItem; r: number; ccw: boolean } | null = null;
     // Deliveries: one package marker each instead of their rows' pins.
@@ -1007,7 +1011,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     for (const seg of segs) if (seg.length > 1) layer.addLayer(L.polyline(seg, { color: "#0a0a0a", weight: 6, opacity: 0.45, interactive: false }));
     for (const seg of segs) if (seg.length > 1) layer.addLayer(L.polyline(seg, { color: ROUTE_COLOR, weight: 3.5, interactive: false }));
     // Dots halfway along each leg: drag one to put a waypoint there.
-    const legs = routeVertices(mission);
+    const legs = routeVertices(route);
     if (legs.length - 1 > MAX_LEG_DOTS) return offPins;
     for (let k = 1; k < legs.length; k++) {
       const [a, b] = [legs[k - 1], legs[k]];
@@ -1021,7 +1025,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       layer.addLayer(dot);
     }
     return offPins;
-  }, [mission, selected, editable, editingDelivery]);
+  }, [mission, selected, editable, editingDelivery, vehicleHome]);
 
   // A phone shows the 2D map only: 3D needs the camera bar, Layers and tilt controls the small screen has no room for.
   const in3d = useMap3d((p) => (editable ? p.plan : p.fly)) && !isPhone;
