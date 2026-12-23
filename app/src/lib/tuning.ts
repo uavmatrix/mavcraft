@@ -537,6 +537,19 @@ export function snap(def: TuneDef, shownValue: number): number {
   return Number(Math.min(hi, Math.max(lo, k)).toPrecision(7));
 }
 
+/**
+ * What was typed in a value's field, in shown units: exactly that number, not
+ * the nearest slider step. "same" when the field was left as it was (`shown`
+ * can be rounded, so it must not be stored), "bad" for no number, "range"
+ * outside the hard range.
+ */
+export function typedValue(def: TuneDef, text: string, shown: string): number | "same" | "bad" | "range" {
+  if (text === shown) return "same";
+  const v = Number(text.replace(",", "."));
+  if (text.trim() === "" || !isFinite(v)) return "bad";
+  return v < def.hard[0] || v > def.hard[1] ? "range" : v;
+}
+
 /** Decimals worth showing for a step (0.005 → 3). */
 export function decimalsFor(step: number): number {
   const s = String(step);
