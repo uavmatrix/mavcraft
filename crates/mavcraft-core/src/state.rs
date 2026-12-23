@@ -357,11 +357,14 @@ pub struct VehicleState {
     text_chunks: TextJoiner,
     /// When the last EKF_STATUS_REPORT came.
     ekf_report_at: Option<Instant>,
-    /// Pack voltages BATTERY_STATUS gave for batteries 1 and 2, V. SYS_STATUS
-    /// and BATTERY2 can't carry more than 65.5 V (see [`unwrap_voltage`]).
-    pack_v: [Option<f32>; 2],
-    /// When a GLOBAL_POSITION_INT last gave the height above sea level.
-    pos_alt_at: Option<Instant>,
+    /// Pack voltages BATTERY_STATUS gave for batteries 1 and 2, V, and when
+    /// (`now_us`). SYS_STATUS and BATTERY2 can't carry more than 65.5 V (see
+    /// [`unwrap_voltage`]).
+    pack_v: [Option<(f32, u64)>; 2],
+    /// SYS_STATUS.voltage_battery as it last came, mV.
+    sys_battery_mv: Option<u16>,
+    /// When a GLOBAL_POSITION_INT last gave the height above sea level (`now_us`).
+    pos_alt_at: Option<u64>,
     /// The vehicle's flight plan as commands by seq (0 = not known yet),
     /// ArduPilot numbering (home is item 0).
     mission_cmds: Vec<u16>,
@@ -443,22 +446,38 @@ const EKF_REPORT_STALE: Duration = Duration::from_secs(10);
 
 /// VFR_HUD gives the height above sea level again after no
 /// GLOBAL_POSITION_INT with a position for this long.
-const POS_ALT_STALE: Duration = Duration::from_secs(10);
+const POS_ALT_STALE_US: u64 = 10_000_000;
 
 /// One full turn of a u16 in mV, V.
 const VOLTAGE_WRAP: f32 = 65.536;
 
+/// How far the two messages about one battery may be apart, a moment later and
+/// at another throttle, as a part of the pack voltage.
+const VOLTAGE_MATCH: f32 = 0.1;
+
+/// A BATTERY_STATUS pack voltage counts for this long.
+const PACK_STALE_US: u64 = crate::battery::STALE.as_micros() as u64;
+
 /// A battery voltage from a u16 mV field, V; 0 when unknown (u16::MAX). Over
-/// 65.5 V (a 16S pack or more) ArduPilot lets that field wrap around:
-/// 67.2 V arrives as 1.664 V. `pack` is what BATTERY_STATUS says, which has
-/// room for it but comes less often: it tells how many turns are missing.
-fn unwrap_voltage(mv: u16, pack: Option<f32>) -> f32 {
+/// 65.5 V (a 16S pack or more) ArduPilot lets that field wrap around: 67.2 V
+/// arrives as 1.664 V. `pack` is what BATTERY_STATUS says and when, which has
+/// room for it but comes less often: it tells how many turns are missing. If
+/// no number of turns makes the two agree, the field is about another battery
+/// (PX4's SYS_STATUS has the lowest one) and is taken as it is.
+fn unwrap_voltage(mv: u16, pack: Option<(f32, u64)>, now_us: u64) -> f32 {
+    if mv == u16::MAX {
+        return 0.0;
+    }
     let v = f32::from(mv) / 1000.0;
-    match pack.filter(|p| *p >= VOLTAGE_WRAP - 0.001) {
-        Some(p) if mv == u16::MAX => p,
-        Some(p) => v + ((p - v) / VOLTAGE_WRAP).round().max(0.0) * VOLTAGE_WRAP,
-        None if mv == u16::MAX => 0.0,
-        None => v,
+    let Some((p, at)) = pack else { return v };
+    if now_us.saturating_sub(at) > PACK_STALE_US {
+        return v;
+    }
+    let whole = v + ((p - v) / VOLTAGE_WRAP).round().max(0.0) * VOLTAGE_WRAP;
+    if (whole - p).abs() <= p * VOLTAGE_MATCH {
+        whole
+    } else {
+        v
     }
 }
 
@@ -500,6 +519,7 @@ impl VehicleState {
             text_chunks: TextJoiner::default(),
             ekf_report_at: None,
             pack_v: [None; 2],
+            sys_battery_mv: None,
             pos_alt_at: None,
             mission_cmds: Vec::new(),
             nav_checked: None,
@@ -530,13 +550,18 @@ impl VehicleState {
         self.telemetry.compid = compid;
     }
 
+    /// The time a message came, µs: the log's own while one is read (its
+    /// messages arrive back to back, or slowly), else since the start.
+    fn now_us(&self, now: Instant) -> u64 {
+        self.log_time_us
+            .unwrap_or_else(|| now.saturating_duration_since(self.opened).as_micros() as u64)
+    }
+
     /// Whether a heading from `src` may replace the current one: only when no
     /// better source has been heard lately. Every valid message counts as
     /// heard, also one that doesn't get to set the heading.
     fn take_heading(&mut self, src: HeadingSrc, now: Instant) -> bool {
-        let now_us = self
-            .log_time_us
-            .unwrap_or_else(|| now.saturating_duration_since(self.opened).as_micros() as u64);
+        let now_us = self.now_us(now);
         self.heading_seen[src as usize] = Some(now_us);
         self.heading_seen[src as usize + 1..]
             .iter()
@@ -562,6 +587,11 @@ impl VehicleState {
             Some((seq, at)) => seq != self.telemetry.wp_current || at.elapsed() > NAV_RECHECK,
             None => true,
         }
+    }
+
+    /// The mission it holds as commands by item (0: not known).
+    pub(crate) fn mission_commands(&self) -> &[u16] {
+        &self.mission_cmds
     }
 
     fn update_nav_command(&mut self) {
@@ -746,6 +776,7 @@ impl VehicleState {
         let now = Instant::now();
         self.latest.insert(msg);
         let now_ms = self.elapsed_ms();
+        let now_us = self.now_us(now);
         let t = &mut self.telemetry;
         t.sub.apply(t.class, now_ms, msg);
         t.chute.apply(now_ms, msg);
@@ -807,7 +838,7 @@ impl VehicleState {
                 // another moment than the height above home.
                 if self
                     .pos_alt_at
-                    .is_none_or(|at| now.duration_since(at) > POS_ALT_STALE)
+                    .is_none_or(|at| now_us.saturating_sub(at) > POS_ALT_STALE_US)
                 {
                     t.alt_msl = v.alt;
                 }
@@ -820,7 +851,7 @@ impl VehicleState {
                 t.has_position = real_position(t.lat, t.lon, t.has_gps_pos, t.gps_lat, t.gps_lon);
                 if t.has_position {
                     t.alt_msl = p.alt as f32 / 1000.0;
-                    self.pos_alt_at = Some(now);
+                    self.pos_alt_at = Some(now_us);
                 }
                 t.vel_n = p.vx as f32 / 100.0;
                 t.vel_e = p.vy as f32 / 100.0;
@@ -864,7 +895,8 @@ impl VehicleState {
                 }
             }
             MavMessage::SYS_STATUS(s) => {
-                t.battery_voltage = unwrap_voltage(s.voltage_battery, self.pack_v[0]);
+                self.sys_battery_mv = Some(s.voltage_battery);
+                t.battery_voltage = unwrap_voltage(s.voltage_battery, self.pack_v[0], now_us);
                 t.battery_current = if s.current_battery < 0 {
                     0.0
                 } else {
@@ -958,9 +990,9 @@ impl VehicleState {
                 t.xtrack_error = n.xtrack_error;
             }
             MavMessage::BATTERY_STATUS(b) if b.id == 0 => {
-                self.pack_v[0] = crate::battery::pack_voltage(b);
-                if let Some(v) = self.pack_v[0].filter(|v| *v >= VOLTAGE_WRAP) {
-                    t.battery_voltage = v;
+                self.pack_v[0] = crate::battery::pack_voltage(b).map(|v| (v, now_us));
+                if let Some(mv) = self.sys_battery_mv {
+                    t.battery_voltage = unwrap_voltage(mv, self.pack_v[0], now_us);
                 }
                 let cells = crate::battery::cells_of(b);
                 t.has_cells = !cells.is_empty();
@@ -990,9 +1022,9 @@ impl VehicleState {
                 }
             }
             MavMessage::BATTERY_STATUS(b) if b.id == 1 => {
-                self.pack_v[1] = crate::battery::pack_voltage(b);
+                self.pack_v[1] = crate::battery::pack_voltage(b).map(|v| (v, now_us));
                 t.has_battery2 = true;
-                t.battery2_voltage = self.pack_v[1].unwrap_or(0.0);
+                t.battery2_voltage = self.pack_v[1].map_or(0.0, |(v, _)| v);
                 t.battery2_current = if b.current_battery < 0 {
                     0.0
                 } else {
@@ -1002,7 +1034,7 @@ impl VehicleState {
             }
             MavMessage::BATTERY2(b) => {
                 t.has_battery2 = true;
-                t.battery2_voltage = unwrap_voltage(b.voltage, self.pack_v[1]);
+                t.battery2_voltage = unwrap_voltage(b.voltage, self.pack_v[1], now_us);
                 t.battery2_current = if b.current_battery < 0 {
                     0.0
                 } else {
@@ -1728,6 +1760,22 @@ mod tests {
         near(v.snapshot().battery_voltage, 12.6);
         v.apply(6, &sys(u16::MAX));
         near(v.snapshot().battery_voltage, 0.0);
+        // PX4's SYS_STATUS is about its lowest battery, here not the first.
+        v.apply(6, &bat(0, &[65534, 9466]));
+        v.apply(6, &sys(22_200));
+        near(v.snapshot().battery_voltage, 22.2);
+        // A BATTERY_STATUS that stopped coming no longer counts (log time).
+        v.log_time_us = Some(1_000_000);
+        v.apply(6, &bat(0, &[65534, 1666]));
+        v.apply(6, &sys(1664));
+        near(v.snapshot().battery_voltage, 67.2);
+        v.apply(6, &sys(u16::MAX));
+        near(v.snapshot().battery_voltage, 0.0);
+        v.log_time_us = Some(12_000_000);
+        v.apply(6, &sys(12_600));
+        near(v.snapshot().battery_voltage, 12.6);
+        v.apply(6, &sys(1664));
+        near(v.snapshot().battery_voltage, 1.664);
 
         // The second battery: BATTERY2 comes in between.
         v.apply(7, &bat(1, &[65534, 1666]));
@@ -1778,6 +1826,15 @@ mod tests {
         v.apply(1, &gpi(604_000, -353_632_610));
         v.apply(2, &vfr(20.0));
         assert_eq!(v.snapshot().alt_msl, 604.0);
+        // No position for a while, by the log's clock: VFR_HUD again.
+        v.log_time_us = Some(1_000_000);
+        v.apply(3, &gpi(604_000, -353_632_610));
+        v.log_time_us = Some(10_000_000);
+        v.apply(4, &vfr(590.0));
+        assert_eq!(v.snapshot().alt_msl, 604.0);
+        v.log_time_us = Some(11_500_000);
+        v.apply(5, &vfr(590.0));
+        assert_eq!(v.snapshot().alt_msl, 590.0);
     }
 
     fn text(id: u16, chunk_seq: u8, t: &str) -> MavMessage {

@@ -3345,11 +3345,11 @@ impl Gcs {
             e => e,
         })?;
         if kind == MissionType::Mission && self.firmware() != Firmware::Px4 {
-            self.inner
-                .state
-                .lock()
-                .unwrap()
-                .set_mission_commands(items.iter().map(|i| i.command).collect());
+            let cmds: Vec<u16> = items.iter().map(|i| i.command).collect();
+            if let Some(e) = self.inner.fleet.lock().unwrap().vehicles.get_mut(&sys) {
+                e.state.set_mission_commands(cmds.clone());
+            }
+            self.inner.state.lock().unwrap().set_mission_commands(cmds);
         }
         Ok(id)
     }

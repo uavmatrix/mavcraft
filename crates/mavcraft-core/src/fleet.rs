@@ -73,6 +73,9 @@ pub(crate) struct Entry {
     /// Paused by our Pause while flying a mission: how, and the mode it shows
     /// while paused. Forgotten once the mode changes (see [`Entry::paused_now`]).
     pub(crate) paused: Option<(PauseHow, String)>,
+    /// An ArduPlane flew an orbit in the Guided session it is still in:
+    /// Guided keeps the orbit's radius and direction for the points after it.
+    pub(crate) guided_radius: bool,
     /// Its own link is a high latency (satellite) link: slower health limits.
     pub(crate) hl_primary: bool,
     /// A high latency link that also reaches it, taken over when its own
@@ -1145,6 +1148,7 @@ impl Gcs {
                                 params: None,
                                 warning: None,
                                 paused: None,
+                                guided_radius: false,
                                 hl_primary: self.is_hl_link(&src.url),
                                 hl: None,
                                 left_url: None,
@@ -1232,6 +1236,9 @@ impl Gcs {
                         let t = e.state.snapshot();
                         e.paused_now(&t);
                     }
+                    if e.guided_radius && matches!(msg, MavMessage::HEARTBEAT(_)) {
+                        e.guided_radius = e.state.telemetry.mode == "GUIDED";
+                    }
                 } else if e.link_id == src.id
                     && matches!(
                         msg,
@@ -1318,6 +1325,7 @@ impl Gcs {
                 | MavMessage::MISSION_REQUEST_INT(_)
                 | MavMessage::MISSION_REQUEST(_)
                 | MavMessage::MISSION_ACK(_)
+                | MavMessage::MISSION_CURRENT(_)
                 | MavMessage::STATUSTEXT(_)
                 | MavMessage::HOME_POSITION(_)
                 | MavMessage::GPS_GLOBAL_ORIGIN(_)
@@ -1922,6 +1930,7 @@ impl Gcs {
                 params: None,
                 warning: None,
                 paused: None,
+                guided_radius: false,
                 hl_primary: self.is_hl_link(&c.link_url),
                 hl: None,
                 left_url: None,
@@ -3228,11 +3237,23 @@ impl Gcs {
                         what: "missionItem".into(),
                     },
                 );
-                // ArduPilot reports the next item it can navigate to when `seq`
-                // is not one (a jump tag, a speed change), and item 1 for home.
-                let skips = accepted && v.fw == Firmware::ArduPilot;
-                let there = |t: &Telemetry| t.wp_current == *seq || (skips && t.wp_current > *seq);
-                if !self.wait_tel(sys, v.confirm_wait(), there) {
+                let done = if accepted && v.fw == Firmware::ArduPilot {
+                    let sub = self.fleet_subscribe();
+                    let cmds = self.fleet_mission_commands(sys);
+                    // A report from before the jump may be past `seq` already:
+                    // only one that comes after it counts for a later item.
+                    self.fleet_tel(sys).is_some_and(|t| t.wp_current == *seq)
+                        || wait_fleet(&sub, sys, None, v.confirm_wait(), |m| match m {
+                            MavMessage::MISSION_CURRENT(c) => {
+                                jump_reached(&cmds, *seq, c.seq).then_some(())
+                            }
+                            _ => None,
+                        })
+                        .is_some()
+                } else {
+                    self.wait_tel(sys, v.confirm_wait(), |t| t.wp_current == *seq)
+                };
+                if !done {
                     return Err(Error::Timeout("mission item"));
                 }
             }
@@ -3288,12 +3309,23 @@ impl Gcs {
         } else {
             (MavFrame::MAV_FRAME_GLOBAL_RELATIVE_ALT_INT, alt)
         };
+        // After an orbit, circle the new point at the plane's own loiter
+        // radius again, not the orbit's.
+        let orbited = {
+            let f = self.inner.fleet.lock().unwrap();
+            f.vehicles.get(&v.sys).is_some_and(|e| e.guided_radius)
+        };
+        let (radius, ccw) = orbited
+            .then(|| autopilot::loiter_radius(v.kind))
+            .flatten()
+            .and_then(|lr| self.find_param_on(v, lr.param))
+            .map_or((0.0, f32::NAN), |p| own_loiter(p.value));
         self.command_int_to(
             job,
             v,
             MavCmd::MAV_CMD_DO_REPOSITION,
             frame,
-            [-1.0, 1.0, 0.0, f32::NAN],
+            [-1.0, 1.0, radius, ccw],
             (lat, lon, z),
             "flyTo",
         )
@@ -3357,6 +3389,9 @@ impl Gcs {
                 }
                 let z = r.alt.unwrap_or(tel.alt_rel);
                 let ccw = if r.clockwise { 0.0 } else { 1.0 };
+                if let Some(e) = self.inner.fleet.lock().unwrap().vehicles.get_mut(&v.sys) {
+                    e.guided_radius = true;
+                }
                 self.command_int_to(
                     job,
                     v,
@@ -3979,6 +4014,15 @@ impl Gcs {
         }
     }
 
+    /// A fleet member's mission as commands by item (0: not known).
+    fn fleet_mission_commands(&self, sys: u8) -> Vec<u16> {
+        let f = self.inner.fleet.lock().unwrap();
+        f.vehicles
+            .get(&sys)
+            .map(|e| e.state.mission_commands().to_vec())
+            .unwrap_or_default()
+    }
+
     /// How a fleet member was paused, if it still is.
     fn fleet_paused(&self, sys: u8) -> Option<PauseHow> {
         let mut f = self.inner.fleet.lock().unwrap();
@@ -4472,6 +4516,27 @@ fn entry_kind(e: &Entry, mav_type: u32) -> Kind {
     Kind::new(e.firmware, e.class, mav_type, q).with_flavor(e.state.telemetry.flavor)
 }
 
+/// Whether the first MISSION_CURRENT after an ArduPilot vehicle accepted a jump
+/// to item `seq` says it made the jump. The vehicle goes on from `seq` to the
+/// first item it can navigate to: a jump tag or a speed change is never the
+/// current item, nor is home. A DO_JUMP on the way takes it anywhere. `cmds` is
+/// its mission, as far as it is known.
+fn jump_reached(cmds: &[u16], seq: u16, reported: u16) -> bool {
+    use crate::mission_resume::{is_nav, rc};
+    reported >= seq
+        || cmds
+            .iter()
+            .skip(usize::from(seq))
+            .take_while(|c| !is_nav(**c))
+            .any(|c| *c == rc::DO_JUMP)
+}
+
+/// ArduPlane's WP_LOITER_RAD (negative: anticlockwise) as DO_REPOSITION's
+/// radius (param3) and direction (param4: 0 clockwise, 1 anticlockwise).
+fn own_loiter(param: f64) -> (f32, f32) {
+    (param.abs() as f32, if param < 0.0 { 1.0 } else { 0.0 })
+}
+
 /// The value to write for a loiter radius of `radius` m (negative:
 /// anticlockwise): rounded, kept within the parameter's range, and positive
 /// where the parameter has no direction.
@@ -4543,6 +4608,27 @@ mod tests {
         assert!(stale_prearm("PreArm: GPS 1: Bad fix", true));
         assert!(!stale_prearm("PreArm: GPS 1: Bad fix", false));
         assert!(!stale_prearm("Battery 1 is low", true));
+    }
+
+    #[test]
+    fn a_jump_ends_at_the_next_item_to_fly() {
+        // Home, takeoff, speed, tag, waypoint, waypoint, jump, waypoint.
+        let m = [16, 22, 178, 600, 16, 16, 177, 16];
+        for (seq, at) in [(0, 1), (1, 1), (2, 4), (3, 4), (4, 4), (5, 5)] {
+            assert!(jump_reached(&m, seq, at), "{seq} -> {at}");
+            assert!(jump_reached(&[], seq, at), "{seq} -> {at}");
+        }
+        // Forwards, but still on the item before.
+        assert!(!jump_reached(&m, 5, 4));
+        assert!(!jump_reached(&[], 5, 4));
+        // The DO_JUMP goes back to 4.
+        assert!(jump_reached(&m, 6, 4));
+    }
+
+    #[test]
+    fn own_loiter_radius_and_direction() {
+        assert_eq!(own_loiter(80.0), (80.0, 0.0));
+        assert_eq!(own_loiter(-120.0), (120.0, 1.0));
     }
 
     #[test]

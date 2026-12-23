@@ -3,6 +3,7 @@
 //! - in LOITER, 150 m makes it circle at 150 m from the loiter centre
 //!   (NAV_CONTROLLER_OUTPUT wp_dist), banked right (clockwise);
 //! - -150 m flips it to anticlockwise (banked left) on the same circle;
+//! - a Fly to after an orbit circles at this radius, not the orbit's;
 //! - the old radius can be written back (what "only this flight" does).
 //!
 //! Runs with `ARDUPILOT_SITL_PLANE` and `ARDUPILOT_DEFAULTS` (the folder with
@@ -247,6 +248,38 @@ fn arduplane_loiter_radius_sitl() {
         "-150 m: circle radius {d:.1} m, mean bank {:.1}°",
         roll.to_degrees()
     );
+    assert!((d - 150.0).abs() < TOLERANCE, "flew a {d} m circle");
+    assert!(roll < -0.1, "banked {roll} rad: not anticlockwise");
+
+    // An orbit has its own radius and direction. The next Fly to circles its
+    // point at the plane's own again: 150 m, anticlockwise.
+    let here = v(&gcs);
+    run(FleetAction::Orbit {
+        lat: here.lat,
+        lon: here.lon,
+        radius: 250.0,
+        clockwise: true,
+        speed: 0.0,
+        alt: None,
+        adjust: false,
+    });
+    sleep(Duration::from_secs(40));
+    let (_, roll) = sample(&gcs, 10);
+    assert!(roll > 0.05, "the orbit banked {roll} rad: not clockwise");
+    run(FleetAction::FlyTo {
+        lat: here.lat,
+        lon: here.lon,
+        alt: here.alt_rel,
+        points: Vec::new(),
+    });
+    assert!(
+        failed.lock().unwrap().is_empty(),
+        "{:?}",
+        failed.lock().unwrap()
+    );
+    sleep(Duration::from_secs(40));
+    let (d, roll) = sample(&gcs, 2 * LAP);
+    eprintln!("Fly to after an orbit: circle radius {d:.1} m");
     assert!((d - 150.0).abs() < TOLERANCE, "flew a {d} m circle");
     assert!(roll < -0.1, "banked {roll} rad: not anticlockwise");
 
