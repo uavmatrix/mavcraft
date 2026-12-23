@@ -1,16 +1,18 @@
 //! Link configuration and opening of MAVLink transports.
 
-use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use mavlink::dialects::ardupilotmega::MavMessage;
 use mavlink::error::{MessageReadError, MessageWriteError};
 use mavlink::{
-    Connectable, MAVLinkMessageRaw, MAVLinkV2MessageRaw, MavConnection, MavHeader, SerialConfig,
-    SigningConfig, SigningData, TcpConfig, TcpMode, UdpConfig, UdpMode,
+    Connectable, MAVLinkMessageRaw, MAVLinkV2MessageRaw, MavConnection, MavHeader, SigningConfig,
+    SigningData, TcpConfig, TcpMode, UdpConfig, UdpMode,
 };
 use serde::{Deserialize, Serialize};
 
+use crate::serial_link::SerialLink;
 use crate::signing::LinkId;
 use crate::Error;
 
@@ -27,12 +29,17 @@ pub(crate) const RADIO_STATUS_ID: u32 = 109;
 /// sending, its read never returns, a closed link's reader never ends and
 /// the serial port stays taken.
 pub struct Connection {
-    mav: mavlink::Connection<MavMessage>,
+    mav: Mav,
     signing: Option<Signing>,
     /// The next sequence number, for every message we send. Held until the
     /// bytes are out: a receiver refuses a message signed before one it
     /// already has.
     sequence: Mutex<u8>,
+}
+
+enum Mav {
+    Net(mavlink::Connection<MavMessage>),
+    Serial(SerialLink),
 }
 
 struct Signing {
@@ -43,12 +50,11 @@ struct Signing {
 }
 
 impl Connection {
-    fn new(
-        mut mav: mavlink::Connection<MavMessage>,
-        signing: Option<(SigningConfig, bool, Option<LinkId>)>,
-    ) -> Self {
+    fn new(mut mav: Mav, signing: Option<(SigningConfig, bool, Option<LinkId>)>) -> Self {
         // Radios may report their signal in MAVLink 1 (see recv_raw).
-        mav.set_allow_recv_any_version(true);
+        if let Mav::Net(mav) = &mut mav {
+            mav.set_allow_recv_any_version(true);
+        }
         Self {
             mav,
             signing: signing.map(|(config, allow_unsigned, id)| Signing {
@@ -64,7 +70,10 @@ impl Connection {
     /// MAVLink 1) is an `Interrupted` error, so the caller gets to look at
     /// its stop flag.
     pub fn recv_raw(&self) -> Result<MAVLinkMessageRaw, MessageReadError> {
-        let raw = self.mav.recv_raw()?;
+        let raw = match &self.mav {
+            Mav::Net(mav) => mav.recv_raw()?,
+            Mav::Serial(port) => port.recv_raw()?,
+        };
         let radio = raw.message_id() == RADIO_STATUS_ID;
         let ok = match (&raw, &self.signing) {
             // Only MAVLink 2 is read from vehicles.
@@ -101,7 +110,18 @@ impl Connection {
         if let Some(s) = signing {
             s.data.sign_message(&mut raw);
         }
-        self.mav.send_raw(&MAVLinkMessageRaw::V2(raw))
+        let raw = MAVLinkMessageRaw::V2(raw);
+        match &self.mav {
+            Mav::Net(mav) => mav.send_raw(&raw),
+            Mav::Serial(port) => port.send_raw(&raw),
+        }
+    }
+
+    /// The link's reader has ended: give its serial port back.
+    pub(crate) fn reader_ended(&self) {
+        if let Mav::Serial(port) = &self.mav {
+            port.close();
+        }
     }
 }
 
@@ -286,7 +306,7 @@ impl LinkConfig {
                 let conn = cfg
                     .connect::<MavMessage>()
                     .map_err(|e| Error::Open(self.to_url(), e.to_string()))?;
-                Ok((signed(conn), None, Waker(Wake::Tcp(wake))))
+                Ok((signed(Mav::Net(conn)), None, Waker(Wake::Tcp(wake))))
             }
             LinkConfig::Udp { bind, port } => {
                 // Several vehicles may send to this port: a relay answers
@@ -304,12 +324,19 @@ impl LinkConfig {
                     .connect::<MavMessage>()
                     .map_err(err)?;
                 Ok((
-                    signed(conn),
+                    signed(Mav::Net(conn)),
                     Some(LinkGuard::UdpHub(hub)),
                     Waker(Wake::Nothing),
                 ))
             }
-            _ => Ok((self.open()?, None, Waker(Wake::Nothing))),
+            _ => {
+                let conn = self.open()?;
+                let wake = match &conn.mav {
+                    Mav::Serial(port) => Wake::Serial(port.stop_flag()),
+                    Mav::Net(_) => Wake::Nothing,
+                };
+                Ok((conn, None, Waker(wake)))
+            }
         }
     }
 
@@ -332,9 +359,11 @@ impl LinkConfig {
             LinkConfig::Tcp { host, port } => {
                 TcpConfig::new(format!("{host}:{port}"), TcpMode::TcpOut).connect::<MavMessage>()
             }
-            LinkConfig::Serial { port, baud } => SerialConfig::new(port.clone(), *baud)
-                .timeout(timeout)
-                .connect::<MavMessage>(),
+            LinkConfig::Serial { port, baud } => {
+                return SerialLink::open(port, *baud, timeout)
+                    .map(|port| signed(Mav::Serial(port)))
+                    .map_err(|e| Error::Open(self.to_url(), e.to_string()));
+            }
             LinkConfig::Uavlink { .. }
             | LinkConfig::MspSerial { .. }
             | LinkConfig::MspTcp { .. } => {
@@ -342,12 +371,12 @@ impl LinkConfig {
             }
         }
         .map_err(|e| Error::Open(self.to_url(), e.to_string()))?;
-        Ok(signed(conn))
+        Ok(signed(Mav::Net(conn)))
     }
 }
 
 /// The connection with the signing settings in force now.
-fn signed(conn: mavlink::Connection<MavMessage>) -> Connection {
+fn signed(conn: Mav) -> Connection {
     let config = crate::signing::config();
     Connection::new(
         conn,
@@ -358,13 +387,14 @@ fn signed(conn: mavlink::Connection<MavMessage>) -> Connection {
 /// Gets a link's reader back to its stop flag when the link closes.
 ///
 /// Most readers return every read timeout; a TCP one is woken by shutting
-/// its socket.
+/// its socket, a serial one by a flag it looks at between reads.
 pub struct Waker(Wake);
 
 enum Wake {
     Nothing,
     /// Shut the socket: the read fails at once.
     Tcp(std::net::TcpStream),
+    Serial(Arc<AtomicBool>),
 }
 
 impl Waker {
@@ -374,6 +404,7 @@ impl Waker {
             Wake::Tcp(s) => {
                 let _ = s.shutdown(std::net::Shutdown::Both);
             }
+            Wake::Serial(stop) => stop.store(true, Ordering::SeqCst),
         }
     }
 }
@@ -567,7 +598,7 @@ mod tests {
             .unwrap();
         let config = SigningConfig::new([7; 32], 0, true, allow_unsigned);
         (
-            Connection::new(mav, Some((config, allow_unsigned, None))),
+            Connection::new(Mav::Net(mav), Some((config, allow_unsigned, None))),
             to,
         )
     }
@@ -577,7 +608,7 @@ mod tests {
             .connect::<MavMessage>()
             .unwrap();
         Connection::new(
-            mav,
+            Mav::Net(mav),
             key.map(|k| (SigningConfig::new(k, 0, true, false), false, None)),
         )
     }
@@ -630,7 +661,7 @@ mod tests {
             .read_timeout(Duration::from_millis(200))
             .connect::<MavMessage>()
             .unwrap();
-        let link = Connection::new(mav, None);
+        let link = Connection::new(Mav::Net(mav), None);
         let h = MavHeader::default();
         let heartbeat = MavMessage::HEARTBEAT(Default::default());
         let radio = MavMessage::RADIO_STATUS(Default::default());
