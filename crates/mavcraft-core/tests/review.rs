@@ -472,11 +472,12 @@ fn dataflash_height_is_the_flights_own() {
         match s {
             0..=9 => at(s, 0.1, f64::NAN),
             // Carried up to the field, then a flight of 60 m.
-            10..=19 => at(s, 488.0, 0.0),
+            10..=18 => at(s, 488.0, 0.0),
             25..=35 => at(s, 560.0, 72.0),
-            // The second flight, from a place 30 m higher, reaches 45 m.
-            44..=54 => at(s, 530.0, 42.0),
-            55..=65 => at(s, 575.0, 87.0),
+            // The second flight, from a place 30 m higher, reaches 80 m. Its
+            // first position after arming is already up there.
+            44..=49 => at(s, 530.0, 42.0),
+            50..=65 => at(s, 610.0, 122.0),
             // Disarmed: the height is reset.
             71.. => at(s, 672.0, 184.0),
             _ => at(s, 500.0, 12.0),
@@ -485,7 +486,7 @@ fn dataflash_height_is_the_flights_own() {
     let log = open(w.buf, "plane.bin");
     assert_eq!(log.info().armed.len(), 2, "{:?}", log.info().armed);
     let max = log.info().stats.max_alt_m;
-    assert!((max - 60.0).abs() < 0.01, "{max}");
+    assert!((max - 80.0).abs() < 0.01, "{max}");
     assert!(log.track().alt.iter().all(|&a| a > 400.0));
 }
 

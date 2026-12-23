@@ -501,9 +501,9 @@ impl ReviewLog {
                 s.max_speed_ms = v;
             }
         }
-        // Height above the take-off point, not MSL: every flight from the
-        // place it armed, and nothing from before or after. A log can start
-        // long before that, before the vehicle knows its height.
+        // Height above the take-off point, not MSL: every flight from where
+        // it armed, and nothing from before or after. A log can start long
+        // before that, before the vehicle knows its height.
         let whole = [[f64::NEG_INFINITY, f64::INFINITY]];
         let flights = if self.info.armed.is_empty() {
             &whole[..]
@@ -511,7 +511,9 @@ impl ReviewLog {
             &self.info.armed
         };
         for f in flights {
-            let from = tr.t.partition_point(|&t| t < f[0]);
+            // The position before arming is still on the ground; the first
+            // one after it may not be.
+            let from = tr.t.partition_point(|&t| t <= f[0]).saturating_sub(1);
             let to = tr.t.partition_point(|&t| t <= f[1]).max(from);
             let alt = &tr.alt[from..to];
             if let Some(&a0) = alt.first() {
