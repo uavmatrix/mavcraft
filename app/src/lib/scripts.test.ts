@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { appletVehicle, isEngineInfo, filterApplets, lastError, linesForScript, markChanged, newScriptTemplate, noteScriptingEnable, noteScriptsBoot, parseLuaError, patchScripts, scriptName, scriptsOwner, scriptStatus, showScriptsOf, takeMessages, useScripts, type Applet, type ConsoleLine } from "./scripts";
+import { appletVehicle, isEngineInfo, filterApplets, lastError, linesForScript, markChanged, newScriptTemplate, noteScriptingEnable, noteScriptsBoot, parseLuaError, patchScripts, restartedByHand, scriptName, scriptsOwner, scriptStatus, showScriptsOf, takeMessages, useScripts, type Applet, type ConsoleLine } from "./scripts";
 
 let id = 0;
 const line = (text: string, severity = 6): ConsoleLine => ({ id: id++, at: 0, severity, text, error: parseLuaError(text) });
@@ -172,5 +172,18 @@ describe("scripting turned on needs a reboot", () => {
     expect(waits()).toBe(false);
     showScriptsOf(1);
     expect(waits()).toBe(true);
+  });
+  it("notices it before the page is opened", () => {
+    noteScriptingEnable(7, 0, 1);
+    showScriptsOf(7);
+    expect(waits()).toBe(true);
+    noteScriptsBoot(7);
+  });
+  it("counts a drone that went away as restarted, not one that armed", () => {
+    const ok = { sysid: 1, health: "ok" as const, armed: true };
+    expect(restartedByHand([1], [ok], [ok])).toEqual([]);
+    expect(restartedByHand([1], [{ sysid: 1, health: "lost" }], [ok])).toEqual([1]);
+    expect(restartedByHand([1], [], [ok])).toEqual([1]);
+    expect(restartedByHand([1], [], [])).toEqual([]);
   });
 });

@@ -3,9 +3,8 @@
 // and errors from STATUSTEXT, and ArduPilot's applet gallery.
 import { invoke } from "./vehicleInvoke";
 import { create } from "zustand";
-import type { StatusText, VehicleClass } from "./core";
+import type { FleetVehicle, StatusText, VehicleClass } from "./core";
 import type { DirEntry } from "./tools";
-import { stillWaiting } from "./compassReboot";
 import { shownSysid, useFleet } from "./fleet";
 import { onRebootSent } from "./rebootWatch";
 import { useApp } from "./store";
@@ -357,20 +356,36 @@ export function watchConsole() {
   useApp.subscribe((s, prev) => {
     follow(); // before its messages, so they land with the right drone
     if (s.messages !== prev.messages) takeMessages(s.messages, Date.now());
-    if (s.params !== prev.params && s.paramsOf !== null && s.paramsOf === prev.paramsOf) {
-      noteScriptingEnable(s.paramsOf, prev.params.SCR_ENABLE?.value, s.params.SCR_ENABLE?.value);
-    }
+  });
+}
+
+/** Drones whose scripting waits for a reboot that may have happened: gone from
+ *  the link, so perhaps restarted by hand. Armed says nothing: it arms without scripting. */
+export function restartedByHand(waiting: number[], fleet: Pick<FleetVehicle, "sysid" | "health">[], before: Pick<FleetVehicle, "sysid">[]): number[] {
+  return waiting.filter((id) => {
+    const v = fleet.find((x) => x.sysid === id);
+    return v ? v.health === "lost" : before.some((x) => x.sysid === id);
+  });
+}
+
+/** Notice scripting being turned on from any page, once per window at its start. */
+export function watchScriptingEnable() {
+  useApp.subscribe((s, prev) => {
+    if (s.params === prev.params || s.paramsOf === null || s.paramsOf !== prev.paramsOf) return;
+    noteScriptingEnable(s.paramsOf, prev.params.SCR_ENABLE?.value, s.params.SCR_ENABLE?.value);
   });
   onRebootSent((sent) => {
     const of = shownSysid();
-    if (of !== null) sent.then(() => noteScriptsBoot(of), () => {});
+    if (of === null) return;
+    sent.then(
+      () => noteScriptsBoot(of),
+      () => {},
+    );
   });
-  // One that went away may have been restarted by hand.
   useFleet.subscribe((s, before) => {
     const waiting = [...kept].filter(([, k]) => k.needsReboot).map(([id]) => id);
     if (owner !== null && useScripts.getState().needsReboot) waiting.push(owner);
-    const left = stillWaiting(waiting, s.vehicles, before.vehicles);
-    waiting.filter((id) => !left.includes(id)).forEach(noteScriptsBoot);
+    if (waiting.length) restartedByHand(waiting, s.vehicles, before.vehicles).forEach(noteScriptsBoot);
   });
 }
 
