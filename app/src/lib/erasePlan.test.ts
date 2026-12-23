@@ -23,7 +23,7 @@ it("asks, erases the vehicle's plan and keeps the one on screen", async () => {
   expect(clear).not.toHaveBeenCalled();
   answer(true);
   expect(await p).toBe(true);
-  expect(clear).toHaveBeenCalledOnce();
+  expect(clear).toHaveBeenCalledExactlyOnceWith("mission", 1);
   expect(useApp.getState().mission).toHaveLength(2);
   expect(useApp.getState().missionDirty).toBe(true);
   expect(usePlanOnVehicle.getState().synced[1].count).toBe(0);

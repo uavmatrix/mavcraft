@@ -223,7 +223,17 @@ fn tcp_connect_and_modes() {
         gcs.motor_test(1, 5.0, 1.0, 1),
         Err(mavcraft_core::Error::Armed)
     ));
+    assert!(matches!(
+        gcs.mission_clear(),
+        Err(mavcraft_core::Error::Armed)
+    ));
     gcs.arm(false, false).unwrap();
+    // Nor erase the plan of another vehicle than the one asked about.
+    let other = gcs.telemetry().sysid + 1;
+    assert!(matches!(
+        gcs.for_vehicle(Some(other)).mission_clear(),
+        Err(mavcraft_core::Error::WrongVehicle(v)) if v == other
+    ));
     gcs.disconnect();
 }
 

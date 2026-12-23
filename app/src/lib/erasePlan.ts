@@ -22,7 +22,7 @@ export async function erasePlan(): Promise<boolean> {
     // An armed vehicle may be about to fly it. ArduPilot refuses that itself, PX4 doesn't.
     if (armedNow()) return s.toast("warn", i18n.t("setup.disarmFirst"));
     const { epoch } = usePlanOnVehicle.getState();
-    if (!(await run(core.missionClear().then(() => true), "plan.erased", { name }))) return;
+    if (!(await run(core.missionClear("mission", sysid).then(() => true), "plan.erased", { name }))) return;
     done = true;
     wrote(sysid, [], 0, Date.now(), epoch);
     forgetResume([sysid]);

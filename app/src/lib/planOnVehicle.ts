@@ -97,6 +97,8 @@ export function syncView(items: MissionItem[], sysid: number | null | undefined,
   // Telemetry can still carry the old plan's id or count for a moment after a write or read.
   const settled = now - s.at > SETTLE_MS;
   if (settled && s.missionId && vp.missionId && s.missionId !== vp.missionId) return { kind: "changedOnVehicle" };
+  // Erased from here, and it holds a plan again.
+  if (settled && !s.count && vp.total) return { kind: "changedOnVehicle" };
   // Without an id, the count: the plan PX4 holds can differ in count from the one on screen, but PX4 sends ids.
   if (settled && !vp.missionId && vp.total != null && vp.total !== s.count) return { kind: "changedOnVehicle" };
   // Nothing on the vehicle (erased) and nothing on screen: nothing to say.

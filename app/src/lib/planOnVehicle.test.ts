@@ -31,6 +31,8 @@ describe("plan on the vehicle", () => {
     expect(view().kind).toBe("edited");
     // Written again from another ground station.
     expect(view([home], 1, 0, 3).kind).toBe("changedOnVehicle");
+    expect(view([home], 1, 77, 3).kind).toBe("changedOnVehicle");
+    expect(view(plan, 1, 77, 3).kind).toBe("changedOnVehicle");
   });
 
   it("goes back to matching when an edit is undone", () => {
