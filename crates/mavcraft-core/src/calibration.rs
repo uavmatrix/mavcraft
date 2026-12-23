@@ -5,6 +5,8 @@
 //! The flows follow the ArduPilot MAVLink protocols. PX4 gets its own
 //! implementation later; the commands here check the firmware where it matters.
 
+use std::collections::HashMap;
+use std::thread;
 use std::time::{Duration, Instant};
 
 use mavlink::dialects::ardupilotmega::*;
@@ -174,6 +176,18 @@ impl Gcs {
     /// `command_long` it never resends, because resending a calibration
     /// command restarts it.
     pub fn command_once(&self, cmd: MavCmd, p: [f32; 7], timeout: Duration) -> Result<(), Error> {
+        self.command_once_then(cmd, p, timeout, || {})
+    }
+
+    /// `command_once`, calling `sent` when the command is out (or failed to
+    /// go), before the wait for its answer.
+    fn command_once_then(
+        &self,
+        cmd: MavCmd,
+        p: [f32; 7],
+        timeout: Duration,
+        sent: impl FnOnce(),
+    ) -> Result<(), Error> {
         let (sys, comp) = self.require_vehicle()?;
         if !crate::autopilot::safe_without_kind(cmd, p[0]) {
             self.require_kind()?;
@@ -192,6 +206,7 @@ impl Gcs {
             target_component: comp,
             confirmation: 0,
         }))?;
+        sent();
         let ack = wait_for(&sub, timeout, |m| match m {
             MavMessage::COMMAND_ACK(a)
                 if a.command == cmd && a.result != MavResult::MAV_RESULT_IN_PROGRESS =>
@@ -433,23 +448,48 @@ impl Gcs {
         if !(0.0..=100.0).contains(&pct) || !(0.0..=30.0).contains(&seconds) {
             return Err(Error::Rejected("out of range".into()));
         }
-        self.command_once(
-            MavCmd::MAV_CMD_DO_MOTOR_TEST,
-            [
-                motor as f32,
-                0.0, // MOTOR_TEST_THROTTLE_PERCENT
-                pct,
-                seconds,
-                count as f32,
-                0.0, // MOTOR_TEST_ORDER_DEFAULT
-                0.0,
-            ],
-            Duration::from_secs(3),
-        )
+        let p = [
+            motor as f32,
+            0.0, // MOTOR_TEST_THROTTLE_PERCENT
+            pct,
+            seconds,
+            count as f32,
+            0.0, // MOTOR_TEST_ORDER_DEFAULT
+            0.0,
+        ];
+        let timeout = Duration::from_secs(3);
+        if kind.class != crate::autopilot::VehicleClass::Plane {
+            return self.command_once(MavCmd::MAV_CMD_DO_MOTOR_TEST, p, timeout);
+        }
+        let (sys, _) = self.require_vehicle()?;
+        let mut runs = self.inner.vtol_motor_tests.lock().unwrap();
+        let before = runs.get(sys);
+        if before.is_some_and(|r| r.held) {
+            // The stopped test still counts down with the outputs held off.
+            return Err(Error::Rejected(format!(
+                "{:?}",
+                MavResult::MAV_RESULT_TEMPORARILY_REJECTED
+            )));
+        }
+        // Noted before the vehicle answers, as Stop may be pressed first, and
+        // held until it is sent, so that Stop's command can't overtake it.
+        let mine = runs.start(sys, seconds, count, Instant::now());
+        let res = self.command_once_then(MavCmd::MAV_CMD_DO_MOTOR_TEST, p, timeout, || drop(runs));
+        // Refused: only an earlier test may still run.
+        if matches!(res, Err(Error::Rejected(_))) {
+            let mut runs = self.inner.vtol_motor_tests.lock().unwrap();
+            if runs.get(sys) == Some(mine) {
+                runs.set(sys, before);
+            }
+        }
+        res
     }
 
     /// Stop every motor test at once (zero throttle on each motor).
     pub fn motor_test_stop(&self, motors: u8) -> Result<(), Error> {
+        if self.vehicle_kind().class == crate::autopilot::VehicleClass::Plane {
+            return self.vtol_motor_test_stop();
+        }
         let mut res = Ok(());
         for m in 1..=motors.max(1) {
             let r = self.command_once(
@@ -459,6 +499,110 @@ impl Gcs {
             );
             if res.is_ok() {
                 res = r;
+            }
+        }
+        res
+    }
+
+    /// Stop a QuadPlane's motor test. ArduPlane up to 4.6 refuses any motor
+    /// test command while one runs ("Must be disarmed for motor test"), and
+    /// neither disarming nor the motor emergency stop reaches the test's
+    /// output. Its safety switch does: it is set to safe at once, and set back
+    /// when the test has run out. If MavCraft can't do that (link lost, app
+    /// closed), the vehicle stays safe and says so in its pre-arm checks.
+    fn vtol_motor_test_stop(&self) -> Result<(), Error> {
+        let (sys, _) = self.require_vehicle()?;
+        // Read first: a start that waits for its answer can take ours for it.
+        let runs = &self.inner.vtol_motor_tests;
+        let run = runs
+            .lock()
+            .unwrap()
+            .get(sys)
+            .filter(|r| r.end > Instant::now());
+        let zero = || {
+            self.command_once(
+                MavCmd::MAV_CMD_DO_MOTOR_TEST,
+                [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+                Duration::from_millis(800),
+            )
+        };
+        // Twice while a test may run: the first answer can still be the start's.
+        let zero = match (zero(), run) {
+            (Ok(()), Some(_)) => zero(),
+            (r, _) => r,
+        };
+        let Some(run) = run else { return zero };
+        if zero.is_ok() {
+            // A test started meanwhile, or one held off, stays noted.
+            let mut runs = runs.lock().unwrap();
+            if !run.held && runs.get(sys) == Some(run) {
+                runs.set(sys, None);
+            }
+            return Ok(());
+        }
+        // Already safe: nothing turns, and the switch is not ours to set back.
+        let t = self.telemetry();
+        if !run.held && t.sensors_present & !t.sensors_enabled & SENSOR_MOTOR_OUTPUTS != 0 {
+            return Ok(());
+        }
+        let target = self.fleet_target(sys)?;
+        // Marked first: no test may start between the two.
+        let set_back = runs.lock().unwrap().hold(sys, run.end);
+        let res = self.set_outputs_off(&target, true);
+        if let Some(end) = set_back {
+            // Set back even without an answer: it may have been done.
+            let me = self.clone();
+            thread::spawn(move || {
+                thread::sleep(end.saturating_duration_since(Instant::now()));
+                // Over the link it was stopped on, so never to another vehicle
+                // that has its id by now. Without that link it stays safe.
+                for _ in 0..5 {
+                    match me.set_outputs_off(&target, false) {
+                        Ok(()) => break,
+                        Err(e) => log::warn!("vehicle {sys}: safety switch not set back: {e}"),
+                    }
+                    thread::sleep(Duration::from_secs(1));
+                }
+                me.inner.vtol_motor_tests.lock().unwrap().set(sys, None);
+            });
+        }
+        res
+    }
+
+    /// ArduPilot's safety switch: `off` stops every PWM output now.
+    fn set_outputs_off(&self, v: &crate::fleet::Target, off: bool) -> Result<(), Error> {
+        // SAFETY_SWITCH_STATE: 0 safe, 1 dangerous.
+        let state = if off { 0.0 } else { 1.0 };
+        let res = self.command_on(
+            v,
+            MavCmd::MAV_CMD_DO_SET_SAFETY_SWITCH_STATE,
+            [state, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+        );
+        if !matches!(res, Err(Error::Rejected(_))) {
+            return res;
+        }
+        // Before 4.6 the command is unknown; SET_MODE with only the safety
+        // flag does the same (custom mode 1 safe, 0 dangerous). SYS_STATUS
+        // tells whether it was done.
+        for _ in 0..3 {
+            self.tx(
+                &*v.conn()?,
+                &MavMessage::SET_MODE(SET_MODE_DATA {
+                    custom_mode: off as u32,
+                    target_system: v.sys,
+                    base_mode: MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED,
+                }),
+            )
+            .map_err(crate::view_only::io_err)?;
+            let until = Instant::now() + Duration::from_secs(1);
+            while Instant::now() < until {
+                let on = self
+                    .fleet_tel(v.sys)
+                    .is_some_and(|t| t.sensors_enabled & SENSOR_MOTOR_OUTPUTS != 0);
+                if on != off {
+                    return Ok(());
+                }
+                thread::sleep(Duration::from_millis(50));
             }
         }
         res
@@ -608,6 +752,70 @@ impl UgvTestRun {
     }
 }
 
+/// MAV_SYS_STATUS_SENSOR_MOTOR_OUTPUTS: enabled while ArduPilot's safety switch is off.
+const SENSOR_MOTOR_OUTPUTS: u32 = 1 << 15;
+
+/// How long a motor test of `count` motors runs, `seconds` each: ArduPilot
+/// waits half a test between two motors.
+pub fn motor_test_secs(seconds: f32, count: u8) -> f32 {
+    let n = count.max(1) as f32;
+    seconds * (1.5 * n - 0.5)
+}
+
+/// One QuadPlane motor test this GCS started: when it runs out, and whether
+/// Stop holds the vehicle's outputs off until then.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct VtolTestRun {
+    pub end: Instant,
+    pub held: bool,
+}
+
+/// The QuadPlane motor tests this GCS started, by vehicle.
+#[derive(Debug, Default)]
+pub struct VtolTestRuns(HashMap<u8, VtolTestRun>);
+
+impl VtolTestRuns {
+    /// Some slack after the test's own end for the vehicle to finish it.
+    const SLACK: Duration = Duration::from_secs(1);
+
+    pub fn get(&self, sys: u8) -> Option<VtolTestRun> {
+        self.0.get(&sys).copied()
+    }
+
+    pub fn set(&mut self, sys: u8, run: Option<VtolTestRun>) {
+        match run {
+            Some(r) => self.0.insert(sys, r),
+            None => self.0.remove(&sys),
+        };
+    }
+
+    pub fn start(&mut self, sys: u8, seconds: f32, count: u8, now: Instant) -> VtolTestRun {
+        let secs = if seconds.is_finite() {
+            seconds.clamp(0.0, 30.0)
+        } else {
+            0.0
+        };
+        let end = now + Duration::from_secs_f32(motor_test_secs(secs, count)) + Self::SLACK;
+        // A test the vehicle refuses because another runs must not hide that one's end.
+        let end = self.get(sys).map_or(end, |r| end.max(r.end));
+        let run = VtolTestRun { end, held: false };
+        self.set(sys, Some(run));
+        run
+    }
+
+    /// Hold the outputs off until `end`, or until a test noted since has run
+    /// out. When to let them go; None when they are held already.
+    pub fn hold(&mut self, sys: u8, end: Instant) -> Option<Instant> {
+        let now = self.get(sys);
+        if now.is_some_and(|r| r.held) {
+            return None;
+        }
+        let end = now.map_or(end, |r| end.max(r.end));
+        self.set(sys, Some(VtolTestRun { end, held: true }));
+        Some(end)
+    }
+}
+
 /// MAV_CMD_DO_MOTOR_TEST for ArduRover and boats (Rover/motor_test.cpp,
 /// AP_MotorsUGV::motor_test_order). `output`: 1 throttle (SERVOn_FUNCTION 70
 /// Throttle or 33 Motor1), 2 steering (26 GroundSteering or 34 Motor2),
@@ -728,6 +936,41 @@ mod tests {
         // Stopped.
         run.clear();
         assert!(!run.running(3, t0));
+    }
+
+    #[test]
+    fn motor_sequence_time_counts_the_pauses() {
+        assert_eq!(motor_test_secs(2.0, 1), 2.0);
+        // Four motors of 2 s with 1 s between them.
+        assert_eq!(motor_test_secs(2.0, 4), 11.0);
+        assert_eq!(motor_test_secs(2.0, 0), 2.0);
+    }
+
+    #[test]
+    fn vtol_motor_test_is_held_until_its_end() {
+        let t0 = Instant::now();
+        let at = |s: u64| t0 + Duration::from_secs(s);
+        let mut runs = VtolTestRuns::default();
+        // 11 s and a second of slack.
+        let run = runs.start(1, 2.0, 4, t0);
+        assert_eq!(run.end, at(12));
+        // Another vehicle's test is its own.
+        runs.start(2, 2.0, 1, t0);
+        assert_eq!(runs.get(1), Some(run));
+        // A shorter test asked for meanwhile doesn't shorten it.
+        assert_eq!(runs.start(1, 1.0, 1, t0).end, at(12));
+        // Only the first Stop sets the switch back later.
+        assert_eq!(runs.hold(1, at(12)), Some(at(12)));
+        assert_eq!(runs.hold(1, at(12)), None);
+        assert!(runs.get(1).unwrap().held && !runs.get(2).unwrap().held);
+        // A longer test noted while Stop waited for its answer counts.
+        runs.start(2, 5.0, 1, t0);
+        assert_eq!(runs.hold(2, at(3)), Some(at(6)));
+        // Noted anew when the start's answer was mistaken for a refusal.
+        assert_eq!(runs.hold(3, at(4)), Some(at(4)));
+        assert!(runs.get(3).unwrap().held);
+        runs.set(1, None);
+        assert_eq!(runs.get(1), None);
     }
 
     #[test]
