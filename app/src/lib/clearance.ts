@@ -99,7 +99,8 @@ export function legClearance(p: Profile, buildings: (number | null)[] | null, mi
     let needEnd = 0;
     let needStart = 0;
     let endOk = true;
-    let startOk = p.vertices[to - 1].seq !== 0;
+    // Home stays where it is, and so does a landing: a plane flares at the altitude of its land item.
+    let startOk = p.vertices[to - 1].seq !== 0 && !p.vertices[to - 1].land;
     // This leg's samples, plus its starting waypoint: that one is sampled as
     // the last point of the leg before, but a fix must clear it too.
     const legIdx = [...ofLeg.get(to)!];
