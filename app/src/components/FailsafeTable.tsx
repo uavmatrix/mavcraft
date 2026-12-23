@@ -10,7 +10,7 @@ import { Fold } from "./Fold";
 import { Bare, ParamNumber, ParamSeg } from "./ParamControls";
 import { MetaParam, usePx4MetaLoaded } from "../views/setup/px4/MetaParam";
 import { failsafeWord, px4Word } from "../lib/failsafeWords";
-import { NoBatteryMonitor, rtlSpeedScale, useApActions } from "./Failsafe";
+import { fenceParts, NoBatteryMonitor, rtlSpeedScale, useApActions } from "./Failsafe";
 
 /** One line: hidden when the vehicle has none of `needs`. */
 interface When {
@@ -155,6 +155,7 @@ export function ApFailsafeTable() {
       </Card>
       <Card id="fence" icon={ShieldCheck} title={tt("fenceMore")}>
         <ParamSeg name="FENCE_ENABLE" label={t("failsafe.fenceEnable")} options={[{ v: 0, label: t("common.off") }, { v: 1, label: t("common.on") }]} />
+        {fenceParts(t, (n) => v(n) !== undefined)}
       </Card>
       <Card id="radio" icon={RadioTower} title={tt("radioMore")}>
         {own("THR_FAILSAFE", tt("watchRadio"))}

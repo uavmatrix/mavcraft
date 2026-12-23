@@ -6,7 +6,7 @@ import { core } from "../lib/core";
 import { run } from "../lib/actions";
 import { useApp } from "../lib/store";
 import { paramValue } from "../lib/paramNames";
-import { enumOption } from "../lib/paramDocs";
+import { enumOption, hasBit, withBit } from "../lib/paramDocs";
 import { SECTION_DOCS, type SectionDoc } from "../lib/docs";
 import { ReadMore } from "./ReadMore";
 import { parseNumberText, stepNumber } from "../lib/numberText";
@@ -72,6 +72,25 @@ export function ParamSeg({ name, label, help, options, disabled }: { name: strin
         {options.map((o) => (
           <button key={o.v} data-on={value === o.v} disabled={disabled} onClick={() => value !== o.v && write(name, o.v)}>
             {o.label}
+          </button>
+        ))}
+      </div>
+    </Row>
+  );
+}
+
+/** Off and on for one bit of a bitmask; the other bits stay as they are. */
+export function ParamBit({ name, bit, label, help }: { name: string; bit: number; label: string; help?: string }) {
+  const { t } = useTranslation();
+  const value = useParam(name);
+  if (value === undefined) return null;
+  const now = hasBit(value, bit);
+  return (
+    <Row label={label} help={help} name={name}>
+      <div className="seg">
+        {[false, true].map((on) => (
+          <button key={String(on)} data-on={now === on} onClick={() => now !== on && write(name, withBit(value, bit, on))}>
+            {t(on ? "common.on" : "common.off")}
           </button>
         ))}
       </div>
