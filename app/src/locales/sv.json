@@ -1014,7 +1014,16 @@
     "resetOne": "Återställ till standard ({{value}})",
     "clearSelection": "Rensa",
     "selectShown": "Markera alla visade",
-    "changedHint": "Ändrad sedan anslutningen"
+    "changedHint": "Ändrad sedan anslutningen",
+    "byYou": "Ändrat av dig",
+    "byYouHint": "Ändrat i appen på den här datorn",
+    "byYouEmpty": "Inget än. Det du ändrar i appen från och med nu visas här, med värdet det hade innan.",
+    "sensors": "Kalibrering och sensorer",
+    "sensorsHint": "Kompass, vågrätt läge, sensor-ID:n och andra värden från en kalibrering eller sensorerna",
+    "other": "Övrigt",
+    "otherHint": "Ställdes in tidigare, i ett annat program eller av fordonet självt",
+    "before": "Före din ändring",
+    "wasBefore": "Var {{value}} innan du ändrade den, {{when}}"
   },
   "planImport": {
     "openHint": "Öppna ett uppdrag (.plan, .waypoints, .mission) eller former (KML, KMZ, shapefil)",

@@ -1011,6 +1011,7 @@ async function onEvent(e: CoreEvent) {
         t: null,
         params: {},
         paramsChanged: {},
+        paramEdits: {},
         paramDefaults: {},
         paramProgress: null,
         paramsOf: null,

@@ -612,6 +612,12 @@ fn param_defaults(state: State<'_, AppState>) -> std::collections::BTreeMap<Stri
     state.gcs.param_defaults()
 }
 
+/// What was changed from here on the active vehicle, with the old values.
+#[tauri::command]
+fn param_edits(state: State<'_, AppState>) -> mavcraft_core::gcs::ParamEditsView {
+    state.gcs.param_edits()
+}
+
 #[tauri::command]
 fn status_messages(state: State<'_, AppState>) -> Vec<StatusText> {
     state.gcs.status_messages()
@@ -2743,6 +2749,10 @@ pub fn run() {
             }
             logs::init(app.handle(), &gcs);
             logbook::init(app.handle(), &gcs);
+            match app.path().app_data_dir() {
+                Ok(d) => gcs.open_param_edits(d.join("param-edits.json")),
+                Err(e) => log::warn!("parameter changes: no app data folder: {e}"),
+            }
             tools::setup(app.handle(), gcs.clone());
             app.manage(std::sync::Arc::new(
                 mavcraft_core::shell::ShellSlot::default(),
@@ -2868,6 +2878,7 @@ pub fn run() {
             vehicle_param_meta,
             run_prearm_checks,
             param_defaults,
+            param_edits,
             mav_fields,
             mav_values,
             scope_watch,
@@ -3305,6 +3316,7 @@ pub fn run() {
                 // Flights still in the air when the app quits are logged as they stand.
                 if let Some(state) = app.try_state::<AppState>() {
                     state.gcs.logbook_close();
+                    state.gcs.close_param_edits();
                     // A motor test on an INAV/Betaflight board would stay on.
                     state.gcs.msp_shutdown();
                 }

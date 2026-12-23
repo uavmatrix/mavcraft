@@ -1010,7 +1010,16 @@
     "resetOne": "Atur ulang ke default ({{value}})",
     "clearSelection": "Hapus",
     "selectShown": "Pilih semua yang tampil",
-    "changedHint": "Diubah sejak terhubung"
+    "changedHint": "Diubah sejak terhubung",
+    "byYou": "Diubah oleh Anda",
+    "byYouHint": "Diubah di aplikasi ini pada komputer ini",
+    "byYouEmpty": "Belum ada. Setiap perubahan Anda di aplikasi ini mulai sekarang akan tercantum di sini, beserta nilai sebelumnya.",
+    "sensors": "Kalibrasi dan sensor",
+    "sensorsHint": "Kompas, posisi datar, ID sensor, dan nilai lain dari kalibrasi atau sensor",
+    "other": "Lainnya",
+    "otherHint": "Diatur sebelumnya, di program lain, atau oleh kendaraan itu sendiri",
+    "before": "Sebelum perubahan Anda",
+    "wasBefore": "Nilainya {{value}} sebelum Anda mengubahnya, {{when}}"
   },
   "planImport": {
     "openHint": "Buka misi (.plan, .waypoints, .mission) atau bentuk (KML, KMZ, shapefile)",

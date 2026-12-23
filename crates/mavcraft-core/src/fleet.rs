@@ -2427,6 +2427,8 @@ impl Gcs {
                 return Err(Error::Rejected(format!("{name} stayed {}", back.value)));
             }
         }
+        let (was, is) = (found.to_vehicle(current), new_sysid as f64);
+        self.note_param_edit(v.sys, name, was, is, false);
         self.step(
             job,
             v.sys,
@@ -3727,6 +3729,8 @@ impl Gcs {
                 },
             );
             if let Some(val) = got {
+                let (was, is) = (found.to_vehicle(temp), found.to_vehicle(val));
+                self.note_param_edit(v.sys, &name, was, is, false);
                 self.op(OpKind::Param {
                     name: format!("#{}:{name}", v.sys),
                     old: Some(temp),
@@ -4506,6 +4510,8 @@ impl Gcs {
                 },
             );
             if let Some(val) = got {
+                let (was, is) = (found.to_vehicle(current), found.to_vehicle(val));
+                self.note_param_edit(v.sys, name, was, is, false);
                 self.op(OpKind::Param {
                     name: format!("#{}:{name}", v.sys),
                     old: Some(current),

@@ -58,6 +58,9 @@ pub struct SimOptions {
     /// simulators then never send the same ATTITUDE. Off by default, so
     /// a vehicle standing still reports the same attitude every time.
     pub imu_noise: bool,
+    /// Another number is another flight controller: with the same `sysid` it
+    /// still reports a serial number of its own.
+    pub board: u8,
 }
 
 impl Default for SimOptions {
@@ -68,6 +71,7 @@ impl Default for SimOptions {
             px4: false,
             ardupilot_47: false,
             imu_noise: false,
+            board: 0,
         }
     }
 }
@@ -237,6 +241,7 @@ struct Vehicle {
     pilot: Option<(Instant, [f32; 4], [u16; 8])>,
     /// MAVLink system id this vehicle sends as and accepts targeted messages for.
     sysid: u8,
+    board: u8,
     /// Home position (lat, lon, alt AMSL).
     home: (f64, f64, f32),
     /// EKF origin (lat, lon, alt AMSL): set from the first GPS fix, which the
@@ -316,6 +321,7 @@ impl Vehicle {
             cal: None,
             pilot: None,
             sysid: opts.sysid,
+            board: opts.board,
             home: opts.home,
             origin: Some(opts.home),
             guided: None,
@@ -2005,11 +2011,11 @@ fn battery_status(v: &Vehicle) -> MavMessage {
 
 /// AUTOPILOT_VERSION as the firmware fills it: ArduPilot leaves `uid` 0 and
 /// puts the MCU's 12-byte unique id in `uid2`; PX4 fills both. The serial is
-/// made up from the system id, so each simulated vehicle has its own.
-fn autopilot_version(px4: bool, sysid: u8) -> MavMessage {
+/// made up from the system id and the board number, so each simulated vehicle has its own.
+fn autopilot_version(px4: bool, sysid: u8, board: u8) -> MavMessage {
     let mut uid2 = [0u8; 18];
     uid2[..12].copy_from_slice(&[
-        0x4d, 0x43, 0x53, 0x49, 0x4d, sysid, 0x00, 0x2a, 0x10, 0x20, 0x30, 0x40,
+        0x4d, 0x43, 0x53, 0x49, 0x4d, sysid, board, 0x2a, 0x10, 0x20, 0x30, 0x40,
     ]);
     let (major, minor) = if px4 { (1, 18) } else { (4, 6) };
     MavMessage::AUTOPILOT_VERSION(AUTOPILOT_VERSION_DATA {
@@ -2134,7 +2140,7 @@ fn handle_command(v: &mut Vehicle, c: &COMMAND_LONG_DATA) -> MavResult {
         }
         // Its flight controller's version and serial number.
         MavCmd::MAV_CMD_REQUEST_MESSAGE if c.param1 as u32 == 148 => {
-            let msg = autopilot_version(v.px4, v.sysid);
+            let msg = autopilot_version(v.px4, v.sysid, v.board);
             v.outbox.push(msg);
             MAV_RESULT_ACCEPTED
         }

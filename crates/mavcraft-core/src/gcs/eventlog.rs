@@ -234,6 +234,7 @@ pub(crate) fn describe(e: &CoreEvent) -> Option<(Level, &'static str, String)> {
         | E::VehicleRestarted { .. }
         | E::ParamDefaults
         | E::ParamChanged { .. }
+        | E::ParamEdits
         | E::MissionProgress { .. }
         | E::Replay(_)
         | E::MagCalProgress(_)

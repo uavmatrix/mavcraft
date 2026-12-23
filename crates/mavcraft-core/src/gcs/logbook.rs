@@ -48,6 +48,8 @@ pub(crate) struct FcSerial {
     /// Quiet since it answered: ask again, it may be another vehicle now.
     recheck: bool,
     generation: u64,
+    /// This stay of the vehicle: a new one when it may have been swapped.
+    visit: u64,
     /// How often the vehicle went quiet and came back (or moved back to its
     /// own link): it may have been swapped meanwhile.
     pub(crate) gaps: u64,
@@ -63,6 +65,7 @@ impl Default for FcSerial {
             recheck: false,
             gaps: 0,
             generation: next_generation(),
+            visit: next_generation(),
         }
     }
 }
@@ -73,11 +76,27 @@ impl FcSerial {
         self.generation
     }
 
+    /// This stay of the vehicle on its system id. A new one starts when it
+    /// joins, when it was quiet for a while and when it answers with another
+    /// serial: one visit is always one and the same vehicle.
+    pub(crate) fn visit(&self) -> u64 {
+        self.visit
+    }
+
+    /// The serial, unless the vehicle may have been swapped since it said so.
+    pub(crate) fn sure_serial(&self) -> Option<&str> {
+        self.serial
+            .as_ref()
+            .and_then(|s| s.as_deref())
+            .filter(|_| !self.recheck)
+    }
+
     /// The vehicle was quiet and is back. Someone may have switched one drone
     /// off and the next one on, on the same radio and with the same system id:
     /// ask for the serial again. Until it answers, it counts as the same one.
     pub(crate) fn back_after_gap(&mut self) {
         self.gaps += 1;
+        self.visit = next_generation();
         self.recheck = true;
         self.asks = 0;
         self.asked = None;
@@ -90,6 +109,10 @@ impl FcSerial {
         // one): another vehicle. A flight still open was the old one's.
         if self.serial.as_ref().is_some_and(|old| *old != serial) {
             self.generation = next_generation();
+            // After a gap it was this vehicle since the gap.
+            if !self.recheck {
+                self.visit = next_generation();
+            }
         }
         self.serial = Some(serial);
         self.recheck = false;

@@ -1015,7 +1015,16 @@
     "resetOne": "I-reset sa default ({{value}})",
     "clearSelection": "I-clear",
     "selectShown": "Piliin ang lahat ng ipinapakita",
-    "changedHint": "Binago mula nang kumonekta"
+    "changedHint": "Binago mula nang kumonekta",
+    "byYou": "Binago mo",
+    "byYouHint": "Binago sa app na ito sa computer na ito",
+    "byYouEmpty": "Wala pa. Nakalista rito ang anumang babaguhin mo sa app na ito simula ngayon, kasama ang dating value.",
+    "sensors": "Calibration at mga sensor",
+    "sensorsHint": "Compass, level, sensor ID, at iba pang value mula sa calibration o sa mga sensor",
+    "other": "Iba pa",
+    "otherHint": "Naitakda nang mas maaga, sa ibang program, o ng mismong sasakyan",
+    "before": "Bago ang binago mo",
+    "wasBefore": "Dating {{value}} bago mo ito binago, {{when}}"
   },
   "planImport": {
     "openHint": "Magbukas ng misyon (.plan, .waypoints, .mission) o mga hugis (KML, KMZ, shapefile)",

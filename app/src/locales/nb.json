@@ -1015,7 +1015,16 @@
     "resetOne": "Tilbakestill til standard ({{value}})",
     "clearSelection": "Tøm",
     "selectShown": "Velg alle som vises",
-    "changedHint": "Endret siden tilkobling"
+    "changedHint": "Endret siden tilkobling",
+    "byYou": "Endret av deg",
+    "byYouHint": "Endret i denne appen på denne datamaskinen",
+    "byYouEmpty": "Ingenting ennå. Det du endrer i appen fra nå av, vises her sammen med verdien den hadde før.",
+    "sensors": "Kalibrering og sensorer",
+    "sensorsHint": "Kompass, vater, sensor-ID-er og andre verdier fra en kalibrering eller sensorene",
+    "other": "Annet",
+    "otherHint": "Angitt tidligere, i et annet program eller av selve kjøretøyet",
+    "before": "Før endringen din",
+    "wasBefore": "Var {{value}} før du endret den, {{when}}"
   },
   "planImport": {
     "openHint": "Åpne et oppdrag (.plan, .waypoints, .mission) eller former (KML, KMZ, shapefile)",

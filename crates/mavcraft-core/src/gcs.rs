@@ -33,6 +33,7 @@ mod high_latency;
 pub(crate) mod logbook;
 mod logs;
 mod msp;
+mod param_edits;
 mod rtk;
 mod serial_ports;
 mod terrain;
@@ -45,6 +46,7 @@ pub use events::{HealthStatus, MetaSource};
 pub use high_latency::HighLatencyLink;
 pub use logbook::LogbookView;
 pub use logs::Replay;
+pub use param_edits::{ParamEdit, ParamEditsView};
 
 /// Our own MAVLink identity: system 255, component 190 (ground station).
 /// `GCS_SYSID` is the default; the configured system ID may differ (see `set_identity`).
@@ -201,6 +203,9 @@ pub enum CoreEvent {
         name: String,
         value: f64,
     },
+    /// The parameters changed from here on the active vehicle (`param_edits`)
+    /// are others now: one was written, or it is another vehicle.
+    ParamEdits,
     MissionProgress {
         /// "mission", "fence" or "rally".
         kind: &'static str,
@@ -438,6 +443,8 @@ pub(crate) struct Inner {
     pub(crate) hl: Mutex<high_latency::HlLinks>,
     /// The flight logbook and the flights in progress.
     pub(crate) logbook: Mutex<logbook::LogbookState>,
+    /// The parameters changed from here, per drone.
+    param_edits: Mutex<param_edits::ParamEditsState>,
 }
 
 /// Cheap to clone; all clones share the links and the fleet. Most calls act on
@@ -539,6 +546,7 @@ impl Gcs {
                 events: Mutex::new(Default::default()),
                 hl: Default::default(),
                 logbook: Default::default(),
+                param_edits: Default::default(),
             }),
             expect: None,
         };
@@ -3130,15 +3138,16 @@ impl Gcs {
     /// Write a parameter and wait for the vehicle to echo it back. Returns the
     /// stored value, in the unit of `name` (which may be the other ArduPilot
     /// release's name for the one the vehicle has, like [`Gcs::param`]).
-    fn set_param_inner(&self, asked: &str, value: f64) -> Result<f64, Error> {
+    /// `calibration`: a calibration's result, not a value the user picked.
+    fn set_param_inner(&self, asked: &str, value: f64, calibration: bool) -> Result<f64, Error> {
         let (sys, comp) = self.require_vehicle()?;
         self.require_fast_link()?;
-        let (name, ptype, fw, alias) = {
+        let (name, ptype, fw, alias, before) = {
             let s = self.inner.params.lock().unwrap();
             let (p, alias) = s
                 .resolve(asked)
                 .ok_or_else(|| Error::UnknownParam(asked.into()))?;
-            (p.name.clone(), p.ptype, s.firmware, alias)
+            (p.name.clone(), p.ptype, s.firmware, alias, p.value)
         };
         let name = name.as_str();
         let value = match alias {
@@ -3205,6 +3214,7 @@ impl Gcs {
         };
         // Also when refused: show the value the vehicle kept.
         if let Ok(v) | Err(Error::ParamNotStored(_, v)) = &stored {
+            self.note_param_edit(sys, name, before, *v, calibration);
             self.emit(CoreEvent::ParamChanged {
                 name: name.into(),
                 value: *v,
@@ -3613,6 +3623,7 @@ fn supervisor_loop(weak: Weak<Inner>) {
         }
         if tick % 5 == 1 {
             g.logbook_tick();
+            g.param_edits_tick();
             g.show_cut_texts();
         }
         tick = tick.wrapping_add(1);

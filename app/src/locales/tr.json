@@ -1015,7 +1015,16 @@
     "resetOne": "Varsayılana sıfırla ({{value}})",
     "clearSelection": "Temizle",
     "selectShown": "Gösterilenlerin tümünü seç",
-    "changedHint": "Bağlandıktan sonra değiştirildi"
+    "changedHint": "Bağlandıktan sonra değiştirildi",
+    "byYou": "Sizin tarafınızdan değiştirildi",
+    "byYouHint": "Bu bilgisayarda, bu uygulamada değiştirildi",
+    "byYouEmpty": "Henüz yok. Bu uygulamada bundan sonra değiştirdikleriniz, önceki değeriyle birlikte burada listelenir.",
+    "sensors": "Kalibrasyon ve sensörler",
+    "sensorsHint": "Pusula, ufuk düzlüğü, sensör kimlikleri ve bir kalibrasyon ya da sensörlerden gelen diğer değerler",
+    "other": "Diğer",
+    "otherHint": "Daha önce, başka bir programda ayarlandı ya da aracın kendisi tarafından ayarlandı",
+    "before": "Değişiklikten önce",
+    "wasBefore": "Değiştirmeden önce {{value}} idi, {{when}}"
   },
   "planImport": {
     "openHint": "Bir görev (.plan, .waypoints, .mission) veya şekil (KML, KMZ, shapefile) açın",

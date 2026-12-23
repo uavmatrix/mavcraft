@@ -1015,7 +1015,16 @@
     "resetOne": "Auf Standard zurücksetzen ({{value}})",
     "clearSelection": "Leeren",
     "selectShown": "Alle angezeigten auswählen",
-    "changedHint": "Seit Verbindung geändert"
+    "changedHint": "Seit Verbindung geändert",
+    "byYou": "Von Ihnen geändert",
+    "byYouHint": "In dieser App auf diesem Computer geändert",
+    "byYouEmpty": "Noch nichts. Was Sie ab jetzt in dieser App ändern, wird hier mit dem vorherigen Wert aufgeführt.",
+    "sensors": "Kalibrierung und Sensoren",
+    "sensorsHint": "Kompass, Horizontierung, Sensor-IDs und andere Werte aus einer Kalibrierung oder den Sensoren",
+    "other": "Sonstige",
+    "otherHint": "Früher gesetzt, in einem anderen Programm oder vom Fahrzeug selbst",
+    "before": "Vor Ihrer Änderung",
+    "wasBefore": "Vor Ihrer Änderung war es {{value}}, {{when}}"
   },
   "planImport": {
     "openHint": "Mission (.plan, .waypoints, .mission) oder Formen (KML, KMZ, Shapefile) öffnen",

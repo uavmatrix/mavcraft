@@ -1010,7 +1010,16 @@
     "resetOne": "既定値に戻す ({{value}})",
     "clearSelection": "クリア",
     "selectShown": "表示中をすべて選択",
-    "changedHint": "接続後に変更"
+    "changedHint": "接続後に変更",
+    "byYou": "ご自身で変更",
+    "byYouHint": "このコンピューターのこのアプリで変更",
+    "byYouEmpty": "まだありません。今後このアプリで変更した項目は、変更前の値とともにここに表示されます。",
+    "sensors": "キャリブレーションとセンサー",
+    "sensorsHint": "キャリブレーションまたはセンサーから得たコンパス、水平、センサーIDなどの値",
+    "other": "その他",
+    "otherHint": "以前に設定された値、別のプログラムで設定された値、または機体自身が設定した値",
+    "before": "変更前",
+    "wasBefore": "変更前は {{value}} でした（{{when}}）"
   },
   "planImport": {
     "openHint": "ミッション (.plan, .waypoints, .mission) または図形 (KML, KMZ, shapefile) を開く",
