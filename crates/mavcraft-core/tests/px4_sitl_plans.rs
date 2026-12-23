@@ -49,7 +49,7 @@ const BUTTONS: u8 = 8;
 
 // PX4 1.16 comes in to a planned Land without stopping and swings up to 12 m
 // to the sides on the way down, whatever else is in the plan. With a stop
-// before it, or on 1.18, it comes straight down. It ends on the place.
+// before it, or on 1.18, it comes straight down. A Return ends on the place.
 const QUAD: Tolerance = Tolerance {
     // PX4 1.16 flies up to the point. 1.18 takes it as reached from NAV_ACC_RAD away, 10 m.
     reach: 3.0,
@@ -183,7 +183,12 @@ fn px4_quad_flies_the_plan() {
     let p = plan("px4_copter_tour");
     v.gcs.mission_upload(&p).unwrap();
     let track = v.fly(&p[0], 300);
-    flown::check(&p, &track, &QUAD, true);
+    // It can touch down while it still swings (see QUAD). Home is 45 m away.
+    let tol = Tolerance {
+        landing: 12.0,
+        ..QUAD
+    };
+    flown::check(&p, &track, &tol, true);
 
     // A shorter plan written over the flown one starts at its own first row.
     let p = plan("px4_copter_out");
