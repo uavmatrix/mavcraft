@@ -126,6 +126,14 @@ describe("diffParams", () => {
     expect(holdFor("STAT_FLTTIME")).toBe("volatile");
   });
 
+  it("never writes the stored fence, rally and mission counts", () => {
+    // ArduPilot deletes its stored fence when FENCE_TOTAL is set to 0.
+    const has = { FENCE_TOTAL: { value: 6 }, RALLY_TOTAL: { value: 0 }, MIS_TOTAL: { value: 12 }, FENCE_RADIUS: { value: 300 } };
+    const rows = diffParams(parseParamFile("FENCE_TOTAL,0\nRALLY_TOTAL,3\nMIS_TOTAL,1\nFENCE_RADIUS,150\n").values, has, null, "ardupilot");
+    expect(rows.filter((r) => r.hold === "readOnly").map((r) => r.name)).toEqual(["FENCE_TOTAL", "MIS_TOTAL", "RALLY_TOTAL"]);
+    expect([...defaultPicks(rows, true)]).toEqual(["FENCE_RADIUS"]);
+  });
+
   it("does not rename on PX4", () => {
     const rows = diffParams(new Map([["RTL_ALT", 30]]), { RTL_ALT_M: { value: 30 } }, null, "px4");
     expect(rows.map((r) => r.status).sort()).toEqual(["fileOnly", "vehicleOnly"]);
