@@ -20,7 +20,6 @@ interface Entry {
   marker: L.Marker;
   trail: TrailLayer;
   key: string;
-  trailLen: number;
 }
 
 /** Attach the fleet layer; returns `frame` (call every animation frame) and `remove`. */
@@ -138,7 +137,7 @@ export function fleetLayer(map: L.Map, followActive: () => void, restore?: { fit
         });
         const trail = trailLayer(group, { color: vehicleColor(v.sysid), weight: 1.6, opacity: 0.5, interactive: false });
         group.addLayer(marker);
-        e = { marker, trail, key, trailLen: 0 };
+        e = { marker, trail, key };
         entries.set(v.sysid, e);
       } else if (e.key !== key) {
         e.marker.setIcon(build(v, selected));
@@ -170,8 +169,7 @@ export function fleetLayer(map: L.Map, followActive: () => void, restore?: { fit
       if (el && noteKey) el.dataset.nogps = i18n.t(noteKey);
       updateLines(el, lines && !silent ? v : null, cfg, pxPerMetre(map.getZoom(), v.lat));
       syncTip(e.marker, cfg.hlTooltip, v);
-      const tr = fleetLive.trails[v.sysid] ?? [];
-      if (tr.length !== e.trailLen) e.trailLen = e.trail.sync(tr);
+      e.trail.sync(fleetLive.trails[v.sysid] ?? []);
       if (!still && follow === v.sysid && !map.getBounds().pad(-0.2).contains([spot.lat, spot.lon])) map.panTo([spot.lat, spot.lon], snap ? { animate: false } : { animate: true, duration: 0.4 });
     }
     snap = false;
