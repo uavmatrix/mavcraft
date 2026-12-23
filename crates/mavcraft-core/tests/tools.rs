@@ -181,7 +181,10 @@ fn logs_list_and_download() {
         .log_download(&list[1], &mut out, &|_, _| {}, cancel)
         .unwrap();
     assert_eq!(m, Method::Ftp);
-    assert_eq!(String::from_utf8_lossy(&out.get_ref()[..16]), "SIMULATED LOG 3\n");
+    assert_eq!(
+        String::from_utf8_lossy(&out.get_ref()[..16]),
+        "SIMULATED LOG 3\n"
+    );
     assert_eq!(out.get_ref().len(), list[1].size as usize);
 
     // Erase all: ArduPilot then lists the log it has just opened, empty.
