@@ -38,6 +38,7 @@
   },
   "warn": {
     "steep": "Più di 8°: la maggior parte degli aerei non riesce a mantenerla senza prendere velocità. Allunga la finale o abbassa l'avvicinamento.",
+    "refused": "PX4 non avvia una missione con una finale oltre {{max}}° (FW_LND_ANG). Allunga la finale o abbassa l'avvicinamento.",
     "shallow": "Meno di 2°: una finale lunga e bassa sopra ciò che c'è prima della pista.",
     "shortVtol": "Avvicinamento corto: l'aereo potrebbe superare il punto prima di rallentare in hover.",
     "lowLoiter": "La quota di avvicinamento è bassa per girare in orbita."

@@ -38,6 +38,7 @@
   },
   "warn": {
     "steep": "Brantare än 8°: de flesta flygplan kan inte hålla detta utan att öka farten. Gör slutlinjen längre eller inflygningen lägre.",
+    "refused": "PX4 startar inte ett uppdrag med en slutlinje brantare än {{max}}° (FW_LND_ANG). Gör slutlinjen längre eller inflygningen lägre.",
     "shallow": "Flackare än 2°: en lång, låg slutlinje över det som ligger före banan.",
     "shortVtol": "En kort inflygning: flygplanet kan passera punkten innan det har saktat ner till svävning.",
     "lowLoiter": "Inflygningshöjden är låg för kretsflygning."

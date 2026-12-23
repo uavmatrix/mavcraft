@@ -38,6 +38,7 @@
   },
   "warn": {
     "steep": "Steeper than 8°: most planes can't hold this without gaining speed. Make the final longer or the approach lower.",
+    "refused": "PX4 won't start a mission with a final steeper than {{max}}° (FW_LND_ANG). Make the final longer or the approach lower.",
     "shallow": "Shallower than 2°: a long, low final over whatever is before the runway.",
     "shortVtol": "A short approach: the plane may pass the point before it has slowed down to hover.",
     "lowLoiter": "The approach altitude is low for circling."

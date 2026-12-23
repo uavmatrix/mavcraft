@@ -16,6 +16,7 @@
 //   NAV_VTOL_LAND        transition to hover over the point and land vertically
 import type { MissionItem } from "./core";
 import { CMD, FRAME_MISSION, FRAME_RELATIVE } from "./mission";
+import { paramValue, type Params } from "./paramNames";
 import { frameAt, framesFor, type LatLon, type SurveyVehicle } from "./survey";
 
 export type LandingKind = "fixedwing" | "vtol";
@@ -58,11 +59,15 @@ export interface LandingSettings {
 
 export const LANDING_SETTINGS: LandingSettings = { frame: FRAME_RELATIVE, stopCamera: true };
 
-/** Starting values, per kind. A fixed-wing final of 400 m from 40 m is a 5.7° glide. */
-export function defaultPattern(kind: LandingKind, land: LatLon, heading: number): LandingPattern {
-  return kind === "vtol"
-    ? { kind, land, heading, final: 300, approachAlt: 40, landAlt: 0, radius: 80, ccw: false, loiter: true }
-    : { kind, land, heading, final: 400, approachAlt: 40, landAlt: 0, radius: 80, ccw: false, loiter: true };
+/**
+ * Starting values, per kind. A fixed-wing final of 400 m from 40 m is a 5.7°
+ * glide; longer where the vehicle takes no steeper one than `maxSlope`.
+ */
+export function defaultPattern(kind: LandingKind, land: LatLon, heading: number, maxSlope?: number): LandingPattern {
+  const p = { kind, land, heading, approachAlt: 40, landAlt: 0, radius: 80, ccw: false, loiter: true };
+  if (kind === "vtol") return { ...p, final: 300 };
+  const least = maxSlope === undefined ? 0 : Math.ceil(finalForSlope({ ...p, final: 0 }, maxSlope) / 10) * 10;
+  return { ...p, final: Math.max(400, least) };
 }
 
 // ------------------------------------------------------------------ vehicles
@@ -139,14 +144,26 @@ export function finalForSlope(p: LandingPattern, slope: number): number {
   return Math.max(20, Math.round(dz / t));
 }
 
-export type LandingWarning = "steep" | "shallow" | "shortVtol" | "lowLoiter";
+/**
+ * The steepest final the vehicle starts a mission with, degrees. PX4 checks
+ * it against FW_LND_ANG (5° unless changed); ArduPilot takes any.
+ */
+export function maxLandingSlope(v: SurveyVehicle | null, params: Params): number | undefined {
+  if (v?.firmware !== "px4") return undefined;
+  const set = paramValue(params, "FW_LND_ANG", "px4");
+  return set !== undefined && set > 0 ? set : 5;
+}
+
+export type LandingWarning = "refused" | "steep" | "shallow" | "shortVtol" | "lowLoiter";
 
 /** Things that make the pattern hard to fly, for the card. */
-export function landingWarnings(p: LandingPattern): LandingWarning[] {
+export function landingWarnings(p: LandingPattern, maxSlope?: number): LandingWarning[] {
   const out: LandingWarning[] = [];
   const g = landingGeometry(p);
   if (p.kind === "fixedwing") {
-    if (g.slope > 8) out.push("steep");
+    // PX4 allows 0.1° for rounding.
+    if (maxSlope !== undefined && g.slope > maxSlope + 0.1) out.push("refused");
+    else if (g.slope > 8) out.push("steep");
     else if (g.slope < 2) out.push("shallow");
   } else if (p.final < 150) out.push("shortVtol");
   if (p.approachAlt < 15) out.push("lowLoiter");

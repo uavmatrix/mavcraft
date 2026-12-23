@@ -38,6 +38,7 @@
   },
   "warn": {
     "steep": "Lebih curam dari 8°: sebagian besar pesawat tidak bisa menahannya tanpa menambah kecepatan. Perpanjang final atau turunkan pendekatan.",
+    "refused": "PX4 tidak akan memulai misi dengan final lebih curam dari {{max}}° (FW_LND_ANG). Perpanjang final atau turunkan pendekatan.",
     "shallow": "Lebih landai dari 2°: final panjang dan rendah di atas apa pun sebelum landasan pacu.",
     "shortVtol": "Pendekatan pendek: pesawat mungkin melewati titik sebelum melambat untuk melayang.",
     "lowLoiter": "Ketinggian pendekatan terlalu rendah untuk berputar."

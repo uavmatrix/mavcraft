@@ -38,6 +38,7 @@
   },
   "warn": {
     "steep": "Dốc hơn 8°: hầu hết máy bay không thể giữ như vậy mà không tăng tốc. Hãy làm đoạn cuối dài hơn hoặc độ cao tiếp cận thấp hơn.",
+    "refused": "PX4 không bắt đầu nhiệm vụ có đoạn cuối dốc hơn {{max}}° (FW_LND_ANG). Hãy làm đoạn cuối dài hơn hoặc độ cao tiếp cận thấp hơn.",
     "shallow": "Thoai thoải hơn 2°: một đoạn cuối dài và thấp qua mọi thứ trước đường băng.",
     "shortVtol": "Đoạn tiếp cận ngắn: máy bay có thể vượt qua điểm trước khi kịp giảm tốc để lơ lửng.",
     "lowLoiter": "Độ cao tiếp cận thấp để bay vòng."

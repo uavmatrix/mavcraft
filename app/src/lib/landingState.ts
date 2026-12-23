@@ -12,7 +12,7 @@ import { useApp } from "./store";
 import { useGeo } from "./geofence";
 import { useSurvey } from "./surveyState";
 import { currentVehicle } from "./surveyState";
-import { LANDING_SETTINGS, defaultPattern, findLanding, landingItems, landingKindsFor, type LandingKind, type LandingPattern, type LandingSettings } from "./landing";
+import { LANDING_SETTINGS, defaultPattern, findLanding, landingItems, landingKindsFor, maxLandingSlope, type LandingKind, type LandingPattern, type LandingSettings } from "./landing";
 import type { LatLon, SurveyVehicle } from "./survey";
 import { homeItem } from "./homeItem";
 
@@ -69,7 +69,7 @@ export function startLanding(v: SurveyVehicle | null, at: LatLon) {
       break;
     }
   }
-  useLanding.getState().set({ pattern: defaultPattern(kinds[0], land, heading), block: null });
+  useLanding.getState().set({ pattern: defaultPattern(kinds[0], land, heading, maxLandingSlope(v, useApp.getState().params)), block: null });
 }
 
 export function cancelLanding() {
@@ -80,7 +80,7 @@ export function cancelLanding() {
 export function changeLandingKind(kind: LandingKind) {
   const st = useLanding.getState();
   if (!st.pattern || st.pattern.kind === kind) return;
-  const d = defaultPattern(kind, st.pattern.land, st.pattern.heading);
+  const d = defaultPattern(kind, st.pattern.land, st.pattern.heading, maxLandingSlope(currentVehicle().v, useApp.getState().params));
   st.set({ pattern: { ...st.pattern, kind, final: d.final } });
 }
 
