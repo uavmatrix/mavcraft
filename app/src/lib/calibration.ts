@@ -99,9 +99,12 @@ export function accelLost(a: AccelState, pos: number, now: number): "wait" | "re
 
 /** The accelerometer state after the vehicle asks for position `pos`. Pure.
  *  Once stopped, the vehicle's last requests (sent until it restarts) are
- *  ignored, so a cancelled calibration can't come back by itself. */
+ *  ignored, so a cancelled calibration can't come back by itself. ArduPilot
+ *  repeats a finished calibration's result once a second until the next one
+ *  starts: a result that comes before the first position is the last run's. */
 export function accelOnPos(a: AccelState, pos: number): AccelState {
   if (a.status === "cancelling" || a.status === "cancelled") return a;
+  if (a.status === "starting" && (pos === ACCEL_SUCCESS || pos === ACCEL_FAILED)) return a;
   if (pos === ACCEL_SUCCESS) return { ...a, status: "done", pos: 0 };
   if (pos === ACCEL_FAILED) return { ...a, status: "failed", pos: 0 };
   if (pos >= 1 && pos <= 6) return { ...a, status: "running", pos };
@@ -130,10 +133,36 @@ export function motOnText(m: MotState, text: string): MotState {
   return r ? { ...m, running: false, result: r } : m;
 }
 
+/** Compass calibration: the newest progress and result of each compass. */
+export interface MagState {
+  running: boolean;
+  progress: Record<number, MagProgress>;
+  reports: Record<number, MagReport>;
+  autosave: boolean;
+}
+
+/** The compass state after a progress message. Pure. A compass that is
+ *  collecting samples has no result: one it had is from an earlier attempt. */
+export function magOnProgress(m: MagState, p: MagProgress): MagState {
+  if (!m.running) return m;
+  const { [p.compass_id]: _old, ...reports } = m.reports;
+  return { ...m, reports, progress: { ...m.progress, [p.compass_id]: p } };
+}
+
+/** The compass state after a result. Pure. ArduPilot repeats the results of a
+ *  finished calibration until the next one starts, so a result for a compass
+ *  that hasn't made progress in this one is the last calibration's. */
+export function magOnReport(m: MagState, r: MagReport): MagState {
+  if (!m.progress[r.compass_id]) return m;
+  const reports = { ...m.reports, [r.compass_id]: r };
+  // Finished once every compass that reported progress has a result.
+  return { ...m, reports, running: Object.keys(m.progress).some((id) => !reports[Number(id)]) };
+}
+
 interface CalStore {
   accel: AccelState;
   mot: MotState;
-  mag: { running: boolean; progress: Record<number, MagProgress>; reports: Record<number, MagReport>; autosave: boolean };
+  mag: MagState;
   set: (p: Partial<Omit<CalStore, "set">>) => void;
 }
 
@@ -183,19 +212,15 @@ export function startCalBridge() {
         break;
       }
       case "magCalProgress": {
-        if (!s.mag.running) break;
         const { type: _t, ...p } = e;
-        s.set({ mag: { ...s.mag, progress: { ...s.mag.progress, [p.compass_id]: p } } });
+        const next = magOnProgress(s.mag, p);
+        if (next !== s.mag) s.set({ mag: next });
         break;
       }
       case "magCalReport": {
-        if (!s.mag.running && !Object.keys(s.mag.progress).length) break;
         const { type: _t, ...r } = e;
-        const reports = { ...s.mag.reports, [r.compass_id]: r };
-        // Finished once every compass that reported progress has a result.
-        const ids = Object.keys(s.mag.progress);
-        const running = ids.length === 0 || ids.some((id) => !reports[Number(id)]);
-        s.set({ mag: { ...s.mag, reports, running } });
+        const next = magOnReport(s.mag, r);
+        if (next !== s.mag) s.set({ mag: next });
         break;
       }
       case "compassMot": {
