@@ -1854,7 +1854,11 @@ impl Gcs {
         }
         // Relay states, for the relay buttons and the Outputs drawer. ArduPilot
         // sends them only when asked, whatever its own stream rates are.
-        if full && self.firmware() == Firmware::ArduPilot {
+        // The parameter store knows the firmware from the very first heartbeat,
+        // before the telemetry does.
+        let ardupilot = self.inner.params.lock().unwrap().firmware == Firmware::ArduPilot
+            || self.firmware() == Firmware::ArduPilot;
+        if full && ardupilot {
             let _ = self.tx(
                 conn,
                 &MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {

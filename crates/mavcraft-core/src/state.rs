@@ -414,8 +414,9 @@ pub struct VehicleState {
     pack_v: [Option<(f32, u64)>; 2],
     /// SYS_STATUS.voltage_battery as it last came, mV.
     sys_battery_mv: Option<u16>,
-    /// The item PX4 last said it reached. It says so some ten times.
-    px4_reached: Option<u16>,
+    /// The item PX4 last said it reached, and when (`clock_us`). It repeats
+    /// that ten times, once a second.
+    px4_reached: Option<(u16, u64)>,
     /// When a GLOBAL_POSITION_INT last gave the height above sea level (`clock_us`).
     pos_alt_at: Option<u64>,
     /// The vehicle's flight plan as commands by seq (0 = not known yet),
@@ -500,6 +501,11 @@ const EKF_REPORT_STALE: Duration = Duration::from_secs(10);
 /// VFR_HUD gives the height above sea level again after no
 /// GLOBAL_POSITION_INT with a position for this long.
 const POS_ALT_STALE_US: u64 = 10_000_000;
+
+/// PX4 repeats MISSION_ITEM_REACHED once a second (mavlink_mission.cpp): the
+/// same item after a longer pause than this, a lost repeat or two included,
+/// was reached again.
+const PX4_REACHED_REPEAT_US: u64 = 4_000_000;
 
 /// One full turn of a u16 in mV, V.
 const VOLTAGE_WRAP: f32 = 65.536;
@@ -985,10 +991,6 @@ impl VehicleState {
                 } else {
                     m.seq.saturating_add(u16::from(px4))
                 };
-                // Back at an earlier item: it can be reached again.
-                if self.px4_reached.is_some_and(|r| t.wp_current < r) {
-                    self.px4_reached = None;
-                }
                 t.mission_id = m.mission_id;
                 // 0 is also what a sender that leaves the field out (MAVLink 1,
                 // older autopilots, the simulator) gives, so it counts as unknown.
@@ -1019,7 +1021,10 @@ impl VehicleState {
                 let px4 = t.firmware == Some(crate::autopilot::Firmware::Px4);
                 let seq = m.seq.saturating_add(u16::from(px4));
                 let new = if px4 {
-                    self.px4_reached.replace(seq) != Some(seq)
+                    let last = self.px4_reached.replace((seq, now_us));
+                    !last.is_some_and(|(s, at)| {
+                        s == seq && now_us.saturating_sub(at) < PX4_REACHED_REPEAT_US
+                    })
                 } else {
                     // ArduPilot sends it for a finished speed change or camera
                     // command too, and item 0 for a Guided target.
@@ -1911,22 +1916,29 @@ mod tests {
         v.apply(8, &reached(3));
         assert_eq!(at(&mut v), (3, 3));
 
-        // PX4 counts from 0 and repeats itself, also at the last item.
+        // PX4 counts from 0, and repeats itself once a second.
         let mut v = VehicleState::new();
         v.telemetry.firmware = Some(crate::autopilot::Firmware::Px4);
-        for m in [current(1, 3), reached(0), current(1, 3), reached(0)] {
-            v.apply(0, &m);
-        }
-        assert_eq!(at(&mut v), (1, 1));
-        for m in [current(2, 3), reached(2), current(2, 3), reached(2)] {
-            v.apply(0, &m);
-        }
-        assert_eq!(at(&mut v), (3, 2));
-        // Flown again from the start.
-        for m in [current(0, 3), current(1, 3), reached(0)] {
-            v.apply(0, &m);
-        }
-        assert_eq!(at(&mut v), (1, 3));
+        let mut say = |s: u64, m: &MavMessage| {
+            v.log_time_us = Some(s * 1_000_000);
+            v.apply(0, m);
+            at(&mut v)
+        };
+        say(1, &current(1, 3));
+        assert_eq!(say(2, &reached(0)), (1, 1));
+        assert_eq!(say(3, &reached(0)), (1, 1));
+        say(20, &current(2, 3));
+        assert_eq!(say(20, &reached(2)), (3, 2));
+        // A jump back while it still repeats that.
+        say(21, &current(0, 3));
+        assert_eq!(say(21, &reached(2)), (3, 2));
+        assert_eq!(say(23, &reached(2)), (3, 2));
+        assert_eq!(say(24, &reached(2)), (3, 2));
+        // Flown to the end again, the last item twice.
+        assert_eq!(say(40, &reached(0)), (1, 3));
+        assert_eq!(say(60, &reached(2)), (3, 4));
+        assert_eq!(say(61, &reached(2)), (3, 4));
+        assert_eq!(say(90, &reached(2)), (3, 5));
     }
 
     /// Over 65.5 V the u16 millivolts of SYS_STATUS and BATTERY2 wrap around

@@ -434,6 +434,8 @@ struct Bridge {
     /// iNav: the plan item for each waypoint number (index 0 = home), for
     /// MISSION_CURRENT. None until the mission was read or written.
     wp_seq: Option<Vec<u16>>,
+    /// The mission item last sent as the current one.
+    item: u16,
     /// The mission was read once after (re)connecting.
     mission_read: bool,
     /// Id for long STATUSTEXT sent in chunks.
@@ -489,6 +491,7 @@ impl Bridge {
             blockers: None,
             mission: Vec::new(),
             wp_seq: None,
+            item: 0,
             mission_read: false,
             text_id: 0,
             listed_at: None,
@@ -779,6 +782,7 @@ impl Bridge {
                 self.intro_due = true;
                 self.mission.clear();
                 self.wp_seq = None;
+                self.item = 0;
                 self.mission_read = false;
                 self.listed_at = None;
                 self.max_speed = None;
@@ -1661,6 +1665,7 @@ impl Bridge {
         }
         self.mission = plan;
         self.wp_seq = Some(up.wp_seq);
+        self.item = 0;
         self.mission_ack(to, t, R::MAV_MISSION_ACCEPTED);
         self.send_mission_current();
     }
@@ -1677,6 +1682,12 @@ impl Bridge {
             return;
         };
         let total = self.mission.len().saturating_sub(1) as u16;
+        let was = std::mem::replace(&mut self.item, seq);
+        if let Some(seq) = reached(was, seq, self.armed()) {
+            self.send(MavMessage::MISSION_ITEM_REACHED(
+                MISSION_ITEM_REACHED_DATA { seq },
+            ));
+        }
         self.send(MavMessage::MISSION_CURRENT(MISSION_CURRENT_DATA {
             seq,
             total,
@@ -1694,6 +1705,13 @@ impl Bridge {
             target_component: to_comp,
         }));
     }
+}
+
+/// The mission item reached when the current one goes from `was` to `now`
+/// (0: not known). iNav has no message for it: it moves on by itself, and has
+/// no command to jump ahead.
+fn reached(was: u16, now: u16, armed: bool) -> Option<u16> {
+    (armed && was > 0 && now > was).then_some(was)
 }
 
 /// iNav's waypoint messages (msp_protocol.h).
@@ -1785,6 +1803,16 @@ mod tests {
             motors: Some(4),
             box_ids: vec![],
         }
+    }
+
+    #[test]
+    fn a_waypoint_is_reached_when_inav_moves_on() {
+        assert_eq!(reached(0, 1, true), None);
+        assert_eq!(reached(1, 1, true), None);
+        assert_eq!(reached(1, 2, true), Some(1));
+        // The mission starts over, or the board is on the ground.
+        assert_eq!(reached(4, 1, true), None);
+        assert_eq!(reached(1, 2, false), None);
     }
 
     #[test]
