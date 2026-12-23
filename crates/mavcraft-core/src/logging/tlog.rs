@@ -305,6 +305,9 @@ impl Tlog {
 
 /// First and last timestamps of a log file without loading it all: reads
 /// the head and the last 64 KB.
+///
+/// For the list only: a clock set back by a little halfway isn't seen here, and
+/// the length is then off by that much. Opening the log reads it all.
 pub fn quick_span(path: &Path) -> Option<(u64, u64)> {
     use std::io::{Read, Seek, SeekFrom};
     let mut f = File::open(path).ok()?;
