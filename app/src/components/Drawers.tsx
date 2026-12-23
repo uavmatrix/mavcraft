@@ -633,8 +633,7 @@ function VideoDrawer() {
   useEffect(() => setUrl(s.settings.videoUrl), [s.settings.videoUrl]);
   const hudModes = ["full", "minimal", "off"] as const;
   const st = s.settings;
-  // Reset to defaults drops the shape set for the stream shown here, not the others'.
-  const { [st.videoUrl]: _shown, ...otherAspects } = st.videoAspect;
+  const shape = st.videoAspect[st.videoUrl];
   // The main stream is in its own window, where this window can't see its state ("Video off" here).
   const sourceState =
     st.videoAutoStart && st.videoUrl && s.detached.includes(st.videoUrl)
@@ -824,7 +823,15 @@ function VideoDrawer() {
             "mainView",
             "videoVolume",
           ]}
-          also={{ videoAspect: otherAspects }}
+          extra={{
+            // Only the shape of the stream shown here, never the others'.
+            changed: !!shape,
+            reset: () => {
+              const url = st.videoUrl;
+              setAspect(url, null);
+              return () => setAspect(url, shape);
+            },
+          }}
         />
       </Fold>
       <Fold

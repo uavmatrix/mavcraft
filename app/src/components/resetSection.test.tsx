@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import "../i18n";
 import { DEFAULT_SETTINGS, useApp, type DrawerId } from "../lib/store";
+import { useFleet } from "../lib/fleet";
 import { Drawer } from "./Drawers";
 
 /** Sections without the link: they hold what the user added, or have no settings of their own. */
@@ -41,5 +42,23 @@ describe("Reset to defaults", () => {
     expect(changed(sections(html("map"))["map.adsb"])).toEqual([false, false, false]);
     expect(changed(sections(html("map", { adsbWarnDist: 10_000 }))["map.adsb"])).toEqual([false, false, true]);
     expect(changed(sections(html("map", { adsbRadiusKm: 100 }))["map.adsb"])).toEqual([true, false, false]);
+  });
+
+  it("leaves the ground station ID alone while any drone is armed, not only the active one", () => {
+    const button = () => {
+      const s = sections(html("link", { gcsSysid: 200 }))["link.advanced"];
+      const at = s.indexOf('data-testid="reset-section"');
+      return s.slice(at, s.indexOf("</button>", at));
+    };
+    const fleet = (armed: boolean) => {
+      const patch = { vehicles: [{ sysid: 1, active: true, armed: false }, { sysid: 2, active: false, armed }] } as never;
+      useFleet.setState(patch);
+      Object.assign(useFleet.getInitialState(), patch);
+    };
+    fleet(false);
+    expect(button()).toContain('data-changed="true"');
+    expect(button()).not.toContain("disabled=");
+    fleet(true);
+    expect(button()).toContain("disabled=");
   });
 });

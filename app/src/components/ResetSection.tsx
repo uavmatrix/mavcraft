@@ -61,6 +61,7 @@ const useNothing = create(() => ({}));
 export function ResetSection<T extends object = object>({
   app = [],
   also,
+  extra,
   prefs,
   keys,
   disabled,
@@ -70,6 +71,8 @@ export function ResetSection<T extends object = object>({
   app?: readonly (keyof Settings)[];
   /** App settings whose value after a reset isn't the one in DEFAULT_SETTINGS. */
   also?: Partial<Settings>;
+  /** One more setting that isn't a whole field, such as one stream's entry in a map: `reset` returns its undo. */
+  extra?: { changed: boolean; reset: () => () => void };
   prefs?: PrefsStore<T>;
   /** The settings of `prefs` in this section (default: all of them). */
   keys?: readonly (keyof T)[];
@@ -92,11 +95,15 @@ export function ResetSection<T extends object = object>({
   };
   return (
     <ResetLink
-      changed={nApp + nPrefs > 0}
+      changed={nApp + nPrefs > 0 || !!extra?.changed}
       disabled={disabled}
       onReset={() => {
+        const undoExtra = extra?.changed ? extra.reset() : null;
         write(appTo, prefsTo);
-        return () => write(appOld, prefsOld);
+        return () => {
+          undoExtra?.();
+          write(appOld, prefsOld);
+        };
       }}
     />
   );

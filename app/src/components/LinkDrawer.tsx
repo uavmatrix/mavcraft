@@ -440,7 +440,9 @@ function GroundStationSection() {
   // Follow the settings when they change elsewhere (Reset to defaults, another window).
   useEffect(() => setSysidDraft(String(s.settings.gcsSysid)), [s.settings.gcsSysid]);
   useEffect(() => setHostDraft(s.settings.mavForwardHost), [s.settings.mavForwardHost]);
-  const armed = !!s.t?.armed;
+  // Any drone, not only the active one: our system ID and heartbeat go to all of them.
+  const flying = useFleet((f) => f.vehicles.some((v) => v.armed));
+  const armed = flying || !!s.t?.armed;
   const apply = () => {
     applyGroundStation().catch((e) => {
       s.setSettings({ mavForward: false });
@@ -500,7 +502,7 @@ function GroundStationSection() {
         </div>
       </Row>
       {/* View only stays as it is: a reset never makes the controls live again.
-          Not while armed: another system ID can trip the vehicle's GCS failsafe. */}
+          Not while any drone is armed: another system ID can trip its GCS failsafe. */}
       <ResetSection app={["gcsSysid", "gcsHeartbeat"]} after={apply} disabled={armed} />
       <SectionTitle doc="forwarding">{t("groundStation.forwarding")}</SectionTitle>
       <Row label={t("groundStation.forwardEnable")} help={t("groundStation.forwardHelp")}>
