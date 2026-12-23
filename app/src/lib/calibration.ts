@@ -251,8 +251,9 @@ export function startCalBridge() {
         // saying it was stopped rather than going blank.
         s.set({
           accel: { status: s.accel.status === "cancelling" || s.accel.status === "cancelled" ? "cancelled" : "idle", pos: 0, confirmed: 0 },
-          mag: { ...s.mag, running: false },
-          mot: { ...s.mot, running: false },
+          // Cut off half way: what it had so far isn't a result.
+          mag: s.mag.running || magNeedsAccept(s.mag) ? { ...s.mag, running: false, progress: {}, reports: {} } : s.mag,
+          mot: s.mot.running ? MOT_IDLE : s.mot,
         });
         break;
     }
