@@ -286,12 +286,34 @@ export function captureRc(prev: RcRange[], sample: number[], count: number): RcR
   return out;
 }
 
-/** Set trims from the current (centered) stick positions. The throttle channel
- *  trims at its minimum, as ArduPilot expects. */
-export function setTrims(ranges: RcRange[], sample: number[], throttleCh: number): RcRange[] {
+/** RCn_OPTION of ArduPlane's "Reverse Throttle" switch. */
+const AUX_REVERSE_THROTTLE = 64;
+
+/** Where the throttle's trim goes: its low end (the maximum on a reversed channel) or where the stick stands. */
+export type ThrottleTrim = "min" | "max" | "stick";
+
+/**
+ * How the autopilot reads the throttle's trim. ArduPilot takes it as stop, with
+ * reverse below it, on rovers and boats and on a plane with reverse thrust
+ * (THR_MIN below 0) unless an RC switch picks reverse. Elsewhere the stick is
+ * held low; PX4 checks for exactly that end, which is the maximum when
+ * RCn_REV is -1. Pure.
+ */
+export function throttleTrim(firmware: string | null | undefined, cls: string | null | undefined, p: Record<string, { value: number } | undefined>, ch: number): ThrottleTrim {
+  if (firmware === "ardupilot") {
+    if (cls === "rover" || cls === "boat") return "stick";
+    const switched = () => Array.from({ length: 16 }, (_, i) => p[`RC${i + 1}_OPTION`]?.value).includes(AUX_REVERSE_THROTTLE);
+    if (cls === "plane" && (p.THR_MIN?.value ?? 0) < 0 && !switched()) return "stick";
+    return p[`RC${ch}_REVERSED`]?.value === 1 ? "max" : "min";
+  }
+  return p[`RC${ch}_REV`]?.value === -1 ? "max" : "min";
+}
+
+/** Set trims from the current (centered) stick positions, the throttle's as `throttle` says. */
+export function setTrims(ranges: RcRange[], sample: number[], throttleCh: number, throttle: ThrottleTrim = "min"): RcRange[] {
   return ranges.map((r, i) => {
     if (!r.min) return r;
-    const v = i + 1 === throttleCh ? r.min : sample[i] || r.trim;
+    const v = i + 1 === throttleCh && throttle !== "stick" ? r[throttle] : sample[i] || r.trim;
     return { ...r, trim: Math.min(r.max, Math.max(r.min, v)) };
   });
 }

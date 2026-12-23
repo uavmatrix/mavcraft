@@ -1647,6 +1647,7 @@
       "step1": "Ligue o transmissor.",
       "step2": "Mova cada manche e chave até as duas extremidades.",
       "step3": "Centralize os manches com o acelerador baixo.",
+      "step3Centered": "Centralize todos os manches, o acelerador também: o meio dele é parado.",
       "step4": "Revise os intervalos e salve",
       "start": "Iniciar calibração",
       "toCenter": "Manches centralizados",

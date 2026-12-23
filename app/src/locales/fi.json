@@ -1616,6 +1616,7 @@
       "step1": "Kytke kaukosäädin päälle.",
       "step2": "Siirrä jokainen sauva ja kytkin molempiin ääriasentoihin.",
       "step3": "Keskitä sauvat kaasun ollessa alhaalla.",
+      "step3Centered": "Keskitä kaikki sauvat, myös kaasu: sen keskikohta on pysähdys.",
       "step4": "Tarkista alueet ja tallenna",
       "start": "Käynnistä kalibrointi",
       "toCenter": "Sauvat keskitetty",

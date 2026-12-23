@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { core } from "../../lib/core";
 import { run } from "../../lib/actions";
-import { captureRc, px4RadioIgnored, rcResults, setTrims, type RcRange } from "../../lib/calibration";
+import { captureRc, px4RadioIgnored, rcResults, setTrims, throttleTrim, type RcRange } from "../../lib/calibration";
 import { live, useApp, useVehicle } from "../../lib/store";
 import { ParamSelect, SectionTitle } from "../../components/ParamControls";
 import { Lead, pct, Step, useLiveFrame } from "./common";
@@ -23,7 +23,8 @@ export function RadioPage() {
   const armed = useVehicle((v) => v.armed, false);
   const cls = useVehicle((v) => v.class, null);
   // PX4 names the same settings differently.
-  const px4 = useApp((s) => s.t?.firmware === "px4");
+  const fw = useApp((s) => s.t?.firmware);
+  const px4 = fw === "px4";
   const map = px4 ? "RC_MAP_" : "RCMAP_";
   const n = Math.max(8, Math.min(16, count || 8));
   const [phase, setPhase] = useState<Phase>("idle");
@@ -39,6 +40,7 @@ export function RadioPage() {
   const modeCh = params[px4 ? "RC_MAP_FLTMODE" : modeParams(cls).chParam]?.value;
   if (modeCh && !roles[modeCh]) roles[modeCh] = t("setup.radio.role.mode");
   const throttleCh = params[`${map}THROTTLE`]?.value ?? 3;
+  const throttle = throttleTrim(fw, cls, params, throttleCh);
   // PX4 ignores the radio until it is calibrated (RC_CHAN_CNT > 0) and at
   // least one stick has a channel (rc_update's "RC calibrated").
   const px4Ignored = px4 && params.RC_CHAN_CNT !== undefined ? px4RadioIgnored(params) : null;
@@ -101,7 +103,7 @@ export function RadioPage() {
     setPhase("center");
   };
   const toReview = () => {
-    const withTrims = setTrims(capture.current, live.t?.rc ?? [], throttleCh);
+    const withTrims = setTrims(capture.current, live.t?.rc ?? [], throttleCh, throttle);
     capture.current = withTrims;
     setRanges(withTrims);
     setPhase("review");
@@ -175,7 +177,7 @@ export function RadioPage() {
             {t("setup.radio.step2")}
           </Step>
           <Step n={3} state={phase === "center" ? "now" : phase === "review" ? "done" : "todo"}>
-            {t("setup.radio.step3")}
+            {t(throttle === "stick" ? "setup.radio.step3Centered" : "setup.radio.step3")}
           </Step>
           <Step n={4} state={phase === "review" ? "now" : "todo"}>
             {t("setup.radio.step4")}

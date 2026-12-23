@@ -20,6 +20,7 @@ import {
   px4RadioIgnored,
   rcResults,
   setTrims,
+  throttleTrim,
   type RcRange,
 } from "./calibration";
 
@@ -100,6 +101,27 @@ describe("setTrims", () => {
     const out = setTrims(ranges, [1600, 1800, 0], 2);
     expect(out[0].trim).toBe(1600);
     expect(out[1].trim).toBe(1000);
+  });
+
+  it("trims a reversed throttle at its maximum and a centered one where it stands", () => {
+    expect(setTrims(ranges, [1600, 1800, 0], 2, "max")[1].trim).toBe(2000);
+    expect(setTrims(ranges, [1600, 1510, 0], 2, "stick")[1].trim).toBe(1510);
+  });
+
+  it("knows how each vehicle reads the throttle's trim", () => {
+    const v = (value: number) => ({ value });
+    expect(throttleTrim("ardupilot", "copter", {}, 3)).toBe("min");
+    expect(throttleTrim("ardupilot", "copter", { RC3_REVERSED: v(1) }, 3)).toBe("max");
+    // Rover::set_control_channels: channel_throttle->set_angle(100).
+    expect(throttleTrim("ardupilot", "rover", {}, 3)).toBe("stick");
+    expect(throttleTrim("ardupilot", "boat", { RC3_REVERSED: v(1) }, 3)).toBe("stick");
+    // Plane::set_control_channels: an angle only with reverse thrust and no switch for it.
+    expect(throttleTrim("ardupilot", "plane", { THR_MIN: v(0) }, 3)).toBe("min");
+    expect(throttleTrim("ardupilot", "plane", { THR_MIN: v(-100) }, 3)).toBe("stick");
+    expect(throttleTrim("ardupilot", "plane", { THR_MIN: v(-100), RC7_OPTION: v(64) }, 3)).toBe("min");
+    // PX4 rc_update: centers the trim only at the minimum, or at the maximum when reversed.
+    expect(throttleTrim("px4", "copter", { RC3_REV: v(1) }, 3)).toBe("min");
+    expect(throttleTrim("px4", "rover", { RC3_REV: v(-1) }, 3)).toBe("max");
   });
 
   it("leaves channels with min 0 untouched", () => {
