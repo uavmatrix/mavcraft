@@ -1,5 +1,6 @@
 // First-run setup wizard: walks a new vehicle through the core Setup pages in
 // order (frame, sensors, radio, modes, battery, failsafe, motors, arming).
+// Serial ports come before the radio, an optional rangefinder after the battery.
 // Planes add their servo outputs and RTL altitude; QuadPlanes add the VTOL
 // motors and ESCs, the loop rate, the first hover and VTOL Quicktune (rules
 // and their ArduPilot sources in planeSetup.ts).
@@ -16,6 +17,7 @@ import { heliFrame, heliPageApplies, heliStatus } from "./heli";
 import type { LogbookView } from "./logbook";
 import { definePrefs } from "./prefs";
 import { asksVtol, escIssues, isQuadPlane, loopRateCheck, rtlParam, servosCheck } from "./planeSetup";
+import { rangefinderCheck } from "./rangefinder";
 import { ardupilotStatus, px4Status } from "./setupStatus";
 
 export const WIZARD_STEPS = [
@@ -23,10 +25,12 @@ export const WIZARD_STEPS = [
   "frame",
   "accel",
   "compass",
+  "serial",
   "radio",
   "servos",
   "modes",
   "battery",
+  "rangefinder",
   "failsafe",
   "rtl",
   "heliSwash",
@@ -60,6 +64,12 @@ export function wizardSteps(v: Vehicle, p: Params): WizardStep[] {
       case "servos":
         // A plane's outputs are its control surfaces and motors; copters map motors by frame.
         return plane;
+      case "serial":
+        // Before the radio: many receivers (CRSF, SBUS on a UART) need their port set first.
+        return fw === "ardupilot" && hardwarePageApplies("serial", fw, v.class, p);
+      case "rangefinder":
+        // Optional hardware: Next passes it by when there is none.
+        return fw === "ardupilot" && hardwarePageApplies("rangefinder", fw, v.class, p);
       case "rtl":
         return plane && rtlParam(p) !== null;
       case "esc":
@@ -122,6 +132,8 @@ export function stepCheck(step: WizardStep, fw: Firmware | null | undefined, p: 
       return escIssues("Q_M_", p).length > 0 ? false : undefined;
     case "loopRate":
       return loopRateCheck(p);
+    case "rangefinder":
+      return rangefinderCheck(p);
     default:
       return undefined;
   }
@@ -139,6 +151,7 @@ export function isCheckStep(step: WizardStep, fw: Firmware | null | undefined): 
     step === "servos" ||
     step === "esc" ||
     step === "loopRate" ||
+    step === "rangefinder" ||
     step.startsWith("heli")
   );
 }

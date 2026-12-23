@@ -5753,7 +5753,9 @@
       "esc": "Wählen Sie das ESC-Protokoll der Hubmotoren und prüfen Sie die Drehstufen. DShot braucht keine Kalibrierung.",
       "loopRate": "Ein QuadPlane braucht mindestens 100 Hz; 300 Hz ist der Standard. Eine Änderung erfordert einen Neustart.",
       "firstHover": "Setzen Sie die Werte für den Erstflug und lassen Sie es einmal im Modus QSTABILIZE nahe am Boden schweben.",
-      "quicktune": "Aktivieren Sie Quicktune und weisen Sie ihm einen RC-Schalter zu. Feinabstimmung im Modus QLOITER an einem windstillen Tag, etwa 3 m hoch."
+      "quicktune": "Aktivieren Sie Quicktune und weisen Sie ihm einen RC-Schalter zu. Feinabstimmung im Modus QLOITER an einem windstillen Tag, etwa 3 m hoch.",
+      "serial": "Prüfe, womit jeder serielle Port verbunden ist: Empfänger, GPS, Telemetrie-Funk. Stelle den Port des Empfängers ein, bevor du das Funkgerät kalibrierst.",
+      "rangefinder": "Du hast ein Lidar oder Sonar? Wähle den Typ und den Anschluss. Falls nicht, drück auf Weiter."
     },
     "needed": {
       "frame": "Der Rahmen ist noch nicht festgelegt. Wähle einen und starte das Fahrzeug neu.",
@@ -5764,7 +5766,8 @@
       "modes": "Es ist kein Flugmodus-Kanal eingestellt.",
       "servos": "Zuerst die Ausgänge korrigieren: Ein Motor liegt an zwei Ausgängen, oder die Einstellungen für Neigung / Tailsitter passen nicht.",
       "esc": "Eine Einstellung der Hubmotoren verhindert das Scharfschalten des Fluggeräts. Siehe Warnung oben.",
-      "loopRate": "Die Schleifenfrequenz liegt unter 100 Hz: ArduPlane schaltet ein solches QuadPlane nicht scharf."
+      "loopRate": "Die Schleifenfrequenz liegt unter 100 Hz: ArduPlane schaltet ein solches QuadPlane nicht scharf.",
+      "rangefinder": "Der Entfernungsmesser kann so nicht starten. Siehe die Warnung oben."
     }
   },
   "proximity": {
@@ -6180,9 +6183,9 @@
       "leakLead": "Ein nasser Lecksensor löst in MavCraft einen roten Alarm aus und kann das U-Boot auftauchen lassen.",
       "leakType": "Sensortyp",
       "leakTypes": {
+        "-1": "Keiner",
         "0": "Digital",
-        "1": "Analog",
-        "-1": "Keiner"
+        "1": "Analog"
       },
       "leakPin": "Pin",
       "leakPinHelp": "Board-Pin, an dem der Fühler angeschlossen ist.",

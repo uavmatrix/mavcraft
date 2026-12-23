@@ -5753,7 +5753,9 @@
       "esc": "Kaldırma motorlarının ESC protokolünü seçin ve dönüş seviyelerini kontrol edin. DShot kalibrasyon gerektirmez.",
       "loopRate": "Bir QuadPlane en az 100 Hz gerektirir; varsayılan 300 Hz'dir. Değişiklik için yeniden başlatma gerekir.",
       "firstHover": "İlk uçuş değerlerini ayarlayın, sonra yere yakın QSTABILIZE modunda bir kez askıda kalın.",
-      "quicktune": "Quicktune'u açın ve ona bir RC anahtarı atayın. Sakin bir günde, yaklaşık 3 m yükseklikte QLOITER modunda ayarlayın."
+      "quicktune": "Quicktune'u açın ve ona bir RC anahtarı atayın. Sakin bir günde, yaklaşık 3 m yükseklikte QLOITER modunda ayarlayın.",
+      "serial": "Her seri portun neyle konuştuğunu kontrol edin: alıcı, GPS, telemetri radyosu. Radyoyu kalibre etmeden önce alıcının portunu ayarlayın.",
+      "rangefinder": "Lidar ya da sonarınız mı var? Türünü ve bağlı olduğu yeri seçin. Yoksa İleri'ye basın."
     },
     "needed": {
       "frame": "Çerçeve henüz seçilmedi. Birini seç, sonra aracı yeniden başlat.",
@@ -5764,7 +5766,8 @@
       "modes": "Uçuş modu kanalı ayarlanmamış.",
       "servos": "Önce çıkışları düzeltin: bir motor iki çıkışta olabilir ya da eğim / tailsitter ayarları uyuşmuyor.",
       "esc": "Bir kaldırma motoru ayarı aracın silahlanmasını engelliyor. Yukarıdaki uyarıya bakın.",
-      "loopRate": "Döngü hızı 100 Hz'in altında: ArduPlane böyle bir QuadPlane'i silahlamaz."
+      "loopRate": "Döngü hızı 100 Hz'in altında: ArduPlane böyle bir QuadPlane'i silahlamaz.",
+      "rangefinder": "Mesafe sensörü bu haliyle başlayamaz. Yukarıdaki uyarıya bakın."
     }
   },
   "proximity": {
@@ -6180,9 +6183,9 @@
       "leakLead": "Islak bir sızıntı sensörü MavCraft'ta kırmızı alarm verir ve denizaltıyı yüzeye çıkarabilir.",
       "leakType": "Sensör türü",
       "leakTypes": {
+        "-1": "Yok",
         "0": "Dijital",
-        "1": "Analog",
-        "-1": "Yok"
+        "1": "Analog"
       },
       "leakPin": "Pin",
       "leakPinHelp": "Probun bağlı olduğu kart pini.",

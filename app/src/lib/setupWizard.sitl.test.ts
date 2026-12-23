@@ -20,7 +20,7 @@ describe.skipIf(!dir)("setup wizard on ArduCopter SITL", () => {
   it("opens on a never-set-up board with the calibrations flagged", async () => {
     const p = await load("before.json");
     const steps = wizardSteps(copter, p);
-    expect(steps).toEqual(["frame", "accel", "compass", "radio", "modes", "battery", "failsafe", "motors", "arming"]);
+    expect(steps).toEqual(["frame", "accel", "compass", "serial", "radio", "modes", "battery", "rangefinder", "failsafe", "motors", "arming"]);
     expect(openSteps(steps, "ardupilot", p, none)).toEqual(["frame", "accel", "compass", "radio"]);
     expect(shouldRemind(steps, "ardupilot", p, none)).toBe(true);
     expect(failsafeWarning("ardupilot", p)).toBe(true);
@@ -31,7 +31,7 @@ describe.skipIf(!dir)("setup wizard on ArduCopter SITL", () => {
     const p = await load("after.json");
     const steps = wizardSteps(copter, p);
     // Review steps count once the user went past them with Next.
-    const rec = (["modes", "battery", "failsafe", "motors"] as const).reduce(markNext, none);
+    const rec = (["serial", "modes", "battery", "rangefinder", "failsafe", "motors"] as const).reduce(markNext, none);
     expect(openSteps(steps, "ardupilot", p, none)).toEqual([]);
     expect(progress(steps, "ardupilot", p, rec)).toEqual({ done: steps.length, total: steps.length });
     expect(shouldRemind(steps, "ardupilot", p, none)).toBe(false);

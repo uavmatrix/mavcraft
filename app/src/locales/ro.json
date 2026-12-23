@@ -386,7 +386,6 @@
     "notConnectedHelp": "Găsește vehiculul, alege o legătură recentă sau încearcă demo-ul.",
     "waiting": "Legătura este deschisă, se așteaptă un vehicul…",
     "reconnectingShort": "Legătura s-a pierdut, se reconectează…",
-    "vehicleCount_few": "{{count}} vehicule",
     "vehicleCount_one": "{{count}} vehicul",
     "vehicleCount_other": "{{count}} de vehicule",
     "label": {
@@ -425,9 +424,10 @@
     },
     "swarmSpacing": "Distanță",
     "swarmSpacingHelp": "Metri între copterele vecine de pe sol (3 până la 50)",
-    "swarmStart_few": "Pornește roiul · {{count}} copter",
     "swarmStart_one": "Pornește roiul · 1 copter",
-    "swarmStart_other": "Pornește roiul · {{count}} de copter"
+    "swarmStart_other": "Pornește roiul · {{count}} de copter",
+    "vehicleCount_few": "{{count}} vehicule",
+    "swarmStart_few": "Pornește roiul · {{count}} copter"
   },
   "terrain": {
     "chip": "Teren",
@@ -490,7 +490,6 @@
       "cache": "Cache de navigare",
       "clear": "Golește",
       "cleared": "Cache-ul de navigare a fost golit",
-      "tiles_few": "{{count}} dale",
       "tiles_one": "{{count}} dală",
       "tiles_other": "{{count}} de dale",
       "tilesOf": "{{n}} din {{total}} dale",
@@ -498,11 +497,9 @@
       "import": "Importă",
       "importHelp": "Importă un pachet de dale (.mvxtiles) sau un fișier MBTiles",
       "export": "Exportă",
-      "exportN_few": "Exportă {{count}} seturi",
       "exportN_one": "Exportă {{count}} set",
       "exportN_other": "Exportă {{count}} de seturi",
       "exported": "Salvat {{path}}",
-      "importedN_few": "Au fost importate {{count}} seturi de dale",
       "importedN_one": "Au fost importat {{count}} set de dale",
       "importedN_other": "Au fost importate {{count}} de seturi de dale",
       "imported": "Importat",
@@ -528,7 +525,6 @@
       "downloading": "Se descarcă",
       "complete": "Completă",
       "incomplete": "Incompletă",
-      "failed_few": "{{count}} eșuate",
       "failed_one": "{{count}} eșuată",
       "failed_other": "{{count}} de eșuate",
       "terrainOnly": "Doar teren",
@@ -546,7 +542,11 @@
       "missionLevel": {
         "cached": "Harta și terenul pentru această misiune sunt stocate.",
         "partial": "Harta sau terenul pentru această misiune nu sunt stocate complet."
-      }
+      },
+      "tiles_few": "{{count}} dale",
+      "exportN_few": "Exportă {{count}} seturi",
+      "importedN_few": "Au fost importate {{count}} seturi de dale",
+      "failed_few": "{{count}} eșuate"
     },
     "tokens": "Chei API",
     "tokensHelp": "Deblochează mai mulți furnizori. Cheile rămân pe acest calculator.",
@@ -648,19 +648,19 @@
     "summary": {
       "notSet": "Nesetat",
       "dark": "Întunecată",
-      "keys_few": "{{count}} chei",
       "keys_one": "{{count}} cheie",
       "keys_other": "{{count}} de chei",
-      "areas_few": "{{count}} zone",
       "areas_one": "{{count}} zonă",
       "areas_other": "{{count}} de zone",
       "cache": "{{disk}} MB disc · {{mem}} MB memorie",
-      "values_few": "{{count}} valori",
       "values_one": "{{count}} valoare",
       "values_other": "{{count}} de valori",
       "linesOn": "{{count}} din {{total}} pornite",
       "behindHudOn": "În spatele HUD-ului",
-      "behindHudOff": "Nu în spatele HUD-ului"
+      "behindHudOff": "Nu în spatele HUD-ului",
+      "keys_few": "{{count}} chei",
+      "areas_few": "{{count}} zone",
+      "values_few": "{{count}} valori"
     },
     "noGpsAtOrigin": "Fără GPS · la originea EKF",
     "ekfOrigin": "Originea EKF",
@@ -669,13 +669,11 @@
   },
   "messages": {
     "none": "Niciun mesaj",
-    "title_few": "{{count}} mesaje",
     "title_one": "{{count}} mesaj",
     "title_other": "{{count}} de mesaje",
     "resize": "Trage pentru a redimensiona, dublu clic pentru resetare",
     "expand": "Arată mesajele",
     "collapse": "Ascunde mesajele",
-    "unread_few": "{{count}} avertismente sau erori necitite",
     "unread_one": "{{count}} avertisment sau eroare necitit",
     "unread_other": "{{count}} de avertismente sau erori necitite",
     "levelFilter": "Arată nivelul",
@@ -717,7 +715,6 @@
     },
     "openInMessages": "Deschide în Mesaje",
     "moreLines": "+încă {{count}}",
-    "morePopups_few": "+încă {{count}} ferestre",
     "morePopups_one": "+încă {{count}} fereastră",
     "morePopups_other": "+încă {{count}} de ferestre",
     "settingsPane": {
@@ -757,7 +754,10 @@
       "activeHelp": "Avertismente și erori recente care se repetă încă, legătura și GPS-ul",
       "muted": "Texte dezactivate",
       "mutedNone": "Niciunul. Dezactivează un text din rândul său din panoul Mesaje."
-    }
+    },
+    "title_few": "{{count}} mesaje",
+    "unread_few": "{{count}} avertismente sau erori necitite",
+    "morePopups_few": "+încă {{count}} ferestre"
   },
   "mode": {
     "ACRO": "Acro",
@@ -860,7 +860,6 @@
     "clear": "Golește",
     "clearRecent": "Golește",
     "recentSearches": "Căutări recente",
-    "more_few": "încă {{count}}",
     "more_one": "încă {{count}}",
     "more_other": "încă {{count}} de",
     "drawer": "Panou",
@@ -972,7 +971,8 @@
       "opensAt": "Deschide panoul {{drawer}} la această setare.",
       "default": "Implicit {{value}}"
     },
-    "notShown": "„{{label}}” nu este afișat acum. Apare când setările din jur îl cer."
+    "notShown": "„{{label}}” nu este afișat acum. Apare când setările din jur îl cer.",
+    "more_few": "încă {{count}}"
   },
   "params": {
     "all": "Toate",
@@ -1002,10 +1002,8 @@
     },
     "value": "Valoare",
     "waiting": "Se așteaptă parametrii",
-    "write_few": "Scrie {{count}} modificări",
     "write_one": "Scrie {{count}} modificare",
     "write_other": "Scrie {{count}} de modificări",
-    "writtenCount_few": "Am scris {{count}} parametri",
     "writtenCount_one": "Am scris {{count}} parametru",
     "writtenCount_other": "Am scris {{count}} de parametri",
     "notWritten": "Nescris: {{names}}. Verifică valorile și scrie din nou.",
@@ -1019,13 +1017,15 @@
     "selected": "{{count}} selectați",
     "resetSelected": "Resetează {{count}} la implicit",
     "resetConfirm": "Apasă din nou pentru a reseta {{count}}",
-    "resetCount_few": "Resetează {{count}} parametri la implicit",
     "resetCount_one": "Resetează {{count}} parametru la implicit",
     "resetCount_other": "Resetează {{count}} de parametri la implicit",
     "resetOne": "Resetează la implicit ({{value}})",
     "clearSelection": "Golește",
     "selectShown": "Selectează tot ce este afișat",
-    "changedHint": "Modificat de la conectare"
+    "changedHint": "Modificat de la conectare",
+    "write_few": "Scrie {{count}} modificări",
+    "writtenCount_few": "Am scris {{count}} parametri",
+    "resetCount_few": "Resetează {{count}} parametri la implicit"
   },
   "planImport": {
     "openHint": "Deschide o misiune (.plan, .waypoints) sau forme (KML, KMZ, shapefile)",
@@ -1033,7 +1033,6 @@
     "openedSkipped": "Deschis {{name}}. Neimportat: {{what}}",
     "fence": "geofence",
     "rally": "puncte de adunare",
-    "complex_few": "{{count}} tipare fără puncte de traseu",
     "complex_one": "{{count}} tipar fără puncte de traseu",
     "complex_other": "{{count}} de tipare fără puncte de traseu",
     "title": "Importă {{name}}",
@@ -1052,7 +1051,6 @@
     "fileAlt": "Folosește altitudinile din fișier",
     "simplify": "Simplifică",
     "simplifyHint": "Elimină vârfurile mai apropiate de o linie dreaptă decât această valoare, ca liniile trasate să nu devină sute de puncte de traseu. 0 păstrează fiecare vârf.",
-    "wpCount_few": "→ {{count}} puncte de traseu",
     "wpCount_one": "→ {{count}} punct de traseu",
     "wpCount_other": "→ {{count}} de puncte de traseu",
     "replace": "Înlocuiește misiunea curentă",
@@ -1062,13 +1060,15 @@
     },
     "firstOnly": "Folosește primul: {{name}}",
     "import": "Importă",
-    "addedWaypoints_few": "Am adăugat {{count}} puncte de traseu",
     "addedWaypoints_one": "Am adăugat {{count}} punct de traseu",
     "addedWaypoints_other": "Am adăugat {{count}} de puncte de traseu",
     "addedOverlay": "Am adăugat {{name}} ca strat peste hartă",
     "overlays": "Straturi peste hartă",
     "show": "Arată",
-    "hide": "Ascunde"
+    "hide": "Ascunde",
+    "complex_few": "{{count}} tipare fără puncte de traseu",
+    "wpCount_few": "→ {{count}} puncte de traseu",
+    "addedWaypoints_few": "Am adăugat {{count}} puncte de traseu"
   },
   "profile": {
     "toggle": "Profil de teren",
@@ -1085,20 +1085,16 @@
     },
     "minClearance": "Distanță minimă față de sol",
     "minClearanceHint": "Avertizează acolo unde traseul se apropie de sol mai mult decât această valoare (urcarea din punctul de start și coborârea spre aterizare nu sunt incluse)",
-    "warn_few": "{{count}} segmente sub distanța minimă (cel mai jos {{clearance}} {{unit}})",
     "warn_one": "{{count}} segment sub distanța minimă (cel mai jos {{clearance}} {{unit}})",
     "warn_other": "{{count}} de segmente sub distanța minimă (cel mai jos {{clearance}} {{unit}})",
     "warnHint": "Selectează primul segment care este prea jos",
-    "hit_few": "{{count}} segmente lovesc solul",
     "hit_one": "{{count}} segment lovește solul",
     "hit_other": "{{count}} de segmente lovesc solul",
-    "low_few": "{{count}} segmente prea aproape de sol",
     "low_one": "{{count}} segment prea aproape de sol",
     "low_other": "{{count}} de segmente prea aproape de sol",
     "chipHint": "Segmentele care intră în sol sau în clădiri, sau se apropie mai mult decât distanța minimă. Apasă ca să le vezi.",
     "homeGuessed": "Acasă nu este încă cunoscută: înălțimile se măsoară de la sol la primul punct de traseu.",
     "checkNote": "Verificat față de înălțimile terenului alese la Hartă › Elevație și, când vederea 3D le-a măsurat, față de clădiri. Doar pentru planificare.",
-    "writeWarn_few": "{{count}} segmente ale acestei misiuni intră în sol. Verifică avertismentul de teren înainte de zbor.",
     "writeWarn_one": "{{count}} segment al acestei misiuni intră în sol. Verifică avertismentul de teren înainte de zbor.",
     "writeWarn_other": "{{count}} de segmente ale acestei misiuni intră în sol. Verifică avertismentul de teren înainte de zbor.",
     "clear": "Liber de teren",
@@ -1106,7 +1102,11 @@
     "clearance": "Distanță",
     "loading": "Se citește terenul…",
     "empty": "Adaugă două sau mai multe puncte de traseu ca să vezi terenul de sub traseu.",
-    "noElevation": "Terenul este oprit. Alege o sursă de elevație în setările Hărții ca să vezi profilul."
+    "noElevation": "Terenul este oprit. Alege o sursă de elevație în setările Hărții ca să vezi profilul.",
+    "warn_few": "{{count}} segmente sub distanța minimă (cel mai jos {{clearance}} {{unit}})",
+    "hit_few": "{{count}} segmente lovesc solul",
+    "low_few": "{{count}} segmente prea aproape de sol",
+    "writeWarn_few": "{{count}} segmente ale acestei misiuni intră în sol. Verifică avertismentul de teren înainte de zbor."
   },
   "plan": {
     "addRtl": "Adaugă RTL",
@@ -1130,7 +1130,6 @@
     "empty": "Adaugă elemente înainte de a scrie",
     "hint": "Apasă pe hartă ca să adaugi puncte de traseu",
     "home": "Punct de start",
-    "items_few": "{{count}} elemente",
     "items_one": "{{count}} element",
     "items_other": "{{count}} de elemente",
     "load": "Încarcă planul din fișier",
@@ -1147,7 +1146,6 @@
     "title": "Plan",
     "unsaved": "Nesalvat",
     "upload": "Scrie misiunea în vehicul",
-    "uploaded_few": "Am scris {{count}} elemente",
     "uploaded_one": "Am scris {{count}} element",
     "uploaded_other": "Am scris {{count}} de elemente",
     "itemN": "elementul {{n}}",
@@ -1174,10 +1172,8 @@
     "sync": {
       "writing": "Se scrie în {{name}}",
       "writingN": "Se scrie în {{name}} {{done}}/{{total}}",
-      "written_few": "Scris în {{name}} · {{count}} elemente · {{time}}",
       "written_one": "Scris în {{name}} · {{count}} element · {{time}}",
       "written_other": "Scris în {{name}} · {{count}} de elemente · {{time}}",
-      "read_few": "Identic cu cel de pe {{name}} · {{count}} elemente",
       "read_one": "Identic cu cel de pe {{name}} · {{count}} element",
       "read_other": "Identic cu cel de pe {{name}} · {{count}} de elemente",
       "onVehicleHint": "Planul de pe {{name}} se potrivește cu cel de pe ecran.",
@@ -1185,7 +1181,9 @@
       "editedHint": "Modificat de la scriere sau citire. Apasă Scrie ca să-l trimiți pe {{name}}.",
       "changed": "{{name}} are alt plan",
       "changedHint": "Planul de pe {{name}} a fost înlocuit din altă parte (altă stație de sol sau un script). Citește-l sau scrie pe acesta.",
-      "dismiss": "Închide"
+      "dismiss": "Închide",
+      "written_few": "Scris în {{name}} · {{count}} elemente · {{time}}",
+      "read_few": "Identic cu cel de pe {{name}} · {{count}} elemente"
     },
     "write": "Scrie",
     "collapse": "Restrânge",
@@ -1204,14 +1202,12 @@
     "az": "Az",
     "eta": "ETA",
     "dragRow": "Trage ca să reordonezi (sau selectează și folosește săgețile)",
-    "dragging_few": "Se mută {{count}} elemente",
     "dragging_one": "Se mută {{count}} element",
     "dragging_other": "Se mută {{count}} de elemente",
     "dragHomeFirst": "Punctul de start rămâne întotdeauna primul",
     "noPosition": "Fără poziție",
     "noPositionHint": "Acest punct de traseu este la 0°, 0°: nu are poziție. ArduPilot îl zboară ca „unde este vehiculul acum”. Apasă ca să-l pui în mijlocul hărții, apoi trage marcajul său.",
     "insertAfter": "Inserează punct de traseu după",
-    "selected_few": "{{count}} selectate",
     "selected_one": "{{count}} selectat",
     "selected_other": "{{count}} de selectate",
     "applyAlt": "Setează altitudinea",
@@ -1351,15 +1347,19 @@
     },
     "cacheMission": {
       "hint": "Salvează în cache această misiune: descarcă harta și terenul din jurul ei pentru zbor fără internet",
-      "name_few": "Misiune ({{count}} elemente)",
       "name_one": "Misiune ({{count}} element)",
-      "name_other": "Misiune ({{count}} de elemente)"
+      "name_other": "Misiune ({{count}} de elemente)",
+      "name_few": "Misiune ({{count}} elemente)"
     },
     "add": "Adaugă",
     "addTitle": "Adaugă la misiune: un punct de traseu, decolare, aterizare, revenire, releveu, tipar de aterizare sau livrare",
     "more": "Mai multe instrumente",
     "openFile": "Deschide fișier",
-    "cacheShort": "Cache pentru offline"
+    "cacheShort": "Cache pentru offline",
+    "items_few": "{{count}} elemente",
+    "uploaded_few": "Am scris {{count}} elemente",
+    "dragging_few": "Se mută {{count}} elemente",
+    "selected_few": "{{count}} selectate"
   },
   "setup": {
     "angleMax": "Unghi maxim de înclinare",
@@ -1622,7 +1622,6 @@
         "down": "Mută în jos",
         "undo": "Anulează",
         "save": "Salvează ordinea",
-        "unsaved_few": "{{count}} modificări nesalvate",
         "unsaved_one": "{{count}} modificare nesalvată",
         "unsaved_other": "{{count}} de modificări nesalvate",
         "saved": "Ordinea busolelor a fost salvată. Repornește pentru a o aplica.",
@@ -1637,7 +1636,8 @@
           "port": "{{bus}} {{n}}"
         },
         "rebooting": "Se repornește, apoi se citesc din nou setările…",
-        "notBack": "Pilotul automat nu a revenit după repornire. Verifică legătura, apoi citește din nou parametrii."
+        "notBack": "Pilotul automat nu a revenit după repornire. Verifică legătura, apoi citește din nou parametrii.",
+        "unsaved_few": "{{count}} modificări nesalvate"
       }
     },
     "radio": {
@@ -2675,7 +2675,6 @@
     "hudOutTip": "HUD-ul este în propria fereastră. Faceți clic ca să-l aduceți înapoi aici.",
     "hudWindowLost": "Fereastra HUD nu mai răspunde, așa că HUD-ul a revenit în fereastra principală.",
     "closeWindow": "Închide această fereastră",
-    "foundCount_few": "{{count}} camere găsite, care nu sunt pe ecran. Apăsați pentru a le arăta",
     "foundCount_one": "{{count}} cameră găsită, care nu este pe ecran. Apăsați pentru a o arăta",
     "foundCount_other": "{{count}} de camere găsite, care nu sunt pe ecran. Apăsați pentru a le arăta",
     "minimize": "Minimizează",
@@ -2855,7 +2854,6 @@
       "arriving": "din {{n}} sosesc",
       "bitrate": "Rata de biți",
       "lossShort": "{{p}}% pierdere",
-      "errorsShort_few": "{{count}} erori",
       "errorsShort_one": "{{count}} eroare",
       "errorsShort_other": "{{count}} de erori",
       "resolution": "Rezoluție",
@@ -2868,7 +2866,6 @@
       "gop": "la fiecare {{n}} cadre · {{s}} s",
       "loss": "Pierdere de pachete",
       "lossHelp": "Pachete care nu au sosit în ultimele câteva secunde și în total de când au fost pornite statisticile.",
-      "lostTotal_few": "{{count}} pierdute",
       "lostTotal_one": "{{count}} pierdut",
       "lostTotal_other": "{{count}} de pierdute",
       "jitter": "Jitter",
@@ -2879,7 +2876,6 @@
       "skipped": "Sărite",
       "skippedHelp": "Cadre neafișate în ultimele 5 s: decodorul a rămas în urmă (modul latență mică sare peste cadre ca să rămână live) sau a așteptat un cadru cheie după o pierdere.",
       "skippedValue": "{{n}} cadre",
-      "errors_few": "{{count}} erori de decodor",
       "errors_one": "{{count}} eroare de decodor",
       "errors_other": "{{count}} de erori de decodor",
       "transportLabel": "Legătură",
@@ -2897,7 +2893,10 @@
         "fair": "Acceptabil",
         "poor": "Slab",
         "idle": "Niciun cadru"
-      }
+      },
+      "errorsShort_few": "{{count}} erori",
+      "lostTotal_few": "{{count}} pierdute",
+      "errors_few": "{{count}} erori de decodor"
     },
     "capture": {
       "find": "Dispozitive de captură USB",
@@ -2941,7 +2940,8 @@
       "volume": "Volumul sunetului video",
       "volumeHelp": "Porniți sau opriți sunetul fiecărui video cu butonul de difuzor de pe video sau din meniul său cu clic dreapta. UAVcast trimite sunetul unei camere pe portul video + 2."
     },
-    "popOutHidden": "Deschide în propria fereastră"
+    "popOutHidden": "Deschide în propria fereastră",
+    "foundCount_few": "{{count}} camere găsite, care nu sunt pe ecran. Apăsați pentru a le arăta"
   },
   "ftpErrors": {
     "nocard": "Autopilotul nu are card SD sau nu îl poate citi. Introduceți un card FAT32 și reporniți autopilotul. Dosarele integrate precum @SYS funcționează în continuare.",
@@ -3418,7 +3418,6 @@
     },
     "logs": {
       "newest": "Descarcă cel mai nou",
-      "downloadN_few": "Descarcă {{count}} jurnale",
       "downloadN_one": "Descarcă {{count}} jurnal",
       "downloadN_other": "Descarcă {{count}} de jurnale",
       "none": "Niciun jurnal pe vehicul.",
@@ -3430,7 +3429,6 @@
       "failed": "Eșuat",
       "empty": "Gol",
       "emptyHelp": "Vehiculul listează acest jurnal, dar nu conține încă date, deci nu este nimic de descărcat.",
-      "summary_few": "{{count}} jurnale · {{size}}",
       "summary_one": "{{count}} jurnal · {{size}}",
       "summary_other": "{{count}} de jurnale · {{size}}",
       "erase": "Șterge tot",
@@ -3444,7 +3442,9 @@
       "autoSaved": "Jurnalul {{id}} a fost salvat în dosarul de jurnale",
       "autoFailed": "Jurnalul {{id}} a eșuat: {{error}}",
       "gone": "Jurnalul {{id}} nu mai este pe vehicul. Lista a fost reîmprospătată.",
-      "savedOne": "Jurnalul {{id}} a fost salvat"
+      "savedOne": "Jurnalul {{id}} a fost salvat",
+      "downloadN_few": "Descarcă {{count}} jurnale",
+      "summary_few": "{{count}} jurnale · {{size}}"
     },
     "fw": {
       "step1": "Găsiți placa",
@@ -3529,7 +3529,6 @@
       "installing": "Se instalează"
     },
     "inspector": {
-      "total_few": "{{count}} mesaje · {{hz}} msg/s",
       "total_one": "{{count}} mesaj · {{hz}} msg/s",
       "total_other": "{{count}} de mesaje · {{hz}} msg/s",
       "filter": "Filtrează mesajele sau expeditorii",
@@ -3550,7 +3549,6 @@
       "ids": "Sys {{sys}} · Comp {{comp}}",
       "via": "prin {{link}}",
       "on": "pe {{link}}",
-      "types_few": "{{count}} tipuri",
       "types_one": "{{count}} tip",
       "types_other": "{{count}} de tipuri",
       "none": "Încă nu există mesaje.",
@@ -3573,7 +3571,9 @@
         "tracker": "Tracker de antenă",
         "bridge": "Punte",
         "other": "Altele"
-      }
+      },
+      "total_few": "{{count}} mesaje · {{hz}} msg/s",
+      "types_few": "{{count}} tipuri"
     },
     "vehicle": {
       "reboot": "Repornire",
@@ -3918,11 +3918,11 @@
     "maxAge": "Șterge jurnalele vechi",
     "maxAgeHelp": "Jurnalele de telemetrie mai vechi decât această perioadă se șterg. Jurnalele descărcate de la vehicul se păstrează.",
     "never": "Niciodată",
-    "days_few": "{{count}} zile",
     "days_one": "{{count}} zi",
     "days_other": "{{count}} de zile",
     "csv": "Salvează jurnal CSV al datelor de telemetrie",
-    "csvHelp": "Scrie și un .csv lângă fiecare .tlog."
+    "csvHelp": "Scrie și un .csv lângă fiecare .tlog.",
+    "days_few": "{{count}} zile"
   },
   "replay": {
     "badge": "REDARE",
@@ -3997,7 +3997,6 @@
   "adsb": {
     "title": "Trafic ADS-B",
     "show": "Arată traficul",
-    "count_few": "{{count}} aeronave",
     "count_one": "{{count}} aeronavă",
     "count_other": "{{count}} de aeronave",
     "labels": "Indicativ și altitudine",
@@ -4024,7 +4023,6 @@
       "radius": "Rază",
       "radiusHelp": "În jurul vehiculului sau al centrului hărții când vehiculul nu are poziție. Până la 460 km.",
       "waiting": "Se așteaptă poziția vehiculului sau a hărții…",
-      "ok_few": "{{count}} aeronave · la fiecare {{s}} s",
       "ok_one": "{{count}} aeronavă · la fiecare {{s}} s",
       "ok_other": "{{count}} de aeronave · la fiecare {{s}} s",
       "error": "{{error}} · reîncearcă în {{s}} s",
@@ -4033,7 +4031,8 @@
       "terms": {
         "personal": "gratuit pentru uz personal, fără scop comercial",
         "odbl": "ODbL 1.0 · 500 de cereri pe zi, deci se actualizează o dată pe minut"
-      }
+      },
+      "ok_few": "{{count}} aeronave · la fiecare {{s}} s"
     },
     "proximity": "Avertisment de apropiere",
     "warnWithin": "Avertisment în",
@@ -4111,15 +4110,16 @@
       "namesHelp": "Din baza de date a dispozitivelor OGN. Proprietarii care au refuzat nu sunt numiți niciodată, iar cei care au cerut să nu fie urmăriți nu se afișează niciodată.",
       "noCentre": "Se așteaptă poziția unui vehicul sau a hărții…",
       "connecting": "Se conectează la Open Glider Network…",
-      "connected_few": "{{count}} aeronave · {{messages}} mesaje",
       "connected_one": "{{count}} aeronavă · {{messages}} mesaje",
       "connected_other": "{{count}} de aeronave · {{messages}} mesaje",
       "error": "Neconectat: {{error}} (reîncearcă în {{s}} s)",
       "terms": "ODbL, confidențialitatea proprietarilor respectată",
-      "hidden_few": "{{count}} ascunse la alegerea proprietarului",
       "hidden_one": "{{count}} ascunsă la alegerea proprietarului",
-      "hidden_other": "{{count}} de ascunse la alegerea proprietarului"
-    }
+      "hidden_other": "{{count}} de ascunse la alegerea proprietarului",
+      "connected_few": "{{count}} aeronave · {{messages}} mesaje",
+      "hidden_few": "{{count}} ascunse la alegerea proprietarului"
+    },
+    "count_few": "{{count}} aeronave"
   },
   "joystick": {
     "title": "Joystick",
@@ -4616,16 +4616,12 @@
       "slide": "Glisați până la {{label}} · {{n}}",
       "release": "Eliberați ca să trimiteți",
       "send": "{{label}} · {{n}}",
-      "title_few": "{{label}} · {{count}} vehicule",
       "title_one": "{{label}} · 1 vehicul",
       "title_other": "{{label}} · {{count}} de vehicule",
-      "sends_few": "Trimite la {{count}} vehicule",
       "sends_one": "Trimite la 1 vehicul",
       "sends_other": "Trimite la {{count}} de vehicule",
-      "warned_few": "{{count}} vehicule cu avertismente",
       "warned_one": "1 vehicul cu avertismente",
       "warned_other": "{{count}} de vehicule cu avertismente",
-      "gone_few": "{{count}} vehicule selectate nu mai sunt în flotă",
       "gone_one": "1 vehicul selectat nu mai este în flotă",
       "gone_other": "{{count}} de vehicule selectate nu mai sunt în flotă",
       "point": "Punct",
@@ -4638,7 +4634,11 @@
       "seconds": "s",
       "gapTotal": "ultimul pornește după {{s}} s",
       "first": "primul",
-      "after": "+{{s}} s"
+      "after": "+{{s}} s",
+      "title_few": "{{label}} · {{count}} vehicule",
+      "sends_few": "Trimite la {{count}} vehicule",
+      "warned_few": "{{count}} vehicule cu avertismente",
+      "gone_few": "{{count}} vehicule selectate nu mai sunt în flotă"
     },
     "job": {
       "running": "În execuție · {{s}} s",
@@ -4763,19 +4763,18 @@
       "slide": "Glisați ca să dezasociați",
       "done": "{{name}} a fost dezasociat"
     },
-    "count_few": "{{count}} vehicule",
     "count_one": "1 vehicul",
     "count_other": "{{count}} de vehicule",
-    "toAll_few": "toate cele {{count}} vehicule",
     "toAll_one": "singurul vehicul",
     "toAll_other": "toate cele {{count}} de vehicule",
     "fitAll": "Arată toată flota și păstreaz-o în vizor",
     "window": "Flotă",
     "minimize": "Minimizează flota în navigare",
-    "popOut": "Deschide flota în fereastra ei"
+    "popOut": "Deschide flota în fereastra ei",
+    "count_few": "{{count}} vehicule",
+    "toAll_few": "toate cele {{count}} vehicule"
   },
   "pair": {
-    "newTitle_few": "{{count}} vehicule noi văzute",
     "newTitle_one": "Vehicul nou văzut",
     "newTitle_other": "{{count}} de vehicule noi văzute",
     "newHelp": "Auzite pe legăturile dumneavoastră, dar nu în flotă. Doar vehiculele pe care le adăugați primesc comenzi, iar se reasociază singure data viitoare. Un vehicul de pe o legătură pe care o adăugați cu Adaugă vehicul se alătură singur. Un ID de sistem poate fi falsificat: semnarea MAVLink 2, care vine mai târziu, va face din asta o verificare reală.",
@@ -4791,7 +4790,8 @@
     "reassigning": "se scrie ID-ul {{sysid}} și se repornește…",
     "reassigned": "acum ID {{sysid}}",
     "reassignFailed": "ID-ul nu a putut fi schimbat",
-    "reassignLabel": "ID nou {{from}} → {{to}}"
+    "reassignLabel": "ID nou {{from}} → {{to}}",
+    "newTitle_few": "{{count}} vehicule noi văzute"
   },
   "crash": {
     "title": "Ceva nu a mers bine",
@@ -4873,7 +4873,6 @@
     "modeBlocked": "O verificare eșuată blochează armarea în acest mod",
     "fix": "Repară",
     "bundled": "Textele verificărilor vin din lista PX4 integrată în MavCraft: lista vehiculului nu a putut fi citită.",
-    "chip_few": "Nu se poate arma · {{count}} probleme",
     "chip_one": "Nu se poate arma · {{count}} problemă",
     "chip_other": "Nu se poate arma · {{count}} de probleme",
     "chipNoDetail": "Nu se poate arma",
@@ -4911,7 +4910,8 @@
       "gyro": "Giroscop",
       "open_drone_id": "Remote ID",
       "other": "Altele"
-    }
+    },
+    "chip_few": "Nu se poate arma · {{count}} probleme"
   },
   "preflight": {
     "profile": {
@@ -4985,12 +4985,12 @@
       "terrainShare": "teren {{pct}}",
       "stored": "{{pct}} stocat",
       "nothingDue": "Nimic scadent",
-      "serviceDue_few": "{{count}} piese scadente",
       "serviceDue_one": "{{count}} piesă scadentă",
       "serviceDue_other": "{{count}} de piese scadente",
-      "serviceSoon_few": "{{count}} piese scadente curând",
       "serviceSoon_one": "{{count}} piesă scadentă curând",
-      "serviceSoon_other": "{{count}} de piese scadente curând"
+      "serviceSoon_other": "{{count}} de piese scadente curând",
+      "serviceDue_few": "{{count}} piese scadente",
+      "serviceSoon_few": "{{count}} piese scadente curând"
     },
     "rule": {
       "known": "cunoscut"
@@ -5015,11 +5015,11 @@
       "steering": "Direcția răspunde la comandă"
     },
     "armPrompt": {
-      "title_few": "{{count}} elemente de verificare neîndeplinite",
       "title_one": "{{count}} element de verificare neîndeplinit",
       "title_other": "{{count}} de elemente de verificare neîndeplinite",
       "open": "Deschide lista de verificare",
-      "armAnyway": "Armează oricum"
+      "armAnyway": "Armează oricum",
+      "title_few": "{{count}} elemente de verificare neîndeplinite"
     },
     "mapCacheHow": "Plan › Cache pentru această misiune descarcă ce lipsește.",
     "mapCacheBrowsed": "Termenii acestei hărți nu permit descărcări: se păstrează doar plăcile pe care le-ați vizualizat. Parcurgeți zona misiunii la zoom-urile de care aveți nevoie, sau alegeți Kartverket, USGS sau un server propriu.",
@@ -5362,10 +5362,8 @@
     "noVehicle": "Conectați un vehicul ca să vedeți valorile aici",
     "noMatch": "Nicio valoare nu corespunde",
     "noPinned": "Nimic fixat încă. Marcați o valoare cu steluță ca s-o adăugați la Valori rapide pe hartă.",
-    "count_few": "{{count}} valori",
     "count_one": "{{count}} valoare",
     "count_other": "{{count}} de valori",
-    "messages_few": "{{count}} mesaje",
     "messages_one": "{{count}} mesaj",
     "messages_other": "{{count}} de mesaje",
     "pinHint": "Fixează pe hartă",
@@ -5551,7 +5549,9 @@
       "removeValue": "Șterge valoarea",
       "remove": "Șterge widgetul",
       "aria": "Valori rapide cu {{n}} valori. Apăsați tasta meniu sau Shift+F10 pentru opțiuni"
-    }
+    },
+    "count_few": "{{count}} valori",
+    "messages_few": "{{count}} mesaje"
   },
   "payload": {
     "title": "Control sarcină utilă",
@@ -5809,7 +5809,9 @@
       "esc": "Alege protocolul ESC al motoarelor de ridicare și verifică nivelurile de rotație. DShot nu necesită calibrare.",
       "loopRate": "Un QuadPlane are nevoie de cel puțin 100 Hz; 300 Hz este valoarea implicită. O schimbare necesită repornire.",
       "firstHover": "Setează valorile primului zbor, apoi plutește o dată în QSTABILIZE, aproape de sol.",
-      "quicktune": "Pornește Quicktune și atribuie-i un comutator RC. Reglează în QLOITER pe o zi fără vânt, la aproximativ 3 m înălțime."
+      "quicktune": "Pornește Quicktune și atribuie-i un comutator RC. Reglează în QLOITER pe o zi fără vânt, la aproximativ 3 m înălțime.",
+      "serial": "Verifică cu ce vorbește fiecare port serial: receptor, GPS, radio de telemetrie. Setează portul receptorului înainte să calibrezi radioul.",
+      "rangefinder": "Ai un lidar sau un sonar? Alege tipul și locul unde este conectat. Dacă nu, apasă Următorul."
     },
     "needed": {
       "frame": "Cadrul nu este setat încă. Alege unul, apoi repornește vehiculul.",
@@ -5820,7 +5822,8 @@
       "modes": "Niciun canal de mod de zbor nu este setat.",
       "servos": "Corectează mai întâi ieșirile: un motor este pe două ieșiri, sau setările de înclinare / tailsitter nu se potrivesc.",
       "esc": "O setare a motorului de ridicare împiedică vehiculul să se armeze. Vezi avertismentul de mai sus.",
-      "loopRate": "Frecvența buclei este sub 100 Hz: ArduPlane nu va arma un QuadPlane astfel."
+      "loopRate": "Frecvența buclei este sub 100 Hz: ArduPlane nu va arma un QuadPlane astfel.",
+      "rangefinder": "Telemetrul nu poate porni așa. Vezi avertismentul de mai sus."
     }
   },
   "proximity": {
@@ -5954,10 +5957,10 @@
     "menu": "Legătură cu latență mare (satelit)",
     "menuHint": "Pentru un modem prin satelit sau o legătură de rezervă lentă: pe ea circulă doar comenzile, iar vehiculul trimite o scurtă actualizare la câteva secunde cât timp legătura principală este pierdută.",
     "row": {
-      "active_few": "Satelit · {{count}} vehicule · acum {{s}} s",
       "active_one": "Satelit · {{names}} · acum {{s}} s",
       "active_other": "Satelit · {{count}} de vehicule · acum {{s}} s",
-      "standby": "Satelit · în așteptare, folosit dacă legătura principală se pierde"
+      "standby": "Satelit · în așteptare, folosit dacă legătura principală se pierde",
+      "active_few": "Satelit · {{count}} vehicule · acum {{s}} s"
     },
     "viaSatellite": "Prin satelit · acum {{s}} s",
     "bytesHint": "Octeți trimiși și primiți pe această legătură de la pornirea aplicației",
@@ -5965,14 +5968,14 @@
     "trafficValue": "{{rx}} intrat · {{tx}} ieșit · {{msgs}} mesaje",
     "reset": "Resetează contorul",
     "held": "Ținute deoparte",
-    "heldValue_few": "{{count}} mesaje (fluxuri, descărcări)",
     "heldValue_one": "{{count}} mesaj (fluxuri, descărcări)",
     "heldValue_other": "{{count}} de mesaje (fluxuri, descărcări)",
     "chip": "SAT {{s}} s",
     "chipHint": "Legătura principală pierdută: vehiculul se aude prin legătura prin satelit, o scurtă actualizare la câteva secunde. Atitudinea și unele valori sunt vechi. {{bytes}} până acum.",
     "hud": "Legătură prin satelit · atitudine nelive",
     "toastOn": "Legătura principală pierdută: acum pe legătura prin satelit. Actualizările vin la câteva secunde; comenzile sunt lente.",
-    "toastOff": "Legătura principală revenită: ieșit de pe legătura prin satelit."
+    "toastOff": "Legătura principală revenită: ieșit de pe legătura prin satelit.",
+    "heldValue_few": "{{count}} mesaje (fluxuri, descărcări)"
   },
   "speed": {
     "title": "Viteză",
@@ -6127,7 +6130,6 @@
     },
     "noCurrent": "Zboară cu acest vehicul o dată (peste un minut) pentru a învăța consumul lui de curent, sau scrie un curent mediu.",
     "amps": "Curent mediu",
-    "ampsLearned_few": "Curent mediu ({{count}} zboruri)",
     "ampsLearned_one": "Curent mediu ({{count}} zbor)",
     "ampsLearned_other": "Curent mediu ({{count}} de zboruri)",
     "ampsHint": "Curentul mediu al bateriei în zbor. Învățat din ultimele zboruri ale acestui vehicul; scrie o valoare pentru a folosi a ta, golește-o pentru a reveni.",
@@ -6147,7 +6149,8 @@
     "ratesDefault": "Viteze implicite pentru multicopter: conectează un vehicul pentru a folosi ale lui.",
     "useVehicleSpeed": "Folosește viteza vehiculului ({{speed}})",
     "useVehicleSpeedHint": "Setează viteza planului la parametrul de viteză de croazieră al vehiculului.",
-    "terrainGuessed": "Încă nu există date de altitudine pentru înălțimile în cadrul terenului: sunt numărate ca înălțimi față de punctul de start."
+    "terrainGuessed": "Încă nu există date de altitudine pentru înălțimile în cadrul terenului: sunt numărate ca înălțimi față de punctul de start.",
+    "ampsLearned_few": "Curent mediu ({{count}} zboruri)"
   },
   "sub": {
     "hud": {
@@ -6239,9 +6242,9 @@
       "leakLead": "Un senzor de scurgere în stare umedă declanșează o alarmă roșie în MavCraft și poate aduce submarinul la suprafață.",
       "leakType": "Tip senzor",
       "leakTypes": {
+        "-1": "Niciunul",
         "0": "Digital",
-        "1": "Analogic",
-        "-1": "Niciunul"
+        "1": "Analogic"
       },
       "leakPin": "Pin",
       "leakPinHelp": "Pinul plăcii la care este conectată sonda.",
@@ -6265,34 +6268,34 @@
     }
   },
   "fold": {
-    "found_few": "{{count}} găsite",
     "found_one": "{{count}} găsit",
     "found_other": "{{count}} de găsite",
     "running": "În rulare",
     "armed": "Armat",
     "disarmed": "Dezarmat",
     "done": "{{done}} din {{total}} gata",
-    "channels_few": "{{count}} canale",
     "channels_one": "{{count}} canal",
     "channels_other": "{{count}} de canale",
-    "relays_few": "{{count}} relee",
     "relays_one": "{{count}} releu",
     "relays_other": "{{count}} de relee",
-    "aux_few": "{{count}} funcții",
     "aux_one": "{{count}} funcție",
     "aux_other": "{{count}} de funcții",
-    "on_few": "{{count}} pornite",
     "on_one": "{{count}} pornit",
     "on_other": "{{count}} de pornite",
-    "silenced_few": "{{count}} silențiate",
     "silenced_one": "{{count}} silențiată",
     "silenced_other": "{{count}} de silențiate",
-    "muted_few": "{{count}} dezactivate",
     "muted_one": "{{count}} dezactivată",
     "muted_other": "{{count}} de dezactivate",
-    "rules_few": "{{count}} reguli",
     "rules_one": "{{count}} regulă",
-    "rules_other": "{{count}} de reguli"
+    "rules_other": "{{count}} de reguli",
+    "found_few": "{{count}} găsite",
+    "channels_few": "{{count}} canale",
+    "relays_few": "{{count}} relee",
+    "aux_few": "{{count}} funcții",
+    "on_few": "{{count}} pornite",
+    "silenced_few": "{{count}} silențiate",
+    "muted_few": "{{count}} dezactivate",
+    "rules_few": "{{count}} reguli"
   },
   "acfly": {
     "banner": "Controler de zbor ACFLY, firmware {{version}}. Heartbeat-ul său spune PX4, dar setările sale sunt proprii. MavCraft verifică fiecare valoare față de limitele ACFLY și o citește înapoi după scriere.",
@@ -6347,11 +6350,11 @@
       "n": "Neutru",
       "u": "Necunoscut"
     },
-    "status_few": "Se trimit {{count}} vehicule către {{target}} · {{sent}} evenimente",
     "status_one": "Se trimite {{count}} vehicul către {{target}} · {{sent}} evenimente",
     "status_other": "Se trimit {{count}} de vehicule către {{target}} · {{sent}} de evenimente",
     "sendError": "Nu s-a putut trimite: {{error}}",
-    "error": "Nu s-a putut porni Cursor-on-Target: {{error}}"
+    "error": "Nu s-a putut porni Cursor-on-Target: {{error}}",
+    "status_few": "Se trimit {{count}} vehicule către {{target}} · {{sent}} evenimente"
   },
   "armFirst": {
     "title": "Necesită armare mai întâi",
@@ -6390,19 +6393,19 @@
     "onlyModeTip": "Schimbă modul fără armare. Nu se întâmplă nimic până când vehiculul este armat.",
     "checks": {
       "failing_zero": "Vehiculul spune că nu se poate arma acum",
-      "failing_few": "{{count}} verificări de armare eșuate",
       "failing_one": "{{count}} verificare de armare eșuată",
       "failing_other": "{{count}} de verificări de armare eșuate",
       "ok": "Nicio verificare de armare eșuată raportată",
       "unknown": "Verificările de armare nu au fost raportate încă",
       "fleetWarning": "Ultimul mesaj de la vehicul",
       "more": "+{{count}} în plus",
-      "preflight_few": "Lista de verificare înainte de zbor: {{count}} elemente deschise",
       "preflight_one": "Lista de verificare înainte de zbor: {{count}} element deschis",
       "preflight_other": "Lista de verificare înainte de zbor: {{count}} de elemente deschise",
-      "warnings_few": "Nicio verificare de armare eșuată, {{count}} avertismente",
       "warnings_one": "Nicio verificare de armare eșuată, {{count}} avertisment",
-      "warnings_other": "Nicio verificare de armare eșuată, {{count}} de avertismente"
+      "warnings_other": "Nicio verificare de armare eșuată, {{count}} de avertismente",
+      "failing_few": "{{count}} verificări de armare eșuate",
+      "preflight_few": "Lista de verificare înainte de zbor: {{count}} elemente deschise",
+      "warnings_few": "Nicio verificare de armare eșuată, {{count}} avertismente"
     },
     "done": {
       "takeoff": "Armat, decolează la {{alt}}",
@@ -6416,16 +6419,16 @@
     },
     "buttonTip": "Vehiculul este dezarmat: o glisare îl armează mai întâi, cu verificările de armare vizibile",
     "fleet": {
-      "takeoff_few": "{{mode}} nu face nimic pe {{count}} vehicule dezarmate până când nu sunt armate.",
       "takeoff_one": "{{mode}} nu face nimic pe {{count}} vehicul dezarmat până când nu este armat.",
       "takeoff_other": "{{mode}} nu face nimic pe {{count}} de vehicule dezarmate până când nu sunt armate.",
-      "mission_few": "Misiunea nu va porni pe {{count}} vehicule dezarmate până când nu sunt armate.",
       "mission_one": "Misiunea nu va porni pe {{count}} vehicul dezarmat până când nu este armat.",
       "mission_other": "Misiunea nu va porni pe {{count}} de vehicule dezarmate până când nu sunt armate.",
       "switch": {
         "takeoff": "Armează și decolează în schimb",
         "mission": "Armează și zboară misiunea în schimb"
-      }
+      },
+      "takeoff_few": "{{mode}} nu face nimic pe {{count}} vehicule dezarmate până când nu sunt armate.",
+      "mission_few": "Misiunea nu va porni pe {{count}} vehicule dezarmate până când nu sunt armate."
     }
   },
   "webviewTooOld": {

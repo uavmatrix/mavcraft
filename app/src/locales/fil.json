@@ -5753,7 +5753,9 @@
       "esc": "Piliin ang ESC protocol ng lift motors at tingnan ang spin levels. Hindi kailangan ng calibration ang DShot.",
       "loopRate": "Kailangan ng QuadPlane ng hindi bababa sa 100 Hz; 300 Hz ang default nito. Kailangan ng reboot ang pagbabago.",
       "firstHover": "Itakda ang mga value para sa unang lipad, saka mag-hover nang isang beses sa QSTABILIZE, malapit sa lupa.",
-      "quicktune": "I-on ang Quicktune at bigyan ito ng RC switch. Mag-tune sa QLOITER sa tahimik na araw, mga 3 m ang taas."
+      "quicktune": "I-on ang Quicktune at bigyan ito ng RC switch. Mag-tune sa QLOITER sa tahimik na araw, mga 3 m ang taas.",
+      "serial": "Tingnan kung ano ang kausap ng bawat serial port: receiver, GPS, telemetry radio. Itakda ang port ng receiver bago i-calibrate ang radio.",
+      "rangefinder": "May lidar o sonar ka? Piliin ang uri nito at kung saan ito nakakonekta. Kung wala, pindutin ang Next."
     },
     "needed": {
       "frame": "Hindi pa naitatakda ang frame. Pumili ng isa, saka i-reboot ang sasakyan.",
@@ -5764,7 +5766,8 @@
       "modes": "Walang naka-set na flight mode channel.",
       "servos": "Ayusin muna ang mga output: nakakabit ang isang motor sa dalawang output, o hindi tugma ang tilt / tailsitter settings.",
       "esc": "Pinipigilan ng isang setting ng lift motor ang pag-arm ng sasakyan. Tingnan ang babala sa itaas.",
-      "loopRate": "Mas mababa sa 100 Hz ang loop rate: hindi made-arm ng ArduPlane ang ganitong QuadPlane."
+      "loopRate": "Mas mababa sa 100 Hz ang loop rate: hindi made-arm ng ArduPlane ang ganitong QuadPlane.",
+      "rangefinder": "Hindi makapagsisimula ang rangefinder nang ganito. Tingnan ang babala sa itaas."
     }
   },
   "proximity": {
@@ -6180,9 +6183,9 @@
       "leakLead": "Ang basang leak sensor ay nagtataas ng pulang alarma sa MavCraft at maaaring paahunin ang sub.",
       "leakType": "Uri ng sensor",
       "leakTypes": {
+        "-1": "Wala",
         "0": "Digital",
-        "1": "Analog",
-        "-1": "Wala"
+        "1": "Analog"
       },
       "leakPin": "Pin",
       "leakPinHelp": "Board pin kung saan nakakabit ang probe.",

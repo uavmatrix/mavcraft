@@ -5751,7 +5751,9 @@
       "esc": "Välj lyftmotorernas ESC-protokoll och kontrollera varvnivåerna. DShot behöver ingen kalibrering.",
       "loopRate": "En QuadPlane behöver minst 100 Hz; 300 Hz är standard. En ändring kräver en omstart.",
       "firstHover": "Ställ in värdena för första flygningen, och hovra sedan en gång i QSTABILIZE, nära marken.",
-      "quicktune": "Slå på Quicktune och ge den en RC-brytare. Justera i QLOITER en lugn dag, cirka 3 m upp."
+      "quicktune": "Slå på Quicktune och ge den en RC-brytare. Justera i QLOITER en lugn dag, cirka 3 m upp.",
+      "serial": "Kontrollera vad varje seriell port pratar med: mottagare, GPS, telemetriradio. Ställ in mottagarens port innan du kalibrerar radion.",
+      "rangefinder": "Har du en lidar eller sonar? Välj typ och var den är ansluten. Om inte, tryck på Nästa."
     },
     "needed": {
       "frame": "Ramen är inte inställd ännu. Välj en och starta sedan om farkosten.",
@@ -5762,7 +5764,8 @@
       "modes": "Ingen kanal för flygläge är satt.",
       "servos": "Åtgärda utgångarna först: en motor ligger på två utgångar, eller tilt- eller tailsitter-inställningarna stämmer inte.",
       "esc": "En inställning för lyftmotorn hindrar farkosten från att armeras. Se varningen ovan.",
-      "loopRate": "Loopfrekvensen är under 100 Hz: ArduPlane armerar inte en QuadPlane så här."
+      "loopRate": "Loopfrekvensen är under 100 Hz: ArduPlane armerar inte en QuadPlane så här.",
+      "rangefinder": "Avståndsmätaren kan inte starta så här. Se varningen ovan."
     }
   },
   "proximity": {
@@ -6178,9 +6181,9 @@
       "leakLead": "En våt läckagesensor utlöser ett rött larm i MavCraft och kan få ubåten att gå upp till ytan.",
       "leakType": "Sensortyp",
       "leakTypes": {
+        "-1": "Ingen",
         "0": "Digital",
-        "1": "Analog",
-        "-1": "Ingen"
+        "1": "Analog"
       },
       "leakPin": "Stift",
       "leakPinHelp": "Kortets stift som givaren är kopplad till.",

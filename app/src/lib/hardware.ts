@@ -490,16 +490,16 @@ export const RANGEFINDER_TYPES: [number, string][] = [
   [42, "Ainstein_LR_D1"],
   [43, "RDS02UF"],
   [44, "HexsoonRadar"],
+  // From ArduPilot 4.7.
+  [45, "LightWare-GRF"],
+  [46, "BenewakeTFS20L"],
+  [47, "DTS6012M"],
+  [48, "LightWare-GRF-I2C"],
   [100, "SITL"],
 ];
 
 /** RNGFNDn_ORIENT values (MAV_SENSOR_ORIENTATION) offered; i18n keys under hardware.orient. */
 export const RANGEFINDER_ORIENTS = [25, 0, 1, 2, 3, 4, 5, 6, 7, 24] as const;
-
-/** Rangefinder types read from an analog pin (need PIN, SCALING, OFFSET). */
-export const isAnalogRangefinder = (v: number | undefined) => v === 1;
-/** Types on I2C that take an address. */
-export const I2C_RANGEFINDERS = new Set([2, 3, 7, 14, 15, 16, 21, 25, 28, 31, 40]);
 
 export const FLOW_TYPES: [number, string][] = [
   [0, "None"],

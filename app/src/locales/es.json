@@ -387,7 +387,6 @@
     "waiting": "Enlace abierto, esperando un vehículo…",
     "reconnectingShort": "Enlace perdido, reconectando…",
     "vehicleCount_one": "{{count}} vehículo",
-    "vehicleCount_many": "{{count}} vehículos",
     "vehicleCount_other": "{{count}} vehículos",
     "label": {
       "udp": "UDP · puerto {{port}}",
@@ -426,8 +425,9 @@
     "swarmSpacing": "Separación",
     "swarmSpacingHelp": "Metros entre multirrotores vecinos en el suelo (de 3 a 50)",
     "swarmStart_one": "Iniciar enjambre · 1 multirrotor",
-    "swarmStart_many": "Iniciar enjambre · {{count}} copters",
-    "swarmStart_other": "Iniciar enjambre · {{count}} multirrotores"
+    "swarmStart_other": "Iniciar enjambre · {{count}} multirrotores",
+    "vehicleCount_many": "{{count}} vehículos",
+    "swarmStart_many": "Iniciar enjambre · {{count}} copters"
   },
   "terrain": {
     "chip": "Terreno",
@@ -491,7 +491,6 @@
       "clear": "Borrar",
       "cleared": "Caché de navegación borrada",
       "tiles_one": "{{count}} tesela",
-      "tiles_many": "{{count}} teselas",
       "tiles_other": "{{count}} teselas",
       "tilesOf": "{{n}} de {{total}} teselas",
       "add": "Añadir zona",
@@ -499,11 +498,9 @@
       "importHelp": "Importa un paquete de teselas (.mvxtiles) o un archivo MBTiles",
       "export": "Exportar",
       "exportN_one": "Exportar {{count}} conjunto",
-      "exportN_many": "Exportar {{count}} conjuntos",
       "exportN_other": "Exportar {{count}} conjuntos",
       "exported": "Guardado en {{path}}",
       "importedN_one": "Importado {{count}} conjunto de teselas",
-      "importedN_many": "Se importaron {{count}} conjuntos de teselas",
       "importedN_other": "Importados {{count}} conjuntos de teselas",
       "imported": "Importado",
       "newArea": "Nueva zona sin conexión",
@@ -529,7 +526,6 @@
       "complete": "Completo",
       "incomplete": "Incompleto",
       "failed_one": "{{count}} con error",
-      "failed_many": "{{count}} con error",
       "failed_other": "{{count}} con errores",
       "terrainOnly": "Solo terreno",
       "terrainOnlyHelp": "Solo se descarga la elevación. Las teselas del mapa que ya ha visto se mantienen en la caché de navegación.",
@@ -546,7 +542,11 @@
       "missionLevel": {
         "cached": "El mapa y el terreno de esta misión están guardados.",
         "partial": "El mapa o el terreno de esta misión no están guardados por completo."
-      }
+      },
+      "tiles_many": "{{count}} teselas",
+      "exportN_many": "Exportar {{count}} conjuntos",
+      "importedN_many": "Se importaron {{count}} conjuntos de teselas",
+      "failed_many": "{{count}} con error"
     },
     "tokens": "Claves de API",
     "tokensHelp": "Desbloquea más proveedores. Las claves se guardan en este equipo.",
@@ -649,18 +649,18 @@
       "notSet": "Sin definir",
       "dark": "Oscuro",
       "keys_one": "{{count}} clave",
-      "keys_many": "{{count}} claves",
       "keys_other": "{{count}} claves",
       "areas_one": "{{count}} área",
-      "areas_many": "{{count}} áreas",
       "areas_other": "{{count}} áreas",
       "cache": "{{disk}} MB en disco · {{mem}} MB en memoria",
       "values_one": "{{count}} valor",
-      "values_many": "{{count}} valores",
       "values_other": "{{count}} valores",
       "linesOn": "{{count}} de {{total}} activas",
       "behindHudOn": "Detrás del HUD",
-      "behindHudOff": "No detrás del HUD"
+      "behindHudOff": "No detrás del HUD",
+      "keys_many": "{{count}} claves",
+      "areas_many": "{{count}} áreas",
+      "values_many": "{{count}} valores"
     },
     "noGpsAtOrigin": "Sin GPS · en el origen EKF",
     "ekfOrigin": "Origen EKF",
@@ -670,13 +670,11 @@
   "messages": {
     "none": "No hay mensajes",
     "title_one": "{{count}} mensaje",
-    "title_many": "{{count}} mensajes",
     "title_other": "{{count}} mensajes",
     "resize": "Arrastra para cambiar el tamaño, doble clic para restablecer",
     "expand": "Mostrar mensajes",
     "collapse": "Ocultar mensajes",
     "unread_one": "{{count}} advertencia o error sin leer",
-    "unread_many": "{{count}} advertencias o errores sin leer",
     "unread_other": "{{count}} advertencias o errores sin leer",
     "levelFilter": "Mostrar nivel",
     "all": "Todos",
@@ -718,7 +716,6 @@
     "openInMessages": "Abrir en Mensajes",
     "moreLines": "+{{count}} más",
     "morePopups_one": "+{{count}} ventana emergente más",
-    "morePopups_many": "+{{count}} ventanas emergentes más",
     "morePopups_other": "+{{count}} ventanas emergentes más",
     "settingsPane": {
       "popups": "Mensajes emergentes",
@@ -757,7 +754,10 @@
       "activeHelp": "Advertencias y errores recientes que siguen repitiéndose, el enlace y el GPS",
       "muted": "Textos silenciados",
       "mutedNone": "Ninguno. Silencie un texto desde su fila en el panel de Mensajes."
-    }
+    },
+    "title_many": "{{count}} mensajes",
+    "unread_many": "{{count}} advertencias o errores sin leer",
+    "morePopups_many": "+{{count}} ventanas emergentes más"
   },
   "mode": {
     "ACRO": "Acro",
@@ -861,7 +861,6 @@
     "clearRecent": "Borrar",
     "recentSearches": "Búsquedas recientes",
     "more_one": "{{count}} más",
-    "more_many": "{{count}} más",
     "more_other": "{{count}} más",
     "drawer": "Panel",
     "failsafe": "Failsafe",
@@ -972,7 +971,8 @@
       "opensAt": "Abre el panel {{drawer}} en este ajuste.",
       "default": "Predeterminado {{value}}"
     },
-    "notShown": "«{{label}}» no se muestra ahora. Aparece cuando los ajustes de su alrededor lo requieren."
+    "notShown": "«{{label}}» no se muestra ahora. Aparece cuando los ajustes de su alrededor lo requieren.",
+    "more_many": "{{count}} más"
   },
   "params": {
     "all": "Todos",
@@ -1003,10 +1003,8 @@
     "value": "Valor",
     "waiting": "Esperando parámetros",
     "write_one": "Escribir {{count}} cambio",
-    "write_many": "Escribir {{count}} cambios",
     "write_other": "Escribir {{count}} cambios",
     "writtenCount_one": "Escrito {{count}} parámetro",
-    "writtenCount_many": "Se escribieron {{count}} parámetros",
     "writtenCount_other": "Escritos {{count}} parámetros",
     "notWritten": "No escrito: {{names}}. Revise los valores y escriba de nuevo.",
     "unit": "Unidad",
@@ -1020,12 +1018,14 @@
     "resetSelected": "Restablecer {{count}} a predeterminado",
     "resetConfirm": "Haz clic de nuevo para restablecer {{count}}",
     "resetCount_one": "Restablecer {{count}} parámetro a predeterminado",
-    "resetCount_many": "Restablecer {{count}} parámetros a su valor por defecto",
     "resetCount_other": "Restablecer {{count}} parámetros a predeterminado",
     "resetOne": "Restablecer a predeterminado ({{value}})",
     "clearSelection": "Borrar",
     "selectShown": "Seleccionar todos los mostrados",
-    "changedHint": "Modificado desde la conexión"
+    "changedHint": "Modificado desde la conexión",
+    "write_many": "Escribir {{count}} cambios",
+    "writtenCount_many": "Se escribieron {{count}} parámetros",
+    "resetCount_many": "Restablecer {{count}} parámetros a su valor por defecto"
   },
   "planImport": {
     "openHint": "Abre una misión (.plan, .waypoints) o formas (KML, KMZ, shapefile)",
@@ -1034,7 +1034,6 @@
     "fence": "geovalla",
     "rally": "puntos de reagrupación",
     "complex_one": "{{count}} patrón sin puntos de ruta",
-    "complex_many": "{{count}} patrones sin puntos de ruta",
     "complex_other": "{{count}} patrones sin puntos de ruta",
     "title": "Importar {{name}}",
     "shape": {
@@ -1053,7 +1052,6 @@
     "simplify": "Simplificar",
     "simplifyHint": "Quita los vértices más cerca de esta distancia de una línea recta, para que las líneas trazadas no se conviertan en cientos de puntos de ruta. 0 conserva todos los vértices.",
     "wpCount_one": "→ {{count}} punto de ruta",
-    "wpCount_many": "→ {{count}} puntos de ruta",
     "wpCount_other": "→ {{count}} puntos de ruta",
     "replace": "Reemplazar la misión actual",
     "need": {
@@ -1063,12 +1061,14 @@
     "firstOnly": "Usa el primero: {{name}}",
     "import": "Importar",
     "addedWaypoints_one": "Añadido {{count}} punto de ruta",
-    "addedWaypoints_many": "Se añadieron {{count}} puntos de ruta",
     "addedWaypoints_other": "Añadidos {{count}} puntos de ruta",
     "addedOverlay": "Añadido {{name}} como capa del mapa",
     "overlays": "Capas del mapa",
     "show": "Mostrar",
-    "hide": "Ocultar"
+    "hide": "Ocultar",
+    "complex_many": "{{count}} patrones sin puntos de ruta",
+    "wpCount_many": "→ {{count}} puntos de ruta",
+    "addedWaypoints_many": "Se añadieron {{count}} puntos de ruta"
   },
   "profile": {
     "toggle": "Perfil del terreno",
@@ -1086,27 +1086,27 @@
     "minClearance": "Separación mínima",
     "minClearanceHint": "Avisa donde la ruta pasa más cerca del suelo que esto (se excluyen la subida desde Casa y el descenso al aterrizaje)",
     "warn_one": "{{count}} tramo por debajo de la separación (más bajo {{clearance}} {{unit}})",
-    "warn_many": "{{count}} tramos por debajo de la separación (la más baja {{clearance}} {{unit}})",
     "warn_other": "{{count}} tramos por debajo de la separación (más bajo {{clearance}} {{unit}})",
     "warnHint": "Selecciona el primer tramo demasiado bajo",
     "hit_one": "{{count}} tramo toca el suelo",
-    "hit_many": "{{count}} tramos tocan el suelo",
     "hit_other": "{{count}} tramos tocan el suelo",
     "low_one": "{{count}} tramo demasiado cerca del suelo",
-    "low_many": "{{count}} tramos demasiado cerca del suelo",
     "low_other": "{{count}} tramos demasiado cerca del suelo",
     "chipHint": "Tramos que entran en el suelo o en edificios, o que se acercan más que la altura libre mínima. Haz clic para verlos.",
     "homeGuessed": "Home aún no se conoce: las alturas se miden desde el suelo en el primer waypoint.",
     "checkNote": "Comprobado con las alturas del terreno elegidas en Mapa › Elevación, y con los edificios cuando la vista 3D los midió. Solo para planificación.",
     "writeWarn_one": "{{count}} tramo de esta misión entra en el suelo. Revisa la advertencia de terreno antes de volar.",
-    "writeWarn_many": "{{count}} tramos de esta misión entran en el suelo. Revisa la advertencia de terreno antes de volar.",
     "writeWarn_other": "{{count}} tramos de esta misión entran en el suelo. Revisa la advertencia de terreno antes de volar.",
     "clear": "Libre de terreno",
     "ground": "Suelo",
     "clearance": "Separación",
     "loading": "Leyendo el terreno…",
     "empty": "Añade dos o más puntos de ruta para ver el terreno bajo la ruta.",
-    "noElevation": "El terreno está desactivado. Elige una fuente de elevación en los ajustes del mapa para ver el perfil."
+    "noElevation": "El terreno está desactivado. Elige una fuente de elevación en los ajustes del mapa para ver el perfil.",
+    "warn_many": "{{count}} tramos por debajo de la separación (la más baja {{clearance}} {{unit}})",
+    "hit_many": "{{count}} tramos tocan el suelo",
+    "low_many": "{{count}} tramos demasiado cerca del suelo",
+    "writeWarn_many": "{{count}} tramos de esta misión entran en el suelo. Revisa la advertencia de terreno antes de volar."
   },
   "plan": {
     "addRtl": "Añadir regreso al despegue",
@@ -1131,7 +1131,6 @@
     "hint": "Haz clic en el mapa para añadir puntos de ruta",
     "home": "Casa",
     "items_one": "{{count}} elemento",
-    "items_many": "{{count}} elementos",
     "items_other": "{{count}} elementos",
     "load": "Cargar plan desde archivo",
     "loiterSeconds": "Segundos de espera",
@@ -1148,7 +1147,6 @@
     "unsaved": "Sin guardar",
     "upload": "Escribir misión en el vehículo",
     "uploaded_one": "Escrito {{count}} elemento",
-    "uploaded_many": "Se escribieron {{count}} elementos",
     "uploaded_other": "Escritos {{count}} elementos",
     "itemN": "elemento {{n}}",
     "refused": "No escrito: {{what}}",
@@ -1175,17 +1173,17 @@
       "writing": "Escribiendo en {{name}}",
       "writingN": "Escribiendo en {{name}} {{done}}/{{total}}",
       "written_one": "Escrito en {{name}} · {{count}} elemento · {{time}}",
-      "written_many": "Escrito en {{name}} · {{count}} elementos · {{time}}",
       "written_other": "Escrito en {{name}} · {{count}} elementos · {{time}}",
       "read_one": "Igual que en {{name}} · {{count}} elemento",
-      "read_many": "Igual que en {{name}} · {{count}} elementos",
       "read_other": "Igual que en {{name}} · {{count}} elementos",
       "onVehicleHint": "El plan en {{name}} coincide con el que está en pantalla.",
       "edited": "Aún no está en {{name}}",
       "editedHint": "Cambiado desde que se escribió o se leyó. Pulse Escribir para enviarlo a {{name}}.",
       "changed": "{{name}} tiene otro plan",
       "changedHint": "El plan de {{name}} se reemplazó desde otro lugar (otra estación de tierra o un script). Léalo, o escriba este.",
-      "dismiss": "Descartar"
+      "dismiss": "Descartar",
+      "written_many": "Escrito en {{name}} · {{count}} elementos · {{time}}",
+      "read_many": "Igual que en {{name}} · {{count}} elementos"
     },
     "write": "Escribir",
     "collapse": "Contraer",
@@ -1205,14 +1203,12 @@
     "eta": "ETA",
     "dragRow": "Arrastra para reordenar",
     "dragging_one": "Moviendo {{count}} elemento",
-    "dragging_many": "Moviendo {{count}} elementos",
     "dragging_other": "Moviendo {{count}} elementos",
     "dragHomeFirst": "El punto de inicio siempre va primero",
     "noPosition": "Sin posición",
     "noPositionHint": "Este punto de ruta está en 0°, 0°: no tiene posición. ArduPilot lo vuela como «donde está el vehículo ahora». Haga clic para colocarlo en el centro del mapa y luego arrastre su marcador.",
     "insertAfter": "Insertar punto de ruta después de",
     "selected_one": "{{count}} seleccionado",
-    "selected_many": "{{count}} seleccionados",
     "selected_other": "{{count}} seleccionados",
     "applyAlt": "Fijar alt",
     "frame": {
@@ -1352,14 +1348,18 @@
     "cacheMission": {
       "hint": "Guardar esta misión: descargar el mapa y el terreno de alrededor para volar sin internet",
       "name_one": "Misión ({{count}} elemento)",
-      "name_many": "Misión ({{count}} elementos)",
-      "name_other": "Misión ({{count}} elementos)"
+      "name_other": "Misión ({{count}} elementos)",
+      "name_many": "Misión ({{count}} elementos)"
     },
     "add": "Añadir",
     "addTitle": "Añadir a la misión: un punto de ruta, despegue, aterrizaje, retorno, levantamiento, patrón de aterrizaje o entrega",
     "more": "Más herramientas",
     "openFile": "Abrir archivo",
-    "cacheShort": "Guardar sin conexión"
+    "cacheShort": "Guardar sin conexión",
+    "items_many": "{{count}} elementos",
+    "uploaded_many": "Se escribieron {{count}} elementos",
+    "dragging_many": "Moviendo {{count}} elementos",
+    "selected_many": "{{count}} seleccionados"
   },
   "setup": {
     "angleMax": "Ángulo máximo de inclinación",
@@ -1623,7 +1623,6 @@
         "undo": "Deshacer",
         "save": "Guardar orden",
         "unsaved_one": "{{count}} cambio sin guardar",
-        "unsaved_many": "{{count}} cambios sin guardar",
         "unsaved_other": "{{count}} cambios sin guardar",
         "saved": "Orden de brújulas guardado. Reinicie para aplicarlo.",
         "rebootNeeded": "Reinicie el autopiloto para aplicar el nuevo orden.",
@@ -1637,7 +1636,8 @@
           "port": "{{bus}} {{n}}"
         },
         "rebooting": "Reiniciando, y luego leyendo de nuevo los ajustes…",
-        "notBack": "El autopiloto no volvió tras el reinicio. Compruebe el enlace y lea de nuevo los parámetros."
+        "notBack": "El autopiloto no volvió tras el reinicio. Compruebe el enlace y lea de nuevo los parámetros.",
+        "unsaved_many": "{{count}} cambios sin guardar"
       }
     },
     "radio": {
@@ -2676,7 +2676,6 @@
     "hudWindowLost": "La ventana del HUD dejó de responder, así que el HUD vuelve a la ventana principal.",
     "closeWindow": "Cerrar esta ventana",
     "foundCount_one": "{{count}} cámara encontrada, no en pantalla. Haga clic para mostrarla",
-    "foundCount_many": "{{count}} cámaras encontradas, no en pantalla. Haga clic para mostrarlas",
     "foundCount_other": "{{count}} cámaras encontradas, no en pantalla. Haga clic para mostrarlas",
     "minimize": "Minimizar",
     "restore": "Restaurar",
@@ -2856,7 +2855,6 @@
       "bitrate": "Tasa de bits",
       "lossShort": "{{p}}% perdido",
       "errorsShort_one": "{{count}} error",
-      "errorsShort_many": "{{count}} errores",
       "errorsShort_other": "{{count}} errores",
       "resolution": "Resolución",
       "codec": "Códec",
@@ -2869,7 +2867,6 @@
       "loss": "Pérdida de paquetes",
       "lossHelp": "Paquetes que nunca llegaron en los últimos segundos, y en total desde que se activaron las estadísticas.",
       "lostTotal_one": "{{count}} perdido",
-      "lostTotal_many": "{{count}} perdidos",
       "lostTotal_other": "{{count}} perdidos",
       "jitter": "Jitter",
       "jitterHelp": "Lo desigual que llegan los fotogramas (jitter entre llegadas, RFC 3550). Un jitter alto con una cámara estable indica un enlace saturado o inalámbrico.",
@@ -2880,7 +2877,6 @@
       "skippedHelp": "Fotogramas no mostrados en los últimos 5 s: el decodificador se retrasó (la baja latencia salta para seguir en directo) o esperó un fotograma clave tras una pérdida.",
       "skippedValue": "{{n}} fotogramas",
       "errors_one": "{{count}} error del decodificador",
-      "errors_many": "{{count}} errores del decodificador",
       "errors_other": "{{count}} errores del decodificador",
       "transportLabel": "Enlace",
       "transport": {
@@ -2897,7 +2893,10 @@
         "fair": "Aceptable",
         "poor": "Malo",
         "idle": "Sin fotogramas"
-      }
+      },
+      "errorsShort_many": "{{count}} errores",
+      "lostTotal_many": "{{count}} perdidos",
+      "errors_many": "{{count}} errores del decodificador"
     },
     "capture": {
       "find": "Dispositivos de captura USB",
@@ -2941,7 +2940,8 @@
       "volume": "Volumen del sonido de vídeo",
       "volumeHelp": "Activa o desactiva el sonido de cada vídeo con el botón de altavoz del vídeo o desde su menú contextual. UAVcast envía el sonido de una cámara a su puerto de vídeo + 2."
     },
-    "popOutHidden": "Abrir en su propia ventana"
+    "popOutHidden": "Abrir en su propia ventana",
+    "foundCount_many": "{{count}} cámaras encontradas, no en pantalla. Haga clic para mostrarlas"
   },
   "ftpErrors": {
     "nocard": "El piloto automático no tiene tarjeta SD o no pudo leerla. Inserta una tarjeta FAT32 y reinicia el piloto automático. Las carpetas integradas, como @SYS, siguen funcionando.",
@@ -3419,7 +3419,6 @@
     "logs": {
       "newest": "Descargar el más reciente",
       "downloadN_one": "Descargar {{count}} registro",
-      "downloadN_many": "Descargar {{count}} registros",
       "downloadN_other": "Descargar {{count}} registros",
       "none": "No hay registros en el vehículo.",
       "disarmFirst": "ArduPilot solo muestra y envía sus registros mientras está desarmado. Aparecen aquí una vez que el vehículo está desarmado.",
@@ -3431,7 +3430,6 @@
       "empty": "Vacío",
       "emptyHelp": "El vehículo muestra este registro, pero aún no contiene datos, así que no hay nada que descargar.",
       "summary_one": "{{count}} registro · {{size}}",
-      "summary_many": "{{count}} registros · {{size}}",
       "summary_other": "{{count}} registros · {{size}}",
       "erase": "Borrar todo",
       "eraseConfirm": "¿Borrar todos los registros?",
@@ -3444,7 +3442,9 @@
       "autoSaved": "Registro {{id}} guardado en la carpeta de registros",
       "autoFailed": "El registro {{id}} falló: {{error}}",
       "gone": "El registro {{id}} ya no está en el vehículo. La lista se ha actualizado.",
-      "savedOne": "Registro {{id}} guardado"
+      "savedOne": "Registro {{id}} guardado",
+      "downloadN_many": "Descargar {{count}} registros",
+      "summary_many": "{{count}} registros · {{size}}"
     },
     "fw": {
       "step1": "Localizar la placa",
@@ -3530,7 +3530,6 @@
     },
     "inspector": {
       "total_one": "{{count}} mensaje · {{hz}} msg/s",
-      "total_many": "{{count}} mensajes · {{hz}} msg/s",
       "total_other": "{{count}} mensajes · {{hz}} msg/s",
       "filter": "Filtrar mensajes",
       "resume": "Reanudar",
@@ -3551,7 +3550,6 @@
       "via": "vía {{link}}",
       "on": "en {{link}}",
       "types_one": "{{count}} tipo",
-      "types_many": "{{count}} tipos",
       "types_other": "{{count}} tipos",
       "none": "Todavía no hay mensajes.",
       "kinds": {
@@ -3573,7 +3571,9 @@
         "tracker": "Seguidor de antena",
         "bridge": "Puente",
         "other": "Otro"
-      }
+      },
+      "total_many": "{{count}} mensajes · {{hz}} msg/s",
+      "types_many": "{{count}} tipos"
     },
     "vehicle": {
       "reboot": "Reinicio",
@@ -3919,10 +3919,10 @@
     "maxAgeHelp": "Los registros de telemetría más antiguos que esto se borran. Los registros descargados del vehículo se conservan.",
     "never": "Nunca",
     "days_one": "{{count}} día",
-    "days_many": "{{count}} días",
     "days_other": "{{count}} días",
     "csv": "Guardar registro CSV de los datos de telemetría",
-    "csvHelp": "Escribe también un .csv junto a cada .tlog."
+    "csvHelp": "Escribe también un .csv junto a cada .tlog.",
+    "days_many": "{{count}} días"
   },
   "replay": {
     "badge": "REPRODUCCIÓN",
@@ -3998,7 +3998,6 @@
     "title": "Tráfico ADS-B",
     "show": "Mostrar tráfico",
     "count_one": "{{count}} aeronave",
-    "count_many": "{{count}} aeronaves",
     "count_other": "{{count}} aeronaves",
     "labels": "Indicativo y altitud",
     "sourceLabel": "Fuente de tráfico",
@@ -4025,7 +4024,6 @@
       "radiusHelp": "Alrededor del vehículo, o del centro del mapa si el vehículo no tiene posición. Hasta 460 km.",
       "waiting": "Esperando la posición del vehículo o del mapa…",
       "ok_one": "{{count}} aeronave · cada {{s}} s",
-      "ok_many": "{{count}} aeronaves · cada {{s}} s",
       "ok_other": "{{count}} aeronaves · cada {{s}} s",
       "error": "{{error}} · reintento en {{s}} s",
       "limited": "Límite de solicitudes alcanzado · reintento en {{s}} s",
@@ -4033,7 +4031,8 @@
       "terms": {
         "personal": "gratis para uso personal y no comercial",
         "odbl": "ODbL 1.0 · 500 solicitudes al día, por eso se actualiza una vez por minuto"
-      }
+      },
+      "ok_many": "{{count}} aeronaves · cada {{s}} s"
     },
     "proximity": "Aviso de proximidad",
     "warnWithin": "Aviso dentro de",
@@ -4112,14 +4111,15 @@
       "noCentre": "Esperando un vehículo o una posición del mapa…",
       "connecting": "Conectando con el Open Glider Network…",
       "connected_one": "{{count}} aeronave · {{messages}} mensajes",
-      "connected_many": "{{count}} aeronaves · {{messages}} mensajes",
       "connected_other": "{{count}} aeronaves · {{messages}} mensajes",
       "error": "No conectado: {{error}} (reintento en {{s}} s)",
       "terms": "ODbL, se respeta la privacidad de los propietarios",
       "hidden_one": "{{count}} oculta por decisión del propietario",
-      "hidden_many": "{{count}} ocultas por decisión de los propietarios",
-      "hidden_other": "{{count}} ocultas por decisión de los propietarios"
-    }
+      "hidden_other": "{{count}} ocultas por decisión de los propietarios",
+      "connected_many": "{{count}} aeronaves · {{messages}} mensajes",
+      "hidden_many": "{{count}} ocultas por decisión de los propietarios"
+    },
+    "count_many": "{{count}} aeronaves"
   },
   "joystick": {
     "title": "Joystick",
@@ -4618,16 +4618,12 @@
       "release": "Suelta para enviar",
       "send": "{{label}} · {{n}}",
       "title_one": "{{label}} · 1 vehículo",
-      "title_many": "{{label}} · {{count}} vehículos",
       "title_other": "{{label}} · {{count}} vehículos",
       "sends_one": "Envía a 1 vehículo",
-      "sends_many": "Envía a {{count}} vehículos",
       "sends_other": "Envía a {{count}} vehículos",
       "warned_one": "1 con avisos",
-      "warned_many": "{{count}} con advertencias",
       "warned_other": "{{count}} con avisos",
       "gone_one": "1 vehículo seleccionado ya no está en la flota",
-      "gone_many": "{{count}} vehículos seleccionados ya no están en la flota",
       "gone_other": "{{count}} vehículos seleccionados ya no están en la flota",
       "point": "Punto",
       "keepAlt": "Mantener",
@@ -4639,7 +4635,11 @@
       "seconds": "s",
       "gapTotal": "el último arranca tras {{s}} s",
       "first": "primero",
-      "after": "+{{s}} s"
+      "after": "+{{s}} s",
+      "title_many": "{{label}} · {{count}} vehículos",
+      "sends_many": "Envía a {{count}} vehículos",
+      "warned_many": "{{count}} con advertencias",
+      "gone_many": "{{count}} vehículos seleccionados ya no están en la flota"
     },
     "job": {
       "running": "En curso · {{s}} s",
@@ -4765,19 +4765,18 @@
       "done": "{{name}} desvinculado"
     },
     "count_one": "1 vehículo",
-    "count_many": "{{count}} vehículos",
     "count_other": "{{count}} vehículos",
     "toAll_one": "el único vehículo",
-    "toAll_many": "los {{count}} vehículos",
     "toAll_other": "los {{count}} vehículos",
     "fitAll": "Mostrar toda la flota y mantenerla a la vista",
     "window": "Flota",
     "minimize": "Minimizar la flota en la navegación",
-    "popOut": "Abrir la flota en su propia ventana"
+    "popOut": "Abrir la flota en su propia ventana",
+    "count_many": "{{count}} vehículos",
+    "toAll_many": "los {{count}} vehículos"
   },
   "pair": {
     "newTitle_one": "Nuevo vehículo detectado",
-    "newTitle_many": "{{count}} vehículos nuevos vistos",
     "newTitle_other": "{{count}} nuevos vehículos detectados",
     "newHelp": "Se escucha en tus enlaces, pero no está en la flota. Solo los vehículos que añades reciben comandos, y vuelven a unirse solos la próxima vez. Un vehículo en un enlace que añades con Añadir vehículo se une solo. Un ID de sistema puede falsificarse: la firma MAVLink 2, que llegará más adelante, lo convertirá en una comprobación real.",
     "heard": "Último mensaje hace {{s}} s",
@@ -4792,7 +4791,8 @@
     "reassigning": "escribiendo el ID {{sysid}} y reiniciando…",
     "reassigned": "ahora ID {{sysid}}",
     "reassignFailed": "no se pudo cambiar el ID",
-    "reassignLabel": "Nuevo ID {{from}} → {{to}}"
+    "reassignLabel": "Nuevo ID {{from}} → {{to}}",
+    "newTitle_many": "{{count}} vehículos nuevos vistos"
   },
   "crash": {
     "title": "Algo salió mal",
@@ -4875,7 +4875,6 @@
     "fix": "Corregir",
     "bundled": "Textos de comprobación de la lista PX4 integrada en MavCraft: no se pudo leer la lista del propio vehículo.",
     "chip_one": "No puede armar · {{count}} problema",
-    "chip_many": "No puede armar · {{count}} problemas",
     "chip_other": "No puede armar · {{count}} problemas",
     "chipNoDetail": "No puede armar",
     "chipTitle": "El autopiloto se niega a armar. Haga clic para ver los motivos.",
@@ -4912,7 +4911,8 @@
       "gyro": "Giroscopio",
       "open_drone_id": "Remote ID",
       "other": "Otro"
-    }
+    },
+    "chip_many": "No puede armar · {{count}} problemas"
   },
   "preflight": {
     "profile": {
@@ -4987,11 +4987,11 @@
       "stored": "{{pct}} guardado",
       "nothingDue": "Nada pendiente",
       "serviceDue_one": "{{count}} pieza pendiente",
-      "serviceDue_many": "{{count}} piezas pendientes",
       "serviceDue_other": "{{count}} piezas pendientes",
       "serviceSoon_one": "{{count}} pieza pronto pendiente",
-      "serviceSoon_many": "{{count}} piezas pronto pendientes",
-      "serviceSoon_other": "{{count}} piezas pronto pendientes"
+      "serviceSoon_other": "{{count}} piezas pronto pendientes",
+      "serviceDue_many": "{{count}} piezas pendientes",
+      "serviceSoon_many": "{{count}} piezas pronto pendientes"
     },
     "rule": {
       "known": "conocido"
@@ -5017,10 +5017,10 @@
     },
     "armPrompt": {
       "title_one": "{{count}} elemento de prevuelo no superado",
-      "title_many": "{{count}} elementos de la lista previa al vuelo no superados",
       "title_other": "{{count}} elementos de prevuelo no superados",
       "open": "Abrir lista de comprobación",
-      "armAnyway": "Armar de todos modos"
+      "armAnyway": "Armar de todos modos",
+      "title_many": "{{count}} elementos de la lista previa al vuelo no superados"
     },
     "mapCacheHow": "Planificar › Guardar esta misión descarga lo que falta.",
     "mapCacheBrowsed": "Las condiciones de este mapa no permiten descargas: solo se guardan las teselas que ha visto. Desplácese por la zona de la misión con los zooms que necesite, o elija Kartverket, USGS o un servidor personalizado.",
@@ -5364,10 +5364,8 @@
     "noMatch": "Ningún valor coincide",
     "noPinned": "Todavía no hay nada fijado. Marque un valor con una estrella para añadirlo a Valores rápidos en el mapa.",
     "count_one": "{{count}} valor",
-    "count_many": "{{count}} valores",
     "count_other": "{{count}} valores",
     "messages_one": "{{count}} mensaje",
-    "messages_many": "{{count}} mensajes",
     "messages_other": "{{count}} mensajes",
     "pinHint": "Fijar en el mapa",
     "pin": "Fijar {{what}} en Valores rápidos",
@@ -5552,7 +5550,9 @@
       "removeValue": "Quitar valor",
       "remove": "Quitar gadget",
       "aria": "Valores rápidos con {{n}} valores. Pulsa la tecla de menú o Shift+F10 para las opciones"
-    }
+    },
+    "count_many": "{{count}} valores",
+    "messages_many": "{{count}} mensajes"
   },
   "payload": {
     "title": "Control de carga útil",
@@ -5810,7 +5810,9 @@
       "esc": "Elige el protocolo ESC de los motores de sustentación y revisa los niveles de giro. DShot no necesita calibración.",
       "loopRate": "Un QuadPlane necesita al menos 100 Hz; 300 Hz es su valor por defecto. Un cambio requiere reinicio.",
       "firstHover": "Define los valores del primer vuelo y luego haz un vuelo estacionario una vez en QSTABILIZE, cerca del suelo.",
-      "quicktune": "Activa Quicktune y asígnale un interruptor de RC. Ajusta en QLOITER en un día sin viento, a unos 3 m de altura."
+      "quicktune": "Activa Quicktune y asígnale un interruptor de RC. Ajusta en QLOITER en un día sin viento, a unos 3 m de altura.",
+      "serial": "Comprueba con qué habla cada puerto serie: receptor, GPS, radio de telemetría. Configura el puerto del receptor antes de calibrar la radio.",
+      "rangefinder": "¿Tienes un lidar o un sonar? Elige su tipo y dónde está conectado. Si no, pulsa Siguiente."
     },
     "needed": {
       "frame": "El chasis aún no está configurado. Elige uno y reinicia el vehículo.",
@@ -5821,7 +5823,8 @@
       "modes": "No hay canal de modo de vuelo configurado.",
       "servos": "Corrige primero las salidas: un motor está en dos salidas, o los ajustes de inclinación / tailsitter no coinciden.",
       "esc": "Un ajuste de motor de sustentación impide que el vehículo se arme. Mira la advertencia de arriba.",
-      "loopRate": "La frecuencia de bucle está por debajo de 100 Hz: ArduPlane no armará un QuadPlane así."
+      "loopRate": "La frecuencia de bucle está por debajo de 100 Hz: ArduPlane no armará un QuadPlane así.",
+      "rangefinder": "El telémetro no puede arrancar así. Mira el aviso de arriba."
     }
   },
   "proximity": {
@@ -5956,9 +5959,9 @@
     "menuHint": "Para un módem satelital o un enlace de respaldo lento: solo salen comandos por él, y el vehículo envía una actualización corta cada pocos segundos mientras se pierde su enlace principal.",
     "row": {
       "active_one": "Satélite · {{names}} · hace {{s}} s",
-      "active_many": "Satélite · {{count}} vehículos · hace {{s}} s",
       "active_other": "Satélite · {{count}} vehículos · hace {{s}} s",
-      "standby": "Satélite · en espera, se usa si se pierde el enlace principal"
+      "standby": "Satélite · en espera, se usa si se pierde el enlace principal",
+      "active_many": "Satélite · {{count}} vehículos · hace {{s}} s"
     },
     "viaSatellite": "Por satélite · hace {{s}} s",
     "bytesHint": "Bytes enviados y recibidos por este enlace desde que se abrió la app",
@@ -5967,13 +5970,13 @@
     "reset": "Reiniciar el contador",
     "held": "Desactivado",
     "heldValue_one": "{{count}} mensaje (flujos, descargas)",
-    "heldValue_many": "{{count}} mensajes (flujos, descargas)",
     "heldValue_other": "{{count}} mensajes (flujos, descargas)",
     "chip": "SAT {{s}} s",
     "chipHint": "Enlace principal perdido: el vehículo se oye por su enlace satelital, con una actualización corta cada pocos segundos. La actitud y algunos valores están desactualizados. {{bytes}} hasta ahora.",
     "hud": "Enlace satelital · actitud no en vivo",
     "toastOn": "Enlace principal perdido: ahora en el enlace satelital. Las actualizaciones llegan cada pocos segundos; los comandos son lentos.",
-    "toastOff": "Enlace principal recuperado: fuera del enlace satelital."
+    "toastOff": "Enlace principal recuperado: fuera del enlace satelital.",
+    "heldValue_many": "{{count}} mensajes (flujos, descargas)"
   },
   "speed": {
     "title": "Velocidad",
@@ -6129,7 +6132,6 @@
     "noCurrent": "Vuela este vehículo una vez (más de un minuto) para conocer su consumo de corriente, o escribe una corriente media.",
     "amps": "Corriente media",
     "ampsLearned_one": "Corriente media ({{count}} vuelo)",
-    "ampsLearned_many": "Corriente media ({{count}} vuelos)",
     "ampsLearned_other": "Corriente media ({{count}} vuelos)",
     "ampsHint": "Corriente media de la batería en vuelo. Se aprende de los últimos vuelos de este vehículo; escribe un valor para usar el tuyo, y bórralo para volver.",
     "more": "Otros",
@@ -6148,7 +6150,8 @@
     "ratesDefault": "Valores por defecto de multirrotor: conecta un vehículo para usar los suyos.",
     "useVehicleSpeed": "Usar velocidad del vehículo ({{speed}})",
     "useVehicleSpeedHint": "Fija la velocidad del plan al parámetro de velocidad de crucero del vehículo.",
-    "terrainGuessed": "Aún no hay datos de elevación para las alturas en marco de terreno: se cuentan como alturas sobre casa."
+    "terrainGuessed": "Aún no hay datos de elevación para las alturas en marco de terreno: se cuentan como alturas sobre casa.",
+    "ampsLearned_many": "Corriente media ({{count}} vuelos)"
   },
   "sub": {
     "hud": {
@@ -6240,9 +6243,9 @@
       "leakLead": "Un sensor de fuga mojado activa una alarma roja en MavCraft y puede hacer subir el sub a la superficie.",
       "leakType": "Tipo de sensor",
       "leakTypes": {
+        "-1": "Ninguno",
         "0": "Digital",
-        "1": "Analógico",
-        "-1": "Ninguno"
+        "1": "Analógico"
       },
       "leakPin": "Pin",
       "leakPinHelp": "Pin de la placa al que está conectada la sonda.",
@@ -6267,33 +6270,33 @@
   },
   "fold": {
     "found_one": "{{count}} encontrado",
-    "found_many": "{{count}} encontrados",
     "found_other": "{{count}} encontrados",
     "running": "En marcha",
     "armed": "Armado",
     "disarmed": "Desarmado",
     "done": "{{done}} de {{total}} hechos",
     "channels_one": "{{count}} canal",
-    "channels_many": "{{count}} canales",
     "channels_other": "{{count}} canales",
     "relays_one": "{{count}} relé",
-    "relays_many": "{{count}} relés",
     "relays_other": "{{count}} relés",
     "aux_one": "{{count}} función",
-    "aux_many": "{{count}} funciones",
     "aux_other": "{{count}} funciones",
     "on_one": "{{count}} activo",
-    "on_many": "{{count}} activos",
     "on_other": "{{count}} activos",
     "silenced_one": "{{count}} silenciada",
-    "silenced_many": "{{count}} silenciadas",
     "silenced_other": "{{count}} silenciadas",
     "muted_one": "{{count}} sin sonido",
-    "muted_many": "{{count}} sin sonido",
     "muted_other": "{{count}} sin sonido",
     "rules_one": "{{count}} regla",
-    "rules_many": "{{count}} reglas",
-    "rules_other": "{{count}} reglas"
+    "rules_other": "{{count}} reglas",
+    "found_many": "{{count}} encontrados",
+    "channels_many": "{{count}} canales",
+    "relays_many": "{{count}} relés",
+    "aux_many": "{{count}} funciones",
+    "on_many": "{{count}} activos",
+    "silenced_many": "{{count}} silenciadas",
+    "muted_many": "{{count}} sin sonido",
+    "rules_many": "{{count}} reglas"
   },
   "acfly": {
     "banner": "Controladora de vuelo ACFLY, firmware {{version}}. Su heartbeat dice PX4, pero sus ajustes son propios. MavCraft comprueba cada valor frente a los límites de ACFLY y lo lee de nuevo tras escribirlo.",
@@ -6349,10 +6352,10 @@
       "u": "Desconocido"
     },
     "status_one": "Enviando {{count}} vehículo a {{target}} · {{sent}} eventos",
-    "status_many": "Enviando {{count}} vehículos a {{target}} · {{sent}} eventos",
     "status_other": "Enviando {{count}} vehículos a {{target}} · {{sent}} eventos",
     "sendError": "No se pudo enviar: {{error}}",
-    "error": "No se pudo iniciar Cursor-on-Target: {{error}}"
+    "error": "No se pudo iniciar Cursor-on-Target: {{error}}",
+    "status_many": "Enviando {{count}} vehículos a {{target}} · {{sent}} eventos"
   },
   "armFirst": {
     "title": "Requiere armar primero",
@@ -6392,18 +6395,18 @@
     "checks": {
       "failing_zero": "El vehículo indica que no puede armarse ahora",
       "failing_one": "{{count}} comprobación de armado fallando",
-      "failing_many": "{{count}} comprobaciones de armado fallando",
       "failing_other": "{{count}} comprobaciones de armado fallando",
       "ok": "No se reportan comprobaciones de armado fallidas",
       "unknown": "Comprobaciones de armado aún no reportadas",
       "fleetWarning": "Último mensaje del vehículo",
       "more": "+{{count}} más",
       "preflight_one": "Lista de comprobación previa: {{count}} punto abierto",
-      "preflight_many": "Lista de comprobación previa: {{count}} puntos abiertos",
       "preflight_other": "Lista de comprobación previa: {{count}} puntos abiertos",
       "warnings_one": "Sin comprobaciones de armado fallidas, {{count}} advertencia",
-      "warnings_many": "Sin comprobaciones de armado fallidas, {{count}} advertencias",
-      "warnings_other": "Sin comprobaciones de armado fallidas, {{count}} advertencias"
+      "warnings_other": "Sin comprobaciones de armado fallidas, {{count}} advertencias",
+      "failing_many": "{{count}} comprobaciones de armado fallando",
+      "preflight_many": "Lista de comprobación previa: {{count}} puntos abiertos",
+      "warnings_many": "Sin comprobaciones de armado fallidas, {{count}} advertencias"
     },
     "done": {
       "takeoff": "Armado, despegando a {{alt}}",
@@ -6418,15 +6421,15 @@
     "buttonTip": "El vehículo está desarmado: un solo deslizamiento lo arma primero, con sus comprobaciones de armado a la vista",
     "fleet": {
       "takeoff_one": "{{mode}} no hace nada en {{count}} vehículo desarmado hasta que se arme.",
-      "takeoff_many": "{{mode}} no hace nada en {{count}} vehículos desarmados hasta que se armen.",
       "takeoff_other": "{{mode}} no hace nada en {{count}} vehículos desarmados hasta que se armen.",
       "mission_one": "La misión no empezará en {{count}} vehículo desarmado hasta que se arme.",
-      "mission_many": "La misión no empezará en {{count}} vehículos desarmados hasta que se armen.",
       "mission_other": "La misión no empezará en {{count}} vehículos desarmados hasta que se armen.",
       "switch": {
         "takeoff": "Armar y despegar en su lugar",
         "mission": "Armar y volar la misión en su lugar"
-      }
+      },
+      "takeoff_many": "{{mode}} no hace nada en {{count}} vehículos desarmados hasta que se armen.",
+      "mission_many": "La misión no empezará en {{count}} vehículos desarmados hasta que se armen."
     }
   },
   "webviewTooOld": {
