@@ -1000,9 +1000,13 @@ async fn mission_continue_at(state: State<'_, AppState>, seq: u16) -> CmdResult<
 }
 
 #[tauri::command]
-async fn mission_clear(state: State<'_, AppState>, kind: Option<MissionType>) -> CmdResult<()> {
+async fn mission_clear(
+    state: State<'_, AppState>,
+    kind: Option<MissionType>,
+    expect: Option<u8>,
+) -> CmdResult<()> {
     let kind = kind.unwrap_or_default();
-    blocking(&state.gcs, move |g| g.mission_clear_of(kind)).await
+    blocking_for(&state.gcs, expect, move |g| g.mission_clear_of(kind)).await
 }
 
 #[tauri::command]

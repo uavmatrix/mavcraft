@@ -1176,6 +1176,8 @@
     "title": "Plan",
     "unsaved": "Niezapisany",
     "upload": "Zapisz misję w pojeździe",
+    "erase": "Usuń plan z pojazdu",
+    "erased": "Usunięto plan z {{name}}",
     "uploaded_one": "Zapisano {{count}} element",
     "uploaded_other": "Zapisano elementy: {{count}}",
     "itemN": "element {{n}}",
@@ -5392,6 +5394,11 @@
     "formatStorage": {
       "title": "Wymazać {{name}}?",
       "body": "Każde zdjęcie i wideo na nim zostanie usunięte. Tego nie można cofnąć.",
+      "ok": "Wymaż"
+    },
+    "eraseMission": {
+      "title": "Usunąć plan z {{name}}?",
+      "body": "Pojazd zostanie bez planu. Plan na ekranie pozostanie, podobnie jak geofence i punkty rally w pojeździe.",
       "ok": "Wymaż"
     },
     "follow": {

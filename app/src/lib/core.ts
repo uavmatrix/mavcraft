@@ -1825,7 +1825,8 @@ export const core = {
   fleetFileWrite: (path: string, text: string) => invoke<void>("fleet_file_write", { path, text }),
   missionDownload: (kind: MissionKind = "mission") => invoke<MissionItem[]>("mission_download", { kind }),
   missionUpload: (items: MissionItem[], kind: MissionKind = "mission") => invoke<MissionWritten>("mission_upload", { items, kind }),
-  missionClear: (kind: MissionKind = "mission") => invoke<void>("mission_clear", { kind }),
+  /** `expect`: the vehicle it is for (refused if another is active). The flight plan only goes while disarmed. */
+  missionClear: (kind: MissionKind = "mission", expect?: number) => invoke<void>("mission_clear", { kind, ...(expect === undefined ? {} : { expect }) }),
   /** Rebuild the vehicle's mission to resume at item `from` and upload it (disarmed only). */
   missionResume: (from: number, expect: string | null) => invoke<Resumed>("mission_resume", { from, expect }),
   /** Fingerprint of a mission read from a vehicle (home left out), to tell whether it is still the same mission. */

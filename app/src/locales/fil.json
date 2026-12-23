@@ -1130,6 +1130,8 @@
     "title": "Plano",
     "unsaved": "Hindi pa na-save",
     "upload": "Isulat ang misyon sa sasakyan",
+    "erase": "Burahin ang plano sa sasakyan",
+    "erased": "Nabura ang plano sa {{name}}",
     "uploaded_one": "Naisulat ang {{count}} item",
     "uploaded_other": "Naisulat ang {{count}} na item",
     "itemN": "item {{n}}",
@@ -5282,6 +5284,11 @@
     "formatStorage": {
       "title": "Burahin ang {{name}}?",
       "body": "Mabubura ang bawat larawan at video dito. Hindi ito maibabalik.",
+      "ok": "Burahin"
+    },
+    "eraseMission": {
+      "title": "Burahin ang plano sa {{name}}?",
+      "body": "Mawawalan ng plano ang sasakyan. Mananatili ang plano sa screen mo, pati ang fence at mga rally point sa sasakyan.",
       "ok": "Burahin"
     },
     "follow": {

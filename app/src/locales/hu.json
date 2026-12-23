@@ -1130,6 +1130,8 @@
     "title": "Tervezés",
     "unsaved": "Nincs mentve",
     "upload": "Misszió írása a járműre",
+    "erase": "A járművön lévő terv törlése",
+    "erased": "Terv törölve innen: {{name}}",
     "uploaded_one": "{{count}} elem írva",
     "uploaded_other": "{{count}} elem írva",
     "itemN": "{{n}}. elem",
@@ -5281,6 +5283,11 @@
     "formatStorage": {
       "title": "Törli ezt: {{name}}?",
       "body": "Minden rajta lévő fénykép és videó törlődik. Ez nem vonható vissza.",
+      "ok": "Törlés"
+    },
+    "eraseMission": {
+      "title": "Törli a tervet innen: {{name}}?",
+      "body": "A jármű terv nélkül marad. A képernyőn lévő terv megmarad, ahogy a járművön lévő geokerítés és a gyülekezőpontok is.",
       "ok": "Törlés"
     },
     "follow": {

@@ -1122,6 +1122,8 @@
     "title": "Rancang",
     "unsaved": "Belum disimpan",
     "upload": "Tulis misi ke kenderaan",
+    "erase": "Padam pelan di kenderaan",
+    "erased": "Pelan dipadam daripada {{name}}",
     "uploaded_one": "{{count}} item ditulis",
     "uploaded_other": "{{count}} item ditulis",
     "itemN": "item {{n}}",
@@ -5257,6 +5259,11 @@
     "formatStorage": {
       "title": "Padam {{name}}?",
       "body": "Setiap gambar dan video padanya dipadam. Ini tidak boleh dibatalkan.",
+      "ok": "Padam"
+    },
+    "eraseMission": {
+      "title": "Padam pelan di {{name}}?",
+      "body": "Kenderaan tidak lagi mempunyai pelan. Pelan pada skrin anda kekal, begitu juga pagar dan titik rali pada kenderaan.",
       "ok": "Padam"
     },
     "follow": {

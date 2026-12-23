@@ -1130,6 +1130,8 @@
     "title": "Plan",
     "unsaved": "Niet opgeslagen",
     "upload": "Missie naar voertuig schrijven",
+    "erase": "Plan op het voertuig wissen",
+    "erased": "Plan gewist van {{name}}",
     "uploaded_one": "{{count}} item geschreven",
     "uploaded_other": "{{count}} items geschreven",
     "itemN": "item {{n}}",
@@ -5282,6 +5284,11 @@
     "formatStorage": {
       "title": "{{name}} wissen?",
       "body": "Elke foto en video erop wordt verwijderd. Dit kan niet ongedaan worden gemaakt.",
+      "ok": "Wissen"
+    },
+    "eraseMission": {
+      "title": "Plan op {{name}} wissen?",
+      "body": "Het voertuig heeft dan geen plan meer. Het plan op je scherm blijft, net als de geofence en rallypunten op het voertuig.",
       "ok": "Wissen"
     },
     "follow": {

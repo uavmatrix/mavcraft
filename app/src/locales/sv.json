@@ -1129,6 +1129,8 @@
     "title": "Plan",
     "unsaved": "Osparad",
     "upload": "Skriv uppdrag till fordonet",
+    "erase": "Radera planen på fordonet",
+    "erased": "Planen raderad från {{name}}",
     "uploaded_one": "Skrev {{count}} objekt",
     "uploaded_other": "Skrev {{count}} objekt",
     "itemN": "objekt {{n}}",
@@ -5280,6 +5282,11 @@
     "formatStorage": {
       "title": "Radera {{name}}?",
       "body": "Varje bild och video på den raderas. Det går inte att ångra.",
+      "ok": "Radera"
+    },
+    "eraseMission": {
+      "title": "Radera planen på {{name}}?",
+      "body": "Fordonet står utan plan. Planen på skärmen finns kvar, liksom stängslet och samlingspunkterna på fordonet.",
       "ok": "Radera"
     },
     "follow": {

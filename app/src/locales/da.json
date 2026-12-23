@@ -1129,6 +1129,8 @@
     "title": "Plan",
     "unsaved": "Ikke gemt",
     "upload": "Skriv mission til køretøj",
+    "erase": "Slet planen på fartøjet",
+    "erased": "Planen er slettet fra {{name}}",
     "uploaded_one": "Skrev {{count}} element",
     "uploaded_other": "Skrev {{count}} elementer",
     "itemN": "element {{n}}",
@@ -5280,6 +5282,11 @@
     "formatStorage": {
       "title": "Slet {{name}}?",
       "body": "Alle billeder og videoer på den slettes. Det kan ikke fortrydes.",
+      "ok": "Slet"
+    },
+    "eraseMission": {
+      "title": "Slet planen på {{name}}?",
+      "body": "Fartøjet står uden en plan. Planen på din skærm bliver, og det gør hegnet og samlepunkterne på fartøjet også.",
       "ok": "Slet"
     },
     "follow": {

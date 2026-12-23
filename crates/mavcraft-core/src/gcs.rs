@@ -3494,6 +3494,9 @@ impl Gcs {
 
     pub(crate) fn mission_clear_inner(&self, kind: MissionType) -> Result<(), Error> {
         let mt = mav_mission_type(kind);
+        // Not during an upload, whose ACK looks the same, nor across a switch
+        // of the active vehicle.
+        let _tx = self.inner.tx_lock.lock().unwrap();
         let (sys, comp) = self.require_vehicle()?;
         self.require_mission_protocol(kind)?;
         // iNav has no MSP message that empties its waypoint list.
@@ -3503,6 +3506,10 @@ impl Gcs {
         self.require_fast_link()?;
         let sub = self.subscribe();
         for _ in 0..3 {
+            // ArduPilot refuses to erase the plan it is flying, PX4 doesn't.
+            if kind == MissionType::Mission {
+                self.require_disarmed()?;
+            }
             self.send(&MavMessage::MISSION_CLEAR_ALL(MISSION_CLEAR_ALL_DATA {
                 target_system: sys,
                 target_component: comp,
@@ -3512,11 +3519,20 @@ impl Gcs {
                 MavMessage::MISSION_ACK(a) if a.mission_type == mt => Some(a.mavtype),
                 _ => None,
             }) {
-                return if r == MavMissionResult::MAV_MISSION_ACCEPTED {
-                    Ok(())
-                } else {
-                    Err(Error::Rejected(format!("{r:?}")))
-                };
+                if r != MavMissionResult::MAV_MISSION_ACCEPTED {
+                    return Err(Error::Rejected(format!("{r:?}")));
+                }
+                if kind == MissionType::Mission {
+                    if let Some(e) = self.inner.fleet.lock().unwrap().vehicles.get_mut(&sys) {
+                        e.state.set_mission_commands(Vec::new());
+                    }
+                    self.inner
+                        .state
+                        .lock()
+                        .unwrap()
+                        .set_mission_commands(Vec::new());
+                }
+                return Ok(());
             }
         }
         Err(Error::Timeout("mission clear"))

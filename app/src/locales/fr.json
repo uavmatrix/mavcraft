@@ -1153,6 +1153,8 @@
     "title": "Plan",
     "unsaved": "Non enregistré",
     "upload": "Écrire la mission dans le véhicule",
+    "erase": "Effacer le plan du véhicule",
+    "erased": "Plan effacé de {{name}}",
     "uploaded_one": "{{count}} élément écrit",
     "uploaded_other": "{{count}} éléments écrits",
     "itemN": "élément {{n}}",
@@ -5337,6 +5339,11 @@
     "formatStorage": {
       "title": "Effacer {{name}} ?",
       "body": "Chaque photo et vidéo qu'il contient est supprimée. Cette action est irréversible.",
+      "ok": "Effacer"
+    },
+    "eraseMission": {
+      "title": "Effacer le plan de {{name}} ?",
+      "body": "Le véhicule n'aura plus de plan. Le plan à l'écran est conservé, tout comme la géofence et les points de ralliement du véhicule.",
       "ok": "Effacer"
     },
     "follow": {

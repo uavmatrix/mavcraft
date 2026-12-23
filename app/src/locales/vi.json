@@ -1122,6 +1122,8 @@
     "title": "Kế hoạch",
     "unsaved": "Chưa lưu",
     "upload": "Ghi nhiệm vụ vào phương tiện",
+    "erase": "Xóa kế hoạch trên phương tiện",
+    "erased": "Đã xóa kế hoạch khỏi {{name}}",
     "uploaded_one": "Đã ghi {{count}} mục",
     "uploaded_other": "Đã ghi {{count}} mục",
     "itemN": "mục {{n}}",
@@ -5257,6 +5259,11 @@
     "formatStorage": {
       "title": "Xóa {{name}}?",
       "body": "Mọi ảnh và video trên đó sẽ bị xóa. Không thể hoàn tác.",
+      "ok": "Xóa"
+    },
+    "eraseMission": {
+      "title": "Xóa kế hoạch trên {{name}}?",
+      "body": "Phương tiện sẽ không còn kế hoạch. Kế hoạch trên màn hình vẫn giữ nguyên, hàng rào và các điểm tập kết trên phương tiện cũng vậy.",
       "ok": "Xóa"
     },
     "follow": {

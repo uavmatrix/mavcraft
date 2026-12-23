@@ -1153,6 +1153,8 @@
     "title": "Piano",
     "unsaved": "Non salvato",
     "upload": "Scrivi missione sul veicolo",
+    "erase": "Cancella il piano sul veicolo",
+    "erased": "Piano cancellato da {{name}}",
     "uploaded_one": "Scritto {{count}} elemento",
     "uploaded_other": "Scritti {{count}} elementi",
     "itemN": "elemento {{n}}",
@@ -5337,6 +5339,11 @@
     "formatStorage": {
       "title": "Cancellare {{name}}?",
       "body": "Ogni foto e video su di esso verrà eliminato. Non si può annullare.",
+      "ok": "Cancella"
+    },
+    "eraseMission": {
+      "title": "Cancellare il piano su {{name}}?",
+      "body": "Il veicolo resta senza piano. Il piano sullo schermo rimane, e così il geofence e i punti rally sul veicolo.",
       "ok": "Cancella"
     },
     "follow": {

@@ -1153,6 +1153,8 @@
     "title": "Plan",
     "unsaved": "Nesalvat",
     "upload": "Scrie misiunea în vehicul",
+    "erase": "Șterge planul din vehicul",
+    "erased": "Plan șters din {{name}}",
     "uploaded_one": "Am scris {{count}} element",
     "uploaded_other": "Am scris {{count}} de elemente",
     "itemN": "elementul {{n}}",
@@ -5336,6 +5338,11 @@
     "formatStorage": {
       "title": "Ștergem {{name}}?",
       "body": "Fiecare fotografie și video de pe el se șterge. Nu se poate anula.",
+      "ok": "Șterge"
+    },
+    "eraseMission": {
+      "title": "Ștergi planul din {{name}}?",
+      "body": "Vehiculul rămâne fără plan. Planul de pe ecran rămâne, la fel gardul și punctele de adunare din vehicul.",
       "ok": "Șterge"
     },
     "follow": {
