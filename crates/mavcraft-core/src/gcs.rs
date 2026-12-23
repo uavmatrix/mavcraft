@@ -1488,6 +1488,13 @@ impl Gcs {
                 firmware: fw,
                 class,
             });
+            // The link went while its parameters were loading, and that
+            // download gave up: load them now, as nothing else would.
+            if !self.is_replaying() && !fw.is_msp() && self.params_incomplete(sysid) {
+                log::info!("vehicle {sysid} is back: loading its parameters");
+                let me = self.for_vehicle(Some(sysid));
+                thread::spawn(move || me.on_vehicle_found());
+            }
         }
         if matches!(msg, MavMessage::ATTITUDE(_)) {
             self.inner.attitude_count.fetch_add(1, Ordering::Relaxed);
@@ -1699,6 +1706,15 @@ impl Gcs {
             self.events_reset();
         }
         changed
+    }
+
+    /// Whether this, the active vehicle, has parameters that were never
+    /// received and are not on their way.
+    fn params_incomplete(&self, sysid: u8) -> bool {
+        let store = self.inner.params.lock().unwrap();
+        self.inner.target_sys.load(Ordering::SeqCst) == sysid
+            && !store.downloading
+            && (store.total == 0 || store.len() < store.total)
     }
 
     pub(crate) fn on_vehicle_found(&self) {

@@ -691,3 +691,82 @@ fn disconnect_clears_the_vehicle_telemetry() {
         sleep(Duration::from_millis(300));
     }
 }
+
+/// The link drops while the parameters load, for longer than the download
+/// waits: they load when the vehicle is heard again, without being asked for.
+#[test]
+fn parameters_load_when_the_link_comes_back() {
+    use std::net::UdpSocket;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    const PARAM_VALUE: [u8; 3] = [22, 0, 0];
+    let (relay_port, gcs_port) = (14690, 14691);
+    let events = Arc::new(Mutex::new(Vec::new()));
+    let ev = events.clone();
+    let gcs = Gcs::new(Arc::new(move |e| ev.lock().unwrap().push(e)));
+    gcs.connect(&LinkConfig::Udp {
+        bind: "127.0.0.1".into(),
+        port: gcs_port,
+    })
+    .unwrap();
+
+    // Between them, a link that goes after the first 60 parameters.
+    let cut = Arc::new(AtomicBool::new(false));
+    let down = UdpSocket::bind(("127.0.0.1", relay_port)).unwrap();
+    let up = UdpSocket::bind("127.0.0.1:0").unwrap();
+    up.connect(("127.0.0.1", gcs_port)).unwrap();
+    let vehicle = Arc::new(Mutex::new(None));
+    {
+        let (cut, vehicle) = (cut.clone(), vehicle.clone());
+        let up = up.try_clone().unwrap();
+        let down = down.try_clone().unwrap();
+        std::thread::spawn(move || {
+            let mut buf = [0u8; 2048];
+            let mut params = 0;
+            while let Ok((n, from)) = down.recv_from(&mut buf) {
+                *vehicle.lock().unwrap() = Some(from);
+                if n > 10 && buf[0] == 0xFD && buf[7..10] == PARAM_VALUE {
+                    params += 1;
+                    if params == 60 {
+                        cut.store(true, Ordering::SeqCst);
+                    }
+                }
+                if !cut.load(Ordering::SeqCst) {
+                    let _ = up.send(&buf[..n]);
+                }
+            }
+        });
+    }
+    {
+        let cut = cut.clone();
+        std::thread::spawn(move || {
+            let mut buf = [0u8; 2048];
+            loop {
+                // An error is an earlier packet nobody was listening for.
+                let Ok(n) = up.recv(&mut buf) else { continue };
+                let to = *vehicle.lock().unwrap();
+                if let (false, Some(to)) = (cut.load(Ordering::SeqCst), to) {
+                    let _ = down.send_to(&buf[..n], to);
+                }
+            }
+        });
+    }
+    let _sim = Sim::start(&format!("udpout:127.0.0.1:{relay_port}")).unwrap();
+
+    wait_until("link cut", Duration::from_secs(10), || {
+        cut.load(Ordering::SeqCst)
+    });
+    // It gives up after ten seconds without a parameter.
+    sleep(Duration::from_secs(14));
+    let loaded = || {
+        events
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|e| matches!(e, CoreEvent::ParamsLoaded { count, .. } if *count > 300))
+    };
+    assert!(!loaded());
+    assert_eq!(gcs.params_owner(), None);
+    cut.store(false, Ordering::SeqCst);
+    wait_until("parameters", Duration::from_secs(15), loaded);
+    assert_eq!(gcs.params_owner(), Some(1));
+}
