@@ -52,6 +52,7 @@
     "readOnly": "chỉ đọc",
     "calibration": "hiệu chuẩn",
     "learned": "tự học",
-    "volatile": "bộ đếm"
+    "volatile": "bộ đếm",
+    "identity": "ID của phương tiện này"
   }
 }

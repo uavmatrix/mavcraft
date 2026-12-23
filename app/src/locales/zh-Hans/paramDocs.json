@@ -49,6 +49,7 @@
     "readOnly": "只读",
     "calibration": "校准",
     "learned": "学习值",
-    "volatile": "计数器"
+    "volatile": "计数器",
+    "identity": "此飞行器的 ID"
   }
 }

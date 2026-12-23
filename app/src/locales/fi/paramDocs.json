@@ -52,6 +52,7 @@
     "readOnly": "vain luku",
     "calibration": "kalibrointi",
     "learned": "opittu",
-    "volatile": "laskuri"
+    "volatile": "laskuri",
+    "identity": "tämän laitteen ID"
   }
 }

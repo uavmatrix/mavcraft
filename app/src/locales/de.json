@@ -1616,6 +1616,7 @@
       "step1": "Schalte den Sender ein.",
       "step2": "Bewege jeden Knüppel und Schalter an beide Enden.",
       "step3": "Zentriere die Knüppel bei niedrigem Gas.",
+      "step3Centered": "Zentriere alle Knüppel, auch das Gas: Seine Mitte bedeutet Stopp.",
       "step4": "Bereiche prüfen und speichern",
       "start": "Kalibrierung starten",
       "toCenter": "Knüppel zentriert",

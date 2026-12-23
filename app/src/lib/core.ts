@@ -748,6 +748,8 @@ export interface MissionItem {
   command: number;
   current?: boolean;
   autocontinue?: boolean;
+  // A parameter that isn't set (NaN in MAVLink, null in a .plan: the yaw of
+  // every waypoint QGroundControl makes) comes from the core as null.
   param1: number;
   param2: number;
   param3: number;

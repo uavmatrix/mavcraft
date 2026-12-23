@@ -66,6 +66,11 @@ export function toDisplay(dim: Dim, v: number, u: UnitPrefs = prefs()): number {
   return v * FACTOR[u[dim]];
 }
 
+/** What a number field shows: no trailing zeros, and empty for a value that isn't set. */
+export function fieldText(v: number | null, digits: number): string {
+  return v === null || !Number.isFinite(v) ? "" : String(+v.toFixed(digits));
+}
+
 /** A typed display value back to SI. */
 export function fromDisplay(dim: Dim, v: number, u: UnitPrefs = prefs()): number {
   if (dim === "temp") return u.temp === "F" ? ((v - 32) * 5) / 9 : v;

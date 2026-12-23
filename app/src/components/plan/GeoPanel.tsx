@@ -11,10 +11,12 @@ import {
   fenceUnion,
   fileKind,
   fenceHome,
+  geoFileItems,
   homeBreach,
   itemsToFence,
   itemsToRally,
   markWritten,
+  openGeoItems,
   placeZones,
   polygonArea,
   rallyToItems,
@@ -92,14 +94,12 @@ export function GeoToolbar({ layer, undo }: { layer: "fence" | "rally"; undo?: R
     if (!items) return;
     const kind = fileKind(items);
     if (kind !== layer) return toast("warn", t("geofence.wrongFile", { kind: t(`geofence.layer.${kind}`) }));
-    if (fence) {
-      const f = itemsToFence(items);
-      g.set({ zones: f.zones, ret: f.ret, fenceDirty: true, sel: null });
-    } else g.set({ rally: itemsToRally(items), rallyDirty: true, sel: null });
+    const skipped = openGeoItems(items)?.skipped;
+    if (skipped) toast("warn", t("geofence.skipped", { count: skipped }));
   };
   const save = () => {
     const items: MissionItem[] = fence ? fenceToItems(g.zones, g.ret) : rallyToItems(g.rally);
-    void run(core.missionSave(items, layer), "plan.saved");
+    void run(core.missionSave(geoFileItems(items, fenceHome(useApp.getState())), layer), "plan.saved");
   };
   const clear = () => g.set(fence ? { zones: [], ret: null, fenceDirty: true, sel: null } : { rally: [], rallyDirty: true, sel: null });
 

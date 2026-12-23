@@ -172,8 +172,8 @@
     },
     "mavlink1": {
       "title": "Nur MAVLink 1",
-      "why": "Es funktioniert, aber Signierung und neuere Nachrichten brauchen MAVLink 2.",
-      "fix": "Stelle das Protokoll des Ports auf MAVLink2 (SERIALn_PROTOCOL = 2)."
+      "why": "MavCraft liest von Fahrzeugen nur MAVLink 2. Ein Fahrzeug, das bei MAVLink 1 bleibt, wird nicht angezeigt.",
+      "fix": "Stelle das Protokoll des Ports auf MAVLink2 (ArduPilot: SERIALn_PROTOCOL = 2, PX4: MAV_PROTO_VER = 2)."
     },
     "manySenders": {
       "title": "{{count}} Computer senden an diesen Port",

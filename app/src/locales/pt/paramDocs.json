@@ -55,6 +55,7 @@
     "readOnly": "somente leitura",
     "calibration": "calibração",
     "learned": "aprendido",
-    "volatile": "contador"
+    "volatile": "contador",
+    "identity": "ID deste veículo"
   }
 }

@@ -186,20 +186,30 @@ pub fn to_waypoints_file(items: &[MissionItem]) -> String {
     s
 }
 
+/// Reads what Mission Planner and ArduPilot's own tools read: fields apart by
+/// tabs, spaces or commas, `#` comment lines, and a list without its home row
+/// (the first number isn't 0), which gets an empty one, so that its first
+/// waypoint is not taken for home.
 pub fn from_waypoints_file(text: &str) -> Result<Vec<MissionItem>, Error> {
     let mut lines = text.lines();
     let header = lines.next().unwrap_or("");
-    if !header.starts_with("QGC WPL") {
+    if !header.contains("QGC WPL") {
         return Err(Error::BadFile("missing QGC WPL header".into()));
     }
-    let mut out = Vec::new();
+    let mut out: Vec<MissionItem> = Vec::new();
     for (n, line) in lines.enumerate() {
         let line = line.trim();
-        if line.is_empty() {
+        if line.is_empty() || line.starts_with('#') {
             continue;
         }
-        let f: Vec<&str> = line.split('\t').collect();
-        if f.len() < 12 {
+        let f: Vec<&str> = line
+            .split(|c: char| c.is_whitespace() || c == ',')
+            .filter(|s| !s.is_empty())
+            .collect();
+        // The last one, autocontinue, may be missing, but not when an empty
+        // one says the values have moved over.
+        let gap = line.split(['\t', ',']).any(|s| s.trim().is_empty());
+        if f.len() < 11 || (f.len() < 12 && gap) {
             return Err(Error::BadFile(format!(
                 "line {} has {} fields",
                 n + 2,
@@ -207,8 +217,7 @@ pub fn from_waypoints_file(text: &str) -> Result<Vec<MissionItem>, Error> {
             )));
         }
         let num = |i: usize| -> Result<f64, Error> {
-            f[i].trim()
-                .parse::<f64>()
+            f[i].parse::<f64>()
                 .map_err(|_| Error::BadFile(format!("line {} field {}", n + 2, i + 1)))
         };
         out.push(MissionItem {
@@ -223,8 +232,37 @@ pub fn from_waypoints_file(text: &str) -> Result<Vec<MissionItem>, Error> {
             x: num(8)?,
             y: num(9)?,
             z: num(10)? as f32,
-            autocontinue: num(11)? != 0.0,
+            autocontinue: f.len() < 12 || num(11)? != 0.0,
         });
+    }
+    // Fence and rally lists have no home of their own.
+    let listed = |c| {
+        (cmd::NAV_FENCE_RETURN_POINT..=cmd::NAV_FENCE_HOME_CIRCLE_INCLUSION).contains(&c)
+            || c == cmd::NAV_RALLY_POINT
+    };
+    if let Some(first) = out.first_mut().filter(|it| !listed(it.command)) {
+        if first.seq != 0 {
+            out.insert(
+                0,
+                MissionItem {
+                    frame: FRAME_GLOBAL,
+                    param4: 0.0,
+                    ..MissionItem::waypoint(0, 0.0, 0.0, 0.0)
+                },
+            );
+            // A jump goes to a row by the number it has in the file.
+            let was: Vec<u16> = out.iter().map(|it| it.seq).collect();
+            for it in out.iter_mut().filter(|it| it.command == 177) {
+                let to = |n: &u16| f32::from(*n) == it.param1;
+                if let Some(row) = was.iter().skip(1).position(to) {
+                    it.param1 = (row + 1) as f32;
+                }
+            }
+            renumber(&mut out);
+        } else if first.command == cmd::NAV_WAYPOINT {
+            // Row 0 is home whatever frame it was saved with.
+            first.frame = FRAME_GLOBAL;
+        }
     }
     Ok(out)
 }
@@ -292,5 +330,53 @@ mod tests {
     #[test]
     fn rejects_garbage() {
         assert!(from_waypoints_file("hello").is_err());
+        let short = "QGC WPL 110\n0\t1\t0\t16\t0\t0\t0\t0\t59.9\t10.7\n";
+        assert!(from_waypoints_file(short).is_err());
+        let no_altitude = "QGC WPL 110\n1\t0\t3\t16\t0\t0\t0\t0\t59.9\t10.7\t\t1\n";
+        assert!(from_waypoints_file(no_altitude).is_err());
+        let word = "QGC WPL 110\n0 1 0 16 0 0 0 0 59.9 east 0 1\n";
+        assert!(from_waypoints_file(word).is_err());
+    }
+
+    #[test]
+    fn reads_the_files_mission_planner_reads() {
+        // Spaces, comments and a home saved in the relative frame, as in
+        // ArduPilot's own test missions.
+        let file = "\u{feff}QGC WPL 110\r\n#s c f cmd p1\r\n\
+            0 1 3 16 0.0 0 0 0 -35.36 149.16 584 1\r\n\
+            # over the trees\r\n\
+            1\t0\t3\t22\t0\t0\t0\t0\t0\t0\t20\t1\r\n\
+            2,0,3,16,0,0,0,0,-35.37,149.17,30\r\n";
+        let m = from_waypoints_file(file).unwrap();
+        assert_eq!(m.len(), 3);
+        assert_eq!((m[0].frame, m[0].x, m[0].z), (FRAME_GLOBAL, -35.36, 584.0));
+        assert_eq!((m[1].command, m[1].frame, m[1].z), (22, 3, 20.0));
+        assert_eq!((m[2].x, m[2].y, m[2].autocontinue), (-35.37, 149.17, true));
+    }
+
+    #[test]
+    fn a_file_without_home_keeps_its_first_waypoint() {
+        let file = "QGC WPL 110\n\
+            1\t0\t3\t22\t0\t0\t0\t0\t0\t0\t20\t1\n\
+            2\t0\t3\t16\t0\t0\t0\t0\t59.9\t10.7\t30\t1\n\
+            3\t0\t2\t177\t2\t1\t0\t0\t0\t0\t0\t1\n";
+        let m = from_waypoints_file(file).unwrap();
+        assert_eq!(m.len(), 4);
+        assert_eq!((m[0].command, m[0].frame, m[0].x), (16, FRAME_GLOBAL, 0.0));
+        assert_eq!(m[1].command, cmd::NAV_TAKEOFF);
+        // The jump still goes to the same waypoint.
+        assert_eq!((m[2].seq, m[2].x, m[3].param1), (2, 59.9, 2.0));
+        // Also when the file's numbers start further on.
+        let part = "QGC WPL 110\n\
+            7 0 3 16 0 0 0 0 59.9 10.7 30 1\n\
+            8 0 2 177 7 1 0 0 0 0 0 1\n";
+        let m = from_waypoints_file(part).unwrap();
+        assert_eq!((m[1].x, m[2].seq, m[2].param1), (59.9, 2, 1.0));
+        // High command numbers that are no fence (a winch).
+        let winch = "QGC WPL 110\n1 0 2 42600 1 0 0 0 0 0 0 1\n";
+        assert_eq!(from_waypoints_file(winch).unwrap().len(), 2);
+        // A fence or rally list has none to miss.
+        let fence = "QGC WPL 110\n1 0 3 5001 3 0 0 0 59.9 10.7 0 1\n";
+        assert_eq!(from_waypoints_file(fence).unwrap().len(), 1);
     }
 }

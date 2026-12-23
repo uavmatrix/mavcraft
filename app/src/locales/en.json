@@ -1616,6 +1616,7 @@
       "step1": "Turn on the transmitter.",
       "step2": "Move every stick and switch to both ends.",
       "step3": "Center the sticks with the throttle low.",
+      "step3Centered": "Center all the sticks, the throttle too: its middle is stop.",
       "step4": "Review the ranges and save",
       "start": "Start calibration",
       "toCenter": "Sticks centered",

@@ -1616,6 +1616,7 @@
       "step1": "Zet de zender aan.",
       "step2": "Beweeg elke stick en schakelaar naar beide uiteinden.",
       "step3": "Zet de sticks in het midden met het gas laag.",
+      "step3Centered": "Zet alle sticks in het midden, ook het gas: het midden is stop.",
       "step4": "Controleer de bereiken en sla op",
       "start": "Kalibratie starten",
       "toCenter": "Sticks in het midden",

@@ -129,7 +129,8 @@ export function blockingRule(rules: Cond[] | undefined, t: Telemetry | null | un
 
 // ------------------------------------------------------------ stored data
 
-const KEY = /^(armed|mode|(servo|rc):([1-9]|[1-2][0-9]|3[0-2])|relay:([1-9]|1[0-6])|[a-z][a-z0-9_]{0,40}|mav:[A-Z0-9_]{1,50}\.[A-Za-z0-9_]{1,40}(\[\d{1,2}\])?)$/;
+// A message sent once per battery, port or name is kept as `MESSAGE#n` or `MESSAGE#name`.
+const KEY = /^(armed|mode|(servo|rc):([1-9]|[1-2][0-9]|3[0-2])|relay:([1-9]|1[0-6])|[a-z][a-z0-9_]{0,40}|mav:[A-Z0-9_]{1,50}(#.{1,10})?\.[A-Za-z0-9_]{1,40}(\[\d{1,2}\])?)$/;
 
 /** A rule from a file or old settings, or null when it can't be one. */
 export function cleanCond(x: unknown): Cond | null {

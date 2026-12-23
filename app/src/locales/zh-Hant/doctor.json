@@ -169,8 +169,8 @@
     },
     "mavlink1": {
       "title": "僅 MAVLink 1",
-      "why": "可以運作，但簽章與較新的訊息需要 MAVLink 2。",
-      "fix": "將連接埠的協定設為 MAVLink2（SERIALn_PROTOCOL = 2）。"
+      "why": "MavCraft 只讀取載具傳來的 MAVLink 2。一直使用 MAVLink 1 的載具不會顯示。",
+      "fix": "將連接埠的協定設為 MAVLink2（ArduPilot: SERIALn_PROTOCOL = 2, PX4: MAV_PROTO_VER = 2）。"
     },
     "manySenders": {
       "title": "有 {{count}} 台電腦向此連接埠發送",

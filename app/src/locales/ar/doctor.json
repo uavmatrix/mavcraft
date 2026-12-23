@@ -184,8 +184,8 @@
     },
     "mavlink1": {
       "title": "MAVLink 1 فقط",
-      "why": "يعمل، لكن التوقيع والرسائل الأحدث تحتاج MAVLink 2.",
-      "fix": "اضبط بروتوكول المنفذ على MAVLink2 (SERIALn_PROTOCOL = 2)."
+      "why": "لا يقرأ MavCraft من المركبات إلا MAVLink 2. المركبة التي تبقى على MAVLink 1 لن تظهر.",
+      "fix": "اضبط بروتوكول المنفذ على MAVLink2 (ArduPilot: SERIALn_PROTOCOL = 2, PX4: MAV_PROTO_VER = 2)."
     },
     "manySenders": {
       "title": "{{count}} أجهزة كمبيوتر ترسل إلى هذا المنفذ",
