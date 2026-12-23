@@ -13,7 +13,7 @@ import { core, type Param } from "../lib/core";
 import { run } from "../lib/actions";
 import { useApp } from "../lib/store";
 import { guard } from "../lib/safety";
-import { okOutsideRange } from "../lib/paramRange";
+import { mayWrite, okOutsideRange } from "../lib/paramRange";
 import { checkWrite, loadPx4Meta, unitLabel, usePx4Meta } from "../lib/px4";
 import { typedParam } from "../lib/paramTyped";
 import { ConfirmButton } from "../components/VehicleActions";
@@ -221,22 +221,8 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
   /** Write one value after checking it against the metadata. */
   const write = async (name: string, v: number) => {
     const m = docOf(name);
-    const bad = checkWrite(fw, m, v, params[name]?.ptype);
     const target = shownSysid();
-    if (bad === "unusual") {
-      if (!(await okOutsideRange([{ name, value: v }], fw, docOf, ptypeOf))) return false;
-    } else if (bad) {
-      useApp.getState().toast(
-        "warn",
-        bad === "integer"
-          ? t("params.notInteger")
-          : t("params.outOfRange", {
-              min: m?.min ?? "−∞",
-              max: m?.max ?? "∞",
-            }),
-      );
-      return false;
-    }
+    if (!(await mayWrite(name, v, fw, m, ptypeOf(name)))) return false;
     const ok =
       (await run(core.setParam(name, v, target), "params.saved", {
         name,
