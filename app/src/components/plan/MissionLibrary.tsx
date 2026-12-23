@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { FolderOpen, Library as LibraryIcon, Loader2, MapPin, Pencil, Save, Search, Trash2, X } from "lucide-react";
 import { useApp, live } from "../../lib/store";
 import { inTauri, isCoreError, type MissionItem, type Opened, type PlanFence, type RallyPoint } from "../../lib/core";
+import { rallyForFile } from "../../lib/geofenceImport";
 import { errorText } from "../../lib/actions";
 import { tools } from "../../lib/tools";
 import { fmtDist, useUnits } from "../../lib/units";
@@ -105,7 +106,7 @@ export function MissionLibraryPanel({ plan, onOpen }: { plan: () => PlanNow; onO
     const same = !!current && current.name === name.trim() && current.site === siteName;
     setBusy(true);
     try {
-      const path = await libraryApi.save({ site: siteName, name: name.trim(), items: p.items, fence: p.fence, rally: p.rally, vehicle: p.vehicle, overwrite: replace || same });
+      const path = await libraryApi.save({ site: siteName, name: name.trim(), items: p.items, fence: p.fence, rally: await rallyForFile(p.rally), vehicle: p.vehicle, overwrite: replace || same });
       useLibrary.getState().set({ current: { path, name: name.trim(), site: siteName } });
       useApp.getState().set({ missionDirty: false });
       setMsg({ tone: "ok", text: t("missionLibrary.saved", { name: name.trim() }) });
