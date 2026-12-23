@@ -15,6 +15,7 @@ import { useApp } from "../lib/store";
 import { guard } from "../lib/safety";
 import { okOutsideRange } from "../lib/paramRange";
 import { checkWrite, loadPx4Meta, unitLabel, usePx4Meta } from "../lib/px4";
+import { typedParam } from "../lib/paramTyped";
 import { ConfirmButton } from "../components/VehicleActions";
 import { paramAlias } from "../lib/paramNames";
 import { devIdClass as devCls, describeDevId } from "../lib/devId";
@@ -142,7 +143,14 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
   }, [edits, fromAssistant]);
   const defaults = useApp((s) => s.paramDefaults);
   const changed = useApp((s) => s.paramsChanged);
+  /** Forget what was typed for `name`: the field shows the vehicle's value again. */
+  const dropEdit = (name: string) => {
+    setEdits((e) => Object.fromEntries(Object.entries(e).filter(([k]) => k !== name)));
+    setTyping((now) => (now === name ? null : now));
+  };
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  /** The drop-down whose value is being typed instead: the docs don't name every value it takes. */
+  const [typing, setTyping] = useState<string | null>(null);
   /** A refresh requested from this button is still running. */
   const [refreshing, setRefreshing] = useState(false);
   /** Any full download is running: ours, or the one started on connect. */
@@ -237,6 +245,12 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
     if (ok && m?.r) useApp.getState().toast("warn", t("paramDocs.rebootAfter"));
     return ok;
   };
+  /** What a batch did: how many were stored, and whether one of them waits for a reboot. */
+  const report = (done: string[], key: string) => {
+    if (!done.length) return;
+    useApp.getState().toast("ok", t(key, { count: done.length }));
+    if (done.some((n) => docOf(n)?.r)) useApp.getState().toast("warn", t("paramDocs.rebootAfter"));
+  };
   const loadFile = async () => {
     const r = await run(core.paramFileOpen());
     if (!r) return;
@@ -283,32 +297,38 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
     else next.add(name);
     setSelected(next);
   };
+  const resetOne = async (p: Param, def: number) => {
+    const ok = await run(core.setParam(p.name, def, shownSysid()), "params.saved", { name: p.name, value: fmtParam({ ...p, value: def }) });
+    if (ok !== undefined && docOf(p.name)?.r) useApp.getState().toast("warn", t("paramDocs.rebootAfter"));
+  };
   const resetParams = async (names: string[]) => {
     // The whole batch goes to the drone it started on; it stops if that changes.
     const target = shownSysid();
     // Many values at once while armed: asked first, as a parameter file is.
     if (names.length > 1 && !(await guard({ kind: "params", count: names.length }, () => {}))) return;
-    let n = 0;
+    const done: string[] = [];
     for (const name of names) {
       if (shownSysid() !== target) break;
-      if ((await run(core.setParam(name, defaults[name], target))) !== undefined) n++;
+      if ((await run(core.setParam(name, defaults[name], target))) !== undefined) done.push(name);
     }
     setSelected(new Set());
-    useApp.getState().toast("ok", t("params.resetCount", { count: n }));
+    report(done, "params.resetCount");
   };
+  /** The number typed for `name`; NaN when it is none. */
+  const typed = (name: string) => typedParam(edits[name], ptypeOf(name));
   const pending = idLast(
-    Object.keys(edits).filter((k) => params[k] && Number(edits[k]) !== params[k].value && edits[k].trim() !== ""),
+    Object.keys(edits).filter((k) => params[k] && typed(k) !== params[k].value && edits[k].trim() !== ""),
     (k) => k,
   );
 
   const writeAll = async () => {
     // The whole batch goes to the drone it started on; it stops if that changes.
     const target = shownSysid();
-    const list = pending.map((name) => ({ name, value: Number(edits[name]) }));
+    const list = pending.map((name) => ({ name, value: typed(name) }));
     if (!(await okOutsideRange(list, fw, docOf, ptypeOf))) return;
     // Many values at once while armed: asked first, as a parameter file is.
     if (pending.length > 1 && !(await guard({ kind: "params", count: pending.length }, () => {}))) return;
-    let n = 0;
+    const done: string[] = [];
     // Edits that were refused (bad value) or failed stay staged and are named,
     // so a value the user typed is never dropped without a word. If the shown
     // drone changes mid-batch this page is remounted for the new drone, so the
@@ -319,18 +339,20 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
         kept[name] = edits[name];
         continue;
       }
-      const v = Number(edits[name]);
+      const v = typed(name);
       const bad = checkWrite(fw, docOf(name), v, params[name]?.ptype);
       if (!isFinite(v) || (bad && bad !== "unusual")) {
         kept[name] = edits[name];
         continue;
       }
-      if ((await run(core.setParam(name, v, target))) !== undefined) n++;
+      if ((await run(core.setParam(name, v, target))) !== undefined) done.push(name);
       else kept[name] = edits[name];
     }
     setEdits(kept);
-    useApp.getState().toast("ok", t("params.writtenCount", { count: n }));
+    report(done, "params.writtenCount");
     const left = Object.keys(kept);
+    const noNumber = left.filter((n) => isNaN(typedParam(kept[n], ptypeOf(n))));
+    if (noNumber.length) useApp.getState().toast("warn", `${noNumber.join(", ")}: ${t("params.notNumber")}`);
     if (left.length) useApp.getState().toast("warn", t("params.notWritten", { names: left.join(", ") }));
   };
 
@@ -455,7 +477,7 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
                   <tbody>
                     {win.start > 0 && <tr aria-hidden style={{ height: win.start * rowH }} />}
                     {rows.slice(win.start, win.end).map((p) => {
-                      const edited = edits[p.name] !== undefined && Number(edits[p.name]) !== p.value;
+                      const edited = edits[p.name] !== undefined && typed(p.name) !== p.value;
                       const def = defaults[p.name];
                       const mod = isModified(p);
                       const canReset = resettable(p.name);
@@ -482,28 +504,31 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
                           <td className="px-3 py-0.5 border-b border-line/40">
                             {m?.ro ? (
                               <span className="num text-muted inline-block w-[130px] text-end pe-2">{fmtParam(p)}</span>
-                            ) : m?.v && !m.b && edited ? (
+                            ) : m?.v && !m.b && edited && typing !== p.name ? (
                               <span className="inline-flex items-center gap-1 h-[22px] w-[130px] rounded-[5px] border border-warn text-warn num px-2 justify-end" data-staged>
                                 {edits[p.name]}
                                 {valueLabel(m, Number(edits[p.name])) && <span className="text-[10.5px] text-dim truncate">· {valueLabel(m, Number(edits[p.name]))}</span>}
                                 <button
                                   className="ms-auto h-4 w-4 grid place-items-center text-dim hover:text-fg"
                                   title={t("ai.unstage")}
-                                  onClick={() => {
-                                    const next = { ...edits };
-                                    delete next[p.name];
-                                    setEdits(next);
-                                  }}
+                                  onClick={() => dropEdit(p.name)}
                                 >
                                   <X size={11} />
                                 </button>
                               </span>
-                            ) : m?.v && !m.b ? (
-                              <EnumCell meta={m} value={p.value} onPick={(v) => void write(p.name, v)} />
+                            ) : m?.v && !m.b && typing !== p.name ? (
+                              <EnumCell meta={m} value={p.value} fmt={(v) => fmtParam({ ...p, value: v })} onPick={(v) => void write(p.name, v)} onType={() => setTyping(p.name)} />
                             ) : (
                               <input
                                 className={`input h-[22px] w-[130px] num text-end ${edited ? "border-warn text-warn" : ""}`}
                                 value={edits[p.name] ?? fmtParam(p)}
+                                autoFocus={typing === p.name}
+                                onFocus={(e) => typing === p.name && e.currentTarget.select()}
+                                onBlur={() => {
+                                  if (typing !== p.name) return;
+                                  setTyping(null);
+                                  if (edits[p.name]?.trim() === "") dropEdit(p.name);
+                                }}
                                 onChange={(e) =>
                                   setEdits({
                                     ...edits,
@@ -513,24 +538,15 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
                                 onKeyDown={async (e) => {
                                   // An emptied field means "no change", never 0: Number("") is 0.
                                   if (e.key === "Enter" && edits[p.name]?.trim() === "") {
-                                    const next = { ...edits };
-                                    delete next[p.name];
-                                    setEdits(next);
+                                    dropEdit(p.name);
                                     return;
                                   }
                                   if (e.key === "Enter" && edited) {
-                                    const v = Number(edits[p.name]);
-                                    if (isFinite(v) && (await write(p.name, v))) {
-                                      const next = { ...edits };
-                                      delete next[p.name];
-                                      setEdits(next);
-                                    }
+                                    const v = typed(p.name);
+                                    if (isNaN(v)) useApp.getState().toast("warn", t("params.notNumber"));
+                                    else if (await write(p.name, v)) dropEdit(p.name);
                                   }
-                                  if (e.key === "Escape") {
-                                    const next = { ...edits };
-                                    delete next[p.name];
-                                    setEdits(next);
-                                  }
+                                  if (e.key === "Escape") dropEdit(p.name);
                                 }}
                               />
                             )}
@@ -555,12 +571,7 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
                                   title={t("params.resetOne", {
                                     value: fmtParam({ ...p, value: def }),
                                   })}
-                                  onClick={() =>
-                                    run(core.setParam(p.name, def), "params.saved", {
-                                      name: p.name,
-                                      value: fmtParam({ ...p, value: def }),
-                                    })
-                                  }
+                                  onClick={() => void resetOne(p, def)}
                                 >
                                   <RotateCcw size={11} />
                                 </button>
@@ -627,18 +638,27 @@ function describe(m?: Doc): string | undefined {
   return `${m.s ?? ""}${m.l ? `\n\n${m.l}` : ""}${range}`;
 }
 
-function EnumCell({ meta, value, onPick }: { meta: Doc; value: number; onPick: (v: number) => void }) {
+/** The option that opens a text field for a value the docs don't name. */
+const TYPE_IT = "type";
+
+function EnumCell({ meta, value, fmt, onPick, onType }: { meta: Doc; value: number; fmt: (v: number) => string; onPick: (v: number) => void; onType: () => void }) {
+  const { t } = useTranslation();
   const list = valueList(meta);
   const opts = list.map((o) => [String(o.v), o.label] as const);
   const known = enumOption(list, value);
   return (
-    <select className="input h-[22px] w-[130px] pe-5 text-[11.5px]" value={known ? String(known.v) : value} onChange={(e) => onPick(Number(e.target.value))}>
-      {!known && <option value={value}>{value}</option>}
+    <select
+      className="input h-[22px] w-[130px] pe-5 text-[11.5px]"
+      value={known ? String(known.v) : value}
+      onChange={(e) => (e.target.value === TYPE_IT ? onType() : onPick(Number(e.target.value)))}
+    >
+      {!known && <option value={value}>{fmt(value)}</option>}
       {opts.map(([k, label]) => (
         <option key={k} value={k}>
           {label}
         </option>
       ))}
+      <option value={TYPE_IT}>{t("params.typeValue")}</option>
     </select>
   );
 }

@@ -1002,6 +1002,8 @@
     "description": "Leírás",
     "reboot": "újraindítás szükséges",
     "notInteger": "Ez a paraméter csak egész számokat fogad el",
+    "notNumber": "Nem szám",
+    "typeValue": "Egyedi…",
     "modified": "Módosítva",
     "default": "Alapértelmezett",
     "noDefaults": "Ez a jármű nem jelent alapértelmezéseket. Az ArduPilot 4.1 és újabb verziók ezeket a MAVFTP-n küldik",
@@ -5299,6 +5301,11 @@
       "title": "Írás az ajánlott tartományon kívül?",
       "body": "{{list}}. Az ArduPilot elfogadja ezeket az értékeket, de az általa ajánlott tartományon kívül esnek.",
       "ok": "Írás mégis"
+    },
+    "inUse": {
+      "title": "{{where}} már használatban van",
+      "body": "{{where}} most ezt végzi: {{what}}. Ha itt használod, azt többé nem végzi.",
+      "ok": "Használat itt"
     }
   },
   "licences": {

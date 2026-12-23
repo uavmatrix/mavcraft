@@ -1002,6 +1002,8 @@
     "description": "Kuvaus",
     "reboot": "uudelleenkäynnistys tarvitaan",
     "notInteger": "Tämä parametri hyväksyy vain kokonaislukuja",
+    "notNumber": "Ei ole luku",
+    "typeValue": "Mukautettu…",
     "modified": "Muutettu",
     "default": "Oletus",
     "noDefaults": "Tämä ilma-alus ei ilmoita oletuksia. ArduPilot 4.1 ja uudemmat lähettävät ne MAVFTP:n kautta",
@@ -5300,6 +5302,11 @@
       "title": "Kirjoitetaanko suositellun alueen ulkopuolelle?",
       "body": "{{list}}. ArduPilot hyväksyy nämä arvot, mutta ne ovat sen suositteleman alueen ulkopuolella.",
       "ok": "Kirjoita silti"
+    },
+    "inUse": {
+      "title": "{{where}} on käytössä",
+      "body": "{{where}} tekee nyt: {{what}}. Jos käytät sitä tässä, se lakkaa tekemästä sitä.",
+      "ok": "Käytä tässä"
     }
   },
   "licences": {

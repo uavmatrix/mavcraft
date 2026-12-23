@@ -1015,6 +1015,8 @@
     "description": "Descrição",
     "reboot": "reinício necessário",
     "notInteger": "Este parâmetro aceita apenas números inteiros",
+    "notNumber": "Não é um número",
+    "typeValue": "Personalizado…",
     "modified": "Alterado",
     "default": "Padrão",
     "noDefaults": "Este veículo não informa os padrões. O ArduPilot 4.1 e versões posteriores os envia pelo MAVFTP",
@@ -5355,6 +5357,11 @@
       "title": "Gravar fora da faixa recomendada?",
       "body": "{{list}}. O ArduPilot aceita estes valores, mas eles estão fora da faixa que recomenda.",
       "ok": "Gravar mesmo assim"
+    },
+    "inUse": {
+      "title": "{{where}} está em uso",
+      "body": "{{where}} faz agora {{what}}. Se o usar aqui, deixa de o fazer.",
+      "ok": "Usar aqui"
     }
   },
   "licences": {

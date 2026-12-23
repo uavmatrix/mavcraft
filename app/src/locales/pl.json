@@ -1028,6 +1028,8 @@
     "description": "Opis",
     "reboot": "wymagany restart",
     "notInteger": "Ten parametr przyjmuje tylko liczby całkowite",
+    "notNumber": "To nie jest liczba",
+    "typeValue": "Własne…",
     "modified": "Zmieniony",
     "default": "Domyślna",
     "noDefaults": "Ten pojazd nie raportuje wartości domyślnych. ArduPilot 4.1 i nowsze wysyłają je przez MAVFTP",
@@ -5410,6 +5412,11 @@
       "title": "Zapisać poza zalecanym zakresem?",
       "body": "{{list}}. ArduPilot przyjmuje te wartości, ale leżą one poza zalecanym zakresem.",
       "ok": "Zapisz mimo to"
+    },
+    "inUse": {
+      "title": "{{where}}: już w użyciu",
+      "body": "{{where}} pełni teraz funkcję {{what}}. Użycie w tym miejscu usunie tę funkcję.",
+      "ok": "Użyj tutaj"
     }
   },
   "licences": {

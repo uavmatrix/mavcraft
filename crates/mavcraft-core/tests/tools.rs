@@ -82,7 +82,9 @@ fn ftp_browse_read_write() {
         .unwrap();
     let back = gcs.ftp_read("/APM/test/b.bin", &|_, _| {}, cancel).unwrap();
     assert_eq!(back, body);
-    assert!(gcs.ftp_rmdir("/APM/test").is_err(), "not empty");
+    // The vehicle says "access denied"; the folder isn't empty (ENOTEMPTY).
+    let e = gcs.ftp_rmdir("/APM/test").unwrap_err();
+    assert!(e.to_string().contains("errno 39"), "{e}");
     gcs.ftp_remove("/APM/test/b.bin").unwrap();
     gcs.ftp_rmdir("/APM/test").unwrap();
     assert!(gcs.ftp_read("/APM/nope", &|_, _| {}, cancel).is_err());
@@ -169,6 +171,7 @@ fn logs_list_and_download() {
     sim.files.lock().unwrap().drop_every = 13;
     let mut out = Cursor::new(Vec::new());
     let calls = std::sync::Mutex::new(0);
+    let t = Instant::now();
     gcs.log_download_mavlink(
         &list[0],
         &mut out,
@@ -186,6 +189,9 @@ fn logs_list_and_download() {
             .unwrap()
     );
     assert!(*calls.lock().unwrap() >= 2);
+    // Over a hundred gaps, without half a second for each few of them (8 s).
+    let took = t.elapsed();
+    assert!(took < Duration::from_secs(6), "{took:?}");
 
     // A flight writes a new log. ArduPilot ignores log requests while armed,
     // so they are refused instead of timing out.

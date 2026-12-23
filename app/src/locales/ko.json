@@ -997,6 +997,8 @@
     "description": "설명",
     "reboot": "재부팅 필요",
     "notInteger": "이 파라미터는 정수만 입력할 수 있습니다",
+    "notNumber": "숫자가 아님",
+    "typeValue": "사용자 지정…",
     "modified": "변경됨",
     "default": "기본값",
     "noDefaults": "이 기체는 기본값을 보고하지 않습니다. ArduPilot 4.1 이상은 MAVFTP로 기본값을 보냅니다",
@@ -5275,6 +5277,11 @@
       "title": "권장 범위를 벗어난 값을 쓸까요?",
       "body": "{{list}}. ArduPilot은 이 값을 받아들이지만 권장 범위를 벗어납니다.",
       "ok": "그래도 쓰기"
+    },
+    "inUse": {
+      "title": "{{where}} 사용 중",
+      "body": "{{where}}은(는) 지금 {{what}} 기능을 합니다. 여기서 사용하면 그 기능은 멈춥니다.",
+      "ok": "여기서 사용"
     }
   },
   "licences": {

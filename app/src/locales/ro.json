@@ -1015,6 +1015,8 @@
     "description": "Descriere",
     "reboot": "necesită repornire",
     "notInteger": "Acest parametru acceptă doar numere întregi",
+    "notNumber": "Nu este un număr",
+    "typeValue": "Personalizat…",
     "modified": "Modificat",
     "default": "Implicit",
     "noDefaults": "Acest vehicul nu raportează valorile implicite. ArduPilot 4.1 și mai nou le trimit prin MAVFTP",
@@ -5354,6 +5356,11 @@
       "title": "Scrii în afara intervalului recomandat?",
       "body": "{{list}}. ArduPilot acceptă aceste valori, dar sunt în afara intervalului pe care îl recomandă.",
       "ok": "Scrie oricum"
+    },
+    "inUse": {
+      "title": "{{where}} este folosit deja",
+      "body": "{{where}} face acum {{what}}. Dacă îl folosești aici, nu va mai face asta.",
+      "ok": "Folosește aici"
     }
   },
   "licences": {

@@ -9,7 +9,7 @@ import { useBlocker } from "../lib/placement";
 /**
  * The 2D/3D switch, the 3D camera modes (Fly) and the 3D sources, as one chip
  * glued into the app's top bar ("3D · Follow | ×1.0 · OSM buildings") with a
- * menu dropping down from it. The map's own window has no top bar: there it floats top right.
+ * menu dropping down from it. The map's own window has no top bar: there it floats top right (DetachedMap.tsx).
  */
 export function View3DBar({ editable = false, windowed = false }: { editable?: boolean; windowed?: boolean }) {
   const { t } = useTranslation();
@@ -48,7 +48,7 @@ export function View3DBar({ editable = false, windowed = false }: { editable?: b
   // Top bar: the same size and look as its other chips. Map window: a map button.
   const chip = windowed ? "h-7 rounded-md bg-panel/90 border border-line shadow-[0_4px_14px_rgba(0,0,0,.35)]" : "h-[22px] rounded-[5px] bg-raised";
   return (
-    <div ref={box} className={`${windowed ? "absolute end-[48px] top-2.5 z-640" : "relative shrink-0"} flex items-center text-xs`} dir="ltr" data-view3d>
+    <div ref={box} className={`relative shrink-0 flex items-center text-xs`} dir="ltr" data-view3d>
       <div className={`${chip} inline-flex items-stretch overflow-hidden whitespace-nowrap`}>
         <button
           type="button"

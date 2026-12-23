@@ -99,6 +99,18 @@ describe("clearance", () => {
     expect(p.warnings).toEqual([]);
   });
 
+  it("does not raise a landing that a waypoint follows", async () => {
+    const items = [home, takeoff, wp(10.002, 40), it_(21, 3, 60, 10.004, 0), wp(10.006, 40)];
+    const p = (await computeProfile(items, 30, flat))!;
+    const legs = legClearance(p, null, 30, (s) => items[s].z);
+    // Still said to be low, but the land item keeps its altitude.
+    expect(legs.map((l) => [l.seq, l.fromSeq, l.fix])).toEqual([[4, 3, null]]);
+    // Nor when a package is placed next, which is flown to at the land item's altitude.
+    const place = [home, takeoff, wp(10.002, 40), it_(21, 3, 60, 10.004, 0), it_(94, 3, 60, 10.006, 0)];
+    const q = (await computeProfile(place, 30, flat))!;
+    expect(legClearance(q, null, 30, (s) => place[s].z).map((l) => [l.seq, l.fix])).toEqual([[4, null]]);
+  });
+
   it("does not raise home", async () => {
     const items = [home, wp(10.004, 40)];
     const p = (await computeProfile(items, 30, ridge))!;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { MissionItem } from "./core";
 import { destination } from "./geo";
-import { batteryEstimate, batteryParams, DEFAULT_MODEL, flightOrder, heightOverGround, missionStats, vehicleSpeeds, type SpeedModel } from "./missionStats";
+import { batteryEstimate, batteryParams, circleSpeed, DEFAULT_MODEL, flightOrder, heightOverGround, missionStats, vehicleSpeeds, type SpeedModel } from "./missionStats";
 import { buildProfile, routeVertices, sampleRoute } from "./terrainProfile";
 
 const HOME = { lat: -35.363261, lon: 149.16523 };
@@ -16,7 +16,7 @@ const wp = (north: number, east: number, z: number, p: Partial<MissionItem> = {}
 const takeoff = (z: number) => item(22, { z });
 const rtl = () => item(20, { frame: 2 });
 /** No corner costs and simple rates, so the sums are easy to check. */
-const plain: SpeedModel = { ...DEFAULT_MODEL, cruise: 10, up: 2, down: 1, landHigh: 1, land: 0.5, landSlowAlt: 10, accel: 0, rtlAlt: null, rtlLoiterS: 0 };
+const plain: SpeedModel = { ...DEFAULT_MODEL, cruise: 10, up: 2, down: 1, landHigh: 1, land: 0.5, landSlowAlt: 10, accel: 0, circleAccel: 0, circleRate: Infinity, rtlAlt: null, rtlLoiterS: 0 };
 
 describe("flightOrder", () => {
   it("unrolls DO_JUMP repeats", () => {
@@ -106,6 +106,21 @@ describe("missionStats", () => {
   it("times loiter turns from their radius", () => {
     const s = missionStats([home(), takeoff(10), item(18, { ...at(0, 0), z: 10, param1: 2, param3: 50 })], plain)!;
     expect(s.time.hold).toBeCloseTo((2 * 2 * Math.PI * 50) / 10);
+  });
+
+  it("slows a copter down in tight loiter turns", () => {
+    // Flown by ArduCopter 4.6.2 at 4.8 m/s: radius 20 m, WPNAV_SPEED 1000, WPNAV_ACCEL 250.
+    const copter = vehicleSpeeds({ WPNAV_SPEED: { value: 1000 }, WPNAV_ACCEL: { value: 250 }, CIRCLE_RATE: { value: 20 } }, "ardupilot", "copter").model;
+    expect(circleSpeed(10, 20, copter)).toBeCloseTo(5);
+    expect(circleSpeed(10, 100, copter)).toBe(10); // wide enough for the cruise speed
+    expect(circleSpeed(10, 20, { ...copter, circleRate: 5 })).toBeCloseTo((5 * Math.PI * 20) / 180);
+    const s = missionStats([home(), takeoff(10), item(18, { ...at(0, 0), z: 10, param1: 2, param3: 20 })], { ...copter, cruise: 10 })!;
+    expect(s.time.hold).toBeCloseTo((2 * 2 * Math.PI * 20) / 5);
+    // CIRCLE_RATE 0: it stops on the circle and never gets around.
+    expect(missionStats([home(), takeoff(10), item(18, { ...at(0, 0), z: 10, param1: 2, param3: 20 }), wp(100, 0, 10)], { ...copter, cruise: 10, circleRate: 0 })).toMatchObject({ open: true, end: "loiter" });
+    // PX4 and planes keep their own speed.
+    expect(circleSpeed(15, 20, vehicleSpeeds({}, "px4", "copter").model)).toBe(15);
+    expect(circleSpeed(15, 20, vehicleSpeeds({}, "ardupilot", "plane").model)).toBe(15);
   });
 
   it("marks an unlimited loiter as open-ended", () => {

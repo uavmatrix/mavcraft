@@ -1002,6 +1002,8 @@
     "description": "Beschrijving",
     "reboot": "herstart nodig",
     "notInteger": "Deze parameter accepteert alleen hele getallen",
+    "notNumber": "Geen getal",
+    "typeValue": "Aangepast…",
     "modified": "Gewijzigd",
     "default": "Standaard",
     "noDefaults": "Dit voertuig meldt geen standaardwaarden. ArduPilot 4.1 en nieuwer stuurt ze via MAVFTP",
@@ -5300,6 +5302,11 @@
       "title": "Buiten het aanbevolen bereik schrijven?",
       "body": "{{list}}. ArduPilot accepteert deze waarden, maar ze liggen buiten het bereik dat het aanbeveelt.",
       "ok": "Toch schrijven"
+    },
+    "inUse": {
+      "title": "{{where}} is in gebruik",
+      "body": "{{where}} doet nu {{what}}. Als je die hier gebruikt, stopt dat.",
+      "ok": "Hier gebruiken"
     }
   },
   "licences": {

@@ -1002,6 +1002,8 @@
     "description": "Beskrivelse",
     "reboot": "krever omstart",
     "notInteger": "Denne parameteren tar kun hele tall",
+    "notNumber": "Ikke et tall",
+    "typeValue": "Egendefinert…",
     "modified": "Endret",
     "default": "Standard",
     "noDefaults": "Dette fartøyet rapporterer ikke standardverdier. ArduPilot 4.1 og nyere sender dem over MAVFTP",
@@ -5299,6 +5301,11 @@
       "title": "Skrive utenfor det anbefalte området?",
       "body": "{{list}}. ArduPilot godtar disse verdiene, men de er utenfor området det anbefaler.",
       "ok": "Skriv likevel"
+    },
+    "inUse": {
+      "title": "{{where}} er i bruk",
+      "body": "{{where}} gjør {{what}} nå. Hvis du bruker den her, slutter den med det.",
+      "ok": "Bruk den her"
     }
   },
   "licences": {

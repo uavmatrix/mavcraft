@@ -28,8 +28,8 @@ import {
   TYPE_SERVO,
   type Problem,
 } from "../../../lib/parachute";
+import { channelInUse, outputInUse } from "../../../lib/inUse";
 import { useApp, useVehicle } from "../../../lib/store";
-import { useMessageRate } from "../../../lib/mavFields";
 import { ParamNumber, Row, SectionTitle, useParam } from "../../../components/ParamControls";
 import { ParachuteArt } from "../../../components/ParachuteArt";
 import { SlideToConfirm } from "../../../components/SlideToConfirm";
@@ -89,8 +89,6 @@ function ApParachutePage() {
   const outputs = servoChannels(params);
   const rcChannels = RC_CHANNELS.filter((n) => params[`RC${n}_OPTION`] !== undefined);
   const relayList = relays(params);
-  // ArduPilot sends RELAY_STATUS only when asked: for the live relay state.
-  useMessageRate(376, 2, mech === "relay");
 
   const write = async (writes: [string, number][], okKey = "hardware.chute.saved") => {
     if (!writes.length) return;
@@ -208,6 +206,7 @@ function ApParachutePage() {
                   channels={outputs}
                   disabled={armed}
                   label="hardware.outputN"
+                  inUse={(n) => outputInUse(params, n, SERVO_FN)}
                   onChange={(n) => void write(moveAssignment(params, "SERVO", "_FUNCTION", SERVO_FN, n, 32))}
                 />
               </Row>
@@ -262,6 +261,7 @@ function ApParachutePage() {
                 value={channelWith(params, "RC", "_OPTION", fn, 16)}
                 channels={rcChannels}
                 disabled={armed}
+                inUse={(n) => channelInUse(params, cls, n, fn)}
                 onChange={(n) => void write(moveAssignment(params, "RC", "_OPTION", fn, n, 16))}
               />
             </Row>

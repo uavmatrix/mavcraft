@@ -1015,6 +1015,8 @@
     "description": "Descripción",
     "reboot": "requiere reinicio",
     "notInteger": "Este parámetro solo admite números enteros",
+    "notNumber": "No es un número",
+    "typeValue": "Personalizada…",
     "modified": "Modificado",
     "default": "Predeterminado",
     "noDefaults": "Este vehículo no informa de los valores predeterminados. ArduPilot 4.1 y posteriores los envía por MAVFTP",
@@ -5355,6 +5357,11 @@
       "title": "¿Escribir fuera del rango recomendado?",
       "body": "{{list}}. ArduPilot acepta estos valores, pero están fuera del rango que recomienda.",
       "ok": "Escribir igualmente"
+    },
+    "inUse": {
+      "title": "{{where}} está en uso",
+      "body": "{{where}} hace ahora {{what}}. Si lo usas aquí, dejará de hacerlo.",
+      "ok": "Usar aquí"
     }
   },
   "licences": {

@@ -849,8 +849,17 @@ pub(crate) fn track(log: &ReviewLog) -> Track {
         log.col("POS", "Lng"),
         log.col("POS", "Alt"),
     ) {
+        // Before the vehicle has an origin, Alt is the barometer's height
+        // (near 0), not one above sea level, and RelOriginAlt is NaN.
+        let origin = log.col("POS", "RelOriginAlt");
+        let no_origin = |i: usize| {
+            origin
+                .as_ref()
+                .and_then(|o| o.v.get(i))
+                .is_some_and(|v| v.is_nan())
+        };
         for i in 0..lat.t.len().min(lon.t.len()).min(alt.t.len()) {
-            if lat.v[i] == 0.0 && lon.v[i] == 0.0 {
+            if lat.v[i] == 0.0 && lon.v[i] == 0.0 || no_origin(i) {
                 continue;
             }
             tr.t.push(lat.t[i]);

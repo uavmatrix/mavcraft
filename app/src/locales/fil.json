@@ -1002,6 +1002,8 @@
     "description": "Paglalarawan",
     "reboot": "kailangan ng reboot",
     "notInteger": "Buong numero lang ang tinatanggap ng parameter na ito",
+    "notNumber": "Hindi numero",
+    "typeValue": "Custom…",
     "modified": "Binago",
     "default": "Default",
     "noDefaults": "Hindi nag-uulat ng default ang sasakyang ito. Ipinapadala ito ng ArduPilot 4.1 pataas sa pamamagitan ng MAVFTP",
@@ -5300,6 +5302,11 @@
       "title": "Isulat sa labas ng inirerekomendang saklaw?",
       "body": "{{list}}. Tinatanggap ng ArduPilot ang mga halagang ito, pero nasa labas ang mga ito ng saklaw na inirerekomenda nito.",
       "ok": "Isulat pa rin"
+    },
+    "inUse": {
+      "title": "Ginagamit ang {{where}}",
+      "body": "Ginagawa ngayon ng {{where}} ang {{what}}. Kung gagamitin mo ito rito, titigil ito sa paggawa niyon.",
+      "ok": "Gamitin dito"
     }
   },
   "licences": {

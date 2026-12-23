@@ -235,7 +235,8 @@ fn scaled(log: &ReviewLog, name: &str, field: &str, scale: f64) -> Option<Column
 /// The column of a vital, with where it came from.
 fn vital(log: &ReviewLog, v: &Vital) -> Option<(Column, String)> {
     if (v.id == "roll" || v.id == "pitch") && log.info().format == Format::ULog {
-        return euler_px4(log, v.id == "roll").map(|c| (c, "vehicle_attitude.q".into()));
+        return scaled(log, "vehicle_attitude", v.id, 1.0)
+            .map(|c| (c, "vehicle_attitude.q".into()));
     }
     let list = match log.info().format {
         Format::DataFlash => v.df,
@@ -244,27 +245,6 @@ fn vital(log: &ReviewLog, v: &Vital) -> Option<(Column, String)> {
     };
     list.iter()
         .find_map(|(m, f, s)| scaled(log, m, f, *s).map(|c| (c, format!("{m}.{f}"))))
-}
-
-/// PX4 attitude from its quaternion, in degrees.
-fn euler_px4(log: &ReviewLog, roll: bool) -> Option<Column> {
-    let key = log.key("vehicle_attitude", 0)?;
-    let q: Vec<_> = (0..4)
-        .map(|i| log.column(&key, &format!("q[{i}]")))
-        .collect::<Option<_>>()?;
-    let n = q.iter().map(|c| c.v.len()).min()?;
-    let mut out = Column::default();
-    for i in 0..n {
-        let (w, x, y, z) = (q[0].v[i], q[1].v[i], q[2].v[i], q[3].v[i]);
-        let a = if roll {
-            (2.0 * (w * x + y * z)).atan2(1.0 - 2.0 * (x * x + y * y))
-        } else {
-            (2.0 * (w * y - z * x)).clamp(-1.0, 1.0).asin()
-        };
-        out.t.push(q[0].t[i]);
-        out.v.push(a * DEG);
-    }
-    Some(out)
 }
 
 fn round(x: f64, places: i32) -> Value {

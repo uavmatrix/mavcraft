@@ -18,6 +18,7 @@ import {
   motorCount,
   motorTestCount,
   motorTestSteps,
+  turnedBy,
   motorPair,
   motorLetter,
   poseMatches,
@@ -313,6 +314,16 @@ describe("frames that aren't a multicopter's usual ones", () => {
   it("turn a pitch-reversed tricopter around", () => {
     // Test 1 is the front motor on output 4, 3 back right on 1, 4 back left on 2.
     expect(frameLayout(7, 6)!.map((m) => [m.test, m.out, m.angle])).toEqual([[3, 1, 120], [4, 2, -120], [1, 4, 0]]);
+  });
+});
+
+describe("turnedBy", () => {
+  it("leaves out the motors a stopped sequence didn't reach", () => {
+    const all = motorTestSteps(1, 2, 4);
+    expect(turnedBy(all, 0)).toEqual([1]);
+    expect(turnedBy(all, 3500)).toEqual([1, 2]);
+    expect(turnedBy(all, 11000)).toEqual([1, 2, 3, 4]);
+    expect(turnedBy(motorTestSteps(3, 2), 0)).toEqual([3]);
   });
 });
 

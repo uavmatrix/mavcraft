@@ -16,7 +16,7 @@ const at = (north: number, east: number) => {
 const wp = (north: number, east: number, z: number, p: Partial<MissionItem> = {}) => item(16, { ...at(north, east), z, ...p });
 const takeoff = (z: number) => item(22, { z });
 const rtl = () => item(20, { frame: 2 });
-const plain: SpeedModel = { ...DEFAULT_MODEL, cruise: 10, up: 2, down: 1, landHigh: 1, land: 0.5, landSlowAlt: 10, accel: 0, rtlAlt: null, rtlLoiterS: 0 };
+const plain: SpeedModel = { ...DEFAULT_MODEL, cruise: 10, up: 2, down: 1, landHigh: 1, land: 0.5, landSlowAlt: 10, accel: 0, circleAccel: 0, circleRate: Infinity, rtlAlt: null, rtlLoiterS: 0 };
 const fromHome = (lat: number, lon: number) => distanceM(HOME.lat, HOME.lon, lat, lon);
 
 function track(items: MissionItem[], m = plain) {

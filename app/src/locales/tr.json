@@ -1002,6 +1002,8 @@
     "description": "Açıklama",
     "reboot": "yeniden başlatma gerekli",
     "notInteger": "Bu parametre yalnızca tam sayı alır",
+    "notNumber": "Sayı değil",
+    "typeValue": "Özel…",
     "modified": "Değiştirildi",
     "default": "Varsayılan",
     "noDefaults": "Bu araç varsayılanları bildirmiyor. ArduPilot 4.1 ve sonrası bunları MAVFTP üzerinden gönderir",
@@ -5300,6 +5302,11 @@
       "title": "Önerilen aralığın dışında yazılsın mı?",
       "body": "{{list}}. ArduPilot bu değerleri kabul eder, ancak önerdiği aralığın dışındalar.",
       "ok": "Yine de yaz"
+    },
+    "inUse": {
+      "title": "{{where}} kullanımda",
+      "body": "{{where}} şu anda {{what}} için kullanılıyor. Burada kullanırsanız o işi bırakır.",
+      "ok": "Burada kullan"
     }
   },
   "licences": {

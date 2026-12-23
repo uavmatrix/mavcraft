@@ -615,8 +615,19 @@ impl Gcs {
         self.ftp_simple(Op::CreateDirectory, path)
     }
 
+    /// Remove an empty folder. ArduPilot says EACCES (SD card) or EISDIR
+    /// (Linux boards, SITL) when it isn't empty; that comes back as ENOTEMPTY.
     pub fn ftp_rmdir(&self, path: &str) -> Result<(), Error> {
-        self.ftp_simple(Op::RemoveDirectory, path)
+        let e = match self.ftp_simple(Op::RemoveDirectory, path) {
+            Err(e) => e,
+            ok => return ok,
+        };
+        let unclear =
+            matches!(&e, Error::Rejected(d) if d == "ftp errno 13" || d == "ftp errno 21");
+        if unclear && self.ftp_list(path).is_ok_and(|l| !l.is_empty()) {
+            return Err(Error::Rejected("ftp errno 39".into()));
+        }
+        Err(e)
     }
 
     pub fn ftp_rename(&self, from: &str, to: &str) -> Result<(), Error> {

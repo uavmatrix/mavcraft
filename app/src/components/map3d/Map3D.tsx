@@ -527,8 +527,8 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
   const worst = legs.length ? legs.reduce((a, b) => (b.clearance < a.clearance ? b : a)) : null;
   const openDrawer = () => useApp.getState().set({ drawer: "map" });
   const inProfile = roomy && profileOpen;
-  // Plan's hint and the "unsaved plan" card stand at the top of the map: these go under them.
-  const under = editable ? "mt-24" : "";
+  // Plan's hint and the "unsaved plan" card stand at the top of the map, and in its own window the 2D/3D chip: these go under them.
+  const under = editable ? "mt-24" : windowed ? "mt-9" : "";
   return (
     <div className="absolute inset-0 z-[450]">
       {/* Like the 2D map, the scene runs on under the right-edge rail, so no strip is left uncovered. The controls stay clear of the rail. */}

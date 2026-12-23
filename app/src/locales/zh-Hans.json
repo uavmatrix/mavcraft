@@ -995,6 +995,8 @@
     "description": "说明",
     "reboot": "需要重启",
     "notInteger": "此参数只能为整数",
+    "notNumber": "不是数字",
+    "typeValue": "自定义…",
     "modified": "已更改",
     "default": "默认",
     "noDefaults": "该飞行器未报告默认值。ArduPilot 4.1 及更高版本会通过 MAVFTP 发送默认值",
@@ -5272,6 +5274,11 @@
       "title": "写入推荐范围之外的值？",
       "body": "{{list}}。ArduPilot 接受这些值，但它们超出了其推荐范围。",
       "ok": "仍然写入"
+    },
+    "inUse": {
+      "title": "{{where}}已被占用",
+      "body": "{{where}}目前用于{{what}}。用在这里后，原来的功能将停止。",
+      "ok": "用在这里"
     }
   },
   "licences": {

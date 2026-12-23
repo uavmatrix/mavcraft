@@ -997,6 +997,8 @@
     "description": "Mô tả",
     "reboot": "cần khởi động lại",
     "notInteger": "Tham số này chỉ nhận số nguyên",
+    "notNumber": "Không phải số",
+    "typeValue": "Tùy chỉnh…",
     "modified": "Đã đổi",
     "default": "Mặc định",
     "noDefaults": "Phương tiện này không báo cáo giá trị mặc định. ArduPilot 4.1 trở lên gửi chúng qua MAVFTP",
@@ -5275,6 +5277,11 @@
       "title": "Ghi ngoài khoảng khuyến nghị?",
       "body": "{{list}}. ArduPilot nhận các giá trị này, nhưng chúng nằm ngoài khoảng mà nó khuyến nghị.",
       "ok": "Vẫn ghi"
+    },
+    "inUse": {
+      "title": "{{where}} đang được dùng",
+      "body": "{{where}} hiện đang làm {{what}}. Nếu dùng ở đây, nó sẽ ngừng việc đó.",
+      "ok": "Dùng ở đây"
     }
   },
   "licences": {

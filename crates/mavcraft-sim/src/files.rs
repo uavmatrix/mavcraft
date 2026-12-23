@@ -347,7 +347,7 @@ impl Files {
             10 => {
                 let prefix = format!("{text}/");
                 if self.files.keys().any(|k| k.starts_with(&prefix)) {
-                    vec![reply(seq, session, 129, op, 0, &[2, 39], false)] // ENOTEMPTY
+                    vec![reply(seq, session, 129, op, 0, &[2, 13], false)] // EACCES, as FatFs on a real board
                 } else if let Some(i) = self.dirs.iter().position(|d| *d == text) {
                     self.dirs.remove(i);
                     vec![ack(&[], 0)]
@@ -474,10 +474,11 @@ fn packed_params() -> Vec<u8> {
             MAV_PARAM_TYPE_INT32 | MAV_PARAM_TYPE_UINT32 => (3, (v as i32).to_le_bytes().to_vec()),
             _ => (4, v.to_le_bytes().to_vec()),
         };
-        out.push(code | 0x10); // has default
+        // Like ArduPilot: only a value that differs from its default carries
+        // one, and here all are at their default.
+        out.push(code);
         out.push(((name.len() - 1) as u8) << 4);
         out.extend_from_slice(name);
-        out.extend(&bytes);
         out.extend(&bytes);
     }
     out

@@ -997,6 +997,8 @@
     "description": "説明",
     "reboot": "再起動が必要",
     "notInteger": "このパラメーターには整数のみ指定できます",
+    "notNumber": "数値ではありません",
+    "typeValue": "カスタム…",
     "modified": "変更済み",
     "default": "既定値",
     "noDefaults": "この機体は既定値を報告しません。ArduPilot 4.1 以降は MAVFTP で送信します",
@@ -5275,6 +5277,11 @@
       "title": "推奨範囲外の値を書き込みますか？",
       "body": "{{list}}。ArduPilot はこれらの値を受け付けますが、推奨範囲の外です。",
       "ok": "それでも書き込む"
+    },
+    "inUse": {
+      "title": "{{where}}は使用中です",
+      "body": "{{where}}は現在{{what}}に使われています。ここで使うと、その機能は止まります。",
+      "ok": "ここで使う"
     }
   },
   "licences": {

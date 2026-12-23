@@ -1001,6 +1001,8 @@
     "description": "Beskrivelse",
     "reboot": "genstart nødvendig",
     "notInteger": "Denne parameter tager kun hele tal",
+    "notNumber": "Ikke et tal",
+    "typeValue": "Tilpasset…",
     "modified": "Ændret",
     "default": "Standard",
     "noDefaults": "Dette køretøj rapporterer ikke standardværdier. ArduPilot 4.1 og nyere sender dem over MAVFTP",
@@ -5298,6 +5300,11 @@
       "title": "Skriv uden for det anbefalede område?",
       "body": "{{list}}. ArduPilot tager imod disse værdier, men de ligger uden for det område, det anbefaler.",
       "ok": "Skriv alligevel"
+    },
+    "inUse": {
+      "title": "{{where}} er i brug",
+      "body": "{{where}} gør {{what}} nu. Hvis du bruger den her, holder den op med det.",
+      "ok": "Brug den her"
     }
   },
   "licences": {

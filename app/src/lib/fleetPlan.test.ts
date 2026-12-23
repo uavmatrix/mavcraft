@@ -41,7 +41,7 @@ function veh(sysid: number, p: Partial<FleetVehicle> = {}): FleetVehicle {
     home_lon: 10.7,
     has_home: true,
     dist_to_home: 100,
-    wp_current: 0,
+    wp_current: 0, wp_reached: 0, wp_reached_count: 0,
     mission_state: 0,
     link_loss_pct: 0,
     warning: null,
@@ -209,6 +209,10 @@ describe("map commands", () => {
     expect(planAction("setHome", [veh(1)], { point: pt }).risky).toBe(false);
     expect(planAction("setHome", [flying(1)], { point: pt }).risky).toBe(true);
     expect(planAction("roi", [veh(1)], { point: pt }).risky).toBe(false);
+    // Only a vehicle that turns to the point says so: a plane flies on.
+    const turns = (cls: FleetVehicle["class"]) => planAction("roi", [flying(1, { class: cls })], { point: pt }).rows[0].warnings.some((w) => w.key === "fleet.warn.roiYaw");
+    expect(turns("copter")).toBe(true);
+    expect(turns("plane")).toBe(false);
     expect(planAction("missionCurrent", [flying(1, { mode: "AUTO", wp_current: 2 })], { seq: 4 }).rows[0].impact?.key).toBe("fleet.impact.missionCurrentNow");
     expect(planAction("missionCurrent", [veh(1, { wp_current: 4 })], { seq: 4 }).rows[0].skip?.key).toBe("fleet.skip.atItem");
     expect(planAction("triggerCamera", [flying(1)]).risky).toBe(false);
