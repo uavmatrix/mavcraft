@@ -88,6 +88,30 @@ fn ftp_browse_read_write() {
 }
 
 #[test]
+fn ftp_survives_lost_answers() {
+    let (sim, gcs) = setup(14689);
+    // The vehicle did each of these; only its answer got lost.
+    let lose = |ops: &[u8]| sim.files.lock().unwrap().lose = ops.to_vec();
+    let body = b"print('hello')".to_vec();
+    lose(&[9]);
+    gcs.ftp_mkdir("/APM/lost").unwrap();
+    lose(&[6, 7]);
+    gcs.ftp_write("/APM/lost/a.lua", &body, &|_, _| {}, &NO)
+        .unwrap();
+    lose(&[13]);
+    gcs.ftp_rename("/APM/lost/a.lua", "/APM/lost/b.lua")
+        .unwrap();
+    lose(&[4]);
+    let back = gcs.ftp_read("/APM/lost/b.lua", &|_, _| {}, &NO).unwrap();
+    assert_eq!(back, body);
+    lose(&[8]);
+    gcs.ftp_remove("/APM/lost/b.lua").unwrap();
+    lose(&[10]);
+    gcs.ftp_rmdir("/APM/lost").unwrap();
+    assert!(sim.files.lock().unwrap().lose.is_empty());
+}
+
+#[test]
 fn ftp_root_without_sd_card() {
     let (sim, gcs) = setup(14679);
     // With a card the root lists the built-in folders and the card's.

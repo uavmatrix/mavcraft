@@ -314,9 +314,14 @@ impl<'a> Session<'a> {
         })
     }
 
-    fn send(&mut self, mut p: Packet) -> Result<u16, Error> {
+    fn send(&mut self, mut p: Packet) -> Result<(), Error> {
         self.seq = SEQ.fetch_add(1, Ordering::Relaxed).wrapping_add(1);
         p.seq = self.seq;
+        self.put(&p)
+    }
+
+    /// Send a packet under the number it has.
+    fn put(&self, p: &Packet) -> Result<(), Error> {
         self.gcs.send(&MavMessage::FILE_TRANSFER_PROTOCOL(
             FILE_TRANSFER_PROTOCOL_DATA {
                 target_network: 0,
@@ -324,8 +329,7 @@ impl<'a> Session<'a> {
                 target_component: self.comp,
                 payload: p.encode(),
             },
-        ))?;
-        Ok(self.seq)
+        ))
     }
 
     /// The next FTP packet addressed to us, or None on timeout.
@@ -350,16 +354,34 @@ impl<'a> Session<'a> {
     }
 
     /// Send a request and wait for its ACK, retrying. A NAK is an error.
-    fn request(&mut self, p: Packet) -> Result<Packet, Error> {
+    ///
+    /// Retries keep the number: the vehicle then repeats its answer instead of
+    /// doing the work again (opening an open file or removing a removed one
+    /// fails), and an answer that takes longer than one try still counts.
+    fn request(&mut self, mut p: Packet) -> Result<Packet, Error> {
         let op = p.opcode;
+        let mut fresh = true;
         for _ in 0..6 {
-            let seq = self.send(p.clone())?;
+            if fresh {
+                self.send(p.clone())?;
+                p.seq = self.seq;
+                fresh = false;
+            } else {
+                self.put(&p)?;
+            }
             let deadline = Instant::now() + self.timeout;
             while let Some(left) = deadline.checked_duration_since(Instant::now()) {
                 let Some(r) = self.recv(left)? else { break };
                 // Replies carry our seq + 1 and our opcode.
-                if r.req_opcode != op || r.seq != seq.wrapping_add(1) {
+                if r.seq != p.seq.wrapping_add(1) {
                     continue;
+                }
+                if r.req_opcode != op {
+                    // Burst packets count on from their request, so the last
+                    // one can carry this number: the vehicle takes ours for a
+                    // repeat. Ask under a new one.
+                    fresh = true;
+                    break;
                 }
                 return match r.op() {
                     Op::Ack => Ok(r),

@@ -17,6 +17,8 @@ pub struct Files {
     /// The open session: (path, write mode).
     session: Option<(String, bool)>,
     last_reply: Option<(u16, u8, [u8; 251])>,
+    /// Lose the next answer to each of these opcodes.
+    pub lose: Vec<u8>,
     next_log: u16,
     was_armed: bool,
     /// Drop every n-th burst packet (tests gap filling). 0 = never.
@@ -48,6 +50,7 @@ impl Files {
             dirs: vec!["/APM".into(), "/APM/LOGS".into(), "/APM/scripts".into()],
             session: None,
             last_reply: None,
+            lose: Vec::new(),
             next_log: 1,
             was_armed: false,
             drop_every: 0,
@@ -168,9 +171,11 @@ impl Files {
         let offset =
             u32::from_le_bytes([payload[8], payload[9], payload[10], payload[11]]) as usize;
         let data = &payload[12..12 + size];
-        // A resent request gets the same answer (the reply was lost).
-        if let Some((s, o, r)) = &self.last_reply {
-            if *s == seq && *o == op && op != 15 {
+        // A repeated number gets the last answer again (it was lost). Like
+        // ArduPilot, whatever the request asks: the last packet of a burst
+        // carries a later number than the burst's request.
+        if let Some((s, sess, r)) = &self.last_reply {
+            if *s == seq && *sess == session {
                 return vec![wrap(*r)];
             }
         }
@@ -215,6 +220,8 @@ impl Files {
                     }
                 }
             }
+            // One open file at a time.
+            4 | 6 if self.session.is_some() => vec![nak(1)],
             4 => match self.files.get(&text) {
                 Some(d) => {
                     self.session = Some((text.clone(), false));
@@ -269,6 +276,10 @@ impl Files {
                             let mut r = reply_raw(s, session, 129, 15, at, &[6], false);
                             r[0..2].copy_from_slice(&s.wrapping_add(1).to_le_bytes());
                             out.push(wrap(r));
+                        }
+                        if let Some(MavMessage::FILE_TRANSFER_PROTOCOL(f)) = out.last() {
+                            let n = u16::from_le_bytes([f.payload[0], f.payload[1]]);
+                            self.last_reply = Some((n.wrapping_sub(1), session, f.payload));
                         }
                         return out;
                     }
@@ -340,7 +351,11 @@ impl Files {
             _ => vec![nak(7)],
         };
         if let Some(MavMessage::FILE_TRANSFER_PROTOCOL(f)) = replies.last() {
-            self.last_reply = Some((seq, op, f.payload));
+            self.last_reply = Some((seq, session, f.payload));
+        }
+        if let Some(i) = self.lose.iter().position(|o| *o == op) {
+            self.lose.remove(i);
+            return vec![];
         }
         replies
     }
