@@ -108,7 +108,8 @@ pub struct AnonReport {
     pub path: String,
     /// Positions moved.
     pub moved: u64,
-    /// Messages left out (undecodable frames, RTK corrections, raw GNSS).
+    /// Messages left out (undecodable frames, RTK corrections, raw GNSS, the
+    /// signing key).
     pub dropped: u64,
 }
 
@@ -283,6 +284,9 @@ fn shift_message(m: &mut MavMessage, s: &Shift) -> Act {
         | M::FILE_TRANSFER_PROTOCOL(_)
         | M::ENCAPSULATED_DATA(_)
         | M::SERIAL_CONTROL(_) => return Act::Drop,
+        // The signing key: our older logs can have it, and so can those of
+        // other ground stations.
+        M::SETUP_SIGNING(_) => return Act::Drop,
         M::STATUSTEXT(d) if has_coords(d.text.to_str().unwrap_or("")) => return Act::Drop,
         M::PARAM_EXT_VALUE(d) if coord_param(d.param_id.to_str().unwrap_or("")) => {
             return Act::Drop
@@ -764,6 +768,15 @@ mod tests {
             1,
             &MavMessage::LOG_DATA(LOG_DATA_DATA::default()),
         ));
+        // The signing key, which is nobody else's business either.
+        data.extend(frame(
+            t0 + 7500,
+            1,
+            &MavMessage::SETUP_SIGNING(SETUP_SIGNING_DATA {
+                secret_key: [0xAB; 32],
+                ..Default::default()
+            }),
+        ));
         data.extend(frame(
             t0 + 8000,
             1,
@@ -774,7 +787,7 @@ mod tests {
         ));
         let (out, report) = tlog_bytes(data).unwrap();
         assert_eq!(report.moved, 4);
-        assert_eq!(report.dropped, 3);
+        assert_eq!(report.dropped, 4);
         let log = Tlog::from_bytes(out);
         assert_eq!(log.frames.len(), 6);
         let msgs: Vec<MavMessage> = log

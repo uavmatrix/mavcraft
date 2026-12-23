@@ -311,6 +311,10 @@ impl LiveLog {
     }
 
     fn write(&mut self, t: u64, raw: &[u8]) {
+        // It holds the signing key, and logs get shared.
+        if is_setup_signing(raw) {
+            return;
+        }
         if let Some(s) = &mut self.session {
             if let Err(e) = s.tlog.write(t, raw) {
                 // Disk full or unplugged: stop rather than fail every frame.
@@ -449,6 +453,12 @@ pub fn prune_old(dir: &Path, days: u32, keep: Option<&Path>) -> usize {
     n
 }
 
+/// A SETUP_SIGNING frame. MAVLink's signing guide keeps it out of logs. Its id
+/// (256) needs MAVLink 2.
+fn is_setup_signing(raw: &[u8]) -> bool {
+    raw.first() == Some(&0xFD) && raw.get(7..10) == Some(&[0x00, 0x01, 0x00])
+}
+
 /// Write `<log>.csv` next to a finished `.tlog`. Failures are logged, not fatal.
 fn write_csv(tlog: &Path) {
     let csv = tlog.with_extension("csv");
@@ -509,6 +519,37 @@ mod tests {
         // Onboard logs are the user's to manage.
         assert!(bin.exists());
         assert_eq!(prune_old(&dir, 0, None), 0);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Whoever has the signing key can command the vehicle, and logs are
+    /// posted in forums.
+    #[test]
+    fn the_signing_key_stays_out_of_the_log() {
+        use mavlink::dialects::ardupilotmega::{HEARTBEAT_DATA, SETUP_SIGNING_DATA};
+        let dir = tmp("signing");
+        let mut live = LiveLog::default();
+        let opts = LogOptions {
+            keep_unarmed: true,
+            ..Default::default()
+        };
+        live.configure(true, Some(dir.clone()), opts);
+        let frame = |m| crate::logging::tlog::encode(mavlink::MavHeader::default(), &m);
+        let hb = frame(MavMessage::HEARTBEAT(HEARTBEAT_DATA::default()));
+        let key = frame(MavMessage::SETUP_SIGNING(SETUP_SIGNING_DATA {
+            secret_key: [0xAB; 32],
+            ..Default::default()
+        }));
+        let path = live.on_rx(&hb).expect("log started");
+        live.on_tx(&key);
+        // One another ground station sent, routed to us.
+        live.on_rx(&key);
+        live.on_tx(&hb);
+        live.flush();
+        let log = Tlog::open(&path).unwrap();
+        assert_eq!(log.frames.len(), 2);
+        let bytes = std::fs::read(&path).unwrap();
+        assert!(!bytes.windows(8).any(|w| w == [0xAB; 8]));
         let _ = std::fs::remove_dir_all(&dir);
     }
 
