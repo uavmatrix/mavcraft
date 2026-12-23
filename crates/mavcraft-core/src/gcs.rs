@@ -708,6 +708,18 @@ impl Gcs {
     }
 
     fn open_link(&self, cfg: &LinkConfig) -> Result<ActiveLink, Error> {
+        self.open_link_after(cfg, None)
+    }
+
+    /// `open_link`, reading nothing from it until `told`'s sender is dropped.
+    /// A vehicle that is already sending is heard at once: without the wait it
+    /// could be found before anyone was told that its link opened, and the UI,
+    /// which starts over on `LinkOpened`, forgot it while it was connected.
+    fn open_link_after(
+        &self,
+        cfg: &LinkConfig,
+        told: Option<Receiver<()>>,
+    ) -> Result<ActiveLink, Error> {
         let (conn, guard, waker) = cfg.open_waking()?;
         let conn = Arc::new(conn);
         let stop = Arc::new(AtomicBool::new(false));
@@ -724,7 +736,12 @@ impl Gcs {
             let stop = stop.clone();
             thread::Builder::new()
                 .name("mav-reader".into())
-                .spawn(move || me.reader_loop(src, stop))
+                .spawn(move || {
+                    if let Some(told) = told {
+                        let _ = told.recv();
+                    }
+                    me.reader_loop(src, stop)
+                })
                 .unwrap()
         };
         let beat = {
@@ -762,12 +779,14 @@ impl Gcs {
             return Ok(());
         }
         self.fleet_hear_all_on(&url);
-        let link = self.open_link(cfg).inspect_err(|e| {
+        let (tell, told) = channel::<()>();
+        let link = self.open_link_after(cfg, Some(told)).inspect_err(|e| {
             log::warn!(target: "mavcraft::link", "could not open {url}: {e}");
         })?;
         self.inner.extra_links.lock().unwrap().push(link);
         self.op_link(&url, true);
         self.emit(CoreEvent::LinkAdded { url });
+        drop(tell);
         Ok(())
     }
 
@@ -880,13 +899,15 @@ impl Gcs {
         self.inner.active_lost.store(false, Ordering::SeqCst);
         self.inner.fleet.lock().unwrap().reset();
         self.events_reset();
-        let link = self.open_link(cfg).inspect_err(|e| {
+        let (tell, told) = channel::<()>();
+        let link = self.open_link_after(cfg, Some(told)).inspect_err(|e| {
             log::warn!(target: "mavcraft::link", "could not open {}: {e}", cfg.to_url());
         })?;
         let url = link.url.clone();
         *self.inner.link.lock().unwrap() = Some(link);
         self.op_link(&url, true);
         self.emit(CoreEvent::LinkOpened { url });
+        drop(tell);
         Ok(())
     }
 
