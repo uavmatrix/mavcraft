@@ -169,8 +169,8 @@
     },
     "mavlink1": {
       "title": "เฉพาะ MAVLink 1",
-      "why": "ใช้งานได้ แต่การลงนามและข้อความใหม่ต้องใช้ MAVLink 2",
-      "fix": "ตั้งโปรโตคอลของพอร์ตเป็น MAVLink2 (SERIALn_PROTOCOL = 2)"
+      "why": "MavCraft อ่านเฉพาะ MAVLink 2 จากยาน ยานที่ยังใช้ MAVLink 1 จะไม่ปรากฏ",
+      "fix": "ตั้งโปรโตคอลของพอร์ตเป็น MAVLink2 (ArduPilot: SERIALn_PROTOCOL = 2, PX4: MAV_PROTO_VER = 2)"
     },
     "manySenders": {
       "title": "มีคอมพิวเตอร์ {{count}} เครื่องส่งมายังพอร์ตนี้",

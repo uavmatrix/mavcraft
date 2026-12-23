@@ -169,8 +169,8 @@
     },
     "mavlink1": {
       "title": "MAVLink 1만 사용",
-      "why": "작동은 하지만, 서명과 최신 메시지에는 MAVLink 2가 필요합니다.",
-      "fix": "포트 프로토콜을 MAVLink2로 설정하세요(SERIALn_PROTOCOL = 2)."
+      "why": "MavCraft는 기체에서 MAVLink 2만 읽습니다. MAVLink 1에 머무는 기체는 표시되지 않습니다.",
+      "fix": "포트 프로토콜을 MAVLink2로 설정하세요(ArduPilot: SERIALn_PROTOCOL = 2, PX4: MAV_PROTO_VER = 2)."
     },
     "manySenders": {
       "title": "컴퓨터 {{count}}대가 이 포트로 보냄",

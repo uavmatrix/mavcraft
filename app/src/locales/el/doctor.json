@@ -172,8 +172,8 @@
     },
     "mavlink1": {
       "title": "Μόνο MAVLink 1",
-      "why": "Λειτουργεί, αλλά η υπογραφή και τα νεότερα μηνύματα χρειάζονται MAVLink 2.",
-      "fix": "Ορίστε το πρωτόκολλο της θύρας σε MAVLink2 (SERIALn_PROTOCOL = 2)."
+      "why": "Το MavCraft διαβάζει μόνο MAVLink 2 από τα οχήματα. Ένα όχημα που μένει στο MAVLink 1 δεν θα εμφανιστεί.",
+      "fix": "Ορίστε το πρωτόκολλο της θύρας σε MAVLink2 (ArduPilot: SERIALn_PROTOCOL = 2, PX4: MAV_PROTO_VER = 2)."
     },
     "manySenders": {
       "title": "{{count}} υπολογιστές στέλνουν σε αυτή τη θύρα",
