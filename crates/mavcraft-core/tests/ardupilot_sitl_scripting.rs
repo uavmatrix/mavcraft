@@ -180,6 +180,57 @@ fn ardupilot_lua_scripting_sitl() {
     sleep(Duration::from_secs(1));
     assert!(error_for(&gcs, from, "mavcraft_bad.lua").is_none());
 
+    // File changes a plugin proposed: looked at, then made. The replaced file
+    // is swapped in whole (ArduPilot's rename and CRC), nothing is left over.
+    {
+        use mavcraft_core::file_changes::FileChange as C;
+        let at = |n: &str| format!("{}/{n}", list.dir);
+        let body: Vec<u8> = (0..5000u32).map(|i| (i % 251) as u8).collect();
+        let changes = [
+            C::Mkdir { path: at("checks") },
+            C::Write {
+                path: at("checks/a.bin"),
+                data: body.clone(),
+            },
+            C::Write {
+                path: at("mavcraft_bad.lua"),
+                data: b"return\n".to_vec(),
+            },
+            C::Rename {
+                from: at("checks/a.bin"),
+                to: at("checks/b.bin"),
+            },
+        ];
+        let seen: Vec<_> = gcs
+            .file_changes_check(&changes)
+            .unwrap()
+            .iter()
+            .map(|i| i.replaces)
+            .collect();
+        assert!(seen[2].is_some() && seen[1].is_none(), "{seen:?}");
+        let r = gcs
+            .file_changes_apply(&changes, &seen, &|_, _, _| {}, &NO)
+            .unwrap();
+        assert!(r.done == 4 && r.error.is_none(), "{r:?}");
+        assert_eq!(
+            gcs.file_read_small(&at("checks/b.bin"), 5000).unwrap(),
+            body
+        );
+        assert_eq!(
+            gcs.file_read_small(&at("mavcraft_bad.lua"), 100).unwrap(),
+            b"return\n"
+        );
+        let left = gcs.ftp_list(&list.dir).unwrap();
+        assert!(!left.iter().any(|e| e.name.ends_with(".new")), "{left:?}");
+        let gone = [C::Delete {
+            path: at("checks/b.bin"),
+        }];
+        let r = gcs.file_changes_apply(&gone, &[Some(5000)], &|_, _, _| {}, &NO);
+        assert!(r.unwrap().error.is_none());
+        gcs.ftp_rmdir(&at("checks")).unwrap();
+        println!("proposed file changes made and checked");
+    }
+
     // Values a script sends by name are each kept under their own name, not
     // only the last one (Mission Planner's MAV_ items).
     let named = "local n = 0\nlocal function update()\n  n = n + 1\n  gcs:send_named_float('mc_temp', 20 + n * 0.5)\n  gcs:send_named_float('mc_rpm', 1500)\n  pcall(function() gcs:send_named_int('mc_count', n) end)\n  return update, 200\nend\nreturn update, 200\n";

@@ -123,6 +123,14 @@
     "preflight_item": {
       "title": "Aggiungere una voce di prevolo",
       "what": "una voce automatica nella checklist di prevolo"
+    },
+    "logs_read": {
+      "title": "Leggere i log di volo",
+      "what": "i log di questo computer, come numeri ed eventi, senza posizioni"
+    },
+    "vehicle_files": {
+      "title": "Leggere i file del drone e proporre modifiche",
+      "what": "solo mentre è disarmato; vedi ogni modifica e non viene scritto nulla finché non premi Applica modifiche"
     }
   },
   "info": {
@@ -259,21 +267,45 @@
   "proposal": {
     "title": "{{plugin}} suggerisce",
     "params_one": "{{count}} modifica di parametro",
-    "params_many": "{{count}} modifiche di parametri",
     "params_other": "{{count}} modifiche di parametri",
     "mission_one": "Una missione con {{count}} elemento",
-    "mission_many": "Una missione con {{count}} elementi",
     "mission_other": "Una missione con {{count}} elementi",
     "paramsHint": "Controlla le inserisce in Parametri come modifiche non salvate. Il drone non cambia finché non premi Scrivi.",
     "missionHint": "Controlla sostituisce il piano in Pianifica con questo, non salvato. Non viene inviato nulla finché non premi Scrivi.",
     "review": "Controlla",
     "dismiss": "Ignora",
     "more_one": "{{count}} in più",
-    "more_many": "{{count}} in più",
     "more_other": "{{count}} in più",
     "otherVehicle": "Questa è stata creata per un altro drone.",
     "busy": "Completa prima la calibrazione.",
-    "stagedHint": "Proposto da {{plugin}}; inviato solo quando premi Scrivi"
+    "stagedHint": "Proposto da {{plugin}}; inviato solo quando premi Scrivi",
+    "files_one": "{{count}} modifica ai file del drone",
+    "files_other": "{{count}} modifiche ai file del drone",
+    "filesHint": "Controlla mostra ogni file. Il drone non cambia finché non dai il tuo consenso lì.",
+    "params_many": "{{count}} modifiche di parametri",
+    "mission_many": "Una missione con {{count}} elementi",
+    "more_many": "{{count}} in più",
+    "files_many": "{{count}} modifiche ai file del drone"
+  },
+  "files": {
+    "title": "Modifica i file su {{name}}",
+    "from": "Proposto da {{plugin}}",
+    "new": "Nuovo file",
+    "replace": "Sostituisce un file di {{size}}",
+    "delete": "Elimina un file di {{size}}",
+    "mkdir": "Nuova cartella",
+    "rename": "Rinominato in {{to}}",
+    "notText": "Non è un file di testo, quindi il contenuto non può essere mostrato.",
+    "empty": "Il file è vuoto.",
+    "scripts": "Gli script Lua girano sul flight controller e possono fare tutto ciò che può l'autopilota. Acconsenti solo se ti fidi.",
+    "armed": "Disarma prima il drone.",
+    "apply": "Applica modifiche",
+    "sending": "Invio di {{path}}",
+    "working": "Applicazione delle modifiche",
+    "done": "Fatto. Le modifiche sono sul drone.",
+    "failed_one": "Interrotto dopo {{count}} modifica.",
+    "failed_other": "Interrotto dopo {{count}} modifiche.",
+    "failed_many": "Interrotto dopo {{count}} modifiche."
   },
   "suggest": "Suggerisci un plugin",
   "howToBuild": "Come crearne uno",
@@ -384,9 +416,9 @@
   "groupAvailable": "Disponibili",
   "groupVoices": "Voci",
   "updatesCount_one": "{{count}} aggiornamento",
-  "updatesCount_many": "{{count}} aggiornamenti",
   "updatesCount_other": "{{count}} aggiornamenti",
   "clearSearch": "Cancella ricerca",
   "resizeList": "Ridimensiona l’elenco",
-  "emptyList": "Nessun plugin ancora in elenco."
+  "emptyList": "Nessun plugin ancora in elenco.",
+  "updatesCount_many": "{{count}} aggiornamenti"
 }

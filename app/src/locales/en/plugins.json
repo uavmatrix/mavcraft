@@ -123,6 +123,14 @@
     "preflight_item": {
       "title": "Add a preflight item",
       "what": "one automatic item in the Preflight checklist"
+    },
+    "logs_read": {
+      "title": "Read flight logs",
+      "what": "the logs on this computer, as numbers and events, without positions"
+    },
+    "vehicle_files": {
+      "title": "Read the drone's files and suggest changes",
+      "what": "only while it is disarmed; you see every change and nothing is written until you press Make changes"
     }
   },
   "info": {
@@ -270,7 +278,29 @@
     "more_other": "{{count}} more",
     "otherVehicle": "This was made for another drone.",
     "busy": "Finish the calibration first.",
-    "stagedHint": "Proposed by {{plugin}}; sent only when you press Write"
+    "stagedHint": "Proposed by {{plugin}}; sent only when you press Write",
+    "files_one": "{{count}} change to the drone's files",
+    "files_other": "{{count}} changes to the drone's files",
+    "filesHint": "Review shows each file. Nothing changes on the drone until you agree there."
+  },
+  "files": {
+    "title": "Change files on {{name}}",
+    "from": "Suggested by {{plugin}}",
+    "new": "New file",
+    "replace": "Replaces a file of {{size}}",
+    "delete": "Deletes a file of {{size}}",
+    "mkdir": "New folder",
+    "rename": "Renamed to {{to}}",
+    "notText": "Not a text file, so its contents can't be shown.",
+    "empty": "The file is empty.",
+    "scripts": "Lua scripts run on the flight controller and can do anything the autopilot can. Only agree if you trust them.",
+    "armed": "Disarm the drone first.",
+    "apply": "Make changes",
+    "sending": "Sending {{path}}",
+    "working": "Making the changes",
+    "done": "Done. The changes are on the drone.",
+    "failed_one": "Stopped after {{count}} change.",
+    "failed_other": "Stopped after {{count}} changes."
   },
   "suggest": "Suggest a plugin",
   "howToBuild": "How to build one",

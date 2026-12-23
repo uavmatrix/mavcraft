@@ -123,6 +123,14 @@
     "preflight_item": {
       "title": "添加飞行前检查项",
       "what": "在飞行前检查清单中添加一个自动项"
+    },
+    "logs_read": {
+      "title": "读取飞行日志",
+      "what": "此计算机上的日志，以数字和事件的形式，不含位置"
+    },
+    "vehicle_files": {
+      "title": "读取无人机的文件并提议修改",
+      "what": "仅在无人机已上锁时；你会看到每项修改，点击“应用更改”之前不会写入任何内容"
     }
   },
   "info": {
@@ -267,7 +275,27 @@
     "more_other": "另外 {{count}} 项",
     "otherVehicle": "这是为另一架无人机制作的。",
     "busy": "请先完成校准。",
-    "stagedHint": "由 {{plugin}} 提议；只有点击写入后才会发送"
+    "stagedHint": "由 {{plugin}} 提议；只有点击写入后才会发送",
+    "files_other": "无人机文件共有 {{count}} 项更改",
+    "filesHint": "审阅会显示每个文件。在你于此同意之前，无人机上不会有任何改动。"
+  },
+  "files": {
+    "title": "更改 {{name}} 上的文件",
+    "from": "由 {{plugin}} 建议",
+    "new": "新文件",
+    "replace": "替换一个 {{size}} 的文件",
+    "delete": "删除一个 {{size}} 的文件",
+    "mkdir": "新建文件夹",
+    "rename": "重命名为 {{to}}",
+    "notText": "不是文本文件，因此无法显示其内容。",
+    "empty": "文件为空。",
+    "scripts": "Lua 脚本在飞控上运行，可以执行自动驾驶仪能做的任何操作。只有在你信任它们时才同意。",
+    "armed": "请先将无人机上锁。",
+    "apply": "应用更改",
+    "sending": "正在发送 {{path}}",
+    "working": "正在应用更改",
+    "done": "完成。更改已写入无人机。",
+    "failed_other": "在 {{count}} 项更改后停止。"
   },
   "suggest": "建议插件",
   "howToBuild": "如何开发插件",

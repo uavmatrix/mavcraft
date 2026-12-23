@@ -27,7 +27,9 @@ export type Permission =
   | "system.full"
   | "map.layer"
   | "plan.check"
-  | "preflight.item";
+  | "preflight.item"
+  | "logs.read"
+  | "vehicle.files";
 /** `full`: a program with the pilot's full rights on this computer (`system.full`), above every sandboxed risk. */
 export type Risk = "low" | "medium" | "high" | "full";
 export type PluginKind = "pack" | "ui" | "native" | "driver";
@@ -52,6 +54,8 @@ export const PERMISSIONS: Permission[] = [
   "map.layer",
   "plan.check",
   "preflight.item",
+  "logs.read",
+  "vehicle.files",
 ];
 export const RISK: Record<Permission, Risk> = {
   "telemetry.read": "low",
@@ -67,6 +71,8 @@ export const RISK: Record<Permission, Risk> = {
   "mission.propose": "medium",
   "ui.replace": "medium",
   "local.server": "medium",
+  "logs.read": "medium",
+  "vehicle.files": "high",
   "device.port": "high",
   "vehicle.scripts": "high",
   "flight.command": "high",

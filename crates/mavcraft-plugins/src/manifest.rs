@@ -756,6 +756,12 @@ impl Manifest {
                 return bad(format!("{} is for ui plugins", p.name()));
             }
         }
+        // Logs and the vehicle's files are for a plugin's own program.
+        for p in [Permission::LogsRead, Permission::VehicleFiles] {
+            if self.has(p) && !self.has(Permission::SystemFull) {
+                return bad(format!("{} is for full-access plugins", p.name()));
+            }
+        }
         if self.has(Permission::MapLayer) && !self.map_layers.iter().any(|l| l.live) {
             return bad(
                 "the map.layer permission needs a [[map_layers]] entry with live = true".into(),
@@ -1915,6 +1921,17 @@ gadgets = { rain = "Regnvakt" }
 
     fn with(edit: impl Fn(&str) -> String) -> Result<Manifest> {
         Manifest::parse(&edit(RAIN))
+    }
+
+    #[test]
+    fn logs_and_vehicle_files_are_for_programs() {
+        for p in ["logs.read", "vehicle.files"] {
+            let src = format!(
+                "id = \"dev.example.a\"\nname = \"A\"\nversion = \"0.1.0\"\napi = 1\nkind = \"ui\"\nauthor = \"a\"\nlicense = \"MIT\"\ndescription = \"d\"\ncategory = \"tools\"\nentry = \"index.html\"\npermissions = [\"{p}\"]\n"
+            );
+            let e = Manifest::parse(&src).unwrap_err().to_string();
+            assert!(e.contains("full-access"), "{e}");
+        }
     }
 
     #[test]

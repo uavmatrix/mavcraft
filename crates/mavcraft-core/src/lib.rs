@@ -20,6 +20,7 @@ pub mod delivery;
 pub mod detect;
 pub mod dronecan;
 pub mod events;
+pub mod file_changes;
 pub mod fleet;
 pub mod flight;
 pub mod follow;

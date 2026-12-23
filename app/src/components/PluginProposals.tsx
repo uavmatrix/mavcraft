@@ -1,7 +1,8 @@
-// Cards for parameter and mission proposals from plugins, in the main
+// Cards for parameter, mission and file proposals from plugins, in the main
 // window. Nothing is changed until the pilot presses Review, and even then
 // only as unsaved edits in the Params page or the Plan view: their own Write
-// buttons are what send anything to the vehicle.
+// buttons are what send anything to the vehicle. File changes open in a dialog
+// with a button of its own (PluginFilesDialog.tsx).
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Puzzle, X } from "lucide-react";
@@ -9,6 +10,8 @@ import { POPOUT } from "../lib/popout";
 import { usePlugins } from "../lib/plugins";
 import { dismissProposal, dropProposalsOf, proposalSummary, reviewProposal, useProposals, type Proposal } from "../lib/pluginProposals";
 import { useApp } from "../lib/store";
+import { pathOfChange } from "../lib/pluginFiles";
+import { PluginFilesDialog } from "./PluginFilesDialog";
 import { arrow } from "../lib/bidi";
 
 export function PluginProposals() {
@@ -18,7 +21,10 @@ export function PluginProposals() {
   useEffect(() => {
     for (const p of useProposals.getState().list) if (!st?.installed.find((x) => x.id === p.plugin)?.runs) dropProposalsOf(p.plugin);
   }, [st]);
+  const reviewing = useProposals((s) => s.reviewing);
   if (POPOUT || !list.length) return null;
+  const files = list.find((p) => p.id === reviewing && p.kind === "files");
+  if (files) return <PluginFilesDialog key={files.id} p={files} />;
   return (
     <div className="fixed right-14 bottom-24 z-40 flex flex-col gap-2 w-[330px]" data-plugin-proposals>
       {list.slice(-3).map((p) => (
@@ -58,7 +64,16 @@ function Card({ p }: { p: Proposal }) {
           {p.params.length > 20 && <div className="text-dim">{t("plugins.proposal.more", { count: p.params.length - 20 })}</div>}
         </div>
       )}
-      <div className="mt-1.5 text-[10.5px] text-dim leading-snug">{t(p.kind === "params" ? "plugins.proposal.paramsHint" : "plugins.proposal.missionHint")}</div>
+      {p.files && (
+        <div className="mt-1.5 max-h-28 overflow-y-auto num text-[11px]">
+          {p.files.map((f, i) => (
+            <div key={i} className="truncate" title={pathOfChange(f.change)}>
+              {pathOfChange(f.change)}
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="mt-1.5 text-[10.5px] text-dim leading-snug">{t(`plugins.proposal.${p.kind}Hint`)}</div>
       <div className="mt-2 flex gap-1.5 justify-end">
         <button className="btn h-6 px-2 text-[11px]" onClick={() => dismissProposal(p.id)}>
           {t("plugins.proposal.dismiss")}

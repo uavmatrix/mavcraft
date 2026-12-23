@@ -8,6 +8,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use mavcraft_core::autopilot::Firmware;
+use mavcraft_core::file_changes::{ChangeInfo, FileChange};
 use mavcraft_core::ftp::Listing;
 use mavcraft_core::inspector::{BoardInfo as VehicleBoard, Inspector, InspectorSnapshot};
 use mavcraft_core::logs::{LandingWatch, LogEntry};
@@ -432,6 +433,106 @@ pub async fn ftp_rename(
 #[tauri::command]
 pub fn ftp_cancel(state: State<'_, ToolsState>) {
     state.cancel_ftp.store(true, Ordering::SeqCst);
+}
+
+/// One proposed change, as the UI sends it.
+#[derive(Deserialize)]
+#[serde(tag = "op", rename_all = "lowercase")]
+pub enum FileChangeIn {
+    Write { path: String, data: Vec<u8> },
+    Delete { path: String },
+    Mkdir { path: String },
+    Rename { from: String, to: String },
+}
+
+impl From<FileChangeIn> for FileChange {
+    fn from(c: FileChangeIn) -> FileChange {
+        match c {
+            FileChangeIn::Write { path, data } => FileChange::Write { path, data },
+            FileChangeIn::Delete { path } => FileChange::Delete { path },
+            FileChangeIn::Mkdir { path } => FileChange::Mkdir { path },
+            FileChangeIn::Rename { from, to } => FileChange::Rename { from, to },
+        }
+    }
+}
+
+/// What a plugin's file changes would do on the vehicle (only looks), or why
+/// they can't be made.
+#[tauri::command]
+pub async fn vehicle_files_check(
+    state: State<'_, ToolsState>,
+    expect: Option<u8>,
+    changes: Vec<FileChangeIn>,
+) -> CmdResult<Vec<ChangeInfo>> {
+    let g = state.gcs.for_vehicle(expect);
+    blocking(move || {
+        let changes: Vec<FileChange> = changes.into_iter().map(Into::into).collect();
+        g.file_changes_check(&changes).map_err(CmdError::from)
+    })
+    .await
+}
+
+#[derive(Serialize)]
+pub struct FilesApplied {
+    done: usize,
+    error: Option<CmdError>,
+}
+
+/// Make the file changes the pilot just agreed to. `replaces` is what
+/// `vehicle_files_check` said about them.
+#[tauri::command]
+pub async fn vehicle_files_apply(
+    state: State<'_, ToolsState>,
+    expect: Option<u8>,
+    changes: Vec<FileChangeIn>,
+    replaces: Vec<Option<u64>>,
+) -> CmdResult<FilesApplied> {
+    let (g, app, cancel) = (
+        state.gcs.for_vehicle(expect),
+        state.app.clone(),
+        state.cancel_ftp.clone(),
+    );
+    cancel.store(false, Ordering::SeqCst);
+    blocking(move || {
+        let changes: Vec<FileChange> = changes.into_iter().map(Into::into).collect();
+        let r = g
+            .file_changes_apply(
+                &changes,
+                &replaces,
+                &|path, done, total| {
+                    emit(
+                        &app,
+                        ToolsEvent::Ftp {
+                            op: "upload",
+                            path: path.to_string(),
+                            done,
+                            total,
+                        },
+                    )
+                },
+                &cancel,
+            )
+            .map_err(CmdError::from)?;
+        Ok(FilesApplied {
+            done: r.done,
+            error: r.error.map(CmdError::from),
+        })
+    })
+    .await
+}
+
+/// A small file from the vehicle, as bytes. Refused when it is larger than
+/// `max`, or when the vehicle is armed.
+#[tauri::command]
+pub async fn vehicle_file_read(
+    state: State<'_, ToolsState>,
+    expect: Option<u8>,
+    path: String,
+    max: u64,
+) -> CmdResult<tauri::ipc::Response> {
+    let g = state.gcs.for_vehicle(expect);
+    let data = blocking(move || g.file_read_small(&path, max).map_err(CmdError::from)).await?;
+    Ok(tauri::ipc::Response::new(data))
 }
 
 // ------------------------------------------------------------------ Lua scripts

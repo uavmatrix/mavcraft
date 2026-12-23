@@ -66,7 +66,9 @@ pub const API: u32 = crate::API;
 ///    `flight.params`, `flight.jobs`, `flight.recipes`, a `reason` for
 ///    `flight.abort`, and the plugin's own data folder (`hello.data_dir`,
 ///    [`DATA_ENV`]).
-pub const REVISION: u32 = 2;
+/// 3. `logs.list`, `logs.read` (`logs.read`), and `files.list`, `files.read`,
+///    `files.propose`, `files.proposal` (`vehicle.files`).
+pub const REVISION: u32 = 3;
 
 /// The environment variable that names the plugin's own data folder: kept
 /// across updates, removed with the plugin, readable by this user only
@@ -81,6 +83,9 @@ pub const STATUS_LINE: usize = 200;
 /// [`STATUS_COPY_BYTES`].
 pub const STATUS_COPIES: usize = 4;
 pub const STATUS_COPY_BYTES: usize = 4096;
+
+/// `files.read`: the largest file it answers with.
+pub const MAX_FILE_BYTES: u64 = 512 << 10;
 
 /// Longest line the program may send (a request).
 pub const MAX_REQUEST_BYTES: usize = 256 << 10;
@@ -161,8 +166,39 @@ pub mod method {
     /// its page (lines of text and copy buttons), until it is set again or
     /// the program stops. `{}` clears it. No permission.
     pub const STATUS_SET: &str = "status.set";
+    /// Revision 3. `{ query?, kind?, limit? }` (kind: any, tlog, bin, ulg) ->
+    /// `{ total, logs: [{ name, path, type, started, lengthS, ... }] }`: the
+    /// flight logs on this computer, newest first. `logs.read`.
+    pub const LOGS_LIST: &str = "logs.list";
+    /// Revision 3. `{ log, what, ... }` -> one look at a log: `log` is
+    /// "latest", "open" (in Log review), a name or a path from `logs.list`.
+    /// `what` is "summary", "moment" (`t`, `before?`, `after?`), "values"
+    /// (`message`, `field`, `from?`, `to?`, `armed_only?`, `points?`),
+    /// "fields" (`query`), "events" (`from?`, `to?`, `query?`) or "params"
+    /// (`query`). No positions. A big log takes a while: wait up to
+    /// two minutes. `logs.read`.
+    pub const LOGS_READ: &str = "logs.read";
+    /// Revision 3. `{ vehicle, path }` -> `{ entries: [{ name, dir, size }] }`:
+    /// a folder on the shown vehicle (`vehicle` is its sysid; another one is
+    /// refused, and so is an armed one). `vehicle.files`.
+    pub const FILES_LIST: &str = "files.list";
+    /// Revision 3. `{ vehicle, path }` -> `{ path, size, text }` or `{ path,
+    /// size, base64 }` for one that isn't text; at most
+    /// [`super::MAX_FILE_BYTES`]. `vehicle.files`.
+    pub const FILES_READ: &str = "files.read";
+    /// Revision 3. `{ vehicle, changes: [..], note? }` -> `{ id, changes }`:
+    /// a card in the main window; the pilot sees every file and only their
+    /// button makes the changes, in order. A change is `{ op: "write", path,
+    /// text | base64 }`, `{ op: "delete", path }`, `{ op: "mkdir", path }` or
+    /// `{ op: "rename", from, to }`; at most 50, never in "@" folders.
+    /// `vehicle.files`.
+    pub const FILES_PROPOSE: &str = "files.propose";
+    /// Revision 3. `{ id }` -> `{ state, done, error? }`: how one of its own
+    /// file proposals went: "waiting", "working", "done", "failed" (`done`
+    /// changes were made before `error`) or "dismissed". `vehicle.files`.
+    pub const FILES_PROPOSAL: &str = "files.proposal";
 
-    pub const ALL: [&str; 22] = [
+    pub const ALL: [&str; 28] = [
         HELLO,
         VEHICLES,
         TELEMETRY_SUBSCRIBE,
@@ -185,6 +221,12 @@ pub mod method {
         FLIGHT_RECIPES,
         SETTINGS_GET,
         STATUS_SET,
+        LOGS_LIST,
+        LOGS_READ,
+        FILES_LIST,
+        FILES_READ,
+        FILES_PROPOSE,
+        FILES_PROPOSAL,
     ];
 }
 
@@ -233,6 +275,8 @@ pub fn permission_for(m: &str) -> Option<Option<Permission>> {
         | FLIGHT_STATE | FLIGHT_PARAMS | FLIGHT_JOBS | FLIGHT_RECIPES => {
             Some(Permission::FlightCommand)
         }
+        LOGS_LIST | LOGS_READ => Some(Permission::LogsRead),
+        FILES_LIST | FILES_READ | FILES_PROPOSE | FILES_PROPOSAL => Some(Permission::VehicleFiles),
         _ => return None,
     })
 }
