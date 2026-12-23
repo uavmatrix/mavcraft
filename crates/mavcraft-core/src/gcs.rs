@@ -2794,7 +2794,7 @@ impl Gcs {
             store.clear();
             store.downloading = true;
         }
-        let _tx = self.inner.tx_lock.lock().unwrap();
+        let mut tx = Some(self.inner.tx_lock.lock().unwrap());
         // set_active swaps the vehicle under the transaction lock: if it ran
         // while this waited, the claimed store and target are gone.
         {
@@ -2814,6 +2814,7 @@ impl Gcs {
             }))?;
             let started = Instant::now();
             let mut last_progress = 0usize;
+            let mut progress = Progress::new(started);
             let mut idle_since = Instant::now();
             let mut retries = 0;
             let mut received_at_retry = 0usize;
@@ -2829,9 +2830,8 @@ impl Gcs {
                     Err(RecvTimeoutError::Disconnected) => return Err(Error::NotConnected),
                     Err(RecvTimeoutError::Timeout) => {}
                 }
-                let (received, total, missing) = {
-                    let s = self.inner.params.lock().unwrap();
-                    (s.len(), s.total, s.missing(50))
+                let Some((received, total, missing)) = self.param_progress(gen) else {
+                    return Err(Error::Cancelled);
                 };
                 if received >= last_progress + 25
                     || (total > 0 && received == total && last_progress != received)
@@ -2870,11 +2870,16 @@ impl Gcs {
                         }
                     }
                 }
-                if started.elapsed() > Duration::from_secs(120) {
+                if progress.stalled(received, Instant::now()) {
                     return Err(Error::Timeout("parameter download"));
+                }
+                if started.elapsed() > PARAM_HOLD {
+                    // Don't keep a mission waiting for all that time.
+                    tx = None;
                 }
             }
         })();
+        drop(tx);
         {
             // After a switch the store is the next vehicle's: leave its flag alone.
             let mut store = self.inner.params.lock().unwrap();
@@ -2891,22 +2896,32 @@ impl Gcs {
         res
     }
 
+    /// How far the download of generation `gen` is: parameters held, the
+    /// total, and some of the missing ones. `None` once another vehicle is
+    /// active. A switch bumps the generation before it swaps the parameters,
+    /// so checked under their lock, they are still this vehicle's.
+    fn param_progress(&self, gen: u32) -> Option<(usize, usize, Vec<u16>)> {
+        let s = self.inner.params.lock().unwrap();
+        (self.inner.active_gen.load(Ordering::SeqCst) == gen)
+            .then(|| (s.len(), s.total, s.missing(50)))
+    }
+
     /// Wait for the parameter download already running for this vehicle.
     fn wait_param_download(&self, gen: u32) -> Result<usize, Error> {
-        let started = Instant::now();
         loop {
             if self.inner.active_gen.load(Ordering::SeqCst) != gen {
                 return Err(Error::Cancelled);
             }
             {
+                // The download gives up by itself when nothing new comes.
                 let store = self.inner.params.lock().unwrap();
                 if !store.downloading {
-                    return Ok(store.len());
+                    return if store.total > 0 && store.len() >= store.total {
+                        Ok(store.len())
+                    } else {
+                        Err(Error::Timeout("parameter download"))
+                    };
                 }
-            }
-            // The download itself gives up after 120 s.
-            if started.elapsed() > Duration::from_secs(125) {
-                return Err(Error::Timeout("parameter download"));
             }
             std::thread::sleep(Duration::from_millis(50));
         }
@@ -3476,6 +3491,38 @@ pub(crate) struct BootTrack {
 /// How long after a restart late frames of the old boot are ignored.
 const OLD_BOOT_FRAMES: Duration = Duration::from_secs(10);
 
+/// A parameter download gives up after this long without a new parameter.
+const PARAM_STALL: Duration = Duration::from_secs(60);
+
+/// A slow parameter download lets missions and other transfers in after this.
+const PARAM_HOLD: Duration = Duration::from_secs(120);
+
+/// Whether a parameter download still gets anywhere. A slow radio needs many
+/// minutes for the whole list, and that is fine as long as new parameters
+/// come. Values that keep coming but bring nothing new (another ground station
+/// reading its own) don't count.
+struct Progress {
+    received: usize,
+    since: Instant,
+}
+
+impl Progress {
+    fn new(now: Instant) -> Self {
+        Self {
+            received: 0,
+            since: now,
+        }
+    }
+
+    fn stalled(&mut self, received: usize, now: Instant) -> bool {
+        if received > self.received {
+            self.received = received;
+            self.since = now;
+        }
+        now.duration_since(self.since) > PARAM_STALL
+    }
+}
+
 impl BootTrack {
     /// One `time_boot_ms` from `sysid`, seen `now`. True when the clock went
     /// back by more than a second: the vehicle restarted. A few hundred ms
@@ -3505,6 +3552,46 @@ impl BootTrack {
             self.old = Some((was, now));
         }
         restarted
+    }
+}
+
+#[cfg(test)]
+mod progress_tests {
+    use super::{Gcs, Progress, PARAM_STALL};
+    use std::sync::atomic::Ordering;
+    use std::sync::Arc;
+    use std::time::{Duration, Instant};
+
+    #[test]
+    fn a_slow_download_goes_on_while_it_brings_something() {
+        let t0 = Instant::now();
+        let mut p = Progress::new(t0);
+        // One parameter every 20 s for an hour.
+        for n in 1..=180u32 {
+            assert!(!p.stalled(n as usize, t0 + Duration::from_secs(20) * n));
+        }
+        // The same count from here on: nothing new comes.
+        let end = t0 + Duration::from_secs(3600);
+        assert!(!p.stalled(180, end + PARAM_STALL));
+        assert!(p.stalled(180, end + PARAM_STALL + Duration::from_secs(1)));
+    }
+
+    /// A long download no longer keeps a switch waiting: it may not take the
+    /// next vehicle's parameters, complete already, for its own.
+    #[test]
+    fn a_switch_ends_the_download() {
+        let gcs = Gcs::new(Arc::new(|_| {}));
+        let gen = gcs.inner.active_gen.load(Ordering::SeqCst);
+        assert!(gcs.param_progress(gen).is_some());
+        gcs.inner.active_gen.fetch_add(1, Ordering::SeqCst);
+        assert!(gcs.param_progress(gen).is_none());
+    }
+
+    #[test]
+    fn nothing_at_all_is_stalled() {
+        let t0 = Instant::now();
+        let mut p = Progress::new(t0);
+        assert!(p.stalled(0, t0 + PARAM_STALL + Duration::from_secs(1)));
     }
 }
 
