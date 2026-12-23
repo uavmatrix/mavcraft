@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { ParamMeta } from "./px4";
-import { okOutsideRange, unusualList } from "./paramRange";
+import { mayWrite, okOutsideRange, unusualList } from "./paramRange";
 import { answer, useConfirm } from "./safety";
+import { useApp } from "./store";
 
 const docs: Record<string, ParamMeta> = {
   ATC_RAT_RLL_FLTE: { g: "ATC", t: "f", min: 5, max: 50 },
@@ -38,5 +39,21 @@ describe("values outside ArduPilot's recommended range", () => {
     expect(String(useConfirm.getState().pending?.vars?.list)).toMatch(/ … \(\+3\)$/);
     answer(false);
     expect(await asked).toBe(false);
+  });
+
+  it("asks about one typed value on ArduPilot, and refuses it on PX4 with the range", async () => {
+    const doc = docs.ATC_RAT_RLL_P;
+    expect(await mayWrite("ATC_RAT_RLL_P", 0.2, "ardupilot", doc, 9)).toBe(true);
+    for (const yes of [true, false]) {
+      const asked = mayWrite("ATC_RAT_RLL_P", 5, "ardupilot", doc, 9);
+      expect(useConfirm.getState().pending).toMatchObject({ key: "paramRange" });
+      answer(yes);
+      expect(await asked).toBe(yes);
+    }
+    expect(await mayWrite("ATC_RAT_RLL_P", 5, "px4", doc, 9)).toBe(false);
+    expect(useConfirm.getState().pending).toBeNull();
+    expect(useApp.getState().toasts.at(-1)?.text).toContain("0.01");
+    // A whole-number parameter takes no decimals on either.
+    expect(await mayWrite("RC1_MIN", 1100.5, "ardupilot", { g: "RC1" }, 4)).toBe(false);
   });
 });

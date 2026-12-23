@@ -1,5 +1,7 @@
 // Asking before a value outside ArduPilot's recommended range is written.
+import i18n from "../i18n";
 import { ask } from "./safety";
+import { useApp } from "./store";
 import { checkWrite, type ParamMeta } from "./px4";
 
 export interface RangeWrite {
@@ -30,4 +32,12 @@ export async function okOutsideRange(...args: Parameters<typeof unusualList>): P
   if (!odd.length) return true;
   const list = odd.slice(0, MOST).join(", ") + (odd.length > MOST ? ` … (+${odd.length - MOST})` : "");
   return ask({ key: "paramRange", vars: { list }, danger: false });
+}
+
+/** Whether a typed value may be written: asks about an unusual one, and says why another is refused. */
+export async function mayWrite(name: string, value: number, firmware: string | null | undefined, doc: ParamMeta | undefined, ptype: number | undefined): Promise<boolean> {
+  const bad = checkWrite(firmware, doc, value, ptype);
+  if (bad === "unusual") return okOutsideRange([{ name, value }], firmware, () => doc, () => ptype);
+  if (bad) useApp.getState().toast("warn", bad === "integer" ? i18n.t("params.notInteger") : i18n.t("params.outOfRange", { min: doc?.min ?? "−∞", max: doc?.max ?? "∞" }));
+  return !bad;
 }
