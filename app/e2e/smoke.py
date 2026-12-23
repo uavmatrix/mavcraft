@@ -59,7 +59,7 @@ while ((n = w.nextNode())) {
   if (!el.offsetParent && getComputedStyle(el).position !== 'fixed') continue;
   const t = n.textContent.trim(); if (!t || seen.has(t)) continue; seen.add(t);
   if (/\bNaN\b|\bundefined\b|\[object Object\]/.test(t)) out.push(t.slice(0, 160));
-  else if (/^[a-z][a-zA-Z0-9]+(\.[a-zA-Z0-9_]+)+$/.test(t) && !/\.(com|org|io|net|log|bin|tlog|param|parm|plan|kml|kmz|json|lua|txt|apj|px4|ulg)$/.test(t)) out.push(t);
+  else if (/^[a-z][a-zA-Z0-9]+(\.[a-zA-Z0-9_]+)+$/.test(t) && !/\.(com|org|io|net|log|bin|tlog|param|parm|plan|kml|kmz|json|lua|txt|apj|px4|ulg|bson)$/.test(t)) out.push(t);
 }
 return out.slice(0, 20);"""
 
@@ -258,7 +258,7 @@ def add_row(which):
     """Plan > Add > takeoff, rtl, land..."""
     for tid in ("plan-add", "plan-add-" + which):
         b = [e for e in d.find_elements(By.CSS_SELECTOR, f"[data-testid='{tid}']") if e.is_displayed()]
-        b[0].click(); time.sleep(0.5)
+        b[-1].click(); time.sleep(0.5)  # the menu's own: "No takeoff" above the map has one too
 
 
 def planned():
