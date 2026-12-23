@@ -103,6 +103,17 @@ pub struct Tlog {
     pub path: PathBuf,
     data: Vec<u8>,
     pub frames: Vec<FrameRef>,
+    /// Stretches recorded before the clock was set.
+    moved: Vec<Moved>,
+}
+
+/// A stretch of the log whose times moved to the clock as it was set later.
+struct Moved {
+    /// First and last time as recorded, µs.
+    from: u64,
+    to: u64,
+    /// What to add to them.
+    by: i64,
 }
 
 /// Timestamps we accept: 2000-01-01 .. 2100-01-01.
@@ -143,6 +154,42 @@ fn crc_ok(f: &[u8], msgid: u32, known: &mut std::collections::HashMap<u32, bool>
     mavlink::calculate_crc(&f[1..end], MavMessage::extra_crc(msgid)) == want
 }
 
+/// The record (timestamp and frame) at `data[i]`, if there is a good one.
+fn frame_at(
+    data: &[u8],
+    i: usize,
+    known: &mut std::collections::HashMap<u32, bool>,
+) -> Option<FrameRef> {
+    let t_us = u64::from_be_bytes(data.get(i..i + 8)?.try_into().ok()?);
+    if !(T_MIN..T_MAX).contains(&t_us) {
+        return None;
+    }
+    let body = &data[i + 8..];
+    let f = body.get(..frame_len(body)?)?;
+    let (seq, sysid, compid, msgid) = if f[0] == 0xFE {
+        (f[2], f[3], f[4], f[5] as u32)
+    } else {
+        (f[4], f[5], f[6], u32::from_le_bytes([f[7], f[8], f[9], 0]))
+    };
+    crc_ok(f, msgid, known).then_some(FrameRef {
+        t_us,
+        offset: (i + 8) as u32,
+        len: f.len() as u16,
+        msgid,
+        sysid,
+        compid,
+        seq,
+    })
+}
+
+/// Whether a record at `t` can come after one at `last` with the clock left
+/// alone. Threads may write a moment out of order.
+fn follows(last: u64, t: u64) -> bool {
+    t + 5_000_000 > last && t < last + DAY_US
+}
+
+const DAY_US: u64 = 86_400_000_000;
+
 impl Tlog {
     pub fn open(path: &Path) -> Result<Self, Error> {
         let data =
@@ -161,47 +208,62 @@ impl Tlog {
     /// Index a log held in memory. Corrupt stretches are skipped by scanning
     /// for the next plausible timestamp + frame.
     pub fn from_bytes(data: Vec<u8>) -> Self {
-        let mut frames = Vec::new();
+        let mut frames: Vec<FrameRef> = Vec::new();
+        let mut moved: Vec<Moved> = Vec::new();
+        // First frame since the clock was last set.
+        let mut since = 0usize;
         let mut i = 0usize;
-        let n = data.len();
-        let mut last_t = 0u64;
         let mut known = std::collections::HashMap::new();
-        while i + 8 + 8 <= n {
-            let t = u64::from_be_bytes(data[i..i + 8].try_into().unwrap());
-            let body = &data[i + 8..];
-            let plausible = (T_MIN..T_MAX).contains(&t)
-                && (last_t == 0 || t + 3_600_000_000 > last_t && t < last_t + 86_400_000_000);
-            if plausible {
-                if let Some(len) = frame_len(body).filter(|l| *l <= body.len()) {
-                    let f = &body[..len];
-                    let (seq, sysid, compid, msgid) = if f[0] == 0xFE {
-                        (f[2], f[3], f[4], f[5] as u32)
-                    } else {
-                        (f[4], f[5], f[6], u32::from_le_bytes([f[7], f[8], f[9], 0]))
-                    };
-                    if crc_ok(f, msgid, &mut known) {
-                        frames.push(FrameRef {
-                            t_us: t,
-                            offset: (i + 8) as u32,
-                            len: len as u16,
-                            msgid,
-                            sysid,
-                            compid,
-                            seq,
-                        });
-                        last_t = t;
-                        i += 8 + len;
-                        continue;
-                    }
+        while i + 8 + 8 <= data.len() {
+            let Some(f) = frame_at(&data, i, &mut known) else {
+                i += 1;
+                continue;
+            };
+            let next = i + 8 + f.len as usize;
+            let last = frames.last().map_or(f.t_us, |l| l.t_us);
+            if !follows(last, f.t_us) {
+                // The computer's clock was set while recording. The next
+                // record goes on from there; otherwise only this timestamp
+                // is damaged, or these bytes aren't a frame at all.
+                if !frame_at(&data, next, &mut known)
+                    .is_some_and(|n| follows(f.t_us, n.t_us) && !follows(last, n.t_us))
+                {
+                    i += 1;
+                    continue;
+                }
+                // One timeline, by the clock as it was set: what came before
+                // moves up to it.
+                let by = f.t_us as i64 - last as i64;
+                moved.push(Moved {
+                    from: frames[since].t_us,
+                    to: last,
+                    by: 0,
+                });
+                since = frames.len();
+                moved.iter_mut().for_each(|m| m.by += by);
+                for e in &mut frames {
+                    e.t_us = e.t_us.saturating_add_signed(by);
                 }
             }
-            i += 1;
+            frames.push(f);
+            i = next;
         }
         Self {
             path: PathBuf::new(),
             data,
             frames,
+            moved,
         }
+    }
+
+    /// Where a time from the operator log is on this log's timeline. That one
+    /// is written by the same clock; a bookmark set in a replay is in place.
+    pub fn on_timeline(&self, t_us: u64) -> u64 {
+        if (self.start_us()..=self.end_us()).contains(&t_us) {
+            return t_us;
+        }
+        let hit = self.moved.iter().find(|m| (m.from..=m.to).contains(&t_us));
+        hit.map_or(t_us, |m| t_us.saturating_add_signed(m.by))
     }
 
     pub fn start_us(&self) -> u64 {
@@ -243,6 +305,9 @@ impl Tlog {
 
 /// First and last timestamps of a log file without loading it all: reads
 /// the head and the last 64 KB.
+///
+/// For the list only: a clock set back by a little halfway isn't seen here, and
+/// the length is then off by that much. Opening the log reads it all.
 pub fn quick_span(path: &Path) -> Option<(u64, u64)> {
     use std::io::{Read, Seek, SeekFrom};
     let mut f = File::open(path).ok()?;
@@ -259,7 +324,12 @@ pub fn quick_span(path: &Path) -> Option<(u64, u64)> {
         .last()
         .map(|f| f.t_us)
         .unwrap_or(start);
-    Some((start, end.max(start)))
+    if follows(start, end) {
+        return Some((start, end.max(start)));
+    }
+    // The clock was set while recording (or a very long log): read it all.
+    let log = Tlog::open(path).ok()?;
+    Some((log.start_us(), log.end_us().max(log.start_us())))
 }
 
 #[cfg(test)]
@@ -312,6 +382,55 @@ mod tests {
         assert_eq!(log.index_at(t0 + 15_000), 2);
         assert_eq!(quick_span(&path), Some((t0, t0 + 1_000_000)));
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn goes_on_after_the_clock_was_set() {
+        let t0 = 1_764_850_000_000_000u64;
+        let rec = |d: &mut Vec<u8>, t: u64, seq: u8| {
+            d.extend_from_slice(&t.to_be_bytes());
+            d.extend_from_slice(&encode(header(seq), &hb()));
+        };
+        // Years ahead (a computer that starts without a clock battery), two
+        // hours back, and a minute back.
+        for from in [t0 - 5 * 365 * DAY_US, t0 + 7_200_000_000, t0 + 60_000_000] {
+            let mut d = Vec::new();
+            for i in 0..10 {
+                rec(&mut d, from + u64::from(i) * 1_000_000, i);
+            }
+            // One damaged timestamp is no clock change, ahead or back.
+            rec(&mut d, t0 + 900 * DAY_US, 99);
+            rec(&mut d, from + 9_100_000, 98);
+            rec(&mut d, from - 7_200_000_000, 99);
+            rec(&mut d, from + 10_000_000, 10);
+            for i in 0..10 {
+                rec(&mut d, t0 + u64::from(i) * 1_000_000, 11 + i);
+            }
+            let op = from + 3_000_000;
+            let path = std::env::temp_dir().join(format!("mavcraft-clock-{}", std::process::id()));
+            std::fs::write(&path, &d).unwrap();
+            let span = quick_span(&path);
+            let _ = std::fs::remove_file(&path);
+            let log = Tlog::from_bytes(d);
+            let seqs: Vec<u8> = log
+                .frames
+                .iter()
+                .map(|f| f.seq)
+                .filter(|s| *s < 90)
+                .collect();
+            assert_eq!(seqs, (0..=20).collect::<Vec<_>>());
+            assert!(log.frames.iter().all(|f| f.seq != 99));
+            // The operator log follows; what is in place stays.
+            assert_eq!(log.on_timeline(op), log.start_us() + 3_000_000);
+            assert_eq!(log.on_timeline(t0), t0);
+            // One timeline that ends by the clock as it was set.
+            assert!(log.frames.windows(2).all(|w| w[0].t_us <= w[1].t_us));
+            assert_eq!(log.start_us(), t0 - 10_000_000);
+            assert_eq!(log.end_us(), t0 + 9_000_000);
+            if from != t0 + 60_000_000 {
+                assert_eq!(span, Some((log.start_us(), log.end_us())));
+            }
+        }
     }
 
     #[test]

@@ -10,9 +10,10 @@ use mavlink::dialects::ardupilotmega::{MavMessage, MavModeFlag};
 use serde::Serialize;
 
 use super::oplog::{self, OpEntry};
-use super::tlog::Tlog;
+use super::tlog::{FrameRef, Tlog};
 use crate::autopilot::{self, Firmware, VehicleClass};
 use crate::livefields::{named_value_name, NAMED_MAX};
+use crate::statustext::LogTexts;
 
 pub const MIN_SPEED: f64 = 0.25;
 pub const MAX_SPEED: f64 = 20.0;
@@ -220,7 +221,8 @@ const HL_AFTER_US: u64 = 5_000_000;
 pub fn analyze(log: &Tlog) -> ReplayInfo {
     let (sysid, compid) = find_vehicle(log).unwrap_or((0, 0));
     let mut modes: Vec<ModeSpan> = Vec::new();
-    let mut messages = Vec::new();
+    let mut joiner = LogTexts::default();
+    let mut texts = Vec::new();
     let mut track_full: Vec<[f64; 3]> = Vec::new();
     let mut fw = None;
     let mut class = None;
@@ -288,24 +290,26 @@ pub fn analyze(log: &Tlog) -> ReplayInfo {
                     p.lon as f64 / 1e7,
                 ]);
             }
-            MavMessage::STATUSTEXT(s) if (s.severity as u8) <= 4 => {
-                let text = s
-                    .text
-                    .to_str()
-                    .unwrap_or("")
-                    .trim_end_matches('\0')
-                    .to_string();
-                if !text.is_empty() {
-                    messages.push(LogMessage {
-                        t_us: f.t_us,
-                        severity: s.severity as u8,
-                        text,
-                    });
-                }
-            }
+            MavMessage::STATUSTEXT(s) => texts.extend(joiner.push(f.compid, &s, f.t_us)),
             _ => {}
         }
     }
+    texts.extend(joiner.finish());
+    texts.sort_by_key(|t| t.0);
+    let messages = texts
+        .into_iter()
+        .filter(|t| t.1 <= 4)
+        .map(|(t_us, severity, text)| LogMessage {
+            t_us,
+            severity,
+            text,
+        })
+        .collect();
+    let mut ops = oplog::read(&oplog::ops_path(&log.path));
+    for o in &mut ops {
+        o.t_us = log.on_timeline(o.t_us);
+    }
+    ops.sort_by_key(|o| o.t_us);
     let step = track_full.len().div_ceil(4000).max(1);
     let mut track: Vec<[f64; 3]> = track_full.iter().step_by(step).copied().collect();
     if let (Some(last), Some(t)) = (track_full.last(), track.last()) {
@@ -329,8 +333,27 @@ pub fn analyze(log: &Tlog) -> ReplayInfo {
         class,
         modes,
         messages,
-        ops: oplog::read(&oplog::ops_path(&log.path)),
+        ops,
         track,
+    }
+}
+
+/// Which one a message is about, when the vehicle sends the same message for
+/// several batteries, output groups or rangefinders in turn.
+fn one_of_several(log: &Tlog, f: &FrameRef) -> u8 {
+    // Decoding is only worth it for these.
+    if !matches!(f.msgid, 36 | 132 | 147 | 290 | 291 | 370 | 372) {
+        return 0;
+    }
+    match log.decode(f) {
+        Some((_, MavMessage::SERVO_OUTPUT_RAW(m))) => m.port,
+        Some((_, MavMessage::DISTANCE_SENSOR(m))) => m.orientation as u8,
+        Some((_, MavMessage::BATTERY_STATUS(m))) => m.id,
+        Some((_, MavMessage::SMART_BATTERY_INFO(m))) => m.id,
+        Some((_, MavMessage::BATTERY_INFO(m))) => m.id,
+        Some((_, MavMessage::ESC_INFO(m))) => m.index,
+        Some((_, MavMessage::ESC_STATUS(m))) => m.index,
+        _ => 0,
     }
 }
 
@@ -343,7 +366,8 @@ pub fn analyze(log: &Tlog) -> ReplayInfo {
 /// autopilot's last one must not be lost behind it.
 /// Fast enough to run on every scrub.
 pub fn seek_plan(log: &Tlog, target: usize, sysid: u8) -> Vec<usize> {
-    let mut latest: HashMap<(u32, u8), usize> = HashMap::new();
+    // (message, component, which one of several)
+    let mut latest: HashMap<(u32, u8, u8), usize> = HashMap::new();
     let mut named: HashMap<(u32, String), usize> = HashMap::new();
     let mut texts = 0;
     let mut out = Vec::new();
@@ -367,7 +391,7 @@ pub fn seek_plan(log: &Tlog, target: usize, sysid: u8) -> Vec<usize> {
                     }
                     Some(_) => {}
                     None => {
-                        latest.entry((f.msgid, f.compid)).or_insert(i);
+                        latest.entry((f.msgid, f.compid, 0)).or_insert(i);
                     }
                 }
             }
@@ -378,7 +402,8 @@ pub fn seek_plan(log: &Tlog, target: usize, sysid: u8) -> Vec<usize> {
                 }
             }
             id => {
-                latest.entry((id, f.compid)).or_insert(i);
+                let which = one_of_several(log, f);
+                latest.entry((id, f.compid, which)).or_insert(i);
             }
         }
     }
@@ -553,6 +578,64 @@ pub(crate) mod tests {
         assert_eq!(info.modes.len(), 2);
         assert_eq!(info.modes[0].mode, "LOITER");
         assert!(info.modes[1].armed);
+    }
+
+    #[test]
+    fn seek_keeps_each_battery_and_output_group() {
+        let t0 = 1_764_850_000_000_000u64;
+        let bat = |id| {
+            MavMessage::BATTERY_STATUS(BATTERY_STATUS_DATA {
+                id,
+                ..Default::default()
+            })
+        };
+        let out = |port| {
+            MavMessage::SERVO_OUTPUT_RAW(SERVO_OUTPUT_RAW_DATA {
+                port,
+                ..Default::default()
+            })
+        };
+        let mut d = Vec::new();
+        let mut seq = 0;
+        for _ in 0..2 {
+            for m in [bat(0), bat(1), out(0), out(1)] {
+                frame(&mut d, t0 + 100_000 * u64::from(seq), seq, m);
+                seq += 1;
+            }
+        }
+        let log = Tlog::from_bytes(d);
+        let plan = seek_plan(&log, log.frames.len(), 1);
+        assert_eq!(plan, vec![4, 5, 6, 7]);
+    }
+
+    #[test]
+    fn long_texts_are_joined() {
+        let t0 = 1_764_850_000_000_000u64;
+        let text = |id, chunk_seq, t: &str| {
+            MavMessage::STATUSTEXT(STATUSTEXT_DATA {
+                severity: MavSeverity::MAV_SEVERITY_CRITICAL,
+                text: t.into(),
+                id,
+                chunk_seq,
+            })
+        };
+        let a = "PreArm: Battery 1 is below the lowest voltage that ";
+        let mut d = Vec::new();
+        frame(&mut d, t0, 0, hb(0, false));
+        frame(&mut d, t0 + 1000, 1, text(7, 0, &a[..50]));
+        frame(&mut d, t0 + 2000, 2, text(7, 1, " arming allows"));
+        frame(&mut d, t0 + 3000, 3, text(8, 0, &a[..50])); // the rest got lost
+        frame(&mut d, t0 + 4000, 4, text(0, 0, "Short"));
+        let info = analyze(&Tlog::from_bytes(d));
+        let got: Vec<_> = info.messages.iter().map(|m| m.text.as_str()).collect();
+        assert_eq!(
+            got,
+            [
+                "PreArm: Battery 1 is below the lowest voltage that arming allows",
+                "PreArm: Battery 1 is below the lowest voltage that …",
+                "Short"
+            ]
+        );
     }
 
     #[test]
