@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { OctagonX } from "lucide-react";
-import { core } from "../../lib/core";
+import { core, isCoreError } from "../../lib/core";
 import { run } from "../../lib/actions";
 import { frameLayout, motorCount, motorLetter, motorTestSteps } from "../../lib/calibration";
 import { motorChannels } from "../../lib/droneModel";
@@ -142,10 +142,18 @@ function MultirotorMotorTest() {
     calm.current = setTimeout(() => setTesting(false), ms + 3000);
     const mine = steps.slice(1).map((s) => setTimeout(() => setActive(s.motor), s.at));
     timers.current = mine;
+    let refused = false;
+    const sent = core.motorTest(test, throttle, secs, n).then(
+      () => true,
+      (e) => {
+        // Without an answer it may be running all the same.
+        refused = !(isCoreError(e) && e.code === "timeout");
+        throw e;
+      },
+    );
     // Ticked off only when the vehicle took the command.
-    if (await run(core.motorTest(test, throttle, secs, n).then(() => true))) setSpun((was) => new Set([...was, ...(n > 1 ? tests : [test])]));
-    else if (timers.current === mine) {
-      // Refused: nothing turns.
+    if (await run(sent)) setSpun((was) => new Set([...was, ...(n > 1 ? tests : [test])]));
+    else if (refused && timers.current === mine) {
       clearSteps();
       setActive(null);
     }
