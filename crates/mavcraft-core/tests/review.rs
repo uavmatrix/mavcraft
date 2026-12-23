@@ -459,7 +459,8 @@ fn second_sensors_and_motor_numbers_count() {
     let c = get("vibration");
     assert_eq!((c.status, c.reason), (Status::Warn, "clipping"), "{c:?}");
     assert_eq!(c.values["clips"], 7);
-    assert_eq!(c.fields[0][0], "VIBE[1]");
+    assert_eq!(c.fields[0], ["VIBE[1]".to_string(), "Clip".to_string()]);
+    assert!((c.t.unwrap() - 50.1).abs() < 0.05, "{c:?}");
     // 11 messages in the whole log, however often DSF repeats the count.
     let c = get("logging");
     assert_eq!((c.status, c.reason), (Status::Warn, "dropped"), "{c:?}");
@@ -484,6 +485,16 @@ fn second_sensors_and_motor_numbers_count() {
     assert_eq!(c.values["motor"], 4);
     let c = get("vibration");
     assert_eq!((c.status, c.reason), (Status::Fail, "high"), "{c:?}");
+    assert_eq!(c.fields[0][0], "VIBE[2]");
+
+    // EKF2 flies it, on the third one only.
+    let log = bin(&[
+        ("AHRS_EKF_TYPE", 2.0),
+        ("EK2_IMU_MASK", 4.0),
+        ("EK3_IMU_MASK", 1.0),
+    ]);
+    let r = analyze(&log);
+    let c = r.checks.iter().find(|c| c.id == "vibration").unwrap();
     assert_eq!(c.fields[0][0], "VIBE[2]");
 
     // A QuadPlane's motors go by Q_M_*, not by MOT_*.

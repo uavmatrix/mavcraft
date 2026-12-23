@@ -175,10 +175,14 @@ pub fn analyze(log: &ReviewLog) -> Report {
 
 /// Every accelerometer in use has its own VIBE (since ArduPilot 4.1). One that
 /// clips upsets the EKF running on it, so the worst one counts. The ones
-/// EK3_IMU_MASK leaves out don't fly the vehicle: on some autopilots that is
+/// the EKF's IMU_MASK leaves out don't fly the vehicle: on some autopilots that is
 /// a third one without damping, which always shakes more.
 fn vibration_ap(log: &ReviewLog) -> Check {
-    let mask = log.param("EK3_IMU_MASK").map_or(3, |v| v as u32);
+    let mask = match log.param("AHRS_EKF_TYPE") {
+        Some(2.0) => log.param("EK2_IMU_MASK"),
+        _ => log.param("EK3_IMU_MASK"),
+    };
+    let mask = mask.map_or(3, |v| v as u32);
     let mut keys: Vec<String> = (0..32)
         .filter(|i| mask & (1 << i) != 0)
         .filter_map(|i| log.key("VIBE", i))
@@ -190,9 +194,10 @@ fn vibration_ap(log: &ReviewLog) -> Check {
         return check("vibration", Status::Na, "noData");
     };
     let mut worst = (0.0, "X", None, first);
-    // The rise of the clip counters, and whose rose most.
+    // The rise of the clip counters, and which rose most: by how much, from
+    // when.
     let mut clips = 0.0;
-    let mut clipped = (0.0, first);
+    let mut clipped = (0.0, None, first, "Clip");
     for key in &keys {
         for axis in ["X", "Y", "Z"] {
             if let Some(c) = log.column(key, &format!("Vibe{axis}")) {
@@ -213,13 +218,15 @@ fn vibration_ap(log: &ReviewLog) -> Check {
                     let rise = (b - a).max(0.0);
                     clips += rise;
                     if rise > clipped.0 {
-                        clipped = (rise, key);
+                        let from = f.v.iter().position(|v| v > a).map(|i| f.t[i]);
+                        clipped = (rise, from, key, name);
                     }
                 }
             }
         }
     }
-    let (peak, axis, t, mut key) = worst;
+    let (peak, axis, mut t, mut key) = worst;
+    let mut field = format!("Vibe{axis}");
     let status = if peak > 60.0 || clips > 100.0 {
         Status::Fail
     } else if peak > 30.0 || clips > 0.0 {
@@ -230,7 +237,9 @@ fn vibration_ap(log: &ReviewLog) -> Check {
     let reason = match status {
         Status::Pass => "ok",
         _ if peak <= 30.0 => {
-            key = clipped.1;
+            t = clipped.1;
+            key = clipped.2;
+            field = clipped.3.into();
             "clipping"
         }
         _ => "high",
@@ -240,7 +249,7 @@ fn vibration_ap(log: &ReviewLog) -> Check {
         .v("axis", axis)
         .v("clips", clips as u64)
         .at(t)
-        .show(key, &format!("Vibe{axis}"))
+        .show(key, &field)
 }
 
 fn vibration_px4(log: &ReviewLog) -> Check {
