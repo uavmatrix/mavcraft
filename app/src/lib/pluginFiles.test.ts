@@ -22,7 +22,7 @@ const card = () => useProposals.getState().list[0];
 
 beforeEach(() => {
   calls.length = 0;
-  answers = { vehicle_files_check: (a) => (a.changes as unknown[]).map(() => ({ replaces: null })), vehicle_files_apply: (a) => ({ done: (a.changes as unknown[]).length, error: null }) };
+  answers = { vehicle_files_check: (a) => (a.changes as unknown[]).map(() => ({ replaces: null, seen: null })), vehicle_files_apply: (a) => ({ done: (a.changes as unknown[]).length, error: null }) };
   useProposals.setState({ list: [], reviewing: null });
   useFileOutcomes.setState({ of: {} });
   shown();
@@ -30,7 +30,7 @@ beforeEach(() => {
 
 describe("the drone's files for plugins", () => {
   it("are read only from the shown, disarmed drone", async () => {
-    answers.ftp_list = () => ({ entries: [{ name: "a.lua", dir: false, size: 3 }], problem: null });
+    answers.vehicle_file_list = () => ({ entries: [{ name: "a.lua", dir: false, size: 3 }], problem: null });
     expect(await listFiles(1, "/APM/scripts")).toEqual({ path: "/APM/scripts", entries: [{ name: "a.lua", dir: false, size: 3 }] });
     await expect(listFiles(2, "/APM")).rejects.toThrow(/shows drone 1, not 2/);
     await expect(listFiles(undefined, "/APM")).rejects.toThrow(/sysid/);
@@ -40,7 +40,7 @@ describe("the drone's files for plugins", () => {
     await expect(propose()).rejects.toThrow(/armed/);
     useApp.setState({ t: null } as never);
     await expect(readFile(1, "/APM/a.txt")).rejects.toThrow(/no vehicle/);
-    expect(calls.map((c) => c.cmd)).toEqual(["ftp_list"]);
+    expect(calls).toEqual([{ cmd: "vehicle_file_list", args: { path: "/APM/scripts", expect: 1 } }]);
   });
 
   it("come as text, or as base64 when they aren't", async () => {
@@ -57,11 +57,11 @@ describe("the drone's files for plugins", () => {
 
 describe("file changes a plugin proposes", () => {
   it("wait for the pilot: a card, a look at each file, then their button", async () => {
-    answers.vehicle_files_check = () => [{ replaces: 12 }, { replaces: null }];
+    answers.vehicle_files_check = () => [{ replaces: 12, seen: "12:0a" }, { replaces: null, seen: null }];
     const r = await propose([lua, { op: "write", path: "/APM/b.bin", base64: "AP8=" }]);
     expect(r.changes).toBe(2);
     expect(card()).toMatchObject({ kind: "files", note: "a note", pluginName: "Agent" });
-    expect(card().files![1]).toEqual({ change: { op: "write", path: "/APM/b.bin", data: [0, 255] }, replaces: null });
+    expect(card().files![1]).toEqual({ change: { op: "write", path: "/APM/b.bin", data: [0, 255] }, replaces: null, seen: null });
     expect(hasScripts(card().files!)).toBe(true);
     expect(fileProposal(ID, r.id)).toEqual({ state: "waiting", done: 0 });
     expect(() => fileProposal("dev.example.other", r.id)).toThrow(/no such/);
@@ -74,7 +74,7 @@ describe("file changes a plugin proposes", () => {
     await expect(propose()).rejects.toThrow(/reviewing/);
 
     await applyFiles(card());
-    expect(calls.at(-1)).toMatchObject({ cmd: "vehicle_files_apply", args: { replaces: [12, null], expect: 1 } });
+    expect(calls.at(-1)).toMatchObject({ cmd: "vehicle_files_apply", args: { seen: ["12:0a", null], expect: 1 } });
     expect(fileProposal(ID, r.id)).toEqual({ state: "done", done: 2 });
     // A second press does nothing.
     const n = calls.length;
@@ -99,7 +99,7 @@ describe("file changes a plugin proposes", () => {
     useProposals.setState({ list: [] });
     answers.vehicle_files_check = () => {
       shown({ sysid: 2 });
-      return [{ replaces: null }];
+      return [{ replaces: null, seen: null }];
     };
     await expect(propose()).rejects.toThrow(/another drone/);
     expect(useProposals.getState().list).toEqual([]);

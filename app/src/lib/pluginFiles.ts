@@ -61,7 +61,7 @@ export async function listFiles(vehicle: unknown, path: unknown) {
   vehicleOf(vehicle);
   const p = pathOf(path);
   try {
-    const l = await tools.ftpList(p);
+    const l = await tools.fileList(p);
     return { path: p, entries: l.entries, ...(l.problem ? { problem: l.problem } : {}) };
   } catch (e) {
     throw reason(e);
@@ -135,7 +135,7 @@ export async function proposeFiles(plugin: string, pluginName: string, vehicle: 
   const key = vehicleOf(vehicle);
   if (!Array.isArray(changes) || !changes.length || changes.length > MAX_CHANGES) throw new Refused(`changes: 1 to ${MAX_CHANGES}`);
   const list = changes.map(changeOf);
-  let seen: { replaces: number | null }[];
+  let seen: { replaces: number | null; seen: string | null }[];
   try {
     seen = await tools.filesCheck(list);
   } catch (e) {
@@ -146,7 +146,7 @@ export async function proposeFiles(plugin: string, pluginName: string, vehicle: 
   // Never swap what the pilot is looking at, or making, for something else.
   const open = useProposals.getState();
   if (open.list.some((p) => p.plugin === plugin && p.kind === "files" && p.id === open.reviewing)) throw new Refused("the pilot is reviewing the last file changes; wait for them (files.proposal)");
-  const files: ProposedFile[] = list.map((change, i) => ({ change, replaces: seen[i].replaces }));
+  const files: ProposedFile[] = list.map((change, i) => ({ change, ...seen[i] }));
   const id = addProposal({ plugin, pluginName, kind: "files", vehicle: key, note: noteOf(note), files });
   useFileOutcomes.setState((s) => ({ of: { ...s.of, [id]: { plugin, state: "waiting", done: 0 } } }));
   return { id, changes: files.length };
@@ -179,7 +179,7 @@ export async function applyFiles(p: Proposal): Promise<void> {
   try {
     const r = await tools.filesApply(
       files.map((f) => f.change),
-      files.map((f) => f.replaces),
+      files.map((f) => f.seen),
     );
     outcome(p.id, r.error ? { state: "failed", done: r.done, error: errorText(r.error) } : { state: "done", done: r.done });
   } catch (e) {

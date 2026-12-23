@@ -50,6 +50,8 @@ export interface ProposedFile {
   change: FileChange;
   /** The size of the file it replaces or deletes; null for a new one. */
   replaces: number | null;
+  /** The file it replaces, deletes or renames, as the pilot saw it (size and CRC). */
+  seen: string | null;
 }
 
 export const useProposals = create<{ list: Proposal[]; /** The file proposal open in the review dialog. */ reviewing: number | null }>(() => ({ list: [], reviewing: null }));

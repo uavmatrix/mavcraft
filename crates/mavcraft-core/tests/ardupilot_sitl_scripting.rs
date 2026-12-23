@@ -205,7 +205,7 @@ fn ardupilot_lua_scripting_sitl() {
             .file_changes_check(&changes)
             .unwrap()
             .iter()
-            .map(|i| i.replaces)
+            .map(|i| i.seen.clone())
             .collect();
         assert!(seen[2].is_some() && seen[1].is_none(), "{seen:?}");
         let r = gcs
@@ -221,11 +221,18 @@ fn ardupilot_lua_scripting_sitl() {
             b"return\n"
         );
         let left = gcs.ftp_list(&list.dir).unwrap();
-        assert!(!left.iter().any(|e| e.name.ends_with(".new")), "{left:?}");
+        assert!(
+            !left
+                .iter()
+                .any(|e| e.name.ends_with(".new") || e.name.ends_with(".old")),
+            "{left:?}"
+        );
         let gone = [C::Delete {
             path: at("checks/b.bin"),
         }];
-        let r = gcs.file_changes_apply(&gone, &[Some(5000)], &|_, _, _| {}, &NO);
+        let now = gcs.file_changes_check(&gone).unwrap()[0].seen.clone();
+        assert!(now.as_deref().unwrap().starts_with("5000:"), "{now:?}");
+        let r = gcs.file_changes_apply(&gone, &[now], &|_, _, _| {}, &NO);
         assert!(r.unwrap().error.is_none());
         gcs.ftp_rmdir(&at("checks")).unwrap();
         println!("proposed file changes made and checked");

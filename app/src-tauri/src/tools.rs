@@ -478,14 +478,14 @@ pub struct FilesApplied {
     error: Option<CmdError>,
 }
 
-/// Make the file changes the pilot just agreed to. `replaces` is what
-/// `vehicle_files_check` said about them.
+/// Make the file changes the pilot just agreed to. `seen` is what
+/// `vehicle_files_check` said about the files they touch.
 #[tauri::command]
 pub async fn vehicle_files_apply(
     state: State<'_, ToolsState>,
     expect: Option<u8>,
     changes: Vec<FileChangeIn>,
-    replaces: Vec<Option<u64>>,
+    seen: Vec<Option<String>>,
 ) -> CmdResult<FilesApplied> {
     let (g, app, cancel) = (
         state.gcs.for_vehicle(expect),
@@ -498,7 +498,7 @@ pub async fn vehicle_files_apply(
         let r = g
             .file_changes_apply(
                 &changes,
-                &replaces,
+                &seen,
                 &|path, done, total| {
                     emit(
                         &app,
@@ -519,6 +519,17 @@ pub async fn vehicle_files_apply(
         })
     })
     .await
+}
+
+/// A folder on the vehicle, for a plugin. Refused when the vehicle is armed.
+#[tauri::command]
+pub async fn vehicle_file_list(
+    state: State<'_, ToolsState>,
+    expect: Option<u8>,
+    path: String,
+) -> CmdResult<Listing> {
+    let g = state.gcs.for_vehicle(expect);
+    blocking(move || g.file_list_disarmed(&path).map_err(CmdError::from)).await
 }
 
 /// A small file from the vehicle, as bytes. Refused when it is larger than

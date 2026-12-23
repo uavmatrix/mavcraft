@@ -3,20 +3,23 @@
 //! (`files.propose`): [`Gcs::file_changes_check`] says what each one would do
 //! so the pilot can decide, [`Gcs::file_changes_apply`] does them.
 //!
-//! - Never while the vehicle is armed, and never in ArduPilot's built-in
+//! - Never while the vehicle is armed (arming stops a transfer), and never in ArduPilot's built-in
 //!   folders ("@PARAM" would write parameters).
-//! - A file that replaces another is sent next to it first, checked with the
-//!   vehicle's CRC, and only then takes its name: a link that drops halfway
-//!   leaves the old file.
+//! - A file is sent under another name (".new") first, checked with the
+//!   vehicle's CRC, and only then takes its place: a link that drops halfway
+//!   leaves the old file, and never half a script the autopilot would run.
+//!   The old file is kept (".old") until the new one is in place.
+//! - The files a list replaces, deletes or renames must be the ones the pilot
+//!   saw: their size and CRC are compared before the first change.
 //! - The first change that fails ends the list; the answer says which ones
 //!   were made.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use serde::Serialize;
 
-use crate::ftp::{crc32, DirEntry};
+use crate::ftp::{crc32, DirEntry, Listing};
 use crate::gcs::Gcs;
 use crate::Error;
 
@@ -24,8 +27,13 @@ use crate::Error;
 pub const MAX_CHANGES: usize = 50;
 /// Longest path (a MAVFTP rename carries two in one packet).
 pub const MAX_PATH: usize = 115;
-/// Added to a file's name while its replacement is on its way.
+/// Added to a file's name while it is on its way, and to the one it replaces
+/// until it is there.
 const PART: &str = ".new";
+const OLD: &str = ".old";
+/// Files up to this size are compared by content; the vehicle would take too
+/// long to work out the CRC of a larger one (a flight log).
+const MAX_CRC: u64 = 2 << 20;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum FileChange {
@@ -51,6 +59,9 @@ pub enum FileChange {
 pub struct ChangeInfo {
     /// The size of the file it replaces or deletes; None for a new one.
     pub replaces: Option<u64>,
+    /// The file on the vehicle that it replaces, deletes or renames, as it is
+    /// now (size and CRC). [`Gcs::file_changes_apply`] wants it back.
+    pub seen: Option<String>,
 }
 
 /// How a list went.
@@ -124,6 +135,8 @@ impl FileChange {
 struct Folders<'a> {
     gcs: &'a Gcs,
     seen: HashMap<String, HashMap<String, DirEntry>>,
+    /// Files the list itself puts there: the vehicle doesn't have them yet.
+    made: HashSet<String>,
 }
 
 impl Folders<'_> {
@@ -161,6 +174,8 @@ impl Folders<'_> {
         self.dir(parent)?.insert(name.to_lowercase(), e);
         if dir {
             self.seen.insert(path.to_lowercase(), HashMap::new());
+        } else {
+            self.made.insert(path.to_lowercase());
         }
         Ok(())
     }
@@ -171,22 +186,60 @@ impl Folders<'_> {
         Ok(())
     }
 
+    /// Size and CRC of a file on the vehicle, to tell later whether it is
+    /// still the same. None for one the list makes itself.
+    fn print(&self, path: &str, e: &DirEntry) -> Result<Option<String>, Error> {
+        if self.made.contains(&path.to_lowercase()) {
+            return Ok(None);
+        }
+        if e.size > MAX_CRC {
+            return Ok(Some(e.size.to_string()));
+        }
+        let (dir, _) = split(path);
+        let real = format!("{}/{}", dir.trim_end_matches('/'), e.name);
+        match self.gcs.ftp_crc32(&real) {
+            Ok(crc) => Ok(Some(format!("{}:{crc:08x}", e.size))),
+            // Firmware that can't work one out.
+            Err(Error::Rejected(_)) => Ok(Some(e.size.to_string())),
+            Err(e) => Err(e),
+        }
+    }
+
+    /// A name the change needs for a moment is free.
+    fn free(&mut self, path: String) -> Result<(), Error> {
+        match self.find(&path)? {
+            Some(_) => Err(bad(format!(
+                "{path} is in the way: delete or rename it first"
+            ))),
+            None => Ok(()),
+        }
+    }
+
     /// What `c` would do after the changes before it.
     fn look(&mut self, c: &FileChange) -> Result<ChangeInfo, Error> {
         let mut replaces = None;
+        let mut seen = None;
         match c {
             FileChange::Write { path, data } => {
                 match self.find(path)? {
                     Some(e) if e.dir => return Err(bad(format!("{path} is a folder"))),
-                    Some(e) => replaces = Some(e.size),
+                    Some(e) => {
+                        replaces = Some(e.size);
+                        seen = self.print(path, &e)?;
+                        self.free(format!("{path}{OLD}"))?;
+                    }
                     None => {}
                 }
+                self.free(format!("{path}{PART}"))?;
                 self.put(path, false, data.len() as u64)?;
             }
             FileChange::Delete { path } => {
                 match self.find(path)? {
                     Some(e) if e.dir => return Err(bad(format!("{path} is a folder"))),
-                    Some(e) => replaces = Some(e.size),
+                    Some(e) => {
+                        replaces = Some(e.size);
+                        seen = self.print(path, &e)?;
+                    }
                     None => return Err(bad(format!("there is no file {path}"))),
                 }
                 self.take(path)?;
@@ -203,6 +256,7 @@ impl Folders<'_> {
                     Some(e) => e,
                     None => return Err(bad(format!("there is no file {from}"))),
                 };
+                seen = self.print(from, &e)?;
                 self.take(from)?;
                 if self.find(to)?.is_some() {
                     return Err(bad(format!("{to} is already there")));
@@ -210,11 +264,21 @@ impl Folders<'_> {
                 self.put(to, false, e.size)?;
             }
         }
-        Ok(ChangeInfo { replaces })
+        Ok(ChangeInfo { replaces, seen })
     }
 }
 
 impl Gcs {
+    /// A folder's files, while the vehicle is disarmed.
+    pub fn file_list_disarmed(&self, path: &str) -> Result<Listing, Error> {
+        self.require_vehicle()?;
+        self.require_disarmed()?;
+        let l = self.ftp_browse(path)?;
+        // It may have waited for another transfer.
+        self.require_disarmed()?;
+        Ok(l)
+    }
+
     /// Read a file of at most `max` bytes, while the vehicle is disarmed.
     /// A larger one is given up as soon as that shows.
     pub fn file_read_small(&self, path: &str, max: u64) -> Result<Vec<u8>, Error> {
@@ -264,23 +328,24 @@ impl Gcs {
         let mut folders = Folders {
             gcs: self,
             seen: HashMap::new(),
+            made: HashSet::new(),
         };
         changes.iter().map(|c| folders.look(c)).collect()
     }
 
     /// Make the changes in order, stopping at the first that fails.
-    /// `expected` is what [`Gcs::file_changes_check`] said when the pilot
-    /// looked: when the folders changed since, nothing is touched. `progress`
+    /// `expected` is each change's [`ChangeInfo::seen`] when the pilot
+    /// looked: when the files changed since, nothing is touched. `progress`
     /// gets the file being sent and how much of it is there.
     pub fn file_changes_apply(
         &self,
         changes: &[FileChange],
-        expected: &[Option<u64>],
+        expected: &[Option<String>],
         progress: &(dyn Fn(&str, u64, u64) + Sync),
         cancel: &AtomicBool,
     ) -> Result<Applied, Error> {
         let now = self.file_changes_check(changes)?;
-        if !now.iter().map(|i| i.replaces).eq(expected.iter().copied()) {
+        if !now.iter().map(|i| &i.seen).eq(expected.iter()) {
             return Err(bad("the files on the vehicle changed since"));
         }
         for (i, (c, info)) in changes.iter().zip(&now).enumerate() {
@@ -314,25 +379,62 @@ impl Gcs {
         match c {
             FileChange::Write { path, data } => {
                 let part = format!("{path}{PART}");
-                let to = if replaces { &part } else { path };
+                // Arming stops the transfer, as does the pilot.
+                let stop = AtomicBool::new(false);
+                let watch = |done, total| {
+                    if cancel.load(Ordering::Relaxed) || self.require_disarmed().is_err() {
+                        stop.store(true, Ordering::Relaxed);
+                    }
+                    progress(path, done, total);
+                };
                 let sent = self
-                    .ftp_write(to, data, &|done, total| progress(path, done, total), cancel)
-                    .and_then(|_| self.check_written(to, data, cancel));
-                if let Err(e) = sent {
+                    .ftp_write(&part, data, &watch, &stop)
+                    .and_then(|_| self.check_written(&part, data, &stop));
+                // Why it stopped, and never swap files once it is armed.
+                let sent = self.require_disarmed().and_then(|_| {
+                    if cancel.load(Ordering::Relaxed) {
+                        Err(Error::Cancelled)
+                    } else {
+                        sent
+                    }
+                });
+                let r = sent.and_then(|_| {
+                    if replaces {
+                        self.swap(&part, path)
+                    } else {
+                        self.ftp_rename(&part, path)
+                    }
+                });
+                if r.is_err() && self.require_disarmed().is_ok() {
                     // Nothing half-written stays behind (if the link still works).
-                    let _ = self.ftp_remove(to);
-                    return Err(e);
+                    let _ = self.ftp_remove(&part);
                 }
-                if replaces {
-                    self.ftp_remove(path)?;
-                    self.ftp_rename(&part, path)?;
-                }
-                Ok(())
+                r
             }
             FileChange::Delete { path } => self.ftp_remove(path),
             FileChange::Mkdir { path } => self.ftp_mkdir(path),
             FileChange::Rename { from, to } => self.ftp_rename(from, to),
         }
+    }
+
+    /// Put the file at `part` in the place of `path`. The old one steps aside
+    /// first and comes back when that fails, so its contents are never lost.
+    fn swap(&self, part: &str, path: &str) -> Result<(), Error> {
+        let old = format!("{path}{OLD}");
+        self.ftp_rename(path, &old)?;
+        if let Err(e) = self.ftp_rename(part, path) {
+            return Err(match self.ftp_rename(&old, path) {
+                Ok(()) => e,
+                Err(_) => bad(format!(
+                    "{path} could not be replaced; the file that was there is now {old}"
+                )),
+            });
+        }
+        self.ftp_remove(&old).map_err(|_| {
+            bad(format!(
+                "{path} is replaced, but the old file is still there as {old}"
+            ))
+        })
     }
 
     /// The file on the vehicle is what was sent: by its CRC, or read back

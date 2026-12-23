@@ -738,8 +738,9 @@ the way) is refused at once. Otherwise the pilot gets a card, and Review
 shows each file, its contents and what it replaces; nothing is written before
 they press **Make changes**. MavCraft then checks that the drone is still
 disarmed and its files are as the pilot saw them, checks each written file
-with the drone's CRC, and stops at the first change that fails. A file is
-replaced only once the new one has arrived whole. `files.proposal` says
+with the drone's CRC, and stops at the first change that fails. Each file is
+sent as `<name>.new` and takes its place only once it has arrived whole; the
+old file waits as `<name>.old` until then, so those two names must be free. `files.proposal` says
 `waiting`, `working`, `done`, `failed` (after `done` changes, with `error`)
 or `dismissed`.
 

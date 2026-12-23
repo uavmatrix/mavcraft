@@ -3152,6 +3152,7 @@ pub fn run() {
             tools::ftp_upload,
             tools::vehicle_files_check,
             tools::vehicle_files_apply,
+            tools::vehicle_file_list,
             tools::vehicle_file_read,
             tools::ftp_remove,
             tools::ftp_mkdir,

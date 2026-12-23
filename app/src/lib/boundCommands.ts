@@ -76,6 +76,7 @@ export const BOUND_COMMANDS: ReadonlySet<string> = new Set([
   "transponder_callsign",
   "ugv_motor_test",
   "ugv_motor_test_stop",
+  "vehicle_file_list",
   "vehicle_file_read",
   "vehicle_files_apply",
   "vehicle_files_check",
