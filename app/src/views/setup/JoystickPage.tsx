@@ -43,7 +43,6 @@ import { detectDrawing, JOY_VIEWS, type JoyView } from "../../lib/joystickLayout
 import { ActionParams, ActionSelect, ButtonsSource, NumInput, PctInput, uniq, useCalibration, useFrame, useJoyLive, type LiveApi } from "./joystick/shared";
 import { ControllerView } from "./joystick/ControllerView";
 import { modeLabelOf } from "../../lib/modeLabel";
-import { useFlightModes } from "../../lib/flightModes";
 
 /** The drawing someone picked for a device, by device key; absent means the one that fits it. */
 const useJoyViewPrefs = definePrefs("joystickView", { byDevice: {} as Record<string, JoyView> });
@@ -725,7 +724,7 @@ function GimbalAxes({ profile, update, label }: { profile: Profile; update: (fn:
 
 function OutputSettings({ profile, update, deviceKey, connected }: { profile: Profile; update: (fn: (p: Profile) => Profile) => void; deviceKey: string; connected: boolean }) {
   const { t } = useTranslation();
-  const modes = useFlightModes();
+  const modes = useApp((s) => s.modes);
   const params = useApp((s) => s.params);
   const fw = useApp((s) => s.t?.firmware);
   const enabled = useJoy((s) => s.status?.enabled);
@@ -781,13 +780,16 @@ function OutputSettings({ profile, update, deviceKey, connected }: { profile: Pr
         t("joystick.lossModeHelp"),
         <select className="input h-7" value={profile.loss_mode} onChange={(e) => set({ loss_mode: e.target.value })}>
           <option value="">{t("joystick.lossRelease")}</option>
-          {!modes.some((m) => m.name === profile.loss_mode) && profile.loss_mode && <option value={profile.loss_mode}>{profile.loss_mode}</option>}
+          {!modes.some((m) => m.name === profile.loss_mode) && profile.loss_mode && <option value={profile.loss_mode}>{modeLabelOf(profile.loss_mode)}</option>}
           {modes.map((m) => (
             <option key={m.name} value={m.name}>
               {modeLabelOf(m.name)}
             </option>
           ))}
         </select>,
+      )}
+      {modes.length > 0 && profile.loss_mode && !modes.some((m) => m.name === profile.loss_mode) && (
+        <p className="px-3 py-1.5 text-[11px] text-warn border-b border-line/60">{t("gadget.btn.why.modeMissing", { mode: modeLabelOf(profile.loss_mode) })}</p>
       )}
       {row(
         t("joystick.focus"),

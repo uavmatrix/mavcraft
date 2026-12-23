@@ -4495,6 +4495,8 @@
       "help": "Každé vozidlo dejte vlastní UDP port. Vozidla se směrují podle spojení, na kterém byla spárována."
     },
     "action": {
+      "vtolForward": "Přejít do dopředného letu",
+      "vtolHover": "Přejít do visu",
       "arm": "Zbrojit",
       "disarm": "Odzbrojit",
       "takeoff": "Vzlet",
@@ -4544,6 +4546,8 @@
       "setHomeCurrent": "Nastavit domov u vozidla"
     },
     "impact": {
+      "vtolForward": "Zrychlí a letí dál jako letadlo",
+      "vtolHover": "Zpomalí a visí na místě",
       "loiterRadius": "Kruží s poloměrem {{r}} m po směru hodinových ručiček ({{name}})",
       "loiterRadiusCcw": "Kruží s poloměrem {{r}} m proti směru hodinových ručiček ({{name}})",
       "arm": "Zbrojí se v režimu {{mode}}",
@@ -4569,6 +4573,7 @@
       "orbitCcwOwn": "Obkrouží bod ve vzdálenosti {{dist}} proti směru hodinových ručiček: poloměr {{radius}} vlastní rychlostí",
       "orbitRadius": "Poloměr kruhu se změní na {{radius}}",
       "roi": "Otočí se k bodu na místě (ve vzdálenosti {{dist}})",
+      "roiGimbal": "Namíří gimbal na místo (ve vzdálenosti {{dist}})",
       "roiNone": "Přestane mířit na místo",
       "triggerCamera": "Pořídí snímek",
       "gimbal": "Gimbal na náklon {{pitch}}°, natočení {{yaw}}°",
@@ -4603,6 +4608,10 @@
       "setHomeCurrentNew": "Nastaví domov na místo, kde je nyní"
     },
     "skip": {
+      "alreadyForward": "Už je v dopředném letu",
+      "alreadyHovering": "Už visí",
+      "transitioning": "Právě přechází mezi visem a dopředným letem",
+      "noForwardIn": "V režimu {{mode}} nelze přejít do dopředného letu",
       "alreadyArmed": "Už zbrojeno",
       "alreadyDisarmed": "Už odzbrojeno",
       "airborne": "Ve vzduchu",
@@ -4641,6 +4650,7 @@
       "orbitCentre": "Nejdřív letí do středu v režimu Guided, pak ven na kruh",
       "circleThrottle": "V režimu Circle páka plynu stále stoupá a klesá: držte ji na středu",
       "orbitCapped": "Pro tento poloměr je to příliš rychle: kroužení při {{speed}} m/s",
+      "roiNoGround": "Výška terénu je zde neznámá: kamera míří na výšku domova",
       "roiYaw": "Za letu se vozidlo otočí čelem k bodu",
       "homeArmed": "Zbrojeno: Návrat domů přiletí sem",
       "originWithGps": "Má fix GPS; EKF obvykle nastaví svůj počátek sám",
@@ -4723,6 +4733,7 @@
       "turn": "Čeká na svůj čas (začne po {{s}} s)"
     },
     "what": {
+      "transition": "přechod mezi visem a dopředným letem",
       "arm": "zbrojení",
       "disarm": "odzbrojení",
       "armed": "stav zbrojení",
@@ -5952,6 +5963,8 @@
     }
   },
   "flightStrip": {
+    "vtolForward": "Dopředu",
+    "vtolHover": "Vis",
     "label": "Ovládání letu",
     "pause": "Pozastavit",
     "pauseHelp": "Zastaví na místě. V misi tlačítko Pokračovat misi obnoví",
@@ -6020,6 +6033,7 @@
     "stepHelp": "Změní o {{step}} od teď",
     "tooLow": "To by ho dostalo pod 1 m nad domovem",
     "about": {
+      "vtolTransition": "Přepíná mezi visem a dopředným letem. Zobrazuje se pouze u VTOL s PX4.",
       "pause": "Zastaví na místě; při pozastavení se změní na Pokračovat.",
       "alt": "Stoupne nebo klesne na místě a poté udrží výšku.",
       "speed": "Změní rychlost, jakou letí nebo jede.",

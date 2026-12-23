@@ -2,6 +2,7 @@
 // from the core land in `useCal`, so a running calibration survives switching
 // pages in Setup.
 import { create } from "zustand";
+import { useApp } from "./store";
 import { core, onCoreEvent, type CompassMotStatus, type MagProgress, type MagReport, type RcChannelCal } from "./core";
 import { compassMotOutcome, type CompassMotResult } from "./hardware";
 
@@ -240,14 +241,19 @@ export function startCalBridge() {
         // states are cleared here.
         s.set(calAfterSwitch(s));
         break;
+      // Restarted by itself (a loose plug, a brownout): the vehicle forgot the
+      // calibration and won't ask for the next position any more.
+      case "vehicleRestarted":
       case "linkClosed":
       case "vehicleLost":
+        if (e.type === "vehicleRestarted" && e.sysid !== useApp.getState().t?.sysid) break;
         // A stop in progress ends with the reboot dropping the vehicle: keep
         // saying it was stopped rather than going blank.
         s.set({
           accel: { status: s.accel.status === "cancelling" || s.accel.status === "cancelled" ? "cancelled" : "idle", pos: 0, confirmed: 0 },
-          mag: { ...s.mag, running: false },
-          mot: { ...s.mot, running: false },
+          // Cut off half way: what it had so far isn't a result.
+          mag: s.mag.running || magNeedsAccept(s.mag) ? { ...s.mag, running: false, progress: {}, reports: {} } : s.mag,
+          mot: s.mot.running ? MOT_IDLE : s.mot,
         });
         break;
     }

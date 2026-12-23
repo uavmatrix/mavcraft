@@ -4452,6 +4452,8 @@
       "help": "Assegna a ogni veicolo la sua porta UDP. I veicoli vengono instradati in base al collegamento su cui sono stati associati."
     },
     "action": {
+      "vtolForward": "Passa al volo in avanti",
+      "vtolHover": "Passa all'hovering",
       "arm": "Arma",
       "disarm": "Disarma",
       "takeoff": "Decolla",
@@ -4501,6 +4503,8 @@
       "setHomeCurrent": "Imposta casa sul veicolo"
     },
     "impact": {
+      "vtolForward": "Accelera e prosegue come aereo",
+      "vtolHover": "Rallenta e resta in hovering",
       "loiterRadius": "Gira a {{r}} m, in senso orario ({{name}})",
       "loiterRadiusCcw": "Gira a {{r}} m, in senso antiorario ({{name}})",
       "arm": "Si arma in {{mode}}",
@@ -4526,6 +4530,7 @@
       "orbitCcwOwn": "Gira intorno al punto a {{dist}} in senso antiorario: raggio {{radius}} alla sua velocità",
       "orbitRadius": "Il raggio dell'orbita cambia a {{radius}}",
       "roi": "Ruota per puntare alla posizione (a {{dist}})",
+      "roiGimbal": "Punta il gimbal alla posizione (a {{dist}})",
       "roiNone": "Smette di puntare una posizione",
       "triggerCamera": "Scatta una foto",
       "gimbal": "Gimbal a beccheggio {{pitch}}°, imbardata {{yaw}}°",
@@ -4560,6 +4565,10 @@
       "setHomeCurrentNew": "Imposta casa dove si trova ora"
     },
     "skip": {
+      "alreadyForward": "Già in volo in avanti",
+      "alreadyHovering": "Già in hovering",
+      "transitioning": "Transizione in corso tra hovering e volo in avanti",
+      "noForwardIn": "Impossibile passare al volo in avanti in {{mode}}",
       "alreadyArmed": "Già armato",
       "alreadyDisarmed": "Già disarmato",
       "airborne": "In volo",
@@ -4598,6 +4607,7 @@
       "orbitCentre": "Vola prima al centro in Guided, poi sul cerchio",
       "circleThrottle": "In modalità Circle lo stick del gas sale e scende ancora: tienilo al centro",
       "orbitCapped": "Troppo veloce per questo raggio: gira a {{speed}} m/s",
+      "roiNoGround": "Altezza del suolo sconosciuta qui: la fotocamera punta all'altezza della base",
       "roiYaw": "In volo: il veicolo ruota per guardare il punto",
       "homeArmed": "Armato: il ritorno alla base arriverà qui",
       "originWithGps": "Ha un fix GPS; di solito l'EKF imposta la propria origine",
@@ -4677,6 +4687,7 @@
       "turn": "In attesa del turno (parte dopo {{s}} s)"
     },
     "what": {
+      "transition": "passaggio tra hovering e volo in avanti",
       "arm": "armamento",
       "disarm": "disarmo",
       "armed": "stato armato",
@@ -5897,6 +5908,8 @@
     }
   },
   "flightStrip": {
+    "vtolForward": "Avanti",
+    "vtolHover": "Hovering",
     "label": "Comandi di volo",
     "pause": "Pausa",
     "pauseHelp": "Fermati dove sei. In una missione, Continua la riprende",
@@ -5965,6 +5978,7 @@
     "stepHelp": "Cambia di {{step}} da adesso",
     "tooLow": "Così scenderebbe sotto 1 m sopra home",
     "about": {
+      "vtolTransition": "Passa dall'hovering al volo in avanti e viceversa. Appare solo sui VTOL PX4.",
       "pause": "Si ferma dove si trova; diventa Continua quando è in pausa.",
       "alt": "Sale o scende dove si trova, poi mantiene la quota.",
       "speed": "Cambia la velocità di volo o di marcia.",

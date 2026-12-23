@@ -38,6 +38,7 @@
   },
   "warn": {
     "steep": "Mai abruptă de 8°: majoritatea avioanelor nu pot ține asta fără să câștige viteză. Fă finala mai lungă sau apropierea mai joasă.",
+    "refused": "PX4 nu pornește o misiune cu o finală mai abruptă de {{max}}° (FW_LND_ANG). Fă finala mai lungă sau apropierea mai joasă.",
     "shallow": "Mai lină de 2°: o finală lungă și joasă peste orice se află înaintea pistei.",
     "shortVtol": "O apropiere scurtă: avionul poate trece de punct înainte să fi încetinit până la plutire.",
     "lowLoiter": "Altitudinea de apropiere este joasă pentru a face cercuri."

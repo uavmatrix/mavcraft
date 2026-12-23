@@ -1097,7 +1097,7 @@ impl Joystick {
             Action::ZoomIn => zoom_cam().and_then(|p| g.camera_zoom(p, Zoom::Step(1))),
             Action::ZoomOut => zoom_cam().and_then(|p| g.camera_zoom(p, Zoom::Step(-1))),
             Action::GimbalRate { .. } | Action::ZoomStop => Ok(()),
-            Action::GimbalMode { mode } => c(
+            Action::GimbalMode { mode } => g.aiming().command_long(
                 MavCmd::MAV_CMD_DO_MOUNT_CONFIGURE,
                 [*mode as f32, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
             ),

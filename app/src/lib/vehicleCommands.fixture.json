@@ -37,7 +37,8 @@
       ],
       "supported": true,
       "takeoff": "guided_nav_takeoff",
-      "takeoff_mode": null
+      "takeoff_mode": null,
+      "vtol_transition": false
     },
     "firmware": "ardupilot",
     "modes": [
@@ -64,7 +65,6 @@
       "FOLLOW",
       "ZIGZAG",
       "SYSTEMID",
-      "AUTOROTATE",
       "AUTO_RTL"
     ],
     "vtol": "no"
@@ -117,7 +117,8 @@
       ],
       "supported": true,
       "takeoff": "guided_nav_takeoff",
-      "takeoff_mode": "TAKEOFF"
+      "takeoff_mode": "TAKEOFF",
+      "vtol_transition": false
     },
     "firmware": "ardupilot",
     "modes": [
@@ -186,7 +187,8 @@
       ],
       "supported": true,
       "takeoff": "plane_takeoff_mode",
-      "takeoff_mode": "TAKEOFF"
+      "takeoff_mode": "TAKEOFF",
+      "vtol_transition": false
     },
     "firmware": "ardupilot",
     "modes": [
@@ -254,7 +256,8 @@
       ],
       "supported": true,
       "takeoff": null,
-      "takeoff_mode": "TAKEOFF"
+      "takeoff_mode": "TAKEOFF",
+      "vtol_transition": false
     },
     "firmware": "ardupilot",
     "modes": [
@@ -317,7 +320,8 @@
       ],
       "supported": true,
       "takeoff": null,
-      "takeoff_mode": null
+      "takeoff_mode": null,
+      "vtol_transition": false
     },
     "firmware": "ardupilot",
     "modes": [
@@ -369,7 +373,8 @@
       ],
       "supported": true,
       "takeoff": null,
-      "takeoff_mode": null
+      "takeoff_mode": null,
+      "vtol_transition": false
     },
     "firmware": "ardupilot",
     "modes": [
@@ -410,7 +415,8 @@
       "speed_modes": [],
       "supported": true,
       "takeoff": null,
-      "takeoff_mode": null
+      "takeoff_mode": null,
+      "vtol_transition": false
     },
     "firmware": "ardupilot",
     "modes": [
@@ -446,7 +452,8 @@
       "speed_modes": [],
       "supported": false,
       "takeoff": null,
-      "takeoff_mode": null
+      "takeoff_mode": null,
+      "vtol_transition": false
     },
     "firmware": "ardupilot",
     "modes": [],
@@ -481,7 +488,8 @@
       "speed_modes": [],
       "supported": true,
       "takeoff": "px4_nav_takeoff",
-      "takeoff_mode": "TAKEOFF"
+      "takeoff_mode": "TAKEOFF",
+      "vtol_transition": false
     },
     "firmware": "px4",
     "modes": [
@@ -492,11 +500,9 @@
       "ALTITUDE_CRUISE",
       "POSCTL",
       "POSCTL_SLOW",
-      "ORBIT",
       "HOLD",
       "MISSION",
       "TAKEOFF",
-      "VTOL_TAKEOFF",
       "LAND",
       "RTL",
       "PRECLAND",
@@ -536,7 +542,8 @@
       "speed_modes": [],
       "supported": true,
       "takeoff": "px4_nav_takeoff",
-      "takeoff_mode": "TAKEOFF"
+      "takeoff_mode": "TAKEOFF",
+      "vtol_transition": true
     },
     "firmware": "px4",
     "modes": [
@@ -547,15 +554,11 @@
       "ALTITUDE_CRUISE",
       "POSCTL",
       "POSCTL_SLOW",
-      "ORBIT",
       "HOLD",
       "MISSION",
       "TAKEOFF",
-      "VTOL_TAKEOFF",
       "LAND",
       "RTL",
-      "PRECLAND",
-      "FOLLOW_TARGET",
       "OFFBOARD"
     ],
     "vtol": "yes"
@@ -595,7 +598,8 @@
       "speed_modes": [],
       "supported": true,
       "takeoff": "px4_nav_takeoff",
-      "takeoff_mode": "TAKEOFF"
+      "takeoff_mode": "TAKEOFF",
+      "vtol_transition": false
     },
     "firmware": "px4",
     "modes": [
@@ -606,15 +610,11 @@
       "ALTITUDE_CRUISE",
       "POSCTL",
       "POSCTL_SLOW",
-      "ORBIT",
       "HOLD",
       "MISSION",
       "TAKEOFF",
-      "VTOL_TAKEOFF",
       "LAND",
       "RTL",
-      "PRECLAND",
-      "FOLLOW_TARGET",
       "OFFBOARD"
     ],
     "vtol": "no"
@@ -654,7 +654,8 @@
       "speed_modes": [],
       "supported": true,
       "takeoff": "px4_nav_takeoff",
-      "takeoff_mode": "TAKEOFF"
+      "takeoff_mode": "TAKEOFF",
+      "vtol_transition": false
     },
     "firmware": "px4",
     "modes": [
@@ -665,15 +666,11 @@
       "ALTITUDE_CRUISE",
       "POSCTL",
       "POSCTL_SLOW",
-      "ORBIT",
       "HOLD",
       "MISSION",
       "TAKEOFF",
-      "VTOL_TAKEOFF",
       "LAND",
       "RTL",
-      "PRECLAND",
-      "FOLLOW_TARGET",
       "OFFBOARD"
     ],
     "vtol": "unknown"
@@ -696,26 +693,18 @@
       "speed_modes": [],
       "supported": true,
       "takeoff": null,
-      "takeoff_mode": "TAKEOFF"
+      "takeoff_mode": null,
+      "vtol_transition": false
     },
     "firmware": "px4",
     "modes": [
       "MANUAL",
       "STABILIZED",
       "ACRO",
-      "ALTCTL",
-      "ALTITUDE_CRUISE",
       "POSCTL",
-      "POSCTL_SLOW",
-      "ORBIT",
       "HOLD",
       "MISSION",
-      "TAKEOFF",
-      "VTOL_TAKEOFF",
-      "LAND",
       "RTL",
-      "PRECLAND",
-      "FOLLOW_TARGET",
       "OFFBOARD"
     ],
     "vtol": "no"
@@ -738,26 +727,18 @@
       "speed_modes": [],
       "supported": true,
       "takeoff": null,
-      "takeoff_mode": "TAKEOFF"
+      "takeoff_mode": null,
+      "vtol_transition": false
     },
     "firmware": "px4",
     "modes": [
       "MANUAL",
       "STABILIZED",
       "ACRO",
-      "ALTCTL",
-      "ALTITUDE_CRUISE",
       "POSCTL",
-      "POSCTL_SLOW",
-      "ORBIT",
       "HOLD",
       "MISSION",
-      "TAKEOFF",
-      "VTOL_TAKEOFF",
-      "LAND",
       "RTL",
-      "PRECLAND",
-      "FOLLOW_TARGET",
       "OFFBOARD"
     ],
     "vtol": "no"
@@ -780,7 +761,8 @@
       "speed_modes": [],
       "supported": false,
       "takeoff": null,
-      "takeoff_mode": null
+      "takeoff_mode": null,
+      "vtol_transition": false
     },
     "firmware": "px4",
     "modes": [],
@@ -804,7 +786,8 @@
       "speed_modes": [],
       "supported": false,
       "takeoff": null,
-      "takeoff_mode": null
+      "takeoff_mode": null,
+      "vtol_transition": false
     },
     "firmware": "px4",
     "modes": [],
@@ -828,7 +811,8 @@
       "speed_modes": [],
       "supported": false,
       "takeoff": null,
-      "takeoff_mode": null
+      "takeoff_mode": null,
+      "vtol_transition": false
     },
     "firmware": "generic",
     "modes": [],
@@ -852,7 +836,8 @@
       "speed_modes": [],
       "supported": false,
       "takeoff": null,
-      "takeoff_mode": null
+      "takeoff_mode": null,
+      "vtol_transition": false
     },
     "firmware": "generic",
     "modes": [],
@@ -876,7 +861,8 @@
       "speed_modes": [],
       "supported": false,
       "takeoff": null,
-      "takeoff_mode": null
+      "takeoff_mode": null,
+      "vtol_transition": false
     },
     "firmware": "generic",
     "modes": [],
@@ -900,7 +886,8 @@
       "speed_modes": [],
       "supported": false,
       "takeoff": null,
-      "takeoff_mode": null
+      "takeoff_mode": null,
+      "vtol_transition": false
     },
     "firmware": "generic",
     "modes": [],
@@ -924,7 +911,8 @@
       "speed_modes": [],
       "supported": false,
       "takeoff": null,
-      "takeoff_mode": null
+      "takeoff_mode": null,
+      "vtol_transition": false
     },
     "firmware": "generic",
     "modes": [],
@@ -948,7 +936,8 @@
       "speed_modes": [],
       "supported": false,
       "takeoff": null,
-      "takeoff_mode": null
+      "takeoff_mode": null,
+      "vtol_transition": false
     },
     "firmware": "generic",
     "modes": [],
@@ -972,7 +961,8 @@
       "speed_modes": [],
       "supported": false,
       "takeoff": null,
-      "takeoff_mode": null
+      "takeoff_mode": null,
+      "vtol_transition": false
     },
     "firmware": "generic",
     "modes": [],
@@ -996,7 +986,8 @@
       "speed_modes": [],
       "supported": false,
       "takeoff": null,
-      "takeoff_mode": null
+      "takeoff_mode": null,
+      "vtol_transition": false
     },
     "firmware": "generic",
     "modes": [],

@@ -4408,6 +4408,8 @@
       "help": "Geef elk voertuig een eigen UDP-poort. Voertuigen worden gerouteerd via de verbinding waarop ze gekoppeld zijn."
     },
     "action": {
+      "vtolForward": "Overschakelen naar voorwaartse vlucht",
+      "vtolHover": "Overschakelen naar zweven",
       "arm": "Scherpzetten",
       "disarm": "Ontwapenen",
       "takeoff": "Opstijgen",
@@ -4457,6 +4459,8 @@
       "setHomeCurrent": "Thuispositie op voertuig zetten"
     },
     "impact": {
+      "vtolForward": "Versnelt en vliegt verder als vliegtuig",
+      "vtolHover": "Vertraagt en zweeft",
       "loiterRadius": "Cirkelt op {{r}} m, rechtsom ({{name}})",
       "loiterRadiusCcw": "Cirkelt op {{r}} m, linksom ({{name}})",
       "arm": "Scherpt in {{mode}}",
@@ -4482,6 +4486,7 @@
       "orbitCcwOwn": "Cirkelt om het punt {{dist}} verderop, linksom: straal {{radius}} bij zijn eigen snelheid",
       "orbitRadius": "Cirkelstraal verandert naar {{radius}}",
       "roi": "Draait om het punt te richten ({{dist}} weg)",
+      "roiGimbal": "Richt de gimbal op het punt ({{dist}} weg)",
       "roiNone": "Stopt met richten op een locatie",
       "triggerCamera": "Maakt een foto",
       "gimbal": "Gimbal naar pitch {{pitch}}°, gier {{yaw}}°",
@@ -4516,6 +4521,10 @@
       "setHomeCurrentNew": "Zet thuispositie waar het nu is"
     },
     "skip": {
+      "alreadyForward": "Al in voorwaartse vlucht",
+      "alreadyHovering": "Zweeft al",
+      "transitioning": "Schakelt nu tussen zweven en voorwaartse vlucht",
+      "noForwardIn": "Kan in {{mode}} niet overschakelen naar voorwaartse vlucht",
       "alreadyArmed": "Al gescherpt",
       "alreadyDisarmed": "Al ontwapend",
       "airborne": "In de lucht",
@@ -4554,6 +4563,7 @@
       "orbitCentre": "Vliegt eerst naar het midden in Guided, daarna naar buiten naar de cirkel",
       "circleThrottle": "In Circle-modus stijgt en daalt de gashendel nog steeds: houd hem gecentreerd",
       "orbitCapped": "Te snel voor deze straal: cirkelt op {{speed}} m/s",
+      "roiNoGround": "Grondhoogte hier onbekend: de camera richt op de hoogte van het startpunt",
       "roiYaw": "Vliegend: het voertuig draait om het punt aan te kijken",
       "homeArmed": "Gescherpt: Terugkeren naar start komt hierheen",
       "originWithGps": "Heeft een GPS-fix; de EKF stelt zijn eigen oorsprong meestal zelf in",
@@ -4629,6 +4639,7 @@
       "turn": "Wacht op zijn beurt (start na {{s}} s)"
     },
     "what": {
+      "transition": "overschakeling tussen zweven en voorwaartse vlucht",
       "arm": "scherpzetten",
       "disarm": "ontwapenen",
       "armed": "scherpstand",
@@ -5840,6 +5851,8 @@
     }
   },
   "flightStrip": {
+    "vtolForward": "Vooruit",
+    "vtolHover": "Zweven",
     "label": "Vluchtbediening",
     "pause": "Pauzeren",
     "pauseHelp": "Stoppen waar het staat. Bij een missie pakt Doorgaan hem weer op",
@@ -5908,6 +5921,7 @@
     "stepHelp": "Wijzig met {{step}} vanaf nu",
     "tooLow": "Dat zou het onder 1 m boven thuis brengen",
     "about": {
+      "vtolTransition": "Schakelt tussen zweven en voorwaartse vlucht. Alleen bij PX4-VTOL's zichtbaar.",
       "pause": "Stopt waar het staat; wordt Doorgaan tijdens pauze.",
       "alt": "Stijgt of daalt waar het staat, en houdt dan vast.",
       "speed": "Wijzigt de snelheid waarmee het vliegt of rijdt.",

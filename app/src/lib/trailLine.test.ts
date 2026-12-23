@@ -82,4 +82,15 @@ describe("ChunkedTrail", () => {
     expect(tr.sync([])).toBe(0);
     expect(tr.pieces.length).toBe(0);
   });
+
+  it("doesn't go on from another vehicle's trail that is as long or shorter", () => {
+    const h = host();
+    const tr = new ChunkedTrail(h, (p: TrailPoint) => p, 100);
+    for (const n of [3, 5]) {
+      tr.sync([[-35.3, 149.1], [-35.3, 149.2], [-35.3, 149.3]]);
+      const next = pts(n);
+      tr.sync(next);
+      expect(joined(tr.pieces)).toEqual(next);
+    }
+  });
 });

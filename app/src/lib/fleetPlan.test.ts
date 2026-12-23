@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FleetVehicle, Firmware, VehicleClass, VehicleCommands, Vtol } from "./core";
-import { armFirstOffer, fmtDist, holdMode, landMode, maxCircleSpeed, planAction, rtlMode } from "./fleetPlan";
+import { armFirstOffer, fmtDist, holdMode, landMode, maxCircleSpeed, planAction, rtlMode, switchesForward } from "./fleetPlan";
 // Written by the core's own tests from its per-vehicle tables (autopilot.rs).
 import table from "./vehicleCommands.fixture.json";
 
@@ -149,6 +149,42 @@ describe("map commands", () => {
   const flying = (sysid: number, p: Partial<FleetVehicle> = {}) => veh(sysid, { armed: true, airborne: true, alt_rel: 25, mode: "GUIDED", ...p });
   const pt = { lat: 59.91, lon: 10.71 };
 
+  it("picks the way a hover/forward switch goes from the VTOLs that fly", () => {
+    const vtol = (state: number, p: Partial<FleetVehicle> = {}) => flying(1, { firmware: "px4", class: "plane", vtol: "yes", mode: "HOLD", vtol_state: state, ...p });
+    expect(switchesForward([vtol(3)])).toBe(true);
+    expect(switchesForward([vtol(4)])).toBe(false);
+    expect(switchesForward([vtol(3), vtol(4)])).toBe(true);
+    // On the ground it reports hover, but it isn't the one to switch.
+    expect(switchesForward([vtol(3, { armed: false, airborne: false }), vtol(4)])).toBe(false);
+    expect(switchesForward([vtol(3, { airborne: false }), vtol(4)])).toBe(false);
+    // One that can't leave hover now doesn't hold the others back either.
+    expect(switchesForward([vtol(3, { mode: "RTL" }), vtol(4)])).toBe(false);
+    expect(switchesForward([vtol(3, { mode: "ORBIT" })])).toBe(true);
+    expect(switchesForward([vtol(3, { armed: false, airborne: false })])).toBe(true);
+  });
+
+  it("switches a PX4 VTOL between hover and forward flight", () => {
+    const vtol = (state: number, p: Partial<FleetVehicle> = {}) => flying(1, { firmware: "px4", class: "plane", vtol: "yes", mode: "HOLD", vtol_state: state, ...p });
+    const why = (v: FleetVehicle, forward: boolean) => {
+      const p = planAction("vtolTransition", [v], { forward });
+      return p.rows[0].skip?.key ?? p.rows[0].impact?.key;
+    };
+    const p = planAction("vtolTransition", [vtol(3)], { forward: true });
+    expect(p.action).toEqual({ kind: "vtolTransition", forward: true });
+    expect(p.risky).toBe(true);
+    expect(why(vtol(3), true)).toBe("fleet.impact.vtolForward");
+    expect(why(vtol(4), false)).toBe("fleet.impact.vtolHover");
+    expect(why(vtol(4), true)).toBe("fleet.skip.alreadyForward");
+    expect(why(vtol(3), false)).toBe("fleet.skip.alreadyHovering");
+    expect(why(vtol(1), false)).toBe("fleet.skip.transitioning");
+    // PX4 refuses to leave hover in these, but not to come back to it.
+    expect(why(vtol(3, { mode: "ORBIT" }), true)).toBe("fleet.skip.noForwardIn");
+    expect(why(vtol(4, { mode: "RTL" }), false)).toBe("fleet.impact.vtolHover");
+    // An ArduPilot QuadPlane does it with its modes; a multicopter not at all.
+    expect(why(flying(1, { class: "plane", vtol: "yes", vtol_state: 3 }), true)).toBe("fleet.skip.notForVehicle");
+    expect(why(flying(1, { firmware: "px4" }), true)).toBe("fleet.skip.notForVehicle");
+  });
+
   it("fly to skips vehicles that are not flying", () => {
     const plan = planAction("flyTo", [flying(1), veh(2), veh(3, { armed: true })], { point: pt, flyAlt: 30 });
     expect(plan.rows.map((r) => r.skip?.key ?? r.impact?.key)).toEqual(["fleet.impact.flyTo", "fleet.skip.disarmed", "fleet.skip.notFlying"]);
@@ -210,9 +246,15 @@ describe("map commands", () => {
     expect(planAction("setHome", [flying(1)], { point: pt }).risky).toBe(true);
     expect(planAction("roi", [veh(1)], { point: pt }).risky).toBe(false);
     // Only a vehicle that turns to the point says so: a plane flies on.
-    const turns = (cls: FleetVehicle["class"]) => planAction("roi", [flying(1, { class: cls })], { point: pt }).rows[0].warnings.some((w) => w.key === "fleet.warn.roiYaw");
-    expect(turns("copter")).toBe(true);
-    expect(turns("plane")).toBe(false);
+    for (const [cls, turns] of [["copter", true], ["sub", true], ["plane", false], ["rover", false], ["boat", false]] as const) {
+      const row = planAction("roi", [flying(1, { class: cls })], { point: pt }).rows[0];
+      expect(row.warnings.some((w) => w.key === "fleet.warn.roiYaw")).toBe(turns);
+      expect(row.impact?.key).toBe(turns ? "fleet.impact.roi" : "fleet.impact.roiGimbal");
+    }
+    // The ground there, counted from each vehicle's own home.
+    const aim = planAction("roi", [flying(1), flying(2)], { point: pt, aimAlts: { 1: 45 } });
+    expect(aim.action).toEqual({ kind: "roi", ...pt, alt: 0, alts: [[1, 45]] });
+    expect(aim.rows.map((r) => r.warnings.some((w) => w.key === "fleet.warn.roiNoGround"))).toEqual([false, true]);
     expect(planAction("missionCurrent", [flying(1, { mode: "AUTO", wp_current: 2 })], { seq: 4 }).rows[0].impact?.key).toBe("fleet.impact.missionCurrentNow");
     expect(planAction("missionCurrent", [veh(1, { wp_current: 4 })], { seq: 4 }).rows[0].skip?.key).toBe("fleet.skip.atItem");
     expect(planAction("triggerCamera", [flying(1)]).risky).toBe(false);

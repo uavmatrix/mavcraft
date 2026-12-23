@@ -4408,6 +4408,8 @@
       "help": "Her araca kendi UDP portunu verin. Araçlar, eşleştirildikleri bağlantıya göre yönlendirilir."
     },
     "action": {
+      "vtolForward": "İleri uçuşa geç",
+      "vtolHover": "Askıda uçuşa geç",
       "arm": "Kilidi aç",
       "disarm": "Kilitle",
       "takeoff": "Kalk",
@@ -4457,6 +4459,8 @@
       "setHomeCurrent": "Ev noktasını araçtaki konuma ayarla"
     },
     "impact": {
+      "vtolForward": "Hızlanır ve uçak olarak uçmaya devam eder",
+      "vtolHover": "Yavaşlar ve askıda kalır",
       "loiterRadius": "{{r}} m yarıçapta, saat yönünde döner ({{name}})",
       "loiterRadiusCcw": "{{r}} m yarıçapta, saat yönünün tersine döner ({{name}})",
       "arm": "{{mode}} modunda kilidi açar",
@@ -4482,6 +4486,7 @@
       "orbitCcwOwn": "{{dist}} uzaktaki noktanın etrafında saat yönünün tersine döner: kendi hızında {{radius}} yarıçap",
       "orbitRadius": "Yörünge yarıçapı {{radius}} olur",
       "roi": "Konuma dönerek yönelir ({{dist}} uzakta)",
+      "roiGimbal": "Gimbal'i konuma yöneltir ({{dist}} uzakta)",
       "roiNone": "Bir konuma yönlendirmeyi durdurur",
       "triggerCamera": "Fotoğraf çeker",
       "gimbal": "Gimbal'i {{pitch}}° pitch, {{yaw}}° yaw konumuna getirir",
@@ -4516,6 +4521,10 @@
       "setHomeCurrentNew": "Ev noktasını şu an bulunduğu yere ayarlar"
     },
     "skip": {
+      "alreadyForward": "Zaten ileri uçuşta",
+      "alreadyHovering": "Zaten askıda",
+      "transitioning": "Askıda ve ileri uçuş arasında geçiş yapıyor",
+      "noForwardIn": "{{mode}} modunda ileri uçuşa geçilemez",
       "alreadyArmed": "Zaten kilidi açık",
       "alreadyDisarmed": "Zaten kilitli",
       "airborne": "Havada",
@@ -4554,6 +4563,7 @@
       "orbitCentre": "Önce Guided modunda merkeze uçar, sonra çembere çıkar",
       "circleThrottle": "Circle modunda gaz kolu yine tırmanır ve alçalır: ortada tutun",
       "orbitCapped": "Bu yarıçap için çok hızlı: {{speed}} m/s hızla daire çizer",
+      "roiNoGround": "Buradaki zemin yüksekliği bilinmiyor: kamera ev noktasının yüksekliğine yönelir",
       "roiYaw": "Uçuşta: araç noktaya dönmek için yönelir",
       "homeArmed": "Kilidi açık: Kalkış noktasına dönüş buraya gelecek",
       "originWithGps": "GPS konumu var; EKF genellikle kendi orijinini ayarlar",
@@ -4629,6 +4639,7 @@
       "turn": "Sırasını bekliyor ({{s}} sn sonra başlar)"
     },
     "what": {
+      "transition": "askıda ve ileri uçuş arasında geçiş",
       "arm": "kilidi aç",
       "disarm": "kilitle",
       "armed": "kilit durumu",
@@ -5840,6 +5851,8 @@
     }
   },
   "flightStrip": {
+    "vtolForward": "İleri",
+    "vtolHover": "Askıda",
     "label": "Uçuş kontrolleri",
     "pause": "Duraklat",
     "pauseHelp": "Olduğu yerde durdurun. Görevde Devam, kaldığı yerden sürdürür",
@@ -5908,6 +5921,7 @@
     "stepHelp": "Şu andan {{step}} kadar değiştir",
     "tooLow": "Bu, ev noktasının 1 m üstünün altına indirir",
     "about": {
+      "vtolTransition": "Askıda ve ileri uçuş arasında geçiş yapar. Yalnızca PX4 VTOL araçlarda görünür.",
       "pause": "Olduğu yerde durur; duraklamadayken Devam'a döner.",
       "alt": "Olduğu yerde yükselir ya da alçalır, sonra tutar.",
       "speed": "Uçtuğu ya da sürdüğü hızı değiştirir.",

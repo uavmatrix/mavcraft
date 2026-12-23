@@ -38,6 +38,7 @@
   },
   "warn": {
     "steep": "Stromiej niż 8°: większość samolotów nie utrzyma tego bez nabierania prędkości. Wydłuż prostą lub obniż podejście.",
+    "refused": "PX4 nie rozpocznie misji z prostą bardziej stromą niż {{max}}° (FW_LND_ANG). Wydłuż prostą lub obniż podejście.",
     "shallow": "Płycej niż 2°: długa, niska prosta nad terenem przed pasem.",
     "shortVtol": "Krótkie podejście: samolot może minąć punkt, zanim wyhamuje do zawisu.",
     "lowLoiter": "Wysokość podejścia jest za niska do krążenia."

@@ -4408,6 +4408,8 @@
       "help": "Gi hvert fartøy sin egen UDP-port. Fartøyer rutes etter forbindelsen de ble koblet sammen på."
     },
     "action": {
+      "vtolForward": "Bytt til foroverflyging",
+      "vtolHover": "Bytt til sveving",
       "arm": "Armér",
       "disarm": "Avarmér",
       "takeoff": "Ta av",
@@ -4457,6 +4459,8 @@
       "setHomeCurrent": "Sett hjem ved fartøyet"
     },
     "impact": {
+      "vtolForward": "Øker farten og flyr videre som et fly",
+      "vtolHover": "Bremser ned og svever",
       "loiterRadius": "Sirkler på {{r}} m, med klokken ({{name}})",
       "loiterRadiusCcw": "Sirkler på {{r}} m, mot klokken ({{name}})",
       "arm": "Armeres i {{mode}}",
@@ -4482,6 +4486,7 @@
       "orbitCcwOwn": "Sirkler punktet {{dist}} unna mot klokken: {{radius}} radius med sin egen fart",
       "orbitRadius": "Sirkelradius endres til {{radius}}",
       "roi": "Snur seg mot stedet ({{dist}} unna)",
+      "roiGimbal": "Peker gimbalen mot stedet ({{dist}} unna)",
       "roiNone": "Slutter å peke mot et sted",
       "triggerCamera": "Tar et bilde",
       "gimbal": "Gimbal til stamp {{pitch}}°, gir {{yaw}}°",
@@ -4516,6 +4521,10 @@
       "setHomeCurrentNew": "Setter hjem der den er nå"
     },
     "skip": {
+      "alreadyForward": "Flyr allerede forover",
+      "alreadyHovering": "Svever allerede",
+      "transitioning": "Bytter nå mellom sveving og foroverflyging",
+      "noForwardIn": "Kan ikke bytte til foroverflyging i {{mode}}",
       "alreadyArmed": "Allerede armert",
       "alreadyDisarmed": "Allerede avarmert",
       "airborne": "I luften",
@@ -4554,6 +4563,7 @@
       "orbitCentre": "Flyr først til midten i Guided, deretter ut til sirkelen",
       "circleThrottle": "I Circle-modus stiger og synker gasspaken fortsatt: hold den midtstilt",
       "orbitCapped": "For raskt for denne radiusen: sirkler med {{speed}} m/s",
+      "roiNoGround": "Bakkehøyden er ukjent her: kameraet sikter på hjemmepunktets høyde",
       "roiYaw": "Under flyging: fartøyet snur seg mot punktet",
       "homeArmed": "Armert: Retur til startpunkt kommer hit",
       "originWithGps": "Har GPS-fiks; EKF setter vanligvis sitt eget origo",
@@ -4628,6 +4638,7 @@
       "turn": "Venter på sin tur (starter etter {{s}} s)"
     },
     "what": {
+      "transition": "bytte mellom sveving og foroverflyging",
       "arm": "armering",
       "disarm": "avarmering",
       "armed": "armert tilstand",
@@ -5839,6 +5850,8 @@
     }
   },
   "flightStrip": {
+    "vtolForward": "Forover",
+    "vtolHover": "Svev",
     "label": "Flykontroller",
     "pause": "Pause",
     "pauseHelp": "Stopp der den er. I et oppdrag henter Fortsett det igjen",
@@ -5907,6 +5920,7 @@
     "stepHelp": "Endre med {{step}} fra nå",
     "tooLow": "Det ville ta den under 1 m over hjem",
     "about": {
+      "vtolTransition": "Bytter mellom sveving og foroverflyging. Vises bare for VTOL-er med PX4.",
       "pause": "Stopper der den er; blir til Fortsett mens den er pauset.",
       "alt": "Stiger eller synker der den er, og holder deretter.",
       "speed": "Endrer farten den flyr eller kjører med.",

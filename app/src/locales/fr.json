@@ -4452,6 +4452,8 @@
       "help": "Donnez à chaque véhicule son propre port UDP. Les véhicules sont acheminés par la liaison sur laquelle ils ont été appairés."
     },
     "action": {
+      "vtolForward": "Passer en vol vers l'avant",
+      "vtolHover": "Passer en vol stationnaire",
       "arm": "Armer",
       "disarm": "Désarmer",
       "takeoff": "Décoller",
@@ -4501,6 +4503,8 @@
       "setHomeCurrent": "Définir le retour à la position du véhicule"
     },
     "impact": {
+      "vtolForward": "Accélère et continue comme un avion",
+      "vtolHover": "Ralentit et reste en vol stationnaire",
       "loiterRadius": "Tourne sur un rayon de {{r}} m, sens horaire ({{name}})",
       "loiterRadiusCcw": "Tourne sur un rayon de {{r}} m, sens anti-horaire ({{name}})",
       "arm": "Armé en {{mode}}",
@@ -4526,6 +4530,7 @@
       "orbitCcwOwn": "Tourne autour du point à {{dist}} dans le sens anti-horaire : rayon {{radius}} à sa propre vitesse",
       "orbitRadius": "Le rayon d'orbite passe à {{radius}}",
       "roi": "Tourne pour pointer le lieu (à {{dist}})",
+      "roiGimbal": "Pointe le cardan vers le lieu (à {{dist}})",
       "roiNone": "Arrête de pointer un lieu",
       "triggerCamera": "Prend une photo",
       "gimbal": "Cardan à tangage {{pitch}}°, lacet {{yaw}}°",
@@ -4560,6 +4565,10 @@
       "setHomeCurrentNew": "Définit le retour à sa position actuelle"
     },
     "skip": {
+      "alreadyForward": "Déjà en vol vers l'avant",
+      "alreadyHovering": "Déjà en vol stationnaire",
+      "transitioning": "Transition en cours entre vol stationnaire et vol vers l'avant",
+      "noForwardIn": "Impossible de passer en vol vers l'avant en {{mode}}",
       "alreadyArmed": "Déjà armé",
       "alreadyDisarmed": "Déjà désarmé",
       "airborne": "En l'air",
@@ -4598,6 +4607,7 @@
       "orbitCentre": "Rejoint d'abord le centre en Guided, puis le cercle",
       "circleThrottle": "En mode Circle, le manche des gaz monte et descend toujours : laissez-le au centre",
       "orbitCapped": "Trop rapide pour ce rayon : tourne à {{speed}} m/s",
+      "roiNoGround": "Hauteur du sol inconnue ici : la caméra vise la hauteur du point de départ",
       "roiYaw": "En vol : le véhicule tourne pour faire face au point",
       "homeArmed": "Armé : le retour au point de départ viendra ici",
       "originWithGps": "A un fix GPS ; l'EKF règle habituellement sa propre origine",
@@ -4677,6 +4687,7 @@
       "turn": "En attente de son tour (démarre après {{s}} s)"
     },
     "what": {
+      "transition": "passage entre vol stationnaire et vol vers l'avant",
       "arm": "armement",
       "disarm": "désarmement",
       "armed": "état armé",
@@ -5897,6 +5908,8 @@
     }
   },
   "flightStrip": {
+    "vtolForward": "Avant",
+    "vtolHover": "Stationnaire",
     "label": "Commandes de vol",
     "pause": "Pause",
     "pauseHelp": "S'arrête sur place. En mission, Continuer la reprend",
@@ -5965,6 +5978,7 @@
     "stepHelp": "Modifier de {{step}} à partir de maintenant",
     "tooLow": "Cela le ferait descendre sous 1 m au-dessus du retour",
     "about": {
+      "vtolTransition": "Passe du vol stationnaire au vol vers l'avant et inversement. N'apparaît que pour les VTOL PX4.",
       "pause": "S'arrête sur place ; devient Continuer pendant la pause.",
       "alt": "Monte ou descend à cet endroit, puis maintient.",
       "speed": "Modifie la vitesse de vol ou de déplacement.",

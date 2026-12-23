@@ -20,6 +20,9 @@ pub mod cmd {
     pub const NAV_VTOL_TAKEOFF: u16 = 84;
     pub const DO_JUMP: u16 = 177;
     pub const DO_CHANGE_SPEED: u16 = 178;
+    pub const DO_SET_HOME: u16 = 179;
+    pub const DO_LAND_START: u16 = 189;
+    pub const DO_MOUNT_CONTROL: u16 = 205;
     pub const NAV_FENCE_RETURN_POINT: u16 = 5000;
     pub const NAV_FENCE_POLYGON_VERTEX_INCLUSION: u16 = 5001;
     pub const NAV_FENCE_POLYGON_VERTEX_EXCLUSION: u16 = 5002;
@@ -206,6 +209,9 @@ pub(crate) fn px4_yaw(command: u16) -> bool {
     has_yaw(command) || command == cmd::NAV_LOITER_TIME
 }
 
+/// MAV_MOUNT_MODE_MAVLINK_TARGETING, parameter 7 of DO_MOUNT_CONTROL.
+const MOUNT_MODE_MAVLINK_TARGETING: f32 = 2.0;
+
 /// A vehicle further than this from the first waypoint isn't at the launch.
 const LAUNCH_AREA_M: f64 = 2000.0;
 
@@ -218,6 +224,8 @@ pub struct Px4Start {
     pub home: Option<(f64, f64)>,
     /// It takes off like a plane, towards its takeoff item.
     pub plane: bool,
+    /// It is flying, or about to.
+    pub armed: bool,
 }
 
 impl Px4Start {
@@ -225,6 +233,7 @@ impl Px4Start {
         Self {
             here: t.has_position.then_some((t.lat, t.lon)),
             home: t.has_home.then_some((t.home_lat, t.home_lon)),
+            armed: t.armed,
             plane: kind.class == VehicleClass::Plane && kind.vtol != Vtol::Yes,
         }
     }
@@ -303,7 +312,35 @@ pub fn px4_outgoing(items: &[MissionItem], from: &Px4Start) -> Vec<MissionItem> 
             it.param4 = 0.0;
         }
     }
+    // PX4 takes a command without a place only in the MISSION frame and
+    // refuses the whole plan otherwise. The start of a landing is one there;
+    // ArduPilot has a place in it (the landing nearest to the plane). Home set
+    // to where the vehicle is may still have the place of the row it was made
+    // from. A home set to a place stays as it is: PX4 can't, and says so.
+    for it in &mut out {
+        let here = it.command == cmd::DO_SET_HOME && it.param1 == 1.0;
+        if it.command == cmd::DO_LAND_START || here {
+            (it.x, it.y, it.z) = (0.0, 0.0, 0.0);
+            it.frame = FRAME_MISSION;
+        } else if !has_place(it.command) {
+            it.frame = FRAME_MISSION;
+        }
+    }
     renumber(&mut out);
+    // Pitch, roll and yaw count for PX4 only in this mode; 0 is "retract",
+    // which levels the camera. ArduPilot has no mode in a plan. Without an
+    // angle it stays "retract", as another program may have written it.
+    for it in out.iter_mut() {
+        let angle = [it.param1, it.param2, it.param3].iter().any(|a| *a != 0.0);
+        if it.command == cmd::DO_MOUNT_CONTROL && it.z == 0.0 && angle {
+            it.z = MOUNT_MODE_MAVLINK_TARGETING;
+        }
+    }
+    // PX4 goes on at the number it was at in the old plan, unless an item is
+    // marked: a new plan starts at its first one. In the air it goes on.
+    for (i, it) in out.iter_mut().enumerate() {
+        it.current = i == 0 && !from.armed;
+    }
     out
 }
 
@@ -496,7 +533,7 @@ mod tests {
         let copter = Px4Start {
             here: Some(here),
             home: Some(there),
-            plane: false,
+            ..Px4Start::default()
         };
         let plan = [
             home.clone(),
@@ -539,6 +576,70 @@ mod tests {
         // A place that is set stays.
         let set = [item(cmd::NAV_TAKEOFF, 59.95, 10.75)];
         assert_eq!(places(&set, copter), [(59.95, 10.75)]);
+    }
+
+    /// PX4 keeps its place in the old plan unless told where to start.
+    #[test]
+    fn px4_starts_a_new_plan_at_its_first_item() {
+        let mut ui = px4_incoming(vec![], (59.9, 10.7, 30.0));
+        ui.extend((1..4).map(|i| MissionItem::waypoint(i, 59.9, 10.7, 20.0)));
+        // As read back during a flight.
+        ui[3].current = true;
+        let marked = |armed| -> Vec<bool> {
+            let from = Px4Start {
+                armed,
+                ..Px4Start::default()
+            };
+            let out = px4_outgoing(&ui, &from);
+            out.iter().map(|i| i.current).collect()
+        };
+        assert_eq!(marked(false), [true, false, false]);
+        assert_eq!(marked(true), [false; 3]);
+    }
+
+    /// PX4 refuses a plan with a command that has no place in a frame with
+    /// one: the landing tool's first row, and every such row of a Mission
+    /// Planner file.
+    #[test]
+    fn px4_gets_commands_without_a_place_in_the_mission_frame() {
+        let row = |command| MissionItem {
+            command,
+            ..MissionItem::waypoint(0, 59.9, 10.7, 40.0)
+        };
+        let mut ui = px4_incoming(vec![], (59.9, 10.7, 30.0));
+        ui.extend([row(16), row(cmd::DO_CHANGE_SPEED), row(195)]);
+        ui.extend([row(cmd::DO_LAND_START), row(31), row(21)]);
+        let out = px4_outgoing(&ui, &Px4Start::default());
+        let frames: Vec<u8> = out.iter().map(|i| i.frame).collect();
+        assert_eq!(frames, [3, FRAME_MISSION, 3, FRAME_MISSION, 3, 3]);
+        assert_eq!((out[3].x, out[3].y, out[3].z), (0.0, 0.0, 0.0));
+
+        // Home where the vehicle is, and at a place.
+        let mut here = row(cmd::DO_SET_HOME);
+        here.param1 = 1.0;
+        let out = px4_outgoing(&[here, row(cmd::DO_SET_HOME)], &Px4Start::default());
+        assert_eq!(
+            (out[0].frame, out[0].x, out[0].z),
+            (FRAME_MISSION, 0.0, 0.0)
+        );
+        assert_eq!((out[1].frame, out[1].x), (3, 59.9));
+    }
+
+    /// Mode 0 levels the camera instead of aiming it; a mode that is set stays.
+    #[test]
+    fn px4_aims_the_camera_of_a_mount_item() {
+        let mount = |pitch, z| MissionItem {
+            command: cmd::DO_MOUNT_CONTROL,
+            frame: FRAME_MISSION,
+            param1: pitch,
+            ..MissionItem::waypoint(0, 0.0, 0.0, z)
+        };
+        let plan = [mount(-90.0, 0.0), mount(-90.0, 4.0), mount(0.0, 0.0)];
+        let out = px4_outgoing(&plan, &Px4Start::default());
+        assert_eq!((out[0].param1, out[0].z), (-90.0, 2.0));
+        assert_eq!(out[1].z, 4.0);
+        // Retract, nothing to aim at.
+        assert_eq!(out[2].z, 0.0);
     }
 
     #[test]

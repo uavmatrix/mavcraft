@@ -76,6 +76,10 @@ export interface PlanOptions {
   point?: { lat: number; lon: number };
   /** Ground height at `point` above sea level, m, when known (Set home, Set EKF origin). */
   pointAlt?: number | null;
+  /** Point camera: the ground at `point` above each vehicle's home, m, by sysid (when known). */
+  aimAlts?: Record<number, number>;
+  /** "roi": the aim each vehicle's lookup began as (`core.aimBegin`); the core drops it if the camera was aimed again since. */
+  aims?: Record<number, number>;
   /** Fly To altitude above home, m; null keeps each vehicle's altitude. */
   flyAlt?: number | null;
   /** Fly To with several vehicles: keep their offsets from the group centre. */
@@ -92,6 +96,8 @@ export interface PlanOptions {
   loiterRadius?: number;
   /** Change speed: the new speed, m/s. */
   speed?: number;
+  /** VTOL transition: to forward flight, or back to hover. */
+  forward?: boolean;
   /** Orbit here: radius (m), direction, speed (m/s; 0 = the vehicle's own), and
    * `adjust` when only the radius of a running orbit changes. Altitude is `flyAlt`. */
   orbit?: OrbitOptions;
@@ -146,7 +152,26 @@ export const SPACED: ActionKind[] = ["takeoff", "startMission", "flyMission"];
 export const MAX_GAP = 120;
 
 /** Commands that send a vehicle somewhere (they need a slide while armed). */
-export const MOVES: ActionKind[] = ["arm", "disarm", "takeoff", "flyMission", "mode", "rtl", "land", "startMission", "continue", "changeAlt", "flyTo", "orbit", "setHome", "setHomeCurrent", "missionCurrent", "jumpTag", "roi"];
+export const MOVES: ActionKind[] = ["arm", "disarm", "takeoff", "flyMission", "mode", "rtl", "land", "startMission", "continue", "changeAlt", "flyTo", "orbit", "vtolTransition", "setHome", "setHomeCurrent", "missionCurrent", "jumpTag", "roi"];
+
+/** `FleetVehicle.vtol_state` (MAV_VTOL_STATE). */
+const VTOL_TO_FORWARD = 1;
+const VTOL_TO_HOVER = 2;
+export const VTOL_HOVER = 3;
+export const VTOL_FORWARD = 4;
+/** Modes in which PX4 refuses to leave hover (`vtol_att_control`). */
+const NO_FORWARD: readonly string[] = ["TAKEOFF", "LAND", "RTL", "ORBIT"];
+
+/**
+ * Which way the hover/forward switch goes: forward while any flying VTOL can
+ * leave hover, else back to hover. One on the ground has no say, or the
+ * others could never be told to hover.
+ */
+export function switchesForward(vs: FleetVehicle[]): boolean {
+  const flying = vs.filter((v) => v.commands.vtol_transition && v.armed && v.airborne);
+  if (flying.some((v) => v.vtol_state === VTOL_HOVER && !NO_FORWARD.includes(v.mode))) return true;
+  return !flying.some((v) => v.vtol_state === VTOL_FORWARD || v.vtol_state === VTOL_TO_FORWARD);
+}
 
 const m = (key: string, vars?: Msg["vars"]): Msg => ({ key, vars });
 
@@ -438,12 +463,16 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
         }
         break;
       }
-      case "roi":
-        if (!v.has_position) row.impact = m("fleet.impact.roi", { dist: "?" });
-        else row.impact = m("fleet.impact.roi", { dist: fmtDist(haversine([v.lat, v.lon], [pt.lat, pt.lon])) });
-        // A plane keeps flying its way: only its gimbal can point.
-        if (v.airborne && v.class !== "plane") warnings.push(m("fleet.warn.roiYaw"));
+      case "roi": {
+        // Only a copter or sub turns to the point. Planes, rovers and boats
+        // keep their way (VTOL planes too), so there only the gimbal points.
+        const turns = v.class !== "plane" && v.class !== "rover" && v.class !== "boat";
+        const dist = v.has_position ? fmtDist(haversine([v.lat, v.lon], [pt.lat, pt.lon])) : "?";
+        row.impact = m(turns ? "fleet.impact.roi" : "fleet.impact.roiGimbal", { dist });
+        if (turns && v.airborne) warnings.push(m("fleet.warn.roiYaw"));
+        if (o.aimAlts?.[v.sysid] === undefined) warnings.push(m("fleet.warn.roiNoGround"));
         break;
+      }
       case "roiNone":
         row.impact = m("fleet.impact.roiNone");
         break;
@@ -500,6 +529,17 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
           row.impact = m(type === "air" ? "fleet.impact.speedAir" : "fleet.impact.speedGround", { to: fmtUnit("speed", o.speed!) });
           if (!speedTakesEffect(v.commands.speed_modes, v.mode)) warnings.push(m("fleet.warn.speedMode", { mode: v.mode }));
         }
+        break;
+      }
+      case "vtolTransition": {
+        const s = v.vtol_state ?? 0;
+        if (!v.commands.vtol_transition || !s) skip("fleet.skip.notForVehicle");
+        else if (!v.armed) skip("fleet.skip.disarmed");
+        else if (!v.airborne) skip("fleet.skip.notFlying");
+        else if (s === VTOL_TO_FORWARD || s === VTOL_TO_HOVER) skip("fleet.skip.transitioning");
+        else if (s === (o.forward ? VTOL_FORWARD : VTOL_HOVER)) skip(o.forward ? "fleet.skip.alreadyForward" : "fleet.skip.alreadyHovering");
+        else if (o.forward && NO_FORWARD.includes(v.mode)) skip("fleet.skip.noForwardIn", { mode: v.mode });
+        else row.impact = m(o.forward ? "fleet.impact.vtolForward" : "fleet.impact.vtolHover");
         break;
       }
     }
@@ -559,7 +599,7 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
       break;
     }
     case "roi":
-      action = { kind, lat: pt.lat, lon: pt.lon, alt: 0 };
+      action = { kind, lat: pt.lat, lon: pt.lon, alt: 0, alts: sending.filter((r) => o.aimAlts?.[r.sysid] !== undefined).map((r) => [r.sysid, o.aimAlts![r.sysid]]), ...(o.aims && { aims: sending.map((r): [number, number] => [r.sysid, o.aims![r.sysid]]) }) };
       break;
     case "setHome":
     case "setOrigin":
@@ -585,6 +625,9 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
       break;
     case "changeSpeed":
       action = { kind, speed: o.speed ?? 0 };
+      break;
+    case "vtolTransition":
+      action = { kind, forward: !!o.forward };
       break;
     default:
       action = { kind } as FleetAction;

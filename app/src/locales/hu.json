@@ -4408,6 +4408,8 @@
       "help": "Minden járműnek saját UDP portot adjon. A járműveket az a kapcsolat irányítja, amelyen párosítva lettek."
     },
     "action": {
+      "vtolForward": "Váltás előrerepülésre",
+      "vtolHover": "Váltás lebegésre",
       "arm": "Élesítés",
       "disarm": "Lefegyverzés",
       "takeoff": "Felszállás",
@@ -4457,6 +4459,8 @@
       "setHomeCurrent": "Otthon beállítása a jármű helyén"
     },
     "impact": {
+      "vtolForward": "Felgyorsul, és repülőgépként repül tovább",
+      "vtolHover": "Lelassul és lebeg",
       "loiterRadius": "Körözés {{r}} m sugarú körben, órajárással egyező ({{name}})",
       "loiterRadiusCcw": "Körözés {{r}} m sugarú körben, órajárással ellentétes ({{name}})",
       "arm": "Élesítés ebben: {{mode}}",
@@ -4482,6 +4486,7 @@
       "orbitCcwOwn": "Körben kering a pont körül {{dist}} távolságban, óramutató-járással ellentétesen: {{radius}} sugár, a saját sebességén",
       "orbitRadius": "A körpálya sugara {{radius}}-re változik",
       "roi": "Úgy fordul, hogy a helyre nézzen ({{dist}} távolságra)",
+      "roiGimbal": "A gimbalt a helyre irányítja ({{dist}} távolságra)",
       "roiNone": "Leáll a helyre irányítással",
       "triggerCamera": "Fénykép készítése",
       "gimbal": "Gimbal {{pitch}}° dőlésre, {{yaw}}° forgatásra",
@@ -4516,6 +4521,10 @@
       "setHomeCurrentNew": "Az otthon oda kerül, ahol most van"
     },
     "skip": {
+      "alreadyForward": "Már előrerepülésben van",
+      "alreadyHovering": "Már lebeg",
+      "transitioning": "Éppen vált a lebegés és az előrerepülés között",
+      "noForwardIn": "{{mode}} módban nem lehet előrerepülésre váltani",
       "alreadyArmed": "Már élesítve",
       "alreadyDisarmed": "Már lefegyverezve",
       "airborne": "A levegőben",
@@ -4554,6 +4563,7 @@
       "orbitCentre": "Először Guided módban repül a középpontba, majd ki a körre",
       "circleThrottle": "Circle módban a gázkar továbbra is emelkedik és ereszkedik: tartsa középen",
       "orbitCapped": "Túl gyors ehhez a sugárhoz: {{speed}} m/s-mal köröz",
+      "roiNoGround": "A talaj magassága itt ismeretlen: a kamera az otthon magasságára céloz",
       "roiYaw": "Repülés közben: a jármű a pont felé fordul",
       "homeArmed": "Élesítve: a Visszatérés a felszállási pontra ide érkezik",
       "originWithGps": "Van GPS-rögzítése; az EKF általában saját origót állít be",
@@ -4628,6 +4638,7 @@
       "turn": "Vár a sorára (további {{s}} s múlva indul)"
     },
     "what": {
+      "transition": "váltás a lebegés és az előrerepülés között",
       "arm": "élesítés",
       "disarm": "lefegyverzés",
       "armed": "élesített állapot",
@@ -5839,6 +5850,8 @@
     }
   },
   "flightStrip": {
+    "vtolForward": "Előre",
+    "vtolHover": "Lebegés",
     "label": "Repülésvezérlés",
     "pause": "Szünet",
     "pauseHelp": "Megáll, ahol van. Misszióban a Folytatás veszi fel újra",
@@ -5907,6 +5920,7 @@
     "stepHelp": "Módosítás {{step}} értékkel, az aktuálistól",
     "tooLow": "Ez 1 m alá vinné az otthon feletti magasságot",
     "about": {
+      "vtolTransition": "Vált a lebegés és az előrerepülés között. Csak PX4-es VTOL-oknál látszik.",
       "pause": "Helyben megáll; szünetelés alatt Folytatásra vált.",
       "alt": "Ahol van, emelkedik vagy ereszkedik, majd tartja a magasságot.",
       "speed": "Módosítja a repülés vagy haladás sebességét.",

@@ -252,6 +252,11 @@ pub(crate) struct Fleet {
     /// follow-me set it, so a camera trigger never cancels a Return that is
     /// still being sent, nor takes a wingman out of its formation.
     pub(crate) current_job: BTreeMap<u8, u64>,
+    /// The newest camera aim of each vehicle (see `Gcs::aim_begin`).
+    aims: BTreeMap<u8, u64>,
+    /// Fleet jobs that aim a camera: the job, and the aim it stands for. A
+    /// newer aim, from a stick or a tap on the video, ends them.
+    aim_jobs: BTreeMap<u8, (u64, u64)>,
     /// The newest command that doesn't steer (camera, gimbal, home, mission
     /// upload...), per vehicle. It runs beside `current_job`: a newer one
     /// supersedes it, and so does a newer steering command.
@@ -443,6 +448,8 @@ pub struct FleetVehicle {
     pub wp_current: u16,
     /// MISSION_CURRENT.mission_state (5 = flown to the end; 0 unknown).
     pub mission_state: u8,
+    /// How a VTOL flies now (`Telemetry::vtol_state`), 0 otherwise.
+    pub vtol_state: u8,
     pub wp_dist: f32,
     /// Map direction lines: desired heading and bearing to the waypoint
     /// (NAV_CONTROLLER_OUTPUT), and GPS course over ground.
@@ -585,11 +592,18 @@ pub enum FleetAction {
         #[serde(default)]
         adjust: bool,
     },
-    /// Point the vehicle (and gimbal) at a location; `alt` is metres above home.
+    /// Point the vehicle (and gimbal) at a location, `alt` m above home (or
+    /// the vehicle's entry in `alts`: each has its own home to count from).
     Roi {
         lat: f64,
         lon: f64,
         alt: f32,
+        #[serde(default)]
+        alts: Vec<(u8, f32)>,
+        /// The aim (from [`Gcs::aim_begin`]) this answers, per vehicle: one
+        /// whose camera was aimed again since is left alone.
+        #[serde(default)]
+        aims: Vec<(u8, u64)>,
     },
     /// Stop pointing at a location.
     RoiNone,
@@ -640,6 +654,10 @@ pub enum FleetAction {
     ChangeSpeed {
         speed: f32,
     },
+    /// Switch a PX4 VTOL in the air to forward flight, or back to hover.
+    VtolTransition {
+        forward: bool,
+    },
     /// Write a flight plan to each vehicle: its own entry in `missions`
     /// (sysid, items, home first as in the app). A vehicle without an entry
     /// is skipped. Every vehicle gets its own MISSION_COUNT exchange on its
@@ -687,6 +705,7 @@ impl FleetAction {
             FleetAction::JumpTag { .. } => "jumpTag",
             FleetAction::LoiterRadius { .. } => "loiterRadius",
             FleetAction::ChangeSpeed { .. } => "changeSpeed",
+            FleetAction::VtolTransition { .. } => "vtolTransition",
             FleetAction::UploadMission { .. } => "uploadMission",
             FleetAction::FlyMission { .. } => "flyMission",
         }
@@ -741,6 +760,8 @@ impl FleetAction {
             FleetAction::JumpTag { tag } => format!("JUMP_TAG {tag}"),
             FleetAction::LoiterRadius { radius, .. } => format!("LOITER_RADIUS {radius}"),
             FleetAction::ChangeSpeed { speed } => format!("CHANGE_SPEED {speed}"),
+            FleetAction::VtolTransition { forward: true } => "VTOL_FORWARD".into(),
+            FleetAction::VtolTransition { forward: false } => "VTOL_HOVER".into(),
             FleetAction::UploadMission { .. } => "UPLOAD_MISSION".into(),
             FleetAction::FlyMission { .. } => "FLY_MISSION".into(),
         }
@@ -1512,7 +1533,10 @@ impl Gcs {
                     class: e.class,
                     vtol: kind.vtol,
                     mav_type: t.mav_type,
-                    commands: kind.commands(),
+                    commands: Commands {
+                        orbit: autopilot::orbit_method_now(kind, t.vtol_state),
+                        ..kind.commands()
+                    },
                     active: *sys == active,
                     link: e.link_url.clone(),
                     sim: pinned.get(&e.link_url) == Some(sys),
@@ -1551,6 +1575,7 @@ impl Gcs {
                     has_origin: t.has_origin,
                     wp_current: t.wp_current,
                     mission_state: t.mission_state,
+                    vtol_state: t.vtol_state,
                     wp_dist: t.wp_dist,
                     nav_bearing: t.nav_bearing,
                     target_bearing: t.target_bearing,
@@ -2521,6 +2546,26 @@ impl Gcs {
                 steers: action.steers(),
             };
             for s in &targets {
+                match &action {
+                    FleetAction::Roi { aims, .. }
+                        if aims
+                            .iter()
+                            .any(|(v, aim)| v == s && f.aims.get(v) != Some(aim)) =>
+                    {
+                        // Not registered: this vehicle's part ends as superseded.
+                        continue;
+                    }
+                    FleetAction::Roi { .. } | FleetAction::Gimbal { .. } => {
+                        let aim = self.new_aim(&mut f, *s);
+                        f.aim_jobs.insert(*s, (job, aim));
+                    }
+                    // Its retries go on: it also gives back the yaw, which
+                    // turning the gimbal doesn't.
+                    FleetAction::RoiNone => {
+                        self.new_aim(&mut f, *s);
+                    }
+                    _ => {}
+                }
                 if last.steers {
                     f.current_job.insert(*s, job);
                     f.side_job.remove(s);
@@ -2545,6 +2590,42 @@ impl Gcs {
                 .map_err(crate::view_only::io_err)?;
         }
         Ok(job)
+    }
+
+    /// The cameras of `targets` are being aimed at a place that still needs a
+    /// lookup (the ground height there). Returns each vehicle's aim, for
+    /// [`FleetAction::Roi`]: if the pilot aims elsewhere or stops pointing
+    /// before the answer is in, the late aim is dropped. Every window, the
+    /// joystick and the gimbal controls count.
+    pub fn aim_begin(&self, targets: &[u8]) -> Vec<u64> {
+        let mut f = self.inner.fleet.lock().unwrap();
+        targets.iter().map(|&s| self.new_aim(&mut f, s)).collect()
+    }
+
+    /// The newest aim of each vehicle's camera (0: none yet).
+    pub fn latest_aims(&self, targets: &[u8]) -> Vec<u64> {
+        let f = self.inner.fleet.lock().unwrap();
+        targets
+            .iter()
+            .map(|s| f.aims.get(s).copied().unwrap_or(0))
+            .collect()
+    }
+
+    /// The active vehicle's camera is being aimed now. Returns a handle that
+    /// only reaches that vehicle, so the command can't go to another one if
+    /// the active vehicle changes on the way.
+    pub fn aiming(&self) -> Gcs {
+        let sys = self.expect.unwrap_or_else(|| self.target().0);
+        self.new_aim(&mut self.inner.fleet.lock().unwrap(), sys);
+        self.for_vehicle(Some(sys))
+    }
+
+    /// Numbered like the jobs, which never start over: an aim from before a
+    /// reconnect can't match a new one.
+    fn new_aim(&self, f: &mut Fleet, sys: u8) -> u64 {
+        let aim = self.inner.job_seq.fetch_add(1, Ordering::SeqCst);
+        f.aims.insert(sys, aim);
+        aim
     }
 
     /// Wait `delay` before this vehicle's part of a spaced command, giving up
@@ -2579,6 +2660,12 @@ impl Gcs {
 
     pub(crate) fn is_current(&self, job: u64, sys: u8) -> bool {
         let f = self.inner.fleet.lock().unwrap();
+        if f.aim_jobs
+            .get(&sys)
+            .is_some_and(|(j, aim)| *j == job && f.aims.get(&sys) != Some(aim))
+        {
+            return false;
+        }
         f.current_job.get(&sys) == Some(&job) || f.side_job.get(&sys) == Some(&job)
     }
 
@@ -3011,7 +3098,7 @@ impl Gcs {
                 if !tel.armed {
                     return Ok(Outcome::Skipped("disarmed"));
                 }
-                let o = autopilot::orbit_method(v.kind)
+                let o = autopilot::orbit_method_now(v.kind, tel.vtol_state)
                     .ok_or_else(|| Error::NotForVehicle("orbit".into()))?;
                 if !airborne(&tel) {
                     return Ok(Outcome::Skipped("notFlying"));
@@ -3034,14 +3121,31 @@ impl Gcs {
                 };
                 self.orbit(job, &v, &tel, o, &req)?;
             }
-            FleetAction::Roi { lat, lon, alt } => {
+            FleetAction::Roi {
+                lat,
+                lon,
+                alt,
+                alts,
+                ..
+            } => {
+                let alt = alt_for(alts, sys).unwrap_or(*alt);
+                // PX4 ignores the frame and always reads the height as above
+                // sea level.
+                let (frame, z) = if v.fw == Firmware::Px4 {
+                    (
+                        MavFrame::MAV_FRAME_GLOBAL_INT,
+                        tel.alt_msl - tel.alt_rel + alt,
+                    )
+                } else {
+                    (MavFrame::MAV_FRAME_GLOBAL_RELATIVE_ALT_INT, alt)
+                };
                 self.command_int_to(
                     job,
                     &v,
                     MavCmd::MAV_CMD_DO_SET_ROI_LOCATION,
-                    MavFrame::MAV_FRAME_GLOBAL_RELATIVE_ALT_INT,
+                    frame,
                     [0.0; 4],
-                    (*lat, *lon, *alt),
+                    (*lat, *lon, z),
                     "roi",
                 )?;
             }
@@ -3311,6 +3415,45 @@ impl Gcs {
                     [ty.param(), *speed, -1.0, 0.0, 0.0, 0.0, 0.0],
                     "speed",
                 )?;
+            }
+            FleetAction::VtolTransition { forward } => {
+                if !autopilot::vtol_transition(v.kind) {
+                    return Err(Error::NotForVehicle("vtolTransition".into()));
+                }
+                if !tel.armed {
+                    return Ok(Outcome::Skipped("disarmed"));
+                }
+                if !airborne(&tel) {
+                    return Ok(Outcome::Skipped("notFlying"));
+                }
+                let (to, already) = if *forward {
+                    (autopilot::VTOL_FORWARD, "alreadyForward")
+                } else {
+                    (autopilot::VTOL_HOVER, "alreadyHovering")
+                };
+                if tel.vtol_state == to {
+                    return Ok(Outcome::Skipped(already));
+                }
+                // param2 0: a normal transition, not an immediate one.
+                self.command_to(
+                    job,
+                    &v,
+                    MavCmd::MAV_CMD_DO_VTOL_TRANSITION,
+                    [f32::from(to), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+                    "transition",
+                )?;
+                self.step(
+                    job,
+                    sys,
+                    FleetStep::Waiting {
+                        what: "transition".into(),
+                    },
+                );
+                // PX4 gives up a transition to forward flight after
+                // VT_TRANS_TIMEOUT (15 s) and hovers again.
+                if !self.wait_tel(sys, Duration::from_secs(25), |t| t.vtol_state == to) {
+                    return Err(Error::Timeout("transition"));
+                }
             }
         }
         Ok(Outcome::Done)
@@ -4699,6 +4842,7 @@ mod tests {
             class: VehicleClass::Plane,
             vtol,
             flavor: autopilot::Flavor::Stock,
+            heli: false,
         };
         let ap = autopilot::loiter_radius(kind(Firmware::ArduPilot, Vtol::No)).unwrap();
         assert_eq!(loiter_radius_value(&ap, 150.4), 150.0);

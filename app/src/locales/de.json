@@ -4408,6 +4408,8 @@
       "help": "Gib jedem Fahrzeug seinen eigenen UDP-Port. Fahrzeuge werden über die Verbindung geroutet, über die sie gekoppelt wurden."
     },
     "action": {
+      "vtolForward": "In den Vorwärtsflug wechseln",
+      "vtolHover": "In den Schwebeflug wechseln",
       "arm": "Scharfschalten",
       "disarm": "Entwaffnen",
       "takeoff": "Starten",
@@ -4457,6 +4459,8 @@
       "setHomeCurrent": "Home an Fluggerätposition setzen"
     },
     "impact": {
+      "vtolForward": "Beschleunigt und fliegt als Flugzeug weiter",
+      "vtolHover": "Bremst ab und schwebt",
       "loiterRadius": "Kreist mit {{r}} m im Uhrzeigersinn ({{name}})",
       "loiterRadiusCcw": "Kreist mit {{r}} m gegen den Uhrzeigersinn ({{name}})",
       "arm": "Wird in {{mode}} scharf geschaltet",
@@ -4482,6 +4486,7 @@
       "orbitCcwOwn": "Kreist {{dist}} entfernt um den Punkt gegen den Uhrzeigersinn: Radius {{radius}} mit eigener Geschwindigkeit",
       "orbitRadius": "Kreisradius ändert sich auf {{radius}}",
       "roi": "Dreht sich, um auf den Ort zu zeigen ({{dist}} entfernt)",
+      "roiGimbal": "Richtet den Gimbal auf den Ort ({{dist}} entfernt)",
       "roiNone": "Hört auf, auf einen Ort zu zeigen",
       "triggerCamera": "Macht ein Foto",
       "gimbal": "Gimbal auf Nick {{pitch}}°, Gier {{yaw}}°",
@@ -4516,6 +4521,10 @@
       "setHomeCurrentNew": "Setzt Home an die aktuelle Position"
     },
     "skip": {
+      "alreadyForward": "Bereits im Vorwärtsflug",
+      "alreadyHovering": "Schwebt bereits",
+      "transitioning": "Wechselt gerade zwischen Schwebe- und Vorwärtsflug",
+      "noForwardIn": "In {{mode}} ist kein Wechsel in den Vorwärtsflug möglich",
       "alreadyArmed": "Bereits scharf",
       "alreadyDisarmed": "Bereits entwaffnet",
       "airborne": "In der Luft",
@@ -4554,6 +4563,7 @@
       "orbitCentre": "Fliegt zuerst im Modus Guided zur Mitte, dann hinaus auf den Kreis",
       "circleThrottle": "Im Modus Circle steigt und sinkt der Gashebel weiterhin: in der Mitte lassen",
       "orbitCapped": "Zu schnell für diesen Radius: kreist mit {{speed}} m/s",
+      "roiNoGround": "Bodenhöhe hier unbekannt: die Kamera zielt auf die Höhe des Home-Punkts",
       "roiYaw": "Im Flug: das Fahrzeug dreht sich, um zum Punkt zu zeigen",
       "homeArmed": "Scharf: Rückkehr zum Startpunkt führt hierher",
       "originWithGps": "Hat einen GPS-Fix; das EKF setzt meist seinen eigenen Ursprung",
@@ -4629,6 +4639,7 @@
       "turn": "Wartet auf seinen Start (startet nach {{s}} s)"
     },
     "what": {
+      "transition": "Wechsel zwischen Schwebe- und Vorwärtsflug",
       "arm": "Scharfschalten",
       "disarm": "Entwaffnen",
       "armed": "Scharf-Zustand",
@@ -5840,6 +5851,8 @@
     }
   },
   "flightStrip": {
+    "vtolForward": "Vorwärts",
+    "vtolHover": "Schweben",
     "label": "Flugsteuerung",
     "pause": "Pause",
     "pauseHelp": "Hält an der aktuellen Stelle. Bei einer Mission nimmt Weiter sie wieder auf",
@@ -5908,6 +5921,7 @@
     "stepHelp": "Um {{step}} ab jetzt ändern",
     "tooLow": "Das würde es unter 1 m über Home bringen",
     "about": {
+      "vtolTransition": "Wechselt zwischen Schwebe- und Vorwärtsflug. Wird nur bei PX4-VTOLs angezeigt.",
       "pause": "Hält an der aktuellen Stelle; wird während der Pause zu Weiter.",
       "alt": "Steigt oder sinkt an der aktuellen Stelle und hält dann.",
       "speed": "Ändert die Geschwindigkeit, mit der es fliegt oder fährt.",

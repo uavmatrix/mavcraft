@@ -195,6 +195,8 @@ export interface VehicleCommands {
   speed_modes: string[];
   /** Abort landing (MAV_CMD_DO_GO_AROUND) works while it flies a mission landing item (ArduPlane, QuadPlane). */
   go_around: boolean;
+  /** The switch between hover and forward flight is a command of its own (PX4 VTOL). */
+  vtol_transition?: boolean;
   /**
    * The radius a fixed-wing circles at when it loiters: `param` in metres
    * (WP_LOITER_RAD, NAV_LOITER_RAD), `direction` when a negative value
@@ -208,7 +210,7 @@ export type SpeedType = "air" | "ground";
 
 /** The active vehicle's kind, modes and command meanings, read together. */
 export interface VehicleProfile {
-  kind: { firmware: Firmware; class: VehicleClass; vtol: Vtol; flavor?: Flavor };
+  kind: { firmware: Firmware; class: VehicleClass; vtol: Vtol; flavor?: Flavor; heli?: boolean };
   modes: FlightMode[];
   commands: VehicleCommands;
 }
@@ -1255,6 +1257,8 @@ export interface FleetVehicle {
   wp_current: number;
   /** MISSION_CURRENT.mission_state: 5 = flown to the end; 0 unknown. */
   mission_state: number;
+  /** How a VTOL flies now (MAV_VTOL_STATE): 1 changing to forward flight, 2 to hover, 3 hovering, 4 forward flight; 0 for anything else. */
+  vtol_state?: number;
   wp_dist: number;
   nav_bearing: number;
   target_bearing: number;
@@ -1285,7 +1289,8 @@ export type FleetAction =
   | { kind: "changeAlt"; alt: number }
   | { kind: "flyTo"; lat: number; lon: number; alt: number; points?: [number, number, number, number][] }
   | { kind: "orbit"; lat: number; lon: number; radius: number; clockwise: boolean; speed: number; alt: number | null; adjust?: boolean }
-  | { kind: "roi"; lat: number; lon: number; alt: number }
+  /** Heights above each vehicle's home, m (`alt` for one without an entry in `alts`). */
+  | { kind: "roi"; lat: number; lon: number; alt: number; alts?: [number, number][]; aims?: [number, number][] }
   | { kind: "roiNone" }
   | { kind: "triggerCamera" }
   | { kind: "setHome"; lat: number; lon: number; alt: number | null }
@@ -1297,6 +1302,7 @@ export type FleetAction =
   | { kind: "jumpTag"; tag: number }
   /** Cruise speed now, m/s (ground speed or airspeed per vehicle, `VehicleCommands.speed`). */
   | { kind: "changeSpeed"; speed: number }
+  | { kind: "vtolTransition"; forward: boolean }
   /** Each vehicle's own flight plan (home first), by sysid. */
   | { kind: "uploadMission"; missions: [number, MissionItem[]][] }
   /** Take off if needed (to `alt`, or the vehicle's entry in `alts`), then fly the mission. */
@@ -1747,6 +1753,10 @@ export const core = {
   /** Returns the job id; progress arrives as `fleetJob` events. */
   /** `gap`: seconds between vehicles, in `targets` order (spaced start). */
   fleetRun: (action: FleetAction, targets: number[], gap?: number) => invoke<number>("fleet_run", gap ? { action, targets, gap } : { action, targets }),
+  /** The cameras of `sysids` are being aimed at a place that needs a lookup first: each vehicle's aim, for the "roi" action. */
+  aimBegin: (sysids: number[]) => invoke<number[]>("aim_begin", { sysids }),
+  /** Each camera's newest aim: another one than `aimBegin` gave means it was aimed again, from any window or the joystick. */
+  latestAims: (sysids: number[]) => invoke<number[]>("latest_aims", { sysids }),
   fleetForget: (sysid: number) => invoke<ForgetOutcome>("fleet_forget", { sysid }),
   setPaired: (sysids: number[]) => invoke<void>("set_paired", { sysids }),
   pairingState: () => invoke<PairingState>("pairing_state"),

@@ -4387,6 +4387,8 @@
       "help": "기체마다 고유한 UDP 포트를 주세요. 기체는 페어링된 링크에 따라 라우팅됩니다."
     },
     "action": {
+      "vtolForward": "전진 비행으로 전환",
+      "vtolHover": "호버링으로 전환",
       "arm": "무장",
       "disarm": "무장 해제",
       "takeoff": "이륙",
@@ -4436,6 +4438,8 @@
       "setHomeCurrent": "기체 위치로 홈 설정"
     },
     "impact": {
+      "vtolForward": "가속하여 비행기로 계속 비행합니다",
+      "vtolHover": "감속하여 호버링합니다",
       "loiterRadius": "{{r}} m 반경으로 시계 방향 선회 ({{name}})",
       "loiterRadiusCcw": "{{r}} m 반경으로 반시계 방향 선회 ({{name}})",
       "arm": "{{mode}} 모드에서 무장",
@@ -4461,6 +4465,7 @@
       "orbitCcwOwn": "{{dist}} 떨어진 지점을 반시계 방향으로 선회: 반경 {{radius}}, 기체 자체 속도",
       "orbitRadius": "궤도 반경이 {{radius}}(으)로 바뀝니다",
       "roi": "위치를 향하도록 회전 (거리 {{dist}})",
+      "roiGimbal": "짐벌을 위치로 향하게 함 (거리 {{dist}})",
       "roiNone": "위치 조준을 중지",
       "triggerCamera": "사진을 한 장 촬영",
       "gimbal": "짐벌을 피치 {{pitch}}°, 요 {{yaw}}°로 이동",
@@ -4495,6 +4500,10 @@
       "setHomeCurrentNew": "지금 위치로 홈을 설정합니다"
     },
     "skip": {
+      "alreadyForward": "이미 전진 비행 중",
+      "alreadyHovering": "이미 호버링 중",
+      "transitioning": "호버링과 전진 비행 사이를 전환하는 중",
+      "noForwardIn": "{{mode}}에서는 전진 비행으로 전환할 수 없습니다",
       "alreadyArmed": "이미 무장됨",
       "alreadyDisarmed": "이미 무장 해제됨",
       "airborne": "비행 중",
@@ -4533,6 +4542,7 @@
       "orbitCentre": "먼저 Guided에서 중심으로 비행한 뒤 원으로 나갑니다",
       "circleThrottle": "Circle 모드에서는 스로틀 스틱이 여전히 상승·하강합니다: 가운데에 두세요",
       "orbitCapped": "이 반경에 비해 너무 빠릅니다: {{speed}} m/s로 선회합니다",
+      "roiNoGround": "여기의 지면 높이를 알 수 없음: 카메라가 홈 높이를 향합니다",
       "roiYaw": "비행 중: 기체가 지점을 향해 돌아섭니다",
       "homeArmed": "무장 중: 이륙 지점 복귀가 여기로 옵니다",
       "originWithGps": "GPS 고정이 있음; EKF가 보통 스스로 원점을 설정합니다",
@@ -4608,6 +4618,7 @@
       "turn": "순서 대기 중 ({{s}}초 후 시작)"
     },
     "what": {
+      "transition": "호버링과 전진 비행 전환",
       "arm": "무장",
       "disarm": "무장 해제",
       "armed": "무장 상태",
@@ -5815,6 +5826,8 @@
     }
   },
   "flightStrip": {
+    "vtolForward": "전진",
+    "vtolHover": "호버링",
     "label": "비행 제어",
     "pause": "일시정지",
     "pauseHelp": "그 자리에서 멈춥니다. 임무 중이면 계속을 눌러 다시 이어갑니다",
@@ -5883,6 +5896,7 @@
     "stepHelp": "현재에서 {{step}}만큼 변경",
     "tooLow": "홈 위 1 m 미만으로 내려갑니다",
     "about": {
+      "vtolTransition": "호버링과 전진 비행을 전환합니다. PX4 VTOL에서만 표시됩니다.",
       "pause": "그 자리에서 멈춥니다. 일시정지 중에는 계속으로 바뀝니다.",
       "alt": "그 자리에서 상승 또는 하강한 뒤 유지합니다.",
       "speed": "비행하거나 주행하는 속도를 바꿉니다.",

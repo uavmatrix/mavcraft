@@ -4387,6 +4387,8 @@
       "help": "Đặt cho mỗi phương tiện một cổng UDP riêng. Phương tiện được định tuyến theo kết nối mà chúng được ghép nối."
     },
     "action": {
+      "vtolForward": "Chuyển sang bay tiến",
+      "vtolHover": "Chuyển sang bay lơ lửng",
       "arm": "Arm",
       "disarm": "Disarm",
       "takeoff": "Cất cánh",
@@ -4436,6 +4438,8 @@
       "setHomeCurrent": "Đặt nhà tại phương tiện"
     },
     "impact": {
+      "vtolForward": "Tăng tốc và bay tiếp như máy bay",
+      "vtolHover": "Giảm tốc và lơ lửng",
       "loiterRadius": "Bay vòng bán kính {{r}} m, theo chiều kim đồng hồ ({{name}})",
       "loiterRadiusCcw": "Bay vòng bán kính {{r}} m, ngược chiều kim đồng hồ ({{name}})",
       "arm": "Arm ở {{mode}}",
@@ -4461,6 +4465,7 @@
       "orbitCcwOwn": "Bay vòng quanh điểm cách {{dist}}, ngược chiều kim đồng hồ: bán kính {{radius}} với tốc độ riêng của nó",
       "orbitRadius": "Bán kính bay vòng đổi thành {{radius}}",
       "roi": "Quay để hướng về vị trí (cách {{dist}})",
+      "roiGimbal": "Hướng gimbal về vị trí (cách {{dist}})",
       "roiNone": "Ngừng hướng về một vị trí",
       "triggerCamera": "Chụp một tấm ảnh",
       "gimbal": "Gimbal nghiêng {{pitch}}°, xoay {{yaw}}°",
@@ -4495,6 +4500,10 @@
       "setHomeCurrentNew": "Đặt nhà tại vị trí hiện tại"
     },
     "skip": {
+      "alreadyForward": "Đã bay tiến",
+      "alreadyHovering": "Đã lơ lửng",
+      "transitioning": "Đang chuyển giữa lơ lửng và bay tiến",
+      "noForwardIn": "Không thể chuyển sang bay tiến ở {{mode}}",
       "alreadyArmed": "Đã arm",
       "alreadyDisarmed": "Đã disarm",
       "airborne": "Đang trên không",
@@ -4533,6 +4542,7 @@
       "orbitCentre": "Bay tới tâm ở Guided trước, rồi ra vòng",
       "circleThrottle": "Ở chế độ Circle, cần ga vẫn leo và hạ: hãy giữ ở giữa",
       "orbitCapped": "Quá nhanh cho bán kính này: bay vòng với {{speed}} m/s",
+      "roiNoGround": "Không rõ độ cao mặt đất ở đây: camera hướng tới độ cao của home",
       "roiYaw": "Đang bay: phương tiện sẽ quay để hướng về điểm đó",
       "homeArmed": "Đã arm: Quay về điểm cất cánh sẽ bay về đây",
       "originWithGps": "Có fix GPS; EKF thường tự đặt gốc của nó",
@@ -4608,6 +4618,7 @@
       "turn": "Đang chờ đến lượt (bắt đầu sau {{s}} giây)"
     },
     "what": {
+      "transition": "chuyển giữa lơ lửng và bay tiến",
       "arm": "arm",
       "disarm": "disarm",
       "armed": "trạng thái đã arm",
@@ -5815,6 +5826,8 @@
     }
   },
   "flightStrip": {
+    "vtolForward": "Bay tiến",
+    "vtolHover": "Lơ lửng",
     "label": "Điều khiển bay",
     "pause": "Tạm dừng",
     "pauseHelp": "Dừng tại chỗ. Trong nhiệm vụ, Tiếp tục sẽ chạy lại",
@@ -5883,6 +5896,7 @@
     "stepHelp": "Thay đổi {{step}} kể từ bây giờ",
     "tooLow": "Như vậy sẽ hạ xuống dưới 1 m trên nhà",
     "about": {
+      "vtolTransition": "Chuyển giữa lơ lửng và bay tiến. Chỉ hiển thị với VTOL dùng PX4.",
       "pause": "Dừng tại chỗ; chuyển thành Tiếp tục khi đang tạm dừng.",
       "alt": "Leo hoặc hạ tại chỗ, rồi giữ.",
       "speed": "Đổi tốc độ bay hoặc chạy.",

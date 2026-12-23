@@ -4387,6 +4387,8 @@
       "help": "Beri setiap kendaraan port UDP sendiri. Kendaraan diarahkan berdasarkan tautan tempat ia dipasangkan."
     },
     "action": {
+      "vtolForward": "Beralih ke terbang maju",
+      "vtolHover": "Beralih ke melayang",
       "arm": "Arm",
       "disarm": "Disarm",
       "takeoff": "Lepas landas",
@@ -4436,6 +4438,8 @@
       "setHomeCurrent": "Atur home di posisi kendaraan"
     },
     "impact": {
+      "vtolForward": "Menambah kecepatan dan terus terbang sebagai pesawat",
+      "vtolHover": "Melambat dan melayang",
       "loiterRadius": "Berputar dengan radius {{r}} m, searah jarum jam ({{name}})",
       "loiterRadiusCcw": "Berputar dengan radius {{r}} m, berlawanan arah jarum jam ({{name}})",
       "arm": "Arm dalam {{mode}}",
@@ -4461,6 +4465,7 @@
       "orbitCcwOwn": "Berputar mengelilingi titik {{dist}} jauhnya berlawanan arah jarum jam: radius {{radius}} dengan kecepatannya sendiri",
       "orbitRadius": "Radius orbit berubah menjadi {{radius}}",
       "roi": "Berbelok menghadap lokasi ({{dist}} jauhnya)",
+      "roiGimbal": "Mengarahkan gimbal ke lokasi ({{dist}} jauhnya)",
       "roiNone": "Berhenti mengarah ke lokasi",
       "triggerCamera": "Mengambil foto",
       "gimbal": "Gimbal ke pitch {{pitch}}°, yaw {{yaw}}°",
@@ -4495,6 +4500,10 @@
       "setHomeCurrentNew": "Mengatur home di tempatnya sekarang"
     },
     "skip": {
+      "alreadyForward": "Sudah terbang maju",
+      "alreadyHovering": "Sudah melayang",
+      "transitioning": "Sedang beralih antara melayang dan terbang maju",
+      "noForwardIn": "Tidak bisa beralih ke terbang maju dalam {{mode}}",
       "alreadyArmed": "Sudah armed",
       "alreadyDisarmed": "Sudah disarmed",
       "airborne": "Di udara",
@@ -4533,6 +4542,7 @@
       "orbitCentre": "Terbang ke pusat dalam Guided dulu, lalu keluar ke lingkaran",
       "circleThrottle": "Dalam mode Circle, tuas throttle tetap naik dan turun: biarkan di tengah",
       "orbitCapped": "Terlalu cepat untuk radius ini: berputar dengan {{speed}} m/s",
+      "roiNoGround": "Ketinggian tanah di sini tidak diketahui: kamera mengarah ke ketinggian home",
       "roiYaw": "Terbang: kendaraan berbelok menghadap titik",
       "homeArmed": "Armed: Kembali ke titik lepas landas akan menuju ke sini",
       "originWithGps": "Memiliki fix GPS; EKF biasanya mengatur origin-nya sendiri",
@@ -4608,6 +4618,7 @@
       "turn": "Menunggu giliran (mulai {{s}} d kemudian)"
     },
     "what": {
+      "transition": "peralihan antara melayang dan terbang maju",
       "arm": "arm",
       "disarm": "disarm",
       "armed": "status armed",
@@ -5815,6 +5826,8 @@
     }
   },
   "flightStrip": {
+    "vtolForward": "Maju",
+    "vtolHover": "Melayang",
     "label": "Kontrol penerbangan",
     "pause": "Jeda",
     "pauseHelp": "Berhenti di tempatnya. Dalam misi, Lanjutkan akan melanjutkannya lagi",
@@ -5883,6 +5896,7 @@
     "stepHelp": "Ubah sebesar {{step}} dari sekarang",
     "tooLow": "Itu akan membuatnya di bawah 1 m di atas home",
     "about": {
+      "vtolTransition": "Beralih antara melayang dan terbang maju. Hanya tampil untuk VTOL PX4.",
       "pause": "Berhenti di tempatnya; berubah menjadi Lanjutkan saat dijeda.",
       "alt": "Naik atau turun di tempatnya, lalu bertahan.",
       "speed": "Mengubah kecepatan terbang atau berkendara.",

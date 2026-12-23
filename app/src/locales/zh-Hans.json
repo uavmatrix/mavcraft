@@ -4384,6 +4384,8 @@
       "help": "为每架飞行器分配独立的 UDP 端口。飞行器通过其配对时所用的链路进行路由。"
     },
     "action": {
+      "vtolForward": "切换到前飞",
+      "vtolHover": "切换到悬停",
       "arm": "解锁",
       "disarm": "上锁",
       "takeoff": "起飞",
@@ -4433,6 +4435,8 @@
       "setHomeCurrent": "将起飞点设在飞行器当前位置"
     },
     "impact": {
+      "vtolForward": "加速并以固定翼继续飞行",
+      "vtolHover": "减速并悬停",
       "loiterRadius": "以 {{r}} m 为半径顺时针盘旋（{{name}}）",
       "loiterRadiusCcw": "以 {{r}} m 为半径逆时针盘旋（{{name}}）",
       "arm": "以 {{mode}} 解锁",
@@ -4458,6 +4462,7 @@
       "orbitCcwOwn": "逆时针环绕距离 {{dist}} 的点：半径 {{radius}}，以其自身速度飞行",
       "orbitRadius": "环绕半径改为 {{radius}}",
       "roi": "转向对准该位置(距离 {{dist}})",
+      "roiGimbal": "云台对准该位置(距离 {{dist}})",
       "roiNone": "停止对准某个位置",
       "triggerCamera": "拍摄一张照片",
       "gimbal": "云台俯仰 {{pitch}}°,偏航 {{yaw}}°",
@@ -4492,6 +4497,10 @@
       "setHomeCurrentNew": "将起飞点设在其当前位置"
     },
     "skip": {
+      "alreadyForward": "已在前飞",
+      "alreadyHovering": "已在悬停",
+      "transitioning": "正在悬停与前飞之间切换",
+      "noForwardIn": "在 {{mode}} 中无法切换到前飞",
       "alreadyArmed": "已解锁",
       "alreadyDisarmed": "已上锁",
       "airborne": "在空中",
@@ -4530,6 +4539,7 @@
       "orbitCentre": "先在 Guided 模式下飞往圆心，然后再飞向圆周",
       "circleThrottle": "在 Circle 模式下，油门摇杆仍会控制爬升和下降：请保持居中",
       "orbitCapped": "对于此半径速度过快：将以 {{speed}} m/s 盘旋",
+      "roiNoGround": "此处地面高度未知:相机将对准返航点的高度",
       "roiYaw": "飞行中:飞行器将转向面对该点",
       "homeArmed": "已解锁:返航将飞到此处",
       "originWithGps": "已有 GPS 定位;EKF 通常会自行设置原点",
@@ -4605,6 +4615,7 @@
       "turn": "等待轮次（{{s}} 秒后开始）"
     },
     "what": {
+      "transition": "悬停与前飞切换",
       "arm": "解锁",
       "disarm": "上锁",
       "armed": "解锁状态",
@@ -5810,6 +5821,8 @@
     }
   },
   "flightStrip": {
+    "vtolForward": "前飞",
+    "vtolHover": "悬停",
     "label": "飞行控制",
     "pause": "暂停",
     "pauseHelp": "在当前位置停止。在任务中，“继续”可恢复任务",
@@ -5878,6 +5891,7 @@
     "stepHelp": "从当前值起变化 {{step}}",
     "tooLow": "这将使飞行器低于起飞点 1 m",
     "about": {
+      "vtolTransition": "在悬停与前飞之间切换。仅对 PX4 VTOL 显示。",
       "pause": "在当前位置停止；暂停时变为“继续”。",
       "alt": "在当前位置爬升或下降，然后保持。",
       "speed": "更改飞行或行驶速度。",

@@ -724,6 +724,8 @@ fn map_commands_fly_to_point_camera_and_home() {
             lat: here.lat,
             lon: here.lon,
             alt: 0.0,
+            alts: vec![(2, 25.0)],
+            aims: vec![],
         },
         FleetAction::TriggerCamera,
         FleetAction::Gimbal {

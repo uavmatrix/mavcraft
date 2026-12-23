@@ -4452,6 +4452,8 @@
       "help": "Dați fiecărui vehicul propriul port UDP. Vehiculele sunt direcționate după legătura pe care au fost asociate."
     },
     "action": {
+      "vtolForward": "Treci la zbor înainte",
+      "vtolHover": "Treci la zbor staționar",
       "arm": "Armează",
       "disarm": "Dezarmează",
       "takeoff": "Decolează",
@@ -4501,6 +4503,8 @@
       "setHomeCurrent": "Setează punctul de start la vehicul"
     },
     "impact": {
+      "vtolForward": "Accelerează și zboară mai departe ca avion",
+      "vtolHover": "Încetinește și plutește pe loc",
       "loiterRadius": "Descrie cercuri de {{r}} m, în sensul acelor de ceas ({{name}})",
       "loiterRadiusCcw": "Descrie cercuri de {{r}} m, în sens invers acelor de ceas ({{name}})",
       "arm": "Se armează în {{mode}}",
@@ -4526,6 +4530,7 @@
       "orbitCcwOwn": "Orbitează punctul la {{dist}} distanță, în sens invers acelor de ceas: rază {{radius}} la propria viteză",
       "orbitRadius": "Raza orbitei devine {{radius}}",
       "roi": "Se întoarce să fie orientat spre locație (la {{dist}})",
+      "roiGimbal": "Orientează gimbalul spre locație (la {{dist}})",
       "roiNone": "Nu mai este orientat spre o locație",
       "triggerCamera": "Face o fotografie",
       "gimbal": "Gimbal la înclinare {{pitch}}°, panoramare {{yaw}}°",
@@ -4560,6 +4565,10 @@
       "setHomeCurrentNew": "Setează punctul de start acolo unde este acum"
     },
     "skip": {
+      "alreadyForward": "Deja în zbor înainte",
+      "alreadyHovering": "Deja plutește pe loc",
+      "transitioning": "Trece acum între zbor staționar și zbor înainte",
+      "noForwardIn": "Nu se poate trece la zbor înainte în {{mode}}",
       "alreadyArmed": "Deja armat",
       "alreadyDisarmed": "Deja dezarmat",
       "airborne": "În aer",
@@ -4598,6 +4607,7 @@
       "orbitCentre": "Zboară întâi la centru în Guided, apoi spre cerc",
       "circleThrottle": "În modul Circle, manșa de accelerație încă urcă și coboară: țineți-o la centru",
       "orbitCapped": "Prea rapid pentru această rază: descrie cercuri la {{speed}} m/s",
+      "roiNoGround": "Înălțimea solului este necunoscută aici: camera țintește înălțimea punctului de plecare",
       "roiYaw": "În zbor: vehiculul se întoarce să fie orientat spre punct",
       "homeArmed": "Armat: Revenire la decolare va veni aici",
       "originWithGps": "Are fix GPS; EKF de obicei își setează singur originea",
@@ -4676,6 +4686,7 @@
       "turn": "Așteaptă rândul (pornește după {{s}} s)"
     },
     "what": {
+      "transition": "trecerea între zbor staționar și zbor înainte",
       "arm": "armare",
       "disarm": "dezarmare",
       "armed": "starea armat",
@@ -5896,6 +5907,8 @@
     }
   },
   "flightStrip": {
+    "vtolForward": "Înainte",
+    "vtolHover": "Staționar",
     "label": "Comenzi de zbor",
     "pause": "Pauză",
     "pauseHelp": "Oprește pe loc. Într-o misiune, Continuă o reia",
@@ -5964,6 +5977,7 @@
     "stepHelp": "Schimbă cu {{step}} de acum",
     "tooLow": "Asta l-ar duce sub 1 m deasupra punctului de start",
     "about": {
+      "vtolTransition": "Comută între zbor staționar și zbor înainte. Apare doar la VTOL-uri cu PX4.",
       "pause": "Oprește pe loc; devine Continuă în pauză.",
       "alt": "Urcă sau coboară pe loc, apoi menține.",
       "speed": "Schimbă viteza cu care zboară sau se deplasează.",

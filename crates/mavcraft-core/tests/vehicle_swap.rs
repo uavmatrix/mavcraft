@@ -164,3 +164,66 @@ fn a_vehicle_quiet_and_heard_again_gets_a_new_identity() {
     assert_ne!(after, first, "a gap gives a new identity");
     assert_eq!(after.generation, first.generation, "same fleet entry");
 }
+
+/// A vehicle already sending when its link opens (a USB cable, a companion
+/// computer) is heard at once. The app starts over on `LinkOpened`, so a
+/// vehicle found just before it would be forgotten while it is connected.
+#[test]
+fn a_link_is_open_before_its_vehicle_is_found() {
+    use std::io::Write;
+    use std::net::TcpListener;
+
+    let hb = MavMessage::HEARTBEAT(HEARTBEAT_DATA {
+        custom_mode: 0,
+        mavtype: MavType::MAV_TYPE_QUADROTOR,
+        autopilot: MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+        base_mode: MavModeFlag::MAV_MODE_FLAG_CUSTOM_MODE_ENABLED,
+        system_status: MavState::MAV_STATE_STANDBY,
+        mavlink_version: 3,
+    });
+    let mut frame = Vec::new();
+    mavlink::write_v2_msg(
+        &mut frame,
+        MavHeader {
+            system_id: 1,
+            component_id: 1,
+            sequence: 0,
+        },
+        &hb,
+    )
+    .unwrap();
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("tcpout:127.0.0.1:{}", listener.local_addr().unwrap().port());
+    std::thread::spawn(move || {
+        for s in listener.incoming() {
+            let (mut s, frame) = (s.unwrap(), frame.clone());
+            std::thread::spawn(move || {
+                while s.write_all(&frame).is_ok() {
+                    sleep(Duration::from_millis(1));
+                }
+            });
+        }
+    });
+
+    let events: Arc<Mutex<Vec<CoreEvent>>> = Arc::new(Mutex::new(Vec::new()));
+    let ev = events.clone();
+    let gcs = Gcs::new(Arc::new(move |e| {
+        // Someone slow to take the news, as an app window can be.
+        if matches!(e, CoreEvent::LinkOpened { .. }) {
+            sleep(Duration::from_millis(100));
+        }
+        ev.lock().unwrap().push(e)
+    }));
+    let cfg = LinkConfig::parse(&url).unwrap();
+    gcs.connect(&cfg).unwrap();
+    wait_until("the vehicle", Duration::from_secs(5), || {
+        found_as(&events, VehicleClass::Copter)
+    });
+    let events = events.lock().unwrap();
+    let at = |f: fn(&CoreEvent) -> bool| events.iter().position(f).unwrap();
+    assert!(
+        at(|e| matches!(e, CoreEvent::LinkOpened { .. }))
+            < at(|e| matches!(e, CoreEvent::VehicleFound { .. })),
+        "found before its link was open"
+    );
+}

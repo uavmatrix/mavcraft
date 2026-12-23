@@ -47,6 +47,7 @@ pub fn view(sysid: u8, fp: Fingerprint) -> VehicleView {
         class: fp.class,
         vtol: fp.vtol,
         flavor: fp.flavor,
+        heli: false,
     }
     .commands();
     VehicleView {

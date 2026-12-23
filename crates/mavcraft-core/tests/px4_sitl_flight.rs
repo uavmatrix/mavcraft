@@ -7,7 +7,8 @@
 //!   and downloaded over MAVLink;
 //! - fixed-wing plane: a mission with a takeoff flown from the ground, Pause
 //!   (Hold loiter) and Continue, then Return towards home;
-//! - standard VTOL: Takeoff (hovering), Land where it is, disarmed.
+//! - standard VTOL: Takeoff (hovering), Orbit while hovering, to forward
+//!   flight, Orbit as a plane, back to hover, Land where it is, disarmed.
 //!
 //! Each test starts its own PX4, all on UDP 14550, so they run one at a
 //! time (`--test-threads 1`). Runs only when `PX4_SITL` points at a PX4 SITL
@@ -20,7 +21,7 @@ use std::sync::{Arc, Mutex};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
-use mavcraft_core::autopilot::{Firmware, VehicleClass};
+use mavcraft_core::autopilot::{self, Firmware, VehicleClass};
 use mavcraft_core::fleet::{FleetAction, FleetStep, FleetVehicle};
 use mavcraft_core::mission::{cmd, MissionItem, MissionType, FRAME_GLOBAL, FRAME_MISSION};
 use mavcraft_core::{geo, CoreEvent, Error, Gcs, LinkConfig};
@@ -215,11 +216,11 @@ fn px4_quad_flies_a_mission() {
     assert_eq!(k.firmware, Firmware::Px4);
     assert_eq!(k.class, VehicleClass::Copter);
     let modes: Vec<_> = gcs.available_modes().iter().map(|m| m.name).collect();
-    for m in [
-        "HOLD", "MISSION", "RTL", "LAND", "TAKEOFF", "POSCTL", "ORBIT",
-    ] {
+    for m in ["HOLD", "MISSION", "RTL", "LAND", "TAKEOFF", "POSCTL"] {
         assert!(modes.contains(&m), "{m} missing from {modes:?}");
     }
+    // Only DO_ORBIT starts it: asked for by mode, PX4 goes to Position.
+    assert!(!modes.contains(&"ORBIT"), "{modes:?}");
     let c = k.commands();
     assert_eq!(c.rtl, Some("RTL"));
     // ArduPilot's names are refused, never sent as a number.
@@ -338,7 +339,9 @@ fn px4_quad_flies_a_mission() {
     // Pause stops it in Hold; Continue goes back to the mission.
     l.run(FleetAction::Pause);
     l.mode_is("HOLD", 10);
-    sleep(Duration::from_secs(3));
+    // Paused at speed, PX4 stops up to 7 m further on and flies back for
+    // several seconds to where it was paused.
+    sleep(Duration::from_secs(8));
     let held = l.v();
     sleep(Duration::from_secs(3));
     let still = l.v();
@@ -646,6 +649,44 @@ fn px4_vtol_takes_off_and_lands() {
     let v = l.v();
     assert!(from_home(&v) < 15.0, "{} m from home", from_home(&v));
 
+    // Orbits like a multicopter while it hovers, like a plane in forward
+    // flight, and changes between the two on command.
+    l.run(FleetAction::ChangeAlt { alt: 45.0 });
+    wait_until("at 45 m", Duration::from_secs(60), || l.v().alt_rel > 43.0);
+    let (hl, ho) = (v.home_lat, v.home_lon);
+    let orbit = |radius: f32| FleetAction::Orbit {
+        lat: hl,
+        lon: ho,
+        radius,
+        clockwise: true,
+        speed: 0.0,
+        alt: None,
+        adjust: false,
+    };
+    let circles = |radius: f64, within: f64| {
+        wait_until("on the circle", Duration::from_secs(90), || {
+            (from_home(&l.v()) - radius).abs() < within
+        });
+        sleep(Duration::from_secs(8));
+        let r = from_home(&l.v());
+        assert!((r - radius).abs() < within, "radius {r}");
+    };
+    assert_eq!(l.v().vtol_state, autopilot::VTOL_HOVER);
+    l.run(orbit(30.0));
+    l.mode_is("ORBIT", 10);
+    circles(30.0, 5.0);
+    gcs.set_mode("HOLD").unwrap();
+    l.run(FleetAction::VtolTransition { forward: true });
+    assert_eq!(l.v().vtol_state, autopilot::VTOL_FORWARD);
+    l.run(orbit(90.0));
+    l.mode_is("HOLD", 10);
+    circles(90.0, 15.0);
+    l.run(FleetAction::VtolTransition { forward: false });
+    assert_eq!(l.v().vtol_state, autopilot::VTOL_HOVER);
+    wait_until("hovers at the centre", Duration::from_secs(90), || {
+        from_home(&l.v()) < 5.0
+    });
+
     gcs.land().unwrap();
     assert_eq!(gcs.telemetry().mode, "LAND");
     wait_until("landed and disarmed", Duration::from_secs(120), || {
@@ -701,5 +742,45 @@ fn px4_vtol_flies_a_planned_takeoff() {
     });
     wait_until("back near home", Duration::from_secs(180), || {
         from_home(&l.v()) < 100.0
+    });
+}
+
+/// A plan written after another was flown part of the way starts at its first
+/// item. PX4 would go on at the number the old plan was at.
+#[test]
+fn px4_starts_a_new_plan_from_the_top() {
+    let Some(_px4) = Px4::start("10040", "sihsim_quadx") else {
+        return;
+    };
+    let l = Link::open();
+    let gcs = &l.gcs;
+    let t = gcs.telemetry();
+    let plan = |n: u16, m: f64| -> Vec<MissionItem> {
+        let mut items = vec![
+            MissionItem {
+                frame: FRAME_GLOBAL,
+                ..MissionItem::waypoint(0, t.home_lat, t.home_lon, 0.0)
+            },
+            MissionItem {
+                command: cmd::NAV_TAKEOFF,
+                ..MissionItem::waypoint(0, 0.0, 0.0, 15.0)
+            },
+        ];
+        items.extend((1..=n).map(|i| {
+            let (lat, lon) = geo::offset(t.home_lat, t.home_lon, 90.0, m * f64::from(i));
+            MissionItem::waypoint(0, lat, lon, 15.0)
+        }));
+        mavcraft_core::mission::renumber(&mut items);
+        items
+    };
+    gcs.mission_upload(&plan(5, 30.0)).unwrap();
+    gcs.mission_continue_at(4).unwrap();
+    wait_until("at item 4", Duration::from_secs(10), || {
+        gcs.telemetry().wp_current == 4
+    });
+    gcs.set_mode("HOLD").unwrap();
+    gcs.mission_upload(&plan(6, 20.0)).unwrap();
+    wait_until("back at item 1", Duration::from_secs(10), || {
+        gcs.telemetry().wp_current == 1
     });
 }

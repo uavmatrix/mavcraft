@@ -4,7 +4,7 @@
 // sent. Driven from the map's animation loop, so telemetry never renders React.
 import L from "leaflet";
 import i18n from "../i18n";
-import { fleetLive, useFleet, vehicleColor, type ActiveOrbit } from "../lib/fleet";
+import { fleetLive, stillOrbits, useFleet, vehicleColor, type ActiveOrbit } from "../lib/fleet";
 import { fmtDist } from "../lib/fleetPlan";
 import { adjustOrbit, clampRadius, destination, distBearing, useMapTools } from "../lib/mapTools";
 
@@ -145,7 +145,7 @@ export function orbitLayer(map: L.Map) {
     for (const [key, o] of Object.entries(f.orbits) as [string, ActiveOrbit][]) {
       const sysid = Number(key);
       const v = fleetLive.vehicles.find((x) => x.sysid === sysid) ?? f.vehicles.find((x) => x.sysid === sysid);
-      const flying = v && v.armed && v.mode === o.mode;
+      const flying = stillOrbits(v, o);
       if (flying || running(sysid)) ringFor(sysid).show(o.lat, o.lon, o.radius, o.clockwise);
       else (ended ??= []).push(sysid);
     }

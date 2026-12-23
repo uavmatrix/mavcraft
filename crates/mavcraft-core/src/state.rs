@@ -175,6 +175,10 @@ pub struct Telemetry {
     /// started, 3 active, 4 paused, 5 complete), 0 while unknown (older
     /// autopilots leave it out).
     pub mission_state: u8,
+    /// EXTENDED_SYS_STATE.vtol_state (MAV_VTOL_STATE: 1 changing to forward
+    /// flight, 2 changing to hover, 3 hovering, 4 forward flight), 0 for
+    /// anything but a VTOL or while unknown.
+    pub vtol_state: u8,
     pub wp_dist: f32,
     pub nav_bearing: f32,
     pub target_bearing: f32,
@@ -1004,6 +1008,7 @@ impl VehicleState {
                 t.origin_alt = o.altitude as f32 / 1000.0;
                 t.has_origin = true;
             }
+            MavMessage::EXTENDED_SYS_STATE(s) => t.vtol_state = s.vtol_state as u8,
             MavMessage::MISSION_CURRENT(m) => {
                 // PX4 counts from the first real item; the UI keeps home in slot 0.
                 let px4 = t.firmware == Some(crate::autopilot::Firmware::Px4);

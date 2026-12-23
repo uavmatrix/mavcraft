@@ -4408,6 +4408,8 @@
       "help": "Anna jokaiselle kulkuneuvolle oma UDP-portti. Kulkuneuvot reititetään sen yhteyden mukaan, jolla ne yhdistettiin."
     },
     "action": {
+      "vtolForward": "Vaihda eteenpäinlentoon",
+      "vtolHover": "Vaihda leijuntaan",
       "arm": "Lukituksen poisto",
       "disarm": "Lukitus",
       "takeoff": "Nousu",
@@ -4457,6 +4459,8 @@
       "setHomeCurrent": "Aseta koti ajoneuvon kohdalle"
     },
     "impact": {
+      "vtolForward": "Kiihdyttää ja jatkaa lentokoneena",
+      "vtolHover": "Hidastaa ja leijuu",
       "loiterRadius": "Kiertää {{r}} m säteellä myötäpäivään ({{name}})",
       "loiterRadiusCcw": "Kiertää {{r}} m säteellä vastapäivään ({{name}})",
       "arm": "Lukituksen poisto tilassa {{mode}}",
@@ -4482,6 +4486,7 @@
       "orbitCcwOwn": "Kiertää pistettä {{dist}} päässä vastapäivään: {{radius}} säde omalla nopeudellaan",
       "orbitRadius": "Kiertosäde muuttuu arvoon {{radius}}",
       "roi": "Kääntyy osoittamaan sijaintiin ({{dist}} päässä)",
+      "roiGimbal": "Suuntaa gimbalin sijaintiin ({{dist}} päässä)",
       "roiNone": "Lopettaa sijainnin osoittamisen",
       "triggerCamera": "Ottaa kuvan",
       "gimbal": "Gimbal kallistukseen {{pitch}}°, yaw {{yaw}}°",
@@ -4516,6 +4521,10 @@
       "setHomeCurrentNew": "Asettaa kodin siihen, missä se on nyt"
     },
     "skip": {
+      "alreadyForward": "Jo eteenpäinlennossa",
+      "alreadyHovering": "Leijuu jo",
+      "transitioning": "Vaihtaa parhaillaan leijunnan ja eteenpäinlennon välillä",
+      "noForwardIn": "Eteenpäinlentoon ei voi vaihtaa tilassa {{mode}}",
       "alreadyArmed": "Jo lukitsematon",
       "alreadyDisarmed": "Jo lukittu",
       "airborne": "Ilmassa",
@@ -4554,6 +4563,7 @@
       "orbitCentre": "Lentää ensin keskipisteeseen tilassa Guided, sitten ulos ympyrälle",
       "circleThrottle": "Circle-tilassa kaasutikku nostaa ja laskee yhä: pidä se keskellä",
       "orbitCapped": "Liian nopea tälle säteelle: kiertää nopeudella {{speed}} m/s",
+      "roiNoGround": "Maanpinnan korkeus on täällä tuntematon: kamera tähtää kotipisteen korkeuteen",
       "roiYaw": "Lennossa: kulkuneuvo kääntyy osoittamaan pistettä",
       "homeArmed": "Lukittu: paluu lähtöpaikkaan tulee tänne",
       "originWithGps": "Sillä on GPS-paikannus; EKF asettaa yleensä oman origonsa",
@@ -4629,6 +4639,7 @@
       "turn": "Odottaa vuoroaan (käynnistyy {{s}} s:n kuluttua)"
     },
     "what": {
+      "transition": "vaihto leijunnan ja eteenpäinlennon välillä",
       "arm": "lukituksen poisto",
       "disarm": "lukitus",
       "armed": "lukittu tila",
@@ -5840,6 +5851,8 @@
     }
   },
   "flightStrip": {
+    "vtolForward": "Eteenpäin",
+    "vtolHover": "Leijunta",
     "label": "Lennonohjaimet",
     "pause": "Tauko",
     "pauseHelp": "Pysähdy siihen, missä olet. Tehtävässä Jatka ottaa sen taas käyntiin",
@@ -5908,6 +5921,7 @@
     "stepHelp": "Muuta {{step}} tästä hetkestä",
     "tooLow": "Se veisi sen alle 1 m kodin yläpuolelta",
     "about": {
+      "vtolTransition": "Vaihtaa leijunnan ja eteenpäinlennon välillä. Näkyy vain PX4-VTOL-aluksilla.",
       "pause": "Pysähtyy siihen, missä on; muuttuu Jatkaksi tauon aikana.",
       "alt": "Nousee tai laskee siinä, missä on, ja pitää sitten korkeuden.",
       "speed": "Muuttaa nopeutta, jolla se lentää tai ajaa.",

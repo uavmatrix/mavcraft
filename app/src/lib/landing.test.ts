@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import committed from "./landing.fixture.json";
 import type { MissionItem } from "./core";
+import type { Params } from "./paramNames";
 import { PLAN_VEHICLES, frameAt, type LatLon, type SurveyVehicle } from "./survey";
 import {
   CMD_DO_LAND_START,
@@ -15,7 +16,9 @@ import {
   landingItems,
   landingKindsFor,
   landingWarnings,
+  maxLandingSlope,
   withLoiterAt,
+  withinSlope,
   type LandingPattern,
 } from "./landing";
 import { landingInsertion, placeLanding } from "./landingState";
@@ -43,6 +46,29 @@ describe("vehicles", () => {
     expect(landingKindsFor(vehicle("px4-vtol"))).toEqual(["vtol", "fixedwing"]);
     // VTOL not known yet (parameters loading): no vertical landing is offered.
     expect(landingKindsFor({ firmware: "ardupilot", family: "plane", vtol: null })).toEqual(["fixedwing"]);
+  });
+});
+
+describe("PX4's glide limit", () => {
+  const set = (value: number) => ({ FW_LND_ANG: { value } }) as unknown as Params;
+
+  it("comes from FW_LND_ANG, 5° until it is known; ArduPilot has none", () => {
+    expect(maxLandingSlope(vehicle("px4-plane"), {})).toBe(5);
+    expect(maxLandingSlope(vehicle("px4-plane"), set(7))).toBe(7);
+    expect(maxLandingSlope(vehicle("ap-plane"), {})).toBeUndefined();
+    expect(maxLandingSlope(null, {})).toBeUndefined();
+  });
+
+  it("makes a new final long enough", () => {
+    expect(defaultPattern("fixedwing", HOME, 0).final).toBe(400);
+    expect(defaultPattern("fixedwing", HOME, 0, 7).final).toBe(400);
+    const p = defaultPattern("fixedwing", HOME, 0, 5);
+    expect(p.final).toBe(460);
+    expect(landingWarnings(p, 5)).toEqual([]);
+    // A VTOL's approach at 80 m, kept for a fixed-wing landing.
+    const high = withinSlope({ ...p, approachAlt: 80 }, 5);
+    expect(high.final).toBe(920);
+    expect(withinSlope({ ...high, kind: "vtol", final: 300 }, 5).final).toBe(300);
   });
 });
 
@@ -91,6 +117,7 @@ describe("geometry", () => {
     expect(landingWarnings(south())).toEqual([]);
     expect(landingWarnings(south({ final: 150 }))).toContain("steep");
     expect(landingWarnings(south({ final: 2000 }))).toContain("shallow");
+    expect(landingWarnings(south(), 5)).toEqual(["refused"]);
     expect(landingWarnings({ ...defaultPattern("vtol", HOME, 0), final: 80 })).toContain("shortVtol");
     expect(landingWarnings(south({ approachAlt: 10, final: 150 }))).toContain("lowLoiter");
   });

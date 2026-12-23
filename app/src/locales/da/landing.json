@@ -38,6 +38,7 @@
   },
   "warn": {
     "steep": "Stejlere end 8°: de fleste fly kan ikke holde dette uden at få fart. Gør sidste ben længere, eller indflyvningen lavere.",
+    "refused": "PX4 starter ikke en mission, hvor sidste ben er stejlere end {{max}}° (FW_LND_ANG). Gør sidste ben længere, eller indflyvningen lavere.",
     "shallow": "Fladere end 2°: et langt, lavt sidste ben over alt før landingsbanen.",
     "shortVtol": "En kort indflyvning: flyet kan passere punktet, før det er bremset ned til svæv.",
     "lowLoiter": "Indflyvningshøjden er lav til at kredse."

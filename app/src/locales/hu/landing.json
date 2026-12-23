@@ -38,6 +38,7 @@
   },
   "warn": {
     "steep": "8°-nál meredekebb: a legtöbb repülőgép nem tudja így tartani, sebességet nyer. Hosszabbítsa a végső szakaszt, vagy süllyessze a megközelítést.",
+    "refused": "A PX4 nem indít el olyan küldetést, amelynek végső szakasza meredekebb {{max}}°-nál (FW_LND_ANG). Hosszabbítsa a végső szakaszt, vagy süllyessze a megközelítést.",
     "shallow": "2°-nál laposabb: hosszú, alacsony végső szakasz a kifutó előtt levő minden felett.",
     "shortVtol": "Rövid megközelítés: a repülőgép elszállhat a pont mellett, mielőtt lelassulna lebegésre.",
     "lowLoiter": "A megközelítési magasság alacsony a körözéshez."
