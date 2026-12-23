@@ -347,7 +347,7 @@ impl Files {
             10 => {
                 let prefix = format!("{text}/");
                 if self.files.keys().any(|k| k.starts_with(&prefix)) {
-                    vec![reply(seq, session, 129, op, 0, &[2, 39], false)] // ENOTEMPTY
+                    vec![reply(seq, session, 129, op, 0, &[2, 13], false)] // EACCES, as FatFs on a real board
                 } else if let Some(i) = self.dirs.iter().position(|d| *d == text) {
                     self.dirs.remove(i);
                     vec![ack(&[], 0)]
