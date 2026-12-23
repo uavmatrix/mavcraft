@@ -123,7 +123,7 @@ export function legClearance(p: Profile, buildings: (number | null)[] | null, mi
     if (a.holds) startOk = false;
     if (p.vertices[to].holds) {
       endOk = false;
-      startOk = a.seq !== 0 && !a.holds;
+      startOk = a.seq !== 0 && !a.holds && !a.land;
       needStart = legIdx.reduce((m, i) => (p.planned[i] === null || h[i] === null ? m : Math.max(m, minClearance - (p.planned[i]! - h[i]!))), 0);
     }
     const endSeq = p.vertices[to].seq;
