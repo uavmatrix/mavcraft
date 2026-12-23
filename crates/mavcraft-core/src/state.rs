@@ -357,6 +357,11 @@ pub struct VehicleState {
     text_chunks: TextJoiner,
     /// When the last EKF_STATUS_REPORT came.
     ekf_report_at: Option<Instant>,
+    /// Pack voltages BATTERY_STATUS gave for batteries 1 and 2, V. SYS_STATUS
+    /// and BATTERY2 can't carry more than 65.5 V (see [`unwrap_voltage`]).
+    pack_v: [Option<f32>; 2],
+    /// When a GLOBAL_POSITION_INT last gave the height above sea level.
+    pos_alt_at: Option<Instant>,
     /// The vehicle's flight plan as commands by seq (0 = not known yet),
     /// ArduPilot numbering (home is item 0).
     mission_cmds: Vec<u16>,
@@ -436,6 +441,27 @@ const WIND_STALE: Duration = Duration::from_secs(10);
 /// ESTIMATOR_STATUS counts again after no EKF_STATUS_REPORT for this long.
 const EKF_REPORT_STALE: Duration = Duration::from_secs(10);
 
+/// VFR_HUD gives the height above sea level again after no
+/// GLOBAL_POSITION_INT with a position for this long.
+const POS_ALT_STALE: Duration = Duration::from_secs(10);
+
+/// One full turn of a u16 in mV, V.
+const VOLTAGE_WRAP: f32 = 65.536;
+
+/// A battery voltage from a u16 mV field, V; 0 when unknown (u16::MAX). Over
+/// 65.5 V (a 16S pack or more) ArduPilot lets that field wrap around:
+/// 67.2 V arrives as 1.664 V. `pack` is what BATTERY_STATUS says, which has
+/// room for it but comes less often: it tells how many turns are missing.
+fn unwrap_voltage(mv: u16, pack: Option<f32>) -> f32 {
+    let v = f32::from(mv) / 1000.0;
+    match pack.filter(|p| *p >= VOLTAGE_WRAP - 0.001) {
+        Some(p) if mv == u16::MAX => p,
+        Some(p) => v + ((p - v) / VOLTAGE_WRAP).round().max(0.0) * VOLTAGE_WRAP,
+        None if mv == u16::MAX => 0.0,
+        None => v,
+    }
+}
+
 /// Wind from a NED velocity (where the air moves to, m/s, as PX4's WIND_COV
 /// sends it): the direction it blows from, degrees 0..360, and its speed.
 pub fn wind_from_ned(north: f32, east: f32) -> (f32, f32) {
@@ -473,6 +499,8 @@ impl VehicleState {
             latest: Default::default(),
             text_chunks: TextJoiner::default(),
             ekf_report_at: None,
+            pack_v: [None; 2],
+            pos_alt_at: None,
             mission_cmds: Vec::new(),
             nav_checked: None,
             mission_id: 0,
@@ -774,7 +802,15 @@ impl VehicleState {
                 t.airspeed = v.airspeed;
                 t.groundspeed = v.groundspeed;
                 t.throttle = v.throttle;
-                t.alt_msl = v.alt;
+                // GLOBAL_POSITION_INT is always above sea level; VFR_HUD is above
+                // home on an ArduCopter with DEV_OPTIONS bit 1 set, and comes at
+                // another moment than the height above home.
+                if self
+                    .pos_alt_at
+                    .is_none_or(|at| now.duration_since(at) > POS_ALT_STALE)
+                {
+                    t.alt_msl = v.alt;
+                }
                 t.climb = v.climb;
             }
             MavMessage::GLOBAL_POSITION_INT(p) => {
@@ -782,6 +818,10 @@ impl VehicleState {
                 t.lon = p.lon as f64 / 1e7;
                 t.alt_rel = p.relative_alt as f32 / 1000.0;
                 t.has_position = real_position(t.lat, t.lon, t.has_gps_pos, t.gps_lat, t.gps_lon);
+                if t.has_position {
+                    t.alt_msl = p.alt as f32 / 1000.0;
+                    self.pos_alt_at = Some(now);
+                }
                 t.vel_n = p.vx as f32 / 100.0;
                 t.vel_e = p.vy as f32 / 100.0;
                 t.vel_d = p.vz as f32 / 100.0;
@@ -824,11 +864,7 @@ impl VehicleState {
                 }
             }
             MavMessage::SYS_STATUS(s) => {
-                t.battery_voltage = if s.voltage_battery == u16::MAX {
-                    0.0
-                } else {
-                    s.voltage_battery as f32 / 1000.0
-                };
+                t.battery_voltage = unwrap_voltage(s.voltage_battery, self.pack_v[0]);
                 t.battery_current = if s.current_battery < 0 {
                     0.0
                 } else {
@@ -922,6 +958,10 @@ impl VehicleState {
                 t.xtrack_error = n.xtrack_error;
             }
             MavMessage::BATTERY_STATUS(b) if b.id == 0 => {
+                self.pack_v[0] = crate::battery::pack_voltage(b);
+                if let Some(v) = self.pack_v[0].filter(|v| *v >= VOLTAGE_WRAP) {
+                    t.battery_voltage = v;
+                }
                 let cells = crate::battery::cells_of(b);
                 t.has_cells = !cells.is_empty();
                 if t.has_cells {
@@ -950,15 +990,9 @@ impl VehicleState {
                 }
             }
             MavMessage::BATTERY_STATUS(b) if b.id == 1 => {
-                // Cells in mV, u16::MAX = not present.
-                let mv: u32 = b
-                    .voltages
-                    .iter()
-                    .filter(|&&v| v != u16::MAX)
-                    .map(|&v| v as u32)
-                    .sum();
+                self.pack_v[1] = crate::battery::pack_voltage(b);
                 t.has_battery2 = true;
-                t.battery2_voltage = mv as f32 / 1000.0;
+                t.battery2_voltage = self.pack_v[1].unwrap_or(0.0);
                 t.battery2_current = if b.current_battery < 0 {
                     0.0
                 } else {
@@ -968,7 +1002,7 @@ impl VehicleState {
             }
             MavMessage::BATTERY2(b) => {
                 t.has_battery2 = true;
-                t.battery2_voltage = b.voltage as f32 / 1000.0;
+                t.battery2_voltage = unwrap_voltage(b.voltage, self.pack_v[1]);
                 t.battery2_current = if b.current_battery < 0 {
                     0.0
                 } else {
@@ -1652,6 +1686,98 @@ mod tests {
         );
         v.apply(2, &est(1.4));
         assert_eq!(v.snapshot().ekf_vel_var, 0.1);
+    }
+
+    /// Over 65.5 V the u16 millivolts of SYS_STATUS and BATTERY2 wrap around
+    /// (seen from ArduCopter 4.6.2 SITL at 67.2 V: 1664 mV, and BATTERY_STATUS
+    /// with 65534 + 1666 mV).
+    #[test]
+    fn battery_over_65_volts_is_not_shown_as_empty() {
+        use mavlink::dialects::ardupilotmega::{
+            BATTERY2_DATA, BATTERY_STATUS_DATA, SYS_STATUS_DATA,
+        };
+        let sys = |mv: u16| {
+            MavMessage::SYS_STATUS(SYS_STATUS_DATA {
+                voltage_battery: mv,
+                ..Default::default()
+            })
+        };
+        let bat = |id: u8, cells: &[u16]| {
+            let mut voltages = [u16::MAX; 10];
+            voltages[..cells.len()].copy_from_slice(cells);
+            MavMessage::BATTERY_STATUS(BATTERY_STATUS_DATA {
+                id,
+                voltages,
+                ..Default::default()
+            })
+        };
+        let near = |a: f32, b: f32| assert!((a - b).abs() < 0.01, "{a} V, not {b} V");
+        let mut v = VehicleState::new();
+        v.apply(0, &sys(1664));
+        // BATTERY_STATUS corrects it at once, and SYS_STATUS then keeps it.
+        v.apply(1, &bat(0, &[65534, 1666]));
+        near(v.snapshot().battery_voltage, 67.2);
+        v.apply(2, &sys(1500));
+        near(v.snapshot().battery_voltage, 67.036);
+        // Down through the limit, before the next BATTERY_STATUS.
+        v.apply(3, &sys(65400));
+        near(v.snapshot().battery_voltage, 65.4);
+        // Another, smaller battery.
+        v.apply(4, &bat(0, &[12600]));
+        v.apply(5, &sys(12600));
+        near(v.snapshot().battery_voltage, 12.6);
+        v.apply(6, &sys(u16::MAX));
+        near(v.snapshot().battery_voltage, 0.0);
+
+        // The second battery: BATTERY2 comes in between.
+        v.apply(7, &bat(1, &[65534, 1666]));
+        near(v.snapshot().battery2_voltage, 67.2);
+        v.apply(
+            8,
+            &MavMessage::BATTERY2(BATTERY2_DATA {
+                voltage: 1664,
+                current_battery: 100,
+            }),
+        );
+        near(v.snapshot().battery2_voltage, 67.2);
+        // Cells 11 to 14 count too (a 12S pack).
+        let mut twelve = BATTERY_STATUS_DATA {
+            id: 1,
+            voltages: [4000; 10],
+            ..Default::default()
+        };
+        twelve.voltages_ext[..2].copy_from_slice(&[4000, 4000]);
+        v.apply(9, &MavMessage::BATTERY_STATUS(twelve));
+        near(v.snapshot().battery2_voltage, 48.0);
+    }
+
+    /// ArduCopter with DEV_OPTIONS bit 1 puts the height above home in
+    /// VFR_HUD (seen in SITL: VFR_HUD 0.02 m, GLOBAL_POSITION_INT 584.09 m).
+    #[test]
+    fn height_above_sea_level_is_the_position_messages() {
+        use mavlink::dialects::ardupilotmega::{GLOBAL_POSITION_INT_DATA, VFR_HUD_DATA};
+        let gpi = |alt: i32, lat: i32| {
+            MavMessage::GLOBAL_POSITION_INT(GLOBAL_POSITION_INT_DATA {
+                lat,
+                lon: 1_491_652_300,
+                alt,
+                relative_alt: 20_000,
+                ..Default::default()
+            })
+        };
+        let vfr = |alt: f32| {
+            MavMessage::VFR_HUD(VFR_HUD_DATA {
+                alt,
+                ..Default::default()
+            })
+        };
+        let mut v = VehicleState::new();
+        // Without a position VFR_HUD is all there is.
+        v.apply(0, &vfr(584.1));
+        assert_eq!(v.snapshot().alt_msl, 584.1);
+        v.apply(1, &gpi(604_000, -353_632_610));
+        v.apply(2, &vfr(20.0));
+        assert_eq!(v.snapshot().alt_msl, 604.0);
     }
 
     fn text(id: u16, chunk_seq: u8, t: &str) -> MavMessage {

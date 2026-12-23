@@ -356,5 +356,27 @@ fn ardupilot_battery_sitl() {
     wait_until("landed and disarmed", Duration::from_secs(120), || {
         !gcs.telemetry().armed
     });
+
+    // A 16 cell pack: over what SYS_STATUS and BATTERY2 can count to (65.5 V),
+    // where their voltage starts again from 0.
+    set(&gcs, "SIM_BATT_VOLTAGE", 67.2);
+    wait_until("67.2 V", Duration::from_secs(15), || {
+        let t = gcs.telemetry();
+        (t.battery_voltage - 67.2).abs() < 1.0 && (t.battery2_voltage - 67.2).abs() < 1.0
+    });
+    for _ in 0..30 {
+        let t = gcs.telemetry();
+        assert!(
+            t.battery_voltage > 60.0 && t.battery2_voltage > 60.0,
+            "{t:?}"
+        );
+        sleep(Duration::from_millis(100));
+    }
+
+    // Told to report heights above the ground in VFR_HUD (DEV_OPTIONS bit 1),
+    // the copter's height above sea level is still the home field's 584 m.
+    set(&gcs, "DEV_OPTIONS", 2.0);
+    let t = gcs.telemetry();
+    assert!((t.alt_msl - 584.0).abs() < 5.0, "{} m", t.alt_msl);
     gcs.disconnect();
 }
