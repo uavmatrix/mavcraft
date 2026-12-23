@@ -58,3 +58,59 @@ export function frame(points: { lat: number; lon: number }[], pad = 0.15): { wes
     north: cLat + (dLat / 2) * (1 + pad * 2),
   };
 }
+
+/** Height of the light over the horizon, and its side: south-east on the northern half, as the sun stands when
+ *  satellites take their pictures (their own shadows then fall the same way); north-east on the southern half. */
+const SUN_UP = (42 * Math.PI) / 180;
+const SUN_AZ = (140 * Math.PI) / 180;
+/** Darkest a slope gets, and brightest (0..1 of the shadow and light colours over the map). */
+const SHADE = { dark: 0.62, darkMax: 0.6, light: 0.3, lightMax: 0.22 };
+
+/**
+ * Sunlight on an elevation tile as see-through pixels to lay over the map: flat ground stays as it is,
+ * slopes away from the sun get darker, slopes facing it a little lighter. `h` is `size` × `size` heights (m)
+ * of web-mercator tile row `y` at zoom `z`.
+ */
+export function sunShade(h: Float32Array, size: number, z: number, y: number): Uint8ClampedArray<ArrayBuffer> {
+  const out = new Uint8ClampedArray(size * size * 4);
+  const n = 2 ** z;
+  const lat = Math.atan(Math.sinh(Math.PI * (1 - (2 * (y + 0.5)) / n)));
+  const m = ((2 * Math.PI * 6378137) / (n * size)) * Math.cos(lat);
+  const az = lat >= 0 ? SUN_AZ : Math.PI - SUN_AZ;
+  // Light direction over the ground, relative to its upward part: flat ground is 1.
+  const e = Math.sin(az) / Math.tan(SUN_UP);
+  const s = -Math.cos(az) / Math.tan(SUN_UP);
+  for (let j = 0; j < size; j++) {
+    const up = Math.max(0, j - 1) * size;
+    const dn = Math.min(size - 1, j + 1) * size;
+    const ky = 1 / (((dn - up) / size) * m);
+    for (let i = 0; i < size; i++) {
+      const w = Math.max(0, i - 1);
+      const r = Math.min(size - 1, i + 1);
+      const de = (h[j * size + r] - h[j * size + w]) / ((r - w) * m);
+      const ds = (h[dn + i] - h[up + i]) * ky;
+      const light = Math.max(0, 1 - de * e - ds * s) / Math.sqrt(1 + de * de + ds * ds);
+      const o = (j * size + i) * 4;
+      if (light < 1) {
+        out[o] = 8;
+        out[o + 1] = 14;
+        out[o + 2] = 30;
+        out[o + 3] = 255 * Math.min(SHADE.darkMax, (1 - light) * SHADE.dark);
+      } else {
+        out[o] = 255;
+        out[o + 1] = 243;
+        out[o + 2] = 214;
+        out[o + 3] = 255 * Math.min(SHADE.lightMax, (light - 1) * SHADE.light);
+      }
+    }
+  }
+  return out;
+}
+
+/** Haze per metre of view, near the ground. */
+const HAZE = 6.5e-5;
+/** Above this height (m) the haze thins out, so a view from high up stays clear. */
+const HAZE_TOP = 2000;
+
+/** How thick the haze is from a camera this high (m). */
+export const hazeDensity = (height: number) => HAZE * Math.min(1, HAZE_TOP / Math.max(1, height));

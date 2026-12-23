@@ -42,7 +42,7 @@ async function decode(z: number, x: number, y: number): Promise<Float32Array | n
   return out;
 }
 
-function tile(z: number, x: number, y: number): Promise<Float32Array | null> {
+export function elevationTile(z: number, x: number, y: number): Promise<Float32Array | null> {
   const k = `${z}/${x}/${y}`;
   let p = tiles.get(k);
   if (p) {
@@ -93,7 +93,7 @@ async function heights(x: number, y: number, level: number): Promise<Float32Arra
       const lon = west + ((east - west) * i) / (SIZE - 1);
       const m = mercatorTile(lat, lon, z);
       const k = `${z}/${m.x}/${m.y}`;
-      if (!need.has(k)) need.set(k, tile(z, m.x, m.y));
+      if (!need.has(k)) need.set(k, elevationTile(z, m.x, m.y));
       // Cesium's world is above the ellipsoid; the tiles are above sea level.
       where.push({ k, fx: m.fx, fy: m.fy, n: geoidHeight(lat, lon) });
     }
