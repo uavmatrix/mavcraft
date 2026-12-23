@@ -7,7 +7,9 @@
 //! Messages from the vehicle's autopilot use the plain name (`ATTITUDE`);
 //! the same message from another sender (a gimbal, a second vehicle, the GCS)
 //! gets its sender in the key (`ATTITUDE[1:154]`) and an instance number, so
-//! presets pick the autopilot's first.
+//! presets pick the autopilot's first. So does a message that comes once per
+//! device: the second battery is `BATTERY_STATUS[1]`, and named values go by
+//! their name (`NAMED_VALUE_FLOAT[rpm]`).
 
 use std::collections::{BTreeMap, HashMap};
 
@@ -37,6 +39,30 @@ pub struct TlogLog {
     compid: u8,
     groups: Vec<Group>,
     by_key: HashMap<String, usize>,
+}
+
+/// What tells apart the devices a sender reports in one message.
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
+enum Part {
+    Whole,
+    /// A battery or a distance sensor.
+    Id(u8),
+    /// A named value, from a script or a companion computer.
+    Name(String),
+}
+
+/// BATTERY_STATUS, DISTANCE_SENSOR, NAMED_VALUE_FLOAT and NAMED_VALUE_INT.
+const PARTED: [u32; 4] = [147, 132, 251, 252];
+
+fn part_of(msg: &MavMessage) -> Part {
+    let name = |s: &str| Part::Name(s.trim_end_matches('\0').trim().to_string());
+    match msg {
+        MavMessage::BATTERY_STATUS(b) => Part::Id(b.id),
+        MavMessage::DISTANCE_SENSOR(d) => Part::Id(d.id),
+        MavMessage::NAMED_VALUE_FLOAT(v) => name(v.name.to_str().unwrap_or("")),
+        MavMessage::NAMED_VALUE_INT(v) => name(v.name.to_str().unwrap_or("")),
+        _ => Part::Whole,
+    }
 }
 
 /// Units of common fields, as MAVLink sends them (no scaling is applied, so
@@ -154,11 +180,18 @@ impl TlogLog {
             return Err(ReviewError::Empty);
         }
         let (sysid, compid) = find_vehicle(&log).unwrap_or((log.frames[0].sysid, 1));
-        // (sysid, compid, msgid) -> group
-        let mut seen: BTreeMap<(u8, u8, u32), usize> = BTreeMap::new();
+        let mut seen: BTreeMap<(u8, u8, u32, Part), usize> = BTreeMap::new();
         let mut groups: Vec<Group> = Vec::new();
         for (i, f) in log.frames.iter().enumerate() {
-            let k = (f.sysid, f.compid, f.msgid);
+            let part = if PARTED.contains(&f.msgid) {
+                match log.decode(f) {
+                    Some((_, msg)) => part_of(&msg),
+                    None => continue,
+                }
+            } else {
+                Part::Whole
+            };
+            let k = (f.sysid, f.compid, f.msgid, part);
             let gi = match seen.get(&k) {
                 Some(&g) => g,
                 None => {
@@ -169,16 +202,11 @@ impl TlogLog {
                     let name = msg.message_name().to_string();
                     let fields: Vec<String> =
                         numeric_fields(&msg).into_iter().map(|(n, _)| n).collect();
-                    let primary = f.sysid == sysid && f.compid == compid;
+                    // Its key and instance follow once all devices are known.
                     groups.push(Group {
-                        key: if primary {
-                            name.clone()
-                        } else {
-                            format!("{name}[{}:{}]", f.sysid, f.compid)
-                        },
+                        key: String::new(),
                         name,
-                        instance: (!primary)
-                            .then_some(u32::from(f.sysid) << 8 | u32::from(f.compid)),
+                        instance: None,
                         frames: Vec::new(),
                         fields,
                     });
@@ -187,6 +215,35 @@ impl TlogLog {
                 }
             };
             groups[gi].frames.push(i as u32);
+        }
+        let mut last = None;
+        let mut n = 0;
+        // In order of sender, message and device: a sender's first is 0.
+        for ((s, c, msgid, part), &gi) in &seen {
+            n = if last == Some((*s, *c, *msgid)) {
+                n + 1
+            } else {
+                0
+            };
+            last = Some((*s, *c, *msgid));
+            let primary = *s == sysid && *c == compid;
+            let device = match part {
+                Part::Name(name) => Some(name.clone()),
+                Part::Id(id) if n > 0 => Some(id.to_string()),
+                _ => None,
+            };
+            let g = &mut groups[gi];
+            g.key = match (primary, device) {
+                (true, None) => g.name.clone(),
+                (true, Some(d)) => format!("{}[{d}]", g.name),
+                (false, None) => format!("{}[{s}:{c}]", g.name),
+                (false, Some(d)) => format!("{}[{s}:{c}:{d}]", g.name),
+            };
+            g.instance = if primary {
+                (n > 0).then_some(n)
+            } else {
+                Some(u32::from(*s) << 8 | u32::from(*c))
+            };
         }
         groups.retain(|g| !g.fields.is_empty());
         if groups.is_empty() {
@@ -723,6 +780,52 @@ mod tests {
         let get = |id: &str| report.checks.iter().find(|c| c.id == id).unwrap();
         assert_eq!(get("vibration").status, analysis::Status::Warn);
         assert_eq!(get("gps").status, analysis::Status::Pass);
+    }
+
+    #[test]
+    fn batteries_and_named_values_do_not_mix() {
+        use mavlink::dialects::ardupilotmega::{BATTERY_STATUS_DATA, NAMED_VALUE_FLOAT_DATA};
+        let mut d = Vec::new();
+        frame(&mut d, T0, 1, 1, hb(true, 5));
+        for i in 0..20u64 {
+            let t = T0 + i * 100_000;
+            // The second battery happens to come first in this log.
+            for id in [1u8, 0] {
+                let bat = |remaining| {
+                    MavMessage::BATTERY_STATUS(BATTERY_STATUS_DATA {
+                        id,
+                        battery_remaining: remaining,
+                        ..Default::default()
+                    })
+                };
+                frame(&mut d, t, 1, 1, bat(80 - 60 * id as i8));
+                frame(&mut d, t, 1, 154, bat(50 + id as i8));
+            }
+            for (name, value) in [("rpm", 5000.0), ("temp", 21.5)] {
+                let msg = NAMED_VALUE_FLOAT_DATA {
+                    name: name.into(),
+                    value,
+                    ..Default::default()
+                };
+                frame(&mut d, t, 1, 1, MavMessage::NAMED_VALUE_FLOAT(msg));
+            }
+        }
+        let log = ReviewLog::from_bytes(PathBuf::from("two.tlog"), d).unwrap();
+        let all = |key: &str, field: &str| {
+            let c = log.column(key, field).unwrap();
+            assert_eq!(c.v.len(), 20, "{key}");
+            assert!(c.v.iter().all(|v| *v == c.v[0]), "{key}: {:?}", c.v);
+            c.v[0]
+        };
+        assert_eq!(all("BATTERY_STATUS", "battery_remaining"), 80.0);
+        assert_eq!(all("BATTERY_STATUS[1]", "battery_remaining"), 20.0);
+        assert_eq!(all("BATTERY_STATUS[1:154]", "battery_remaining"), 50.0);
+        assert_eq!(all("BATTERY_STATUS[1:154:1]", "battery_remaining"), 51.0);
+        assert_eq!(all("NAMED_VALUE_FLOAT[rpm]", "value"), 5000.0);
+        assert_eq!(all("NAMED_VALUE_FLOAT[temp]", "value"), 21.5);
+        // Presets take the first battery.
+        assert_eq!(log.key("BATTERY_STATUS", 0).unwrap(), "BATTERY_STATUS");
+        assert_eq!(log.key("BATTERY_STATUS", 1).unwrap(), "BATTERY_STATUS[1]");
     }
 
     /// The distance and top speed of 20 s due north at 10 m/s, armed, with
