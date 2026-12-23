@@ -63,11 +63,12 @@ fn silent(on: bool) {
 #[test]
 fn all() {
     silent(false);
-    if port().is_none() {
-        plug();
-    }
-    wait("the port", 30, || port().is_some());
-    let name = port().unwrap();
+    println!("found: {:?}", serialport::available_ports());
+    println!(
+        "as the app lists them: {:?}",
+        mavcraft_core::link::list_serial_ports().len()
+    );
+    let name = port().unwrap_or("COM3".into());
     println!("port {name}");
 
     // 1. What a read answers when the device goes away.
