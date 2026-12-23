@@ -491,8 +491,12 @@ pub fn airborne(t: &Telemetry) -> bool {
 /// is off the ground. The height above home alone doesn't tell: that home
 /// may have been set too high or too low. ArduCopter and ArduPlane report
 /// STANDBY while armed on the ground; PX4 is ACTIVE from arming on, so there
-/// the height decides.
-fn home_keeps_height(t: &Telemetry) -> bool {
+/// the height decides. A rover or boat is always on the ground, and the home
+/// ArduRover starts with can be at sea level (584 m too low in SITL).
+fn home_keeps_height(class: VehicleClass, t: &Telemetry) -> bool {
+    if matches!(class, VehicleClass::Rover | VehicleClass::Boat) {
+        return false;
+    }
     let standing = t.system_status == MavState::MAV_STATE_STANDBY as u8 && t.groundspeed <= 1.0;
     t.has_home && t.armed && !standing && (airborne(t) || t.alt_rel < -1.0)
 }
@@ -3097,7 +3101,7 @@ impl Gcs {
                 // In the air only home's place moves: its height is what
                 // every relative height counts from, and the vehicle's own
                 // would make 30 m up the new zero.
-                if home_keeps_height(&tel) {
+                if home_keeps_height(v.kind.class, &tel) {
                     let at = (tel.lat, tel.lon);
                     self.command_int_to(
                         job,
@@ -4640,19 +4644,22 @@ mod tests {
             system_status: state as u8,
             ..Default::default()
         };
-        assert!(home_keeps_height(&at(30.0, MavState::MAV_STATE_ACTIVE)));
+        let keeps = |t: &Telemetry| home_keeps_height(VehicleClass::Copter, t);
+        assert!(keeps(&at(30.0, MavState::MAV_STATE_ACTIVE)));
+        let rover = at(584.0, MavState::MAV_STATE_ACTIVE);
+        assert!(!home_keeps_height(VehicleClass::Rover, &rover));
         // A home set too high, and a vehicle in the air below it.
-        assert!(home_keeps_height(&at(-5.0, MavState::MAV_STATE_ACTIVE)));
+        assert!(keeps(&at(-5.0, MavState::MAV_STATE_ACTIVE)));
         // Armed on the ground under or over a home set wrong.
-        assert!(!home_keeps_height(&at(-5.0, MavState::MAV_STATE_STANDBY)));
-        assert!(!home_keeps_height(&at(5.0, MavState::MAV_STATE_STANDBY)));
+        assert!(!keeps(&at(-5.0, MavState::MAV_STATE_STANDBY)));
+        assert!(!keeps(&at(5.0, MavState::MAV_STATE_STANDBY)));
         // A failsafe replaces the state: the height decides.
-        assert!(home_keeps_height(&at(30.0, MavState::MAV_STATE_CRITICAL)));
-        assert!(!home_keeps_height(&at(0.1, MavState::MAV_STATE_CRITICAL)));
+        assert!(keeps(&at(30.0, MavState::MAV_STATE_CRITICAL)));
+        assert!(!keeps(&at(0.1, MavState::MAV_STATE_CRITICAL)));
         // Never armed: on the ground.
         let mut parked = at(30.0, MavState::MAV_STATE_STANDBY);
         parked.armed = false;
-        assert!(!home_keeps_height(&parked));
+        assert!(!keeps(&parked));
     }
 
     #[test]
