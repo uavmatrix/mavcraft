@@ -81,9 +81,26 @@ jobs:
         run: npm ci
       - name: Xcode project
         run: node scripts/ios-project.mjs
+      - name: Simulators here
+        run: xcrun simctl list runtimes && xcrun simctl list devices available | grep -E "^--|iPhone 17 Pro Max|iPad Pro 13"
       - name: Build (debug, with the test script in the page)
         working-directory: app
-        run: npx tauri ios build --debug --target x86_64 --config '{"build":{"beforeBuildCommand":"npm run build && node e2e/ios_inject.mjs"}}'
+        # Tauri asks Xcode for "Any iOS Simulator Device" by name. Xcode on Intel
+        # knows it only as the generic destination.
+        run: |
+          mkdir -p "$RUNNER_TEMP/shim"
+          cat > "$RUNNER_TEMP/shim/xcodebuild" <<'EOF'
+          #!/bin/bash
+          args=()
+          for a in "$@"; do
+            [ "$a" = "platform=iOS Simulator,name=Any iOS Simulator Device" ] && a="generic/platform=iOS Simulator"
+            args+=("$a")
+          done
+          exec /usr/bin/xcodebuild "${args[@]}"
+          EOF
+          chmod +x "$RUNNER_TEMP/shim/xcodebuild"
+          export PATH="$RUNNER_TEMP/shim:$PATH"
+          npx tauri ios build --debug --target x86_64 --config '{"build":{"beforeBuildCommand":"npm run build && node e2e/ios_inject.mjs"}}'
       - name: Simulated vehicle
         run: cargo build -p mavcraft-sim --example pair_demo
       - name: Make room
