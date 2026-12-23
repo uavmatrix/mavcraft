@@ -4,7 +4,7 @@
 import { create } from "zustand";
 import { inTauri, type MissionItem } from "./core";
 import { ELEVATION_SET_LAYER, MAX_SET_TILES, countTiles, resolveMap, setLayer, type Bounds, type MapSettings, type SetLayer } from "./maps";
-import { vehicleHomeKey, withVehicleHome } from "./homeItem";
+import { vehicleHome, vehicleHomeKey, withVehicleHome } from "./homeItem";
 import { isNavWithPosition } from "./mission";
 import { clearMapForDrawing, importedSets, tiles, useNet, useOffline, type Draft, type TileSet } from "./offline";
 import { useApp } from "./store";
@@ -32,14 +32,14 @@ function loiterRadius(it: MissionItem): number {
 
 /** The box around every positioned mission item (home included, the vehicle's when the plan has none), grown by `marginM`
  *  plus the largest loiter radius. Null when the mission has no positions. */
-export function missionBounds(items: MissionItem[], marginM = MISSION_MARGIN_M): Bounds | null {
+export function missionBounds(items: MissionItem[], marginM = MISSION_MARGIN_M, home = vehicleHome()): Bounds | null {
   let n = -90;
   let s = 90;
   let e = -180;
   let w = 180;
   let r = 0;
   let any = false;
-  for (const it of withVehicleHome(items)) {
+  for (const it of withVehicleHome(items, home)) {
     if (!isNavWithPosition(it)) continue;
     any = true;
     n = Math.max(n, it.x);
@@ -165,7 +165,7 @@ export function mapCheckLayers(s: MapSettings, sets: TileSet[]): { layers: SetLa
 /** Work out how much of the mission's area is cached. */
 export async function computeMissionCache(): Promise<MissionCache> {
   const app = useApp.getState();
-  const b = missionBounds(app.mission);
+  const b = missionBounds(app.mission, MISSION_MARGIN_M, vehicleHome(app.t));
   if (!b) return NO_MISSION;
   const sets = useOffline.getState().sets;
   const s = app.settings;
@@ -208,7 +208,7 @@ if (inTauri) {
     if (a.mission !== lastMission || home !== lastHome) {
       lastMission = a.mission;
       lastHome = home;
-      missionKey = JSON.stringify(missionBounds(a.mission));
+      missionKey = JSON.stringify(missionBounds(a.mission, MISSION_MARGIN_M, vehicleHome(a.t)));
     }
     if (a.settings !== lastSettings || o.sets !== lastSets) {
       lastSettings = a.settings;
