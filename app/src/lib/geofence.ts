@@ -27,11 +27,14 @@ export interface FenceZone {
   home?: true;
 }
 
-/** A rally point: a safe place to return to. Altitude is relative to home, in metres. */
+/** A rally point: a safe place to return to. */
 export interface RallyPoint {
   lat: number;
   lon: number;
+  /** Metres, in `frame`. */
   alt: number;
+  /** What `alt` is measured from: 0 sea level, 10 the ground. Not set: home. */
+  frame?: number;
 }
 
 export const FENCE_CMD = {
@@ -133,11 +136,18 @@ export function itemsToFence(items: MissionItem[]): {
 }
 
 export function rallyToItems(points: RallyPoint[]): MissionItem[] {
-  return points.map((p, i) => item(i, RALLY_CMD, FRAME_RELATIVE, 0, p.lat, p.lon, p.alt));
+  return points.map((p, i) => item(i, RALLY_CMD, p.frame ?? FRAME_RELATIVE, 0, p.lat, p.lon, p.alt));
+}
+
+/** The rally point with its altitude measured from `frame` (a MAV_FRAME; the _INT ones mean the same). */
+export function rallyIn(p: RallyPoint, frame: number | null | undefined): RallyPoint {
+  const { lat, lon, alt } = p;
+  const f = frame === 5 ? FRAME_GLOBAL : frame === 11 ? 10 : frame;
+  return f === FRAME_GLOBAL || f === 10 ? { lat, lon, alt, frame: f } : { lat, lon, alt };
 }
 
 export function itemsToRally(items: MissionItem[]): RallyPoint[] {
-  return items.filter((it) => it.command === RALLY_CMD).map((it) => ({ lat: it.x, lon: it.y, alt: it.z }));
+  return items.filter((it) => it.command === RALLY_CMD).map((it) => rallyIn({ lat: it.x, lon: it.y, alt: it.z }, it.frame));
 }
 
 /** Which list a loaded file holds, from its commands. */

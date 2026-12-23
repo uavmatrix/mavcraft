@@ -12,7 +12,7 @@ use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-use crate::mission::{cmd, renumber, MissionItem, FRAME_GLOBAL};
+use crate::mission::{cmd, renumber, xy_from_file, MissionItem, FRAME_GLOBAL};
 use crate::Error;
 
 const DO_JUMP: u16 = 177;
@@ -53,8 +53,16 @@ pub struct PlanFence {
 pub struct RallyPoint {
     pub lat: f64,
     pub lon: f64,
-    /// metres above home
+    /// metres, in `frame`
     pub alt: f64,
+    /// What `alt` is measured from, as a MAV_FRAME: 0 sea level, 10 the
+    /// ground. None: home.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub frame: Option<u8>,
+    /// Height of the ground there above sea level, when known: only for
+    /// saving a point measured from the ground.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ground: Option<f64>,
 }
 
 /// Everything a `.plan` holds that MavCraft uses.
@@ -78,6 +86,24 @@ pub struct PlanVehicle {
 /// Ours, in `geoFence`: circles around a home that wasn't known when saving.
 /// Not among `circles`, where other apps would put them at 0, 0.
 const HOME_CIRCLES: &str = "homeCircles";
+
+/// Ours, in `rallyPoints`: for each point null, or its altitude when that isn't
+/// above home, the only one `points` can say.
+const RALLY_ALTITUDES: &str = "altitudes";
+
+/// A rally altitude above home, for `points`. Without knowing home, or the
+/// ground for a point measured from it, the number stays.
+fn above_home(r: &RallyPoint, home: Option<&MissionItem>) -> f64 {
+    let above_sea = match r.frame {
+        None => return r.alt,
+        Some(FRAME_GLOBAL) => Some(r.alt),
+        Some(_) => r.ground.map(|g| g + r.alt),
+    };
+    match (above_sea, home) {
+        (Some(z), Some(h)) if h.x != 0.0 || h.y != 0.0 => z - f64::from(h.z),
+        _ => r.alt,
+    }
+}
 
 fn unplaced(c: &FenceCircle) -> bool {
     c.home && c.lat == 0.0 && c.lon == 0.0
@@ -112,8 +138,8 @@ fn simple(
         param2: param(p.get(1)),
         param3: param(p.get(2)),
         param4: param(p.get(3)),
-        x: pos(4),
-        y: pos(5),
+        x: xy_from_file(command, pos(4)),
+        y: xy_from_file(command, pos(5)),
         z: pos(6) as f32,
     };
     // +1: slot 0 is home.
@@ -226,16 +252,23 @@ pub fn from_plan_file(text: &str) -> Result<PlanFile, Error> {
             });
         }
     }
+    let altitudes = &doc["rallyPoints"][RALLY_ALTITUDES];
     let rally = doc["rallyPoints"]["points"]
         .as_array()
         .map(Vec::as_slice)
         .unwrap_or(&[])
         .iter()
-        .filter_map(|p| {
+        .enumerate()
+        .filter_map(|(i, p)| {
+            let own = &altitudes[i];
+            let frame = own["frame"].as_u64().map(|f| f as u8);
+            let alt = if frame.is_some() { &own["alt"] } else { &p[2] };
             Some(RallyPoint {
                 lat: p.get(0)?.as_f64()?,
                 lon: p.get(1)?.as_f64()?,
-                alt: p.get(2).and_then(Value::as_f64).unwrap_or(0.0),
+                alt: alt.as_f64().unwrap_or(0.0),
+                frame,
+                ground: None,
             })
         })
         .collect();
@@ -318,7 +351,8 @@ pub fn to_plan_file(
         },
         "rallyPoints": {
             "version": 2,
-            "points": rally.iter().map(|r| json!([r.lat, r.lon, r.alt])).collect::<Vec<_>>(),
+            "points": rally.iter().map(|r| json!([r.lat, r.lon, above_home(r, home)])).collect::<Vec<_>>(),
+            RALLY_ALTITUDES: rally.iter().map(|r| r.frame.map(|f| json!({ "frame": f, "alt": r.alt }))).collect::<Vec<_>>(),
         },
     });
     serde_json::to_string_pretty(&doc).unwrap_or_default()
@@ -388,6 +422,43 @@ mod tests {
         assert_eq!(back.mission[6].param1, 2.0, "jump target kept");
         assert_eq!(back.fence, p.fence);
         assert_eq!(back.rally, p.rally);
+    }
+
+    #[test]
+    fn rally_altitudes_keep_their_frame() {
+        let home = MissionItem {
+            frame: FRAME_GLOBAL,
+            ..MissionItem::waypoint(0, 47.0, 8.0, 500.0)
+        };
+        let at = |alt, frame| RallyPoint {
+            lat: 47.1,
+            lon: 8.1,
+            alt,
+            frame,
+            ground: None,
+        };
+        let rally = [at(40.0, None), at(620.0, Some(0)), at(30.0, Some(10))];
+        let fence = PlanFence::default();
+        let text = to_plan_file(
+            std::slice::from_ref(&home),
+            &fence,
+            &rally,
+            PlanVehicle::default(),
+        );
+        let doc: Value = serde_json::from_str(&text).unwrap();
+        // Other apps read every point as above home.
+        let z = |i: usize| doc["rallyPoints"]["points"][i][2].as_f64().unwrap();
+        assert_eq!((z(0), z(1), z(2)), (40.0, 120.0, 30.0));
+        assert_eq!(from_plan_file(&text).unwrap().rally, rally);
+        // 30 m over ground at 600 m is 130 m above home.
+        let on_ground = RallyPoint {
+            ground: Some(600.0),
+            ..rally[2]
+        };
+        assert_eq!(above_home(&on_ground, Some(&home)), 130.0);
+        // Home not known: the number stays what it is.
+        let text = to_plan_file(&[], &fence, &rally, PlanVehicle::default());
+        assert_eq!(from_plan_file(&text).unwrap().rally, rally);
     }
 
     #[test]

@@ -21,6 +21,7 @@ import {
   review,
   shownValue,
   snap,
+  typedValue,
   valueOf,
   type Change,
   type Flag,
@@ -67,9 +68,10 @@ export function TuneInput({
   const [text, setText] = useState(shown);
   useEffect(() => setText(shown), [shown]);
   const commit = () => {
-    const v = Number(text.replace(",", "."));
-    if (text.trim() === "" || !isFinite(v)) return setText(shown);
-    if (v < def.hard[0] || v > def.hard[1]) {
+    const v = typedValue(def, text, shown);
+    // The box then shows what was kept, also when that is the old value.
+    if (typeof v === "number") onCommit(v);
+    if (v === "range")
       useApp
         .getState()
         .toast(
@@ -80,9 +82,7 @@ export function TuneInput({
             unit: def.unit ?? "",
           }),
         );
-      return setText(shown);
-    }
-    onCommit(v);
+    setText(shown);
   };
   const keys = useFieldKeys(commit, () => setText(shown));
   return (
@@ -141,8 +141,8 @@ export function TuneRow({ def }: { def: TuneDef }) {
   const edited = pending !== undefined;
   const flags = edited ? review(def, cur, value) : [];
   const linked = !!def.links?.length;
-  const set = (shown: number) =>
-    edit(def.name, toStored(def, snap(def, shown)), linked);
+  // A typed value stays as typed; only the slider keeps to the steps.
+  const set = (shown: number) => edit(def.name, toStored(def, shown), linked);
   const help = t(`tuning.h.${def.key}`, { defaultValue: "" });
   const [lo, hi] = def.hard;
   const pct = (x: number) => ((x - lo) / (hi - lo)) * 100;
@@ -194,7 +194,7 @@ export function TuneRow({ def }: { def: TuneDef }) {
             max={hi}
             step={def.step}
             value={shown}
-            onChange={(e) => set(Number(e.target.value))}
+            onChange={(e) => set(snap(def, Number(e.target.value)))}
           />
           {def.safe && (
             <div

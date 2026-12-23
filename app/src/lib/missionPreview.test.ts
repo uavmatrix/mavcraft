@@ -124,7 +124,7 @@ describe("camera", () => {
     expect(cs[4].pitch).toBe(-90);
   });
   it("reads gimbal manager pitch/yaw with its yaw-lock flag and ignores a half-set one", () => {
-    const items = [home(), item(1000, { frame: 2, param1: -30, param2: 90, x: 16e-7 }), item(1000, { frame: 2, param1: -60, param2: NaN }), wp(0, 0, 10)];
+    const items = [home(), item(1000, { frame: 2, param1: -30, param2: 90, x: 16 }), item(1000, { frame: 2, param1: -60, param2: NaN }), wp(0, 0, 10)];
     const cs = cameraStates(items, [1, 2, 3], rel);
     expect(cs[1]).toMatchObject({ pitch: -30, yaw: 90, yawEarth: true });
     expect(cs[2]).toMatchObject({ pitch: -30, yaw: 90 });

@@ -248,6 +248,56 @@ fn ardupilot_plane_sitl() {
     gcs.disconnect();
 }
 
+/// A QuadPlane's lift motors are on outputs 5 to 8 here. ArduPlane up to 4.6
+/// refuses to end a motor test, so Stop uses the safety switch and sets it
+/// back once the test has run out.
+#[test]
+fn ardupilot_quadplane_motor_test_stop_sitl() {
+    let Ok(bin) = std::env::var("ARDUPILOT_SITL_PLANE") else {
+        eprintln!("ARDUPILOT_SITL_PLANE not set: skipping");
+        return;
+    };
+    let _sitl = Sitl::start(Path::new(&bin), "quadplane", &["quadplane.parm"], 9);
+    let gcs = connect(9);
+    let outputs_on = |t: &mavcraft_core::state::Telemetry| t.sensors_enabled & (1 << 15) != 0;
+    let turning = |t: &mavcraft_core::state::Telemetry| t.servo[4..8].iter().any(|v| *v > 1100);
+    wait_until("outputs on", Duration::from_secs(60), || {
+        outputs_on(&gcs.telemetry())
+    });
+    wait_until("a motor test", Duration::from_secs(60), || {
+        gcs.motor_test(1, 30.0, 6.0, 1).is_ok()
+    });
+    let started = Instant::now();
+    wait_until("a lift motor turning", Duration::from_secs(5), || {
+        turning(&gcs.telemetry())
+    });
+
+    gcs.motor_test_stop(4).unwrap();
+    wait_until("motors stopped", Duration::from_secs(2), || {
+        !turning(&gcs.telemetry())
+    });
+    assert!(
+        started.elapsed() < Duration::from_secs(5),
+        "ran out by itself"
+    );
+    // Never on again while the vehicle's own test counts down.
+    while started.elapsed() < Duration::from_millis(6500) {
+        assert!(!turning(&gcs.telemetry()));
+        sleep(Duration::from_millis(50));
+    }
+    // The switch is as it was, and the next test runs.
+    wait_until("outputs on again", Duration::from_secs(10), || {
+        outputs_on(&gcs.telemetry())
+    });
+    wait_until("the next motor test", Duration::from_secs(5), || {
+        gcs.motor_test(2, 30.0, 1.0, 1).is_ok()
+    });
+    wait_until("a lift motor turning again", Duration::from_secs(5), || {
+        turning(&gcs.telemetry())
+    });
+    gcs.disconnect();
+}
+
 #[test]
 fn ardupilot_quadplane_sitl() {
     let Ok(bin) = std::env::var("ARDUPILOT_SITL_PLANE") else {

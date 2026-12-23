@@ -73,6 +73,21 @@ describe("fence items", () => {
 });
 
 describe("rally items", () => {
+  it("keep what their altitude is measured from", () => {
+    // As ArduPilot sends them: above sea level, above home, above the ground.
+    const read = [0, 3, 10, 5, 6, 11].map((frame, i) => ({ ...rallyToItems([{ ...home, alt: 600 }])[0], seq: i, frame }));
+    const pts = itemsToRally(read);
+    expect(pts.map((p) => p.frame)).toEqual([0, undefined, 10, 0, undefined, 10]);
+    expect(rallyToItems(pts).map((it) => [it.frame, it.z])).toEqual([
+      [0, 600],
+      [3, 600],
+      [10, 600],
+      [0, 600],
+      [3, 600],
+      [10, 600],
+    ]);
+  });
+
   it("round-trips with relative altitude", () => {
     const pts = [
       { lat: 59.9, lon: 10.7, alt: 30 },

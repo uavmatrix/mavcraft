@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { commandDef, commandsFor, framesFor } from "./missionCommands";
-import { newWaypoint, withCommand } from "./mission";
+import { isNavWithPosition, newWaypoint, withCommand } from "./mission";
 
 describe("INAV mission catalog", () => {
   it("offers only what the INAV bridge can turn into waypoints", () => {
@@ -28,6 +28,18 @@ describe("INAV mission catalog", () => {
   it("has no terrain frame on INAV", () => {
     expect(framesFor("inav").map((f) => f.id)).toEqual([3, 0]);
     expect(framesFor("px4").map((f) => f.id)).toEqual([3, 0, 10]);
+  });
+});
+
+describe("a camera row", () => {
+  it("takes a photo when added: the shutter is parameter 5, in x", () => {
+    expect(withCommand(newWaypoint(1, 59.9, 10.7, 30), 203)).toMatchObject({ frame: 2, x: 1, y: 0, z: 0 });
+    expect(isNavWithPosition(withCommand(newWaypoint(1, 59.9, 10.7, 30), 203))).toBe(false);
+    // Any other command without a place still loses the waypoint's.
+    // Back to a waypoint: the shutter is no latitude.
+    const shutter = withCommand(newWaypoint(1, 59.9, 10.7, 30), 203);
+    expect(withCommand(shutter, 16, { lat: 59.8, lon: 10.6 })).toMatchObject({ x: 59.8, y: 10.6 });
+    expect(withCommand(newWaypoint(1, 59.9, 10.7, 30), 183)).toMatchObject({ x: 0, y: 0 });
   });
 });
 

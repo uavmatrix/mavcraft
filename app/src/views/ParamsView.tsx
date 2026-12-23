@@ -18,7 +18,7 @@ import { ConfirmButton } from "../components/VehicleActions";
 import { paramAlias } from "../lib/paramNames";
 import { devIdClass as devCls, describeDevId } from "../lib/devId";
 import { bitList, docFor, enumOption, hasBit, loadArduPilotDocs, searchText, useParamDocs, valueLabel, valueList, type Doc, type Docs } from "../lib/paramDocs";
-import { isStoredCount, parseParamFile, sameValue as sameF32, type ParamFile } from "../lib/paramFile";
+import { idLast, isStoredCount, parseParamFile, sameValue as sameF32, type ParamFile } from "../lib/paramFile";
 import { ParamDetails } from "../components/params/ParamDetails";
 import { ParamCompare } from "../components/params/ParamCompare";
 
@@ -291,7 +291,10 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
     setSelected(new Set());
     useApp.getState().toast("ok", t("params.resetCount", { count: n }));
   };
-  const pending = Object.keys(edits).filter((k) => params[k] && Number(edits[k]) !== params[k].value && edits[k].trim() !== "");
+  const pending = idLast(
+    Object.keys(edits).filter((k) => params[k] && Number(edits[k]) !== params[k].value && edits[k].trim() !== ""),
+    (k) => k,
+  );
 
   const writeAll = async () => {
     // The whole batch goes to the drone it started on; it stops if that changes.

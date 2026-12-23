@@ -171,9 +171,12 @@ fn ardupilot_copter_sitl() {
     assert_eq!(f[1].param1, 4.0);
     assert!((f[3].x - fence[3].x).abs() < 1e-6);
     let r = gcs.mission_download_of(MissionType::Rally).unwrap();
-    assert_eq!(r.len(), 1);
-    assert_eq!(r[0].command, cmd::NAV_RALLY_POINT);
-    assert!((r[0].z - 25.0).abs() < 0.5);
+    assert_eq!(r.len(), rally.len(), "{r:?}");
+    for (back, sent) in r.iter().zip(&rally) {
+        assert_eq!(back.command, cmd::NAV_RALLY_POINT);
+        assert_eq!(back.frame, sent.frame, "what the altitude is measured from");
+        assert!((back.z - sent.z).abs() < 0.5);
+    }
     assert_eq!(gcs.mission_download().unwrap().len(), items.len());
     // Cleared again before flying, so RTL goes home as the test expects.
     gcs.mission_clear_of(MissionType::Fence).unwrap();
@@ -473,7 +476,8 @@ fn review_flight_log(dir: &std::path::Path) {
     );
 }
 
-/// A keep-in circle round home, a keep-out square 150 m north, and one rally point.
+/// A keep-in circle round home, a keep-out square 150 m north, and rally
+/// points measured from home, sea level and the ground.
 fn geo_lists(lat: f64, lon: f64) -> (Vec<MissionItem>, Vec<MissionItem>) {
     let item = |command: u16, frame: u8, p1: f32, x: f64, y: f64, z: f32| MissionItem {
         command,
@@ -508,6 +512,14 @@ fn geo_lists(lat: f64, lon: f64) -> (Vec<MissionItem>, Vec<MissionItem>) {
         ));
     }
     mavcraft_core::mission::renumber(&mut fence);
-    let rally = vec![item(cmd::NAV_RALLY_POINT, 3, 0.0, lat - 0.0005, lon, 25.0)];
+    let mut rally: Vec<_> = [(3, 25.0), (FRAME_GLOBAL, 620.0), (10, 35.0)]
+        .into_iter()
+        .zip(1..)
+        .map(|((frame, alt), i)| {
+            let lat = lat - 0.0005 * f64::from(i);
+            item(cmd::NAV_RALLY_POINT, frame, 0.0, lat, lon, alt)
+        })
+        .collect();
+    mavcraft_core::mission::renumber(&mut rally);
     (fence, rally)
 }

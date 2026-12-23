@@ -152,6 +152,37 @@ impl TextJoiner {
     }
 }
 
+/// The texts of a recorded log. Each component numbers its own texts.
+#[derive(Default)]
+pub(crate) struct LogTexts {
+    joiners: BTreeMap<u8, TextJoiner>,
+}
+
+/// A text from a log: when (µs), severity, text.
+pub(crate) type LogText = (u64, u8, String);
+
+impl LogTexts {
+    /// The texts that are whole with this message, or given up on by now.
+    pub(crate) fn push(&mut self, compid: u8, s: &STATUSTEXT_DATA, t_us: u64) -> Vec<LogText> {
+        let joiner = self.joiners.entry(compid).or_default();
+        let whole = joiner.push(s, t_us / 1000);
+        let mut out = from_cut(joiner.take_cut(t_us / 1000));
+        out.extend(whole.map(|text| (t_us, s.severity as u8, text)));
+        out
+    }
+
+    /// The end of the log: the rest, as far as it came.
+    pub(crate) fn finish(mut self) -> Vec<LogText> {
+        let rest = self.joiners.values_mut().map(TextJoiner::take_rest);
+        rest.flat_map(from_cut).collect()
+    }
+}
+
+fn from_cut(cut: Vec<CutText>) -> Vec<LogText> {
+    let us = |c: CutText| (c.at * 1000, c.severity, c.text);
+    cut.into_iter().map(us).collect()
+}
+
 /// Trimmed, without what PX4 puts after a tab (an optional longer description).
 fn tidy(text: &str) -> Option<String> {
     let text = text.split('\t').next().unwrap_or("").trim();
