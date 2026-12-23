@@ -329,16 +329,28 @@ export function takeMessages(msgs: StatusText[], at: number | null) {
   const s = useScripts.getState();
   const lines = [...s.lines, ...fresh.map((m) => toLine(m, at))].slice(-MAX_LINES);
   const restarted = fresh.some((m) => isRestart(m.text));
-  // The engine only speaks while it runs, so it needs no reboot after all.
-  const running = fresh.some((m) => m.text.startsWith("Scripting: "));
-  s.set({ lines, ...(restarted ? { changed: new Set<string>() } : {}), ...(running ? { needsReboot: false } : {}) });
+  s.set(restarted ? { lines, changed: new Set() } : { lines });
 }
 
-/** SCR_ENABLE of drone `of` went from `was` to `now`, from whichever page. */
-export function noteScriptingEnable(of: number | null, was: number | undefined, now: number | undefined) {
+const lastTime = (msgs: StatusText[]) => msgs.reduce((t, m) => Math.max(t, m.t_ms), 0);
+// The time of the last message when scripting was turned on, per drone.
+const turnedOnAt = new Map<number | null, number>();
+
+/** SCR_ENABLE of drone `of`, with these messages so far, went from `was` to `now`, from whichever page. */
+export function noteScriptingEnable(of: number | null, was: number | undefined, now: number | undefined, msgs: StatusText[] = []) {
   if (was === undefined || now === undefined || was > 0 === now > 0) return;
+  turnedOnAt.set(of, lastTime(msgs));
   patchScripts(of, () => ({ needsReboot: now > 0 }));
 }
+
+/** Turned off and on again since it started, the engine runs without a reboot, and says so. */
+export function noteScriptingRuns(of: number | null, msgs: StatusText[]) {
+  if (!needsRebootOf(of)) return;
+  const since = turnedOnAt.get(of) ?? 0;
+  if (msgs.some((m) => m.t_ms > since && m.text.startsWith("Scripting: "))) noteScriptsBoot(of);
+}
+
+const needsRebootOf = (of: number | null) => (of === owner || of === null ? useScripts.getState() : kept.get(of))?.needsReboot ?? false;
 
 /** Drone `of` started again: scripting runs if it is on. */
 export function noteScriptsBoot(of: number | null) {
@@ -371,8 +383,9 @@ export function restartedByHand(waiting: number[], fleet: Pick<FleetVehicle, "sy
 /** Notice scripting being turned on from any page, once per window at its start. */
 export function watchScriptingEnable() {
   useApp.subscribe((s, prev) => {
+    if (s.messages !== prev.messages) noteScriptingRuns(shownSysid(), s.messages);
     if (s.params === prev.params || s.paramsOf === null || s.paramsOf !== prev.paramsOf) return;
-    noteScriptingEnable(s.paramsOf, prev.params.SCR_ENABLE?.value, s.params.SCR_ENABLE?.value);
+    noteScriptingEnable(s.paramsOf, prev.params.SCR_ENABLE?.value, s.params.SCR_ENABLE?.value, s.messages);
   });
   onRebootSent((sent) => {
     const of = shownSysid();
@@ -383,8 +396,7 @@ export function watchScriptingEnable() {
     );
   });
   useFleet.subscribe((s, before) => {
-    const waiting = [...kept].filter(([, k]) => k.needsReboot).map(([id]) => id);
-    if (owner !== null && useScripts.getState().needsReboot) waiting.push(owner);
+    const waiting = [...new Set([...kept.keys(), ...(owner === null ? [] : [owner])])].filter(needsRebootOf);
     if (waiting.length) restartedByHand(waiting, s.vehicles, before.vehicles).forEach(noteScriptsBoot);
   });
 }

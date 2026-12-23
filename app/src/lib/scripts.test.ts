@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { appletVehicle, isEngineInfo, filterApplets, lastError, linesForScript, markChanged, newScriptTemplate, noteScriptingEnable, noteScriptsBoot, parseLuaError, patchScripts, restartedByHand, scriptName, scriptsOwner, scriptStatus, showScriptsOf, takeMessages, useScripts, type Applet, type ConsoleLine } from "./scripts";
+import { appletVehicle, isEngineInfo, filterApplets, lastError, linesForScript, markChanged, newScriptTemplate, noteScriptingEnable, noteScriptingRuns, noteScriptsBoot, parseLuaError, patchScripts, restartedByHand, scriptName, scriptsOwner, scriptStatus, showScriptsOf, takeMessages, useScripts, type Applet, type ConsoleLine } from "./scripts";
 
 let id = 0;
 const line = (text: string, severity = 6): ConsoleLine => ({ id: id++, at: 0, severity, text, error: parseLuaError(text) });
@@ -160,10 +160,13 @@ describe("scripting turned on needs a reboot", () => {
     expect(waits()).toBe(false);
   });
   it("stops asking when the engine turns out to run", () => {
-    noteScriptingEnable(1, 0, 1);
-    takeMessages([{ severity: 6, text: "EKF3 active", t_ms: 91000 }], 5);
+    const before = [{ severity: 2, text: "Scripting: stopped", t_ms: 90000 }];
+    noteScriptingEnable(1, 0, 1, before);
+    noteScriptingRuns(1, before); // said before it was turned on
+    const later = [...before, { severity: 6, text: "EKF3 active", t_ms: 91000 }];
+    noteScriptingRuns(1, later);
     expect(waits()).toBe(true);
-    takeMessages([{ severity: 2, text: "Scripting: restarted", t_ms: 92000 }], 6);
+    noteScriptingRuns(1, [...later, { severity: 2, text: "Scripting: restarted", t_ms: 92000 }]);
     expect(waits()).toBe(false);
   });
   it("keeps it per drone", () => {
