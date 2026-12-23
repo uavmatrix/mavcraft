@@ -68,6 +68,10 @@
   },
   "common": {
     "readMore": "Magbasa pa",
+    "resetDefaults": "I-reset sa default",
+    "resetDone": "Naibalik na ang mga default.",
+    "atDefaults": "Naka-default na ang lahat",
+    "undo": "I-undo",
     "close": "Isara",
     "delete": "Burahin",
     "off": "Naka-off",
@@ -740,8 +744,7 @@
       "active": "Column na aktibo ngayon",
       "activeHelp": "Kamakailan at umuulit pa ring mga babala at error, pati ang link at GPS",
       "muted": "Mga na-mute na teksto",
-      "mutedNone": "Wala. I-mute ang isang teksto mula sa hanay nito sa panel ng Mga Mensahe.",
-      "reset": "I-reset ang mga setting ng mensahe"
+      "mutedNone": "Wala. I-mute ang isang teksto mula sa hanay nito sa panel ng Mga Mensahe."
     }
   },
   "mode": {

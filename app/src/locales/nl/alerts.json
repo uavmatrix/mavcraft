@@ -60,7 +60,6 @@
   "altMax": "Hoogte boven start",
   "distMax": "Afstand van start",
   "limitHelp": "Een zachte limiet voor je eigen ogen en oren; het verandert de fence van het voertuig niet.",
-  "reset": "Meldingen terugzetten naar standaard",
   "mute": "Gesproken meldingen dempen",
   "unmute": "Gesproken meldingen weer aanzetten",
   "say": {

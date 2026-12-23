@@ -1,5 +1,6 @@
 // Connections drawer → Telemetry rates (Mission Planner's per-group rates).
 import { useTranslation } from "react-i18next";
+import { ResetSection } from "../ResetSection";
 import { Row, SectionTitle } from "../ParamControls";
 import { NumField } from "./NumField";
 import { RATE_GROUPS, RATES_AUTO, RATES_LORA, RATES_LOW, estimateBytes, useStreamRates, type RateMode } from "../../lib/streamRates";
@@ -42,6 +43,7 @@ export function StreamRatesSection() {
       )}
       {r.mode !== "vehicle" && <p className="px-3 pt-1 text-[10.5px] text-dim">{t("rates.estimate", { kb: (estimateBytes(shown) / 1000).toFixed(1) })}</p>}
       <p className="px-3 pb-2 text-[10.5px] text-dim">{t("rates.fleetNote")}</p>
+      <ResetSection prefs={useStreamRates} />
     </>
   );
 }

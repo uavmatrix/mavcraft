@@ -1,5 +1,6 @@
 // App drawer → Units: a one-click system preset, or each quantity on its own.
 import { useTranslation } from "react-i18next";
+import { ResetSection } from "../ResetSection";
 import { Row, SectionTitle } from "../ParamControls";
 import { isolate } from "../../lib/bidi";
 import { UNIT_CHOICES, UNIT_PRESETS, presetOf, useUnits, type UnitPrefs } from "../../lib/units";
@@ -31,6 +32,7 @@ export function UnitsSection() {
           </div>
         </Row>
       ))}
+      <ResetSection prefs={useUnits} />
     </>
   );
 }

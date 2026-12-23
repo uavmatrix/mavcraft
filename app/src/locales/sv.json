@@ -68,6 +68,10 @@
   },
   "common": {
     "readMore": "Läs mer",
+    "resetDefaults": "Återställ till standard",
+    "resetDone": "Standardvärdena är återställda.",
+    "atDefaults": "Allt står redan på standard",
+    "undo": "Ångra",
     "close": "Stäng",
     "delete": "Ta bort",
     "off": "Av",
@@ -739,8 +743,7 @@
       "active": "Kolumnen Aktiv nu",
       "activeHelp": "Nyliga och fortfarande upprepade varningar och fel, länken och GPS",
       "muted": "Tystade texter",
-      "mutedNone": "Inga. Tysta en text från dess rad i meddelandepanelen.",
-      "reset": "Återställ meddelandeinställningarna"
+      "mutedNone": "Inga. Tysta en text från dess rad i meddelandepanelen."
     }
   },
   "mode": {

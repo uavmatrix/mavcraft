@@ -60,7 +60,6 @@
   "altMax": "Höhe über Home",
   "distMax": "Entfernung von Home",
   "limitHelp": "Eine weiche Grenze für deine Augen und Ohren; sie ändert nicht den Geofence des Fahrzeugs.",
-  "reset": "Warnungen auf Standard zurücksetzen",
   "mute": "Gesprochene Warnungen stummschalten",
   "unmute": "Gesprochene Warnungen wieder einschalten",
   "say": {

@@ -68,6 +68,10 @@
   },
   "common": {
     "readMore": "Read more",
+    "resetDefaults": "Reset to defaults",
+    "resetDone": "Defaults restored.",
+    "atDefaults": "Already at the defaults",
+    "undo": "Undo",
     "close": "Close",
     "delete": "Delete",
     "off": "Off",
@@ -740,8 +744,7 @@
       "active": "Active now column",
       "activeHelp": "Recent and still repeating warnings and errors, the link and GPS",
       "muted": "Muted texts",
-      "mutedNone": "None. Mute a text from its row in the Messages panel.",
-      "reset": "Reset message settings"
+      "mutedNone": "None. Mute a text from its row in the Messages panel."
     }
   },
   "mode": {

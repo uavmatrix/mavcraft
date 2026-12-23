@@ -4,6 +4,7 @@
 import { NumField } from "./NumField";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ResetSection } from "../ResetSection";
 import { Check, KeyRound, Lock, X } from "lucide-react";
 import {
   BUILDINGS,
@@ -111,6 +112,7 @@ export function Map3DSection() {
           ))}
         </div>
       </Row>
+      <ResetSection prefs={useMap3d} keys={["terrain", "exaggeration", "buildings", "googleMonthlyLimit", "warnUsage"]} />
     </Fold>
   );
 }

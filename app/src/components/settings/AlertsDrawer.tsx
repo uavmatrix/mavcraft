@@ -3,11 +3,12 @@
 import { useEffect, useState } from "react";
 import { Fold } from "../Fold";
 import { useTranslation } from "react-i18next";
+import { ResetSection } from "../ResetSection";
 import { Play } from "lucide-react";
 import { Row } from "../ParamControls";
 import { MessagesSection } from "./MessagesSection";
 import { WarnRulesSection } from "./WarnRulesSection";
-import { ALERT_DEFAULTS, useAlerts, type AlertPrefs } from "../../lib/alerts";
+import { useAlerts, type AlertPrefs } from "../../lib/alerts";
 import { beep, onVoicesChanged, speakLang, speechAvailable, testVoices, voices } from "../../lib/speech";
 import { goView } from "../../lib/calCancel";
 
@@ -184,6 +185,7 @@ export function AlertsDrawer() {
         </button>
       </div>
 
+      <ResetSection prefs={useAlerts} keys={["speech", "natural", "voiceLang", "onlineVoice", "volume", "rate", "voice", "beep"]} />
       </Fold>
       <Fold id="announce" title={t("alerts.announce")} summary={t("fold.on", { count: (["sayMode", "sayArm", "sayWaypoint", "sayBattery", "sayLink", "sayGps", "sayCritical", "sayTraffic"] as const).filter((k) => a[k]).length })}>
       {(["sayMode", "sayArm", "sayWaypoint", "sayBattery", "sayLink", "sayGps", "sayCritical", "sayTraffic"] as const).map((k) => (
@@ -211,6 +213,7 @@ export function AlertsDrawer() {
         <NumField value={a.readoutEvery} digits={0} step={10} unit={t("alerts.seconds")} onCommit={(v) => a.set({ readoutEvery: Math.round(v) })} />
       </Row>
 
+      <ResetSection prefs={useAlerts} keys={["sayMode", "sayArm", "sayWaypoint", "sayBattery", "sayLink", "sayGps", "sayCritical", "sayTraffic", "statusSeverity", "altCallout", "readoutEvery"]} />
       </Fold>
       <Fold id="thresholds" title={t("alerts.thresholds")} summary={isolate(`${a.battLowPct} % · ${a.battCritPct} %`)}>
       <p className="px-3 pb-1 text-[10.5px] text-dim">{t("alerts.thresholdsHelp")}</p>
@@ -241,11 +244,7 @@ export function AlertsDrawer() {
       <Row label={t("alerts.distMax")} help={t("alerts.limitHelp")}>
         <NumField value={toDisplay("dist", a.distMax, u)} digits={0} step={50} unit={distU} onCommit={(v) => a.set({ distMax: fromDisplay("dist", v, u) })} />
       </Row>
-      <div className="px-3 py-3">
-        <button className="btn btn-ghost w-full text-muted" onClick={() => a.set(ALERT_DEFAULTS)}>
-          {t("alerts.reset")}
-        </button>
-      </div>
+      <ResetSection prefs={useAlerts} keys={["battLowPct", "battCritPct", "battLowV", "battCritV", "cellSpreadV", "rssiLow", "linkLossPct", "altMax", "distMax"]} />
       </Fold>
       <WarnRulesSection />
     </div>

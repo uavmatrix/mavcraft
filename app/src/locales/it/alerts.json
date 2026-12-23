@@ -60,7 +60,6 @@
   "altMax": "Quota sopra la base",
   "distMax": "Distanza dalla base",
   "limitHelp": "Un limite morbido per i tuoi occhi e le tue orecchie; non cambia il geofence del veicolo.",
-  "reset": "Ripristina gli avvisi ai valori predefiniti",
   "mute": "Silenzia gli avvisi vocali",
   "unmute": "Riattiva gli avvisi vocali",
   "say": {

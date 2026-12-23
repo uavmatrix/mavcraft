@@ -68,6 +68,10 @@
   },
   "common": {
     "readMore": "Czytaj dalej",
+    "resetDefaults": "Przywróć domyślne",
+    "resetDone": "Przywrócono wartości domyślne.",
+    "atDefaults": "Wszystko ma już wartości domyślne",
+    "undo": "Cofnij",
     "close": "Zamknij",
     "delete": "Usuń",
     "off": "Wył.",
@@ -764,8 +768,7 @@
       "active": "Kolumna Aktywne teraz",
       "activeHelp": "Ostatnie i nadal powtarzające się ostrzeżenia i błędy, łącze i GPS",
       "muted": "Wyciszone teksty",
-      "mutedNone": "Brak. Wycisz tekst z jego wiersza w panelu Wiadomości.",
-      "reset": "Resetuj ustawienia wiadomości"
+      "mutedNone": "Brak. Wycisz tekst z jego wiersza w panelu Wiadomości."
     }
   },
   "mode": {

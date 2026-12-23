@@ -2,11 +2,14 @@
 // and the list of past logs to replay or export.
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ResetLink } from "./ResetSection";
+import { diffFrom } from "../lib/sectionReset";
 import { Bookmark, Download, FolderOpen, Play, RefreshCw, X } from "lucide-react";
 import {
   addBookmark,
   closeReplay,
   configureLogging,
+  LOG_CHOICES,
   logSettings,
   forRecordMode,
   MAX_AGE_CHOICES,
@@ -44,6 +47,8 @@ export function LogsDrawer() {
   }, []);
 
   const ops = replay ? replay.ops : liveOps;
+  // What Reset to defaults would change; the folder stays.
+  const logsOld = diffFrom(ls, LOG_CHOICES);
   return (
     <div>
       {replay && (
@@ -133,6 +138,13 @@ export function LogsDrawer() {
         </div>
       </Row>
 
+      <ResetLink
+        changed={Object.keys(logsOld).length > 0}
+        onReset={() => {
+          void configureLogging(LOG_CHOICES);
+          return () => void configureLogging(logsOld);
+        }}
+      />
       <div className="px-3 py-2 flex gap-2">
         <button className="btn flex-1" onClick={() => void addBookmark()} disabled={!replay && !status?.path} title={t("replay.bookmarkHint")}>
           <Bookmark size={12} /> {t("logs.addBookmark")} <span className="kbd ms-1">B</span>

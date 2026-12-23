@@ -3,6 +3,7 @@
 // right-click menu.
 import { Check } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { ResetSection } from "./ResetSection";
 import { useApp } from "../lib/store";
 import { useFleet } from "../lib/fleet";
 import { LABEL_FIELDS, NV, isNamedLabel, namedLabel, orderFields, type LabelChoice, type LabelShow } from "../lib/vehicleLabel";
@@ -90,6 +91,7 @@ export function VehicleLabelSection() {
           <em className="block not-italic text-[10.5px] text-dim">{t("vehicleLabel.noScriptValues")}</em>
         )}
       </div>
+      <ResetSection app={["vehicleLabel", "vehicleLabelFields"]} />
     </Fold>
   );
 }

@@ -60,7 +60,6 @@
   "altMax": "Magasság otthon felett",
   "distMax": "Távolság otthontól",
   "limitHelp": "Lágy határ a saját szemednek és fülednek; nem módosítja a jármű kerítését.",
-  "reset": "Riasztások visszaállítása alapértelmezettre",
   "mute": "Hangos riasztások némítása",
   "unmute": "Hangos riasztások némításának feloldása",
   "say": {

@@ -5,6 +5,8 @@ import { DRAWER_DOCS } from "../lib/docs";
 import { ReadMore } from "./ReadMore";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ResetSection } from "./ResetSection";
+import { useUiScale } from "../lib/uiScale";
 import { LanguagePicker } from "./LanguagePicker";
 import { isSharing, useShare } from "../lib/share";
 import {
@@ -631,6 +633,8 @@ function VideoDrawer() {
   useEffect(() => setUrl(s.settings.videoUrl), [s.settings.videoUrl]);
   const hudModes = ["full", "minimal", "off"] as const;
   const st = s.settings;
+  // Reset to defaults drops the shape set for the stream shown here, not the others'.
+  const { [st.videoUrl]: _shown, ...otherAspects } = st.videoAspect;
   // The main stream is in its own window, where this window can't see its state ("Video off" here).
   const sourceState =
     st.videoAutoStart && st.videoUrl && s.detached.includes(st.videoUrl)
@@ -812,6 +816,16 @@ function VideoDrawer() {
             {Math.round(s.settings.videoVolume * 100)}%
           </span>
         </Row>
+        <ResetSection
+          app={[
+            "hudOverVideo",
+            "videoFollowsActive",
+            "videoMaxStreams",
+            "mainView",
+            "videoVolume",
+          ]}
+          also={{ videoAspect: otherAspects }}
+        />
       </Fold>
       <Fold
         id="decoding"
@@ -826,6 +840,7 @@ function VideoDrawer() {
             set={(v) => s.setSettings({ videoLowLatency: v })}
           />
         </Row>
+        <ResetSection app={["videoDecoder", "videoLowLatency"]} />
       </Fold>
       <Fold
         id="storage"
@@ -871,6 +886,9 @@ function VideoDrawer() {
           />
           <span className="text-xs text-dim">GB</span>
         </Row>
+        <ResetSection
+          app={["recordFormat", "recordAutoDelete", "recordMaxGB"]}
+        />
       </Fold>
       <GoLiveSection />
       <HudOutputSection />
@@ -1349,6 +1367,16 @@ export function AdsbSettings() {
           )}
         </p>
       )}
+      <ResetSection
+        app={[
+          "adsbShow",
+          "adsbLabels",
+          "adsbSource",
+          "adsbHost",
+          "adsbPort",
+          "adsbRadiusKm",
+        ]}
+      />
       <OgnSettings />
       <SectionTitle>{t("adsb.proximity")}</SectionTitle>
       <Row label={t("adsb.warnWithin")}>
@@ -1391,6 +1419,9 @@ export function AdsbSettings() {
         />
         <span className="text-xs text-dim">{t("adsb.mVert")}</span>
       </Row>
+      <ResetSection
+        app={["adsbWarnDist", "adsbWarnAlt", "adsbAdvDist", "adsbAdvAlt"]}
+      />
     </Fold>
   );
 }
@@ -1465,6 +1496,7 @@ function OgnSettings() {
           </p>
         </>
       )}
+      <ResetSection app={["ognOn", "ognRadiusKm", "ognNames"]} />
     </>
   );
 }
@@ -1542,6 +1574,11 @@ function AppDrawer() {
           ))}
         </div>
       </Row>
+      <ResetSection
+        app={["theme", "startScreen"]}
+        also={{ pluginTheme: null }}
+        prefs={useUiScale}
+      />
       <UnitsSection />
       <AiLink />
       <PluginsSection />

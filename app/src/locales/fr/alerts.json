@@ -60,7 +60,6 @@
   "altMax": "Altitude au-dessus du départ",
   "distMax": "Distance du départ",
   "limitHelp": "Une limite souple pour vous seul ; elle ne modifie pas la géofence du véhicule.",
-  "reset": "Rétablir les alertes par défaut",
   "mute": "Couper les alertes vocales",
   "unmute": "Rétablir les alertes vocales",
   "say": {

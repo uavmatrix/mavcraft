@@ -68,6 +68,10 @@
   },
   "common": {
     "readMore": "Leia mais",
+    "resetDefaults": "Restaurar padrões",
+    "resetDone": "Padrões restaurados.",
+    "atDefaults": "Já está nos padrões",
+    "undo": "Anular",
     "close": "Fechar",
     "delete": "Excluir",
     "off": "Desligado",
@@ -752,8 +756,7 @@
       "active": "Coluna Ativo agora",
       "activeHelp": "Avisos e erros recentes que ainda se repetem, o link e o GPS",
       "muted": "Textos silenciados",
-      "mutedNone": "Nenhum. Silencie um texto pela sua linha no painel de Mensagens.",
-      "reset": "Redefinir configurações de mensagens"
+      "mutedNone": "Nenhum. Silencie um texto pela sua linha no painel de Mensagens."
     }
   },
   "mode": {

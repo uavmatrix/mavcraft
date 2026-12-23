@@ -68,6 +68,10 @@
   },
   "common": {
     "readMore": "더 보기",
+    "resetDefaults": "기본값으로 재설정",
+    "resetDone": "기본값으로 되돌렸습니다.",
+    "atDefaults": "이미 기본값입니다",
+    "undo": "실행 취소",
     "close": "닫기",
     "delete": "삭제",
     "off": "끔",
@@ -735,8 +739,7 @@
       "active": "현재 활성 열",
       "activeHelp": "최근이며 아직 반복 중인 경고와 오류, 링크와 GPS",
       "muted": "음소거된 텍스트",
-      "mutedNone": "없음. 메시지 패널에서 해당 줄의 텍스트를 음소거하세요.",
-      "reset": "메시지 설정 초기화"
+      "mutedNone": "없음. 메시지 패널에서 해당 줄의 텍스트를 음소거하세요."
     }
   },
   "mode": {

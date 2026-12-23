@@ -2,6 +2,7 @@
 // launch-site briefing and its limits, and the Open-Meteo key.
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ResetSection } from "./ResetSection";
 import type { TFunction } from "i18next";
 import { CloudSun, Trash2 } from "lucide-react";
 import { core, inTauri } from "../lib/core";
@@ -106,6 +107,7 @@ export function WeatherSection() {
           {radar.error ? <span className="text-warn">{radar.error === "url" ? t("weather.tileUrlBad") : t("weather.failed", { error: radar.error })}</span> : radar.loading && !radar.frames.length ? t("weather.loading") : latest ? t("weather.radarStatus", { count: radar.frames.length, time: latest }) : t("weather.loading")}
         </p>
       )}
+      <ResetSection prefs={useWeatherPrefs} keys={["radar", "radarSource", "radarOpacity", "radarLoop"]} />
 
       <SectionTitle>{t("weather.wind")}</SectionTitle>
       <Row label={t("weather.showWind")}>
@@ -155,6 +157,7 @@ export function WeatherSection() {
           {wind.error ? <span className="text-warn">{t("weather.failed", { error: wind.error })}</span> : wind.loading ? t("weather.loading") : wind.grid ? t("weather.windStatus", { level: levelName(t, wind.level), count: wind.grid.cols * wind.grid.rows }) : t("weather.windZoom")}
         </p>
       )}
+      <ResetSection prefs={useWeatherPrefs} keys={["wind", "windLevel", "windStyle", "windDensity", "bar", "windLegend", "windHour"]} />
 
       <SectionTitle>{t("weather.briefing")}</SectionTitle>
       <Row label={t("weather.site")} help={t("weather.siteHelp")}>
@@ -181,6 +184,7 @@ export function WeatherSection() {
           {t("weather.addGadget")}
         </button>
       </div>
+      <ResetSection prefs={useWeatherPrefs} keys={["briefSite"]} />
       <SectionTitle>{t("weather.limits")}</SectionTitle>
       <Row label={t("weather.maxWind")}>
         <NumField value={p.maxWind} set={(v) => p.set({ maxWind: v })} dim="speed" min={1} max={60} />
@@ -212,6 +216,7 @@ export function WeatherSection() {
           ))}
         </select>
       </Row>
+      <ResetSection prefs={useWeatherPrefs} keys={["maxWind", "maxGust", "maxRain", "maxThunder", "minTemp", "maxTemp", "maxKp", "aloftCheckM"]} />
 
       <SectionTitle>{t("weather.openMeteo")}</SectionTitle>
       <Row label={t("weather.key")} help={hasKey ? t("weather.keySet") : t("weather.keyHelp")}>

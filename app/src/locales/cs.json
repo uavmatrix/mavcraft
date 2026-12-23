@@ -68,6 +68,10 @@
   },
   "common": {
     "readMore": "Číst dál",
+    "resetDefaults": "Obnovit výchozí",
+    "resetDone": "Výchozí hodnoty obnoveny.",
+    "atDefaults": "Vše už je na výchozích hodnotách",
+    "undo": "Zpět",
     "close": "Zavřít",
     "delete": "Smazat",
     "off": "Vypnuto",
@@ -763,8 +767,7 @@
       "active": "Sloupec Nyní aktivní",
       "activeHelp": "Nedávná a stále se opakující varování a chyby, spojení a GPS",
       "muted": "Ztlumené texty",
-      "mutedNone": "Žádné. Ztlumte text z jeho řádku v panelu Zprávy.",
-      "reset": "Obnovit nastavení zpráv"
+      "mutedNone": "Žádné. Ztlumte text z jeho řádku v panelu Zprávy."
     }
   },
   "mode": {

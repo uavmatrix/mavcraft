@@ -3,6 +3,7 @@
 // gimbal).
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ResetSection } from "../ResetSection";
 import { Mountain } from "lucide-react";
 import { Row } from "../ParamControls";
 import { Fold } from "../Fold";
@@ -103,6 +104,7 @@ export function SynthSection() {
       <Row label={t("synth.traffic")}>
         <OnOff on={p.traffic} set={(v) => p.set({ traffic: v })} />
       </Row>
+      <ResetSection prefs={useSynth} />
     </Fold>
   );
 }

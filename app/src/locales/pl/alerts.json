@@ -60,7 +60,6 @@
   "altMax": "Wysokość nad startem",
   "distMax": "Odległość od startu",
   "limitHelp": "Miękki limit dla własnych oczu i uszu; nie zmienia geofencingu pojazdu.",
-  "reset": "Przywróć domyślne alarmy",
   "mute": "Wycisz ogłaszane alarmy",
   "unmute": "Włącz ogłaszane alarmy",
   "say": {

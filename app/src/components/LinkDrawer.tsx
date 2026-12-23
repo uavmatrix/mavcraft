@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Fold } from "./Fold";
 import { useTranslation } from "react-i18next";
+import { ResetSection } from "./ResetSection";
 import { Cable, ChevronRight, Globe, Network, Plus, Radio, Search, Stethoscope, Usb, X } from "lucide-react";
 import { core, type SerialPortInfo } from "../lib/core";
 import { HelpTip } from "./HelpTip";
@@ -436,12 +437,19 @@ function GroundStationSection() {
   const s = useApp();
   const [sysidDraft, setSysidDraft] = useState(String(s.settings.gcsSysid));
   const [hostDraft, setHostDraft] = useState(s.settings.mavForwardHost);
-  const set = (p: Partial<AppSettings>) => {
-    s.setSettings(p);
+  // Follow the settings when they change elsewhere (Reset to defaults, another window).
+  useEffect(() => setSysidDraft(String(s.settings.gcsSysid)), [s.settings.gcsSysid]);
+  useEffect(() => setHostDraft(s.settings.mavForwardHost), [s.settings.mavForwardHost]);
+  const armed = !!s.t?.armed;
+  const apply = () => {
     applyGroundStation().catch((e) => {
       s.setSettings({ mavForward: false });
       s.toast("error", t("groundStation.forwardError", { error: errorText(e) }));
     });
+  };
+  const set = (p: Partial<AppSettings>) => {
+    s.setSettings(p);
+    apply();
   };
   const commitSysid = () => {
     // An emptied or invalid box keeps the current ID: Number("") is 0, which
@@ -491,6 +499,9 @@ function GroundStationSection() {
           </button>
         </div>
       </Row>
+      {/* View only stays as it is: a reset never makes the controls live again.
+          Not while armed: another system ID can trip the vehicle's GCS failsafe. */}
+      <ResetSection app={["gcsSysid", "gcsHeartbeat"]} after={apply} disabled={armed} />
       <SectionTitle doc="forwarding">{t("groundStation.forwarding")}</SectionTitle>
       <Row label={t("groundStation.forwardEnable")} help={t("groundStation.forwardHelp")}>
         <div className="seg">
@@ -512,6 +523,7 @@ function GroundStationSection() {
           onKeyDown={(e) => e.key === "Enter" && commitHost()}
         />
       </Row>
+      <ResetSection app={["mavForward", "mavForwardHost"]} after={apply} />
     </>
   );
 }

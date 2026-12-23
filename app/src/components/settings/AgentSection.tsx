@@ -3,6 +3,7 @@
 // plugin (outside AI agents) included (lib/agentControl.ts). Each drone a
 // plugin may fly is allowed on that plugin's page under Flight access.
 import { useTranslation } from "react-i18next";
+import { ResetSection } from "../ResetSection";
 import { ShieldCheck } from "lucide-react";
 import { LIMIT_RANGES, applyLimits, useAgentPrefs } from "../../lib/agentControl";
 import { Row, SectionTitle } from "../ParamControls";
@@ -40,6 +41,7 @@ export function FlyingLimitsSection() {
       <Row label={t("agent.maxJob")}>
         <NumField value={p.maxJobS / 60} min={1} max={LIMIT_RANGES.maxJobS[1] / 60} digits={0} unit="min" onCommit={(v) => set({ maxJobS: Math.round(v * 60) })} />
       </Row>
+      <ResetSection prefs={useAgentPrefs} after={() => void applyLimits().catch(() => {})} />
     </div>
   );
 }

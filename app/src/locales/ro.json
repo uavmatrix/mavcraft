@@ -68,6 +68,10 @@
   },
   "common": {
     "readMore": "Citește mai mult",
+    "resetDefaults": "Revine la implicit",
+    "resetDone": "Valorile implicite au fost restabilite.",
+    "atDefaults": "Totul este deja la valorile implicite",
+    "undo": "Anulează",
     "close": "Închide",
     "delete": "Șterge",
     "off": "Oprit",
@@ -752,8 +756,7 @@
       "active": "Coloana Activ acum",
       "activeHelp": "Avertismente și erori recente care se repetă încă, legătura și GPS-ul",
       "muted": "Texte dezactivate",
-      "mutedNone": "Niciunul. Dezactivează un text din rândul său din panoul Mesaje.",
-      "reset": "Resetează setările mesajelor"
+      "mutedNone": "Niciunul. Dezactivează un text din rândul său din panoul Mesaje."
     }
   },
   "mode": {

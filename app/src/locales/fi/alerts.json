@@ -60,7 +60,6 @@
   "altMax": "Korkeus kotipisteen yläpuolella",
   "distMax": "Etäisyys kotipisteestä",
   "limitHelp": "Pehmeä raja omaa tarkkailua varten; se ei muuta ilma-aluksen geoaitaa.",
-  "reset": "Palauta hälytysten oletukset",
   "mute": "Mykistä puhutut hälytykset",
   "unmute": "Poista puhuttujen hälytysten mykistys",
   "say": {

@@ -68,6 +68,10 @@
   },
   "common": {
     "readMore": "Læs mere",
+    "resetDefaults": "Nulstil til standard",
+    "resetDone": "Standardværdierne er gendannet.",
+    "atDefaults": "Alt står allerede på standard",
+    "undo": "Fortryd",
     "close": "Luk",
     "delete": "Slet",
     "off": "Fra",
@@ -739,8 +743,7 @@
       "active": "Kolonnen Aktiv nu",
       "activeHelp": "Nylige og stadig gentagne advarsler og fejl, forbindelsen og GPS'en",
       "muted": "Dæmpede tekster",
-      "mutedNone": "Ingen. Dæmp en tekst fra dens række i beskedpanelet.",
-      "reset": "Nulstil beskedindstillinger"
+      "mutedNone": "Ingen. Dæmp en tekst fra dens række i beskedpanelet."
     }
   },
   "mode": {

@@ -177,6 +177,8 @@ export interface LogSettings {
 }
 
 const LOG_DEFAULTS: LogSettings = { enabled: true, dir: null, afterFlight: true, keepUnarmed: true, csv: false, maxAgeDays: 0 };
+/** The recording settings that Reset to defaults puts back: all but the folder. */
+export const LOG_CHOICES: Partial<LogSettings> = (({ dir: _dir, ...rest }) => rest)(LOG_DEFAULTS);
 
 export function logSettings(): LogSettings {
   try {

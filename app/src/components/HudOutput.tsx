@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { Fold } from "./Fold";
 import { useTranslation } from "react-i18next";
+import { ResetSection } from "./ResetSection";
 import { Check, Copy } from "lucide-react";
 import { Row } from "./ParamControls";
 import { NumField } from "./settings/NumField";
@@ -116,6 +117,7 @@ export function HudOutputSection() {
           </Row>
         </>
       )}
+      <ResetSection prefs={useHudOutPrefs} disabled={busy} />
       <div className="px-3 py-2 flex items-center gap-2">
         {rt.running ? (
           <button className="btn flex-1" onClick={() => void stopHudOutput()}>

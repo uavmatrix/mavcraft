@@ -2,6 +2,7 @@
 // (ATAK, WinTAK, iTAK) over UDP, multicast or to one address.
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ResetSection } from "../ResetSection";
 import { Row, SectionTitle } from "../ParamControls";
 import { errorText } from "../../lib/actions";
 import { applyCot, cotStatus, type CotStatus } from "../../lib/groundStation";
@@ -21,13 +22,16 @@ export function CotSection() {
   useEffect(() => setTarget(settings.cotTarget), [settings.cotTarget]);
   useEffect(() => setCallsign(settings.cotCallsign), [settings.cotCallsign]);
 
-  const set = (p: Partial<AppSettings>) => {
+  const apply = () => {
     const s = useApp.getState();
-    s.setSettings(p);
     applyCot().catch((e) => {
       s.setSettings({ cotOut: false });
       s.toast("error", t("cot.error", { error: errorText(e) }));
     });
+  };
+  const set = (p: Partial<AppSettings>) => {
+    useApp.getState().setSettings(p);
+    apply();
   };
 
   useEffect(() => {
@@ -92,6 +96,7 @@ export function CotSection() {
           ))}
         </div>
       </Row>
+      <ResetSection app={["cotOut", "cotTarget", "cotCallsign", "cotAffiliation"]} after={apply} />
       {on && status && (
         <p className={`px-3 py-1.5 text-[10.5px] border-b border-line/60 ${status.error ? "text-bad" : "text-dim"}`}>
           {status.error
