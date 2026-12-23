@@ -82,7 +82,9 @@ fn ftp_browse_read_write() {
         .unwrap();
     let back = gcs.ftp_read("/APM/test/b.bin", &|_, _| {}, cancel).unwrap();
     assert_eq!(back, body);
-    assert!(gcs.ftp_rmdir("/APM/test").is_err(), "not empty");
+    // The vehicle says "access denied"; the folder isn't empty (ENOTEMPTY).
+    let e = gcs.ftp_rmdir("/APM/test").unwrap_err();
+    assert!(e.to_string().contains("errno 39"), "{e}");
     gcs.ftp_remove("/APM/test/b.bin").unwrap();
     gcs.ftp_rmdir("/APM/test").unwrap();
     assert!(gcs.ftp_read("/APM/nope", &|_, _| {}, cancel).is_err());
