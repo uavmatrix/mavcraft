@@ -20,6 +20,13 @@ it("is the fence and rally points when there are no waypoints", () => {
   expect(ne[1] - sw[1]).toBeCloseTo(2000 / 111_195 / 0.5, 3);
 });
 
+it("stays small across the 180th meridian", () => {
+  const [sw, ne] = planExtent([home, item(CMD.NAV_WAYPOINT, -17, 179.99), item(CMD.NAV_WAYPOINT, -16.9, -179.98), item(CMD.NAV_WAYPOINT, -16.8, 179.95)], [], []);
+  expect(sw).toEqual([-17, 179.95]);
+  expect(ne[0]).toBe(-16.8);
+  expect(ne[1]).toBeCloseTo(180.02, 9);
+});
+
 it("is nothing for a plan with no place in it, or a circle around a home not known yet", () => {
   expect(planExtent([home], [], [])).toEqual([]);
   expect(planExtent([], [{ kind: "circle", inclusion: true, radius: 100, points: [], home: true }], [])).toEqual([]);

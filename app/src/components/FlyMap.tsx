@@ -358,6 +358,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       const f = useFleet.getState();
       if (!editable && (f.follow !== null || f.fitAll)) f.set({ follow: null, fitAll: false });
     };
+    const is3d = () => !isPhone && (editable ? useMap3d.getState().plan : useMap3d.getState().fly);
     // Runs every display frame but only touches Leaflet when something changed.
     const step = () => {
       if (live.panTo) {
@@ -368,7 +369,8 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
         map.panTo([lat, lon]);
         for (const f of view3d.focus) f(lat, lon);
       }
-      if (live.fitTo) {
+      // Waits for the 3D map while that is on its way: both go there.
+      if (live.fitTo && !(is3d() && !view3d.fit.size)) {
         // "Show the whole flight" from the flight card, an offline area, or a plan just opened.
         const pts = live.fitTo;
         live.fitTo = null;

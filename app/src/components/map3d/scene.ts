@@ -1090,6 +1090,8 @@ export class Scene3D {
     const scene = this.widget.scene;
     const from = Cartesian3.clone(scene.camera.positionWC);
     this.aimed = { target, from };
+    // Put somewhere on purpose: the route's profile, when it comes, doesn't move it.
+    this.framed = true;
     this.settled?.();
     const ctl = scene.screenSpaceCameraController;
     ctl.enableCollisionDetection = false;
@@ -1123,7 +1125,6 @@ export class Scene3D {
     const pts = points ?? [...(this.profile?.vertices ?? []), ...(this.profile?.looks ?? [])];
     const f = frame(pts);
     if (!f) return;
-    if (!points) this.framed = true;
     const cam = this.widget.scene.camera;
     cam.lookAtTransform(Matrix4.IDENTITY);
     const r = Rectangle.fromDegrees(f.west, f.south, f.east, f.north);
