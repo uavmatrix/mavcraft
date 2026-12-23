@@ -13,9 +13,7 @@ use mavcraft_core::sik::flash::{self, FlashProgress, Image};
 use mavcraft_core::sik::serial::SerialIo;
 use mavcraft_core::sik::sim::SimPair;
 use mavcraft_core::sik::write::{Changes, Step};
-use mavcraft_core::sik::{
-    band_limits_khz, spec, LinkReport, Port, RadioInfo, Side, SikError, Spec,
-};
+use mavcraft_core::sik::{band_limits_khz, LinkReport, Port, RadioInfo, Side, SikError, Spec};
 use mavcraft_core::{Gcs, LinkConfig};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
@@ -95,11 +93,12 @@ impl Radios {
         remote: Option<RadioInfo>,
         paused: Option<String>,
     ) -> Self {
-        let specs = local
-            .registers
+        // Where both have a register, the ground radio's.
+        let specs = remote
             .iter()
-            .chain(remote.iter().flat_map(|r| r.registers.iter()))
-            .filter_map(|r| spec(&r.name).map(|s| (r.name.clone(), s)))
+            .chain([&local])
+            .flat_map(|i| i.registers.iter().map(move |r| (i, &r.name)))
+            .filter_map(|(i, n)| i.spec(n).map(|s| (n.clone(), s)))
             .collect();
         Radios {
             port,
