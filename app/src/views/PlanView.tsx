@@ -24,7 +24,7 @@ import { insertRow, removeRows } from "../lib/missionEdit";
 import { CATEGORIES, FRAMES, commandDef, commandsFor, defaultFrameFor, framesFor, paramField } from "../lib/missionCommands";
 import { useFieldKeys } from "../lib/fieldKeys";
 import { live, useApp } from "../lib/store";
-import { homeItem, withVehicleHome } from "../lib/homeItem";
+import { homeItem, useVehicleHomeKey, withVehicleHome } from "../lib/homeItem";
 import { ImportPanel } from "../components/ImportPanel";
 import { TerrainProfile } from "../components/TerrainProfile";
 import { ResizeGrip } from "../components/ResizeGrip";
@@ -388,7 +388,9 @@ export function PlanView() {
   }, [s.vehicleSeen, s.params, firmware, vehicleClass, vtol]);
   // A rover or boat ignores waypoint altitude: no gradient, no climb time, no default height to pick.
   const surface = ignoresAltitude(firmware, vehicleClass);
-  const L = useMemo(() => legs(items, s.settings.planSpeed, rates, surface), [items, s.settings.planSpeed, rates, surface]);
+  // The first leg starts at the home the home row shows.
+  const vHome = useVehicleHomeKey();
+  const L = useMemo(() => legs(withVehicleHome(items), s.settings.planSpeed, rates, surface), [items, vHome, s.settings.planSpeed, rates, surface]);
   const statsOpen = useEnergy((e) => e.open);
   // The column names follow the picked row (not a delivery's rows: its group line has its own columns).
   const plainSel = sel.filter((k) => !blockAt(blocks, k));
