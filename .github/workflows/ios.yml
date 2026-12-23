@@ -50,7 +50,7 @@ jobs:
     name: iPhone and iPad simulators
     if: github.event_name == 'pull_request'
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -81,12 +81,32 @@ jobs:
         run: npx tauri ios build --debug --target aarch64-sim --config '{"build":{"beforeBuildCommand":"npm run build && node e2e/ios_inject.mjs"}}'
       - name: Simulated vehicle
         run: cargo build -p mavcraft-sim --example pair_demo
-      - name: Drive it
-        timeout-minutes: 35
+      - name: Make room
+        # Xcode's and Cargo's helpers stay behind and hold memory the simulators need.
         run: |
+          pkill -f XCBBuildService || true
+          pkill -f sourcekit || true
           app=$(find app/src-tauri/gen/apple/build -maxdepth 4 -name '*.app' -type d | head -1)
           [ -n "$app" ] || { find app/src-tauri/gen/apple/build -maxdepth 4; exit 1; }
-          node app/e2e/ios_smoke.mjs "$app" target/debug/examples/pair_demo "$RUNNER_TEMP/ios-smoke"
+          echo "APP=$app" >> "$GITHUB_ENV"
+          echo "OUT=$RUNNER_TEMP/ios-smoke" >> "$GITHUB_ENV"
+          sysctl hw.memsize hw.ncpu vm.swapusage
+      - name: "iPhone: demo, map and plan"
+        if: (success() || failure()) && env.APP != ''
+        timeout-minutes: 14
+        run: bash app/e2e/ios_drive.sh 12 "$APP" target/debug/examples/pair_demo "$OUT" "iPhone 17 Pro Max" demo
+      - name: "iPhone: link, video and takeoff"
+        if: (success() || failure()) && env.APP != ''
+        timeout-minutes: 14
+        run: bash app/e2e/ios_drive.sh 12 "$APP" target/debug/examples/pair_demo "$OUT" "iPhone 17 Pro Max" link
+      - name: "iPad: demo, map and plan"
+        if: (success() || failure()) && env.APP != ''
+        timeout-minutes: 14
+        run: bash app/e2e/ios_drive.sh 12 "$APP" target/debug/examples/pair_demo "$OUT" "iPad Pro 13-inch (M5)" demo
+      - name: "iPad: link, video and takeoff"
+        if: (success() || failure()) && env.APP != ''
+        timeout-minutes: 14
+        run: bash app/e2e/ios_drive.sh 12 "$APP" target/debug/examples/pair_demo "$OUT" "iPad Pro 13-inch (M5)" link
       - name: The app's own log
         if: always()
         run: tail -n 60 "$RUNNER_TEMP"/ios-smoke/*.err "$RUNNER_TEMP"/ios-smoke/*.log || true

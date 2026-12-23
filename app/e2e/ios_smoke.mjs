@@ -1,19 +1,20 @@
 // Drives the simulator test build (ios.yml) on an iPhone and an iPad:
-//   node app/e2e/ios_smoke.mjs <MavCraft.app> <vehicle simulator> <out dir> [device ...]
-// Checks that the page starts and keeps clear of the camera cutout; that the
-// demo flies with its camera picture, map and plan (and takes the App Store
-// pictures there); that the app connects to a simulated vehicle over UDP, plays
-// an RTP/H.264 stream, picks both up again after it was frozen the way iOS
-// freezes it in the background, and that the vehicle then takes off on command.
+//   node app/e2e/ios_smoke.mjs <MavCraft.app> <vehicle simulator> <out dir> <device> <demo|link>
+// Two parts for each device, so GitHub's page shows how far a run is:
+//   demo: the page starts and keeps clear of the camera cutout, and the demo
+//         flies with its camera picture, map and plan. Takes the App Store
+//         pictures there.
+//   link: the app connects to a simulated vehicle over UDP, plays an RTP/H.264
+//         stream, picks both up again after it was frozen the way iOS freezes
+//         it in the background, and the vehicle then takes off on command.
 // A simulator shares the Mac's network, so vehicle and video send to 127.0.0.1.
 import { execFile, spawn } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
-const [app, vehicle, out, ...named] = process.argv.slice(2);
-const DEVICES = named.length ? named : ["iPhone 17 Pro Max", "iPad Pro 13-inch (M5)"];
+const [app, vehicle, out, DEVICE, PART] = process.argv.slice(2);
 const ID = "com.uavmatrix.mavcraft";
 mkdirSync(out, { recursive: true });
 /** Runs a tool, and gives up on it after `ms`: simctl can hang for good on a busy Mac. */
@@ -157,18 +158,22 @@ async function check(name) {
   const id = await find(name);
   await boot(id);
   step("simulator is up");
-  await turn(id).then(
-    () => step("turned on its side"),
-    (e) => console.log(`::warning::${name}: still upright: ${e.message}`),
-  );
-  await run("xcrun", ["simctl", "install", id, app], 180000);
-  await sim("privacy", id, "grant", "location", ID);
+  if (PART === "demo") {
+    // An iPad stays upright otherwise, with the app small in the middle; an iPhone turns the app itself.
+    if (!name.startsWith("iPhone"))
+      await turn(id).then(
+        () => step("turned on its side"),
+        (e) => console.log(`::warning::${name}: still upright: ${e.message}`),
+      );
+    await run("xcrun", ["simctl", "install", id, app], 180000);
+    await sim("privacy", id, "grant", "location", ID);
+  }
   const launch = async () => {
     seen = 0;
-    const said = await sim("launch", "--terminate-running-process", `--stdout=${join(out, slug)}.log`, `--stderr=${join(out, slug)}.err`, id, ID);
+    const said = await sim("launch", "--terminate-running-process", `--stdout=${join(out, slug)}-${PART}.log`, `--stderr=${join(out, slug)}-${PART}.err`, id, ID);
     return Number(said.split(":").pop());
   };
-  let pid = await launch();
+  const pid = await launch();
   step("app started");
   const kids = [];
   try {
@@ -197,23 +202,19 @@ async function check(name) {
     if (facts.root.some((x, i) => Math.abs(x - facts.safe[i]) > 1)) problem("the app doesn't fill the safe area");
     if (facts.phone && !facts.safe[3]) problem("no safe area at the camera cutout");
     if (!facts.avc) throw new Error("no H.264 decoder");
-    // The alpha notice.
-    await until("the start screen", 20000, () => page(`document.querySelector(".z-2900 .btn-primary")?.click(); return !!document.querySelector("[data-testid=start-connect]") && !document.querySelector(".z-2900")`));
-    await sleep(2000);
-    await shot("start");
-    step("start screen");
-    await demo(shot, step).catch(async (e) => {
-      problem(`demo: ${e.message}`);
-      await shot("demo-failed");
-    });
-
-    // From a fresh start: the demo's links are gone.
-    pid = await launch();
-    await until("the page after a restart", 60000, () => seen > 0);
+    if (PART === "demo") {
+      await until("the start screen", 20000, () => page(`return !!document.querySelector("[data-testid=start-connect]")`));
+      if (await page(`return /\\b(alpha|beta)\\b/i.test(document.body.innerText)`)) problem("the App Store takes no app that calls itself alpha or beta");
+      await shot("start");
+      step("start screen");
+      await demo(shot, step);
+      if (problems.length) throw new Error(problems.join("; "));
+      return;
+    }
 
     kids.push(spawn(vehicle, ["14550", "1"], { stdio: "ignore" }));
-    const picture = "testsrc2=size=1280x720:rate=30";
-    const codec = ["-c:v", "libx264", "-preset", "ultrafast", "-tune", "zerolatency", "-profile:v", "baseline", "-pix_fmt", "yuv420p", "-g", "30", "-b:v", "2500k"];
+    const picture = "testsrc2=size=1280x720:rate=15";
+    const codec = ["-c:v", "libx264", "-preset", "ultrafast", "-tune", "zerolatency", "-profile:v", "baseline", "-pix_fmt", "yuv420p", "-g", "15", "-b:v", "2500k"];
     kids.push(spawn("ffmpeg", ["-loglevel", "error", "-re", "-f", "lavfi", "-i", picture, ...codec, "-bsf:v", "dump_extra", "-f", "rtp", "rtp://127.0.0.1:5600?pkt_size=1200"], { stdio: ["ignore", "ignore", "inherit"] }));
     // It listens on UDP 14550 by itself; press Find vehicle if it doesn't yet.
     await until("the vehicle", 60000, async () => {
@@ -251,7 +252,9 @@ async function check(name) {
     throw e;
   } finally {
     for (const k of kids) k.kill();
-    await sim("shutdown", id).catch((e) => console.log(String(e)));
+    // The Mac has little memory: nothing of this part may stay for the next.
+    await sim("terminate", id, ID).catch(() => {});
+    if (PART === "link") await sim("shutdown", id).catch((e) => console.log(String(e)));
   }
 }
 
@@ -282,12 +285,8 @@ async function demo(shot, step) {
   step("the demo flies, with camera, map and plan");
 }
 
-const failed = [];
-for (const d of DEVICES) {
-  await check(d).catch((e) => {
-    console.error(`${d} FAILED: ${e.message}`);
-    failed.push(d);
-  });
-}
-writeFileSync(join(out, "result.json"), JSON.stringify({ devices: DEVICES, failed }));
-process.exit(failed.length ? 1 : 0);
+await check(DEVICE).catch((e) => {
+  console.error(`${DEVICE} FAILED: ${e.message}`);
+  process.exit(1);
+});
+process.exit(0);
