@@ -1516,7 +1516,7 @@ impl Bridge {
         let item = self
             .mission
             .get(seq as usize)
-            .and_then(|it| crate::gcs::to_item_int(it, to.0, to.1).ok());
+            .and_then(|it| crate::gcs::to_item_int(it, false, to.0, to.1).ok());
         match item {
             Some(mut it) => {
                 it.mission_type = t;

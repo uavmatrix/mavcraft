@@ -112,6 +112,24 @@ export function commandDef(id: number, firmware?: string | null): CommandDef | u
   return BY_ID.get(id);
 }
 
+/** The yaw a plan has for north: 0 is what it has where none was chosen. */
+const YAW_NORTH = 360;
+
+/**
+ * How the field of parameter `n` (0 to 3) shows and sets its value. PX4 turns
+ * a multirotor to a yaw that is set and otherwise lets it look along the
+ * route, so the field is empty for none and says 0 for north.
+ */
+export function paramField(def: CommandDef | undefined, n: number, firmware?: string | null) {
+  if (firmware !== "px4" || n !== 3 || def?.params[n]?.key !== "yaw") return { show: (v: number | null) => v, store: (v: number) => v };
+  return {
+    show: (v: number | null) => (v === 0 ? null : v === YAW_NORTH ? 0 : v),
+    store: (v: number) => (v === 0 ? YAW_NORTH : v),
+    /** What an emptied field stores. */
+    empty: 0,
+  };
+}
+
 /** The commands the editor offers for a vehicle's firmware. */
 export function commandsFor(firmware?: string | null): CommandDef[] {
   return firmware === "inav" ? INAV_COMMANDS : COMMANDS;
