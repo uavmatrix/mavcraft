@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { OctagonX } from "lucide-react";
 import { core, isCoreError } from "../../lib/core";
 import { run } from "../../lib/actions";
-import { frameLayout, motorLetter, motorTestCount, motorTestSteps } from "../../lib/calibration";
+import { frameLayout, motorLetter, motorTestCount, motorTestSteps, turnedBy } from "../../lib/calibration";
 import { motorChannels } from "../../lib/droneModel";
 import { useApp, useVehicle } from "../../lib/store";
 import { ParamNumber, ParamSelect, SectionTitle } from "../../components/ParamControls";
@@ -140,7 +140,18 @@ function MultirotorMotorTest() {
     setTesting(true);
     clearTimeout(calm.current);
     calm.current = setTimeout(() => setTesting(false), ms + 3000);
-    const mine = steps.slice(1).map((s) => setTimeout(() => setActive(s.motor), s.at));
+    // Ticked off as each one turns, once the vehicle has taken the command:
+    // stopping "all in order" halfway leaves the others open.
+    let taken = false;
+    let at = 0;
+    const tick = () => taken && setSpun((was) => new Set([...was, ...turnedBy(steps, at)]));
+    const mine = steps.slice(1).map((s) =>
+      setTimeout(() => {
+        setActive(s.motor);
+        at = s.at;
+        tick();
+      }, s.at),
+    );
     timers.current = mine;
     let refused = false;
     const sent = core.motorTest(test, throttle, secs, n).then(
@@ -151,9 +162,10 @@ function MultirotorMotorTest() {
         throw e;
       },
     );
-    // Ticked off only when the vehicle took the command.
-    if (await run(sent)) setSpun((was) => new Set([...was, ...(n > 1 ? tests : [test])]));
-    else if (refused && timers.current === mine) {
+    if (await run(sent)) {
+      taken = true;
+      tick();
+    } else if (refused && timers.current === mine) {
       clearSteps();
       setActive(null);
     }
