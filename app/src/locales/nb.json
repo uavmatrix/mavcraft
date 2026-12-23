@@ -4555,6 +4555,7 @@
       "orbitCentre": "Flyr først til midten i Guided, deretter ut til sirkelen",
       "circleThrottle": "I Circle-modus stiger og synker gasspaken fortsatt: hold den midtstilt",
       "orbitCapped": "For raskt for denne radiusen: sirkler med {{speed}} m/s",
+      "roiNoGround": "Bakkehøyden er ukjent her: kameraet sikter på hjemmepunktets høyde",
       "roiYaw": "Under flyging: fartøyet snur seg mot punktet",
       "homeArmed": "Armert: Retur til startpunkt kommer hit",
       "originWithGps": "Har GPS-fiks; EKF setter vanligvis sitt eget origo",

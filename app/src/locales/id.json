@@ -4534,6 +4534,7 @@
       "orbitCentre": "Terbang ke pusat dalam Guided dulu, lalu keluar ke lingkaran",
       "circleThrottle": "Dalam mode Circle, tuas throttle tetap naik dan turun: biarkan di tengah",
       "orbitCapped": "Terlalu cepat untuk radius ini: berputar dengan {{speed}} m/s",
+      "roiNoGround": "Ketinggian tanah di sini tidak diketahui: kamera mengarah ke ketinggian home",
       "roiYaw": "Terbang: kendaraan berbelok menghadap titik",
       "homeArmed": "Armed: Kembali ke titik lepas landas akan menuju ke sini",
       "originWithGps": "Memiliki fix GPS; EKF biasanya mengatur origin-nya sendiri",

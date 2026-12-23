@@ -4643,6 +4643,7 @@
       "orbitCentre": "Najpierw leci do środka w Guided, potem na okrąg",
       "circleThrottle": "W trybie Circle drążek przepustnicy nadal wznosi i opada: trzymaj go na środku",
       "orbitCapped": "Za szybko dla tego promienia: krąży z {{speed}} m/s",
+      "roiNoGround": "Wysokość terenu jest tu nieznana: kamera celuje na wysokość punktu startu",
       "roiYaw": "W locie: pojazd obraca się w stronę punktu",
       "homeArmed": "Uzbrojony: powrót do startu poprowadzi tutaj",
       "originWithGps": "Ma ustalenie GPS; EKF zwykle ustawia własny początek",

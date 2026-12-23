@@ -76,6 +76,8 @@ export interface PlanOptions {
   point?: { lat: number; lon: number };
   /** Ground height at `point` above sea level, m, when known (Set home, Set EKF origin). */
   pointAlt?: number | null;
+  /** Point camera: the ground at `point` above each vehicle's home, m, by sysid (when known). */
+  aimAlts?: Record<number, number>;
   /** Fly To altitude above home, m; null keeps each vehicle's altitude. */
   flyAlt?: number | null;
   /** Fly To with several vehicles: keep their offsets from the group centre. */
@@ -445,6 +447,7 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
         const dist = v.has_position ? fmtDist(haversine([v.lat, v.lon], [pt.lat, pt.lon])) : "?";
         row.impact = m(turns ? "fleet.impact.roi" : "fleet.impact.roiGimbal", { dist });
         if (turns && v.airborne) warnings.push(m("fleet.warn.roiYaw"));
+        if (o.aimAlts?.[v.sysid] === undefined) warnings.push(m("fleet.warn.roiNoGround"));
         break;
       }
       case "roiNone":
@@ -562,7 +565,7 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
       break;
     }
     case "roi":
-      action = { kind, lat: pt.lat, lon: pt.lon, alt: 0 };
+      action = { kind, lat: pt.lat, lon: pt.lon, alt: 0, alts: sending.filter((r) => o.aimAlts?.[r.sysid] !== undefined).map((r) => [r.sysid, o.aimAlts![r.sysid]]) };
       break;
     case "setHome":
     case "setOrigin":

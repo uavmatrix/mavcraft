@@ -4555,6 +4555,7 @@
       "orbitCentre": "Vliegt eerst naar het midden in Guided, daarna naar buiten naar de cirkel",
       "circleThrottle": "In Circle-modus stijgt en daalt de gashendel nog steeds: houd hem gecentreerd",
       "orbitCapped": "Te snel voor deze straal: cirkelt op {{speed}} m/s",
+      "roiNoGround": "Grondhoogte hier onbekend: de camera richt op de hoogte van het startpunt",
       "roiYaw": "Vliegend: het voertuig draait om het punt aan te kijken",
       "homeArmed": "Gescherpt: Terugkeren naar start komt hierheen",
       "originWithGps": "Heeft een GPS-fix; de EKF stelt zijn eigen oorsprong meestal zelf in",

@@ -1285,7 +1285,8 @@ export type FleetAction =
   | { kind: "changeAlt"; alt: number }
   | { kind: "flyTo"; lat: number; lon: number; alt: number; points?: [number, number, number, number][] }
   | { kind: "orbit"; lat: number; lon: number; radius: number; clockwise: boolean; speed: number; alt: number | null; adjust?: boolean }
-  | { kind: "roi"; lat: number; lon: number; alt: number }
+  /** Heights above each vehicle's home, m (`alt` for one without an entry in `alts`). */
+  | { kind: "roi"; lat: number; lon: number; alt: number; alts?: [number, number][] }
   | { kind: "roiNone" }
   | { kind: "triggerCamera" }
   | { kind: "setHome"; lat: number; lon: number; alt: number | null }

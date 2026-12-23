@@ -4534,6 +4534,7 @@
       "orbitCentre": "먼저 Guided에서 중심으로 비행한 뒤 원으로 나갑니다",
       "circleThrottle": "Circle 모드에서는 스로틀 스틱이 여전히 상승·하강합니다: 가운데에 두세요",
       "orbitCapped": "이 반경에 비해 너무 빠릅니다: {{speed}} m/s로 선회합니다",
+      "roiNoGround": "여기의 지면 높이를 알 수 없음: 카메라가 홈 높이를 향합니다",
       "roiYaw": "비행 중: 기체가 지점을 향해 돌아섭니다",
       "homeArmed": "무장 중: 이륙 지점 복귀가 여기로 옵니다",
       "originWithGps": "GPS 고정이 있음; EKF가 보통 스스로 원점을 설정합니다",
