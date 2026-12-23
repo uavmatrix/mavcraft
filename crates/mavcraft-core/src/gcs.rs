@@ -3691,7 +3691,7 @@ pub(crate) fn upload_exchange(
     upload_exchange_within(UPLOAD_STALL, items, mt, sys, comp, send, recv, progress)
 }
 
-/// How long an upload goes on without the vehicle asking for another item.
+/// How long an upload goes on without the vehicle asking for a further item.
 /// The vehicle asks again for one it didn't get, and gives up itself sooner
 /// than this (ArduPilot after 8 s, PX4 after 5 s). There is no limit on the
 /// whole upload: a long plan over a slow link takes as long as it takes.
@@ -3782,9 +3782,6 @@ fn upload_exchange_within(
             _ => None,
         };
         if let Some(seq) = seq {
-            if last != Some(seq) {
-                last_progress = Instant::now();
-            }
             last = Some(seq);
             last_activity = Instant::now();
             let it = items
@@ -3795,6 +3792,7 @@ fn upload_exchange_within(
             send(&MavMessage::MISSION_ITEM_INT(out))?;
             if seq as usize + 1 > highest {
                 highest = seq as usize + 1;
+                last_progress = Instant::now();
                 progress(highest);
             }
         }
@@ -3997,6 +3995,9 @@ mod upload_exchange_tests {
     #[test]
     fn gives_up_when_the_vehicle_gets_no_further() {
         let r = slowly(20, |_| Some(3));
+        assert!(matches!(r, Err(Error::Timeout(_))), "{r:?}");
+        // Going back and forth is no further either.
+        let r = slowly(20, |k| Some(k % 2));
         assert!(matches!(r, Err(Error::Timeout(_))), "{r:?}");
     }
 
