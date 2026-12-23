@@ -1,6 +1,7 @@
 // "Updates" section of the App drawer: settings, status, and the only place
 // an update is downloaded or installed, always on the user's request.
 import { useTranslation } from "react-i18next";
+import { ResetLink } from "./ResetSection";
 import { useApp } from "../lib/store";
 import { useLogs } from "../lib/logs";
 import { checkForUpdate, downloadUpdate, installUpdateNow, setUpdateChannel, useUpdates } from "../lib/updates";
@@ -44,6 +45,18 @@ export function UpdatesSection() {
               ))}
             </div>
           </Row>
+          <ResetLink
+            changed={!settings.updateCheck || settings.updateChannel !== "stable"}
+            onReset={() => {
+              const { updateCheck, updateChannel } = settings;
+              setSettings({ updateCheck: true });
+              void setUpdateChannel("stable");
+              return () => {
+                setSettings({ updateCheck });
+                void setUpdateChannel(updateChannel);
+              };
+            }}
+          />
           <div className="px-3 py-2 flex flex-col gap-2 text-xs">
             <Status />
             {u.info && u.info.notes && (u.phase === "available" || u.phase === "downloading" || u.phase === "ready") && (

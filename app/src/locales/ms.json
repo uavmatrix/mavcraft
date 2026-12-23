@@ -68,6 +68,10 @@
   },
   "common": {
     "readMore": "Baca lagi",
+    "resetDefaults": "Tetapkan semula ke asal",
+    "resetDone": "Nilai asal dipulihkan.",
+    "atDefaults": "Semua sudah pada nilai asal",
+    "undo": "Buat asal",
     "close": "Tutup",
     "delete": "Padam",
     "off": "Mati",
@@ -735,8 +739,7 @@
       "active": "Lajur aktif sekarang",
       "activeHelp": "Amaran dan ralat terkini yang masih berulang, pautan dan GPS",
       "muted": "Teks disenyapkan",
-      "mutedNone": "Tiada. Senyapkan teks daripada barisnya dalam panel Mesej.",
-      "reset": "Tetapkan semula tetapan mesej"
+      "mutedNone": "Tiada. Senyapkan teks daripada barisnya dalam panel Mesej."
     }
   },
   "mode": {

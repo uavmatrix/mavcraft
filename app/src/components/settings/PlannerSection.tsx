@@ -1,5 +1,6 @@
 // Map drawer → Planning: defaults for new waypoints (Mission Planner's planner options).
 import { useTranslation } from "react-i18next";
+import { ResetSection } from "../ResetSection";
 import { Row } from "../ParamControls";
 import { Fold } from "../Fold";
 import { NumField } from "./NumField";
@@ -64,6 +65,7 @@ export function PlannerSection() {
       <Row label={t("planner.speed")}>
         <NumField value={toDisplay("speed", st.planSpeed, u)} digits={1} min={0.1} unit={unitOf("speed", u)} onCommit={(v) => setSettings({ planSpeed: fromDisplay("speed", v, u) })} />
       </Row>
+      <ResetSection app={["defaultWpAlt", "takeoffAlt", "defaultFrame", "planSpeed"]} prefs={usePlanner} />
     </Fold>
   );
 }

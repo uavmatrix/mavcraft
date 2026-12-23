@@ -2,6 +2,7 @@
 // chip in the top bar.
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ResetSection } from "./ResetSection";
 import { Eye, EyeOff, Globe, X } from "lucide-react";
 import { Fold } from "./Fold";
 import { Seg } from "./HudOutput";
@@ -186,6 +187,8 @@ export function GoLiveSection() {
       <Row label={t("goLive.sound")} help={t("goLive.soundHelp")}>
         <Seg value={p.sound} options={[true, false]} set={setLiveSound} label={(on) => t(on ? "common.on" : "common.off")} />
       </Row>
+      {/* The server addresses stay: the user typed them in. */}
+      <ResetSection prefs={useGoLivePrefs} keys={["service", "srtLatencyMs", "content", "size", "fps", "kbps", "hudMode", "sound"]} disabled={busy} />
       <div className="px-3 py-2 flex items-center gap-2">
         {busy ? (
           <button className="btn flex-1" onClick={stopGoLive}>

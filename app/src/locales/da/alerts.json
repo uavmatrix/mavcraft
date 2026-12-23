@@ -60,7 +60,6 @@
   "altMax": "Højde over hjemmepunkt",
   "distMax": "Afstand fra hjemmepunkt",
   "limitHelp": "En blød grænse for dine egne øjne og ører; den ændrer ikke køretøjets hegn.",
-  "reset": "Nulstil alarmer til standard",
   "mute": "Slå talte alarmer fra",
   "unmute": "Slå talte alarmer til",
   "say": {

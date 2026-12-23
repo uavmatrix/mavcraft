@@ -68,6 +68,10 @@
   },
   "common": {
     "readMore": "Lees meer",
+    "resetDefaults": "Terugzetten naar standaard",
+    "resetDone": "Standaardwaarden hersteld.",
+    "atDefaults": "Alles staat al op standaard",
+    "undo": "Ongedaan maken",
     "close": "Sluiten",
     "delete": "Verwijderen",
     "off": "Uit",
@@ -740,8 +744,7 @@
       "active": "Kolom Nu actief",
       "activeHelp": "Recente en nog herhalende waarschuwingen en fouten, de verbinding en GPS",
       "muted": "Gedempte teksten",
-      "mutedNone": "Geen. Demp een tekst vanuit zijn rij in het paneel Berichten.",
-      "reset": "Herstel berichtinstellingen"
+      "mutedNone": "Geen. Demp een tekst vanuit zijn rij in het paneel Berichten."
     }
   },
   "mode": {

@@ -68,6 +68,10 @@
   },
   "common": {
     "readMore": "閱讀更多",
+    "resetDefaults": "恢復預設",
+    "resetDone": "已恢復預設值。",
+    "atDefaults": "已是預設值",
+    "undo": "復原",
     "close": "關閉",
     "delete": "刪除",
     "off": "關閉",
@@ -734,8 +738,7 @@
       "active": "目前作用中欄",
       "activeHelp": "近期且仍在重複出現的警告與錯誤、連線與 GPS",
       "muted": "已靜音的文字",
-      "mutedNone": "無。請在訊息面板中從該文字的列靜音。",
-      "reset": "重設訊息設定"
+      "mutedNone": "無。請在訊息面板中從該文字的列靜音。"
     }
   },
   "mode": {

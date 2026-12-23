@@ -60,7 +60,6 @@
   "altMax": "Ketinggian di atas home",
   "distMax": "Jarak dari home",
   "limitHelp": "Batas lunak untuk mata dan telinga Anda; ini tidak mengubah geofence kendaraan.",
-  "reset": "Atur ulang peringatan ke default",
   "mute": "Bisukan peringatan suara",
   "unmute": "Aktifkan kembali peringatan suara",
   "say": {

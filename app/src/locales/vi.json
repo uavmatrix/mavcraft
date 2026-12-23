@@ -68,6 +68,10 @@
   },
   "common": {
     "readMore": "Xem thêm",
+    "resetDefaults": "Khôi phục mặc định",
+    "resetDone": "Đã khôi phục mặc định.",
+    "atDefaults": "Đã ở mặc định",
+    "undo": "Hoàn tác",
     "close": "Đóng",
     "delete": "Xóa",
     "off": "Tắt",
@@ -735,8 +739,7 @@
       "active": "Cột đang hoạt động",
       "activeHelp": "Cảnh báo và lỗi gần đây hoặc vẫn đang lặp lại, kết nối và GPS",
       "muted": "Thông báo đã tắt tiếng",
-      "mutedNone": "Chưa có. Tắt tiếng một thông báo từ dòng của nó trong bảng Thông báo.",
-      "reset": "Đặt lại cài đặt thông báo"
+      "mutedNone": "Chưa có. Tắt tiếng một thông báo từ dòng của nó trong bảng Thông báo."
     }
   },
   "mode": {

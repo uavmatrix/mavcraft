@@ -68,6 +68,10 @@
   },
   "common": {
     "readMore": "Baca selengkapnya",
+    "resetDefaults": "Kembalikan ke default",
+    "resetDone": "Nilai default dipulihkan.",
+    "atDefaults": "Semua sudah default",
+    "undo": "Urungkan",
     "close": "Tutup",
     "delete": "Hapus",
     "off": "Mati",
@@ -735,8 +739,7 @@
       "active": "Kolom aktif sekarang",
       "activeHelp": "Peringatan dan kesalahan terbaru yang masih berulang, serta link dan GPS",
       "muted": "Teks yang dibisukan",
-      "mutedNone": "Tidak ada. Bisukan teks dari barisnya di panel Pesan.",
-      "reset": "Atur ulang pengaturan pesan"
+      "mutedNone": "Tidak ada. Bisukan teks dari barisnya di panel Pesan."
     }
   },
   "mode": {

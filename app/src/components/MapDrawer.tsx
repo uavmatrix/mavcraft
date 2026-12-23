@@ -3,6 +3,7 @@
 import { PlannerSection } from "./settings/PlannerSection";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ResetSection } from "./ResetSection";
 import { Download, FileDown, FileUp, Locate, Pencil, Plus, Trash2, X } from "lucide-react";
 import { run } from "../lib/actions";
 import { inTauri } from "../lib/core";
@@ -152,6 +153,7 @@ export function MapDrawer() {
           ))}
         </div>
       </Row>
+      <ResetSection app={["mapProvider", "mapType", "mapDark", "elevationProvider", "terrainServe"]} />
       </Fold>
 
       <Map3DSection />
@@ -228,6 +230,7 @@ export function MapDrawer() {
           />
         </Row>
       ))}
+      <ResetSection app={["teleStrip", "teleSize", "teleFields"]} />
       </Fold>
 
       <HeadingLinesSection />

@@ -68,6 +68,10 @@
   },
   "common": {
     "readMore": "阅读更多",
+    "resetDefaults": "恢复默认",
+    "resetDone": "已恢复默认值。",
+    "atDefaults": "已是默认值",
+    "undo": "撤销",
     "close": "关闭",
     "delete": "删除",
     "off": "关",
@@ -734,8 +738,7 @@
       "active": "当前活动列",
       "activeHelp": "近期且仍在重复的警告和错误、链路以及 GPS",
       "muted": "已静音的文本",
-      "mutedNone": "无。请在消息面板中对应的行上将文本静音。",
-      "reset": "重置消息设置"
+      "mutedNone": "无。请在消息面板中对应的行上将文本静音。"
     }
   },
   "mode": {

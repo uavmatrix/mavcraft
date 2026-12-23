@@ -3,10 +3,11 @@
 // Voice and Announce sections of the same drawer.
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { ResetSection } from "../ResetSection";
 import { Fold } from "../Fold";
 import { Row } from "../ParamControls";
 import { levelRange } from "../LevelRange";
-import { MESSAGE_DEFAULTS, setMuted, useMessagePrefs, type PopupFrom, type TextSize, type ToastPos } from "../../lib/messageLog";
+import { setMuted, useMessagePrefs, type PopupFrom, type TextSize, type ToastPos } from "../../lib/messageLog";
 import { useApp } from "../../lib/store";
 import { vehicleName } from "../../lib/fleet";
 import { leftText, unsilence, unsilenceAll, useSilences } from "../../lib/silence";
@@ -82,6 +83,7 @@ export function MessagesSection() {
         </button>
       </div>
 
+      <ResetSection prefs={useMessagePrefs} keys={["position", "textSize", "popupFrom", "autopilotPopupFrom", "infoSec", "warnSec", "critSec"]} />
       </Fold>
       <Fold id="panel" title={t("messages.settingsPane.panel")} summary={`${t("messages.settingsPane.group")}: ${t(p.groupRepeats ? "common.on" : "common.off")}`}>
       <Row label={t("messages.settingsPane.group")} help={t("messages.settingsPane.groupHelp")}>
@@ -101,6 +103,7 @@ export function MessagesSection() {
       <Row label={t("messages.settingsPane.active")} help={t("messages.settingsPane.activeHelp")}>
         {seg(p.showActive, [true, false], (v) => t(v ? "common.on" : "common.off"), (v) => p.set({ showActive: v }))}
       </Row>
+      <ResetSection prefs={useMessagePrefs} keys={["groupRepeats", "groupWindowSec", "showActive"]} />
       </Fold>
       <Fold id="silenced" title={t("silence.title")} summary={t("fold.silenced", { count: silences.length })}>
       {silences.length === 0 && <p className="px-3 pb-2 text-[10.5px] text-dim">{t("silence.none")}</p>}
@@ -132,11 +135,6 @@ export function MessagesSection() {
           </button>
         </Row>
       ))}
-      <div className="px-3 py-2">
-        <button className="btn btn-ghost w-full text-muted" onClick={() => p.set({ ...MESSAGE_DEFAULTS, muted: p.muted, silenced: p.silenced })}>
-          {t("messages.settingsPane.reset")}
-        </button>
-      </div>
       </Fold>
     </div>
   );

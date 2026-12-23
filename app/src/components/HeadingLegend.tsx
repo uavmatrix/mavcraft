@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { ResetSection } from "./ResetSection";
 import { ORDER as PLACE, VERTICAL, anchorCss, useFloating } from "../lib/placement";
 import { useApp, useVehicle, type Settings } from "../lib/store";
 import { Row } from "./ParamControls";
@@ -190,6 +191,7 @@ export function HeadingLinesSection() {
           ))}
         </div>
       </Row>
+      <ResetSection app={["hlLegendShow", ...ORDER.map((l) => l.setting), "hlLength", "hlFleet", "proximityMap", "mapWind", "hlTooltip", "vehicleIconStyle", "vehicleIconSize"]} />
     </Fold>
   );
 }

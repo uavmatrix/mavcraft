@@ -68,6 +68,10 @@
   },
   "common": {
     "readMore": "Tovább",
+    "resetDefaults": "Visszaállítás alapértelmezettre",
+    "resetDone": "Alapértékek visszaállítva.",
+    "atDefaults": "Már minden alapértelmezett",
+    "undo": "Visszavonás",
     "close": "Bezárás",
     "delete": "Törlés",
     "off": "Ki",
@@ -740,8 +744,7 @@
       "active": "„Most aktív” oszlop",
       "activeHelp": "Friss és még ismétlődő figyelmeztetések és hibák, a kapcsolat és a GPS",
       "muted": "Némított szövegek",
-      "mutedNone": "Nincs. Némítson egy szöveget az Üzenetek panel sorából.",
-      "reset": "Üzenetbeállítások alaphelyzetbe állítása"
+      "mutedNone": "Nincs. Némítson egy szöveget az Üzenetek panel sorából."
     }
   },
   "mode": {

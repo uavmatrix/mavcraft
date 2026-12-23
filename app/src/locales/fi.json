@@ -68,6 +68,10 @@
   },
   "common": {
     "readMore": "Lue lisää",
+    "resetDefaults": "Palauta oletukset",
+    "resetDone": "Oletukset palautettu.",
+    "atDefaults": "Kaikki on jo oletuksissa",
+    "undo": "Kumoa",
     "close": "Sulje",
     "delete": "Poista",
     "off": "Pois",
@@ -740,8 +744,7 @@
       "active": "Aktiivisena nyt -sarake",
       "activeHelp": "Äskettäiset ja yhä toistuvat varoitukset ja virheet, yhteys ja GPS",
       "muted": "Mykistetyt tekstit",
-      "mutedNone": "Ei yhtään. Mykistä teksti sen rivistä Viestit-paneelissa.",
-      "reset": "Palauta viestiasetukset"
+      "mutedNone": "Ei yhtään. Mykistä teksti sen rivistä Viestit-paneelissa."
     }
   },
   "mode": {

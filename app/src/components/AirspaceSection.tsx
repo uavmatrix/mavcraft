@@ -2,6 +2,7 @@
 // key, imported OpenAir files, the airport list and the Plan check.
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ResetSection } from "./ResetSection";
 import { invoke } from "../lib/vehicleInvoke";
 import { FileUp, RefreshCw, Trash2 } from "lucide-react";
 import { CATEGORIES, COLORS, FLOOR_CHOICES, RING_CHOICES, useAirspacePrefs } from "../lib/airspace";
@@ -209,6 +210,7 @@ export function AirspaceSection() {
         </button>
       </Row>
       <p className="px-3 py-1.5 text-[10.5px] text-dim">{t("airspace.attribution")}</p>
+      <ResetSection prefs={useAirspacePrefs} />
     </Fold>
   );
 }

@@ -68,6 +68,10 @@
   },
   "common": {
     "readMore": "Devamını oku",
+    "resetDefaults": "Varsayılanlara dön",
+    "resetDone": "Varsayılanlar geri yüklendi.",
+    "atDefaults": "Zaten varsayılanlarda",
+    "undo": "Geri al",
     "close": "Kapat",
     "delete": "Sil",
     "off": "Kapalı",
@@ -740,8 +744,7 @@
       "active": "Şu an aktif sütunu",
       "activeHelp": "Son gelen ve hâlâ tekrarlanan uyarılar ve hatalar, bağlantı ve GPS",
       "muted": "Sessize alınmış metinler",
-      "mutedNone": "Yok. Mesajlar panelindeki satırından bir metni sessize alın.",
-      "reset": "Mesaj ayarlarını sıfırla"
+      "mutedNone": "Yok. Mesajlar panelindeki satırından bir metni sessize alın."
     }
   },
   "mode": {

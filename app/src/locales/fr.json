@@ -68,6 +68,10 @@
   },
   "common": {
     "readMore": "Lire la suite",
+    "resetDefaults": "Rétablir les valeurs par défaut",
+    "resetDone": "Valeurs par défaut rétablies.",
+    "atDefaults": "Déjà aux valeurs par défaut",
+    "undo": "Annuler",
     "close": "Fermer",
     "delete": "Supprimer",
     "off": "Arrêt",
@@ -752,8 +756,7 @@
       "active": "Colonne Actif maintenant",
       "activeHelp": "Avertissements et erreurs récents ou toujours répétés, la liaison et le GPS",
       "muted": "Textes désactivés",
-      "mutedNone": "Aucun. Désactivez un texte depuis sa ligne dans le panneau Messages.",
-      "reset": "Réinitialiser les paramètres des messages"
+      "mutedNone": "Aucun. Désactivez un texte depuis sa ligne dans le panneau Messages."
     }
   },
   "mode": {

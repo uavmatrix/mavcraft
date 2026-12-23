@@ -60,7 +60,6 @@
   "altMax": "Altitude above home",
   "distMax": "Distance from home",
   "limitHelp": "A soft limit for your own eyes and ears; it does not change the vehicle's fence.",
-  "reset": "Reset alerts to defaults",
   "mute": "Mute spoken alerts",
   "unmute": "Unmute spoken alerts",
   "say": {

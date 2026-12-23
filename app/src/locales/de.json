@@ -68,6 +68,10 @@
   },
   "common": {
     "readMore": "Weiterlesen",
+    "resetDefaults": "Auf Standard zurücksetzen",
+    "resetDone": "Standardwerte wiederhergestellt.",
+    "atDefaults": "Alles steht bereits auf Standard",
+    "undo": "Rückgängig",
     "close": "Schließen",
     "delete": "Löschen",
     "off": "Aus",
@@ -740,8 +744,7 @@
       "active": "Spalte „Jetzt aktiv“",
       "activeHelp": "Aktuelle und noch wiederholte Warnungen und Fehler, die Verbindung und GPS",
       "muted": "Stummgeschaltete Texte",
-      "mutedNone": "Keine. Stummschalten Sie einen Text über seine Zeile im Meldungsfeld.",
-      "reset": "Meldungseinstellungen zurücksetzen"
+      "mutedNone": "Keine. Stummschalten Sie einen Text über seine Zeile im Meldungsfeld."
     }
   },
   "mode": {

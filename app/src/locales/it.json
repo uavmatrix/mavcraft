@@ -68,6 +68,10 @@
   },
   "common": {
     "readMore": "Leggi di più",
+    "resetDefaults": "Ripristina valori predefiniti",
+    "resetDone": "Valori predefiniti ripristinati.",
+    "atDefaults": "Già ai valori predefiniti",
+    "undo": "Annulla",
     "close": "Chiudi",
     "delete": "Elimina",
     "off": "Spento",
@@ -752,8 +756,7 @@
       "active": "Colonna Attivi ora",
       "activeHelp": "Avvisi ed errori recenti che si ripetono ancora, il collegamento e il GPS",
       "muted": "Testi silenziati",
-      "mutedNone": "Nessuno. Silenzia un testo dalla sua riga nel pannello Messaggi.",
-      "reset": "Ripristina impostazioni messaggi"
+      "mutedNone": "Nessuno. Silenzia un testo dalla sua riga nel pannello Messaggi."
     }
   },
   "mode": {

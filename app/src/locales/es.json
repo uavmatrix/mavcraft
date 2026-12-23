@@ -68,6 +68,10 @@
   },
   "common": {
     "readMore": "Leer más",
+    "resetDefaults": "Restablecer valores predeterminados",
+    "resetDone": "Valores predeterminados restablecidos.",
+    "atDefaults": "Ya están los valores predeterminados",
+    "undo": "Deshacer",
     "close": "Cerrar",
     "delete": "Eliminar",
     "off": "Desactivado",
@@ -752,8 +756,7 @@
       "active": "Columna de activos ahora",
       "activeHelp": "Advertencias y errores recientes que siguen repitiéndose, el enlace y el GPS",
       "muted": "Textos silenciados",
-      "mutedNone": "Ninguno. Silencie un texto desde su fila en el panel de Mensajes.",
-      "reset": "Restablecer ajustes de mensajes"
+      "mutedNone": "Ninguno. Silencie un texto desde su fila en el panel de Mensajes."
     }
   },
   "mode": {

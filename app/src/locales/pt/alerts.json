@@ -60,7 +60,6 @@
   "altMax": "Altitude acima da casa",
   "distMax": "Distância da casa",
   "limitHelp": "Um limite suave para seus olhos e ouvidos; não altera a cerca do veículo.",
-  "reset": "Redefinir alertas para o padrão",
   "mute": "Silenciar alertas falados",
   "unmute": "Reativar alertas falados",
   "say": {

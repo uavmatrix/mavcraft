@@ -60,7 +60,6 @@
   "altMax": "Evin üzerindeki irtifa",
   "distMax": "Evden uzaklık",
   "limitHelp": "Kendi gözünüz ve kulağınız için yumuşak bir sınır; aracın sınırını (geofence) değiştirmez.",
-  "reset": "Uyarıları varsayılanlara sıfırla",
   "mute": "Sesli uyarıları sessize al",
   "unmute": "Sesli uyarıların sesini aç",
   "say": {

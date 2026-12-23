@@ -60,7 +60,6 @@
   "altMax": "Altitud sobre casa",
   "distMax": "Distancia a casa",
   "limitHelp": "Un límite orientativo para ti; no cambia la geovalla del vehículo.",
-  "reset": "Restablecer alertas a los valores predeterminados",
   "mute": "Silenciar alertas habladas",
   "unmute": "Reactivar alertas habladas",
   "say": {

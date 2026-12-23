@@ -6,6 +6,7 @@
 import type L from "leaflet";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { ResetSection } from "./ResetSection";
 import { COORD_FORMATS, fmtCoord } from "../lib/coords";
 import { groundElevation } from "../lib/offline";
 import { bearingDeg, distanceM, fmtDistance } from "../lib/geo";
@@ -238,6 +239,7 @@ export function CursorInfoSettings() {
           ))}
         </div>
       </Row>
+      <ResetSection app={["cursorInfo", "cursorInfoPos", "coordFormat"]} />
     </Fold>
   );
 }
