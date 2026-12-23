@@ -169,8 +169,8 @@
     },
     "mavlink1": {
       "title": "Chỉ có MAVLink 1",
-      "why": "Vẫn hoạt động, nhưng ký số và các thông điệp mới hơn cần MAVLink 2.",
-      "fix": "Đặt giao thức của cổng là MAVLink2 (SERIALn_PROTOCOL = 2)."
+      "why": "MavCraft chỉ đọc MAVLink 2 từ phương tiện. Phương tiện vẫn dùng MAVLink 1 sẽ không xuất hiện.",
+      "fix": "Đặt giao thức của cổng là MAVLink2 (ArduPilot: SERIALn_PROTOCOL = 2, PX4: MAV_PROTO_VER = 2)."
     },
     "manySenders": {
       "title": "{{count}} máy tính gửi tới cổng này",

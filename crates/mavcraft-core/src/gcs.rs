@@ -3721,6 +3721,26 @@ fn upload_exchange_within(
     recv: &mut dyn FnMut(Duration) -> Result<Option<MavMessage>, Error>,
     progress: &dyn Fn(usize),
 ) -> Result<u32, Error> {
+    upload_exchange_within(UPLOAD_STALL, items, mt, sys, comp, send, recv, progress)
+}
+
+/// How long an upload goes on without the vehicle asking for a further item.
+/// The vehicle asks again for one it didn't get, and gives up itself sooner
+/// than this (ArduPilot after 8 s, PX4 after 5 s). There is no limit on the
+/// whole upload: a long plan over a slow link takes as long as it takes.
+const UPLOAD_STALL: Duration = Duration::from_secs(15);
+
+#[allow(clippy::too_many_arguments)]
+fn upload_exchange_within(
+    stall: Duration,
+    items: &[MissionItem],
+    mt: MavMissionType,
+    sys: u8,
+    comp: u8,
+    send: &dyn Fn(&MavMessage) -> Result<(), Error>,
+    recv: &mut dyn FnMut(Duration) -> Result<Option<MavMessage>, Error>,
+    progress: &dyn Fn(usize),
+) -> Result<u32, Error> {
     let total = items.len();
     // What the vehicle said meanwhile: ArduPilot often explains a refusal in a
     // status text next to its MISSION_ACK.

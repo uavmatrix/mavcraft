@@ -34,7 +34,7 @@ import { lowLegAt, useLowLegs } from "../lib/clearance";
 import { useRowWindow } from "../lib/useRowWindow";
 import "../lib/geofenceImport";
 import "../lib/surveyImport";
-import { useGeo } from "../lib/geofence";
+import { openGeoItems, useGeo } from "../lib/geofence";
 import { useSurvey } from "../lib/surveyState";
 import { useLanding } from "../lib/landingState";
 import { useDelivery } from "../lib/deliveryState";
@@ -307,11 +307,17 @@ export function PlanView() {
   };
   const load = async () => {
     const r = await run(core.planOpen());
-    if (r) {
+    if (r) openFile(r);
+  };
+  const openFile = (r: Opened) => {
+    if (r.kind === "mission") {
+      // A fence or rally list on its own (.waypoints): the mission stays.
+      const geo = openGeoItems(r.file.mission);
+      if (geo) return s.toast(geo.skipped ? "warn" : "ok", geo.skipped ? t("geofence.skipped", { count: geo.skipped }) : t("planImport.opened", { name: r.name }));
       // A file from outside the library: Library › Save names it afresh.
-      if (r.kind === "mission") leaveLibraryMission();
-      apply(r);
+      leaveLibraryMission();
     }
+    apply(r);
   };
   // A mission file opened from Explorer/Finder (lib/openedFiles.ts).
   const pendingPlan = usePendingPlan((p) => p.path);
@@ -324,8 +330,7 @@ export function PlanView() {
     const id = ++planRead.current;
     void run(core.planOpenPath(pendingPlan)).then((r) => {
       if (!r || planRead.current !== id) return;
-      if (r.kind === "mission") leaveLibraryMission();
-      apply(r);
+      openFile(r);
     });
   }, [pendingPlan]);
   const apply = (r: Opened) => {

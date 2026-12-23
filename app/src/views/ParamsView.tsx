@@ -18,7 +18,7 @@ import { ConfirmButton } from "../components/VehicleActions";
 import { paramAlias } from "../lib/paramNames";
 import { devIdClass as devCls, describeDevId } from "../lib/devId";
 import { bitList, docFor, enumOption, hasBit, loadArduPilotDocs, searchText, useParamDocs, valueLabel, valueList, type Doc, type Docs } from "../lib/paramDocs";
-import { parseParamFile, sameValue as sameF32, type ParamFile } from "../lib/paramFile";
+import { isStoredCount, parseParamFile, sameValue as sameF32, type ParamFile } from "../lib/paramFile";
 import { ParamDetails } from "../components/params/ParamDetails";
 import { ParamCompare } from "../components/params/ParamCompare";
 
@@ -267,7 +267,8 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
   // Every row is ROW_H tall (set on the row), so the spacers stand in for exactly the rows left out.
   const rowH = ROW_H;
   const win = rowWindow(view.top, view.h, rowH, rows.length);
-  const resettable = (n: string) => defaults[n] !== undefined && params[n] && !sameValue(defaults[n], params[n].value);
+  // Never the stored fence and rally counts: their default of 0 deletes the points.
+  const resettable = (n: string) => defaults[n] !== undefined && params[n] && !isStoredCount(n) && !sameValue(defaults[n], params[n].value);
   const toReset = [...selected].filter(resettable);
   const allShownSelected = rows.length > 0 && rows.every((p) => selected.has(p.name));
   const toggle = (name: string) => {
@@ -445,7 +446,7 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
                       const edited = edits[p.name] !== undefined && Number(edits[p.name]) !== p.value;
                       const def = defaults[p.name];
                       const mod = isModified(p);
-                      const canReset = def !== undefined && !sameValue(def, p.value);
+                      const canReset = resettable(p.name);
                       const m = docOf(p.name);
                       return (
                         <tr

@@ -13,8 +13,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::Error;
 
-/// Accepted unsigned with signing on: telemetry radios report their signal
-/// themselves and have no key. ArduPilot takes it unsigned too.
+/// Accepted unsigned with signing on, and in MAVLink 1: telemetry radios
+/// report their signal themselves, have no key, and older SiK firmware only
+/// knows MAVLink 1. ArduPilot takes it unsigned too.
 pub(crate) const RADIO_STATUS_ID: u32 = 109;
 
 /// An open link in the ArduPilot dialect (a superset of common), with the
@@ -44,9 +45,7 @@ impl Connection {
         signing: Option<(SigningConfig, bool)>,
     ) -> Self {
         // Radios may report their signal in MAVLink 1 (see recv_raw).
-        if signing.is_some() {
-            mav.set_allow_recv_any_version(true);
-        }
+        mav.set_allow_recv_any_version(true);
         Self {
             mav,
             signing: signing.map(|(config, allow_unsigned)| Signing {
@@ -57,21 +56,18 @@ impl Connection {
         }
     }
 
-    /// The next frame. A frame that signing refuses is an `Interrupted`
-    /// error, so the caller gets to look at its stop flag.
+    /// The next frame. A frame that is refused (by signing, or a vehicle's
+    /// MAVLink 1) is an `Interrupted` error, so the caller gets to look at
+    /// its stop flag.
     pub fn recv_raw(&self) -> Result<MAVLinkMessageRaw, MessageReadError> {
         let raw = self.mav.recv_raw()?;
-        let ok = match &self.signing {
-            None => true,
-            Some(s) => {
-                let radio = raw.message_id() == RADIO_STATUS_ID;
-                match &raw {
-                    MAVLinkMessageRaw::V2(m) if is_signed(m) => s.data.verify_signature(m),
-                    MAVLinkMessageRaw::V2(_) => s.allow_unsigned || radio,
-                    // As without signing, only MAVLink 2 is read from vehicles.
-                    MAVLinkMessageRaw::V1(_) => radio,
-                }
-            }
+        let radio = raw.message_id() == RADIO_STATUS_ID;
+        let ok = match (&raw, &self.signing) {
+            // Only MAVLink 2 is read from vehicles.
+            (MAVLinkMessageRaw::V1(_), _) => radio,
+            (MAVLinkMessageRaw::V2(_), None) => true,
+            (MAVLinkMessageRaw::V2(m), Some(s)) if is_signed(m) => s.data.verify_signature(m),
+            (MAVLinkMessageRaw::V2(_), Some(s)) => s.allow_unsigned || radio,
         };
         if ok {
             Ok(raw)
@@ -613,6 +609,35 @@ mod tests {
         assert_eq!(link.recv_raw().unwrap().message_id(), HEARTBEAT_ID);
         sender(&to, Some([8; 32])).send(&h, &heartbeat).unwrap();
         assert!(link.recv_raw().is_err());
+    }
+
+    #[test]
+    fn without_signing_mavlink1_is_for_radio_status_only() {
+        let sock = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
+        let to = sock.local_addr().unwrap();
+        let mav = UdpConfig::from_socket(sock, UdpMode::Udpin)
+            .unwrap()
+            .read_timeout(Duration::from_millis(200))
+            .connect::<MavMessage>()
+            .unwrap();
+        let link = Connection::new(mav, None);
+        let h = MavHeader::default();
+        let heartbeat = MavMessage::HEARTBEAT(Default::default());
+        let radio = MavMessage::RADIO_STATUS(Default::default());
+        let v1 = |msg: &MavMessage| {
+            let mut b = Vec::new();
+            mavlink::write_v1_msg(&mut b, h, msg).unwrap();
+            let s = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
+            s.send_to(&b, to).unwrap();
+        };
+        v1(&radio);
+        assert_eq!(link.recv_raw().unwrap().message_id(), RADIO_STATUS_ID);
+        v1(&heartbeat);
+        assert!(link.recv_raw().is_err());
+        for msg in [&radio, &heartbeat] {
+            sender(&to.to_string(), None).send(&h, msg).unwrap();
+            assert_eq!(link.recv_raw().unwrap().message_id(), msg.message_id());
+        }
     }
 
     #[test]

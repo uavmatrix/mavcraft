@@ -178,8 +178,8 @@
     },
     "mavlink1": {
       "title": "Лише MAVLink 1",
-      "why": "Працює, але підписування та новіші повідомлення потребують MAVLink 2.",
-      "fix": "Встановіть протокол порту MAVLink2 (SERIALn_PROTOCOL = 2)."
+      "why": "MavCraft приймає від апаратів лише MAVLink 2. Апарат, що залишається на MAVLink 1, не з'явиться.",
+      "fix": "Встановіть протокол порту MAVLink2 (ArduPilot: SERIALn_PROTOCOL = 2, PX4: MAV_PROTO_VER = 2)."
     },
     "manySenders": {
       "title": "Комп'ютерів, що надсилають на цей порт: {{count}}",

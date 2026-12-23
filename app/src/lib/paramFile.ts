@@ -81,17 +81,26 @@ export interface DiffRow {
 
 /** Counters and ids that change on their own or are fixed by the hardware. */
 const VOLATILE =
-  /^(STAT_|STAT\d|FORMAT_VERSION$|SYS_NUM_RESETS$|SYSID_SW_|LOG_LASTFILE$|CMD_TOTAL$|CMD_INDEX$|SYS_PARAM_VER$|LND_FLIGHT_T_|COM_FLIGHT_UUID$|COM_MODE\d+_HASH$)/;
+  /^(STAT_|STAT\d|FORMAT_VERSION$|SYS_NUM_RESETS$|SYSID_SW_|LOG_LASTFILE$|CMD_INDEX$|SYS_PARAM_VER$|LND_FLIGHT_T_|COM_FLIGHT_UUID$|COM_MODE\d+_HASH$)/;
 /** Values the vehicle measures or learns where it is: ground pressure and temperature, magnetic declination. */
 const LEARNED = /^(GND_ABS_PRESS|GND_TEMP$|BARO\d?_GND_PRESS$|BARO_GND_TEMP$|EKF2_MAG_DECL$)/;
 const READ_ONLY = /(_DEVID|_DEV_ID\d*|_DEVID\d*)$/;
+/**
+ * How many mission items, fence points and rally points ArduPilot has stored.
+ * Not settings: FENCE_TOTAL written as 0 deletes the stored fence, and a
+ * higher RALLY_TOTAL brings deleted rally points back.
+ */
+const STORED_COUNT = /^(MIS|CMD|WP|FENCE|RALLY)_TOTAL$/;
+
+/** Whether `name` counts what is stored on the vehicle, so only an upload should change it. */
+export const isStoredCount = (name: string) => STORED_COUNT.test(name);
 /** One vehicle's calibration results: right for that vehicle only. */
 const CALIBRATION =
   /^(INS_ACC\d?(OFFS|SCAL)|INS_GYR\d?OFFS|INS_ACC\d?_CALTEMP|INS_GYR\d?_CALTEMP|INS_TCAL\d?_|COMPASS_(OFS|DIA|ODI|MOT|SCALE)|AHRS_TRIM_|ARSPD\d?_OFFSET|RC\d+_(MIN|MAX|TRIM)$|CAL_(ACC|GYRO|MAG|BARO)\d_|SENS_BOARD_[XY]_OFF|SENS_DPRES_OFF$|ASPD_SCALE_\d$|TC_)/;
 
 /** Why a parameter shouldn't be copied from another vehicle by default. */
 export function holdFor(name: string, doc?: Doc): Hold | undefined {
-  if (doc?.ro || READ_ONLY.test(name)) return "readOnly";
+  if (doc?.ro || READ_ONLY.test(name) || isStoredCount(name)) return "readOnly";
   // PX4 marks its calibration results volatile too: they read as calibration.
   if (LEARNED.test(name)) return "learned";
   if ((doc?.vol && !CALIBRATION.test(name)) || VOLATILE.test(name)) return "volatile";

@@ -169,8 +169,8 @@
     },
     "mavlink1": {
       "title": "MAVLink 1 のみ",
-      "why": "動作はしますが、署名と新しいメッセージには MAVLink 2 が必要です。",
-      "fix": "ポートのプロトコルを MAVLink2 (SERIALn_PROTOCOL = 2) に設定してください。"
+      "why": "MavCraft が機体から読み取るのは MAVLink 2 だけです。MAVLink 1 のままの機体は表示されません。",
+      "fix": "ポートのプロトコルを MAVLink2 (ArduPilot: SERIALn_PROTOCOL = 2, PX4: MAV_PROTO_VER = 2) に設定してください。"
     },
     "manySenders": {
       "title": "{{count}} 台のコンピューターがこのポートに送信しています",

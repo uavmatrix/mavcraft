@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  ACCEL_FAILED,
+  ACCEL_SUCCESS,
+  accelOnPos,
+  magOnProgress,
+  magOnReport,
   fixedYawDeg,
   MOT_IDLE,
   calAfterSwitch,
@@ -20,6 +25,7 @@ import {
   px4RadioIgnored,
   rcResults,
   setTrims,
+  throttleTrim,
   type RcRange,
 } from "./calibration";
 
@@ -100,6 +106,27 @@ describe("setTrims", () => {
     const out = setTrims(ranges, [1600, 1800, 0], 2);
     expect(out[0].trim).toBe(1600);
     expect(out[1].trim).toBe(1000);
+  });
+
+  it("trims a reversed throttle at its maximum and a centered one where it stands", () => {
+    expect(setTrims(ranges, [1600, 1800, 0], 2, "max")[1].trim).toBe(2000);
+    expect(setTrims(ranges, [1600, 1510, 0], 2, "stick")[1].trim).toBe(1510);
+  });
+
+  it("knows how each vehicle reads the throttle's trim", () => {
+    const v = (value: number) => ({ value });
+    expect(throttleTrim("ardupilot", "copter", {}, 3)).toBe("min");
+    expect(throttleTrim("ardupilot", "copter", { RC3_REVERSED: v(1) }, 3)).toBe("max");
+    // Rover::set_control_channels: channel_throttle->set_angle(100).
+    expect(throttleTrim("ardupilot", "rover", {}, 3)).toBe("stick");
+    expect(throttleTrim("ardupilot", "boat", { RC3_REVERSED: v(1) }, 3)).toBe("stick");
+    // Plane::set_control_channels: an angle only with reverse thrust and no switch for it.
+    expect(throttleTrim("ardupilot", "plane", { THR_MIN: v(0) }, 3)).toBe("min");
+    expect(throttleTrim("ardupilot", "plane", { THR_MIN: v(-100) }, 3)).toBe("stick");
+    expect(throttleTrim("ardupilot", "plane", { THR_MIN: v(-100), RC7_OPTION: v(64) }, 3)).toBe("min");
+    // PX4 rc_update: centers the trim only at the minimum, or at the maximum when reversed.
+    expect(throttleTrim("px4", "copter", { RC3_REV: v(1) }, 3)).toBe("min");
+    expect(throttleTrim("px4", "rover", { RC3_REV: v(-1) }, 3)).toBe("max");
   });
 
   it("leaves channels with min 0 untouched", () => {
@@ -353,6 +380,47 @@ describe("calAfterSwitch", () => {
   it("keeps a calibration that is still running", () => {
     const accel = { status: "running" as const, pos: 3, confirmed: 2 };
     expect(calAfterSwitch({ accel, mag, mot: MOT_IDLE }).accel).toBe(accel);
+  });
+});
+
+describe("calibrating again", () => {
+  // ArduPilot repeats a finished calibration's result until the next one starts.
+  const fresh = { running: true, progress: {}, reports: {}, autosave: true };
+  const progress = (compass_id: number, pct = 10, attempt = 1) => ({ compass_id, pct, status: 2, attempt, mask: [], direction: [0, 0, 0] as [number, number, number] });
+  const report = (compass_id: number, status = 4) => ({ compass_id, status, fitness: 5, offsets: [1, 2, 3] as [number, number, number], diag: [1, 1, 1] as [number, number, number], offdiag: [0, 0, 0] as [number, number, number], autosaved: true });
+
+  it("ignores the last compass result until this calibration makes progress", () => {
+    let m = magOnReport(fresh, report(0));
+    expect(m).toBe(fresh);
+    m = magOnProgress(m, progress(0));
+    m = magOnProgress(m, progress(1));
+    expect(m.running).toBe(true);
+    m = magOnReport(m, report(0));
+    expect(m.running).toBe(true);
+    m = magOnReport(m, report(1));
+    expect(m.running).toBe(false);
+    expect(Object.keys(m.reports)).toEqual(["0", "1"]);
+  });
+  it("drops a compass's failed attempt when it tries again", () => {
+    let m = magOnProgress(magOnProgress(fresh, progress(0)), progress(1));
+    m = magOnReport(m, report(0, 5));
+    m = magOnProgress(m, progress(0, 2, 2));
+    expect(m.reports).toEqual({});
+    expect(m.progress[0].attempt).toBe(2);
+    expect(m.running).toBe(true);
+  });
+  it("takes no progress after the calibration ended", () => {
+    const done = { ...fresh, running: false };
+    expect(magOnProgress(done, progress(0))).toBe(done);
+  });
+  it("ignores the last accelerometer result until the vehicle asks for a position", () => {
+    const starting = { status: "starting" as const, pos: 0, confirmed: 0 };
+    expect(accelOnPos(starting, ACCEL_SUCCESS)).toBe(starting);
+    expect(accelOnPos(starting, ACCEL_FAILED)).toBe(starting);
+    const running = accelOnPos(starting, 1);
+    expect(running).toMatchObject({ status: "running", pos: 1 });
+    expect(accelOnPos(running, ACCEL_SUCCESS).status).toBe("done");
+    expect(accelOnPos(running, ACCEL_FAILED).status).toBe("failed");
   });
 });
 

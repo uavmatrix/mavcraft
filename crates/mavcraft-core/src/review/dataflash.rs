@@ -819,19 +819,18 @@ fn parse_fmt(p: &[u8]) -> Option<(u8, Fmt)> {
     ))
 }
 
-/// UTC of t=0, from the first GPS sample with a 3D fix.
+/// UTC of t=0, from the first GPS sample with a 3D fix. The second receiver
+/// counts when the first one never had a fix.
 pub(crate) fn utc_start(log: &ReviewLog) -> Option<u64> {
-    let key = log.key("GPS", 0)?;
-    let st = log.column(&key, "Status")?;
-    let wk = log.column(&key, "GWk")?;
-    let ms = log.column(&key, "GMS")?;
-    for i in 0..st.t.len() {
-        if st.v[i] >= 3.0 && wk.v.get(i).copied().unwrap_or(0.0) > 0.0 {
-            let utc = gps_to_utc_us(wk.v[i] as u32, ms.v[i] as u32);
-            return Some(utc.saturating_sub((st.t[i] * 1e6) as u64));
-        }
-    }
-    None
+    log.keys("GPS").iter().find_map(|key| {
+        let st = log.column(key, "Status")?;
+        let wk = log.column(key, "GWk")?;
+        let ms = log.column(key, "GMS")?;
+        let i = (0..st.t.len())
+            .find(|&i| st.v[i] >= 3.0 && wk.v.get(i).copied().unwrap_or(0.0) > 0.0)?;
+        let utc = gps_to_utc_us(wk.v[i] as u32, ms.v[i] as u32);
+        Some(utc.saturating_sub((st.t[i] * 1e6) as u64))
+    })
 }
 
 /// The path: POS (the EKF's position) when logged, else GPS with a fix.
