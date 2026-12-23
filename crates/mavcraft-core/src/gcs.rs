@@ -3301,6 +3301,13 @@ impl Gcs {
             }
         }
         let mut r = mr::rebuild(&items, from).map_err(|e| Error::Rejected(e.to_string()))?;
+        // PX4 flies a copter to its takeoff's place after the climb. That was
+        // the last launch: take off from where it stands now.
+        if kind.firmware == Firmware::Px4 && kind.class == VehicleClass::Copter {
+            for it in r.items.iter_mut().filter(|i| mr::is_takeoff(i.command)) {
+                (it.x, it.y) = (0.0, 0.0);
+            }
+        }
         // Still the same vehicle, still on the ground.
         if self.inner.active_gen.load(Ordering::SeqCst) != gen || self.target() != target {
             return Err(Error::VehicleChanged);
@@ -3313,7 +3320,10 @@ impl Gcs {
         // The vehicle accepted the mission (MISSION_ACK); reading it back is
         // a check, and a failed read doesn't undo the upload.
         r.verified = match self.mission_download() {
-            Ok(back) if back.len() == r.items.len() => true,
+            Ok(back) if back.len() == r.items.len() => {
+                r.fingerprint = mr::fingerprint(&back);
+                true
+            }
             Ok(back) => {
                 return Err(Error::Rejected(format!(
                     "the vehicle kept {} items, not {}",

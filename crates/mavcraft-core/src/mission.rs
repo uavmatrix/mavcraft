@@ -206,26 +206,25 @@ pub(crate) fn px4_yaw(command: u16) -> bool {
     has_yaw(command) || command == cmd::NAV_LOITER_TIME
 }
 
+/// A vehicle further than this from the first waypoint isn't at the launch.
+const LAUNCH_AREA_M: f64 = 2000.0;
+
 /// Where a PX4 vehicle starts its mission.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Px4Start {
-    /// Latitude and longitude, when known.
-    pub at: Option<(f64, f64)>,
+    /// Latitude and longitude of the vehicle, when known.
+    pub here: Option<(f64, f64)>,
+    /// Its home, when known. On the ground it is only set again when it arms.
+    pub home: Option<(f64, f64)>,
     /// It takes off like a plane, towards its takeoff item.
     pub plane: bool,
 }
 
 impl Px4Start {
     pub(crate) fn of(t: &crate::state::Telemetry, kind: Kind) -> Self {
-        let here = t.has_position.then_some((t.lat, t.lon));
-        let home = t.has_home.then_some((t.home_lat, t.home_lon));
         Self {
-            // On the ground home is only set again when it arms.
-            at: if t.armed {
-                home.or(here)
-            } else {
-                here.or(home)
-            },
+            here: t.has_position.then_some((t.lat, t.lon)),
+            home: t.has_home.then_some((t.home_lat, t.home_lon)),
             plane: kind.class == VehicleClass::Plane && kind.vtol != Vtol::Yes,
         }
     }
@@ -234,10 +233,11 @@ impl Px4Start {
 /// An item to fly to at 0°, 0° means "where it is by then" in a plan: a
 /// takeoff straight up, a landing on the spot. ArduPilot reads it so. PX4
 /// takes it for a place, and after the takeoff climb flies off towards the
-/// Gulf of Guinea. Write the place it means instead: the one before it, or
-/// `start`. A plane's and a VTOL's takeoff is flown towards its place, so it
-/// gets the next one.
-fn give_places(items: &mut [MissionItem], start: Option<(f64, f64)>, plane: bool) {
+/// Gulf of Guinea. Write the place it means instead: the one before it, first
+/// where the vehicle is now. A plane's and a VTOL's takeoff is flown towards
+/// its place, so it gets the next one. So does a copter's when the vehicle is
+/// far from there: the plan was written at home for a flight elsewhere.
+fn give_places(items: &mut [MissionItem], from: &Px4Start) {
     let flown_to = |c: u16| has_place(c) && matches!(c, 16..=79 | 81..=91 | 93..=95);
     let next: Vec<_> = (0..items.len())
         .map(|i| {
@@ -247,15 +247,23 @@ fn give_places(items: &mut [MissionItem], start: Option<(f64, f64)>, plane: bool
                 .map(|it| (it.x, it.y))
         })
         .collect();
-    let mut at = start;
+    let mut at = from.here.or(from.home);
     for (it, next) in items.iter_mut().zip(next) {
         if it.command == cmd::NAV_RETURN_TO_LAUNCH {
-            at = start;
+            at = from.home.or(from.here);
         } else if flown_to(it.command) {
             if it.x == 0.0 && it.y == 0.0 {
                 let ahead = it.command == cmd::NAV_VTOL_TAKEOFF
-                    || (plane && it.command == cmd::NAV_TAKEOFF);
-                let place = if ahead { next.or(at) } else { at.or(next) };
+                    || (from.plane && it.command == cmd::NAV_TAKEOFF);
+                let far = it.command == cmd::NAV_TAKEOFF
+                    && at.zip(next).is_some_and(|(a, n)| {
+                        crate::geo::distance(a.0, a.1, n.0, n.1) > LAUNCH_AREA_M
+                    });
+                let place = if ahead || far {
+                    next.or(at)
+                } else {
+                    at.or(next)
+                };
                 if let Some((lat, lon)) = place {
                     (it.x, it.y) = (lat, lon);
                 }
@@ -280,7 +288,11 @@ pub fn px4_outgoing(items: &[MissionItem], from: &Px4Start) -> Vec<MissionItem> 
     );
     let mut out = items[skip..].to_vec();
     let row = items[..skip].first().filter(|h| h.has_position());
-    give_places(&mut out, from.at.or(row.map(|h| (h.x, h.y))), from.plane);
+    let from = Px4Start {
+        home: from.home.or(row.map(|h| (h.x, h.y))),
+        ..*from
+    };
+    give_places(&mut out, &from);
     for it in out.iter_mut().filter(|it| it.command == cmd::DO_JUMP) {
         it.param1 = (it.param1 - skip as f32).max(0.0);
     }
@@ -480,30 +492,37 @@ mod tests {
             let out = px4_outgoing(items, &from);
             out.iter().map(|i| (i.x, i.y)).collect()
         };
-        let here = (59.91, 10.71);
+        let (here, there) = ((59.91, 10.71), (59.89, 10.69));
         let copter = Px4Start {
-            at: Some(here),
+            here: Some(here),
+            home: Some(there),
             plane: false,
         };
         let plan = [
             home.clone(),
             item(cmd::NAV_TAKEOFF, 0.0, 0.0),
             item(201, 0.0, 0.0), // DO_SET_ROI: not flown to
-            item(cmd::NAV_WAYPOINT, 59.92, 10.72),
+            item(cmd::NAV_WAYPOINT, 59.912, 10.712),
             item(cmd::NAV_LOITER_TIME, 0.0, 0.0),
             item(cmd::DO_CHANGE_SPEED, 0.0, 0.0),
             item(cmd::NAV_LAND, 0.0, 0.0),
             item(cmd::NAV_RETURN_TO_LAUNCH, 0.0, 0.0),
             item(cmd::NAV_LAND, 0.0, 0.0),
         ];
-        let (none, wp) = ((0.0, 0.0), (59.92, 10.72));
+        let (none, wp) = ((0.0, 0.0), (59.912, 10.712));
         let rest = [none, wp, wp, none, wp, none];
         let with = |first, last| [&[first][..], &rest[..], &[last][..]].concat();
-        assert_eq!(places(&plan, copter), with(here, here));
+        assert_eq!(places(&plan, copter), with(here, there));
         // No telemetry yet: the plan's home, and without one the first waypoint.
         let unknown = Px4Start::default();
         assert_eq!(places(&plan, unknown), with((59.9, 10.7), (59.9, 10.7)));
         assert_eq!(places(&plan[1..4], unknown), [wp, none, wp]);
+        // Written at home for a flight elsewhere: not back home after the climb.
+        let away = Px4Start {
+            here: Some((60.9, 10.7)),
+            ..copter
+        };
+        assert_eq!(places(&plan[..4], away), [wp, none, wp]);
         // PX4 steers a plane from the launch towards its takeoff item; the
         // launch itself would give it any direction.
         let plane = Px4Start {
@@ -514,7 +533,7 @@ mod tests {
         let vtol = [
             home,
             item(cmd::NAV_VTOL_TAKEOFF, 0.0, 0.0),
-            item(cmd::NAV_WAYPOINT, 59.92, 10.72),
+            item(cmd::NAV_WAYPOINT, 59.912, 10.712),
         ];
         assert_eq!(places(&vtol, copter), [wp, wp]);
         // A place that is set stays.
