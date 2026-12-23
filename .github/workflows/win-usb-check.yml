@@ -38,22 +38,5 @@ jobs:
           cache-on-failure: true
       - name: Build the test
         run: cargo test -p mavcraft-core --test serial_usb_windows --no-run
-      - name: Attach
-        shell: pwsh
-        run: |
-          Start-Process python -ArgumentList 'scripts/win-usb-check/fakeacm.py' -RedirectStandardOutput srv.log -RedirectStandardError srv.err -WindowStyle Hidden
-          Start-Sleep 2
-          $u = 'C:\Program Files\USBip\usbip.exe'
-          & $u list -r 127.0.0.1
-          & $u attach -r 127.0.0.1 -b 1-1
-          Start-Sleep 8
-          & $u port
-          [System.IO.Ports.SerialPort]::GetPortNames()
-          pnputil /enum-devices /class Ports
-          Get-Content srv.log, srv.err -Tail 40
       - name: Test
         run: cargo test -p mavcraft-core --test serial_usb_windows -- --nocapture
-      - name: Device log
-        if: always()
-        shell: pwsh
-        run: Get-Content srv.log, srv.err -Tail 60; Get-Content scripts/win-usb-check/stats.txt

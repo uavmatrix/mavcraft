@@ -63,6 +63,18 @@ fn silent(on: bool) {
 #[test]
 fn all() {
     silent(false);
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+    let mut server = Command::new("python")
+        .args(["-u", "scripts/win-usb-check/fakeacm.py"])
+        .current_dir(root)
+        .spawn()
+        .unwrap();
+    sleep(Duration::from_secs(2));
+    plug();
+    let t = Instant::now();
+    while port().is_none() && t.elapsed() < Duration::from_secs(20) {
+        sleep(Duration::from_millis(100));
+    }
     println!("found: {:?}", serialport::available_ports());
     println!(
         "as the app lists them: {:?}",
@@ -174,4 +186,6 @@ fn all() {
     println!("disconnect, unplugged, took {:?}", t.elapsed());
     plug();
     wait("the port again", 30, || open(&name).is_ok());
+    unplug();
+    let _ = server.kill();
 }
