@@ -4,6 +4,7 @@
 
 use std::io::{Seek, SeekFrom, Write};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::RecvTimeoutError;
 use std::time::{Duration, Instant};
 
 use mavlink::dialects::ardupilotmega::*;
@@ -16,6 +17,16 @@ use crate::Error;
 
 /// Bytes per LOG_DATA message.
 pub const CHUNK: u64 = 90;
+
+/// Lost messages at least this close together are asked for as one stretch.
+const JOIN: u64 = 20 * CHUNK;
+
+/// How long the vehicle may say nothing before we ask again. Doubles while
+/// it says nothing at all, up to the longest: a slow link needs longer.
+const QUIET: Duration = Duration::from_millis(500);
+const LONGEST_QUIET: Duration = Duration::from_secs(2);
+/// Times in a row it may say nothing before we give up.
+const STALLS: u32 = 6;
 
 /// One log on the vehicle.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -290,8 +301,10 @@ impl Gcs {
         Ok((buf.len() as u64 == entry.size as u64).then_some(buf))
     }
 
-    /// Download with LOG_REQUEST_DATA: ask for the whole log, then re-request
-    /// whatever was dropped.
+    /// Download with LOG_REQUEST_DATA: ask for the whole log, then for what
+    /// was dropped, one stretch at a time. The vehicle works on one request
+    /// only: ArduPilot ignores others until it is done, PX4 drops the one it
+    /// was on.
     pub fn log_download_mavlink<W: Write + Seek>(
         &self,
         entry: &LogEntry,
@@ -305,6 +318,11 @@ impl Gcs {
         let mut cov = Coverage::default();
         let mut last_progress = Instant::now();
         let mut stalls = 0;
+        let mut quiet = QUIET;
+        // Sending bytes twice beats another round trip as long as it takes
+        // less time, so the link decides which gaps are asked for together.
+        let mut round_trip = LONGEST_QUIET;
+        let mut join = JOIN;
         let request = |ofs: u64, count: u64| {
             self.send(&MavMessage::LOG_REQUEST_DATA(LOG_REQUEST_DATA_DATA {
                 ofs: ofs as u32,
@@ -320,24 +338,26 @@ impl Gcs {
                 if cancel.load(Ordering::Relaxed) {
                     return Err(Error::Rejected("cancelled".into()));
                 }
-                let gaps = cov.gaps(size);
-                // Ask for the first few gaps at once; big ones stream.
-                for &(s, e) in gaps.iter().take(8) {
-                    request(s, e - s)?;
-                }
+                let (from, to) = next_stretch(&cov.gaps(size), join);
+                request(from, to - from)?;
                 let before = cov.covered();
                 // Telemetry keeps arriving, so time out on log data, not on messages.
-                let mut last_data = Instant::now();
-                loop {
-                    let quiet = Duration::from_millis(500);
-                    let Some(left) = quiet.checked_sub(last_data.elapsed()) else {
+                let asked = Instant::now();
+                let mut last_data = asked;
+                let mut first_data = None;
+                let mut received = 0;
+                while let Some(left) = quiet.checked_sub(last_data.elapsed()) {
+                    if cancel.load(Ordering::Relaxed) {
                         break;
-                    };
-                    let Ok(m) = sub.0.recv_timeout(left) else {
-                        break;
+                    }
+                    let m = match sub.0.recv_timeout(left.min(Duration::from_millis(200))) {
+                        Ok(m) => m,
+                        Err(RecvTimeoutError::Timeout) => continue,
+                        Err(RecvTimeoutError::Disconnected) => break,
                     };
                     let MavMessage::LOG_DATA(d) = m else { continue };
                     last_data = Instant::now();
+                    first_data.get_or_insert(last_data);
                     if d.id != entry.id {
                         continue;
                     }
@@ -349,20 +369,29 @@ impl Gcs {
                     out.seek(SeekFrom::Start(ofs)).map_err(io)?;
                     out.write_all(&d.data[..n]).map_err(io)?;
                     cov.add(ofs, ofs + n as u64);
+                    received += n as u64;
                     if last_progress.elapsed() > Duration::from_millis(100) {
                         last_progress = Instant::now();
                         progress(cov.covered().min(size), size);
-                        if cancel.load(Ordering::Relaxed) {
-                            return Err(Error::Rejected("cancelled".into()));
-                        }
                     }
-                    if cov.covered() >= size {
+                    // The last message of the stretch: ask for the next.
+                    if (from..to).contains(&ofs) && ofs + n as u64 >= to {
                         break;
+                    }
+                }
+                if let Some(first) = first_data {
+                    round_trip = round_trip.min(first - asked);
+                    let secs = (last_data - first).as_secs_f64();
+                    // Short stretches say nothing about the speed.
+                    if received >= 100 * CHUNK && secs > 0.0 {
+                        let speed = received as f64 / secs;
+                        join = JOIN.max((speed * round_trip.as_secs_f64()) as u64);
                     }
                 }
                 if cov.covered() == before {
                     stalls += 1;
-                    if stalls > 8 {
+                    quiet = (quiet * 2).min(LONGEST_QUIET);
+                    if stalls > STALLS {
                         return Err(Error::Timeout("log download"));
                     }
                 } else {
@@ -391,6 +420,21 @@ impl Gcs {
     }
 }
 
+/// What to ask for next: the first gap, with those at most `join` bytes on.
+fn next_stretch(gaps: &[(u64, u64)], join: u64) -> (u64, u64) {
+    let mut it = gaps.iter();
+    let Some(&(from, mut to)) = it.next() else {
+        return (0, 0);
+    };
+    for &(s, e) in it {
+        if s - to > join {
+            break;
+        }
+        to = e;
+    }
+    (from, to)
+}
+
 fn io(e: std::io::Error) -> Error {
     Error::Io(e.to_string())
 }
@@ -413,6 +457,15 @@ impl LandingWatch {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn asks_for_near_gaps_together() {
+        let gaps = [(900, 990), (1080, 1170), (9000, 9090), (90_000, 100_000)];
+        assert_eq!(next_stretch(&gaps, 100), (900, 1170));
+        assert_eq!(next_stretch(&gaps, 10_000), (900, 9090));
+        assert_eq!(next_stretch(&gaps[3..], 100), (90_000, 100_000));
+        assert_eq!(next_stretch(&gaps, 1_000_000), (900, 100_000));
+    }
 
     #[test]
     fn names() {

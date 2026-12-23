@@ -169,6 +169,7 @@ fn logs_list_and_download() {
     sim.files.lock().unwrap().drop_every = 13;
     let mut out = Cursor::new(Vec::new());
     let calls = std::sync::Mutex::new(0);
+    let t = Instant::now();
     gcs.log_download_mavlink(
         &list[0],
         &mut out,
@@ -186,6 +187,9 @@ fn logs_list_and_download() {
             .unwrap()
     );
     assert!(*calls.lock().unwrap() >= 2);
+    // Over a hundred gaps, without half a second for each few of them (8 s).
+    let took = t.elapsed();
+    assert!(took < Duration::from_secs(6), "{took:?}");
 
     // A flight writes a new log. ArduPilot ignores log requests while armed,
     // so they are refused instead of timing out.
