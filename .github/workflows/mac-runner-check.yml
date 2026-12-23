@@ -1,0 +1,19 @@
+name: Mac runner check (temporary)
+on:
+  push:
+    branches: [claude/mac-runner-check]
+permissions:
+  contents: read
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26-intel, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - run: |
+          uname -m; sw_vers; sysctl -n hw.ncpu hw.memsize
+          xcodebuild -version; xcrun --sdk macosx --show-sdk-version
+          xcrun --find notarytool; lipo -version || true
