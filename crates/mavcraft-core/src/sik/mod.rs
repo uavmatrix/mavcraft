@@ -186,6 +186,26 @@ impl RadioInfo {
         self.band.and_then(band_mhz)
     }
 
+    /// What a register means on this radio. The RFD900x family runs at other
+    /// air speeds than SiK radios and refuses theirs.
+    pub fn spec(&self, name: &str) -> Option<Spec> {
+        let mut s = spec(name)?;
+        if name == "AIR_SPEED" && self.is_rfd900x() {
+            s.kind = Kind::Choice {
+                values: RFD900X_AIR_SPEEDS.to_vec(),
+            };
+        }
+        Some(s)
+    }
+
+    /// RFD900x, RFD900ux and their second versions.
+    fn is_rfd900x(&self) -> bool {
+        let banner = self.banner.to_ascii_uppercase();
+        matches!(self.board, Some(0x83 | 0x84 | 0x85 | 0x88))
+            || banner.contains("RFD900X")
+            || banner.contains("RFD900UX")
+    }
+
     /// Highest TX power this board allows (dBm).
     pub fn max_tx_power(&self) -> i64 {
         match self.board {
@@ -305,6 +325,7 @@ pub struct Spec {
 }
 
 const AIR_SPEEDS: &[i64] = &[2, 4, 8, 16, 19, 24, 32, 48, 64, 96, 128, 192, 250];
+const RFD900X_AIR_SPEEDS: &[i64] = &[4, 64, 125, 250, 500];
 const SERIAL_SPEEDS: &[i64] = &[1, 2, 4, 9, 19, 38, 57, 115, 230, 460];
 
 /// The meaning of a register by name. `None` for registers this module
@@ -520,6 +541,29 @@ mod tests {
         assert!(check_value(&info, "ECC", 2).is_some());
         assert!(check_value(&info, "FORMAT", 26).is_some());
         assert!(check_value(&info, "SOMETHING_NEW", 7).is_none());
+    }
+
+    #[test]
+    fn rfd900x_has_its_own_air_speeds() {
+        let radio = |board, banner: &str| RadioInfo {
+            board,
+            banner: banner.into(),
+            ..Default::default()
+        };
+        let speeds = |r: RadioInfo| match r.spec("AIR_SPEED").unwrap().kind {
+            Kind::Choice { values } => values,
+            k => panic!("{k:?}"),
+        };
+        assert_eq!(speeds(radio(Some(0x83), "")), [4, 64, 125, 250, 500]);
+        let newer = radio(None, "RFD SiK 3.16 on RFD900UX R1.3");
+        assert!(speeds(newer).contains(&500));
+        // The older RFD radios run SiK's.
+        for r in [
+            radio(Some(0x4e), "SiK 2.0 on HM-TRP"),
+            radio(Some(0x82), "RFD SiK 1.13 on RFD900P"),
+        ] {
+            assert!(speeds(r).contains(&128));
+        }
     }
 
     #[test]
