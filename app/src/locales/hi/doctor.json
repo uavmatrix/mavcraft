@@ -172,8 +172,8 @@
     },
     "mavlink1": {
       "title": "सिर्फ़ MAVLink 1",
-      "why": "यह काम करता है, पर साइनिंग और नए संदेशों के लिए MAVLink 2 चाहिए।",
-      "fix": "पोर्ट का प्रोटोकॉल MAVLink2 पर सेट करें (SERIALn_PROTOCOL = 2)।"
+      "why": "MavCraft वाहनों से केवल MAVLink 2 पढ़ता है। जो वाहन MAVLink 1 पर ही रहता है, वह दिखाई नहीं देगा।",
+      "fix": "पोर्ट का प्रोटोकॉल MAVLink2 पर सेट करें (ArduPilot: SERIALn_PROTOCOL = 2, PX4: MAV_PROTO_VER = 2)।"
     },
     "manySenders": {
       "title": "{{count}} कंप्यूटर इस पोर्ट पर भेज रहे हैं",

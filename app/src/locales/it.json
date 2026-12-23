@@ -1651,6 +1651,7 @@
       "step1": "Accendi la trasmittente.",
       "step2": "Muovi ogni stick e interruttore fino a entrambi gli estremi.",
       "step3": "Centra gli stick con il gas basso.",
+      "step3Centered": "Centra tutti gli stick, anche il gas: il suo centro è lo stop.",
       "step4": "Controlla i range e salva",
       "start": "Avvia calibrazione",
       "toCenter": "Stick centrati",

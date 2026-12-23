@@ -1620,6 +1620,7 @@
       "step1": "Kapcsolja be az adót.",
       "step2": "Mozgassa minden botot és kapcsolót mindkét végállásba.",
       "step3": "Középre állítsa a botokat, a gázt alacsonyan tartva.",
+      "step3Centered": "Állítsa középre az összes botot, a gázt is: a közepe a megállás.",
       "step4": "Ellenőrizze a tartományokat, és mentse",
       "start": "Kalibrálás indítása",
       "toCenter": "A botok középen vannak",

@@ -1620,6 +1620,7 @@
       "step1": "I-on ang transmitter.",
       "step2": "Galawin ang bawat stick at switch sa magkabilang dulo.",
       "step3": "Ilagay sa gitna ang mga stick habang mababa ang throttle.",
+      "step3Centered": "Ilagay sa gitna ang lahat ng stick, pati ang throttle: hinto ang gitna nito.",
       "step4": "Suriin ang mga range at i-save",
       "start": "Simulan ang calibration",
       "toCenter": "Nasa gitna na ang mga stick",

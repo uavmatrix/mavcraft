@@ -1152,6 +1152,10 @@ impl VehicleState {
                             t.servo[8..].copy_from_slice(&high);
                         }
                     }
+                    // ArduPilot: outputs 17-32 (SERVO_32_ENABLE). Not
+                    // shown here, and not outputs 9-16 either.
+                    1 if t.firmware == Some(Firmware::ArduPilot) => {}
+                    // PX4 and MAVLink 1 senders: the second eight.
                     1 => t.servo[8..].copy_from_slice(&low),
                     _ => {}
                 }
@@ -1674,6 +1678,38 @@ mod tests {
             s.on_packet(seq, later);
         }
         assert_eq!((s.lost, s.received), (1, 103));
+    }
+
+    #[test]
+    fn ardupilot_outputs_17_to_32_are_not_9_to_16() {
+        use mavlink::dialects::ardupilotmega::{
+            MavAutopilot, HEARTBEAT_DATA, SERVO_OUTPUT_RAW_DATA,
+        };
+        let hb = |autopilot| {
+            MavMessage::HEARTBEAT(HEARTBEAT_DATA {
+                autopilot,
+                ..Default::default()
+            })
+        };
+        let out = |port: u8, first: u16| {
+            MavMessage::SERVO_OUTPUT_RAW(SERVO_OUTPUT_RAW_DATA {
+                port,
+                servo1_raw: first,
+                servo9_raw: if port == 0 { 1500 } else { 0 },
+                ..Default::default()
+            })
+        };
+        let mut v = VehicleState::new();
+        v.apply(0, &hb(MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA));
+        v.apply(1, &out(0, 1100));
+        v.apply(2, &out(1, 0));
+        assert_eq!((v.telemetry.servo[0], v.telemetry.servo[8]), (1100, 1500));
+        // On PX4 port 1 is the AUX outputs, shown as 9-16.
+        let mut v = VehicleState::new();
+        v.apply(0, &hb(MavAutopilot::MAV_AUTOPILOT_PX4));
+        v.apply(1, &out(0, 1100));
+        v.apply(2, &out(1, 1900));
+        assert_eq!((v.telemetry.servo[0], v.telemetry.servo[8]), (1100, 1900));
     }
 
     #[test]

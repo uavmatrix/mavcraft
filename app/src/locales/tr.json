@@ -1620,6 +1620,7 @@
       "step1": "Kumandayı açın.",
       "step2": "Her çubuğu ve anahtarı iki uca da getirin.",
       "step3": "Gazı alçakta tutarak çubukları ortaya getirin.",
+      "step3Centered": "Gaz dahil tüm çubukları ortaya getirin: gazın ortası durma demektir.",
       "step4": "Aralıkları gözden geçirin ve kaydedin",
       "start": "Kalibrasyonu başlat",
       "toCenter": "Çubuklar ortada",

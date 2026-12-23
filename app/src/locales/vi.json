@@ -1607,6 +1607,7 @@
       "step1": "Bật bộ phát.",
       "step2": "Di chuyển mọi cần gạt và công tắc về hai đầu.",
       "step3": "Đưa cần gạt về giữa khi ga ở mức thấp.",
+      "step3Centered": "Đưa tất cả cần gạt về giữa, kể cả ga: vị trí giữa của ga là dừng.",
       "step4": "Kiểm tra dải giá trị và lưu",
       "start": "Bắt đầu hiệu chuẩn",
       "toCenter": "Cần gạt đã về giữa",

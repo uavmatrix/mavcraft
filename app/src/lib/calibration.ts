@@ -99,9 +99,12 @@ export function accelLost(a: AccelState, pos: number, now: number): "wait" | "re
 
 /** The accelerometer state after the vehicle asks for position `pos`. Pure.
  *  Once stopped, the vehicle's last requests (sent until it restarts) are
- *  ignored, so a cancelled calibration can't come back by itself. */
+ *  ignored, so a cancelled calibration can't come back by itself. ArduPilot
+ *  repeats a finished calibration's result once a second until the next one
+ *  starts: a result that comes before the first position is the last run's. */
 export function accelOnPos(a: AccelState, pos: number): AccelState {
   if (a.status === "cancelling" || a.status === "cancelled") return a;
+  if (a.status === "starting" && (pos === ACCEL_SUCCESS || pos === ACCEL_FAILED)) return a;
   if (pos === ACCEL_SUCCESS) return { ...a, status: "done", pos: 0 };
   if (pos === ACCEL_FAILED) return { ...a, status: "failed", pos: 0 };
   if (pos >= 1 && pos <= 6) return { ...a, status: "running", pos };
@@ -130,10 +133,36 @@ export function motOnText(m: MotState, text: string): MotState {
   return r ? { ...m, running: false, result: r } : m;
 }
 
+/** Compass calibration: the newest progress and result of each compass. */
+export interface MagState {
+  running: boolean;
+  progress: Record<number, MagProgress>;
+  reports: Record<number, MagReport>;
+  autosave: boolean;
+}
+
+/** The compass state after a progress message. Pure. A compass that is
+ *  collecting samples has no result: one it had is from an earlier attempt. */
+export function magOnProgress(m: MagState, p: MagProgress): MagState {
+  if (!m.running) return m;
+  const { [p.compass_id]: _old, ...reports } = m.reports;
+  return { ...m, reports, progress: { ...m.progress, [p.compass_id]: p } };
+}
+
+/** The compass state after a result. Pure. ArduPilot repeats the results of a
+ *  finished calibration until the next one starts, so a result for a compass
+ *  that hasn't made progress in this one is the last calibration's. */
+export function magOnReport(m: MagState, r: MagReport): MagState {
+  if (!m.progress[r.compass_id]) return m;
+  const reports = { ...m.reports, [r.compass_id]: r };
+  // Finished once every compass that reported progress has a result.
+  return { ...m, reports, running: Object.keys(m.progress).some((id) => !reports[Number(id)]) };
+}
+
 interface CalStore {
   accel: AccelState;
   mot: MotState;
-  mag: { running: boolean; progress: Record<number, MagProgress>; reports: Record<number, MagReport>; autosave: boolean };
+  mag: MagState;
   set: (p: Partial<Omit<CalStore, "set">>) => void;
 }
 
@@ -183,19 +212,15 @@ export function startCalBridge() {
         break;
       }
       case "magCalProgress": {
-        if (!s.mag.running) break;
         const { type: _t, ...p } = e;
-        s.set({ mag: { ...s.mag, progress: { ...s.mag.progress, [p.compass_id]: p } } });
+        const next = magOnProgress(s.mag, p);
+        if (next !== s.mag) s.set({ mag: next });
         break;
       }
       case "magCalReport": {
-        if (!s.mag.running && !Object.keys(s.mag.progress).length) break;
         const { type: _t, ...r } = e;
-        const reports = { ...s.mag.reports, [r.compass_id]: r };
-        // Finished once every compass that reported progress has a result.
-        const ids = Object.keys(s.mag.progress);
-        const running = ids.length === 0 || ids.some((id) => !reports[Number(id)]);
-        s.set({ mag: { ...s.mag, reports, running } });
+        const next = magOnReport(s.mag, r);
+        if (next !== s.mag) s.set({ mag: next });
         break;
       }
       case "compassMot": {
@@ -286,12 +311,34 @@ export function captureRc(prev: RcRange[], sample: number[], count: number): RcR
   return out;
 }
 
-/** Set trims from the current (centered) stick positions. The throttle channel
- *  trims at its minimum, as ArduPilot expects. */
-export function setTrims(ranges: RcRange[], sample: number[], throttleCh: number): RcRange[] {
+/** RCn_OPTION of ArduPlane's "Reverse Throttle" switch. */
+const AUX_REVERSE_THROTTLE = 64;
+
+/** Where the throttle's trim goes: its low end (the maximum on a reversed channel) or where the stick stands. */
+export type ThrottleTrim = "min" | "max" | "stick";
+
+/**
+ * How the autopilot reads the throttle's trim. ArduPilot takes it as stop, with
+ * reverse below it, on rovers and boats and on a plane with reverse thrust
+ * (THR_MIN below 0) unless an RC switch picks reverse. Elsewhere the stick is
+ * held low; PX4 checks for exactly that end, which is the maximum when
+ * RCn_REV is -1. Pure.
+ */
+export function throttleTrim(firmware: string | null | undefined, cls: string | null | undefined, p: Record<string, { value: number } | undefined>, ch: number): ThrottleTrim {
+  if (firmware === "ardupilot") {
+    if (cls === "rover" || cls === "boat") return "stick";
+    const switched = () => Array.from({ length: 16 }, (_, i) => p[`RC${i + 1}_OPTION`]?.value).includes(AUX_REVERSE_THROTTLE);
+    if (cls === "plane" && (p.THR_MIN?.value ?? 0) < 0 && !switched()) return "stick";
+    return p[`RC${ch}_REVERSED`]?.value === 1 ? "max" : "min";
+  }
+  return p[`RC${ch}_REV`]?.value === -1 ? "max" : "min";
+}
+
+/** Set trims from the current (centered) stick positions, the throttle's as `throttle` says. */
+export function setTrims(ranges: RcRange[], sample: number[], throttleCh: number, throttle: ThrottleTrim = "min"): RcRange[] {
   return ranges.map((r, i) => {
     if (!r.min) return r;
-    const v = i + 1 === throttleCh ? r.min : sample[i] || r.trim;
+    const v = i + 1 === throttleCh && throttle !== "stick" ? r[throttle] : sample[i] || r.trim;
     return { ...r, trim: Math.min(r.max, Math.max(r.min, v)) };
   });
 }

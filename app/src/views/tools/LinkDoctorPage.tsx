@@ -172,7 +172,7 @@ function Verdict({ r }: { r: DoctorReport }) {
   const connected = useApp((s) => s.connected);
   const open = useFleet((s) => s.links);
   const v = verdict(r);
-  // A problem with only warnings (link in use, old MAVLink 1) is amber, not red.
+  // A problem with only warnings (link in use) is amber, not red.
   const mild = v === "problem" && !r.findings.some((f) => f.level === "error");
   const tone = v === "works" ? "border-l-ok" : v === "cancelled" ? "border-l-line" : mild ? "border-l-warn" : "border-l-bad";
   const Icon = v === "works" ? CheckCircle2 : v === "cancelled" ? Info : mild ? AlertTriangle : XCircle;

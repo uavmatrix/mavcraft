@@ -1651,6 +1651,7 @@
       "step1": "Enciende el transmisor.",
       "step2": "Mueve cada stick e interruptor a ambos extremos.",
       "step3": "Centra los sticks con los gases bajos.",
+      "step3Centered": "Centra todos los sticks, también los gases: su centro es parada.",
       "step4": "Revisa los rangos y guarda",
       "start": "Iniciar calibración",
       "toCenter": "Sticks centrados",

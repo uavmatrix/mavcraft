@@ -60,6 +60,8 @@ pub struct Heartbeat {
     /// MAV_TYPE and MAV_AUTOPILOT.
     pub mav_type: u8,
     pub autopilot: u8,
+    /// Sent in MAVLink 2 at least once: links read only that from vehicles.
+    pub v2: bool,
     pub count: u32,
     pub signed: bool,
 }
@@ -290,6 +292,7 @@ fn mavlink_frames(b: &[u8], key: Option<&[u8; 32]>, s: &mut Sniff) {
                 Some(h) => {
                     h.count += 1;
                     h.signed |= signed;
+                    h.v2 |= v2;
                 }
                 None => hbs.push(Heartbeat {
                     sysid: sys,
@@ -298,6 +301,7 @@ fn mavlink_frames(b: &[u8], key: Option<&[u8; 32]>, s: &mut Sniff) {
                     autopilot,
                     count: 1,
                     signed,
+                    v2,
                 }),
             }
         }

@@ -1620,6 +1620,7 @@
       "step1": "Slå på senderen.",
       "step2": "Flytt hver spak og bryter til begge ender.",
       "step3": "Sentrer spakene med gassen lav.",
+      "step3Centered": "Sentrer alle spakene, også gassen: midten er stopp.",
       "step4": "Gå gjennom områdene og lagre",
       "start": "Start kalibrering",
       "toCenter": "Spakene er sentrert",

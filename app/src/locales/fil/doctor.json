@@ -172,8 +172,8 @@
     },
     "mavlink1": {
       "title": "MAVLink 1 lang",
-      "why": "Gumagana ito, pero kailangan ng signing at mas bagong mensahe ang MAVLink 2.",
-      "fix": "Itakda ang protocol ng port sa MAVLink2 (SERIALn_PROTOCOL = 2)."
+      "why": "MAVLink 2 lang ang binabasa ng MavCraft mula sa mga sasakyan. Hindi lalabas ang sasakyang nananatili sa MAVLink 1.",
+      "fix": "Itakda ang protocol ng port sa MAVLink2 (ArduPilot: SERIALn_PROTOCOL = 2, PX4: MAV_PROTO_VER = 2)."
     },
     "manySenders": {
       "title": "{{count}} computer ang nagpapadala sa port na ito",

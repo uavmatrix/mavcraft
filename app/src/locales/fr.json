@@ -1651,6 +1651,7 @@
       "step1": "Allumez l'émetteur.",
       "step2": "Déplacez chaque manche et interrupteur dans les deux extrémités.",
       "step3": "Centrez les manches, gaz au minimum.",
+      "step3Centered": "Centrez tous les manches, les gaz aussi : leur milieu correspond à l'arrêt.",
       "step4": "Vérifiez les plages et enregistrez",
       "start": "Démarrer la calibration",
       "toCenter": "Manches centrés",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { UNIT_PRESETS, fixed, signedFixed, fmtAlt, fmtDist, fmtNum, fromDisplay, presetOf, toDisplay, unitOf } from "./units";
+import { UNIT_PRESETS, fieldText, fixed, signedFixed, fmtAlt, fmtDist, fmtNum, fromDisplay, presetOf, toDisplay, unitOf } from "./units";
 
 const M = UNIT_PRESETS.metric;
 const I = UNIT_PRESETS.imperial;
@@ -63,5 +63,15 @@ describe("fmtAlt", () => {
     expect(fmtAlt(2, M)).toBe("2 m");
     expect(fmtAlt(1, I)).toBe("3.3 ft");
     expect(fmtAlt(NaN, M)).toBe("—");
+  });
+});
+
+describe("fieldText", () => {
+  it("is empty for a mission parameter that isn't set (QGroundControl's null yaw)", () => {
+    expect(fieldText(null, 4)).toBe("");
+    expect(fieldText(NaN, 4)).toBe("");
+    expect(fieldText(0, 4)).toBe("0");
+    expect(fieldText(12.5, 4)).toBe("12.5");
+    expect(fieldText(47.39770001, 7)).toBe("47.3977");
   });
 });
