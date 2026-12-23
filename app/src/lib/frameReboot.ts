@@ -127,11 +127,10 @@ export function noteVehicleKind(sysid: number, kind: string): boolean {
  * parameter list; until then nothing is known to wait for a reboot.
  */
 export function noteRestarted(sysid: number) {
-  const { fresh } = useFrameBoot.getState();
-  const booted = { ...useFrameBoot.getState().booted };
-  delete booted[sysid];
-  save(booted);
-  // After a reboot from the app, writes made since then still wait.
+  const { fresh, booted } = useFrameBoot.getState();
+  // After a reboot from the app, writes made since then still wait: keep what they changed from.
+  const since = fresh[sysid] ?? [];
+  setBooted(sysid, Object.fromEntries(Object.entries(booted[sysid] ?? {}).filter(([n]) => since.includes(n))));
   if (!fresh[sysid]) saveFresh({ ...fresh, [sysid]: [] });
 }
 

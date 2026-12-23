@@ -146,4 +146,16 @@ describe("a restart the app didn't send", () => {
     noteParamsLoaded(1, p({ Q_FRAME_CLASS: 2 }));
     expect(pending(1, { Q_FRAME_CLASS: 2 })).toEqual(["Q_FRAME_CLASS"]);
   });
+  it("keeps a write made after the app's own reboot was accepted waiting", async () => {
+    resetFrameBoot();
+    noteParamsLoaded(1, p({ Q_FRAME_CLASS: 1, SCHED_LOOP_RATE: 300 }));
+    const ok = Promise.resolve();
+    trackReboot(ok, 1, p({ Q_FRAME_CLASS: 1, SCHED_LOOP_RATE: 300 }));
+    await ok;
+    await Promise.resolve();
+    noteParamChanged(1, "Q_FRAME_CLASS", 1, 2);
+    noteRestarted(1);
+    noteParamsLoaded(1, p({ Q_FRAME_CLASS: 2, SCHED_LOOP_RATE: 400 }));
+    expect(pending(1, { Q_FRAME_CLASS: 2, SCHED_LOOP_RATE: 400 })).toEqual(["Q_FRAME_CLASS"]);
+  });
 });
