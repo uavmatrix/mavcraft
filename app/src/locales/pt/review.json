@@ -84,6 +84,7 @@
     "67": "GPS principal trocado"
   },
   "subsys": {
+    "other": "Subsistema {{n}}",
     "1": "Principal",
     "2": "Rádio",
     "3": "Bússola",
@@ -114,8 +115,7 @@
     "28": "Entrada do piloto",
     "29": "Failsafe de vibração",
     "30": "Erro interno",
-    "31": "Failsafe de navegação estimada",
-    "other": "Subsistema {{n}}"
+    "31": "Failsafe de navegação estimada"
   },
   "errors": {
     "unknown_format": "Este não é um log DataFlash (.bin) nem ULog (.ulg).",
@@ -151,9 +151,9 @@
   },
   "events": {
     "title_one": "{{count}} evento",
-    "title_many": "{{count}} eventos",
     "title_other": "{{count}} eventos",
-    "none": "Nenhum evento neste log."
+    "none": "Nenhum evento neste log.",
+    "title_many": "{{count}} eventos"
   },
   "check": {
     "vibration": {
@@ -221,6 +221,24 @@
       "saturated": "Um motor esteve em potência máxima por {{pct}}% do voo (o motor {{motor}} trabalhou mais). O veículo pode estar pesado demais, ou um motor ou hélice pode estar fraco.",
       "imbalance": "O motor {{motor}} trabalha {{spread}}% mais que a média. Verifique se há braço torto, motor torto ou problema no centro de gravidade."
     },
+    "control": {
+      "title": "Esforço de controle",
+      "ok": "Manter o veículo estável em voo calmo exigiu pouco esforço: no máximo {{pct}}% da faixa dos motores ({{axis}}).",
+      "noisy": "{{axis}}: em voo calmo, os motores continuaram corrigindo {{pct}}% da sua faixa (normal abaixo de 10%). Procure vibração, um filtro notch desligado ou ganhos altos demais.",
+      "lopsided": "{{axis}}: manter o nível exigiu {{pct}}% constantes da faixa dos motores (normal abaixo de 10%). Verifique o centro de gravidade e se há um motor ou hélice fraco.",
+      "twisted": "{{axis}}: manter o rumo exigiu {{pct}}% constantes da faixa dos motores (normal abaixo de 10%). Provavelmente um motor está montado torto."
+    },
+    "esc": {
+      "title": "ESCs",
+      "ok": "Todos os {{count}} ESCs que informam a velocidade mantiveram seus motores girando.",
+      "stopped": "O ESC {{esc}} informou 0 RPM em voo enquanto outros motores giravam. Verifique esse motor, o ESC e a fiação antes de voar de novo."
+    },
+    "arming": {
+      "title": "Verificações de armamento",
+      "ok": "Todas as verificações de armamento estavam ativas.",
+      "off": "Todas as verificações de armamento estavam desligadas ({{name}} = {{value}}), então o veículo poderia decolar com uma falha. Ligue-as de novo.",
+      "some": "Algumas verificações de armamento estavam desligadas ({{name}} = {{value}}). Ligue-as de novo, a menos que você saiba o motivo de cada uma estar desligada."
+    },
     "errors": {
       "title": "Erros e failsafes",
       "ok": "Nenhum erro ou failsafe.",
@@ -238,15 +256,14 @@
   "params": {
     "search": "Buscar parâmetros",
     "count_one": "{{count}} parâmetro",
-    "count_many": "{{count}} parâmetros",
-    "count_other": "{{count}} parâmetros"
+    "count_other": "{{count}} parâmetros",
+    "count_many": "{{count}} parâmetros"
   },
   "geo": {
     "intro": "Dê às suas fotos a posição em que o veículo estava quando cada uma foi tirada. Escolha a pasta com as fotos deste voo.",
     "pick": "Escolher pasta de fotos",
     "change": "Outra pasta",
     "found_one": "{{count}} foto, {{withTime}} com horário",
-    "found_many": "{{count}} fotos, {{withTime}} com horário",
     "found_other": "{{count}} fotos, {{withTime}} com horário",
     "match": "Combinar por",
     "byTrigger": "Disparos da câmera ({{count}})",
@@ -260,16 +277,13 @@
     "matched": "{{matched}} de {{count}} fotos posicionadas",
     "countDiffers": "{{shots}} disparos, {{photos}} fotos",
     "write_one": "Gravar posição em {{count}} foto",
-    "write_many": "Gravar posições em {{count}} fotos",
     "write_other": "Gravar posições em {{count}} fotos",
     "inPlace": "Sobrescrever as fotos originais",
     "inPlaceHelp": "As originais receberão as posições. Guarde uma cópia se não tiver certeza.",
     "copyHelp": "As cópias marcadas vão para uma pasta \"geotagged\"; as originais não são alteradas.",
     "done_one": "{{count}} foto marcada. Mostrar pasta",
-    "done_many": "{{count}} fotos marcadas. Mostrar pasta",
     "done_other": "{{count}} fotos marcadas. Mostrar pasta",
     "someFailed_one": "{{count}} foto não pôde ser gravada ({{first}})",
-    "someFailed_many": "Não foi possível gravar {{count}} fotos ({{first}})",
     "someFailed_other": "{{count}} fotos não puderam ser gravadas ({{first}})",
     "alt": "{{alt}} m acima do nível do mar",
     "status": {
@@ -278,6 +292,10 @@
       "outside": "Fora do voo",
       "noTrigger": "Sem disparo da câmera",
       "noLogTime": "O log não tem horário de GPS"
-    }
+    },
+    "found_many": "{{count}} fotos, {{withTime}} com horário",
+    "write_many": "Gravar posições em {{count}} fotos",
+    "done_many": "{{count}} fotos marcadas. Mostrar pasta",
+    "someFailed_many": "Não foi possível gravar {{count}} fotos ({{first}})"
   }
 }

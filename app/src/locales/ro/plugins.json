@@ -123,6 +123,14 @@
     "preflight_item": {
       "title": "Adaugă un element de pre-zbor",
       "what": "un element automat în lista de verificare pre-zbor"
+    },
+    "logs_read": {
+      "title": "Citește jurnalele de zbor",
+      "what": "jurnalele de pe acest computer, ca numere și evenimente, fără poziții"
+    },
+    "vehicle_files": {
+      "title": "Citește fișierele dronei și propune modificări",
+      "what": "doar cât timp este dezarmată; vezi fiecare modificare și nu se scrie nimic până nu apeși Fă modificările"
     }
   },
   "info": {
@@ -258,22 +266,46 @@
   "commandNoFrame": "Nimic din {{plugin}} nu rulează ca să preia asta. Arată mai întâi gadgetul lui.",
   "proposal": {
     "title": "{{plugin}} sugerează",
-    "params_few": "{{count}} modificări de parametri",
     "params_one": "{{count}} modificare de parametru",
     "params_other": "{{count}} de modificări de parametri",
-    "mission_few": "O misiune cu {{count}} elemente",
     "mission_one": "O misiune cu {{count}} element",
     "mission_other": "O misiune cu {{count}} de elemente",
     "paramsHint": "Verifică-le le pune în Parametri ca modificări nesalvate. Nimic nu se schimbă pe dronă până nu apeși Scrie.",
     "missionHint": "Verifică înlocuiește planul din Plan cu acesta, nesalvat. Nimic nu se trimite până nu apeși Scrie.",
     "review": "Verifică",
     "dismiss": "Închide",
-    "more_few": "încă {{count}}",
     "more_one": "încă {{count}}",
     "more_other": "încă {{count}} de",
     "otherVehicle": "Asta a fost făcut pentru o altă dronă.",
     "busy": "Termină mai întâi calibrarea.",
-    "stagedHint": "Propus de {{plugin}}; trimis doar când apeși Scrie"
+    "stagedHint": "Propus de {{plugin}}; trimis doar când apeși Scrie",
+    "files_one": "{{count}} modificare a fișierelor dronei",
+    "files_other": "{{count}} de modificări ale fișierelor dronei",
+    "filesHint": "Verifică arată fiecare fișier. Nimic nu se schimbă pe dronă până nu ești de acord acolo.",
+    "params_few": "{{count}} modificări de parametri",
+    "mission_few": "O misiune cu {{count}} elemente",
+    "more_few": "încă {{count}}",
+    "files_few": "{{count}} modificări ale fișierelor dronei"
+  },
+  "files": {
+    "title": "Modifică fișierele de pe {{name}}",
+    "from": "Propus de {{plugin}}",
+    "new": "Fișier nou",
+    "replace": "Înlocuiește un fișier de {{size}}",
+    "delete": "Șterge un fișier de {{size}}",
+    "mkdir": "Dosar nou",
+    "rename": "Redenumit în {{to}}",
+    "notText": "Nu este un fișier text, așa că nu i se pot afișa conținuturile.",
+    "empty": "Fișierul este gol.",
+    "scripts": "Scripturile Lua rulează pe controlerul de zbor și pot face orice poate face pilotul automat. Acceptă doar dacă ai încredere în ele.",
+    "armed": "Dezarmează mai întâi drona.",
+    "apply": "Fă modificările",
+    "sending": "Se trimite {{path}}",
+    "working": "Se fac modificările",
+    "done": "Gata. Modificările sunt pe dronă.",
+    "failed_one": "Oprit după {{count}} modificare.",
+    "failed_other": "Oprit după {{count}} de modificări.",
+    "failed_few": "Oprit după {{count}} modificări."
   },
   "suggest": "Sugerează un plugin",
   "howToBuild": "Cum se face unul",
@@ -383,10 +415,10 @@
   "groupInstalled": "Instalate",
   "groupAvailable": "Disponibile",
   "groupVoices": "Voci",
-  "updatesCount_few": "{{count}} actualizări",
   "updatesCount_one": "{{count}} actualizare",
   "updatesCount_other": "{{count}} de actualizări",
   "clearSearch": "Șterge căutarea",
   "resizeList": "Redimensionează lista",
-  "emptyList": "Încă nu sunt pluginuri listate."
+  "emptyList": "Încă nu sunt pluginuri listate.",
+  "updatesCount_few": "{{count}} actualizări"
 }

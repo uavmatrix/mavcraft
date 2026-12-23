@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { ArrowDown, ArrowUp, ChevronDown, Plus, Trash2, X } from "lucide-react";
 import type { MissionItem } from "../../lib/core";
 import { ignoresAltitude, isRoutePoint, missingPosition, usesAlt } from "../../lib/mission";
-import { commandDef, FRAMES, framesFor } from "../../lib/missionCommands";
+import { commandDef, FRAMES, framesFor, paramField } from "../../lib/missionCommands";
 import { speedOn } from "../../lib/missionSpeed";
 import { useLowLegs } from "../../lib/clearance";
 import { closePoint, pinOnMap, planMap, usePointCard } from "../../lib/planMap";
@@ -182,10 +182,18 @@ function Editor({ i, it, p, surface, more, onMore }: { i: number; it: MissionIte
     const d = def?.params[n];
     if (def && !d) return null;
     const dim = d?.unit === "m/s" ? ("speed" as const) : d?.unit === "m" ? ("alt" as const) : undefined;
+    const field = paramField(def, n, firmware);
     const label = d ? (WAITS.has(it.command) && d.key === "delay" ? t("planList.row.wait") : t(`plan.p.${d.key}`)) : `P${n + 1}`;
     return (
       <Tile key={n} label={label} title={label} unit={dim ? unitOf(dim) : d?.unit}>
-        <NumInput className={BIG} dim={dim} digits={dim ? 1 : 4} value={it[keys[n]]} onCommit={(v) => p.onPatch(i, { [keys[n]]: v })} />
+        <NumInput
+          className={BIG}
+          dim={dim}
+          digits={dim ? 1 : 4}
+          value={field.show(it[keys[n]])}
+          onEmpty={field.empty === undefined ? undefined : () => p.onPatch(i, { [keys[n]]: field.empty })}
+          onCommit={(v) => p.onPatch(i, { [keys[n]]: field.store(v) })}
+        />
       </Tile>
     );
   };

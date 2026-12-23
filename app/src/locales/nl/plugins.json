@@ -123,6 +123,14 @@
     "preflight_item": {
       "title": "Een preflight-punt toevoegen",
       "what": "één automatisch punt in de preflight-checklist"
+    },
+    "logs_read": {
+      "title": "Vluchtlogs lezen",
+      "what": "de logs op deze computer, als getallen en gebeurtenissen, zonder posities"
+    },
+    "vehicle_files": {
+      "title": "De bestanden van de drone lezen en wijzigingen voorstellen",
+      "what": "alleen terwijl hij ontwapend is; je ziet elke wijziging en er wordt niets geschreven totdat je op Wijzigingen toepassen drukt"
     }
   },
   "info": {
@@ -270,7 +278,29 @@
     "more_other": "nog {{count}}",
     "otherVehicle": "Dit is gemaakt voor een andere drone.",
     "busy": "Rond eerst de kalibratie af.",
-    "stagedHint": "Voorgesteld door {{plugin}}; wordt pas verstuurd als je op Schrijven drukt"
+    "stagedHint": "Voorgesteld door {{plugin}}; wordt pas verstuurd als je op Schrijven drukt",
+    "files_one": "{{count}} wijziging in de bestanden van de drone",
+    "files_other": "{{count}} wijzigingen in de bestanden van de drone",
+    "filesHint": "Controleren toont elk bestand. Er verandert niets op de drone totdat je dat daar goedkeurt."
+  },
+  "files": {
+    "title": "Bestanden wijzigen op {{name}}",
+    "from": "Voorgesteld door {{plugin}}",
+    "new": "Nieuw bestand",
+    "replace": "Vervangt een bestand van {{size}}",
+    "delete": "Verwijdert een bestand van {{size}}",
+    "mkdir": "Nieuwe map",
+    "rename": "Hernoemd naar {{to}}",
+    "notText": "Geen tekstbestand, dus de inhoud kan niet worden getoond.",
+    "empty": "Het bestand is leeg.",
+    "scripts": "Lua-scripts draaien op de flight controller en kunnen alles wat de autopiloot kan. Ga alleen akkoord als je ze vertrouwt.",
+    "armed": "Ontwapen de drone eerst.",
+    "apply": "Wijzigingen toepassen",
+    "sending": "{{path}} verzenden",
+    "working": "Wijzigingen worden toegepast",
+    "done": "Klaar. De wijzigingen staan op de drone.",
+    "failed_one": "Gestopt na {{count}} wijziging.",
+    "failed_other": "Gestopt na {{count}} wijzigingen."
   },
   "suggest": "Plugin voorstellen",
   "howToBuild": "Zo maak je er een",

@@ -618,7 +618,7 @@ fn round_to(v: f64, step: f64) -> f64 {
 /// events (Copter logs them): NOT_LANDED (28) starts one, LAND_COMPLETE_MAYBE
 /// (17), LAND_COMPLETE (18) or a disarm ends it. None when the log has no
 /// take-off event, so callers fall back to armed and throttle.
-fn in_air(log: &ReviewLog) -> Option<Vec<[f64; 2]>> {
+pub(super) fn in_air(log: &ReviewLog) -> Option<Vec<[f64; 2]>> {
     const NOT_LANDED: u32 = 28;
     const LAND_COMPLETE_MAYBE: u32 = 17;
     const LAND_COMPLETE: u32 = 18;

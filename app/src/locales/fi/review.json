@@ -220,6 +220,24 @@
       "saturated": "Moottori oli täydellä teholla {{pct}} % lennosta (moottori {{motor}} teki eniten työtä). Ilma-alus saattaa olla liian raskas, tai moottori tai potkuri heikko.",
       "imbalance": "Moottori {{motor}} tekee {{spread}} % enemmän työtä kuin keskiarvo. Tarkista taipunut varsi, vääntynyt moottori tai painopiste."
     },
+    "control": {
+      "title": "Ohjauksen rasitus",
+      "ok": "Ilma-aluksen pitäminen vakaana rauhallisessa lennossa vaati vähän: enintään {{pct}} % moottorien alueesta ({{axis}}).",
+      "noisy": "{{axis}}: rauhallisessa lennossa moottorit korjasivat jatkuvasti {{pct}} % alueestaan (hyvä alle 10 %). Tarkista värinä, pois päältä oleva notch-suodatin tai liian suuret vahvistukset.",
+      "lopsided": "{{axis}}: tasossa pitäminen vaati tasaisesti {{pct}} % moottorien alueesta (hyvä alle 10 %). Tarkista painopiste sekä heikko moottori tai potkuri.",
+      "twisted": "{{axis}}: suunnan pitäminen vaati tasaisesti {{pct}} % moottorien alueesta (hyvä alle 10 %). Moottori on todennäköisesti kiinnitetty kulmaan."
+    },
+    "esc": {
+      "title": "ESC:t",
+      "ok": "Kaikki {{count}} ESC:tä, jotka raportoivat nopeutensa, pitivät moottorinsa pyörimässä.",
+      "stopped": "ESC {{esc}} raportoi 0 RPM lennon aikana, vaikka muut moottorit pyörivät. Tarkista tämä moottori, sen ESC ja johdotus ennen seuraavaa lentoa."
+    },
+    "arming": {
+      "title": "Armauksen tarkistukset",
+      "ok": "Kaikki armauksen tarkistukset olivat päällä.",
+      "off": "Kaikki armauksen tarkistukset olivat pois päältä ({{name}} = {{value}}), joten ilma-alus olisi voinut lähteä lentoon vian kanssa. Kytke ne uudelleen päälle.",
+      "some": "Osa armauksen tarkistuksista oli pois päältä ({{name}} = {{value}}). Kytke ne uudelleen päälle, ellet tiedä, miksi kukin on pois päältä."
+    },
     "errors": {
       "title": "Virheet ja failsafet",
       "ok": "Ei virheitä eikä failsafeja.",

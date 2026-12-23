@@ -123,6 +123,14 @@
     "preflight_item": {
       "title": "加入飛行前檢查項目",
       "what": "在飛行前檢查清單中加入一個自動項目"
+    },
+    "logs_read": {
+      "title": "讀取飛行日誌",
+      "what": "此電腦上的日誌，以數字與事件的形式，不含位置"
+    },
+    "vehicle_files": {
+      "title": "讀取無人機的檔案並提出修改建議",
+      "what": "僅在無人機已上鎖時；你會看到每項修改，按下「套用變更」前不會寫入任何內容"
     }
   },
   "info": {
@@ -267,7 +275,27 @@
     "more_other": "另外 {{count}} 項",
     "otherVehicle": "這是為另一架無人機製作的。",
     "busy": "請先完成校正。",
-    "stagedHint": "由 {{plugin}} 提議；按下寫入後才會傳送"
+    "stagedHint": "由 {{plugin}} 提議；按下寫入後才會傳送",
+    "files_other": "無人機檔案有 {{count}} 項變更",
+    "filesHint": "審閱會顯示每個檔案。在你於此同意之前，無人機上不會有任何改動。"
+  },
+  "files": {
+    "title": "變更 {{name}} 上的檔案",
+    "from": "由 {{plugin}} 建議",
+    "new": "新檔案",
+    "replace": "取代一個 {{size}} 的檔案",
+    "delete": "刪除一個 {{size}} 的檔案",
+    "mkdir": "新增資料夾",
+    "rename": "重新命名為 {{to}}",
+    "notText": "不是文字檔案，因此無法顯示其內容。",
+    "empty": "檔案是空的。",
+    "scripts": "Lua 腳本在飛控上執行，可以執行自動駕駛儀能做的任何操作。只有在你信任它們時才同意。",
+    "armed": "請先將無人機上鎖。",
+    "apply": "套用變更",
+    "sending": "正在傳送 {{path}}",
+    "working": "正在套用變更",
+    "done": "完成。變更已寫入無人機。",
+    "failed_other": "在 {{count}} 項變更後停止。"
   },
   "suggest": "建議外掛",
   "howToBuild": "如何開發外掛",

@@ -1,0 +1,36 @@
+{
+  "lead": "O AUTOTUNE voa como FBWA e aprende os ganhos de rolagem, arfagem e guinada a partir dos movimentos do manche. Um avião com os ganhos padrão precisa dele logo cedo: eles são apenas um ponto de partida.",
+  "level": "Intensidade",
+  "levelHelp": "AUTOTUNE_LEVEL. Use 6 para um primeiro ajuste na maioria dos aviões, 2 ou 3 para um planador grande. Suba mais só depois de um bom primeiro ajuste.",
+  "levelKeep": "0: manter minhas taxas de rolagem e arfagem",
+  "levelUsual": "6: a maioria dos aviões",
+  "noAxes": "Nenhum eixo está escolhido, então o AUTOTUNE não tem o que ajustar.",
+  "yawOff": "A guinada é pulada neste avião: o controlador de taxa de guinada está desligado (YAW_RATE_ENABLE é 0). Isso é normal na maioria dos aviões.",
+  "startWith": "O AUTOTUNE começa com:",
+  "slot": "posição {{n}} da chave de modo",
+  "switch": "RC{{n}} em alto",
+  "noStart": "Nada no rádio inicia o AUTOTUNE ainda. Dê a ele uma posição na chave de modo, ou uma chave própria que ajuste no modo que você voa:",
+  "toModes": "Abrir Modos de voo",
+  "useChannel": "Usar para o AUTOTUNE",
+  "before": "Antes do voo",
+  "prep": {
+    "1": "Calibre o rádio, para que o manche todo dê curso total.",
+    "2": "Confira cada superfície de controle na página Superfícies de controle. O AUTOTUNE não consegue salvar um avião com uma superfície invertida.",
+    "3": "Defina a velocidade aerodinâmica mínima e máxima, e calibre o sensor de velocidade, se houver.",
+    "4": "Escolha um dia sem vento e uma segunda pessoa para ler as mensagens em voz alta."
+  },
+  "scaling": "Velocidade para a qual os ganhos valem",
+  "scalingHelp": "SCALING_SPEED. Defina perto da sua velocidade de cruzeiro antes de ajustar. Mudar depois estraga o ajuste.",
+  "flight": "Voo de ajuste",
+  "slow": "Ele só aprende acima de {{v}} m/s, a velocidade aerodinâmica mínima do avião.",
+  "steps": {
+    "1": "Decole em FBWA ou MANUAL, suba a uma altura segura e mude para AUTOTUNE.",
+    "2": "Rolagem: empurre o manche rapidamente para um lado, segure até o avião inclinar e depois rapidamente para o outro lado.",
+    "3": "Repita com pausas curtas até a mensagem dizer que a rolagem terminou. Leva cerca de 20 movimentos.",
+    "4": "Faça o mesmo com o manche de arfagem. Fique atento à altura e à velocidade.",
+    "5": "Se o avião começar a tremer, volte imediatamente para FBWA e pouse.",
+    "6": "Saia do AUTOTUNE quando cada eixo disser concluído. Um eixo concluído é salvo; um não concluído pode voltar aos ganhos antigos."
+  },
+  "after": "Depois voe em FBWA para sentir os novos ganhos. Duas configurações ainda devem ser ajustadas à mão: PTCH2SRV_RLL mantém a altura nas curvas, NAVL1_PERIOD define o quão firmemente o avião segue uma linha.",
+  "source": "Da página da ArduPilot sobre ajuste automático com AUTOTUNE (ardupilot.org, Plane)."
+}

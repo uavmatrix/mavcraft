@@ -151,10 +151,10 @@
   },
   "events": {
     "title_one": "{{count}} zdarzenie",
-    "title_few": "{{count}} zdarzenia",
-    "title_many": "{{count}} zdarzeń",
     "title_other": "{{count}} zdarzenia",
-    "none": "Brak zdarzeń w tym logu."
+    "none": "Brak zdarzeń w tym logu.",
+    "title_few": "{{count}} zdarzenia",
+    "title_many": "{{count}} zdarzeń"
   },
   "check": {
     "vibration": {
@@ -222,6 +222,24 @@
       "saturated": "Silnik pracował na pełnej mocy przez {{pct}}% lotu (najciężej pracował silnik {{motor}}). Pojazd może być za ciężki albo silnik lub śmigło słabe.",
       "imbalance": "Silnik {{motor}} pracuje o {{spread}}% ciężej niż średnia. Sprawdź, czy ramię nie jest wygięte, silnik nie jest przekręcony i czy środek ciężkości jest prawidłowy."
     },
+    "control": {
+      "title": "Wysiłek sterowania",
+      "ok": "Utrzymanie drona w stabilnej pozycji podczas spokojnego lotu wymagało niewiele wysiłku: najwyżej {{pct}}% zakresu silników ({{axis}}).",
+      "noisy": "{{axis}}: podczas spokojnego lotu silniki ciągle korygowały o {{pct}}% swojego zakresu (w normie poniżej 10%). Sprawdź wibracje, wyłączony filtr notch lub zbyt wysokie wzmocnienia.",
+      "lopsided": "{{axis}}: utrzymanie poziomu stale wymagało {{pct}}% zakresu silników (w normie poniżej 10%). Sprawdź środek ciężkości oraz czy nie ma słabego silnika lub śmigła.",
+      "twisted": "{{axis}}: utrzymanie kursu stale wymagało {{pct}}% zakresu silników (w normie poniżej 10%). Prawdopodobnie jeden silnik jest zamontowany pod kątem."
+    },
+    "esc": {
+      "title": "ESC",
+      "ok": "Wszystkie {{count}} ESC, które raportują swoje obroty, utrzymały silniki w ruchu.",
+      "stopped": "ESC {{esc}} zgłosił 0 obr./min w locie, podczas gdy inne silniki się kręciły. Przed kolejnym lotem sprawdź ten silnik, jego ESC i okablowanie."
+    },
+    "arming": {
+      "title": "Sprawdzenia uzbrojenia",
+      "ok": "Wszystkie sprawdzenia uzbrojenia były włączone.",
+      "off": "Wszystkie sprawdzenia uzbrojenia były wyłączone ({{name}} = {{value}}), więc dron mógł wystartować z usterką. Włącz je ponownie.",
+      "some": "Część sprawdzeń uzbrojenia była wyłączona ({{name}} = {{value}}). Włącz je ponownie, chyba że wiesz, dlaczego każde z nich jest wyłączone."
+    },
     "errors": {
       "title": "Błędy i failsafe",
       "ok": "Brak błędów i failsafe.",
@@ -239,17 +257,15 @@
   "params": {
     "search": "Szukaj parametrów",
     "count_one": "{{count}} parametr",
+    "count_other": "{{count}} parametra",
     "count_few": "{{count}} parametry",
-    "count_many": "{{count}} parametrów",
-    "count_other": "{{count}} parametra"
+    "count_many": "{{count}} parametrów"
   },
   "geo": {
     "intro": "Przypisz zdjęciom pozycję, w której pojazd się znajdował w chwili ich wykonania. Wybierz folder ze zdjęciami z tego lotu.",
     "pick": "Wybierz folder ze zdjęciami",
     "change": "Inny folder",
     "found_one": "{{count}} zdjęcie, {{withTime}} z czasem",
-    "found_few": "{{count}} zdjęcia, {{withTime}} z czasem",
-    "found_many": "{{count}} zdjęć, {{withTime}} z czasem",
     "found_other": "{{count}} zdjęcia, {{withTime}} z czasem",
     "match": "Dopasuj według",
     "byTrigger": "Zdjęcia z kamery ({{count}})",
@@ -263,19 +279,13 @@
     "matched": "Umieszczono {{matched}} z {{count}} zdjęć",
     "countDiffers": "{{shots}} zdjęć z kamery, {{photos}} zdjęć",
     "write_one": "Zapisz pozycję w {{count}} zdjęciu",
-    "write_few": "Zapisz pozycje w {{count}} zdjęciach",
-    "write_many": "Zapisz pozycje w {{count}} zdjęciach",
     "write_other": "Zapisz pozycje w {{count}} zdjęciach",
     "inPlace": "Nadpisz oryginalne zdjęcia",
     "inPlaceHelp": "Oryginały otrzymają pozycje. Zachowaj kopię, jeśli nie jesteś pewien.",
     "copyHelp": "Oznaczone kopie trafią do folderu \"geotagged\"; oryginały pozostaną nietknięte.",
     "done_one": "Oznaczono {{count}} zdjęcie. Pokaż folder",
-    "done_few": "Oznaczono {{count}} zdjęcia. Pokaż folder",
-    "done_many": "Oznaczono {{count}} zdjęć. Pokaż folder",
     "done_other": "Oznaczono {{count}} zdjęcia. Pokaż folder",
     "someFailed_one": "Nie udało się zapisać {{count}} zdjęcie ({{first}})",
-    "someFailed_few": "Nie udało się zapisać {{count}} zdjęcia ({{first}})",
-    "someFailed_many": "Nie udało się zapisać {{count}} zdjęć ({{first}})",
     "someFailed_other": "Nie udało się zapisać {{count}} zdjęcia ({{first}})",
     "alt": "{{alt}} m n.p.m.",
     "status": {
@@ -284,6 +294,14 @@
       "outside": "Poza lotem",
       "noTrigger": "Brak zdjęcia z kamery",
       "noLogTime": "Log nie ma czasu GPS"
-    }
+    },
+    "found_few": "{{count}} zdjęcia, {{withTime}} z czasem",
+    "found_many": "{{count}} zdjęć, {{withTime}} z czasem",
+    "write_few": "Zapisz pozycje w {{count}} zdjęciach",
+    "write_many": "Zapisz pozycje w {{count}} zdjęciach",
+    "done_few": "Oznaczono {{count}} zdjęcia. Pokaż folder",
+    "done_many": "Oznaczono {{count}} zdjęć. Pokaż folder",
+    "someFailed_few": "Nie udało się zapisać {{count}} zdjęcia ({{first}})",
+    "someFailed_many": "Nie udało się zapisać {{count}} zdjęć ({{first}})"
   }
 }

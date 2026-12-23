@@ -1,0 +1,36 @@
+{
+  "lead": "AUTOTUNE flyver som FBWA og lærer rul-, pitch- og girgevinsterne af dine pindebevægelser. Et fly med standardgevinsterne har brug for det tidligt: de er kun et startpunkt.",
+  "level": "Hvor hårdt",
+  "levelHelp": "AUTOTUNE_LEVEL. Brug 6 til en første tuning på de fleste fly, 2 eller 3 til et stort svæveplan. Gå højere først efter en god første tuning.",
+  "levelKeep": "0: behold mine rul- og pitch-rater",
+  "levelUsual": "6: de fleste fly",
+  "noAxes": "Ingen akse er valgt, så AUTOTUNE har intet at tune.",
+  "yawOff": "Giring springes over på dette fly: dets girrate-regulator er slået fra (YAW_RATE_ENABLE er 0). Det er normalt for de fleste fly.",
+  "startWith": "AUTOTUNE starter med:",
+  "slot": "flyvetilstandskontakt, position {{n}}",
+  "switch": "RC{{n}} skiftet høj",
+  "noStart": "Intet på radioen starter AUTOTUNE endnu. Giv den en position på flyvetilstandskontakten, eller en egen kontakt der tuner i den tilstand du flyver:",
+  "toModes": "Åbn Flyvetilstande",
+  "useChannel": "Brug til AUTOTUNE",
+  "before": "Før flyvningen",
+  "prep": {
+    "1": "Kalibrér radioen, så fuld pind giver fuldt udslag.",
+    "2": "Kontrollér hver styreflade på siden Styreflader. AUTOTUNE kan ikke redde et fly med en vendt flade.",
+    "3": "Sæt den laveste og højeste lufthastighed, og kalibrér lufthastighedssensoren, hvis der er en.",
+    "4": "Vælg en stille dag og en anden person til at læse meddelelserne op."
+  },
+  "scaling": "Hastighed gevinsterne gælder for",
+  "scalingHelp": "SCALING_SPEED. Sæt den tæt på din krydsfart, før du tuner. Ændres den senere, ødelægges tuningen.",
+  "flight": "Tuningflyvning",
+  "slow": "Det lærer kun over {{v}} m/s, flyets laveste lufthastighed.",
+  "steps": {
+    "1": "Tag af i FBWA eller MANUAL, stig til en sikker højde og skift til AUTOTUNE.",
+    "2": "Rul: skub pinden hurtigt til den ene side, hold den, til flyet er krængt, og derefter hurtigt til den anden side.",
+    "3": "Gentag med korte pauser, indtil meddelelsen siger at rul er færdig. Det tager cirka 20 bevægelser.",
+    "4": "Gør det samme med pitch-pinden. Hold øje med din højde og hastighed.",
+    "5": "Hvis flyet begynder at ryste, skift straks tilbage til FBWA og land.",
+    "6": "Forlad AUTOTUNE, når hver akse siger færdig. En færdig akse gemmes; en ufærdig kan vende tilbage til de gamle gevinster."
+  },
+  "after": "Flyv i FBWA bagefter for at mærke de nye gevinster. To indstillinger skal stadig tunes i hånden: PTCH2SRV_RLL holder højden i sving, NAVL1_PERIOD bestemmer hvor stramt flyet følger en linje.",
+  "source": "Fra ArduPilots side om automatisk tuning med AUTOTUNE (ardupilot.org, Plane)."
+}

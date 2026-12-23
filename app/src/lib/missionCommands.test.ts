@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { commandDef, commandsFor, framesFor } from "./missionCommands";
+import { commandDef, commandsFor, framesFor, paramField } from "./missionCommands";
 import { isNavWithPosition, newWaypoint, withCommand } from "./mission";
 
 describe("INAV mission catalog", () => {
@@ -58,5 +58,20 @@ describe("INAV new waypoints", () => {
     expect(withPlannerDefaults(wp, prefs, "inav")).toMatchObject({ command: 19, param1: 5, param2: 0 });
     expect(withPlannerDefaults(wp, { ...prefs, holdS: 0 }, "inav")).toMatchObject({ command: 16, param1: 0, param2: 0 });
     expect(withPlannerDefaults(wp, prefs, "ardupilot").command).toBe(82);
+  });
+});
+
+describe("the yaw field on PX4", () => {
+  it("is empty for no yaw and says 0 for north", () => {
+    const yaw = paramField(commandDef(16), 3, "px4");
+    expect([0, null, 360, 90].map(yaw.show)).toEqual([null, null, 0, 90]);
+    expect([0, 90].map(yaw.store)).toEqual([360, 90]);
+    expect(yaw.empty).toBe(0);
+  });
+
+  it("leaves other fields and ArduPilot as they are", () => {
+    for (const f of [paramField(commandDef(16), 3, "ardupilot"), paramField(commandDef(16), 0, "px4"), paramField(commandDef(31), 3, "px4")]) {
+      expect([f.show(0), f.show(360), f.store(0), f.empty]).toEqual([0, 360, 0, undefined]);
+    }
   });
 });

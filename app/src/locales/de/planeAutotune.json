@@ -1,0 +1,36 @@
+{
+  "lead": "AUTOTUNE fliegt wie FBWA und lernt die Roll-, Pitch- und Gierverstärkungen aus Ihren Knüppelbewegungen. Ein Flugzeug mit den Standard-Verstärkungen braucht es früh: Diese sind nur ein Ausgangspunkt.",
+  "level": "Wie straff",
+  "levelHelp": "AUTOTUNE_LEVEL. Nehmen Sie 6 für eine erste Abstimmung bei den meisten Flugzeugen, 2 oder 3 für einen großen Segler. Höher erst nach einer guten ersten Abstimmung.",
+  "levelKeep": "0: meine Roll- und Pitchraten beibehalten",
+  "levelUsual": "6: die meisten Flugzeuge",
+  "noAxes": "Keine Achse ist gewählt, daher hat AUTOTUNE nichts abzustimmen.",
+  "yawOff": "Gieren wird bei diesem Flugzeug übersprungen: Sein Gierraten-Regler ist aus (YAW_RATE_ENABLE ist 0). Das ist bei den meisten Flugzeugen normal.",
+  "startWith": "AUTOTUNE startet mit:",
+  "slot": "Modusschalter-Position {{n}}",
+  "switch": "RC{{n}} auf oben geschaltet",
+  "noStart": "Nichts an der Fernsteuerung startet AUTOTUNE bisher. Geben Sie ihm eine Position am Modusschalter oder einen eigenen Schalter, der in dem Modus abstimmt, den Sie fliegen:",
+  "toModes": "Flugmodi öffnen",
+  "useChannel": "Für AUTOTUNE verwenden",
+  "before": "Vor dem Flug",
+  "prep": {
+    "1": "Kalibrieren Sie die Fernsteuerung, damit voller Knüppelausschlag den vollen Weg ergibt.",
+    "2": "Prüfen Sie jede Steuerfläche auf der Seite Steuerflächen. AUTOTUNE kann ein Flugzeug mit einer umgekehrten Fläche nicht retten.",
+    "3": "Stellen Sie die niedrigste und höchste Geschwindigkeit ein und kalibrieren Sie den Fahrtsensor, falls vorhanden.",
+    "4": "Wählen Sie einen windstillen Tag und eine zweite Person, die die Meldungen vorliest."
+  },
+  "scaling": "Geschwindigkeit, für die die Verstärkungen gelten",
+  "scalingHelp": "SCALING_SPEED. Stellen Sie sie vor dem Abstimmen nahe Ihrer Reisegeschwindigkeit ein. Spätere Änderungen verderben die Abstimmung.",
+  "flight": "Abstimmflug",
+  "slow": "Es lernt nur oberhalb von {{v}} m/s, der niedrigsten Geschwindigkeit des Flugzeugs.",
+  "steps": {
+    "1": "Starten Sie in FBWA oder MANUAL, steigen Sie auf eine sichere Höhe und schalten Sie auf AUTOTUNE.",
+    "2": "Roll: Schieben Sie den Knüppel schnell zu einer Seite, halten Sie ihn, bis das Flugzeug geneigt ist, und dann schnell zur anderen Seite.",
+    "3": "Wiederholen Sie das mit kurzen Pausen, bis die Meldung sagt, dass Roll fertig ist. Das dauert etwa 20 Bewegungen.",
+    "4": "Machen Sie dasselbe mit dem Pitch-Knüppel. Achten Sie dabei auf Höhe und Geschwindigkeit.",
+    "5": "Wenn das Flugzeug zu zittern beginnt, schalten Sie sofort zurück auf FBWA und landen Sie.",
+    "6": "Verlassen Sie AUTOTUNE, wenn jede Achse „fertig“ meldet. Eine fertige Achse wird gespeichert; eine unfertige kann zu ihren alten Verstärkungen zurückkehren."
+  },
+  "after": "Fliegen Sie danach in FBWA, um die neuen Verstärkungen zu spüren. Zwei Einstellungen bleiben zum Abstimmen von Hand: PTCH2SRV_RLL hält die Höhe in Kurven, NAVL1_PERIOD legt fest, wie genau das Flugzeug einer Linie folgt.",
+  "source": "Aus der ArduPilot-Seite Automatic tuning with AUTOTUNE (ardupilot.org, Plane)."
+}

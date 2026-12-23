@@ -20,7 +20,7 @@ describe.skipIf(!dir)("plane setup wizard on ArduPlane SITL", () => {
   it("asks a plain plane whether it takes off vertically, and adds servo outputs and RTL", async () => {
     const p = await load("plane.json");
     const v = { firmware: "ardupilot" as const, class: "plane" as const, vtol: "no", sysid: 1 };
-    expect(wizardSteps(v, p)).toEqual(["vtol", "frame", "accel", "compass", "serial", "radio", "servos", "modes", "battery", "rangefinder", "failsafe", "rtl", "arming"]);
+    expect(wizardSteps(v, p)).toEqual(["vtol", "frame", "accel", "compass", "serial", "radio", "servos", "surfaces", "modes", "battery", "rangefinder", "failsafe", "rtl", "arming", "planeAutotune"]);
     expect(rtlParam(p)).toEqual({ name: "RTL_ALTITUDE", scale: 1 });
     expect(stepState("servos", "ardupilot", p, none)).toBe("todo");
     expect(setupPageState("loopRate", { fw: "ardupilot", cls: "plane", params: p })).toEqual({
@@ -35,7 +35,7 @@ describe.skipIf(!dir)("plane setup wizard on ArduPlane SITL", () => {
     const p = await load("quadplane.json");
     const v = { firmware: "ardupilot" as const, class: "plane" as const, vtol: "yes", sysid: 1 };
     const steps = wizardSteps(v, p);
-    expect(steps).toEqual(["frame", "accel", "compass", "serial", "radio", "servos", "modes", "battery", "rangefinder", "failsafe", "rtl", "esc", "motors", "loopRate", "arming", "firstHover", "quicktune"]);
+    expect(steps).toEqual(["frame", "accel", "compass", "serial", "radio", "servos", "surfaces", "modes", "battery", "rangefinder", "failsafe", "rtl", "esc", "motors", "loopRate", "arming", "firstHover", "quicktune", "planeAutotune"]);
     expect(loopRateCheck(p)).toBe(true);
     expect(stepState("loopRate", "ardupilot", p, none)).toBe("done");
     expect(escIssues("Q_M_", p)).toEqual([]);

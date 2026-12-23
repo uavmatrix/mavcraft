@@ -80,6 +80,8 @@ describe("plan on the vehicle", () => {
   it("signature covers what makes items differ", () => {
     expect(planSignature(plan)).not.toBe(planSignature([home, wp(1, 59.91, 10.71, 30), wp(2, 59.92, 10.72)]));
     expect(planSignature(plan)).toBe(planSignature([home, { ...wp(1, 59.91, 10.71), seq: 7, current: true }, wp(2, 59.92, 10.72)]));
+    // A yaw that isn't set comes back from the vehicle as 0.
+    expect(planSignature([home, { ...wp(1, 59.91, 10.71), param4: null as unknown as number }, wp(2, 59.92, 10.72)])).toBe(planSignature(plan));
   });
 });
 

@@ -119,6 +119,19 @@
         "En ledig 2- eller 3-positions kontakt på radioen"
       ]
     },
+    "surfaces": {
+      "what": "Kontrollér at hver styreflade bevæger sig den rigtige vej, indstil dens trim og udslag, og opsæt tiltrotorer.",
+      "needs": [
+        "Et ArduPlane-køretøj"
+      ]
+    },
+    "planeAutotune": {
+      "what": "Tune rul og pitch i flyvning med AUTOTUNE: hvor hårdt, hvilke akser, og hvilken kontakt der starter det.",
+      "needs": [
+        "Et ArduPlane-køretøj",
+        "En radio med en flyvetilstandskontakt eller en ledig kontakt"
+      ]
+    },
     "rtl": {
       "what": "Sæt den højde flyet flyver hjem i ved Return (RTL), og hvordan et QuadPlane lander, når det er fremme.",
       "needs": [

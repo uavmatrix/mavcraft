@@ -13,7 +13,7 @@ import { FlyMap } from "../components/FlyMap";
 import { core, inTauri, isCoreError, type MissionItem, type Opened } from "../lib/core";
 import { usePendingPlan } from "../lib/openedFiles";
 import { draftMissionArea, missionBounds, useMissionCache } from "../lib/missionCache";
-import { errorText, run } from "../lib/actions";
+import { errorText, run, runSave } from "../lib/actions";
 import { missionRefusalText, readFrom, startWrite, usePlanOnVehicle, writeFailed, wrote } from "../lib/planOnVehicle";
 import { PlanSyncChip } from "../components/plan/PlanSyncChip";
 import { flyPlanInSim } from "../lib/sitl";
@@ -21,10 +21,10 @@ import { fmtDistance } from "../lib/geo";
 import { fieldText, fmtNum, fromDisplay, toDisplay, unitOf, useUnits, type Dim } from "../lib/units";
 import { bulkValues, CMD, fmtDuration, heightRow, ignoresAltitude, isRoutePoint, legs, missingPosition, missingTakeoff, movedTo, moveRows, newWaypoint, newWaypointAlt, px4MissionNeeds, renumber, surfaceAlt, usesAlt, waypointAfter, withCommand, withTakeoff } from "../lib/mission";
 import { insertRow, removeRows } from "../lib/missionEdit";
-import { CATEGORIES, FRAMES, commandDef, commandsFor, defaultFrameFor, framesFor } from "../lib/missionCommands";
+import { CATEGORIES, FRAMES, commandDef, commandsFor, defaultFrameFor, framesFor, paramField } from "../lib/missionCommands";
 import { useFieldKeys } from "../lib/fieldKeys";
 import { live, useApp } from "../lib/store";
-import { homeItem, withVehicleHome } from "../lib/homeItem";
+import { homeItem, useVehicleHomeKey, withVehicleHome } from "../lib/homeItem";
 import { ImportPanel } from "../components/ImportPanel";
 import { TerrainProfile } from "../components/TerrainProfile";
 import { ResizeGrip } from "../components/ResizeGrip";
@@ -357,11 +357,14 @@ export function PlanView() {
     const tel = live.t;
     return tel?.firmware ? { autopilot: tel.firmware === "px4" ? 12 : 3, mav_type: tel.mav_type } : undefined;
   };
-  const save = () => {
-    void run(
-      rallyForFile(planSinks.rally?.save()).then((rally) => core.planSave(ensureHome(items), planSinks.fence?.save(), rally, vehicleOf())),
+  const save = async () => {
+    const rally = rallyForFile(planSinks.rally?.save());
+    const saved = await runSave(
+      rally.then((r) => core.planSave(ensureHome(items), planSinks.fence?.save(), r, vehicleOf())),
       "plan.saved",
     );
+    // As when saved in the library. What was edited while the dialog was open isn't in the file.
+    if (saved && useApp.getState().mission === items) s.set({ missionDirty: false });
   };
   // What the Library card saves: the same as Save as file.
   const planNow = () => ({ items: ensureHome(items), fence: planSinks.fence?.save(), rally: planSinks.rally?.save(), vehicle: vehicleOf() });
@@ -388,7 +391,9 @@ export function PlanView() {
   }, [s.vehicleSeen, s.params, firmware, vehicleClass, vtol]);
   // A rover or boat ignores waypoint altitude: no gradient, no climb time, no default height to pick.
   const surface = ignoresAltitude(firmware, vehicleClass);
-  const L = useMemo(() => legs(items, s.settings.planSpeed, rates, surface), [items, s.settings.planSpeed, rates, surface]);
+  // The first leg starts at the home the home row shows.
+  const vHome = useVehicleHomeKey();
+  const L = useMemo(() => legs(withVehicleHome(items), s.settings.planSpeed, rates, surface), [items, vHome, s.settings.planSpeed, rates, surface]);
   const statsOpen = useEnergy((e) => e.open);
   // The column names follow the picked row (not a delivery's rows: its group line has its own columns).
   const plainSel = sel.filter((k) => !blockAt(blocks, k));
@@ -1098,6 +1103,7 @@ export function NumInput({
   title,
   digits = 4,
   dim,
+  onEmpty,
   locked = false,
 }: {
   /** null or NaN: not set, an empty field. */
@@ -1109,6 +1115,8 @@ export function NumInput({
   digits?: number;
   /** Show and type the value in the user's units (it stays SI in the mission). */
   dim?: Dim;
+  /** Emptying the field commits this; without it the old value comes back. */
+  onEmpty?: () => void;
   /** Shown but not editable (and skipped by Tab). */
   locked?: boolean;
 }) {
@@ -1120,7 +1128,8 @@ export function NumInput({
   useEffect(() => setText(shown), [shown]);
   const commit = () => {
     const v = Number(text);
-    if (text.trim() === "" || !isFinite(v)) setText(shown);
+    if (text.trim() === "" && onEmpty && shown !== "") onEmpty();
+    else if (text.trim() === "" || !isFinite(v)) setText(shown);
     else if (v !== value) onCommit(v);
   };
   const keys = useFieldKeys(commit, () => setText(shown));
@@ -1252,14 +1261,16 @@ const Row = memo(function Row({ i, it, leg, selected, act, dragging, inner = fal
       </div>
       {pkeys.map((k, n) => {
         const p = def?.params[n];
+        const field = paramField(def, n, firmware);
         return (
           <NumInput
             key={k}
-            value={it[k]}
+            value={field.show(it[k])}
+            onEmpty={field.empty === undefined ? undefined : () => onPatch({ [k]: field.empty } as Partial<MissionItem>)}
             locked={inner}
             disabled={def ? !p : false}
             title={p ? `${t(`plan.p.${p.key}`)}${p.unit ? ` (${p.unit})` : ""}` : undefined}
-            onCommit={(v) => onPatch({ [k]: v } as Partial<MissionItem>)}
+            onCommit={(v) => onPatch({ [k]: field.store(v) } as Partial<MissionItem>)}
           />
         );
       })}

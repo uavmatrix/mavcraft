@@ -71,8 +71,10 @@ import { useRtk } from "../lib/rtk";
 import { HELI_PAGES, heliFrame, heliStatus, type HeliPage } from "../lib/heli";
 import { HeliRotorPage, HeliSwashPage, HeliTailPage } from "./setup/heli/HeliPages";
 import { FirstHoverPage, LoopRatePage, PlaneFrameNotice, QuicktunePage, RtlPage, VtolPage } from "./setup/plane/PlanePages";
+import { PlaneAutotunePage } from "./setup/plane/AutotunePage";
+import { SurfacesPage } from "./setup/plane/SurfacesPage";
 
-import { SETUP_PAGES, VTOL_PAGES, type SetupPage } from "../lib/setupPages";
+import { PLANE_PAGES, SETUP_PAGES, VTOL_PAGES, type SetupPage } from "../lib/setupPages";
 import { modeChannels, modeParams } from "../lib/modeChannel";
 import { FOREIGN_PX4_PAGES, foreignPx4 } from "../lib/foreignBoard";
 import { ForeignBoardPage } from "../components/ForeignBoardPage";
@@ -86,7 +88,7 @@ const isHeli = (p: SetupPage): p is HeliPage => (HELI_PAGES as readonly string[]
 
 /** Pages every vehicle has; the rest are optional hardware or heli pages (always listed, dimmed when the vehicle can't use them).
  *  QuadPlane pages and the plane's RTL altitude are plane-only. RTK corrections and the antenna tracker sit with optional hardware but belong to the ground station, so they always show. */
-export const CORE_SETUP_PAGES = SETUP_PAGES.filter((p) => !isHardware(p) && !isHeli(p) && !(VTOL_PAGES as readonly string[]).includes(p) && p !== "rtl" && p !== "rtk" && p !== "tracker");
+export const CORE_SETUP_PAGES = SETUP_PAGES.filter((p) => !isHardware(p) && !isHeli(p) && !(VTOL_PAGES as readonly string[]).includes(p) && !(PLANE_PAGES as readonly string[]).includes(p) && p !== "rtk" && p !== "tracker");
 
 const GROUPS: { id: string; pages: SetupPage[] }[] = [
   { id: "vehicle", pages: ["frame", "modes"] },
@@ -94,10 +96,10 @@ const GROUPS: { id: string; pages: SetupPage[] }[] = [
   { id: "heli", pages: [...HELI_PAGES] },
   { id: "sensors", pages: ["accel", "compass", "compassmot"] },
   { id: "radio", pages: ["radio", "joystick"] },
-  { id: "motors", pages: ["motors", "esc"] },
+  { id: "motors", pages: ["motors", "esc", "surfaces"] },
   { id: "safety", pages: ["failsafe", "rtl", "arming"] },
   { id: "hardware", pages: ["rtk", "tracker", ...HARDWARE_PAGES] },
-  { id: "tuning", pages: [...TUNING_PAGES] },
+  { id: "tuning", pages: [...TUNING_PAGES, "planeAutotune"] },
 ];
 
 /** How wide a page's content gets. */
@@ -105,7 +107,7 @@ function pageWidth(page: SetupPage): number {
   if (page === "osd" || page === "joystick") return 1500;
   if (page === "tuningNotch") return 1280;
   if (page === "tuningExt" || page === "tuningGraph") return 1100;
-  if (page === "servos" || page === "serial" || page === "tracker" || page === "tuningInitial") return 860;
+  if (page === "servos" || page === "surfaces" || page === "serial" || page === "tracker" || page === "tuningInitial") return 860;
   if (page === "failsafe") return 1160;
   return 760;
 }
@@ -360,6 +362,8 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
               {page === "esc" && <EscPage />}
               {page === "failsafe" && <FailsafeSettings />}
               {page === "rtl" && <RtlPage />}
+              {page === "surfaces" && <SurfacesPage />}
+              {page === "planeAutotune" && <PlaneAutotunePage />}
               {page === "arming" && <ArmingPage />}
               {page === "vtol" && <VtolPage />}
               {page === "loopRate" && <LoopRatePage />}

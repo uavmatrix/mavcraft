@@ -1,0 +1,78 @@
+{
+  "lead": "Kontrollera på bänken att varje styryta rör sig åt rätt håll. En omvänd yta får autopiloten att styra in i en lutning i stället för ut ur den, och flygplanet kraschar direkt efter start.",
+  "props": "Ta bort propellrarna först. Ytorna rör sig, och motorerna kan också röra sig.",
+  "armed": "Avväpna flygplanet först. Den här kontrollen körs bara när det är avväpnat.",
+  "none": "Ingen utgång styr ännu ett skevroder, höjdroder, sidroder, elevon eller V-stjärt.",
+  "step": {
+    "level": "Mot en lutning",
+    "sticks": "Med spakarna",
+    "trim": "Trim och utslag",
+    "tilt": "Tiltrotorer"
+  },
+  "do": {
+    "level": "I FBWA rättar autopiloten upp flygplanet. Lyft ena vingen, sedan nosen, och följ varje yta: den ska föra tillbaka flygplanet till plant läge.",
+    "sticks": "Flytta en spak i taget. Raden nedan ska säga vad du gjorde, och varje yta ska röra sig som tabellen säger.",
+    "trim": "Centrera spakarna. Varje yta ska ligga platt och nå sitt fulla utslag vid spakarnas ändlägen utan att servot ansträngs.",
+    "tilt": "Ställ in de två ändarna på varje tiltservo: motorerna rakt framåt och motorerna rakt upp.",
+    "bicopter": "Ställ in varje tiltservo så att Trim är motorerna rakt upp och ena änden är motorerna rakt framåt."
+  },
+  "mode": "Flygläge för det här steget:",
+  "modeNow": "(nu {{mode}})",
+  "tiltMode": {
+    "MANUAL": "Framåt (MANUAL)",
+    "QSTABILIZE": "Upp (QSTABILIZE)"
+  },
+  "still": "Rör sig inget? Tryck på säkerhetsbrytaren om flygplanet har en, och kontrollera att servona har ström. När du lämnar den här sidan återgår flygplanet till det flygläge det var i.",
+  "col": {
+    "surface": "Yta",
+    "should": "Ska röra sig nu"
+  },
+  "move": {
+    "up": "upp",
+    "down": "ner",
+    "left": "åt vänster",
+    "right": "åt höger",
+    "split": "höger upp, vänster ner",
+    "splitBack": "vänster upp, höger ner"
+  },
+  "switchFirst": "Byt till {{mode}} först.",
+  "tiltIt": "Luta flygplanet för hand: lyft ena vingen, sedan nosen.",
+  "tilted": {
+    "rollLeft": "Lutat åt höger: ytorna måste rulla det åt vänster.",
+    "rollRight": "Lutat åt vänster: ytorna måste rulla det åt höger.",
+    "pitchDown": "Nosen upp: ytorna måste trycka nosen neråt.",
+    "pitchUp": "Nosen ner: ytorna måste dra nosen uppåt."
+  },
+  "rudderStays": "Sidrodret står stilla när du lutar det här flygplanet, eftersom inget sidroder blandas in i svängar (KFF_RDDRMIX är 0). Kontrollera det med spakarna.",
+  "wrong": {
+    "level": "En yta rör sig åt fel håll? Bocka i Omvänd på dess rad. Åtgärda det här steget före spakarna, så du aldrig vänder samma yta två gånger. Två elevons eller V-stjärtar som blandar roll och pitch uppåt är bytta: byt deras funktioner under Servoutgångar.",
+    "sticks": "Texten är fel? Bocka i Omvänd för den spaken. Texten är rätt men ytan är fel? Gå tillbaka till första steget: det är ytan som ska vändas.",
+    "trim": "Trim är utgången för en platt yta. Åtgärda först ett stort fel i länkaget, och resten med Trim.",
+    "tilt": "Min och Max är de två ändarna av lutningen. Om motorerna går upp när de borde gå framåt, bocka i Omvänd."
+  },
+  "stick": {
+    "roll": "Rollspak",
+    "pitch": "Pitchspak",
+    "yaw": "Sidrodersspak"
+  },
+  "reads": {
+    "centre": "Centrerad",
+    "rollRight": "Roll åt höger",
+    "rollLeft": "Roll åt vänster",
+    "pitchUp": "Nosen upp (spaken bakåt)",
+    "pitchDown": "Nosen ner (spaken framåt)",
+    "yawRight": "Nosen åt höger",
+    "yawLeft": "Nosen åt vänster"
+  },
+  "farTrim": "SERVO{{n}} har sin trim på {{trim}} µs, långt från mitten (1500 µs). Flytta servoarmen eller länkaget så att ytan är plan nära 1500 µs.",
+  "tiltType": "Hur motorerna lutar",
+  "tiltTypes": {
+    "0": "Kontinuerlig",
+    "1": "Två lägen",
+    "2": "Vektorgir",
+    "3": "Bikopter"
+  },
+  "yawAngle": "Luta bakåt förbi vertikalen",
+  "yawAngleHelp": "Q_TILT_YAW_ANGLE. Hur långt motorerna lutar bakåt förbi rakt upp vid servots ände, används för att svänga i hovring.",
+  "noTiltServo": "Ingen utgång driver ännu en tiltservo. Ge en av dem funktionen Motor tilt under Servoutgångar."
+}

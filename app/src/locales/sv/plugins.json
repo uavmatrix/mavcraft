@@ -123,6 +123,14 @@
     "preflight_item": {
       "title": "Lägga till en förflygningspunkt",
       "what": "en automatisk punkt i checklistan före flygning"
+    },
+    "logs_read": {
+      "title": "Läs flyglogg",
+      "what": "loggarna på den här datorn, som siffror och händelser, utan positioner"
+    },
+    "vehicle_files": {
+      "title": "Läs drönarens filer och föreslå ändringar",
+      "what": "bara medan den är avarmerad; du ser varje ändring och inget skrivs förrän du trycker på Genomför ändringar"
     }
   },
   "info": {
@@ -270,7 +278,29 @@
     "more_other": "{{count}} till",
     "otherVehicle": "Den här gjordes för en annan drönare.",
     "busy": "Slutför kalibreringen först.",
-    "stagedHint": "Föreslagen av {{plugin}}; skickas bara när du trycker på Skriv"
+    "stagedHint": "Föreslagen av {{plugin}}; skickas bara när du trycker på Skriv",
+    "files_one": "{{count}} ändring av drönarens filer",
+    "files_other": "{{count}} ändringar i drönarens filer",
+    "filesHint": "Granska visar varje fil. Inget ändras på drönaren förrän du godkänner det där."
+  },
+  "files": {
+    "title": "Ändra filer på {{name}}",
+    "from": "Föreslaget av {{plugin}}",
+    "new": "Ny fil",
+    "replace": "Ersätter en fil på {{size}}",
+    "delete": "Tar bort en fil på {{size}}",
+    "mkdir": "Ny mapp",
+    "rename": "Namnbytt till {{to}}",
+    "notText": "Inte en textfil, så innehållet kan inte visas.",
+    "empty": "Filen är tom.",
+    "scripts": "Lua-skript körs på flygkontrollen och kan göra allt autopiloten kan. Godkänn bara om du litar på dem.",
+    "armed": "Avarmera drönaren först.",
+    "apply": "Genomför ändringar",
+    "sending": "Skickar {{path}}",
+    "working": "Genomför ändringarna",
+    "done": "Klart. Ändringarna finns på drönaren.",
+    "failed_one": "Stoppad efter {{count}} ändring.",
+    "failed_other": "Stoppad efter {{count}} ändringar."
   },
   "suggest": "Föreslå ett tillägg",
   "howToBuild": "Så bygger du ett",

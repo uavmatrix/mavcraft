@@ -119,6 +119,19 @@
         "Un comutator liber de 2 sau 3 poziții pe emițător"
       ]
     },
+    "surfaces": {
+      "what": "Verifică dacă fiecare suprafață de comandă se mișcă în sensul corect, setează trimul și cursa și configurează tiltrotoarele.",
+      "needs": [
+        "Un vehicul ArduPlane"
+      ]
+    },
+    "planeAutotune": {
+      "what": "Reglează ruliul și tangajul în zbor cu AUTOTUNE: cât de strâns, ce axe și ce comutator îl pornește.",
+      "needs": [
+        "Un vehicul ArduPlane",
+        "Un radio cu comutator de mod sau un comutator liber"
+      ]
+    },
     "rtl": {
       "what": "Setează altitudinea la care avionul zboară spre casă la Întoarcere (RTL) și cum aterizează un QuadPlane când ajunge.",
       "needs": [

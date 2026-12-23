@@ -119,6 +119,19 @@
         "Saklar 2 atau 3 posisi cadangan pada radio"
       ]
     },
+    "surfaces": {
+      "what": "Periksa bahwa setiap permukaan kendali bergerak ke arah yang benar, atur trim dan jangkauannya, dan siapkan tiltrotor.",
+      "needs": [
+        "Wahana ArduPlane"
+      ]
+    },
+    "planeAutotune": {
+      "what": "Tune roll dan pitch saat terbang dengan AUTOTUNE: seberapa ketat, sumbu mana, dan saklar mana yang memulainya.",
+      "needs": [
+        "Wahana ArduPlane",
+        "Radio dengan saklar mode atau saklar cadangan"
+      ]
+    },
     "rtl": {
       "what": "Atur ketinggian pesawat saat terbang pulang (RTL), dan cara QuadPlane mendarat saat sampai.",
       "needs": [

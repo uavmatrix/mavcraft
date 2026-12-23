@@ -220,6 +220,24 @@
       "saturated": "Sebuah motor berada pada output penuh {{pct}}% dari penerbangan (motor {{motor}} bekerja paling keras). Kendaraan mungkin terlalu berat, atau motor atau baling-baling lemah.",
       "imbalance": "Motor {{motor}} bekerja {{spread}}% lebih keras dari rata-rata. Periksa lengan yang bengkok, motor yang terpelintir, atau titik berat."
     },
+    "control": {
+      "title": "Upaya kontrol",
+      "ok": "Menjaga kendaraan tetap stabil dalam penerbangan tenang tidak membutuhkan banyak upaya: paling tinggi {{pct}}% dari rentang motor ({{axis}}).",
+      "noisy": "{{axis}}: dalam penerbangan tenang, motor terus mengoreksi sebesar {{pct}}% dari rentangnya (wajar di bawah 10%). Periksa getaran, notch filter yang mati, atau gain yang terlalu tinggi.",
+      "lopsided": "{{axis}}: menjaga posisi datar terus memerlukan {{pct}}% dari rentang motor (wajar di bawah 10%). Periksa titik berat, serta motor atau baling-baling yang lemah.",
+      "twisted": "{{axis}}: menjaga heading terus memerlukan {{pct}}% dari rentang motor (wajar di bawah 10%). Kemungkinan ada motor yang terpasang miring."
+    },
+    "esc": {
+      "title": "ESC",
+      "ok": "Semua {{count}} ESC yang melaporkan kecepatannya membuat motornya tetap berputar.",
+      "stopped": "ESC {{esc}} melaporkan 0 RPM saat terbang, sementara motor lain berputar. Periksa motor itu, ESC-nya, dan kabelnya sebelum terbang lagi."
+    },
+    "arming": {
+      "title": "Pemeriksaan arming",
+      "ok": "Semua pemeriksaan arming aktif.",
+      "off": "Semua pemeriksaan arming nonaktif ({{name}} = {{value}}), sehingga kendaraan bisa lepas landas dengan kerusakan. Aktifkan kembali.",
+      "some": "Sebagian pemeriksaan arming nonaktif ({{name}} = {{value}}). Aktifkan kembali, kecuali Anda tahu alasan masing-masing dinonaktifkan."
+    },
     "errors": {
       "title": "Galat dan failsafe",
       "ok": "Tidak ada galat atau failsafe.",

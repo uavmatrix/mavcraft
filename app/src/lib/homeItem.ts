@@ -25,8 +25,7 @@ export function homeItem(): MissionItem {
 }
 
 /** The vehicle's home (above sea level), or null while it has none. */
-export function vehicleHome(): { lat: number; lon: number; alt: number } | null {
-  const t = live.t;
+export function vehicleHome(t: { has_home: boolean; home_lat: number; home_lon: number; home_alt: number } | null = live.t): { lat: number; lon: number; alt: number } | null {
   return t?.has_home ? { lat: t.home_lat, lon: t.home_lon, alt: Number.isFinite(t.home_alt) ? t.home_alt : 0 } : null;
 }
 

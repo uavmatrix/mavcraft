@@ -84,6 +84,7 @@
     "67": "Nagbago ang pangunahing GPS"
   },
   "subsys": {
+    "other": "Subsystem {{n}}",
     "1": "Pangunahin",
     "2": "Radyo",
     "3": "Compass",
@@ -114,8 +115,7 @@
     "28": "Input ng piloto",
     "29": "Failsafe sa vibration",
     "30": "Internal na error",
-    "31": "Dead reckoning failsafe",
-    "other": "Subsystem {{n}}"
+    "31": "Dead reckoning failsafe"
   },
   "errors": {
     "unknown_format": "Hindi ito DataFlash (.bin) o ULog (.ulg) log.",
@@ -219,6 +219,24 @@
       "ok": "May sapat na reserba ang mga motor at nanatiling balanse.",
       "saturated": "Nasa buong output ang isang motor sa {{pct}}% ng flight (motor {{motor}} ang pinakamabigat na gumana). Maaaring masyadong mabigat ang sasakyan, o mahina ang isang motor o propeller.",
       "imbalance": "Mas malakas ng {{spread}}% ang motor {{motor}} kaysa karaniwan. Suriin kung may baluktot na braso, baluktot na motor, o ang sentro ng grabidad."
+    },
+    "control": {
+      "title": "Pagsisikap ng kontrol",
+      "ok": "Kaunti lang ang pagsisikap para mapanatiling matatag ang sasakyan sa kalmadong lipad: pinakamataas na {{pct}}% ng saklaw ng mga motor ({{axis}}).",
+      "noisy": "{{axis}}: sa kalmadong lipad, patuloy na nagtatama ang mga motor ng {{pct}}% ng saklaw nila (ayos sa ilalim ng 10%). Tingnan ang vibration, notch filter na naka-off, o masyadong mataas na gains.",
+      "lopsided": "{{axis}}: ang pagpapanatiling pantay ay patuloy na gumamit ng {{pct}}% ng saklaw ng mga motor (ayos sa ilalim ng 10%). Suriin ang center of gravity, at kung may mahinang motor o propeller.",
+      "twisted": "{{axis}}: ang pagpapanatili ng heading ay patuloy na gumamit ng {{pct}}% ng saklaw ng mga motor (ayos sa ilalim ng 10%). Malamang na nakahilig ang pagkakakabit ng isang motor."
+    },
+    "esc": {
+      "title": "ESC",
+      "ok": "Nagpatuloy sa pag-ikot ang mga motor ng lahat ng {{count}} na ESC na nag-uulat ng bilis nila.",
+      "stopped": "Nag-ulat ng 0 RPM ang ESC {{esc}} habang lumilipad, habang umiikot ang ibang motor. Suriin ang motor na iyon, ang ESC nito, at ang wiring bago lumipad muli."
+    },
+    "arming": {
+      "title": "Mga arming check",
+      "ok": "Naka-on ang lahat ng arming check.",
+      "off": "Naka-off ang lahat ng arming check ({{name}} = {{value}}), kaya maaaring lumipad ang sasakyan nang may sira. I-on silang muli.",
+      "some": "Naka-off ang ilang arming check ({{name}} = {{value}}). I-on silang muli maliban kung alam mo kung bakit naka-off ang bawat isa."
     },
     "errors": {
       "title": "Mga error at failsafe",

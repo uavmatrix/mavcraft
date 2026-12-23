@@ -37,7 +37,8 @@
     "radio": "a rádió kalibrálása",
     "px4Cal": "az érzékelők kalibrálása",
     "actuators": "az akcionátor-tesztelés",
-    "dfu": "az újraindítás DFU módba"
+    "dfu": "az újraindítás DFU módba",
+    "surfaces": "a kormányfelület-ellenőrzés"
   },
   "frame": {
     "quad": "Quad",

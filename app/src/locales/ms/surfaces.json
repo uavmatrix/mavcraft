@@ -1,0 +1,78 @@
+{
+  "lead": "Semak di bangku bahawa setiap permukaan kawalan bergerak ke arah yang betul. Permukaan songsang menyebabkan autopilot memandu ke dalam condongan dan bukan keluar daripadanya, dan kapal terbang terhempas sejurus selepas berlepas.",
+  "props": "Tanggalkan bilah dahulu. Permukaan bergerak, dan motor mungkin juga bergerak.",
+  "armed": "Nyahbersenjatakan kapal terbang dahulu. Semakan ini hanya berjalan semasa ia dinyahbersenjata.",
+  "none": "Tiada output lagi memacu aileron, elevator, rudder, elevon atau V-tail.",
+  "step": {
+    "level": "Menentang condongan",
+    "sticks": "Dengan kayu",
+    "trim": "Trim dan perjalanan",
+    "tilt": "Tiltrotor"
+  },
+  "do": {
+    "level": "Dalam FBWA autopilot meratakan kapal terbang. Angkat satu sayap, kemudian hidung, dan perhatikan setiap permukaan: ia mesti menolak kapal terbang kembali rata.",
+    "sticks": "Gerakkan satu kayu setiap kali. Baris di bawah mesti menyatakan apa yang anda buat, dan setiap permukaan mesti bergerak seperti yang dinyatakan dalam jadual.",
+    "trim": "Pusatkan kayu. Setiap permukaan harus rata, dan mencapai perjalanan penuh di hujung kayu tanpa servo tertekan.",
+    "tilt": "Tetapkan dua hujung setiap servo tilt: motor lurus ke hadapan, dan motor lurus ke atas.",
+    "bicopter": "Tetapkan setiap servo tilt supaya Trim ialah motor lurus ke atas dan satu hujung ialah motor lurus ke hadapan."
+  },
+  "mode": "Mod penerbangan untuk langkah ini:",
+  "modeNow": "(kini {{mode}})",
+  "tiltMode": {
+    "MANUAL": "Ke hadapan (MANUAL)",
+    "QSTABILIZE": "Ke atas (QSTABILIZE)"
+  },
+  "still": "Tiada yang bergerak? Tekan suis keselamatan jika kapal terbang ada, dan semak servo mendapat kuasa. Apabila anda keluar dari halaman ini, kapal terbang kembali ke mod penerbangan asalnya.",
+  "col": {
+    "surface": "Permukaan",
+    "should": "Patut bergerak sekarang"
+  },
+  "move": {
+    "up": "naik",
+    "down": "turun",
+    "left": "ke kiri",
+    "right": "ke kanan",
+    "split": "kanan naik, kiri turun",
+    "splitBack": "kiri naik, kanan turun"
+  },
+  "switchFirst": "Tukar ke {{mode}} dahulu.",
+  "tiltIt": "Condongkan kapal terbang dengan tangan: angkat satu sayap, kemudian hidung.",
+  "tilted": {
+    "rollLeft": "Condong ke kanan: permukaan mesti mengguling ke kiri.",
+    "rollRight": "Condong ke kiri: permukaan mesti mengguling ke kanan.",
+    "pitchDown": "Hidung naik: permukaan mesti menolak hidung ke bawah.",
+    "pitchUp": "Hidung turun: permukaan mesti menarik hidung ke atas."
+  },
+  "rudderStays": "Rudder kekal diam apabila anda condongkan kapal terbang ini, kerana tiada rudder dicampur dalam selekoh (KFF_RDDRMIX ialah 0). Semak dengan kayu.",
+  "wrong": {
+    "level": "Permukaan bergerak ke arah yang salah? Tanda Songsang pada barisnya. Betulkan langkah ini sebelum kayu, supaya anda tidak pernah menyongsangkan permukaan yang sama dua kali. Dua elevon atau V-tail yang mencampur roll dan pic ke atas itu bertukar: tukar fungsinya di bawah Output servo.",
+    "sticks": "Teks salah? Tanda Songsang untuk kayu itu. Teks betul tetapi permukaan salah? Kembali ke langkah pertama: permukaan itulah yang perlu disongsangkan.",
+    "trim": "Trim ialah output untuk permukaan rata. Betulkan ralat besar pada penghubung dahulu, kemudian selebihnya dengan Trim.",
+    "tilt": "Min dan Maks ialah dua hujung tilt. Jika motor naik apabila sepatutnya ke hadapan, tanda Songsang."
+  },
+  "stick": {
+    "roll": "Kayu roll",
+    "pitch": "Kayu pic",
+    "yaw": "Kayu rudder"
+  },
+  "reads": {
+    "centre": "Dipusatkan",
+    "rollRight": "Roll kanan",
+    "rollLeft": "Roll kiri",
+    "pitchUp": "Hidung naik (kayu ke belakang)",
+    "pitchDown": "Hidung turun (kayu ke hadapan)",
+    "yawRight": "Hidung ke kanan",
+    "yawLeft": "Hidung ke kiri"
+  },
+  "farTrim": "SERVO{{n}} mempunyai trimnya pada {{trim}} µs, jauh dari tengah (1500 µs). Gerakkan lengan servo atau penghubung supaya permukaan rata hampir 1500 µs.",
+  "tiltType": "Cara motor condong",
+  "tiltTypes": {
+    "0": "Berterusan",
+    "1": "Dua kedudukan",
+    "2": "Yaw vektor",
+    "3": "Bicopter"
+  },
+  "yawAngle": "Condong ke belakang melepasi tegak",
+  "yawAngleHelp": "Q_TILT_YAW_ANGLE. Sejauh mana motor condong ke belakang melepasi lurus ke atas di hujung servo, digunakan untuk berpusing dalam layangan.",
+  "noTiltServo": "Tiada output lagi memacu servo tilt. Berikan satu fungsi Motor tilt di bawah Output servo."
+}

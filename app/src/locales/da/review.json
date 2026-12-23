@@ -84,6 +84,7 @@
     "67": "Primær GPS ændret"
   },
   "subsys": {
+    "other": "Delsystem {{n}}",
     "1": "Hoved",
     "2": "Radio",
     "3": "Kompas",
@@ -114,8 +115,7 @@
     "28": "Pilotinput",
     "29": "Vibrations-failsafe",
     "30": "Intern fejl",
-    "31": "Dead reckoning-failsafe",
-    "other": "Delsystem {{n}}"
+    "31": "Dead reckoning-failsafe"
   },
   "errors": {
     "unknown_format": "Dette er ikke en DataFlash- (.bin), ULog- (.ulg) eller telemetrilog (.tlog).",
@@ -219,6 +219,24 @@
       "ok": "Motorerne havde reserve at gøre godt med og holdt sig balancerede.",
       "saturated": "En motor var på fuld output {{pct}}% af flyvningen (motor {{motor}} arbejdede hårdest). Farkosten er måske for tung, eller en motor eller propel er svag.",
       "imbalance": "Motor {{motor}} arbejder {{spread}}% hårdere end gennemsnittet. Tjek for en bøjet arm, en skæv motor eller tyngdepunktet."
+    },
+    "control": {
+      "title": "Styrearbejde",
+      "ok": "At holde køretøjet stabilt krævede kun lidt styring i rolig flyvning: højst {{pct}} % af motorernes område ({{axis}}).",
+      "noisy": "{{axis}}: i rolig flyvning korrigerede motorerne hele tiden med {{pct}} % af deres område (fint under 10 %). Kig efter vibrationer, et slukket notch-filter eller for høje forstærkninger.",
+      "lopsided": "{{axis}}: at holde vandret krævede jævnt {{pct}} % af motorernes område (fint under 10 %). Tjek tyngdepunktet, og om en motor eller propel er svag.",
+      "twisted": "{{axis}}: at holde kursen krævede jævnt {{pct}} % af motorernes område (fint under 10 %). En motor er sandsynligvis monteret skævt."
+    },
+    "esc": {
+      "title": "ESC'er",
+      "ok": "Alle {{count}} ESC'er, der rapporterer deres hastighed, holdt deres motorer i gang.",
+      "stopped": "ESC {{esc}} rapporterede 0 RPM under flyvning, mens andre motorer kørte. Tjek den motor, dens ESC og ledningerne, før du flyver igen."
+    },
+    "arming": {
+      "title": "Armeringstjek",
+      "ok": "Alle armeringstjek var slået til.",
+      "off": "Alle armeringstjek var slået fra ({{name}} = {{value}}), så køretøjet kunne tage af med en fejl. Slå dem til igen.",
+      "some": "Nogle armeringstjek var slået fra ({{name}} = {{value}}). Slå dem til igen, medmindre du ved, hvorfor hvert enkelt er slået fra."
     },
     "errors": {
       "title": "Fejl og failsafes",

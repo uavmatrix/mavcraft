@@ -1,0 +1,78 @@
+{
+  "lead": "A banco, controlla che ogni superficie di controllo si muova nel verso giusto. Una superficie invertita fa sterzare l'autopilota verso l'inclinazione invece che fuori, e l'aereo si schianta subito dopo il decollo.",
+  "props": "Togli prima le eliche. Le superfici si muovono, e possono muoversi anche i motori.",
+  "armed": "Disarma prima l'aereo. Questo controllo funziona solo da disarmato.",
+  "none": "Nessuna uscita pilota ancora alettoni, equilibratore, timone, elevoni o V-coda.",
+  "step": {
+    "level": "Contro l'inclinazione",
+    "sticks": "Con le leve",
+    "trim": "Trim e corsa",
+    "tilt": "Rotori basculanti"
+  },
+  "do": {
+    "level": "In FBWA l'autopilota livella l'aereo. Solleva un'ala, poi il muso, e osserva ogni superficie: deve riportare l'aereo in piano.",
+    "sticks": "Muovi una leva alla volta. La riga sotto deve dire cosa hai fatto, e ogni superficie deve muoversi come dice la tabella.",
+    "trim": "Centra le leve. Ogni superficie dovrebbe stare piatta e raggiungere la corsa piena agli estremi della leva senza che il servo si sforzi.",
+    "tilt": "Imposta i due estremi di ogni servo di basculamento: motori dritti in avanti e motori dritti in alto.",
+    "bicopter": "Imposta ogni servo di basculamento in modo che Trim sia motori dritti in alto e un estremo motori dritti in avanti."
+  },
+  "mode": "Modo di volo per questo passo:",
+  "modeNow": "(ora {{mode}})",
+  "tiltMode": {
+    "MANUAL": "Avanti (MANUAL)",
+    "QSTABILIZE": "Su (QSTABILIZE)"
+  },
+  "still": "Niente si muove? Premi l'interruttore di sicurezza se l'aereo ne ha uno, e controlla che i servo abbiano alimentazione. Quando lasci questa pagina, l'aereo torna al modo di volo in cui era.",
+  "col": {
+    "surface": "Superficie",
+    "should": "Dovrebbe muoversi ora"
+  },
+  "move": {
+    "up": "su",
+    "down": "giù",
+    "left": "a sinistra",
+    "right": "a destra",
+    "split": "destra su, sinistra giù",
+    "splitBack": "sinistra su, destra giù"
+  },
+  "switchFirst": "Passa prima a {{mode}}.",
+  "tiltIt": "Inclina l'aereo a mano: solleva un'ala, poi il muso.",
+  "tilted": {
+    "rollLeft": "Inclinato a destra: le superfici devono riportarlo a sinistra.",
+    "rollRight": "Inclinato a sinistra: le superfici devono riportarlo a destra.",
+    "pitchDown": "Muso in su: le superfici devono spingere il muso in giù.",
+    "pitchUp": "Muso in giù: le superfici devono tirare il muso in su."
+  },
+  "rudderStays": "Il timone resta fermo quando inclini questo aereo, perché nelle virate non viene miscelato alcun timone (KFF_RDDRMIX è 0). Controllalo con le leve.",
+  "wrong": {
+    "level": "Una superficie si muove nel verso sbagliato? Spunta Invertita sulla sua riga. Correggi questo passo prima delle leve, così non inverti mai la stessa superficie due volte. Due elevoni o V-coda che, inclinati, muovono rollio e beccheggio in modo sbagliato sono scambiati: scambia le loro funzioni in Uscite servo.",
+    "sticks": "Il testo è sbagliato? Spunta Invertita per quella leva. Il testo è giusto ma la superficie no? Torna al primo passo: la superficie è quella da invertire.",
+    "trim": "Il trim è l'uscita per una superficie piatta. Correggi prima un errore grande sul collegamento, poi il resto con il Trim.",
+    "tilt": "Min e Max sono i due estremi del basculamento. Se i motori vanno su quando dovrebbero andare avanti, spunta Invertita."
+  },
+  "stick": {
+    "roll": "Leva del rollio",
+    "pitch": "Leva del beccheggio",
+    "yaw": "Leva del timone"
+  },
+  "reads": {
+    "centre": "Centrata",
+    "rollRight": "Rollio a destra",
+    "rollLeft": "Rollio a sinistra",
+    "pitchUp": "Muso su (leva indietro)",
+    "pitchDown": "Muso giù (leva avanti)",
+    "yawRight": "Muso a destra",
+    "yawLeft": "Muso a sinistra"
+  },
+  "farTrim": "SERVO{{n}} ha il trim a {{trim}} µs, lontano dal centro (1500 µs). Sposta il braccio del servo o il collegamento così la superficie è piatta vicino a 1500 µs.",
+  "tiltType": "Come si inclinano i motori",
+  "tiltTypes": {
+    "0": "Continuo",
+    "1": "Due posizioni",
+    "2": "Imbardata vettorizzata",
+    "3": "Bicottero"
+  },
+  "yawAngle": "Inclinazione indietro oltre la verticale",
+  "yawAngleHelp": "Q_TILT_YAW_ANGLE. Quanto i motori si inclinano indietro oltre la verticale all'estremo del servo, usato per girare in hovering.",
+  "noTiltServo": "Nessuna uscita pilota ancora un servo di basculamento. Assegnagli la funzione Motor tilt in Uscite servo."
+}

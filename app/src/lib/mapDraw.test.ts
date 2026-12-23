@@ -45,6 +45,16 @@ describe("drawing on the map", () => {
     expect(done).not.toHaveBeenCalled();
   });
 
+  it("puts no second corner on the first of only two", () => {
+    const done = begin("area");
+    drawClick(P[0], never);
+    drawClick(P[1], never);
+    expect(drawClick(P[0], on(P[0]))).toBe(true);
+    drawClick(P[2], never);
+    drawClick(P[0], on(P[0]));
+    expect(done).toHaveBeenCalledWith([P[0], P[1], P[2]]);
+  });
+
   it("takes two clicks for a circle and one for a spot", () => {
     const circle = begin("circle");
     drawClick(P[0], never);

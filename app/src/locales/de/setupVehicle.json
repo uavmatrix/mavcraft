@@ -37,7 +37,8 @@
     "radio": "die Fernsteuerungs-Kalibrierung",
     "px4Cal": "die Sensorkalibrierung",
     "actuators": "der Aktortest",
-    "dfu": "der Neustart in den DFU-Modus"
+    "dfu": "der Neustart in den DFU-Modus",
+    "surfaces": "die Prüfung der Steuerflächen"
   },
   "frame": {
     "quad": "Quad",

@@ -119,6 +119,19 @@
         "Un interruptor libre de 2 o 3 posiciones en la emisora"
       ]
     },
+    "surfaces": {
+      "what": "Comprueba que cada superficie de control se mueve en el sentido correcto, ajusta su trim y su recorrido, y configura los rotores basculantes.",
+      "needs": [
+        "Un vehículo ArduPlane"
+      ]
+    },
+    "planeAutotune": {
+      "what": "Ajusta el alabeo y el cabeceo en vuelo con AUTOTUNE: cuánta firmeza, qué ejes y qué interruptor lo inicia.",
+      "needs": [
+        "Un vehículo ArduPlane",
+        "Una radio con un interruptor de modo o un interruptor libre"
+      ]
+    },
     "rtl": {
       "what": "Define la altura a la que vuela el avión al volver a casa (RTL), y cómo aterriza un QuadPlane al llegar.",
       "needs": [

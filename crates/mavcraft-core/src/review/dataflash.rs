@@ -575,6 +575,14 @@ impl DataFlash {
             .collect()
     }
 
+    /// Every value logged for a parameter, with its time.
+    pub(crate) fn param_history(&self, data: &[u8], name: &str) -> Vec<(f64, f64)> {
+        self.each(data, "PARM")
+            .filter(|(f, p)| Self::get_text(f, p, "Name").is_some_and(|n| n == name))
+            .filter_map(|(f, p)| Some((self.time_s(f, p)?, Self::get(f, p, "Value")?)))
+            .collect()
+    }
+
     /// The firmware line ("ArduCopter V4.5.7 (2a3dc4b7)"), from VER or MSG.
     pub(crate) fn firmware(&self, data: &[u8]) -> String {
         if let Some((f, p)) = self.each(data, "VER").next() {
@@ -841,8 +849,17 @@ pub(crate) fn track(log: &ReviewLog) -> Track {
         log.col("POS", "Lng"),
         log.col("POS", "Alt"),
     ) {
+        // Before the vehicle has an origin, Alt is the barometer's height
+        // (near 0), not one above sea level, and RelOriginAlt is NaN.
+        let origin = log.col("POS", "RelOriginAlt");
+        let no_origin = |i: usize| {
+            origin
+                .as_ref()
+                .and_then(|o| o.v.get(i))
+                .is_some_and(|v| v.is_nan())
+        };
         for i in 0..lat.t.len().min(lon.t.len()).min(alt.t.len()) {
-            if lat.v[i] == 0.0 && lon.v[i] == 0.0 {
+            if lat.v[i] == 0.0 && lon.v[i] == 0.0 || no_origin(i) {
                 continue;
             }
             tr.t.push(lat.t[i]);

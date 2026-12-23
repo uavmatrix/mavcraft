@@ -119,6 +119,19 @@
         "Một công tắc 2 hoặc 3 vị trí rảnh trên tay điều khiển"
       ]
     },
+    "surfaces": {
+      "what": "Kiểm tra từng bề mặt điều khiển chuyển động đúng chiều, đặt trim và hành trình, rồi thiết lập tilt rotor.",
+      "needs": [
+        "Một phương tiện ArduPlane"
+      ]
+    },
+    "planeAutotune": {
+      "what": "Tinh chỉnh roll và pitch khi bay bằng AUTOTUNE: mức độ chặt, các trục nào, và công tắc nào khởi động.",
+      "needs": [
+        "Một phương tiện ArduPlane",
+        "Một tay điều khiển có công tắc chế độ hoặc một công tắc rảnh"
+      ]
+    },
     "rtl": {
       "what": "Đặt độ cao máy bay bay về nhà khi Return (RTL), và cách QuadPlane hạ cánh khi tới nơi.",
       "needs": [

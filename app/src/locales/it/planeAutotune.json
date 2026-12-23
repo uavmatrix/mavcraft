@@ -1,0 +1,36 @@
+{
+  "lead": "AUTOTUNE vola come FBWA e impara i guadagni di rollio, beccheggio e imbardata dai movimenti delle leve. Un aereo con i guadagni predefiniti ne ha bisogno presto: sono solo un punto di partenza.",
+  "level": "Quanto deciso",
+  "levelHelp": "AUTOTUNE_LEVEL. Usa 6 per una prima taratura sulla maggior parte degli aerei, 2 o 3 per un grande aliante. Valori più alti solo dopo una buona prima taratura.",
+  "levelKeep": "0: mantieni i miei rate di rollio e beccheggio",
+  "levelUsual": "6: la maggior parte degli aerei",
+  "noAxes": "Nessun asse è scelto, quindi AUTOTUNE non ha nulla da tarare.",
+  "yawOff": "L'imbardata viene saltata su questo aereo: il suo controllore del rate di imbardata è spento (YAW_RATE_ENABLE è 0). È normale per la maggior parte degli aerei.",
+  "startWith": "AUTOTUNE parte con:",
+  "slot": "posizione {{n}} dell'interruttore di modo",
+  "switch": "RC{{n}} in alto",
+  "noStart": "Niente sulla radio avvia ancora AUTOTUNE. Assegna una posizione dell'interruttore di modo, o un interruttore proprio che tari nel modo con cui voli:",
+  "toModes": "Apri Modi di volo",
+  "useChannel": "Usa per AUTOTUNE",
+  "before": "Prima del volo",
+  "prep": {
+    "1": "Calibra la radio, così la massima escursione della leva raggiunge la corsa piena.",
+    "2": "Controlla ogni superficie di controllo nella pagina Superfici di controllo. AUTOTUNE non può salvare un aereo con una superficie invertita.",
+    "3": "Imposta la velocità minima e massima, e calibra il sensore di velocità aria se presente.",
+    "4": "Scegli una giornata calma e una seconda persona che legga i messaggi ad alta voce."
+  },
+  "scaling": "Velocità per cui sono i guadagni",
+  "scalingHelp": "SCALING_SPEED. Impostala vicino alla tua velocità di crociera prima di tarare. Cambiarla dopo rovina la taratura.",
+  "flight": "Volo di taratura",
+  "slow": "Impara solo sopra {{v}} m/s, la velocità minima dell'aereo.",
+  "steps": {
+    "1": "Decolla in FBWA o MANUAL, sali a un'altezza sicura e passa ad AUTOTUNE.",
+    "2": "Rollio: spingi rapidamente la leva da un lato, tienila finché l'aereo non è inclinato, poi rapidamente dall'altro.",
+    "3": "Ripeti con brevi pause finché il messaggio dice che il rollio è finito. Servono circa 20 movimenti.",
+    "4": "Fai lo stesso con la leva del beccheggio. Tieni d'occhio altezza e velocità.",
+    "5": "Se l'aereo inizia a vibrare, torna subito a FBWA e atterra.",
+    "6": "Esci da AUTOTUNE quando ogni asse dice finito. Un asse finito viene salvato; uno non finito può tornare ai vecchi guadagni."
+  },
+  "after": "Poi vola in FBWA per sentire i nuovi guadagni. Restano due impostazioni da tarare a mano: PTCH2SRV_RLL mantiene la quota nelle virate, NAVL1_PERIOD stabilisce quanto strettamente l'aereo segue una linea.",
+  "source": "Dalla pagina ArduPilot Automatic tuning with AUTOTUNE (ardupilot.org, Plane)."
+}

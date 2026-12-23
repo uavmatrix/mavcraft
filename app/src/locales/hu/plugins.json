@@ -123,6 +123,14 @@
     "preflight_item": {
       "title": "Repülés előtti elem hozzáadása",
       "what": "egy automatikus elem a repülés előtti ellenőrzőlistában"
+    },
+    "logs_read": {
+      "title": "Repülési naplók olvasása",
+      "what": "az ezen a számítógépen lévő naplók, számokként és eseményekként, pozíciók nélkül"
+    },
+    "vehicle_files": {
+      "title": "A drón fájljainak olvasása és változtatások javasolása",
+      "what": "csak lefegyverzett állapotban; minden változtatást láthat, és semmi sem íródik addig, amíg meg nem nyomja a Változtatások alkalmazása gombot"
     }
   },
   "info": {
@@ -270,7 +278,29 @@
     "more_other": "még {{count}}",
     "otherVehicle": "Ezt egy másik drónhoz készítették.",
     "busy": "Előbb fejezze be a kalibrációt.",
-    "stagedHint": "A(z) {{plugin}} javasolta; csak az Írás gomb megnyomásakor kerül elküldésre"
+    "stagedHint": "A(z) {{plugin}} javasolta; csak az Írás gomb megnyomásakor kerül elküldésre",
+    "files_one": "{{count}} változtatás a drón fájljain",
+    "files_other": "{{count}} változtatás a drón fájljain",
+    "filesHint": "Az átnézés minden fájlt megmutat. A drónon semmi sem változik, amíg ott jóvá nem hagyja."
+  },
+  "files": {
+    "title": "Fájlok módosítása ezen: {{name}}",
+    "from": "A(z) {{plugin}} javasolta",
+    "new": "Új fájl",
+    "replace": "{{size}} méretű fájlt cserél le",
+    "delete": "{{size}} méretű fájlt töröl",
+    "mkdir": "Új mappa",
+    "rename": "Átnevezve erre: {{to}}",
+    "notText": "Nem szöveges fájl, ezért a tartalma nem jeleníthető meg.",
+    "empty": "A fájl üres.",
+    "scripts": "A Lua-szkriptek a repülésvezérlőn futnak, és bármit megtehetnek, amit az autopilóta. Csak akkor fogadja el, ha megbízik bennük.",
+    "armed": "Előbb fegyverezze le a drónt.",
+    "apply": "Változtatások alkalmazása",
+    "sending": "{{path}} küldése",
+    "working": "A változtatások alkalmazása",
+    "done": "Kész. A változtatások a drónon vannak.",
+    "failed_one": "{{count}} változtatás után leállt.",
+    "failed_other": "{{count}} változtatás után leállt."
   },
   "suggest": "Bővítmény javaslása",
   "howToBuild": "Hogyan készítsen egyet",

@@ -1495,7 +1495,9 @@
       "loopRate": "Döngü hızı",
       "firstHover": "İlk askıda kalma",
       "quicktune": "VTOL Quicktune",
-      "rtl": "Dönüş irtifası"
+      "rtl": "Dönüş irtifası",
+      "surfaces": "Kontrol yüzeyleri",
+      "planeAutotune": "Uçak autotune"
     },
     "px4Later": "PX4 kurulumu daha sonra gelecek",
     "rebootNeeded": "Uygulamak için yeniden başlatın",
@@ -5298,6 +5300,11 @@
       "title": "Önerilen aralığın dışında yazılsın mı?",
       "body": "{{list}}. ArduPilot bu değerleri kabul eder, ancak önerdiği aralığın dışındalar.",
       "ok": "Yine de yaz"
+    },
+    "inUse": {
+      "title": "{{where}} kullanımda",
+      "body": "{{where}} şu anda {{what}} için kullanılıyor. Burada kullanırsanız o işi bırakır.",
+      "ok": "Burada kullan"
     }
   },
   "licences": {
@@ -5771,7 +5778,9 @@
       "firstHover": "İlk uçuş değerlerini ayarlayın, sonra yere yakın QSTABILIZE modunda bir kez askıda kalın.",
       "quicktune": "Quicktune'u açın ve ona bir RC anahtarı atayın. Sakin bir günde, yaklaşık 3 m yükseklikte QLOITER modunda ayarlayın.",
       "serial": "Her seri portun neyle konuştuğunu kontrol edin: alıcı, GPS, telemetri radyosu. Radyoyu kalibre etmeden önce alıcının portunu ayarlayın.",
-      "rangefinder": "Lidar ya da sonarınız mı var? Türünü ve bağlı olduğu yeri seçin. Yoksa İleri'ye basın."
+      "rangefinder": "Lidar ya da sonarınız mı var? Türünü ve bağlı olduğu yeri seçin. Yoksa İleri'ye basın.",
+      "surfaces": "Pervaneleri çıkarın. Uçağı eğin, sonra çubukları hareket ettirin ve her yüzeyin doğru yöne gittiğini kontrol edin.",
+      "planeAutotune": "Güvenli bir ilk uçuştan sonra: AUTOTUNE'a bir anahtar verin, sonra yalpa ve yunuslamayı ayarlamak için onunla uçun."
     },
     "needed": {
       "frame": "Çerçeve henüz seçilmedi. Birini seç, sonra aracı yeniden başlat.",

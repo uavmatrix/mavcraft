@@ -237,6 +237,12 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
     if (ok && m?.r) useApp.getState().toast("warn", t("paramDocs.rebootAfter"));
     return ok;
   };
+  /** What a batch did: how many were stored, and whether one of them waits for a reboot. */
+  const report = (done: string[], key: string) => {
+    if (!done.length) return;
+    useApp.getState().toast("ok", t(key, { count: done.length }));
+    if (done.some((n) => docOf(n)?.r)) useApp.getState().toast("warn", t("paramDocs.rebootAfter"));
+  };
   const loadFile = async () => {
     const r = await run(core.paramFileOpen());
     if (!r) return;
@@ -283,18 +289,22 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
     else next.add(name);
     setSelected(next);
   };
+  const resetOne = async (p: Param, def: number) => {
+    const ok = await run(core.setParam(p.name, def, shownSysid()), "params.saved", { name: p.name, value: fmtParam({ ...p, value: def }) });
+    if (ok !== undefined && docOf(p.name)?.r) useApp.getState().toast("warn", t("paramDocs.rebootAfter"));
+  };
   const resetParams = async (names: string[]) => {
     // The whole batch goes to the drone it started on; it stops if that changes.
     const target = shownSysid();
     // Many values at once while armed: asked first, as a parameter file is.
     if (names.length > 1 && !(await guard({ kind: "params", count: names.length }, () => {}))) return;
-    let n = 0;
+    const done: string[] = [];
     for (const name of names) {
       if (shownSysid() !== target) break;
-      if ((await run(core.setParam(name, defaults[name], target))) !== undefined) n++;
+      if ((await run(core.setParam(name, defaults[name], target))) !== undefined) done.push(name);
     }
     setSelected(new Set());
-    useApp.getState().toast("ok", t("params.resetCount", { count: n }));
+    report(done, "params.resetCount");
   };
   const pending = idLast(
     Object.keys(edits).filter((k) => params[k] && Number(edits[k]) !== params[k].value && edits[k].trim() !== ""),
@@ -308,7 +318,7 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
     if (!(await okOutsideRange(list, fw, docOf, ptypeOf))) return;
     // Many values at once while armed: asked first, as a parameter file is.
     if (pending.length > 1 && !(await guard({ kind: "params", count: pending.length }, () => {}))) return;
-    let n = 0;
+    const done: string[] = [];
     // Edits that were refused (bad value) or failed stay staged and are named,
     // so a value the user typed is never dropped without a word. If the shown
     // drone changes mid-batch this page is remounted for the new drone, so the
@@ -325,11 +335,11 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
         kept[name] = edits[name];
         continue;
       }
-      if ((await run(core.setParam(name, v, target))) !== undefined) n++;
+      if ((await run(core.setParam(name, v, target))) !== undefined) done.push(name);
       else kept[name] = edits[name];
     }
     setEdits(kept);
-    useApp.getState().toast("ok", t("params.writtenCount", { count: n }));
+    report(done, "params.writtenCount");
     const left = Object.keys(kept);
     if (left.length) useApp.getState().toast("warn", t("params.notWritten", { names: left.join(", ") }));
   };
@@ -555,12 +565,7 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
                                   title={t("params.resetOne", {
                                     value: fmtParam({ ...p, value: def }),
                                   })}
-                                  onClick={() =>
-                                    run(core.setParam(p.name, def), "params.saved", {
-                                      name: p.name,
-                                      value: fmtParam({ ...p, value: def }),
-                                    })
-                                  }
+                                  onClick={() => void resetOne(p, def)}
                                 >
                                   <RotateCcw size={11} />
                                 </button>

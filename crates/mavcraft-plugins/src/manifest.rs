@@ -383,8 +383,8 @@ pub const MAX_NATIVE_ARGS: usize = 16;
 
 /// Permissions a full-access helper program can ask for besides
 /// `system.full`: the host API's (telemetry, pop-ups, its store, proposals,
-/// flight commands through the gate) and `local.server`, which it states
-/// so the pilot knows. Nothing that needs a page (gadgets, services,
+/// flight commands through the gate, the flight logs, the vehicle's files)
+/// and `local.server`, which it states so the pilot knows. Nothing that needs a page (gadgets, services,
 /// replaced views) or a sandbox of MavCraft's (drivers, `net` domains,
 /// Lua scripts): its own code already has the whole computer, so a "only
 /// these domains" line would be a promise MavCraft can't keep.
@@ -397,6 +397,8 @@ pub const NATIVE_PERMS: &[Permission] = &[
     Permission::MissionPropose,
     Permission::FlightCommand,
     Permission::LocalServer,
+    Permission::LogsRead,
+    Permission::VehicleFiles,
 ];
 
 /// `[native]`: a full-access helper program (kind = "native", with the
@@ -754,6 +756,12 @@ impl Manifest {
         ] {
             if self.has(p) && self.kind != Kind::Ui {
                 return bad(format!("{} is for ui plugins", p.name()));
+            }
+        }
+        // Logs and the vehicle's files are for a plugin's own program.
+        for p in [Permission::LogsRead, Permission::VehicleFiles] {
+            if self.has(p) && !self.has(Permission::SystemFull) {
+                return bad(format!("{} is for full-access plugins", p.name()));
             }
         }
         if self.has(Permission::MapLayer) && !self.map_layers.iter().any(|l| l.live) {
@@ -1918,6 +1926,17 @@ gadgets = { rain = "Regnvakt" }
     }
 
     #[test]
+    fn logs_and_vehicle_files_are_for_programs() {
+        for p in ["logs.read", "vehicle.files"] {
+            let src = format!(
+                "id = \"dev.example.a\"\nname = \"A\"\nversion = \"0.1.0\"\napi = 1\nkind = \"ui\"\nauthor = \"a\"\nlicense = \"MIT\"\ndescription = \"d\"\ncategory = \"tools\"\nentry = \"index.html\"\npermissions = [\"{p}\"]\n"
+            );
+            let e = Manifest::parse(&src).unwrap_err().to_string();
+            assert!(e.contains("full-access"), "{e}");
+        }
+    }
+
+    #[test]
     fn live_layers_plan_checks_and_preflight_items_are_for_ui_plugins() {
         let live = |perms: &str, layers: &str| {
             with(|s| {
@@ -2651,7 +2670,7 @@ name = "Altitude pop-ups"
             assert!(example.program_for(t).is_some(), "{t}");
         }
         let edit = |a: &str, b: &str| Manifest::parse(&HELPER.replacen(a, b, 1));
-        assert!(edit("\"telemetry.read\", ", "\"flight.command\", \"storage\", \"params.propose\", \"mission.propose\", \"local.server\", ").is_ok());
+        assert!(edit("\"telemetry.read\", ", "\"flight.command\", \"storage\", \"params.propose\", \"mission.propose\", \"local.server\", \"logs.read\", \"vehicle.files\", ").is_ok());
         for (a, b) in [
             ("\"system.full\", ", ""),
             ("kind = \"native\"", "kind = \"ui\"\nentry = \"index.html\""),

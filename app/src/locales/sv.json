@@ -1494,7 +1494,9 @@
       "loopRate": "Loopfrekvens",
       "firstHover": "Första svävningen",
       "quicktune": "VTOL Quicktune",
-      "rtl": "Återvändningshöjd"
+      "rtl": "Återvändningshöjd",
+      "surfaces": "Styrytor",
+      "planeAutotune": "Autotuning för flygplan"
     },
     "px4Later": "PX4-inställningen kommer senare",
     "rebootNeeded": "Starta om för att tillämpa",
@@ -5296,6 +5298,11 @@
       "title": "Skriva utanför det rekommenderade området?",
       "body": "{{list}}. ArduPilot tar emot värdena, men de ligger utanför det område som rekommenderas.",
       "ok": "Skriv ändå"
+    },
+    "inUse": {
+      "title": "{{where}} används redan",
+      "body": "{{where}} gör {{what}} nu. Om du använder den här slutar den med det.",
+      "ok": "Använd här"
     }
   },
   "licences": {
@@ -5769,7 +5776,9 @@
       "firstHover": "Ställ in värdena för första flygningen, och hovra sedan en gång i QSTABILIZE, nära marken.",
       "quicktune": "Slå på Quicktune och ge den en RC-brytare. Justera i QLOITER en lugn dag, cirka 3 m upp.",
       "serial": "Kontrollera vad varje seriell port pratar med: mottagare, GPS, telemetriradio. Ställ in mottagarens port innan du kalibrerar radion.",
-      "rangefinder": "Har du en lidar eller sonar? Välj typ och var den är ansluten. Om inte, tryck på Nästa."
+      "rangefinder": "Har du en lidar eller sonar? Välj typ och var den är ansluten. Om inte, tryck på Nästa.",
+      "surfaces": "Ta bort propellrarna. Luta flygplanet, flytta sedan spakarna och kontrollera att varje yta rör sig åt rätt håll.",
+      "planeAutotune": "Efter en säker första flygning: ge AUTOTUNE en omkopplare, flyg sedan för att ställa in roll och pitch."
     },
     "needed": {
       "frame": "Ramen är inte inställd ännu. Välj en och starta sedan om farkosten.",

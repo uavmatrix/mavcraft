@@ -123,6 +123,14 @@
     "preflight_item": {
       "title": "Thêm mục trước bay",
       "what": "một mục tự động trong danh sách kiểm tra trước bay"
+    },
+    "logs_read": {
+      "title": "Đọc nhật ký bay",
+      "what": "nhật ký trên máy tính này, dưới dạng số và sự kiện, không có vị trí"
+    },
+    "vehicle_files": {
+      "title": "Đọc tệp của drone và đề xuất thay đổi",
+      "what": "chỉ khi drone đã disarm; bạn thấy mọi thay đổi và chưa có gì được ghi cho đến khi bạn nhấn Thực hiện thay đổi"
     }
   },
   "info": {
@@ -267,7 +275,27 @@
     "more_other": "còn {{count}} nữa",
     "otherVehicle": "Cái này được tạo cho drone khác.",
     "busy": "Hãy hoàn tất hiệu chuẩn trước.",
-    "stagedHint": "{{plugin}} đề xuất; chỉ gửi khi bạn nhấn Ghi"
+    "stagedHint": "{{plugin}} đề xuất; chỉ gửi khi bạn nhấn Ghi",
+    "files_other": "{{count}} thay đổi đối với tệp của drone",
+    "filesHint": "Xem lại hiển thị từng tệp. Drone không thay đổi cho đến khi bạn đồng ý ở đó."
+  },
+  "files": {
+    "title": "Thay đổi tệp trên {{name}}",
+    "from": "{{plugin}} đề xuất",
+    "new": "Tệp mới",
+    "replace": "Thay thế một tệp {{size}}",
+    "delete": "Xóa một tệp {{size}}",
+    "mkdir": "Thư mục mới",
+    "rename": "Đổi tên thành {{to}}",
+    "notText": "Không phải tệp văn bản nên không thể hiển thị nội dung.",
+    "empty": "Tệp trống.",
+    "scripts": "Script Lua chạy trên flight controller và có thể làm mọi việc autopilot làm được. Chỉ đồng ý nếu bạn tin tưởng chúng.",
+    "armed": "Hãy disarm drone trước.",
+    "apply": "Thực hiện thay đổi",
+    "sending": "Đang gửi {{path}}",
+    "working": "Đang thực hiện thay đổi",
+    "done": "Xong. Các thay đổi đã có trên drone.",
+    "failed_other": "Đã dừng sau {{count}} thay đổi."
   },
   "suggest": "Đề xuất plugin",
   "howToBuild": "Cách tạo plugin",

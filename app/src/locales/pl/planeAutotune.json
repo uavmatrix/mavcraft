@@ -1,0 +1,36 @@
+{
+  "lead": "AUTOTUNE lata jak FBWA i uczy się wzmocnień przechyłu, pochylenia i odchylenia z ruchów drążków. Samolot na domyślnych wzmocnieniach potrzebuje go wcześnie: to tylko punkt wyjścia.",
+  "level": "Jak mocno",
+  "levelHelp": "AUTOTUNE_LEVEL. Użyj 6 przy pierwszym strojeniu większości samolotów, 2 lub 3 dla dużego szybowca. Wyższe wartości dopiero po dobrym pierwszym strojeniu.",
+  "levelKeep": "0: zachowaj moje prędkości przechyłu i pochylenia",
+  "levelUsual": "6: większość samolotów",
+  "noAxes": "Nie wybrano żadnej osi, więc AUTOTUNE nie ma czego nastrajać.",
+  "yawOff": "Odchylenie jest pomijane w tym samolocie: jego regulator prędkości odchylania jest wyłączony (YAW_RATE_ENABLE to 0). To normalne dla większości samolotów.",
+  "startWith": "AUTOTUNE zaczyna od:",
+  "slot": "pozycji {{n}} przełącznika trybu",
+  "switch": "RC{{n}} w górze",
+  "noStart": "Nic na radiu jeszcze nie uruchamia AUTOTUNE. Przypisz mu pozycję przełącznika trybu albo osobny przełącznik, który strojenie uruchamia w trybie, którym latasz:",
+  "toModes": "Otwórz Tryby lotu",
+  "useChannel": "Użyj do AUTOTUNE",
+  "before": "Przed lotem",
+  "prep": {
+    "1": "Skalibruj radio, aby pełne wychylenie drążka dawało pełny skok.",
+    "2": "Sprawdź każdą powierzchnię sterową na stronie Powierzchnie sterowe. AUTOTUNE nie uratuje samolotu z odwróconą powierzchnią.",
+    "3": "Ustaw najniższą i najwyższą prędkość lotu oraz skalibruj czujnik prędkości powietrznej, jeśli jest.",
+    "4": "Wybierz spokojny dzień i drugą osobę, która będzie na głos czytać komunikaty."
+  },
+  "scaling": "Prędkość, dla której są wzmocnienia",
+  "scalingHelp": "SCALING_SPEED. Ustaw ją blisko prędkości przelotowej przed strojeniem. Późniejsza zmiana psuje strojenie.",
+  "flight": "Lot strojący",
+  "slow": "Uczy się tylko powyżej {{v}} m/s, najniższej prędkości samolotu.",
+  "steps": {
+    "1": "Startuj w FBWA lub MANUAL, wznieś się na bezpieczną wysokość i przełącz na AUTOTUNE.",
+    "2": "Przechył: szybko pchnij drążek w jedną stronę, przytrzymaj, aż samolot się przechyli, potem szybko w drugą.",
+    "3": "Powtarzaj z krótkimi przerwami, aż komunikat powie, że przechył jest zakończony. Zajmuje to około 20 ruchów.",
+    "4": "To samo zrób drążkiem pochylenia. Pamiętaj o wysokości i prędkości.",
+    "5": "Jeśli samolot zacznie drgać, natychmiast przełącz z powrotem na FBWA i wyląduj.",
+    "6": "Wyjdź z AUTOTUNE, gdy każda oś powie zakończone. Zakończona oś jest zapisywana; niezakończona może wrócić do starych wzmocnień."
+  },
+  "after": "Potem polataj w FBWA, by poczuć nowe wzmocnienia. Dwa ustawienia zostają do ręcznego nastrojenia: PTCH2SRV_RLL utrzymuje wysokość w zakrętach, NAVL1_PERIOD określa, jak ściśle samolot podąża za linią.",
+  "source": "Ze strony ArduPilota Automatic tuning with AUTOTUNE (ardupilot.org, Plane)."
+}

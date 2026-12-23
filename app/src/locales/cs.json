@@ -1554,7 +1554,9 @@
       "loopRate": "Frekvence smyčky",
       "firstHover": "První visení",
       "quicktune": "VTOL Quicktune",
-      "rtl": "Výška návratu"
+      "rtl": "Výška návratu",
+      "surfaces": "Řídicí plochy",
+      "planeAutotune": "Autotune letadla"
     },
     "px4Later": "Nastavení PX4 přijde později",
     "rebootNeeded": "Restartujte pro použití",
@@ -5406,6 +5408,11 @@
       "title": "Zapsat mimo doporučený rozsah?",
       "body": "{{list}}. ArduPilot tyto hodnoty přijme, ale leží mimo rozsah, který doporučuje.",
       "ok": "Přesto zapsat"
+    },
+    "inUse": {
+      "title": "{{where}} se už používá",
+      "body": "{{where}} teď dělá {{what}}. Když ho použijete tady, přestane to dělat.",
+      "ok": "Použít tady"
     }
   },
   "licences": {
@@ -5883,7 +5890,9 @@
       "firstHover": "Nastavte hodnoty pro první let a pak jednou zavěste v QSTABILIZE, blízko země.",
       "quicktune": "Zapněte Quicktune a přiřaďte mu RC přepínač. Ladění v QLOITER za klidného dne, asi 3 m nad zemí.",
       "serial": "Zjistěte, s čím každý sériový port komunikuje: přijímačem, GPS nebo telemetrickým rádiem. Nastavte port přijímače dřív, než kalibrujete rádio.",
-      "rangefinder": "Máte lidar nebo sonar? Vyberte jeho typ a místo připojení. Pokud ne, stiskněte Další."
+      "rangefinder": "Máte lidar nebo sonar? Vyberte jeho typ a místo připojení. Pokud ne, stiskněte Další.",
+      "surfaces": "Sundejte vrtule. Nakloňte letadlo, pak pohybujte páčkami a zkontrolujte, že se každá plocha pohybuje správným směrem.",
+      "planeAutotune": "Po bezpečném prvním letu: přiřaďte AUTOTUNE přepínač a pak s ním letěte, abyste vyladili náklon a klopení."
     },
     "needed": {
       "frame": "Rám zatím není nastaven. Vyberte ho a pak vozidlo restartujte.",

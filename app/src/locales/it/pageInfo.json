@@ -119,6 +119,19 @@
         "Un interruttore di riserva a 2 o 3 posizioni sulla radio"
       ]
     },
+    "surfaces": {
+      "what": "Controlla che ogni superficie di controllo si muova nel verso giusto, imposta trim e corsa, e configura i rotori basculanti.",
+      "needs": [
+        "Un veicolo ArduPlane"
+      ]
+    },
+    "planeAutotune": {
+      "what": "Taratura di rollio e beccheggio in volo con AUTOTUNE: quanto deciso, quali assi e quale interruttore lo avvia.",
+      "needs": [
+        "Un veicolo ArduPlane",
+        "Una radio con un interruttore di modo o un interruttore libero"
+      ]
+    },
     "rtl": {
       "what": "Imposta la quota a cui l'aereo vola per il Ritorno (RTL), e come un QuadPlane atterra una volta arrivato.",
       "needs": [

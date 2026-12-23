@@ -22,6 +22,9 @@ const GWK: u32 = 2447;
 const GMS0: u32 = 561_618_000;
 const UTC0: u64 = 1_796_472_000_000_000;
 
+/// Roll, pitch and yaw output at a second of the flight, and the roll rate asked for.
+type Rate = fn(f64) -> ([f64; 3], f64);
+
 struct Opts {
     vibe_z: f64,
     gps_dropout: bool,
@@ -36,6 +39,16 @@ struct Opts {
     powr: fn(f64) -> (f64, f64),
     /// Parameters besides the ones every flight has.
     params: &'static [(&'static str, f64)],
+    /// RATE messages.
+    rate: Option<Rate>,
+    /// Each ESC's RPM (0 to 3) at each second.
+    rpm: Option<fn(u64, f64) -> f64>,
+    /// Outputs (0 to 3) held at their lowest at a second of the flight.
+    held: fn(u64, f64) -> bool,
+    /// Parameters changed at a second of the log.
+    later: &'static [(f64, &'static str, f64)],
+    /// Copter's own take-off and landing events, at these seconds.
+    air: Option<[f64; 2]>,
 }
 
 impl Default for Opts {
@@ -49,6 +62,11 @@ impl Default for Opts {
             armed_at_start: false,
             powr: |s| (5.1 + 0.02 * (s * 0.5).sin(), 0.0),
             params: &[],
+            rate: None,
+            rpm: None,
+            held: |_, _| false,
+            later: &[],
+            air: None,
         }
     }
 }
@@ -85,6 +103,18 @@ fn copter_bin(o: &Opts) -> Vec<u8> {
     );
     w.fmt(146, "DSF", "QI", "TimeUS,Dp");
     w.fmt(145, "ATT", "Qccc", "TimeUS,Roll,Pitch,Yaw");
+    w.fmt(
+        160,
+        "RATE",
+        "Qfffffff",
+        "TimeUS,RDes,ROut,PDes,POut,YDes,YOut,AOut",
+    );
+    w.fmt(161, "ESC", "QBf", "TimeUS,Instance,RPM");
+    // "#" marks the instance.
+    w.msg(
+        "FMTU",
+        &[V::U(1_000_000), V::U(161), V::S("s#q"), V::S("F--")],
+    );
     w.msg("UNIT", &[V::U(1_000_000), V::I(b'v' as i64), V::S("V")]);
     w.msg("UNIT", &[V::U(1_000_000), V::I(b'm' as i64), V::S("m")]);
     w.msg(
@@ -149,6 +179,16 @@ fn copter_bin(o: &Opts) -> Vec<u8> {
         }
         if i == 1100 {
             w.msg("EV", &[V::U(t), V::U(11)]);
+        }
+        for (_, n, v) in o.later.iter().filter(|l| l.0 == s) {
+            w.msg("PARM", &[V::U(t), V::S(n), V::F(*v)]);
+        }
+        if let Some(air) = o.air {
+            for (at, id) in air.into_iter().zip([28, 18]) {
+                if s == at {
+                    w.msg("EV", &[V::U(t), V::U(id)]);
+                }
+            }
         }
         if i == 150 {
             w.msg("MODE", &[V::U(t), V::U(5), V::U(5), V::U(1)]);
@@ -261,7 +301,7 @@ fn copter_bin(o: &Opts) -> Vec<u8> {
             ],
         );
         let pwm = |k: f64| -> u64 {
-            if !armed {
+            if !armed || (o.held)(k as u64 - 1, s) {
                 1000
             } else if o.motor_max && flying && (40.0..70.0).contains(&s) {
                 // As far as ArduPilot goes: MOT_SPIN_MAX 0.95.
@@ -284,6 +324,28 @@ fn copter_bin(o: &Opts) -> Vec<u8> {
                 V::U(pwm(4.0)),
             ],
         );
+        if let Some(rate) = o.rate {
+            let ([ro, po, yo], want) = rate(s);
+            w.msg(
+                "RATE",
+                &[
+                    V::U(t),
+                    V::F(want),
+                    V::F(ro),
+                    V::F(0.0),
+                    V::F(po),
+                    V::F(0.0),
+                    V::F(yo),
+                    V::F(if flying { 0.4 } else { 0.0 }),
+                ],
+            );
+        }
+        if let Some(rpm) = o.rpm {
+            for n in 0..4 {
+                let v = if armed { rpm(n, s) } else { 0.0 };
+                w.msg("ESC", &[V::U(t), V::U(n), V::F(v)]);
+            }
+        }
         w.msg(
             "ATT",
             &[
@@ -369,6 +431,63 @@ fn dataflash_flight_summary_and_graph() {
     // The track and triggers.
     assert!(log.track().len() > 1000);
     assert_eq!(log.triggers().len(), 16);
+}
+
+/// A plane that logs while disarmed: its height starts at 0 m until the vehicle has
+/// an origin, and jumps again after the landing. Neither is height flown.
+#[test]
+fn dataflash_height_is_the_flights_own() {
+    let mut w = DfWriter::new();
+    w.fmt(132, "MSG", "QZ", "TimeUS,Message");
+    w.fmt(134, "EV", "QB", "TimeUS,Id");
+    w.fmt(
+        150,
+        "POS",
+        "QLLfff",
+        "TimeUS,Lat,Lng,Alt,RelHomeAlt,RelOriginAlt",
+    );
+    w.msg("MSG", &[V::U(0), V::S("ArduPlane V4.6.2 (abcdef12)")]);
+    // Second, height above sea level, height above the origin.
+    let mut at = |s: u64, alt: f64, rel: f64| {
+        let t = V::U(s * 1_000_000);
+        match s {
+            20 | 50 => w.msg("EV", &[t, V::U(10)]),
+            40 | 70 => w.msg("EV", &[t, V::U(11)]),
+            _ => {}
+        }
+        let t = V::U(s * 1_000_000 + 1000);
+        w.msg(
+            "POS",
+            &[
+                t,
+                V::F(LAT0),
+                V::F(LON0),
+                V::F(alt),
+                V::F(alt - 488.0),
+                V::F(rel),
+            ],
+        );
+    };
+    for s in 1..80 {
+        match s {
+            0..=9 => at(s, 0.1, f64::NAN),
+            // Carried up to the field, then a flight of 60 m.
+            10..=18 => at(s, 488.0, 0.0),
+            25..=35 => at(s, 560.0, 72.0),
+            // The second flight, from a place 30 m higher, reaches 80 m. Its
+            // first position after arming is already up there.
+            44..=49 => at(s, 530.0, 42.0),
+            50..=65 => at(s, 610.0, 122.0),
+            // Disarmed: the height is reset.
+            71.. => at(s, 672.0, 184.0),
+            _ => at(s, 500.0, 12.0),
+        }
+    }
+    let log = open(w.buf, "plane.bin");
+    assert_eq!(log.info().armed.len(), 2, "{:?}", log.info().armed);
+    let max = log.info().stats.max_alt_m;
+    assert!((max - 80.0).abs() < 0.01, "{max}");
+    assert!(log.track().alt.iter().all(|&a| a > 400.0));
 }
 
 /// ArduPilot opens the log when the vehicle arms, and the arming itself is
@@ -566,6 +685,164 @@ fn board_voltage_counts_while_armed() {
     for powr in [(|_| (f64::NAN, f64::NAN)) as fn(f64) -> _, |_| (0.0, 0.0)] {
         let c = power(powr, &[("BRD_VBUS_MIN", 4.3)]);
         assert_eq!((c.status, c.reason), (Status::Na, "noData"), "{c:?}");
+    }
+}
+
+fn find_check(id: &str, o: Opts) -> Option<mavcraft_core::review::analysis::Check> {
+    let log = open(copter_bin(&o), "check.bin");
+    analyze(&log).checks.into_iter().find(|c| c.id == id)
+}
+
+#[test]
+fn control_output_in_calm_flight() {
+    let control = |rate, params| {
+        find_check(
+            "control",
+            Opts {
+                rate: Some(rate),
+                params,
+                ..Opts::default()
+            },
+        )
+    };
+    let c = control(|s| ([0.03 * (s * 9.0).sin(), 0.02, 0.05], 0.0), &[]).unwrap();
+    assert_eq!((c.status, c.reason), (Status::Pass, "ok"), "{c:?}");
+    // Noise around the middle, a steady lean, and motors that twist it.
+    type Case = (Rate, &'static str, &'static str);
+    let cases: [Case; 3] = [
+        (
+            |s| ([0.0, 0.3 * (s * 9.0).sin(), 0.0], 0.0),
+            "noisy",
+            "pitch",
+        ),
+        (|_| ([0.14, 0.0, 0.0], 0.0), "lopsided", "roll"),
+        (|_| ([0.0, 0.0, -0.2], 0.0), "twisted", "yaw"),
+    ];
+    for (rate, reason, axis) in cases {
+        let c = control(rate, &[]).unwrap();
+        assert_eq!((c.status, c.reason), (Status::Warn, reason), "{c:?}");
+        assert_eq!(c.values["axis"], axis);
+    }
+    // Only while the pilot turns it hard, or on the ground: not a fault.
+    let c = control(
+        |s| {
+            let hard = (30.0..50.0).contains(&s) || !(15.0..105.0).contains(&s);
+            let out = if hard { 0.5 * (s * 9.0).sin() } else { 0.02 };
+            ([out, 0.0, 0.0], if hard { 90.0 } else { 0.0 })
+        },
+        &[],
+    )
+    .unwrap();
+    assert_eq!(c.status, Status::Pass, "{c:?}");
+    // Armed on the ground with the throttle up a little: the vehicle's own
+    // take-off and landing say when it flew.
+    let c = find_check(
+        "control",
+        Opts {
+            rate: Some(|s| {
+                let out = if s > 80.0 {
+                    0.5 * (s * 9.0).sin()
+                } else {
+                    0.02
+                };
+                ([out, 0.0, 0.0], 0.0)
+            }),
+            air: Some([15.0, 80.0]),
+            ..Opts::default()
+        },
+    );
+    assert_eq!(c.unwrap().status, Status::Pass);
+    // A helicopter's outputs mean something else, and a log without RATE has no line.
+    assert!(control(|_| ([0.5, 0.0, 0.0], 0.0), &[("H_RSC_MODE", 1.0)]).is_none());
+    assert!(find_check("control", Opts::default()).is_none());
+}
+
+#[test]
+fn a_motor_that_stops_in_flight() {
+    let esc = |rpm| {
+        find_check(
+            "esc",
+            Opts {
+                rpm: Some(rpm),
+                ..Opts::default()
+            },
+        )
+    };
+    let c = esc(|_, _| 6000.0).unwrap();
+    assert_eq!((c.status, c.reason), (Status::Pass, "ok"), "{c:?}");
+    let c = esc(|n, s| if n == 2 && s >= 60.0 { 0.0 } else { 6000.0 }).unwrap();
+    assert_eq!((c.status, c.reason), (Status::Fail, "stopped"), "{c:?}");
+    assert_eq!(c.values["esc"], 3);
+    assert!((c.t.unwrap() - 60.0).abs() < 0.15, "{c:?}");
+    // One bad reading, a slow start of one motor, or all stopped after landing.
+    for ok in [
+        (|n, s| if n == 1 && s == 50.0 { 0.0 } else { 6000.0 }) as fn(u64, f64) -> f64,
+        |n, s| if n == 1 && s < 14.0 { 0.0 } else { 6000.0 },
+        |_, s| if s > 105.0 { 0.0 } else { 6000.0 },
+    ] {
+        assert_eq!(esc(ok).unwrap().status, Status::Pass);
+    }
+    // Stopped because its output said so: a QuadPlane flying on its wing, or
+    // the motors running down after touchdown.
+    let c = find_check(
+        "esc",
+        Opts {
+            rpm: Some(|n, s| if n < 3 && s >= 60.0 { 0.0 } else { 6000.0 }),
+            held: |n, s| n < 3 && s >= 60.0,
+            params: &[("Q_ENABLE", 1.0)],
+            ..Opts::default()
+        },
+    );
+    assert_eq!(c.unwrap().status, Status::Pass);
+    // ESCs that send no RPM have nothing to check.
+    assert!(esc(|_, _| 0.0).is_none());
+    assert!(esc(|_, _| f64::NAN).is_none());
+}
+
+#[test]
+fn arming_checks_turned_off() {
+    let arming = |params| {
+        find_check(
+            "arming",
+            Opts {
+                params,
+                ..Opts::default()
+            },
+        )
+    };
+    for (params, status, reason) in [
+        (
+            &[("ARMING_CHECK", 1.0)] as &'static [(&'static str, f64)],
+            Status::Pass,
+            "ok",
+        ),
+        (&[("ARMING_CHECK", 0.0)], Status::Warn, "off"),
+        (&[("ARMING_CHECK", 1048566.0)], Status::Warn, "some"),
+        (&[("ARMING_SKIPCHK", 0.0)], Status::Pass, "ok"),
+        (&[("ARMING_SKIPCHK", -1.0)], Status::Warn, "off"),
+        (&[("ARMING_SKIPCHK", 8.0)], Status::Warn, "some"),
+    ] {
+        let c = arming(params).unwrap();
+        assert_eq!((c.status, c.reason), (status, reason), "{c:?}");
+        assert_eq!(c.values["name"], params[0].0);
+    }
+    assert!(arming(&[]).is_none());
+    // What it armed with counts (armed at 10 s), not a change after that.
+    for (at, status) in [(5.0, Status::Warn), (60.0, Status::Pass)] {
+        let later: &'static [(f64, &'static str, f64)] = if at == 5.0 {
+            &[(5.0, "ARMING_CHECK", 0.0), (60.0, "ARMING_CHECK", 1.0)]
+        } else {
+            &[(60.0, "ARMING_CHECK", 0.0)]
+        };
+        let c = find_check(
+            "arming",
+            Opts {
+                params: &[("ARMING_CHECK", 1.0)],
+                later,
+                ..Opts::default()
+            },
+        );
+        assert_eq!(c.unwrap().status, status, "changed at {at}");
     }
 }
 

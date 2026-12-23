@@ -1,0 +1,78 @@
+{
+  "lead": "Periksa di meja kerja bahwa setiap permukaan kendali bergerak ke arah yang benar. Permukaan yang terbalik membuat autopilot mengarahkan pesawat masuk ke kemiringan, bukan keluar darinya, dan pesawat jatuh tepat setelah lepas landas.",
+  "props": "Lepaskan baling-baling dulu. Permukaan akan bergerak, dan motor mungkin ikut bergerak.",
+  "armed": "Disarm pesawat dulu. Pemeriksaan ini hanya berjalan saat pesawat disarm.",
+  "none": "Belum ada output yang menggerakkan aileron, elevator, rudder, elevon, atau V-tail.",
+  "step": {
+    "level": "Melawan kemiringan",
+    "sticks": "Dengan stik",
+    "trim": "Trim dan jangkauan",
+    "tilt": "Tiltrotor"
+  },
+  "do": {
+    "level": "Dalam FBWA autopilot meratakan pesawat. Angkat satu sayap, lalu hidung, dan perhatikan setiap permukaan: ia harus mendorong pesawat kembali rata.",
+    "sticks": "Gerakkan satu stik setiap kali. Baris di bawah harus menyebut apa yang Anda lakukan, dan setiap permukaan harus bergerak seperti yang ditunjukkan tabel.",
+    "trim": "Pusatkan stik. Setiap permukaan harus rata dan mencapai jangkauan penuh di ujung stik tanpa membebani servo.",
+    "tilt": "Atur kedua ujung setiap servo tilt: motor lurus ke depan, dan motor lurus ke atas.",
+    "bicopter": "Atur setiap servo tilt sehingga Trim adalah motor lurus ke atas dan satu ujung adalah motor lurus ke depan."
+  },
+  "mode": "Mode terbang untuk langkah ini:",
+  "modeNow": "(sekarang {{mode}})",
+  "tiltMode": {
+    "MANUAL": "Ke depan (MANUAL)",
+    "QSTABILIZE": "Ke atas (QSTABILIZE)"
+  },
+  "still": "Tidak ada yang bergerak? Tekan saklar pengaman jika pesawat punya, dan pastikan servo mendapat daya. Saat Anda meninggalkan halaman ini, pesawat kembali ke mode terbang tempat ia berada.",
+  "col": {
+    "surface": "Permukaan",
+    "should": "Harus bergerak sekarang"
+  },
+  "move": {
+    "up": "naik",
+    "down": "turun",
+    "left": "ke kiri",
+    "right": "ke kanan",
+    "split": "kanan naik, kiri turun",
+    "splitBack": "kiri naik, kanan turun"
+  },
+  "switchFirst": "Beralih ke {{mode}} dulu.",
+  "tiltIt": "Miringkan pesawat dengan tangan: angkat satu sayap, lalu hidung.",
+  "tilted": {
+    "rollLeft": "Miring ke kanan: permukaan harus memiringkannya ke kiri.",
+    "rollRight": "Miring ke kiri: permukaan harus memiringkannya ke kanan.",
+    "pitchDown": "Hidung naik: permukaan harus mendorong hidung turun.",
+    "pitchUp": "Hidung turun: permukaan harus menarik hidung naik."
+  },
+  "rudderStays": "Rudder tetap diam saat Anda memiringkan pesawat ini, karena tidak ada rudder yang dicampur ke belokan (KFF_RDDRMIX 0). Periksa dengan stik.",
+  "wrong": {
+    "level": "Ada permukaan yang bergerak ke arah yang salah? Centang Dibalik di barisnya. Perbaiki langkah ini sebelum stik, supaya Anda tidak membalik permukaan yang sama dua kali. Dua elevon atau V-tail yang mencampur roll dan pitch secara terbalik sudah tertukar: tukar fungsinya di Servo outputs.",
+    "sticks": "Teksnya salah? Centang Dibalik untuk stik itu. Teksnya benar tetapi permukaannya salah? Kembali ke langkah pertama: permukaan itulah yang harus dibalik.",
+    "trim": "Trim adalah output untuk permukaan datar. Perbaiki kesalahan besar di sambungan dulu, lalu sisanya dengan Trim.",
+    "tilt": "Min dan Max adalah dua ujung tilt. Jika motor naik padahal seharusnya maju, centang Dibalik."
+  },
+  "stick": {
+    "roll": "Stik roll",
+    "pitch": "Stik pitch",
+    "yaw": "Stik rudder"
+  },
+  "reads": {
+    "centre": "Di tengah",
+    "rollRight": "Roll kanan",
+    "rollLeft": "Roll kiri",
+    "pitchUp": "Hidung naik (stik ke belakang)",
+    "pitchDown": "Hidung turun (stik ke depan)",
+    "yawRight": "Hidung ke kanan",
+    "yawLeft": "Hidung ke kiri"
+  },
+  "farTrim": "SERVO{{n}} punya trim di {{trim}} µs, jauh dari tengah (1500 µs). Pindahkan lengan servo atau sambungan agar permukaan rata di sekitar 1500 µs.",
+  "tiltType": "Cara motor memiringkan",
+  "tiltTypes": {
+    "0": "Kontinu",
+    "1": "Dua posisi",
+    "2": "Yaw vektor",
+    "3": "Bicopter"
+  },
+  "yawAngle": "Miring ke belakang melewati tegak",
+  "yawAngleHelp": "Q_TILT_YAW_ANGLE. Seberapa jauh motor miring ke belakang melewati lurus ke atas di ujung servo, dipakai untuk berbelok saat melayang.",
+  "noTiltServo": "Belum ada output yang menggerakkan servo tilt. Beri salah satunya fungsi Motor tilt di Servo outputs."
+}

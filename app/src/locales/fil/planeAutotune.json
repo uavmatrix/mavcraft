@@ -1,0 +1,36 @@
+{
+  "lead": "Lumilipad ang AUTOTUNE tulad ng FBWA at natututo ng roll, pitch at yaw gains mula sa galaw ng stick mo. Kailangan ito nang maaga ng eroplanong nasa default gains: panimulang punto lang ang mga iyon.",
+  "level": "Gaano kahigpit",
+  "levelHelp": "AUTOTUNE_LEVEL. Gamitin ang 6 para sa unang tune ng karamihan ng eroplano, 2 o 3 para sa malaking glider. Mas mataas lang pagkatapos ng magandang unang tune.",
+  "levelKeep": "0: panatilihin ang roll at pitch rates ko",
+  "levelUsual": "6: karamihan ng eroplano",
+  "noAxes": "Walang axis na napili, kaya walang i-tu-tune ang AUTOTUNE.",
+  "yawOff": "Nilalaktawan ang yaw sa eroplanong ito: naka-off ang yaw rate controller nito (YAW_RATE_ENABLE ay 0). Normal iyon sa karamihan ng eroplano.",
+  "startWith": "Magsisimula ang AUTOTUNE sa:",
+  "slot": "posisyon {{n}} ng mode switch",
+  "switch": "RC{{n}} na naka-high",
+  "noStart": "Wala pang nagsisimula ng AUTOTUNE sa radyo. Bigyan ito ng posisyon sa mode switch, o sarili nitong switch na mag-tu-tune sa mode na nililipad mo:",
+  "toModes": "Buksan ang Flight modes",
+  "useChannel": "Gamitin para sa AUTOTUNE",
+  "before": "Bago ang lipad",
+  "prep": {
+    "1": "I-calibrate ang radyo, para umabot ang buong stick sa buong travel.",
+    "2": "Tingnan ang bawat control surface sa Control surfaces page. Hindi maililigtas ng AUTOTUNE ang eroplanong may baligtad na surface.",
+    "3": "Itakda ang pinakamababa at pinakamataas na airspeed, at i-calibrate ang airspeed sensor kung mayroon.",
+    "4": "Pumili ng kalmadong araw at ng pangalawang tao na magbabasa ng mga mensahe nang malakas."
+  },
+  "scaling": "Bilis na pinagbabatayan ng gains",
+  "scalingHelp": "SCALING_SPEED. Itakda ito malapit sa cruise speed mo bago mag-tune. Ang pagbabago nito pagkatapos ay sisira sa tune.",
+  "flight": "Tuning flight",
+  "slow": "Natututo lang ito sa itaas ng {{v}} m/s, ang pinakamababang airspeed ng eroplano.",
+  "steps": {
+    "1": "Mag-take off sa FBWA o MANUAL, umakyat sa ligtas na taas, at lumipat sa AUTOTUNE.",
+    "2": "Roll: itulak nang mabilis ang stick sa isang tabi, hawakan hanggang maikiling ang eroplano, saka mabilis sa kabila.",
+    "3": "Ulitin nang may maikling pahinga hanggang sabihin ng mensahe na tapos na ang roll. Mga 20 galaw ang kailangan.",
+    "4": "Gawin din iyon sa pitch stick. Bantayan ang taas at bilis mo.",
+    "5": "Kung magsimulang mag-vibrate ang eroplano, lumipat agad pabalik sa FBWA at lumapag.",
+    "6": "Lumabas sa AUTOTUNE kapag sinabi ng bawat axis na tapos na. Nase-save ang tapos na axis; ang hindi tapos ay maaaring bumalik sa lumang gains."
+  },
+  "after": "Pagkatapos, lumipad sa FBWA para maramdaman ang bagong gains. Dalawang setting ang kailangang i-tune nang manwal: pinapanatili ng PTCH2SRV_RLL ang taas sa mga turn, at itinatakda ng NAVL1_PERIOD kung gaano kahigpit sinusundan ng eroplano ang linya.",
+  "source": "Mula sa pahinang Automatic tuning with AUTOTUNE ng ArduPilot (ardupilot.org, Plane)."
+}

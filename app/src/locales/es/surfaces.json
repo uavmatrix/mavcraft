@@ -1,0 +1,78 @@
+{
+  "lead": "Comprueba en el banco que cada superficie de control se mueve en el sentido correcto. Una superficie invertida hace que el piloto automático gire hacia la inclinación en lugar de salir de ella, y el avión se estrella justo después del despegue.",
+  "props": "Quita primero las hélices. Las superficies se mueven, y los motores también pueden moverse.",
+  "armed": "Desarma primero el avión. Esta comprobación solo funciona desarmado.",
+  "none": "Ninguna salida controla todavía un alerón, elevador, timón, elevón o cola en V.",
+  "step": {
+    "level": "Contra una inclinación",
+    "sticks": "Con los sticks",
+    "trim": "Trim y recorrido",
+    "tilt": "Rotores basculantes"
+  },
+  "do": {
+    "level": "En FBWA el piloto automático nivela el avión. Levanta un ala, luego el morro, y observa cada superficie: debe devolver el avión a nivel.",
+    "sticks": "Mueve un stick a la vez. La línea de abajo debe indicar lo que hiciste, y cada superficie debe moverse como indica la tabla.",
+    "trim": "Centra los sticks. Cada superficie debe quedar plana y alcanzar su recorrido completo en los extremos del stick sin que el servo fuerce.",
+    "tilt": "Ajusta los dos extremos de cada servo de inclinación: motores rectos hacia delante y motores rectos hacia arriba.",
+    "bicopter": "Ajusta cada servo de inclinación para que Trim sea motores rectos hacia arriba y un extremo sea motores rectos hacia delante."
+  },
+  "mode": "Modo de vuelo para este paso:",
+  "modeNow": "(ahora {{mode}})",
+  "tiltMode": {
+    "MANUAL": "Adelante (MANUAL)",
+    "QSTABILIZE": "Arriba (QSTABILIZE)"
+  },
+  "still": "¿Nada se mueve? Pulsa el interruptor de seguridad si el avión lo tiene, y comprueba que los servos tienen alimentación. Al salir de esta página, el avión vuelve al modo de vuelo que tenía.",
+  "col": {
+    "surface": "Superficie",
+    "should": "Debe moverse ahora"
+  },
+  "move": {
+    "up": "arriba",
+    "down": "abajo",
+    "left": "a la izquierda",
+    "right": "a la derecha",
+    "split": "la derecha arriba, la izquierda abajo",
+    "splitBack": "la izquierda arriba, la derecha abajo"
+  },
+  "switchFirst": "Cambia primero a {{mode}}.",
+  "tiltIt": "Inclina el avión a mano: levanta un ala, luego el morro.",
+  "tilted": {
+    "rollLeft": "Inclinado a la derecha: las superficies deben alabearlo a la izquierda.",
+    "rollRight": "Inclinado a la izquierda: las superficies deben alabearlo a la derecha.",
+    "pitchDown": "Morro arriba: las superficies deben empujar el morro hacia abajo.",
+    "pitchUp": "Morro abajo: las superficies deben tirar del morro hacia arriba."
+  },
+  "rudderStays": "El timón no se mueve cuando inclinas este avión, porque no se mezcla timón en los giros (KFF_RDDRMIX es 0). Compruébalo con los sticks.",
+  "wrong": {
+    "level": "¿Una superficie se mueve al revés? Marca Invertida en su línea. Corrige este paso antes que los sticks, así nunca inviertes dos veces la misma superficie. Dos elevones o colas en V que mezclan alabeo y cabeceo hacia arriba están intercambiados: intercámbiales las funciones en Salidas de servos.",
+    "sticks": "¿El texto es incorrecto? Marca Invertida para ese stick. ¿El texto es correcto pero la superficie no? Vuelve al primer paso: la superficie es la que hay que invertir.",
+    "trim": "El trim es la salida para una superficie plana. Corrige primero un error grande en el varillaje, y el resto con Trim.",
+    "tilt": "Mín y Máx son los dos extremos de la inclinación. Si los motores suben cuando deberían ir hacia delante, marca Invertida."
+  },
+  "stick": {
+    "roll": "Stick de alabeo",
+    "pitch": "Stick de cabeceo",
+    "yaw": "Stick del timón"
+  },
+  "reads": {
+    "centre": "Centrado",
+    "rollRight": "Alabeo a la derecha",
+    "rollLeft": "Alabeo a la izquierda",
+    "pitchUp": "Morro arriba (stick atrás)",
+    "pitchDown": "Morro abajo (stick adelante)",
+    "yawRight": "Morro a la derecha",
+    "yawLeft": "Morro a la izquierda"
+  },
+  "farTrim": "SERVO{{n}} tiene su trim en {{trim}} µs, lejos del centro (1500 µs). Mueve el brazo del servo o el varillaje para que la superficie quede plana cerca de 1500 µs.",
+  "tiltType": "Cómo se inclinan los motores",
+  "tiltTypes": {
+    "0": "Continuo",
+    "1": "Dos posiciones",
+    "2": "Guiñada vectorizada",
+    "3": "Bicóptero"
+  },
+  "yawAngle": "Inclinación hacia atrás más allá de la vertical",
+  "yawAngleHelp": "Q_TILT_YAW_ANGLE. Cuánto se inclinan los motores hacia atrás más allá de la vertical al final del servo, usado para girar en vuelo estacionario.",
+  "noTiltServo": "Ninguna salida controla todavía un servo de inclinación. Asígnale la función Motor tilt en Salidas de servos."
+}

@@ -1,0 +1,78 @@
+{
+  "lead": "Controleer op de werkbank of elk besturingsvlak de juiste kant op beweegt. Een omgekeerd vlak laat de autopiloot de helling in sturen in plaats van eruit, en het vliegtuig stort neer direct na het opstijgen.",
+  "props": "Verwijder eerst de propellers. De vlakken bewegen, en de motoren misschien ook.",
+  "armed": "Ontwapen het vliegtuig eerst. Deze controle draait alleen als het ontwapend is.",
+  "none": "Nog geen uitgang stuurt een aileron, hoogteroer, richtingsroer, elevon of V-staart aan.",
+  "step": {
+    "level": "Tegen een helling",
+    "sticks": "Met de sticks",
+    "trim": "Trim en uitslag",
+    "tilt": "Kantelende rotors"
+  },
+  "do": {
+    "level": "In FBWA stelt de autopiloot het vliegtuig horizontaal. Til één vleugel op, dan de neus, en let op elk vlak: het moet het vliegtuig terugduwen naar horizontaal.",
+    "sticks": "Beweeg één stick tegelijk. De regel hieronder moet zeggen wat je deed, en elk vlak moet bewegen zoals de tabel aangeeft.",
+    "trim": "Centreer de sticks. Elk vlak moet plat liggen en bij de uiteinden van de stick de volle uitslag bereiken zonder dat de servo wordt belast.",
+    "tilt": "Stel de twee uiteinden van elke kantelservo in: motoren recht vooruit, en motoren recht omhoog.",
+    "bicopter": "Stel elke kantelservo zo in dat Trim motoren recht omhoog is en één uiteinde motoren recht vooruit."
+  },
+  "mode": "Vluchtmodus voor deze stap:",
+  "modeNow": "(nu {{mode}})",
+  "tiltMode": {
+    "MANUAL": "Vooruit (MANUAL)",
+    "QSTABILIZE": "Omhoog (QSTABILIZE)"
+  },
+  "still": "Beweegt er niets? Druk op de veiligheidsschakelaar als het vliegtuig die heeft, en controleer dat de servo's stroom hebben. Als je deze pagina verlaat, keert het vliegtuig terug naar de vluchtmodus waarin het was.",
+  "col": {
+    "surface": "Vlak",
+    "should": "Moet nu bewegen"
+  },
+  "move": {
+    "up": "omhoog",
+    "down": "omlaag",
+    "left": "naar links",
+    "right": "naar rechts",
+    "split": "rechts omhoog, links omlaag",
+    "splitBack": "links omhoog, rechts omlaag"
+  },
+  "switchFirst": "Schakel eerst naar {{mode}}.",
+  "tiltIt": "Kantel het vliegtuig met de hand: til één vleugel op, dan de neus.",
+  "tilted": {
+    "rollLeft": "Naar rechts gekanteld: de vlakken moeten het naar links rollen.",
+    "rollRight": "Naar links gekanteld: de vlakken moeten het naar rechts rollen.",
+    "pitchDown": "Neus omhoog: de vlakken moeten de neus omlaag duwen.",
+    "pitchUp": "Neus omlaag: de vlakken moeten de neus omhoog trekken."
+  },
+  "rudderStays": "Het richtingsroer blijft stil als je dit vliegtuig kantelt, omdat er geen richtingsroer in bochten wordt gemengd (KFF_RDDRMIX is 0). Controleer het met de sticks.",
+  "wrong": {
+    "level": "Een vlak beweegt de verkeerde kant op? Vink Omgekeerd aan op de regel. Los deze stap op voordat je de sticks doet, zodat je hetzelfde vlak niet twee keer omkeert. Twee elevons of V-staarten die roll en pitch verkeerd om mengen zijn verwisseld: wissel hun functies om onder Servo-uitgangen.",
+    "sticks": "De tekst klopt niet? Vink Omgekeerd aan voor die stick. De tekst klopt maar het vlak niet? Ga terug naar de eerste stap: het vlak is wat omgekeerd moet worden.",
+    "trim": "Trim is de uitgang voor een vlak in rust. Herstel een grote fout eerst in de koppeling, en de rest met Trim.",
+    "tilt": "Min en Max zijn de twee uiteinden van de kanteling. Als de motoren omhoog gaan terwijl ze vooruit moeten, vink Omgekeerd aan."
+  },
+  "stick": {
+    "roll": "Rollstick",
+    "pitch": "Pitchstick",
+    "yaw": "Richtingsroerstick"
+  },
+  "reads": {
+    "centre": "Gecentreerd",
+    "rollRight": "Roll rechts",
+    "rollLeft": "Roll links",
+    "pitchUp": "Neus omhoog (stick naar achteren)",
+    "pitchDown": "Neus omlaag (stick naar voren)",
+    "yawRight": "Neus rechts",
+    "yawLeft": "Neus links"
+  },
+  "farTrim": "SERVO{{n}} heeft zijn trim op {{trim}} µs, ver van het midden (1500 µs). Verplaats de servoarm of de koppeling zodat het vlak vlak ligt rond 1500 µs.",
+  "tiltType": "Hoe de motoren kantelen",
+  "tiltTypes": {
+    "0": "Continu",
+    "1": "Twee standen",
+    "2": "Vectorgier",
+    "3": "Bicopter"
+  },
+  "yawAngle": "Terugkantelen voorbij verticaal",
+  "yawAngleHelp": "Q_TILT_YAW_ANGLE. Hoe ver de motoren achterover kantelen voorbij recht omhoog aan het uiteinde van de servo, gebruikt om te draaien in de zweefstand.",
+  "noTiltServo": "Nog geen uitgang stuurt een kantelservo aan. Geef er één de functie Motor tilt onder Servo-uitgangen."
+}

@@ -37,7 +37,8 @@
     "radio": "kalibracja radia",
     "px4Cal": "kalibracja czujników",
     "actuators": "test siłowników",
-    "dfu": "restart do trybu DFU"
+    "dfu": "restart do trybu DFU",
+    "surfaces": "sprawdzenie powierzchni sterowych"
   },
   "frame": {
     "quad": "Quad",

@@ -84,6 +84,7 @@
     "67": "GPS principal cambiado"
   },
   "subsys": {
+    "other": "Subsistema {{n}}",
     "1": "Principal",
     "2": "Radio",
     "3": "Brújula",
@@ -114,8 +115,7 @@
     "28": "Entrada del piloto",
     "29": "Failsafe de vibración",
     "30": "Error interno",
-    "31": "Failsafe de navegación por estima",
-    "other": "Subsistema {{n}}"
+    "31": "Failsafe de navegación por estima"
   },
   "errors": {
     "unknown_format": "Este no es un registro DataFlash (.bin) ni ULog (.ulg).",
@@ -151,9 +151,9 @@
   },
   "events": {
     "title_one": "{{count}} evento",
-    "title_many": "{{count}} eventos",
     "title_other": "{{count}} eventos",
-    "none": "No hay eventos en este registro."
+    "none": "No hay eventos en este registro.",
+    "title_many": "{{count}} eventos"
   },
   "check": {
     "vibration": {
@@ -221,6 +221,24 @@
       "saturated": "Un motor estuvo a plena potencia el {{pct}}% del vuelo (el motor {{motor}} trabajó más). Puede que el vehículo sea demasiado pesado, o que un motor o una hélice sean débiles.",
       "imbalance": "El motor {{motor}} trabaja un {{spread}}% más que la media. Revisa si hay un brazo doblado, un motor torcido o el centro de gravedad."
     },
+    "control": {
+      "title": "Esfuerzo de control",
+      "ok": "Mantener el vehículo estable en vuelo tranquilo costó poco esfuerzo: como máximo el {{pct}}% del rango de los motores ({{axis}}).",
+      "noisy": "{{axis}}: en vuelo tranquilo los motores siguieron corrigiendo un {{pct}}% de su rango (correcto por debajo del 10%). Busca vibración, un filtro notch desactivado o ganancias demasiado altas.",
+      "lopsided": "{{axis}}: mantener el nivel exigió un {{pct}}% constante del rango de los motores (correcto por debajo del 10%). Revisa el centro de gravedad y si hay un motor o una hélice débil.",
+      "twisted": "{{axis}}: mantener el rumbo exigió un {{pct}}% constante del rango de los motores (correcto por debajo del 10%). Probablemente un motor está montado torcido."
+    },
+    "esc": {
+      "title": "ESC",
+      "ok": "Los {{count}} ESC que informan de su velocidad mantuvieron sus motores girando.",
+      "stopped": "El ESC {{esc}} informó 0 RPM en vuelo mientras otros motores giraban. Revisa ese motor, su ESC y el cableado antes de volar de nuevo."
+    },
+    "arming": {
+      "title": "Comprobaciones de armado",
+      "ok": "Todas las comprobaciones de armado estaban activadas.",
+      "off": "Todas las comprobaciones de armado estaban desactivadas ({{name}} = {{value}}), así que el vehículo podría despegar con un fallo. Vuelve a activarlas.",
+      "some": "Algunas comprobaciones de armado estaban desactivadas ({{name}} = {{value}}). Vuelve a activarlas, salvo que sepas por qué está desactivada cada una."
+    },
     "errors": {
       "title": "Errores y failsafes",
       "ok": "Sin errores ni failsafes.",
@@ -238,15 +256,14 @@
   "params": {
     "search": "Buscar parámetros",
     "count_one": "{{count}} parámetro",
-    "count_many": "{{count}} parámetros",
-    "count_other": "{{count}} parámetros"
+    "count_other": "{{count}} parámetros",
+    "count_many": "{{count}} parámetros"
   },
   "geo": {
     "intro": "Asigna a tus fotos la posición en la que estaba el vehículo cuando se tomaron. Elige la carpeta con las fotos de este vuelo.",
     "pick": "Elegir carpeta de fotos",
     "change": "Otra carpeta",
     "found_one": "{{count}} foto, {{withTime}} con hora",
-    "found_many": "{{count}} fotos, {{withTime}} con hora",
     "found_other": "{{count}} fotos, {{withTime}} con hora",
     "match": "Emparejar por",
     "byTrigger": "Disparos de la cámara ({{count}})",
@@ -260,16 +277,13 @@
     "matched": "{{matched}} de {{count}} fotos colocadas",
     "countDiffers": "{{shots}} disparos, {{photos}} fotos",
     "write_one": "Escribir posición en {{count}} foto",
-    "write_many": "Escribir posiciones en {{count}} fotos",
     "write_other": "Escribir posiciones en {{count}} fotos",
     "inPlace": "Sobrescribir las fotos originales",
     "inPlaceHelp": "Los originales recibirán las posiciones. Guarda una copia si no estás seguro.",
     "copyHelp": "Las copias etiquetadas se guardan en una carpeta \"geoetiquetadas\"; los originales no se tocan.",
     "done_one": "{{count}} foto etiquetada. Mostrar carpeta",
-    "done_many": "{{count}} fotos etiquetadas. Mostrar carpeta",
     "done_other": "{{count}} fotos etiquetadas. Mostrar carpeta",
     "someFailed_one": "No se pudo escribir {{count}} foto ({{first}})",
-    "someFailed_many": "No se pudieron escribir {{count}} fotos ({{first}})",
     "someFailed_other": "No se pudieron escribir {{count}} fotos ({{first}})",
     "alt": "{{alt}} m sobre el nivel del mar",
     "status": {
@@ -278,6 +292,10 @@
       "outside": "Fuera del vuelo",
       "noTrigger": "Sin disparo de cámara",
       "noLogTime": "El registro no tiene hora GPS"
-    }
+    },
+    "found_many": "{{count}} fotos, {{withTime}} con hora",
+    "write_many": "Escribir posiciones en {{count}} fotos",
+    "done_many": "{{count}} fotos etiquetadas. Mostrar carpeta",
+    "someFailed_many": "No se pudieron escribir {{count}} fotos ({{first}})"
   }
 }

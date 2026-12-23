@@ -1525,7 +1525,9 @@
       "loopRate": "Taxa de loop",
       "firstHover": "Primeiro pairar",
       "quicktune": "Ajuste rápido VTOL",
-      "rtl": "Altitude de retorno"
+      "rtl": "Altitude de retorno",
+      "surfaces": "Superfícies de controle",
+      "planeAutotune": "Autoajuste do avião"
     },
     "px4Later": "Configuração do PX4 virá depois",
     "rebootNeeded": "Reinicie para aplicar",
@@ -5353,6 +5355,11 @@
       "title": "Gravar fora da faixa recomendada?",
       "body": "{{list}}. O ArduPilot aceita estes valores, mas eles estão fora da faixa que recomenda.",
       "ok": "Gravar mesmo assim"
+    },
+    "inUse": {
+      "title": "{{where}} está em uso",
+      "body": "{{where}} faz agora {{what}}. Se o usar aqui, deixa de o fazer.",
+      "ok": "Usar aqui"
     }
   },
   "licences": {
@@ -5828,7 +5835,9 @@
       "firstHover": "Defina os valores do primeiro voo e então paire uma vez em QSTABILIZE, perto do solo.",
       "quicktune": "Ative o Quicktune e atribua uma chave do RC a ele. Ajuste em QLOITER em um dia calmo, a cerca de 3 m de altura.",
       "serial": "Confira com o que cada porta serial se comunica: receptor, GPS, rádio de telemetria. Defina a porta do receptor antes de calibrar o rádio.",
-      "rangefinder": "Tem um lidar ou sonar? Escolha o tipo dele e onde está conectado. Se não tiver, toque em Próximo."
+      "rangefinder": "Tem um lidar ou sonar? Escolha o tipo dele e onde está conectado. Se não tiver, toque em Próximo.",
+      "surfaces": "Retire as hélices. Incline o avião, depois mova os manches e confira se cada superfície se move no sentido certo.",
+      "planeAutotune": "Depois de um primeiro voo seguro: dê uma chave ao AUTOTUNE e voe com ele para ajustar rolagem e arfagem."
     },
     "needed": {
       "frame": "O chassi ainda não está definido. Escolha um e reinicie o veículo.",

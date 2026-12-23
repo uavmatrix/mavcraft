@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => null), convertFileSrc: (_: string, s: string) => `${s}://localhost/` }));
 
+import { invoke } from "@tauri-apps/api/core";
 import { useApp } from "./store";
 import { useProposals } from "./pluginProposals";
 import { fullAccess, isHelper, kindKey, RISK, sortedPerms, usePlugins, type InstalledPlugin, type Manifest, type Permission, type PluginsState } from "./plugins";
@@ -77,6 +78,31 @@ describe("full-access plugins in the UI", () => {
     const ui = { ...helper, id: "dev.example.ui", kind: "ui" as const, native: null, entry: "index.html" };
     setInstalled([installed(ui, ui.permissions)]);
     expect(() => handleNativeCall({ plugin: ui.id, rid: 7, method: "mission.get", params: {} })).toThrow();
+  });
+
+  it("read logs only with logs.read agreed, by name from the library, without positions", async () => {
+    const digest = vi.fn();
+    vi.mocked(invoke).mockImplementation(async (cmd: string, args?: unknown) => {
+      if (cmd === "logs_library") return [{ name: "00000012.BIN", path: "/logs/00000012.BIN", kind: "bin", size: 5e6, start_us: 0, modified_us: 0, duration_s: 60 }];
+      if (cmd === "review_summary") return { worst: "vibration", track: [[59.9, 10.7]] };
+      if (cmd === "ai_log_digest") return digest(args) ?? { firmware: "ArduCopter" };
+      if (cmd === "ai_log_query") return { echo: args };
+      return null;
+    });
+    const call = (method: string, params: Record<string, unknown>) => handleNativeCall({ plugin: helper.id, rid: 9, method, params }) as Promise<Record<string, unknown>>;
+    expect(() => call("logs.list", {})).toThrow(/logs.read/);
+    expect(() => call("files.list", { vehicle: 1, path: "/" })).toThrow(/vehicle.files/);
+    const perms = [...helper.permissions, "logs.read"] as Permission[];
+    setInstalled([installed({ ...helper, permissions: perms }, perms)]);
+    const list = await call("logs.list", {});
+    expect(list).toMatchObject({ total: 1, logs: [{ name: "00000012.BIN", worstCheck: "vibration" }] });
+    expect(JSON.stringify(list)).not.toContain("59.9");
+    expect(await call("logs.read", { log: "latest", what: "summary" })).toEqual({ log: "00000012.BIN", firmware: "ArduCopter" });
+    expect(await call("logs.read", { log: "12", what: "values", message: "VIBE", field: "VibeZ", from: 3 })).toMatchObject({ echo: { path: "/logs/00000012.BIN", query: { what: "stats", message: "VIBE", field: "VibeZ", t0: 3 } } });
+    await expect(call("logs.read", { log: "/etc/passwd", what: "summary" })).rejects.toThrow(/no log called/);
+    expect(() => call("logs.read", { log: "latest", what: "app_log" })).toThrow(/what: one of/);
+    expect(() => call("logs.read", { log: "latest", what: "constructor" })).toThrow(/what: one of/);
+    vi.mocked(invoke).mockImplementation(async () => null);
   });
 
   it("show pop-ups with the plugin's name, only with notify agreed", () => {

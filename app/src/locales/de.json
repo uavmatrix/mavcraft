@@ -1495,7 +1495,9 @@
       "loopRate": "Schleifenrate",
       "firstHover": "Erster Schwebeflug",
       "quicktune": "VTOL Quicktune",
-      "rtl": "Rückkehrhöhe"
+      "rtl": "Rückkehrhöhe",
+      "surfaces": "Steuerflächen",
+      "planeAutotune": "Autotune für Flugzeuge"
     },
     "px4Later": "PX4-Setup folgt später",
     "rebootNeeded": "Zum Übernehmen neu starten",
@@ -5298,6 +5300,11 @@
       "title": "Außerhalb des empfohlenen Bereichs schreiben?",
       "body": "{{list}}. ArduPilot nimmt diese Werte an, sie liegen aber außerhalb des empfohlenen Bereichs.",
       "ok": "Trotzdem schreiben"
+    },
+    "inUse": {
+      "title": "{{where}} ist belegt",
+      "body": "{{where}} macht jetzt {{what}}. Wenn du ihn hier verwendest, tut er das nicht mehr.",
+      "ok": "Hier verwenden"
     }
   },
   "licences": {
@@ -5771,7 +5778,9 @@
       "firstHover": "Setzen Sie die Werte für den Erstflug und lassen Sie es einmal im Modus QSTABILIZE nahe am Boden schweben.",
       "quicktune": "Aktivieren Sie Quicktune und weisen Sie ihm einen RC-Schalter zu. Feinabstimmung im Modus QLOITER an einem windstillen Tag, etwa 3 m hoch.",
       "serial": "Prüfe, womit jeder serielle Port verbunden ist: Empfänger, GPS, Telemetrie-Funk. Stelle den Port des Empfängers ein, bevor du das Funkgerät kalibrierst.",
-      "rangefinder": "Du hast ein Lidar oder Sonar? Wähle den Typ und den Anschluss. Falls nicht, drück auf Weiter."
+      "rangefinder": "Du hast ein Lidar oder Sonar? Wähle den Typ und den Anschluss. Falls nicht, drück auf Weiter.",
+      "surfaces": "Nehmen Sie die Propeller ab. Kippen Sie das Flugzeug, bewegen Sie dann die Knüppel und prüfen Sie, ob sich jede Steuerfläche in die richtige Richtung bewegt.",
+      "planeAutotune": "Nach einem sicheren Erstflug: Weisen Sie AUTOTUNE einen Schalter zu und fliegen Sie dann, um Roll und Pitch abzustimmen."
     },
     "needed": {
       "frame": "Der Rahmen ist noch nicht festgelegt. Wähle einen und starte das Fahrzeug neu.",

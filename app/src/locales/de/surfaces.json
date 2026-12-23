@@ -1,0 +1,78 @@
+{
+  "lead": "Prüfen Sie an der Werkbank, ob sich jede Steuerfläche in die richtige Richtung bewegt. Eine umgekehrte Fläche lässt den Autopiloten gegen eine Neigung statt aus ihr heraus steuern, und das Flugzeug stürzt gleich nach dem Start ab.",
+  "props": "Nehmen Sie zuerst die Propeller ab. Die Flächen bewegen sich, und die Motoren können sich ebenfalls bewegen.",
+  "armed": "Entschärfen Sie das Flugzeug zuerst. Diese Prüfung läuft nur im entschärften Zustand.",
+  "none": "Noch kein Ausgang steuert ein Querruder, Höhenruder, Seitenruder, Elevon oder V-Leitwerk an.",
+  "step": {
+    "level": "Gegen eine Neigung",
+    "sticks": "Mit den Knüppeln",
+    "trim": "Trimm und Ausschlag",
+    "tilt": "Tiltrotoren"
+  },
+  "do": {
+    "level": "In FBWA gleicht der Autopilot das Flugzeug aus. Heben Sie einen Flügel, dann die Nase, und beobachten Sie jede Fläche: Sie muss das Flugzeug zurück in die Waage drücken.",
+    "sticks": "Bewegen Sie jeweils einen Knüppel. Die Zeile unten muss sagen, was Sie getan haben, und jede Fläche muss sich so bewegen, wie es die Tabelle angibt.",
+    "trim": "Zentrieren Sie die Knüppel. Jede Fläche sollte flach liegen und am Knüppelende den vollen Ausschlag erreichen, ohne dass das Servo unter Spannung steht.",
+    "tilt": "Stellen Sie die beiden Enden jedes Kippservos ein: Motoren gerade nach vorn und Motoren gerade nach oben.",
+    "bicopter": "Stellen Sie jedes Kippservo so ein, dass Trimm Motoren gerade nach oben ist und ein Ende Motoren gerade nach vorn."
+  },
+  "mode": "Flugmodus für diesen Schritt:",
+  "modeNow": "(jetzt {{mode}})",
+  "tiltMode": {
+    "MANUAL": "Vorwärts (MANUAL)",
+    "QSTABILIZE": "Oben (QSTABILIZE)"
+  },
+  "still": "Bewegt sich nichts? Drücken Sie den Sicherheitsschalter, falls das Flugzeug einen hat, und prüfen Sie, ob die Servos Strom haben. Wenn Sie diese Seite verlassen, kehrt das Flugzeug in den Flugmodus zurück, in dem es war.",
+  "col": {
+    "surface": "Fläche",
+    "should": "Sollte sich jetzt bewegen"
+  },
+  "move": {
+    "up": "nach oben",
+    "down": "nach unten",
+    "left": "nach links",
+    "right": "nach rechts",
+    "split": "rechte nach oben, linke nach unten",
+    "splitBack": "linke nach oben, rechte nach unten"
+  },
+  "switchFirst": "Schalten Sie zuerst auf {{mode}}.",
+  "tiltIt": "Neigen Sie das Flugzeug von Hand: Heben Sie einen Flügel, dann die Nase.",
+  "tilted": {
+    "rollLeft": "Nach rechts geneigt: Die Flächen müssen es nach links rollen.",
+    "rollRight": "Nach links geneigt: Die Flächen müssen es nach rechts rollen.",
+    "pitchDown": "Nase oben: Die Flächen müssen die Nase nach unten drücken.",
+    "pitchUp": "Nase unten: Die Flächen müssen die Nase nach oben ziehen."
+  },
+  "rudderStays": "Das Seitenruder bleibt still, wenn Sie dieses Flugzeug neigen, weil in Kurven kein Seitenruder beigemischt wird (KFF_RDDRMIX ist 0). Prüfen Sie es mit den Knüppeln.",
+  "wrong": {
+    "level": "Eine Fläche bewegt sich falsch? Setzen Sie bei ihrer Zeile das Häkchen bei Umgekehrt. Korrigieren Sie diesen Schritt vor den Knüppeln, damit Sie nie dieselbe Fläche zweimal umkehren. Zwei Elevons oder V-Leitwerke, die Roll und Pitch falsch mischen, sind vertauscht: Tauschen Sie ihre Funktionen unter Servoausgänge.",
+    "sticks": "Der Text stimmt nicht? Setzen Sie das Häkchen bei Umgekehrt für diesen Knüppel. Der Text stimmt, aber die Fläche bewegt sich falsch? Gehen Sie zurück zum ersten Schritt: Die Fläche ist diejenige, die Sie umkehren müssen.",
+    "trim": "Trimm ist der Ausgang für eine flach liegende Fläche. Beheben Sie zuerst einen großen Fehler am Gestänge, dann den Rest mit Trimm.",
+    "tilt": "Min und Max sind die beiden Enden der Neigung. Wenn die Motoren nach oben gehen, obwohl sie nach vorn sollen, setzen Sie das Häkchen bei Umgekehrt."
+  },
+  "stick": {
+    "roll": "Roll-Knüppel",
+    "pitch": "Pitch-Knüppel",
+    "yaw": "Seitenruder-Knüppel"
+  },
+  "reads": {
+    "centre": "Zentriert",
+    "rollRight": "Roll nach rechts",
+    "rollLeft": "Roll nach links",
+    "pitchUp": "Nase oben (Knüppel zurück)",
+    "pitchDown": "Nase unten (Knüppel vor)",
+    "yawRight": "Nase nach rechts",
+    "yawLeft": "Nase nach links"
+  },
+  "farTrim": "SERVO{{n}} hat seinen Trimm bei {{trim}} µs, weit von der Mitte (1500 µs). Verstellen Sie den Servoarm oder das Gestänge, damit die Fläche nahe 1500 µs flach liegt.",
+  "tiltType": "Wie die Motoren kippen",
+  "tiltTypes": {
+    "0": "Stufenlos",
+    "1": "Zwei Positionen",
+    "2": "Gieren per Schub-Vektor",
+    "3": "Bikopter"
+  },
+  "yawAngle": "Kippen nach hinten über senkrecht hinaus",
+  "yawAngleHelp": "Q_TILT_YAW_ANGLE. Wie weit die Motoren am Ende des Servos über senkrecht nach hinten kippen; dient zum Drehen im Schwebeflug.",
+  "noTiltServo": "Noch kein Ausgang steuert ein Kippservo an. Weisen Sie einem die Funktion Motor tilt unter Servoausgänge zu."
+}

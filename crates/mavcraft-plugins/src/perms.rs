@@ -98,10 +98,21 @@ pub enum Permission {
     /// unknown, with a line of detail).
     #[serde(rename = "preflight.item")]
     PreflightItem,
+    /// Full-access (native) plugins: read the flight logs on this computer
+    /// through MavCraft's log reader, as numbers and events: no positions.
+    #[serde(rename = "logs.read")]
+    LogsRead,
+    /// Full-access (native) plugins: list and read files on the shown
+    /// vehicle's storage and propose changes to them, while it is disarmed.
+    /// A proposal is a card; the pilot sees every file and its contents, and
+    /// only their own button makes the changes. High risk: a Lua script put
+    /// there runs on the flight controller.
+    #[serde(rename = "vehicle.files")]
+    VehicleFiles,
 }
 
 impl Permission {
-    pub const ALL: [Permission; 17] = [
+    pub const ALL: [Permission; 19] = [
         Permission::TelemetryRead,
         Permission::Gadget,
         Permission::Notify,
@@ -119,6 +130,8 @@ impl Permission {
         Permission::MapLayer,
         Permission::PlanCheck,
         Permission::PreflightItem,
+        Permission::LogsRead,
+        Permission::VehicleFiles,
     ];
 
     pub fn name(self) -> &'static str {
@@ -140,6 +153,8 @@ impl Permission {
             Permission::MapLayer => "map.layer",
             Permission::PlanCheck => "plan.check",
             Permission::PreflightItem => "preflight.item",
+            Permission::LogsRead => "logs.read",
+            Permission::VehicleFiles => "vehicle.files",
         }
     }
 
@@ -161,10 +176,12 @@ impl Permission {
             | Permission::Service
             | Permission::ParamsPropose
             | Permission::MissionPropose
-            | Permission::UiReplace => Risk::Medium,
-            Permission::FlightCommand | Permission::VehicleScripts | Permission::DevicePort => {
-                Risk::High
-            }
+            | Permission::UiReplace
+            | Permission::LogsRead => Risk::Medium,
+            Permission::FlightCommand
+            | Permission::VehicleScripts
+            | Permission::DevicePort
+            | Permission::VehicleFiles => Risk::High,
             Permission::SystemFull => Risk::Full,
         }
     }
@@ -208,7 +225,10 @@ mod tests {
             assert_eq!(p.flies(), p == Permission::FlightCommand);
             assert_eq!(
                 p.risk() == Risk::High,
-                p.flies() || p == Permission::VehicleScripts || p == Permission::DevicePort
+                p.flies()
+                    || p == Permission::VehicleScripts
+                    || p == Permission::DevicePort
+                    || p == Permission::VehicleFiles
             );
         }
     }

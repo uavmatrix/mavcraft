@@ -1,0 +1,36 @@
+{
+  "lead": "AUTOTUNE vliegt als FBWA en leert de roll-, pitch- en gier-versterkingen uit je stickbewegingen. Een vliegtuig op de standaardversterkingen heeft het vroeg nodig: die zijn alleen een startpunt.",
+  "level": "Hoe strak",
+  "levelHelp": "AUTOTUNE_LEVEL. Gebruik 6 voor een eerste afstelling bij de meeste vliegtuigen, 2 of 3 voor een grote zweefvlieger. Hoger pas na een goede eerste afstelling.",
+  "levelKeep": "0: behoud mijn roll- en pitchsnelheden",
+  "levelUsual": "6: de meeste vliegtuigen",
+  "noAxes": "Er is geen as gekozen, dus AUTOTUNE heeft niets om af te stellen.",
+  "yawOff": "Gier wordt overgeslagen op dit vliegtuig: de gierratecontroller staat uit (YAW_RATE_ENABLE is 0). Dat is normaal bij de meeste vliegtuigen.",
+  "startWith": "AUTOTUNE begint met:",
+  "slot": "modusschakelaarstand {{n}}",
+  "switch": "RC{{n}} hoog geschakeld",
+  "noStart": "Niets op de zender start AUTOTUNE nog. Geef het een stand op de modusschakelaar, of een eigen schakelaar die afstelt in de modus die je vliegt:",
+  "toModes": "Vluchtmodi openen",
+  "useChannel": "Gebruik voor AUTOTUNE",
+  "before": "Voor de vlucht",
+  "prep": {
+    "1": "Kalibreer de zender, zodat volledig stick volledige uitslag geeft.",
+    "2": "Controleer elk besturingsvlak op de pagina Besturingsvlakken. AUTOTUNE kan een vliegtuig met een omgekeerd vlak niet redden.",
+    "3": "Stel de laagste en hoogste luchtsnelheid in, en kalibreer de luchtsnelheidssensor als er een is.",
+    "4": "Kies een rustige dag en een tweede persoon die de berichten voorleest."
+  },
+  "scaling": "Snelheid waarvoor de versterkingen gelden",
+  "scalingHelp": "SCALING_SPEED. Stel dit in de buurt van je kruissnelheid in voordat je afstelt. Later wijzigen bederft de afstelling.",
+  "flight": "Afstelvlucht",
+  "slow": "Het leert alleen boven {{v}} m/s, de laagste luchtsnelheid van het vliegtuig.",
+  "steps": {
+    "1": "Start in FBWA of MANUAL, klim naar een veilige hoogte en schakel over naar AUTOTUNE.",
+    "2": "Roll: duw de stick snel naar één kant, houd vast tot het vliegtuig overhelt, dan snel naar de andere kant.",
+    "3": "Herhaal met korte pauzes tot het bericht zegt dat roll klaar is. Het duurt ongeveer 20 bewegingen.",
+    "4": "Doe hetzelfde met de pitchstick. Let op je hoogte en snelheid.",
+    "5": "Als het vliegtuig begint te schudden, schakel meteen terug naar FBWA en land.",
+    "6": "Verlaat AUTOTUNE zodra elke as zegt dat hij klaar is. Een klare as wordt opgeslagen; een onafgemaakte kan terugvallen op de oude versterkingen."
+  },
+  "after": "Vlieg daarna in FBWA om de nieuwe versterkingen te voelen. Er blijven twee instellingen over om met de hand af te stellen: PTCH2SRV_RLL houdt de hoogte in bochten, NAVL1_PERIOD bepaalt hoe strak het vliegtuig een lijn volgt.",
+  "source": "Van de ArduPilot-pagina Automatic tuning with AUTOTUNE (ardupilot.org, Plane)."
+}
