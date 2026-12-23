@@ -3084,6 +3084,23 @@ impl Gcs {
                     return Err(Error::Rejected("no position estimate".into()));
                 }
                 let sub = self.fleet_subscribe();
+                // In the air only home's place moves: its height is what
+                // every relative height counts from, and the vehicle's own
+                // would make 30 m up the new zero.
+                if tel.has_home && tel.armed && (airborne(&tel) || tel.alt_rel < -1.0) {
+                    let at = (tel.lat, tel.lon);
+                    self.command_int_to(
+                        job,
+                        &v,
+                        MavCmd::MAV_CMD_DO_SET_HOME,
+                        MavFrame::MAV_FRAME_GLOBAL_INT,
+                        [0.0; 4],
+                        (at.0, at.1, tel.home_alt),
+                        "home",
+                    )?;
+                    self.confirm_home(job, &v, &sub, at, Some(tel.home_alt), 1.0)?;
+                    return Ok(Outcome::Done);
+                }
                 // param1 = 1: where the vehicle is now (its own estimate).
                 self.command_int_to(
                     job,

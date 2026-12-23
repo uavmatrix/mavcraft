@@ -222,7 +222,36 @@ fn ardupilot_home_set_on_the_ground_survives_arming() {
     let h = v(&gcs);
     assert!(dist_m((h.home_lat, h.home_lon), (h.lat, h.lon)) < 2.0);
     assert!(dist_m((h.home_lat, h.home_lon), set) > 50.0);
-    assert_eq!(run(&gcs, &results, FleetAction::Disarm), "done");
+
+    // The same in the air: home moves below the copter, and heights still
+    // count from the ground.
+    let takeoff = FleetAction::Takeoff {
+        alt: 10.0,
+        alts: vec![],
+    };
+    assert_eq!(run(&gcs, &results, takeoff), "done");
+    let here = north((h.lat, h.lon), 20.0);
+    let fly = FleetAction::FlyTo {
+        lat: here.0,
+        lon: here.1,
+        alt: 10.0,
+        points: vec![],
+    };
+    assert_eq!(run(&gcs, &results, fly), "done");
+    wait_until("there", Duration::from_secs(40), || {
+        let c = v(&gcs);
+        dist_m((c.lat, c.lon), here) < 1.0 && c.groundspeed < 0.3
+    });
+    let ground = v(&gcs).home_alt;
+    assert_eq!(run(&gcs, &results, FleetAction::SetHomeCurrent), "done");
+    sleep(Duration::from_secs(1));
+    let c = v(&gcs);
+    assert!(dist_m((c.home_lat, c.home_lon), here) < 2.0);
+    assert!((c.home_alt - ground).abs() < 0.5, "home at {}", c.home_alt);
+    assert!((c.alt_rel - 10.0).abs() < 1.5, "now {} m", c.alt_rel);
+    assert!(c.airborne);
+    assert_eq!(run(&gcs, &results, FleetAction::Land), "done");
+    wait_until("landed", Duration::from_secs(60), || !v(&gcs).armed);
 }
 
 #[test]
