@@ -233,19 +233,25 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
     const letGo = () => {
       if (!editable && useMap3d.getState().camera !== "free") useMap3d.getState().set({ camera: "free" });
     };
+    // The camera waits for the height of the ground; only the newest place asked for counts.
+    let asked = 0;
+    const onGround = (lat: number, lon: number, place: (ground: number) => void) => {
+      const id = ++asked;
+      void groundElevation(lat, lon).then((g) => id === asked && !scene.widget.isDestroyed() && place(g ?? 0));
+    };
     // "Show on map" (a Plan finding, an aircraft): the camera goes over the place, keeping its distance and angle.
     const focus = (lat: number, lon: number) => {
       letGo();
       const range = scene.viewArea()?.range ?? 2000;
       const cam = scene.widget.scene.camera;
       const [heading, pitch] = [cam.heading, cam.pitch];
-      void groundElevation(lat, lon).then((g) => !scene.widget.isDestroyed() && scene.frameArea(lat, lon, range, g ?? 0, heading, pitch));
+      onGround(lat, lon, (g) => scene.frameArea(lat, lon, range, g, heading, pitch));
     };
     view3d.focus.add(focus);
-    // "Show the whole flight", an offline area: all of it in view.
+    // "Show the whole flight", an offline area, a plan just opened: all of it in view.
     const fit = (points: { lat: number; lon: number }[]) => {
       letGo();
-      void groundElevation(points[0].lat, points[0].lon).then((g) => !scene.widget.isDestroyed() && scene.frameRoute(points, g ?? 0));
+      onGround(points[0].lat, points[0].lon, (g) => scene.frameRoute(points, g));
     };
     view3d.fit.add(fit);
     scene.setCamera(editable ? "free" : useMap3d.getState().camera);

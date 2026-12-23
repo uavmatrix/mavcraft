@@ -369,12 +369,14 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
         for (const f of view3d.focus) f(lat, lon);
       }
       if (live.fitTo) {
-        // "Show the whole flight" from the flight card.
+        // "Show the whole flight" from the flight card, an offline area, or a plan just opened.
         const pts = live.fitTo;
         live.fitTo = null;
         letGo();
         if (pts.length > 1) {
-          map.fitBounds(L.latLngBounds(pts), { ...padded(map, [70, 70], [360, 70]), maxZoom: 16 });
+          // Fly: clear of the flight card on the right. Plan: of the tools on the left and the hint above.
+          const room = editable ? padded(map, [120, 110], [90, 60]) : padded(map, [70, 70], [360, 70]);
+          map.fitBounds(L.latLngBounds(pts), { ...room, maxZoom: editable ? 18 : 16 });
           for (const f of view3d.fit) f(pts.map(([lat, lon]) => ({ lat, lon })));
         }
       }

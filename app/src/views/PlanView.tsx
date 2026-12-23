@@ -34,7 +34,8 @@ import { lowLegAt, useLowLegs } from "../lib/clearance";
 import { useRowWindow } from "../lib/useRowWindow";
 import { rallyForFile } from "../lib/geofenceImport";
 import "../lib/surveyImport";
-import { openGeoItems, useGeo } from "../lib/geofence";
+import { openGeoItems, placedZones, useGeo } from "../lib/geofence";
+import { planExtent } from "../lib/planExtent";
 import { useSurvey } from "../lib/surveyState";
 import { useLanding } from "../lib/landingState";
 import { useDelivery } from "../lib/deliveryState";
@@ -313,7 +314,10 @@ export function PlanView() {
     if (r.kind === "mission") {
       // A fence or rally list on its own (.waypoints): the mission stays.
       const geo = openGeoItems(r.file.mission);
-      if (geo) return s.toast(geo.skipped ? "warn" : "ok", geo.skipped ? t("geofence.skipped", { count: geo.skipped }) : t("planImport.opened", { name: r.name }));
+      if (geo) {
+        showOpened([], geo.layer === "fence", geo.layer === "rally");
+        return s.toast(geo.skipped ? "warn" : "ok", geo.skipped ? t("geofence.skipped", { count: geo.skipped }) : t("planImport.opened", { name: r.name }));
+      }
       // A file from outside the library: Library › Save names it afresh.
       leaveLibraryMission();
     }
@@ -351,7 +355,13 @@ export function PlanView() {
       }
     });
     if (f.skipped) left.push(t("planImport.complex", { count: f.skipped }));
+    showOpened(f.mission, f.fence.polygons.length + f.fence.circles.length > 0, f.rally.length > 0);
     s.toast(left.length ? "warn" : "ok", left.length ? t("planImport.openedSkipped", { name: r.name, what: left.join(", ") }) : t("planImport.opened", { name: r.name }));
+  };
+  // The map goes to what was opened: it may be anywhere.
+  const showOpened = (mission: MissionItem[], fence: boolean, rally: boolean) => {
+    const at = planExtent(mission, fence ? placedZones() : [], rally ? useGeo.getState().rally : []);
+    if (at.length) live.fitTo = at;
   };
   const vehicleOf = () => {
     const tel = live.t;

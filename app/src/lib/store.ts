@@ -44,7 +44,7 @@ export const live: {
   trafficRev: number;
   /** A position the Fly map should pan to once (then cleared). */
   panTo: [number, number] | null;
-  /** Points the Fly map should fit in view once (then cleared). */
+  /** Points the window's map (Fly or Plan) should fit in view once (then cleared). */
   fitTo: [number, number][] | null;
   /** Centre of the Fly map, for starting demo traffic without a vehicle position. */
   mapCenter: [number, number] | null;
