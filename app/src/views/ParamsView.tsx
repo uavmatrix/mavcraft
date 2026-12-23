@@ -268,7 +268,8 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
   const rowH = ROW_H;
   const win = rowWindow(view.top, view.h, rowH, rows.length);
   // Never the stored fence and rally counts: their default of 0 deletes the points.
-  const resettable = (n: string) => defaults[n] !== undefined && params[n] && !isStoredCount(n) && !sameValue(defaults[n], params[n].value);
+  // Nor what only the drone writes, such as sensor ids: it refuses the write.
+  const resettable = (n: string) => defaults[n] !== undefined && params[n] && !isStoredCount(n) && !docOf(n)?.ro && !sameValue(defaults[n], params[n].value);
   const toReset = [...selected].filter(resettable);
   const allShownSelected = rows.length > 0 && rows.every((p) => selected.has(p.name));
   const toggle = (name: string) => {

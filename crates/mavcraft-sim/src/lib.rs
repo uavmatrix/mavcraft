@@ -1828,7 +1828,12 @@ fn rx_loop(
                         .position(|p| Some(p.0.as_str()) == name.as_deref())
                     {
                         let t = v.params[i].2;
-                        v.params[i].1 = if v.px4 {
+                        // Like ArduPilot, refuse what only the vehicle itself
+                        // may write, and answer with the value it keeps.
+                        let refused = !v.px4 && v.params[i].0.ends_with("_DEVID");
+                        v.params[i].1 = if refused {
+                            v.params[i].1
+                        } else if v.px4 {
                             px4::decode(t, s.param_value)
                         } else if v.ap47 {
                             renames::stored_value(&v.params[i].0, s.param_value)

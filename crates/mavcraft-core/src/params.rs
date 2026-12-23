@@ -79,6 +79,17 @@ pub fn encode(fw: Firmware, ptype: u8, value: f64) -> f32 {
     f32::from_le_bytes(bytes)
 }
 
+/// Whether the value a vehicle answers with is the one written to it. PX4
+/// sends whole numbers byte for byte; every other value travels as an f32,
+/// which can't hold a large whole number exactly.
+pub fn same_on_wire(fw: Firmware, ptype: u8, wrote: f64, read: f64) -> bool {
+    if fw == Firmware::Px4 && ptype != REAL32 {
+        wrote.round() == read.round()
+    } else {
+        wrote as f32 == read as f32
+    }
+}
+
 /// The tree group a parameter belongs to: the text before the first `_`
 /// (`BATT_CAPACITY` → `BATT`), or the whole name when there is none.
 pub fn group_of(name: &str) -> &str {
@@ -273,6 +284,26 @@ mod tests {
         }
         assert_eq!(decode(Firmware::ArduPilot, INT32, 3.0), 3.0);
         assert_eq!(encode(Firmware::ArduPilot, INT8, 3.0), 3.0);
+    }
+
+    #[test]
+    fn answer_is_the_written_value() {
+        assert!(same_on_wire(Firmware::Px4, REAL32, 0.1, 0.1f32 as f64));
+        assert!(!same_on_wire(Firmware::Px4, REAL32, 10.0, 8.0));
+        assert!(same_on_wire(Firmware::Px4, UINT32, 2.0, 2.0));
+        assert!(!same_on_wire(Firmware::Px4, UINT8, 22.0, 1.0));
+        // PX4 answers exactly, so one off is another value.
+        assert!(!same_on_wire(
+            Firmware::Px4,
+            INT32,
+            20_000_001.0,
+            20_000_000.0
+        ));
+        // ArduPilot sends whole numbers as f32: 20,000,001 can't come back.
+        let back = 20_000_001.0f64 as f32 as f64;
+        assert_ne!(back, 20_000_001.0);
+        assert!(same_on_wire(Firmware::ArduPilot, INT32, 20_000_001.0, back));
+        assert!(!same_on_wire(Firmware::ArduPilot, INT32, 5.0, 65540.0));
     }
 
     #[test]

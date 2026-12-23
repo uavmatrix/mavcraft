@@ -11,6 +11,7 @@ pub fn defaults() -> Vec<(String, f32, MavParamType)> {
     let fixed: &[(&str, f32, MavParamType)] = &[
         ("FORMAT_VERSION", 120.0, i16t),
         ("SYSID_THISMAV", 1.0, i16t),
+        ("BARO1_DEVID", 65540.0, i32t),
         ("SYSID_MYGCS", 255.0, i16t),
         ("FRAME_CLASS", 1.0, i8t),
         ("FRAME_TYPE", 1.0, i8t),

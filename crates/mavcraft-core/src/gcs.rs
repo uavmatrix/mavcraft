@@ -3023,6 +3023,9 @@ impl Gcs {
         if acfly {
             crate::acfly::check_write(name, value).map_err(Error::BadParamValue)?;
         }
+        // ArduPilot cuts the decimals off a whole-number parameter: send the
+        // nearest one.
+        let value = crate::fleet::round_for(ptype, value);
         let ptype_enum =
             MavParamType::from_u8(ptype).unwrap_or(MavParamType::MAV_PARAM_TYPE_REAL32);
         let sub = self.subscribe();
@@ -3044,6 +3047,21 @@ impl Gcs {
                 if acfly {
                     // Each earlier attempt may still echo the written value.
                     v = self.read_back(sys, comp, name, fw, ptype, value, &sub, attempt)?;
+                } else if !params::same_on_wire(fw, ptype, value, v) {
+                    // A refused write answers with the old value. So does a
+                    // parameter download that is still running: ask again.
+                    match self.read_back(sys, comp, name, fw, ptype, value, &sub, 0) {
+                        Ok(now) => v = now,
+                        Err(e) => {
+                            if let Error::ParamNotStored(_, kept) = &e {
+                                self.emit(CoreEvent::ParamChanged {
+                                    name: name.into(),
+                                    value: *kept,
+                                });
+                            }
+                            return Err(e);
+                        }
+                    }
                 }
                 self.emit(CoreEvent::ParamChanged {
                     name: name.into(),
@@ -3091,7 +3109,7 @@ impl Gcs {
                 }) else {
                     break;
                 };
-                if !crate::acfly::same_value(ptype, wrote, read) {
+                if !params::same_on_wire(fw, ptype, wrote, read) {
                     return Err(Error::ParamNotStored(name.into(), read));
                 }
                 if strays == 0 {

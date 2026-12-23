@@ -404,6 +404,30 @@ fn motor_test_and_radio() {
 }
 
 #[test]
+fn a_refused_param_write_is_an_error() {
+    let (_sim, gcs, events) = setup(14687, false);
+    wait_until("params", Duration::from_secs(10), || {
+        events
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|e| matches!(e, CoreEvent::ParamsLoaded { .. }))
+    });
+    let before = gcs.param("BARO1_DEVID").unwrap();
+    // The vehicle answers a write it refuses with the value it keeps.
+    match gcs.set_param("BARO1_DEVID", 5.0) {
+        Err(mavcraft_core::Error::ParamNotStored(name, kept)) => {
+            assert_eq!(name, "BARO1_DEVID");
+            assert_eq!(kept, before);
+        }
+        r => panic!("expected ParamNotStored, got {r:?}"),
+    }
+    assert_eq!(gcs.param("BARO1_DEVID"), Some(before));
+    // A whole number is rounded, not cut: ArduPilot would store 1999.
+    assert_eq!(gcs.set_param("RTL_ALT", 1999.9).unwrap(), 2000.0);
+}
+
+#[test]
 fn overlapping_param_refreshes_share_one_download() {
     let (_sim, gcs, events) = setup(14671, false);
     // The first download has finished, not only got far.
