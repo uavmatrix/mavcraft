@@ -759,7 +759,15 @@ const TRI: MotorPos[] = m([
   [4, 180, null, 2],
 ]);
 
+/** FRAME_TYPE 6 turns a tricopter around: one motor in front, two behind. */
+const TRI_REVERSED: MotorPos[] = m([
+  [1, 120, null, 3],
+  [2, -120, null, 4],
+  [4, 0, null, 1],
+]);
+
 export function frameLayout(frameClass: number, frameType: number): MotorPos[] | null {
+  if (frameClass === 7 && frameType === 6) return TRI_REVERSED;
   return LAYOUTS[`${frameClass}:${frameType}`] ?? (frameClass === 5 ? Y6 : frameClass === 7 ? TRI : null);
 }
 
@@ -779,8 +787,16 @@ export function motorTestSteps(first: number, secs: number, count = 1): { at: nu
 
 /** Motors per ArduCopter FRAME_CLASS (matches the core's `motor_count`). */
 export function motorCount(frameClass: number): number {
-  const n: Record<number, number> = { 1: 4, 2: 6, 3: 8, 4: 8, 5: 6, 7: 3, 10: 1, 11: 2, 12: 12, 13: 4, 14: 10 };
+  const n: Record<number, number> = { 1: 4, 2: 6, 3: 8, 4: 8, 5: 6, 7: 3, 8: 1, 9: 2, 10: 2, 11: 2, 12: 12, 13: 4, 14: 10 };
   return n[frameClass] ?? 4;
+}
+
+/** Tests the vehicle's motor test has for a frame without a layout. Singles
+ *  and coaxes move their four flaps before the motors (5 and 6); a bicopter or
+ *  tailsitter takes right motor, right tilt, left motor, left tilt
+ *  (_output_test_seq in AP_MotorsSingle, AP_MotorsCoax, AP_MotorsTailsitter). */
+export function motorTestCount(frameClass: number): number {
+  return ({ 8: 6, 9: 6, 10: 4 } as Record<number, number>)[frameClass] ?? motorCount(frameClass);
 }
 
 /** Two motors on one arm, one above the other: the one tested first is the upper one. */

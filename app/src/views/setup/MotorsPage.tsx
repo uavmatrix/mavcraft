@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { OctagonX } from "lucide-react";
 import { core, isCoreError } from "../../lib/core";
 import { run } from "../../lib/actions";
-import { frameLayout, motorCount, motorLetter, motorTestSteps } from "../../lib/calibration";
+import { frameLayout, motorLetter, motorTestCount, motorTestSteps } from "../../lib/calibration";
 import { motorChannels } from "../../lib/droneModel";
 import { useApp, useVehicle } from "../../lib/store";
 import { ParamNumber, ParamSelect, SectionTitle } from "../../components/ParamControls";
@@ -83,7 +83,7 @@ function MultirotorMotorTest() {
   // The multicopter layouts mean nothing on a rover, boat or sub (FRAME_CLASS 1 is a Rover there).
   const layout = multirotor ? frameLayout(fc, ft) : null;
   // A tricopter's third test is its tail servo, not a motor.
-  const tests = layout ? layout.map((m) => m.test).sort((a, b) => a - b) : Array.from({ length: motorCount(fc) }, (_, i) => i + 1);
+  const tests = layout ? layout.map((m) => m.test).sort((a, b) => a - b) : Array.from({ length: motorTestCount(fc) }, (_, i) => i + 1);
   const count = Math.max(...tests);
   // A new QuadPlane frame isn't built until a reboot: the test would spin the old frame's motors.
   const pendingBoot = usePendingFrameReboot();
