@@ -8,6 +8,7 @@ const core = vi.hoisted(() => ({
   fleetFileSaveAs: vi.fn(),
   fleetFileWrite: vi.fn(),
   linkInfo: vi.fn(),
+  removeLink: vi.fn(),
 }));
 vi.mock("./core", () => ({ core, inTauri: false, isCoreError: () => false, onCoreEvent: vi.fn(), subscribeTelemetry: vi.fn() }));
 // Nothing is armed unless a test says so, so leaving links asks nothing.
@@ -63,6 +64,32 @@ describe("a link removed while last time's links are reopening", () => {
     await restoreOtherLinks("tcpout:10.0.0.1:1", ["tcpout:10.0.0.1:1", "tcpout:10.0.0.2:1", "tcpout:10.0.0.3:1"]);
     expect(core.addLink.mock.calls).toEqual([["tcpout:10.0.0.2:1"]]);
     expect(useSavedFleets.getState().lastOpen).toEqual(["tcpout:10.0.0.1:1", "tcpout:10.0.0.2:1"]);
+  });
+
+  it("is closed again when it was just opening", async () => {
+    const [one, two] = ["tcpout:10.0.0.1:1", "tcpout:10.0.0.2:1"];
+    useApp.getState().set({ connected: true });
+    useSavedFleets.getState().set({ lastOpen: [one, two] });
+    core.linkInfo.mockResolvedValue({ connected: true, url: one, links: [one], demo: false, simLinks: [] });
+    core.addLink.mockImplementation(async () => dropOpenLink(two));
+    core.removeLink.mockResolvedValue(undefined);
+    holdOpenLinks(true);
+    await restoreOtherLinks(one, [one, two]);
+    expect(core.removeLink.mock.calls).toEqual([[two]]);
+    expect(useSavedFleets.getState().lastOpen).toEqual([one]);
+  });
+
+  it("is closed again when it was just opening as the first of a fleet, and not remembered", async () => {
+    const [one, two] = ["tcpout:10.0.0.1:1", "tcpout:10.0.0.2:1"];
+    useApp.getState().setSettings({ recentLinks: [], lastLink: "" });
+    core.connect.mockImplementationOnce(async () => dropOpenLink(one)).mockResolvedValue(undefined);
+    core.disconnect.mockResolvedValue(undefined);
+    core.linkInfo.mockResolvedValue({ connected: true, url: two, links: [two], demo: false, simLinks: [] });
+    await openTogether([one, two]);
+    expect(core.disconnect).toHaveBeenCalledOnce();
+    expect(core.connect.mock.calls.map((c) => c[0])).toEqual([one, two]);
+    expect(useApp.getState().settings.recentLinks).toEqual([two]);
+    expect(useSavedFleets.getState().lastOpen).toEqual([two]);
   });
 });
 

@@ -966,7 +966,8 @@ export const useApp = create<AppStore>((set, get) => ({
     // Not grouped in the slim windows: each alarm sorts, opens and closes on its own there.
     const g = SLIM ? undefined : o?.group;
     // The same text (or group) while it is still up: update it instead of stacking a copy.
-    const same = g ? get().toasts.find((x) => x.group === g.key) : get().toasts.find((x) => !x.group && x.kind === kind && x.text === text);
+    // Not one with a button: each button does its own thing.
+    const same = g ? get().toasts.find((x) => x.group === g.key) : o?.action ? undefined : get().toasts.find((x) => !x.group && !x.action && x.kind === kind && x.text === text);
     const id = same ? same.id : ++toastId;
     let next: Toast;
     if (g) {

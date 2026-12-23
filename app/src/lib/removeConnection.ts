@@ -12,7 +12,7 @@ import { refreshLinks, useFleet } from "./fleet";
 import { useKnownDrones } from "./knownDrones";
 import { linkText } from "./linkLabel";
 import { guarded } from "./safety";
-import { dropOpenLink, forgetOpenLinks, isReplayLink, useSavedFleets, type SavedFleet } from "./savedFleets";
+import { dropOpenLink, isReplayLink, stopReopening, undropOpenLink, useSavedFleets, type SavedFleet } from "./savedFleets";
 import { DEFAULT_SETTINGS, useApp } from "./store";
 import { forgetDrone, isUavlink, unforgetDrone, uavlinkId } from "./uavlink";
 import { linkKey, metaLink } from "./vehicleMetaKey";
@@ -20,43 +20,73 @@ import { linkKey, metaLink } from "./vehicleMetaKey";
 /** Connections removed in this run. The Start screen holds on to the links it opened with, except these. */
 export const useRemoved = create<{ links: string[] }>(() => ({ links: [] }));
 
-/** The live links open now. */
-function openLinks(): string[] {
+/** The live links open now. Asks the core: one that just opened is not in the app's own list yet. */
+async function openLinks(): Promise<string[]> {
+  const info = await core.linkInfo().catch(() => null);
   const s = useApp.getState();
-  if (!s.connected || s.demo) return [];
-  const { links } = useFleet.getState();
+  if (!(info ?? s).connected || (info ?? s).demo) return [];
+  const links = info?.links ?? useFleet.getState().links;
   return (links.length ? links : [s.linkUrl ?? ""]).filter((u) => u && !isReplayLink(u));
 }
 
 /**
- * What `was` had of the removed connection (`mine`), back in `now` at its old
- * place. Anything else that changed since stays as it is now.
+ * What `was` had of the removed connection (`mine`), back in `now` before the
+ * one it stood before. Anything else that changed since stays as it is now.
  */
 export function putBack<T>(now: T[], was: T[], mine: (x: T) => boolean): T[] {
   if (now.some(mine)) return now;
   const out = [...now];
   was.forEach((x, i) => {
-    if (mine(x)) out.splice(Math.min(i, out.length), 0, x);
+    if (!mine(x)) return;
+    const next = was.slice(i + 1).find((y) => out.includes(y));
+    out.splice(next === undefined ? Math.min(i, out.length) : out.indexOf(next), 0, x);
   });
   return out;
 }
 
 const pick = <V>(o: Record<string, V>, keep: (k: string) => boolean): Record<string, V> => Object.fromEntries(Object.entries(o).filter(([k]) => keep(k)));
 
-/** `f` without the link, or null when that was its only one. */
-export function withoutLink(f: SavedFleet, url: string): SavedFleet | null {
-  const links = f.links.filter((u) => u !== url);
-  if (!links.length) return null;
-  return {
+/**
+ * The fleet, as the user last saved it, that each one changed here came from.
+ * A fleet the user saved again since is a new one, and Undo leaves it alone.
+ */
+const savedAs = new WeakMap<SavedFleet, SavedFleet>();
+const asSaved = (f: SavedFleet) => savedAs.get(f) ?? f;
+/** Fleets that lost their last link here, by id, in case Undo brings one of its links back. */
+const emptied = new Map<string, SavedFleet>();
+
+const changedFrom = (f: SavedFleet, now: SavedFleet) => {
+  savedAs.set(now, asSaved(f));
+  return now;
+};
+
+/** `f` without the link. */
+function withoutLink(f: SavedFleet, url: string): SavedFleet {
+  return changedFrom(f, {
     ...f,
-    links,
+    links: f.links.filter((u) => u !== url),
     drones: isUavlink(url) ? f.drones.filter((d) => d.id !== uavlinkId(url)) : f.drones,
     ...(f.names ? { names: pick(f.names, (u) => u !== url) } : {}),
-  };
+  });
 }
 
-/** Take `url` out of everything kept on this computer. Returns the saved fleets it was in, and what puts it all back. */
-export function forgetConnection(url: string): { fleets: string[]; undo: () => void } {
+/** `f` with the link back as it was saved. */
+function withLink(f: SavedFleet, url: string): SavedFleet {
+  const was = asSaved(f);
+  return changedFrom(f, {
+    ...f,
+    links: putBack(f.links, was.links, (u) => u === url),
+    drones: isUavlink(url) ? putBack(f.drones, was.drones, (d) => d.id === uavlinkId(url)) : f.drones,
+    ...(was.names ? { names: { ...pick(was.names, (u) => u === url), ...f.names } } : {}),
+  });
+}
+
+/**
+ * Take `url` out of everything kept on this computer. Returns the saved fleets
+ * it was in, and what puts it all back. `last` is what was open last time,
+ * read before the link was closed: closing one takes it off that list.
+ */
+export function forgetConnection(url: string, last: { lastOpen: string[]; beforeReplay: string[] } = useSavedFleets.getState()): { fleets: string[]; undo: () => void } {
   const app = useApp.getState();
   const was = app.settings;
   const known = useKnownDrones.getState();
@@ -64,11 +94,9 @@ export function forgetConnection(url: string): { fleets: string[]; undo: () => v
   const id = isUavlink(url) ? uavlinkId(url) : null;
 
   const changed = saved.fleets.flatMap((old, at) => (old.links.includes(url) ? [{ old, at, now: withoutLink(old, url) }] : []));
-  const left = saved.fleets.flatMap((f) => {
-    const c = changed.find((x) => x.old === f);
-    return c ? (c.now ? [c.now] : []) : [f];
-  });
-  const loadedGone = changed.some((c) => !c.now && c.old.id === saved.loadedId);
+  for (const c of changed) if (!c.now.links.length) emptied.set(c.now.id, c.now);
+  const left = saved.fleets.map((f) => changed.find((c) => c.old === f)?.now ?? f).filter((f) => f.links.length);
+  const loadedGone = changed.some((c) => !c.now.links.length && c.old.id === saved.loadedId);
 
   if (id) forgetDrone(id);
   else dropOpenLink(url);
@@ -109,9 +137,16 @@ export function forgetConnection(url: string): { fleets: string[]; undo: () => v
     k.set({ list: putBack(k.list, known.list, (d) => d.link === url) });
     const f = useSavedFleets.getState();
     // A fleet saved again or deleted since stays as the user left it.
-    const fleets = f.fleets.map((x) => changed.find((c) => c.now === x)?.old ?? x);
-    for (const c of changed) if (!c.now && !fleets.some((x) => x.id === c.old.id || x.name.toLowerCase() === c.old.name.toLowerCase())) fleets.splice(Math.min(c.at, fleets.length), 0, c.old);
-    f.set({ fleets, lastOpen: putBack(f.lastOpen, saved.lastOpen, is), beforeReplay: putBack(f.beforeReplay, saved.beforeReplay, is) });
+    const from = (x: SavedFleet) => changed.find((c) => asSaved(c.old) === asSaved(x));
+    const fleets = f.fleets.map((x) => (from(x) ? withLink(x, url) : x));
+    for (const c of changed) {
+      const gone = emptied.get(c.old.id);
+      if (!gone || !from(gone) || fleets.some((x) => x.id === gone.id || x.name.toLowerCase() === gone.name.toLowerCase())) continue;
+      emptied.delete(gone.id);
+      fleets.splice(Math.min(c.at, fleets.length), 0, withLink(gone, url));
+    }
+    undropOpenLink(url, last.lastOpen.includes(url));
+    f.set({ fleets, lastOpen: putBack(f.lastOpen, last.lastOpen, is), beforeReplay: putBack(f.beforeReplay, last.beforeReplay, is) });
   };
   return { fleets: changed.map((c) => c.old.name), undo };
 }
@@ -122,7 +157,8 @@ export function forgetConnection(url: string): { fleets: string[]; undo: () => v
  * it was shown as.
  */
 export async function removeConnection(url: string, name = linkText(url)) {
-  const open = openLinks();
+  const open = await openLinks();
+  const { lastOpen, beforeReplay } = useSavedFleets.getState();
   if (open.includes(url)) {
     const armed = useFleet.getState().vehicles.some((v) => v.link === url && v.armed);
     let closed = false;
@@ -130,7 +166,8 @@ export async function removeConnection(url: string, name = linkText(url)) {
       try {
         if (open.length > 1) await core.removeLink(url);
         else {
-          forgetOpenLinks();
+          // The other links from last time still open on the next start.
+          stopReopening();
           userDisconnected();
           await core.disconnect();
         }
@@ -141,7 +178,7 @@ export async function removeConnection(url: string, name = linkText(url)) {
     });
     if (!closed) return;
   }
-  const { fleets, undo } = forgetConnection(url);
+  const { fleets, undo } = forgetConnection(url, { lastOpen, beforeReplay });
   if (open.length > 1) void refreshLinks();
   sayRemoved(name, fleets, undo);
 }

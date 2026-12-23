@@ -16,7 +16,7 @@ import { useFleet } from "./fleet";
 import { startEntries, useKnownDrones, type KnownDrone } from "./knownDrones";
 import { linkName } from "./linkNames";
 import { putBack, removeConnection, removeDrone, useRemoved } from "./removeConnection";
-import { saveFleet, useSavedFleets } from "./savedFleets";
+import { forgetOpenLinks, noteOpenLinks, saveFleet, useSavedFleets } from "./savedFleets";
 import { DEFAULT_SETTINGS, useApp } from "./store";
 
 const id = "a".repeat(64);
@@ -41,6 +41,7 @@ beforeEach(() => {
   for (const f of Object.values(core)) f.mockReset().mockResolvedValue(undefined);
   Object.assign(safety, { ok: true, armed: [] });
   useSavedFleets.getState().reset();
+  forgetOpenLinks();
   useKnownDrones.getState().reset();
   useFleet.setState({ links: [], vehicles: [] });
   useApp.setState({
@@ -93,6 +94,74 @@ describe("removing a connection", () => {
     expect(useSavedFleets.getState().fleets.find((f) => f.name === "All")!.links).toEqual([tcp]);
     expect(useApp.getState().settings.lastLink).toBe(tcp);
     expect(useApp.getState().settings.recentLinks).toEqual([tcp, uav]);
+  });
+
+  it.each([
+    ["the first one first", [0, 1]],
+    ["the last one first", [1, 0]],
+  ])("Undo works in any order: %s", async (_, order) => {
+    const before = kept();
+    await removeConnection(uav);
+    await removeConnection(usb);
+    const undos = useApp.getState().toasts.map((x) => x.action!.run);
+    expect(undos).toHaveLength(2);
+    for (const i of order) undos[i]();
+    const fleets = (k: string) => JSON.parse(k).fleets;
+    expect(fleets(kept())).toEqual(fleets(before));
+  });
+
+  it("Undo brings back a fleet emptied by several removals, one link at a time", async () => {
+    useSavedFleets.getState().set({ fleets: [] });
+    saveFleet("Pair", [usb, tcp]);
+    await removeConnection(usb);
+    await removeConnection(tcp);
+    expect(useSavedFleets.getState().fleets).toEqual([]);
+    const [first, second] = useApp.getState().toasts.map((x) => x.action!.run);
+    first();
+    expect(useSavedFleets.getState().fleets.map((f) => f.links)).toEqual([[usb]]);
+    second();
+    expect(useSavedFleets.getState().fleets.map((f) => f.links)).toEqual([[usb, tcp]]);
+  });
+
+  it("Undo doesn't bring back a fleet the user deleted, or a link they saved it without", async () => {
+    await removeConnection(tcp);
+    saveFleet("All", [uav, usb]);
+    await removeConnection(usb);
+    const [first] = useApp.getState().toasts.map((x) => x.action!.run);
+    first();
+    expect(useSavedFleets.getState().fleets.find((f) => f.name === "All")!.links).toEqual([uav]);
+  });
+
+  it("two drones with the same name each get their own Undo", async () => {
+    await removeConnection(usb, "Quadcopter");
+    await removeConnection(tcp, "Quadcopter");
+    useApp.getState().toasts.forEach((x) => x.action!.run());
+    expect(useApp.getState().settings.recentLinks).toEqual([tcp, uav, usb]);
+  });
+
+  it("a link taken back still reopens on the next start while others are open", async () => {
+    await removeConnection(uav);
+    undo();
+    noteOpenLinks([usb], true, false);
+    expect(useSavedFleets.getState().lastOpen).toEqual([usb, uav]);
+  });
+
+  it("removing the only open link leaves the others from last time, and Undo knows it was one", async () => {
+    useApp.setState({ connected: true, linkUrl: usb });
+    useFleet.setState({ links: [usb] });
+    await removeConnection(usb);
+    expect(core.disconnect).toHaveBeenCalledOnce();
+    expect(useSavedFleets.getState().lastOpen).toEqual([uav]);
+    undo();
+    expect(useSavedFleets.getState().lastOpen).toEqual([uav, usb]);
+  });
+
+  it("closes a link the core just opened", async () => {
+    core.linkInfo.mockResolvedValue({ connected: true, demo: false, url: usb, links: [usb, tcp], simLinks: [] });
+    useApp.setState({ connected: true, linkUrl: usb });
+    useFleet.setState({ links: [usb] });
+    await removeConnection(tcp);
+    expect(core.removeLink).toHaveBeenCalledWith(tcp);
   });
 
   it("keeps the names of a port while another connection still uses it", async () => {
@@ -151,5 +220,6 @@ describe("putBack", () => {
     expect(putBack(["a", "c"], ["a", "b", "c"], is)).toEqual(["a", "b", "c"]);
     expect(putBack(["b", "a"], ["a", "b"], is)).toEqual(["b", "a"]);
     expect(putBack([], ["a", "b"], is)).toEqual(["b"]);
+    expect(putBack(["x", "y", "c"], ["b", "c"], is)).toEqual(["x", "y", "b", "c"]);
   });
 });

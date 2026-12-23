@@ -86,13 +86,24 @@ let pending: string[] = [];
 /** Bumped whenever the user leaves the current links; a reopen in progress stops at the next step. */
 let session = 0;
 
-/** Links the user removed while a reopen was running: it skips them. */
+/** Links the user removed while others were being opened: skipped, and closed again when they were just opening. */
 const dropped = new Set<string>();
+
+/** A new round of opening links starts: what was removed before it may be opened again. */
+export const allowRemoved = () => dropped.clear();
+
+/** Close `url` again if the user removed it while it was opening. True when they did. */
+export async function closeIfRemoved(url: string, main: boolean): Promise<boolean> {
+  if (!dropped.has(url)) return false;
+  await (main ? core.disconnect() : core.removeLink(url)).catch(() => {});
+  if (main) useApp.getState().set({ connected: false });
+  return true;
+}
 
 /** Stop tracking "last time" while links are being reopened (from before the main link opens). */
 export function holdOpenLinks(on: boolean) {
   restoring = on;
-  if (on) dropped.clear();
+  if (on) allowRemoved();
 }
 
 /** Keep the links open now as the ones to reopen next start. Called whenever the core's list changes. */
@@ -115,9 +126,15 @@ export function forgetLoadedFleet() {
   if (useSavedFleets.getState().loadedId) useSavedFleets.getState().set({ loadedId: "" });
 }
 
+/** Stop a reopen in progress. What it had not opened yet stays on the list for next start. */
+export function stopReopening() {
+  session++;
+}
+
 /** The user disconnected or switched link: start with nothing extra next time, and stop any reopen. */
 export function forgetOpenLinks() {
-  session++;
+  stopReopening();
+  allowRemoved();
   pending = [];
   useSavedFleets.getState().set({ lastOpen: [], beforeReplay: [], loadedId: "" });
 }
@@ -181,7 +198,7 @@ export async function reopenAfterReplay(settleMs = 400) {
     if (mine !== session) return;
     if (after) noteOpenLinks(after.links ?? [], after.connected, after.demo, after.simLinks);
     const st = useApp.getState();
-    const opened = links.length - failed.length;
+    const opened = links.filter((u) => !dropped.has(u)).length - failed.length;
     if (opened) st.toast("ok", i18n.t("fleets.backAfterReplay", { count: opened }));
     if (failed.length) st.toast("warn", i18n.t("fleets.restoreFailed", { count: failed.length }));
   } finally {
@@ -191,7 +208,7 @@ export async function reopenAfterReplay(settleMs = 400) {
 
 /**
  * Open `links` in order: the first that opens becomes the main link, the rest
- * are added next to it. Returns the ones that failed. Stops when `mine` is no
+ * are added next to it. Returns the ones that are not open. Stops when `mine` is no
  * longer the current session.
  */
 async function openLinks(links: string[], mine: number): Promise<string[]> {
@@ -201,7 +218,10 @@ async function openLinks(links: string[], mine: number): Promise<string[]> {
   try {
     for (const u of links) {
       if (mine !== session) break;
-      if (dropped.has(u)) continue;
+      if (dropped.has(u)) {
+        failed.push(u);
+        continue;
+      }
       // Picked by the user: vehicles heard there join the fleet by themselves.
       // With the main link down, the first that opens becomes the main one.
       const main = !useApp.getState().connected;
@@ -211,10 +231,13 @@ async function openLinks(links: string[], mine: number): Promise<string[]> {
         if (main) {
           await (sim === undefined ? core.connect(u, true) : core.connect(u, false, sim));
           if (mine !== session) break;
-          useApp.getState().set({ connected: true, linkUrl: u, demo: false });
-          rememberLink(u);
+          if (!(await closeIfRemoved(u, true))) {
+            useApp.getState().set({ connected: true, linkUrl: u, demo: false });
+            rememberLink(u);
+          } else failed.push(u);
         } else {
           await (sim === undefined ? core.addLink(u, true) : core.addLink(u, false, sim));
+          if (await closeIfRemoved(u, false)) failed.push(u);
         }
       } catch (e) {
         failed.push(u);
@@ -224,6 +247,7 @@ async function openLinks(links: string[], mine: number): Promise<string[]> {
   } finally {
     restoring = false;
   }
+  // Still removed: not a failure. Removed and taken back: kept for next start.
   return failed.filter((u) => !dropped.has(u));
 }
 
@@ -235,6 +259,12 @@ export function dropOpenLink(url: string) {
   if (lastOpen.includes(url)) useSavedFleets.getState().set({ lastOpen: lastOpen.filter((u) => u !== url) });
   // Forgotten during a replay: it must not come back when the replay closes.
   if (beforeReplay.includes(url)) useSavedFleets.getState().set({ beforeReplay: beforeReplay.filter((u) => u !== url) });
+}
+
+/** The user took back removing a link. If it was open last time (`last`), it stays on that list until it opens. */
+export function undropOpenLink(url: string, last: boolean) {
+  dropped.delete(url);
+  if (last && !pending.includes(url)) pending = [...pending, url];
 }
 
 /**
@@ -252,10 +282,14 @@ export async function restoreOtherLinks(main: string, want: string[]) {
   try {
     for (const u of rest) {
       if (mine !== session || !useApp.getState().connected) break;
-      if (dropped.has(u)) continue;
+      if (dropped.has(u)) {
+        failed.push(u);
+        continue;
+      }
       try {
         await core.addLink(u);
-        opened++;
+        if (await closeIfRemoved(u, false)) failed.push(u);
+        else opened++;
       } catch (e) {
         failed.push(u);
         console.warn("restore link", u, e);
@@ -397,15 +431,17 @@ async function openAll(fleet: SavedFleet) {
   useApp.getState().set({ connected: false });
   const failed = await openLinks(fleet.links, mine);
   if (mine !== session) return;
+  const total = fleet.links.filter((u) => !dropped.has(u)).length;
+  if (!total) return;
   // Until the user leaves these links, Save offers to update this fleet.
-  if (failed.length < fleet.links.length) useSavedFleets.getState().set({ loadedId: fleet.id });
+  if (failed.length < total) useSavedFleets.getState().set({ loadedId: fleet.id });
   const info = await core.linkInfo().catch(() => null);
   if (mine !== session) return;
   if (info) noteOpenLinks(info.links ?? [], info.connected, info.demo, info.simLinks);
   const st = useApp.getState();
-  if (failed.length === fleet.links.length) st.toast("error", i18n.t("fleets.openFailedAll", { name: fleet.name }));
-  else if (failed.length) st.toast("warn", i18n.t("fleets.openedSome", { name: fleet.name, count: fleet.links.length - failed.length, total: fleet.links.length }));
-  else st.toast("ok", i18n.t("fleets.opened", { name: fleet.name, count: fleet.links.length }));
+  if (failed.length === total) st.toast("error", i18n.t("fleets.openFailedAll", { name: fleet.name }));
+  else if (failed.length) st.toast("warn", i18n.t("fleets.openedSome", { name: fleet.name, count: total - failed.length, total }));
+  else st.toast("ok", i18n.t("fleets.opened", { name: fleet.name, count: total }));
 }
 
 /** Open these links together, as last time: the first as the main link. Asks first while any vehicle is armed. */

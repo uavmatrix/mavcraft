@@ -113,6 +113,7 @@ export function StartView() {
   const openLinks = useFleet((s) => s.links);
   const onUsb = hero ? usb.find((b) => b.port === serialPortOf(hero.link)) : undefined;
   const isOpen = (b: UsbBoard) => connected && [linkUrl ?? "", ...openLinks].some((u) => serialPortOf(u) === b.port);
+  const boardHere = onUsb && !isOpen(onUsb) ? onUsb : undefined;
   const boards = usb
     .filter((b) => b !== onUsb && !isOpen(b))
     .map((b) => {
@@ -133,10 +134,10 @@ export function StartView() {
 
   const status = working
     ? { tone: "bg-warn animate-pulse", text: t("link.searching"), cls: "text-warn" }
-    : waiting
-      ? { tone: "bg-ok animate-pulse", text: hero && linkUrl === hero.link ? t("link.waiting") : t("start.listening", { link: linkLabel(linkUrl) }), cls: "text-ok" }
-      : onUsb
-        ? { tone: "bg-ok", text: t("start.usbFound", { port: isolate(onUsb.port) }), cls: "text-ok" }
+    : boardHere
+      ? { tone: "bg-ok", text: t("start.usbFound", { port: isolate(boardHere.port) }), cls: "text-ok" }
+      : waiting
+        ? { tone: "bg-ok animate-pulse", text: hero && linkUrl === hero.link ? t("link.waiting") : t("start.listening", { link: linkLabel(linkUrl) }), cls: "text-ok" }
         : { tone: "bg-dim", text: hero?.drone ? t("start.lastHeard", { when: ago(hero.drone.seen) }) : t("start.neverHeard"), cls: "text-muted" };
   const title = hero ? nameOf(hero) : t("start.firstTitle");
 
