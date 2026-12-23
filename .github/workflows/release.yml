@@ -48,6 +48,11 @@ name: Release
 # "android_tag" set (v0.2.21). It builds the APK with that version from the
 # chosen branch, attaches it to that release and sends it to the Store; the
 # desktop builds are left alone.
+#
+# macOS only, for a release that is already out: run it by hand with
+# "macos_tag" set. It builds that release's own code (not the chosen branch's),
+# attaches the .dmg to it and publishes macOS in the Store; the other platforms
+# are left alone. For a release whose Mac build is missing.
 on:
   release:
     types: [published]
@@ -55,6 +60,10 @@ on:
     inputs:
       android_tag:
         description: Android only, for this published release tag (e.g. v0.2.21). Empty = signed test build of everything.
+        type: string
+        default: ""
+      macos_tag:
+        description: macOS only, for this published release tag (e.g. v0.2.36), from that release's own code.
         type: string
         default: ""
 
@@ -81,6 +90,8 @@ jobs:
       tag: ${{ steps.v.outputs.tag }}
       notes: ${{ steps.v.outputs.notes }}
       android_only: ${{ steps.v.outputs.android_only }}
+      macos_only: ${{ steps.v.outputs.macos_only }}
+      matrix: ${{ steps.pick.outputs.matrix }}
     steps:
       - uses: actions/checkout@v7
       - id: v
@@ -92,23 +103,29 @@ jobs:
           HAS_STORE_TOKEN: ${{ secrets.MAVCRAFT_STORE_UPLOAD_TOKEN != '' }}
           EVENT: ${{ github.event_name }}
           ANDROID_TAG: ${{ inputs.android_tag }}
+          MACOS_TAG: ${{ inputs.macos_tag }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [ "$EVENT" = workflow_dispatch ] && [ -n "$ANDROID_TAG" ]; then
-            # Android only, for a release that is already out.
-            if ! rel=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$ANDROID_TAG"); then
-              echo "::error::No release with tag $ANDROID_TAG"
+          if [ -n "$ANDROID_TAG" ] && [ -n "$MACOS_TAG" ]; then
+            echo "::error::Set android_tag or macos_tag, not both"
+            exit 1
+          fi
+          if [ "$EVENT" = workflow_dispatch ] && [ -n "$ANDROID_TAG$MACOS_TAG" ]; then
+            # One platform, for a release that is already out.
+            TAG="$ANDROID_TAG$MACOS_TAG"
+            if ! rel=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG"); then
+              echo "::error::No release with tag $TAG"
               exit 1
             fi
             if [ "$(echo "$rel" | jq -r .draft)" = true ]; then
-              echo "::error::Release $ANDROID_TAG is still a draft"
+              echo "::error::Release $TAG is still a draft"
               exit 1
             fi
-            TAG="$ANDROID_TAG"
             PRERELEASE=$(echo "$rel" | jq -r .prerelease)
             # The Store shows the same notes as the release (base64: one line, any text).
             echo "notes=$(echo "$rel" | jq -r '.body // ""' | base64 -w0)" >> "$GITHUB_OUTPUT"
-            echo "android_only=true" >> "$GITHUB_OUTPUT"
+            if [ -n "$MACOS_TAG" ]; then only=macos_only; else only=android_only; fi
+            echo "$only=true" >> "$GITHUB_OUTPUT"
           elif [ "$EVENT" = workflow_dispatch ]; then
             # Signed test build: the version in Cargo.toml, no release, no Store.
             version="$(grep -m1 -E '^version = "' Cargo.toml | cut -d'"' -f2)"
@@ -140,6 +157,27 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "channel=$channel" >> "$GITHUB_OUTPUT"
           echo "Releasing $version on $channel"
+      # The 64-bit ARM builds run natively on GitHub's free arm64 runners: Linux
+      # boards and laptops (Raspberry Pi 5, Jetson and the like), and Windows 11
+      # on ARM (Snapdragon laptops). Same steps as x64.
+      # macOS is one universal app for Apple silicon and Intel Macs, which the
+      # Store serves to both (darwin-universal). It is built on an Intel Mac: the
+      # Apple silicon ones (macos-latest) are often all taken, and GitHub cancels a
+      # job that gets none in 15 minutes (release-mac-retry.yml queues it again).
+      - id: pick
+        name: Platforms to build
+        env:
+          MACOS_ONLY: ${{ steps.v.outputs.macos_only }}
+        run: |
+          all='[
+            {"os":"ubuntu-22.04","name":"linux-x64","bundles":"deb,appimage","args":"","bundle":"target/release/bundle"},
+            {"os":"windows-latest","name":"windows-x64","bundles":"nsis","args":"","bundle":"target/release/bundle"},
+            {"os":"ubuntu-22.04-arm","name":"linux-arm64","bundles":"deb,appimage","args":"","bundle":"target/release/bundle"},
+            {"os":"windows-11-arm","name":"windows-arm64","bundles":"nsis","args":"","bundle":"target/release/bundle"},
+            {"os":"macos-26-intel","name":"macos-universal","bundles":"app,dmg","args":"--target universal-apple-darwin","bundle":"target/universal-apple-darwin/release/bundle"}
+          ]'
+          picked=$(jq -c --arg only "$MACOS_ONLY" '[.[] | select($only != "true" or .name == "macos-universal")]' <<<"$all")
+          echo "matrix={\"include\":$picked}" >> "$GITHUB_OUTPUT"
 
   build:
     needs: prepare
@@ -147,38 +185,7 @@ jobs:
     strategy:
       # One platform failing doesn't cancel the others' installers.
       fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-22.04
-            name: linux-x64
-            bundles: deb,appimage
-            args: ""
-            bundle: target/release/bundle
-          - os: windows-latest
-            name: windows-x64
-            bundles: nsis
-            args: ""
-            bundle: target/release/bundle
-          # 64-bit ARM, built natively on GitHub's free arm64 runners: Linux
-          # boards and laptops (Raspberry Pi 5, Jetson and the like), and
-          # Windows 11 on ARM (Snapdragon laptops). Same steps as x64.
-          - os: ubuntu-22.04-arm
-            name: linux-arm64
-            bundles: deb,appimage
-            args: ""
-            bundle: target/release/bundle
-          - os: windows-11-arm
-            name: windows-arm64
-            bundles: nsis
-            args: ""
-            bundle: target/release/bundle
-          # One universal app for Apple silicon and Intel Macs. The Store
-          # serves it to both architectures (darwin-universal).
-          - os: macos-latest
-            name: macos-universal
-            bundles: app,dmg
-            args: "--target universal-apple-darwin"
-            bundle: target/universal-apple-darwin/release/bundle
+      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     # A normal build takes ~25 min; Apple notarization can add an hour or two.
@@ -191,6 +198,9 @@ jobs:
       CHANNEL: ${{ needs.prepare.outputs.channel }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          # With macos_tag: the released code. Otherwise what started this run.
+          ref: ${{ needs.prepare.outputs.macos_only == 'true' && format('refs/tags/{0}', needs.prepare.outputs.tag) || '' }}
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -342,13 +352,14 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.tag }}
         run: |
           b="${{ matrix.bundle }}"
           files=()
           for f in "$b"/deb/*.deb "$b"/appimage/*.AppImage "$b"/nsis/*-setup.exe "$b"/dmg/*.dmg; do
             [ -f "$f" ] && files+=("$f")
           done
-          gh release upload "${{ github.event.release.tag_name }}" "${files[@]}" --clobber
+          gh release upload "$TAG" "${files[@]}" --clobber
       - name: Upload to the Store
         if: needs.prepare.outputs.store == 'true'
         shell: bash
@@ -382,7 +393,9 @@ jobs:
         shell: bash
         env:
           NOTES: ${{ github.event.release.body }}
+          NOTES_B64: ${{ needs.prepare.outputs.notes }}
         run: |
+          [ -n "$NOTES_B64" ] && NOTES=$(printf %s "$NOTES_B64" | base64 --decode)
           # Only this build's own platforms, so the others go live on their own.
           case "${{ matrix.name }}" in
             linux-x64) platforms='["linux-x86_64-appimage","linux-x86_64-deb"]' ;;
@@ -403,6 +416,7 @@ jobs:
 
   android:
     needs: prepare
+    if: needs.prepare.outputs.macos_only != 'true'
     name: android-arm64
     runs-on: ubuntu-22.04
     timeout-minutes: 60
