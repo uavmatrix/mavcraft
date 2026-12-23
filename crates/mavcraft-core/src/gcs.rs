@@ -1852,6 +1852,21 @@ impl Gcs {
                 }),
             );
         }
+        // Relay states, for the relay buttons and the Outputs drawer. ArduPilot
+        // sends them only when asked, whatever its own stream rates are.
+        if full && self.firmware() == Firmware::ArduPilot {
+            let _ = self.tx(
+                conn,
+                &MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
+                    param1: crate::servo::RELAY_STATUS as f32,
+                    param2: 1_000_000.0 / crate::servo::RELAY_STATUS_HZ,
+                    command: MavCmd::MAV_CMD_SET_MESSAGE_INTERVAL,
+                    target_system: sys,
+                    target_component: comp,
+                    ..Default::default()
+                }),
+            );
+        }
         // While the tuning graph is open its messages keep the graph's rate,
         // also when the watchdog asks for the normal streams again.
         if full && sys == self.inner.target_sys.load(Ordering::SeqCst) {

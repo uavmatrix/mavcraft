@@ -865,6 +865,9 @@ impl Vehicle {
                 MavSeverity::MAV_SEVERITY_INFO,
                 format!("Reached command #{reached}"),
             );
+            self.outbox.push(MavMessage::MISSION_ITEM_REACHED(
+                MISSION_ITEM_REACHED_DATA { seq: reached },
+            ));
             self.wp += 1;
             if self.wp as usize >= self.mission.len() {
                 self.say(

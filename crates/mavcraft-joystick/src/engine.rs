@@ -523,7 +523,8 @@ impl Joystick {
         let mut next = Instant::now();
         let mut mem = ButtonChannels::default();
         let mut presses: Vec<Press> = Vec::new();
-        let mut relays: HashMap<u8, bool> = HashMap::new();
+        // Relays this joystick toggled, and when.
+        let mut relays: HashMap<u8, (bool, Instant)> = HashMap::new();
         // The gimbal axes were off centre last tick (a stop is still owed).
         let mut gimbal_moving = false;
         let mut ranges: [Option<(u16, u16)>; CHANNELS] = [None; CHANNELS];
@@ -574,6 +575,7 @@ impl Joystick {
                 params_at = Instant::now() - Duration::from_secs(10);
                 // Latched button channels belong to the vehicle it left.
                 mem = ButtonChannels::default();
+                relays.clear();
             }
             // Waiting to drive a newly active vehicle: follow its parameters
             // as they arrive, so the stick check uses its channel map.
@@ -836,12 +838,13 @@ impl Joystick {
                                 match &b.action {
                                     Action::None | Action::DisableJoystick => {}
                                     Action::RelayToggle { relay } => {
-                                        let on = relays.entry(*relay).or_insert(false);
-                                        *on = !*on;
-                                        to_fire.push(Action::Relay {
-                                            relay: *relay,
-                                            on: *on,
-                                        });
+                                        let t = self.inner.gcs.telemetry();
+                                        let own =
+                                            relays.get(relay).map(|&(on, at)| (on, at.elapsed()));
+                                        let on =
+                                            !relay_is_on(*relay, t.relay_present, t.relay_on, own);
+                                        relays.insert(*relay, (on, Instant::now()));
+                                        to_fire.push(Action::Relay { relay: *relay, on });
                                     }
                                     a => to_fire.push(a.clone()),
                                 }
@@ -1043,10 +1046,7 @@ impl Joystick {
             Action::Rtl => g.return_to_launch(),
             Action::Land => g.land(),
             Action::StartMission => g.start_mission(),
-            Action::Relay { relay, on } => c(
-                MavCmd::MAV_CMD_DO_SET_RELAY,
-                [*relay as f32, *on as u8 as f32, 0.0, 0.0, 0.0, 0.0, 0.0],
-            ),
+            Action::Relay { relay, on } => g.set_relay(*relay, *on),
             Action::RelayRepeat {
                 relay,
                 count,
@@ -1115,6 +1115,22 @@ impl Joystick {
             code,
             detail,
         });
+    }
+}
+
+/// How long the joystick's own last toggle of a relay is newer than what the
+/// vehicle reports.
+const RELAY_REPORT_LAG: Duration = Duration::from_secs(1);
+
+/// Whether `relay` is on: as the vehicle reports it (`present` and `on` of
+/// RELAY_STATUS), so a relay switched some other way toggles right. `own` is
+/// what the joystick last set, and how long ago: it counts for a moment, until
+/// the report catches up, and where the vehicle reports nothing.
+fn relay_is_on(relay: u8, present: u16, on: u16, own: Option<(bool, Duration)>) -> bool {
+    let bit = 1u16.checked_shl(relay.into()).unwrap_or(0);
+    match own {
+        Some((set, ago)) if ago < RELAY_REPORT_LAG || present & bit == 0 => set,
+        _ => on & bit != 0,
     }
 }
 
@@ -1289,6 +1305,21 @@ fn save(sh: &Shared) {
 mod tests {
     use super::*;
     use crate::profile::Source;
+
+    #[test]
+    fn a_relay_toggles_from_what_the_vehicle_reports() {
+        let ago = Duration::from_secs;
+        // Switched on in the Outputs drawer or by the mission.
+        assert!(relay_is_on(1, 0b11, 0b10, None));
+        assert!(relay_is_on(1, 0b11, 0b10, Some((false, ago(5)))));
+        assert!(!relay_is_on(0, 0b11, 0b10, Some((true, ago(5)))));
+        // Pressed again before the next report.
+        assert!(relay_is_on(0, 0b11, 0, Some((true, ago(0)))));
+        // Nothing reported: what the joystick set.
+        assert!(!relay_is_on(0, 0, 0, None));
+        assert!(relay_is_on(0, 0, 0, Some((true, ago(60)))));
+        assert!(!relay_is_on(200, 0xffff, 0xffff, None));
+    }
 
     #[test]
     fn handover_needs_centred_sticks() {
