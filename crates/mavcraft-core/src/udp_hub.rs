@@ -24,6 +24,7 @@ use mavlink::{MAVLinkV2MessageRaw, MavlinkVersion, Message, SigningConfig, Signi
 /// An address not heard from for this long gets no more broadcasts.
 const PEER_TTL: Duration = Duration::from_secs(60);
 const POLL: Duration = Duration::from_millis(100);
+const RECV_BUFFER: usize = 4 * 1024 * 1024;
 /// Most addresses remembered: a sender rotating its port can't make every
 /// broadcast go out thousands of times.
 const MAX_PEERS: usize = 64;
@@ -266,6 +267,13 @@ pub fn open(
     let public = UdpSocket::bind(addr)?;
     let inner = UdpSocket::bind("127.0.0.1:0")?;
     let link = UdpSocket::bind("127.0.0.1:0")?;
+    // A log download comes in thousands of packets a second. What doesn't fit
+    // while we are busy is lost, and the system's own size is small.
+    for s in [&public, &link] {
+        if let Err(e) = socket2::SockRef::from(s).set_recv_buffer_size(RECV_BUFFER) {
+            log::debug!("could not enlarge a receive buffer: {e}");
+        }
+    }
     link.connect(inner.local_addr()?)?;
     inner.connect(link.local_addr()?)?;
     public.set_read_timeout(Some(POLL))?;
