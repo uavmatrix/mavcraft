@@ -24,5 +24,8 @@ describe("reasonText", () => {
   });
   it("leaves no secret in it", () => {
     expect(scrubText(reasonText({ code: "x", password: "hunter2", url: "rtsp://a:b@h/s" }))).toBe('{"code":"x","password":"(removed)","url":"rtsp://a:(removed)@h/s"}');
+    // Quotes, spaces and backslashes in it, and a text cut off in the middle.
+    expect(scrubText(JSON.stringify({ password: 'pre"suffix se\\cret', n: 1 }))).toBe('{"password":"(removed)","n":1}');
+    expect(scrubText('{"token": "abc def')).toBe('{"token": "(removed)"');
   });
 });

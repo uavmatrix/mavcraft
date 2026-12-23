@@ -67,7 +67,8 @@ export function logUi(area: string, level: LogLevel, message: string) {
 export function scrubText(text: string): string {
   return text
     .replace(/(\b[a-z][a-z0-9+.-]*:\/\/)([^\s/:@"']*):([^\s/@"']*)@/gi, "$1$2:(removed)@")
-    .replace(/\b(password|passwd|pwd|token|secret|apikey)("?\s*[=:]\s*"?)[^\s&,;"]+/gi, "$1$2(removed)");
+    .replace(/\b(password|passwd|pwd|token|secret|apikey)("\s*:\s*)"(?:[^"\\]|\\.)*"?/gi, '$1$2"(removed)"')
+    .replace(/\b(password|passwd|pwd|token|secret|apikey)(\s*[=:]\s*)[^\s&,;"]+/gi, "$1$2(removed)");
 }
 
 /** Write a UI error into the app log (best effort, never throws). */
