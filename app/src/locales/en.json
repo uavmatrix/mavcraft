@@ -5285,6 +5285,11 @@
       "title": "Install {{file}} from {{plugin}} on the drone?",
       "body": "It runs on the flight controller once scripting restarts or the drone reboots.",
       "ok": "Install on drone"
+    },
+    "paramRange": {
+      "title": "Write outside the recommended range?",
+      "body": "{{list}}. ArduPilot takes these values, but they are outside the range it recommends.",
+      "ok": "Write anyway"
     }
   },
   "licences": {

@@ -5286,6 +5286,11 @@
       "title": "{{plugin}} eklentisinden {{file}} dronda kurulsun mu?",
       "body": "Betikleme yeniden başladığında ya da dron yeniden başlatıldığında uçuş kontrolcüsünde çalışır.",
       "ok": "Dron'a kur"
+    },
+    "paramRange": {
+      "title": "Önerilen aralığın dışında yazılsın mı?",
+      "body": "{{list}}. ArduPilot bu değerleri kabul eder, ancak önerdiği aralığın dışındalar.",
+      "ok": "Yine de yaz"
     }
   },
   "licences": {

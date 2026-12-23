@@ -13,7 +13,8 @@ import { core, type Param } from "../lib/core";
 import { run } from "../lib/actions";
 import { useApp } from "../lib/store";
 import { guard } from "../lib/safety";
-import { checkValue, loadPx4Meta, unitLabel, usePx4Meta } from "../lib/px4";
+import { okOutsideRange } from "../lib/paramRange";
+import { checkWrite, loadPx4Meta, unitLabel, usePx4Meta } from "../lib/px4";
 import { ConfirmButton } from "../components/VehicleActions";
 import { paramAlias } from "../lib/paramNames";
 import { devIdClass as devCls, describeDevId } from "../lib/devId";
@@ -208,11 +209,15 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
       (!group || (group === MODIFIED ? isModified(p) : groupOf(p.name) === group)) &&
       (!query || nameMatches(p.name, query) || (words.length > 2 && searchText(docOf(p.name)).includes(words))),
   );
+  const ptypeOf = (name: string) => params[name]?.ptype;
   /** Write one value after checking it against the metadata. */
   const write = async (name: string, v: number) => {
     const m = docOf(name);
-    const bad = checkValue(m, v, params[name]?.ptype);
-    if (bad) {
+    const bad = checkWrite(fw, m, v, params[name]?.ptype);
+    const target = shownSysid();
+    if (bad === "unusual") {
+      if (!(await okOutsideRange([{ name, value: v }], fw, docOf, ptypeOf))) return false;
+    } else if (bad) {
       useApp.getState().toast(
         "warn",
         bad === "integer"
@@ -225,7 +230,7 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
       return false;
     }
     const ok =
-      (await run(core.setParam(name, v), "params.saved", {
+      (await run(core.setParam(name, v, target), "params.saved", {
         name,
         value: v,
       })) !== undefined;
@@ -298,6 +303,8 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
   const writeAll = async () => {
     // The whole batch goes to the drone it started on; it stops if that changes.
     const target = shownSysid();
+    const list = pending.map((name) => ({ name, value: Number(edits[name]) }));
+    if (!(await okOutsideRange(list, fw, docOf, ptypeOf))) return;
     // Many values at once while armed: asked first, as a parameter file is.
     if (pending.length > 1 && !(await guard({ kind: "params", count: pending.length }, () => {}))) return;
     let n = 0;
@@ -312,7 +319,8 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
         continue;
       }
       const v = Number(edits[name]);
-      if (!isFinite(v) || checkValue(docOf(name), v, params[name]?.ptype)) {
+      const bad = checkWrite(fw, docOf(name), v, params[name]?.ptype);
+      if (!isFinite(v) || (bad && bad !== "unusual")) {
         kept[name] = edits[name];
         continue;
       }

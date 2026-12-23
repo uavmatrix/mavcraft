@@ -5394,6 +5394,11 @@
       "title": "Nainstalovat {{file}} z {{plugin}} do dronu?",
       "body": "Spustí se na letovém kontroléru po restartu skriptování nebo restartu dronu.",
       "ok": "Nainstalovat do dronu"
+    },
+    "paramRange": {
+      "title": "Zapsat mimo doporučený rozsah?",
+      "body": "{{list}}. ArduPilot tyto hodnoty přijme, ale leží mimo rozsah, který doporučuje.",
+      "ok": "Přesto zapsat"
     }
   },
   "licences": {

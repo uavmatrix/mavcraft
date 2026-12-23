@@ -5284,6 +5284,11 @@
       "title": "Installera {{file}} från {{plugin}} på drönaren?",
       "body": "Den körs på flygkontrollen när skriptningen startar om eller drönaren startar om.",
       "ok": "Installera på drönare"
+    },
+    "paramRange": {
+      "title": "Skriva utanför det rekommenderade området?",
+      "body": "{{list}}. ArduPilot tar emot värdena, men de ligger utanför det område som rekommenderas.",
+      "ok": "Skriv ändå"
     }
   },
   "licences": {

@@ -5341,6 +5341,11 @@
       "title": "Installer {{file}} de {{plugin}} sur le drone ?",
       "body": "Il s'exécute sur le contrôleur de vol au redémarrage du scripting ou du drone.",
       "ok": "Installer sur le drone"
+    },
+    "paramRange": {
+      "title": "Écrire hors de la plage recommandée ?",
+      "body": "{{list}}. ArduPilot accepte ces valeurs, mais elles sont hors de la plage qu'il recommande.",
+      "ok": "Écrire quand même"
     }
   },
   "licences": {

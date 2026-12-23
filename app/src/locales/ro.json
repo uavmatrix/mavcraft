@@ -5340,6 +5340,11 @@
       "title": "Instalăm {{file}} din {{plugin}} pe dronă?",
       "body": "Rulează pe controlerul de zbor după ce scripting-ul repornește sau drona se repornește.",
       "ok": "Instalează pe dronă"
+    },
+    "paramRange": {
+      "title": "Scrii în afara intervalului recomandat?",
+      "body": "{{list}}. ArduPilot acceptă aceste valori, dar sunt în afara intervalului pe care îl recomandă.",
+      "ok": "Scrie oricum"
     }
   },
   "licences": {

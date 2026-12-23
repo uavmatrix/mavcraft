@@ -5286,6 +5286,11 @@
       "title": "{{file}} van {{plugin}} op de drone installeren?",
       "body": "Het draait op de flight controller zodra scripting opnieuw start of de drone opnieuw opstart.",
       "ok": "Installeren op drone"
+    },
+    "paramRange": {
+      "title": "Buiten het aanbevolen bereik schrijven?",
+      "body": "{{list}}. ArduPilot accepteert deze waarden, maar ze liggen buiten het bereik dat het aanbeveelt.",
+      "ok": "Toch schrijven"
     }
   },
   "licences": {

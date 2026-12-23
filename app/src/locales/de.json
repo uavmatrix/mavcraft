@@ -5286,6 +5286,11 @@
       "title": "{{file}} aus {{plugin}} auf der Drohne installieren?",
       "body": "Es läuft auf dem Flugcontroller, sobald das Scripting neu startet oder die Drohne neu startet.",
       "ok": "Auf Drohne installieren"
+    },
+    "paramRange": {
+      "title": "Außerhalb des empfohlenen Bereichs schreiben?",
+      "body": "{{list}}. ArduPilot nimmt diese Werte an, sie liegen aber außerhalb des empfohlenen Bereichs.",
+      "ok": "Trotzdem schreiben"
     }
   },
   "licences": {

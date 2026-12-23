@@ -5341,6 +5341,11 @@
       "title": "Installare {{file}} da {{plugin}} sul drone?",
       "body": "Viene eseguito sul flight controller al riavvio dello scripting o del drone.",
       "ok": "Installa sul drone"
+    },
+    "paramRange": {
+      "title": "Scrivere fuori dall'intervallo consigliato?",
+      "body": "{{list}}. ArduPilot accetta questi valori, ma sono fuori dall'intervallo che consiglia.",
+      "ok": "Scrivi comunque"
     }
   },
   "licences": {

@@ -5341,6 +5341,11 @@
       "title": "Instalar {{file}} de {{plugin}} no drone?",
       "body": "Ele roda no controlador de voo quando o scripting reiniciar ou o drone reiniciar.",
       "ok": "Instalar no drone"
+    },
+    "paramRange": {
+      "title": "Gravar fora da faixa recomendada?",
+      "body": "{{list}}. O ArduPilot aceita estes valores, mas eles estão fora da faixa que recomenda.",
+      "ok": "Gravar mesmo assim"
     }
   },
   "licences": {

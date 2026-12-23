@@ -224,6 +224,14 @@ export function checkValue(meta: ParamMeta | undefined, v: number, ptype?: numbe
   return null;
 }
 
+/** `checkValue`, with what the firmware makes of a range. PX4's is a limit.
+ *  ArduPilot's is advice: it takes any value, and many of its own defaults are
+ *  outside it (0 for "off"). There an "unusual" value is asked about, not refused. */
+export function checkWrite(firmware: string | null | undefined, meta: ParamMeta | undefined, v: number, ptype?: number): "range" | "integer" | "unusual" | null {
+  const bad = checkValue(meta, v, ptype);
+  return bad === "range" && firmware === "ardupilot" && Number.isFinite(v) ? "unusual" : bad;
+}
+
 /** Enum options in the vehicle's order. Bitmask and boolean get their own controls. */
 export function enumOptions(meta: ParamMeta | undefined): { v: number; label: string }[] | null {
   if (meta?.t === "b") return [];

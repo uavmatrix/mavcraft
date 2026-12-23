@@ -5286,6 +5286,11 @@
       "title": "I-install ang {{file}} mula sa {{plugin}} sa drone?",
       "body": "Tatakbo ito sa flight controller kapag nag-restart ang scripting o nag-reboot ang drone.",
       "ok": "I-install sa drone"
+    },
+    "paramRange": {
+      "title": "Isulat sa labas ng inirerekomendang saklaw?",
+      "body": "{{list}}. Tinatanggap ng ArduPilot ang mga halagang ito, pero nasa labas ang mga ito ng saklaw na inirerekomenda nito.",
+      "ok": "Isulat pa rin"
     }
   },
   "licences": {
