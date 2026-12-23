@@ -383,8 +383,8 @@ pub const MAX_NATIVE_ARGS: usize = 16;
 
 /// Permissions a full-access helper program can ask for besides
 /// `system.full`: the host API's (telemetry, pop-ups, its store, proposals,
-/// flight commands through the gate) and `local.server`, which it states
-/// so the pilot knows. Nothing that needs a page (gadgets, services,
+/// flight commands through the gate, the flight logs, the vehicle's files)
+/// and `local.server`, which it states so the pilot knows. Nothing that needs a page (gadgets, services,
 /// replaced views) or a sandbox of MavCraft's (drivers, `net` domains,
 /// Lua scripts): its own code already has the whole computer, so a "only
 /// these domains" line would be a promise MavCraft can't keep.
@@ -397,6 +397,8 @@ pub const NATIVE_PERMS: &[Permission] = &[
     Permission::MissionPropose,
     Permission::FlightCommand,
     Permission::LocalServer,
+    Permission::LogsRead,
+    Permission::VehicleFiles,
 ];
 
 /// `[native]`: a full-access helper program (kind = "native", with the
@@ -2668,7 +2670,7 @@ name = "Altitude pop-ups"
             assert!(example.program_for(t).is_some(), "{t}");
         }
         let edit = |a: &str, b: &str| Manifest::parse(&HELPER.replacen(a, b, 1));
-        assert!(edit("\"telemetry.read\", ", "\"flight.command\", \"storage\", \"params.propose\", \"mission.propose\", \"local.server\", ").is_ok());
+        assert!(edit("\"telemetry.read\", ", "\"flight.command\", \"storage\", \"params.propose\", \"mission.propose\", \"local.server\", \"logs.read\", \"vehicle.files\", ").is_ok());
         for (a, b) in [
             ("\"system.full\", ", ""),
             ("kind = \"native\"", "kind = \"ui\"\nentry = \"index.html\""),

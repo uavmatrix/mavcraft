@@ -592,7 +592,7 @@ args = ["--quiet"]        # optional, at most 16, passed as they are (no shell)
 A full-access plugin has `[native]` and nothing that needs a page: no
 `entry`, `service`, gadgets, contents or driver. Besides `system.full` it can
 ask for the host API's permissions (`telemetry.read`, `notify`, `storage`,
-`params.propose`, `mission.propose`, `flight.command`) and `local.server`.
+`params.propose`, `mission.propose`, `flight.command`, `logs.read`, `vehicle.files`) and `local.server`.
 `net` isn't offered: its program can reach any host, so "only these domains"
 would be a promise MavCraft can't keep. `[[adds]]` and `[[commands]]` with an
 `open` link work as for other plugins.
