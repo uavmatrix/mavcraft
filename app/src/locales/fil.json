@@ -1003,6 +1003,7 @@
     "reboot": "kailangan ng reboot",
     "notInteger": "Buong numero lang ang tinatanggap ng parameter na ito",
     "notNumber": "Hindi numero",
+    "typeValue": "Custom…",
     "modified": "Binago",
     "default": "Default",
     "noDefaults": "Hindi nag-uulat ng default ang sasakyang ito. Ipinapadala ito ng ArduPilot 4.1 pataas sa pamamagitan ng MAVFTP",

@@ -996,6 +996,7 @@
     "reboot": "需要重新啟動",
     "notInteger": "此參數只接受整數",
     "notNumber": "不是數字",
+    "typeValue": "自訂…",
     "modified": "已變更",
     "default": "預設",
     "noDefaults": "此載具未回報預設值。ArduPilot 4.1 及之後版本會透過 MAVFTP 傳送預設值",

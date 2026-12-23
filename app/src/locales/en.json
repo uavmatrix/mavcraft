@@ -1003,6 +1003,7 @@
     "reboot": "reboot needed",
     "notInteger": "This parameter takes whole numbers only",
     "notNumber": "Not a number",
+    "typeValue": "Custom…",
     "modified": "Changed",
     "default": "Default",
     "noDefaults": "This vehicle doesn't report defaults. ArduPilot 4.1 and later sends them over MAVFTP",

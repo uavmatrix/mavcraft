@@ -143,7 +143,14 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
   }, [edits, fromAssistant]);
   const defaults = useApp((s) => s.paramDefaults);
   const changed = useApp((s) => s.paramsChanged);
+  /** Forget what was typed for `name`: the field shows the vehicle's value again. */
+  const dropEdit = (name: string) => {
+    setEdits((e) => Object.fromEntries(Object.entries(e).filter(([k]) => k !== name)));
+    setTyping((now) => (now === name ? null : now));
+  };
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  /** The drop-down whose value is being typed instead: the docs don't name every value it takes. */
+  const [typing, setTyping] = useState<string | null>(null);
   /** A refresh requested from this button is still running. */
   const [refreshing, setRefreshing] = useState(false);
   /** Any full download is running: ours, or the one started on connect. */
@@ -497,28 +504,31 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
                           <td className="px-3 py-0.5 border-b border-line/40">
                             {m?.ro ? (
                               <span className="num text-muted inline-block w-[130px] text-end pe-2">{fmtParam(p)}</span>
-                            ) : m?.v && !m.b && edited ? (
+                            ) : m?.v && !m.b && edited && typing !== p.name ? (
                               <span className="inline-flex items-center gap-1 h-[22px] w-[130px] rounded-[5px] border border-warn text-warn num px-2 justify-end" data-staged>
                                 {edits[p.name]}
                                 {valueLabel(m, Number(edits[p.name])) && <span className="text-[10.5px] text-dim truncate">· {valueLabel(m, Number(edits[p.name]))}</span>}
                                 <button
                                   className="ms-auto h-4 w-4 grid place-items-center text-dim hover:text-fg"
                                   title={t("ai.unstage")}
-                                  onClick={() => {
-                                    const next = { ...edits };
-                                    delete next[p.name];
-                                    setEdits(next);
-                                  }}
+                                  onClick={() => dropEdit(p.name)}
                                 >
                                   <X size={11} />
                                 </button>
                               </span>
-                            ) : m?.v && !m.b ? (
-                              <EnumCell meta={m} value={p.value} onPick={(v) => void write(p.name, v)} />
+                            ) : m?.v && !m.b && typing !== p.name ? (
+                              <EnumCell meta={m} value={p.value} fmt={(v) => fmtParam({ ...p, value: v })} onPick={(v) => void write(p.name, v)} onType={() => setTyping(p.name)} />
                             ) : (
                               <input
                                 className={`input h-[22px] w-[130px] num text-end ${edited ? "border-warn text-warn" : ""}`}
                                 value={edits[p.name] ?? fmtParam(p)}
+                                autoFocus={typing === p.name}
+                                onFocus={(e) => typing === p.name && e.currentTarget.select()}
+                                onBlur={() => {
+                                  if (typing !== p.name) return;
+                                  setTyping(null);
+                                  if (edits[p.name]?.trim() === "") dropEdit(p.name);
+                                }}
                                 onChange={(e) =>
                                   setEdits({
                                     ...edits,
@@ -528,25 +538,15 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
                                 onKeyDown={async (e) => {
                                   // An emptied field means "no change", never 0: Number("") is 0.
                                   if (e.key === "Enter" && edits[p.name]?.trim() === "") {
-                                    const next = { ...edits };
-                                    delete next[p.name];
-                                    setEdits(next);
+                                    dropEdit(p.name);
                                     return;
                                   }
                                   if (e.key === "Enter" && edited) {
                                     const v = typed(p.name);
                                     if (isNaN(v)) useApp.getState().toast("warn", t("params.notNumber"));
-                                    else if (await write(p.name, v)) {
-                                      const next = { ...edits };
-                                      delete next[p.name];
-                                      setEdits(next);
-                                    }
+                                    else if (await write(p.name, v)) dropEdit(p.name);
                                   }
-                                  if (e.key === "Escape") {
-                                    const next = { ...edits };
-                                    delete next[p.name];
-                                    setEdits(next);
-                                  }
+                                  if (e.key === "Escape") dropEdit(p.name);
                                 }}
                               />
                             )}
@@ -638,18 +638,27 @@ function describe(m?: Doc): string | undefined {
   return `${m.s ?? ""}${m.l ? `\n\n${m.l}` : ""}${range}`;
 }
 
-function EnumCell({ meta, value, onPick }: { meta: Doc; value: number; onPick: (v: number) => void }) {
+/** The option that opens a text field for a value the docs don't name. */
+const TYPE_IT = "type";
+
+function EnumCell({ meta, value, fmt, onPick, onType }: { meta: Doc; value: number; fmt: (v: number) => string; onPick: (v: number) => void; onType: () => void }) {
+  const { t } = useTranslation();
   const list = valueList(meta);
   const opts = list.map((o) => [String(o.v), o.label] as const);
   const known = enumOption(list, value);
   return (
-    <select className="input h-[22px] w-[130px] pe-5 text-[11.5px]" value={known ? String(known.v) : value} onChange={(e) => onPick(Number(e.target.value))}>
-      {!known && <option value={value}>{value}</option>}
+    <select
+      className="input h-[22px] w-[130px] pe-5 text-[11.5px]"
+      value={known ? String(known.v) : value}
+      onChange={(e) => (e.target.value === TYPE_IT ? onType() : onPick(Number(e.target.value)))}
+    >
+      {!known && <option value={value}>{fmt(value)}</option>}
       {opts.map(([k, label]) => (
         <option key={k} value={k}>
           {label}
         </option>
       ))}
+      <option value={TYPE_IT}>{t("params.typeValue")}</option>
     </select>
   );
 }

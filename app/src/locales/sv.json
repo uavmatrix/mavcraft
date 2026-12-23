@@ -1002,6 +1002,7 @@
     "reboot": "omstart krävs",
     "notInteger": "Den här parametern tar bara heltal",
     "notNumber": "Inte ett tal",
+    "typeValue": "Egen…",
     "modified": "Ändrad",
     "default": "Standard",
     "noDefaults": "Det här fordonet rapporterar inga standardvärden. ArduPilot 4.1 och senare skickar dem över MAVFTP",

@@ -1016,6 +1016,7 @@
     "reboot": "necesită repornire",
     "notInteger": "Acest parametru acceptă doar numere întregi",
     "notNumber": "Nu este un număr",
+    "typeValue": "Personalizat…",
     "modified": "Modificat",
     "default": "Implicit",
     "noDefaults": "Acest vehicul nu raportează valorile implicite. ArduPilot 4.1 și mai nou le trimit prin MAVFTP",
