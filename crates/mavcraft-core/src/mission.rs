@@ -66,9 +66,9 @@ pub struct MissionItem {
     pub param3: f32,
     #[serde(default, with = "nan_as_null")]
     pub param4: f32,
-    /// latitude in degrees
+    /// latitude in degrees, or parameter 5 of a command without a place (`has_place`)
     pub x: f64,
-    /// longitude in degrees
+    /// longitude in degrees, or parameter 6 of a command without a place
     pub y: f64,
     /// altitude in metres (frame dependent)
     pub z: f32,
@@ -115,7 +115,60 @@ impl MissionItem {
 
     /// True if this item has a position worth drawing on the map.
     pub fn has_position(&self) -> bool {
-        self.frame != FRAME_MISSION && (self.x != 0.0 || self.y != 0.0)
+        self.frame != FRAME_MISSION && has_place(self.command) && (self.x != 0.0 || self.y != 0.0)
+    }
+}
+
+/// Commands whose x and y are a latitude and longitude, degrees × 1e7 on the
+/// wire. For every other command they are its plain parameters 5 and 6 (the
+/// shutter of DO_DIGICAM_CONTROL, the flags of a gimbal angle, the arguments
+/// of a script), whatever the item's frame says: ArduPilot stores them so
+/// (`AP_Mission::stored_in_location`), and so do MAVLink's own definitions
+/// (`hasLocation`).
+pub fn has_place(command: u16) -> bool {
+    matches!(
+        command,
+        16..=19
+            | 21..=24
+            | 30..=31
+            | 34..=36
+            | 80..=82
+            | 84..=85
+            | 92
+            | 94
+            | 179
+            | 188..=189
+            | 191..=192
+            | 195
+            | 201
+            | 611
+            | 4001
+            | 4501
+            | 5000..=5005
+            | 5100
+            | 30001
+            | 31000..=31009
+            | 43003
+    )
+}
+
+/// x or y of an item as sent in a MISSION_ITEM_INT.
+pub fn xy_to_wire(command: u16, v: f64) -> i32 {
+    // Files saved by older versions have a plain parameter divided by 1e7;
+    // on the wire it can only be a whole number.
+    if has_place(command) || (v.fract() != 0.0 && v.abs() < 1.0) {
+        (v * 1e7).round() as i32
+    } else {
+        v.round() as i32
+    }
+}
+
+/// x or y of a MISSION_ITEM_INT: degrees, or the plain parameter.
+pub fn xy_from_wire(command: u16, v: i32) -> f64 {
+    if has_place(command) {
+        f64::from(v) / 1e7
+    } else {
+        f64::from(v)
     }
 }
 

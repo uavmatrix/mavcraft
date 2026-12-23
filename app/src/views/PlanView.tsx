@@ -586,7 +586,7 @@ export function PlanView() {
               {pdef?.params[k] ? t(`plan.p.${pdef.params[k]!.key}`) : `P${k + 1}`}
             </span>
           ))}
-          <span className="text-end">{t("plan.lat")}</span>
+          <span className="text-end">{pdef?.p5 ? t(`plan.p.${pdef.p5.key}`) : t("plan.lat")}</span>
           <span className="text-end">{t("plan.lon")}</span>
           <span className="text-end">
             {t("plan.alt")} ({unitOf("alt")})
@@ -1267,7 +1267,11 @@ const Row = memo(function Row({ i, it, leg, selected, act, dragging, inner = fal
         </button>
       ) : (
         <>
-          <NumInput value={it.x} digits={7} locked={inner} disabled={!hasPos} onCommit={(v) => onPatch({ x: v })} />
+          {def?.p5 ? (
+            <NumInput value={it.x} digits={0} locked={inner} title={t(`plan.p.${def.p5.key}`)} onCommit={(v) => onPatch({ x: Math.round(v) })} />
+          ) : (
+            <NumInput value={it.x} digits={7} locked={inner} disabled={!hasPos} onCommit={(v) => onPatch({ x: v })} />
+          )}
           <NumInput value={it.y} digits={7} locked={inner} disabled={!hasPos} onCommit={(v) => onPatch({ y: v })} />
         </>
       )}

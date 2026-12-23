@@ -849,7 +849,7 @@ export function checkSetting(row: SettingRow, raw: unknown): { value: string | n
 function rowBrief(it: MissionItem) {
   const def = commandDef(it.command);
   // 0,0 is "no position"; a single 0 (equator, prime meridian) is a real coordinate.
-  const pos = it.x !== 0 || it.y !== 0;
+  const pos = (def?.pos || def?.alt || !def) && (it.x !== 0 || it.y !== 0);
   return { seq: it.seq, cmd: def?.name ?? it.command, lat: pos ? it.x : undefined, lon: pos ? it.y : undefined, alt: it.z, frame: it.frame };
 }
 
