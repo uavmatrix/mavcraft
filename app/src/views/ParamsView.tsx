@@ -334,6 +334,8 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
     setEdits(kept);
     useApp.getState().toast("ok", t("params.writtenCount", { count: n }));
     const left = Object.keys(kept);
+    const noNumber = left.filter((n) => isNaN(typedParam(kept[n], ptypeOf(n))));
+    if (noNumber.length) useApp.getState().toast("warn", `${noNumber.join(", ")}: ${t("params.notNumber")}`);
     if (left.length) useApp.getState().toast("warn", t("params.notWritten", { names: left.join(", ") }));
   };
 
