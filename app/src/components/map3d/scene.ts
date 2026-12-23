@@ -66,7 +66,9 @@ import { geoidHeight } from "./geoid";
 import { dragLevel, grab, type Grab } from "./levelDrag";
 import type { View3D } from "../../lib/flyMapView";
 import { placeLabels, type LabelBox } from "../../lib/vehicleLabel";
-import { dragMetres, drawHeight, frame } from "./terrainMath";
+import { Sharpness } from "./sharpness";
+import { sunShadeLayer } from "./sunShade";
+import { dragMetres, drawHeight, frame, hazeDensity } from "./terrainMath";
 import type { Vec3 } from "../../lib/synthView";
 import { blockAt, deliveryBlocks } from "../../lib/delivery";
 import type { TrailPoint } from "../../lib/trailLine";
@@ -301,6 +303,11 @@ const FLAG_ROOM = 90;
 /** Points of a line laid over the ground while it is being drawn. */
 const GROUND_STEPS = 128;
 
+/** A frame slower than this (ms) counts as slow (sharpness.ts): the view from the vehicle runs at up
+ *  to 60 a second, the map at 30. */
+const SLOW_FPV_MS = 22;
+const SLOW_MAP_MS = 45;
+
 export class Scene3D {
   readonly widget: CesiumWidget;
   private opts: SceneOptions;
@@ -384,14 +391,54 @@ export class Scene3D {
       creditContainer: opts.credits,
       showRenderLoopErrors: false,
       msaaSamples: 4,
+      // Draw at the screen's own resolution: at 125 or 150 % scaling the ground was drawn small and stretched.
+      useBrowserRecommendedResolution: false,
     });
     const scene = this.widget.scene;
     scene.globe.depthTestAgainstTerrain = true;
     scene.globe.baseColor = Color.fromCssColorString("#1c2420");
     scene.globe.showGroundAtmosphere = true;
     scene.fog.enabled = true;
-    scene.fog.density = 0.00018;
-    scene.globe.maximumScreenSpaceError = 1.6;
+    // Far hills fade into the sky. The density is set per frame (hazeDensity), so
+    // Cesium's own thinning with height is off.
+    scene.fog.heightScalar = 1;
+    scene.fog.heightFalloff = 0;
+    scene.fog.visualDensityScalar = 0.2;
+    scene.preUpdate.addEventListener(() => {
+      const height = scene.camera.positionCartographic?.height ?? 0;
+      scene.fog.density = hazeDensity(height);
+      // The haze's own colour is the light scattered on the way to a hill, dark blue over a few
+      // kilometres: made pale and bright, like the sky over the horizon. From space, as Cesium has it.
+      const near = height < 200_000;
+      const light = near ? 200 : 10;
+      const pale = near ? -0.2 : 0;
+      scene.globe.atmosphereLightIntensity = light;
+      scene.globe.atmosphereSaturationShift = pale;
+      // The same for buildings and Google's 3D tiles, which take theirs from the scene.
+      scene.atmosphere.lightIntensity = light;
+      scene.atmosphere.saturationShift = pale;
+    });
+    // Sharp ground near the vehicle, as far as the computer keeps up; in the haze
+    // Cesium takes coarser tiles by itself. Only the time after a drawn frame
+    // counts: a still view draws nothing.
+    const sharp = new Sharpness(opts.fpv ? SLOW_FPV_MS : SLOW_MAP_MS);
+    let tick = 0;
+    let drew = false;
+    const sharpen = () => {
+      scene.globe.maximumScreenSpaceError = sharp.tileError;
+      this.widget.resolutionScale = sharp.scale(window.devicePixelRatio || 1);
+    };
+    sharpen();
+    scene.preUpdate.addEventListener(() => {
+      const now = performance.now();
+      if (drew) sharp.frame(now - tick);
+      tick = now;
+      drew = false;
+      sharpen();
+    });
+    scene.postRender.addEventListener(() => {
+      drew = true;
+    });
     scene.screenSpaceCameraController.minimumZoomDistance = 15;
     // Keep the camera above ground: collision with terrain and tiles.
     scene.screenSpaceCameraController.enableCollisionDetection = true;
@@ -576,6 +623,7 @@ export class Scene3D {
       layers.add(layer);
     };
     add(m.base, m.attribution);
+    layers.add(sunShadeLayer());
     if (m.overlay) add(m.overlay, "");
     keep();
     this.widget.scene.requestRender();
