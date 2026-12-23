@@ -943,7 +943,9 @@ impl VehicleState {
                     self.telemetry.heading = (p.hdg as f32 / 100.0).rem_euclid(360.0);
                 }
                 let t = &mut self.telemetry;
-                if t.has_home {
+                // Just restarted, a vehicle without GPS reports 0,0: keep the
+                // last distance rather than the one from the Gulf of Guinea.
+                if t.has_home && t.has_position {
                     t.dist_to_home = haversine_m(t.lat, t.lon, t.home_lat, t.home_lon) as f32;
                 }
             }
@@ -2210,6 +2212,39 @@ mod tests {
         w.apply(0, &gps_raw(5_000, -3_000, GpsFixType::GPS_FIX_TYPE_3D_FIX));
         w.apply(1, &gpi(5_010, -3_000));
         assert!(w.telemetry.has_position);
+    }
+
+    #[test]
+    fn distance_home_waits_for_a_real_position() {
+        use mavlink::dialects::ardupilotmega::{GLOBAL_POSITION_INT_DATA, HOME_POSITION_DATA};
+        let gpi = |lat: i32, lon: i32| {
+            MavMessage::GLOBAL_POSITION_INT(GLOBAL_POSITION_INT_DATA {
+                lat,
+                lon,
+                hdg: u16::MAX,
+                ..Default::default()
+            })
+        };
+        let mut v = VehicleState::new();
+        v.apply(
+            0,
+            &MavMessage::HOME_POSITION(HOME_POSITION_DATA {
+                latitude: -353_632_610,
+                longitude: 1_491_652_300,
+                ..Default::default()
+            }),
+        );
+        v.apply(1, &gpi(-353_632_610, 1_491_662_300));
+        let d = v.telemetry.dist_to_home;
+        assert!((80.0..100.0).contains(&d), "{d}");
+        // It reboots: 0,0 until its GPS has a fix again, not 14,000 km away.
+        v.apply(2, &gpi(0, 0));
+        assert_eq!(v.telemetry.dist_to_home, d);
+        // ArduPlane dead-reckons a little way from there.
+        v.apply(3, &gpi(990, -344));
+        assert_eq!(v.telemetry.dist_to_home, d);
+        v.apply(4, &gpi(-353_632_610, 1_491_652_300));
+        assert!(v.telemetry.dist_to_home < 0.1);
     }
 
     #[test]
