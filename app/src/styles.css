@@ -786,6 +786,12 @@ html[data-ios] #root {
   position: absolute; height: auto;
   inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
 }
+/* Nothing may run into those strips (the Plan toolbar is wider than a phone). */
+html[data-ios] #root { overflow: clip; }
+/* An iPhone on its side is lower than the view rail: its buttons share the height, so Help stays in reach. */
+html[data-ios][data-phone] [data-rail], html[data-ios][data-phone] [data-drawer-tabs] { gap: 2px; }
+html[data-ios][data-phone] [data-drawer-tabs] { min-height: 0; flex-shrink: 3; padding-top: 2px; }
+html[data-ios][data-phone] [data-rail] button { flex: 0 1 40px; height: auto; min-height: 30px; }
 html[data-ios] body {
   --ios-rail: var(--safe-left);
   background: linear-gradient(to right, var(--nav-bg) var(--ios-rail), var(--panel) var(--ios-rail));
