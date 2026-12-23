@@ -12,7 +12,7 @@ use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-use crate::mission::{cmd, renumber, MissionItem, FRAME_GLOBAL};
+use crate::mission::{cmd, renumber, xy_from_file, MissionItem, FRAME_GLOBAL};
 use crate::Error;
 
 const DO_JUMP: u16 = 177;
@@ -112,8 +112,8 @@ fn simple(
         param2: param(p.get(1)),
         param3: param(p.get(2)),
         param4: param(p.get(3)),
-        x: pos(4),
-        y: pos(5),
+        x: xy_from_file(command, pos(4)),
+        y: xy_from_file(command, pos(5)),
         z: pos(6) as f32,
     };
     // +1: slot 0 is home.

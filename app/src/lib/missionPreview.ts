@@ -118,7 +118,7 @@ export function cameraStates(items: MissionItem[], order: number[], relAlt: (it:
         if (fin(it.param1)) s = { pitch: it.param1, yaw: fin(it.param3) ? it.param3 : 0, yawEarth: false, roi: null };
         break;
       case DO_GIMBAL_MANAGER_PITCHYAW: {
-        const flags = Math.round(it.x * 1e7);
+        const flags = Math.round(it.x); // parameter 5
         if (flags & (GIMBAL_RETRACT | GIMBAL_NEUTRAL)) s = { pitch: null, yaw: 0, yawEarth: false, roi: null };
         else if (fin(it.param1) && fin(it.param2) && Math.abs(it.param1) <= 90 && Math.abs(it.param2) <= 360)
           s = { pitch: it.param1, yaw: it.param2, yawEarth: (flags & GIMBAL_YAW_LOCK) !== 0, roi: null };

@@ -491,6 +491,8 @@ export function missionStats(items: MissionItem[], m: SpeedModel, opt: StatsOpti
         }
         continue;
       case DO_DIGICAM_CONTROL:
+        // Without the shutter (parameter 5) it only zooms or locks the focus.
+        if (Math.round(it.x) !== 1) continue;
         out.photos++;
         shot(time.total);
         continue;

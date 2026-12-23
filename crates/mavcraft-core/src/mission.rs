@@ -66,9 +66,9 @@ pub struct MissionItem {
     pub param3: f32,
     #[serde(default, with = "nan_as_null")]
     pub param4: f32,
-    /// latitude in degrees
+    /// latitude in degrees, or parameter 5 of a command without a place (`has_place`)
     pub x: f64,
-    /// longitude in degrees
+    /// longitude in degrees, or parameter 6 of a command without a place
     pub y: f64,
     /// altitude in metres (frame dependent)
     pub z: f32,
@@ -115,7 +115,68 @@ impl MissionItem {
 
     /// True if this item has a position worth drawing on the map.
     pub fn has_position(&self) -> bool {
-        self.frame != FRAME_MISSION && (self.x != 0.0 || self.y != 0.0)
+        self.frame != FRAME_MISSION && has_place(self.command) && (self.x != 0.0 || self.y != 0.0)
+    }
+}
+
+/// Commands whose x and y are a latitude and longitude, degrees × 1e7 on the
+/// wire. For every other command they are its plain parameters 5 and 6 (the
+/// shutter of DO_DIGICAM_CONTROL, the flags of a gimbal angle, the arguments
+/// of a script), whatever the item's frame says: ArduPilot stores them so
+/// (`AP_Mission::stored_in_location`), and so do MAVLink's own definitions
+/// (`hasLocation`).
+pub fn has_place(command: u16) -> bool {
+    matches!(
+        command,
+        16..=19
+            | 21..=24
+            | 30..=31
+            | 34..=36
+            | 80..=82
+            | 84..=85
+            | 92
+            | 94
+            | 179
+            | 188..=189
+            | 191..=192
+            | 195
+            | 201
+            | 611
+            | 4001
+            | 4501
+            | 5000..=5005
+            | 5100
+            | 30001
+            | 31000..=31009
+            | 43003
+    )
+}
+
+/// x or y of an item read from a file. Older versions saved a plain parameter
+/// divided by 1e7; it can only be a whole number.
+pub fn xy_from_file(command: u16, v: f64) -> f64 {
+    if !has_place(command) && v != 0.0 && v.abs() < 0.01 {
+        (v * 1e7).round()
+    } else {
+        v
+    }
+}
+
+/// x or y of an item as sent in a MISSION_ITEM_INT.
+pub fn xy_to_wire(command: u16, v: f64) -> i32 {
+    if has_place(command) {
+        (v * 1e7).round() as i32
+    } else {
+        xy_from_file(command, v).round() as i32
+    }
+}
+
+/// x or y of a MISSION_ITEM_INT: degrees, or the plain parameter.
+pub fn xy_from_wire(command: u16, v: i32) -> f64 {
+    if has_place(command) {
+        f64::from(v) / 1e7
+    } else {
+        f64::from(v)
     }
 }
 
@@ -220,17 +281,18 @@ pub fn from_waypoints_file(text: &str) -> Result<Vec<MissionItem>, Error> {
             f[i].parse::<f64>()
                 .map_err(|_| Error::BadFile(format!("line {} field {}", n + 2, i + 1)))
         };
+        let command = num(3)? as u16;
         out.push(MissionItem {
             seq: num(0)? as u16,
             current: num(1)? != 0.0,
             frame: num(2)? as u8,
-            command: num(3)? as u16,
+            command,
             param1: num(4)? as f32,
             param2: num(5)? as f32,
             param3: num(6)? as f32,
             param4: num(7)? as f32,
-            x: num(8)?,
-            y: num(9)?,
+            x: xy_from_file(command, num(8)?),
+            y: xy_from_file(command, num(9)?),
             z: num(10)? as f32,
             autocontinue: f.len() < 12 || num(11)? != 0.0,
         });
@@ -316,6 +378,23 @@ mod tests {
         assert_eq!(back[1].command, cmd::NAV_TAKEOFF);
         assert!((back[2].x - 59.91).abs() < 1e-7);
         assert_eq!(back[2].seq, 2);
+    }
+
+    #[test]
+    fn plain_parameters_of_older_files() {
+        // Shutter 1 and gimbal flags 16 as older versions saved them, the
+        // shutter as it is saved now, and a waypoint close to 0, 0.
+        let text = "QGC WPL 110\n\
+            0\t0\t2\t203\t0\t0\t0\t0\t0.00000010\t0\t0\t1\n\
+            1\t0\t2\t1000\t-30\t0\t0\t0\t0.00000160\t0\t0\t1\n\
+            2\t0\t2\t203\t0\t0\t0\t0\t1\t0\t0\t1\n\
+            3\t0\t3\t16\t0\t0\t0\t0\t0.001\t0.002\t10\t1\n";
+        let x: Vec<f64> = from_waypoints_file(text)
+            .unwrap()
+            .iter()
+            .map(|it| it.x)
+            .collect();
+        assert_eq!(x, [1.0, 16.0, 1.0, 0.001]);
     }
 
     #[test]
