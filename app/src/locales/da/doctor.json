@@ -172,8 +172,8 @@
     },
     "mavlink1": {
       "title": "Kun MAVLink 1",
-      "why": "Det virker, men signering og nyere beskeder kræver MAVLink 2.",
-      "fix": "Sæt portens protokol til MAVLink2 (SERIALn_PROTOCOL = 2)."
+      "why": "MavCraft læser kun MAVLink 2 fra køretøjer. Et køretøj, der bliver på MAVLink 1, vises ikke.",
+      "fix": "Sæt portens protokol til MAVLink2 (ArduPilot: SERIALn_PROTOCOL = 2, PX4: MAV_PROTO_VER = 2)."
     },
     "manySenders": {
       "title": "{{count}} computere sender til denne port",

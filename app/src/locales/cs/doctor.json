@@ -178,8 +178,8 @@
     },
     "mavlink1": {
       "title": "Pouze MAVLink 1",
-      "why": "Funguje to, ale podepisování a novější zprávy vyžadují MAVLink 2.",
-      "fix": "Nastavte protokol portu na MAVLink2 (SERIALn_PROTOCOL = 2)."
+      "why": "MavCraft čte od vozidel jen MAVLink 2. Vozidlo, které zůstane u MAVLink 1, se nezobrazí.",
+      "fix": "Nastavte protokol portu na MAVLink2 (ArduPilot: SERIALn_PROTOCOL = 2, PX4: MAV_PROTO_VER = 2)."
     },
     "manySenders": {
       "title": "{{count}} počítačů posílá na tento port",

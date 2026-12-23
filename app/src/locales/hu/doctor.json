@@ -172,8 +172,8 @@
     },
     "mavlink1": {
       "title": "Csak MAVLink 1",
-      "why": "Működik, de az aláíráshoz és az újabb üzenetekhez MAVLink 2 kell.",
-      "fix": "Állítsd a port protokollját MAVLink2-re (SERIALn_PROTOCOL = 2)."
+      "why": "A MavCraft csak MAVLink 2-t olvas a járművektől. A MAVLink 1-en maradó jármű nem jelenik meg.",
+      "fix": "Állítsd a port protokollját MAVLink2-re (ArduPilot: SERIALn_PROTOCOL = 2, PX4: MAV_PROTO_VER = 2)."
     },
     "manySenders": {
       "title": "{{count}} számítógép küld erre a portra",

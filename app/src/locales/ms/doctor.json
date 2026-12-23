@@ -169,8 +169,8 @@
     },
     "mavlink1": {
       "title": "MAVLink 1 sahaja",
-      "why": "Ia berfungsi, tetapi penandatanganan dan mesej yang lebih baharu memerlukan MAVLink 2.",
-      "fix": "Tetapkan protokol port kepada MAVLink2 (SERIALn_PROTOCOL = 2)."
+      "why": "MavCraft hanya membaca MAVLink 2 daripada kenderaan. Kenderaan yang kekal pada MAVLink 1 tidak akan muncul.",
+      "fix": "Tetapkan protokol port kepada MAVLink2 (ArduPilot: SERIALn_PROTOCOL = 2, PX4: MAV_PROTO_VER = 2)."
     },
     "manySenders": {
       "title": "{{count}} komputer menghantar ke port ini",
