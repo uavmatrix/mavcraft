@@ -10,6 +10,8 @@ vi.mock("@tauri-apps/api/event", () => ({
   }),
 }));
 
+import { useApp } from "./store";
+import type { Telemetry } from "./core";
 import { ACCEL_LOST_MS, ACCEL_RESENDS, MOT_IDLE, startCalBridge, useCal } from "./calibration";
 
 const asks = (pos: number) => handler!({ payload: { type: "accelCalPos", pos } });
@@ -41,6 +43,19 @@ describe("a lost accelerometer confirmation", () => {
     expect(resends().every((c) => (c[1] as { pos: number }).pos === 2)).toBe(true);
     // Given up: Next is offered again for the same position.
     expect(useCal.getState().accel).toEqual({ status: "running", pos: 2, confirmed: 0 });
+  });
+
+  it("ends when the vehicle restarts: it won't ask again", () => {
+    const restarted = (sysid: number) => handler!({ payload: { type: "vehicleRestarted", sysid } });
+    useApp.setState({ t: { sysid: 1 } as Telemetry });
+    restarted(2);
+    expect(useCal.getState().accel.status).toBe("running");
+    restarted(1);
+    expect(useCal.getState().accel).toEqual({ status: "idle", pos: 0, confirmed: 0 });
+    // Stopped by the operator, which is a restart: the page keeps saying so.
+    useCal.setState({ accel: { status: "cancelled", pos: 0, confirmed: 0 } });
+    restarted(1);
+    expect(useCal.getState().accel.status).toBe("cancelled");
   });
 
   it("isn't sent again once the vehicle moves on", () => {

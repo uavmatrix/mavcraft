@@ -176,6 +176,22 @@ describe("starting a calibration", () => {
     expect(useHold.getState().held).toBeNull();
   });
 
+  it("ends a calibration when the drone restarts, also when it is back at once", async () => {
+    fleet(1, [1, 2]);
+    expect(await holdVehicle("accel")).toBe(true);
+    useCal.setState({ accel: { status: "running", pos: 2, confirmed: 2 } });
+    onLossEvent({ type: "vehicleRestarted", sysid: 2 });
+    expect(useCal.getState().accel.status).toBe("running");
+    onLossEvent({ type: "vehicleRestarted", sysid: 1 });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(useCal.getState().accel).toEqual({ status: "idle", pos: 0, confirmed: 0 });
+    expect(useHold.getState()).toMatchObject({ held: null, lost: { sysid: 1, kind: "accel" } });
+    // An ESC calibration restarts the drone itself.
+    expect(await holdVehicle("esc")).toBe(true);
+    onLossEvent({ type: "vehicleRestarted", sysid: 1 });
+    expect(useHold.getState().held).toEqual({ sysid: 1, kinds: ["esc"] });
+  });
+
   it("keeps holding while compass results wait for Accept", async () => {
     fleet(1, [1]);
     expect(await holdVehicle("compass")).toBe(true);
