@@ -93,6 +93,9 @@ export function withCommand(it: MissionItem, command: number, fallbackPos?: { la
   // A frame this vehicle can't use (terrain on INAV) becomes relative to home.
   if (firmware) next.frame = defaultFrameFor(next.frame, firmware);
   if (!hasPos) return { ...next, x: 0, y: 0 };
+  // Of a command without a place they are other parameters, like the shutter.
+  const old = commandDef(it.command, firmware) ?? commandDef(it.command);
+  if (old && !old.pos && !old.alt) next.x = next.y = 0;
   if (next.x === 0 && next.y === 0 && fallbackPos) {
     next.x = fallbackPos.lat;
     next.y = fallbackPos.lon;

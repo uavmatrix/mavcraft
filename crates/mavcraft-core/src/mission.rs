@@ -152,14 +152,22 @@ pub fn has_place(command: u16) -> bool {
     )
 }
 
+/// x or y of an item read from a file. Older versions saved a plain parameter
+/// divided by 1e7; it can only be a whole number.
+pub fn xy_from_file(command: u16, v: f64) -> f64 {
+    if !has_place(command) && v != 0.0 && v.abs() < 0.01 {
+        (v * 1e7).round()
+    } else {
+        v
+    }
+}
+
 /// x or y of an item as sent in a MISSION_ITEM_INT.
 pub fn xy_to_wire(command: u16, v: f64) -> i32 {
-    // Files saved by older versions have a plain parameter divided by 1e7;
-    // on the wire it can only be a whole number.
-    if has_place(command) || (v.fract() != 0.0 && v.abs() < 1.0) {
+    if has_place(command) {
         (v * 1e7).round() as i32
     } else {
-        v.round() as i32
+        xy_from_file(command, v).round() as i32
     }
 }
 
@@ -264,17 +272,18 @@ pub fn from_waypoints_file(text: &str) -> Result<Vec<MissionItem>, Error> {
                 .parse::<f64>()
                 .map_err(|_| Error::BadFile(format!("line {} field {}", n + 2, i + 1)))
         };
+        let command = num(3)? as u16;
         out.push(MissionItem {
             seq: num(0)? as u16,
             current: num(1)? != 0.0,
             frame: num(2)? as u8,
-            command: num(3)? as u16,
+            command,
             param1: num(4)? as f32,
             param2: num(5)? as f32,
             param3: num(6)? as f32,
             param4: num(7)? as f32,
-            x: num(8)?,
-            y: num(9)?,
+            x: xy_from_file(command, num(8)?),
+            y: xy_from_file(command, num(9)?),
             z: num(10)? as f32,
             autocontinue: num(11)? != 0.0,
         });
@@ -331,6 +340,23 @@ mod tests {
         assert_eq!(back[1].command, cmd::NAV_TAKEOFF);
         assert!((back[2].x - 59.91).abs() < 1e-7);
         assert_eq!(back[2].seq, 2);
+    }
+
+    #[test]
+    fn plain_parameters_of_older_files() {
+        // Shutter 1 and gimbal flags 16 as older versions saved them, the
+        // shutter as it is saved now, and a waypoint close to 0, 0.
+        let text = "QGC WPL 110\n\
+            0\t0\t2\t203\t0\t0\t0\t0\t0.00000010\t0\t0\t1\n\
+            1\t0\t2\t1000\t-30\t0\t0\t0\t0.00000160\t0\t0\t1\n\
+            2\t0\t2\t203\t0\t0\t0\t0\t1\t0\t0\t1\n\
+            3\t0\t3\t16\t0\t0\t0\t0\t0.001\t0.002\t10\t1\n";
+        let x: Vec<f64> = from_waypoints_file(text)
+            .unwrap()
+            .iter()
+            .map(|it| it.x)
+            .collect();
+        assert_eq!(x, [1.0, 16.0, 1.0, 0.001]);
     }
 
     #[test]

@@ -36,6 +36,9 @@ describe("a camera row", () => {
     expect(withCommand(newWaypoint(1, 59.9, 10.7, 30), 203)).toMatchObject({ frame: 2, x: 1, y: 0, z: 0 });
     expect(isNavWithPosition(withCommand(newWaypoint(1, 59.9, 10.7, 30), 203))).toBe(false);
     // Any other command without a place still loses the waypoint's.
+    // Back to a waypoint: the shutter is no latitude.
+    const shutter = withCommand(newWaypoint(1, 59.9, 10.7, 30), 203);
+    expect(withCommand(shutter, 16, { lat: 59.8, lon: 10.6 })).toMatchObject({ x: 59.8, y: 10.6 });
     expect(withCommand(newWaypoint(1, 59.9, 10.7, 30), 183)).toMatchObject({ x: 0, y: 0 });
   });
 });
