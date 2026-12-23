@@ -133,7 +133,7 @@ export const api = {
   /** Close this window's log; returns the generation after it. */
   close: () => invoke<number>("review_close", { generation: gen() }),
   series: (series: { key: string; field: string }[], t0: number, t1: number, points: number) =>
-    invoke<(Series | null)[]>("review_series", { series, t0, t1, points, generation: gen() }),
+    invoke<(Series | null)[]>("review_series", { series, t0, t1, points, generation: gen() }).then(withGaps),
   track: (max = 8000) => invoke<Track>("review_track", { max, generation: gen() }),
   report: () => invoke<Report>("review_report", { generation: gen() }),
   params: () => invoke<[string, number][]>("review_params", { generation: gen() }),
@@ -326,6 +326,11 @@ export function fmtLogTime(s: number, precise = false): string {
   const sec = s % 60;
   const ss = precise ? sec.toFixed(1).padStart(4, "0") : String(Math.floor(sec)).padStart(2, "0");
   return `${neg ? "-" : ""}${h ? `${h}:${String(m).padStart(2, "0")}` : m}:${ss}`;
+}
+
+/** Samples without a value (NaN) reach us as null, which counts as 0 on a graph: make them NaN again. */
+export function withGaps(series: (Series | null)[]): (Series | null)[] {
+  return series.map((s) => s && { ...s, v: s.v.map((v: number | null) => v ?? NaN) });
 }
 
 /** Round axis steps: 1, 2, 5 × 10^n, aiming for about `count` ticks. */

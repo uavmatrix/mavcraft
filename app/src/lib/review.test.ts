@@ -14,6 +14,7 @@ import {
   valueAt,
   useReview,
   withColors,
+  withGaps,
   zoomBackStep,
   zoomGesture,
   zoomRange,
@@ -89,6 +90,13 @@ describe("review", () => {
     expect(zoomView([0, 100], 50, 10, 100)).toEqual([0, 100]);
     expect(panView([10, 20], -50, 100)).toEqual([0, 10]);
     expect(panView([10, 20], 500, 100)).toEqual([90, 100]);
+  });
+
+  it("leaves a gap where a sample has no value", () => {
+    const [s, none] = withGaps(JSON.parse('[{"t":[0,1,2],"v":[5,null,6],"raw":3},null]'));
+    expect(s!.v).toEqual([5, NaN, 6]);
+    expect(rangeOf([s], 0, 2)![0]).toBeGreaterThan(4);
+    expect(none).toBeNull();
   });
 
   it("reads values and ranges", () => {
