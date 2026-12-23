@@ -1185,6 +1185,39 @@ pub fn mission_start_blocker(
     None
 }
 
+/// The mode to go to before arming for a mission, when ArduPilot refuses to
+/// arm in `mode`: a vehicle that came back by itself still stands in RTL, or
+/// in AUTO after a finished mission. None where it arms as it is.
+pub fn mode_to_arm_in(kind: Kind, mode: &str) -> Option<&'static str> {
+    if kind.firmware != Firmware::ArduPilot {
+        return None;
+    }
+    let (refused, to): (&[&str], _) = match kind.class {
+        VehicleClass::Copter => (
+            &[
+                "AUTO",
+                "RTL",
+                "SMART_RTL",
+                "AUTO_RTL",
+                "LAND",
+                "CIRCLE",
+                "BRAKE",
+                "FOLLOW",
+                "AVOID_ADSB",
+            ],
+            "GUIDED",
+        ),
+        // AUTO is fine here, and FBWA leaves the throttle to the pilot until the mission starts.
+        VehicleClass::Plane => (&["RTL", "QRTL", "QLAND", "LOITER_ALT_QLAND"], "FBWA"),
+        VehicleClass::Rover | VehicleClass::Boat => (&["RTL", "SMART_RTL"], "HOLD"),
+        _ => return None,
+    };
+    refused
+        .iter()
+        .any(|m| m.eq_ignore_ascii_case(mode))
+        .then_some(to)
+}
+
 pub fn needs_mission_start(kind: Kind) -> bool {
     kind.firmware == Firmware::ArduPilot && kind.class == VehicleClass::Copter
 }
@@ -1257,6 +1290,48 @@ mod tests {
         assert!(mission_start_blocker(plane, 2, true, 0xa7, true).is_none());
         let px4 = k(Firmware::Px4, VehicleClass::Copter);
         assert!(mission_start_blocker(px4, 1, true, 0, false).is_none());
+    }
+
+    #[test]
+    fn arms_for_a_mission_in_a_mode_that_allows_it() {
+        let k = |firmware, class| Kind {
+            firmware,
+            class,
+            vtol: Vtol::Unknown,
+            flavor: Flavor::Stock,
+        };
+        for (class, refused, to, fine) in [
+            (
+                VehicleClass::Copter,
+                &["AUTO", "RTL", "SMART_RTL", "LAND"][..],
+                "GUIDED",
+                &["STABILIZE", "LOITER", "GUIDED"][..],
+            ),
+            (
+                VehicleClass::Plane,
+                &["RTL", "QRTL", "QLAND"],
+                "FBWA",
+                &["AUTO", "MANUAL"],
+            ),
+            (
+                VehicleClass::Rover,
+                &["RTL", "SMART_RTL"],
+                "HOLD",
+                &["AUTO", "MANUAL"],
+            ),
+        ] {
+            let ap = k(Firmware::ArduPilot, class);
+            assert!(ap.mode(to).is_some());
+            for m in refused {
+                assert!(ap.mode(m).is_some(), "{m}");
+                assert_eq!(mode_to_arm_in(ap, m), Some(to), "{m}");
+            }
+            for m in fine {
+                assert_eq!(mode_to_arm_in(ap, m), None, "{m}");
+            }
+        }
+        let px4 = k(Firmware::Px4, VehicleClass::Copter);
+        assert_eq!(mode_to_arm_in(px4, "RTL"), None);
     }
 
     #[test]

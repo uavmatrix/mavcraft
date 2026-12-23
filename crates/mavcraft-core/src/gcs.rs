@@ -2665,12 +2665,21 @@ impl Gcs {
 
     /// Arm (if needed), then start the mission: AUTO (PX4 MISSION) on a
     /// disarmed vehicle otherwise waits on the ground for someone to arm it.
+    /// A vehicle still in RTL, or a copter in AUTO, from its last flight is
+    /// first put in a mode it arms in.
     pub fn arm_and_start_mission(&self) -> Result<(), Error> {
         let kind = self.require_kind()?;
         let auto = autopilot::auto_mode(kind.firmware, kind.class)
             .ok_or_else(|| Error::NotForVehicle("mission".into()))?;
         let gen = self.inner.active_gen.load(Ordering::SeqCst);
         let target = self.require_vehicle()?;
+        let still = || {
+            if self.inner.active_gen.load(Ordering::SeqCst) != gen || self.target() != target {
+                Err(Error::VehicleChanged)
+            } else {
+                Ok(())
+            }
+        };
         let t = self.telemetry();
         let arming = !t.armed;
         if arming {
@@ -2685,12 +2694,14 @@ impl Gcs {
             ) {
                 return Err(e);
             }
+            if let Some(m) = autopilot::mode_to_arm_in(kind, &t.mode) {
+                self.set_mode_on(kind, m)?;
+                still()?;
+            }
             self.arm(true, false)?;
             self.wait_armed()?;
         }
-        if self.inner.active_gen.load(Ordering::SeqCst) != gen || self.target() != target {
-            return Err(Error::VehicleChanged);
-        }
+        still()?;
         match self.start_mission() {
             // Armed here a moment ago and the vehicle refused AUTO outright
             // (it said why), so it is still in its ground mode: disarm again
@@ -2699,8 +2710,7 @@ impl Gcs {
             // taken) leaves the outcome uncertain: never disarm then.
             Err(e @ Error::Rejected(_))
                 if arming
-                    && self.inner.active_gen.load(Ordering::SeqCst) == gen
-                    && self.target() == target
+                    && still().is_ok()
                     && self.telemetry().armed
                     && !self.telemetry().mode.eq_ignore_ascii_case(auto) =>
             {

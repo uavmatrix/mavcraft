@@ -19,8 +19,8 @@ import { PlanSyncChip } from "../components/plan/PlanSyncChip";
 import { flyPlanInSim } from "../lib/sitl";
 import { fmtDistance } from "../lib/geo";
 import { fieldText, fmtNum, fromDisplay, toDisplay, unitOf, useUnits, type Dim } from "../lib/units";
-import { bulkValues, CMD, fmtDuration, heightRow, ignoresAltitude, isRoutePoint, legs, missingPosition, missingTakeoff, movedTo, moveRows, newWaypoint, newWaypointAlt, px4MissionNeeds, renumber, surfaceAlt, usesAlt, waypointAfter, withCommand, withTakeoff } from "../lib/mission";
-import { insertRow, removeRows } from "../lib/missionEdit";
+import { bulkValues, CMD, fmtDuration, heightRow, ignoresAltitude, legs, missingPosition, missingTakeoff, movedTo, moveRows, newWaypointAlt, px4MissionNeeds, renumber, surfaceAlt, usesAlt, waypointAfter, withCommand, withTakeoff } from "../lib/mission";
+import { insertRow, prevPos, removeRows, withCommandRow, withTakeoffRow } from "../lib/missionEdit";
 import { CATEGORIES, FRAMES, commandDef, commandsFor, defaultFrameFor, framesFor, paramField } from "../lib/missionCommands";
 import { useFieldKeys } from "../lib/fieldKeys";
 import { live, useApp } from "../lib/store";
@@ -368,19 +368,13 @@ export function PlanView() {
   };
   // What the Library card saves: the same as Save as file.
   const planNow = () => ({ items: ensureHome(items), fence: planSinks.fence?.save(), rally: planSinks.rally?.save(), vehicle: vehicleOf() });
-  const addTakeoff = () => {
-    const b = base();
-    const tk: MissionItem = { seq: 1, frame: defaultFrameFor(s.settings.defaultFrame, firmware), command: CMD.NAV_TAKEOFF, param1: 0, param2: 0, param3: 0, param4: 0, x: 0, y: 0, z: s.settings.takeoffAlt };
-    update(insertRow(b, 1, tk), [1]);
-  };
+  const addTakeoff = () => update(withTakeoffRow(base()), [1]);
   const addCommand = (command: number) => {
     // Its settings open: a row that is no place on the map would be easy to miss.
     usePointCard.setState({ open: true });
     const b = base();
     const at = gapOutsideBlocks(sel.length ? Math.max(...sel) + 1 : b.length, deliveryBlocks(b));
-    // Start where the item before it is (or the middle of the map), never at 0°, 0°.
-    const it = withCommand({ ...newWaypoint(at, 0, 0, newWaypointAlt(s.settings.defaultWpAlt, firmware, vehicleClass), defaultFrameFor(s.settings.defaultFrame, firmware)) }, command, prevPos(b, at) ?? planCenter(), firmware);
-    update(insertRow(b, at, it), [at]);
+    update(withCommandRow(b, at, command, planCenter()), [at]);
   };
 
   const vtol = s.profile?.kind.vtol === "yes";
@@ -1058,12 +1052,6 @@ function PlanTools({ items, onLoad, onSave, showProfile }: { items: MissionItem[
 
 export function Sep() {
   return <span className="w-px h-4 bg-line mx-1" />;
-}
-
-/** Where the route is before row `i` (not a camera target: that is beside it). */
-function prevPos(items: MissionItem[], i: number) {
-  for (let k = i - 1; k >= 0; k--) if (isRoutePoint(items[k])) return { lat: items[k].x, lon: items[k].y };
-  return undefined;
 }
 
 function ResizeHandle({ height, onChange }: { height: number; onChange: (h: number) => void }) {
