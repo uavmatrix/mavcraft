@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fleetDrones, inOrder, noteDrones, ownName, startEntries, type KnownDrone } from "./knownDrones";
+import { fleetDrones, inOrder, noteDrones, ownName, startEntries, withoutOrphans, type KnownDrone } from "./knownDrones";
 
 const d = (o: Partial<KnownDrone> = {}): KnownDrone => ({ link: "serial:COM5:115200", sysid: 1, name: "", icon: "quad", class: "copter", model: null, color: "#f97316", seen: 100, battery: 80, aircraft: "", setup: [], ...o });
 
@@ -51,6 +51,13 @@ describe("startEntries", () => {
   });
   it("never offers a replayed log", () => {
     expect(startEntries({ ...o, recent: ["replay:/tmp/a.tlog"] })).toEqual([]);
+  });
+});
+
+describe("withoutOrphans", () => {
+  it("drops a UAVcast drone whose connection was removed, and no other", () => {
+    const [gone, kept] = [d({ link: "uavlink:a" }), d({ link: "uavlink:b" })];
+    expect(withoutOrphans([gone, d(), kept], ["uavlink:b"])).toEqual([d(), kept]);
   });
 });
 

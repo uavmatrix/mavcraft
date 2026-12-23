@@ -15,6 +15,10 @@
   "loss": "{{pct}}% hilang",
   "rename": "Namakan semula",
   "renameHint": "Klik dua kali untuk menamakan semula",
+  "remove": "Alih keluar sambungan",
+  "removeHelp": "Turut mengalihnya keluar daripada skrin permulaan, pautan terkini dan armada disimpan. Penerbangan dan log dikekalkan.",
+  "removed": "{{name}} dialih keluar",
+  "removedFleets": "{{name}} dialih keluar, juga daripada {{fleets}}",
   "linkCount_one": "{{count}} pautan",
   "linkCount_other": "{{count}} pautan",
   "waitingMany": "Pautan dibuka, menunggu kenderaan…"

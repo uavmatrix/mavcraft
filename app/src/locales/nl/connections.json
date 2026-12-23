@@ -15,6 +15,10 @@
   "loss": "{{pct}}% verlies",
   "rename": "Naam wijzigen",
   "renameHint": "Dubbelklik om de naam te wijzigen",
+  "remove": "Verbinding verwijderen",
+  "removeHelp": "Haalt deze ook weg van het startscherm, uit de recente verbindingen en uit opgeslagen vloten. Vluchten en logs blijven.",
+  "removed": "{{name}} verwijderd",
+  "removedFleets": "{{name}} verwijderd, ook uit {{fleets}}",
   "linkCount_one": "{{count}} verbinding",
   "linkCount_other": "{{count}} verbindingen",
   "waitingMany": "Verbindingen open, wachten op voertuigen…"

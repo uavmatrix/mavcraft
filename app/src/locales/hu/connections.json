@@ -15,6 +15,10 @@
   "loss": "{{pct}}% elveszett",
   "rename": "Átnevezés",
   "renameHint": "Átnevezéshez kattints duplán",
+  "remove": "Kapcsolat eltávolítása",
+  "removeHelp": "A kezdőképernyőről, a legutóbbi kapcsolatok közül és a mentett flottákból is eltávolítja. A repülések és a naplók megmaradnak.",
+  "removed": "Eltávolítva: {{name}}",
+  "removedFleets": "Eltávolítva: {{name}}, innen is: {{fleets}}",
   "linkCount_one": "{{count}} kapcsolat",
   "linkCount_other": "{{count}} kapcsolat",
   "waitingMany": "A kapcsolatok nyitva, járművekre várunk…"

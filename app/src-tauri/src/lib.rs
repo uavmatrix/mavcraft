@@ -184,9 +184,13 @@ pub(crate) async fn blocking_for<T: Send + 'static>(
 
 // ------------------------------------------------------------------ link
 
+/// Not on the main thread: the Start screen asks every few seconds, and
+/// Windows can take a while to list its ports.
 #[tauri::command]
-fn serial_ports() -> Vec<SerialPortInfo> {
-    list_serial_ports()
+async fn serial_ports() -> CmdResult<Vec<SerialPortInfo>> {
+    tauri::async_runtime::spawn_blocking(list_serial_ports)
+        .await
+        .map_err(io_err)
 }
 
 /// Telemetry rates for the active vehicle (auto, custom per group, or the vehicle's own). Live.

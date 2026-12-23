@@ -4,7 +4,7 @@
 // were kept from when the drones were connected (lib/knownDrones.ts).
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Cable, FlaskConical, ListChecks, LoaderCircle, Map as MapIcon, Play, Plus, Route, ScrollText, Search, X } from "lucide-react";
+import { Cable, FlaskConical, ListChecks, LoaderCircle, Map as MapIcon, Play, Plus, Route, ScrollText, Search, Usb, X } from "lucide-react";
 import { Drone3D, DronePicture } from "../components/drone3d";
 import { autoDetect } from "../lib/actions";
 import { isolate } from "../lib/bidi";
@@ -14,7 +14,7 @@ import { startDemoMode } from "../lib/demo";
 import type { DroneModel } from "../lib/droneModel";
 import { ACTIVE_COLOR, useFleet } from "../lib/fleet";
 import { fmtDistance } from "../lib/geo";
-import { fleetDrones, forgetStartEntry, inOrder, startEntries, useKnownDrones, type StartEntry } from "../lib/knownDrones";
+import { fleetDrones, inOrder, startEntries, useKnownDrones, type StartEntry } from "../lib/knownDrones";
 import { linkAddress, linkLabel, linkText } from "../lib/linkLabel";
 import { locale } from "../lib/locale";
 import { linkName } from "../lib/linkNames";
@@ -23,6 +23,7 @@ import { reviewLog } from "../lib/logLibrary";
 import { refreshLibrary, useLibrary } from "../lib/missionLibrary";
 import { handleOpened } from "../lib/openedFiles";
 import { ago, took } from "../lib/ago";
+import { removeDrone, useRemoved } from "../lib/removeConnection";
 import { ridge } from "../lib/ridges";
 import { fleetLinkName, forgetLoadedFleet, openFleet, openTogether, useSavedFleets } from "../lib/savedFleets";
 import { guardLinkChange } from "../lib/safety";
@@ -31,6 +32,7 @@ import { useApp } from "../lib/store";
 import { useTools } from "../lib/tools";
 import { droneBrand, isUavlink, UAVLINK_PREFIX, uavlinkId } from "../lib/uavlink";
 import { useUnits } from "../lib/units";
+import { boardLink, serialPortOf, useUsbBoards, type UsbBoard } from "../lib/usbBoards";
 
 /** What stands on the first start, before any drone is known. */
 const QUAD: DroneModel = {
@@ -83,7 +85,9 @@ export function StartView() {
 
   // The order stays while the screen is open: connecting rewrites "last time"
   // and the recent links, and no card may move away under the mouse.
-  const [first] = useState(() => lastOpen);
+  const [atStart] = useState(() => lastOpen);
+  const removed = useRemoved((s) => s.links);
+  const first = useMemo(() => atStart.filter((u) => !removed.includes(u)), [atStart, removed]);
   const all = useMemo(
     () => startEntries({ known, lastOpen: [...new Set([...first, ...lastOpen])], recent, uavcast: uavcast.map((d) => UAVLINK_PREFIX + d.id), hidden, named: (u) => !!linkName(u) }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -95,6 +99,7 @@ export function StartView() {
   const entries = useMemo(() => inOrder(all, order), [all, order]);
   const hero = entries[0] ?? null;
   const rest = entries.slice(1);
+  const remove = (e: StartEntry) => void removeDrone(e.link, e.drone?.sysid, nameOf(e));
   const kindOf = (e: StartEntry) => (e.drone ? capital(t(KIND[e.drone.icon] ?? `vehicleClass.${e.drone.class}`)) : "");
   const nameOf = (e: StartEntry) => (e.drone ? e.drone.name || linkName(e.link) || (KIND[e.drone.icon] ? kindOf(e) : `${kindOf(e)} ${e.drone.sysid}`) : linkText(e.link));
   const open = async (go: () => Promise<unknown>) => {
@@ -102,6 +107,21 @@ export function StartView() {
     await go().catch(() => {});
     setBusy(false);
   };
+  // Boards on this computer's USB: the big Connect button is for the one at the
+  // top, the others get a line of their own. Not while their link is open.
+  const usb = useUsbBoards();
+  const openLinks = useFleet((s) => s.links);
+  const onUsb = hero ? usb.find((b) => b.port === serialPortOf(hero.link)) : undefined;
+  const isOpen = (b: UsbBoard) => connected && [linkUrl ?? "", ...openLinks].some((u) => serialPortOf(u) === b.port);
+  const boardHere = onUsb && !isOpen(onUsb) ? onUsb : undefined;
+  const boards = usb
+    .filter((b) => b !== onUsb && !isOpen(b))
+    .map((b) => {
+      const link = boardLink(b.port, [...recent, ...all.map((e) => e.link)]);
+      const entry = all.find((e) => e.link === link);
+      const name = entry && (entry.drone || linkName(link)) ? nameOf(entry) : "";
+      return { ...b, link, sysid: entry?.drone?.sysid, sub: [b.board, name].filter(Boolean).map(isolate).join(" · ") };
+    });
   // The links that were open together last time.
   const together = [...new Set(entries.map((e) => e.link))].filter((u) => first.includes(u));
   const working = busy || searching;
@@ -114,9 +134,11 @@ export function StartView() {
 
   const status = working
     ? { tone: "bg-warn animate-pulse", text: t("link.searching"), cls: "text-warn" }
-    : waiting
-      ? { tone: "bg-ok animate-pulse", text: hero && linkUrl === hero.link ? t("link.waiting") : t("start.listening", { link: linkLabel(linkUrl) }), cls: "text-ok" }
-      : { tone: "bg-dim", text: hero?.drone ? t("start.lastHeard", { when: ago(hero.drone.seen) }) : t("start.neverHeard"), cls: "text-muted" };
+    : boardHere
+      ? { tone: "bg-ok", text: t("start.usbFound", { port: isolate(boardHere.port) }), cls: "text-ok" }
+      : waiting
+        ? { tone: "bg-ok animate-pulse", text: hero && linkUrl === hero.link ? t("link.waiting") : t("start.listening", { link: linkLabel(linkUrl) }), cls: "text-ok" }
+        : { tone: "bg-dim", text: hero?.drone ? t("start.lastHeard", { when: ago(hero.drone.seen) }) : t("start.neverHeard"), cls: "text-muted" };
   const title = hero ? nameOf(hero) : t("start.firstTitle");
 
   return (
@@ -175,9 +197,31 @@ export function StartView() {
               <button className="btn btn-ghost h-12 px-4 rounded-xl text-[15px] gap-2 text-muted hover:text-fg" title={t("start.mapHelp")} onClick={() => useStart.setState({ left: true })} data-testid="start-map">
                 <MapIcon size={16} /> {t("start.map")}
               </button>
+              {hero && (
+                <button className="btn btn-ghost h-12 px-4 rounded-xl text-[15px] gap-2 text-muted hover:text-fg" disabled={working} title={t("start.forget", { name: nameOf(hero) })} aria-label={t("start.forget", { name: nameOf(hero) })} onClick={() => remove(hero)} data-testid="start-remove">
+                  <X size={16} /> {t("start.remove")}
+                </button>
+              )}
             </div>
           </div>
         </section>
+
+        {boards.length > 0 && (
+          <section className="pb-5 grid gap-3" role="status" data-testid="start-usb">
+            {boards.map((b) => (
+              <div key={b.port} className="flex items-center gap-4 rounded-2xl border border-primary/50 bg-primary-soft px-5 py-3">
+                <Usb size={22} className="shrink-0 text-primary" aria-hidden />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] font-semibold truncate">{t("start.usbFound", { port: isolate(b.port) })}</span>
+                  {b.sub && <span className="block text-[12.5px] text-muted truncate">{b.sub}</span>}
+                </span>
+                <button className="btn btn-primary h-9 px-5 rounded-lg text-[14px] font-semibold shrink-0" disabled={working} aria-label={`${t("link.connect")}: ${b.port}`} onClick={() => void open(() => connectTo(b.link, b.sysid))}>
+                  {t("link.connect")}
+                </button>
+              </div>
+            ))}
+          </section>
+        )}
 
         {fleets.length > 0 && (
           <section className="pb-5" data-testid="start-fleets">
@@ -200,7 +244,7 @@ export function StartView() {
         {fleets.length > 0 && <h2 className="mb-2.5 text-[14px] font-semibold">{t("start.drones")}</h2>}
         <section className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(250px,1fr))]">
           {rest.slice(0, MAX_CARDS).map((e) => (
-            <DroneCard key={`${e.link}#${e.drone?.sysid}`} entry={e} name={nameOf(e)} kind={kindOf(e)} disabled={working} onConnect={() => void open(() => connectTo(e.link, e.drone?.sysid))} />
+            <DroneCard key={`${e.link}#${e.drone?.sysid}`} entry={e} name={nameOf(e)} kind={kindOf(e)} disabled={working} onConnect={() => void open(() => connectTo(e.link, e.drone?.sysid))} onRemove={() => remove(e)} />
           ))}
           <button
             data-drawer-tabs
@@ -263,7 +307,7 @@ function FleetCard({ name, drones, open, disabled, onConnect }: { name: string; 
 }
 
 /** One of the other drones: its picture, when it was last heard, and Connect on a click. */
-function DroneCard({ entry, name, kind, disabled, onConnect }: { entry: StartEntry; name: string; kind: string; disabled: boolean; onConnect: () => void }) {
+function DroneCard({ entry, name, kind, disabled, onConnect, onRemove }: { entry: StartEntry; name: string; kind: string; disabled: boolean; onConnect: () => void; onRemove: () => void }) {
   const { t } = useTranslation();
   const d = entry.drone;
   return (
@@ -280,7 +324,7 @@ function DroneCard({ entry, name, kind, disabled, onConnect }: { entry: StartEnt
           {d?.model && <DronePicture model={d.model} accent={d.color} w={140} h={76} className="shrink-0 w-24 h-[76px] object-cover -me-2 -mb-1.5 opacity-85 group-hover:opacity-100 group-hover:scale-[1.04] transition duration-300 pointer-events-none" />}
         </span>
       </button>
-      <button className="absolute end-2 top-2 h-6 w-6 grid place-items-center rounded-md text-dim hover:text-fg hover:bg-bg/60 opacity-0 group-hover:opacity-100 focus-visible:opacity-100" title={t("start.forget", { name })} aria-label={t("start.forget", { name })} onClick={() => forgetStartEntry(entry)}>
+      <button className="absolute end-2 top-2 h-6 w-6 grid place-items-center rounded-md text-dim hover:text-fg hover:bg-bg/60 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100" disabled={disabled} title={t("start.forget", { name })} aria-label={t("start.forget", { name })} onClick={onRemove}>
         <X size={13} />
       </button>
     </div>

@@ -11,17 +11,11 @@ use std::sync::mpsc;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use crate::link::LinkConfig;
+use crate::link::{LinkConfig, AUTOPILOT_VIDS};
 
-/// USB vendor ids of flight controllers (USB CDC: baud is ignored).
-const AUTOPILOT_VIDS: [u16; 6] = [
-    0x1209, // ArduPilot / pid.codes
-    0x26ac, // 3D Robotics / PX4
-    0x2dae, // CubePilot (Hex)
-    0x3162, // Holybro
-    0x27ac, // Vertical Technologies
-    0x1fc9, // NXP (FMUK66 and other PX4 boards)
-];
+/// Another vendor id flight controllers use (USB CDC: baud is ignored). Not in
+/// the shared list because NXP's debug probes and dev boards use it too.
+const NXP_VID: u16 = 0x1fc9; // FMUK66 and other PX4 boards
 /// USB-serial bridges used by telemetry radios (SiK, RFD900).
 const RADIO_VIDS: [u16; 2] = [
     0x0403, // FTDI
@@ -42,7 +36,7 @@ pub fn candidates() -> Vec<LinkConfig> {
     ];
     for p in serialport::available_ports().unwrap_or_default() {
         if let serialport::SerialPortType::UsbPort(u) = &p.port_type {
-            let baud = if AUTOPILOT_VIDS.contains(&u.vid) {
+            let baud = if AUTOPILOT_VIDS.contains(&u.vid) || u.vid == NXP_VID {
                 115_200
             } else if RADIO_VIDS.contains(&u.vid) {
                 57_600

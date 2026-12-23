@@ -12,7 +12,8 @@ import { useFleet } from "../lib/fleet";
 import { makeMain } from "../lib/video";
 import { isMobile } from "../lib/platform";
 import { scanDroneQr } from "../lib/qrScan";
-import { UAVLINK_PREFIX, droneBrand, useDefaultBrand, droneName, forgetDrone, linkSummary, parseConnectId, rememberDrone, shortId, useUavLinkFor } from "../lib/uavlink";
+import { removeConnection } from "../lib/removeConnection";
+import { UAVLINK_PREFIX, droneBrand, useDefaultBrand, droneName, linkSummary, parseConnectId, rememberDrone, shortId, useUavLinkFor } from "../lib/uavlink";
 
 const TONE_DOT = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad" } as const;
 
@@ -190,7 +191,7 @@ export function UavcastConnect({ onDone }: { onDone?: () => void } = {}) {
                 <span className="block text-sm truncate">{droneName(d.id)}</span>
                 <span className="block text-[10.5px] text-dim num truncate">{shortId(d.id)}</span>
               </span>
-              <button className="btn btn-ghost h-6 w-6 p-0" title={t("uavlink.forget")} onClick={() => forgetDrone(d.id)}>
+              <button className="btn btn-ghost h-6 w-6 p-0" title={t("uavlink.forget")} onClick={() => void removeConnection(`${UAVLINK_PREFIX}${d.id}`)}>
                 <Trash2 size={12} />
               </button>
               <button className="btn h-6" onClick={() => void connectDrone(d.id, d.name).then(() => onDone?.())}>

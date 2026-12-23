@@ -7,7 +7,7 @@ import { onRebootSent } from "./rebootWatch";
 import { forgetVehicles, missionRefusalText } from "./planOnVehicle";
 import { carryLogItem, dropVehicleTexts, isMuted, logItemFor, useMessagePrefs } from "./messageLog";
 import { clearLiveVehicle, live, useApp, vehicleSwitches } from "./store";
-import { holdOpenLinks, restoreOtherLinks, useSavedFleets } from "./savedFleets";
+import { allowRemoved, closeIfRemoved, holdOpenLinks, restoreOtherLinks, useSavedFleets } from "./savedFleets";
 import { isStale } from "./staleness";
 import { watchScriptingEnable } from "./scripts";
 import { scheduleVideoDetect } from "./video";
@@ -492,8 +492,13 @@ export async function autoDetect(opts: { restore?: boolean } = {}) {
     // Read before connecting: the new link's events overwrite the list.
     const before = opts.restore ? useSavedFleets.getState().lastOpen : [];
     if (opts.restore) holdOpenLinks(true);
+    else allowRemoved();
     const last = before[0] || s.settings.lastLink || undefined;
     const r = await core.autoConnect(last);
+    if (await closeIfRemoved(r.url, true)) {
+      if (opts.restore) holdOpenLinks(false);
+      return;
+    }
     useApp.getState().set({ connected: true, linkUrl: r.url, demo: false });
     if (r.found) rememberLink(r.url);
     useApp.getState().toast(r.found ? "ok" : "info", i18n.t(r.found ? "link.autoFound" : "link.autoListening", { url: linkLabel(r.url) }));

@@ -132,6 +132,9 @@ export function forgetDrone(id: string) {
   dropOpenLink(`${UAVLINK_PREFIX}${id}`);
 }
 
+/** The user took back forgetting it (lib/removeConnection.ts restores the rest). */
+export const unforgetDrone = (id: string) => void forgottenDrones.delete(id);
+
 export const useUavlink = create<{ links: UavLink[] }>(() => ({ links: [] }));
 
 /** The link to drone `id`, while it is open. */
