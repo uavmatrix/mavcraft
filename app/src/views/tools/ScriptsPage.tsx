@@ -114,6 +114,7 @@ export function ScriptsPage() {
   const has = useHasVehicle();
   const firmware = useApp((s) => s.t?.firmware ?? null);
   const enable = useParam("SCR_ENABLE");
+  const needsReboot = useScripts((s) => s.needsReboot);
   const tab = useScripts((s) => s.tab);
   const settingsOpen = useScripts((s) => s.settingsOpen);
   const set = useScripts((s) => s.set);
@@ -140,7 +141,7 @@ export function ScriptsPage() {
           </button>
         </div>
       </div>
-      {enable === 0 && <EnableBanner />}
+      {(enable === 0 || needsReboot) && <EnableBanner needsReboot={needsReboot} />}
       <div className="flex-1 min-h-0 flex">
         <aside className="w-[260px] border-e border-line flex flex-col shrink-0">
           <div className="p-2">
@@ -167,11 +168,12 @@ function EngineStatus() {
   const enable = useParam("SCR_ENABLE");
   const heap = useParam("SCR_HEAP_SIZE");
   const changed = useScripts((s) => s.changed.size);
+  const needsReboot = useScripts((s) => s.needsReboot);
   if (enable === undefined) return <span className="text-[11.5px] text-dim">{t("scripts.noScripting")}</span>;
   return (
     <div className="flex items-center gap-3 text-[11.5px]">
       <span className="flex items-center gap-1.5">
-        <i className={`w-1.5 h-1.5 rounded-full ${enable > 0 ? "bg-ok" : "bg-dim"}`} />
+        <i className={`w-1.5 h-1.5 rounded-full ${enable > 0 ? (needsReboot ? "bg-warn" : "bg-ok") : "bg-dim"}`} />
         <span className="text-fg">{enable > 0 ? t("scripts.on") : t("scripts.off")}</span>
       </span>
       {heap !== undefined && (
@@ -179,7 +181,7 @@ function EngineStatus() {
           {t("scripts.heap")} <span className="num text-muted">{fmtBytes(heap)}</span>
         </span>
       )}
-      {changed > 0 && enable > 0 && <span className="text-warn">{t("scripts.restartToApply", { count: changed })}</span>}
+      {changed > 0 && enable > 0 && !needsReboot && <span className="text-warn">{t("scripts.restartToApply", { count: changed })}</span>}
     </div>
   );
 }
@@ -189,28 +191,23 @@ function RestartButton() {
   const busy = useScripts((s) => s.busy);
   const changed = useScripts((s) => s.changed.size);
   const enable = useParam("SCR_ENABLE");
+  const needsReboot = useScripts((s) => s.needsReboot);
   return (
-    <button className={`btn ${changed ? "btn-primary" : "btn-ghost"}`} disabled={!enable || busy === "restart"} title={t("scripts.restartHelp")} onClick={() => void restart()}>
+    <button className={`btn ${changed && !needsReboot ? "btn-primary" : "btn-ghost"}`} disabled={!enable || needsReboot || busy === "restart"} title={t("scripts.restartHelp")} onClick={() => void restart()}>
       <RotateCcw size={14} className={busy === "restart" ? "animate-spin" : ""} />
       {t("scripts.restart")}
     </button>
   );
 }
 
-function EnableBanner() {
+function EnableBanner({ needsReboot }: { needsReboot: boolean }) {
   const { t } = useTranslation();
-  const [asked, setAsked] = useState(false);
   return (
     <div className="flex items-center gap-3 px-3 py-2 border-b border-line bg-primary-soft text-[12px]">
       <Power size={14} className="text-primary shrink-0" />
-      <span className="flex-1">{asked ? t("scripts.enabledReboot") : t("scripts.disabled")}</span>
-      {!asked ? (
-        <button
-          className="btn btn-primary h-6"
-          onClick={async () => {
-            if ((await run(core.setParam("SCR_ENABLE", 1))) !== undefined) setAsked(true);
-          }}
-        >
+      <span className="flex-1">{needsReboot ? t("scripts.enabledReboot") : t("scripts.disabled")}</span>
+      {!needsReboot ? (
+        <button className="btn btn-primary h-6" onClick={() => void run(core.setParam("SCR_ENABLE", 1))}>
           {t("scripts.enable")}
         </button>
       ) : (
@@ -244,6 +241,7 @@ function ScriptList() {
   const changed = useScripts((s) => s.changed);
   const busy = useScripts((s) => s.busy);
   const enable = useParam("SCR_ENABLE");
+  const needsReboot = useScripts((s) => s.needsReboot);
   const [naming, setNaming] = useState<string | null>(null);
 
   const unsavedNew = Object.values(buffers).filter((b) => b.isNew);
@@ -304,7 +302,7 @@ function ScriptList() {
         ))}
         {listing?.scripts.map((s) => {
           const path = `${listing.dir}/${s.name}`;
-          const st = scriptStatus(s.name, lines, changed, (enable ?? 0) > 0);
+          const st = scriptStatus(s.name, lines, changed, (enable ?? 0) > 0 && !needsReboot);
           const err = lastError(s.name, lines);
           const said = linesForScript(s.name, lines).filter((l) => !l.error && !l.text.startsWith("Scripting: "));
           const note = st === "pending" ? t("scripts.pendingNote") : err?.error ? (err.error.line ? `${t("scripts.errorAt", { line: err.error.line })}: ${err.error.message}` : err.error.message) : (said[said.length - 1]?.text ?? "");

@@ -3,9 +3,10 @@
 // and errors from STATUSTEXT, and ArduPilot's applet gallery.
 import { invoke } from "./vehicleInvoke";
 import { create } from "zustand";
-import type { StatusText, VehicleClass } from "./core";
+import type { FleetVehicle, StatusText, VehicleClass } from "./core";
 import type { DirEntry } from "./tools";
 import { shownSysid, useFleet } from "./fleet";
+import { onRebootSent } from "./rebootWatch";
 import { useApp } from "./store";
 
 export interface ScriptsListing {
@@ -236,6 +237,8 @@ interface ScriptsState {
   filter: ConsoleFilter;
   /** Scripts saved, added or removed since the last restart. */
   changed: Set<string>;
+  /** Scripting was turned on since the vehicle started: its engine only starts at boot. */
+  needsReboot: boolean;
   busy: "save" | "restart" | "upload" | "install" | null;
   applets: AppletIndex | null;
   appletsLoading: boolean;
@@ -258,6 +261,7 @@ export const useScripts = create<ScriptsState>((set) => ({
   lines: [],
   filter: "all",
   changed: new Set(),
+  needsReboot: false,
   busy: null,
   applets: null,
   appletsLoading: false,
@@ -270,9 +274,9 @@ export const useScripts = create<ScriptsState>((set) => ({
 }));
 
 /** What belongs to one drone: its folder, the scripts open from it with unsaved edits, and its output. */
-type OfVehicle = Pick<ScriptsState, "listing" | "loading" | "error" | "open" | "buffers" | "lines" | "changed" | "busy">;
-const blank = (): OfVehicle => ({ listing: null, loading: false, error: null, open: null, buffers: {}, lines: [], changed: new Set(), busy: null });
-const ofVehicle = ({ listing, loading, error, open, buffers, lines, changed, busy }: OfVehicle): OfVehicle => ({ listing, loading, error, open, buffers, lines, changed, busy });
+type OfVehicle = Pick<ScriptsState, "listing" | "loading" | "error" | "open" | "buffers" | "lines" | "changed" | "needsReboot" | "busy">;
+const blank = (): OfVehicle => ({ listing: null, loading: false, error: null, open: null, buffers: {}, lines: [], changed: new Set(), needsReboot: false, busy: null });
+const ofVehicle = ({ listing, loading, error, open, buffers, lines, changed, needsReboot, busy }: OfVehicle): OfVehicle => ({ listing, loading, error, open, buffers, lines, changed, needsReboot, busy });
 
 let owner: number | null = null;
 const kept = new Map<number, OfVehicle>();
@@ -328,6 +332,31 @@ export function takeMessages(msgs: StatusText[], at: number | null) {
   s.set(restarted ? { lines, changed: new Set() } : { lines });
 }
 
+const lastTime = (msgs: StatusText[]) => msgs.reduce((t, m) => Math.max(t, m.t_ms), 0);
+// The time of the last message when scripting was turned on, per drone.
+const turnedOnAt = new Map<number | null, number>();
+
+/** SCR_ENABLE of drone `of`, with these messages so far, went from `was` to `now`, from whichever page. */
+export function noteScriptingEnable(of: number | null, was: number | undefined, now: number | undefined, msgs: StatusText[] = []) {
+  if (was === undefined || now === undefined || was > 0 === now > 0) return;
+  turnedOnAt.set(of, lastTime(msgs));
+  patchScripts(of, () => ({ needsReboot: now > 0 }));
+}
+
+/** Turned off and on again since it started, the engine runs without a reboot, and says so. */
+export function noteScriptingRuns(of: number | null, msgs: StatusText[]) {
+  if (!needsRebootOf(of)) return;
+  const since = turnedOnAt.get(of) ?? 0;
+  if (msgs.some((m) => m.t_ms > since && m.text.startsWith("Scripting: "))) noteScriptsBoot(of);
+}
+
+const needsRebootOf = (of: number | null) => (of === owner || of === null ? useScripts.getState() : kept.get(of))?.needsReboot ?? false;
+
+/** Drone `of` started again: scripting runs if it is on. */
+export function noteScriptsBoot(of: number | null) {
+  patchScripts(of, () => ({ needsReboot: false }));
+}
+
 /** Feed new STATUSTEXT into the console. Safe to call more than once. */
 export function watchConsole() {
   if (watching) return;
@@ -339,6 +368,36 @@ export function watchConsole() {
   useApp.subscribe((s, prev) => {
     follow(); // before its messages, so they land with the right drone
     if (s.messages !== prev.messages) takeMessages(s.messages, Date.now());
+  });
+}
+
+/** Drones whose scripting waits for a reboot that may have happened: gone from
+ *  the link, so perhaps restarted by hand. Armed says nothing: it arms without scripting. */
+export function restartedByHand(waiting: number[], fleet: Pick<FleetVehicle, "sysid" | "health">[], before: Pick<FleetVehicle, "sysid">[]): number[] {
+  return waiting.filter((id) => {
+    const v = fleet.find((x) => x.sysid === id);
+    return v ? v.health === "lost" : before.some((x) => x.sysid === id);
+  });
+}
+
+/** Notice scripting being turned on from any page, once per window at its start. */
+export function watchScriptingEnable() {
+  useApp.subscribe((s, prev) => {
+    if (s.messages !== prev.messages) noteScriptingRuns(shownSysid(), s.messages);
+    if (s.params === prev.params || s.paramsOf === null || s.paramsOf !== prev.paramsOf) return;
+    noteScriptingEnable(s.paramsOf, prev.params.SCR_ENABLE?.value, s.params.SCR_ENABLE?.value, s.messages);
+  });
+  onRebootSent((sent) => {
+    const of = shownSysid();
+    if (of === null) return;
+    sent.then(
+      () => noteScriptsBoot(of),
+      () => {},
+    );
+  });
+  useFleet.subscribe((s, before) => {
+    const waiting = [...new Set([...kept.keys(), ...(owner === null ? [] : [owner])])].filter(needsRebootOf);
+    if (waiting.length) restartedByHand(waiting, s.vehicles, before.vehicles).forEach(noteScriptsBoot);
   });
 }
 
