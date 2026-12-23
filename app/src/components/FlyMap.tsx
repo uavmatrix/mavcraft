@@ -343,7 +343,6 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     // while the map was away jumps there instead of gliding.
     let snapFollow = !!restore;
     let lastNote = "";
-    let lastTrailLen = 0;
     let lastLat = NaN;
     let lastLon = NaN;
     let lastHdg = NaN;
@@ -392,7 +391,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       // vehicle still sends empty telemetry, so live.t alone can't tell.
       if (live.trailRev !== lastTrailRev && (!live.t || !useApp.getState().vehicleSeen)) {
         lastTrailRev = live.trailRev;
-        lastTrailLen = trail.reset([]);
+        trail.reset([]);
         vehicle.remove();
         home.remove();
         origin.remove();
@@ -509,13 +508,12 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
         }
         if (!map.hasLayer(origin)) origin.addTo(map);
       } else if (map.hasLayer(origin)) origin.remove();
-      const n = live.trail.length;
       if (live.trailRev !== lastTrailRev) {
         lastTrailRev = live.trailRev;
-        lastTrailLen = trail.reset(live.trail);
-      } else if (n !== lastTrailLen) {
+        trail.reset(live.trail);
+      } else {
         // Append new points in one go; rebuild only when the trail was cleared or trimmed.
-        lastTrailLen = trail.sync(live.trail);
+        trail.sync(live.trail);
       }
     };
     const frame = () => {

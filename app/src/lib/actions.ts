@@ -151,11 +151,17 @@ export async function runSave(p: Promise<boolean>, okKey: string): Promise<boole
   return saved;
 }
 
+/** ArduPilot sends every word of its accelerometer calibration as a critical
+ *  text meant for a console: "Place vehicle level and press any key." and, when
+ *  it ended, "Calibration successful" or "cancelled". None is an error, and the
+ *  calibration page says it all itself. */
+const isAccelCalTalk = (text: string) => /^(place vehicle .*press any key|calibration (successful|cancelled))\.?$/i.test(text.trim());
+
 /** Pop up an autopilot text as the Messages settings say; a click opens its row. */
 export function popAutopilot(m: StatusText) {
   const s = useApp.getState();
   const text = m.from ? m.from.text : m.text;
-  if (isMuted(text)) return;
+  if (isMuted(text) || isAccelCalTalk(text)) return;
   const kind = m.severity <= 3 ? "error" : m.severity === 4 ? "warn" : "info";
   const it = logItemFor(m);
   const sysid = it?.sysid ?? m.from?.sysid ?? null;
