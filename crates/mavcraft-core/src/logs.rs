@@ -10,7 +10,7 @@ use mavlink::dialects::ardupilotmega::*;
 use serde::Serialize;
 
 use crate::autopilot::Firmware;
-use crate::ftp::{Coverage, Progress};
+use crate::ftp::{Coverage, DirEntry, Progress};
 use crate::gcs::{wait_for, Gcs};
 use crate::Error;
 
@@ -87,6 +87,49 @@ pub fn civil(t: i64) -> (i64, u32, u32, u32, u32, u32) {
         (secs % 3600 / 60) as u32,
         (secs % 60) as u32,
     )
+}
+
+/// ArduPilot's log folder over MAVFTP.
+const LOG_DIR: &str = "/APM/LOGS";
+/// Log numbers start again at 1 after this one, unless LOG_MAX_FILES is lower.
+const MAX_LOG_NUMBER: u32 = 500;
+
+/// The file holding log `entry`, or `None` when the folder doesn't agree.
+///
+/// A LOG_ENTRY id is not the number in the file name: ArduPilot counts from
+/// its oldest log, so once old logs were removed to make room (or the numbers
+/// wrapped at `max`) log 1 may be `00000037.BIN`. `last` is the number in
+/// LASTLOG.TXT. The size has to match too: a log still being written, or a
+/// folder that changed, is left to LOG_REQUEST_DATA.
+fn log_file<'a>(
+    files: &'a [DirEntry],
+    last: u32,
+    max: u32,
+    entry: &LogEntry,
+) -> Option<&'a DirEntry> {
+    let number = |f: &DirEntry| -> Option<u32> {
+        let (stem, ext) = f.name.rsplit_once('.')?;
+        // Above `max` (left from before LOG_MAX_FILES was lowered) ArduPilot
+        // doesn't count it either.
+        (!f.dir && ext.eq_ignore_ascii_case("BIN"))
+            .then(|| stem.parse().ok())
+            .flatten()
+            .filter(|n| (1..=max).contains(n))
+    };
+    let numbers = || files.iter().filter_map(number);
+    // Numbers above the last log are from before the wrap, so older.
+    let oldest = numbers()
+        .filter(|n| *n > last)
+        .min()
+        .or_else(|| numbers().min())?;
+    let mut n = oldest + (entry.id as u32).checked_sub(1)?;
+    if n > max {
+        n -= max;
+    }
+    files
+        .iter()
+        .find(|f| number(f) == Some(n))
+        .filter(|f| f.size == entry.size as u64)
 }
 
 /// How a log was fetched.
@@ -184,10 +227,8 @@ impl Gcs {
     ) -> Result<Method, Error> {
         self.logs_allowed()?;
         if self.firmware() == Firmware::ArduPilot {
-            let path = format!("/APM/LOGS/{:08}.BIN", entry.id);
-            let mut buf = Vec::new();
-            match self.ftp_read_into(&path, &mut buf, progress, cancel) {
-                Ok(_) if !buf.is_empty() => {
+            match self.log_download_ftp(entry, progress, cancel) {
+                Ok(Some(buf)) => {
                     out.seek(SeekFrom::Start(0)).map_err(io)?;
                     out.write_all(&buf).map_err(io)?;
                     return Ok(Method::Ftp);
@@ -195,13 +236,58 @@ impl Gcs {
                 Err(Error::Rejected(r)) if r == "cancelled" => {
                     return Err(Error::Rejected(r));
                 }
-                Ok(_) | Err(_) => {
-                    log::info!("MAVFTP log read of {path} failed; using LOG_REQUEST_DATA")
-                }
+                Ok(None) => log::info!(
+                    "log {} not found by MAVFTP; using LOG_REQUEST_DATA",
+                    entry.id
+                ),
+                Err(e) => log::info!(
+                    "MAVFTP read of log {} failed ({e}); using LOG_REQUEST_DATA",
+                    entry.id
+                ),
             }
         }
         self.log_download_mavlink(entry, out, progress, cancel)?;
         Ok(Method::Mavlink)
+    }
+
+    /// Read a log's file over MAVFTP. `None` when no file in the log folder
+    /// is surely this log.
+    fn log_download_ftp(
+        &self,
+        entry: &LogEntry,
+        progress: Progress,
+        cancel: &AtomicBool,
+    ) -> Result<Option<Vec<u8>>, Error> {
+        let last = self.ftp_read(&format!("{LOG_DIR}/LASTLOG.TXT"), &|_, _| {}, cancel)?;
+        // "12", or "12D" when that log is to be thrown away (LOG_DISARMED 3).
+        let last: String = last
+            .iter()
+            .map(|&b| b as char)
+            .take_while(char::is_ascii_digit)
+            .collect();
+        let Ok(last) = last.parse::<u32>() else {
+            return Ok(None);
+        };
+        // More than the usual limit: a build of its own, so where the numbers
+        // wrap isn't known.
+        let max = self
+            .param("LOG_MAX_FILES")
+            .map_or(MAX_LOG_NUMBER, |v| v as u32);
+        if !(2..=MAX_LOG_NUMBER).contains(&max) || last > max {
+            return Ok(None);
+        }
+        let files = self.ftp_list(LOG_DIR)?;
+        let Some(file) = log_file(&files, last, max, entry) else {
+            return Ok(None);
+        };
+        let mut buf = Vec::new();
+        self.ftp_read_into(
+            &format!("{LOG_DIR}/{}", file.name),
+            &mut buf,
+            progress,
+            cancel,
+        )?;
+        Ok((buf.len() as u64 == entry.size as u64).then_some(buf))
     }
 
     /// Download with LOG_REQUEST_DATA: ask for the whole log, then re-request
@@ -370,6 +456,56 @@ mod tests {
         assert_eq!(e(20).save_path(fw, &dir), (dir.join("log_3-2.bin"), true));
         assert_eq!(e(30).save_path(fw, &dir), (dir.join("log_3-3.bin"), false));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn finds_the_file_of_a_log() {
+        let f = |name: &str, size| DirEntry {
+            name: name.into(),
+            dir: false,
+            size,
+        };
+        let e = |id, size| LogEntry {
+            id,
+            size,
+            time_utc: 0,
+        };
+        let name = |files: &[DirEntry], last, max, e: LogEntry| {
+            log_file(files, last, max, &e).map(|f| f.name.clone())
+        };
+
+        let all = [
+            f("00000001.BIN", 10),
+            f("00000002.BIN", 20),
+            f("LASTLOG.TXT", 3),
+        ];
+        assert_eq!(name(&all, 2, 500, e(2, 20)).unwrap(), "00000002.BIN");
+
+        // The first ten were removed to make room: log 1 is file 11, and
+        // file 12 is not log 12.
+        let removed: Vec<_> = (11..=22).map(|n| f(&format!("{n:08}.BIN"), n)).collect();
+        assert_eq!(name(&removed, 22, 500, e(1, 11)).unwrap(), "00000011.BIN");
+        assert_eq!(name(&removed, 22, 500, e(12, 22)).unwrap(), "00000022.BIN");
+        assert_eq!(name(&removed, 22, 500, e(13, 23)), None);
+
+        // The numbers started again after 20.
+        let wrapped = [
+            f("00000001.BIN", 1),
+            f("00000002.BIN", 2),
+            f("00000019.BIN", 19),
+            f("00000020.BIN", 20),
+        ];
+        assert_eq!(name(&wrapped, 2, 20, e(1, 19)).unwrap(), "00000019.BIN");
+        assert_eq!(name(&wrapped, 2, 20, e(4, 2)).unwrap(), "00000002.BIN");
+
+        // Left from before the limit was lowered to 20: not in the list.
+        let mut lowered = all.to_vec();
+        lowered.push(f("00000022.BIN", 22));
+        assert_eq!(name(&lowered, 2, 20, e(1, 10)).unwrap(), "00000001.BIN");
+
+        // Another size: still being written, or not that log.
+        assert_eq!(name(&all, 2, 500, e(2, 21)), None);
+        assert_eq!(name(&[], 2, 500, e(1, 1)), None);
     }
 
     #[test]

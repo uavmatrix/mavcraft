@@ -17,6 +17,7 @@ import {
   modeSlot,
   motorCount,
   motorTestCount,
+  motorTestSteps,
   motorPair,
   motorLetter,
   poseMatches,
@@ -312,6 +313,24 @@ describe("frames that aren't a multicopter's usual ones", () => {
   it("turn a pitch-reversed tricopter around", () => {
     // Test 1 is the front motor on output 4, 3 back right on 1, 4 back left on 2.
     expect(frameLayout(7, 6)!.map((m) => [m.test, m.out, m.angle])).toEqual([[3, 1, 120], [4, 2, -120], [1, 4, 0]]);
+  });
+});
+
+describe("motorTestSteps", () => {
+  it("follows ArduPilot: one motor after the other with half a test between", () => {
+    expect(motorTestSteps(3, 2)).toEqual([
+      { at: 0, motor: 3 },
+      { at: 2000, motor: null },
+    ]);
+    const all = motorTestSteps(1, 2, 4);
+    expect(all.filter((s) => s.motor).map((s) => [s.motor, s.at])).toEqual([
+      [1, 0],
+      [2, 3000],
+      [3, 6000],
+      [4, 9000],
+    ]);
+    // 11 s in all, as measured in SITL, not 4 × 2 s.
+    expect(all[all.length - 1]).toEqual({ at: 11000, motor: null });
   });
 });
 

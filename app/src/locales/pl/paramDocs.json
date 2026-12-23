@@ -58,6 +58,7 @@
     "readOnly": "tylko odczyt",
     "calibration": "kalibracja",
     "learned": "wyuczona",
-    "volatile": "licznik"
+    "volatile": "licznik",
+    "identity": "ID tego pojazdu"
   }
 }

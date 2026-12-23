@@ -64,6 +64,7 @@
     "readOnly": "للقراءة فقط",
     "calibration": "معايرة",
     "learned": "متعلَّم",
-    "volatile": "عدّاد"
+    "volatile": "عدّاد",
+    "identity": "معرّف هذه المركبة"
   }
 }

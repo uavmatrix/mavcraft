@@ -52,6 +52,7 @@
     "readOnly": "read-only",
     "calibration": "calibration",
     "learned": "learned",
-    "volatile": "counter"
+    "volatile": "counter",
+    "identity": "this vehicle's ID"
   }
 }

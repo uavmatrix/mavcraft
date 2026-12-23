@@ -9,7 +9,7 @@ import { shownSysid } from "../../lib/fleet";
 import { writeFileValues } from "../../lib/paramWrite";
 import { useApp, vehicleSwitches } from "../../lib/store";
 import { guard } from "../../lib/safety";
-import { countDiff, defaultPicks, diffParams, type DiffRow, type DiffStatus, type ParamFile } from "../../lib/paramFile";
+import { countDiff, defaultPicks, diffParams, idLast, type DiffRow, type DiffStatus, type ParamFile } from "../../lib/paramFile";
 import { valueLabel, type Doc, type Docs } from "../../lib/paramDocs";
 import { checkValue, unitLabel } from "../../lib/px4";
 
@@ -44,7 +44,10 @@ export function ParamCompare({ fileName, file, params, docs, docOf, firmware, ca
   const query = q.trim().toUpperCase().replace(/\s+/g, "_");
   const shown = rows.filter((r) => show.has(r.status) && (!query || r.name.toUpperCase().includes(query) || !!r.fileName?.toUpperCase().includes(query)));
   const writable = (r: DiffRow) => r.status === "changed" && r.hold !== "readOnly" && !docOf(r.name)?.ro;
-  const toWrite = rows.filter((r) => picks.has(r.name) && writable(r));
+  const toWrite = idLast(
+    rows.filter((r) => picks.has(r.name) && writable(r)),
+    (r) => r.name,
+  );
   const shownWritable = shown.filter(writable);
   const allShown = shownWritable.length > 0 && shownWritable.every((r) => picks.has(r.name));
 

@@ -55,6 +55,7 @@
     "readOnly": "doar citire",
     "calibration": "calibrare",
     "learned": "învățat",
-    "volatile": "contor"
+    "volatile": "contor",
+    "identity": "ID-ul acestui vehicul"
   }
 }

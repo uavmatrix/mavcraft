@@ -3,9 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { OctagonX } from "lucide-react";
-import { core } from "../../lib/core";
+import { core, isCoreError } from "../../lib/core";
 import { run } from "../../lib/actions";
-import { frameLayout, motorLetter, motorTestCount } from "../../lib/calibration";
+import { frameLayout, motorLetter, motorTestCount, motorTestSteps } from "../../lib/calibration";
 import { motorChannels } from "../../lib/droneModel";
 import { useApp, useVehicle } from "../../lib/store";
 import { ParamNumber, ParamSelect, SectionTitle } from "../../components/ParamControls";
@@ -74,7 +74,12 @@ function MultirotorMotorTest() {
   const [active, setActive] = useState<number | null>(null);
   const [spun, setSpun] = useState<ReadonlySet<number>>(new Set());
   const beside = useMotorStage((s) => s.beside);
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  // Follows a running test: which motor is lit, and when it ends.
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const clearSteps = () => {
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+  };
   // The multicopter layouts mean nothing on a rover, boat or sub (FRAME_CLASS 1 is a Rover there).
   const layout = multirotor ? frameLayout(fc, ft) : null;
   // A tricopter's third test is its tail servo, not a motor.
@@ -113,7 +118,7 @@ function MultirotorMotorTest() {
   });
   useEffect(
     () => () => {
-      clearTimeout(timer.current);
+      clearSteps();
       clearTimeout(calm.current);
     },
     [],
@@ -127,18 +132,34 @@ function MultirotorMotorTest() {
   useEffect(() => () => stopThenRelease("motorTest", () => core.motorTestStop(motors.current)), []);
   const spin = async (test: number, n = 1) => {
     if (!canSpin) return;
-    if (!(await burstOnVehicle("motorTest", Math.max(30000, secs * n * 1000 + 5000)))) return;
+    const steps = motorTestSteps(test, secs, n);
+    const ms = steps[steps.length - 1].at;
+    if (!(await burstOnVehicle("motorTest", Math.max(30000, ms + 5000)))) return;
+    clearSteps();
     setActive(test);
     setTesting(true);
     clearTimeout(calm.current);
-    calm.current = setTimeout(() => setTesting(false), secs * n * 1000 + 3000);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setActive(null), secs * n * 1000);
+    calm.current = setTimeout(() => setTesting(false), ms + 3000);
+    const mine = steps.slice(1).map((s) => setTimeout(() => setActive(s.motor), s.at));
+    timers.current = mine;
+    let refused = false;
+    const sent = core.motorTest(test, throttle, secs, n).then(
+      () => true,
+      (e) => {
+        // Without an answer it may be running all the same.
+        refused = !(isCoreError(e) && e.code === "timeout");
+        throw e;
+      },
+    );
     // Ticked off only when the vehicle took the command.
-    if (await run(core.motorTest(test, throttle, secs, n).then(() => true))) setSpun((was) => new Set([...was, ...(n > 1 ? tests : [test])]));
+    if (await run(sent)) setSpun((was) => new Set([...was, ...(n > 1 ? tests : [test])]));
+    else if (refused && timers.current === mine) {
+      clearSteps();
+      setActive(null);
+    }
   };
   const stop = () => {
-    clearTimeout(timer.current);
+    clearSteps();
     setActive(null);
     void run(core.motorTestStop(count));
   };
