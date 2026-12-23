@@ -3688,6 +3688,26 @@ pub(crate) fn upload_exchange(
     recv: &mut dyn FnMut(Duration) -> Result<Option<MavMessage>, Error>,
     progress: &dyn Fn(usize),
 ) -> Result<u32, Error> {
+    upload_exchange_within(UPLOAD_STALL, items, mt, sys, comp, send, recv, progress)
+}
+
+/// How long an upload goes on without the vehicle asking for another item.
+/// The vehicle asks again for one it didn't get, and gives up itself sooner
+/// than this (ArduPilot after 8 s, PX4 after 5 s). There is no limit on the
+/// whole upload: a long plan over a slow link takes as long as it takes.
+const UPLOAD_STALL: Duration = Duration::from_secs(15);
+
+#[allow(clippy::too_many_arguments)]
+fn upload_exchange_within(
+    stall: Duration,
+    items: &[MissionItem],
+    mt: MavMissionType,
+    sys: u8,
+    comp: u8,
+    send: &dyn Fn(&MavMessage) -> Result<(), Error>,
+    recv: &mut dyn FnMut(Duration) -> Result<Option<MavMessage>, Error>,
+    progress: &dyn Fn(usize),
+) -> Result<u32, Error> {
     let total = items.len();
     // What the vehicle said meanwhile: ArduPilot often explains a refusal in a
     // status text next to its MISSION_ACK.
@@ -3704,12 +3724,12 @@ pub(crate) fn upload_exchange(
         }))
     };
     send_count()?;
-    let deadline = Instant::now() + Duration::from_secs(10 + total as u64);
+    let mut last_progress = Instant::now();
     let mut last_activity = Instant::now();
     let mut count_resends = 0;
     let mut highest = 0usize;
     loop {
-        if Instant::now() > deadline {
+        if last_progress.elapsed() > stall {
             return Err(Error::Timeout("mission upload"));
         }
         let Some(msg) = recv(Duration::from_millis(200))? else {
@@ -3762,6 +3782,9 @@ pub(crate) fn upload_exchange(
             _ => None,
         };
         if let Some(seq) = seq {
+            if last != Some(seq) {
+                last_progress = Instant::now();
+            }
             last = Some(seq);
             last_activity = Instant::now();
             let it = items
@@ -3936,6 +3959,45 @@ mod upload_exchange_tests {
         ]);
         assert_eq!(r.unwrap(), 0xBEEF);
         assert_eq!(seen, vec![1, 2, 3, 3]);
+    }
+
+    /// Upload `n` items to a vehicle that asks for `asks(k)` in its k-th
+    /// request, each 10 ms after the last, with a stall limit of 500 ms.
+    fn slowly(n: u16, asks: impl Fn(u16) -> Option<u16>) -> Result<u32, Error> {
+        let items: Vec<MissionItem> = (0..n)
+            .map(|i| MissionItem::waypoint(i, 1.0, 2.0, 10.0))
+            .collect();
+        let mut k = 0;
+        upload_exchange_within(
+            Duration::from_millis(500),
+            &items,
+            MavMissionType::MAV_MISSION_TYPE_MISSION,
+            1,
+            1,
+            &|_| Ok(()),
+            &mut |_| {
+                std::thread::sleep(Duration::from_millis(10));
+                k += 1;
+                Ok(Some(match asks(k - 1) {
+                    Some(seq) => request(seq),
+                    None => ack(MavMissionResult::MAV_MISSION_ACCEPTED, 7),
+                }))
+            },
+            &|_| {},
+        )
+    }
+
+    #[test]
+    fn a_slow_link_takes_as_long_as_it_takes() {
+        // Every item asked for twice: well past the limit in all.
+        let r = slowly(40, |k| (k < 80).then_some(k / 2));
+        assert_eq!(r.unwrap(), 7);
+    }
+
+    #[test]
+    fn gives_up_when_the_vehicle_gets_no_further() {
+        let r = slowly(20, |_| Some(3));
+        assert!(matches!(r, Err(Error::Timeout(_))), "{r:?}");
     }
 
     #[test]
