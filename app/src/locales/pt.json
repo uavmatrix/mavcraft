@@ -1638,7 +1638,8 @@
         },
         "rebooting": "Reiniciando, depois lendo as configurações novamente…",
         "notBack": "O piloto automático não voltou após a reinicialização. Verifique o link e leia os parâmetros novamente."
-      }
+      },
+      "rebootToArm": "Após uma calibração da bússola, o ArduPilot não arma até ser reiniciado."
     },
     "radio": {
       "title": "Calibração do rádio",

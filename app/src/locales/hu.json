@@ -1607,7 +1607,8 @@
         },
         "rebooting": "Újraindítás, majd a beállítások újraolvasása…",
         "notBack": "Az autopilóta nem tért vissza az újraindítás után. Ellenőrizze a kapcsolatot, majd olvassa be újra a paramétereket."
-      }
+      },
+      "rebootToArm": "Iránytű-kalibrálás után az ArduPilot újraindításig nem élesíthető."
     },
     "radio": {
       "title": "Rádió kalibrálása",

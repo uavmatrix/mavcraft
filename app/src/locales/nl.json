@@ -1607,7 +1607,8 @@
         },
         "rebooting": "Herstarten, daarna de instellingen opnieuw lezen…",
         "notBack": "De autopilot kwam na de herstart niet terug. Controleer de verbinding en lees daarna de parameters opnieuw."
-      }
+      },
+      "rebootToArm": "Na een kompaskalibratie armt ArduPilot pas weer na een herstart."
     },
     "radio": {
       "title": "Radiokalibratie",

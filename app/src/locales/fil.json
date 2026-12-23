@@ -1607,7 +1607,8 @@
         },
         "rebooting": "Nagre-reboot, saka binabasang muli ang mga setting…",
         "notBack": "Hindi bumalik ang autopilot pagkatapos ng reboot. Suriin ang link, saka basahin ulit ang mga parameter."
-      }
+      },
+      "rebootToArm": "Pagkatapos ng calibration ng compass, hindi mag-a-arm ang ArduPilot hangga't hindi ito nare-reboot."
     },
     "radio": {
       "title": "Radio calibration",

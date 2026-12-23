@@ -1668,7 +1668,8 @@
         },
         "rebooting": "Restartuji a znovu čtu nastavení…",
         "notBack": "Autopilot se po restartu nevrátil. Zkontrolujte spojení a pak znovu načtěte parametry."
-      }
+      },
+      "rebootToArm": "Po kalibraci kompasu se ArduPilot nenechá armovat, dokud se nerestartuje."
     },
     "radio": {
       "title": "Kalibrace rádia",

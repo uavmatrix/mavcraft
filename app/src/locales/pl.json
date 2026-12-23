@@ -1669,7 +1669,8 @@
         },
         "rebooting": "Restartowanie, następnie ponowny odczyt ustawień…",
         "notBack": "Autopilot nie wrócił po restarcie. Sprawdź łącze, a następnie odczytaj parametry ponownie."
-      }
+      },
+      "rebootToArm": "Po kalibracji kompasu ArduPilot nie uzbroi się, dopóki nie zostanie uruchomiony ponownie."
     },
     "radio": {
       "title": "Kalibracja radia",

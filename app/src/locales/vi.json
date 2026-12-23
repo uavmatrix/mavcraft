@@ -1594,7 +1594,8 @@
         },
         "rebooting": "Đang khởi động lại, sau đó đọc lại cài đặt…",
         "notBack": "Bộ điều khiển bay không hoạt động trở lại sau khi khởi động lại. Kiểm tra kết nối, rồi đọc lại tham số."
-      }
+      },
+      "rebootToArm": "Sau khi hiệu chuẩn la bàn, ArduPilot sẽ không arm cho đến khi khởi động lại."
     },
     "radio": {
       "title": "Hiệu chuẩn sóng điều khiển",

@@ -1638,7 +1638,8 @@
         },
         "rebooting": "Riavvio in corso, poi rilettura delle impostazioni…",
         "notBack": "L'autopilota non è tornato dopo il riavvio. Controlla il collegamento, poi rileggi i parametri."
-      }
+      },
+      "rebootToArm": "Dopo una calibrazione della bussola ArduPilot non si arma finché non viene riavviato."
     },
     "radio": {
       "title": "Calibrazione del radiocomando",

@@ -1607,7 +1607,8 @@
         },
         "rebooting": "Rebooting, then reading the settings again…",
         "notBack": "The autopilot didn't come back after the reboot. Check the link, then read the parameters again."
-      }
+      },
+      "rebootToArm": "ArduPilot won't arm after a compass calibration until it has rebooted."
     },
     "radio": {
       "title": "Radio calibration",

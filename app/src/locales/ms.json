@@ -1594,7 +1594,8 @@
         },
         "rebooting": "Sedang but semula, kemudian membaca tetapan semula…",
         "notBack": "Autopilot tidak kembali selepas but semula. Semak pautan, kemudian baca parameter semula."
-      }
+      },
+      "rebootToArm": "Selepas penentukuran kompas, ArduPilot tidak boleh diarm sehingga dimulakan semula."
     },
     "radio": {
       "title": "Penentukuran radio",

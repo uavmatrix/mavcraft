@@ -1607,7 +1607,8 @@
         },
         "rebooting": "Käynnistetään uudelleen, sitten luetaan asetukset uudelleen…",
         "notBack": "Autopilotti ei palannut uudelleenkäynnistyksen jälkeen. Tarkista yhteys ja lue parametrit uudelleen."
-      }
+      },
+      "rebootToArm": "Kompassin kalibroinnin jälkeen ArduPilot ei viritä moottoreita ennen uudelleenkäynnistystä."
     },
     "radio": {
       "title": "Radion kalibrointi",

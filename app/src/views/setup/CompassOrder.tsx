@@ -26,6 +26,28 @@ const usePending = create<{ sysids: number[]; set: (sysid: number, on: boolean) 
   set: (sysid, on) => set((s) => ({ sysids: on ? [...new Set([...s.sysids, sysid])] : s.sysids.filter((x) => x !== sysid) })),
 }));
 
+/** Reboots the vehicle on show and reads its settings again: a new order and
+ *  a finished calibration both wait for that. */
+export function useCompassReboot() {
+  const { t } = useTranslation();
+  const [rebooting, setRebooting] = useState(false);
+  const sysid = useApp((s) => s.t?.sysid ?? 0);
+  const reboot = async () => {
+    setRebooting(true);
+    const back = await rebootAndReload({
+      reboot: async () => {
+        if ((await run(core.reboot(), "actions.rebooting")) === undefined) throw new Error("reboot refused");
+      },
+      health: () => useFleet.getState().vehicles.find((v) => v.sysid === sysid)?.health,
+      refresh: () => core.refreshParams(),
+    }).catch(() => false);
+    setRebooting(false);
+    if (back) usePending.getState().set(sysid, false);
+    else useApp.getState().toast("warn", t("setup.compass.prio.notBack"));
+  };
+  return { rebooting, reboot };
+}
+
 export function CompassOrder() {
   const { t } = useTranslation();
   const params = useApp((s) => s.params);
@@ -34,7 +56,7 @@ export function CompassOrder() {
   const [draft, setDraft] = useState<CompassEntry[] | null>(null);
   const [drag, setDrag] = useState<{ from: number; over: number } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [rebooting, setRebooting] = useState(false);
+  const { rebooting, reboot } = useCompassReboot();
   const sysid = useApp((s) => s.t?.sysid ?? 0);
   const saved = usePending((s) => s.sysids.includes(sysid));
   if (!order || (order.entries.length === 0 && !saved)) return null;
@@ -54,19 +76,6 @@ export function CompassOrder() {
       setDraft(null);
       usePending.getState().set(sysid, true);
     }
-  };
-  const reboot = async () => {
-    setRebooting(true);
-    const back = await rebootAndReload({
-      reboot: async () => {
-        if ((await run(core.reboot(), "actions.rebooting")) === undefined) throw new Error("reboot refused");
-      },
-      health: () => useFleet.getState().vehicles.find((v) => v.sysid === sysid)?.health,
-      refresh: () => core.refreshParams(),
-    }).catch(() => false);
-    setRebooting(false);
-    if (back) usePending.getState().set(sysid, false);
-    else useApp.getState().toast("warn", t("setup.compass.prio.notBack"));
   };
   const needsReboot = order.rebootNeeded || saved;
 

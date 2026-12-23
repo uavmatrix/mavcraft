@@ -1606,7 +1606,8 @@
         },
         "rebooting": "Genstarter, og læser derefter indstillingerne igen…",
         "notBack": "Autopiloten kom ikke tilbage efter genstarten. Kontroller forbindelsen, og læs parametrene igen."
-      }
+      },
+      "rebootToArm": "Efter en kompaskalibrering kan ArduPilot ikke armeres, før den er genstartet."
     },
     "radio": {
       "title": "Radiokalibrering",

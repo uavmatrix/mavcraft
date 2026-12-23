@@ -1594,7 +1594,8 @@
         },
         "rebooting": "Reboot, lalu membaca pengaturan lagi…",
         "notBack": "Autopilot tidak kembali setelah reboot. Periksa link, lalu baca parameter lagi."
-      }
+      },
+      "rebootToArm": "Setelah kalibrasi kompas, ArduPilot tidak bisa di-arm sampai dimulai ulang."
     },
     "radio": {
       "title": "Kalibrasi radio",
