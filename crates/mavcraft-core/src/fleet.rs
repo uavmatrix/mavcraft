@@ -474,8 +474,6 @@ fn enum_name<T: Serialize>(v: &T) -> String {
         .unwrap_or_default()
 }
 
-/// Armed and above 1 m or moving: flying (or driving). Used to refuse a
-/// disarm in the air and to skip takeoffs of vehicles already up.
 /// A "PreArm: ..." refusal shown for a vehicle that has armed since: it no
 /// longer holds (the fleet row would say "PreArm: GPS 1: Bad fix" on a
 /// vehicle flying its mission for up to 30 s).
@@ -483,8 +481,24 @@ fn stale_prearm(text: &str, armed: bool) -> bool {
     armed && text.starts_with("PreArm")
 }
 
+/// Armed and above 1 m or moving: flying (or driving). Used to refuse a
+/// disarm in the air and to skip takeoffs of vehicles already up.
 pub fn airborne(t: &Telemetry) -> bool {
     t.armed && (t.alt_rel > 1.0 || t.groundspeed > 1.0)
+}
+
+/// Whether "home at the vehicle" has to keep home's height, as the vehicle
+/// is off the ground. The height above home alone doesn't tell: that home
+/// may have been set too high or too low. ArduCopter and ArduPlane report
+/// STANDBY while armed on the ground; PX4 is ACTIVE from arming on, so there
+/// the height decides. A rover or boat is always on the ground, and the home
+/// ArduRover starts with can be at sea level (584 m too low in SITL).
+fn home_keeps_height(class: VehicleClass, t: &Telemetry) -> bool {
+    if matches!(class, VehicleClass::Rover | VehicleClass::Boat) {
+        return false;
+    }
+    let standing = t.system_status == MavState::MAV_STATE_STANDBY as u8 && t.groundspeed <= 1.0;
+    t.has_home && t.armed && !standing && (airborne(t) || t.alt_rel < -1.0)
 }
 
 /// Longest gap between vehicles in a spaced fleet command, seconds.
@@ -3084,6 +3098,23 @@ impl Gcs {
                     return Err(Error::Rejected("no position estimate".into()));
                 }
                 let sub = self.fleet_subscribe();
+                // In the air only home's place moves: its height is what
+                // every relative height counts from, and the vehicle's own
+                // would make 30 m up the new zero.
+                if home_keeps_height(v.kind.class, &tel) {
+                    let at = (tel.lat, tel.lon);
+                    self.command_int_to(
+                        job,
+                        &v,
+                        MavCmd::MAV_CMD_DO_SET_HOME,
+                        MavFrame::MAV_FRAME_GLOBAL_INT,
+                        [0.0; 4],
+                        (at.0, at.1, tel.home_alt),
+                        "home",
+                    )?;
+                    self.confirm_home(job, &v, &sub, at, Some(tel.home_alt), 1.0)?;
+                    return Ok(Outcome::Done);
+                }
                 // param1 = 1: where the vehicle is now (its own estimate).
                 self.command_int_to(
                     job,
@@ -4603,6 +4634,33 @@ fn wait_fleet<T>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn home_keeps_its_height_only_off_the_ground() {
+        let at = |alt_rel, state: MavState| Telemetry {
+            armed: true,
+            has_home: true,
+            alt_rel,
+            system_status: state as u8,
+            ..Default::default()
+        };
+        let keeps = |t: &Telemetry| home_keeps_height(VehicleClass::Copter, t);
+        assert!(keeps(&at(30.0, MavState::MAV_STATE_ACTIVE)));
+        let rover = at(584.0, MavState::MAV_STATE_ACTIVE);
+        assert!(!home_keeps_height(VehicleClass::Rover, &rover));
+        // A home set too high, and a vehicle in the air below it.
+        assert!(keeps(&at(-5.0, MavState::MAV_STATE_ACTIVE)));
+        // Armed on the ground under or over a home set wrong.
+        assert!(!keeps(&at(-5.0, MavState::MAV_STATE_STANDBY)));
+        assert!(!keeps(&at(5.0, MavState::MAV_STATE_STANDBY)));
+        // A failsafe replaces the state: the height decides.
+        assert!(keeps(&at(30.0, MavState::MAV_STATE_CRITICAL)));
+        assert!(!keeps(&at(0.1, MavState::MAV_STATE_CRITICAL)));
+        // Never armed: on the ground.
+        let mut parked = at(30.0, MavState::MAV_STATE_STANDBY);
+        parked.armed = false;
+        assert!(!keeps(&parked));
+    }
 
     #[test]
     fn prearm_warning_goes_once_armed() {
