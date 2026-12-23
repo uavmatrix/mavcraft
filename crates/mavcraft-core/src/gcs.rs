@@ -3371,7 +3371,8 @@ impl Gcs {
         let mt = mav_mission_type(kind);
         let px4_items;
         let items = if kind == MissionType::Mission && self.firmware() == Firmware::Px4 {
-            px4_items = crate::mission::px4_outgoing(items);
+            let start = crate::mission::Px4Start::of(&self.telemetry(), self.vehicle_kind());
+            px4_items = crate::mission::px4_outgoing(items, &start);
             &px4_items[..]
         } else {
             items
