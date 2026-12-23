@@ -168,8 +168,7 @@ fn udp_full_flight() {
     assert!(!gcs.is_connected());
 }
 
-/// One slide for a disarmed vehicle: arm, then take off (or start the
-/// mission). A refused arm comes back with the vehicle's reason and nothing
+/// One slide for a disarmed vehicle: arm, then take off. A refused arm comes back with the vehicle's reason and nothing
 /// else is sent.
 #[test]
 fn arm_and_takeoff_from_disarmed() {
@@ -180,7 +179,7 @@ fn arm_and_takeoff_from_disarmed() {
     });
     // The simulator won't arm in RTL; its reason is what comes back.
     gcs.set_mode("RTL").unwrap();
-    match gcs.arm_and_start_mission() {
+    match gcs.arm(true, false) {
         Err(mavcraft_core::Error::Rejected(why)) => {
             assert!(why.contains("Mode not armable"), "{why}")
         }
@@ -196,6 +195,36 @@ fn arm_and_takeoff_from_disarmed() {
     });
     // Already armed: it is just a takeoff (no second arm, no refusal).
     gcs.arm_and_takeoff(8.0).unwrap();
+}
+
+/// After a Return the copter stands disarmed in RTL, and in AUTO after a
+/// mission. It arms in neither, so it goes to GUIDED before the arming.
+#[test]
+fn arm_and_start_mission_after_a_flight() {
+    let (_sim, gcs, _events) = setup(14682, false);
+    wait_until("position", Duration::from_secs(5), || {
+        let t = gcs.telemetry();
+        t.has_home && t.has_position
+    });
+    let (lat, lon) = (gcs.telemetry().home_lat, gcs.telemetry().home_lon);
+    let mut up = MissionItem::waypoint(1, 0.0, 0.0, 8.0);
+    up.command = cmd::NAV_TAKEOFF;
+    gcs.mission_upload(&[
+        MissionItem::waypoint(0, lat, lon, 0.0),
+        up,
+        MissionItem::waypoint(2, lat + 0.0005, lon, 8.0),
+    ])
+    .unwrap();
+    for mode in ["RTL", "AUTO"] {
+        gcs.set_mode(mode).unwrap();
+        gcs.arm_and_start_mission().unwrap();
+        assert!(gcs.telemetry().armed, "{mode}");
+        assert_eq!(gcs.telemetry().mode, "AUTO");
+        gcs.arm(false, true).unwrap();
+        wait_until("disarmed", Duration::from_secs(5), || {
+            !gcs.telemetry().armed
+        });
+    }
 }
 
 #[test]

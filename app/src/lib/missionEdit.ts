@@ -4,7 +4,7 @@
 // run in the main window, which owns the plan: from the map's own window they
 // are sent there, and the changed mission comes back (lib/mapWindow.ts).
 import type { MissionItem } from "./core";
-import { CMD, heightRow, moveRows, newWaypointAlt, renumber, surfaceAlt, usesAlt, waypointAfter, withCommand } from "./mission";
+import { CMD, heightRow, isRoutePoint, moveRows, newWaypoint, newWaypointAlt, renumber, surfaceAlt, usesAlt, waypointAfter, withCommand } from "./mission";
 import { commandDef, defaultFrameFor } from "./missionCommands";
 import { appendWaypoint } from "./planClick";
 import { mainOnly } from "./popout";
@@ -44,6 +44,26 @@ export function insertRow(items: MissionItem[], at: number, item: MissionItem): 
 /** A new waypoint for row `at`: halfway between its neighbours with a position. */
 export function waypointAt(items: MissionItem[], at: number, alt: number, frame: number, fallback?: { lat: number; lon: number }): MissionItem {
   return waypointAfter(items, at - 1, alt, frame, fallback);
+}
+
+/** Where the route is before row `i` (not a camera target: that is beside it). */
+export function prevPos(items: MissionItem[], i: number): { lat: number; lon: number } | undefined {
+  for (let k = i - 1; k >= 0; k--) if (isRoutePoint(items[k])) return { lat: items[k].x, lon: items[k].y };
+  return undefined;
+}
+
+/** Plan › Add › Takeoff: a takeoff as row 1. It has no place (0°, 0°): from where the vehicle stands. */
+export function withTakeoffRow(items: MissionItem[]): MissionItem[] {
+  const { settings, t } = useApp.getState();
+  const row: MissionItem = { ...newWaypoint(1, 0, 0, settings.takeoffAlt, defaultFrameFor(settings.defaultFrame, t?.firmware)), command: CMD.NAV_TAKEOFF };
+  return insertRow(items, 1, row);
+}
+
+/** Plan › Add › a command: as row `at`, where the item before it is (or `fallback`, the middle of the map), never at 0°, 0°. */
+export function withCommandRow(items: MissionItem[], at: number, command: number, fallback?: { lat: number; lon: number }): MissionItem[] {
+  const { settings, t } = useApp.getState();
+  const wp = newWaypoint(at, 0, 0, newWaypointAlt(settings.defaultWpAlt, t?.firmware, t?.class), defaultFrameFor(settings.defaultFrame, t?.firmware));
+  return insertRow(items, at, withCommand(wp, command, prevPos(items, at) ?? fallback, t?.firmware));
 }
 
 /** Commands a waypoint can be turned into from the menu, for this firmware. */

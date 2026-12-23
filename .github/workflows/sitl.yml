@@ -93,13 +93,20 @@ name: All SITL
 #             round trips, Takeoff, Change altitude, Mission, Pause/Continue,
 #             Orbit, Return to a landing, the .ulg log over MAVLink), a plane
 #             (mission with takeoff, Pause/Continue, Return) and a standard
-#             VTOL (Takeoff, Land).
+#             VTOL (Takeoff, Land). Then plans from the Plan view: see plans.
+#   plans:    plans made by the Plan view's own code, flown and compared with
+#             the plan on where the vehicle went: places in order, heights,
+#             speed, stops, landing patterns. Then turning back at a geofence,
+#             and Return to a rally point, by button and on a lost link. On
+#             ArduCopter, ArduPlane, QuadPlane and Rover here; the same on a
+#             PX4 quad, plane and VTOL in px4-sih.
 #   video:    ffmpeg's test pattern as H.264/H.265 over RTP and MPEG-TS
 #             over UDP, read as the Fly view reads a camera; and Go live to
 #             ffmpeg as an RTMP server and an SRT receiver.
 #   app-smoke: the real app over WebDriver: every view, Setup and Tools page
-#             and drawer on a copter, plane and rover, and a copter flight
-#             through the UI (app/e2e/smoke.py).
+#             and drawer on a copter, plane and rover, a copter flight
+#             through the UI, and a plan clicked on the map flown on a copter
+#             and a PX4 quad (app/e2e/smoke.py).
 # Run by hand before a release (Actions > All SITL > Run workflow, on any
 # branch or tag). It is not run on every pull request or push: it takes too
 # long, so PRs only run ci.yml (Rust and UI checks). To run it on one PR,
@@ -921,6 +928,8 @@ jobs:
           cargo test -p mavcraft-core --test px4_sitl_events -- --nocapture
           # Quad, plane and VTOL each start their own PX4 on UDP 14550: one at a time.
           cargo test -p mavcraft-core --test px4_sitl_flight -- --nocapture --test-threads 1
+          # Plans from the Plan view: each test has its own PX4 and port.
+          cargo test -p mavcraft-core --test px4_sitl_plans -- --nocapture --test-threads 3
           # Agent control recipes for PX4 copters.
           cargo test -p mavcraft-agent --test px4_sitl_agent -- --nocapture
 
@@ -977,6 +986,75 @@ jobs:
         run: |
           export INAV_SITL="$HOME/msp-sitl/inav_SITL" BETAFLIGHT_SITL="$HOME/msp-sitl/betaflight_SITL"
           cargo test -p mavcraft-core --test msp_sitl -- --nocapture
+
+  # Plans made by the Plan view's own code (app/src/lib/planFlights.test.ts),
+  # flown and compared with the plan on where the vehicle went
+  # (tests/ardupilot_sitl_plans.rs). Copter, Plane and Rover binaries come
+  # from the other jobs' caches.
+  plans:
+    name: Plans, geofence and lost link (ArduPilot)
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cached SITL binary
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/sitl
+          key: ardupilot-sitl-${{ env.ARDUPILOT_TAG }}-ubuntu-22.04
+
+      - name: Build ArduCopter SITL (only on a cache miss)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          pip3 install --user empy==3.3.4 future pexpect dronecan lxml pyserial
+          git clone --depth 1 --branch "$ARDUPILOT_TAG" https://github.com/ArduPilot/ardupilot.git /tmp/ardupilot
+          cd /tmp/ardupilot
+          git submodule update --init --recursive --depth 1 modules/waf modules/mavlink modules/DroneCAN
+          ./waf configure --board sitl
+          ./waf copter
+          mkdir -p ~/sitl
+          cp build/sitl/bin/arducopter ~/sitl/
+          cp Tools/autotest/default_params/copter.parm ~/sitl/
+
+      # Plane and Rover come from the plane-rover job's cache when it is there.
+      # That job runs at the same time, so after the cache has expired they
+      # are built here too (not saved: plane-rover saves them).
+      - name: Cached Plane and Rover SITL
+        id: vehicles
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/sitl-vehicles
+          key: ardupilot-sitl-vehicles-Plane-4.6.2-ubuntu-22.04
+
+      - name: Build ArduPlane and Rover SITL (only on a cache miss)
+        if: steps.vehicles.outputs.cache-hit != 'true'
+        run: |
+          pip3 install --user empy==3.3.4 future pexpect dronecan lxml pyserial
+          git clone --depth 1 --branch Plane-4.6.2 https://github.com/ArduPilot/ardupilot.git /tmp/ardupilot-vehicles
+          cd /tmp/ardupilot-vehicles
+          git submodule update --init --recursive --depth 1 modules/waf modules/mavlink modules/DroneCAN
+          ./waf configure --board sitl
+          ./waf plane rover
+          mkdir -p ~/sitl-vehicles/params
+          cp build/sitl/bin/arduplane build/sitl/bin/ardurover ~/sitl-vehicles/
+          cp Tools/autotest/models/plane.parm Tools/autotest/default_params/quadplane.parm Tools/autotest/default_params/rover.parm ~/sitl-vehicles/params/
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: sitl
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config
+
+      - name: Test against SITL
+        run: |
+          mkdir -p "$RUNNER_TEMP/params"
+          cp ~/sitl/copter.parm ~/sitl-vehicles/params/*.parm "$RUNNER_TEMP/params/"
+          export ARDUPILOT_SITL="$HOME/sitl/arducopter" ARDUPILOT_SITL_PLANE="$HOME/sitl-vehicles/arduplane" ARDUPILOT_SITL_ROVER="$HOME/sitl-vehicles/ardurover" ARDUPILOT_DEFAULTS="$RUNNER_TEMP/params"
+          cargo test -p mavcraft-core --test ardupilot_sitl_plans -- --nocapture --test-threads 3
 
   # The real app, driven over WebDriver (tauri-driver + WebKitWebDriver under
   # Xvfb) against SITL: every view, Setup page, Tools page and drawer must
@@ -1037,6 +1115,16 @@ jobs:
           cp build/sitl/bin/arduplane build/sitl/bin/ardurover ~/sitl-vehicles/
           cp Tools/autotest/models/plane.parm Tools/autotest/default_params/rover.parm ~/sitl-vehicles/params/
 
+      - name: PX4 SITL archive
+        run: |
+          version=$(sed -n 's/^pub const VERSION: &str = "\(.*\)";/\1/p' crates/mavcraft-firmware/src/px4_sitl.rs)
+          # The app's own download folder (RELEASES): the archives are only
+          # published there, so forks download them from it too.
+          releases=$(sed -n 's/^pub const RELEASES: &str = "\(.*\)";/\1/p' crates/mavcraft-firmware/src/px4_sitl.rs)
+          test -n "$version" && test -n "$releases"
+          mkdir -p ~/px4-118
+          curl -fsSL "$releases/px4-sitl-$version/px4-sitl-$version-linux-x64.tar.gz" | tar xz -C ~/px4-118
+
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
@@ -1080,6 +1168,15 @@ jobs:
           run copter copter "$HOME/sitl/arducopter" quad "$HOME/sitl/copter.parm" --fly
           run plane plane "$HOME/sitl-vehicles/arduplane" plane "$HOME/sitl-vehicles/params/plane.parm"
           run rover rover "$HOME/sitl-vehicles/ardurover" rover "$HOME/sitl-vehicles/params/rover.parm"
+          # PX4 1.18 quad, as the app's own simulator runs it.
+          mkdir -p "$RUNNER_TEMP/sitl-px4" && cd "$RUNNER_TEMP/sitl-px4"
+          PATH="$HOME/px4-118/bin:$PATH" PX4_SYS_AUTOSTART=10040 PX4_SIM_MODEL=sihsim_quadx HEADLESS=1 \
+            PX4_HOME_LAT=-35.363261 PX4_HOME_LON=149.165230 PX4_HOME_ALT=584 \
+            "$HOME/px4-118/bin/px4" -d "$HOME/px4-118/etc" -s etc/init.d-posix/rcS -w "$PWD" > sitl.log 2>&1 &
+          pid=$!
+          cd "$GITHUB_WORKSPACE"
+          python3 app/e2e/smoke.py --name px4 --kind px4 --url udpout:127.0.0.1:18570 --out "$RUNNER_TEMP/smoke" --fly || status=1
+          kill $pid || true
           exit $status
 
       - name: Screenshots of the failure
@@ -1113,7 +1210,7 @@ jobs:
   summary:
     name: SITL summary
     if: always() && (github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl')
-    needs: [copter, controls, payload, dronecan, follow-tracker, heli, sub, plane-rover, frames, landing, copter-47, plane-rover-47, px4-agent-118, px4-sih, msp, video, app-smoke]
+    needs: [copter, controls, payload, dronecan, follow-tracker, heli, sub, plane-rover, frames, landing, copter-47, plane-rover-47, px4-agent-118, px4-sih, plans, msp, video, app-smoke]
     runs-on: ubuntu-22.04
     steps:
       - name: Results
@@ -1128,7 +1225,7 @@ jobs:
               "heli": "ArduCopter heli", "sub": "ArduSub",
               "plane-rover": "ArduPlane, QuadPlane and Rover", "frames": "Copter frames, Rover and boats",
               "landing": "Plane and QuadPlane landing",
-              "copter-47": "ArduCopter 4.7", "plane-rover-47": "ArduPlane, QuadPlane and Rover 4.7 agent", "px4-agent-118": "PX4 1.18 agent", "px4-sih": "PX4 SIH", "msp": "INAV and Betaflight (MSP)", "video": "Video sources (ffmpeg)", "app-smoke": "App UI smoke test",
+              "copter-47": "ArduCopter 4.7", "plane-rover-47": "ArduPlane, QuadPlane and Rover 4.7 agent", "px4-agent-118": "PX4 1.18 agent", "px4-sih": "PX4 SIH", "plans": "Plans, geofence and lost link", "msp": "INAV and Betaflight (MSP)", "video": "Video sources (ffmpeg)", "app-smoke": "App UI smoke test",
           }
           icon = {"success": "✅", "failure": "❌", "cancelled": "⚪", "skipped": "⚪"}
           needs = json.loads(os.environ["NEEDS"])
