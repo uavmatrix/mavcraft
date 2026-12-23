@@ -19,6 +19,7 @@ use super::{Column, Event, FieldInfo, ModeSpan, MsgInfo, ReviewError, Track, Tri
 use crate::autopilot::{self, Firmware, VehicleClass};
 use crate::logging::replay::find_vehicle;
 use crate::logging::Tlog;
+use crate::statustext::{LogText, LogTexts};
 
 /// One sender's stream of one message.
 struct Group {
@@ -269,6 +270,21 @@ impl TlogLog {
             .filter_map(|f| Some((self.t(f.t_us), self.log.decode(f)?.1)))
     }
 
+    /// What the vehicle said, long texts put back together. They may come from
+    /// any component of the vehicle.
+    fn texts(&self) -> Vec<LogText> {
+        let mut joiner = LogTexts::default();
+        let mut out = Vec::new();
+        let frames = self.log.frames.iter();
+        for f in frames.filter(|f| f.sysid == self.sysid && f.msgid == 253) {
+            if let Some((_, MavMessage::STATUSTEXT(s))) = self.log.decode(f) {
+                out.extend(joiner.push(f.compid, &s, f.t_us));
+            }
+        }
+        out.extend(joiner.finish());
+        out
+    }
+
     fn heartbeat(&self) -> Option<(Firmware, VehicleClass)> {
         self.vehicle_msgs(&[0]).find_map(|(_, m)| match m {
             MavMessage::HEARTBEAT(h) => Some((
@@ -344,52 +360,49 @@ impl TlogLog {
         let mut modes: Vec<ModeSpan> = Vec::new();
         let mut armed: Vec<[f64; 2]> = Vec::new();
         let mut armed_since: Option<f64> = None;
-        for (t, m) in self.vehicle_msgs(&[0, 253]) {
-            match m {
-                MavMessage::HEARTBEAT(h) => {
-                    let name = autopilot::mode_name(fw, class, h.custom_mode).to_string();
-                    if modes.last().is_none_or(|m| m.name != name) {
-                        if let Some(l) = modes.last_mut() {
-                            l.t1 = t;
-                        }
-                        modes.push(ModeSpan {
-                            t0: t,
-                            t1: end,
-                            name,
-                        });
+        for (t, m) in self.vehicle_msgs(&[0]) {
+            if let MavMessage::HEARTBEAT(h) = m {
+                let name = autopilot::mode_name(fw, class, h.custom_mode).to_string();
+                if modes.last().is_none_or(|m| m.name != name) {
+                    if let Some(l) = modes.last_mut() {
+                        l.t1 = t;
                     }
-                    let a = h
-                        .base_mode
-                        .contains(MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED);
-                    match (a, armed_since) {
-                        (true, None) => {
-                            armed_since = Some(t);
-                            events.push(Event::Armed { t });
-                        }
-                        (false, Some(t0)) => {
-                            armed.push([t0, t]);
-                            armed_since = None;
-                            events.push(Event::Disarmed { t });
-                        }
-                        _ => {}
-                    }
+                    modes.push(ModeSpan {
+                        t0: t,
+                        t1: end,
+                        name,
+                    });
                 }
-                MavMessage::STATUSTEXT(s) => {
-                    let text = text_of(&s);
-                    if !text.is_empty() {
-                        events.push(Event::Text {
-                            t,
-                            level: s.severity as u8,
-                            text,
-                        });
+                let a = h
+                    .base_mode
+                    .contains(MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED);
+                match (a, armed_since) {
+                    (true, None) => {
+                        armed_since = Some(t);
+                        events.push(Event::Armed { t });
                     }
+                    (false, Some(t0)) => {
+                        armed.push([t0, t]);
+                        armed_since = None;
+                        events.push(Event::Disarmed { t });
+                    }
+                    _ => {}
                 }
-                _ => {}
             }
         }
         if let Some(t0) = armed_since {
             armed.push([t0, end]);
         }
+        events.extend(
+            self.texts()
+                .into_iter()
+                .map(|(t, level, text)| Event::Text {
+                    t: self.t(t),
+                    level,
+                    text,
+                }),
+        );
+        events.sort_by(|a, b| a.t().total_cmp(&b.t()));
         (events, modes, armed)
     }
 
