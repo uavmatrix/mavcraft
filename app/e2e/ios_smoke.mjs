@@ -1,8 +1,10 @@
 // Drives the simulator test build (ios.yml) on an iPhone and an iPad:
 //   node app/e2e/ios_smoke.mjs <MavCraft.app> <vehicle simulator> <out dir> [device ...]
-// Checks that the page starts and keeps clear of the camera cutout, connects
-// to a simulated vehicle over UDP, plays an RTP/H.264 stream, and picks both up
-// again after the app was frozen the way iOS freezes it in the background.
+// Checks that the page starts and keeps clear of the camera cutout; that the
+// demo flies with its camera picture, map and plan (and takes the App Store
+// pictures there); that the app connects to a simulated vehicle over UDP, plays
+// an RTP/H.264 stream, picks both up again after it was frozen the way iOS
+// freezes it in the background, and that the vehicle then takes off on command.
 // A simulator shares the Mac's network, so vehicle and video send to 127.0.0.1.
 import { execFile, spawn } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -117,6 +119,11 @@ const PICTURE = `
   const g = c.getContext("2d"); g.drawImage(v, 0, 0, 64, 36);
   return g.getImageData(0, 0, 64, 36).data.reduce((h, x) => (h * 31 + x) | 0, 7);`;
 
+const invoke = (cmd, args = {}) => page(`return window.__TAURI_INTERNALS__.invoke(${JSON.stringify(cmd)}, ${JSON.stringify(args)})`, 30000);
+/** Map pictures that arrived and are on the screen. */
+const TILES = `return [...document.querySelectorAll("img.leaflet-tile-loaded")].filter((i) => i.naturalWidth > 1 && i.getBoundingClientRect().width).length`;
+const mapShows = () => until("the map pictures", 60000, async () => (await page(TILES)) >= 4);
+
 async function videoMoves(ms) {
   const first = await until("a video picture", ms, () => page(PICTURE));
   return until("the video to move", 10000, async () => {
@@ -143,7 +150,7 @@ async function check(name) {
     const said = await sim("launch", "--terminate-running-process", `--stdout=${join(out, slug)}.log`, `--stderr=${join(out, slug)}.err`, id, ID);
     return Number(said.split(":").pop());
   };
-  const pid = await launch();
+  let pid = await launch();
   step("app started");
   const kids = [];
   try {
@@ -171,6 +178,11 @@ async function check(name) {
     await sleep(2000);
     await shot("start");
     step("start screen");
+    await demo(shot, step);
+
+    // From a fresh start: the demo's links are gone.
+    pid = await launch();
+    await until("the page after a restart", 60000, () => seen > 0);
 
     kids.push(spawn(vehicle, ["14550", "1"], { stdio: "ignore" }));
     const picture = "testsrc2=size=1280x720:rate=30";
@@ -199,14 +211,12 @@ async function check(name) {
     await videoMoves(30000);
     await shot("resumed");
     step("vehicle and video are back after 9 s in the background");
-    await page(`document.querySelectorAll("nav button")[1].click()`);
-    await sleep(3000);
-    await shot("plan");
-    for (const k of kids.splice(0)) k.kill();
-    await storeShots(launch, shot).then(
-      () => step("App Store pictures taken"),
-      (e) => console.log(`::warning::${name}: no App Store pictures: ${e.message}`),
-    );
+
+    // The other way: commands reach the vehicle over the reopened link.
+    await until("arming and takeoff", 60000, () => invoke("arm_and_takeoff", { alt: 10 }).then(() => true));
+    await until("the vehicle to climb", 40000, async () => (await invoke("fleet_list")).some((v) => v.armed && v.alt_rel > 5));
+    await shot("takeoff");
+    step("took off on command");
   } catch (e) {
     await shot("failed").catch((x) => console.log(String(x)));
     console.log(await page(`return document.body.innerText.slice(0, 1500)`).catch((x) => String(x)));
@@ -217,25 +227,31 @@ async function check(name) {
   }
 }
 
-/** The demo flying, for the App Store page, in the size Apple asks for. */
-async function storeShots(launch, shot) {
-  await launch();
-  await until("the page", 60000, () => seen > 0);
+/** The demo flies, with its camera picture, map and plan. Pictures at full size, for the App Store page. */
+async function demo(shot, step) {
   await until("the demo", 40000, () =>
     page(`
       if ([...document.querySelectorAll("span")].some((x) => x.textContent === "DEMO")) return true;
-      document.querySelector(".z-2900 .btn-primary")?.click();
       [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Demo" && !b.disabled)?.click();
       return false;`),
   );
-  await sleep(40000); // Until they are up and on their way.
+  const clip = () => page(`const v = document.querySelector("video"); return v && v.videoWidth ? v.currentTime : 0`);
+  await until("the demo's camera picture", 40000, clip);
+  const before = await clip();
+  await until("the demo's camera to move", 10000, async () => (await clip()) !== before);
+  await until("the demo to fly", 90000, async () => (await invoke("fleet_list")).some((v) => v.airborne && v.alt_rel > 5));
+  await sleep(20000); // Until they are on their way.
   await shot("store-fly", 0);
   await page(`document.querySelector("button[title^='Swap']")?.click()`);
-  await sleep(6000);
+  await mapShows();
+  await sleep(5000);
   await shot("store-map", 0);
   await page(`document.querySelectorAll("nav button")[1].click()`);
-  await sleep(6000);
+  await until("the Plan page", 15000, () => page(`return !!document.querySelector("[data-testid=plan-write]")`));
+  await mapShows();
+  await sleep(5000);
   await shot("store-plan", 0);
+  step("the demo flies, with camera, map and plan");
 }
 
 const failed = [];
