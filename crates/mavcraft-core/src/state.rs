@@ -357,6 +357,10 @@ pub struct VehicleState {
     text_chunks: TextJoiner,
     /// When the last EKF_STATUS_REPORT came.
     ekf_report_at: Option<Instant>,
+    /// SYS_STATUS.voltage_battery as it last came, mV (see [`main_voltage`]).
+    sys_battery_mv: Option<u16>,
+    /// The first battery's pack voltage from its last BATTERY_STATUS.
+    pack_voltage: Option<f32>,
     /// The vehicle's flight plan as commands by seq (0 = not known yet),
     /// ArduPilot numbering (home is item 0).
     mission_cmds: Vec<u16>,
@@ -423,6 +427,41 @@ fn nav_cmd(cmds: &[u16], seq: u16) -> u16 {
     cmds.get(usize::from(seq)).copied().unwrap_or(0)
 }
 
+/// SYS_STATUS carries the battery voltage in 16 bits of mV, so above 65.5 V
+/// it starts again from zero: a 75 V pack comes as 9.5 V. This is how much
+/// each time around is worth, V.
+const SYS_VOLTAGE_WRAP: f32 = 65.536;
+
+/// Below this the voltage fits in SYS_STATUS (with some room for the two
+/// messages being a moment apart).
+const SYS_VOLTAGE_MAX: f32 = 63.0;
+
+/// How far SYS_STATUS and BATTERY_STATUS may be apart and still be the same
+/// battery a moment apart (the throttle opened in between), as a part of the
+/// pack voltage.
+const SYS_VOLTAGE_MATCH: f32 = 0.1;
+
+/// The main battery's voltage from SYS_STATUS (`mv`). `pack` is what the
+/// first battery's BATTERY_STATUS says, which has room for any voltage: it
+/// tells how many times SYS_STATUS went around. When no number of times
+/// makes the two agree, SYS_STATUS is about another battery (PX4 reports its
+/// lowest one there) and is taken as it is.
+fn main_voltage(mv: u16, pack: Option<f32>) -> f32 {
+    let v = f32::from(mv) / 1000.0;
+    if let Some(p) = pack.filter(|p| *p > SYS_VOLTAGE_MAX) {
+        let whole = v + ((p - v) / SYS_VOLTAGE_WRAP).round().max(0.0) * SYS_VOLTAGE_WRAP;
+        if (whole - p).abs() <= p * SYS_VOLTAGE_MATCH {
+            return whole;
+        }
+    }
+    // 65535 = not known.
+    if mv == u16::MAX {
+        0.0
+    } else {
+        v
+    }
+}
+
 fn fin(v: &mut f32) {
     if !v.is_finite() {
         *v = 0.0;
@@ -473,6 +512,8 @@ impl VehicleState {
             latest: Default::default(),
             text_chunks: TextJoiner::default(),
             ekf_report_at: None,
+            sys_battery_mv: None,
+            pack_voltage: None,
             mission_cmds: Vec::new(),
             nav_checked: None,
             mission_id: 0,
@@ -824,11 +865,8 @@ impl VehicleState {
                 }
             }
             MavMessage::SYS_STATUS(s) => {
-                t.battery_voltage = if s.voltage_battery == u16::MAX {
-                    0.0
-                } else {
-                    s.voltage_battery as f32 / 1000.0
-                };
+                self.sys_battery_mv = Some(s.voltage_battery);
+                t.battery_voltage = main_voltage(s.voltage_battery, self.pack_voltage);
                 t.battery_current = if s.current_battery < 0 {
                     0.0
                 } else {
@@ -922,6 +960,10 @@ impl VehicleState {
                 t.xtrack_error = n.xtrack_error;
             }
             MavMessage::BATTERY_STATUS(b) if b.id == 0 => {
+                self.pack_voltage = crate::battery::pack_voltage(b);
+                if let Some(mv) = self.sys_battery_mv {
+                    t.battery_voltage = main_voltage(mv, self.pack_voltage);
+                }
                 let cells = crate::battery::cells_of(b);
                 t.has_cells = !cells.is_empty();
                 if t.has_cells {
@@ -950,15 +992,8 @@ impl VehicleState {
                 }
             }
             MavMessage::BATTERY_STATUS(b) if b.id == 1 => {
-                // Cells in mV, u16::MAX = not present.
-                let mv: u32 = b
-                    .voltages
-                    .iter()
-                    .filter(|&&v| v != u16::MAX)
-                    .map(|&v| v as u32)
-                    .sum();
                 t.has_battery2 = true;
-                t.battery2_voltage = mv as f32 / 1000.0;
+                t.battery2_voltage = crate::battery::pack_voltage(b).unwrap_or(0.0);
                 t.battery2_current = if b.current_battery < 0 {
                     0.0
                 } else {
@@ -1160,8 +1195,8 @@ fn set_accel(t: &mut Telemetry, x: f32, y: f32, z: f32, scale: f32) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mavlink::dialects::ardupilotmega::STATUSTEXT_DATA;
     use mavlink::dialects::ardupilotmega::{GpsFixType, GPS_RAW_INT_DATA};
+    use mavlink::dialects::ardupilotmega::{BATTERY_STATUS_DATA, STATUSTEXT_DATA, SYS_STATUS_DATA};
 
     fn current(seq: u16, total: u16) -> MavMessage {
         MavMessage::MISSION_CURRENT(mavlink::dialects::ardupilotmega::MISSION_CURRENT_DATA {
@@ -1559,6 +1594,78 @@ mod tests {
         // It comes back with the next estimate.
         v.apply(1, &wind);
         assert!(v.snapshot().has_wind);
+    }
+
+    fn sys_volts(mv: u16) -> MavMessage {
+        MavMessage::SYS_STATUS(SYS_STATUS_DATA {
+            voltage_battery: mv,
+            current_battery: 100,
+            battery_remaining: 80,
+            ..Default::default()
+        })
+    }
+
+    /// As ArduPilot sends a pack without cell voltages: 65534 mV per entry.
+    fn pack(id: u8, mut mv: u32) -> MavMessage {
+        let mut voltages = [u16::MAX; 10];
+        for v in voltages.iter_mut() {
+            if mv == 0 {
+                break;
+            }
+            *v = mv.min(0xFFFE) as u16;
+            mv -= u32::from(*v);
+        }
+        MavMessage::BATTERY_STATUS(BATTERY_STATUS_DATA {
+            id,
+            voltages,
+            ..Default::default()
+        })
+    }
+
+    #[test]
+    fn a_pack_over_65_volts_reads_right() {
+        for real in [58_800u32, 64_900, 65_535, 65_600, 75_000, 100_800, 140_000] {
+            let mut v = VehicleState::new();
+            let sys = sys_volts((real % 65_536) as u16);
+            // The two messages in either order, half a volt apart.
+            v.apply(0, &sys);
+            v.apply(1, &pack(0, real + 500));
+            assert!((v.telemetry.battery_voltage - real as f32 / 1000.0).abs() < 0.01);
+            v.apply(2, &sys);
+            assert!((v.telemetry.battery_voltage - real as f32 / 1000.0).abs() < 0.01);
+            // Going down through 65.5 V under load, before the next BATTERY_STATUS.
+            if real == 65_600 {
+                v.apply(3, &sys_volts(64_000));
+                assert!((v.telemetry.battery_voltage - 64.0).abs() < 0.01);
+            }
+        }
+    }
+
+    #[test]
+    fn a_small_battery_is_left_alone() {
+        let mut v = VehicleState::new();
+        v.apply(0, &pack(0, 12_600));
+        v.apply(1, &sys_volts(12_400));
+        assert!((v.telemetry.battery_voltage - 12.4).abs() < 0.01);
+        v.apply(2, &sys_volts(u16::MAX));
+        assert_eq!(v.telemetry.battery_voltage, 0.0);
+        // PX4 puts its lowest battery in SYS_STATUS, here not the first one.
+        v.apply(3, &pack(0, 75_000));
+        v.apply(4, &sys_volts(22_200));
+        assert!((v.telemetry.battery_voltage - 22.2).abs() < 0.01);
+    }
+
+    #[test]
+    fn a_second_battery_counts_all_its_cells() {
+        let mut v = VehicleState::new();
+        let mut b = BATTERY_STATUS_DATA {
+            id: 1,
+            voltages: [4_000; 10],
+            ..Default::default()
+        };
+        b.voltages_ext = [4_000, 4_000, 0, 0];
+        v.apply(0, &MavMessage::BATTERY_STATUS(b));
+        assert!((v.telemetry.battery2_voltage - 48.0).abs() < 0.01);
     }
 
     #[test]
