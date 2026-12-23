@@ -49,9 +49,10 @@ jobs:
   simulator:
     name: iPhone and iPad simulators
     if: github.event_name == 'pull_request'
-    # Intel: GitHub often has no Apple silicon machine free for hours.
-    runs-on: macos-26-intel
-    timeout-minutes: 100
+    # Apple silicon, even if GitHub has none free at times: re-run it then. On
+    # an Intel one the simulators are too slow to test anything.
+    runs-on: macos-26
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -61,46 +62,25 @@ jobs:
           cache-dependency-path: app/package-lock.json
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: x86_64-apple-ios
+          targets: aarch64-apple-ios-sim
       - uses: Swatinem/rust-cache@v2
         with:
           key: ios-sim
           cache-on-failure: true
       - name: XcodeGen and ffmpeg
-        # Homebrew has no ready-made ones for Intel any more.
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+          HOMEBREW_NO_INSTALL_CLEANUP: 1
         run: |
-          get() { curl -fsSL --retry 3 -o "$2" "$1" && echo "$3  $2" | shasum -a 256 -c -; }
-          mkdir -p "$RUNNER_TEMP/tools" && cd "$RUNNER_TEMP/tools"
-          get https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip xcodegen.zip 85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
-          unzip -q xcodegen.zip
-          get https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/ffmpeg-darwin-x64.gz ffmpeg.gz 929b375c1182d956c51f7ac25e0b2b0411fb01f6f407aa15c9758efeb4242106
-          gunzip ffmpeg.gz && chmod +x ffmpeg && mv ffmpeg xcodegen/bin/
-          echo "$PWD/xcodegen/bin" >> "$GITHUB_PATH"
+          for p in xcodegen ffmpeg; do command -v "$p" >/dev/null || brew install --quiet "$p"; done
       - name: Install UI dependencies
         working-directory: app
         run: npm ci
       - name: Xcode project
         run: node scripts/ios-project.mjs
-      - name: Simulators here
-        run: xcrun simctl list runtimes && xcrun simctl list devices available | grep -E "^--|iPhone 17 Pro Max|iPad Pro 13"
       - name: Build (debug, with the test script in the page)
         working-directory: app
-        # Tauri asks Xcode for "Any iOS Simulator Device" by name. Xcode on Intel
-        # knows it only as the generic destination.
-        run: |
-          mkdir -p "$RUNNER_TEMP/shim"
-          cat > "$RUNNER_TEMP/shim/xcodebuild" <<'EOF'
-          #!/bin/bash
-          args=()
-          for a in "$@"; do
-            [ "$a" = "platform=iOS Simulator,name=Any iOS Simulator Device" ] && a="generic/platform=iOS Simulator"
-            args+=("$a")
-          done
-          exec /usr/bin/xcodebuild "${args[@]}"
-          EOF
-          chmod +x "$RUNNER_TEMP/shim/xcodebuild"
-          export PATH="$RUNNER_TEMP/shim:$PATH"
-          npx tauri ios build --debug --target x86_64 --config '{"build":{"beforeBuildCommand":"npm run build && node e2e/ios_inject.mjs"}}'
+        run: npx tauri ios build --debug --target aarch64-sim --config '{"build":{"beforeBuildCommand":"npm run build && node e2e/ios_inject.mjs"}}'
       - name: Simulated vehicle
         run: cargo build -p mavcraft-sim --example pair_demo
       - name: Make room
@@ -144,7 +124,8 @@ jobs:
     name: TestFlight
     # px4-sitl-* releases hold the Simulator's PX4 archives, not the app.
     if: github.event_name != 'pull_request' && !startsWith(github.event.release.tag_name, 'px4-sitl-')
-    runs-on: macos-26-intel # See above; what it builds is the same.
+    # Intel: GitHub always has one of these free, and what it builds is the same.
+    runs-on: macos-26-intel
     timeout-minutes: 120
     steps:
       - name: Apple key present?

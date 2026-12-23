@@ -191,10 +191,11 @@ async function check(name) {
       };
       const safe = strips((s) => "var(--safe-" + s + ")");
       const env = strips((s) => "env(safe-area-inset-" + s + ")"); // For the log: what the web view thinks.
+      const native = await window.__TAURI_INTERNALS__.invoke("safe_area").catch(String); // And what iOS says.
       const r = document.getElementById("root").getBoundingClientRect();
       const avc = "VideoDecoder" in window && (await VideoDecoder.isConfigSupported({ codec: "avc1.42e01f" })).supported;
       const d = document.documentElement.dataset;
-      return { ua: navigator.userAgent, page: [innerWidth, innerHeight], safe, env, root: [r.top, innerWidth - r.right, innerHeight - r.bottom, r.left], ios: "ios" in d, phone: "phone" in d, avc, webgl2: !!document.createElement("canvas").getContext("webgl2") };`);
+      return { ua: navigator.userAgent, page: [innerWidth, innerHeight], safe, env, native, root: [r.top, innerWidth - r.right, innerHeight - r.bottom, r.left], ios: "ios" in d, phone: "phone" in d, avc, webgl2: !!document.createElement("canvas").getContext("webgl2") };`);
     console.log(JSON.stringify({ name, ...facts }));
     if (!facts.ios) throw new Error("not recognised as an iPhone or iPad");
     if (facts.phone !== name.startsWith("iPhone")) throw new Error("phone and tablet mixed up");
