@@ -76,7 +76,8 @@ export function currentVehicle(): { v: SurveyVehicle | null; connected: boolean 
 }
 
 /** Start a survey; `pts` is a polygon (grid), a line (corridor), or a structure's middle and a point on its edge. */
-export function startSurvey(kind: SurveyKind, pts?: LatLon[]) {
+/** `holes`: no-fly zones in the area, as an imported polygon has them. */
+export function startSurvey(kind: SurveyKind, pts?: LatLon[], holes?: LatLon[][]) {
   cancelDraw();
   const st = useSurvey.getState();
   const view = st.view?.() ?? { center: posOrHome(), size: 300 };
@@ -85,7 +86,10 @@ export function startSurvey(kind: SurveyKind, pts?: LatLon[]) {
     const [c, e] = pts;
     shape.center = c;
     shape.radius = Math.max(1, Math.round(distanceM(c.lat, c.lon, e.lat, e.lon)));
-  } else if (pts && pts.length >= (kind === "grid" ? 3 : 2)) shape.pts = pts;
+  } else if (pts && pts.length >= (kind === "grid" ? 3 : 2)) {
+    shape.pts = pts;
+    if (holes?.length) shape.holes = holes;
+  }
   if (kind === "grid") useSurveyPrefs.getState().set({ angle: longestEdgeAngle(shape.pts) });
   st.set({ shape, block: null, sortie: 0 });
 }

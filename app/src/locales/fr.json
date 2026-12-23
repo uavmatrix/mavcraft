@@ -1029,12 +1029,21 @@
     "clearSelection": "Effacer",
     "selectShown": "Tout sélectionner (affichés)",
     "changedHint": "Modifié depuis la connexion",
+    "byYou": "Modifié par vous",
+    "byYouHint": "Modifié dans cette application sur cet ordinateur",
+    "byYouEmpty": "Rien pour l’instant. Les modifications que vous apportez à partir de maintenant dans cette application apparaissent ici, avec la valeur qu’elles avaient avant.",
+    "sensors": "Calibration et capteurs",
+    "sensorsHint": "Boussole, mise à niveau, identifiants de capteurs et autres valeurs issues d’une calibration ou des capteurs",
+    "other": "Autres",
+    "otherHint": "Défini plus tôt, dans un autre programme, ou par le véhicule lui-même",
+    "before": "Avant votre modification",
+    "wasBefore": "Était {{value}} avant votre modification, {{when}}",
     "write_many": "Écrire {{count}} modifications",
     "writtenCount_many": "{{count}} paramètres écrits",
     "resetCount_many": "Réinitialiser {{count}} paramètres par défaut"
   },
   "planImport": {
-    "openHint": "Ouvrir une mission (.plan, .waypoints) ou des formes (KML, KMZ, shapefile)",
+    "openHint": "Ouvrir une mission (.plan, .waypoints, .mission) ou des formes (KML, KMZ, shapefile)",
     "opened": "{{name}} ouvert",
     "openedSkipped": "{{name}} ouvert. Non importé : {{what}}",
     "fence": "géofence",
@@ -1074,7 +1083,8 @@
     "hide": "Masquer",
     "complex_many": "{{count}} motifs sans points de passage",
     "wpCount_many": "→ {{count}} points de passage",
-    "addedWaypoints_many": "{{count}} points de passage ajoutés"
+    "addedWaypoints_many": "{{count}} points de passage ajoutés",
+    "holesLeft": "Les trous du polygone ne sont pas utilisés ici."
   },
   "profile": {
     "toggle": "Profil de terrain",
@@ -1152,6 +1162,8 @@
     "title": "Plan",
     "unsaved": "Non enregistré",
     "upload": "Écrire la mission dans le véhicule",
+    "erase": "Effacer le plan du véhicule",
+    "erased": "Plan effacé de {{name}}",
     "uploaded_one": "{{count}} élément écrit",
     "uploaded_other": "{{count}} éléments écrits",
     "itemN": "élément {{n}}",
@@ -4453,6 +4465,8 @@
       "help": "Donnez à chaque véhicule son propre port UDP. Les véhicules sont acheminés par la liaison sur laquelle ils ont été appairés."
     },
     "action": {
+      "vtolForward": "Passer en vol vers l'avant",
+      "vtolHover": "Passer en vol stationnaire",
       "arm": "Armer",
       "disarm": "Désarmer",
       "takeoff": "Décoller",
@@ -4502,6 +4516,8 @@
       "setHomeCurrent": "Définir le retour à la position du véhicule"
     },
     "impact": {
+      "vtolForward": "Accélère et continue comme un avion",
+      "vtolHover": "Ralentit et reste en vol stationnaire",
       "loiterRadius": "Tourne sur un rayon de {{r}} m, sens horaire ({{name}})",
       "loiterRadiusCcw": "Tourne sur un rayon de {{r}} m, sens anti-horaire ({{name}})",
       "arm": "Armé en {{mode}}",
@@ -4562,6 +4578,10 @@
       "setHomeCurrentNew": "Définit le retour à sa position actuelle"
     },
     "skip": {
+      "alreadyForward": "Déjà en vol vers l'avant",
+      "alreadyHovering": "Déjà en vol stationnaire",
+      "transitioning": "Transition en cours entre vol stationnaire et vol vers l'avant",
+      "noForwardIn": "Impossible de passer en vol vers l'avant en {{mode}}",
       "alreadyArmed": "Déjà armé",
       "alreadyDisarmed": "Déjà désarmé",
       "airborne": "En l'air",
@@ -4680,6 +4700,7 @@
       "turn": "En attente de son tour (démarre après {{s}} s)"
     },
     "what": {
+      "transition": "passage entre vol stationnaire et vol vers l'avant",
       "arm": "armement",
       "disarm": "désarmement",
       "armed": "état armé",
@@ -5330,6 +5351,11 @@
       "body": "Chaque photo et vidéo qu'il contient est supprimée. Cette action est irréversible.",
       "ok": "Effacer"
     },
+    "eraseMission": {
+      "title": "Effacer le plan de {{name}} ?",
+      "body": "Le véhicule n'aura plus de plan. Le plan à l'écran est conservé, tout comme la géofence et les points de ralliement du véhicule.",
+      "ok": "Effacer"
+    },
     "follow": {
       "title": "Vous suivre avec {{name}} ?",
       "body": "{{name}} passe en {{mode}} et vole jusqu'au décalage que vous avez réglé, puis le conserve à mesure que vous vous déplacez.",
@@ -5900,6 +5926,8 @@
     }
   },
   "flightStrip": {
+    "vtolForward": "Avant",
+    "vtolHover": "Stationnaire",
     "label": "Commandes de vol",
     "pause": "Pause",
     "pauseHelp": "S'arrête sur place. En mission, Continuer la reprend",
@@ -5968,6 +5996,7 @@
     "stepHelp": "Modifier de {{step}} à partir de maintenant",
     "tooLow": "Cela le ferait descendre sous 1 m au-dessus du retour",
     "about": {
+      "vtolTransition": "Passe du vol stationnaire au vol vers l'avant et inversement. N'apparaît que pour les VTOL PX4.",
       "pause": "S'arrête sur place ; devient Continuer pendant la pause.",
       "alt": "Monte ou descend à cet endroit, puis maintient.",
       "speed": "Modifie la vitesse de vol ou de déplacement.",

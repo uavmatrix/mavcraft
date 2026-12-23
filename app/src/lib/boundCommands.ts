@@ -31,6 +31,7 @@ export const BOUND_COMMANDS: ReadonlySet<string> = new Set([
   "mag_cal_accept",
   "mag_cal_fixed_yaw",
   "mag_cal_start",
+  "mission_clear",
   "motor_test",
   "msp_apply_receiver",
   "msp_apply_servos",

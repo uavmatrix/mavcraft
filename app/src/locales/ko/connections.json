@@ -15,6 +15,10 @@
   "loss": "손실 {{pct}}%",
   "rename": "이름 바꾸기",
   "renameHint": "두 번 클릭하여 이름 바꾸기",
+  "remove": "연결 제거",
+  "removeHelp": "시작 화면, 최근 링크, 저장된 플릿에서도 제거합니다. 비행 기록과 로그는 남습니다.",
+  "removed": "{{name}} 제거됨",
+  "removedFleets": "{{name}} 제거됨, {{fleets}}에서도 제거됨",
   "linkCount_one": "링크 {{count}}개",
   "linkCount_other": "링크 {{count}}개",
   "waitingMany": "링크 연결됨, 기체 대기 중…"

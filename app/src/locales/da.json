@@ -1014,10 +1014,19 @@
     "resetOne": "Nulstil til standard ({{value}})",
     "clearSelection": "Ryd",
     "selectShown": "Vælg alle viste",
-    "changedHint": "Ændret siden forbindelse"
+    "changedHint": "Ændret siden forbindelse",
+    "byYou": "Ændret af dig",
+    "byYouHint": "Ændret i denne app på denne computer",
+    "byYouEmpty": "Ingenting endnu. Det, du ændrer i appen fra nu af, vises her sammen med den værdi, det havde før.",
+    "sensors": "Kalibrering og sensorer",
+    "sensorsHint": "Kompas, vandret, sensor-id'er og andre værdier fra en kalibrering eller sensorerne",
+    "other": "Andet",
+    "otherHint": "Angivet tidligere, i et andet program eller af selve køretøjet",
+    "before": "Før din ændring",
+    "wasBefore": "Var {{value}}, før du ændrede den, {{when}}"
   },
   "planImport": {
-    "openHint": "Åbn en mission (.plan, .waypoints) eller former (KML, KMZ, shapefile)",
+    "openHint": "Åbn en mission (.plan, .waypoints, .mission) eller former (KML, KMZ, shapefile)",
     "opened": "Åbnede {{name}}",
     "openedSkipped": "Åbnede {{name}}. Ikke importeret: {{what}}",
     "fence": "geofence",
@@ -1054,7 +1063,8 @@
     "addedOverlay": "Tilføjede {{name}} som kortoverlay",
     "overlays": "Kortoverlays",
     "show": "Vis",
-    "hide": "Skjul"
+    "hide": "Skjul",
+    "holesLeft": "Huller i polygonen bruges ikke her."
   },
   "profile": {
     "toggle": "Terrainprofil",
@@ -1128,6 +1138,8 @@
     "title": "Plan",
     "unsaved": "Ikke gemt",
     "upload": "Skriv mission til køretøj",
+    "erase": "Slet planen på fartøjet",
+    "erased": "Planen er slettet fra {{name}}",
     "uploaded_one": "Skrev {{count}} element",
     "uploaded_other": "Skrev {{count}} elementer",
     "itemN": "element {{n}}",
@@ -4408,6 +4420,8 @@
       "help": "Giv hvert køretøj sin egen UDP-port. Køretøjer dirigeres efter den forbindelse, de blev parret på."
     },
     "action": {
+      "vtolForward": "Skift til fremadflyvning",
+      "vtolHover": "Skift til svævning",
       "arm": "Arm",
       "disarm": "Afarm",
       "takeoff": "Start",
@@ -4457,6 +4471,8 @@
       "setHomeCurrent": "Sæt hjem ved køretøjet"
     },
     "impact": {
+      "vtolForward": "Sætter farten op og flyver videre som et fly",
+      "vtolHover": "Sænker farten og svæver",
       "loiterRadius": "Cirkler med {{r}} m, med uret ({{name}})",
       "loiterRadiusCcw": "Cirkler med {{r}} m, mod uret ({{name}})",
       "arm": "Armeres i {{mode}}",
@@ -4517,6 +4533,10 @@
       "setHomeCurrentNew": "Sætter hjemmet, hvor den er nu"
     },
     "skip": {
+      "alreadyForward": "Allerede i fremadflyvning",
+      "alreadyHovering": "Svæver allerede",
+      "transitioning": "Er ved at skifte mellem svævning og fremadflyvning",
+      "noForwardIn": "Kan ikke skifte til fremadflyvning i {{mode}}",
       "alreadyArmed": "Allerede armeret",
       "alreadyDisarmed": "Allerede afarmeret",
       "airborne": "I luften",
@@ -4630,6 +4650,7 @@
       "turn": "Venter på sin tur (starter efter {{s}} s)"
     },
     "what": {
+      "transition": "skift mellem svævning og fremadflyvning",
       "arm": "arm",
       "disarm": "afarm",
       "armed": "armeret tilstand",
@@ -5273,6 +5294,11 @@
       "body": "Alle billeder og videoer på den slettes. Det kan ikke fortrydes.",
       "ok": "Slet"
     },
+    "eraseMission": {
+      "title": "Slet planen på {{name}}?",
+      "body": "Fartøjet står uden en plan. Planen på din skærm bliver, og det gør hegnet og samlepunkterne på fartøjet også.",
+      "ok": "Slet"
+    },
     "follow": {
       "title": "Følg dig med {{name}}?",
       "body": "{{name}} skifter til {{mode}} og flyver til den forskydning, du har sat, og holder den, mens du bevæger dig.",
@@ -5841,6 +5867,8 @@
     }
   },
   "flightStrip": {
+    "vtolForward": "Fremad",
+    "vtolHover": "Svæv",
     "label": "Flyvekontroller",
     "pause": "Pause",
     "pauseHelp": "Stop, hvor den er. I en mission genoptager Fortsæt den",
@@ -5909,6 +5937,7 @@
     "stepHelp": "Ændr med {{step}} fra nu",
     "tooLow": "Det ville føre den under 1 m over hjemmet",
     "about": {
+      "vtolTransition": "Skifter mellem svævning og fremadflyvning. Vises kun for PX4-VTOL'er.",
       "pause": "Stopper, hvor den er; bliver til Fortsæt, mens den er pauset.",
       "alt": "Stiger eller synker, hvor den er, og holder derefter.",
       "speed": "Ændrer den hastighed, den flyver eller kører med.",

@@ -233,19 +233,31 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
     const letGo = () => {
       if (!editable && useMap3d.getState().camera !== "free") useMap3d.getState().set({ camera: "free" });
     };
+    // The camera waits for the height of the ground; only the newest place asked for counts.
+    let asked = 0;
+    // Until the camera is put somewhere it shows the whole globe: not a view to come back to.
+    let placed = false;
+    const onGround = (lat: number, lon: number, place: (ground: number) => void) => {
+      const id = ++asked;
+      void groundElevation(lat, lon).then((g) => {
+        if (id !== asked || scene.widget.isDestroyed()) return;
+        place(g ?? 0);
+        placed = true;
+      });
+    };
     // "Show on map" (a Plan finding, an aircraft): the camera goes over the place, keeping its distance and angle.
     const focus = (lat: number, lon: number) => {
       letGo();
       const range = scene.viewArea()?.range ?? 2000;
       const cam = scene.widget.scene.camera;
       const [heading, pitch] = [cam.heading, cam.pitch];
-      void groundElevation(lat, lon).then((g) => !scene.widget.isDestroyed() && scene.frameArea(lat, lon, range, g ?? 0, heading, pitch));
+      onGround(lat, lon, (g) => scene.frameArea(lat, lon, range, g, heading, pitch));
     };
     view3d.focus.add(focus);
-    // "Show the whole flight", an offline area: all of it in view.
+    // "Show the whole flight", an offline area, a plan just opened: all of it in view.
     const fit = (points: { lat: number; lon: number }[]) => {
       letGo();
-      void groundElevation(points[0].lat, points[0].lon).then((g) => !scene.widget.isDestroyed() && scene.frameRoute(points, g ?? 0));
+      onGround(points[0].lat, points[0].lon, (g) => scene.frameRoute(points, g));
     };
     view3d.fit.add(fit);
     scene.setCamera(editable ? "free" : useMap3d.getState().camera);
@@ -286,19 +298,13 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
     // On the Plan map the route is framed instead, once it is drawn; with no
     // route, it opens over the area last looked at on any map (the Fly map, say).
     const routeFramed = editable && useApp.getState().mission.length > 1;
-    // Until the camera is put somewhere it shows the whole globe: not a view to come back to.
-    let placed = !!restore;
-    const place = (f: () => void) => {
-      if (scene.widget.isDestroyed()) return;
-      f();
-      placed = true;
-    };
+    placed = !!restore;
     if (!routeFramed && area && areaMoved && (editable || useMap3d.getState().camera === "free")) {
       const [lat, lon] = area.center;
       const cam = scene.widget.scene.camera;
       const angle = restore ? ([cam.heading, cam.pitch] as const) : null;
-      void groundElevation(lat, lon).then((g) => place(() => (angle ? scene.frameArea(lat, lon, areaRange, g ?? 0, angle[0], angle[1]) : scene.frameArea(lat, lon, areaRange, g ?? 0))));
-    } else if (!routeFramed && c) void groundElevation(c.lat, c.lon).then((g) => place(() => scene.frameRoute([c], g ?? 0)));
+      onGround(lat, lon, (g) => (angle ? scene.frameArea(lat, lon, areaRange, g, angle[0], angle[1]) : scene.frameArea(lat, lon, areaRange, g)));
+    } else if (!routeFramed && c) onGround(c.lat, c.lon, (g) => scene.frameRoute([c], g));
     else placed = true;
 
     let raf = 0;

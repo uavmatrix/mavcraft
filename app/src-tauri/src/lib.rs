@@ -186,9 +186,13 @@ pub(crate) async fn blocking_for<T: Send + 'static>(
 
 // ------------------------------------------------------------------ link
 
+/// Not on the main thread: the Start screen asks every few seconds, and
+/// Windows can take a while to list its ports.
 #[tauri::command]
-fn serial_ports() -> Vec<SerialPortInfo> {
-    list_serial_ports()
+async fn serial_ports() -> CmdResult<Vec<SerialPortInfo>> {
+    tauri::async_runtime::spawn_blocking(list_serial_ports)
+        .await
+        .map_err(io_err)
 }
 
 /// Telemetry rates for the active vehicle (auto, custom per group, or the vehicle's own). Live.
@@ -614,6 +618,12 @@ fn param_defaults(state: State<'_, AppState>) -> std::collections::BTreeMap<Stri
     state.gcs.param_defaults()
 }
 
+/// What was changed from here on the active vehicle, with the old values.
+#[tauri::command]
+fn param_edits(state: State<'_, AppState>) -> mavcraft_core::gcs::ParamEditsView {
+    state.gcs.param_edits()
+}
+
 #[tauri::command]
 fn status_messages(state: State<'_, AppState>) -> Vec<StatusText> {
     state.gcs.status_messages()
@@ -1002,9 +1012,13 @@ async fn mission_continue_at(state: State<'_, AppState>, seq: u16) -> CmdResult<
 }
 
 #[tauri::command]
-async fn mission_clear(state: State<'_, AppState>, kind: Option<MissionType>) -> CmdResult<()> {
+async fn mission_clear(
+    state: State<'_, AppState>,
+    kind: Option<MissionType>,
+    expect: Option<u8>,
+) -> CmdResult<()> {
     let kind = kind.unwrap_or_default();
-    blocking(&state.gcs, move |g| g.mission_clear_of(kind)).await
+    blocking_for(&state.gcs, expect, move |g| g.mission_clear_of(kind)).await
 }
 
 #[tauri::command]
@@ -1042,7 +1056,7 @@ async fn mission_load() -> CmdResult<Option<Vec<MissionItem>>> {
 #[derive(serde::Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub(crate) enum Opened {
-    /// A mission (`.plan` or `.waypoints`), with any fence and rally points.
+    /// A mission (`.plan`, `.waypoints` or Mission Planner's `.mission`), with any fence and rally points.
     Mission {
         name: String,
         file: mavcraft_core::plan_file::PlanFile,
@@ -1060,9 +1074,18 @@ async fn plan_open() -> CmdResult<Option<Opened>> {
     let Some(file) = crate::dialog::AsyncFileDialog::new()
         .add_filter(
             "Missions and shapes",
-            &["plan", "waypoints", "txt", "kml", "kmz", "shp", "zip"],
+            &[
+                "plan",
+                "waypoints",
+                "mission",
+                "txt",
+                "kml",
+                "kmz",
+                "shp",
+                "zip",
+            ],
         )
-        .add_filter("Missions", &["plan", "waypoints", "txt"])
+        .add_filter("Missions", &["plan", "waypoints", "mission", "txt"])
         .add_filter("KML, KMZ, shapefile", &["kml", "kmz", "shp", "zip"])
         .pick_file()
         .await
@@ -1088,7 +1111,7 @@ async fn plan_open_path(path: String) -> CmdResult<Opened> {
 fn read_plan(name: String, path: &std::path::Path, bytes: &[u8]) -> CmdResult<Opened> {
     let ext = name.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
     Ok(match ext.as_str() {
-        "plan" => Opened::Mission {
+        "plan" | "mission" => Opened::Mission {
             name,
             file: mavcraft_core::plan_file::from_plan_file(&String::from_utf8_lossy(bytes))?,
         },
@@ -2736,6 +2759,10 @@ pub fn run() {
             }
             logs::init(app.handle(), &gcs);
             logbook::init(app.handle(), &gcs);
+            match app.path().app_data_dir() {
+                Ok(d) => gcs.open_param_edits(d.join("param-edits.json")),
+                Err(e) => log::warn!("parameter changes: no app data folder: {e}"),
+            }
             tools::setup(app.handle(), gcs.clone());
             app.manage(std::sync::Arc::new(
                 mavcraft_core::shell::ShellSlot::default(),
@@ -2863,6 +2890,7 @@ pub fn run() {
             vehicle_param_meta,
             run_prearm_checks,
             param_defaults,
+            param_edits,
             mav_fields,
             mav_values,
             scope_watch,
@@ -3300,6 +3328,7 @@ pub fn run() {
                 // Flights still in the air when the app quits are logged as they stand.
                 if let Some(state) = app.try_state::<AppState>() {
                     state.gcs.logbook_close();
+                    state.gcs.close_param_edits();
                     // A motor test on an INAV/Betaflight board would stay on.
                     state.gcs.msp_shutdown();
                 }

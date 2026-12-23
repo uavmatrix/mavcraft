@@ -377,8 +377,19 @@ impl Gcs {
 
     /// Write a parameter and wait for the vehicle to echo it back. Returns the stored value.
     pub fn set_param(&self, name: &str, value: f64) -> Result<f64, Error> {
+        self.set_param_as(name, value, false)
+    }
+
+    /// `set_param`; `calibration`: a calibration's result, not a value the
+    /// user picked (see `param_edits`).
+    pub(crate) fn set_param_as(
+        &self,
+        name: &str,
+        value: f64,
+        calibration: bool,
+    ) -> Result<f64, Error> {
         let old = self.param(name);
-        let r = self.set_param_inner(name, value);
+        let r = self.set_param_inner(name, value, calibration);
         self.op(OpKind::Param {
             name: name.into(),
             old,

@@ -1008,10 +1008,19 @@
     "resetOne": "恢复默认值({{value}})",
     "clearSelection": "清除",
     "selectShown": "选择所有显示项",
-    "changedHint": "连接后已更改"
+    "changedHint": "连接后已更改",
+    "byYou": "由你更改",
+    "byYouHint": "在此电脑上的本应用中更改",
+    "byYouEmpty": "暂无记录。此后你在本应用中所做的更改会列在这里，并显示更改前的数值。",
+    "sensors": "校准与传感器",
+    "sensorsHint": "罗盘、水平、传感器 ID 以及来自校准或传感器的其他数值",
+    "other": "其他",
+    "otherHint": "之前设置、在其他程序中设置，或由飞行器自行设置",
+    "before": "更改前",
+    "wasBefore": "你更改前的数值为 {{value}}，{{when}}"
   },
   "planImport": {
-    "openHint": "打开任务（.plan、.waypoints）或图形（KML、KMZ、shapefile）",
+    "openHint": "打开任务（.plan、.waypoints、.mission）或图形（KML、KMZ、shapefile）",
     "opened": "已打开 {{name}}",
     "openedSkipped": "已打开 {{name}}。未导入：{{what}}",
     "fence": "电子围栏",
@@ -1048,7 +1057,8 @@
     "addedOverlay": "已将 {{name}} 添加为地图叠加层",
     "overlays": "地图叠加层",
     "show": "显示",
-    "hide": "隐藏"
+    "hide": "隐藏",
+    "holesLeft": "此处不使用多边形中的孔洞。"
   },
   "profile": {
     "toggle": "地形剖面",
@@ -1119,6 +1129,8 @@
     "title": "航线规划",
     "unsaved": "未保存",
     "upload": "将任务写入飞行器",
+    "erase": "清除飞行器上的任务",
+    "erased": "已清除 {{name}} 上的任务",
     "uploaded_one": "已写入 {{count}} 项",
     "uploaded_other": "已写入 {{count}} 项",
     "itemN": "第 {{n}} 项",
@@ -4385,6 +4397,8 @@
       "help": "为每架飞行器分配独立的 UDP 端口。飞行器通过其配对时所用的链路进行路由。"
     },
     "action": {
+      "vtolForward": "切换到前飞",
+      "vtolHover": "切换到悬停",
       "arm": "解锁",
       "disarm": "上锁",
       "takeoff": "起飞",
@@ -4434,6 +4448,8 @@
       "setHomeCurrent": "将起飞点设在飞行器当前位置"
     },
     "impact": {
+      "vtolForward": "加速并以固定翼继续飞行",
+      "vtolHover": "减速并悬停",
       "loiterRadius": "以 {{r}} m 为半径顺时针盘旋（{{name}}）",
       "loiterRadiusCcw": "以 {{r}} m 为半径逆时针盘旋（{{name}}）",
       "arm": "以 {{mode}} 解锁",
@@ -4494,6 +4510,10 @@
       "setHomeCurrentNew": "将起飞点设在其当前位置"
     },
     "skip": {
+      "alreadyForward": "已在前飞",
+      "alreadyHovering": "已在悬停",
+      "transitioning": "正在悬停与前飞之间切换",
+      "noForwardIn": "在 {{mode}} 中无法切换到前飞",
       "alreadyArmed": "已解锁",
       "alreadyDisarmed": "已上锁",
       "airborne": "在空中",
@@ -4608,6 +4628,7 @@
       "turn": "等待轮次（{{s}} 秒后开始）"
     },
     "what": {
+      "transition": "悬停与前飞切换",
       "arm": "解锁",
       "disarm": "上锁",
       "armed": "解锁状态",
@@ -5247,6 +5268,11 @@
       "body": "其中的每张图片和视频都将被删除。此操作无法撤销。",
       "ok": "擦除"
     },
+    "eraseMission": {
+      "title": "清除 {{name}} 上的任务？",
+      "body": "飞行器上将没有任务。屏幕上的任务会保留，飞行器上的地理围栏和集结点也会保留。",
+      "ok": "擦除"
+    },
     "follow": {
       "title": "让 {{name}} 跟随你？",
       "body": "{{name}} 将切换到 {{mode}}，飞到你设定的偏移位置，并在你移动时保持。",
@@ -5813,6 +5839,8 @@
     }
   },
   "flightStrip": {
+    "vtolForward": "前飞",
+    "vtolHover": "悬停",
     "label": "飞行控制",
     "pause": "暂停",
     "pauseHelp": "在当前位置停止。在任务中，“继续”可恢复任务",
@@ -5881,6 +5909,7 @@
     "stepHelp": "从当前值起变化 {{step}}",
     "tooLow": "这将使飞行器低于起飞点 1 m",
     "about": {
+      "vtolTransition": "在悬停与前飞之间切换。仅对 PX4 VTOL 显示。",
       "pause": "在当前位置停止；暂停时变为“继续”。",
       "alt": "在当前位置爬升或下降，然后保持。",
       "speed": "更改飞行或行驶速度。",

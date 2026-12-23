@@ -1010,10 +1010,19 @@
     "resetOne": "既定値に戻す ({{value}})",
     "clearSelection": "クリア",
     "selectShown": "表示中をすべて選択",
-    "changedHint": "接続後に変更"
+    "changedHint": "接続後に変更",
+    "byYou": "ご自身で変更",
+    "byYouHint": "このコンピューターのこのアプリで変更",
+    "byYouEmpty": "まだありません。今後このアプリで変更した項目は、変更前の値とともにここに表示されます。",
+    "sensors": "キャリブレーションとセンサー",
+    "sensorsHint": "キャリブレーションまたはセンサーから得たコンパス、水平、センサーIDなどの値",
+    "other": "その他",
+    "otherHint": "以前に設定された値、別のプログラムで設定された値、または機体自身が設定した値",
+    "before": "変更前",
+    "wasBefore": "変更前は {{value}} でした（{{when}}）"
   },
   "planImport": {
-    "openHint": "ミッション (.plan, .waypoints) または図形 (KML, KMZ, shapefile) を開く",
+    "openHint": "ミッション (.plan, .waypoints, .mission) または図形 (KML, KMZ, shapefile) を開く",
     "opened": "{{name}} を開きました",
     "openedSkipped": "{{name}} を開きました。インポートしなかった項目: {{what}}",
     "fence": "ジオフェンス",
@@ -1050,7 +1059,8 @@
     "addedOverlay": "{{name}} を地図オーバーレイとして追加しました",
     "overlays": "地図オーバーレイ",
     "show": "表示",
-    "hide": "非表示"
+    "hide": "非表示",
+    "holesLeft": "ポリゴン内の穴はここでは使われません。"
   },
   "profile": {
     "toggle": "地形断面",
@@ -1121,6 +1131,8 @@
     "title": "計画",
     "unsaved": "未保存",
     "upload": "機体にミッションを書き込む",
+    "erase": "機体のプランを消去",
+    "erased": "{{name}} のプランを消去しました",
     "uploaded_one": "{{count}} 件を書き込みました",
     "uploaded_other": "{{count}} 件を書き込みました",
     "itemN": "項目 {{n}}",
@@ -4388,6 +4400,8 @@
       "help": "機体ごとに別々の UDP ポートを割り当ててください。機体は、ペアリングされたリンクに基づいて振り分けられます。"
     },
     "action": {
+      "vtolForward": "前進飛行に切り替え",
+      "vtolHover": "ホバリングに切り替え",
       "arm": "アーム",
       "disarm": "ディスアーム",
       "takeoff": "離陸",
@@ -4437,6 +4451,8 @@
       "setHomeCurrent": "機体の位置をホームに設定"
     },
     "impact": {
+      "vtolForward": "加速し、飛行機として飛び続けます",
+      "vtolHover": "減速してホバリングします",
       "loiterRadius": "半径 {{r}} m で時計回りに旋回（{{name}}）",
       "loiterRadiusCcw": "半径 {{r}} m で反時計回りに旋回（{{name}}）",
       "arm": "{{mode}} でアームします",
@@ -4497,6 +4513,10 @@
       "setHomeCurrentNew": "現在位置をホームに設定します"
     },
     "skip": {
+      "alreadyForward": "既に前進飛行中です",
+      "alreadyHovering": "既にホバリング中です",
+      "transitioning": "ホバリングと前進飛行を切り替え中です",
+      "noForwardIn": "{{mode}} では前進飛行に切り替えられません",
       "alreadyArmed": "既にアーム済み",
       "alreadyDisarmed": "既にディスアーム済み",
       "airborne": "空中にいます",
@@ -4611,6 +4631,7 @@
       "turn": "順番待ち（{{s}} 秒後に開始）"
     },
     "what": {
+      "transition": "ホバリングと前進飛行の切り替え",
       "arm": "アーム",
       "disarm": "ディスアーム",
       "armed": "アーム状態",
@@ -5250,6 +5271,11 @@
       "body": "そこにあるすべての写真と映像が削除されます。この操作は取り消せません。",
       "ok": "消去"
     },
+    "eraseMission": {
+      "title": "{{name}} のプランを消去しますか？",
+      "body": "機体にはプランがなくなります。画面上のプランと、機体のフェンスとランデブーポイントは残ります。",
+      "ok": "消去"
+    },
     "follow": {
       "title": "{{name}} で自分を追従させますか?",
       "body": "{{name}} は {{mode}} に切り替わり、設定したオフセットへ飛行し、あなたが動いても同じ位置関係を保ちます。",
@@ -5818,6 +5844,8 @@
     }
   },
   "flightStrip": {
+    "vtolForward": "前進",
+    "vtolHover": "ホバリング",
     "label": "飛行操作",
     "pause": "一時停止",
     "pauseHelp": "その場で停止します。ミッション中は、再開で続きから飛行します",
@@ -5886,6 +5914,7 @@
     "stepHelp": "今から {{step}} 変更します",
     "tooLow": "ホームの 1 m 上より低くなるため、実行できません",
     "about": {
+      "vtolTransition": "ホバリングと前進飛行を切り替えます。PX4 の VTOL でのみ表示されます。",
       "pause": "その場で停止します。一時停止中は再開に変わります。",
       "alt": "その場で上昇または下降し、その後は保持します。",
       "speed": "飛行または走行の速度を変更します。",

@@ -3,7 +3,7 @@ import { makeActive, useFleet } from "./fleet";
 import { run, rememberLink } from "./actions";
 import { guardLinkChange } from "./safety";
 import { useApp } from "./store";
-import { forgetOpenLinks } from "./savedFleets";
+import { closeIfRemoved, forgetOpenLinks } from "./savedFleets";
 
 /** Close the current link (if any) and open `url`, remembering it on success. */
 export async function connectTo(url: string, sysid?: number) {
@@ -14,7 +14,7 @@ export async function connectTo(url: string, sysid?: number) {
     if (useApp.getState().connected) await core.disconnect().catch(() => {});
     // Picked by the user: the vehicle heard there joins the fleet by itself.
     const ok = await run(core.connect(url, true));
-    if (ok === undefined) return;
+    if (ok === undefined || (await closeIfRemoved(url, true))) return;
     rememberLink(url);
     if (sysid !== undefined) stopWaiting = whenHeard(url, sysid);
   });

@@ -1010,10 +1010,19 @@
     "resetOne": "Đặt lại về mặc định ({{value}})",
     "clearSelection": "Xóa",
     "selectShown": "Chọn tất cả đang hiện",
-    "changedHint": "Đã đổi từ khi kết nối"
+    "changedHint": "Đã đổi từ khi kết nối",
+    "byYou": "Đã đổi bởi bạn",
+    "byYouHint": "Đã đổi trong ứng dụng này trên máy tính này",
+    "byYouEmpty": "Chưa có gì. Những gì bạn thay đổi trong ứng dụng này từ bây giờ sẽ được liệt kê ở đây, kèm giá trị trước đó.",
+    "sensors": "Hiệu chuẩn và cảm biến",
+    "sensorsHint": "La bàn, cân bằng, ID cảm biến và các giá trị khác từ hiệu chuẩn hoặc cảm biến",
+    "other": "Khác",
+    "otherHint": "Được đặt trước đó, trong chương trình khác, hoặc do chính phương tiện đặt",
+    "before": "Trước khi bạn đổi",
+    "wasBefore": "Trước khi bạn đổi, giá trị là {{value}}, {{when}}"
   },
   "planImport": {
-    "openHint": "Mở nhiệm vụ (.plan, .waypoints) hoặc hình dạng (KML, KMZ, shapefile)",
+    "openHint": "Mở nhiệm vụ (.plan, .waypoints, .mission) hoặc hình dạng (KML, KMZ, shapefile)",
     "opened": "Đã mở {{name}}",
     "openedSkipped": "Đã mở {{name}}. Chưa nhập: {{what}}",
     "fence": "hàng rào địa lý",
@@ -1050,7 +1059,8 @@
     "addedOverlay": "Đã thêm {{name}} làm lớp phủ bản đồ",
     "overlays": "Lớp phủ bản đồ",
     "show": "Hiện",
-    "hide": "Ẩn"
+    "hide": "Ẩn",
+    "holesLeft": "Các lỗ trong đa giác không được dùng ở đây."
   },
   "profile": {
     "toggle": "Mặt cắt địa hình",
@@ -1121,6 +1131,8 @@
     "title": "Kế hoạch",
     "unsaved": "Chưa lưu",
     "upload": "Ghi nhiệm vụ vào phương tiện",
+    "erase": "Xóa kế hoạch trên phương tiện",
+    "erased": "Đã xóa kế hoạch khỏi {{name}}",
     "uploaded_one": "Đã ghi {{count}} mục",
     "uploaded_other": "Đã ghi {{count}} mục",
     "itemN": "mục {{n}}",
@@ -4388,6 +4400,8 @@
       "help": "Đặt cho mỗi phương tiện một cổng UDP riêng. Phương tiện được định tuyến theo kết nối mà chúng được ghép nối."
     },
     "action": {
+      "vtolForward": "Chuyển sang bay tiến",
+      "vtolHover": "Chuyển sang bay lơ lửng",
       "arm": "Arm",
       "disarm": "Disarm",
       "takeoff": "Cất cánh",
@@ -4437,6 +4451,8 @@
       "setHomeCurrent": "Đặt nhà tại phương tiện"
     },
     "impact": {
+      "vtolForward": "Tăng tốc và bay tiếp như máy bay",
+      "vtolHover": "Giảm tốc và lơ lửng",
       "loiterRadius": "Bay vòng bán kính {{r}} m, theo chiều kim đồng hồ ({{name}})",
       "loiterRadiusCcw": "Bay vòng bán kính {{r}} m, ngược chiều kim đồng hồ ({{name}})",
       "arm": "Arm ở {{mode}}",
@@ -4497,6 +4513,10 @@
       "setHomeCurrentNew": "Đặt nhà tại vị trí hiện tại"
     },
     "skip": {
+      "alreadyForward": "Đã bay tiến",
+      "alreadyHovering": "Đã lơ lửng",
+      "transitioning": "Đang chuyển giữa lơ lửng và bay tiến",
+      "noForwardIn": "Không thể chuyển sang bay tiến ở {{mode}}",
       "alreadyArmed": "Đã arm",
       "alreadyDisarmed": "Đã disarm",
       "airborne": "Đang trên không",
@@ -4611,6 +4631,7 @@
       "turn": "Đang chờ đến lượt (bắt đầu sau {{s}} giây)"
     },
     "what": {
+      "transition": "chuyển giữa lơ lửng và bay tiến",
       "arm": "arm",
       "disarm": "disarm",
       "armed": "trạng thái đã arm",
@@ -5250,6 +5271,11 @@
       "body": "Mọi ảnh và video trên đó sẽ bị xóa. Không thể hoàn tác.",
       "ok": "Xóa"
     },
+    "eraseMission": {
+      "title": "Xóa kế hoạch trên {{name}}?",
+      "body": "Phương tiện sẽ không còn kế hoạch. Kế hoạch trên màn hình vẫn giữ nguyên, hàng rào và các điểm tập kết trên phương tiện cũng vậy.",
+      "ok": "Xóa"
+    },
     "follow": {
       "title": "Theo bạn bằng {{name}}?",
       "body": "{{name}} chuyển sang {{mode}} và bay tới độ lệch bạn đã đặt, rồi giữ độ lệch đó khi bạn di chuyển.",
@@ -5818,6 +5844,8 @@
     }
   },
   "flightStrip": {
+    "vtolForward": "Bay tiến",
+    "vtolHover": "Lơ lửng",
     "label": "Điều khiển bay",
     "pause": "Tạm dừng",
     "pauseHelp": "Dừng tại chỗ. Trong nhiệm vụ, Tiếp tục sẽ chạy lại",
@@ -5886,6 +5914,7 @@
     "stepHelp": "Thay đổi {{step}} kể từ bây giờ",
     "tooLow": "Như vậy sẽ hạ xuống dưới 1 m trên nhà",
     "about": {
+      "vtolTransition": "Chuyển giữa lơ lửng và bay tiến. Chỉ hiển thị với VTOL dùng PX4.",
       "pause": "Dừng tại chỗ; chuyển thành Tiếp tục khi đang tạm dừng.",
       "alt": "Leo hoặc hạ tại chỗ, rồi giữ.",
       "speed": "Đổi tốc độ bay hoặc chạy.",

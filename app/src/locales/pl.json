@@ -1042,6 +1042,15 @@
     "clearSelection": "Wyczyść",
     "selectShown": "Zaznacz wszystkie widoczne",
     "changedHint": "Zmienione od połączenia",
+    "byYou": "Zmienione przez Ciebie",
+    "byYouHint": "Zmienione w tej aplikacji na tym komputerze",
+    "byYouEmpty": "Na razie nic. Tutaj pojawi się to, co zmienisz w tej aplikacji od teraz, wraz z poprzednią wartością.",
+    "sensors": "Kalibracja i czujniki",
+    "sensorsHint": "Kompas, poziom, identyfikatory czujników i inne wartości z kalibracji lub czujników",
+    "other": "Inne",
+    "otherHint": "Ustawione wcześniej, w innym programie lub przez sam pojazd",
+    "before": "Przed Twoją zmianą",
+    "wasBefore": "Przed zmianą wynosiła {{value}}, {{when}}",
     "write_few": "Zapisz {{count}} zmiany",
     "write_many": "Zapisz {{count}} zmian",
     "writtenCount_few": "Zapisano {{count}} parametry",
@@ -1050,7 +1059,7 @@
     "resetCount_many": "Zresetowano {{count}} parametrów do domyślnych"
   },
   "planImport": {
-    "openHint": "Otwórz misję (.plan, .waypoints) lub kształty (KML, KMZ, shapefile)",
+    "openHint": "Otwórz misję (.plan, .waypoints, .mission) lub kształty (KML, KMZ, shapefile)",
     "opened": "Otwarto {{name}}",
     "openedSkipped": "Otwarto {{name}}. Nie zaimportowano: {{what}}",
     "fence": "geoogrodzenie",
@@ -1093,7 +1102,8 @@
     "wpCount_few": "→ {{count}} punkty trasy",
     "wpCount_many": "→ {{count}} punktów trasy",
     "addedWaypoints_few": "Dodano {{count}} punkty trasy",
-    "addedWaypoints_many": "Dodano {{count}} punktów trasy"
+    "addedWaypoints_many": "Dodano {{count}} punktów trasy",
+    "holesLeft": "Otwory w wielokącie nie są tu używane."
   },
   "profile": {
     "toggle": "Profil terenu",
@@ -1175,6 +1185,8 @@
     "title": "Plan",
     "unsaved": "Niezapisany",
     "upload": "Zapisz misję w pojeździe",
+    "erase": "Usuń plan z pojazdu",
+    "erased": "Usunięto plan z {{name}}",
     "uploaded_one": "Zapisano {{count}} element",
     "uploaded_other": "Zapisano elementy: {{count}}",
     "itemN": "element {{n}}",
@@ -4497,6 +4509,8 @@
       "help": "Przydziel każdemu pojazdowi osobny port UDP. Pojazdy są kierowane przez łącze, na którym zostały sparowane."
     },
     "action": {
+      "vtolForward": "Przejdź do lotu do przodu",
+      "vtolHover": "Przejdź do zawisu",
       "arm": "Uzbrój",
       "disarm": "Rozbrój",
       "takeoff": "Start",
@@ -4546,6 +4560,8 @@
       "setHomeCurrent": "Ustaw dom na pozycji pojazdu"
     },
     "impact": {
+      "vtolForward": "Przyspiesza i leci dalej jak samolot",
+      "vtolHover": "Zwalnia i zawisa",
       "loiterRadius": "Krąży z promieniem {{r}} m, zgodnie z ruchem wskazówek zegara ({{name}})",
       "loiterRadiusCcw": "Krąży z promieniem {{r}} m, przeciwnie do ruchu wskazówek zegara ({{name}})",
       "arm": "Uzbraja się w {{mode}}",
@@ -4606,6 +4622,10 @@
       "setHomeCurrentNew": "Ustawia dom tam, gdzie jest teraz"
     },
     "skip": {
+      "alreadyForward": "Już leci do przodu",
+      "alreadyHovering": "Już jest w zawisie",
+      "transitioning": "Trwa przejście między zawisem a lotem do przodu",
+      "noForwardIn": "W trybie {{mode}} nie można przejść do lotu do przodu",
       "alreadyArmed": "Już uzbrojony",
       "alreadyDisarmed": "Już rozbrojony",
       "airborne": "W powietrzu",
@@ -4728,6 +4748,7 @@
       "turn": "Czeka na swoją kolej (startuje po {{s}} s)"
     },
     "what": {
+      "transition": "przejście między zawisem a lotem do przodu",
       "arm": "uzbrojenie",
       "disarm": "rozbrojenie",
       "armed": "stan uzbrojenia",
@@ -5385,6 +5406,11 @@
       "body": "Każde zdjęcie i wideo na nim zostanie usunięte. Tego nie można cofnąć.",
       "ok": "Wymaż"
     },
+    "eraseMission": {
+      "title": "Usunąć plan z {{name}}?",
+      "body": "Pojazd zostanie bez planu. Plan na ekranie pozostanie, podobnie jak geofence i punkty rally w pojeździe.",
+      "ok": "Wymaż"
+    },
     "follow": {
       "title": "Czy {{name}} ma lecieć za tobą?",
       "body": "{{name}} przełączy się na {{mode}}, poleci do ustawionej pozycji i utrzyma ją, gdy się poruszasz.",
@@ -5957,6 +5983,8 @@
     }
   },
   "flightStrip": {
+    "vtolForward": "Do przodu",
+    "vtolHover": "Zawis",
     "label": "Sterowanie lotem",
     "pause": "Pauza",
     "pauseHelp": "Zatrzymaj w miejscu. W misji Kontynuuj podejmie ją ponownie",
@@ -6025,6 +6053,7 @@
     "stepHelp": "Zmień o {{step}} od teraz",
     "tooLow": "To obniży lot poniżej 1 m nad domem",
     "about": {
+      "vtolTransition": "Przełącza między zawisem a lotem do przodu. Pokazuje się tylko w VTOL z PX4.",
       "pause": "Zatrzymuje w miejscu; w pauzie zmienia się w Kontynuuj.",
       "alt": "Wznosi się lub opada w miejscu, potem trzyma.",
       "speed": "Zmienia prędkość lotu lub jazdy.",

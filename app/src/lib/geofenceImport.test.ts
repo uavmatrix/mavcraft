@@ -34,4 +34,14 @@ describe("geofence import", () => {
     expect(useGeo.getState().zones[0].inclusion).toBe(false);
     expect(useGeo.getState().layer).toBe("fence");
   });
+  it("keeps out of the holes of an imported keep-in polygon", () => {
+    const ring = (o: number) => [{ lat: o, lon: o }, { lat: o, lon: o + 1 }, { lat: o + 1, lon: o + 1 }];
+    const zones = (id: string) => {
+      useGeo.getState().set({ zones: [] });
+      useImportTargets.getState().targets.find((t) => t.id === id)!.use(ring(1), [ring(2), ring(3)]);
+      return useGeo.getState().zones.map((z) => [z.inclusion, z.points[0].lat]);
+    };
+    expect(zones("fence-in")).toEqual([[true, 1], [false, 2], [false, 3]]);
+    expect(zones("fence-out")).toEqual([[false, 1]]);
+  });
 });

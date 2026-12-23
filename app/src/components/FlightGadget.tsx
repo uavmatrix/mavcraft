@@ -112,7 +112,7 @@ function Drop({ anchor, children, boxRef }: { anchor: HTMLElement | null; childr
 
 const barBtn = "relative inline-flex items-center justify-center gap-1.5 h-[26px] px-2 rounded-[7px] border text-[11px] font-semibold whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed";
 /** Colour of a built-in: Pause in the primary colour, Altitude/Speed/Radius blue, Abort landing amber. */
-const TONE: Record<string, string> = { pause: "var(--primary)", continue: "var(--primary)", alt: "#3b9eff", speed: "#3b9eff", loiter: "#3b9eff", abortLanding: "var(--warn)", parachute: "var(--bad)", delivery: "#3b9eff" };
+const TONE: Record<string, string> = { pause: "var(--primary)", continue: "var(--primary)", alt: "#3b9eff", speed: "#3b9eff", loiter: "#3b9eff", vtolTransition: "#3b9eff", abortLanding: "var(--warn)", parachute: "var(--bad)", delivery: "#3b9eff" };
 
 export interface FlightFrame {
   appearance: () => void;

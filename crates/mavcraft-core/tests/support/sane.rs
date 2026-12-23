@@ -33,10 +33,16 @@ pub fn problems(t: &Telemetry) -> Vec<String> {
         compass("wind_dir", t.wind_dir, &mut bad);
     }
     // The heading is where the nose points: the same as the attitude's yaw.
+    // They come in two messages: in a turn (a plane on its takeoff run turns
+    // 25 deg/s) the older one may be up to a second behind on a busy machine.
     let yaw = t.yaw.to_degrees().rem_euclid(360.0);
     let d = ((t.heading - yaw + 540.0).rem_euclid(360.0) - 180.0).abs();
-    if d > 15.0 {
-        bad.push(format!("heading {} but yaw {yaw}", t.heading));
+    if d > 15.0 + t.yawspeed.to_degrees().abs() {
+        bad.push(format!(
+            "heading {} but yaw {yaw}, turning {} deg/s",
+            t.heading,
+            t.yawspeed.to_degrees()
+        ));
     }
     if t.gps_sats > 64 {
         bad.push(format!("gps_sats {}", t.gps_sats));

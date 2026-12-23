@@ -1014,10 +1014,19 @@
     "resetOne": "Återställ till standard ({{value}})",
     "clearSelection": "Rensa",
     "selectShown": "Markera alla visade",
-    "changedHint": "Ändrad sedan anslutningen"
+    "changedHint": "Ändrad sedan anslutningen",
+    "byYou": "Ändrat av dig",
+    "byYouHint": "Ändrat i appen på den här datorn",
+    "byYouEmpty": "Inget än. Det du ändrar i appen från och med nu visas här, med värdet det hade innan.",
+    "sensors": "Kalibrering och sensorer",
+    "sensorsHint": "Kompass, vågrätt läge, sensor-ID:n och andra värden från en kalibrering eller sensorerna",
+    "other": "Övrigt",
+    "otherHint": "Ställdes in tidigare, i ett annat program eller av fordonet självt",
+    "before": "Före din ändring",
+    "wasBefore": "Var {{value}} innan du ändrade den, {{when}}"
   },
   "planImport": {
-    "openHint": "Öppna ett uppdrag (.plan, .waypoints) eller former (KML, KMZ, shapefil)",
+    "openHint": "Öppna ett uppdrag (.plan, .waypoints, .mission) eller former (KML, KMZ, shapefil)",
     "opened": "Öppnade {{name}}",
     "openedSkipped": "Öppnade {{name}}. Inte importerat: {{what}}",
     "fence": "geofence",
@@ -1054,7 +1063,8 @@
     "addedOverlay": "Lade till {{name}} som kartöverlägg",
     "overlays": "Kartöverlägg",
     "show": "Visa",
-    "hide": "Dölj"
+    "hide": "Dölj",
+    "holesLeft": "Hål i polygonen används inte här."
   },
   "profile": {
     "toggle": "Terrängprofil",
@@ -1128,6 +1138,8 @@
     "title": "Plan",
     "unsaved": "Osparad",
     "upload": "Skriv uppdrag till fordonet",
+    "erase": "Radera planen på fordonet",
+    "erased": "Planen raderad från {{name}}",
     "uploaded_one": "Skrev {{count}} objekt",
     "uploaded_other": "Skrev {{count}} objekt",
     "itemN": "objekt {{n}}",
@@ -4408,6 +4420,8 @@
       "help": "Ge varje farkost en egen UDP-port. Farkoster dirigeras via länken de parades på."
     },
     "action": {
+      "vtolForward": "Växla till framåtflygning",
+      "vtolHover": "Växla till hovring",
       "arm": "Armera",
       "disarm": "Avarmera",
       "takeoff": "Starta",
@@ -4457,6 +4471,8 @@
       "setHomeCurrent": "Sätt hem vid farkosten"
     },
     "impact": {
+      "vtolForward": "Ökar farten och flyger vidare som flygplan",
+      "vtolHover": "Saktar in och hovrar",
       "loiterRadius": "Kretsar med {{r}} m, medurs ({{name}})",
       "loiterRadiusCcw": "Kretsar med {{r}} m, moturs ({{name}})",
       "arm": "Armeras i {{mode}}",
@@ -4517,6 +4533,10 @@
       "setHomeCurrentNew": "Sätter hem där den är nu"
     },
     "skip": {
+      "alreadyForward": "Redan i framåtflygning",
+      "alreadyHovering": "Hovrar redan",
+      "transitioning": "Växlar just nu mellan hovring och framåtflygning",
+      "noForwardIn": "Kan inte växla till framåtflygning i {{mode}}",
       "alreadyArmed": "Redan armerad",
       "alreadyDisarmed": "Redan avarmerad",
       "airborne": "I luften",
@@ -4630,6 +4650,7 @@
       "turn": "Väntar på sin tur (startar efter {{s}} s)"
     },
     "what": {
+      "transition": "växling mellan hovring och framåtflygning",
       "arm": "armering",
       "disarm": "avarmering",
       "armed": "armerat läge",
@@ -5273,6 +5294,11 @@
       "body": "Varje bild och video på den raderas. Det går inte att ångra.",
       "ok": "Radera"
     },
+    "eraseMission": {
+      "title": "Radera planen på {{name}}?",
+      "body": "Fordonet står utan plan. Planen på skärmen finns kvar, liksom stängslet och samlingspunkterna på fordonet.",
+      "ok": "Radera"
+    },
     "follow": {
       "title": "Följa dig med {{name}}?",
       "body": "{{name}} byter till {{mode}} och flyger till förskjutningen du satt, och håller den när du rör dig.",
@@ -5841,6 +5867,8 @@
     }
   },
   "flightStrip": {
+    "vtolForward": "Framåt",
+    "vtolHover": "Hovra",
     "label": "Flygkontroller",
     "pause": "Pausa",
     "pauseHelp": "Stanna där den är. I ett uppdrag tar Fortsätt upp det igen",
@@ -5909,6 +5937,7 @@
     "stepHelp": "Ändra med {{step}} från nu",
     "tooLow": "Det skulle ta den under 1 m över hem",
     "about": {
+      "vtolTransition": "Växlar mellan hovring och framåtflygning. Visas bara för VTOL med PX4.",
       "pause": "Stannar där den är; blir Fortsätt när den är pausad.",
       "alt": "Klättrar eller sjunker där den är, och håller sedan.",
       "speed": "Ändrar hastigheten den flyger eller kör med.",

@@ -1,0 +1,189 @@
+{
+  "fileType": null,
+  "geoFence": null,
+  "groundStation": "MissionPlanner",
+  "mission": {
+    "cruiseSpeed": 0,
+    "firmwareType": 0,
+    "hoverSpeed": 0,
+    "items": [
+      {
+        "autoContinue": false,
+        "command": 22,
+        "doJumpId": 0,
+        "frame": 3,
+        "params": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          20.0
+        ],
+        "type": null,
+        "TransectStyleComplexItem": null,
+        "angle": null,
+        "complexItemType": null,
+        "entryLocation": null,
+        "flyAlternateTransects": null,
+        "polygon": null,
+        "splitConcavePolygons": null,
+        "version": null
+      },
+      {
+        "autoContinue": false,
+        "command": 16,
+        "doJumpId": 0,
+        "frame": 3,
+        "params": [
+          2.5,
+          0.0,
+          0.0,
+          0.0,
+          -35.3625,
+          149.1655,
+          30.0
+        ],
+        "type": null,
+        "TransectStyleComplexItem": null,
+        "angle": null,
+        "complexItemType": null,
+        "entryLocation": null,
+        "flyAlternateTransects": null,
+        "polygon": null,
+        "splitConcavePolygons": null,
+        "version": null
+      },
+      {
+        "autoContinue": false,
+        "command": 178,
+        "doJumpId": 0,
+        "frame": 3,
+        "params": [
+          1.0,
+          7.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": null,
+        "TransectStyleComplexItem": null,
+        "angle": null,
+        "complexItemType": null,
+        "entryLocation": null,
+        "flyAlternateTransects": null,
+        "polygon": null,
+        "splitConcavePolygons": null,
+        "version": null
+      },
+      {
+        "autoContinue": false,
+        "command": 203,
+        "doJumpId": 0,
+        "frame": 3,
+        "params": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "type": null,
+        "TransectStyleComplexItem": null,
+        "angle": null,
+        "complexItemType": null,
+        "entryLocation": null,
+        "flyAlternateTransects": null,
+        "polygon": null,
+        "splitConcavePolygons": null,
+        "version": null
+      },
+      {
+        "autoContinue": false,
+        "command": 16,
+        "doJumpId": 0,
+        "frame": 3,
+        "params": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          -35.3622,
+          149.1645,
+          35.0
+        ],
+        "type": null,
+        "TransectStyleComplexItem": null,
+        "angle": null,
+        "complexItemType": null,
+        "entryLocation": null,
+        "flyAlternateTransects": null,
+        "polygon": null,
+        "splitConcavePolygons": null,
+        "version": null
+      },
+      {
+        "autoContinue": false,
+        "command": 177,
+        "doJumpId": 0,
+        "frame": 3,
+        "params": [
+          2.0,
+          3.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": null,
+        "TransectStyleComplexItem": null,
+        "angle": null,
+        "complexItemType": null,
+        "entryLocation": null,
+        "flyAlternateTransects": null,
+        "polygon": null,
+        "splitConcavePolygons": null,
+        "version": null
+      },
+      {
+        "autoContinue": false,
+        "command": 20,
+        "doJumpId": 0,
+        "frame": 3,
+        "params": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "type": null,
+        "TransectStyleComplexItem": null,
+        "angle": null,
+        "complexItemType": null,
+        "entryLocation": null,
+        "flyAlternateTransects": null,
+        "polygon": null,
+        "splitConcavePolygons": null,
+        "version": null
+      }
+    ],
+    "plannedHomePosition": [
+      -35.363261,
+      149.16523,
+      584.0
+    ],
+    "vehicleType": 0,
+    "version": 0
+  },
+  "rallyPoints": null,
+  "version": 1
+}

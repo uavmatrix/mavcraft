@@ -9,13 +9,13 @@ import { linkName } from "./linkNames";
 import { useLogbook } from "./logbook";
 import { useLogs } from "./logs";
 import { definePrefs } from "./prefs";
-import { isReplayLink } from "./savedFleets";
+import { isReplayLink, useSavedFleets } from "./savedFleets";
 import type { SetupPage } from "./setupPages";
 import { stepsLeft } from "./setupParts";
 import { wizardSteps } from "./setupWizard";
 import { isSimLink } from "./simLinks";
 import { useApp } from "./store";
-import { isUavlink } from "./uavlink";
+import { UAVLINK_PREFIX, isUavlink } from "./uavlink";
 
 export interface KnownDrone {
   link: string;
@@ -41,7 +41,7 @@ const MAX = 24;
 
 export const useKnownDrones = definePrefs("knownDrones", {
   list: [] as KnownDrone[],
-  /** Links taken off the Start screen, until a drone is heard there again. */
+  /** Links taken off the Start screen by an earlier version, until a drone is heard there again. Now removing a drone removes its connection. */
   hidden: [] as string[],
 });
 
@@ -71,11 +71,12 @@ export function noteDrones(list: KnownDrone[], now: (Omit<KnownDrone, "model" | 
   return out.sort((a, b) => b.seen - a.seen).slice(0, MAX);
 }
 
-/** Take a card off the Start screen. Its link may still be in "last time" or the recent links, so it is hidden too. */
-export function forgetStartEntry(e: StartEntry) {
-  const { list, hidden, set } = useKnownDrones.getState();
-  set({ list: e.drone ? list.filter((x) => !same(x, e.drone!)) : list, hidden: [...new Set([...hidden, e.link])] });
-}
+/**
+ * `list` without the UAVcast drones whose connection is gone (`kept`: every
+ * link still remembered). Earlier versions left the drone on the Start
+ * screen when it was removed in Connections.
+ */
+export const withoutOrphans = (list: KnownDrone[], kept: string[]): KnownDrone[] => list.filter((d) => !isUavlink(d.link) || kept.includes(d.link));
 
 export interface StartEntry {
   link: string;
@@ -136,7 +137,9 @@ function heardNow(): Parameters<typeof noteDrones>[1] {
   const s = useApp.getState();
   if (!s.connected || s.demo || useLogs.getState().replay) return [];
   const book = useLogbook.getState().view;
-  const real = (v: FleetVehicle) => v.link && !v.sim && !v.on_sim_link && !isSimLink(v.link) && !isReplayLink(v.link) && v.health === "ok";
+  // A link just closed can still have its vehicle in the list for a moment.
+  const open = useFleet.getState().links;
+  const real = (v: FleetVehicle) => v.link && (!open.length || open.includes(v.link)) && !v.sim && !v.on_sim_link && !isSimLink(v.link) && !isReplayLink(v.link) && v.health === "ok";
   return useFleet
     .getState()
     .vehicles.filter(real)
@@ -165,6 +168,11 @@ function heardNow(): Parameters<typeof noteDrones>[1] {
 
 /** Keep the list up to date while drones are connected. Main window only. */
 export function startKnownDrones() {
+  const known = useKnownDrones.getState();
+  const { recentLinks, uavcastDrones, lastLink } = useApp.getState().settings;
+  const { lastOpen, fleets } = useSavedFleets.getState();
+  const list = withoutOrphans(known.list, [...uavcastDrones.map((d) => UAVLINK_PREFIX + d.id), ...recentLinks, lastLink, ...lastOpen, ...fleets.flatMap((f) => f.links)]);
+  if (list.length < known.list.length) known.set({ list });
   const note = () => {
     const now = heardNow();
     if (!now.length) return;

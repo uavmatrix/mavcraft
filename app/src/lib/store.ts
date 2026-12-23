@@ -14,7 +14,7 @@ import type { ElevationProvider, MapType, TokenId } from "./maps";
 import { findSilence, mustPopUp } from "./silence";
 import { keepInSlim, SLIM } from "./slimToasts";
 import { isMuted, popsUp, syncAutopilot, toastSeconds, TOAST_SEVERITY, useMessageLog, useMessagePrefs, type PopupFrom, type Source } from "./messageLog";
-import type { AdsbSource, FlightMode, MissionItem, NetStatus, OgnStatus, Param, SbsStatus, StatusText, Telemetry, TrafficTarget, VehicleProfile, VideoSource } from "./core";
+import type { AdsbSource, FlightMode, MissionItem, NetStatus, OgnStatus, Param, ParamEdit, SbsStatus, StatusText, Telemetry, TrafficTarget, VehicleProfile, VideoSource } from "./core";
 import type { OutputsCfg } from "./outputs";
 import { DEFAULT_LABEL_FIELDS, type LabelChoice, type LabelShow } from "./vehicleLabel";
 import { DEFAULT_TELE_FIELDS } from "./teleStrip";
@@ -44,7 +44,7 @@ export const live: {
   trafficRev: number;
   /** A position the Fly map should pan to once (then cleared). */
   panTo: [number, number] | null;
-  /** Points the Fly map should fit in view once (then cleared). */
+  /** Points the window's map (Fly or Plan) should fit in view once (then cleared). */
   fitTo: [number, number][] | null;
   /** Centre of the Fly map, for starting demo traffic without a vehicle position. */
   mapCenter: [number, number] | null;
@@ -681,9 +681,18 @@ export interface Toast {
   lines?: ToastLine[];
   /** Last seen, ms (a repeat refreshes it in place). */
   at?: number;
+  /** One button on the card, such as Undo; it closes the card. */
+  action?: ToastAction;
   /** Its producer marked it a safety alarm (link lost, battery, alert rules), whatever its severity or words. */
   alarm?: boolean;
 }
+
+export interface ToastAction {
+  label: string;
+  run: () => void;
+}
+/** A pop-up with a button stays at least this long, s: time to read it and get there. */
+const TOAST_ACTION_SEC = 10;
 
 /** One text inside a grouped pop-up. */
 export interface ToastLine {
@@ -717,6 +726,8 @@ export interface ToastOptions {
   group?: { key: string; title: string; line: string };
   /** A safety alarm whatever its words or language (battery, link lost, alert rules): shown in the slim Fleet/Messages windows too. */
   alarm?: boolean;
+  /** One button on the card, such as Undo. Not for grouped cards. */
+  action?: ToastAction;
 }
 
 export interface AppStore {
@@ -775,6 +786,8 @@ export interface AppStore {
   paramDefaults: Record<string, number>;
   /** Parameters written since connecting. */
   paramsChanged: Record<string, true>;
+  /** What was changed from here on this drone, now or in an earlier session. */
+  paramEdits: Record<string, ParamEdit>;
   paramProgress: { received: number; total: number } | null;
   /** The vehicle whose parameters `params` holds; null until they are all here. */
   paramsOf: number | null;
@@ -896,6 +909,7 @@ export const useApp = create<AppStore>((set, get) => ({
   params: {},
   paramDefaults: {},
   paramsChanged: {},
+  paramEdits: {},
   paramProgress: null,
   paramsOf: null,
   mission: [],
@@ -955,7 +969,8 @@ export const useApp = create<AppStore>((set, get) => ({
     // Not grouped in the slim windows: each alarm sorts, opens and closes on its own there.
     const g = SLIM ? undefined : o?.group;
     // The same text (or group) while it is still up: update it instead of stacking a copy.
-    const same = g ? get().toasts.find((x) => x.group === g.key) : get().toasts.find((x) => !x.group && x.kind === kind && x.text === text);
+    // Not one with a button: each button does its own thing.
+    const same = g ? get().toasts.find((x) => x.group === g.key) : o?.action ? undefined : get().toasts.find((x) => !x.group && !x.action && x.kind === kind && x.text === text);
     const id = same ? same.id : ++toastId;
     let next: Toast;
     if (g) {
@@ -969,7 +984,7 @@ export const useApp = create<AppStore>((set, get) => ({
       const worst = Math.min(...lines.map((l) => l.severity));
       next = { id, kind: KIND_OF(worst), text: g.title || g.line, count: (same?.count ?? 0) + 1, item, raw, sysid, severity: worst, group: g.key, title: g.title, lines, at: now, ...(o?.source === "autopilot" ? { autopilot: true } : {}), ...(o?.alarm || same?.alarm ? { alarm: true } : {}) };
     } else {
-      next = { id, kind, text, count: same ? same.count + 1 : 1, item: item ?? same?.item, raw, sysid, severity, at: Date.now(), ...(o?.source === "autopilot" ? { autopilot: true } : {}), ...(o?.alarm ? { alarm: true } : {}) };
+      next = { id, kind, text, count: same ? same.count + 1 : 1, item: item ?? same?.item, raw, sysid, severity, at: Date.now(), ...(o?.source === "autopilot" ? { autopilot: true } : {}), ...(o?.alarm ? { alarm: true } : {}), ...(o?.action ? { action: o.action } : {}) };
     }
     // A group that gains a text or gets worse comes to the front of the stack again
     // (a repeat keeps its place, so the stack doesn't shuffle every 30 s).
@@ -977,7 +992,9 @@ export const useApp = create<AppStore>((set, get) => ({
     set({ toasts: same && !promote ? get().toasts.map((x) => (x.id === id ? next : x)) : [...get().toasts.filter((x) => x.id !== id).slice(1 - TOAST_KEEP), next] });
     if (g) pruneLater(id);
     clearTimeout(toastTimers.get(id));
-    const secs = toastSeconds(next.kind);
+    // 0 keeps every pop-up until it is closed.
+    const base = toastSeconds(next.kind);
+    const secs = base > 0 && next.action ? Math.max(base, TOAST_ACTION_SEC) : base;
     if (secs > 0) toastTimers.set(id, setTimeout(() => get().dismissToast(id), secs * 1000));
   },
   dropToastLines: (match) => {

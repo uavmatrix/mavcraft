@@ -145,7 +145,7 @@ export function ResumeCard() {
     });
   const remove = () =>
     busyRun(async () => {
-      const ok = await run(core.missionClear(), "resume.removed");
+      const ok = await run(core.missionClear("mission", sysid), "resume.removed");
       if (ok !== undefined) {
         leaveLibraryMission();
         useApp.getState().set({ mission: [], missionDirty: false, selectedWp: null });

@@ -3,7 +3,7 @@
 // (KML/KMZ/shapefile), and on the Fly map the replay's whole-flight track and
 // the EKF origin. Same stores as the 2D layers; redrawn only when they change.
 import { ClassificationType, ColorMaterialProperty, ConstantPositionProperty, ConstantProperty, type Entity, HeightReference, HorizontalOrigin, PolylineDashMaterialProperty, VerticalOrigin } from "@cesium/engine";
-import { Cartesian2, Cartesian3, Color } from "@cesium/core";
+import { Cartesian2, Cartesian3, Color, PolygonHierarchy } from "@cesium/core";
 import i18n from "../../i18n";
 import type { GeoFeature } from "../../lib/core";
 import { onFenceHome, placedZones, useGeo, type FenceZone } from "../../lib/geofence";
@@ -93,9 +93,12 @@ export function shapes3d(scene: Scene3D, fly: boolean) {
       ];
     if (f.shape === "line") return pts.length > 1 ? [ents.add({ polyline: { positions: pts, width: 2, clampToGround: true, material: new ColorMaterialProperty(OVERLAY.withAlpha(0.9)) } })] : [];
     if (pts.length < 3) return [];
+    const holes = (f.holes ?? []).map((h) => h.map((p) => ground(p.lat, p.lon)));
+    const outline = (ring: Cartesian3[]) => ents.add({ polyline: { positions: [...ring, ring[0]], width: 2, clampToGround: true, material: new ColorMaterialProperty(OVERLAY.withAlpha(0.9)) } });
+    const hierarchy = new PolygonHierarchy(pts, holes.map((h) => new PolygonHierarchy(h)));
     return [
-      ents.add({ polygon: { hierarchy: pts, material: OVERLAY.withAlpha(0.07), classificationType: ClassificationType.BOTH } }),
-      ents.add({ polyline: { positions: [...pts, pts[0]], width: 2, clampToGround: true, material: new ColorMaterialProperty(OVERLAY.withAlpha(0.9)) } }),
+      ents.add({ polygon: { hierarchy, material: OVERLAY.withAlpha(0.07), classificationType: ClassificationType.BOTH } }),
+      ...[pts, ...holes].map(outline),
     ];
   };
   const drawOverlays = () => {

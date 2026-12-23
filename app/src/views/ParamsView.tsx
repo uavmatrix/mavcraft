@@ -21,6 +21,7 @@ import { paramAlias } from "../lib/paramNames";
 import { devIdClass as devCls, describeDevId } from "../lib/devId";
 import { bitList, docFor, enumOption, hasBit, loadArduPilotDocs, searchText, useParamDocs, valueLabel, valueList, type Doc, type Docs } from "../lib/paramDocs";
 import { holdFor, idLast, parseParamFile, sameValue as sameF32, type ParamFile } from "../lib/paramFile";
+import { CHANGE_KINDS, changedWhen, changeKind, holds, type ChangeKind } from "../lib/paramEdits";
 import { ParamDetails } from "../components/params/ParamDetails";
 import { ParamCompare } from "../components/params/ParamCompare";
 
@@ -29,6 +30,8 @@ export const sameValue = sameF32;
 
 /** Group key for the "changed" filter in the group list. */
 const MODIFIED = "\u0000modified";
+/** Group keys for its three parts. */
+const CHANGED_BY: Record<ChangeKind, string> = { byYou: "\u0000byYou", sensors: "\u0000sensors", other: "\u0000other" };
 
 export function groupOf(name: string) {
   const i = name.indexOf("_");
@@ -143,6 +146,7 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
   }, [edits, fromAssistant]);
   const defaults = useApp((s) => s.paramDefaults);
   const changed = useApp((s) => s.paramsChanged);
+  const paramEdits = useApp((s) => s.paramEdits);
   /** Forget what was typed for `name`: the field shows the vehicle's value again. */
   const dropEdit = (name: string) => {
     setEdits((e) => Object.fromEntries(Object.entries(e).filter(([k]) => k !== name)));
@@ -164,7 +168,6 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
     }
   };
   const hasDefaults = Object.keys(defaults).length > 0;
-  /** Differs from the firmware default; without a known default, written since connecting. */
   // Descriptions, units, ranges, value names and bits: PX4 ships them (loaded
   // on first use); ArduPilot's come per vehicle type and release from the core.
   const fw = useApp((s) => s.t?.firmware);
@@ -192,7 +195,6 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
     name: string;
     file: ParamFile;
   } | null>(null);
-  const isModified = (p: Param) => (defaults[p.name] !== undefined ? !sameValue(defaults[p.name], p.value) : !!changed[p.name]);
 
   const all = useMemo(() => Object.values(params).sort((a, b) => a.name.localeCompare(b.name)), [params]);
   /** Docs per parameter, including ones found under a renamed parameter's other name. */
@@ -210,13 +212,32 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
     return [...m.entries()];
   }, [all]);
   const query = q.trim().toUpperCase().replace(/\s+/g, "_");
-  const modifiedCount = all.filter(isModified).length;
+  /** The changed parameters, and whether the user, a calibration or something else changed them. */
+  const kinds = useMemo(() => {
+    const m = new Map<string, ChangeKind>();
+    for (const p of all) {
+      const kind = changeKind(p, { def: defaults[p.name], written: changed[p.name], edit: paramEdits[p.name], doc: docOf(p.name) });
+      if (kind) m.set(p.name, kind);
+    }
+    return m;
+  }, [all, defaults, changed, paramEdits, docOf]);
+  const countOf = (kind: ChangeKind) => [...kinds.values()].filter((k) => k === kind).length;
+  const inGroup = (p: Param) => {
+    if (!group) return true;
+    const kind = kinds.get(p.name);
+    if (group === MODIFIED) return !!kind;
+    return CHANGE_KINDS.some((k) => CHANGED_BY[k] === group) ? !!kind && CHANGED_BY[kind] === group : groupOf(p.name) === group;
+  };
   const words = q.trim().toLowerCase();
-  const rows = all.filter(
-    (p) =>
-      (!group || (group === MODIFIED ? isModified(p) : groupOf(p.name) === group)) &&
-      (!query || nameMatches(p.name, query) || (words.length > 2 && searchText(docOf(p.name)).includes(words))),
-  );
+  const rows = all.filter((p) => inGroup(p) && (!query || nameMatches(p.name, query) || (words.length > 2 && searchText(docOf(p.name)).includes(words))));
+  // The user's own changes, newest first.
+  if (group === CHANGED_BY.byYou) rows.sort((a, b) => paramEdits[b.name].atMs - paramEdits[a.name].atMs);
+  // "Changed" lists its three parts one after the other, each under its heading.
+  const sections = group === MODIFIED ? CHANGE_KINDS.map((kind) => ({ kind, of: rows.filter((p) => kinds.get(p.name) === kind) })).filter((s) => s.of.length || s.kind === "byYou") : null;
+  sections?.[0]?.of.sort((a, b) => paramEdits[b.name].atMs - paramEdits[a.name].atMs);
+  const lines: (Param | { kind: ChangeKind; count: number })[] = sections ? sections.flatMap((s) => [{ kind: s.kind, count: s.of.length }, ...s.of]) : rows;
+  /** The column with the value from before the user's change. */
+  const showBefore = (group === MODIFIED || group === CHANGED_BY.byYou) && countOf("byYou") > 0;
   const ptypeOf = (name: string) => params[name]?.ptype;
   /** Write one value after checking it against the metadata. */
   const write = async (name: string, v: number) => {
@@ -271,10 +292,10 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
   }, [all.length > 0, compare]);
   // Every row is ROW_H tall (set on the row), so the spacers stand in for exactly the rows left out.
   const rowH = ROW_H;
-  const win = rowWindow(view.top, view.h, rowH, rows.length);
+  const win = rowWindow(view.top, view.h, rowH, lines.length);
   // Never the stored fence and rally counts: their default of 0 deletes the points.
   // Nor what only the drone writes, such as sensor ids: it refuses the write.
-  const resettable = (n: string) => defaults[n] !== undefined && params[n] && holdFor(n, docOf(n)) !== "readOnly" && !sameValue(defaults[n], params[n].value);
+  const resettable = (n: string) => defaults[n] !== undefined && params[n] && holdFor(n, docOf(n)) !== "readOnly" && !holds(params[n].value, defaults[n]);
   const toReset = [...selected].filter(resettable);
   const allShownSelected = rows.length > 0 && rows.every((p) => selected.has(p.name));
   const toggle = (name: string) => {
@@ -366,7 +387,19 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
           <div className="w-[200px] border-e border-line overflow-y-auto py-2">
             <h5 className="px-3 pb-1 text-[10.5px] font-semibold text-dim uppercase tracking-wider">{t("params.groups")}</h5>
             <GroupItem label={t("params.all")} count={all.length} on={!group} onClick={() => setGroup(null)} />
-            <GroupItem label={t("params.modified")} count={modifiedCount} on={group === MODIFIED} onClick={() => setGroup(MODIFIED)} tone="warn" />
+            <GroupItem label={t("params.modified")} count={kinds.size} on={group === MODIFIED} onClick={() => setGroup(MODIFIED)} tone="warn" />
+            {CHANGE_KINDS.map((k) => (
+              <GroupItem
+                key={k}
+                sub
+                label={t(`params.${k}`)}
+                title={t(`params.${k}Hint`)}
+                count={countOf(k)}
+                on={group === CHANGED_BY[k]}
+                onClick={() => setGroup(CHANGED_BY[k])}
+                tone={k === "byYou" ? "warn" : undefined}
+              />
+            ))}
             <div className="h-px bg-line/60 mx-3 my-1.5" />
             {groups.map(([g, n]) => (
               <GroupItem key={g} label={g} count={n} on={group === g} onClick={() => setGroup(g)} />
@@ -450,6 +483,7 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
                       <th className="font-medium px-3 py-1.5 border-b border-line w-[150px]" title={hasDefaults ? undefined : t("params.noDefaults")}>
                         {t("params.default")}
                       </th>
+                      {showBefore && <th className="font-medium px-3 py-1.5 border-b border-line w-[230px]">{t("params.before")}</th>}
                       {meta ? (
                         <>
                           <th className="font-medium px-3 py-1.5 border-b border-line w-[60px]">{t("params.unit")}</th>
@@ -462,10 +496,21 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
                   </thead>
                   <tbody>
                     {win.start > 0 && <tr aria-hidden style={{ height: win.start * rowH }} />}
-                    {rows.slice(win.start, win.end).map((p) => {
+                    {lines.slice(win.start, win.end).map((p) => {
+                      if ("kind" in p)
+                        return (
+                          <tr key={p.kind} style={{ height: ROW_H }} data-section={p.kind}>
+                            <td colSpan={(meta ? 6 : 5) + (showBefore ? 1 : 0)} className="px-3 py-0.5 border-b border-line bg-panel max-w-0 truncate">
+                              <span className={`font-semibold ${p.kind === "byYou" ? "text-warn" : ""}`}>{t(`params.${p.kind}`)}</span>
+                              <span className="num text-dim mx-2">{p.count}</span>
+                              <span className="text-dim">{t(p.count ? `params.${p.kind}Hint` : "params.byYouEmpty")}</span>
+                            </td>
+                          </tr>
+                        );
                       const edited = edits[p.name] !== undefined && typed(p.name) !== p.value;
                       const def = defaults[p.name];
-                      const mod = isModified(p);
+                      const kind = kinds.get(p.name);
+                      const mine = kind === "byYou" ? paramEdits[p.name] : undefined;
                       const canReset = resettable(p.name);
                       const m = docOf(p.name);
                       return (
@@ -473,17 +518,17 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
                           key={p.name}
                           data-row
                           style={{ height: ROW_H }}
-                          className={`${focus === p.name ? "bg-primary/15" : mod ? "bg-warn/13 hover:bg-warn/20" : selected.has(p.name) ? "bg-raised/70" : "hover:bg-raised/60"} cursor-default`}
+                          className={`${focus === p.name ? "bg-primary/15" : mine ? "bg-warn/13 hover:bg-warn/20" : selected.has(p.name) ? "bg-raised/70" : "hover:bg-raised/60"} cursor-default`}
                           onClick={(e) => {
                             if (!(e.target as HTMLElement).closest("input,select,button")) setFocus(focus === p.name ? null : p.name);
                           }}
                         >
-                          <td className={`ps-3 py-0.5 border-b border-line/40 ${mod ? "shadow-[inset_2px_0_0_var(--warn)]" : ""}`}>
+                          <td className={`ps-3 py-0.5 border-b border-line/40 ${mine ? "shadow-[inset_2px_0_0_var(--warn)]" : kind ? "shadow-[inset_2px_0_0_var(--line)]" : ""}`}>
                             <input type="checkbox" className="accent-(--primary) align-middle" checked={selected.has(p.name)} onChange={() => toggle(p.name)} />
                           </td>
                           <td
-                            className={`px-3 py-0.5 border-b border-line/40 num select-text ${mod ? "text-warn" : ""}`}
-                            title={changed[p.name] ? t("params.changedHint") : undefined}
+                            className={`px-3 py-0.5 border-b border-line/40 num select-text ${mine ? "text-warn" : ""}`}
+                            title={mine ? t("params.wasBefore", { value: fmtParam({ ...p, value: mine.old }), when: changedWhen(mine.atMs) }) : changed[p.name] ? t("params.changedHint") : undefined}
                           >
                             {p.name}
                           </td>
@@ -564,6 +609,16 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
                               )}
                             </span>
                           </td>
+                          {showBefore && (
+                            <td className="px-3 py-0.5 border-b border-line/40 max-w-0" data-before>
+                              {mine && (
+                                <div className="flex gap-1 whitespace-nowrap">
+                                  <span className="num truncate">{(m?.v && !m.b && valueLabel(m, mine.old)) || fmtParam({ ...p, value: mine.old })}</span>
+                                  <span className="text-dim shrink-0">· {changedWhen(mine.atMs)}</span>
+                                </div>
+                              )}
+                            </td>
+                          )}
                           {meta ? (
                             <>
                               <td className="px-3 py-0.5 border-b border-line/40 text-dim">{unitLabel(m?.u)}</td>
@@ -584,9 +639,10 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
                         </tr>
                       );
                     })}
-                    {win.end < rows.length && <tr aria-hidden style={{ height: (rows.length - win.end) * rowH }} />}
+                    {win.end < lines.length && <tr aria-hidden style={{ height: (lines.length - win.end) * rowH }} />}
                   </tbody>
                 </table>
+                {group === CHANGED_BY.byYou && countOf("byYou") === 0 && <p className="p-4 text-sm text-dim">{t("params.byYouEmpty")}</p>}
               </div>
             )}
           </div>
@@ -649,11 +705,12 @@ function EnumCell({ meta, value, fmt, onPick, onType }: { meta: Doc; value: numb
   );
 }
 
-function GroupItem({ label, count, on, onClick, tone }: { label: string; count: number; on: boolean; onClick: () => void; tone?: "warn" }) {
+function GroupItem({ label, title, count, on, onClick, tone, sub }: { label: string; title?: string; count: number; on: boolean; onClick: () => void; tone?: "warn"; sub?: boolean }) {
   return (
     <button
       onClick={onClick}
-      className={`w-[calc(100%-12px)] mx-1.5 flex justify-between px-2 py-[3px] rounded-sm text-[11.5px] ${on ? "bg-raised text-fg" : "text-muted hover:text-fg"}`}
+      title={title}
+      className={`w-[calc(100%-12px)] mx-1.5 flex justify-between gap-2 text-start ${sub ? "ps-5 pe-2" : "px-2"} py-[3px] rounded-sm text-[11.5px] ${on ? "bg-raised text-fg" : "text-muted hover:text-fg"}`}
     >
       <span className={tone === "warn" && count > 0 ? "text-warn" : ""}>{label}</span>
       <span className="text-dim num">{count}</span>

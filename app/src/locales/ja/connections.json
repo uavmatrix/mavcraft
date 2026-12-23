@@ -15,6 +15,10 @@
   "loss": "損失 {{pct}}%",
   "rename": "名前を変更",
   "renameHint": "ダブルクリックで名前を変更",
+  "remove": "接続を削除",
+  "removeHelp": "スタート画面、最近のリンク、保存済みフリートからも削除します。飛行記録とログは残ります。",
+  "removed": "{{name}} を削除しました",
+  "removedFleets": "{{name}} を削除しました（{{fleets}} からも削除）",
   "linkCount_one": "{{count}} 件のリンク",
   "linkCount_other": "{{count}} 件のリンク",
   "waitingMany": "リンク接続中、機体を待っています…"

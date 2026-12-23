@@ -1,6 +1,6 @@
 // Bringing shapes and missions from files into the planner: KML/KMZ/shapefile
 // shapes become waypoints, a polygon for another tool (survey, fence) or a map
-// overlay; QGC .plan and .waypoints files become the mission, with any fence
+// overlay; QGC .plan, .waypoints and Mission Planner .mission files become the mission, with any fence
 // and rally points handed to whatever owns them.
 //
 // Survey and fence register themselves here (registerImportTarget, planSinks)
@@ -20,7 +20,9 @@ export interface ImportTarget {
   /** i18n key of the button label. */
   labelKey: string;
   accepts: "polygon" | "line";
-  use: (points: LatLon[]) => void;
+  /** It has a use for a polygon's holes too. */
+  holes?: boolean;
+  use: (points: LatLon[], holes?: LatLon[][]) => void;
 }
 
 export const useImportTargets = create<{ targets: ImportTarget[] }>(() => ({ targets: [] }));
@@ -131,7 +133,7 @@ export function summarize(features: GeoFeature[]) {
   const n = { point: 0, line: 0, polygon: 0, vertices: 0 };
   for (const f of features) {
     n[f.shape]++;
-    n.vertices += f.points.length;
+    n.vertices += f.points.length + (f.holes ?? []).reduce((a, h) => a + h.length, 0);
   }
   return n;
 }

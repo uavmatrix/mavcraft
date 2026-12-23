@@ -1015,10 +1015,19 @@
     "resetOne": "Reset to default ({{value}})",
     "clearSelection": "Clear",
     "selectShown": "Select all shown",
-    "changedHint": "Changed since connecting"
+    "changedHint": "Changed since connecting",
+    "byYou": "Changed by you",
+    "byYouHint": "Changed in this app on this computer",
+    "byYouEmpty": "Nothing yet. What you change in this app from now on is listed here, with the value it had before.",
+    "sensors": "Calibration and sensors",
+    "sensorsHint": "Compass, level, sensor IDs and other values from a calibration or the sensors",
+    "other": "Other",
+    "otherHint": "Set earlier, in another program, or by the vehicle itself",
+    "before": "Before your change",
+    "wasBefore": "Was {{value}} before you changed it, {{when}}"
   },
   "planImport": {
-    "openHint": "Open a mission (.plan, .waypoints) or shapes (KML, KMZ, shapefile)",
+    "openHint": "Open a mission (.plan, .waypoints, .mission) or shapes (KML, KMZ, shapefile)",
     "opened": "Opened {{name}}",
     "openedSkipped": "Opened {{name}}. Not imported: {{what}}",
     "fence": "geofence",
@@ -1055,7 +1064,8 @@
     "addedOverlay": "Added {{name}} as a map overlay",
     "overlays": "Map overlays",
     "show": "Show",
-    "hide": "Hide"
+    "hide": "Hide",
+    "holesLeft": "Holes in the polygon aren't used here."
   },
   "profile": {
     "toggle": "Terrain profile",
@@ -1129,6 +1139,8 @@
     "title": "Plan",
     "unsaved": "Unsaved",
     "upload": "Write mission to vehicle",
+    "erase": "Erase the plan on the vehicle",
+    "erased": "Plan erased from {{name}}",
     "uploaded_one": "Wrote {{count}} item",
     "uploaded_other": "Wrote {{count}} items",
     "itemN": "item {{n}}",
@@ -1497,7 +1509,9 @@
       "loopRate": "Loop rate",
       "firstHover": "First hover",
       "quicktune": "VTOL Quicktune",
-      "rtl": "Return altitude", "surfaces": "Control surfaces", "planeAutotune": "Plane autotune"
+      "rtl": "Return altitude",
+      "surfaces": "Control surfaces",
+      "planeAutotune": "Plane autotune"
     },
     "px4Later": "PX4 setup comes later",
     "rebootNeeded": "Reboot to apply",
@@ -4407,6 +4421,8 @@
       "help": "Give each vehicle its own UDP port. Vehicles are routed by the link they were paired on."
     },
     "action": {
+      "vtolForward": "Switch to forward flight",
+      "vtolHover": "Switch to hover",
       "arm": "Arm",
       "disarm": "Disarm",
       "takeoff": "Take off",
@@ -4456,6 +4472,8 @@
       "setHomeCurrent": "Set home at vehicle"
     },
     "impact": {
+      "vtolForward": "Speeds up and flies on as a plane",
+      "vtolHover": "Slows down and hovers",
       "loiterRadius": "Circles at {{r}} m, clockwise ({{name}})",
       "loiterRadiusCcw": "Circles at {{r}} m, anticlockwise ({{name}})",
       "arm": "Arms in {{mode}}",
@@ -4516,6 +4534,10 @@
       "setHomeCurrentNew": "Sets home where it is now"
     },
     "skip": {
+      "alreadyForward": "Already in forward flight",
+      "alreadyHovering": "Already hovering",
+      "transitioning": "Busy switching between hover and forward flight",
+      "noForwardIn": "Can't switch to forward flight in {{mode}}",
       "alreadyArmed": "Already armed",
       "alreadyDisarmed": "Already disarmed",
       "airborne": "In the air",
@@ -4629,6 +4651,7 @@
       "turn": "Waiting its turn (starts after {{s}} s)"
     },
     "what": {
+      "transition": "switch between hover and forward flight",
       "arm": "arm",
       "disarm": "disarm",
       "armed": "armed state",
@@ -5272,6 +5295,11 @@
       "body": "Every picture and video on it is deleted. This can't be undone.",
       "ok": "Erase"
     },
+    "eraseMission": {
+      "title": "Erase the plan on {{name}}?",
+      "body": "The vehicle is left without a plan. The plan on your screen stays, and so do the fence and rally points on the vehicle.",
+      "ok": "Erase"
+    },
     "follow": {
       "title": "Follow you with {{name}}?",
       "body": "{{name}} switches to {{mode}} and flies to the offset you set, then keeps it as you move.",
@@ -5840,6 +5868,8 @@
     }
   },
   "flightStrip": {
+    "vtolForward": "Forward",
+    "vtolHover": "Hover",
     "label": "Flight controls",
     "pause": "Pause",
     "pauseHelp": "Stop where it is. In a mission, Continue picks it up again",
@@ -5908,6 +5938,7 @@
     "stepHelp": "Change by {{step}} from now",
     "tooLow": "That would take it below 1 m above home",
     "about": {
+      "vtolTransition": "Switches between hover and forward flight. Shows on PX4 VTOLs only.",
       "pause": "Stops where it is; turns into Continue while paused.",
       "alt": "Climbs or descends where it is, then holds.",
       "speed": "Changes the speed it flies or drives at.",

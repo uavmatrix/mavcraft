@@ -110,6 +110,14 @@ export function idLast<T>(list: T[], nameOf: (x: T) => string): T[] {
 const CALIBRATION =
   /^(INS_ACC\d?(OFFS|SCAL)|INS_GYR\d?OFFS|INS_ACC\d?_CALTEMP|INS_GYR\d?_CALTEMP|INS_TCAL\d?_|COMPASS_(OFS|DIA|ODI|MOT|SCALE)|AHRS_TRIM_|ARSPD\d?_OFFSET|RC\d+_(MIN|MAX|TRIM)$|CAL_(ACC|GYRO|MAG|BARO)\d_|SENS_BOARD_[XY]_OFF|SENS_DPRES_OFF$|ASPD_SCALE_\d$|TC_)/;
 
+/** Which sensors the board found and how they sit: it sets these itself, or a calibration does. */
+const SENSOR = /^(INS\d?_(ACC|GYR)\d?_ID|COMPASS_(PRIO\d_ID|EXTERN(AL|\d)|ORIENT\d?|DEC)|GPS\d?_CAN_NODEID\d?|BARO_FIELD_ELV|RC_CHAN_CNT)$/;
+
+/** From a calibration or the sensors, rather than a setting: compass, level, device ids, ground pressure. */
+export function fromSensors(name: string, doc?: Doc): boolean {
+  return !!doc?.cal || CALIBRATION.test(name) || LEARNED.test(name) || READ_ONLY.test(name) || SENSOR.test(name);
+}
+
 /** Why a parameter shouldn't be copied from another vehicle by default. */
 export function holdFor(name: string, doc?: Doc): Hold | undefined {
   if (doc?.ro || READ_ONLY.test(name) || isStoredCount(name)) return "readOnly";

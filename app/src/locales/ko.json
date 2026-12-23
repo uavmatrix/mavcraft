@@ -1010,10 +1010,19 @@
     "resetOne": "기본값으로 초기화 ({{value}})",
     "clearSelection": "지우기",
     "selectShown": "표시된 항목 모두 선택",
-    "changedHint": "연결 후 변경됨"
+    "changedHint": "연결 후 변경됨",
+    "byYou": "직접 변경",
+    "byYouHint": "이 컴퓨터의 이 앱에서 변경됨",
+    "byYouEmpty": "아직 없습니다. 이제부터 이 앱에서 변경한 항목이 이전 값과 함께 여기에 표시됩니다.",
+    "sensors": "캘리브레이션 및 센서",
+    "sensorsHint": "캘리브레이션 또는 센서에서 얻은 나침반, 수평, 센서 ID 및 기타 값",
+    "other": "기타",
+    "otherHint": "이전에 설정됨, 다른 프로그램에서 설정됨, 또는 기체 자체에서 설정됨",
+    "before": "변경 전",
+    "wasBefore": "변경 전 값은 {{value}}였습니다 ({{when}})"
   },
   "planImport": {
-    "openHint": "미션(.plan, .waypoints) 또는 도형(KML, KMZ, shapefile)을 여세요",
+    "openHint": "미션(.plan, .waypoints, .mission) 또는 도형(KML, KMZ, shapefile)을 여세요",
     "opened": "{{name}} 열림",
     "openedSkipped": "{{name}} 열림. 가져오지 않음: {{what}}",
     "fence": "지오펜스",
@@ -1050,7 +1059,8 @@
     "addedOverlay": "{{name}}을(를) 지도 오버레이로 추가했습니다",
     "overlays": "지도 오버레이",
     "show": "표시",
-    "hide": "숨기기"
+    "hide": "숨기기",
+    "holesLeft": "다각형 안의 구멍은 여기서 사용되지 않습니다."
   },
   "profile": {
     "toggle": "지형 단면",
@@ -1121,6 +1131,8 @@
     "title": "계획",
     "unsaved": "저장 안 됨",
     "upload": "기체에 미션 쓰기",
+    "erase": "기체의 임무 지우기",
+    "erased": "{{name}}에서 임무를 지웠습니다",
     "uploaded_one": "항목 {{count}}개 기록됨",
     "uploaded_other": "항목 {{count}}개 기록됨",
     "itemN": "항목 {{n}}",
@@ -4388,6 +4400,8 @@
       "help": "기체마다 고유한 UDP 포트를 주세요. 기체는 페어링된 링크에 따라 라우팅됩니다."
     },
     "action": {
+      "vtolForward": "전진 비행으로 전환",
+      "vtolHover": "호버링으로 전환",
       "arm": "무장",
       "disarm": "무장 해제",
       "takeoff": "이륙",
@@ -4437,6 +4451,8 @@
       "setHomeCurrent": "기체 위치로 홈 설정"
     },
     "impact": {
+      "vtolForward": "가속하여 비행기로 계속 비행합니다",
+      "vtolHover": "감속하여 호버링합니다",
       "loiterRadius": "{{r}} m 반경으로 시계 방향 선회 ({{name}})",
       "loiterRadiusCcw": "{{r}} m 반경으로 반시계 방향 선회 ({{name}})",
       "arm": "{{mode}} 모드에서 무장",
@@ -4497,6 +4513,10 @@
       "setHomeCurrentNew": "지금 위치로 홈을 설정합니다"
     },
     "skip": {
+      "alreadyForward": "이미 전진 비행 중",
+      "alreadyHovering": "이미 호버링 중",
+      "transitioning": "호버링과 전진 비행 사이를 전환하는 중",
+      "noForwardIn": "{{mode}}에서는 전진 비행으로 전환할 수 없습니다",
       "alreadyArmed": "이미 무장됨",
       "alreadyDisarmed": "이미 무장 해제됨",
       "airborne": "비행 중",
@@ -4611,6 +4631,7 @@
       "turn": "순서 대기 중 ({{s}}초 후 시작)"
     },
     "what": {
+      "transition": "호버링과 전진 비행 전환",
       "arm": "무장",
       "disarm": "무장 해제",
       "armed": "무장 상태",
@@ -5250,6 +5271,11 @@
       "body": "그 안의 모든 사진과 영상이 삭제됩니다. 되돌릴 수 없습니다.",
       "ok": "초기화"
     },
+    "eraseMission": {
+      "title": "{{name}}의 임무를 지울까요?",
+      "body": "기체에 임무가 남지 않습니다. 화면의 임무와 기체의 펜스, 랠리 포인트는 그대로 유지됩니다.",
+      "ok": "초기화"
+    },
     "follow": {
       "title": "{{name}}으로 나를 따라오게 할까요?",
       "body": "{{name}}이(가) {{mode}}(으)로 전환하여 설정한 간격으로 비행하고, 내가 움직이는 동안 그 간격을 유지합니다.",
@@ -5818,6 +5844,8 @@
     }
   },
   "flightStrip": {
+    "vtolForward": "전진",
+    "vtolHover": "호버링",
     "label": "비행 제어",
     "pause": "일시정지",
     "pauseHelp": "그 자리에서 멈춥니다. 임무 중이면 계속을 눌러 다시 이어갑니다",
@@ -5886,6 +5914,7 @@
     "stepHelp": "현재에서 {{step}}만큼 변경",
     "tooLow": "홈 위 1 m 미만으로 내려갑니다",
     "about": {
+      "vtolTransition": "호버링과 전진 비행을 전환합니다. PX4 VTOL에서만 표시됩니다.",
       "pause": "그 자리에서 멈춥니다. 일시정지 중에는 계속으로 바뀝니다.",
       "alt": "그 자리에서 상승 또는 하강한 뒤 유지합니다.",
       "speed": "비행하거나 주행하는 속도를 바꿉니다.",

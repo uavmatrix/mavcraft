@@ -1,5 +1,6 @@
 //! QGroundControl `.plan` files: mission, geofence and rally points in one JSON
-//! document. Read and written clean-room from the published file layout.
+//! document. Read and written clean-room from the published file layout. Also
+//! Mission Planner's `.mission` files, which have the same layout; only read.
 //!
 //! The UI keeps home in mission slot 0 (ArduPilot's layout); a `.plan` keeps it
 //! in `plannedHomePosition`, so it moves between the two on the way in and out.
@@ -164,15 +165,23 @@ fn simple(
 /// Read a `.plan` document. A yaw of 0 in another app's plan for PX4 is north.
 /// MavCraft's own files have 0 where no yaw was chosen, and so do plans for
 /// ArduPilot, which has no yaw there.
+///
+/// Mission Planner's "Mission JSON" fills in only the mission: no `fileType`,
+/// no fence or rally points, and on every item `autoContinue` false and
+/// `doJumpId` 0, whatever the plan says. Its jumps go to rows, like ours.
 pub fn from_plan_file(text: &str) -> Result<PlanFile, Error> {
     let doc: Value =
         serde_json::from_str(text).map_err(|e| Error::BadFile(format!("not JSON: {e}")))?;
-    if doc["fileType"].as_str() != Some("Plan") {
+    let m = &doc["mission"];
+    let is_plan = doc["fileType"].as_str() == Some("Plan");
+    let mission_planner =
+        !is_plan && doc["groundStation"].as_str() == Some("MissionPlanner") && m.is_object();
+    if !is_plan && !mission_planner {
         return Err(Error::BadFile(
-            "not a QGroundControl plan (fileType is not \"Plan\")".into(),
+            "not a QGroundControl plan (fileType is not \"Plan\") or Mission Planner mission"
+                .into(),
         ));
     }
-    let m = &doc["mission"];
     let mut items = Vec::new();
     let mut jumps = HashMap::new();
     let mut skipped = 0;
@@ -192,6 +201,12 @@ pub fn from_plan_file(text: &str) -> Result<PlanFile, Error> {
                 }
             }
             _ => simple(v, &mut items, &mut jumps)?,
+        }
+    }
+    if mission_planner {
+        jumps.clear();
+        for it in &mut items {
+            it.autocontinue = true;
         }
     }
     let north = doc["groundStation"].as_str() != Some("MavCraft")
@@ -409,6 +424,30 @@ mod tests {
         assert_eq!(p.fence.circles[0].radius, 300.0);
         assert_eq!(p.rally.len(), 2);
         assert_eq!(p.rally[1].alt, 40.0);
+    }
+
+    /// Written by Mission Planner's own code.
+    #[test]
+    fn reads_mission_planner_json() {
+        let text = include_str!("../tests/fixtures/mission-planner.mission");
+        let p = from_plan_file(text).unwrap();
+        let commands: Vec<u16> = p.mission.iter().map(|i| i.command).collect();
+        assert_eq!(commands, [16, 22, 16, 178, 203, 16, 177, 20]);
+        assert_eq!((p.mission[0].frame, p.mission[0].z), (FRAME_GLOBAL, 584.0));
+        assert_eq!((p.mission[2].x, p.mission[2].y), (-35.3625, 149.1655));
+        assert_eq!((p.mission[2].param1, p.mission[2].z), (2.5, 30.0));
+        assert_eq!(p.mission[4].x, 1.0, "the shutter, not a place");
+        assert_eq!((p.mission[6].param1, p.mission[6].param2), (2.0, 3.0));
+        assert!(p.mission.iter().all(|i| i.autocontinue));
+        assert!(p.fence.polygons.is_empty() && p.rally.is_empty());
+        // A jump to home stays one: every doJumpId is 0.
+        let mut doc: Value = serde_json::from_str(text).unwrap();
+        doc["mission"]["items"][5]["params"][0] = json!(0.0);
+        let p = from_plan_file(&doc.to_string()).unwrap();
+        assert_eq!(p.mission[6].param1, 0.0);
+        // Not just any JSON.
+        assert!(from_plan_file(r#"{"groundStation":"MissionPlanner"}"#).is_err());
+        assert!(from_plan_file(r#"{"mission":{"items":[]}}"#).is_err());
     }
 
     #[test]

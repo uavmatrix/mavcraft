@@ -1041,6 +1041,15 @@
     "clearSelection": "Vymazat",
     "selectShown": "Vybrat všechny zobrazené",
     "changedHint": "Změněno od připojení",
+    "byYou": "Změněno vámi",
+    "byYouHint": "Změněno v této aplikaci na tomto počítači",
+    "byYouEmpty": "Zatím nic. Zde se zobrazí, co v této aplikaci změníte, spolu s hodnotou, kterou parametr měl předtím.",
+    "sensors": "Kalibrace a senzory",
+    "sensorsHint": "Kompas, vodorovnost, ID senzorů a další hodnoty z kalibrace nebo ze senzorů",
+    "other": "Ostatní",
+    "otherHint": "Nastaveno dříve, v jiném programu nebo samotným vozidlem",
+    "before": "Před vaší změnou",
+    "wasBefore": "Před vaší změnou byla hodnota {{value}}, {{when}}",
     "write_few": "Zapsat {{count}} změny",
     "write_many": "Zapsat {{count}} změn",
     "writtenCount_few": "Zapsány {{count}} parametry",
@@ -1049,7 +1058,7 @@
     "resetCount_many": "Obnovit {{count}} parametrů na výchozí"
   },
   "planImport": {
-    "openHint": "Otevřete misi (.plan, .waypoints) nebo tvary (KML, KMZ, shapefile)",
+    "openHint": "Otevřete misi (.plan, .waypoints, .mission) nebo tvary (KML, KMZ, shapefile)",
     "opened": "Otevřeno {{name}}",
     "openedSkipped": "Otevřeno {{name}}. Neimportováno: {{what}}",
     "fence": "geofence",
@@ -1092,7 +1101,8 @@
     "wpCount_few": "→ {{count}} body trasy",
     "wpCount_many": "→ {{count}} bodů trasy",
     "addedWaypoints_few": "Přidány {{count}} body trasy",
-    "addedWaypoints_many": "Přidáno {{count}} bodů trasy"
+    "addedWaypoints_many": "Přidáno {{count}} bodů trasy",
+    "holesLeft": "Otvory v polygonu se zde nepoužijí."
   },
   "profile": {
     "toggle": "Profil terénu",
@@ -1174,6 +1184,8 @@
     "title": "Plán",
     "unsaved": "Neuloženo",
     "upload": "Zapsat misi do vozidla",
+    "erase": "Smazat plán ve vozidle",
+    "erased": "Plán smazán z {{name}}",
     "uploaded_one": "Zapsána {{count}} položka",
     "uploaded_other": "Zapsáno {{count}} položek",
     "itemN": "položka {{n}}",
@@ -4496,6 +4508,8 @@
       "help": "Každé vozidlo dejte vlastní UDP port. Vozidla se směrují podle spojení, na kterém byla spárována."
     },
     "action": {
+      "vtolForward": "Přejít do dopředného letu",
+      "vtolHover": "Přejít do visu",
       "arm": "Zbrojit",
       "disarm": "Odzbrojit",
       "takeoff": "Vzlet",
@@ -4545,6 +4559,8 @@
       "setHomeCurrent": "Nastavit domov u vozidla"
     },
     "impact": {
+      "vtolForward": "Zrychlí a letí dál jako letadlo",
+      "vtolHover": "Zpomalí a visí na místě",
       "loiterRadius": "Kruží s poloměrem {{r}} m po směru hodinových ručiček ({{name}})",
       "loiterRadiusCcw": "Kruží s poloměrem {{r}} m proti směru hodinových ručiček ({{name}})",
       "arm": "Zbrojí se v režimu {{mode}}",
@@ -4605,6 +4621,10 @@
       "setHomeCurrentNew": "Nastaví domov na místo, kde je nyní"
     },
     "skip": {
+      "alreadyForward": "Už je v dopředném letu",
+      "alreadyHovering": "Už visí",
+      "transitioning": "Právě přechází mezi visem a dopředným letem",
+      "noForwardIn": "V režimu {{mode}} nelze přejít do dopředného letu",
       "alreadyArmed": "Už zbrojeno",
       "alreadyDisarmed": "Už odzbrojeno",
       "airborne": "Ve vzduchu",
@@ -4726,6 +4746,7 @@
       "turn": "Čeká na svůj čas (začne po {{s}} s)"
     },
     "what": {
+      "transition": "přechod mezi visem a dopředným letem",
       "arm": "zbrojení",
       "disarm": "odzbrojení",
       "armed": "stav zbrojení",
@@ -5383,6 +5404,11 @@
       "body": "Smažou se všechny fotografie a videa na něm. Nelze vrátit zpět.",
       "ok": "Vymazat"
     },
+    "eraseMission": {
+      "title": "Smazat plán v {{name}}?",
+      "body": "Vozidlo zůstane bez plánu. Plán na obrazovce zůstane, stejně jako geofence a rally body ve vozidle.",
+      "ok": "Vymazat"
+    },
     "follow": {
       "title": "Následovat vás pomocí {{name}}?",
       "body": "{{name}} přepne na {{mode}}, doletí na odstup, který jste nastavili, a při vašem pohybu ho udrží.",
@@ -5955,6 +5981,8 @@
     }
   },
   "flightStrip": {
+    "vtolForward": "Dopředu",
+    "vtolHover": "Vis",
     "label": "Ovládání letu",
     "pause": "Pozastavit",
     "pauseHelp": "Zastaví na místě. V misi tlačítko Pokračovat misi obnoví",
@@ -6023,6 +6051,7 @@
     "stepHelp": "Změní o {{step}} od teď",
     "tooLow": "To by ho dostalo pod 1 m nad domovem",
     "about": {
+      "vtolTransition": "Přepíná mezi visem a dopředným letem. Zobrazuje se pouze u VTOL s PX4.",
       "pause": "Zastaví na místě; při pozastavení se změní na Pokračovat.",
       "alt": "Stoupne nebo klesne na místě a poté udrží výšku.",
       "speed": "Změní rychlost, jakou letí nebo jede.",

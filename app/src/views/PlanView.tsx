@@ -8,7 +8,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { useShallow } from "zustand/react/shallow";
-import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Clapperboard, CloudDownload, Download, Eye, FlaskConical, EyeOff, FolderOpen, GripVertical, Layers, Library as LibraryIcon, Loader2, MapPin, Mountain, Plus, Save, Trash2, Upload, Users, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Clapperboard, CloudDownload, Download, Eraser, Eye, FlaskConical, EyeOff, FolderOpen, GripVertical, Layers, Library as LibraryIcon, Loader2, MapPin, Mountain, Plus, Save, Trash2, Upload, Users, X } from "lucide-react";
 import { FlyMap } from "../components/FlyMap";
 import { core, inTauri, isCoreError, type MissionItem, type Opened } from "../lib/core";
 import { usePendingPlan } from "../lib/openedFiles";
@@ -19,8 +19,8 @@ import { PlanSyncChip } from "../components/plan/PlanSyncChip";
 import { flyPlanInSim } from "../lib/sitl";
 import { fmtDistance } from "../lib/geo";
 import { fieldText, fmtNum, fromDisplay, toDisplay, unitOf, useUnits, type Dim } from "../lib/units";
-import { bulkValues, CMD, fmtDuration, heightRow, ignoresAltitude, isRoutePoint, legs, missingPosition, missingTakeoff, movedTo, moveRows, newWaypoint, newWaypointAlt, px4MissionNeeds, renumber, surfaceAlt, usesAlt, waypointAfter, withCommand, withTakeoff } from "../lib/mission";
-import { insertRow, removeRows } from "../lib/missionEdit";
+import { bulkValues, CMD, fmtDuration, heightRow, ignoresAltitude, legs, missingPosition, missingTakeoff, movedTo, moveRows, newWaypointAlt, px4MissionNeeds, renumber, surfaceAlt, usesAlt, waypointAfter, withCommand, withTakeoff } from "../lib/mission";
+import { insertRow, prevPos, removeRows, withCommandRow, withTakeoffRow } from "../lib/missionEdit";
 import { CATEGORIES, FRAMES, commandDef, commandsFor, defaultFrameFor, framesFor, paramField } from "../lib/missionCommands";
 import { useFieldKeys } from "../lib/fieldKeys";
 import { live, useApp } from "../lib/store";
@@ -28,13 +28,15 @@ import { homeItem, useVehicleHomeKey, withVehicleHome } from "../lib/homeItem";
 import { ImportPanel } from "../components/ImportPanel";
 import { TerrainProfile } from "../components/TerrainProfile";
 import { ResizeGrip } from "../components/ResizeGrip";
+import { erasePlan } from "../lib/erasePlan";
 import { planSinks, useOverlays, usePendingImport } from "../lib/planImport";
 import { useProfilePrefs } from "../lib/terrainProfile";
 import { lowLegAt, useLowLegs } from "../lib/clearance";
 import { useRowWindow } from "../lib/useRowWindow";
 import { rallyForFile } from "../lib/geofenceImport";
 import "../lib/surveyImport";
-import { openGeoItems, useGeo } from "../lib/geofence";
+import { openGeoItems, placedZones, useGeo } from "../lib/geofence";
+import { planExtent } from "../lib/planExtent";
 import { useSurvey } from "../lib/surveyState";
 import { useLanding } from "../lib/landingState";
 import { useDelivery } from "../lib/deliveryState";
@@ -313,7 +315,10 @@ export function PlanView() {
     if (r.kind === "mission") {
       // A fence or rally list on its own (.waypoints): the mission stays.
       const geo = openGeoItems(r.file.mission);
-      if (geo) return s.toast(geo.skipped ? "warn" : "ok", geo.skipped ? t("geofence.skipped", { count: geo.skipped }) : t("planImport.opened", { name: r.name }));
+      if (geo) {
+        showOpened([], geo.layer === "fence", geo.layer === "rally");
+        return s.toast(geo.skipped ? "warn" : "ok", geo.skipped ? t("geofence.skipped", { count: geo.skipped }) : t("planImport.opened", { name: r.name }));
+      }
       // A file from outside the library: Library › Save names it afresh.
       leaveLibraryMission();
     }
@@ -351,7 +356,13 @@ export function PlanView() {
       }
     });
     if (f.skipped) left.push(t("planImport.complex", { count: f.skipped }));
+    showOpened(f.mission, f.fence.polygons.length + f.fence.circles.length > 0, f.rally.length > 0);
     s.toast(left.length ? "warn" : "ok", left.length ? t("planImport.openedSkipped", { name: r.name, what: left.join(", ") }) : t("planImport.opened", { name: r.name }));
+  };
+  // The map goes to what was opened: it may be anywhere.
+  const showOpened = (mission: MissionItem[], fence: boolean, rally: boolean) => {
+    const at = planExtent(mission, fence ? placedZones() : [], rally ? useGeo.getState().rally : []);
+    if (at.length) live.fitTo = at;
   };
   const vehicleOf = () => {
     const tel = live.t;
@@ -368,19 +379,13 @@ export function PlanView() {
   };
   // What the Library card saves: the same as Save as file.
   const planNow = () => ({ items: ensureHome(items), fence: planSinks.fence?.save(), rally: planSinks.rally?.save(), vehicle: vehicleOf() });
-  const addTakeoff = () => {
-    const b = base();
-    const tk: MissionItem = { seq: 1, frame: defaultFrameFor(s.settings.defaultFrame, firmware), command: CMD.NAV_TAKEOFF, param1: 0, param2: 0, param3: 0, param4: 0, x: 0, y: 0, z: s.settings.takeoffAlt };
-    update(insertRow(b, 1, tk), [1]);
-  };
+  const addTakeoff = () => update(withTakeoffRow(base()), [1]);
   const addCommand = (command: number) => {
     // Its settings open: a row that is no place on the map would be easy to miss.
     usePointCard.setState({ open: true });
     const b = base();
     const at = gapOutsideBlocks(sel.length ? Math.max(...sel) + 1 : b.length, deliveryBlocks(b));
-    // Start where the item before it is (or the middle of the map), never at 0°, 0°.
-    const it = withCommand({ ...newWaypoint(at, 0, 0, newWaypointAlt(s.settings.defaultWpAlt, firmware, vehicleClass), defaultFrameFor(s.settings.defaultFrame, firmware)) }, command, prevPos(b, at) ?? planCenter(), firmware);
-    update(insertRow(b, at, it), [at]);
+    update(withCommandRow(b, at, command, planCenter()), [at]);
   };
 
   const vtol = s.profile?.kind.vtol === "yes";
@@ -991,6 +996,11 @@ function PlanTools({ items, onLoad, onSave, showProfile }: { items: MissionItem[
   const cache = useMissionCacheAction();
   const short = items.length < 2;
   const toggleProfile = () => useProfilePrefs.getState().set({ show: !showProfile });
+  const firmware = useApp((s) => (s.vehicleSeen ? s.t?.firmware : undefined));
+  const armed = useApp((s) => !!s.t?.armed);
+  // INAV has no message that empties its plan.
+  const canErase = !!firmware && firmware !== "inav";
+  const eraseTitle = armed ? t("setup.disarmFirst") : t("plan.erase");
   const flySim = () => flyPlanInSim(ensureHome(items));
   const list: OverflowItem[] = [
     {
@@ -1051,6 +1061,15 @@ function PlanTools({ items, onLoad, onSave, showProfile }: { items: MissionItem[
       node: <MissionCacheButton a={cache} />,
       menu: <MenuRow icon={<CloudDownload size={13} />} label={t("plan.cacheShort")} title={cache.title} disabled={cache.disabled} onClick={cache.run} />,
     },
+    {
+      id: "erase",
+      node: (
+        <button className="btn btn-ghost h-6 px-1.5" onClick={() => void erasePlan()} disabled={!canErase || armed} title={eraseTitle} data-testid="plan-erase">
+          <Eraser size={13} />
+        </button>
+      ),
+      menu: <MenuRow icon={<Eraser size={13} />} label={t("plan.erase")} title={eraseTitle} disabled={!canErase || armed} onClick={() => void erasePlan()} />,
+    },
   ];
   // In the List layout the height profile is always there.
   return inList ? <OverflowRow items={list.filter((x) => x.id !== "profile")} className="justify-end" /> : <OverflowRow items={list} />;
@@ -1058,12 +1077,6 @@ function PlanTools({ items, onLoad, onSave, showProfile }: { items: MissionItem[
 
 export function Sep() {
   return <span className="w-px h-4 bg-line mx-1" />;
-}
-
-/** Where the route is before row `i` (not a camera target: that is beside it). */
-function prevPos(items: MissionItem[], i: number) {
-  for (let k = i - 1; k >= 0; k--) if (isRoutePoint(items[k])) return { lat: items[k].x, lon: items[k].y };
-  return undefined;
 }
 
 function ResizeHandle({ height, onChange }: { height: number; onChange: (h: number) => void }) {

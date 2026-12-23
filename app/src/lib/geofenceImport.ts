@@ -1,7 +1,7 @@
 // Connects the geofence editor to plan import: a .plan's fence and rally
 // points load into it and save from it, and an imported polygon can become a
 // keep-in or keep-out zone. Imported for its side effects by the Plan view.
-import type { PlanFence, RallyPoint } from "./core";
+import type { LatLon, PlanFence, RallyPoint } from "./core";
 import { loadFence, loadRally, placedZones, rallyIn, useGeo, type FenceZone } from "./geofence";
 import { groundElevation } from "./offline";
 import { planSinks, registerImportTarget } from "./planImport";
@@ -38,9 +38,14 @@ for (const inclusion of [true, false]) {
     id: inclusion ? "fence-in" : "fence-out",
     labelKey: inclusion ? "planImport.asFenceIn" : "planImport.asFenceOut",
     accepts: "polygon",
-    use: (points) => {
+    // Holes in a place to stay in are places to keep out of. In a keep-out
+    // zone they would be free, which a fence can't say: all of it stays closed.
+    holes: inclusion,
+    use: (points, holes = []) => {
       const g = useGeo.getState();
-      g.set({ zones: [...g.zones, { kind: "polygon", inclusion, points, radius: 0 }], fenceDirty: true, layer: "fence", sel: null });
+      const zone = (inclusion: boolean, points: LatLon[]): FenceZone => ({ kind: "polygon", inclusion, points, radius: 0 });
+      const out = inclusion ? holes.map((h) => zone(false, h)) : [];
+      g.set({ zones: [...g.zones, zone(inclusion, points), ...out], fenceDirty: true, layer: "fence", sel: null });
     },
   });
 }

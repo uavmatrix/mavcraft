@@ -1015,10 +1015,19 @@
     "resetOne": "I-reset sa default ({{value}})",
     "clearSelection": "I-clear",
     "selectShown": "Piliin ang lahat ng ipinapakita",
-    "changedHint": "Binago mula nang kumonekta"
+    "changedHint": "Binago mula nang kumonekta",
+    "byYou": "Binago mo",
+    "byYouHint": "Binago sa app na ito sa computer na ito",
+    "byYouEmpty": "Wala pa. Nakalista rito ang anumang babaguhin mo sa app na ito simula ngayon, kasama ang dating value.",
+    "sensors": "Calibration at mga sensor",
+    "sensorsHint": "Compass, level, sensor ID, at iba pang value mula sa calibration o sa mga sensor",
+    "other": "Iba pa",
+    "otherHint": "Naitakda nang mas maaga, sa ibang program, o ng mismong sasakyan",
+    "before": "Bago ang binago mo",
+    "wasBefore": "Dating {{value}} bago mo ito binago, {{when}}"
   },
   "planImport": {
-    "openHint": "Magbukas ng misyon (.plan, .waypoints) o mga hugis (KML, KMZ, shapefile)",
+    "openHint": "Magbukas ng misyon (.plan, .waypoints, .mission) o mga hugis (KML, KMZ, shapefile)",
     "opened": "Nabuksan ang {{name}}",
     "openedSkipped": "Nabuksan ang {{name}}. Hindi na-import: {{what}}",
     "fence": "geofence",
@@ -1055,7 +1064,8 @@
     "addedOverlay": "Idinagdag ang {{name}} bilang overlay sa mapa",
     "overlays": "Mga overlay sa mapa",
     "show": "Ipakita",
-    "hide": "Itago"
+    "hide": "Itago",
+    "holesLeft": "Hindi ginagamit dito ang mga butas sa polygon."
   },
   "profile": {
     "toggle": "Terrain profile",
@@ -1129,6 +1139,8 @@
     "title": "Plano",
     "unsaved": "Hindi pa na-save",
     "upload": "Isulat ang misyon sa sasakyan",
+    "erase": "Burahin ang plano sa sasakyan",
+    "erased": "Nabura ang plano sa {{name}}",
     "uploaded_one": "Naisulat ang {{count}} item",
     "uploaded_other": "Naisulat ang {{count}} na item",
     "itemN": "item {{n}}",
@@ -4409,6 +4421,8 @@
       "help": "Bigyan ang bawat sasakyan ng sariling UDP port. Itinuturo ang mga sasakyan ayon sa link kung saan sila ipinares."
     },
     "action": {
+      "vtolForward": "Lumipat sa paliparang paabante",
+      "vtolHover": "Lumipat sa pag-hover",
       "arm": "I-arm",
       "disarm": "I-disarm",
       "takeoff": "Lumipad",
@@ -4458,6 +4472,8 @@
       "setHomeCurrent": "Itakda ang home sa sasakyan"
     },
     "impact": {
+      "vtolForward": "Bumibilis at tuloy ang lipad bilang eroplano",
+      "vtolHover": "Bumabagal at nakalutang sa lugar",
       "loiterRadius": "Umiikot sa {{r}} m, pakanan ({{name}})",
       "loiterRadiusCcw": "Umiikot sa {{r}} m, pakaliwa ({{name}})",
       "arm": "Mag-a-arm sa {{mode}}",
@@ -4518,6 +4534,10 @@
       "setHomeCurrentNew": "Itinatakda ang home kung nasaan ito ngayon"
     },
     "skip": {
+      "alreadyForward": "Lumilipad na paabante",
+      "alreadyHovering": "Nakalutang na",
+      "transitioning": "Lumilipat sa pagitan ng pag-hover at lipad paabante",
+      "noForwardIn": "Hindi makalipat sa lipad paabante sa {{mode}}",
       "alreadyArmed": "Naka-arm na",
       "alreadyDisarmed": "Naka-disarm na",
       "airborne": "Nasa himpapawid",
@@ -4632,6 +4652,7 @@
       "turn": "Naghihintay ng pagkakataon (magsisimula pagkalipas ng {{s}} s)"
     },
     "what": {
+      "transition": "paglipat sa pagitan ng pag-hover at lipad paabante",
       "arm": "i-arm",
       "disarm": "i-disarm",
       "armed": "estado na naka-arm",
@@ -5275,6 +5296,11 @@
       "body": "Mabubura ang bawat larawan at video dito. Hindi ito maibabalik.",
       "ok": "Burahin"
     },
+    "eraseMission": {
+      "title": "Burahin ang plano sa {{name}}?",
+      "body": "Mawawalan ng plano ang sasakyan. Mananatili ang plano sa screen mo, pati ang fence at mga rally point sa sasakyan.",
+      "ok": "Burahin"
+    },
     "follow": {
       "title": "Sundan ka gamit ang {{name}}?",
       "body": "Lilipat ang {{name}} sa {{mode}} at lilipad sa offset na itinakda mo, saka ito papanatilihin habang gumagalaw ka.",
@@ -5843,6 +5869,8 @@
     }
   },
   "flightStrip": {
+    "vtolForward": "Paabante",
+    "vtolHover": "Hover",
     "label": "Mga kontrol sa lipad",
     "pause": "Pause",
     "pauseHelp": "Huminto sa kinaroroonan nito. Sa mission, ipagpapatuloy ito ng Continue",
@@ -5911,6 +5939,7 @@
     "stepHelp": "Baguhin ng {{step}} mula ngayon",
     "tooLow": "Masyadong mababa: mas mababa ito sa 1 m mula sa home",
     "about": {
+      "vtolTransition": "Lumilipat sa pagitan ng pag-hover at lipad paabante. Lumalabas sa mga PX4 VTOL lang.",
       "pause": "Humihinto sa kinaroroonan nito; nagiging Continue habang naka-pause.",
       "alt": "Umaakyat o bumababa sa kinaroroonan nito, saka mananatili.",
       "speed": "Binabago ang bilis ng paglipad o pagmamaneho.",

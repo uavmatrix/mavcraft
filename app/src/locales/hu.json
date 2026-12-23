@@ -1015,10 +1015,19 @@
     "resetOne": "Visszaállítás alapértelmezettre ({{value}})",
     "clearSelection": "Törlés",
     "selectShown": "Mind a megjelenítettek kijelölése",
-    "changedHint": "A csatlakozás óta módosítva"
+    "changedHint": "A csatlakozás óta módosítva",
+    "byYou": "Ön által módosítva",
+    "byYouHint": "Ebben az alkalmazásban, ezen a számítógépen módosítva",
+    "byYouEmpty": "Még nincs. Az alkalmazásban mostantól végzett módosítások itt jelennek meg, a korábbi értékkel együtt.",
+    "sensors": "Kalibrálás és érzékelők",
+    "sensorsHint": "Iránytű, szintezés, érzékelőazonosítók és más értékek a kalibrálásból vagy az érzékelőkről",
+    "other": "Egyéb",
+    "otherHint": "Korábban, másik programban vagy maga a jármű állította be",
+    "before": "Az Ön módosítása előtt",
+    "wasBefore": "A módosítás előtt ez volt: {{value}}, {{when}}"
   },
   "planImport": {
-    "openHint": "Nyisson meg egy missziót (.plan, .waypoints) vagy alakzatokat (KML, KMZ, shapefile)",
+    "openHint": "Nyisson meg egy missziót (.plan, .waypoints, .mission) vagy alakzatokat (KML, KMZ, shapefile)",
     "opened": "Megnyitva: {{name}}",
     "openedSkipped": "Megnyitva: {{name}}. Nem importálva: {{what}}",
     "fence": "geokerítés",
@@ -1055,7 +1064,8 @@
     "addedOverlay": "A(z) {{name}} térképrétegként hozzáadva",
     "overlays": "Térképrétegek",
     "show": "Megjelenítés",
-    "hide": "Elrejtés"
+    "hide": "Elrejtés",
+    "holesLeft": "A sokszög lyukai itt nincsenek felhasználva."
   },
   "profile": {
     "toggle": "Terepprofil",
@@ -1129,6 +1139,8 @@
     "title": "Tervezés",
     "unsaved": "Nincs mentve",
     "upload": "Misszió írása a járműre",
+    "erase": "A járművön lévő terv törlése",
+    "erased": "Terv törölve innen: {{name}}",
     "uploaded_one": "{{count}} elem írva",
     "uploaded_other": "{{count}} elem írva",
     "itemN": "{{n}}. elem",
@@ -4409,6 +4421,8 @@
       "help": "Minden járműnek saját UDP portot adjon. A járműveket az a kapcsolat irányítja, amelyen párosítva lettek."
     },
     "action": {
+      "vtolForward": "Váltás előrerepülésre",
+      "vtolHover": "Váltás lebegésre",
       "arm": "Élesítés",
       "disarm": "Lefegyverzés",
       "takeoff": "Felszállás",
@@ -4458,6 +4472,8 @@
       "setHomeCurrent": "Otthon beállítása a jármű helyén"
     },
     "impact": {
+      "vtolForward": "Felgyorsul, és repülőgépként repül tovább",
+      "vtolHover": "Lelassul és lebeg",
       "loiterRadius": "Körözés {{r}} m sugarú körben, órajárással egyező ({{name}})",
       "loiterRadiusCcw": "Körözés {{r}} m sugarú körben, órajárással ellentétes ({{name}})",
       "arm": "Élesítés ebben: {{mode}}",
@@ -4518,6 +4534,10 @@
       "setHomeCurrentNew": "Az otthon oda kerül, ahol most van"
     },
     "skip": {
+      "alreadyForward": "Már előrerepülésben van",
+      "alreadyHovering": "Már lebeg",
+      "transitioning": "Éppen vált a lebegés és az előrerepülés között",
+      "noForwardIn": "{{mode}} módban nem lehet előrerepülésre váltani",
       "alreadyArmed": "Már élesítve",
       "alreadyDisarmed": "Már lefegyverezve",
       "airborne": "A levegőben",
@@ -4631,6 +4651,7 @@
       "turn": "Vár a sorára (további {{s}} s múlva indul)"
     },
     "what": {
+      "transition": "váltás a lebegés és az előrerepülés között",
       "arm": "élesítés",
       "disarm": "lefegyverzés",
       "armed": "élesített állapot",
@@ -5274,6 +5295,11 @@
       "body": "Minden rajta lévő fénykép és videó törlődik. Ez nem vonható vissza.",
       "ok": "Törlés"
     },
+    "eraseMission": {
+      "title": "Törli a tervet innen: {{name}}?",
+      "body": "A jármű terv nélkül marad. A képernyőn lévő terv megmarad, ahogy a járművön lévő geokerítés és a gyülekezőpontok is.",
+      "ok": "Törlés"
+    },
     "follow": {
       "title": "Követi Önt ezzel: {{name}}?",
       "body": "A(z) {{name}} átvált erre: {{mode}}, és a beállított eltolásra repül, majd úgy tartja, ahogy Ön mozog.",
@@ -5842,6 +5868,8 @@
     }
   },
   "flightStrip": {
+    "vtolForward": "Előre",
+    "vtolHover": "Lebegés",
     "label": "Repülésvezérlés",
     "pause": "Szünet",
     "pauseHelp": "Megáll, ahol van. Misszióban a Folytatás veszi fel újra",
@@ -5910,6 +5938,7 @@
     "stepHelp": "Módosítás {{step}} értékkel, az aktuálistól",
     "tooLow": "Ez 1 m alá vinné az otthon feletti magasságot",
     "about": {
+      "vtolTransition": "Vált a lebegés és az előrerepülés között. Csak PX4-es VTOL-oknál látszik.",
       "pause": "Helyben megáll; szünetelés alatt Folytatásra vált.",
       "alt": "Ahol van, emelkedik vagy ereszkedik, majd tartja a magasságot.",
       "speed": "Módosítja a repülés vagy haladás sebességét.",

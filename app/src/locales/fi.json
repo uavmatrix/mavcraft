@@ -1015,10 +1015,19 @@
     "resetOne": "Palauta oletukseen ({{value}})",
     "clearSelection": "Tyhjennä",
     "selectShown": "Valitse kaikki näytetyt",
-    "changedHint": "Muutettu yhteyden muodostamisen jälkeen"
+    "changedHint": "Muutettu yhteyden muodostamisen jälkeen",
+    "byYou": "Sinun muuttamasi",
+    "byYouHint": "Muutettu tässä sovelluksessa tällä tietokoneella",
+    "byYouEmpty": "Ei vielä mitään. Tässä sovelluksessa tästä eteenpäin tekemäsi muutokset näkyvät tässä aiemman arvon kanssa.",
+    "sensors": "Kalibrointi ja anturit",
+    "sensorsHint": "Kompassi, vaaka, anturitunnukset ja muut arvot kalibroinnista tai antureista",
+    "other": "Muut",
+    "otherHint": "Asetettu aiemmin, toisessa ohjelmassa tai ilma-aluksen itsensä toimesta",
+    "before": "Ennen muutostasi",
+    "wasBefore": "Ennen muutosta arvo oli {{value}}, {{when}}"
   },
   "planImport": {
-    "openHint": "Avaa lentosuunnitelma (.plan, .waypoints) tai muodot (KML, KMZ, shapefile)",
+    "openHint": "Avaa lentosuunnitelma (.plan, .waypoints, .mission) tai muodot (KML, KMZ, shapefile)",
     "opened": "Avattu {{name}}",
     "openedSkipped": "Avattu {{name}}. Ei tuotu: {{what}}",
     "fence": "geoaita",
@@ -1055,7 +1064,8 @@
     "addedOverlay": "{{name}} lisätty karttakerrokseksi",
     "overlays": "Karttakerrokset",
     "show": "Näytä",
-    "hide": "Piilota"
+    "hide": "Piilota",
+    "holesLeft": "Monikulmion reikiä ei käytetä tässä."
   },
   "profile": {
     "toggle": "Maastoprofiili",
@@ -1129,6 +1139,8 @@
     "title": "Suunnitelma",
     "unsaved": "Tallentamaton",
     "upload": "Kirjoita lentosuunnitelma ilma-alukselle",
+    "erase": "Poista suunnitelma ilma-alukselta",
+    "erased": "Suunnitelma poistettu: {{name}}",
     "uploaded_one": "Kirjoitettiin {{count}} kohta",
     "uploaded_other": "Kirjoitettiin {{count}} kohtaa",
     "itemN": "kohta {{n}}",
@@ -4409,6 +4421,8 @@
       "help": "Anna jokaiselle kulkuneuvolle oma UDP-portti. Kulkuneuvot reititetään sen yhteyden mukaan, jolla ne yhdistettiin."
     },
     "action": {
+      "vtolForward": "Vaihda eteenpäinlentoon",
+      "vtolHover": "Vaihda leijuntaan",
       "arm": "Lukituksen poisto",
       "disarm": "Lukitus",
       "takeoff": "Nousu",
@@ -4458,6 +4472,8 @@
       "setHomeCurrent": "Aseta koti ajoneuvon kohdalle"
     },
     "impact": {
+      "vtolForward": "Kiihdyttää ja jatkaa lentokoneena",
+      "vtolHover": "Hidastaa ja leijuu",
       "loiterRadius": "Kiertää {{r}} m säteellä myötäpäivään ({{name}})",
       "loiterRadiusCcw": "Kiertää {{r}} m säteellä vastapäivään ({{name}})",
       "arm": "Lukituksen poisto tilassa {{mode}}",
@@ -4518,6 +4534,10 @@
       "setHomeCurrentNew": "Asettaa kodin siihen, missä se on nyt"
     },
     "skip": {
+      "alreadyForward": "Jo eteenpäinlennossa",
+      "alreadyHovering": "Leijuu jo",
+      "transitioning": "Vaihtaa parhaillaan leijunnan ja eteenpäinlennon välillä",
+      "noForwardIn": "Eteenpäinlentoon ei voi vaihtaa tilassa {{mode}}",
       "alreadyArmed": "Jo lukitsematon",
       "alreadyDisarmed": "Jo lukittu",
       "airborne": "Ilmassa",
@@ -4632,6 +4652,7 @@
       "turn": "Odottaa vuoroaan (käynnistyy {{s}} s:n kuluttua)"
     },
     "what": {
+      "transition": "vaihto leijunnan ja eteenpäinlennon välillä",
       "arm": "lukituksen poisto",
       "disarm": "lukitus",
       "armed": "lukittu tila",
@@ -5275,6 +5296,11 @@
       "body": "Kaikki sillä olevat kuvat ja videot poistetaan. Tätä ei voi perua.",
       "ok": "Tyhjennä"
     },
+    "eraseMission": {
+      "title": "Poistetaanko suunnitelma kohteesta {{name}}?",
+      "body": "Ilma-alus jää ilman suunnitelmaa. Näytöllä oleva suunnitelma säilyy, samoin ilma-aluksen geoaita ja kokoontumispisteet.",
+      "ok": "Tyhjennä"
+    },
     "follow": {
       "title": "Seurataanko sinua kulkuneuvolla {{name}}?",
       "body": "{{name}} vaihtaa tilaan {{mode}} ja lentää asettamaasi siirtymään, pitäen sen liikkuessasi.",
@@ -5843,6 +5869,8 @@
     }
   },
   "flightStrip": {
+    "vtolForward": "Eteenpäin",
+    "vtolHover": "Leijunta",
     "label": "Lennonohjaimet",
     "pause": "Tauko",
     "pauseHelp": "Pysähdy siihen, missä olet. Tehtävässä Jatka ottaa sen taas käyntiin",
@@ -5911,6 +5939,7 @@
     "stepHelp": "Muuta {{step}} tästä hetkestä",
     "tooLow": "Se veisi sen alle 1 m kodin yläpuolelta",
     "about": {
+      "vtolTransition": "Vaihtaa leijunnan ja eteenpäinlennon välillä. Näkyy vain PX4-VTOL-aluksilla.",
       "pause": "Pysähtyy siihen, missä on; muuttuu Jatkaksi tauon aikana.",
       "alt": "Nousee tai laskee siinä, missä on, ja pitää sitten korkeuden.",
       "speed": "Muuttaa nopeutta, jolla se lentää tai ajaa.",

@@ -1010,10 +1010,19 @@
     "resetOne": "Set semula kepada lalai ({{value}})",
     "clearSelection": "Kosongkan",
     "selectShown": "Pilih semua yang ditunjuk",
-    "changedHint": "Diubah sejak bersambung"
+    "changedHint": "Diubah sejak bersambung",
+    "byYou": "Diubah oleh anda",
+    "byYouHint": "Diubah dalam aplikasi ini pada komputer ini",
+    "byYouEmpty": "Belum ada apa-apa. Apa yang anda ubah dalam aplikasi ini mulai sekarang disenaraikan di sini, dengan nilai sebelumnya.",
+    "sensors": "Penentukuran dan sensor",
+    "sensorsHint": "Kompas, kedudukan rata, ID sensor dan nilai lain daripada penentukuran atau sensor",
+    "other": "Lain-lain",
+    "otherHint": "Ditetapkan lebih awal, dalam program lain, atau oleh kenderaan itu sendiri",
+    "before": "Sebelum perubahan anda",
+    "wasBefore": "Nilainya {{value}} sebelum anda mengubahnya, {{when}}"
   },
   "planImport": {
-    "openHint": "Buka misi (.plan, .waypoints) atau bentuk (KML, KMZ, shapefile)",
+    "openHint": "Buka misi (.plan, .waypoints, .mission) atau bentuk (KML, KMZ, shapefile)",
     "opened": "Dibuka {{name}}",
     "openedSkipped": "Dibuka {{name}}. Tidak diimport: {{what}}",
     "fence": "pagar geo",
@@ -1050,7 +1059,8 @@
     "addedOverlay": "Ditambah {{name}} sebagai lapisan peta",
     "overlays": "Lapisan peta",
     "show": "Tunjuk",
-    "hide": "Sembunyi"
+    "hide": "Sembunyi",
+    "holesLeft": "Lubang dalam poligon tidak digunakan di sini."
   },
   "profile": {
     "toggle": "Profil rupa bumi",
@@ -1121,6 +1131,8 @@
     "title": "Rancang",
     "unsaved": "Belum disimpan",
     "upload": "Tulis misi ke kenderaan",
+    "erase": "Padam pelan di kenderaan",
+    "erased": "Pelan dipadam daripada {{name}}",
     "uploaded_one": "{{count}} item ditulis",
     "uploaded_other": "{{count}} item ditulis",
     "itemN": "item {{n}}",
@@ -4388,6 +4400,8 @@
       "help": "Beri setiap kenderaan port UDP sendiri. Kenderaan dihalakan mengikut pautan tempat ia dipasangkan."
     },
     "action": {
+      "vtolForward": "Tukar ke penerbangan ke hadapan",
+      "vtolHover": "Tukar ke melayang",
       "arm": "ARM",
       "disarm": "Nyahdiarm",
       "takeoff": "Berlepas",
@@ -4437,6 +4451,8 @@
       "setHomeCurrent": "Tetapkan rumah di kenderaan"
     },
     "impact": {
+      "vtolForward": "Memecut dan terus terbang sebagai kapal terbang",
+      "vtolHover": "Memperlahan dan melayang",
       "loiterRadius": "Berputar pada {{r}} m, mengikut arah jam ({{name}})",
       "loiterRadiusCcw": "Berputar pada {{r}} m, lawan arah jam ({{name}})",
       "arm": "ARM dalam {{mode}}",
@@ -4497,6 +4513,10 @@
       "setHomeCurrentNew": "Tetapkan rumah di tempatnya sekarang"
     },
     "skip": {
+      "alreadyForward": "Sudah terbang ke hadapan",
+      "alreadyHovering": "Sudah melayang",
+      "transitioning": "Sedang bertukar antara melayang dan penerbangan ke hadapan",
+      "noForwardIn": "Tidak boleh bertukar ke penerbangan ke hadapan dalam {{mode}}",
       "alreadyArmed": "Sudah diarmkan",
       "alreadyDisarmed": "Sudah dinyahdiarmkan",
       "airborne": "Di udara",
@@ -4611,6 +4631,7 @@
       "turn": "Menunggu giliran (bermula selepas {{s}} s)"
     },
     "what": {
+      "transition": "pertukaran antara melayang dan penerbangan ke hadapan",
       "arm": "ARM",
       "disarm": "nyahdiarm",
       "armed": "keadaan diarmkan",
@@ -5250,6 +5271,11 @@
       "body": "Setiap gambar dan video padanya dipadam. Ini tidak boleh dibatalkan.",
       "ok": "Padam"
     },
+    "eraseMission": {
+      "title": "Padam pelan di {{name}}?",
+      "body": "Kenderaan tidak lagi mempunyai pelan. Pelan pada skrin anda kekal, begitu juga pagar dan titik rali pada kenderaan.",
+      "ok": "Padam"
+    },
     "follow": {
       "title": "Ikut anda dengan {{name}}?",
       "body": "{{name}} bertukar kepada {{mode}} dan terbang ke ofset yang anda tetapkan, kemudian mengekalkannya semasa anda bergerak.",
@@ -5818,6 +5844,8 @@
     }
   },
   "flightStrip": {
+    "vtolForward": "Hadapan",
+    "vtolHover": "Melayang",
     "label": "Kawalan penerbangan",
     "pause": "Jeda",
     "pauseHelp": "Berhenti di tempatnya. Dalam misi, Teruskan akan menyambungnya semula",
@@ -5886,6 +5914,7 @@
     "stepHelp": "Tukar sebanyak {{step}} dari sekarang",
     "tooLow": "Itu akan membawanya ke bawah 1 m di atas rumah",
     "about": {
+      "vtolTransition": "Bertukar antara melayang dan penerbangan ke hadapan. Hanya ditunjukkan pada VTOL PX4.",
       "pause": "Berhenti di tempatnya; bertukar menjadi Teruskan semasa dijeda.",
       "alt": "Naik atau turun di tempatnya, kemudian kekal.",
       "speed": "Menukar kelajuan ia terbang atau memandu.",

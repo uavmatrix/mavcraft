@@ -1,16 +1,18 @@
 //! Link configuration and opening of MAVLink transports.
 
-use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use mavlink::dialects::ardupilotmega::MavMessage;
 use mavlink::error::{MessageReadError, MessageWriteError};
 use mavlink::{
-    Connectable, MAVLinkMessageRaw, MAVLinkV2MessageRaw, MavConnection, MavHeader, SerialConfig,
-    SigningConfig, SigningData, TcpConfig, TcpMode, UdpConfig, UdpMode,
+    Connectable, MAVLinkMessageRaw, MAVLinkV2MessageRaw, MavConnection, MavHeader, SigningConfig,
+    SigningData, TcpConfig, TcpMode, UdpConfig, UdpMode,
 };
 use serde::{Deserialize, Serialize};
 
+use crate::serial_link::SerialLink;
 use crate::signing::LinkId;
 use crate::Error;
 
@@ -27,12 +29,17 @@ pub(crate) const RADIO_STATUS_ID: u32 = 109;
 /// sending, its read never returns, a closed link's reader never ends and
 /// the serial port stays taken.
 pub struct Connection {
-    mav: mavlink::Connection<MavMessage>,
+    mav: Mav,
     signing: Option<Signing>,
     /// The next sequence number, for every message we send. Held until the
     /// bytes are out: a receiver refuses a message signed before one it
     /// already has.
     sequence: Mutex<u8>,
+}
+
+enum Mav {
+    Net(mavlink::Connection<MavMessage>),
+    Serial(SerialLink),
 }
 
 struct Signing {
@@ -43,12 +50,11 @@ struct Signing {
 }
 
 impl Connection {
-    fn new(
-        mut mav: mavlink::Connection<MavMessage>,
-        signing: Option<(SigningConfig, bool, Option<LinkId>)>,
-    ) -> Self {
+    fn new(mut mav: Mav, signing: Option<(SigningConfig, bool, Option<LinkId>)>) -> Self {
         // Radios may report their signal in MAVLink 1 (see recv_raw).
-        mav.set_allow_recv_any_version(true);
+        if let Mav::Net(mav) = &mut mav {
+            mav.set_allow_recv_any_version(true);
+        }
         Self {
             mav,
             signing: signing.map(|(config, allow_unsigned, id)| Signing {
@@ -64,7 +70,10 @@ impl Connection {
     /// MAVLink 1) is an `Interrupted` error, so the caller gets to look at
     /// its stop flag.
     pub fn recv_raw(&self) -> Result<MAVLinkMessageRaw, MessageReadError> {
-        let raw = self.mav.recv_raw()?;
+        let raw = match &self.mav {
+            Mav::Net(mav) => mav.recv_raw()?,
+            Mav::Serial(port) => port.recv_raw()?,
+        };
         let radio = raw.message_id() == RADIO_STATUS_ID;
         let ok = match (&raw, &self.signing) {
             // Only MAVLink 2 is read from vehicles.
@@ -101,7 +110,18 @@ impl Connection {
         if let Some(s) = signing {
             s.data.sign_message(&mut raw);
         }
-        self.mav.send_raw(&MAVLinkMessageRaw::V2(raw))
+        let raw = MAVLinkMessageRaw::V2(raw);
+        match &self.mav {
+            Mav::Net(mav) => mav.send_raw(&raw),
+            Mav::Serial(port) => port.send_raw(&raw),
+        }
+    }
+
+    /// The link's reader has ended: give its serial port back.
+    pub(crate) fn reader_ended(&self) {
+        if let Mav::Serial(port) = &self.mav {
+            port.close();
+        }
     }
 }
 
@@ -304,7 +324,7 @@ impl LinkConfig {
                 let conn = cfg
                     .connect::<MavMessage>()
                     .map_err(|e| Error::Open(self.to_url(), e.to_string()))?;
-                Ok((signed(conn), None, Waker(Wake::Tcp(wake))))
+                Ok((signed(Mav::Net(conn)), None, Waker(Wake::Tcp(wake))))
             }
             LinkConfig::Udp { bind, port } => {
                 // Several vehicles may send to this port: a relay answers
@@ -322,12 +342,19 @@ impl LinkConfig {
                     .connect::<MavMessage>()
                     .map_err(err)?;
                 Ok((
-                    signed(conn),
+                    signed(Mav::Net(conn)),
                     Some(LinkGuard::UdpHub(hub)),
                     Waker(Wake::Nothing),
                 ))
             }
-            _ => Ok((self.open()?, None, Waker(Wake::Nothing))),
+            _ => {
+                let conn = self.open()?;
+                let wake = match &conn.mav {
+                    Mav::Serial(port) => Wake::Serial(port.stop_flag()),
+                    Mav::Net(_) => Wake::Nothing,
+                };
+                Ok((conn, None, Waker(wake)))
+            }
         }
     }
 
@@ -350,9 +377,11 @@ impl LinkConfig {
             LinkConfig::Tcp { host, port } => {
                 TcpConfig::new(format!("{host}:{port}"), TcpMode::TcpOut).connect::<MavMessage>()
             }
-            LinkConfig::Serial { port, baud } => SerialConfig::new(port.clone(), *baud)
-                .timeout(timeout)
-                .connect::<MavMessage>(),
+            LinkConfig::Serial { port, baud } => {
+                return SerialLink::open(port, *baud, timeout)
+                    .map(|port| signed(Mav::Serial(port)))
+                    .map_err(|e| Error::Open(self.to_url(), e.to_string()));
+            }
             LinkConfig::Uavlink { .. }
             | LinkConfig::MspSerial { .. }
             | LinkConfig::MspTcp { .. } => {
@@ -360,12 +389,12 @@ impl LinkConfig {
             }
         }
         .map_err(|e| Error::Open(self.to_url(), e.to_string()))?;
-        Ok(signed(conn))
+        Ok(signed(Mav::Net(conn)))
     }
 }
 
 /// The connection with the signing settings in force now.
-fn signed(conn: mavlink::Connection<MavMessage>) -> Connection {
+fn signed(conn: Mav) -> Connection {
     let config = crate::signing::config();
     Connection::new(
         conn,
@@ -376,13 +405,14 @@ fn signed(conn: mavlink::Connection<MavMessage>) -> Connection {
 /// Gets a link's reader back to its stop flag when the link closes.
 ///
 /// Most readers return every read timeout; a TCP one is woken by shutting
-/// its socket.
+/// its socket, a serial one by a flag it looks at between reads.
 pub struct Waker(Wake);
 
 enum Wake {
     Nothing,
     /// Shut the socket: the read fails at once.
     Tcp(std::net::TcpStream),
+    Serial(Arc<AtomicBool>),
 }
 
 impl Waker {
@@ -392,6 +422,7 @@ impl Waker {
             Wake::Tcp(s) => {
                 let _ = s.shutdown(std::net::Shutdown::Both);
             }
+            Wake::Serial(stop) => stop.store(true, Ordering::SeqCst),
         }
     }
 }
@@ -401,10 +432,13 @@ impl Waker {
 pub struct SerialPortInfo {
     pub name: String,
     pub description: String,
+    /// The port a flight controller talks MAVLink on over its own USB plug:
+    /// not its second port, and not while it is still in its bootloader.
+    pub autopilot: bool,
 }
 
 /// USB vendor ids of flight controllers (ArduPilot, 3DR/PX4, CubePilot, Holybro, mRo, CUAV...).
-const AUTOPILOT_VIDS: &[u16] = &[0x1209, 0x26ac, 0x2dae, 0x3162, 0x35a7, 0x3185, 0x27ac];
+pub(crate) const AUTOPILOT_VIDS: &[u16] = &[0x1209, 0x26ac, 0x2dae, 0x3162, 0x35a7, 0x3185, 0x27ac];
 
 /// vid, pid, serial number, interface, product name.
 type UsbIds = (u16, u16, Option<String>, Option<u8>, String);
@@ -424,6 +458,15 @@ fn strip_com_suffix(s: &str, port: &str) -> String {
         .unwrap_or(s)
         .trim()
         .to_string()
+}
+
+/// Whether a USB product name is a board's bootloader ("CubeOrange-BL",
+/// "PX4 BL FMU v5.x"), which it shows for a few seconds after it is plugged in.
+fn is_bootloader_name(product: &str) -> bool {
+    let p = product.trim().to_ascii_lowercase();
+    ["-bl", "_bl", " bl"].iter().any(|e| p.ends_with(e))
+        || p.starts_with("px4 bl ")
+        || p.contains("bootloader")
 }
 
 /// Name the ports. A flight controller with two USB serial interfaces (dual
@@ -452,6 +495,7 @@ fn describe(raw: Vec<RawPort>) -> Vec<SerialPortInfo> {
                     SerialPortInfo {
                         name: r.name.clone(),
                         description: d.into(),
+                        autopilot: false,
                     },
                 );
             };
@@ -475,6 +519,7 @@ fn describe(raw: Vec<RawPort>) -> Vec<SerialPortInfo> {
             if d.is_empty() {
                 d = format!("USB {vid:04x}:{pid:04x}");
             }
+            let bootloader = is_bootloader_name(&d);
             let mut order = 0;
             if siblings.len() > 1 {
                 let first = siblings
@@ -492,6 +537,7 @@ fn describe(raw: Vec<RawPort>) -> Vec<SerialPortInfo> {
                 SerialPortInfo {
                     name: r.name.clone(),
                     description: d,
+                    autopilot: known == 0 && order == 0 && !bootloader,
                 },
             )
         })
@@ -585,7 +631,7 @@ mod tests {
             .unwrap();
         let config = SigningConfig::new([7; 32], 0, true, allow_unsigned);
         (
-            Connection::new(mav, Some((config, allow_unsigned, None))),
+            Connection::new(Mav::Net(mav), Some((config, allow_unsigned, None))),
             to,
         )
     }
@@ -595,7 +641,7 @@ mod tests {
             .connect::<MavMessage>()
             .unwrap();
         Connection::new(
-            mav,
+            Mav::Net(mav),
             key.map(|k| (SigningConfig::new(k, 0, true, false), false, None)),
         )
     }
@@ -648,7 +694,7 @@ mod tests {
             .read_timeout(Duration::from_millis(200))
             .connect::<MavMessage>()
             .unwrap();
-        let link = Connection::new(mav, None);
+        let link = Connection::new(Mav::Net(mav), None);
         let h = MavHeader::default();
         let heartbeat = MavMessage::HEARTBEAT(Default::default());
         let radio = MavMessage::RADIO_STATUS(Default::default());
@@ -757,5 +803,47 @@ mod tests {
                 "COM1 "
             ]
         );
+    }
+
+    #[test]
+    fn autopilot_ports() {
+        let port = |name: &str, vid: u16, iface: Option<u8>, product: &str| RawPort {
+            name: name.into(),
+            usb: Some((vid, 0x5740, Some(name[..4].into()), iface, product.into())),
+            bluetooth: false,
+        };
+        let found = |raw: Vec<RawPort>| -> Vec<String> {
+            describe(raw)
+                .into_iter()
+                .filter(|p| p.autopilot)
+                .map(|p| p.name)
+                .collect()
+        };
+        assert_eq!(
+            found(vec![port("COM5", 0x1209, None, "Pixhawk1-1M")]),
+            ["COM5"]
+        );
+        // Windows' own driver names no board.
+        assert_eq!(
+            found(vec![port("COM5", 0x1209, None, "USB Serial Device (COM5)")]),
+            ["COM5"]
+        );
+        // One board with two ports: only the one that talks MAVLink.
+        assert_eq!(
+            found(vec![
+                port("COM4-2", 0x2dae, Some(2), "CubeOrange"),
+                port("COM4-0", 0x2dae, Some(0), "CubeOrange"),
+            ]),
+            ["COM4-0"]
+        );
+        // A telemetry radio, a GPS, and boards still in their bootloader.
+        for p in [
+            port("COM7", 0x10c4, None, "CP2102 USB to UART Bridge"),
+            port("COM8", 0x1546, None, "u-blox GNSS receiver"),
+            port("COM9", 0x2dae, None, "CubeOrange-BL (COM9)"),
+            port("COM3", 0x26ac, None, "PX4 BL FMU v5.x"),
+        ] {
+            assert!(found(vec![p.clone()]).is_empty(), "{p:?}");
+        }
     }
 }

@@ -15,6 +15,10 @@
   "loss": "{{pct}}% hilang",
   "rename": "Ganti nama",
   "renameHint": "Klik dua kali untuk mengganti nama",
+  "remove": "Hapus koneksi",
+  "removeHelp": "Juga menghapusnya dari layar mulai, tautan terakhir, dan armada tersimpan. Penerbangan dan log tetap ada.",
+  "removed": "{{name}} dihapus",
+  "removedFleets": "{{name}} dihapus, juga dari {{fleets}}",
   "linkCount_one": "{{count}} tautan",
   "linkCount_other": "{{count}} tautan",
   "waitingMany": "Tautan terbuka, menunggu kendaraan…"

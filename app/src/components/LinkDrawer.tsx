@@ -4,12 +4,13 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Fold } from "./Fold";
 import { useTranslation } from "react-i18next";
 import { ResetSection } from "./ResetSection";
-import { Cable, ChevronRight, Globe, Network, Plus, Radio, Search, Stethoscope, Usb, X } from "lucide-react";
+import { Cable, ChevronRight, Globe, Network, Plus, Radio, Search, Stethoscope, Trash2, Usb, X } from "lucide-react";
 import { core, type SerialPortInfo } from "../lib/core";
 import { HelpTip } from "./HelpTip";
 import { definePrefs } from "../lib/prefs";
 import { autoDetect, errorText } from "../lib/actions";
 import { connectTo } from "../lib/connectTo";
+import { removeConnection } from "../lib/removeConnection";
 import { guardLinkChange } from "../lib/safety";
 import { applyGroundStation } from "../lib/groundStation";
 import { useApp, type Settings as AppSettings } from "../lib/store";
@@ -188,6 +189,9 @@ function RecentLinks() {
       {recent.map((u) => (
         <div key={u} className="flex items-center gap-2 px-3 py-1 hover:bg-raised/50">
           <LinkLabel url={u} />
+          <button className="btn btn-ghost h-6 w-6 p-0" title={t("connections.remove")} aria-label={`${t("connections.remove")}: ${linkText(u)}`} onClick={() => void removeConnection(u)}>
+            <Trash2 size={12} />
+          </button>
           <button className="btn h-6" onClick={() => connectTo(u)}>
             {t("link.connect")}
           </button>

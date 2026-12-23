@@ -62,6 +62,7 @@ pub mod remote_log;
 pub mod review;
 pub mod rtk;
 pub mod scripting;
+mod serial_link;
 pub mod serial_ports;
 pub mod servo;
 pub mod shell;

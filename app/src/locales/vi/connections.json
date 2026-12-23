@@ -15,6 +15,10 @@
   "loss": "mất {{pct}}%",
   "rename": "Đổi tên",
   "renameHint": "Nhấp đúp để đổi tên",
+  "remove": "Xóa kết nối",
+  "removeHelp": "Cũng gỡ khỏi màn hình bắt đầu, các kết nối gần đây và các đội đã lưu. Chuyến bay và nhật ký vẫn còn.",
+  "removed": "Đã xóa {{name}}",
+  "removedFleets": "Đã xóa {{name}}, cả khỏi {{fleets}}",
   "linkCount_one": "{{count}} liên kết",
   "linkCount_other": "{{count}} liên kết",
   "waitingMany": "Liên kết đã mở, đang chờ phương tiện…"

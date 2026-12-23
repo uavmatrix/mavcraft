@@ -159,6 +159,19 @@ export function Toasts() {
             {head && <span className="text-muted shrink-0">{head}</span>}
             <span className="flex-1">{text}</span>
             {!lines && x.count > 1 && <span className="px-1 rounded-sm bg-raised text-muted text-[0.85em] num">×{x.count}</span>}
+            {x.action && (
+              <button
+                type="button"
+                className="shrink-0 rounded-sm px-1 font-semibold text-primary hover:underline"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  dismiss(x.id);
+                  x.action!.run();
+                }}
+              >
+                {x.action.label}
+              </button>
+            )}
             {close(x)}
           </div>
         );

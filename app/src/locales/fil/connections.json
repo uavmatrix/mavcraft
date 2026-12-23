@@ -15,6 +15,10 @@
   "loss": "{{pct}}% nawala",
   "rename": "Palitan ang pangalan",
   "renameHint": "I-double click para palitan ang pangalan",
+  "remove": "Alisin ang koneksyon",
+  "removeHelp": "Inaalis din ito sa start screen, sa mga kamakailang link at sa mga naka-save na fleet. Mananatili ang mga flight at log.",
+  "removed": "Inalis ang {{name}}",
+  "removedFleets": "Inalis ang {{name}}, pati sa {{fleets}}",
   "linkCount_one": "{{count}} link",
   "linkCount_other": "{{count}} na link",
   "waitingMany": "Bukas ang mga link, naghihintay ng mga sasakyan…"

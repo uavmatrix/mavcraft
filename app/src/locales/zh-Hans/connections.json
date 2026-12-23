@@ -15,6 +15,10 @@
   "loss": "丢包 {{pct}}%",
   "rename": "重命名",
   "renameHint": "双击重命名",
+  "remove": "移除连接",
+  "removeHelp": "同时从开始页面、最近的链路和已保存的机队中移除。飞行记录和日志会保留。",
+  "removed": "已移除 {{name}}",
+  "removedFleets": "已移除 {{name}}，并从 {{fleets}} 中移除",
   "linkCount_one": "{{count}} 条链路",
   "linkCount_other": "{{count}} 条链路",
   "waitingMany": "链路已打开，正在等待飞行器…"

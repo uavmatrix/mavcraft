@@ -24,6 +24,17 @@ describe("plan on the vehicle", () => {
     expect(view()).toEqual({ kind: "onVehicle", count: 2, at: 1000, how: "written" });
   });
 
+  it("has nothing to say about an erased plan until there is one on screen", () => {
+    wrote(1, [], 0, 1000);
+    expect(view([home]).kind).toBe("unknown");
+    expect(view([]).kind).toBe("unknown");
+    expect(view().kind).toBe("edited");
+    // Written again from another ground station.
+    expect(view([home], 1, 0, 3).kind).toBe("changedOnVehicle");
+    expect(view([home], 1, 77, 3).kind).toBe("changedOnVehicle");
+    expect(view(plan, 1, 77, 3).kind).toBe("changedOnVehicle");
+  });
+
   it("goes back to matching when an edit is undone", () => {
     wrote(1, plan, 0, 1000);
     const moved = [home, wp(1, 59.91, 10.71), wp(2, 59.93, 10.72)];

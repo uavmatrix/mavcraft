@@ -1029,12 +1029,21 @@
     "clearSelection": "Svuota",
     "selectShown": "Seleziona tutti i mostrati",
     "changedHint": "Modificato dalla connessione",
+    "byYou": "Modificato da te",
+    "byYouHint": "Modificato in questa app su questo computer",
+    "byYouEmpty": "Ancora nulla. Qui compare ciò che modifichi in questa app da ora in poi, con il valore che aveva prima.",
+    "sensors": "Calibrazione e sensori",
+    "sensorsHint": "Bussola, livello, ID dei sensori e altri valori da una calibrazione o dai sensori",
+    "other": "Altro",
+    "otherHint": "Impostato in precedenza, in un altro programma o dal veicolo stesso",
+    "before": "Prima della tua modifica",
+    "wasBefore": "Era {{value}} prima che la modificassi, {{when}}",
     "write_many": "Scrivi {{count}} modifiche",
     "writtenCount_many": "Scritti {{count}} parametri",
     "resetCount_many": "Ripristinati {{count}} parametri ai valori predefiniti"
   },
   "planImport": {
-    "openHint": "Apri una missione (.plan, .waypoints) o forme (KML, KMZ, shapefile)",
+    "openHint": "Apri una missione (.plan, .waypoints, .mission) o forme (KML, KMZ, shapefile)",
     "opened": "Aperto {{name}}",
     "openedSkipped": "Aperto {{name}}. Non importato: {{what}}",
     "fence": "geofence",
@@ -1074,7 +1083,8 @@
     "hide": "Nascondi",
     "complex_many": "{{count}} pattern senza waypoint",
     "wpCount_many": "→ {{count}} waypoint",
-    "addedWaypoints_many": "Aggiunti {{count}} waypoint"
+    "addedWaypoints_many": "Aggiunti {{count}} waypoint",
+    "holesLeft": "I fori nel poligono non vengono usati qui."
   },
   "profile": {
     "toggle": "Profilo del terreno",
@@ -1152,6 +1162,8 @@
     "title": "Piano",
     "unsaved": "Non salvato",
     "upload": "Scrivi missione sul veicolo",
+    "erase": "Cancella il piano sul veicolo",
+    "erased": "Piano cancellato da {{name}}",
     "uploaded_one": "Scritto {{count}} elemento",
     "uploaded_other": "Scritti {{count}} elementi",
     "itemN": "elemento {{n}}",
@@ -4453,6 +4465,8 @@
       "help": "Assegna a ogni veicolo la sua porta UDP. I veicoli vengono instradati in base al collegamento su cui sono stati associati."
     },
     "action": {
+      "vtolForward": "Passa al volo in avanti",
+      "vtolHover": "Passa all'hovering",
       "arm": "Arma",
       "disarm": "Disarma",
       "takeoff": "Decolla",
@@ -4502,6 +4516,8 @@
       "setHomeCurrent": "Imposta casa sul veicolo"
     },
     "impact": {
+      "vtolForward": "Accelera e prosegue come aereo",
+      "vtolHover": "Rallenta e resta in hovering",
       "loiterRadius": "Gira a {{r}} m, in senso orario ({{name}})",
       "loiterRadiusCcw": "Gira a {{r}} m, in senso antiorario ({{name}})",
       "arm": "Si arma in {{mode}}",
@@ -4562,6 +4578,10 @@
       "setHomeCurrentNew": "Imposta casa dove si trova ora"
     },
     "skip": {
+      "alreadyForward": "Già in volo in avanti",
+      "alreadyHovering": "Già in hovering",
+      "transitioning": "Transizione in corso tra hovering e volo in avanti",
+      "noForwardIn": "Impossibile passare al volo in avanti in {{mode}}",
       "alreadyArmed": "Già armato",
       "alreadyDisarmed": "Già disarmato",
       "airborne": "In volo",
@@ -4680,6 +4700,7 @@
       "turn": "In attesa del turno (parte dopo {{s}} s)"
     },
     "what": {
+      "transition": "passaggio tra hovering e volo in avanti",
       "arm": "armamento",
       "disarm": "disarmo",
       "armed": "stato armato",
@@ -5330,6 +5351,11 @@
       "body": "Ogni foto e video su di esso verrà eliminato. Non si può annullare.",
       "ok": "Cancella"
     },
+    "eraseMission": {
+      "title": "Cancellare il piano su {{name}}?",
+      "body": "Il veicolo resta senza piano. Il piano sullo schermo rimane, e così il geofence e i punti rally sul veicolo.",
+      "ok": "Cancella"
+    },
     "follow": {
       "title": "Farti seguire da {{name}}?",
       "body": "{{name}} passa a {{mode}}, vola alla posizione impostata e la mantiene mentre ti muovi.",
@@ -5900,6 +5926,8 @@
     }
   },
   "flightStrip": {
+    "vtolForward": "Avanti",
+    "vtolHover": "Hovering",
     "label": "Comandi di volo",
     "pause": "Pausa",
     "pauseHelp": "Fermati dove sei. In una missione, Continua la riprende",
@@ -5968,6 +5996,7 @@
     "stepHelp": "Cambia di {{step}} da adesso",
     "tooLow": "Così scenderebbe sotto 1 m sopra home",
     "about": {
+      "vtolTransition": "Passa dall'hovering al volo in avanti e viceversa. Appare solo sui VTOL PX4.",
       "pause": "Si ferma dove si trova; diventa Continua quando è in pausa.",
       "alt": "Sale o scende dove si trova, poi mantiene la quota.",
       "speed": "Cambia la velocità di volo o di marcia.",

@@ -195,6 +195,8 @@ export interface VehicleCommands {
   speed_modes: string[];
   /** Abort landing (MAV_CMD_DO_GO_AROUND) works while it flies a mission landing item (ArduPlane, QuadPlane). */
   go_around: boolean;
+  /** The switch between hover and forward flight is a command of its own (PX4 VTOL). */
+  vtol_transition?: boolean;
   /**
    * The radius a fixed-wing circles at when it loiters: `param` in metres
    * (WP_LOITER_RAD, NAV_LOITER_RAD), `direction` when a negative value
@@ -720,6 +722,17 @@ export interface Param {
   index: number;
 }
 
+/** A parameter changed from here on this drone (the core's `param_edits::ParamEdit`). */
+export interface ParamEdit {
+  /** Before the first change from here. */
+  old: number;
+  /** As last written from here. */
+  value: number;
+  atMs: number;
+  /** Written by a calibration, not picked by the user. */
+  calibration?: boolean;
+}
+
 /** A mission rebuilt to resume part way (the core's `mission_resume::Resumed`). */
 export interface Resumed {
   items: MissionItem[];
@@ -821,6 +834,8 @@ export interface FlightMode {
 export interface SerialPortInfo {
   name: string;
   description: string;
+  /** A flight controller's own USB port, the one it talks MAVLink on. */
+  autopilot: boolean;
 }
 
 /** ADS-B proximity level, lowest first. */
@@ -1255,6 +1270,8 @@ export interface FleetVehicle {
   wp_current: number;
   /** MISSION_CURRENT.mission_state: 5 = flown to the end; 0 unknown. */
   mission_state: number;
+  /** How a VTOL flies now (MAV_VTOL_STATE): 1 changing to forward flight, 2 to hover, 3 hovering, 4 forward flight; 0 for anything else. */
+  vtol_state?: number;
   wp_dist: number;
   nav_bearing: number;
   target_bearing: number;
@@ -1298,6 +1315,7 @@ export type FleetAction =
   | { kind: "jumpTag"; tag: number }
   /** Cruise speed now, m/s (ground speed or airspeed per vehicle, `VehicleCommands.speed`). */
   | { kind: "changeSpeed"; speed: number }
+  | { kind: "vtolTransition"; forward: boolean }
   /** Each vehicle's own flight plan (home first), by sysid. */
   | { kind: "uploadMission"; missions: [number, MissionItem[]][] }
   /** Take off if needed (to `alt`, or the vehicle's entry in `alts`), then fly the mission. */
@@ -1373,6 +1391,7 @@ export type CoreEvent =
   | { type: "paramsLoaded"; sysid: number; count: number }
   | { type: "vehicleRestarted"; sysid: number }
   | { type: "paramDefaults" }
+  | { type: "paramEdits" }
   | { type: "paramChanged"; name: string; value: number }
   | { type: "missionProgress"; kind?: MissionKind; op: "upload" | "download"; done: number; total: number }
   | { type: "accelCalPos"; pos: number }
@@ -1497,6 +1516,8 @@ export interface GeoFeature {
   name: string;
   shape: "point" | "line" | "polygon";
   points: { lat: number; lon: number; alt: number | null }[];
+  /** Holes of a polygon. */
+  holes?: { lat: number; lon: number; alt: number | null }[][];
 }
 export type Opened = { kind: "mission"; name: string; file: PlanFile } | { kind: "shapes"; name: string; features: GeoFeature[] };
 
@@ -1795,6 +1816,7 @@ export const core = {
   },
   params: () => invoke<Param[]>("params"),
   paramDefaults: () => invoke<Record<string, number>>("param_defaults"),
+  paramEdits: () => invoke<{ sysid: number; edits: Record<string, ParamEdit> }>("param_edits"),
   refreshParams: () => invoke<number>("refresh_params"),
   /** Read a few parameters by name: the ones a feature adds once switched on. */
   readParams: (names: string[]) => invoke<Param[]>("read_params", { names }),
@@ -1818,7 +1840,8 @@ export const core = {
   fleetFileWrite: (path: string, text: string) => invoke<void>("fleet_file_write", { path, text }),
   missionDownload: (kind: MissionKind = "mission") => invoke<MissionItem[]>("mission_download", { kind }),
   missionUpload: (items: MissionItem[], kind: MissionKind = "mission") => invoke<MissionWritten>("mission_upload", { items, kind }),
-  missionClear: (kind: MissionKind = "mission") => invoke<void>("mission_clear", { kind }),
+  /** `expect`: the vehicle it is for (refused if another is active). The flight plan only goes while disarmed. */
+  missionClear: (kind: MissionKind = "mission", expect?: number) => invoke<void>("mission_clear", { kind, ...(expect === undefined ? {} : { expect }) }),
   /** Rebuild the vehicle's mission to resume at item `from` and upload it (disarmed only). */
   missionResume: (from: number, expect: string | null) => invoke<Resumed>("mission_resume", { from, expect }),
   /** Fingerprint of a mission read from a vehicle (home left out), to tell whether it is still the same mission. */
@@ -1829,7 +1852,7 @@ export const core = {
   missionStartNow: () => invoke<void>("mission_start_now"),
   missionSave: (items: MissionItem[], kind: MissionKind = "mission") => invoke<boolean>("mission_save", { items, kind }),
   missionLoad: () => invoke<MissionItem[] | null>("mission_load"),
-  /** Pick a mission (.plan, .waypoints) or GIS file (KML, KMZ, shapefile) and read it. */
+  /** Pick a mission (.plan, .waypoints, .mission) or GIS file (KML, KMZ, shapefile) and read it. */
   planOpen: () => invoke<Opened | null>("plan_open"),
   /** Read a mission file opened with the app (Explorer, Finder, "Open with"). */
   planOpenPath: (path: string) => invoke<Opened>("plan_open_path", { path }),

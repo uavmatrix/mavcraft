@@ -3704,7 +3704,6 @@ dependencies = [
  "crc-any",
  "memchr",
  "serde",
- "serialport",
  "sha2 0.11.3",
 ]
 

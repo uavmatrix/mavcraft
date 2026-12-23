@@ -1015,10 +1015,19 @@
     "resetOne": "Auf Standard zurücksetzen ({{value}})",
     "clearSelection": "Leeren",
     "selectShown": "Alle angezeigten auswählen",
-    "changedHint": "Seit Verbindung geändert"
+    "changedHint": "Seit Verbindung geändert",
+    "byYou": "Von Ihnen geändert",
+    "byYouHint": "In dieser App auf diesem Computer geändert",
+    "byYouEmpty": "Noch nichts. Was Sie ab jetzt in dieser App ändern, wird hier mit dem vorherigen Wert aufgeführt.",
+    "sensors": "Kalibrierung und Sensoren",
+    "sensorsHint": "Kompass, Horizontierung, Sensor-IDs und andere Werte aus einer Kalibrierung oder den Sensoren",
+    "other": "Sonstige",
+    "otherHint": "Früher gesetzt, in einem anderen Programm oder vom Fahrzeug selbst",
+    "before": "Vor Ihrer Änderung",
+    "wasBefore": "Vor Ihrer Änderung war es {{value}}, {{when}}"
   },
   "planImport": {
-    "openHint": "Mission (.plan, .waypoints) oder Formen (KML, KMZ, Shapefile) öffnen",
+    "openHint": "Mission (.plan, .waypoints, .mission) oder Formen (KML, KMZ, Shapefile) öffnen",
     "opened": "{{name}} geöffnet",
     "openedSkipped": "{{name}} geöffnet. Nicht importiert: {{what}}",
     "fence": "Geofence",
@@ -1055,7 +1064,8 @@
     "addedOverlay": "{{name}} als Kartenebene hinzugefügt",
     "overlays": "Kartenebenen",
     "show": "Anzeigen",
-    "hide": "Ausblenden"
+    "hide": "Ausblenden",
+    "holesLeft": "Löcher im Polygon werden hier nicht verwendet."
   },
   "profile": {
     "toggle": "Geländeprofil",
@@ -1129,6 +1139,8 @@
     "title": "Planen",
     "unsaved": "Nicht gespeichert",
     "upload": "Mission auf Fahrzeug schreiben",
+    "erase": "Plan auf dem Fahrzeug löschen",
+    "erased": "Plan von {{name}} gelöscht",
     "uploaded_one": "{{count}} Element geschrieben",
     "uploaded_other": "{{count}} Elemente geschrieben",
     "itemN": "Element {{n}}",
@@ -4409,6 +4421,8 @@
       "help": "Gib jedem Fahrzeug seinen eigenen UDP-Port. Fahrzeuge werden über die Verbindung geroutet, über die sie gekoppelt wurden."
     },
     "action": {
+      "vtolForward": "In den Vorwärtsflug wechseln",
+      "vtolHover": "In den Schwebeflug wechseln",
       "arm": "Scharfschalten",
       "disarm": "Entwaffnen",
       "takeoff": "Starten",
@@ -4458,6 +4472,8 @@
       "setHomeCurrent": "Home an Fluggerätposition setzen"
     },
     "impact": {
+      "vtolForward": "Beschleunigt und fliegt als Flugzeug weiter",
+      "vtolHover": "Bremst ab und schwebt",
       "loiterRadius": "Kreist mit {{r}} m im Uhrzeigersinn ({{name}})",
       "loiterRadiusCcw": "Kreist mit {{r}} m gegen den Uhrzeigersinn ({{name}})",
       "arm": "Wird in {{mode}} scharf geschaltet",
@@ -4518,6 +4534,10 @@
       "setHomeCurrentNew": "Setzt Home an die aktuelle Position"
     },
     "skip": {
+      "alreadyForward": "Bereits im Vorwärtsflug",
+      "alreadyHovering": "Schwebt bereits",
+      "transitioning": "Wechselt gerade zwischen Schwebe- und Vorwärtsflug",
+      "noForwardIn": "In {{mode}} ist kein Wechsel in den Vorwärtsflug möglich",
       "alreadyArmed": "Bereits scharf",
       "alreadyDisarmed": "Bereits entwaffnet",
       "airborne": "In der Luft",
@@ -4632,6 +4652,7 @@
       "turn": "Wartet auf seinen Start (startet nach {{s}} s)"
     },
     "what": {
+      "transition": "Wechsel zwischen Schwebe- und Vorwärtsflug",
       "arm": "Scharfschalten",
       "disarm": "Entwaffnen",
       "armed": "Scharf-Zustand",
@@ -5275,6 +5296,11 @@
       "body": "Jedes Foto und Video darauf wird gelöscht. Das kann nicht rückgängig gemacht werden.",
       "ok": "Löschen"
     },
+    "eraseMission": {
+      "title": "Plan auf {{name}} löschen?",
+      "body": "Das Fahrzeug hat danach keinen Plan mehr. Der Plan auf dem Bildschirm bleibt, ebenso Geofence und Sammelpunkte auf dem Fahrzeug.",
+      "ok": "Löschen"
+    },
     "follow": {
       "title": "Mit {{name}} dir folgen?",
       "body": "{{name}} wechselt zu {{mode}} und fliegt zu dem Versatz, den du eingestellt hast, und hält ihn, während du dich bewegst.",
@@ -5843,6 +5869,8 @@
     }
   },
   "flightStrip": {
+    "vtolForward": "Vorwärts",
+    "vtolHover": "Schweben",
     "label": "Flugsteuerung",
     "pause": "Pause",
     "pauseHelp": "Hält an der aktuellen Stelle. Bei einer Mission nimmt Weiter sie wieder auf",
@@ -5911,6 +5939,7 @@
     "stepHelp": "Um {{step}} ab jetzt ändern",
     "tooLow": "Das würde es unter 1 m über Home bringen",
     "about": {
+      "vtolTransition": "Wechselt zwischen Schwebe- und Vorwärtsflug. Wird nur bei PX4-VTOLs angezeigt.",
       "pause": "Hält an der aktuellen Stelle; wird während der Pause zu Weiter.",
       "alt": "Steigt oder sinkt an der aktuellen Stelle und hält dann.",
       "speed": "Ändert die Geschwindigkeit, mit der es fliegt oder fährt.",

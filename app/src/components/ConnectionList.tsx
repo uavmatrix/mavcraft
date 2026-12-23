@@ -6,7 +6,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { Check, Copy, Globe, LayoutDashboard, MoreHorizontal, Network, Pencil, Plus, Radio, RotateCcw, SatelliteDish, Search, Stethoscope, Usb, Video, X } from "lucide-react";
+import { Check, Copy, Globe, LayoutDashboard, MoreHorizontal, Network, Pencil, Plus, Radio, RotateCcw, SatelliteDish, Search, Stethoscope, Trash2, Usb, Video, X } from "lucide-react";
 import { core, type FleetVehicle } from "../lib/core";
 import { run } from "../lib/actions";
 import { guard, guarded } from "../lib/safety";
@@ -15,7 +15,8 @@ import { setVehicleMeta, useFleet, vehicleColor, vehicleMetaOf, vehicleName } fr
 import { UAVLINK_PREFIX, droneBrand, droneName, useUavlink, isUavlink, linkSummary, noTelemetry, useUavLinkFor, type UavLink } from "../lib/uavlink";
 import { PathWord, UavlinkDetails } from "./UavcastLink";
 import { VideoPlaceItems } from "./VideoSourceActions";
-import { forgetOpenLinks } from "../lib/savedFleets";
+import { forgetOpenLinks, isReplayLink, simLinks } from "../lib/savedFleets";
+import { removeConnection } from "../lib/removeConnection";
 import { userDisconnected } from "../lib/demo";
 import { closeReplay, useLogs } from "../lib/logs";
 import { MAX_LINK_NAME, linkName, setLinkName } from "../lib/linkNames";
@@ -452,6 +453,20 @@ function RowMenu({ url, id, removable, armed, onRename }: { url: string; id: str
             >
               <X size={12} />
               {t("fleet.links.remove")}
+            </button>
+          )}
+          {!isReplayLink(url) && !simLinks.has(url) && (
+            <button
+              role="menuitem"
+              className="w-full flex items-center gap-2 px-2.5 h-7 text-xs text-start text-bad hover:bg-raised"
+              title={t("connections.removeHelp")}
+              onClick={() => {
+                setOpen(false);
+                void removeConnection(url);
+              }}
+            >
+              <Trash2 size={12} />
+              {t("connections.remove")}
             </button>
           )}
         </div>,

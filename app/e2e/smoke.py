@@ -5,22 +5,26 @@ It visits every view, Setup page, Tools page and drawer and fails on a UI
 crash, an uncaught error, console.error or text like "NaN"/"undefined" on
 screen. With --fly it also flies the vehicle through the UI: a parameter
 written in the Params view, Guided, slide to arm, Takeoff, Altitude in the
-flight controls, mission write and read back in the Plan view, Start
-mission, Pause and Continue in the flight controls, Return, landing, the onboard log list in Tools, and a replay of the
+flight controls, a plan clicked on the Plan view's map, written and read
+back, Start mission, Pause and Continue in the flight controls, Return,
+landing, a second clicked plan with a takeoff flown from the ground and
+followed all the way, the onboard log list in Tools, and a replay of the
 flight's telemetry log that must give every live link back when it closes.
+--kind px4 --fly flies such a clicked plan on a PX4 quad.
 
 Needs: Xvfb on $DISPLAY, `tauri-driver` on :4444, `npx vite` on :1420 and
 the vehicle on the --url. See the app-smoke job in .github/workflows/sitl.yml.
 """
 import argparse, json, math, os, re, sys, time
 from selenium import webdriver
+from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.common.options import ArgOptions
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--name", required=True)
-ap.add_argument("--kind", required=True, choices=["copter", "plane", "rover", "boat", "sub", "other"])
+ap.add_argument("--kind", required=True, choices=["copter", "plane", "rover", "boat", "sub", "px4", "other"])
 ap.add_argument("--url", default="tcp:127.0.0.1:5760")
 ap.add_argument("--app", default=os.path.join(os.path.dirname(__file__), "../../target/debug/mavcraft"))
 ap.add_argument("--out", default=os.environ.get("RUNNER_TEMP", "/tmp") + "/mavcraft-smoke")
@@ -55,7 +59,7 @@ while ((n = w.nextNode())) {
   if (!el.offsetParent && getComputedStyle(el).position !== 'fixed') continue;
   const t = n.textContent.trim(); if (!t || seen.has(t)) continue; seen.add(t);
   if (/\bNaN\b|\bundefined\b|\[object Object\]/.test(t)) out.push(t.slice(0, 160));
-  else if (/^[a-z][a-zA-Z0-9]+(\.[a-zA-Z0-9_]+)+$/.test(t) && !/\.(com|org|io|net|log|bin|tlog|param|parm|plan|kml|kmz|json|lua|txt|apj|px4|ulg)$/.test(t)) out.push(t);
+  else if (/^[a-z][a-zA-Z0-9]+(\.[a-zA-Z0-9_]+)+$/.test(t) && !/\.(com|org|io|net|log|bin|tlog|param|parm|plan|kml|kmz|json|lua|txt|apj|px4|ulg|bson)$/.test(t)) out.push(t);
 }
 return out.slice(0, 20);"""
 
@@ -140,6 +144,12 @@ def press(label):
     time.sleep(0.6)  # the confirm dialog ignores clicks in its first 250 ms
     dlg = d.execute_script("const dl = document.querySelector('[role=alertdialog]'); if (!dl) return null; const bs = dl.querySelectorAll('button'); bs[bs.length - 1].click(); return dl.innerText.slice(0, 120);")
     return c, dlg
+
+
+def got_it():
+    """Close the alpha notice: it takes the clicks meant for the map."""
+    for b in d.find_elements(By.XPATH, "//button[normalize-space()='Got it']"):
+        b.click(); time.sleep(0.5)
 
 
 def vehicle_drawer():
@@ -231,32 +241,123 @@ def change_alt(alt):
     step(f"Flight controls: Altitude to {alt} m climbs there", wait(lambda t: abs(t["alt"] - alt) < 1.0, 40), (how, T()))
 
 
-def offset(lat, lon, n, e):
-    return lat + n / 111320.0, lon + e / (111320.0 * math.cos(math.radians(lat)))
+def metres(p, q):
+    """How far q is north and east of p (each a (lat, lon)), m."""
+    return (q[0] - p[0]) * 111320.0, (q[1] - p[1]) * 111320.0 * math.cos(math.radians(p[0]))
 
 
-def mission(legs, alt):
-    t = T()
-    item = lambda cmd, frame, x, y, z: {"seq": 0, "frame": frame, "command": cmd, "param1": 0, "param2": 0, "param3": 0, "param4": 0, "x": x, "y": y, "z": z, "autocontinue": True}
-    items = [item(16, 0, t["lat"], t["lon"], 0)] + [item(16, 3, *offset(t["lat"], t["lon"], n, e), alt) for n, e in legs] + [item(20, 2, 0, 0, 0)]
-    for i, it in enumerate(items):
-        it["seq"] = i
-    # What clicking the map in the Plan view builds, then the UI's own Write and Read.
-    js("S.useApp.getState().set({view: 'plan', mission: A[0], missionDirty: true});", items); time.sleep(2)
+def click_map(x, y):
+    """A real mouse click on the Plan map, at pixels from its top left corner."""
+    m = next(e for e in d.find_elements(By.CSS_SELECTOR, ".leaflet-container") if e.is_displayed())
+    r = m.rect
+    ActionChains(d).move_to_element_with_offset(m, round(x - r["width"] / 2), round(y - r["height"] / 2)).click().perform()
+    time.sleep(0.4)
+
+
+def add_row(which):
+    """Plan > Add > takeoff, rtl, land..."""
+    for tid in ("plan-add", "plan-add-" + which):
+        b = [e for e in d.find_elements(By.CSS_SELECTOR, f"[data-testid='{tid}']") if e.is_displayed()]
+        b[-1].click(); time.sleep(0.5)  # the menu's own: "No takeoff" above the map has one too
+
+
+def planned():
+    return js("return S.useApp.getState().mission.map(m => [m.command, m.x, m.y, m.z, m.frame]);")
+
+
+def click_plan(legs, alt, takeoff=None):
+    """Draw a plan as a user does: click the map at `legs` (m north and east of
+    home), then Add > Return and Add > Takeoff. Written and read back."""
+    js("S.useApp.getState().set({view: 'plan', mission: [], missionDirty: false}); S.useApp.setState(s => ({settings: {...s.settings, defaultWpAlt: A[0], takeoffAlt: A[1] ?? s.settings.takeoffAlt}}));", alt, takeoff)
+    time.sleep(2)
+    click_text("Close")  # the result of the last flight control stays in front of the map
+    time.sleep(0.5)
+    t = js("const t = S.useApp.getState().t; return [t.home_lat, t.home_lon];")
+    m = next(e for e in d.find_elements(By.CSS_SELECTOR, ".leaflet-container") if e.is_displayed())
+    w, h = m.rect["width"], m.rect["height"]
+    # Two clicks tell how much ground a pixel is; the wheel until the legs fit.
+    for _ in range(12):
+        js("S.useApp.getState().set({mission: []});")
+        # Clear of the cards round the edges of the map and of the vehicle, which takes a click on it.
+        px, py = w * 0.6, h * 0.6
+        click_map(px, py); click_map(px + 60, py + 40)
+        p = [(r[1], r[2]) for r in planned()[1:]]
+        if len(p) != 2:
+            return step("Plan: click waypoints on the map", False, p)
+        s_, e_ = metres(p[0], p[1])
+        scale = e_ / 60
+        n, e = metres(p[0], t)
+        x0, y0 = px + e / scale, py - n / scale
+        spots = [(x0 + le / scale, y0 - ln / scale) for ln, le in legs]
+        far = max(abs(x - w * 0.5) for x, _ in spots) > w * 0.25 or max(abs(y - h * 0.4) for _, y in spots) > h * 0.25
+        if not far and scale < 1.2:
+            break
+        d.execute_script("arguments[0].dispatchEvent(new WheelEvent('wheel', {deltaY: arguments[1], clientX: arguments[2], clientY: arguments[3], bubbles: true, cancelable: true}));", m, 240 if far else -240, m.rect["x"] + x0, m.rect["y"] + y0)
+        time.sleep(1.2)
+    js("S.useApp.getState().set({mission: []});")
+    for x, y in spots:
+        click_map(x, y)
+    got = [metres(t, (r[1], r[2])) for r in planned()[1:]]
+    ok = len(got) == len(legs) and all(math.dist(g, l) < 5 for g, l in zip(got, legs))
+    step("Plan: click waypoints on the map", ok, got)
+    add_row("rtl")  # goes after the picked row, the last one clicked
+    if takeoff:
+        add_row("takeoff")
+    want = planned()
+    cmds = [r[0] for r in want]
+    step("Plan: Add takeoff and Return", cmds == [16] + ([22] if takeoff else []) + [16] * len(legs) + [20], want)
     click_text("Write"); time.sleep(4)
     step("Plan: Write mission", not js("return S.useApp.getState().missionDirty;"), R["toasts"][-2:])
     js("S.useApp.getState().set({mission: []});"); time.sleep(0.5)
     click_text("Read"); time.sleep(4)
-    got = js("return S.useApp.getState().mission.map(m => [m.command, m.x, m.y, m.z]);")
-    ok = len(got) == len(items) and all(g[0] == w["command"] and abs(g[1] - w["x"]) < 1e-5 and abs(g[2] - w["y"]) < 1e-5 and abs(g[3] - w["z"]) < 0.01 for g, w in zip(got[1:], items[1:]))
+    got = planned()
+    # PX4 is given a place for a takeoff without one: where it stands.
+    ok = len(got) == len(want) and all(g[0] == w_[0] and abs(g[3] - w_[3]) < 0.01 and (w_[1] == 0 or math.dist(g[1:3], w_[1:3]) < 1e-5) for g, w_ in zip(got[1:], want[1:]))
     step("Plan: Read mission back", ok, got)
+
+
+def fly_plan(legs, alt, takeoff):
+    """Start the drawn plan from the ground and watch where the vehicle goes:
+    up first, then each waypoint in order along the line, and down at home."""
+    t = js("const t = S.useApp.getState().t; return [t.home_lat, t.home_lon];")
+    vehicle_drawer()
+    how = click_text("Arm and start mission"), confirm_preview()  # not press(): it would cancel the dialog with the slide
+    step("Start mission arms and starts it", wait(lambda s: s["armed"], 30), (how, T()))
+    # PX4 1.18 takes a waypoint as reached from NAV_ACC_RAD away (10 m unless set).
+    reach = js("const p = S.useApp.getState().params.NAV_ACC_RAD; return p ? p.value : 4;")
+    legs = [(0, 0)] + legs
+    todo, bad, left, seen = 1, [], None, []
+    t0 = time.time()
+    while time.time() - t0 < 300:
+        s = T()
+        at = metres(t, (s["lat"], s["lon"]))
+        seen.append([round(x, 1) for x in (*at, s["alt"])])
+        if not s["armed"]:
+            break
+        if left is None and math.hypot(*at) > 5:
+            left = s["alt"]
+        goal = legs[todo] if todo < len(legs) else (0, 0)
+        a_, b_ = legs[todo - 1], goal
+        d2 = math.dist(a_, b_) ** 2
+        k = min(1, max(0, ((at[0] - a_[0]) * (b_[0] - a_[0]) + (at[1] - a_[1]) * (b_[1] - a_[1])) / d2)) if d2 else 0
+        off = math.dist(at, (a_[0] + k * (b_[0] - a_[0]), a_[1] + k * (b_[1] - a_[1])))
+        if off > 10:
+            bad.append((round(off), todo, seen[-1]))
+        if todo < len(legs) and math.dist(at, goal) < reach:
+            if abs(s["alt"] - alt) > 2:
+                bad.append(("height", todo, seen[-1]))
+            todo += 1
+        time.sleep(0.3)
+    step("the plan's takeoff climbs before it flies off", left is not None and left > takeoff - 2, left)
+    step("it flies every waypoint in order, at its height and along the line", todo == len(legs) and not bad, (todo - 1, bad[:4], seen[::40]))
+    s = T()
+    step("Return at the end of the plan lands and disarms at home", not s["armed"] and math.hypot(*metres(t, (s["lat"], s["lon"]))) < 4, s)
 
 
 try:
     time.sleep(8)
     d.execute_script(HOOK)
-    for b in d.find_elements(By.XPATH, "//button[normalize-space()='Got it']"):
-        b.click()
+    got_it()
     if not js("return S.useApp.getState().vehicleSeen;"):
         js("await C.core.connect(A[0]);", a.url)
     t0 = time.time()
@@ -264,6 +365,7 @@ try:
         time.sleep(2)
     st = js("const s = S.useApp.getState(); return {seen: s.vehicleSeen, params: Object.keys(s.params).length, kind: s.profile && s.profile.kind};")
     step("connect and load parameters", st["seen"] and st["params"] > 200, st)
+    got_it()  # a slow start shows the alpha notice only by now
     drain("connect")
 
     for v in ["fly", "plan", "setup", "params", "tools"]:
@@ -277,6 +379,13 @@ try:
         js("S.useApp.getState().closeUnpinnedDrawers();")
     step("every view, page and drawer renders without errors", not R["errors"], R["errors"][:5])
 
+    LEGS = [(50, 0), (50, 45)]
+    if a.fly and a.kind == "px4":
+        wait(lambda t: t["fix"] >= 3 and t["has_home"], 120, 2)
+        click_plan(LEGS, 20, takeoff=12)
+        fly_plan(LEGS, 20, 12)
+        drain("flight")
+        step("no UI errors while flying", not R["errors"], R["errors"][:5])
     if a.fly and a.kind == "copter":
         rtl_alt = js("const p = S.useApp.getState().params.RTL_ALT; return p ? p.value : null;")
         param_ui("RTL_ALT", 2500)
@@ -287,7 +396,7 @@ try:
         vehicle_drawer(); press("Takeoff")
         step("Takeoff climbs to 8 m", wait(lambda t: t["alt"] > 8, 60), T())
         change_alt(15)
-        mission([(60, 0), (60, 60), (0, 60)], 20)
+        click_plan([(60, 0), (60, 60), (0, 60)], 20)
         vehicle_drawer(); press("Start mission")
         step("Start mission flies to waypoint 2", wait(lambda t: t["wp"] >= 2 and t["gs"] > 2, 90), T())
         how = strip("pause", 2), confirm_preview()
@@ -301,6 +410,8 @@ try:
         step("Start mission flies to waypoint 3", wait(lambda t: t["wp"] >= 3, 120), T())
         vehicle_drawer(); press("RTL")
         step("Return lands and disarms near home", wait(lambda t: not t["armed"] and t["home"] < 10, 240, 2), T())
+        click_plan(LEGS, 20, takeoff=12)
+        fly_plan(LEGS, 20, 12)
         js("S.useApp.getState().set({view: 'tools'}); (await import('/src/lib/tools.ts')).useTools.getState().set({page: 'logs'}); (await import('/src/lib/logLibrary.ts')).useLibraryPrefs.getState().set({filter: 'vehicle'});")
         time.sleep(8)
         n = d.execute_script("return document.querySelectorAll('table tbody tr').length;")

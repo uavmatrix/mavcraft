@@ -132,7 +132,7 @@ export interface ActiveOrbit {
 
 /** Commands after which a vehicle no longer flies its orbit. Pointing the
  * camera, moving home or the next mission item don't end one. */
-const ENDS_ORBIT: FleetAction["kind"][] = ["arm", "disarm", "takeoff", "mode", "rtl", "land", "startMission", "hold", "flyTo"];
+const ENDS_ORBIT: FleetAction["kind"][] = ["arm", "disarm", "takeoff", "mode", "rtl", "land", "startMission", "hold", "flyTo", "vtolTransition"];
 
 export const useFleet = create<FleetStore>((set) => ({
   vehicles: [],
@@ -556,8 +556,12 @@ export function openPreview(action: ActionKind, targets: number[], opts: PlanOpt
 export function jobLabel(action: FleetAction) {
   if (action.kind === "mode") return t("fleet.action.modeTo", { mode: t(`mode.${action.mode}`, { defaultValue: action.mode }) });
   if (action.kind === "changeSpeed") return t("fleet.action.changeSpeedTo", { speed: fmtUnit("speed", action.speed) });
+  if (action.kind === "vtolTransition") return t(action.forward ? "fleet.action.vtolForward" : "fleet.action.vtolHover");
   return t(`fleet.action.${action.kind}`);
 }
+
+/** Whether a vehicle still flies the orbit it was sent: a VTOL that changed between hover and forward flight doesn't. */
+export const stillOrbits = (v: FleetVehicle | undefined, o: ActiveOrbit) => !!v && v.armed && v.mode === o.mode && v.commands.orbit?.mode === o.mode;
 
 /** Send a planned command; opens the progress view unless `quiet` (a toast reports it). */
 export async function runPlan(plan: Plan, quiet = false) {
@@ -610,6 +614,8 @@ export async function retryFailed(job: Job) {
       ? { mode: a.mode, modes: useFleet.getState().modes }
       : a.kind === "changeSpeed"
         ? { speed: a.speed }
+        : a.kind === "vtolTransition"
+          ? { forward: a.forward }
         : a.kind === "orbit"
           ? { point: { lat: a.lat, lon: a.lon }, flyAlt: a.alt, orbit: { radius: a.radius, clockwise: a.clockwise, speed: a.speed, adjust: a.adjust } }
           : {};
@@ -1005,6 +1011,7 @@ async function onEvent(e: CoreEvent) {
         t: null,
         params: {},
         paramsChanged: {},
+        paramEdits: {},
         paramDefaults: {},
         paramProgress: null,
         paramsOf: null,

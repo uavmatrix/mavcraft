@@ -33,6 +33,7 @@ mod high_latency;
 pub(crate) mod logbook;
 mod logs;
 mod msp;
+mod param_edits;
 mod rtk;
 mod serial_ports;
 mod terrain;
@@ -45,6 +46,7 @@ pub use events::{HealthStatus, MetaSource};
 pub use high_latency::HighLatencyLink;
 pub use logbook::LogbookView;
 pub use logs::Replay;
+pub use param_edits::{ParamEdit, ParamEditsView};
 
 /// Our own MAVLink identity: system 255, component 190 (ground station).
 /// `GCS_SYSID` is the default; the configured system ID may differ (see `set_identity`).
@@ -201,6 +203,9 @@ pub enum CoreEvent {
         name: String,
         value: f64,
     },
+    /// The parameters changed from here on the active vehicle (`param_edits`)
+    /// are others now: one was written, or it is another vehicle.
+    ParamEdits,
     MissionProgress {
         /// "mission", "fence" or "rally".
         kind: &'static str,
@@ -322,6 +327,8 @@ pub(crate) struct Inner {
     pub(crate) link_seq: AtomicU32,
     /// Bumped by connect and disconnect; a reconnect loop stops when it changes.
     link_gen: AtomicU64,
+    /// How many `SerialPause` there are.
+    serial_pauses: Mutex<u32>,
     /// URL of the first link while it is being reopened.
     /// With the failed link's id, for its vehicles.
     reconnecting: Mutex<Option<(String, u32)>>,
@@ -436,6 +443,8 @@ pub(crate) struct Inner {
     pub(crate) hl: Mutex<high_latency::HlLinks>,
     /// The flight logbook and the flights in progress.
     pub(crate) logbook: Mutex<logbook::LogbookState>,
+    /// The parameters changed from here, per drone.
+    param_edits: Mutex<param_edits::ParamEditsState>,
 }
 
 /// Cheap to clone; all clones share the links and the fleet. Most calls act on
@@ -475,6 +484,7 @@ impl Gcs {
                 extra_links: Mutex::new(Vec::new()),
                 link_seq: AtomicU32::new(1),
                 link_gen: AtomicU64::new(0),
+                serial_pauses: Mutex::new(0),
                 reconnecting: Mutex::new(None),
                 reconnecting_extra: Mutex::new(BTreeMap::new()),
                 reconnect_seq: AtomicU64::new(1),
@@ -536,6 +546,7 @@ impl Gcs {
                 events: Mutex::new(Default::default()),
                 hl: Default::default(),
                 logbook: Default::default(),
+                param_edits: Default::default(),
             }),
             expect: None,
         };
@@ -653,6 +664,27 @@ impl Gcs {
     /// (a USB autopilot that was unplugged holds no port).
     pub fn link_is_open(&self, url: &str) -> bool {
         self.open_links().iter().any(|l| l.url == url)
+    }
+
+    /// Until the returned value is dropped, serial links that wait for their
+    /// cable don't open their port. For who needs the port of the device that
+    /// is plugged in next (a board's bootloader): the link could take it first.
+    /// Waits for a port that is being opened right now, so check for an open
+    /// link afterwards.
+    pub fn pause_serial_reopening(&self) -> SerialPause {
+        *self.inner.serial_pauses.lock().unwrap() += 1;
+        SerialPause(self.clone())
+    }
+
+    /// `open_link` for a link that is being reopened.
+    fn reopen_link(&self, cfg: &LinkConfig) -> Option<ActiveLink> {
+        // Held while the port opens: no pause can start in between.
+        let pauses = matches!(cfg, LinkConfig::Serial { .. })
+            .then(|| self.inner.serial_pauses.lock().unwrap());
+        if pauses.as_ref().is_some_and(|n| **n > 0) {
+            return None;
+        }
+        self.open_link(cfg).ok()
     }
 
     /// How to put a link back as it was after closing it for a moment
@@ -1027,6 +1059,7 @@ impl Gcs {
                         if errors > 50 {
                             log::warn!(target: "mavcraft::link", "{} read failing: {e}", src.url);
                             self.hl_link_closed(&conn);
+                            conn.reader_ended();
                             self.reader_failed(src.id, e.to_string());
                             return;
                         }
@@ -1036,6 +1069,7 @@ impl Gcs {
             }
         }
         self.hl_link_closed(&conn);
+        conn.reader_ended();
     }
 
     /// A reader gave up on its link: drop the link without joining ourselves.
@@ -1223,7 +1257,7 @@ impl Gcs {
                     if !still(&me) {
                         return;
                     }
-                    let Ok(link) = me.open_link(&cfg) else {
+                    let Some(link) = me.reopen_link(&cfg) else {
                         continue;
                     };
                     // Install it unless the user removed it or closed every
@@ -1294,7 +1328,7 @@ impl Gcs {
                     if !still(&me) {
                         return;
                     }
-                    let Ok(link) = me.open_link(&cfg) else {
+                    let Some(link) = me.reopen_link(&cfg) else {
                         continue;
                     };
                     // Install it unless the user moved on while it opened.
@@ -2693,12 +2727,21 @@ impl Gcs {
 
     /// Arm (if needed), then start the mission: AUTO (PX4 MISSION) on a
     /// disarmed vehicle otherwise waits on the ground for someone to arm it.
+    /// A vehicle still in RTL, or a copter in AUTO, from its last flight is
+    /// first put in a mode it arms in.
     pub fn arm_and_start_mission(&self) -> Result<(), Error> {
         let kind = self.require_kind()?;
         let auto = autopilot::auto_mode(kind.firmware, kind.class)
             .ok_or_else(|| Error::NotForVehicle("mission".into()))?;
         let gen = self.inner.active_gen.load(Ordering::SeqCst);
         let target = self.require_vehicle()?;
+        let still = || {
+            if self.inner.active_gen.load(Ordering::SeqCst) != gen || self.target() != target {
+                Err(Error::VehicleChanged)
+            } else {
+                Ok(())
+            }
+        };
         let t = self.telemetry();
         let arming = !t.armed;
         if arming {
@@ -2713,12 +2756,14 @@ impl Gcs {
             ) {
                 return Err(e);
             }
+            if let Some(m) = autopilot::mode_to_arm_in(self.vehicle_kind_vtol()?, &t.mode) {
+                self.set_mode_on(kind, m)?;
+                still()?;
+            }
             self.arm(true, false)?;
             self.wait_armed()?;
         }
-        if self.inner.active_gen.load(Ordering::SeqCst) != gen || self.target() != target {
-            return Err(Error::VehicleChanged);
-        }
+        still()?;
         match self.start_mission() {
             // Armed here a moment ago and the vehicle refused AUTO outright
             // (it said why), so it is still in its ground mode: disarm again
@@ -2727,8 +2772,7 @@ impl Gcs {
             // taken) leaves the outcome uncertain: never disarm then.
             Err(e @ Error::Rejected(_))
                 if arming
-                    && self.inner.active_gen.load(Ordering::SeqCst) == gen
-                    && self.target() == target
+                    && still().is_ok()
                     && self.telemetry().armed
                     && !self.telemetry().mode.eq_ignore_ascii_case(auto) =>
             {
@@ -3122,15 +3166,16 @@ impl Gcs {
     /// Write a parameter and wait for the vehicle to echo it back. Returns the
     /// stored value, in the unit of `name` (which may be the other ArduPilot
     /// release's name for the one the vehicle has, like [`Gcs::param`]).
-    fn set_param_inner(&self, asked: &str, value: f64) -> Result<f64, Error> {
+    /// `calibration`: a calibration's result, not a value the user picked.
+    fn set_param_inner(&self, asked: &str, value: f64, calibration: bool) -> Result<f64, Error> {
         let (sys, comp) = self.require_vehicle()?;
         self.require_fast_link()?;
-        let (name, ptype, fw, alias) = {
+        let (name, ptype, fw, alias, before) = {
             let s = self.inner.params.lock().unwrap();
             let (p, alias) = s
                 .resolve(asked)
                 .ok_or_else(|| Error::UnknownParam(asked.into()))?;
-            (p.name.clone(), p.ptype, s.firmware, alias)
+            (p.name.clone(), p.ptype, s.firmware, alias, p.value)
         };
         let name = name.as_str();
         let value = match alias {
@@ -3197,6 +3242,7 @@ impl Gcs {
         };
         // Also when refused: show the value the vehicle kept.
         if let Ok(v) | Err(Error::ParamNotStored(_, v)) = &stored {
+            self.note_param_edit(sys, name, before, *v, calibration);
             self.emit(CoreEvent::ParamChanged {
                 name: name.into(),
                 value: *v,
@@ -3522,6 +3568,9 @@ impl Gcs {
 
     pub(crate) fn mission_clear_inner(&self, kind: MissionType) -> Result<(), Error> {
         let mt = mav_mission_type(kind);
+        // Not during an upload, whose ACK looks the same, nor across a switch
+        // of the active vehicle.
+        let _tx = self.inner.tx_lock.lock().unwrap();
         let (sys, comp) = self.require_vehicle()?;
         self.require_mission_protocol(kind)?;
         // iNav has no MSP message that empties its waypoint list.
@@ -3531,6 +3580,10 @@ impl Gcs {
         self.require_fast_link()?;
         let sub = self.subscribe();
         for _ in 0..3 {
+            // ArduPilot refuses to erase the plan it is flying, PX4 doesn't.
+            if kind == MissionType::Mission {
+                self.require_disarmed()?;
+            }
             self.send(&MavMessage::MISSION_CLEAR_ALL(MISSION_CLEAR_ALL_DATA {
                 target_system: sys,
                 target_component: comp,
@@ -3540,11 +3593,20 @@ impl Gcs {
                 MavMessage::MISSION_ACK(a) if a.mission_type == mt => Some(a.mavtype),
                 _ => None,
             }) {
-                return if r == MavMissionResult::MAV_MISSION_ACCEPTED {
-                    Ok(())
-                } else {
-                    Err(Error::Rejected(format!("{r:?}")))
-                };
+                if r != MavMissionResult::MAV_MISSION_ACCEPTED {
+                    return Err(Error::Rejected(format!("{r:?}")));
+                }
+                if kind == MissionType::Mission {
+                    if let Some(e) = self.inner.fleet.lock().unwrap().vehicles.get_mut(&sys) {
+                        e.state.set_mission_commands(Vec::new());
+                    }
+                    self.inner
+                        .state
+                        .lock()
+                        .unwrap()
+                        .set_mission_commands(Vec::new());
+                }
+                return Ok(());
             }
         }
         Err(Error::Timeout("mission clear"))
@@ -3589,6 +3651,7 @@ fn supervisor_loop(weak: Weak<Inner>) {
         }
         if tick % 5 == 1 {
             g.logbook_tick();
+            g.param_edits_tick();
             g.show_cut_texts();
         }
         tick = tick.wrapping_add(1);
@@ -5024,6 +5087,17 @@ mod scope_rate_tests {
         .collect();
         assert_eq!(scope_message_ids(&keys), vec![30, 194, 241, 251]);
         assert_eq!(msg_name(241), "VIBRATION");
+    }
+}
+
+/// Serial links are not reopened while this exists
+/// (`Gcs::pause_serial_reopening`).
+#[must_use]
+pub struct SerialPause(Gcs);
+
+impl Drop for SerialPause {
+    fn drop(&mut self) {
+        *self.0.inner.serial_pauses.lock().unwrap() -= 1;
     }
 }
 

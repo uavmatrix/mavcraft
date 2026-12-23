@@ -7,7 +7,7 @@ import { onRebootSent } from "./rebootWatch";
 import { forgetVehicles, missionRefusalText } from "./planOnVehicle";
 import { carryLogItem, dropVehicleTexts, isMuted, logItemFor, useMessagePrefs } from "./messageLog";
 import { clearLiveVehicle, live, useApp, vehicleSwitches } from "./store";
-import { holdOpenLinks, restoreOtherLinks, useSavedFleets } from "./savedFleets";
+import { allowRemoved, closeIfRemoved, holdOpenLinks, restoreOtherLinks, useSavedFleets } from "./savedFleets";
 import { isStale } from "./staleness";
 import { watchScriptingEnable } from "./scripts";
 import { scheduleVideoDetect } from "./video";
@@ -289,6 +289,7 @@ export async function startBridge(secondary = false) {
       noteParamsLoaded(owner, app().params);
     }
     void loadParamDefaults();
+    void loadParamEdits();
     if (info.demo && info.vehicle) onDemoVehicle();
   }
 }
@@ -329,7 +330,7 @@ async function handleEvent(e: CoreEvent) {
       unmuteDemo();
       live.trail = [];
       // A link opened by anything but a demo ends the demo.
-      s.set({ reconnecting: null, connected: true, linkUrl: e.url, demo: demoStarting(), vehicleSeen: false, vehicleLost: false, params: {}, paramsOf: null, paramProgress: null, paramDefaults: {}, paramsChanged: {}, messages: [], t: null });
+      s.set({ reconnecting: null, connected: true, linkUrl: e.url, demo: demoStarting(), vehicleSeen: false, vehicleLost: false, params: {}, paramsOf: null, paramProgress: null, paramDefaults: {}, paramsChanged: {}, paramEdits: {}, messages: [], t: null });
       useHealth.setState({ status: null });
       clearAutopilotTexts();
       // A demo started in another window (its Cmd-K palette) is a demo here too.
@@ -438,12 +439,16 @@ async function handleEvent(e: CoreEvent) {
       s.set({ paramProgress: null, params: Object.fromEntries(ps.map((p) => [p.name, p])), paramsOf: e.sysid });
       noteParamsLoaded(e.sysid, useApp.getState().params);
       void loadParamDefaults();
+      void loadParamEdits();
       // Q_ENABLE decides whether a plane is a QuadPlane (its Land, Takeoff and Q modes).
       void loadProfile();
       break;
     }
     case "paramDefaults":
       void loadParamDefaults();
+      break;
+    case "paramEdits":
+      void loadParamEdits();
       break;
     case "paramChanged": {
       const p = s.params[e.name];
@@ -480,6 +485,30 @@ async function loadParamDefaults() {
   useApp.getState().set({ paramDefaults: d });
 }
 
+let editsLoading = false;
+let editsStale = false;
+
+/** Read what was changed from here on this drone. Many writes in a row share a read. */
+async function loadParamEdits() {
+  editsStale = true;
+  if (editsLoading) return;
+  editsLoading = true;
+  try {
+    while (editsStale) {
+      editsStale = false;
+      const epoch = linkEpoch;
+      const turn = vehicleSwitches.n;
+      const r = await core.paramEdits().catch(() => null);
+      // Never one drone's changes on another.
+      const of = useApp.getState().paramsOf;
+      const same = epoch === linkEpoch && turn === vehicleSwitches.n && (of === null || of === r?.sysid);
+      useApp.getState().set({ paramEdits: (same && r?.edits) || {} });
+    }
+  } finally {
+    editsLoading = false;
+  }
+}
+
 /**
  * Find a vehicle on the usual links and connect; otherwise listen on the last link.
  * `restore` (app start): also reopen the other links that were open last time.
@@ -492,8 +521,13 @@ export async function autoDetect(opts: { restore?: boolean } = {}) {
     // Read before connecting: the new link's events overwrite the list.
     const before = opts.restore ? useSavedFleets.getState().lastOpen : [];
     if (opts.restore) holdOpenLinks(true);
+    else allowRemoved();
     const last = before[0] || s.settings.lastLink || undefined;
     const r = await core.autoConnect(last);
+    if (await closeIfRemoved(r.url, true)) {
+      if (opts.restore) holdOpenLinks(false);
+      return;
+    }
     useApp.getState().set({ connected: true, linkUrl: r.url, demo: false });
     if (r.found) rememberLink(r.url);
     useApp.getState().toast(r.found ? "ok" : "info", i18n.t(r.found ? "link.autoFound" : "link.autoListening", { url: linkLabel(r.url) }));
