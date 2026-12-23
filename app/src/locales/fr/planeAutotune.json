@@ -1,0 +1,36 @@
+{
+  "lead": "AUTOTUNE vole comme FBWA et apprend les gains de roulis, de tangage et de lacet à partir de vos mouvements de manche. Un avion avec les gains par défaut en a besoin tôt : ce ne sont qu'un point de départ.",
+  "level": "Fermeté",
+  "levelHelp": "AUTOTUNE_LEVEL. Utilisez 6 pour un premier réglage sur la plupart des avions, 2 ou 3 pour un grand planeur. Montez plus haut seulement après un bon premier réglage.",
+  "levelKeep": "0 : garder mes taux de roulis et de tangage",
+  "levelUsual": "6 : la plupart des avions",
+  "noAxes": "Aucun axe n'est choisi, donc AUTOTUNE n'a rien à régler.",
+  "yawOff": "Le lacet est ignoré sur cet avion : son régulateur de taux de lacet est désactivé (YAW_RATE_ENABLE vaut 0). C'est normal pour la plupart des avions.",
+  "startWith": "AUTOTUNE démarre avec :",
+  "slot": "position {{n}} de l'interrupteur de mode",
+  "switch": "RC{{n}} activé en haut",
+  "noStart": "Rien sur la radiocommande ne lance encore AUTOTUNE. Attribuez-lui une position sur l'interrupteur de mode, ou un interrupteur à lui qui règle dans le mode que vous pilotez :",
+  "toModes": "Ouvrir Modes de vol",
+  "useChannel": "Utiliser pour AUTOTUNE",
+  "before": "Avant le vol",
+  "prep": {
+    "1": "Calibrez la radiocommande, pour que le manche en butée donne la course complète.",
+    "2": "Vérifiez chaque gouverne sur la page Gouvernes. AUTOTUNE ne peut pas sauver un avion avec une gouverne inversée.",
+    "3": "Réglez la vitesse air minimale et maximale, et calibrez le capteur de vitesse air s'il y en a un.",
+    "4": "Choisissez un jour calme et une deuxième personne pour lire les messages à voix haute."
+  },
+  "scaling": "Vitesse à laquelle les gains s'appliquent",
+  "scalingHelp": "SCALING_SPEED. Réglez-la près de votre vitesse de croisière avant de régler. La modifier plus tard gâche le réglage.",
+  "flight": "Vol de réglage",
+  "slow": "Il n'apprend qu'au-dessus de {{v}} m/s, la vitesse air minimale de l'avion.",
+  "steps": {
+    "1": "Décollez en FBWA ou MANUAL, montez à une hauteur sûre et passez en AUTOTUNE.",
+    "2": "Roulis : poussez rapidement le manche d'un côté, maintenez-le jusqu'à ce que l'avion soit incliné, puis rapidement de l'autre côté.",
+    "3": "Répétez avec de courtes pauses jusqu'à ce que le message indique que le roulis est terminé. Cela prend environ 20 mouvements.",
+    "4": "Faites de même avec le manche de tangage. Surveillez votre hauteur et votre vitesse.",
+    "5": "Si l'avion commence à trembler, repassez immédiatement en FBWA et atterrissez.",
+    "6": "Quittez AUTOTUNE lorsque chaque axe indique terminé. Un axe terminé est sauvegardé ; un axe non terminé peut revenir à ses anciens gains."
+  },
+  "after": "Volez ensuite en FBWA pour sentir les nouveaux gains. Deux réglages restent à régler à la main : PTCH2SRV_RLL maintient l'altitude dans les virages, NAVL1_PERIOD règle la précision avec laquelle l'avion suit une ligne.",
+  "source": "D'après la page d'ArduPilot sur le réglage automatique avec AUTOTUNE (ardupilot.org, Plane)."
+}

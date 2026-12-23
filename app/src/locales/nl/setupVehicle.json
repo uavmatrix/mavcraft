@@ -37,7 +37,8 @@
     "radio": "de radiokalibratie",
     "px4Cal": "de sensorkalibratie",
     "actuators": "de actuatortest",
-    "dfu": "het herstarten in DFU-modus"
+    "dfu": "het herstarten in DFU-modus",
+    "surfaces": "de controle van de besturingsvlakken"
   },
   "frame": {
     "quad": "Quad",

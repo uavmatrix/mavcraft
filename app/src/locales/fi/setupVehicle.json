@@ -37,7 +37,8 @@
     "radio": "radion kalibrointi",
     "px4Cal": "anturin kalibrointi",
     "actuators": "toimilaitteen testi",
-    "dfu": "uudelleenkäynnistys DFU-tilaan"
+    "dfu": "uudelleenkäynnistys DFU-tilaan",
+    "surfaces": "ohjauspintojen tarkistus"
   },
   "frame": {
     "quad": "Quad",

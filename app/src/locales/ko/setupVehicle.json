@@ -37,7 +37,8 @@
     "radio": "라디오 보정",
     "px4Cal": "센서 보정",
     "actuators": "액추에이터 테스트",
-    "dfu": "DFU 모드로 재시작"
+    "dfu": "DFU 모드로 재시작",
+    "surfaces": "조종면 점검"
   },
   "frame": {
     "quad": "쿼드",

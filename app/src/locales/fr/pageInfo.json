@@ -119,6 +119,19 @@
         "Un interrupteur libre à 2 ou 3 positions sur la radio"
       ]
     },
+    "surfaces": {
+      "what": "Vérifiez que chaque gouverne bouge dans le bon sens, réglez son trim et sa course, et configurez les tiltrotors.",
+      "needs": [
+        "Un véhicule ArduPlane"
+      ]
+    },
+    "planeAutotune": {
+      "what": "Réglez le roulis et le tangage en vol avec AUTOTUNE : à quel point, quels axes, et quel interrupteur le lance.",
+      "needs": [
+        "Un véhicule ArduPlane",
+        "Une radiocommande avec un interrupteur de mode ou un interrupteur libre"
+      ]
+    },
     "rtl": {
       "what": "Régler la hauteur à laquelle l’avion vole pour rentrer (RTL), et la manière dont un QuadPlane atterrit à l’arrivée.",
       "needs": [

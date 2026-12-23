@@ -1,0 +1,36 @@
+{
+  "lead": "AUTOTUNE terbang seperti FBWA dan belajar gandaan roll, pitch dan yaw daripada pergerakan kayu anda. Kapal terbang dengan gandaan lalai memerlukannya awal: ia hanya titik permulaan.",
+  "level": "Sekuat mana",
+  "levelHelp": "AUTOTUNE_LEVEL. Guna 6 untuk penalaan pertama pada kebanyakan kapal terbang, 2 atau 3 untuk glider besar. Naikkan hanya selepas penalaan pertama yang baik.",
+  "levelKeep": "0: kekalkan kadar roll dan pitch saya",
+  "levelUsual": "6: kebanyakan kapal terbang",
+  "noAxes": "Tiada paksi dipilih, jadi AUTOTUNE tiada apa untuk ditala.",
+  "yawOff": "Yaw dilangkau pada kapal terbang ini: pengawal kadar yaw dimatikan (YAW_RATE_ENABLE ialah 0). Itu normal untuk kebanyakan kapal terbang.",
+  "startWith": "AUTOTUNE bermula dengan:",
+  "slot": "kedudukan suis mod {{n}}",
+  "switch": "RC{{n}} ditetapkan tinggi",
+  "noStart": "Tiada apa pada radio lagi memulakan AUTOTUNE. Berikan satu kedudukan pada suis mod, atau suis sendiri yang menala dalam mod yang anda terbangkan:",
+  "toModes": "Buka Mod penerbangan",
+  "useChannel": "Guna untuk AUTOTUNE",
+  "before": "Sebelum penerbangan",
+  "prep": {
+    "1": "Tentukur radio, supaya kayu penuh mencapai perjalanan penuh.",
+    "2": "Semak setiap permukaan kawalan pada halaman Permukaan kawalan. AUTOTUNE tidak dapat menyelamatkan kapal terbang dengan permukaan songsang.",
+    "3": "Tetapkan kelajuan udara terendah dan tertinggi, dan tentukur sensor kelajuan udara jika ada.",
+    "4": "Pilih hari yang tenang dan seorang lagi untuk membacakan mesej."
+  },
+  "scaling": "Kelajuan gandaan itu untuk",
+  "scalingHelp": "SCALING_SPEED. Tetapkan berhampiran kelajuan jelajah anda sebelum menala. Menukarnya kemudian merosakkan penalaan.",
+  "flight": "Penerbangan penalaan",
+  "slow": "Ia belajar hanya di atas {{v}} m/s, kelajuan udara terendah kapal terbang.",
+  "steps": {
+    "1": "Berlepas dalam FBWA atau MANUAL, naik ke ketinggian selamat dan tukar ke AUTOTUNE.",
+    "2": "Roll: tolak kayu cepat ke satu sisi, tahan sehingga kapal terbang condong, kemudian cepat ke sisi lain.",
+    "3": "Ulang dengan jeda pendek sehingga mesej kata roll selesai. Ia mengambil kira-kira 20 gerakan.",
+    "4": "Buat perkara sama dengan kayu pic. Pantau ketinggian dan kelajuan anda.",
+    "5": "Jika kapal terbang mula bergegar, segera tukar kembali ke FBWA dan mendarat.",
+    "6": "Keluar dari AUTOTUNE apabila setiap paksi kata selesai. Paksi yang selesai disimpan; yang belum mungkin kembali ke gandaan lama."
+  },
+  "after": "Terbang dalam FBWA selepas itu untuk merasai gandaan baharu. Dua tetapan masih perlu ditala secara manual: PTCH2SRV_RLL mengekalkan ketinggian dalam selekoh, NAVL1_PERIOD menetapkan sejauh mana kapal terbang mengikuti garisan.",
+  "source": "Daripada halaman ArduPilot Automatic tuning with AUTOTUNE (ardupilot.org, Plane)."
+}

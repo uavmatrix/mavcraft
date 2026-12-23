@@ -1483,7 +1483,9 @@
       "loopRate": "Tần số vòng lặp",
       "firstHover": "Lần lơ lửng đầu tiên",
       "quicktune": "VTOL Quicktune",
-      "rtl": "Độ cao quay về"
+      "rtl": "Độ cao quay về",
+      "surfaces": "Bề mặt điều khiển",
+      "planeAutotune": "Autotune máy bay"
     },
     "px4Later": "Thiết lập PX4 sẽ có sau",
     "rebootNeeded": "Khởi động lại để áp dụng",
@@ -5746,7 +5748,9 @@
       "firstHover": "Đặt các giá trị cho chuyến bay đầu tiên, rồi lơ lửng một lần ở QSTABILIZE, gần mặt đất.",
       "quicktune": "Bật Quicktune và gán cho nó một công tắc RC. Tinh chỉnh ở QLOITER trong ngày lặng gió, khoảng 3 m trên cao.",
       "serial": "Kiểm tra mỗi cổng serial đang nói chuyện với thiết bị nào: thu, GPS, radio telemetry. Đặt cổng của bộ thu trước khi hiệu chuẩn radio.",
-      "rangefinder": "Có lidar hoặc sonar? Chọn loại và cổng kết nối của nó. Nếu không có, nhấn Tiếp."
+      "rangefinder": "Có lidar hoặc sonar? Chọn loại và cổng kết nối của nó. Nếu không có, nhấn Tiếp.",
+      "surfaces": "Tháo cánh quạt ra. Nghiêng máy bay, rồi di chuyển cần và kiểm tra từng bề mặt có chuyển động đúng chiều không.",
+      "planeAutotune": "Sau một chuyến bay đầu tiên an toàn: gán cho AUTOTUNE một công tắc, rồi bay để tinh chỉnh roll và pitch."
     },
     "needed": {
       "frame": "Khung chưa được đặt. Chọn một khung, rồi khởi động lại phương tiện.",

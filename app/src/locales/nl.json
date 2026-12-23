@@ -1495,7 +1495,9 @@
       "loopRate": "Loopsnelheid",
       "firstHover": "Eerste zweefvlucht",
       "quicktune": "VTOL Quicktune",
-      "rtl": "Terugkeerhoogte"
+      "rtl": "Terugkeerhoogte",
+      "surfaces": "Besturingsvlakken",
+      "planeAutotune": "Vliegtuig-autotune"
     },
     "px4Later": "PX4-setup komt later",
     "rebootNeeded": "Herstarten om toe te passen",
@@ -5771,7 +5773,9 @@
       "firstHover": "Stel de waarden voor de eerste vlucht in en zweef daarna eenmaal in QSTABILIZE, dicht bij de grond.",
       "quicktune": "Zet Quicktune aan en koppel er een RC-schakelaar aan. Stel af in QLOITER op een windstille dag, ongeveer 3 m hoog.",
       "serial": "Controleer waar elke seriële poort mee praat: ontvanger, GPS of telemetrie-radio. Stel de poort van de ontvanger in voordat je de radio kalibreert.",
-      "rangefinder": "Heb je een lidar of sonar? Kies het type en waar hij is aangesloten. Zo niet, druk op Volgende."
+      "rangefinder": "Heb je een lidar of sonar? Kies het type en waar hij is aangesloten. Zo niet, druk op Volgende.",
+      "surfaces": "Verwijder de propellers. Kantel het vliegtuig, beweeg daarna de sticks en controleer of elk vlak de juiste kant op beweegt.",
+      "planeAutotune": "Na een veilige eerste vlucht: geef AUTOTUNE een schakelaar en vlieg ermee om roll en pitch af te stellen."
     },
     "needed": {
       "frame": "Het frame is nog niet ingesteld. Kies er een en herstart het voertuig.",

@@ -119,6 +119,19 @@
         "Wolny przełącznik 2- lub 3-pozycyjny na pilocie"
       ]
     },
+    "surfaces": {
+      "what": "Sprawdź, czy każda powierzchnia sterowa porusza się w dobrą stronę, ustaw jej trim i zakres oraz skonfiguruj wirniki pochylne.",
+      "needs": [
+        "Pojazd ArduPlane"
+      ]
+    },
+    "planeAutotune": {
+      "what": "Nastrój przechył i pochylenie w locie za pomocą AUTOTUNE: jak mocno, które osie i który przełącznik go uruchamia.",
+      "needs": [
+        "Pojazd ArduPlane",
+        "Radio z przełącznikiem trybu lub wolnym przełącznikiem"
+      ]
+    },
     "rtl": {
       "what": "Ustaw wysokość, na jakiej samolot leci do domu przy Powrocie (RTL), i sposób lądowania QuadPlane po dotarciu.",
       "needs": [

@@ -1,0 +1,36 @@
+{
+  "lead": "AUTOTUNE flies like FBWA and learns the roll, pitch and yaw gains from your stick moves. A plane on the default gains needs it early: they are only a starting point.",
+  "level": "How tight",
+  "levelHelp": "AUTOTUNE_LEVEL. Use 6 for a first tune on most planes, 2 or 3 for a large glider. Go higher only after a good first tune.",
+  "levelKeep": "0: keep my roll and pitch rates",
+  "levelUsual": "6: most planes",
+  "noAxes": "No axis is picked, so AUTOTUNE has nothing to tune.",
+  "yawOff": "Yaw is skipped on this plane: its yaw rate controller is off (YAW_RATE_ENABLE is 0). That is normal for most planes.",
+  "startWith": "AUTOTUNE starts with:",
+  "slot": "mode switch position {{n}}",
+  "switch": "RC{{n}} switched high",
+  "noStart": "Nothing on the radio starts AUTOTUNE yet. Give it a position on the mode switch, or a switch of its own that tunes in the mode you fly:",
+  "toModes": "Open Flight modes",
+  "useChannel": "Use for AUTOTUNE",
+  "before": "Before the flight",
+  "prep": {
+    "1": "Calibrate the radio, so full stick reaches full travel.",
+    "2": "Check every control surface on the Control surfaces page. AUTOTUNE can't save a plane with a reversed one.",
+    "3": "Set the lowest and highest airspeed, and calibrate the airspeed sensor if there is one.",
+    "4": "Pick a calm day and a second person to read the messages out."
+  },
+  "scaling": "Speed the gains are for",
+  "scalingHelp": "SCALING_SPEED. Set it near your cruise speed before you tune. Changing it later spoils the tune.",
+  "flight": "Tuning flight",
+  "slow": "It learns only above {{v}} m/s, the plane's lowest airspeed.",
+  "steps": {
+    "1": "Take off in FBWA or MANUAL, climb to a safe height and switch to AUTOTUNE.",
+    "2": "Roll: push the stick quickly to one side, hold it until the plane is banked, then quickly to the other side.",
+    "3": "Repeat with short pauses until the message says roll is finished. It takes about 20 moves.",
+    "4": "Do the same with the pitch stick. Keep your height and speed in mind.",
+    "5": "If the plane starts to shake, switch back to FBWA at once and land.",
+    "6": "Leave AUTOTUNE when each axis says finished. A finished axis is saved; an unfinished one may go back to its old gains."
+  },
+  "after": "Fly in FBWA afterwards to feel the new gains. Two settings are left to tune by hand: PTCH2SRV_RLL keeps the height in turns, NAVL1_PERIOD sets how tightly the plane follows a line.",
+  "source": "From ArduPilot's Automatic tuning with AUTOTUNE page (ardupilot.org, Plane)."
+}

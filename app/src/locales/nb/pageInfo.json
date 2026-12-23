@@ -119,6 +119,19 @@
         "En ledig 2- eller 3-posisjonsbryter på radioen"
       ]
     },
+    "surfaces": {
+      "what": "Sjekk at hver styreflate beveger seg riktig vei, still trim og utslag, og sett opp vippbare rotorer.",
+      "needs": [
+        "Et ArduPlane-fartøy"
+      ]
+    },
+    "planeAutotune": {
+      "what": "Juster rulling og stamp i flyging med AUTOTUNE: hvor stramt, hvilke akser, og hvilken bryter som starter den.",
+      "needs": [
+        "Et ArduPlane-fartøy",
+        "En radio med en modusbryter eller en ledig bryter"
+      ]
+    },
     "rtl": {
       "what": "Angi høyden flyet flyr hjem på ved retur (RTL), og hvordan en QuadPlane lander når den kommer dit.",
       "needs": [

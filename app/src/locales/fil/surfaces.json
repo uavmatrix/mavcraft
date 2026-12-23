@@ -1,0 +1,78 @@
+{
+  "lead": "Sa bench, tiyakin na tama ang direksyon ng bawat control surface. Ang baligtad na surface ay nagpapatalikod sa autopilot sa halip na itama ang ikiling, at babagsak ang eroplano pagkatapos mag-takeoff.",
+  "props": "Tanggalin muna ang mga propeller. Gagalaw ang mga surface, at maaaring gumalaw din ang mga motor.",
+  "armed": "I-disarm muna ang eroplano. Tumatakbo lang ang check na ito kapag naka-disarm.",
+  "none": "Wala pang output na nagpapatakbo ng aileron, elevator, rudder, elevon o V-tail.",
+  "step": {
+    "level": "Laban sa ikiling",
+    "sticks": "Gamit ang mga stick",
+    "trim": "Trim at travel",
+    "tilt": "Tilt rotors"
+  },
+  "do": {
+    "level": "Sa FBWA, pinapantay ng autopilot ang eroplano. Itaas ang isang pakpak, saka ang ilong, at bantayan ang bawat surface: dapat nitong itulak pabalik sa pantay ang eroplano.",
+    "sticks": "Galawin ang isang stick sa isang pagkakataon. Dapat sabihin ng linyang nasa ibaba ang ginawa mo, at dapat gumalaw ang bawat surface ayon sa table.",
+    "trim": "Itapat sa gitna ang mga stick. Dapat nakahiga nang patag ang bawat surface, at umabot sa buong travel sa dulo ng stick nang hindi napipilitan ang servo.",
+    "tilt": "Itakda ang dalawang dulo ng bawat tilt servo: motors diretso pasulong, at motors diretso pataas.",
+    "bicopter": "Itakda ang bawat tilt servo para ang Trim ay motors diretso pataas at ang isang dulo ay motors diretso pasulong."
+  },
+  "mode": "Flight mode para sa hakbang na ito:",
+  "modeNow": "(ngayon {{mode}})",
+  "tiltMode": {
+    "MANUAL": "Pasulong (MANUAL)",
+    "QSTABILIZE": "Pataas (QSTABILIZE)"
+  },
+  "still": "Walang gumagalaw? Pindutin ang safety switch kung mayroon ang eroplano, at tiyaking may power ang mga servo. Kapag umalis ka sa pahinang ito, babalik ang eroplano sa flight mode na kinaroroonan nito.",
+  "col": {
+    "surface": "Surface",
+    "should": "Dapat gumalaw ngayon"
+  },
+  "move": {
+    "up": "pataas",
+    "down": "pababa",
+    "left": "pakaliwa",
+    "right": "pakanan",
+    "split": "kanan pataas, kaliwa pababa",
+    "splitBack": "kaliwa pataas, kanan pababa"
+  },
+  "switchFirst": "Lumipat muna sa {{mode}}.",
+  "tiltIt": "Ikilingin ang eroplano gamit ang kamay: itaas ang isang pakpak, saka ang ilong.",
+  "tilted": {
+    "rollLeft": "Nakiling pakanan: dapat ikiling ito ng mga surface pakaliwa.",
+    "rollRight": "Nakiling pakaliwa: dapat ikiling ito ng mga surface pakanan.",
+    "pitchDown": "Nakataas ang ilong: dapat itulak ng mga surface pababa ang ilong.",
+    "pitchUp": "Nakababa ang ilong: dapat hilahin ng mga surface pataas ang ilong."
+  },
+  "rudderStays": "Nananatiling tahimik ang rudder kapag ikiniling mo ang eroplanong ito, dahil walang rudder na hinahalo sa mga turn (KFF_RDDRMIX ay 0). Tingnan ito gamit ang mga stick.",
+  "wrong": {
+    "level": "May surface na gumagalaw sa maling direksyon? Lagyan ng tsek ang Reversed sa linya nito. Ayusin muna ang hakbang na ito bago ang mga stick, para hindi mo mabaliktad ang parehong surface nang dalawang beses. Ang dalawang elevon o V-tail na nagbibigay ng maling galaw kapag nag-roll at nag-pitch pataas ay napalitan: palitan ang kanilang function sa ilalim ng Servo outputs.",
+    "sticks": "Mali ang teksto? Lagyan ng tsek ang Reversed para sa stick na iyon. Tama ang teksto pero mali ang surface? Bumalik sa unang hakbang: ang surface ang dapat baligtarin.",
+    "trim": "Ang Trim ang output para sa patag na surface. Ayusin muna ang malaking mali sa linkage, saka ang natira gamit ang Trim.",
+    "tilt": "Ang Min at Max ang dalawang dulo ng tilt. Kung pataas ang galaw ng mga motor kapag dapat pasulong, lagyan ng tsek ang Reversed."
+  },
+  "stick": {
+    "roll": "Roll stick",
+    "pitch": "Pitch stick",
+    "yaw": "Rudder stick"
+  },
+  "reads": {
+    "centre": "Nasa gitna",
+    "rollRight": "Roll pakanan",
+    "rollLeft": "Roll pakaliwa",
+    "pitchUp": "Ilong pataas (stick pabalik)",
+    "pitchDown": "Ilong pababa (stick pasulong)",
+    "yawRight": "Ilong pakanan",
+    "yawLeft": "Ilong pakaliwa"
+  },
+  "farTrim": "Nasa {{trim}} µs ang trim ng SERVO{{n}}, malayo sa gitna (1500 µs). Galawin ang servo arm o linkage para maging patag ang surface malapit sa 1500 µs.",
+  "tiltType": "Paano tumatagilid ang mga motor",
+  "tiltTypes": {
+    "0": "Tuloy-tuloy",
+    "1": "Dalawang posisyon",
+    "2": "Vectored yaw",
+    "3": "Bicopter"
+  },
+  "yawAngle": "Tumagilid pabalik lampas patayo",
+  "yawAngleHelp": "Q_TILT_YAW_ANGLE. Gaano kalayo lumalayo pabalik ang mga motor lampas sa diretsong pataas sa dulo ng servo, ginagamit para lumiko habang naka-hover.",
+  "noTiltServo": "Wala pang output na nagpapatakbo ng tilt servo. Bigyan ng function na Motor tilt ang isa sa ilalim ng Servo outputs."
+}

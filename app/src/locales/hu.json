@@ -1495,7 +1495,9 @@
       "loopRate": "Ciklusfrekvencia",
       "firstHover": "Első lebegés",
       "quicktune": "VTOL gyorshangolás",
-      "rtl": "Visszatérési magasság"
+      "rtl": "Visszatérési magasság",
+      "surfaces": "Kormányfelületek",
+      "planeAutotune": "Repülőgép-autohangolás"
     },
     "px4Later": "A PX4 beállítása később érkezik",
     "rebootNeeded": "Újraindítás az alkalmazáshoz",
@@ -5770,7 +5772,9 @@
       "firstHover": "Állítsd be az első repülés értékeit, majd egyszer lebegj QSTABILIZE módban, a föld közelében.",
       "quicktune": "Kapcsold be a Quicktune-t, és rendelj hozzá egy RC kapcsolót. Szélcsendes napon hangold QLOITER módban, körülbelül 3 m magasan.",
       "serial": "Nézze meg, melyik soros porttal mit használ: vevő, GPS, telemetriai rádió. Állítsa be a vevő portját, mielőtt a rádiót kalibrálná.",
-      "rangefinder": "Van lidarja vagy szonárja? Válassza ki a típusát és a csatlakozási helyét. Ha nincs, nyomja a Tovább gombot."
+      "rangefinder": "Van lidarja vagy szonárja? Válassza ki a típusát és a csatlakozási helyét. Ha nincs, nyomja a Tovább gombot.",
+      "surfaces": "Vegye le a légcsavarokat. Döntse meg a repülőgépet, majd mozgassa a botokat, és ellenőrizze, hogy minden felület a megfelelő irányba mozdul-e.",
+      "planeAutotune": "Egy biztonságos első repülés után: rendeljen egy kapcsolót az AUTOTUNE-hoz, majd repüljön vele a roll és a pitch hangolásához."
     },
     "needed": {
       "frame": "A keret még nincs beállítva. Válassz egyet, majd indítsd újra a járművet.",

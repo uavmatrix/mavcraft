@@ -1,0 +1,78 @@
+{
+  "lead": "Tarkista penkillä, että jokainen ohjauspinta liikkuu oikeaan suuntaan. Väärinpäin oleva pinta saa autopilotin ohjaamaan kallistukseen eikä kallistuksesta pois, ja kone syöksyy heti lähdön jälkeen.",
+  "props": "Irrota potkurit ensin. Pinnat liikkuvat, ja niin voivat moottoritkin.",
+  "armed": "Poista koneen armaus ensin. Tämä tarkistus toimii vain, kun kone on disarmattu.",
+  "none": "Mikään lähtö ei vielä ohjaa siipiä, korkeusperäsintä, suuntaperäsintä, elevonia tai V-häntää.",
+  "step": {
+    "level": "Kallistusta vastaan",
+    "sticks": "Sauvoilla",
+    "trim": "Trimmi ja liikerata",
+    "tilt": "Kallistuvat roottorit"
+  },
+  "do": {
+    "level": "FBWA:ssa autopilotti tasoittaa koneen. Nosta toinen siipi, sitten nokka, ja seuraa jokaista pintaa: sen täytyy työntää kone takaisin tasaiseksi.",
+    "sticks": "Liikuta yhtä sauvaa kerrallaan. Alla olevan rivin pitää kertoa, mitä teit, ja jokaisen pinnan täytyy liikkua taulukon kertomalla tavalla.",
+    "trim": "Keskitä sauvat. Jokaisen pinnan pitäisi olla tasaisena ja saavuttaa täyden liikeradan sauvan päissä ilman servon rasitusta.",
+    "tilt": "Aseta kunkin kallistusservon kaksi päätä: moottorit suoraan eteenpäin ja moottorit suoraan ylös.",
+    "bicopter": "Aseta kukin kallistusservo siten, että Trimmi on moottorit suoraan ylös ja toinen pää on moottorit suoraan eteen."
+  },
+  "mode": "Tämän vaiheen lentotila:",
+  "modeNow": "(nyt {{mode}})",
+  "tiltMode": {
+    "MANUAL": "Eteen (MANUAL)",
+    "QSTABILIZE": "Ylös (QSTABILIZE)"
+  },
+  "still": "Ei mitään liiku? Paina turvakytkintä, jos koneessa on sellainen, ja tarkista, että servoilla on virta. Kun poistut tältä sivulta, kone palaa lentotilaan, jossa se oli.",
+  "col": {
+    "surface": "Pinta",
+    "should": "Pitäisi liikkua nyt"
+  },
+  "move": {
+    "up": "ylös",
+    "down": "alas",
+    "left": "vasemmalle",
+    "right": "oikealle",
+    "split": "oikea ylös, vasen alas",
+    "splitBack": "vasen ylös, oikea alas"
+  },
+  "switchFirst": "Vaihda ensin tilaan {{mode}}.",
+  "tiltIt": "Kallista konetta käsin: nosta toinen siipi, sitten nokka.",
+  "tilted": {
+    "rollLeft": "Kallistettu oikealle: pintojen täytyy kallistaa sitä vasemmalle.",
+    "rollRight": "Kallistettu vasemmalle: pintojen täytyy kallistaa sitä oikealle.",
+    "pitchDown": "Nokka ylös: pintojen täytyy työntää nokka alas.",
+    "pitchUp": "Nokka alas: pintojen täytyy vetää nokka ylös."
+  },
+  "rudderStays": "Peräsin pysyy paikallaan, kun kallistat tätä konetta, koska käännöksiin ei sekoiteta peräsintä (KFF_RDDRMIX on 0). Tarkista se sauvoilla.",
+  "wrong": {
+    "level": "Pinta liikkuu väärään suuntaan? Ruksi Käännetty sen rivillä. Korjaa tämä vaihe ennen sauvoja, ettet käännä samaa pintaa kahdesti. Kaksi elevonia tai V-häntää, jotka sekoittavat kierron ja kallistuksen ylösalaisin, ovat vaihtaneet paikkaa: vaihda niiden toiminnot kohdassa Servo-lähdöt.",
+    "sticks": "Teksti on väärin? Ruksi Käännetty tälle sauvalle. Teksti on oikein mutta pinta väärin? Mene takaisin ensimmäiseen vaiheeseen: pinta on se, mikä pitää kääntää.",
+    "trim": "Trimmi on tasaisen pinnan lähtö. Korjaa suuri virhe ensin kytkennästä, sitten loput trimmillä.",
+    "tilt": "Min ja Max ovat kallistuksen kaksi päätä. Jos moottorit menevät ylös, kun niiden pitäisi mennä eteen, ruksi Käännetty."
+  },
+  "stick": {
+    "roll": "Kiertosauva",
+    "pitch": "Kallistussauva",
+    "yaw": "Peräsinsauva"
+  },
+  "reads": {
+    "centre": "Keskellä",
+    "rollRight": "Kierto oikealle",
+    "rollLeft": "Kierto vasemmalle",
+    "pitchUp": "Nokka ylös (sauva taakse)",
+    "pitchDown": "Nokka alas (sauva eteen)",
+    "yawRight": "Nokka oikealle",
+    "yawLeft": "Nokka vasemmalle"
+  },
+  "farTrim": "SERVO{{n}}:n trimmi on {{trim}} µs, kaukana keskeltä (1500 µs). Siirrä servovartta tai kytkentää, jotta pinta on tasainen lähellä 1500 µs:ää.",
+  "tiltType": "Miten moottorit kallistuvat",
+  "tiltTypes": {
+    "0": "Jatkuva",
+    "1": "Kaksi asentoa",
+    "2": "Vektoroitu suuntaus",
+    "3": "Bicopter"
+  },
+  "yawAngle": "Kallistus taakse pystysuoran ohi",
+  "yawAngleHelp": "Q_TILT_YAW_ANGLE. Kuinka pitkälle moottorit kallistuvat taaksepäin pystysuorasta servon päässä, ja sitä käytetään kääntymiseen leijunnassa.",
+  "noTiltServo": "Mikään lähtö ei vielä ohjaa kallistusservoa. Anna yhdelle Servo-lähdöt-sivun lähdöistä toiminto Motor tilt."
+}

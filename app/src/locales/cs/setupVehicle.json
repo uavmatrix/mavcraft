@@ -37,7 +37,8 @@
     "radio": "kalibrace rádia",
     "px4Cal": "kalibrace senzorů",
     "actuators": "test akčních členů",
-    "dfu": "restart do režimu DFU"
+    "dfu": "restart do režimu DFU",
+    "surfaces": "kontrola řídicích ploch"
   },
   "frame": {
     "quad": "Quad",

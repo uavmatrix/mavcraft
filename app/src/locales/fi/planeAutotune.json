@@ -1,0 +1,36 @@
+{
+  "lead": "AUTOTUNE lentää kuten FBWA ja oppii kierto-, kallistus- ja suuntausvahvistukset sauvaliikkeistäsi. Oletusvahvistuksilla oleva kone tarvitsee sitä aikaisin: ne ovat vain lähtökohta.",
+  "level": "Kuinka tiukka",
+  "levelHelp": "AUTOTUNE_LEVEL. Käytä 6:ta ensimmäiseen viritykseen useimmissa koneissa, 2 tai 3 suurelle purjelentokoneelle. Korkeampi vasta hyvän ensivirityksen jälkeen.",
+  "levelKeep": "0: säilytä kierto- ja kallistusnopeuteni",
+  "levelUsual": "6: useimmat koneet",
+  "noAxes": "Yhtään akselia ei ole valittu, joten AUTOTUNEllä ei ole mitään viritettävää.",
+  "yawOff": "Suuntaus ohitetaan tässä koneessa: sen suuntausnopeussäädin on pois päältä (YAW_RATE_ENABLE on 0). Tämä on tavallista useimmissa koneissa.",
+  "startWith": "AUTOTUNE käynnistyy:",
+  "slot": "tilakytkimen asento {{n}}",
+  "switch": "RC{{n}} ylhäällä",
+  "noStart": "Mikään radiossa ei vielä käynnistä AUTOTUNEa. Anna sille asento tilakytkimeltä tai oma kytkin, joka virittää lentämässäsi tilassa:",
+  "toModes": "Avaa lentotilat",
+  "useChannel": "Käytä AUTOTUNElle",
+  "before": "Ennen lentoa",
+  "prep": {
+    "1": "Kalibroi radio, jotta täysi sauvaliike antaa täyden liikeradan.",
+    "2": "Tarkista jokainen ohjauspinta Ohjauspinnat-sivulla. AUTOTUNE ei pelasta konetta, jossa on väärinpäin oleva pinta.",
+    "3": "Aseta pienin ja suurin ilmanopeus, ja kalibroi ilmanopeusanturi, jos sellainen on.",
+    "4": "Valitse tyyni päivä ja toinen henkilö lukemaan viestit ääneen."
+  },
+  "scaling": "Nopeus, jolle vahvistukset ovat",
+  "scalingHelp": "SCALING_SPEED. Aseta se lähelle risteilynopeuttasi ennen viritystä. Myöhempi muuttaminen pilaa viritykset.",
+  "flight": "Virityslento",
+  "slow": "Se oppii vain yli {{v}} m/s, koneen pienimmällä ilmanopeudella.",
+  "steps": {
+    "1": "Nouse FBWA:ssa tai MANUALissa, nouse turvalliselle korkeudelle ja vaihda AUTOTUNEen.",
+    "2": "Kierto: työnnä sauva nopeasti toiselle sivulle, pidä kunnes kone on kallistunut, sitten nopeasti toiselle sivulle.",
+    "3": "Toista lyhyin tauoin, kunnes viesti sanoo kierron olevan valmis. Se vie noin 20 liikettä.",
+    "4": "Tee sama kallistussauvalla. Pidä korkeus ja nopeus mielessä.",
+    "5": "Jos kone alkaa täristä, vaihda heti FBWA:han ja laskeudu.",
+    "6": "Poistu AUTOTUNEsta, kun kukin akseli ilmoittaa valmistuneensa. Valmis akseli tallennetaan; keskeneräinen voi palata vanhoihin vahvistuksiinsa."
+  },
+  "after": "Lennä sitten FBWA:ssa tuntemaan uudet vahvistukset. Kaksi asetusta jää viritettäväksi käsin: PTCH2SRV_RLL pitää korkeuden käännöksissä, NAVL1_PERIOD määrää, kuinka tiukasti kone seuraa linjaa.",
+  "source": "ArduPilotin sivulta Automatic tuning with AUTOTUNE (ardupilot.org, Plane)."
+}

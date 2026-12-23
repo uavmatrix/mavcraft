@@ -37,7 +37,8 @@
     "radio": "penentukuran radio",
     "px4Cal": "penentukuran sensor",
     "actuators": "ujian penggerak",
-    "dfu": "mulakan semula ke mod DFU"
+    "dfu": "mulakan semula ke mod DFU",
+    "surfaces": "semakan permukaan kawalan"
   },
   "frame": {
     "quad": "Quad",

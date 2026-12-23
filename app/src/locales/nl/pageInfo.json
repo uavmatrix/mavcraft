@@ -119,6 +119,19 @@
         "Een vrije 2- of 3-standenschakelaar op de zender"
       ]
     },
+    "surfaces": {
+      "what": "Controleer dat elk besturingsvlak de juiste kant op beweegt, stel de trim en uitslag in, en zet kantelende rotors in.",
+      "needs": [
+        "Een ArduPlane-voertuig"
+      ]
+    },
+    "planeAutotune": {
+      "what": "Stel roll en pitch in de vlucht af met AUTOTUNE: hoe strak, welke assen, en welke schakelaar het start.",
+      "needs": [
+        "Een ArduPlane-voertuig",
+        "Een zender met een modusschakelaar of een vrije schakelaar"
+      ]
+    },
     "rtl": {
       "what": "Stel de hoogte in waarop het vliegtuig terugvliegt bij Terugkeren (RTL), en hoe een QuadPlane landt als het er is.",
       "needs": [

@@ -37,7 +37,8 @@
     "radio": "radiokalibreringen",
     "px4Cal": "sensorkalibreringen",
     "actuators": "aktuatortesten",
-    "dfu": "omstarten til DFU-modus"
+    "dfu": "omstarten til DFU-modus",
+    "surfaces": "styreflatekontrollen"
   },
   "frame": {
     "quad": "Quad",

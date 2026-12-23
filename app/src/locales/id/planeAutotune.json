@@ -1,0 +1,36 @@
+{
+  "lead": "AUTOTUNE terbang seperti FBWA dan mempelajari gain roll, pitch, dan yaw dari gerakan stik Anda. Pesawat dengan gain default membutuhkannya lebih awal: gain itu hanya titik awal.",
+  "level": "Seberapa ketat",
+  "levelHelp": "AUTOTUNE_LEVEL. Gunakan 6 untuk tune pertama di sebagian besar pesawat, 2 atau 3 untuk glider besar. Naikkan hanya setelah tune pertama yang baik.",
+  "levelKeep": "0: pertahankan rate roll dan pitch saya",
+  "levelUsual": "6: sebagian besar pesawat",
+  "noAxes": "Tidak ada sumbu yang dipilih, jadi AUTOTUNE tidak punya yang bisa di-tune.",
+  "yawOff": "Yaw dilewati di pesawat ini: pengendali rate yaw-nya mati (YAW_RATE_ENABLE 0). Itu normal untuk sebagian besar pesawat.",
+  "startWith": "AUTOTUNE dimulai dengan:",
+  "slot": "posisi saklar mode {{n}}",
+  "switch": "RC{{n}} ditekan tinggi",
+  "noStart": "Belum ada yang di radio yang memulai AUTOTUNE. Beri posisi di saklar mode, atau saklar sendiri yang men-tune pada mode yang Anda terbangkan:",
+  "toModes": "Buka mode terbang",
+  "useChannel": "Pakai untuk AUTOTUNE",
+  "before": "Sebelum terbang",
+  "prep": {
+    "1": "Kalibrasi radio, agar stik penuh mencapai jangkauan penuh.",
+    "2": "Periksa setiap permukaan kendali di halaman Permukaan kendali. AUTOTUNE tidak bisa menyelamatkan pesawat dengan permukaan yang terbalik.",
+    "3": "Atur kecepatan udara terendah dan tertinggi, dan kalibrasi sensor airspeed jika ada.",
+    "4": "Pilih hari yang tenang dan satu orang lagi untuk membacakan pesan."
+  },
+  "scaling": "Kecepatan yang menjadi acuan gain",
+  "scalingHelp": "SCALING_SPEED. Atur mendekati kecepatan jelajah Anda sebelum tune. Mengubahnya nanti merusak tune.",
+  "flight": "Penerbangan tuning",
+  "slow": "Ia hanya belajar di atas {{v}} m/s, kecepatan udara terendah pesawat.",
+  "steps": {
+    "1": "Lepas landas dalam FBWA atau MANUAL, naik ke ketinggian aman, lalu beralih ke AUTOTUNE.",
+    "2": "Roll: dorong stik cepat ke satu sisi, tahan sampai pesawat miring, lalu cepat ke sisi lain.",
+    "3": "Ulangi dengan jeda singkat sampai pesan mengatakan roll selesai. Butuh sekitar 20 gerakan.",
+    "4": "Lakukan hal yang sama dengan stik pitch. Perhatikan ketinggian dan kecepatan Anda.",
+    "5": "Jika pesawat mulai bergetar, segera beralih kembali ke FBWA dan mendarat.",
+    "6": "Keluar dari AUTOTUNE saat setiap sumbu menyatakan selesai. Sumbu yang selesai disimpan; yang belum selesai mungkin kembali ke gain lamanya."
+  },
+  "after": "Terbang dalam FBWA setelahnya untuk merasakan gain baru. Dua pengaturan masih perlu di-tune manual: PTCH2SRV_RLL menjaga ketinggian saat berbelok, NAVL1_PERIOD mengatur seberapa ketat pesawat mengikuti garis.",
+  "source": "Dari halaman ArduPilot Automatic tuning with AUTOTUNE (ardupilot.org, Plane)."
+}

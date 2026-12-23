@@ -85,12 +85,16 @@ describe("plane and QuadPlane pages", () => {
   it("opens the VTOL pages on a QuadPlane, and sends a plain plane to the VTOL question", () => {
     const quad = { fw: "ardupilot" as const, cls: "plane" as const, params: P({ Q_ENABLE: 1, QWIK_ENABLE: 0 }) };
     const plain = { fw: "ardupilot" as const, cls: "plane" as const, params: P({ Q_ENABLE: 0 }) };
-    for (const page of ["vtol", "loopRate", "firstHover", "quicktune", "rtl"] as const) expect(setupPageState(page, quad)).toEqual({ kind: "ok" });
+    for (const page of ["vtol", "loopRate", "firstHover", "quicktune", "rtl", "surfaces", "planeAutotune"] as const) expect(setupPageState(page, quad)).toEqual({ kind: "ok" });
     expect(setupPageState("firstHover", plain)).toEqual({ kind: "unavailable", why: "quadPlaneOnly", goto: "vtol" });
     expect(setupPageState("vtol", plain)).toEqual({ kind: "ok" });
     expect(setupPageState("quicktune", { ...quad, params: P({ Q_ENABLE: 1 }) })).toEqual({ kind: "unavailable", why: "notInFirmware" });
     const copterCtx = { fw: "ardupilot" as const, cls: "copter" as const, params: P({ FRAME_CLASS: 1 }) };
     expect(setupPageState("loopRate", copterCtx)).toEqual({ kind: "unavailable", why: "planeOnly" });
+    for (const page of ["surfaces", "planeAutotune"] as const) {
+      expect(setupPageState(page, plain)).toEqual({ kind: "ok" });
+      expect(setupPageState(page, copterCtx)).toEqual({ kind: "unavailable", why: "planeOnly" });
+    }
     expect(setupPageState("rtl", copterCtx)).toEqual({ kind: "unavailable", why: "planeOnly" });
     expect(setupPageState("rtl", { fw: "px4", cls: "plane", params: P({ SYS_AUTOSTART: 1 }) })).toEqual({ kind: "unavailable", why: "ardupilotOnly" });
   });

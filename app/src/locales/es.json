@@ -1525,7 +1525,9 @@
       "loopRate": "Frecuencia del bucle",
       "firstHover": "Primer vuelo estacionario",
       "quicktune": "VTOL Quicktune",
-      "rtl": "Altitud de retorno"
+      "rtl": "Altitud de retorno",
+      "surfaces": "Superficies de control",
+      "planeAutotune": "Autoajuste de avión"
     },
     "px4Later": "La configuración de PX4 llegará después",
     "rebootNeeded": "Reinicia para aplicar",
@@ -5828,7 +5830,9 @@
       "firstHover": "Define los valores del primer vuelo y luego haz un vuelo estacionario una vez en QSTABILIZE, cerca del suelo.",
       "quicktune": "Activa Quicktune y asígnale un interruptor de RC. Ajusta en QLOITER en un día sin viento, a unos 3 m de altura.",
       "serial": "Comprueba con qué habla cada puerto serie: receptor, GPS, radio de telemetría. Configura el puerto del receptor antes de calibrar la radio.",
-      "rangefinder": "¿Tienes un lidar o un sonar? Elige su tipo y dónde está conectado. Si no, pulsa Siguiente."
+      "rangefinder": "¿Tienes un lidar o un sonar? Elige su tipo y dónde está conectado. Si no, pulsa Siguiente.",
+      "surfaces": "Quita las hélices. Inclina el avión, luego mueve los sticks y comprueba que cada superficie se mueve en el sentido correcto.",
+      "planeAutotune": "Tras un primer vuelo seguro: asigna un interruptor a AUTOTUNE y vuela para ajustar el alabeo y el cabeceo."
     },
     "needed": {
       "frame": "El chasis aún no está configurado. Elige uno y reinicia el vehículo.",

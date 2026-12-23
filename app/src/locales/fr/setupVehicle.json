@@ -37,7 +37,8 @@
     "radio": "l'étalonnage de la radiocommande",
     "px4Cal": "l'étalonnage des capteurs",
     "actuators": "le test des actionneurs",
-    "dfu": "le redémarrage en mode DFU"
+    "dfu": "le redémarrage en mode DFU",
+    "surfaces": "la vérification des gouvernes"
   },
   "frame": {
     "quad": "Quad",

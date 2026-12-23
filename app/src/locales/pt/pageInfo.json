@@ -119,6 +119,19 @@
         "Uma chave extra de 2 ou 3 posições no rádio"
       ]
     },
+    "surfaces": {
+      "what": "Confira se cada superfície de controle se move no sentido certo, defina o trim e o curso, e configure os tiltrotores.",
+      "needs": [
+        "Um veículo ArduPlane"
+      ]
+    },
+    "planeAutotune": {
+      "what": "Ajuste a rolagem e a arfagem em voo com o AUTOTUNE: quão firme, quais eixos e qual chave o inicia.",
+      "needs": [
+        "Um veículo ArduPlane",
+        "Um rádio com chave de modo ou uma chave sobrando"
+      ]
+    },
     "rtl": {
       "what": "Defina a altura em que o avião voa para casa no Retorno (RTL), e como um QuadPlane pousa ao chegar.",
       "needs": [

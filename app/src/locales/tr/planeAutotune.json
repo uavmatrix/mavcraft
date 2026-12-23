@@ -1,0 +1,36 @@
+{
+  "lead": "AUTOTUNE, FBWA gibi uçar ve yalpa, yunuslama ve sapma kazançlarını çubuk hareketlerinizden öğrenir. Varsayılan kazançlardaki bir uçağın bunu erken yapması gerekir: onlar yalnızca bir başlangıç noktasıdır.",
+  "level": "Ne kadar sıkı",
+  "levelHelp": "AUTOTUNE_LEVEL. Çoğu uçakta ilk ayar için 6, büyük bir planörde 2 ya da 3 kullanın. Daha yüksek değerleri yalnızca iyi bir ilk ayardan sonra deneyin.",
+  "levelKeep": "0: yalpa ve yunuslama oranlarımı koru",
+  "levelUsual": "6: çoğu uçak",
+  "noAxes": "Hiçbir eksen seçilmedi, bu yüzden AUTOTUNE ayarlayacak bir şey bulamaz.",
+  "yawOff": "Bu uçakta sapma atlanır: sapma oran denetleyicisi kapalı (YAW_RATE_ENABLE 0). Çoğu uçak için bu normaldir.",
+  "startWith": "AUTOTUNE şununla başlar:",
+  "slot": "mod anahtarı {{n}}. konumu",
+  "switch": "RC{{n}} yukarıdayken",
+  "noStart": "Kumandada henüz AUTOTUNE'u başlatan bir şey yok. Ona mod anahtarında bir konum verin ya da uçtuğunuz modda ayar yapan kendi anahtarını:",
+  "toModes": "Uçuş modlarını aç",
+  "useChannel": "AUTOTUNE için kullan",
+  "before": "Uçuştan önce",
+  "prep": {
+    "1": "Kumandayı kalibre edin; böylece çubuğun tam hareketi tam aralığa ulaşsın.",
+    "2": "Kontrol yüzeylerinin her birini Kontrol yüzeyleri sayfasında kontrol edin. AUTOTUNE ters bir yüzeyi olan bir uçağı kurtaramaz.",
+    "3": "En düşük ve en yüksek hava hızını ayarlayın ve varsa hava hızı sensörünü kalibre edin.",
+    "4": "Sakin bir gün ve mesajları yüksek sesle okuyacak ikinci bir kişi seçin."
+  },
+  "scaling": "Kazançların geçerli olduğu hız",
+  "scalingHelp": "SCALING_SPEED. Ayar yapmadan önce seyir hızınıza yakın bir değere ayarlayın. Sonradan değiştirmek ayarı bozar.",
+  "flight": "Ayar uçuşu",
+  "slow": "Yalnızca uçağın en düşük hava hızı olan {{v}} m/s'nin üzerinde öğrenir.",
+  "steps": {
+    "1": "FBWA ya da MANUAL modunda kalkış yapın, güvenli bir yüksekliğe çıkın ve AUTOTUNE'a geçin.",
+    "2": "Yalpa: çubuğu hızla bir tarafa itin, uçak yatana kadar tutun, sonra hızla diğer tarafa.",
+    "3": "Mesaj yalpanın bittiğini söyleyene kadar kısa duraklamalarla tekrarlayın. Yaklaşık 20 hareket sürer.",
+    "4": "Aynısını yunuslama çubuğuyla yapın. Yüksekliğinizi ve hızınızı göz önünde bulundurun.",
+    "5": "Uçak titremeye başlarsa hemen FBWA'ya dönün ve inin.",
+    "6": "Her eksen bitti dediğinde AUTOTUNE'dan çıkın. Biten eksen kaydedilir; bitmeyen eski kazançlarına dönebilir."
+  },
+  "after": "Sonra yeni kazançları hissetmek için FBWA'da uçun. Elle ayarlanması kalan iki ayar var: PTCH2SRV_RLL dönüşlerde yüksekliği korur, NAVL1_PERIOD uçağın bir çizgiyi ne kadar sıkı izlediğini belirler.",
+  "source": "ArduPilot'un AUTOTUNE ile otomatik ayarlama sayfasından (ardupilot.org, Plane)."
+}
