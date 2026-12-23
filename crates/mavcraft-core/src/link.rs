@@ -290,7 +290,7 @@ impl LinkConfig {
                 let err = |e: std::io::Error| Error::Open(self.to_url(), e.to_string());
                 let (sock, hub) = crate::udp_hub::open(
                     &format!("{bind}:{port}"),
-                    crate::signing::config(),
+                    crate::signing::key(),
                     crate::signing::allows_unsigned(),
                 )
                 .map_err(err)?;

@@ -5729,7 +5729,9 @@
       "esc": "Pilih protokol ESC motor pengangkat dan periksa level putarannya. DShot tidak memerlukan kalibrasi.",
       "loopRate": "QuadPlane memerlukan minimal 100 Hz; 300 Hz adalah bawaannya. Perubahan memerlukan reboot.",
       "firstHover": "Atur nilai penerbangan pertama, lalu melayang sekali di QSTABILIZE, dekat dengan tanah.",
-      "quicktune": "Nyalakan Quicktune dan beri saklar RC untuknya. Setel di QLOITER pada hari yang tenang, sekitar 3 m di atas tanah."
+      "quicktune": "Nyalakan Quicktune dan beri saklar RC untuknya. Setel di QLOITER pada hari yang tenang, sekitar 3 m di atas tanah.",
+      "serial": "Periksa tujuan setiap port serial: receiver, GPS, atau radio telemetri. Atur port receiver sebelum mengkalibrasi radio.",
+      "rangefinder": "Punya lidar atau sonar? Pilih jenisnya dan di mana ia tersambung. Jika tidak ada, tekan Berikutnya."
     },
     "needed": {
       "frame": "Bingkai belum diatur. Pilih satu, lalu restart kendaraan.",
@@ -5740,7 +5742,8 @@
       "modes": "Channel mode terbang belum diatur.",
       "servos": "Perbaiki output dulu: satu motor ada di dua output, atau pengaturan tilt / tailsitter tidak cocok.",
       "esc": "Pengaturan motor pengangkat menghentikan kendaraan dari arming. Lihat peringatan di atas.",
-      "loopRate": "Laju loop di bawah 100 Hz: ArduPlane tidak akan meng-arm QuadPlane seperti ini."
+      "loopRate": "Laju loop di bawah 100 Hz: ArduPlane tidak akan meng-arm QuadPlane seperti ini.",
+      "rangefinder": "Pengukur jarak tidak bisa mulai seperti ini. Lihat peringatan di atas."
     }
   },
   "proximity": {
@@ -6153,9 +6156,9 @@
       "leakLead": "Sensor kebocoran basah memunculkan alarm merah di MavCraft dan dapat membuat sub naik ke permukaan.",
       "leakType": "Jenis sensor",
       "leakTypes": {
+        "-1": "Tidak ada",
         "0": "Digital",
-        "1": "Analog",
-        "-1": "Tidak ada"
+        "1": "Analog"
       },
       "leakPin": "Pin",
       "leakPinHelp": "Pin papan tempat probe terhubung.",

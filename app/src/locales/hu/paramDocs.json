@@ -52,6 +52,7 @@
     "readOnly": "csak olvasható",
     "calibration": "kalibráció",
     "learned": "tanult",
-    "volatile": "számláló"
+    "volatile": "számláló",
+    "identity": "ennek a járműnek az ID-je"
   }
 }

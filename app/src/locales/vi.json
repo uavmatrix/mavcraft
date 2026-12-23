@@ -5729,7 +5729,9 @@
       "esc": "Chọn giao thức ESC của động cơ nâng và kiểm tra mức quay. DShot không cần hiệu chuẩn.",
       "loopRate": "QuadPlane cần ít nhất 100 Hz; 300 Hz là mặc định. Thay đổi cần khởi động lại.",
       "firstHover": "Đặt các giá trị cho chuyến bay đầu tiên, rồi lơ lửng một lần ở QSTABILIZE, gần mặt đất.",
-      "quicktune": "Bật Quicktune và gán cho nó một công tắc RC. Tinh chỉnh ở QLOITER trong ngày lặng gió, khoảng 3 m trên cao."
+      "quicktune": "Bật Quicktune và gán cho nó một công tắc RC. Tinh chỉnh ở QLOITER trong ngày lặng gió, khoảng 3 m trên cao.",
+      "serial": "Kiểm tra mỗi cổng serial đang nói chuyện với thiết bị nào: thu, GPS, radio telemetry. Đặt cổng của bộ thu trước khi hiệu chuẩn radio.",
+      "rangefinder": "Có lidar hoặc sonar? Chọn loại và cổng kết nối của nó. Nếu không có, nhấn Tiếp."
     },
     "needed": {
       "frame": "Khung chưa được đặt. Chọn một khung, rồi khởi động lại phương tiện.",
@@ -5740,7 +5742,8 @@
       "modes": "Chưa đặt kênh chế độ bay.",
       "servos": "Sửa các đầu ra trước: một động cơ đang dùng hai đầu ra, hoặc cài đặt nghiêng/tailsitter không khớp.",
       "esc": "Một cài đặt động cơ nâng khiến phương tiện không arm được. Xem cảnh báo ở trên.",
-      "loopRate": "Tần số vòng lặp dưới 100 Hz: ArduPlane sẽ không arm một QuadPlane như thế này."
+      "loopRate": "Tần số vòng lặp dưới 100 Hz: ArduPlane sẽ không arm một QuadPlane như thế này.",
+      "rangefinder": "Đo khoảng cách không thể khởi động như thế này. Xem cảnh báo ở trên."
     }
   },
   "proximity": {
@@ -6153,9 +6156,9 @@
       "leakLead": "Cảm biến rò nước ướt sẽ báo động đỏ trong MavCraft và có thể đưa tàu nổi lên.",
       "leakType": "Loại cảm biến",
       "leakTypes": {
+        "-1": "Không có",
         "0": "Số",
-        "1": "Analog",
-        "-1": "Không có"
+        "1": "Analog"
       },
       "leakPin": "Chân",
       "leakPinHelp": "Chân trên board mà đầu dò được nối vào.",

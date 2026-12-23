@@ -15,6 +15,7 @@ import {
   sameValue,
   shownValue,
   snap,
+  typedValue,
 } from "./tuning";
 
 const p = (o: Record<string, number>) =>
@@ -88,6 +89,16 @@ describe("review", () => {
     const lean = defFor("ANGLE_MAX")!;
     expect(review(lean, 3000, 3500)).toEqual([]);
     expect(review(lean, 3000, 6000)).toEqual(["safe", "jump"]);
+  });
+
+  it("keeps a typed value exactly, and an untouched field changes nothing", () => {
+    expect(typedValue(sens, "0.137", "0.135")).toBe(0.137);
+    expect(typedValue(sens, "0,137", "0.135")).toBe(0.137);
+    // Clicked in and out: neither the rounded text nor the nearest step is stored.
+    expect(typedValue(sens, shownValue(sens, 0.1372468), shownValue(sens, 0.1372468))).toBe("same");
+    expect(typedValue(sens, " ", "0.135")).toBe("bad");
+    expect(typedValue(sens, "abc", "0.135")).toBe("bad");
+    expect(typedValue(sens, "5", "0.135")).toBe("range");
   });
 
   it("snaps to the step and the hard range", () => {

@@ -406,6 +406,7 @@ pub(crate) struct Inner {
     /// (see `calibration.rs`). Held while a start or stop is on the wire,
     /// so a stop waits for the start before it and then ends it.
     pub(crate) ugv_motor_test: Mutex<crate::calibration::UgvTestRun>,
+    pub(crate) vtol_motor_tests: Mutex<crate::calibration::VtolTestRuns>,
     /// DroneCAN through the autopilot (see `gcs/dronecan.rs`).
     can: Mutex<Option<dronecan::CanRunner>>,
     /// Balloon and rocket flight tracking of the active vehicle.
@@ -518,6 +519,7 @@ impl Gcs {
                 trackers: Default::default(),
                 tracker_servo_test: Mutex::new(()),
                 ugv_motor_test: Default::default(),
+                vtol_motor_tests: Default::default(),
                 can: Mutex::new(None),
                 flight: Default::default(),
                 terrain: Default::default(),
@@ -2792,7 +2794,7 @@ impl Gcs {
             store.clear();
             store.downloading = true;
         }
-        let _tx = self.inner.tx_lock.lock().unwrap();
+        let mut tx = Some(self.inner.tx_lock.lock().unwrap());
         // set_active swaps the vehicle under the transaction lock: if it ran
         // while this waited, the claimed store and target are gone.
         {
@@ -2812,6 +2814,7 @@ impl Gcs {
             }))?;
             let started = Instant::now();
             let mut last_progress = 0usize;
+            let mut progress = Progress::new(started);
             let mut idle_since = Instant::now();
             let mut retries = 0;
             let mut received_at_retry = 0usize;
@@ -2827,9 +2830,8 @@ impl Gcs {
                     Err(RecvTimeoutError::Disconnected) => return Err(Error::NotConnected),
                     Err(RecvTimeoutError::Timeout) => {}
                 }
-                let (received, total, missing) = {
-                    let s = self.inner.params.lock().unwrap();
-                    (s.len(), s.total, s.missing(50))
+                let Some((received, total, missing)) = self.param_progress(gen) else {
+                    return Err(Error::Cancelled);
                 };
                 if received >= last_progress + 25
                     || (total > 0 && received == total && last_progress != received)
@@ -2868,11 +2870,16 @@ impl Gcs {
                         }
                     }
                 }
-                if started.elapsed() > Duration::from_secs(120) {
+                if progress.stalled(received, Instant::now()) {
                     return Err(Error::Timeout("parameter download"));
+                }
+                if started.elapsed() > PARAM_HOLD {
+                    // Don't keep a mission waiting for all that time.
+                    tx = None;
                 }
             }
         })();
+        drop(tx);
         {
             // After a switch the store is the next vehicle's: leave its flag alone.
             let mut store = self.inner.params.lock().unwrap();
@@ -2889,22 +2896,32 @@ impl Gcs {
         res
     }
 
+    /// How far the download of generation `gen` is: parameters held, the
+    /// total, and some of the missing ones. `None` once another vehicle is
+    /// active. A switch bumps the generation before it swaps the parameters,
+    /// so checked under their lock, they are still this vehicle's.
+    fn param_progress(&self, gen: u32) -> Option<(usize, usize, Vec<u16>)> {
+        let s = self.inner.params.lock().unwrap();
+        (self.inner.active_gen.load(Ordering::SeqCst) == gen)
+            .then(|| (s.len(), s.total, s.missing(50)))
+    }
+
     /// Wait for the parameter download already running for this vehicle.
     fn wait_param_download(&self, gen: u32) -> Result<usize, Error> {
-        let started = Instant::now();
         loop {
             if self.inner.active_gen.load(Ordering::SeqCst) != gen {
                 return Err(Error::Cancelled);
             }
             {
+                // The download gives up by itself when nothing new comes.
                 let store = self.inner.params.lock().unwrap();
                 if !store.downloading {
-                    return Ok(store.len());
+                    return if store.total > 0 && store.len() >= store.total {
+                        Ok(store.len())
+                    } else {
+                        Err(Error::Timeout("parameter download"))
+                    };
                 }
-            }
-            // The download itself gives up after 120 s.
-            if started.elapsed() > Duration::from_secs(125) {
-                return Err(Error::Timeout("parameter download"));
             }
             std::thread::sleep(Duration::from_millis(50));
         }
@@ -3234,8 +3251,7 @@ impl Gcs {
                 ));
             }
         }
-        let mut r = mr::rebuild(&items, from, u16::from(kind.firmware == Firmware::Px4))
-            .map_err(|e| Error::Rejected(e.to_string()))?;
+        let mut r = mr::rebuild(&items, from).map_err(|e| Error::Rejected(e.to_string()))?;
         // Still the same vehicle, still on the ground.
         if self.inner.active_gen.load(Ordering::SeqCst) != gen || self.target() != target {
             return Err(Error::VehicleChanged);
@@ -3475,6 +3491,38 @@ pub(crate) struct BootTrack {
 /// How long after a restart late frames of the old boot are ignored.
 const OLD_BOOT_FRAMES: Duration = Duration::from_secs(10);
 
+/// A parameter download gives up after this long without a new parameter.
+const PARAM_STALL: Duration = Duration::from_secs(60);
+
+/// A slow parameter download lets missions and other transfers in after this.
+const PARAM_HOLD: Duration = Duration::from_secs(120);
+
+/// Whether a parameter download still gets anywhere. A slow radio needs many
+/// minutes for the whole list, and that is fine as long as new parameters
+/// come. Values that keep coming but bring nothing new (another ground station
+/// reading its own) don't count.
+struct Progress {
+    received: usize,
+    since: Instant,
+}
+
+impl Progress {
+    fn new(now: Instant) -> Self {
+        Self {
+            received: 0,
+            since: now,
+        }
+    }
+
+    fn stalled(&mut self, received: usize, now: Instant) -> bool {
+        if received > self.received {
+            self.received = received;
+            self.since = now;
+        }
+        now.duration_since(self.since) > PARAM_STALL
+    }
+}
+
 impl BootTrack {
     /// One `time_boot_ms` from `sysid`, seen `now`. True when the clock went
     /// back by more than a second: the vehicle restarted. A few hundred ms
@@ -3504,6 +3552,46 @@ impl BootTrack {
             self.old = Some((was, now));
         }
         restarted
+    }
+}
+
+#[cfg(test)]
+mod progress_tests {
+    use super::{Gcs, Progress, PARAM_STALL};
+    use std::sync::atomic::Ordering;
+    use std::sync::Arc;
+    use std::time::{Duration, Instant};
+
+    #[test]
+    fn a_slow_download_goes_on_while_it_brings_something() {
+        let t0 = Instant::now();
+        let mut p = Progress::new(t0);
+        // One parameter every 20 s for an hour.
+        for n in 1..=180u32 {
+            assert!(!p.stalled(n as usize, t0 + Duration::from_secs(20) * n));
+        }
+        // The same count from here on: nothing new comes.
+        let end = t0 + Duration::from_secs(3600);
+        assert!(!p.stalled(180, end + PARAM_STALL));
+        assert!(p.stalled(180, end + PARAM_STALL + Duration::from_secs(1)));
+    }
+
+    /// A long download no longer keeps a switch waiting: it may not take the
+    /// next vehicle's parameters, complete already, for its own.
+    #[test]
+    fn a_switch_ends_the_download() {
+        let gcs = Gcs::new(Arc::new(|_| {}));
+        let gen = gcs.inner.active_gen.load(Ordering::SeqCst);
+        assert!(gcs.param_progress(gen).is_some());
+        gcs.inner.active_gen.fetch_add(1, Ordering::SeqCst);
+        assert!(gcs.param_progress(gen).is_none());
+    }
+
+    #[test]
+    fn nothing_at_all_is_stalled() {
+        let t0 = Instant::now();
+        let mut p = Progress::new(t0);
+        assert!(p.stalled(0, t0 + PARAM_STALL + Duration::from_secs(1)));
     }
 }
 
@@ -3688,6 +3776,26 @@ pub(crate) fn upload_exchange(
     recv: &mut dyn FnMut(Duration) -> Result<Option<MavMessage>, Error>,
     progress: &dyn Fn(usize),
 ) -> Result<u32, Error> {
+    upload_exchange_within(UPLOAD_STALL, items, mt, sys, comp, send, recv, progress)
+}
+
+/// How long an upload goes on without the vehicle asking for a further item.
+/// The vehicle asks again for one it didn't get, and gives up itself sooner
+/// than this (ArduPilot after 8 s, PX4 after 5 s). There is no limit on the
+/// whole upload: a long plan over a slow link takes as long as it takes.
+const UPLOAD_STALL: Duration = Duration::from_secs(15);
+
+#[allow(clippy::too_many_arguments)]
+fn upload_exchange_within(
+    stall: Duration,
+    items: &[MissionItem],
+    mt: MavMissionType,
+    sys: u8,
+    comp: u8,
+    send: &dyn Fn(&MavMessage) -> Result<(), Error>,
+    recv: &mut dyn FnMut(Duration) -> Result<Option<MavMessage>, Error>,
+    progress: &dyn Fn(usize),
+) -> Result<u32, Error> {
     let total = items.len();
     // What the vehicle said meanwhile: ArduPilot often explains a refusal in a
     // status text next to its MISSION_ACK.
@@ -3704,12 +3812,12 @@ pub(crate) fn upload_exchange(
         }))
     };
     send_count()?;
-    let deadline = Instant::now() + Duration::from_secs(10 + total as u64);
+    let mut last_progress = Instant::now();
     let mut last_activity = Instant::now();
     let mut count_resends = 0;
     let mut highest = 0usize;
     loop {
-        if Instant::now() > deadline {
+        if last_progress.elapsed() > stall {
             return Err(Error::Timeout("mission upload"));
         }
         let Some(msg) = recv(Duration::from_millis(200))? else {
@@ -3772,6 +3880,7 @@ pub(crate) fn upload_exchange(
             send(&MavMessage::MISSION_ITEM_INT(out))?;
             if seq as usize + 1 > highest {
                 highest = seq as usize + 1;
+                last_progress = Instant::now();
                 progress(highest);
             }
         }
@@ -3780,18 +3889,19 @@ pub(crate) fn upload_exchange(
 
 pub(crate) fn from_item_int(it: &MISSION_ITEM_INT_DATA) -> MissionItem {
     let (current, autocontinue) = crate::newcmd::flags_of(it);
+    let command = crate::newcmd::command_of(it);
     MissionItem {
         seq: it.seq,
         frame: it.frame as u8,
-        command: crate::newcmd::command_of(it),
+        command,
         current: current != 0,
         autocontinue: autocontinue != 0,
         param1: it.param1,
         param2: it.param2,
         param3: it.param3,
         param4: it.param4,
-        x: it.x as f64 / 1e7,
-        y: it.y as f64 / 1e7,
+        x: crate::mission::xy_from_wire(command, it.x),
+        y: crate::mission::xy_from_wire(command, it.y),
         z: it.z,
     }
 }
@@ -3827,8 +3937,8 @@ pub(crate) fn to_item_int(
         param2: p(1, it.param2),
         param3: p(2, it.param3),
         param4: p(3, it.param4),
-        x: (it.x * 1e7).round() as i32,
-        y: (it.y * 1e7).round() as i32,
+        x: crate::mission::xy_to_wire(it.command, it.x),
+        y: crate::mission::xy_to_wire(it.command, it.y),
         z: it.z,
         seq: it.seq,
         target_system: sys,
@@ -3875,6 +3985,33 @@ mod mission_param_tests {
         let out = to_item_int(&rtl, 1, 1).unwrap();
         assert_eq!(out.param1, 0.0);
         assert_eq!(out.param4, 0.0);
+    }
+
+    #[test]
+    fn parameters_5_and_6_are_scaled_only_for_a_place() {
+        let item = |command, x, y| MissionItem {
+            command,
+            ..MissionItem::waypoint(1, x, y, 0.0)
+        };
+        // Mission Planner's camera row: shutter (parameter 5) 1, in a file as 1.0.
+        let shot = to_item_int(&item(203, 1.0, 0.0), 1, 1).unwrap();
+        assert_eq!((shot.x, shot.y), (1, 0));
+        let back = from_item_int(&shot);
+        assert_eq!((back.x, back.y), (1.0, 0.0));
+        assert!(!back.has_position());
+        // A script's arguments may be negative.
+        let script = to_item_int(&item(42702, -3.0, 200.0), 1, 1).unwrap();
+        assert_eq!((script.x, script.y), (-3, 200));
+        // Saved by an older version, which divided it by 1e7.
+        assert_eq!(to_item_int(&item(203, 0.0000001, 0.0), 1, 1).unwrap().x, 1);
+        // A place is still degrees × 1e7, for a waypoint, a camera target and
+        // a command newer than the library (ArduPilot 4.8's fence around home).
+        for command in [16, 195, 189, 5001, 5005, 5100] {
+            let it = item(command, -35.3632621, 149.1652374);
+            let out = to_item_int(&it, 1, 1).unwrap();
+            assert_eq!((out.x, out.y), (-353_632_621, 1_491_652_374), "{command}");
+            assert_eq!((from_item_int(&out).x, from_item_int(&out).y), (it.x, it.y));
+        }
     }
 }
 
@@ -3936,6 +4073,48 @@ mod upload_exchange_tests {
         ]);
         assert_eq!(r.unwrap(), 0xBEEF);
         assert_eq!(seen, vec![1, 2, 3, 3]);
+    }
+
+    /// Upload `n` items to a vehicle that asks for `asks(k)` in its k-th
+    /// request, each 10 ms after the last, with a stall limit of 500 ms.
+    fn slowly(n: u16, asks: impl Fn(u16) -> Option<u16>) -> Result<u32, Error> {
+        let items: Vec<MissionItem> = (0..n)
+            .map(|i| MissionItem::waypoint(i, 1.0, 2.0, 10.0))
+            .collect();
+        let mut k = 0;
+        upload_exchange_within(
+            Duration::from_millis(500),
+            &items,
+            MavMissionType::MAV_MISSION_TYPE_MISSION,
+            1,
+            1,
+            &|_| Ok(()),
+            &mut |_| {
+                std::thread::sleep(Duration::from_millis(10));
+                k += 1;
+                Ok(Some(match asks(k - 1) {
+                    Some(seq) => request(seq),
+                    None => ack(MavMissionResult::MAV_MISSION_ACCEPTED, 7),
+                }))
+            },
+            &|_| {},
+        )
+    }
+
+    #[test]
+    fn a_slow_link_takes_as_long_as_it_takes() {
+        // Every item asked for twice: well past the limit in all.
+        let r = slowly(40, |k| (k < 80).then_some(k / 2));
+        assert_eq!(r.unwrap(), 7);
+    }
+
+    #[test]
+    fn gives_up_when_the_vehicle_gets_no_further() {
+        let r = slowly(20, |_| Some(3));
+        assert!(matches!(r, Err(Error::Timeout(_))), "{r:?}");
+        // Going back and forth is no further either.
+        let r = slowly(20, |k| Some(k % 2));
+        assert!(matches!(r, Err(Error::Timeout(_))), "{r:?}");
     }
 
     #[test]

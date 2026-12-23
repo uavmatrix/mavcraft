@@ -173,41 +173,60 @@ pub fn analyze(log: &ReviewLog) -> Report {
 
 // ------------------------------------------------------------------ vibration
 
+/// Every accelerometer in use has its own VIBE (since ArduPilot 4.1). One that
+/// clips upsets the EKF running on it, so the worst one counts. The ones
+/// the EKF's IMU_MASK leaves out don't fly the vehicle: on some autopilots that is
+/// a third one without damping, which always shakes more.
 fn vibration_ap(log: &ReviewLog) -> Check {
-    let Some(key) = log.key("VIBE", 0) else {
+    let mask = match log.param("AHRS_EKF_TYPE") {
+        Some(2.0) => log.param("EK2_IMU_MASK"),
+        _ => log.param("EK3_IMU_MASK"),
+    };
+    let mask = mask.map_or(3, |v| v as u32);
+    let mut keys: Vec<String> = (0..32)
+        .filter(|i| mask & (1 << i) != 0)
+        .filter_map(|i| log.key("VIBE", i))
+        .collect();
+    if keys.is_empty() {
+        keys.extend(log.keys("VIBE").into_iter().next());
+    }
+    let Some(first) = keys.first() else {
         return check("vibration", Status::Na, "noData");
     };
-    let mut worst = (0.0, "X", None);
-    for axis in ["X", "Y", "Z"] {
-        if let Some(c) = log.column(&key, &format!("Vibe{axis}")) {
-            let f = flying(log, &c);
-            // The 99th percentile: a single bump on landing isn't vibration.
-            if let Some(p) = percentile(&f.v, 99.0) {
-                if p > worst.0 {
-                    worst = (p, axis, max_at(&f).map(|m| m.1));
+    let mut worst = (0.0, "X", None, first);
+    // The rise of the clip counters, and which rose most: by how much, from
+    // when.
+    let mut clips = 0.0;
+    let mut clipped = (0.0, None, first, "Clip");
+    for key in &keys {
+        for axis in ["X", "Y", "Z"] {
+            if let Some(c) = log.column(key, &format!("Vibe{axis}")) {
+                let f = flying(log, &c);
+                // The 99th percentile: a single bump on landing isn't vibration.
+                if let Some(p) = percentile(&f.v, 99.0) {
+                    if p > worst.0 {
+                        worst = (p, axis, max_at(&f).map(|m| m.1), key);
+                    }
                 }
             }
         }
-    }
-    // Clip counters only go up; what counts is how much they rose in flight.
-    let mut clips = 0.0;
-    for k in 0..3 {
-        for name in [
-            format!("Clip{k}"),
-            if k == 0 { "Clip".into() } else { String::new() },
-        ] {
-            if name.is_empty() {
-                continue;
-            }
-            if let Some(c) = log.column(&key, &name) {
+        // Clip counters only go up; what counts is how much they rose in flight.
+        for name in ["Clip", "Clip0", "Clip1", "Clip2"] {
+            if let Some(c) = log.column(key, name) {
                 let f = flying(log, &c);
                 if let (Some(a), Some(b)) = (f.v.first(), f.v.last()) {
-                    clips += (b - a).max(0.0);
+                    let rise = (b - a).max(0.0);
+                    clips += rise;
+                    if rise > clipped.0 {
+                        let from = f.v.iter().position(|v| v > a).map(|i| f.t[i]);
+                        clipped = (rise, from, key, name);
+                    }
                 }
             }
         }
     }
-    let (peak, axis, t) = worst;
+    let (peak, axis, mut t, mut key) = worst;
+    let mut field = format!("Vibe{axis}");
     let status = if peak > 60.0 || clips > 100.0 {
         Status::Fail
     } else if peak > 30.0 || clips > 0.0 {
@@ -217,7 +236,12 @@ fn vibration_ap(log: &ReviewLog) -> Check {
     };
     let reason = match status {
         Status::Pass => "ok",
-        _ if peak <= 30.0 => "clipping",
+        _ if peak <= 30.0 => {
+            t = clipped.1;
+            key = clipped.2;
+            field = clipped.3.into();
+            "clipping"
+        }
         _ => "high",
     };
     check("vibration", status, reason)
@@ -225,7 +249,7 @@ fn vibration_ap(log: &ReviewLog) -> Check {
         .v("axis", axis)
         .v("clips", clips as u64)
         .at(t)
-        .show(&key, &format!("Vibe{axis}"))
+        .show(key, &field)
 }
 
 fn vibration_px4(log: &ReviewLog) -> Check {
@@ -967,28 +991,41 @@ fn motors(log: &ReviewLog, df: bool) -> Check {
     if !multi || log.param("H_RSC_MODE").is_some() {
         return check("motors", Status::Na, "notMulti");
     }
-    let mut outs: Vec<(String, Column)> = Vec::new();
+    // (motor number, field, values)
+    let mut outs: Vec<(usize, String, Column)> = Vec::new();
     // ArduPilot sends the same outputs over the link, in microseconds too.
     // Without its SERVOn_FUNCTION parameters they may be anything, and none
     // is picked below.
     let tl = log.info().format == Format::Tlog;
     let pwm = df || tl;
+    // A QuadPlane's lift motors have their own set of parameters.
+    let quadplane = log.param("Q_ENABLE").unwrap_or(0.0) > 0.0;
+    let mot = |name: &str| {
+        let prefix = if quadplane { "Q_M" } else { "MOT" };
+        log.param(&format!("{prefix}_{name}")).filter(|v| *v > 0.0)
+    };
+    let pwm_min = mot("PWM_MIN").unwrap_or(1000.0);
     let (key, top) = if pwm {
         let name = if tl { "SERVO_OUTPUT_RAW" } else { "RCOU" };
         let Some(key) = log.key(name, 0) else {
             return check("motors", Status::Na, "noData");
         };
-        // SERVOn_FUNCTION 33..40 are motors 1..8; without params, C1..C4.
-        let mut chans: Vec<usize> = (1..=16)
-            .filter(|n| {
-                log.param(&format!("SERVO{n}_FUNCTION"))
-                    .is_some_and(|f| (33.0..=40.0).contains(&f) || (82.0..=85.0).contains(&f))
+        // SERVOn_FUNCTION 33..40 are motors 1..8 and 82..85 are 9..12, on any
+        // output; without params, C1..C4.
+        let mut chans: Vec<(usize, usize)> = (1..=16)
+            .filter_map(|n| {
+                let f = log.param(&format!("SERVO{n}_FUNCTION"))? as usize;
+                match f {
+                    33..=40 => Some((f - 32, n)),
+                    82..=85 => Some((f - 73, n)),
+                    _ => None,
+                }
             })
             .collect();
         if chans.is_empty() && df {
-            chans = (1..=4).collect();
+            chans = (1..=4).map(|n| (n, n)).collect();
         }
-        for n in chans {
+        for (motor, n) in chans {
             let field = if tl {
                 format!("servo{n}_raw")
             } else {
@@ -1006,24 +1043,20 @@ fn motors(log: &ReviewLog, df: bool) -> Check {
                 let c = flying(log, &c);
                 // 0: an output the link doesn't report.
                 if df || c.v.iter().any(|v| *v > 0.0) {
-                    outs.push((field, c));
+                    outs.push((motor, field, c));
                 }
             }
         }
-        let max = log
-            .param("MOT_PWM_MAX")
-            .filter(|v| *v > 0.0)
-            .unwrap_or(1950.0);
-        let min = log
-            .param("MOT_PWM_MIN")
-            .filter(|v| *v > 0.0)
-            .unwrap_or(1000.0);
-        (key, max - (max - min) * 0.03)
+        // ArduPilot never sends a motor more than MOT_SPIN_MAX of the range
+        // (0.95 unless changed), so that is full output, not MOT_PWM_MAX.
+        let max = mot("PWM_MAX").unwrap_or(2000.0);
+        let spin = mot("SPIN_MAX").unwrap_or(0.95).min(1.0);
+        (key, pwm_min + (max - pwm_min) * (spin - 0.03))
     } else if let Some(key) = log.key("actuator_motors", 0) {
         for n in 0..8 {
             if let Some(c) = log.column(&key, &format!("control[{n}]")) {
                 if c.v.iter().any(|v| v.is_finite()) {
-                    outs.push((format!("control[{n}]"), flying(log, &c)));
+                    outs.push((n + 1, format!("control[{n}]"), flying(log, &c)));
                 }
             }
         }
@@ -1031,24 +1064,24 @@ fn motors(log: &ReviewLog, df: bool) -> Check {
     } else if let Some(key) = log.key("actuator_outputs", 0) {
         for n in 0..4 {
             if let Some(c) = log.column(&key, &format!("output[{n}]")) {
-                outs.push((format!("output[{n}]"), flying(log, &c)));
+                outs.push((n + 1, format!("output[{n}]"), flying(log, &c)));
             }
         }
         (key, 1950.0)
     } else {
         return check("motors", Status::Na, "noData");
     };
-    outs.retain(|(_, c)| !c.v.is_empty());
+    outs.retain(|o| !o.2.v.is_empty());
     if outs.is_empty() {
         return check("motors", Status::Na, "noData");
     }
-    let n = outs.iter().map(|o| o.1.v.len()).min().unwrap_or(0);
+    let n = outs.iter().map(|o| o.2.v.len()).min().unwrap_or(0);
     let mut sat = 0usize;
     let mut first = None;
     for i in 0..n {
-        if outs.iter().any(|o| o.1.v[i] >= top) {
+        if outs.iter().any(|o| o.2.v[i] >= top) {
             sat += 1;
-            first.get_or_insert(outs[0].1.t[i]);
+            first.get_or_insert(outs[0].2.t[i]);
         }
     }
     let pct = if n > 0 {
@@ -1059,7 +1092,7 @@ fn motors(log: &ReviewLog, df: bool) -> Check {
     // Imbalance: the busiest motor against the average.
     let means: Vec<f64> = outs
         .iter()
-        .map(|o| o.1.v.iter().sum::<f64>() / o.1.v.len() as f64)
+        .map(|o| o.2.v.iter().sum::<f64>() / o.2.v.len() as f64)
         .collect();
     let avg = means.iter().sum::<f64>() / means.len() as f64;
     let (hi_i, hi) = means
@@ -1067,15 +1100,11 @@ fn motors(log: &ReviewLog, df: bool) -> Check {
         .enumerate()
         .fold((0, f64::MIN), |a, (i, &m)| if m > a.1 { (i, m) } else { a });
     let spread = if pwm {
-        let lo = log
-            .param("MOT_PWM_MIN")
-            .filter(|v| *v > 0.0)
-            .unwrap_or(1000.0);
-        (hi - avg) / (avg - lo).max(1.0) * 100.0
+        (hi - avg) / (avg - pwm_min).max(1.0) * 100.0
     } else {
         (hi - avg) / avg.max(1e-3) * 100.0
     };
-    let field = outs[hi_i].0.clone();
+    let (motor, field) = (outs[hi_i].0, outs[hi_i].1.clone());
     let (status, reason) = if pct > 20.0 {
         (Status::Fail, "saturated")
     } else if pct > 5.0 {
@@ -1087,7 +1116,7 @@ fn motors(log: &ReviewLog, df: bool) -> Check {
     };
     check("motors", status, reason)
         .v("pct", r1(pct))
-        .v("motor", hi_i as u64 + 1)
+        .v("motor", motor as u64)
         .v("spread", spread.round())
         .at(if reason == "saturated" { first } else { None })
         .show(&key, &field)
@@ -1187,11 +1216,12 @@ fn logging(log: &ReviewLog, df: bool) -> Check {
         let Some(c) = log.column(&key, "Dp") else {
             return check("logging", Status::Pass, "ok");
         };
-        let dropped: f64 = c.v.iter().sum();
+        // DSF comes once a second and Dp counts from the start of the log.
+        let dropped = max_at(&c).map_or(0.0, |m| m.0);
         return if dropped > 0.0 {
             check("logging", Status::Warn, "dropped")
                 .v("count", dropped as u64)
-                .at(max_at(&c).map(|m| m.1))
+                .at((0..c.v.len()).find(|&i| c.v[i] > 0.0).map(|i| c.t[i]))
                 .show(&key, "Dp")
         } else {
             check("logging", Status::Pass, "ok")

@@ -72,6 +72,8 @@ describe("stored rules", () => {
   it("keeps good rules and drops anything else", () => {
     for (const k of SOURCE_KINDS) expect(cleanCond(newCond(k))).toEqual(newCond(k));
     expect(cleanCond({ v: "mav:SERVO_OUTPUT_RAW.servo9_raw", op: "gt", x: 1800 })).not.toBeNull();
+    for (const v of ["mav:SERVO_OUTPUT_RAW#2.servo1_raw", "mav:BATTERY_STATUS#2.voltages[3]", "mav:NAMED_VALUE_FLOAT#my temp.1.value"]) expect(cleanCond({ v, op: "gt", x: 3 })).toEqual({ v, op: "gt", x: 3 });
+    expect(cleanCond({ v: "mav:SERVO_OUTPUT_RAW#.servo1_raw", op: "gt", x: 3 })).toBeNull();
     expect(cleanCond({ v: "armed", op: "gt", x: 0 })).toBeNull();
     expect(cleanCond({ v: "mode", op: "eq", x: 3 })).toBeNull();
     expect(cleanCond({ v: "servo:99", op: "gt", x: 1 })).toBeNull();

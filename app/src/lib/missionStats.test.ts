@@ -168,6 +168,12 @@ describe("missionStats", () => {
     expect(s.time.descent).toBeCloseTo(10);
   });
 
+  it("counts a camera row only when it presses the shutter", () => {
+    const row = (x: number) => [home(), takeoff(50), wp(100, 0, 50), item(203, { frame: 2, x }), rtl()];
+    expect(missionStats(row(1), plain)!.photos).toBe(1);
+    expect(missionStats(row(0), plain)!.photos).toBe(0);
+  });
+
   it("flies loiter turns' circles for distance and photos", () => {
     const items = [home(), takeoff(10), wp(0, 0, 10), item(206, { frame: 2, param1: 50 }), item(18, { ...at(0, 0), z: 10, param1: 1, param3: 50 })];
     const s = missionStats(items, plain)!;

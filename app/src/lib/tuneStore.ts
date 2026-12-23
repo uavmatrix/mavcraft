@@ -43,7 +43,11 @@ const fw = () => useApp.getState().t?.firmware;
  * Edit a value; going back to the vehicle's value drops the edit. `withLinks`
  * also writes the values the row says it sets (basic page).
  */
-export function edit(name: string, value: number, withLinks = false) {
+export function edit(name: string, to: number, withLinks = false) {
+  // A whole-number parameter (ptype 9 and 10 are the real ones) can't store a
+  // typed 100.5: the box shows the number it will hold.
+  const ptype = params()[name]?.ptype;
+  const value = ptype === undefined || ptype === 9 || ptype === 10 ? to : Math.round(to);
   const cur = valueOf(params(), name, fw());
   const { pending: p, linked: l } = useTune.getState();
   const pending = { ...p };

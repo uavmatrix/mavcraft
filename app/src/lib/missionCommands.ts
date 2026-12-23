@@ -22,6 +22,8 @@ export interface CommandDef {
   /** Seconds the vehicle stays here, from the params (for ETA). */
   holdS?: (p: [number, number, number, number]) => number;
   params: [ParamDef | null, ParamDef | null, ParamDef | null, ParamDef | null];
+  /** Parameter 5, kept in `x`, of a command without a position. */
+  p5?: ParamDef;
 }
 
 const P = (key: string, unit?: string, def?: number): ParamDef => ({ key, unit, def });
@@ -72,7 +74,7 @@ export const COMMANDS: CommandDef[] = [
   { id: 42600, name: "DO_WINCH", cat: "do", pos: false, params: [P("winch", "", 1), P("action"), P("length", "m"), P("rate", "m/s")] },
   // Camera
   { id: 206, name: "DO_SET_CAM_TRIGG_DIST", cat: "camera", pos: false, params: [P("distance", "m", 10), P("shutter"), P("triggerNow", "", 1), _] },
-  { id: 203, name: "DO_DIGICAM_CONTROL", cat: "camera", pos: false, params: [P("session"), P("zoomPos"), P("zoomStep"), P("focusLock")] },
+  { id: 203, name: "DO_DIGICAM_CONTROL", cat: "camera", pos: false, params: [P("session"), P("zoomPos"), P("zoomStep"), P("focusLock")], p5: P("shutter", "", 1) },
   { id: 2000, name: "IMAGE_START_CAPTURE", cat: "camera", pos: false, params: [_, P("interval", "s", 2), P("total"), P("sequence")] },
   { id: 2001, name: "IMAGE_STOP_CAPTURE", cat: "camera", pos: false, params: [_, _, _, _] },
   { id: 2500, name: "VIDEO_START_CAPTURE", cat: "camera", pos: false, params: [P("stream"), P("statusHz", "Hz"), _, _] },

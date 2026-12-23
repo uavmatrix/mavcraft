@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { useGeo } from "./geofence";
-import { fenceToZones, zonesToFence } from "./geofenceImport";
+import { fenceToZones, rallyForFile, zonesToFence } from "./geofenceImport";
 import { planSinks, useImportTargets } from "./planImport";
 
 const fence = {
@@ -20,6 +20,12 @@ describe("geofence import", () => {
     expect(useGeo.getState().zones).toHaveLength(2);
     expect(useGeo.getState().fenceDirty).toBe(true);
     expect(planSinks.rally!.save()).toEqual([{ lat: 1, lon: 2, alt: 30 }]);
+  });
+  it("saves the ground under rally points measured from it", async () => {
+    const home = { lat: 1, lon: 2, alt: 30 };
+    const terrain = { lat: 3, lon: 4, alt: 30, frame: 10 };
+    expect(await rallyForFile([home, terrain], async () => 600)).toEqual([home, { ...terrain, ground: 600 }]);
+    expect(await rallyForFile([terrain], () => Promise.reject(new Error("offline")))).toEqual([{ ...terrain, ground: null }]);
   });
   it("adds an imported polygon as a keep-out zone", () => {
     useGeo.getState().set({ zones: [], layer: "mission" });

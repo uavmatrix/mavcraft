@@ -231,7 +231,8 @@ pub struct Telemetry {
 
     // Link
     pub link_msgs_per_s: f32,
-    /// Percentage of packets lost, estimated from sequence gaps.
+    /// Percentage of packets lost lately (the last half minute or so),
+    /// estimated from sequence gaps.
     pub link_loss_pct: f32,
     /// The vehicle is heard only over a high latency (satellite) link now:
     /// a HIGH_LATENCY2 every few seconds, so attitude and other fields it
@@ -268,9 +269,16 @@ struct LinkStats {
     newest: Option<u8>,
     /// Bit n: the packet n + 1 before the newest one is counted as lost.
     holes: u128,
+    /// Those of `holes` since the counts were last aged: they count in full
+    /// in `lost`, the rest [`LOSS_KEEP`]. Older ones are lost for good.
+    fresh: u128,
     last_at: Option<Instant>,
-    received: u64,
-    lost: u64,
+    /// Packets heard and missed, older ones counting less and less, so the
+    /// loss is that of the last half minute or so and not of the whole flight.
+    received: f32,
+    lost: f32,
+    /// When the counts were last aged, on the clock of `on_packet`, µs.
+    aged_us: Option<u64>,
     window_start: Option<Instant>,
     window_count: u32,
     rate: f32,
@@ -280,8 +288,15 @@ struct LinkStats {
 /// that restarted, not a late packet.
 const SEQ_RESTART: Duration = Duration::from_secs(1);
 
+/// How often the packet counts are aged, and what is left of them each time:
+/// after 25 s a packet counts a third of a new one.
+const LOSS_AGE_US: u64 = 5_000_000;
+const LOSS_KEEP: f32 = 0.8;
+
 impl LinkStats {
-    fn on_packet(&mut self, seq: u8, now: Instant) {
+    /// `clock_us` is the time the packet came: log time while a log plays.
+    fn on_packet(&mut self, seq: u8, now: Instant, clock_us: u64) {
+        self.age(clock_us);
         self.count(seq, now);
         self.last_at = Some(now);
         let start = *self.window_start.get_or_insert(now);
@@ -294,10 +309,28 @@ impl LinkStats {
         }
     }
 
+    fn age(&mut self, clock_us: u64) {
+        match self.aged_us {
+            Some(at) if clock_us >= at => {
+                let steps = (clock_us - at) / LOSS_AGE_US;
+                if steps > 0 {
+                    let keep = LOSS_KEEP.powi(steps.min(1000) as i32);
+                    self.received *= keep;
+                    self.lost *= keep;
+                    self.holes = if steps == 1 { self.fresh } else { 0 };
+                    self.fresh = 0;
+                    self.aged_us = Some(at + steps * LOSS_AGE_US);
+                }
+            }
+            // The first packet, or a log went back.
+            _ => self.aged_us = Some(clock_us),
+        }
+    }
+
     fn count(&mut self, seq: u8, now: Instant) {
         let Some(newest) = self.newest else {
             self.newest = Some(seq);
-            self.received += 1;
+            self.received += 1.0;
             return;
         };
         let ahead = seq.wrapping_sub(newest);
@@ -306,9 +339,10 @@ impl LinkStats {
             1..=127 => {
                 let missed = u32::from(ahead) - 1;
                 self.holes = (self.holes << ahead) | ((1u128 << missed) - 1);
-                self.lost += u64::from(missed);
+                self.fresh = (self.fresh << ahead) | ((1u128 << missed) - 1);
+                self.lost += missed as f32;
                 self.newest = Some(seq);
-                self.received += 1;
+                self.received += 1.0;
             }
             _ => {
                 let quiet = self
@@ -317,16 +351,23 @@ impl LinkStats {
                 if quiet {
                     self.newest = Some(seq);
                     self.holes = 0;
-                    self.received += 1;
+                    self.fresh = 0;
+                    self.received += 1.0;
                     return;
                 }
                 // Late: it was counted as lost and isn't. One that wasn't
                 // missing is the same packet again.
                 let hole = 1u128 << (newest.wrapping_sub(seq) - 1);
                 if self.holes & hole != 0 {
+                    let counted = if self.fresh & hole != 0 {
+                        1.0
+                    } else {
+                        LOSS_KEEP
+                    };
                     self.holes &= !hole;
-                    self.lost -= 1;
-                    self.received += 1;
+                    self.fresh &= !hole;
+                    self.lost = (self.lost - counted).max(0.0);
+                    self.received += 1.0;
                 }
             }
         }
@@ -334,10 +375,10 @@ impl LinkStats {
 
     fn loss_pct(&self) -> f32 {
         let total = self.received + self.lost;
-        if total == 0 {
-            0.0
+        if total > 0.0 {
+            self.lost * 100.0 / total
         } else {
-            self.lost as f32 * 100.0 / total as f32
+            0.0
         }
     }
 }
@@ -502,13 +543,18 @@ impl VehicleState {
         self.telemetry.compid = compid;
     }
 
+    /// The time a message counts from, µs: log time while a log is exported or
+    /// replayed, else since this state was made.
+    fn clock_us(&self, now: Instant) -> u64 {
+        self.log_time_us
+            .unwrap_or_else(|| now.saturating_duration_since(self.opened).as_micros() as u64)
+    }
+
     /// Whether a heading from `src` may replace the current one: only when no
     /// better source has been heard lately. Every valid message counts as
     /// heard, also one that doesn't get to set the heading.
     fn take_heading(&mut self, src: HeadingSrc, now: Instant) -> bool {
-        let now_us = self
-            .log_time_us
-            .unwrap_or_else(|| now.saturating_duration_since(self.opened).as_micros() as u64);
+        let now_us = self.clock_us(now);
         self.heading_seen[src as usize] = Some(now_us);
         self.heading_seen[src as usize + 1..]
             .iter()
@@ -707,7 +753,8 @@ impl VehicleState {
 
     /// Apply one message from the vehicle. Returns a new status text if there is one.
     pub fn apply(&mut self, seq: u8, msg: &MavMessage) -> Option<StatusText> {
-        self.stats.on_packet(seq, Instant::now());
+        let now = Instant::now();
+        self.stats.on_packet(seq, now, self.clock_us(now));
         self.apply_uncounted(msg)
     }
 
@@ -1086,6 +1133,10 @@ impl VehicleState {
                             t.servo[8..].copy_from_slice(&high);
                         }
                     }
+                    // ArduPilot: outputs 17-32 (SERVO_32_ENABLE). Not
+                    // shown here, and not outputs 9-16 either.
+                    1 if t.firmware == Some(Firmware::ArduPilot) => {}
+                    // PX4 and MAVLink 1 senders: the second eight.
                     1 => t.servo[8..].copy_from_slice(&low),
                     _ => {}
                 }
@@ -1566,10 +1617,37 @@ mod tests {
         let mut s = LinkStats::default();
         let now = Instant::now();
         for seq in [0u8, 1, 2, 5, 6] {
-            s.on_packet(seq, now);
+            s.on_packet(seq, now, 0);
         }
-        assert_eq!(s.lost, 2);
+        assert_eq!(s.lost, 2.0);
         assert!((s.loss_pct() - 2.0 * 100.0 / 7.0).abs() < 0.01);
+    }
+
+    #[test]
+    fn the_loss_is_that_of_lately() {
+        // Ten minutes at 50 packets a second, then every other one is lost.
+        let mut s = LinkStats::default();
+        let now = Instant::now();
+        let (mut seq, mut at) = (0u8, 0u64);
+        let mut run = |s: &mut LinkStats, secs: u64, step: u8| {
+            for _ in 0..secs * 50 / u64::from(step) {
+                seq = seq.wrapping_add(step);
+                at += 20_000 * u64::from(step);
+                s.on_packet(seq, now, at);
+            }
+        };
+        run(&mut s, 600, 1);
+        assert_eq!(s.loss_pct(), 0.0);
+        run(&mut s, 15, 2);
+        assert!(s.loss_pct() > 20.0, "{}", s.loss_pct());
+        run(&mut s, 60, 2);
+        assert!((s.loss_pct() - 50.0).abs() < 5.0, "{}", s.loss_pct());
+        // And a link that is good again says so.
+        run(&mut s, 60, 1);
+        assert!(s.loss_pct() < 5.0, "{}", s.loss_pct());
+        // A log played back from the start.
+        s.on_packet(0, now, 0);
+        assert_eq!(s.aged_us, Some(0));
     }
 
     #[test]
@@ -1579,21 +1657,42 @@ mod tests {
         // Every tenth packet comes after the one behind it, around the wrap too.
         for block in 0u16..100 {
             for i in [0, 1, 2, 3, 4, 5, 6, 8, 7, 9] {
-                s.on_packet((block * 10 + i) as u8, now);
+                s.on_packet((block * 10 + i) as u8, now, 0);
             }
         }
-        assert_eq!((s.lost, s.received), (0, 1000));
+        assert_eq!((s.lost, s.received), (0.0, 1000.0));
         // The same packet twice (two routes) counts once.
-        s.on_packet((999u16 % 256) as u8, now);
-        s.on_packet((995u16 % 256) as u8, now);
-        assert_eq!((s.lost, s.received), (0, 1000));
+        s.on_packet((999u16 % 256) as u8, now, 0);
+        s.on_packet((995u16 % 256) as u8, now, 0);
+        assert_eq!((s.lost, s.received), (0.0, 1000.0));
         // One really lost, and one that comes 100 packets late.
         for i in (1000u16..1110).filter(|i| ![1004, 1008].contains(i)) {
-            s.on_packet(i as u8, now);
+            s.on_packet(i as u8, now, 0);
         }
-        assert_eq!(s.lost, 2);
-        s.on_packet(1008u16 as u8, now);
-        assert_eq!((s.lost, s.received), (1, 1109));
+        assert_eq!(s.lost, 2.0);
+        s.on_packet(1008u16 as u8, now, 0);
+        assert_eq!((s.lost, s.received), (1.0, 1109.0));
+    }
+
+    #[test]
+    fn a_late_packet_takes_back_what_it_counts() {
+        let mut s = LinkStats::default();
+        let now = Instant::now();
+        // 1 to 5 are missing, then 7 after the counts were aged.
+        for (seq, at) in [(0, 0), (6, 4_900_000), (8, 5_100_000)] {
+            s.on_packet(seq, now, at);
+        }
+        assert!((s.lost - 5.0).abs() < 1e-4, "{}", s.lost);
+        for seq in 1..=5 {
+            s.on_packet(seq, now, 5_200_000);
+        }
+        assert!((s.lost - 1.0).abs() < 1e-4, "{}", s.lost);
+        // Two rounds later it isn't late any more, it is lost.
+        s.on_packet(9, now, 15_100_000);
+        let lost = s.lost;
+        s.on_packet(7, now, 15_200_000);
+        assert_eq!(s.lost, lost);
+        assert!((lost - 0.64).abs() < 1e-4, "{lost}");
     }
 
     #[test]
@@ -1601,13 +1700,45 @@ mod tests {
         let mut s = LinkStats::default();
         let now = Instant::now();
         for seq in 0..100 {
-            s.on_packet(seq, now);
+            s.on_packet(seq, now, 0);
         }
         let later = now + Duration::from_secs(3);
         for seq in [0, 1, 3] {
-            s.on_packet(seq, later);
+            s.on_packet(seq, later, 0);
         }
-        assert_eq!((s.lost, s.received), (1, 103));
+        assert_eq!((s.lost, s.received), (1.0, 103.0));
+    }
+
+    #[test]
+    fn ardupilot_outputs_17_to_32_are_not_9_to_16() {
+        use mavlink::dialects::ardupilotmega::{
+            MavAutopilot, HEARTBEAT_DATA, SERVO_OUTPUT_RAW_DATA,
+        };
+        let hb = |autopilot| {
+            MavMessage::HEARTBEAT(HEARTBEAT_DATA {
+                autopilot,
+                ..Default::default()
+            })
+        };
+        let out = |port: u8, first: u16| {
+            MavMessage::SERVO_OUTPUT_RAW(SERVO_OUTPUT_RAW_DATA {
+                port,
+                servo1_raw: first,
+                servo9_raw: if port == 0 { 1500 } else { 0 },
+                ..Default::default()
+            })
+        };
+        let mut v = VehicleState::new();
+        v.apply(0, &hb(MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA));
+        v.apply(1, &out(0, 1100));
+        v.apply(2, &out(1, 0));
+        assert_eq!((v.telemetry.servo[0], v.telemetry.servo[8]), (1100, 1500));
+        // On PX4 port 1 is the AUX outputs, shown as 9-16.
+        let mut v = VehicleState::new();
+        v.apply(0, &hb(MavAutopilot::MAV_AUTOPILOT_PX4));
+        v.apply(1, &out(0, 1100));
+        v.apply(2, &out(1, 1900));
+        assert_eq!((v.telemetry.servo[0], v.telemetry.servo[8]), (1100, 1900));
     }
 
     #[test]

@@ -387,7 +387,6 @@
     "waiting": "החיבור פתוח, ממתין לכלי…",
     "reconnectingShort": "החיבור אבד, מתחבר מחדש…",
     "vehicleCount_one": "כלי {{count}}",
-    "vehicleCount_two": "שני כלי טיס",
     "vehicleCount_other": "{{count}} כלי טיס",
     "label": {
       "udp": "UDP · פורט {{port}}",
@@ -426,8 +425,9 @@
     "swarmSpacing": "מרווח",
     "swarmSpacingHelp": "מטרים בין קופטרים שכנים על הקרקע (3 עד 50)",
     "swarmStart_one": "הפעל נחיל · קופטר אחד",
-    "swarmStart_two": "הפעל נחיל · שני קופטרים",
-    "swarmStart_other": "הפעל נחיל · {{count}} קופטרים"
+    "swarmStart_other": "הפעל נחיל · {{count}} קופטרים",
+    "vehicleCount_two": "שני כלי טיס",
+    "swarmStart_two": "הפעל נחיל · שני קופטרים"
   },
   "terrain": {
     "chip": "שטח",
@@ -491,7 +491,6 @@
       "clear": "נקה",
       "cleared": "מטמון הדפדוף נוקה",
       "tiles_one": "אריח {{count}}",
-      "tiles_two": "שני אריחים",
       "tiles_other": "{{count}} אריחים",
       "tilesOf": "{{n}} מתוך {{total}} אריחים",
       "add": "הוסף אזור",
@@ -499,11 +498,9 @@
       "importHelp": "ייבא חבילת אריחים (.mvxtiles) או קובץ MBTiles",
       "export": "ייצוא",
       "exportN_one": "ייצא מערך {{count}}",
-      "exportN_two": "ייצא שני מערכים",
       "exportN_other": "ייצא {{count}} מערכים",
       "exported": "נשמר {{path}}",
       "importedN_one": "יובא מערך אריחים {{count}}",
-      "importedN_two": "יובאו שני מערכי אריחים",
       "importedN_other": "יובאו {{count}} מערכי אריחים",
       "imported": "יובא",
       "newArea": "אזור לא מקוון חדש",
@@ -529,7 +526,6 @@
       "complete": "הושלם",
       "incomplete": "לא שלם",
       "failed_one": "נכשל {{count}}",
-      "failed_two": "נכשלו שניים",
       "failed_other": "נכשלו {{count}}",
       "terrainOnly": "שטח בלבד",
       "terrainOnlyHelp": "רק הגובה מורד. אריחי מפה שכבר צפית בהם נשארים במטמון הדפדוף.",
@@ -546,7 +542,11 @@
       "missionLevel": {
         "cached": "המפה והשטח של המשימה הזו שמורים.",
         "partial": "המפה או השטח של המשימה הזו אינם שמורים במלואם."
-      }
+      },
+      "tiles_two": "שני אריחים",
+      "exportN_two": "ייצא שני מערכים",
+      "importedN_two": "יובאו שני מערכי אריחים",
+      "failed_two": "נכשלו שניים"
     },
     "tokens": "מפתחות API",
     "tokensHelp": "פתח ספקים נוספים. המפתחות נשארים במחשב הזה.",
@@ -648,18 +648,18 @@
       "notSet": "לא הוגדר",
       "dark": "כהה",
       "keys_one": "מפתח {{count}}",
-      "keys_two": "שני מפתחות",
       "keys_other": "{{count}} מפתחות",
       "areas_one": "אזור {{count}}",
-      "areas_two": "שני אזורים",
       "areas_other": "{{count}} אזורים",
       "cache": "{{disk}} MB דיסק · {{mem}} MB זיכרון",
       "values_one": "ערך {{count}}",
-      "values_two": "שני ערכים",
       "values_other": "{{count}} ערכים",
       "linesOn": "{{count}} מתוך {{total}} פעילים",
       "behindHudOn": "מאחורי ה-HUD",
-      "behindHudOff": "לא מאחורי ה-HUD"
+      "behindHudOff": "לא מאחורי ה-HUD",
+      "keys_two": "שני מפתחות",
+      "areas_two": "שני אזורים",
+      "values_two": "שני ערכים"
     },
     "noGpsAtOrigin": "אין GPS · בנקודת המוצא של EKF",
     "ekfOrigin": "נקודת מוצא EKF",
@@ -669,13 +669,11 @@
   "messages": {
     "none": "אין הודעות",
     "title_one": "הודעה אחת",
-    "title_two": "שתי הודעות",
     "title_other": "{{count}} הודעות",
     "resize": "גרור לשינוי גודל, לחיצה כפולה לאיפוס",
     "expand": "הצג הודעות",
     "collapse": "הסתר הודעות",
     "unread_one": "אזהרה או שגיאה {{count}} שלא נקראה",
-    "unread_two": "שתי אזהרות או שגיאות שלא נקראו",
     "unread_other": "{{count}} אזהרות או שגיאות שלא נקראו",
     "levelFilter": "הצג רמה",
     "all": "הכול",
@@ -717,7 +715,6 @@
     "openInMessages": "פתח בהודעות",
     "moreLines": "+{{count}} נוספים",
     "morePopups_one": "+חלון קופץ {{count}} נוסף",
-    "morePopups_two": "+שני חלונות קופצים נוספים",
     "morePopups_other": "+{{count}} חלונות קופצים נוספים",
     "settingsPane": {
       "popups": "הודעות קופצות",
@@ -756,7 +753,10 @@
       "activeHelp": "אזהרות ושגיאות אחרונות וחוזרות, הקישור וה-GPS",
       "muted": "טקסטים מושתקים",
       "mutedNone": "אין. השתק טקסט משורתו בפאנל ההודעות."
-    }
+    },
+    "title_two": "שתי הודעות",
+    "unread_two": "שתי אזהרות או שגיאות שלא נקראו",
+    "morePopups_two": "+שני חלונות קופצים נוספים"
   },
   "mode": {
     "ACRO": "Acro",
@@ -860,7 +860,6 @@
     "clearRecent": "נקה",
     "recentSearches": "חיפושים אחרונים",
     "more_one": "עוד {{count}}",
-    "more_two": "עוד שניים",
     "more_other": "עוד {{count}}",
     "drawer": "מגירה",
     "failsafe": "הגנה",
@@ -971,7 +970,8 @@
       "opensAt": "פותח את המגירה {{drawer}} בהגדרה זו.",
       "default": "ברירת מחדל {{value}}"
     },
-    "notShown": "\"{{label}}\" אינו מוצג כעת. הוא מופיע כאשר ההגדרות סביבו דורשות זאת."
+    "notShown": "\"{{label}}\" אינו מוצג כעת. הוא מופיע כאשר ההגדרות סביבו דורשות זאת.",
+    "more_two": "עוד שניים"
   },
   "params": {
     "all": "הכול",
@@ -1002,10 +1002,8 @@
     "value": "ערך",
     "waiting": "ממתין לפרמטרים",
     "write_one": "כתוב שינוי {{count}}",
-    "write_two": "כתוב שני שינויים",
     "write_other": "כתוב {{count}} שינויים",
     "writtenCount_one": "נכתב פרמטר {{count}}",
-    "writtenCount_two": "נכתבו שני פרמטרים",
     "writtenCount_other": "נכתבו {{count}} פרמטרים",
     "notWritten": "לא נכתב: {{names}}. בדוק את הערכים וכתוב שוב.",
     "unit": "יחידה",
@@ -1019,12 +1017,14 @@
     "resetSelected": "אפס {{count}} לברירת מחדל",
     "resetConfirm": "לחץ שוב כדי לאפס {{count}}",
     "resetCount_one": "אפס פרמטר {{count}} לברירת מחדל",
-    "resetCount_two": "אפס שני פרמטרים לברירת מחדל",
     "resetCount_other": "אפס {{count}} פרמטרים לברירת מחדל",
     "resetOne": "אפס לברירת מחדל ({{value}})",
     "clearSelection": "נקה",
     "selectShown": "בחר את כל המוצגים",
-    "changedHint": "שונה מאז החיבור"
+    "changedHint": "שונה מאז החיבור",
+    "write_two": "כתוב שני שינויים",
+    "writtenCount_two": "נכתבו שני פרמטרים",
+    "resetCount_two": "אפס שני פרמטרים לברירת מחדל"
   },
   "planImport": {
     "openHint": "פתח משימה (.plan, .waypoints) או צורות (KML, KMZ, shapefile)",
@@ -1033,7 +1033,6 @@
     "fence": "גדר גיאופנסינג",
     "rally": "נקודות התאספות",
     "complex_one": "תבנית {{count}} ללא נקודות דרך",
-    "complex_two": "שתי תבניות ללא נקודות דרך",
     "complex_other": "{{count}} תבניות ללא נקודות דרך",
     "title": "ייבוא {{name}}",
     "shape": {
@@ -1052,7 +1051,6 @@
     "simplify": "פישוט",
     "simplifyHint": "הסר קודקודים הקרובים לקו ישר פחות מהערך הזה, כדי שקווים שהותאמו לא יהפכו למאות נקודות דרך. 0 שומר על כל קודקוד.",
     "wpCount_one": "← נקודת דרך {{count}}",
-    "wpCount_two": "← שתי נקודות דרך",
     "wpCount_other": "← {{count}} נקודות דרך",
     "replace": "החלף את המשימה הנוכחית",
     "need": {
@@ -1062,12 +1060,14 @@
     "firstOnly": "משתמש בראשון: {{name}}",
     "import": "ייבא",
     "addedWaypoints_one": "נוספה נקודת דרך {{count}}",
-    "addedWaypoints_two": "נוספו שתי נקודות דרך",
     "addedWaypoints_other": "נוספו {{count}} נקודות דרך",
     "addedOverlay": "נוסף {{name}} כשכבה על המפה",
     "overlays": "שכבות מפה",
     "show": "הצג",
-    "hide": "הסתר"
+    "hide": "הסתר",
+    "complex_two": "שתי תבניות ללא נקודות דרך",
+    "wpCount_two": "← שתי נקודות דרך",
+    "addedWaypoints_two": "נוספו שתי נקודות דרך"
   },
   "profile": {
     "toggle": "פרופיל שטח",
@@ -1085,27 +1085,27 @@
     "minClearance": "מרווח מינימלי",
     "minClearanceHint": "הזהר במקומות שבהם המסלול מתקרב לקרקע יותר מזה (העלייה מהבית והירידה לנחיתה לא נכללות)",
     "warn_one": "קטע {{count}} מתחת למרווח (הנמוך ביותר {{clearance}} {{unit}})",
-    "warn_two": "שני קטעים מתחת למרווח (הנמוך ביותר {{clearance}} {{unit}})",
     "warn_other": "{{count}} קטעים מתחת למרווח (הנמוך ביותר {{clearance}} {{unit}})",
     "warnHint": "בחר את הקטע הראשון שנמוך מדי",
     "hit_one": "{{count}} מקטע פוגע בקרקע",
-    "hit_two": "{{count}} מקטעים פוגעים בקרקע",
     "hit_other": "{{count}} מקטעים פוגעים בקרקע",
     "low_one": "{{count}} מקטע קרוב מדי לקרקע",
-    "low_two": "{{count}} מקטעים קרובים מדי לקרקע",
     "low_other": "{{count}} מקטעים קרובים מדי לקרקע",
     "chipHint": "מקטעים הנכנסים לקרקע או למבנים, או מתקרבים מעבר לגובה המינימלי. לחצו כדי לראות אותם.",
     "homeGuessed": "הבית עדיין לא ידוע: הגבהים נמדדים מהקרקע בנקודת הציון הראשונה.",
     "checkNote": "נבדק מול גובה השטח שנבחר תחת מפה › גובה, ומול מבנים כאשר תצוגת התלת-ממד מדדה אותם. לתכנון בלבד.",
     "writeWarn_one": "מקטע {{count}} של משימה זו נכנס לקרקע. בדקו את אזהרת השטח לפני הטיסה.",
-    "writeWarn_two": "{{count}} מקטעים של משימה זו נכנסים לקרקע. בדקו את אזהרת השטח לפני הטיסה.",
     "writeWarn_other": "{{count}} מקטעים של משימה זו נכנסים לקרקע. בדקו את אזהרת השטח לפני הטיסה.",
     "clear": "מעל השטח",
     "ground": "קרקע",
     "clearance": "מרווח",
     "loading": "קורא שטח…",
     "empty": "הוסף שתי נקודות דרך או יותר כדי לראות את השטח מתחת למסלול.",
-    "noElevation": "שטח כבוי. בחר מקור גבהים בהגדרות המפה כדי לראות את הפרופיל."
+    "noElevation": "שטח כבוי. בחר מקור גבהים בהגדרות המפה כדי לראות את הפרופיל.",
+    "warn_two": "שני קטעים מתחת למרווח (הנמוך ביותר {{clearance}} {{unit}})",
+    "hit_two": "{{count}} מקטעים פוגעים בקרקע",
+    "low_two": "{{count}} מקטעים קרובים מדי לקרקע",
+    "writeWarn_two": "{{count}} מקטעים של משימה זו נכנסים לקרקע. בדקו את אזהרת השטח לפני הטיסה."
   },
   "plan": {
     "addRtl": "הוסף RTL",
@@ -1130,7 +1130,6 @@
     "hint": "לחץ על המפה כדי להוסיף נקודות דרך",
     "home": "בית",
     "items_one": "פריט {{count}}",
-    "items_two": "שני פריטים",
     "items_other": "{{count}} פריטים",
     "load": "טען תוכנית מקובץ",
     "loiterSeconds": "שניות המתנה",
@@ -1147,7 +1146,6 @@
     "unsaved": "לא נשמר",
     "upload": "כתוב משימה לכלי",
     "uploaded_one": "נכתב פריט {{count}}",
-    "uploaded_two": "נכתבו שני פריטים",
     "uploaded_other": "נכתבו {{count}} פריטים",
     "itemN": "פריט {{n}}",
     "refused": "לא נכתב: {{what}}",
@@ -1174,17 +1172,17 @@
       "writing": "כותב ל-{{name}}",
       "writingN": "כותב ל-{{name}} {{done}}/{{total}}",
       "written_one": "נכתב ל-{{name}} · פריט {{count}} · {{time}}",
-      "written_two": "נכתב ל-{{name}} · שני פריטים · {{time}}",
       "written_other": "נכתב ל-{{name}} · {{count}} פריטים · {{time}}",
       "read_one": "זהה למה שב-{{name}} · פריט {{count}}",
-      "read_two": "זהה למה שב-{{name}} · שני פריטים",
       "read_other": "זהה למה שב-{{name}} · {{count}} פריטים",
       "onVehicleHint": "התוכנית ב-{{name}} זהה לזו שעל המסך.",
       "edited": "עדיין לא ב-{{name}}",
       "editedHint": "השתנתה מאז שנכתבה או נקראה. לחץ על כתיבה כדי לשלוח אותה ל-{{name}}.",
       "changed": "ל-{{name}} יש תוכנית אחרת",
       "changedHint": "התוכנית ב-{{name}} הוחלפה ממקום אחר (תחנת קרקע אחרת או סקריפט). קרא אותה, או כתוב את זו.",
-      "dismiss": "סגור"
+      "dismiss": "סגור",
+      "written_two": "נכתב ל-{{name}} · שני פריטים · {{time}}",
+      "read_two": "זהה למה שב-{{name}} · שני פריטים"
     },
     "write": "כתוב",
     "collapse": "כווץ",
@@ -1204,14 +1202,12 @@
     "eta": "זמן הגעה משוער",
     "dragRow": "גרור כדי לסדר מחדש (או בחר והשתמש בחצים)",
     "dragging_one": "מזיז פריט {{count}}",
-    "dragging_two": "מזיז שני פריטים",
     "dragging_other": "מזיז {{count}} פריטים",
     "dragHomeFirst": "הבית תמיד נשאר ראשון",
     "noPosition": "אין מיקום",
     "noPositionHint": "נקודת דרך זו נמצאת ב-0°, 0°: אין לה מיקום. ArduPilot טס אליה כ\"המקום שבו הכלי נמצא עכשיו\". לחץ כדי להציב אותה באמצע המפה, ואז גרור את הסמן שלה.",
     "insertAfter": "הוסף נקודת דרך אחרי",
     "selected_one": "נבחר {{count}}",
-    "selected_two": "נבחרו שניים",
     "selected_other": "נבחרו {{count}}",
     "applyAlt": "הגדר גובה",
     "frame": {
@@ -1351,14 +1347,18 @@
     "cacheMission": {
       "hint": "שמור את המשימה הזו במטמון: הורד את המפה והשטח סביבה כדי לטוס ללא אינטרנט",
       "name_one": "משימה ({{count}} פריט)",
-      "name_two": "משימה (שני פריטים)",
-      "name_other": "משימה ({{count}} פריטים)"
+      "name_other": "משימה ({{count}} פריטים)",
+      "name_two": "משימה (שני פריטים)"
     },
     "add": "הוסף",
     "addTitle": "הוסף למשימה: נקודת דרך, המראה, נחיתה, חזרה, סקר, דפוס נחיתה או משלוח",
     "more": "כלים נוספים",
     "openFile": "פתח קובץ",
-    "cacheShort": "שמור במטמון ללא אינטרנט"
+    "cacheShort": "שמור במטמון ללא אינטרנט",
+    "items_two": "שני פריטים",
+    "uploaded_two": "נכתבו שני פריטים",
+    "dragging_two": "מזיז שני פריטים",
+    "selected_two": "נבחרו שניים"
   },
   "setup": {
     "angleMax": "זווית הטייה מרבית",
@@ -1622,7 +1622,6 @@
         "undo": "בטל",
         "save": "שמור סדר",
         "unsaved_one": "שינוי {{count}} לא נשמר",
-        "unsaved_two": "שני שינויים לא נשמרו",
         "unsaved_other": "{{count}} שינויים לא נשמרו",
         "saved": "סדר המצפנים נשמר. אתחל כדי להחיל.",
         "rebootNeeded": "אתחל את בקר הטיסה כדי להחיל את הסדר החדש.",
@@ -1636,7 +1635,8 @@
           "port": "{{bus}} {{n}}"
         },
         "rebooting": "מתאתחל, ואז קורא את ההגדרות שוב…",
-        "notBack": "בקר הטיסה לא חזר אחרי האתחול. בדוק את החיבור, ואז קרא את הפרמטרים שוב."
+        "notBack": "בקר הטיסה לא חזר אחרי האתחול. בדוק את החיבור, ואז קרא את הפרמטרים שוב.",
+        "unsaved_two": "שני שינויים לא נשמרו"
       },
       "rebootToArm": "אחרי כיול מצפן ArduPilot לא יתחמש עד שיופעל מחדש."
     },
@@ -2676,7 +2676,6 @@
     "hudWindowLost": "חלון ה-HUD הפסיק להגיב, לכן ה-HUD חזר לחלון הראשי.",
     "closeWindow": "סגור חלון זה",
     "foundCount_one": "נמצאה {{count}} מצלמה שלא על המסך. לחץ כדי להציג",
-    "foundCount_two": "נמצאו {{count}} מצלמות שלא על המסך. לחץ כדי להציג",
     "foundCount_other": "נמצאו {{count}} מצלמות שלא על המסך. לחץ כדי להציג",
     "minimize": "מזער",
     "restore": "שחזר",
@@ -2856,7 +2855,6 @@
       "bitrate": "קצב סיביות",
       "lossShort": "{{p}}% אובדן",
       "errorsShort_one": "{{count}} שגיאה",
-      "errorsShort_two": "{{count}} שגיאות",
       "errorsShort_other": "{{count}} שגיאות",
       "resolution": "רזולוציה",
       "codec": "קודק",
@@ -2869,7 +2867,6 @@
       "loss": "אובדן חבילות",
       "lossHelp": "חבילות שלא הגיעו במשך כמה השניות האחרונות, וסך הכול מאז שהסטטיסטיקה הופעלה.",
       "lostTotal_one": "{{count}} אבוד",
-      "lostTotal_two": "{{count}} אבודים",
       "lostTotal_other": "{{count}} אבודים",
       "jitter": "ג׳יטר",
       "jitterHelp": "כמה לא סדיר מגיעים הפריימים (ג׳יטר הגעה לפי RFC 3550). ג׳יטר גבוה במצלמה יציבה מעיד על קישור עמוס או אלחוטי.",
@@ -2880,7 +2877,6 @@
       "skippedHelp": "פריימים שלא הוצגו ב-5 השניות האחרונות: המפענח נפגר (השהיה נמוכה מדלגת כדי להישאר בזמן אמת), או חיכה לפריים מפתח אחרי אובדן.",
       "skippedValue": "{{n}} פריימים",
       "errors_one": "שגיאת מפענח {{count}}",
-      "errors_two": "{{count}} שגיאות מפענח",
       "errors_other": "{{count}} שגיאות מפענח",
       "transportLabel": "קישור",
       "transport": {
@@ -2897,7 +2893,10 @@
         "fair": "בינוני",
         "poor": "גרוע",
         "idle": "אין פריימים"
-      }
+      },
+      "errorsShort_two": "{{count}} שגיאות",
+      "lostTotal_two": "{{count}} אבודים",
+      "errors_two": "{{count}} שגיאות מפענח"
     },
     "capture": {
       "find": "התקני לכידת USB",
@@ -2941,7 +2940,8 @@
       "volume": "עוצמת צליל הווידאו",
       "volumeHelp": "הפעל או השתק את הצליל של כל וידאו בכפתור הרמקול שעל הווידאו או מתפריט הלחיצה הימנית שלו. UAVcast שולח את הצליל של מצלמה לפורט הווידאו שלה + 2."
     },
-    "popOutHidden": "פתח בחלון משלו"
+    "popOutHidden": "פתח בחלון משלו",
+    "foundCount_two": "נמצאו {{count}} מצלמות שלא על המסך. לחץ כדי להציג"
   },
   "ftpErrors": {
     "nocard": "לבקר אין כרטיס SD, או שלא ניתן לקרוא אותו. הכנס כרטיס FAT32 והפעל מחדש את הבקר. תיקיות מובנות כמו @SYS עדיין עובדות.",
@@ -3419,7 +3419,6 @@
     "logs": {
       "newest": "הורד את החדש ביותר",
       "downloadN_one": "הורד יומן {{count}}",
-      "downloadN_two": "הורד {{count}} יומנים",
       "downloadN_other": "הורד {{count}} יומנים",
       "none": "אין יומנים בכלי הטיס.",
       "disarmFirst": "ArduPilot מציג ושולח את היומנים שלו רק כשכלי הטיס לא חמוש. הם יופיעו כאן אחרי שכלי הטיס יבוטל ממנו החימוש.",
@@ -3431,7 +3430,6 @@
       "empty": "ריק",
       "emptyHelp": "הכלי מציג את היומן הזה אבל עדיין אין בו נתונים, ולכן אין מה להוריד.",
       "summary_one": "יומן {{count}} · {{size}}",
-      "summary_two": "{{count}} יומנים · {{size}}",
       "summary_other": "{{count}} יומנים · {{size}}",
       "erase": "מחק הכול",
       "eraseConfirm": "למחוק את כל היומנים?",
@@ -3444,7 +3442,9 @@
       "autoSaved": "יומן {{id}} נשמר בתיקיית היומנים",
       "autoFailed": "יומן {{id}} נכשל: {{error}}",
       "gone": "יומן {{id}} כבר לא נמצא בכלי. הרשימה רועננה.",
-      "savedOne": "יומן {{id}} נשמר"
+      "savedOne": "יומן {{id}} נשמר",
+      "downloadN_two": "הורד {{count}} יומנים",
+      "summary_two": "{{count}} יומנים · {{size}}"
     },
     "fw": {
       "step1": "מצא את הלוח",
@@ -3530,7 +3530,6 @@
     },
     "inspector": {
       "total_one": "הודעה {{count}} · {{hz}} הודעות/ש׳",
-      "total_two": "{{count}} הודעות · {{hz}} הודעות/ש׳",
       "total_other": "{{count}} הודעות · {{hz}} הודעות/ש׳",
       "filter": "סנן הודעות או שולחים",
       "resume": "המשך",
@@ -3551,7 +3550,6 @@
       "via": "דרך {{link}}",
       "on": "ב-{{link}}",
       "types_one": "סוג {{count}}",
-      "types_two": "{{count}} סוגים",
       "types_other": "{{count}} סוגים",
       "none": "עדיין אין הודעות.",
       "kinds": {
@@ -3573,7 +3571,9 @@
         "tracker": "מעקב אנטנה",
         "bridge": "גשר",
         "other": "אחר"
-      }
+      },
+      "total_two": "{{count}} הודעות · {{hz}} הודעות/ש׳",
+      "types_two": "{{count}} סוגים"
     },
     "vehicle": {
       "reboot": "הפעלה מחדש",
@@ -3919,10 +3919,10 @@
     "maxAgeHelp": "יומני טלמטריה ישנים מזה יימחקו. יומנים שהורדו מכלי הטיס נשמרים.",
     "never": "אף פעם",
     "days_one": "{{count}} יום",
-    "days_two": "{{count}} ימים",
     "days_other": "{{count}} ימים",
     "csv": "שמור יומן CSV של נתוני טלמטריה",
-    "csvHelp": "כותב גם קובץ .csv לצד כל .tlog."
+    "csvHelp": "כותב גם קובץ .csv לצד כל .tlog.",
+    "days_two": "{{count}} ימים"
   },
   "replay": {
     "badge": "הפעלה חוזרת",
@@ -3998,7 +3998,6 @@
     "title": "תנועת ADS-B",
     "show": "הצג תנועה",
     "count_one": "{{count}} כלי טיס",
-    "count_two": "{{count}} כלי טיס",
     "count_other": "{{count}} כלי טיס",
     "labels": "שם קריאה וגובה",
     "sourceLabel": "מקור התנועה",
@@ -4025,7 +4024,6 @@
       "radiusHelp": "סביב כלי הטיס, או מרכז המפה כשלכלי הטיס אין מיקום. עד 460 km.",
       "waiting": "ממתין למיקום כלי הטיס או המפה…",
       "ok_one": "{{count}} כלי טיס · כל {{s}} s",
-      "ok_two": "{{count}} כלי טיס · כל {{s}} s",
       "ok_other": "{{count}} כלי טיס · כל {{s}} s",
       "error": "{{error}} · מנסה שוב בעוד {{s}} s",
       "limited": "הגעת למגבלת הבקשות · מנסה שוב בעוד {{s}} s",
@@ -4033,7 +4031,8 @@
       "terms": {
         "personal": "חינם לשימוש אישי שאינו מסחרי",
         "odbl": "ODbL 1.0 · 500 בקשות ביום, לכן מתעדכן פעם בדקה"
-      }
+      },
+      "ok_two": "{{count}} כלי טיס · כל {{s}} s"
     },
     "proximity": "אזהרת קרבה",
     "warnWithin": "אזהרה בתוך",
@@ -4112,14 +4111,15 @@
       "noCentre": "ממתין לרחפן או למיקום במפה…",
       "connecting": "מתחבר ל-Open Glider Network…",
       "connected_one": "{{count}} כלי טיס · {{messages}} הודעות",
-      "connected_two": "{{count}} כלי טיס · {{messages}} הודעות",
       "connected_other": "{{count}} כלי טיס · {{messages}} הודעות",
       "error": "לא מחובר: {{error}} (ניסיון חוזר בעוד {{s}} שנ׳)",
       "terms": "ODbL, פרטיות הבעלים נשמרת",
       "hidden_one": "{{count}} מוסתר לבקשת הבעלים",
-      "hidden_two": "{{count}} מוסתרים לבקשת הבעלים",
-      "hidden_other": "{{count}} מוסתרים לבקשת הבעלים"
-    }
+      "hidden_other": "{{count}} מוסתרים לבקשת הבעלים",
+      "connected_two": "{{count}} כלי טיס · {{messages}} הודעות",
+      "hidden_two": "{{count}} מוסתרים לבקשת הבעלים"
+    },
+    "count_two": "{{count}} כלי טיס"
   },
   "joystick": {
     "title": "ג'ויסטיק",
@@ -4617,16 +4617,12 @@
       "release": "שחרר כדי לשלוח",
       "send": "{{label}} · {{n}}",
       "title_one": "{{label}} · כלי טיס אחד",
-      "title_two": "{{label}} · {{count}} כלי טיס",
       "title_other": "{{label}} · {{count}} כלי טיס",
       "sends_one": "שולח לכלי טיס אחד",
-      "sends_two": "שולח ל-{{count}} כלי טיס",
       "sends_other": "שולח ל-{{count}} כלי טיס",
       "warned_one": "כלי טיס אחד עם אזהרות",
-      "warned_two": "{{count}} עם אזהרות",
       "warned_other": "{{count}} עם אזהרות",
       "gone_one": "כלי טיס נבחר אחד כבר לא בצי",
-      "gone_two": "{{count}} כלי טיס שנבחרו כבר לא בצי",
       "gone_other": "{{count}} כלי טיס שנבחרו כבר לא בצי",
       "point": "נקודה",
       "keepAlt": "שמור",
@@ -4638,7 +4634,11 @@
       "seconds": "s",
       "gapTotal": "האחרון מתחיל אחרי {{s}} s",
       "first": "ראשון",
-      "after": "+{{s}} s"
+      "after": "+{{s}} s",
+      "title_two": "{{label}} · {{count}} כלי טיס",
+      "sends_two": "שולח ל-{{count}} כלי טיס",
+      "warned_two": "{{count}} עם אזהרות",
+      "gone_two": "{{count}} כלי טיס שנבחרו כבר לא בצי"
     },
     "job": {
       "running": "רץ · {{s}} s",
@@ -4764,19 +4764,18 @@
       "done": "הזיווג של {{name}} בוטל"
     },
     "count_one": "כלי טיס אחד",
-    "count_two": "{{count}} כלי טיס",
     "count_other": "{{count}} כלי טיס",
     "toAll_one": "כלי הטיס היחיד",
-    "toAll_two": "כל {{count}} כלי הטיס",
     "toAll_other": "כל {{count}} כלי הטיס",
     "fitAll": "הצג את כל הצי ושמור אותו בתצוגה",
     "window": "צי",
     "minimize": "מזער את הצי לתוך הניווט",
-    "popOut": "פתח את הצי בחלון משלו"
+    "popOut": "פתח את הצי בחלון משלו",
+    "count_two": "{{count}} כלי טיס",
+    "toAll_two": "כל {{count}} כלי הטיס"
   },
   "pair": {
     "newTitle_one": "נראה כלי טיס חדש",
-    "newTitle_two": "נראו {{count}} כלי טיס חדשים",
     "newTitle_other": "נראו {{count}} כלי טיס חדשים",
     "newHelp": "נשמע בקישורים שלך אבל אינו בצי. רק כלי טיס שאתה מוסיף מקבלים פקודות, והם מצטרפים שוב לבד בפעם הבאה. כלי טיס על קישור שאתה מוסיף עם הוסף כלי טיס מצטרף לבד. מזהה מערכת אפשר לזייף: חתימת MAVLink 2, שתגיע בהמשך, תהפוך את זה לבדיקה אמיתית.",
     "heard": "נשמע לאחרונה לפני {{s}} s",
@@ -4791,7 +4790,8 @@
     "reassigning": "כותב מזהה {{sysid}} ומאתחל…",
     "reassigned": "כעת מזהה {{sysid}}",
     "reassignFailed": "לא ניתן לשנות את המזהה",
-    "reassignLabel": "מזהה חדש {{from}} ← {{to}}"
+    "reassignLabel": "מזהה חדש {{from}} ← {{to}}",
+    "newTitle_two": "נראו {{count}} כלי טיס חדשים"
   },
   "crash": {
     "title": "משהו השתבש",
@@ -4874,7 +4874,6 @@
     "fix": "תקן",
     "bundled": "טקסטי הבדיקה מרשימת PX4 המובנית של MavCraft: לא ניתן היה לקרוא את הרשימה של כלי הטיס עצמו.",
     "chip_one": "לא ניתן לחמש · בעיה אחת",
-    "chip_two": "לא ניתן לחמש · {{count}} בעיות",
     "chip_other": "לא ניתן לחמש · {{count}} בעיות",
     "chipNoDetail": "לא ניתן לחמש",
     "chipTitle": "הטייס האוטומטי מסרב להתחמש. לחץ לסיבות.",
@@ -4911,7 +4910,8 @@
       "gyro": "ג'ירו",
       "open_drone_id": "Remote ID",
       "other": "אחר"
-    }
+    },
+    "chip_two": "לא ניתן לחמש · {{count}} בעיות"
   },
   "preflight": {
     "profile": {
@@ -4986,11 +4986,11 @@
       "stored": "{{pct}} נשמר",
       "nothingDue": "אין מה לבצע",
       "serviceDue_one": "חלק אחד לטיפול",
-      "serviceDue_two": "{{count}} חלקים לטיפול",
       "serviceDue_other": "{{count}} חלקים לטיפול",
       "serviceSoon_one": "חלק אחד לטיפול בקרוב",
-      "serviceSoon_two": "{{count}} חלקים לטיפול בקרוב",
-      "serviceSoon_other": "{{count}} חלקים לטיפול בקרוב"
+      "serviceSoon_other": "{{count}} חלקים לטיפול בקרוב",
+      "serviceDue_two": "{{count}} חלקים לטיפול",
+      "serviceSoon_two": "{{count}} חלקים לטיפול בקרוב"
     },
     "rule": {
       "known": "ידוע"
@@ -5016,10 +5016,10 @@
     },
     "armPrompt": {
       "title_one": "פריט טרום-טיסה אחד לא עבר",
-      "title_two": "{{count}} פריטים לא עברו",
       "title_other": "{{count}} פריטים לא עברו",
       "open": "פתח רשימת בדיקה",
-      "armAnyway": "חמש בכל זאת"
+      "armAnyway": "חמש בכל זאת",
+      "title_two": "{{count}} פריטים לא עברו"
     },
     "mapCacheHow": "תכנון › מטמון למשימה מוריד את מה שחסר.",
     "mapCacheBrowsed": "תנאי המפה הזו לא מתירים הורדות: נשמרות רק אריחים שכבר צפית בהם. גלול על אזור המשימה ברמות הזום שאתה צריך, או בחר Kartverket, USGS או שרת מותאם אישית.",
@@ -5363,10 +5363,8 @@
     "noMatch": "אין ערכים תואמים",
     "noPinned": "עדיין אין ערכים מוצמדים. סמן כוכב על ערך כדי להוסיף אותו לערכים מהירים במפה.",
     "count_one": "ערך אחד",
-    "count_two": "{{count}} ערכים",
     "count_other": "{{count}} ערכים",
     "messages_one": "הודעה אחת",
-    "messages_two": "{{count}} הודעות",
     "messages_other": "{{count}} הודעות",
     "pinHint": "הצמד למפה",
     "pin": "הצמד את {{what}} לערכים מהירים",
@@ -5551,7 +5549,9 @@
       "removeValue": "הסר ערך",
       "remove": "הסר ווידג'ט",
       "aria": "ערכים מהירים עם {{n}} ערכים. לחץ על מקש התפריט או Shift+F10 לאפשרויות"
-    }
+    },
+    "count_two": "{{count}} ערכים",
+    "messages_two": "{{count}} הודעות"
   },
   "payload": {
     "title": "שליטה במטען",
@@ -5809,7 +5809,9 @@
       "esc": "בחר את פרוטוקול ה-ESC של מנועי ההרמה ובדוק את רמות ההסתובבות. DShot לא דורש כיול.",
       "loopRate": "QuadPlane צריך לפחות 100 Hz; 300 Hz זו ברירת המחדל שלו. שינוי דורש אתחול.",
       "firstHover": "קבע את הערכים לטיסה הראשונה, ואז ריחף פעם אחת ב-QSTABILIZE, קרוב לקרקע.",
-      "quicktune": "הפעל Quicktune ותן לו מתג RC. כוונן ב-QLOITER ביום שקט, בגובה כ-3 m."
+      "quicktune": "הפעל Quicktune ותן לו מתג RC. כוונן ב-QLOITER ביום שקט, בגובה כ-3 m.",
+      "serial": "בדקו עם מה כל יציאה טורית מדברת: מקלט, GPS, רדיו טלמטריה. הגדירו את היציאה של המקלט לפני שמכווננים את הרדיו.",
+      "rangefinder": "יש לכם לידאר או סונאר? בחרו את הסוג ואת החיבור שלו. אם אין, לחצו הבא."
     },
     "needed": {
       "frame": "המסגרת עדיין לא הוגדרה. בחר אחת, ואז אתחל את כלי הטיס.",
@@ -5820,7 +5822,8 @@
       "modes": "לא הוגדר ערוץ מצבי טיסה.",
       "servos": "קודם תקן את היציאות: מנוע מחובר לשתי יציאות, או שההגדרות של הטיה / tailsitter לא תואמות.",
       "esc": "הגדרת מנוע הרמה מונעת מכלי הטיס להתחמש. ראה את האזהרה שלמעלה.",
-      "loopRate": "קצב הלולאה נמוך מ-100 Hz: ArduPlane לא יחמש QuadPlane כך."
+      "loopRate": "קצב הלולאה נמוך מ-100 Hz: ArduPlane לא יחמש QuadPlane כך.",
+      "rangefinder": "מד המרחק לא יכול להתחיל ככה. ראו את האזהרה למעלה."
     }
   },
   "proximity": {
@@ -5955,9 +5958,9 @@
     "menuHint": "למודם לוויין או לקישור גיבוי איטי: רק פקודות יוצאות דרכו, והרכב שולח עדכון קצר כל כמה שניות כשהקישור הראשי אבד.",
     "row": {
       "active_one": "לוויין · {{names}} · לפני {{s}} שנ׳",
-      "active_two": "לוויין · {{count}} רכבים · לפני {{s}} שנ׳",
       "active_other": "לוויין · {{count}} רכבים · לפני {{s}} שנ׳",
-      "standby": "לוויין · בהמתנה, בשימוש אם הקישור הראשי יאבד"
+      "standby": "לוויין · בהמתנה, בשימוש אם הקישור הראשי יאבד",
+      "active_two": "לוויין · {{count}} רכבים · לפני {{s}} שנ׳"
     },
     "viaSatellite": "דרך לוויין · לפני {{s}} שנ׳",
     "bytesHint": "בייטים שנשלחו ונקלטו בקישור הזה מאז פתיחת היישום",
@@ -5966,13 +5969,13 @@
     "reset": "איפוס המונה",
     "held": "נשמר מחוץ לקישור",
     "heldValue_one": "הודעה אחת (זרמים, הורדות)",
-    "heldValue_two": "{{count}} הודעות (זרמים, הורדות)",
     "heldValue_other": "{{count}} הודעות (זרמים, הורדות)",
     "chip": "לוויין {{s}} שנ׳",
     "chipHint": "הקישור הראשי אבד: הרכב נשמע דרך קישור הלוויין, עם עדכון קצר כל כמה שניות. הנטייה וחלק מהערכים ישנים. עד כה {{bytes}}.",
     "hud": "קישור לוויין · נטייה לא בזמן אמת",
     "toastOn": "הקישור הראשי אבד: עברנו לקישור הלוויין. עדכונים מגיעים כל כמה שניות; פקודות איטיות.",
-    "toastOff": "הקישור הראשי חזר: יצאנו מקישור הלוויין."
+    "toastOff": "הקישור הראשי חזר: יצאנו מקישור הלוויין.",
+    "heldValue_two": "{{count}} הודעות (זרמים, הורדות)"
   },
   "speed": {
     "title": "מהירות",
@@ -6128,7 +6131,6 @@
     "noCurrent": "טסו עם הרכב הזה פעם אחת (מעל דקה) כדי ללמוד את צריכת הזרם שלו, או הקלידו זרם ממוצע.",
     "amps": "זרם ממוצע",
     "ampsLearned_one": "זרם ממוצע (טיסה {{count}})",
-    "ampsLearned_two": "זרם ממוצע ({{count}} טיסות)",
     "ampsLearned_other": "זרם ממוצע ({{count}} טיסות)",
     "ampsHint": "זרם הסוללה הממוצע בטיסה. נלמד מהטיסות האחרונות של הרכב הזה; הקלידו ערך כדי להשתמש בערך שלכם, ומחקו אותו כדי לחזור.",
     "more": "אחר",
@@ -6147,7 +6149,8 @@
     "ratesDefault": "קצבי ברירת המחדל של מסוק: חברו רכב כדי להשתמש בשלו.",
     "useVehicleSpeed": "שימוש במהירות הרכב ({{speed}})",
     "useVehicleSpeedHint": "קובע את מהירות התכנון למהירות השיוט של הרכב.",
-    "terrainGuessed": "עדיין אין נתוני גובה לגבהים במסגרת הקרקע: הם נספרים כגבהים מעל הבית."
+    "terrainGuessed": "עדיין אין נתוני גובה לגבהים במסגרת הקרקע: הם נספרים כגבהים מעל הבית.",
+    "ampsLearned_two": "זרם ממוצע ({{count}} טיסות)"
   },
   "sub": {
     "hud": {
@@ -6239,9 +6242,9 @@
       "leakLead": "חיישן דליפה רטוב מפעיל אזעקה אדומה ב-MavCraft ויכול להעלות את הצוללת לפני השטח.",
       "leakType": "סוג חיישן",
       "leakTypes": {
+        "-1": "ללא",
         "0": "דיגיטלי",
-        "1": "אנלוגי",
-        "-1": "ללא"
+        "1": "אנלוגי"
       },
       "leakPin": "פין",
       "leakPinHelp": "פין הלוח שאליו מחובר הגשש.",
@@ -6266,33 +6269,33 @@
   },
   "fold": {
     "found_one": "נמצא {{count}}",
-    "found_two": "נמצאו {{count}}",
     "found_other": "נמצאו {{count}}",
     "running": "פועל",
     "armed": "חמוש",
     "disarmed": "לא חמוש",
     "done": "{{done}} מתוך {{total}} הושלמו",
     "channels_one": "ערוץ {{count}}",
-    "channels_two": "{{count}} ערוצים",
     "channels_other": "{{count}} ערוצים",
     "relays_one": "ממסר {{count}}",
-    "relays_two": "{{count}} ממסרים",
     "relays_other": "{{count}} ממסרים",
     "aux_one": "פונקציה {{count}}",
-    "aux_two": "{{count}} פונקציות",
     "aux_other": "{{count}} פונקציות",
     "on_one": "{{count}} דלוק",
-    "on_two": "{{count}} דלוקים",
     "on_other": "{{count}} דלוקים",
     "silenced_one": "{{count}} מושתק",
-    "silenced_two": "{{count}} מושתקים",
     "silenced_other": "{{count}} מושתקים",
     "muted_one": "{{count}} מושתק",
-    "muted_two": "{{count}} מושתקים",
     "muted_other": "{{count}} מושתקים",
     "rules_one": "כלל {{count}}",
-    "rules_two": "{{count}} כללים",
-    "rules_other": "{{count}} כללים"
+    "rules_other": "{{count}} כללים",
+    "found_two": "נמצאו {{count}}",
+    "channels_two": "{{count}} ערוצים",
+    "relays_two": "{{count}} ממסרים",
+    "aux_two": "{{count}} פונקציות",
+    "on_two": "{{count}} דלוקים",
+    "silenced_two": "{{count}} מושתקים",
+    "muted_two": "{{count}} מושתקים",
+    "rules_two": "{{count}} כללים"
   },
   "acfly": {
     "banner": "בקר טיסה ACFLY, קושחה {{version}}. הדופק שלו אומר PX4, אבל ההגדרות שלו משלו. MavCraft בודק כל ערך מול המגבלות של ACFLY וקורא אותו בחזרה אחרי הכתיבה.",
@@ -6348,10 +6351,10 @@
       "u": "לא ידוע"
     },
     "status_one": "שולח רכב {{count}} אל {{target}} · {{sent}} אירועים",
-    "status_two": "שולח {{count}} רכבים אל {{target}} · {{sent}} אירועים",
     "status_other": "שולח {{count}} רכבים אל {{target}} · {{sent}} אירועים",
     "sendError": "לא ניתן לשלוח: {{error}}",
-    "error": "לא ניתן להפעיל את Cursor-on-Target: {{error}}"
+    "error": "לא ניתן להפעיל את Cursor-on-Target: {{error}}",
+    "status_two": "שולח {{count}} רכבים אל {{target}} · {{sent}} אירועים"
   },
   "armFirst": {
     "title": "דורש חימוש קודם",
@@ -6391,18 +6394,18 @@
     "checks": {
       "failing_zero": "הכלי מדווח שאי אפשר לחמש אותו כרגע",
       "failing_one": "בדיקת חימוש {{count}} נכשלת",
-      "failing_two": "{{count}} בדיקות חימוש נכשלות",
       "failing_other": "{{count}} בדיקות חימוש נכשלות",
       "ok": "לא דווחו בדיקות חימוש שנכשלו",
       "unknown": "בדיקות החימוש עוד לא דווחו",
       "fleetWarning": "ההודעה האחרונה מהרכב",
       "more": "+{{count}} נוספות",
       "preflight_one": "רשימת בדיקות טרום טיסה: פריט {{count}} פתוח",
-      "preflight_two": "רשימת בדיקות טרום טיסה: {{count}} פריטים פתוחים",
       "preflight_other": "רשימת בדיקות טרום טיסה: {{count}} פריטים פתוחים",
       "warnings_one": "אין בדיקות חימוש שנכשלו, אזהרה {{count}}",
-      "warnings_two": "אין בדיקות חימוש שנכשלו, {{count}} אזהרות",
-      "warnings_other": "אין בדיקות חימוש שנכשלו, {{count}} אזהרות"
+      "warnings_other": "אין בדיקות חימוש שנכשלו, {{count}} אזהרות",
+      "failing_two": "{{count}} בדיקות חימוש נכשלות",
+      "preflight_two": "רשימת בדיקות טרום טיסה: {{count}} פריטים פתוחים",
+      "warnings_two": "אין בדיקות חימוש שנכשלו, {{count}} אזהרות"
     },
     "done": {
       "takeoff": "חומש, ממריא לגובה {{alt}}",
@@ -6417,15 +6420,15 @@
     "buttonTip": "הרכב לא חמוש: החלקה אחת מחמשת אותו קודם, עם בדיקות החימוש שלו לעין",
     "fleet": {
       "takeoff_one": "{{mode}} לא עושה דבר ב-{{count}} רכב לא חמוש עד שייחמש.",
-      "takeoff_two": "{{mode}} לא עושה דבר ב-{{count}} רכבים לא חמושים עד שיחומשו.",
       "takeoff_other": "{{mode}} לא עושה דבר ב-{{count}} רכבים לא חמושים עד שיחומשו.",
       "mission_one": "המשימה לא תתחיל ב-{{count}} רכב לא חמוש עד שייחמש.",
-      "mission_two": "המשימה לא תתחיל ב-{{count}} רכבים לא חמושים עד שיחומשו.",
       "mission_other": "המשימה לא תתחיל ב-{{count}} רכבים לא חמושים עד שיחומשו.",
       "switch": {
         "takeoff": "במקום זאת, חימוש והמראה",
         "mission": "במקום זאת, חימוש וביצוע המשימה"
-      }
+      },
+      "takeoff_two": "{{mode}} לא עושה דבר ב-{{count}} רכבים לא חמושים עד שיחומשו.",
+      "mission_two": "המשימה לא תתחיל ב-{{count}} רכבים לא חמושים עד שיחומשו."
     }
   },
   "webviewTooOld": {

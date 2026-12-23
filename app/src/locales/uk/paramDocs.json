@@ -58,6 +58,7 @@
     "readOnly": "лише читання",
     "calibration": "калібрування",
     "learned": "навчене",
-    "volatile": "лічильник"
+    "volatile": "лічильник",
+    "identity": "ID цього апарата"
   }
 }

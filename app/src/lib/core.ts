@@ -1474,8 +1474,12 @@ export interface PlanFence {
 export interface RallyPoint {
   lat: number;
   lon: number;
-  /** metres above home */
+  /** Metres, in `frame`. */
   alt: number;
+  /** MAV_FRAME of `alt`: 0 above sea level, 10 above the ground. Not set: above home. */
+  frame?: number | null;
+  /** Ground there, metres above sea level: for saving a point above the ground. */
+  ground?: number | null;
 }
 export interface PlanFile {
   mission: MissionItem[];

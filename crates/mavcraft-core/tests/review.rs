@@ -26,6 +26,9 @@ struct Opts {
     vibe_z: f64,
     gps_dropout: bool,
     motor_max: bool,
+    /// A second accelerometer that clips and a second GPS; the first GPS
+    /// never gets a fix. The log also drops a message every 10 s.
+    second: bool,
     with_err: bool,
     /// The log starts with the vehicle armed: no arming event in it.
     armed_at_start: bool,
@@ -41,6 +44,7 @@ impl Default for Opts {
             vibe_z: 12.0,
             gps_dropout: false,
             motor_max: false,
+            second: false,
             with_err: false,
             armed_at_start: false,
             powr: |s| (5.1 + 0.02 * (s * 0.5).sin(), 0.0),
@@ -79,6 +83,7 @@ fn copter_bin(o: &Opts) -> Vec<u8> {
         "QBHQHLLeeeccc",
         "TimeUS,I,Img,GPSTime,GPSWeek,Lat,Lng,Alt,RelAlt,GPSAlt,R,P,Y",
     );
+    w.fmt(146, "DSF", "QI", "TimeUS,Dp");
     w.fmt(145, "ATT", "Qccc", "TimeUS,Roll,Pitch,Yaw");
     w.msg("UNIT", &[V::U(1_000_000), V::I(b'v' as i64), V::S("V")]);
     w.msg("UNIT", &[V::U(1_000_000), V::I(b'm' as i64), V::S("m")]);
@@ -118,9 +123,6 @@ fn copter_bin(o: &Opts) -> Vec<u8> {
     ] {
         w.msg("PARM", &[V::U(1_000_000), V::S(n), V::F(v)]);
     }
-    for (n, v) in o.params {
-        w.msg("PARM", &[V::U(1_000_000), V::S(n), V::F(*v)]);
-    }
     for k in 1..=4 {
         w.msg(
             "PARM",
@@ -130,6 +132,9 @@ fn copter_bin(o: &Opts) -> Vec<u8> {
                 V::F(32.0 + k as f64),
             ],
         );
+    }
+    for (n, v) in o.params {
+        w.msg("PARM", &[V::U(1_000_000), V::S(n), V::F(*v)]);
     }
     w.msg("MODE", &[V::U(1_000_000), V::U(0), V::U(0), V::U(0)]);
     let mut clips = 0u64;
@@ -161,27 +166,32 @@ fn copter_bin(o: &Opts) -> Vec<u8> {
         let lat = LAT0 + dn / 111_320.0;
         let lon = LON0 + de / (111_320.0 * LAT0.to_radians().cos());
         let alt = 100.0 + if flying { 30.0 } else { 0.0 };
-        let lost = o.gps_dropout && (60.0..62.0).contains(&s);
-        w.msg(
-            "GPS",
-            &[
-                V::U(t),
-                V::U(0),
-                V::U(if lost { 1 } else { 3 }),
-                V::U(GMS0 as u64 + i * 100),
-                V::U(GWK as u64),
-                V::U(14),
-                V::F(0.8),
-                V::F(lat),
-                V::F(lon),
-                V::F(alt),
-                V::F(if flying { 3.5 } else { 0.0 }),
-                V::F(0.0),
-                V::F(0.0),
-                V::F(0.0),
-                V::U(1),
-            ],
-        );
+        for gps in 0..=u64::from(o.second) {
+            let lost = o.gps_dropout && (60.0..62.0).contains(&s) || o.second && gps == 0;
+            w.msg(
+                "GPS",
+                &[
+                    V::U(t),
+                    V::U(gps),
+                    V::U(if lost { 1 } else { 3 }),
+                    V::U(GMS0 as u64 + i * 100),
+                    V::U(GWK as u64),
+                    V::U(14),
+                    V::F(0.8),
+                    V::F(lat),
+                    V::F(lon),
+                    V::F(alt),
+                    V::F(if flying { 3.5 } else { 0.0 }),
+                    V::F(0.0),
+                    V::F(0.0),
+                    V::F(0.0),
+                    V::U(1),
+                ],
+            );
+        }
+        if o.second && i % 10 == 0 {
+            w.msg("DSF", &[V::U(t), V::U(i / 100)]);
+        }
         let thr = if flying {
             0.45 + 0.2 * (s / 7.0).sin().abs()
         } else if armed {
@@ -209,6 +219,21 @@ fn copter_bin(o: &Opts) -> Vec<u8> {
                 V::U(clips),
             ],
         );
+        if o.second {
+            for imu in 1..=2 {
+                w.msg(
+                    "VIBE",
+                    &[
+                        V::U(t),
+                        V::U(imu),
+                        V::F(5.0),
+                        V::F(6.0),
+                        V::F(if imu == 2 { 90.0 } else { 15.0 }),
+                        V::U(if s > 50.0 { 7 * imu } else { 0 }),
+                    ],
+                );
+            }
+        }
         // A clean compass: the field doesn't follow the throttle.
         w.msg("MAG", &[V::U(t), V::U(0), V::I(180), V::I(20), V::I(450)]);
         let volt = 16.6 - if armed { (s - 10.0) / 100.0 * 1.8 } else { 0.0 };
@@ -239,8 +264,9 @@ fn copter_bin(o: &Opts) -> Vec<u8> {
             if !armed {
                 1000
             } else if o.motor_max && flying && (40.0..70.0).contains(&s) {
+                // As far as ArduPilot goes: MOT_SPIN_MAX 0.95.
                 if k == 1.0 {
-                    2000
+                    1950
                 } else {
                     1700
                 }
@@ -410,6 +436,77 @@ fn dataflash_problems_are_found() {
     assert_eq!(m.values["motor"], 1);
     assert_eq!(status(&r, "errors"), Status::Fail);
     assert_eq!(r.overall, Status::Fail);
+}
+
+#[test]
+fn second_sensors_and_motor_numbers_count() {
+    let bin = |params| {
+        let o = Opts {
+            second: true,
+            motor_max: true,
+            params,
+            ..Opts::default()
+        };
+        open(copter_bin(&o), "second.bin")
+    };
+    let log = bin(&[]);
+    // UTC from the second GPS: the first never had a fix.
+    assert_eq!(log.info().start_utc_us, Some(UTC0));
+    let r = analyze(&log);
+    let get = |id: &str| r.checks.iter().find(|c| c.id == id).unwrap();
+    // The first accelerometer is fine, the second one clipped 7 times. The
+    // third is worse but no EKF uses it.
+    let c = get("vibration");
+    assert_eq!((c.status, c.reason), (Status::Warn, "clipping"), "{c:?}");
+    assert_eq!(c.values["clips"], 7);
+    assert_eq!(c.fields[0], ["VIBE[1]".to_string(), "Clip".to_string()]);
+    assert!((c.t.unwrap() - 50.1).abs() < 0.05, "{c:?}");
+    // 11 messages in the whole log, however often DSF repeats the count.
+    let c = get("logging");
+    assert_eq!((c.status, c.reason), (Status::Warn, "dropped"), "{c:?}");
+    assert_eq!(c.values["count"], 11);
+    assert!((c.t.unwrap() - 10.0).abs() < 0.05, "{c:?}");
+    // Output 1 is at full output (1950 with MOT_SPIN_MAX 0.95) for 30 s.
+    let c = get("motors");
+    assert_eq!((c.status, c.reason), (Status::Fail, "saturated"), "{c:?}");
+    assert_eq!(c.values["motor"], 1);
+
+    // Output 1 drives motor 4 here, and 1950 isn't the limit.
+    let log = bin(&[
+        ("EK3_IMU_MASK", 7.0),
+        ("SERVO1_FUNCTION", 36.0),
+        ("SERVO4_FUNCTION", 33.0),
+        ("MOT_SPIN_MAX", 1.0),
+    ]);
+    let r = analyze(&log);
+    let get = |id: &str| r.checks.iter().find(|c| c.id == id).unwrap();
+    let c = get("motors");
+    assert_ne!(c.reason, "saturated", "{c:?}");
+    assert_eq!(c.values["motor"], 4);
+    let c = get("vibration");
+    assert_eq!((c.status, c.reason), (Status::Fail, "high"), "{c:?}");
+    assert_eq!(c.fields[0][0], "VIBE[2]");
+
+    // EKF2 flies it, on the third one only.
+    let log = bin(&[
+        ("AHRS_EKF_TYPE", 2.0),
+        ("EK2_IMU_MASK", 4.0),
+        ("EK3_IMU_MASK", 1.0),
+    ]);
+    let r = analyze(&log);
+    let c = r.checks.iter().find(|c| c.id == "vibration").unwrap();
+    assert_eq!(c.fields[0][0], "VIBE[2]");
+
+    // A QuadPlane's motors go by Q_M_*, not by MOT_*.
+    let log = bin(&[
+        ("Q_ENABLE", 1.0),
+        ("Q_M_PWM_MIN", 1100.0),
+        ("Q_M_PWM_MAX", 1900.0),
+        ("Q_M_SPIN_MAX", 0.9),
+    ]);
+    let r = analyze(&log);
+    let c = r.checks.iter().find(|c| c.id == "motors").unwrap();
+    assert_eq!(c.reason, "saturated", "{c:?}");
 }
 
 /// The report's check `id` for a flight with these voltages (Vcc, VServo at

@@ -17,6 +17,8 @@ pub struct Files {
     /// The open session: (path, write mode).
     session: Option<(String, bool)>,
     last_reply: Option<(u16, u8, [u8; 251])>,
+    /// Lose the next answer to each of these opcodes.
+    pub lose: Vec<u8>,
     next_log: u16,
     was_armed: bool,
     /// Drop every n-th burst packet (tests gap filling). 0 = never.
@@ -48,6 +50,7 @@ impl Files {
             dirs: vec!["/APM".into(), "/APM/LOGS".into(), "/APM/scripts".into()],
             session: None,
             last_reply: None,
+            lose: Vec::new(),
             next_log: 1,
             was_armed: false,
             drop_every: 0,
@@ -85,6 +88,20 @@ impl Files {
         }
         data.truncate(size);
         self.files.insert(format!("/APM/LOGS/{id:08}.BIN"), data);
+        self.write_lastlog(id);
+    }
+
+    /// ArduPilot keeps the number of its newest log here.
+    fn write_lastlog(&mut self, id: u16) {
+        self.files.insert(
+            "/APM/LOGS/LASTLOG.TXT".into(),
+            format!("{id}\r\n").into_bytes(),
+        );
+    }
+
+    /// Delete a file, as ArduPilot does with its oldest logs to make room.
+    pub fn remove(&mut self, path: &str) {
+        self.files.remove(path);
     }
 
     /// Track arming: a new log appears on every disarm.
@@ -95,13 +112,19 @@ impl Files {
         self.was_armed = armed;
     }
 
-    fn logs(&self) -> Vec<(u16, usize)> {
+    /// The logs as ArduPilot lists them: numbered from 1 for the oldest one
+    /// there is, whatever the number in its file name. (Numbers don't wrap here.)
+    /// (list number, file number, contents)
+    fn logs(&self) -> Vec<(u16, u32, &Vec<u8>)> {
+        let number = |p: &str| {
+            let n = p.strip_prefix("/APM/LOGS/")?.strip_suffix(".BIN")?;
+            n.parse().ok()
+        };
         self.files
             .iter()
-            .filter_map(|(p, d)| {
-                let n = p.strip_prefix("/APM/LOGS/")?.strip_suffix(".BIN")?;
-                Some((n.parse().ok()?, d.len()))
-            })
+            .filter_map(|(p, d)| Some((number(p)?, d)))
+            .enumerate()
+            .map(|(i, (n, d))| (i as u16 + 1, n, d))
             .collect()
     }
 
@@ -116,16 +139,18 @@ impl Files {
                     return vec![log_entry(0, 0, 0, 0)];
                 }
                 logs.iter()
-                    .filter(|(id, _)| *id >= r.start && *id <= r.end)
-                    .map(|(id, size)| {
-                        log_entry(*id, n, *size as u32, 1_796_392_991 + *id as u32 * 600)
+                    .filter(|(id, ..)| *id >= r.start && *id <= r.end)
+                    .map(|(id, file, data)| {
+                        log_entry(*id, n, data.len() as u32, 1_796_392_991 + file * 600)
                     })
                     .collect()
             }
             MavMessage::LOG_REQUEST_DATA(r) => {
-                let Some(data) = self.files.get(&format!("/APM/LOGS/{:08}.BIN", r.id)) else {
+                let logs = self.logs();
+                let Some(data) = logs.iter().find(|(id, ..)| *id == r.id) else {
                     return vec![];
                 };
+                let data = data.2.clone();
                 let start = (r.ofs as usize).min(data.len());
                 let end = start.saturating_add(r.count as usize).min(data.len());
                 let mut out = Vec::new();
@@ -153,6 +178,7 @@ impl Files {
                 // at once, so the list shows an empty log 1 until it is written.
                 self.files
                     .insert("/APM/LOGS/00000001.BIN".into(), Vec::new());
+                self.write_lastlog(1);
                 self.next_log = 2;
                 vec![]
             }
@@ -168,9 +194,11 @@ impl Files {
         let offset =
             u32::from_le_bytes([payload[8], payload[9], payload[10], payload[11]]) as usize;
         let data = &payload[12..12 + size];
-        // A resent request gets the same answer (the reply was lost).
-        if let Some((s, o, r)) = &self.last_reply {
-            if *s == seq && *o == op && op != 15 {
+        // A repeated number gets the last answer again (it was lost). Like
+        // ArduPilot, whatever the request asks: the last packet of a burst
+        // carries a later number than the burst's request.
+        if let Some((s, sess, r)) = &self.last_reply {
+            if *s == seq && *sess == session {
                 return vec![wrap(*r)];
             }
         }
@@ -215,6 +243,8 @@ impl Files {
                     }
                 }
             }
+            // One open file at a time.
+            4 | 6 if self.session.is_some() => vec![nak(1)],
             4 => match self.files.get(&text) {
                 Some(d) => {
                     self.session = Some((text.clone(), false));
@@ -270,7 +300,11 @@ impl Files {
                             r[0..2].copy_from_slice(&s.wrapping_add(1).to_le_bytes());
                             out.push(wrap(r));
                         }
-                        return out;
+                        if let Some(MavMessage::FILE_TRANSFER_PROTOCOL(f)) = out.last() {
+                            let n = u16::from_le_bytes([f.payload[0], f.payload[1]]);
+                            self.last_reply = Some((n.wrapping_sub(1), session, f.payload));
+                        }
+                        return if self.lost(op) { vec![] } else { out };
                     }
                 }
                 None => vec![nak(4)],
@@ -340,9 +374,18 @@ impl Files {
             _ => vec![nak(7)],
         };
         if let Some(MavMessage::FILE_TRANSFER_PROTOCOL(f)) = replies.last() {
-            self.last_reply = Some((seq, op, f.payload));
+            self.last_reply = Some((seq, session, f.payload));
+        }
+        if self.lost(op) {
+            return vec![];
         }
         replies
+    }
+
+    /// Whether the answer to this opcode gets lost (once per entry).
+    fn lost(&mut self, op: u8) -> bool {
+        let i = self.lose.iter().position(|o| *o == op);
+        i.map(|i| self.lose.remove(i)).is_some()
     }
 
     fn open_data(&self) -> Option<&Vec<u8>> {

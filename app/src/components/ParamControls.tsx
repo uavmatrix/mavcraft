@@ -63,14 +63,14 @@ export function Row({ label, help, children, name }: RowProps) {
 }
 
 /** A segmented control for small enums. One click writes the value. */
-export function ParamSeg({ name, label, help, options }: { name: string; label: string; help?: string; options: { v: number; label: string }[] }) {
+export function ParamSeg({ name, label, help, options, disabled }: { name: string; label: string; help?: string; options: { v: number; label: string }[]; disabled?: boolean }) {
   const value = useParam(name);
   if (value === undefined) return null;
   return (
     <Row label={label} help={help} name={name}>
       <div className="seg">
         {options.map((o) => (
-          <button key={o.v} data-on={value === o.v} onClick={() => value !== o.v && write(name, o.v)}>
+          <button key={o.v} data-on={value === o.v} disabled={disabled} onClick={() => value !== o.v && write(name, o.v)}>
             {o.label}
           </button>
         ))}

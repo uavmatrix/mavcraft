@@ -5753,7 +5753,9 @@
       "esc": "Pick the lift motors' ESC protocol and check the spin levels. DShot needs no calibration.",
       "loopRate": "A QuadPlane needs at least 100 Hz; 300 Hz is its default. A change needs a reboot.",
       "firstHover": "Set the first-flight values, then hover once in QSTABILIZE, close to the ground.",
-      "quicktune": "Turn on Quicktune and give it an RC switch. Tune in QLOITER on a calm day, about 3 m up."
+      "quicktune": "Turn on Quicktune and give it an RC switch. Tune in QLOITER on a calm day, about 3 m up.",
+      "serial": "Check what each serial port talks to: receiver, GPS, telemetry radio. Set the receiver's port before you calibrate the radio.",
+      "rangefinder": "Got a lidar or sonar? Pick its type and where it is connected. If not, press Next."
     },
     "needed": {
       "frame": "The frame isn't set yet. Pick one, then reboot the vehicle.",
@@ -5764,7 +5766,8 @@
       "modes": "No flight mode channel is set.",
       "servos": "Fix the outputs first: a motor is on two outputs, or the tilt / tailsitter settings don't match.",
       "esc": "A lift motor setting stops the vehicle from arming. See the warning above.",
-      "loopRate": "The loop rate is below 100 Hz: ArduPlane won't arm a QuadPlane like this."
+      "loopRate": "The loop rate is below 100 Hz: ArduPlane won't arm a QuadPlane like this.",
+      "rangefinder": "The rangefinder can't start like this. See the warning above."
     }
   },
   "proximity": {
