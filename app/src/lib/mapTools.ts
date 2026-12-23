@@ -346,7 +346,8 @@ export function mapCommand(kind: ActionKind, opts: PlanOptions, preview = false,
   const vs = useFleet.getState().vehicles.filter((v) => targets.includes(v.sysid));
   const plan = planAction(kind, vs, { wingmen: formationWingmen(vehicleName), ...opts });
   if (preview || plan.risky) {
-    openPreview(kind, targets, opts, "map");
+    // Confirming the preview is a new aim of its own.
+    openPreview(kind, targets, { ...opts, aims: undefined }, "map");
     return;
   }
   if (plan.sends === 0) {
@@ -372,7 +373,7 @@ async function groundSoon(lat: number, lon: number): Promise<number | null> {
  *
  * The lookup can take 2 s. If the pilot aims the camera elsewhere or stops
  * pointing meanwhile, that stands and the late aim is dropped. The core keeps
- * count, because the joystick and the other windows aim it too.
+ * track, because the joystick and the other windows aim it too.
  */
 export async function mapRoiCommand(point: { lat: number; lon: number }) {
   // The vehicles the menu showed, as for mapHomeCommand.
@@ -385,10 +386,10 @@ export async function mapRoiCommand(point: { lat: number; lon: number }) {
     const home = homes[i];
     if (there !== null && home !== null) aimAlts[v.sysid] = Math.round((there - home) * 10) / 10;
   });
-  const [before, now] = [await aims, await core.aimCounts(targets)];
-  const still = targets.filter((_, i) => now[i] === before[i]);
+  const [begun, latest] = [await aims, await core.latestAims(targets)];
+  const still = targets.filter((_, i) => latest[i] === begun[i]);
   if (targets.length && !still.length) return;
-  mapCommand("roi", { point, aimAlts }, false, still);
+  mapCommand("roi", { point, aimAlts, aims: Object.fromEntries(targets.map((s, i) => [s, begun[i]])) }, false, still);
 }
 
 /**

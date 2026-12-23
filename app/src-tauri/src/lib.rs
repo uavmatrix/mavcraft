@@ -2822,7 +2822,7 @@ pub fn run() {
             fleet::fleet_modes,
             fleet::fleet_run,
             fleet::aim_begin,
-            fleet::aim_counts,
+            fleet::latest_aims,
             fleet::fleet_forget,
             fleet::set_paired,
             fleet::pairing_state,

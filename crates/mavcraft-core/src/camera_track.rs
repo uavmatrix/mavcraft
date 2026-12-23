@@ -283,18 +283,18 @@ impl Gcs {
     /// top left). `radius` is the size of the spot, 0..1 of the picture's
     /// width.
     pub fn camera_track_point(&self, r: PartRef, x: f32, y: f32, radius: f32) -> Result<(), Error> {
+        let me = self.aiming();
         let (Some(x), Some(y), Some(radius)) = (unit(x), unit(y), unit(radius)) else {
             return Err(Error::Rejected("out of range".into()));
         };
-        let c = self.tracking_camera(r, Some(TrackKind::Point))?;
-        self.note_camera_aim();
-        self.command_long_to(
+        let c = me.tracking_camera(r, Some(TrackKind::Point))?;
+        me.command_long_to(
             Some(c.comp),
             MavCmd::MAV_CMD_CAMERA_TRACK_POINT,
             [x, y, radius, c.device as f32, 0.0, 0.0, 0.0],
         )?;
-        self.set_requested(&c, Some(TrackKind::Point));
-        self.tracking_status(&c, true);
+        me.set_requested(&c, Some(TrackKind::Point));
+        me.tracking_status(&c, true);
         Ok(())
     }
 
@@ -308,18 +308,18 @@ impl Gcs {
         x1: f32,
         y1: f32,
     ) -> Result<(), Error> {
+        let me = self.aiming();
         let Some([a, b, c2, d]) = rect_corners(x0, y0, x1, y1) else {
             return Err(Error::Rejected("out of range".into()));
         };
-        let c = self.tracking_camera(r, Some(TrackKind::Rectangle))?;
-        self.note_camera_aim();
-        self.command_long_to(
+        let c = me.tracking_camera(r, Some(TrackKind::Rectangle))?;
+        me.command_long_to(
             Some(c.comp),
             MavCmd::MAV_CMD_CAMERA_TRACK_RECTANGLE,
             [a, b, c2, d, c.device as f32, 0.0, 0.0],
         )?;
-        self.set_requested(&c, Some(TrackKind::Rectangle));
-        self.tracking_status(&c, true);
+        me.set_requested(&c, Some(TrackKind::Rectangle));
+        me.tracking_status(&c, true);
         Ok(())
     }
 

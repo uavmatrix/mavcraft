@@ -124,8 +124,8 @@ pub fn aim_begin(state: State<'_, AppState>, sysids: Vec<u8>) -> Vec<u64> {
 }
 
 #[tauri::command]
-pub fn aim_counts(state: State<'_, AppState>, sysids: Vec<u8>) -> Vec<u64> {
-    state.gcs.aim_counts(&sysids)
+pub fn latest_aims(state: State<'_, AppState>, sysids: Vec<u8>) -> Vec<u64> {
+    state.gcs.latest_aims(&sysids)
 }
 
 #[tauri::command]

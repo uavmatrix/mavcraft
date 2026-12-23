@@ -252,8 +252,11 @@ pub(crate) struct Fleet {
     /// follow-me set it, so a camera trigger never cancels a Return that is
     /// still being sent, nor takes a wingman out of its formation.
     pub(crate) current_job: BTreeMap<u8, u64>,
-    /// How often each vehicle's camera was aimed (see `aim_begin`).
+    /// The newest camera aim of each vehicle (see `Gcs::aim_begin`).
     aims: BTreeMap<u8, u64>,
+    /// Fleet jobs that aim a camera: the job, and the aim it stands for. A
+    /// newer aim, from a stick or a tap on the video, ends them.
+    aim_jobs: BTreeMap<u8, (u64, u64)>,
     /// The newest command that doesn't steer (camera, gimbal, home, mission
     /// upload...), per vehicle. It runs beside `current_job`: a newer one
     /// supersedes it, and so does a newer steering command.
@@ -269,13 +272,6 @@ pub(crate) struct Fleet {
 }
 
 impl Fleet {
-    /// The camera of `sys` is being aimed, or told to stop pointing.
-    fn note_aim(&mut self, sys: u8) -> u64 {
-        let n = self.aims.entry(sys).or_default();
-        *n += 1;
-        *n
-    }
-
     /// A link was reopened under a new id: its vehicles now talk over it.
     pub(crate) fn rebind_link(&mut self, old: u32, new: u32, conn: &Arc<Connection>) {
         for e in self.vehicles.values_mut().filter(|e| e.link_id == old) {
@@ -602,6 +598,10 @@ pub enum FleetAction {
         alt: f32,
         #[serde(default)]
         alts: Vec<(u8, f32)>,
+        /// The aim (from [`Gcs::aim_begin`]) this answers, per vehicle: one
+        /// whose camera was aimed again since is left alone.
+        #[serde(default)]
+        aims: Vec<(u8, u64)>,
     },
     /// Stop pointing at a location.
     RoiNone,
@@ -2532,13 +2532,26 @@ impl Gcs {
                 kind: action.kind(),
                 steers: action.steers(),
             };
-            let aims = matches!(
-                action,
-                FleetAction::Roi { .. } | FleetAction::RoiNone | FleetAction::Gimbal { .. }
-            );
             for s in &targets {
-                if aims {
-                    f.note_aim(*s);
+                match &action {
+                    FleetAction::Roi { aims, .. }
+                        if aims
+                            .iter()
+                            .any(|(v, aim)| v == s && f.aims.get(v) != Some(aim)) =>
+                    {
+                        // Not registered: this vehicle's part ends as superseded.
+                        continue;
+                    }
+                    FleetAction::Roi { .. } | FleetAction::Gimbal { .. } => {
+                        let aim = self.new_aim(&mut f, *s);
+                        f.aim_jobs.insert(*s, (job, aim));
+                    }
+                    // Its retries go on: it also gives back the yaw, which
+                    // turning the gimbal doesn't.
+                    FleetAction::RoiNone => {
+                        self.new_aim(&mut f, *s);
+                    }
+                    _ => {}
                 }
                 if last.steers {
                     f.current_job.insert(*s, job);
@@ -2567,17 +2580,17 @@ impl Gcs {
     }
 
     /// The cameras of `targets` are being aimed at a place that still needs a
-    /// lookup (the ground height there). Returns each vehicle's aim count: if
-    /// [`Gcs::aim_counts`] gives another one once the answer is in, the pilot
-    /// aimed elsewhere or stopped pointing meanwhile, and the late aim must
-    /// not be sent. Every window, the joystick and the gimbal controls count.
+    /// lookup (the ground height there). Returns each vehicle's aim, for
+    /// [`FleetAction::Roi`]: if the pilot aims elsewhere or stops pointing
+    /// before the answer is in, the late aim is dropped. Every window, the
+    /// joystick and the gimbal controls count.
     pub fn aim_begin(&self, targets: &[u8]) -> Vec<u64> {
         let mut f = self.inner.fleet.lock().unwrap();
-        targets.iter().map(|&s| f.note_aim(s)).collect()
+        targets.iter().map(|&s| self.new_aim(&mut f, s)).collect()
     }
 
-    /// How often each vehicle's camera was aimed so far.
-    pub fn aim_counts(&self, targets: &[u8]) -> Vec<u64> {
+    /// The newest aim of each vehicle's camera (0: none yet).
+    pub fn latest_aims(&self, targets: &[u8]) -> Vec<u64> {
         let f = self.inner.fleet.lock().unwrap();
         targets
             .iter()
@@ -2585,10 +2598,21 @@ impl Gcs {
             .collect()
     }
 
-    /// The active vehicle's camera is being aimed now.
-    pub fn note_camera_aim(&self) {
-        let sys = self.target().0;
-        self.inner.fleet.lock().unwrap().note_aim(sys);
+    /// The active vehicle's camera is being aimed now. Returns a handle that
+    /// only reaches that vehicle, so the command can't go to another one if
+    /// the active vehicle changes on the way.
+    pub fn aiming(&self) -> Gcs {
+        let sys = self.expect.unwrap_or_else(|| self.target().0);
+        self.new_aim(&mut self.inner.fleet.lock().unwrap(), sys);
+        self.for_vehicle(Some(sys))
+    }
+
+    /// Numbered like the jobs, which never start over: an aim from before a
+    /// reconnect can't match a new one.
+    fn new_aim(&self, f: &mut Fleet, sys: u8) -> u64 {
+        let aim = self.inner.job_seq.fetch_add(1, Ordering::SeqCst);
+        f.aims.insert(sys, aim);
+        aim
     }
 
     /// Wait `delay` before this vehicle's part of a spaced command, giving up
@@ -2623,6 +2647,12 @@ impl Gcs {
 
     pub(crate) fn is_current(&self, job: u64, sys: u8) -> bool {
         let f = self.inner.fleet.lock().unwrap();
+        if f.aim_jobs
+            .get(&sys)
+            .is_some_and(|(j, aim)| *j == job && f.aims.get(&sys) != Some(aim))
+        {
+            return false;
+        }
         f.current_job.get(&sys) == Some(&job) || f.side_job.get(&sys) == Some(&job)
     }
 
@@ -3083,6 +3113,7 @@ impl Gcs {
                 lon,
                 alt,
                 alts,
+                ..
             } => {
                 let alt = alt_for(alts, sys).unwrap_or(*alt);
                 // PX4 ignores the frame and always reads the height as above
