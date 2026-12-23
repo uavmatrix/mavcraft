@@ -44,10 +44,10 @@ function strip(it: MissionItem) {
 const rowsOf = (items: MissionItem[]) => JSON.stringify(items.map(strip));
 
 /** The steepest final the connected PX4 accepts (FW_LND_ANG), when its parameters are here. */
-export const px4LandingAngle = () => paramValue(useApp.getState().params, "FW_LND_ANG", "px4");
+export const px4LandingAngle = () => (currentVehicle().connected ? paramValue(useApp.getState().params, "FW_LND_ANG", "px4") : undefined);
 
-/** A starting pattern this vehicle takes as it is. */
-const startPattern = (v: SurveyVehicle | null, ...of: Parameters<typeof defaultPattern>) => (v?.firmware === "px4" ? fitPx4(defaultPattern(...of), px4LandingAngle()) : defaultPattern(...of));
+/** `p` as this vehicle takes it. */
+const fitted = (v: SurveyVehicle | null, p: LandingPattern) => (v?.firmware === "px4" ? fitPx4(p, px4LandingAngle()) : p);
 
 /**
  * Open the landing tool: the mission's own landing pattern if it has one,
@@ -76,7 +76,7 @@ export function startLanding(v: SurveyVehicle | null, at: LatLon) {
       break;
     }
   }
-  useLanding.getState().set({ pattern: startPattern(v, kinds[0], land, heading), block: null });
+  useLanding.getState().set({ pattern: fitted(v, defaultPattern(kinds[0], land, heading)), block: null });
 }
 
 export function cancelLanding() {
@@ -87,8 +87,8 @@ export function cancelLanding() {
 export function changeLandingKind(kind: LandingKind) {
   const st = useLanding.getState();
   if (!st.pattern || st.pattern.kind === kind) return;
-  const d = startPattern(currentVehicle().v, kind, st.pattern.land, st.pattern.heading);
-  st.set({ pattern: { ...st.pattern, kind, final: d.final } });
+  const d = defaultPattern(kind, st.pattern.land, st.pattern.heading);
+  st.set({ pattern: fitted(currentVehicle().v, { ...st.pattern, kind, final: d.final }) });
 }
 
 // Fence/rally editing and surveys take over the map: put the landing away.

@@ -20,7 +20,9 @@ import {
   withLoiterAt,
   type LandingPattern,
 } from "./landing";
-import { landingInsertion, placeLanding } from "./landingState";
+import { changeLandingKind, landingInsertion, placeLanding, useLanding } from "./landingState";
+import { useApp } from "./store";
+import { useSurveyPrefs } from "./surveyState";
 
 // ArduPilot SITL's default home (CMAC), used by the SITL test too.
 const HOME: LatLon = { lat: -35.363261, lon: 149.16523 };
@@ -106,6 +108,18 @@ describe("geometry", () => {
     expect(fitPx4(p, 7)).toEqual(p);
     const vtol = defaultPattern("vtol", HOME, 0);
     expect(fitPx4(vtol)).toEqual(vtol);
+  });
+
+  it("fits the pattern as it is after a change of kind, offline to PX4's default", () => {
+    useSurveyPrefs.getState().set({ planFor: "px4-vtol" });
+    // Left from a vehicle that isn't connected any more.
+    useApp.setState({ params: { FW_LND_ANG: { name: "FW_LND_ANG", value: 7 } } as never });
+    useLanding.getState().set({ pattern: { ...defaultPattern("vtol", HOME, 0), approachAlt: 80 } });
+    changeLandingKind("fixedwing");
+    const p = useLanding.getState().pattern!;
+    expect(p.approachAlt).toBe(80);
+    expect(p.final).toBe(960);
+    expect(steeperThanPx4(p)).toBe(false);
   });
 });
 
