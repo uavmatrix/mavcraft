@@ -1008,7 +1008,16 @@
     "resetOne": "重設為預設值（{{value}}）",
     "clearSelection": "清除",
     "selectShown": "全選目前顯示的項目",
-    "changedHint": "自連線後已變更"
+    "changedHint": "自連線後已變更",
+    "byYou": "由你變更",
+    "byYouHint": "在這台電腦上於此應用程式中變更",
+    "byYouEmpty": "尚無變更。之後你在此應用程式中所做的變更會列在這裡，並顯示變更前的數值。",
+    "sensors": "校正與感測器",
+    "sensorsHint": "羅盤、水平、感測器 ID，以及校正或感測器的其他數值",
+    "other": "其他",
+    "otherHint": "先前設定、在其他程式中設定，或由載具自行設定",
+    "before": "變更前",
+    "wasBefore": "你變更前的數值為 {{value}}，{{when}}"
   },
   "planImport": {
     "openHint": "開啟任務（.plan、.waypoints、.mission）或圖形（KML、KMZ、shapefile）",

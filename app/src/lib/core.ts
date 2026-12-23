@@ -722,6 +722,17 @@ export interface Param {
   index: number;
 }
 
+/** A parameter changed from here on this drone (the core's `param_edits::ParamEdit`). */
+export interface ParamEdit {
+  /** Before the first change from here. */
+  old: number;
+  /** As last written from here. */
+  value: number;
+  atMs: number;
+  /** Written by a calibration, not picked by the user. */
+  calibration?: boolean;
+}
+
 /** A mission rebuilt to resume part way (the core's `mission_resume::Resumed`). */
 export interface Resumed {
   items: MissionItem[];
@@ -1380,6 +1391,7 @@ export type CoreEvent =
   | { type: "paramsLoaded"; sysid: number; count: number }
   | { type: "vehicleRestarted"; sysid: number }
   | { type: "paramDefaults" }
+  | { type: "paramEdits" }
   | { type: "paramChanged"; name: string; value: number }
   | { type: "missionProgress"; kind?: MissionKind; op: "upload" | "download"; done: number; total: number }
   | { type: "accelCalPos"; pos: number }
@@ -1804,6 +1816,7 @@ export const core = {
   },
   params: () => invoke<Param[]>("params"),
   paramDefaults: () => invoke<Record<string, number>>("param_defaults"),
+  paramEdits: () => invoke<{ sysid: number; edits: Record<string, ParamEdit> }>("param_edits"),
   refreshParams: () => invoke<number>("refresh_params"),
   /** Read a few parameters by name: the ones a feature adds once switched on. */
   readParams: (names: string[]) => invoke<Param[]>("read_params", { names }),

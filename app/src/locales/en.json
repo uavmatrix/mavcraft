@@ -1015,7 +1015,16 @@
     "resetOne": "Reset to default ({{value}})",
     "clearSelection": "Clear",
     "selectShown": "Select all shown",
-    "changedHint": "Changed since connecting"
+    "changedHint": "Changed since connecting",
+    "byYou": "Changed by you",
+    "byYouHint": "Changed in this app on this computer",
+    "byYouEmpty": "Nothing yet. What you change in this app from now on is listed here, with the value it had before.",
+    "sensors": "Calibration and sensors",
+    "sensorsHint": "Compass, level, sensor IDs and other values from a calibration or the sensors",
+    "other": "Other",
+    "otherHint": "Set earlier, in another program, or by the vehicle itself",
+    "before": "Before your change",
+    "wasBefore": "Was {{value}} before you changed it, {{when}}"
   },
   "planImport": {
     "openHint": "Open a mission (.plan, .waypoints, .mission) or shapes (KML, KMZ, shapefile)",

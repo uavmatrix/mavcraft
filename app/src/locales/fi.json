@@ -1015,7 +1015,16 @@
     "resetOne": "Palauta oletukseen ({{value}})",
     "clearSelection": "Tyhjennä",
     "selectShown": "Valitse kaikki näytetyt",
-    "changedHint": "Muutettu yhteyden muodostamisen jälkeen"
+    "changedHint": "Muutettu yhteyden muodostamisen jälkeen",
+    "byYou": "Sinun muuttamasi",
+    "byYouHint": "Muutettu tässä sovelluksessa tällä tietokoneella",
+    "byYouEmpty": "Ei vielä mitään. Tässä sovelluksessa tästä eteenpäin tekemäsi muutokset näkyvät tässä aiemman arvon kanssa.",
+    "sensors": "Kalibrointi ja anturit",
+    "sensorsHint": "Kompassi, vaaka, anturitunnukset ja muut arvot kalibroinnista tai antureista",
+    "other": "Muut",
+    "otherHint": "Asetettu aiemmin, toisessa ohjelmassa tai ilma-aluksen itsensä toimesta",
+    "before": "Ennen muutostasi",
+    "wasBefore": "Ennen muutosta arvo oli {{value}}, {{when}}"
   },
   "planImport": {
     "openHint": "Avaa lentosuunnitelma (.plan, .waypoints, .mission) tai muodot (KML, KMZ, shapefile)",

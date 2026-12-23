@@ -673,8 +673,12 @@ impl Gcs {
     /// Write several parameters in order. Stops at the first failure and
     /// returns how many were written.
     pub fn set_params(&self, values: &[(String, f64)]) -> Result<usize, Error> {
+        self.set_params_as(values, false)
+    }
+
+    fn set_params_as(&self, values: &[(String, f64)], calibration: bool) -> Result<usize, Error> {
         for (i, (name, v)) in values.iter().enumerate() {
-            if let Err(e) = self.set_param(name, *v) {
+            if let Err(e) = self.set_param_as(name, *v, calibration) {
                 log::warn!("set_params stopped at {name} ({i} written): {e}");
                 return Err(e);
             }
@@ -698,7 +702,7 @@ impl Gcs {
                 values.push(("RC_CHAN_CNT".to_string(), count as f64));
             }
         }
-        self.set_params(&values)?;
+        self.set_params_as(&values, true)?;
         Ok(channels.len())
     }
 
@@ -706,7 +710,7 @@ impl Gcs {
     /// once). The vehicle must then be power-cycled with props off.
     pub fn esc_cal_arm(&self) -> Result<(), Error> {
         self.require_disarmed()?;
-        self.set_param("ESC_CALIBRATION", 3.0).map(|_| ())
+        self.set_param_as("ESC_CALIBRATION", 3.0, true).map(|_| ())
     }
 }
 

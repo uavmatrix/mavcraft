@@ -14,7 +14,7 @@ import type { ElevationProvider, MapType, TokenId } from "./maps";
 import { findSilence, mustPopUp } from "./silence";
 import { keepInSlim, SLIM } from "./slimToasts";
 import { isMuted, popsUp, syncAutopilot, toastSeconds, TOAST_SEVERITY, useMessageLog, useMessagePrefs, type PopupFrom, type Source } from "./messageLog";
-import type { AdsbSource, FlightMode, MissionItem, NetStatus, OgnStatus, Param, SbsStatus, StatusText, Telemetry, TrafficTarget, VehicleProfile, VideoSource } from "./core";
+import type { AdsbSource, FlightMode, MissionItem, NetStatus, OgnStatus, Param, ParamEdit, SbsStatus, StatusText, Telemetry, TrafficTarget, VehicleProfile, VideoSource } from "./core";
 import type { OutputsCfg } from "./outputs";
 import { DEFAULT_LABEL_FIELDS, type LabelChoice, type LabelShow } from "./vehicleLabel";
 import { DEFAULT_TELE_FIELDS } from "./teleStrip";
@@ -786,6 +786,8 @@ export interface AppStore {
   paramDefaults: Record<string, number>;
   /** Parameters written since connecting. */
   paramsChanged: Record<string, true>;
+  /** What was changed from here on this drone, now or in an earlier session. */
+  paramEdits: Record<string, ParamEdit>;
   paramProgress: { received: number; total: number } | null;
   /** The vehicle whose parameters `params` holds; null until they are all here. */
   paramsOf: number | null;
@@ -907,6 +909,7 @@ export const useApp = create<AppStore>((set, get) => ({
   params: {},
   paramDefaults: {},
   paramsChanged: {},
+  paramEdits: {},
   paramProgress: null,
   paramsOf: null,
   mission: [],

@@ -1015,7 +1015,16 @@
     "resetOne": "Visszaállítás alapértelmezettre ({{value}})",
     "clearSelection": "Törlés",
     "selectShown": "Mind a megjelenítettek kijelölése",
-    "changedHint": "A csatlakozás óta módosítva"
+    "changedHint": "A csatlakozás óta módosítva",
+    "byYou": "Ön által módosítva",
+    "byYouHint": "Ebben az alkalmazásban, ezen a számítógépen módosítva",
+    "byYouEmpty": "Még nincs. Az alkalmazásban mostantól végzett módosítások itt jelennek meg, a korábbi értékkel együtt.",
+    "sensors": "Kalibrálás és érzékelők",
+    "sensorsHint": "Iránytű, szintezés, érzékelőazonosítók és más értékek a kalibrálásból vagy az érzékelőkről",
+    "other": "Egyéb",
+    "otherHint": "Korábban, másik programban vagy maga a jármű állította be",
+    "before": "Az Ön módosítása előtt",
+    "wasBefore": "A módosítás előtt ez volt: {{value}}, {{when}}"
   },
   "planImport": {
     "openHint": "Nyisson meg egy missziót (.plan, .waypoints, .mission) vagy alakzatokat (KML, KMZ, shapefile)",

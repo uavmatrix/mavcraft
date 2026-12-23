@@ -1008,7 +1008,16 @@
     "resetOne": "恢复默认值({{value}})",
     "clearSelection": "清除",
     "selectShown": "选择所有显示项",
-    "changedHint": "连接后已更改"
+    "changedHint": "连接后已更改",
+    "byYou": "由你更改",
+    "byYouHint": "在此电脑上的本应用中更改",
+    "byYouEmpty": "暂无记录。此后你在本应用中所做的更改会列在这里，并显示更改前的数值。",
+    "sensors": "校准与传感器",
+    "sensorsHint": "罗盘、水平、传感器 ID 以及来自校准或传感器的其他数值",
+    "other": "其他",
+    "otherHint": "之前设置、在其他程序中设置，或由飞行器自行设置",
+    "before": "更改前",
+    "wasBefore": "你更改前的数值为 {{value}}，{{when}}"
   },
   "planImport": {
     "openHint": "打开任务（.plan、.waypoints、.mission）或图形（KML、KMZ、shapefile）",

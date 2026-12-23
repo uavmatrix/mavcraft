@@ -1010,7 +1010,16 @@
     "resetOne": "Đặt lại về mặc định ({{value}})",
     "clearSelection": "Xóa",
     "selectShown": "Chọn tất cả đang hiện",
-    "changedHint": "Đã đổi từ khi kết nối"
+    "changedHint": "Đã đổi từ khi kết nối",
+    "byYou": "Đã đổi bởi bạn",
+    "byYouHint": "Đã đổi trong ứng dụng này trên máy tính này",
+    "byYouEmpty": "Chưa có gì. Những gì bạn thay đổi trong ứng dụng này từ bây giờ sẽ được liệt kê ở đây, kèm giá trị trước đó.",
+    "sensors": "Hiệu chuẩn và cảm biến",
+    "sensorsHint": "La bàn, cân bằng, ID cảm biến và các giá trị khác từ hiệu chuẩn hoặc cảm biến",
+    "other": "Khác",
+    "otherHint": "Được đặt trước đó, trong chương trình khác, hoặc do chính phương tiện đặt",
+    "before": "Trước khi bạn đổi",
+    "wasBefore": "Trước khi bạn đổi, giá trị là {{value}}, {{when}}"
   },
   "planImport": {
     "openHint": "Mở nhiệm vụ (.plan, .waypoints, .mission) hoặc hình dạng (KML, KMZ, shapefile)",

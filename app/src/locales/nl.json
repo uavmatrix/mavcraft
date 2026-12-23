@@ -1015,7 +1015,16 @@
     "resetOne": "Terugzetten naar standaard ({{value}})",
     "clearSelection": "Wissen",
     "selectShown": "Alle getoonde selecteren",
-    "changedHint": "Gewijzigd sinds verbinden"
+    "changedHint": "Gewijzigd sinds verbinden",
+    "byYou": "Door jou gewijzigd",
+    "byYouHint": "Gewijzigd in deze app op deze computer",
+    "byYouEmpty": "Nog niets. Wat je vanaf nu in deze app wijzigt, staat hier, met de waarde die het ervoor had.",
+    "sensors": "Kalibratie en sensoren",
+    "sensorsHint": "Kompas, waterpas, sensor-ID's en andere waarden van een kalibratie of de sensoren",
+    "other": "Overig",
+    "otherHint": "Eerder ingesteld, in een ander programma of door het voertuig zelf",
+    "before": "Voor jouw wijziging",
+    "wasBefore": "Was {{value}} voordat je het wijzigde, {{when}}"
   },
   "planImport": {
     "openHint": "Open een missie (.plan, .waypoints, .mission) of vormen (KML, KMZ, shapefile)",

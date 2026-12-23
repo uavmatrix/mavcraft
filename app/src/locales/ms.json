@@ -1010,7 +1010,16 @@
     "resetOne": "Set semula kepada lalai ({{value}})",
     "clearSelection": "Kosongkan",
     "selectShown": "Pilih semua yang ditunjuk",
-    "changedHint": "Diubah sejak bersambung"
+    "changedHint": "Diubah sejak bersambung",
+    "byYou": "Diubah oleh anda",
+    "byYouHint": "Diubah dalam aplikasi ini pada komputer ini",
+    "byYouEmpty": "Belum ada apa-apa. Apa yang anda ubah dalam aplikasi ini mulai sekarang disenaraikan di sini, dengan nilai sebelumnya.",
+    "sensors": "Penentukuran dan sensor",
+    "sensorsHint": "Kompas, kedudukan rata, ID sensor dan nilai lain daripada penentukuran atau sensor",
+    "other": "Lain-lain",
+    "otherHint": "Ditetapkan lebih awal, dalam program lain, atau oleh kenderaan itu sendiri",
+    "before": "Sebelum perubahan anda",
+    "wasBefore": "Nilainya {{value}} sebelum anda mengubahnya, {{when}}"
   },
   "planImport": {
     "openHint": "Buka misi (.plan, .waypoints, .mission) atau bentuk (KML, KMZ, shapefile)",
