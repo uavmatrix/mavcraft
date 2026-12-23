@@ -18,7 +18,7 @@ import { missionRefusalText, readFrom, startWrite, usePlanOnVehicle, writeFailed
 import { PlanSyncChip } from "../components/plan/PlanSyncChip";
 import { flyPlanInSim } from "../lib/sitl";
 import { fmtDistance } from "../lib/geo";
-import { fmtNum, fromDisplay, toDisplay, unitOf, useUnits, type Dim } from "../lib/units";
+import { fieldText, fmtNum, fromDisplay, toDisplay, unitOf, useUnits, type Dim } from "../lib/units";
 import { bulkValues, CMD, fmtDuration, heightRow, ignoresAltitude, isRoutePoint, legs, missingPosition, missingTakeoff, movedTo, moveRows, newWaypoint, newWaypointAlt, px4MissionNeeds, renumber, surfaceAlt, usesAlt, waypointAfter, withCommand, withTakeoff } from "../lib/mission";
 import { insertRow, removeRows } from "../lib/missionEdit";
 import { CATEGORIES, FRAMES, commandDef, commandsFor, defaultFrameFor, framesFor } from "../lib/missionCommands";
@@ -1092,7 +1092,8 @@ export function NumInput({
   dim,
   locked = false,
 }: {
-  value: number;
+  /** null or NaN: not set, an empty field. */
+  value: number | null;
   onCommit: (v: number) => void;
   className?: string;
   disabled?: boolean;
@@ -1104,9 +1105,9 @@ export function NumInput({
   locked?: boolean;
 }) {
   useUnits((u) => (dim ? u[dim] : "")); // re-render on a unit change
-  const value = dim ? toDisplay(dim, si) : si;
+  const value = dim && si !== null ? toDisplay(dim, si) : si;
   const onCommit = (v: number) => commitSi(dim ? fromDisplay(dim, v) : v);
-  const shown = String(+value.toFixed(digits));
+  const shown = fieldText(value, digits);
   const [text, setText] = useState(shown);
   useEffect(() => setText(shown), [shown]);
   const commit = () => {
