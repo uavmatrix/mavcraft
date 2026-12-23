@@ -206,8 +206,10 @@ pub fn from_waypoints_file(text: &str) -> Result<Vec<MissionItem>, Error> {
             .split(|c: char| c.is_whitespace() || c == ',')
             .filter(|s| !s.is_empty())
             .collect();
-        // The last one, autocontinue, may be missing.
-        if f.len() < 11 {
+        // The last one, autocontinue, may be missing, but not when an empty
+        // one says the values have moved over.
+        let gap = line.split(['\t', ',']).any(|s| s.trim().is_empty());
+        if f.len() < 11 || (f.len() < 12 && gap) {
             return Err(Error::BadFile(format!(
                 "line {} has {} fields",
                 n + 2,
@@ -234,7 +236,11 @@ pub fn from_waypoints_file(text: &str) -> Result<Vec<MissionItem>, Error> {
         });
     }
     // Fence and rally lists have no home of their own.
-    if let Some(first) = out.first_mut().filter(|it| it.command < 5000) {
+    let listed = |c| {
+        (cmd::NAV_FENCE_RETURN_POINT..=cmd::NAV_FENCE_HOME_CIRCLE_INCLUSION).contains(&c)
+            || c == cmd::NAV_RALLY_POINT
+    };
+    if let Some(first) = out.first_mut().filter(|it| !listed(it.command)) {
         if first.seq != 0 {
             out.insert(
                 0,
@@ -244,6 +250,14 @@ pub fn from_waypoints_file(text: &str) -> Result<Vec<MissionItem>, Error> {
                     ..MissionItem::waypoint(0, 0.0, 0.0, 0.0)
                 },
             );
+            // A jump goes to a row by the number it has in the file.
+            let was: Vec<u16> = out.iter().map(|it| it.seq).collect();
+            for it in out.iter_mut().filter(|it| it.command == 177) {
+                let to = |n: &u16| f32::from(*n) == it.param1;
+                if let Some(row) = was.iter().skip(1).position(to) {
+                    it.param1 = (row + 1) as f32;
+                }
+            }
             renumber(&mut out);
         } else if first.command == cmd::NAV_WAYPOINT {
             // Row 0 is home whatever frame it was saved with.
@@ -318,6 +332,8 @@ mod tests {
         assert!(from_waypoints_file("hello").is_err());
         let short = "QGC WPL 110\n0\t1\t0\t16\t0\t0\t0\t0\t59.9\t10.7\n";
         assert!(from_waypoints_file(short).is_err());
+        let no_altitude = "QGC WPL 110\n1\t0\t3\t16\t0\t0\t0\t0\t59.9\t10.7\t\t1\n";
+        assert!(from_waypoints_file(no_altitude).is_err());
         let word = "QGC WPL 110\n0 1 0 16 0 0 0 0 59.9 east 0 1\n";
         assert!(from_waypoints_file(word).is_err());
     }
@@ -350,6 +366,15 @@ mod tests {
         assert_eq!(m[1].command, cmd::NAV_TAKEOFF);
         // The jump still goes to the same waypoint.
         assert_eq!((m[2].seq, m[2].x, m[3].param1), (2, 59.9, 2.0));
+        // Also when the file's numbers start further on.
+        let part = "QGC WPL 110\n\
+            7 0 3 16 0 0 0 0 59.9 10.7 30 1\n\
+            8 0 2 177 7 1 0 0 0 0 0 1\n";
+        let m = from_waypoints_file(part).unwrap();
+        assert_eq!((m[1].x, m[2].seq, m[2].param1), (59.9, 2, 1.0));
+        // High command numbers that are no fence (a winch).
+        let winch = "QGC WPL 110\n1 0 2 42600 1 0 0 0 0 0 0 1\n";
+        assert_eq!(from_waypoints_file(winch).unwrap().len(), 2);
         // A fence or rally list has none to miss.
         let fence = "QGC WPL 110\n1 0 3 5001 3 0 0 0 59.9 10.7 0 1\n";
         assert_eq!(from_waypoints_file(fence).unwrap().len(), 1);
