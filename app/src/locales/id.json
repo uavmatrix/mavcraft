@@ -997,6 +997,7 @@
     "description": "Deskripsi",
     "reboot": "perlu restart",
     "notInteger": "Parameter ini hanya menerima bilangan bulat",
+    "notNumber": "Bukan angka",
     "modified": "Diubah",
     "default": "Default",
     "noDefaults": "Kendaraan ini tidak melaporkan default. ArduPilot 4.1 ke atas mengirimkannya melalui MAVFTP",

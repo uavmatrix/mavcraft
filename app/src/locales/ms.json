@@ -997,6 +997,7 @@
     "description": "Penerangan",
     "reboot": "perlu but semula",
     "notInteger": "Parameter ini hanya menerima nombor bulat",
+    "notNumber": "Bukan nombor",
     "modified": "Diubah",
     "default": "Lalai",
     "noDefaults": "Kenderaan ini tidak melaporkan nilai lalai. ArduPilot 4.1 dan lebih baharu menghantarnya melalui MAVFTP",

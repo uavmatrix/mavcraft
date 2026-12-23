@@ -997,6 +997,7 @@
     "description": "説明",
     "reboot": "再起動が必要",
     "notInteger": "このパラメーターには整数のみ指定できます",
+    "notNumber": "数値ではありません",
     "modified": "変更済み",
     "default": "既定値",
     "noDefaults": "この機体は既定値を報告しません。ArduPilot 4.1 以降は MAVFTP で送信します",

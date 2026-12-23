@@ -1002,6 +1002,7 @@
     "description": "Beschrijving",
     "reboot": "herstart nodig",
     "notInteger": "Deze parameter accepteert alleen hele getallen",
+    "notNumber": "Geen getal",
     "modified": "Gewijzigd",
     "default": "Standaard",
     "noDefaults": "Dit voertuig meldt geen standaardwaarden. ArduPilot 4.1 en nieuwer stuurt ze via MAVFTP",

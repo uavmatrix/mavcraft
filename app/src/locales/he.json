@@ -1014,6 +1014,7 @@
     "description": "תיאור",
     "reboot": "נדרש אתחול",
     "notInteger": "פרמטר זה מקבל מספרים שלמים בלבד",
+    "notNumber": "לא מספר",
     "modified": "שונה",
     "default": "ברירת מחדל",
     "noDefaults": "הכלי הזה אינו מדווח על ברירות מחדל. ArduPilot 4.1 ומעלה שולח אותן דרך MAVFTP",

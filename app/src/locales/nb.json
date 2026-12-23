@@ -1002,6 +1002,7 @@
     "description": "Beskrivelse",
     "reboot": "krever omstart",
     "notInteger": "Denne parameteren tar kun hele tall",
+    "notNumber": "Ikke et tall",
     "modified": "Endret",
     "default": "Standard",
     "noDefaults": "Dette fartøyet rapporterer ikke standardverdier. ArduPilot 4.1 og nyere sender dem over MAVFTP",

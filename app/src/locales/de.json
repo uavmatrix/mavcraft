@@ -1002,6 +1002,7 @@
     "description": "Beschreibung",
     "reboot": "Neustart nötig",
     "notInteger": "Dieser Parameter akzeptiert nur ganze Zahlen",
+    "notNumber": "Keine Zahl",
     "modified": "Geändert",
     "default": "Standard",
     "noDefaults": "Dieses Fahrzeug meldet keine Standardwerte. ArduPilot 4.1 und neuer sendet sie über MAVFTP",

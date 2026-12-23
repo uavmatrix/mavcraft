@@ -1015,6 +1015,7 @@
     "description": "Descrizione",
     "reboot": "riavvio necessario",
     "notInteger": "Questo parametro accetta solo numeri interi",
+    "notNumber": "Non è un numero",
     "modified": "Modificato",
     "default": "Predefinito",
     "noDefaults": "Questo veicolo non invia i valori predefiniti. ArduPilot 4.1 e successivi li inviano tramite MAVFTP",
