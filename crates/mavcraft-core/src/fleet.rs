@@ -2143,10 +2143,14 @@ impl Gcs {
         let me = self.clone();
         thread::spawn(move || {
             me.step(job, sysid, FleetStep::Started);
-            let r = me.reassign_inner(job, &target, new_sysid, link_id);
+            let mut unnoted = None;
+            let r = me.reassign_inner(job, &target, new_sysid, link_id, &mut unnoted);
             match &r {
                 Ok(()) => {
                     me.after_reassign(sysid, link_id, new_sysid);
+                    if let Some((name, was)) = unnoted {
+                        me.note_new_sysid(new_sysid, link_id, &name, was, new_sysid.into(), true);
+                    }
                     me.step(job, sysid, FleetStep::Done)
                 }
                 Err(e) => me.step(
@@ -2338,6 +2342,9 @@ impl Gcs {
         v: &Target,
         new_sysid: u8,
         link_id: u32,
+        // The parameter and its old value, when the change is still to be
+        // noted once the vehicle is in the fleet with the new id.
+        unnoted: &mut Option<(String, f64)>,
     ) -> Result<(), Error> {
         self.step(
             job,
@@ -2427,8 +2434,10 @@ impl Gcs {
                 return Err(Error::Rejected(format!("{name} stayed {}", back.value)));
             }
         }
-        let (was, is) = (found.to_vehicle(current), new_sysid as f64);
-        self.note_param_edit(v.sys, name, was, is, false);
+        let was = found.to_vehicle(current);
+        if !self.note_new_sysid(v.sys, link_id, name, was, new_sysid.into(), false) {
+            *unnoted = Some((name.into(), was));
+        }
         self.step(
             job,
             v.sys,

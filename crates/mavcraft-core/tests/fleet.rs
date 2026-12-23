@@ -538,6 +538,15 @@ fn new_vehicles_wait_to_be_added_and_id_clash() {
     wait_until("three in the fleet", Duration::from_secs(3), || {
         gcs.fleet().len() == 3
     });
+    // The new id is on that drone's list of changes, not on the list of the
+    // one it clashed with.
+    assert!(gcs.param_edits().edits.is_empty());
+    gcs.set_active(7).unwrap();
+    let edits = gcs.param_edits().edits;
+    assert_eq!(edits.len(), 1);
+    assert_eq!(edits["SYSID_THISMAV"].old, 1.0);
+    assert_eq!(edits["SYSID_THISMAV"].value, 7.0);
+    gcs.set_active(1).unwrap();
 
     gcs.unpair(4).unwrap();
     assert!(!gcs.paired().contains(&4));
@@ -641,6 +650,9 @@ fn id_clash_fix_on_ardupilot_47() {
                 .any(|v| v.sysid == 3 && v.link == "udpin:127.0.0.1:14866")
         },
     );
+    assert!(gcs.param_edits().edits.is_empty());
+    gcs.set_active(3).unwrap();
+    assert_eq!(gcs.param_edits().edits["MAV_SYSID"].value, 3.0);
 }
 
 /// Distance in metres between two points (small distances).

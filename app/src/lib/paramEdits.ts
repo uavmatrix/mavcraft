@@ -12,6 +12,13 @@ export type ChangeKind = "byYou" | "sensors" | "other";
 export const CHANGE_KINDS: ChangeKind[] = ["byYou", "sensors", "other"];
 
 /**
+ * Whether the vehicle holds this value. Whole numbers (bitmasks, ids) match
+ * exactly, or as the f32 ArduPilot sends them in; others within f32 rounding.
+ */
+export const holds = (value: number, want: number) =>
+  Number.isInteger(value) && Number.isInteger(want) ? value === want || value === Math.fround(want) : sameValue(value, want);
+
+/**
  * Who changed this parameter, or null when nobody did. `written`: it changed
  * since connecting, which stands in for a default the vehicle doesn't report.
  */
@@ -21,9 +28,9 @@ export function changeKind(
 ): ChangeKind | null {
   const { def, written, edit, doc } = about;
   // Another value now: something else changed it since.
-  const ours = edit && sameValue(edit.value, p.value);
+  const ours = edit && holds(p.value, edit.value);
   if (ours && !edit.calibration) return "byYou";
-  if (def === undefined ? !written && !ours : sameValue(def, p.value)) return null;
+  if (def === undefined ? !written && !ours : holds(p.value, def)) return null;
   return ours || fromSensors(p.name, doc) ? "sensors" : "other";
 }
 

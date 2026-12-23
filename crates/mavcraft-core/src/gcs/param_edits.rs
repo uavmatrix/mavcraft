@@ -8,11 +8,16 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
+use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 
 use super::logbook::now_ms;
 use super::{CoreEvent, Gcs};
+use crate::param_names;
+
+/// After a failed save (a full disk), how long until the next try.
+const SAVE_RETRY: Duration = Duration::from_secs(30);
 
 /// One parameter changed from here.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -62,13 +67,35 @@ pub(crate) struct ParamEditsState {
     /// Changes on vehicles whose serial isn't known (yet), by visit.
     visits: BTreeMap<u64, Edits>,
     unsaved: bool,
+    /// When the last save failed.
+    save_failed: Option<Instant>,
     /// Whose list the UI was last told to read.
     told: Option<(u8, Owner)>,
 }
 
-/// Equal within what an f32 carries.
+/// Both as the vehicle reported them: whole numbers (bitmasks, ids) match
+/// exactly, others within what an f32 carries.
 fn same(a: f64, b: f64) -> bool {
+    if a.fract() == 0.0 && b.fract() == 0.0 {
+        return a == b;
+    }
     (a - b).abs() <= 1e-6 * a.abs().max(b.abs())
+}
+
+/// The firmware was updated since `name` was changed under the name the other
+/// ArduPilot release has for it: carry that change over, in the unit of now.
+fn rename(edits: &mut Edits, name: &str) {
+    let Some(a) = param_names::alias(name) else {
+        return;
+    };
+    let Some(e) = edits.remove(a.name) else {
+        return;
+    };
+    edits.entry(name.to_string()).or_insert(ParamEdit {
+        old: a.from_partner.apply(e.old),
+        value: a.from_partner.apply(e.value),
+        ..e
+    });
 }
 
 /// Add a change to a drone's list. Going back to the value it had before the
@@ -77,6 +104,7 @@ fn add(edits: &mut Edits, name: &str, mut e: ParamEdit) {
     if !e.old.is_finite() || !e.value.is_finite() || same(e.old, e.value) {
         return;
     }
+    rename(edits, name);
     if let Some(before) = edits.get(name).filter(|b| same(b.value, e.old)) {
         e.old = before.old;
     }
@@ -103,8 +131,18 @@ impl ParamEditsState {
         kept
     }
 
+    /// Move what was written before a vehicle said which one it is to its
+    /// own list, for every vehicle that has said so since.
+    fn settle(&mut self, owners: &[Owner]) {
+        for o in owners {
+            if o.serial.is_some() && self.visits.contains_key(&o.visit) {
+                self.of(o);
+            }
+        }
+    }
+
     fn save(&mut self) {
-        if !std::mem::take(&mut self.unsaved) {
+        if !self.unsaved {
             return;
         }
         let Some(path) = &self.path else { return };
@@ -124,10 +162,30 @@ impl ParamEditsState {
             }
             std::fs::rename(&tmp, path)
         })();
-        if let Err(e) = r {
-            log::warn!("parameter changes not saved: {e}");
+        match r {
+            Ok(()) => {
+                self.unsaved = false;
+                self.save_failed = None;
+            }
+            // Still unsaved: tried again later, and when the app closes.
+            Err(e) => {
+                if self.save_failed.replace(Instant::now()).is_none() {
+                    log::warn!("parameter changes not saved: {e}");
+                }
+            }
         }
     }
+}
+
+fn owner_of(f: &crate::fleet::Fleet, e: &crate::fleet::Entry) -> Option<Owner> {
+    if e.link_url.starts_with("replay:") {
+        return None;
+    }
+    let sim = e.simulated || f.is_sim_link(&e.link_url);
+    Some(Owner {
+        serial: e.fc.sure_serial().filter(|_| !sim).map(str::to_string),
+        visit: e.fc.visit(),
+    })
 }
 
 impl Gcs {
@@ -161,21 +219,33 @@ impl Gcs {
 
     /// Save what the last tick hasn't yet (the app is closing).
     pub fn close_param_edits(&self) {
-        self.inner.param_edits.lock().unwrap().save();
+        let owners = self.param_edits_owners();
+        let mut s = self.inner.param_edits.lock().unwrap();
+        s.settle(&owners);
+        s.save();
     }
 
     /// None in a replay, and for a vehicle that isn't here.
     fn param_edits_owner(&self, sysid: u8) -> Option<Owner> {
         let f = self.inner.fleet.lock().unwrap();
-        let e = f.vehicles.get(&sysid)?;
-        if e.link_url.starts_with("replay:") {
-            return None;
-        }
-        let sim = e.simulated || f.is_sim_link(&e.link_url);
-        Some(Owner {
-            serial: e.fc.sure_serial().filter(|_| !sim).map(str::to_string),
-            visit: e.fc.visit(),
-        })
+        owner_of(&f, f.vehicles.get(&sysid)?)
+    }
+
+    /// Every vehicle in the fleet.
+    fn param_edits_owners(&self) -> Vec<Owner> {
+        let f = self.inner.fleet.lock().unwrap();
+        f.vehicles
+            .values()
+            .filter_map(|e| owner_of(&f, e))
+            .collect()
+    }
+
+    /// The fleet's vehicle `sysid`, when it is the one on this link: another
+    /// drone with the same system id may be heard on another link.
+    fn param_edits_owner_on(&self, sysid: u8, link_id: u32) -> Option<Owner> {
+        let f = self.inner.fleet.lock().unwrap();
+        let e = f.vehicles.get(&sysid).filter(|e| e.link_id == link_id)?;
+        owner_of(&f, e)
     }
 
     /// Vehicle `sysid` stored `value` for a parameter written from here;
@@ -188,9 +258,41 @@ impl Gcs {
         value: f64,
         calibration: bool,
     ) {
-        let Some(owner) = self.param_edits_owner(sysid) else {
-            return;
-        };
+        if let Some(owner) = self.param_edits_owner(sysid) {
+            self.note_param_edit_of(&owner, sysid, name, old, value, calibration);
+        }
+    }
+
+    /// The drone on `link_id` stored a new system id. It may not be in the
+    /// fleet, or not for long: only a drone whose serial is known can have the
+    /// change noted before it is back with the new id. False: note it then.
+    pub(crate) fn note_new_sysid(
+        &self,
+        sysid: u8,
+        link_id: u32,
+        name: &str,
+        old: f64,
+        value: f64,
+        joined: bool,
+    ) -> bool {
+        match self.param_edits_owner_on(sysid, link_id) {
+            Some(o) if joined || o.serial.is_some() => {
+                self.note_param_edit_of(&o, sysid, name, old, value, false);
+                true
+            }
+            _ => false,
+        }
+    }
+
+    fn note_param_edit_of(
+        &self,
+        owner: &Owner,
+        sysid: u8,
+        name: &str,
+        old: f64,
+        value: f64,
+        calibration: bool,
+    ) {
         let edit = ParamEdit {
             old,
             value,
@@ -199,7 +301,7 @@ impl Gcs {
         };
         {
             let mut s = self.inner.param_edits.lock().unwrap();
-            add(s.of(&owner), name, edit);
+            add(s.of(owner), name, edit);
             s.unsaved |= owner.serial.is_some();
         }
         if self.inner.target_sys.load(Ordering::SeqCst) == sysid {
@@ -246,12 +348,13 @@ impl Gcs {
     pub(crate) fn param_edits_tick(&self) {
         let sysid = self.inner.target_sys.load(Ordering::SeqCst);
         let now = self.param_edits_owner(sysid).map(|o| (sysid, o));
+        let owners = self.param_edits_owners();
         let news = {
             let mut s = self.inner.param_edits.lock().unwrap();
-            if let Some((_, owner)) = &now {
-                s.of(owner);
+            s.settle(&owners);
+            if s.save_failed.is_none_or(|t| t.elapsed() >= SAVE_RETRY) {
+                s.save();
             }
-            s.save();
             let news = s.told != now;
             s.told = now;
             news
@@ -301,6 +404,48 @@ mod tests {
     }
 
     #[test]
+    fn whole_numbers_match_exactly() {
+        // Two bits of a bitmask, closer than an f32's rounding would allow.
+        let mut e = Edits::new();
+        add(&mut e, "ARMING_CHECK", edit(2097150.0, 2097148.0, 10));
+        assert_eq!(e["ARMING_CHECK"], edit(2097150.0, 2097148.0, 10));
+        assert!(same(0.2f32 as f64, 0.2));
+    }
+
+    #[test]
+    fn a_change_moves_to_the_name_of_the_new_firmware() {
+        let mut e = Edits::new();
+        add(&mut e, "RTL_ALT", edit(1500.0, 3000.0, 10));
+        // After the update to 4.7, further on from there.
+        add(&mut e, "RTL_ALT_M", edit(30.0, 20.0, 20));
+        assert_eq!(e.len(), 1);
+        assert_eq!(e["RTL_ALT_M"], edit(15.0, 20.0, 20));
+        // Back to what it was before the update.
+        add(&mut e, "RTL_ALT_M", edit(20.0, 15.0, 30));
+        assert!(e.is_empty());
+    }
+
+    #[test]
+    fn a_failed_save_is_tried_again() {
+        let dir = std::env::temp_dir().join(format!("mavcraft-edits-save-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        // A file where the folder should be.
+        std::fs::write(&dir, "").unwrap();
+        let mut s = ParamEditsState {
+            path: Some(dir.join("param-edits.json")),
+            unsaved: true,
+            ..Default::default()
+        };
+        s.save();
+        assert!(s.unsaved && s.save_failed.is_some());
+        std::fs::remove_file(&dir).unwrap();
+        s.save();
+        assert!(!s.unsaved && s.save_failed.is_none());
+        assert!(dir.join("param-edits.json").exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn early_changes_join_the_drone_once_its_serial_is_known() {
         let mut s = ParamEditsState::default();
         let known = |serial: &str, visit| Owner {
@@ -316,5 +461,17 @@ mod tests {
         assert_eq!(s.of(&known("bb", 3)).len(), 0);
         assert_eq!(s.of(&known("aa", 2))["A"], edit(1.0, 5.0, 20));
         assert!(s.unsaved && s.visits.is_empty());
+
+        // Also on a vehicle nobody looks at.
+        let early = Owner {
+            serial: None,
+            visit: 4,
+        };
+        add(s.of(&early), "B", edit(1.0, 2.0, 30));
+        s.settle(&[known("aa", 2), early]);
+        assert_eq!(s.visits.len(), 1);
+        s.settle(&[known("aa", 2), known("cc", 4)]);
+        assert!(s.visits.is_empty());
+        assert_eq!(s.file.drones["cc"]["B"], edit(1.0, 2.0, 30));
     }
 }

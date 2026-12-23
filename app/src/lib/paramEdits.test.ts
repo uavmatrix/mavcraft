@@ -16,6 +16,14 @@ describe("who changed a parameter", () => {
     expect(changeKind({ name: "ATC_RAT_RLL_P", value: Math.fround(0.2) }, { def: 0.135, edit: edit(0.135, 0.2) })).toBe("byYou");
   });
 
+  it("tells two bitmasks apart that differ in one low bit", () => {
+    const p = { name: "ARMING_CHECK", value: 2097148 };
+    expect(changeKind(p, { def: 1, edit: edit(1, 2097150) })).toBe("other");
+    expect(changeKind(p, { def: 2097150 })).toBe("other");
+    // Too large for the f32 it is sent in: still the default.
+    expect(changeKind({ name: "X", value: 20000000 }, { def: 20000001 })).toBeNull();
+  });
+
   it("is the user for a compass offset typed by hand, a calibration for one it measured", () => {
     const p = { name: "COMPASS_OFS_X", value: 12 };
     expect(changeKind(p, { def: 0, edit: edit(0, 12) })).toBe("byYou");
