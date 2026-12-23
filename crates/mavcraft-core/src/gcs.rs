@@ -1027,6 +1027,7 @@ impl Gcs {
                         if errors > 50 {
                             log::warn!(target: "mavcraft::link", "{} read failing: {e}", src.url);
                             self.hl_link_closed(&conn);
+                            conn.reader_ended();
                             self.reader_failed(src.id, e.to_string());
                             return;
                         }
@@ -1036,6 +1037,7 @@ impl Gcs {
             }
         }
         self.hl_link_closed(&conn);
+        conn.reader_ended();
     }
 
     /// A reader gave up on its link: drop the link without joining ourselves.
