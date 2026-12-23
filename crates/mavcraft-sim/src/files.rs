@@ -85,6 +85,20 @@ impl Files {
         }
         data.truncate(size);
         self.files.insert(format!("/APM/LOGS/{id:08}.BIN"), data);
+        self.write_lastlog(id);
+    }
+
+    /// ArduPilot keeps the number of its newest log here.
+    fn write_lastlog(&mut self, id: u16) {
+        self.files.insert(
+            "/APM/LOGS/LASTLOG.TXT".into(),
+            format!("{id}\r\n").into_bytes(),
+        );
+    }
+
+    /// Delete a file, as ArduPilot does with its oldest logs to make room.
+    pub fn remove(&mut self, path: &str) {
+        self.files.remove(path);
     }
 
     /// Track arming: a new log appears on every disarm.
@@ -95,13 +109,15 @@ impl Files {
         self.was_armed = armed;
     }
 
-    fn logs(&self) -> Vec<(u16, usize)> {
+    /// The logs as ArduPilot lists them: numbered from 1 for the oldest one
+    /// there is, whatever the number in its file name. (Numbers don't wrap here.)
+    fn logs(&self) -> Vec<(u16, &Vec<u8>)> {
         self.files
             .iter()
-            .filter_map(|(p, d)| {
-                let n = p.strip_prefix("/APM/LOGS/")?.strip_suffix(".BIN")?;
-                Some((n.parse().ok()?, d.len()))
-            })
+            .filter(|(p, _)| p.starts_with("/APM/LOGS/") && p.ends_with(".BIN"))
+            .map(|(_, d)| d)
+            .enumerate()
+            .map(|(i, d)| (i as u16 + 1, d))
             .collect()
     }
 
@@ -117,15 +133,17 @@ impl Files {
                 }
                 logs.iter()
                     .filter(|(id, _)| *id >= r.start && *id <= r.end)
-                    .map(|(id, size)| {
-                        log_entry(*id, n, *size as u32, 1_796_392_991 + *id as u32 * 600)
+                    .map(|(id, data)| {
+                        log_entry(*id, n, data.len() as u32, 1_796_392_991 + *id as u32 * 600)
                     })
                     .collect()
             }
             MavMessage::LOG_REQUEST_DATA(r) => {
-                let Some(data) = self.files.get(&format!("/APM/LOGS/{:08}.BIN", r.id)) else {
+                let logs = self.logs();
+                let Some(data) = logs.iter().find(|(id, _)| *id == r.id) else {
                     return vec![];
                 };
+                let data = data.1.clone();
                 let start = (r.ofs as usize).min(data.len());
                 let end = start.saturating_add(r.count as usize).min(data.len());
                 let mut out = Vec::new();
@@ -153,6 +171,7 @@ impl Files {
                 // at once, so the list shows an empty log 1 until it is written.
                 self.files
                     .insert("/APM/LOGS/00000001.BIN".into(), Vec::new());
+                self.write_lastlog(1);
                 self.next_log = 2;
                 vec![]
             }
