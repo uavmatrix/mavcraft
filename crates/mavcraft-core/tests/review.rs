@@ -433,6 +433,62 @@ fn dataflash_flight_summary_and_graph() {
     assert_eq!(log.triggers().len(), 16);
 }
 
+/// A plane that logs while disarmed: its height starts at 0 m until the vehicle has
+/// an origin, and jumps again after the landing. Neither is height flown.
+#[test]
+fn dataflash_height_is_the_flights_own() {
+    let mut w = DfWriter::new();
+    w.fmt(132, "MSG", "QZ", "TimeUS,Message");
+    w.fmt(134, "EV", "QB", "TimeUS,Id");
+    w.fmt(
+        150,
+        "POS",
+        "QLLfff",
+        "TimeUS,Lat,Lng,Alt,RelHomeAlt,RelOriginAlt",
+    );
+    w.msg("MSG", &[V::U(0), V::S("ArduPlane V4.6.2 (abcdef12)")]);
+    // Second, height above sea level, height above the origin.
+    let mut at = |s: u64, alt: f64, rel: f64| {
+        let t = V::U(s * 1_000_000);
+        match s {
+            20 | 50 => w.msg("EV", &[t, V::U(10)]),
+            40 | 70 => w.msg("EV", &[t, V::U(11)]),
+            _ => {}
+        }
+        let t = V::U(s * 1_000_000 + 1000);
+        w.msg(
+            "POS",
+            &[
+                t,
+                V::F(LAT0),
+                V::F(LON0),
+                V::F(alt),
+                V::F(alt - 488.0),
+                V::F(rel),
+            ],
+        );
+    };
+    for s in 1..80 {
+        match s {
+            0..=9 => at(s, 0.1, f64::NAN),
+            // Carried up to the field, then a flight of 60 m.
+            10..=19 => at(s, 488.0, 0.0),
+            25..=35 => at(s, 560.0, 72.0),
+            // The second flight, from a place 30 m higher, reaches 45 m.
+            44..=54 => at(s, 530.0, 42.0),
+            55..=65 => at(s, 575.0, 87.0),
+            // Disarmed: the height is reset.
+            71.. => at(s, 672.0, 184.0),
+            _ => at(s, 500.0, 12.0),
+        }
+    }
+    let log = open(w.buf, "plane.bin");
+    assert_eq!(log.info().armed.len(), 2, "{:?}", log.info().armed);
+    let max = log.info().stats.max_alt_m;
+    assert!((max - 60.0).abs() < 0.01, "{max}");
+    assert!(log.track().alt.iter().all(|&a| a > 400.0));
+}
+
 /// ArduPilot opens the log when the vehicle arms, and the arming itself is
 /// often not in it: the first disarm still ends a flight that counts.
 #[test]

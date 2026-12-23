@@ -501,9 +501,22 @@ impl ReviewLog {
                 s.max_speed_ms = v;
             }
         }
-        // Height above the take-off point, not MSL.
-        if let Some(&a0) = tr.alt.first() {
-            s.max_alt_m = tr.alt.iter().map(|a| a - a0).fold(0.0, f64::max);
+        // Height above the take-off point, not MSL: every flight from the
+        // place it armed, and nothing from before or after. A log can start
+        // long before that, before the vehicle knows its height.
+        let whole = [[f64::NEG_INFINITY, f64::INFINITY]];
+        let flights = if self.info.armed.is_empty() {
+            &whole[..]
+        } else {
+            &self.info.armed
+        };
+        for f in flights {
+            let from = tr.t.partition_point(|&t| t < f[0]);
+            let to = tr.t.partition_point(|&t| t <= f[1]).max(from);
+            let alt = &tr.alt[from..to];
+            if let Some(&a0) = alt.first() {
+                s.max_alt_m = alt.iter().map(|a| a - a0).fold(s.max_alt_m, f64::max);
+            }
         }
         s
     }
