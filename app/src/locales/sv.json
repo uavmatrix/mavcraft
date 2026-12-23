@@ -1054,7 +1054,8 @@
     "addedOverlay": "Lade till {{name}} som kartöverlägg",
     "overlays": "Kartöverlägg",
     "show": "Visa",
-    "hide": "Dölj"
+    "hide": "Dölj",
+    "holesLeft": "Hål i polygonen används inte här."
   },
   "profile": {
     "toggle": "Terrängprofil",

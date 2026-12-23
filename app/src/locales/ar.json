@@ -1131,7 +1131,8 @@
     "addedWaypoints_few": "تمت إضافة {{count}} نقاط مسار",
     "addedWaypoints_many": "تمت إضافة {{count}} نقطة مسار",
     "addedWaypoints_two": "تمت إضافة نقطتي مسار",
-    "addedWaypoints_zero": "تمت إضافة {{count}} نقطة مسار"
+    "addedWaypoints_zero": "تمت إضافة {{count}} نقطة مسار",
+    "holesLeft": "لا تُستخدم الثقوب الموجودة في المضلع هنا."
   },
   "profile": {
     "toggle": "مقطع التضاريس",

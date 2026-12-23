@@ -1048,7 +1048,8 @@
     "addedOverlay": "已将 {{name}} 添加为地图叠加层",
     "overlays": "地图叠加层",
     "show": "显示",
-    "hide": "隐藏"
+    "hide": "隐藏",
+    "holesLeft": "此处不使用多边形中的孔洞。"
   },
   "profile": {
     "toggle": "地形剖面",

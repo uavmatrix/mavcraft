@@ -1092,7 +1092,8 @@
     "wpCount_few": "→ {{count}} body trasy",
     "wpCount_many": "→ {{count}} bodů trasy",
     "addedWaypoints_few": "Přidány {{count}} body trasy",
-    "addedWaypoints_many": "Přidáno {{count}} bodů trasy"
+    "addedWaypoints_many": "Přidáno {{count}} bodů trasy",
+    "holesLeft": "Otvory v polygonu se zde nepoužijí."
   },
   "profile": {
     "toggle": "Profil terénu",

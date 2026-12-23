@@ -1074,7 +1074,8 @@
     "hide": "Masquer",
     "complex_many": "{{count}} motifs sans points de passage",
     "wpCount_many": "→ {{count}} points de passage",
-    "addedWaypoints_many": "{{count}} points de passage ajoutés"
+    "addedWaypoints_many": "{{count}} points de passage ajoutés",
+    "holesLeft": "Les trous du polygone ne sont pas utilisés ici."
   },
   "profile": {
     "toggle": "Profil de terrain",

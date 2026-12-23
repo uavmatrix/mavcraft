@@ -1055,7 +1055,8 @@
     "addedOverlay": "A(z) {{name}} térképrétegként hozzáadva",
     "overlays": "Térképrétegek",
     "show": "Megjelenítés",
-    "hide": "Elrejtés"
+    "hide": "Elrejtés",
+    "holesLeft": "A sokszög lyukai itt nincsenek felhasználva."
   },
   "profile": {
     "toggle": "Terepprofil",

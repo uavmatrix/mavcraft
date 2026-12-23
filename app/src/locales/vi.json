@@ -1050,7 +1050,8 @@
     "addedOverlay": "Đã thêm {{name}} làm lớp phủ bản đồ",
     "overlays": "Lớp phủ bản đồ",
     "show": "Hiện",
-    "hide": "Ẩn"
+    "hide": "Ẩn",
+    "holesLeft": "Các lỗ trong đa giác không được dùng ở đây."
   },
   "profile": {
     "toggle": "Mặt cắt địa hình",

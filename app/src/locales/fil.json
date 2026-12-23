@@ -1055,7 +1055,8 @@
     "addedOverlay": "Idinagdag ang {{name}} bilang overlay sa mapa",
     "overlays": "Mga overlay sa mapa",
     "show": "Ipakita",
-    "hide": "Itago"
+    "hide": "Itago",
+    "holesLeft": "Hindi ginagamit dito ang mga butas sa polygon."
   },
   "profile": {
     "toggle": "Terrain profile",

@@ -1093,7 +1093,8 @@
     "wpCount_few": "→ {{count}} точки маршруту",
     "wpCount_many": "→ {{count}} точок маршруту",
     "addedWaypoints_few": "Додано {{count}} точки маршруту",
-    "addedWaypoints_many": "Додано {{count}} точок маршруту"
+    "addedWaypoints_many": "Додано {{count}} точок маршруту",
+    "holesLeft": "Отвори в полігоні тут не використовуються."
   },
   "profile": {
     "toggle": "Профіль рельєфу",

@@ -1050,7 +1050,8 @@
     "addedOverlay": "{{name}} を地図オーバーレイとして追加しました",
     "overlays": "地図オーバーレイ",
     "show": "表示",
-    "hide": "非表示"
+    "hide": "非表示",
+    "holesLeft": "ポリゴン内の穴はここでは使われません。"
   },
   "profile": {
     "toggle": "地形断面",

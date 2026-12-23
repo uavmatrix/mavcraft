@@ -1055,7 +1055,8 @@
     "addedOverlay": "La til {{name}} som kartoverlegg",
     "overlays": "Kartoverlegg",
     "show": "Vis",
-    "hide": "Skjul"
+    "hide": "Skjul",
+    "holesLeft": "Hull i polygonet brukes ikke her."
   },
   "profile": {
     "toggle": "Terrengprofil",

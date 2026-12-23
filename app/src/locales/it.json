@@ -1074,7 +1074,8 @@
     "hide": "Nascondi",
     "complex_many": "{{count}} pattern senza waypoint",
     "wpCount_many": "→ {{count}} waypoint",
-    "addedWaypoints_many": "Aggiunti {{count}} waypoint"
+    "addedWaypoints_many": "Aggiunti {{count}} waypoint",
+    "holesLeft": "I fori nel poligono non vengono usati qui."
   },
   "profile": {
     "toggle": "Profilo del terreno",

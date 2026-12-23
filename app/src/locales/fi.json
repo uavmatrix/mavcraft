@@ -1055,7 +1055,8 @@
     "addedOverlay": "{{name}} lisätty karttakerrokseksi",
     "overlays": "Karttakerrokset",
     "show": "Näytä",
-    "hide": "Piilota"
+    "hide": "Piilota",
+    "holesLeft": "Monikulmion reikiä ei käytetä tässä."
   },
   "profile": {
     "toggle": "Maastoprofiili",
