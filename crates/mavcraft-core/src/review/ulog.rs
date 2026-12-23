@@ -339,24 +339,12 @@ impl ULog {
                 b'L' if size >= 9 => {
                     let lvl = m[0];
                     let t = u64le(m, 1);
-                    texts.push((
-                        t,
-                        lvl,
-                        String::from_utf8_lossy(&m[9..])
-                            .trim_end_matches('\0')
-                            .to_string(),
-                    ));
+                    texts.push((t, lvl, text(&m[9..])));
                 }
                 b'C' if size >= 11 => {
                     let lvl = m[0];
                     let t = u64le(m, 3);
-                    texts.push((
-                        t,
-                        lvl,
-                        String::from_utf8_lossy(&m[11..])
-                            .trim_end_matches('\0')
-                            .to_string(),
-                    ));
+                    texts.push((t, lvl, text(&m[11..])));
                 }
                 b'O' if size >= 2 => dropouts.push((last_ts, u16le(m, 0))),
                 _ => {}
@@ -660,6 +648,27 @@ fn unit_of(name: &str) -> Option<String> {
     Some(u.into())
 }
 
+/// A logged message as people read it. PX4 colours some of them for its
+/// console ("ESC[32mReady for takeoff!ESC[0m"), and ends the ones it also sends
+/// as an event with a tab.
+fn text(raw: &[u8]) -> String {
+    let raw = String::from_utf8_lossy(raw);
+    let mut out = String::with_capacity(raw.len());
+    let mut rest = raw.trim_end_matches('\0');
+    while let Some(i) = rest.find("\u{1b}[") {
+        out.push_str(&rest[..i]);
+        // Numbers and separators, then one closing character.
+        let code = &rest[i + 2..];
+        rest = match code.find(|c: char| ('@'..='~').contains(&c)) {
+            Some(end) => &code[end + 1..],
+            None => "",
+        };
+    }
+    out.push_str(rest);
+    out.truncate(out.trim_end().len());
+    out
+}
+
 /// PX4 navigation state as MavCraft's mode names (same as the live mode).
 pub(crate) fn nav_state_name(n: u32) -> String {
     match n {
@@ -947,6 +956,12 @@ mod tests {
             w.data(b, &body.0);
         }
         w.text(b'4', 1_200_000, "something odd");
+        w.text(
+            b'6',
+            1_300_000,
+            "[commander] \u{1b}[32mReady for takeoff!\u{1b}[0m",
+        );
+        w.text(b'6', 1_400_000, "Takeoff detected [ok]\t");
         let u = ULog::index(&w.buf).unwrap();
         let msgs = u.messages();
         assert_eq!(msgs.len(), 2);
@@ -964,5 +979,8 @@ mod tests {
         assert_eq!(u.params(), vec![("MPC_XY_VEL_MAX".to_string(), 12.0)]);
         assert!(u.firmware().starts_with("PX4-test"));
         assert_eq!(u.texts[0].1, b'4');
+        assert_eq!(u.texts[0].2, "something odd");
+        assert_eq!(u.texts[1].2, "[commander] Ready for takeoff!");
+        assert_eq!(u.texts[2].2, "Takeoff detected [ok]");
     }
 }
