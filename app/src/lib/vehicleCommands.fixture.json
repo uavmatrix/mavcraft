@@ -549,8 +549,6 @@
       "TAKEOFF",
       "LAND",
       "RTL",
-      "PRECLAND",
-      "FOLLOW_TARGET",
       "OFFBOARD"
     ],
     "vtol": "yes"
@@ -661,8 +659,6 @@
       "TAKEOFF",
       "LAND",
       "RTL",
-      "PRECLAND",
-      "FOLLOW_TARGET",
       "OFFBOARD"
     ],
     "vtol": "unknown"

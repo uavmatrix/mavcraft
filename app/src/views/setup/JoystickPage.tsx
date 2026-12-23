@@ -780,13 +780,16 @@ function OutputSettings({ profile, update, deviceKey, connected }: { profile: Pr
         t("joystick.lossModeHelp"),
         <select className="input h-7" value={profile.loss_mode} onChange={(e) => set({ loss_mode: e.target.value })}>
           <option value="">{t("joystick.lossRelease")}</option>
-          {!modes.some((m) => m.name === profile.loss_mode) && profile.loss_mode && <option value={profile.loss_mode}>{profile.loss_mode}</option>}
+          {!modes.some((m) => m.name === profile.loss_mode) && profile.loss_mode && <option value={profile.loss_mode}>{modeLabelOf(profile.loss_mode)}</option>}
           {modes.map((m) => (
             <option key={m.name} value={m.name}>
               {modeLabelOf(m.name)}
             </option>
           ))}
         </select>,
+      )}
+      {modes.length > 0 && profile.loss_mode && !modes.some((m) => m.name === profile.loss_mode) && (
+        <p className="px-3 py-1.5 text-[11px] text-warn border-b border-line/60">{t("gadget.btn.why.modeMissing", { mode: modeLabelOf(profile.loss_mode) })}</p>
       )}
       {row(
         t("joystick.focus"),

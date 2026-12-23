@@ -636,10 +636,8 @@ impl Kind {
             // PX4 accepts these two on a plane, but only a hovering vehicle
             // can fly them: Follow target leaves it flying straight ahead,
             // and Precision land circles it down into the ground (PX4 1.18
-            // SIH). A VTOL can use both while it hovers.
-            (Firmware::Px4, VehicleClass::Plane) => {
-                self.vtol != Vtol::No || !matches!(m.name, "FOLLOW_TARGET" | "PRECLAND")
-            }
+            // SIH). A VTOL does the same in forward flight.
+            (Firmware::Px4, VehicleClass::Plane) => !matches!(m.name, "FOLLOW_TARGET" | "PRECLAND"),
             // The drive modes PX4 documents for rovers, plus Hold (stop). It
             // warns that any other mode stops the rover or does something
             // undefined.
@@ -736,6 +734,7 @@ pub fn compassmot_supported(k: Kind) -> bool {
 pub fn same_vehicle(now: Kind, then: Kind) -> bool {
     now.firmware == then.firmware
         && now.class == then.class
+        && now.heli == then.heli
         && (now.vtol == then.vtol || now.vtol == Vtol::Unknown || then.vtol == Vtol::Unknown)
 }
 
@@ -1860,6 +1859,11 @@ mod tests {
         let copter = kind(AP, VehicleClass::Copter, Vtol::No);
         let plane = kind(AP, VehicleClass::Plane, Vtol::No);
         assert!(!same_vehicle(plane, copter));
+        let ap_copter = |t: MavType| Kind::new(AP, VehicleClass::Copter, t as u32, None);
+        assert!(!same_vehicle(
+            ap_copter(MavType::MAV_TYPE_HELICOPTER),
+            ap_copter(MavType::MAV_TYPE_QUADROTOR)
+        ));
         assert!(!same_vehicle(
             kind(Firmware::Px4, VehicleClass::Copter, Vtol::No),
             copter
@@ -2097,8 +2101,10 @@ mod tests {
         let hovering = ["FOLLOW_TARGET", "PRECLAND"];
         let px4 = |class, vtol| kind(Firmware::Px4, class, vtol);
         offered(px4(copter, Vtol::No), &hovering);
-        offered(px4(VehicleClass::Plane, Vtol::Yes), &hovering);
-        missing(px4(VehicleClass::Plane, Vtol::No), &hovering);
+        // A VTOL too: it may be flying forward.
+        for vtol in VTOLS {
+            missing(px4(VehicleClass::Plane, vtol), &hovering);
+        }
         offered(
             px4(VehicleClass::Plane, Vtol::No),
             &["TAKEOFF", "LAND", "HOLD"],
