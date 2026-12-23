@@ -52,6 +52,7 @@
     "readOnly": "salt okunur",
     "calibration": "kalibrasyon",
     "learned": "öğrenilmiş",
-    "volatile": "sayaç"
+    "volatile": "sayaç",
+    "identity": "bu aracın kimliği (ID)"
   }
 }

@@ -52,6 +52,7 @@
     "readOnly": "hanya baca",
     "calibration": "kalibrasi",
     "learned": "dipelajari",
-    "volatile": "penghitung"
+    "volatile": "penghitung",
+    "identity": "ID kendaraan ini"
   }
 }
