@@ -155,6 +155,18 @@ fn in_ring(p: &GeoPoint, ring: &[GeoPoint]) -> bool {
     inside
 }
 
+/// South, west, north and east edge of a ring.
+fn bounds(ring: &[GeoPoint]) -> [f64; 4] {
+    ring.iter().fold([90.0, 180.0, -90.0, -180.0], |b, p| {
+        [
+            b[0].min(p.lat),
+            b[1].min(p.lon),
+            b[2].max(p.lat),
+            b[3].max(p.lon),
+        ]
+    })
+}
+
 /// The polygons of one shapefile record: its rings are outlines and holes in
 /// any order, told apart by the way they run. Outlines should run clockwise,
 /// but not every program writes them so; the largest ring is always one.
@@ -173,27 +185,32 @@ fn polygons(name: &str, rings: Vec<Vec<GeoPoint>>) -> Vec<Feature> {
     let (outlines, holes): (Vec<_>, Vec<_>) = rings
         .into_iter()
         .partition(|(area, _)| (*area < 0.0) == (largest < 0.0));
-    let mut out: Vec<(f64, Feature)> = outlines
-        .into_iter()
-        .map(|(area, r)| {
-            let f = Feature::new(name.to_string(), Shape::Polygon, r);
-            (area.abs(), f)
-        })
+    // Smallest first: a hole can have an island in it with holes of its own.
+    let mut by_size: Vec<(f64, usize, [f64; 4])> = outlines
+        .iter()
+        .enumerate()
+        .map(|(i, (area, r))| (area.abs(), i, bounds(r)))
         .collect();
-    let n = out.len();
-    for (area, hole) in holes {
-        // The smallest outline around it: a hole can have an island with holes.
-        let of = (0..n)
-            .filter(|&i| out[i].0 >= area.abs())
-            .filter(|&i| hole.iter().any(|p| in_ring(p, &out[i].1.points)))
-            .min_by(|&a, &b| out[a].0.total_cmp(&out[b].0));
-        match of {
-            Some(i) => out[i].1.holes.push(hole),
+    by_size.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let polygon = |r| Feature::new(name.to_string(), Shape::Polygon, r);
+    let mut out: Vec<Feature> = outlines.into_iter().map(|(_, r)| polygon(r)).collect();
+    for (_, hole) in holes {
+        let h = bounds(&hole);
+        let around = by_size.iter().find(|(_, i, b)| {
+            // The bounds first: a file can have thousands of fields.
+            b[0] <= h[0]
+                && b[1] <= h[1]
+                && b[2] >= h[2]
+                && b[3] >= h[3]
+                && hole.iter().any(|p| in_ring(p, &out[*i].points))
+        });
+        match around {
+            Some(&(_, i, _)) => out[i].holes.push(hole),
             // Outside every outline, so it is no hole.
-            None => out.push((0.0, Feature::new(name.to_string(), Shape::Polygon, hole))),
+            None => out.push(polygon(hole)),
         }
     }
-    out.into_iter().map(|(_, f)| f).collect()
+    out
 }
 
 /// KML 2.2 placemarks: Point, LineString, Polygon, LinearRing, in any MultiGeometry or folder.
@@ -206,6 +223,7 @@ pub fn from_kml(text: &str) -> Result<Vec<Feature>, Error> {
     let mut first = 0usize;
     // Where the polygon being read starts in `out`.
     let mut polygon = 0usize;
+    let mut points = 0usize;
     let mut coords = String::new();
     let mut text_buf = String::new();
     let mut anon = 0;
@@ -234,6 +252,7 @@ pub fn from_kml(text: &str) -> Result<Vec<Feature>, Error> {
                         let hole = close_ring(parse_coords(&coords));
                         if let (Some(f), true) = (out.get_mut(polygon), hole.len() >= 3) {
                             let f: &mut Feature = f;
+                            points += hole.len();
                             f.holes.push(hole);
                         }
                         coords.clear();
@@ -266,6 +285,7 @@ pub fn from_kml(text: &str) -> Result<Vec<Feature>, Error> {
                                 } else {
                                     pts
                                 };
+                                points += pts.len();
                                 out.push(Feature::new(String::new(), shape, pts));
                             }
                         }
@@ -283,7 +303,7 @@ pub fn from_kml(text: &str) -> Result<Vec<Feature>, Error> {
                     _ => {}
                 }
                 text_buf.clear();
-                if out.iter().map(Feature::len).sum::<usize>() > MAX_POINTS {
+                if points > MAX_POINTS {
                     check_size(&out)?;
                 }
             }
@@ -775,6 +795,41 @@ mod tests {
                 (10.2, vec![10.21])
             ]
         );
+    }
+
+    /// As many fields with a hole as fit in one record: the import must not
+    /// compare every hole with every field.
+    #[test]
+    fn reads_many_holes_quickly() {
+        let n = MAX_POINTS / 10;
+        let mut coords = Vec::with_capacity(n * 10);
+        let mut kml = String::from("<kml><Placemark>");
+        for i in 0..n {
+            let (x, y) = ((i % 160) as f64, (i / 160) as f64 / 4.0);
+            let ring = |a: f64, b: f64| [(a, a), (a, b), (b, b), (b, a), (a, a)];
+            let at = |(dx, dy): (f64, f64)| (x + dx, y + dy);
+            coords.extend(ring(0.0, 0.2).map(at));
+            let mut hole = ring(0.05, 0.1).map(at);
+            hole.reverse();
+            coords.extend(hole);
+        }
+        let parts: Vec<i32> = (0..n as i32 * 2).map(|i| i * 5).collect();
+        let shp = square_shp(&coords, &parts);
+        let start = std::time::Instant::now();
+        let f = from_shapefile(&shp, None, None).unwrap();
+        assert_eq!(f.len(), n);
+        assert!(f
+            .iter()
+            .all(|f| f.holes.len() == 1 && in_ring(&f.holes[0][0], &f.points)));
+        // One polygon with as many holes.
+        kml += "<Polygon><outerBoundaryIs><coordinates>0,0 9,0 9,9</coordinates></outerBoundaryIs>";
+        for _ in 0..n * 3 {
+            kml += "<innerBoundaryIs><coordinates>1,1 2,1 2,2</coordinates></innerBoundaryIs>";
+        }
+        kml += "</Polygon></Placemark></kml>";
+        assert_eq!(from_kml(&kml).unwrap()[0].holes.len(), n * 3);
+        // Seconds even in a debug build; minutes when every pair is looked at.
+        assert!(start.elapsed().as_secs() < 30, "{:?}", start.elapsed());
     }
 
     #[test]
