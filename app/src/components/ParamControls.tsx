@@ -6,7 +6,9 @@ import { core } from "../lib/core";
 import { run } from "../lib/actions";
 import { useApp } from "../lib/store";
 import { paramValue } from "../lib/paramNames";
-import { enumOption, hasBit, withBit } from "../lib/paramDocs";
+import { shownSysid } from "../lib/fleet";
+import { writeBit } from "../lib/paramBits";
+import { enumOption, hasBit } from "../lib/paramDocs";
 import { SECTION_DOCS, type SectionDoc } from "../lib/docs";
 import { ReadMore } from "./ReadMore";
 import { parseNumberText, stepNumber } from "../lib/numberText";
@@ -85,11 +87,20 @@ export function ParamBit({ name, bit, label, help }: { name: string; bit: number
   const value = useParam(name);
   if (value === undefined) return null;
   const now = hasBit(value, bit);
+  const set = (on: boolean) => {
+    // The vehicle it was pressed for, also when the write has to wait for another switch's.
+    const drone = shownSysid();
+    const stored = () => {
+      const s = useApp.getState();
+      return shownSysid() === drone ? paramValue(s.params, name, s.t?.firmware) : undefined;
+    };
+    void writeBit(`${drone}:${name}`, bit, on, stored, (v) => run(core.setParam(name, v, drone), "params.saved", { name, value: v }));
+  };
   return (
     <Row label={label} help={help} name={name}>
       <div className="seg">
         {[false, true].map((on) => (
-          <button key={String(on)} data-on={now === on} onClick={() => now !== on && write(name, withBit(value, bit, on))}>
+          <button key={String(on)} data-on={now === on} onClick={() => now !== on && set(on)}>
             {t(on ? "common.on" : "common.off")}
           </button>
         ))}
