@@ -16,6 +16,7 @@ import {
   maskBits,
   modeSlot,
   motorCount,
+  motorTestCount,
   motorPair,
   motorLetter,
   poseMatches,
@@ -298,6 +299,19 @@ describe("stacked and odd frames", () => {
   });
   it("leave the tail servo out of a tricopter's motors, and its directions open", () => {
     expect(frameLayout(7, 1)!.map((m) => [m.out, m.test, m.cw])).toEqual([[1, 1, null], [2, 4, null], [4, 2, null]]);
+  });
+});
+
+describe("frames that aren't a multicopter's usual ones", () => {
+  it("have ArduPilot's class numbers and every one of its tests", () => {
+    // 8 single, 9 coax, 10 bicopter or tailsitter.
+    expect([8, 9, 10].map(motorCount)).toEqual([1, 2, 2]);
+    expect([8, 9, 10].map(motorTestCount)).toEqual([6, 6, 4]);
+    expect(motorTestCount(2)).toBe(6);
+  });
+  it("turn a pitch-reversed tricopter around", () => {
+    // Test 1 is the front motor on output 4, 3 back right on 1, 4 back left on 2.
+    expect(frameLayout(7, 6)!.map((m) => [m.test, m.out, m.angle])).toEqual([[3, 1, 120], [4, 2, -120], [1, 4, 0]]);
   });
 });
 

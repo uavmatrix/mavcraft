@@ -123,8 +123,10 @@ pub fn motor_count(frame_class: u8) -> u8 {
         3 | 4 => 8, // octa, octaquad
         5 => 6,     // Y6
         7 => 3,     // tri
-        10 => 1,    // single
-        11 => 2,    // coax
+        8 => 1,     // single
+        9 => 2,     // coax
+        10 => 2,    // bicopter, tailsitter
+        11 => 2,    // heli dual
         12 => 12,   // dodecahexa
         14 => 10,   // deca
         13 => 4,    // heli quad
@@ -673,6 +675,7 @@ mod tests {
         assert_eq!(motor_count(2), 6);
         assert_eq!(motor_count(3), 8);
         assert_eq!(motor_count(7), 3);
+        assert_eq!([8, 9, 10].map(motor_count), [1, 2, 2]);
     }
 
     #[test]
