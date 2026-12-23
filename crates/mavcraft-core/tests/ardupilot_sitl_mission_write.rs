@@ -1,7 +1,8 @@
 //! Writing a plan to real ArduCopter SITL: what the Plan view's Write chip
 //! relies on. A write gives back the vehicle's id for the plan, which it then
 //! repeats in MISSION_CURRENT (so a plan replaced from elsewhere shows), and a
-//! refused write names the result, the plan row and the vehicle's reason.
+//! refused write names the result, the plan row and the vehicle's reason. A
+//! small fence that ArduPilot erases right after storing it is written again.
 //!
 //! Runs only when `ARDUPILOT_SITL` points at an `arducopter` SITL binary
 //! (`ARDUPILOT_PARAMS` at copter.parm); otherwise it skips.
@@ -152,6 +153,43 @@ fn ardupilot_sitl_mission_write() {
     assert_eq!((back[2].command, back[2].x), (203, 1.0));
     assert_eq!((back[3].command, back[3].x), (1000, 16.0));
     assert!((back[4].x - camera[4].x).abs() < 1e-6);
+
+    // One or two circles after a polygon: ArduPilot stores them and then
+    // erases its fence, a moment after it said yes.
+    let fence = |command: u16, param1: f32, dy: f64| MissionItem {
+        command,
+        param1,
+        frame: FRAME_GLOBAL,
+        ..MissionItem::waypoint(0, t.home_lat, t.home_lon + dy, 0.0)
+    };
+    let square: Vec<MissionItem> = [(0.0, 0.0), (0.0, 0.01), (0.01, 0.01), (0.01, 0.0)]
+        .iter()
+        .map(|(dx, dy)| MissionItem {
+            x: t.home_lat + dx,
+            ..fence(5001, 4.0, *dy)
+        })
+        .collect();
+    for mut circles in [
+        vec![fence(5003, 300.0, 0.0)],
+        vec![fence(5003, 300.5, 0.0), fence(5004, 30.0, 0.002)],
+    ] {
+        let mut square = square.clone();
+        mavcraft_core::mission::renumber(&mut square);
+        mavcraft_core::mission::renumber(&mut circles);
+        gcs.mission_write(&square, MissionType::Fence)
+            .expect("write a polygon");
+        sleep(Duration::from_secs(2));
+        gcs.mission_write(&circles, MissionType::Fence)
+            .expect("write circles");
+        sleep(Duration::from_secs(3));
+        let held = gcs
+            .mission_download_of(MissionType::Fence)
+            .expect("read the fence");
+        let held: Vec<_> = held.iter().map(|i| (i.command, i.param1)).collect();
+        let sent: Vec<_> = circles.iter().map(|i| (i.command, i.param1)).collect();
+        println!("fence after the write: {held:?}");
+        assert_eq!(held, sent);
+    }
 
     // A refused plan: row 2 has a latitude no place on Earth has.
     let mut bad = plan(t.home_lat, t.home_lon, 3);

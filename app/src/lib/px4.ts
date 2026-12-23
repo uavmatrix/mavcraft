@@ -215,10 +215,11 @@ export function unitLabel(u?: string): string {
 /** Why a value can't be written, or null when it's fine. `ptype` (MAV_PARAM_TYPE)
  *  decides whole numbers when known, else the metadata's type does. */
 export function checkValue(meta: ParamMeta | undefined, v: number, ptype?: number): "range" | "integer" | null {
+  // The vehicle says itself which ones hold whole numbers, documented or not.
+  const whole = ptype !== undefined ? ptype !== 9 && ptype !== 10 : meta?.t !== undefined && meta.t !== "f";
+  if (whole && Number.isFinite(v) && !Number.isInteger(v)) return "integer";
   if (!meta) return null;
   if (!Number.isFinite(v)) return "range";
-  const whole = ptype !== undefined ? ptype !== 9 && ptype !== 10 : meta.t !== undefined && meta.t !== "f";
-  if (whole && !Number.isInteger(v)) return "integer";
   if (meta.min !== undefined && v < meta.min) return "range";
   if (meta.max !== undefined && v > meta.max) return "range";
   return null;

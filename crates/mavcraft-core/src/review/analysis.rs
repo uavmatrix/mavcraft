@@ -270,24 +270,107 @@ fn vibration_ap(log: &ReviewLog) -> Check {
         .show(key, &field)
 }
 
-fn vibration_px4(log: &ReviewLog) -> Check {
-    let Some(key) = log.key("vehicle_imu_status", 0) else {
-        return check("vibration", Status::Na, "noData");
+/// The IMUs a PX4 vehicle may fly on, each with the time it does (from, to).
+/// With an estimator per IMU (`SENS_IMU_MODE` 0) the first `EKF2_MULTI_IMU`
+/// all along; else the one its sensor voting picked, until it picks another.
+/// That needn't be the first.
+fn imus_px4(log: &ReviewLog) -> Vec<(String, Vec<(f64, f64)>)> {
+    const TOPIC: &str = "vehicle_imu_status";
+    const ALWAYS: (f64, f64) = (f64::NEG_INFINITY, f64::INFINITY);
+    let first = |n: u32| -> Vec<_> {
+        let keys = (0..n).filter_map(|i| log.key(TOPIC, i));
+        keys.map(|k| (k, vec![ALWAYS])).collect()
     };
-    let Some(c) = log.column(&key, "accel_vibration_metric") else {
-        return check("vibration", Status::Na, "noData");
-    };
-    let f = flying(log, &c);
-    let peak = percentile(&f.v, 99.0).unwrap_or(0.0);
-    let mut clips = 0.0;
-    for k in 0..3 {
-        if let Some(c) = log.column(&key, &format!("accel_clipping[{k}]")) {
-            let f = flying(log, &c);
-            if let (Some(a), Some(b)) = (f.v.first(), f.v.last()) {
-                clips += (b - a).max(0.0);
+    if log.param("SENS_IMU_MODE") == Some(0.0) {
+        let n = log.param("EKF2_MULTI_IMU").map_or(1, |v| v as u32);
+        return first(n.clamp(1, 4));
+    }
+    let picks = log
+        .key("sensor_selection", 0)
+        .and_then(|k| log.column(&k, "accel_device_id"));
+    let mut used = Vec::new();
+    if let Some(p) = picks {
+        for (key, _) in first(4) {
+            let ids = log.column(&key, "accel_device_id").unwrap_or_default();
+            let Some(id) = ids.v.iter().find(|id| **id > 0.0) else {
+                continue;
+            };
+            let spans: Vec<(f64, f64)> = (0..p.v.len())
+                .filter(|&i| p.v[i] == *id)
+                .map(|i| {
+                    let from = if i == 0 { ALWAYS.0 } else { p.t[i] };
+                    (from, p.t.get(i + 1).copied().unwrap_or(ALWAYS.1))
+                })
+                .collect();
+            if !spans.is_empty() {
+                used.push((key, spans));
             }
         }
     }
+    if used.is_empty() {
+        return first(1);
+    }
+    used
+}
+
+fn vibration_px4(log: &ReviewLog) -> Check {
+    const METRIC: &str = "accel_vibration_metric";
+    // The IMU that shakes most counts.
+    let mut worst: Option<(f64, Option<f64>, String)> = None;
+    // The rise of the clip counters, and which rose most: by how much, from when.
+    let mut clips = 0.0;
+    let mut clipped: (f64, Option<f64>, String, String) = Default::default();
+    for (key, spans) in imus_px4(log) {
+        let within = |c: &Column, (from, to): (f64, f64)| {
+            let mut out = Column::default();
+            for (t, v) in c.t.iter().zip(&c.v) {
+                if (from..to).contains(t) {
+                    out.t.push(*t);
+                    out.v.push(*v);
+                }
+            }
+            out
+        };
+        let Some(c) = log.column(&key, METRIC) else {
+            continue;
+        };
+        let all = flying(log, &c);
+        let mut f = Column::default();
+        for s in &spans {
+            let part = within(&all, *s);
+            f.t.extend(part.t);
+            f.v.extend(part.v);
+        }
+        if f.v.is_empty() {
+            continue; // only picked on the ground
+        }
+        let peak = percentile(&f.v, 99.0).unwrap_or(0.0);
+        for k in 0..3 {
+            let name = format!("accel_clipping[{k}]");
+            if let Some(c) = log.column(&key, &name) {
+                let all = flying(log, &c);
+                let (mut rise, mut from) = (0.0, None);
+                for s in &spans {
+                    let f = within(&all, *s);
+                    if let (Some(a), Some(b)) = (f.v.first(), f.v.last()) {
+                        rise += (b - a).max(0.0);
+                        from = from.or(f.v.iter().position(|v| v > a).map(|i| f.t[i]));
+                    }
+                }
+                clips += rise;
+                if rise > clipped.0 {
+                    clipped = (rise, from, key.clone(), name);
+                }
+            }
+        }
+        if worst.as_ref().is_none_or(|w| peak > w.0) {
+            worst = Some((peak, max_at(&f).map(|m| m.1), key));
+        }
+    }
+    let Some((peak, mut t, mut key)) = worst else {
+        return check("vibration", Status::Na, "noData");
+    };
+    let mut field = METRIC.to_string();
     // PX4 Flight Review calls a metric over 4.9 (0.5 g) high.
     let status = if peak > 9.0 || clips > 100.0 {
         Status::Fail
@@ -298,14 +381,17 @@ fn vibration_px4(log: &ReviewLog) -> Check {
     };
     let reason = match status {
         Status::Pass => "okPx4",
-        _ if peak <= 4.9 => "clipping",
+        _ if peak <= 4.9 => {
+            (_, t, key, field) = clipped;
+            "clipping"
+        }
         _ => "highPx4",
     };
     check("vibration", status, reason)
         .v("peak", r1(peak))
         .v("clips", clips as u64)
-        .at(max_at(&f).map(|m| m.1))
-        .show(&key, "accel_vibration_metric")
+        .at(t)
+        .show(&key, &field)
 }
 
 // ------------------------------------------------------------------ compass

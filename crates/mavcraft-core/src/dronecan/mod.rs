@@ -66,8 +66,15 @@ pub enum Role {
 pub fn role_of(type_name: &str) -> Option<Role> {
     let n = type_name;
     Some(
-        if n.ends_with("esc.RawCommand") || n.ends_with("actuator.ArrayCommand") {
+        if n.ends_with("esc.RawCommand")
+            || n.ends_with("esc.RPMCommand")
+            || n.ends_with("actuator.ArrayCommand")
+            || n.ends_with("safety.ArmingStatus")
+            || n.ends_with("indication.SafetyState")
+        {
             Role::Autopilot
+        } else if n.ends_with("esc.GetEscID") || n.ends_with("gnss.RTCMStream") {
+            return None; // ArduPilot asks every ESC and feeds every GPS with these
         } else if n.contains(".gnss.") {
             Role::Gnss
         } else if n.contains("MagneticFieldStrength") {
@@ -93,9 +100,7 @@ pub fn role_of(type_name: &str) -> Option<Role> {
             Role::Imu
         } else if n.contains("indication.LightsCommand") || n.contains("indication.NotifyState") {
             return None; // sent by the autopilot to LEDs, says nothing about the sender
-        } else if n.contains("safety.ArmingStatus") {
-            return None;
-        } else if n.contains("indication.Button") || n.contains("SafetyState") {
+        } else if n.contains("indication.Button") {
             Role::Safety
         } else if n.contains("adsb") || n.contains("TrafficReport") {
             Role::Adsb
@@ -311,7 +316,13 @@ impl Bus {
                     }
                 } else if let Some(role) = message_name(type_id).and_then(role_of) {
                     if let Some(n) = self.nodes.get_mut(&(bus, src)) {
-                        if !n.roles.contains(&role) && n.roles.len() < 8 {
+                        // The autopilot also passes on its GPS and battery data.
+                        if role == Role::Autopilot {
+                            n.roles = vec![role];
+                        } else if !n.roles.contains(&role)
+                            && !n.roles.contains(&Role::Autopilot)
+                            && n.roles.len() < 8
+                        {
                             n.roles.push(role);
                             n.roles.sort();
                         }

@@ -7,9 +7,11 @@
 //
 // "Booted with" is per vehicle: the values when its parameters were first read
 // in this session, or the value just before the first write seen. Reading the
-// parameters again doesn't prove a reboot, so it only fills in what isn't known;
-// only a reboot the app sends (from any page) and the vehicle accepts makes the
-// values now on the vehicle the booted ones. The autopilot may change some of
+// parameters again doesn't prove a reboot, so it only fills in what isn't known.
+// A reboot the app sends (from any page) and the vehicle accepts makes the
+// values now on the vehicle the booted ones, and so does its boot clock showing
+// a start nobody sent: the battery was swapped, or another drone with the same
+// id (most have 1) was plugged in. The autopilot may change some of
 // them itself while it boots (turning Q_ENABLE on moves SCHED_LOOP_RATE from
 // 50 to 300 Hz), so the first parameter list read after that reboot is taken
 // as booted too, except for values written in between. Kept in localStorage, so every
@@ -117,6 +119,19 @@ export function noteVehicleKind(sysid: number, kind: string): boolean {
   save(booted);
   saveFresh(fresh);
   return true;
+}
+
+/**
+ * The core saw by its boot clock that `sysid` started since it was last heard,
+ * or that another vehicle took its place. What it booted with is in the next
+ * parameter list; until then nothing is known to wait for a reboot.
+ */
+export function noteRestarted(sysid: number) {
+  const { fresh, booted } = useFrameBoot.getState();
+  // After a reboot from the app, writes made since then still wait: keep what they changed from.
+  const since = fresh[sysid] ?? [];
+  setBooted(sysid, Object.fromEntries(Object.entries(booted[sysid] ?? {}).filter(([n]) => since.includes(n))));
+  if (!fresh[sysid]) saveFresh({ ...fresh, [sysid]: [] });
 }
 
 /** A new app session (main window start): what the vehicles booted with is not known yet. */

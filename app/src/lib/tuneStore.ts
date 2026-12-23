@@ -23,6 +23,8 @@ interface TuneState {
   linked: Record<string, true>;
   /** The changes on review, while the dialog is open. */
   review: Change[] | null;
+  /** The review takes the last write back; the edits that wait aren't part of it. */
+  undoing: boolean;
   writing: boolean;
   /** What the last write replaced, to take it back. */
   last: Record<string, number>;
@@ -32,6 +34,7 @@ export const useTune = create<TuneState>(() => ({
   pending: {},
   linked: {},
   review: null,
+  undoing: false,
   writing: false,
   last: {},
 }));
@@ -80,22 +83,27 @@ export function changes(): Change[] {
 
 export function openReview() {
   const c = changes();
-  if (c.length) useTune.setState({ review: c });
+  if (c.length) useTune.setState({ review: c, undoing: false });
 }
 
 export const closeReview = () => useTune.setState({ review: null });
 
-/** Put the values from before the last write up for review. */
+/**
+ * Put the values from before the last write up for review. Edits that wait
+ * stay as they are. The vehicle had these values, so one outside the hard
+ * limits is pointed out, not refused.
+ */
 export function reviewUndo() {
-  const last = useTune.getState().last;
-  if (!Object.keys(last).length) return;
-  useTune.setState({ pending: { ...last }, linked: {} });
-  openReview();
+  const back = planWrites(useTune.getState().last, (n) => defFor(n, false), params(), fw()).map((c) => ({
+    ...c,
+    flags: c.flags.map((f) => (f === "hard" ? "safe" : f)),
+  }));
+  useTune.setState(back.length ? { review: back, undoing: true } : { last: {} });
 }
 
 /** Write the changes on review, one by one. Stops at nothing: each failure is reported. */
 export async function writeReviewed() {
-  const list = useTune.getState().review;
+  const { review: list, undoing, last } = useTune.getState();
   if (!list?.length || blocked(list) || useTune.getState().writing) return;
   useTune.setState({ writing: true });
   // All of it goes to the drone it was reviewed on: another drone active meanwhile refuses the rest.
@@ -121,7 +129,7 @@ export async function writeReviewed() {
   const pending = { ...useTune.getState().pending };
   const linked = { ...useTune.getState().linked };
   for (const c of list) {
-    if (!(c.name in before)) continue;
+    if (undoing || !(c.name in before)) continue;
     delete pending[c.name];
     delete linked[c.name];
   }
@@ -129,6 +137,8 @@ export async function writeReviewed() {
   for (const n of Object.keys(pending))
     if (list.some((c) => c.linkedTo === n && c.name in before))
       delete pending[n];
+  // What didn't go back can be tried again; when all did, Undo brings the write back.
+  const missed = undoing ? Object.fromEntries(Object.entries(last).filter(([n]) => list.some((c) => c.name === n) && !(n in before))) : {};
   // The edits were dropped meanwhile (another drone): what is here now is the
   // new drone's. Its edits stay, and it gets no Undo with the first one's values.
   if (resets === started) {
@@ -139,7 +149,7 @@ export async function writeReviewed() {
         review: null,
         pending,
         linked,
-        last: Object.keys(before).length ? before : useTune.getState().last,
+        last: Object.keys(missed).length ? missed : Object.keys(before).length ? before : useTune.getState().last,
       });
   }
   const app = useApp.getState();
@@ -161,6 +171,7 @@ export function resetTune() {
     pending: {},
     linked: {},
     review: null,
+    undoing: false,
     writing: false,
     last: {},
   });

@@ -1370,6 +1370,7 @@ export type CoreEvent =
   | ({ type: "healthChecks" } & HealthStatus)
   | { type: "paramProgress"; received: number; total: number }
   | { type: "paramsLoaded"; sysid: number; count: number }
+  | { type: "vehicleRestarted"; sysid: number }
   | { type: "paramDefaults" }
   | { type: "paramChanged"; name: string; value: number }
   | { type: "missionProgress"; kind?: MissionKind; op: "upload" | "download"; done: number; total: number }

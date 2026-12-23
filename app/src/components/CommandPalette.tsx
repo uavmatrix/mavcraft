@@ -11,7 +11,7 @@
 // telemetry never re-renders the palette.
 import { changeMode, takeoffOrArm, missionOrArm } from "../lib/armFirst";
 import { canSwapView } from "../lib/swapView";
-import { openAddDrone, stopAll, useFleet, vehicleName } from "../lib/fleet";
+import { openAddDrone, shownSysid, stopAll, useFleet, vehicleName } from "../lib/fleet";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
@@ -68,6 +68,8 @@ import { commandDef } from "../lib/missionCommands";
 import { isNavWithPosition } from "../lib/mission";
 import { loadPx4Meta, unitLabel, usePx4Meta, type ParamMeta } from "../lib/px4";
 import { fmtAlt, fmtUnit, fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
+import { docFor, loadArduPilotDocs, useParamDocs, type Docs } from "../lib/paramDocs";
+import { mayWrite } from "../lib/paramRange";
 import { parseNumberText } from "../lib/numberText";
 import { speedNow } from "../lib/speed";
 import { changeSpeed, openSpeed } from "../lib/speedControl";
@@ -155,11 +157,14 @@ function Palette() {
   const listRef = useRef<HTMLDivElement>(null);
   const close = useCallback(() => s.set({ paletteOpen: false }), [s]);
 
+  const haveParams = Object.keys(s.params).length > 0;
   useEffect(() => {
     if (s.t?.firmware === "px4") void loadPx4Meta();
-  }, [s.t?.firmware]);
+    if (s.t?.firmware === "ardupilot" && s.t.sysid && haveParams) void loadArduPilotDocs(`${s.t.sysid}:ardupilot`);
+  }, [s.t?.firmware, s.t?.sysid, haveParams]);
   const px4Meta = usePx4Meta((m) => m.params);
-  const meta = s.t?.firmware === "px4" ? px4Meta : null;
+  const apDocs = useParamDocs((d) => d.params);
+  const meta = s.t?.firmware === "px4" ? px4Meta : s.t?.firmware === "ardupilot" ? apDocs : null;
 
   // ---------------------------------------------------------------- items
   // Plugin commands and pages follow installs, updates and on/off while the palette is open.
@@ -702,6 +707,33 @@ function preview(i: PaletteItem, t: TFunction, params: Record<string, Param>, me
   );
 }
 
+/** The parameter docs of the shown vehicle: the ones there, or the ones on their way (asked for as the palette opens). */
+function docsReady(firmware: string | null | undefined): Promise<Docs | null> {
+  const now = () => (firmware === "px4" ? usePx4Meta.getState().params : firmware === "ardupilot" ? useParamDocs.getState().params : null);
+  const coming = () => (firmware === "px4" ? !usePx4Meta.getState().params : firmware === "ardupilot" && useParamDocs.getState().loading);
+  if (!coming()) return Promise.resolve(now());
+  return new Promise((resolve) => {
+    const end = () => {
+      stop.forEach((f) => f());
+      clearTimeout(limit);
+      resolve(now());
+    };
+    const look = () => !coming() && end();
+    const stop = [usePx4Meta.subscribe(look), useParamDocs.subscribe(look)];
+    const limit = setTimeout(end, 5000);
+  });
+}
+
+/** Write a parameter with the same checks as the Params page. */
+async function writeParam(name: string, value: number) {
+  const { t, params } = useApp.getState();
+  const target = shownSysid();
+  const doc = docFor(await docsReady(t?.firmware), name);
+  if (!(await mayWrite(name, value, t?.firmware, doc, params[name]?.ptype))) return;
+  const ok = await run(core.setParam(name, value, target), "palette.preview.paramSet", { name, value });
+  if (ok !== undefined && doc?.r) useApp.getState().toast("warn", i18n.t("paramDocs.rebootAfter"));
+}
+
 function paramPreview(
   name: string,
   t: TFunction,
@@ -712,13 +744,12 @@ function paramPreview(
   head: (tag: ReactNode, where: string) => ReactNode,
 ) {
   const p = params[name];
-  const m = meta?.[name];
+  const m = docFor(meta, name);
   const unit = unitLabel(m?.u);
   const value = p ? +p.value.toPrecision(7) : NaN;
   const def = useApp.getState().paramDefaults[name] as number | undefined;
   const write = (v: number) => {
-    if (!Number.isFinite(v)) return;
-    void run(core.setParam(name, v), "palette.preview.paramSet", { name, value: v });
+    if (Number.isFinite(v)) void writeParam(name, v);
   };
   return (
     <div className={pad} key={name}>
@@ -1011,7 +1042,7 @@ function buildItems(
 
   // Parameters last: there are hundreds.
   for (const p of Object.values(params)) {
-    const m = meta?.[p.name];
+    const m = docFor(meta, p.name);
     out.push({
       id: `param.${p.name}`,
       group: "params",
@@ -1078,7 +1109,7 @@ function commandItem(t: TFunction, c: Command, params: Record<string, Param>, by
         detail: p ? t("palette.cmd.paramFrom", { value: +p.value.toPrecision(7) }) : undefined,
         param: c.name,
         hint: String(c.value),
-        run: () => void run(core.setParam(c.name, c.value), "palette.preview.paramSet", { name: c.name, value: c.value }),
+        run: () => void writeParam(c.name, c.value),
       };
     }
     case "pin": {

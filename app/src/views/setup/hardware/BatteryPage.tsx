@@ -345,7 +345,8 @@ function Px4BatteryPage() {
   const div = useParam(`${pre}_V_DIV`);
   const apv = useParam(`${pre}_A_PER_V`);
   const { v, a } = useLiveBattery(n);
-  const analog = source === 0;
+  // A board without analog inputs has no scale to set, though 0 is the default source there too.
+  const analog = source === 0 && div !== undefined;
   const sensor = matchSensor(div, apv);
   const applySensor = (s: BattSensor) => {
     if (s.voltMult === undefined) return;

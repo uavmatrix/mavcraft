@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { bootValues, noteParamChanged, noteParamsLoaded, noteVehicleKind, pendingFrameParams, resetFrameBoot, trackReboot, useFrameBoot } from "./frameReboot";
+import { bootValues, noteParamChanged, noteParamsLoaded, noteRestarted, noteVehicleKind, pendingFrameParams, resetFrameBoot, trackReboot, useFrameBoot } from "./frameReboot";
 
 const p = (v: Record<string, number>) => Object.fromEntries(Object.entries(v).map(([k, value]) => [k, { value }]));
 const pending = (sysid: number, params: Record<string, number>) => pendingFrameParams(useFrameBoot.getState().booted[sysid], p(params));
@@ -121,5 +121,41 @@ describe("another vehicle behind the same id", () => {
     expect(useFrameBoot.getState().booted[7]).toBeUndefined();
     noteParamsLoaded(7, p({ SCHED_LOOP_RATE: 50 }) as never);
     expect(pending(7, { SCHED_LOOP_RATE: 50 })).toEqual([]);
+  });
+});
+
+describe("a restart the app didn't send", () => {
+  it("ends the wait: the battery was swapped, or it is another drone with the same id", () => {
+    resetFrameBoot();
+    noteParamsLoaded(1, p({ Q_FRAME_CLASS: 1, SCHED_LOOP_RATE: 300 }));
+    noteParamChanged(1, "Q_FRAME_CLASS", 1, 2);
+    expect(pending(1, { Q_FRAME_CLASS: 2, SCHED_LOOP_RATE: 300 })).toEqual(["Q_FRAME_CLASS"]);
+    noteRestarted(1);
+    expect(pending(1, { Q_FRAME_CLASS: 2, SCHED_LOOP_RATE: 300 })).toEqual([]);
+    noteParamsLoaded(1, p({ Q_FRAME_CLASS: 2, SCHED_LOOP_RATE: 400 }));
+    expect(pending(1, { Q_FRAME_CLASS: 2, SCHED_LOOP_RATE: 400 })).toEqual([]);
+    // From here on a change waits again.
+    expect(noteParamChanged(1, "Q_FRAME_CLASS", 2, 1)).toBe(true);
+    expect(pending(1, { Q_FRAME_CLASS: 1 })).toEqual(["Q_FRAME_CLASS"]);
+  });
+  it("says a change made before the list is read again", () => {
+    resetFrameBoot();
+    noteParamsLoaded(1, p({ Q_FRAME_CLASS: 1 }));
+    noteRestarted(1);
+    expect(noteParamChanged(1, "Q_FRAME_CLASS", 1, 2)).toBe(true);
+    noteParamsLoaded(1, p({ Q_FRAME_CLASS: 2 }));
+    expect(pending(1, { Q_FRAME_CLASS: 2 })).toEqual(["Q_FRAME_CLASS"]);
+  });
+  it("keeps a write made after the app's own reboot was accepted waiting", async () => {
+    resetFrameBoot();
+    noteParamsLoaded(1, p({ Q_FRAME_CLASS: 1, SCHED_LOOP_RATE: 300 }));
+    const ok = Promise.resolve();
+    trackReboot(ok, 1, p({ Q_FRAME_CLASS: 1, SCHED_LOOP_RATE: 300 }));
+    await ok;
+    await Promise.resolve();
+    noteParamChanged(1, "Q_FRAME_CLASS", 1, 2);
+    noteRestarted(1);
+    noteParamsLoaded(1, p({ Q_FRAME_CLASS: 2, SCHED_LOOP_RATE: 400 }));
+    expect(pending(1, { Q_FRAME_CLASS: 2, SCHED_LOOP_RATE: 400 })).toEqual(["Q_FRAME_CLASS"]);
   });
 });

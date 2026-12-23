@@ -3939,7 +3939,8 @@ impl Gcs {
         }
         let px4;
         let items = if v.fw == Firmware::Px4 {
-            px4 = crate::mission::px4_outgoing(items);
+            let t = self.fleet_tel(v.sys).unwrap_or_default();
+            px4 = crate::mission::px4_outgoing(items, &crate::mission::Px4Start::of(&t, v.kind));
             &px4[..]
         } else {
             items
@@ -3975,6 +3976,7 @@ impl Gcs {
         crate::gcs::upload_exchange(
             items,
             v.fw == Firmware::Px4,
+            v.fw != Firmware::Inav,
             mt,
             v.sys,
             v.comp,

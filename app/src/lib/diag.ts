@@ -63,10 +63,11 @@ export function logUi(area: string, level: LogLevel, message: string) {
   void invoke("diag_log", { level, area, message: scrubText(message).slice(0, 4000) }).catch(() => {});
 }
 
-/** `rtsp://user:pass@host` → `rtsp://user:(removed)@host`, and `password=x` → `password=(removed)`. */
+/** `rtsp://user:pass@host` → `rtsp://user:(removed)@host`, and `password=x` → `password=(removed)`, also in JSON. */
 export function scrubText(text: string): string {
   return text
     .replace(/(\b[a-z][a-z0-9+.-]*:\/\/)([^\s/:@"']*):([^\s/@"']*)@/gi, "$1$2:(removed)@")
+    .replace(/\b(password|passwd|pwd|token|secret|apikey)("\s*:\s*)"(?:[^"\\]|\\.)*"?/gi, '$1$2"(removed)"')
     .replace(/\b(password|passwd|pwd|token|secret|apikey)(\s*[=:]\s*)[^\s&,;"]+/gi, "$1$2(removed)");
 }
 
@@ -81,7 +82,7 @@ export function catchUiErrors() {
   window.addEventListener("error", (e) => reportUiError(e.message, e.error instanceof Error ? e.error.stack : null));
   window.addEventListener("unhandledrejection", (e) => {
     const r = e.reason;
-    reportUiError(r instanceof Error ? r.message : String(r), r instanceof Error ? r.stack : null);
+    reportUiError(reasonText(r), r instanceof Error ? r.stack : null);
   });
   // console.error from libraries and our own catch blocks lands in the log too.
   const original = console.error.bind(console);
@@ -89,6 +90,12 @@ export function catchUiErrors() {
     original(...args);
     logUi("ui", "error", args.map((a) => (a instanceof Error ? (a.stack ?? a.message) : typeof a === "string" ? a : safeJson(a))).join(" "));
   };
+}
+
+/** What a promise was rejected with: the core's errors are plain objects (`{code, detail}`). */
+export function reasonText(r: unknown): string {
+  if (r instanceof Error) return r.message;
+  return typeof r === "string" ? r : safeJson(r);
 }
 
 function safeJson(v: unknown): string {

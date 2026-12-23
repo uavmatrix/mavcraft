@@ -2,6 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::autopilot::{Kind, VehicleClass, Vtol};
 use crate::Error;
 
 /// MAV_FRAME values we use.
@@ -16,6 +17,7 @@ pub mod cmd {
     pub const NAV_RETURN_TO_LAUNCH: u16 = 20;
     pub const NAV_LAND: u16 = 21;
     pub const NAV_TAKEOFF: u16 = 22;
+    pub const NAV_VTOL_TAKEOFF: u16 = 84;
     pub const DO_JUMP: u16 = 177;
     pub const DO_CHANGE_SPEED: u16 = 178;
     pub const NAV_FENCE_RETURN_POINT: u16 = 5000;
@@ -204,17 +206,96 @@ pub(crate) fn px4_yaw(command: u16) -> bool {
     has_yaw(command) || command == cmd::NAV_LOITER_TIME
 }
 
+/// A vehicle further than this from the first waypoint isn't at the launch.
+const LAUNCH_AREA_M: f64 = 2000.0;
+
+/// Where a PX4 vehicle starts its mission.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Px4Start {
+    /// Latitude and longitude of the vehicle, when known.
+    pub here: Option<(f64, f64)>,
+    /// Its home, when known. On the ground it is only set again when it arms.
+    pub home: Option<(f64, f64)>,
+    /// It takes off like a plane, towards its takeoff item.
+    pub plane: bool,
+    /// It is flying, or about to.
+    pub armed: bool,
+}
+
+impl Px4Start {
+    pub(crate) fn of(t: &crate::state::Telemetry, kind: Kind) -> Self {
+        Self {
+            here: t.has_position.then_some((t.lat, t.lon)),
+            home: t.has_home.then_some((t.home_lat, t.home_lon)),
+            armed: t.armed,
+            plane: kind.class == VehicleClass::Plane && kind.vtol != Vtol::Yes,
+        }
+    }
+}
+
+/// An item to fly to at 0°, 0° means "where it is by then" in a plan: a
+/// takeoff straight up, a landing on the spot. ArduPilot reads it so. PX4
+/// takes it for a place, and after the takeoff climb flies off towards the
+/// Gulf of Guinea. Write the place it means instead: the one before it, first
+/// where the vehicle is now. A plane's and a VTOL's takeoff is flown towards
+/// its place, so it gets the next one. So does a copter's when the vehicle is
+/// far from there: the plan was written at home for a flight elsewhere.
+fn give_places(items: &mut [MissionItem], from: &Px4Start) {
+    let flown_to = |c: u16| has_place(c) && matches!(c, 16..=79 | 81..=91 | 93..=95);
+    let next: Vec<_> = (0..items.len())
+        .map(|i| {
+            let mut later = items[i..].iter();
+            later
+                .find(|it| flown_to(it.command) && it.has_position())
+                .map(|it| (it.x, it.y))
+        })
+        .collect();
+    let mut at = from.here.or(from.home);
+    for (it, next) in items.iter_mut().zip(next) {
+        if it.command == cmd::NAV_RETURN_TO_LAUNCH {
+            at = from.home.or(from.here);
+        } else if flown_to(it.command) {
+            if it.x == 0.0 && it.y == 0.0 {
+                let ahead = it.command == cmd::NAV_VTOL_TAKEOFF
+                    || (from.plane && it.command == cmd::NAV_TAKEOFF);
+                let far = it.command == cmd::NAV_TAKEOFF
+                    && at.zip(next).is_some_and(|(a, n)| {
+                        crate::geo::distance(a.0, a.1, n.0, n.1) > LAUNCH_AREA_M
+                    });
+                let place = if ahead || far {
+                    next.or(at)
+                } else {
+                    at.or(next)
+                };
+                if let Some((lat, lon)) = place {
+                    (it.x, it.y) = (lat, lon);
+                }
+            }
+            if it.has_position() {
+                at = Some((it.x, it.y));
+            }
+        }
+    }
+}
+
 /// PX4 keeps home outside the mission: item 0 is the first real item. The UI
 /// always works with home in slot 0 (ArduPilot's layout), so drop it on the
 /// way to a PX4 vehicle, and count the rows a DO_JUMP goes to from the first
-/// real item too. A yaw that isn't set is NaN there, not 0...
-pub fn px4_outgoing(items: &[MissionItem]) -> Vec<MissionItem> {
+/// real item too. A yaw that isn't set is NaN there, not 0, and items without
+/// a place get one (`give_places`)...
+pub fn px4_outgoing(items: &[MissionItem], from: &Px4Start) -> Vec<MissionItem> {
     let skip = usize::from(
         items
             .first()
             .is_some_and(|h| h.command == cmd::NAV_WAYPOINT && h.frame == FRAME_GLOBAL),
     );
     let mut out = items[skip..].to_vec();
+    let row = items[..skip].first().filter(|h| h.has_position());
+    let from = Px4Start {
+        home: from.home.or(row.map(|h| (h.x, h.y))),
+        ..*from
+    };
+    give_places(&mut out, &from);
     for it in out.iter_mut().filter(|it| it.command == cmd::DO_JUMP) {
         it.param1 = (it.param1 - skip as f32).max(0.0);
     }
@@ -226,6 +307,11 @@ pub fn px4_outgoing(items: &[MissionItem]) -> Vec<MissionItem> {
         }
     }
     renumber(&mut out);
+    // PX4 goes on at the number it was at in the old plan, unless an item is
+    // marked: a new plan starts at its first one. In the air it goes on.
+    for (i, it) in out.iter_mut().enumerate() {
+        it.current = i == 0 && !from.armed;
+    }
     out
 }
 
@@ -389,14 +475,97 @@ mod tests {
         wp.frame = FRAME_GLOBAL_RELATIVE_ALT;
         wp.z = 20.0;
         let ui = vec![home[0].clone(), wp.clone(), wp];
-        let out = px4_outgoing(&ui);
+        let out = px4_outgoing(&ui, &Px4Start::default());
         assert_eq!(out.len(), 2);
         assert_eq!(out[0].seq, 0);
         let back = px4_incoming(out, (59.9, 10.7, 30.0));
         assert_eq!(back.len(), 3);
         assert_eq!(back[2].seq, 2);
         // A mission without a home slot goes out unchanged.
-        assert_eq!(px4_outgoing(&ui[1..]).len(), 2);
+        assert_eq!(px4_outgoing(&ui[1..], &Px4Start::default()).len(), 2);
+    }
+
+    /// PX4 flies to 0°, 0° when an item says so: a takeoff, or a landing "on
+    /// the spot", gets the place it means.
+    #[test]
+    fn px4_gets_a_place_for_every_item() {
+        let home = px4_incoming(vec![], (59.9, 10.7, 30.0)).remove(0);
+        let item = |command, x, y| MissionItem {
+            command,
+            x,
+            y,
+            ..MissionItem::waypoint(1, 0.0, 0.0, 20.0)
+        };
+        let places = |items: &[MissionItem], from: Px4Start| -> Vec<(f64, f64)> {
+            let out = px4_outgoing(items, &from);
+            out.iter().map(|i| (i.x, i.y)).collect()
+        };
+        let (here, there) = ((59.91, 10.71), (59.89, 10.69));
+        let copter = Px4Start {
+            here: Some(here),
+            home: Some(there),
+            ..Px4Start::default()
+        };
+        let plan = [
+            home.clone(),
+            item(cmd::NAV_TAKEOFF, 0.0, 0.0),
+            item(201, 0.0, 0.0), // DO_SET_ROI: not flown to
+            item(cmd::NAV_WAYPOINT, 59.912, 10.712),
+            item(cmd::NAV_LOITER_TIME, 0.0, 0.0),
+            item(cmd::DO_CHANGE_SPEED, 0.0, 0.0),
+            item(cmd::NAV_LAND, 0.0, 0.0),
+            item(cmd::NAV_RETURN_TO_LAUNCH, 0.0, 0.0),
+            item(cmd::NAV_LAND, 0.0, 0.0),
+        ];
+        let (none, wp) = ((0.0, 0.0), (59.912, 10.712));
+        let rest = [none, wp, wp, none, wp, none];
+        let with = |first, last| [&[first][..], &rest[..], &[last][..]].concat();
+        assert_eq!(places(&plan, copter), with(here, there));
+        // No telemetry yet: the plan's home, and without one the first waypoint.
+        let unknown = Px4Start::default();
+        assert_eq!(places(&plan, unknown), with((59.9, 10.7), (59.9, 10.7)));
+        assert_eq!(places(&plan[1..4], unknown), [wp, none, wp]);
+        // Written at home for a flight elsewhere: not back home after the climb.
+        let away = Px4Start {
+            here: Some((60.9, 10.7)),
+            ..copter
+        };
+        assert_eq!(places(&plan[..4], away), [wp, none, wp]);
+        // PX4 steers a plane from the launch towards its takeoff item; the
+        // launch itself would give it any direction.
+        let plane = Px4Start {
+            plane: true,
+            ..copter
+        };
+        assert_eq!(places(&plan[..4], plane), [wp, none, wp]);
+        let vtol = [
+            home,
+            item(cmd::NAV_VTOL_TAKEOFF, 0.0, 0.0),
+            item(cmd::NAV_WAYPOINT, 59.912, 10.712),
+        ];
+        assert_eq!(places(&vtol, copter), [wp, wp]);
+        // A place that is set stays.
+        let set = [item(cmd::NAV_TAKEOFF, 59.95, 10.75)];
+        assert_eq!(places(&set, copter), [(59.95, 10.75)]);
+    }
+
+    /// PX4 keeps its place in the old plan unless told where to start.
+    #[test]
+    fn px4_starts_a_new_plan_at_its_first_item() {
+        let mut ui = px4_incoming(vec![], (59.9, 10.7, 30.0));
+        ui.extend((1..4).map(|i| MissionItem::waypoint(i, 59.9, 10.7, 20.0)));
+        // As read back during a flight.
+        ui[3].current = true;
+        let marked = |armed| -> Vec<bool> {
+            let from = Px4Start {
+                armed,
+                ..Px4Start::default()
+            };
+            let out = px4_outgoing(&ui, &from);
+            out.iter().map(|i| i.current).collect()
+        };
+        assert_eq!(marked(false), [true, false, false]);
+        assert_eq!(marked(true), [false; 3]);
     }
 
     #[test]
@@ -416,7 +585,7 @@ mod tests {
             // No yaw there: a loiter's way out.
             yaw(31, 0.0),
         ];
-        let out = px4_outgoing(&ui);
+        let out = px4_outgoing(&ui, &Px4Start::default());
         assert!(out[0].param4.is_nan() && out[3].param4.is_nan());
         assert_eq!(
             (out[1].param4, out[2].param4, out[4].param4),
@@ -446,13 +615,13 @@ mod tests {
         ];
         renumber(&mut ui);
         // Row 2 of the plan is PX4's item 1.
-        let out = px4_outgoing(&ui);
+        let out = px4_outgoing(&ui, &Px4Start::default());
         assert_eq!((out[2].param1, out[2].param2), (1.0, 1.0));
         assert_eq!(out[1].x, 59.92);
         let back = px4_incoming(out, (59.9, 10.7, 30.0));
         assert_eq!(back[3].param1, 2.0);
         // Without a home row the plan is counted as PX4 does.
-        assert_eq!(px4_outgoing(&ui[1..])[2].param1, 2.0);
+        assert_eq!(px4_outgoing(&ui[1..], &Px4Start::default())[2].param1, 2.0);
     }
 
     #[test]

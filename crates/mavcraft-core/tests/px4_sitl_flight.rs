@@ -447,7 +447,6 @@ fn px4_plane_flies_a_mission() {
 
     let t = gcs.telemetry();
     let (hl, ho) = (t.home_lat, t.home_lon);
-    let (a_lat, a_lon) = geo::offset(hl, ho, 0.0, 600.0);
     let (b_lat, b_lon) = geo::offset(hl, ho, 35.0, 700.0);
     let mut items = vec![
         MissionItem {
@@ -457,7 +456,8 @@ fn px4_plane_flies_a_mission() {
         MissionItem {
             command: cmd::NAV_TAKEOFF,
             param1: 15.0,
-            ..MissionItem::waypoint(1, a_lat, a_lon, 40.0)
+            // As the Plan view makes it: no place, so straight to the next.
+            ..MissionItem::waypoint(1, 0.0, 0.0, 40.0)
         },
         MissionItem::waypoint(2, b_lat, b_lon, 50.0),
         MissionItem::waypoint(3, hl, ho, 50.0),
@@ -483,6 +483,9 @@ fn px4_plane_flies_a_mission() {
         sane::check(&t);
         t.alt_rel > 25.0
     });
+    let t = gcs.telemetry();
+    let off = (geo::bearing(hl, ho, t.lat, t.lon) - 35.0 + 540.0).rem_euclid(360.0) - 180.0;
+    assert!(off.abs() < 30.0, "took off {off:.0} deg beside the route");
     wait_until(
         "mission reaches waypoint 2",
         Duration::from_secs(180),
@@ -536,6 +539,9 @@ fn px4_quad_jumps_back_to_the_planned_row() {
         },
         MissionItem {
             command: cmd::NAV_TAKEOFF,
+            // As the Plan view makes it. PX4 would fly there after the climb.
+            x: 0.0,
+            y: 0.0,
             ..wp(0.0, 0.0)
         },
         wp(90.0, 50.0),
@@ -557,7 +563,10 @@ fn px4_quad_jumps_back_to_the_planned_row() {
     ];
     mavcraft_core::mission::renumber(&mut items);
     gcs.mission_upload(&items).unwrap();
-    assert_eq!(gcs.mission_download().unwrap()[4].param1, 2.0);
+    let back = gcs.mission_download().unwrap();
+    assert_eq!(back[4].param1, 2.0);
+    let off = geo::distance(back[1].x, back[1].y, hl, ho);
+    assert!(off < 5.0, "takeoff {off} m from home");
 
     gcs.set_mode("HOLD").unwrap();
     l.arm();
@@ -573,6 +582,8 @@ fn px4_quad_jumps_back_to_the_planned_row() {
     while gcs.telemetry().mode != "RTL" && rows.last() != Some(&5) {
         let t = gcs.telemetry();
         let r = t.wp_current;
+        let away = from_home(&l.v());
+        assert!(away < 90.0, "flew {away:.0} m away on row {r}");
         if rows.last() != Some(&r) {
             reached.extend(rows.last().map(|&r| (r, heading)));
             rows.push(r);
@@ -642,4 +653,93 @@ fn px4_vtol_takes_off_and_lands() {
     });
     let v = l.v();
     assert!(from_home(&v) < 15.0, "landed {} m from home", from_home(&v));
+}
+
+/// A plan with a VTOL takeoff as the Plan view makes it, without a place: PX4
+/// turns towards the takeoff's place to go over to forward flight.
+#[test]
+fn px4_vtol_flies_a_planned_takeoff() {
+    let Some(_px4) = Px4::start("10043", "sihsim_standard_vtol") else {
+        return;
+    };
+    let l = Link::open();
+    let gcs = &l.gcs;
+    gcs.set_param("MIS_TKO_LAND_REQ", 0.0).unwrap();
+    let t = gcs.telemetry();
+    let (hl, ho) = (t.home_lat, t.home_lon);
+    let (lat, lon) = geo::offset(hl, ho, 60.0, 500.0);
+    let mut items = vec![
+        MissionItem {
+            frame: FRAME_GLOBAL,
+            ..MissionItem::waypoint(0, hl, ho, 0.0)
+        },
+        MissionItem {
+            command: cmd::NAV_VTOL_TAKEOFF,
+            ..MissionItem::waypoint(0, 0.0, 0.0, 30.0)
+        },
+        MissionItem::waypoint(0, lat, lon, 40.0),
+        MissionItem {
+            command: cmd::NAV_RETURN_TO_LAUNCH,
+            frame: FRAME_MISSION,
+            ..MissionItem::waypoint(0, 0.0, 0.0, 0.0)
+        },
+    ];
+    mavcraft_core::mission::renumber(&mut items);
+    gcs.mission_upload(&items).unwrap();
+    gcs.set_mode("HOLD").unwrap();
+    l.arm();
+    gcs.start_mission().unwrap();
+    wait_until("250 m out", Duration::from_secs(120), || {
+        sane::check(&gcs.telemetry());
+        from_home(&l.v()) > 250.0
+    });
+    let t = gcs.telemetry();
+    let off = (geo::bearing(hl, ho, t.lat, t.lon) - 60.0 + 540.0).rem_euclid(360.0) - 180.0;
+    assert!(off.abs() < 20.0, "flew {off:.0} deg beside the route");
+    wait_until("on the way back", Duration::from_secs(120), || {
+        gcs.telemetry().mode == "RTL" || gcs.telemetry().wp_current >= 3
+    });
+    wait_until("back near home", Duration::from_secs(180), || {
+        from_home(&l.v()) < 100.0
+    });
+}
+
+/// A plan written after another was flown part of the way starts at its first
+/// item. PX4 would go on at the number the old plan was at.
+#[test]
+fn px4_starts_a_new_plan_from_the_top() {
+    let Some(_px4) = Px4::start("10040", "sihsim_quadx") else {
+        return;
+    };
+    let l = Link::open();
+    let gcs = &l.gcs;
+    let t = gcs.telemetry();
+    let plan = |n: u16, m: f64| -> Vec<MissionItem> {
+        let mut items = vec![
+            MissionItem {
+                frame: FRAME_GLOBAL,
+                ..MissionItem::waypoint(0, t.home_lat, t.home_lon, 0.0)
+            },
+            MissionItem {
+                command: cmd::NAV_TAKEOFF,
+                ..MissionItem::waypoint(0, 0.0, 0.0, 15.0)
+            },
+        ];
+        items.extend((1..=n).map(|i| {
+            let (lat, lon) = geo::offset(t.home_lat, t.home_lon, 90.0, m * f64::from(i));
+            MissionItem::waypoint(0, lat, lon, 15.0)
+        }));
+        mavcraft_core::mission::renumber(&mut items);
+        items
+    };
+    gcs.mission_upload(&plan(5, 30.0)).unwrap();
+    gcs.mission_continue_at(4).unwrap();
+    wait_until("at item 4", Duration::from_secs(10), || {
+        gcs.telemetry().wp_current == 4
+    });
+    gcs.set_mode("HOLD").unwrap();
+    gcs.mission_upload(&plan(6, 20.0)).unwrap();
+    wait_until("back at item 1", Duration::from_secs(10), || {
+        gcs.telemetry().wp_current == 1
+    });
 }

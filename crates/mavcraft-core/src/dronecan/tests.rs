@@ -229,4 +229,31 @@ fn type_names_and_roles() {
     assert_eq!(message_name(1034).and_then(role_of), Some(Role::Esc));
     assert_eq!(message_name(1030).and_then(role_of), Some(Role::Autopilot));
     assert_eq!(message_name(1028).and_then(role_of), Some(Role::Baro));
+    // A safety switch sends its button, the autopilot the state.
+    assert_eq!(message_name(20001).and_then(role_of), Some(Role::Safety));
+    assert_eq!(message_name(20000).and_then(role_of), Some(Role::Autopilot));
+}
+
+/// What ArduCopter broadcasts with a safety switch and no DroneCAN ESC set
+/// up: it isn't an ESC, a safety switch or a GPS.
+#[test]
+fn the_autopilot_is_not_taken_for_its_devices() {
+    let mut t = Instant::now();
+    let mut bus = Bus::new(t);
+    let mut fc = SimNode::new(0, 10, "org.ardupilot:0", vec![], t);
+    for name in [
+        "com.hobbywing.esc.GetEscID",
+        "uavcan.equipment.gnss.RTCMStream",
+        "uavcan.equipment.gnss.Fix2",
+        "ardupilot.indication.SafetyState",
+        "uavcan.equipment.safety.ArmingStatus",
+        "ardupilot.indication.NotifyState",
+        "uavcan.equipment.gnss.Auxiliary",
+    ] {
+        let id = types::MESSAGES.iter().find(|m| m.1 == name).unwrap().0;
+        fc.broadcast.push((id, vec![0; 7]));
+    }
+    let mut nodes = [fc];
+    run(&mut bus, &mut nodes, &mut t, 2500);
+    assert_eq!(bus.nodes(t)[0].roles, [Role::Autopilot]);
 }
