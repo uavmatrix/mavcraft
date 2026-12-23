@@ -220,6 +220,24 @@
       "saturated": "Ein Motor war {{pct}} % des Flugs auf vollem Ausgang (Motor {{motor}} hat am meisten gearbeitet). Das Fahrzeug ist eventuell zu schwer oder ein Motor oder Propeller ist schwach.",
       "imbalance": "Motor {{motor}} arbeitet {{spread}} % stärker als der Durchschnitt. Prüfe auf einen verbogenen Arm, einen verdrehten Motor oder den Schwerpunkt."
     },
+    "control": {
+      "title": "Regelaufwand",
+      "ok": "Das Fahrzeug im ruhigen Flug stabil zu halten kostete wenig Aufwand: höchstens {{pct}} % des Motorbereichs ({{axis}}).",
+      "noisy": "{{axis}}: Im ruhigen Flug korrigierten die Motoren um {{pct}} % ihres Bereichs (unter 10 % in Ordnung). Achte auf Vibrationen, einen ausgeschalteten Notch-Filter oder zu hohe Verstärkungen.",
+      "lopsided": "{{axis}}: Die waagerechte Lage hielt die Motoren dauerhaft bei {{pct}} % ihres Bereichs (unter 10 % in Ordnung). Prüfe den Schwerpunkt sowie einen schwachen Motor oder Propeller.",
+      "twisted": "{{axis}}: Das Halten des Kurses kostete dauerhaft {{pct}} % des Motorbereichs (unter 10 % in Ordnung). Ein Motor sitzt vermutlich schräg."
+    },
+    "esc": {
+      "title": "ESCs",
+      "ok": "Alle {{count}} ESCs, die ihre Drehzahl melden, hielten ihre Motoren am Laufen.",
+      "stopped": "ESC {{esc}} meldete im Flug 0 U/min, während andere Motoren liefen. Prüfe diesen Motor, seinen ESC und die Verkabelung, bevor du wieder fliegst."
+    },
+    "arming": {
+      "title": "Prüfungen zum Scharfschalten",
+      "ok": "Alle Prüfungen zum Scharfschalten waren aktiv.",
+      "off": "Alle Prüfungen zum Scharfschalten waren aus ({{name}} = {{value}}). Das Fahrzeug hätte also mit einem Fehler abheben können. Schalte sie wieder ein.",
+      "some": "Einige Prüfungen zum Scharfschalten waren aus ({{name}} = {{value}}). Schalte sie wieder ein, außer du weißt, warum jede einzelne aus ist."
+    },
     "errors": {
       "title": "Fehler und Failsafes",
       "ok": "Keine Fehler oder Failsafes.",

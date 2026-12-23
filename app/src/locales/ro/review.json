@@ -84,6 +84,7 @@
     "67": "GPS principal schimbat"
   },
   "subsys": {
+    "other": "Subsistem {{n}}",
     "1": "Principal",
     "2": "Radio",
     "3": "Busolă",
@@ -114,8 +115,7 @@
     "28": "Intrare pilot",
     "29": "Failsafe vibrații",
     "30": "Eroare internă",
-    "31": "Failsafe navigație inerțială",
-    "other": "Subsistem {{n}}"
+    "31": "Failsafe navigație inerțială"
   },
   "errors": {
     "unknown_format": "Acesta nu este un jurnal DataFlash (.bin), ULog (.ulg) sau de telemetrie (.tlog).",
@@ -150,10 +150,10 @@
     "duration": "Durata jurnalului"
   },
   "events": {
-    "title_few": "{{count}} evenimente",
     "title_one": "{{count}} eveniment",
     "title_other": "{{count}} de evenimente",
-    "none": "Niciun eveniment în acest jurnal."
+    "none": "Niciun eveniment în acest jurnal.",
+    "title_few": "{{count}} evenimente"
   },
   "check": {
     "vibration": {
@@ -221,6 +221,24 @@
       "saturated": "Un motor a fost la putere maximă {{pct}}% din zbor (motorul {{motor}} a lucrat cel mai mult). Vehiculul poate fi prea greu, sau un motor ori o elice slabă.",
       "imbalance": "Motorul {{motor}} lucrează cu {{spread}}% mai mult decât media. Verifică un braț îndoit, un motor strâmb sau centrul de greutate."
     },
+    "control": {
+      "title": "Efort de control",
+      "ok": "Menținerea vehiculului stabil în zbor liniștit a cerut puțin efort: cel mult {{pct}}% din cursa motoarelor ({{axis}}).",
+      "noisy": "{{axis}}: în zbor liniștit, motoarele au corectat constant cu {{pct}}% din cursa lor (acceptabil sub 10%). Verifică vibrațiile, un filtru notch dezactivat sau câștiguri prea mari.",
+      "lopsided": "{{axis}}: menținerea orizontală a cerut constant {{pct}}% din cursa motoarelor (acceptabil sub 10%). Verifică centrul de greutate și un motor sau o elice slabă.",
+      "twisted": "{{axis}}: menținerea direcției a cerut constant {{pct}}% din cursa motoarelor (acceptabil sub 10%). Probabil un motor este montat înclinat."
+    },
+    "esc": {
+      "title": "ESC-uri",
+      "ok": "Toate cele {{count}} ESC-uri care raportează turația și-au menținut motoarele în rotație.",
+      "stopped": "ESC-ul {{esc}} a raportat 0 RPM în zbor, în timp ce alte motoare se roteau. Verifică motorul acela, ESC-ul și cablajul lor înainte de a zbura din nou."
+    },
+    "arming": {
+      "title": "Verificări de armare",
+      "ok": "Toate verificările de armare erau activate.",
+      "off": "Toate verificările de armare erau dezactivate ({{name}} = {{value}}), deci vehiculul ar fi putut decola cu o defecțiune. Activează-le din nou.",
+      "some": "Unele verificări de armare erau dezactivate ({{name}} = {{value}}). Activează-le din nou, dacă nu știi de ce este dezactivată fiecare."
+    },
     "errors": {
       "title": "Erori și failsafe-uri",
       "ok": "Nicio eroare sau failsafe.",
@@ -237,15 +255,14 @@
   },
   "params": {
     "search": "Caută parametri",
-    "count_few": "{{count}} parametri",
     "count_one": "{{count}} parametru",
-    "count_other": "{{count}} de parametri"
+    "count_other": "{{count}} de parametri",
+    "count_few": "{{count}} parametri"
   },
   "geo": {
     "intro": "Dă fotografiilor poziția în care se afla vehiculul când au fost făcute. Alege folderul cu fotografiile din acest zbor.",
     "pick": "Alege folderul cu fotografii",
     "change": "Alt folder",
-    "found_few": "{{count}} fotografii, {{withTime}} cu oră",
     "found_one": "{{count}} fotografie, {{withTime}} cu oră",
     "found_other": "{{count}} de fotografii, {{withTime}} cu oră",
     "match": "Potrivește după",
@@ -259,16 +276,13 @@
     "noLogTime": "Acest jurnal nu are oră GPS, deci fotografiile pot fi potrivite doar cu declanșările camerei.",
     "matched": "{{matched}} din {{count}} fotografii plasate",
     "countDiffers": "{{shots}} declanșări, {{photos}} fotografii",
-    "write_few": "Scrie pozițiile în {{count}} fotografii",
     "write_one": "Scrie poziția în {{count}} fotografie",
     "write_other": "Scrie pozițiile în {{count}} de fotografii",
     "inPlace": "Suprascrie fotografiile originale",
     "inPlaceHelp": "Originalele primesc pozițiile. Păstrează o copie dacă nu ești sigur.",
     "copyHelp": "Copiile etichetate merg într-un folder „geotagged”; originalele nu sunt modificate.",
-    "done_few": "{{count}} fotografii etichetate. Arată folderul",
     "done_one": "{{count}} fotografie etichetată. Arată folderul",
     "done_other": "{{count}} de fotografii etichetate. Arată folderul",
-    "someFailed_few": "{{count}} fotografii nu au putut fi scrise ({{first}})",
     "someFailed_one": "{{count}} fotografie nu a putut fi scrisă ({{first}})",
     "someFailed_other": "{{count}} de fotografii nu au putut fi scrise ({{first}})",
     "alt": "{{alt}} m deasupra nivelului mării",
@@ -278,6 +292,10 @@
       "outside": "În afara zborului",
       "noTrigger": "Fără declanșare a camerei",
       "noLogTime": "Jurnalul nu are oră GPS"
-    }
+    },
+    "found_few": "{{count}} fotografii, {{withTime}} cu oră",
+    "write_few": "Scrie pozițiile în {{count}} fotografii",
+    "done_few": "{{count}} fotografii etichetate. Arată folderul",
+    "someFailed_few": "{{count}} fotografii nu au putut fi scrise ({{first}})"
   }
 }

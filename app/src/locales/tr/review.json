@@ -220,6 +220,24 @@
       "saturated": "Bir motor uçuşun %{{pct}}'inde tam güçteydi (motor {{motor}} en çok çalıştı). Araç çok ağır olabilir ya da bir motor veya pervane zayıf olabilir.",
       "imbalance": "Motor {{motor}} ortalamadan %{{spread}} daha fazla çalışıyor. Eğilmiş kol, bükülmüş motor ya da ağırlık merkezini kontrol et."
     },
+    "control": {
+      "title": "Kontrol çabası",
+      "ok": "Sakin uçuşta dronu sabit tutmak az çaba gerektirdi: motor aralığının en fazla %{{pct}}'i ({{axis}}).",
+      "noisy": "{{axis}}: sakin uçuşta motorlar aralıklarının %{{pct}} kadarını sürekli düzeltti (10'un altı uygun). Titreşime, kapalı bir notch filtreye ya da çok yüksek kazançlara bak.",
+      "lopsided": "{{axis}}: yatay tutmak motor aralığının sürekli %{{pct}}'ini harcadı (10'un altı uygun). Ağırlık merkezini ve zayıf bir motor ya da pervaneyi kontrol et.",
+      "twisted": "{{axis}}: yönü sabit tutmak motor aralığının sürekli %{{pct}}'ini harcadı (10'un altı uygun). Bir motor muhtemelen açılı monte edilmiş."
+    },
+    "esc": {
+      "title": "ESC",
+      "ok": "Hızını bildiren {{count}} ESC'nin tümü motorları dönmeye devam ettirdi.",
+      "stopped": "Diğer motorlar dönerken ESC {{esc}} uçuşta 0 RPM bildirdi. Tekrar uçmadan önce o motoru, ESC'sini ve kablolamasını kontrol et."
+    },
+    "arming": {
+      "title": "Kilit açma kontrolleri",
+      "ok": "Tüm kilit açma kontrolleri açıktı.",
+      "off": "Tüm kilit açma kontrolleri kapalıydı ({{name}} = {{value}}), bu yüzden araç bir arızayla kalkabilirdi. Yeniden aç.",
+      "some": "Bazı kilit açma kontrolleri kapalıydı ({{name}} = {{value}}). Her birinin neden kapalı olduğunu bilmiyorsan yeniden aç."
+    },
     "errors": {
       "title": "Hatalar ve güvenlik devreleri",
       "ok": "Hata ya da güvenlik devresi yok.",

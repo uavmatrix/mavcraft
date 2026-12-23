@@ -220,6 +220,24 @@
       "saturated": "A motor was at full output {{pct}}% of the flight (motor {{motor}} worked hardest). The vehicle may be too heavy, or a motor or prop weak.",
       "imbalance": "Motor {{motor}} works {{spread}}% harder than the average. Check for a bent arm, a twisted motor, or the centre of gravity."
     },
+    "control": {
+      "title": "Control effort",
+      "ok": "Holding the vehicle steady took little effort in calm flight: at most {{pct}}% of the motors' range ({{axis}}).",
+      "noisy": "{{axis}}: in calm flight the motors kept correcting by {{pct}}% of their range (fine below 10%). Look for vibration, a notch filter that is off, or gains that are too high.",
+      "lopsided": "{{axis}}: holding level took a steady {{pct}}% of the motors' range (fine below 10%). Check the centre of gravity, and for a weak motor or propeller.",
+      "twisted": "{{axis}}: holding the heading took a steady {{pct}}% of the motors' range (fine below 10%). A motor is probably mounted at an angle."
+    },
+    "esc": {
+      "title": "ESCs",
+      "ok": "All {{count}} ESCs that report their speed kept their motors turning.",
+      "stopped": "ESC {{esc}} reported 0 RPM in flight while other motors turned. Check that motor, its ESC and their wiring before flying again."
+    },
+    "arming": {
+      "title": "Arming checks",
+      "ok": "Every arming check was on.",
+      "off": "All arming checks were off ({{name}} = {{value}}), so the vehicle could take off with a fault. Turn them on again.",
+      "some": "Some arming checks were off ({{name}} = {{value}}). Turn them on again unless you know why each one is off."
+    },
     "errors": {
       "title": "Errors and failsafes",
       "ok": "No errors or failsafes.",

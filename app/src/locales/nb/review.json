@@ -84,6 +84,7 @@
     "67": "Primær GPS endret"
   },
   "subsys": {
+    "other": "Undersystem {{n}}",
     "1": "Hoved",
     "2": "Radio",
     "3": "Kompass",
@@ -114,8 +115,7 @@
     "28": "Pilotinnsats",
     "29": "Vibrasjons-failsafe",
     "30": "Intern feil",
-    "31": "Dead reckoning-failsafe",
-    "other": "Undersystem {{n}}"
+    "31": "Dead reckoning-failsafe"
   },
   "errors": {
     "unknown_format": "Dette er ikke en DataFlash- (.bin), ULog- (.ulg) eller telemetrilogg (.tlog).",
@@ -219,6 +219,24 @@
       "ok": "Motorene hadde margin å gå på og holdt seg balansert.",
       "saturated": "En motor var på full effekt {{pct}}% av flyvningen (motor {{motor}} jobbet hardest). Fartøyet kan være for tungt, eller en motor eller propell svak.",
       "imbalance": "Motor {{motor}} jobber {{spread}}% hardere enn gjennomsnittet. Se etter en bøyd arm, en vridd motor eller tyngdepunktet."
+    },
+    "control": {
+      "title": "Kontrollinnsats",
+      "ok": "Å holde fartøyet stødig i rolig flyging krevde lite: maks {{pct}} % av motorenes område ({{axis}}).",
+      "noisy": "{{axis}}: i rolig flyging korrigerte motorene hele tiden med {{pct}} % av området sitt (fint under 10 %). Se etter vibrasjon, et notch-filter som er av, eller for høye forsterkninger.",
+      "lopsided": "{{axis}}: å holde flyet vannrett krevde jevnt {{pct}} % av motorenes område (fint under 10 %). Sjekk tyngdepunktet, og om en motor eller propell er svak.",
+      "twisted": "{{axis}}: å holde kursen krevde jevnt {{pct}} % av motorenes område (fint under 10 %). En motor er sannsynligvis montert skjevt."
+    },
+    "esc": {
+      "title": "ESC-er",
+      "ok": "Alle {{count}} ESC-er som rapporterer turtall holdt motorene i gang.",
+      "stopped": "ESC {{esc}} rapporterte 0 RPM i flyging mens andre motorer gikk. Sjekk den motoren, ESC-en og kablingen deres før du flyr igjen."
+    },
+    "arming": {
+      "title": "Armeringssjekker",
+      "ok": "Alle armeringssjekkene var på.",
+      "off": "Alle armeringssjekkene var av ({{name}} = {{value}}), så fartøyet kunne tatt av med en feil. Slå dem på igjen.",
+      "some": "Noen armeringssjekker var av ({{name}} = {{value}}). Slå dem på igjen med mindre du vet hvorfor hver enkelt er av."
     },
     "errors": {
       "title": "Feil og failsafe",

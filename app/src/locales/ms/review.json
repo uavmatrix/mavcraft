@@ -220,6 +220,24 @@
       "saturated": "Sebuah motor berada pada output penuh {{pct}}% daripada penerbangan (motor {{motor}} bekerja paling kuat). Kenderaan mungkin terlalu berat, atau motor atau bilah lemah.",
       "imbalance": "Motor {{motor}} bekerja {{spread}}% lebih kuat daripada purata. Semak lengan yang bengkok, motor yang terpusing, atau pusat graviti."
     },
+    "control": {
+      "title": "Usaha kawalan",
+      "ok": "Mengekalkan kenderaan stabil memerlukan sedikit usaha dalam penerbangan tenang: paling tinggi {{pct}}% daripada julat motor ({{axis}}).",
+      "noisy": "{{axis}}: dalam penerbangan tenang motor terus membetulkan sebanyak {{pct}}% daripada julatnya (baik di bawah 10%). Semak getaran, penapis notch yang dimatikan, atau gandaan yang terlalu tinggi.",
+      "lopsided": "{{axis}}: mengekalkan aras memerlukan {{pct}}% julat motor secara berterusan (baik di bawah 10%). Semak pusat graviti, dan motor atau bilah yang lemah.",
+      "twisted": "{{axis}}: mengekalkan tajuk memerlukan {{pct}}% julat motor secara berterusan (baik di bawah 10%). Kemungkinan satu motor dipasang senget."
+    },
+    "esc": {
+      "title": "ESC",
+      "ok": "Semua {{count}} ESC yang melaporkan kelajuannya terus memusingkan motornya.",
+      "stopped": "ESC {{esc}} melaporkan 0 RPM semasa terbang manakala motor lain berpusing. Semak motor itu, ESC-nya dan pendawaiannya sebelum terbang semula."
+    },
+    "arming": {
+      "title": "Semakan arming",
+      "ok": "Setiap semakan arming dihidupkan.",
+      "off": "Semua semakan arming dimatikan ({{name}} = {{value}}), jadi kenderaan boleh berlepas dengan kerosakan. Hidupkannya semula.",
+      "some": "Sebahagian semakan arming dimatikan ({{name}} = {{value}}). Hidupkan semula melainkan anda tahu sebab setiap satu dimatikan."
+    },
     "errors": {
       "title": "Ralat dan failsafe",
       "ok": "Tiada ralat atau failsafe.",
