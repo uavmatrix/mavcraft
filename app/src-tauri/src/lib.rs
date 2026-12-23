@@ -1174,7 +1174,13 @@ async fn save_text(default: &str, filter: &str, ext: &str, text: String) -> CmdR
     else {
         return Ok(false);
     };
-    std::fs::write(named(file.path(), &[ext, "parm", "params", "txt"]), text).map_err(io_err)?;
+    // What the matching open dialog lists.
+    let known: &[&str] = match ext {
+        "param" => &["param", "parm", "params", "txt"],
+        "waypoints" => &["waypoints", "txt"],
+        _ => &[ext],
+    };
+    std::fs::write(named(file.path(), known), text).map_err(io_err)?;
     Ok(true)
 }
 
