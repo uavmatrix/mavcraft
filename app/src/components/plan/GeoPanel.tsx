@@ -17,12 +17,14 @@ import {
   markWritten,
   placeZones,
   polygonArea,
+  rallyIn,
   rallyToItems,
   updateRally,
   updateZone,
   useGeo,
   type PlanLayer,
 } from "../../lib/geofence";
+import { FRAMES, framesFor } from "../../lib/missionCommands";
 import { paramValue } from "../../lib/paramNames";
 import { drawZone } from "../../lib/planDraw";
 import { useApp } from "../../lib/store";
@@ -282,6 +284,7 @@ function FenceList() {
 function RallyList() {
   const { t } = useTranslation();
   const g = useGeo();
+  const frames = framesFor(useApp((s) => s.t?.firmware));
   return (
     <div className="flex-1 overflow-auto min-h-0 text-xs">
       {g.rally.length === 0 && <p className="p-3 text-sm text-dim">{t("geofence.emptyRally")}</p>}
@@ -291,7 +294,7 @@ function RallyList() {
           <div
             key={i}
             onClick={() => g.set({ sel: { kind: "rally", i } })}
-            className={`grid grid-cols-[34px_110px_110px_auto_28px] justify-start items-center gap-2 px-2 h-8 border-b border-line/60 cursor-pointer ${selected ? "bg-raised" : "hover:bg-raised/50"}`}
+            className={`grid grid-cols-[34px_110px_110px_auto_auto_28px] justify-start items-center gap-2 px-2 h-8 border-b border-line/60 cursor-pointer ${selected ? "bg-raised" : "hover:bg-raised/50"}`}
           >
             <span className="num font-semibold text-[#facc15]">R{i + 1}</span>
             <NumInput value={r.lat} digits={7} title={t("plan.lat")} onCommit={(v) => Math.abs(v) <= 90 && updateRally(i, { ...r, lat: v })} />
@@ -300,6 +303,13 @@ function RallyList() {
               {t("plan.alt")}
               <NumInput className="w-14" dim="alt" digits={1} value={r.alt} onCommit={(v) => updateRally(i, { ...r, alt: v })} />
             </label>
+            <select className="input h-6 px-1 text-xs" title={t("plan.frameCol")} value={r.frame ?? 3} onChange={(e) => updateRally(i, rallyIn(r, Number(e.target.value)))}>
+              {FRAMES.filter((f) => frames.includes(f) || f.id === r.frame).map((f) => (
+                <option key={f.id} value={f.id}>
+                  {t(f.key)}
+                </option>
+              ))}
+            </select>
             <button
               className="btn btn-ghost h-6 w-6 p-0 text-bad"
               title={t("common.delete")}

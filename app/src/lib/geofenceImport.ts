@@ -2,7 +2,7 @@
 // points load into it and save from it, and an imported polygon can become a
 // keep-in or keep-out zone. Imported for its side effects by the Plan view.
 import type { PlanFence } from "./core";
-import { loadFence, loadRally, placedZones, useGeo, type FenceZone } from "./geofence";
+import { loadFence, loadRally, placedZones, rallyIn, useGeo, type FenceZone } from "./geofence";
 import { planSinks, registerImportTarget } from "./planImport";
 
 export function fenceToZones(f: PlanFence): FenceZone[] {
@@ -25,7 +25,7 @@ export function zonesToFence(zones: FenceZone[]): PlanFence {
 }
 
 planSinks.fence = { load: (f) => loadFence(fenceToZones(f)), save: () => zonesToFence(placedZones()) };
-planSinks.rally = { load: (pts) => loadRally(pts.map(({ lat, lon, alt }) => ({ lat, lon, alt }))), save: () => useGeo.getState().rally };
+planSinks.rally = { load: (pts) => loadRally(pts.map((p) => rallyIn({ lat: p.lat, lon: p.lon, alt: p.alt }, p.frame))), save: () => useGeo.getState().rally };
 
 for (const inclusion of [true, false]) {
   registerImportTarget({
