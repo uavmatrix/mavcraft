@@ -76,13 +76,14 @@ export function ReportPanel() {
   );
 }
 
-/** Values for a check's sentence: an ArduPilot subsystem number becomes its name. */
+/** Values for a check's sentence: an ArduPilot subsystem number and an axis of rotation become their names. */
 function checkVars(v: Record<string, string | number>): Record<string, unknown> {
   const out: Record<string, unknown> = { ...v };
   if (typeof v.subsys === "number") {
     const key = `review.subsys.${v.subsys}`;
     out.sub = i18n.exists(key) ? i18n.t(key) : i18n.t("review.subsys.other", { n: v.subsys });
   }
+  if (v.axis === "roll" || v.axis === "pitch" || v.axis === "yaw") out.axis = i18n.t(`plane.qwik.axis.${v.axis}`);
   return out;
 }
 

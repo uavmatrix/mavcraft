@@ -84,6 +84,7 @@
     "67": "Primaire GPS gewijzigd"
   },
   "subsys": {
+    "other": "Subsysteem {{n}}",
     "1": "Hoofd",
     "2": "Radio",
     "3": "Kompas",
@@ -114,8 +115,7 @@
     "28": "Piloot-invoer",
     "29": "Trillings-failsafe",
     "30": "Interne fout",
-    "31": "Dead-reckoning-failsafe",
-    "other": "Subsysteem {{n}}"
+    "31": "Dead-reckoning-failsafe"
   },
   "errors": {
     "unknown_format": "Dit is geen DataFlash-log (.bin) of ULog (.ulg).",
@@ -219,6 +219,24 @@
       "ok": "De motoren hadden ruim voldoende reserve en bleven in balans.",
       "saturated": "Een motor draaide {{pct}}% van de vlucht op vol vermogen (motor {{motor}} werkte het hardst). Het toestel is mogelijk te zwaar, of een motor of propeller is zwak.",
       "imbalance": "Motor {{motor}} werkt {{spread}}% harder dan gemiddeld. Controleer op een gebogen arm, een scheve motor of het zwaartepunt."
+    },
+    "control": {
+      "title": "Regelinspanning",
+      "ok": "Het voertuig stabiel houden bij rustige vlucht kostte weinig inspanning: maximaal {{pct}}% van het bereik van de motoren ({{axis}}).",
+      "noisy": "{{axis}}: bij rustige vlucht corrigeerden de motoren voortdurend {{pct}}% van hun bereik (in orde onder 10%). Let op trillingen, een uitgeschakeld notchfilter of te hoge versterkingen.",
+      "lopsided": "{{axis}}: horizontaal houden kostte gestaag {{pct}}% van het motorbereik (in orde onder 10%). Controleer het zwaartepunt en of een motor of propeller zwak is.",
+      "twisted": "{{axis}}: de koers vasthouden kostte gestaag {{pct}}% van het motorbereik (in orde onder 10%). Waarschijnlijk staat een motor schuin gemonteerd."
+    },
+    "esc": {
+      "title": "ESC's",
+      "ok": "Alle {{count}} ESC's die hun snelheid melden, hielden hun motoren draaiend.",
+      "stopped": "ESC {{esc}} meldde tijdens de vlucht 0 RPM terwijl andere motoren draaiden. Controleer die motor, zijn ESC en de bedrading voordat je weer vliegt."
+    },
+    "arming": {
+      "title": "Armeringscontroles",
+      "ok": "Alle armeringscontroles stonden aan.",
+      "off": "Alle armeringscontroles stonden uit ({{name}} = {{value}}), dus het voertuig kon opstijgen met een fout. Zet ze weer aan.",
+      "some": "Sommige armeringscontroles stonden uit ({{name}} = {{value}}). Zet ze weer aan, tenzij je weet waarom elk ervan uitstaat."
     },
     "errors": {
       "title": "Fouten en failsafes",

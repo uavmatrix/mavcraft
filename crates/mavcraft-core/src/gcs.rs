@@ -3380,6 +3380,7 @@ impl Gcs {
         let px4 = kind == MissionType::Mission && self.firmware() == Firmware::Px4;
         let id = upload_exchange(
             items,
+            px4,
             mt,
             sys,
             comp,
@@ -3853,8 +3854,10 @@ pub(crate) fn mav_mission_type(kind: MissionType) -> MavMissionType {
 /// `recv` waits up to the given time for the next message from the vehicle
 /// (`None` when nothing came). `progress` gets the number of items sent so
 /// far, and the total once the vehicle accepted.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn upload_exchange(
     items: &[MissionItem],
+    px4: bool,
     mt: MavMissionType,
     sys: u8,
     comp: u8,
@@ -3862,7 +3865,17 @@ pub(crate) fn upload_exchange(
     recv: &mut dyn FnMut(Duration) -> Result<Option<MavMessage>, Error>,
     progress: &dyn Fn(usize),
 ) -> Result<u32, Error> {
-    upload_exchange_within(UPLOAD_STALL, items, mt, sys, comp, send, recv, progress)
+    upload_exchange_within(
+        UPLOAD_STALL,
+        items,
+        px4,
+        mt,
+        sys,
+        comp,
+        send,
+        recv,
+        progress,
+    )
 }
 
 /// How long an upload goes on without the vehicle asking for a further item.
@@ -3875,6 +3888,7 @@ const UPLOAD_STALL: Duration = Duration::from_secs(15);
 fn upload_exchange_within(
     stall: Duration,
     items: &[MissionItem],
+    px4: bool,
     mt: MavMissionType,
     sys: u8,
     comp: u8,
@@ -3961,7 +3975,7 @@ fn upload_exchange_within(
             let it = items
                 .get(seq as usize)
                 .ok_or_else(|| Error::Rejected(format!("vehicle asked for item {seq}")))?;
-            let mut out = to_item_int(it, sys, comp)?;
+            let mut out = to_item_int(it, px4, sys, comp)?;
             out.mission_type = mt;
             send(&MavMessage::MISSION_ITEM_INT(out))?;
             if seq as usize + 1 > highest {
@@ -3993,16 +4007,15 @@ pub(crate) fn from_item_int(it: &MISSION_ITEM_INT_DATA) -> MissionItem {
 }
 
 /// A parameter value the autopilot accepts. NaN means "unchanged" or "use the
-/// default" only where the command defines it (yaw, param 4, of waypoint,
-/// takeoff and land, and VTOL land's approach altitude). ArduPilot rejects a
-/// NaN anywhere else (MAV_MISSION_INVALID_PARAMn), so it is sent as 0.
-fn mission_param(command: u16, index: usize, v: f32) -> f32 {
-    use crate::mission::cmd;
-    const NAV_VTOL_TAKEOFF: u16 = 84;
+/// default" only where the command defines it (yaw, param 4, and VTOL land's
+/// approach altitude). ArduPilot rejects a NaN anywhere else
+/// (MAV_MISSION_INVALID_PARAMn), so it is sent as 0.
+fn mission_param(command: u16, px4: bool, index: usize, v: f32) -> f32 {
+    use crate::mission::{has_yaw, px4_yaw};
     const NAV_VTOL_LAND: u16 = 85;
-    let nan_ok = match command {
-        cmd::NAV_WAYPOINT | cmd::NAV_TAKEOFF | cmd::NAV_LAND | NAV_VTOL_TAKEOFF => index == 3,
-        NAV_VTOL_LAND => index == 2 || index == 3,
+    let nan_ok = match index {
+        2 => command == NAV_VTOL_LAND,
+        3 => has_yaw(command) || (px4 && px4_yaw(command)),
         _ => false,
     };
     if v.is_nan() && !nan_ok {
@@ -4014,10 +4027,11 @@ fn mission_param(command: u16, index: usize, v: f32) -> f32 {
 
 pub(crate) fn to_item_int(
     it: &MissionItem,
+    px4: bool,
     sys: u8,
     comp: u8,
 ) -> Result<MISSION_ITEM_INT_DATA, Error> {
-    let p = |i: usize, v: f32| mission_param(it.command, i, v);
+    let p = |i: usize, v: f32| mission_param(it.command, px4, i, v);
     let mut out = MISSION_ITEM_INT_DATA {
         param1: p(0, it.param1),
         param2: p(1, it.param2),
@@ -4112,16 +4126,23 @@ mod mission_param_tests {
     fn nan_only_where_the_command_allows_it() {
         // Waypoint yaw NaN means "keep heading": sent as is.
         let wp = MissionItem::waypoint(1, 1.0, 2.0, 10.0);
-        assert!(to_item_int(&wp, 1, 1).unwrap().param4.is_nan());
+        assert!(to_item_int(&wp, false, 1, 1).unwrap().param4.is_nan());
         // RTL has no yaw: ArduPilot rejects NaN there, so it goes out as 0.
         let rtl = MissionItem {
             command: cmd::NAV_RETURN_TO_LAUNCH,
             param1: f32::NAN,
             ..MissionItem::waypoint(2, 0.0, 0.0, 0.0)
         };
-        let out = to_item_int(&rtl, 1, 1).unwrap();
+        let out = to_item_int(&rtl, false, 1, 1).unwrap();
         assert_eq!(out.param1, 0.0);
         assert_eq!(out.param4, 0.0);
+        // A timed loiter has one on PX4 only.
+        let loiter = MissionItem {
+            command: cmd::NAV_LOITER_TIME,
+            ..wp
+        };
+        assert_eq!(to_item_int(&loiter, false, 1, 1).unwrap().param4, 0.0);
+        assert!(to_item_int(&loiter, true, 1, 1).unwrap().param4.is_nan());
     }
 
     #[test]
@@ -4131,21 +4152,26 @@ mod mission_param_tests {
             ..MissionItem::waypoint(1, x, y, 0.0)
         };
         // Mission Planner's camera row: shutter (parameter 5) 1, in a file as 1.0.
-        let shot = to_item_int(&item(203, 1.0, 0.0), 1, 1).unwrap();
+        let shot = to_item_int(&item(203, 1.0, 0.0), false, 1, 1).unwrap();
         assert_eq!((shot.x, shot.y), (1, 0));
         let back = from_item_int(&shot);
         assert_eq!((back.x, back.y), (1.0, 0.0));
         assert!(!back.has_position());
         // A script's arguments may be negative.
-        let script = to_item_int(&item(42702, -3.0, 200.0), 1, 1).unwrap();
+        let script = to_item_int(&item(42702, -3.0, 200.0), false, 1, 1).unwrap();
         assert_eq!((script.x, script.y), (-3, 200));
         // Saved by an older version, which divided it by 1e7.
-        assert_eq!(to_item_int(&item(203, 0.0000001, 0.0), 1, 1).unwrap().x, 1);
+        assert_eq!(
+            to_item_int(&item(203, 0.0000001, 0.0), false, 1, 1)
+                .unwrap()
+                .x,
+            1
+        );
         // A place is still degrees × 1e7, for a waypoint, a camera target and
         // a command newer than the library (ArduPilot 4.8's fence around home).
         for command in [16, 195, 189, 5001, 5005, 5100] {
             let it = item(command, -35.3632621, 149.1652374);
-            let out = to_item_int(&it, 1, 1).unwrap();
+            let out = to_item_int(&it, false, 1, 1).unwrap();
             assert_eq!((out.x, out.y), (-353_632_621, 1_491_652_374), "{command}");
             assert_eq!((from_item_int(&out).x, from_item_int(&out).y), (it.x, it.y));
         }
@@ -4190,6 +4216,7 @@ mod upload_exchange_tests {
         let seen = RefCell::new(Vec::new());
         let r = upload_exchange(
             &items,
+            false,
             MavMissionType::MAV_MISSION_TYPE_MISSION,
             1,
             1,
@@ -4222,6 +4249,7 @@ mod upload_exchange_tests {
         upload_exchange_within(
             Duration::from_millis(500),
             &items,
+            false,
             MavMissionType::MAV_MISSION_TYPE_MISSION,
             1,
             1,

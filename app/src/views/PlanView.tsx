@@ -21,7 +21,7 @@ import { fmtDistance } from "../lib/geo";
 import { fieldText, fmtNum, fromDisplay, toDisplay, unitOf, useUnits, type Dim } from "../lib/units";
 import { bulkValues, CMD, fmtDuration, heightRow, ignoresAltitude, isRoutePoint, legs, missingPosition, missingTakeoff, movedTo, moveRows, newWaypoint, newWaypointAlt, px4MissionNeeds, renumber, surfaceAlt, usesAlt, waypointAfter, withCommand, withTakeoff } from "../lib/mission";
 import { insertRow, removeRows } from "../lib/missionEdit";
-import { CATEGORIES, FRAMES, commandDef, commandsFor, defaultFrameFor, framesFor } from "../lib/missionCommands";
+import { CATEGORIES, FRAMES, commandDef, commandsFor, defaultFrameFor, framesFor, paramField } from "../lib/missionCommands";
 import { useFieldKeys } from "../lib/fieldKeys";
 import { live, useApp } from "../lib/store";
 import { homeItem, withVehicleHome } from "../lib/homeItem";
@@ -1098,6 +1098,7 @@ export function NumInput({
   title,
   digits = 4,
   dim,
+  onEmpty,
   locked = false,
 }: {
   /** null or NaN: not set, an empty field. */
@@ -1109,6 +1110,8 @@ export function NumInput({
   digits?: number;
   /** Show and type the value in the user's units (it stays SI in the mission). */
   dim?: Dim;
+  /** Emptying the field commits this; without it the old value comes back. */
+  onEmpty?: () => void;
   /** Shown but not editable (and skipped by Tab). */
   locked?: boolean;
 }) {
@@ -1120,7 +1123,8 @@ export function NumInput({
   useEffect(() => setText(shown), [shown]);
   const commit = () => {
     const v = Number(text);
-    if (text.trim() === "" || !isFinite(v)) setText(shown);
+    if (text.trim() === "" && onEmpty && shown !== "") onEmpty();
+    else if (text.trim() === "" || !isFinite(v)) setText(shown);
     else if (v !== value) onCommit(v);
   };
   const keys = useFieldKeys(commit, () => setText(shown));
@@ -1252,14 +1256,16 @@ const Row = memo(function Row({ i, it, leg, selected, act, dragging, inner = fal
       </div>
       {pkeys.map((k, n) => {
         const p = def?.params[n];
+        const field = paramField(def, n, firmware);
         return (
           <NumInput
             key={k}
-            value={it[k]}
+            value={field.show(it[k])}
+            onEmpty={field.empty === undefined ? undefined : () => onPatch({ [k]: field.empty } as Partial<MissionItem>)}
             locked={inner}
             disabled={def ? !p : false}
             title={p ? `${t(`plan.p.${p.key}`)}${p.unit ? ` (${p.unit})` : ""}` : undefined}
-            onCommit={(v) => onPatch({ [k]: v } as Partial<MissionItem>)}
+            onCommit={(v) => onPatch({ [k]: field.store(v) } as Partial<MissionItem>)}
           />
         );
       })}

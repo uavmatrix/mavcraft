@@ -84,6 +84,7 @@
     "67": "Elsődleges GPS megváltozott"
   },
   "subsys": {
+    "other": "{{n}}. alrendszer",
     "1": "Fő",
     "2": "Rádió",
     "3": "Iránytű",
@@ -114,8 +115,7 @@
     "28": "Pilótai bemenet",
     "29": "Rezgés failsafe",
     "30": "Belső hiba",
-    "31": "Holtszámítás failsafe",
-    "other": "{{n}}. alrendszer"
+    "31": "Holtszámítás failsafe"
   },
   "errors": {
     "unknown_format": "Ez nem DataFlash (.bin), ULog (.ulg) vagy telemetriai (.tlog) napló.",
@@ -219,6 +219,24 @@
       "ok": "A motoroknak volt tartalékuk, és kiegyensúlyozottak maradtak.",
       "saturated": "Egy motor a repülés {{pct}}%-ában teljes kimeneten volt (a {{motor}}. motor dolgozott a legkeményebben). Lehet, hogy a jármű túl nehéz, vagy egy motor vagy légcsavar gyenge.",
       "imbalance": "A {{motor}}. motor {{spread}}%-kal többet dolgozik az átlagnál. Ellenőrizze, nincs-e meghajlott kar, elcsavarodott motor vagy a tömegközéppont."
+    },
+    "control": {
+      "title": "Szabályozási igénybevétel",
+      "ok": "A jármű stabilan tartása nyugodt repülésben kevés erőfeszítésbe került: legfeljebb a motorok tartományának {{pct}}%-a ({{axis}}).",
+      "noisy": "{{axis}}: nyugodt repülésben a motorok a tartományuk {{pct}}%-ával folyamatosan korrigáltak (10% alatt rendben). Keresse a rezgést, a kikapcsolt notch-szűrőt vagy a túl magas erősítéseket.",
+      "lopsided": "{{axis}}: a vízszintes tartás folyamatosan a motorok tartományának {{pct}}%-át kötötte le (10% alatt rendben). Ellenőrizze a tömegközéppontot, valamint hogy nincs-e gyenge motor vagy légcsavar.",
+      "twisted": "{{axis}}: az irány tartása folyamatosan a motorok tartományának {{pct}}%-át kötötte le (10% alatt rendben). Valószínűleg egy motor ferdén van felszerelve."
+    },
+    "esc": {
+      "title": "ESC-k",
+      "ok": "Mind a {{count}} ESC, amely jelenti a fordulatszámát, a motorokat forgásban tartotta.",
+      "stopped": "Az {{esc}}. ESC 0 RPM-et jelzett repülés közben, miközben más motorok forogtak. Mielőtt újra repül, ellenőrizze azt a motort, az ESC-jét és a bekötésüket."
+    },
+    "arming": {
+      "title": "Élesítési ellenőrzések",
+      "ok": "Minden élesítési ellenőrzés be volt kapcsolva.",
+      "off": "Az összes élesítési ellenőrzés ki volt kapcsolva ({{name}} = {{value}}), így a jármű hibával is felszállhatott volna. Kapcsolja vissza őket.",
+      "some": "Néhány élesítési ellenőrzés ki volt kapcsolva ({{name}} = {{value}}). Kapcsolja vissza őket, hacsak nem tudja, miért van kikapcsolva mindegyik."
     },
     "errors": {
       "title": "Hibák és failsafe-ek",

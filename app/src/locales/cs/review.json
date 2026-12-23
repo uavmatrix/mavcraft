@@ -84,6 +84,7 @@
     "67": "Primární GPS změněno"
   },
   "subsys": {
+    "other": "Podsystém {{n}}",
     "1": "Hlavní",
     "2": "Rádio",
     "3": "Kompas",
@@ -114,8 +115,7 @@
     "28": "Vstup pilota",
     "29": "Failsafe vibrací",
     "30": "Vnitřní chyba",
-    "31": "Failsafe mrtvého počítání",
-    "other": "Podsystém {{n}}"
+    "31": "Failsafe mrtvého počítání"
   },
   "errors": {
     "unknown_format": "Toto není log DataFlash (.bin), ULog (.ulg) ani telemetrický log (.tlog).",
@@ -151,10 +151,10 @@
   },
   "events": {
     "title_one": "{{count}} událost",
-    "title_few": "{{count}} události",
-    "title_many": "{{count}} událostí",
     "title_other": "{{count}} událostí",
-    "none": "V tomto logu nejsou žádné události."
+    "none": "V tomto logu nejsou žádné události.",
+    "title_few": "{{count}} události",
+    "title_many": "{{count}} událostí"
   },
   "check": {
     "vibration": {
@@ -222,6 +222,24 @@
       "saturated": "Motor byl na plném výkonu {{pct}} % letu (motor {{motor}} pracoval nejvíce). Dron může být příliš těžký, nebo je motor či vrtule slabá.",
       "imbalance": "Motor {{motor}} pracuje o {{spread}} % víc než průměr. Zkontrolujte ohnuté rameno, zkroucený motor nebo těžiště."
     },
+    "control": {
+      "title": "Úsilí řízení",
+      "ok": "Udržení dronu v klidu při klidném letu vyžadovalo málo úsilí: nejvýše {{pct}} % rozsahu motorů ({{axis}}).",
+      "noisy": "{{axis}}: při klidném letu motory neustále korigovaly o {{pct}} % svého rozsahu (v pořádku pod 10 %). Hledejte vibrace, vypnutý notch filtr nebo příliš vysoké zesílení.",
+      "lopsided": "{{axis}}: udržení vodorovné polohy stále stálo {{pct}} % rozsahu motorů (v pořádku pod 10 %). Zkontrolujte těžiště a slabý motor nebo vrtuli.",
+      "twisted": "{{axis}}: udržení kurzu stále stálo {{pct}} % rozsahu motorů (v pořádku pod 10 %). Některý motor je pravděpodobně namontovaný našikmo."
+    },
+    "esc": {
+      "title": "ESC",
+      "ok": "Všech {{count}} ESC, které hlásí své otáčky, udrželo motory v chodu.",
+      "stopped": "ESC {{esc}} v letu hlásilo 0 ot./min, zatímco ostatní motory se točily. Před dalším letem zkontrolujte ten motor, jeho ESC a zapojení."
+    },
+    "arming": {
+      "title": "Kontroly před vyzbrojením",
+      "ok": "Všechny kontroly před vyzbrojením byly zapnuté.",
+      "off": "Všechny kontroly před vyzbrojením byly vypnuté ({{name}} = {{value}}), takže dron mohl vzlétnout s chybou. Zapněte je znovu.",
+      "some": "Některé kontroly před vyzbrojením byly vypnuté ({{name}} = {{value}}). Zapněte je znovu, pokud nevíte, proč je každá vypnutá."
+    },
     "errors": {
       "title": "Chyby a failsafe",
       "ok": "Žádné chyby ani failsafe.",
@@ -239,17 +257,15 @@
   "params": {
     "search": "Hledat parametry",
     "count_one": "{{count}} parametr",
+    "count_other": "{{count}} parametrů",
     "count_few": "{{count}} parametry",
-    "count_many": "{{count}} parametrů",
-    "count_other": "{{count}} parametrů"
+    "count_many": "{{count}} parametrů"
   },
   "geo": {
     "intro": "Dejte svým fotkám polohu, ve které byl dron, když vznikla. Vyberte složku s fotkami z tohoto letu.",
     "pick": "Vybrat složku s fotkami",
     "change": "Jiná složka",
     "found_one": "{{count}} fotka, {{withTime}} s časem",
-    "found_few": "{{count}} fotky, {{withTime}} s časem",
-    "found_many": "{{count}} fotek, {{withTime}} s časem",
     "found_other": "{{count}} fotek, {{withTime}} s časem",
     "match": "Přiřadit podle",
     "byTrigger": "Snímky z kamery ({{count}})",
@@ -263,19 +279,13 @@
     "matched": "Umístěno {{matched}} z {{count}} fotek",
     "countDiffers": "{{shots}} snímků, {{photos}} fotek",
     "write_one": "Zapsat pozici do {{count}} fotky",
-    "write_few": "Zapsat pozice do {{count}} fotek",
-    "write_many": "Zapsat pozice do {{count}} fotek",
     "write_other": "Zapsat pozice do {{count}} fotek",
     "inPlace": "Přepsat původní fotky",
     "inPlaceHelp": "Originály dostanou pozice. Pokud si nejste jisti, ponechte kopii.",
     "copyHelp": "Označené kopie půjdou do složky \"geotagged\"; originály zůstanou nedotčené.",
     "done_one": "Označena {{count}} fotka. Zobrazit složku",
-    "done_few": "Označeno {{count}} fotky. Zobrazit složku",
-    "done_many": "Označeno {{count}} fotek. Zobrazit složku",
     "done_other": "Označeno {{count}} fotek. Zobrazit složku",
     "someFailed_one": "{{count}} fotku se nepodařilo zapsat ({{first}})",
-    "someFailed_few": "{{count}} fotky se nepodařilo zapsat ({{first}})",
-    "someFailed_many": "{{count}} fotek se nepodařilo zapsat ({{first}})",
     "someFailed_other": "{{count}} fotek se nepodařilo zapsat ({{first}})",
     "alt": "{{alt}} m nad mořem",
     "status": {
@@ -284,6 +294,14 @@
       "outside": "Mimo let",
       "noTrigger": "Bez snímku z kamery",
       "noLogTime": "Log nemá čas GPS"
-    }
+    },
+    "found_few": "{{count}} fotky, {{withTime}} s časem",
+    "found_many": "{{count}} fotek, {{withTime}} s časem",
+    "write_few": "Zapsat pozice do {{count}} fotek",
+    "write_many": "Zapsat pozice do {{count}} fotek",
+    "done_few": "Označeno {{count}} fotky. Zobrazit složku",
+    "done_many": "Označeno {{count}} fotek. Zobrazit složku",
+    "someFailed_few": "{{count}} fotky se nepodařilo zapsat ({{first}})",
+    "someFailed_many": "{{count}} fotek se nepodařilo zapsat ({{first}})"
   }
 }

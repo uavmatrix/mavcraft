@@ -84,6 +84,7 @@
     "67": "GPS principale cambiato"
   },
   "subsys": {
+    "other": "Sottosistema {{n}}",
     "1": "Principale",
     "2": "Radio",
     "3": "Bussola",
@@ -114,8 +115,7 @@
     "28": "Comandi del pilota",
     "29": "Failsafe vibrazioni",
     "30": "Errore interno",
-    "31": "Failsafe navigazione stimata",
-    "other": "Sottosistema {{n}}"
+    "31": "Failsafe navigazione stimata"
   },
   "errors": {
     "unknown_format": "Questo non è un log DataFlash (.bin) o ULog (.ulg).",
@@ -151,9 +151,9 @@
   },
   "events": {
     "title_one": "{{count}} evento",
-    "title_many": "{{count}} eventi",
     "title_other": "{{count}} eventi",
-    "none": "Nessun evento in questo log."
+    "none": "Nessun evento in questo log.",
+    "title_many": "{{count}} eventi"
   },
   "check": {
     "vibration": {
@@ -221,6 +221,24 @@
       "saturated": "Un motore è stato a piena potenza per il {{pct}}% del volo (il motore {{motor}} ha lavorato di più). Il veicolo potrebbe essere troppo pesante, oppure un motore o un'elica deboli.",
       "imbalance": "Il motore {{motor}} lavora il {{spread}}% in più della media. Controlla un braccio piegato, un motore storto o il baricentro."
     },
+    "control": {
+      "title": "Sforzo di controllo",
+      "ok": "Tenere il drone fermo in volo tranquillo ha richiesto poco sforzo: al massimo il {{pct}}% dell'intervallo dei motori ({{axis}}).",
+      "noisy": "{{axis}}: in volo tranquillo i motori hanno continuato a correggere del {{pct}}% del loro intervallo (normale sotto il 10%). Cerca vibrazioni, un filtro notch disattivato o guadagni troppo alti.",
+      "lopsided": "{{axis}}: mantenere il livello ha richiesto un costante {{pct}}% dell'intervallo dei motori (normale sotto il 10%). Controlla il baricentro e un motore o un'elica deboli.",
+      "twisted": "{{axis}}: mantenere la prua ha richiesto un costante {{pct}}% dell'intervallo dei motori (normale sotto il 10%). Probabilmente un motore è montato storto."
+    },
+    "esc": {
+      "title": "ESC",
+      "ok": "Tutti i {{count}} ESC che riportano la propria velocità hanno mantenuto i motori in rotazione.",
+      "stopped": "L'ESC {{esc}} ha riportato 0 RPM in volo mentre altri motori giravano. Controlla quel motore, il suo ESC e il cablaggio prima di volare di nuovo."
+    },
+    "arming": {
+      "title": "Controlli di armamento",
+      "ok": "Tutti i controlli di armamento erano attivi.",
+      "off": "Tutti i controlli di armamento erano disattivati ({{name}} = {{value}}), quindi il drone poteva decollare con un guasto. Riattivali.",
+      "some": "Alcuni controlli di armamento erano disattivati ({{name}} = {{value}}). Riattivali, a meno che tu non sappia perché ciascuno è disattivato."
+    },
     "errors": {
       "title": "Errori e failsafe",
       "ok": "Nessun errore o failsafe.",
@@ -238,15 +256,14 @@
   "params": {
     "search": "Cerca parametri",
     "count_one": "{{count}} parametro",
-    "count_many": "{{count}} parametri",
-    "count_other": "{{count}} parametri"
+    "count_other": "{{count}} parametri",
+    "count_many": "{{count}} parametri"
   },
   "geo": {
     "intro": "Assegna alle foto la posizione in cui si trovava il veicolo quando sono state scattate. Scegli la cartella con le foto di questo volo.",
     "pick": "Scegli cartella foto",
     "change": "Altra cartella",
     "found_one": "{{count}} foto, {{withTime}} con orario",
-    "found_many": "{{count}} foto, {{withTime}} con un orario",
     "found_other": "{{count}} foto, {{withTime}} con orario",
     "match": "Abbina per",
     "byTrigger": "Scatti della fotocamera ({{count}})",
@@ -260,16 +277,13 @@
     "matched": "{{matched}} foto su {{count}} posizionate",
     "countDiffers": "{{shots}} scatti, {{photos}} foto",
     "write_one": "Scrivi la posizione in {{count}} foto",
-    "write_many": "Scrivi le posizioni su {{count}} foto",
     "write_other": "Scrivi le posizioni in {{count}} foto",
     "inPlace": "Sovrascrivi le foto originali",
     "inPlaceHelp": "Gli originali riceveranno le posizioni. Conserva una copia se non sei sicuro.",
     "copyHelp": "Le copie taggate vanno in una cartella \"geotagged\"; gli originali non vengono toccati.",
     "done_one": "{{count}} foto taggata. Mostra cartella",
-    "done_many": "{{count}} foto taggate. Mostra cartella",
     "done_other": "{{count}} foto taggate. Mostra cartella",
     "someFailed_one": "Impossibile scrivere {{count}} foto ({{first}})",
-    "someFailed_many": "Impossibile scrivere {{count}} foto ({{first}})",
     "someFailed_other": "Impossibile scrivere {{count}} foto ({{first}})",
     "alt": "{{alt}} m sul livello del mare",
     "status": {
@@ -278,6 +292,10 @@
       "outside": "Fuori dal volo",
       "noTrigger": "Nessuno scatto",
       "noLogTime": "Il log non ha orario GPS"
-    }
+    },
+    "found_many": "{{count}} foto, {{withTime}} con un orario",
+    "write_many": "Scrivi le posizioni su {{count}} foto",
+    "done_many": "{{count}} foto taggate. Mostra cartella",
+    "someFailed_many": "Impossibile scrivere {{count}} foto ({{first}})"
   }
 }

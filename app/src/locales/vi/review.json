@@ -220,6 +220,24 @@
       "saturated": "Một động cơ ở công suất tối đa {{pct}}% chuyến bay (động cơ {{motor}} làm việc nhiều nhất). Phương tiện có thể quá nặng, hoặc một động cơ hay cánh quạt yếu.",
       "imbalance": "Động cơ {{motor}} làm việc nhiều hơn trung bình {{spread}}%. Hãy kiểm tra tay bị cong, động cơ bị vặn, hoặc trọng tâm."
     },
+    "control": {
+      "title": "Mức nỗ lực điều khiển",
+      "ok": "Giữ phương tiện ổn định khi bay êm chỉ tốn ít nỗ lực: tối đa {{pct}}% phạm vi động cơ ({{axis}}).",
+      "noisy": "{{axis}}: khi bay êm, động cơ liên tục bù trừ {{pct}}% phạm vi của chúng (ổn dưới 10%). Hãy kiểm tra rung động, bộ lọc notch đã tắt, hoặc độ lợi quá cao.",
+      "lopsided": "{{axis}}: giữ thăng bằng liên tục tốn {{pct}}% phạm vi động cơ (ổn dưới 10%). Hãy kiểm tra trọng tâm, cũng như động cơ hoặc cánh quạt yếu.",
+      "twisted": "{{axis}}: giữ hướng liên tục tốn {{pct}}% phạm vi động cơ (ổn dưới 10%). Có thể một động cơ được lắp nghiêng."
+    },
+    "esc": {
+      "title": "ESC",
+      "ok": "Tất cả {{count}} ESC báo được tốc độ đều giữ động cơ quay.",
+      "stopped": "ESC {{esc}} báo 0 RPM khi bay trong lúc các động cơ khác vẫn quay. Hãy kiểm tra động cơ đó, ESC và dây nối của chúng trước khi bay lại."
+    },
+    "arming": {
+      "title": "Kiểm tra arm",
+      "ok": "Mọi kiểm tra arm đều đang bật.",
+      "off": "Tất cả kiểm tra arm đều đang tắt ({{name}} = {{value}}), nên phương tiện có thể cất cánh khi có lỗi. Hãy bật lại.",
+      "some": "Một số kiểm tra arm đang tắt ({{name}} = {{value}}). Hãy bật lại, trừ khi bạn biết vì sao mỗi cái được tắt."
+    },
     "errors": {
       "title": "Lỗi và failsafe",
       "ok": "Không có lỗi hoặc failsafe.",
