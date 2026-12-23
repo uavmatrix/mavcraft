@@ -217,11 +217,17 @@ fn ardupilot_home_set_on_the_ground_survives_arming() {
         h.home_lon
     );
 
-    // Home at the vehicle: where the copter is now (armed, on the ground).
+    // Home at the vehicle: where the copter is now (armed, on the ground),
+    // at the ground's height and not the 2 m above it set before.
     assert_eq!(run(&gcs, &results, FleetAction::SetHomeCurrent), "done");
     let h = v(&gcs);
     assert!(dist_m((h.home_lat, h.home_lon), (h.lat, h.lon)) < 2.0);
     assert!(dist_m((h.home_lat, h.home_lon), set) > 50.0);
+    assert!(
+        (h.home_alt - HOME_ALT).abs() < 1.0,
+        "home at {}",
+        h.home_alt
+    );
 
     // The same in the air: home moves below the copter, and heights still
     // count from the ground.
