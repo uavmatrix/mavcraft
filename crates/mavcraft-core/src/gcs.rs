@@ -3928,21 +3928,26 @@ mod mission_param_tests {
             ..MissionItem::waypoint(1, x, y, 0.0)
         };
         // Mission Planner's camera row: shutter (parameter 5) 1, in a file as 1.0.
-        let shot = to_item_int(&item(203, 1.0, 0.0), 1, 1).unwrap();
+        let shot = to_item_int(&item(203, 1.0, 0.0), false, 1, 1).unwrap();
         assert_eq!((shot.x, shot.y), (1, 0));
         let back = from_item_int(&shot);
         assert_eq!((back.x, back.y), (1.0, 0.0));
         assert!(!back.has_position());
         // A script's arguments may be negative.
-        let script = to_item_int(&item(42702, -3.0, 200.0), 1, 1).unwrap();
+        let script = to_item_int(&item(42702, -3.0, 200.0), false, 1, 1).unwrap();
         assert_eq!((script.x, script.y), (-3, 200));
         // Saved by an older version, which divided it by 1e7.
-        assert_eq!(to_item_int(&item(203, 0.0000001, 0.0), 1, 1).unwrap().x, 1);
+        assert_eq!(
+            to_item_int(&item(203, 0.0000001, 0.0), false, 1, 1)
+                .unwrap()
+                .x,
+            1
+        );
         // A place is still degrees × 1e7, for a waypoint, a camera target and
         // a command newer than the library (ArduPilot 4.8's fence around home).
         for command in [16, 195, 189, 5001, 5005, 5100] {
             let it = item(command, -35.3632621, 149.1652374);
-            let out = to_item_int(&it, 1, 1).unwrap();
+            let out = to_item_int(&it, false, 1, 1).unwrap();
             assert_eq!((out.x, out.y), (-353_632_621, 1_491_652_374), "{command}");
             assert_eq!((from_item_int(&out).x, from_item_int(&out).y), (it.x, it.y));
         }
