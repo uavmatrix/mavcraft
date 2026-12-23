@@ -429,7 +429,18 @@ fn a_vehicle_only_in_mavlink1_is_a_problem_but_a_radio_is_not() {
     for i in 0..3u8 {
         both.extend(hb(1, 1, i, 2, 3));
     }
-    assert_eq!(level(&check(both, &opts())), None);
+    assert_eq!(level(&check(both.clone(), &opts())), None);
+    // Newer radios report in MAVLink 2 next to a MAVLink 1 vehicle, which
+    // still can't be read; nor can it next to a MAVLink 2 vehicle.
+    let mut b = vehicle(3);
+    for i in 0..3u8 {
+        b.extend(frame_v2(51, 68, i, 109, &[0; 9]));
+    }
+    assert_eq!(level(&check(b, &opts())), Some(Level::Error));
+    for i in 0..3u8 {
+        both.extend(frame_v1(2, 1, i, 0, &vehicle_heartbeat_payload(2, 3)));
+    }
+    assert_eq!(level(&check(both, &opts())), Some(Level::Error));
 }
 
 fn fast() -> Options {

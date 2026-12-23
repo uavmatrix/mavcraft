@@ -907,11 +907,12 @@ fn explain_mavlink(r: &mut Report, s: &Sniff, opt: &Options) {
     if s.seq_checked >= 10 && s.seq_repeat * 5 > s.seq_checked {
         r.findings.push(finding("duplicates", Level::Warn, &[]));
     }
-    // Links read only a radio's own reports in MAVLink 1 (see `link`). PX4
-    // can go over to MAVLink 2 once it hears us; an ArduPilot port set to
-    // MAVLink 1 never does.
-    if s.mav_v2 == 0 && s.mav_v1 > s.mav_radio {
-        let stays = vehicles.iter().any(|v| v.autopilot != PX4);
+    // A vehicle heard in MAVLink 1 only, whatever else is on the link (a
+    // radio reports in its own version). PX4 can go over to MAVLink 2 once
+    // it hears us; an ArduPilot port set to MAVLink 1 never does.
+    let mut v1 = vehicles.iter().filter(|v| !v.v2).peekable();
+    if v1.peek().is_some() {
+        let stays = v1.any(|v| v.autopilot != PX4);
         let level = if stays { Level::Error } else { Level::Warn };
         r.findings.push(finding("mavlink1", level, &[]));
     }
