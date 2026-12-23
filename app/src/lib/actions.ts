@@ -143,6 +143,13 @@ export async function run<T>(p: Promise<T>, okKey?: string, okVars?: Record<stri
   }
 }
 
+/** Save through a file dialog: says so, and is true, only when a file was picked. */
+export async function runSave(p: Promise<boolean>, okKey: string): Promise<boolean> {
+  const saved = (await run(p)) === true;
+  if (saved) useApp.getState().toast("ok", t(okKey));
+  return saved;
+}
+
 /** Pop up an autopilot text as the Messages settings say; a click opens its row. */
 export function popAutopilot(m: StatusText) {
   const s = useApp.getState();
