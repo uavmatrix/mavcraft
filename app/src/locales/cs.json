@@ -4569,6 +4569,7 @@
       "orbitCcwOwn": "Obkrouží bod ve vzdálenosti {{dist}} proti směru hodinových ručiček: poloměr {{radius}} vlastní rychlostí",
       "orbitRadius": "Poloměr kruhu se změní na {{radius}}",
       "roi": "Otočí se k bodu na místě (ve vzdálenosti {{dist}})",
+      "roiGimbal": "Namíří gimbal na místo (ve vzdálenosti {{dist}})",
       "roiNone": "Přestane mířit na místo",
       "triggerCamera": "Pořídí snímek",
       "gimbal": "Gimbal na náklon {{pitch}}°, natočení {{yaw}}°",

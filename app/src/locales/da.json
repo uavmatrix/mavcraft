@@ -4481,6 +4481,7 @@
       "orbitCcwOwn": "Kredser om punktet {{dist}} væk mod uret: {{radius}} radius med sin egen hastighed",
       "orbitRadius": "Kredsradius ændres til {{radius}}",
       "roi": "Drejer for at pege på stedet ({{dist}} væk)",
+      "roiGimbal": "Peger gimbalen mod stedet ({{dist}} væk)",
       "roiNone": "Holder op med at pege på et sted",
       "triggerCamera": "Tager et billede",
       "gimbal": "Gimbal til hældning {{pitch}}°, panorering {{yaw}}°",

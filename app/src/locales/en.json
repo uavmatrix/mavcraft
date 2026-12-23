@@ -4480,6 +4480,7 @@
       "orbitCcwOwn": "Circles the point {{dist}} away counter-clockwise: {{radius}} radius at its own speed",
       "orbitRadius": "Orbit radius changes to {{radius}}",
       "roi": "Turns to point at the location ({{dist}} away)",
+      "roiGimbal": "Points the gimbal at the location ({{dist}} away)",
       "roiNone": "Stops pointing at a location",
       "triggerCamera": "Takes a picture",
       "gimbal": "Gimbal to pitch {{pitch}}°, yaw {{yaw}}°",

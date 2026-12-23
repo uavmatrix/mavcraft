@@ -4526,6 +4526,7 @@
       "orbitCcwOwn": "Gira intorno al punto a {{dist}} in senso antiorario: raggio {{radius}} alla sua velocità",
       "orbitRadius": "Il raggio dell'orbita cambia a {{radius}}",
       "roi": "Ruota per puntare alla posizione (a {{dist}})",
+      "roiGimbal": "Punta il gimbal alla posizione (a {{dist}})",
       "roiNone": "Smette di puntare una posizione",
       "triggerCamera": "Scatta una foto",
       "gimbal": "Gimbal a beccheggio {{pitch}}°, imbardata {{yaw}}°",
