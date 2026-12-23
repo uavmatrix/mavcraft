@@ -2240,7 +2240,10 @@ mod tests {
         // It reboots: 0,0 until its GPS has a fix again, not 14,000 km away.
         v.apply(2, &gpi(0, 0));
         assert_eq!(v.telemetry.dist_to_home, d);
-        v.apply(3, &gpi(-353_632_610, 1_491_652_300));
+        // ArduPlane dead-reckons a little way from there.
+        v.apply(3, &gpi(990, -344));
+        assert_eq!(v.telemetry.dist_to_home, d);
+        v.apply(4, &gpi(-353_632_610, 1_491_652_300));
         assert!(v.telemetry.dist_to_home < 0.1);
     }
 
