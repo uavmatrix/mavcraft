@@ -49,11 +49,9 @@ jobs:
   simulator:
     name: iPhone and iPad simulators
     if: github.event_name == 'pull_request'
-    # Not the machines the releases need: those are scarce. Same simulators.
-    runs-on: macos-15
-    timeout-minutes: 75
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+    # Intel: GitHub often has no Apple silicon machine free for hours.
+    runs-on: macos-26-intel
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -63,17 +61,21 @@ jobs:
           cache-dependency-path: app/package-lock.json
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-apple-ios-sim
+          targets: x86_64-apple-ios
       - uses: Swatinem/rust-cache@v2
         with:
           key: ios-sim
           cache-on-failure: true
       - name: XcodeGen and ffmpeg
-        env:
-          HOMEBREW_NO_AUTO_UPDATE: 1
-          HOMEBREW_NO_INSTALL_CLEANUP: 1
+        # Homebrew has no ready-made ones for Intel any more.
         run: |
-          for p in xcodegen ffmpeg; do command -v "$p" >/dev/null || brew install --quiet "$p"; done
+          get() { curl -fsSL --retry 3 -o "$2" "$1" && echo "$3  $2" | shasum -a 256 -c -; }
+          mkdir -p "$RUNNER_TEMP/tools" && cd "$RUNNER_TEMP/tools"
+          get https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip xcodegen.zip 85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
+          unzip -q xcodegen.zip
+          get https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/ffmpeg-darwin-x64.gz ffmpeg.gz 929b375c1182d956c51f7ac25e0b2b0411fb01f6f407aa15c9758efeb4242106
+          gunzip ffmpeg.gz && chmod +x ffmpeg && mv ffmpeg xcodegen/bin/
+          echo "$PWD/xcodegen/bin" >> "$GITHUB_PATH"
       - name: Install UI dependencies
         working-directory: app
         run: npm ci
@@ -81,7 +83,7 @@ jobs:
         run: node scripts/ios-project.mjs
       - name: Build (debug, with the test script in the page)
         working-directory: app
-        run: npx tauri ios build --debug --target aarch64-sim --config '{"build":{"beforeBuildCommand":"npm run build && node e2e/ios_inject.mjs"}}'
+        run: npx tauri ios build --debug --target x86_64 --config '{"build":{"beforeBuildCommand":"npm run build && node e2e/ios_inject.mjs"}}'
       - name: Simulated vehicle
         run: cargo build -p mavcraft-sim --example pair_demo
       - name: Make room
@@ -125,8 +127,8 @@ jobs:
     name: TestFlight
     # px4-sitl-* releases hold the Simulator's PX4 archives, not the app.
     if: github.event_name != 'pull_request' && !startsWith(github.event.release.tag_name, 'px4-sitl-')
-    runs-on: macos-26
-    timeout-minutes: 90
+    runs-on: macos-26-intel # See above; what it builds is the same.
+    timeout-minutes: 120
     steps:
       - name: Apple key present?
         id: key
@@ -155,10 +157,11 @@ jobs:
           key: release-ios-arm64
       - name: Install XcodeGen and the UI dependencies
         if: steps.key.outputs.ok == 'true'
-        env:
-          HOMEBREW_NO_AUTO_UPDATE: 1
         run: |
-          command -v xcodegen >/dev/null || brew install --quiet xcodegen
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
+          echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
           cd app && npm ci
       - name: Version
         if: steps.key.outputs.ok == 'true'
