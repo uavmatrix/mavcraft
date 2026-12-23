@@ -196,6 +196,8 @@ pub enum CoreEvent {
         name: String,
         value: f64,
     },
+    /// How far a transfer is. It is over when `done` reaches `total`; one that
+    /// failed ends with 0 of 0.
     MissionProgress {
         /// "mission", "fence" or "rally".
         kind: &'static str,
@@ -3223,6 +3225,7 @@ impl Gcs {
             }
         }
         let count = count.ok_or(Error::Timeout("mission count"))? as usize;
+        let progress = MissionSteps::new(self, kind, "download", count);
         let mut items = Vec::with_capacity(count);
         for seq in 0..count as u16 {
             let mut got = None;
@@ -3244,12 +3247,7 @@ impl Gcs {
                 }
             }
             items.push(got.ok_or(Error::Timeout("mission item"))?);
-            self.emit(CoreEvent::MissionProgress {
-                kind: kind.as_str(),
-                op: "download",
-                done: seq as usize + 1,
-                total: count,
-            });
+            progress.at(seq as usize + 1);
         }
         self.send(&MavMessage::MISSION_ACK(MISSION_ACK_DATA {
             target_system: sys,
@@ -3380,7 +3378,7 @@ impl Gcs {
         self.require_fast_link()?;
         let _tx = self.inner.tx_lock.lock().unwrap();
         let sub = self.subscribe();
-        let total = items.len();
+        let progress = MissionSteps::new(self, kind, "upload", items.len());
         let px4 = kind == MissionType::Mission && self.firmware() == Firmware::Px4;
         let id = upload_exchange(
             items,
@@ -3394,14 +3392,7 @@ impl Gcs {
                 Err(RecvTimeoutError::Timeout) => Ok(None),
                 Err(RecvTimeoutError::Disconnected) => Err(Error::NotConnected),
             },
-            &|done| {
-                self.emit(CoreEvent::MissionProgress {
-                    kind: kind.as_str(),
-                    op: "upload",
-                    done,
-                    total,
-                })
-            },
+            &|done| progress.at(done),
         )
         .map_err(|e| match e {
             // PX4's items count from the first real one; the plan keeps home in row 0.
@@ -3448,6 +3439,50 @@ impl Gcs {
             }
         }
         Err(Error::Timeout("mission clear"))
+    }
+}
+
+/// Tells the UI how far a mission transfer is, and that it is over when it
+/// stops half-way (refused, timed out, link closed).
+struct MissionSteps<'a> {
+    gcs: &'a Gcs,
+    kind: MissionType,
+    op: &'static str,
+    total: usize,
+    running: std::cell::Cell<bool>,
+}
+
+impl<'a> MissionSteps<'a> {
+    fn new(gcs: &'a Gcs, kind: MissionType, op: &'static str, total: usize) -> Self {
+        Self {
+            gcs,
+            kind,
+            op,
+            total,
+            running: false.into(),
+        }
+    }
+
+    fn at(&self, done: usize) {
+        self.running.set(done < self.total);
+        self.say(done, self.total);
+    }
+
+    fn say(&self, done: usize, total: usize) {
+        self.gcs.emit(CoreEvent::MissionProgress {
+            kind: self.kind.as_str(),
+            op: self.op,
+            done,
+            total,
+        });
+    }
+}
+
+impl Drop for MissionSteps<'_> {
+    fn drop(&mut self) {
+        if self.running.get() {
+            self.say(0, 0);
+        }
     }
 }
 
