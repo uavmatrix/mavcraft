@@ -5300,6 +5300,11 @@
       "title": "Außerhalb des empfohlenen Bereichs schreiben?",
       "body": "{{list}}. ArduPilot nimmt diese Werte an, sie liegen aber außerhalb des empfohlenen Bereichs.",
       "ok": "Trotzdem schreiben"
+    },
+    "inUse": {
+      "title": "{{where}} ist belegt",
+      "body": "{{where}} macht jetzt {{what}}. Wenn du ihn hier verwendest, tut er das nicht mehr.",
+      "ok": "Hier verwenden"
     }
   },
   "licences": {

@@ -5355,6 +5355,11 @@
       "title": "¿Escribir fuera del rango recomendado?",
       "body": "{{list}}. ArduPilot acepta estos valores, pero están fuera del rango que recomienda.",
       "ok": "Escribir igualmente"
+    },
+    "inUse": {
+      "title": "{{where}} está en uso",
+      "body": "{{where}} hace ahora {{what}}. Si lo usas aquí, dejará de hacerlo.",
+      "ok": "Usar aquí"
     }
   },
   "licences": {

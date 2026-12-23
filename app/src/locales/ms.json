@@ -5275,6 +5275,11 @@
       "title": "Tulis di luar julat yang disyorkan?",
       "body": "{{list}}. ArduPilot menerima nilai ini, tetapi ia di luar julat yang disyorkannya.",
       "ok": "Tulis juga"
+    },
+    "inUse": {
+      "title": "{{where}} sedang digunakan",
+      "body": "{{where}} kini menjalankan {{what}}. Jika digunakan di sini, fungsi itu berhenti.",
+      "ok": "Guna di sini"
     }
   },
   "licences": {
