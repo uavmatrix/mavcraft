@@ -123,6 +123,14 @@
     "preflight_item": {
       "title": "Tilføje et preflight-punkt",
       "what": "ét automatisk punkt i preflight-tjeklisten"
+    },
+    "logs_read": {
+      "title": "Læs flyvelogs",
+      "what": "logs på denne computer, som tal og hændelser, uden positioner"
+    },
+    "vehicle_files": {
+      "title": "Læs dronens filer og foreslå ændringer",
+      "what": "kun mens den er afvæbnet; du ser hver ændring, og intet skrives, før du trykker på Foretag ændringer"
     }
   },
   "info": {
@@ -270,7 +278,29 @@
     "more_other": "{{count}} mere",
     "otherVehicle": "Denne er lavet til en anden drone.",
     "busy": "Afslut kalibreringen først.",
-    "stagedHint": "Foreslået af {{plugin}}; sendes først, når du trykker på Skriv"
+    "stagedHint": "Foreslået af {{plugin}}; sendes først, når du trykker på Skriv",
+    "files_one": "{{count}} ændring af dronens filer",
+    "files_other": "{{count}} ændringer af dronens filer",
+    "filesHint": "Gennemgang viser hver fil. Intet ændres på dronen, før du accepterer der."
+  },
+  "files": {
+    "title": "Ændr filer på {{name}}",
+    "from": "Foreslået af {{plugin}}",
+    "new": "Ny fil",
+    "replace": "Erstatter en fil på {{size}}",
+    "delete": "Sletter en fil på {{size}}",
+    "mkdir": "Ny mappe",
+    "rename": "Omdøbt til {{to}}",
+    "notText": "Ikke en tekstfil, så dens indhold kan ikke vises.",
+    "empty": "Filen er tom.",
+    "scripts": "Lua-scripts kører på flyvekontrolleren og kan gøre alt, autopiloten kan. Accepter kun, hvis du stoler på dem.",
+    "armed": "Afvæbn dronen først.",
+    "apply": "Foretag ændringer",
+    "sending": "Sender {{path}}",
+    "working": "Foretager ændringerne",
+    "done": "Færdig. Ændringerne er på dronen.",
+    "failed_one": "Stoppet efter {{count}} ændring.",
+    "failed_other": "Stoppet efter {{count}} ændringer."
   },
   "suggest": "Foreslå et plugin",
   "howToBuild": "Sådan laver du et",

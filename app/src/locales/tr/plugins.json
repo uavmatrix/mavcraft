@@ -123,6 +123,14 @@
     "preflight_item": {
       "title": "Uçuş öncesi madde ekleme",
       "what": "Uçuş öncesi kontrol listesine bir otomatik madde"
+    },
+    "logs_read": {
+      "title": "Uçuş günlüklerini oku",
+      "what": "bu bilgisayardaki günlükler, sayı ve olay olarak, konumlar olmadan"
+    },
+    "vehicle_files": {
+      "title": "Drone'un dosyalarını oku ve değişiklik öner",
+      "what": "yalnızca drone silahsızlandırılmışken; her değişikliği görürsünüz ve Değişiklikleri yap düğmesine basana kadar hiçbir şey yazılmaz"
     }
   },
   "info": {
@@ -270,7 +278,29 @@
     "more_other": "{{count}} tane daha",
     "otherVehicle": "Bu, başka bir drone için yapılmış.",
     "busy": "Önce kalibrasyonu bitirin.",
-    "stagedHint": "{{plugin}} önerdi; yalnızca Yaz'a basınca gönderilir"
+    "stagedHint": "{{plugin}} önerdi; yalnızca Yaz'a basınca gönderilir",
+    "files_one": "Drone'un dosyalarında {{count}} değişiklik",
+    "files_other": "Drone'un dosyalarında {{count}} değişiklik",
+    "filesHint": "İnceleme her dosyayı gösterir. Siz onaylayana kadar drone'da hiçbir şey değişmez."
+  },
+  "files": {
+    "title": "{{name}} üzerindeki dosyaları değiştir",
+    "from": "{{plugin}} önerdi",
+    "new": "Yeni dosya",
+    "replace": "{{size}} boyutundaki bir dosyanın yerini alır",
+    "delete": "{{size}} boyutundaki bir dosyayı siler",
+    "mkdir": "Yeni klasör",
+    "rename": "{{to}} olarak yeniden adlandırıldı",
+    "notText": "Metin dosyası değil, bu yüzden içeriği gösterilemiyor.",
+    "empty": "Dosya boş.",
+    "scripts": "Lua betikleri uçuş kontrolcüsünde çalışır ve otopilotun yapabildiği her şeyi yapabilir. Yalnızca güveniyorsanız onaylayın.",
+    "armed": "Önce dronu silahsızlandırın.",
+    "apply": "Değişiklikleri yap",
+    "sending": "{{path}} gönderiliyor",
+    "working": "Değişiklikler yapılıyor",
+    "done": "Tamam. Değişiklikler drone'da.",
+    "failed_one": "{{count}} değişiklikten sonra durduruldu.",
+    "failed_other": "{{count}} değişiklikten sonra durduruldu."
   },
   "suggest": "Eklenti öner",
   "howToBuild": "Nasıl yapılır",

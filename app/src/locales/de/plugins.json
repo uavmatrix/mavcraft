@@ -123,6 +123,14 @@
     "preflight_item": {
       "title": "Einen Vorflugpunkt hinzufügen",
       "what": "einen automatischen Punkt in der Vorflug-Checkliste"
+    },
+    "logs_read": {
+      "title": "Flugprotokolle lesen",
+      "what": "die Protokolle auf diesem Computer, als Zahlen und Ereignisse, ohne Positionen"
+    },
+    "vehicle_files": {
+      "title": "Dateien der Drohne lesen und Änderungen vorschlagen",
+      "what": "nur solange sie entwaffnet ist; du siehst jede Änderung, und nichts wird geschrieben, bevor du Änderungen vornehmen drückst"
     }
   },
   "info": {
@@ -270,7 +278,29 @@
     "more_other": "{{count}} weitere",
     "otherVehicle": "Dies wurde für eine andere Drohne erstellt.",
     "busy": "Beenden Sie zuerst die Kalibrierung.",
-    "stagedHint": "Vorgeschlagen von {{plugin}}; wird erst gesendet, wenn Sie auf Schreiben drücken"
+    "stagedHint": "Vorgeschlagen von {{plugin}}; wird erst gesendet, wenn Sie auf Schreiben drücken",
+    "files_one": "{{count}} Änderung an den Dateien der Drohne",
+    "files_other": "{{count}} Änderungen an den Dateien der Drohne",
+    "filesHint": "Prüfen zeigt jede Datei. Auf der Drohne ändert sich nichts, bevor du dort zustimmst."
+  },
+  "files": {
+    "title": "Dateien auf {{name}} ändern",
+    "from": "Vorgeschlagen von {{plugin}}",
+    "new": "Neue Datei",
+    "replace": "Ersetzt eine Datei mit {{size}}",
+    "delete": "Löscht eine Datei mit {{size}}",
+    "mkdir": "Neuer Ordner",
+    "rename": "Umbenannt in {{to}}",
+    "notText": "Keine Textdatei, daher kann der Inhalt nicht angezeigt werden.",
+    "empty": "Die Datei ist leer.",
+    "scripts": "Lua-Skripte laufen auf dem Flugcontroller und können alles, was der Autopilot kann. Stimme nur zu, wenn du ihnen vertraust.",
+    "armed": "Entwaffne zuerst die Drohne.",
+    "apply": "Änderungen vornehmen",
+    "sending": "Sende {{path}}",
+    "working": "Änderungen werden vorgenommen",
+    "done": "Fertig. Die Änderungen sind auf der Drohne.",
+    "failed_one": "Nach {{count}} Änderung abgebrochen.",
+    "failed_other": "Nach {{count}} Änderungen abgebrochen."
   },
   "suggest": "Plugin vorschlagen",
   "howToBuild": "So baust du eins",

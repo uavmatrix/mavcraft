@@ -22,9 +22,9 @@
 //!   the pilot changes one).
 //! - Host API calls are checked against the permissions the pilot agreed
 //!   to on every call. Flight commands go only through the command gate
-//!   (`plugin_flight`); parameter and mission proposals become the same
-//!   cards as a UI plugin's, in the main window (`plugin-native-call`,
-//!   answered with `plugin_native_reply`); pop-ups go to the main window
+//!   (`plugin_flight`); parameter, mission and file proposals become cards
+//!   in the main window (`plugin-native-call`, answered with
+//!   `plugin_native_reply`); pop-ups go to the main window
 //!   (`plugin-native-notify`).
 //!
 //! Desktop only.
@@ -57,6 +57,8 @@ const HEALTHY: Duration = Duration::from_secs(60);
 const GRACE: Duration = Duration::from_millis(1000);
 /// How long a proposal call waits for the main window.
 const UI_WAIT: Duration = Duration::from_secs(15);
+/// The same for a call that reads a log or the vehicle's files.
+const UI_WAIT_SLOW: Duration = Duration::from_secs(120);
 /// Largest plan a program may send (as a UI plugin).
 const MAX_PLAN_BYTES: usize = 32 << 10;
 
@@ -735,7 +737,15 @@ impl Handler for Host {
             method::PARAMS_GET
             | method::PARAMS_PROPOSE
             | method::MISSION_GET
-            | method::MISSION_PROPOSE => ui_call(n, id, m, params),
+            | method::MISSION_PROPOSE
+            | method::FILES_PROPOSAL => ui_call(n, id, m, params, UI_WAIT),
+            // Read (or looked at) by the main window: a log by the same
+            // reader as the Logs page, files over the shown vehicle's link.
+            method::LOGS_LIST
+            | method::LOGS_READ
+            | method::FILES_LIST
+            | method::FILES_READ
+            | method::FILES_PROPOSE => ui_call(n, id, m, params, UI_WAIT_SLOW),
             method::FLIGHT_VEHICLES => {
                 crate::plugin_flight::vehicles_for(id, &|| self.alive.load(Ordering::Relaxed))
                     .map_err(refused)
@@ -826,9 +836,16 @@ impl Handler for Host {
     }
 }
 
-/// A proposal call: the main window checks it with the same code as a UI
-/// plugin's and puts up the same card (`plugin-native-call`).
-fn ui_call(n: &Natives, plugin: &str, m: &str, params: Value) -> Result<Value, RpcError> {
+/// A call the main window answers (`plugin-native-call`): a proposal, checked
+/// with the same code as a UI plugin's and shown as the same card, or a look
+/// at a log or the vehicle's files. Waits at most `wait`.
+fn ui_call(
+    n: &Natives,
+    plugin: &str,
+    m: &str,
+    params: Value,
+    wait: Duration,
+) -> Result<Value, RpcError> {
     if n.app.get_webview_window("main").is_none() {
         return Err(RpcError::new(code::UNAVAILABLE, "no main window"));
     }
@@ -846,7 +863,7 @@ fn ui_call(n: &Natives, plugin: &str, m: &str, params: Value) -> Result<Value, R
     let r = if sent.is_err() {
         Err(RpcError::new(code::UNAVAILABLE, "no main window"))
     } else {
-        match rx.recv_timeout(UI_WAIT) {
+        match rx.recv_timeout(wait) {
             Ok(Ok(v)) => Ok(v),
             Ok(Err(e)) => Err(RpcError::new(code::REFUSED, e)),
             Err(_) => Err(RpcError::new(

@@ -123,6 +123,14 @@
     "preflight_item": {
       "title": "Dodanie punktu przed lotem",
       "what": "jeden automatyczny punkt na liście kontrolnej przed lotem"
+    },
+    "logs_read": {
+      "title": "Odczyt dzienników lotu",
+      "what": "dzienniki na tym komputerze, jako liczby i zdarzenia, bez pozycji"
+    },
+    "vehicle_files": {
+      "title": "Odczyt plików drona i proponowanie zmian",
+      "what": "tylko przy rozbrojonym dronie; widzisz każdą zmianę, a nic nie zostanie zapisane, dopóki nie klikniesz Wprowadź zmiany"
     }
   },
   "info": {
@@ -259,24 +267,50 @@
   "proposal": {
     "title": "{{plugin}} sugeruje",
     "params_one": "{{count}} zmiana parametru",
-    "params_few": "{{count}} zmiany parametrów",
-    "params_many": "{{count}} zmian parametrów",
     "params_other": "{{count}} zmiany parametrów",
     "mission_one": "Misja z {{count}} elementem",
-    "mission_few": "Misja z {{count}} elementami",
-    "mission_many": "Misja z {{count}} elementami",
     "mission_other": "Misja z {{count}} elementami",
     "paramsHint": "Sprawdź wstawia je do Parametrów jako niezapisane zmiany. Dron nie zmieni się, dopóki nie klikniesz Zapisz.",
     "missionHint": "Sprawdź zastępuje plan w Planie tą misją, niezapisaną. Nic nie zostanie wysłane, dopóki nie klikniesz Zapisz.",
     "review": "Sprawdź",
     "dismiss": "Odrzuć",
     "more_one": "jeszcze {{count}}",
-    "more_few": "jeszcze {{count}}",
-    "more_many": "jeszcze {{count}}",
     "more_other": "jeszcze {{count}}",
     "otherVehicle": "Zostało to przygotowane dla innego drona.",
     "busy": "Najpierw zakończ kalibrację.",
-    "stagedHint": "Zaproponowane przez {{plugin}}; wysyłane dopiero po kliknięciu Zapisz"
+    "stagedHint": "Zaproponowane przez {{plugin}}; wysyłane dopiero po kliknięciu Zapisz",
+    "files_one": "{{count}} zmiana plików drona",
+    "files_other": "{{count}} zmiany plików drona",
+    "filesHint": "Sprawdź pokazuje każdy plik. Nic nie zmieni się w dronie, dopóki się na to nie zgodzisz.",
+    "params_few": "{{count}} zmiany parametrów",
+    "params_many": "{{count}} zmian parametrów",
+    "mission_few": "Misja z {{count}} elementami",
+    "mission_many": "Misja z {{count}} elementami",
+    "more_few": "jeszcze {{count}}",
+    "more_many": "jeszcze {{count}}",
+    "files_few": "{{count}} zmiany plików drona",
+    "files_many": "{{count}} zmian plików drona"
+  },
+  "files": {
+    "title": "Zmień pliki na {{name}}",
+    "from": "Zaproponowane przez {{plugin}}",
+    "new": "Nowy plik",
+    "replace": "Zastępuje plik o rozmiarze {{size}}",
+    "delete": "Usuwa plik o rozmiarze {{size}}",
+    "mkdir": "Nowy folder",
+    "rename": "Zmieniono nazwę na {{to}}",
+    "notText": "To nie jest plik tekstowy, więc jego zawartości nie można pokazać.",
+    "empty": "Plik jest pusty.",
+    "scripts": "Skrypty Lua działają na kontrolerze lotu i mogą robić wszystko, co autopilot. Zgódź się tylko, jeśli im ufasz.",
+    "armed": "Najpierw rozbrój drona.",
+    "apply": "Wprowadź zmiany",
+    "sending": "Wysyłanie {{path}}",
+    "working": "Wprowadzanie zmian",
+    "done": "Gotowe. Zmiany są w dronie.",
+    "failed_one": "Zatrzymano po {{count}} zmianie.",
+    "failed_other": "Zatrzymano po {{count}} zmianach.",
+    "failed_few": "Zatrzymano po {{count}} zmianach.",
+    "failed_many": "Zatrzymano po {{count}} zmianach."
   },
   "suggest": "Zaproponuj wtyczkę",
   "howToBuild": "Jak ją zbudować",
@@ -387,10 +421,10 @@
   "groupAvailable": "Dostępne",
   "groupVoices": "Głosy",
   "updatesCount_one": "{{count}} aktualizacja",
-  "updatesCount_few": "{{count}} aktualizacje",
-  "updatesCount_many": "{{count}} aktualizacji",
   "updatesCount_other": "{{count}} aktualizacji",
   "clearSearch": "Wyczyść wyszukiwanie",
   "resizeList": "Zmień szerokość listy",
-  "emptyList": "Na liście nie ma jeszcze wtyczek."
+  "emptyList": "Na liście nie ma jeszcze wtyczek.",
+  "updatesCount_few": "{{count}} aktualizacje",
+  "updatesCount_many": "{{count}} aktualizacji"
 }

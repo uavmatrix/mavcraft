@@ -163,7 +163,7 @@ export function pickLog(raw: unknown, files: AiLogFile[], open: string | null): 
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v)) ? Number(v) : undefined);
 
 /** Run one log tool. Errors become tool errors the model reads, never exceptions. */
-export async function runLogTool(name: string, input: Record<string, unknown>, ctx: AiContext, src: LogSource): Promise<ToolResult> {
+export async function runLogTool(name: string, input: Record<string, unknown>, ctx: { share: Pick<AiContext["share"], "logs"> } & Pick<AiContext, "reviewLog">, src: LogSource): Promise<ToolResult> {
   if (!ctx.share.logs) return { content: { error: "the user has not shared logs with the assistant (Assistant > Settings > What it may read)" }, isError: true };
   try {
     if (name === "app_log") {
