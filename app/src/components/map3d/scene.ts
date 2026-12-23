@@ -135,6 +135,8 @@ export interface Sources {
 /** Why a source didn't load, for the chip over the view. */
 export type SourceProblem = { what: "terrain" | "buildings"; why: "key" | "failed" } | null;
 
+/** How long a camera just placed waits for the terrain there at most, before collision is back on. */
+const SETTLE_MS = 10_000;
 const ORANGE = Color.fromCssColorString("#f97316");
 
 const canvasCache = new Map<string, HTMLCanvasElement>();
@@ -1054,9 +1056,9 @@ export class Scene3D {
   viewArea(): { lat: number; lon: number; range: number } | null {
     const scene = this.widget.scene;
     // The ground itself (terrain), so the spot doesn't slide away over high ground.
-    // Just framed, before the terrain there has loaded: the spot it was framed on.
+    // Just framed: the spot it was framed on. The terrain there may still be coarse, or not loaded.
     const aimed = this.aimed && Cartesian3.equalsEpsilon(scene.camera.positionWC, this.aimed.from, 0, 0.01) ? this.aimed.target : undefined;
-    const p = this.centre() ?? aimed ?? scene.camera.pickEllipsoid(new Cartesian2(scene.canvas.clientWidth / 2, scene.canvas.clientHeight / 2), scene.globe.ellipsoid);
+    const p = aimed ?? this.centre() ?? scene.camera.pickEllipsoid(new Cartesian2(scene.canvas.clientWidth / 2, scene.canvas.clientHeight / 2), scene.globe.ellipsoid);
     if (!p) return null;
     const g = Cartographic.fromCartesian(p);
     return { lat: CMath.toDegrees(g.latitude), lon: CMath.toDegrees(g.longitude), range: Cartesian3.distance(scene.camera.positionWC, p) };
@@ -1075,9 +1077,43 @@ export class Scene3D {
     const target = Cartesian3.fromDegrees(lon, lat, this.H(ground, lat, lon));
     cam.lookAt(target, new HeadingPitchRange(heading, pitch, range));
     cam.lookAtTransform(Matrix4.IDENTITY);
-    this.aimed = { target, from: Cartesian3.clone(cam.positionWC) };
-    this.widget.scene.requestRender();
+    this.aimAt(target);
   }
+
+  /**
+   * The camera was just put here, looking at `target`. The terrain of a new place is coarse
+   * at first, in the mountains hundreds of metres too high: Cesium would lift the camera out
+   * of it, and leave it there looking past the target. So collision waits until the terrain
+   * has loaded, the camera moves on, or `SETTLE_MS`.
+   */
+  private aimAt(target: Cartesian3) {
+    const scene = this.widget.scene;
+    const from = Cartesian3.clone(scene.camera.positionWC);
+    this.aimed = { target, from };
+    // Put somewhere on purpose: the route's profile, when it comes, doesn't move it.
+    this.framed = true;
+    this.settled?.();
+    const ctl = scene.screenSpaceCameraController;
+    ctl.enableCollisionDetection = false;
+    const until = performance.now() + SETTLE_MS;
+    // The first frames still have the tiles of the place before.
+    let frames = 0;
+    const off = scene.postRender.addEventListener(() => {
+      const moved = !Cartesian3.equalsEpsilon(scene.camera.positionWC, from, 0, 0.01);
+      if (moved || performance.now() > until || (++frames > 3 && scene.globe.tilesLoaded)) this.settled?.();
+      else scene.requestRender();
+    });
+    this.settled = () => {
+      off();
+      this.settled = null;
+      ctl.enableCollisionDetection = true;
+      scene.requestRender();
+    };
+    scene.requestRender();
+  }
+
+  /** Ends the wait started by aimAt, while there is one. */
+  private settled: (() => void) | null = null;
 
   /** Where a mission row's pin stands: on the route, or a camera target beside it. */
   private pinVertex(seq: number) {
@@ -1089,7 +1125,6 @@ export class Scene3D {
     const pts = points ?? [...(this.profile?.vertices ?? []), ...(this.profile?.looks ?? [])];
     const f = frame(pts);
     if (!f) return;
-    if (!points) this.framed = true;
     const cam = this.widget.scene.camera;
     cam.lookAtTransform(Matrix4.IDENTITY);
     const r = Rectangle.fromDegrees(f.west, f.south, f.east, f.north);
@@ -1101,8 +1136,7 @@ export class Scene3D {
     const span = Math.max(Cartesian3.distance(Cartesian3.fromDegrees(f.west, f.south), Cartesian3.fromDegrees(f.east, f.north)), 300);
     cam.lookAt(target, new HeadingPitchRange(0, CMath.toRadians(-42), span * 1.1));
     cam.lookAtTransform(Matrix4.IDENTITY);
-    this.aimed = { target, from: Cartesian3.clone(cam.positionWC) };
-    this.widget.scene.requestRender();
+    this.aimAt(target);
   }
 
   /** The camera as it is now, to put back later with restoreView(). */
