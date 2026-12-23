@@ -387,7 +387,6 @@
     "waiting": "Liaison ouverte, en attente d'un véhicule…",
     "reconnectingShort": "Liaison perdue, reconnexion…",
     "vehicleCount_one": "{{count}} véhicule",
-    "vehicleCount_many": "{{count}} véhicules",
     "vehicleCount_other": "{{count}} véhicules",
     "label": {
       "udp": "UDP · port {{port}}",
@@ -426,8 +425,9 @@
     "swarmSpacing": "Espacement",
     "swarmSpacingHelp": "Mètres entre copters voisins au sol (3 à 50)",
     "swarmStart_one": "Démarrer l'essaim · 1 copter",
-    "swarmStart_many": "Démarrer l'essaim · {{count}} copters",
-    "swarmStart_other": "Démarrer l'essaim · {{count}} copters"
+    "swarmStart_other": "Démarrer l'essaim · {{count}} copters",
+    "vehicleCount_many": "{{count}} véhicules",
+    "swarmStart_many": "Démarrer l'essaim · {{count}} copters"
   },
   "terrain": {
     "chip": "Terrain",
@@ -491,7 +491,6 @@
       "clear": "Vider",
       "cleared": "Cache de navigation vidé",
       "tiles_one": "{{count}} tuile",
-      "tiles_many": "{{count}} tuiles",
       "tiles_other": "{{count}} tuiles",
       "tilesOf": "{{n}} sur {{total}} tuiles",
       "add": "Ajouter une zone",
@@ -499,11 +498,9 @@
       "importHelp": "Importer un pack de tuiles (.mvxtiles) ou un fichier MBTiles",
       "export": "Exporter",
       "exportN_one": "Exporter {{count}} ensemble",
-      "exportN_many": "Exporter {{count}} ensembles",
       "exportN_other": "Exporter {{count}} ensembles",
       "exported": "Enregistré {{path}}",
       "importedN_one": "{{count}} ensemble de tuiles importé",
-      "importedN_many": "{{count}} ensembles de tuiles importés",
       "importedN_other": "{{count}} ensembles de tuiles importés",
       "imported": "Importé",
       "newArea": "Nouvelle zone hors ligne",
@@ -529,7 +526,6 @@
       "complete": "Terminé",
       "incomplete": "Incomplet",
       "failed_one": "{{count}} échec",
-      "failed_many": "{{count}} en échec",
       "failed_other": "{{count}} échecs",
       "terrainOnly": "Terrain uniquement",
       "terrainOnlyHelp": "Seule l'altitude du terrain est téléchargée. Les tuiles de carte que vous avez déjà consultées restent dans le cache de navigation.",
@@ -546,7 +542,11 @@
       "missionLevel": {
         "cached": "La carte et le terrain de cette mission sont enregistrés.",
         "partial": "La carte ou le terrain de cette mission ne sont pas entièrement enregistrés."
-      }
+      },
+      "tiles_many": "{{count}} tuiles",
+      "exportN_many": "Exporter {{count}} ensembles",
+      "importedN_many": "{{count}} ensembles de tuiles importés",
+      "failed_many": "{{count}} en échec"
     },
     "tokens": "Clés API",
     "tokensHelp": "Débloque d'autres fournisseurs. Les clés restent sur cet ordinateur.",
@@ -649,18 +649,18 @@
       "notSet": "Non défini",
       "dark": "Sombre",
       "keys_one": "{{count}} touche",
-      "keys_many": "{{count}} touches",
       "keys_other": "{{count}} touches",
       "areas_one": "{{count}} zone",
-      "areas_many": "{{count}} zones",
       "areas_other": "{{count}} zones",
       "cache": "{{disk}} Mo sur disque · {{mem}} Mo en mémoire",
       "values_one": "{{count}} valeur",
-      "values_many": "{{count}} valeurs",
       "values_other": "{{count}} valeurs",
       "linesOn": "{{count}} sur {{total}} activées",
       "behindHudOn": "Derrière l'affichage tête haute",
-      "behindHudOff": "Pas derrière l'affichage tête haute"
+      "behindHudOff": "Pas derrière l'affichage tête haute",
+      "keys_many": "{{count}} touches",
+      "areas_many": "{{count}} zones",
+      "values_many": "{{count}} valeurs"
     },
     "noGpsAtOrigin": "Pas de GPS · à l'origine EKF",
     "ekfOrigin": "Origine EKF",
@@ -670,13 +670,11 @@
   "messages": {
     "none": "Aucun message",
     "title_one": "{{count}} message",
-    "title_many": "{{count}} messages",
     "title_other": "{{count}} messages",
     "resize": "Glisser pour redimensionner, double-clic pour réinitialiser",
     "expand": "Afficher les messages",
     "collapse": "Masquer les messages",
     "unread_one": "{{count}} avertissement ou erreur non lu",
-    "unread_many": "{{count}} avertissements ou erreurs non lus",
     "unread_other": "{{count}} avertissements ou erreurs non lus",
     "levelFilter": "Afficher le niveau",
     "all": "Tous",
@@ -718,7 +716,6 @@
     "openInMessages": "Ouvrir dans Messages",
     "moreLines": "+{{count}} de plus",
     "morePopups_one": "+{{count}} incrustation de plus",
-    "morePopups_many": "+{{count}} incrustations de plus",
     "morePopups_other": "+{{count}} incrustations de plus",
     "settingsPane": {
       "popups": "Messages en incrustation",
@@ -757,7 +754,10 @@
       "activeHelp": "Avertissements et erreurs récents ou toujours répétés, la liaison et le GPS",
       "muted": "Textes désactivés",
       "mutedNone": "Aucun. Désactivez un texte depuis sa ligne dans le panneau Messages."
-    }
+    },
+    "title_many": "{{count}} messages",
+    "unread_many": "{{count}} avertissements ou erreurs non lus",
+    "morePopups_many": "+{{count}} incrustations de plus"
   },
   "mode": {
     "ACRO": "Acro",
@@ -861,7 +861,6 @@
     "clearRecent": "Effacer",
     "recentSearches": "Recherches récentes",
     "more_one": "{{count}} de plus",
-    "more_many": "{{count}} de plus",
     "more_other": "{{count}} de plus",
     "drawer": "Panneau",
     "failsafe": "Sécurité",
@@ -972,7 +971,8 @@
       "opensAt": "Ouvre le panneau {{drawer}} sur ce réglage.",
       "default": "Par défaut {{value}}"
     },
-    "notShown": "« {{label}} » n'est pas affiché pour le moment. Il apparaît quand les réglages qui l'entourent le demandent."
+    "notShown": "« {{label}} » n'est pas affiché pour le moment. Il apparaît quand les réglages qui l'entourent le demandent.",
+    "more_many": "{{count}} de plus"
   },
   "params": {
     "all": "Tous",
@@ -1003,10 +1003,8 @@
     "value": "Valeur",
     "waiting": "En attente des paramètres",
     "write_one": "Écrire {{count}} modification",
-    "write_many": "Écrire {{count}} modifications",
     "write_other": "Écrire {{count}} modifications",
     "writtenCount_one": "{{count}} paramètre écrit",
-    "writtenCount_many": "{{count}} paramètres écrits",
     "writtenCount_other": "{{count}} paramètres écrits",
     "notWritten": "Non écrit : {{names}}. Vérifiez les valeurs et écrivez à nouveau.",
     "unit": "Unité",
@@ -1020,12 +1018,14 @@
     "resetSelected": "Réinitialiser {{count}} par défaut",
     "resetConfirm": "Cliquer à nouveau pour réinitialiser {{count}}",
     "resetCount_one": "Réinitialiser {{count}} paramètre par défaut",
-    "resetCount_many": "Réinitialiser {{count}} paramètres par défaut",
     "resetCount_other": "Réinitialiser {{count}} paramètres par défaut",
     "resetOne": "Réinitialiser par défaut ({{value}})",
     "clearSelection": "Effacer",
     "selectShown": "Tout sélectionner (affichés)",
-    "changedHint": "Modifié depuis la connexion"
+    "changedHint": "Modifié depuis la connexion",
+    "write_many": "Écrire {{count}} modifications",
+    "writtenCount_many": "{{count}} paramètres écrits",
+    "resetCount_many": "Réinitialiser {{count}} paramètres par défaut"
   },
   "planImport": {
     "openHint": "Ouvrir une mission (.plan, .waypoints) ou des formes (KML, KMZ, shapefile)",
@@ -1034,7 +1034,6 @@
     "fence": "géofence",
     "rally": "points de ralliement",
     "complex_one": "{{count}} motif sans waypoints",
-    "complex_many": "{{count}} motifs sans points de passage",
     "complex_other": "{{count}} motifs sans waypoints",
     "title": "Importer {{name}}",
     "shape": {
@@ -1053,7 +1052,6 @@
     "simplify": "Simplifier",
     "simplifyHint": "Supprime les sommets plus proches de cette distance d'une ligne droite, pour que les lignes tracées ne deviennent pas des centaines de waypoints. 0 conserve tous les sommets.",
     "wpCount_one": "→ {{count}} waypoint",
-    "wpCount_many": "→ {{count}} points de passage",
     "wpCount_other": "→ {{count}} waypoints",
     "replace": "Remplacer la mission actuelle",
     "need": {
@@ -1063,12 +1061,14 @@
     "firstOnly": "Utilise le premier : {{name}}",
     "import": "Importer",
     "addedWaypoints_one": "{{count}} waypoint ajouté",
-    "addedWaypoints_many": "{{count}} points de passage ajoutés",
     "addedWaypoints_other": "{{count}} waypoints ajoutés",
     "addedOverlay": "{{name}} ajouté comme calque de carte",
     "overlays": "Calques de carte",
     "show": "Afficher",
-    "hide": "Masquer"
+    "hide": "Masquer",
+    "complex_many": "{{count}} motifs sans points de passage",
+    "wpCount_many": "→ {{count}} points de passage",
+    "addedWaypoints_many": "{{count}} points de passage ajoutés"
   },
   "profile": {
     "toggle": "Profil de terrain",
@@ -1086,27 +1086,27 @@
     "minClearance": "Dégagement min",
     "minClearanceHint": "Avertit lorsque la route passe plus près du sol que cette valeur (la montée depuis le départ et la descente vers un atterrissage sont exclues)",
     "warn_one": "{{count}} tronçon sous le dégagement (le plus bas {{clearance}} {{unit}})",
-    "warn_many": "{{count}} segments sous la garde ({{clearance}} {{unit}} au plus bas)",
     "warn_other": "{{count}} tronçons sous le dégagement (le plus bas {{clearance}} {{unit}})",
     "warnHint": "Sélectionner le premier tronçon trop bas",
     "hit_one": "{{count}} segment touche le sol",
-    "hit_many": "{{count}} segments touchent le sol",
     "hit_other": "{{count}} segments touchent le sol",
     "low_one": "{{count}} segment trop proche du sol",
-    "low_many": "{{count}} segments trop proches du sol",
     "low_other": "{{count}} segments trop proches du sol",
     "chipHint": "Segments qui pénètrent dans le sol ou les bâtiments, ou passent sous la hauteur de dégagement minimale. Cliquez pour les afficher.",
     "homeGuessed": "Le départ n'est pas encore connu : les hauteurs sont mesurées depuis le sol au premier waypoint.",
     "checkNote": "Vérifié par rapport aux altitudes du terrain choisies dans Carte › Élévation, et aux bâtiments lorsque la vue 3D les a mesurés. Uniquement pour la planification.",
     "writeWarn_one": "{{count}} segment de cette mission pénètre dans le sol. Vérifiez l'avertissement de terrain avant le vol.",
-    "writeWarn_many": "{{count}} segments de cette mission pénètrent dans le sol. Vérifiez l'avertissement de terrain avant le vol.",
     "writeWarn_other": "{{count}} segments de cette mission pénètrent dans le sol. Vérifiez l'avertissement de terrain avant le vol.",
     "clear": "Dégagé du terrain",
     "ground": "Sol",
     "clearance": "Dégagement",
     "loading": "Lecture du terrain…",
     "empty": "Ajoutez au moins deux waypoints pour voir le terrain sous la route.",
-    "noElevation": "Le terrain est désactivé. Choisissez une source d'altitude dans les paramètres de carte pour voir le profil."
+    "noElevation": "Le terrain est désactivé. Choisissez une source d'altitude dans les paramètres de carte pour voir le profil.",
+    "warn_many": "{{count}} segments sous la garde ({{clearance}} {{unit}} au plus bas)",
+    "hit_many": "{{count}} segments touchent le sol",
+    "low_many": "{{count}} segments trop proches du sol",
+    "writeWarn_many": "{{count}} segments de cette mission pénètrent dans le sol. Vérifiez l'avertissement de terrain avant le vol."
   },
   "plan": {
     "addRtl": "Ajouter RTL",
@@ -1131,7 +1131,6 @@
     "hint": "Cliquez sur la carte pour ajouter des waypoints",
     "home": "Départ",
     "items_one": "{{count}} élément",
-    "items_many": "{{count}} éléments",
     "items_other": "{{count}} éléments",
     "load": "Charger le plan depuis un fichier",
     "loiterSeconds": "Secondes d'orbite",
@@ -1148,7 +1147,6 @@
     "unsaved": "Non enregistré",
     "upload": "Écrire la mission dans le véhicule",
     "uploaded_one": "{{count}} élément écrit",
-    "uploaded_many": "{{count}} éléments écrits",
     "uploaded_other": "{{count}} éléments écrits",
     "itemN": "élément {{n}}",
     "refused": "Non écrit : {{what}}",
@@ -1175,17 +1173,17 @@
       "writing": "Écriture sur {{name}}",
       "writingN": "Écriture sur {{name}} {{done}}/{{total}}",
       "written_one": "Écrit sur {{name}} · {{count}} élément · {{time}}",
-      "written_many": "Écrit sur {{name}} · {{count}} éléments · {{time}}",
       "written_other": "Écrit sur {{name}} · {{count}} éléments · {{time}}",
       "read_one": "Identique à celui de {{name}} · {{count}} élément",
-      "read_many": "Identique à celui de {{name}} · {{count}} éléments",
       "read_other": "Identique à celui de {{name}} · {{count}} éléments",
       "onVehicleHint": "Le plan sur {{name}} correspond à celui affiché à l'écran.",
       "edited": "Pas encore sur {{name}}",
       "editedHint": "Modifié depuis son écriture ou sa lecture. Appuyez sur Écrire pour l'envoyer à {{name}}.",
       "changed": "{{name}} a un autre plan",
       "changedHint": "Le plan sur {{name}} a été remplacé depuis une autre source (une autre station au sol ou un script). Lisez-le, ou écrivez celui-ci.",
-      "dismiss": "Ignorer"
+      "dismiss": "Ignorer",
+      "written_many": "Écrit sur {{name}} · {{count}} éléments · {{time}}",
+      "read_many": "Identique à celui de {{name}} · {{count}} éléments"
     },
     "write": "Écrire",
     "collapse": "Réduire",
@@ -1205,14 +1203,12 @@
     "eta": "ETA",
     "dragRow": "Glisser pour réordonner",
     "dragging_one": "Déplacement de {{count}} élément",
-    "dragging_many": "Déplacement de {{count}} éléments",
     "dragging_other": "Déplacement de {{count}} éléments",
     "dragHomeFirst": "Le point de départ reste toujours en premier",
     "noPosition": "Pas de position",
     "noPositionHint": "Ce point de passage est à 0°, 0° : il n'a pas de position. ArduPilot le vole comme « là où se trouve le véhicule maintenant ». Cliquez pour le placer au centre de la carte, puis faites glisser son marqueur.",
     "insertAfter": "Insérer un waypoint après",
     "selected_one": "{{count}} sélectionné",
-    "selected_many": "{{count}} sélectionnés",
     "selected_other": "{{count}} sélectionnés",
     "applyAlt": "Régler alt",
     "frame": {
@@ -1352,14 +1348,18 @@
     "cacheMission": {
       "hint": "Mettre cette mission en cache : télécharger la carte et le terrain autour pour voler sans Internet",
       "name_one": "Mission ({{count}} élément)",
-      "name_many": "Mission ({{count}} éléments)",
-      "name_other": "Mission ({{count}} éléments)"
+      "name_other": "Mission ({{count}} éléments)",
+      "name_many": "Mission ({{count}} éléments)"
     },
     "add": "Ajouter",
     "addTitle": "Ajouter à la mission : un point de passage, un décollage, un atterrissage, un retour, une étude, un motif d'atterrissage ou une livraison",
     "more": "Plus d'outils",
     "openFile": "Ouvrir un fichier",
-    "cacheShort": "Mettre en cache hors ligne"
+    "cacheShort": "Mettre en cache hors ligne",
+    "items_many": "{{count}} éléments",
+    "uploaded_many": "{{count}} éléments écrits",
+    "dragging_many": "Déplacement de {{count}} éléments",
+    "selected_many": "{{count}} sélectionnés"
   },
   "setup": {
     "angleMax": "Angle d'inclinaison max",
@@ -1623,7 +1623,6 @@
         "undo": "Annuler",
         "save": "Enregistrer l'ordre",
         "unsaved_one": "{{count}} modification non enregistrée",
-        "unsaved_many": "{{count}} modifications non enregistrées",
         "unsaved_other": "{{count}} modifications non enregistrées",
         "saved": "Ordre des compas enregistré. Redémarrez pour l'appliquer.",
         "rebootNeeded": "Redémarrez l'autopilote pour appliquer le nouvel ordre.",
@@ -1637,7 +1636,8 @@
           "port": "{{bus}} {{n}}"
         },
         "rebooting": "Redémarrage, puis nouvelle lecture des réglages…",
-        "notBack": "L'autopilote n'est pas revenu après le redémarrage. Vérifiez la liaison, puis relisez les paramètres."
+        "notBack": "L'autopilote n'est pas revenu après le redémarrage. Vérifiez la liaison, puis relisez les paramètres.",
+        "unsaved_many": "{{count}} modifications non enregistrées"
       }
     },
     "radio": {
@@ -2675,7 +2675,6 @@
     "hudWindowLost": "La fenêtre du HUD ne répond plus, le HUD est revenu dans la fenêtre principale.",
     "closeWindow": "Fermer cette fenêtre",
     "foundCount_one": "{{count}} caméra trouvée, hors écran. Cliquer pour afficher",
-    "foundCount_many": "{{count}} caméras trouvées, hors écran. Cliquer pour afficher",
     "foundCount_other": "{{count}} caméras trouvées, hors écran. Cliquer pour afficher",
     "minimize": "Réduire",
     "restore": "Restaurer",
@@ -2855,7 +2854,6 @@
       "bitrate": "Débit",
       "lossShort": "{{p}} % de perte",
       "errorsShort_one": "{{count}} erreur",
-      "errorsShort_many": "{{count}} erreurs",
       "errorsShort_other": "{{count}} erreurs",
       "resolution": "Résolution",
       "codec": "Codec",
@@ -2868,7 +2866,6 @@
       "loss": "Perte de paquets",
       "lossHelp": "Paquets jamais arrivés pendant les dernières secondes, et au total depuis l'activation des statistiques.",
       "lostTotal_one": "{{count}} perdu",
-      "lostTotal_many": "{{count}} perdus",
       "lostTotal_other": "{{count}} perdus",
       "jitter": "Gigue",
       "jitterHelp": "Irrégularité de l'arrivée des images (gigue inter-arrivée RFC 3550). Une forte gigue avec une caméra stable signifie une liaison saturée ou sans fil.",
@@ -2879,7 +2876,6 @@
       "skippedHelp": "Images non affichées pendant les 5 dernières s : le décodeur a pris du retard (la faible latence saute des images pour rester en direct), ou a attendu une image clé après une perte.",
       "skippedValue": "{{n}} images",
       "errors_one": "{{count}} erreur de décodage",
-      "errors_many": "{{count}} erreurs de décodage",
       "errors_other": "{{count}} erreurs de décodage",
       "transportLabel": "Liaison",
       "transport": {
@@ -2896,7 +2892,10 @@
         "fair": "Correct",
         "poor": "Mauvais",
         "idle": "Aucune image"
-      }
+      },
+      "errorsShort_many": "{{count}} erreurs",
+      "lostTotal_many": "{{count}} perdus",
+      "errors_many": "{{count}} erreurs de décodage"
     },
     "capture": {
       "find": "Périphériques de capture USB",
@@ -2940,7 +2939,8 @@
       "volume": "Volume du son vidéo",
       "volumeHelp": "Activez ou coupez le son de chaque vidéo avec le bouton haut-parleur sur la vidéo, ou depuis son menu clic droit. UAVcast envoie le son d'une caméra sur son port vidéo + 2."
     },
-    "popOutHidden": "Ouvrir dans sa propre fenêtre"
+    "popOutHidden": "Ouvrir dans sa propre fenêtre",
+    "foundCount_many": "{{count}} caméras trouvées, hors écran. Cliquer pour afficher"
   },
   "ftpErrors": {
     "nocard": "Le pilote automatique n'a pas de carte SD, ou ne parvient pas à la lire. Insérez une carte FAT32 et redémarrez le pilote automatique. Les dossiers intégrés comme @SYS fonctionnent toujours.",
@@ -3418,7 +3418,6 @@
     "logs": {
       "newest": "Télécharger le plus récent",
       "downloadN_one": "Télécharger {{count}} journal",
-      "downloadN_many": "Télécharger {{count}} journaux",
       "downloadN_other": "Télécharger {{count}} journaux",
       "none": "Aucun journal sur le véhicule.",
       "disarmFirst": "ArduPilot ne liste et n'envoie ses journaux qu'à l'état désarmé. Ils s'affichent ici une fois le véhicule désarmé.",
@@ -3430,7 +3429,6 @@
       "empty": "Vide",
       "emptyHelp": "Le véhicule liste ce journal, mais il ne contient encore aucune donnée : rien à télécharger.",
       "summary_one": "{{count}} journal · {{size}}",
-      "summary_many": "{{count}} journaux · {{size}}",
       "summary_other": "{{count}} journaux · {{size}}",
       "erase": "Tout effacer",
       "eraseConfirm": "Effacer tous les journaux ?",
@@ -3443,7 +3441,9 @@
       "autoSaved": "Journal {{id}} enregistré dans le dossier des journaux",
       "autoFailed": "Échec du journal {{id}} : {{error}}",
       "gone": "Le journal {{id}} n’est plus sur le véhicule. La liste a été actualisée.",
-      "savedOne": "Journal {{id}} enregistré"
+      "savedOne": "Journal {{id}} enregistré",
+      "downloadN_many": "Télécharger {{count}} journaux",
+      "summary_many": "{{count}} journaux · {{size}}"
     },
     "fw": {
       "step1": "Trouver la carte",
@@ -3529,7 +3529,6 @@
     },
     "inspector": {
       "total_one": "{{count}} message · {{hz}} msg/s",
-      "total_many": "{{count}} messages · {{hz}} msg/s",
       "total_other": "{{count}} messages · {{hz}} msg/s",
       "filter": "Filtrer les messages",
       "resume": "Reprendre",
@@ -3550,7 +3549,6 @@
       "via": "via {{link}}",
       "on": "sur {{link}}",
       "types_one": "{{count}} type",
-      "types_many": "{{count}} types",
       "types_other": "{{count}} types",
       "none": "Aucun message pour le moment.",
       "kinds": {
@@ -3572,7 +3570,9 @@
         "tracker": "Antenne de suivi",
         "bridge": "Pont",
         "other": "Autre"
-      }
+      },
+      "total_many": "{{count}} messages · {{hz}} msg/s",
+      "types_many": "{{count}} types"
     },
     "vehicle": {
       "reboot": "Redémarrage",
@@ -3918,10 +3918,10 @@
     "maxAgeHelp": "Les journaux de télémétrie plus anciens que ce délai sont supprimés. Les journaux téléchargés depuis le véhicule sont conservés.",
     "never": "Jamais",
     "days_one": "{{count}} jour",
-    "days_many": "{{count}} jours",
     "days_other": "{{count}} jours",
     "csv": "Enregistrer un journal CSV des données de télémétrie",
-    "csvHelp": "Écrit aussi un .csv à côté de chaque .tlog."
+    "csvHelp": "Écrit aussi un .csv à côté de chaque .tlog.",
+    "days_many": "{{count}} jours"
   },
   "replay": {
     "badge": "REJEU",
@@ -3997,7 +3997,6 @@
     "title": "Trafic ADS-B",
     "show": "Afficher le trafic",
     "count_one": "{{count}} aéronef",
-    "count_many": "{{count}} aéronefs",
     "count_other": "{{count}} aéronefs",
     "labels": "Indicatif et altitude",
     "sourceLabel": "Source du trafic",
@@ -4024,7 +4023,6 @@
       "radiusHelp": "Autour du véhicule, ou du centre de la carte lorsque le véhicule n'a pas de position. Jusqu'à 460 km.",
       "waiting": "En attente de la position du véhicule ou de la carte…",
       "ok_one": "{{count}} aéronef · toutes les {{s}} s",
-      "ok_many": "{{count}} aéronefs · toutes les {{s}} s",
       "ok_other": "{{count}} aéronefs · toutes les {{s}} s",
       "error": "{{error}} · nouvelle tentative dans {{s}} s",
       "limited": "Limite de requêtes atteinte · nouvelle tentative dans {{s}} s",
@@ -4032,7 +4030,8 @@
       "terms": {
         "personal": "gratuit pour un usage personnel et non commercial",
         "odbl": "ODbL 1.0 · 500 requêtes par jour, donc mise à jour une fois par minute"
-      }
+      },
+      "ok_many": "{{count}} aéronefs · toutes les {{s}} s"
     },
     "proximity": "Alerte de proximité",
     "warnWithin": "Alerte à moins de",
@@ -4111,14 +4110,15 @@
       "noCentre": "En attente d'un véhicule ou d'une position sur la carte…",
       "connecting": "Connexion à Open Glider Network…",
       "connected_one": "{{count}} aéronef · {{messages}} messages",
-      "connected_many": "{{count}} d'aéronefs · {{messages}} messages",
       "connected_other": "{{count}} aéronefs · {{messages}} messages",
       "error": "Non connecté : {{error}} (nouvel essai dans {{s}} s)",
       "terms": "ODbL, vie privée des propriétaires respectée",
       "hidden_one": "{{count}} masqué à la demande du propriétaire",
-      "hidden_many": "{{count}} de masqués à la demande des propriétaires",
-      "hidden_other": "{{count}} masqués à la demande des propriétaires"
-    }
+      "hidden_other": "{{count}} masqués à la demande des propriétaires",
+      "connected_many": "{{count}} d'aéronefs · {{messages}} messages",
+      "hidden_many": "{{count}} de masqués à la demande des propriétaires"
+    },
+    "count_many": "{{count}} aéronefs"
   },
   "joystick": {
     "title": "Manette",
@@ -4617,16 +4617,12 @@
       "release": "Relâcher pour envoyer",
       "send": "{{label}} · {{n}}",
       "title_one": "{{label}} · 1 véhicule",
-      "title_many": "{{label}} · {{count}} véhicules",
       "title_other": "{{label}} · {{count}} véhicules",
       "sends_one": "Envoi à 1 véhicule",
-      "sends_many": "Envoie à {{count}} véhicules",
       "sends_other": "Envoi à {{count}} véhicules",
       "warned_one": "1 avec avertissements",
-      "warned_many": "{{count}} avec avertissements",
       "warned_other": "{{count}} avec avertissements",
       "gone_one": "1 véhicule sélectionné ne fait plus partie de la flotte",
-      "gone_many": "{{count}} véhicules sélectionnés ne font plus partie de la flotte",
       "gone_other": "{{count}} véhicules sélectionnés ne font plus partie de la flotte",
       "point": "Point",
       "keepAlt": "Garder",
@@ -4638,7 +4634,11 @@
       "seconds": "s",
       "gapTotal": "le dernier démarre après {{s}} s",
       "first": "premier",
-      "after": "+{{s}} s"
+      "after": "+{{s}} s",
+      "title_many": "{{label}} · {{count}} véhicules",
+      "sends_many": "Envoie à {{count}} véhicules",
+      "warned_many": "{{count}} avec avertissements",
+      "gone_many": "{{count}} véhicules sélectionnés ne font plus partie de la flotte"
     },
     "job": {
       "running": "En cours · {{s}} s",
@@ -4764,19 +4764,18 @@
       "done": "{{name}} désappairé"
     },
     "count_one": "1 véhicule",
-    "count_many": "{{count}} véhicules",
     "count_other": "{{count}} véhicules",
     "toAll_one": "le seul véhicule",
-    "toAll_many": "les {{count}} véhicules",
     "toAll_other": "les {{count}} véhicules",
     "fitAll": "Afficher toute la flotte et la garder à l'écran",
     "window": "Flotte",
     "minimize": "Réduire la flotte dans la navigation",
-    "popOut": "Ouvrir la flotte dans sa propre fenêtre"
+    "popOut": "Ouvrir la flotte dans sa propre fenêtre",
+    "count_many": "{{count}} véhicules",
+    "toAll_many": "les {{count}} véhicules"
   },
   "pair": {
     "newTitle_one": "Nouveau véhicule détecté",
-    "newTitle_many": "{{count}} nouveaux véhicules repérés",
     "newTitle_other": "{{count}} nouveaux véhicules détectés",
     "newHelp": "Entendu sur vos liaisons mais absent de la flotte. Seuls les véhicules que vous ajoutez reçoivent des commandes, et ils rejoignent d'eux-mêmes la fois suivante. Un véhicule sur une liaison que vous ajoutez avec Ajouter un véhicule rejoint de lui-même. Un ID système peut être usurpé : la signature MAVLink 2, à venir, en fera une vérification réelle.",
     "heard": "Dernier signal il y a {{s}} s",
@@ -4791,7 +4790,8 @@
     "reassigning": "écriture de l'ID {{sysid}} et redémarrage…",
     "reassigned": "ID {{sysid}} désormais",
     "reassignFailed": "impossible de modifier l'ID",
-    "reassignLabel": "Nouvel ID {{from}} → {{to}}"
+    "reassignLabel": "Nouvel ID {{from}} → {{to}}",
+    "newTitle_many": "{{count}} nouveaux véhicules repérés"
   },
   "crash": {
     "title": "Une erreur est survenue",
@@ -4874,7 +4874,6 @@
     "fix": "Corriger",
     "bundled": "Textes de contrôle issus de la liste PX4 intégrée à MavCraft : la liste du véhicule n'a pas pu être lue.",
     "chip_one": "Armement impossible · {{count}} problème",
-    "chip_many": "Armement impossible · {{count}} problèmes",
     "chip_other": "Armement impossible · {{count}} problèmes",
     "chipNoDetail": "Armement impossible",
     "chipTitle": "L'autopilote refuse de s'armer. Cliquez pour voir les raisons.",
@@ -4911,7 +4910,8 @@
       "gyro": "Gyroscope",
       "open_drone_id": "Remote ID",
       "other": "Autre"
-    }
+    },
+    "chip_many": "Armement impossible · {{count}} problèmes"
   },
   "preflight": {
     "profile": {
@@ -4986,11 +4986,11 @@
       "stored": "{{pct}} enregistré",
       "nothingDue": "Rien à prévoir",
       "serviceDue_one": "{{count}} pièce à remplacer",
-      "serviceDue_many": "{{count}} pièces à remplacer",
       "serviceDue_other": "{{count}} pièces à remplacer",
       "serviceSoon_one": "{{count}} pièce bientôt à remplacer",
-      "serviceSoon_many": "{{count}} pièces bientôt à remplacer",
-      "serviceSoon_other": "{{count}} pièces bientôt à remplacer"
+      "serviceSoon_other": "{{count}} pièces bientôt à remplacer",
+      "serviceDue_many": "{{count}} pièces à remplacer",
+      "serviceSoon_many": "{{count}} pièces bientôt à remplacer"
     },
     "rule": {
       "known": "connu"
@@ -5016,10 +5016,10 @@
     },
     "armPrompt": {
       "title_one": "{{count}} élément pré-vol non validé",
-      "title_many": "{{count}} points de contrôle avant vol non validés",
       "title_other": "{{count}} éléments pré-vol non validés",
       "open": "Ouvrir la liste de contrôle",
-      "armAnyway": "Armer quand même"
+      "armAnyway": "Armer quand même",
+      "title_many": "{{count}} points de contrôle avant vol non validés"
     },
     "mapCacheHow": "Plan › Mettre cette mission en cache télécharge ce qui manque.",
     "mapCacheBrowsed": "Les conditions d'utilisation de cette carte n'autorisent pas les téléchargements : seules les tuiles que vous avez consultées sont conservées. Déplacez-vous sur la zone de mission aux zooms nécessaires, ou choisissez Kartverket, USGS ou un serveur personnalisé.",
@@ -5363,10 +5363,8 @@
     "noMatch": "Aucune valeur ne correspond",
     "noPinned": "Rien d'épinglé pour l'instant. Mettez une valeur en étoile pour l'ajouter aux valeurs rapides sur la carte.",
     "count_one": "{{count}} valeur",
-    "count_many": "{{count}} valeurs",
     "count_other": "{{count}} valeurs",
     "messages_one": "{{count}} message",
-    "messages_many": "{{count}} messages",
     "messages_other": "{{count}} messages",
     "pinHint": "Épingler sur la carte",
     "pin": "Épingler {{what}} aux valeurs rapides",
@@ -5551,7 +5549,9 @@
       "removeValue": "Retirer la valeur",
       "remove": "Retirer le gadget",
       "aria": "Valeurs rapides avec {{n}} valeurs. Appuyez sur la touche menu ou Maj+F10 pour les options"
-    }
+    },
+    "count_many": "{{count}} valeurs",
+    "messages_many": "{{count}} messages"
   },
   "payload": {
     "title": "Contrôle de charge utile",
@@ -5809,7 +5809,9 @@
       "esc": "Choisissez le protocole ESC des moteurs de sustentation et vérifiez les niveaux de rotation. DShot ne nécessite pas de calibration.",
       "loopRate": "Un QuadPlane a besoin d'au moins 100 Hz ; 300 Hz est sa valeur par défaut. Un changement nécessite un redémarrage.",
       "firstHover": "Réglez les valeurs du premier vol, puis faites un vol stationnaire en QSTABILIZE, près du sol.",
-      "quicktune": "Activez Quicktune et affectez-lui un interrupteur RC. Réglez en QLOITER par temps calme, à environ 3 m de hauteur."
+      "quicktune": "Activez Quicktune et affectez-lui un interrupteur RC. Réglez en QLOITER par temps calme, à environ 3 m de hauteur.",
+      "serial": "Vérifiez avec quoi communique chaque port série : récepteur, GPS, radio de télémétrie. Réglez le port du récepteur avant de calibrer la radio.",
+      "rangefinder": "Vous avez un lidar ou un sonar ? Choisissez son type et l’endroit où il est branché. Sinon, appuyez sur Suivant."
     },
     "needed": {
       "frame": "Le cadre n'est pas encore défini. Choisissez-en un, puis redémarrez le véhicule.",
@@ -5820,7 +5822,8 @@
       "modes": "Aucun canal de mode de vol n'est défini.",
       "servos": "Corrigez d'abord les sorties : un moteur est sur deux sorties, ou les réglages d'inclinaison / de tailsitter ne correspondent pas.",
       "esc": "Un réglage des moteurs de sustentation empêche le véhicule de s'armer. Voir l'avertissement ci-dessus.",
-      "loopRate": "La fréquence de boucle est inférieure à 100 Hz : ArduPlane n'armera pas un QuadPlane dans cet état."
+      "loopRate": "La fréquence de boucle est inférieure à 100 Hz : ArduPlane n'armera pas un QuadPlane dans cet état.",
+      "rangefinder": "Le télémètre ne peut pas démarrer ainsi. Voir l’avertissement ci-dessus."
     }
   },
   "proximity": {
@@ -5955,9 +5958,9 @@
     "menuHint": "Pour un modem satellite ou une liaison de secours lente : seules les commandes y passent, et le véhicule envoie une courte mise à jour toutes les quelques secondes quand sa liaison principale est perdue.",
     "row": {
       "active_one": "Satellite · {{names}} · il y a {{s}} s",
-      "active_many": "Satellite · {{count}} véhicules · il y a {{s}} s",
       "active_other": "Satellite · {{count}} véhicules · il y a {{s}} s",
-      "standby": "Satellite · en veille, utilisée si la liaison principale est perdue"
+      "standby": "Satellite · en veille, utilisée si la liaison principale est perdue",
+      "active_many": "Satellite · {{count}} véhicules · il y a {{s}} s"
     },
     "viaSatellite": "Via satellite · il y a {{s}} s",
     "bytesHint": "Octets envoyés et reçus sur cette liaison depuis le lancement de l’application",
@@ -5966,13 +5969,13 @@
     "reset": "Réinitialiser le compteur",
     "held": "Mis en attente",
     "heldValue_one": "{{count}} message (flux, téléchargements)",
-    "heldValue_many": "{{count}} messages (flux, téléchargements)",
     "heldValue_other": "{{count}} messages (flux, téléchargements)",
     "chip": "SAT {{s}} s",
     "chipHint": "Liaison principale perdue : le véhicule est entendu par sa liaison satellite, une courte mise à jour toutes les quelques secondes. L’attitude et certaines valeurs sont anciennes. {{bytes}} jusqu’ici.",
     "hud": "Liaison satellite · attitude non en direct",
     "toastOn": "Liaison principale perdue : passage sur la liaison satellite. Les mises à jour arrivent toutes les quelques secondes ; les commandes sont lentes.",
-    "toastOff": "Liaison principale rétablie : fin de la liaison satellite."
+    "toastOff": "Liaison principale rétablie : fin de la liaison satellite.",
+    "heldValue_many": "{{count}} messages (flux, téléchargements)"
   },
   "speed": {
     "title": "Vitesse",
@@ -6128,7 +6131,6 @@
     "noCurrent": "Faites voler ce véhicule une fois (plus d’une minute) pour apprendre son courant consommé, ou saisissez un courant moyen.",
     "amps": "Courant moyen",
     "ampsLearned_one": "Courant moyen ({{count}} vol)",
-    "ampsLearned_many": "Courant moyen ({{count}} vols)",
     "ampsLearned_other": "Courant moyen ({{count}} vols)",
     "ampsHint": "Courant batterie moyen en vol. Appris sur les derniers vols de ce véhicule ; saisissez une valeur pour utiliser la vôtre, effacez-la pour revenir en arrière.",
     "more": "Autres",
@@ -6147,7 +6149,8 @@
     "ratesDefault": "Valeurs par défaut pour un copter : connectez un véhicule pour utiliser les siennes.",
     "useVehicleSpeed": "Utiliser la vitesse du véhicule ({{speed}})",
     "useVehicleSpeedHint": "Règle la vitesse du plan sur le paramètre de vitesse de croisière du véhicule.",
-    "terrainGuessed": "Pas encore de données d’altitude pour les hauteurs en repère terrain : elles sont comptées comme hauteurs au-dessus de l’origine."
+    "terrainGuessed": "Pas encore de données d’altitude pour les hauteurs en repère terrain : elles sont comptées comme hauteurs au-dessus de l’origine.",
+    "ampsLearned_many": "Courant moyen ({{count}} vols)"
   },
   "sub": {
     "hud": {
@@ -6239,9 +6242,9 @@
       "leakLead": "Un capteur de fuite mouillé déclenche une alarme rouge dans MavCraft et peut faire remonter le sous-marin.",
       "leakType": "Type de capteur",
       "leakTypes": {
+        "-1": "Aucun",
         "0": "Numérique",
-        "1": "Analogique",
-        "-1": "Aucun"
+        "1": "Analogique"
       },
       "leakPin": "Broche",
       "leakPinHelp": "Broche de la carte à laquelle la sonde est reliée.",
@@ -6266,33 +6269,33 @@
   },
   "fold": {
     "found_one": "{{count}} trouvé",
-    "found_many": "{{count}} trouvés",
     "found_other": "{{count}} trouvés",
     "running": "En cours",
     "armed": "Armé",
     "disarmed": "Désarmé",
     "done": "{{done}} sur {{total}} faits",
     "channels_one": "{{count}} canal",
-    "channels_many": "{{count}} canaux",
     "channels_other": "{{count}} canaux",
     "relays_one": "{{count}} relais",
-    "relays_many": "{{count}} relais",
     "relays_other": "{{count}} relais",
     "aux_one": "{{count}} fonction",
-    "aux_many": "{{count}} fonctions",
     "aux_other": "{{count}} fonctions",
     "on_one": "{{count}} actif",
-    "on_many": "{{count}} actifs",
     "on_other": "{{count}} actifs",
     "silenced_one": "{{count}} acquittée",
-    "silenced_many": "{{count}} acquittées",
     "silenced_other": "{{count}} acquittées",
     "muted_one": "{{count}} en sourdine",
-    "muted_many": "{{count}} en sourdine",
     "muted_other": "{{count}} en sourdine",
     "rules_one": "{{count}} règle",
-    "rules_many": "{{count}} règles",
-    "rules_other": "{{count}} règles"
+    "rules_other": "{{count}} règles",
+    "found_many": "{{count}} trouvés",
+    "channels_many": "{{count}} canaux",
+    "relays_many": "{{count}} relais",
+    "aux_many": "{{count}} fonctions",
+    "on_many": "{{count}} actifs",
+    "silenced_many": "{{count}} acquittées",
+    "muted_many": "{{count}} en sourdine",
+    "rules_many": "{{count}} règles"
   },
   "acfly": {
     "banner": "Contrôleur de vol ACFLY, micrologiciel {{version}}. Son heartbeat indique PX4, mais ses réglages lui sont propres. MavCraft vérifie chaque valeur par rapport aux limites d’ACFLY et la relit après écriture.",
@@ -6348,10 +6351,10 @@
       "u": "Inconnu"
     },
     "status_one": "Envoi de {{count}} véhicule vers {{target}} · {{sent}} événements",
-    "status_many": "Envoi de {{count}} véhicules vers {{target}} · {{sent}} événements",
     "status_other": "Envoi de {{count}} véhicules vers {{target}} · {{sent}} événements",
     "sendError": "Envoi impossible : {{error}}",
-    "error": "Impossible de démarrer Cursor-on-Target : {{error}}"
+    "error": "Impossible de démarrer Cursor-on-Target : {{error}}",
+    "status_many": "Envoi de {{count}} véhicules vers {{target}} · {{sent}} événements"
   },
   "armFirst": {
     "title": "Armement requis d’abord",
@@ -6391,18 +6394,18 @@
     "checks": {
       "failing_zero": "Le véhicule indique qu'il ne peut pas être armé pour le moment",
       "failing_one": "{{count}} vérification d’armement en échec",
-      "failing_many": "{{count}} vérifications d’armement en échec",
       "failing_other": "{{count}} vérifications d’armement en échec",
       "ok": "Aucune vérification d’armement en échec signalée",
       "unknown": "Vérifications d’armement pas encore signalées",
       "fleetWarning": "Dernier message du véhicule",
       "more": "+{{count}} de plus",
       "preflight_one": "Liste de contrôle avant vol : {{count}} point ouvert",
-      "preflight_many": "Liste de contrôle avant vol : {{count}} points ouverts",
       "preflight_other": "Liste de contrôle avant vol : {{count}} points ouverts",
       "warnings_one": "Aucune vérification d’armement en échec, {{count}} avertissement",
-      "warnings_many": "Aucune vérification d’armement en échec, {{count}} avertissements",
-      "warnings_other": "Aucune vérification d’armement en échec, {{count}} avertissements"
+      "warnings_other": "Aucune vérification d’armement en échec, {{count}} avertissements",
+      "failing_many": "{{count}} vérifications d’armement en échec",
+      "preflight_many": "Liste de contrôle avant vol : {{count}} points ouverts",
+      "warnings_many": "Aucune vérification d’armement en échec, {{count}} avertissements"
     },
     "done": {
       "takeoff": "Armé, décollage à {{alt}}",
@@ -6417,15 +6420,15 @@
     "buttonTip": "Le véhicule est désarmé : un seul glissement l’arme d’abord, avec ses vérifications d’armement affichées",
     "fleet": {
       "takeoff_one": "{{mode}} ne fait rien sur {{count}} véhicule désarmé tant qu’il n’est pas armé.",
-      "takeoff_many": "{{mode}} ne fait rien sur {{count}} véhicules désarmés tant qu’ils ne sont pas armés.",
       "takeoff_other": "{{mode}} ne fait rien sur {{count}} véhicules désarmés tant qu’ils ne sont pas armés.",
       "mission_one": "La mission ne démarrera pas sur {{count}} véhicule désarmé tant qu’il n’est pas armé.",
-      "mission_many": "La mission ne démarrera pas sur {{count}} véhicules désarmés tant qu’ils ne sont pas armés.",
       "mission_other": "La mission ne démarrera pas sur {{count}} véhicules désarmés tant qu’ils ne sont pas armés.",
       "switch": {
         "takeoff": "Armer et décoller à la place",
         "mission": "Armer et lancer la mission à la place"
-      }
+      },
+      "takeoff_many": "{{mode}} ne fait rien sur {{count}} véhicules désarmés tant qu’ils ne sont pas armés.",
+      "mission_many": "La mission ne démarrera pas sur {{count}} véhicules désarmés tant qu’ils ne sont pas armés."
     }
   },
   "webviewTooOld": {

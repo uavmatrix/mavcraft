@@ -5752,7 +5752,9 @@
       "esc": "Valitse nostomoottoreiden ESC-protokolla ja tarkista pyörimistasot. DShot ei vaadi kalibrointia.",
       "loopRate": "QuadPlane tarvitsee vähintään 100 Hz; 300 Hz on sen oletus. Muutos vaatii uudelleenkäynnistyksen.",
       "firstHover": "Aseta ensilennon arvot ja leiju kerran tilassa QSTABILIZE lähellä maanpintaa.",
-      "quicktune": "Kytke Quicktune päälle ja anna sille RC-kytkin. Säädä tilassa QLOITER tyynellä säällä noin 3 m korkeudessa."
+      "quicktune": "Kytke Quicktune päälle ja anna sille RC-kytkin. Säädä tilassa QLOITER tyynellä säällä noin 3 m korkeudessa.",
+      "serial": "Tarkista, mihin kukin sarjaportti on yhteydessä: vastaanotin, GPS vai telemetriaradio. Aseta vastaanottimen portti ennen radion kalibrointia.",
+      "rangefinder": "Onko sinulla lidar tai sonar? Valitse sen tyyppi ja liitäntäpaikka. Jos ei ole, paina Seuraava."
     },
     "needed": {
       "frame": "Runkoa ei ole vielä asetettu. Valitse se ja käynnistä kulkuneuvo uudelleen.",
@@ -5763,7 +5765,8 @@
       "modes": "Lentotilan kanavaa ei ole asetettu.",
       "servos": "Korjaa ulostulot ensin: moottori on kahdessa ulostulossa, tai kallistuksen/tailsitterin asetukset eivät täsmää.",
       "esc": "Nostomoottorin asetus estää ajoneuvoa aseistumasta. Katso yllä oleva varoitus.",
-      "loopRate": "Silmukkataajuus on alle 100 Hz: ArduPlane ei aseista QuadPlanea tällä tavalla."
+      "loopRate": "Silmukkataajuus on alle 100 Hz: ArduPlane ei aseista QuadPlanea tällä tavalla.",
+      "rangefinder": "Etäisyysanturi ei voi käynnistyä näin. Katso yllä oleva varoitus."
     }
   },
   "proximity": {
@@ -6179,9 +6182,9 @@
       "leakLead": "Märkä vuotoanturi nostaa MavCraftissa punaisen hälytyksen ja voi nostaa aluksen pinnalle.",
       "leakType": "Anturin tyyppi",
       "leakTypes": {
+        "-1": "Ei mitään",
         "0": "Digitaalinen",
-        "1": "Analoginen",
-        "-1": "Ei mitään"
+        "1": "Analoginen"
       },
       "leakPin": "Nasta",
       "leakPinHelp": "Piirilevyn nasta, johon anturi on kytketty.",

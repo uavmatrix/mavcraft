@@ -387,8 +387,6 @@
     "waiting": "Spojení otevřeno, čekám na vozidlo…",
     "reconnectingShort": "Spojení ztraceno, obnovuji…",
     "vehicleCount_one": "{{count}} vozidlo",
-    "vehicleCount_few": "{{count}} vozidla",
-    "vehicleCount_many": "{{count}} vozidel",
     "vehicleCount_other": "{{count}} vozidel",
     "label": {
       "udp": "UDP · port {{port}}",
@@ -427,9 +425,11 @@
     "swarmSpacing": "Rozestup",
     "swarmSpacingHelp": "Metry mezi sousedními kopter na zemi (3 až 50)",
     "swarmStart_one": "Spustit roj · 1 koptér",
+    "swarmStart_other": "Spustit roj · {{count}} kopterů",
+    "vehicleCount_few": "{{count}} vozidla",
+    "vehicleCount_many": "{{count}} vozidel",
     "swarmStart_few": "Spustit roj · {{count}} kopteři",
-    "swarmStart_many": "Spustit roj · {{count}} kopterů",
-    "swarmStart_other": "Spustit roj · {{count}} kopterů"
+    "swarmStart_many": "Spustit roj · {{count}} kopterů"
   },
   "terrain": {
     "chip": "Terén",
@@ -493,8 +493,6 @@
       "clear": "Vymazat",
       "cleared": "Mezipaměť prohlížení vymazána",
       "tiles_one": "{{count}} dlaždice",
-      "tiles_few": "{{count}} dlaždice",
-      "tiles_many": "{{count}} dlaždic",
       "tiles_other": "{{count}} dlaždic",
       "tilesOf": "{{n}} z {{total}} dlaždic",
       "add": "Přidat oblast",
@@ -502,13 +500,9 @@
       "importHelp": "Importovat balík dlaždic (.mvxtiles) nebo soubor MBTiles",
       "export": "Exportovat",
       "exportN_one": "Exportovat {{count}} sadu",
-      "exportN_few": "Exportovat {{count}} sady",
-      "exportN_many": "Exportovat {{count}} sad",
       "exportN_other": "Exportovat {{count}} sad",
       "exported": "Uloženo do {{path}}",
       "importedN_one": "Importována {{count}} sada dlaždic",
-      "importedN_few": "Importovány {{count}} sady dlaždic",
-      "importedN_many": "Importováno {{count}} sad dlaždic",
       "importedN_other": "Importováno {{count}} sad dlaždic",
       "imported": "Importováno",
       "newArea": "Nová offline oblast",
@@ -534,8 +528,6 @@
       "complete": "Dokončeno",
       "incomplete": "Nedokončeno",
       "failed_one": "{{count}} selhání",
-      "failed_few": "{{count}} selhání",
-      "failed_many": "{{count}} selhání",
       "failed_other": "{{count}} selhání",
       "terrainOnly": "Pouze terén",
       "terrainOnlyHelp": "Stahuje se pouze výška terénu. Mapové dlaždice, které jste si již prohlédli, zůstávají v mezipaměti prohlížení.",
@@ -552,7 +544,15 @@
       "missionLevel": {
         "cached": "Mapa a terén pro tuto misi jsou uloženy.",
         "partial": "Mapa nebo terén pro tuto misi nejsou plně uloženy."
-      }
+      },
+      "tiles_few": "{{count}} dlaždice",
+      "tiles_many": "{{count}} dlaždic",
+      "exportN_few": "Exportovat {{count}} sady",
+      "exportN_many": "Exportovat {{count}} sad",
+      "importedN_few": "Importovány {{count}} sady dlaždic",
+      "importedN_many": "Importováno {{count}} sad dlaždic",
+      "failed_few": "{{count}} selhání",
+      "failed_many": "{{count}} selhání"
     },
     "tokens": "API klíče",
     "tokensHelp": "Odemkněte další poskytovatele. Klíče zůstávají na tomto počítači.",
@@ -654,21 +654,21 @@
       "notSet": "Nenastaveno",
       "dark": "Tmavá",
       "keys_one": "{{count}} klíč",
-      "keys_few": "{{count}} klíče",
-      "keys_many": "{{count}} klíčů",
       "keys_other": "{{count}} klíčů",
       "areas_one": "{{count}} oblast",
-      "areas_few": "{{count}} oblasti",
-      "areas_many": "{{count}} oblastí",
       "areas_other": "{{count}} oblastí",
       "cache": "{{disk}} MB disk · {{mem}} MB paměť",
       "values_one": "{{count}} hodnota",
-      "values_few": "{{count}} hodnoty",
-      "values_many": "{{count}} hodnot",
       "values_other": "{{count}} hodnot",
       "linesOn": "{{count}} z {{total}} zapnuto",
       "behindHudOn": "Za HUD",
-      "behindHudOff": "Ne za HUD"
+      "behindHudOff": "Ne za HUD",
+      "keys_few": "{{count}} klíče",
+      "keys_many": "{{count}} klíčů",
+      "areas_few": "{{count}} oblasti",
+      "areas_many": "{{count}} oblastí",
+      "values_few": "{{count}} hodnoty",
+      "values_many": "{{count}} hodnot"
     },
     "noGpsAtOrigin": "Bez GPS · na počátku EKF",
     "ekfOrigin": "Počátek EKF",
@@ -678,15 +678,11 @@
   "messages": {
     "none": "Žádné zprávy",
     "title_one": "{{count}} zpráva",
-    "title_few": "{{count}} zprávy",
-    "title_many": "{{count}} zpráv",
     "title_other": "{{count}} zpráv",
     "resize": "Přetažením změníte velikost, dvojklikem obnovíte výchozí",
     "expand": "Zobrazit zprávy",
     "collapse": "Skrýt zprávy",
     "unread_one": "{{count}} nepřečtené varování nebo chyba",
-    "unread_few": "{{count}} nepřečtená varování nebo chyby",
-    "unread_many": "{{count}} nepřečtených varování nebo chyb",
     "unread_other": "{{count}} nepřečtených varování nebo chyb",
     "levelFilter": "Zobrazit úroveň",
     "all": "Vše",
@@ -728,8 +724,6 @@
     "openInMessages": "Otevřít ve Zprávách",
     "moreLines": "+{{count}} dalších",
     "morePopups_one": "+{{count}} další vyskakovací okno",
-    "morePopups_few": "+{{count}} další vyskakovací okna",
-    "morePopups_many": "+{{count}} dalších vyskakovacích oken",
     "morePopups_other": "+{{count}} dalších vyskakovacích oken",
     "settingsPane": {
       "popups": "Vyskakovací zprávy",
@@ -768,7 +762,13 @@
       "activeHelp": "Nedávná a stále se opakující varování a chyby, spojení a GPS",
       "muted": "Ztlumené texty",
       "mutedNone": "Žádné. Ztlumte text z jeho řádku v panelu Zprávy."
-    }
+    },
+    "title_few": "{{count}} zprávy",
+    "title_many": "{{count}} zpráv",
+    "unread_few": "{{count}} nepřečtená varování nebo chyby",
+    "unread_many": "{{count}} nepřečtených varování nebo chyb",
+    "morePopups_few": "+{{count}} další vyskakovací okna",
+    "morePopups_many": "+{{count}} dalších vyskakovacích oken"
   },
   "mode": {
     "ACRO": "Acro",
@@ -872,8 +872,6 @@
     "clearRecent": "Vymazat",
     "recentSearches": "Nedávná hledání",
     "more_one": "{{count}} další",
-    "more_few": "{{count}} další",
-    "more_many": "{{count}} dalších",
     "more_other": "{{count}} dalších",
     "drawer": "Panel",
     "failsafe": "Failsafe",
@@ -984,7 +982,9 @@
       "opensAt": "Otevře panel {{drawer}} na tomto nastavení.",
       "default": "Výchozí {{value}}"
     },
-    "notShown": "„{{label}}“ se právě nezobrazuje. Objeví se, až to vyžadují nastavení kolem něj."
+    "notShown": "„{{label}}“ se právě nezobrazuje. Objeví se, až to vyžadují nastavení kolem něj.",
+    "more_few": "{{count}} další",
+    "more_many": "{{count}} dalších"
   },
   "params": {
     "all": "Vše",
@@ -1015,12 +1015,8 @@
     "value": "Hodnota",
     "waiting": "Čekám na parametry",
     "write_one": "Zapsat {{count}} změnu",
-    "write_few": "Zapsat {{count}} změny",
-    "write_many": "Zapsat {{count}} změn",
     "write_other": "Zapsat {{count}} změn",
     "writtenCount_one": "Zapsán {{count}} parametr",
-    "writtenCount_few": "Zapsány {{count}} parametry",
-    "writtenCount_many": "Zapsáno {{count}} parametrů",
     "writtenCount_other": "Zapsáno {{count}} parametrů",
     "notWritten": "Nezapsáno: {{names}}. Zkontrolujte hodnoty a zapište znovu.",
     "unit": "Jednotka",
@@ -1034,13 +1030,17 @@
     "resetSelected": "Obnovit {{count}} na výchozí",
     "resetConfirm": "Klepněte znovu pro obnovení {{count}}",
     "resetCount_one": "Obnovit {{count}} parametr na výchozí",
-    "resetCount_few": "Obnovit {{count}} parametry na výchozí",
-    "resetCount_many": "Obnovit {{count}} parametrů na výchozí",
     "resetCount_other": "Obnovit {{count}} parametrů na výchozí",
     "resetOne": "Obnovit na výchozí ({{value}})",
     "clearSelection": "Vymazat",
     "selectShown": "Vybrat všechny zobrazené",
-    "changedHint": "Změněno od připojení"
+    "changedHint": "Změněno od připojení",
+    "write_few": "Zapsat {{count}} změny",
+    "write_many": "Zapsat {{count}} změn",
+    "writtenCount_few": "Zapsány {{count}} parametry",
+    "writtenCount_many": "Zapsáno {{count}} parametrů",
+    "resetCount_few": "Obnovit {{count}} parametry na výchozí",
+    "resetCount_many": "Obnovit {{count}} parametrů na výchozí"
   },
   "planImport": {
     "openHint": "Otevřete misi (.plan, .waypoints) nebo tvary (KML, KMZ, shapefile)",
@@ -1049,8 +1049,6 @@
     "fence": "geofence",
     "rally": "záchytné body",
     "complex_one": "{{count}} obrazec bez bodů trasy",
-    "complex_few": "{{count}} obrazce bez bodů trasy",
-    "complex_many": "{{count}} obrazců bez bodů trasy",
     "complex_other": "{{count}} obrazců bez bodů trasy",
     "title": "Importovat {{name}}",
     "shape": {
@@ -1069,8 +1067,6 @@
     "simplify": "Zjednodušit",
     "simplifyHint": "Vynechá vrcholy blíž než tato hodnota k přímce, aby se obkreslené čáry nepřeměnily ve stovky bodů trasy. 0 ponechá každý vrchol.",
     "wpCount_one": "→ {{count}} bod trasy",
-    "wpCount_few": "→ {{count}} body trasy",
-    "wpCount_many": "→ {{count}} bodů trasy",
     "wpCount_other": "→ {{count}} bodů trasy",
     "replace": "Nahradit aktuální misi",
     "need": {
@@ -1080,13 +1076,17 @@
     "firstOnly": "Použije se první: {{name}}",
     "import": "Importovat",
     "addedWaypoints_one": "Přidán {{count}} bod trasy",
-    "addedWaypoints_few": "Přidány {{count}} body trasy",
-    "addedWaypoints_many": "Přidáno {{count}} bodů trasy",
     "addedWaypoints_other": "Přidáno {{count}} bodů trasy",
     "addedOverlay": "Přidáno {{name}} jako překryv mapy",
     "overlays": "Překryvy mapy",
     "show": "Zobrazit",
-    "hide": "Skrýt"
+    "hide": "Skrýt",
+    "complex_few": "{{count}} obrazce bez bodů trasy",
+    "complex_many": "{{count}} obrazců bez bodů trasy",
+    "wpCount_few": "→ {{count}} body trasy",
+    "wpCount_many": "→ {{count}} bodů trasy",
+    "addedWaypoints_few": "Přidány {{count}} body trasy",
+    "addedWaypoints_many": "Přidáno {{count}} bodů trasy"
   },
   "profile": {
     "toggle": "Profil terénu",
@@ -1104,31 +1104,31 @@
     "minClearance": "Min. odstup",
     "minClearanceHint": "Upozornit, kde se trasa přiblíží k zemi blíže, než je tato hodnota (stoupání z domova a sestup k přistání se nezapočítávají)",
     "warn_one": "{{count}} úsek pod minimálním odstupem (nejnižší {{clearance}} {{unit}})",
-    "warn_few": "{{count}} úseky pod minimálním odstupem (nejnižší {{clearance}} {{unit}})",
-    "warn_many": "{{count}} úseků pod minimálním odstupem (nejnižší {{clearance}} {{unit}})",
     "warn_other": "{{count}} úseků pod minimálním odstupem (nejnižší {{clearance}} {{unit}})",
     "warnHint": "Vyberte první úsek, který je příliš nízko",
     "hit_one": "{{count}} úsek zasahuje do země",
-    "hit_few": "{{count}} úseky zasahují do země",
-    "hit_many": "{{count}} úseků zasahuje do země",
     "hit_other": "{{count}} úseků zasahuje do země",
     "low_one": "{{count}} úsek je příliš blízko země",
-    "low_few": "{{count}} úseky jsou příliš blízko země",
-    "low_many": "{{count}} úseků je příliš blízko země",
     "low_other": "{{count}} úseků je příliš blízko země",
     "chipHint": "Úseky, které zasahují do země nebo budov, nebo se přiblíží pod minimální bezpečnou výšku nad terénem. Kliknutím je zobrazíte.",
     "homeGuessed": "Domov ještě není znám: výšky se měří od země u prvního bodu trasy.",
     "checkNote": "Kontrolováno podle výšek terénu zvolených v Mapa › Nadmořská výška a podle budov, pokud je 3D zobrazení změřilo. Pouze pro plánování.",
     "writeWarn_one": "{{count}} úsek této mise jde do země. Před letem zkontrolujte varování o terénu.",
-    "writeWarn_few": "{{count}} úseky této mise jdou do země. Před letem zkontrolujte varování o terénu.",
-    "writeWarn_many": "{{count}} úseků této mise jde do země. Před letem zkontrolujte varování o terénu.",
     "writeWarn_other": "{{count}} úseků této mise jde do země. Před letem zkontrolujte varování o terénu.",
     "clear": "Bez kolize s terénem",
     "ground": "Země",
     "clearance": "Odstup",
     "loading": "Čtu terén…",
     "empty": "Pro zobrazení terénu pod trasou přidejte dva nebo více bodů trasy.",
-    "noElevation": "Terén je vypnutý. Vyberte zdroj výšek v nastavení mapy, abyste viděli profil."
+    "noElevation": "Terén je vypnutý. Vyberte zdroj výšek v nastavení mapy, abyste viděli profil.",
+    "warn_few": "{{count}} úseky pod minimálním odstupem (nejnižší {{clearance}} {{unit}})",
+    "warn_many": "{{count}} úseků pod minimálním odstupem (nejnižší {{clearance}} {{unit}})",
+    "hit_few": "{{count}} úseky zasahují do země",
+    "hit_many": "{{count}} úseků zasahuje do země",
+    "low_few": "{{count}} úseky jsou příliš blízko země",
+    "low_many": "{{count}} úseků je příliš blízko země",
+    "writeWarn_few": "{{count}} úseky této mise jdou do země. Před letem zkontrolujte varování o terénu.",
+    "writeWarn_many": "{{count}} úseků této mise jde do země. Před letem zkontrolujte varování o terénu."
   },
   "plan": {
     "addRtl": "Přidat RTL",
@@ -1153,8 +1153,6 @@
     "hint": "Kliknutím na mapu přidáte body trasy",
     "home": "Domov",
     "items_one": "{{count}} položka",
-    "items_few": "{{count}} položky",
-    "items_many": "{{count}} položek",
     "items_other": "{{count}} položek",
     "load": "Načíst plán ze souboru",
     "loiterSeconds": "Sekundy kroužení",
@@ -1171,8 +1169,6 @@
     "unsaved": "Neuloženo",
     "upload": "Zapsat misi do vozidla",
     "uploaded_one": "Zapsána {{count}} položka",
-    "uploaded_few": "Zapsány {{count}} položky",
-    "uploaded_many": "Zapsáno {{count}} položek",
     "uploaded_other": "Zapsáno {{count}} položek",
     "itemN": "položka {{n}}",
     "refused": "Nezapsáno: {{what}}",
@@ -1199,19 +1195,19 @@
       "writing": "Zapisuji do {{name}}",
       "writingN": "Zapisuji do {{name}} {{done}}/{{total}}",
       "written_one": "Zapsáno do {{name}} · {{count}} položka · {{time}}",
-      "written_few": "Zapsáno do {{name}} · {{count}} položky · {{time}}",
-      "written_many": "Zapsáno do {{name}} · {{count}} položek · {{time}}",
       "written_other": "Zapsáno do {{name}} · {{count}} položek · {{time}}",
       "read_one": "Stejné jako na {{name}} · {{count}} položka",
-      "read_few": "Stejné jako na {{name}} · {{count}} položky",
-      "read_many": "Stejné jako na {{name}} · {{count}} položek",
       "read_other": "Stejné jako na {{name}} · {{count}} položek",
       "onVehicleHint": "Plán na {{name}} odpovídá tomu na obrazovce.",
       "edited": "Na {{name}} zatím není",
       "editedHint": "Změněno od zápisu nebo načtení. Stiskněte Zapsat, aby se odeslal na {{name}}.",
       "changed": "{{name}} má jiný plán",
       "changedHint": "Plán na {{name}} byl nahrazen odjinud (jinou pozemní stanicí nebo skriptem). Načtěte jej, nebo zapište tento.",
-      "dismiss": "Zavřít"
+      "dismiss": "Zavřít",
+      "written_few": "Zapsáno do {{name}} · {{count}} položky · {{time}}",
+      "written_many": "Zapsáno do {{name}} · {{count}} položek · {{time}}",
+      "read_few": "Stejné jako na {{name}} · {{count}} položky",
+      "read_many": "Stejné jako na {{name}} · {{count}} položek"
     },
     "write": "Zapsat",
     "collapse": "Sbalit",
@@ -1231,16 +1227,12 @@
     "eta": "ETA",
     "dragRow": "Přetažením změníte pořadí (nebo vyberte a použijte šipky)",
     "dragging_one": "Přesouvám {{count}} položku",
-    "dragging_few": "Přesouvám {{count}} položky",
-    "dragging_many": "Přesouvám {{count}} položek",
     "dragging_other": "Přesouvám {{count}} položek",
     "dragHomeFirst": "Domov je vždy první",
     "noPosition": "Bez pozice",
     "noPositionHint": "Tento bod trasy je na 0°, 0°: nemá pozici. ArduPilot jej letí jako „kde je vozidlo teď“. Klepnutím jej umístěte doprostřed mapy a pak přetáhněte jeho značku.",
     "insertAfter": "Vložit bod trasy za",
     "selected_one": "{{count}} vybrán",
-    "selected_few": "{{count}} vybrány",
-    "selected_many": "{{count}} vybráno",
     "selected_other": "{{count}} vybráno",
     "applyAlt": "Nastavit výšku",
     "frame": {
@@ -1380,15 +1372,23 @@
     "cacheMission": {
       "hint": "Uložit tuto misi: stáhnout mapu a terén kolem ní pro let bez internetu",
       "name_one": "Mise ({{count}} položka)",
+      "name_other": "Mise ({{count}} položek)",
       "name_few": "Mise ({{count}} položky)",
-      "name_many": "Mise ({{count}} položek)",
-      "name_other": "Mise ({{count}} položek)"
+      "name_many": "Mise ({{count}} položek)"
     },
     "add": "Přidat",
     "addTitle": "Přidat do mise: bod trasy, vzlet, přistání, návrat, průzkum, vzor přistání nebo doručení",
     "more": "Další nástroje",
     "openFile": "Otevřít soubor",
-    "cacheShort": "Uložit pro offline"
+    "cacheShort": "Uložit pro offline",
+    "items_few": "{{count}} položky",
+    "items_many": "{{count}} položek",
+    "uploaded_few": "Zapsány {{count}} položky",
+    "uploaded_many": "Zapsáno {{count}} položek",
+    "dragging_few": "Přesouvám {{count}} položky",
+    "dragging_many": "Přesouvám {{count}} položek",
+    "selected_few": "{{count}} vybrány",
+    "selected_many": "{{count}} vybráno"
   },
   "setup": {
     "angleMax": "Max. úhel náklonu",
@@ -1652,8 +1652,6 @@
         "undo": "Zpět",
         "save": "Uložit pořadí",
         "unsaved_one": "{{count}} změna neuložena",
-        "unsaved_few": "{{count}} změny neuloženy",
-        "unsaved_many": "{{count}} změn neuloženo",
         "unsaved_other": "{{count}} změn neuloženo",
         "saved": "Pořadí kompasů uloženo. Restartujte, aby se použilo.",
         "rebootNeeded": "Restartujte autopilot, aby se použilo nové pořadí.",
@@ -1667,7 +1665,9 @@
           "port": "{{bus}} {{n}}"
         },
         "rebooting": "Restartuji a znovu čtu nastavení…",
-        "notBack": "Autopilot se po restartu nevrátil. Zkontrolujte spojení a pak znovu načtěte parametry."
+        "notBack": "Autopilot se po restartu nevrátil. Zkontrolujte spojení a pak znovu načtěte parametry.",
+        "unsaved_few": "{{count}} změny neuloženy",
+        "unsaved_many": "{{count}} změn neuloženo"
       }
     },
     "radio": {
@@ -2705,8 +2705,6 @@
     "hudWindowLost": "Okno HUD přestalo reagovat, takže HUD je zpět v hlavním okně.",
     "closeWindow": "Zavřít toto okno",
     "foundCount_one": "Nalezena {{count}} kamera, není na obrazovce. Kliknutím zobrazit",
-    "foundCount_few": "Nalezeny {{count}} kamery, nejsou na obrazovce. Kliknutím zobrazit",
-    "foundCount_many": "Nalezeno {{count}} kamery, nejsou na obrazovce. Kliknutím zobrazit",
     "foundCount_other": "Nalezeno {{count}} kamer, nejsou na obrazovce. Kliknutím zobrazit",
     "minimize": "Minimalizovat",
     "restore": "Obnovit",
@@ -2886,8 +2884,6 @@
       "bitrate": "Datový tok",
       "lossShort": "{{p}} % ztráty",
       "errorsShort_one": "{{count}} chyba",
-      "errorsShort_few": "{{count}} chyby",
-      "errorsShort_many": "{{count}} chyb",
       "errorsShort_other": "{{count}} chyb",
       "resolution": "Rozlišení",
       "codec": "Kodek",
@@ -2900,8 +2896,6 @@
       "loss": "Ztráta paketů",
       "lossHelp": "Pakety, které nedorazily za posledních několik sekund, a celkem od zapnutí statistik.",
       "lostTotal_one": "{{count}} ztracen",
-      "lostTotal_few": "{{count}} ztracené",
-      "lostTotal_many": "{{count}} ztraceno",
       "lostTotal_other": "{{count}} ztraceno",
       "jitter": "Jitter",
       "jitterHelp": "Jak nerovnoměrně snímky přicházejí (RFC 3550 interarrival jitter). Vysoký jitter u stabilní kamery znamená přetíženou nebo bezdrátovou linku.",
@@ -2912,8 +2906,6 @@
       "skippedHelp": "Snímky nezobrazené za posledních 5 s: dekodér zaostal (nízká latence přeskakuje, aby zůstal živý), nebo čekal na klíčový snímek po ztrátě.",
       "skippedValue": "{{n}} snímků",
       "errors_one": "{{count}} chyba dekodéru",
-      "errors_few": "{{count}} chyby dekodéru",
-      "errors_many": "{{count}} chyb dekodéru",
       "errors_other": "{{count}} chyb dekodéru",
       "transportLabel": "Spoj",
       "transport": {
@@ -2930,7 +2922,13 @@
         "fair": "Přijatelný",
         "poor": "Špatný",
         "idle": "Žádné snímky"
-      }
+      },
+      "errorsShort_few": "{{count}} chyby",
+      "errorsShort_many": "{{count}} chyb",
+      "lostTotal_few": "{{count}} ztracené",
+      "lostTotal_many": "{{count}} ztraceno",
+      "errors_few": "{{count}} chyby dekodéru",
+      "errors_many": "{{count}} chyb dekodéru"
     },
     "capture": {
       "find": "Zařízení pro záznam přes USB",
@@ -2974,7 +2972,9 @@
       "volume": "Hlasitost zvuku videa",
       "volumeHelp": "Zvuk každého videa zapnete nebo vypnete tlačítkem reproduktoru na videu nebo v jeho nabídce pravého tlačítka. UAVcast posílá zvuk kamery na její video port + 2."
     },
-    "popOutHidden": "Otevřít v samostatném okně"
+    "popOutHidden": "Otevřít v samostatném okně",
+    "foundCount_few": "Nalezeny {{count}} kamery, nejsou na obrazovce. Kliknutím zobrazit",
+    "foundCount_many": "Nalezeno {{count}} kamery, nejsou na obrazovce. Kliknutím zobrazit"
   },
   "ftpErrors": {
     "nocard": "Autopilot nemá SD kartu nebo ji nedokáže přečíst. Vložte kartu FAT32 a restartujte autopilota. Vestavěné složky jako @SYS fungují dál.",
@@ -3452,8 +3452,6 @@
     "logs": {
       "newest": "Stáhnout nejnovější",
       "downloadN_one": "Stáhnout {{count}} log",
-      "downloadN_few": "Stáhnout {{count}} logy",
-      "downloadN_many": "Stáhnout {{count}} logů",
       "downloadN_other": "Stáhnout {{count}} logů",
       "none": "Na vozidle nejsou žádné logy.",
       "disarmFirst": "ArduPilot vypisuje a odesílá logy jen při odzbrojení. Zobrazí se, jakmile je vozidlo odzbrojené.",
@@ -3465,8 +3463,6 @@
       "empty": "Prázdný",
       "emptyHelp": "Vozidlo tento log uvádí, ale zatím neobsahuje žádná data, takže není co stáhnout.",
       "summary_one": "{{count}} log · {{size}}",
-      "summary_few": "{{count}} logy · {{size}}",
-      "summary_many": "{{count}} logů · {{size}}",
       "summary_other": "{{count}} logů · {{size}}",
       "erase": "Smazat vše",
       "eraseConfirm": "Smazat všechny logy?",
@@ -3479,7 +3475,11 @@
       "autoSaved": "Log {{id}} uložen do složky logů",
       "autoFailed": "Log {{id}} selhal: {{error}}",
       "gone": "Log {{id}} už na vozidle není. Seznam byl obnoven.",
-      "savedOne": "Log {{id}} uložen"
+      "savedOne": "Log {{id}} uložen",
+      "downloadN_few": "Stáhnout {{count}} logy",
+      "downloadN_many": "Stáhnout {{count}} logů",
+      "summary_few": "{{count}} logy · {{size}}",
+      "summary_many": "{{count}} logů · {{size}}"
     },
     "fw": {
       "step1": "Najít desku",
@@ -3565,8 +3565,6 @@
     },
     "inspector": {
       "total_one": "{{count}} zpráva · {{hz}} zpr/s",
-      "total_few": "{{count}} zprávy · {{hz}} zpr/s",
-      "total_many": "{{count}} zpráv · {{hz}} zpr/s",
       "total_other": "{{count}} zpráv · {{hz}} zpr/s",
       "filter": "Filtrovat zprávy nebo odesílatele",
       "resume": "Pokračovat",
@@ -3587,8 +3585,6 @@
       "via": "přes {{link}}",
       "on": "na {{link}}",
       "types_one": "{{count}} typ",
-      "types_few": "{{count}} typy",
-      "types_many": "{{count}} typů",
       "types_other": "{{count}} typů",
       "none": "Zatím žádné zprávy.",
       "kinds": {
@@ -3610,7 +3606,11 @@
         "tracker": "Anténní sledovač",
         "bridge": "Most",
         "other": "Jiné"
-      }
+      },
+      "total_few": "{{count}} zprávy · {{hz}} zpr/s",
+      "total_many": "{{count}} zpráv · {{hz}} zpr/s",
+      "types_few": "{{count}} typy",
+      "types_many": "{{count}} typů"
     },
     "vehicle": {
       "reboot": "Restartovat",
@@ -3956,11 +3956,11 @@
     "maxAgeHelp": "Telemetrické logy starší než tato doba se smažou. Logy stažené z vozidla zůstávají.",
     "never": "Nikdy",
     "days_one": "{{count}} den",
-    "days_few": "{{count}} dny",
-    "days_many": "{{count}} dne",
     "days_other": "{{count}} dní",
     "csv": "Ukládat CSV log telemetrie",
-    "csvHelp": "Vedle každého .tlog zapíše také .csv."
+    "csvHelp": "Vedle každého .tlog zapíše také .csv.",
+    "days_few": "{{count}} dny",
+    "days_many": "{{count}} dne"
   },
   "replay": {
     "badge": "PŘEHRÁVÁNÍ",
@@ -4036,8 +4036,6 @@
     "title": "Provoz ADS-B",
     "show": "Zobrazit provoz",
     "count_one": "{{count}} letadlo",
-    "count_few": "{{count}} letadla",
-    "count_many": "{{count}} letadla",
     "count_other": "{{count}} letadel",
     "labels": "Volací znak a výška",
     "sourceLabel": "Zdroj provozu",
@@ -4064,8 +4062,6 @@
       "radiusHelp": "Kolem vozidla, nebo středu mapy, když vozidlo nemá pozici. Až 460 km.",
       "waiting": "Čeká se na pozici vozidla nebo mapy…",
       "ok_one": "{{count}} letadlo · každých {{s}} s",
-      "ok_few": "{{count}} letadla · každých {{s}} s",
-      "ok_many": "{{count}} letadla · každých {{s}} s",
       "ok_other": "{{count}} letadel · každých {{s}} s",
       "error": "{{error}} · nový pokus za {{s}} s",
       "limited": "Dosažen limit dotazů · nový pokus za {{s}} s",
@@ -4073,7 +4069,9 @@
       "terms": {
         "personal": "zdarma pro osobní nekomerční použití",
         "odbl": "ODbL 1.0 · 500 dotazů denně, proto se aktualizuje jednou za minutu"
-      }
+      },
+      "ok_few": "{{count}} letadla · každých {{s}} s",
+      "ok_many": "{{count}} letadla · každých {{s}} s"
     },
     "proximity": "Varování před blízkostí",
     "warnWithin": "Varování v dosahu",
@@ -4152,16 +4150,18 @@
       "noCentre": "Čekání na vozidlo nebo pozici na mapě…",
       "connecting": "Připojování k Open Glider Network…",
       "connected_one": "{{count}} letadlo · {{messages}} zpráv",
-      "connected_few": "{{count}} letadla · {{messages}} zpráv",
-      "connected_many": "{{count}} letadla · {{messages}} zpráv",
       "connected_other": "{{count}} letadel · {{messages}} zpráv",
       "error": "Nepřipojeno: {{error}} (opakování za {{s}} s)",
       "terms": "ODbL, soukromí vlastníků respektováno",
       "hidden_one": "{{count}} skryté podle volby vlastníka",
+      "hidden_other": "{{count}} skrytých podle volby vlastníka",
+      "connected_few": "{{count}} letadla · {{messages}} zpráv",
+      "connected_many": "{{count}} letadla · {{messages}} zpráv",
       "hidden_few": "{{count}} skrytá podle volby vlastníka",
-      "hidden_many": "{{count}} skrytá podle volby vlastníka",
-      "hidden_other": "{{count}} skrytých podle volby vlastníka"
-    }
+      "hidden_many": "{{count}} skrytá podle volby vlastníka"
+    },
+    "count_few": "{{count}} letadla",
+    "count_many": "{{count}} letadla"
   },
   "joystick": {
     "title": "Joystick",
@@ -4659,20 +4659,12 @@
       "release": "Pusťte pro odeslání",
       "send": "{{label}} · {{n}}",
       "title_one": "{{label}} · 1 vozidlo",
-      "title_few": "{{label}} · {{count}} vozidla",
-      "title_many": "{{label}} · {{count}} vozidla",
       "title_other": "{{label}} · {{count}} vozidel",
       "sends_one": "Odešle na 1 vozidlo",
-      "sends_few": "Odešle na {{count}} vozidla",
-      "sends_many": "Odešle na {{count}} vozidla",
       "sends_other": "Odešle na {{count}} vozidel",
       "warned_one": "1 s varováním",
-      "warned_few": "{{count}} s varováními",
-      "warned_many": "{{count}} s varováními",
       "warned_other": "{{count}} s varováními",
       "gone_one": "1 vybrané vozidlo už není ve flotile",
-      "gone_few": "{{count}} vybraná vozidla už nejsou ve flotile",
-      "gone_many": "{{count}} vybraná vozidla už nejsou ve flotile",
       "gone_other": "{{count}} vybraných vozidel už není ve flotile",
       "point": "Bod",
       "keepAlt": "Zachovat",
@@ -4684,7 +4676,15 @@
       "seconds": "s",
       "gapTotal": "poslední startuje po {{s}} s",
       "first": "první",
-      "after": "+{{s}} s"
+      "after": "+{{s}} s",
+      "title_few": "{{label}} · {{count}} vozidla",
+      "title_many": "{{label}} · {{count}} vozidla",
+      "sends_few": "Odešle na {{count}} vozidla",
+      "sends_many": "Odešle na {{count}} vozidla",
+      "warned_few": "{{count}} s varováními",
+      "warned_many": "{{count}} s varováními",
+      "gone_few": "{{count}} vybraná vozidla už nejsou ve flotile",
+      "gone_many": "{{count}} vybraná vozidla už nejsou ve flotile"
     },
     "job": {
       "running": "Běží · {{s}} s",
@@ -4810,22 +4810,20 @@
       "done": "{{name}}: párování zrušeno"
     },
     "count_one": "1 vozidlo",
-    "count_few": "{{count}} vozidla",
-    "count_many": "{{count}} vozidla",
     "count_other": "{{count}} vozidel",
     "toAll_one": "jediné vozidlo",
-    "toAll_few": "všechna {{count}} vozidla",
-    "toAll_many": "všechna {{count}} vozidla",
     "toAll_other": "všech {{count}} vozidel",
     "fitAll": "Zobrazit celou flotilu a držet ji v zorném poli",
     "window": "Flotila",
     "minimize": "Sbalit flotilu do navigace",
-    "popOut": "Otevřít flotilu v samostatném okně"
+    "popOut": "Otevřít flotilu v samostatném okně",
+    "count_few": "{{count}} vozidla",
+    "count_many": "{{count}} vozidla",
+    "toAll_few": "všechna {{count}} vozidla",
+    "toAll_many": "všechna {{count}} vozidla"
   },
   "pair": {
     "newTitle_one": "Spatřeno nové vozidlo",
-    "newTitle_few": "Spatřena {{count}} nová vozidla",
-    "newTitle_many": "Spatřena {{count}} nová vozidla",
     "newTitle_other": "Spatřeno {{count}} nových vozidel",
     "newHelp": "Slyšeno na vašich spojeních, ale není ve flotile. Příkazy dostanou jen vozidla, která přidáte, a při příštím spojení se vrátí samy. Vozidlo na spojení, které přidáte přes Přidat vozidlo, se připojí samo. ID systému lze podvrhnout: podepisování MAVLink 2, které přijde později, z toho udělá skutečnou kontrolu.",
     "heard": "Naposledy slyšeno před {{s}} s",
@@ -4840,7 +4838,9 @@
     "reassigning": "zapisuji ID {{sysid}} a restartuji…",
     "reassigned": "nyní ID {{sysid}}",
     "reassignFailed": "ID se nepodařilo změnit",
-    "reassignLabel": "Nové ID {{from}} → {{to}}"
+    "reassignLabel": "Nové ID {{from}} → {{to}}",
+    "newTitle_few": "Spatřena {{count}} nová vozidla",
+    "newTitle_many": "Spatřena {{count}} nová vozidla"
   },
   "crash": {
     "title": "Něco se pokazilo",
@@ -4923,8 +4923,6 @@
     "fix": "Opravit",
     "bundled": "Texty kontrol ze seznamu PX4 vestavěného v MavCraft: seznam vozidla nebyl čitelný.",
     "chip_one": "Nelze zbrojit · {{count}} problém",
-    "chip_few": "Nelze zbrojit · {{count}} problémy",
-    "chip_many": "Nelze zbrojit · {{count}} problémy",
     "chip_other": "Nelze zbrojit · {{count}} problémů",
     "chipNoDetail": "Nelze zbrojit",
     "chipTitle": "Autopilot odmítá zbrojení. Kliknutím zobrazíte důvody.",
@@ -4961,7 +4959,9 @@
       "gyro": "Gyroskop",
       "open_drone_id": "Remote ID",
       "other": "Ostatní"
-    }
+    },
+    "chip_few": "Nelze zbrojit · {{count}} problémy",
+    "chip_many": "Nelze zbrojit · {{count}} problémy"
   },
   "preflight": {
     "profile": {
@@ -5036,13 +5036,13 @@
       "stored": "uloženo {{pct}}",
       "nothingDue": "Nic není třeba",
       "serviceDue_one": "{{count}} díl po termínu",
-      "serviceDue_few": "{{count}} díly po termínu",
-      "serviceDue_many": "{{count}} dílů po termínu",
       "serviceDue_other": "{{count}} dílů po termínu",
       "serviceSoon_one": "{{count}} díl brzy po termínu",
+      "serviceSoon_other": "{{count}} dílů brzy po termínu",
+      "serviceDue_few": "{{count}} díly po termínu",
+      "serviceDue_many": "{{count}} dílů po termínu",
       "serviceSoon_few": "{{count}} díly brzy po termínu",
-      "serviceSoon_many": "{{count}} dílů brzy po termínu",
-      "serviceSoon_other": "{{count}} dílů brzy po termínu"
+      "serviceSoon_many": "{{count}} dílů brzy po termínu"
     },
     "rule": {
       "known": "známo"
@@ -5068,11 +5068,11 @@
     },
     "armPrompt": {
       "title_one": "{{count}} položka předletové kontroly neprošla",
-      "title_few": "{{count}} položky předletové kontroly neprošly",
-      "title_many": "{{count}} položek předletové kontroly neprošlo",
       "title_other": "{{count}} položek předletové kontroly neprošlo",
       "open": "Otevřít kontrolní seznam",
-      "armAnyway": "Přesto zbrojit"
+      "armAnyway": "Přesto zbrojit",
+      "title_few": "{{count}} položky předletové kontroly neprošly",
+      "title_many": "{{count}} položek předletové kontroly neprošlo"
     },
     "mapCacheHow": "Plán › Uložit mapy pro misi stáhne to, co chybí.",
     "mapCacheBrowsed": "Podmínky této mapy nedovolují stahování: uchovají se jen dlaždice, které jste si prohlédli. Přejeďte přes prostor mise v potřebném přiblížení, nebo vyberte Kartverket, USGS nebo vlastní server.",
@@ -5416,12 +5416,8 @@
     "noMatch": "Žádné hodnoty neodpovídají",
     "noPinned": "Zatím nic připnuto. Označte hodnotu hvězdičkou a přidá se k Rychlým hodnotám na mapě.",
     "count_one": "{{count}} hodnota",
-    "count_few": "{{count}} hodnoty",
-    "count_many": "{{count}} hodnot",
     "count_other": "{{count}} hodnot",
     "messages_one": "{{count}} zpráva",
-    "messages_few": "{{count}} zprávy",
-    "messages_many": "{{count}} zpráv",
     "messages_other": "{{count}} zpráv",
     "pinHint": "Připnout na mapu",
     "pin": "Připnout {{what}} k Rychlým hodnotám",
@@ -5606,7 +5602,11 @@
       "removeValue": "Odebrat hodnotu",
       "remove": "Odebrat prvek",
       "aria": "Rychlé hodnoty, počet hodnot: {{n}}. Stiskněte klávesu menu nebo Shift+F10 pro možnosti"
-    }
+    },
+    "count_few": "{{count}} hodnoty",
+    "count_many": "{{count}} hodnot",
+    "messages_few": "{{count}} zprávy",
+    "messages_many": "{{count}} zpráv"
   },
   "payload": {
     "title": "Ovládání nákladu",
@@ -5864,7 +5864,9 @@
       "esc": "Vyberte protokol ESC vztlakových motorů a zkontrolujte úrovně otáček. DShot kalibraci nevyžaduje.",
       "loopRate": "QuadPlane potřebuje alespoň 100 Hz; výchozí je 300 Hz. Změna vyžaduje restart.",
       "firstHover": "Nastavte hodnoty pro první let a pak jednou zavěste v QSTABILIZE, blízko země.",
-      "quicktune": "Zapněte Quicktune a přiřaďte mu RC přepínač. Ladění v QLOITER za klidného dne, asi 3 m nad zemí."
+      "quicktune": "Zapněte Quicktune a přiřaďte mu RC přepínač. Ladění v QLOITER za klidného dne, asi 3 m nad zemí.",
+      "serial": "Zjistěte, s čím každý sériový port komunikuje: přijímačem, GPS nebo telemetrickým rádiem. Nastavte port přijímače dřív, než kalibrujete rádio.",
+      "rangefinder": "Máte lidar nebo sonar? Vyberte jeho typ a místo připojení. Pokud ne, stiskněte Další."
     },
     "needed": {
       "frame": "Rám zatím není nastaven. Vyberte ho a pak vozidlo restartujte.",
@@ -5875,7 +5877,8 @@
       "modes": "Není nastaven kanál režimu letu.",
       "servos": "Nejdřív opravte výstupy: motor je na dvou výstupech, nebo nastavení náklonu / tailsitteru neodpovídá.",
       "esc": "Nastavení vztlakového motoru brání zbrojení vozidla. Viz varování výše.",
-      "loopRate": "Frekvence smyčky je pod 100 Hz: ArduPlane takový QuadPlane neuzbrojí."
+      "loopRate": "Frekvence smyčky je pod 100 Hz: ArduPlane takový QuadPlane neuzbrojí.",
+      "rangefinder": "Dálkoměr takto nemůže začít. Viz varování výše."
     }
   },
   "proximity": {
@@ -6010,10 +6013,10 @@
     "menuHint": "Pro satelitní modem nebo pomalý záložní spoj: po něm odcházejí jen příkazy a když hlavní spoj vypadne, vozidlo posílá krátkou aktualizaci každých několik sekund.",
     "row": {
       "active_one": "Satelit · {{names}} · před {{s}} s",
-      "active_few": "Satelit · {{count}} vozidla · před {{s}} s",
-      "active_many": "Satelit · {{count}} vozidel · před {{s}} s",
       "active_other": "Satelit · {{count}} vozidel · před {{s}} s",
-      "standby": "Satelit · v pohotovosti, použije se při ztrátě hlavního spoje"
+      "standby": "Satelit · v pohotovosti, použije se při ztrátě hlavního spoje",
+      "active_few": "Satelit · {{count}} vozidla · před {{s}} s",
+      "active_many": "Satelit · {{count}} vozidel · před {{s}} s"
     },
     "viaSatellite": "Přes satelit · před {{s}} s",
     "bytesHint": "Bajty odeslané a přijaté na tomto spoji od spuštění aplikace",
@@ -6022,14 +6025,14 @@
     "reset": "Vynulovat počítadlo",
     "held": "Drženo mimo",
     "heldValue_one": "{{count}} zpráva (streamy, stahování)",
-    "heldValue_few": "{{count}} zprávy (streamy, stahování)",
-    "heldValue_many": "{{count}} zpráv (streamy, stahování)",
     "heldValue_other": "{{count}} zpráv (streamy, stahování)",
     "chip": "SAT {{s}} s",
     "chipHint": "Hlavní spoj ztracen: vozidlo je slyšet přes satelitní spoj, krátká aktualizace každých několik sekund. Orientace a některé hodnoty jsou staré. Zatím {{bytes}}.",
     "hud": "Satelitní spoj · orientace není živá",
     "toastOn": "Hlavní spoj ztracen: nyní na satelitním spoji. Aktualizace chodí každých několik sekund; příkazy jsou pomalé.",
-    "toastOff": "Hlavní spoj je zpět: mimo satelitní spoj."
+    "toastOff": "Hlavní spoj je zpět: mimo satelitní spoj.",
+    "heldValue_few": "{{count}} zprávy (streamy, stahování)",
+    "heldValue_many": "{{count}} zpráv (streamy, stahování)"
   },
   "speed": {
     "title": "Rychlost",
@@ -6185,8 +6188,6 @@
     "noCurrent": "Nalétejte tímto vozidlem jednou (déle než minutu), aby se zjistil jeho odběr proudu, nebo zadejte průměrný proud.",
     "amps": "Prům. proud",
     "ampsLearned_one": "Prům. proud ({{count}} let)",
-    "ampsLearned_few": "Prům. proud ({{count}} lety)",
-    "ampsLearned_many": "Prům. proud ({{count}} letů)",
     "ampsLearned_other": "Prům. proud ({{count}} letů)",
     "ampsHint": "Průměrný proud baterie za letu. Zjištěno z posledních letů tohoto vozidla; zadejte hodnotu pro vlastní, vymažte ji pro návrat.",
     "more": "Další",
@@ -6205,7 +6206,9 @@
     "ratesDefault": "Výchozí rychlosti multikoptéry: připojte vozidlo, aby se použily jeho vlastní.",
     "useVehicleSpeed": "Použít rychlost vozidla ({{speed}})",
     "useVehicleSpeedHint": "Nastaví plánovanou rychlost na parametr cestovní rychlosti vozidla.",
-    "terrainGuessed": "Zatím nejsou údaje o nadmořské výšce pro výšky v rámci terénu: počítají se jako výšky nad domovem."
+    "terrainGuessed": "Zatím nejsou údaje o nadmořské výšce pro výšky v rámci terénu: počítají se jako výšky nad domovem.",
+    "ampsLearned_few": "Prům. proud ({{count}} lety)",
+    "ampsLearned_many": "Prům. proud ({{count}} letů)"
   },
   "sub": {
     "hud": {
@@ -6297,9 +6300,9 @@
       "leakLead": "Mokrý senzor úniku vyvolá v MavCraftu červený poplach a může ponorku vynořit.",
       "leakType": "Typ senzoru",
       "leakTypes": {
+        "-1": "Žádný",
         "0": "Digitální",
-        "1": "Analogový",
-        "-1": "Žádný"
+        "1": "Analogový"
       },
       "leakPin": "Pin",
       "leakPinHelp": "Pin desky, ke kterému je sonda připojena.",
@@ -6324,41 +6327,41 @@
   },
   "fold": {
     "found_one": "{{count}} nalezeno",
-    "found_few": "{{count}} nalezeno",
-    "found_many": "{{count}} nalezeno",
     "found_other": "{{count}} nalezeno",
     "running": "Běží",
     "armed": "Uzbrojeno",
     "disarmed": "Odzbrojeno",
     "done": "Hotovo {{done}} z {{total}}",
     "channels_one": "{{count}} kanál",
-    "channels_few": "{{count}} kanály",
-    "channels_many": "{{count}} kanálů",
     "channels_other": "{{count}} kanálů",
     "relays_one": "{{count}} relé",
-    "relays_few": "{{count}} relé",
-    "relays_many": "{{count}} relé",
     "relays_other": "{{count}} relé",
     "aux_one": "{{count}} funkce",
-    "aux_few": "{{count}} funkce",
-    "aux_many": "{{count}} funkcí",
     "aux_other": "{{count}} funkcí",
     "on_one": "{{count}} zapnuto",
-    "on_few": "{{count}} zapnuto",
-    "on_many": "{{count}} zapnuto",
     "on_other": "{{count}} zapnuto",
     "silenced_one": "{{count}} ztišeno",
-    "silenced_few": "{{count}} ztišeno",
-    "silenced_many": "{{count}} ztišeno",
     "silenced_other": "{{count}} ztišeno",
     "muted_one": "{{count}} ztlumeno",
-    "muted_few": "{{count}} ztlumeno",
-    "muted_many": "{{count}} ztlumeno",
     "muted_other": "{{count}} ztlumeno",
     "rules_one": "{{count}} pravidlo",
+    "rules_other": "{{count}} pravidel",
+    "found_few": "{{count}} nalezeno",
+    "found_many": "{{count}} nalezeno",
+    "channels_few": "{{count}} kanály",
+    "channels_many": "{{count}} kanálů",
+    "relays_few": "{{count}} relé",
+    "relays_many": "{{count}} relé",
+    "aux_few": "{{count}} funkce",
+    "aux_many": "{{count}} funkcí",
+    "on_few": "{{count}} zapnuto",
+    "on_many": "{{count}} zapnuto",
+    "silenced_few": "{{count}} ztišeno",
+    "silenced_many": "{{count}} ztišeno",
+    "muted_few": "{{count}} ztlumeno",
+    "muted_many": "{{count}} ztlumeno",
     "rules_few": "{{count}} pravidla",
-    "rules_many": "{{count}} pravidel",
-    "rules_other": "{{count}} pravidel"
+    "rules_many": "{{count}} pravidel"
   },
   "acfly": {
     "banner": "Letový kontrolér ACFLY, firmware {{version}}. Jeho heartbeat hlásí PX4, ale jeho nastavení jsou vlastní. MavCraft kontroluje každou hodnotu proti limitům ACFLY a po zápisu ji přečte zpět.",
@@ -6414,11 +6417,11 @@
       "u": "Neznámé"
     },
     "status_one": "Posílá {{count}} vozidlo na {{target}} · {{sent}} událostí",
-    "status_few": "Posílá {{count}} vozidla na {{target}} · {{sent}} událostí",
-    "status_many": "Posílá {{count}} vozidel na {{target}} · {{sent}} událostí",
     "status_other": "Posílá {{count}} vozidel na {{target}} · {{sent}} událostí",
     "sendError": "Nepodařilo se odeslat: {{error}}",
-    "error": "Nepodařilo se spustit Cursor-on-Target: {{error}}"
+    "error": "Nepodařilo se spustit Cursor-on-Target: {{error}}",
+    "status_few": "Posílá {{count}} vozidla na {{target}} · {{sent}} událostí",
+    "status_many": "Posílá {{count}} vozidel na {{target}} · {{sent}} událostí"
   },
   "armFirst": {
     "title": "Nejdřív je potřeba uzbrojit",
@@ -6458,21 +6461,21 @@
     "checks": {
       "failing_zero": "Vozidlo hlásí, že teď nemůže aktivovat motory",
       "failing_one": "{{count}} kontrola před uzbrojením selhává",
-      "failing_few": "{{count}} kontroly před uzbrojením selhávají",
-      "failing_many": "{{count}} kontrol před uzbrojením selhává",
       "failing_other": "{{count}} kontrol před uzbrojením selhává",
       "ok": "Nehlásí se žádné selhávající kontroly před uzbrojením",
       "unknown": "Kontroly před uzbrojením zatím nejsou nahlášeny",
       "fleetWarning": "Poslední zpráva od vozidla",
       "more": "+{{count}} dalších",
       "preflight_one": "Předletový kontrolní seznam: {{count}} položka otevřená",
-      "preflight_few": "Předletový kontrolní seznam: {{count}} položky otevřené",
-      "preflight_many": "Předletový kontrolní seznam: {{count}} položek otevřeno",
       "preflight_other": "Předletový kontrolní seznam: {{count}} položek otevřeno",
       "warnings_one": "Žádné selhávající kontroly před uzbrojením, {{count}} varování",
+      "warnings_other": "Žádné selhávající kontroly před uzbrojením, {{count}} varování",
+      "failing_few": "{{count}} kontroly před uzbrojením selhávají",
+      "failing_many": "{{count}} kontrol před uzbrojením selhává",
+      "preflight_few": "Předletový kontrolní seznam: {{count}} položky otevřené",
+      "preflight_many": "Předletový kontrolní seznam: {{count}} položek otevřeno",
       "warnings_few": "Žádné selhávající kontroly před uzbrojením, {{count}} varování",
-      "warnings_many": "Žádné selhávající kontroly před uzbrojením, {{count}} varování",
-      "warnings_other": "Žádné selhávající kontroly před uzbrojením, {{count}} varování"
+      "warnings_many": "Žádné selhávající kontroly před uzbrojením, {{count}} varování"
     },
     "done": {
       "takeoff": "Uzbrojeno, vzlet do {{alt}}",
@@ -6487,17 +6490,17 @@
     "buttonTip": "Vozidlo je odzbrojeno: jedním posunem ho nejdřív uzbrojíte a uvidíte jeho kontroly před uzbrojením",
     "fleet": {
       "takeoff_one": "{{mode}} nic nedělá na {{count}} odzbrojeném vozidle, dokud není uzbrojeno.",
-      "takeoff_few": "{{mode}} nic nedělá na {{count}} odzbrojených vozidlech, dokud nejsou uzbrojena.",
-      "takeoff_many": "{{mode}} nic nedělá na {{count}} odzbrojených vozidlech, dokud nejsou uzbrojena.",
       "takeoff_other": "{{mode}} nic nedělá na {{count}} odzbrojených vozidlech, dokud nejsou uzbrojena.",
       "mission_one": "Mise nezačne na {{count}} odzbrojeném vozidle, dokud nebude uzbrojeno.",
-      "mission_few": "Mise nezačne na {{count}} odzbrojených vozidlech, dokud nebudou uzbrojena.",
-      "mission_many": "Mise nezačne na {{count}} odzbrojených vozidlech, dokud nebudou uzbrojena.",
       "mission_other": "Mise nezačne na {{count}} odzbrojených vozidlech, dokud nebudou uzbrojena.",
       "switch": {
         "takeoff": "Místo toho uzbrojit a vzlétnout",
         "mission": "Místo toho uzbrojit a letět misi"
-      }
+      },
+      "takeoff_few": "{{mode}} nic nedělá na {{count}} odzbrojených vozidlech, dokud nejsou uzbrojena.",
+      "takeoff_many": "{{mode}} nic nedělá na {{count}} odzbrojených vozidlech, dokud nejsou uzbrojena.",
+      "mission_few": "Mise nezačne na {{count}} odzbrojených vozidlech, dokud nebudou uzbrojena.",
+      "mission_many": "Mise nezačne na {{count}} odzbrojených vozidlech, dokud nebudou uzbrojena."
     }
   },
   "webviewTooOld": {

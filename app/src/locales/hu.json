@@ -5751,7 +5751,9 @@
       "esc": "Válaszd ki az emelőmotorok ESC-protokollját, és ellenőrizd a pörgési szinteket. A DShot nem igényel kalibrálást.",
       "loopRate": "A QuadPlane-hez legalább 100 Hz kell; az alapértelmezett 300 Hz. A módosítás újraindítást igényel.",
       "firstHover": "Állítsd be az első repülés értékeit, majd egyszer lebegj QSTABILIZE módban, a föld közelében.",
-      "quicktune": "Kapcsold be a Quicktune-t, és rendelj hozzá egy RC kapcsolót. Szélcsendes napon hangold QLOITER módban, körülbelül 3 m magasan."
+      "quicktune": "Kapcsold be a Quicktune-t, és rendelj hozzá egy RC kapcsolót. Szélcsendes napon hangold QLOITER módban, körülbelül 3 m magasan.",
+      "serial": "Nézze meg, melyik soros porttal mit használ: vevő, GPS, telemetriai rádió. Állítsa be a vevő portját, mielőtt a rádiót kalibrálná.",
+      "rangefinder": "Van lidarja vagy szonárja? Válassza ki a típusát és a csatlakozási helyét. Ha nincs, nyomja a Tovább gombot."
     },
     "needed": {
       "frame": "A keret még nincs beállítva. Válassz egyet, majd indítsd újra a járművet.",
@@ -5762,7 +5764,8 @@
       "modes": "Nincs repülési mód csatorna beállítva.",
       "servos": "Előbb javítsd a kimeneteket: egy motor két kimeneten van, vagy a billentési / tailsitter beállítások nem egyeznek.",
       "esc": "Egy emelőmotor-beállítás miatt a jármű nem élesíthető. Lásd a fenti figyelmeztetést.",
-      "loopRate": "A ciklusfrekvencia 100 Hz alatt van: az ArduPlane így nem élesít QuadPlane-t."
+      "loopRate": "A ciklusfrekvencia 100 Hz alatt van: az ArduPlane így nem élesít QuadPlane-t.",
+      "rangefinder": "A távolságmérő így nem tud elindulni. Lásd a fenti figyelmeztetést."
     }
   },
   "proximity": {
@@ -6178,9 +6181,9 @@
       "leakLead": "A nedves szivárgásérzékelő piros riasztást ad a MavCraftban, és felszínre hozhatja a tengeralattjárót.",
       "leakType": "Érzékelő típusa",
       "leakTypes": {
+        "-1": "Nincs",
         "0": "Digitális",
-        "1": "Analóg",
-        "-1": "Nincs"
+        "1": "Analóg"
       },
       "leakPin": "Láb",
       "leakPinHelp": "A kártya lába, amelyhez az érzékelő be van kötve.",

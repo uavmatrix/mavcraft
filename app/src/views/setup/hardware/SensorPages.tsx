@@ -1,5 +1,5 @@
-// Airspeed, rangefinder and optical flow: sensor type, mounting, live reading,
-// and the calibrations each one has.
+// Airspeed and optical flow: sensor type, mounting, live reading, and the
+// calibrations each one has. The rangefinder is in RangefinderPage.tsx.
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { core } from "../../../lib/core";
@@ -7,12 +7,8 @@ import { run } from "../../../lib/actions";
 import {
   AIRSPEED_TYPES,
   FLOW_TYPES,
-  I2C_RANGEFINDERS,
-  RANGEFINDER_ORIENTS,
-  RANGEFINDER_TYPES,
   fitFlow,
   flowScaler,
-  isAnalogRangefinder,
   type FlowFit,
   type FlowSample,
 } from "../../../lib/hardware";
@@ -123,102 +119,6 @@ function Px4AirspeedPage({ airspeed, diff }: { airspeed: number; diff: number })
       <MetaParam name="ASPD_PRIMARY" label={t("hardware.airspeed.primary")} />
       <MetaParam name="CAL_AIR_CMODEL" label={t("hardware.airspeed.tubeModel")} />
       <MetaParam name="SENS_DPRES_OFF" label={t("hardware.airspeed.offset")} />
-    </div>
-  );
-}
-
-// ------------------------------------------------------------- rangefinder
-
-export function RangefinderPage() {
-  const { t } = useTranslation();
-  const px4 = useApp((s) => s.t?.firmware === "px4");
-  const hasSecond = useApp((s) => s.params.RNGFND2_TYPE !== undefined);
-  const [n, setN] = useState(1);
-  const pre = `RNGFND${n}`;
-  const type = useParam(`${pre}_TYPE`);
-  const [reading, setReading] = useState<{ cm: number; id: number }>({
-    cm: NaN,
-    id: NaN,
-  });
-  useMessageRate(132, 5); // DISTANCE_SENSOR
-  useMavPoll(["DISTANCE_SENSOR.current_distance", "DISTANCE_SENSOR.id"], ([cm, id]) => setReading({ cm, id }), 200);
-  // The latest DISTANCE_SENSOR may be another sensor's; show only this one's.
-  const cm = px4 || reading.id === n - 1 ? reading.cm : NaN;
-  const live = (
-    <StatStrip>
-      <Stat label={t("hardware.range.distance")}>{isFinite(cm) ? isolate(`${(cm / 100).toFixed(2)} m`) : "–"}</Stat>
-    </StatStrip>
-  );
-  if (px4) return <Px4RangefinderPage live={live} />;
-  return (
-    <div>
-      <SectionTitle>{t("setup.pages.rangefinder")}</SectionTitle>
-      <Lead>{t("hardware.range.lead")}</Lead>
-      {hasSecond && (
-        <div className="px-3 pb-2">
-          <div className="seg">
-            {[1, 2].map((i) => (
-              <button key={i} data-on={n === i} onClick={() => setN(i)}>
-                {t("hardware.range.n", { n: i })}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-      {!!type && live}
-      <ParamSelect name={`${pre}_TYPE`} label={t("hardware.type")} help={t("setup.rebootNeeded")} options={namedOptions(RANGEFINDER_TYPES)} />
-      {type === 0 && <Notice>{t("hardware.range.none")}</Notice>}
-      {!!type && (
-        <>
-          <ParamSelect
-            name={`${pre}_ORIENT`}
-            label={t("hardware.range.orient")}
-            options={RANGEFINDER_ORIENTS.map((v) => ({
-              v,
-              label: t(`hardware.orient.${v}`),
-            }))}
-          />
-          <ParamNumber name={`${pre}_MIN_CM`} label={t("hardware.range.min")} unit="cm" min={0} max={10000} />
-          <ParamNumber name={`${pre}_MAX_CM`} label={t("hardware.range.max")} unit="cm" step={10} min={0} max={100000} />
-          <ParamNumber name={`${pre}_GNDCLEAR`} label={t("hardware.range.ground")} help={t("hardware.range.groundHelp")} unit="cm" min={0} max={250} />
-          {I2C_RANGEFINDERS.has(type ?? -1) && (
-            <ParamNumber name={`${pre}_ADDR`} label={t("hardware.i2cAddr")} help={t("setup.rebootNeeded")} min={0} max={127} />
-          )}
-          {isAnalogRangefinder(type) && (
-            <>
-              <ParamNumber name={`${pre}_PIN`} label={t("hardware.pin")} help={t("setup.rebootNeeded")} min={-1} max={255} />
-              <ParamNumber name={`${pre}_SCALING`} label={t("hardware.range.scaling")} unit="m/V" step={0.1} min={0} max={100} />
-              <ParamNumber name={`${pre}_OFFSET`} label={t("hardware.range.offset")} unit="V" step={0.01} min={-5} max={5} />
-            </>
-          )}
-        </>
-      )}
-    </div>
-  );
-}
-
-const PX4_RANGE_DRIVERS = ["SENS_EN_LL40LS", "SENS_EN_SF0X", "SENS_EN_SF1XX", "SENS_EN_TF02PRO", "SENS_EN_MB12XX"];
-
-function Px4RangefinderPage({ live }: { live: React.ReactNode }) {
-  const { t } = useTranslation();
-  usePx4MetaLoaded();
-  // A joined string, not an array: a new array each render makes zustand re-render forever.
-  const drivers = useApp((s) => PX4_RANGE_DRIVERS.filter((n) => s.params[n] !== undefined).join(","))
-    .split(",")
-    .filter(Boolean);
-  return (
-    <div>
-      <SectionTitle>{t("setup.pages.rangefinder")}</SectionTitle>
-      <Lead>{t("hardware.range.lead")}</Lead>
-      {live}
-      {drivers.map((d) => (
-        <MetaParam key={d} name={d} label={d} />
-      ))}
-      <MetaParam name="EKF2_RNG_CTRL" label={t("hardware.range.ekfUse")} />
-      <MetaParam name="EKF2_HGT_REF" label={t("hardware.range.hgtRef")} />
-      <MetaParam name="EKF2_RNG_POS_X" label={t("hardware.posX")} />
-      <MetaParam name="EKF2_RNG_POS_Y" label={t("hardware.posY")} />
-      <MetaParam name="EKF2_RNG_POS_Z" label={t("hardware.posZ")} />
     </div>
   );
 }

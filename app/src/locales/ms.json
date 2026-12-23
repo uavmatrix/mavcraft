@@ -5727,7 +5727,9 @@
       "esc": "Pilih protokol ESC motor angkat dan semak tahap putaran. DShot tidak memerlukan kalibrasi.",
       "loopRate": "QuadPlane memerlukan sekurang-kurangnya 100 Hz; 300 Hz ialah lalainya. Perubahan memerlukan but semula.",
       "firstHover": "Tetapkan nilai penerbangan pertama, kemudian layang sekali dalam QSTABILIZE, dekat dengan tanah.",
-      "quicktune": "Hidupkan Quicktune dan berikannya suis RC. Tala dalam QLOITER pada hari yang tenang, kira-kira 3 m ke atas."
+      "quicktune": "Hidupkan Quicktune dan berikannya suis RC. Tala dalam QLOITER pada hari yang tenang, kira-kira 3 m ke atas.",
+      "serial": "Semak apa yang disambungkan ke setiap port siri: penerima, GPS, radio telemetri. Tetapkan port penerima sebelum menentukur radio.",
+      "rangefinder": "Ada lidar atau sonar? Pilih jenisnya dan di mana ia disambungkan. Jika tiada, tekan Seterusnya."
     },
     "needed": {
       "frame": "Bingkai belum ditetapkan. Pilih satu, kemudian but semula kenderaan.",
@@ -5738,7 +5740,8 @@
       "modes": "Tiada saluran mod penerbangan ditetapkan.",
       "servos": "Betulkan output dahulu: motor berada pada dua output, atau tetapan tilt / tailsitter tidak sepadan.",
       "esc": "Tetapan motor angkat menghalang kenderaan daripada arming. Lihat amaran di atas.",
-      "loopRate": "Kadar gelung di bawah 100 Hz: ArduPlane tidak akan arming QuadPlane seperti ini."
+      "loopRate": "Kadar gelung di bawah 100 Hz: ArduPlane tidak akan arming QuadPlane seperti ini.",
+      "rangefinder": "Pencari jarak tidak boleh bermula begini. Lihat amaran di atas."
     }
   },
   "proximity": {
@@ -6151,9 +6154,9 @@
       "leakLead": "Sensor kebocoran basah menghidupkan penggera merah dalam MavCraft dan boleh membawa sub naik ke permukaan.",
       "leakType": "Jenis sensor",
       "leakTypes": {
+        "-1": "Tiada",
         "0": "Digital",
-        "1": "Analog",
-        "-1": "Tiada"
+        "1": "Analog"
       },
       "leakPin": "Pin",
       "leakPinHelp": "Pin papan yang disambungkan kepada probe.",
