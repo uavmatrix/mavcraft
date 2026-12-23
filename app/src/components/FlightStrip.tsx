@@ -8,11 +8,12 @@
 // To add a control, add an entry to FLIGHT_STRIP: an icon, a label, when it is
 // shown or enabled, and either `run` (one click) or `panel` (a popover beside
 // the strip, like Change altitude).
-import { ArrowUpDown, CircleDashed, Gauge, Minus, Package, Pause, PlaneTakeoff, Play, Plus, Umbrella, type LucideIcon } from "lucide-react";
+import { ArrowUpDown, CircleDashed, Fan, Gauge, Minus, Package, Pause, Plane as PlaneIcon, PlaneTakeoff, Play, Plus, Umbrella, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { FleetVehicle } from "../lib/core";
 import { openPreview, useFleet } from "../lib/fleet";
+import { VTOL_FORWARD, VTOL_HOVER } from "../lib/fleetPlan";
 import { mapCommand, mapTargets } from "../lib/mapTools";
 import { useBlocker } from "../lib/placement";
 import { live, useApp } from "../lib/store";
@@ -53,6 +54,8 @@ export interface StripItem {
 }
 
 const anyArmed = (c: StripCtx) => c.targets.some((v) => v.armed);
+/** Any VTOL among the targets that isn't in forward flight (or on its way): the switch offers that first. */
+const hovers = (c: StripCtx) => c.targets.some((v) => v.commands.vtol_transition && v.vtol_state !== VTOL_FORWARD && v.vtol_state !== 1);
 const ids = (c: StripCtx) => c.targets.map((v) => v.sysid);
 
 export const FLIGHT_STRIP: StripItem[] = [
@@ -109,6 +112,17 @@ export const FLIGHT_STRIP: StripItem[] = [
     shown: (c) => c.targets.some((v) => v.commands.speed),
     enabled: (c) => c.targets.some((v) => v.armed && v.commands.speed),
     panel: (p) => <SpeedPanel {...p} />,
+  },
+  {
+    // PX4 VTOLs: to forward flight while hovering, back to hover else. It
+    // moves the vehicle, so it gets the preview and its slide.
+    id: "vtolTransition",
+    icon: (c) => (hovers(c) ? PlaneIcon : Fan),
+    label: (c) => (hovers(c) ? "flightStrip.vtolForward" : "flightStrip.vtolHover"),
+    help: (c) => (hovers(c) ? "fleet.action.vtolForward" : "fleet.action.vtolHover"),
+    shown: (c) => c.targets.some((v) => v.commands.vtol_transition),
+    enabled: (c) => c.targets.some((v) => v.airborne && (v.vtol_state === VTOL_HOVER || v.vtol_state === VTOL_FORWARD)),
+    run: (c) => openPreview("vtolTransition", ids(c), { forward: hovers(c) }, "strip"),
   },
   {
     // Planes (and VTOL flying as planes): the circle radius of Loiter,

@@ -448,6 +448,8 @@ pub struct FleetVehicle {
     pub wp_current: u16,
     /// MISSION_CURRENT.mission_state (5 = flown to the end; 0 unknown).
     pub mission_state: u8,
+    /// How a VTOL flies now (`Telemetry::vtol_state`), 0 otherwise.
+    pub vtol_state: u8,
     pub wp_dist: f32,
     /// Map direction lines: desired heading and bearing to the waypoint
     /// (NAV_CONTROLLER_OUTPUT), and GPS course over ground.
@@ -652,6 +654,10 @@ pub enum FleetAction {
     ChangeSpeed {
         speed: f32,
     },
+    /// Switch a PX4 VTOL in the air to forward flight, or back to hover.
+    VtolTransition {
+        forward: bool,
+    },
     /// Write a flight plan to each vehicle: its own entry in `missions`
     /// (sysid, items, home first as in the app). A vehicle without an entry
     /// is skipped. Every vehicle gets its own MISSION_COUNT exchange on its
@@ -699,6 +705,7 @@ impl FleetAction {
             FleetAction::JumpTag { .. } => "jumpTag",
             FleetAction::LoiterRadius { .. } => "loiterRadius",
             FleetAction::ChangeSpeed { .. } => "changeSpeed",
+            FleetAction::VtolTransition { .. } => "vtolTransition",
             FleetAction::UploadMission { .. } => "uploadMission",
             FleetAction::FlyMission { .. } => "flyMission",
         }
@@ -753,6 +760,8 @@ impl FleetAction {
             FleetAction::JumpTag { tag } => format!("JUMP_TAG {tag}"),
             FleetAction::LoiterRadius { radius, .. } => format!("LOITER_RADIUS {radius}"),
             FleetAction::ChangeSpeed { speed } => format!("CHANGE_SPEED {speed}"),
+            FleetAction::VtolTransition { forward: true } => "VTOL_FORWARD".into(),
+            FleetAction::VtolTransition { forward: false } => "VTOL_HOVER".into(),
             FleetAction::UploadMission { .. } => "UPLOAD_MISSION".into(),
             FleetAction::FlyMission { .. } => "FLY_MISSION".into(),
         }
@@ -1524,7 +1533,10 @@ impl Gcs {
                     class: e.class,
                     vtol: kind.vtol,
                     mav_type: t.mav_type,
-                    commands: kind.commands(),
+                    commands: Commands {
+                        orbit: autopilot::orbit_method_now(kind, t.vtol_state),
+                        ..kind.commands()
+                    },
                     active: *sys == active,
                     link: e.link_url.clone(),
                     sim: pinned.get(&e.link_url) == Some(sys),
@@ -1563,6 +1575,7 @@ impl Gcs {
                     has_origin: t.has_origin,
                     wp_current: t.wp_current,
                     mission_state: t.mission_state,
+                    vtol_state: t.vtol_state,
                     wp_dist: t.wp_dist,
                     nav_bearing: t.nav_bearing,
                     target_bearing: t.target_bearing,
@@ -3085,7 +3098,7 @@ impl Gcs {
                 if !tel.armed {
                     return Ok(Outcome::Skipped("disarmed"));
                 }
-                let o = autopilot::orbit_method(v.kind)
+                let o = autopilot::orbit_method_now(v.kind, tel.vtol_state)
                     .ok_or_else(|| Error::NotForVehicle("orbit".into()))?;
                 if !airborne(&tel) {
                     return Ok(Outcome::Skipped("notFlying"));
@@ -3402,6 +3415,45 @@ impl Gcs {
                     [ty.param(), *speed, -1.0, 0.0, 0.0, 0.0, 0.0],
                     "speed",
                 )?;
+            }
+            FleetAction::VtolTransition { forward } => {
+                if !autopilot::vtol_transition(v.kind) {
+                    return Err(Error::NotForVehicle("vtolTransition".into()));
+                }
+                if !tel.armed {
+                    return Ok(Outcome::Skipped("disarmed"));
+                }
+                if !airborne(&tel) {
+                    return Ok(Outcome::Skipped("notFlying"));
+                }
+                let (to, already) = if *forward {
+                    (autopilot::VTOL_FORWARD, "alreadyForward")
+                } else {
+                    (autopilot::VTOL_HOVER, "alreadyHovering")
+                };
+                if tel.vtol_state == to {
+                    return Ok(Outcome::Skipped(already));
+                }
+                // param2 0: a normal transition, not an immediate one.
+                self.command_to(
+                    job,
+                    &v,
+                    MavCmd::MAV_CMD_DO_VTOL_TRANSITION,
+                    [f32::from(to), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+                    "transition",
+                )?;
+                self.step(
+                    job,
+                    sys,
+                    FleetStep::Waiting {
+                        what: "transition".into(),
+                    },
+                );
+                // PX4 gives up a transition to forward flight after
+                // VT_TRANS_TIMEOUT (15 s) and hovers again.
+                if !self.wait_tel(sys, Duration::from_secs(25), |t| t.vtol_state == to) {
+                    return Err(Error::Timeout("transition"));
+                }
             }
         }
         Ok(Outcome::Done)

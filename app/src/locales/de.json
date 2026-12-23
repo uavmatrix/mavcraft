@@ -4408,6 +4408,8 @@
       "help": "Gib jedem Fahrzeug seinen eigenen UDP-Port. Fahrzeuge werden über die Verbindung geroutet, über die sie gekoppelt wurden."
     },
     "action": {
+      "vtolForward": "In den Vorwärtsflug wechseln",
+      "vtolHover": "In den Schwebeflug wechseln",
       "arm": "Scharfschalten",
       "disarm": "Entwaffnen",
       "takeoff": "Starten",
@@ -4457,6 +4459,8 @@
       "setHomeCurrent": "Home an Fluggerätposition setzen"
     },
     "impact": {
+      "vtolForward": "Beschleunigt und fliegt als Flugzeug weiter",
+      "vtolHover": "Bremst ab und schwebt",
       "loiterRadius": "Kreist mit {{r}} m im Uhrzeigersinn ({{name}})",
       "loiterRadiusCcw": "Kreist mit {{r}} m gegen den Uhrzeigersinn ({{name}})",
       "arm": "Wird in {{mode}} scharf geschaltet",
@@ -4517,6 +4521,10 @@
       "setHomeCurrentNew": "Setzt Home an die aktuelle Position"
     },
     "skip": {
+      "alreadyForward": "Bereits im Vorwärtsflug",
+      "alreadyHovering": "Schwebt bereits",
+      "transitioning": "Wechselt gerade zwischen Schwebe- und Vorwärtsflug",
+      "noForwardIn": "In {{mode}} ist kein Wechsel in den Vorwärtsflug möglich",
       "alreadyArmed": "Bereits scharf",
       "alreadyDisarmed": "Bereits entwaffnet",
       "airborne": "In der Luft",
@@ -4631,6 +4639,7 @@
       "turn": "Wartet auf seinen Start (startet nach {{s}} s)"
     },
     "what": {
+      "transition": "Wechsel zwischen Schwebe- und Vorwärtsflug",
       "arm": "Scharfschalten",
       "disarm": "Entwaffnen",
       "armed": "Scharf-Zustand",
@@ -5842,6 +5851,8 @@
     }
   },
   "flightStrip": {
+    "vtolForward": "Vorwärts",
+    "vtolHover": "Schweben",
     "label": "Flugsteuerung",
     "pause": "Pause",
     "pauseHelp": "Hält an der aktuellen Stelle. Bei einer Mission nimmt Weiter sie wieder auf",
@@ -5910,6 +5921,7 @@
     "stepHelp": "Um {{step}} ab jetzt ändern",
     "tooLow": "Das würde es unter 1 m über Home bringen",
     "about": {
+      "vtolTransition": "Wechselt zwischen Schwebe- und Vorwärtsflug. Wird nur bei PX4-VTOLs angezeigt.",
       "pause": "Hält an der aktuellen Stelle; wird während der Pause zu Weiter.",
       "alt": "Steigt oder sinkt an der aktuellen Stelle und hält dann.",
       "speed": "Ändert die Geschwindigkeit, mit der es fliegt oder fährt.",

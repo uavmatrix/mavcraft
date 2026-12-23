@@ -7,7 +7,8 @@
 //!   and downloaded over MAVLink;
 //! - fixed-wing plane: a mission with a takeoff flown from the ground, Pause
 //!   (Hold loiter) and Continue, then Return towards home;
-//! - standard VTOL: Takeoff (hovering), Land where it is, disarmed.
+//! - standard VTOL: Takeoff (hovering), Orbit while hovering, to forward
+//!   flight, Orbit as a plane, back to hover, Land where it is, disarmed.
 //!
 //! Each test starts its own PX4, all on UDP 14550, so they run one at a
 //! time (`--test-threads 1`). Runs only when `PX4_SITL` points at a PX4 SITL
@@ -20,7 +21,7 @@ use std::sync::{Arc, Mutex};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
-use mavcraft_core::autopilot::{Firmware, VehicleClass};
+use mavcraft_core::autopilot::{self, Firmware, VehicleClass};
 use mavcraft_core::fleet::{FleetAction, FleetStep, FleetVehicle};
 use mavcraft_core::mission::{cmd, MissionItem, MissionType, FRAME_GLOBAL, FRAME_MISSION};
 use mavcraft_core::{geo, CoreEvent, Error, Gcs, LinkConfig};
@@ -647,6 +648,44 @@ fn px4_vtol_takes_off_and_lands() {
     // Hovering where it took off.
     let v = l.v();
     assert!(from_home(&v) < 15.0, "{} m from home", from_home(&v));
+
+    // Orbits like a multicopter while it hovers, like a plane in forward
+    // flight, and changes between the two on command.
+    l.run(FleetAction::ChangeAlt { alt: 45.0 });
+    wait_until("at 45 m", Duration::from_secs(60), || l.v().alt_rel > 43.0);
+    let (hl, ho) = (v.home_lat, v.home_lon);
+    let orbit = |radius: f32| FleetAction::Orbit {
+        lat: hl,
+        lon: ho,
+        radius,
+        clockwise: true,
+        speed: 0.0,
+        alt: None,
+        adjust: false,
+    };
+    let circles = |radius: f64, within: f64| {
+        wait_until("on the circle", Duration::from_secs(90), || {
+            (from_home(&l.v()) - radius).abs() < within
+        });
+        sleep(Duration::from_secs(8));
+        let r = from_home(&l.v());
+        assert!((r - radius).abs() < within, "radius {r}");
+    };
+    assert_eq!(l.v().vtol_state, autopilot::VTOL_HOVER);
+    l.run(orbit(30.0));
+    l.mode_is("ORBIT", 10);
+    circles(30.0, 5.0);
+    gcs.set_mode("HOLD").unwrap();
+    l.run(FleetAction::VtolTransition { forward: true });
+    assert_eq!(l.v().vtol_state, autopilot::VTOL_FORWARD);
+    l.run(orbit(90.0));
+    l.mode_is("HOLD", 10);
+    circles(90.0, 15.0);
+    l.run(FleetAction::VtolTransition { forward: false });
+    assert_eq!(l.v().vtol_state, autopilot::VTOL_HOVER);
+    wait_until("hovers at the centre", Duration::from_secs(90), || {
+        from_home(&l.v()) < 5.0
+    });
 
     gcs.land().unwrap();
     assert_eq!(gcs.telemetry().mode, "LAND");
