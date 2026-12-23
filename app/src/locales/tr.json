@@ -1002,6 +1002,7 @@
     "description": "Açıklama",
     "reboot": "yeniden başlatma gerekli",
     "notInteger": "Bu parametre yalnızca tam sayı alır",
+    "notNumber": "Sayı değil",
     "modified": "Değiştirildi",
     "default": "Varsayılan",
     "noDefaults": "Bu araç varsayılanları bildirmiyor. ArduPilot 4.1 ve sonrası bunları MAVFTP üzerinden gönderir",
