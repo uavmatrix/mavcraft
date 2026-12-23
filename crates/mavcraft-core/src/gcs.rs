@@ -322,6 +322,8 @@ pub(crate) struct Inner {
     pub(crate) link_seq: AtomicU32,
     /// Bumped by connect and disconnect; a reconnect loop stops when it changes.
     link_gen: AtomicU64,
+    /// How many `SerialPause` there are.
+    serial_pauses: Mutex<u32>,
     /// URL of the first link while it is being reopened.
     /// With the failed link's id, for its vehicles.
     reconnecting: Mutex<Option<(String, u32)>>,
@@ -475,6 +477,7 @@ impl Gcs {
                 extra_links: Mutex::new(Vec::new()),
                 link_seq: AtomicU32::new(1),
                 link_gen: AtomicU64::new(0),
+                serial_pauses: Mutex::new(0),
                 reconnecting: Mutex::new(None),
                 reconnecting_extra: Mutex::new(BTreeMap::new()),
                 reconnect_seq: AtomicU64::new(1),
@@ -653,6 +656,27 @@ impl Gcs {
     /// (a USB autopilot that was unplugged holds no port).
     pub fn link_is_open(&self, url: &str) -> bool {
         self.open_links().iter().any(|l| l.url == url)
+    }
+
+    /// Until the returned value is dropped, serial links that wait for their
+    /// cable don't open their port. For who needs the port of the device that
+    /// is plugged in next (a board's bootloader): the link could take it first.
+    /// Waits for a port that is being opened right now, so check for an open
+    /// link afterwards.
+    pub fn pause_serial_reopening(&self) -> SerialPause {
+        *self.inner.serial_pauses.lock().unwrap() += 1;
+        SerialPause(self.clone())
+    }
+
+    /// `open_link` for a link that is being reopened.
+    fn reopen_link(&self, cfg: &LinkConfig) -> Option<ActiveLink> {
+        // Held while the port opens: no pause can start in between.
+        let pauses = matches!(cfg, LinkConfig::Serial { .. })
+            .then(|| self.inner.serial_pauses.lock().unwrap());
+        if pauses.as_ref().is_some_and(|n| **n > 0) {
+            return None;
+        }
+        self.open_link(cfg).ok()
     }
 
     /// How to put a link back as it was after closing it for a moment
@@ -1197,7 +1221,7 @@ impl Gcs {
                     if !still(&me) {
                         return;
                     }
-                    let Ok(link) = me.open_link(&cfg) else {
+                    let Some(link) = me.reopen_link(&cfg) else {
                         continue;
                     };
                     // Install it unless the user removed it or closed every
@@ -1268,7 +1292,7 @@ impl Gcs {
                     if !still(&me) {
                         return;
                     }
-                    let Ok(link) = me.open_link(&cfg) else {
+                    let Some(link) = me.reopen_link(&cfg) else {
                         continue;
                     };
                     // Install it unless the user moved on while it opened.
@@ -5024,6 +5048,17 @@ mod scope_rate_tests {
         .collect();
         assert_eq!(scope_message_ids(&keys), vec![30, 194, 241, 251]);
         assert_eq!(msg_name(241), "VIBRATION");
+    }
+}
+
+/// Serial links are not reopened while this exists
+/// (`Gcs::pause_serial_reopening`).
+#[must_use]
+pub struct SerialPause(Gcs);
+
+impl Drop for SerialPause {
+    fn drop(&mut self) {
+        *self.0.inner.serial_pauses.lock().unwrap() -= 1;
     }
 }
 

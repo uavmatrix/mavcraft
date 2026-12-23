@@ -137,6 +137,54 @@ fn a_cable_put_back_brings_the_vehicle_back() {
     gcs.disconnect();
 }
 
+/// The firmware page looks for the bootloader of a board that is plugged in
+/// again: a link that waits for its cable must leave it the port meanwhile,
+/// also when it is not the only link, and come back afterwards.
+#[test]
+fn a_waiting_link_leaves_the_port_to_the_bootloader() {
+    for second in [false, true] {
+        let (lost, back) = (
+            Arc::new(AtomicBool::new(false)),
+            Arc::new(AtomicBool::new(false)),
+        );
+        let (l, b) = (lost.clone(), back.clone());
+        let gcs = Gcs::new(Arc::new(move |e| match e {
+            CoreEvent::LinkReconnecting { .. } => l.store(true, Ordering::SeqCst),
+            CoreEvent::LinkRestored { .. } => b.store(true, Ordering::SeqCst),
+            _ => {}
+        }));
+        let device = Device::plug_in("mavcraft-boot", heartbeat());
+        if second {
+            let other = LinkConfig::Udp {
+                bind: "127.0.0.1".into(),
+                port: 0,
+            };
+            gcs.connect(&other).unwrap();
+        }
+        gcs.add_link(&device.link()).unwrap();
+        wait_until("the vehicle", Duration::from_secs(5), || {
+            !gcs.fleet().is_empty()
+        });
+        drop(device);
+        wait_until("the lost port", Duration::from_secs(5), || {
+            lost.load(Ordering::SeqCst)
+        });
+
+        let pause = gcs.pause_serial_reopening();
+        let device = Device::plug_in("mavcraft-boot", heartbeat());
+        let t = Instant::now();
+        while t.elapsed() < Duration::from_secs(4) {
+            assert!(!device.held(), "the link took the port");
+            sleep(Duration::from_millis(20));
+        }
+        drop(pause);
+        wait_until("the port again", Duration::from_secs(5), || {
+            device.held() && back.load(Ordering::SeqCst)
+        });
+        gcs.disconnect();
+    }
+}
+
 /// Closing the link gives the port back when no message ever came: the device
 /// is silent, or its baud rate is another one and only garbage arrives.
 #[test]
