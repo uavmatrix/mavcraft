@@ -185,6 +185,8 @@ jobs:
       - name: What was built
         if: steps.key.outputs.ok == 'true'
         id: ipa
+        env:
+          VERSION: ${{ steps.version.outputs.apple }}
         run: |
           ipa=$(find app/src-tauri/gen/apple/build -name '*.ipa' | head -1)
           [ -n "$ipa" ] || { echo "::error::no .ipa"; find app/src-tauri/gen/apple/build -maxdepth 3; exit 1; }
@@ -195,6 +197,10 @@ jobs:
           for k in CFBundleDisplayName CFBundleIdentifier CFBundleShortVersionString CFBundleVersion MinimumOSVersion; do
             echo "$k: $(plutil -extract "$k" raw "$app/Info.plist" 2>/dev/null)" | tee -a "$GITHUB_STEP_SUMMARY"
           done
+          # A wrong number can't be taken back at Apple: a higher one than the
+          # release blocks every version below it.
+          got=$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")
+          [ "$got" = "$VERSION" ] || { echo "::error::the app says version $got, not $VERSION"; exit 1; }
           codesign -dv --verbose=2 "$app" 2>&1 | grep -E 'Authority|TeamIdentifier' || true
           codesign -d --entitlements - --xml "$app" 2>/dev/null | plutil -p - || true
           ls -la "$app"
