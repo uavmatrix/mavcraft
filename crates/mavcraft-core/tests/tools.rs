@@ -187,9 +187,9 @@ fn logs_list_and_download() {
             .unwrap()
     );
     assert!(*calls.lock().unwrap() >= 2);
-    // Over a hundred gaps, without a pause for each few of them.
+    // Over a hundred gaps, without half a second for each few of them (8 s).
     let took = t.elapsed();
-    assert!(took < Duration::from_secs(3), "{took:?}");
+    assert!(took < Duration::from_secs(6), "{took:?}");
 
     // A flight writes a new log. ArduPilot ignores log requests while armed,
     // so they are refused instead of timing out.

@@ -347,9 +347,11 @@ impl Gcs {
                 let mut first_data = None;
                 let mut received = 0;
                 while let Some(left) = quiet.checked_sub(last_data.elapsed()) {
+                    if cancel.load(Ordering::Relaxed) {
+                        break;
+                    }
                     let m = match sub.0.recv_timeout(left.min(Duration::from_millis(200))) {
                         Ok(m) => m,
-                        Err(_) if cancel.load(Ordering::Relaxed) => break,
                         Err(RecvTimeoutError::Timeout) => continue,
                         Err(RecvTimeoutError::Disconnected) => break,
                     };
@@ -371,9 +373,6 @@ impl Gcs {
                     if last_progress.elapsed() > Duration::from_millis(100) {
                         last_progress = Instant::now();
                         progress(cov.covered().min(size), size);
-                        if cancel.load(Ordering::Relaxed) {
-                            return Err(Error::Rejected("cancelled".into()));
-                        }
                     }
                     // The last message of the stretch: ask for the next.
                     if (from..to).contains(&ofs) && ofs + n as u64 >= to {
