@@ -93,7 +93,10 @@ export function itemsToFence(items: MissionItem[]): {
   for (let i = 0; i < items.length; ) {
     const it = items[i];
     const c = it.command;
-    if (c === FENCE_CMD.RETURN_POINT) {
+    if (c === 16 && i === 0) {
+      // The home row of a file (geoFileItems).
+      i++;
+    } else if (c === FENCE_CMD.RETURN_POINT) {
       ret = { lat: it.x, lon: it.y };
       i++;
     } else if (c === FENCE_CMD.HOME_CIRCLE_INCLUSION) {
@@ -143,6 +146,29 @@ export function fileKind(items: MissionItem[]): "mission" | "fence" | "rally" {
   if (body.length && body.every((it) => it.command >= 5000 && it.command <= FENCE_CMD.HOME_CIRCLE_INCLUSION)) return "fence";
   if (body.length && body.every((it) => it.command === RALLY_CMD)) return "rally";
   return "mission";
+}
+
+/**
+ * A fence or rally list as a .waypoints file has it: after a home row, which
+ * Mission Planner writes too, and takes for granted: it drops the first row of
+ * every such file it opens.
+ */
+export function geoFileItems(items: MissionItem[], home: LatLon | null): MissionItem[] {
+  return [item(0, 16, FRAME_GLOBAL, 0, home?.lat ?? 0, home?.lon ?? 0), ...items.map((it, i) => ({ ...it, seq: i + 1 }))];
+}
+
+/** Put a fence or rally list read from a file into its layer. False: `items` is a mission. */
+export function openGeoItems(items: MissionItem[]): { layer: "fence" | "rally"; skipped: number } | null {
+  const layer = fileKind(items);
+  if (layer === "mission") return null;
+  const set = useGeo.getState().set;
+  if (layer === "rally") {
+    set({ layer, rally: itemsToRally(items), rallyDirty: true, sel: null });
+    return { layer, skipped: 0 };
+  }
+  const f = itemsToFence(items);
+  set({ layer, zones: f.zones, ret: f.ret, fenceDirty: true, sel: null });
+  return { layer, skipped: f.skipped };
 }
 
 /** Where home is for the fence: where the vehicle says, else the plan's home row. */

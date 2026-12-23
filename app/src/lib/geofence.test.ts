@@ -1,3 +1,4 @@
+import { newWaypoint } from "./mission";
 import { describe, expect, it } from "vitest";
 import {
   breachAt,
@@ -9,6 +10,7 @@ import {
   fenceProblems,
   fenceToItems,
   fileKind,
+  geoFileItems,
   fenceUnion,
   homeBreach,
   insertIndex,
@@ -18,6 +20,7 @@ import {
   newZone,
   placeZones,
   polygonArea,
+  openGeoItems,
   rallyToItems,
   selfIntersects,
   updateZone,
@@ -87,6 +90,29 @@ describe("rally items", () => {
 });
 
 describe("file kind", () => {
+  it("saves a list after a home row, as Mission Planner does, which drops the first row it reads", () => {
+    const zone = newZone("polygon", true, home, 100);
+    const file = geoFileItems(fenceToItems([zone]), home);
+    expect(file[0]).toMatchObject({ seq: 0, frame: 0, command: 16, x: home.lat, y: home.lon });
+    expect(file.map((it) => it.seq)).toEqual(file.map((_, i) => i));
+    expect(itemsToFence(file.slice(1)).zones).toEqual([zone]);
+    expect(itemsToFence(file)).toMatchObject({ zones: [zone], skipped: 0 });
+    expect(geoFileItems([], null)[0]).toMatchObject({ x: 0, y: 0 });
+  });
+
+  it("opens a fence or rally file in its own list and leaves a mission alone", () => {
+    useGeo.setState({ layer: "mission", zones: [], ret: null, rally: [], fenceDirty: false, rallyDirty: false, sel: null });
+    expect(openGeoItems([newWaypoint(0, 59, 10, 0, 0), newWaypoint(1, 59, 10, 30)])).toBeNull();
+    expect(useGeo.getState().layer).toBe("mission");
+    const pts = [{ ...home, alt: 20 }];
+    expect(openGeoItems(geoFileItems(rallyToItems(pts), home))).toEqual({ layer: "rally", skipped: 0 });
+    expect(useGeo.getState()).toMatchObject({ layer: "rally", rally: pts, rallyDirty: true, fenceDirty: false });
+    const zone = newZone("circle", false, home, 60);
+    expect(openGeoItems(geoFileItems(fenceToItems([zone]), home))?.layer).toBe("fence");
+    expect(useGeo.getState()).toMatchObject({ layer: "fence", zones: [zone], fenceDirty: true });
+    useGeo.setState({ layer: "mission", zones: [], rally: [], fenceDirty: false, rallyDirty: false });
+  });
+
   it("tells fence, rally and mission files apart", () => {
     expect(fileKind(fenceToItems([newZone("circle", true, home, 100)]))).toBe("fence");
     expect(fileKind(rallyToItems([{ ...home, alt: 20 }]))).toBe("rally");
