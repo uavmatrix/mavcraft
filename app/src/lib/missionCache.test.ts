@@ -9,7 +9,7 @@ import { CACHED_SHARE, cacheLevel, contains, fitMaxZoom, mapCheckLayers, mission
 import { PROVIDERS, type MapType } from "./maps";
 import { isOnline, type TileSet } from "./offline";
 import { evaluate } from "./preflight";
-import { useApp } from "./store";
+import { live, useApp } from "./store";
 
 const item = (x: number, y: number, command = 16, extra: Partial<MissionItem> = {}): MissionItem => ({
   seq: 0, frame: 3, command, param1: 0, param2: 0, param3: 0, param4: 0, x, y, z: 30, ...extra,
@@ -38,6 +38,17 @@ describe("mission area", () => {
     // East-west margin is wider in degrees at 60° north: about twice.
     expect(b.east - 10.02).toBeGreaterThan(dLat * 1.9);
     expect(10 - b.west).toBeGreaterThan(dLat * 1.9);
+  });
+
+  it("reaches the vehicle's home when the plan has none", () => {
+    const plan = [item(0, 0, 16, { frame: 0, z: 0 }), item(60, 10)];
+    const alone = missionBounds(plan)!;
+    live.t = { has_home: true, home_lat: 59.95, home_lon: 10, home_alt: 20 } as typeof live.t;
+    const b = missionBounds(plan)!;
+    live.t = null;
+    expect(alone.south).toBeGreaterThan(59.99);
+    expect(b.south).toBeCloseTo(59.95 - 500 / 111_320, 6);
+    expect(b.north).toBeCloseTo(alone.north, 9);
   });
 
   it("adds the largest loiter radius", () => {

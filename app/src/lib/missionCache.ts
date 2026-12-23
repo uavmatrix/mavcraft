@@ -4,6 +4,7 @@
 import { create } from "zustand";
 import { inTauri, type MissionItem } from "./core";
 import { ELEVATION_SET_LAYER, MAX_SET_TILES, countTiles, resolveMap, setLayer, type Bounds, type MapSettings, type SetLayer } from "./maps";
+import { vehicleHomeKey, withVehicleHome } from "./homeItem";
 import { isNavWithPosition } from "./mission";
 import { clearMapForDrawing, importedSets, tiles, useNet, useOffline, type Draft, type TileSet } from "./offline";
 import { useApp } from "./store";
@@ -29,7 +30,7 @@ function loiterRadius(it: MissionItem): number {
   return 0;
 }
 
-/** The box around every positioned mission item (home included), grown by `marginM`
+/** The box around every positioned mission item (home included, the vehicle's when the plan has none), grown by `marginM`
  *  plus the largest loiter radius. Null when the mission has no positions. */
 export function missionBounds(items: MissionItem[], marginM = MISSION_MARGIN_M): Bounds | null {
   let n = -90;
@@ -38,7 +39,7 @@ export function missionBounds(items: MissionItem[], marginM = MISSION_MARGIN_M):
   let w = 180;
   let r = 0;
   let any = false;
-  for (const it of items) {
+  for (const it of withVehicleHome(items)) {
     if (!isNavWithPosition(it)) continue;
     any = true;
     n = Math.max(n, it.x);
@@ -195,6 +196,7 @@ if (inTauri) {
   };
   // The app store changes with every telemetry update: only rework the parts whose inputs changed.
   let lastMission: unknown = null;
+  let lastHome = "";
   let lastSettings: unknown = null;
   let lastSets: unknown = null;
   let missionKey = "";
@@ -202,8 +204,10 @@ if (inTauri) {
   const check = () => {
     const a = useApp.getState();
     const o = useOffline.getState();
-    if (a.mission !== lastMission) {
+    const home = vehicleHomeKey(a.t);
+    if (a.mission !== lastMission || home !== lastHome) {
       lastMission = a.mission;
+      lastHome = home;
       missionKey = JSON.stringify(missionBounds(a.mission));
     }
     if (a.settings !== lastSettings || o.sets !== lastSets) {
