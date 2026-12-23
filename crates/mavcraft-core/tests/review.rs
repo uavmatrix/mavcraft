@@ -22,6 +22,9 @@ const GWK: u32 = 2447;
 const GMS0: u32 = 561_618_000;
 const UTC0: u64 = 1_796_472_000_000_000;
 
+/// Roll, pitch and yaw output at a second of the flight, and the roll rate asked for.
+type Rate = fn(f64) -> ([f64; 3], f64);
+
 struct Opts {
     vibe_z: f64,
     gps_dropout: bool,
@@ -36,6 +39,10 @@ struct Opts {
     powr: fn(f64) -> (f64, f64),
     /// Parameters besides the ones every flight has.
     params: &'static [(&'static str, f64)],
+    /// RATE messages.
+    rate: Option<Rate>,
+    /// Each ESC's RPM (0 to 3) at each second.
+    rpm: Option<fn(u64, f64) -> f64>,
 }
 
 impl Default for Opts {
@@ -49,6 +56,8 @@ impl Default for Opts {
             armed_at_start: false,
             powr: |s| (5.1 + 0.02 * (s * 0.5).sin(), 0.0),
             params: &[],
+            rate: None,
+            rpm: None,
         }
     }
 }
@@ -85,6 +94,18 @@ fn copter_bin(o: &Opts) -> Vec<u8> {
     );
     w.fmt(146, "DSF", "QI", "TimeUS,Dp");
     w.fmt(145, "ATT", "Qccc", "TimeUS,Roll,Pitch,Yaw");
+    w.fmt(
+        160,
+        "RATE",
+        "Qfffffff",
+        "TimeUS,RDes,ROut,PDes,POut,YDes,YOut,AOut",
+    );
+    w.fmt(161, "ESC", "QBf", "TimeUS,Instance,RPM");
+    // "#" marks the instance.
+    w.msg(
+        "FMTU",
+        &[V::U(1_000_000), V::U(161), V::S("s#q"), V::S("F--")],
+    );
     w.msg("UNIT", &[V::U(1_000_000), V::I(b'v' as i64), V::S("V")]);
     w.msg("UNIT", &[V::U(1_000_000), V::I(b'm' as i64), V::S("m")]);
     w.msg(
@@ -284,6 +305,28 @@ fn copter_bin(o: &Opts) -> Vec<u8> {
                 V::U(pwm(4.0)),
             ],
         );
+        if let Some(rate) = o.rate {
+            let ([ro, po, yo], want) = rate(s);
+            w.msg(
+                "RATE",
+                &[
+                    V::U(t),
+                    V::F(want),
+                    V::F(ro),
+                    V::F(0.0),
+                    V::F(po),
+                    V::F(0.0),
+                    V::F(yo),
+                    V::F(if flying { 0.4 } else { 0.0 }),
+                ],
+            );
+        }
+        if let Some(rpm) = o.rpm {
+            for n in 0..4 {
+                let v = if armed { rpm(n, s) } else { 0.0 };
+                w.msg("ESC", &[V::U(t), V::U(n), V::F(v)]);
+            }
+        }
         w.msg(
             "ATT",
             &[
@@ -567,6 +610,117 @@ fn board_voltage_counts_while_armed() {
         let c = power(powr, &[("BRD_VBUS_MIN", 4.3)]);
         assert_eq!((c.status, c.reason), (Status::Na, "noData"), "{c:?}");
     }
+}
+
+fn find_check(id: &str, o: Opts) -> Option<mavcraft_core::review::analysis::Check> {
+    let log = open(copter_bin(&o), "check.bin");
+    analyze(&log).checks.into_iter().find(|c| c.id == id)
+}
+
+#[test]
+fn control_output_in_calm_flight() {
+    let control = |rate, params| {
+        find_check(
+            "control",
+            Opts {
+                rate: Some(rate),
+                params,
+                ..Opts::default()
+            },
+        )
+    };
+    let c = control(|s| ([0.03 * (s * 9.0).sin(), 0.02, 0.05], 0.0), &[]).unwrap();
+    assert_eq!((c.status, c.reason), (Status::Pass, "ok"), "{c:?}");
+    // Noise around the middle, a steady lean, and motors that twist it.
+    type Case = (Rate, &'static str, &'static str);
+    let cases: [Case; 3] = [
+        (
+            |s| ([0.0, 0.3 * (s * 9.0).sin(), 0.0], 0.0),
+            "noisy",
+            "pitch",
+        ),
+        (|_| ([0.14, 0.0, 0.0], 0.0), "lopsided", "roll"),
+        (|_| ([0.0, 0.0, -0.2], 0.0), "twisted", "yaw"),
+    ];
+    for (rate, reason, axis) in cases {
+        let c = control(rate, &[]).unwrap();
+        assert_eq!((c.status, c.reason), (Status::Warn, reason), "{c:?}");
+        assert_eq!(c.values["axis"], axis);
+    }
+    // Only while the pilot turns it hard, or on the ground: not a fault.
+    let c = control(
+        |s| {
+            let hard = (30.0..50.0).contains(&s) || !(15.0..105.0).contains(&s);
+            let out = if hard { 0.5 * (s * 9.0).sin() } else { 0.02 };
+            ([out, 0.0, 0.0], if hard { 90.0 } else { 0.0 })
+        },
+        &[],
+    )
+    .unwrap();
+    assert_eq!(c.status, Status::Pass, "{c:?}");
+    // A helicopter's outputs mean something else, and a log without RATE has no line.
+    assert!(control(|_| ([0.5, 0.0, 0.0], 0.0), &[("H_RSC_MODE", 1.0)]).is_none());
+    assert!(find_check("control", Opts::default()).is_none());
+}
+
+#[test]
+fn a_motor_that_stops_in_flight() {
+    let esc = |rpm| {
+        find_check(
+            "esc",
+            Opts {
+                rpm: Some(rpm),
+                ..Opts::default()
+            },
+        )
+    };
+    let c = esc(|_, _| 6000.0).unwrap();
+    assert_eq!((c.status, c.reason), (Status::Pass, "ok"), "{c:?}");
+    let c = esc(|n, s| if n == 2 && s >= 60.0 { 0.0 } else { 6000.0 }).unwrap();
+    assert_eq!((c.status, c.reason), (Status::Fail, "stopped"), "{c:?}");
+    assert_eq!(c.values["esc"], 3);
+    assert!((c.t.unwrap() - 60.0).abs() < 0.15, "{c:?}");
+    // One bad reading, a slow start of one motor, or all stopped after landing.
+    for ok in [
+        (|n, s| if n == 1 && s == 50.0 { 0.0 } else { 6000.0 }) as fn(u64, f64) -> f64,
+        |n, s| if n == 1 && s < 14.0 { 0.0 } else { 6000.0 },
+        |_, s| if s > 105.0 { 0.0 } else { 6000.0 },
+    ] {
+        assert_eq!(esc(ok).unwrap().status, Status::Pass);
+    }
+    // ESCs that send no RPM have nothing to check.
+    assert!(esc(|_, _| 0.0).is_none());
+    assert!(esc(|_, _| f64::NAN).is_none());
+}
+
+#[test]
+fn arming_checks_turned_off() {
+    let arming = |params| {
+        find_check(
+            "arming",
+            Opts {
+                params,
+                ..Opts::default()
+            },
+        )
+    };
+    for (params, status, reason) in [
+        (
+            &[("ARMING_CHECK", 1.0)] as &'static [(&'static str, f64)],
+            Status::Pass,
+            "ok",
+        ),
+        (&[("ARMING_CHECK", 0.0)], Status::Warn, "off"),
+        (&[("ARMING_CHECK", 1048566.0)], Status::Warn, "some"),
+        (&[("ARMING_SKIPCHK", 0.0)], Status::Pass, "ok"),
+        (&[("ARMING_SKIPCHK", -1.0)], Status::Warn, "off"),
+        (&[("ARMING_SKIPCHK", 8.0)], Status::Warn, "some"),
+    ] {
+        let c = arming(params).unwrap();
+        assert_eq!((c.status, c.reason), (status, reason), "{c:?}");
+        assert_eq!(c.values["name"], params[0].0);
+    }
+    assert!(arming(&[]).is_none());
 }
 
 #[test]

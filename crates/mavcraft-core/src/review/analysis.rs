@@ -17,6 +17,12 @@
 //!   rejected sensor data.
 //! - Motors: outputs at the top of their range for more than 5% of the
 //!   flight mean the vehicle had no headroom (overweight, a weak motor).
+//! - Control output (ArduPilot RATE.ROut, POut, YOut, 1 is everything the
+//!   motors have): under 0.1 in calm flight, as ArduPilot's Methodic tuning
+//!   guide recommends. A steady part is a lopsided vehicle, the rest is noise
+//!   or a gain that is too high.
+//! - ESCs: 0 RPM for a second in flight while the others turn.
+//! - Arming checks: any that were off during the flight.
 
 use serde::Serialize;
 use serde_json::{json, Map, Value};
@@ -35,7 +41,9 @@ pub enum Status {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct Check {
-    /// `vibration`, `compass`, `power`, `servoRail`, `battery`, `gps`, `ekf`, `motors`, `errors`, `logging`.
+    /// `vibration`, `compass`, `power`, `servoRail`, `battery`, `gps`, `ekf`, `motors`,
+    /// `control`, `esc`, `arming`, `errors`, `logging`. `servoRail`, `control`,
+    /// `esc` and `arming` are left out when the log has nothing about them.
     pub id: &'static str,
     pub status: Status,
     /// Which sentence the UI shows: `review.check.<id>.<reason>`.
@@ -166,6 +174,15 @@ pub fn analyze(log: &ReviewLog) -> Report {
             .position(|c| c.id == "power")
             .map_or(0, |i| i + 1);
         checks.insert(i, c);
+    }
+    if df {
+        // What only ArduPilot's own log tells, after the motors.
+        let i = checks
+            .iter()
+            .position(|c| c.id == "motors")
+            .map_or(checks.len(), |i| i + 1);
+        let more = [control(log), esc(log), arming(log)];
+        checks.splice(i..i, more.into_iter().flatten());
     }
     let overall = checks.iter().map(|c| c.status).max().unwrap_or(Status::Na);
     Report { overall, checks }
@@ -983,12 +1000,17 @@ fn ekf_px4(log: &ReviewLog) -> Check {
 
 // ------------------------------------------------------------------ motors
 
-fn motors(log: &ReviewLog, df: bool) -> Check {
+/// A multicopter or QuadPlane. A helicopter's "motor" outputs are its
+/// swashplate and tail servos: they are never even, and at an end stop they
+/// aren't out of power.
+fn has_lift_motors(log: &ReviewLog) -> bool {
     let multi = matches!(log.info().vehicle, VehicleClass::Copter)
         || log.param("Q_ENABLE").unwrap_or(0.0) > 0.0;
-    // A helicopter's "motor" outputs are its swashplate and tail servos: they
-    // are never even, and at an end stop they aren't out of power.
-    if !multi || log.param("H_RSC_MODE").is_some() {
+    multi && log.param("H_RSC_MODE").is_none()
+}
+
+fn motors(log: &ReviewLog, df: bool) -> Check {
+    if !has_lift_motors(log) {
         return check("motors", Status::Na, "notMulti");
     }
     // (motor number, field, values)
@@ -1120,6 +1142,172 @@ fn motors(log: &ReviewLog, df: bool) -> Check {
         .v("spread", spread.round())
         .at(if reason == "saturated" { first } else { None })
         .show(&key, &field)
+}
+
+// ------------------------------------------------------------------ control output
+
+/// Most of the motors' authority a calm flight should need on an axis.
+const CALM_OUTPUT: f64 = 0.1;
+/// Asked to turn faster than this (degrees per second), the outputs work
+/// because the pilot wants them to.
+const CALM_RATE: f64 = 20.0;
+/// Under this vertical thrust the vehicle stands on the ground.
+const OFF_GROUND: f64 = 0.1;
+/// Fewer calm samples than this say nothing.
+const CALM_SAMPLES: usize = 100;
+
+/// How hard the rate controllers worked while nothing much was asked of them.
+fn control(log: &ReviewLog) -> Option<Check> {
+    if !has_lift_motors(log) {
+        return None;
+    }
+    let key = log.key("RATE", 0)?;
+    let col = |f: &str| log.column(&key, f);
+    let thrust = col("AOut")?;
+    let wanted = [col("RDes")?, col("PDes")?, col("YDes")?];
+    let calm: Vec<usize> = (0..thrust.t.len())
+        .filter(|&i| {
+            (log.info().armed.is_empty() || log.armed_at(thrust.t[i]))
+                && thrust.v[i] >= OFF_GROUND
+                && wanted
+                    .iter()
+                    .all(|w| w.v.get(i).is_some_and(|v| v.abs() <= CALM_RATE))
+        })
+        .collect();
+    if calm.len() < CALM_SAMPLES {
+        return None;
+    }
+    // Each axis: its steady part and what moves around that, worst first.
+    let mut worst: Option<(f64, bool, &str, &str)> = None;
+    for (axis, field) in [("roll", "ROut"), ("pitch", "POut"), ("yaw", "YOut")] {
+        let Some(c) = col(field) else { continue };
+        let v: Vec<f64> = calm
+            .iter()
+            .filter_map(|&i| c.v.get(i).copied())
+            .filter(|v| v.is_finite())
+            .collect();
+        if v.is_empty() {
+            continue;
+        }
+        let n = v.len() as f64;
+        let mean = v.iter().sum::<f64>() / n;
+        let rms = (v.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / n).sqrt();
+        for (size, steady) in [(rms, false), (mean.abs(), true)] {
+            if worst.is_none_or(|w| size > w.0) {
+                worst = Some((size, steady, axis, field));
+            }
+        }
+    }
+    let (size, steady, axis, field) = worst?;
+    let (status, reason) = if size < CALM_OUTPUT {
+        (Status::Pass, "ok")
+    } else if !steady {
+        (Status::Warn, "noisy")
+    } else if axis == "yaw" {
+        (Status::Warn, "twisted")
+    } else {
+        (Status::Warn, "lopsided")
+    };
+    Some(
+        check("control", status, reason)
+            .v("pct", (size * 100.0).round())
+            .v("axis", axis)
+            .show(&key, field),
+    )
+}
+
+// ------------------------------------------------------------------ ESCs
+
+/// An ESC that reports 0 RPM this long in flight, while another motor turns.
+const STOPPED_S: f64 = 1.0;
+/// ESC reports further apart than this are a gap, not a stop.
+const ESC_GAP_S: f64 = 1.0;
+
+/// A motor that stopped in flight, by its ESC's own telemetry.
+fn esc(log: &ReviewLog) -> Option<Check> {
+    if !has_lift_motors(log) {
+        return None;
+    }
+    // Only ESCs that measured their motor turning at some time: the rest send no RPM.
+    let rpm: Vec<(u32, String, Column)> = (0..32)
+        .filter_map(|n| {
+            let key = log.key("ESC", n)?;
+            let c = flying(log, &*log.column(&key, "RPM")?);
+            c.v.iter().any(|v| *v > 0.0).then_some((n, key, c))
+        })
+        .collect();
+    if rpm.len() < 2 {
+        return None;
+    }
+    // Whether another motor turned all through this time.
+    let turning = |skip: usize, t0: f64, t1: f64| {
+        rpm.iter().enumerate().any(|(k, (_, _, c))| {
+            let near = c.t.partition_point(|t| *t < t0)..c.t.partition_point(|t| *t <= t1);
+            k != skip && !near.is_empty() && c.v[near].iter().all(|v| *v > 0.0)
+        })
+    };
+    let mut first: Option<(f64, usize)> = None;
+    for (k, (_, _, c)) in rpm.iter().enumerate() {
+        // A motor that never turned yet is starting later than the others (a pusher).
+        let Some(started) = c.v.iter().position(|v| *v > 0.0) else {
+            continue;
+        };
+        let mut from: Option<usize> = None;
+        for i in started..c.t.len() {
+            if c.v[i] != 0.0 || (i > 0 && c.t[i] - c.t[i - 1] > ESC_GAP_S) {
+                from = None;
+            }
+            if c.v[i] == 0.0 {
+                let f = *from.get_or_insert(i);
+                if c.t[i] - c.t[f] >= STOPPED_S && turning(k, c.t[f], c.t[i]) {
+                    if first.is_none_or(|(t, _)| c.t[f] < t) {
+                        first = Some((c.t[f], k));
+                    }
+                    break;
+                }
+            }
+        }
+    }
+    let Some((t, k)) = first else {
+        let (_, key, _) = &rpm[0];
+        return Some(
+            check("esc", Status::Pass, "ok")
+                .v("count", rpm.len() as u64)
+                .show(key, "RPM"),
+        );
+    };
+    let (n, key, _) = &rpm[k];
+    Some(
+        check("esc", Status::Fail, "stopped")
+            .v("esc", *n as u64 + 1)
+            .at(Some(t))
+            .show(key, "RPM"),
+    )
+}
+
+// ------------------------------------------------------------------ arming checks
+
+/// Pre-arm checks that were turned off. ArduPilot 4.7 lists the ones to skip
+/// (ARMING_SKIPCHK, 0 skips none), before that the ones to do (ARMING_CHECK, 1 is all).
+fn arming(log: &ReviewLog) -> Option<Check> {
+    let (name, value, none_off, all_off) = if let Some(v) = log.param("ARMING_SKIPCHK") {
+        ("ARMING_SKIPCHK", v, v == 0.0, v == -1.0)
+    } else {
+        let v = log.param("ARMING_CHECK")?;
+        ("ARMING_CHECK", v, v as i64 & 1 != 0, v == 0.0)
+    };
+    let (status, reason) = if none_off {
+        (Status::Pass, "ok")
+    } else if all_off {
+        (Status::Warn, "off")
+    } else {
+        (Status::Warn, "some")
+    };
+    Some(
+        check("arming", status, reason)
+            .v("name", name)
+            .v("value", value as i64),
+    )
 }
 
 // ------------------------------------------------------------------ errors and logging

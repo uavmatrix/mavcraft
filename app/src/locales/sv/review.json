@@ -84,6 +84,7 @@
     "67": "Primär GPS ändrad"
   },
   "subsys": {
+    "other": "Delsystem {{n}}",
     "1": "Huvud",
     "2": "Radio",
     "3": "Kompass",
@@ -114,8 +115,7 @@
     "28": "Pilotinmatning",
     "29": "Vibrations-failsafe",
     "30": "Internt fel",
-    "31": "Dead reckoning-failsafe",
-    "other": "Delsystem {{n}}"
+    "31": "Dead reckoning-failsafe"
   },
   "errors": {
     "unknown_format": "Det här är inte en DataFlash- (.bin), ULog- (.ulg) eller telemetrilogg (.tlog).",
@@ -219,6 +219,24 @@
       "ok": "Motorerna hade marginal över och var jämna.",
       "saturated": "En motor var på full effekt {{pct}}% av flygningen (motor {{motor}} arbetade hårdast). Farkosten kan vara för tung, eller en motor eller propeller svag.",
       "imbalance": "Motor {{motor}} arbetar {{spread}}% hårdare än genomsnittet. Kontrollera om en arm är böjd, en motor vriden eller tyngdpunkten."
+    },
+    "control": {
+      "title": "Styrinsats",
+      "ok": "Det krävdes lite insats för att hålla farkosten stadig i lugn flygning: högst {{pct}} % av motorernas omfång ({{axis}}).",
+      "noisy": "{{axis}}: i lugn flygning korrigerade motorerna hela tiden med {{pct}} % av sitt omfång (bra under 10 %). Leta efter vibrationer, ett notchfilter som är avstängt eller för höga förstärkningar.",
+      "lopsided": "{{axis}}: att hålla farkosten plan krävde en jämn {{pct}} % av motorernas omfång (bra under 10 %). Kontrollera tyngdpunkten, och om en motor eller propeller är svag.",
+      "twisted": "{{axis}}: att hålla kursen krävde en jämn {{pct}} % av motorernas omfång (bra under 10 %). En motor sitter troligen monterad snett."
+    },
+    "esc": {
+      "title": "ESC",
+      "ok": "Alla {{count}} ESC som rapporterar sitt varvtal höll motorerna igång.",
+      "stopped": "ESC {{esc}} rapporterade 0 RPM i flygning medan andra motorer snurrade. Kontrollera den motorn, dess ESC och kablaget innan du flyger igen."
+    },
+    "arming": {
+      "title": "Armeringskontroller",
+      "ok": "Alla armeringskontroller var påslagna.",
+      "off": "Alla armeringskontroller var avstängda ({{name}} = {{value}}), så farkosten kunde starta med ett fel. Slå på dem igen.",
+      "some": "Vissa armeringskontroller var avstängda ({{name}} = {{value}}). Slå på dem igen, om du inte vet varför var och en är avstängd."
     },
     "errors": {
       "title": "Fel och failsafe",

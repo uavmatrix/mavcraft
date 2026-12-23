@@ -84,6 +84,7 @@
     "67": "GPS principal changé"
   },
   "subsys": {
+    "other": "Sous-système {{n}}",
     "1": "Principal",
     "2": "Radio",
     "3": "Compas",
@@ -114,8 +115,7 @@
     "28": "Entrée pilote",
     "29": "Sécurité vibrations",
     "30": "Erreur interne",
-    "31": "Sécurité navigation à l'estime",
-    "other": "Sous-système {{n}}"
+    "31": "Sécurité navigation à l'estime"
   },
   "errors": {
     "unknown_format": "Ce n'est pas un journal DataFlash (.bin) ni ULog (.ulg).",
@@ -151,9 +151,9 @@
   },
   "events": {
     "title_one": "{{count}} événement",
-    "title_many": "{{count}} événements",
     "title_other": "{{count}} événements",
-    "none": "Aucun événement dans ce journal."
+    "none": "Aucun événement dans ce journal.",
+    "title_many": "{{count}} événements"
   },
   "check": {
     "vibration": {
@@ -221,6 +221,24 @@
       "saturated": "Un moteur était à pleine puissance pendant {{pct}} % du vol (le moteur {{motor}} a le plus travaillé). Le véhicule est peut-être trop lourd, ou un moteur ou une hélice est faible.",
       "imbalance": "Le moteur {{motor}} travaille {{spread}} % de plus que la moyenne. Vérifiez un bras plié, un moteur tordu ou le centre de gravité."
     },
+    "control": {
+      "title": "Effort de contrôle",
+      "ok": "Maintenir le véhicule stable en vol calme a demandé peu d'effort : au maximum {{pct}} % de la plage des moteurs ({{axis}}).",
+      "noisy": "{{axis}} : en vol calme, les moteurs corrigeaient en permanence à hauteur de {{pct}} % de leur plage (acceptable sous 10 %). Recherchez des vibrations, un filtre notch désactivé ou des gains trop élevés.",
+      "lopsided": "{{axis}} : maintenir l'horizontale a demandé {{pct}} % de la plage des moteurs en continu (acceptable sous 10 %). Vérifiez le centre de gravité, ainsi qu'un moteur ou une hélice faible.",
+      "twisted": "{{axis}} : maintenir le cap a demandé {{pct}} % de la plage des moteurs en continu (acceptable sous 10 %). Un moteur est probablement monté de travers."
+    },
+    "esc": {
+      "title": "ESC",
+      "ok": "Les {{count}} ESC qui signalent leur vitesse ont maintenu leurs moteurs en rotation.",
+      "stopped": "L'ESC {{esc}} a signalé 0 tr/min en vol alors que d'autres moteurs tournaient. Vérifiez ce moteur, son ESC et leur câblage avant de revoler."
+    },
+    "arming": {
+      "title": "Contrôles d'armement",
+      "ok": "Tous les contrôles d'armement étaient activés.",
+      "off": "Tous les contrôles d'armement étaient désactivés ({{name}} = {{value}}) : le véhicule pouvait décoller avec un défaut. Réactivez-les.",
+      "some": "Certains contrôles d'armement étaient désactivés ({{name}} = {{value}}). Réactivez-les, sauf si vous savez pourquoi chacun est désactivé."
+    },
     "errors": {
       "title": "Erreurs et sécurités",
       "ok": "Aucune erreur ni sécurité.",
@@ -238,15 +256,14 @@
   "params": {
     "search": "Rechercher des paramètres",
     "count_one": "{{count}} paramètre",
-    "count_many": "{{count}} paramètres",
-    "count_other": "{{count}} paramètres"
+    "count_other": "{{count}} paramètres",
+    "count_many": "{{count}} paramètres"
   },
   "geo": {
     "intro": "Donnez à vos photos la position qu'avait le véhicule au moment de chaque prise de vue. Choisissez le dossier contenant les photos de ce vol.",
     "pick": "Choisir le dossier de photos",
     "change": "Autre dossier",
     "found_one": "{{count}} photo, dont {{withTime}} avec une heure",
-    "found_many": "{{count}} photos, {{withTime}} avec une heure",
     "found_other": "{{count}} photos, dont {{withTime}} avec une heure",
     "match": "Associer par",
     "byTrigger": "Déclenchements de la caméra ({{count}})",
@@ -260,16 +277,13 @@
     "matched": "{{matched}} photos sur {{count}} placées",
     "countDiffers": "{{shots}} prises de vue, {{photos}} photos",
     "write_one": "Écrire la position sur {{count}} photo",
-    "write_many": "Écrire les positions dans {{count}} photos",
     "write_other": "Écrire les positions sur {{count}} photos",
     "inPlace": "Écraser les photos d'origine",
     "inPlaceHelp": "Les originaux reçoivent les positions. Gardez une copie si vous n'êtes pas sûr.",
     "copyHelp": "Les copies géolocalisées vont dans un dossier « geotagged » ; les originaux ne sont pas modifiés.",
     "done_one": "{{count}} photo géolocalisée. Afficher le dossier",
-    "done_many": "{{count}} photos étiquetées. Afficher le dossier",
     "done_other": "{{count}} photos géolocalisées. Afficher le dossier",
     "someFailed_one": "{{count}} photo n'a pas pu être écrite ({{first}})",
-    "someFailed_many": "{{count}} photos n'ont pas pu être écrites ({{first}})",
     "someFailed_other": "{{count}} photos n'ont pas pu être écrites ({{first}})",
     "alt": "{{alt}} m au-dessus du niveau de la mer",
     "status": {
@@ -278,6 +292,10 @@
       "outside": "Hors du vol",
       "noTrigger": "Aucun déclenchement de caméra",
       "noLogTime": "Le journal n'a pas d'heure GPS"
-    }
+    },
+    "found_many": "{{count}} photos, {{withTime}} avec une heure",
+    "write_many": "Écrire les positions dans {{count}} photos",
+    "done_many": "{{count}} photos étiquetées. Afficher le dossier",
+    "someFailed_many": "{{count}} photos n'ont pas pu être écrites ({{first}})"
   }
 }
