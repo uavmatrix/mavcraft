@@ -1129,6 +1129,8 @@
     "title": "Plan",
     "unsaved": "Unsaved",
     "upload": "Write mission to vehicle",
+    "erase": "Erase the plan on the vehicle",
+    "erased": "Plan erased from {{name}}",
     "uploaded_one": "Wrote {{count}} item",
     "uploaded_other": "Wrote {{count}} items",
     "itemN": "item {{n}}",
@@ -1497,7 +1499,9 @@
       "loopRate": "Loop rate",
       "firstHover": "First hover",
       "quicktune": "VTOL Quicktune",
-      "rtl": "Return altitude", "surfaces": "Control surfaces", "planeAutotune": "Plane autotune"
+      "rtl": "Return altitude",
+      "surfaces": "Control surfaces",
+      "planeAutotune": "Plane autotune"
     },
     "px4Later": "PX4 setup comes later",
     "rebootNeeded": "Reboot to apply",
@@ -5269,6 +5273,11 @@
     "formatStorage": {
       "title": "Erase {{name}}?",
       "body": "Every picture and video on it is deleted. This can't be undone.",
+      "ok": "Erase"
+    },
+    "eraseMission": {
+      "title": "Erase the plan on {{name}}?",
+      "body": "The vehicle is left without a plan. The plan on your screen stays, and so do the fence and rally points on the vehicle.",
       "ok": "Erase"
     },
     "follow": {

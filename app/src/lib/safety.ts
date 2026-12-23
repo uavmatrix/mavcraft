@@ -62,6 +62,8 @@ export type Action =
   | { kind: "scripts" }
   /** Erase a camera's storage: every picture and video on it is lost. */
   | { kind: "formatStorage"; name: string }
+  /** Erase the flight plan a vehicle holds. Disarmed only. */
+  | { kind: "eraseMission"; name: string; sysid: number }
   /** Change a running orbit's radius (dragged on the map). */
   | { kind: "orbit"; radius: number }
   /** Stop sending Remote ID operator data (the vehicle stops broadcasting the operator's location). */
@@ -160,6 +162,8 @@ export function askFor(action: Action, armed: boolean): Ask | null {
       return armed ? { key: "scriptsArmed", danger: true } : null;
     case "formatStorage":
       return { key: "formatStorage", vars: { name: action.name }, danger: true };
+    case "eraseMission":
+      return { key: "eraseMission", vars: { name: action.name }, danger: true, vehicle: action.sysid };
     case "remoteIdOff":
       return armed ? { key: "remoteIdOffArmed", danger: true } : null;
     case "orbit":

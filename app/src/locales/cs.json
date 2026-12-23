@@ -1174,6 +1174,8 @@
     "title": "Plán",
     "unsaved": "Neuloženo",
     "upload": "Zapsat misi do vozidla",
+    "erase": "Smazat plán ve vozidle",
+    "erased": "Plán smazán z {{name}}",
     "uploaded_one": "Zapsána {{count}} položka",
     "uploaded_other": "Zapsáno {{count}} položek",
     "itemN": "položka {{n}}",
@@ -5380,6 +5382,11 @@
     "formatStorage": {
       "title": "Vymazat {{name}}?",
       "body": "Smažou se všechny fotografie a videa na něm. Nelze vrátit zpět.",
+      "ok": "Vymazat"
+    },
+    "eraseMission": {
+      "title": "Smazat plán v {{name}}?",
+      "body": "Vozidlo zůstane bez plánu. Plán na obrazovce zůstane, stejně jako geofence a rally body ve vozidle.",
       "ok": "Vymazat"
     },
     "follow": {

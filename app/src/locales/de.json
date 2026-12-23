@@ -1129,6 +1129,8 @@
     "title": "Planen",
     "unsaved": "Nicht gespeichert",
     "upload": "Mission auf Fahrzeug schreiben",
+    "erase": "Plan auf dem Fahrzeug löschen",
+    "erased": "Plan von {{name}} gelöscht",
     "uploaded_one": "{{count}} Element geschrieben",
     "uploaded_other": "{{count}} Elemente geschrieben",
     "itemN": "Element {{n}}",
@@ -5272,6 +5274,11 @@
     "formatStorage": {
       "title": "{{name}} löschen?",
       "body": "Jedes Foto und Video darauf wird gelöscht. Das kann nicht rückgängig gemacht werden.",
+      "ok": "Löschen"
+    },
+    "eraseMission": {
+      "title": "Plan auf {{name}} löschen?",
+      "body": "Das Fahrzeug hat danach keinen Plan mehr. Der Plan auf dem Bildschirm bleibt, ebenso Geofence und Sammelpunkte auf dem Fahrzeug.",
       "ok": "Löschen"
     },
     "follow": {

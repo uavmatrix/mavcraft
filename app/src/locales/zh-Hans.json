@@ -1119,6 +1119,8 @@
     "title": "航线规划",
     "unsaved": "未保存",
     "upload": "将任务写入飞行器",
+    "erase": "清除飞行器上的任务",
+    "erased": "已清除 {{name}} 上的任务",
     "uploaded_one": "已写入 {{count}} 项",
     "uploaded_other": "已写入 {{count}} 项",
     "itemN": "第 {{n}} 项",
@@ -5244,6 +5246,11 @@
     "formatStorage": {
       "title": "擦除 {{name}}？",
       "body": "其中的每张图片和视频都将被删除。此操作无法撤销。",
+      "ok": "擦除"
+    },
+    "eraseMission": {
+      "title": "清除 {{name}} 上的任务？",
+      "body": "飞行器上将没有任务。屏幕上的任务会保留，飞行器上的地理围栏和集结点也会保留。",
       "ok": "擦除"
     },
     "follow": {

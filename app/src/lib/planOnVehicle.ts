@@ -99,6 +99,8 @@ export function syncView(items: MissionItem[], sysid: number | null | undefined,
   if (settled && s.missionId && vp.missionId && s.missionId !== vp.missionId) return { kind: "changedOnVehicle" };
   // Without an id, the count: the plan PX4 holds can differ in count from the one on screen, but PX4 sends ids.
   if (settled && !vp.missionId && vp.total != null && vp.total !== s.count) return { kind: "changedOnVehicle" };
+  // Nothing on the vehicle (erased) and nothing on screen: nothing to say.
+  if (!s.count && items.length < 2) return { kind: "unknown" };
   if (planSignature(items) !== s.sig) return { kind: "edited" };
   return { kind: "onVehicle", count: s.count, at: s.at, how: s.how };
 }

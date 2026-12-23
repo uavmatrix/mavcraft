@@ -1152,6 +1152,8 @@
     "title": "Plano",
     "unsaved": "Não salvo",
     "upload": "Gravar missão no veículo",
+    "erase": "Apagar o plano no veículo",
+    "erased": "Plano apagado de {{name}}",
     "uploaded_one": "Gravado {{count}} item",
     "uploaded_other": "Gravados {{count}} itens",
     "itemN": "item {{n}}",
@@ -5327,6 +5329,11 @@
     "formatStorage": {
       "title": "Apagar {{name}}?",
       "body": "Todas as fotos e vídeos dele serão apagados. Isto não pode ser desfeito.",
+      "ok": "Apagar"
+    },
+    "eraseMission": {
+      "title": "Apagar o plano em {{name}}?",
+      "body": "O veículo fica sem plano. O plano na tela é mantido, assim como a geocerca e os pontos de rally no veículo.",
       "ok": "Apagar"
     },
     "follow": {

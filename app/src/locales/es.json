@@ -1152,6 +1152,8 @@
     "title": "Plan",
     "unsaved": "Sin guardar",
     "upload": "Escribir misión en el vehículo",
+    "erase": "Borrar el plan del vehículo",
+    "erased": "Plan borrado de {{name}}",
     "uploaded_one": "Escrito {{count}} elemento",
     "uploaded_other": "Escritos {{count}} elementos",
     "itemN": "elemento {{n}}",
@@ -5327,6 +5329,11 @@
     "formatStorage": {
       "title": "¿Borrar {{name}}?",
       "body": "Se borrará cada foto y vídeo que contiene. No se puede deshacer.",
+      "ok": "Borrar"
+    },
+    "eraseMission": {
+      "title": "¿Borrar el plan de {{name}}?",
+      "body": "El vehículo se queda sin plan. El plan en pantalla se conserva, igual que la geocerca y los puntos de rally del vehículo.",
       "ok": "Borrar"
     },
     "follow": {

@@ -8,7 +8,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { useShallow } from "zustand/react/shallow";
-import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Clapperboard, CloudDownload, Download, Eye, FlaskConical, EyeOff, FolderOpen, GripVertical, Layers, Library as LibraryIcon, Loader2, MapPin, Mountain, Plus, Save, Trash2, Upload, Users, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Clapperboard, CloudDownload, Download, Eraser, Eye, FlaskConical, EyeOff, FolderOpen, GripVertical, Layers, Library as LibraryIcon, Loader2, MapPin, Mountain, Plus, Save, Trash2, Upload, Users, X } from "lucide-react";
 import { FlyMap } from "../components/FlyMap";
 import { core, inTauri, isCoreError, type MissionItem, type Opened } from "../lib/core";
 import { usePendingPlan } from "../lib/openedFiles";
@@ -28,6 +28,7 @@ import { homeItem, useVehicleHomeKey, withVehicleHome } from "../lib/homeItem";
 import { ImportPanel } from "../components/ImportPanel";
 import { TerrainProfile } from "../components/TerrainProfile";
 import { ResizeGrip } from "../components/ResizeGrip";
+import { erasePlan } from "../lib/erasePlan";
 import { planSinks, useOverlays, usePendingImport } from "../lib/planImport";
 import { useProfilePrefs } from "../lib/terrainProfile";
 import { lowLegAt, useLowLegs } from "../lib/clearance";
@@ -991,6 +992,11 @@ function PlanTools({ items, onLoad, onSave, showProfile }: { items: MissionItem[
   const cache = useMissionCacheAction();
   const short = items.length < 2;
   const toggleProfile = () => useProfilePrefs.getState().set({ show: !showProfile });
+  const firmware = useApp((s) => (s.vehicleSeen ? s.t?.firmware : undefined));
+  const armed = useApp((s) => !!s.t?.armed);
+  // INAV has no message that empties its plan.
+  const canErase = !!firmware && firmware !== "inav";
+  const eraseTitle = armed ? t("setup.disarmFirst") : t("plan.erase");
   const flySim = () => flyPlanInSim(ensureHome(items));
   const list: OverflowItem[] = [
     {
@@ -1050,6 +1056,15 @@ function PlanTools({ items, onLoad, onSave, showProfile }: { items: MissionItem[
       id: "cache",
       node: <MissionCacheButton a={cache} />,
       menu: <MenuRow icon={<CloudDownload size={13} />} label={t("plan.cacheShort")} title={cache.title} disabled={cache.disabled} onClick={cache.run} />,
+    },
+    {
+      id: "erase",
+      node: (
+        <button className="btn btn-ghost h-6 px-1.5" onClick={() => void erasePlan()} disabled={!canErase || armed} title={eraseTitle} data-testid="plan-erase">
+          <Eraser size={13} />
+        </button>
+      ),
+      menu: <MenuRow icon={<Eraser size={13} />} label={t("plan.erase")} title={eraseTitle} disabled={!canErase || armed} onClick={() => void erasePlan()} />,
     },
   ];
   // In the List layout the height profile is always there.

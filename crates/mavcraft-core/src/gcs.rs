@@ -3512,11 +3512,20 @@ impl Gcs {
                 MavMessage::MISSION_ACK(a) if a.mission_type == mt => Some(a.mavtype),
                 _ => None,
             }) {
-                return if r == MavMissionResult::MAV_MISSION_ACCEPTED {
-                    Ok(())
-                } else {
-                    Err(Error::Rejected(format!("{r:?}")))
-                };
+                if r != MavMissionResult::MAV_MISSION_ACCEPTED {
+                    return Err(Error::Rejected(format!("{r:?}")));
+                }
+                if kind == MissionType::Mission {
+                    if let Some(e) = self.inner.fleet.lock().unwrap().vehicles.get_mut(&sys) {
+                        e.state.set_mission_commands(Vec::new());
+                    }
+                    self.inner
+                        .state
+                        .lock()
+                        .unwrap()
+                        .set_mission_commands(Vec::new());
+                }
+                return Ok(());
             }
         }
         Err(Error::Timeout("mission clear"))

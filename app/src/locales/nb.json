@@ -1129,6 +1129,8 @@
     "title": "Plan",
     "unsaved": "Ikke lagret",
     "upload": "Skriv oppdrag til fartøy",
+    "erase": "Slett planen på fartøyet",
+    "erased": "Planen er slettet fra {{name}}",
     "uploaded_one": "Skrev {{count}} element",
     "uploaded_other": "Skrev {{count}} elementer",
     "itemN": "element {{n}}",
@@ -5271,6 +5273,11 @@
     "formatStorage": {
       "title": "Slette {{name}}?",
       "body": "Hvert bilde og hver video på den slettes. Dette kan ikke angres.",
+      "ok": "Slett"
+    },
+    "eraseMission": {
+      "title": "Slette planen på {{name}}?",
+      "body": "Fartøyet står uten plan. Planen på skjermen blir, og det gjør også gjerdet og samlingspunktene på fartøyet.",
       "ok": "Slett"
     },
     "follow": {

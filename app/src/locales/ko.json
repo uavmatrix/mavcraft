@@ -1121,6 +1121,8 @@
     "title": "계획",
     "unsaved": "저장 안 됨",
     "upload": "기체에 미션 쓰기",
+    "erase": "기체의 임무 지우기",
+    "erased": "{{name}}에서 임무를 지웠습니다",
     "uploaded_one": "항목 {{count}}개 기록됨",
     "uploaded_other": "항목 {{count}}개 기록됨",
     "itemN": "항목 {{n}}",
@@ -5247,6 +5249,11 @@
     "formatStorage": {
       "title": "{{name}}을(를) 초기화할까요?",
       "body": "그 안의 모든 사진과 영상이 삭제됩니다. 되돌릴 수 없습니다.",
+      "ok": "초기화"
+    },
+    "eraseMission": {
+      "title": "{{name}}의 임무를 지울까요?",
+      "body": "기체에 임무가 남지 않습니다. 화면의 임무와 기체의 펜스, 랠리 포인트는 그대로 유지됩니다.",
       "ok": "초기화"
     },
     "follow": {

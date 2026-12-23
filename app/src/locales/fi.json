@@ -1129,6 +1129,8 @@
     "title": "Suunnitelma",
     "unsaved": "Tallentamaton",
     "upload": "Kirjoita lentosuunnitelma ilma-alukselle",
+    "erase": "Poista suunnitelma ilma-alukselta",
+    "erased": "Suunnitelma poistettu: {{name}}",
     "uploaded_one": "Kirjoitettiin {{count}} kohta",
     "uploaded_other": "Kirjoitettiin {{count}} kohtaa",
     "itemN": "kohta {{n}}",
@@ -5272,6 +5274,11 @@
     "formatStorage": {
       "title": "Tyhjennetäänkö {{name}}?",
       "body": "Kaikki sillä olevat kuvat ja videot poistetaan. Tätä ei voi perua.",
+      "ok": "Tyhjennä"
+    },
+    "eraseMission": {
+      "title": "Poistetaanko suunnitelma kohteesta {{name}}?",
+      "body": "Ilma-alus jää ilman suunnitelmaa. Näytöllä oleva suunnitelma säilyy, samoin ilma-aluksen geoaita ja kokoontumispisteet.",
       "ok": "Tyhjennä"
     },
     "follow": {

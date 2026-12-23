@@ -1121,6 +1121,8 @@
     "title": "Rencana",
     "unsaved": "Belum disimpan",
     "upload": "Tulis misi ke kendaraan",
+    "erase": "Hapus rencana di kendaraan",
+    "erased": "Rencana dihapus dari {{name}}",
     "uploaded_one": "Menulis {{count}} item",
     "uploaded_other": "Menulis {{count}} item",
     "itemN": "item {{n}}",
@@ -5247,6 +5249,11 @@
     "formatStorage": {
       "title": "Hapus {{name}}?",
       "body": "Setiap foto dan video di dalamnya akan dihapus. Ini tidak bisa dibatalkan.",
+      "ok": "Hapus"
+    },
+    "eraseMission": {
+      "title": "Hapus rencana di {{name}}?",
+      "body": "Kendaraan tidak lagi punya rencana. Rencana di layar tetap ada, begitu juga pagar dan titik rally di kendaraan.",
       "ok": "Hapus"
     },
     "follow": {

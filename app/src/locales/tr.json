@@ -1129,6 +1129,8 @@
     "title": "Plan",
     "unsaved": "Kaydedilmedi",
     "upload": "Görevi araca yaz",
+    "erase": "Araçtaki planı sil",
+    "erased": "Plan silindi: {{name}}",
     "uploaded_one": "{{count}} öğe yazıldı",
     "uploaded_other": "{{count}} öğe yazıldı",
     "itemN": "öğe {{n}}",
@@ -5272,6 +5274,11 @@
     "formatStorage": {
       "title": "{{name}} silinsin mi?",
       "body": "Üzerindeki her fotoğraf ve video silinir. Bu geri alınamaz.",
+      "ok": "Sil"
+    },
+    "eraseMission": {
+      "title": "{{name}} üzerindeki plan silinsin mi?",
+      "body": "Araçta plan kalmaz. Ekrandaki plan, araçtaki coğrafi sınır ve rally noktaları kalır.",
       "ok": "Sil"
     },
     "follow": {

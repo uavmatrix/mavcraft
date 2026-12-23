@@ -1119,6 +1119,8 @@
     "title": "航線",
     "unsaved": "未儲存",
     "upload": "將任務寫入載具",
+    "erase": "清除載具上的任務",
+    "erased": "已清除 {{name}} 上的任務",
     "uploaded_one": "已寫入 {{count}} 個項目",
     "uploaded_other": "已寫入 {{count}} 個項目",
     "itemN": "項目 {{n}}",
@@ -5244,6 +5246,11 @@
     "formatStorage": {
       "title": "清除 {{name}}？",
       "body": "其上的每張照片與影片都會被刪除。此操作無法復原。",
+      "ok": "清除"
+    },
+    "eraseMission": {
+      "title": "清除 {{name}} 上的任務？",
+      "body": "載具上將沒有任務。螢幕上的任務會保留，載具上的地理圍欄和集結點也會保留。",
       "ok": "清除"
     },
     "follow": {
