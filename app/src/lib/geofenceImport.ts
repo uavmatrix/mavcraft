@@ -1,8 +1,9 @@
 // Connects the geofence editor to plan import: a .plan's fence and rally
 // points load into it and save from it, and an imported polygon can become a
 // keep-in or keep-out zone. Imported for its side effects by the Plan view.
-import type { PlanFence } from "./core";
+import type { PlanFence, RallyPoint } from "./core";
 import { loadFence, loadRally, placedZones, rallyIn, useGeo, type FenceZone } from "./geofence";
+import { groundElevation } from "./offline";
 import { planSinks, registerImportTarget } from "./planImport";
 
 export function fenceToZones(f: PlanFence): FenceZone[] {
@@ -22,6 +23,11 @@ export function zonesToFence(zones: FenceZone[]): PlanFence {
       .filter((z) => z.kind === "circle" && (z.points[0] || z.home))
       .map((z) => ({ inclusion: z.inclusion, lat: z.points[0]?.lat ?? 0, lon: z.points[0]?.lon ?? 0, radius: z.radius, ...(z.home ? { home: true } : {}) })),
   };
+}
+
+/** Rally points for a .plan, which has them above home: with the ground under those measured from it, where it is known. */
+export function rallyForFile(points: RallyPoint[] = [], ground: (lat: number, lon: number) => Promise<number | null> = groundElevation): Promise<RallyPoint[]> {
+  return Promise.all(points.map(async (p) => (p.frame === 10 ? { ...p, ground: await ground(p.lat, p.lon).catch(() => null) } : p)));
 }
 
 planSinks.fence = { load: (f) => loadFence(fenceToZones(f)), save: () => zonesToFence(placedZones()) };

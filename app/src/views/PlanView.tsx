@@ -32,7 +32,7 @@ import { planSinks, useOverlays, usePendingImport } from "../lib/planImport";
 import { useProfilePrefs } from "../lib/terrainProfile";
 import { lowLegAt, useLowLegs } from "../lib/clearance";
 import { useRowWindow } from "../lib/useRowWindow";
-import "../lib/geofenceImport";
+import { rallyForFile } from "../lib/geofenceImport";
 import "../lib/surveyImport";
 import { useGeo } from "../lib/geofence";
 import { useSurvey } from "../lib/surveyState";
@@ -353,7 +353,10 @@ export function PlanView() {
     return tel?.firmware ? { autopilot: tel.firmware === "px4" ? 12 : 3, mav_type: tel.mav_type } : undefined;
   };
   const save = () => {
-    void run(core.planSave(ensureHome(items), planSinks.fence?.save(), planSinks.rally?.save(), vehicleOf()), "plan.saved");
+    void run(
+      rallyForFile(planSinks.rally?.save()).then((rally) => core.planSave(ensureHome(items), planSinks.fence?.save(), rally, vehicleOf())),
+      "plan.saved",
+    );
   };
   // What the Library card saves: the same as Save as file.
   const planNow = () => ({ items: ensureHome(items), fence: planSinks.fence?.save(), rally: planSinks.rally?.save(), vehicle: vehicleOf() });
