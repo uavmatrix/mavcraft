@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { scrubText } from "./diag";
+import { reasonText, scrubText } from "./diag";
 
 describe("scrubText", () => {
   it("removes passwords from URLs", () => {
@@ -12,5 +12,17 @@ describe("scrubText", () => {
     expect(scrubText("password=s3cret&mount=X")).toBe("password=(removed)&mount=X");
     expect(scrubText("token: abc def")).toBe("token: (removed) def");
     expect(scrubText("tokens=3")).toBe("tokens=3");
+  });
+});
+
+describe("reasonText", () => {
+  it("says what the core refused", () => {
+    expect(reasonText({ code: "no_vehicle", detail: null })).toBe('{"code":"no_vehicle","detail":null}');
+    expect(reasonText(new Error("boom"))).toBe("boom");
+    expect(reasonText("plain")).toBe("plain");
+    expect(reasonText(undefined)).toBe("undefined");
+  });
+  it("leaves no secret in it", () => {
+    expect(scrubText(reasonText({ code: "x", password: "hunter2", url: "rtsp://a:b@h/s" }))).toBe('{"code":"x","password":"(removed)","url":"rtsp://a:(removed)@h/s"}');
   });
 });
