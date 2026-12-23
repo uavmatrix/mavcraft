@@ -4342,9 +4342,11 @@ fn upload_exchange_within(
             }
             // On a slow link the vehicle asks again before the answer is there,
             // and ArduPilot says this about the second copy of an item it has.
-            // It goes on with the upload, so this does too.
+            // It goes on with the upload, so this does too. From an INAV board
+            // it is a refusal: a jump that INAV can't make.
             MavMessage::MISSION_ACK(a)
-                if a.mission_type == mt
+                if lossy
+                    && a.mission_type == mt
                     && a.mavtype == MavMissionResult::MAV_MISSION_INVALID_SEQUENCE =>
             {
                 out_of_turn = true;
@@ -4890,6 +4892,33 @@ mod upload_exchange_tests {
         );
         assert!(
             matches!(&r, Err(Error::MissionRejected(c, Some(0), None)) if c == "MAV_MISSION_INVALID_SEQUENCE"),
+            "{r:?}"
+        );
+    }
+
+    /// INAV boards (not `lossy`) refuse a jump they can't make this way.
+    #[test]
+    fn an_inav_board_refusing_a_jump_ends_the_upload_with_the_reason() {
+        let items = [MissionItem::waypoint(0, 1.0, 2.0, 10.0)];
+        let why = "Mission refused: INAV can't jump next to itself";
+        let mut q = VecDeque::from([
+            request(0),
+            text(MavSeverity::MAV_SEVERITY_WARNING, why),
+            ack(MavMissionResult::MAV_MISSION_INVALID_SEQUENCE, 0),
+        ]);
+        let r = upload_exchange(
+            &items,
+            false,
+            false,
+            MavMissionType::MAV_MISSION_TYPE_MISSION,
+            1,
+            1,
+            &|_| Ok(()),
+            &mut |_| Ok(q.pop_front()),
+            &|_| {},
+        );
+        assert!(
+            matches!(&r, Err(Error::MissionRejected(_, Some(0), Some(w))) if w.contains("next to itself")),
             "{r:?}"
         );
     }
