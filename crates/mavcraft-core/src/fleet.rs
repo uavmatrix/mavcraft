@@ -3204,6 +3204,7 @@ impl Gcs {
                     [target as f32, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
                     "missionItem",
                 );
+                let accepted = r.is_ok();
                 match r {
                     Ok(()) => {}
                     Err(Error::Rejected(why)) if why.contains("UNSUPPORTED") => {
@@ -3227,7 +3228,11 @@ impl Gcs {
                         what: "missionItem".into(),
                     },
                 );
-                if !self.wait_tel(sys, v.confirm_wait(), |t| t.wp_current == *seq) {
+                // ArduPilot reports the next item it can navigate to when `seq`
+                // is not one (a jump tag, a speed change), and item 1 for home.
+                let skips = accepted && v.fw == Firmware::ArduPilot;
+                let there = |t: &Telemetry| t.wp_current == *seq || (skips && t.wp_current > *seq);
+                if !self.wait_tel(sys, v.confirm_wait(), there) {
                     return Err(Error::Timeout("mission item"));
                 }
             }

@@ -13,13 +13,14 @@ use std::sync::{Arc, Mutex};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
-use mavcraft_core::fleet::FleetAction;
+use mavcraft_core::fleet::{FleetAction, FleetStep};
 use mavcraft_core::mission::{cmd, renumber, MissionItem, FRAME_GLOBAL, FRAME_MISSION};
 use mavcraft_core::mission_resume::{default_from, rc};
 use mavcraft_core::{CoreEvent, Error, Gcs, LinkConfig};
 
 // Instance 16 (TCP 5920): clear of the other SITL tests.
 const INSTANCE: u16 = 16;
+const JUMP_TAG: u16 = 600;
 
 fn wait_until(what: &str, timeout: Duration, mut f: impl FnMut() -> bool) {
     let t = Instant::now();
@@ -98,10 +99,12 @@ fn copter_resumes_after_rtl() {
     let _sitl = start(&bin);
     let loaded = Arc::new(Mutex::new(false));
     let l = loaded.clone();
-    let gcs = Gcs::new(Arc::new(move |e| {
-        if matches!(e, CoreEvent::ParamsLoaded { .. }) {
-            *l.lock().unwrap() = true;
-        }
+    let steps: Arc<Mutex<Vec<(u64, FleetStep)>>> = Arc::default();
+    let st = steps.clone();
+    let gcs = Gcs::new(Arc::new(move |e| match e {
+        CoreEvent::ParamsLoaded { .. } => *l.lock().unwrap() = true,
+        CoreEvent::FleetJob(j) => st.lock().unwrap().push((j.job, j.step)),
+        _ => {}
     }));
     let tcp = LinkConfig::Tcp {
         host: "127.0.0.1".into(),
@@ -247,4 +250,42 @@ fn copter_resumes_after_rtl() {
     wait_until("landed and disarmed", Duration::from_secs(120), || {
         !gcs.telemetry().armed
     });
+
+    // Jump to items the copter can't navigate to: it accepts, and reports the
+    // next one it can. The jump is done, not timed out.
+    let mut tagged = items.clone();
+    tagged.insert(
+        3,
+        MissionItem {
+            command: JUMP_TAG,
+            frame: FRAME_MISSION,
+            param1: 7.0,
+            ..MissionItem::waypoint(0, 0.0, 0.0, 0.0)
+        },
+    );
+    renumber(&mut tagged);
+    gcs.mission_upload(&tagged).unwrap();
+    for (seq, reported) in [(5, 5), (2, 4), (6, 6), (3, 4), (0, 1)] {
+        let job = gcs
+            .fleet_run(FleetAction::MissionCurrent { seq }, vec![1])
+            .unwrap();
+        let mut last = None;
+        wait_until("jump to finish", Duration::from_secs(20), || {
+            last = steps
+                .lock()
+                .unwrap()
+                .iter()
+                .rev()
+                .find(|(j, _)| *j == job)
+                .map(|(_, s)| s.clone());
+            matches!(last, Some(FleetStep::Done | FleetStep::Failed { .. }))
+        });
+        assert!(
+            matches!(last, Some(FleetStep::Done)),
+            "jump to {seq}: {last:?}"
+        );
+        wait_until("the new item", Duration::from_secs(5), || {
+            gcs.telemetry().wp_current == reported
+        });
+    }
 }
