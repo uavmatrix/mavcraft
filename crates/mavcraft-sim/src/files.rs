@@ -111,13 +111,17 @@ impl Files {
 
     /// The logs as ArduPilot lists them: numbered from 1 for the oldest one
     /// there is, whatever the number in its file name. (Numbers don't wrap here.)
-    fn logs(&self) -> Vec<(u16, &Vec<u8>)> {
+    /// (list number, file number, contents)
+    fn logs(&self) -> Vec<(u16, u32, &Vec<u8>)> {
+        let number = |p: &str| {
+            let n = p.strip_prefix("/APM/LOGS/")?.strip_suffix(".BIN")?;
+            n.parse().ok()
+        };
         self.files
             .iter()
-            .filter(|(p, _)| p.starts_with("/APM/LOGS/") && p.ends_with(".BIN"))
-            .map(|(_, d)| d)
+            .filter_map(|(p, d)| Some((number(p)?, d)))
             .enumerate()
-            .map(|(i, d)| (i as u16 + 1, d))
+            .map(|(i, (n, d))| (i as u16 + 1, n, d))
             .collect()
     }
 
@@ -132,18 +136,18 @@ impl Files {
                     return vec![log_entry(0, 0, 0, 0)];
                 }
                 logs.iter()
-                    .filter(|(id, _)| *id >= r.start && *id <= r.end)
-                    .map(|(id, data)| {
-                        log_entry(*id, n, data.len() as u32, 1_796_392_991 + *id as u32 * 600)
+                    .filter(|(id, ..)| *id >= r.start && *id <= r.end)
+                    .map(|(id, file, data)| {
+                        log_entry(*id, n, data.len() as u32, 1_796_392_991 + file * 600)
                     })
                     .collect()
             }
             MavMessage::LOG_REQUEST_DATA(r) => {
                 let logs = self.logs();
-                let Some(data) = logs.iter().find(|(id, _)| *id == r.id) else {
+                let Some(data) = logs.iter().find(|(id, ..)| *id == r.id) else {
                     return vec![];
                 };
-                let data = data.1.clone();
+                let data = data.2.clone();
                 let start = (r.ofs as usize).min(data.len());
                 let end = start.saturating_add(r.count as usize).min(data.len());
                 let mut out = Vec::new();

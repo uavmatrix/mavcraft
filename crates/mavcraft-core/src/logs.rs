@@ -109,9 +109,12 @@ fn log_file<'a>(
 ) -> Option<&'a DirEntry> {
     let number = |f: &DirEntry| -> Option<u32> {
         let (stem, ext) = f.name.rsplit_once('.')?;
+        // Above `max` (left from before LOG_MAX_FILES was lowered) ArduPilot
+        // doesn't count it either.
         (!f.dir && ext.eq_ignore_ascii_case("BIN"))
             .then(|| stem.parse().ok())
             .flatten()
+            .filter(|n| (1..=max).contains(n))
     };
     let numbers = || files.iter().filter_map(number);
     // Numbers above the last log are from before the wrap, so older.
@@ -262,12 +265,17 @@ impl Gcs {
             .map(|&b| b as char)
             .take_while(char::is_ascii_digit)
             .collect();
-        let Ok(last) = last.parse() else {
+        let Ok(last) = last.parse::<u32>() else {
             return Ok(None);
         };
+        // More than the usual limit: a build of its own, so where the numbers
+        // wrap isn't known.
         let max = self
             .param("LOG_MAX_FILES")
-            .map_or(MAX_LOG_NUMBER, |v| (v as u32).clamp(2, MAX_LOG_NUMBER));
+            .map_or(MAX_LOG_NUMBER, |v| v as u32);
+        if !(2..=MAX_LOG_NUMBER).contains(&max) || last > max {
+            return Ok(None);
+        }
         let files = self.ftp_list(LOG_DIR)?;
         let Some(file) = log_file(&files, last, max, entry) else {
             return Ok(None);
@@ -489,6 +497,11 @@ mod tests {
         ];
         assert_eq!(name(&wrapped, 2, 20, e(1, 19)).unwrap(), "00000019.BIN");
         assert_eq!(name(&wrapped, 2, 20, e(4, 2)).unwrap(), "00000002.BIN");
+
+        // Left from before the limit was lowered to 20: not in the list.
+        let mut lowered = all.to_vec();
+        lowered.push(f("00000022.BIN", 22));
+        assert_eq!(name(&lowered, 2, 20, e(1, 10)).unwrap(), "00000001.BIN");
 
         // Another size: still being written, or not that log.
         assert_eq!(name(&all, 2, 500, e(2, 21)), None);
