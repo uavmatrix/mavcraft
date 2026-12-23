@@ -19,7 +19,7 @@ function veh(sysid: number, e: number, p: Partial<FleetVehicle> = {}): FleetVehi
     active: sysid === 1, link: "tcp:x", health: "ok", age_ms: 100, mode: "LOITER", armed: false, airborne: false,
     lat, lon, has_position: true, alt_rel: 0, heading: 0, groundspeed: 0, climb: 0, battery_remaining: 90,
     battery_voltage: 16.4, gps_fix: 3, gps_sats: 14, home_lat: lat, home_lon: lon, has_home: true, dist_to_home: 0,
-    wp_current: 0, link_loss_pct: 0, warning: null, ...p,
+    wp_current: 0, wp_reached: 0, wp_reached_count: 0, link_loss_pct: 0, warning: null, ...p,
   } as FleetVehicle;
 }
 function wp(seq: number, e: number, n: number): MissionItem {

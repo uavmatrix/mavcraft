@@ -5277,6 +5277,11 @@
       "title": "Ghi ngoài khoảng khuyến nghị?",
       "body": "{{list}}. ArduPilot nhận các giá trị này, nhưng chúng nằm ngoài khoảng mà nó khuyến nghị.",
       "ok": "Vẫn ghi"
+    },
+    "inUse": {
+      "title": "{{where}} đang được dùng",
+      "body": "{{where}} hiện đang làm {{what}}. Nếu dùng ở đây, nó sẽ ngừng việc đó.",
+      "ok": "Dùng ở đây"
     }
   },
   "licences": {

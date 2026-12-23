@@ -5301,6 +5301,11 @@
       "title": "Írás az ajánlott tartományon kívül?",
       "body": "{{list}}. Az ArduPilot elfogadja ezeket az értékeket, de az általa ajánlott tartományon kívül esnek.",
       "ok": "Írás mégis"
+    },
+    "inUse": {
+      "title": "{{where}} már használatban van",
+      "body": "{{where}} most ezt végzi: {{what}}. Ha itt használod, azt többé nem végzi.",
+      "ok": "Használat itt"
     }
   },
   "licences": {

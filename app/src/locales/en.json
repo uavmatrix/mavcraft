@@ -5299,6 +5299,11 @@
       "title": "Write outside the recommended range?",
       "body": "{{list}}. ArduPilot takes these values, but they are outside the range it recommends.",
       "ok": "Write anyway"
+    },
+    "inUse": {
+      "title": "{{where}} is in use",
+      "body": "{{where}} does {{what}} now. If you use it here, it stops doing that.",
+      "ok": "Use it here"
     }
   },
   "licences": {

@@ -1107,6 +1107,27 @@ fn read_plan(name: String, path: &std::path::Path, bytes: &[u8]) -> CmdResult<Op
     })
 }
 
+/// Where a file picked in a save dialog goes. Linux dialogs don't add an
+/// extension to a name typed without one, and the open dialogs only list files
+/// that have it. `known` are the ones to leave alone, the first is added. A
+/// file already there is never replaced: the dialog asked about another name.
+fn named(path: &std::path::Path, known: &[&str]) -> std::path::PathBuf {
+    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    let has = |e: &&str| name.to_ascii_lowercase().ends_with(&format!(".{e}"));
+    if known.iter().any(has) {
+        return path.to_path_buf();
+    }
+    let ext = known[0];
+    let first = path.with_file_name(format!("{name}.{ext}"));
+    if !first.exists() {
+        return first;
+    }
+    (2..)
+        .map(|n| path.with_file_name(format!("{name}-{n}.{ext}")))
+        .find(|p| !p.exists())
+        .unwrap_or(first)
+}
+
 /// Save the mission as a QGC `.plan` (with fence and rally points) or a Mission Planner `.waypoints`, by the chosen extension.
 #[tauri::command]
 async fn plan_save(
@@ -1126,12 +1147,10 @@ async fn plan_save(
     else {
         return Ok(false);
     };
-    let waypoints = file
-        .file_name()
-        .to_ascii_lowercase()
-        .rsplit('.')
-        .next()
-        .is_some_and(|e| e == "waypoints" || e == "txt");
+    let path = named(file.path(), &["plan", "waypoints", "txt"]);
+    let waypoints = path
+        .extension()
+        .is_some_and(|e| !e.eq_ignore_ascii_case("plan"));
     let text = if waypoints {
         mission::to_waypoints_file(&items)
     } else {
@@ -1142,7 +1161,7 @@ async fn plan_save(
             vehicle.unwrap_or_default(),
         )
     };
-    file.write(text.as_bytes()).await.map_err(io_err)?;
+    std::fs::write(path, text).map_err(io_err)?;
     Ok(true)
 }
 
@@ -1155,7 +1174,13 @@ async fn save_text(default: &str, filter: &str, ext: &str, text: String) -> CmdR
     else {
         return Ok(false);
     };
-    file.write(text.as_bytes()).await.map_err(io_err)?;
+    // What the matching open dialog lists.
+    let known: &[&str] = match ext {
+        "param" => &["param", "parm", "params", "txt"],
+        "waypoints" => &["waypoints", "txt"],
+        _ => &[ext],
+    };
+    std::fs::write(named(file.path(), known), text).map_err(io_err)?;
     Ok(true)
 }
 
@@ -1247,8 +1272,9 @@ async fn fleet_file_save_as(
     let Some(file) = dlg.save_file().await else {
         return Ok(None);
     };
-    file.write(text.as_bytes()).await.map_err(io_err)?;
-    Ok(Some(file.path().display().to_string()))
+    let path = named(file.path(), &["json"]);
+    std::fs::write(&path, text).map_err(io_err)?;
+    Ok(Some(path.display().to_string()))
 }
 
 /// Write a fleet back to the file it was opened from or last saved to, without
@@ -3328,5 +3354,30 @@ mod agent_tests {
             "AcmeGroundStation/0.1.0"
         );
         assert_eq!(agent_name(None, "1.2.3"), "app/1.2.3");
+    }
+}
+
+#[cfg(test)]
+mod save_tests {
+    use super::named;
+
+    #[test]
+    fn a_name_without_extension_gets_one() {
+        let dir = std::env::temp_dir().join(format!("mavcraft-named-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let plan = |name: &str| {
+            let to = named(&dir.join(name), &["plan", "waypoints", "txt"]);
+            to.file_name().unwrap().to_string_lossy().into_owned()
+        };
+        assert_eq!(plan("north.plan"), "north.plan");
+        assert_eq!(plan("North.PLAN"), "North.PLAN");
+        assert_eq!(plan("north.waypoints"), "north.waypoints");
+        assert_eq!(plan("north"), "north.plan");
+        assert_eq!(plan("site 1.2"), "site 1.2.plan");
+        // The dialog only asked about "north": what "north.plan" holds stays.
+        std::fs::write(dir.join("north.plan"), "old").unwrap();
+        assert_eq!(plan("north"), "north-2.plan");
+        assert_eq!(plan("north.plan"), "north.plan");
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

@@ -5412,6 +5412,11 @@
       "title": "Zapisać poza zalecanym zakresem?",
       "body": "{{list}}. ArduPilot przyjmuje te wartości, ale leżą one poza zalecanym zakresem.",
       "ok": "Zapisz mimo to"
+    },
+    "inUse": {
+      "title": "{{where}}: już w użyciu",
+      "body": "{{where}} pełni teraz funkcję {{what}}. Użycie w tym miejscu usunie tę funkcję.",
+      "ok": "Użyj tutaj"
     }
   },
   "licences": {

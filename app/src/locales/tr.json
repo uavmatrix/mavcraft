@@ -5302,6 +5302,11 @@
       "title": "Önerilen aralığın dışında yazılsın mı?",
       "body": "{{list}}. ArduPilot bu değerleri kabul eder, ancak önerdiği aralığın dışındalar.",
       "ok": "Yine de yaz"
+    },
+    "inUse": {
+      "title": "{{where}} kullanımda",
+      "body": "{{where}} şu anda {{what}} için kullanılıyor. Burada kullanırsanız o işi bırakır.",
+      "ok": "Burada kullan"
     }
   },
   "licences": {

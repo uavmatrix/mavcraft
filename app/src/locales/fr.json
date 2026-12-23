@@ -5357,6 +5357,11 @@
       "title": "Écrire hors de la plage recommandée ?",
       "body": "{{list}}. ArduPilot accepte ces valeurs, mais elles sont hors de la plage qu'il recommande.",
       "ok": "Écrire quand même"
+    },
+    "inUse": {
+      "title": "{{where}} est déjà utilisé",
+      "body": "{{where}} sert actuellement à {{what}}. Si vous l'utilisez ici, il ne le fera plus.",
+      "ok": "Utiliser ici"
     }
   },
   "licences": {

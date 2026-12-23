@@ -5356,6 +5356,11 @@
       "title": "Scrii în afara intervalului recomandat?",
       "body": "{{list}}. ArduPilot acceptă aceste valori, dar sunt în afara intervalului pe care îl recomandă.",
       "ok": "Scrie oricum"
+    },
+    "inUse": {
+      "title": "{{where}} este folosit deja",
+      "body": "{{where}} face acum {{what}}. Dacă îl folosești aici, nu va mai face asta.",
+      "ok": "Folosește aici"
     }
   },
   "licences": {

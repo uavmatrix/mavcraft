@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { core } from "../../../lib/core";
 import { run } from "../../../lib/actions";
 import { channelWith, isPwmMount, MOUNT_AXES, MOUNT_TYPES, moveAssignment, servoChannels } from "../../../lib/hardware";
+import { channelInUse, outputInUse } from "../../../lib/inUse";
 import { useApp, useVehicle } from "../../../lib/store";
 import { ParamNumber, ParamSelect, Row, SectionTitle, useParam } from "../../../components/ParamControls";
 import { Lead } from "../common";
@@ -23,6 +24,7 @@ function ApGimbalPage() {
   const type = useParam("MNT1_TYPE");
   const params = useApp((s) => s.params);
   const armed = useVehicle((v) => v.armed, false);
+  const cls = useVehicle((v) => v.class, null);
   const outputs = servoChannels(params);
   const rcChannels = RC_CHANNELS.filter((n) => params[`RC${n}_OPTION`] !== undefined);
 
@@ -68,6 +70,7 @@ function ApGimbalPage() {
                     channels={outputs}
                     disabled={armed}
                     label="hardware.outputN"
+                    inUse={(n) => outputInUse(params, n, a.servoFn)}
                     onChange={(n) => assign("SERVO", "_FUNCTION", a.servoFn, n, 32)}
                   />
                 </Row>
@@ -83,6 +86,7 @@ function ApGimbalPage() {
                 value={channelWith(params, "RC", "_OPTION", a.rcOption, 16)}
                 channels={rcChannels}
                 disabled={armed}
+                inUse={(n) => channelInUse(params, cls, n, a.rcOption)}
                 onChange={(n) => assign("RC", "_OPTION", a.rcOption, n, 16)}
               />
             </Row>

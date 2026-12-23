@@ -5357,6 +5357,11 @@
       "title": "Gravar fora da faixa recomendada?",
       "body": "{{list}}. O ArduPilot aceita estes valores, mas eles estão fora da faixa que recomenda.",
       "ok": "Gravar mesmo assim"
+    },
+    "inUse": {
+      "title": "{{where}} está em uso",
+      "body": "{{where}} faz agora {{what}}. Se o usar aqui, deixa de o fazer.",
+      "ok": "Usar aqui"
     }
   },
   "licences": {
