@@ -18,7 +18,7 @@ import { missionRefusalText, readFrom, startWrite, usePlanOnVehicle, writeFailed
 import { PlanSyncChip } from "../components/plan/PlanSyncChip";
 import { flyPlanInSim } from "../lib/sitl";
 import { fmtDistance } from "../lib/geo";
-import { fmtNum, fromDisplay, toDisplay, unitOf, useUnits, type Dim } from "../lib/units";
+import { fieldText, fmtNum, fromDisplay, toDisplay, unitOf, useUnits, type Dim } from "../lib/units";
 import { bulkValues, CMD, fmtDuration, heightRow, ignoresAltitude, isRoutePoint, legs, missingPosition, missingTakeoff, movedTo, moveRows, newWaypoint, newWaypointAlt, px4MissionNeeds, renumber, surfaceAlt, usesAlt, waypointAfter, withCommand, withTakeoff } from "../lib/mission";
 import { insertRow, removeRows } from "../lib/missionEdit";
 import { CATEGORIES, FRAMES, commandDef, commandsFor, defaultFrameFor, framesFor } from "../lib/missionCommands";
@@ -34,7 +34,7 @@ import { lowLegAt, useLowLegs } from "../lib/clearance";
 import { useRowWindow } from "../lib/useRowWindow";
 import "../lib/geofenceImport";
 import "../lib/surveyImport";
-import { useGeo } from "../lib/geofence";
+import { openGeoItems, useGeo } from "../lib/geofence";
 import { useSurvey } from "../lib/surveyState";
 import { useLanding } from "../lib/landingState";
 import { useDelivery } from "../lib/deliveryState";
@@ -307,11 +307,17 @@ export function PlanView() {
   };
   const load = async () => {
     const r = await run(core.planOpen());
-    if (r) {
+    if (r) openFile(r);
+  };
+  const openFile = (r: Opened) => {
+    if (r.kind === "mission") {
+      // A fence or rally list on its own (.waypoints): the mission stays.
+      const geo = openGeoItems(r.file.mission);
+      if (geo) return s.toast(geo.skipped ? "warn" : "ok", geo.skipped ? t("geofence.skipped", { count: geo.skipped }) : t("planImport.opened", { name: r.name }));
       // A file from outside the library: Library › Save names it afresh.
-      if (r.kind === "mission") leaveLibraryMission();
-      apply(r);
+      leaveLibraryMission();
     }
+    apply(r);
   };
   // A mission file opened from Explorer/Finder (lib/openedFiles.ts).
   const pendingPlan = usePendingPlan((p) => p.path);
@@ -324,8 +330,7 @@ export function PlanView() {
     const id = ++planRead.current;
     void run(core.planOpenPath(pendingPlan)).then((r) => {
       if (!r || planRead.current !== id) return;
-      if (r.kind === "mission") leaveLibraryMission();
-      apply(r);
+      openFile(r);
     });
   }, [pendingPlan]);
   const apply = (r: Opened) => {
@@ -1092,7 +1097,8 @@ export function NumInput({
   dim,
   locked = false,
 }: {
-  value: number;
+  /** null or NaN: not set, an empty field. */
+  value: number | null;
   onCommit: (v: number) => void;
   className?: string;
   disabled?: boolean;
@@ -1104,9 +1110,9 @@ export function NumInput({
   locked?: boolean;
 }) {
   useUnits((u) => (dim ? u[dim] : "")); // re-render on a unit change
-  const value = dim ? toDisplay(dim, si) : si;
+  const value = dim && si !== null ? toDisplay(dim, si) : si;
   const onCommit = (v: number) => commitSi(dim ? fromDisplay(dim, v) : v);
-  const shown = String(+value.toFixed(digits));
+  const shown = fieldText(value, digits);
   const [text, setText] = useState(shown);
   useEffect(() => setText(shown), [shown]);
   const commit = () => {

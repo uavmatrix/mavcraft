@@ -2,7 +2,7 @@ use std::collections::VecDeque;
 use std::net::{TcpListener, UdpSocket};
 use std::thread;
 
-use super::sniff::{frame_v2, gcs_heartbeat, sign_v2, vehicle_heartbeat_payload};
+use super::sniff::{frame_v1, frame_v2, gcs_heartbeat, sign_v2, vehicle_heartbeat_payload};
 use super::*;
 use crate::sik::sim::SimPair;
 
@@ -290,15 +290,17 @@ fn sik_radio_without_its_air_radio() {
     assert!(r.sik.unwrap().remote);
 }
 
+/// What a listen that heard `bytes` finds.
+fn check(bytes: Vec<u8>, o: &Options) -> Report {
+    let s = sniff(&bytes, o.key.as_ref());
+    let mut r = Report::new(&Target::Udp { port: 14550 });
+    explain_traffic(&mut r, &s, o);
+    r
+}
+
 #[test]
 fn mavlink_problems() {
     let o = opts();
-    let check = |bytes: Vec<u8>, o: &Options| {
-        let s = sniff(&bytes, o.key.as_ref());
-        let mut r = Report::new(&Target::Udp { port: 14550 });
-        explain_traffic(&mut r, &s, o);
-        r
-    };
     // A vehicle using our ID.
     let mut b = Vec::new();
     for i in 0..4 {
@@ -396,6 +398,49 @@ fn mavlink_problems() {
         mavlink::write_v1_msg(&mut b, header, &radio).unwrap();
     }
     assert!(!check(b, &strict).has("unsignedRejected"));
+}
+
+#[test]
+fn a_vehicle_only_in_mavlink1_is_a_problem_but_a_radio_is_not() {
+    let vehicle = |ap: u8| -> Vec<u8> {
+        (0..3u8)
+            .flat_map(|i| frame_v1(1, 1, i, 0, &vehicle_heartbeat_payload(2, ap)))
+            .collect()
+    };
+    let level = |r: &Report| {
+        r.findings
+            .iter()
+            .find(|f| f.code == "mavlink1")
+            .map(|f| f.level)
+    };
+    // ArduPilot (3) stays on what its port is set to, PX4 (12) may go over
+    // to MAVLink 2 once connected.
+    assert_eq!(level(&check(vehicle(3), &opts())), Some(Level::Error));
+    assert_eq!(level(&check(vehicle(12), &opts())), Some(Level::Warn));
+    // A telemetry radio's own MAVLink 1 reports are read: alone (the drone
+    // is off) or next to a MAVLink 2 vehicle they are no problem.
+    let radio: Vec<u8> = (0..3u8)
+        .flat_map(|i| frame_v1(51, 68, i, 109, &[0; 9]))
+        .collect();
+    let r = check(radio.clone(), &opts());
+    assert!(r.has("noVehicleHeartbeat"), "{:?}", codes(&r));
+    assert_eq!(level(&r), None);
+    let mut both = radio;
+    for i in 0..3u8 {
+        both.extend(hb(1, 1, i, 2, 3));
+    }
+    assert_eq!(level(&check(both.clone(), &opts())), None);
+    // Newer radios report in MAVLink 2 next to a MAVLink 1 vehicle, which
+    // still can't be read; nor can it next to a MAVLink 2 vehicle.
+    let mut b = vehicle(3);
+    for i in 0..3u8 {
+        b.extend(frame_v2(51, 68, i, 109, &[0; 9]));
+    }
+    assert_eq!(level(&check(b, &opts())), Some(Level::Error));
+    for i in 0..3u8 {
+        both.extend(frame_v1(2, 1, i, 0, &vehicle_heartbeat_payload(2, 3)));
+    }
+    assert_eq!(level(&check(both, &opts())), Some(Level::Error));
 }
 
 fn fast() -> Options {

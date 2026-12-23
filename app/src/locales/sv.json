@@ -1615,6 +1615,7 @@
       "step1": "Slå på sändaren.",
       "step2": "Flytta varje spak och omkopplare till båda ändarna.",
       "step3": "Centrera spakarna med gasen låg.",
+      "step3Centered": "Centrera alla spakar, även gasen: dess mitt är stopp.",
       "step4": "Granska områdena och spara",
       "start": "Starta kalibrering",
       "toCenter": "Spakarna centrerade",

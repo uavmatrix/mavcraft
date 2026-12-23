@@ -52,6 +52,7 @@
     "readOnly": "basahin lang",
     "calibration": "calibration",
     "learned": "natutunan",
-    "volatile": "counter"
+    "volatile": "counter",
+    "identity": "ID ng sasakyang ito"
   }
 }

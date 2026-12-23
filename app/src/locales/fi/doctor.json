@@ -172,8 +172,8 @@
     },
     "mavlink1": {
       "title": "Vain MAVLink 1",
-      "why": "Se toimii, mutta allekirjoitus ja uudemmat viestit vaativat MAVLink 2:n.",
-      "fix": "Aseta portin protokolla MAVLink2:ksi (SERIALn_PROTOCOL = 2)."
+      "why": "MavCraft lukee ajoneuvoilta vain MAVLink 2:ta. MAVLink 1:een jäävä ajoneuvo ei tule näkyviin.",
+      "fix": "Aseta portin protokolla MAVLink2:ksi (ArduPilot: SERIALn_PROTOCOL = 2, PX4: MAV_PROTO_VER = 2)."
     },
     "manySenders": {
       "title": "{{count}} tietokonetta lähettää tähän porttiin",

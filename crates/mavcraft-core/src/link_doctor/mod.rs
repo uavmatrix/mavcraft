@@ -786,6 +786,9 @@ fn ids(v: &[u8]) -> String {
     v.iter().map(u8::to_string).collect::<Vec<_>>().join(", ")
 }
 
+/// MAV_AUTOPILOT_PX4.
+const PX4: u8 = 12;
+
 fn explain_mavlink(r: &mut Report, s: &Sniff, opt: &Options) {
     let vehicles: Vec<_> = s.vehicles().collect();
     // Signing first: with the wrong key or none, nothing else gets through.
@@ -904,8 +907,14 @@ fn explain_mavlink(r: &mut Report, s: &Sniff, opt: &Options) {
     if s.seq_checked >= 10 && s.seq_repeat * 5 > s.seq_checked {
         r.findings.push(finding("duplicates", Level::Warn, &[]));
     }
-    if s.mav_v2 == 0 && s.mav_v1 > 0 {
-        r.findings.push(finding("mavlink1", Level::Info, &[]));
+    // A vehicle heard in MAVLink 1 only, whatever else is on the link (a
+    // radio reports in its own version). PX4 can go over to MAVLink 2 once
+    // it hears us; an ArduPilot port set to MAVLink 1 never does.
+    let mut v1 = vehicles.iter().filter(|v| !v.v2).peekable();
+    if v1.peek().is_some() {
+        let stays = v1.any(|v| v.autopilot != PX4);
+        let level = if stays { Level::Error } else { Level::Warn };
+        r.findings.push(finding("mavlink1", level, &[]));
     }
 }
 

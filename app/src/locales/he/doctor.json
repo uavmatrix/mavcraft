@@ -175,8 +175,8 @@
     },
     "mavlink1": {
       "title": "MAVLink 1 בלבד",
-      "why": "זה עובד, אבל חתימה והודעות חדשות דורשות MAVLink 2.",
-      "fix": "הגדר את הפרוטוקול של היציאה ל-MAVLink2 (SERIALn_PROTOCOL = 2)."
+      "why": "MavCraft קורא מכלים רק MAVLink 2. כלי שנשאר ב-MAVLink 1 לא יופיע.",
+      "fix": "הגדר את הפרוטוקול של היציאה ל-MAVLink2 (ArduPilot: SERIALn_PROTOCOL = 2, PX4: MAV_PROTO_VER = 2)."
     },
     "manySenders": {
       "title": "{{count}} מחשבים שולחים ליציאה הזו",

@@ -144,7 +144,8 @@ pub fn named_value_name(raw: &[u8]) -> Option<String> {
 /// The name a message is kept under. Every battery keeps its own BATTERY_STATUS
 /// (the first one under the plain name), so cells and temperatures of battery 2
 /// don't overwrite battery 1's. PID_TUNING is kept per axis the same way, and
-/// each named value under its name.
+/// each named value under its name. SERVO_OUTPUT_RAW comes once per port: the
+/// second one (outputs 17-32 on ArduPilot, AUX on PX4) has its own name.
 fn key_name(msg: &MavMessage) -> Cow<'static, str> {
     Cow::Borrowed(match msg {
         MavMessage::BATTERY_STATUS(b) => BATTERY_NAMES
@@ -163,6 +164,7 @@ fn key_name(msg: &MavMessage) -> Cow<'static, str> {
             Some(name) => return Cow::Owned(format!("{NVI}{name}")),
             None => msg.message_name(),
         },
+        MavMessage::SERVO_OUTPUT_RAW(s) if s.port == 1 => "SERVO_OUTPUT_RAW#2",
         _ => msg.message_name(),
     })
 }
@@ -503,6 +505,21 @@ mod tests {
         let v = |n: &str| serde_json::to_value(&l.by_name[n].msg).unwrap();
         assert_eq!(pick(&v("BATTERY_STATUS"), "voltages[0]"), Some(3000.0));
         assert_eq!(pick(&v("BATTERY_STATUS#2"), "voltages[0]"), Some(3900.0));
+    }
+
+    #[test]
+    fn the_second_servo_port_has_its_own_name() {
+        let port1 = MavMessage::SERVO_OUTPUT_RAW(SERVO_OUTPUT_RAW_DATA {
+            port: 1,
+            servo1_raw: 1900,
+            ..Default::default()
+        });
+        let mut l = LatestMessages::default();
+        l.insert(&servo());
+        l.insert(&port1);
+        let v = |n: &str| serde_json::to_value(&l.by_name[n].msg).unwrap();
+        assert_eq!(pick(&v("SERVO_OUTPUT_RAW"), "servo1_raw"), Some(1100.0));
+        assert_eq!(pick(&v("SERVO_OUTPUT_RAW#2"), "servo1_raw"), Some(1900.0));
     }
 
     fn pid(axis: PidTuningAxis, desired: f32) -> MavMessage {

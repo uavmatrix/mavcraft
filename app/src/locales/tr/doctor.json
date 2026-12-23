@@ -172,8 +172,8 @@
     },
     "mavlink1": {
       "title": "Yalnızca MAVLink 1",
-      "why": "Çalışıyor, ama imzalama ve yeni mesajlar MAVLink 2 gerektirir.",
-      "fix": "Portun protokolünü MAVLink2 olarak ayarlayın (SERIALn_PROTOCOL = 2)."
+      "why": "MavCraft araçlardan yalnızca MAVLink 2 okur. MAVLink 1'de kalan bir araç görünmez.",
+      "fix": "Portun protokolünü MAVLink2 olarak ayarlayın (ArduPilot: SERIALn_PROTOCOL = 2, PX4: MAV_PROTO_VER = 2)."
     },
     "manySenders": {
       "title": "{{count}} bilgisayar bu porta gönderiyor",

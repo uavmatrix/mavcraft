@@ -172,8 +172,8 @@
     },
     "mavlink1": {
       "title": "Alleen MAVLink 1",
-      "why": "Het werkt, maar ondertekening en nieuwere berichten vereisen MAVLink 2.",
-      "fix": "Stel het protocol van de poort in op MAVLink2 (SERIALn_PROTOCOL = 2)."
+      "why": "MavCraft leest van voertuigen alleen MAVLink 2. Een voertuig dat op MAVLink 1 blijft, verschijnt niet.",
+      "fix": "Stel het protocol van de poort in op MAVLink2 (ArduPilot: SERIALn_PROTOCOL = 2, PX4: MAV_PROTO_VER = 2)."
     },
     "manySenders": {
       "title": "{{count}} computers zenden naar deze poort",

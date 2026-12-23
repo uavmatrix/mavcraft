@@ -52,6 +52,7 @@
     "readOnly": "อ่านอย่างเดียว",
     "calibration": "การสอบเทียบ",
     "learned": "ค่าที่เรียนรู้",
-    "volatile": "ตัวนับ"
+    "volatile": "ตัวนับ",
+    "identity": "ID ของยานพาหนะนี้"
   }
 }

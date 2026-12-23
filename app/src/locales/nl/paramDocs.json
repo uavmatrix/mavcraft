@@ -52,6 +52,7 @@
     "readOnly": "alleen-lezen",
     "calibration": "kalibratie",
     "learned": "geleerd",
-    "volatile": "teller"
+    "volatile": "teller",
+    "identity": "ID van dit voertuig"
   }
 }

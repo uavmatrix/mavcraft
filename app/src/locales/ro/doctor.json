@@ -175,8 +175,8 @@
     },
     "mavlink1": {
       "title": "Doar MAVLink 1",
-      "why": "Funcționează, dar semnarea și mesajele mai noi cer MAVLink 2.",
-      "fix": "Setează protocolul portului la MAVLink2 (SERIALn_PROTOCOL = 2)."
+      "why": "MavCraft citește de la vehicule doar MAVLink 2. Un vehicul care rămâne pe MAVLink 1 nu va apărea.",
+      "fix": "Setează protocolul portului la MAVLink2 (ArduPilot: SERIALn_PROTOCOL = 2, PX4: MAV_PROTO_VER = 2)."
     },
     "manySenders": {
       "title": "{{count}} computere trimit către acest port",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countDiff, defaultPicks, diffParams, formatParamFile, holdFor, parseParamFile } from "./paramFile";
+import { countDiff, defaultPicks, diffParams, formatParamFile, holdFor, idLast, parseParamFile } from "./paramFile";
 
 describe("parseParamFile", () => {
   it("reads Mission Planner, ArduPilot and QGroundControl lines", () => {
@@ -90,6 +90,18 @@ describe("diffParams", () => {
     expect(diffParams(f.values, vehicle, null, "ardupilot").find((r) => r.name === "FRAME_CLASS")).toMatchObject({ file: 3 });
   });
 
+  it("never ticks another vehicle's system ID, and writes it after the rest", () => {
+    const file = parseParamFile("MAV_SYSID,7\nFRAME_CLASS,2\nRTL_ALT_M,20\nINS_ACCOFFS_X,0.2\n").values;
+    const vehicle = { MAV_SYSID: 1, FRAME_CLASS: 1, RTL_ALT_M: 15, INS_ACCOFFS_X: 0.1 };
+    const rows = diffParams(file, Object.fromEntries(Object.entries(vehicle).map(([k, value]) => [k, { value }])) as never, null, "ardupilot");
+    expect(rows.find((r) => r.name === "MAV_SYSID")).toMatchObject({ status: "changed", hold: "identity" });
+    expect(defaultPicks(rows).has("MAV_SYSID")).toBe(false);
+    expect([...defaultPicks(rows, true)].sort()).toEqual(["FRAME_CLASS", "INS_ACCOFFS_X", "RTL_ALT_M"]);
+    // From 4.7 on the vehicle answers under the new ID at once.
+    expect(idLast(rows, (r) => r.name).map((r) => r.name)).toEqual(["FRAME_CLASS", "INS_ACCOFFS_X", "RTL_ALT_M", "MAV_SYSID"]);
+    for (const n of ["SYSID_THISMAV", "MAV_SYS_ID", "Lk_SysId"]) expect(holdFor(n)).toBe("identity");
+  });
+
   it("holds back what a PX4 vehicle learns or calibrates for itself", () => {
     const px4 = {
       COM_FLIGHT_UUID: { value: 12 },
@@ -124,6 +136,14 @@ describe("diffParams", () => {
     expect(holdFor("GND_ABS_PRESS")).toBe("learned");
     expect(holdFor("BARO2_GND_PRESS")).toBe("learned");
     expect(holdFor("STAT_FLTTIME")).toBe("volatile");
+  });
+
+  it("never writes the stored fence, rally and mission counts", () => {
+    // ArduPilot deletes its stored fence when FENCE_TOTAL is set to 0.
+    const has = { FENCE_TOTAL: { value: 6 }, RALLY_TOTAL: { value: 0 }, MIS_TOTAL: { value: 12 }, FENCE_RADIUS: { value: 300 } };
+    const rows = diffParams(parseParamFile("FENCE_TOTAL,0\nRALLY_TOTAL,3\nMIS_TOTAL,1\nFENCE_RADIUS,150\n").values, has, null, "ardupilot");
+    expect(rows.filter((r) => r.hold === "readOnly").map((r) => r.name)).toEqual(["FENCE_TOTAL", "MIS_TOTAL", "RALLY_TOTAL"]);
+    expect([...defaultPicks(rows, true)]).toEqual(["FENCE_RADIUS"]);
   });
 
   it("does not rename on PX4", () => {
