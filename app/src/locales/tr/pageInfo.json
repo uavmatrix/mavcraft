@@ -119,6 +119,19 @@
         "Kumandada yedek bir 2 ya da 3 konumlu anahtar"
       ]
     },
+    "surfaces": {
+      "what": "Her kontrol yüzeyinin doğru yöne hareket ettiğini kontrol edin, trim ve hareket aralığını ayarlayın ve eğilen rotorları kurun.",
+      "needs": [
+        "Bir ArduPlane aracı"
+      ]
+    },
+    "planeAutotune": {
+      "what": "AUTOTUNE ile uçuşta yalpa ve yunuslamayı ayarlayın: ne kadar sıkı, hangi eksenler ve hangi anahtar başlatır.",
+      "needs": [
+        "Bir ArduPlane aracı",
+        "Mod anahtarı ya da yedek bir anahtarı olan bir kumanda"
+      ]
+    },
     "rtl": {
       "what": "Uçağın Return (RTL) sırasında uçacağı yüksekliği ve bir QuadPlane'in oraya vardığında nasıl ineceğini ayarlayın.",
       "needs": [

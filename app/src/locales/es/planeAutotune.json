@@ -1,0 +1,36 @@
+{
+  "lead": "AUTOTUNE vuela como FBWA y aprende las ganancias de alabeo, cabeceo y guiñada a partir de tus movimientos de palanca. Un avión con las ganancias por defecto lo necesita pronto: son solo un punto de partida.",
+  "level": "Firmeza",
+  "levelHelp": "AUTOTUNE_LEVEL. Usa 6 para un primer ajuste en la mayoría de aviones, 2 o 3 para un planeador grande. Sube más solo tras un buen primer ajuste.",
+  "levelKeep": "0: mantener mis tasas de alabeo y cabeceo",
+  "levelUsual": "6: la mayoría de aviones",
+  "noAxes": "No hay ningún eje seleccionado, así que AUTOTUNE no tiene nada que ajustar.",
+  "yawOff": "La guiñada se omite en este avión: su controlador de tasa de guiñada está desactivado (YAW_RATE_ENABLE es 0). Es lo normal en la mayoría de aviones.",
+  "startWith": "AUTOTUNE se inicia con:",
+  "slot": "posición {{n}} del interruptor de modo",
+  "switch": "RC{{n}} en alto",
+  "noStart": "Nada en la radio inicia AUTOTUNE todavía. Asígnale una posición en el interruptor de modo, o un interruptor propio que ajuste en el modo que vuelas:",
+  "toModes": "Abrir Modos de vuelo",
+  "useChannel": "Usar para AUTOTUNE",
+  "before": "Antes del vuelo",
+  "prep": {
+    "1": "Calibra la radio, para que el stick a fondo llegue al recorrido completo.",
+    "2": "Comprueba cada superficie de control en la página Superficies de control. AUTOTUNE no puede salvar un avión con una invertida.",
+    "3": "Configura la velocidad mínima y la máxima, y calibra el sensor de velocidad aerodinámica si lo hay.",
+    "4": "Elige un día en calma y a una segunda persona que lea los mensajes en voz alta."
+  },
+  "scaling": "Velocidad para la que son las ganancias",
+  "scalingHelp": "SCALING_SPEED. Ponla cerca de tu velocidad de crucero antes de ajustar. Cambiarla después estropea el ajuste.",
+  "flight": "Vuelo de ajuste",
+  "slow": "Solo aprende por encima de {{v}} m/s, la velocidad aerodinámica mínima del avión.",
+  "steps": {
+    "1": "Despega en FBWA o MANUAL, sube a una altura segura y cambia a AUTOTUNE.",
+    "2": "Alabeo: empuja el stick rápido hacia un lado, mantenlo hasta que el avión esté inclinado, y luego rápido hacia el otro lado.",
+    "3": "Repite con pausas cortas hasta que el mensaje diga que el alabeo ha terminado. Son unos 20 movimientos.",
+    "4": "Haz lo mismo con el stick de cabeceo. Vigila tu altura y tu velocidad.",
+    "5": "Si el avión empieza a vibrar, vuelve a FBWA de inmediato y aterriza.",
+    "6": "Sal de AUTOTUNE cuando cada eje diga terminado. Un eje terminado se guarda; uno sin terminar puede volver a sus ganancias anteriores."
+  },
+  "after": "Vuela después en FBWA para notar las nuevas ganancias. Quedan dos ajustes por hacer a mano: PTCH2SRV_RLL mantiene la altura en los giros, NAVL1_PERIOD fija lo ceñido que el avión sigue una línea.",
+  "source": "De la página Ajuste automático con AUTOTUNE de ArduPilot (ardupilot.org, Plane)."
+}

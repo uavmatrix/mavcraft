@@ -119,6 +119,19 @@
         "Ein freier 2- oder 3-Positionen-Schalter an der Fernsteuerung"
       ]
     },
+    "surfaces": {
+      "what": "Prüfen Sie, ob sich jede Steuerfläche in die richtige Richtung bewegt, stellen Sie Trimm und Ausschlag ein und richten Sie Tiltrotoren ein.",
+      "needs": [
+        "Ein ArduPlane-Fahrzeug"
+      ]
+    },
+    "planeAutotune": {
+      "what": "Roll und Pitch im Flug mit AUTOTUNE abstimmen: wie straff, welche Achsen und welcher Schalter es startet.",
+      "needs": [
+        "Ein ArduPlane-Fahrzeug",
+        "Eine Fernsteuerung mit Modusschalter oder einem freien Schalter"
+      ]
+    },
     "rtl": {
       "what": "Legen Sie die Höhe fest, mit der das Flugzeug bei Return (RTL) zurückfliegt, und wie ein QuadPlane bei der Ankunft landet.",
       "needs": [

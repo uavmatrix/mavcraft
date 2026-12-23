@@ -1549,7 +1549,9 @@
       "loopRate": "Częstotliwość pętli",
       "firstHover": "Pierwsze zawisanie",
       "quicktune": "Szybkie strojenie VTOL",
-      "rtl": "Wysokość powrotu"
+      "rtl": "Wysokość powrotu",
+      "surfaces": "Powierzchnie sterowe",
+      "planeAutotune": "Autostrojenie samolotu"
     },
     "px4Later": "Konfiguracja PX4 pojawi się później",
     "rebootNeeded": "Zrestartuj, aby zastosować",
@@ -5873,7 +5875,9 @@
       "firstHover": "Ustaw wartości pierwszego lotu, a potem zawiśnij raz w QSTABILIZE, blisko ziemi.",
       "quicktune": "Włącz Quicktune i przypisz mu przełącznik RC. Strój w QLOITER w spokojny dzień, na około 3 m.",
       "serial": "Sprawdź, z czym rozmawia każdy port szeregowy: odbiornikiem, GPS, radiem telemetrycznym. Ustaw port odbiornika, zanim skalibrujesz radio.",
-      "rangefinder": "Masz lidar lub sonar? Wybierz jego typ i miejsce podłączenia. Jeśli nie, naciśnij Dalej."
+      "rangefinder": "Masz lidar lub sonar? Wybierz jego typ i miejsce podłączenia. Jeśli nie, naciśnij Dalej.",
+      "surfaces": "Zdejmij śmigła. Przechyl samolot, potem porusz drążkami i sprawdź, czy każda powierzchnia porusza się w dobrą stronę.",
+      "planeAutotune": "Po bezpiecznym pierwszym locie: przypisz AUTOTUNE przełącznik, potem lataj nim, by nastroić przechył i pochylenie."
     },
     "needed": {
       "frame": "Rama nie jest jeszcze ustawiona. Wybierz ją, potem zrestartuj pojazd.",

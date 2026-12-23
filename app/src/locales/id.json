@@ -1477,7 +1477,9 @@
       "loopRate": "Laju loop",
       "firstHover": "Hover pertama",
       "quicktune": "VTOL Quicktune",
-      "rtl": "Ketinggian kembali"
+      "rtl": "Ketinggian kembali",
+      "surfaces": "Permukaan kendali",
+      "planeAutotune": "Autotune pesawat"
     },
     "px4Later": "Setup PX4 akan hadir nanti",
     "rebootNeeded": "Restart untuk menerapkan",
@@ -5734,7 +5736,9 @@
       "firstHover": "Atur nilai penerbangan pertama, lalu melayang sekali di QSTABILIZE, dekat dengan tanah.",
       "quicktune": "Nyalakan Quicktune dan beri saklar RC untuknya. Setel di QLOITER pada hari yang tenang, sekitar 3 m di atas tanah.",
       "serial": "Periksa tujuan setiap port serial: receiver, GPS, atau radio telemetri. Atur port receiver sebelum mengkalibrasi radio.",
-      "rangefinder": "Punya lidar atau sonar? Pilih jenisnya dan di mana ia tersambung. Jika tidak ada, tekan Berikutnya."
+      "rangefinder": "Punya lidar atau sonar? Pilih jenisnya dan di mana ia tersambung. Jika tidak ada, tekan Berikutnya.",
+      "surfaces": "Lepaskan baling-baling. Miringkan pesawat, lalu gerakkan stik, dan periksa bahwa setiap permukaan bergerak ke arah yang benar.",
+      "planeAutotune": "Setelah penerbangan pertama yang aman: beri AUTOTUNE saklar, lalu terbangkan untuk men-tune roll dan pitch."
     },
     "needed": {
       "frame": "Bingkai belum diatur. Pilih satu, lalu restart kendaraan.",

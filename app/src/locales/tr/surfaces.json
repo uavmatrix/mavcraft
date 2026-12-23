@@ -1,0 +1,78 @@
+{
+  "lead": "Tezgâhta her kontrol yüzeyinin doğru yöne hareket ettiğini kontrol edin. Ters bir yüzey, otopilotun eğimi düzeltmek yerine ona doğru dönmesine neden olur ve uçak kalkıştan hemen sonra düşer.",
+  "props": "Önce pervaneleri çıkarın. Yüzeyler hareket eder ve motorlar da hareket edebilir.",
+  "armed": "Önce uçağı disarm edin. Bu denetim yalnızca disarm durumundayken çalışır.",
+  "none": "Henüz hiçbir çıkış aileron, elevatör, rudder, elevon ya da V kuyruğu sürmüyor.",
+  "step": {
+    "level": "Eğime karşı",
+    "sticks": "Çubuklarla",
+    "trim": "Trim ve hareket",
+    "tilt": "Eğilen rotorlar"
+  },
+  "do": {
+    "level": "FBWA'da otopilot uçağı dengeler. Bir kanadı, sonra burnu kaldırın ve her yüzeyi izleyin: uçağı düz konuma geri itmeli.",
+    "sticks": "Aynı anda bir çubuğu hareket ettirin. Aşağıdaki satır ne yaptığınızı söylemeli ve her yüzey tablodaki gibi hareket etmeli.",
+    "trim": "Çubukları ortalayın. Her yüzey düz durmalı ve çubuğun uçlarında servo zorlanmadan tam hareket aralığına ulaşmalı.",
+    "tilt": "Her eğim servosunun iki ucunu ayarlayın: motorlar doğrudan ileri, ve motorlar doğrudan yukarı.",
+    "bicopter": "Her eğim servosunu, Trim motorlar doğrudan yukarı olacak ve bir uç motorlar doğrudan ileri olacak şekilde ayarlayın."
+  },
+  "mode": "Bu adım için uçuş modu:",
+  "modeNow": "(şu an {{mode}})",
+  "tiltMode": {
+    "MANUAL": "İleri (MANUAL)",
+    "QSTABILIZE": "Yukarı (QSTABILIZE)"
+  },
+  "still": "Hiçbir şey hareket etmiyor mu? Uçakta güvenlik anahtarı varsa basın ve servoların güç aldığını kontrol edin. Bu sayfadan çıktığınızda uçak, bulunduğu uçuş moduna geri döner.",
+  "col": {
+    "surface": "Yüzey",
+    "should": "Şimdi hareket etmeli"
+  },
+  "move": {
+    "up": "yukarı",
+    "down": "aşağı",
+    "left": "sola",
+    "right": "sağa",
+    "split": "sağ yukarı, sol aşağı",
+    "splitBack": "sol yukarı, sağ aşağı"
+  },
+  "switchFirst": "Önce FBWA'ya geçin.",
+  "tiltIt": "Uçağı elle eğin: bir kanadı, sonra burnu kaldırın.",
+  "tilted": {
+    "rollLeft": "Sağa eğik: yüzeyler onu sola yatırmalı.",
+    "rollRight": "Sola eğik: yüzeyler onu sağa yatırmalı.",
+    "pitchDown": "Burun yukarıda: yüzeyler burnu aşağı itmeli.",
+    "pitchUp": "Burun aşağıda: yüzeyler burnu yukarı çekmeli."
+  },
+  "rudderStays": "Bu uçağı eğdiğinizde yön dümeni hareketsiz kalır, çünkü dönüşlere hiçbir dümen karıştırılmaz (KFF_RDDRMIX 0). Çubuklarla kontrol edin.",
+  "wrong": {
+    "level": "Bir yüzey ters yöne mi gidiyor? Satırındaki Ters kutusunu işaretleyin. Bu adımı çubuklardan önce düzeltin, böylece aynı yüzeyi iki kez ters çevirmezsiniz. Yalpa ve yunuslamayı ters karıştıran iki elevon ya da V kuyruk yer değiştirmiş demektir: Servo çıkışları altında işlevlerini değiştirin.",
+    "sticks": "Yazı yanlış mı? O çubuk için Ters'i işaretleyin. Yazı doğru ama yüzey yanlış mı? İlk adıma dönün: ters çevrilmesi gereken yüzeydir.",
+    "trim": "Trim, düz bir yüzey için çıkıştır. Önce bağlantıdaki büyük hatayı düzeltin, sonra kalanı Trim ile.",
+    "tilt": "Min ve Max eğimin iki ucudur. Motorlar ileri gitmesi gerekirken yukarı gidiyorsa Ters'i işaretleyin."
+  },
+  "stick": {
+    "roll": "Yalpa çubuğu",
+    "pitch": "Yunuslama çubuğu",
+    "yaw": "Yön dümeni çubuğu"
+  },
+  "reads": {
+    "centre": "Ortada",
+    "rollRight": "Sağa yalpa",
+    "rollLeft": "Sola yalpa",
+    "pitchUp": "Burun yukarı (çubuk geride)",
+    "pitchDown": "Burun aşağı (çubuk önde)",
+    "yawRight": "Burun sağa",
+    "yawLeft": "Burun sola"
+  },
+  "farTrim": "SERVO{{n}}'in trimi {{trim}} µs'de, ortadan (1500 µs) uzak. Yüzey 1500 µs civarında düz olacak şekilde servo kolunu ya da bağlantıyı taşıyın.",
+  "tiltType": "Motorlar nasıl eğilir",
+  "tiltTypes": {
+    "0": "Sürekli",
+    "1": "İki konum",
+    "2": "Vektörlü sapma",
+    "3": "Bikopter"
+  },
+  "yawAngle": "Dikeyin ötesinde geriye eğim",
+  "yawAngleHelp": "Q_TILT_YAW_ANGLE. Servonun ucunda motorların dikeyin ötesinde geriye ne kadar eğildiği; askıda dönmek için kullanılır.",
+  "noTiltServo": "Henüz hiçbir çıkış eğim servosunu sürmüyor. Servo çıkışları altında birine Motor tilt işlevini verin."
+}

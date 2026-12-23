@@ -6,7 +6,7 @@ import type { Firmware, VehicleClass } from "./core";
 import { BATT_MAX, battPrefix, HARDWARE_PAGES, hardwarePageApplies, type HardwarePage } from "./hardware";
 import { HELI_PAGES, heliFrame, heliPageApplies, type HeliPage } from "./heli";
 import { tunePrefix } from "./initialTune";
-import { VTOL_PAGES, type SetupPage } from "./setupPages";
+import { PLANE_PAGES, VTOL_PAGES, type SetupPage } from "./setupPages";
 
 type Params = Record<string, { value: number } | undefined>;
 
@@ -137,7 +137,7 @@ export function setupPageState(page: SetupPage, { fw, cls, params, wifiBridge = 
     if (tunePrefix(params, fw)) return { kind: "ok" };
     return { kind: "unavailable", why: fw === "px4" ? "ardupilotOnly" : heli ? "notOnHeli" : "notForVehicle" };
   }
-  if (page === "vtol" || page === "rtl") return fw === "ardupilot" && cls === "plane" ? { kind: "ok" } : { kind: "unavailable", why: fw === "px4" ? "ardupilotOnly" : "planeOnly" };
+  if (page === "vtol" || (PLANE_PAGES as readonly string[]).includes(page)) return fw === "ardupilot" && cls === "plane" ? { kind: "ok" } : { kind: "unavailable", why: fw === "px4" ? "ardupilotOnly" : "planeOnly" };
   if ((VTOL_PAGES as readonly string[]).includes(page)) {
     if (fw !== "ardupilot") return { kind: "unavailable", why: "ardupilotOnly" };
     if (cls !== "plane") return { kind: "unavailable", why: "planeOnly" };

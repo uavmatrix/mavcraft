@@ -1,0 +1,78 @@
+{
+  "lead": "Verifică pe banc că fiecare suprafață de comandă se mișcă în sensul corect. O suprafață inversată face pilotul automat să dirijeze în înclinare în loc să iasă din ea, iar avionul se prăbușește imediat după decolare.",
+  "props": "Scoate mai întâi elicele. Suprafețele se mișcă, iar motoarele se pot mișca și ele.",
+  "armed": "Dezarmează mai întâi avionul. Această verificare rulează doar când este dezarmat.",
+  "none": "Încă nicio ieșire nu comandă un aileron, un elevator, un cârmă, un elevon sau o coadă în V.",
+  "step": {
+    "level": "Împotriva înclinării",
+    "sticks": "Cu manetele",
+    "trim": "Trim și cursă",
+    "tilt": "Tiltrotoare"
+  },
+  "do": {
+    "level": "În FBWA pilotul automat nivelează avionul. Ridică o aripă, apoi nasul, și urmărește fiecare suprafață: trebuie să împingă avionul înapoi la nivel.",
+    "sticks": "Mișcă o singură maneta pe rând. Linia de mai jos trebuie să spună ce ai făcut, iar fiecare suprafață trebuie să se miște așa cum arată tabelul.",
+    "trim": "Centrează manetele. Fiecare suprafață ar trebui să stea plată și să atingă cursa completă la capetele manetei, fără ca servo-ul să forțeze.",
+    "tilt": "Setează cele două capete ale fiecărui servo de înclinare: motoarele drept înainte și motoarele drept în sus.",
+    "bicopter": "Setează fiecare servo de înclinare astfel încât Trim să fie motoarele drept în sus, iar un capăt să fie motoarele drept înainte."
+  },
+  "mode": "Modul de zbor pentru acest pas:",
+  "modeNow": "(acum {{mode}})",
+  "tiltMode": {
+    "MANUAL": "Înainte (MANUAL)",
+    "QSTABILIZE": "Sus (QSTABILIZE)"
+  },
+  "still": "Nu se mișcă nimic? Apasă comutatorul de siguranță dacă avionul are unul și verifică dacă servo-urile primesc curent. Când părăsești această pagină, avionul revine la modul de zbor în care era.",
+  "col": {
+    "surface": "Suprafață",
+    "should": "Ar trebui să se miște acum"
+  },
+  "move": {
+    "up": "în sus",
+    "down": "în jos",
+    "left": "spre stânga",
+    "right": "spre dreapta",
+    "split": "cea din dreapta în sus, cea din stânga în jos",
+    "splitBack": "cea din stânga în sus, cea din dreapta în jos"
+  },
+  "switchFirst": "Treci mai întâi pe FBWA.",
+  "tiltIt": "Înclină avionul cu mâna: ridică o aripă, apoi nasul.",
+  "tilted": {
+    "rollLeft": "Înclinat la dreapta: suprafețele trebuie să-l ruleze spre stânga.",
+    "rollRight": "Înclinat la stânga: suprafețele trebuie să-l ruleze spre dreapta.",
+    "pitchDown": "Nas în sus: suprafețele trebuie să împingă nasul în jos.",
+    "pitchUp": "Nas în jos: suprafețele trebuie să tragă nasul în sus."
+  },
+  "rudderStays": "Cârma rămâne nemișcată când înclini acest avion, pentru că nicio cârmă nu este amestecată în viraje (KFF_RDDRMIX este 0). Verific-o cu manetele.",
+  "wrong": {
+    "level": "O suprafață se mișcă invers? Bifează Inversat pe rândul ei. Repară acest pas înainte de manete, ca să nu inversezi aceeași suprafață de două ori. Doi elevoni sau cozi în V care amestecă greșit ruliul și tangajul sunt inversați: schimbă-le funcțiile sub Ieșiri servo.",
+    "sticks": "Textul este greșit? Bifează Inversat pentru acea maneta. Textul este corect, dar suprafața nu? Întoarce-te la primul pas: suprafața este cea care trebuie inversată.",
+    "trim": "Trimul este ieșirea pentru o suprafață plată. Repară mai întâi o eroare mare la tija de legătură, apoi restul cu Trim.",
+    "tilt": "Min și Max sunt cele două capete ale înclinării. Dacă motoarele urcă atunci când ar trebui să meargă înainte, bifează Inversat."
+  },
+  "stick": {
+    "roll": "Maneta de ruliu",
+    "pitch": "Maneta de tangaj",
+    "yaw": "Maneta de cârmă"
+  },
+  "reads": {
+    "centre": "Centrat",
+    "rollRight": "Ruliu dreapta",
+    "rollLeft": "Ruliu stânga",
+    "pitchUp": "Nas în sus (maneta înapoi)",
+    "pitchDown": "Nas în jos (maneta înainte)",
+    "yawRight": "Nas la dreapta",
+    "yawLeft": "Nas la stânga"
+  },
+  "farTrim": "SERVO{{n}} are trimul la {{trim}} µs, departe de mijloc (1500 µs). Mută brațul servo-ului sau tija de legătură, ca suprafața să fie plată în jurul valorii de 1500 µs.",
+  "tiltType": "Cum se înclină motoarele",
+  "tiltTypes": {
+    "0": "Continuu",
+    "1": "Două poziții",
+    "2": "Girație vectorată",
+    "3": "Bicopter"
+  },
+  "yawAngle": "Înclinare spre spate peste verticală",
+  "yawAngleHelp": "Q_TILT_YAW_ANGLE. Cât se înclină motoarele spre spate peste verticală, la capătul servo-ului; folosit pentru a vira în stat pe loc.",
+  "noTiltServo": "Încă nicio ieșire nu comandă un servo de înclinare. Dă unuia funcția Motor tilt sub Ieșiri servo."
+}

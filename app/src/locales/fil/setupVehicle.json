@@ -37,7 +37,8 @@
     "radio": "ang radio calibration",
     "px4Cal": "ang sensor calibration",
     "actuators": "ang actuator test",
-    "dfu": "ang pag-restart sa DFU mode"
+    "dfu": "ang pag-restart sa DFU mode",
+    "surfaces": "ang control surface check"
   },
   "frame": {
     "quad": "Quad",

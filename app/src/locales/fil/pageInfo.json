@@ -119,6 +119,19 @@
         "Isang dagdag na 2- o 3-position switch sa radyo"
       ]
     },
+    "surfaces": {
+      "what": "Tiyakin na tama ang direksyon ng bawat control surface, itakda ang trim at travel nito, at i-set up ang tilt rotors.",
+      "needs": [
+        "Sasakyang ArduPlane"
+      ]
+    },
+    "planeAutotune": {
+      "what": "I-tune ang roll at pitch habang lumilipad gamit ang AUTOTUNE: gaano kahigpit, aling axis, at aling switch ang magsisimula nito.",
+      "needs": [
+        "Sasakyang ArduPlane",
+        "Radyo na may mode switch o dagdag na switch"
+      ]
+    },
     "rtl": {
       "what": "Itakda ang taas na lilipad ang eroplano pauwi sa Return (RTL), at kung paano lalapag ang QuadPlane pagdating doon.",
       "needs": [

@@ -1519,7 +1519,9 @@
       "loopRate": "Rata buclei",
       "firstHover": "Prima plutire",
       "quicktune": "Reglaj rapid VTOL",
-      "rtl": "Altitudine de revenire"
+      "rtl": "Altitudine de revenire",
+      "surfaces": "Suprafețe de comandă",
+      "planeAutotune": "Autotune pentru avion"
     },
     "px4Later": "Setup-ul PX4 vine mai târziu",
     "rebootNeeded": "Repornește pentru a aplica",
@@ -5815,7 +5817,9 @@
       "firstHover": "Setează valorile primului zbor, apoi plutește o dată în QSTABILIZE, aproape de sol.",
       "quicktune": "Pornește Quicktune și atribuie-i un comutator RC. Reglează în QLOITER pe o zi fără vânt, la aproximativ 3 m înălțime.",
       "serial": "Verifică cu ce vorbește fiecare port serial: receptor, GPS, radio de telemetrie. Setează portul receptorului înainte să calibrezi radioul.",
-      "rangefinder": "Ai un lidar sau un sonar? Alege tipul și locul unde este conectat. Dacă nu, apasă Următorul."
+      "rangefinder": "Ai un lidar sau un sonar? Alege tipul și locul unde este conectat. Dacă nu, apasă Următorul.",
+      "surfaces": "Scoate elicele. Înclină avionul, apoi mișcă manetele și verifică dacă fiecare suprafață se mișcă în sensul corect.",
+      "planeAutotune": "După un prim zbor sigur: dă lui AUTOTUNE un comutator, apoi zboară ca să reglezi ruliul și tangajul."
     },
     "needed": {
       "frame": "Cadrul nu este setat încă. Alege unul, apoi repornește vehiculul.",

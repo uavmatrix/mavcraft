@@ -1,0 +1,36 @@
+{
+  "lead": "AUTOTUNE bay như FBWA và học các độ lợi roll, pitch và yaw từ các chuyển động cần của bạn. Máy bay dùng độ lợi mặc định cần nó sớm: chúng chỉ là điểm xuất phát.",
+  "level": "Mức độ chặt",
+  "levelHelp": "AUTOTUNE_LEVEL. Dùng 6 cho lần tinh chỉnh đầu tiên với đa số máy bay, 2 hoặc 3 cho tàu lượn lớn. Chỉ tăng lên sau khi lần tinh chỉnh đầu tốt.",
+  "levelKeep": "0: giữ tốc độ roll và pitch của tôi",
+  "levelUsual": "6: đa số máy bay",
+  "noAxes": "Chưa chọn trục nào, nên AUTOTUNE không có gì để tinh chỉnh.",
+  "yawOff": "Yaw bị bỏ qua trên máy bay này: bộ điều khiển tốc độ yaw của nó đang tắt (YAW_RATE_ENABLE là 0). Điều này bình thường với đa số máy bay.",
+  "startWith": "AUTOTUNE bắt đầu với:",
+  "slot": "vị trí {{n}} của công tắc chế độ",
+  "switch": "RC{{n}} ở mức cao",
+  "noStart": "Chưa có gì trên tay điều khiển khởi động AUTOTUNE. Gán cho nó một vị trí trên công tắc chế độ, hoặc một công tắc riêng để tinh chỉnh ở chế độ bạn đang bay:",
+  "toModes": "Mở Chế độ bay",
+  "useChannel": "Dùng cho AUTOTUNE",
+  "before": "Trước chuyến bay",
+  "prep": {
+    "1": "Hiệu chuẩn tay điều khiển để cần đẩy hết cỡ cho hành trình đầy đủ.",
+    "2": "Kiểm tra từng bề mặt điều khiển ở trang Bề mặt điều khiển. AUTOTUNE không thể cứu một máy bay có bề mặt bị đảo chiều.",
+    "3": "Đặt tốc độ bay thấp nhất và cao nhất, và hiệu chuẩn cảm biến tốc độ không khí nếu có.",
+    "4": "Chọn một ngày lặng gió và một người thứ hai để đọc các thông báo."
+  },
+  "scaling": "Tốc độ mà độ lợi được áp dụng",
+  "scalingHelp": "SCALING_SPEED. Đặt nó gần tốc độ bay hành trình của bạn trước khi tinh chỉnh. Đổi sau này sẽ làm hỏng kết quả tinh chỉnh.",
+  "flight": "Chuyến bay tinh chỉnh",
+  "slow": "Nó chỉ học khi trên {{v}} m/s, tốc độ không khí thấp nhất của máy bay.",
+  "steps": {
+    "1": "Cất cánh ở FBWA hoặc MANUAL, leo lên độ cao an toàn và chuyển sang AUTOTUNE.",
+    "2": "Roll: đẩy cần nhanh sang một bên, giữ cho đến khi máy bay nghiêng, rồi nhanh sang bên kia.",
+    "3": "Lặp lại với những khoảng dừng ngắn cho đến khi thông báo báo roll đã xong. Cần khoảng 20 lần di chuyển.",
+    "4": "Làm tương tự với cần pitch. Hãy lưu ý độ cao và tốc độ.",
+    "5": "Nếu máy bay bắt đầu rung, chuyển ngay về FBWA và hạ cánh.",
+    "6": "Thoát khỏi AUTOTUNE khi mỗi trục báo đã xong. Trục đã xong sẽ được lưu; trục chưa xong có thể quay về độ lợi cũ."
+  },
+  "after": "Sau đó bay ở FBWA để cảm nhận độ lợi mới. Còn hai cài đặt phải tinh chỉnh bằng tay: PTCH2SRV_RLL giữ độ cao khi vào cua, NAVL1_PERIOD đặt mức độ bám sát đường bay của máy bay.",
+  "source": "Từ trang Automatic tuning with AUTOTUNE của ArduPilot (ardupilot.org, Plane)."
+}

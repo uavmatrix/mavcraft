@@ -1,0 +1,78 @@
+{
+  "lead": "Na stanowisku sprawdź, czy każda powierzchnia sterowa porusza się w dobrą stronę. Odwrócona powierzchnia sprawi, że autopilot będzie skręcał w przechył zamiast z niego, i samolot rozbije się zaraz po starcie.",
+  "props": "Najpierw zdejmij śmigła. Powierzchnie się poruszą, a silniki mogą się również ruszyć.",
+  "armed": "Najpierw rozbrój samolot. To sprawdzenie działa tylko w stanie rozbrojonym.",
+  "none": "Żadne wyjście nie steruje jeszcze lotkami, sterem wysokości, sterem kierunku, elevonami ani V-ogonem.",
+  "step": {
+    "level": "Przeciw przechyleniu",
+    "sticks": "Drążkami",
+    "trim": "Trim i zakres",
+    "tilt": "Wirniki pochylne"
+  },
+  "do": {
+    "level": "W FBWA autopilot wyrównuje samolot. Podnieś jedno skrzydło, potem dziób, i obserwuj każdą powierzchnię: powinna odchylić samolot z powrotem do poziomu.",
+    "sticks": "Poruszaj jednym drążkiem naraz. Linia poniżej musi mówić, co zrobiłeś, a każda powierzchnia musi poruszyć się tak, jak mówi tabela.",
+    "trim": "Wycentruj drążki. Każda powierzchnia powinna leżeć płasko i przy skrajnych położeniach drążków osiągać pełny zakres bez napinania serwa.",
+    "tilt": "Ustaw dwa końce każdego serwa pochylenia: silniki prosto do przodu i silniki prosto w górę.",
+    "bicopter": "Ustaw każde serwo pochylenia tak, by Trim oznaczał silniki prosto w górę, a jeden koniec silniki prosto do przodu."
+  },
+  "mode": "Tryb lotu dla tego kroku:",
+  "modeNow": "(teraz {{mode}})",
+  "tiltMode": {
+    "MANUAL": "Do przodu (MANUAL)",
+    "QSTABILIZE": "W górę (QSTABILIZE)"
+  },
+  "still": "Nic się nie rusza? Naciśnij przełącznik bezpieczeństwa, jeśli samolot go ma, i sprawdź, czy serwa mają zasilanie. Po opuszczeniu tej strony samolot wraca do trybu lotu, w którym był.",
+  "col": {
+    "surface": "Powierzchnia",
+    "should": "Powinna się teraz poruszyć"
+  },
+  "move": {
+    "up": "w górę",
+    "down": "w dół",
+    "left": "w lewo",
+    "right": "w prawo",
+    "split": "prawa w górę, lewa w dół",
+    "splitBack": "lewa w górę, prawa w dół"
+  },
+  "switchFirst": "Najpierw przełącz na FBWA.",
+  "tiltIt": "Przechyl samolot ręcznie: podnieś jedno skrzydło, potem dziób.",
+  "tilted": {
+    "rollLeft": "Przechylony w prawo: powierzchnie muszą przechylić go w lewo.",
+    "rollRight": "Przechylony w lewo: powierzchnie muszą przechylić go w prawo.",
+    "pitchDown": "Dziób w górze: powierzchnie muszą pchnąć dziób w dół.",
+    "pitchUp": "Dziób w dole: powierzchnie muszą pociągnąć dziób w górę."
+  },
+  "rudderStays": "Ster kierunku pozostaje nieruchomy, gdy przechylasz ten samolot, bo do zakrętów nie jest mieszany żaden ster (KFF_RDDRMIX to 0). Sprawdź go drążkami.",
+  "wrong": {
+    "level": "Powierzchnia porusza się w złą stronę? Zaznacz Odwrócone w jej wierszu. Napraw ten krok przed drążkami, żebyś nigdy nie odwrócił tej samej powierzchni dwa razy. Dwa elevony lub V-ogony, które przy przechyle i pochyleniu dają zły ruch, są zamienione: zamień ich funkcje w Wyjściach serw.",
+    "sticks": "Tekst jest zły? Zaznacz Odwrócone dla tego drążka. Tekst jest dobry, ale powierzchnia zła? Wróć do pierwszego kroku: to powierzchnię trzeba odwrócić.",
+    "trim": "Trim to wyjście dla płaskiej powierzchni. Najpierw popraw duży błąd na przegubie, a resztę Trimem.",
+    "tilt": "Min i Max to dwa końce pochylenia. Jeśli silniki idą w górę, gdy powinny iść do przodu, zaznacz Odwrócone."
+  },
+  "stick": {
+    "roll": "Drążek przechyłu",
+    "pitch": "Drążek pochylenia",
+    "yaw": "Drążek steru kierunku"
+  },
+  "reads": {
+    "centre": "Wyśrodkowany",
+    "rollRight": "Przechył w prawo",
+    "rollLeft": "Przechył w lewo",
+    "pitchUp": "Dziób w górę (drążek do siebie)",
+    "pitchDown": "Dziób w dół (drążek od siebie)",
+    "yawRight": "Dziób w prawo",
+    "yawLeft": "Dziób w lewo"
+  },
+  "farTrim": "SERVO{{n}} ma trim na {{trim}} µs, daleko od środka (1500 µs). Przesuń ramię serwa lub przegub, by powierzchnia była płasko przy 1500 µs.",
+  "tiltType": "Jak silniki się pochylają",
+  "tiltTypes": {
+    "0": "Ciągłe",
+    "1": "Dwie pozycje",
+    "2": "Wektorowane odchylenie",
+    "3": "Bikopter"
+  },
+  "yawAngle": "Pochylenie do tyłu za pion",
+  "yawAngleHelp": "Q_TILT_YAW_ANGLE. Jak daleko silniki odchylają się do tyłu za pion na końcu serwa; używane do skrętu w zawisie.",
+  "noTiltServo": "Żadne wyjście nie steruje jeszcze serwem pochylenia. Przypisz mu funkcję Motor tilt w Wyjściach serw."
+}

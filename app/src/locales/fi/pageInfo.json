@@ -119,6 +119,19 @@
         "Vapaa 2- tai 3-asentoinen kytkin lähettimessä"
       ]
     },
+    "surfaces": {
+      "what": "Tarkista että jokainen ohjauspinta liikkuu oikeaan suuntaan, aseta sen trimmi ja liikerata sekä määritä kallistuvat roottorit.",
+      "needs": [
+        "ArduPlane-ajoneuvo"
+      ]
+    },
+    "planeAutotune": {
+      "what": "Viritä kierto ja kallistus lennossa AUTOTUNElla: kuinka tiukka, mitkä akselit ja mikä kytkin sen käynnistää.",
+      "needs": [
+        "ArduPlane-ajoneuvo",
+        "Radio, jossa on tilakytkin tai ylimääräinen kytkin"
+      ]
+    },
     "rtl": {
       "what": "Aseta korkeus, jolla kone lentää kotiin Paluussa (RTL), ja miten QuadPlane laskeutuu perillä.",
       "needs": [

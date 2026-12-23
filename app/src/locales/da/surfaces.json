@@ -1,0 +1,78 @@
+{
+  "lead": "Kontrollér på værkstedet at hver styreflade bevæger sig den rigtige vej. En vendt flade får autopiloten til at styre ind i et krængning i stedet for ud af det, og flyet styrter lige efter start.",
+  "props": "Tag propellerne af først. Fladerne bevæger sig, og det samme kan motorerne.",
+  "armed": "Afvæbn flyet først. Denne kontrol kører kun, når det er afvæbnet.",
+  "none": "Ingen udgang styrer endnu en querror, højderor, sideror, elevon eller V-hale.",
+  "step": {
+    "level": "Mod en krængning",
+    "sticks": "Med pindene",
+    "trim": "Trim og udslag",
+    "tilt": "Tiltrotorer"
+  },
+  "do": {
+    "level": "I FBWA retter autopiloten flyet op. Løft den ene vinge, derefter næsen, og følg hver flade: den skal skubbe flyet tilbage til vandret.",
+    "sticks": "Flyt én pind ad gangen. Linjen nedenfor skal sige hvad du gjorde, og hver flade skal bevæge sig som tabellen siger.",
+    "trim": "Center pindene. Hver flade bør ligge fladt og nå sit fulde udslag i pindenes ender uden at servoen anstrenges.",
+    "tilt": "Sæt de to ender af hver tiltservo: motorerne lige frem, og motorerne lige op.",
+    "bicopter": "Sæt hver tiltservo, så Trim er motorerne lige op, og den ene ende er motorerne lige frem."
+  },
+  "mode": "Flyvetilstand for dette trin:",
+  "modeNow": "(nu {{mode}})",
+  "tiltMode": {
+    "MANUAL": "Frem (MANUAL)",
+    "QSTABILIZE": "Op (QSTABILIZE)"
+  },
+  "still": "Intet bevæger sig? Tryk på sikkerhedskontakten, hvis flyet har en, og kontrollér at servoerne har strøm. Når du forlader siden, går flyet tilbage til den flyvetilstand det var i.",
+  "col": {
+    "surface": "Flade",
+    "should": "Skal bevæge sig nu"
+  },
+  "move": {
+    "up": "op",
+    "down": "ned",
+    "left": "til venstre",
+    "right": "til højre",
+    "split": "højre op, venstre ned",
+    "splitBack": "venstre op, højre ned"
+  },
+  "switchFirst": "Skift først til FBWA.",
+  "tiltIt": "Vip flyet med hånden: løft den ene vinge, derefter næsen.",
+  "tilted": {
+    "rollLeft": "Vippet til højre: fladerne skal krænge det til venstre.",
+    "rollRight": "Vippet til venstre: fladerne skal krænge det til højre.",
+    "pitchDown": "Næsen op: fladerne skal skubbe næsen ned.",
+    "pitchUp": "Næsen ned: fladerne skal trække næsen op."
+  },
+  "rudderStays": "Sideroret står stille, når du vipper dette fly, fordi intet sideror blandes ind i sving (KFF_RDDRMIX er 0). Kontrollér det med pindene.",
+  "wrong": {
+    "level": "En flade bevæger sig den forkerte vej? Sæt flueben ved Vendt på dens linje. Ret dette trin før pindene, så du aldrig vender den samme flade to gange. To elevoner eller V-haler, der blander rul og pitch op, er byttet om: byt deres funktioner under Servo-udgange.",
+    "sticks": "Teksten er forkert? Sæt flueben ved Vendt for den pind. Teksten er rigtig, men fladen er forkert? Gå tilbage til første trin: det er fladen, der skal vendes.",
+    "trim": "Trim er udgangen for en flad flade. Ret en stor fejl i forbindelsen først, derefter resten med Trim.",
+    "tilt": "Min og Maks er de to ender af tiltet. Hvis motorerne går op, når de skulle gå frem, sæt flueben ved Vendt."
+  },
+  "stick": {
+    "roll": "Rulpind",
+    "pitch": "Pitchpind",
+    "yaw": "Siderorspind"
+  },
+  "reads": {
+    "centre": "Centreret",
+    "rollRight": "Rul højre",
+    "rollLeft": "Rul venstre",
+    "pitchUp": "Næsen op (pind tilbage)",
+    "pitchDown": "Næsen ned (pind frem)",
+    "yawRight": "Næsen til højre",
+    "yawLeft": "Næsen til venstre"
+  },
+  "farTrim": "SERVO{{n}} har sin trim på {{trim}} µs, langt fra midten (1500 µs). Flyt servoarmen eller forbindelsen, så fladen er vandret nær 1500 µs.",
+  "tiltType": "Hvordan motorerne tilter",
+  "tiltTypes": {
+    "0": "Kontinuerlig",
+    "1": "To positioner",
+    "2": "Vektoreret giring",
+    "3": "Bicopter"
+  },
+  "yawAngle": "Tilt bagud forbi lodret",
+  "yawAngleHelp": "Q_TILT_YAW_ANGLE. Hvor langt motorerne læner sig bagud forbi lige op ved servoens ende, bruges til at dreje i svæv.",
+  "noTiltServo": "Ingen udgang styrer endnu en tiltservo. Giv en af dem funktionen Motor-tilt under Servo-udgange."
+}

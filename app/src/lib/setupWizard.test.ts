@@ -200,7 +200,9 @@ describe("plane and QuadPlane steps", () => {
 
   it("asks a plain plane about VTOL and adds servo outputs and RTL altitude", () => {
     const p = ps({ ...base, Q_ENABLE: 0, SCHED_LOOP_RATE: 50 });
-    expect(wizardSteps(plane, p)).toEqual(["vtol", "frame", "accel", "compass", "radio", "servos", "modes", "battery", "failsafe", "rtl", "arming"]);
+    expect(wizardSteps(plane, p)).toEqual(["vtol", "frame", "accel", "compass", "radio", "servos", "surfaces", "modes", "battery", "failsafe", "rtl", "arming"]);
+    // AUTOTUNE comes last: it is flown.
+    expect(wizardSteps(plane, { ...p, AUTOTUNE_LEVEL: { value: 6 } }).at(-1)).toBe("planeAutotune");
     // Copters are unchanged.
     expect(wizardSteps(copter, freshCopter)).not.toContain("servos");
   });
@@ -208,7 +210,7 @@ describe("plane and QuadPlane steps", () => {
   it("gives a QuadPlane the lift motor, loop rate, first hover and Quicktune steps", () => {
     const p = ps({ ...base, Q_ENABLE: 1, SCHED_LOOP_RATE: 300, Q_M_PWM_TYPE: 0, Q_M_SPIN_ARM: 0.1, Q_M_SPIN_MIN: 0.15, QWIK_ENABLE: 0 });
     const steps = wizardSteps(quad, p);
-    expect(steps).toEqual(["frame", "accel", "compass", "radio", "servos", "modes", "battery", "failsafe", "rtl", "esc", "motors", "loopRate", "arming", "firstHover", "quicktune"]);
+    expect(steps).toEqual(["frame", "accel", "compass", "radio", "servos", "surfaces", "modes", "battery", "failsafe", "rtl", "esc", "motors", "loopRate", "arming", "firstHover", "quicktune"]);
     expect(stepState("loopRate", "ardupilot", p, none)).toBe("done");
     expect(stepState("esc", "ardupilot", p, none)).toBe("todo");
     // Built without Quicktune: no step.

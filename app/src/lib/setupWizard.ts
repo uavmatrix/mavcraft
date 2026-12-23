@@ -1,7 +1,8 @@
 // First-run setup wizard: walks a new vehicle through the core Setup pages in
 // order (frame, sensors, radio, modes, battery, failsafe, motors, arming).
 // Serial ports come before the radio, an optional rangefinder after the battery.
-// Planes add their servo outputs and RTL altitude; QuadPlanes add the VTOL
+// Planes add their servo outputs, a control surface check, the RTL altitude and
+// (last) AUTOTUNE; QuadPlanes add the VTOL
 // motors and ESCs, the loop rate, the first hover and VTOL Quicktune (rules
 // and their ArduPilot sources in planeSetup.ts).
 // It shows the existing pages; this file only decides which steps apply, which
@@ -18,6 +19,7 @@ import type { LogbookView } from "./logbook";
 import { definePrefs } from "./prefs";
 import { asksVtol, escIssues, isQuadPlane, loopRateCheck, rtlParam, servosCheck } from "./planeSetup";
 import { rangefinderCheck } from "./rangefinder";
+import { hasTilt, primaryOutputs } from "./surfaces";
 import { ardupilotStatus, px4Status } from "./setupStatus";
 
 export const WIZARD_STEPS = [
@@ -28,6 +30,7 @@ export const WIZARD_STEPS = [
   "serial",
   "radio",
   "servos",
+  "surfaces",
   "modes",
   "battery",
   "rangefinder",
@@ -42,6 +45,7 @@ export const WIZARD_STEPS = [
   "arming",
   "firstHover",
   "quicktune",
+  "planeAutotune",
 ] as const;
 export type WizardStep = (typeof WIZARD_STEPS)[number];
 
@@ -64,6 +68,11 @@ export function wizardSteps(v: Vehicle, p: Params): WizardStep[] {
       case "servos":
         // A plane's outputs are its control surfaces and motors; copters map motors by frame.
         return plane;
+      case "surfaces":
+        return plane && (primaryOutputs(p).length > 0 || hasTilt(p));
+      case "planeAutotune":
+        // Last: it is tuned in flight.
+        return plane && has("AUTOTUNE_LEVEL");
       case "serial":
         // Before the radio: many receivers (CRSF, SBUS on a UART) need their port set first.
         return fw === "ardupilot" && hardwarePageApplies("serial", fw, v.class, p);

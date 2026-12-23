@@ -1,0 +1,78 @@
+{
+  "lead": "Vérifiez sur l'établi que chaque gouverne bouge dans le bon sens. Une gouverne inversée fait que le pilote automatique corrige une inclinaison au lieu de la contrer, et l'avion s'écrase juste après le décollage.",
+  "props": "Retirez d'abord les hélices. Les gouvernes bougent, et les moteurs peuvent aussi bouger.",
+  "armed": "Désarmez l'avion d'abord. Cette vérification ne fonctionne que lorsqu'il est désarmé.",
+  "none": "Aucune sortie ne commande encore un aileron, une gouverne de profondeur, une gouverne de direction, un elevon ou un empennage en V.",
+  "step": {
+    "level": "Contre une inclinaison",
+    "sticks": "Avec les manches",
+    "trim": "Trim et course",
+    "tilt": "Tiltrotors"
+  },
+  "do": {
+    "level": "En FBWA, le pilote automatique remet l'avion à plat. Soulevez une aile, puis le nez, et observez chaque gouverne : elle doit ramener l'avion à l'horizontale.",
+    "sticks": "Bougez un seul manche à la fois. La ligne ci-dessous doit indiquer ce que vous avez fait, et chaque gouverne doit bouger comme l'indique le tableau.",
+    "trim": "Centrez les manches. Chaque gouverne doit rester à plat et atteindre sa course complète aux extrémités du manche sans forcer le servo.",
+    "tilt": "Réglez les deux extrémités de chaque servo d'inclinaison : moteurs droit devant, et moteurs droit vers le haut.",
+    "bicopter": "Réglez chaque servo d'inclinaison pour que Trim soit moteurs droit vers le haut et qu'une extrémité soit moteurs droit devant."
+  },
+  "mode": "Mode de vol pour cette étape :",
+  "modeNow": "(actuellement {{mode}})",
+  "tiltMode": {
+    "MANUAL": "Avant (MANUAL)",
+    "QSTABILIZE": "Haut (QSTABILIZE)"
+  },
+  "still": "Rien ne bouge ? Appuyez sur l'interrupteur de sécurité si l'avion en a un, et vérifiez que les servos sont alimentés. Quand vous quittez cette page, l'avion revient au mode de vol dans lequel il était.",
+  "col": {
+    "surface": "Gouverne",
+    "should": "Doit bouger maintenant"
+  },
+  "move": {
+    "up": "vers le haut",
+    "down": "vers le bas",
+    "left": "vers la gauche",
+    "right": "vers la droite",
+    "split": "droite vers le haut, gauche vers le bas",
+    "splitBack": "gauche vers le haut, droite vers le bas"
+  },
+  "switchFirst": "Passez d'abord en FBWA.",
+  "tiltIt": "Inclinez l'avion à la main : soulevez une aile, puis le nez.",
+  "tilted": {
+    "rollLeft": "Incliné à droite : les gouvernes doivent le faire rouler à gauche.",
+    "rollRight": "Incliné à gauche : les gouvernes doivent le faire rouler à droite.",
+    "pitchDown": "Nez en l'air : les gouvernes doivent faire baisser le nez.",
+    "pitchUp": "Nez en bas : les gouvernes doivent faire monter le nez."
+  },
+  "rudderStays": "La gouverne de direction reste immobile quand vous inclinez cet avion, car aucune direction n'est mélangée aux virages (KFF_RDDRMIX vaut 0). Vérifiez-la avec les manches.",
+  "wrong": {
+    "level": "Une gouverne bouge dans le mauvais sens ? Cochez Inversé sur sa ligne. Corrigez cette étape avant les manches, pour ne jamais inverser la même gouverne deux fois. Deux elevons ou empennages en V qui mélangent roulis et tangage vers le haut sont permutés : échangez leurs fonctions dans Sorties servo.",
+    "sticks": "Le texte est faux ? Cochez Inversé pour ce manche. Le texte est juste mais la gouverne est fausse ? Revenez à la première étape : c'est la gouverne qu'il faut inverser.",
+    "trim": "Le trim est la sortie pour une gouverne à plat. Corrigez d'abord une grosse erreur sur la tringlerie, puis le reste avec le Trim.",
+    "tilt": "Min et Max sont les deux extrémités de l'inclinaison. Si les moteurs montent alors qu'ils devraient aller vers l'avant, cochez Inversé."
+  },
+  "stick": {
+    "roll": "Manche de roulis",
+    "pitch": "Manche de tangage",
+    "yaw": "Manche de direction"
+  },
+  "reads": {
+    "centre": "Centré",
+    "rollRight": "Roulis à droite",
+    "rollLeft": "Roulis à gauche",
+    "pitchUp": "Nez en l'air (manche vers l'arrière)",
+    "pitchDown": "Nez en bas (manche vers l'avant)",
+    "yawRight": "Nez à droite",
+    "yawLeft": "Nez à gauche"
+  },
+  "farTrim": "SERVO{{n}} a son trim à {{trim}} µs, loin du milieu (1500 µs). Déplacez le bras du servo ou la tringlerie pour que la gouverne soit à plat vers 1500 µs.",
+  "tiltType": "Comment les moteurs s'inclinent",
+  "tiltTypes": {
+    "0": "Continu",
+    "1": "Deux positions",
+    "2": "Lacet vectorisé",
+    "3": "Bicoptère"
+  },
+  "yawAngle": "Inclinaison vers l'arrière au-delà de la verticale",
+  "yawAngleHelp": "Q_TILT_YAW_ANGLE. De combien les moteurs s'inclinent vers l'arrière au-delà de la verticale en bout de servo, utilisé pour tourner en stationnaire.",
+  "noTiltServo": "Aucune sortie ne commande encore un servo d'inclinaison. Attribuez la fonction Motor tilt sous Sorties servo."
+}

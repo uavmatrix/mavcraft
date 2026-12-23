@@ -1519,7 +1519,9 @@
       "loopRate": "Fréquence de boucle",
       "firstHover": "Premier vol stationnaire",
       "quicktune": "Réglage rapide VTOL",
-      "rtl": "Altitude de retour"
+      "rtl": "Altitude de retour",
+      "surfaces": "Gouvernes",
+      "planeAutotune": "Autoréglage avion"
     },
     "px4Later": "La configuration PX4 viendra plus tard",
     "rebootNeeded": "Redémarrer pour appliquer",
@@ -5816,7 +5818,9 @@
       "firstHover": "Réglez les valeurs du premier vol, puis faites un vol stationnaire en QSTABILIZE, près du sol.",
       "quicktune": "Activez Quicktune et affectez-lui un interrupteur RC. Réglez en QLOITER par temps calme, à environ 3 m de hauteur.",
       "serial": "Vérifiez avec quoi communique chaque port série : récepteur, GPS, radio de télémétrie. Réglez le port du récepteur avant de calibrer la radio.",
-      "rangefinder": "Vous avez un lidar ou un sonar ? Choisissez son type et l’endroit où il est branché. Sinon, appuyez sur Suivant."
+      "rangefinder": "Vous avez un lidar ou un sonar ? Choisissez son type et l’endroit où il est branché. Sinon, appuyez sur Suivant.",
+      "surfaces": "Retirez les hélices. Inclinez l'avion, puis bougez les manches, et vérifiez que chaque gouverne bouge dans le bon sens.",
+      "planeAutotune": "Après un premier vol sûr : attribuez un interrupteur à AUTOTUNE, puis volez avec pour régler le roulis et le tangage."
     },
     "needed": {
       "frame": "Le cadre n'est pas encore défini. Choisissez-en un, puis redémarrez le véhicule.",

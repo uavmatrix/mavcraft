@@ -1,0 +1,36 @@
+{
+  "lead": "AUTOTUNE flyr som FBWA og lærer rulle-, stamp- og girforsterkningene av pinnebevegelsene dine. Et fly på standardforsterkningene trenger det tidlig: de er bare et utgangspunkt.",
+  "level": "Hvor strammt",
+  "levelHelp": "AUTOTUNE_LEVEL. Bruk 6 for en første justering på de fleste fly, 2 eller 3 for en stor seilfly. Gå høyere først etter en god første justering.",
+  "levelKeep": "0: behold rate-verdiene mine for rulling og stamp",
+  "levelUsual": "6: de fleste fly",
+  "noAxes": "Ingen akse er valgt, så AUTOTUNE har ingenting å justere.",
+  "yawOff": "Gir hoppes over på dette flyet: girrate-regulatoren er av (YAW_RATE_ENABLE er 0). Det er normalt for de fleste fly.",
+  "startWith": "AUTOTUNE starter med:",
+  "slot": "modusbryterposisjon {{n}}",
+  "switch": "RC{{n}} satt høyt",
+  "noStart": "Ingenting på radioen starter AUTOTUNE ennå. Gi den en posisjon på modusbryteren, eller en egen bryter som justerer i modusen du flyr:",
+  "toModes": "Åpne Flymoduser",
+  "useChannel": "Bruk for AUTOTUNE",
+  "before": "Før flyging",
+  "prep": {
+    "1": "Kalibrer radioen, slik at full pinne gir full utslag.",
+    "2": "Sjekk hver styreflate på Styreflater-siden. AUTOTUNE kan ikke redde et fly med en reversert flate.",
+    "3": "Sett lavest og høyest lufthastighet, og kalibrer lufthastighetssensoren hvis det finnes en.",
+    "4": "Velg en rolig dag og en annen person som leser meldingene høyt."
+  },
+  "scaling": "Farten forsterkningene gjelder for",
+  "scalingHelp": "SCALING_SPEED. Sett den nær kryssfarten din før du justerer. Endrer du den senere, ødelegges justeringen.",
+  "flight": "Justeringsflyging",
+  "slow": "Den lærer bare over {{v}} m/s, flyets laveste lufthastighet.",
+  "steps": {
+    "1": "Ta av i FBWA eller MANUAL, stig til en trygg høyde og bytt til AUTOTUNE.",
+    "2": "Rulling: skyv pinnen raskt til den ene siden, hold den til flyet er i bank, og så raskt til den andre siden.",
+    "3": "Gjenta med korte pauser til meldingen sier at rulling er ferdig. Det tar omtrent 20 bevegelser.",
+    "4": "Gjør det samme med stamppinnen. Hold høyden og farten i tankene.",
+    "5": "Hvis flyet begynner å riste, bytt tilbake til FBWA med en gang og land.",
+    "6": "Forlat AUTOTUNE når hver akse sier ferdig. En ferdig akse lagres; en uferdig kan gå tilbake til de gamle forsterkningene."
+  },
+  "after": "Fly i FBWA etterpå for å kjenne de nye forsterkningene. To innstillinger må justeres for hånd: PTCH2SRV_RLL holder høyden i svinger, NAVL1_PERIOD setter hvor tett flyet følger en linje.",
+  "source": "Fra ArduPilots side Automatic tuning with AUTOTUNE (ardupilot.org, Plane)."
+}

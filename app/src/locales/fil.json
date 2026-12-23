@@ -1489,7 +1489,9 @@
       "loopRate": "Loop rate",
       "firstHover": "Unang hover",
       "quicktune": "VTOL Quicktune",
-      "rtl": "Return altitude"
+      "rtl": "Return altitude",
+      "surfaces": "Control surfaces",
+      "planeAutotune": "Plane autotune"
     },
     "px4Later": "Darating pa ang PX4 setup",
     "rebootNeeded": "I-reboot para ilapat",
@@ -5759,7 +5761,9 @@
       "firstHover": "Itakda ang mga value para sa unang lipad, saka mag-hover nang isang beses sa QSTABILIZE, malapit sa lupa.",
       "quicktune": "I-on ang Quicktune at bigyan ito ng RC switch. Mag-tune sa QLOITER sa tahimik na araw, mga 3 m ang taas.",
       "serial": "Tingnan kung ano ang kausap ng bawat serial port: receiver, GPS, telemetry radio. Itakda ang port ng receiver bago i-calibrate ang radio.",
-      "rangefinder": "May lidar o sonar ka? Piliin ang uri nito at kung saan ito nakakonekta. Kung wala, pindutin ang Next."
+      "rangefinder": "May lidar o sonar ka? Piliin ang uri nito at kung saan ito nakakonekta. Kung wala, pindutin ang Next.",
+      "surfaces": "Tanggalin ang mga propeller. Ikiling ang eroplano, saka galawin ang mga stick, at tiyaking tama ang direksyon ng bawat surface.",
+      "planeAutotune": "Pagkatapos ng ligtas na unang lipad: bigyan ng switch ang AUTOTUNE, saka lumipad dito para i-tune ang roll at pitch."
     },
     "needed": {
       "frame": "Hindi pa naitatakda ang frame. Pumili ng isa, saka i-reboot ang sasakyan.",

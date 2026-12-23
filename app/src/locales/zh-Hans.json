@@ -1475,7 +1475,9 @@
       "loopRate": "循环频率",
       "firstHover": "首次悬停",
       "quicktune": "VTOL 快速调参",
-      "rtl": "返航高度"
+      "rtl": "返航高度",
+      "surfaces": "控制面",
+      "planeAutotune": "固定翼自动调参"
     },
     "px4Later": "PX4 设置即将推出",
     "rebootNeeded": "重启以生效",
@@ -5729,7 +5731,9 @@
       "firstHover": "设置首飞参数，然后在靠近地面处于 QSTABILIZE 模式下悬停一次。",
       "quicktune": "开启 Quicktune 并为其分配一个遥控开关。在无风的日子里，于 QLOITER 模式下约 3 m 高处调参。",
       "serial": "检查每个串口连接的是什么：接收机、GPS、遥测电台。校准遥控器之前，请先设置接收机的端口。",
-      "rangefinder": "有激光雷达或声呐吗？请选择其类型及连接位置。没有的话，点击“下一步”。"
+      "rangefinder": "有激光雷达或声呐吗？请选择其类型及连接位置。没有的话，点击“下一步”。",
+      "surfaces": "取下螺旋桨。倾斜飞机，然后推动摇杆，检查每个控制面都朝正确的方向动作。",
+      "planeAutotune": "安全完成首次飞行后：给 AUTOTUNE 设置一个开关，然后飞行以调整横滚和俯仰。"
     },
     "needed": {
       "frame": "机架尚未设置。请选择后重启载具。",

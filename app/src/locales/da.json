@@ -1488,7 +1488,9 @@
       "loopRate": "Loop-rate",
       "firstHover": "Første svæv",
       "quicktune": "VTOL Quicktune",
-      "rtl": "Returhøjde"
+      "rtl": "Returhøjde",
+      "surfaces": "Styreflader",
+      "planeAutotune": "Autotune for fly"
     },
     "px4Later": "PX4-opsætning kommer senere",
     "rebootNeeded": "Genstart for at anvende",
@@ -5757,7 +5759,9 @@
       "firstHover": "Indstil værdierne til første flyvning, og sving derefter én gang i QSTABILIZE, tæt på jorden.",
       "quicktune": "Slå Quicktune til, og giv det en RC-kontakt. Finjuster i QLOITER på en rolig dag, cirka 3 m op.",
       "serial": "Tjek, hvad hver seriel port taler med: modtager, GPS, telemetriradio. Sæt modtagerens port, før du kalibrerer radioen.",
-      "rangefinder": "Har du en lidar eller sonar? Vælg dens type og hvor den er tilsluttet. Hvis ikke, tryk Næste."
+      "rangefinder": "Har du en lidar eller sonar? Vælg dens type og hvor den er tilsluttet. Hvis ikke, tryk Næste.",
+      "surfaces": "Tag propellerne af. Vip flyet, flyt derefter pindene, og kontrollér at hver flade bevæger sig den rigtige vej.",
+      "planeAutotune": "Efter en sikker første flyvning: giv AUTOTUNE en kontakt, og flyv derefter for at tune rul og pitch."
     },
     "needed": {
       "frame": "Rammen er ikke sat endnu. Vælg en, og genstart derefter køretøjet.",

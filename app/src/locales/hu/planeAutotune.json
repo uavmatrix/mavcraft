@@ -1,0 +1,36 @@
+{
+  "lead": "Az AUTOTUNE FBWA módban repül, és a botmozdulataiból tanulja meg a roll, pitch és yaw erősítéseket. Az alapértelmezett erősítéseken lévő repülőgépnek korán szüksége van rá: ezek csak kiindulópontok.",
+  "level": "Mennyire szoros",
+  "levelHelp": "AUTOTUNE_LEVEL. A legtöbb repülőgép első hangolásához 6, nagy vitorlázó géphez 2 vagy 3. Magasabbra csak jó első hangolás után menjen.",
+  "levelKeep": "0: maradjanak a roll- és pitch-sebességeim",
+  "levelUsual": "6: a legtöbb repülőgép",
+  "noAxes": "Nincs tengely kiválasztva, így az AUTOTUNE-nak nincs mit hangolnia.",
+  "yawOff": "A yaw ezen a repülőgépen kimarad: a yaw-sebességszabályozója ki van kapcsolva (YAW_RATE_ENABLE 0). A legtöbb repülőgépnél ez normális.",
+  "startWith": "Az AUTOTUNE ezzel indul:",
+  "slot": "módkapcsoló {{n}}. állása",
+  "switch": "RC{{n}} magasban",
+  "noStart": "A rádión még semmi nem indítja az AUTOTUNE-t. Adjon neki egy állást a módkapcsolón, vagy saját kapcsolót, amely abban a módban hangol, amelyben repül:",
+  "toModes": "Repülési módok megnyitása",
+  "useChannel": "Használat AUTOTUNE-hoz",
+  "before": "Repülés előtt",
+  "prep": {
+    "1": "Kalibrálja a rádiót, hogy a teljes kitérés a teljes tartományt adja.",
+    "2": "Ellenőrizze az összes kormányfelületet a Kormányfelületek oldalon. Az AUTOTUNE nem menti meg a fordítva bekötött felületű repülőgépet.",
+    "3": "Állítsa be a legkisebb és a legnagyobb légsebességet, és kalibrálja a légsebesség-érzékelőt, ha van.",
+    "4": "Válasszon nyugodt napot és egy második személyt, aki felolvassa az üzeneteket."
+  },
+  "scaling": "Sebesség, amelyre az erősítések vonatkoznak",
+  "scalingHelp": "SCALING_SPEED. A hangolás előtt állítsa a körutazási sebességéhez közelre. Későbbi változtatása elrontja a hangolást.",
+  "flight": "Hangoló repülés",
+  "slow": "Csak {{v}} m/s felett tanul, a repülőgép legkisebb légsebességénél.",
+  "steps": {
+    "1": "Szálljon fel FBWA vagy MANUAL módban, emelkedjen biztonságos magasságra, és váltson AUTOTUNE-ra.",
+    "2": "Roll: gyorsan tolja a botot az egyik oldalra, tartsa, amíg a repülőgép meg nem dől, majd gyorsan a másik oldalra.",
+    "3": "Ismételje rövid szünetekkel, amíg az üzenet nem jelzi, hogy a roll kész. Körülbelül 20 mozdulat.",
+    "4": "Ugyanezt végezze a pitch-botpal. Figyeljen a magasságra és a sebességre.",
+    "5": "Ha a repülőgép rázkódni kezd, azonnal váltson vissza FBWA-ra, és szálljon le.",
+    "6": "Lépjen ki az AUTOTUNE-ból, amikor minden tengely kész jelzést ad. A kész tengely mentésre kerül; a befejezetlen visszaállhat a régi erősítésekre."
+  },
+  "after": "Ezután repüljön FBWA módban, hogy érezze az új erősítéseket. Két beállítást kézzel kell hangolni: a PTCH2SRV_RLL tartja a magasságot fordulóban, a NAVL1_PERIOD azt állítja, mennyire szorosan követi a repülőgép a vonalat.",
+  "source": "Az ArduPilot Automatic tuning with AUTOTUNE oldalából (ardupilot.org, Plane)."
+}

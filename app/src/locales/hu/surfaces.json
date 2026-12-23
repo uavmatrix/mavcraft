@@ -1,0 +1,78 @@
+{
+  "lead": "Ellenőrizze a padon, hogy minden kormányfelület a megfelelő irányba mozdul-e. A fordítva bekötött felület miatt az autopilóta a dőlés felé kormányoz a dőlésből kilépés helyett, és a repülőgép közvetlenül felszállás után lezuhan.",
+  "props": "Először vegye le a légcsavarokat. A felületek mozognak, és a motorok is mozdulhatnak.",
+  "armed": "Először lefegyverezze a repülőgépet. Ez az ellenőrzés csak lefegyverzett állapotban fut.",
+  "none": "Még egyetlen kimenet sem hajt aileront, magassági kormányt, oldalkormányt, elevont vagy V-farkat.",
+  "step": {
+    "level": "Dőlés ellen",
+    "sticks": "A botokkal",
+    "trim": "Trimm és kitérés",
+    "tilt": "Billenőrotorok"
+  },
+  "do": {
+    "level": "FBWA módban az autopilóta kiegyenesíti a repülőgépet. Emelje meg az egyik szárnyat, majd az orrát, és figyelje minden felületet: vissza kell állítania a repülőgépet vízszintesbe.",
+    "sticks": "Egyszerre egy botot mozgasson. Az alábbi sornak meg kell mondania, mit tett, és minden felületnek a táblázat szerint kell mozdulnia.",
+    "trim": "Központosítsa a botokat. Minden felületnek laposan kell állnia, és a bot végállásaiban el kell érnie a teljes kitérését úgy, hogy a szervo ne feszüljön.",
+    "tilt": "Állítsa be minden billentőszervo két végét: motorok egyenesen előre, illetve motorok egyenesen felfelé.",
+    "bicopter": "Állítsa be minden billentőszervót úgy, hogy a Trimm a motorok egyenesen felfelé állása legyen, egyik vége pedig a motorok egyenesen előre állása."
+  },
+  "mode": "Repülési mód ehhez a lépéshez:",
+  "modeNow": "(most {{mode}})",
+  "tiltMode": {
+    "MANUAL": "Előre (MANUAL)",
+    "QSTABILIZE": "Fel (QSTABILIZE)"
+  },
+  "still": "Nem mozdul semmi? Nyomja meg a biztonsági kapcsolót, ha a repülőgépen van, és ellenőrizze, hogy a szervók kapnak-e áramot. Az oldal elhagyásakor a repülőgép visszavált arra a repülési módra, amelyben volt.",
+  "col": {
+    "surface": "Felület",
+    "should": "Most mozdulnia kell"
+  },
+  "move": {
+    "up": "felfelé",
+    "down": "lefelé",
+    "left": "balra",
+    "right": "jobbra",
+    "split": "a jobb felfelé, a bal lefelé",
+    "splitBack": "a bal felfelé, a jobb lefelé"
+  },
+  "switchFirst": "Először váltson FBWA módra.",
+  "tiltIt": "Döntse meg a repülőgépet kézzel: emelje meg az egyik szárnyat, majd az orrát.",
+  "tilted": {
+    "rollLeft": "Jobbra döntve: a felületeknek balra kell megdönteniük.",
+    "rollRight": "Balra döntve: a felületeknek jobbra kell megdönteniük.",
+    "pitchDown": "Orr felfelé: a felületeknek lefelé kell nyomniuk az orrot.",
+    "pitchUp": "Orr lefelé: a felületeknek felfelé kell húzniuk az orrot."
+  },
+  "rudderStays": "Az oldalkormány áll, amikor ezt a repülőgépet megdönti, mert a kanyarokba nem keveredik oldalkormány-jel (KFF_RDDRMIX 0). Ellenőrizze a botokkal.",
+  "wrong": {
+    "level": "Rossz irányba mozdul egy felület? Jelölje be a Fordított jelölőt a sorában. Ezt a lépést a botok előtt javítsa, így soha nem fordít meg kétszer ugyanazt a felületet. Ha két elevon vagy V-farok roll és pitch keverékkel felfelé mozog, akkor fel vannak cserélve: cserélje meg a funkcióikat a Szervókimenetek alatt.",
+    "sticks": "Rossz a szöveg? Jelölje be a Fordított jelölőt ahhoz a bothoz. A szöveg helyes, de a felület nem? Lépjen vissza az első lépéshez: azt a felületet kell megfordítani.",
+    "trim": "A trimm a sík felület kimenete. Először javítson ki egy nagy hibát a rúdrendszeren, a többit pedig a Trimmel.",
+    "tilt": "A Min és a Max a billentés két vége. Ha a motorok felfelé mennek, pedig előre kellene, jelölje be a Fordított jelölőt."
+  },
+  "stick": {
+    "roll": "Roll bot",
+    "pitch": "Pitch bot",
+    "yaw": "Oldalkormány bot"
+  },
+  "reads": {
+    "centre": "Középen",
+    "rollRight": "Roll jobbra",
+    "rollLeft": "Roll balra",
+    "pitchUp": "Orr felfelé (bot hátra)",
+    "pitchDown": "Orr lefelé (bot előre)",
+    "yawRight": "Orr jobbra",
+    "yawLeft": "Orr balra"
+  },
+  "farTrim": "A SERVO{{n}} trimmje {{trim}} µs, messze a középtől (1500 µs). Mozgassa a szervokart vagy a rúdrendszert úgy, hogy a felület 1500 µs közelében síkban legyen.",
+  "tiltType": "Hogyan billennek a motorok",
+  "tiltTypes": {
+    "0": "Folyamatos",
+    "1": "Két állás",
+    "2": "Vektoros yaw",
+    "3": "Bikopter"
+  },
+  "yawAngle": "Hátradöntés a függőleges fölé",
+  "yawAngleHelp": "Q_TILT_YAW_ANGLE. Mennyire dőlnek hátra a motorok a függőleges fölé a szervo végállásánál, lebegés közbeni forduláshoz.",
+  "noTiltServo": "Még egyetlen kimenet sem hajt billentőszervót. Rendelje hozzá a Motor tilt funkciót a Szervókimenetek alatt."
+}

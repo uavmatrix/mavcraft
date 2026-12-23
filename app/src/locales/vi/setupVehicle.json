@@ -37,7 +37,8 @@
     "radio": "hiệu chuẩn tay điều khiển",
     "px4Cal": "hiệu chuẩn cảm biến",
     "actuators": "thử cơ cấu chấp hành",
-    "dfu": "khởi động lại vào chế độ DFU"
+    "dfu": "khởi động lại vào chế độ DFU",
+    "surfaces": "kiểm tra bề mặt điều khiển"
   },
   "frame": {
     "quad": "Quad",

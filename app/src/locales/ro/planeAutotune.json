@@ -1,0 +1,36 @@
+{
+  "lead": "AUTOTUNE zboară ca FBWA și învață câștigurile de ruliu, tangaj și girație din mișcările manetelor tale. Un avion cu câștigurile implicite are nevoie de el devreme: acestea sunt doar un punct de plecare.",
+  "level": "Cât de strâns",
+  "levelHelp": "AUTOTUNE_LEVEL. Folosește 6 pentru prima reglare la majoritatea avioanelor, 2 sau 3 pentru un planor mare. Crește-l doar după o primă reglare bună.",
+  "levelKeep": "0: păstrează vitezele mele de ruliu și tangaj",
+  "levelUsual": "6: majoritatea avioanelor",
+  "noAxes": "Nicio axă nu este aleasă, deci AUTOTUNE nu are ce regla.",
+  "yawOff": "Girația este sărită la acest avion: regulatorul ei de viteză de girație este oprit (YAW_RATE_ENABLE este 0). Este normal la majoritatea avioanelor.",
+  "startWith": "AUTOTUNE pornește cu:",
+  "slot": "poziția {{n}} a comutatorului de mod",
+  "switch": "RC{{n}} pe sus",
+  "noStart": "Nimic de pe radio nu pornește încă AUTOTUNE. Dă-i o poziție pe comutatorul de mod sau un comutator propriu, care reglează în modul în care zbori:",
+  "toModes": "Deschide Modurile de zbor",
+  "useChannel": "Folosește pentru AUTOTUNE",
+  "before": "Înainte de zbor",
+  "prep": {
+    "1": "Calibrează radioul, ca manetele date complet să dea cursa completă.",
+    "2": "Verifică fiecare suprafață de comandă pe pagina Suprafețe de comandă. AUTOTUNE nu poate salva un avion cu una inversată.",
+    "3": "Setează viteza aerului minimă și maximă și calibrează senzorul de viteză a aerului, dacă există.",
+    "4": "Alege o zi liniștită și o a doua persoană care să citească mesajele."
+  },
+  "scaling": "Viteza pentru care sunt câștigurile",
+  "scalingHelp": "SCALING_SPEED. Setează-o aproape de viteza ta de croazieră înainte de reglaj. Schimbarea ei mai târziu strică reglajul.",
+  "flight": "Zbor de reglaj",
+  "slow": "Învață doar peste {{v}} m/s, cea mai mică viteză a aerului a avionului.",
+  "steps": {
+    "1": "Decolează în FBWA sau MANUAL, urcă la o înălțime sigură și trece pe AUTOTUNE.",
+    "2": "Ruliu: împinge repede maneta într-o parte, ține-o până când avionul se înclină, apoi repede în cealaltă parte.",
+    "3": "Repetă cu pauze scurte până când mesajul spune că ruliul s-a terminat. Durează cam 20 de mișcări.",
+    "4": "Fă la fel cu maneta de tangaj. Ține cont de înălțime și de viteză.",
+    "5": "Dacă avionul începe să tremure, treci imediat pe FBWA și aterizează.",
+    "6": "Ieși din AUTOTUNE când fiecare axă spune că a terminat. O axă terminată se salvează; una neterminată poate reveni la vechile câștiguri."
+  },
+  "after": "Zboară apoi în FBWA ca să simți noile câștiguri. Mai rămân două setări de reglat manual: PTCH2SRV_RLL menține înălțimea în viraje, iar NAVL1_PERIOD stabilește cât de strâns urmărește avionul o linie.",
+  "source": "Din pagina ArduPilot Automatic tuning with AUTOTUNE (ardupilot.org, Plane)."
+}

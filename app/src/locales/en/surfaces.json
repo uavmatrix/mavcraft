@@ -1,0 +1,78 @@
+{
+  "lead": "Check on the bench that every control surface moves the right way. A reversed surface makes the autopilot steer into a tilt instead of out of it, and the plane crashes right after takeoff.",
+  "props": "Take the propellers off first. The surfaces move, and so may the motors.",
+  "armed": "Disarm the plane first. This check runs only while it is disarmed.",
+  "none": "No output drives an aileron, elevator, rudder, elevon or V-tail yet.",
+  "step": {
+    "level": "Against a tilt",
+    "sticks": "With the sticks",
+    "trim": "Trim and travel",
+    "tilt": "Tilt rotors"
+  },
+  "do": {
+    "level": "In FBWA the autopilot levels the plane. Lift one wing, then the nose, and watch each surface: it must push the plane back to level.",
+    "sticks": "Move one stick at a time. The line below must say what you did, and each surface must move the way the table says.",
+    "trim": "Centre the sticks. Every surface should lie flat, and reach its full travel at the stick's ends without the servo straining.",
+    "tilt": "Set the two ends of each tilt servo: motors straight forward, and motors straight up.",
+    "bicopter": "Set each tilt servo so that Trim is motors straight up and one end is motors straight forward."
+  },
+  "mode": "Flight mode for this step:",
+  "modeNow": "(now {{mode}})",
+  "tiltMode": {
+    "MANUAL": "Forward (MANUAL)",
+    "QSTABILIZE": "Up (QSTABILIZE)"
+  },
+  "still": "Nothing moves? Press the safety switch if the plane has one, and check the servos have power. When you leave this page, the plane goes back to the flight mode it was in.",
+  "col": {
+    "surface": "Surface",
+    "should": "Should move now"
+  },
+  "move": {
+    "up": "up",
+    "down": "down",
+    "left": "to the left",
+    "right": "to the right",
+    "split": "right one up, left one down",
+    "splitBack": "left one up, right one down"
+  },
+  "switchFirst": "Switch to FBWA first.",
+  "tiltIt": "Tilt the plane by hand: lift one wing, then the nose.",
+  "tilted": {
+    "rollLeft": "Tilted right: the surfaces must roll it left.",
+    "rollRight": "Tilted left: the surfaces must roll it right.",
+    "pitchDown": "Nose up: the surfaces must push the nose down.",
+    "pitchUp": "Nose down: the surfaces must pull the nose up."
+  },
+  "rudderStays": "The rudder stays still when you tilt this plane, because no rudder is mixed into turns (KFF_RDDRMIX is 0). Check it with the sticks.",
+  "wrong": {
+    "level": "A surface moves the wrong way? Tick Reversed on its line. Fix this step before the sticks, so you never reverse the same surface twice. Two elevons or V-tails that mix roll and pitch up are swapped: swap their functions under Servo outputs.",
+    "sticks": "The text is wrong? Tick Reversed for that stick. The text is right but the surface is wrong? Go back to the first step: the surface is the one to reverse.",
+    "trim": "Trim is the output for a flat surface. Fix a large error on the linkage first, then the rest with Trim.",
+    "tilt": "Min and Max are the two ends of the tilt. If the motors go up when they should go forward, tick Reversed."
+  },
+  "stick": {
+    "roll": "Roll stick",
+    "pitch": "Pitch stick",
+    "yaw": "Rudder stick"
+  },
+  "reads": {
+    "centre": "Centred",
+    "rollRight": "Roll right",
+    "rollLeft": "Roll left",
+    "pitchUp": "Nose up (stick back)",
+    "pitchDown": "Nose down (stick forward)",
+    "yawRight": "Nose right",
+    "yawLeft": "Nose left"
+  },
+  "farTrim": "SERVO{{n}} has its trim at {{trim}} µs, far from the middle (1500 µs). Move the servo arm or the linkage so the surface is flat near 1500 µs.",
+  "tiltType": "How the motors tilt",
+  "tiltTypes": {
+    "0": "Continuous",
+    "1": "Two positions",
+    "2": "Vectored yaw",
+    "3": "Bicopter"
+  },
+  "yawAngle": "Tilt back past vertical",
+  "yawAngleHelp": "Q_TILT_YAW_ANGLE. How far the motors lean back past straight up at the servo's end, used to turn in a hover.",
+  "noTiltServo": "No output drives a tilt servo yet. Give one the Motor tilt function under Servo outputs."
+}
