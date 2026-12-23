@@ -4570,6 +4570,7 @@
       "orbitCcwOwn": "Krąży wokół punktu oddalonego o {{dist}}, przeciwnie do ruchu wskazówek zegara: promień {{radius}} przy własnej prędkości",
       "orbitRadius": "Promień okręgu zmienia się na {{radius}}",
       "roi": "Obraca się, aby wskazać miejsce (w odległości {{dist}})",
+      "roiGimbal": "Kieruje gimbal na miejsce (w odległości {{dist}})",
       "roiNone": "Przestaje celować w miejsce",
       "triggerCamera": "Robi zdjęcie",
       "gimbal": "Gimbal na pitch {{pitch}}°, yaw {{yaw}}°",

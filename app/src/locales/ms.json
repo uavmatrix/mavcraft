@@ -4461,6 +4461,7 @@
       "orbitCcwOwn": "Berputar mengelilingi titik {{dist}} jauhnya lawan arah jam: jejari {{radius}} pada kelajuannya sendiri",
       "orbitRadius": "Jejari orbit berubah kepada {{radius}}",
       "roi": "Berpaling untuk menghala ke lokasi ({{dist}} jauh)",
+      "roiGimbal": "Menghalakan gimbal ke lokasi ({{dist}} jauh)",
       "roiNone": "Berhenti menghala ke lokasi",
       "triggerCamera": "Mengambil gambar",
       "gimbal": "Gimbal ke condong {{pitch}}°, yaw {{yaw}}°",

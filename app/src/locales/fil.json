@@ -4482,6 +4482,7 @@
       "orbitCcwOwn": "Umiikot sa puntong {{dist}} ang layo, pakaliwa: {{radius}} radius sa sarili nitong bilis",
       "orbitRadius": "Nagbabago ang orbit radius sa {{radius}}",
       "roi": "Iikot para tumutok sa lokasyon ({{dist}} ang layo)",
+      "roiGimbal": "Itututok ang gimbal sa lokasyon ({{dist}} ang layo)",
       "roiNone": "Titigil sa pagtutok sa lokasyon",
       "triggerCamera": "Kukuha ng larawan",
       "gimbal": "Gimbal sa pitch {{pitch}}°, yaw {{yaw}}°",

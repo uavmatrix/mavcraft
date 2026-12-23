@@ -4458,6 +4458,7 @@
       "orbitCcwOwn": "逆时针环绕距离 {{dist}} 的点：半径 {{radius}}，以其自身速度飞行",
       "orbitRadius": "环绕半径改为 {{radius}}",
       "roi": "转向对准该位置(距离 {{dist}})",
+      "roiGimbal": "云台对准该位置(距离 {{dist}})",
       "roiNone": "停止对准某个位置",
       "triggerCamera": "拍摄一张照片",
       "gimbal": "云台俯仰 {{pitch}}°,偏航 {{yaw}}°",

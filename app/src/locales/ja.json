@@ -4461,6 +4461,7 @@
       "orbitCcwOwn": "{{dist}} 先の地点を反時計回りに周回：半径 {{radius}}、機体自身の速度で",
       "orbitRadius": "周回半径を {{radius}} に変更します",
       "roi": "地点 (距離 {{dist}}) の方を向きます",
+      "roiGimbal": "ジンバルを地点 (距離 {{dist}}) に向けます",
       "roiNone": "地点を向くのをやめます",
       "triggerCamera": "写真を撮影します",
       "gimbal": "ジンバルをピッチ {{pitch}}°、ヨー {{yaw}}° に向けます",

@@ -4482,6 +4482,7 @@
       "orbitCcwOwn": "{{dist}} uzaktaki noktanın etrafında saat yönünün tersine döner: kendi hızında {{radius}} yarıçap",
       "orbitRadius": "Yörünge yarıçapı {{radius}} olur",
       "roi": "Konuma dönerek yönelir ({{dist}} uzakta)",
+      "roiGimbal": "Gimbal'i konuma yöneltir ({{dist}} uzakta)",
       "roiNone": "Bir konuma yönlendirmeyi durdurur",
       "triggerCamera": "Fotoğraf çeker",
       "gimbal": "Gimbal'i {{pitch}}° pitch, {{yaw}}° yaw konumuna getirir",

@@ -4526,6 +4526,7 @@
       "orbitCcwOwn": "Tourne autour du point à {{dist}} dans le sens anti-horaire : rayon {{radius}} à sa propre vitesse",
       "orbitRadius": "Le rayon d'orbite passe à {{radius}}",
       "roi": "Tourne pour pointer le lieu (à {{dist}})",
+      "roiGimbal": "Pointe le cardan vers le lieu (à {{dist}})",
       "roiNone": "Arrête de pointer un lieu",
       "triggerCamera": "Prend une photo",
       "gimbal": "Cardan à tangage {{pitch}}°, lacet {{yaw}}°",

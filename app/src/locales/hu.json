@@ -4482,6 +4482,7 @@
       "orbitCcwOwn": "Körben kering a pont körül {{dist}} távolságban, óramutató-járással ellentétesen: {{radius}} sugár, a saját sebességén",
       "orbitRadius": "A körpálya sugara {{radius}}-re változik",
       "roi": "Úgy fordul, hogy a helyre nézzen ({{dist}} távolságra)",
+      "roiGimbal": "A gimbalt a helyre irányítja ({{dist}} távolságra)",
       "roiNone": "Leáll a helyre irányítással",
       "triggerCamera": "Fénykép készítése",
       "gimbal": "Gimbal {{pitch}}° dőlésre, {{yaw}}° forgatásra",

@@ -4481,6 +4481,7 @@
       "orbitCcwOwn": "Kretsar runt punkten {{dist}} bort moturs: {{radius}} radie med egen hastighet",
       "orbitRadius": "Kretsradien ändras till {{radius}}",
       "roi": "Vänder sig mot platsen ({{dist}} bort)",
+      "roiGimbal": "Riktar gimbalen mot platsen ({{dist}} bort)",
       "roiNone": "Slutar rikta sig mot en plats",
       "triggerCamera": "Tar en bild",
       "gimbal": "Gimbal till lutning {{pitch}}°, panorering {{yaw}}°",
