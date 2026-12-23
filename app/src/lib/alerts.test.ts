@@ -8,6 +8,8 @@ const base = {
   armed: false,
   mode: "STABILIZE",
   wp_current: 0,
+  wp_reached: 0,
+  wp_reached_count: 0,
   battery_remaining: 80,
   battery_voltage: 16.4,
   gps_fix: 3,
@@ -56,12 +58,12 @@ describe("alerts", () => {
   });
   it("doesn't announce waypoints passed while another drone was active", () => {
     const states = new Map<number, AlertState>();
-    evaluate(stateForVehicle(states, 1), { ...base, armed: true, wp_current: 1 }, P, 0, M);
+    evaluate(stateForVehicle(states, 1), { ...base, armed: true, wp_reached: 1, wp_reached_count: 1 }, P, 0, M);
     evaluate(stateForVehicle(states, 2), { ...base, sysid: 2 }, P, 200, M);
     const s1 = stateForVehicle(states, 1);
-    expect(evaluate(s1, { ...base, armed: true, wp_current: 5 }, P, 400, M).map((a) => a.key)).toEqual([]);
+    expect(evaluate(s1, { ...base, armed: true, wp_reached: 5, wp_reached_count: 5 }, P, 400, M).map((a) => a.key)).toEqual([]);
     // Progress from then on is announced as usual.
-    expect(evaluate(s1, { ...base, armed: true, wp_current: 6 }, P, 600, M).map((a) => a.key)).toEqual(["waypoint"]);
+    expect(evaluate(s1, { ...base, armed: true, wp_reached: 6, wp_reached_count: 6 }, P, 600, M).map((a) => a.key)).toEqual(["waypoint"]);
   });
   it("warns once when the cells drift apart, again only after they come back", () => {
     const wide = { has_cells: true, battery_cell_spread: 0.35 };
@@ -74,8 +76,17 @@ describe("alerts", () => {
   it("announces mode and arming changes, not the first sample", () => {
     expect(run([{}, { mode: "LOITER" }, { mode: "LOITER", armed: true }, { mode: "LOITER", armed: false }])).toEqual(["mode", "armed", "disarmed"]);
   });
-  it("says a waypoint was reached when the next one starts", () => {
-    expect(run([{ armed: true, wp_current: 1 }, { armed: true, wp_current: 2 }, { armed: true, wp_current: 3 }])).toEqual(["waypoint", "waypoint"]);
+  it("says which waypoint was reached, and nothing for a jump to another one", () => {
+    const s = initialState();
+    const say = (x: Partial<Telemetry>) => evaluate(s, { ...base, armed: true, ...x }, P, 0, M).filter((a) => a.key === "waypoint").map((a) => a.vars?.n);
+    expect(say({ wp_current: 1 })).toEqual([]);
+    expect(say({ wp_current: 1, wp_reached: 1, wp_reached_count: 1 })).toEqual([1]);
+    expect(say({ wp_current: 2, wp_reached: 1, wp_reached_count: 1 })).toEqual([]);
+    // Jumped to 5, then got there.
+    expect(say({ wp_current: 5, wp_reached: 1, wp_reached_count: 1 })).toEqual([]);
+    expect(say({ wp_current: 5, wp_reached: 5, wp_reached_count: 2 })).toEqual([5]);
+    // The same one again (a mission that repeats).
+    expect(say({ wp_current: 5, wp_reached: 5, wp_reached_count: 3 })).toEqual([5]);
   });
   it("steps battery up once, then repeats critical while armed", () => {
     const k = run([{ battery_remaining: 50 }, { battery_remaining: 29 }, { battery_remaining: 28 }, { battery_remaining: 14, armed: true }], P);

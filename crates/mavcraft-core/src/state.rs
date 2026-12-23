@@ -155,6 +155,10 @@ pub struct Telemetry {
 
     // Navigation
     pub wp_current: u16,
+    /// The mission item last flown to (MISSION_ITEM_REACHED), and how many
+    /// were so far: a jump changes `wp_current`, but reaches nothing.
+    pub wp_reached: u16,
+    pub wp_reached_count: u32,
     /// MAV_CMD of the mission item the vehicle is flying (`wp_current`), or
     /// 0 while it isn't known. From the vehicle's own mission as last
     /// uploaded or downloaded here, else asked for one item at a time
@@ -255,6 +259,12 @@ pub struct Telemetry {
 }
 
 impl Telemetry {
+    /// The vehicle got to mission item `seq`.
+    pub(crate) fn reached(&mut self, seq: u16) {
+        self.wp_reached = seq;
+        self.wp_reached_count = self.wp_reached_count.wrapping_add(1);
+    }
+
     /// Whether the vehicle is pre-arm healthy (all enabled sensors healthy).
     pub fn sensors_ok(&self) -> bool {
         (self.sensors_enabled & !self.sensors_health) == 0
@@ -404,6 +414,12 @@ pub struct VehicleState {
     pack_v: [Option<(f32, u64)>; 2],
     /// SYS_STATUS.voltage_battery as it last came, mV.
     sys_battery_mv: Option<u16>,
+    /// The current mission item and the one before, and whether each was
+    /// reached (ArduPilot; see [`leg_reached`]).
+    legs: [(u16, bool); 2],
+    /// The item PX4 last said it reached, and when (`clock_us`). It repeats
+    /// that ten times, once a second.
+    px4_reached: Option<(u16, u64)>,
     /// When a GLOBAL_POSITION_INT last gave the height above sea level (`clock_us`).
     pos_alt_at: Option<u64>,
     /// The vehicle's flight plan as commands by seq (0 = not known yet),
@@ -489,6 +505,28 @@ const EKF_REPORT_STALE: Duration = Duration::from_secs(10);
 /// GLOBAL_POSITION_INT with a position for this long.
 const POS_ALT_STALE_US: u64 = 10_000_000;
 
+/// The mission item flown to when ArduPilot says `seq` is done, `None` if that
+/// was said before. `legs` is the current item and the one before.
+///
+/// ArduPilot keeps one MISSION_ITEM_REACHED to send. A speed change or camera
+/// command after a waypoint is done in the same loop and takes its place (seen
+/// from ArduCopter 4.6.2: waypoint 2, a speed change at 3, and only 3 is
+/// sent). So a command counts as the item before it, once. It also says 0 for
+/// a Guided target.
+fn leg_reached(legs: &mut [(u16, bool); 2], seq: u16) -> Option<u16> {
+    let leg = legs
+        .iter_mut()
+        .filter(|(item, _)| (1..=seq).contains(item))
+        .max_by_key(|(item, _)| *item)?;
+    let new = !std::mem::replace(&mut leg.1, true);
+    new.then_some(leg.0)
+}
+
+/// PX4 repeats MISSION_ITEM_REACHED once a second (mavlink_mission.cpp): the
+/// same item after a longer pause than this, a lost repeat or two included,
+/// was reached again.
+const PX4_REACHED_REPEAT_US: u64 = 4_000_000;
+
 /// One full turn of a u16 in mV, V.
 const VOLTAGE_WRAP: f32 = 65.536;
 
@@ -561,6 +599,8 @@ impl VehicleState {
             ekf_report_at: None,
             pack_v: [None; 2],
             sys_battery_mv: None,
+            legs: [(0, false); 2],
+            px4_reached: None,
             pos_alt_at: None,
             mission_cmds: Vec::new(),
             nav_checked: None,
@@ -972,6 +1012,9 @@ impl VehicleState {
                 } else {
                     m.seq.saturating_add(u16::from(px4))
                 };
+                if self.legs[0].0 != t.wp_current {
+                    self.legs = [(t.wp_current, false), self.legs[0]];
+                }
                 t.mission_id = m.mission_id;
                 // 0 is also what a sender that leaves the field out (MAVLink 1,
                 // older autopilots, the simulator) gives, so it counts as unknown.
@@ -997,6 +1040,24 @@ impl VehicleState {
                     self.mission_cmds = vec![0; usize::from(m.total) + 1];
                 }
                 t.nav_command = nav_cmd(&self.mission_cmds, t.wp_current);
+            }
+            MavMessage::MISSION_ITEM_REACHED(m) => {
+                let px4 = t.firmware == Some(crate::autopilot::Firmware::Px4);
+                if px4 {
+                    let seq = m.seq.saturating_add(1);
+                    let last = self.px4_reached.replace((seq, now_us));
+                    let repeat = last.is_some_and(|(s, at)| {
+                        s == seq && now_us.saturating_sub(at) < PX4_REACHED_REPEAT_US
+                    });
+                    if !repeat {
+                        t.reached(seq);
+                    }
+                } else if let Some(seq) = leg_reached(&mut self.legs, m.seq) {
+                    let c = nav_cmd(&self.mission_cmds, seq);
+                    if c == 0 || crate::mission_resume::is_nav(c) {
+                        t.reached(seq);
+                    }
+                }
             }
             MavMessage::MISSION_COUNT(c)
                 if c.mission_type == MavMissionType::MAV_MISSION_TYPE_MISSION
@@ -1844,6 +1905,71 @@ mod tests {
         );
         v.apply(2, &est(1.4));
         assert_eq!(v.snapshot().ekf_vel_var, 0.1);
+    }
+
+    #[test]
+    fn waypoints_are_reached_not_jumped_to() {
+        use mavlink::dialects::ardupilotmega::MISSION_ITEM_REACHED_DATA;
+        let reached = |seq| MavMessage::MISSION_ITEM_REACHED(MISSION_ITEM_REACHED_DATA { seq });
+        let at = |v: &mut VehicleState| {
+            let t = v.snapshot();
+            (t.wp_reached, t.wp_reached_count)
+        };
+        let mut v = VehicleState::new();
+        // Home, takeoff, speed, waypoint, speed, camera, waypoint.
+        v.set_mission_commands(vec![16, 22, 178, 16, 178, 203, 16]);
+        v.apply(0, &current(1, 6));
+        v.apply(1, &reached(1));
+        assert_eq!(at(&mut v), (1, 1));
+        // The speed change is done too, but isn't a waypoint; nor is a Guided target.
+        v.apply(2, &reached(2));
+        v.apply(3, &current(3, 6));
+        v.apply(4, &reached(2));
+        v.apply(5, &reached(0));
+        assert_eq!(at(&mut v), (1, 1));
+        // The waypoint, but only the speed change after it is reported, and
+        // then the camera: before or after the next item becomes the current one.
+        v.apply(6, &reached(4));
+        assert_eq!(at(&mut v), (3, 2));
+        v.apply(7, &current(6, 6));
+        v.apply(8, &reached(5));
+        assert_eq!(at(&mut v), (3, 2));
+        // A jump back, and one forwards.
+        v.apply(9, &current(3, 6));
+        v.apply(10, &current(6, 6));
+        assert_eq!(at(&mut v), (3, 2));
+        v.apply(11, &reached(6));
+        assert_eq!(at(&mut v), (6, 3));
+        // The mission isn't known.
+        v.set_mission_commands(vec![]);
+        v.apply(12, &current(3, 0));
+        v.apply(13, &current(6, 0));
+        v.apply(14, &reached(4));
+        assert_eq!(at(&mut v), (3, 4));
+
+        // PX4 counts from 0, and repeats itself once a second.
+        let mut v = VehicleState::new();
+        v.telemetry.firmware = Some(crate::autopilot::Firmware::Px4);
+        let mut say = |s: u64, m: &MavMessage| {
+            v.log_time_us = Some(s * 1_000_000);
+            v.apply(0, m);
+            at(&mut v)
+        };
+        say(1, &current(1, 3));
+        assert_eq!(say(2, &reached(0)), (1, 1));
+        assert_eq!(say(3, &reached(0)), (1, 1));
+        say(20, &current(2, 3));
+        assert_eq!(say(20, &reached(2)), (3, 2));
+        // A jump back while it still repeats that.
+        say(21, &current(0, 3));
+        assert_eq!(say(21, &reached(2)), (3, 2));
+        assert_eq!(say(23, &reached(2)), (3, 2));
+        assert_eq!(say(24, &reached(2)), (3, 2));
+        // Flown to the end again, the last item twice.
+        assert_eq!(say(40, &reached(0)), (1, 3));
+        assert_eq!(say(60, &reached(2)), (3, 4));
+        assert_eq!(say(61, &reached(2)), (3, 4));
+        assert_eq!(say(90, &reached(2)), (3, 5));
     }
 
     /// Over 65.5 V the u16 millivolts of SYS_STATUS and BATTERY2 wrap around

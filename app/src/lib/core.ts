@@ -534,6 +534,9 @@ export interface Telemetry {
   origin_alt: number;
   has_origin: boolean;
   wp_current: number;
+  /** The mission item last flown to, and how many were so far (jumps don't count). */
+  wp_reached: number;
+  wp_reached_count: number;
   /** MAV_CMD of the mission item being flown, 0 = not known. */
   nav_command: number;
   /** The vehicle's id for the plan it holds (MISSION_CURRENT.mission_id), 0 when it sends none. */

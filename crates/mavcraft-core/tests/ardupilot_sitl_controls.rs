@@ -201,8 +201,7 @@ fn ardupilot_copter_controls_sitl() {
     assert!(gcs.set_servo(0, 1500).is_err());
 
     // Relay 1 (instance 0): on, then off, as RELAY_STATUS reports it.
-    // ArduPilot sends RELAY_STATUS on request, as the Outputs drawer asks.
-    gcs.set_message_rate(376, 2.0).unwrap();
+    // ArduPilot sends RELAY_STATUS on request only: connecting asks for it.
     wait_until("relay 1 configured", Duration::from_secs(5), || {
         gcs.telemetry().relay_present & 1 == 1
     });

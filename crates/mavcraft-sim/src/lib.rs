@@ -865,6 +865,13 @@ impl Vehicle {
                 MavSeverity::MAV_SEVERITY_INFO,
                 format!("Reached command #{reached}"),
             );
+            // PX4 says so for the items it flies to only; ArduPilot for a
+            // finished command too.
+            if !self.px4 || (it.command as u32) < MavCmd::MAV_CMD_NAV_LAST as u32 {
+                self.outbox.push(MavMessage::MISSION_ITEM_REACHED(
+                    MISSION_ITEM_REACHED_DATA { seq: reached },
+                ));
+            }
             self.wp += 1;
             if self.wp as usize >= self.mission.len() {
                 self.say(

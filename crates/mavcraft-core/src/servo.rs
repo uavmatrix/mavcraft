@@ -4,6 +4,7 @@
 
 use mavlink::dialects::ardupilotmega::*;
 
+use crate::autopilot::Firmware;
 use crate::gcs::Gcs;
 use crate::Error;
 
@@ -23,6 +24,9 @@ pub enum Release {
 pub const SERVO_COUNT: u8 = 16;
 /// Relays a vehicle can have (RELAY_STATUS is a 16-bit mask).
 pub const RELAY_COUNT: u8 = 16;
+/// Message id and rate of RELAY_STATUS.
+pub(crate) const RELAY_STATUS: u32 = 376;
+pub(crate) const RELAY_STATUS_HZ: f32 = 2.0;
 
 /// Offboard actuator sets PX4 maps to outputs (functions 301..=306).
 pub const ACTUATOR_SET_COUNT: u8 = 6;
@@ -70,7 +74,12 @@ impl Gcs {
         self.command_long(
             MavCmd::MAV_CMD_DO_SET_RELAY,
             [instance as f32, on as u8 as f32, 0.0, 0.0, 0.0, 0.0, 0.0],
-        )
+        )?;
+        // The new state at once: the next press of a toggle goes by it.
+        if self.firmware() == Firmware::ArduPilot {
+            self.request_message(self.target().1, RELAY_STATUS as f32);
+        }
+        Ok(())
     }
 
     /// Cut down or release the payload, the way the user set it up. The UI

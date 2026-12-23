@@ -171,6 +171,12 @@ fn copter_resumes_after_rtl() {
     wait_until("flying to C", Duration::from_secs(120), || {
         gcs.telemetry().wp_current >= 5
     });
+    // Reached so far: the takeoff (ArduPilot reports the speed change after it
+    // in its place), A and B.
+    wait_until("B reported reached", Duration::from_secs(3), || {
+        gcs.telemetry().wp_reached == 4
+    });
+    assert_eq!(gcs.telemetry().wp_reached_count, 3);
     let interrupted = gcs.telemetry().wp_current;
     gcs.return_to_launch().unwrap();
     assert_eq!(gcs.telemetry().mode, "RTL");
@@ -246,6 +252,10 @@ fn copter_resumes_after_rtl() {
         let t = gcs.telemetry();
         metres(t.lat, t.lon, back[5].x, back[5].y) < 4.0
     });
+    // The vehicle says so too: takeoff and the waypoints, not the speed change.
+    wait_until("D reported reached", Duration::from_secs(20), || {
+        gcs.telemetry().wp_reached == 5
+    });
     gcs.land().unwrap();
     wait_until("landed and disarmed", Duration::from_secs(120), || {
         !gcs.telemetry().armed
@@ -265,6 +275,7 @@ fn copter_resumes_after_rtl() {
     );
     renumber(&mut tagged);
     gcs.mission_upload(&tagged).unwrap();
+    let flown = gcs.telemetry().wp_reached_count;
     for (seq, reported) in [(5, 5), (2, 4), (6, 6), (3, 4), (0, 1)] {
         let job = gcs
             .fleet_run(FleetAction::MissionCurrent { seq }, vec![1])
@@ -288,4 +299,6 @@ fn copter_resumes_after_rtl() {
             gcs.telemetry().wp_current == reported
         });
     }
+    // Jumping there isn't reaching it.
+    assert_eq!(gcs.telemetry().wp_reached_count, flown);
 }

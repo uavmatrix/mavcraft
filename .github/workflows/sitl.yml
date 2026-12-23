@@ -611,6 +611,7 @@ jobs:
           cargo test -p mavcraft-core --test ardupilot_sitl_survey -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_pause -- --nocapture
           cargo test -p mavcraft-core --test ardupilot_sitl_wind plane -- --nocapture
+          cargo test -p mavcraft-joystick --test ardupilot_sitl rover -- --nocapture
           # Agent control recipes for Plane, QuadPlane and Rover.
           cargo test -p mavcraft-agent --test ardupilot_sitl_agent plane_plan -- --nocapture --test-threads 1
           cargo test -p mavcraft-agent --test ardupilot_sitl_agent rover_plan -- --nocapture

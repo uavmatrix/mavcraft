@@ -3,7 +3,7 @@
 // its live PWM, Off, On and Toggle per relay, and rows that run an RC aux
 // function at a switch position. Names, PWM limits and aux rows are kept per
 // vehicle. Outputs that drive motors or control surfaces ask before they move.
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import i18n from "../i18n";
 import { Pencil, Check, Plus, TriangleAlert, X } from "lucide-react";
@@ -34,8 +34,6 @@ import { Fold } from "./Fold";
 import { Px4Outputs } from "./Px4Outputs";
 import { isolate } from "../lib/bidi";
 
-const RELAY_STATUS_MSG = 376;
-
 /** Save a change to the active vehicle's output settings. */
 function useOutputsCfg(): [OutputsCfg, (f: (c: OutputsCfg) => OutputsCfg) => void, number | null] {
   const sysid = useApp((s) => s.t?.sysid ?? null);
@@ -52,12 +50,7 @@ function useOutputsCfg(): [OutputsCfg, (f: (c: OutputsCfg) => OutputsCfg) => voi
 
 export function OutputsDrawer() {
   const firmware = useApp((s) => s.t?.firmware ?? null);
-  const seen = useApp((s) => s.vehicleSeen);
   const sysid = useApp((s) => s.t?.sysid ?? 0);
-  // Relay states come from RELAY_STATUS, which ArduPilot sends on request.
-  useEffect(() => {
-    if (seen && firmware === "ardupilot") void core.setMessageRate(RELAY_STATUS_MSG, 2).catch(() => {});
-  }, [seen, firmware]);
   if (firmware === "px4") return <Px4Outputs />;
   return (
     // Keyed by vehicle, so name and limit fields show the active vehicle's values.

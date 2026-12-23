@@ -210,7 +210,7 @@ fn ardupilot_copter_parachute_sitl() {
         if gcs.param("RELAY2_PIN").unwrap_or(-1.0) == -1.0 {
             gcs.set_param("RELAY2_PIN", 13.0).unwrap();
         }
-        // ArduPilot sends RELAY_STATUS on request, as the Parachute page asks.
+        // More often than connecting asks for, not to miss the pulse.
         gcs.set_message_rate(376, 10.0).unwrap();
         let (out, _, seen_on) = watching(&gcs, || gcs.parachute_test(1500));
         assert_eq!(out.unwrap(), ChuteOutput::Relay { instance: 1 });

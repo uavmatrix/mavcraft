@@ -138,7 +138,8 @@ export interface Alert {
 export interface AlertState {
   mode: string;
   armed: boolean | null;
-  wp: number;
+  /** Waypoints reached so far (null = not seen yet). */
+  wp: number | null;
   battery: Level;
   cellSpread: boolean;
   gpsOk: boolean | null;
@@ -156,7 +157,7 @@ export interface AlertState {
 export const initialState = (): AlertState => ({
   mode: "",
   armed: null,
-  wp: 0,
+  wp: null,
   battery: "ok",
   cellSpread: false,
   gpsOk: null,
@@ -188,7 +189,7 @@ export function stateForVehicle(states: Map<number, AlertState>, sysid: number):
     s.mode = "";
     s.armed = null;
     // Waypoints it passed while inactive aren't news either.
-    s.wp = 0;
+    s.wp = null;
   }
   return s;
 }
@@ -217,9 +218,9 @@ export function evaluate(s: AlertState, t: Telemetry, p: AlertPrefs, now: number
     s.lastReadout = now;
   }
 
-  // waypoints: the current one moved on, so the last was reached
-  if (t.armed && t.wp_current > s.wp && s.wp > 0 && p.sayWaypoint) out.push({ id: "wp", level: "info", key: "waypoint", vars: { n: s.wp } });
-  s.wp = t.wp_current;
+  // waypoints the vehicle says it reached (a jump to another one isn't)
+  if (t.armed && s.wp !== null && t.wp_reached_count > s.wp && p.sayWaypoint) out.push({ id: "wp", level: "info", key: "waypoint", vars: { n: t.wp_reached } });
+  s.wp = t.wp_reached_count;
 
   // battery: on every step up, then critical repeats
   const bat = batteryLevel(t, p);

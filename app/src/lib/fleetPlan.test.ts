@@ -41,7 +41,7 @@ function veh(sysid: number, p: Partial<FleetVehicle> = {}): FleetVehicle {
     home_lon: 10.7,
     has_home: true,
     dist_to_home: 100,
-    wp_current: 0,
+    wp_current: 0, wp_reached: 0, wp_reached_count: 0,
     mission_state: 0,
     link_loss_pct: 0,
     warning: null,

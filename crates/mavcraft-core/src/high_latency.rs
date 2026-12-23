@@ -145,6 +145,10 @@ pub fn apply(t: &mut Telemetry, h: &HIGH_LATENCY2_DATA) {
     // The largest climb rate since the last message, when sent (dm/s).
     t.climb = f32::from(h.climb_rate) / 10.0;
     t.battery_remaining = h.battery;
+    // No MISSION_ITEM_REACHED on this link: the next item says so.
+    if t.wp_current > 0 && h.wp_num > t.wp_current {
+        t.reached(t.wp_current);
+    }
     t.wp_current = h.wp_num;
     t.wp_dist = f32::from(h.target_distance) * 10.0;
     t.nav_bearing = f32::from(h.target_heading) * 2.0;
