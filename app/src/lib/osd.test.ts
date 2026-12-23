@@ -10,6 +10,7 @@ import {
   pendingWrites,
   screenGrid,
   screenItems,
+  screenListed,
 } from "./osd";
 
 type P = Record<string, { value: number }>;
@@ -100,6 +101,17 @@ describe("osd", () => {
     // Not between item screens and parameter screens, nor onto itself.
     expect(copyLayout(base, 1, 5)).toEqual({});
     expect(copyLayout(base, 1, 1)).toEqual({});
+  });
+
+  it("knows when a screen's items aren't listed yet", () => {
+    // A 4.6 copter with screen 2 off: only the later additions of screen 2 are there.
+    const p = params({ OSD1_ENABLE: 1, ...item(1, "ALTITUDE", 1, 23, 8), ...item(1, "LINK_Q", 1, 1, 1), OSD2_ENABLE: 0, ...item(2, "LINK_Q", 0, 1, 1), OSD5_ENABLE: 0 });
+    expect(screenListed(p, 1)).toBe(true);
+    expect(screenListed(p, 2)).toBe(false);
+    expect(screenListed(p, 5)).toBe(false);
+    expect(screenListed({ ...p, ...params(item(5, "PARAM1", 1, 1, 1)) }, 5)).toBe(true);
+    // Copying would change the one item and leave the rest as it was.
+    expect(copyLayout(p, 1, 2)).toEqual({});
   });
 
   it("finds shown items that overlap on a row", () => {
