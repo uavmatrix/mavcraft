@@ -3975,6 +3975,7 @@ impl Gcs {
         crate::gcs::upload_exchange(
             items,
             v.fw == Firmware::Px4,
+            v.fw != Firmware::Inav,
             mt,
             v.sys,
             v.comp,
