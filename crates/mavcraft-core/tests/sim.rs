@@ -423,6 +423,13 @@ fn a_refused_param_write_is_an_error() {
         r => panic!("expected ParamNotStored, got {r:?}"),
     }
     assert_eq!(gcs.param("BARO1_DEVID"), Some(before));
+    // Too large for the type (16 bits): not sent, so nothing changes.
+    let alt = gcs.param("RTL_ALT");
+    assert!(matches!(
+        gcs.set_param("RTL_ALT", 40_000.0),
+        Err(mavcraft_core::Error::BadParamValue(_))
+    ));
+    assert_eq!(gcs.param("RTL_ALT"), alt);
     // A whole number is rounded, not cut: ArduPilot would store 1999.
     assert_eq!(gcs.set_param("RTL_ALT", 1999.9).unwrap(), 2000.0);
 }

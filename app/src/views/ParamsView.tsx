@@ -18,7 +18,7 @@ import { ConfirmButton } from "../components/VehicleActions";
 import { paramAlias } from "../lib/paramNames";
 import { devIdClass as devCls, describeDevId } from "../lib/devId";
 import { bitList, docFor, enumOption, hasBit, loadArduPilotDocs, searchText, useParamDocs, valueLabel, valueList, type Doc, type Docs } from "../lib/paramDocs";
-import { idLast, isStoredCount, parseParamFile, sameValue as sameF32, type ParamFile } from "../lib/paramFile";
+import { holdFor, idLast, parseParamFile, sameValue as sameF32, type ParamFile } from "../lib/paramFile";
 import { ParamDetails } from "../components/params/ParamDetails";
 import { ParamCompare } from "../components/params/ParamCompare";
 
@@ -269,7 +269,7 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
   const win = rowWindow(view.top, view.h, rowH, rows.length);
   // Never the stored fence and rally counts: their default of 0 deletes the points.
   // Nor what only the drone writes, such as sensor ids: it refuses the write.
-  const resettable = (n: string) => defaults[n] !== undefined && params[n] && !isStoredCount(n) && !docOf(n)?.ro && !sameValue(defaults[n], params[n].value);
+  const resettable = (n: string) => defaults[n] !== undefined && params[n] && holdFor(n, docOf(n)) !== "readOnly" && !sameValue(defaults[n], params[n].value);
   const toReset = [...selected].filter(resettable);
   const allShownSelected = rows.length > 0 && rows.every((p) => selected.has(p.name));
   const toggle = (name: string) => {
