@@ -187,10 +187,8 @@ pub fn default_from(items: &[MissionItem], current: u16) -> u16 {
     }
 }
 
-/// Rebuild `items` to resume at `from`. `jump_offset` is what to add to a
-/// DO_JUMP target to get the UI index: 0 for ArduPilot (home is item 0 on the
-/// vehicle too), 1 for PX4 (its first item is the UI's item 1).
-pub fn rebuild(items: &[MissionItem], from: u16, jump_offset: u16) -> Result<Resumed, ResumeError> {
+/// Rebuild `items` (home in slot 0) to resume at `from`.
+pub fn rebuild(items: &[MissionItem], from: u16) -> Result<Resumed, ResumeError> {
     if items.len() < 2 {
         return Err(ResumeError::Empty);
     }
@@ -246,8 +244,7 @@ pub fn rebuild(items: &[MissionItem], from: u16, jump_offset: u16) -> Result<Res
 
     let base = out.len();
     let tail = &items[from_i..];
-    let off = jump_offset as usize;
-    let target_of = |it: &MissionItem| it.param1.round().max(0.0) as usize + off;
+    let target_of = |it: &MissionItem| it.param1.round().max(0.0) as usize;
     // Jumps back into the part left out can't be kept. A jump to a dropped
     // jump went there too, so it goes as well.
     let mut dropped = vec![false; tail.len()];
@@ -284,7 +281,7 @@ pub fn rebuild(items: &[MissionItem], from: u16, jump_offset: u16) -> Result<Res
         let mut it = it.clone();
         if it.command == rc::DO_JUMP {
             let t = (target_of(&it) - from_i).min(tail.len());
-            it.param1 = (new_index[t] - off) as f32;
+            it.param1 = new_index[t] as f32;
         }
         out.push(it);
     }
@@ -354,7 +351,7 @@ mod tests {
     #[test]
     fn keeps_takeoff_and_last_settings() {
         let m = mission();
-        let r = rebuild(&m, 8, 0).unwrap();
+        let r = rebuild(&m, 8).unwrap();
         let cmds: Vec<u16> = r.items.iter().map(|i| i.command).collect();
         // home, takeoff, trigger dist, speed (the later one), wp 8, jump (dropped), wp 10, RTL
         assert_eq!(
@@ -385,18 +382,12 @@ mod tests {
     #[test]
     fn jump_after_cut_is_renumbered() {
         let m = mission();
-        let r = rebuild(&m, 7, 0).unwrap();
+        let r = rebuild(&m, 7).unwrap();
         // home, takeoff, trig, speed, 7, 8, jump->7, 10, rtl
         let j = r.items.iter().find(|i| i.command == rc::DO_JUMP).unwrap();
         assert_eq!(r.resume_at, 4);
         assert_eq!(j.param1, 4.0);
         assert_eq!(r.dropped_jumps, 0);
-        // PX4 numbers jump targets without home.
-        let mut px4 = m.clone();
-        px4[9].param1 = 6.0;
-        let r = rebuild(&px4, 7, 1).unwrap();
-        let j = r.items.iter().find(|i| i.command == rc::DO_JUMP).unwrap();
-        assert_eq!(j.param1, 3.0);
     }
 
     #[test]
@@ -406,7 +397,7 @@ mod tests {
         // both go.
         m[10] = do_cmd(rc::DO_JUMP, 9.0);
         renumber(&mut m);
-        let r = rebuild(&m, 8, 0).unwrap();
+        let r = rebuild(&m, 8).unwrap();
         let cmds: Vec<u16> = r.items.iter().map(|i| i.command).collect();
         assert_eq!(cmds, vec![16, 22, 206, 178, 16, 20]);
         assert_eq!(r.dropped_jumps, 2);
@@ -414,7 +405,7 @@ mod tests {
         let mut m = mission();
         m.insert(8, do_cmd(rc::DO_JUMP, 11.0)); // 8: jump to 11 (wp 59.005 after the shift)
         renumber(&mut m);
-        let r = rebuild(&m, 8, 0).unwrap();
+        let r = rebuild(&m, 8).unwrap();
         // home, takeoff, trig, speed, jump(->6), wp 59.004, wp 59.005, rtl
         let cmds: Vec<u16> = r.items.iter().map(|i| i.command).collect();
         assert_eq!(cmds, vec![16, 22, 206, 178, rc::DO_JUMP, 16, 16, 20]);
@@ -425,10 +416,10 @@ mod tests {
     #[test]
     fn refuses_nothing_to_skip() {
         let m = mission();
-        assert_eq!(rebuild(&m, 3, 0), Err(ResumeError::NothingToSkip(3)));
-        assert_eq!(rebuild(&m, 0, 0), Err(ResumeError::OutOfRange(0)));
-        assert_eq!(rebuild(&m, 12, 0), Err(ResumeError::OutOfRange(12)));
-        assert_eq!(rebuild(&m[..1], 1, 0), Err(ResumeError::Empty));
+        assert_eq!(rebuild(&m, 3), Err(ResumeError::NothingToSkip(3)));
+        assert_eq!(rebuild(&m, 0), Err(ResumeError::OutOfRange(0)));
+        assert_eq!(rebuild(&m, 12), Err(ResumeError::OutOfRange(12)));
+        assert_eq!(rebuild(&m[..1], 1), Err(ResumeError::Empty));
     }
 
     #[test]
@@ -436,7 +427,7 @@ mod tests {
         let mut m = mission();
         m.remove(1);
         renumber(&mut m);
-        let r = rebuild(&m, 6, 0).unwrap();
+        let r = rebuild(&m, 6).unwrap();
         assert!(!r.has_takeoff);
         assert_eq!(r.items[0].command, 16);
         assert_eq!(r.items[1].command, rc::DO_SET_CAM_TRIGG_DIST);
@@ -447,7 +438,7 @@ mod tests {
         let mut m = mission();
         m.insert(1, do_cmd(rc::DO_SET_SERVO, 9.0));
         renumber(&mut m);
-        let r = rebuild(&m, 9, 0).unwrap();
+        let r = rebuild(&m, 9).unwrap();
         let cmds: Vec<u16> = r.items.iter().map(|i| i.command).collect();
         assert_eq!(&cmds[..5], &[16, rc::DO_SET_SERVO, 22, 206, 178]);
     }
@@ -459,7 +450,7 @@ mod tests {
         m.insert(4, do_cmd(rc::VIDEO_START_CAPTURE, 2.0));
         m.insert(5, do_cmd(rc::VIDEO_STOP_CAPTURE, 2.0));
         renumber(&mut m);
-        let r = rebuild(&m, 10, 0).unwrap();
+        let r = rebuild(&m, 10).unwrap();
         let video: Vec<(u16, f32)> = r
             .items
             .iter()
@@ -479,7 +470,7 @@ mod tests {
         other[5].x += 1e-5;
         assert_ne!(fingerprint(&m), fingerprint(&other));
         assert_ne!(fingerprint(&m), fingerprint(&m[..m.len() - 1]));
-        let r = rebuild(&m, 7, 0).unwrap();
+        let r = rebuild(&m, 7).unwrap();
         assert_eq!(r.fingerprint, fingerprint(&r.items));
     }
 

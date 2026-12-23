@@ -3234,8 +3234,7 @@ impl Gcs {
                 ));
             }
         }
-        let mut r = mr::rebuild(&items, from, u16::from(kind.firmware == Firmware::Px4))
-            .map_err(|e| Error::Rejected(e.to_string()))?;
+        let mut r = mr::rebuild(&items, from).map_err(|e| Error::Rejected(e.to_string()))?;
         // Still the same vehicle, still on the ground.
         if self.inner.active_gen.load(Ordering::SeqCst) != gen || self.target() != target {
             return Err(Error::VehicleChanged);
