@@ -1,0 +1,42 @@
+name: Release, wait for a Mac
+
+# GitHub cancels a job that finds no free machine within 15 minutes, and its
+# Macs are often all taken: v0.2.34 to v0.2.36 went out without a Mac build.
+# When that is what stopped the release's Mac job, this queues that one job
+# again, up to 30 tries (about 8 hours). The platforms that are out are left
+# alone, and a build that really failed, or that someone cancelled, is not
+# started again.
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+
+permissions:
+  actions: write
+
+jobs:
+  retry:
+    if: >-
+      github.event.workflow_run.conclusion != 'success' &&
+      github.event.workflow_run.run_attempt < 30
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN: ${{ github.event.workflow_run.id }}
+      ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+    steps:
+      - name: Queue the Mac job again if it never got a Mac
+        run: |
+          # Cancelled after the full 15 minutes with no machine: nobody was free.
+          # One that a person cancels in the queue ends sooner.
+          job=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/attempts/$ATTEMPT/jobs?per_page=100" --jq '
+            .jobs[] | select(.name == "macos-universal" and .conclusion == "cancelled"
+              and (.runner_id // 0) == 0
+              and ((.completed_at | fromdate) - (.created_at | fromdate)) >= 14 * 60) | .id')
+          if [ -z "$job" ]; then
+            echo "The Mac job did not stop for lack of a Mac: nothing to do"
+            exit 0
+          fi
+          echo "No Mac was free on try $ATTEMPT: queueing the Mac job again"
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/jobs/$job/rerun"
