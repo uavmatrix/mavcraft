@@ -52,6 +52,7 @@
     "readOnly": "読み取り専用",
     "calibration": "キャリブレーション",
     "learned": "学習値",
-    "volatile": "カウンター"
+    "volatile": "カウンター",
+    "identity": "この機体の ID"
   }
 }

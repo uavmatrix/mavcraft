@@ -52,6 +52,7 @@
     "readOnly": "nur lesbar",
     "calibration": "Kalibrierung",
     "learned": "gelernt",
-    "volatile": "Zähler"
+    "volatile": "Zähler",
+    "identity": "ID dieses Fahrzeugs"
   }
 }

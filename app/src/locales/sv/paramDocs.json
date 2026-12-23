@@ -52,6 +52,7 @@
     "readOnly": "skrivskyddad",
     "calibration": "kalibrering",
     "learned": "inlärt",
-    "volatile": "räknare"
+    "volatile": "räknare",
+    "identity": "den här farkostens ID"
   }
 }

@@ -58,6 +58,7 @@
     "readOnly": "только чтение",
     "calibration": "калибровка",
     "learned": "выученное",
-    "volatile": "счётчик"
+    "volatile": "счётчик",
+    "identity": "ID этого аппарата"
   }
 }
