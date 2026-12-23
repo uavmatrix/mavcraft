@@ -716,6 +716,20 @@ export function frameLayout(frameClass: number, frameType: number): MotorPos[] |
   return LAYOUTS[`${frameClass}:${frameType}`] ?? (frameClass === 5 ? Y6 : frameClass === 7 ? TRI : null);
 }
 
+/** What a motor test turns when, ms from its start: `count` motors from
+ *  `first` on, `secs` each, null for none. ArduPilot waits half of `secs`
+ *  between two motors (motor_test.cpp in ArduCopter and ArduPlane). The last
+ *  step is the end of the test. */
+export function motorTestSteps(first: number, secs: number, count = 1): { at: number; motor: number | null }[] {
+  return Array.from({ length: count }, (_, i) => {
+    const at = i * 1.5 * secs * 1000;
+    return [
+      { at, motor: first + i },
+      { at: at + secs * 1000, motor: null },
+    ];
+  }).flat();
+}
+
 /** Motors per ArduCopter FRAME_CLASS (matches the core's `motor_count`). */
 export function motorCount(frameClass: number): number {
   const n: Record<number, number> = { 1: 4, 2: 6, 3: 8, 4: 8, 5: 6, 7: 3, 10: 1, 11: 2, 12: 12, 13: 4, 14: 10 };

@@ -11,6 +11,7 @@ import {
   maskBits,
   modeSlot,
   motorCount,
+  motorTestSteps,
   motorPair,
   motorLetter,
   poseMatches,
@@ -271,6 +272,24 @@ describe("stacked and odd frames", () => {
   });
   it("leave the tail servo out of a tricopter's motors, and its directions open", () => {
     expect(frameLayout(7, 1)!.map((m) => [m.out, m.test, m.cw])).toEqual([[1, 1, null], [2, 4, null], [4, 2, null]]);
+  });
+});
+
+describe("motorTestSteps", () => {
+  it("follows ArduPilot: one motor after the other with half a test between", () => {
+    expect(motorTestSteps(3, 2)).toEqual([
+      { at: 0, motor: 3 },
+      { at: 2000, motor: null },
+    ]);
+    const all = motorTestSteps(1, 2, 4);
+    expect(all.filter((s) => s.motor).map((s) => [s.motor, s.at])).toEqual([
+      [1, 0],
+      [2, 3000],
+      [3, 6000],
+      [4, 9000],
+    ]);
+    // 11 s in all, as measured in SITL, not 4 × 2 s.
+    expect(all[all.length - 1]).toEqual({ at: 11000, motor: null });
   });
 });
 
