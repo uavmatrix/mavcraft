@@ -37,7 +37,8 @@
     "radio": "kalibrasi radio",
     "px4Cal": "kalibrasi sensor",
     "actuators": "tes aktuator",
-    "dfu": "restart ke mode DFU"
+    "dfu": "restart ke mode DFU",
+    "surfaces": "pemeriksaan permukaan kendali"
   },
   "frame": {
     "quad": "Quad",

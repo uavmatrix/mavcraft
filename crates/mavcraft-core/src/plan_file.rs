@@ -91,6 +91,13 @@ pub struct PlanVehicle {
 /// Not among `circles`, where other apps would put them at 0, 0.
 const HOME_CIRCLES: &str = "homeCircles";
 
+/// Ours, on a circle: it is around home. Other apps read a plain circle there.
+const OUR_HOME: &str = "home";
+
+/// QGroundControl's word for the same, on a circle of version 2. Only read: up
+/// to 5.1 it refuses a whole plan with such a circle in it.
+const QGC_HOME: &str = "homeCentered";
+
 /// Ours, in `rallyPoints`: for each point null, or its altitude when that isn't
 /// above home, the only one `points` can say.
 const RALLY_ALTITUDES: &str = "altitudes";
@@ -245,7 +252,7 @@ pub fn from_plan_file(text: &str) -> Result<PlanFile, Error> {
             lat: ctr.lat,
             lon: ctr.lon,
             radius: r,
-            home: c["home"].as_bool().unwrap_or(false),
+            home: [OUR_HOME, QGC_HOME].iter().any(|k| c[*k] == json!(true)),
         });
     }
     for c in gf[HOME_CIRCLES]
@@ -360,7 +367,7 @@ pub fn to_plan_file(
                     "circle": { "center": [c.lat, c.lon], "radius": c.radius },
                 });
                 if c.home {
-                    out["home"] = json!(true);
+                    out[OUR_HOME] = json!(true);
                 }
                 out
             }).collect::<Vec<_>>(),
@@ -438,6 +445,26 @@ mod tests {
         assert_eq!(back.mission[6].param1, 2.0, "jump target kept");
         assert_eq!(back.fence, p.fence);
         assert_eq!(back.rally, p.rally);
+    }
+
+    #[test]
+    fn reads_qgcs_circle_around_home() {
+        let circle = |more: &str| {
+            let text = format!(
+                r#"{{"fileType":"Plan","version":1,"mission":{{"items":[]}},"geoFence":{{"version":2,"polygons":[],
+                "circles":[{{"inclusion":true,"circle":{{"center":[47.1,8.1],"radius":250}},{more}}}]}}}}"#
+            );
+            from_plan_file(&text).unwrap().fence
+        };
+        let fence = circle(r#""version":2,"homeCentered":true"#);
+        assert!(fence.circles[0].home);
+        assert!(!circle(r#""version":1"#).circles[0].home);
+        // Written the way every QGroundControl opens.
+        let text = to_plan_file(&[], &fence, &[], PlanVehicle::default());
+        let doc: Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(doc["geoFence"]["circles"][0]["version"], 1);
+        assert!(doc["geoFence"]["circles"][0].get(QGC_HOME).is_none());
+        assert_eq!(from_plan_file(&text).unwrap().fence, fence);
     }
 
     #[test]

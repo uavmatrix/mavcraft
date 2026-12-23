@@ -37,7 +37,8 @@
     "radio": "calibrarea radioului",
     "px4Cal": "calibrarea senzorilor",
     "actuators": "testul actuatorilor",
-    "dfu": "repornirea în modul DFU"
+    "dfu": "repornirea în modul DFU",
+    "surfaces": "verificarea suprafețelor de comandă"
   },
   "frame": {
     "quad": "Quad",

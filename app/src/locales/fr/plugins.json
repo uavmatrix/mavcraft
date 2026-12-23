@@ -123,6 +123,14 @@
     "preflight_item": {
       "title": "Ajouter un point de prévol",
       "what": "un point automatique dans la liste de prévol"
+    },
+    "logs_read": {
+      "title": "Lire les journaux de vol",
+      "what": "les journaux de cet ordinateur, sous forme de chiffres et d'événements, sans positions"
+    },
+    "vehicle_files": {
+      "title": "Lire les fichiers du drone et proposer des modifications",
+      "what": "uniquement lorsqu'il est désarmé ; vous voyez chaque modification, et rien n'est écrit tant que vous n'appuyez pas sur Appliquer les modifications"
     }
   },
   "info": {
@@ -259,21 +267,45 @@
   "proposal": {
     "title": "{{plugin}} propose",
     "params_one": "{{count}} modification de paramètre",
-    "params_many": "{{count}} de modifications de paramètres",
     "params_other": "{{count}} modifications de paramètres",
     "mission_one": "Une mission avec {{count}} élément",
-    "mission_many": "Une mission avec {{count}} d'éléments",
     "mission_other": "Une mission avec {{count}} éléments",
     "paramsHint": "Vérifier les place dans Paramètres comme modifications non enregistrées. Rien ne change sur le drone tant que vous n'appuyez pas sur Écrire.",
     "missionHint": "Vérifier remplace le plan dans Plan par celui-ci, non enregistré. Rien n'est envoyé tant que vous n'appuyez pas sur Écrire.",
     "review": "Vérifier",
     "dismiss": "Ignorer",
     "more_one": "{{count}} de plus",
-    "more_many": "{{count}} de plus",
     "more_other": "{{count}} de plus",
     "otherVehicle": "Ceci a été créé pour un autre drone.",
     "busy": "Terminez d'abord la calibration.",
-    "stagedHint": "Proposé par {{plugin}} ; envoyé seulement quand vous appuyez sur Écrire"
+    "stagedHint": "Proposé par {{plugin}} ; envoyé seulement quand vous appuyez sur Écrire",
+    "files_one": "{{count}} modification des fichiers du drone",
+    "files_other": "{{count}} modifications des fichiers du drone",
+    "filesHint": "La vérification affiche chaque fichier. Rien ne change sur le drone tant que vous n'avez pas accepté.",
+    "params_many": "{{count}} de modifications de paramètres",
+    "mission_many": "Une mission avec {{count}} d'éléments",
+    "more_many": "{{count}} de plus",
+    "files_many": "{{count}} de modifications des fichiers du drone"
+  },
+  "files": {
+    "title": "Modifier les fichiers de {{name}}",
+    "from": "Proposé par {{plugin}}",
+    "new": "Nouveau fichier",
+    "replace": "Remplace un fichier de {{size}}",
+    "delete": "Supprime un fichier de {{size}}",
+    "mkdir": "Nouveau dossier",
+    "rename": "Renommé en {{to}}",
+    "notText": "Ce n'est pas un fichier texte : son contenu ne peut pas être affiché.",
+    "empty": "Le fichier est vide.",
+    "scripts": "Les scripts Lua s'exécutent sur le contrôleur de vol et peuvent tout ce que peut le pilote automatique. N'acceptez que si vous leur faites confiance.",
+    "armed": "Désarmez d'abord le drone.",
+    "apply": "Appliquer les modifications",
+    "sending": "Envoi de {{path}}",
+    "working": "Application des modifications",
+    "done": "Terminé. Les modifications sont sur le drone.",
+    "failed_one": "Arrêté après {{count}} modification.",
+    "failed_other": "Arrêté après {{count}} modifications.",
+    "failed_many": "Arrêté après {{count}} de modifications."
   },
   "suggest": "Proposer un plugin",
   "howToBuild": "Comment en créer un",
@@ -384,9 +416,9 @@
   "groupAvailable": "Disponibles",
   "groupVoices": "Voix",
   "updatesCount_one": "{{count}} mise à jour",
-  "updatesCount_many": "{{count}} mises à jour",
   "updatesCount_other": "{{count}} mises à jour",
   "clearSearch": "Effacer la recherche",
   "resizeList": "Redimensionner la liste",
-  "emptyList": "Aucun plugin dans la liste pour l’instant."
+  "emptyList": "Aucun plugin dans la liste pour l’instant.",
+  "updatesCount_many": "{{count}} mises à jour"
 }

@@ -1495,7 +1495,9 @@
       "loopRate": "Sløyfefrekvens",
       "firstHover": "Første sveving",
       "quicktune": "VTOL Quicktune",
-      "rtl": "Returhøyde"
+      "rtl": "Returhøyde",
+      "surfaces": "Styreflater",
+      "planeAutotune": "Fly-autotuning"
     },
     "px4Later": "PX4-oppsett kommer senere",
     "rebootNeeded": "Start på nytt for å bruke",
@@ -5770,7 +5772,9 @@
       "firstHover": "Sett verdiene for første flyvning, og sveve én gang i QSTABILIZE, nær bakken.",
       "quicktune": "Slå på Quicktune og gi den en RC-bryter. Still inn i QLOITER en rolig dag, ca. 3 m opp.",
       "serial": "Sjekk hva hver serieport snakker med: mottaker, GPS, telemetriradio. Sett mottakerens port før du kalibrerer radioen.",
-      "rangefinder": "Har du en lidar eller sonar? Velg typen og hvor den er koblet til. Hvis ikke, trykk Neste."
+      "rangefinder": "Har du en lidar eller sonar? Velg typen og hvor den er koblet til. Hvis ikke, trykk Neste.",
+      "surfaces": "Ta av propellene. Vipp flyet, flytt deretter pinnene, og sjekk at hver flate beveger seg riktig vei.",
+      "planeAutotune": "Etter en trygg første flyging: gi AUTOTUNE en bryter, og fly deretter for å justere rulling og stamp."
     },
     "needed": {
       "frame": "Rammen er ikke satt ennå. Velg en, og start fartøyet på nytt.",

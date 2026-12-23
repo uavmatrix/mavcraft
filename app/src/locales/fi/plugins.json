@@ -123,6 +123,14 @@
     "preflight_item": {
       "title": "Lisätä esilentokohdan",
       "what": "yhden automaattisen kohdan esilentotarkistuslistaan"
+    },
+    "logs_read": {
+      "title": "Lue lentolokit",
+      "what": "tämän tietokoneen lokit numeroina ja tapahtumina, ilman sijainteja"
+    },
+    "vehicle_files": {
+      "title": "Lue dronen tiedostot ja ehdota muutoksia",
+      "what": "vain kun drone on lukittu; näet jokaisen muutoksen, eikä mitään kirjoiteta ennen kuin painat Tee muutokset"
     }
   },
   "info": {
@@ -270,7 +278,29 @@
     "more_other": "{{count}} lisää",
     "otherVehicle": "Tämä on tehty toiselle dronelle.",
     "busy": "Viimeistele ensin kalibrointi.",
-    "stagedHint": "{{plugin}} ehdotti; lähetetään vasta kun painat Kirjoita"
+    "stagedHint": "{{plugin}} ehdotti; lähetetään vasta kun painat Kirjoita",
+    "files_one": "{{count}} muutos dronen tiedostoihin",
+    "files_other": "{{count}} muutosta dronen tiedostoihin",
+    "filesHint": "Tarkista näyttää jokaisen tiedoston. Mitään ei muutu dronella ennen kuin hyväksyt sen siellä."
+  },
+  "files": {
+    "title": "Muuta tiedostoja: {{name}}",
+    "from": "Ehdottanut {{plugin}}",
+    "new": "Uusi tiedosto",
+    "replace": "Korvaa {{size}} kokoisen tiedoston",
+    "delete": "Poistaa {{size}} kokoisen tiedoston",
+    "mkdir": "Uusi kansio",
+    "rename": "Nimetään uudelleen: {{to}}",
+    "notText": "Ei tekstitiedosto, joten sisältöä ei voi näyttää.",
+    "empty": "Tiedosto on tyhjä.",
+    "scripts": "Lua-skriptit toimivat lentokontrollerilla ja voivat tehdä mitä tahansa autopilotti voi. Hyväksy vain, jos luotat niihin.",
+    "armed": "Lukitse drone ensin.",
+    "apply": "Tee muutokset",
+    "sending": "Lähetetään {{path}}",
+    "working": "Tehdään muutoksia",
+    "done": "Valmis. Muutokset ovat dronella.",
+    "failed_one": "Pysähtyi {{count}} muutoksen jälkeen.",
+    "failed_other": "Pysähtyi {{count}} muutoksen jälkeen."
   },
   "suggest": "Ehdota laajennusta",
   "howToBuild": "Näin teet oman",

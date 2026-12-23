@@ -1,0 +1,36 @@
+{
+  "lead": "AUTOTUNE flyger som FBWA och lär sig förstärkningarna för roll, pitch och gir från dina spakrörelser. Ett flygplan på standardförstärkningarna behöver den tidigt: de är bara en utgångspunkt.",
+  "level": "Hur hårt",
+  "levelHelp": "AUTOTUNE_LEVEL. Använd 6 för en första inställning på de flesta flygplan, 2 eller 3 för en stor glider. Gå högre först efter en bra första inställning.",
+  "levelKeep": "0: behåll mina roll- och pitchhastigheter",
+  "levelUsual": "6: de flesta flygplan",
+  "noAxes": "Ingen axel är vald, så AUTOTUNE har inget att ställa in.",
+  "yawOff": "Gir hoppas över på det här flygplanet: dess girhastighetsregulator är av (YAW_RATE_ENABLE är 0). Det är normalt för de flesta flygplan.",
+  "startWith": "AUTOTUNE startar med:",
+  "slot": "lägesomkopplarens läge {{n}}",
+  "switch": "RC{{n}} högt",
+  "noStart": "Inget på radion startar AUTOTUNE än. Ge den ett läge på lägesomkopplaren, eller en egen omkopplare som ställer in i läget du flyger i:",
+  "toModes": "Öppna Flygllägen",
+  "useChannel": "Använd för AUTOTUNE",
+  "before": "Före flygningen",
+  "prep": {
+    "1": "Kalibrera radion, så att full spak når full utslag.",
+    "2": "Kontrollera varje styryta på sidan Styrytor. AUTOTUNE kan inte rädda ett flygplan med en omvänd yta.",
+    "3": "Ställ in lägsta och högsta flygfart, och kalibrera lufthastighetssensorn om det finns en.",
+    "4": "Välj en lugn dag och en andra person som läser upp meddelandena."
+  },
+  "scaling": "Farten som förstärkningarna gäller för",
+  "scalingHelp": "SCALING_SPEED. Ställ in den nära din kryssfart innan du ställer in. Att ändra den senare förstör inställningen.",
+  "flight": "Inställningsflygning",
+  "slow": "Den lär sig bara över {{v}} m/s, flygplanets lägsta lufthastighet.",
+  "steps": {
+    "1": "Starta i FBWA eller MANUAL, stig till en säker höjd och byt till AUTOTUNE.",
+    "2": "Roll: tryck spaken snabbt åt ena sidan, håll den tills flygplanet lutar, och sedan snabbt åt andra sidan.",
+    "3": "Upprepa med korta pauser tills meddelandet säger att rollen är klar. Det tar ungefär 20 rörelser.",
+    "4": "Gör samma sak med pitchspaken. Tänk på din höjd och fart.",
+    "5": "Om flygplanet börjar skaka, byt genast tillbaka till FBWA och landa.",
+    "6": "Lämna AUTOTUNE när varje axel säger klar. En klar axel sparas; en oklar kan återgå till sina gamla förstärkningar."
+  },
+  "after": "Flyg i FBWA efteråt för att känna de nya förstärkningarna. Två inställningar återstår att ställa in för hand: PTCH2SRV_RLL håller höjden i svängar, NAVL1_PERIOD anger hur snävt flygplanet följer en linje.",
+  "source": "Från ArduPilots sida Automatic tuning with AUTOTUNE (ardupilot.org, Plane)."
+}

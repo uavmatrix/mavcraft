@@ -1495,7 +1495,9 @@
       "loopRate": "Silmukkataajuus",
       "firstHover": "Ensimmäinen leijunta",
       "quicktune": "VTOL Quicktune",
-      "rtl": "Paluukorkeus"
+      "rtl": "Paluukorkeus",
+      "surfaces": "Ohjauspinnat",
+      "planeAutotune": "Koneen automaattiviritys"
     },
     "px4Later": "PX4:n asetukset tulevat myöhemmin",
     "rebootNeeded": "Käynnistä uudelleen, jotta muutos tulee voimaan",
@@ -5771,7 +5773,9 @@
       "firstHover": "Aseta ensilennon arvot ja leiju kerran tilassa QSTABILIZE lähellä maanpintaa.",
       "quicktune": "Kytke Quicktune päälle ja anna sille RC-kytkin. Säädä tilassa QLOITER tyynellä säällä noin 3 m korkeudessa.",
       "serial": "Tarkista, mihin kukin sarjaportti on yhteydessä: vastaanotin, GPS vai telemetriaradio. Aseta vastaanottimen portti ennen radion kalibrointia.",
-      "rangefinder": "Onko sinulla lidar tai sonar? Valitse sen tyyppi ja liitäntäpaikka. Jos ei ole, paina Seuraava."
+      "rangefinder": "Onko sinulla lidar tai sonar? Valitse sen tyyppi ja liitäntäpaikka. Jos ei ole, paina Seuraava.",
+      "surfaces": "Irrota potkurit. Kallista konetta ja liikuta sitten sauvoja, ja tarkista että jokainen pinta liikkuu oikeaan suuntaan.",
+      "planeAutotune": "Turvallisen ensilennon jälkeen: anna AUTOTUNElle kytkin ja lennä sillä kierto- ja kallistusasetusten viritykseen."
     },
     "needed": {
       "frame": "Runkoa ei ole vielä asetettu. Valitse se ja käynnistä kulkuneuvo uudelleen.",

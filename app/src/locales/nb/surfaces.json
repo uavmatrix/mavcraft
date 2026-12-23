@@ -1,0 +1,78 @@
+{
+  "lead": "Sjekk på benken at hver styreflate beveger seg riktig vei. En reversert flate gjør at autopiloten styrer inn i en vipp i stedet for ut av den, og flyet styrter rett etter avgang.",
+  "props": "Ta av propellene først. Flatene beveger seg, og det gjør kanskje motorene også.",
+  "armed": "Avarmer flyet først. Denne sjekken kjører bare når det er avarmert.",
+  "none": "Ingen utgang styrer ennå en querror, høyderor, roer, elevon eller V-hale.",
+  "step": {
+    "level": "Mot en vipp",
+    "sticks": "Med pinnene",
+    "trim": "Trim og utslag",
+    "tilt": "Vippbare rotorer"
+  },
+  "do": {
+    "level": "I FBWA retter autopiloten opp flyet. Løft én vinge, deretter nesen, og følg hver flate: den må skyve flyet tilbake til vater.",
+    "sticks": "Flytt én pinne om gangen. Linjen under må si hva du gjorde, og hver flate må bevege seg slik tabellen sier.",
+    "trim": "Sentrer pinnene. Hver flate skal ligge flatt og nå full utslag i pinnens ytterposisjoner uten at servoen strammer.",
+    "tilt": "Sett de to endene på hver tiltservo: motorene rett fremover og motorene rett opp.",
+    "bicopter": "Sett hver tiltservo slik at Trim er motorene rett opp og den ene enden er motorene rett fremover."
+  },
+  "mode": "Flymodus for dette steget:",
+  "modeNow": "(nå {{mode}})",
+  "tiltMode": {
+    "MANUAL": "Fremover (MANUAL)",
+    "QSTABILIZE": "Opp (QSTABILIZE)"
+  },
+  "still": "Beveger ingenting seg? Trykk sikkerhetsbryteren hvis flyet har en, og sjekk at servoene har strøm. Når du forlater denne siden, går flyet tilbake til flymodusen det var i.",
+  "col": {
+    "surface": "Flate",
+    "should": "Skal bevege seg nå"
+  },
+  "move": {
+    "up": "opp",
+    "down": "ned",
+    "left": "til venstre",
+    "right": "til høyre",
+    "split": "høyre opp, venstre ned",
+    "splitBack": "venstre opp, høyre ned"
+  },
+  "switchFirst": "Bytt til {{mode}} først.",
+  "tiltIt": "Vipp flyet for hånd: løft én vinge, deretter nesen.",
+  "tilted": {
+    "rollLeft": "Vippet til høyre: flatene må rulle det til venstre.",
+    "rollRight": "Vippet til venstre: flatene må rulle det til høyre.",
+    "pitchDown": "Nese opp: flatene må skyve nesen ned.",
+    "pitchUp": "Nese ned: flatene må trekke nesen opp."
+  },
+  "rudderStays": "Roeren står stille når du vipper dette flyet, fordi ingen roer blandes inn i svinger (KFF_RDDRMIX er 0). Sjekk den med pinnene.",
+  "wrong": {
+    "level": "En flate beveger seg feil vei? Kryss av Reversert på linjen. Rett dette steget før pinnene, så du aldri reverserer den samme flaten to ganger. To elevoner eller V-haler som blander rulling og stamp opp er byttet: bytt funksjonene under Servoutganger.",
+    "sticks": "Teksten er feil? Kryss av Reversert for den pinnen. Teksten er riktig, men flaten er feil? Gå tilbake til første steg: det er flaten som skal reverseres.",
+    "trim": "Trim er utgangen for en flat flate. Rett først en stor feil i styrestangen, og resten med Trim.",
+    "tilt": "Min og Maks er de to endene av vippen. Hvis motorene går opp når de skulle gått fremover, kryss av Reversert."
+  },
+  "stick": {
+    "roll": "Rullepinne",
+    "pitch": "Stamppinne",
+    "yaw": "Roerpinne"
+  },
+  "reads": {
+    "centre": "Sentrert",
+    "rollRight": "Rulling høyre",
+    "rollLeft": "Rulling venstre",
+    "pitchUp": "Nese opp (pinne bak)",
+    "pitchDown": "Nese ned (pinne frem)",
+    "yawRight": "Nese høyre",
+    "yawLeft": "Nese venstre"
+  },
+  "farTrim": "SERVO{{n}} har trimmen på {{trim}} µs, langt fra midten (1500 µs). Flytt servoarmen eller styrestangen slik at flaten er flat nær 1500 µs.",
+  "tiltType": "Hvordan motorene vipper",
+  "tiltTypes": {
+    "0": "Kontinuerlig",
+    "1": "To posisjoner",
+    "2": "Vektorstyrt gir",
+    "3": "Bikopter"
+  },
+  "yawAngle": "Vipp bakover forbi vertikal",
+  "yawAngleHelp": "Q_TILT_YAW_ANGLE. Hvor langt motorene lener seg bakover forbi rett opp i servoens ende, brukt til å svinge i sveving.",
+  "noTiltServo": "Ingen utgang driver en tiltservo ennå. Gi en av dem funksjonen Motor tilt under Servoutganger."
+}

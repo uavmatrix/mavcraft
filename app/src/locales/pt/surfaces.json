@@ -1,0 +1,78 @@
+{
+  "lead": "Confira na bancada que cada superfície de controle se move no sentido certo. Uma superfície invertida faz o piloto automático corrigir uma inclinação indo para dentro dela em vez de para fora, e o avião cai logo após a decolagem.",
+  "props": "Retire as hélices primeiro. As superfícies se movem, e os motores também podem se mover.",
+  "armed": "Desarme o avião primeiro. Esta verificação só roda com ele desarmado.",
+  "none": "Nenhuma saída aciona ainda um aileron, profundor, leme, elevon ou cauda em V.",
+  "step": {
+    "level": "Contra uma inclinação",
+    "sticks": "Com os manches",
+    "trim": "Trim e curso",
+    "tilt": "Tiltrotores"
+  },
+  "do": {
+    "level": "Em FBWA o piloto automático nivela o avião. Levante uma asa, depois o nariz, e observe cada superfície: ela deve empurrar o avião de volta ao nível.",
+    "sticks": "Mova um manche de cada vez. A linha abaixo deve dizer o que você fez, e cada superfície deve se mover como a tabela indica.",
+    "trim": "Centralize os manches. Cada superfície deve ficar plana e atingir o curso total nas pontas do manche, sem forçar o servo.",
+    "tilt": "Defina as duas pontas de cada servo de inclinação: motores retos para a frente, e motores retos para cima.",
+    "bicopter": "Defina cada servo de inclinação para que o Trim seja motores retos para cima e uma ponta seja motores retos para a frente."
+  },
+  "mode": "Modo de voo para esta etapa:",
+  "modeNow": "(agora {{mode}})",
+  "tiltMode": {
+    "MANUAL": "Frente (MANUAL)",
+    "QSTABILIZE": "Cima (QSTABILIZE)"
+  },
+  "still": "Nada se move? Aperte a chave de segurança, se o avião tiver uma, e confira se os servos têm energia. Ao sair desta página, o avião volta ao modo de voo em que estava.",
+  "col": {
+    "surface": "Superfície",
+    "should": "Deve se mover agora"
+  },
+  "move": {
+    "up": "para cima",
+    "down": "para baixo",
+    "left": "para a esquerda",
+    "right": "para a direita",
+    "split": "direita para cima, esquerda para baixo",
+    "splitBack": "esquerda para cima, direita para baixo"
+  },
+  "switchFirst": "Mude primeiro para {{mode}}.",
+  "tiltIt": "Incline o avião à mão: levante uma asa, depois o nariz.",
+  "tilted": {
+    "rollLeft": "Inclinado para a direita: as superfícies devem rolá-lo para a esquerda.",
+    "rollRight": "Inclinado para a esquerda: as superfícies devem rolá-lo para a direita.",
+    "pitchDown": "Nariz para cima: as superfícies devem empurrar o nariz para baixo.",
+    "pitchUp": "Nariz para baixo: as superfícies devem puxar o nariz para cima."
+  },
+  "rudderStays": "O leme fica parado quando você inclina este avião, porque nenhum leme é misturado às curvas (KFF_RDDRMIX é 0). Confira com os manches.",
+  "wrong": {
+    "level": "Uma superfície se move no sentido errado? Marque Invertido na linha dela. Corrija esta etapa antes dos manches, para nunca inverter a mesma superfície duas vezes. Dois elevons ou caudas em V que misturam rolagem e arfagem para cima estão trocados: troque as funções deles em Saídas de servo.",
+    "sticks": "O texto está errado? Marque Invertido para aquele manche. O texto está certo, mas a superfície está errada? Volte à primeira etapa: a superfície é que deve ser invertida.",
+    "trim": "O trim é a saída para uma superfície plana. Corrija primeiro um erro grande na ligação e o resto com o Trim.",
+    "tilt": "Mín e Máx são as duas pontas da inclinação. Se os motores subirem quando deveriam ir para a frente, marque Invertido."
+  },
+  "stick": {
+    "roll": "Manche de rolagem",
+    "pitch": "Manche de arfagem",
+    "yaw": "Manche do leme"
+  },
+  "reads": {
+    "centre": "Centralizado",
+    "rollRight": "Rolar para a direita",
+    "rollLeft": "Rolar para a esquerda",
+    "pitchUp": "Nariz para cima (manche para trás)",
+    "pitchDown": "Nariz para baixo (manche para a frente)",
+    "yawRight": "Nariz para a direita",
+    "yawLeft": "Nariz para a esquerda"
+  },
+  "farTrim": "SERVO{{n}} tem o trim em {{trim}} µs, longe do meio (1500 µs). Mova o braço do servo ou a ligação para que a superfície fique plana perto de 1500 µs.",
+  "tiltType": "Como os motores inclinam",
+  "tiltTypes": {
+    "0": "Contínuo",
+    "1": "Duas posições",
+    "2": "Guinada vetorizada",
+    "3": "Bicóptero"
+  },
+  "yawAngle": "Inclinar para trás além da vertical",
+  "yawAngleHelp": "Q_TILT_YAW_ANGLE. Quanto os motores se inclinam para trás além da vertical na ponta do servo, usado para girar no pairado.",
+  "noTiltServo": "Nenhuma saída aciona ainda um servo de inclinação. Dê a uma delas a função Motor tilt em Saídas de servo."
+}

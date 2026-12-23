@@ -123,6 +123,14 @@
     "preflight_item": {
       "title": "Adicionar um item de pré-voo",
       "what": "um item automático na lista de pré-voo"
+    },
+    "logs_read": {
+      "title": "Ler registros de voo",
+      "what": "os registros deste computador, como números e eventos, sem posições"
+    },
+    "vehicle_files": {
+      "title": "Ler os arquivos do drone e sugerir alterações",
+      "what": "somente com o drone desarmado; você vê cada alteração e nada é gravado até você pressionar Aplicar alterações"
     }
   },
   "info": {
@@ -259,21 +267,45 @@
   "proposal": {
     "title": "{{plugin}} sugere",
     "params_one": "{{count}} mudança de parâmetro",
-    "params_many": "{{count}} de mudanças de parâmetros",
     "params_other": "{{count}} mudanças de parâmetros",
     "mission_one": "Uma missão com {{count}} item",
-    "mission_many": "Uma missão com {{count}} itens",
     "mission_other": "Uma missão com {{count}} itens",
     "paramsHint": "Revisar as coloca em Parâmetros como edições não salvas. Nada muda no drone até você pressionar Gravar.",
     "missionHint": "Revisar substitui o plano em Planejar por este, não salvo. Nada é enviado até você pressionar Gravar.",
     "review": "Revisar",
     "dismiss": "Dispensar",
     "more_one": "mais {{count}}",
-    "more_many": "mais {{count}}",
     "more_other": "mais {{count}}",
     "otherVehicle": "Isto foi feito para outro drone.",
     "busy": "Termine a calibração primeiro.",
-    "stagedHint": "Proposto por {{plugin}}; enviado só quando você pressionar Gravar"
+    "stagedHint": "Proposto por {{plugin}}; enviado só quando você pressionar Gravar",
+    "files_one": "{{count}} alteração nos arquivos do drone",
+    "files_other": "{{count}} alterações nos arquivos do drone",
+    "filesHint": "A revisão mostra cada arquivo. Nada muda no drone até você concordar lá.",
+    "params_many": "{{count}} de mudanças de parâmetros",
+    "mission_many": "Uma missão com {{count}} itens",
+    "more_many": "mais {{count}}",
+    "files_many": "{{count}} de alterações nos arquivos do drone"
+  },
+  "files": {
+    "title": "Alterar arquivos em {{name}}",
+    "from": "Sugerido por {{plugin}}",
+    "new": "Novo arquivo",
+    "replace": "Substitui um arquivo de {{size}}",
+    "delete": "Exclui um arquivo de {{size}}",
+    "mkdir": "Nova pasta",
+    "rename": "Renomeado para {{to}}",
+    "notText": "Não é um arquivo de texto, então o conteúdo não pode ser mostrado.",
+    "empty": "O arquivo está vazio.",
+    "scripts": "Scripts Lua rodam no controlador de voo e podem fazer tudo o que o piloto automático pode. Só concorde se você confiar neles.",
+    "armed": "Desarme o drone primeiro.",
+    "apply": "Aplicar alterações",
+    "sending": "Enviando {{path}}",
+    "working": "Aplicando as alterações",
+    "done": "Pronto. As alterações estão no drone.",
+    "failed_one": "Parou após {{count}} alteração.",
+    "failed_other": "Parou após {{count}} alterações.",
+    "failed_many": "Parou após {{count}} de alterações."
   },
   "suggest": "Sugerir um plugin",
   "howToBuild": "Como criar um",
@@ -384,9 +416,9 @@
   "groupAvailable": "Disponíveis",
   "groupVoices": "Vozes",
   "updatesCount_one": "{{count}} atualização",
-  "updatesCount_many": "{{count}} atualizações",
   "updatesCount_other": "{{count}} atualizações",
   "clearSearch": "Limpar pesquisa",
   "resizeList": "Redimensionar a lista",
-  "emptyList": "Ainda não há plugins na lista."
+  "emptyList": "Ainda não há plugins na lista.",
+  "updatesCount_many": "{{count}} atualizações"
 }

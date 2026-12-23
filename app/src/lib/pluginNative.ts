@@ -4,16 +4,20 @@
 // the app's side:
 //
 // - each program's state, restarts and log for its page, Start and Stop;
-// - in the main window only: the program's parameter and mission proposals,
-//   checked and turned into the same cards as a UI plugin's
-//   (pluginProposals.ts), and its pop-ups. The core checked the permission
-//   already; it is checked again here.
+// - in the main window only: the program's proposals, checked and turned into
+//   cards (parameters and missions as a UI plugin's, pluginProposals.ts; file
+//   changes, pluginFiles.ts), its questions about logs and the vehicle's
+//   files, and its pop-ups. The core checked the permission already; it is
+//   checked again here.
 import { create } from "zustand";
 import { inTauri } from "./core";
 import { invoke } from "./vehicleInvoke";
 import { useApp } from "./store";
 import { POPOUT } from "./popout";
+import { appLogSource, runLogTool } from "./ai/logTools";
+import { fileProposal, listFiles, proposeFiles, readFile } from "./pluginFiles";
 import { proposeMission, proposeParams, readMission, readParams } from "./pluginProposals";
+import { useReview } from "./review";
 import { installedOf, isHelper, pluginName, type Permission } from "./plugins";
 
 export type NativeState = "stopped" | "running" | "retrying" | "failed" | "held";
@@ -69,7 +73,31 @@ const PERM: Record<string, Permission> = {
   "params.propose": "params.propose",
   "mission.get": "mission.propose",
   "mission.propose": "mission.propose",
+  "logs.list": "logs.read",
+  "logs.read": "logs.read",
+  "files.list": "vehicle.files",
+  "files.read": "vehicle.files",
+  "files.propose": "vehicle.files",
+  "files.proposal": "vehicle.files",
 };
+
+/** `logs.read`'s `what`: the log tools the assistant has too (ai/logTools.ts). */
+const LOG_LOOK: Record<string, string> = {
+  summary: "read_log",
+  moment: "log_moment",
+  values: "log_values",
+  fields: "log_fields",
+  events: "log_events",
+  params: "log_params",
+};
+
+/** Look at the flight logs on this computer: the library, or the one open in Log review. No positions. */
+async function lookAtLogs(tool: string, input: Record<string, unknown>): Promise<unknown> {
+  const r = await runLogTool(tool, input, { share: { logs: true }, reviewLog: useReview.getState().info?.path ?? null }, appLogSource);
+  const c = r.content as { error?: unknown };
+  if (r.isError) throw new Error(typeof c?.error === "string" ? c.error : "could not read it");
+  return c;
+}
 
 /** The plugin is a running full-access plugin with `p` agreed. */
 function granted(plugin: string, p: Permission): boolean {
@@ -78,7 +106,7 @@ function granted(plugin: string, p: Permission): boolean {
   return !!inst?.runs && !!m && isHelper(m) && m.permissions.includes(p) && inst.acked.includes(p) && inst.acked.includes("system.full");
 }
 
-/** Answer a proposal call with the same checks and cards as a UI plugin's. */
+/** Answer a call; proposals get the same checks and cards as a UI plugin's. May return a promise. */
 export function handleNativeCall(c: NativeCall): unknown {
   const perm = PERM[c.method];
   if (!perm) throw new Error(`unknown call ${c.method}`);
@@ -92,6 +120,21 @@ export function handleNativeCall(c: NativeCall): unknown {
       return proposeParams(c.plugin, pluginName(m), a.values, a.note);
     case "mission.get":
       return readMission();
+    case "logs.list":
+      return lookAtLogs("list_logs", { query: a.query, kind: a.kind, limit: a.limit });
+    case "logs.read": {
+      const tool = Object.hasOwn(LOG_LOOK, String(a.what)) ? LOG_LOOK[String(a.what)] : null;
+      if (!tool) throw new Error(`what: one of ${Object.keys(LOG_LOOK).join(", ")}`);
+      return lookAtLogs(tool, a);
+    }
+    case "files.list":
+      return listFiles(a.vehicle, a.path);
+    case "files.read":
+      return readFile(a.vehicle, a.path);
+    case "files.propose":
+      return proposeFiles(c.plugin, pluginName(m), a.vehicle, a.changes, a.note);
+    case "files.proposal":
+      return fileProposal(c.plugin, a.id);
     default:
       return proposeMission(c.plugin, pluginName(m), a.items, a.note);
   }
@@ -100,7 +143,7 @@ export function handleNativeCall(c: NativeCall): unknown {
 async function answer(c: NativeCall) {
   let reply: { ok: boolean; value?: unknown; error?: string };
   try {
-    reply = { ok: true, value: handleNativeCall(c) ?? null };
+    reply = { ok: true, value: (await handleNativeCall(c)) ?? null };
   } catch (e) {
     reply = { ok: false, error: e instanceof Error ? e.message : String(e) };
   }

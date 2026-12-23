@@ -53,6 +53,14 @@
     "loopRate": { "what": "Set how often the autopilot runs its control loop. A QuadPlane needs at least 100 Hz; 300 Hz is its default.", "needs": ["A QuadPlane"] },
     "firstHover": { "what": "Prepare an untuned QuadPlane for its first hover: safe throttle values and a short flight checklist.", "needs": ["A QuadPlane"] },
     "quicktune": { "what": "Let the autopilot tune the VTOL rate gains in flight, from an RC switch.", "needs": ["A QuadPlane", "A spare 2- or 3-position switch on the radio"] },
+    "surfaces": {
+      "what": "Check that every control surface moves the right way, set its trim and travel, and set up tilt rotors.",
+      "needs": ["An ArduPlane vehicle"]
+    },
+    "planeAutotune": {
+      "what": "Tune roll and pitch in flight with AUTOTUNE: how tight, which axes, and which switch starts it.",
+      "needs": ["An ArduPlane vehicle", "A radio with a mode switch or a spare switch"]
+    },
     "rtl": { "what": "Set the height the plane flies home at on Return (RTL), and how a QuadPlane lands when it gets there.", "needs": ["An ArduPlane vehicle"] },
     "esc": { "what": "Calibrate the ESCs' throttle range and choose the motor protocol.", "needs": ["A connected vehicle", "Props off"] },
     "failsafe": { "what": "What the vehicle does when it loses the radio, the ground station link or battery.", "needs": ["A connected vehicle"] },

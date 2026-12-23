@@ -1,7 +1,7 @@
 //! MAVFTP, onboard logs and the inspector against the built-in simulator.
 
 use std::io::Cursor;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::thread::sleep;
 use std::time::{Duration, Instant};
@@ -396,4 +396,154 @@ fn lua_scripts_manage_and_restart() {
 
     gcs.ftp_remove("/APM/scripts/mavcraft_bad.lua").unwrap();
     assert_eq!(gcs.scripts_list().unwrap().scripts.len(), 3);
+}
+
+#[test]
+fn proposed_file_changes_are_looked_at_then_made() {
+    use mavcraft_core::file_changes::FileChange as C;
+    let (_sim, gcs) = setup(14677);
+    let write = |p: &str, d: &str| C::Write {
+        path: p.into(),
+        data: d.as_bytes().to_vec(),
+    };
+    gcs.ftp_write("/APM/scripts/old.lua", b"old", &|_, _| {}, &NO)
+        .unwrap();
+
+    // What each one would do, seen after the ones before it.
+    let list = [
+        C::Mkdir {
+            path: "/APM/new".into(),
+        },
+        write("/APM/new/a.txt", "hello"),
+        write("/APM/scripts/OLD.lua", "newer"),
+        C::Rename {
+            from: "/APM/new/a.txt".into(),
+            to: "/APM/new/b.txt".into(),
+        },
+    ];
+    let look = |l: &[C]| -> Vec<Option<String>> {
+        let r = gcs.file_changes_check(l).unwrap();
+        r.into_iter().map(|i| i.seen).collect()
+    };
+    let r = gcs.file_changes_check(&list).unwrap();
+    let sizes: Vec<_> = r.iter().map(|i| i.replaces).collect();
+    assert_eq!(sizes, [None, None, Some(3), None]);
+    let seen: Vec<_> = r.into_iter().map(|i| i.seen).collect();
+    assert!(seen[2].as_deref().unwrap().starts_with("3:"), "{seen:?}");
+    assert!(seen[0].is_none() && seen[1].is_none() && seen[3].is_none());
+    // Only looked: nothing changed.
+    assert!(gcs.ftp_list("/APM/new").is_err());
+
+    // Refused as a whole, before anything is touched.
+    for bad in [
+        vec![],
+        vec![write("/APM/none/a.txt", "x")],
+        vec![write("/APM/scripts", "x")],
+        vec![write("/@PARAM/param.pck", "x")],
+        vec![C::Delete {
+            path: "/APM/no.txt".into(),
+        }],
+        vec![C::Mkdir {
+            path: "/APM/scripts".into(),
+        }],
+        vec![
+            write("/APM/a.txt", "x"),
+            C::Rename {
+                from: "/APM/scripts/old.lua".into(),
+                to: "/APM/a.txt".into(),
+            },
+        ],
+    ] {
+        assert!(gcs.file_changes_check(&bad).is_err(), "{bad:?}");
+    }
+
+    // The files changed since the pilot looked: nothing is made.
+    // Also when it is as long as before, and for a file to delete or rename.
+    let rename = [C::Rename {
+        from: "/APM/scripts/old.lua".into(),
+        to: "/APM/scripts/kept.lua".into(),
+    }];
+    let delete = [C::Delete {
+        path: "/APM/scripts/old.lua".into(),
+    }];
+    let (r_seen, d_seen) = (look(&rename), look(&delete));
+    gcs.ftp_write("/APM/scripts/old.lua", b"0ld", &|_, _| {}, &NO)
+        .unwrap();
+    for (l, s) in [
+        (&list[..], &seen),
+        (&rename[..], &r_seen),
+        (&delete[..], &d_seen),
+    ] {
+        assert!(gcs.file_changes_apply(l, s, &|_, _, _| {}, &NO).is_err());
+    }
+    assert!(gcs.ftp_list("/APM/new").is_err());
+
+    // The names used on the way must be free: nobody agreed to lose those.
+    for name in ["old.lua.new", "old.lua.old", "b.lua.new"] {
+        let p = format!("/APM/scripts/{name}");
+        gcs.ftp_write(&p, b"mine", &|_, _| {}, &NO).unwrap();
+        let w = write(&p[..p.len() - 4], "x");
+        assert!(gcs.file_changes_check(&[w]).is_err(), "{name}");
+        gcs.ftp_remove(&p).unwrap();
+    }
+
+    let list = [
+        list[0].clone(),
+        list[1].clone(),
+        write("/APM/scripts/old.lua", "newer"),
+        list[3].clone(),
+    ];
+    let seen = look(&list);
+    let r = gcs
+        .file_changes_apply(&list, &seen, &|_, _, _| {}, &NO)
+        .unwrap();
+    assert_eq!(r.done, 4, "{r:?}");
+    assert!(r.error.is_none());
+    let read = |p: &str| gcs.ftp_read(p, &|_, _| {}, &NO).unwrap();
+    assert_eq!(read("/APM/new/b.txt"), b"hello");
+    assert_eq!(gcs.file_read_small("/APM/new/b.txt", 5).unwrap(), b"hello");
+    assert!(gcs.file_read_small("/APM/new/b.txt", 4).is_err());
+    assert!(gcs.file_read_small("/APM/LOGS/00000001.BIN", 1000).is_err());
+    assert_eq!(read("/APM/scripts/old.lua"), b"newer");
+    let names: Vec<_> = gcs
+        .ftp_list("/APM/scripts")
+        .unwrap()
+        .into_iter()
+        .map(|e| e.name)
+        .collect();
+    let left = |n: &String| n.ends_with(".new") || n.ends_with(".old");
+    assert!(!names.iter().any(left), "{names:?}");
+
+    // Armed while a file is on its way: it stops, and the old file stays.
+    let big = [C::Write {
+        path: "/APM/scripts/old.lua".into(),
+        data: vec![b'x'; 400_000],
+    }];
+    let big_seen = look(&big);
+    let armed = AtomicBool::new(false);
+    let r = gcs
+        .file_changes_apply(
+            &big,
+            &big_seen,
+            &|_, _, _| {
+                if !armed.swap(true, Ordering::Relaxed) {
+                    gcs.arm(true, true).unwrap();
+                    let t = Instant::now();
+                    while !gcs.telemetry().armed {
+                        assert!(t.elapsed() < Duration::from_secs(5), "armed");
+                        sleep(Duration::from_millis(20));
+                    }
+                }
+            },
+            &NO,
+        )
+        .unwrap();
+    assert!(r.done == 0 && r.error.is_some(), "{r:?}");
+    assert!(gcs.telemetry().armed);
+    assert_eq!(read("/APM/scripts/old.lua"), b"newer");
+
+    // Nothing at all while armed.
+    assert!(gcs.file_list_disarmed("/APM/scripts").is_err());
+    assert!(gcs.file_changes_check(&list[2..3]).is_err());
+    assert!(gcs.file_read_small("/APM/new/b.txt", 5).is_err());
 }

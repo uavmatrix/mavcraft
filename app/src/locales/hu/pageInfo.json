@@ -119,6 +119,19 @@
         "Szabad 2 vagy 3 állású kapcsoló a rádión"
       ]
     },
+    "surfaces": {
+      "what": "Ellenőrizze, hogy minden kormányfelület a megfelelő irányba mozdul-e, állítsa be a trimmjét és a kitérését, és állítsa be a billenőrotorokat.",
+      "needs": [
+        "Egy ArduPlane jármű"
+      ]
+    },
+    "planeAutotune": {
+      "what": "Hangolja a rollt és a pitchet repülés közben az AUTOTUNE-nal: mennyire szorosan, mely tengelyek, és melyik kapcsoló indítja.",
+      "needs": [
+        "Egy ArduPlane jármű",
+        "Rádió módkapcsolóval vagy egy szabad kapcsolóval"
+      ]
+    },
     "rtl": {
       "what": "Állítsa be azt a magasságot, amelyen a repülőgép hazarepül a visszatérésnél (RTL), és hogy a QuadPlane hogyan száll le, amikor odaér.",
       "needs": [

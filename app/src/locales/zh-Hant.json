@@ -1481,7 +1481,9 @@
       "loopRate": "迴路頻率",
       "firstHover": "首次懸停",
       "quicktune": "VTOL 快速調校",
-      "rtl": "返航高度"
+      "rtl": "返航高度",
+      "surfaces": "控制面",
+      "planeAutotune": "固定翼自動調校"
     },
     "px4Later": "PX4 設定稍後推出",
     "rebootNeeded": "重新啟動以套用",
@@ -5741,7 +5743,9 @@
       "firstHover": "設定首飛數值，然後在 QSTABILIZE 模式下靠近地面懸停一次。",
       "quicktune": "開啟 Quicktune 並指定一個遙控開關。請於無風的日子在 QLOITER 模式下調校，高度約 3 m。",
       "serial": "請確認每個序列埠連接的裝置：接收機、GPS、遙測無線電。校正遙控器前，請先設定接收機的埠。",
-      "rangefinder": "有光達或聲納嗎？選擇其類型和連接位置。若沒有，請按「下一步」。"
+      "rangefinder": "有光達或聲納嗎？選擇其類型和連接位置。若沒有，請按「下一步」。",
+      "surfaces": "請拆下螺旋槳。傾斜飛機後移動搖桿，並確認每個控制面都朝正確方向移動。",
+      "planeAutotune": "首次安全飛行後：為 AUTOTUNE 指定一個開關，然後飛行以調校橫滾與俯仰。"
     },
     "needed": {
       "frame": "機架尚未設定。請選擇後重新開機。",

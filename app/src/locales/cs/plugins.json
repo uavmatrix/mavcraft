@@ -123,6 +123,14 @@
     "preflight_item": {
       "title": "Přidat položku předletové kontroly",
       "what": "jednu automatickou položku v předletovém seznamu"
+    },
+    "logs_read": {
+      "title": "Číst letové záznamy",
+      "what": "záznamy v tomto počítači jako čísla a události, bez poloh"
+    },
+    "vehicle_files": {
+      "title": "Číst soubory dronu a navrhovat změny",
+      "what": "jen když je dron odzbrojen; vidíte každou změnu a nic se nezapíše, dokud nestisknete Provést změny"
     }
   },
   "info": {
@@ -259,24 +267,50 @@
   "proposal": {
     "title": "{{plugin}} navrhuje",
     "params_one": "{{count}} změna parametru",
-    "params_few": "{{count}} změny parametrů",
-    "params_many": "{{count}} změny parametrů",
     "params_other": "{{count}} změn parametrů",
     "mission_one": "Mise s {{count}} položkou",
-    "mission_few": "Mise s {{count}} položkami",
-    "mission_many": "Mise s {{count}} položkami",
     "mission_other": "Mise s {{count}} položkami",
     "paramsHint": "Kontrola je vloží do Parametrů jako neuložené úpravy. Na dronu se nic nezmění, dokud nestisknete Zapsat.",
     "missionHint": "Kontrola nahradí plán v Plánu touto misí, neuloženou. Nic se neodešle, dokud nestisknete Zapsat.",
     "review": "Zkontrolovat",
     "dismiss": "Zavřít",
     "more_one": "{{count}} další",
-    "more_few": "{{count}} další",
-    "more_many": "{{count}} další",
     "more_other": "{{count}} dalších",
     "otherVehicle": "Tohle bylo připraveno pro jiný dron.",
     "busy": "Nejdřív dokončete kalibraci.",
-    "stagedHint": "Navrhl {{plugin}}; odešle se, až stisknete Zapsat"
+    "stagedHint": "Navrhl {{plugin}}; odešle se, až stisknete Zapsat",
+    "files_one": "{{count}} změna souborů dronu",
+    "files_other": "{{count}} změn souborů dronu",
+    "filesHint": "Kontrola ukáže každý soubor. Na dronu se nic nezmění, dokud s tím tam nesouhlasíte.",
+    "params_few": "{{count}} změny parametrů",
+    "params_many": "{{count}} změny parametrů",
+    "mission_few": "Mise s {{count}} položkami",
+    "mission_many": "Mise s {{count}} položkami",
+    "more_few": "{{count}} další",
+    "more_many": "{{count}} další",
+    "files_few": "{{count}} změny souborů dronu",
+    "files_many": "{{count}} změny souborů dronu"
+  },
+  "files": {
+    "title": "Změnit soubory na {{name}}",
+    "from": "Navrhl {{plugin}}",
+    "new": "Nový soubor",
+    "replace": "Nahradí soubor o velikosti {{size}}",
+    "delete": "Smaže soubor o velikosti {{size}}",
+    "mkdir": "Nová složka",
+    "rename": "Přejmenováno na {{to}}",
+    "notText": "Nejde o textový soubor, takže jeho obsah nelze zobrazit.",
+    "empty": "Soubor je prázdný.",
+    "scripts": "Lua skripty běží na letovém kontroléru a mohou dělat cokoli, co umí autopilot. Souhlaste jen tehdy, když jim věříte.",
+    "armed": "Nejdřív odzbrojte dron.",
+    "apply": "Provést změny",
+    "sending": "Odesílání {{path}}",
+    "working": "Provádění změn",
+    "done": "Hotovo. Změny jsou na dronu.",
+    "failed_one": "Zastaveno po {{count}} změně.",
+    "failed_other": "Zastaveno po {{count}} změnách.",
+    "failed_few": "Zastaveno po {{count}} změnách.",
+    "failed_many": "Zastaveno po {{count}} změnách."
   },
   "suggest": "Navrhnout plugin",
   "howToBuild": "Jak ho vytvořit",
@@ -387,10 +421,10 @@
   "groupAvailable": "Dostupné",
   "groupVoices": "Hlasy",
   "updatesCount_one": "{{count}} aktualizace",
-  "updatesCount_few": "{{count}} aktualizace",
-  "updatesCount_many": "{{count}} aktualizace",
   "updatesCount_other": "{{count}} aktualizací",
   "clearSearch": "Vymazat hledání",
   "resizeList": "Změnit šířku seznamu",
-  "emptyList": "Zatím tu nejsou žádné pluginy."
+  "emptyList": "Zatím tu nejsou žádné pluginy.",
+  "updatesCount_few": "{{count}} aktualizace",
+  "updatesCount_many": "{{count}} aktualizace"
 }

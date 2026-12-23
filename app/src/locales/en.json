@@ -1495,7 +1495,7 @@
       "loopRate": "Loop rate",
       "firstHover": "First hover",
       "quicktune": "VTOL Quicktune",
-      "rtl": "Return altitude"
+      "rtl": "Return altitude", "surfaces": "Control surfaces", "planeAutotune": "Plane autotune"
     },
     "px4Later": "PX4 setup comes later",
     "rebootNeeded": "Reboot to apply",
@@ -5770,7 +5770,9 @@
       "firstHover": "Set the first-flight values, then hover once in QSTABILIZE, close to the ground.",
       "quicktune": "Turn on Quicktune and give it an RC switch. Tune in QLOITER on a calm day, about 3 m up.",
       "serial": "Check what each serial port talks to: receiver, GPS, telemetry radio. Set the receiver's port before you calibrate the radio.",
-      "rangefinder": "Got a lidar or sonar? Pick its type and where it is connected. If not, press Next."
+      "rangefinder": "Got a lidar or sonar? Pick its type and where it is connected. If not, press Next.",
+      "surfaces": "Take the propellers off. Tilt the plane, then move the sticks, and check that every surface moves the right way.",
+      "planeAutotune": "After a safe first flight: give AUTOTUNE a switch, then fly it to tune roll and pitch."
     },
     "needed": {
       "frame": "The frame isn't set yet. Pick one, then reboot the vehicle.",

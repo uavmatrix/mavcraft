@@ -220,6 +220,13 @@ export type ToolsEvent =
   | { type: "fwDownload"; done: number; total: number }
   | { type: "fw"; stage: FwStage; done: number; total: number };
 
+/** One change to the files on the vehicle (`data`: the file's bytes). */
+export type FileChange =
+  | { op: "write"; path: string; data: number[] }
+  | { op: "delete"; path: string }
+  | { op: "mkdir"; path: string }
+  | { op: "rename"; from: string; to: string };
+
 export const tools = {
   ftpList: (path: string) => invoke<Listing>("ftp_list", { path }),
   ftpDownload: (path: string) => invoke<boolean>("ftp_download", { path }),
@@ -227,6 +234,14 @@ export const tools = {
   ftpRemove: (path: string, dir: boolean) => invoke<void>("ftp_remove", { path, dir }),
   ftpMkdir: (path: string) => invoke<void>("ftp_mkdir", { path }),
   ftpRename: (from: string, to: string) => invoke<void>("ftp_rename", { from, to }),
+  /** A folder; refused while armed. */
+  fileList: (path: string) => invoke<Listing>("vehicle_file_list", { path }),
+  /** A small file's bytes; refused while armed or when it is larger than `max`. */
+  fileRead: (path: string, max: number) => invoke<ArrayBuffer>("vehicle_file_read", { path, max }),
+  /** What a plugin's file changes would do now: the size of the file each one replaces or deletes, and which file that is (its size and CRC). */
+  filesCheck: (changes: FileChange[]) => invoke<{ replaces: number | null; seen: string | null }[]>("vehicle_files_check", { changes }),
+  /** Make them, in order, up to the first that fails; none when a file isn't the one `seen` by the check. */
+  filesApply: (changes: FileChange[], seen: (string | null)[]) => invoke<{ done: number; error: { code: string; detail: string | null } | null }>("vehicle_files_apply", { changes, seen }),
   ftpCancel: () => invoke<void>("ftp_cancel"),
   logList: () => invoke<LogEntry[]>("log_list"),
   logDownload: (ids: number[]) => invoke<string[]>("log_download", { ids }),

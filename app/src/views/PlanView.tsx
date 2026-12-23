@@ -13,7 +13,7 @@ import { FlyMap } from "../components/FlyMap";
 import { core, inTauri, isCoreError, type MissionItem, type Opened } from "../lib/core";
 import { usePendingPlan } from "../lib/openedFiles";
 import { draftMissionArea, missionBounds, useMissionCache } from "../lib/missionCache";
-import { errorText, run } from "../lib/actions";
+import { errorText, run, runSave } from "../lib/actions";
 import { missionRefusalText, readFrom, startWrite, usePlanOnVehicle, writeFailed, wrote } from "../lib/planOnVehicle";
 import { PlanSyncChip } from "../components/plan/PlanSyncChip";
 import { flyPlanInSim } from "../lib/sitl";
@@ -24,7 +24,7 @@ import { insertRow, removeRows } from "../lib/missionEdit";
 import { CATEGORIES, FRAMES, commandDef, commandsFor, defaultFrameFor, framesFor, paramField } from "../lib/missionCommands";
 import { useFieldKeys } from "../lib/fieldKeys";
 import { live, useApp } from "../lib/store";
-import { homeItem, withVehicleHome } from "../lib/homeItem";
+import { homeItem, useVehicleHomeKey, withVehicleHome } from "../lib/homeItem";
 import { ImportPanel } from "../components/ImportPanel";
 import { TerrainProfile } from "../components/TerrainProfile";
 import { ResizeGrip } from "../components/ResizeGrip";
@@ -357,11 +357,14 @@ export function PlanView() {
     const tel = live.t;
     return tel?.firmware ? { autopilot: tel.firmware === "px4" ? 12 : 3, mav_type: tel.mav_type } : undefined;
   };
-  const save = () => {
-    void run(
-      rallyForFile(planSinks.rally?.save()).then((rally) => core.planSave(ensureHome(items), planSinks.fence?.save(), rally, vehicleOf())),
+  const save = async () => {
+    const rally = rallyForFile(planSinks.rally?.save());
+    const saved = await runSave(
+      rally.then((r) => core.planSave(ensureHome(items), planSinks.fence?.save(), r, vehicleOf())),
       "plan.saved",
     );
+    // As when saved in the library. What was edited while the dialog was open isn't in the file.
+    if (saved && useApp.getState().mission === items) s.set({ missionDirty: false });
   };
   // What the Library card saves: the same as Save as file.
   const planNow = () => ({ items: ensureHome(items), fence: planSinks.fence?.save(), rally: planSinks.rally?.save(), vehicle: vehicleOf() });
@@ -388,7 +391,9 @@ export function PlanView() {
   }, [s.vehicleSeen, s.params, firmware, vehicleClass, vtol]);
   // A rover or boat ignores waypoint altitude: no gradient, no climb time, no default height to pick.
   const surface = ignoresAltitude(firmware, vehicleClass);
-  const L = useMemo(() => legs(items, s.settings.planSpeed, rates, surface), [items, s.settings.planSpeed, rates, surface]);
+  // The first leg starts at the home the home row shows.
+  const vHome = useVehicleHomeKey();
+  const L = useMemo(() => legs(withVehicleHome(items), s.settings.planSpeed, rates, surface), [items, vHome, s.settings.planSpeed, rates, surface]);
   const statsOpen = useEnergy((e) => e.open);
   // The column names follow the picked row (not a delivery's rows: its group line has its own columns).
   const plainSel = sel.filter((k) => !blockAt(blocks, k));

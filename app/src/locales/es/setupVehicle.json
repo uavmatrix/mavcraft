@@ -37,7 +37,8 @@
     "radio": "la calibración de la radio",
     "px4Cal": "la calibración de sensores",
     "actuators": "la prueba de actuadores",
-    "dfu": "el reinicio en modo DFU"
+    "dfu": "el reinicio en modo DFU",
+    "surfaces": "la comprobación de superficies de control"
   },
   "frame": {
     "quad": "Quad",

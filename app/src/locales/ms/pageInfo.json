@@ -119,6 +119,19 @@
         "Suis 2 atau 3 kedudukan cadangan pada radio"
       ]
     },
+    "surfaces": {
+      "what": "Semak setiap permukaan kawalan bergerak ke arah yang betul, tetapkan trim dan perjalanannya, dan sediakan tiltrotor.",
+      "needs": [
+        "Kenderaan ArduPlane"
+      ]
+    },
+    "planeAutotune": {
+      "what": "Tala roll dan pitch dalam penerbangan dengan AUTOTUNE: sekuat mana, paksi mana, dan suis mana yang memulakannya.",
+      "needs": [
+        "Kenderaan ArduPlane",
+        "Radio dengan suis mod atau suis cadangan"
+      ]
+    },
     "rtl": {
       "what": "Tetapkan ketinggian kapal terbang terbang pulang semasa Return (RTL), dan cara QuadPlane mendarat apabila sampai.",
       "needs": [

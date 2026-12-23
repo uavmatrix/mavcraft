@@ -1,0 +1,78 @@
+{
+  "lead": "Kiểm tra trên bàn làm việc rằng mọi bề mặt điều khiển chuyển động đúng chiều. Một bề mặt bị đảo chiều khiến bộ lái tự động lái nghiêng vào thay vì thoát khỏi nghiêng, và máy bay rơi ngay sau khi cất cánh.",
+  "props": "Tháo cánh quạt trước. Các bề mặt sẽ chuyển động, và động cơ cũng có thể chuyển động.",
+  "armed": "Disarm máy bay trước. Kiểm tra này chỉ chạy khi máy bay đang disarm.",
+  "none": "Chưa có đầu ra nào điều khiển aileron, elevator, rudder, elevon hay đuôi chữ V.",
+  "step": {
+    "level": "Chống nghiêng",
+    "sticks": "Bằng cần điều khiển",
+    "trim": "Trim và hành trình",
+    "tilt": "Tilt rotor"
+  },
+  "do": {
+    "level": "Ở FBWA bộ lái tự động giữ máy bay thăng bằng. Nâng một cánh, rồi đến mũi, và quan sát từng bề mặt: nó phải đẩy máy bay về lại thăng bằng.",
+    "sticks": "Chỉ di chuyển một cần mỗi lần. Dòng bên dưới phải nói bạn vừa làm gì, và mỗi bề mặt phải chuyển động đúng như bảng.",
+    "trim": "Đưa các cần về giữa. Mọi bề mặt nên nằm phẳng và đạt hành trình đầy đủ ở hai đầu cần, mà servo không bị kéo căng.",
+    "tilt": "Đặt hai đầu của mỗi servo nghiêng: động cơ hướng thẳng về phía trước, và động cơ hướng thẳng lên.",
+    "bicopter": "Đặt mỗi servo nghiêng sao cho Trim là động cơ hướng thẳng lên và một đầu là động cơ hướng thẳng về phía trước."
+  },
+  "mode": "Chế độ bay cho bước này:",
+  "modeNow": "(hiện {{mode}})",
+  "tiltMode": {
+    "MANUAL": "Về phía trước (MANUAL)",
+    "QSTABILIZE": "Lên (QSTABILIZE)"
+  },
+  "still": "Không có gì chuyển động? Nhấn công tắc an toàn nếu máy bay có, và kiểm tra servo có nguồn. Khi rời trang này, máy bay sẽ trở lại chế độ bay mà nó đang ở.",
+  "col": {
+    "surface": "Bề mặt",
+    "should": "Lúc này phải chuyển động"
+  },
+  "move": {
+    "up": "lên",
+    "down": "xuống",
+    "left": "sang trái",
+    "right": "sang phải",
+    "split": "bên phải lên, bên trái xuống",
+    "splitBack": "bên trái lên, bên phải xuống"
+  },
+  "switchFirst": "Chuyển sang {{mode}} trước.",
+  "tiltIt": "Nghiêng máy bay bằng tay: nâng một cánh, rồi đến mũi.",
+  "tilted": {
+    "rollLeft": "Nghiêng sang phải: các bề mặt phải làm nó roll sang trái.",
+    "rollRight": "Nghiêng sang trái: các bề mặt phải làm nó roll sang phải.",
+    "pitchDown": "Mũi ngẩng: các bề mặt phải đẩy mũi xuống.",
+    "pitchUp": "Mũi cúi: các bề mặt phải kéo mũi lên."
+  },
+  "rudderStays": "Rudder đứng yên khi bạn nghiêng máy bay này, vì không có rudder nào được trộn vào khi rẽ (KFF_RDDRMIX là 0). Kiểm tra nó bằng cần điều khiển.",
+  "wrong": {
+    "level": "Một bề mặt chuyển động ngược? Đánh dấu Đã đảo chiều trên dòng của nó. Sửa bước này trước khi làm cần, để bạn không đảo chiều cùng một bề mặt hai lần. Hai elevon hoặc đuôi chữ V trộn sai roll và pitch đang bị hoán đổi: đổi chức năng của chúng trong Đầu ra servo.",
+    "sticks": "Chữ bị sai? Đánh dấu Đã đảo chiều cho cần đó. Chữ đúng nhưng bề mặt sai? Quay lại bước đầu tiên: bề mặt đó là thứ cần đảo chiều.",
+    "trim": "Trim là đầu ra cho một bề mặt phẳng. Sửa sai lệch lớn ở khớp nối trước, rồi phần còn lại bằng Trim.",
+    "tilt": "Min và Max là hai đầu của độ nghiêng. Nếu động cơ đi lên khi lẽ ra phải hướng về phía trước, đánh dấu Đã đảo chiều."
+  },
+  "stick": {
+    "roll": "Cần roll",
+    "pitch": "Cần pitch",
+    "yaw": "Cần rudder"
+  },
+  "reads": {
+    "centre": "Ở giữa",
+    "rollRight": "Roll phải",
+    "rollLeft": "Roll trái",
+    "pitchUp": "Mũi ngẩng (kéo cần về sau)",
+    "pitchDown": "Mũi cúi (đẩy cần về trước)",
+    "yawRight": "Mũi sang phải",
+    "yawLeft": "Mũi sang trái"
+  },
+  "farTrim": "SERVO{{n}} có trim ở {{trim}} µs, xa mức giữa (1500 µs). Di chuyển cánh servo hoặc khớp nối để bề mặt phẳng ở quanh 1500 µs.",
+  "tiltType": "Cách động cơ nghiêng",
+  "tiltTypes": {
+    "0": "Liên tục",
+    "1": "Hai vị trí",
+    "2": "Yaw bằng vectơ lực đẩy",
+    "3": "Bicopter"
+  },
+  "yawAngle": "Nghiêng ra sau quá phương thẳng đứng",
+  "yawAngleHelp": "Q_TILT_YAW_ANGLE. Động cơ nghiêng ra sau quá thẳng đứng bao nhiêu ở đầu servo, dùng để quay đầu khi giữ độ cao.",
+  "noTiltServo": "Chưa có đầu ra nào điều khiển servo nghiêng. Gán cho một đầu ra chức năng Motor tilt trong Đầu ra servo."
+}

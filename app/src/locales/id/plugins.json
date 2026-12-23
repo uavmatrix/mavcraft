@@ -123,6 +123,14 @@
     "preflight_item": {
       "title": "Menambah item prapenerbangan",
       "what": "satu item otomatis di daftar periksa prapenerbangan"
+    },
+    "logs_read": {
+      "title": "Baca log penerbangan",
+      "what": "log di komputer ini, sebagai angka dan peristiwa, tanpa posisi"
+    },
+    "vehicle_files": {
+      "title": "Baca file drone dan usulkan perubahan",
+      "what": "hanya saat drone dalam keadaan disarm; Anda melihat setiap perubahan dan tidak ada yang ditulis sampai Anda menekan Terapkan perubahan"
     }
   },
   "info": {
@@ -267,7 +275,27 @@
     "more_other": "{{count}} lagi",
     "otherVehicle": "Ini dibuat untuk drone lain.",
     "busy": "Selesaikan kalibrasi dulu.",
-    "stagedHint": "Diusulkan oleh {{plugin}}; dikirim hanya saat Anda menekan Tulis"
+    "stagedHint": "Diusulkan oleh {{plugin}}; dikirim hanya saat Anda menekan Tulis",
+    "files_other": "{{count}} perubahan pada file drone",
+    "filesHint": "Tinjau menampilkan setiap file. Tidak ada yang berubah pada drone sampai Anda menyetujuinya di sana."
+  },
+  "files": {
+    "title": "Ubah file di {{name}}",
+    "from": "Diusulkan oleh {{plugin}}",
+    "new": "File baru",
+    "replace": "Mengganti file berukuran {{size}}",
+    "delete": "Menghapus file berukuran {{size}}",
+    "mkdir": "Folder baru",
+    "rename": "Diganti namanya menjadi {{to}}",
+    "notText": "Bukan file teks, jadi isinya tidak dapat ditampilkan.",
+    "empty": "File ini kosong.",
+    "scripts": "Skrip Lua berjalan di flight controller dan dapat melakukan apa pun yang bisa dilakukan autopilot. Setujui hanya jika Anda memercayainya.",
+    "armed": "Disarm drone terlebih dahulu.",
+    "apply": "Terapkan perubahan",
+    "sending": "Mengirim {{path}}",
+    "working": "Menerapkan perubahan",
+    "done": "Selesai. Perubahan sudah ada di drone.",
+    "failed_other": "Berhenti setelah {{count}} perubahan."
   },
   "suggest": "Usulkan plugin",
   "howToBuild": "Cara membuatnya",

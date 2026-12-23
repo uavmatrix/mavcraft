@@ -119,6 +119,19 @@
         "En ledig 2- eller 3-lägesomkopplare på radion"
       ]
     },
+    "surfaces": {
+      "what": "Kontrollera att varje styryta rör sig åt rätt håll, ställ in dess trim och utslag, och ställ in tiltrotorer.",
+      "needs": [
+        "Ett ArduPlane-fordon"
+      ]
+    },
+    "planeAutotune": {
+      "what": "Ställ in roll och pitch under flygning med AUTOTUNE: hur hårt, vilka axlar och vilken omkopplare som startar den.",
+      "needs": [
+        "Ett ArduPlane-fordon",
+        "En radio med lägesomkopplare eller en ledig omkopplare"
+      ]
+    },
     "rtl": {
       "what": "Ställ in den höjd flygplanet flyger hem på vid Återvänd (RTL), och hur en QuadPlane landar när den kommer fram.",
       "needs": [

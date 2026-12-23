@@ -37,7 +37,8 @@
     "radio": "遙控器校正",
     "px4Cal": "感測器校正",
     "actuators": "致動器測試",
-    "dfu": "重新啟動進入 DFU 模式"
+    "dfu": "重新啟動進入 DFU 模式",
+    "surfaces": "控制面檢查"
   },
   "frame": {
     "quad": "四旋翼",

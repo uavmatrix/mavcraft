@@ -13,6 +13,9 @@
 //! - Servo outputs: the safe 1400-1600 µs travel on the control surfaces;
 //!   tilt rotors on shows Q_TILT_TYPE / Q_TILT_MASK; tailsitter and tilt rotor
 //!   both on fails "set TAILSIT_ENABLE 0 or TILT_ENABLE 0".
+//! - Control surfaces: disarmed in FBWA the surfaces work against a tilt, the
+//!   way `app/src/lib/surfaces.ts` tells the pilot (AHRS_TRIM stands in for
+//!   tilting the airframe by hand); AUTOTUNE has its level and axes.
 //!
 //! When `MAVCRAFT_PLANE_WIZARD_DUMP` names a folder, the parameters are
 //! written there (`plane.json`, `quadplane.json`, `quadplane-after.json`,
@@ -175,6 +178,48 @@ fn get(p: &BTreeMap<String, f64>, n: &str) -> f64 {
     *p.get(n).unwrap_or_else(|| panic!("{n} missing"))
 }
 
+/// Setup › Control surfaces, first step: with no output reversed a higher PWM is
+/// the right aileron up, the elevator up and the rudder right.
+fn surfaces_against_a_tilt(link: &Link) {
+    let tilt = |param: &str, v: f64, what: &str, ok: &dyn Fn(&[u16]) -> bool| {
+        link.set(&[(param, v)]);
+        wait_until(what, Duration::from_secs(20), || {
+            let t = link.gcs.telemetry();
+            !t.armed && t.mode == "FBWA" && ok(&t.servo)
+        });
+        link.set(&[(param, 0.0)]);
+    };
+    link.gcs.set_mode("FBWA").expect("FBWA while disarmed");
+    // A trim of the board the other way reads as a tilt: -0.17 rad is 10° right, or 10° nose up.
+    let (ail, elev, rud) = (0, 1, 3);
+    tilt(
+        "AHRS_TRIM_X",
+        -0.17,
+        "roll left against a tilt right",
+        &|s| s[ail] < 1400 && s[rud] < 1450,
+    );
+    tilt(
+        "AHRS_TRIM_X",
+        0.17,
+        "roll right against a tilt left",
+        &|s| s[ail] > 1600 && s[rud] > 1550,
+    );
+    tilt(
+        "AHRS_TRIM_Y",
+        -0.17,
+        "elevator down with the nose up",
+        &|s| s[elev] < 1300,
+    );
+    tilt(
+        "AHRS_TRIM_Y",
+        0.17,
+        "elevator up with the nose down",
+        &|s| s[elev] > 1600,
+    );
+    // The page puts the mode back when it closes.
+    link.gcs.set_mode("MANUAL").expect("MANUAL");
+}
+
 #[test]
 fn ardupilot_plane_wizard_sitl() {
     let Ok(bin) = std::env::var("ARDUPILOT_SITL_PLANE") else {
@@ -194,6 +239,8 @@ fn ardupilot_plane_wizard_sitl() {
         "Q_M_ shows before VTOL is on"
     );
     dump("plane.json", &plane);
+    surfaces_against_a_tilt(&link);
+    assert!(plane.contains_key("AUTOTUNE_LEVEL") && plane.contains_key("AUTOTUNE_AXES"));
 
     // RTL altitude: the Return altitude page writes RTL_ALTITUDE.
     link.set(&[("RTL_ALTITUDE", 80.0)]);

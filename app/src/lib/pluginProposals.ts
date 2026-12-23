@@ -1,8 +1,9 @@
-// Parameter and mission proposals from plugins (params.propose,
-// mission.propose). A proposal never changes anything by itself: it is a
+// Parameter, mission and file proposals from plugins (params.propose,
+// mission.propose, and files.propose in pluginFiles.ts). A proposal never changes anything by itself: it is a
 // card for the pilot. Review puts parameter values into the Params page as
 // unsaved edits, marked with the plugin's name, or the mission into the Plan
 // view as unsaved edits; only the pilot's Write sends either to the vehicle.
+// File changes open in a dialog that shows each file; its button makes them.
 // Each proposal is bound to the vehicle it was made for.
 import { create } from "zustand";
 import i18n from "../i18n";
@@ -19,6 +20,7 @@ import { leaveLibraryMission } from "./missionLibrary";
 import { useApp } from "./store";
 import { useGeo } from "./geofence";
 import { currentCal } from "./calCancel";
+import type { FileChange } from "./tools";
 
 export const MAX_PARAMS = 64;
 export const MAX_ITEMS = 500;
@@ -34,33 +36,43 @@ export interface Proposal {
   id: number;
   plugin: string;
   pluginName: string;
-  kind: "params" | "mission";
+  kind: "params" | "mission" | "files";
   /** The vehicle it was checked against (ai/context vehicleKey). */
   vehicle: string;
   note: string;
   params?: ParamChange[];
   mission?: MissionItem[];
+  files?: ProposedFile[];
 }
 
-export const useProposals = create<{ list: Proposal[] }>(() => ({ list: [] }));
+/** One proposed file change, with what it does on the vehicle now. */
+export interface ProposedFile {
+  change: FileChange;
+  /** The size of the file it replaces or deletes; null for a new one. */
+  replaces: number | null;
+  /** The file it replaces, deletes or renames, as the pilot saw it (size and CRC). */
+  seen: string | null;
+}
+
+export const useProposals = create<{ list: Proposal[]; /** The file proposal open in the review dialog. */ reviewing: number | null }>(() => ({ list: [], reviewing: null }));
 
 let seq = 0;
-class Refused extends Error {}
+export class Refused extends Error {}
 
 // The cards live in the main window: a frame in a pop-out (map, gadget board)
 // is told so instead of getting an id for a card nobody sees.
-function mainOnlyCall() {
+export function mainOnlyCall() {
   if (POPOUT) throw new Refused("proposals can only be made from a plugin in the main window");
 }
 
-function add(p: Omit<Proposal, "id">): number {
+export function addProposal(p: Omit<Proposal, "id">): number {
   const id = ++seq;
   // One open proposal of each kind per plugin: a newer one replaces it.
   useProposals.setState((s) => ({ list: [...s.list.filter((x) => !(x.plugin === p.plugin && x.kind === p.kind)), { ...p, id }] }));
   return id;
 }
 
-const noteOf = (v: unknown) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, MAX_NOTE) : "");
+export const noteOf = (v: unknown) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, MAX_NOTE) : "");
 
 /** The shown vehicle's values of `names` (missing: null). */
 export function readParams(names: unknown): Record<string, number | null> {
@@ -93,7 +105,7 @@ export function proposeParams(plugin: string, pluginName: string, values: unknow
     if (from !== want && !params.some((c) => c.name === r.name)) params.push({ name: r.name, from, to: want });
   }
   if (!params.length) return { id: 0, changes: 0 };
-  return { id: add({ plugin, pluginName, kind: "params", vehicle, note: noteOf(note), params }), changes: params.length };
+  return { id: addProposal({ plugin, pluginName, kind: "params", vehicle, note: noteOf(note), params }), changes: params.length };
 }
 
 /** The plan as plugins see it, without the home row: positions and heights (m, as framed), with the raw command. */
@@ -138,7 +150,7 @@ export function proposeMission(plugin: string, pluginName: string, items: unknow
     const p = (r.params as unknown[] | undefined) ?? [];
     return { seq: i + 1, frame, command, autocontinue: true, param1: num(p[0], 0, "params[0]", i), param2: num(p[1], 0, "params[1]", i), param3: num(p[2], 0, "params[2]", i), param4: num(p[3], 0, "params[3]", i), x: lat, y: lon, z: alt };
   });
-  return { id: add({ plugin, pluginName, kind: "mission", vehicle, note: noteOf(note), mission }), items: mission.length };
+  return { id: addProposal({ plugin, pluginName, kind: "mission", vehicle, note: noteOf(note), mission }), items: mission.length };
 }
 
 export function dismissProposal(id: number) {
@@ -157,6 +169,10 @@ export function reviewProposal(p: Proposal): ReviewResult {
   if (vehicleKey() !== p.vehicle) return "otherVehicle";
   // Not in the middle of a calibration: Review leaves Setup without its cancel step.
   if (currentCal()) return "busy";
+  if (p.kind === "files") {
+    useProposals.setState({ reviewing: p.id });
+    return "ok";
+  }
   const s = useApp.getState();
   if (p.kind === "params" && p.params) {
     for (const c of p.params) stageParam(c.name, c.to, p.vehicle, p.pluginName);
@@ -176,5 +192,6 @@ export function reviewProposal(p: Proposal): ReviewResult {
 /** One line for the card: what it changes. */
 export function proposalSummary(p: Proposal): string {
   if (p.kind === "params") return i18n.t("plugins.proposal.params", { count: p.params?.length ?? 0 });
+  if (p.kind === "files") return i18n.t("plugins.proposal.files", { count: p.files?.length ?? 0 });
   return i18n.t("plugins.proposal.mission", { count: p.mission?.length ?? 0 });
 }

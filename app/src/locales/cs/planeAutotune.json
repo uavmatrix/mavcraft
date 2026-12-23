@@ -1,0 +1,36 @@
+{
+  "lead": "AUTOTUNE létá jako FBWA a z pohybů páček se učí zisky náklonu, klopení a zatáčení. Letadlo s výchozími zisky ho potřebuje brzy: ty jsou jen výchozím bodem.",
+  "level": "Jak důrazně",
+  "levelHelp": "AUTOTUNE_LEVEL. Pro první ladění většiny letadel použijte 6, u velkého bezmotorového letadla 2 nebo 3. Vyšší hodnoty až po dobrém prvním ladění.",
+  "levelKeep": "0: ponechat moje rychlosti náklonu a klopení",
+  "levelUsual": "6: většina letadel",
+  "noAxes": "Není vybrána žádná osa, takže AUTOTUNE nemá co ladit.",
+  "yawOff": "Zatáčení se na tomto letadle přeskočí: jeho regulátor rychlosti zatáčení je vypnutý (YAW_RATE_ENABLE je 0). U většiny letadel je to normální.",
+  "startWith": "AUTOTUNE začne s:",
+  "slot": "polohou přepínače režimu {{n}}",
+  "switch": "RC{{n}} v horní poloze",
+  "noStart": "Zatím nic na vysílačce nespouští AUTOTUNE. Dejte mu polohu na přepínači režimu, nebo vlastní přepínač, který ladí v režimu, ve kterém létáte:",
+  "toModes": "Otevřít Režimy letu",
+  "useChannel": "Použít pro AUTOTUNE",
+  "before": "Před letem",
+  "prep": {
+    "1": "Zkalibrujte vysílačku, aby plné vychýlení páčky dosáhlo plné dráhy.",
+    "2": "Zkontrolujte každou řídicí plochu na stránce Řídicí plochy. AUTOTUNE nezachrání letadlo s obrácenou plochou.",
+    "3": "Nastavte nejnižší a nejvyšší rychlost letu a zkalibrujte senzor rychlosti vzduchu, pokud nějaký je.",
+    "4": "Vyberte klidný den a druhou osobu, která bude zprávy číst nahlas."
+  },
+  "scaling": "Rychlost, pro kterou jsou zisky",
+  "scalingHelp": "SCALING_SPEED. Před laděním ji nastavte blízko cestovní rychlosti. Pozdější změna ladění pokazí.",
+  "flight": "Ladicí let",
+  "slow": "Učí se jen nad {{v}} m/s, nejnižší rychlostí letadla.",
+  "steps": {
+    "1": "Vzlétněte v FBWA nebo MANUAL, vystoupejte do bezpečné výšky a přepněte na AUTOTUNE.",
+    "2": "Náklon: rychle zatlačte páčku na jednu stranu, držte ji, dokud letadlo není nakloněno, pak rychle na druhou stranu.",
+    "3": "Opakujte s krátkými pauzami, dokud zpráva neřekne, že náklon je hotový. Trvá to asi 20 pohybů.",
+    "4": "Totéž udělejte s páčkou klopení. Dbejte na výšku a rychlost.",
+    "5": "Pokud se letadlo začne třást, okamžitě přepněte zpět na FBWA a přistaňte.",
+    "6": "Opusťte AUTOTUNE, až každá osa hlásí hotovo. Hotová osa se uloží; nedokončená se může vrátit ke starým ziskům."
+  },
+  "after": "Potom dolétněte v FBWA a vyzkoušejte nové zisky. Dvě nastavení zbývá doladit ručně: PTCH2SRV_RLL udržuje výšku v zatáčkách, NAVL1_PERIOD určuje, jak přesně letadlo sleduje čáru.",
+  "source": "Podle stránky ArduPilotu Automatic tuning with AUTOTUNE (ardupilot.org, Plane)."
+}

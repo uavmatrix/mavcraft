@@ -1525,7 +1525,9 @@
       "loopRate": "Frequenza del loop",
       "firstHover": "Primo hovering",
       "quicktune": "VTOL Quicktune",
-      "rtl": "Quota di ritorno"
+      "rtl": "Quota di ritorno",
+      "surfaces": "Superfici di controllo",
+      "planeAutotune": "Autotune aereo"
     },
     "px4Later": "La configurazione PX4 arriverà in seguito",
     "rebootNeeded": "Riavvia per applicare",
@@ -5828,7 +5830,9 @@
       "firstHover": "Imposta i valori del primo volo, poi fai un hovering in QSTABILIZE, vicino al suolo.",
       "quicktune": "Attiva Quicktune e assegnagli un interruttore RC. Regola in QLOITER in una giornata calma, a circa 3 m di quota.",
       "serial": "Controlla con cosa comunica ogni porta seriale: ricevitore, GPS, radio telemetrica. Imposta la porta del ricevitore prima di calibrare la radio.",
-      "rangefinder": "Hai un lidar o un sonar? Scegli il tipo e il punto di collegamento. Se no, premi Avanti."
+      "rangefinder": "Hai un lidar o un sonar? Scegli il tipo e il punto di collegamento. Se no, premi Avanti.",
+      "surfaces": "Togli le eliche. Inclina l'aereo, poi muovi le leve e controlla che ogni superficie si muova nel verso giusto.",
+      "planeAutotune": "Dopo un primo volo sicuro: assegna un interruttore ad AUTOTUNE, poi vola per tarare rollio e beccheggio."
     },
     "needed": {
       "frame": "Il telaio non è ancora impostato. Scegline uno, poi riavvia il veicolo.",

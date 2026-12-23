@@ -119,6 +119,19 @@
         "Volný 2- nebo 3polohový přepínač na vysílačce"
       ]
     },
+    "surfaces": {
+      "what": "Zkontrolujte, že se každá řídicí plocha pohybuje správným směrem, nastavte její trim a dráhu a nastavte naklápěcí rotory.",
+      "needs": [
+        "Vozidlo ArduPlane"
+      ]
+    },
+    "planeAutotune": {
+      "what": "Vyladěte náklon a klopení za letu pomocí AUTOTUNE: jak důrazně, které osy a který přepínač ho spustí.",
+      "needs": [
+        "Vozidlo ArduPlane",
+        "Vysílačka s přepínačem režimu nebo volným přepínačem"
+      ]
+    },
     "rtl": {
       "what": "Nastavte výšku, ve které letadlo letí domů při návratu (RTL), a jak QuadPlane přistává po příletu.",
       "needs": [

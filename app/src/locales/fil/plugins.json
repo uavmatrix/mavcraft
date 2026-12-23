@@ -123,6 +123,14 @@
     "preflight_item": {
       "title": "Magdagdag ng preflight item",
       "what": "isang awtomatikong item sa Preflight checklist"
+    },
+    "logs_read": {
+      "title": "Basahin ang flight log",
+      "what": "ang mga log sa computer na ito, bilang numero at event, nang walang posisyon"
+    },
+    "vehicle_files": {
+      "title": "Basahin ang mga file ng drone at magmungkahi ng pagbabago",
+      "what": "habang naka-disarm lang ito; makikita mo ang bawat pagbabago at walang isusulat hangga't hindi mo pinipindot ang Gawin ang mga pagbabago"
     }
   },
   "info": {
@@ -270,7 +278,29 @@
     "more_other": "{{count}} pa",
     "otherVehicle": "Ginawa ito para sa ibang drone.",
     "busy": "Tapusin muna ang calibration.",
-    "stagedHint": "Iminungkahi ng {{plugin}}; ipapadala lang kapag pinindot mo ang Isulat"
+    "stagedHint": "Iminungkahi ng {{plugin}}; ipapadala lang kapag pinindot mo ang Isulat",
+    "files_one": "{{count}} pagbabago sa mga file ng drone",
+    "files_other": "{{count}} pagbabago sa mga file ng drone",
+    "filesHint": "Ipinapakita ng Suriin ang bawat file. Walang magbabago sa drone hangga't hindi ka pumapayag doon."
+  },
+  "files": {
+    "title": "Baguhin ang mga file sa {{name}}",
+    "from": "Iminungkahi ng {{plugin}}",
+    "new": "Bagong file",
+    "replace": "Papalitan ang file na {{size}}",
+    "delete": "Buburahin ang file na {{size}}",
+    "mkdir": "Bagong folder",
+    "rename": "Pinalitan ng pangalan bilang {{to}}",
+    "notText": "Hindi text file kaya hindi maipakita ang laman nito.",
+    "empty": "Walang laman ang file.",
+    "scripts": "Tumatakbo ang Lua script sa flight controller at kayang gawin ang anumang kaya ng autopilot. Pumayag lang kung pinagkakatiwalaan mo sila.",
+    "armed": "I-disarm muna ang drone.",
+    "apply": "Gawin ang mga pagbabago",
+    "sending": "Ipinapadala ang {{path}}",
+    "working": "Ginagawa ang mga pagbabago",
+    "done": "Tapos na. Nasa drone na ang mga pagbabago.",
+    "failed_one": "Huminto pagkatapos ng {{count}} pagbabago.",
+    "failed_other": "Huminto pagkatapos ng {{count}} na pagbabago."
   },
   "suggest": "Magmungkahi ng plugin",
   "howToBuild": "Paano gumawa nito",

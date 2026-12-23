@@ -190,15 +190,17 @@ to them. An update that adds one asks again.
 | `service` | run a page with no window (`service = "service.html"`) while the plugin is on, in the main window: it can watch telemetry and answer the plugin's commands without a gadget shown | medium |
 | `params.propose` | read the shown vehicle's parameters and propose new values: the pilot gets a card, Review puts them into Parameters as unsaved edits marked with the plugin's name, and only Write sends them | medium |
 | `mission.propose` | read the plan and propose a mission: Review puts it into Plan as unsaved edits; only Write sends it | medium |
+| `logs.read` | read the flight logs on this computer through MavCraft's log reader, as numbers and events without positions (full-access plugins) | medium |
 | `ui.replace` | show one of its gadgets full size in place of a built-in view (`[[replaces]]`, ui plugins), only once the pilot turns that on; see [Replacing a view](#replacing-a-view) | medium |
 | `local.server` | listen on 127.0.0.1 (native plugins only; for a full-access program it is a statement, not a limit) | medium |
 | `device.port` | read and write the one serial port, UDP socket or TCP connection the pilot assigns on its page, and publish the values in `[driver]` (drivers only) | high |
 | `vehicle.scripts` | offer Lua scripts (`[[scripts]]`) the pilot can install on the flight controller; only when they press Install, while every drone is disarmed, after a confirm | high |
+| `vehicle.files` | list and read files on the drone MavCraft shows, while it is disarmed, and propose changes: the pilot gets a card, Review shows every file with its contents, and only its Make changes button writes them (full-access plugins) | high |
 | `flight.command` | send typed flight plans through the command gate and supervisor (see [Flying the drone](#flying-the-drone)); shown as a red "Flies the drone" badge, and every drone must be allowed separately | high |
 | `system.full` | run its own program with the user's full rights on this computer (full-access plugins only, see [Full-access (native) plugins](#full-access-native-plugins)); the biggest red label, "Full access to this computer", and a tick of its own at every install and update | **full** (above high) |
 
-There is no permission for raw MAVLink, arming outside the gate, parameters,
-links or files. A driver's `device.port` is not a way to them either: its port
+There is no permission for raw MAVLink, arming outside the gate, writing
+parameters, links, or files without the pilot's button. A driver's `device.port` is not a way to them either: its port
 is one the pilot picks, never a drone link.
 
 ## Replacing a view
@@ -590,7 +592,7 @@ args = ["--quiet"]        # optional, at most 16, passed as they are (no shell)
 A full-access plugin has `[native]` and nothing that needs a page: no
 `entry`, `service`, gadgets, contents or driver. Besides `system.full` it can
 ask for the host API's permissions (`telemetry.read`, `notify`, `storage`,
-`params.propose`, `mission.propose`, `flight.command`) and `local.server`.
+`params.propose`, `mission.propose`, `flight.command`, `logs.read`, `vehicle.files`) and `local.server`.
 `net` isn't offered: its program can reach any host, so "only these domains"
 would be a promise MavCraft can't keep. `[[adds]]` and `[[commands]]` with an
 `open` link work as for other plugins.
@@ -661,6 +663,10 @@ any order (match them by `id`).
 | `flight.params` (rev. 2) | `{ vehicle, names }` (at most 20) → `{ sysid, params: { NAME: number \| null } }`. Read only: nothing writes parameters this way | `flight.command` |
 | `flight.jobs` (rev. 2) | `{}` → its own recent jobs, newest first | `flight.command` |
 | `flight.recipes` (rev. 2) | `{}` → `[{ id, firmware, class, vtol, versions, intents, proofs }]`: the intents proven in SITL per firmware, frame and version | `flight.command` |
+| `logs.list` (rev. 3) | `{ query?, kind?, limit? }` (kind `any`, `tlog`, `bin`, `ulg`) → `{ total, logs: [{ name, path, type, started, lengthS, … }] }`: the flight logs on this computer, newest first | `logs.read` |
+| `logs.read` (rev. 3) | `{ log, what, … }` → one look at a log; see [Logs](#logs) | `logs.read` |
+| `files.list` / `files.read` (rev. 3) | `{ vehicle, path }` → `{ path, entries: [{ name, dir, size }] }` / `{ path, size, text }` (or `base64` when it isn't text; at most 512 KB); see [Files on the drone](#files-on-the-drone) | `vehicle.files` |
+| `files.propose` / `files.proposal` (rev. 3) | `{ vehicle, changes, note? }` → `{ id, changes }`: a card for the pilot / `{ id }` → `{ state, done, error? }`: how it went | `vehicle.files` |
 | `settings.get` (rev. 2) | `{}` → `{ id: value }`: its [`[[settings]]`](#settings), defaults where the pilot set none | none |
 | `status.set` (rev. 2) | `{ lines?: [..], copy?: [{ label, text }] }` → `null`: a small read-only block under its program on its page, until set again or the program stops (`{}` clears it). At most 12 lines of 200 characters (plain text, one line each) and 4 copy buttons; a button shows only its label (40 characters) and puts `text` (at most 4 KB) on the clipboard, so a client configuration with a token is never shown | none |
 
@@ -674,7 +680,8 @@ flight jobs changed, the whole job as `flight.job` gives it), `settings`
 **Versions.** `api` (in plugin.toml and `hello`) is the host API version;
 within it, `hello.revision` says which additions the host has (1 when
 absent): revision 2 added the methods marked "rev. 2", the `settings`
-notification and the plugin's own data folder. A program checks the
+notification and the plugin's own data folder; revision 3 added
+`logs.*` and `files.*`. A program checks the
 revision before it relies on an addition; existing methods never change
 meaning.
 
@@ -694,6 +701,48 @@ Limits: a request line at most 256 KB, 50 requests a second and 8 waiting
 for their answer at once; MavCraft's lines at most 1 MB; a log line is cut at
 500 characters and at most 100 log lines a second are kept. A program that
 doesn't read its stdin loses notifications, not its turn.
+
+<a id="logs"></a>
+**Logs.** `log` is `"latest"` (the newest onboard log, else the newest
+telemetry log), `"open"` (the one open in Log review), or a name or path from
+`logs.list`; no other file can be read. `what` is one of:
+
+- `summary`: the whole flight in short: modes, events with their meaning, the
+  automatic report, vital signs, how it ended. Start here.
+- `moment` (`t`, `before?`, `after?`): what happened around a time.
+- `values` (`message`, `field`, `from?`, `to?`, `armed_only?`, `points?`):
+  one field's extremes, mean, percentiles and shape.
+- `fields` (`query`), `events` (`from?`, `to?`, `query?`), `params` (`query`).
+
+Times are seconds from the start of the log. Positions are left out. The
+first look at a big log takes a while: wait up to two minutes for an answer.
+
+<a id="files-on-the-drone"></a>
+**Files on the drone.** `vehicle` is the sysid of the drone MavCraft shows;
+another one is refused, and so is every call while it is armed. A proposal is
+a list of at most 50 changes, made in order:
+
+```json
+{ "vehicle": 1, "note": "Fixes the height check", "changes": [
+  { "op": "mkdir", "path": "/APM/scripts" },
+  { "op": "write", "path": "/APM/scripts/check.lua", "text": "..." },
+  { "op": "rename", "from": "/APM/old.txt", "to": "/APM/old.bak" },
+  { "op": "delete", "path": "/APM/tmp.bin" }
+] }
+```
+
+`write` takes `text` or `base64` (the whole request line at most 256 KB).
+Paths are full paths; ArduPilot's built-in folders (`@PARAM`, `@SYS`...) can
+be read but not changed. A list that can't be made (no such folder, a file in
+the way) is refused at once. Otherwise the pilot gets a card, and Review
+shows each file, its contents and what it replaces; nothing is written before
+they press **Make changes**. MavCraft then checks that the drone is still
+disarmed and its files are as the pilot saw them, checks each written file
+with the drone's CRC, and stops at the first change that fails. Each file is
+sent as `<name>.new` and takes its place only once it has arrived whole; the
+old file waits as `<name>.old` until then, so those two names must be free. `files.proposal` says
+`waiting`, `working`, `done`, `failed` (after `done` changes, with `error`)
+or `dismissed`.
 
 **Flight commands go only through the gate.** A full-access program could
 technically open a serial port or a MAVLink socket itself; MavCraft can't

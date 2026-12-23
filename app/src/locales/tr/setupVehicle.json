@@ -37,7 +37,8 @@
     "radio": "kumanda kalibrasyonu",
     "px4Cal": "sensör kalibrasyonu",
     "actuators": "eyleyici testi",
-    "dfu": "DFU moduna yeniden başlatma"
+    "dfu": "DFU moduna yeniden başlatma",
+    "surfaces": "kontrol yüzeyi denetimi"
   },
   "frame": {
     "quad": "Quad",
