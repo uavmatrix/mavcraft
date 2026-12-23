@@ -55,5 +55,7 @@ describe("values outside ArduPilot's recommended range", () => {
     expect(useApp.getState().toasts.at(-1)?.text).toContain("0.01");
     // A whole-number parameter takes no decimals on either.
     expect(await mayWrite("RC1_MIN", 1100.5, "ardupilot", { g: "RC1", t: "i" }, 4)).toBe(false);
+    expect(await mayWrite("UNDOCUMENTED", 1100.5, "ardupilot", undefined, 4)).toBe(false);
+    expect(await mayWrite("UNDOCUMENTED", 1100.5, "ardupilot", undefined, 9)).toBe(true);
   });
 });

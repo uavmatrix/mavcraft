@@ -68,7 +68,7 @@ import { commandDef } from "../lib/missionCommands";
 import { isNavWithPosition } from "../lib/mission";
 import { loadPx4Meta, unitLabel, usePx4Meta, type ParamMeta } from "../lib/px4";
 import { fmtAlt, fmtUnit, fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
-import { docFor, loadArduPilotDocs, useParamDocs } from "../lib/paramDocs";
+import { docFor, loadArduPilotDocs, useParamDocs, type Docs } from "../lib/paramDocs";
 import { mayWrite } from "../lib/paramRange";
 import { parseNumberText } from "../lib/numberText";
 import { speedNow } from "../lib/speed";
@@ -707,12 +707,28 @@ function preview(i: PaletteItem, t: TFunction, params: Record<string, Param>, me
   );
 }
 
+/** The parameter docs of the shown vehicle: the ones there, or the ones on their way (asked for as the palette opens). */
+function docsReady(firmware: string | null | undefined): Promise<Docs | null> {
+  const now = () => (firmware === "px4" ? usePx4Meta.getState().params : firmware === "ardupilot" ? useParamDocs.getState().params : null);
+  const coming = () => (firmware === "px4" ? !usePx4Meta.getState().params : firmware === "ardupilot" && useParamDocs.getState().loading);
+  if (!coming()) return Promise.resolve(now());
+  return new Promise((resolve) => {
+    const end = () => {
+      stop.forEach((f) => f());
+      clearTimeout(limit);
+      resolve(now());
+    };
+    const look = () => !coming() && end();
+    const stop = [usePx4Meta.subscribe(look), useParamDocs.subscribe(look)];
+    const limit = setTimeout(end, 5000);
+  });
+}
+
 /** Write a parameter with the same checks as the Params page. */
 async function writeParam(name: string, value: number) {
   const { t, params } = useApp.getState();
   const target = shownSysid();
-  const docs = t?.firmware === "px4" ? usePx4Meta.getState().params : t?.firmware === "ardupilot" ? useParamDocs.getState().params : null;
-  const doc = docFor(docs, name);
+  const doc = docFor(await docsReady(t?.firmware), name);
   if (!(await mayWrite(name, value, t?.firmware, doc, params[name]?.ptype))) return;
   const ok = await run(core.setParam(name, value, target), "palette.preview.paramSet", { name, value });
   if (ok !== undefined && doc?.r) useApp.getState().toast("warn", i18n.t("paramDocs.rebootAfter"));
