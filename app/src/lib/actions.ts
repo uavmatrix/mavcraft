@@ -1,8 +1,8 @@
 import i18n from "../i18n";
 import { applySigning } from "./signing";
 import { core, isCoreError, onCoreEvent, subscribeTelemetry, type CoreEvent, type StatusText } from "./core";
-import { resetCompassCal, watchCompassReboots } from "./compassReboot";
-import { noteParamChanged, onlyFrameParams, noteParamsLoaded, noteVehicleKind, resetFrameBoot, trackReboot } from "./frameReboot";
+import { clearCompassCal, resetCompassCal, watchCompassReboots } from "./compassReboot";
+import { noteParamChanged, onlyFrameParams, noteParamsLoaded, noteRestarted, noteVehicleKind, resetFrameBoot, trackReboot } from "./frameReboot";
 import { onRebootSent } from "./rebootWatch";
 import { forgetVehicles, missionRefusalText } from "./planOnVehicle";
 import { carryLogItem, dropVehicleTexts, isMuted, logItemFor, useMessagePrefs } from "./messageLog";
@@ -416,6 +416,10 @@ async function handleEvent(e: CoreEvent) {
     }
     case "paramProgress":
       s.set({ paramProgress: { received: e.received, total: e.total } });
+      break;
+    case "vehicleRestarted":
+      noteRestarted(e.sysid);
+      clearCompassCal(e.sysid);
       break;
     case "paramsLoaded": {
       const epoch = linkEpoch;
