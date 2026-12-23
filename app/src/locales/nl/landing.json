@@ -38,6 +38,7 @@
   },
   "warn": {
     "steep": "Steiler dan 8°: de meeste vliegtuigen kunnen dit niet volhouden zonder snelheid te winnen. Maak de finale langer of de nadering lager.",
+    "refused": "PX4 start geen missie met een finale steiler dan {{max}}° (FW_LND_ANG). Maak de finale langer of de nadering lager.",
     "shallow": "Ondieper dan 2°: een lange, lage finale over wat er voor de baan ligt.",
     "shortVtol": "Korte nadering: het vliegtuig kan het punt passeren voordat het tot zweven is afgeremd.",
     "lowLoiter": "De nadertoogte is te laag om in cirkels te vliegen."

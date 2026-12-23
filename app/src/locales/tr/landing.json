@@ -38,6 +38,7 @@
   },
   "warn": {
     "steep": "8°'den dik: çoğu uçak hız kazanmadan bunu koruyamaz. Finali uzatın veya yaklaşmayı alçaltın.",
+    "refused": "PX4, finali {{max}}°'den (FW_LND_ANG) dik olan bir görevi başlatmaz. Finali uzatın veya yaklaşmayı alçaltın.",
     "shallow": "2°'den sığ: pistten önceki her şeyin üzerinden uzun ve alçak bir final.",
     "shortVtol": "Kısa yaklaşma: uçak, havada asılmaya yavaşlamadan noktayı geçebilir.",
     "lowLoiter": "Yaklaşma irtifası daire çizmek için düşük."

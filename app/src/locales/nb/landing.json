@@ -38,6 +38,7 @@
   },
   "warn": {
     "steep": "Brattere enn 8°: de fleste fly klarer ikke dette uten å få fart. Gjør sluttnavigeringen lengre eller innflyvingen lavere.",
+    "refused": "PX4 starter ikke et oppdrag der siste del av innflyvingen er brattere enn {{max}}° (FW_LND_ANG). Gjør den lengre eller innflyvingen lavere.",
     "shallow": "Slakere enn 2°: en lang, lav sluttnavigering over det som er før rullebanen.",
     "shortVtol": "En kort innflyvning: flyet kan passere punktet før det har bremset ned til sveving.",
     "lowLoiter": "Innflyvingshøyden er lav for sirkling."

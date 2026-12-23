@@ -20,6 +20,8 @@ pub mod cmd {
     pub const NAV_VTOL_TAKEOFF: u16 = 84;
     pub const DO_JUMP: u16 = 177;
     pub const DO_CHANGE_SPEED: u16 = 178;
+    pub const DO_SET_HOME: u16 = 179;
+    pub const DO_LAND_START: u16 = 189;
     pub const DO_MOUNT_CONTROL: u16 = 205;
     pub const NAV_FENCE_RETURN_POINT: u16 = 5000;
     pub const NAV_FENCE_POLYGON_VERTEX_INCLUSION: u16 = 5001;
@@ -310,6 +312,20 @@ pub fn px4_outgoing(items: &[MissionItem], from: &Px4Start) -> Vec<MissionItem> 
             it.param4 = 0.0;
         }
     }
+    // PX4 takes a command without a place only in the MISSION frame and
+    // refuses the whole plan otherwise. The start of a landing is one there;
+    // ArduPilot has a place in it (the landing nearest to the plane). Home set
+    // to where the vehicle is may still have the place of the row it was made
+    // from. A home set to a place stays as it is: PX4 can't, and says so.
+    for it in &mut out {
+        let here = it.command == cmd::DO_SET_HOME && it.param1 == 1.0;
+        if it.command == cmd::DO_LAND_START || here {
+            (it.x, it.y, it.z) = (0.0, 0.0, 0.0);
+            it.frame = FRAME_MISSION;
+        } else if !has_place(it.command) {
+            it.frame = FRAME_MISSION;
+        }
+    }
     renumber(&mut out);
     // Pitch, roll and yaw count for PX4 only in this mode; 0 is "retract",
     // which levels the camera. ArduPilot has no mode in a plan. Without an
@@ -579,6 +595,34 @@ mod tests {
         };
         assert_eq!(marked(false), [true, false, false]);
         assert_eq!(marked(true), [false; 3]);
+    }
+
+    /// PX4 refuses a plan with a command that has no place in a frame with
+    /// one: the landing tool's first row, and every such row of a Mission
+    /// Planner file.
+    #[test]
+    fn px4_gets_commands_without_a_place_in_the_mission_frame() {
+        let row = |command| MissionItem {
+            command,
+            ..MissionItem::waypoint(0, 59.9, 10.7, 40.0)
+        };
+        let mut ui = px4_incoming(vec![], (59.9, 10.7, 30.0));
+        ui.extend([row(16), row(cmd::DO_CHANGE_SPEED), row(195)]);
+        ui.extend([row(cmd::DO_LAND_START), row(31), row(21)]);
+        let out = px4_outgoing(&ui, &Px4Start::default());
+        let frames: Vec<u8> = out.iter().map(|i| i.frame).collect();
+        assert_eq!(frames, [3, FRAME_MISSION, 3, FRAME_MISSION, 3, 3]);
+        assert_eq!((out[3].x, out[3].y, out[3].z), (0.0, 0.0, 0.0));
+
+        // Home where the vehicle is, and at a place.
+        let mut here = row(cmd::DO_SET_HOME);
+        here.param1 = 1.0;
+        let out = px4_outgoing(&[here, row(cmd::DO_SET_HOME)], &Px4Start::default());
+        assert_eq!(
+            (out[0].frame, out[0].x, out[0].z),
+            (FRAME_MISSION, 0.0, 0.0)
+        );
+        assert_eq!((out[1].frame, out[1].x), (3, 59.9));
     }
 
     /// Mode 0 levels the camera instead of aiming it; a mode that is set stays.

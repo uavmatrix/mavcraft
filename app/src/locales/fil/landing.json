@@ -38,6 +38,7 @@
   },
   "warn": {
     "steep": "Mas matarik sa 8°: hindi ito kayang panatilihin ng karamihan sa eroplano nang hindi bumibilis. Gawing mas mahaba ang final o mas mababa ang approach.",
+    "refused": "Hindi sisimulan ng PX4 ang misyon na may final na mas matarik sa {{max}}° (FW_LND_ANG). Gawing mas mahaba ang final o mas mababa ang approach.",
     "shallow": "Mas patag sa 2°: mahaba at mababang final sa ibabaw ng anumang nasa unahan ng runway.",
     "shortVtol": "Maikling approach: maaaring malampasan ng eroplano ang punto bago pa ito bumagal para mag-hover.",
     "lowLoiter": "Mababa ang taas ng approach para sa pag-ikot."

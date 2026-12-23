@@ -38,6 +38,7 @@
   },
   "warn": {
     "steep": "Más de 8°: la mayoría de aviones no pueden mantenerlo sin ganar velocidad. Alarga el final o baja la aproximación.",
+    "refused": "PX4 no inicia una misión con un final de más de {{max}}° (FW_LND_ANG). Alarga el final o baja la aproximación.",
     "shallow": "Menos de 2°: un final largo y bajo sobre lo que haya antes de la pista.",
     "shortVtol": "Aproximación corta: el avión puede pasar del punto antes de frenar hasta el vuelo estacionario.",
     "lowLoiter": "La altura de aproximación es baja para dar vueltas."
