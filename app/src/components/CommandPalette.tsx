@@ -79,7 +79,6 @@ import { pluginCommands, runPluginCommand } from "../lib/pluginCommands";
 import { openPluginPage } from "../lib/pluginNav";
 import { useAiTab } from "../lib/ai/settings";
 import { forgetOpenLinks } from "../lib/savedFleets";
-import { useFlightModes } from "../lib/flightModes";
 import {
   GROUP_ORDER,
   parseCommand,
@@ -147,7 +146,7 @@ export function CommandPalette() {
 function Palette() {
   const { t } = useTranslation();
   const s = useApp();
-  const modes = useFlightModes();
+  const modes = useApp((s) => s.modes);
   const [q, setQ] = useState("");
   const [scope, setScope] = useState<Scope>("all");
   const [sel, setSel] = useState(0);

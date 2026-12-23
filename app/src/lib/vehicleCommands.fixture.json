@@ -64,7 +64,6 @@
       "FOLLOW",
       "ZIGZAG",
       "SYSTEMID",
-      "AUTOROTATE",
       "AUTO_RTL"
     ],
     "vtol": "no"
@@ -492,11 +491,9 @@
       "ALTITUDE_CRUISE",
       "POSCTL",
       "POSCTL_SLOW",
-      "ORBIT",
       "HOLD",
       "MISSION",
       "TAKEOFF",
-      "VTOL_TAKEOFF",
       "LAND",
       "RTL",
       "PRECLAND",
@@ -547,15 +544,11 @@
       "ALTITUDE_CRUISE",
       "POSCTL",
       "POSCTL_SLOW",
-      "ORBIT",
       "HOLD",
       "MISSION",
       "TAKEOFF",
-      "VTOL_TAKEOFF",
       "LAND",
       "RTL",
-      "PRECLAND",
-      "FOLLOW_TARGET",
       "OFFBOARD"
     ],
     "vtol": "yes"
@@ -606,15 +599,11 @@
       "ALTITUDE_CRUISE",
       "POSCTL",
       "POSCTL_SLOW",
-      "ORBIT",
       "HOLD",
       "MISSION",
       "TAKEOFF",
-      "VTOL_TAKEOFF",
       "LAND",
       "RTL",
-      "PRECLAND",
-      "FOLLOW_TARGET",
       "OFFBOARD"
     ],
     "vtol": "no"
@@ -665,15 +654,11 @@
       "ALTITUDE_CRUISE",
       "POSCTL",
       "POSCTL_SLOW",
-      "ORBIT",
       "HOLD",
       "MISSION",
       "TAKEOFF",
-      "VTOL_TAKEOFF",
       "LAND",
       "RTL",
-      "PRECLAND",
-      "FOLLOW_TARGET",
       "OFFBOARD"
     ],
     "vtol": "unknown"
@@ -696,26 +681,17 @@
       "speed_modes": [],
       "supported": true,
       "takeoff": null,
-      "takeoff_mode": "TAKEOFF"
+      "takeoff_mode": null
     },
     "firmware": "px4",
     "modes": [
       "MANUAL",
       "STABILIZED",
       "ACRO",
-      "ALTCTL",
-      "ALTITUDE_CRUISE",
       "POSCTL",
-      "POSCTL_SLOW",
-      "ORBIT",
       "HOLD",
       "MISSION",
-      "TAKEOFF",
-      "VTOL_TAKEOFF",
-      "LAND",
       "RTL",
-      "PRECLAND",
-      "FOLLOW_TARGET",
       "OFFBOARD"
     ],
     "vtol": "no"
@@ -738,26 +714,17 @@
       "speed_modes": [],
       "supported": true,
       "takeoff": null,
-      "takeoff_mode": "TAKEOFF"
+      "takeoff_mode": null
     },
     "firmware": "px4",
     "modes": [
       "MANUAL",
       "STABILIZED",
       "ACRO",
-      "ALTCTL",
-      "ALTITUDE_CRUISE",
       "POSCTL",
-      "POSCTL_SLOW",
-      "ORBIT",
       "HOLD",
       "MISSION",
-      "TAKEOFF",
-      "VTOL_TAKEOFF",
-      "LAND",
       "RTL",
-      "PRECLAND",
-      "FOLLOW_TARGET",
       "OFFBOARD"
     ],
     "vtol": "no"
