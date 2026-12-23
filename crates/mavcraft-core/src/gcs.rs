@@ -3926,15 +3926,42 @@ fn download_exchange(
 }
 
 /// Whether the vehicle holds the item that was sent. Vehicles store less than
-/// they are sent (heights in cm, no unused fields), so this compares the
-/// command and, where it has one, the place.
+/// they are sent (heights in cm, whole numbers, 0 for a field the command
+/// doesn't use), so small differences and a 0 don't count.
 fn same_item(sent: &MISSION_ITEM_INT_DATA, held: &MISSION_ITEM_INT_DATA) -> bool {
     let command = crate::newcmd::command_of(sent);
-    command == crate::newcmd::command_of(held)
-        && (!crate::mission::has_place(command)
-            || (sent.x.abs_diff(held.x) <= 10
-                && sent.y.abs_diff(held.y) <= 10
-                && (sent.z - held.z).abs() < 0.1))
+    if command != crate::newcmd::command_of(held) {
+        return false;
+    }
+    let params = [
+        (sent.param1, held.param1),
+        (sent.param2, held.param2),
+        (sent.param3, held.param3),
+    ];
+    if params
+        .iter()
+        .any(|(s, h)| h.is_finite() && *h != 0.0 && (s - h).abs() >= 1.0)
+    {
+        return false;
+    }
+    // Fence corners and rally points come back in the frame the vehicle keeps
+    // them in; a mission item's height is measured from what was asked for.
+    let mission = sent.mission_type == MavMissionType::MAV_MISSION_TYPE_MISSION;
+    !crate::mission::has_place(command)
+        || (sent.x.abs_diff(held.x) <= 10
+            && sent.y.abs_diff(held.y) <= 10
+            && (sent.z - held.z).abs() < 0.1
+            && (!mission || height_from(sent.frame) == height_from(held.frame)))
+}
+
+/// What a frame's height is measured from: the sea, home or the ground.
+fn height_from(f: MavFrame) -> MavFrame {
+    match f {
+        MavFrame::MAV_FRAME_GLOBAL_INT => MavFrame::MAV_FRAME_GLOBAL,
+        MavFrame::MAV_FRAME_GLOBAL_RELATIVE_ALT_INT => MavFrame::MAV_FRAME_GLOBAL_RELATIVE_ALT,
+        MavFrame::MAV_FRAME_GLOBAL_TERRAIN_ALT_INT => MavFrame::MAV_FRAME_GLOBAL_TERRAIN_ALT,
+        f => f,
+    }
 }
 
 /// How long the vehicle may be silent after the last item before the upload
@@ -4012,7 +4039,7 @@ fn upload_exchange_within(
                 mt,
                 sys,
                 comp,
-                1,
+                3,
                 Duration::from_millis(1500),
                 send,
                 &mut |wait| {
@@ -4045,7 +4072,10 @@ fn upload_exchange_within(
                     let own = usize::from(!px4 && mt == MavMissionType::MAV_MISSION_TYPE_MISSION);
                     let same = back.len() == total
                         && items.iter().zip(&back).skip(own).all(|(it, b)| {
-                            to_item_int(it, px4, sys, comp).is_ok_and(|a| same_item(&a, b))
+                            to_item_int(it, px4, sys, comp).is_ok_and(|mut a| {
+                                a.mission_type = mt;
+                                same_item(&a, b)
+                            })
                         });
                     if !same {
                         return Err(Error::Timeout("mission upload"));
@@ -4521,6 +4551,29 @@ mod upload_exchange_tests {
         let (r, counts) = lossy_vehicle(1, false, |it| it);
         assert!(matches!(r, Err(Error::Timeout(_))), "{r:?}");
         assert_eq!(counts, 1);
+    }
+
+    #[test]
+    fn an_item_with_other_settings_is_not_the_same() {
+        let item = |command, param1, frame| {
+            let it = MissionItem {
+                command,
+                param1,
+                frame,
+                ..MissionItem::waypoint(1, 59.9, 10.7, 30.0)
+            };
+            to_item_int(&it, false, 1, 1).unwrap()
+        };
+        // 5003: a fence circle, param1 its radius.
+        assert!(same_item(&item(5003, 100.4, 0), &item(5003, 100.0, 0)));
+        assert!(!same_item(&item(5003, 100.0, 0), &item(5003, 500.0, 0)));
+        // A waypoint 30 m above home, and 30 m above the sea.
+        assert!(same_item(&item(16, 0.0, 3), &item(16, 0.0, 6)));
+        assert!(!same_item(&item(16, 0.0, 3), &item(16, 0.0, 0)));
+        // The vehicle keeps no value for this field.
+        assert!(same_item(&item(16, 5.0, 3), &item(16, 0.0, 3)));
+        // A jump to another row.
+        assert!(!same_item(&item(177, 2.0, 2), &item(177, 3.0, 2)));
     }
 
     #[test]
