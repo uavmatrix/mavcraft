@@ -7,7 +7,7 @@ vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) })
 import type { FleetVehicle } from "./core";
 import { useFleet } from "./fleet";
 import { useApp } from "./store";
-import { changes, discard, edit, openReview, resetTune, useTune, writeReviewed } from "./tuneStore";
+import { changes, discard, edit, openReview, resetTune, reviewUndo, useTune, writeReviewed } from "./tuneStore";
 
 const params = {
   ATC_RAT_RLL_P: { value: 0.135 },
@@ -99,5 +99,46 @@ describe("writing the reviewed edits", () => {
     invoke.mockImplementation(async (cmd) => void (cmd === "set_param" && show(2)));
     await writeReviewed();
     expect(useTune.getState()).toMatchObject({ pending: {}, review: null, writing: false, last: {} });
+  });
+  it("takes the write back without the edits that wait, and keeps those", async () => {
+    await writeReviewed();
+    useApp.setState({ params: { ...params, ATC_RAT_RLL_P: { value: 0.15 } } as never });
+    edit("ATC_RAT_PIT_P", 0.2);
+    reviewUndo();
+    expect(useTune.getState().review).toMatchObject([{ name: "ATC_RAT_RLL_P", from: 0.15, to: 0.135 }]);
+    await writeReviewed();
+    expect(setParams().at(-1)?.[1]).toMatchObject({ name: "ATC_RAT_RLL_P", value: 0.135 });
+    expect(useTune.getState().pending).toEqual({ ATC_RAT_PIT_P: 0.2 });
+  });
+  it("can go back to a value outside the hard limits, which the vehicle had", async () => {
+    useTune.setState({ pending: {}, last: { ATC_RAT_RLL_P: 0.9 } });
+    reviewUndo();
+    expect(useTune.getState().review).toMatchObject([{ to: 0.9, flags: ["safe", "jump"] }]);
+    await writeReviewed();
+    expect(setParams().at(-1)?.[1]).toMatchObject({ value: 0.9 });
+  });
+  it("keeps an edit that waits for the very value that goes back", async () => {
+    await writeReviewed();
+    useApp.setState({ params: { ...params, ATC_RAT_RLL_P: { value: 0.15 } } as never });
+    edit("ATC_RAT_RLL_P", 0.2);
+    reviewUndo();
+    await writeReviewed();
+    expect(setParams().at(-1)?.[1]).toMatchObject({ value: 0.135 });
+    expect(useTune.getState().pending).toEqual({ ATC_RAT_RLL_P: 0.2 });
+  });
+  it("can try again what didn't go back", async () => {
+    useTune.setState({ pending: {}, last: { ATC_RAT_RLL_P: 0.2, ATC_RAT_PIT_P: 0.3 } });
+    invoke.mockImplementation(async (cmd, a) => {
+      if (cmd === "set_param" && (a as { name: string }).name === "ATC_RAT_PIT_P") throw new Error("no answer");
+    });
+    reviewUndo();
+    await writeReviewed();
+    expect(useTune.getState()).toMatchObject({ pending: {}, review: null, last: { ATC_RAT_PIT_P: 0.3 } });
+    expect(useTune.getState().last).not.toHaveProperty("ATC_RAT_RLL_P");
+  });
+  it("has nothing to take back when the vehicle has the values already", () => {
+    useTune.setState({ pending: {}, review: null, last: { ATC_RAT_RLL_P: 0.135 } });
+    reviewUndo();
+    expect(useTune.getState()).toMatchObject({ review: null, last: {} });
   });
 });
