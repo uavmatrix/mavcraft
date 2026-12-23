@@ -1207,8 +1207,16 @@ pub fn mode_to_arm_in(kind: Kind, mode: &str) -> Option<&'static str> {
             ],
             "GUIDED",
         ),
-        // AUTO is fine here, and FBWA leaves the throttle to the pilot until the mission starts.
-        VehicleClass::Plane => (&["RTL", "QRTL", "QLAND", "LOITER_ALT_QLAND"], "FBWA"),
+        // AUTO is fine here. FBWA leaves the throttle to the pilot until the
+        // mission starts, but Q_OPTIONS can keep a QuadPlane from arming in it.
+        VehicleClass::Plane => (
+            &["RTL", "QRTL", "QLAND", "LOITER_ALT_QLAND"],
+            if kind.vtol == Vtol::Yes {
+                "GUIDED"
+            } else {
+                "FBWA"
+            },
+        ),
         VehicleClass::Rover | VehicleClass::Boat => (&["RTL", "SMART_RTL"], "HOLD"),
         _ => return None,
     };
@@ -1330,6 +1338,11 @@ mod tests {
                 assert_eq!(mode_to_arm_in(ap, m), None, "{m}");
             }
         }
+        let quadplane = Kind {
+            vtol: Vtol::Yes,
+            ..k(Firmware::ArduPilot, VehicleClass::Plane)
+        };
+        assert_eq!(mode_to_arm_in(quadplane, "QRTL"), Some("GUIDED"));
         let px4 = k(Firmware::Px4, VehicleClass::Copter);
         assert_eq!(mode_to_arm_in(px4, "RTL"), None);
     }

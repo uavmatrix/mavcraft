@@ -2694,7 +2694,7 @@ impl Gcs {
             ) {
                 return Err(e);
             }
-            if let Some(m) = autopilot::mode_to_arm_in(kind, &t.mode) {
+            if let Some(m) = autopilot::mode_to_arm_in(self.vehicle_kind_vtol()?, &t.mode) {
                 self.set_mode_on(kind, m)?;
                 still()?;
             }

@@ -560,6 +560,20 @@ impl Pilot {
         self.arrives(home, east, north, alt);
     }
 
+    /// Set home to `home` again, as from the map. A vehicle takes the place
+    /// it is armed at for home, which may be where its last flight ended.
+    pub fn home_back(&self, home: &MissionItem) {
+        let step = self.run(FleetAction::SetHome {
+            lat: home.x,
+            lon: home.y,
+            alt: None,
+        });
+        assert!(matches!(step, FleetStep::Done), "{step:?}");
+        let t = self.gcs.telemetry();
+        let (east, north) = local((home.x, home.y), t.home_lat, t.home_lon);
+        assert!(east.hypot(north) < 1.0, "home {east} E {north} N");
+    }
+
     pub fn arrives(&self, home: &MissionItem, east: f64, north: f64, alt: f32) -> Vec<Sample> {
         record(&self.gcs, home, "hover", Duration::from_secs(90), |t| {
             let s = &t[t.len() - 1];

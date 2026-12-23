@@ -307,6 +307,8 @@ fn px4_quad_returns_to_the_rally_point_also_without_a_link() {
     // Again, but now nobody presses Return: the link goes. First three
     // timeouts long with the link up: it must not fail safe then.
     v.hover_at(home, 90.0, 0.0, 15.0);
+    // It took off from the rally point: without this, home would be there too.
+    v.home_back(home);
     for _ in 0..150 {
         let s = flown::sample(gcs, home, Instant::now());
         assert!(

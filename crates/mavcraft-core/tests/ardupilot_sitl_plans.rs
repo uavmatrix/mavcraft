@@ -201,6 +201,9 @@ fn quadplane_flies_the_plan_and_its_landing() {
         ..WING
     };
     flown::check(&p, &track, &tol, true);
+    // Also with "only arm in a Q mode or Auto" (Q_OPTIONS bit 18).
+    let options = v.gcs.param("Q_OPTIONS").unwrap() as u32 | 1 << 18;
+    v.set("Q_OPTIONS", options as f64);
     starts_again(&v, "QRTL");
 }
 
@@ -311,6 +314,8 @@ fn copter_returns_to_the_rally_point_also_without_a_link() {
     // timeouts long with the link up: it must not fail safe then.
     gcs.set_mode("GUIDED").unwrap();
     v.hover_at(home, 90.0, 0.0, 15.0);
+    // It took off from the rally point: without this, home would be there too.
+    v.home_back(home);
     for _ in 0..150 {
         let s = flown::sample(gcs, home, Instant::now());
         assert!(
