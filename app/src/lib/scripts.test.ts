@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { appletVehicle, isEngineInfo, filterApplets, lastError, linesForScript, markChanged, newScriptTemplate, parseLuaError, patchScripts, scriptName, scriptsOwner, scriptStatus, showScriptsOf, takeMessages, useScripts, type Applet, type ConsoleLine } from "./scripts";
+import { appletVehicle, isEngineInfo, filterApplets, lastError, linesForScript, markChanged, newScriptTemplate, noteScriptingEnable, noteScriptsBoot, parseLuaError, patchScripts, scriptName, scriptsOwner, scriptStatus, showScriptsOf, takeMessages, useScripts, type Applet, type ConsoleLine } from "./scripts";
 
 let id = 0;
 const line = (text: string, severity = 6): ConsoleLine => ({ id: id++, at: 0, severity, text, error: parseLuaError(text) });
@@ -131,5 +131,46 @@ describe("scripts of several drones", () => {
     takeMessages([...list(), { severity: 6, text: "hello", t_ms: 3000 }], 5);
     expect(useScripts.getState().lines).toHaveLength(before + 1);
     expect([...useScripts.getState().changed]).toContain("a.lua");
+  });
+});
+
+describe("scripting turned on needs a reboot", () => {
+  const waits = () => useScripts.getState().needsReboot;
+  beforeEach(() => {
+    showScriptsOf(2);
+    noteScriptsBoot(2);
+    showScriptsOf(1);
+    noteScriptsBoot(1);
+  });
+
+  it("asks for it from the moment it is on until the vehicle has started again", () => {
+    noteScriptingEnable(1, 0, 1);
+    expect(waits()).toBe(true);
+    noteScriptsBoot(1);
+    expect(waits()).toBe(false);
+  });
+  it("says nothing when scripting was already on, or its state only got known", () => {
+    noteScriptingEnable(1, undefined, 1);
+    noteScriptingEnable(1, 1, 1);
+    expect(waits()).toBe(false);
+  });
+  it("stops asking when it is turned off again", () => {
+    noteScriptingEnable(1, 0, 1);
+    noteScriptingEnable(1, 1, 0);
+    expect(waits()).toBe(false);
+  });
+  it("stops asking when the engine turns out to run", () => {
+    noteScriptingEnable(1, 0, 1);
+    takeMessages([{ severity: 6, text: "EKF3 active", t_ms: 91000 }], 5);
+    expect(waits()).toBe(true);
+    takeMessages([{ severity: 2, text: "Scripting: restarted", t_ms: 92000 }], 6);
+    expect(waits()).toBe(false);
+  });
+  it("keeps it per drone", () => {
+    noteScriptingEnable(1, 0, 1);
+    showScriptsOf(2);
+    expect(waits()).toBe(false);
+    showScriptsOf(1);
+    expect(waits()).toBe(true);
   });
 });

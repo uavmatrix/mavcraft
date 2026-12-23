@@ -5,7 +5,9 @@ import { invoke } from "./vehicleInvoke";
 import { create } from "zustand";
 import type { StatusText, VehicleClass } from "./core";
 import type { DirEntry } from "./tools";
+import { stillWaiting } from "./compassReboot";
 import { shownSysid, useFleet } from "./fleet";
+import { onRebootSent } from "./rebootWatch";
 import { useApp } from "./store";
 
 export interface ScriptsListing {
@@ -236,6 +238,8 @@ interface ScriptsState {
   filter: ConsoleFilter;
   /** Scripts saved, added or removed since the last restart. */
   changed: Set<string>;
+  /** Scripting was turned on since the vehicle started: its engine only starts at boot. */
+  needsReboot: boolean;
   busy: "save" | "restart" | "upload" | "install" | null;
   applets: AppletIndex | null;
   appletsLoading: boolean;
@@ -258,6 +262,7 @@ export const useScripts = create<ScriptsState>((set) => ({
   lines: [],
   filter: "all",
   changed: new Set(),
+  needsReboot: false,
   busy: null,
   applets: null,
   appletsLoading: false,
@@ -270,9 +275,9 @@ export const useScripts = create<ScriptsState>((set) => ({
 }));
 
 /** What belongs to one drone: its folder, the scripts open from it with unsaved edits, and its output. */
-type OfVehicle = Pick<ScriptsState, "listing" | "loading" | "error" | "open" | "buffers" | "lines" | "changed" | "busy">;
-const blank = (): OfVehicle => ({ listing: null, loading: false, error: null, open: null, buffers: {}, lines: [], changed: new Set(), busy: null });
-const ofVehicle = ({ listing, loading, error, open, buffers, lines, changed, busy }: OfVehicle): OfVehicle => ({ listing, loading, error, open, buffers, lines, changed, busy });
+type OfVehicle = Pick<ScriptsState, "listing" | "loading" | "error" | "open" | "buffers" | "lines" | "changed" | "needsReboot" | "busy">;
+const blank = (): OfVehicle => ({ listing: null, loading: false, error: null, open: null, buffers: {}, lines: [], changed: new Set(), needsReboot: false, busy: null });
+const ofVehicle = ({ listing, loading, error, open, buffers, lines, changed, needsReboot, busy }: OfVehicle): OfVehicle => ({ listing, loading, error, open, buffers, lines, changed, needsReboot, busy });
 
 let owner: number | null = null;
 const kept = new Map<number, OfVehicle>();
@@ -325,7 +330,20 @@ export function takeMessages(msgs: StatusText[], at: number | null) {
   const s = useScripts.getState();
   const lines = [...s.lines, ...fresh.map((m) => toLine(m, at))].slice(-MAX_LINES);
   const restarted = fresh.some((m) => isRestart(m.text));
-  s.set(restarted ? { lines, changed: new Set() } : { lines });
+  // The engine only speaks while it runs, so it needs no reboot after all.
+  const running = fresh.some((m) => m.text.startsWith("Scripting: "));
+  s.set({ lines, ...(restarted ? { changed: new Set<string>() } : {}), ...(running ? { needsReboot: false } : {}) });
+}
+
+/** SCR_ENABLE of drone `of` went from `was` to `now`, from whichever page. */
+export function noteScriptingEnable(of: number | null, was: number | undefined, now: number | undefined) {
+  if (was === undefined || now === undefined || was > 0 === now > 0) return;
+  patchScripts(of, () => ({ needsReboot: now > 0 }));
+}
+
+/** Drone `of` started again: scripting runs if it is on. */
+export function noteScriptsBoot(of: number | null) {
+  patchScripts(of, () => ({ needsReboot: false }));
 }
 
 /** Feed new STATUSTEXT into the console. Safe to call more than once. */
@@ -339,6 +357,20 @@ export function watchConsole() {
   useApp.subscribe((s, prev) => {
     follow(); // before its messages, so they land with the right drone
     if (s.messages !== prev.messages) takeMessages(s.messages, Date.now());
+    if (s.params !== prev.params && s.paramsOf !== null && s.paramsOf === prev.paramsOf) {
+      noteScriptingEnable(s.paramsOf, prev.params.SCR_ENABLE?.value, s.params.SCR_ENABLE?.value);
+    }
+  });
+  onRebootSent((sent) => {
+    const of = shownSysid();
+    if (of !== null) sent.then(() => noteScriptsBoot(of), () => {});
+  });
+  // One that went away may have been restarted by hand.
+  useFleet.subscribe((s, before) => {
+    const waiting = [...kept].filter(([, k]) => k.needsReboot).map(([id]) => id);
+    if (owner !== null && useScripts.getState().needsReboot) waiting.push(owner);
+    const left = stillWaiting(waiting, s.vehicles, before.vehicles);
+    waiting.filter((id) => !left.includes(id)).forEach(noteScriptsBoot);
   });
 }
 
