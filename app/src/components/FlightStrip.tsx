@@ -13,7 +13,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { FleetVehicle } from "../lib/core";
 import { openPreview, useFleet } from "../lib/fleet";
-import { VTOL_FORWARD, VTOL_HOVER } from "../lib/fleetPlan";
+import { switchesForward, VTOL_FORWARD, VTOL_HOVER } from "../lib/fleetPlan";
 import { mapCommand, mapTargets } from "../lib/mapTools";
 import { useBlocker } from "../lib/placement";
 import { live, useApp } from "../lib/store";
@@ -54,8 +54,7 @@ export interface StripItem {
 }
 
 const anyArmed = (c: StripCtx) => c.targets.some((v) => v.armed);
-/** Any VTOL among the targets that isn't in forward flight (or on its way): the switch offers that first. */
-const hovers = (c: StripCtx) => c.targets.some((v) => v.commands.vtol_transition && v.vtol_state !== VTOL_FORWARD && v.vtol_state !== 1);
+const toForward = (c: StripCtx) => switchesForward(c.targets);
 const ids = (c: StripCtx) => c.targets.map((v) => v.sysid);
 
 export const FLIGHT_STRIP: StripItem[] = [
@@ -117,12 +116,12 @@ export const FLIGHT_STRIP: StripItem[] = [
     // PX4 VTOLs: to forward flight while hovering, back to hover else. It
     // moves the vehicle, so it gets the preview and its slide.
     id: "vtolTransition",
-    icon: (c) => (hovers(c) ? PlaneIcon : Fan),
-    label: (c) => (hovers(c) ? "flightStrip.vtolForward" : "flightStrip.vtolHover"),
-    help: (c) => (hovers(c) ? "fleet.action.vtolForward" : "fleet.action.vtolHover"),
+    icon: (c) => (toForward(c) ? PlaneIcon : Fan),
+    label: (c) => (toForward(c) ? "flightStrip.vtolForward" : "flightStrip.vtolHover"),
+    help: (c) => (toForward(c) ? "fleet.action.vtolForward" : "fleet.action.vtolHover"),
     shown: (c) => c.targets.some((v) => v.commands.vtol_transition),
     enabled: (c) => c.targets.some((v) => v.airborne && (v.vtol_state === VTOL_HOVER || v.vtol_state === VTOL_FORWARD)),
-    run: (c) => openPreview("vtolTransition", ids(c), { forward: hovers(c) }, "strip"),
+    run: (c) => openPreview("vtolTransition", ids(c), { forward: toForward(c) }, "strip"),
   },
   {
     // Planes (and VTOL flying as planes): the circle radius of Loiter,

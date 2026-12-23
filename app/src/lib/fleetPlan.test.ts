@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FleetVehicle, Firmware, VehicleClass, VehicleCommands, Vtol } from "./core";
-import { armFirstOffer, fmtDist, holdMode, landMode, maxCircleSpeed, planAction, rtlMode } from "./fleetPlan";
+import { armFirstOffer, fmtDist, holdMode, landMode, maxCircleSpeed, planAction, rtlMode, switchesForward } from "./fleetPlan";
 // Written by the core's own tests from its per-vehicle tables (autopilot.rs).
 import table from "./vehicleCommands.fixture.json";
 
@@ -148,6 +148,20 @@ describe("planAction", () => {
 describe("map commands", () => {
   const flying = (sysid: number, p: Partial<FleetVehicle> = {}) => veh(sysid, { armed: true, airborne: true, alt_rel: 25, mode: "GUIDED", ...p });
   const pt = { lat: 59.91, lon: 10.71 };
+
+  it("picks the way a hover/forward switch goes from the VTOLs that fly", () => {
+    const vtol = (state: number, p: Partial<FleetVehicle> = {}) => flying(1, { firmware: "px4", class: "plane", vtol: "yes", mode: "HOLD", vtol_state: state, ...p });
+    expect(switchesForward([vtol(3)])).toBe(true);
+    expect(switchesForward([vtol(4)])).toBe(false);
+    expect(switchesForward([vtol(3), vtol(4)])).toBe(true);
+    // On the ground it reports hover, but it isn't the one to switch.
+    expect(switchesForward([vtol(3, { armed: false, airborne: false }), vtol(4)])).toBe(false);
+    expect(switchesForward([vtol(3, { airborne: false }), vtol(4)])).toBe(false);
+    // One that can't leave hover now doesn't hold the others back either.
+    expect(switchesForward([vtol(3, { mode: "RTL" }), vtol(4)])).toBe(false);
+    expect(switchesForward([vtol(3, { mode: "ORBIT" })])).toBe(true);
+    expect(switchesForward([vtol(3, { armed: false, airborne: false })])).toBe(true);
+  });
 
   it("switches a PX4 VTOL between hover and forward flight", () => {
     const vtol = (state: number, p: Partial<FleetVehicle> = {}) => flying(1, { firmware: "px4", class: "plane", vtol: "yes", mode: "HOLD", vtol_state: state, ...p });

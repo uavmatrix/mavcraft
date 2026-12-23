@@ -162,6 +162,17 @@ export const VTOL_FORWARD = 4;
 /** Modes in which PX4 refuses to leave hover (`vtol_att_control`). */
 const NO_FORWARD: readonly string[] = ["TAKEOFF", "LAND", "RTL", "ORBIT"];
 
+/**
+ * Which way the hover/forward switch goes: forward while any flying VTOL can
+ * leave hover, else back to hover. One on the ground has no say, or the
+ * others could never be told to hover.
+ */
+export function switchesForward(vs: FleetVehicle[]): boolean {
+  const flying = vs.filter((v) => v.commands.vtol_transition && v.armed && v.airborne);
+  if (flying.some((v) => v.vtol_state === VTOL_HOVER && !NO_FORWARD.includes(v.mode))) return true;
+  return !flying.some((v) => v.vtol_state === VTOL_FORWARD || v.vtol_state === VTOL_TO_FORWARD);
+}
+
 const m = (key: string, vars?: Msg["vars"]): Msg => ({ key, vars });
 
 export function fmtDist(d: number) {
