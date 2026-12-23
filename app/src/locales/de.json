@@ -4555,6 +4555,7 @@
       "orbitCentre": "Fliegt zuerst im Modus Guided zur Mitte, dann hinaus auf den Kreis",
       "circleThrottle": "Im Modus Circle steigt und sinkt der Gashebel weiterhin: in der Mitte lassen",
       "orbitCapped": "Zu schnell für diesen Radius: kreist mit {{speed}} m/s",
+      "roiNoGround": "Bodenhöhe hier unbekannt: die Kamera zielt auf die Höhe des Home-Punkts",
       "roiYaw": "Im Flug: das Fahrzeug dreht sich, um zum Punkt zu zeigen",
       "homeArmed": "Scharf: Rückkehr zum Startpunkt führt hierher",
       "originWithGps": "Hat einen GPS-Fix; das EKF setzt meist seinen eigenen Ursprung",

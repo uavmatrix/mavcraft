@@ -4599,6 +4599,7 @@
       "orbitCentre": "Vola prima al centro in Guided, poi sul cerchio",
       "circleThrottle": "In modalità Circle lo stick del gas sale e scende ancora: tienilo al centro",
       "orbitCapped": "Troppo veloce per questo raggio: gira a {{speed}} m/s",
+      "roiNoGround": "Altezza del suolo sconosciuta qui: la fotocamera punta all'altezza della base",
       "roiYaw": "In volo: il veicolo ruota per guardare il punto",
       "homeArmed": "Armato: il ritorno alla base arriverà qui",
       "originWithGps": "Ha un fix GPS; di solito l'EKF imposta la propria origine",

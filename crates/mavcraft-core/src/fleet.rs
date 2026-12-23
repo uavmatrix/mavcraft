@@ -585,11 +585,14 @@ pub enum FleetAction {
         #[serde(default)]
         adjust: bool,
     },
-    /// Point the vehicle (and gimbal) at a location; `alt` is metres above home.
+    /// Point the vehicle (and gimbal) at a location, `alt` m above home (or
+    /// the vehicle's entry in `alts`: each has its own home to count from).
     Roi {
         lat: f64,
         lon: f64,
         alt: f32,
+        #[serde(default)]
+        alts: Vec<(u8, f32)>,
     },
     /// Stop pointing at a location.
     RoiNone,
@@ -3034,14 +3037,30 @@ impl Gcs {
                 };
                 self.orbit(job, &v, &tel, o, &req)?;
             }
-            FleetAction::Roi { lat, lon, alt } => {
+            FleetAction::Roi {
+                lat,
+                lon,
+                alt,
+                alts,
+            } => {
+                let alt = alt_for(alts, sys).unwrap_or(*alt);
+                // PX4 ignores the frame and always reads the height as above
+                // sea level.
+                let (frame, z) = if v.fw == Firmware::Px4 {
+                    (
+                        MavFrame::MAV_FRAME_GLOBAL_INT,
+                        tel.alt_msl - tel.alt_rel + alt,
+                    )
+                } else {
+                    (MavFrame::MAV_FRAME_GLOBAL_RELATIVE_ALT_INT, alt)
+                };
                 self.command_int_to(
                     job,
                     &v,
                     MavCmd::MAV_CMD_DO_SET_ROI_LOCATION,
-                    MavFrame::MAV_FRAME_GLOBAL_RELATIVE_ALT_INT,
+                    frame,
                     [0.0; 4],
-                    (*lat, *lon, *alt),
+                    (*lat, *lon, z),
                     "roi",
                 )?;
             }

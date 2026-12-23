@@ -47,6 +47,16 @@ describe("grouped pop-ups", () => {
     vi.useRealTimers();
   });
 
+  it("leave the accelerometer calibration's steps to its page", () => {
+    const say = (text: string) => popAutopilot({ severity: 2, text, t_ms: 0 });
+    for (const x of ["level", "on its LEFT side", "nose DOWN", "on its BACK"]) say(`Place vehicle ${x} and press any key.`);
+    popAutopilot(fleet(5, "Place vehicle level and press any key.", 2));
+    say("Calibration successful");
+    expect(useApp.getState().toasts).toHaveLength(0);
+    say("Calibration FAILED");
+    expect(useApp.getState().toasts.map((x) => x.text)).toEqual(["Calibration FAILED"]);
+  });
+
   it("silencing one line keeps the others", () => {
     popAutopilot(fleet(5, "PreArm: Compass not calibrated"));
     popAutopilot(fleet(5, "PreArm: Waiting for RC"));

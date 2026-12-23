@@ -4534,6 +4534,7 @@
       "orbitCentre": "Terbang ke tengah dalam Guided dahulu, kemudian keluar ke bulatan",
       "circleThrottle": "Dalam mod Circle, tongkat throttle masih naik dan turun: kekalkan di tengah",
       "orbitCapped": "Terlalu laju untuk jejari ini: berputar pada {{speed}} m/s",
+      "roiNoGround": "Ketinggian tanah di sini tidak diketahui: kamera menghala ke ketinggian home",
       "roiYaw": "Terbang: kenderaan berpaling menghadap titik",
       "homeArmed": "Diarmkan: Pulang ke pelancaran akan datang ke sini",
       "originWithGps": "Mempunyai kunci GPS; EKF biasanya menetapkan asalnya sendiri",

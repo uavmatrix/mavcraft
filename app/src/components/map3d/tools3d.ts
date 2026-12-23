@@ -8,7 +8,7 @@ import { Cartesian2, Cartesian3, Color, Math as CMath, PolygonHierarchy } from "
 import i18n from "../../i18n";
 import { fmtDist } from "../../lib/fleetPlan";
 import { useFleet, vehicleColor } from "../../lib/fleet";
-import { adjustOrbit, clampRadius, destination, distBearing, fenceRadius, footprint, mapCommand, useMapTools, type MapMenuAt } from "../../lib/mapTools";
+import { adjustOrbit, clampRadius, destination, distBearing, fenceRadius, footprint, mapRoiCommand, useMapTools, type MapMenuAt } from "../../lib/mapTools";
 import { VIDEO_SPOT_SVG, videoSpotLabel } from "../../lib/videoPoint";
 import { live, useApp } from "../../lib/store";
 import type { GroundPick, Scene3D } from "./scene";
@@ -333,7 +333,7 @@ export function tools3d(scene: Scene3D) {
     const s = useMapTools.getState();
     if (s.roiPick) {
       s.set({ roiPick: false });
-      mapCommand("roi", { point: { lat: at.lat, lon: at.lon } });
+      void mapRoiCommand({ lat: at.lat, lon: at.lon });
       return true;
     }
     if (!s.measureFrom) return false;

@@ -51,6 +51,7 @@ import {
   loadPois,
   mapCommand,
   mapHomeCommand,
+  mapRoiCommand,
   mapTargets,
   nearestPoi,
   parseLatLon,
@@ -188,7 +189,7 @@ function MapMenu({ x, y, lat, lon, amsl, video }: MapMenuAt) {
         <Sep />
 
         {/* Camera and gimbal */}
-        <Item icon={<Eye size={13} />} label={t("mapMenu.pointHere")} hint={noVehicle ?? t("mapMenu.pointHereHint")} disabled={none} onClick={cmd(() => mapCommand("roi", { point }))} />
+        <Item icon={<Eye size={13} />} label={t("mapMenu.pointHere")} hint={noVehicle ?? t("mapMenu.pointHereHint")} disabled={none} onClick={cmd(() => void mapRoiCommand(point))} />
         <Item icon={<Crosshair size={13} />} label={t("mapMenu.pointCoords")} hint={noVehicle} disabled={none} onClick={cmd(() => set({ coords: { kind: "roi", lat, lon } }))} />
         <Item icon={<Camera size={13} />} label={t("mapMenu.trigger")} hint={noVehicle} disabled={none} onClick={cmd(() => mapCommand("triggerCamera", {}))} />
         <Item icon={<Video size={13} />} label={t("mapMenu.gimbal")} chevron open={sub === "gimbal"} onClick={() => toggle("gimbal")} />
@@ -305,7 +306,7 @@ function CoordsDialog({ kind, lat, lon }: { kind: CoordsFor; lat: number; lon: n
     if (!ok) return;
     close();
     if (kind === "flyTo") mapCommand("flyTo", { point: p, flyAlt: a }, true);
-    else mapCommand("roi", { point: p });
+    else void mapRoiCommand(p);
   };
   return (
     <div className="fixed inset-0 z-2000 bg-black/45 grid place-items-center p-4" onMouseDown={close}>

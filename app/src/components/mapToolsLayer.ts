@@ -6,7 +6,7 @@ import { invoke } from "../lib/vehicleInvoke";
 import i18n from "../i18n";
 import { inTauri } from "../lib/core";
 import { fmtDist } from "../lib/fleetPlan";
-import { distBearing, fenceRadius, footprint, mapCommand, useMapTools, type MapMenuAt } from "../lib/mapTools";
+import { distBearing, fenceRadius, footprint, mapRoiCommand, useMapTools, type MapMenuAt } from "../lib/mapTools";
 import { live, useApp } from "../lib/store";
 import { orbitLayer } from "./orbitLayer";
 import { VIDEO_SPOT_SVG, videoSpotLabel } from "../lib/videoPoint";
@@ -121,7 +121,7 @@ export function mapToolsLayer(map: L.Map, openMenu: (at: MapMenuAt) => void) {
     // Picking a point for the camera (payload panel): this click is it.
     if (s.roiPick) {
       s.set({ roiPick: false });
-      mapCommand("roi", { point: { lat: e.latlng.lat, lon: e.latlng.lng } });
+      void mapRoiCommand({ lat: e.latlng.lat, lon: e.latlng.lng });
       return;
     }
     if (!s.measureFrom) return;

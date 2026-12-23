@@ -4642,6 +4642,7 @@
       "orbitCentre": "Nejdřív letí do středu v režimu Guided, pak ven na kruh",
       "circleThrottle": "V režimu Circle páka plynu stále stoupá a klesá: držte ji na středu",
       "orbitCapped": "Pro tento poloměr je to příliš rychle: kroužení při {{speed}} m/s",
+      "roiNoGround": "Výška terénu je zde neznámá: kamera míří na výšku domova",
       "roiYaw": "Za letu se vozidlo otočí čelem k bodu",
       "homeArmed": "Zbrojeno: Návrat domů přiletí sem",
       "originWithGps": "Má fix GPS; EKF obvykle nastaví svůj počátek sám",

@@ -4555,6 +4555,7 @@
       "orbitCentre": "Önce Guided modunda merkeze uçar, sonra çembere çıkar",
       "circleThrottle": "Circle modunda gaz kolu yine tırmanır ve alçalır: ortada tutun",
       "orbitCapped": "Bu yarıçap için çok hızlı: {{speed}} m/s hızla daire çizer",
+      "roiNoGround": "Buradaki zemin yüksekliği bilinmiyor: kamera ev noktasının yüksekliğine yönelir",
       "roiYaw": "Uçuşta: araç noktaya dönmek için yönelir",
       "homeArmed": "Kilidi açık: Kalkış noktasına dönüş buraya gelecek",
       "originWithGps": "GPS konumu var; EKF genellikle kendi orijinini ayarlar",

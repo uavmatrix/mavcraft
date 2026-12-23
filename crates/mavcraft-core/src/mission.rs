@@ -20,6 +20,7 @@ pub mod cmd {
     pub const NAV_VTOL_TAKEOFF: u16 = 84;
     pub const DO_JUMP: u16 = 177;
     pub const DO_CHANGE_SPEED: u16 = 178;
+    pub const DO_MOUNT_CONTROL: u16 = 205;
     pub const NAV_FENCE_RETURN_POINT: u16 = 5000;
     pub const NAV_FENCE_POLYGON_VERTEX_INCLUSION: u16 = 5001;
     pub const NAV_FENCE_POLYGON_VERTEX_EXCLUSION: u16 = 5002;
@@ -206,6 +207,9 @@ pub(crate) fn px4_yaw(command: u16) -> bool {
     has_yaw(command) || command == cmd::NAV_LOITER_TIME
 }
 
+/// MAV_MOUNT_MODE_MAVLINK_TARGETING, parameter 7 of DO_MOUNT_CONTROL.
+const MOUNT_MODE_MAVLINK_TARGETING: f32 = 2.0;
+
 /// A vehicle further than this from the first waypoint isn't at the launch.
 const LAUNCH_AREA_M: f64 = 2000.0;
 
@@ -307,6 +311,15 @@ pub fn px4_outgoing(items: &[MissionItem], from: &Px4Start) -> Vec<MissionItem> 
         }
     }
     renumber(&mut out);
+    // Pitch, roll and yaw count for PX4 only in this mode; 0 is "retract",
+    // which levels the camera. ArduPilot has no mode in a plan. Without an
+    // angle it stays "retract", as another program may have written it.
+    for it in out.iter_mut() {
+        let angle = [it.param1, it.param2, it.param3].iter().any(|a| *a != 0.0);
+        if it.command == cmd::DO_MOUNT_CONTROL && it.z == 0.0 && angle {
+            it.z = MOUNT_MODE_MAVLINK_TARGETING;
+        }
+    }
     // PX4 goes on at the number it was at in the old plan, unless an item is
     // marked: a new plan starts at its first one. In the air it goes on.
     for (i, it) in out.iter_mut().enumerate() {
@@ -566,6 +579,23 @@ mod tests {
         };
         assert_eq!(marked(false), [true, false, false]);
         assert_eq!(marked(true), [false; 3]);
+    }
+
+    /// Mode 0 levels the camera instead of aiming it; a mode that is set stays.
+    #[test]
+    fn px4_aims_the_camera_of_a_mount_item() {
+        let mount = |pitch, z| MissionItem {
+            command: cmd::DO_MOUNT_CONTROL,
+            frame: FRAME_MISSION,
+            param1: pitch,
+            ..MissionItem::waypoint(0, 0.0, 0.0, z)
+        };
+        let plan = [mount(-90.0, 0.0), mount(-90.0, 4.0), mount(0.0, 0.0)];
+        let out = px4_outgoing(&plan, &Px4Start::default());
+        assert_eq!((out[0].param1, out[0].z), (-90.0, 2.0));
+        assert_eq!(out[1].z, 4.0);
+        // Retract, nothing to aim at.
+        assert_eq!(out[2].z, 0.0);
     }
 
     #[test]
