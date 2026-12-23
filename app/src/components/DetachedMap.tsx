@@ -12,10 +12,12 @@ import { startFleetBridge } from "../lib/fleet";
 import { startFollowBridge } from "../lib/follow";
 import { joinMainWindow } from "../lib/mapWindow";
 import { usePlacementRoot } from "../lib/placement";
+import { isPhone } from "../lib/platform";
 import { FlyMap } from "./FlyMap";
 import { AddGadgetButton, GadgetLayer } from "./Gadgets";
 import { TrafficBanner } from "./TrafficBanner";
 import { TrafficPanel } from "./TrafficPanel";
+import { View3DBar } from "./View3DBar";
 import { PopoutShell } from "./WindowShell";
 
 export function DetachedMap() {
@@ -39,7 +41,14 @@ export function DetachedMap() {
     <PopoutShell rootRef={root} className="bg-bg overflow-hidden isolate" data-map-window>
       {ready && <FlyMap windowed />}
       {ready && <GadgetLayer />}
-      {ready && <AddGadgetButton beside />}
+      {/* The app's top bar holds the 2D/3D chip; this window has none, so it is here, beside + Gadget and left of
+          the full screen button. A phone keeps the map clear: no 2D/3D switch. */}
+      {ready && (
+        <div className="absolute end-[48px] top-2.5 z-670 flex items-start gap-1.5">
+          {!isPhone && <View3DBar windowed />}
+          <AddGadgetButton inline />
+        </div>
+      )}
       <TrafficBanner />
       <TrafficPanel />
     </PopoutShell>

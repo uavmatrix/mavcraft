@@ -785,6 +785,11 @@ export function motorTestSteps(first: number, secs: number, count = 1): { at: nu
   }).flat();
 }
 
+/** The motors a test has turned by `at` ms, the running one included. */
+export function turnedBy(steps: { at: number; motor: number | null }[], at: number): number[] {
+  return steps.flatMap((s) => (s.motor !== null && s.at <= at ? [s.motor] : []));
+}
+
 /** Motors per ArduCopter FRAME_CLASS (matches the core's `motor_count`). */
 export function motorCount(frameClass: number): number {
   const n: Record<number, number> = { 1: 4, 2: 6, 3: 8, 4: 8, 5: 6, 7: 3, 8: 1, 9: 2, 10: 2, 11: 2, 12: 12, 13: 4, 14: 10 };

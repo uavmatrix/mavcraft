@@ -42,6 +42,9 @@ export interface SpeedModel {
   landSlowAlt: number;
   /** Horizontal acceleration; 0 for vehicles that don't stop at corners (planes). */
   accel: number;
+  /** Loiter turns: the sideways acceleration the vehicle allows itself (0 = no limit), and its turn rate, deg/s (0 = it never gets around, Infinity = no limit). */
+  circleAccel: number;
+  circleRate: number;
   /** Fixed wing: climbs and turns while it flies on, and RTL loiters at home instead of landing. */
   fixedWing: boolean;
   /** RTL: lowest return height (null = return at the current height), speed (null = cruise), wait over home (negative = loiter there for good). */
@@ -58,6 +61,8 @@ export const DEFAULT_MODEL: SpeedModel = {
   land: 0.5,
   landSlowAlt: 10,
   accel: 2.5,
+  circleAccel: 1.25,
+  circleRate: 20,
   fixedWing: false,
   rtlAlt: 15,
   rtlSpeed: null,
@@ -84,7 +89,8 @@ const pick = (...v: (number | undefined)[]) => v.find(pos);
 export function vehicleSpeeds(params: Params, firmware: string | null | undefined, cls: string | null | undefined, vtol = false): VehicleSpeeds {
   const p = (n: string) => paramValue(params, n, firmware);
   const has = Object.keys(params).length > 0;
-  const base = { ...DEFAULT_MODEL };
+  // Only ArduCopter slows down for loiter turns.
+  const base = { ...DEFAULT_MODEL, circleAccel: 0, circleRate: Infinity };
   if (firmware === "px4") {
     if (cls === "plane") {
       const cruise = pick(p("FW_AIRSPD_TRIM")) ?? null;
@@ -182,12 +188,21 @@ export function vehicleSpeeds(params: Params, firmware: string | null | undefine
       land: cms("LAND_SPEED", 0.5),
       landSlowAlt: cms("LAND_ALT_LOW", 10),
       accel: cms("WPNAV_ACCEL", 2.5),
+      // AC_Circle::calc_velocities: half the acceleration, and never faster than CIRCLE_RATE.
+      circleAccel: cms("WPNAV_ACCEL", 2.5) / 2,
+      circleRate: Math.abs(p("CIRCLE_RATE") ?? 20),
       fixedWing: false,
       rtlAlt: cms("RTL_ALT", 15),
       rtlSpeed: pos(p("RTL_SPEED")) ? p("RTL_SPEED")! / 100 : null,
       rtlLoiterS: Math.max(0, rtlLoiter / 1000),
     },
   };
+}
+
+/** How fast the vehicle flies loiter turns of radius `r`, m, when it cruises at `v`, m/s: tight circles are flown slower. */
+export function circleSpeed(v: number, r: number, m: Pick<SpeedModel, "circleAccel" | "circleRate">): number {
+  const byAccel = m.circleAccel > 0 ? Math.sqrt(m.circleAccel * r) : Infinity;
+  return Math.min(v, byAccel, (m.circleRate * Math.PI * r) / 180);
 }
 
 // ------------------------------------------------------------------ flight order
@@ -578,7 +593,7 @@ export function missionStats(items: MissionItem[], m: SpeedModel, opt: StatsOpti
         out.end = "land";
         break;
       }
-      if (it.command === NAV_LOITER_UNLIM) {
+      if (it.command === NAV_LOITER_UNLIM || (turns > 0 && m.circleRate === 0)) {
         out.open = true;
         out.end = "loiter";
         break;
@@ -589,10 +604,11 @@ export function missionStats(items: MissionItem[], m: SpeedModel, opt: StatsOpti
         const ccw = it.param3 < 0;
         const steps = Math.max(8, Math.ceil(turns * 36));
         const seg = (turns * 2 * Math.PI * r) / steps;
+        const around = circleSpeed(v, r, m);
         mark("hold");
         for (let j = 1; j <= steps; j++) {
           const t0 = time.total;
-          spend(seg / v, "hold");
+          spend(seg / around, "hold");
           travelled(seg, t0, time.total - t0);
           const p = destination(it.x, it.y, from + ((ccw ? -360 : 360) * turns * j) / steps, r);
           lat = p.lat;

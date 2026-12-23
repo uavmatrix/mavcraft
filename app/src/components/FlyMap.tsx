@@ -6,7 +6,6 @@ import { isMobile, isPhone } from "../lib/platform";
 import { fmtNum, unitOf } from "../lib/units";
 import L from "leaflet";
 import { guardCanvas } from "../lib/canvasGuard";
-import { View3DBar } from "./View3DBar";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Crosshair, Gamepad2, KeyRound, Maximize, Maximize2, Minimize } from "lucide-react";
@@ -1048,9 +1047,6 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
           <Map3D editable={editable} windowed={windowed} />
         </Suspense>
       )}
-      {/* The 2D/3D chip sits in the app's top bar (TopBar.tsx); the map's own window has no top bar, so it keeps one here.
-          A phone keeps the map clear: no 2D/3D switch. */}
-      {windowed && !isPhone && <View3DBar windowed />}
       {editable && <CursorInfo mapRef={mapRef} />}
       {problem && (
         <button className={`btn absolute left-1/2 -translate-x-1/2 top-3 z-500 shadow-lg ${editable ? "mt-24" : ""}`} onClick={() => useApp.getState().set({ drawer: "map" })}>

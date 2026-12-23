@@ -225,7 +225,8 @@ pub struct PackedParam {
 /// (low nibble type 1 i8, 2 i16, 3 i32, 4 f32; high nibble flags, bit 0 = has
 /// default), a length byte (low nibble bytes shared with the previous name,
 /// high nibble new bytes - 1), the new name bytes, the value and, if flagged,
-/// the default. Zero bytes may pad between entries.
+/// the default. In a file with defaults, an entry without the flag is at its
+/// default. Zero bytes may pad between entries.
 pub fn parse_pck(data: &[u8]) -> Option<Vec<PackedParam>> {
     let rd16 =
         |i: usize| -> Option<u16> { Some(u16::from_le_bytes([*data.get(i)?, *data.get(i + 1)?])) };
@@ -268,7 +269,7 @@ pub fn parse_pck(data: &[u8]) -> Option<Vec<PackedParam>> {
             i += sz;
             Some(d)
         } else {
-            None
+            (magic == 0x671c).then_some(v)
         };
         // Floats are sent as f32; round to what the UI shows.
         let tidy = |x: f64| {
@@ -341,7 +342,7 @@ mod tests {
     #[test]
     fn packed_params_with_defaults() {
         // Hand-built: RTL_ALT i16 1500 (default 1500), RTL_SPEED f32 0.5 (default 0),
-        // then a pad byte and ARMING_CHECK i8 1 without default.
+        // then a pad byte and ARMING_CHECK i8 1, sent without one: it is at its default.
         let mut d = vec![0x1c, 0x67, 3, 0, 3, 0];
         d.extend([0x12, 0x60]);
         d.extend(b"RTL_ALT");
@@ -372,10 +373,15 @@ mod tests {
                 PackedParam {
                     name: "ARMING_CHECK".into(),
                     value: 1.0,
-                    default: None
+                    default: Some(1.0)
                 },
             ]
         );
+        // The same entry in a file without defaults says nothing about one.
+        let mut d = vec![0x1b, 0x67, 1, 0, 1, 0, 0x01, 0xb0];
+        d.extend(b"ARMING_CHECK");
+        d.push(1);
+        assert_eq!(parse_pck(&d).unwrap()[0].default, None);
         assert!(parse_pck(&[0, 0, 0, 0, 0, 0]).is_none());
     }
 }
