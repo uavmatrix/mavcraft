@@ -5298,6 +5298,11 @@
       "title": "Isulat sa labas ng inirerekomendang saklaw?",
       "body": "{{list}}. Tinatanggap ng ArduPilot ang mga halagang ito, pero nasa labas ang mga ito ng saklaw na inirerekomenda nito.",
       "ok": "Isulat pa rin"
+    },
+    "inUse": {
+      "title": "Ginagamit ang {{where}}",
+      "body": "Ginagawa ngayon ng {{where}} ang {{what}}. Kung gagamitin mo ito rito, titigil ito sa paggawa niyon.",
+      "ok": "Gamitin dito"
     }
   },
   "licences": {

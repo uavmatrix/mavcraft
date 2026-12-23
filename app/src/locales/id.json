@@ -5273,6 +5273,11 @@
       "title": "Tulis di luar rentang yang disarankan?",
       "body": "{{list}}. ArduPilot menerima nilai ini, tetapi nilainya di luar rentang yang disarankannya.",
       "ok": "Tetap tulis"
+    },
+    "inUse": {
+      "title": "{{where}} sedang dipakai",
+      "body": "{{where}} sekarang menjalankan {{what}}. Jika dipakai di sini, fungsi itu berhenti.",
+      "ok": "Pakai di sini"
     }
   },
   "licences": {

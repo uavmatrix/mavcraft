@@ -5298,6 +5298,11 @@
       "title": "Kirjoitetaanko suositellun alueen ulkopuolelle?",
       "body": "{{list}}. ArduPilot hyväksyy nämä arvot, mutta ne ovat sen suositteleman alueen ulkopuolella.",
       "ok": "Kirjoita silti"
+    },
+    "inUse": {
+      "title": "{{where}} on käytössä",
+      "body": "{{where}} tekee nyt: {{what}}. Jos käytät sitä tässä, se lakkaa tekemästä sitä.",
+      "ok": "Käytä tässä"
     }
   },
   "licences": {

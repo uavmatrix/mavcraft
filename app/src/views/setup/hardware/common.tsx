@@ -4,6 +4,8 @@ import { useTranslation } from "react-i18next";
 import { core } from "../../../lib/core";
 import { run } from "../../../lib/actions";
 import { rescale, zeroOffset } from "../../../lib/hardware";
+import type { InUse } from "../../../lib/inUse";
+import { ask } from "../../../lib/safety";
 import { useApp, useVehicle } from "../../../lib/store";
 import { Row, useParam } from "../../../components/ParamControls";
 import { arrow } from "../../../lib/bidi";
@@ -131,29 +133,48 @@ export function ZeroOffsetRow({ param, ampPerVolt, reported, label }: { param: s
   );
 }
 
-/** A select over a numbered list ("Channel 1" …), with "None" as 0. */
+/**
+ * A select over a numbered list ("Channel 1" …), with "None" as 0. `inUse`
+ * tells what an entry does already: a flight control can't be picked, and
+ * taking over anything else is asked first.
+ */
 export function ChannelSelect({
   value,
   channels,
   onChange,
   disabled,
   label = "setup.channel",
+  inUse,
 }: {
   value: number;
   channels: number[];
   onChange: (n: number) => void;
   disabled?: boolean;
   label?: string;
+  inUse?: (n: number) => InUse | null;
 }) {
   const { t } = useTranslation();
+  const now = (use: InUse) => (use.role ? t(`setup.radio.role.${use.role}`) : (use.what ?? ""));
+  const pick = async (n: number) => {
+    const use = n > 0 ? inUse?.(n) : null;
+    if (use) {
+      const vars = { where: t(label, { n }), what: now(use) };
+      if (use.role || !(await ask({ key: "inUse", vars, danger: !!use.critical }))) return;
+    }
+    onChange(n);
+  };
   return (
-    <select className="input pe-6 max-w-[200px]" value={value} disabled={disabled} onChange={(e) => onChange(Number(e.target.value))}>
+    <select className="input pe-6 max-w-[200px]" value={value} disabled={disabled} onChange={(e) => void pick(Number(e.target.value))}>
       <option value={0}>{t("hardware.none")}</option>
-      {channels.map((n) => (
-        <option key={n} value={n}>
-          {t(label, { n })}
-        </option>
-      ))}
+      {channels.map((n) => {
+        const use = inUse?.(n) ?? null;
+        return (
+          <option key={n} value={n} disabled={!!use?.role && n !== value}>
+            {t(label, { n })}
+            {use ? ` · ${now(use)}` : ""}
+          </option>
+        );
+      })}
     </select>
   );
 }

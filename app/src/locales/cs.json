@@ -5406,6 +5406,11 @@
       "title": "Zapsat mimo doporučený rozsah?",
       "body": "{{list}}. ArduPilot tyto hodnoty přijme, ale leží mimo rozsah, který doporučuje.",
       "ok": "Přesto zapsat"
+    },
+    "inUse": {
+      "title": "{{where}} se už používá",
+      "body": "{{where}} teď dělá {{what}}. Když ho použijete tady, přestane to dělat.",
+      "ok": "Použít tady"
     }
   },
   "licences": {

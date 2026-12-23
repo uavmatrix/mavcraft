@@ -5296,6 +5296,11 @@
       "title": "Skriv uden for det anbefalede område?",
       "body": "{{list}}. ArduPilot tager imod disse værdier, men de ligger uden for det område, det anbefaler.",
       "ok": "Skriv alligevel"
+    },
+    "inUse": {
+      "title": "{{where}} er i brug",
+      "body": "{{where}} gør {{what}} nu. Hvis du bruger den her, holder den op med det.",
+      "ok": "Brug den her"
     }
   },
   "licences": {
