@@ -4387,6 +4387,8 @@
       "help": "기체마다 고유한 UDP 포트를 주세요. 기체는 페어링된 링크에 따라 라우팅됩니다."
     },
     "action": {
+      "vtolForward": "전진 비행으로 전환",
+      "vtolHover": "호버링으로 전환",
       "arm": "무장",
       "disarm": "무장 해제",
       "takeoff": "이륙",
@@ -4436,6 +4438,8 @@
       "setHomeCurrent": "기체 위치로 홈 설정"
     },
     "impact": {
+      "vtolForward": "가속하여 비행기로 계속 비행합니다",
+      "vtolHover": "감속하여 호버링합니다",
       "loiterRadius": "{{r}} m 반경으로 시계 방향 선회 ({{name}})",
       "loiterRadiusCcw": "{{r}} m 반경으로 반시계 방향 선회 ({{name}})",
       "arm": "{{mode}} 모드에서 무장",
@@ -4496,6 +4500,10 @@
       "setHomeCurrentNew": "지금 위치로 홈을 설정합니다"
     },
     "skip": {
+      "alreadyForward": "이미 전진 비행 중",
+      "alreadyHovering": "이미 호버링 중",
+      "transitioning": "호버링과 전진 비행 사이를 전환하는 중",
+      "noForwardIn": "{{mode}}에서는 전진 비행으로 전환할 수 없습니다",
       "alreadyArmed": "이미 무장됨",
       "alreadyDisarmed": "이미 무장 해제됨",
       "airborne": "비행 중",
@@ -4610,6 +4618,7 @@
       "turn": "순서 대기 중 ({{s}}초 후 시작)"
     },
     "what": {
+      "transition": "호버링과 전진 비행 전환",
       "arm": "무장",
       "disarm": "무장 해제",
       "armed": "무장 상태",
@@ -5817,6 +5826,8 @@
     }
   },
   "flightStrip": {
+    "vtolForward": "전진",
+    "vtolHover": "호버링",
     "label": "비행 제어",
     "pause": "일시정지",
     "pauseHelp": "그 자리에서 멈춥니다. 임무 중이면 계속을 눌러 다시 이어갑니다",
@@ -5885,6 +5896,7 @@
     "stepHelp": "현재에서 {{step}}만큼 변경",
     "tooLow": "홈 위 1 m 미만으로 내려갑니다",
     "about": {
+      "vtolTransition": "호버링과 전진 비행을 전환합니다. PX4 VTOL에서만 표시됩니다.",
       "pause": "그 자리에서 멈춥니다. 일시정지 중에는 계속으로 바뀝니다.",
       "alt": "그 자리에서 상승 또는 하강한 뒤 유지합니다.",
       "speed": "비행하거나 주행하는 속도를 바꿉니다.",

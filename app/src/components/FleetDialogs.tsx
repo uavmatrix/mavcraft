@@ -36,7 +36,7 @@ import { core } from "../lib/core";
 import { run } from "../lib/actions";
 import { goView } from "../lib/calCancel";
 import { useApp } from "../lib/store";
-import {
+import { jobLabel,
   PALETTE,
   jobCounts,
   openFor,
@@ -509,7 +509,7 @@ function PreviewDialog({ action, targets, opts }: { action: ActionKind; targets:
   const offer = armFirstOffer(plan, vehicles, mode);
   const skipped = plan.rows.filter((r) => !r.impact).length;
   const warned = plan.rows.filter((r) => r.impact && r.warnings.length).length;
-  const label = action === "mode" ? t("fleet.action.modeTo", { mode: mode ? t(`mode.${mode}`, { defaultValue: mode }) : "…" }) : t(`fleet.action.${action}`);
+  const label = action === "mode" ? t("fleet.action.modeTo", { mode: mode ? t(`mode.${mode}`, { defaultValue: mode }) : "…" }) : action === "vtolTransition" ? jobLabel(plan.action) : t(`fleet.action.${action}`);
   const confirm = async () => {
     setBusy(true);
     await runPlan(plan);

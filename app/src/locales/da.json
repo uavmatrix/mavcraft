@@ -4407,6 +4407,8 @@
       "help": "Giv hvert køretøj sin egen UDP-port. Køretøjer dirigeres efter den forbindelse, de blev parret på."
     },
     "action": {
+      "vtolForward": "Skift til fremadflyvning",
+      "vtolHover": "Skift til svævning",
       "arm": "Arm",
       "disarm": "Afarm",
       "takeoff": "Start",
@@ -4456,6 +4458,8 @@
       "setHomeCurrent": "Sæt hjem ved køretøjet"
     },
     "impact": {
+      "vtolForward": "Sætter farten op og flyver videre som et fly",
+      "vtolHover": "Sænker farten og svæver",
       "loiterRadius": "Cirkler med {{r}} m, med uret ({{name}})",
       "loiterRadiusCcw": "Cirkler med {{r}} m, mod uret ({{name}})",
       "arm": "Armeres i {{mode}}",
@@ -4516,6 +4520,10 @@
       "setHomeCurrentNew": "Sætter hjemmet, hvor den er nu"
     },
     "skip": {
+      "alreadyForward": "Allerede i fremadflyvning",
+      "alreadyHovering": "Svæver allerede",
+      "transitioning": "Er ved at skifte mellem svævning og fremadflyvning",
+      "noForwardIn": "Kan ikke skifte til fremadflyvning i {{mode}}",
       "alreadyArmed": "Allerede armeret",
       "alreadyDisarmed": "Allerede afarmeret",
       "airborne": "I luften",
@@ -4629,6 +4637,7 @@
       "turn": "Venter på sin tur (starter efter {{s}} s)"
     },
     "what": {
+      "transition": "skift mellem svævning og fremadflyvning",
       "arm": "arm",
       "disarm": "afarm",
       "armed": "armeret tilstand",
@@ -5840,6 +5849,8 @@
     }
   },
   "flightStrip": {
+    "vtolForward": "Fremad",
+    "vtolHover": "Svæv",
     "label": "Flyvekontroller",
     "pause": "Pause",
     "pauseHelp": "Stop, hvor den er. I en mission genoptager Fortsæt den",
@@ -5908,6 +5919,7 @@
     "stepHelp": "Ændr med {{step}} fra nu",
     "tooLow": "Det ville føre den under 1 m over hjemmet",
     "about": {
+      "vtolTransition": "Skifter mellem svævning og fremadflyvning. Vises kun for PX4-VTOL'er.",
       "pause": "Stopper, hvor den er; bliver til Fortsæt, mens den er pauset.",
       "alt": "Stiger eller synker, hvor den er, og holder derefter.",
       "speed": "Ændrer den hastighed, den flyver eller kører med.",

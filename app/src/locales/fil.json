@@ -4408,6 +4408,8 @@
       "help": "Bigyan ang bawat sasakyan ng sariling UDP port. Itinuturo ang mga sasakyan ayon sa link kung saan sila ipinares."
     },
     "action": {
+      "vtolForward": "Lumipat sa paliparang paabante",
+      "vtolHover": "Lumipat sa pag-hover",
       "arm": "I-arm",
       "disarm": "I-disarm",
       "takeoff": "Lumipad",
@@ -4457,6 +4459,8 @@
       "setHomeCurrent": "Itakda ang home sa sasakyan"
     },
     "impact": {
+      "vtolForward": "Bumibilis at tuloy ang lipad bilang eroplano",
+      "vtolHover": "Bumabagal at nakalutang sa lugar",
       "loiterRadius": "Umiikot sa {{r}} m, pakanan ({{name}})",
       "loiterRadiusCcw": "Umiikot sa {{r}} m, pakaliwa ({{name}})",
       "arm": "Mag-a-arm sa {{mode}}",
@@ -4517,6 +4521,10 @@
       "setHomeCurrentNew": "Itinatakda ang home kung nasaan ito ngayon"
     },
     "skip": {
+      "alreadyForward": "Lumilipad na paabante",
+      "alreadyHovering": "Nakalutang na",
+      "transitioning": "Lumilipat sa pagitan ng pag-hover at lipad paabante",
+      "noForwardIn": "Hindi makalipat sa lipad paabante sa {{mode}}",
       "alreadyArmed": "Naka-arm na",
       "alreadyDisarmed": "Naka-disarm na",
       "airborne": "Nasa himpapawid",
@@ -4631,6 +4639,7 @@
       "turn": "Naghihintay ng pagkakataon (magsisimula pagkalipas ng {{s}} s)"
     },
     "what": {
+      "transition": "paglipat sa pagitan ng pag-hover at lipad paabante",
       "arm": "i-arm",
       "disarm": "i-disarm",
       "armed": "estado na naka-arm",
@@ -5842,6 +5851,8 @@
     }
   },
   "flightStrip": {
+    "vtolForward": "Paabante",
+    "vtolHover": "Hover",
     "label": "Mga kontrol sa lipad",
     "pause": "Pause",
     "pauseHelp": "Huminto sa kinaroroonan nito. Sa mission, ipagpapatuloy ito ng Continue",
@@ -5910,6 +5921,7 @@
     "stepHelp": "Baguhin ng {{step}} mula ngayon",
     "tooLow": "Masyadong mababa: mas mababa ito sa 1 m mula sa home",
     "about": {
+      "vtolTransition": "Lumilipat sa pagitan ng pag-hover at lipad paabante. Lumalabas sa mga PX4 VTOL lang.",
       "pause": "Humihinto sa kinaroroonan nito; nagiging Continue habang naka-pause.",
       "alt": "Umaakyat o bumababa sa kinaroroonan nito, saka mananatili.",
       "speed": "Binabago ang bilis ng paglipad o pagmamaneho.",

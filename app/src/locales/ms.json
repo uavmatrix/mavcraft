@@ -4387,6 +4387,8 @@
       "help": "Beri setiap kenderaan port UDP sendiri. Kenderaan dihalakan mengikut pautan tempat ia dipasangkan."
     },
     "action": {
+      "vtolForward": "Tukar ke penerbangan ke hadapan",
+      "vtolHover": "Tukar ke melayang",
       "arm": "ARM",
       "disarm": "Nyahdiarm",
       "takeoff": "Berlepas",
@@ -4436,6 +4438,8 @@
       "setHomeCurrent": "Tetapkan rumah di kenderaan"
     },
     "impact": {
+      "vtolForward": "Memecut dan terus terbang sebagai kapal terbang",
+      "vtolHover": "Memperlahan dan melayang",
       "loiterRadius": "Berputar pada {{r}} m, mengikut arah jam ({{name}})",
       "loiterRadiusCcw": "Berputar pada {{r}} m, lawan arah jam ({{name}})",
       "arm": "ARM dalam {{mode}}",
@@ -4496,6 +4500,10 @@
       "setHomeCurrentNew": "Tetapkan rumah di tempatnya sekarang"
     },
     "skip": {
+      "alreadyForward": "Sudah terbang ke hadapan",
+      "alreadyHovering": "Sudah melayang",
+      "transitioning": "Sedang bertukar antara melayang dan penerbangan ke hadapan",
+      "noForwardIn": "Tidak boleh bertukar ke penerbangan ke hadapan dalam {{mode}}",
       "alreadyArmed": "Sudah diarmkan",
       "alreadyDisarmed": "Sudah dinyahdiarmkan",
       "airborne": "Di udara",
@@ -4610,6 +4618,7 @@
       "turn": "Menunggu giliran (bermula selepas {{s}} s)"
     },
     "what": {
+      "transition": "pertukaran antara melayang dan penerbangan ke hadapan",
       "arm": "ARM",
       "disarm": "nyahdiarm",
       "armed": "keadaan diarmkan",
@@ -5817,6 +5826,8 @@
     }
   },
   "flightStrip": {
+    "vtolForward": "Hadapan",
+    "vtolHover": "Melayang",
     "label": "Kawalan penerbangan",
     "pause": "Jeda",
     "pauseHelp": "Berhenti di tempatnya. Dalam misi, Teruskan akan menyambungnya semula",
@@ -5885,6 +5896,7 @@
     "stepHelp": "Tukar sebanyak {{step}} dari sekarang",
     "tooLow": "Itu akan membawanya ke bawah 1 m di atas rumah",
     "about": {
+      "vtolTransition": "Bertukar antara melayang dan penerbangan ke hadapan. Hanya ditunjukkan pada VTOL PX4.",
       "pause": "Berhenti di tempatnya; bertukar menjadi Teruskan semasa dijeda.",
       "alt": "Naik atau turun di tempatnya, kemudian kekal.",
       "speed": "Menukar kelajuan ia terbang atau memandu.",
