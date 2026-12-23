@@ -1,0 +1,46 @@
+name: Windows USB check (temporary)
+on:
+  push:
+    branches: [claude/serial-windows-check]
+permissions:
+  contents: read
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+        tag: [v.0.9.8.1, v.0.9.7.5]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install USB/IP
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir dl | Out-Null
+          gh release view ${{ matrix.tag }} -R vadimgrn/usbip-win2 --json assets -q '.assets[].name'
+          gh release download ${{ matrix.tag }} -R vadimgrn/usbip-win2 -p '*x64*.exe' -D dl
+          $exe = (Get-ChildItem dl\*.exe | Where-Object Name -notmatch 'debug' | Select-Object -First 1).FullName
+          Get-AuthenticodeSignature $exe | Format-List Status,SignerCertificate
+          $p = Start-Process $exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/LOG=inst.log' -PassThru
+          if (-not $p.WaitForExit(240000)) { 'installer still running'; $p.Kill() }
+          "exit $($p.ExitCode)"
+          Get-Content inst.log -Tail 60
+          Get-ChildItem 'C:\Program Files\USBip' -ErrorAction SilentlyContinue | Select-Object Name
+          pnputil /enum-devices /class USB | Select-String -Context 0,6 'usbip|USBip'
+      - name: Attach
+        shell: pwsh
+        run: |
+          Start-Process python -ArgumentList 'scripts/win-usb-check/fakeacm.py' -RedirectStandardOutput srv.log -RedirectStandardError srv.err -WindowStyle Hidden
+          Start-Sleep 2
+          $u = 'C:\Program Files\USBip\usbip.exe'
+          & $u list -r 127.0.0.1
+          & $u attach -r 127.0.0.1 -b 1-1
+          Start-Sleep 8
+          & $u port
+          [System.IO.Ports.SerialPort]::GetPortNames()
+          pnputil /enum-devices /class Ports
+          Get-Content srv.log, srv.err -Tail 40
