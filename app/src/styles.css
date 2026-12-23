@@ -775,26 +775,31 @@ html[data-mobile], html[data-mobile] body { overflow: hidden; position: fixed; i
 /*
   iPhone and iPad: the page fills the screen, so keep the app clear of the camera cutout, the
   rounded corners and the home bar. The strips beside it take the colour of what they touch
-  (the view rail at the start, the panels elsewhere).
+  (the view rail at the start, the panels elsewhere). lib/safeArea.ts sets --safe-* to what iOS
+  says: the web view's own values can stay at those of the way the device was held at the start.
 */
+html[data-ios] {
+  --safe-top: env(safe-area-inset-top); --safe-right: env(safe-area-inset-right);
+  --safe-bottom: env(safe-area-inset-bottom); --safe-left: env(safe-area-inset-left);
+}
 html[data-ios] #root {
   position: absolute; height: auto;
-  inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
 }
 html[data-ios] body {
-  --ios-rail: env(safe-area-inset-left);
+  --ios-rail: var(--safe-left);
   background: linear-gradient(to right, var(--nav-bg) var(--ios-rail), var(--panel) var(--ios-rail));
 }
 html[data-ios][dir="rtl"] body {
-  --ios-rail: env(safe-area-inset-right);
+  --ios-rail: var(--safe-right);
   background: linear-gradient(to left, var(--nav-bg) var(--ios-rail), var(--panel) var(--ios-rail));
 }
 /* Pop-up messages are placed against the screen, not the app. */
 html[data-ios] [data-toasts] {
-  margin: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  margin: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
 }
 html[data-ios] [data-full-screen] {
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
 }
 
 /*

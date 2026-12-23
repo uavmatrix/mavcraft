@@ -52,6 +52,14 @@ async function boot(name) {
     }
   }
 }
+/** Turns the simulator on its side, like the app is used. Only its window's menu can. */
+async function turn(id) {
+  await run("open", ["-a", "Simulator", "--args", "-CurrentDeviceUDID", id]);
+  await sleep(8000);
+  const click = 'tell application "System Events" to tell process "Simulator" to click menu item "Rotate Left" of menu "Device" of menu bar 1';
+  await run("osascript", ["-e", 'tell application "Simulator" to activate', "-e", "delay 1", "-e", click]);
+  await sleep(3000);
+}
 /** The picture as text in the log: the only way to it without signing in to GitHub. */
 async function toLog(png, width) {
   const jpg = png.replace(/png$/, "jpg");
@@ -140,9 +148,19 @@ async function check(name) {
     await toLog(png, width);
   };
   const step = (s) => console.log(`${name}: ${s}`);
+  /** Fails the test, after the rest of it ran: a free Mac is rare, so one run should tell as much as it can. */
+  const problems = [];
+  const problem = (s) => {
+    problems.push(s);
+    step(`PROBLEM: ${s}`);
+  };
   const id = await find(name);
   await boot(id);
   step("simulator is up");
+  await turn(id).then(
+    () => step("turned on its side"),
+    (e) => console.log(`::warning::${name}: still upright: ${e.message}`),
+  );
   await run("xcrun", ["simctl", "install", id, app], 180000);
   await sim("privacy", id, "grant", "location", ID);
   const launch = async () => {
@@ -155,30 +173,39 @@ async function check(name) {
   const kids = [];
   try {
     await until("the page", 90000, () => seen > 0);
+    await sleep(4000); // Until iOS has turned the screen.
     const facts = await page(`
-      const probe = document.createElement("div");
-      probe.style.cssText = "position:fixed;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)";
-      document.body.append(probe);
-      const p = getComputedStyle(probe);
-      const safe = [p.paddingTop, p.paddingRight, p.paddingBottom, p.paddingLeft].map(parseFloat);
-      probe.remove();
+      const strips = (of) => {
+        const probe = document.createElement("div");
+        probe.style.cssText = "position:fixed;padding:" + ["top", "right", "bottom", "left"].map(of).join(" ");
+        document.body.append(probe);
+        const p = getComputedStyle(probe);
+        const px = [p.paddingTop, p.paddingRight, p.paddingBottom, p.paddingLeft].map(parseFloat);
+        probe.remove();
+        return px;
+      };
+      const safe = strips((s) => "var(--safe-" + s + ")");
+      const env = strips((s) => "env(safe-area-inset-" + s + ")"); // For the log: what the web view thinks.
       const r = document.getElementById("root").getBoundingClientRect();
       const avc = "VideoDecoder" in window && (await VideoDecoder.isConfigSupported({ codec: "avc1.42e01f" })).supported;
       const d = document.documentElement.dataset;
-      return { ua: navigator.userAgent, page: [innerWidth, innerHeight], safe, root: [r.top, innerWidth - r.right, innerHeight - r.bottom, r.left], ios: "ios" in d, phone: "phone" in d, avc, webgl2: !!document.createElement("canvas").getContext("webgl2") };`);
+      return { ua: navigator.userAgent, page: [innerWidth, innerHeight], safe, env, root: [r.top, innerWidth - r.right, innerHeight - r.bottom, r.left], ios: "ios" in d, phone: "phone" in d, avc, webgl2: !!document.createElement("canvas").getContext("webgl2") };`);
     console.log(JSON.stringify({ name, ...facts }));
     if (!facts.ios) throw new Error("not recognised as an iPhone or iPad");
     if (facts.phone !== name.startsWith("iPhone")) throw new Error("phone and tablet mixed up");
     if (facts.page[0] < facts.page[1]) throw new Error("not in landscape");
-    if (facts.root.some((x, i) => Math.abs(x - facts.safe[i]) > 1)) throw new Error("the app doesn't fill the safe area");
-    if (facts.phone && !facts.safe[3]) throw new Error("no safe area at the camera cutout");
+    if (facts.root.some((x, i) => Math.abs(x - facts.safe[i]) > 1)) problem("the app doesn't fill the safe area");
+    if (facts.phone && !facts.safe[3]) problem("no safe area at the camera cutout");
     if (!facts.avc) throw new Error("no H.264 decoder");
     // The alpha notice.
     await until("the start screen", 20000, () => page(`document.querySelector(".z-2900 .btn-primary")?.click(); return !!document.querySelector("[data-testid=start-connect]") && !document.querySelector(".z-2900")`));
     await sleep(2000);
     await shot("start");
     step("start screen");
-    await demo(shot, step);
+    await demo(shot, step).catch(async (e) => {
+      problem(`demo: ${e.message}`);
+      await shot("demo-failed");
+    });
 
     // From a fresh start: the demo's links are gone.
     pid = await launch();
@@ -217,6 +244,7 @@ async function check(name) {
     await until("the vehicle to climb", 40000, async () => (await invoke("fleet_list")).some((v) => v.armed && v.alt_rel > 5));
     await shot("takeoff");
     step("took off on command");
+    if (problems.length) throw new Error(problems.join("; "));
   } catch (e) {
     await shot("failed").catch((x) => console.log(String(x)));
     console.log(await page(`return document.body.innerText.slice(0, 1500)`).catch((x) => String(x)));

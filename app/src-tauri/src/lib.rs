@@ -2794,6 +2794,8 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            #[cfg(target_os = "ios")]
+            ios::safe_area,
             open_url,
             uavlink::uavlink_info,
             uavlink::uavlink_my_id,
