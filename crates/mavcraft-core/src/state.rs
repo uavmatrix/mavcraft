@@ -414,6 +414,9 @@ pub struct VehicleState {
     pack_v: [Option<(f32, u64)>; 2],
     /// SYS_STATUS.voltage_battery as it last came, mV.
     sys_battery_mv: Option<u16>,
+    /// The current mission item and the one before, and whether each was
+    /// reached (ArduPilot; see [`leg_reached`]).
+    legs: [(u16, bool); 2],
     /// The item PX4 last said it reached, and when (`clock_us`). It repeats
     /// that ten times, once a second.
     px4_reached: Option<(u16, u64)>,
@@ -502,6 +505,23 @@ const EKF_REPORT_STALE: Duration = Duration::from_secs(10);
 /// GLOBAL_POSITION_INT with a position for this long.
 const POS_ALT_STALE_US: u64 = 10_000_000;
 
+/// The mission item flown to when ArduPilot says `seq` is done, `None` if that
+/// was said before. `legs` is the current item and the one before.
+///
+/// ArduPilot keeps one MISSION_ITEM_REACHED to send. A speed change or camera
+/// command after a waypoint is done in the same loop and takes its place (seen
+/// from ArduCopter 4.6.2: waypoint 2, a speed change at 3, and only 3 is
+/// sent). So a command counts as the item before it, once. It also says 0 for
+/// a Guided target.
+fn leg_reached(legs: &mut [(u16, bool); 2], seq: u16) -> Option<u16> {
+    let leg = legs
+        .iter_mut()
+        .filter(|(item, _)| (1..=seq).contains(item))
+        .max_by_key(|(item, _)| *item)?;
+    let new = !std::mem::replace(&mut leg.1, true);
+    new.then_some(leg.0)
+}
+
 /// PX4 repeats MISSION_ITEM_REACHED once a second (mavlink_mission.cpp): the
 /// same item after a longer pause than this, a lost repeat or two included,
 /// was reached again.
@@ -579,6 +599,7 @@ impl VehicleState {
             ekf_report_at: None,
             pack_v: [None; 2],
             sys_battery_mv: None,
+            legs: [(0, false); 2],
             px4_reached: None,
             pos_alt_at: None,
             mission_cmds: Vec::new(),
@@ -991,6 +1012,9 @@ impl VehicleState {
                 } else {
                     m.seq.saturating_add(u16::from(px4))
                 };
+                if self.legs[0].0 != t.wp_current {
+                    self.legs = [(t.wp_current, false), self.legs[0]];
+                }
                 t.mission_id = m.mission_id;
                 // 0 is also what a sender that leaves the field out (MAVLink 1,
                 // older autopilots, the simulator) gives, so it counts as unknown.
@@ -1019,23 +1043,20 @@ impl VehicleState {
             }
             MavMessage::MISSION_ITEM_REACHED(m) => {
                 let px4 = t.firmware == Some(crate::autopilot::Firmware::Px4);
-                let seq = m.seq.saturating_add(u16::from(px4));
-                let new = if px4 {
+                if px4 {
+                    let seq = m.seq.saturating_add(1);
                     let last = self.px4_reached.replace((seq, now_us));
-                    !last.is_some_and(|(s, at)| {
+                    let repeat = last.is_some_and(|(s, at)| {
                         s == seq && now_us.saturating_sub(at) < PX4_REACHED_REPEAT_US
-                    })
-                } else {
-                    // ArduPilot sends it for a finished speed change or camera
-                    // command too, and item 0 for a Guided target.
-                    match nav_cmd(&self.mission_cmds, seq) {
-                        _ if seq == 0 => false,
-                        0 => seq == t.wp_current,
-                        c => crate::mission_resume::is_nav(c),
+                    });
+                    if !repeat {
+                        t.reached(seq);
                     }
-                };
-                if new {
-                    t.reached(seq);
+                } else if let Some(seq) = leg_reached(&mut self.legs, m.seq) {
+                    let c = nav_cmd(&self.mission_cmds, seq);
+                    if c == 0 || crate::mission_resume::is_nav(c) {
+                        t.reached(seq);
+                    }
                 }
             }
             MavMessage::MISSION_COUNT(c)
@@ -1895,26 +1916,36 @@ mod tests {
             (t.wp_reached, t.wp_reached_count)
         };
         let mut v = VehicleState::new();
-        // Home, takeoff, speed, waypoint, waypoint.
-        v.set_mission_commands(vec![16, 22, 178, 16, 16]);
-        v.apply(0, &current(1, 4));
+        // Home, takeoff, speed, waypoint, speed, camera, waypoint.
+        v.set_mission_commands(vec![16, 22, 178, 16, 178, 203, 16]);
+        v.apply(0, &current(1, 6));
         v.apply(1, &reached(1));
         assert_eq!(at(&mut v), (1, 1));
         // The speed change is done too, but isn't a waypoint; nor is a Guided target.
         v.apply(2, &reached(2));
-        v.apply(3, &reached(0));
-        // A jump forwards.
-        v.apply(4, &current(4, 4));
+        v.apply(3, &current(3, 6));
+        v.apply(4, &reached(2));
+        v.apply(5, &reached(0));
         assert_eq!(at(&mut v), (1, 1));
-        v.apply(5, &reached(4));
-        assert_eq!(at(&mut v), (4, 2));
-        // The mission isn't known: the item it was flying to counts.
+        // The waypoint, but only the speed change after it is reported, and
+        // then the camera: before or after the next item becomes the current one.
+        v.apply(6, &reached(4));
+        assert_eq!(at(&mut v), (3, 2));
+        v.apply(7, &current(6, 6));
+        v.apply(8, &reached(5));
+        assert_eq!(at(&mut v), (3, 2));
+        // A jump back, and one forwards.
+        v.apply(9, &current(3, 6));
+        v.apply(10, &current(6, 6));
+        assert_eq!(at(&mut v), (3, 2));
+        v.apply(11, &reached(6));
+        assert_eq!(at(&mut v), (6, 3));
+        // The mission isn't known.
         v.set_mission_commands(vec![]);
-        v.apply(6, &current(3, 0));
-        v.apply(7, &reached(2));
-        assert_eq!(at(&mut v), (4, 2));
-        v.apply(8, &reached(3));
-        assert_eq!(at(&mut v), (3, 3));
+        v.apply(12, &current(3, 0));
+        v.apply(13, &current(6, 0));
+        v.apply(14, &reached(4));
+        assert_eq!(at(&mut v), (3, 4));
 
         // PX4 counts from 0, and repeats itself once a second.
         let mut v = VehicleState::new();

@@ -171,6 +171,12 @@ fn copter_resumes_after_rtl() {
     wait_until("flying to C", Duration::from_secs(120), || {
         gcs.telemetry().wp_current >= 5
     });
+    // Reached so far: the takeoff (ArduPilot reports the speed change after it
+    // in its place), A and B.
+    wait_until("B reported reached", Duration::from_secs(3), || {
+        gcs.telemetry().wp_reached == 4
+    });
+    assert_eq!(gcs.telemetry().wp_reached_count, 3);
     let interrupted = gcs.telemetry().wp_current;
     gcs.return_to_launch().unwrap();
     assert_eq!(gcs.telemetry().mode, "RTL");
