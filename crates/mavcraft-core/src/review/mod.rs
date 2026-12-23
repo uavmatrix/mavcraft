@@ -530,6 +530,15 @@ impl ReviewLog {
         }
     }
 
+    /// An ArduPilot log's values of a parameter over time: where it started
+    /// and each change. Empty for other logs.
+    pub(crate) fn param_history(&self, name: &str) -> Vec<(f64, f64)> {
+        match &self.inner {
+            Inner::Df(d) => d.param_history(&self.data, name),
+            _ => Vec::new(),
+        }
+    }
+
     pub fn param(&self, name: &str) -> Option<f64> {
         self.params()
             .into_iter()

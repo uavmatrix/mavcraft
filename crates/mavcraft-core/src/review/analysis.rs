@@ -27,6 +27,7 @@
 use serde::Serialize;
 use serde_json::{json, Map, Value};
 
+use super::notch;
 use super::{percentile, Column, Event, Format, ReviewLog};
 use crate::autopilot::VehicleClass;
 
@@ -1165,9 +1166,15 @@ fn control(log: &ReviewLog) -> Option<Check> {
     let col = |f: &str| log.column(&key, f);
     let thrust = col("AOut")?;
     let wanted = [col("RDes")?, col("PDes")?, col("YDes")?];
+    // Off the ground by the vehicle's own account, where it logs that.
+    let air = notch::in_air(log);
+    let up = |t: f64| match &air {
+        Some(a) => a.iter().any(|a| t >= a[0] && t <= a[1]),
+        None => log.info().armed.is_empty() || log.armed_at(t),
+    };
     let calm: Vec<usize> = (0..thrust.t.len())
         .filter(|&i| {
-            (log.info().armed.is_empty() || log.armed_at(thrust.t[i]))
+            up(thrust.t[i])
                 && thrust.v[i] >= OFF_GROUND
                 && wanted
                     .iter()
@@ -1223,45 +1230,84 @@ const STOPPED_S: f64 = 1.0;
 /// ESC reports further apart than this are a gap, not a stop.
 const ESC_GAP_S: f64 = 1.0;
 
-/// A motor that stopped in flight, by its ESC's own telemetry.
+/// Less than this much of the output range asks a motor to stand still
+/// (ArduPilot idles armed motors at MOT_SPIN_ARM, 10 % unless changed).
+const ASKED_TO_TURN: f64 = 0.05;
+
+/// When each lift motor's output asked it to turn, by the ESC's number: its
+/// servo output, counted from 0. Empty when the log doesn't say which
+/// outputs are motors.
+fn asked_to_turn(log: &ReviewLog) -> Vec<(u32, Column)> {
+    let Some(key) = log.key("RCOU", 0) else {
+        return Vec::new();
+    };
+    let prefix = if log.param("Q_ENABLE").unwrap_or(0.0) > 0.0 {
+        "Q_M"
+    } else {
+        "MOT"
+    };
+    let range = |name: &str, usual: f64| {
+        log.param(&format!("{prefix}_{name}"))
+            .filter(|v| *v > 0.0)
+            .unwrap_or(usual)
+    };
+    let (min, max) = (range("PWM_MIN", 1000.0), range("PWM_MAX", 2000.0));
+    (1..=16u32)
+        .filter(|n| {
+            log.param(&format!("SERVO{n}_FUNCTION"))
+                .is_some_and(|f| matches!(f as u32, 33..=40 | 82..=85))
+        })
+        .filter_map(|n| {
+            let mut c = (*log.column(&key, &format!("C{n}"))?).clone();
+            for v in &mut c.v {
+                *v = f64::from(*v > min + ASKED_TO_TURN * (max - min));
+            }
+            Some((n - 1, c))
+        })
+        .collect()
+}
+
+/// A motor that stopped in flight, by its ESC's own telemetry: it stood still
+/// while its output asked it to turn and another motor did.
 fn esc(log: &ReviewLog) -> Option<Check> {
     if !has_lift_motors(log) {
         return None;
     }
-    // Only ESCs that measured their motor turning at some time: the rest send no RPM.
-    let rpm: Vec<(u32, String, Column)> = (0..32)
-        .filter_map(|n| {
-            let key = log.key("ESC", n)?;
+    let asked = asked_to_turn(log);
+    // Only ESCs of lift motors that turned at some time: the rest send no RPM.
+    let rpm: Vec<(u32, String, Column, &Column)> = asked
+        .iter()
+        .filter_map(|(n, asked)| {
+            let key = log.key("ESC", *n)?;
             let c = flying(log, &*log.column(&key, "RPM")?);
-            c.v.iter().any(|v| *v > 0.0).then_some((n, key, c))
+            c.v.iter().any(|v| *v > 0.0).then_some((*n, key, c, asked))
         })
         .collect();
     if rpm.len() < 2 {
         return None;
     }
-    // Whether another motor turned all through this time.
-    let turning = |skip: usize, t0: f64, t1: f64| {
-        rpm.iter().enumerate().any(|(k, (_, _, c))| {
-            let near = c.t.partition_point(|t| *t < t0)..c.t.partition_point(|t| *t <= t1);
-            k != skip && !near.is_empty() && c.v[near].iter().all(|v| *v > 0.0)
-        })
+    // Every sample between two times is above 0, and there is one.
+    let all = |c: &Column, t0: f64, t1: f64| {
+        let near = c.t.partition_point(|t| *t < t0)..c.t.partition_point(|t| *t <= t1);
+        !near.is_empty() && c.v[near].iter().all(|v| *v > 0.0)
     };
     let mut first: Option<(f64, usize)> = None;
-    for (k, (_, _, c)) in rpm.iter().enumerate() {
-        // A motor that never turned yet is starting later than the others (a pusher).
-        let Some(started) = c.v.iter().position(|v| *v > 0.0) else {
-            continue;
-        };
+    for (k, (_, _, c, asked)) in rpm.iter().enumerate() {
+        // Before it first turned it was still starting.
+        let started = c.v.iter().position(|v| *v > 0.0).unwrap_or(0);
         let mut from: Option<usize> = None;
         for i in started..c.t.len() {
-            if c.v[i] != 0.0 || (i > 0 && c.t[i] - c.t[i - 1] > ESC_GAP_S) {
+            let gap = i > 0 && c.t[i] - c.t[i - 1] > ESC_GAP_S;
+            if c.v[i] != 0.0 || gap || asked.at(c.t[i]) != Some(1.0) {
                 from = None;
             }
-            if c.v[i] == 0.0 {
+            if c.v[i] == 0.0 && asked.at(c.t[i]) == Some(1.0) {
                 let f = *from.get_or_insert(i);
-                if c.t[i] - c.t[f] >= STOPPED_S && turning(k, c.t[f], c.t[i]) {
-                    if first.is_none_or(|(t, _)| c.t[f] < t) {
-                        first = Some((c.t[f], k));
+                let (t0, t1) = (c.t[f], c.t[i]);
+                let other = || (0..rpm.len()).any(|j| j != k && all(&rpm[j].2, t0, t1));
+                if t1 - t0 >= STOPPED_S && all(asked, t0, t1) && other() {
+                    if first.is_none_or(|(t, _)| t0 < t) {
+                        first = Some((t0, k));
                     }
                     break;
                 }
@@ -1269,14 +1315,14 @@ fn esc(log: &ReviewLog) -> Option<Check> {
         }
     }
     let Some((t, k)) = first else {
-        let (_, key, _) = &rpm[0];
+        let (_, key, ..) = &rpm[0];
         return Some(
             check("esc", Status::Pass, "ok")
                 .v("count", rpm.len() as u64)
                 .show(key, "RPM"),
         );
     };
-    let (n, key, _) = &rpm[k];
+    let (n, key, ..) = &rpm[k];
     Some(
         check("esc", Status::Fail, "stopped")
             .v("esc", *n as u64 + 1)
@@ -1287,21 +1333,44 @@ fn esc(log: &ReviewLog) -> Option<Check> {
 
 // ------------------------------------------------------------------ arming checks
 
-/// Pre-arm checks that were turned off. ArduPilot 4.7 lists the ones to skip
-/// (ARMING_SKIPCHK, 0 skips none), before that the ones to do (ARMING_CHECK, 1 is all).
+/// Pre-arm checks that were off when the vehicle armed (the worst of its
+/// armings). ArduPilot 4.7 lists the ones to skip (ARMING_SKIPCHK, 0 skips
+/// none, -1 all), before that the ones to do (ARMING_CHECK, 1 is all).
 fn arming(log: &ReviewLog) -> Option<Check> {
-    let (name, value, none_off, all_off) = if let Some(v) = log.param("ARMING_SKIPCHK") {
-        ("ARMING_SKIPCHK", v, v == 0.0, v == -1.0)
-    } else {
-        let v = log.param("ARMING_CHECK")?;
-        ("ARMING_CHECK", v, v as i64 & 1 != 0, v == 0.0)
+    let (name, values) = ["ARMING_SKIPCHK", "ARMING_CHECK"]
+        .into_iter()
+        .map(|n| (n, log.param_history(n)))
+        .find(|(_, v)| !v.is_empty())?;
+    // 0: every check done, 1: some off, 2: all off.
+    let off = |v: f64| match (name, v as i64) {
+        ("ARMING_SKIPCHK", 0) => 0,
+        ("ARMING_SKIPCHK", -1) => 2,
+        ("ARMING_CHECK", 0) => 2,
+        ("ARMING_CHECK", v) if v & 1 != 0 => 0,
+        _ => 1,
     };
-    let (status, reason) = if none_off {
-        (Status::Pass, "ok")
-    } else if all_off {
-        (Status::Warn, "off")
+    // A log can start as the vehicle arms, its parameters a moment later:
+    // then the first value is the one it armed with.
+    let at = |t: f64| {
+        let i = values.partition_point(|(at, _)| *at <= t);
+        values[i.saturating_sub(1)].1
+    };
+    let armed = &log.info().armed;
+    let value = if armed.is_empty() {
+        values[0].1
     } else {
-        (Status::Warn, "some")
+        armed
+            .iter()
+            .map(|a| at(a[0]))
+            .fold(None, |w: Option<f64>, v| match w {
+                Some(w) if off(w) >= off(v) => Some(w),
+                _ => Some(v),
+            })?
+    };
+    let (status, reason) = match off(value) {
+        0 => (Status::Pass, "ok"),
+        1 => (Status::Warn, "some"),
+        _ => (Status::Warn, "off"),
     };
     Some(
         check("arming", status, reason)

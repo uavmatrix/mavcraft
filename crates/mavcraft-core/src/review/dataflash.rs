@@ -575,6 +575,14 @@ impl DataFlash {
             .collect()
     }
 
+    /// Every value logged for a parameter, with its time.
+    pub(crate) fn param_history(&self, data: &[u8], name: &str) -> Vec<(f64, f64)> {
+        self.each(data, "PARM")
+            .filter(|(f, p)| Self::get_text(f, p, "Name").is_some_and(|n| n == name))
+            .filter_map(|(f, p)| Some((self.time_s(f, p)?, Self::get(f, p, "Value")?)))
+            .collect()
+    }
+
     /// The firmware line ("ArduCopter V4.5.7 (2a3dc4b7)"), from VER or MSG.
     pub(crate) fn firmware(&self, data: &[u8]) -> String {
         if let Some((f, p)) = self.each(data, "VER").next() {

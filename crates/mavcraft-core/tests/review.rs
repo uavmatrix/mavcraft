@@ -43,6 +43,12 @@ struct Opts {
     rate: Option<Rate>,
     /// Each ESC's RPM (0 to 3) at each second.
     rpm: Option<fn(u64, f64) -> f64>,
+    /// Outputs (0 to 3) held at their lowest at a second of the flight.
+    held: fn(u64, f64) -> bool,
+    /// Parameters changed at a second of the log.
+    later: &'static [(f64, &'static str, f64)],
+    /// Copter's own take-off and landing events, at these seconds.
+    air: Option<[f64; 2]>,
 }
 
 impl Default for Opts {
@@ -58,6 +64,9 @@ impl Default for Opts {
             params: &[],
             rate: None,
             rpm: None,
+            held: |_, _| false,
+            later: &[],
+            air: None,
         }
     }
 }
@@ -171,6 +180,16 @@ fn copter_bin(o: &Opts) -> Vec<u8> {
         if i == 1100 {
             w.msg("EV", &[V::U(t), V::U(11)]);
         }
+        for (_, n, v) in o.later.iter().filter(|l| l.0 == s) {
+            w.msg("PARM", &[V::U(t), V::S(n), V::F(*v)]);
+        }
+        if let Some(air) = o.air {
+            for (at, id) in air.into_iter().zip([28, 18]) {
+                if s == at {
+                    w.msg("EV", &[V::U(t), V::U(id)]);
+                }
+            }
+        }
         if i == 150 {
             w.msg("MODE", &[V::U(t), V::U(5), V::U(5), V::U(1)]);
         }
@@ -282,7 +301,7 @@ fn copter_bin(o: &Opts) -> Vec<u8> {
             ],
         );
         let pwm = |k: f64| -> u64 {
-            if !armed {
+            if !armed || (o.held)(k as u64 - 1, s) {
                 1000
             } else if o.motor_max && flying && (40.0..70.0).contains(&s) {
                 // As far as ArduPilot goes: MOT_SPIN_MAX 0.95.
@@ -658,6 +677,24 @@ fn control_output_in_calm_flight() {
     )
     .unwrap();
     assert_eq!(c.status, Status::Pass, "{c:?}");
+    // Armed on the ground with the throttle up a little: the vehicle's own
+    // take-off and landing say when it flew.
+    let c = find_check(
+        "control",
+        Opts {
+            rate: Some(|s| {
+                let out = if s > 80.0 {
+                    0.5 * (s * 9.0).sin()
+                } else {
+                    0.02
+                };
+                ([out, 0.0, 0.0], 0.0)
+            }),
+            air: Some([15.0, 80.0]),
+            ..Opts::default()
+        },
+    );
+    assert_eq!(c.unwrap().status, Status::Pass);
     // A helicopter's outputs mean something else, and a log without RATE has no line.
     assert!(control(|_| ([0.5, 0.0, 0.0], 0.0), &[("H_RSC_MODE", 1.0)]).is_none());
     assert!(find_check("control", Opts::default()).is_none());
@@ -688,6 +725,18 @@ fn a_motor_that_stops_in_flight() {
     ] {
         assert_eq!(esc(ok).unwrap().status, Status::Pass);
     }
+    // Stopped because its output said so: a QuadPlane flying on its wing, or
+    // the motors running down after touchdown.
+    let c = find_check(
+        "esc",
+        Opts {
+            rpm: Some(|n, s| if n < 3 && s >= 60.0 { 0.0 } else { 6000.0 }),
+            held: |n, s| n < 3 && s >= 60.0,
+            params: &[("Q_ENABLE", 1.0)],
+            ..Opts::default()
+        },
+    );
+    assert_eq!(c.unwrap().status, Status::Pass);
     // ESCs that send no RPM have nothing to check.
     assert!(esc(|_, _| 0.0).is_none());
     assert!(esc(|_, _| f64::NAN).is_none());
@@ -721,6 +770,23 @@ fn arming_checks_turned_off() {
         assert_eq!(c.values["name"], params[0].0);
     }
     assert!(arming(&[]).is_none());
+    // What it armed with counts (armed at 10 s), not a change after that.
+    for (at, status) in [(5.0, Status::Warn), (60.0, Status::Pass)] {
+        let later: &'static [(f64, &'static str, f64)] = if at == 5.0 {
+            &[(5.0, "ARMING_CHECK", 0.0), (60.0, "ARMING_CHECK", 1.0)]
+        } else {
+            &[(60.0, "ARMING_CHECK", 0.0)]
+        };
+        let c = find_check(
+            "arming",
+            Opts {
+                params: &[("ARMING_CHECK", 1.0)],
+                later,
+                ..Opts::default()
+            },
+        );
+        assert_eq!(c.unwrap().status, status, "changed at {at}");
+    }
 }
 
 #[test]
