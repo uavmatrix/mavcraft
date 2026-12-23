@@ -2,9 +2,9 @@
 // cutout, rounded corners, home bar), as --safe-top and so on for styles.css.
 // The web view's env(safe-area-inset-*) keeps the values of an upright phone
 // when the app opens in landscape on one, so the app asks iOS itself (ios.rs).
-import { invoke } from "@tauri-apps/api/core";
 import { inTauri } from "./core";
 import { isIOS } from "./platform";
+import { invoke } from "./vehicleInvoke";
 
 const SIDES = ["top", "right", "bottom", "left"] as const;
 
