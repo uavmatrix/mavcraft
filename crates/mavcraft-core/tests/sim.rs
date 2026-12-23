@@ -723,10 +723,28 @@ fn a_failed_mission_transfer_ends_its_progress() {
 /// waits: they load when the vehicle is heard again, without being asked for.
 #[test]
 fn parameters_load_when_the_link_comes_back() {
+    // It gives up after ten seconds without a parameter.
+    parameters_load_after(14690, &[(NOTHING, 14)]);
+}
+
+/// The vehicle is heard again while the download is still trying, but that
+/// gets no further parameter and gives up.
+#[test]
+fn parameters_load_when_the_link_comes_back_during_the_last_try() {
+    parameters_load_after(14692, &[(NOTHING, 7), (NO_PARAMETERS, 7)]);
+}
+
+const ALL: u8 = 0;
+const NOTHING: u8 = 1;
+const NO_PARAMETERS: u8 = 2;
+
+/// Load the parameters over a link that lets through what `stages` say, for
+/// so many seconds each, once the first 60 have arrived, and everything after.
+fn parameters_load_after(relay_port: u16, stages: &[(u8, u64)]) {
     use std::net::UdpSocket;
-    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::atomic::{AtomicU8, Ordering};
     const PARAM_VALUE: [u8; 3] = [22, 0, 0];
-    let (relay_port, gcs_port) = (14690, 14691);
+    let gcs_port = relay_port + 1;
     let events = Arc::new(Mutex::new(Vec::new()));
     let ev = events.clone();
     let gcs = Gcs::new(Arc::new(move |e| ev.lock().unwrap().push(e)));
@@ -736,14 +754,13 @@ fn parameters_load_when_the_link_comes_back() {
     })
     .unwrap();
 
-    // Between them, a link that goes after the first 60 parameters.
-    let cut = Arc::new(AtomicBool::new(false));
+    let lets = Arc::new(AtomicU8::new(ALL));
     let down = UdpSocket::bind(("127.0.0.1", relay_port)).unwrap();
     let up = UdpSocket::bind("127.0.0.1:0").unwrap();
     up.connect(("127.0.0.1", gcs_port)).unwrap();
     let vehicle = Arc::new(Mutex::new(None));
     {
-        let (cut, vehicle) = (cut.clone(), vehicle.clone());
+        let (lets, vehicle) = (lets.clone(), vehicle.clone());
         let up = up.try_clone().unwrap();
         let down = down.try_clone().unwrap();
         std::thread::spawn(move || {
@@ -751,27 +768,29 @@ fn parameters_load_when_the_link_comes_back() {
             let mut params = 0;
             while let Ok((n, from)) = down.recv_from(&mut buf) {
                 *vehicle.lock().unwrap() = Some(from);
-                if n > 10 && buf[0] == 0xFD && buf[7..10] == PARAM_VALUE {
+                let param = n > 10 && buf[0] == 0xFD && buf[7..10] == PARAM_VALUE;
+                if param {
                     params += 1;
                     if params == 60 {
-                        cut.store(true, Ordering::SeqCst);
+                        lets.store(NOTHING, Ordering::SeqCst);
                     }
                 }
-                if !cut.load(Ordering::SeqCst) {
+                let lets = lets.load(Ordering::SeqCst);
+                if lets == ALL || (lets == NO_PARAMETERS && !param) {
                     let _ = up.send(&buf[..n]);
                 }
             }
         });
     }
     {
-        let cut = cut.clone();
+        let lets = lets.clone();
         std::thread::spawn(move || {
             let mut buf = [0u8; 2048];
             loop {
                 // An error is an earlier packet nobody was listening for.
                 let Ok(n) = up.recv(&mut buf) else { continue };
                 let to = *vehicle.lock().unwrap();
-                if let (false, Some(to)) = (cut.load(Ordering::SeqCst), to) {
+                if let (true, Some(to)) = (lets.load(Ordering::SeqCst) != NOTHING, to) {
                     let _ = down.send_to(&buf[..n], to);
                 }
             }
@@ -780,10 +799,12 @@ fn parameters_load_when_the_link_comes_back() {
     let _sim = Sim::start(&format!("udpout:127.0.0.1:{relay_port}")).unwrap();
 
     wait_until("link cut", Duration::from_secs(10), || {
-        cut.load(Ordering::SeqCst)
+        lets.load(Ordering::SeqCst) != ALL
     });
-    // It gives up after ten seconds without a parameter.
-    sleep(Duration::from_secs(14));
+    for (what, seconds) in stages {
+        lets.store(*what, Ordering::SeqCst);
+        sleep(Duration::from_secs(*seconds));
+    }
     let loaded = || {
         events
             .lock()
@@ -793,7 +814,7 @@ fn parameters_load_when_the_link_comes_back() {
     };
     assert!(!loaded());
     assert_eq!(gcs.params_owner(), None);
-    cut.store(false, Ordering::SeqCst);
+    lets.store(ALL, Ordering::SeqCst);
     wait_until("parameters", Duration::from_secs(15), loaded);
     assert_eq!(gcs.params_owner(), Some(1));
 }

@@ -1488,12 +1488,11 @@ impl Gcs {
                 firmware: fw,
                 class,
             });
-            // The link went while its parameters were loading, and that
-            // download gave up: load them now, as nothing else would.
-            if !self.is_replaying() && !fw.is_msp() && self.params_incomplete(sysid) {
-                log::info!("vehicle {sysid} is back: loading its parameters");
+            // The link went while its parameters were loading: nothing else
+            // would load them once that download gave up.
+            if !self.is_replaying() && !self.firmware().is_msp() && self.params_incomplete(sysid) {
                 let me = self.for_vehicle(Some(sysid));
-                thread::spawn(move || me.on_vehicle_found());
+                thread::spawn(move || me.load_missing_params(sysid));
             }
         }
         if matches!(msg, MavMessage::ATTITUDE(_)) {
@@ -1708,13 +1707,23 @@ impl Gcs {
         changed
     }
 
-    /// Whether this, the active vehicle, has parameters that were never
-    /// received and are not on their way.
+    /// Whether this is the active vehicle and it has parameters that didn't
+    /// arrive (yet).
     fn params_incomplete(&self, sysid: u8) -> bool {
         let store = self.inner.params.lock().unwrap();
         self.inner.target_sys.load(Ordering::SeqCst) == sysid
-            && !store.downloading
             && (store.total == 0 || store.len() < store.total)
+    }
+
+    /// The vehicle is back: a download still running may go on, or give up
+    /// although the link works again. Load the list if it did.
+    fn load_missing_params(&self, sysid: u8) {
+        let gen = self.inner.active_gen.load(Ordering::SeqCst);
+        let _ = self.wait_param_download(gen);
+        if self.inner.active_gen.load(Ordering::SeqCst) == gen && self.params_incomplete(sysid) {
+            log::info!("vehicle {sysid} is back: loading its parameters");
+            self.on_vehicle_found();
+        }
     }
 
     pub(crate) fn on_vehicle_found(&self) {
