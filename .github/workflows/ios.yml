@@ -5,10 +5,12 @@ name: iOS
 #               script in its page, driven on an iPhone and an iPad simulator
 #               against a simulated vehicle and an RTP/H.264 stream
 #               (app/e2e/ios_smoke.mjs). Screenshots are kept 1 day.
-#   testflight: by hand (Actions > iOS > Run workflow), and for every release
-#               (release.yml calls this file): a signed build, sent to App Store
-#               Connect. Testers get it in the TestFlight app once Apple has
-#               processed it (usually 10 to 30 minutes).
+#   testflight: for every published release, and by hand (Actions > iOS > Run
+#               workflow): a signed build, sent to App Store Connect. Testers get
+#               it in the TestFlight app once Apple has processed it (usually 10
+#               to 30 minutes). A workflow of its own, not a part of release.yml,
+#               so nothing that goes wrong here or at Apple can hold back the
+#               desktop and Android release.
 #
 # Signing is done by Apple ("cloud signing"): no certificate or profile to keep,
 # only an App Store Connect team key with the Admin role. Repository secrets:
@@ -19,16 +21,8 @@ name: iOS
 # warning. See docs/code-signing.md.
 on:
   workflow_dispatch:
-  workflow_call:
-    inputs:
-      version:
-        description: The release's version, without the v
-        type: string
-        required: true
-    secrets:
-      IOS_API_KEY:
-      IOS_API_KEY_P8:
-      APPLE_API_ISSUER:
+  release:
+    types: [published]
   pull_request:
     paths:
       - "app/src-tauri/gen/apple/**"
@@ -47,7 +41,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ios-${{ inputs.version || github.ref }}
+  group: ios-${{ github.event.release.tag_name || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -104,7 +98,8 @@ jobs:
 
   testflight:
     name: TestFlight
-    if: github.event_name != 'pull_request'
+    # px4-sitl-* releases hold the Simulator's PX4 archives, not the app.
+    if: github.event_name != 'pull_request' && !startsWith(github.event.release.tag_name, 'px4-sitl-')
     runs-on: macos-26
     timeout-minutes: 90
     steps:
@@ -144,13 +139,17 @@ jobs:
         if: steps.key.outputs.ok == 'true'
         id: version
         env:
-          RELEASE: ${{ inputs.version }}
+          TAG: ${{ github.event.release.tag_name }}
         # A release has its own version. A test build is the next release after the
         # newest stable tag (v0.2.20 -> 0.2.21-test.<run>). Apple takes three numbers
         # only, and a build number that is new for them: the time in UTC.
         run: |
-          if [ -n "$RELEASE" ]; then
-            version="$RELEASE"
+          if [ -n "$TAG" ]; then
+            version="${TAG#v}"
+            if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+              echo "::error::Release tag $TAG is not a version like v1.2.3 or v1.2.3-beta.1"
+              exit 1
+            fi
           else
             last=$(git ls-remote --tags --refs origin 'v*' | sed 's|.*refs/tags/v||' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
             IFS=. read -r major minor patch <<< "${last:-0.1.0}"

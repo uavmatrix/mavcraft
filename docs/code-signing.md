@@ -83,7 +83,8 @@ the "Show the macOS signature" step checks it with Gatekeeper (`spctl`).
 
 iOS apps only come from Apple, so `.github/workflows/ios.yml` sends the build to
 App Store Connect, where TestFlight gives it to testers. Every release does this
-(`release.yml` calls it); for a test build run **Actions → iOS → Run workflow**.
+(on its own, so a problem at Apple never holds back the other platforms); for a
+test build run **Actions → iOS → Run workflow**.
 Apple signs in the cloud, so there is no certificate or profile to make or renew.
 
 1. At developer.apple.com → Identifiers, register the App ID
