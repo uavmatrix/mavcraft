@@ -6,6 +6,7 @@
 //! signed messages. The setting is process-wide and takes effect on the next
 //! link that opens.
 
+use std::collections::BTreeSet;
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -66,12 +67,43 @@ pub fn key() -> Option<[u8; 32]> {
     SIGNING.lock().unwrap().map(|(k, _)| k)
 }
 
-/// The config for a link opening now. Link id 0: one GCS link per transport.
-pub(crate) fn config() -> Option<SigningConfig> {
-    SIGNING
-        .lock()
-        .unwrap()
-        .map(|(k, allow)| SigningConfig::new(k, 0, true, allow))
+/// The signing link ids in use.
+static LINK_IDS: Mutex<BTreeSet<u8>> = Mutex::new(BTreeSet::new());
+
+/// The id an open link signs with, free again when dropped. A vehicle refuses
+/// a message signed before the last one it got from the same system, component
+/// and link id, whatever port it came in on. With one id for two links to the
+/// same vehicle, each message on the fast one made it refuse what was still
+/// under way on the slow one.
+///
+/// Always the lowest free id: a vehicle remembers only 16 senders until it
+/// restarts, so a link that opens again and again must not use a new one
+/// every time.
+pub(crate) struct LinkId(u8);
+
+impl LinkId {
+    fn take() -> Self {
+        let mut ids = LINK_IDS.lock().unwrap_or_else(|e| e.into_inner());
+        let id = (0..=u8::MAX).find(|i| !ids.contains(i)).unwrap_or(u8::MAX);
+        ids.insert(id);
+        Self(id)
+    }
+}
+
+impl Drop for LinkId {
+    fn drop(&mut self) {
+        LINK_IDS
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .remove(&self.0);
+    }
+}
+
+/// The config for a link opening now, and its link id to keep while it is open.
+pub(crate) fn config() -> Option<(SigningConfig, LinkId)> {
+    let (key, allow) = (*SIGNING.lock().unwrap())?;
+    let id = LinkId::take();
+    Some((SigningConfig::new(key, id.0, true, allow), id))
 }
 
 /// Signing is on and unsigned messages (MAVLink 1 too) are accepted.
@@ -112,6 +144,17 @@ mod tests {
         })
         .is_err());
         assert!(!enabled());
+    }
+
+    #[test]
+    fn open_links_sign_with_their_own_id() {
+        let (a, b) = (LinkId::take(), LinkId::take());
+        assert_ne!(a.0, b.0);
+        // A link opened again gets the free id back, not a new one each time.
+        drop(a);
+        for _ in 0..100 {
+            assert!(LinkId::take().0 < 16);
+        }
     }
 
     #[test]
