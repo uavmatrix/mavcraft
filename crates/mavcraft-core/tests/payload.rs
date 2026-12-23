@@ -6,8 +6,9 @@ use std::sync::Arc;
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
+use mavcraft_core::fleet::{FleetAction, FleetStep};
 use mavcraft_core::payload::{CameraModeName, GimbalMode, PartRef, Protocol, Search, Zoom};
-use mavcraft_core::{Error, Gcs, LinkConfig};
+use mavcraft_core::{CoreEvent, Error, EventSink, Gcs, LinkConfig};
 use mavcraft_sim::Sim;
 
 fn wait_until(what: &str, timeout: Duration, mut f: impl FnMut() -> bool) {
@@ -22,7 +23,11 @@ fn wait_until(what: &str, timeout: Duration, mut f: impl FnMut() -> bool) {
 }
 
 fn setup(port: u16) -> (Sim, Gcs) {
-    let gcs = Gcs::new(Arc::new(|_| {}));
+    setup_with(port, Arc::new(|_| {}))
+}
+
+fn setup_with(port: u16, sink: EventSink) -> (Sim, Gcs) {
+    let gcs = Gcs::new(sink);
     gcs.connect(&LinkConfig::Udp {
         bind: "127.0.0.1".into(),
         port,
@@ -61,6 +66,83 @@ fn found(gcs: &Gcs) -> (PartRef, PartRef) {
 fn gimbal_at(gcs: &Gcs, pitch: f32, yaw: f32) -> bool {
     let g = &gcs.payload().gimbals[0];
     g.pitch.is_some_and(|p| (p - pitch).abs() < 1.0) && g.yaw.is_some_and(|y| (y - yaw).abs() < 1.0)
+}
+
+/// "Point camera here" looks up the ground first: every other way to aim the
+/// camera meanwhile is counted, so the late aim is dropped.
+#[test]
+fn counts_every_camera_aim() {
+    let (_sim, gcs) = setup(14635);
+    let (g, _) = found(&gcs);
+    let me = [gcs.telemetry().sysid];
+    let mut last = gcs.aim_begin(&me);
+    assert_eq!(gcs.latest_aims(&me), last);
+    // Another vehicle's count is its own.
+    gcs.aim_begin(&[me[0] + 1]);
+    assert_eq!(gcs.latest_aims(&me), last);
+
+    let mut aimed = |what: &str| {
+        let now = gcs.latest_aims(&me);
+        assert_ne!(now, last, "{what}");
+        last = now;
+    };
+    gcs.gimbal_point(g, -20.0, 0.0, false, true).unwrap();
+    aimed("angle");
+    gcs.gimbal_aim_image(g, 0.1, 0.1, 60.0, 40.0).unwrap();
+    aimed("tap on the video");
+    gcs.gimbal_rate(g, -10.0, 0.0).unwrap();
+    aimed("joystick");
+    gcs.gimbal_mode(g, GimbalMode::Neutral).unwrap();
+    aimed("neutral");
+    gcs.fleet_run(FleetAction::RoiNone, me.to_vec()).unwrap();
+    aimed("stop pointing");
+    // Letting go of the stick, or taking a picture, aims nothing.
+    gcs.gimbal_rate(g, 0.0, 0.0).unwrap();
+    gcs.fleet_run(FleetAction::TriggerCamera, me.to_vec())
+        .unwrap();
+    assert_eq!(gcs.latest_aims(&me), last);
+}
+
+/// The ground height came after the camera was aimed again: nothing is sent.
+#[test]
+fn a_late_map_aim_is_dropped() {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let (_sim, gcs) = setup_with(
+        14636,
+        Arc::new(move |e| {
+            if let CoreEvent::FleetJob(j) = e {
+                let _ = tx.send(j);
+            }
+        }),
+    );
+    let (g, _) = found(&gcs);
+    let me = gcs.telemetry().sysid;
+    let end = |job: u64| loop {
+        let j = rx.recv_timeout(Duration::from_secs(6)).unwrap();
+        match j.step {
+            FleetStep::Done if j.job == job => return "done".to_string(),
+            FleetStep::Failed { reason, .. } if j.job == job => return reason,
+            _ => {}
+        }
+    };
+    let roi = |aim: u64| FleetAction::Roi {
+        lat: gcs.telemetry().lat + 0.001,
+        lon: gcs.telemetry().lon,
+        alt: 0.0,
+        alts: vec![],
+        aims: vec![(me, aim)],
+    };
+    let aim = gcs.aim_begin(&[me])[0];
+    gcs.gimbal_point(g, -30.0, 0.0, false, true).unwrap();
+    let job = gcs.fleet_run(roi(aim), vec![me]).unwrap();
+    assert_eq!(end(job), "superseded");
+    wait_until("the gimbal's own angle", Duration::from_secs(4), || {
+        gimbal_at(&gcs, -30.0, 0.0)
+    });
+
+    let aim = gcs.aim_begin(&[me])[0];
+    let job = gcs.fleet_run(roi(aim), vec![me]).unwrap();
+    assert_eq!(end(job), "done");
 }
 
 #[test]

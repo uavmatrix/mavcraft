@@ -38,6 +38,7 @@
   },
   "warn": {
     "steep": "Jyrkempi kuin 8°: useimmat lentokoneet eivät pysty tähän ilman nopeuden kasvua. Pidennä loppusuoraa tai madalla lähestymistä.",
+    "refused": "PX4 ei aloita tehtävää, jonka loppusuora on jyrkempi kuin {{max}}° (FW_LND_ANG). Pidennä loppusuoraa tai madalla lähestymistä.",
     "shallow": "Loivempi kuin 2°: pitkä, matala loppusuora kaiken kiitotien edessä olevan yli.",
     "shortVtol": "Lyhyt lähestyminen: lentokone voi ohittaa pisteen ennen kuin on hidastunut leijuntaan.",
     "lowLoiter": "Lähestymiskorkeus on liian matala kaarteluun."

@@ -31,7 +31,6 @@ import { useNet } from "../lib/offline";
 import { useMissionCache } from "../lib/missionCache";
 import { droneBrand, isUavlink, linkSummary, uavlinkId, useUavLinkFor, watchUavlinks } from "../lib/uavlink";
 import { firmwareKey } from "../lib/acfly";
-import { useFlightModes } from "../lib/flightModes";
 import { showsModeChip, useFlight } from "../lib/flight";
 import type { FlightPhase } from "../lib/core";
 import { nextSqueeze, SQUEEZE_MAX } from "../lib/topBarSqueeze";
@@ -603,7 +602,7 @@ function FlightPhaseChip({ sysid }: { sysid: number }) {
 /** The flight mode, in the primary colour: click for every mode, one click to switch. */
 function ModePicker({ mode }: { mode: string }) {
   const { t } = useTranslation();
-  const modes = useFlightModes();
+  const modes = useApp((s) => s.modes);
   const openDrawer = useApp((s) => s.openDrawer);
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);

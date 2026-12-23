@@ -38,6 +38,7 @@
   },
   "warn": {
     "steep": "Strmější než 8°: většina letadel to neudrží bez nabírání rychlosti. Prodlužte závěrečnou přímku nebo snižte přiblížení.",
+    "refused": "PX4 nespustí misi se závěrečnou přímkou strmější než {{max}}° (FW_LND_ANG). Prodlužte závěrečnou přímku nebo snižte přiblížení.",
     "shallow": "Mělčí než 2°: dlouhá, nízká závěrečná přímka nad vším, co je před dráhou.",
     "shortVtol": "Krátké přiblížení: letadlo může minout bod dřív, než zpomalí do visu.",
     "lowLoiter": "Výška přiblížení je pro kroužení nízká."

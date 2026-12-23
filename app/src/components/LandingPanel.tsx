@@ -15,7 +15,7 @@ import { framesFor, planVehicleId, PLAN_VEHICLES } from "../lib/survey";
 import { cancelDraw, useDraw } from "../lib/mapDraw";
 import { drawPlace } from "../lib/planDraw";
 import { currentVehicle, useSurveyPrefs } from "../lib/surveyState";
-import { cameraStops, finalForSlope, findLanding, landingGeometry, landingKindsFor, landingWarnings, type LandingKind, type LandingPattern } from "../lib/landing";
+import { cameraStops, finalForSlope, findLanding, landingGeometry, landingKindsFor, landingWarnings, maxLandingSlope, type LandingKind, type LandingPattern } from "../lib/landing";
 import { cancelLanding, changeLandingKind, commitLanding, landingInsertion, startLanding, useLanding, useLandingPrefs } from "../lib/landingState";
 import { Check, Field, Line, NumBox, Stat } from "./SurveyPanel";
 import { isolate } from "../lib/bidi";
@@ -87,7 +87,8 @@ export function LandingPanel() {
   const frames = v ? framesFor(v) : [3];
   const ins = landingInsertion(mission, block);
   const updating = block !== null && ins.remove > 0 && !ins.replacesReturn;
-  const warnings = landingWarnings(p);
+  const maxSlope = maxLandingSlope(v, params);
+  const warnings = landingWarnings(p, maxSlope);
   const fw = p.kind === "fixedwing";
   const px4 = v?.firmware === "px4";
   const hasCamera = cameraStops(mission.slice(0, ins.at)).length > 0;
@@ -204,14 +205,14 @@ export function LandingPanel() {
         </div>
 
         <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 rounded-md bg-bg/60 border border-line px-2 py-1.5 num">
-          {fw ? <Stat label={t("landing.stats.slope")} value={isolate(`${g.slope.toFixed(1)}°`)} warn={warnings.includes("steep") || warnings.includes("shallow")} /> : <Stat label={t("landing.stats.descent")} value={t("landing.stats.vertical")} />}
+          {fw ? <Stat label={t("landing.stats.slope")} value={isolate(`${g.slope.toFixed(1)}°`)} warn={warnings.includes("refused") || warnings.includes("steep") || warnings.includes("shallow")} /> : <Stat label={t("landing.stats.descent")} value={t("landing.stats.vertical")} />}
           <Stat label={t("landing.stats.course")} value={isolate(`${Math.round(p.heading)}°`)} />
           <Stat label={t("landing.stats.final")} value={fmtDist(p.final)} warn={warnings.includes("shortVtol")} />
           <Stat label={t("landing.stats.loiterDist")} value={fmtDist(g.loiterDist)} />
         </div>
         {warnings.map((w) => (
           <p key={w} className="text-warn leading-snug">
-            {t(`landing.warn.${w}`)}
+            {t(`landing.warn.${w}`, { max: maxSlope })}
           </p>
         ))}
         {px4 && fw && <p className="text-dim leading-snug">{t("landing.px4Slope")}</p>}

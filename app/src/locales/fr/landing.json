@@ -38,6 +38,7 @@
   },
   "warn": {
     "steep": "Plus raide que 8° : la plupart des avions ne peuvent pas tenir cela sans prendre de vitesse. Allongez le plan final ou abaissez l'approche.",
+    "refused": "PX4 ne démarre pas une mission dont le plan final dépasse {{max}}° (FW_LND_ANG). Allongez le plan final ou abaissez l'approche.",
     "shallow": "Moins raide que 2° : un long plan final bas au-dessus de tout ce qui précède la piste.",
     "shortVtol": "Une approche courte : l'avion risque de dépasser le point avant d'avoir ralenti pour le stationnaire.",
     "lowLoiter": "L'altitude d'approche est basse pour tourner en orbite."

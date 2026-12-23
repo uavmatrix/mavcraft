@@ -38,6 +38,7 @@
   },
   "warn": {
     "steep": "Steiler als 8°: Die meisten Flugzeuge können das nicht halten, ohne Geschwindigkeit zu gewinnen. Verlängere den Endanflug oder senke den Anflug.",
+    "refused": "PX4 startet keine Mission mit einem Endanflug steiler als {{max}}° (FW_LND_ANG). Verlängere den Endanflug oder senke den Anflug.",
     "shallow": "Flacher als 2°: ein langer, niedriger Endanflug über allem, was vor der Piste liegt.",
     "shortVtol": "Ein kurzer Anflug: Das Flugzeug kann den Punkt passieren, bevor es auf Schwebeflug abgebremst ist.",
     "lowLoiter": "Die Anflughöhe ist zum Kreisen niedrig."

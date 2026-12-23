@@ -78,6 +78,8 @@ export interface PlanOptions {
   pointAlt?: number | null;
   /** Point camera: the ground at `point` above each vehicle's home, m, by sysid (when known). */
   aimAlts?: Record<number, number>;
+  /** "roi": the aim each vehicle's lookup began as (`core.aimBegin`); the core drops it if the camera was aimed again since. */
+  aims?: Record<number, number>;
   /** Fly To altitude above home, m; null keeps each vehicle's altitude. */
   flyAlt?: number | null;
   /** Fly To with several vehicles: keep their offsets from the group centre. */
@@ -565,7 +567,7 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
       break;
     }
     case "roi":
-      action = { kind, lat: pt.lat, lon: pt.lon, alt: 0, alts: sending.filter((r) => o.aimAlts?.[r.sysid] !== undefined).map((r) => [r.sysid, o.aimAlts![r.sysid]]) };
+      action = { kind, lat: pt.lat, lon: pt.lon, alt: 0, alts: sending.filter((r) => o.aimAlts?.[r.sysid] !== undefined).map((r) => [r.sysid, o.aimAlts![r.sysid]]), ...(o.aims && { aims: sending.map((r): [number, number] => [r.sysid, o.aims![r.sysid]]) }) };
       break;
     case "setHome":
     case "setOrigin":

@@ -1086,7 +1086,8 @@ impl Gcs {
         lock: bool,
         wait: bool,
     ) -> Result<(), Error> {
-        let g = self.find_gimbal(r)?;
+        let me = self.aiming();
+        let g = me.find_gimbal(r)?;
         if !pitch.is_finite() || !yaw.is_finite() {
             return Err(Error::Rejected("out of range".into()));
         }
@@ -1099,15 +1100,15 @@ impl Gcs {
         } else {
             yaw.clamp(g.yaw_min, g.yaw_max)
         };
-        if !wait && !self.stream_due() {
+        if !wait && !me.stream_due() {
             return Ok(());
         }
         match g.protocol {
             Protocol::V2 => {
-                self.gimbal_control(&g, false);
-                self.inner.payload.lock().unwrap().lock = lock;
+                me.gimbal_control(&g, false);
+                me.inner.payload.lock().unwrap().lock = lock;
                 if wait {
-                    let r = self.command_long_to(
+                    let r = me.command_long_to(
                         Some(g.comp),
                         MavCmd::MAV_CMD_DO_GIMBAL_MANAGER_PITCHYAW,
                         [
@@ -1115,21 +1116,21 @@ impl Gcs {
                             yaw,
                             f32::NAN,
                             f32::NAN,
-                            self.manager_flags(lock),
+                            me.manager_flags(lock),
                             0.0,
                             g.device as f32,
                         ],
                     );
                     // Its lock and retract state, at once.
-                    self.request_message(g.comp, MSG_GIMBAL_MANAGER_STATUS);
+                    me.request_message(g.comp, MSG_GIMBAL_MANAGER_STATUS);
                     r
                 } else {
-                    self.set_pitchyaw(&g, pitch, yaw, f32::NAN, f32::NAN, lock)
+                    me.set_pitchyaw(&g, pitch, yaw, f32::NAN, f32::NAN, lock)
                 }
             }
             Protocol::V1 => {
-                self.inner.payload.lock().unwrap().v1_target = Some((pitch, yaw));
-                self.mount_control(&g, pitch, yaw, 2.0, wait)
+                me.inner.payload.lock().unwrap().v1_target = Some((pitch, yaw));
+                me.mount_control(&g, pitch, yaw, 2.0, wait)
             }
         }
     }
@@ -1146,7 +1147,8 @@ impl Gcs {
         hfov: f32,
         vfov: f32,
     ) -> Result<(), Error> {
-        let g = self.find_gimbal(r)?;
+        let me = self.aiming();
+        let g = me.find_gimbal(r)?;
         let spot = |v: f32| v.is_finite() && (-1.0..=1.0).contains(&v);
         // Any real field of view; 0° and 180° have no tangent.
         let fov = |v: f32| v.is_finite() && v > 0.0 && v < 180.0;
@@ -1157,7 +1159,7 @@ impl Gcs {
         // relative to the nose); with the mount protocol and no
         // MOUNT_STATUS, where it was last sent.
         let (roll, v1) = {
-            let s = self.inner.payload.lock().unwrap();
+            let s = me.inner.payload.lock().unwrap();
             let id = if g.protocol == Protocol::V1 {
                 1
             } else {
@@ -1182,10 +1184,10 @@ impl Gcs {
             (tilt_from_image(pitch, y, vfov), yaw)
         };
         if g.locked {
-            let heading = self.telemetry().heading;
-            self.gimbal_point(r, p, wrap180(y + heading), true, true)
+            let heading = me.telemetry().heading;
+            me.gimbal_point(r, p, wrap180(y + heading), true, true)
         } else {
-            self.gimbal_point(r, p, y, false, true)
+            me.gimbal_point(r, p, y, false, true)
         }
     }
 
@@ -1194,29 +1196,31 @@ impl Gcs {
     /// call it every tick. The mount protocol has no rates: the target angle
     /// moves instead.
     pub fn gimbal_rate(&self, r: PartRef, pitch_rate: f32, yaw_rate: f32) -> Result<(), Error> {
-        let g = self.find_gimbal(r)?;
+        // Letting go of the stick aims nothing.
+        let stop = pitch_rate == 0.0 && yaw_rate == 0.0;
+        let me = if stop { self.clone() } else { self.aiming() };
+        let g = me.find_gimbal(r)?;
         if !pitch_rate.is_finite() || !yaw_rate.is_finite() {
             return Err(Error::Rejected("out of range".into()));
         }
-        let stop = pitch_rate == 0.0 && yaw_rate == 0.0;
         let dt = {
-            let s = self.inner.payload.lock().unwrap();
+            let s = me.inner.payload.lock().unwrap();
             s.last_stream
                 .map(|t| t.elapsed().as_secs_f32().min(0.25))
                 .unwrap_or(0.0)
         };
         // A stop always goes out, so a gimbal never keeps turning.
-        if !stop && !self.stream_due() {
+        if !stop && !me.stream_due() {
             return Ok(());
         }
         if stop {
-            self.inner.payload.lock().unwrap().last_stream = Some(Instant::now());
+            me.inner.payload.lock().unwrap().last_stream = Some(Instant::now());
         }
         match g.protocol {
             Protocol::V2 => {
-                self.gimbal_control(&g, false);
+                me.gimbal_control(&g, false);
                 let lock = g.locked;
-                self.set_pitchyaw(
+                me.set_pitchyaw(
                     &g,
                     f32::NAN,
                     f32::NAN,
@@ -1230,22 +1234,23 @@ impl Gcs {
                     return Ok(());
                 }
                 let (p0, y0) = {
-                    let s = self.inner.payload.lock().unwrap();
+                    let s = me.inner.payload.lock().unwrap();
                     s.v1_target
                         .or_else(|| g.pitch.zip(g.yaw))
                         .unwrap_or((0.0, 0.0))
                 };
                 let pitch = (p0 + pitch_rate * dt).clamp(g.pitch_min, g.pitch_max);
                 let yaw = (y0 + yaw_rate * dt).clamp(g.yaw_min, g.yaw_max);
-                self.inner.payload.lock().unwrap().v1_target = Some((pitch, yaw));
-                self.mount_control(&g, pitch, yaw, 2.0, false)
+                me.inner.payload.lock().unwrap().v1_target = Some((pitch, yaw));
+                me.mount_control(&g, pitch, yaw, 2.0, false)
             }
         }
     }
 
     /// Retract or go to the neutral position.
     pub fn gimbal_mode(&self, r: PartRef, mode: GimbalMode) -> Result<(), Error> {
-        let g = self.find_gimbal(r)?;
+        let me = self.aiming();
+        let g = me.find_gimbal(r)?;
         let ok = match mode {
             GimbalMode::Retract => g.can_retract,
             GimbalMode::Neutral => g.can_neutral,
@@ -1255,12 +1260,12 @@ impl Gcs {
         }
         match g.protocol {
             Protocol::V2 => {
-                self.gimbal_control(&g, false);
+                me.gimbal_control(&g, false);
                 let flag = match mode {
                     GimbalMode::Retract => GimbalManagerFlags::GIMBAL_MANAGER_FLAGS_RETRACT,
                     GimbalMode::Neutral => GimbalManagerFlags::GIMBAL_MANAGER_FLAGS_NEUTRAL,
                 };
-                let r = self.command_long_to(
+                let r = me.command_long_to(
                     Some(g.comp),
                     MavCmd::MAV_CMD_DO_GIMBAL_MANAGER_PITCHYAW,
                     [
@@ -1273,16 +1278,16 @@ impl Gcs {
                         g.device as f32,
                     ],
                 );
-                self.request_message(g.comp, MSG_GIMBAL_MANAGER_STATUS);
+                me.request_message(g.comp, MSG_GIMBAL_MANAGER_STATUS);
                 r
             }
             Protocol::V1 => {
-                self.inner.payload.lock().unwrap().v1_target = None;
+                me.inner.payload.lock().unwrap().v1_target = None;
                 let m = match mode {
                     GimbalMode::Retract => MavMountMode::MAV_MOUNT_MODE_RETRACT,
                     GimbalMode::Neutral => MavMountMode::MAV_MOUNT_MODE_NEUTRAL,
                 };
-                self.mount_control(&g, 0.0, 0.0, m as u32 as f32, true)
+                me.mount_control(&g, 0.0, 0.0, m as u32 as f32, true)
             }
         }
     }
