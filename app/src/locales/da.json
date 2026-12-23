@@ -1615,6 +1615,7 @@
       "step1": "Tænd senderen.",
       "step2": "Flyt hvert stik og hver kontakt til begge ender.",
       "step3": "Centrer stikkene med gassen lav.",
+      "step3Centered": "Centrer alle stikkene, også gassen: dens midte er stop.",
       "step4": "Gennemgå områderne, og gem",
       "start": "Start kalibrering",
       "toCenter": "Stikkene er centreret",
