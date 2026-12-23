@@ -593,6 +593,10 @@ fn ntrip_session(ctx: &Ctx, frag: &mut Fragmenter) -> End {
                     return End::new(ErrorCode::Closed, e.to_string(), worked);
                 }
                 ctx.live.lock().unwrap().status.gga_sent += 1;
+                if last_gga.is_none() && !worked {
+                    // The caster starts on its corrections now.
+                    last_rx = Instant::now();
+                }
                 last_gga = Some(Instant::now());
             }
         }
