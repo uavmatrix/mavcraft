@@ -63,6 +63,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           key: ios-sim
+          cache-on-failure: true
       - name: XcodeGen and ffmpeg
         env:
           HOMEBREW_NO_AUTO_UPDATE: 1

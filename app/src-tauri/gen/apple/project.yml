@@ -75,6 +75,11 @@ targets:
       - framework: libapp.a
         embed: false
       - sdk: CoreGraphics.framework
+      # Rust: IOKit for serialport (it finds no port here), SystemConfiguration
+      # and libresolv for the network settings the UAVcast direct link reads.
+      - sdk: IOKit.framework
+      - sdk: SystemConfiguration.framework
+      - sdk: libresolv.tbd
       - sdk: Metal.framework
       - sdk: MetalKit.framework
       - sdk: QuartzCore.framework
