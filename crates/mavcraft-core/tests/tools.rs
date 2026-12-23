@@ -36,7 +36,8 @@ fn ftp_browse_read_write() {
     let names: Vec<_> = root.iter().map(|e| (e.name.as_str(), e.dir)).collect();
     assert_eq!(names, vec![("LOGS", true), ("scripts", true)]);
     let logs = gcs.ftp_list("/APM/LOGS").unwrap();
-    assert_eq!(logs.len(), 2);
+    let names: Vec<_> = logs.iter().map(|e| e.name.as_str()).collect();
+    assert_eq!(names, vec!["00000001.BIN", "00000002.BIN", "LASTLOG.TXT"]);
     assert_eq!(logs[0].size, 150_000);
 
     // Burst read of a 150 kB file, checked against the simulator's copy.
@@ -169,6 +170,22 @@ fn logs_list_and_download() {
         sleep(Duration::from_millis(50));
     }
     assert_eq!(gcs.log_list().unwrap().len(), 3);
+
+    // ArduPilot removes its oldest log to make room: the list counts from the
+    // oldest one left, so log 2 is now the file with number 3.
+    sim.files.lock().unwrap().remove("/APM/LOGS/00000001.BIN");
+    let list = gcs.log_list().unwrap();
+    assert_eq!(list.iter().map(|e| e.id).collect::<Vec<_>>(), vec![1, 2]);
+    let mut out = Cursor::new(Vec::new());
+    let m = gcs
+        .log_download(&list[1], &mut out, &|_, _| {}, cancel)
+        .unwrap();
+    assert_eq!(m, Method::Ftp);
+    assert_eq!(
+        String::from_utf8_lossy(&out.get_ref()[..16]),
+        "SIMULATED LOG 3\n"
+    );
+    assert_eq!(out.get_ref().len(), list[1].size as usize);
 
     // Erase all: ArduPilot then lists the log it has just opened, empty.
     // That is not a log to download.
