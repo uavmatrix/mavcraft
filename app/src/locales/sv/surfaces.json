@@ -35,7 +35,7 @@
     "split": "höger upp, vänster ner",
     "splitBack": "vänster upp, höger ner"
   },
-  "switchFirst": "Byt till FBWA först.",
+  "switchFirst": "Byt till {{mode}} först.",
   "tiltIt": "Luta flygplanet för hand: lyft ena vingen, sedan nosen.",
   "tilted": {
     "rollLeft": "Lutat åt höger: ytorna måste rulla det åt vänster.",

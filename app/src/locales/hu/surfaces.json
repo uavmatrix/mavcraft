@@ -35,7 +35,7 @@
     "split": "a jobb felfelé, a bal lefelé",
     "splitBack": "a bal felfelé, a jobb lefelé"
   },
-  "switchFirst": "Először váltson FBWA módra.",
+  "switchFirst": "Először váltson {{mode}} módra.",
   "tiltIt": "Döntse meg a repülőgépet kézzel: emelje meg az egyik szárnyat, majd az orrát.",
   "tilted": {
     "rollLeft": "Jobbra döntve: a felületeknek balra kell megdönteniük.",

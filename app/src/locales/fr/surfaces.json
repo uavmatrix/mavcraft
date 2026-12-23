@@ -35,7 +35,7 @@
     "split": "droite vers le haut, gauche vers le bas",
     "splitBack": "gauche vers le haut, droite vers le bas"
   },
-  "switchFirst": "Passez d'abord en FBWA.",
+  "switchFirst": "Passez d'abord en {{mode}}.",
   "tiltIt": "Inclinez l'avion à la main : soulevez une aile, puis le nez.",
   "tilted": {
     "rollLeft": "Incliné à droite : les gouvernes doivent le faire rouler à gauche.",

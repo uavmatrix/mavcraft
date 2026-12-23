@@ -35,7 +35,7 @@
     "split": "pravá nahoru, levá dolů",
     "splitBack": "levá nahoru, pravá dolů"
   },
-  "switchFirst": "Nejdřív přepněte na FBWA.",
+  "switchFirst": "Nejdřív přepněte na {{mode}}.",
   "tiltIt": "Nakloňte letadlo rukou: zvedněte jedno křídlo, pak příď.",
   "tilted": {
     "rollLeft": "Nakloněno doprava: plochy ho musí naklonit doleva.",

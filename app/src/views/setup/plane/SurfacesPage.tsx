@@ -7,13 +7,10 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { core } from "../../../lib/core";
 import { run } from "../../../lib/actions";
-import { changeMode } from "../../../lib/armFirst";
-import { waitsForArming } from "../../../lib/armIntent";
+import { borrowMode } from "../../../lib/borrowMode";
 import { SERVO_FUNCTIONS } from "../../../lib/apFunctions";
 import { barPct } from "../../../lib/hardware";
 import { useMessageRate } from "../../../lib/mavFields";
-import { beginOnVehicle, stopThenRelease, useHold } from "../../../lib/setupVehicle";
-import { shownSysid } from "../../../lib/fleet";
 import { useApp, useVehicle } from "../../../lib/store";
 import { tiltServoOutputs } from "../../../lib/planeSetup";
 import {
@@ -40,40 +37,15 @@ import { ServoTable } from "../hardware/ServosPage";
 const STEPS = ["level", "sticks", "trim", "tilt"] as const;
 type StepId = (typeof STEPS)[number];
 
-/** The mode this page put each vehicle in and the one to go back to. */
-interface Borrowed {
-  sysid: number;
-  from: string;
-  now: string;
-}
-
 /** Switch modes for the check, and put the first one back when the page closes. */
 function useBorrowedMode() {
-  const borrowed = useRef<Borrowed | null>(null);
-  const switchTo = async (mode: string) => {
-    if (useApp.getState().t?.armed !== false) return;
-    if (!useHold.getState().held?.kinds.includes("surfaces") && !(await beginOnVehicle("surfaces"))) return;
-    const t = useApp.getState().t;
-    const sysid = shownSysid();
-    if (!t || sysid === null) return;
-    const from = borrowed.current?.sysid === sysid ? borrowed.current.from : t.mode;
-    if (await changeMode(mode)) borrowed.current = { sysid, from, now: mode };
-    else if (!borrowed.current) stopThenRelease("surfaces", async () => {});
-  };
-  useEffect(
-    () => () => {
-      const b = borrowed.current;
-      stopThenRelease("surfaces", async () => {
-        const t = useApp.getState().t;
-        // Only while it is still on the bench in the mode this page chose: the pilot's own change stays.
-        if (!b || !t || t.armed || shownSysid() !== b.sysid || t.mode !== b.now || b.from === b.now) return;
-        // AUTO and TAKEOFF would ask to arm the plane: it stays in MANUAL or FBWA instead.
-        if (!waitsForArming(useApp.getState().profile?.commands, b.from)) await changeMode(b.from);
-      });
-    },
-    [],
-  );
-  return switchTo;
+  const lent = useRef<ReturnType<typeof borrowMode> | null>(null);
+  useEffect(() => {
+    const b = borrowMode("surfaces");
+    lent.current = b;
+    return () => void b.close();
+  }, []);
+  return (mode: string) => void lent.current?.switchTo(mode);
 }
 
 export function SurfacesPage() {
@@ -124,7 +96,7 @@ export function SurfacesPage() {
                 className={`btn h-7 ${mode === m ? "btn-primary" : ""}`}
                 aria-pressed={mode === m}
                 disabled={armed || (!!modes?.length && !modes.some((x) => x.name === m))}
-                onClick={() => mode !== m && void switchTo(m)}
+                onClick={() => mode !== m && switchTo(m)}
               >
                 {cur === "tilt" ? t(`surfaces.tiltMode.${m}`) : m}
               </button>
@@ -132,8 +104,8 @@ export function SurfacesPage() {
             {!want.includes(mode) && <span className="text-dim">{t("surfaces.modeNow", { mode: mode || "–" })}</span>}
           </div>
           {cur === "level" && <LevelStep ready={mode === "FBWA"} disabled={armed} />}
-          {cur === "sticks" && <SticksStep disabled={armed} />}
-          {cur === "trim" && <TrimStep disabled={armed} />}
+          {cur === "sticks" && <SticksStep ready={mode === "MANUAL"} disabled={armed} />}
+          {cur === "trim" && <TrimStep ready={mode === "MANUAL"} disabled={armed} />}
           {cur === "tilt" && <TiltStep disabled={armed} />}
           <Lead>{t("surfaces.still")}</Lead>
         </>
@@ -254,7 +226,7 @@ function LevelStep({ ready, disabled }: { ready: boolean; disabled: boolean }) {
   const mix = params.KFF_RDDRMIX?.value ?? 0;
   return (
     <>
-      <Cue on={!!c}>{c ? t(`surfaces.tilted.${c}`) : t(ready ? "surfaces.tiltIt" : "surfaces.switchFirst")}</Cue>
+      <Cue on={!!c}>{c ? t(`surfaces.tilted.${c}`) : ready ? t("surfaces.tiltIt") : t("surfaces.switchFirst", { mode: "FBWA" })}</Cue>
       <SurfaceTable move={(fn) => (c ? levellingMove(fn, c, mix) : null)} disabled={disabled} />
       {rudderStays(params) && <Notice>{t("surfaces.rudderStays")}</Notice>}
       <Lead>{t("surfaces.wrong.level")}</Lead>
@@ -262,7 +234,7 @@ function LevelStep({ ready, disabled }: { ready: boolean; disabled: boolean }) {
   );
 }
 
-function SticksStep({ disabled }: { disabled: boolean }) {
+function SticksStep({ ready, disabled }: { ready: boolean; disabled: boolean }) {
   const { t } = useTranslation();
   const params = useApp((s) => s.params);
   const read = useLiveCommand((tel) => {
@@ -271,7 +243,8 @@ function SticksStep({ disabled }: { disabled: boolean }) {
   });
   const by = (read ?? "").split(",");
   const cmd = (a: Axis) => (by[AXES.indexOf(a)] || null) as Command | null;
-  const c = AXES.map(cmd).find((x) => x) ?? null;
+  // In a stabilised mode the autopilot moves the surfaces too: nothing to compare with.
+  const c = ready ? (AXES.map(cmd).find((x) => x) ?? null) : null;
   return (
     <>
       <div className="mx-3 mb-2 rounded-lg border border-line overflow-hidden" data-testid="stick-table">
@@ -299,22 +272,24 @@ function SticksStep({ disabled }: { disabled: boolean }) {
         })}
       </div>
       <Lead>{t("surfaces.wrong.sticks")}</Lead>
-      <SurfaceTable move={(fn) => (c ? expectedMove(fn, c) : null)} disabled={disabled} />
+      {!ready && <Cue on={false}>{t("surfaces.switchFirst", { mode: "MANUAL" })}</Cue>}
+      <SurfaceTable move={(fn) => (c ? expectedMove(fn, c) : null)} disabled={disabled || !ready} />
     </>
   );
 }
 
-function TrimStep({ disabled }: { disabled: boolean }) {
+function TrimStep({ ready, disabled }: { ready: boolean; disabled: boolean }) {
   const { t } = useTranslation();
   const params = useApp((s) => s.params);
   return (
     <>
+      {!ready && <Cue on={false}>{t("surfaces.switchFirst", { mode: "MANUAL" })}</Cue>}
       {farTrims(params).map((f) => (
         <Notice key={f.n} tone="warn">
           {t("surfaces.farTrim", f)}
         </Notice>
       ))}
-      <ServoTable chans={primaryOutputs(params).map((o) => o.n)} disabled={disabled} />
+      <ServoTable chans={primaryOutputs(params).map((o) => o.n)} disabled={disabled || !ready} />
       <p className="px-3 pt-2 pb-2 text-[11.5px] text-muted leading-relaxed max-w-[560px]">{t("surfaces.wrong.trim")}</p>
     </>
   );

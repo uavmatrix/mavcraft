@@ -35,7 +35,7 @@
     "split": "høyre opp, venstre ned",
     "splitBack": "venstre opp, høyre ned"
   },
-  "switchFirst": "Bytt til FBWA først.",
+  "switchFirst": "Bytt til {{mode}} først.",
   "tiltIt": "Vipp flyet for hånd: løft én vinge, deretter nesen.",
   "tilted": {
     "rollLeft": "Vippet til høyre: flatene må rulle det til venstre.",

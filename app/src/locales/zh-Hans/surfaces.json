@@ -35,7 +35,7 @@
     "split": "右侧向上，左侧向下",
     "splitBack": "左侧向上，右侧向下"
   },
-  "switchFirst": "请先切换到 FBWA。",
+  "switchFirst": "请先切换到 {{mode}}。",
   "tiltIt": "用手倾斜飞机：抬起一侧机翼，再抬机头。",
   "tilted": {
     "rollLeft": "右倾：控制面必须使其向左横滚。",

@@ -35,7 +35,7 @@
     "split": "kanan naik, kiri turun",
     "splitBack": "kiri naik, kanan turun"
   },
-  "switchFirst": "Tukar ke FBWA dahulu.",
+  "switchFirst": "Tukar ke {{mode}} dahulu.",
   "tiltIt": "Condongkan kapal terbang dengan tangan: angkat satu sayap, kemudian hidung.",
   "tilted": {
     "rollLeft": "Condong ke kanan: permukaan mesti mengguling ke kiri.",

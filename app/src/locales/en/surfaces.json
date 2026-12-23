@@ -35,7 +35,7 @@
     "split": "right one up, left one down",
     "splitBack": "left one up, right one down"
   },
-  "switchFirst": "Switch to FBWA first.",
+  "switchFirst": "Switch to {{mode}} first.",
   "tiltIt": "Tilt the plane by hand: lift one wing, then the nose.",
   "tilted": {
     "rollLeft": "Tilted right: the surfaces must roll it left.",

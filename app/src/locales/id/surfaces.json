@@ -35,7 +35,7 @@
     "split": "kanan naik, kiri turun",
     "splitBack": "kiri naik, kanan turun"
   },
-  "switchFirst": "Beralih ke FBWA dulu.",
+  "switchFirst": "Beralih ke {{mode}} dulu.",
   "tiltIt": "Miringkan pesawat dengan tangan: angkat satu sayap, lalu hidung.",
   "tilted": {
     "rollLeft": "Miring ke kanan: permukaan harus memiringkannya ke kiri.",

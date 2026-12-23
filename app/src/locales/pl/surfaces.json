@@ -35,7 +35,7 @@
     "split": "prawa w górę, lewa w dół",
     "splitBack": "lewa w górę, prawa w dół"
   },
-  "switchFirst": "Najpierw przełącz na FBWA.",
+  "switchFirst": "Najpierw przełącz na {{mode}}.",
   "tiltIt": "Przechyl samolot ręcznie: podnieś jedno skrzydło, potem dziób.",
   "tilted": {
     "rollLeft": "Przechylony w prawo: powierzchnie muszą przechylić go w lewo.",

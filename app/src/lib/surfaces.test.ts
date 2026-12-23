@@ -65,5 +65,10 @@ it("lists the surfaces and the trims that are far off", () => {
 it("knows a tiltrotor, and where AUTOTUNE starts", () => {
   expect(hasTilt(ps({ Q_ENABLE: 1, Q_TILT_ENABLE: 1 }))).toBe(true);
   expect(hasTilt(ps({ Q_ENABLE: 0, Q_TILT_ENABLE: 1 }))).toBe(false);
+  // Firmware without the switch: the mask says it. With it, the switch decides.
+  expect(hasTilt(ps({ Q_ENABLE: 1, Q_TILT_MASK: 3 }))).toBe(true);
+  expect(hasTilt(ps({ Q_ENABLE: 1, Q_TILT_ENABLE: 0, Q_TILT_MASK: 3 }))).toBe(false);
   expect(autotuneStarts(ps({ FLTMODE1: 11, FLTMODE4: 8, RC7_OPTION: 107 }))).toEqual({ slots: [4], channels: [7] });
+  // No mode switch: its slots start nothing.
+  expect(autotuneStarts(ps({ FLTMODE_CH: 0, FLTMODE4: 8 }))).toEqual({ slots: [], channels: [] });
 });

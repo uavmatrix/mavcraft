@@ -35,7 +35,7 @@
     "split": "direita para cima, esquerda para baixo",
     "splitBack": "esquerda para cima, direita para baixo"
   },
-  "switchFirst": "Mude primeiro para FBWA.",
+  "switchFirst": "Mude primeiro para {{mode}}.",
   "tiltIt": "Incline o avião à mão: levante uma asa, depois o nariz.",
   "tilted": {
     "rollLeft": "Inclinado para a direita: as superfícies devem rolá-lo para a esquerda.",

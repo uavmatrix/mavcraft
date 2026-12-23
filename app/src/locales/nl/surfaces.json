@@ -35,7 +35,7 @@
     "split": "rechts omhoog, links omlaag",
     "splitBack": "links omhoog, rechts omlaag"
   },
-  "switchFirst": "Schakel eerst naar FBWA.",
+  "switchFirst": "Schakel eerst naar {{mode}}.",
   "tiltIt": "Kantel het vliegtuig met de hand: til één vleugel op, dan de neus.",
   "tilted": {
     "rollLeft": "Naar rechts gekanteld: de vlakken moeten het naar links rollen.",

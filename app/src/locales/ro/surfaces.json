@@ -35,7 +35,7 @@
     "split": "cea din dreapta în sus, cea din stânga în jos",
     "splitBack": "cea din stânga în sus, cea din dreapta în jos"
   },
-  "switchFirst": "Treci mai întâi pe FBWA.",
+  "switchFirst": "Treci mai întâi pe {{mode}}.",
   "tiltIt": "Înclină avionul cu mâna: ridică o aripă, apoi nasul.",
   "tilted": {
     "rollLeft": "Înclinat la dreapta: suprafețele trebuie să-l ruleze spre stânga.",

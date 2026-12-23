@@ -35,7 +35,7 @@
     "split": "bên phải lên, bên trái xuống",
     "splitBack": "bên trái lên, bên phải xuống"
   },
-  "switchFirst": "Chuyển sang FBWA trước.",
+  "switchFirst": "Chuyển sang {{mode}} trước.",
   "tiltIt": "Nghiêng máy bay bằng tay: nâng một cánh, rồi đến mũi.",
   "tilted": {
     "rollLeft": "Nghiêng sang phải: các bề mặt phải làm nó roll sang trái.",

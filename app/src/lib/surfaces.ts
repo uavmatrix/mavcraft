@@ -117,8 +117,8 @@ export function farTrims(p: Params): { n: number; trim: number }[] {
     .filter((o) => Math.abs(o.trim - 1500) > TRIM_FAR);
 }
 
-/** Tilt rotors are on: their servos have their own end points to set. */
-export const hasTilt = (p: Params) => (val(p, "Q_ENABLE") ?? 0) > 0 && (val(p, "Q_TILT_ENABLE") ?? 0) > 0;
+/** Tilt rotors are on: their servos have their own end points to set. Older firmware has no switch, only Q_TILT_MASK. */
+export const hasTilt = (p: Params) => (val(p, "Q_ENABLE") ?? 0) > 0 && (val(p, "Q_TILT_ENABLE") ?? val(p, "Q_TILT_MASK") ?? 0) > 0;
 
 /** Q_TILT_TYPE 3: "up" is the servo's trim, not its end point. */
 export const isBicopter = (p: Params) => val(p, "Q_TILT_TYPE") === 3;
@@ -132,7 +132,9 @@ export const AUTOTUNE_MODE = 8;
 
 /** Where the pilot can start AUTOTUNE: mode switch positions (1-6) and RC switches. */
 export function autotuneStarts(p: Params): { slots: number[]; channels: number[] } {
-  const slots = [1, 2, 3, 4, 5, 6].filter((n) => val(p, `FLTMODE${n}`) === AUTOTUNE_MODE);
+  // ArduPlane has no mode switch when FLTMODE_CH is 0 (or 16 and up).
+  const ch = val(p, "FLTMODE_CH") ?? 8;
+  const slots = [1, 2, 3, 4, 5, 6].filter((n) => ch > 0 && ch < 16 && val(p, `FLTMODE${n}`) === AUTOTUNE_MODE);
   const channels = Array.from({ length: 16 }, (_, i) => i + 1).filter((n) => val(p, `RC${n}_OPTION`) === AUTOTUNE_OPTION);
   return { slots, channels };
 }

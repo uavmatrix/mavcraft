@@ -35,7 +35,7 @@
     "split": "rechte nach oben, linke nach unten",
     "splitBack": "linke nach oben, rechte nach unten"
   },
-  "switchFirst": "Schalten Sie zuerst auf FBWA.",
+  "switchFirst": "Schalten Sie zuerst auf {{mode}}.",
   "tiltIt": "Neigen Sie das Flugzeug von Hand: Heben Sie einen Flügel, dann die Nase.",
   "tilted": {
     "rollLeft": "Nach rechts geneigt: Die Flächen müssen es nach links rollen.",

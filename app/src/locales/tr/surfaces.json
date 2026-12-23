@@ -35,7 +35,7 @@
     "split": "sağ yukarı, sol aşağı",
     "splitBack": "sol yukarı, sağ aşağı"
   },
-  "switchFirst": "Önce FBWA'ya geçin.",
+  "switchFirst": "Önce {{mode}} moduna geçin.",
   "tiltIt": "Uçağı elle eğin: bir kanadı, sonra burnu kaldırın.",
   "tilted": {
     "rollLeft": "Sağa eğik: yüzeyler onu sola yatırmalı.",

@@ -35,7 +35,7 @@
     "split": "oikea ylös, vasen alas",
     "splitBack": "vasen ylös, oikea alas"
   },
-  "switchFirst": "Vaihda ensin FBWA:han.",
+  "switchFirst": "Vaihda ensin tilaan {{mode}}.",
   "tiltIt": "Kallista konetta käsin: nosta toinen siipi, sitten nokka.",
   "tilted": {
     "rollLeft": "Kallistettu oikealle: pintojen täytyy kallistaa sitä vasemmalle.",

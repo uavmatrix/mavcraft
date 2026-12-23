@@ -35,7 +35,7 @@
     "split": "kanan pataas, kaliwa pababa",
     "splitBack": "kaliwa pataas, kanan pababa"
   },
-  "switchFirst": "Lumipat muna sa FBWA.",
+  "switchFirst": "Lumipat muna sa {{mode}}.",
   "tiltIt": "Ikilingin ang eroplano gamit ang kamay: itaas ang isang pakpak, saka ang ilong.",
   "tilted": {
     "rollLeft": "Nakiling pakanan: dapat ikiling ito ng mga surface pakaliwa.",
