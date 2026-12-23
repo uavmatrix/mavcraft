@@ -27,6 +27,7 @@ export const MODE_INFO: Record<string, string> = {
   SMART_RTL: "Returns home along the path it flew.",
   FOLLOW: "Follows another vehicle or the GCS.",
   ZIGZAG: "Flies back and forth between two points (spraying).",
+  TURTLE: "Flips a crashed copter back over. Starts only while disarmed.",
   // ArduPlane
   MANUAL: "Direct control, no stabilisation.",
   TRAINING: "Manual with limits on bank and pitch.",
@@ -43,6 +44,7 @@ export const MODE_INFO: Record<string, string> = {
   QACRO: "QuadPlane rate mode.",
   THERMAL: "Soaring: circles in rising air.",
   LOITER_ALT_QLAND: "Loiters down to a height, then lands vertically.",
+  AUTOLAND: "Lands by itself on the takeoff direction (Plane 4.7 and later).",
   // Rover / Boat
   HOLD: "Stops (rover) or holds position (PX4, ACFLY: Hold/Loiter).",
   STEERING: "Steering with speed control.",

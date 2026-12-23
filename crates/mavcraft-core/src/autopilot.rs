@@ -369,6 +369,14 @@ const PX4_REPORT_ONLY: &[FlightMode] = &[
     m(px4(PX4_TERMINATION, 0), "TERMINATION"),
 ];
 
+/// Modes ArduPilot reports that MavCraft shows but doesn't offer: starting
+/// up, and the ones only some builds have (Turtle flips a crashed copter
+/// back over, Autoland came in Plane 4.7, Glide is newer still).
+const COPTER_REPORT_ONLY: &[FlightMode] = &[m(28, "TURTLE")];
+const PLANE_REPORT_ONLY: &[FlightMode] =
+    &[m(16, "INITIALISING"), m(26, "AUTOLAND"), m(27, "GLIDE")];
+const ROVER_REPORT_ONLY: &[FlightMode] = &[m(16, "INITIALISING")];
+
 /// The PX4 mode number used by `COM_FLTMODEn` (flight mode switch slots).
 /// `None` for modes that can't be put on a switch.
 pub fn px4_fltmode_index(name: &str) -> Option<i32> {
@@ -461,6 +469,12 @@ pub fn mode_name_in(
         (Firmware::Px4, Flavor::Acfly) => ACFLY_REPORT_ONLY,
         (Firmware::Px4, _) => PX4_REPORT_ONLY,
         (Firmware::Inav | Firmware::Betaflight, _) => crate::msp::modes::REPORT_ONLY,
+        (Firmware::ArduPilot, _) => match class {
+            VehicleClass::Copter => COPTER_REPORT_ONLY,
+            VehicleClass::Plane => PLANE_REPORT_ONLY,
+            VehicleClass::Rover | VehicleClass::Boat => ROVER_REPORT_ONLY,
+            VehicleClass::Sub | VehicleClass::Other => &[],
+        },
         _ => &[],
     };
     modes_in(fw, class, flavor)
@@ -1513,6 +1527,24 @@ mod tests {
             modes(AP, VehicleClass::Boat),
             modes(AP, VehicleClass::Rover)
         );
+    }
+
+    #[test]
+    fn ardupilot_modes_that_are_shown_but_not_offered() {
+        for (class, number, name) in [
+            (VehicleClass::Copter, 28, "TURTLE"),
+            (VehicleClass::Plane, 16, "INITIALISING"),
+            (VehicleClass::Plane, 26, "AUTOLAND"),
+            (VehicleClass::Plane, 27, "GLIDE"),
+            (VehicleClass::Rover, 16, "INITIALISING"),
+            (VehicleClass::Boat, 16, "INITIALISING"),
+        ] {
+            assert_eq!(mode_name(AP, class, number), name, "{class:?}");
+            assert!(mode_by_name(AP, class, name).is_none(), "{class:?} {name}");
+        }
+        assert_eq!(mode_name(AP, VehicleClass::Sub, 16), "POSHOLD");
+        assert_eq!(mode_name(AP, VehicleClass::Copter, 16), "POSHOLD");
+        assert_eq!(mode_name(AP, VehicleClass::Copter, 26), "AUTOROTATE");
     }
 
     /// The bug this guards against: Copter RTL is 6, which is FBWB on a plane.
