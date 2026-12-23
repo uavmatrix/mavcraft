@@ -299,10 +299,10 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
   const writeAll = async () => {
     // The whole batch goes to the drone it started on; it stops if that changes.
     const target = shownSysid();
-    // Many values at once while armed: asked first, as a parameter file is.
-    if (pending.length > 1 && !(await guard({ kind: "params", count: pending.length }, () => {}))) return;
     const list = pending.map((name) => ({ name, value: Number(edits[name]) }));
     if (!(await okOutsideRange(list, fw, docOf, ptypeOf))) return;
+    // Many values at once while armed: asked first, as a parameter file is.
+    if (pending.length > 1 && !(await guard({ kind: "params", count: pending.length }, () => {}))) return;
     let n = 0;
     // Edits that were refused (bad value) or failed stay staged and are named,
     // so a value the user typed is never dropped without a word. If the shown
