@@ -1002,6 +1002,7 @@
     "description": "Kuvaus",
     "reboot": "uudelleenkäynnistys tarvitaan",
     "notInteger": "Tämä parametri hyväksyy vain kokonaislukuja",
+    "notNumber": "Ei ole luku",
     "modified": "Muutettu",
     "default": "Oletus",
     "noDefaults": "Tämä ilma-alus ei ilmoita oletuksia. ArduPilot 4.1 ja uudemmat lähettävät ne MAVFTP:n kautta",

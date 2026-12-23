@@ -995,6 +995,7 @@
     "description": "说明",
     "reboot": "需要重启",
     "notInteger": "此参数只能为整数",
+    "notNumber": "不是数字",
     "modified": "已更改",
     "default": "默认",
     "noDefaults": "该飞行器未报告默认值。ArduPilot 4.1 及更高版本会通过 MAVFTP 发送默认值",

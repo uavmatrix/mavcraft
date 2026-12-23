@@ -63,6 +63,7 @@ import { awsTerrain } from "./awsTerrain";
 import { fmtNum, unitOf } from "../../lib/units";
 import i18n from "../../i18n";
 import { geoidHeight } from "./geoid";
+import { dragLevel, grab, type Grab } from "./levelDrag";
 import type { View3D } from "../../lib/flyMapView";
 import { placeLabels, type LabelBox } from "../../lib/vehicleLabel";
 import { dragMetres, drawHeight, frame } from "./terrainMath";
@@ -343,7 +344,7 @@ export class Scene3D {
   private aglTag: Label;
   private pins = new Map<number, Entity>();
   /** Plan's dots halfway along the legs, by handle key (leg-<from>-<to>). */
-  private legDots = new Map<string, Entity>();
+  private legDots = new Map<string, { dot: Entity; amsl: number }>();
   private profile: Profile | null = null;
   private camera: Camera3D = "follow";
   private steering = false;
@@ -354,13 +355,13 @@ export class Scene3D {
   private lastVeh: { lat: number; lon: number; alt: number; hdg: number } | null = null;
   private groundUnderVehicle: number | null = null;
   /** A handle (survey corner, landing point, fence corner ...) being dragged: its key. */
-  private handleDrag: { key: string; moved: boolean } | null = null;
+  private handleDrag: { key: string; moved: boolean; air?: { grab?: Grab; amsl: number } } | null = null;
   private handleFns: HandleFn[] = [];
   /** Fly map clicks on the ground that nothing else took (plugin shape cards); true = taken. */
   private groundClickFns: ((lat: number, lon: number, at: { x: number; y: number }) => boolean)[] = [];
   /** The last left-up ended a click on a handle: the click after it is not a click on the ground. */
   private handleClicked = false;
-  private drag: { seq: number; startY: number; mpp: number; shift: boolean; moved: boolean; dz: number; at?: { lat: number; lon: number } } | null = null;
+  private drag: { seq: number; startY: number; mpp: number; shift: boolean; moved: boolean; dz: number; grab?: Grab; at?: { lat: number; lon: number } } | null = null;
   private destroyed = false;
   private framed = false;
   private missionSeen = false;
@@ -773,13 +774,22 @@ export class Scene3D {
   /** First rows of the deliveries drawn as package pins: moved sideways as a whole (Shift-drag), never up or down. */
   private deliveryPins = new Set<number>();
 
-  /** A leg's dot being dragged: on the ground under the mouse. */
-  moveLegDot(key: string, at: GroundPick) {
-    const dot = this.legDots.get(key);
-    if (!dot) return;
-    const ground = this.groundAmsl(at.lat, at.lon) ?? at.amsl ?? 0;
-    dot.position = new ConstantPositionProperty(this.pos(at.lat, at.lon, ground));
+  /** A leg's dot being dragged: it stays at its height. */
+  moveLegDot(key: string, at: { lat: number; lon: number }) {
+    const leg = this.legDots.get(key);
+    if (!leg) return;
+    leg.dot.position = new ConstantPositionProperty(this.pos(at.lat, at.lon, leg.amsl));
     this.widget.scene.requestRender();
+  }
+
+  /** Something in the air picked up at a screen point, to move it sideways (levelDrag.ts). */
+  private grabAt(e: Entity | undefined, mouse: Cartesian2): Grab | undefined {
+    const at = e?.position?.getValue(undefined as never);
+    return at && grab(at, SceneTransforms.worldToWindowCoordinates(this.widget.scene, at, new Cartesian2()), mouse);
+  }
+
+  private dragLevel(g: Grab | undefined, mouse: Cartesian2) {
+    return g ? dragLevel(g, mouse, (p) => this.widget.scene.camera.getPickRay(p)) : null;
   }
 
   /** How far along the mission the vehicle is (lib/missionProgress.ts); null when it isn't flying the one drawn. */
@@ -885,12 +895,13 @@ export class Scene3D {
         for (let k = 1; k < p.vertices.length; k++) {
           const [a, b] = [p.vertices[k - 1], p.vertices[k]];
           if (a.amsl === null || b.amsl === null || b.d - a.d < 1 || blockAt(blocks, b.seq)) continue;
+          const amsl = (a.amsl + b.amsl) / 2;
           const dot = ents.add({
-            position: this.pos((a.lat + b.lat) / 2, (a.lon + b.lon) / 2, (a.amsl + b.amsl) / 2),
+            position: this.pos((a.lat + b.lat) / 2, (a.lon + b.lon) / 2, amsl),
             billboard: { image: legDot(), width: 14, height: 14, disableDepthTestDistance: Number.POSITIVE_INFINITY },
           });
           (dot as unknown as { handle: string }).handle = `leg-${a.seq}-${b.seq}`;
-          this.legDots.set(`leg-${a.seq}-${b.seq}`, dot);
+          this.legDots.set(`leg-${a.seq}-${b.seq}`, { dot, amsl });
           this.missionEntities.push(dot);
         }
       }
@@ -1744,7 +1755,8 @@ export class Scene3D {
       const near = this.near(e.position);
       const hk = near && this.pickHandle(e.position);
       if (hk !== null) {
-        this.handleDrag = { key: hk, moved: false };
+        const leg = this.legDots.get(hk);
+        this.handleDrag = { key: hk, moved: false, air: leg && { grab: this.grabAt(leg.dot, e.position), amsl: leg.amsl } };
         scene.screenSpaceCameraController.enableInputs = false;
         this.emitHandle(hk, "start", null);
         return;
@@ -1764,14 +1776,16 @@ export class Scene3D {
       if (!this.opts.editable || this.opts.drawing?.()) return;
       const seq = this.pickPin(e.position);
       if (seq === null) return;
-      this.drag = { seq, startY: e.position.y, mpp: 1, shift: true, moved: false, dz: 0 };
+      this.drag = { seq, startY: e.position.y, mpp: 1, shift: true, moved: false, dz: 0, grab: this.grabAt(this.pins.get(seq), e.position) };
       scene.screenSpaceCameraController.enableInputs = false;
     };
     h.setInputAction(startShift, ScreenSpaceEventType.LEFT_DOWN, KeyboardEventModifier.SHIFT);
     const move = (e: { endPosition: Cartesian2 }) => {
       const hd = this.handleDrag;
       if (hd) {
-        const at = this.pickAt(e.endPosition);
+        // A leg's dot hangs in the air, the other handles stand on the ground.
+        const level = hd.air && this.dragLevel(hd.air.grab, e.endPosition);
+        const at: GroundPick | null = hd.air ? (level ? { ...level, amsl: hd.air.amsl } : null) : this.pickAt(e.endPosition);
         if (at) {
           hd.moved = true;
           this.emitHandle(hd.key, "move", at);
@@ -1790,7 +1804,7 @@ export class Scene3D {
       const ent = this.pins.get(d.seq);
       if (!ent || (!d.shift && this.deliveryPins.has(d.seq))) return;
       if (d.shift) {
-        const g = this.groundAt(e.endPosition);
+        const g = this.dragLevel(d.grab, e.endPosition);
         if (!g) return;
         d.at = g;
         const v = this.pinVertex(d.seq);

@@ -1002,6 +1002,7 @@
     "description": "Leírás",
     "reboot": "újraindítás szükséges",
     "notInteger": "Ez a paraméter csak egész számokat fogad el",
+    "notNumber": "Nem szám",
     "modified": "Módosítva",
     "default": "Alapértelmezett",
     "noDefaults": "Ez a jármű nem jelent alapértelmezéseket. Az ArduPilot 4.1 és újabb verziók ezeket a MAVFTP-n küldik",
