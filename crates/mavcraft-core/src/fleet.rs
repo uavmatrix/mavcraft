@@ -3903,6 +3903,7 @@ impl Gcs {
         let mt = crate::gcs::mav_mission_type(MissionType::Mission);
         crate::gcs::upload_exchange(
             items,
+            v.fw == Firmware::Px4,
             mt,
             v.sys,
             v.comp,

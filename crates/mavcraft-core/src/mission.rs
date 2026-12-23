@@ -127,10 +127,26 @@ pub fn renumber(items: &mut [MissionItem]) {
     }
 }
 
+/// The yaw (parameter 4) that means north. 0 is what a plan has where no yaw
+/// was chosen: ArduPilot has none for a waypoint and gives 0 back for all.
+pub const YAW_NORTH: f32 = 360.0;
+
+/// Commands with a yaw in parameter 4. PX4 turns a multirotor to any number
+/// there, 0 being north, and lets it look along the route on NaN.
+pub fn has_yaw(command: u16) -> bool {
+    matches!(command, 16 | 17 | 21 | 22 | 84 | 85)
+}
+
+/// The same on PX4, which also reads one from a timed loiter, where the plan
+/// (and ArduPilot) has how to leave the circle.
+pub(crate) fn px4_yaw(command: u16) -> bool {
+    has_yaw(command) || command == cmd::NAV_LOITER_TIME
+}
+
 /// PX4 keeps home outside the mission: item 0 is the first real item. The UI
 /// always works with home in slot 0 (ArduPilot's layout), so drop it on the
 /// way to a PX4 vehicle, and count the rows a DO_JUMP goes to from the first
-/// real item too...
+/// real item too. A yaw that isn't set is NaN there, not 0...
 pub fn px4_outgoing(items: &[MissionItem]) -> Vec<MissionItem> {
     let skip = usize::from(
         items
@@ -140,6 +156,13 @@ pub fn px4_outgoing(items: &[MissionItem]) -> Vec<MissionItem> {
     let mut out = items[skip..].to_vec();
     for it in out.iter_mut().filter(|it| it.command == cmd::DO_JUMP) {
         it.param1 = (it.param1 - skip as f32).max(0.0);
+    }
+    for it in out.iter_mut().filter(|it| px4_yaw(it.command)) {
+        if it.param4 == 0.0 {
+            it.param4 = f32::NAN;
+        } else if it.param4 == YAW_NORTH {
+            it.param4 = 0.0;
+        }
     }
     renumber(&mut out);
     out
@@ -165,6 +188,11 @@ pub fn px4_incoming(items: Vec<MissionItem>, home: (f64, f64, f64)) -> Vec<Missi
     out.extend(items.into_iter().map(|mut it| {
         if it.command == cmd::DO_JUMP {
             it.param1 += 1.0;
+        }
+        if px4_yaw(it.command) && it.param4.is_nan() {
+            it.param4 = 0.0;
+        } else if has_yaw(it.command) && it.param4 == 0.0 {
+            it.param4 = YAW_NORTH;
         }
         it
     }));
@@ -268,6 +296,35 @@ mod tests {
         assert_eq!(back[2].seq, 2);
         // A mission without a home slot goes out unchanged.
         assert_eq!(px4_outgoing(&ui[1..]).len(), 2);
+    }
+
+    #[test]
+    fn px4_yaw_is_sent_only_when_chosen() {
+        let home = px4_incoming(vec![], (59.9, 10.7, 30.0)).remove(0);
+        let yaw = |command, param4| MissionItem {
+            command,
+            param4,
+            ..MissionItem::waypoint(0, 59.91, 10.71, 20.0)
+        };
+        let ui = [
+            home.clone(),
+            yaw(cmd::NAV_WAYPOINT, 0.0),
+            yaw(cmd::NAV_WAYPOINT, 90.0),
+            yaw(cmd::NAV_LAND, YAW_NORTH),
+            yaw(cmd::NAV_LOITER_TIME, 0.0),
+            // No yaw there: a loiter's way out.
+            yaw(31, 0.0),
+        ];
+        let out = px4_outgoing(&ui);
+        assert!(out[0].param4.is_nan() && out[3].param4.is_nan());
+        assert_eq!(
+            (out[1].param4, out[2].param4, out[4].param4),
+            (90.0, 0.0, 0.0)
+        );
+        let back = px4_incoming(out, (59.9, 10.7, 30.0));
+        for (a, b) in back.iter().zip(&ui) {
+            assert_eq!((a.command, a.param4), (b.command, b.param4));
+        }
     }
 
     #[test]

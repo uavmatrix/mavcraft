@@ -511,7 +511,8 @@ fn px4_plane_flies_a_mission() {
 }
 
 /// A plan as the Plan view makes it, with a jump back to row 2: PX4 numbers
-/// its items without home, so the jump must come out one lower there.
+/// its items without home, so the jump must come out one lower there. No row
+/// has a yaw, so the nose points along each leg.
 #[test]
 fn px4_quad_jumps_back_to_the_planned_row() {
     let Some(_px4) = Px4::start("10040", "sihsim_quadx") else {
@@ -562,23 +563,32 @@ fn px4_quad_jumps_back_to_the_planned_row() {
     l.arm();
     gcs.start_mission().unwrap();
     let mut rows: Vec<u16> = Vec::new();
+    // Each row with the heading it was reached with.
+    let mut reached: Vec<(u16, f64)> = Vec::new();
+    let mut heading = 0.0;
     let t0 = Instant::now();
     while gcs.telemetry().mode != "RTL" && rows.last() != Some(&5) {
         let t = gcs.telemetry();
         let r = t.wp_current;
         if rows.last() != Some(&r) {
-            println!(
-                "row {r} heading {:.0} at {:.0} s",
-                t.heading,
-                t0.elapsed().as_secs_f32()
-            );
+            reached.extend(rows.last().map(|&r| (r, heading)));
             rows.push(r);
         }
+        heading = t.heading as f64;
         assert!(t0.elapsed() < Duration::from_secs(240), "stuck at {rows:?}");
         sleep(Duration::from_millis(250));
     }
     let flown: Vec<u16> = rows.into_iter().filter(|r| matches!(r, 2 | 3)).collect();
     assert_eq!(flown, [2, 3, 2, 3]);
+    reached.retain(|(r, _)| matches!(r, 2 | 3));
+    // East, south, back north, south again.
+    for ((r, h), leg) in reached.iter().zip([90.0, 180.0, 0.0, 180.0]) {
+        let off = (h - leg + 540.0).rem_euclid(360.0) - 180.0;
+        assert!(
+            off.abs() < 15.0,
+            "row {r} facing {h:.0}, leg {leg}: {reached:?}"
+        );
+    }
 }
 
 #[test]

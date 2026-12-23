@@ -46,7 +46,8 @@ export const usePlanOnVehicle = create<PlanOnVehicleState>(() => ({ synced: {}, 
 
 /** The parts of an item that make it the same item on the vehicle. */
 function itemKey(it: MissionItem): string {
-  const n = (v: number, d: number) => (Number.isFinite(v) ? Number(v.toFixed(d)) : String(v));
+  // Not set (null) is 0 once it has been on a vehicle.
+  const n = (v: number | null, d: number) => (v === null ? 0 : Number.isFinite(v) ? Number(v.toFixed(d)) : String(v));
   return [it.command, it.frame, n(it.param1, 4), n(it.param2, 4), n(it.param3, 4), n(it.param4, 4), n(it.x, 7), n(it.y, 7), n(it.z, 2), it.autocontinue === false ? 0 : 1].join(",");
 }
 

@@ -12,7 +12,7 @@ use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-use crate::mission::{cmd, renumber, MissionItem, FRAME_GLOBAL};
+use crate::mission::{cmd, has_yaw, renumber, MissionItem, FRAME_GLOBAL, YAW_NORTH};
 use crate::Error;
 
 const DO_JUMP: u16 = 177;
@@ -124,7 +124,9 @@ fn simple(
     Ok(())
 }
 
-/// Read a `.plan` document.
+/// Read a `.plan` document. A yaw of 0 in another app's plan for PX4 is north.
+/// MavCraft's own files have 0 where no yaw was chosen, and so do plans for
+/// ArduPilot, which has no yaw there.
 pub fn from_plan_file(text: &str) -> Result<PlanFile, Error> {
     let doc: Value =
         serde_json::from_str(text).map_err(|e| Error::BadFile(format!("not JSON: {e}")))?;
@@ -155,7 +157,12 @@ pub fn from_plan_file(text: &str) -> Result<PlanFile, Error> {
             _ => simple(v, &mut items, &mut jumps)?,
         }
     }
+    let north = doc["groundStation"].as_str() != Some("MavCraft")
+        && doc["mission"]["firmwareType"].as_u64() == Some(12);
     for it in &mut items {
+        if north && has_yaw(it.command) && it.param4 == 0.0 {
+            it.param4 = YAW_NORTH;
+        }
         if it.command == DO_JUMP {
             if let Some(&seq) = jumps.get(&(it.param1 as i64)) {
                 it.param1 = seq as f32;
@@ -271,13 +278,16 @@ pub fn to_plan_file(
         .iter()
         .enumerate()
         .map(|(i, it)| {
+            // A yaw that wasn't chosen: null, or other apps turn to north.
+            let unset = has_yaw(it.command) && it.param4 == 0.0;
+            let yaw = if unset { f32::NAN } else { it.param4 };
             json!({
                 "type": "SimpleItem",
                 "autoContinue": it.autocontinue,
                 "command": it.command,
                 "doJumpId": i + 1,
                 "frame": it.frame,
-                "params": [nan_null(it.param1), nan_null(it.param2), nan_null(it.param3), nan_null(it.param4), it.x, it.y, it.z as f64],
+                "params": [nan_null(it.param1), nan_null(it.param2), nan_null(it.param3), nan_null(yaw), it.x, it.y, it.z as f64],
             })
         })
         .collect();
@@ -388,6 +398,37 @@ mod tests {
         assert_eq!(back.mission[6].param1, 2.0, "jump target kept");
         assert_eq!(back.fence, p.fence);
         assert_eq!(back.rally, p.rally);
+    }
+
+    #[test]
+    fn yaw_not_chosen_is_null_and_north_is_kept() {
+        // Home, no yaw chosen, north, east.
+        let mut plan: Vec<_> = [0.0, 0.0, YAW_NORTH, 90.0]
+            .into_iter()
+            .map(|param4| MissionItem {
+                param4,
+                ..MissionItem::waypoint(0, 47.0, 8.0, 20.0)
+            })
+            .collect();
+        plan[0].frame = FRAME_GLOBAL;
+        let text = to_plan_file(&plan, &PlanFence::default(), &[], PlanVehicle::default());
+        let mut doc: Value = serde_json::from_str(&text).unwrap();
+        let yaw = |doc: &Value, i: usize| doc["mission"]["items"][i]["params"][3].clone();
+        assert!(yaw(&doc, 0).is_null());
+        assert_eq!((yaw(&doc, 1), yaw(&doc, 2)), (json!(360.0), json!(90.0)));
+
+        // A 0 is north in another app's plan for PX4 only.
+        doc["mission"]["items"][0]["params"][3] = json!(0);
+        for (station, firmware, want) in [
+            ("MavCraft", 12, 0.0),
+            ("QGroundControl", 12, YAW_NORTH),
+            ("QGroundControl", 3, 0.0),
+        ] {
+            doc["groundStation"] = json!(station);
+            doc["mission"]["firmwareType"] = json!(firmware);
+            let p = from_plan_file(&doc.to_string()).unwrap();
+            assert_eq!(p.mission[1].param4, want, "{station} {firmware}");
+        }
     }
 
     #[test]
