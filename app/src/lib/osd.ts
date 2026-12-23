@@ -236,11 +236,20 @@ export function pendingWrites(p: Params, draft: Draft): [string, number][] {
 }
 
 /**
+ * Does the vehicle list this screen's items? ArduPilot keeps them back until
+ * the screen is on and it has rebooted, all but the few it added later
+ * (LINK_Q), so having some items isn't enough. Every item screen has altitude.
+ */
+export function screenListed(p: Params, n: ScreenNo): boolean {
+  return isParamScreen(n) ? screenItems(p, n).length > 0 : p[`OSD${n}_ALTITUDE_EN`] !== undefined;
+}
+
+/**
  * Copy one screen's layout to another: every item both screens have gets the
  * same shown state and position.
  */
 export function copyLayout(p: Params, from: ScreenNo, to: ScreenNo, draft: Draft = {}): Draft {
-  if (from === to || isParamScreen(from) !== isParamScreen(to)) return {};
+  if (from === to || isParamScreen(from) !== isParamScreen(to) || !screenListed(p, from) || !screenListed(p, to)) return {};
   const target = new Set(screenItems(p, to).map((i) => i.key));
   const out: Draft = {};
   for (const it of screenItems(p, from, draft)) {

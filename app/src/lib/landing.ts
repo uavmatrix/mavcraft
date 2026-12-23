@@ -66,8 +66,13 @@ export const LANDING_SETTINGS: LandingSettings = { frame: FRAME_RELATIVE, stopCa
 export function defaultPattern(kind: LandingKind, land: LatLon, heading: number, maxSlope?: number): LandingPattern {
   const p = { kind, land, heading, approachAlt: 40, landAlt: 0, radius: 80, ccw: false, loiter: true };
   if (kind === "vtol") return { ...p, final: 300 };
-  const least = maxSlope === undefined ? 0 : Math.ceil(finalForSlope({ ...p, final: 0 }, maxSlope) / 10) * 10;
-  return { ...p, final: Math.max(400, least) };
+  return withinSlope({ ...p, final: 400 }, maxSlope);
+}
+
+/** The pattern with a final long enough for the vehicle's steepest glide. */
+export function withinSlope(p: LandingPattern, maxSlope?: number): LandingPattern {
+  if (p.kind === "vtol" || maxSlope === undefined) return p;
+  return { ...p, final: Math.max(p.final, Math.ceil(finalForSlope(p, maxSlope) / 10) * 10) };
 }
 
 // ------------------------------------------------------------------ vehicles

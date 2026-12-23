@@ -4482,6 +4482,7 @@
       "orbitCcwOwn": "Sirkler punktet {{dist}} unna mot klokken: {{radius}} radius med sin egen fart",
       "orbitRadius": "Sirkelradius endres til {{radius}}",
       "roi": "Snur seg mot stedet ({{dist}} unna)",
+      "roiGimbal": "Peker gimbalen mot stedet ({{dist}} unna)",
       "roiNone": "Slutter å peke mot et sted",
       "triggerCamera": "Tar et bilde",
       "gimbal": "Gimbal til stamp {{pitch}}°, gir {{yaw}}°",

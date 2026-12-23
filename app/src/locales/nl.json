@@ -4482,6 +4482,7 @@
       "orbitCcwOwn": "Cirkelt om het punt {{dist}} verderop, linksom: straal {{radius}} bij zijn eigen snelheid",
       "orbitRadius": "Cirkelstraal verandert naar {{radius}}",
       "roi": "Draait om het punt te richten ({{dist}} weg)",
+      "roiGimbal": "Richt de gimbal op het punt ({{dist}} weg)",
       "roiNone": "Stopt met richten op een locatie",
       "triggerCamera": "Maakt een foto",
       "gimbal": "Gimbal naar pitch {{pitch}}°, gier {{yaw}}°",

@@ -175,7 +175,7 @@ export function AccelPage() {
               <small className="text-[10.5px] text-dim num">{t("setup.accel.stepOf", { n: accel.pos, total: 6 })}</small>
               <b className="block text-[15px] mt-0.5">{t(`setup.accel.pose.${pose}`)}</b>
               <p className="text-[11.5px] text-muted mt-1">{t("setup.accel.hold")}</p>
-              <div className="flex items-center gap-2 mt-3">
+              <div className="flex flex-wrap items-center gap-2 mt-3">
                 <button className="btn btn-primary" disabled={waiting} onClick={next}>
                   {waiting ? t("setup.accel.sampling") : t("setup.accel.next")}
                 </button>
@@ -186,7 +186,7 @@ export function AccelPage() {
                   <span className="kbd">Enter</span>
                   <span className="kbd">Esc</span>
                 </span>
-                {poseMatches(pose, roll, pitch) && <span className="text-[11px] text-ok">✓ {t("setup.accel.looksRight")}</span>}
+                {poseMatches(pose, roll, pitch) && <span className="text-[11px] text-ok whitespace-nowrap">✓ {t("setup.accel.looksRight")}</span>}
               </div>
             </>
           ) : accel.status === "starting" ? (

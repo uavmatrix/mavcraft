@@ -18,6 +18,7 @@ import {
   landingWarnings,
   maxLandingSlope,
   withLoiterAt,
+  withinSlope,
   type LandingPattern,
 } from "./landing";
 import { landingInsertion, placeLanding } from "./landingState";
@@ -64,6 +65,10 @@ describe("PX4's glide limit", () => {
     const p = defaultPattern("fixedwing", HOME, 0, 5);
     expect(p.final).toBe(460);
     expect(landingWarnings(p, 5)).toEqual([]);
+    // A VTOL's approach at 80 m, kept for a fixed-wing landing.
+    const high = withinSlope({ ...p, approachAlt: 80 }, 5);
+    expect(high.final).toBe(920);
+    expect(withinSlope({ ...high, kind: "vtol", final: 300 }, 5).final).toBe(300);
   });
 });
 

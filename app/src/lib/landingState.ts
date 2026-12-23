@@ -12,7 +12,7 @@ import { useApp } from "./store";
 import { useGeo } from "./geofence";
 import { useSurvey } from "./surveyState";
 import { currentVehicle } from "./surveyState";
-import { LANDING_SETTINGS, defaultPattern, findLanding, landingItems, landingKindsFor, maxLandingSlope, type LandingKind, type LandingPattern, type LandingSettings } from "./landing";
+import { LANDING_SETTINGS, defaultPattern, findLanding, landingItems, landingKindsFor, maxLandingSlope, withinSlope, type LandingKind, type LandingPattern, type LandingSettings } from "./landing";
 import type { LatLon, SurveyVehicle } from "./survey";
 import { homeItem } from "./homeItem";
 
@@ -80,8 +80,9 @@ export function cancelLanding() {
 export function changeLandingKind(kind: LandingKind) {
   const st = useLanding.getState();
   if (!st.pattern || st.pattern.kind === kind) return;
-  const d = defaultPattern(kind, st.pattern.land, st.pattern.heading, maxLandingSlope(currentVehicle().v, useApp.getState().params));
-  st.set({ pattern: { ...st.pattern, kind, final: d.final } });
+  const d = defaultPattern(kind, st.pattern.land, st.pattern.heading);
+  // The heights set so far stay, so the final has to fit them.
+  st.set({ pattern: withinSlope({ ...st.pattern, kind, final: d.final }, maxLandingSlope(currentVehicle().v, useApp.getState().params)) });
 }
 
 // Fence/rally editing and surveys take over the map: put the landing away.

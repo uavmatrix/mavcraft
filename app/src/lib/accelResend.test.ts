@@ -10,6 +10,8 @@ vi.mock("@tauri-apps/api/event", () => ({
   }),
 }));
 
+import { useApp } from "./store";
+import type { Telemetry } from "./core";
 import { ACCEL_LOST_MS, ACCEL_RESENDS, MOT_IDLE, startCalBridge, useCal } from "./calibration";
 
 const asks = (pos: number) => handler!({ payload: { type: "accelCalPos", pos } });
@@ -41,6 +43,29 @@ describe("a lost accelerometer confirmation", () => {
     expect(resends().every((c) => (c[1] as { pos: number }).pos === 2)).toBe(true);
     // Given up: Next is offered again for the same position.
     expect(useCal.getState().accel).toEqual({ status: "running", pos: 2, confirmed: 0 });
+  });
+
+  it("ends when the vehicle restarts: it won't ask again", () => {
+    const restarted = (sysid: number) => handler!({ payload: { type: "vehicleRestarted", sysid } });
+    useApp.setState({ t: { sysid: 1 } as Telemetry });
+    restarted(2);
+    expect(useCal.getState().accel.status).toBe("running");
+    restarted(1);
+    expect(useCal.getState().accel).toEqual({ status: "idle", pos: 0, confirmed: 0 });
+    // A compass or motor calibration cut off half way leaves nothing that looks like a result.
+    const report = { compass_id: 0, status: 4, autosaved: true } as never;
+    useCal.setState({ mag: { running: true, progress: { 0: {} as never }, reports: {}, autosave: true }, mot: { ...MOT_IDLE, running: true, peak: 12 } });
+    restarted(1);
+    expect(useCal.getState().mag).toEqual({ running: false, progress: {}, reports: {}, autosave: true });
+    expect(useCal.getState().mot).toEqual(MOT_IDLE);
+    // A finished one stays: it asks for the restart itself.
+    useCal.setState({ mag: { running: false, progress: { 0: {} as never }, reports: { 0: report }, autosave: true } });
+    restarted(1);
+    expect(useCal.getState().mag.reports).toEqual({ 0: report });
+    // Stopped by the operator, which is a restart: the page keeps saying so.
+    useCal.setState({ accel: { status: "cancelled", pos: 0, confirmed: 0 } });
+    restarted(1);
+    expect(useCal.getState().accel.status).toBe("cancelled");
   });
 
   it("isn't sent again once the vehicle moves on", () => {

@@ -4461,6 +4461,7 @@
       "orbitCcwOwn": "Bay vòng quanh điểm cách {{dist}}, ngược chiều kim đồng hồ: bán kính {{radius}} với tốc độ riêng của nó",
       "orbitRadius": "Bán kính bay vòng đổi thành {{radius}}",
       "roi": "Quay để hướng về vị trí (cách {{dist}})",
+      "roiGimbal": "Hướng gimbal về vị trí (cách {{dist}})",
       "roiNone": "Ngừng hướng về một vị trí",
       "triggerCamera": "Chụp một tấm ảnh",
       "gimbal": "Gimbal nghiêng {{pitch}}°, xoay {{yaw}}°",

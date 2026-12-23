@@ -4526,6 +4526,7 @@
       "orbitCcwOwn": "Orbitează punctul la {{dist}} distanță, în sens invers acelor de ceas: rază {{radius}} la propria viteză",
       "orbitRadius": "Raza orbitei devine {{radius}}",
       "roi": "Se întoarce să fie orientat spre locație (la {{dist}})",
+      "roiGimbal": "Orientează gimbalul spre locație (la {{dist}})",
       "roiNone": "Nu mai este orientat spre o locație",
       "triggerCamera": "Face o fotografie",
       "gimbal": "Gimbal la înclinare {{pitch}}°, panoramare {{yaw}}°",

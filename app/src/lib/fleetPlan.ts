@@ -438,12 +438,15 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
         }
         break;
       }
-      case "roi":
-        if (!v.has_position) row.impact = m("fleet.impact.roi", { dist: "?" });
-        else row.impact = m("fleet.impact.roi", { dist: fmtDist(haversine([v.lat, v.lon], [pt.lat, pt.lon])) });
-        // A plane keeps flying its way: only its gimbal can point.
-        if (v.airborne && v.class !== "plane") warnings.push(m("fleet.warn.roiYaw"));
+      case "roi": {
+        // Only a copter or sub turns to the point. Planes, rovers and boats
+        // keep their way (VTOL planes too), so there only the gimbal points.
+        const turns = v.class !== "plane" && v.class !== "rover" && v.class !== "boat";
+        const dist = v.has_position ? fmtDist(haversine([v.lat, v.lon], [pt.lat, pt.lon])) : "?";
+        row.impact = m(turns ? "fleet.impact.roi" : "fleet.impact.roiGimbal", { dist });
+        if (turns && v.airborne) warnings.push(m("fleet.warn.roiYaw"));
         break;
+      }
       case "roiNone":
         row.impact = m("fleet.impact.roiNone");
         break;

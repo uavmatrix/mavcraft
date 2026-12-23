@@ -4482,6 +4482,7 @@
       "orbitCcwOwn": "Kreist {{dist}} entfernt um den Punkt gegen den Uhrzeigersinn: Radius {{radius}} mit eigener Geschwindigkeit",
       "orbitRadius": "Kreisradius ändert sich auf {{radius}}",
       "roi": "Dreht sich, um auf den Ort zu zeigen ({{dist}} entfernt)",
+      "roiGimbal": "Richtet den Gimbal auf den Ort ({{dist}} entfernt)",
       "roiNone": "Hört auf, auf einen Ort zu zeigen",
       "triggerCamera": "Macht ein Foto",
       "gimbal": "Gimbal auf Nick {{pitch}}°, Gier {{yaw}}°",
