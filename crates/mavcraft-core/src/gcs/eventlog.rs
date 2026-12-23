@@ -231,6 +231,7 @@ pub(crate) fn describe(e: &CoreEvent) -> Option<(Level, &'static str, String)> {
         | E::PairingChanged
         | E::SameVehicleTwoLinks { .. }
         | E::ParamProgress { .. }
+        | E::VehicleRestarted { .. }
         | E::ParamDefaults
         | E::ParamChanged { .. }
         | E::MissionProgress { .. }

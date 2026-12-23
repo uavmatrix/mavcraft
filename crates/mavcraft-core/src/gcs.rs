@@ -190,6 +190,11 @@ pub enum CoreEvent {
         sysid: u8,
         count: usize,
     },
+    /// The vehicle behind `sysid` started since it was last heard, or it is
+    /// another one with the same id: nothing waits for a reboot on it.
+    VehicleRestarted {
+        sysid: u8,
+    },
     /// Firmware defaults became known; read them with `param_defaults`.
     ParamDefaults,
     ParamChanged {
@@ -1497,8 +1502,13 @@ impl Gcs {
         // else would notice. Parameters a feature adds only after a reboot
         // (BATT2_* once BATT2_MONITOR is set) would never show, and the
         // cached ones may be stale: set it up again as when it was found.
-        if !self.is_replaying() && self.rebooted(sysid, &msg) {
+        let boot = match self.is_replaying() {
+            true => BootSeen::Same,
+            false => self.boot_seen(sysid, &msg),
+        };
+        if boot != BootSeen::Same {
             log::info!("vehicle {sysid} restarted: reloading its parameters");
+            self.emit(CoreEvent::VehicleRestarted { sysid });
             // What was under way with it (a parameter download, a takeoff
             // sequence) was for the vehicle before the restart: cancel it, and
             // start the list afresh rather than join a download whose names
@@ -1635,11 +1645,11 @@ impl Gcs {
 
     /// True when the active vehicle's clock (`time_boot_ms` of ATTITUDE or
     /// SYSTEM_TIME) went back: it restarted (see `BootTrack::step`).
-    pub(crate) fn rebooted(&self, sysid: u8, msg: &MavMessage) -> bool {
+    pub(crate) fn boot_seen(&self, sysid: u8, msg: &MavMessage) -> BootSeen {
         let ms = match msg {
             MavMessage::ATTITUDE(a) => a.time_boot_ms,
             MavMessage::SYSTEM_TIME(t) => t.time_boot_ms,
-            _ => return false,
+            _ => return BootSeen::Same,
         };
         self.inner
             .boot
@@ -3506,19 +3516,41 @@ pub(crate) fn refusal_reason(said: &[(u8, String)], recent: &[String]) -> Option
         .map(|(_, text)| text.clone())
 }
 
+/// What a vehicle's boot clock says about it since the message before.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum BootSeen {
+    Same,
+    /// The clock went back: it restarted.
+    Restarted,
+    /// The clock is not where the time since then puts it: it restarted while
+    /// it was out of reach, or another vehicle with the same id took its place.
+    OtherBoot,
+}
+
 /// The active vehicle's boot clock as last seen, to tell a restart from
 /// messages that arrive out of order.
 #[derive(Default)]
 pub(crate) struct BootTrack {
     sysid: u8,
-    /// `time_boot_ms` last seen; `None` before any.
-    ms: Option<u32>,
+    /// `time_boot_ms` last seen and when; `None` before any.
+    last: Option<(u32, Instant)>,
+    /// The first of a run of messages whose clock doesn't fit `last`. One
+    /// alone may be a frame that a stalled link delivers late.
+    odd: Option<(u32, Instant)>,
     /// After a restart: the old boot's clock and when the restart was seen.
     /// For a while, frames of the old boot still in flight (at or above the
     /// old clock less a second) are ignored, so they don't count as yet
     /// another restart when the new boot's next frame comes.
     old: Option<(u32, Instant)>,
 }
+
+/// A boot clock this far from where it should be is another boot's. The delay
+/// of a slow link, and clock drift over a long gap, stay below it.
+const OTHER_BOOT: Duration = Duration::from_secs(30);
+
+/// ...once it has run on from there for this long: a link that stalled
+/// delivers old frames first and then catches up.
+const OTHER_BOOT_FOR: Duration = Duration::from_secs(3);
 
 /// How long after a restart late frames of the old boot are ignored.
 const OLD_BOOT_FRAMES: Duration = Duration::from_secs(10);
@@ -3556,34 +3588,59 @@ impl Progress {
 }
 
 impl BootTrack {
-    /// One `time_boot_ms` from `sysid`, seen `now`. True when the clock went
-    /// back by more than a second: the vehicle restarted. A few hundred ms
-    /// back is a message reordered on the link; another vehicle's clock
-    /// starts over; 49 days of `time_boot_ms` wrapping around is ignored.
-    pub(crate) fn step(&mut self, sysid: u8, ms: u32, now: Instant) -> bool {
+    /// One `time_boot_ms` from `sysid`, seen `now`. The clock going back by
+    /// more than a second is a restart. A few hundred ms back is a message
+    /// reordered on the link; another sysid's clock starts over; 49 days of
+    /// `time_boot_ms` wrapping around is ignored.
+    pub(crate) fn step(&mut self, sysid: u8, ms: u32, now: Instant) -> BootSeen {
         if self.sysid != sysid {
             *self = BootTrack {
                 sysid,
-                ms: Some(ms),
-                old: None,
+                last: Some((ms, now)),
+                ..BootTrack::default()
             };
-            return false;
+            return BootSeen::Same;
         }
         if let Some((old, at)) = self.old {
             if now.duration_since(at) > OLD_BOOT_FRAMES {
                 self.old = None;
             } else if ms >= old.saturating_sub(1000) {
-                return false;
+                return BootSeen::Same;
             }
         }
-        let Some(was) = self.ms.replace(ms) else {
-            return false;
+        let Some((was, at)) = self.last else {
+            self.last = Some((ms, now));
+            return BootSeen::Same;
         };
-        let restarted = ms < was && was - ms > 1000 && was < u32::MAX - 60_000;
-        if restarted {
-            self.old = Some((was, now));
+        if was < u32::MAX - 60_000 {
+            if ms < was && was - ms > 1000 {
+                self.old = Some((was, now));
+                (self.last, self.odd) = (Some((ms, now)), None);
+                return BootSeen::Restarted;
+            }
+            // How far the clock is from where it would be if it ran on from `then`.
+            let off = |(then, at): (u32, Instant)| {
+                let due = u128::from(then) + now.duration_since(at).as_millis();
+                u128::from(ms).abs_diff(due)
+            };
+            if off((was, at)) > OTHER_BOOT.as_millis() {
+                match self.odd {
+                    Some(o) if off(o) <= OTHER_BOOT_FOR.as_millis() => {
+                        if now.duration_since(o.1) < OTHER_BOOT_FOR {
+                            return BootSeen::Same;
+                        }
+                        (self.last, self.odd) = (Some((ms, now)), None);
+                        return BootSeen::OtherBoot;
+                    }
+                    _ => {
+                        self.odd = Some((ms, now));
+                        return BootSeen::Same;
+                    }
+                }
+            }
         }
-        restarted
+        (self.last, self.odd) = (Some((ms, now)), None);
+        BootSeen::Same
     }
 }
 
@@ -3629,7 +3686,7 @@ mod progress_tests {
 
 #[cfg(test)]
 mod restart_tests {
-    use super::BootTrack;
+    use super::{BootSeen, BootTrack};
     use std::time::{Duration, Instant};
 
     /// Restarts seen for a sequence of (sysid, time_boot_ms), 100 ms apart.
@@ -3638,7 +3695,9 @@ mod restart_tests {
         let t0 = Instant::now();
         seq.iter()
             .enumerate()
-            .filter(|(i, (id, ms))| b.step(*id, *ms, t0 + Duration::from_millis(*i as u64 * 100)))
+            .filter(|(i, (id, ms))| {
+                b.step(*id, *ms, t0 + Duration::from_millis(*i as u64 * 100)) == BootSeen::Restarted
+            })
             .map(|(i, _)| i)
             .collect()
     }
@@ -3676,11 +3735,57 @@ mod restart_tests {
     fn a_second_restart_later_is_seen() {
         let mut b = BootTrack::default();
         let t0 = Instant::now();
-        assert!(!b.step(1, 60_000, t0));
-        assert!(b.step(1, 3_000, t0 + Duration::from_millis(100)));
+        let at = |ms| t0 + Duration::from_millis(ms);
+        assert_eq!(b.step(1, 60_000, t0), BootSeen::Same);
+        assert_eq!(b.step(1, 3_000, at(100)), BootSeen::Restarted);
         // Up for a minute and a half, rebooted again.
-        assert!(!b.step(1, 90_000, t0 + Duration::from_secs(87)));
-        assert!(b.step(1, 2_500, t0 + Duration::from_secs(88)));
+        assert_eq!(b.step(1, 90_000, at(87_100)), BootSeen::Same);
+        assert_eq!(b.step(1, 2_500, at(88_000)), BootSeen::Restarted);
+    }
+
+    #[test]
+    fn a_clock_that_runs_on_elsewhere_after_a_gap_is_another_boot() {
+        // Last heard at 60 s, then five messages a second apart from `ms` on.
+        let seen = |ms: u32, after_s: u64| -> Vec<BootSeen> {
+            let mut b = BootTrack::default();
+            let t0 = Instant::now();
+            b.step(1, 60_000, t0);
+            (0..5)
+                .map(|i| {
+                    b.step(
+                        1,
+                        ms + i * 1000,
+                        t0 + Duration::from_secs(after_s + u64::from(i)),
+                    )
+                })
+                .collect()
+        };
+        let same = vec![BootSeen::Same; 5];
+        let mut other = same.clone();
+        other[3] = BootSeen::OtherBoot;
+        // Out of reach for five minutes: still running, or a little off.
+        assert_eq!(seen(360_000, 300), same);
+        assert_eq!(seen(340_000, 300), same);
+        // Its battery was swapped meanwhile.
+        assert_eq!(seen(200_000, 300), other);
+        // Another one with the same id, up for an hour.
+        assert_eq!(seen(3_600_000, 5), other);
+    }
+
+    #[test]
+    fn a_stalled_link_catching_up_is_not_another_boot() {
+        let mut b = BootTrack::default();
+        let t0 = Instant::now();
+        b.step(1, 60_000, t0);
+        // A minute of frames held back comes all at once, then live ones.
+        for i in 1..=60 {
+            let now = t0 + Duration::from_millis(60_000 + u64::from(i) * 20);
+            assert_eq!(b.step(1, 60_000 + i * 1000, now), BootSeen::Same);
+        }
+        for i in 2..20 {
+            let now = t0 + Duration::from_secs(60 + u64::from(i));
+            assert_eq!(b.step(1, 120_000 + i * 1000, now), BootSeen::Same);
+        }
     }
 }
 
