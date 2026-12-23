@@ -9,9 +9,10 @@ import { shownSysid } from "../../lib/fleet";
 import { writeFileValues } from "../../lib/paramWrite";
 import { useApp, vehicleSwitches } from "../../lib/store";
 import { guard } from "../../lib/safety";
+import { okOutsideRange } from "../../lib/paramRange";
 import { countDiff, defaultPicks, diffParams, type DiffRow, type DiffStatus, type ParamFile } from "../../lib/paramFile";
 import { valueLabel, type Doc, type Docs } from "../../lib/paramDocs";
-import { checkValue, unitLabel } from "../../lib/px4";
+import { checkWrite, unitLabel } from "../../lib/px4";
 
 export interface CompareProps {
   fileName: string;
@@ -68,15 +69,17 @@ export function ParamCompare({ fileName, file, params, docs, docOf, firmware, ca
     // becomes active while it is confirmed or written.
     const target = shownSysid();
     const switches = vehicleSwitches.n;
+    const values = list.map((r) => ({ name: r.name, value: r.file! }));
+    if (!(await okOutsideRange(values, firmware, docOf, (n) => params[n]?.ptype))) return;
     await guard({ kind: "params", count: list.length }, async () => {
       stop.current = false;
       setProgress({ done: 0, total: list.length });
       const { ok, failed } = await writeFileValues(
-        list.map((r) => ({ name: r.name, value: r.file! })),
+        values,
         target,
         {
           switches,
-          valid: (w) => !checkValue(docOf(w.name), w.value, params[w.name]?.ptype),
+          valid: (w) => [null, "unusual"].includes(checkWrite(firmware, docOf(w.name), w.value, params[w.name]?.ptype)),
           stopped: () => stop.current,
           onProgress: (done) => setProgress({ done, total: list.length }),
         },

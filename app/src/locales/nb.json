@@ -5280,6 +5280,11 @@
       "title": "Installere {{file}} fra {{plugin}} på dronen?",
       "body": "Den kjører på flykontrolleren når skriptingen starter på nytt eller dronen starter på nytt.",
       "ok": "Installer på dronen"
+    },
+    "paramRange": {
+      "title": "Skrive utenfor det anbefalte området?",
+      "body": "{{list}}. ArduPilot godtar disse verdiene, men de er utenfor området det anbefaler.",
+      "ok": "Skriv likevel"
     }
   },
   "licences": {

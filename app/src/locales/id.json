@@ -5256,6 +5256,11 @@
       "title": "Pasang {{file}} dari {{plugin}} di drone?",
       "body": "Skrip berjalan di flight controller setelah scripting dimulai ulang atau drone dinyalakan ulang.",
       "ok": "Pasang di drone"
+    },
+    "paramRange": {
+      "title": "Tulis di luar rentang yang disarankan?",
+      "body": "{{list}}. ArduPilot menerima nilai ini, tetapi nilainya di luar rentang yang disarankannya.",
+      "ok": "Tetap tulis"
     }
   },
   "licences": {

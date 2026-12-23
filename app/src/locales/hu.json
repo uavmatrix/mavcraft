@@ -5280,6 +5280,11 @@
       "title": "Telepíti a(z) {{file}} fájlt a(z) {{plugin}} bővítményből a drónra?",
       "body": "A repülésvezérlőn fut, amint a szkriptelés újraindul vagy a drón újraindul.",
       "ok": "Telepítés a drónra"
+    },
+    "paramRange": {
+      "title": "Írás az ajánlott tartományon kívül?",
+      "body": "{{list}}. Az ArduPilot elfogadja ezeket az értékeket, de az általa ajánlott tartományon kívül esnek.",
+      "ok": "Írás mégis"
     }
   },
   "licences": {

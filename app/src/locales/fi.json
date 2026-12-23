@@ -5281,6 +5281,11 @@
       "title": "Asennetaanko {{file}} liitännäisestä {{plugin}} droneen?",
       "body": "Se toimii lentokontrollerilla, kun skriptaus käynnistyy uudelleen tai drone käynnistyy uudelleen.",
       "ok": "Asenna droneen"
+    },
+    "paramRange": {
+      "title": "Kirjoitetaanko suositellun alueen ulkopuolelle?",
+      "body": "{{list}}. ArduPilot hyväksyy nämä arvot, mutta ne ovat sen suositteleman alueen ulkopuolella.",
+      "ok": "Kirjoita silti"
     }
   },
   "licences": {

@@ -5256,6 +5256,11 @@
       "title": "Pasang {{file}} daripada {{plugin}} pada drone?",
       "body": "Ia dijalankan pada pengawal penerbangan selepas penskripan atau drone dimulakan semula.",
       "ok": "Pasang pada drone"
+    },
+    "paramRange": {
+      "title": "Tulis di luar julat yang disyorkan?",
+      "body": "{{list}}. ArduPilot menerima nilai ini, tetapi ia di luar julat yang disyorkannya.",
+      "ok": "Tulis juga"
     }
   },
   "licences": {

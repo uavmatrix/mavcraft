@@ -5391,6 +5391,11 @@
       "title": "Zainstalować {{file}} z {{plugin}} na dronie?",
       "body": "Uruchomi się na kontrolerze lotu po ponownym starcie skryptowania lub restarcie drona.",
       "ok": "Zainstaluj na dronie"
+    },
+    "paramRange": {
+      "title": "Zapisać poza zalecanym zakresem?",
+      "body": "{{list}}. ArduPilot przyjmuje te wartości, ale leżą one poza zalecanym zakresem.",
+      "ok": "Zapisz mimo to"
     }
   },
   "licences": {

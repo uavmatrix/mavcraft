@@ -6,6 +6,7 @@ import {
   airframeLayout,
   bitsSet,
   checkValue,
+  checkWrite,
   enumOptions,
   PX4_CAL_IDLE,
   px4CalReduce,
@@ -161,6 +162,16 @@ describe("metadata", () => {
     expect(checkValue(meta.BAT_LOW_THR, 0.9)).toBe("range");
     expect(checkValue(meta.SYS_AUTOSTART, 4001.5)).toBe("integer");
     expect(checkValue(undefined, 1e9)).toBeNull();
+  });
+  it("refuses what is out of range on PX4, asks on ArduPilot, whose own defaults are", () => {
+    // ATC_RAT_RLL_FLTE: 0 turns the filter off and is the default; @Range: 5 50.
+    const flte = { g: "ATC", t: "f" as const, min: 5, max: 50 };
+    expect(checkWrite("ardupilot", flte, 0, 9)).toBe("unusual");
+    expect(checkWrite("ardupilot", flte, 20, 9)).toBeNull();
+    expect(checkWrite("ardupilot", flte, NaN, 9)).toBe("range");
+    expect(checkWrite("ardupilot", { ...flte, t: "i" }, 0.5, 4)).toBe("integer");
+    expect(checkWrite("px4", flte, 0, 9)).toBe("range");
+    expect(checkWrite(null, flte, 0, 9)).toBe("range");
   });
   it("turns enums and bitmasks into labels", () => {
     expect(enumOptions(meta.GF_ACTION)?.find((o) => o.v === 3)?.label).toMatch(/Return/);

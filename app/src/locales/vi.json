@@ -5256,6 +5256,11 @@
       "title": "Cài đặt {{file}} từ {{plugin}} lên drone?",
       "body": "Script chạy trên bộ điều khiển bay khi scripting khởi động lại hoặc drone khởi động lại.",
       "ok": "Cài đặt lên drone"
+    },
+    "paramRange": {
+      "title": "Ghi ngoài khoảng khuyến nghị?",
+      "body": "{{list}}. ArduPilot nhận các giá trị này, nhưng chúng nằm ngoài khoảng mà nó khuyến nghị.",
+      "ok": "Vẫn ghi"
     }
   },
   "licences": {
