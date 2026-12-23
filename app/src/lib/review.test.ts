@@ -50,6 +50,26 @@ describe("review", () => {
     expect(availablePresets(msgs)).toEqual(["attitude", "vibration", "battery"]);
   });
 
+  it("graphs PX4 attitude in degrees, height upwards and motors on one scale", () => {
+    const msg = (name: string, ...fields: string[]) => ({ key: name, name, fields: fields.map((f) => ({ name: f })), count: 10, rate_hz: 10 });
+    const px4 = {
+      messages: [
+        msg("vehicle_attitude", "timestamp_sample", "q[0]", "q[1]", "q[2]", "q[3]", "roll", "pitch", "yaw"),
+        msg("vehicle_attitude_setpoint", "q_d[0]", "q_d[1]", "q_d[2]", "q_d[3]", "roll", "pitch", "yaw"),
+        msg("vehicle_local_position", "x", "y", "z"),
+        msg("vehicle_global_position", "lat", "lon", "alt"),
+        msg("actuator_outputs", "output[0]"),
+        msg("actuator_motors", "control[0]"),
+      ],
+    };
+    const lines = (id: string, info: Pick<LogInfo, "messages"> = px4) => presetFields(info, id).map((f) => `${f.key}.${f.field}`);
+    expect(lines("attitude")).toEqual(["vehicle_attitude.roll", "vehicle_attitude_setpoint.roll", "vehicle_attitude.pitch", "vehicle_attitude_setpoint.pitch"]);
+    expect(lines("altitude")).toEqual(["vehicle_global_position.alt"]);
+    expect(lines("motors")).toEqual(["actuator_motors.control[0]"]);
+    // ArduPlane: CTUN is there, but its height is in TECS.
+    expect(lines("altitude", { messages: [msg("CTUN", "NavRoll", "ThO"), msg("TECS", "h", "dh", "hdem")] })).toEqual(["TECS.h", "TECS.hdem"]);
+  });
+
   it("gives each line its own colour", () => {
     const p = withColors(presetFields(msgs, "attitude"));
     expect(new Set(p.map((x) => x.color)).size).toBe(3);

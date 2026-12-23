@@ -211,13 +211,16 @@ export function nextColor(used: string[]): string {
   return COLORS.find((c) => !used.includes(c)) ?? COLORS[used.length % COLORS.length];
 }
 
-/** Ready-made graphs, by the first message name that exists in the log. */
+/** Ready-made graphs: of each row, the first message that is in the log with any of the fields. */
 export const PRESETS: { id: string; fields: [string[], string[], "left" | "right"][] }[] = [
   {
     id: "attitude",
     fields: [
       [["ATT"], ["Roll", "DesRoll", "Pitch", "DesPitch"], "left"],
-      [["vehicle_attitude"], [], "left"],
+      [["vehicle_attitude"], ["roll"], "left"],
+      [["vehicle_attitude_setpoint"], ["roll"], "left"],
+      [["vehicle_attitude"], ["pitch"], "left"],
+      [["vehicle_attitude_setpoint"], ["pitch"], "left"],
       [["ATTITUDE"], ["roll", "pitch"], "left"],
     ],
   },
@@ -254,8 +257,10 @@ export const PRESETS: { id: string; fields: [string[], string[], "left" | "right
   {
     id: "altitude",
     fields: [
-      [["CTUN"], ["Alt", "DAlt", "BAlt"], "left"],
-      [["vehicle_local_position"], ["z"], "left"],
+      // ArduPlane's CTUN has no height; TECS has it, and the height it wants.
+      [["CTUN", "TECS"], ["Alt", "DAlt", "BAlt", "h", "hdem"], "left"],
+      // PX4's local z points down, so it comes last.
+      [["vehicle_global_position", "vehicle_air_data", "vehicle_local_position"], ["alt", "baro_alt_meter", "z"], "left"],
       [["VFR_HUD"], ["alt"], "left"],
     ],
   },
@@ -263,8 +268,12 @@ export const PRESETS: { id: string; fields: [string[], string[], "left" | "right
     id: "motors",
     fields: [
       [["RCOU"], ["C1", "C2", "C3", "C4"], "left"],
-      [["actuator_motors"], ["control[0]", "control[1]", "control[2]", "control[3]"], "left"],
-      [["actuator_outputs"], ["output[0]", "output[1]", "output[2]", "output[3]"], "left"],
+      // 0 to 1 against microseconds: one of them, or the first is a flat line.
+      [
+        ["actuator_motors", "actuator_outputs"],
+        ["control[0]", "control[1]", "control[2]", "control[3]", "output[0]", "output[1]", "output[2]", "output[3]"],
+        "left",
+      ],
       [["SERVO_OUTPUT_RAW"], ["servo1_raw", "servo2_raw", "servo3_raw", "servo4_raw"], "left"],
     ],
   },
@@ -292,10 +301,11 @@ export function presetFields(info: Pick<LogInfo, "messages">, id: string): Omit<
   if (!p) return [];
   const out: Omit<Plotted, "color">[] = [];
   for (const [names, fields, axis] of p.fields) {
-    const msg = names.map((n) => info.messages.filter((m) => m.name === n).sort((a, b) => (a.instance ?? 0) - (b.instance ?? 0))[0]).find(Boolean);
+    const msg = names
+      .map((n) => info.messages.filter((m) => m.name === n).sort((a, b) => (a.instance ?? 0) - (b.instance ?? 0))[0])
+      .find((m) => m?.fields.some((x) => fields.includes(x.name)));
     if (!msg) continue;
-    const want = fields.length ? fields : msg.fields.slice(0, 4).map((f) => f.name);
-    for (const f of want) {
+    for (const f of fields) {
       if (msg.fields.some((x) => x.name === f)) out.push({ key: msg.key, field: f, axis });
     }
   }

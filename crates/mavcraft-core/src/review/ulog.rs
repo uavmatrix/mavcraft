@@ -103,6 +103,21 @@ struct Sub {
     key: String,
 }
 
+/// PX4 logs attitudes as quaternions, which say little on a graph. Messages
+/// with one get these fields too.
+const ANGLES: [&str; 3] = ["roll", "pitch", "yaw"];
+
+impl Sub {
+    /// The quaternion ANGLES come from: `q`, or `q_d` in a setpoint.
+    fn angles(&self) -> Option<&'static str> {
+        let has = |name: &str| self.fields.iter().any(|f| f.name == name);
+        let own = ANGLES.iter().any(|a| has(a));
+        ["q", "q_d"]
+            .into_iter()
+            .find(|q| !own && (0..4).all(|i| has(&format!("{q}[{i}]"))))
+    }
+}
+
 pub struct ULog {
     subs: Vec<Sub>,
     by_key: HashMap<String, usize>,
@@ -430,6 +445,12 @@ impl ULog {
                         name: f.name.clone(),
                         unit: unit_of(&f.name),
                     })
+                    .chain(s.angles().into_iter().flat_map(|_| {
+                        ANGLES.map(|name| FieldInfo {
+                            name: name.into(),
+                            unit: Some("deg".into()),
+                        })
+                    }))
                     .collect(),
                 count: s.offsets.len(),
                 rate_hz: 0.0,
@@ -440,7 +461,10 @@ impl ULog {
     pub(crate) fn column(&self, data: &[u8], key: &str, field: &str) -> Option<Column> {
         let s = &self.subs[*self.by_key.get(key)?];
         let ts = s.ts.as_ref()?;
-        let f = s.fields.iter().find(|f| f.name == field)?;
+        let Some(f) = s.fields.iter().find(|f| f.name == field) else {
+            let angle = ANGLES.iter().position(|a| *a == field)?;
+            return self.angle(data, key, s.angles()?, angle);
+        };
         let mut col = Column {
             t: Vec::with_capacity(s.offsets.len()),
             v: Vec::with_capacity(s.offsets.len()),
@@ -463,6 +487,31 @@ impl ULog {
             col.v.push(v);
         }
         Some(col)
+    }
+
+    /// An angle in degrees (as in ANGLES) from the quaternion fields `q`.
+    fn angle(&self, data: &[u8], key: &str, q: &str, angle: usize) -> Option<Column> {
+        let q: Vec<Column> = (0..4)
+            .map(|i| self.column(data, key, &format!("{q}[{i}]")))
+            .collect::<Option<_>>()?;
+        let n = q.iter().map(|c| c.v.len()).min()?;
+        let mut out = Column::default();
+        for i in 0..n {
+            let (w, x, y, z) = (q[0].v[i], q[1].v[i], q[2].v[i], q[3].v[i]);
+            // Not filled in yet: no attitude, rather than a level one.
+            let known = w * w + x * x + y * y + z * z > 0.5;
+            let a = match angle {
+                _ if !known => f64::NAN,
+                0 => (2.0 * (w * x + y * z)).atan2(1.0 - 2.0 * (x * x + y * y)),
+                1 => (2.0 * (w * y - z * x)).clamp(-1.0, 1.0).asin(),
+                _ => (2.0 * (w * z + x * y))
+                    .atan2(1.0 - 2.0 * (y * y + z * z))
+                    .rem_euclid(std::f64::consts::TAU),
+            };
+            out.t.push(q[0].t[i]);
+            out.v.push(a.to_degrees());
+        }
+        Some(out)
     }
 
     pub(crate) fn params(&self) -> Vec<(String, f64)> {
@@ -964,5 +1013,60 @@ mod tests {
         assert_eq!(u.params(), vec![("MPC_XY_VEL_MAX".to_string(), 12.0)]);
         assert!(u.firmware().starts_with("PX4-test"));
         assert_eq!(u.texts[0].1, b'4');
+    }
+
+    /// A quaternion gives its message roll, pitch and yaw in degrees.
+    #[test]
+    fn quaternions_as_angles() {
+        let mut w = Writer::new();
+        w.format("vehicle_attitude", "uint64_t timestamp;float[4] q;");
+        w.format(
+            "vehicle_attitude_setpoint",
+            "uint64_t timestamp;float[4] q_d;",
+        );
+        let at = w.add("vehicle_attitude", 0);
+        let sp = w.add("vehicle_attitude_setpoint", 0);
+        let half = |deg: f64| (deg.to_radians() / 2.0).sin_cos();
+        // Roll 30, then pitch -20, then yaw west; then one not filled in.
+        let (a, b, c) = (half(30.0), half(-20.0), half(270.0));
+        for (k, q) in [
+            [a.1, a.0, 0.0, 0.0],
+            [b.1, 0.0, b.0, 0.0],
+            [c.1, 0.0, 0.0, c.0],
+            [0.0; 4],
+        ]
+        .iter()
+        .enumerate()
+        {
+            for id in [at, sp] {
+                let mut body = Body::default().u64(1_000_000 + k as u64 * 100_000);
+                for v in q {
+                    body = body.f32(*v as f32);
+                }
+                w.data(id, &body.0);
+            }
+        }
+        let u = ULog::index(&w.buf).unwrap();
+        for key in ["vehicle_attitude", "vehicle_attitude_setpoint"] {
+            let m = u.messages().into_iter().find(|m| m.key == key).unwrap();
+            assert!(m
+                .fields
+                .iter()
+                .any(|f| f.name == "yaw" && f.unit.as_deref() == Some("deg")));
+            for (field, want) in [
+                ("roll", [30.0, 0.0, 0.0]),
+                ("pitch", [0.0, -20.0, 0.0]),
+                ("yaw", [0.0, 0.0, 270.0]),
+            ] {
+                let c = u.column(&w.buf, key, field).unwrap();
+                for (got, want) in c.v.iter().zip(want) {
+                    // North can come out as a hair under 360.
+                    let off = (got - want + 180.0).rem_euclid(360.0) - 180.0;
+                    assert!(off.abs() < 1e-3, "{key}.{field}: {:?}", c.v);
+                }
+                assert!(c.v[3].is_nan());
+            }
+        }
+        assert!(u.column(&w.buf, "vehicle_attitude", "heading").is_none());
     }
 }
