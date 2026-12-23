@@ -17,7 +17,6 @@ import { ArmPrompt } from "./PreflightDrawer";
 import { SpeedControl } from "./SpeedControl";
 import { abortLanding, canAbortLanding } from "../lib/abortLanding";
 import { modeLabelOf } from "../lib/modeLabel";
-import { useFlightModes } from "../lib/flightModes";
 import { flightButtons } from "../lib/vehicleButtons";
 import { armsAndTakesOffInOneStep, interlock } from "../lib/heli";
 
@@ -46,7 +45,7 @@ export function ConfirmButton({ className = "", onConfirm, children, confirmText
 export function VehicleActions({ compact = false }: { compact?: boolean }) {
   const { t } = useTranslation();
   const s = useApp();
-  const modes = useFlightModes();
+  const modes = useApp((s) => s.modes);
   const tel = s.t;
   // From the settings, not a copy: Map › Planning and the arm prompt change it too.
   const alt = s.settings.takeoffAlt;

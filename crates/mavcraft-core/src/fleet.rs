@@ -4790,6 +4790,7 @@ mod tests {
             class: VehicleClass::Plane,
             vtol,
             flavor: autopilot::Flavor::Stock,
+            heli: false,
         };
         let ap = autopilot::loiter_radius(kind(Firmware::ArduPilot, Vtol::No)).unwrap();
         assert_eq!(loiter_radius_value(&ap, 150.4), 150.0);

@@ -80,7 +80,7 @@ fn px4_params_modes_and_flight() {
     wait_until("stabilized", Duration::from_secs(3), || {
         gcs.telemetry().mode == "STABILIZED"
     });
-    for m in ["POSCTL", "ORBIT", "ALTCTL", "HOLD", "MANUAL"] {
+    for m in ["POSCTL", "POSCTL_SLOW", "ALTCTL", "HOLD", "MANUAL"] {
         gcs.set_mode(m).unwrap_or_else(|e| panic!("{m}: {e}"));
         assert_eq!(gcs.telemetry().mode, m);
     }

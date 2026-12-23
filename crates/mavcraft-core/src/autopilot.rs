@@ -322,11 +322,9 @@ const PX4_MODES: &[FlightMode] = &[
     m(px4(PX4_ALTITUDE_CRUISE, 0), "ALTITUDE_CRUISE"),
     m(px4(PX4_POSCTL, 0), "POSCTL"),
     m(px4(PX4_POSCTL, PX4_POSCTL_SLOW), "POSCTL_SLOW"),
-    m(px4(PX4_POSCTL, PX4_POSCTL_ORBIT), "ORBIT"),
     m(px4(PX4_AUTO, PX4_AUTO_LOITER), "HOLD"),
     m(px4(PX4_AUTO, PX4_AUTO_MISSION), "MISSION"),
     m(px4(PX4_AUTO, PX4_AUTO_TAKEOFF), "TAKEOFF"),
-    m(px4(PX4_AUTO, PX4_AUTO_VTOL_TAKEOFF), "VTOL_TAKEOFF"),
     m(px4(PX4_AUTO, PX4_AUTO_LAND), "LAND"),
     m(px4(PX4_AUTO, PX4_AUTO_RTL), "RTL"),
     m(px4(PX4_AUTO, PX4_AUTO_PRECLAND), "PRECLAND"),
@@ -363,8 +361,13 @@ const ACFLY_REPORT_ONLY: &[FlightMode] = &[
     m(px4(PX4_AUTO, ACFLY_AUTO_STRIKE), "STRIKE"),
 ];
 
-/// Modes PX4 can report but a pilot must never pick from a menu.
+/// Modes PX4 can report but a pilot must never pick from a menu. Orbit and
+/// VTOL Takeoff start only with their own commands (MAV_CMD_DO_ORBIT,
+/// MAV_CMD_NAV_VTOL_TAKEOFF): asked for Orbit with DO_SET_MODE, PX4 accepts
+/// and goes to Position instead (PX4 1.18 and main).
 const PX4_REPORT_ONLY: &[FlightMode] = &[
+    m(px4(PX4_POSCTL, PX4_POSCTL_ORBIT), "ORBIT"),
+    m(px4(PX4_AUTO, PX4_AUTO_VTOL_TAKEOFF), "VTOL_TAKEOFF"),
     m(px4(PX4_AUTO, PX4_AUTO_READY), "READY"),
     m(px4(PX4_TERMINATION, 0), "TERMINATION"),
 ];
@@ -562,6 +565,8 @@ pub struct Kind {
     pub vtol: Vtol,
     /// An autopilot that only says it is `firmware` (ACFLY says PX4).
     pub flavor: Flavor,
+    /// ArduCopter's traditional helicopter firmware (HEARTBEAT.type).
+    pub heli: bool,
 }
 
 impl Kind {
@@ -577,6 +582,8 @@ impl Kind {
             class,
             vtol: Vtol::detect(firmware, mav_type, q_enable),
             flavor: Flavor::Stock,
+            heli: firmware == Firmware::ArduPilot
+                && mav_type == MavType::MAV_TYPE_HELICOPTER as u32,
         }
     }
 
@@ -593,14 +600,15 @@ impl Kind {
         class: VehicleClass::Other,
         vtol: Vtol::No,
         flavor: Flavor::Stock,
+        heli: false,
     };
 
     pub fn supported(&self) -> bool {
         supported(self.firmware, self.class)
     }
 
-    /// The modes this vehicle offers. A plane known not to be a QuadPlane
-    /// gets no Q modes (ArduPlane would refuse them anyway).
+    /// The modes this vehicle offers: its firmware's table, less the ones
+    /// this kind of vehicle refuses or can't fly.
     pub fn modes(&self) -> Vec<FlightMode> {
         modes_in(self.firmware, self.class, self.flavor)
             .iter()
@@ -610,10 +618,44 @@ impl Kind {
     }
 
     fn offers(&self, m: &FlightMode) -> bool {
-        let q_only = self.firmware == Firmware::ArduPilot
-            && self.class == VehicleClass::Plane
-            && (m.name.starts_with('Q') || m.name == "LOITER_ALT_QLAND");
-        !(q_only && self.vtol == Vtol::No)
+        match (self.firmware, self.class) {
+            // A plane known not to be a QuadPlane refuses the Q modes.
+            (Firmware::ArduPilot, VehicleClass::Plane) => {
+                self.vtol != Vtol::No || !(m.name.starts_with('Q') || m.name == "LOITER_ALT_QLAND")
+            }
+            // The heli firmware refuses Throw and Flip and doesn't build
+            // Sport; Autorotate exists nowhere else.
+            (Firmware::ArduPilot, VehicleClass::Copter) => {
+                if self.heli {
+                    !matches!(m.name, "THROW" | "FLIP" | "SPORT")
+                } else {
+                    m.name != "AUTOROTATE"
+                }
+            }
+            _ if self.flavor == Flavor::Acfly => true,
+            // PX4 accepts these two on a plane, but only a hovering vehicle
+            // can fly them: Follow target leaves it flying straight ahead,
+            // and Precision land circles it down into the ground (PX4 1.18
+            // SIH). A VTOL can use both while it hovers.
+            (Firmware::Px4, VehicleClass::Plane) => {
+                self.vtol != Vtol::No || !matches!(m.name, "FOLLOW_TARGET" | "PRECLAND")
+            }
+            // The drive modes PX4 documents for rovers, plus Hold (stop). It
+            // warns that any other mode stops the rover or does something
+            // undefined.
+            (Firmware::Px4, VehicleClass::Rover | VehicleClass::Boat) => matches!(
+                m.name,
+                "MANUAL"
+                    | "ACRO"
+                    | "STABILIZED"
+                    | "POSCTL"
+                    | "HOLD"
+                    | "MISSION"
+                    | "RTL"
+                    | "OFFBOARD"
+            ),
+            _ => true,
+        }
     }
 
     /// Look up a mode by name in this vehicle's own table.
@@ -863,8 +905,15 @@ pub fn orbit_method(k: Kind) -> Option<Orbit> {
         }
         _ => return None,
     };
-    // The mode must be in this vehicle's own table: never a guess.
-    k.mode(mode)?;
+    // The mode must be in this vehicle's own table: never a guess. PX4's
+    // Orbit isn't in it, as only DO_ORBIT starts it, and ACFLY has no orbit.
+    if mode == "ORBIT" {
+        if k.flavor != Flavor::Stock {
+            return None;
+        }
+    } else {
+        k.mode(mode)?;
+    }
     Some(Orbit {
         method,
         mode,
@@ -1232,6 +1281,7 @@ mod tests {
             class,
             vtol: Vtol::No,
             flavor: Flavor::Stock,
+            heli: false,
         };
         let copter = k(Firmware::ArduPilot, VehicleClass::Copter);
         let ready = EKF_POS_HORIZ_ABS | 0x0f;
@@ -1266,6 +1316,7 @@ mod tests {
             class,
             vtol,
             flavor: Flavor::Stock,
+            heli: false,
         };
         assert!(compassmot_supported(k(
             Firmware::ArduPilot,
@@ -1301,6 +1352,7 @@ mod tests {
             class,
             vtol,
             flavor: Flavor::Stock,
+            heli: false,
         };
         let o = orbit_method(k(Firmware::ArduPilot, VehicleClass::Copter, Vtol::No)).unwrap();
         assert_eq!(
@@ -1413,6 +1465,7 @@ mod tests {
             class,
             vtol,
             flavor: Flavor::Stock,
+            heli: false,
         }
     }
 
@@ -2007,6 +2060,58 @@ mod tests {
         let generic = kind(Firmware::Generic, VehicleClass::Copter, Vtol::No);
         assert_eq!(waits_for_arming(generic, "AUTO"), None);
         let rover = kind(Firmware::ArduPilot, VehicleClass::Rover, Vtol::No);
+        assert_eq!(rover.commands().takeoff_mode, None);
+    }
+
+    /// Checked on simulated vehicles (ArduPilot 4.6.2, PX4 1.18): what each
+    /// refuses, or accepts and then can't fly, isn't offered.
+    #[test]
+    fn modes_a_vehicle_cant_fly_are_not_offered() {
+        let missing = |k: Kind, names: &[&str]| {
+            for n in names {
+                assert!(k.mode(n).is_none(), "{k:?} offers {n}");
+                assert!(!k.modes().iter().any(|m| m.name == *n), "{k:?} lists {n}");
+            }
+        };
+        let offered = |k: Kind, names: &[&str]| {
+            for n in names {
+                assert!(k.mode(n).is_some(), "{k:?} lacks {n}");
+            }
+        };
+        let copter = VehicleClass::Copter;
+        let quad = Kind::new(AP, copter, MavType::MAV_TYPE_QUADROTOR as u32, None);
+        missing(quad, &["AUTOROTATE"]);
+        offered(quad, &["THROW", "FLIP", "SPORT"]);
+        let heli = Kind::new(AP, copter, MavType::MAV_TYPE_HELICOPTER as u32, None);
+        missing(heli, &["THROW", "FLIP", "SPORT"]);
+        offered(heli, &["AUTOROTATE", "STABILIZE", "AUTO"]);
+        // What it reports is still named.
+        assert_eq!(mode_name(AP, copter, 26), "AUTOROTATE");
+
+        // Orbit and VTOL Takeoff are started by commands, on every PX4.
+        for class in CLASSES {
+            for vtol in VTOLS {
+                missing(kind(Firmware::Px4, class, vtol), &["ORBIT", "VTOL_TAKEOFF"]);
+            }
+        }
+        let hovering = ["FOLLOW_TARGET", "PRECLAND"];
+        let px4 = |class, vtol| kind(Firmware::Px4, class, vtol);
+        offered(px4(copter, Vtol::No), &hovering);
+        offered(px4(VehicleClass::Plane, Vtol::Yes), &hovering);
+        missing(px4(VehicleClass::Plane, Vtol::No), &hovering);
+        offered(
+            px4(VehicleClass::Plane, Vtol::No),
+            &["TAKEOFF", "LAND", "HOLD"],
+        );
+        let rover = px4(VehicleClass::Rover, Vtol::No);
+        missing(
+            rover,
+            &["TAKEOFF", "LAND", "ALTCTL", "PRECLAND", "FOLLOW_TARGET"],
+        );
+        offered(
+            rover,
+            &["MANUAL", "POSCTL", "HOLD", "MISSION", "RTL", "OFFBOARD"],
+        );
         assert_eq!(rover.commands().takeoff_mode, None);
     }
 

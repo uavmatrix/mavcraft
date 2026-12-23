@@ -43,7 +43,6 @@ import { detectDrawing, JOY_VIEWS, type JoyView } from "../../lib/joystickLayout
 import { ActionParams, ActionSelect, ButtonsSource, NumInput, PctInput, uniq, useCalibration, useFrame, useJoyLive, type LiveApi } from "./joystick/shared";
 import { ControllerView } from "./joystick/ControllerView";
 import { modeLabelOf } from "../../lib/modeLabel";
-import { useFlightModes } from "../../lib/flightModes";
 
 /** The drawing someone picked for a device, by device key; absent means the one that fits it. */
 const useJoyViewPrefs = definePrefs("joystickView", { byDevice: {} as Record<string, JoyView> });
@@ -725,7 +724,7 @@ function GimbalAxes({ profile, update, label }: { profile: Profile; update: (fn:
 
 function OutputSettings({ profile, update, deviceKey, connected }: { profile: Profile; update: (fn: (p: Profile) => Profile) => void; deviceKey: string; connected: boolean }) {
   const { t } = useTranslation();
-  const modes = useFlightModes();
+  const modes = useApp((s) => s.modes);
   const params = useApp((s) => s.params);
   const fw = useApp((s) => s.t?.firmware);
   const enabled = useJoy((s) => s.status?.enabled);

@@ -208,7 +208,7 @@ export type SpeedType = "air" | "ground";
 
 /** The active vehicle's kind, modes and command meanings, read together. */
 export interface VehicleProfile {
-  kind: { firmware: Firmware; class: VehicleClass; vtol: Vtol; flavor?: Flavor };
+  kind: { firmware: Firmware; class: VehicleClass; vtol: Vtol; flavor?: Flavor; heli?: boolean };
   modes: FlightMode[];
   commands: VehicleCommands;
 }
