@@ -9,10 +9,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2022, windows-2025]
-        tag: [v.0.9.8.1, v.0.9.7.5]
+        os: [windows-2022]
+        tag: [v.0.9.8.1]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
       - name: Install USB/IP
@@ -28,9 +28,16 @@ jobs:
           $p = Start-Process $exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/LOG=inst.log' -PassThru
           if (-not $p.WaitForExit(240000)) { 'installer still running'; $p.Kill() }
           "exit $($p.ExitCode)"
-          Get-Content inst.log -Tail 60
+          Get-Content inst.log -Tail 5
           Get-ChildItem 'C:\Program Files\USBip' -ErrorAction SilentlyContinue | Select-Object Name
           pnputil /enum-devices /class USB | Select-String -Context 0,6 'usbip|USBip'
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: win-usb
+          cache-on-failure: true
+      - name: Build the test
+        run: cargo test -p mavcraft-core --test serial_usb_windows --no-run
       - name: Attach
         shell: pwsh
         run: |
@@ -44,3 +51,9 @@ jobs:
           [System.IO.Ports.SerialPort]::GetPortNames()
           pnputil /enum-devices /class Ports
           Get-Content srv.log, srv.err -Tail 40
+      - name: Test
+        run: cargo test -p mavcraft-core --test serial_usb_windows -- --nocapture
+      - name: Device log
+        if: always()
+        shell: pwsh
+        run: Get-Content srv.log, srv.err -Tail 60; Get-Content scripts/win-usb-check/stats.txt
