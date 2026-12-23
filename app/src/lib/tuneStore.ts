@@ -85,12 +85,17 @@ export function openReview() {
 
 export const closeReview = () => useTune.setState({ review: null });
 
-/** Put the values from before the last write up for review. */
+/**
+ * Put the values from before the last write up for review. Edits that wait
+ * stay as they are. The vehicle had these values, so one outside the hard
+ * limits is pointed out, not refused.
+ */
 export function reviewUndo() {
-  const last = useTune.getState().last;
-  if (!Object.keys(last).length) return;
-  useTune.setState({ pending: { ...last }, linked: {} });
-  openReview();
+  const back = planWrites(useTune.getState().last, (n) => defFor(n, false), params(), fw()).map((c) => ({
+    ...c,
+    flags: c.flags.map((f) => (f === "hard" ? "safe" : f)),
+  }));
+  useTune.setState(back.length ? { review: back } : { last: {} });
 }
 
 /** Write the changes on review, one by one. Stops at nothing: each failure is reported. */
