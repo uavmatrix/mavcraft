@@ -62,7 +62,8 @@ export function drawClick(p: LatLon, on: (q: LatLon) => boolean): boolean {
     finishDraw();
     return true;
   }
-  if (shape === "area" && d.pts.length >= 3 && on(d.pts[0])) {
+  // With two corners there is no area to finish, and a second corner on top of the first makes none.
+  if (shape === "area" && d.pts.length >= 2 && on(d.pts[0])) {
     finishDraw();
     return true;
   }
