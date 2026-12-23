@@ -3213,7 +3213,6 @@ impl Gcs {
         self.require_fast_link()?;
         let _tx = self.inner.tx_lock.lock().unwrap();
         let sub = self.subscribe();
-        let mut count = None;
         // An iNav board's bridge reads every waypoint over MSP before it can
         // say how many plan items there are: up to ~2 replies per waypoint,
         // which takes seconds on a slow serial link.
@@ -3222,58 +3221,29 @@ impl Gcs {
         } else {
             Duration::from_millis(1500)
         };
-        for _ in 0..3 {
-            self.send(&MavMessage::MISSION_REQUEST_LIST(
-                MISSION_REQUEST_LIST_DATA {
-                    target_system: sys,
-                    target_component: comp,
-                    mission_type: mt,
-                },
-            ))?;
-            count = wait_for(&sub, count_wait, |m| match m {
-                MavMessage::MISSION_COUNT(c) if c.mission_type == mt => Some(c.count),
-                _ => None,
-            });
-            if count.is_some() {
-                break;
-            }
-        }
-        let count = count.ok_or(Error::Timeout("mission count"))? as usize;
-        let mut items = Vec::with_capacity(count);
-        for seq in 0..count as u16 {
-            let mut got = None;
-            for _ in 0..5 {
-                self.send(&MavMessage::MISSION_REQUEST_INT(MISSION_REQUEST_INT_DATA {
-                    seq,
-                    target_system: sys,
-                    target_component: comp,
-                    mission_type: mt,
-                }))?;
-                got = wait_for(&sub, Duration::from_millis(1000), |m| match m {
-                    MavMessage::MISSION_ITEM_INT(it) if it.seq == seq && it.mission_type == mt => {
-                        Some(from_item_int(it))
-                    }
-                    _ => None,
-                });
-                if got.is_some() {
-                    break;
-                }
-            }
-            items.push(got.ok_or(Error::Timeout("mission item"))?);
-            self.emit(CoreEvent::MissionProgress {
-                kind: kind.as_str(),
-                op: "download",
-                done: seq as usize + 1,
-                total: count,
-            });
-        }
-        self.send(&MavMessage::MISSION_ACK(MISSION_ACK_DATA {
-            target_system: sys,
-            target_component: comp,
-            mavtype: MavMissionResult::MAV_MISSION_ACCEPTED,
-            mission_type: mt,
-            ..Default::default()
-        }))?;
+        let (items, _) = download_exchange(
+            mt,
+            sys,
+            comp,
+            3,
+            count_wait,
+            &|m| self.send(m),
+            &mut |wait| match sub.0.recv_timeout(wait) {
+                Ok(m) => Ok(Some(m)),
+                Err(RecvTimeoutError::Timeout) => Ok(None),
+                Err(RecvTimeoutError::Disconnected) => Err(Error::NotConnected),
+            },
+            &|done, total| {
+                self.emit(CoreEvent::MissionProgress {
+                    kind: kind.as_str(),
+                    op: "download",
+                    done,
+                    total,
+                })
+            },
+        )
+        .inspect_err(|_| self.mission_progress_over(kind, "download"))?;
+        let items: Vec<MissionItem> = items.iter().map(from_item_int).collect();
         if kind == MissionType::Mission && self.firmware() == Firmware::Px4 {
             let t = self.telemetry();
             return Ok(crate::mission::px4_incoming(
@@ -3377,6 +3347,16 @@ impl Gcs {
         self.start_mission()
     }
 
+    /// A transfer failed: nothing left to show progress of.
+    fn mission_progress_over(&self, kind: MissionType, op: &'static str) {
+        self.emit(CoreEvent::MissionProgress {
+            kind: kind.as_str(),
+            op,
+            done: 0,
+            total: 0,
+        });
+    }
+
     /// Upload a mission. For ArduPilot, item 0 is home and is overwritten by the vehicle.
     pub(crate) fn mission_upload_inner(
         &self,
@@ -3401,6 +3381,7 @@ impl Gcs {
         let id = upload_exchange(
             items,
             px4,
+            self.firmware() != Firmware::Inav,
             mt,
             sys,
             comp,
@@ -3419,6 +3400,7 @@ impl Gcs {
                 })
             },
         )
+        .inspect_err(|_| self.mission_progress_over(kind, "upload"))
         .map_err(|e| match e {
             // PX4's items count from the first real one; the plan keeps home in row 0.
             Error::MissionRejected(r, Some(i), why) if px4 => {
@@ -3874,10 +3856,15 @@ pub(crate) fn mav_mission_type(kind: MissionType) -> MavMissionType {
 /// `recv` waits up to the given time for the next message from the vehicle
 /// (`None` when nothing came). `progress` gets the number of items sent so
 /// far, and the total once the vehicle accepted.
+///
+/// `lossy`: messages can get lost on the way, so an unanswered one is sent
+/// again. Not for an iNav board: its bridge is in this process and may be busy
+/// on the serial port for a while, and would do repeated work twice.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn upload_exchange(
     items: &[MissionItem],
     px4: bool,
+    lossy: bool,
     mt: MavMissionType,
     sys: u8,
     comp: u8,
@@ -3886,9 +3873,10 @@ pub(crate) fn upload_exchange(
     progress: &dyn Fn(usize),
 ) -> Result<u32, Error> {
     upload_exchange_within(
-        UPLOAD_STALL,
+        (UPLOAD_STALL, UPLOAD_CHECK),
         items,
         px4,
+        lossy,
         mt,
         sys,
         comp,
@@ -3898,6 +3886,124 @@ pub(crate) fn upload_exchange(
     )
 }
 
+/// Read a mission, fence or rally list: its items as the vehicle sends them,
+/// and the list's id (0 when the vehicle gives none). The vehicle is asked for
+/// the length up to `tries` times, `count_wait` each. `send` and `recv` as for
+/// `upload_exchange`; `progress` gets the items read and their total.
+#[allow(clippy::too_many_arguments)]
+fn download_exchange(
+    mt: MavMissionType,
+    sys: u8,
+    comp: u8,
+    tries: usize,
+    count_wait: Duration,
+    send: &dyn Fn(&MavMessage) -> Result<(), Error>,
+    recv: &mut dyn FnMut(Duration) -> Result<Option<MavMessage>, Error>,
+    progress: &dyn Fn(usize, usize),
+) -> Result<(Vec<MISSION_ITEM_INT_DATA>, u32), Error> {
+    let mut wait = |timeout: Duration, f: &dyn Fn(&MavMessage) -> bool| {
+        let end = Instant::now() + timeout;
+        while let Some(left) = end.checked_duration_since(Instant::now()) {
+            match recv(left)? {
+                Some(m) if f(&m) => return Ok(Some(m)),
+                _ => {}
+            }
+        }
+        Ok::<_, Error>(None)
+    };
+    let mut count = None;
+    for _ in 0..tries {
+        send(&MavMessage::MISSION_REQUEST_LIST(
+            MISSION_REQUEST_LIST_DATA {
+                target_system: sys,
+                target_component: comp,
+                mission_type: mt,
+            },
+        ))?;
+        if let Some(MavMessage::MISSION_COUNT(c)) = wait(
+            count_wait,
+            &|m| matches!(m, MavMessage::MISSION_COUNT(c) if c.mission_type == mt),
+        )? {
+            count = Some((c.count, c.opaque_id));
+            break;
+        }
+    }
+    let (count, id) = count.ok_or(Error::Timeout("mission count"))?;
+    let mut items = Vec::with_capacity(count as usize);
+    for seq in 0..count {
+        let mut got = None;
+        for _ in 0..5 {
+            send(&MavMessage::MISSION_REQUEST_INT(MISSION_REQUEST_INT_DATA {
+                seq,
+                target_system: sys,
+                target_component: comp,
+                mission_type: mt,
+            }))?;
+            if let Some(MavMessage::MISSION_ITEM_INT(it)) = wait(
+                Duration::from_millis(1000),
+                &|m| matches!(m, MavMessage::MISSION_ITEM_INT(it) if it.seq == seq && it.mission_type == mt),
+            )? {
+                got = Some(it);
+                break;
+            }
+        }
+        items.push(got.ok_or(Error::Timeout("mission item"))?);
+        progress(items.len(), count as usize);
+    }
+    send(&MavMessage::MISSION_ACK(MISSION_ACK_DATA {
+        target_system: sys,
+        target_component: comp,
+        mavtype: MavMissionResult::MAV_MISSION_ACCEPTED,
+        mission_type: mt,
+        ..Default::default()
+    }))?;
+    Ok((items, id))
+}
+
+/// Whether the vehicle holds the item that was sent. Vehicles store less than
+/// they are sent (heights in cm, whole numbers, 0 for a field the command
+/// doesn't use), so small differences and a 0 don't count.
+fn same_item(sent: &MISSION_ITEM_INT_DATA, held: &MISSION_ITEM_INT_DATA) -> bool {
+    let command = crate::newcmd::command_of(sent);
+    if command != crate::newcmd::command_of(held) {
+        return false;
+    }
+    let params = [
+        (sent.param1, held.param1),
+        (sent.param2, held.param2),
+        (sent.param3, held.param3),
+    ];
+    if params
+        .iter()
+        .any(|(s, h)| h.is_finite() && *h != 0.0 && (s - h).abs() >= 1.0)
+    {
+        return false;
+    }
+    // Fence corners and rally points come back in the frame the vehicle keeps
+    // them in; a mission item's height is measured from what was asked for.
+    let mission = sent.mission_type == MavMissionType::MAV_MISSION_TYPE_MISSION;
+    !crate::mission::has_place(command)
+        || (sent.x.abs_diff(held.x) <= 10
+            && sent.y.abs_diff(held.y) <= 10
+            && (sent.z - held.z).abs() < 0.1
+            && (!mission || height_from(sent.frame) == height_from(held.frame)))
+}
+
+/// What a frame's height is measured from: the sea, home or the ground.
+fn height_from(f: MavFrame) -> MavFrame {
+    match f {
+        MavFrame::MAV_FRAME_GLOBAL_INT => MavFrame::MAV_FRAME_GLOBAL,
+        MavFrame::MAV_FRAME_GLOBAL_RELATIVE_ALT_INT => MavFrame::MAV_FRAME_GLOBAL_RELATIVE_ALT,
+        MavFrame::MAV_FRAME_GLOBAL_TERRAIN_ALT_INT => MavFrame::MAV_FRAME_GLOBAL_TERRAIN_ALT,
+        f => f,
+    }
+}
+
+/// How long the vehicle may be silent after the last item before the upload
+/// reads the plan back. The vehicle asks again within a second for an item it
+/// didn't get.
+const UPLOAD_CHECK: Duration = Duration::from_millis(2500);
+
 /// How long an upload goes on without the vehicle asking for a further item.
 /// The vehicle asks again for one it didn't get, and gives up itself sooner
 /// than this (ArduPilot after 8 s, PX4 after 5 s). There is no limit on the
@@ -3906,9 +4012,10 @@ const UPLOAD_STALL: Duration = Duration::from_secs(15);
 
 #[allow(clippy::too_many_arguments)]
 fn upload_exchange_within(
-    stall: Duration,
+    (stall, check): (Duration, Duration),
     items: &[MissionItem],
     px4: bool,
+    lossy: bool,
     mt: MavMissionType,
     sys: u8,
     comp: u8,
@@ -3936,26 +4043,108 @@ fn upload_exchange_within(
     let mut last_activity = Instant::now();
     let mut count_resends = 0;
     let mut highest = 0usize;
+    // A message about this upload that came while the plan was read back.
+    let mut held = None;
+    // The last thing the vehicle said was that an item came out of turn.
+    let mut out_of_turn = false;
     loop {
         if last_progress.elapsed() > stall {
-            return Err(Error::Timeout("mission upload"));
+            return Err(if out_of_turn {
+                let code = MavMissionResult::MAV_MISSION_INVALID_SEQUENCE;
+                Error::MissionRejected(format!("{code:?}"), last, None)
+            } else {
+                Error::Timeout("mission upload")
+            });
         }
-        let Some(msg) = recv(Duration::from_millis(200))? else {
-            if highest == 0 && last_activity.elapsed() > Duration::from_millis(1500) {
-                if count_resends >= 4 {
-                    return Err(Error::Timeout("mission upload"));
-                }
-                count_resends += 1;
-                last_activity = Instant::now();
-                send_count()?;
+        // Telemetry keeps coming whatever happens to the upload, so these
+        // don't wait for the link to be quiet.
+        if lossy && highest == 0 && last_activity.elapsed() > Duration::from_millis(1500) {
+            if count_resends >= 4 {
+                return Err(Error::Timeout("mission upload"));
             }
-            continue;
+            count_resends += 1;
+            last_activity = Instant::now();
+            send_count()?;
+        }
+        if lossy && total > 0 && highest == total && last_activity.elapsed() > check {
+            // Everything was sent and the vehicle asks for nothing: it has the
+            // plan, and its MISSION_ACK got lost. It sends that only once.
+            let mut stopped = false;
+            let back = download_exchange(
+                mt,
+                sys,
+                comp,
+                3,
+                Duration::from_millis(1500),
+                send,
+                &mut |wait| {
+                    let m = recv(wait)?;
+                    let still_going = match &m {
+                        Some(MavMessage::MISSION_REQUEST_INT(r)) => r.mission_type == mt,
+                        Some(MavMessage::MISSION_REQUEST(r)) => r.mission_type == mt,
+                        Some(MavMessage::MISSION_ACK(a)) if a.mission_type == mt => {
+                            // ArduPilot refuses to be read during an upload.
+                            if a.mavtype == MavMissionResult::MAV_MISSION_DENIED {
+                                stopped = true;
+                                return Err(Error::Cancelled);
+                            }
+                            true
+                        }
+                        _ => false,
+                    };
+                    if still_going {
+                        stopped = true;
+                        held = m;
+                        return Err(Error::Cancelled);
+                    }
+                    Ok(m)
+                },
+                &|_, _| {},
+            );
+            match back {
+                Ok((back, id)) => {
+                    // ArduPilot puts its own home in row 0.
+                    let own = usize::from(!px4 && mt == MavMissionType::MAV_MISSION_TYPE_MISSION);
+                    let same = back.len() == total
+                        && items.iter().zip(&back).skip(own).all(|(it, b)| {
+                            to_item_int(it, px4, sys, comp).is_ok_and(|mut a| {
+                                a.mission_type = mt;
+                                same_item(&a, b)
+                            })
+                        });
+                    if !same {
+                        return Err(Error::Timeout("mission upload"));
+                    }
+                    progress(total);
+                    return Ok(id);
+                }
+                Err(Error::Timeout(_)) => last_activity = Instant::now(),
+                Err(Error::Cancelled) if stopped => last_activity = Instant::now(),
+                Err(e) => return Err(e),
+            }
+        }
+        let msg = match held.take() {
+            Some(m) => m,
+            None => match recv(Duration::from_millis(200))? {
+                Some(m) => m,
+                None => continue,
+            },
         };
         let seq = match &msg {
             MavMessage::MISSION_REQUEST_INT(r) if r.mission_type == mt => Some(r.seq),
             MavMessage::MISSION_REQUEST(r) if r.mission_type == mt => Some(r.seq),
             m @ MavMessage::STATUSTEXT(_) => {
                 heard.hear(m);
+                None
+            }
+            // On a slow link the vehicle asks again before the answer is there,
+            // and ArduPilot says this about the second copy of an item it has.
+            // It goes on with the upload, so this does too.
+            MavMessage::MISSION_ACK(a)
+                if a.mission_type == mt
+                    && a.mavtype == MavMissionResult::MAV_MISSION_INVALID_SEQUENCE =>
+            {
+                out_of_turn = true;
                 None
             }
             MavMessage::MISSION_ACK(a) if a.mission_type == mt => {
@@ -3991,6 +4180,7 @@ fn upload_exchange_within(
         };
         if let Some(seq) = seq {
             last = Some(seq);
+            out_of_turn = false;
             last_activity = Instant::now();
             let it = items
                 .get(seq as usize)
@@ -4237,6 +4427,7 @@ mod upload_exchange_tests {
         let r = upload_exchange(
             &items,
             false,
+            true,
             MavMissionType::MAV_MISSION_TYPE_MISSION,
             1,
             1,
@@ -4267,9 +4458,10 @@ mod upload_exchange_tests {
             .collect();
         let mut k = 0;
         upload_exchange_within(
-            Duration::from_millis(500),
+            (Duration::from_millis(500), Duration::from_secs(9)),
             &items,
             false,
+            true,
             MavMissionType::MAV_MISSION_TYPE_MISSION,
             1,
             1,
@@ -4300,6 +4492,159 @@ mod upload_exchange_tests {
         // Going back and forth is no further either.
         let r = slowly(20, |k| Some(k % 2));
         assert!(matches!(r, Err(Error::Timeout(_))), "{r:?}");
+    }
+
+    /// A vehicle whose telemetry never pauses. It loses the first `lose_count`
+    /// MISSION_COUNTs, and its MISSION_ACK never arrives. `holds` turns a sent
+    /// item into the one it stored.
+    fn lossy_vehicle(
+        lose_count: usize,
+        lossy: bool,
+        holds: impl Fn(MISSION_ITEM_INT_DATA) -> MISSION_ITEM_INT_DATA,
+    ) -> (Result<u32, Error>, usize) {
+        let items: Vec<MissionItem> = (0..3)
+            .map(|i| MissionItem::waypoint(i, 1.0, 2.0, 10.0))
+            .collect();
+        let out = RefCell::new(VecDeque::new());
+        let stored = RefCell::new(Vec::new());
+        let counts = std::cell::Cell::new(0);
+        let r = upload_exchange_within(
+            (Duration::from_secs(4), Duration::from_millis(100)),
+            &items,
+            false,
+            lossy,
+            MavMissionType::MAV_MISSION_TYPE_MISSION,
+            1,
+            1,
+            &|m| {
+                let mut out = out.borrow_mut();
+                let mut stored = stored.borrow_mut();
+                match m {
+                    MavMessage::MISSION_COUNT(_) => {
+                        counts.set(counts.get() + 1);
+                        if counts.get() > lose_count {
+                            out.push_back(request(0));
+                        }
+                    }
+                    MavMessage::MISSION_ITEM_INT(it) => {
+                        stored.push(holds(it.clone()));
+                        if it.seq < 2 {
+                            out.push_back(request(it.seq + 1));
+                        }
+                    }
+                    MavMessage::MISSION_REQUEST_LIST(_) => {
+                        out.push_back(MavMessage::MISSION_COUNT(MISSION_COUNT_DATA {
+                            count: stored.len() as u16,
+                            opaque_id: 9,
+                            ..Default::default()
+                        }))
+                    }
+                    MavMessage::MISSION_REQUEST_INT(r) => {
+                        out.push_back(MavMessage::MISSION_ITEM_INT(stored[r.seq as usize].clone()))
+                    }
+                    _ => {}
+                }
+                Ok(())
+            },
+            &mut |_| {
+                std::thread::sleep(Duration::from_millis(5));
+                Ok(Some(out.borrow_mut().pop_front().unwrap_or_else(|| {
+                    text(MavSeverity::MAV_SEVERITY_INFO, "telemetry")
+                })))
+            },
+            &|_| {},
+        );
+        (r, counts.get())
+    }
+
+    #[test]
+    fn a_lost_count_is_sent_again_while_telemetry_comes_in() {
+        let (r, counts) = lossy_vehicle(1, true, |it| it);
+        assert_eq!(r.unwrap(), 9);
+        assert_eq!(counts, 2);
+    }
+
+    #[test]
+    fn a_lost_ack_is_made_up_for_by_reading_the_plan_back() {
+        // Stored in its own way: home replaced, the height in cm.
+        let (r, _) = lossy_vehicle(0, true, |mut it| {
+            if it.seq == 0 {
+                it.x += 5000;
+            }
+            it.z += 0.004;
+            it.param4 = 0.0;
+            it
+        });
+        assert_eq!(r.unwrap(), 9);
+        // An older plan of the same length is not the one that was sent.
+        let (r, _) = lossy_vehicle(0, true, |mut it| {
+            it.y += i32::from(it.seq == 1) * 5000;
+            it
+        });
+        assert!(matches!(r, Err(Error::Timeout(_))), "{r:?}");
+        // iNav's bridge is never asked twice.
+        let (r, counts) = lossy_vehicle(1, false, |it| it);
+        assert!(matches!(r, Err(Error::Timeout(_))), "{r:?}");
+        assert_eq!(counts, 1);
+    }
+
+    #[test]
+    fn an_item_with_other_settings_is_not_the_same() {
+        let item = |command, param1, frame| {
+            let it = MissionItem {
+                command,
+                param1,
+                frame,
+                ..MissionItem::waypoint(1, 59.9, 10.7, 30.0)
+            };
+            to_item_int(&it, false, 1, 1).unwrap()
+        };
+        // 5003: a fence circle, param1 its radius.
+        assert!(same_item(&item(5003, 100.4, 0), &item(5003, 100.0, 0)));
+        assert!(!same_item(&item(5003, 100.0, 0), &item(5003, 500.0, 0)));
+        // A waypoint 30 m above home, and 30 m above the sea.
+        assert!(same_item(&item(16, 0.0, 3), &item(16, 0.0, 6)));
+        assert!(!same_item(&item(16, 0.0, 3), &item(16, 0.0, 0)));
+        // The vehicle keeps no value for this field.
+        assert!(same_item(&item(16, 5.0, 3), &item(16, 0.0, 3)));
+        // A jump to another row.
+        assert!(!same_item(&item(177, 2.0, 2), &item(177, 3.0, 2)));
+    }
+
+    #[test]
+    fn a_second_copy_of_an_item_does_not_end_the_upload() {
+        let twice = ack(MavMissionResult::MAV_MISSION_INVALID_SEQUENCE, 0);
+        let (r, _) = exchange(vec![
+            request(0),
+            request(0),
+            request(1),
+            twice.clone(),
+            request(2),
+            ack(MavMissionResult::MAV_MISSION_ACCEPTED, 5),
+        ]);
+        assert_eq!(r.unwrap(), 5);
+        // It is the reason when the vehicle gets no further after it.
+        let items = [MissionItem::waypoint(0, 1.0, 2.0, 10.0)];
+        let mut q = VecDeque::from([request(0), twice]);
+        let r = upload_exchange_within(
+            (Duration::from_millis(100), Duration::from_secs(9)),
+            &items,
+            false,
+            true,
+            MavMissionType::MAV_MISSION_TYPE_MISSION,
+            1,
+            1,
+            &|_| Ok(()),
+            &mut |_| {
+                std::thread::sleep(Duration::from_millis(5));
+                Ok(q.pop_front())
+            },
+            &|_| {},
+        );
+        assert!(
+            matches!(&r, Err(Error::MissionRejected(c, Some(0), None)) if c == "MAV_MISSION_INVALID_SEQUENCE"),
+            "{r:?}"
+        );
     }
 
     #[test]

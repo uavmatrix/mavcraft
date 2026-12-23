@@ -692,6 +692,33 @@ fn disconnect_clears_the_vehicle_telemetry() {
     }
 }
 
+/// The top bar shows "Uploading 2/8" until the transfer is over, however it ends.
+#[test]
+fn a_failed_mission_transfer_ends_its_progress() {
+    let (sim, gcs, events) = setup(14689, false);
+    wait_until("params", Duration::from_secs(10), || {
+        events
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|e| matches!(e, CoreEvent::ParamsLoaded { .. }))
+    });
+    drop(sim);
+    let last = || {
+        events.lock().unwrap().iter().rev().find_map(|e| match e {
+            CoreEvent::MissionProgress {
+                op, done, total, ..
+            } => Some((*op, *done, *total)),
+            _ => None,
+        })
+    };
+    assert!(gcs.mission_download().is_err());
+    assert_eq!(last(), Some(("download", 0, 0)));
+    let items = [MissionItem::waypoint(0, 59.9, 10.7, 30.0)];
+    assert!(gcs.mission_upload(&items).is_err());
+    assert_eq!(last(), Some(("upload", 0, 0)));
+}
+
 /// The link drops while the parameters load, for longer than the download
 /// waits: they load when the vehicle is heard again, without being asked for.
 #[test]

@@ -9,6 +9,7 @@ import { carryLogItem, dropVehicleTexts, isMuted, logItemFor, useMessagePrefs } 
 import { clearLiveVehicle, live, useApp, vehicleSwitches } from "./store";
 import { holdOpenLinks, restoreOtherLinks, useSavedFleets } from "./savedFleets";
 import { isStale } from "./staleness";
+import { watchScriptingEnable } from "./scripts";
 import { scheduleVideoDetect } from "./video";
 import { px4Defaults } from "./px4";
 import { demoMuted, demoStarting, onDemoVehicle, unmuteDemo, wireDemo } from "./demo";
@@ -220,6 +221,7 @@ export async function startBridge(secondary = false) {
     resetCompassCal();
   }
   watchCompassReboots();
+  watchScriptingEnable();
   const app = useApp.getState;
   await subscribeTelemetry((tel) => {
     if (demoMuted()) return;

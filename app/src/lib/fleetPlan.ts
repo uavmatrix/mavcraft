@@ -441,7 +441,8 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
       case "roi":
         if (!v.has_position) row.impact = m("fleet.impact.roi", { dist: "?" });
         else row.impact = m("fleet.impact.roi", { dist: fmtDist(haversine([v.lat, v.lon], [pt.lat, pt.lon])) });
-        if (v.airborne) warnings.push(m("fleet.warn.roiYaw"));
+        // A plane keeps flying its way: only its gimbal can point.
+        if (v.airborne && v.class !== "plane") warnings.push(m("fleet.warn.roiYaw"));
         break;
       case "roiNone":
         row.impact = m("fleet.impact.roiNone");
