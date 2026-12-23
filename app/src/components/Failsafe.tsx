@@ -1,8 +1,9 @@
 // Failsafe and return settings, shared by the Safety drawer and the Setup screen.
 import { Children, isValidElement, useContext, useEffect, type ReactNode } from "react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useApp } from "../lib/store";
-import { ParamNumber, ParamSelect, ParamSeg, SetupCards } from "./ParamControls";
+import { ParamBit, ParamNumber, ParamSelect, ParamSeg, SetupCards } from "./ParamControls";
 import { ApFailsafeTable, Px4FailsafeTable } from "./FailsafeTable";
 import { Fold } from "./Fold";
 import { paramValue, resolveParam } from "../lib/paramNames";
@@ -83,6 +84,15 @@ export function useApActions(words = false) {
   return { act, action, own, ownAct };
 }
 
+/** What the geofence keeps to (FENCE_TYPE). A plane starts with the drawn zones only, a rover without the ceiling. */
+export function fenceParts(t: TFunction, has: (name: string) => boolean) {
+  return [
+    has("FENCE_ALT_MAX") && <ParamBit key="alt" name="FENCE_TYPE" bit={0} label={t("failsafe.fenceAlt")} />,
+    has("FENCE_RADIUS") && <ParamBit key="radius" name="FENCE_TYPE" bit={1} label={t("failsafe.fenceRadius")} />,
+    <ParamBit key="zones" name="FENCE_TYPE" bit={2} label={`${t("geofence.keepIn")} / ${t("geofence.keepOut")}`} />,
+  ];
+}
+
 function ApFailsafe() {
   const { t } = useTranslation();
   const fw = useApp((s) => s.t?.firmware);
@@ -146,6 +156,7 @@ function ApFailsafe() {
         <ParamNumber name="FENCE_ALT_MAX" label={t("failsafe.fenceAlt")} unit="m" step={10} min={10} />
         <ParamNumber name="FENCE_RADIUS" label={t("failsafe.fenceRadius")} unit="m" step={50} min={30} />
         {action("FENCE_ACTION", t("failsafe.fenceAction"))}
+        {fenceParts(t, (n) => paramValue(params, n, fw) !== undefined)}
       </Section>
     </div>
   );
