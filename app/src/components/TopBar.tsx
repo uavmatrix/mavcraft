@@ -4,7 +4,7 @@ import { LiveChip } from "./GoLive";
 import { changeMode } from "../lib/armFirst";
 import { batteryLevel, useAlerts } from "../lib/alerts";
 import { useTranslation } from "react-i18next";
-import { isMobile, isPhone as phone } from "../lib/platform";
+import { isIOS, isMobile, isPhone as phone } from "../lib/platform";
 import { ChevronDown, Command, Eye, FlaskConical, House, Play, Plug, Square, Unplug } from "lucide-react";
 import { startSimBridge, stopSim, useSim } from "../lib/sitl";
 import { run } from "../lib/actions";
@@ -133,7 +133,7 @@ export function TopBar() {
         </span>
       )}
       <span
-        hidden={phone}
+        hidden={phone || isIOS}
         className="shrink-0 border border-primary/70 text-primary rounded-[4px] px-1.5 text-[9.5px] leading-[15px] font-semibold uppercase tracking-[0.12em]"
         title={t("top.alphaBadgeTitle")}
       >

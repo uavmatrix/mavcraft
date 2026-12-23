@@ -2,7 +2,7 @@
 // build, links, a button for the keyboard shortcuts dialog and the update check. Opened from the right-edge tabs or the ⌘K palette.
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { BookOpen, Bug, Globe, Keyboard, Mail, MessageSquare, Store } from "lucide-react";
+import { BookOpen, Bug, Globe, Keyboard, Mail, MessageSquare, ShieldCheck, Store } from "lucide-react";
 import branding from "../branding.json";
 import { helpLinks, openExternal } from "../lib/help";
 import { useApp } from "../lib/store";
@@ -11,7 +11,7 @@ import { UpdatesSection } from "./UpdatesSection";
 import { LicencesDialog } from "./LicencesDialog";
 import { DiagnosticsSection } from "./DiagnosticsSection";
 
-const ICONS = { docs: BookOpen, forum: MessageSquare, issues: Bug, store: Store, support: Mail } as const;
+const ICONS = { docs: BookOpen, forum: MessageSquare, issues: Bug, store: Store, support: Mail, privacy: ShieldCheck } as const;
 
 export function HelpDrawer() {
   const { t } = useTranslation();

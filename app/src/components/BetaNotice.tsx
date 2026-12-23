@@ -1,13 +1,15 @@
 // Startup notice that the app is alpha software, with the support address.
 // A small centred dialog shown once per launch, never while a vehicle is
 // armed (it waits until the vehicle is disarmed). "Do not show again" is
-// saved in lib/betaNotice.ts.
+// saved in lib/betaNotice.ts. Not on iPhone and iPad: the App Store takes no
+// app that calls itself unfinished.
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlaskConical } from "lucide-react";
 import branding from "../branding.json";
 import { openExternal } from "../lib/help";
 import { useBeta, useBetaClosed } from "../lib/betaNotice";
+import { isIOS } from "../lib/platform";
 import { useVehicle } from "../lib/store";
 
 export function BetaNotice() {
@@ -18,7 +20,7 @@ export function BetaNotice() {
   const closed = useBetaClosed((s) => s.closed);
   const [dontShow, setDontShow] = useState(false);
 
-  if (hidden || closed || armed) return null;
+  if (isIOS || hidden || closed || armed) return null;
 
   const close = () => {
     if (dontShow) setBeta({ hide: true });

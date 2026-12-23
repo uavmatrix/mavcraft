@@ -3932,6 +3932,7 @@
     "issues": "GitHub issues",
     "store": "UAVmatrix Store",
     "support": "Contact support",
+    "privacy": "Privacy policy",
     "open": "Open",
     "problemHelp": "Copies the version, platform, connection and recent log to the clipboard, so you can paste them into your report. Nothing is sent anywhere.",
     "copy": "Copy diagnostics",
