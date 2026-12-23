@@ -269,6 +269,9 @@ struct LinkStats {
     newest: Option<u8>,
     /// Bit n: the packet n + 1 before the newest one is counted as lost.
     holes: u128,
+    /// Those of `holes` since the counts were last aged: they count in full
+    /// in `lost`, the rest [`LOSS_KEEP`]. Older ones are lost for good.
+    fresh: u128,
     last_at: Option<Instant>,
     /// Packets heard and missed, older ones counting less and less, so the
     /// loss is that of the last half minute or so and not of the whole flight.
@@ -314,6 +317,8 @@ impl LinkStats {
                     let keep = LOSS_KEEP.powi(steps.min(1000) as i32);
                     self.received *= keep;
                     self.lost *= keep;
+                    self.holes = if steps == 1 { self.fresh } else { 0 };
+                    self.fresh = 0;
                     self.aged_us = Some(at + steps * LOSS_AGE_US);
                 }
             }
@@ -334,6 +339,7 @@ impl LinkStats {
             1..=127 => {
                 let missed = u32::from(ahead) - 1;
                 self.holes = (self.holes << ahead) | ((1u128 << missed) - 1);
+                self.fresh = (self.fresh << ahead) | ((1u128 << missed) - 1);
                 self.lost += missed as f32;
                 self.newest = Some(seq);
                 self.received += 1.0;
@@ -345,6 +351,7 @@ impl LinkStats {
                 if quiet {
                     self.newest = Some(seq);
                     self.holes = 0;
+                    self.fresh = 0;
                     self.received += 1.0;
                     return;
                 }
@@ -352,8 +359,14 @@ impl LinkStats {
                 // missing is the same packet again.
                 let hole = 1u128 << (newest.wrapping_sub(seq) - 1);
                 if self.holes & hole != 0 {
+                    let counted = if self.fresh & hole != 0 {
+                        1.0
+                    } else {
+                        LOSS_KEEP
+                    };
                     self.holes &= !hole;
-                    self.lost = (self.lost - 1.0).max(0.0);
+                    self.fresh &= !hole;
+                    self.lost = (self.lost - counted).max(0.0);
                     self.received += 1.0;
                 }
             }
@@ -1655,6 +1668,27 @@ mod tests {
         assert_eq!(s.lost, 2.0);
         s.on_packet(1008u16 as u8, now, 0);
         assert_eq!((s.lost, s.received), (1.0, 1109.0));
+    }
+
+    #[test]
+    fn a_late_packet_takes_back_what_it_counts() {
+        let mut s = LinkStats::default();
+        let now = Instant::now();
+        // 1 to 5 are missing, then 7 after the counts were aged.
+        for (seq, at) in [(0, 0), (6, 4_900_000), (8, 5_100_000)] {
+            s.on_packet(seq, now, at);
+        }
+        assert!((s.lost - 5.0).abs() < 1e-4, "{}", s.lost);
+        for seq in 1..=5 {
+            s.on_packet(seq, now, 5_200_000);
+        }
+        assert!((s.lost - 1.0).abs() < 1e-4, "{}", s.lost);
+        // Two rounds later it isn't late any more, it is lost.
+        s.on_packet(9, now, 15_100_000);
+        let lost = s.lost;
+        s.on_packet(7, now, 15_200_000);
+        assert_eq!(s.lost, lost);
+        assert!((lost - 0.64).abs() < 1e-4, "{lost}");
     }
 
     #[test]
