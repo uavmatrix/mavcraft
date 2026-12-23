@@ -42,7 +42,7 @@ export interface SpeedModel {
   landSlowAlt: number;
   /** Horizontal acceleration; 0 for vehicles that don't stop at corners (planes). */
   accel: number;
-  /** Loiter turns: the sideways acceleration the vehicle allows itself (0 = no limit), and its turn rate, deg/s (0 = no limit). */
+  /** Loiter turns: the sideways acceleration the vehicle allows itself (0 = no limit), and its turn rate, deg/s (0 = it never gets around, Infinity = no limit). */
   circleAccel: number;
   circleRate: number;
   /** Fixed wing: climbs and turns while it flies on, and RTL loiters at home instead of landing. */
@@ -90,7 +90,7 @@ export function vehicleSpeeds(params: Params, firmware: string | null | undefine
   const p = (n: string) => paramValue(params, n, firmware);
   const has = Object.keys(params).length > 0;
   // Only ArduCopter slows down for loiter turns.
-  const base = { ...DEFAULT_MODEL, circleAccel: 0, circleRate: 0 };
+  const base = { ...DEFAULT_MODEL, circleAccel: 0, circleRate: Infinity };
   if (firmware === "px4") {
     if (cls === "plane") {
       const cruise = pick(p("FW_AIRSPD_TRIM")) ?? null;
@@ -202,8 +202,7 @@ export function vehicleSpeeds(params: Params, firmware: string | null | undefine
 /** How fast the vehicle flies loiter turns of radius `r`, m, when it cruises at `v`, m/s: tight circles are flown slower. */
 export function circleSpeed(v: number, r: number, m: Pick<SpeedModel, "circleAccel" | "circleRate">): number {
   const byAccel = m.circleAccel > 0 ? Math.sqrt(m.circleAccel * r) : Infinity;
-  const byRate = m.circleRate > 0 ? (m.circleRate * Math.PI * r) / 180 : Infinity;
-  return Math.min(v, byAccel, byRate);
+  return Math.min(v, byAccel, (m.circleRate * Math.PI * r) / 180);
 }
 
 // ------------------------------------------------------------------ flight order
@@ -594,7 +593,7 @@ export function missionStats(items: MissionItem[], m: SpeedModel, opt: StatsOpti
         out.end = "land";
         break;
       }
-      if (it.command === NAV_LOITER_UNLIM) {
+      if (it.command === NAV_LOITER_UNLIM || (turns > 0 && m.circleRate === 0)) {
         out.open = true;
         out.end = "loiter";
         break;
