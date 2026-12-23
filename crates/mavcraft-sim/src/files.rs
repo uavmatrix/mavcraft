@@ -281,7 +281,7 @@ impl Files {
                             let n = u16::from_le_bytes([f.payload[0], f.payload[1]]);
                             self.last_reply = Some((n.wrapping_sub(1), session, f.payload));
                         }
-                        return out;
+                        return if self.lost(op) { vec![] } else { out };
                     }
                 }
                 None => vec![nak(4)],
@@ -353,11 +353,16 @@ impl Files {
         if let Some(MavMessage::FILE_TRANSFER_PROTOCOL(f)) = replies.last() {
             self.last_reply = Some((seq, session, f.payload));
         }
-        if let Some(i) = self.lose.iter().position(|o| *o == op) {
-            self.lose.remove(i);
+        if self.lost(op) {
             return vec![];
         }
         replies
+    }
+
+    /// Whether the answer to this opcode gets lost (once per entry).
+    fn lost(&mut self, op: u8) -> bool {
+        let i = self.lose.iter().position(|o| *o == op);
+        i.map(|i| self.lose.remove(i)).is_some()
     }
 
     fn open_data(&self) -> Option<&Vec<u8>> {

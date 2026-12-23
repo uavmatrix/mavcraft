@@ -101,9 +101,17 @@ fn ftp_survives_lost_answers() {
     lose(&[13]);
     gcs.ftp_rename("/APM/lost/a.lua", "/APM/lost/b.lua")
         .unwrap();
-    lose(&[4]);
+    lose(&[4, 15]);
     let back = gcs.ftp_read("/APM/lost/b.lua", &|_, _| {}, &NO).unwrap();
     assert_eq!(back, body);
+    // Closing the file after a short burst isn't taken for a repeat of it.
+    let t = Instant::now();
+    gcs.ftp_read("/APM/lost/b.lua", &|_, _| {}, &NO).unwrap();
+    assert!(
+        t.elapsed() < Duration::from_millis(500),
+        "{:?}",
+        t.elapsed()
+    );
     lose(&[8]);
     gcs.ftp_remove("/APM/lost/b.lua").unwrap();
     lose(&[10]);

@@ -269,6 +269,12 @@ pub type Progress<'a> = &'a (dyn Fn(u64, u64) + Sync);
 /// repeated number with its previous reply (to cover lost replies).
 static SEQ: AtomicU16 = AtomicU16::new(0);
 
+/// The packets of a burst count on from its request (ArduPilot sends up to
+/// 500 and an end). These numbers are left to them: a request with the last
+/// packet's number would look like a repeat to the vehicle, and a late packet
+/// like the answer to a request.
+const BURST_NUMBERS: u16 = 1000;
+
 /// The CRC-32 MAVFTP's CalcFileCRC32 uses (the common reflected 0xEDB88320,
 /// starting at 0 with no final xor, as in the PX4/ArduPilot implementations).
 pub fn crc32(data: &[u8], mut crc: u32) -> u32 {
@@ -360,12 +366,10 @@ impl<'a> Session<'a> {
     /// fails), and an answer that takes longer than one try still counts.
     fn request(&mut self, mut p: Packet) -> Result<Packet, Error> {
         let op = p.opcode;
-        let mut fresh = true;
-        for _ in 0..6 {
-            if fresh {
+        for attempt in 0..6 {
+            if attempt == 0 {
                 self.send(p.clone())?;
                 p.seq = self.seq;
-                fresh = false;
             } else {
                 self.put(&p)?;
             }
@@ -373,15 +377,8 @@ impl<'a> Session<'a> {
             while let Some(left) = deadline.checked_duration_since(Instant::now()) {
                 let Some(r) = self.recv(left)? else { break };
                 // Replies carry our seq + 1 and our opcode.
-                if r.seq != p.seq.wrapping_add(1) {
+                if r.req_opcode != op || r.seq != p.seq.wrapping_add(1) {
                     continue;
-                }
-                if r.req_opcode != op {
-                    // Burst packets count on from their request, so the last
-                    // one can carry this number: the vehicle takes ours for a
-                    // repeat. Ask under a new one.
-                    fresh = true;
-                    break;
                 }
                 return match r.op() {
                     Op::Ack => Ok(r),
@@ -752,6 +749,7 @@ fn burst_read(
             }
         } else {
             s.send(Packet::new(Op::BurstReadFile, session, start as u32, &[]))?;
+            SEQ.fetch_add(BURST_NUMBERS, Ordering::Relaxed);
             let mut got = false;
             let mut eof_here = false;
             // Stream until burst_complete, EOF or the line goes quiet.
