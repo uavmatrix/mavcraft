@@ -66,12 +66,45 @@ pub fn key() -> Option<[u8; 32]> {
     SIGNING.lock().unwrap().map(|(k, _)| k)
 }
 
-/// The config for a link opening now. Link id 0: one GCS link per transport.
-pub(crate) fn config() -> Option<SigningConfig> {
-    SIGNING
-        .lock()
-        .unwrap()
-        .map(|(k, allow)| SigningConfig::new(k, 0, true, allow))
+/// How many open links use each signing link id.
+static LINK_IDS: Mutex<[u16; 256]> = Mutex::new([0; 256]);
+
+/// The id an open link signs with, free again when dropped. A vehicle refuses
+/// a message signed before the last one it got from the same system, component
+/// and link id, whatever port it came in on. With one id for two links to the
+/// same vehicle, each message on the fast one made it refuse what was still
+/// under way on the slow one.
+///
+/// Always the lowest free id: a vehicle remembers only 16 senders until it
+/// restarts, so a link that opens again and again must not use a new one
+/// every time. Only with all 256 taken is one shared.
+pub(crate) struct LinkId(u8);
+
+/// The lowest of the ids that the fewest links use.
+fn least_used(used: &[u16; 256]) -> u8 {
+    (0..=u8::MAX).min_by_key(|&i| used[i as usize]).unwrap_or(0)
+}
+
+impl LinkId {
+    fn take() -> Self {
+        let mut used = LINK_IDS.lock().unwrap_or_else(|e| e.into_inner());
+        let id = least_used(&used);
+        used[id as usize] += 1;
+        Self(id)
+    }
+}
+
+impl Drop for LinkId {
+    fn drop(&mut self) {
+        LINK_IDS.lock().unwrap_or_else(|e| e.into_inner())[self.0 as usize] -= 1;
+    }
+}
+
+/// The config for a link opening now, and its link id to keep while it is open.
+pub(crate) fn config() -> Option<(SigningConfig, LinkId)> {
+    let (key, allow) = (*SIGNING.lock().unwrap())?;
+    let id = LinkId::take();
+    Some((SigningConfig::new(key, id.0, true, allow), id))
 }
 
 /// Signing is on and unsigned messages (MAVLink 1 too) are accepted.
@@ -112,6 +145,23 @@ mod tests {
         })
         .is_err());
         assert!(!enabled());
+    }
+
+    #[test]
+    fn open_links_sign_with_their_own_id() {
+        let (a, b) = (LinkId::take(), LinkId::take());
+        assert_ne!(a.0, b.0);
+        // A link opened again gets the free id back, not a new one each time.
+        drop(a);
+        for _ in 0..100 {
+            assert!(LinkId::take().0 < 16);
+        }
+        // With every id taken, a link joins the least used one.
+        let mut used = [1; 256];
+        used[0] = 2;
+        assert_eq!(least_used(&used), 1);
+        used[200] = 0;
+        assert_eq!(least_used(&used), 200);
     }
 
     #[test]

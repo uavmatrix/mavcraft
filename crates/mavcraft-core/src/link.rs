@@ -11,6 +11,7 @@ use mavlink::{
 };
 use serde::{Deserialize, Serialize};
 
+use crate::signing::LinkId;
 use crate::Error;
 
 /// Accepted unsigned with signing on, and in MAVLink 1: telemetry radios
@@ -37,20 +38,23 @@ pub struct Connection {
 struct Signing {
     data: SigningData,
     allow_unsigned: bool,
+    /// Keeps the link id in `data` ours while the link is open.
+    _id: Option<LinkId>,
 }
 
 impl Connection {
     fn new(
         mut mav: mavlink::Connection<MavMessage>,
-        signing: Option<(SigningConfig, bool)>,
+        signing: Option<(SigningConfig, bool, Option<LinkId>)>,
     ) -> Self {
         // Radios may report their signal in MAVLink 1 (see recv_raw).
         mav.set_allow_recv_any_version(true);
         Self {
             mav,
-            signing: signing.map(|(config, allow_unsigned)| Signing {
+            signing: signing.map(|(config, allow_unsigned, id)| Signing {
                 data: SigningData::from_config(config),
                 allow_unsigned,
+                _id: id,
             }),
             sequence: Mutex::new(0),
         }
@@ -345,7 +349,10 @@ impl LinkConfig {
 /// The connection with the signing settings in force now.
 fn signed(conn: mavlink::Connection<MavMessage>) -> Connection {
     let config = crate::signing::config();
-    Connection::new(conn, config.map(|c| (c, crate::signing::allows_unsigned())))
+    Connection::new(
+        conn,
+        config.map(|(c, id)| (c, crate::signing::allows_unsigned(), Some(id))),
+    )
 }
 
 /// Gets a link's reader back to its stop flag when the link closes.
@@ -559,7 +566,10 @@ mod tests {
             .connect::<MavMessage>()
             .unwrap();
         let config = SigningConfig::new([7; 32], 0, true, allow_unsigned);
-        (Connection::new(mav, Some((config, allow_unsigned))), to)
+        (
+            Connection::new(mav, Some((config, allow_unsigned, None))),
+            to,
+        )
     }
 
     fn sender(to: &str, key: Option<[u8; 32]>) -> Connection {
@@ -568,7 +578,7 @@ mod tests {
             .unwrap();
         Connection::new(
             mav,
-            key.map(|k| (SigningConfig::new(k, 0, true, false), false)),
+            key.map(|k| (SigningConfig::new(k, 0, true, false), false, None)),
         )
     }
 
