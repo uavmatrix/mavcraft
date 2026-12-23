@@ -11,10 +11,12 @@ import {
   defaultPattern,
   findLanding,
   finalForSlope,
+  fitPx4,
   landingGeometry,
   landingItems,
   landingKindsFor,
   landingWarnings,
+  steeperThanPx4,
   withLoiterAt,
   type LandingPattern,
 } from "./landing";
@@ -93,6 +95,17 @@ describe("geometry", () => {
     expect(landingWarnings(south({ final: 2000 }))).toContain("shallow");
     expect(landingWarnings({ ...defaultPattern("vtol", HOME, 0), final: 80 })).toContain("shortVtol");
     expect(landingWarnings(south({ approachAlt: 10, final: 150 }))).toContain("lowLoiter");
+  });
+
+  it("starts a final PX4 takes: no steeper than FW_LND_ANG", () => {
+    const p = defaultPattern("fixedwing", HOME, 0);
+    expect(steeperThanPx4(p)).toBe(true); // 5.7° against PX4's 5°
+    expect(fitPx4(p).final).toBe(480);
+    expect(steeperThanPx4(fitPx4(p))).toBe(false);
+    // A vehicle set to 7° takes it as it is; a VTOL comes down straight.
+    expect(fitPx4(p, 7)).toEqual(p);
+    const vtol = defaultPattern("vtol", HOME, 0);
+    expect(fitPx4(vtol)).toEqual(vtol);
   });
 });
 

@@ -743,3 +743,41 @@ fn px4_starts_a_new_plan_from_the_top() {
         gcs.telemetry().wp_current == 1
     });
 }
+
+/// The Landing tool's rows, as the app sends them: DO_LAND_START has the
+/// loiter's place and frame, which PX4 refuses the whole plan for.
+#[test]
+fn px4_takes_a_landing_pattern() {
+    let Some(_px4) = Px4::start("10040", "sihsim_quadx") else {
+        return;
+    };
+    let l = Link::open();
+    let gcs = &l.gcs;
+    let t = gcs.telemetry();
+    let at = |m: f64| geo::offset(t.home_lat, t.home_lon, 90.0, m);
+    let item = |command, (lat, lon): (f64, f64), z| MissionItem {
+        command,
+        ..MissionItem::waypoint(0, lat, lon, z)
+    };
+    let mut plan = vec![
+        MissionItem {
+            frame: FRAME_GLOBAL,
+            ..item(cmd::NAV_WAYPOINT, (t.home_lat, t.home_lon), 0.0)
+        },
+        item(cmd::NAV_TAKEOFF, (0.0, 0.0), 40.0),
+        item(cmd::NAV_WAYPOINT, at(300.0), 40.0),
+        item(cmd::DO_LAND_START, at(600.0), 0.0),
+        MissionItem {
+            param1: 1.0,
+            param2: 80.0,
+            param4: 1.0,
+            ..item(31, at(600.0), 40.0)
+        },
+        item(cmd::NAV_LAND, at(100.0), 0.0),
+    ];
+    mavcraft_core::mission::renumber(&mut plan);
+    gcs.mission_upload(&plan).unwrap();
+    let back = gcs.mission_download().unwrap();
+    let rows = |m: &[MissionItem]| m.iter().map(|i| i.command).collect::<Vec<_>>();
+    assert_eq!(rows(&back), rows(&plan));
+}

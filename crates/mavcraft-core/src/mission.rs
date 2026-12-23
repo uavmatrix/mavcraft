@@ -20,6 +20,7 @@ pub mod cmd {
     pub const NAV_VTOL_TAKEOFF: u16 = 84;
     pub const DO_JUMP: u16 = 177;
     pub const DO_CHANGE_SPEED: u16 = 178;
+    pub const DO_LAND_START: u16 = 189;
     pub const DO_MOUNT_CONTROL: u16 = 205;
     pub const NAV_FENCE_RETURN_POINT: u16 = 5000;
     pub const NAV_FENCE_POLYGON_VERTEX_INCLUSION: u16 = 5001;
@@ -282,6 +283,27 @@ fn give_places(items: &mut [MissionItem], from: &Px4Start) {
     }
 }
 
+/// PX4 takes a command it reads no place from only in the frame for such
+/// commands, and refuses the whole plan otherwise. DO_LAND_START is one of
+/// them (ArduPilot picks the nearest one by its place), and files of other
+/// ground stations have a waypoint's frame on every row.
+fn px4_frame(it: &mut MissionItem) {
+    let placed = matches!(
+        it.command,
+        16 | 17 | 19 | 21 | 22 | 31 | 80 | 84 | 85 | 195 | 201 | 4501
+    );
+    if placed || it.frame == FRAME_MISSION {
+        return;
+    }
+    if it.command == cmd::DO_LAND_START {
+        (it.x, it.y, it.z) = (0.0, 0.0, 0.0);
+    }
+    // Any other place would be lost: PX4 says which item it can't take.
+    if !it.has_position() {
+        it.frame = FRAME_MISSION;
+    }
+}
+
 /// PX4 keeps home outside the mission: item 0 is the first real item. The UI
 /// always works with home in slot 0 (ArduPilot's layout), so drop it on the
 /// way to a PX4 vehicle, and count the rows a DO_JUMP goes to from the first
@@ -312,11 +334,16 @@ pub fn px4_outgoing(items: &[MissionItem], from: &Px4Start) -> Vec<MissionItem> 
     }
     renumber(&mut out);
     // Pitch, roll and yaw count for PX4 only in this mode; 0 is "retract",
-    // which levels the camera. ArduPilot has no mode in a plan.
+    // which levels the camera. ArduPilot has no mode in a plan. Without an
+    // angle it stays "retract", as another program may have written it.
     for it in out.iter_mut() {
-        if it.command == cmd::DO_MOUNT_CONTROL && it.z == 0.0 {
+        let angle = [it.param1, it.param2, it.param3].iter().any(|a| *a != 0.0);
+        if it.command == cmd::DO_MOUNT_CONTROL && it.z == 0.0 && angle {
             it.z = MOUNT_MODE_MAVLINK_TARGETING;
         }
+    }
+    for it in out.iter_mut() {
+        px4_frame(it);
     }
     // PX4 goes on at the number it was at in the old plan, unless an item is
     // marked: a new plan starts at its first one. In the air it goes on.
@@ -579,18 +606,50 @@ mod tests {
         assert_eq!(marked(true), [false; 3]);
     }
 
+    /// PX4 refuses a plan with a waypoint's frame on these.
+    #[test]
+    fn px4_gets_commands_without_a_place_in_their_own_frame() {
+        let item = |command, x, y| MissionItem {
+            command,
+            ..MissionItem::waypoint(0, x, y, 40.0)
+        };
+        let sent = |it| {
+            let o = px4_outgoing(&[it], &Px4Start::default()).remove(0);
+            (o.frame, o.x, o.y, o.z)
+        };
+        let rel = MissionItem::waypoint(0, 0.0, 0.0, 0.0).frame;
+        // The Landing tool's DO_LAND_START: no place on PX4.
+        let start = item(cmd::DO_LAND_START, 59.9, 10.7);
+        assert_eq!(sent(start), (FRAME_MISSION, 0.0, 0.0, 0.0));
+        // A speed and a gimbal angle with flags, as in other programs' files.
+        let speed = item(cmd::DO_CHANGE_SPEED, 0.0, 0.0);
+        assert_eq!(sent(speed), (FRAME_MISSION, 0.0, 0.0, 40.0));
+        assert_eq!(
+            sent(item(1000, 12.0, 0.0)),
+            (FRAME_MISSION, 12.0, 0.0, 40.0)
+        );
+        // A place PX4 reads, and one it would lose.
+        for command in [cmd::NAV_WAYPOINT, cmd::NAV_LAND, 195, 179] {
+            let it = item(command, 59.9, 10.7);
+            assert_eq!(sent(it), (rel, 59.9, 10.7, 40.0));
+        }
+    }
+
     /// Mode 0 levels the camera instead of aiming it; a mode that is set stays.
     #[test]
     fn px4_aims_the_camera_of_a_mount_item() {
-        let mount = |z| MissionItem {
+        let mount = |pitch, z| MissionItem {
             command: cmd::DO_MOUNT_CONTROL,
             frame: FRAME_MISSION,
-            param1: -90.0,
+            param1: pitch,
             ..MissionItem::waypoint(0, 0.0, 0.0, z)
         };
-        let out = px4_outgoing(&[mount(0.0), mount(4.0)], &Px4Start::default());
+        let plan = [mount(-90.0, 0.0), mount(-90.0, 4.0), mount(0.0, 0.0)];
+        let out = px4_outgoing(&plan, &Px4Start::default());
         assert_eq!((out[0].param1, out[0].z), (-90.0, 2.0));
         assert_eq!(out[1].z, 4.0);
+        // Retract, nothing to aim at.
+        assert_eq!(out[2].z, 0.0);
     }
 
     #[test]

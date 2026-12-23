@@ -139,6 +139,19 @@ export function finalForSlope(p: LandingPattern, slope: number): number {
   return Math.max(20, Math.round(dz / t));
 }
 
+/** PX4's own default for FW_LND_ANG, degrees. */
+const PX4_LND_ANG = 5;
+
+/** PX4 refuses a whole mission whose landing comes down steeper than FW_LND_ANG (`max`, when known). */
+export function steeperThanPx4(p: LandingPattern, max: number = PX4_LND_ANG): boolean {
+  return p.kind === "fixedwing" && landingGeometry(p).slope > max;
+}
+
+/** `p` with a final long enough for PX4, with some room to change it. */
+export function fitPx4(p: LandingPattern, max: number = PX4_LND_ANG): LandingPattern {
+  return steeperThanPx4(p, max) ? { ...p, final: Math.ceil((finalForSlope(p, max) * 1.05) / 10) * 10 } : p;
+}
+
 export type LandingWarning = "steep" | "shallow" | "shortVtol" | "lowLoiter";
 
 /** Things that make the pattern hard to fly, for the card. */

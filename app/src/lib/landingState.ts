@@ -12,9 +12,10 @@ import { useApp } from "./store";
 import { useGeo } from "./geofence";
 import { useSurvey } from "./surveyState";
 import { currentVehicle } from "./surveyState";
-import { LANDING_SETTINGS, defaultPattern, findLanding, landingItems, landingKindsFor, type LandingKind, type LandingPattern, type LandingSettings } from "./landing";
+import { LANDING_SETTINGS, defaultPattern, findLanding, fitPx4, landingItems, landingKindsFor, type LandingKind, type LandingPattern, type LandingSettings } from "./landing";
 import type { LatLon, SurveyVehicle } from "./survey";
 import { homeItem } from "./homeItem";
+import { paramValue } from "./paramNames";
 
 export const useLandingPrefs = definePrefs<LandingSettings>("landing", LANDING_SETTINGS);
 
@@ -41,6 +42,12 @@ function strip(it: MissionItem) {
 }
 
 const rowsOf = (items: MissionItem[]) => JSON.stringify(items.map(strip));
+
+/** The steepest final the connected PX4 accepts (FW_LND_ANG), when its parameters are here. */
+export const px4LandingAngle = () => paramValue(useApp.getState().params, "FW_LND_ANG", "px4");
+
+/** A starting pattern this vehicle takes as it is. */
+const startPattern = (v: SurveyVehicle | null, ...of: Parameters<typeof defaultPattern>) => (v?.firmware === "px4" ? fitPx4(defaultPattern(...of), px4LandingAngle()) : defaultPattern(...of));
 
 /**
  * Open the landing tool: the mission's own landing pattern if it has one,
@@ -69,7 +76,7 @@ export function startLanding(v: SurveyVehicle | null, at: LatLon) {
       break;
     }
   }
-  useLanding.getState().set({ pattern: defaultPattern(kinds[0], land, heading), block: null });
+  useLanding.getState().set({ pattern: startPattern(v, kinds[0], land, heading), block: null });
 }
 
 export function cancelLanding() {
@@ -80,7 +87,7 @@ export function cancelLanding() {
 export function changeLandingKind(kind: LandingKind) {
   const st = useLanding.getState();
   if (!st.pattern || st.pattern.kind === kind) return;
-  const d = defaultPattern(kind, st.pattern.land, st.pattern.heading);
+  const d = startPattern(currentVehicle().v, kind, st.pattern.land, st.pattern.heading);
   st.set({ pattern: { ...st.pattern, kind, final: d.final } });
 }
 
