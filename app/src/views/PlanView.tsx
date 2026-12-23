@@ -13,7 +13,7 @@ import { FlyMap } from "../components/FlyMap";
 import { core, inTauri, isCoreError, type MissionItem, type Opened } from "../lib/core";
 import { usePendingPlan } from "../lib/openedFiles";
 import { draftMissionArea, missionBounds, useMissionCache } from "../lib/missionCache";
-import { errorText, run } from "../lib/actions";
+import { errorText, run, runSave } from "../lib/actions";
 import { missionRefusalText, readFrom, startWrite, usePlanOnVehicle, writeFailed, wrote } from "../lib/planOnVehicle";
 import { PlanSyncChip } from "../components/plan/PlanSyncChip";
 import { flyPlanInSim } from "../lib/sitl";
@@ -357,11 +357,14 @@ export function PlanView() {
     const tel = live.t;
     return tel?.firmware ? { autopilot: tel.firmware === "px4" ? 12 : 3, mav_type: tel.mav_type } : undefined;
   };
-  const save = () => {
-    void run(
-      rallyForFile(planSinks.rally?.save()).then((rally) => core.planSave(ensureHome(items), planSinks.fence?.save(), rally, vehicleOf())),
+  const save = async () => {
+    const rally = rallyForFile(planSinks.rally?.save());
+    const saved = await runSave(
+      rally.then((r) => core.planSave(ensureHome(items), planSinks.fence?.save(), r, vehicleOf())),
       "plan.saved",
     );
+    // As when saved in the library. What was edited while the dialog was open isn't in the file.
+    if (saved && useApp.getState().mission === items) s.set({ missionDirty: false });
   };
   // What the Library card saves: the same as Save as file.
   const planNow = () => ({ items: ensureHome(items), fence: planSinks.fence?.save(), rally: planSinks.rally?.save(), vehicle: vehicleOf() });

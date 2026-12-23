@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Circle, Download, FolderOpen, Hexagon, House, Save, Trash2, TriangleAlert, Upload, X } from "lucide-react";
 import { core, type MissionItem } from "../../lib/core";
-import { run } from "../../lib/actions";
+import { run, runSave } from "../../lib/actions";
 import {
   fenceProblems,
   fenceToItems,
@@ -101,7 +101,7 @@ export function GeoToolbar({ layer, undo }: { layer: "fence" | "rally"; undo?: R
   };
   const save = () => {
     const items: MissionItem[] = fence ? fenceToItems(g.zones, g.ret) : rallyToItems(g.rally);
-    void run(core.missionSave(geoFileItems(items, fenceHome(useApp.getState())), layer), "plan.saved");
+    void runSave(core.missionSave(geoFileItems(items, fenceHome(useApp.getState())), layer), "plan.saved");
   };
   const clear = () => g.set(fence ? { zones: [], ret: null, fenceDirty: true, sel: null } : { rally: [], rallyDirty: true, sel: null });
 
