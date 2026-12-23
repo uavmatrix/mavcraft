@@ -455,6 +455,18 @@ fn utc_seconds_of_day() -> f64 {
 const GGA_EVERY: Duration = Duration::from_secs(10);
 /// No bytes for this long: reconnect.
 const STALL: Duration = Duration::from_secs(30);
+/// A caster that computes a virtual base for the rover (VRS) can take over a
+/// minute from the first GGA to its first correction: don't hang up on it.
+const FIRST_AFTER_GGA: Duration = Duration::from_secs(120);
+
+/// How long without a byte before connecting again.
+fn stall_after(worked: bool, gga_sent: bool) -> Duration {
+    if gga_sent && !worked {
+        FIRST_AFTER_GGA
+    } else {
+        STALL
+    }
+}
 
 /// Why a stream that stalled stopped: a caster that wants the rover's
 /// position often sends nothing until it gets one. `fed` is true once a
@@ -584,7 +596,7 @@ fn ntrip_session(ctx: &Ctx, frag: &mut Fragmenter) -> End {
                 last_gga = Some(Instant::now());
             }
         }
-        if last_rx.elapsed() > STALL {
+        if last_rx.elapsed() > stall_after(worked, last_gga.is_some()) {
             let flowed = ctx.live.lock().unwrap().flowed_without_position;
             return End::new(
                 stall_code(*send_position, last_gga.is_some() || flowed),
@@ -745,6 +757,15 @@ mod tests {
         assert_eq!(backoff(3, ErrorCode::Closed), Duration::from_secs(10));
         assert_eq!(backoff(99, ErrorCode::NoData), Duration::from_secs(30));
         assert_eq!(backoff(0, ErrorCode::Unauthorized), Duration::from_secs(30));
+    }
+
+    #[test]
+    fn a_virtual_base_gets_time_to_start() {
+        // The position went out, nothing came yet.
+        assert!(stall_after(false, true) > Duration::from_secs(60));
+        // Corrections that stop, or a caster that wasn't sent a position.
+        assert_eq!(stall_after(true, true), STALL);
+        assert_eq!(stall_after(false, false), STALL);
     }
 
     #[test]
