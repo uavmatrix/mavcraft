@@ -1034,7 +1034,7 @@
     "resetCount_many": "Restablecer {{count}} parámetros a su valor por defecto"
   },
   "planImport": {
-    "openHint": "Abre una misión (.plan, .waypoints) o formas (KML, KMZ, shapefile)",
+    "openHint": "Abre una misión (.plan, .waypoints, .mission) o formas (KML, KMZ, shapefile)",
     "opened": "Abierto {{name}}",
     "openedSkipped": "Abierto {{name}}. No importado: {{what}}",
     "fence": "geovalla",

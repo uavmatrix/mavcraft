@@ -1033,7 +1033,7 @@
     "resetCount_two": "אפס שני פרמטרים לברירת מחדל"
   },
   "planImport": {
-    "openHint": "פתח משימה (.plan, .waypoints) או צורות (KML, KMZ, shapefile)",
+    "openHint": "פתח משימה (.plan, .waypoints, .mission) או צורות (KML, KMZ, shapefile)",
     "opened": "נפתח {{name}}",
     "openedSkipped": "נפתח {{name}}. לא יובא: {{what}}",
     "fence": "גדר גיאופנסינג",

@@ -1011,7 +1011,7 @@
     "changedHint": "自連線後已變更"
   },
   "planImport": {
-    "openHint": "開啟任務（.plan、.waypoints）或圖形（KML、KMZ、shapefile）",
+    "openHint": "開啟任務（.plan、.waypoints、.mission）或圖形（KML、KMZ、shapefile）",
     "opened": "已開啟 {{name}}",
     "openedSkipped": "已開啟 {{name}}。未匯入：{{what}}",
     "fence": "電子圍欄",

@@ -1018,7 +1018,7 @@
     "changedHint": "Seit Verbindung geändert"
   },
   "planImport": {
-    "openHint": "Mission (.plan, .waypoints) oder Formen (KML, KMZ, Shapefile) öffnen",
+    "openHint": "Mission (.plan, .waypoints, .mission) oder Formen (KML, KMZ, Shapefile) öffnen",
     "opened": "{{name}} geöffnet",
     "openedSkipped": "{{name}} geöffnet. Nicht importiert: {{what}}",
     "fence": "Geofence",

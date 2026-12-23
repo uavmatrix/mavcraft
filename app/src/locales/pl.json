@@ -1050,7 +1050,7 @@
     "resetCount_many": "Zresetowano {{count}} parametrów do domyślnych"
   },
   "planImport": {
-    "openHint": "Otwórz misję (.plan, .waypoints) lub kształty (KML, KMZ, shapefile)",
+    "openHint": "Otwórz misję (.plan, .waypoints, .mission) lub kształty (KML, KMZ, shapefile)",
     "opened": "Otwarto {{name}}",
     "openedSkipped": "Otwarto {{name}}. Nie zaimportowano: {{what}}",
     "fence": "geoogrodzenie",

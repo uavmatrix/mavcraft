@@ -1018,7 +1018,7 @@
     "changedHint": "Αλλαγμένο από τη σύνδεση"
   },
   "planImport": {
-    "openHint": "Άνοιγμα αποστολής (.plan, .waypoints) ή σχημάτων (KML, KMZ, shapefile)",
+    "openHint": "Άνοιγμα αποστολής (.plan, .waypoints, .mission) ή σχημάτων (KML, KMZ, shapefile)",
     "opened": "Άνοιξε το {{name}}",
     "openedSkipped": "Άνοιξε το {{name}}. Δεν εισήχθησαν: {{what}}",
     "fence": "γεωπερίφραξη",

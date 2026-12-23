@@ -1049,7 +1049,7 @@
     "resetCount_many": "Obnovit {{count}} parametrů na výchozí"
   },
   "planImport": {
-    "openHint": "Otevřete misi (.plan, .waypoints) nebo tvary (KML, KMZ, shapefile)",
+    "openHint": "Otevřete misi (.plan, .waypoints, .mission) nebo tvary (KML, KMZ, shapefile)",
     "opened": "Otevřeno {{name}}",
     "openedSkipped": "Otevřeno {{name}}. Neimportováno: {{what}}",
     "fence": "geofence",

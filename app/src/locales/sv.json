@@ -1017,7 +1017,7 @@
     "changedHint": "Ändrad sedan anslutningen"
   },
   "planImport": {
-    "openHint": "Öppna ett uppdrag (.plan, .waypoints) eller former (KML, KMZ, shapefil)",
+    "openHint": "Öppna ett uppdrag (.plan, .waypoints, .mission) eller former (KML, KMZ, shapefil)",
     "opened": "Öppnade {{name}}",
     "openedSkipped": "Öppnade {{name}}. Inte importerat: {{what}}",
     "fence": "geofence",

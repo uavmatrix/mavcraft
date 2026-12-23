@@ -1018,7 +1018,7 @@
     "changedHint": "A csatlakozás óta módosítva"
   },
   "planImport": {
-    "openHint": "Nyisson meg egy missziót (.plan, .waypoints) vagy alakzatokat (KML, KMZ, shapefile)",
+    "openHint": "Nyisson meg egy missziót (.plan, .waypoints, .mission) vagy alakzatokat (KML, KMZ, shapefile)",
     "opened": "Megnyitva: {{name}}",
     "openedSkipped": "Megnyitva: {{name}}. Nem importálva: {{what}}",
     "fence": "geokerítés",

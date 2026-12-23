@@ -1837,7 +1837,7 @@ export const core = {
   missionStartNow: () => invoke<void>("mission_start_now"),
   missionSave: (items: MissionItem[], kind: MissionKind = "mission") => invoke<boolean>("mission_save", { items, kind }),
   missionLoad: () => invoke<MissionItem[] | null>("mission_load"),
-  /** Pick a mission (.plan, .waypoints) or GIS file (KML, KMZ, shapefile) and read it. */
+  /** Pick a mission (.plan, .waypoints, .mission) or GIS file (KML, KMZ, shapefile) and read it. */
   planOpen: () => invoke<Opened | null>("plan_open"),
   /** Read a mission file opened with the app (Explorer, Finder, "Open with"). */
   planOpenPath: (path: string) => invoke<Opened>("plan_open_path", { path }),

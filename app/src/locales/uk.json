@@ -1050,7 +1050,7 @@
     "resetCount_many": "Скинуто {{count}} параметрів до типових значень"
   },
   "planImport": {
-    "openHint": "Відкрити місію (.plan, .waypoints) або фігури (KML, KMZ, shapefile)",
+    "openHint": "Відкрити місію (.plan, .waypoints, .mission) або фігури (KML, KMZ, shapefile)",
     "opened": "Відкрито {{name}}",
     "openedSkipped": "Відкрито {{name}}. Не імпортовано: {{what}}",
     "fence": "геозона",
