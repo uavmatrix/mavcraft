@@ -1018,7 +1018,7 @@
     "changedHint": "Endret siden tilkobling"
   },
   "planImport": {
-    "openHint": "Åpne et oppdrag (.plan, .waypoints) eller former (KML, KMZ, shapefile)",
+    "openHint": "Åpne et oppdrag (.plan, .waypoints, .mission) eller former (KML, KMZ, shapefile)",
     "opened": "Åpnet {{name}}",
     "openedSkipped": "Åpnet {{name}}. Ikke importert: {{what}}",
     "fence": "geogjerde",

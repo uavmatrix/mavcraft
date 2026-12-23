@@ -1011,7 +1011,7 @@
     "changedHint": "连接后已更改"
   },
   "planImport": {
-    "openHint": "打开任务（.plan、.waypoints）或图形（KML、KMZ、shapefile）",
+    "openHint": "打开任务（.plan、.waypoints、.mission）或图形（KML、KMZ、shapefile）",
     "opened": "已打开 {{name}}",
     "openedSkipped": "已打开 {{name}}。未导入：{{what}}",
     "fence": "电子围栏",

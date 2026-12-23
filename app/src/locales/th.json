@@ -1013,7 +1013,7 @@
     "changedHint": "เปลี่ยนแปลงตั้งแต่เชื่อมต่อ"
   },
   "planImport": {
-    "openHint": "เปิดภารกิจ (.plan, .waypoints) หรือรูปร่าง (KML, KMZ, shapefile)",
+    "openHint": "เปิดภารกิจ (.plan, .waypoints, .mission) หรือรูปร่าง (KML, KMZ, shapefile)",
     "opened": "เปิด {{name}} แล้ว",
     "openedSkipped": "เปิด {{name}} แล้ว ไม่ได้นำเข้า: {{what}}",
     "fence": "จีโอเฟนซ์",

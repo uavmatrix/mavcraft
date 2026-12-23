@@ -1013,7 +1013,7 @@
     "changedHint": "Diubah sejak bersambung"
   },
   "planImport": {
-    "openHint": "Buka misi (.plan, .waypoints) atau bentuk (KML, KMZ, shapefile)",
+    "openHint": "Buka misi (.plan, .waypoints, .mission) atau bentuk (KML, KMZ, shapefile)",
     "opened": "Dibuka {{name}}",
     "openedSkipped": "Dibuka {{name}}. Tidak diimport: {{what}}",
     "fence": "pagar geo",

@@ -1013,7 +1013,7 @@
     "changedHint": "Diubah sejak terhubung"
   },
   "planImport": {
-    "openHint": "Buka misi (.plan, .waypoints) atau bentuk (KML, KMZ, shapefile)",
+    "openHint": "Buka misi (.plan, .waypoints, .mission) atau bentuk (KML, KMZ, shapefile)",
     "opened": "Membuka {{name}}",
     "openedSkipped": "Membuka {{name}}. Tidak diimpor: {{what}}",
     "fence": "geofence",

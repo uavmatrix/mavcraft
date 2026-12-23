@@ -1040,7 +1040,7 @@ async fn mission_load() -> CmdResult<Option<Vec<MissionItem>>> {
 #[derive(serde::Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub(crate) enum Opened {
-    /// A mission (`.plan` or `.waypoints`), with any fence and rally points.
+    /// A mission (`.plan`, `.waypoints` or Mission Planner's `.mission`), with any fence and rally points.
     Mission {
         name: String,
         file: mavcraft_core::plan_file::PlanFile,
@@ -1058,9 +1058,18 @@ async fn plan_open() -> CmdResult<Option<Opened>> {
     let Some(file) = crate::dialog::AsyncFileDialog::new()
         .add_filter(
             "Missions and shapes",
-            &["plan", "waypoints", "txt", "kml", "kmz", "shp", "zip"],
+            &[
+                "plan",
+                "waypoints",
+                "mission",
+                "txt",
+                "kml",
+                "kmz",
+                "shp",
+                "zip",
+            ],
         )
-        .add_filter("Missions", &["plan", "waypoints", "txt"])
+        .add_filter("Missions", &["plan", "waypoints", "mission", "txt"])
         .add_filter("KML, KMZ, shapefile", &["kml", "kmz", "shp", "zip"])
         .pick_file()
         .await
@@ -1086,7 +1095,7 @@ async fn plan_open_path(path: String) -> CmdResult<Opened> {
 fn read_plan(name: String, path: &std::path::Path, bytes: &[u8]) -> CmdResult<Opened> {
     let ext = name.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
     Ok(match ext.as_str() {
-        "plan" => Opened::Mission {
+        "plan" | "mission" => Opened::Mission {
             name,
             file: mavcraft_core::plan_file::from_plan_file(&String::from_utf8_lossy(bytes))?,
         },

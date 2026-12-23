@@ -1017,7 +1017,7 @@
     "changedHint": "Ændret siden forbindelse"
   },
   "planImport": {
-    "openHint": "Åbn en mission (.plan, .waypoints) eller former (KML, KMZ, shapefile)",
+    "openHint": "Åbn en mission (.plan, .waypoints, .mission) eller former (KML, KMZ, shapefile)",
     "opened": "Åbnede {{name}}",
     "openedSkipped": "Åbnede {{name}}. Ikke importeret: {{what}}",
     "fence": "geofence",

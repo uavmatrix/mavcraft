@@ -1034,7 +1034,7 @@
     "resetCount_few": "Resetează {{count}} parametri la implicit"
   },
   "planImport": {
-    "openHint": "Deschide o misiune (.plan, .waypoints) sau forme (KML, KMZ, shapefile)",
+    "openHint": "Deschide o misiune (.plan, .waypoints, .mission) sau forme (KML, KMZ, shapefile)",
     "opened": "Deschis {{name}}",
     "openedSkipped": "Deschis {{name}}. Neimportat: {{what}}",
     "fence": "geofence",

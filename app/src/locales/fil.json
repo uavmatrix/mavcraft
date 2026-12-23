@@ -1018,7 +1018,7 @@
     "changedHint": "Binago mula nang kumonekta"
   },
   "planImport": {
-    "openHint": "Magbukas ng misyon (.plan, .waypoints) o mga hugis (KML, KMZ, shapefile)",
+    "openHint": "Magbukas ng misyon (.plan, .waypoints, .mission) o mga hugis (KML, KMZ, shapefile)",
     "opened": "Nabuksan ang {{name}}",
     "openedSkipped": "Nabuksan ang {{name}}. Hindi na-import: {{what}}",
     "fence": "geofence",

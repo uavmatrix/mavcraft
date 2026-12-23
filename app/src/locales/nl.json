@@ -1018,7 +1018,7 @@
     "changedHint": "Gewijzigd sinds verbinden"
   },
   "planImport": {
-    "openHint": "Open een missie (.plan, .waypoints) of vormen (KML, KMZ, shapefile)",
+    "openHint": "Open een missie (.plan, .waypoints, .mission) of vormen (KML, KMZ, shapefile)",
     "opened": "{{name}} geopend",
     "openedSkipped": "{{name}} geopend. Niet geïmporteerd: {{what}}",
     "fence": "geofence",

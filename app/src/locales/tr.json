@@ -1018,7 +1018,7 @@
     "changedHint": "Bağlandıktan sonra değiştirildi"
   },
   "planImport": {
-    "openHint": "Bir görev (.plan, .waypoints) veya şekil (KML, KMZ, shapefile) açın",
+    "openHint": "Bir görev (.plan, .waypoints, .mission) veya şekil (KML, KMZ, shapefile) açın",
     "opened": "{{name}} açıldı",
     "openedSkipped": "{{name}} açıldı. İçe aktarılmadı: {{what}}",
     "fence": "coğrafi çit",

@@ -1034,7 +1034,7 @@
     "resetCount_many": "{{count}} parâmetros redefinidos para o padrão"
   },
   "planImport": {
-    "openHint": "Abra uma missão (.plan, .waypoints) ou formas (KML, KMZ, shapefile)",
+    "openHint": "Abra uma missão (.plan, .waypoints, .mission) ou formas (KML, KMZ, shapefile)",
     "opened": "Aberto {{name}}",
     "openedSkipped": "Aberto {{name}}. Não importado: {{what}}",
     "fence": "cerca geográfica",

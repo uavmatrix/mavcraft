@@ -1018,7 +1018,7 @@
     "changedHint": "कनेक्ट होने के बाद बदला गया"
   },
   "planImport": {
-    "openHint": "मिशन (.plan, .waypoints) या आकृतियाँ (KML, KMZ, shapefile) खोलें",
+    "openHint": "मिशन (.plan, .waypoints, .mission) या आकृतियाँ (KML, KMZ, shapefile) खोलें",
     "opened": "{{name}} खुला",
     "openedSkipped": "{{name}} खुला। आयात नहीं हुआ: {{what}}",
     "fence": "जियोफ़ेंस",

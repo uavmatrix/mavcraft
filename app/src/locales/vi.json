@@ -1013,7 +1013,7 @@
     "changedHint": "Đã đổi từ khi kết nối"
   },
   "planImport": {
-    "openHint": "Mở nhiệm vụ (.plan, .waypoints) hoặc hình dạng (KML, KMZ, shapefile)",
+    "openHint": "Mở nhiệm vụ (.plan, .waypoints, .mission) hoặc hình dạng (KML, KMZ, shapefile)",
     "opened": "Đã mở {{name}}",
     "openedSkipped": "Đã mở {{name}}. Chưa nhập: {{what}}",
     "fence": "hàng rào địa lý",

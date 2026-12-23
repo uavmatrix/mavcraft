@@ -1018,7 +1018,7 @@
     "changedHint": "Muutettu yhteyden muodostamisen jälkeen"
   },
   "planImport": {
-    "openHint": "Avaa lentosuunnitelma (.plan, .waypoints) tai muodot (KML, KMZ, shapefile)",
+    "openHint": "Avaa lentosuunnitelma (.plan, .waypoints, .mission) tai muodot (KML, KMZ, shapefile)",
     "opened": "Avattu {{name}}",
     "openedSkipped": "Avattu {{name}}. Ei tuotu: {{what}}",
     "fence": "geoaita",

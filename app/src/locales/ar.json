@@ -1082,7 +1082,7 @@
     "resetCount_zero": "إعادة {{count}} معامل إلى الافتراضي"
   },
   "planImport": {
-    "openHint": "افتح مهمة (.plan، .waypoints) أو أشكالًا (KML، KMZ، shapefile)",
+    "openHint": "افتح مهمة (.plan، .waypoints، .mission) أو أشكالًا (KML، KMZ، shapefile)",
     "opened": "تم فتح {{name}}",
     "openedSkipped": "تم فتح {{name}}. لم يُستورد: {{what}}",
     "fence": "السياج الجغرافي",

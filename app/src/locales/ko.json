@@ -1013,7 +1013,7 @@
     "changedHint": "연결 후 변경됨"
   },
   "planImport": {
-    "openHint": "미션(.plan, .waypoints) 또는 도형(KML, KMZ, shapefile)을 여세요",
+    "openHint": "미션(.plan, .waypoints, .mission) 또는 도형(KML, KMZ, shapefile)을 여세요",
     "opened": "{{name}} 열림",
     "openedSkipped": "{{name}} 열림. 가져오지 않음: {{what}}",
     "fence": "지오펜스",

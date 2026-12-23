@@ -1013,7 +1013,7 @@
     "changedHint": "接続後に変更"
   },
   "planImport": {
-    "openHint": "ミッション (.plan, .waypoints) または図形 (KML, KMZ, shapefile) を開く",
+    "openHint": "ミッション (.plan, .waypoints, .mission) または図形 (KML, KMZ, shapefile) を開く",
     "opened": "{{name}} を開きました",
     "openedSkipped": "{{name}} を開きました。インポートしなかった項目: {{what}}",
     "fence": "ジオフェンス",

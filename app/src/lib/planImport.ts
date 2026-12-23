@@ -1,6 +1,6 @@
 // Bringing shapes and missions from files into the planner: KML/KMZ/shapefile
 // shapes become waypoints, a polygon for another tool (survey, fence) or a map
-// overlay; QGC .plan and .waypoints files become the mission, with any fence
+// overlay; QGC .plan, .waypoints and Mission Planner .mission files become the mission, with any fence
 // and rally points handed to whatever owns them.
 //
 // Survey and fence register themselves here (registerImportTarget, planSinks)
