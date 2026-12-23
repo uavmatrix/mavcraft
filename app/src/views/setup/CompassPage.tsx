@@ -11,7 +11,10 @@ import { OrientationPicker } from "../../components/BoardOrientation";
 import { Lead } from "./common";
 import { cancelCalibration, useCalEscape } from "../../lib/calCancel";
 import { compassOrder } from "../../lib/compassPriority";
-import { CompassOrder } from "./CompassOrder";
+import { CompassOrder, useCompassReboot } from "./CompassOrder";
+import { ConfirmButton } from "../../components/VehicleActions";
+import { noteCompassCal, useCompassCalReboot } from "../../lib/compassReboot";
+import { shownSysid } from "../../lib/fleet";
 import { beginOnVehicle } from "../../lib/setupVehicle";
 
 const COMPASSES = [
@@ -35,6 +38,10 @@ export function CompassPage() {
   const ids = Array.from(new Set([...present.map((c) => c.id), ...Object.keys(mag.progress).map(Number)])).sort();
   const reports = Object.values(mag.reports);
   const needsAccept = magNeedsAccept(mag);
+  const { rebooting, reboot } = useCompassReboot();
+  const sysid = useApp((s) => s.t?.sysid ?? 0);
+  // Not over the Accept button: a reboot before it drops the results.
+  const waits = useCompassCalReboot((s) => s.sysids.includes(sysid)) && !mag.running && !needsAccept;
   // Results waiting for Accept keep the drone held (lib/setupVehicle.ts), so
   // Accept can't go to another one. Leaving the page drops them, and the hold.
   useEffect(
@@ -56,8 +63,10 @@ export function CompassPage() {
   const start = async () => {
     if (!(await beginOnVehicle("compass"))) return;
     setCal({ mag: { ...mag, running: true, progress: {}, reports: {} } });
-    const ok = await run(core.magCalStart(0, mag.autosave));
-    if (ok === undefined) setCal({ mag: { ...useCal.getState().mag, running: false } });
+    const target = shownSysid();
+    const ok = await run(core.magCalStart(0, mag.autosave).then(() => true));
+    if (!ok) setCal({ mag: { ...useCal.getState().mag, running: false } });
+    else if (target !== null) noteCompassCal(target);
   };
   useCalEscape(mag.running);
   const fixedYaw = async () => {
@@ -110,6 +119,14 @@ export function CompassPage() {
             <CompassRow key={id} id={id} progress={mag.progress[id]} report={mag.reports[id]} running={mag.running} />
           ))}
         </div>
+        {(waits || rebooting) && (
+          <div className="mt-2 flex items-center gap-2 border-t border-line pt-2" data-testid="compass-cal-reboot">
+            <span className="text-[11.5px] text-warn me-auto">{t(rebooting ? "setup.compass.prio.rebooting" : "setup.compass.rebootToArm")}</span>
+            <ConfirmButton className="btn h-6 shrink-0" disabled={armed || rebooting} confirmText={t("setup.compass.prio.rebootConfirm")} onConfirm={() => void reboot()}>
+              {rebooting ? t("setup.working") : t("setup.compass.prio.reboot")}
+            </ConfirmButton>
+          </div>
+        )}
       </div>
 
       <SectionTitle>{t("setup.compass.compasses")}</SectionTitle>

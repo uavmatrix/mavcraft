@@ -1679,7 +1679,8 @@
         "notBack": "Autopilot nie wrócił po restarcie. Sprawdź łącze, a następnie odczytaj parametry ponownie.",
         "unsaved_few": "{{count}} zmiany niezapisane",
         "unsaved_many": "{{count}} zmian niezapisanych"
-      }
+      },
+      "rebootToArm": "Po kalibracji kompasu ArduPilot nie uzbroi się, dopóki nie zostanie uruchomiony ponownie."
     },
     "radio": {
       "title": "Kalibracja radia",

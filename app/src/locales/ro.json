@@ -1648,7 +1648,8 @@
         "rebooting": "Se repornește, apoi se citesc din nou setările…",
         "notBack": "Pilotul automat nu a revenit după repornire. Verifică legătura, apoi citește din nou parametrii.",
         "unsaved_few": "{{count}} modificări nesalvate"
-      }
+      },
+      "rebootToArm": "După o calibrare a busolei, ArduPilot nu se armează până nu este repornit."
     },
     "radio": {
       "title": "Calibrarea radio",

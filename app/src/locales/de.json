@@ -1617,7 +1617,8 @@
         },
         "rebooting": "Neustart, danach werden die Einstellungen erneut gelesen…",
         "notBack": "Der Autopilot ist nach dem Neustart nicht zurückgekehrt. Prüfen Sie die Verbindung und lesen Sie dann die Parameter erneut."
-      }
+      },
+      "rebootToArm": "Nach einer Kompasskalibrierung lässt sich ArduPilot erst nach einem Neustart wieder scharfschalten."
     },
     "radio": {
       "title": "Funk-Kalibrierung",

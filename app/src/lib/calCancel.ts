@@ -13,6 +13,7 @@
 //   the vehicle stops its motors and keeps what it measured so far.
 // Level, simple, gyro and baro on ArduPilot finish within seconds, inside the
 // command itself, and can't be interrupted; they don't show a Cancel.
+import { rebootSent } from "./rebootWatch";
 import { useEffect } from "react";
 import i18n from "../i18n";
 import { core } from "./core";
@@ -70,7 +71,10 @@ export async function cancelCalibration(leaving = false): Promise<boolean> {
   switch (cal.kind) {
     case "apAccel": {
       cs.set({ accel: { ...cs.accel, status: "cancelling" } });
-      const ok = await run(core.accelCalCancel().then(() => true), "setup.cal.stoppedReboot");
+      // ArduPilot stops it by restarting, so this is a reboot like any other.
+      const sent = core.accelCalCancel();
+      rebootSent(sent);
+      const ok = await run(sent.then(() => true), "setup.cal.stoppedReboot");
       const a = useCal.getState().accel;
       if (ok === undefined) {
         // The reboot was refused: the calibration still runs on the vehicle.

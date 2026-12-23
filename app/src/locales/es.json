@@ -1648,7 +1648,8 @@
         "rebooting": "Reiniciando, y luego leyendo de nuevo los ajustes…",
         "notBack": "El autopiloto no volvió tras el reinicio. Compruebe el enlace y lea de nuevo los parámetros.",
         "unsaved_many": "{{count}} cambios sin guardar"
-      }
+      },
+      "rebootToArm": "Tras una calibración de la brújula, ArduPilot no arma hasta que se reinicia."
     },
     "radio": {
       "title": "Calibración del radiocontrol",

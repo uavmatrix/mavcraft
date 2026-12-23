@@ -1617,7 +1617,8 @@
         },
         "rebooting": "Yeniden başlatılıyor, ardından ayarlar yeniden okunuyor…",
         "notBack": "Otopilot yeniden başlatmadan sonra geri dönmedi. Bağlantıyı kontrol edin, sonra parametreleri yeniden okuyun."
-      }
+      },
+      "rebootToArm": "Pusula kalibrasyonundan sonra ArduPilot, yeniden başlatılana kadar kilidini açmaz."
     },
     "radio": {
       "title": "Radyo kalibrasyonu",

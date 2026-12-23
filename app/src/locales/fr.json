@@ -1648,7 +1648,8 @@
         "rebooting": "Redémarrage, puis nouvelle lecture des réglages…",
         "notBack": "L'autopilote n'est pas revenu après le redémarrage. Vérifiez la liaison, puis relisez les paramètres.",
         "unsaved_many": "{{count}} modifications non enregistrées"
-      }
+      },
+      "rebootToArm": "Après un calibrage du compas, ArduPilot refuse d'armer tant qu'il n'a pas redémarré."
     },
     "radio": {
       "title": "Calibration radio",
