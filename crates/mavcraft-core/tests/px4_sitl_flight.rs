@@ -563,7 +563,10 @@ fn px4_quad_jumps_back_to_the_planned_row() {
     l.arm();
     gcs.start_mission().unwrap();
     let mut rows: Vec<u16> = Vec::new();
-    // Each row with the heading it was reached with.
+    // Each row with the heading it was flown to with, taken before the last
+    // metres: the nose points at the waypoint, not along the leg, so a small
+    // step to the side turns it a lot close by.
+    const CLOSE_M: f64 = 15.0;
     let mut reached: Vec<(u16, f64)> = Vec::new();
     let mut heading = 0.0;
     let t0 = Instant::now();
@@ -574,7 +577,10 @@ fn px4_quad_jumps_back_to_the_planned_row() {
             reached.extend(rows.last().map(|&r| (r, heading)));
             rows.push(r);
         }
-        heading = t.heading as f64;
+        let to = &items[usize::from(r).min(3)];
+        if geo::distance(t.lat, t.lon, to.x, to.y) > CLOSE_M {
+            heading = t.heading as f64;
+        }
         assert!(t0.elapsed() < Duration::from_secs(240), "stuck at {rows:?}");
         sleep(Duration::from_millis(250));
     }
