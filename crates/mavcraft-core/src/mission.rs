@@ -312,9 +312,11 @@ pub fn px4_outgoing(items: &[MissionItem], from: &Px4Start) -> Vec<MissionItem> 
     }
     renumber(&mut out);
     // Pitch, roll and yaw count for PX4 only in this mode; 0 is "retract",
-    // which levels the camera. ArduPilot has no mode in a plan.
+    // which levels the camera. ArduPilot has no mode in a plan. Without an
+    // angle it stays "retract", as another program may have written it.
     for it in out.iter_mut() {
-        if it.command == cmd::DO_MOUNT_CONTROL && it.z == 0.0 {
+        let angle = [it.param1, it.param2, it.param3].iter().any(|a| *a != 0.0);
+        if it.command == cmd::DO_MOUNT_CONTROL && it.z == 0.0 && angle {
             it.z = MOUNT_MODE_MAVLINK_TARGETING;
         }
     }
@@ -582,15 +584,18 @@ mod tests {
     /// Mode 0 levels the camera instead of aiming it; a mode that is set stays.
     #[test]
     fn px4_aims_the_camera_of_a_mount_item() {
-        let mount = |z| MissionItem {
+        let mount = |pitch, z| MissionItem {
             command: cmd::DO_MOUNT_CONTROL,
             frame: FRAME_MISSION,
-            param1: -90.0,
+            param1: pitch,
             ..MissionItem::waypoint(0, 0.0, 0.0, z)
         };
-        let out = px4_outgoing(&[mount(0.0), mount(4.0)], &Px4Start::default());
+        let plan = [mount(-90.0, 0.0), mount(-90.0, 4.0), mount(0.0, 0.0)];
+        let out = px4_outgoing(&plan, &Px4Start::default());
         assert_eq!((out[0].param1, out[0].z), (-90.0, 2.0));
         assert_eq!(out[1].z, 4.0);
+        // Retract, nothing to aim at.
+        assert_eq!(out[2].z, 0.0);
     }
 
     #[test]
