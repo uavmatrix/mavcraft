@@ -2,7 +2,7 @@
   "scanHelp": "Scan QR-koden på dronens Remote Access-side ({{brand}}) for at oprette forbindelse.",
   "scan": {
     "button": "Scan QR",
-    "denied": "Kameraadgang er slået fra. Tillad den for denne app i Android-indstillingerne for at scanne QR-koder.",
+    "denied": "Kameraadgang er slået fra. Tillad den for denne app i enhedens indstillinger for at scanne QR-koder.",
     "notDrone": "Den QR-kode tilhører ikke en {{brand}}-drone. Scan den på dronens Remote Access-side."
   },
   "section": "{{brand}} direkte forbindelse",

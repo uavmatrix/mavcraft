@@ -20,6 +20,7 @@
   "forget": "Take {{name}} off the start screen",
   "firstTitle": "Connect your first drone",
   "firstText": "Plug in its cable or telemetry radio, or power it up on this network. No drone at hand? Fly a simulated one.",
+  "firstTextMobile": "Power it up and join its network, or scan its QR code under Connections. No drone at hand? Try the demo.",
   "pickUp": "Pick up where you left off",
   "planUnsaved": "Plan in progress",
   "planPoints_one": "{{count}} waypoint, not saved yet",

@@ -19,6 +19,7 @@
   "forget": "Alih {{name}} keluar dari skrin permulaan",
   "firstTitle": "Sambungkan dron pertama anda",
   "firstText": "Palamkan kabel atau radio telemetri, atau hidupkan dron pada rangkaian ini. Tiada dron? Terbangkan dron simulasi.",
+  "firstTextMobile": "Hidupkan dron dan sertai rangkaiannya, atau imbas kod QR-nya di Sambungan. Tiada dron? Cuba demo.",
   "pickUp": "Teruskan dari tempat anda berhenti",
   "planUnsaved": "Rancangan sedang dibuat",
   "planPoints_other": "{{count}} titik laluan, belum disimpan",

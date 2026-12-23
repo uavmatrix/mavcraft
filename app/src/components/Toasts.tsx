@@ -88,7 +88,7 @@ export function Toasts() {
   if (SLIM) return null;
   const top = pos.startsWith("top");
   return (
-    <div ref={box} className={`fixed z-1500 flex flex-col gap-1.5 pointer-events-none ${PLACE[pos]}`} style={{ fontSize: TOAST_PX[size], ...lift, ...side }} onMouseLeave={() => all && setAll(false)}>
+    <div ref={box} data-toasts className={`fixed z-1500 flex flex-col gap-1.5 pointer-events-none ${PLACE[pos]}`} style={{ fontSize: TOAST_PX[size], ...lift, ...side }} onMouseLeave={() => all && setAll(false)}>
       {!top && more}
       {shown.map((x) => {
         const card = `pointer-events-auto max-w-[min(560px,80vw)] bg-panel border ${TONE[x.kind]} rounded-lg shadow-xl`;

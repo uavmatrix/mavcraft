@@ -21,6 +21,7 @@
   "forget": "Togli {{name}} dalla schermata iniziale",
   "firstTitle": "Collega il tuo primo drone",
   "firstText": "Collega il cavo o la radio telemetrica, oppure accendilo su questa rete. Non hai un drone a portata di mano? Vola con un drone simulato.",
+  "firstTextMobile": "Accendilo e collegati alla sua rete, oppure scansiona il suo codice QR in Collegamenti. Non hai un drone a portata di mano? Prova la demo.",
   "pickUp": "Riprendi da dove avevi lasciato",
   "planUnsaved": "Piano in corso",
   "planPoints_one": "{{count}} waypoint, non ancora salvato",

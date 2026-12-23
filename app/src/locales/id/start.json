@@ -19,6 +19,7 @@
   "forget": "Hapus {{name}} dari layar mulai",
   "firstTitle": "Hubungkan drone pertama Anda",
   "firstText": "Colokkan kabel atau radio telemetri, atau nyalakan drone di jaringan ini. Tidak punya drone? Terbangkan drone simulasi.",
+  "firstTextMobile": "Nyalakan drone dan sambungkan ke jaringannya, atau pindai kode QR-nya di Koneksi. Tidak punya drone? Coba demo.",
   "pickUp": "Lanjutkan dari terakhir",
   "planUnsaved": "Rencana sedang dikerjakan",
   "planPoints_other": "{{count}} waypoint, belum disimpan",

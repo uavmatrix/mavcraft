@@ -2,7 +2,7 @@
   "scanHelp": "Bağlanmak için dronun Remote Access sayfasındaki ({{brand}}) QR kodunu okutun.",
   "scan": {
     "button": "QR tara",
-    "denied": "Kamera erişimi kapalı. QR kodlarını taramak için Android ayarlarında bu uygulamaya izin verin.",
+    "denied": "Kamera erişimi kapalı. QR kodlarını taramak için cihaz ayarlarında bu uygulamaya izin verin.",
     "notDrone": "Bu QR kodu bir {{brand}} dronuna ait değil. Dronun Remote Access sayfasındakini okutun."
   },
   "section": "{{brand}} doğrudan bağlantı",

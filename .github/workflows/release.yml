@@ -35,6 +35,9 @@ name: Release
 #   ANDROID_KEYSTORE_PASSWORD  its store password
 #   ANDROID_KEY_ALIAS          the key's alias in it
 #   ANDROID_KEY_PASSWORD       the key's password
+# iPhone and iPad (optional; without them that build is skipped with a warning):
+#   IOS_API_KEY, IOS_API_KEY_P8 and APPLE_API_ISSUER, see ios.yml, which builds it
+#   and sends it to Apple (TestFlight).
 # Without MAVCRAFT_STORE_UPLOAD_TOKEN the installers are still built and attached
 # to the release; only the Store upload and publish are skipped, with a warning.
 #
@@ -398,6 +401,19 @@ jobs:
             --data @publish.json \
             "$STORE_URL/api/updates/mavcraft/publish"
           echo
+
+  # iPhone and iPad: the App Store is the only way in, so the build goes to App
+  # Store Connect (TestFlight), not to the release or the Store.
+  ios:
+    needs: prepare
+    if: needs.prepare.outputs.test != 'true' && needs.prepare.outputs.android_only != 'true'
+    uses: ./.github/workflows/ios.yml
+    with:
+      version: ${{ needs.prepare.outputs.version }}
+    secrets:
+      IOS_API_KEY: ${{ secrets.IOS_API_KEY }}
+      IOS_API_KEY_P8: ${{ secrets.IOS_API_KEY_P8 }}
+      APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
 
   android:
     needs: prepare

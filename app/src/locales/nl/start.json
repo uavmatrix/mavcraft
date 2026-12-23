@@ -20,6 +20,7 @@
   "forget": "{{name}} van het startscherm halen",
   "firstTitle": "Verbind je eerste drone",
   "firstText": "Sluit de kabel of telemetrieradio aan, of zet hem aan op dit netwerk. Geen drone bij de hand? Vlieg een gesimuleerde.",
+  "firstTextMobile": "Zet hem aan en maak verbinding met zijn netwerk, of scan zijn QR-code onder Verbindingen. Geen drone bij de hand? Probeer de demo.",
   "pickUp": "Ga verder waar je gebleven was",
   "planUnsaved": "Plan bezig",
   "planPoints_one": "{{count}} waypoint, nog niet opgeslagen",

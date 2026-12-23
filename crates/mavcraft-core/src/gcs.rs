@@ -1082,6 +1082,26 @@ impl Gcs {
         }
     }
 
+    /// The app was frozen in the background for a while (iPhone and iPad) and
+    /// its sockets were taken away, which a link only notices late or, when it
+    /// just listens, never. Reopen every link that can be, vehicles kept.
+    pub fn resumed(&self) {
+        let ids: Vec<u32> = {
+            let first = self.inner.link.lock().unwrap();
+            let extra = self.inner.extra_links.lock().unwrap();
+            first
+                .iter()
+                .chain(extra.iter())
+                .filter(|l| l.conn.is_some())
+                .filter(|l| LinkConfig::parse(&l.url).is_ok_and(|c| c.can_reconnect()))
+                .map(|l| l.id)
+                .collect()
+        };
+        for id in ids {
+            self.reader_failed(id, "the app was in the background".into());
+        }
+    }
+
     /// A link that is not (or no longer) the first one failed: reopen it in
     /// the background as an extra link if it can be, else close it.
     fn extra_failed(&self, link: ActiveLink, reason: String) {

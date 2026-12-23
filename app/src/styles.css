@@ -772,6 +772,30 @@ html[data-mobile] [data-touch] { min-height: 32px; min-width: 32px; }
 html[data-mobile] [data-drag-handle] { opacity: 1; height: 22px; top: -12px; }
 /* The app is one fixed screen: the page itself never scrolls or bounces (scrolling happens inside panels). */
 html[data-mobile], html[data-mobile] body { overflow: hidden; position: fixed; inset: 0; height: 100%; width: 100%; }
+/*
+  iPhone and iPad: the page fills the screen, so keep the app clear of the camera cutout, the
+  rounded corners and the home bar. The strips beside it take the colour of what they touch
+  (the view rail at the start, the panels elsewhere).
+*/
+html[data-ios] #root {
+  position: absolute; height: auto;
+  inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+html[data-ios] body {
+  --ios-rail: env(safe-area-inset-left);
+  background: linear-gradient(to right, var(--nav-bg) var(--ios-rail), var(--panel) var(--ios-rail));
+}
+html[data-ios][dir="rtl"] body {
+  --ios-rail: env(safe-area-inset-right);
+  background: linear-gradient(to left, var(--nav-bg) var(--ios-rail), var(--panel) var(--ios-rail));
+}
+/* Pop-up messages are placed against the screen, not the app. */
+html[data-ios] [data-toasts] {
+  margin: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+html[data-ios] [data-full-screen] {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
 
 /*
   Resize edges (drawers, message log, Plan mission dock). The edge is a wide, invisible hit area

@@ -21,6 +21,7 @@
   "forget": "Tirar {{name}} da tela inicial",
   "firstTitle": "Conecte seu primeiro drone",
   "firstText": "Conecte o cabo ou o rádio de telemetria, ou ligue o drone nesta rede. Não tem um drone à mão? Voe com um simulado.",
+  "firstTextMobile": "Ligue o drone e entre na rede dele, ou escaneie o QR code dele em Conexões. Não tem um drone à mão? Experimente a demo.",
   "pickUp": "Continue de onde parou",
   "planUnsaved": "Plano em andamento",
   "planPoints_one": "{{count}} ponto de passagem, ainda não salvo",

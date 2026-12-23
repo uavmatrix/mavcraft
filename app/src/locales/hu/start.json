@@ -20,6 +20,7 @@
   "forget": "{{name}} eltávolítása a kezdőképernyőről",
   "firstTitle": "Csatlakoztassa az első drónját",
   "firstText": "Csatlakoztassa a kábelt vagy a telemetriai rádiót, vagy kapcsolja be a drónt ezen a hálózaton. Nincs drón a keze ügyében? Repüljön egy szimuláltal.",
+  "firstTextMobile": "Kapcsolja be, és csatlakozzon a hálózatához, vagy olvassa be a QR-kódját a Kapcsolatok alatt. Nincs drón a keze ügyében? Próbálja ki a bemutatót.",
   "pickUp": "Folytassa, ahol abbahagyta",
   "planUnsaved": "Folyamatban lévő terv",
   "planPoints_one": "{{count}} útpont, még nincs mentve",

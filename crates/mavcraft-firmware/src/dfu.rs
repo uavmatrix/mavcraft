@@ -633,7 +633,7 @@ impl<I: DfuIo> Dfu<I> {
 }
 
 /// Real USB access.
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub mod usb {
     use std::time::{Duration, Instant};
 
@@ -1060,8 +1060,8 @@ pub(crate) mod fake {
     }
 }
 
-/// Android builds never flash over USB: the same calls, always "not found".
-#[cfg(target_os = "android")]
+/// Phone and tablet builds never flash over USB: the same calls, always "not found".
+#[cfg(any(target_os = "android", target_os = "ios"))]
 pub mod usb {
     use std::time::Duration;
 

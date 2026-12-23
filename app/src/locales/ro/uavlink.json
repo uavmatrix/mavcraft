@@ -2,7 +2,7 @@
   "scanHelp": "Scanează codul QR de pe pagina Acces de la distanță a dronei ({{brand}}) ca să te conectezi.",
   "scan": {
     "button": "Scanează QR",
-    "denied": "Accesul la cameră este oprit. Permite-l pentru această aplicație în setările Android ca să scanezi coduri QR.",
+    "denied": "Accesul la cameră este oprit. Permite-l pentru această aplicație în setările dispozitivului ca să scanezi coduri QR.",
     "notDrone": "Acel cod QR nu este o dronă {{brand}}. Scanează-l pe cel de pe pagina Acces de la distanță a dronei."
   },
   "section": "Legătură directă {{brand}}",

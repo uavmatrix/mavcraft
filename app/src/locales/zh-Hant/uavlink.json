@@ -2,7 +2,7 @@
   "scanHelp": "請掃描無人機「遠端存取」頁面上的 QR 碼（{{brand}}）以連接。",
   "scan": {
     "button": "掃描 QR",
-    "denied": "相機權限已關閉。請在 Android 設定中允許本應用程式使用相機，以掃描 QR 碼。",
+    "denied": "相機權限已關閉。請在裝置設定中允許本應用程式使用相機，以掃描 QR 碼。",
     "notDrone": "此 QR 碼不是 {{brand}} 無人機的。請掃描無人機「遠端存取」頁面上的 QR 碼。"
   },
   "section": "{{brand}} 直連",

@@ -38,6 +38,8 @@ mod flight;
 mod follow;
 mod golive;
 mod hudout;
+#[cfg(target_os = "ios")]
+mod ios;
 mod joystick;
 mod link_doctor;
 mod logbook;
@@ -2589,6 +2591,8 @@ pub fn run() {
             diag::init(app.handle());
             uavlink::init(app.handle());
             dialog::init(app.handle());
+            #[cfg(target_os = "ios")]
+            ios::keep_awake();
             // Open maximized, on the monitor the window-state plugin put it on.
             // A window closed in true full screen (F11) stays that way.
             #[cfg(desktop)]
@@ -2603,6 +2607,8 @@ pub fn run() {
                 plugin_flight::on_core(&e);
                 let _ = emitter.emit("core", e);
             }));
+            #[cfg(target_os = "ios")]
+            ios::watch_resume(handle.clone(), gcs.clone());
             plugins::init(app.handle());
             plugin_drivers::init(app.handle());
             plugin_native::init(app.handle());

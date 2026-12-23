@@ -20,6 +20,7 @@
   "forget": "Poista {{name}} aloitusnäkymästä",
   "firstTitle": "Yhdistä ensimmäinen dronesi",
   "firstText": "Kytke sen kaapeli tai telemetriaradio, tai käynnistä se tässä verkossa. Ei dronea käsillä? Lennä simuloitu.",
+  "firstTextMobile": "Käynnistä se ja liity sen verkkoon tai skannaa sen QR-koodi Yhteydet-kohdassa. Ei dronea käsillä? Kokeile demoa.",
   "pickUp": "Jatka siitä, mihin jäit",
   "planUnsaved": "Suunnitelma kesken",
   "planPoints_one": "{{count}} välipiste, ei vielä tallennettu",

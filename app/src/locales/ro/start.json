@@ -21,6 +21,7 @@
   "forget": "Scoate {{name}} de pe ecranul de pornire",
   "firstTitle": "Conectează prima dronă",
   "firstText": "Conectează cablul sau radioul de telemetrie ori pornește drona pe această rețea. Nu ai o dronă la îndemână? Zboară cu una simulată.",
+  "firstTextMobile": "Pornește-o și conectează-te la rețeaua ei sau scanează codul ei QR din Conexiuni. Nu ai o dronă la îndemână? Încearcă demo-ul.",
   "pickUp": "Continuă de unde ai rămas",
   "planUnsaved": "Plan în lucru",
   "planPoints_one": "{{count}} punct de traseu, nesalvat încă",

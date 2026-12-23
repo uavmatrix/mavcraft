@@ -20,6 +20,7 @@
   "forget": "Ta bort {{name}} från startskärmen",
   "firstTitle": "Anslut din första drönare",
   "firstText": "Anslut dess kabel eller telemetriradio, eller starta den på det här nätverket. Ingen drönare till hands? Flyg en simulerad.",
+  "firstTextMobile": "Starta den och anslut till dess nätverk, eller skanna dess QR-kod under Anslutningar. Ingen drönare till hands? Prova demon.",
   "pickUp": "Fortsätt där du slutade",
   "planUnsaved": "Plan pågår",
   "planPoints_one": "{{count}} vägpunkt, inte sparad än",

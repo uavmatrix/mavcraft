@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- iOS asks the user with these texts, the first time each is needed. -->
+  <key>NSLocalNetworkUsageDescription</key>
+  <string>Connects to your drone, its video and its telemetry radio on this Wi-Fi network.</string>
+  <key>NSCameraUsageDescription</key>
+  <string>Scans the QR code on your drone's page to connect to it.</string>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>Plays the sound of a connected video capture device when you turn its sound on.</string>
+  <key>NSLocationWhenInUseUsageDescription</key>
+  <string>Shows where you are on the map, and lets a drone follow you when you ask it to.</string>
+  <!-- A drone's own web page and video on the local network are plain http and rtsp. -->
+  <key>NSAppTransportSecurity</key>
+  <dict>
+    <key>NSAllowsLocalNetworking</key>
+    <true/>
+  </dict>
+  <!-- Flight logs and saved missions show in the Files app. -->
+  <key>UIFileSharingEnabled</key>
+  <true/>
+  <key>LSSupportsOpeningDocumentsInPlace</key>
+  <true/>
+</dict>
+</plist>

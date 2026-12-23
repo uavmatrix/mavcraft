@@ -1,0 +1,7 @@
+# Written by XcodeGen from project.yml, and by the build.
+*.xcodeproj/
+mavcraft_iOS/
+assets/
+Externals/
+build/
+xcuserdata/

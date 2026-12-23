@@ -19,6 +19,7 @@
   "forget": "將 {{name}} 從開始畫面移除",
   "firstTitle": "連線第一架無人機",
   "firstText": "插上傳輸線或數傳電台，或在此網路上為無人機開機。手邊沒有無人機？可以飛模擬無人機。",
+  "firstTextMobile": "為無人機開機並加入它的網路，或在「連線」中掃描它的 QR 碼。手邊沒有無人機？可以試試示範。",
   "pickUp": "從上次的地方繼續",
   "planUnsaved": "規劃中",
   "planPoints_other": "{{count}} 個航點，尚未儲存",

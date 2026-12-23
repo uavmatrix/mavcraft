@@ -151,8 +151,14 @@ impl Default for LinkConfig {
 
 impl LinkConfig {
     /// Links that can fail and come back (a USB radio unplugged, a TCP server
-    /// restarted). UDP listening never fails, so it isn't reopened.
+    /// restarted). UDP never fails, so it isn't reopened, except on iPhone
+    /// and iPad: iOS takes the sockets of an app in the background away.
     pub fn can_reconnect(&self) -> bool {
+        if cfg!(target_os = "ios")
+            && matches!(self, LinkConfig::Udp { .. } | LinkConfig::UdpOut { .. })
+        {
+            return true;
+        }
         matches!(
             self,
             LinkConfig::Tcp { .. }

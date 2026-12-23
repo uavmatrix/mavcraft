@@ -2,7 +2,7 @@
 //! firmware install, MAVLink inspector and vehicle tools. Progress goes to the
 //! UI as `tools` events; no protocol logic lives here.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -806,7 +806,7 @@ pub async fn log_pick_dir() -> Option<String> {
 
 /// Open a folder (or the folder holding a file) in the system file manager.
 #[tauri::command]
-pub fn reveal(path: String) -> CmdResult<()> {
+pub fn reveal(app: AppHandle, path: String) -> CmdResult<()> {
     let p = PathBuf::from(&path);
     let dir = if p.is_dir() {
         p
@@ -814,17 +814,35 @@ pub fn reveal(path: String) -> CmdResult<()> {
         p.parent().map(|d| d.to_path_buf()).unwrap_or(p)
     };
     let _ = std::fs::create_dir_all(&dir);
-    #[cfg(target_os = "windows")]
-    let cmd = "explorer";
-    #[cfg(target_os = "macos")]
-    let cmd = "open";
-    #[cfg(all(not(target_os = "windows"), not(target_os = "macos")))]
-    let cmd = "xdg-open";
+    show_folder(&app, &dir)
+}
+
+/// Show `dir` in the system file manager.
+#[cfg(not(target_os = "ios"))]
+pub fn show_folder(_app: &AppHandle, dir: &Path) -> CmdResult<()> {
+    let cmd = if cfg!(target_os = "windows") {
+        "explorer"
+    } else if cfg!(target_os = "macos") {
+        "open"
+    } else {
+        "xdg-open"
+    };
     std::process::Command::new(cmd)
-        .arg(&dir)
+        .arg(dir)
         .spawn()
         .map(|_| ())
         .map_err(io_err)
+}
+
+/// Show `dir` in the Files app, which has the app's Documents folder.
+#[cfg(target_os = "ios")]
+pub fn show_folder(app: &AppHandle, dir: &Path) -> CmdResult<()> {
+    use tauri_plugin_opener::OpenerExt;
+    let mut url = url::Url::from_file_path(dir)
+        .map_err(|_| io_err("not a full path"))?
+        .to_string();
+    url.replace_range(.."file".len(), "shareddocuments");
+    app.opener().open_url(url, None::<&str>).map_err(io_err)
 }
 
 // ------------------------------------------------------------------ inspector and vehicle tools

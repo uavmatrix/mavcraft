@@ -22,6 +22,7 @@ import { aircraftName, useLogbook, type Flight } from "../lib/logbook";
 import { reviewLog } from "../lib/logLibrary";
 import { refreshLibrary, useLibrary } from "../lib/missionLibrary";
 import { handleOpened } from "../lib/openedFiles";
+import { isMobile } from "../lib/platform";
 import { ago, took } from "../lib/ago";
 import { ridge } from "../lib/ridges";
 import { fleetLinkName, forgetLoadedFleet, openFleet, openTogether, useSavedFleets } from "../lib/savedFleets";
@@ -29,7 +30,7 @@ import { guardLinkChange } from "../lib/safety";
 import { useStart } from "../lib/startScreen";
 import { useApp } from "../lib/store";
 import { useTools } from "../lib/tools";
-import { droneBrand, isUavlink, UAVLINK_PREFIX, uavlinkId } from "../lib/uavlink";
+import { droneBrand, isUavlink, UAVLINK_PREFIX, uavlinkId, useDefaultBrand } from "../lib/uavlink";
 import { useUnits } from "../lib/units";
 
 /** What stands on the first start, before any drone is known. */
@@ -74,6 +75,7 @@ export function StartView() {
   const linkUrl = useApp((s) => s.linkUrl);
   const [busy, setBusy] = useState(false);
   const book = useLogbook((s) => s.view);
+  const brand = useDefaultBrand();
   // "2 minutes ago" moves on by itself.
   const [, tick] = useState(0);
   useEffect(() => {
@@ -149,7 +151,7 @@ export function StartView() {
                 // The name is the title already, and so is the address of a link without one.
                 linkName(hero.link) && viaOf(hero.link)
               ) : (
-                t("start.firstText")
+                t(isMobile ? "start.firstTextMobile" : "start.firstText")
               )}
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-2.5">
@@ -164,9 +166,12 @@ export function StartView() {
               )}
               {!hero && (
                 <>
-                  <button data-drawer-tabs className="btn h-12 px-5 rounded-xl text-[15px] font-medium gap-2" onClick={() => useApp.getState().openDrawer("sim")}>
-                    <FlaskConical size={16} /> {t("sim.button")}
-                  </button>
+                  {/* Phones and tablets can't run the simulator. */}
+                  {!isMobile && (
+                    <button data-drawer-tabs className="btn h-12 px-5 rounded-xl text-[15px] font-medium gap-2" onClick={() => useApp.getState().openDrawer("sim")}>
+                      <FlaskConical size={16} /> {t("sim.button")}
+                    </button>
+                  )}
                   <button className="btn h-12 px-5 rounded-xl text-[15px] font-medium gap-2" onClick={() => void startDemoMode()}>
                     <Play size={16} /> {t("demo.button")}
                   </button>
@@ -214,7 +219,7 @@ export function StartView() {
             <span className="flex items-center gap-2.5 text-[16px] font-semibold">
               <Plus size={18} className="text-primary" /> {t("start.add")}
             </span>
-            <span className="mt-1.5 text-[13px] leading-snug text-muted">{rest.length > MAX_CARDS ? t("start.more", { n: rest.length - MAX_CARDS }) : t("start.addHelp")}</span>
+            <span className="mt-1.5 text-[13px] leading-snug text-muted">{rest.length > MAX_CARDS ? t("start.more", { n: rest.length - MAX_CARDS }) : isMobile ? t("uavlink.scanHelp", { brand }) : t("start.addHelp")}</span>
           </button>
         </section>
 

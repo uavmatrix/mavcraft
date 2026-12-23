@@ -2,7 +2,7 @@
   "scanHelp": "Escanea el código QR de la página Acceso remoto del dron ({{brand}}) para conectar.",
   "scan": {
     "button": "Escanear QR",
-    "denied": "El acceso a la cámara está desactivado. Permítelo para esta app en los ajustes de Android para escanear códigos QR.",
+    "denied": "El acceso a la cámara está desactivado. Permítelo para esta app en los ajustes del dispositivo para escanear códigos QR.",
     "notDrone": "Ese código QR no es de un dron {{brand}}. Escanea el de la página Acceso remoto del dron."
   },
   "section": "Enlace directo {{brand}}",

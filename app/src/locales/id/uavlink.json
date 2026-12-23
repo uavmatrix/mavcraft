@@ -2,7 +2,7 @@
   "scanHelp": "Pindai kode QR di halaman Remote Access drone ({{brand}}) untuk terhubung.",
   "scan": {
     "button": "Pindai QR",
-    "denied": "Akses kamera nonaktif. Izinkan untuk aplikasi ini di pengaturan Android untuk memindai kode QR.",
+    "denied": "Akses kamera nonaktif. Izinkan untuk aplikasi ini di pengaturan perangkat untuk memindai kode QR.",
     "notDrone": "Kode QR itu bukan drone {{brand}}. Pindai yang ada di halaman Remote Access drone."
   },
   "section": "Tautan langsung {{brand}}",

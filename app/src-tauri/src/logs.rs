@@ -158,7 +158,11 @@ pub async fn logs_pick_dir() -> Option<String> {
 
 /// Show the log folder (or a file's folder) in the system file manager.
 #[tauri::command]
-pub fn logs_open_folder(state: State<'_, AppState>, path: Option<String>) -> CmdResult<()> {
+pub fn logs_open_folder(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    path: Option<String>,
+) -> CmdResult<()> {
     let dir = match path.map(PathBuf::from) {
         Some(p) if p.is_file() => p.parent().map(Path::to_path_buf),
         Some(p) => Some(p),
@@ -166,18 +170,7 @@ pub fn logs_open_folder(state: State<'_, AppState>, path: Option<String>) -> Cmd
     }
     .ok_or_else(|| io_err("no folder"))?;
     std::fs::create_dir_all(&dir).map_err(io_err)?;
-    let opener = if cfg!(target_os = "windows") {
-        "explorer"
-    } else if cfg!(target_os = "macos") {
-        "open"
-    } else {
-        "xdg-open"
-    };
-    std::process::Command::new(opener)
-        .arg(&dir)
-        .spawn()
-        .map_err(io_err)?;
-    Ok(())
+    crate::tools::show_folder(&app, &dir)
 }
 
 #[tauri::command]
