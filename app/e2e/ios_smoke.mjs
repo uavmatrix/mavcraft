@@ -4,17 +4,60 @@
 // to a simulated vehicle over UDP, plays an RTP/H.264 stream, and picks both up
 // again after the app was frozen the way iOS freezes it in the background.
 // A simulator shares the Mac's network, so vehicle and video send to 127.0.0.1.
-import { execFileSync, spawn } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { execFile, spawn } from "node:child_process";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 const [app, vehicle, out, ...named] = process.argv.slice(2);
-const DEVICES = named.length ? named : ["iPhone 17 Pro", "iPad Pro 13-inch (M5)"];
+const DEVICES = named.length ? named : ["iPhone 17 Pro Max", "iPad Pro 13-inch (M5)"];
 const ID = "com.uavmatrix.mavcraft";
 mkdirSync(out, { recursive: true });
-const sim = (...a) => execFileSync("xcrun", ["simctl", ...a], { encoding: "utf8" });
+/** Runs a tool, and gives up on it after `ms`: simctl can hang for good on a busy Mac. */
+const run = (cmd, args, ms = 60000) =>
+  new Promise((done, fail) => {
+    const t = Date.now();
+    execFile(cmd, args, { encoding: "utf8", timeout: ms, killSignal: "SIGKILL" }, (e, stdout, stderr) => {
+      const what = `${cmd} ${args.slice(0, 3).join(" ")}`;
+      const took = Date.now() - t;
+      if (took > 5000) console.log(`  ${what}: ${Math.round(took / 1000)} s`);
+      if (e) fail(new Error(e.killed ? `${what} hung for ${ms / 1000} s` : `${what}: ${stderr || e.message}`));
+      else done(stdout);
+    });
+  });
+const sim = (...a) => run("xcrun", ["simctl", ...a]);
+/** The simulator called `name` on the newest iOS: the Mac has one of each name per iOS version. */
+async function find(name) {
+  const { devices } = JSON.parse(await run("xcrun", ["simctl", "list", "devices", "available", "--json"], 120000));
+  const version = (os) => os.match(/iOS-(\d+)-(\d+)/)?.slice(1).map(Number) ?? [0, 0];
+  const all = Object.entries(devices)
+    .flatMap(([os, list]) => list.filter((d) => d.name === name).map((d) => ({ udid: d.udid, v: version(os) })))
+    .sort((a, b) => b.v[0] - a.v[0] || b.v[1] - a.v[1]);
+  if (!all.length) throw new Error("no such simulator on this Mac");
+  console.log(`${name}: iOS ${all[0].v.join(".")}, ${all[0].udid}`);
+  return all[0].udid;
+}
+/** Starts the simulator and waits until it is up. The first start on a new Mac takes minutes. */
+async function boot(name) {
+  for (let i = 0; ; i++) {
+    try {
+      return await run("xcrun", ["simctl", "bootstatus", name, "-b"], 240000);
+    } catch (e) {
+      if (i === 1) throw e;
+      console.log(`${name}: ${e.message}, starting it again`);
+      await sim("shutdown", name).catch(() => {});
+    }
+  }
+}
+/** The picture as text in the log: the only way to it without signing in to GitHub. */
+async function toLog(png, width) {
+  const jpg = png.replace(/png$/, "jpg");
+  await run("sips", ["-s", "format", "jpeg", "-s", "formatOptions", width ? "60" : "90", ...(width ? ["-Z", String(width)] : []), png, "--out", jpg]);
+  const lines = readFileSync(jpg).toString("base64").match(/.{1,4000}/g);
+  const n = jpg.split("/").pop();
+  console.log(`::group::${n}\n${lines.map((l) => `@@${n} ${l}`).join("\n")}\n::endgroup::`);
+}
 
 // The page (ios_page.js) asks for work and posts the answer.
 let job = null;
@@ -84,13 +127,24 @@ async function videoMoves(ms) {
 
 async function check(name) {
   const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/-$/, "");
-  const shot = (what) => sim("io", name, "screenshot", join(out, `${slug}-${what}.png`));
+  const shot = async (what, width = 1000) => {
+    const png = join(out, `${slug}-${what}.png`);
+    await sim("io", id, "screenshot", png);
+    await toLog(png, width);
+  };
   const step = (s) => console.log(`${name}: ${s}`);
-  sim("bootstatus", name, "-b");
-  sim("install", name, app);
-  sim("privacy", name, "grant", "location", ID);
-  seen = 0;
-  const pid = Number(sim("launch", "--terminate-running-process", `--stdout=${join(out, slug)}.log`, `--stderr=${join(out, slug)}.err`, name, ID).split(":").pop());
+  const id = await find(name);
+  await boot(id);
+  step("simulator is up");
+  await run("xcrun", ["simctl", "install", id, app], 180000);
+  await sim("privacy", id, "grant", "location", ID);
+  const launch = async () => {
+    seen = 0;
+    const said = await sim("launch", "--terminate-running-process", `--stdout=${join(out, slug)}.log`, `--stderr=${join(out, slug)}.err`, id, ID);
+    return Number(said.split(":").pop());
+  };
+  const pid = await launch();
+  step("app started");
   const kids = [];
   try {
     await until("the page", 90000, () => seen > 0);
@@ -115,7 +169,7 @@ async function check(name) {
     // The alpha notice.
     await until("the start screen", 20000, () => page(`document.querySelector(".z-2900 .btn-primary")?.click(); return !!document.querySelector("[data-testid=start-connect]") && !document.querySelector(".z-2900")`));
     await sleep(2000);
-    shot("start");
+    await shot("start");
     step("start screen");
 
     kids.push(spawn(vehicle, ["14550", "1"], { stdio: "ignore" }));
@@ -132,7 +186,7 @@ async function check(name) {
     step("vehicle connected");
     await videoMoves(70000);
     await sleep(3000);
-    shot("fly");
+    await shot("fly");
     step("video plays");
 
     // Frozen like in the background, then running again.
@@ -143,30 +197,48 @@ async function check(name) {
     await sleep(6000);
     await until("fresh telemetry after the freeze", 20000, () => page(TELEMETRY_FRESH));
     await videoMoves(30000);
-    shot("resumed");
+    await shot("resumed");
     step("vehicle and video are back after 9 s in the background");
     await page(`document.querySelectorAll("nav button")[1].click()`);
     await sleep(3000);
-    shot("plan");
+    await shot("plan");
+    for (const k of kids.splice(0)) k.kill();
+    await storeShots(launch, shot).then(
+      () => step("App Store pictures taken"),
+      (e) => console.log(`::warning::${name}: no App Store pictures: ${e.message}`),
+    );
   } catch (e) {
-    shot("failed");
+    await shot("failed").catch((x) => console.log(String(x)));
     console.log(await page(`return document.body.innerText.slice(0, 1500)`).catch((x) => String(x)));
     throw e;
   } finally {
     for (const k of kids) k.kill();
-    sim("terminate", name, ID);
+    await sim("shutdown", id).catch((e) => console.log(String(e)));
   }
 }
 
-const failed = [];
-// Started together, checked one by one: they share the Mac's ports.
-for (const d of DEVICES) {
-  try {
-    sim("boot", d);
-  } catch (e) {
-    console.log(String(e.stderr ?? e));
-  }
+/** The demo flying, for the App Store page, in the size Apple asks for. */
+async function storeShots(launch, shot) {
+  await launch();
+  await until("the page", 60000, () => seen > 0);
+  await until("the demo", 40000, () =>
+    page(`
+      if ([...document.querySelectorAll("span")].some((x) => x.textContent === "DEMO")) return true;
+      document.querySelector(".z-2900 .btn-primary")?.click();
+      [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Demo" && !b.disabled)?.click();
+      return false;`),
+  );
+  await sleep(40000); // Until they are up and on their way.
+  await shot("store-fly", 0);
+  await page(`document.querySelector("button[title^='Swap']")?.click()`);
+  await sleep(6000);
+  await shot("store-map", 0);
+  await page(`document.querySelectorAll("nav button")[1].click()`);
+  await sleep(6000);
+  await shot("store-plan", 0);
 }
+
+const failed = [];
 for (const d of DEVICES) {
   await check(d).catch((e) => {
     console.error(`${d} FAILED: ${e.message}`);

@@ -4,7 +4,8 @@ name: iOS
 #   simulator:  on PRs that touch the iOS parts: a debug build with a small test
 #               script in its page, driven on an iPhone and an iPad simulator
 #               against a simulated vehicle and an RTP/H.264 stream
-#               (app/e2e/ios_smoke.mjs). Screenshots are kept 1 day.
+#               (app/e2e/ios_smoke.mjs). Screenshots are kept 1 day, also
+#               the demo in the sizes the App Store asks for.
 #   testflight: for every published release, and by hand (Actions > iOS > Run
 #               workflow): a signed build, sent to App Store Connect. Testers get
 #               it in the TestFlight app once Apple has processed it (usually 10
@@ -81,7 +82,7 @@ jobs:
       - name: Simulated vehicle
         run: cargo build -p mavcraft-sim --example pair_demo
       - name: Drive it
-        timeout-minutes: 20
+        timeout-minutes: 35
         run: |
           app=$(find app/src-tauri/gen/apple/build -maxdepth 4 -name '*.app' -type d | head -1)
           [ -n "$app" ] || { find app/src-tauri/gen/apple/build -maxdepth 4; exit 1; }
