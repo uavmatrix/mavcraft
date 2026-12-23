@@ -1009,13 +1009,9 @@ fn find_board(
             std::thread::sleep(Duration::from_millis(50));
         }
     }
-    // The cable was pulled out first: the link waiting for it would take the
-    // bootloader's port, and the bootloader only waits a few seconds.
-    if !passive {
-        if let Some(url) = g.release_waiting_serial() {
-            *closed_link.lock().unwrap() = Some(url);
-        }
-    }
+    // A link that waits for its cable could take the bootloader's port first.
+    // Once found, the board holds the port itself.
+    let _pause = g.pause_serial_reopening();
     emit(app, ToolsEvent::FwSearching);
     let bl = mavcraft_firmware::bootloader::find_bootloader_with(wait, cancel, &|left| {
         emit(

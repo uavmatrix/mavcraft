@@ -138,34 +138,50 @@ fn a_cable_put_back_brings_the_vehicle_back() {
 }
 
 /// The firmware page looks for the bootloader of a board that is plugged in
-/// again: the link that waits for the cable must leave it the port.
+/// again: a link that waits for its cable must leave it the port meanwhile,
+/// also when it is not the only link, and come back afterwards.
 #[test]
 fn a_waiting_link_leaves_the_port_to_the_bootloader() {
-    let waiting = Arc::new(AtomicBool::new(false));
-    let w = waiting.clone();
-    let gcs = Gcs::new(Arc::new(move |e| {
-        if matches!(e, CoreEvent::LinkReconnecting { .. }) {
-            w.store(true, Ordering::SeqCst);
+    for second in [false, true] {
+        let (lost, back) = (
+            Arc::new(AtomicBool::new(false)),
+            Arc::new(AtomicBool::new(false)),
+        );
+        let (l, b) = (lost.clone(), back.clone());
+        let gcs = Gcs::new(Arc::new(move |e| match e {
+            CoreEvent::LinkReconnecting { .. } => l.store(true, Ordering::SeqCst),
+            CoreEvent::LinkRestored { .. } => b.store(true, Ordering::SeqCst),
+            _ => {}
+        }));
+        let device = Device::plug_in("mavcraft-boot", heartbeat());
+        if second {
+            let other = LinkConfig::Udp {
+                bind: "127.0.0.1".into(),
+                port: 0,
+            };
+            gcs.connect(&other).unwrap();
         }
-    }));
-    let device = Device::plug_in("mavcraft-boot", heartbeat());
-    let link = device.link();
-    gcs.connect(&link).unwrap();
-    assert_eq!(gcs.release_waiting_serial(), None, "the link is open");
-    wait_until("the vehicle", Duration::from_secs(5), || {
-        !gcs.fleet().is_empty()
-    });
-    drop(device);
-    wait_until("the lost port", Duration::from_secs(5), || {
-        waiting.load(Ordering::SeqCst)
-    });
-    assert_eq!(gcs.release_waiting_serial(), Some(link.to_url()));
+        gcs.add_link(&device.link()).unwrap();
+        wait_until("the vehicle", Duration::from_secs(5), || {
+            !gcs.fleet().is_empty()
+        });
+        drop(device);
+        wait_until("the lost port", Duration::from_secs(5), || {
+            lost.load(Ordering::SeqCst)
+        });
 
-    let device = Device::plug_in("mavcraft-boot", vec![]);
-    let t = Instant::now();
-    while t.elapsed() < Duration::from_secs(4) {
-        assert!(!device.held(), "the link took the port");
-        sleep(Duration::from_millis(20));
+        let pause = gcs.pause_serial_reopening();
+        let device = Device::plug_in("mavcraft-boot", heartbeat());
+        let t = Instant::now();
+        while t.elapsed() < Duration::from_secs(4) {
+            assert!(!device.held(), "the link took the port");
+            sleep(Duration::from_millis(20));
+        }
+        drop(pause);
+        wait_until("the port again", Duration::from_secs(5), || {
+            device.held() && back.load(Ordering::SeqCst)
+        });
+        gcs.disconnect();
     }
 }
 
