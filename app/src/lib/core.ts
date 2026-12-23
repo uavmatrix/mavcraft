@@ -1286,7 +1286,7 @@ export type FleetAction =
   | { kind: "flyTo"; lat: number; lon: number; alt: number; points?: [number, number, number, number][] }
   | { kind: "orbit"; lat: number; lon: number; radius: number; clockwise: boolean; speed: number; alt: number | null; adjust?: boolean }
   /** Heights above each vehicle's home, m (`alt` for one without an entry in `alts`). */
-  | { kind: "roi"; lat: number; lon: number; alt: number; alts?: [number, number][] }
+  | { kind: "roi"; lat: number; lon: number; alt: number; alts?: [number, number][]; aims?: [number, number][] }
   | { kind: "roiNone" }
   | { kind: "triggerCamera" }
   | { kind: "setHome"; lat: number; lon: number; alt: number | null }
@@ -1748,6 +1748,10 @@ export const core = {
   /** Returns the job id; progress arrives as `fleetJob` events. */
   /** `gap`: seconds between vehicles, in `targets` order (spaced start). */
   fleetRun: (action: FleetAction, targets: number[], gap?: number) => invoke<number>("fleet_run", gap ? { action, targets, gap } : { action, targets }),
+  /** The cameras of `sysids` are being aimed at a place that needs a lookup first: each vehicle's aim, for the "roi" action. */
+  aimBegin: (sysids: number[]) => invoke<number[]>("aim_begin", { sysids }),
+  /** Each camera's newest aim: another one than `aimBegin` gave means it was aimed again, from any window or the joystick. */
+  latestAims: (sysids: number[]) => invoke<number[]>("latest_aims", { sysids }),
   fleetForget: (sysid: number) => invoke<ForgetOutcome>("fleet_forget", { sysid }),
   setPaired: (sysids: number[]) => invoke<void>("set_paired", { sysids }),
   pairingState: () => invoke<PairingState>("pairing_state"),

@@ -117,6 +117,17 @@ pub fn fleet_run(
         .fleet_run_spaced(action, targets, gap.unwrap_or(0.0))?)
 }
 
+/// A camera aim that first looks something up: see `Gcs::aim_begin`.
+#[tauri::command]
+pub fn aim_begin(state: State<'_, AppState>, sysids: Vec<u8>) -> Vec<u64> {
+    state.gcs.aim_begin(&sysids)
+}
+
+#[tauri::command]
+pub fn latest_aims(state: State<'_, AppState>, sysids: Vec<u8>) -> Vec<u64> {
+    state.gcs.latest_aims(&sysids)
+}
+
 #[tauri::command]
 pub async fn fleet_forget(state: State<'_, AppState>, sysid: u8) -> CmdResult<ForgetOutcome> {
     blocking(&state.gcs, move |g| g.fleet_forget(sysid)).await

@@ -346,7 +346,8 @@ export function mapCommand(kind: ActionKind, opts: PlanOptions, preview = false,
   const vs = useFleet.getState().vehicles.filter((v) => targets.includes(v.sysid));
   const plan = planAction(kind, vs, { wingmen: formationWingmen(vehicleName), ...opts });
   if (preview || plan.risky) {
-    openPreview(kind, targets, opts, "map");
+    // Confirming the preview is a new aim of its own.
+    openPreview(kind, targets, { ...opts, aims: undefined }, "map");
     return;
   }
   if (plan.sends === 0) {
@@ -369,10 +370,15 @@ async function groundSoon(lat: number, lon: number): Promise<number | null> {
  * map's ground there less the map's ground at home, so an offset between the
  * map and the vehicle's sea level doesn't tilt the camera. Without elevation
  * data it aims at home's height, and the preview says so.
+ *
+ * The lookup can take 2 s. If the pilot aims the camera elsewhere or stops
+ * pointing meanwhile, that stands and the late aim is dropped. The core keeps
+ * track, because the joystick and the other windows aim it too.
  */
 export async function mapRoiCommand(point: { lat: number; lon: number }) {
   // The vehicles the menu showed, as for mapHomeCommand.
   const targets = mapTargets();
+  const aims = core.aimBegin(targets);
   const vs = useFleet.getState().vehicles.filter((v) => targets.includes(v.sysid) && v.has_home);
   const [there, ...homes] = await Promise.all([groundSoon(point.lat, point.lon), ...vs.map((v) => groundSoon(v.home_lat, v.home_lon))]);
   const aimAlts: Record<number, number> = {};
@@ -380,7 +386,10 @@ export async function mapRoiCommand(point: { lat: number; lon: number }) {
     const home = homes[i];
     if (there !== null && home !== null) aimAlts[v.sysid] = Math.round((there - home) * 10) / 10;
   });
-  mapCommand("roi", { point, aimAlts }, false, targets);
+  const [begun, latest] = [await aims, await core.latestAims(targets)];
+  const still = targets.filter((_, i) => latest[i] === begun[i]);
+  if (targets.length && !still.length) return;
+  mapCommand("roi", { point, aimAlts, aims: Object.fromEntries(targets.map((s, i) => [s, begun[i]])) }, false, still);
 }
 
 /**
