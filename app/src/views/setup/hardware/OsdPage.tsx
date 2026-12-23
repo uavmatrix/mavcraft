@@ -21,6 +21,7 @@ import {
   pendingWrites,
   screenGrid,
   screenItems,
+  screenListed,
   SWITCH_METHODS,
   UNITS,
   WARNINGS,
@@ -153,6 +154,9 @@ function OsdEditor() {
   const listed = items.filter((i) => !q || name(i.key).toLowerCase().includes(q) || i.key.toLowerCase().includes(q));
   const shown = items.filter((i) => i.en).length;
   const screenOn = (val(`OSD${screen}_ENABLE`) ?? 0) !== 0;
+  const isListed = screenListed(params, screen);
+  // Written, and only a reboot is missing.
+  const rebootLists = !isListed && screenOn && (params[`OSD${screen}_ENABLE`]?.value ?? 0) !== 0;
   const hd = type === MSP_DISPLAYPORT && grid.cols > 30;
 
   const select_ = (pname: string, opts: { v: number; label: string }[], extra?: React.ReactNode) =>
@@ -253,14 +257,19 @@ function OsdEditor() {
               wide={hd}
               nameOf={name}
             />
-            {(!screenOn || items.length === 0) && (
+            {(!screenOn || !isListed) && (
               <div className="absolute inset-0 flex flex-col gap-2 items-center justify-center bg-black/45 rounded-md text-center px-6">
                 {!screenOn && (
                   <button className="btn btn-primary" onClick={() => edit({ [`OSD${screen}_ENABLE`]: 1 })}>
                     {t("osd.enableScreen", { n: screen })}
                   </button>
                 )}
-                {items.length === 0 && <p className="text-[12px] text-white/90 max-w-[360px]">{t("osd.noItemsYet")}</p>}
+                {!isListed && <p className="text-[12px] text-white/90 max-w-[360px]">{t("osd.noItemsYet")}</p>}
+                {rebootLists && (
+                  <ConfirmButton className="btn btn-primary" disabled={armed} confirmText={t("osd.rebootConfirm")} onConfirm={() => run(core.reboot(), "actions.rebooting")}>
+                    {t("osd.reboot")}
+                  </ConfirmButton>
+                )}
               </div>
             )}
           </div>
@@ -355,7 +364,7 @@ function OsdEditor() {
                     {screens
                       .filter((n) => n !== screen && isParamScreen(n) === isParamScreen(screen))
                       .map((n) => (
-                        <option key={n} value={n}>
+                        <option key={n} value={n} disabled={!screenListed(params, n)} title={screenListed(params, n) ? undefined : t("osd.noItemsYet")}>
                           {isParamScreen(n) ? t("osd.paramScreen", { n: n - 4 }) : t("osd.screen", { n })}
                         </option>
                       ))}
