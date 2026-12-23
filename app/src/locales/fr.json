@@ -1383,7 +1383,9 @@
       "5": "Y6",
       "6": "Hélico",
       "7": "Tri",
-      "10": "Single",
+      "8": "Single",
+      "9": "Coax",
+      "10": "BiCopter / Tailsitter",
       "11": "Hélico double",
       "12": "DodecaHexa",
       "13": "HeliQuad",
@@ -1395,12 +1397,16 @@
       "1": "X",
       "2": "V",
       "3": "H",
+      "4": "V-tail",
+      "5": "A-tail",
       "10": "Y6B",
       "11": "Y6F",
       "12": "BetaFlight X",
       "13": "DJI X",
       "14": "X horaire",
-      "18": "BetaFlight X inversé"
+      "15": "I",
+      "18": "BetaFlight X inversé",
+      "19": "Y4"
     },
     "roverFrameClass": {
       "0": "Non défini",
@@ -1642,7 +1648,8 @@
         "rebooting": "Redémarrage, puis nouvelle lecture des réglages…",
         "notBack": "L'autopilote n'est pas revenu après le redémarrage. Vérifiez la liaison, puis relisez les paramètres.",
         "unsaved_many": "{{count}} modifications non enregistrées"
-      }
+      },
+      "rebootToArm": "Après un calibrage du compas, ArduPilot refuse d'armer tant qu'il n'a pas redémarré."
     },
     "radio": {
       "title": "Calibration radio",
@@ -5341,6 +5348,11 @@
       "title": "Installer {{file}} de {{plugin}} sur le drone ?",
       "body": "Il s'exécute sur le contrôleur de vol au redémarrage du scripting ou du drone.",
       "ok": "Installer sur le drone"
+    },
+    "paramRange": {
+      "title": "Écrire hors de la plage recommandée ?",
+      "body": "{{list}}. ArduPilot accepte ces valeurs, mais elles sont hors de la plage qu'il recommande.",
+      "ok": "Écrire quand même"
     }
   },
   "licences": {

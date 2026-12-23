@@ -1339,7 +1339,9 @@
       "5": "Y6",
       "6": "直升機",
       "7": "Tri",
-      "10": "Single",
+      "8": "Single",
+      "9": "共軸",
+      "10": "BiCopter / Tailsitter",
       "11": "雙旋翼直升機",
       "12": "DodecaHexa",
       "13": "HeliQuad",
@@ -1351,12 +1353,16 @@
       "1": "X",
       "2": "V",
       "3": "H",
+      "4": "V-tail",
+      "5": "A-tail",
       "10": "Y6B",
       "11": "Y6F",
       "12": "BetaFlight X",
       "13": "DJI X",
       "14": "Clockwise X",
-      "18": "BetaFlight X 反向"
+      "15": "I",
+      "18": "BetaFlight X 反向",
+      "19": "Y4"
     },
     "roverFrameClass": {
       "0": "未定義",
@@ -1596,7 +1602,8 @@
         },
         "rebooting": "正在重新啟動，接著重新讀取設定…",
         "notBack": "自動駕駛儀重新啟動後未回應。請檢查連線，然後再次讀取參數。"
-      }
+      },
+      "rebootToArm": "羅盤校準後，ArduPilot 重新啟動之前無法解鎖。"
     },
     "radio": {
       "title": "遙控器校正",
@@ -5258,6 +5265,11 @@
       "title": "要將來自 {{plugin}} 的 {{file}} 安裝到無人機上嗎？",
       "body": "腳本功能重新啟動或無人機重開機後，會在飛控上執行。",
       "ok": "安裝到無人機"
+    },
+    "paramRange": {
+      "title": "寫入建議範圍之外的值？",
+      "body": "{{list}}。ArduPilot 接受這些值，但它們超出了其建議範圍。",
+      "ok": "仍然寫入"
     }
   },
   "licences": {

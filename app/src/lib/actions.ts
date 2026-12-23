@@ -1,6 +1,7 @@
 import i18n from "../i18n";
 import { applySigning } from "./signing";
 import { core, isCoreError, onCoreEvent, subscribeTelemetry, type CoreEvent, type StatusText } from "./core";
+import { resetCompassCal, watchCompassReboots } from "./compassReboot";
 import { noteParamChanged, onlyFrameParams, noteParamsLoaded, noteVehicleKind, resetFrameBoot, trackReboot } from "./frameReboot";
 import { onRebootSent } from "./rebootWatch";
 import { forgetVehicles, missionRefusalText } from "./planOnVehicle";
@@ -207,7 +208,11 @@ export async function startBridge(secondary = false) {
   started = true;
   isSecondary = secondary;
   // A new session: what each vehicle booted with is learned again (pop-outs share the main window's).
-  if (!secondary) resetFrameBoot();
+  if (!secondary) {
+    resetFrameBoot();
+    resetCompassCal();
+  }
+  watchCompassReboots();
   const app = useApp.getState;
   await subscribeTelemetry((tel) => {
     if (demoMuted()) return;

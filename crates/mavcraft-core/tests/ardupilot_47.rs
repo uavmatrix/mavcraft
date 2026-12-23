@@ -86,6 +86,8 @@ fn old_and_new_names_on_a_47_vehicle() {
     assert_eq!(gcs.param("RTL_ALT_M"), Some(25.0));
     assert_eq!(gcs.set_param("RTL_ALT_M", 30.0).unwrap(), 30.0);
     assert_eq!(gcs.param("RTL_ALT"), Some(3000.0));
+    let v = gcs.set_param("RTL_ALT_M", 15.1).unwrap();
+    assert!((v - 15.1).abs() < 1e-4, "{v}");
 
     // Arming checks off and on again, through the inverted 4.7 bitmask.
     assert_eq!(gcs.set_param("ARMING_CHECK", 0.0).unwrap(), 0.0);

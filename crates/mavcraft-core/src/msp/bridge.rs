@@ -358,7 +358,9 @@ pub(crate) fn open(t: &Transport) -> Result<(Connection, Guard), Error> {
                         .read_timeout(Duration::from_millis(1))
                         .connect::<MavMessage>()
                         .map_err(|e| Error::Open(url.clone(), e.to_string()))?;
-                out.setup_signing(crate::signing::config());
+                // The board's side of the link: its messages come from another
+                // system, so the link id doesn't matter.
+                out.setup_signing(crate::signing::config().map(|(c, _)| c));
                 let stop = Arc::new(AtomicBool::new(false));
                 let s = stop.clone();
                 let t = t.clone();

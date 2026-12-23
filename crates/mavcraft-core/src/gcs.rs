@@ -3055,36 +3055,66 @@ impl Gcs {
         if acfly {
             crate::acfly::check_write(name, value).map_err(Error::BadParamValue)?;
         }
+        // ArduPilot cuts the decimals off a whole-number parameter: send the
+        // nearest one. One that doesn't fit would be stored as another value.
+        let value = crate::fleet::round_for(ptype, value);
+        if let Some((min, max)) = params::int_range(ptype) {
+            if !(min..=max).contains(&value) {
+                let why = format!("{name} must be {min} to {max}");
+                return Err(Error::BadParamValue(why));
+            }
+        }
         let ptype_enum =
             MavParamType::from_u8(ptype).unwrap_or(MavParamType::MAV_PARAM_TYPE_REAL32);
         let sub = self.subscribe();
-        for attempt in 0..3usize {
+        let set = || {
             self.send(&MavMessage::PARAM_SET(PARAM_SET_DATA {
                 param_value: params::encode(fw, ptype, value),
                 target_system: sys,
                 target_component: comp,
                 param_id: name.into(),
                 param_type: ptype_enum,
-            }))?;
-            let got = wait_for(&sub, Duration::from_millis(1500), |m| match m {
+            }))
+        };
+        let answer = |timeout| {
+            wait_for(&sub, timeout, |m| match m {
                 MavMessage::PARAM_VALUE(p) if params::id_str(&p.param_id) == name => {
                     Some(params::decode(fw, p.param_type as u8, p.param_value))
                 }
                 _ => None,
-            });
-            if let Some(mut v) = got {
-                if acfly {
+            })
+        };
+        let stored = if acfly {
+            let mut stored = Err(Error::Timeout("parameter write"));
+            for attempt in 0..3usize {
+                set()?;
+                if answer(PARAM_ANSWER).is_some() {
                     // Each earlier attempt may still echo the written value.
-                    v = self.read_back(sys, comp, name, fw, ptype, value, &sub, attempt)?;
+                    stored = self.read_back(sys, comp, name, fw, ptype, value, &sub, attempt);
+                    break;
                 }
-                self.emit(CoreEvent::ParamChanged {
-                    name: name.into(),
-                    value: v,
-                });
-                return Ok(alias.map_or(v, |a| a.from_partner.apply(v)));
             }
+            stored
+        } else {
+            let read = || {
+                self.send(&MavMessage::PARAM_REQUEST_READ(PARAM_REQUEST_READ_DATA {
+                    param_index: -1,
+                    target_system: sys,
+                    target_component: comp,
+                    param_id: name.into(),
+                }))
+            };
+            let same = |v| params::same_on_wire(fw, ptype, value, v);
+            write_param(name, &same, &set, &read, &answer)
+        };
+        // Also when refused: show the value the vehicle kept.
+        if let Ok(v) | Err(Error::ParamNotStored(_, v)) = &stored {
+            self.emit(CoreEvent::ParamChanged {
+                name: name.into(),
+                value: *v,
+            });
         }
-        Err(Error::Timeout("parameter write"))
+        stored.map(|v| alias.map_or(v, |a| a.from_partner.apply(v)))
     }
 
     /// Ask for `name` again after a write and check it holds `wrote`. The
@@ -3123,7 +3153,7 @@ impl Gcs {
                 }) else {
                     break;
                 };
-                if !crate::acfly::same_value(ptype, wrote, read) {
+                if !params::same_on_wire(fw, ptype, wrote, read) {
                     return Err(Error::ParamNotStored(name.into(), read));
                 }
                 if strays == 0 {
@@ -3750,6 +3780,47 @@ fn msg_name(id: u32) -> String {
         .unwrap_or_else(|| id.to_string())
 }
 
+/// How long to wait for the answer to a parameter write or read.
+const PARAM_ANSWER: Duration = Duration::from_millis(1500);
+
+/// Write a parameter with `set` and wait for an `answer` that is the `same`
+/// value. An answer with another value is no refusal yet: a download or an
+/// earlier read can have sent the old value just before the write arrived.
+/// So `read` it again, and call it refused when only other values come.
+fn write_param(
+    name: &str,
+    same: &dyn Fn(f64) -> bool,
+    set: &dyn Fn() -> Result<(), Error>,
+    read: &dyn Fn() -> Result<(), Error>,
+    answer: &dyn Fn(Duration) -> Option<f64>,
+) -> Result<f64, Error> {
+    for _ in 0..3 {
+        set()?;
+        let Some(v) = answer(PARAM_ANSWER) else {
+            continue;
+        };
+        if same(v) {
+            return Ok(v);
+        }
+        read()?;
+        let mut kept = None;
+        let deadline = Instant::now() + PARAM_ANSWER;
+        while let Some(v) = deadline
+            .checked_duration_since(Instant::now())
+            .and_then(answer)
+        {
+            if same(v) {
+                return Ok(v);
+            }
+            kept = Some(v);
+        }
+        if let Some(kept) = kept {
+            return Err(Error::ParamNotStored(name.into(), kept));
+        }
+    }
+    Err(Error::Timeout("parameter write"))
+}
+
 pub(crate) fn wait_for<T>(
     sub: &Sub,
     timeout: Duration,
@@ -3979,6 +4050,57 @@ pub fn group_params(params: &[Param]) -> BTreeMap<String, Vec<Param>> {
             .push(p.clone());
     }
     groups
+}
+
+#[cfg(test)]
+mod param_write_tests {
+    use super::*;
+    use std::cell::{Cell, RefCell};
+    use std::collections::VecDeque;
+
+    /// Writes 5 with these answers (None: nothing comes); the result, and how
+    /// often it was written and read.
+    fn write(answers: &[Option<f64>]) -> (Result<f64, Error>, usize, usize) {
+        let left: RefCell<VecDeque<_>> = RefCell::new(answers.iter().copied().collect());
+        let (sets, reads) = (Cell::new(0), Cell::new(0));
+        let r = write_param(
+            "P",
+            &|v| v == 5.0,
+            &|| {
+                sets.set(sets.get() + 1);
+                Ok(())
+            },
+            &|| {
+                reads.set(reads.get() + 1);
+                Ok(())
+            },
+            &|_| left.borrow_mut().pop_front().flatten(),
+        );
+        (r, sets.get(), reads.get())
+    }
+
+    #[test]
+    fn old_values_on_their_way_are_no_refusal() {
+        assert!(matches!(write(&[Some(5.0)]), (Ok(_), 1, 0)));
+        // A download and a read both sent the old value before the write came.
+        let r = write(&[Some(3.0), Some(3.0), Some(5.0)]);
+        assert!(matches!(r, (Ok(_), 1, 1)));
+    }
+
+    #[test]
+    fn only_other_values_are_a_refusal() {
+        let (r, sets, reads) = write(&[Some(3.0), Some(3.0), None]);
+        assert!(matches!(r, Err(Error::ParamNotStored(_, v)) if v == 3.0));
+        assert_eq!((sets, reads), (1, 1));
+    }
+
+    #[test]
+    fn a_lost_write_is_sent_again() {
+        // Nothing comes back; then an old value and nothing after the read.
+        let r = write(&[None, Some(3.0), None, Some(5.0)]);
+        assert!(matches!(r, (Ok(_), 3, 1)));
+        assert!(matches!(write(&[]), (Err(Error::Timeout(_)), 3, 0)));
+    }
 }
 
 #[cfg(test)]

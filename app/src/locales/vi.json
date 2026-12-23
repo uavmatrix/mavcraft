@@ -1341,7 +1341,9 @@
       "5": "Y6",
       "6": "Heli",
       "7": "Tri",
-      "10": "Đơn",
+      "8": "Đơn",
+      "9": "Coax",
+      "10": "BiCopter / Tailsitter",
       "11": "Heli đôi",
       "12": "DodecaHexa",
       "13": "HeliQuad",
@@ -1353,12 +1355,16 @@
       "1": "X",
       "2": "V",
       "3": "H",
+      "4": "V-tail",
+      "5": "A-tail",
       "10": "Y6B",
       "11": "Y6F",
       "12": "BetaFlight X",
       "13": "DJI X",
       "14": "Clockwise X",
-      "18": "BetaFlight X đảo"
+      "15": "I",
+      "18": "BetaFlight X đảo",
+      "19": "Y4"
     },
     "roverFrameClass": {
       "0": "Chưa xác định",
@@ -1598,7 +1604,8 @@
         },
         "rebooting": "Đang khởi động lại, sau đó đọc lại cài đặt…",
         "notBack": "Bộ điều khiển bay không hoạt động trở lại sau khi khởi động lại. Kiểm tra kết nối, rồi đọc lại tham số."
-      }
+      },
+      "rebootToArm": "Sau khi hiệu chuẩn la bàn, ArduPilot sẽ không arm cho đến khi khởi động lại."
     },
     "radio": {
       "title": "Hiệu chuẩn sóng điều khiển",
@@ -5261,6 +5268,11 @@
       "title": "Cài đặt {{file}} từ {{plugin}} lên drone?",
       "body": "Script chạy trên bộ điều khiển bay khi scripting khởi động lại hoặc drone khởi động lại.",
       "ok": "Cài đặt lên drone"
+    },
+    "paramRange": {
+      "title": "Ghi ngoài khoảng khuyến nghị?",
+      "body": "{{list}}. ArduPilot nhận các giá trị này, nhưng chúng nằm ngoài khoảng mà nó khuyến nghị.",
+      "ok": "Vẫn ghi"
     }
   },
   "licences": {

@@ -1353,7 +1353,9 @@
       "5": "Y6",
       "6": "Heli",
       "7": "Tri",
-      "10": "Single",
+      "8": "Single",
+      "9": "Coax",
+      "10": "BiCopter / Tailsitter",
       "11": "Heli dual",
       "12": "DodecaHexa",
       "13": "HeliQuad",
@@ -1365,12 +1367,16 @@
       "1": "X",
       "2": "V",
       "3": "H",
+      "4": "V-tail",
+      "5": "A-tail",
       "10": "Y6B",
       "11": "Y6F",
       "12": "BetaFlight X",
       "13": "DJI X",
       "14": "Clockwise X",
-      "18": "BetaFlight X reversed"
+      "15": "I",
+      "18": "BetaFlight X reversed",
+      "19": "Y4"
     },
     "roverFrameClass": {
       "0": "Hindi tinukoy",
@@ -1611,7 +1617,8 @@
         },
         "rebooting": "Nagre-reboot, saka binabasang muli ang mga setting…",
         "notBack": "Hindi bumalik ang autopilot pagkatapos ng reboot. Suriin ang link, saka basahin ulit ang mga parameter."
-      }
+      },
+      "rebootToArm": "Pagkatapos ng calibration ng compass, hindi mag-a-arm ang ArduPilot hangga't hindi ito nare-reboot."
     },
     "radio": {
       "title": "Radio calibration",
@@ -5286,6 +5293,11 @@
       "title": "I-install ang {{file}} mula sa {{plugin}} sa drone?",
       "body": "Tatakbo ito sa flight controller kapag nag-restart ang scripting o nag-reboot ang drone.",
       "ok": "I-install sa drone"
+    },
+    "paramRange": {
+      "title": "Isulat sa labas ng inirerekomendang saklaw?",
+      "body": "{{list}}. Tinatanggap ng ArduPilot ang mga halagang ito, pero nasa labas ang mga ito ng saklaw na inirerekomenda nito.",
+      "ok": "Isulat pa rin"
     }
   },
   "licences": {

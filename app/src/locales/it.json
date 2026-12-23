@@ -1383,7 +1383,9 @@
       "5": "Y6",
       "6": "Elicottero",
       "7": "Tri",
-      "10": "Singolo",
+      "8": "Singolo",
+      "9": "Coax",
+      "10": "BiCopter / Tailsitter",
       "11": "Elicottero doppio",
       "12": "DodecaHexa",
       "13": "HeliQuad",
@@ -1395,12 +1397,16 @@
       "1": "X",
       "2": "V",
       "3": "H",
+      "4": "V-tail",
+      "5": "A-tail",
       "10": "Y6B",
       "11": "Y6F",
       "12": "BetaFlight X",
       "13": "DJI X",
       "14": "X orario",
-      "18": "BetaFlight X invertito"
+      "15": "I",
+      "18": "BetaFlight X invertito",
+      "19": "Y4"
     },
     "roverFrameClass": {
       "0": "Non definito",
@@ -1642,7 +1648,8 @@
         "rebooting": "Riavvio in corso, poi rilettura delle impostazioni…",
         "notBack": "L'autopilota non è tornato dopo il riavvio. Controlla il collegamento, poi rileggi i parametri.",
         "unsaved_many": "{{count}} modifiche non salvate"
-      }
+      },
+      "rebootToArm": "Dopo una calibrazione della bussola ArduPilot non si arma finché non viene riavviato."
     },
     "radio": {
       "title": "Calibrazione del radiocomando",
@@ -5341,6 +5348,11 @@
       "title": "Installare {{file}} da {{plugin}} sul drone?",
       "body": "Viene eseguito sul flight controller al riavvio dello scripting o del drone.",
       "ok": "Installa sul drone"
+    },
+    "paramRange": {
+      "title": "Scrivere fuori dall'intervallo consigliato?",
+      "body": "{{list}}. ArduPilot accetta questi valori, ma sono fuori dall'intervallo che consiglia.",
+      "ok": "Scrivi comunque"
     }
   },
   "licences": {

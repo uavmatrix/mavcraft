@@ -188,16 +188,6 @@ pub fn check_write(name: &str, value: f64) -> Result<(), String> {
     Ok(())
 }
 
-/// Whether a value read back after a write is the one written. Floats
-/// travel as f32.
-pub fn same_value(ptype: u8, wrote: f64, read: f64) -> bool {
-    if ptype == REAL32 {
-        (wrote as f32) == (read as f32)
-    } else {
-        wrote.round() == read.round()
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -264,13 +254,5 @@ mod tests {
         assert!(check_write("Bat_CurrentMKp", 0.0).is_err());
         assert!(check_write("Bat_VoltP10", 0.6).is_ok());
         assert!(check_write("Bat2_VoltP0", -60.0).is_err());
-    }
-
-    #[test]
-    fn readback_compare() {
-        assert!(same_value(REAL32, 0.1, 0.1f32 as f64));
-        assert!(!same_value(REAL32, 10.0, 8.0));
-        assert!(same_value(UINT32, 2.0, 2.0));
-        assert!(!same_value(UINT8, 22.0, 1.0));
     }
 }

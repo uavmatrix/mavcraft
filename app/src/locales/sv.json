@@ -1352,7 +1352,9 @@
       "5": "Y6",
       "6": "Heli",
       "7": "Tri",
-      "10": "Single",
+      "8": "Single",
+      "9": "Coax",
+      "10": "BiCopter / Tailsitter",
       "11": "Heli dubbel",
       "12": "DodecaHexa",
       "13": "HeliQuad",
@@ -1364,12 +1366,16 @@
       "1": "X",
       "2": "V",
       "3": "H",
+      "4": "V-tail",
+      "5": "A-tail",
       "10": "Y6B",
       "11": "Y6F",
       "12": "BetaFlight X",
       "13": "DJI X",
       "14": "Clockwise X",
-      "18": "BetaFlight X omvänd"
+      "15": "I",
+      "18": "BetaFlight X omvänd",
+      "19": "Y4"
     },
     "roverFrameClass": {
       "0": "Odefinierad",
@@ -1610,7 +1616,8 @@
         },
         "rebooting": "Startar om, läser sedan inställningarna igen…",
         "notBack": "Autopiloten kom inte tillbaka efter omstarten. Kontrollera länken och läs sedan parametrarna igen."
-      }
+      },
+      "rebootToArm": "Efter en kompasskalibrering går ArduPilot inte att arma förrän den har startats om."
     },
     "radio": {
       "title": "Radiokalibrering",
@@ -5284,6 +5291,11 @@
       "title": "Installera {{file}} från {{plugin}} på drönaren?",
       "body": "Den körs på flygkontrollen när skriptningen startar om eller drönaren startar om.",
       "ok": "Installera på drönare"
+    },
+    "paramRange": {
+      "title": "Skriva utanför det rekommenderade området?",
+      "body": "{{list}}. ArduPilot tar emot värdena, men de ligger utanför det område som rekommenderas.",
+      "ok": "Skriv ändå"
     }
   },
   "licences": {

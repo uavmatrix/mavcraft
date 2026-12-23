@@ -16,8 +16,8 @@ export interface FrameSetup {
   diagram: boolean;
 }
 
-const COPTER_CLASSES = [0, 1, 2, 3, 4, 5, 7, 10, 12, 14];
-const COPTER_TYPES = [0, 1, 2, 3, 10, 11, 12, 13, 14, 18];
+const COPTER_CLASSES = [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 12, 14];
+const COPTER_TYPES = [0, 1, 2, 3, 4, 5, 10, 11, 12, 13, 14, 15, 18, 19];
 
 export function frameSetup(cls: VehicleClass | null | undefined, vtol: Vtol | undefined): FrameSetup {
   switch (cls) {

@@ -1353,7 +1353,9 @@
       "5": "Y6",
       "6": "Heli",
       "7": "Tri",
-      "10": "Single",
+      "8": "Single",
+      "9": "Coax",
+      "10": "BiCopter / Tailsitter",
       "11": "Heli dual",
       "12": "DodekaHexa",
       "13": "HeliQuad",
@@ -1365,12 +1367,16 @@
       "1": "X",
       "2": "V",
       "3": "H",
+      "4": "V-tail",
+      "5": "A-tail",
       "10": "Y6B",
       "11": "Y6F",
       "12": "BetaFlight X",
       "13": "DJI X",
       "14": "Clockwise X",
-      "18": "BetaFlight X umgekehrt"
+      "15": "I",
+      "18": "BetaFlight X umgekehrt",
+      "19": "Y4"
     },
     "roverFrameClass": {
       "0": "Undefiniert",
@@ -1611,7 +1617,8 @@
         },
         "rebooting": "Neustart, danach werden die Einstellungen erneut gelesen…",
         "notBack": "Der Autopilot ist nach dem Neustart nicht zurückgekehrt. Prüfen Sie die Verbindung und lesen Sie dann die Parameter erneut."
-      }
+      },
+      "rebootToArm": "Nach einer Kompasskalibrierung lässt sich ArduPilot erst nach einem Neustart wieder scharfschalten."
     },
     "radio": {
       "title": "Funk-Kalibrierung",
@@ -5286,6 +5293,11 @@
       "title": "{{file}} aus {{plugin}} auf der Drohne installieren?",
       "body": "Es läuft auf dem Flugcontroller, sobald das Scripting neu startet oder die Drohne neu startet.",
       "ok": "Auf Drohne installieren"
+    },
+    "paramRange": {
+      "title": "Außerhalb des empfohlenen Bereichs schreiben?",
+      "body": "{{list}}. ArduPilot nimmt diese Werte an, sie liegen aber außerhalb des empfohlenen Bereichs.",
+      "ok": "Trotzdem schreiben"
     }
   },
   "licences": {

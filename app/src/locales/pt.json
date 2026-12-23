@@ -1383,7 +1383,9 @@
       "5": "Y6",
       "6": "Heli",
       "7": "Tri",
-      "10": "Single",
+      "8": "Single",
+      "9": "Coax",
+      "10": "BiCopter / Tailsitter",
       "11": "Heli duplo",
       "12": "DodecaHexa",
       "13": "HeliQuad",
@@ -1395,12 +1397,16 @@
       "1": "X",
       "2": "V",
       "3": "H",
+      "4": "V-tail",
+      "5": "A-tail",
       "10": "Y6B",
       "11": "Y6F",
       "12": "BetaFlight X",
       "13": "DJI X",
       "14": "Clockwise X",
-      "18": "BetaFlight X invertido"
+      "15": "I",
+      "18": "BetaFlight X invertido",
+      "19": "Y4"
     },
     "roverFrameClass": {
       "0": "Indefinido",
@@ -1642,7 +1648,8 @@
         "rebooting": "Reiniciando, depois lendo as configurações novamente…",
         "notBack": "O piloto automático não voltou após a reinicialização. Verifique o link e leia os parâmetros novamente.",
         "unsaved_many": "{{count}} alterações não salvas"
-      }
+      },
+      "rebootToArm": "Após uma calibração da bússola, o ArduPilot não arma até ser reiniciado."
     },
     "radio": {
       "title": "Calibração do rádio",
@@ -5341,6 +5348,11 @@
       "title": "Instalar {{file}} de {{plugin}} no drone?",
       "body": "Ele roda no controlador de voo quando o scripting reiniciar ou o drone reiniciar.",
       "ok": "Instalar no drone"
+    },
+    "paramRange": {
+      "title": "Gravar fora da faixa recomendada?",
+      "body": "{{list}}. O ArduPilot aceita estes valores, mas eles estão fora da faixa que recomenda.",
+      "ok": "Gravar mesmo assim"
     }
   },
   "licences": {

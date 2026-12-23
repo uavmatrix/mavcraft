@@ -8,6 +8,7 @@ import type { Telemetry } from "./core";
 import { cancelCalibration, cancelQuestion, confirmsPosition, goView, runningCal } from "./calCancel";
 import { accelLost, accelOnPos, ACCEL_FAILED, ACCEL_LOST_MS, ACCEL_RESENDS, ACCEL_SUCCESS, MOT_IDLE, useCal } from "./calibration";
 import { PX4_CAL_IDLE, usePx4Cal } from "./px4";
+import { onRebootSent } from "./rebootWatch";
 import { answer, useConfirm } from "./safety";
 import { useApp } from "./store";
 
@@ -99,6 +100,18 @@ describe("cancelCalibration", () => {
     expect(await p).toBe(true);
     expect(sent()).toEqual(["accel_cal_cancel"]);
     expect(useCal.getState().accel.status).toBe("cancelled");
+  });
+
+  it("tells what waits for a reboot that the vehicle restarts", async () => {
+    vehicle("ardupilot");
+    const seen = vi.fn();
+    onRebootSent(seen);
+    useCal.getState().set({ accel: { status: "running", pos: 3, confirmed: 2 } });
+    const p = cancelCalibration();
+    await tick();
+    answer(true);
+    await p;
+    expect(seen).toHaveBeenCalledTimes(1);
   });
 
   it("keeps calibrating when the operator says so", async () => {

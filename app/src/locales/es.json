@@ -1383,7 +1383,9 @@
       "5": "Y6",
       "6": "Helicóptero",
       "7": "Tricóptero",
-      "10": "Monorrotor",
+      "8": "Monorrotor",
+      "9": "Coax",
+      "10": "BiCopter / Tailsitter",
       "11": "Helicóptero doble",
       "12": "DodecaHexa",
       "13": "HeliQuad",
@@ -1395,12 +1397,16 @@
       "1": "X",
       "2": "V",
       "3": "H",
+      "4": "V-tail",
+      "5": "A-tail",
       "10": "Y6B",
       "11": "Y6F",
       "12": "BetaFlight X",
       "13": "DJI X",
       "14": "X horario",
-      "18": "BetaFlight X invertido"
+      "15": "I",
+      "18": "BetaFlight X invertido",
+      "19": "Y4"
     },
     "roverFrameClass": {
       "0": "Sin definir",
@@ -1642,7 +1648,8 @@
         "rebooting": "Reiniciando, y luego leyendo de nuevo los ajustes…",
         "notBack": "El autopiloto no volvió tras el reinicio. Compruebe el enlace y lea de nuevo los parámetros.",
         "unsaved_many": "{{count}} cambios sin guardar"
-      }
+      },
+      "rebootToArm": "Tras una calibración de la brújula, ArduPilot no arma hasta que se reinicia."
     },
     "radio": {
       "title": "Calibración del radiocontrol",
@@ -5341,6 +5348,11 @@
       "title": "¿Instalar {{file}} de {{plugin}} en el dron?",
       "body": "Se ejecuta en el controlador de vuelo cuando se reinicie el scripting o el dron se reinicie.",
       "ok": "Instalar en el dron"
+    },
+    "paramRange": {
+      "title": "¿Escribir fuera del rango recomendado?",
+      "body": "{{list}}. ArduPilot acepta estos valores, pero están fuera del rango que recomienda.",
+      "ok": "Escribir igualmente"
     }
   },
   "licences": {
