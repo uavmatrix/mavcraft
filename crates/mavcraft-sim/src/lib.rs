@@ -2515,7 +2515,13 @@ fn handle_command_int(v: &mut Vehicle, c: &COMMAND_INT_DATA) -> MavResult {
         }
         MavCmd::MAV_CMD_DO_SET_ROI_LOCATION => {
             let (dn, de) = ne_offset(v.lat, v.lon, lat, lon);
-            let alt = v.alt - c.z;
+            // PX4 reads the height as above sea level, whatever the frame.
+            let ground = if v.px4 || c.frame == MavFrame::MAV_FRAME_GLOBAL_INT {
+                c.z - v.home.2
+            } else {
+                c.z
+            };
+            let alt = v.alt - ground;
             let heading = v.yaw.to_degrees();
             v.payload.point_at(dn, de, alt, heading);
             v.say(MavSeverity::MAV_SEVERITY_INFO, "ROI set");
@@ -2720,6 +2726,47 @@ mod tests {
         let (dn, de) = ne_offset(DEFAULT_HOME.0, DEFAULT_HOME.1, lat1, lon1);
         assert!(dn.abs() < 0.01, "dn {dn}");
         assert!((de - 12.0).abs() < 0.05, "de {de}");
+    }
+
+    /// 12 m up over home (itself 30 m above sea level), looking at the ground
+    /// 12 m away: 45° down. PX4 counts the height from sea level.
+    #[test]
+    fn roi_height_is_read_as_each_autopilot_does() {
+        let aim = |px4: bool, frame, z| {
+            let mut v = Vehicle::new(&SimOptions {
+                px4,
+                ..Default::default()
+            });
+            assert_eq!(v.home.2, 30.0);
+            v.alt = 12.0;
+            let (lat, lon, _) = fleet_home(1);
+            let c = COMMAND_INT_DATA {
+                command: MavCmd::MAV_CMD_DO_SET_ROI_LOCATION,
+                frame,
+                x: (lat * 1e7).round() as i32,
+                y: (lon * 1e7).round() as i32,
+                z,
+                ..Default::default()
+            };
+            assert_eq!(
+                handle_command_int(&mut v, &c),
+                MavResult::MAV_RESULT_ACCEPTED
+            );
+            for _ in 0..100 {
+                v.payload.tick(0.1, 0.0, 0.0);
+            }
+            v.payload.pitch
+        };
+        let relative = MavFrame::MAV_FRAME_GLOBAL_RELATIVE_ALT_INT;
+        let global = MavFrame::MAV_FRAME_GLOBAL_INT;
+        for (px4, frame, z) in [
+            (false, relative, 0.0),
+            (false, global, 30.0),
+            (true, global, 30.0),
+        ] {
+            let pitch = aim(px4, frame, z);
+            assert!((pitch + 45.0).abs() < 0.5, "px4 {px4}: {pitch}");
+        }
     }
 
     #[test]
