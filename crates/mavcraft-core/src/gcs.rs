@@ -2828,9 +2828,8 @@ impl Gcs {
                     Err(RecvTimeoutError::Disconnected) => return Err(Error::NotConnected),
                     Err(RecvTimeoutError::Timeout) => {}
                 }
-                let (received, total, missing) = {
-                    let s = self.inner.params.lock().unwrap();
-                    (s.len(), s.total, s.missing(50))
+                let Some((received, total, missing)) = self.param_progress(gen) else {
+                    return Err(Error::Cancelled);
                 };
                 if received >= last_progress + 25
                     || (total > 0 && received == total && last_progress != received)
@@ -2893,6 +2892,16 @@ impl Gcs {
             });
         }
         res
+    }
+
+    /// How far the download of generation `gen` is: parameters held, the
+    /// total, and some of the missing ones. `None` once another vehicle is
+    /// active. A switch bumps the generation before it swaps the parameters,
+    /// so checked under their lock, they are still this vehicle's.
+    fn param_progress(&self, gen: u32) -> Option<(usize, usize, Vec<u16>)> {
+        let s = self.inner.params.lock().unwrap();
+        (self.inner.active_gen.load(Ordering::SeqCst) == gen)
+            .then(|| (s.len(), s.total, s.missing(50)))
     }
 
     /// Wait for the parameter download already running for this vehicle.
@@ -3547,7 +3556,9 @@ impl BootTrack {
 
 #[cfg(test)]
 mod progress_tests {
-    use super::{Progress, PARAM_STALL};
+    use super::{Gcs, Progress, PARAM_STALL};
+    use std::sync::atomic::Ordering;
+    use std::sync::Arc;
     use std::time::{Duration, Instant};
 
     #[test]
@@ -3562,6 +3573,17 @@ mod progress_tests {
         let end = t0 + Duration::from_secs(3600);
         assert!(!p.stalled(180, end + PARAM_STALL));
         assert!(p.stalled(180, end + PARAM_STALL + Duration::from_secs(1)));
+    }
+
+    /// A long download no longer keeps a switch waiting: it may not take the
+    /// next vehicle's parameters, complete already, for its own.
+    #[test]
+    fn a_switch_ends_the_download() {
+        let gcs = Gcs::new(Arc::new(|_| {}));
+        let gen = gcs.inner.active_gen.load(Ordering::SeqCst);
+        assert!(gcs.param_progress(gen).is_some());
+        gcs.inner.active_gen.fetch_add(1, Ordering::SeqCst);
+        assert!(gcs.param_progress(gen).is_none());
     }
 
     #[test]
