@@ -323,7 +323,7 @@ pub(crate) struct Inner {
     /// Bumped by connect and disconnect; a reconnect loop stops when it changes.
     link_gen: AtomicU64,
     /// How many `SerialPause` there are.
-    serial_pauses: AtomicU32,
+    serial_pauses: Mutex<u32>,
     /// URL of the first link while it is being reopened.
     /// With the failed link's id, for its vehicles.
     reconnecting: Mutex<Option<(String, u32)>>,
@@ -477,7 +477,7 @@ impl Gcs {
                 extra_links: Mutex::new(Vec::new()),
                 link_seq: AtomicU32::new(1),
                 link_gen: AtomicU64::new(0),
-                serial_pauses: AtomicU32::new(0),
+                serial_pauses: Mutex::new(0),
                 reconnecting: Mutex::new(None),
                 reconnecting_extra: Mutex::new(BTreeMap::new()),
                 reconnect_seq: AtomicU64::new(1),
@@ -661,16 +661,19 @@ impl Gcs {
     /// Until the returned value is dropped, serial links that wait for their
     /// cable don't open their port. For who needs the port of the device that
     /// is plugged in next (a board's bootloader): the link could take it first.
+    /// Waits for a port that is being opened right now, so check for an open
+    /// link afterwards.
     pub fn pause_serial_reopening(&self) -> SerialPause {
-        self.inner.serial_pauses.fetch_add(1, Ordering::SeqCst);
+        *self.inner.serial_pauses.lock().unwrap() += 1;
         SerialPause(self.clone())
     }
 
     /// `open_link` for a link that is being reopened.
     fn reopen_link(&self, cfg: &LinkConfig) -> Option<ActiveLink> {
-        let paused = matches!(cfg, LinkConfig::Serial { .. })
-            && self.inner.serial_pauses.load(Ordering::SeqCst) > 0;
-        if paused {
+        // Held while the port opens: no pause can start in between.
+        let pauses = matches!(cfg, LinkConfig::Serial { .. })
+            .then(|| self.inner.serial_pauses.lock().unwrap());
+        if pauses.as_ref().is_some_and(|n| **n > 0) {
             return None;
         }
         self.open_link(cfg).ok()
@@ -5055,7 +5058,7 @@ pub struct SerialPause(Gcs);
 
 impl Drop for SerialPause {
     fn drop(&mut self) {
-        self.0.inner.serial_pauses.fetch_sub(1, Ordering::SeqCst);
+        *self.0.inner.serial_pauses.lock().unwrap() -= 1;
     }
 }
 

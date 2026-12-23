@@ -960,6 +960,9 @@ fn find_board(
     closed_link: &Mutex<Option<String>>,
     passive: bool,
 ) -> Result<SerialBl, mavcraft_firmware::Error> {
+    // A link that waits for its cable could take the bootloader's port first.
+    // Once found, the board holds the port itself.
+    let _pause = g.pause_serial_reopening();
     let url = g.link_url();
     let serial = url
         .as_deref()
@@ -1009,9 +1012,6 @@ fn find_board(
             std::thread::sleep(Duration::from_millis(50));
         }
     }
-    // A link that waits for its cable could take the bootloader's port first.
-    // Once found, the board holds the port itself.
-    let _pause = g.pause_serial_reopening();
     emit(app, ToolsEvent::FwSearching);
     let bl = mavcraft_firmware::bootloader::find_bootloader_with(wait, cancel, &|left| {
         emit(
