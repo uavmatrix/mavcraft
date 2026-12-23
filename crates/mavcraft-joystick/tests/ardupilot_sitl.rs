@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 
 use mavcraft_core::{CoreEvent, Gcs, LinkConfig};
 use mavcraft_joystick::input::{FakeDevices, RawDevice, RawInput};
-use mavcraft_joystick::profile::{OutputMode, Source};
+use mavcraft_joystick::profile::{Action, ButtonBinding, OutputMode, Source};
 use mavcraft_joystick::{JoyError, Joystick, StopReason};
 
 // Instance 3 (TCP 5790): never collides with the core's SITL tests.
@@ -105,7 +105,7 @@ fn joystick_flies_ardupilot_copter_sitl() {
         key: "pad".into(),
         name: "Test Pad".into(),
         axes: (0..4).map(|i| input(&format!("a{i}"))).collect(),
-        buttons: vec![input("b0")],
+        buttons: vec![input("b0"), input("b1")],
         gamepad: None,
         needs_focus: false,
     });
@@ -132,6 +132,11 @@ fn joystick_flies_ardupilot_copter_sitl() {
         down: None,
         latch: true,
     };
+    p.buttons = vec![ButtonBinding {
+        input: "b1".into(),
+        action: Action::RelayToggle { relay: 0 },
+        hold_ms: 0,
+    }];
     joy.set_profile("pad", p);
     wait_until("device", Duration::from_secs(2), || joy.status().connected);
 
@@ -196,6 +201,21 @@ fn joystick_flies_ardupilot_copter_sitl() {
     wait_until("channel 9 high", Duration::from_secs(3), || {
         gcs.telemetry().rc[8] > 1800
     });
+
+    // A relay switched on some other way: the first press switches it off.
+    // Nothing here asks for RELAY_STATUS but connecting.
+    let relay = || {
+        let t = gcs.telemetry();
+        (t.relay_present & 1 != 0).then_some(t.relay_on & 1 != 0)
+    };
+    wait_until("relay state", Duration::from_secs(5), || relay().is_some());
+    gcs.set_relay(0, true).unwrap();
+    wait_until("relay on", Duration::from_secs(3), || relay() == Some(true));
+    dev.set("pad", "b1", 1.0);
+    wait_until("relay toggled off", Duration::from_secs(3), || {
+        relay() == Some(false)
+    });
+    dev.set("pad", "b1", 0.0);
 
     // Unplugged: the joystick stops and hands the channels back to the
     // copter's own radio (SITL's, pitch centred).
