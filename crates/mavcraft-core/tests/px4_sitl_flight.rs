@@ -703,3 +703,43 @@ fn px4_vtol_flies_a_planned_takeoff() {
         from_home(&l.v()) < 100.0
     });
 }
+
+/// A plan written after another was flown part of the way starts at its first
+/// item. PX4 would go on at the number the old plan was at.
+#[test]
+fn px4_starts_a_new_plan_from_the_top() {
+    let Some(_px4) = Px4::start("10040", "sihsim_quadx") else {
+        return;
+    };
+    let l = Link::open();
+    let gcs = &l.gcs;
+    let t = gcs.telemetry();
+    let plan = |n: u16, m: f64| -> Vec<MissionItem> {
+        let mut items = vec![
+            MissionItem {
+                frame: FRAME_GLOBAL,
+                ..MissionItem::waypoint(0, t.home_lat, t.home_lon, 0.0)
+            },
+            MissionItem {
+                command: cmd::NAV_TAKEOFF,
+                ..MissionItem::waypoint(0, 0.0, 0.0, 15.0)
+            },
+        ];
+        items.extend((1..=n).map(|i| {
+            let (lat, lon) = geo::offset(t.home_lat, t.home_lon, 90.0, m * f64::from(i));
+            MissionItem::waypoint(0, lat, lon, 15.0)
+        }));
+        mavcraft_core::mission::renumber(&mut items);
+        items
+    };
+    gcs.mission_upload(&plan(5, 30.0)).unwrap();
+    gcs.mission_continue_at(4).unwrap();
+    wait_until("at item 4", Duration::from_secs(10), || {
+        gcs.telemetry().wp_current == 4
+    });
+    gcs.set_mode("HOLD").unwrap();
+    gcs.mission_upload(&plan(6, 20.0)).unwrap();
+    wait_until("back at item 1", Duration::from_secs(10), || {
+        gcs.telemetry().wp_current == 1
+    });
+}

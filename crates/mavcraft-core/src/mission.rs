@@ -222,6 +222,8 @@ pub struct Px4Start {
     pub home: Option<(f64, f64)>,
     /// It takes off like a plane, towards its takeoff item.
     pub plane: bool,
+    /// It is flying, or about to.
+    pub armed: bool,
 }
 
 impl Px4Start {
@@ -229,6 +231,7 @@ impl Px4Start {
         Self {
             here: t.has_position.then_some((t.lat, t.lon)),
             home: t.has_home.then_some((t.home_lat, t.home_lon)),
+            armed: t.armed,
             plane: kind.class == VehicleClass::Plane && kind.vtol != Vtol::Yes,
         }
     }
@@ -314,6 +317,11 @@ pub fn px4_outgoing(items: &[MissionItem], from: &Px4Start) -> Vec<MissionItem> 
         if it.command == cmd::DO_MOUNT_CONTROL && it.z == 0.0 {
             it.z = MOUNT_MODE_MAVLINK_TARGETING;
         }
+    }
+    // PX4 goes on at the number it was at in the old plan, unless an item is
+    // marked: a new plan starts at its first one. In the air it goes on.
+    for (i, it) in out.iter_mut().enumerate() {
+        it.current = i == 0 && !from.armed;
     }
     out
 }
@@ -507,7 +515,7 @@ mod tests {
         let copter = Px4Start {
             here: Some(here),
             home: Some(there),
-            plane: false,
+            ..Px4Start::default()
         };
         let plan = [
             home.clone(),
@@ -550,6 +558,25 @@ mod tests {
         // A place that is set stays.
         let set = [item(cmd::NAV_TAKEOFF, 59.95, 10.75)];
         assert_eq!(places(&set, copter), [(59.95, 10.75)]);
+    }
+
+    /// PX4 keeps its place in the old plan unless told where to start.
+    #[test]
+    fn px4_starts_a_new_plan_at_its_first_item() {
+        let mut ui = px4_incoming(vec![], (59.9, 10.7, 30.0));
+        ui.extend((1..4).map(|i| MissionItem::waypoint(i, 59.9, 10.7, 20.0)));
+        // As read back during a flight.
+        ui[3].current = true;
+        let marked = |armed| -> Vec<bool> {
+            let from = Px4Start {
+                armed,
+                ..Px4Start::default()
+            };
+            let out = px4_outgoing(&ui, &from);
+            out.iter().map(|i| i.current).collect()
+        };
+        assert_eq!(marked(false), [true, false, false]);
+        assert_eq!(marked(true), [false; 3]);
     }
 
     /// Mode 0 levels the camera instead of aiming it; a mode that is set stays.

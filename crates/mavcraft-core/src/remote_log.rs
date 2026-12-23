@@ -389,7 +389,9 @@ impl Gcs {
         }
     }
 
-    /// Stop the stream and close the file. Returns the last status.
+    /// Stop the stream and close the file. Returns the last status. A file
+    /// nothing was written to (ArduPilot starts no log before arming, unless
+    /// LOG_DISARMED is set) is removed: it could never be opened.
     pub fn remote_log_stop(&self) -> Option<RemoteLogStatus> {
         let (writer, stop, thread) = {
             let mut s = self.inner.remote_log.lock().unwrap();
@@ -414,6 +416,15 @@ impl Gcs {
         let _ = w.file.flush();
         let mut st = w.status();
         st.active = false;
+        let empty = w.file.metadata().is_ok_and(|m| m.len() == 0);
+        let path = w.path.clone();
+        drop(w); // Windows can't remove an open file
+        if empty {
+            match std::fs::remove_file(&path) {
+                Ok(()) => st.path.clear(),
+                Err(e) => log::warn!("remote log: can't remove the empty file: {e}"),
+            }
+        }
         Some(st)
     }
 
