@@ -4554,6 +4554,7 @@
       "orbitCentre": "Flyger först till mitten i Guided, sedan ut till cirkeln",
       "circleThrottle": "I Circle-läge styr gasspaken fortfarande upp och ner: håll den mitt",
       "orbitCapped": "För snabbt för den här radien: kretsar med {{speed}} m/s",
+      "roiNoGround": "Markhöjden är okänd här: kameran siktar på hemmapunktens höjd",
       "roiYaw": "Under flygning: farkosten vänder sig mot punkten",
       "homeArmed": "Armerad: Återvänd till start kommer hit",
       "originWithGps": "Har GPS-fix; EKF sätter vanligtvis sin egen origo",

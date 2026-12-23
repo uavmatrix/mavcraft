@@ -4555,6 +4555,7 @@
       "orbitCentre": "Lilipad muna papunta sa gitna sa Guided, saka palabas sa ikot",
       "circleThrottle": "Sa Circle mode, umaakyat at bumababa pa rin ang throttle stick: panatilihin itong nasa gitna",
       "orbitCapped": "Masyadong mabilis para sa radius na ito: umiikot sa {{speed}} m/s",
+      "roiNoGround": "Hindi alam ang taas ng lupa rito: nakatutok ang camera sa taas ng home",
       "roiYaw": "Lumilipad: iikot ang sasakyan para harapin ang punto",
       "homeArmed": "Naka-arm: pupunta rito ang Return to launch",
       "originWithGps": "May GPS fix; karaniwang kusang nagtatakda ng sariling origin ang EKF",

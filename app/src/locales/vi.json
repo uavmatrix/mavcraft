@@ -4534,6 +4534,7 @@
       "orbitCentre": "Bay tới tâm ở Guided trước, rồi ra vòng",
       "circleThrottle": "Ở chế độ Circle, cần ga vẫn leo và hạ: hãy giữ ở giữa",
       "orbitCapped": "Quá nhanh cho bán kính này: bay vòng với {{speed}} m/s",
+      "roiNoGround": "Không rõ độ cao mặt đất ở đây: camera hướng tới độ cao của home",
       "roiYaw": "Đang bay: phương tiện sẽ quay để hướng về điểm đó",
       "homeArmed": "Đã arm: Quay về điểm cất cánh sẽ bay về đây",
       "originWithGps": "Có fix GPS; EKF thường tự đặt gốc của nó",

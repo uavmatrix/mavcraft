@@ -215,6 +215,10 @@ describe("map commands", () => {
       expect(row.warnings.some((w) => w.key === "fleet.warn.roiYaw")).toBe(turns);
       expect(row.impact?.key).toBe(turns ? "fleet.impact.roi" : "fleet.impact.roiGimbal");
     }
+    // The ground there, counted from each vehicle's own home.
+    const aim = planAction("roi", [flying(1), flying(2)], { point: pt, aimAlts: { 1: 45 } });
+    expect(aim.action).toEqual({ kind: "roi", ...pt, alt: 0, alts: [[1, 45]] });
+    expect(aim.rows.map((r) => r.warnings.some((w) => w.key === "fleet.warn.roiNoGround"))).toEqual([false, true]);
     expect(planAction("missionCurrent", [flying(1, { mode: "AUTO", wp_current: 2 })], { seq: 4 }).rows[0].impact?.key).toBe("fleet.impact.missionCurrentNow");
     expect(planAction("missionCurrent", [veh(1, { wp_current: 4 })], { seq: 4 }).rows[0].skip?.key).toBe("fleet.skip.atItem");
     expect(planAction("triggerCamera", [flying(1)]).risky).toBe(false);

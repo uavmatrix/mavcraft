@@ -4555,6 +4555,7 @@
       "orbitCentre": "Lentää ensin keskipisteeseen tilassa Guided, sitten ulos ympyrälle",
       "circleThrottle": "Circle-tilassa kaasutikku nostaa ja laskee yhä: pidä se keskellä",
       "orbitCapped": "Liian nopea tälle säteelle: kiertää nopeudella {{speed}} m/s",
+      "roiNoGround": "Maanpinnan korkeus on täällä tuntematon: kamera tähtää kotipisteen korkeuteen",
       "roiYaw": "Lennossa: kulkuneuvo kääntyy osoittamaan pistettä",
       "homeArmed": "Lukittu: paluu lähtöpaikkaan tulee tänne",
       "originWithGps": "Sillä on GPS-paikannus; EKF asettaa yleensä oman origonsa",

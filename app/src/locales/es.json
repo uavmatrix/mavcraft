@@ -4599,6 +4599,7 @@
       "orbitCentre": "Vuela primero al centro en Guided y luego sale al círculo",
       "circleThrottle": "En modo Circle la palanca de acelerador sigue subiendo y bajando: mantenga el centro",
       "orbitCapped": "Demasiado rápido para este radio: gira a {{speed}} m/s",
+      "roiNoGround": "Altura del terreno desconocida aquí: la cámara apunta a la altura de inicio",
       "roiYaw": "En vuelo: el vehículo gira para mirar al punto",
       "homeArmed": "Armado: el regreso al despegue vendrá aquí",
       "originWithGps": "Tiene fijación GPS; el EKF suele fijar su propio origen",

@@ -4553,6 +4553,7 @@
       "orbitCentre": "Flies to the centre in Guided first, then out to the circle",
       "circleThrottle": "In Circle mode the throttle stick still climbs and descends: keep it centred",
       "orbitCapped": "Too fast for this radius: circles at {{speed}} m/s",
+      "roiNoGround": "Ground height unknown here: the camera aims at home's height",
       "roiYaw": "Flying: the vehicle turns to face the point",
       "homeArmed": "Armed: Return to launch will come here",
       "originWithGps": "Has a GPS fix; the EKF usually sets its own origin",

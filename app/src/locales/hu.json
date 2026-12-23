@@ -4555,6 +4555,7 @@
       "orbitCentre": "Először Guided módban repül a középpontba, majd ki a körre",
       "circleThrottle": "Circle módban a gázkar továbbra is emelkedik és ereszkedik: tartsa középen",
       "orbitCapped": "Túl gyors ehhez a sugárhoz: {{speed}} m/s-mal köröz",
+      "roiNoGround": "A talaj magassága itt ismeretlen: a kamera az otthon magasságára céloz",
       "roiYaw": "Repülés közben: a jármű a pont felé fordul",
       "homeArmed": "Élesítve: a Visszatérés a felszállási pontra ide érkezik",
       "originWithGps": "Van GPS-rögzítése; az EKF általában saját origót állít be",

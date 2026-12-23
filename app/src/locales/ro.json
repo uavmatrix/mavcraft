@@ -4599,6 +4599,7 @@
       "orbitCentre": "Zboară întâi la centru în Guided, apoi spre cerc",
       "circleThrottle": "În modul Circle, manșa de accelerație încă urcă și coboară: țineți-o la centru",
       "orbitCapped": "Prea rapid pentru această rază: descrie cercuri la {{speed}} m/s",
+      "roiNoGround": "Înălțimea solului este necunoscută aici: camera țintește înălțimea punctului de plecare",
       "roiYaw": "În zbor: vehiculul se întoarce să fie orientat spre punct",
       "homeArmed": "Armat: Revenire la decolare va veni aici",
       "originWithGps": "Are fix GPS; EKF de obicei își setează singur originea",

@@ -4531,6 +4531,7 @@
       "orbitCentre": "先在 Guided 模式飛往中心，然後再飛至圓圈",
       "circleThrottle": "在 Circle 模式中，油門桿仍會上升與下降：請保持置中",
       "orbitCapped": "對此半徑而言速度過快：將以 {{speed}} m/s 盤旋",
+      "roiNoGround": "此處地面高度未知：相機將對準起飛點的高度",
       "roiYaw": "飛行中：載具會轉向以面對該點",
       "homeArmed": "已解鎖：返回起飛點將前往此處",
       "originWithGps": "已有 GPS 定位；EKF 通常會自行設定原點",

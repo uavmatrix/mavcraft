@@ -358,6 +358,31 @@ export function mapCommand(kind: ActionKind, opts: PlanOptions, preview = false,
   if (kind === "triggerCamera") stampFootprint();
 }
 
+/** Ground height at a point, or null when the map doesn't know it within 2 s. */
+async function groundSoon(lat: number, lon: number): Promise<number | null> {
+  const { groundElevation } = await import("./offline");
+  return Promise.race([groundElevation(lat, lon).catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 2000))]);
+}
+
+/**
+ * Point the camera at the ground at a map point. The height above home is the
+ * map's ground there less the map's ground at home, so an offset between the
+ * map and the vehicle's sea level doesn't tilt the camera. Without elevation
+ * data it aims at home's height, and the preview says so.
+ */
+export async function mapRoiCommand(point: { lat: number; lon: number }) {
+  // The vehicles the menu showed, as for mapHomeCommand.
+  const targets = mapTargets();
+  const vs = useFleet.getState().vehicles.filter((v) => targets.includes(v.sysid) && v.has_home);
+  const [there, ...homes] = await Promise.all([groundSoon(point.lat, point.lon), ...vs.map((v) => groundSoon(v.home_lat, v.home_lon))]);
+  const aimAlts: Record<number, number> = {};
+  vs.forEach((v, i) => {
+    const home = homes[i];
+    if (there !== null && home !== null) aimAlts[v.sysid] = Math.round((there - home) * 10) / 10;
+  });
+  mapCommand("roi", { point, aimAlts }, false, targets);
+}
+
 /**
  * Set home or the EKF origin at a map point, at the ground height there (as a
  * home the vehicle sets itself is where it stands). Without elevation data
@@ -367,8 +392,7 @@ export async function mapHomeCommand(kind: "setHome" | "setOrigin", point: { lat
   // The vehicles the menu showed: a selection changed during the lookup
   // doesn't change who gets it.
   const targets = mapTargets();
-  const { groundElevation } = await import("./offline");
-  const ground = await Promise.race([groundElevation(point.lat, point.lon).catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 2000))]);
+  const ground = await groundSoon(point.lat, point.lon);
   mapCommand(kind, { point, pointAlt: ground === null ? null : Math.round(ground * 10) / 10 }, false, targets);
 }
 
