@@ -52,3 +52,31 @@ fn streams_the_log_into_a_bin_and_fills_gaps() {
     assert!(!gcs.remote_log_status().active);
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// ArduPilot starts no log before arming: started and stopped on the ground,
+/// the stream must not leave an empty .bin among the logs.
+#[test]
+fn leaves_no_file_when_the_vehicle_sent_nothing() {
+    let port = 14690;
+    let gcs = Gcs::new(Arc::new(|_| {}));
+    gcs.connect(&LinkConfig::Udp {
+        bind: "127.0.0.1".into(),
+        port,
+    })
+    .unwrap();
+    // The simulator streams only once LOG_BACKEND_TYPE has the MAVLink bit.
+    let _sim = Sim::start(&format!("udpout:127.0.0.1:{port}")).unwrap();
+    wait_until("vehicle", Duration::from_secs(5), || {
+        gcs.target().0 == 1 && gcs.firmware() == mavcraft_core::autopilot::Firmware::ArduPilot
+    });
+
+    let dir = std::env::temp_dir().join(format!("mavcraft-remote-none-{}", std::process::id()));
+    let path = gcs.remote_log_start(&dir).unwrap();
+    assert!(path.exists());
+    sleep(Duration::from_millis(500));
+    let st = gcs.remote_log_stop().unwrap();
+    assert_eq!(st.blocks, 0);
+    assert!(!path.exists());
+    assert_eq!(st.path, "");
+    let _ = std::fs::remove_dir_all(dir);
+}
