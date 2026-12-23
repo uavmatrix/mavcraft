@@ -406,6 +406,7 @@ pub(crate) struct Inner {
     /// (see `calibration.rs`). Held while a start or stop is on the wire,
     /// so a stop waits for the start before it and then ends it.
     pub(crate) ugv_motor_test: Mutex<crate::calibration::UgvTestRun>,
+    pub(crate) vtol_motor_test: Mutex<crate::calibration::VtolTestRun>,
     /// DroneCAN through the autopilot (see `gcs/dronecan.rs`).
     can: Mutex<Option<dronecan::CanRunner>>,
     /// Balloon and rocket flight tracking of the active vehicle.
@@ -518,6 +519,7 @@ impl Gcs {
                 trackers: Default::default(),
                 tracker_servo_test: Mutex::new(()),
                 ugv_motor_test: Default::default(),
+                vtol_motor_test: Default::default(),
                 can: Mutex::new(None),
                 flight: Default::default(),
                 terrain: Default::default(),
