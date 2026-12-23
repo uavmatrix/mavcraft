@@ -1044,6 +1044,11 @@ impl Gcs {
     /// closes its TCP or USB link, and must come back on it, also when it is
     /// not the first or only link.
     fn reader_failed(&self, id: u32, reason: String) {
+        self.link_failed(id, reason, LinkConfig::can_reconnect);
+    }
+
+    /// `reader_failed`, reopening the link only if `reopens` says so.
+    fn link_failed(&self, id: u32, reason: String, reopens: fn(&LinkConfig) -> bool) {
         let primary = self.inner.link.lock().unwrap().as_ref().map(|l| l.id) == Some(id);
         if primary {
             let next = {
@@ -1055,7 +1060,7 @@ impl Gcs {
                 Some(next) => {
                     let old = self.inner.link.lock().unwrap().replace(next);
                     if let Some(old) = old {
-                        self.extra_failed(old, reason);
+                        self.extra_failed(old, reason, reopens);
                     }
                 }
                 None => {
@@ -1063,7 +1068,7 @@ impl Gcs {
                     let cfg = old
                         .as_ref()
                         .and_then(|l| LinkConfig::parse(&l.url).ok())
-                        .filter(LinkConfig::can_reconnect);
+                        .filter(reopens);
                     if let (Some(l), Some(cfg)) = (&old, cfg) {
                         // Keep the vehicle, parameters and mission: only the
                         // transport went away. Reopen it in the background.
@@ -1098,7 +1103,7 @@ impl Gcs {
                     .map(|i| extra.remove(i))
             };
             if let Some(l) = link {
-                self.extra_failed(l, reason);
+                self.extra_failed(l, reason, reopens);
             }
         }
     }
@@ -1114,21 +1119,24 @@ impl Gcs {
                 .iter()
                 .chain(extra.iter())
                 .filter(|l| l.conn.is_some())
-                .filter(|l| LinkConfig::parse(&l.url).is_ok_and(|c| c.can_reconnect()))
+                .filter(|l| LinkConfig::parse(&l.url).is_ok_and(|c| c.reopens_after_freeze()))
                 .map(|l| l.id)
                 .collect()
         };
+        crate::uavlink::network_changed();
         for id in ids {
-            self.reader_failed(id, "the app was in the background".into());
+            self.link_failed(
+                id,
+                "the app was in the background".into(),
+                LinkConfig::reopens_after_freeze,
+            );
         }
     }
 
     /// A link that is not (or no longer) the first one failed: reopen it in
     /// the background as an extra link if it can be, else close it.
-    fn extra_failed(&self, link: ActiveLink, reason: String) {
-        let cfg = LinkConfig::parse(&link.url)
-            .ok()
-            .filter(LinkConfig::can_reconnect);
+    fn extra_failed(&self, link: ActiveLink, reason: String, reopens: fn(&LinkConfig) -> bool) {
+        let cfg = LinkConfig::parse(&link.url).ok().filter(reopens);
         let Some(cfg) = cfg else {
             self.close_link(link, Some(reason), true);
             return;

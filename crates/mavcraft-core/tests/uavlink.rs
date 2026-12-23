@@ -91,6 +91,35 @@ fn vehicle_over_the_direct_link() {
             .is_some_and(|l| l.cameras_active == vec![true, false, false])
     });
 
+    drop(sock);
+
+    // Back from a freeze (iPhone and iPad): the tunnel is made again, to the
+    // same drone, and the vehicle and the camera arrive on it.
+    gcs.resumed();
+    wait_until("restored", Duration::from_secs(10), || {
+        events
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|e| matches!(e, CoreEvent::LinkRestored { url: u } if *u == url))
+    });
+    wait_until("access again", Duration::from_secs(20), || {
+        uavlink::links()
+            .iter()
+            .any(|l| l.id == drone_id && l.access == "granted" && l.telemetry_active)
+    });
+    wait_until("the vehicle answers again", Duration::from_secs(10), || {
+        gcs.set_mode("GUIDED").is_ok()
+    });
+    assert_eq!(gcs.target().0, 1);
+    let links = uavlink::links();
+    assert_eq!(links.len(), 1);
+    let cam = links[0].video_urls[0].trim_start_matches("udp://");
+    let sock = std::net::UdpSocket::bind(cam).unwrap();
+    sock.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+    let n = sock.recv(&mut buf).unwrap();
+    assert_eq!(&buf[..n], b"rtp-cam-1");
+
     // Disconnecting closes the tunnel too.
     gcs.disconnect();
     wait_until("link closed", Duration::from_secs(5), || {

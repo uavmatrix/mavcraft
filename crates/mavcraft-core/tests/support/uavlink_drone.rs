@@ -27,7 +27,8 @@ pub fn wait_until(what: &str, timeout: Duration, mut f: impl FnMut() -> bool) {
 
 /// The drone side: forwards the sim's MAVLink both ways, holds the ground
 /// station pending until `approve_after`, and sends a fake RTP packet on
-/// camera 1. Returns the drone's Connect ID and loopback address.
+/// camera 1. A ground station may come back later: once approved it stays so.
+/// Returns the drone's Connect ID and loopback address.
 pub fn start_drone(
     rt: &tokio::runtime::Runtime,
     approve_after: Duration,
@@ -63,13 +64,16 @@ pub fn start_drone_with(
         let fc = Arc::new(UdpSocket::bind("127.0.0.1:0").await.unwrap());
         let fc_port = fc.local_addr().unwrap().port();
         tokio::spawn(async move {
+            let mut start = None;
+            loop {
             let conn = drone.accept().await.unwrap().await.unwrap();
+            let start = *start.get_or_insert_with(Instant::now);
             let granted = Arc::new(std::sync::atomic::AtomicBool::new(false));
             let sim_addr: Arc<Mutex<Option<SocketAddr>>> = Arc::default();
             // GCS -> vehicle.
             {
-                let (conn, fc, sim_addr, granted) =
-                    (conn.clone(), fc.clone(), sim_addr.clone(), granted.clone());
+                let (conn, fc, sim_addr, granted, hello) =
+                    (conn.clone(), fc.clone(), sim_addr.clone(), granted.clone(), hello.clone());
                 tokio::spawn(async move {
                     while let Ok(d) = conn.read_datagram().await {
                         match d.first() {
@@ -91,11 +95,11 @@ pub fn start_drone_with(
                     }
                 });
             }
-            let start = Instant::now();
             let mut buf = vec![0u8; 4096];
             let mut tick = tokio::time::interval(Duration::from_millis(200));
             loop {
                 tokio::select! {
+                    _ = conn.closed() => break,
                     r = fc.recv_from(&mut buf) => {
                         let Ok((n, from)) = r else { continue };
                         *sim_addr.lock().unwrap() = Some(from);
@@ -112,6 +116,7 @@ pub fn start_drone_with(
                         }
                     }
                 }
+            }
             }
         });
         (id, SocketAddr::from((Ipv4Addr::LOCALHOST, port)), fc_port)

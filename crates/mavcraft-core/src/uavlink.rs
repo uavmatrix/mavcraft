@@ -88,6 +88,14 @@ mod imp {
         Ok(ep)
     }
 
+    /// Have the link endpoint, if there is one, look at its network again.
+    pub(super) fn network_changed() {
+        let ep = ENDPOINT.lock().unwrap().clone();
+        if let Some(ep) = ep {
+            runtime().spawn(async move { ep.network_change().await });
+        }
+    }
+
     pub(super) struct Entry {
         pub id: String,
         pub link: Link,
@@ -329,6 +337,13 @@ pub struct UavlinkInfo {
     /// Per camera: its video is arriving.
     pub cameras_active: Vec<bool>,
     pub error: Option<String>,
+}
+
+/// The network, or the sockets on it, may have changed while the app was
+/// frozen. Starts nothing: without a direct link this does nothing.
+pub(crate) fn network_changed() {
+    #[cfg(feature = "uavmatrix")]
+    imp::network_changed();
 }
 
 /// The open link to drone `id` has only view-only access: the drone drops

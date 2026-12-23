@@ -64,6 +64,8 @@ async function until(what, ms, ok) {
 }
 
 const VEHICLE_ON = `return !document.querySelector("[data-testid=start-screen]") && !!document.querySelector("nav")`;
+/** Something was heard from the vehicle in the last 1.5 s. */
+const TELEMETRY_FRESH = `return (await window.__TAURI_INTERNALS__.invoke("fleet_list")).some((v) => v.age_ms < 1500)`;
 /** A number that changes with the picture of the largest canvas that shows a 1280x720 frame, or 0. */
 const PICTURE = `
   const v = [...document.querySelectorAll("canvas")].find((c) => c.width === 1280 && c.height === 720);
@@ -74,7 +76,10 @@ const PICTURE = `
 
 async function videoMoves(ms) {
   const first = await until("a video picture", ms, () => page(PICTURE));
-  return until("the video to move", 10000, async () => (await page(PICTURE)) !== first);
+  return until("the video to move", 10000, async () => {
+    const now = await page(PICTURE);
+    return now !== 0 && now !== first;
+  });
 }
 
 async function check(name) {
@@ -134,8 +139,9 @@ async function check(name) {
     process.kill(pid, "SIGSTOP");
     await sleep(9000);
     process.kill(pid, "SIGCONT");
-    await sleep(3000);
-    await until("the vehicle after the freeze", 20000, () => page(VEHICLE_ON));
+    // Longer than reopening the links takes, so what was heard before doesn't count.
+    await sleep(6000);
+    await until("fresh telemetry after the freeze", 20000, () => page(TELEMETRY_FRESH));
     await videoMoves(30000);
     shot("resumed");
     step("vehicle and video are back after 9 s in the background");
