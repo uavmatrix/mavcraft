@@ -54,11 +54,37 @@ pub fn shape(v: f32, ch: &ChannelMap) -> f32 {
     }
 }
 
-/// -1..1 to PWM in `min..max` (centre is the midpoint).
-pub fn pwm(v: f32, min: u16, max: u16) -> u16 {
+/// -1..1 to PWM in `min..max`: 0 gives `centre`, or the midpoint when `None`
+/// or not between the ends.
+pub fn pwm(v: f32, min: u16, max: u16, centre: Option<u16>) -> u16 {
+    let centre = centre.filter(|c| min < *c && *c < max);
     let (min, max) = (min as f32, max as f32);
-    let mid = (min + max) / 2.0;
-    (mid + v.clamp(-1.0, 1.0) * (max - min) / 2.0).round() as u16
+    let mid = centre.map_or((min + max) / 2.0, f32::from);
+    let v = v.clamp(-1.0, 1.0);
+    let half = if v < 0.0 { mid - min } else { max - mid };
+    (mid + v * half).round() as u16
+}
+
+/// Where a centred stick goes, per channel: the vehicle's RCn_TRIM on the
+/// channels whose trim is its "no input" (roll, pitch and yaw, and a ground
+/// vehicle's throttle), so a centred stick asks for nothing. The other
+/// channels stay `None`: a throttle's middle is the midpoint (its trim is
+/// often the low end), and a switch channel's trim says nothing.
+/// `roles`: the roll, pitch, throttle and yaw channels.
+pub fn centres(
+    trims: &[Option<u16>; CHANNELS],
+    roles: [usize; 4],
+    throttle_reverses: bool,
+) -> [Option<u16>; CHANNELS] {
+    let mut out = [None; CHANNELS];
+    let [roll, pitch, throttle, yaw] = roles;
+    for i in [roll, pitch, yaw]
+        .into_iter()
+        .chain(throttle_reverses.then_some(throttle))
+    {
+        out[i] = trims[i];
+    }
+    out
 }
 
 /// Is a button (or an axis direction `a12+` / `a12-`) pressed?
@@ -163,7 +189,8 @@ pub fn range(ch: &ChannelMap, vehicle: Option<(u16, u16)>) -> (u16, u16) {
     }
 }
 
-/// RC_CHANNELS_OVERRIDE. Unmapped channels are 0, which hands that channel back to the radio.
+/// RC_CHANNELS_OVERRIDE. Unmapped channels are 0: hand back channels 1 to 8
+/// to the radio, leave 9 to 18 as they are (see [`release`] for those).
 pub fn rc_override(pwm: &[Option<u16>; CHANNELS], sys: u8, comp: u8) -> MavMessage {
     let c = |i: usize| pwm[i].unwrap_or(0);
     MavMessage::RC_CHANNELS_OVERRIDE(RC_CHANNELS_OVERRIDE_DATA {
@@ -190,9 +217,13 @@ pub fn rc_override(pwm: &[Option<u16>; CHANNELS], sys: u8, comp: u8) -> MavMessa
     })
 }
 
-/// RC_CHANNELS_OVERRIDE with every channel 0: stop overriding.
+/// "Back to the radio" on channels 9 to 18, where 0 means "ignore".
+const RELEASE_HIGH: u16 = u16::MAX - 1;
+
+/// RC_CHANNELS_OVERRIDE that hands every channel back to the radio.
 pub fn release(sys: u8, comp: u8) -> MavMessage {
-    rc_override(&[None; CHANNELS], sys, comp)
+    let pwm = std::array::from_fn(|i| Some(if i < 8 { 0 } else { RELEASE_HIGH }));
+    rc_override(&pwm, sys, comp)
 }
 
 /// Stop every gimbal of a vehicle's gimbal manager (the autopilot) turning:
@@ -321,10 +352,18 @@ mod tests {
 
     #[test]
     fn pwm_range() {
-        assert_eq!(pwm(0.0, 1100, 1900), 1500);
-        assert_eq!(pwm(1.0, 1100, 1900), 1900);
-        assert_eq!(pwm(-1.0, 1100, 1900), 1100);
-        assert_eq!(pwm(-7.0, 1000, 2000), 1000);
+        assert_eq!(pwm(0.0, 1100, 1900, None), 1500);
+        assert_eq!(pwm(1.0, 1100, 1900, None), 1900);
+        assert_eq!(pwm(-1.0, 1100, 1900, None), 1100);
+        assert_eq!(pwm(-7.0, 1000, 2000, None), 1000);
+        // The vehicle's trim is off the midpoint: centre there, ends stay.
+        for (v, out) in [(0.0, 1550), (1.0, 1900), (-1.0, 1100), (-0.5, 1325)] {
+            assert_eq!(pwm(v, 1100, 1900, Some(1550)), out);
+        }
+        // A trim at an end or outside says nothing about the middle.
+        for trim in [1100, 1900, 0] {
+            assert_eq!(pwm(0.0, 1100, 1900, Some(trim)), 1500);
+        }
     }
 
     #[test]
@@ -422,6 +461,21 @@ mod tests {
     }
 
     #[test]
+    fn trims_centre_the_sticks_only() {
+        // RCMAP: roll 1, pitch 2, throttle 3, yaw 4; channel 5 is a switch.
+        let mut trims = [None; CHANNELS];
+        for (i, t) in [1550, 1480, 1100, 1510, 1000].into_iter().enumerate() {
+            trims[i] = Some(t);
+        }
+        let c = centres(&trims, [0, 1, 2, 3], false);
+        assert_eq!(c[..5], [Some(1550), Some(1480), None, Some(1510), None]);
+        // A rover's throttle goes both ways around its trim.
+        assert_eq!(centres(&trims, [0, 1, 2, 3], true)[2], Some(1100));
+        // Other channel map: throttle on 1, roll on 3.
+        assert_eq!(centres(&trims, [2, 1, 0, 3], false)[0], None);
+    }
+
+    #[test]
     fn override_and_release() {
         let mut pwm = [None; CHANNELS];
         pwm[2] = Some(1100);
@@ -433,7 +487,9 @@ mod tests {
         let MavMessage::RC_CHANNELS_OVERRIDE(m) = release(1, 1) else {
             panic!()
         };
-        assert_eq!((m.chan3_raw, m.chan18_raw), (0, 0));
+        // Channels 9 to 18 ignore a 0; 65534 hands them back.
+        assert_eq!((m.chan3_raw, m.chan8_raw), (0, 0));
+        assert_eq!((m.chan9_raw, m.chan18_raw), (65534, 65534));
     }
 
     #[test]

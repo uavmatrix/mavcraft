@@ -527,6 +527,7 @@ impl Joystick {
         // The gimbal axes were off centre last tick (a stop is still owed).
         let mut gimbal_moving = false;
         let mut ranges: [Option<(u16, u16)>; CHANNELS] = [None; CHANNELS];
+        let mut trims: [Option<u16>; CHANNELS] = [None; CHANNELS];
         let mut roles = [0usize, 1, 2, 3];
         let mut params_at = Instant::now() - Duration::from_secs(10);
         let mut last_status = Status::default();
@@ -592,6 +593,7 @@ impl Joystick {
                         (Some(lo), Some(hi)) => Some((lo as u16, hi as u16)),
                         _ => None,
                     };
+                    trims[i] = g.param(&format!("RC{n}_TRIM")).map(|v| v as u16);
                 }
                 let rc = |name: &str, d: usize| {
                     g.param(name)
@@ -682,9 +684,20 @@ impl Joystick {
                 let norm = mix::channels(&profile, &values, &mut mem);
                 let mut range = [(0u16, 0u16); CHANNELS];
                 let mut pwm = [None; CHANNELS];
+                let kind = self.inner.gcs.vehicle_kind();
+                let mut centre = if kind.firmware == Firmware::ArduPilot {
+                    let ground = matches!(kind.class, VehicleClass::Rover | VehicleClass::Boat);
+                    mix::centres(&trims, roles, ground)
+                } else {
+                    [None; CHANNELS]
+                };
                 for i in 0..CHANNELS {
                     range[i] = mix::range(&profile.channels[i], ranges[i]);
-                    pwm[i] = norm[i].map(|v| mix::pwm(v, range[i].0, range[i].1));
+                    // The profile's own range has no trim to go with it.
+                    if !profile.channels[i].vehicle_range {
+                        centre[i] = None;
+                    }
+                    pwm[i] = norm[i].map(|v| mix::pwm(v, range[i].0, range[i].1, centre[i]));
                 }
 
                 // Session checks.
@@ -875,6 +888,7 @@ impl Joystick {
                         send = match s.output {
                             // Nothing to release with MANUAL_CONTROL: just stop sending.
                             OutputMode::ManualControl if released => None,
+                            _ if released => Some(mix::release(s.target.0, s.target.1)),
                             OutputMode::ManualControl => {
                                 let mut bits = 0u32;
                                 for (n, id) in profile.button_ids.iter().take(32).enumerate() {
@@ -889,7 +903,8 @@ impl Joystick {
                             _ => {
                                 let mut p = [None; CHANNELS];
                                 for i in 0..CHANNELS {
-                                    p[i] = out[i].map(|v| mix::pwm(v, range[i].0, range[i].1));
+                                    p[i] = out[i]
+                                        .map(|v| mix::pwm(v, range[i].0, range[i].1, centre[i]));
                                 }
                                 Some(mix::rc_override(&p, s.target.0, s.target.1))
                             }

@@ -105,7 +105,7 @@ fn joystick_flies_ardupilot_copter_sitl() {
         key: "pad".into(),
         name: "Test Pad".into(),
         axes: (0..4).map(|i| input(&format!("a{i}"))).collect(),
-        buttons: vec![],
+        buttons: vec![input("b0")],
         gamepad: None,
         needs_focus: false,
     });
@@ -126,6 +126,12 @@ fn joystick_flies_ardupilot_copter_sitl() {
         p.channels[ch].source = Source::Axis { input: axis.into() };
         p.channels[ch].reverse = rev;
     }
+    // Channel 9: a button that latches high.
+    p.channels[8].source = Source::Buttons {
+        up: Some("b0".into()),
+        down: None,
+        latch: true,
+    };
     joy.set_profile("pad", p);
     wait_until("device", Duration::from_secs(2), || joy.status().connected);
 
@@ -160,6 +166,14 @@ fn joystick_flies_ardupilot_copter_sitl() {
         gcs.telemetry().rc[2]
     );
 
+    // The radio's roll centre isn't the middle of its range. (Set in the
+    // air: SITL's own radio sends 1500, off this centre, and couldn't arm.)
+    gcs.set_param("RC1_TRIM", 1550.0).unwrap();
+    wait_until("RC1_TRIM", Duration::from_secs(10), || {
+        gcs.param("RC1_TRIM") == Some(1550.0)
+    });
+    sleep(Duration::from_millis(1500));
+
     // Throttle to the middle and the pitch stick forward: it flies forward.
     dev.set("pad", "a2", 0.0);
     dev.set("pad", "a1", 1.0);
@@ -170,11 +184,28 @@ fn joystick_flies_ardupilot_copter_sitl() {
     assert!(rc[1] < 1200, "pitch channel low (forward), got {}", rc[1]);
     dev.set("pad", "a1", 0.0);
 
+    // Hands off: roll sits at the vehicle's own centre, so it stands still.
+    wait_until("roll at its trim", Duration::from_secs(3), || {
+        gcs.telemetry().rc[0] == 1550
+    });
+    wait_until("standing still", Duration::from_secs(20), || {
+        gcs.telemetry().groundspeed < 0.2
+    });
+
+    dev.set("pad", "b0", 1.0);
+    wait_until("channel 9 high", Duration::from_secs(3), || {
+        gcs.telemetry().rc[8] > 1800
+    });
+
     // Unplugged: the joystick stops and hands the channels back to the
     // copter's own radio (SITL's, pitch centred).
     dev.unplug("pad");
     wait_until("device lost", Duration::from_secs(3), || {
         joy.status().stopped == Some(StopReason::DeviceLost)
+    });
+    // Sooner than RC_OVERRIDE_TIME (3 s) would drop it.
+    wait_until("channel 9 let go", Duration::from_millis(2000), || {
+        gcs.telemetry().rc[8] < 1800
     });
     wait_until("pitch back to the radio", Duration::from_secs(5), || {
         (1400..=1600).contains(&gcs.telemetry().rc[1])
