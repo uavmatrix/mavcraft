@@ -46,8 +46,8 @@ struct Script {
     time_out: HashSet<&'static str>,
     /// Forced ground speed, applied after every physics tick.
     force_speed: HashMap<u8, f32>,
-    /// `vehicles()` waits while this is set (to stop a job between its
-    /// look at the fleet and its first command).
+    /// A job's own `vehicles()` waits while this is set (to stop it between
+    /// its look at the fleet and its first command).
     hold_reads: bool,
 }
 
@@ -223,7 +223,10 @@ impl Fake {
 
 impl FleetIo for Fake {
     fn vehicles(&self) -> Vec<VehicleView> {
-        while self.with(|s| s.script.hold_reads) {
+        let job = std::thread::current()
+            .name()
+            .is_some_and(|n| n.starts_with("agent-job-"));
+        while job && self.with(|s| s.script.hold_reads) {
             std::thread::sleep(Duration::from_millis(5));
         }
         self.tick();
@@ -1126,17 +1129,8 @@ fn an_operator_hold_while_arming_cancels_the_drive() {
 fn a_stop_before_the_first_command_sends_nothing() {
     let (fake, agent) = setup(vec![copter(1)], Level::Autonomous);
     let p = plan(r#"{"vehicles":[1],"steps":[{"do":{"intent":"takeoff","alt_m":10}}]}"#);
-    // Validation reads the fleet before the hold goes on.
-    let v = agent.validate(&p);
-    assert!(v.ok, "{v:?}");
     fake.with(|s| s.script.hold_reads = true);
-    let agent2 = agent.clone();
-    let runner = std::thread::spawn(move || agent2.run(p, "test"));
-    std::thread::sleep(Duration::from_millis(200));
-    // run() itself reads the fleet: let it, then hold the supervisor's read.
-    fake.with(|s| s.script.hold_reads = false);
-    let j = runner.join().unwrap().unwrap();
-    fake.with(|s| s.script.hold_reads = true);
+    let j = agent.run(p, "test").unwrap();
     assert!(agent.abort(j.id, "stopped at once"));
     fake.with(|s| s.script.hold_reads = false);
     let j = finish(&agent, j.id, Duration::from_secs(5));
