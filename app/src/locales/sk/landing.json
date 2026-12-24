@@ -1,0 +1,66 @@
+{
+  "button": "Pristátie",
+  "buttonTitle": "Pridať pristávací okruh pre lietadlo alebo VTOL: krúženie nadol, zarovnanie, pristátie",
+  "planesOnly": "Pristávacie okruhy sú pre lietadlá a VTOL",
+  "kind": {
+    "fixedwing": "S pevnými krídlami",
+    "vtol": "VTOL"
+  },
+  "kindHelp": {
+    "fixedwing": "Klznúť nadol po poslednom úseku a pristáť na dráhe",
+    "vtol": "Letieť posledným úsekom, prepnúť na visenie nad bodom a pristáť zvisle"
+  },
+  "vtolUnknown": "Čaká sa na parametre lietadla, aby sa zistilo, či ide o VTOL, takže sa ponúka iba pristátie lietadla s pevnými krídlami.",
+  "needsVtol": "Potrebuje lietadlo VTOL",
+  "close": "Zavrieť pristávací okruh",
+  "vehicle": "Vozidlo",
+  "approachAlt": "Výška priblíženia",
+  "landAlt": "Výška dotyku",
+  "final": "Dĺžka posledného úseku",
+  "finalVtol": "Dĺžka priblíženia",
+  "slope": "Sklon klzu",
+  "heading": "Kurz posledného úseku",
+  "reverse": "Pristáť opačným smerom",
+  "radius": "Polomer krúženia",
+  "loiter": "Krúžiť nadol do výšky priblíženia",
+  "loiterHelp": "Krúžiť nadol v bode krúženia a odtiaľ vstúpiť zarovnaný s posledným úsekom. Vypnuté: letieť priamo na začiatok posledného úseku.",
+  "cw": "V smere hodinových ručičiek",
+  "ccw": "Proti smeru hodinových ručičiek",
+  "stopCamera": "Pred pristátím zastaviť kameru",
+  "stopCameraHelp": "Pridá zastavenie pre každý príkaz kamery, ktorý misia spúšťa (spúšťač podľa vzdialenosti, fotografie, video).",
+  "stats": {
+    "slope": "Klz",
+    "descent": "Klesanie",
+    "vertical": "zvisle",
+    "course": "Kurz",
+    "final": "Posledný úsek",
+    "loiterDist": "Ku krúženiu"
+  },
+  "warn": {
+    "steep": "Strmšie ako 8°: väčšina lietadiel to neudrží bez nabrania rýchlosti. Predĺžte posledný úsek alebo znížte priblíženie.",
+    "refused": "PX4 nespustí misiu s posledným úsekom strmším ako {{max}}° (FW_LND_ANG). Predĺžte posledný úsek alebo znížte priblíženie.",
+    "shallow": "Plošší ako 2°: dlhý, nízky posledný úsek nad čímkoľvek pred dráhou.",
+    "shortVtol": "Krátke priblíženie: lietadlo môže prejsť bod skôr, než spomalí na visenie.",
+    "lowLoiter": "Výška priblíženia je na krúženie nízka."
+  },
+  "px4Slope": "PX4 letí vlastným klzným sklonom k bodu dotyku (FW_LND_ANG); posledný úsek určuje smer, z ktorého lietadlo prichádza.",
+  "rtlOff": "ArduPlane nearmuje s týmto pristátím, kým je RTL_AUTOLAND 0. Nastaviť ho na 2, aby Návrat letel toto pristátie?",
+  "rtlOffPx4": "Návrat letí domov (RTL_TYPE je 0). Namiesto toho použiť pre Návrat pristátie z misie?",
+  "rtlUse": "Nastaviť",
+  "rtlSet": "Návrat teraz poletí pristátie z misie",
+  "insert": "Vložiť pristátie",
+  "update": "Aktualizovať pristátie",
+  "done": "Hotovo",
+  "inserted": "Pristávací okruh pridaný ({{count}} položiek)",
+  "insertedReplacing": "Pristávací okruh pridaný namiesto záverečného Návratu ({{count}} položiek)",
+  "updated": "Pristávací okruh aktualizovaný ({{count}} položiek)",
+  "mapHelp": "Ťahaním kosoštvorca presuniete bod dotyku a kružnicou otočíte priblíženie okolo neho.",
+  "map": {
+    "touchdown": "Dotyk: ťahaním presuniete pristátie",
+    "loiter": "Krúženie: ťahaním zmeníte priblíženie",
+    "vtol": "VTOL"
+  },
+  "rtlNote": "ArduPlane nearmuje s pristávacou sekvenciou, kým nie je nastavené RTL_AUTOLAND (1 alebo 2).",
+  "cwShort": "CW",
+  "ccwShort": "CCW"
+}

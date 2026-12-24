@@ -1,0 +1,430 @@
+{
+  "title": "Doplnky",
+  "search": "Hľadať doplnky",
+  "cat": {
+    "maps": "Mapy",
+    "planning": "Plánovanie",
+    "hardware": "Hardvér",
+    "marine": "Námorné",
+    "weather": "Počasie",
+    "video": "Video",
+    "tools": "Nástroje",
+    "themes": "Motívy",
+    "ai": "AI",
+    "other": "Iné"
+  },
+  "official": "oficiálne",
+  "reviewed": "overené",
+  "unverified": "Neoverené",
+  "unverifiedText": "Načítané z priečinka na tomto počítači, nie z registra doplnkov. Spúšťa sa iba so simulátormi, ukážkou alebo prehrávaním, pokiaľ nepovolíte neoverené doplnky na skutočných dronoch v Aplikácia › Doplnky.",
+  "builtIn": "zabudované",
+  "broken": "nedá sa prečítať",
+  "flies": "Lieta dronom",
+  "fliesNote": "Môže posielať letové príkazy. Každý z nich prechádza cez bránu príkazov a dozor {{appName}} a vy pre každý dron vyberáte, čo smie robiť.",
+  "blocked": "Zablokované",
+  "blockedText": "Register tento doplnok zablokoval. Je vypnutý a nedá sa znova zapnúť.",
+  "on": "Zapnuté",
+  "offShort": "Vypnuté",
+  "updateTo": "Aktualizovať na {{v}}",
+  "update": "Aktualizovať",
+  "updateArmed": "Aktualizácie čakajú, kým nebudú všetky drony disarmované.",
+  "install": {
+    "title": "Nainštalovať {{name}}?",
+    "updateTitle": "Aktualizovať {{name}}?",
+    "button": "Nainštalovať",
+    "able": "Bude môcť",
+    "nothing": "Nič okrem zobrazovania vlastného obsahu.",
+    "cant": "Nemôže posielať letové príkazy ani zapisovať parametre.",
+    "communityTitle": "Komunitný doplnok.",
+    "communityText": "Vytvoril ho iný používateľ, nie UAVmatrix. UAVmatrix ho nepreskúšal úplne a nemôže zaručiť, že s vaším dronom pracuje bezpečne. Najprv ho vyskúšajte v simulátore.",
+    "riskTick": "Rozumiem rizikám a tento doplnok používam na vlastnú zodpovednosť.",
+    "fliesText": "Tento doplnok môže lietať vašimi drónmi. Jeho príkazy prechádzajú cez bránu príkazov a dozor {{appName}} a nič nelieta, kým ho nepovolíte pre dron. Kedykoľvek ho môžete zastaviť.",
+    "flyTick": "Rozumiem, že tento doplnok môže posielať letové príkazy dronom, ktoré mu povolím.",
+    "offAnytime": "Kedykoľvek ho môžete vypnúť v Aplikácia › Doplnky.",
+    "fullText": "Tento doplnok spúšťa vlastný program na tomto počítači s plnými právami vášho používateľského účtu. Môže čítať, meniť a odosielať vaše súbory, používať sieť a zariadenia a bežať, kým je doplnok zapnutý. Inštalujte ho, iba ak dôverujete jeho autorovi.",
+    "fullTick": "Rozumiem, že tento program môže robiť všetko, čo môže môj používateľský účet."
+  },
+  "installing": "Inštaluje sa…",
+  "turnOn": "Zapnúť",
+  "turnOff": "Vypnúť",
+  "turnedOn": "{{name}} je zapnutý.",
+  "turnedOff": "{{name}} je vypnutý.",
+  "remove": "Odstrániť",
+  "rollback": "Vrátiť na {{v}}",
+  "source": "Zdroj",
+  "permissions": "Oprávnenia",
+  "permissionsDetails": "Podrobnosti a oprávnenia",
+  "newPerm": "nové",
+  "perm": {
+    "telemetry_read": {
+      "title": "Čítať telemetriu",
+      "what": "poloha, výška, rýchlosť, batéria a režim vašich dronov"
+    },
+    "gadget": {
+      "title": "Pridávať gadgety",
+      "what": "{{list}}"
+    },
+    "notify": {
+      "title": "Zobrazovať správy",
+      "what": "krátke vyskakovacie okná s jeho názvom"
+    },
+    "storage": {
+      "title": "Uchovávať vlastné nastavenia",
+      "what": "malé úložisko na tomto počítači"
+    },
+    "net": {
+      "title": "Pristupovať na internet",
+      "what": "iba {{list}}"
+    },
+    "service": {
+      "title": "Bežať na pozadí",
+      "what": "stránka bez okna beží, kým je doplnok zapnutý"
+    },
+    "params_propose": {
+      "title": "Navrhovať zmeny parametrov",
+      "what": "skontrolujete ich v Parametroch; nič sa nezapíše, kým nestlačíte Zapísať"
+    },
+    "mission_propose": {
+      "title": "Navrhovať misie",
+      "what": "skontrolujete ich v Pláne; nič sa neodošle, kým nestlačíte Zapísať"
+    },
+    "local_server": {
+      "title": "Počúvať na tomto počítači",
+      "what": "iba pre programy na tomto počítači (127.0.0.1), s tajným tokenom"
+    },
+    "vehicle_scripts": {
+      "title": "Nahrávať Lua skripty na dron",
+      "what": "iba keď stlačíte Nainštalovať, keď sú všetky drony disarmované; bežia na riadiacej jednotke letu"
+    },
+    "flight_command": {
+      "title": "Lietať dronom",
+      "what": "režimy, vzlet, prelet na miesto, misie, návrat a pristátie cez bránu príkazov, iba na dronoch, ktoré povolíte"
+    },
+    "ui_replace": {
+      "title": "Nahradiť vstavané zobrazenia",
+      "what": "môže zobraziť vlastnú stránku namiesto {{list}}, iba potom, čo ho zapnete; lišta vás vždy vráti späť"
+    },
+    "device_port": {
+      "title": "Používať port zariadenia",
+      "what": "iba {{list}}, ktorý vyberiete na jeho stránke; žiadne drony, súbory ani internet"
+    },
+    "system_full": {
+      "title": "Plný prístup k tomuto počítaču",
+      "what": "spúšťa vlastný program s právami vášho používateľského účtu; {{appName}} nemôže obmedziť, čo robí"
+    },
+    "map_layer": {
+      "title": "Kresliť na mapách",
+      "what": "vlastné tvary na {{list}}, na každej mape"
+    },
+    "plan_check": {
+      "title": "Kontrolovať vaše plány",
+      "what": "číta plán v Pláne a pridáva zistenia ku kontrole vzdušného priestoru"
+    },
+    "preflight_item": {
+      "title": "Pridať položku predletovej kontroly",
+      "what": "jedna automatická položka v predletovom kontrolnom zozname"
+    },
+    "logs_read": {
+      "title": "Čítať záznamy letov",
+      "what": "záznamy na tomto počítači ako čísla a udalosti, bez polôh"
+    },
+    "vehicle_files": {
+      "title": "Čítať súbory dronu a navrhovať zmeny",
+      "what": "iba keď je disarmovaný; vidíte každú zmenu a nič sa nezapíše, kým nestlačíte Vykonať zmeny"
+    }
+  },
+  "info": {
+    "version": "Verzia",
+    "needs": "vyžaduje {{req}}",
+    "kind": "Druh",
+    "licence": "Licencia",
+    "worksWith": "Funguje s",
+    "any": "Ľubovoľný dron",
+    "id": "ID"
+  },
+  "kind": {
+    "ui": "Gadgety a stránky v sandboxe",
+    "pack": "Iba údaje, nič sa nespúšťa",
+    "native": "Zabudované do {{appName}}",
+    "driver": "Ovládač zariadenia: beží v sandboxe na jednom porte, ktorý vyberiete",
+    "program": "Program s plným prístupom na tomto počítači"
+  },
+  "veh": {
+    "copter": "Multikoptéra",
+    "plane": "Lietadlo",
+    "vtol": "VTOL",
+    "heli": "Vrtuľník",
+    "rover": "Rover",
+    "boat": "Loď",
+    "sub": "Ponorka",
+    "tracker": "Anténny sledovač",
+    "other": "Iné"
+  },
+  "fw": {
+    "ardupilot": "ArduPilot",
+    "px4": "PX4",
+    "inav": "INAV",
+    "betaflight": "Betaflight"
+  },
+  "listFetched": "Zoznam z {{time}}",
+  "listError": "Zoznam doplnkov sa nenačítal: {{error}}",
+  "refresh": "Skontrolovať register znova",
+  "nothingFound": "Žiadne doplnky nezodpovedajú.",
+  "pickOne": "Vyberte doplnok, aby ste videli, čo robí.",
+  "devHint": "Vytvárate doplnok? Načítajte ho z jeho priečinka a vyskúšajte ho so simulátorom.",
+  "loadFolder": "Načítať z priečinka…",
+  "safeStart": "Bezpečné spustenie: {{appName}} bola spustená s --no-plugins, takže všetky doplnky sú vypnuté.",
+  "allOff": "Všetky doplnky vypnuté",
+  "allOffHelp": "Okamžite zastaví všetky doplnky vrátane Agent MCP. Ich gadgety si ponechajú svoje miesto.",
+  "allOffBanner": "Všetky doplnky sú vypnuté (Aplikácia › Doplnky).",
+  "allowUnverified": "Neoverené doplnky na skutočných dronoch",
+  "allowUnverifiedHelp": "Vypnuté: doplnky načítané z priečinka sa spúšťajú iba so simulátormi, ukážkou alebo prehrávaním.",
+  "noneInstalled": "Nie sú nainštalované žiadne doplnky.",
+  "openPage": "Otvoriť Doplnky",
+  "menu": "Ponuka doplnku",
+  "failed": "Doplnok: {{error}}",
+  "gadget": {
+    "aria": "Gadget doplnku",
+    "from": "Z doplnku {{name}}",
+    "addHint": "Z doplnku {{name}}",
+    "menu": "Gadget doplnku",
+    "reload": "Znova načítať",
+    "remove": "Odstrániť gadget",
+    "missing": "Tento doplnok nie je nainštalovaný.",
+    "off": "Doplnok vypnutý",
+    "safe": "Bezpečné spustenie: doplnky sú vypnuté",
+    "left": "Tento doplnok opustil svoju stránku, takže bol zastavený.",
+    "unverified": "Neoverený doplnok: iba so simulátormi, ukážkou alebo prehrávaním.",
+    "blocked": "Tento doplnok zablokoval register."
+  },
+  "addsList": {
+    "title": "Čo pridáva",
+    "place": {
+      "settings": "Ďalej na tejto stránke"
+    },
+    "show": "Zobraziť",
+    "addToFly": "Pridať do {{view}}",
+    "open": "Otvoriť",
+    "turnOnFirst": "Zapnite ho, aby ste mohli používať tieto odkazy.",
+    "settingsOff": "Nainštalujte ho a zapnite, aby ste mohli meniť tieto nastavenia.",
+    "kind": {
+      "settings": "Nastavenia",
+      "gadget": "Gadget",
+      "chip": "Čip v hornom paneli",
+      "menu": "Položka ponuky",
+      "view": "Zobrazenie",
+      "map": "Vrstva mapy",
+      "server": "Lokálny server",
+      "action": "Akcia",
+      "theme": "Farebný motív",
+      "hud": "Rozloženie HUD",
+      "checklist": "Predletový kontrolný zoznam",
+      "script": "Lua skript",
+      "other": "Iné",
+      "replace": "Nahrádza zobrazenie",
+      "value": "Hodnota",
+      "voice": "Nahraný hlas"
+    }
+  },
+  "simOnlyBadge": "Iba simulátory",
+  "simOnlyText": "V tejto alfa verzii ovláda iba simulátory. Skutočné drony zostávajú iba na čítanie: vidí ich, ale nemôže nimi lietať.",
+  "content": {
+    "pluginTheme": "Motív doplnku",
+    "noPluginTheme": "Žiadny",
+    "place": {
+      "hud": "HUD pre jeho typ vozidla"
+    },
+    "layers": "Vrstvy doplnku",
+    "layersOn": "zapnuté {{on}} z {{count}}",
+    "use": "Použiť",
+    "inUse": "Použité",
+    "useHud": "Použiť v HUD",
+    "hudSet": "Rozloženie HUD nastavené pre {{vehicle}}",
+    "show": "Zobraziť",
+    "hide": "Skryť",
+    "added": "Pridané",
+    "addToPreflight": "Pridať do predletovej kontroly",
+    "checklistAdded": "{{name}} pridané do predletového kontrolného zoznamu",
+    "install": "Nainštalovať na dron",
+    "disarmFirst": "Najprv disarmujte všetky drony",
+    "scriptInstalled": "{{file}} nainštalovaný. Spustí sa, keď sa skriptovanie znova spustí.",
+    "addFromPlugin": "Pridať položky z doplnku…",
+    "noVehicle": "Najprv pripojte dron",
+    "ardupilotOnly": "Lua skripty bežia iba na ArduPilot",
+    "wrongVehicle": "Tento skript nie je určený pre tento typ vozidla",
+    "vehicleChanged": "Vybraný bol iný dron; nič sa nenainštalovalo",
+    "run": "Spustiť",
+    "cssRefused": "{{name}}: jeho štýlový súbor motívu sa nepoužil ({{error}})",
+    "playSample": "Prehrať ukážku",
+    "sampleFailed": "Ukážku sa nepodarilo prehrať. Skontrolujte zvukový výstup alebo sieť."
+  },
+  "commandPlace": {
+    "palette": "Ctrl+K",
+    "map": "Ponuka mapy pravým tlačidlom",
+    "vehicle": "Ponuka vozidla"
+  },
+  "commandNoFrame": "Nič z {{plugin}} nebeží, aby to prijalo. Najprv zobrazte jeho gadget.",
+  "proposal": {
+    "title": "{{plugin}} navrhuje",
+    "params_one": "{{count}} zmena parametra",
+    "params_few": "{{count}} zmeny parametrov",
+    "params_many": "{{count}} zmeny parametra",
+    "params_other": "{{count}} zmien parametrov",
+    "mission_one": "Misia s {{count}} položkou",
+    "mission_few": "Misia s {{count}} položkami",
+    "mission_many": "Misia s {{count}} položky",
+    "mission_other": "Misia s {{count}} položkami",
+    "paramsHint": "Skontrolovať ich znamená vložiť ich do Parametrov ako neuložené úpravy. Na drone sa nič nezmení, kým nestlačíte Zapísať.",
+    "missionHint": "Skontrolovať nahradí plán v Pláne týmto neuloženým plánom. Nič sa neodošle, kým nestlačíte Zapísať.",
+    "review": "Skontrolovať",
+    "dismiss": "Zavrieť",
+    "more_one": "{{count}} ďalšia",
+    "more_few": "{{count}} ďalšie",
+    "more_many": "{{count}} ďalšej",
+    "more_other": "{{count}} ďalších",
+    "otherVehicle": "Toto bolo vytvorené pre iný dron.",
+    "busy": "Najprv dokončite kalibráciu.",
+    "stagedHint": "Navrhol {{plugin}}; odošle sa, iba keď stlačíte Zapísať",
+    "files_one": "{{count}} zmena súboru dronu",
+    "files_few": "{{count}} zmeny súborov dronu",
+    "files_many": "{{count}} zmeny súborov dronu",
+    "files_other": "{{count}} zmien súborov dronu",
+    "filesHint": "Skontrolovať zobrazí každý súbor. Na drone sa nič nezmení, kým s tým nesúhlasíte."
+  },
+  "files": {
+    "title": "Zmeniť súbory na {{name}}",
+    "from": "Navrhol {{plugin}}",
+    "new": "Nový súbor",
+    "replace": "Nahrádza súbor o veľkosti {{size}}",
+    "delete": "Odstraňuje súbor o veľkosti {{size}}",
+    "mkdir": "Nový priečinok",
+    "rename": "Premenované na {{to}}",
+    "notText": "Nie je to textový súbor, takže jeho obsah sa nedá zobraziť.",
+    "empty": "Súbor je prázdny.",
+    "scripts": "Lua skripty bežia na riadiacej jednotke letu a môžu robiť čokoľvek, čo autopilot. Súhlaste, iba ak im dôverujete.",
+    "armed": "Najprv disarmujte dron.",
+    "apply": "Vykonať zmeny",
+    "sending": "Odosiela sa {{path}}",
+    "working": "Vykonávajú sa zmeny",
+    "done": "Hotovo. Zmeny sú na drone.",
+    "failed_one": "Zastavené po {{count}} zmene.",
+    "failed_few": "Zastavené po {{count}} zmenách.",
+    "failed_many": "Zastavené po {{count}} zmene.",
+    "failed_other": "Zastavené po {{count}} zmenách."
+  },
+  "suggest": "Navrhnúť doplnok",
+  "howToBuild": "Ako ho vytvoriť",
+  "replace": {
+    "shownBy": "Zobrazuje {{name}}",
+    "useBuiltIn": "Použiť vstavaný pohľad",
+    "useInstead": "Použiť namiesto {{view}}",
+    "isOn": "v používaní",
+    "otherOn": "{{name}} sa tam teraz zobrazuje"
+  },
+  "safety": {
+    "title": "Bezpečnosť",
+    "armedN": "{{n}} armovaných",
+    "flying": "{{name}} letí",
+    "stop": "Zastaviť",
+    "allOffAsk": "Vypnúť každý doplnok?",
+    "allOffYes": "Vypnúť všetky",
+    "cancel": "Zrušiť"
+  },
+  "driver": {
+    "title": "Port zariadenia",
+    "portKind": {
+      "serial": "Číta zariadenie na sériovom porte tohto počítača.",
+      "udp": "Komunikuje so zariadením cez UDP: lokálny port na počúvanie, alebo host:port zariadenia.",
+      "tcp": "Pripája sa k zariadeniu cez TCP na host:port."
+    },
+    "portName": {
+      "serial": "sériový port",
+      "udp": "UDP socket",
+      "tcp": "TCP pripojenie"
+    },
+    "pickPort": "Vyberte port…",
+    "refreshPorts": "Znova hľadať porty",
+    "baud": "Rýchlosť (baud)",
+    "start": "Spustiť",
+    "stop": "Zastaviť",
+    "state": {
+      "stopped": "Zastavené",
+      "starting": "Spúšťa sa…",
+      "running": "Beží · {{rate}} hodnôt/s",
+      "retrying": "Zastavené s chybou · ďalší pokus o {{s}} s (pokus {{n}} z 3)",
+      "failed": "Zastavené po 3 pokusoch"
+    },
+    "held": {
+      "off": "Čaká sa: zapnite doplnok (doplnky sú vypnuté pri bezpečnom spustení)",
+      "notDriver": "Čaká sa: tento doplnok nemá ovládač",
+      "notGranted": "Čaká sa: najprv súhlaste s jeho novými oprávneniami",
+      "unverified": "Pozastavené: neoverené doplnky bežia iba so simulátormi, v demo režime alebo pri prehrávaní",
+      "noPort": "Najprv vyberte port",
+      "portInUse": "Pozastavené: tento port používa spojenie s dronom",
+      "desktop": "Ovládače bežia iba na počítačoch"
+    },
+    "lastError": "Posledná chyba: {{error}}",
+    "failedHelp": "Zostane zastavený. Skontrolujte zariadenie a port a potom stlačte Spustiť.",
+    "log": "Záznam ovládača",
+    "sandbox": "Ovládač beží v sandboxe v {{appName}} s obmedzeným procesorom a pamäťou. Dostane iba tento port: žiadne drony, letové príkazy, súbory ani internet.",
+    "desktopOnly": "Ovládače bežia iba na počítačoch.",
+    "valueLabel": "{{name}} ({{plugin}})",
+    "pickerGroup": "Hodnoty doplnkov"
+  },
+  "fullAccess": "Úplný prístup k tomuto počítaču",
+  "fullAccessText": "Beží vo vlastnom programe s právami vášho používateľského účtu: môže čítať a meniť vaše súbory, používať sieť a zariadenia a robiť čokoľvek, čo viete vy. {{appName}} ho nedokáže dať do sandboxu.",
+  "fullAccessNote": "Jeho program môže robiť všetko, čo môže váš používateľský účet. Jeho letové príkazy stále prechádzajú cez bránu príkazov {{appName}}. Doplnky s úplným prístupom v registri sú open source a kontroluje ich správca.",
+  "unverifiedNativeText": "Načítané z priečinka v tomto počítači, nie z registra doplnkov. Jeho program sa spustí, iba ak zapnete Spúšťať neoverené doplnky s úplným prístupom v Aplikácia › Doplnky, a nikdy, keď je pripojený skutočný dron.",
+  "allowUnverifiedNative": "Spúšťať neoverené doplnky s úplným prístupom",
+  "allowUnverifiedNativeHelp": "Pre vývojárov doplnkov. Vypnuté: programy doplnkov s úplným prístupom načítaných z priečinka sa nespustia. Zapnuté: spustia sa, ale nikdy, keď je pripojený skutočný dron.",
+  "native": {
+    "title": "Program",
+    "start": "Spustiť",
+    "stop": "Zastaviť",
+    "state": {
+      "running": "Beží",
+      "runningPid": "Beží · proces {{pid}}",
+      "stopped": "Zastavené",
+      "stoppedWait": "Zastavené · stlačte Spustiť, ak ho chcete znova spustiť",
+      "retrying": "Skončil s chybou · znova sa spustí o {{s}} s (pokus {{n}} z 3)",
+      "failed": "Zastavené po 3 pokusoch"
+    },
+    "held": {
+      "off": "Čaká sa: zapnite doplnok (doplnky sú vypnuté pri bezpečnom spustení)",
+      "notGranted": "Čaká sa: najprv súhlaste s jeho oprávneniami",
+      "noProgram": "Tento doplnok nemá program pre tento počítač",
+      "unverified": "Pozastavené: zapnite Spúšťať neoverené doplnky s úplným prístupom v Aplikácia › Doplnky",
+      "realVehicle": "Pozastavené: neoverené doplnky s úplným prístupom sa nikdy nespustia, keď je pripojený skutočný dron",
+      "tampered": "Nespustené: jeho program bol po inštalácii zmenený. Doplnok nainštalujte znova.",
+      "desktop": "Doplnky s úplným prístupom bežia iba na počítačoch"
+    },
+    "restarts": "Reštarty po páde: {{n}}",
+    "failedHelp": "Zostane zastavený. Skontrolujte jeho záznam a potom stlačte Spustiť.",
+    "log": "Záznam programu",
+    "rules": "Jeho letové príkazy prechádzajú iba cez bránu príkazov, a to k dronom, ktoré povolíte. Bezpečné spustenie, Vypnutie všetkých doplnkov a vypnutie doplnku ho zastavia aj so všetkým, čo spustil.",
+    "safeStart": "Bezpečné spustenie: jeho program sa nespustí.",
+    "desktopOnly": "Doplnky s úplným prístupom bežia iba na počítačoch.",
+    "info": "Hlási program"
+  },
+  "settings": {
+    "title": "Nastavenia",
+    "secretSet": "Nastavené",
+    "secretSession": "Nastavené iba pre tento beh",
+    "secretSessionHelp": "Žiadna systémová kľúčenka ho neprijala: MavCraft ho po zatvorení zabudne.",
+    "secretChange": "Zmeniť",
+    "secretRemove": "Odstrániť",
+    "secretSave": "Uložiť",
+    "secretPlaceholder": "Vložte kľúč"
+  },
+  "mcpMoved": "Agent MCP je teraz doplnok: nainštalujte ho z Doplnky › Od UAVmatrix. Vaše limity sa zachovali; každý dron povoľte na jeho stránke v časti Prístup k letu.",
+  "groupInstalled": "Nainštalované",
+  "groupAvailable": "Dostupné",
+  "groupVoices": "Hlasy",
+  "updatesCount_one": "{{count}} aktualizácia",
+  "updatesCount_few": "{{count}} aktualizácie",
+  "updatesCount_many": "{{count}} aktualizácie",
+  "updatesCount_other": "{{count}} aktualizácií",
+  "clearSearch": "Vymazať hľadanie",
+  "resizeList": "Zmeniť veľkosť zoznamu",
+  "emptyList": "Zatiaľ nie sú uvedené žiadne doplnky."
+}

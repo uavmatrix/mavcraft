@@ -1,0 +1,8 @@
+{
+  "title": "Spiečiaus režimas alfa testavime",
+  "body": "{{appName}} spiečiaus režimas yra alfa versijos. Tikėkitės klaidų ir testuokite be uždėtų propelerių arba saugioje vietoje. Laikykite pilotą pasiruošusį perimti rankinį valdymą kiekvienu aparatu. Kiekvieno aparato failsafe vis tiek galioja.",
+  "titlePlain": "Keli dronai vienu metu",
+  "bodyPlain": "Testuokite be uždėtų propelerių arba saugioje vietoje. Laikykite pilotą pasiruošusį perimti rankinį valdymą kiekvienu aparatu. Kiekvieno aparato failsafe vis tiek galioja.",
+  "dontShow": "Daugiau nerodyti",
+  "ok": "Supratau"
+}

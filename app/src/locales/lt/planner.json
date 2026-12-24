@@ -1,0 +1,17 @@
+{
+  "takeoffAlt": "Pakilimo aukštis",
+  "frame": "Aukščio atskaitos taškas",
+  "speed": "Skrydžio greitis (laikams)",
+  "spline": "Maršruto taško tipas",
+  "types": {
+    "straight": "Tiesus",
+    "spline": "Splainas"
+  },
+  "splineHelp": "Splaino maršruto taškai sklandžiai lenkiasi per kiekvieną tašką (ArduCopter ir Rover).",
+  "holdS": "Laikyti maršruto taške",
+  "acceptRadius": "Priėmimo spindulys",
+  "acceptHelp": "0 naudoja paties aparato nustatymą (WP_RADIUS_M / WPNAV_RADIUS, WP_RADIUS).",
+  "verifyHeight": "Tikrinti aukštį",
+  "verifyHelp": "Nauji maršruto taškai virš namų išlaiko tokį patį aukštį virš žemės: pridedamas reljefo skirtumas iki namų. Naudojamas aukščiau nurodytas aukščio šaltinis.",
+  "appliesNew": "Tai taikoma maršruto taškams, kuriuos pridėsite nuo dabar."
+}

@@ -1,0 +1,55 @@
+{
+  "table": "Tabela",
+  "tableHint": "Svaka vrednost svake tačke",
+  "untitled": "Novi plan",
+  "libraryHint": "Otvorite ili sačuvajte planove u biblioteci",
+  "tools": {
+    "waypoint": "Putna tačka",
+    "waypointHint": "Kliknite na mapu da dodate tačke",
+    "survey": "Snimanje površine",
+    "corridor": "Koridor",
+    "structure": "Objekat",
+    "landing": "Sletanje",
+    "fence": "Geoograda",
+    "rally": "Rally"
+  },
+  "stat": {
+    "route": "ruta",
+    "time": "vreme leta",
+    "left": "preostalo pri sletanju",
+    "leftHint": "Baterija na kraju, iz kapaciteta i struje koju ovo vozilo troši u letu",
+    "clearance": "najmanji razmak od tla",
+    "clearanceHint": "Najmanja visina iznad tla na putu, bez poletanja i sletanja",
+    "highest": "najviša tačka"
+  },
+  "height": {
+    "title": "Visina duž rute",
+    "minimum": "iznad tla najmanje",
+    "low": "Ovde je samo {{h}} iznad tla",
+    "hit": "Ovde je {{h}} u tlu",
+    "lowBuilding": "Ovde je samo {{h}} iznad zgrada",
+    "hitBuilding": "Ovde je {{h}} u zgradi",
+    "raise": "Podignite putnu tačku {{n}} za {{by}}",
+    "more_one": "i još {{count}} mesto",
+    "more_few": "i još {{count}} mesta",
+    "more_other": "i još {{count}} mesta",
+    "point": "Visina putne tačke {{n}}",
+    "resize": "Prevucite da visinski profil bude viši ili niži",
+    "empty": "Visina rute iznad tla se prikazuje čim budu dve tačke."
+  },
+  "row": {
+    "aboveHome": "Iznad početnog položaja",
+    "aboveGround": "Iznad tla",
+    "aboveSea": "Iznad nivoa mora",
+    "speed": "Brzina do ovde",
+    "speedHint": "Postavlja brzinu na putu do ove putne tačke i posle nje",
+    "wait": "Čekaj",
+    "more": "Sva podešavanja",
+    "less": "Manje podešavanja"
+  },
+  "emptyTitle": "Započnite plan",
+  "emptyText": "Kliknite na mapu da postavite tačke, ili izaberite Snimanje površine, Koridor ili Objekat i nacrtajte na mapi. Visina iznad tla se prikazuje ovde.",
+  "open": "Otvori plan",
+  "legDot": "Prevucite da dodate putnu tačku ovde",
+  "heightTab": "Visina"
+}

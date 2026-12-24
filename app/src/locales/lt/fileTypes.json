@@ -1,0 +1,10 @@
+{
+  "title": "Atidaryti failus",
+  "what": "Telemetrijos žurnalai (.tlog), skrydžio žurnalai (.bin, .ulg) ir misijos (.plan, .waypoints) atsidaro čia, kai du kartus spustelite: žurnalai – Žurnalo peržiūroje, misijos – Plane.",
+  "makeDefault": "Numatytoji programa žurnalams",
+  "choose": "Pasirinkti…",
+  "windowsHelp": "Windows leidžia numatytąją programą keisti tik jums. Atsidariusiame puslapyje pasirinkite {{name}} .tlog, .bin ir .ulg. Arba dešiniuoju pelės klavišu spustelėkite žurnalą › Atidaryti su › {{name}} ir pažymėkite Visada.",
+  "macHelp": "Finder programoje pasirinkite .tlog failą ir paspauskite ⌘I. Skiltyje Atidaryti su pasirinkite {{name}}, tada Keisti visus. Tą patį padarykite .bin ir .ulg.",
+  "linuxHelp": "Dešiniuoju pelės klavišu spustelėkite .tlog failą › Atidaryti su › {{name}} ir nustatykite kaip numatytąją (įdiegtas .deb arba .rpm paketas).",
+  "notWhileArmed": "{{name}} nebuvo atidarytas, kol aparatas armuotas. Atidarykite jį iš Įrankiai › Žurnalai arba Planas nusileidę."
+}

@@ -1,0 +1,78 @@
+{
+  "lead": "Na klupi proverite da se svaka upravljačka površina pomera u pravom smeru. Obrnuta površina tera autopilota da skreće u nagib umesto iz njega, pa se avion sruši odmah posle poletanja.",
+  "props": "Prvo skinite propelere. Površine se pomeraju, a motori mogu takođe.",
+  "armed": "Prvo disarmujte avion. Ova provera radi samo dok je disarmovan.",
+  "none": "Nijedan izlaz još ne pokreće eleron, kormilo visine, kormilo pravca, elevon ili V-rep.",
+  "step": {
+    "level": "Protiv nagiba",
+    "sticks": "Palicama",
+    "trim": "Trim i hod",
+    "tilt": "Naginjući rotori"
+  },
+  "do": {
+    "level": "U FBWA autopilot drži avion vodoravno. Podignite jedno krilo, pa nos, i pratite svaku površinu: mora da vrati avion u vodoravni položaj.",
+    "sticks": "Pomerajte jednu palicu po jednu. Red ispod mora da kaže šta ste uradili, i svaka površina se mora pomeriti kako tabela kaže.",
+    "trim": "Centrirajte palice. Svaka površina treba da leži ravno i da dostigne pun hod na krajevima palice bez naprezanja servoa.",
+    "tilt": "Podesite dva kraja svakog servoa za naginjanje: motori ravno napred, i motori ravno gore.",
+    "bicopter": "Podesite svaki servo za naginjanje tako da je Trim motori ravno gore, a jedan kraj motori ravno napred."
+  },
+  "mode": "Režim leta za ovaj korak:",
+  "modeNow": "(sada {{mode}})",
+  "tiltMode": {
+    "MANUAL": "Napred (MANUAL)",
+    "QSTABILIZE": "Gore (QSTABILIZE)"
+  },
+  "still": "Ništa se ne pomera? Pritisnite bezbednosni prekidač ako ga avion ima, i proverite da servoi imaju napajanje. Kad napustite ovu stranicu, avion se vraća u režim leta u kojem je bio.",
+  "col": {
+    "surface": "Površina",
+    "should": "Treba da se pomeri sada"
+  },
+  "move": {
+    "up": "gore",
+    "down": "dole",
+    "left": "ulevo",
+    "right": "udesno",
+    "split": "desna gore, leva dole",
+    "splitBack": "leva gore, desna dole"
+  },
+  "switchFirst": "Prvo prebacite na {{mode}}.",
+  "tiltIt": "Nagnite avion rukom: podignite jedno krilo, pa nos.",
+  "tilted": {
+    "rollLeft": "Nagnut udesno: površine ga moraju nagnuti ulevo.",
+    "rollRight": "Nagnut ulevo: površine ga moraju nagnuti udesno.",
+    "pitchDown": "Nos gore: površine moraju da spuste nos.",
+    "pitchUp": "Nos dole: površine moraju da podignu nos."
+  },
+  "rudderStays": "Kormilo pravca miruje kad nagnete ovaj avion, jer se u skretanja ne meša kormilo (KFF_RDDRMIX je 0). Proverite ga palicama.",
+  "wrong": {
+    "level": "Površina se pomera u pogrešnom smeru? Označite Obrnuto na njenom redu. Ispravite ovaj korak pre palica, da nikad ne obrnete istu površinu dvaput. Dva elevona ili V-repa koja mešaju valjanje i propinjanje su zamenjena: zamenite im funkcije pod Servo izlazi.",
+    "sticks": "Tekst je pogrešan? Označite Obrnuto za tu palicu. Tekst je tačan, ali je površina pogrešna? Vratite se na prvi korak: površinu treba obrnuti.",
+    "trim": "Trim je izlaz za ravnu površinu. Prvo ispravite veliku grešku na poluzi, pa ostalo sa Trim.",
+    "tilt": "Min i Max su dva kraja naginjanja. Ako motori idu gore kad treba napred, označite Obrnuto."
+  },
+  "stick": {
+    "roll": "Palica valjanja",
+    "pitch": "Palica propinjanja",
+    "yaw": "Palica kormila pravca"
+  },
+  "reads": {
+    "centre": "Centrirano",
+    "rollRight": "Valjanje udesno",
+    "rollLeft": "Valjanje ulevo",
+    "pitchUp": "Nos gore (palica nazad)",
+    "pitchDown": "Nos dole (palica napred)",
+    "yawRight": "Nos udesno",
+    "yawLeft": "Nos ulevo"
+  },
+  "farTrim": "SERVO{{n}} ima trim na {{trim}} µs, daleko od sredine (1500 µs). Pomerite krak servoa ili polugu da površina bude ravna blizu 1500 µs.",
+  "tiltType": "Kako se motori naginju",
+  "tiltTypes": {
+    "0": "Neprekidno",
+    "1": "Dva položaja",
+    "2": "Vektorisano skretanje",
+    "3": "Bikopter"
+  },
+  "yawAngle": "Naginjanje nazad preko vertikale",
+  "yawAngleHelp": "Q_TILT_YAW_ANGLE. Koliko motori nagnu nazad preko ravno gore na kraju servoa, koristi se za skretanje u lebdenju.",
+  "noTiltServo": "Nijedan izlaz još ne pokreće servo za naginjanje. Dodelite mu funkciju Motor tilt pod Servo izlazi."
+}

@@ -1,0 +1,8 @@
+{
+  "title": "Način roja je u alfa testiranju",
+  "body": "{{appName}} način roja je u alfa verziji. Očekujte greške i testirajte bez propelera ili na sigurnom mjestu. Držite pilota spremnog da preuzme ručno upravljanje svakim vozilom. Failsafe svakog vozila i dalje vrijedi.",
+  "titlePlain": "Više dronova istovremeno",
+  "bodyPlain": "Testirajte bez propelera ili na sigurnom mjestu. Držite pilota spremnog da preuzme ručno upravljanje svakim vozilom. Failsafe svakog vozila i dalje vrijedi.",
+  "dontShow": "Ne prikazuj ponovno",
+  "ok": "Razumijem"
+}

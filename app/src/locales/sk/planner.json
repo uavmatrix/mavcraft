@@ -1,0 +1,17 @@
+{
+  "takeoffAlt": "Výška vzletu",
+  "frame": "Výškový rámec",
+  "speed": "Cestovná rýchlosť (pre časy)",
+  "spline": "Typ bodu trasy",
+  "types": {
+    "straight": "Priamy",
+    "spline": "Spline"
+  },
+  "splineHelp": "Spline body prechádzajú každým bodom plynulou krivkou (ArduCopter a Rover).",
+  "holdS": "Zotrvanie v bode trasy",
+  "acceptRadius": "Polomer prijatia",
+  "acceptHelp": "0 použije vlastné nastavenie vozidla (WP_RADIUS_M / WPNAV_RADIUS, WP_RADIUS).",
+  "verifyHeight": "Overiť výšku",
+  "verifyHelp": "Nové body nad domovom si zachovajú výšku nad terénom: pridá sa rozdiel terénu oproti domovu. Používa zdroj nadmorskej výšky uvedený vyššie.",
+  "appliesNew": "Platí pre body, ktoré pridáte od teraz."
+}

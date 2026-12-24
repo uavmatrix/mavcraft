@@ -1,0 +1,18 @@
+{
+  "addHere": "Dodaj putnu točku ovdje",
+  "addHereHint": "Na kraju plana; Upiši je šalje na vozilo",
+  "edit": "Uredi",
+  "editHint": "Otvara njen redak u tablici misije",
+  "editInPlan": "Uredi u Planu",
+  "altitude": "Visina",
+  "set": "Postavi",
+  "type": "Promijeni vrstu",
+  "insertBefore": "Umetni putnu točku prije",
+  "insertAfter": "Umetni putnu točku poslije",
+  "moveEarlier": "Pomakni ranije",
+  "moveLater": "Pomakni kasnije",
+  "flyFromHere": "Leti misiju od ovdje",
+  "flyFromHereHint": "Postavlja ovo kao trenutnu stavku vozila",
+  "writeFirst": "Prvo upišite ili pročitajte plan: vozilo možda ima drugi",
+  "delete": "Izbriši"
+}

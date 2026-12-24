@@ -1,0 +1,97 @@
+{
+  "switchTitle": "Zobraziť mapu plochú (2D) alebo v 3D s terénom",
+  "camera": {
+    "free": "Voľná",
+    "follow": "Sledovať",
+    "chase": "Prenasledovanie",
+    "pilot": "Pilot",
+    "top": "Zhora"
+  },
+  "cameraHelp": {
+    "free": "Kameru posúvate sami",
+    "follow": "Pohybuje sa s vozidlom, z nastaveného uhla",
+    "chase": "Za vozidlom, pozerá sa tam, kam letí",
+    "pilot": "Z vozidla, pozerá dopredu",
+    "top": "Priamo zhora nad vozidlom"
+  },
+  "cameraTitle": "Kamera",
+  "layers": "Vrstvy",
+  "layersTitle": "Nastavenia 3D zobrazenia: terén, budovy a vaše kľúče",
+  "chip": "Terén ×{{x}} · Budovy: {{b}}",
+  "buildingsShort": {
+    "none": "žiadne",
+    "osm": "OSM",
+    "google": "Google 3D"
+  },
+  "agl": "{{v}} AGL",
+  "tilt": "náklon {{v}}°",
+  "north": "Nasmerovať pohľad na sever",
+  "zoomIn": "Priblížiť",
+  "zoomOut": "Oddialiť",
+  "dragHint": "Ťahaním špendlíkov nahor alebo nadol nastavíte výšku · Shift-ťahanie presunie · Kliknutím pridáte",
+  "loading": "Načítava sa 3D…",
+  "noWebgl": "3D zobrazenie potrebuje WebGL, ktorý tento počítač neponúka.",
+  "back2d": "Späť do 2D",
+  "problem": {
+    "terrainKey": "Cesium World Terrain potrebuje váš kľúč: zobrazuje sa bezplatný terén",
+    "buildingsKey": "Budovy potrebujú váš kľúč: pridajte ho v Mapa › 3D zobrazenie",
+    "terrainFailed": "Zdroj terénu neodpovedal: zobrazuje sa bezplatný terén",
+    "buildingsFailed": "Budovy sa nenačítali: skontrolujte kľúč v Mapa › 3D zobrazenie"
+  },
+  "leg": "Úsek {{from}} → {{to}} prechádza {{clear}} nad {{what}} (min {{min}}).",
+  "what": {
+    "terrain": "terénom",
+    "building": "budovami"
+  },
+  "fix": "Zvýšiť WP {{seq}} na {{z}}",
+  "more": "+{{count}} ďalších",
+  "clearBadge": "{{v}} voľno",
+  "clearBadgeTitle": "Tento úsek sa približuje bližšie než minimálny odstup od terénu alebo budov",
+  "usageWarn": "Google 3D: {{used}} z vašich {{limit}} relácií tento mesiac",
+  "section": "3D zobrazenie",
+  "sectionHelp": "Predvolene zadarmo: vaša mapa je položená na výškach, ktoré aplikácia už používa. Budovy potrebujú vlastný kľúč.",
+  "terrain": "Terén (tvar terénu)",
+  "terrainName": {
+    "aws": "AWS Terrain Tiles",
+    "cesium": "Cesium World Terrain"
+  },
+  "terrainNote": {
+    "aws": "Zadarmo · predvolené · uložené do vyrovnávacej pamäte a funguje offline",
+    "cesium": "Potrebuje váš token Cesium ion"
+  },
+  "exaggeration": "Zveličenie",
+  "exaggerationHelp": "Kreslí kopce vyššie, aby sa terén lepšie čítal. Výšky v číslach zostávajú správne.",
+  "buildings": "Budovy a 3D povrch",
+  "buildingsName": {
+    "none": "Žiadne",
+    "osm": "Budovy OSM",
+    "google": "Google Photorealistic 3D"
+  },
+  "buildingsNote": {
+    "none": "Plochá mapa položená na terén",
+    "osm": "Sivé kvádre po celom svete · token Cesium ion",
+    "google": "Texturované mesto a sieť terénu · váš kľúč Google Maps · iba 3D mapa, nie za HUD"
+  },
+  "freeTier": "Bezplatná úroveň",
+  "paidByYou": "Platíte vy",
+  "keys": "Vaše kľúče",
+  "cesiumKey": "Token Cesium ion",
+  "googleKey": "Kľúč Google Maps Platform",
+  "cesiumHelp": "Plán Community od Cesium je zadarmo pre osobné a nekomerčné použitie. Firmy potrebujú komerčný plán Cesium.",
+  "googleHelp": "Google účtuje váš vlastný účet. Pre kľúč zapnite Map Tiles API. Jedna relácia mapy trvá najviac 3 h. Dlaždice Google sa iba streamujú a nikdy sa neukladajú na offline použitie.",
+  "paste": "Vložiť kľúč",
+  "test": "Otestovať",
+  "save": "Uložiť",
+  "remove": "Odstrániť",
+  "result": {
+    "ok": "funguje",
+    "bad": "odmietnutý",
+    "offline": "bez odpovede"
+  },
+  "keychain": "Kľúče zostávajú v kľúčenke tohto počítača a idú iba do Cesium alebo Google, nikdy do UAVmatrix.",
+  "session": "Tento počítač nemá kľúčenku: kľúč sa uchová, kým sa aplikácia nezatvorí.",
+  "usage": "Tento mesiac (z tohto počítača)",
+  "usageLine": "{{google}} relácií Google · {{ion}} načítaní Cesium ion",
+  "limit": "Môj mesačný limit relácií Google",
+  "warn": "Upozorniť ma po 80 % limitu"
+}

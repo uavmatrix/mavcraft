@@ -1,0 +1,9 @@
+{
+  "title": "Mygtukai",
+  "row": "Eilutė",
+  "column": "Stulpelis",
+  "grid": "Tinklelis",
+  "cols": "Mygtukų stulpeliai",
+  "colsN": "Stulpelių: {{n}}",
+  "inGroup": "Mygtukai grupėje {{name}}"
+}

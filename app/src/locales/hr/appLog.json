@@ -1,0 +1,31 @@
+{
+  "level": "Razina",
+  "filters": {
+    "all": "Sve",
+    "info": "Info+",
+    "warn": "Upozorenja+",
+    "error": "Greške"
+  },
+  "search": "Traži u zapisu",
+  "counts": "Redaka: {{lines}} · upozorenja: {{warnings}} · grešaka: {{errors}}",
+  "countsTip": "U recima koje ovaj prikaz drži (najnovijih 5000).",
+  "pause": "Pauziraj",
+  "resume": "Nastavi",
+  "pauseTip": "Zaustavi dodavanje novih redaka da možete čitati",
+  "resumeTip": "Nadoknadi i nastavi dodavati nove retke",
+  "copy": "Kopiraj",
+  "copyTip": "Kopiraj prikazane retke (filter i pretraga primijenjeni)",
+  "copied": "Kopirano redaka zapisa: {{count}}",
+  "clearTip": "Očisti ovaj prikaz (datoteka zapisa se čuva)",
+  "noMatch": "Nijedan redak ne odgovara.",
+  "older": "{{count}} starijih odgovarajućih redaka nije nacrtano. Kopiranje ih uzima sve.",
+  "latest": "Skoči na najnovije",
+  "export": "Izvezi",
+  "exportTip": "Spremi u datoteku",
+  "exportShown": "Prikazani retci ({{count}}) kao .txt",
+  "exportFile": "Cijela datoteka zapisa",
+  "exported": "Spremljeno: {{path}}",
+  "exportFailed": "Nije moguće spremiti: {{error}}",
+  "exportText": "Prikazani redci kao tekst (.txt)",
+  "exportCsv": "Prikazani redci kao CSV (.csv)"
+}

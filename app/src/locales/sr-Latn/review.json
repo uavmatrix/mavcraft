@@ -1,0 +1,354 @@
+{
+  "title": "Pregled zapisa",
+  "open": "Otvori zapis",
+  "close": "Zatvori zapis",
+  "loading": "Otvaram {{name}}…",
+  "exported": "{{format}} sačuvano",
+  "tabs": {
+    "graph": "Grafik",
+    "report": "Izveštaj",
+    "photos": "Geooznake",
+    "params": "Parametri"
+  },
+  "empty": {
+    "title": "Pregledajte zapis leta",
+    "body": "Otvorite DataFlash zapis (.bin) sa ArduPilot-a, ULog (.ulg) sa PX4 ili telemetrijski zapis (.tlog) koji je MavCraft snimio, ili ga prevucite na prozor. Nacrtajte bilo koju vrednost, pročitajte automatski izveštaj, izvezite putanju u KML ili GPX i geooznačite svoje fotografije.",
+    "recent": "Nedavni zapisi"
+  },
+  "graph": {
+    "empty": "Izaberite grafik ili polje levo. Prevucite za uvećanje na vremenski opseg, skrolujte za uvećanje, desnim prevlačenjem pomerajte, dvoklikom za ceo let.",
+    "axisFlip": "Premesti na drugu osu",
+    "remove": "Ukloni",
+    "clear": "Obriši",
+    "search": "Pretraži poruke i polja",
+    "msgTip": "{{count}} uzoraka, {{hz}} Hz",
+    "back": "Nazad",
+    "backTip": "Nazad na prethodno uvećanje (desni klik ili Backspace)",
+    "resetTip": "Ceo let, vrednosti uklopljene (dvoklik)",
+    "fitY": "Uklopi vrednosti",
+    "fitYTip": "Ponovo uklopi ose vrednosti u podatke (dvoklik na osu za jednu)",
+    "help": {
+      "title": "Miš i tasteri",
+      "pin": "Klik: zadrži kursor tu",
+      "drag": "Prevlačenje: uvećaj na vremenski opseg",
+      "box": "Shift-prevlačenje: uvećaj na kvadrat (vreme i vrednosti)",
+      "wheel": "Skrol: uvećaj vreme · Shift-skrol: pomeraj duž",
+      "values": "Skrol ili prevlačenje na osi, ili Alt-skrol: uvećaj ili pomeraj vrednosti",
+      "pan": "Desno ili srednje prevlačenje, Ctrl-prevlačenje ili Space-prevlačenje: pomeranje",
+      "back": "Desni klik ili Backspace: nazad · dvoklik: ceo let",
+      "keys": "← → pomeranje · + − uvećanje · Home: ceo let",
+      "page": "F: ceo ekran · G: samo grafik · M: merenje"
+    }
+  },
+  "presets": {
+    "attitude": "Položaj",
+    "vibration": "Vibracije",
+    "battery": "Baterija",
+    "gps": "GPS",
+    "altitude": "Visina",
+    "motors": "Motori",
+    "ekf": "EKF",
+    "compass": "Kompas"
+  },
+  "timeline": {
+    "armed": "Armovano"
+  },
+  "ev": {
+    "armed": "Armovano",
+    "disarmed": "Disarmovano",
+    "error": "Greška {{sub}} (kod {{code}})",
+    "errorCleared": "{{sub}} otklonjeno",
+    "event": "Događaj {{id}}"
+  },
+  "evId": {
+    "15": "Automatski armovano",
+    "17": "Možda sletelo",
+    "18": "Sletelo",
+    "19": "GPS izgubljen",
+    "21": "Počeo salto",
+    "22": "Salto završen",
+    "25": "Početni položaj postavljen",
+    "28": "Poleteo",
+    "33": "Autotune uspeo",
+    "34": "Autotune nije uspeo",
+    "37": "Pojačanja autotune sačuvana",
+    "41": "Geoograda uključena",
+    "42": "Geoograda isključena",
+    "51": "Padobran otvoren",
+    "54": "Motori hitno zaustavljeni",
+    "55": "Hitno zaustavljanje motora otklonjeno",
+    "56": "Blokada motora isključena",
+    "57": "Blokada motora uključena",
+    "60": "EKF resetovao visinu",
+    "61": "Pilot je otkazao sletanje",
+    "62": "EKF resetovao skretanje",
+    "67": "Primarni GPS promenjen"
+  },
+  "subsys": {
+    "other": "Podsistem {{n}}",
+    "1": "Glavni",
+    "2": "Radio",
+    "3": "Kompas",
+    "4": "Optički protok",
+    "5": "Failsafe radija",
+    "6": "Failsafe baterije",
+    "7": "Failsafe GPS-a",
+    "8": "Failsafe zemaljske stanice",
+    "9": "Failsafe geoograde",
+    "10": "Režim leta",
+    "11": "GPS",
+    "12": "Provera pada",
+    "13": "Salto",
+    "14": "Autotune",
+    "15": "Padobran",
+    "16": "EKF provera",
+    "17": "EKF failsafe",
+    "18": "Barometar",
+    "19": "CPU",
+    "20": "ADS-B failsafe",
+    "21": "Teren",
+    "22": "Navigacija",
+    "23": "Failsafe terena",
+    "24": "Primarni EKF",
+    "25": "Gubitak potiska",
+    "26": "Failsafe senzora",
+    "27": "Failsafe curenja",
+    "28": "Unos pilota",
+    "29": "Failsafe vibracija",
+    "30": "Unutrašnja greška",
+    "31": "Failsafe mrtvog računa"
+  },
+  "errors": {
+    "unknown_format": "Ovo nije DataFlash (.bin), ULog (.ulg) ili telemetrijski (.tlog) zapis.",
+    "empty": "Zapis nema poruka koje se mogu pročitati.",
+    "io": "Zapis nije mogao da se pročita.",
+    "none": "Prvo otvorite zapis.",
+    "stale": "Drugi prozor je otvorio zapis, pa je ovaj zatvoren."
+  },
+  "status": {
+    "pass": "PROLAZI",
+    "warn": "UPOZORENJE",
+    "fail": "NEUSPEH",
+    "na": "N/A"
+  },
+  "overall": {
+    "pass": "Ništa neobično u ovom letu.",
+    "warn": "Vredi pogledati pre sledećeg leta.",
+    "fail": "Nešto nije u redu. Popravite pre sledećeg leta.",
+    "na": "Zapis nema dovoljno podataka za proveru."
+  },
+  "report": {
+    "running": "Proveravam zapis…",
+    "show": "Prikaži na grafiku",
+    "showAt": "Prikaži u {{time}}",
+    "note": "Proverava se samo vreme kad je vozilo bilo armovano. Provere prate ArduPilot i PX4 vodiče za čitanje zapisa; ukazuju na moguće probleme, ali ne mogu da zamene pogled na grafike."
+  },
+  "stats": {
+    "flightTime": "Vreme armovano",
+    "distance": "Razdaljina",
+    "maxAlt": "Maks. visina",
+    "maxSpeed": "Maks. brzina",
+    "duration": "Dužina zapisa"
+  },
+  "events": {
+    "title_one": "{{count}} događaj",
+    "title_few": "{{count}} događaja",
+    "title_other": "{{count}} događaja",
+    "none": "Nema događaja u ovom zapisu.",
+    "noMatch": "Nema poruka koje odgovaraju.",
+    "warnings": "Upozorenja",
+    "inView": "U prikazu",
+    "inViewTip": "Samo poruke iz vremena koje grafik prikazuje",
+    "search": "Pretraži poruke"
+  },
+  "check": {
+    "vibration": {
+      "title": "Vibracije",
+      "noData": "Zapis nema podatke o vibracijama.",
+      "ok": "Vibracije su ostale niske, najviše {{peak}} m/s² ({{axis}}), bez odsecanja.",
+      "high": "Vibracije su dostigle {{peak}} m/s² na {{axis}} (u redu ispod 30, problem iznad 60). {{clips}} odsecanja akcelerometra. Proverite balans propelera i montažu kontrolera leta.",
+      "clipping": "Akcelerometri su odsečeni {{clips}} puta: jaki udari su prešli njihov opseg, iako prosečne vibracije ({{peak}} m/s²) izgledaju u redu.",
+      "okPx4": "Vibracije su ostale niske (metrika {{peak}}), bez odsecanja.",
+      "highPx4": "Metrika vibracija je dostigla {{peak}} (PX4 iznad 4.9 smatra visokim). {{clips}} odsecanja akcelerometra. Proverite balans propelera i montažu kontrolera leta."
+    },
+    "compass": {
+      "title": "Smetnje kompasa",
+      "noData": "Zapis nema podatke o kompasu.",
+      "ok": "Polje kompasa jedva se menja sa gasom ({{pct}}%).",
+      "interference": "Polje kompasa se menja {{pct}}% sa gasom (u redu ispod 30%). Električni vodovi ili motori ometaju kompas: pomerite ga dalje ili uradite kalibraciju kompas-motor.",
+      "okNoThrottle": "Jačina polja kompasa izgleda normalno ({{field}}).",
+      "strength": "Jačina polja kompasa ({{field}}) je van onoga što bi polje Zemlje trebalo da pokaže. Potražite metal ili magnete blizu kompasa i ponovo kalibrišite."
+    },
+    "power": {
+      "title": "Napajanje ploče",
+      "noData": "Zapis nema napon ploče.",
+      "ok": "Napon ploče stabilan između {{min}} V i {{max}} V.",
+      "edge": "Napon ploče je išao od {{min}} V do {{max}} V, blizu granica (4.8–5.4 V je bezbedno). Proverite napajački modul ili BEC.",
+      "unsteady": "Napon ploče je skakao od {{min}} V do {{max}} V. Stabilnije napajanje čini senzore pouzdanijim.",
+      "out": "Napon ploče je išao od {{min}} V do {{max}} V, van onoga što kontroler leta može da podnese. Popravite napajanje pre sledećeg leta.",
+      "belowMin": "Napon ploče je pao na {{min}} V dok je bio armovan, ispod {{limit}} V koliko ovom vozilu treba za armovanje (BRD_VBUS_MIN). Popravite napajanje pre sledećeg leta."
+    },
+    "servoRail": {
+      "title": "Napajanje servo šine",
+      "ok": "Servo šina je ostala između {{min}} V i {{max}} V, iznad {{limit}} V koliko ovom vozilu treba za armovanje (BRD_VSERVO_MIN).",
+      "belowMin": "Servo šina je pala na {{min}} V dok je bila armovana, ispod {{limit}} V koliko ovom vozilu treba za armovanje (BRD_VSERVO_MIN). Proverite napajanje servoa (BEC) pre sledećeg leta.",
+      "lost": "Servo šina je pala na {{min}} V dok je bila armovana, posle dostizanja {{max}} V: servoi su možda ostali bez napajanja. Proverite napajanje servoa (BEC) i njegove konektore pre sledećeg leta.",
+      "noLimit": "Servo šina između {{min}} V i {{max}} V. Da bi se proverila, podesite BRD_VSERVO_MIN na najniži napon koji vaši servoi traže."
+    },
+    "battery": {
+      "title": "Baterija",
+      "noData": "Zapis nema napon baterije.",
+      "ok": "Najniži napon baterije u letu {{min}} V ({{perCell}} V po ćeliji, {{cells}} ćelija).",
+      "low": "Baterija je pala na {{min}} V u letu ({{perCell}} V po ćeliji, {{cells}} ćelija). Sletite ranije ili koristite veći ili svež paket."
+    },
+    "gps": {
+      "title": "GPS",
+      "noData": "Zapis nema GPS podatke.",
+      "ok": "3D fiksiranje tokom celog leta, HDOP do {{hdop}}, najmanje {{sats}} satelita.",
+      "okPx4": "3D fiksiranje tokom celog leta, tačnost {{eph}} m ili bolja, najmanje {{sats}} satelita.",
+      "weak": "Fiksiranje se održalo, ali je HDOP dostigao {{hdop}} ili su sateliti pali na {{sats}}. Držanje položaja može da odluta.",
+      "weakPx4": "Fiksiranje se održalo, ali je tačnost dostigla {{eph}} m ili su sateliti pali na {{sats}}. Držanje položaja može da odluta.",
+      "glitch": "{{count}} GPS grešaka: položaj je skočio dalje nego što je vozilo moglo da preleti.",
+      "lost": "GPS je izgubio 3D fiksiranje dok je vozilo bilo armovano."
+    },
+    "ekf": {
+      "title": "Procena položaja (EKF)",
+      "noData": "Zapis nema EKF podatke.",
+      "ok": "EKF je verovao svojim senzorima tokom celog leta (testni odnosi do {{ratio}}).",
+      "high": "Testni odnos EKF-a {{which}} dostigao je {{ratio}} (u redu ispod 0.5). Jedan senzor se ne slaže sa ostalima.",
+      "rejected": "Testni odnos EKF-a {{which}} dostigao je {{ratio}}: odbio je podatke senzora. Pogledajte GPS, kompas i vibracije.",
+      "failsafe": "EKF failsafe ili EKF provera su se aktivirali {{count}} puta."
+    },
+    "motors": {
+      "title": "Motori",
+      "notMulti": "Proverava se samo na multikopterima.",
+      "noData": "Zapis nema izlaze motora.",
+      "ok": "Motori su imali rezervu i ostali uravnoteženi.",
+      "saturated": "Motor je bio na punom izlazu {{pct}}% leta (motor {{motor}} je radio najviše). Vozilo je možda preteško, ili motor ili propeler slab.",
+      "imbalance": "Motor {{motor}} radi {{spread}}% više od proseka. Proverite da li je krak savijen, motor iskrivljen ili težište."
+    },
+    "control": {
+      "title": "Napor upravljanja",
+      "ok": "Držanje vozila stabilnim zahtevalo je malo napora u mirnom letu: najviše {{pct}}% opsega motora ({{axis}}).",
+      "noisy": "{{axis}}: u mirnom letu motori su korigovali za {{pct}}% svog opsega (u redu ispod 10%). Potražite vibracije, isključen notch filter ili previsoka pojačanja.",
+      "lopsided": "{{axis}}: držanje ravnoteže zahtevalo je stalnih {{pct}}% opsega motora (u redu ispod 10%). Proverite težište i da li je neki motor ili propeler slab.",
+      "twisted": "{{axis}}: držanje pravca zahtevalo je stalnih {{pct}}% opsega motora (u redu ispod 10%). Motor je verovatno montiran pod uglom."
+    },
+    "esc": {
+      "title": "ESC",
+      "ok": "Svih {{count}} ESC-ova koji prijavljuju brzinu držali su motore u okretanju.",
+      "stopped": "ESC {{esc}} je u letu prijavio 0 o/min dok su drugi motori radili. Proverite taj motor, njegov ESC i ožičenje pre sledećeg leta."
+    },
+    "arming": {
+      "title": "Provere armovanja",
+      "ok": "Sve provere armovanja su bile uključene.",
+      "off": "Sve provere armovanja su bile isključene ({{name}} = {{value}}), pa bi vozilo moglo da poleti sa greškom. Ponovo ih uključite.",
+      "some": "Neke provere armovanja su bile isključene ({{name}} = {{value}}). Ponovo ih uključite, osim ako znate zašto je svaka isključena."
+    },
+    "errors": {
+      "title": "Greške i failsafe",
+      "ok": "Nema grešaka ni failsafe-ova.",
+      "found": "{{count}} greška(e), prva iz {{sub}}. Pogledajte događaje ispod.",
+      "foundPx4": "{{count}} poruka(e) o grešci, prva: {{text}}"
+    },
+    "logging": {
+      "title": "Beleženje",
+      "noData": "Nema šta da se proveri.",
+      "ok": "Nema praznina u zapisu.",
+      "dropped": "{{count}} poruka zapisa je izgubljeno. Koristite bržu SD karticu ili beležite manje.",
+      "dropouts": "Zapis ima {{count}} praznina (ukupno {{ms}} ms). Koristite bržu SD karticu ili beležite manje."
+    }
+  },
+  "params": {
+    "search": "Pretraži parametre",
+    "count_one": "{{count}} parametar",
+    "count_few": "{{count}} parametra",
+    "count_other": "{{count}} parametara"
+  },
+  "geo": {
+    "intro": "Dajte svojim fotografijama položaj na kom je vozilo bilo kad je svaka snimljena. Izaberite fasciklu sa fotografijama iz ovog leta.",
+    "pick": "Izaberite fasciklu sa fotografijama",
+    "change": "Druga fascikla",
+    "found_one": "{{count}} fotografija, {{withTime}} sa vremenom",
+    "found_few": "{{count}} fotografije, {{withTime}} sa vremenom",
+    "found_other": "{{count}} fotografija, {{withTime}} sa vremenom",
+    "match": "Uparivanje po",
+    "byTrigger": "Snimci kamere ({{count}})",
+    "byTime": "Vreme fotografije",
+    "skip": "Poravnaj",
+    "skipHelp": "Pomerite kad je kamera propustila snimak ili napravila dodatni",
+    "offset": "Pomeraj",
+    "suggest": "Koristi {{s}} s",
+    "offsetHelp": "Sekunde koje treba dodati na sat kamere da bi se dobilo UTC. Uračunajte vremensku zonu (kamera na UTC+1 treba −3600).",
+    "noLogTime": "Ovaj zapis nema GPS vreme, pa fotografije mogu da se uparuju samo sa snimcima kamere.",
+    "matched": "{{matched}} od {{count}} fotografija postavljeno",
+    "countDiffers": "{{shots}} snimaka, {{photos}} fotografija",
+    "write_one": "Upiši položaj na {{count}} fotografiju",
+    "write_few": "Upiši položaje na {{count}} fotografije",
+    "write_other": "Upiši položaje na {{count}} fotografija",
+    "inPlace": "Prepiši originalne fotografije",
+    "inPlaceHelp": "Originali dobijaju položaje. Zadržite kopiju ako niste sigurni.",
+    "copyHelp": "Označene kopije idu u fasciklu „geotagged“; originali ostaju netaknuti.",
+    "done_one": "{{count}} fotografija označena. Prikaži fasciklu",
+    "done_few": "{{count}} fotografije označeno. Prikaži fasciklu",
+    "done_other": "{{count}} fotografija označeno. Prikaži fasciklu",
+    "someFailed_one": "{{count}} fotografija nije mogla da se upiše ({{first}})",
+    "someFailed_few": "{{count}} fotografije nisu mogle da se upišu ({{first}})",
+    "someFailed_other": "{{count}} fotografija nije moglo da se upiše ({{first}})",
+    "alt": "{{alt}} m iznad nivoa mora",
+    "status": {
+      "ok": "Postavljeno",
+      "noTime": "Nema vremena u fotografiji",
+      "outside": "Van leta",
+      "noTrigger": "Nema snimka kamere",
+      "noLogTime": "Zapis nema GPS vreme"
+    },
+    "reason": {
+      "notJpeg": "nije JPEG fotografija",
+      "badExif": "njeni podaci o fotografiji (EXIF) ne mogu da se pročitaju",
+      "exifTooBig": "nema mesta za položaj u podacima fotografije (EXIF)"
+    }
+  },
+  "layout": {
+    "both": "Grafik i mapa",
+    "graph": "Samo grafik (G)",
+    "map": "Samo mapa",
+    "menu": "Izaberite panele",
+    "panel": {
+      "fields": "Lista polja",
+      "map": "Mapa",
+      "messages": "Poruke"
+    },
+    "below": "Mapa ispod grafika",
+    "marks": "Događaji na grafiku",
+    "reset": "Vrati raspored"
+  },
+  "full": {
+    "on": "Ceo ekran (F)",
+    "off": "Izađi iz celog ekrana (Esc)"
+  },
+  "save": {
+    "menu": "Sačuvaj",
+    "tip": "Sačuvajte slike, vrednosti ili putanju leta",
+    "view": "Slika ovog prikaza (PNG)",
+    "graph": "Slika grafika (PNG)",
+    "copy": "Kopiraj sliku",
+    "copied": "Slika kopirana",
+    "copyFailed": "Slika nije mogla da se kopira. Sačuvajte je umesto toga.",
+    "csv": "Vrednosti u prikazu (CSV)",
+    "csvMeasured": "Vrednosti od A do B (CSV)",
+    "kml": "Putanja leta za Google Earth (KML)",
+    "gpx": "Putanja leta za alate za mapiranje (GPX)"
+  },
+  "measure": {
+    "tip": "Izmerite između dva trenutka (M)",
+    "first": "Kliknite prvi trenutak na grafiku.",
+    "second": "Kliknite drugi trenutak.",
+    "min": "Najniža",
+    "mean": "Prosečna",
+    "max": "Najviša"
+  },
+  "map": {
+    "fit": "Prikaži celu putanju"
+  }
+}

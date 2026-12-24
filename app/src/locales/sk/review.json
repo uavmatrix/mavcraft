@@ -1,0 +1,360 @@
+{
+  "title": "Rozbor záznamu",
+  "open": "Otvoriť záznam",
+  "close": "Zatvoriť záznam",
+  "loading": "Otvára sa {{name}}…",
+  "exported": "{{format}} uložený",
+  "tabs": {
+    "graph": "Graf",
+    "report": "Správa",
+    "photos": "Geolokácia",
+    "params": "Parametre"
+  },
+  "empty": {
+    "title": "Rozbor letového záznamu",
+    "body": "Otvorte záznam DataFlash (.bin) z ArduPilot, záznam ULog (.ulg) z PX4 alebo telemetrický záznam (.tlog), ktorý zaznamenal MavCraft, alebo ho pretiahnite do okna. Zobrazte ľubovoľnú hodnotu v grafe, prečítajte si automatickú správu, exportujte trasu do KML alebo GPX a geolokujte svoje fotky.",
+    "recent": "Posledné záznamy"
+  },
+  "graph": {
+    "empty": "Vyberte graf alebo pole vľavo. Ťahaním priblížite na časový rozsah, rolovaním zoomujete, pravým ťahaním posúvate, dvojitým kliknutím zobrazíte celý let.",
+    "axisFlip": "Presunúť na druhú os",
+    "remove": "Odstrániť",
+    "clear": "Vymazať",
+    "search": "Hľadať správy a polia",
+    "msgTip": "{{count}} vzoriek, {{hz}} Hz",
+    "back": "Späť",
+    "backTip": "Späť na predchádzajúce priblíženie (pravé tlačidlo alebo Backspace)",
+    "resetTip": "Celý let, hodnoty prispôsobené (dvojité kliknutie)",
+    "fitY": "Prispôsobiť hodnoty",
+    "fitYTip": "Znova prispôsobiť osi hodnôt údajom (dvojitým kliknutím na os jednu)",
+    "help": {
+      "title": "Myš a klávesy",
+      "pin": "Kliknutie: nechať kurzor na mieste",
+      "drag": "Ťahanie: priblížiť na časový rozsah",
+      "box": "Shift+ťahanie: priblížiť na obdĺžnik (čas a hodnoty)",
+      "wheel": "Rolovanie: priblížiť čas · Shift+rolovanie: posúvať",
+      "values": "Rolovanie alebo ťahanie na osi, alebo Alt+rolovanie: priblížiť alebo posúvať hodnoty",
+      "pan": "Pravé alebo stredné ťahanie, Ctrl+ťahanie alebo medzerník+ťahanie: posun",
+      "back": "Pravé kliknutie alebo Backspace: späť · dvojité kliknutie: celý let",
+      "keys": "← → posun · + − priblíženie · Home: celý let",
+      "page": "F: celá obrazovka · G: iba graf · M: meranie"
+    }
+  },
+  "presets": {
+    "attitude": "Postoj",
+    "vibration": "Vibrácie",
+    "battery": "Batéria",
+    "gps": "GPS",
+    "altitude": "Výška",
+    "motors": "Motory",
+    "ekf": "EKF",
+    "compass": "Kompas"
+  },
+  "timeline": {
+    "armed": "Armované"
+  },
+  "ev": {
+    "armed": "Armované",
+    "disarmed": "Disarmované",
+    "error": "Chyba {{sub}} (kód {{code}})",
+    "errorCleared": "{{sub}}: chyba odstránená",
+    "event": "Udalosť {{id}}"
+  },
+  "evId": {
+    "15": "Automaticky armované",
+    "17": "Možno pristálo",
+    "18": "Pristálo",
+    "19": "Strata GPS",
+    "21": "Začal sa salto",
+    "22": "Salto dokončené",
+    "25": "Domovská poloha nastavená",
+    "28": "Vzlietlo",
+    "33": "Autotune úspešný",
+    "34": "Autotune zlyhal",
+    "37": "Zosilnenia autotune uložené",
+    "41": "Geofence zapnutý",
+    "42": "Geofence vypnutý",
+    "51": "Padák vypustený",
+    "54": "Núdzové zastavenie motorov",
+    "55": "Núdzové zastavenie motorov zrušené",
+    "56": "Blokovanie motorov vypnuté",
+    "57": "Blokovanie motorov zapnuté",
+    "60": "Resetovanie výšky EKF",
+    "61": "Pristátie zrušil pilot",
+    "62": "Resetovanie bočenia EKF",
+    "67": "Primárny GPS zmenený"
+  },
+  "subsys": {
+    "other": "Podsystém {{n}}",
+    "1": "Hlavný",
+    "2": "Rádio",
+    "3": "Kompas",
+    "4": "Optický tok",
+    "5": "Failsafe rádia",
+    "6": "Failsafe batérie",
+    "7": "Failsafe GPS",
+    "8": "Failsafe pozemnej stanice",
+    "9": "Failsafe geofence",
+    "10": "Letový režim",
+    "11": "GPS",
+    "12": "Kontrola pádu",
+    "13": "Salto",
+    "14": "Autotune",
+    "15": "Padák",
+    "16": "Kontrola EKF",
+    "17": "Failsafe EKF",
+    "18": "Barometer",
+    "19": "CPU",
+    "20": "Failsafe ADS-B",
+    "21": "Terén",
+    "22": "Navigácia",
+    "23": "Failsafe terénu",
+    "24": "Primárny EKF",
+    "25": "Strata ťahu",
+    "26": "Failsafe senzora",
+    "27": "Failsafe úniku",
+    "28": "Vstup pilota",
+    "29": "Failsafe vibrácií",
+    "30": "Vnútorná chyba",
+    "31": "Failsafe mŕtveho zúčtovania"
+  },
+  "errors": {
+    "unknown_format": "Toto nie je záznam DataFlash (.bin), ULog (.ulg) ani telemetrický záznam (.tlog).",
+    "empty": "Záznam neobsahuje žiadne čitateľné správy.",
+    "io": "Záznam sa nepodarilo načítať.",
+    "none": "Najskôr otvorte záznam.",
+    "stale": "Iné okno otvorilo záznam, takže tento bol zatvorený."
+  },
+  "status": {
+    "pass": "V PORIADKU",
+    "warn": "POZOR",
+    "fail": "CHYBA",
+    "na": "N/A"
+  },
+  "overall": {
+    "pass": "V tomto lete nič neobvyklé.",
+    "warn": "Stojí za pozretie pred ďalším letom.",
+    "fail": "Niečo sa pokazilo. Pred ďalším letom to opravte.",
+    "na": "Záznam neobsahuje dosť údajov na kontrolu."
+  },
+  "report": {
+    "running": "Kontroluje sa záznam…",
+    "show": "Zobraziť v grafe",
+    "showAt": "Zobraziť v čase {{time}}",
+    "note": "Kontroluje sa iba čas, keď bolo vozidlo armované. Kontroly vychádzajú z príruček ArduPilot a PX4 na čítanie záznamov; ukazujú pravdepodobné problémy, ale nenahradia pohľad na grafy."
+  },
+  "stats": {
+    "flightTime": "Čas armovania",
+    "distance": "Vzdialenosť",
+    "maxAlt": "Max. výška",
+    "maxSpeed": "Max. rýchlosť",
+    "duration": "Dĺžka záznamu"
+  },
+  "events": {
+    "title_one": "{{count}} udalosť",
+    "title_few": "{{count}} udalosti",
+    "title_many": "{{count}} udalosti",
+    "title_other": "{{count}} udalostí",
+    "none": "V tomto zázname nie sú žiadne udalosti.",
+    "noMatch": "Žiadne správy nezodpovedajú.",
+    "warnings": "Upozornenia",
+    "inView": "V zobrazení",
+    "inViewTip": "Iba správy z času, ktorý zobrazuje graf",
+    "search": "Hľadať správy"
+  },
+  "check": {
+    "vibration": {
+      "title": "Vibrácie",
+      "noData": "Záznam neobsahuje údaje o vibráciách.",
+      "ok": "Vibrácie zostali nízke, najviac {{peak}} m/s² ({{axis}}), bez orezania.",
+      "high": "Vibrácie dosiahli {{peak}} m/s² na osi {{axis}} (v poriadku pod 30, problém nad 60). {{clips}} orezaní akcelerometra. Skontrolujte vyváženie vrtúľ a upevnenie riadiacej jednotky.",
+      "clipping": "Akcelerometre sa orezali {{clips}}-krát: silné nárazy prekročili ich rozsah, aj keď priemerné vibrácie ({{peak}} m/s²) vyzerajú v poriadku.",
+      "okPx4": "Vibrácie zostali nízke (metrika {{peak}}), bez orezania.",
+      "highPx4": "Metrika vibrácií dosiahla {{peak}} (PX4 nad 4.9 označuje ako vysokú). {{clips}} orezaní akcelerometra. Skontrolujte vyváženie vrtúľ a upevnenie riadiacej jednotky."
+    },
+    "compass": {
+      "title": "Rušenie kompasu",
+      "noData": "Záznam neobsahuje údaje o kompase.",
+      "ok": "Magnetické pole kompasu sa pri plyne takmer nemení ({{pct}} %).",
+      "interference": "Magnetické pole kompasu sa pri plyne mení o {{pct}} % (v poriadku pod 30 %). Kompas rušia napájacie vodiče alebo motory: odsuňte ho, alebo spustite kalibráciu kompas-motor.",
+      "okNoThrottle": "Sila magnetického poľa kompasu vyzerá normálne ({{field}}).",
+      "strength": "Sila magnetického poľa kompasu ({{field}}) je mimo hodnoty zemského poľa. Hľadajte kov alebo magnety pri kompase a kalibrujte znova."
+    },
+    "power": {
+      "title": "Napájanie dosky",
+      "noData": "Záznam neobsahuje napätie dosky.",
+      "ok": "Napätie dosky stabilné medzi {{min}} V a {{max}} V.",
+      "edge": "Napätie dosky kleslo z {{min}} V na {{max}} V, blízko limitov (4.8–5.4 V je bezpečné). Skontrolujte napájací modul alebo BEC.",
+      "unsteady": "Napätie dosky kolísalo od {{min}} V do {{max}} V. Stabilnejšie napájanie zvyšuje spoľahlivosť senzorov.",
+      "out": "Napätie dosky kleslo z {{min}} V na {{max}} V, čo riadiaca jednotka nezvládne. Pred ďalším letom opravte napájanie.",
+      "belowMin": "Napätie dosky kleslo na {{min}} V počas armovania, pod {{limit}} V, ktoré toto vozidlo potrebuje na armovanie (BRD_VBUS_MIN). Pred ďalším letom opravte napájanie."
+    },
+    "servoRail": {
+      "title": "Napájanie lišty serv",
+      "ok": "Lišta serv zostala medzi {{min}} V a {{max}} V, nad {{limit}} V, ktoré toto vozidlo potrebuje na armovanie (BRD_VSERVO_MIN).",
+      "belowMin": "Lišta serv kleslo na {{min}} V počas armovania, pod {{limit}} V, ktoré toto vozidlo potrebuje na armovanie (BRD_VSERVO_MIN). Pred ďalším letom skontrolujte napájanie serv (BEC).",
+      "lost": "Lišta serv klesla na {{min}} V počas armovania, po dosiahnutí {{max}} V: servá mohli stratiť napätie. Pred ďalším letom skontrolujte napájanie serv (BEC) a ich konektory.",
+      "noLimit": "Lišta serv medzi {{min}} V a {{max}} V. Ak ju chcete kontrolovať, nastavte BRD_VSERVO_MIN na najnižšie napätie, ktoré vaše servá potrebujú."
+    },
+    "battery": {
+      "title": "Batéria",
+      "noData": "Záznam neobsahuje napätie batérie.",
+      "ok": "Najnižšie napätie batérie počas letu {{min}} V ({{perCell}} V na článok, {{cells}} článkov).",
+      "low": "Batéria počas letu klesla na {{min}} V ({{perCell}} V na článok, {{cells}} článkov). Pristaňte skôr alebo použite väčšiu či čerstvejšiu batériu."
+    },
+    "gps": {
+      "title": "GPS",
+      "noData": "Záznam neobsahuje údaje GPS.",
+      "ok": "Pevný 3D signál počas celého letu, HDOP do {{hdop}}, najmenej {{sats}} satelitov.",
+      "okPx4": "Pevný 3D signál počas celého letu, presnosť {{eph}} m alebo lepšia, najmenej {{sats}} satelitov.",
+      "weak": "Signál sa udržal, ale HDOP dosiahol {{hdop}} alebo počet satelitov klesol na {{sats}}. Udržiavanie polohy môže driftovať.",
+      "weakPx4": "Signál sa udržal, ale presnosť dosiahla {{eph}} m alebo počet satelitov klesol na {{sats}}. Udržiavanie polohy môže driftovať.",
+      "glitch": "{{count}} skokov GPS: poloha sa posunula ďalej, než by vozidlo dokázalo preletieť.",
+      "lost": "GPS počas armovania stratilo 3D signál."
+    },
+    "ekf": {
+      "title": "Odhad polohy (EKF)",
+      "noData": "Záznam neobsahuje údaje EKF.",
+      "ok": "EKF počas celého letu dôverovalo svojim senzorom (testovacie pomery najviac {{ratio}}).",
+      "high": "Testovací pomer EKF {{which}} dosiahol {{ratio}} (v poriadku pod 0.5). Jeden senzor nesúhlasí s ostatnými.",
+      "rejected": "Testovací pomer EKF {{which}} dosiahol {{ratio}}: odmietlo údaje zo senzora. Skontrolujte GPS, kompas a vibrácie.",
+      "failsafe": "Failsafe EKF alebo kontrola EKF sa spustila {{count}}-krát."
+    },
+    "motors": {
+      "title": "Motory",
+      "notMulti": "Kontroluje sa iba na multikoptérach.",
+      "noData": "Záznam neobsahuje výstupy motorov.",
+      "ok": "Motory mali dostatočnú rezervu a zostali vyvážené.",
+      "saturated": "Motor bol na plnom výkone {{pct}} % letu (najviac pracoval motor {{motor}}). Vozidlo môže byť príliš ťažké, alebo je motor či vrtuľa slabá.",
+      "imbalance": "Motor {{motor}} pracuje o {{spread}} % viac ako priemer. Skontrolujte, či nie je ohnuté rameno, skrútený motor alebo ťažisko."
+    },
+    "control": {
+      "title": "Námaha riadenia",
+      "ok": "Udržanie vozidla stabilne nevyžadovalo veľa úsilia v pokojnom lete: najviac {{pct}} % rozsahu motorov ({{axis}}).",
+      "noisy": "{{axis}}: v pokojnom lete motory stále korigovali o {{pct}} % svojho rozsahu (v poriadku pod 10 %). Hľadajte vibrácie, vypnutý notch filter alebo príliš vysoké zosilnenia.",
+      "lopsided": "{{axis}}: udržanie vodorovnej polohy stále stálo {{pct}} % rozsahu motorov (v poriadku pod 10 %). Skontrolujte ťažisko a slabý motor alebo vrtuľu.",
+      "twisted": "{{axis}}: udržanie kurzu stále stálo {{pct}} % rozsahu motorov (v poriadku pod 10 %). Motor je pravdepodobne namontovaný pod uhlom."
+    },
+    "esc": {
+      "title": "ESC",
+      "ok": "Všetky {{count}} ESC, ktoré hlásia svoju rýchlosť, udržali motory v chode.",
+      "stopped": "ESC {{esc}} hlásilo počas letu 0 ot./min, kým ostatné motory bežali. Pred ďalším letom skontrolujte tento motor, jeho ESC a zapojenie."
+    },
+    "arming": {
+      "title": "Kontroly armovania",
+      "ok": "Všetky kontroly armovania boli zapnuté.",
+      "off": "Všetky kontroly armovania boli vypnuté ({{name}} = {{value}}), takže mohlo vzlietnuť aj s chybou. Znova ich zapnite.",
+      "some": "Niektoré kontroly armovania boli vypnuté ({{name}} = {{value}}). Znova ich zapnite, pokiaľ neviete, prečo je každá vypnutá."
+    },
+    "errors": {
+      "title": "Chyby a failsafe",
+      "ok": "Žiadne chyby ani failsafe.",
+      "found": "{{count}} chýb, prvá z {{sub}}. Pozrite udalosti nižšie.",
+      "foundPx4": "{{count}} chybových správ, prvá: {{text}}"
+    },
+    "logging": {
+      "title": "Záznam",
+      "noData": "Nie je čo kontrolovať.",
+      "ok": "Záznam nemá žiadne medzery.",
+      "dropped": "{{count}} správ záznamu bolo zahodených. Použite rýchlejšiu SD kartu alebo zaznamenávajte menej.",
+      "dropouts": "Záznam má {{count}} medzier (spolu {{ms}} ms). Použite rýchlejšiu SD kartu alebo zaznamenávajte menej."
+    }
+  },
+  "params": {
+    "search": "Hľadať parametre",
+    "count_one": "{{count}} parameter",
+    "count_few": "{{count}} parametre",
+    "count_many": "{{count}} parametra",
+    "count_other": "{{count}} parametrov"
+  },
+  "geo": {
+    "intro": "Nastavte svojim fotkám polohu, v ktorej bolo vozidlo pri každej z nich. Vyberte priečinok s fotkami z tohto letu.",
+    "pick": "Vybrať priečinok s fotkami",
+    "change": "Iný priečinok",
+    "found_one": "{{count}} fotka, {{withTime}} s časom",
+    "found_few": "{{count}} fotky, {{withTime}} s časom",
+    "found_many": "{{count}} fotky, {{withTime}} s časom",
+    "found_other": "{{count}} fotiek, {{withTime}} s časom",
+    "match": "Priradiť podľa",
+    "byTrigger": "Snímky kamery ({{count}})",
+    "byTime": "Čas fotky",
+    "skip": "Zarovnať",
+    "skipHelp": "Posunúť, keď kamera vynechala snímku alebo urobila navyše jednu",
+    "offset": "Posun",
+    "suggest": "Použiť {{s}} s",
+    "offsetHelp": "Sekundy, ktoré treba pripočítať k hodinám fotoaparátu, aby ste dostali UTC. Zahrňte časové pásmo (kamera na UTC+1 potrebuje −3600).",
+    "noLogTime": "Tento záznam nemá čas GPS, takže fotky sa dajú priradiť iba k snímkam kamery.",
+    "matched": "Umiestnených {{matched}} z {{count}} fotiek",
+    "countDiffers": "{{shots}} snímok, {{photos}} fotiek",
+    "write_one": "Zapísať polohu do {{count}} fotky",
+    "write_few": "Zapísať polohy do {{count}} fotiek",
+    "write_many": "Zapísať polohy do {{count}} fotky",
+    "write_other": "Zapísať polohy do {{count}} fotiek",
+    "inPlace": "Prepísať pôvodné fotky",
+    "inPlaceHelp": "Pôvodné fotky dostanú polohy. Ak si nie ste istí, ponechajte kópiu.",
+    "copyHelp": "Označené kópie sa uložia do priečinka „geotagged“; pôvodné fotky zostanú nezmenené.",
+    "done_one": "{{count}} fotka označená. Zobraziť priečinok",
+    "done_few": "{{count}} fotky označené. Zobraziť priečinok",
+    "done_many": "{{count}} fotky označené. Zobraziť priečinok",
+    "done_other": "{{count}} fotiek označených. Zobraziť priečinok",
+    "someFailed_one": "{{count}} fotku sa nepodarilo zapísať ({{first}})",
+    "someFailed_few": "{{count}} fotky sa nepodarilo zapísať ({{first}})",
+    "someFailed_many": "{{count}} fotky sa nepodarilo zapísať ({{first}})",
+    "someFailed_other": "{{count}} fotiek sa nepodarilo zapísať ({{first}})",
+    "alt": "{{alt}} m nad morom",
+    "status": {
+      "ok": "Umiestnená",
+      "noTime": "Fotka nemá čas",
+      "outside": "Mimo letu",
+      "noTrigger": "Žiadna snímka kamery",
+      "noLogTime": "Záznam nemá čas GPS"
+    },
+    "reason": {
+      "notJpeg": "nie je to fotka JPEG",
+      "badExif": "jej informácie o fotke (EXIF) sa nedajú prečítať",
+      "exifTooBig": "vo fotke (EXIF) nie je miesto na polohu"
+    }
+  },
+  "layout": {
+    "both": "Graf a mapa",
+    "graph": "Iba graf (G)",
+    "map": "Iba mapa",
+    "menu": "Vybrať panely",
+    "panel": {
+      "fields": "Zoznam polí",
+      "map": "Mapa",
+      "messages": "Správy"
+    },
+    "below": "Mapa pod grafom",
+    "marks": "Udalosti v grafe",
+    "reset": "Obnoviť rozloženie"
+  },
+  "full": {
+    "on": "Celá obrazovka (F)",
+    "off": "Ukončiť celú obrazovku (Esc)"
+  },
+  "save": {
+    "menu": "Uložiť",
+    "tip": "Uložiť obrázky, hodnoty alebo trasu letu",
+    "view": "Obrázok tohto zobrazenia (PNG)",
+    "graph": "Obrázok grafu (PNG)",
+    "copy": "Kopírovať obrázok",
+    "copied": "Obrázok skopírovaný",
+    "copyFailed": "Obrázok sa nepodarilo skopírovať. Namiesto toho ho uložte.",
+    "csv": "Hodnoty v zobrazení (CSV)",
+    "csvMeasured": "Hodnoty od A po B (CSV)",
+    "kml": "Trasa letu pre Google Earth (KML)",
+    "gpx": "Trasa letu pre mapové nástroje (GPX)"
+  },
+  "measure": {
+    "tip": "Zmerať medzi dvoma okamihmi (M)",
+    "first": "Kliknite na prvý okamih v grafe.",
+    "second": "Kliknite na druhý okamih.",
+    "min": "Najnižšia",
+    "mean": "Priemer",
+    "max": "Najvyššia"
+  },
+  "map": {
+    "fit": "Zobraziť celú trasu"
+  }
+}

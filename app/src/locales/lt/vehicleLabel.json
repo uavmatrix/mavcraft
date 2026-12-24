@@ -1,0 +1,54 @@
+{
+  "scriptValues": "Skripto vertės",
+  "scriptValueHelp": "{{name}}, siunčiama Lua skripto aparate. Rodoma, kol aparatas ją siunčia.",
+  "noScriptValues": "Čia rodomos vertės, kurias jūsų Lua skriptai siunčia su gcs:send_named_float.",
+  "title": "Aparatų etiketės",
+  "show": "Rodyti",
+  "modes": {
+    "off": "Išjungta",
+    "fleet": "Parkas",
+    "always": "Visada"
+  },
+  "showHelp": {
+    "off": "Virš aparatų etikečių nėra. Užveskite pelę ant aparato, kad pamatytumėte jo duomenis.",
+    "fleet": "Etiketė virš kiekvieno aparato, kai jų yra daugiau nei vienas arba kai aparatui suteikėte pavadinimą.",
+    "always": "Etiketė virš kiekvieno aparato, taip pat ir tada, kai jis vienintelis."
+  },
+  "fields": "Etiketėje rodoma",
+  "fieldsHelp": "Etiketės parke pasislenka į šalį arba susitraukia iki pavadinimo, o ne dengia viena kitą.",
+  "field": {
+    "name": "Pavadinimas",
+    "mode": "Režimas",
+    "armed": "Armuotas",
+    "alt": "Aukštis",
+    "speed": "Greitis",
+    "climb": "Kilimas",
+    "battery": "Akumuliatorius %",
+    "voltage": "Įtampa",
+    "gps": "GPS",
+    "home": "Iki namų",
+    "wp": "Maršruto taškas",
+    "link": "Ryšys"
+  },
+  "fieldHelp": {
+    "name": "Aparato pavadinimas, nustatytas jo meniu skiltyje Pavadinimas ir spalva",
+    "mode": "Skrydžio režimas",
+    "armed": "Armuotas arba saugus",
+    "alt": "Aukštis virš namų padėties",
+    "speed": "Greitis žemės atžvilgiu",
+    "climb": "Kilimo arba leidimosi greitis",
+    "battery": "Likusi akumuliatoriaus įkrova, gintaro spalva esant 30 %, raudona esant 15 %",
+    "voltage": "Akumuliatoriaus įtampa",
+    "gps": "Palydovai arba nėra fiksacijos",
+    "home": "Atstumas iki namų",
+    "wp": "Dabartinis maršruto taškas ir atstumas iki jo misijoje",
+    "link": "Ryšio kokybė (gauti paketai)"
+  },
+  "armedShort": "ARMUOTAS",
+  "disarmedShort": "SAUGUS",
+  "noFix": "Nėra fiksacijos",
+  "sats": "{{n}} palyd.",
+  "stale": "Ryšys pasenęs",
+  "link": "Ryšys",
+  "noLink": "Nėra ryšio"
+}

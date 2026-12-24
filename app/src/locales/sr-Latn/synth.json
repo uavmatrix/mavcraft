@@ -1,0 +1,39 @@
+{
+  "title": "Sintetička vizija",
+  "help": "Mapa koju koristite, prebačena preko terena i prikazana iz vozila. Teren i zgrade dolaze iz podešavanja 3D prikaza iznad, uvek u pravoj visini. Google 3D pločice se ovde ne koriste (svako učitavanje je naplaćena sesija).",
+  "behindHud": "Teren iza HUD-a",
+  "behindHudHelp": "Tamo gde HUD nema video ispod sebe, prikaži teren ispred umesto običnog neba i zemlje. Poravnat je sa horizontom HUD-a i lestvicom nagiba.",
+  "camera": "Kamera terena",
+  "cameraHelp": "Prikaz terena kamerom, prikazan kao video prenos: u glavnom panelu, kao pločica ili u sopstvenom prozoru. Vidno polje i nagib ispod se na njega odnose.",
+  "show": "Prikaži prikaz terena",
+  "shown": "Prikazuje se",
+  "name": "Prikaz terena (sintetički)",
+  "kind": "sintetički",
+  "tag": "Sintetički",
+  "waiting": "Čeka se položaj vozila…",
+  "settings": "Podešavanja sintetičke vizije…",
+  "fov": "Vidno polje",
+  "fovHelp": "Poklapanje sa HUD-om zadržava teren na lestvici nagiba HUD-a. Prilagođeno: horizontalno vidno polje vaše kamere.",
+  "matchHud": "Poklapanje sa HUD-om",
+  "custom": "Prilagođeno",
+  "tiltFrom": "Nagib kamere",
+  "tiltSource": {
+    "fixed": "Fiksno",
+    "servo": "Izlaz servoa",
+    "gimbal": "Gimbal"
+  },
+  "tiltHelp": {
+    "fixed": "Nagnuto od nosa za zadati ugao (negativno gleda nadole), kao fiksna FPV kamera.",
+    "servo": "Nagib se čita sa izlaza servoa koji pokreće nagib kamere, preko dve tačke kalibracije.",
+    "gimbal": "Prati prijavljeni nagib i skretanje gimbala, držan vodoravno kao stabilizovana kamera."
+  },
+  "tilt": "Nagib",
+  "servo": "Izlaz servoa",
+  "servoNow": "sada {{pwm}} µs → {{tilt}}°",
+  "servoNone": "nema signala",
+  "low": "Donji kraj: PWM i nagib",
+  "high": "Gornji kraj: PWM i nagib",
+  "servoFallback": "Bez signala na tom izlazu kamera gleda ravno napred.",
+  "mission": "Putanja misije",
+  "traffic": "Ostala vozila i saobraćaj"
+}

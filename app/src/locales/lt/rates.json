@@ -1,0 +1,29 @@
+{
+  "title": "Telemetrijos dažniai",
+  "mode": "Dažniai",
+  "modes": {
+    "auto": "Auto",
+    "custom": "Pasirinktinis",
+    "vehicle": "Aparatas"
+  },
+  "modeHelp": {
+    "auto": "Greitas padėties kampas sklandžiam HUD, likę – pagal poreikį. Prašoma iš naujo, jei aparatas jų nebesiunčia.",
+    "custom": "Jūsų dažniai pagal grupes, Hz. 0 išjungia grupę.",
+    "vehicle": "Nieko neprašoma: sprendžia aparato SRx_ (ArduPilot) arba MAV_x (PX4) nustatymai. Skirta ryšiams, bendrinamiems su kita antžemine stotimi."
+  },
+  "groups": {
+    "attitude": "Padėtis erdvėje",
+    "hud": "Greitis ir aukštis",
+    "position": "Padėtis",
+    "status": "Būsena, GPS ir akumuliatorius",
+    "rc": "RC įvestis ir servo išvestis",
+    "sensors": "Neapdoroti jutikliai",
+    "extra": "Vibracija, EKF ir kita"
+  },
+  "lowBandwidth": "Maža juosta",
+  "lora": "LoRa sekiklis",
+  "loraHint": "Apie 0.2 kB/s: padėtis ir HUD kartą per sekundę, balionų ir raketų sekikliams su LoRa",
+  "fromAuto": "Pradėti nuo Auto",
+  "estimate": "Apie {{kb}} kB/s iš aparato (esant 57600 baud radijas perduoda apie 5 kB/s).",
+  "fleetNote": "Kiti parko aparatai visada gauna mažus dažnius."
+}
