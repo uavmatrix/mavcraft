@@ -16,7 +16,9 @@ function drawer(videoState: string, videoDetail: string | null) {
 
 describe("a camera that does not play", () => {
   it("shows why while it keeps trying", () => {
-    expect(drawer("video.retrying", "401 Unauthorized")).toContain("401 Unauthorized");
+    const html = drawer("video.retrying", "401 Unauthorized\n\nconn: 10.0.0.2:5000");
+    expect(html).toContain("401 Unauthorized");
+    expect(html).not.toContain("conn:");
     expect(drawer("video.playing", "H264")).not.toContain("401 Unauthorized");
   });
 
