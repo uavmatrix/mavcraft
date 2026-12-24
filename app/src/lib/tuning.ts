@@ -27,6 +27,8 @@ export interface TuneDef {
   options?: number[];
   /** A bitmask, one toggle per bit (bit numbers). */
   bits?: number[];
+  /** Bits only some vehicles know, each with a parameter that tells them apart. */
+  bitNeeds?: Record<number, string>;
   /** Also written when this one changes: `name` = this value × `k` (stored units). */
   links?: { name: string; k: number }[];
   /** A slider between two words instead of a number field. */
@@ -167,8 +169,10 @@ export const BASIC: TuneSection[] = [
   {
     id: "autotune",
     defs: [
+      // Yaw D is a multicopter's (as is AUTOTUNE_AGGR); planes and helicopters have the first three.
       d("AUTOTUNE_AXES", "autotuneAxes", 1, [0, 15], undefined, {
         bits: [0, 1, 2, 3],
+        bitNeeds: { 3: "AUTOTUNE_AGGR" },
       }),
       d("AUTOTUNE_AGGR", "autotuneAggr", 0.005, [0.05, 0.1], [0.075, 0.1]),
       d("AUTOTUNE_LEVEL", "autotuneLevel", 1, [1, 10], [5, 7]),
@@ -466,17 +470,19 @@ type Params = Record<string, { value: number } | undefined>;
 export const valueOf = (params: Params, name: string, fw?: string | null) =>
   paramValue(params, name, fw);
 
-/** The sections of `list` that have at least one parameter on this vehicle, with only those parameters. */
+/** The sections of `list` that have at least one parameter on this vehicle, with only those parameters and bits. */
 export function present(
   list: TuneSection[],
   params: Params,
   fw?: string | null,
 ): TuneSection[] {
+  const has = (name: string) => valueOf(params, name, fw) !== undefined;
+  const bits = (x: TuneDef): TuneDef =>
+    x.bitNeeds
+      ? { ...x, bits: x.bits?.filter((b) => !x.bitNeeds![b] || has(x.bitNeeds![b])) }
+      : x;
   return list
-    .map((s) => ({
-      ...s,
-      defs: s.defs.filter((x) => valueOf(params, x.name, fw) !== undefined),
-    }))
+    .map((s) => ({ ...s, defs: s.defs.filter((x) => has(x.name)).map(bits) }))
     .filter((s) => s.defs.length > 0);
 }
 
