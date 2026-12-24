@@ -80,6 +80,7 @@ import {
   toggleDemo,
 } from "../lib/traffic";
 import { openExternal } from "../lib/help";
+import { goView } from "../lib/calCancel";
 import { core, inTauri, type AdsbSource, type NetProvider } from "../lib/core";
 import { BarTitles, Row, SectionTitle } from "./ParamControls";
 import { Fold, FoldScope } from "./Fold";
@@ -622,7 +623,7 @@ function SafetyDrawer() {
       <div className="px-3 py-3">
         <button
           className="btn w-full"
-          onClick={() => set({ view: "params", drawer: null })}
+          onClick={() => void goView("params").then((ok) => ok && set({ drawer: null }))}
         >
           {t("params.showAll")}
         </button>

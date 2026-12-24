@@ -139,7 +139,7 @@ function NoTracker() {
         <button className="btn h-7 gap-1.5 bg-primary border-primary text-primary-fg font-semibold" onClick={() => useApp.getState().showDrawer("link")}>
           <Plug size={12} /> {t("tracker.none.openConnections")}
         </button>
-        <button className="btn h-7 gap-1.5" onClick={() => openTools("firmware")}>
+        <button className="btn h-7 gap-1.5" onClick={() => void openTools("firmware")}>
           <Cpu size={12} /> {t("tracker.none.openFirmware")}
         </button>
       </div>
