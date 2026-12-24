@@ -316,6 +316,7 @@ function CoordsDialog({ kind, lat, lon }: { kind: CoordsFor; lat: number; lon: n
     <div className="fixed inset-0 z-2000 bg-black/45 grid place-items-center p-4" onMouseDown={close}>
       <form
         role="dialog"
+        aria-modal="true"
         className="panel bg-panel shadow-2xl w-full max-w-[400px]"
         onMouseDown={(e) => e.stopPropagation()}
         onSubmit={(e) => {
@@ -521,6 +522,7 @@ function PoiDialog({ lat, lon }: { lat: number; lon: number }) {
     <div className="fixed inset-0 z-2000 bg-black/45 grid place-items-center p-4" onMouseDown={close}>
       <form
         role="dialog"
+        aria-modal="true"
         className="panel bg-panel shadow-2xl w-full max-w-[340px]"
         onMouseDown={(e) => e.stopPropagation()}
         onSubmit={(e) => {

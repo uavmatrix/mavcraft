@@ -169,7 +169,7 @@ export function LinkClashPrompt() {
 
   return (
     <div className="fixed inset-0 z-2000 bg-black/45 grid place-items-center p-4">
-      <div role="alertdialog" aria-labelledby="link-clash-title" className="panel bg-panel shadow-2xl w-full max-w-[480px] flex flex-col">
+      <div role="alertdialog" aria-modal="true" aria-labelledby="link-clash-title" className="panel bg-panel shadow-2xl w-full max-w-[480px] flex flex-col">
         <div className="flex items-start gap-2.5 px-4 pt-3.5 pb-2.5 border-b border-line/70">
           <TriangleAlert size={16} className="mt-0.5 shrink-0 text-warn" />
           <div className="flex-1 min-w-0">
