@@ -43,26 +43,25 @@ describe("share video off the Fly page", () => {
     expect(keptStreams(s as never, [])).toEqual(["udp://0.0.0.0:5601"]);
   });
 
-  it("runs a kept stream off screen and offers its picture once it plays, then stops it", async () => {
+  it("runs a kept stream off screen and offers its picture once it plays, then stops it", () => {
     let status: (s: { code: string }) => void = () => {};
     const pushed: ArrayBuffer[] = [];
     let feed: (b: ArrayBuffer) => void = () => {};
     const canvas = { width: 1280, height: 720 } as HTMLCanvasElement;
+    const closed = vi.fn();
     const io: KeepIo = {
       canvas: () => canvas,
       sink: (_c, onStatus) => {
         status = onStatus;
         return { push: (b) => pushed.push(b), close: vi.fn() };
       },
-      start: async (_url, onMessage) => {
+      open: (_url, onMessage) => {
         feed = onMessage;
-        return 7;
+        return closed;
       },
-      stop: vi.fn(async () => null),
     };
     const url = "udp://0.0.0.0:5600";
     const stop = keepStream(url, io);
-    await Promise.resolve();
     // Registered like a view on screen, so the share keeps sending it.
     expect(videoViewUrls()).toContain(url);
     expect(pictureOf(url)).toBeNull();
@@ -78,7 +77,7 @@ describe("share video off the Fly page", () => {
     expect(pictureOf(url)).toBeNull();
     stop();
     expect(videoViewUrls()).not.toContain(url);
-    expect(io.stop).toHaveBeenCalledWith(7);
+    expect(closed).toHaveBeenCalledTimes(1);
     feed(new ArrayBuffer(4));
     expect(pushed).toHaveLength(1);
   });

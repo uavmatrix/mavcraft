@@ -1,5 +1,6 @@
 // Right-click menu on the HUD and video: the fast path to every video option.
 import { canSwapView } from "../lib/swapView";
+import { isMobile } from "../lib/platform";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -175,11 +176,18 @@ export function VideoMenu() {
   // Keep the menu on screen.
   useLayoutEffect(() => {
     if (!at || !box.current) return setPos(null);
-    const r = box.current.getBoundingClientRect();
-    setPos({
-      x: Math.min(at.x, window.innerWidth - r.width - 6),
-      y: Math.min(at.y, window.innerHeight - r.height - 6),
-    });
+    const el = box.current;
+    const put = () => {
+      const r = el.getBoundingClientRect();
+      const next = menuSpot(at, { w: r.width, h: r.height }, { w: window.innerWidth, h: window.innerHeight });
+      setPos((p) => (p?.x === next.x && p.y === next.y ? p : next));
+    };
+    put();
+    if (!isMobile) return;
+    // A submenu that unfolds inside the menu makes it taller: it moves up to keep its last rows on the screen.
+    const grown = new ResizeObserver(put);
+    grown.observe(el);
+    return () => grown.disconnect();
   }, [at, s.videoSources.length, s.videoDetecting]);
 
   useEffect(() => {
@@ -243,7 +251,8 @@ export function VideoMenu() {
   return (
     <div
       ref={box}
-      className="fixed z-2100 w-[280px] panel py-1 text-[12.5px] shadow-[0_12px_32px_rgba(0,0,0,.5)]"
+      data-video-menu
+      className={`fixed z-2100 w-[280px] panel py-1 text-[12.5px] shadow-[0_12px_32px_rgba(0,0,0,.5)] ${isMobile ? "max-h-[calc(100dvh-12px)] overflow-y-auto overscroll-contain" : ""}`}
       style={{
         left: pos?.x ?? at.x,
         top: pos?.y ?? at.y,
@@ -287,7 +296,8 @@ export function VideoMenu() {
         {recording ? t("video.stopRecord") : t("video.record")}
         {recording && <span className="ms-auto h-2 w-2 rounded-full bg-[#ef4444] animate-pulse" />}
       </Item>
-      {ownWindow ? (
+      {/* A phone or tablet has one window: nothing opens, docks or closes in another there. */}
+      {isMobile ? null : ownWindow ? (
         <>
           {/* Back into the main window as a floating card (or to its own place there). */}
           <Item icon={PictureInPicture2} onClick={() => (void dockVideo(target), close())}>
@@ -310,7 +320,7 @@ export function VideoMenu() {
           </Item>
         </>
       )}
-      {WINDOW.kind === "hud" ? (
+      {isMobile ? null : WINDOW.kind === "hud" ? (
         <Item icon={LogIn} onClick={() => (void closeThisWindow(), close())}>
           {t("video.closeWindow")}
         </Item>
@@ -378,11 +388,12 @@ export function VideoMenu() {
               {src}
             </Item>
           ))}
-          {senders.sources.map((src) => (
-            <Item key={`own-${src}`} icon={SquareArrowOutUpRight} onClick={() => (openSenderWindow(target, src), close())}>
-              {t("video.senders.ownWindow", { sender: src })}
-            </Item>
-          ))}
+          {!isMobile &&
+            senders.sources.map((src) => (
+              <Item key={`own-${src}`} icon={SquareArrowOutUpRight} onClick={() => (openSenderWindow(target, src), close())}>
+                {t("video.senders.ownWindow", { sender: src })}
+              </Item>
+            ))}
         </Sub>
       )}
       {target && !isSynthView(target) && !/^demo:/i.test(target) && <StreamOwnerSub url={target} done={close} />}
@@ -524,21 +535,23 @@ export function VideoMenu() {
       <Sep />
       <Item icon={ArrowLeftRight} disabled={!canSwap} onClick={() => (s.setSettings({ mainView: s.settings.mainView === "video" ? "map" : "video" }), close())}>
         {t("video.swap")}
-        <span className="kbd ms-auto">V</span>
+        {!isMobile && <span className="kbd ms-auto">V</span>}
       </Item>
-      <Item
-        icon={Maximize}
-        disabled={!on && !POPOUT}
-        onClick={async () => {
-          // A pop-out goes full screen itself; the main window shows the video full screen.
-          if (!POPOUT) s.setSettings({ mainView: "video" });
-          const w = getCurrentWindow();
-          await w.setFullscreen(!(await w.isFullscreen())).catch(() => {});
-          close();
-        }}
-      >
-        {t("video.fullscreen")}
-      </Item>
+      {!isMobile && (
+        <Item
+          icon={Maximize}
+          disabled={!on && !POPOUT}
+          onClick={async () => {
+            // A pop-out goes full screen itself; the main window shows the video full screen.
+            if (!POPOUT) s.setSettings({ mainView: "video" });
+            const w = getCurrentWindow();
+            await w.setFullscreen(!(await w.isFullscreen())).catch(() => {});
+            close();
+          }}
+        >
+          {t("video.fullscreen")}
+        </Item>
+      )}
     </div>
   );
 }
@@ -627,7 +640,24 @@ function AddBtn({ hidden, onClick }: { hidden: boolean; onClick: () => void }) {
   );
 }
 
-/** A row that opens a flyout to the side on hover or click. */
+/** Where a menu of `size` opened at `at` goes: inside the view, and never above its top edge (a menu taller than the view scrolls). */
+export function menuSpot(at: { x: number; y: number }, size: { w: number; h: number }, view: { w: number; h: number }) {
+  return { x: Math.min(at.x, view.w - size.w - 6), y: Math.max(6, Math.min(at.y, view.h - size.h - 6)) };
+}
+
+/**
+ * What opens and closes a submenu's row: hover or click with a mouse, only the tap on a touch screen.
+ * A tap also counts as the pointer coming in: with both, it would open the row and close it again.
+ */
+export function subRow(touch: boolean, disabled: boolean, setOpen: (next: boolean | ((open: boolean) => boolean)) => void) {
+  return {
+    onMouseEnter: touch ? undefined : () => void (disabled || setOpen(true)),
+    onMouseLeave: touch ? undefined : () => setOpen(false),
+    onClick: () => setOpen((open) => !open),
+  };
+}
+
+/** A row that opens a flyout to the side on hover or click; on a touch screen it unfolds under the row. */
 function Sub({ icon: Icon, label, children, disabled }: { icon: typeof Play; label: string; children: React.ReactNode; disabled?: boolean }) {
   const [open, setOpen] = useState(false);
   const row = useRef<HTMLDivElement>(null);
@@ -645,18 +675,20 @@ function Sub({ icon: Icon, label, children, disabled }: { icon: typeof Play; lab
       top: Math.min(0, window.innerHeight - 6 - (r.top + p.height)),
     });
   }, [open]);
+  const on = subRow(isMobile, !!disabled, setOpen);
   return (
-    <div ref={row} className="relative" onMouseEnter={() => !disabled && setOpen(true)} onMouseLeave={() => setOpen(false)}>
+    <div ref={row} className="relative" onMouseEnter={on.onMouseEnter} onMouseLeave={on.onMouseLeave}>
       <button
         disabled={disabled}
-        onClick={() => setOpen(!open)}
+        onClick={on.onClick}
         className={`w-full flex items-center gap-2 px-3 h-7 text-start hover:bg-raised disabled:opacity-40 disabled:hover:bg-transparent ${open ? "bg-raised" : ""}`}
       >
         <Icon size={13} className="shrink-0 text-muted" />
         {label}
-        <ChevronRight size={13} className="ms-auto text-dim" />
+        <ChevronRight size={13} className={`ms-auto text-dim ${isMobile && open ? "rotate-90" : ""}`} />
       </button>
-      {open && (
+      {open && isMobile && <div className="ps-4 bg-raised/40">{children}</div>}
+      {open && !isMobile && (
         <div
           ref={panel}
           className="absolute w-[260px] max-h-[70vh] overflow-y-auto panel py-1 shadow-[0_12px_32px_rgba(0,0,0,.5)]"

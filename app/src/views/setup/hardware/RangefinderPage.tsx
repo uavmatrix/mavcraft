@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { core } from "../../../lib/core";
 import { run } from "../../../lib/actions";
+import { hasBit } from "../../../lib/paramDocs";
 import { guard } from "../../../lib/safety";
 import { tools } from "../../../lib/tools";
 import { RANGEFINDER_ORIENTS, RANGEFINDER_TYPES } from "../../../lib/hardware";
@@ -28,7 +29,7 @@ import { CAN_PROTOCOLS } from "../../../lib/dronecan";
 import { BAUDS, boardPorts, fmtBaud, type PortName } from "../../../lib/serialPorts";
 import { useMavPoll, useMessageRate } from "../../../lib/mavFields";
 import { useApp, useVehicle } from "../../../lib/store";
-import { ParamNumber, ParamSelect, ParamSeg, Row, SectionTitle, useParam } from "../../../components/ParamControls";
+import { ParamNumber, ParamSelect, ParamSeg, Row, SectionTitle, setParamBit, useParam } from "../../../components/ParamControls";
 import { Lead } from "../common";
 import { MetaParam, usePx4MetaLoaded } from "../px4/MetaParam";
 import { namedOptions, Notice, Stat, StatStrip } from "./common";
@@ -248,7 +249,7 @@ function PlaneLanding({ disabled }: { disabled: boolean }) {
   const quad = (params.Q_ENABLE?.value ?? 0) > 0;
   if (use === undefined || state === null) return null;
   const mask = landingIsMask(params);
-  const flip = (bit: number) => void write([["RNGFND_LANDING", use ^ bit]]);
+  const flip = (bit: number, on: boolean) => void guard({ kind: "params", count: 1 }, () => setParamBit("RNGFND_LANDING", bit, on));
   return (
     <div data-testid="range-landing">
       <SectionTitle>{t("hardware.range.landing.title")}</SectionTitle>
@@ -260,7 +261,7 @@ function PlaneLanding({ disabled }: { disabled: boolean }) {
           <div className="flex flex-col gap-1 text-[12px]">
             {LANDING_BITS.map((b) => (
               <label key={b.key} className="flex items-center gap-1.5">
-                <input type="checkbox" checked={(use & b.bit) !== 0} disabled={disabled || (b.bit !== 1 && (use & 1) !== 0)} onChange={() => flip(b.bit)} />
+                <input type="checkbox" checked={hasBit(use, b.bit)} disabled={disabled || (b.bit !== 0 && hasBit(use, 0))} onChange={(e) => flip(b.bit, e.target.checked)} />
                 {t(`hardware.range.landing.bit.${b.key}`)}
               </label>
             ))}

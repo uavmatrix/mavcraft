@@ -42,9 +42,8 @@ export interface KeepIo {
   canvas: () => HTMLCanvasElement;
   /** A decoder drawing onto `canvas`; reports "video.playing" and other states. */
   sink: (canvas: HTMLCanvasElement, onStatus: (s: { code: string }) => void) => { push: (buf: ArrayBuffer) => void; close: () => void };
-  /** Starts the stream in the core; resolves to its id. */
-  start: (url: string, onMessage: (buf: ArrayBuffer) => void) => Promise<number>;
-  stop: (id: number) => Promise<unknown>;
+  /** Opens the stream in the core; returns the function that closes it. */
+  open: (url: string, onMessage: (buf: ArrayBuffer) => void) => () => void;
 }
 
 /** Run `url` off screen and offer its picture to the share like a view on
@@ -61,14 +60,11 @@ export function keepStream(url: string, io: KeepIo): () => void {
   // Only a playing picture goes out: a stalled stream's last frame isn't live.
   const get = () => (playing ? canvas : null);
   setHudVideoSource(url, get, false);
-  let id: number | undefined;
-  const started = io.start(url, (buf) => alive && sink.push(buf));
-  started.then((n) => (id = n)).catch(() => {});
+  const close = io.open(url, (buf) => alive && sink.push(buf));
   return () => {
     alive = false;
     setHudVideoSource(url, null, false, get);
-    // Stopped at once when its id is known, so Fly opening again gets the port sooner.
-    void (id !== undefined ? io.stop(id) : started.then((n) => io.stop(n))).catch(() => {});
+    close();
     sink.close();
   };
 }

@@ -8,10 +8,11 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { core } from "../../../lib/core";
 import { run } from "../../../lib/actions";
+import { hasBit } from "../../../lib/paramDocs";
 import { useApp, useVehicle } from "../../../lib/store";
 import { useWizardUi } from "../../../lib/setupWizard";
 import { AUX_FUNCTIONS, SERVO_FUNCTIONS } from "../../../lib/apFunctions";
-import { ParamNumber, ParamSelect, SectionTitle } from "../../../components/ParamControls";
+import { ParamNumber, ParamSelect, SectionTitle, setParamBit } from "../../../components/ParamControls";
 import { ConfirmButton } from "../../../components/VehicleActions";
 import { Lead } from "../common";
 import { Notice } from "../hardware/common";
@@ -32,7 +33,6 @@ import {
   surfaceOutputs,
   tiltMotors,
   tiltServoOutputs,
-  toggleTiltMotor,
   travelWrites,
   vtolIssue,
   needsTiltTypeAfterRead,
@@ -202,9 +202,9 @@ export function FirstHoverPage() {
 // ---------------------------------------------------------------- Quicktune
 
 const AXES = [
-  { bit: 1, key: "roll" },
-  { bit: 2, key: "pitch" },
-  { bit: 4, key: "yaw" },
+  { bit: 0, key: "roll" },
+  { bit: 1, key: "pitch" },
+  { bit: 2, key: "yaw" },
 ];
 
 export function QuicktunePage() {
@@ -241,7 +241,7 @@ export function QuicktunePage() {
               <span className="text-muted w-[150px]">{t("plane.qwik.axes")}</span>
               {AXES.map((a) => (
                 <label key={a.key} className="flex items-center gap-1">
-                  <input type="checkbox" disabled={armed} checked={(axes & a.bit) !== 0} onChange={() => void run(core.setParam("QWIK_AXES", axes ^ a.bit))} />
+                  <input type="checkbox" disabled={armed} checked={hasBit(axes, a.bit)} onChange={(e) => void setParamBit("QWIK_AXES", a.bit, e.target.checked, null)} />
                   {t(`plane.qwik.axis.${a.key}`)}
                 </label>
               ))}
@@ -278,7 +278,7 @@ function QuicktuneSwitch({ params, chans, disabled }: { params: Params; chans: n
               key={String(two)}
               disabled={disabled}
               data-on={twoPos === two}
-              onClick={() => twoPos !== two && void run(core.setParam("QWIK_OPTIONS", two ? opts | 1 : opts & ~1), "plane.written", { n: 1 })}
+              onClick={() => twoPos !== two && void setParamBit("QWIK_OPTIONS", 0, two, "plane.written")}
             >
               {t(two ? "plane.qwik.kind2" : "plane.qwik.kind3")}
             </button>
@@ -475,7 +475,7 @@ function VtolOutputs({ params, disabled }: { params: Params; disabled: boolean }
           <div className="flex flex-wrap gap-3 pt-1">
             {(motors.length ? motors : [1, 2, 3, 4]).map((m) => (
               <label key={m} className="flex items-center gap-1">
-                <input type="checkbox" disabled={disabled} checked={tiltMotors(mask).includes(m)} onChange={() => void run(core.setParam("Q_TILT_MASK", toggleTiltMotor(mask, m)))} />
+                <input type="checkbox" disabled={disabled} checked={tiltMotors(mask).includes(m)} onChange={(e) => void setParamBit("Q_TILT_MASK", m - 1, e.target.checked, null)} />
                 {t("plane.servos.motor", { n: m })}
               </label>
             ))}

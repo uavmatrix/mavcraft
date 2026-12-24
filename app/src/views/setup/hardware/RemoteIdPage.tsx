@@ -4,11 +4,9 @@
 // description, and where the operator location comes from.
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { core } from "../../../lib/core";
-import { run } from "../../../lib/actions";
 import { ask, guard } from "../../../lib/safety";
 import { useApp } from "../../../lib/store";
-import { ParamNumber, ParamSelect, Row, SectionTitle, useParam } from "../../../components/ParamControls";
+import { ParamNumber, ParamSelect, Row, SectionTitle, setParamBit, useParam } from "../../../components/ParamControls";
 import { YourPositionSection } from "../../../components/YourPositionSection";
 import { CheckRow } from "../../../components/RemoteIdChip";
 import { useFollow } from "../../../lib/follow";
@@ -122,7 +120,7 @@ function OptionBits({ value }: { value: number }) {
     const on = (value & (1 << i)) !== 0;
     // Locking writes the first serial number into the flight controller for good.
     if (!on && i === 2 && !(await ask({ key: "remoteIdLock", danger: true }))) return;
-    await run(core.setParam("DID_OPTIONS", value ^ (1 << i)));
+    await setParamBit("DID_OPTIONS", i, !on, null);
   };
   return (
     <Row label={t("remoteId.setup.options")} help={t("remoteId.setup.optionsHelp")} name="DID_OPTIONS">
