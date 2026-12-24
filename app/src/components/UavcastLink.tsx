@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, Copy, Globe, LayoutDashboard, Link2, ScanLine, Trash2, Video } from "lucide-react";
 import { core } from "../lib/core";
-import { connectTo } from "../lib/connectTo";
+import { connectAnother, connectTo } from "../lib/connectTo";
 import { errorText, run } from "../lib/actions";
 import { useApp } from "../lib/store";
 import { useFleet } from "../lib/fleet";
@@ -50,7 +50,7 @@ async function connectDrone(id: string, name: string) {
   rememberDrone(id, name);
   const url = `${UAVLINK_PREFIX}${id}`;
   const s = useApp.getState();
-  if (s.connected && !s.demo) await run(core.addLink(url));
+  if (s.connected && !s.demo) await connectAnother(url);
   else await connectTo(url);
 }
 
