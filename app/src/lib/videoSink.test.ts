@@ -259,6 +259,16 @@ describe("MJPEG", () => {
     expect(sink.takeFrameCount()).toBe(2);
   });
 
+  it("stays lost when a picture from before the drop is decoded late", async () => {
+    const { sink, seen, drawn, finish } = await setup();
+    sink.push(picture(1));
+    sink.push(picture(2));
+    sink.push(status("video.retrying", null));
+    await finish();
+    expect(drawn).toEqual([]);
+    expect(seen).toEqual(["video.retrying"]);
+  });
+
   it("skips to the newest picture when decoding is slow, and over damaged ones", async () => {
     const { sink, drawn, jobs, finish } = await setup();
     for (const n of [1, 2, 3]) sink.push(picture(n));

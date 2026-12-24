@@ -515,6 +515,11 @@ export function createVideoSink(
           onStatus({ code: st.code, detail: st.detail });
         } else if (st.code !== "video.playing") {
           playing = false;
+          // A picture still being decoded must not turn a dropped camera live again.
+          if (jpeg) {
+            configId++;
+            waiting = null;
+          }
           onStatus({ code: st.code, detail: st.detail });
         } else if (!playing) onStatus({ code: "video.waitingKey" });
       }
