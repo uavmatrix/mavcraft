@@ -200,7 +200,8 @@ struct Inner {
     sink: JoySink,
     shared: Mutex<Shared>,
     stop: AtomicBool,
-    actions: Mutex<Sender<Action>>,
+    /// What to do, and the vehicle the joystick drove when it was asked for.
+    actions: Mutex<Sender<(u8, Action)>>,
     /// On-screen sticks: when last fed, and left x/y, right x/y in -1..1.
     virt: Mutex<Option<(Instant, [f32; 4])>>,
 }
@@ -239,7 +240,7 @@ impl Joystick {
                 s
             })
             .unwrap_or_default();
-        let (tx, rx) = channel::<Action>();
+        let (tx, rx) = channel::<(u8, Action)>();
         let me = Joystick {
             inner: Arc::new(Inner {
                 gcs,
@@ -273,8 +274,8 @@ impl Joystick {
             thread::Builder::new()
                 .name("joystick-actions".into())
                 .spawn(move || {
-                    while let Ok(a) = rx.recv() {
-                        me.do_action(a);
+                    while let Ok((sysid, a)) = rx.recv() {
+                        me.do_action(sysid, a);
                     }
                 })
                 .expect("joystick actions thread");
@@ -613,6 +614,8 @@ impl Joystick {
             }
 
             let mut to_fire: Vec<Action> = Vec::new();
+            // The vehicle the joystick drives on this tick (not one it waits for).
+            let driven: Option<u8>;
             let mut stop_why: Option<StopReason> = None;
             let mut send: Option<mavcraft_core::mavlink::dialects::ardupilotmega::MavMessage> =
                 None;
@@ -787,6 +790,11 @@ impl Joystick {
                         s.armed = g.telemetry().armed;
                     }
                 }
+                driven = sh
+                    .session
+                    .as_ref()
+                    .filter(|s| s.waiting.is_none())
+                    .map(|s| s.target.0);
                 let (vehicle, waiting, output) = match &sh.session {
                     Some(s) => (Some(s.target.0), s.waiting.clone(), Some(s.output)),
                     None => (None, None, sh.status.output),
@@ -956,7 +964,9 @@ impl Joystick {
                 }
             }
             if let Some(why) = stop_why {
-                let loss_mode = (why == StopReason::DeviceLost)
+                // Not to a vehicle it only waited to drive: nobody flew that
+                // one with the joystick, and it may be on a mission.
+                let loss_mode = (why == StopReason::DeviceLost && driven.is_some())
                     .then(|| {
                         let sh = self.inner.shared.lock().unwrap();
                         sh.store
@@ -975,8 +985,10 @@ impl Joystick {
             }
             if !to_fire.is_empty() {
                 let tx = self.inner.actions.lock().unwrap();
+                // While it waits, only a gimbal is told to stop, on the active vehicle.
+                let to = driven.unwrap_or(target_now.0);
                 for a in to_fire {
-                    let _ = tx.send(a);
+                    let _ = tx.send((to, a));
                 }
             }
             let st = self.status();
@@ -991,8 +1003,10 @@ impl Joystick {
     }
 
     #[allow(deprecated)] // DO_MOUNT_CONFIGURE: still what ArduPilot mounts take for a mode
-    fn do_action(&self, a: Action) {
-        let g = &self.inner.gcs;
+    fn do_action(&self, sysid: u8, a: Action) {
+        // An action waits here while an earlier one waits for its answer. If
+        // another vehicle became active meanwhile, it is refused, not sent there.
+        let g = &self.inner.gcs.for_vehicle(Some(sysid));
         // Streams from the sticks: no event per tick, only failures logged.
         match a {
             Action::GimbalRate { pitch, yaw } => {
