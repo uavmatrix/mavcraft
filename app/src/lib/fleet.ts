@@ -15,7 +15,7 @@ import {
   type PairingState,
 } from "./core";
 import { errorText, loadProfile, popAutopilot, run } from "./actions";
-import { dropVehicleTexts } from "./messageLog";
+import { dropVehicleTexts, endLinkLoss } from "./messageLog";
 import { live, useApp, vehicleSwitches } from "./store";
 import { keepSquawksOf } from "./transponder";
 import type { TrailPoint } from "./trailLine";
@@ -1033,6 +1033,7 @@ async function onEvent(e: CoreEvent) {
     }
     case "fleetJoined":
       forgetLinkNews(e.sysid);
+      endLinkLoss(e.sysid);
       // Its id is taken now: the free id offered on a clash changes.
       void refreshPairing();
       if (f.vehicles.length >= 1) {
@@ -1051,7 +1052,10 @@ async function onEvent(e: CoreEvent) {
       if (e.health === "lost") {
         noteLinkLost(e.sysid);
         s.toast("warn", t("fleet.linkLost", { name: vehicleName(e.sysid) }), { sysid: e.sysid, alarm: true, linkLoss: true });
-      } else if (e.health === "ok" && noteLinkBack(e.sysid)) s.toast("ok", t("fleet.linkBack", { name: vehicleName(e.sysid) }));
+      } else if (e.health === "ok" && noteLinkBack(e.sysid)) {
+        endLinkLoss(e.sysid);
+        s.toast("ok", t("fleet.linkBack", { name: vehicleName(e.sysid) }));
+      }
       break;
     case "fleetStatusText": {
       const m = { severity: e.severity, text: `${vehicleName(e.sysid)}: ${e.text}`, t_ms: Date.now(), from: { sysid: e.sysid, text: e.text } };

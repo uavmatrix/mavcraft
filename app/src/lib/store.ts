@@ -957,7 +957,7 @@ export const useApp = create<AppStore>((set, get) => ({
     const severity = o?.severity ?? TOAST_SEVERITY[kind];
     // Warnings and errors go to the Messages panel too, so a pop-up can open its row.
     let item = o?.item;
-    if (item === undefined && severity <= 4) item = useMessageLog.getState().add({ severity, text, source: o?.source ?? "app", sysid: o?.sysid ?? null, ...(o?.raw && o.raw !== text ? { raw: o.raw } : {}), ...(o?.linkLoss ? { linkLoss: true as const } : {}) }).id;
+    if (item === undefined && severity <= 4) item = useMessageLog.getState().add({ severity, text, source: o?.source ?? "app", sysid: o?.sysid ?? null, ...(o?.raw && o.raw !== text ? { raw: o.raw } : {}), ...(o?.linkLoss ? { linkLoss: "now" as const } : {}) }).id;
     const prefs = useMessagePrefs.getState();
     const raw = o?.raw ?? text;
     const sysid = o?.sysid ?? null;

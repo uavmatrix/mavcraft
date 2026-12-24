@@ -18,7 +18,7 @@ vi.stubGlobal("window", globalThis);
 
 import { startBridge } from "./actions";
 import { startFleetBridge } from "./fleet";
-import { useMessageLog } from "./messageLog";
+import { activeRows, groupRows, useMessageLog } from "./messageLog";
 import { useApp } from "./store";
 
 const send = async (payload: Record<string, unknown>) => {
@@ -50,7 +50,7 @@ describe("one lost link is told once", () => {
     await send({ type: "vehicleLost", sysid: 1, gone: false });
     expect(popups()).toHaveLength(1);
     expect(popups()[0]).toContain("1: link lost");
-    expect(useMessageLog.getState().app).toMatchObject([{ sysid: 1, linkLoss: true }]);
+    expect(useMessageLog.getState().app).toMatchObject([{ sysid: 1, linkLoss: "now" }]);
     expect(useApp.getState().vehicleLost).toBe(true);
 
     useApp.setState({ toasts: [] });
@@ -59,6 +59,10 @@ describe("one lost link is told once", () => {
     expect(popups()).toHaveLength(1);
     expect(popups()[0]).toContain("1: link back");
     expect(useApp.getState().vehicleLost).toBe(false);
+    // Listed, but over: it isn't current again when the drone is disconnected right after.
+    const app = useMessageLog.getState().app;
+    expect(app).toMatchObject([{ sysid: 1, linkLoss: "over" }]);
+    expect(activeRows(groupRows(app, true, 120_000), Date.now())).toEqual([]);
   });
 
   it("still says it when the fleet doesn't, such as a link that failed", async () => {

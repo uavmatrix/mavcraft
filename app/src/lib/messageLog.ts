@@ -79,8 +79,8 @@ export interface LogItem {
   detail?: string;
   /** The text silences match, when the listed text has a vehicle name in front. */
   raw?: string;
-  /** Says that its vehicle's link is lost: over once that vehicle is heard again. */
-  linkLoss?: true;
+  /** Says that its vehicle's link is lost; "over" once that vehicle was heard again (endLinkLoss). */
+  linkLoss?: "now" | "over";
   /** Logged while a demo ran: about simulated vehicles, dropped when the demo ends. */
   demo?: true;
 }
@@ -126,13 +126,14 @@ export function groupRows(items: LogItem[], group: boolean, windowMs: number): L
  * Warnings and errors that look current: within the last 30 s, or a repeat
  * that has not missed two of its beats yet. A "PreArm: ..." refusal is over
  * once its vehicle is armed (`armed` lists those vehicles' system ids), and a
- * lost link once its vehicle is heard again (`heard`).
+ * lost link once its vehicle was heard again. `linkShown` is the vehicle whose
+ * lost link is shown live beside these rows, so not once more here.
  */
-export function activeRows(rows: LogRow[], now: number, armed: ReadonlySet<number> = new Set(), heard: ReadonlySet<number> = new Set()): LogRow[] {
+export function activeRows(rows: LogRow[], now: number, armed: ReadonlySet<number> = new Set(), linkShown: number | null = null): LogRow[] {
   return rows.filter((r) => {
     if (r.item.severity > 4) return false;
     if (r.item.sysid !== null && armed.has(r.item.sysid) && r.item.text.startsWith("PreArm")) return false;
-    if (r.item.linkLoss && r.item.sysid !== null && heard.has(r.item.sysid)) return false;
+    if (r.item.linkLoss === "over" || (r.item.linkLoss && r.item.sysid === linkShown)) return false;
     const hold = Math.max(30_000, r.every ? r.every * 2000 + 2000 : 0);
     return now - r.last <= hold;
   });
@@ -207,6 +208,13 @@ export const useMessageLog = create<LogState>((set, get) => ({
   markRead: () => set({ readAt: Date.now() }),
   goTo: (id) => set({ focus: { id, n: ++focusN } }),
 }));
+
+/** `sysid` is heard again: its "link lost" messages stay listed, but are no longer current. */
+export function endLinkLoss(sysid: number) {
+  const app = useMessageLog.getState().app;
+  if (mirroring || !app.some((i) => i.linkLoss === "now" && i.sysid === sysid)) return;
+  useMessageLog.setState({ app: app.map((i) => (i.linkLoss === "now" && i.sysid === sysid ? { ...i, linkLoss: "over" as const } : i)) });
+}
 
 /** A demo is running: the app's messages from now on are about simulated vehicles (lib/demo.ts). */
 let demoLogging = false;

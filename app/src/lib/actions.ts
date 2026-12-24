@@ -5,7 +5,7 @@ import { clearCompassCal, resetCompassCal, watchCompassReboots } from "./compass
 import { noteParamChanged, onlyFrameParams, noteParamsLoaded, noteRestarted, noteVehicleKind, resetFrameBoot, trackReboot } from "./frameReboot";
 import { onRebootSent } from "./rebootWatch";
 import { forgetVehicles, missionRefusalText } from "./planOnVehicle";
-import { carryLogItem, dropVehicleTexts, isMuted, logItemFor, useMessagePrefs } from "./messageLog";
+import { carryLogItem, dropVehicleTexts, endLinkLoss, isMuted, logItemFor, useMessagePrefs } from "./messageLog";
 import { clearLiveVehicle, live, useApp, vehicleSwitches } from "./store";
 import { allowRemoved, closeIfRemoved, holdOpenLinks, restoreOtherLinks, useSavedFleets } from "./savedFleets";
 import { isStale } from "./staleness";
@@ -374,6 +374,7 @@ async function handleEvent(e: CoreEvent) {
     }
     case "vehicleFound": {
       s.set({ vehicleSeen: true, vehicleLost: false });
+      endLinkLoss(e.sysid);
       // The same vehicle heard again: the fleet said "link back".
       const backTold = returnTold(e.sysid);
       // Another kind of vehicle behind this id: parameter replies still on
