@@ -269,7 +269,7 @@ function RelayRow({ instance, cfg, update, editing, reported }: { instance: numb
   const { t } = useTranslation();
   const seen = useApp((s) => s.vehicleSeen);
   const liveOn = useApp((s) => ((s.t?.relay_on ?? 0) & (1 << instance)) !== 0);
-  // Without RELAY_STATUS, show what we last sent.
+  // Without RELAY_STATUS, show the last command that the vehicle accepted.
   const [sent, setSent] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const on = reported ? liveOn : sent;
@@ -282,7 +282,7 @@ function RelayRow({ instance, cfg, update, editing, reported }: { instance: numb
     await guard({ kind: "output", what: `RELAY${n} ${v ? "ON" : "OFF"}`, critical: false }, async () => {
       if (changedSince(vehicle)) return;
       const ok = await run(core.setRelay(instance, v));
-      if (ok !== undefined || !reported) setSent(v);
+      if (ok !== undefined) setSent(v);
     });
     setBusy(false);
   };
