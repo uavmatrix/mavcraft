@@ -97,6 +97,7 @@ import {
 import { buttonCtx, buttonOn, condText, kindName, lastPress, onRunning, runningStep, sendButton, stopSequence, vehicleId, whyText } from "../lib/buttonSend";
 import { MAX_RULES, OP_SIGN, SOURCE_KINDS, fromSample, fromShown, newCond, opsFor, shownUnit, sourceIndex, sourceKind, toShown, type Cond, type SourceKind } from "../lib/buttonRules";
 import { FieldPicker } from "./FieldPicker";
+import { closeFromOutside } from "../lib/closeFromOutside";
 import { renameTemplate } from "../lib/panelTemplates";
 import { usePanelRequest } from "../lib/panelRequest";
 import { AUX_FUNCTIONS } from "../lib/apFunctions";
@@ -822,7 +823,10 @@ function usePopover(anchor: () => Element | null, onClose: () => void) {
     };
   }, [anchor]);
   useEffect(() => {
-    const onDown = (e: MouseEvent) => !box.current?.contains(e.target as Node) && onClose();
+    const onDown = (e: MouseEvent) => {
+      if (box.current?.contains(e.target as Node)) return;
+      closeFromOutside(box.current, onClose);
+    };
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     // After the click that opened it.
     const id = setTimeout(() => window.addEventListener("mousedown", onDown), 0);
