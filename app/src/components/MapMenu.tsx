@@ -49,6 +49,7 @@ import {
   fenceRadius,
   fmtDms,
   fmtLatLon,
+  jumpToRow,
   loadPois,
   mapCommand,
   mapHomeCommand,
@@ -64,6 +65,7 @@ import {
   type MapMenuAt,
 } from "../lib/mapTools";
 import { fmtDist, maxCircleSpeed, MAX_ORBIT_RADIUS, MIN_ORBIT_RADIUS } from "../lib/fleetPlan";
+import { holdsPlan, usePlanOnVehicle } from "../lib/planOnVehicle";
 import { live, useApp } from "../lib/store";
 import { fmtNum, unitOf } from "../lib/units";
 import { isolate } from "../lib/bidi";
@@ -116,6 +118,7 @@ function MapMenu({ x, y, lat, lon, amsl, video }: MapMenuAt) {
   const vehicles = useFleet((f) => f.vehicles);
   useFleet((f) => f.selection);
   const mission = useApp((s) => s.mission);
+  const synced = usePlanOnVehicle((p) => p.synced);
   const params = useApp((s) => s.params);
   const defaultAlt = useApp((s) => s.settings.defaultWpAlt);
   const openDrawer = useApp((s) => s.openDrawer);
@@ -148,6 +151,8 @@ function MapMenu({ x, y, lat, lon, amsl, video }: MapMenuAt) {
 
   // Mission items to jump to: everything after home, and JUMP_TAG items by tag.
   const jumpItems = mission.map((it, i) => ({ it, i })).filter(({ it, i }) => i > 0 && (isNavWithPosition(it) || it.command === JUMP_TAG));
+  const sameOnVehicle = tv.length === 1 && holdsPlan(synced, tv[0].sysid, mission);
+  const jumpHint = noVehicle ?? (tv.length > 1 ? t("mapMenu.jumpOne") : !jumpItems.length ? t("mapMenu.noMission") : sameOnVehicle ? t("mapMenu.jumpHint") : t("wpMenu.writeFirst"));
   const itemName = (cmd: number) => {
     const def = commandDef(cmd);
     return def ? t(`plan.cmdName.${def.name}`, { defaultValue: def.name }) : `CMD ${cmd}`;
@@ -233,14 +238,14 @@ function MapMenu({ x, y, lat, lon, amsl, video }: MapMenuAt) {
         )}
         {/* Its own row, not under Set home: a different thing for a different need. */}
         <Item icon={<LocateFixed size={13} />} label={t("mapMenu.setOrigin")} hint={noVehicle ?? originHint} disabled={none} onClick={cmd(() => void mapHomeCommand("setOrigin", point))} />
-        <Item icon={<ListOrdered size={13} />} label={t("mapMenu.jump")} hint={noVehicle ?? (tv.length > 1 ? t("mapMenu.jumpOne") : jumpItems.length ? t("mapMenu.jumpHint") : t("mapMenu.noMission"))} chevron open={sub === "jump"} disabled={none || !jumpItems.length || tv.length > 1} onClick={() => toggle("jump")} />
-        {sub === "jump" && (
+        <Item icon={<ListOrdered size={13} />} label={t("mapMenu.jump")} hint={jumpHint} chevron open={sub === "jump" && sameOnVehicle} disabled={!jumpItems.length || !sameOnVehicle} onClick={() => toggle("jump")} />
+        {sub === "jump" && sameOnVehicle && (
           <Group>
             {jumpItems.map(({ it, i }) =>
               it.command === JUMP_TAG ? (
                 <SubItem key={i} label={t("mapMenu.jumpTag", { tag: it.param1, n: i })} onClick={cmd(() => mapCommand("jumpTag", { tag: it.param1 }))} />
               ) : (
-                <SubItem key={i} label={`${i} · ${itemName(it.command)} · ${Math.round(it.z)} m`} onClick={cmd(() => mapCommand("missionCurrent", { seq: i }))} />
+                <SubItem key={i} label={`${i} · ${itemName(it.command)} · ${fmtNum("alt", it.z, 0)} ${unitOf("alt")}`} onClick={cmd(() => jumpToRow(i))} />
               ),
             )}
           </Group>
