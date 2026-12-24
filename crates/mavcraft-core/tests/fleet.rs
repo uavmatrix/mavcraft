@@ -2056,6 +2056,38 @@ fn the_last_of_two_quick_connects_is_the_one_open() {
     }
 }
 
+/// A serial port can need a moment before it is free. A link picked meanwhile
+/// stays, and after a disconnect nothing opens.
+#[test]
+fn a_link_that_waits_for_its_port_gives_way() {
+    let (gcs, _events) = gcs();
+    let (old, waits, picked) = (udp(14886), udp(14887), udp(14888));
+    let wait = Duration::from_millis(800);
+    let start = || {
+        let (waiting, cfg) = (gcs.clone(), waits.clone());
+        let t = std::thread::spawn(move || waiting.connect_after(&cfg, None, wait));
+        wait_until("the old link is closed", Duration::from_secs(5), || {
+            gcs.link_urls().is_empty()
+        });
+        t
+    };
+    gcs.connect(&old).unwrap();
+    let t = start();
+    gcs.connect(&picked).unwrap();
+    assert!(matches!(t.join().unwrap(), Err(Error::Cancelled)));
+    assert_eq!(gcs.link_urls(), vec![picked.to_url()]);
+
+    let t = start();
+    gcs.disconnect();
+    assert!(matches!(t.join().unwrap(), Err(Error::Cancelled)));
+    assert!(gcs.link_urls().is_empty());
+
+    // Left alone it opens.
+    gcs.connect_after(&waits, None, Duration::from_millis(50))
+        .unwrap();
+    assert_eq!(gcs.link_urls(), vec![waits.to_url()]);
+}
+
 /// Adding a drone while the only other one's link is being reopened adds it:
 /// the one that is away stays and comes back.
 #[test]
