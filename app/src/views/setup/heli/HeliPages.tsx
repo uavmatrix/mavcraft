@@ -478,7 +478,7 @@ export function HeliTailPage() {
       {!ddfp && <ParamNumber name="H_COL2YAW" label={t("heli.tail.col2yaw")} help={t("heli.tail.col2yawHelp")} step={0.1} min={-2} max={2} />}
       {ddfp && (
         <>
-          <ParamNumber name="H_YAW_TRIM" label={t("heli.tail.yawTrim")} help={t("heli.tail.yawTrimHelp")} step={0.01} min={0} max={1} />
+          <ParamNumber name="H_YAW_TRIM" label={t("heli.tail.yawTrim")} help={t("heli.tail.yawTrimHelp")} step={0.01} min={-1} max={1} />
           <ParamNumber name="H_COL2YAW" label={t("heli.tail.col2yaw")} help={t("heli.tail.col2yawHelp")} step={0.1} min={-2} max={2} />
           <SectionTitle>{t("heli.tail.ddfp")}</SectionTitle>
           <ParamNumber name="H_DDFP_SPIN_MIN" label={t("heli.tail.spinMin")} step={0.01} min={0} max={1} />

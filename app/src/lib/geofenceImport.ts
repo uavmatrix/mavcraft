@@ -30,7 +30,13 @@ export function rallyForFile(points: RallyPoint[] = [], ground: (lat: number, lo
   return Promise.all(points.map(async (p) => (p.frame === 10 ? { ...p, ground: await ground(p.lat, p.lon).catch(() => null) } : p)));
 }
 
-planSinks.fence = { load: (f) => loadFence(fenceToZones(f)), save: () => zonesToFence(placedZones()) };
+planSinks.fence = {
+  load: (f) => loadFence(fenceToZones(f), f.ret ?? null),
+  save: () => {
+    const { ret } = useGeo.getState();
+    return { ...zonesToFence(placedZones()), ...(ret ? { ret } : {}) };
+  },
+};
 planSinks.rally = { load: (pts) => loadRally(pts.map((p) => rallyIn({ lat: p.lat, lon: p.lon, alt: p.alt }, p.frame))), save: () => useGeo.getState().rally };
 
 for (const inclusion of [true, false]) {
