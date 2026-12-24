@@ -14,6 +14,7 @@ import { DemoCamera } from "./DemoCamera";
 import { createVideoSink, hasWebCodecs, parseNetStats, parseSources, SOURCES, STATS, statusOnlySink, type DecoderInUse, type NetStats, type VideoSources } from "../lib/videoSink";
 import { addSample, emptyStreamStats, type StreamStats } from "../lib/videoStats";
 import { VideoStats } from "./VideoStats";
+import { LOST_PICTURE, VideoNotice } from "./VideoNotice";
 import { SourceName } from "./SourceName";
 import { TapAim } from "./TapAim";
 import { openVideoMenu } from "./VideoMenu";
@@ -337,19 +338,12 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false,
   const showFps = playing && !compact && hud === "off";
   return (
     <div className="absolute inset-0 bg-black overflow-hidden" style={{ containerType: "size" }} onContextMenu={(e) => openVideoMenu(e, url)}>
-      <canvas ref={canvas} className={`absolute inset-0 m-auto ${aspect ? "object-fill" : "w-full h-full object-contain"}`} style={aspectBox(aspect)} />
-      {!playing && (
-        <div className="absolute inset-0 grid place-items-center text-center px-4">
-          <div>
-            <div className="text-muted text-sm">{t(status.code, { codec: status.detail })}</div>
-            {status.detail && !compact && <div className="text-dim text-xs mt-1 num break-all">{status.detail}</div>}
-            {!compact && <div className="text-dim text-xs mt-1 num">{url}</div>}
-          </div>
-        </div>
-      )}
+      {/* A canvas of its own per stream: another camera's last picture never shows under this one's name. */}
+      <canvas key={url} ref={canvas} className={`absolute inset-0 m-auto ${aspect ? "object-fill" : "w-full h-full object-contain"} ${playing ? "" : LOST_PICTURE}`} style={aspectBox(aspect)} />
       {hud !== "off" && (
         <HudOverlay mode={hud} />
       )}
+      {!playing && <VideoNotice text={t(status.code, { codec: status.detail })} lines={compact ? [] : [status.detail, url]} hud={hud !== "off"} />}
       {playing && <TapAim url={url} />}
       <RecBadge url={url} />
       {primary && <OutputBadges />}
