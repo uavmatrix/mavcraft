@@ -444,6 +444,9 @@ export const AIRSPEED_TYPES: [number, string][] = [
   [14, "MSP"],
   [15, "ASP5033"],
   [16, "ExternalAHRS"],
+  [17, "AUAV-10in"],
+  [18, "AUAV-5in"],
+  [19, "AUAV-30in"],
   [100, "SITL"],
 ];
 
@@ -528,6 +531,7 @@ export const MOUNT_TYPES: [number, string][] = [
   [11, "Viewpro"],
   [12, "Topotek"],
   [13, "CADDX"],
+  [14, "XFRobot"],
 ];
 
 /** Mount types driven by autopilot outputs (SERVOn_FUNCTION 6/7/8). */
