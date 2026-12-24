@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { formatBytes, hlState, hlToast, isHighLatency, setHighLatency } from "./highLatency";
-import type { HighLatencyLink } from "./core";
+import i18n from "../i18n";
+import { formatBytes, hlState, hlToast, isHighLatency, setHighLatency, startHighLatency } from "./highLatency";
+import type { HighLatencyLink, Telemetry } from "./core";
+import { activeRows, endLinkLoss, groupRows, useMessageLog } from "./messageLog";
+import { useApp } from "./store";
 
 const link = (o: Partial<HighLatencyLink>): HighLatencyLink => ({
   url: "serial:/dev/ttyUSB1:19200",
@@ -33,10 +36,29 @@ describe("high latency links", () => {
   });
 
   it("says what the link is doing", () => {
-    expect(hlState(undefined).key).toBe("standby");
-    expect(hlState(link({})).key).toBe("standby");
-    expect(hlState(link({ active: true, hl2_age_ms: 4200 }))).toEqual({ key: "active", s: 4 });
-    expect(hlState(link({ active: false, hl2_age_ms: 90_000 })).key).toBe("standby");
+    expect(hlState(undefined, 0).key).toBe("standby");
+    expect(hlState(link({}), 0).key).toBe("standby");
+    expect(hlState(link({ active: true, hl2_age_ms: 4200 }), 1)).toEqual({ key: "active", s: 4 });
+    expect(hlState(link({ active: false, hl2_age_ms: 90_000 }), 1).key).toBe("standby");
+    // The vehicle is back on its main link, seconds after its last update over satellite.
+    expect(hlState(link({ active: true, hl2_age_ms: 4200 }), 0).key).toBe("standby");
+  });
+});
+
+describe("the satellite message", () => {
+  it("is a current problem until the main link is back", () => {
+    startHighLatency();
+    const at = (high_latency: boolean) => useApp.setState({ t: { sysid: 1, high_latency } as Telemetry, telemetryStale: false, vehicleLost: false });
+    const active = () => activeRows(groupRows(useMessageLog.getState().app, true, 60_000), Date.now()).map((r) => r.item.text);
+    at(false);
+    useApp.getState().toast("warn", "Copter 1: link lost", { sysid: 1, linkLoss: true });
+    at(true);
+    // Heard again, over satellite.
+    endLinkLoss(1);
+    expect(active()).toEqual([i18n.t("highLatency.toastOn")]);
+    at(false);
+    expect(active()).toEqual([]);
+    expect(useMessageLog.getState().app).toHaveLength(2);
   });
 });
 

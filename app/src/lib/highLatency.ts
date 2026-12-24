@@ -4,6 +4,7 @@
 import { create } from "zustand";
 import i18n from "../i18n";
 import { core, type HighLatencyLink } from "./core";
+import { endLinkLoss } from "./messageLog";
 import { useApp } from "./store";
 import { isolate } from "./bidi";
 
@@ -38,12 +39,14 @@ export function totalBytes(l: Pick<HighLatencyLink, "rx_bytes" | "tx_bytes">): n
 }
 
 /**
- * What a high latency link is doing, for its row: sending (the vehicle is on
+ * What a high latency link is doing, for its row: sending (`vehicles` are on
  * it now; `s` is the age of the last update in seconds), or standing by (the
- * vehicle's other link is fine, so the modem stays quiet).
+ * vehicle's other link is fine, so the modem stays quiet). The core calls it
+ * active for a minute after the last update, also once the vehicle is back on
+ * its other link.
  */
-export function hlState(l: HighLatencyLink | undefined): { key: "active" | "standby"; s: number } {
-  if (l?.open && l.active && l.hl2_age_ms != null) return { key: "active", s: Math.round(l.hl2_age_ms / 1000) };
+export function hlState(l: HighLatencyLink | undefined, vehicles: number): { key: "active" | "standby"; s: number } {
+  if (vehicles > 0 && l?.open && l.active && l.hl2_age_ms != null) return { key: "active", s: Math.round(l.hl2_age_ms / 1000) };
   return { key: "standby", s: 0 };
 }
 
@@ -89,8 +92,11 @@ export function startHighLatency() {
       flowing: !s.telemetryStale && !s.vehicleLost,
     });
     seen = r.seen;
-    if (r.toast === "on") s.toast("warn", i18n.t("highLatency.toastOn"));
-    if (r.toast === "off") s.toast("info", i18n.t("highLatency.toastOff"));
+    if (r.toast === "on") s.toast("warn", i18n.t("highLatency.toastOn"), { sysid: s.t.sysid, linkLoss: "satellite" });
+    if (r.toast === "off") {
+      endLinkLoss(s.t.sysid, "satellite");
+      s.toast("info", i18n.t("highLatency.toastOff"));
+    }
   });
   const poll = async () => {
     if (!(useApp.getState().settings.highLatencyLinks ?? []).length) {
