@@ -112,6 +112,14 @@ fn flying(log: &ReviewLog, c: &Column) -> Column {
     out
 }
 
+/// Whether an error at `t` belongs to a flight, not to the bench: turning the
+/// transmitter off after landing logs a radio failsafe while the log still
+/// runs. A crash is written right around the disarm it causes.
+fn in_flight(log: &ReviewLog, t: f64) -> bool {
+    let armed = &log.info().armed;
+    armed.is_empty() || armed.iter().any(|a| t >= a[0] && t <= a[1] + 1.0)
+}
+
 fn max_at(c: &Column) -> Option<(f64, f64)> {
     let mut best: Option<(f64, f64)> = None;
     for i in 0..c.v.len() {
@@ -861,7 +869,7 @@ fn gps_ap(log: &ReviewLog) -> Check {
                 subsys: 11,
                 code: 2,
                 t,
-            } => {
+            } if in_flight(log, *t) => {
                 glitch_t.get_or_insert(*t);
                 true
             }
@@ -1009,7 +1017,7 @@ fn ekf_ap(log: &ReviewLog) -> Check {
                 subsys: 16 | 17,
                 code,
                 t,
-            } if *code != 0 => {
+            } if *code != 0 && in_flight(log, *t) => {
                 fail_t.get_or_insert(*t);
                 true
             }
@@ -1478,7 +1486,7 @@ fn errors(log: &ReviewLog, df: bool) -> Check {
         let mut first_subsys = 0;
         for e in ev {
             if let Event::Error { t, subsys, code } = e {
-                if *code == 0 {
+                if *code == 0 || !in_flight(log, *t) {
                     continue;
                 }
                 count += 1;
