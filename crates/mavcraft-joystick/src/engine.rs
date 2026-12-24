@@ -64,7 +64,8 @@ pub enum JoyError {
     Replaying,
     #[error("throttle is not low or centred")]
     ThrottleHigh,
-    /// Handing over to another vehicle: roll, pitch or yaw is not centred.
+    /// Roll, pitch or yaw is not centred for a handover to another vehicle, or
+    /// the throttle of one that stands still with it at centre (rover, boat, sub).
     #[error("centre the sticks first")]
     SticksOff,
     /// Handing over to another vehicle: its parameters (RC map, accepted
@@ -422,16 +423,9 @@ impl Joystick {
         }
         let profile = sh.store.profiles.get(&key).cloned().unwrap_or_default();
         let (kind, output) = vehicle_check(gcs, profile.output)?;
-        let thr = sh.live.roles[2];
-        if sh
-            .live
-            .norm
-            .get(thr)
-            .copied()
-            .flatten()
-            .is_some_and(|v| v > 0.05)
-        {
-            return Err(JoyError::ThrottleHigh);
+        let thr = sh.live.norm.get(sh.live.roles[2]).copied().flatten();
+        if let Some(e) = thr.and_then(|v| throttle_off_rest(v, kind.class)) {
+            return Err(e);
         }
         let armed = gcs.telemetry().armed;
         if armed && !armed_ok {
@@ -773,6 +767,7 @@ impl Joystick {
                                     OutputMode::ManualControl => [0, 1, 2, 3],
                                     _ => roles,
                                 },
+                                kind.class,
                             ) {
                                 Some(e) => Some(e),
                                 None => {
@@ -1227,13 +1222,29 @@ fn vehicle_check(gcs: &Gcs, output: OutputMode) -> Result<(Kind, OutputMode), Jo
 /// Sticks off centre by more than this hold a handover to another vehicle.
 const HANDOVER_CENTRE: f32 = 0.1;
 
-/// Why the sticks can't be handed to another vehicle yet: throttle above
-/// centre, or roll, pitch or yaw off centre. `norm` is the shaped channels,
-/// `roles` the roll, pitch, throttle and yaw channels.
-pub fn handover_sticks(norm: &[Option<f32>], roles: [usize; 4]) -> Option<JoyError> {
+/// Why a vehicle can't be driven with the throttle at `v`. A low throttle is
+/// idle in the air, but full reverse on a rover or boat and full descent on a
+/// sub: those stand still at centre.
+fn throttle_off_rest(v: f32, class: VehicleClass) -> Option<JoyError> {
+    match class {
+        VehicleClass::Rover | VehicleClass::Boat | VehicleClass::Sub => {
+            (v.abs() > HANDOVER_CENTRE).then_some(JoyError::SticksOff)
+        }
+        _ => (v > 0.05).then_some(JoyError::ThrottleHigh),
+    }
+}
+
+/// Why the sticks can't be handed to another vehicle yet: throttle not at rest
+/// for its `class`, or roll, pitch or yaw off centre. `norm` is the shaped
+/// channels, `roles` the roll, pitch, throttle and yaw channels.
+pub fn handover_sticks(
+    norm: &[Option<f32>],
+    roles: [usize; 4],
+    class: VehicleClass,
+) -> Option<JoyError> {
     let at = |i: usize| norm.get(i).copied().flatten();
-    if at(roles[2]).is_some_and(|v| v > 0.05) {
-        return Some(JoyError::ThrottleHigh);
+    if let Some(e) = at(roles[2]).and_then(|v| throttle_off_rest(v, class)) {
+        return Some(e);
     }
     [roles[0], roles[1], roles[3]]
         .into_iter()
@@ -1338,6 +1349,8 @@ mod tests {
     #[test]
     fn handover_needs_centred_sticks() {
         let roles = [0, 1, 2, 3];
+        let handover_sticks =
+            |n: &[Option<f32>], r| super::handover_sticks(n, r, VehicleClass::Copter);
         let mut n = vec![Some(0.0); CHANNELS];
         assert_eq!(handover_sticks(&n, roles), None);
         // Throttle low is fine, above centre is not.
@@ -1355,6 +1368,24 @@ mod tests {
         assert_eq!(handover_sticks(&n, [4, 1, 2, 3]), None);
         n[0] = None;
         assert_eq!(handover_sticks(&n, roles), None);
+    }
+
+    #[test]
+    fn a_low_throttle_is_reverse_on_the_ground_and_in_water() {
+        use VehicleClass::*;
+        for class in [Rover, Boat, Sub] {
+            for v in [-1.0, -0.2, 0.2, 1.0] {
+                assert_eq!(throttle_off_rest(v, class), Some(JoyError::SticksOff));
+            }
+            assert_eq!(throttle_off_rest(0.05, class), None);
+        }
+        for class in [Copter, Plane] {
+            assert_eq!(throttle_off_rest(-1.0, class), None);
+            assert_eq!(throttle_off_rest(0.2, class), Some(JoyError::ThrottleHigh));
+        }
+        let mut n = vec![Some(0.0); CHANNELS];
+        n[2] = Some(-1.0);
+        assert!(handover_sticks(&n, [0, 1, 2, 3], Rover).is_some());
     }
 
     #[test]

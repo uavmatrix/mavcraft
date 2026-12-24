@@ -287,6 +287,9 @@ export async function joyEnable(armedOk = false, onScreen = false): Promise<bool
     const code = (e as { code?: string })?.code;
     if (code === "armed_needs_confirm") {
       useJoy.setState({ confirmArmed: onScreen ? "virtual" : "device" });
+    } else if (code === "sticks_off") {
+      const why = joyWaitText({ code }, useApp.getState().t?.sysid);
+      useApp.getState().toast("warn", why.charAt(0).toUpperCase() + why.slice(1));
     } else {
       useApp.getState().toast("error", errorText(e));
     }
