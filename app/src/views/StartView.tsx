@@ -104,7 +104,7 @@ export function StartView() {
   const remove = (e: StartEntry) => void removeDrone(e.link, e.drone?.sysid, nameOf(e));
   const kindOf = (e: StartEntry) => (e.drone ? capital(t(KIND[e.drone.icon] ?? `vehicleClass.${e.drone.class}`)) : "");
   const plainName = (e: StartEntry) => (e.drone ? e.drone.name || linkName(e.link) || (KIND[e.drone.icon] ? kindOf(e) : `${kindOf(e)} ${e.drone.sysid}`) : linkText(e.link));
-  const nameOf = (e: StartEntry) => numberedName(e, all, plainName);
+  const nameOf = (e: StartEntry) => numberedName(e, all, plainName, (link) => !!linkName(link));
   const open = async (go: () => Promise<unknown>) => {
     setBusy(true);
     await go().catch(() => {});
