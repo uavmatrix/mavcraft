@@ -1,0 +1,314 @@
+{
+  "hint": {
+    "off": "Isključeno",
+    "ardupilotOnly": "Samo ArduPilot",
+    "heliOnly": "Samo helikopteri",
+    "notOnHeli": "Nije za helikoptere",
+    "copterOnly": "Samo kopteri",
+    "subOnly": "Samo ArduSub",
+    "planeOnly": "Samo avioni",
+    "quadPlaneOnly": "Samo QuadPlane",
+    "noCanPort": "Nema CAN porta",
+    "noWifiModule": "Modul nije pronađen",
+    "notInFirmware": "Nije u firmveru",
+    "notForVehicle": "Nije za ovo vozilo",
+    "mspBoard": "Nije za INAV ili Betaflight",
+    "bfUntested": "Za sada samo INAV"
+  },
+  "why": {
+    "noVehicle": "Vozilo još nije povezano. Povežite ga i ova stranica se otvara sa njegovim podešavanjima.",
+    "ardupilotOnly": "Ovo je funkcija ArduPilota. Povezano vozilo radi na PX4, koji je nema.",
+    "heliOnly": "Ove stranice su za klasične helikoptere sa ArduCopter heli firmverom. Povezano vozilo to nije.",
+    "notOnHeli": "Firmver za helikoptere ovo nema. Brzina rotora i rep se podešavaju na stranicama za helikoptere.",
+    "copterOnly": "Samo ArduCopter ovo ima. Povezano vozilo je drugog tipa.",
+    "subOnly": "Ova podešavanja su za ArduSub (podvodna vozila). Povezano vozilo nije podmornica.",
+    "planeOnly": "Samo ArduPlane ovo ima. Povezano vozilo je drugog tipa.",
+    "quadPlaneOnly": "Ovo je za avione sa VTOL motorima za podizanje (QuadPlane, tiltrotor, tailsitter). VTOL je isključen na ovom avionu. Ako ima motore za podizanje, uključite VTOL na stranici VTOL.",
+    "noCanPort": "Kontroler leta nema CAN port, pa nema CAN magistrale za podešavanje.",
+    "noWifiModule": "Na ovom vozilu nije čut nijedan WiFi telemetrijski modul. Stranica se otvara kada odgovori ESP8266 ili ESP32 modul sa MavESP8266 (ili DroneBridge) firmverom: povežite ga na telemetrijski port podešen na MAVLink, sa istom brzinom prenosa kao modul, i povežite se preko njega ili preko druge veze.",
+    "notInFirmware": "Firmver na ovom kontroleru leta je izgrađen bez ovog drajvera. Ploče sa malo fleš memorije izostavljaju neke drajvere; prilagođena verzija firmvera može da ga vrati.",
+    "notForVehicle": "Ovo se ne odnosi na povezano vozilo.",
+    "mspBoard": "Ova stranica podešava ArduPilot i PX4 vozila. Povezana ploča radi na INAV-u ili Betaflight-u: MavCraft prikazuje njene podatke o letu i podešava njene režime leta (Konfiguracija › Režimi leta), ram i mikser (Konfiguracija › Ram), kalibraciju akcelerometra i kompasa (Konfiguracija › Akcelerometar, Kompas), serijske portove (Konfiguracija › Portovi), prijemnik (Konfiguracija › Radio), PID-ove i brzine (Konfiguracija › Podešavanje), test motora (Konfiguracija › Motori) i, na INAV-u, servoe (Konfiguracija › Servo izlazi) i raspored OSD-a (Konfiguracija › OSD) preko MSP-a. Ostalo podesite za sada u INAV Configurator-u ili Betaflight Configurator-u.",
+    "bfUntested": "MavCraft ovo podešava na INAV pločama. Za Betaflight još nije tu: Betaflight-ov simulator je izgrađen bez toga, pa MavCraft nije mogao da se testira sa njim. Za sada koristite Betaflight Configurator za ovo."
+  },
+  "needsTitle": "Šta vam treba",
+  "whyTitle": "Zašto nije dostupno",
+  "connect": "Poveži vozilo",
+  "enable": "Uključi",
+  "enabled": "{{param}} je podešen. Ponovo pokrenite vozilo da završite.",
+  "reboot": "Ponovo pokreni vozilo",
+  "rebootConfirm": "Kliknite ponovo za ponovno pokretanje",
+  "open": "Otvori {{page}}",
+  "offLead": "Isključeno na ovom vozilu. Uključite ispod.",
+  "pages": {
+    "frame": {
+      "what": "Recite autopilotu šta leti: klasu rama i raspored motora, i kako je kontroler leta montiran.",
+      "needs": [
+        "Povezano vozilo"
+      ]
+    },
+    "modes": {
+      "what": "Izaberite režim leta za svaki položaj prekidača režima na radiju.",
+      "needs": [
+        "Povezano vozilo",
+        "Radio sa prekidačem sa 3 ili 6 položaja na slobodnom kanalu"
+      ]
+    },
+    "accel": {
+      "what": "Kalibrišite akcelerometre tako što vozilo držite u šest položaja, pa ga poravnajte.",
+      "needs": [
+        "Povezano vozilo na radnom stolu"
+      ]
+    },
+    "compass": {
+      "what": "Kalibrišite kompase tako što vozilo okrećete u svim pravcima i izaberete koji kompas autopilot prvo koristi.",
+      "needs": [
+        "Povezano vozilo, dalje od metala i magneta"
+      ]
+    },
+    "compassmot": {
+      "what": "Izmerite koliko struja motora ometa kompas i neka autopilot to ispravlja u letu.",
+      "needs": [
+        "ArduCopter vozilo",
+        "Propeleri postavljeni i vozilo privezano",
+        "Senzor struje na bateriji"
+      ]
+    },
+    "radio": {
+      "what": "Kalibrišite palice i prekidače vašeg RC predajnika da autopilot čita njihov pun opseg.",
+      "needs": [
+        "Povezano vozilo",
+        "RC prijemnik povezan na kontroler leta"
+      ]
+    },
+    "joystick": {
+      "what": "Letite sa gejmpedom ili džojstikom na ovom računaru umesto RC predajnika ili uz njega.",
+      "needs": [
+        "Džojstik ili gejmpedu priključen na ovaj računar"
+      ]
+    },
+    "motors": {
+      "what": "Pokrenite svaki motor zasebno da proverite njegov redosled i smer.",
+      "needs": [
+        "Povezano vozilo",
+        "Propeleri skinuti"
+      ]
+    },
+    "vtol": {
+      "what": "Recite da li avion poleće vertikalno. Da uključuje njegove VTOL motore za podizanje (Q_ENABLE).",
+      "needs": [
+        "ArduPlane vozilo"
+      ]
+    },
+    "loopRate": {
+      "what": "Podesite koliko često autopilot izvršava svoju upravljačku petlju. QuadPlane treba najmanje 100 Hz; 300 Hz je podrazumevano.",
+      "needs": [
+        "QuadPlane"
+      ]
+    },
+    "firstHover": {
+      "what": "Pripremite neispodešen QuadPlane za prvo lebdenje: bezbedne vrednosti gasa i kratka lista provere za let.",
+      "needs": [
+        "QuadPlane"
+      ]
+    },
+    "quicktune": {
+      "what": "Neka autopilot podesi pojačanja brzine VTOL-a u letu, sa RC prekidača.",
+      "needs": [
+        "QuadPlane",
+        "Slobodan prekidač sa 2 ili 3 položaja na radiju"
+      ]
+    },
+    "surfaces": {
+      "what": "Proverite da li se svaka upravljačka površina pomera u pravom smeru, podesite njen trim i hod, i podesite nagibne rotore.",
+      "needs": [
+        "ArduPlane vozilo"
+      ]
+    },
+    "planeAutotune": {
+      "what": "Podesite valjanje i propinjanje u letu sa AUTOTUNE: koliko strogo, koje ose i koji prekidač ga pokreće.",
+      "needs": [
+        "ArduPlane vozilo",
+        "Radio sa prekidačem režima ili slobodnim prekidačem"
+      ]
+    },
+    "rtl": {
+      "what": "Podesite visinu na kojoj avion leti kući pri Povratku (RTL) i kako QuadPlane sleće kada tamo stigne.",
+      "needs": [
+        "ArduPlane vozilo"
+      ]
+    },
+    "esc": {
+      "what": "Kalibrišite opseg gasa ESC-ova i izaberite protokol motora.",
+      "needs": [
+        "Povezano vozilo",
+        "Propeleri skinuti"
+      ]
+    },
+    "failsafe": {
+      "what": "Šta vozilo radi kada izgubi radio, vezu sa zemaljskom stanicom ili bateriju.",
+      "needs": [
+        "Povezano vozilo"
+      ]
+    },
+    "arming": {
+      "what": "Provere koje autopilot izvodi pre nego što dozvoli armovanje.",
+      "needs": [
+        "Povezano vozilo"
+      ]
+    },
+    "heliSwash": {
+      "what": "Podesite servoe ciklične ploče klasičnog helikoptera i opseg kolektivnog nagiba.",
+      "needs": [
+        "ArduCopter heli firmver",
+        "Helikopter sa cikličnom pločom"
+      ]
+    },
+    "heliRotor": {
+      "what": "Podesite kontrolu brzine rotora klasičnog helikoptera: kriva gasa ili guverner, vreme zaleta i rampa.",
+      "needs": [
+        "ArduCopter heli firmver"
+      ]
+    },
+    "heliTail": {
+      "what": "Podesite rep klasičnog helikoptera: servo ili motor sa direktnim pogonom, i njegov smer.",
+      "needs": [
+        "ArduCopter heli firmver",
+        "Helikopter sa jednim rotorom"
+      ]
+    },
+    "tracker": {
+      "what": "Podesite antenski tragač: glavu za pan i tilt na zemlji koja drži usmerenu antenu uperenu u vaš dron.",
+      "needs": [
+        "Tragač sa ArduPilot AntennaTracker firmverom",
+        "Veza sa tragačem (USB, radio ili UDP)"
+      ]
+    },
+    "rtk": {
+      "what": "Prosleđujte RTK korekcije sa NTRIP servera ili sopstvene bazne stanice na GPS vozila, za preciznost na santimetar.",
+      "needs": [
+        "NTRIP nalog ili bazni GPS povezan na ovaj računar",
+        "RTK GPS na vozilu"
+      ]
+    },
+    "serial": {
+      "what": "Izaberite šta svaki serijski port na kontroleru leta koristi: telemetriju, GPS, daljinomer, telemetriju ESC-ova i još mnogo toga.",
+      "needs": [
+        "ArduPilot vozilo"
+      ]
+    },
+    "battery": {
+      "what": "Podesite nadzor baterije tako da napon, struja i kapacitet budu tačni, i kalibrišite ih prema mernom uređaju.",
+      "needs": [
+        "Modul napajanja ili pametna baterija povezana na kontroler leta"
+      ]
+    },
+    "servos": {
+      "what": "Izaberite šta svaki izlaz pokreće (motore, servoe, okidač kamere, releje) i njegov opseg i smer.",
+      "needs": [
+        "ArduPilot vozilo"
+      ]
+    },
+    "airspeed": {
+      "what": "Podesite i kalibrišite senzor brzine kroz vazduh (Pitot cev) za avione i VTOL-ove.",
+      "needs": [
+        "Senzor brzine kroz vazduh na I2C, CAN ili analognom pinu"
+      ]
+    },
+    "rangefinder": {
+      "what": "Podesite senzor rastojanja nadole ili unapred (lidar, sonar, radar) i proverite njegovo očitavanje uživo.",
+      "needs": [
+        "Daljinomer povezan na serijski port, I2C ili CAN"
+      ]
+    },
+    "flow": {
+      "what": "Podesite senzor optičkog protoka da vozilo može da održava položaj bez GPS-a.",
+      "needs": [
+        "Senzor optičkog protoka",
+        "Daljinomer okrenut nadole"
+      ]
+    },
+    "gimbal": {
+      "what": "Podesite kameru na gimbalu: njen tip, ograničenja ugla i RC upravljanje.",
+      "needs": [
+        "Gimbal na serijskom portu, CAN-u ili servo izlazima"
+      ]
+    },
+    "parachute": {
+      "what": "Podesite padobran za spasavanje: izlaz ili relej koji ga aktivira, kada sme da se aktivira, RC prekidač i test na zemlji.",
+      "needs": [
+        "ArduCopter ili ArduPlane (PX4: prekid leta sa Parachute izlazom)",
+        "Oslobađanje padobrana na servo izlazu ili releju"
+      ]
+    },
+    "sub": {
+      "what": "Tasteri džojstika ArduSub-a, svetla, nagib kamere i detektor curenja.",
+      "needs": [
+        "ArduSub vozilo"
+      ]
+    },
+    "transponder": {
+      "what": "Podesite ADS-B transponder ili prijemnik: pozivni znak, ICAO adresu, squawk i šta šalje.",
+      "needs": [
+        "ADS-B transponder ili prijemnik povezan na serijski port"
+      ]
+    },
+    "remoteid": {
+      "what": "Podesite emitovanje Remote ID-a: lokaciju operatera, ID-jeve i provere pri armovanju, kako to mnoge države zahtevaju.",
+      "needs": [
+        "Remote ID modul ili ploča sa ugrađenim Remote ID-em",
+        "Firmver izgrađen sa Open Drone ID-jem"
+      ]
+    },
+    "osd": {
+      "what": "Rasporedite ekran na kome se prikazuje podatak preko FPV videa.",
+      "needs": [
+        "OSD čip na ploči ili MSP DisplayPort video sistem"
+      ]
+    },
+    "wifi": {
+      "what": "Podesite ESP8266 ili ESP32 WiFi telemetrijski modul: sopstvenu mrežu ili mrežu na koju se priključuje, njegovu lozinku, kanal i brzinu serijskog prenosa.",
+      "needs": [
+        "ESP8266 ili ESP32 modul sa MavESP8266 ili DroneBridge firmverom",
+        "Povezan na telemetrijski port kontrolera leta podešen na MAVLink"
+      ]
+    },
+    "can": {
+      "what": "Pronađite DroneCAN uređaje na CAN magistrali, podesite njihove parametre i ažurirajte njihov firmver.",
+      "needs": [
+        "Kontroler leta sa CAN portom",
+        "DroneCAN GPS, ESC-ovi, senzori ili drugi čvorovi"
+      ]
+    },
+    "tuningInitial": {
+      "what": "Izračunajte početne filtere, granice i skaliranje baterije na osnovu propelera i baterije, pre prvog leta.",
+      "needs": [
+        "ArduCopter ili QuadPlane vozilo"
+      ]
+    },
+    "tuning": {
+      "what": "Glavne ručice za podešavanje: koliko oštro i koliko meko vozilo leti.",
+      "needs": [
+        "Povezano vozilo"
+      ]
+    },
+    "tuningExt": {
+      "what": "Svako pojačanje kontrolera brzine i ugla, jedno pored drugog.",
+      "needs": [
+        "Povezano vozilo"
+      ]
+    },
+    "tuningGraph": {
+      "what": "Grafici uživo onoga što je vozilu zadato naspram onoga što je uradilo, dok podešavate.",
+      "needs": [
+        "Povezano vozilo"
+      ]
+    },
+    "tuningNotch": {
+      "what": "Pronađite frekvencije šuma motora u zapisu leta i podesite harmonijski notch filter da ih uklonite.",
+      "needs": [
+        "ArduPilot zapis leta (.bin) sa batch uzorkovanjem"
+      ]
+    }
+  }
+}

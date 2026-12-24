@@ -1,0 +1,36 @@
+{
+  "waypoint": "Spustelėkite žemėlapį, kad pridėtumėte tašką {{n}}",
+  "waypointFirst": "Spustelėkite žemėlapį, kad padėtumėte pirmąjį tašką",
+  "newPoints": "Nauji taškai",
+  "newPointsHelp": "Ką gauna kiekvienas naujas taškas. Vėliau spustelėkite tašką, kad jį pakeistumėte.",
+  "measured": "Aukštis matuojamas nuo",
+  "landing": "Spustelėkite vietą, kur orlaivis turi nusileisti",
+  "delivery": "Spustelėkite, kur turi nuvykti siunta",
+  "fence": "Spustelėkite zoną, kad ją pakeistumėte, arba nubrėžkite naują iš viršutinės juostos",
+  "fenceEmpty": "Pasirinkite zoną viršutinėje juostoje, tada nubrėžkite ją žemėlapyje",
+  "rally": "Spustelėkite žemėlapį, kad pridėtumėte atsarginį tašką",
+  "first": {
+    "grid": "Spustelėkite pirmą fotografuojamo ploto kampą",
+    "corridor": "Spustelėkite, kur prasideda koridorius",
+    "structure": "Spustelėkite statinio vidurį",
+    "moreArea": "Spustelėkite pirmą naujo ploto kampą",
+    "noFly": "Spustelėkite pirmą draudžiamos zonos kampą",
+    "keepInArea": "Spustelėkite pirmą zonos, kurioje reikia likti, kampą",
+    "keepInCircle": "Spustelėkite zonos, kurioje reikia likti, vidurį",
+    "keepOutArea": "Spustelėkite pirmą zonos, kurios reikia vengti, kampą",
+    "keepOutCircle": "Spustelėkite zonos, kurios reikia vengti, vidurį"
+  },
+  "area": {
+    "next": "Spustelėkite kitą kampą",
+    "last": "Spustelėkite dar kampų arba pirmąjį, kad baigtumėte"
+  },
+  "line": {
+    "next": "Spustelėkite kitą tašką palei ją",
+    "last": "Spustelėkite dar taškų arba du kartus spustelėkite paskutinį, kad baigtumėte"
+  },
+  "circle": {
+    "last": "Spustelėkite jos kraštą"
+  },
+  "back": "Pašalinti paskutinį tašką",
+  "done": "Atlikta"
+}

@@ -1,0 +1,36 @@
+{
+  "waypoint": "Kliknite na mapu a pridajte bod {{n}}",
+  "waypointFirst": "Kliknite na mapu a umiestnite prvý bod",
+  "newPoints": "Nové body",
+  "newPointsHelp": "Čo dostane každý nový bod. Neskôr kliknite na bod a zmeňte ho.",
+  "measured": "Výška meraná od",
+  "landing": "Kliknite, kde sa má lietadlo dotknúť zeme",
+  "delivery": "Kliknite, kam má balík doručiť",
+  "fence": "Kliknite na zónu a zmeňte ju, alebo nakreslite novú z panela vyššie",
+  "fenceEmpty": "Vyberte zónu na paneli vyššie a potom ju nakreslite na mapu",
+  "rally": "Kliknite na mapu a pridajte záložný bod",
+  "first": {
+    "grid": "Kliknite na prvý roh oblasti, ktorú chcete mapovať",
+    "corridor": "Kliknite, kde koridor začína",
+    "structure": "Kliknite na stred stavby",
+    "moreArea": "Kliknite na prvý roh novej oblasti",
+    "noFly": "Kliknite na prvý roh zóny zákazu letu",
+    "keepInArea": "Kliknite na prvý roh zóny, v ktorej má zostať",
+    "keepInCircle": "Kliknite na stred zóny, v ktorej má zostať",
+    "keepOutArea": "Kliknite na prvý roh zóny, ktorej sa treba vyhnúť",
+    "keepOutCircle": "Kliknite na stred zóny, ktorej sa treba vyhnúť"
+  },
+  "area": {
+    "next": "Kliknite na ďalší roh",
+    "last": "Kliknite na ďalšie rohy, alebo na prvý roh na dokončenie"
+  },
+  "line": {
+    "next": "Kliknite na ďalší bod pozdĺž nej",
+    "last": "Kliknite na ďalšie body, alebo dvakrát kliknite na posledný na dokončenie"
+  },
+  "circle": {
+    "last": "Kliknite na jej okraj"
+  },
+  "back": "Odstrániť posledný bod",
+  "done": "Hotovo"
+}

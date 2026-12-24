@@ -1,0 +1,15 @@
+{
+  "undo": "Anuliuoti",
+  "redo": "Pakartoti",
+  "found": "Neįrašytas planas iš paskutinės sesijos",
+  "items": "Misijos elementai: {{n}}",
+  "zones": "Geozonų zonos: {{n}}",
+  "rally": "Atsarginiai taškai (rally): {{n}}",
+  "savedAt": "įrašyta {{when}}",
+  "restore": "Atkurti",
+  "discard": "Atmesti",
+  "later": "Spręsti vėliau",
+  "startToast": "Neįrašytas planas iš paskutinės sesijos išsaugotas. Atverkite ekraną Planas, kad jį atkurtumėte.",
+  "keyUndo": "Anuliuoti plano pakeitimą",
+  "keyRedo": "Pakartoti plano pakeitimą"
+}

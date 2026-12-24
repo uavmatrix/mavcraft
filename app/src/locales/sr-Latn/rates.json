@@ -1,0 +1,29 @@
+{
+  "title": "Telemetrijske brzine",
+  "mode": "Brzine",
+  "modes": {
+    "auto": "Auto",
+    "custom": "Prilagođeno",
+    "vehicle": "Vozilo"
+  },
+  "modeHelp": {
+    "auto": "Brz stav za gladak HUD, ostalo po potrebi. Ponovo se traži ako ih vozilo izgubi.",
+    "custom": "Vaše brzine po grupi, u Hz. 0 isključuje grupu.",
+    "vehicle": "Ne traži ništa: podešavanja SRx_ (ArduPilot) ili MAV_x (PX4) vozila odlučuju. Za veze koje deli još jedna zemaljska stanica."
+  },
+  "groups": {
+    "attitude": "Stav",
+    "hud": "Brzina i visina",
+    "position": "Položaj",
+    "status": "Status, GPS i baterija",
+    "rc": "RC ulaz i servo izlaz",
+    "sensors": "Sirovi senzori",
+    "extra": "Vibracije, EKF i više"
+  },
+  "lowBandwidth": "Mala propusnost",
+  "lora": "LoRa praćenje",
+  "loraHint": "Oko 0,2 kB/s: položaj i HUD jednom u sekundi, za trackere balona i raketa preko LoRa",
+  "fromAuto": "Počni od Auto",
+  "estimate": "Oko {{kb}} kB/s od vozila (na 57600 bauda radio prenosi oko 5 kB/s).",
+  "fleetNote": "Ostala vozila flote uvek dobijaju niske brzine."
+}

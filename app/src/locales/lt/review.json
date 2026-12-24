@@ -1,0 +1,360 @@
+{
+  "title": "Žurnalo peržiūra",
+  "open": "Atidaryti žurnalą",
+  "close": "Uždaryti žurnalą",
+  "loading": "Atidaromas {{name}}…",
+  "exported": "Išsaugota: {{format}}",
+  "tabs": {
+    "graph": "Grafikas",
+    "report": "Ataskaita",
+    "photos": "Geožymėjimas",
+    "params": "Parametrai"
+  },
+  "empty": {
+    "title": "Peržiūrėkite skrydžio žurnalą",
+    "body": "Atidarykite DataFlash žurnalą (.bin) iš ArduPilot, ULog (.ulg) iš PX4 arba telemetrijos žurnalą (.tlog), kurį įrašė MavCraft, arba vilkite jį į langą. Nubraižykite bet kurią reikšmę, perskaitykite automatinę ataskaitą, eksportuokite kelią į KML ar GPX ir geožymėkite nuotraukas.",
+    "recent": "Naujausi žurnalai"
+  },
+  "graph": {
+    "empty": "Pasirinkite grafiką ar lauką kairėje. Vilkite, kad priartintumėte iki laiko intervalo, slinkite, kad priartintumėte, dešiniuoju pelės klavišu vilkite, kad perslinktumėte, dukart spustelėkite, kad matytumėte visą skrydį.",
+    "axisFlip": "Perkelti į kitą ašį",
+    "remove": "Pašalinti",
+    "clear": "Išvalyti",
+    "search": "Ieškoti pranešimų ir laukų",
+    "msgTip": "{{count}} mėginių, {{hz}} Hz",
+    "back": "Atgal",
+    "backTip": "Atgal į ankstesnį priartinimą (dešinysis pelės klavišas arba Backspace)",
+    "resetTip": "Visas skrydis, reikšmės pritaikytos (dukart spustelėkite)",
+    "fitY": "Pritaikyti reikšmes",
+    "fitYTip": "Vėl pritaikyti reikšmių ašis duomenims (dukart spustelėkite ašį – vienai)",
+    "help": {
+      "title": "Pelė ir klavišai",
+      "pin": "Spustelėkite: palikti žymeklį čia",
+      "drag": "Vilkite: priartinti iki laiko intervalo",
+      "box": "Shift + vilkimas: priartinti iki langelio (laikas ir reikšmės)",
+      "wheel": "Slinkimas: priartinti laiką · Shift + slinkimas: slinkti išilgai",
+      "values": "Slinkimas ar vilkimas ant ašies arba Alt + slinkimas: priartinti ar perkelti reikšmes",
+      "pan": "Dešinysis ar vidurinis vilkimas, Ctrl + vilkimas ar Space + vilkimas: perslinkti",
+      "back": "Dešinysis pelės klavišas arba Backspace: atgal · dukart spustelėkite: visas skrydis",
+      "keys": "← → perkelti · + − priartinti · Home: visas skrydis",
+      "page": "F: visas ekranas · G: tik grafikas · M: matuoti"
+    }
+  },
+  "presets": {
+    "attitude": "Orientacija",
+    "vibration": "Vibracija",
+    "battery": "Akumuliatorius",
+    "gps": "GPS",
+    "altitude": "Aukštis",
+    "motors": "Varikliai",
+    "ekf": "EKF",
+    "compass": "Kompasas"
+  },
+  "timeline": {
+    "armed": "Armuota"
+  },
+  "ev": {
+    "armed": "Armuota",
+    "disarmed": "Disarmuota",
+    "error": "{{sub}} klaida (kodas {{code}})",
+    "errorCleared": "{{sub}} – išvalyta",
+    "event": "Įvykis {{id}}"
+  },
+  "evId": {
+    "15": "Automatiškai armuota",
+    "17": "Galbūt nusileido",
+    "18": "Nusileido",
+    "19": "GPS prarastas",
+    "21": "Apsisukimas pradėtas",
+    "22": "Apsisukimas baigtas",
+    "25": "Namų padėtis nustatyta",
+    "28": "Pakilo",
+    "33": "Autotune pavyko",
+    "34": "Autotune nepavyko",
+    "37": "Autotune stiprinimai išsaugoti",
+    "41": "Geozona įjungta",
+    "42": "Geozona išjungta",
+    "51": "Parašiutas paleistas",
+    "54": "Varikliai avariniu būdu sustabdyti",
+    "55": "Avarinis variklių sustabdymas panaikintas",
+    "56": "Variklių blokavimas išjungtas",
+    "57": "Variklių blokavimas įjungtas",
+    "60": "EKF aukščio atstatymas",
+    "61": "Tūpimas atšauktas piloto",
+    "62": "EKF posūkio atstatymas",
+    "67": "Pagrindinis GPS pakeistas"
+  },
+  "subsys": {
+    "other": "Posistemė {{n}}",
+    "1": "Pagrindinė",
+    "2": "Radijas",
+    "3": "Kompasas",
+    "4": "Optinis srautas",
+    "5": "Radijo failsafe",
+    "6": "Akumuliatoriaus failsafe",
+    "7": "GPS failsafe",
+    "8": "Antžeminės stoties failsafe",
+    "9": "Geozonos failsafe",
+    "10": "Skrydžio režimas",
+    "11": "GPS",
+    "12": "Avarijos patikra",
+    "13": "Apsisukimas",
+    "14": "Autotune",
+    "15": "Parašiutas",
+    "16": "EKF patikra",
+    "17": "EKF failsafe",
+    "18": "Barometras",
+    "19": "CPU",
+    "20": "ADS-B failsafe",
+    "21": "Reljefas",
+    "22": "Navigacija",
+    "23": "Reljefo failsafe",
+    "24": "Pagrindinis EKF",
+    "25": "Traukos praradimas",
+    "26": "Jutiklio failsafe",
+    "27": "Nuotėkio failsafe",
+    "28": "Piloto įvestis",
+    "29": "Vibracijos failsafe",
+    "30": "Vidinė klaida",
+    "31": "Skaičiavimo pagal inerciją failsafe"
+  },
+  "errors": {
+    "unknown_format": "Tai nėra DataFlash (.bin), ULog (.ulg) ar telemetrijos (.tlog) žurnalas.",
+    "empty": "Žurnale nėra nuskaitomų pranešimų.",
+    "io": "Nepavyko perskaityti žurnalo.",
+    "none": "Pirmiausia atidarykite žurnalą.",
+    "stale": "Kitas langas atidarė žurnalą, todėl šis buvo uždarytas."
+  },
+  "status": {
+    "pass": "GERAI",
+    "warn": "ĮSPĖJIMAS",
+    "fail": "NEPAVYKO",
+    "na": "N/A"
+  },
+  "overall": {
+    "pass": "Šiame skrydyje nieko neįprasto.",
+    "warn": "Verta pažiūrėti prieš kitą skrydį.",
+    "fail": "Kažkas nepavyko. Ištaisykite prieš skrendant vėl.",
+    "na": "Žurnale nepakanka duomenų patikrai."
+  },
+  "report": {
+    "running": "Tikrinamas žurnalas…",
+    "show": "Rodyti grafike",
+    "showAt": "Rodyti ties {{time}}",
+    "note": "Tikrinamas tik laikas, kai aparatas buvo armuotas. Patikros seka ArduPilot ir PX4 žurnalų skaitymo vadovus; jos nurodo galimas problemas, bet negali pakeisti grafikų peržiūros."
+  },
+  "stats": {
+    "flightTime": "Armuotas laikas",
+    "distance": "Atstumas",
+    "maxAlt": "Didžiausias aukštis",
+    "maxSpeed": "Didžiausias greitis",
+    "duration": "Žurnalo trukmė"
+  },
+  "events": {
+    "title_one": "{{count}} įvykis",
+    "title_few": "{{count}} įvykiai",
+    "title_many": "{{count}} įvykio",
+    "title_other": "{{count}} įvykių",
+    "none": "Šiame žurnale įvykių nėra.",
+    "noMatch": "Nėra atitinkančių pranešimų.",
+    "warnings": "Įspėjimai",
+    "inView": "Matomame rodinyje",
+    "inViewTip": "Tik pranešimai iš laiko, kurį rodo grafikas",
+    "search": "Ieškoti pranešimų"
+  },
+  "check": {
+    "vibration": {
+      "title": "Vibracija",
+      "noData": "Žurnale nėra vibracijos duomenų.",
+      "ok": "Vibracija išliko maža, daugiausia {{peak}} m/s² ({{axis}}), be ribojimo.",
+      "high": "Vibracija pasiekė {{peak}} m/s² ašyje {{axis}} (gerai žemiau 30, problema virš 60). {{clips}} akselerometro ribojimų. Patikrinkite propelerių balansą ir skrydžio valdiklio tvirtinimą.",
+      "clipping": "Akselerometrai ribojosi {{clips}} kartų: stiprūs smūgiai viršijo jų diapazoną, nors vidutinė vibracija ({{peak}} m/s²) atrodo gera.",
+      "okPx4": "Vibracija išliko maža (metrika {{peak}}), be ribojimo.",
+      "highPx4": "Vibracijos metrika pasiekė {{peak}} (PX4 virš 4.9 laiko aukšta). {{clips}} akselerometro ribojimų. Patikrinkite propelerių balansą ir skrydžio valdiklio tvirtinimą."
+    },
+    "compass": {
+      "title": "Kompaso trikdžiai",
+      "noData": "Žurnale nėra kompaso duomenų.",
+      "ok": "Kompaso laukas beveik nekinta su droseliu ({{pct}}%).",
+      "interference": "Kompaso laukas keičiasi {{pct}}% su droseliu (gerai žemiau 30%). Maitinimo laidai ar varikliai trikdo kompasą: perkelkite jį toliau arba atlikite kompaso ir variklių kalibravimą.",
+      "okNoThrottle": "Kompaso lauko stiprumas atrodo normalus ({{field}}).",
+      "strength": "Kompaso lauko stiprumas ({{field}}) yra už to, ko turėtų rodyti Žemės laukas. Ieškokite metalo ar magnetų netoli kompaso ir kalibruokite iš naujo."
+    },
+    "power": {
+      "title": "Plokštės maitinimas",
+      "noData": "Žurnale nėra plokštės įtampos.",
+      "ok": "Plokštės įtampa stabili tarp {{min}} V ir {{max}} V.",
+      "edge": "Plokštės įtampa svyravo nuo {{min}} V iki {{max}} V, arti ribų (4.8–5.4 V saugu). Patikrinkite maitinimo modulį ar BEC.",
+      "unsteady": "Plokštės įtampa svyravo nuo {{min}} V iki {{max}} V. Stabilesnis maitinimas padaro jutiklius patikimesnius.",
+      "out": "Plokštės įtampa svyravo nuo {{min}} V iki {{max}} V, už to, ką gali atlaikyti skrydžio valdiklis. Ištaisykite maitinimą prieš skrendant vėl.",
+      "belowMin": "Armuoto aparato plokštės įtampa nukrito iki {{min}} V, žemiau {{limit}} V, kurių šiam aparatui reikia armavimui (BRD_VBUS_MIN). Ištaisykite maitinimą prieš skrendant vėl."
+    },
+    "servoRail": {
+      "title": "Servo linijos maitinimas",
+      "ok": "Servo linija išliko tarp {{min}} V ir {{max}} V, virš {{limit}} V, kurių šiam aparatui reikia armavimui (BRD_VSERVO_MIN).",
+      "belowMin": "Armuoto aparato servo linija nukrito iki {{min}} V, žemiau {{limit}} V, kurių šiam aparatui reikia armavimui (BRD_VSERVO_MIN). Prieš skrendant vėl patikrinkite servo maitinimą (BEC).",
+      "lost": "Armuoto aparato servo linija nukrito iki {{min}} V po to, kai pasiekė {{max}} V: servai galėjo netekti maitinimo. Prieš skrendant vėl patikrinkite servo maitinimą (BEC) ir jo jungtis.",
+      "noLimit": "Servo linija tarp {{min}} V ir {{max}} V. Kad ją patikrintų, nustatykite BRD_VSERVO_MIN į mažiausią įtampą, kurios reikia jūsų servams."
+    },
+    "battery": {
+      "title": "Akumuliatorius",
+      "noData": "Žurnale nėra akumuliatoriaus įtampos.",
+      "ok": "Mažiausia akumuliatoriaus įtampa skrydžio metu {{min}} V ({{perCell}} V vienam elementui, {{cells}} elementų).",
+      "low": "Akumuliatoriaus įtampa skrydžio metu nukrito iki {{min}} V ({{perCell}} V vienam elementui, {{cells}} elementų). Tūpkite anksčiau arba naudokite didesnį ar naujesnį akumuliatorių."
+    },
+    "gps": {
+      "title": "GPS",
+      "noData": "Žurnale nėra GPS duomenų.",
+      "ok": "Visą skrydį 3D fiksacija, HDOP iki {{hdop}}, mažiausiai {{sats}} palydovų.",
+      "okPx4": "Visą skrydį 3D fiksacija, tikslumas {{eph}} m ar geresnis, mažiausiai {{sats}} palydovų.",
+      "weak": "Fiksacija išsilaikė, bet HDOP pasiekė {{hdop}} arba palydovų skaičius nukrito iki {{sats}}. Pozicijos išlaikymas gali klaidžioti.",
+      "weakPx4": "Fiksacija išsilaikė, bet tikslumas pasiekė {{eph}} m arba palydovų skaičius nukrito iki {{sats}}. Pozicijos išlaikymas gali klaidžioti.",
+      "glitch": "GPS sutrikimai ({{count}}): pozicija nušoko toliau, nei aparatas galėtų nuskristi.",
+      "lost": "Armuotas aparatas prarado GPS 3D fiksaciją."
+    },
+    "ekf": {
+      "title": "Padėties įvertis (EKF)",
+      "noData": "Žurnale nėra EKF duomenų.",
+      "ok": "EKF visą skrydį pasitikėjo savo jutikliais (testų santykiai iki {{ratio}}).",
+      "high": "EKF testo santykis {{which}} pasiekė {{ratio}} (gerai žemiau 0.5). Vienas jutiklis nesutampa su kitais.",
+      "rejected": "EKF testo santykis {{which}} pasiekė {{ratio}}: jis atmetė jutiklio duomenis. Patikrinkite GPS, kompasą ir vibraciją.",
+      "failsafe": "EKF failsafe ar EKF patikra suveikė {{count}} kartų."
+    },
+    "motors": {
+      "title": "Varikliai",
+      "notMulti": "Tikrinama tik multikopteriuose.",
+      "noData": "Žurnale nėra variklių išvesčių.",
+      "ok": "Varikliai turėjo atsargos ir išliko subalansuoti.",
+      "saturated": "Variklis buvo ties pilna galia {{pct}}% skrydžio (variklis {{motor}} dirbo labiausiai). Aparatas gali būti per sunkus arba variklis ar propeleris silpnas.",
+      "imbalance": "Variklis {{motor}} dirba {{spread}}% daugiau nei vidutiniškai. Patikrinkite, ar nėra sulenkto spindulio, pasukto variklio ar svorio centro."
+    },
+    "control": {
+      "title": "Valdymo pastangos",
+      "ok": "Aparato stabilizavimas ramaus skrydžio metu reikalavo mažai pastangų: daugiausia {{pct}}% variklių diapazono ({{axis}}).",
+      "noisy": "{{axis}}: ramaus skrydžio metu varikliai nuolat taisė {{pct}}% savo diapazono (gerai žemiau 10%). Ieškokite vibracijos, išjungto notch filtro ar per didelių stiprinimų.",
+      "lopsided": "{{axis}}: išlaikant lygį nuolat reikėjo {{pct}}% variklių diapazono (gerai žemiau 10%). Patikrinkite svorio centrą, silpną variklį ar propelerį.",
+      "twisted": "{{axis}}: kurso išlaikymui nuolat reikėjo {{pct}}% variklių diapazono (gerai žemiau 10%). Tikriausiai variklis sumontuotas kampu."
+    },
+    "esc": {
+      "title": "ESC",
+      "ok": "Visi {{count}} ESC, kurie praneša savo greitį, išlaikė variklius besisukančius.",
+      "stopped": "ESC {{esc}} skrydžio metu rodė 0 RPM, kol kiti varikliai sukosi. Prieš skrendant vėl patikrinkite tą variklį, jo ESC ir laidus."
+    },
+    "arming": {
+      "title": "Armavimo patikros",
+      "ok": "Visos armavimo patikros buvo įjungtos.",
+      "off": "Visos armavimo patikros buvo išjungtos ({{name}} = {{value}}), todėl aparatas galėjo pakilti su gedimu. Įjunkite jas iš naujo.",
+      "some": "Kai kurios armavimo patikros buvo išjungtos ({{name}} = {{value}}). Įjunkite jas iš naujo, nebent žinote, kodėl kiekviena išjungta."
+    },
+    "errors": {
+      "title": "Klaidos ir failsafe",
+      "ok": "Klaidų ar failsafe nebuvo.",
+      "found": "Klaidų: {{count}}, pirmoji iš {{sub}}. Žr. įvykius žemiau.",
+      "foundPx4": "Klaidų pranešimų: {{count}}, pirmasis: {{text}}"
+    },
+    "logging": {
+      "title": "Įrašymas",
+      "noData": "Nėra ką tikrinti.",
+      "ok": "Žurnale nėra trūkių.",
+      "dropped": "Prarasta žurnalo pranešimų: {{count}}. Naudokite greitesnę SD kortelę arba įrašykite mažiau.",
+      "dropouts": "Žurnale yra trūkių: {{count}} (iš viso {{ms}} ms). Naudokite greitesnę SD kortelę arba įrašykite mažiau."
+    }
+  },
+  "params": {
+    "search": "Ieškoti parametrų",
+    "count_one": "{{count}} parametras",
+    "count_few": "{{count}} parametrai",
+    "count_many": "{{count}} parametro",
+    "count_other": "{{count}} parametrų"
+  },
+  "geo": {
+    "intro": "Suteikite savo nuotraukoms poziciją, kurioje aparatas buvo kiekvienos nufotografavimo metu. Pasirinkite aplanką su šio skrydžio nuotraukomis.",
+    "pick": "Pasirinkti nuotraukų aplanką",
+    "change": "Kitas aplankas",
+    "found_one": "{{count}} nuotrauka, {{withTime}} su laiku",
+    "found_few": "{{count}} nuotraukos, {{withTime}} su laiku",
+    "found_many": "{{count}} nuotraukos, {{withTime}} su laiku",
+    "found_other": "{{count}} nuotraukų, {{withTime}} su laiku",
+    "match": "Suderinti pagal",
+    "byTrigger": "Kameros kadrai ({{count}})",
+    "byTime": "Nuotraukos laikas",
+    "skip": "Suderinti",
+    "skipHelp": "Pažymėkite „Shift“, kai kamera praleido kadrą arba padarė papildomą",
+    "offset": "Poslinkis",
+    "suggest": "Naudoti {{s}} s",
+    "offsetHelp": "Sekundės, kurias reikia pridėti prie kameros laikrodžio, kad gautumėte UTC. Įtraukite laiko juostą (kamera su UTC+1 reikalauja −3600).",
+    "noLogTime": "Šis žurnalas neturi GPS laiko, todėl nuotraukas galima suderinti tik su kameros kadrais.",
+    "matched": "Įdėta {{matched}} iš {{count}} nuotraukų",
+    "countDiffers": "Kadrai: {{shots}}, nuotraukos: {{photos}}",
+    "write_one": "Įrašyti poziciją į {{count}} nuotrauką",
+    "write_few": "Įrašyti pozicijas į {{count}} nuotraukas",
+    "write_many": "Įrašyti pozicijas į {{count}} nuotraukos",
+    "write_other": "Įrašyti pozicijas į {{count}} nuotraukų",
+    "inPlace": "Perrašyti originalias nuotraukas",
+    "inPlaceHelp": "Originalai gaus pozicijas. Jei nesate tikri, pasilikite kopiją.",
+    "copyHelp": "Pažymėtos kopijos bus įdėtos į aplanką „geotagged“; originalai nepakeisti.",
+    "done_one": "Pažymėta {{count}} nuotrauka. Rodyti aplanką",
+    "done_few": "Pažymėtos {{count}} nuotraukos. Rodyti aplanką",
+    "done_many": "Pažymėta {{count}} nuotraukos. Rodyti aplanką",
+    "done_other": "Pažymėta {{count}} nuotraukų. Rodyti aplanką",
+    "someFailed_one": "Nepavyko įrašyti nuotraukų: {{count}} ({{first}})",
+    "someFailed_few": "Nepavyko įrašyti nuotraukų: {{count}} ({{first}})",
+    "someFailed_many": "Nepavyko įrašyti nuotraukų: {{count}} ({{first}})",
+    "someFailed_other": "Nepavyko įrašyti nuotraukų: {{count}} ({{first}})",
+    "alt": "{{alt}} m virš jūros lygio",
+    "status": {
+      "ok": "Įdėta",
+      "noTime": "Nuotraukoje nėra laiko",
+      "outside": "Už skrydžio ribų",
+      "noTrigger": "Nėra kameros kadro",
+      "noLogTime": "Žurnale nėra GPS laiko"
+    },
+    "reason": {
+      "notJpeg": "ne JPEG nuotrauka",
+      "badExif": "nepavyksta perskaityti jos nuotraukos informacijos (EXIF)",
+      "exifTooBig": "nuotraukos informacijoje (EXIF) nėra vietos pozicijai"
+    }
+  },
+  "layout": {
+    "both": "Grafikas ir žemėlapis",
+    "graph": "Tik grafikas (G)",
+    "map": "Tik žemėlapis",
+    "menu": "Pasirinkti skydelius",
+    "panel": {
+      "fields": "Laukų sąrašas",
+      "map": "Žemėlapis",
+      "messages": "Pranešimai"
+    },
+    "below": "Žemėlapis po grafiku",
+    "marks": "Įvykiai grafike",
+    "reset": "Atstatyti išdėstymą"
+  },
+  "full": {
+    "on": "Visas ekranas (F)",
+    "off": "Išeiti iš viso ekrano (Esc)"
+  },
+  "save": {
+    "menu": "Įrašyti",
+    "tip": "Įrašyti paveikslėlius, reikšmes ar skrydžio kelią",
+    "view": "Šio rodinio paveikslėlis (PNG)",
+    "graph": "Grafiko paveikslėlis (PNG)",
+    "copy": "Kopijuoti paveikslėlį",
+    "copied": "Paveikslėlis nukopijuotas",
+    "copyFailed": "Paveikslėlio nepavyko nukopijuoti. Vietoj to įrašykite jį.",
+    "csv": "Rodinio reikšmės (CSV)",
+    "csvMeasured": "Reikšmės nuo A iki B (CSV)",
+    "kml": "Skrydžio kelias Google Earth (KML)",
+    "gpx": "Skrydžio kelias kartografijos įrankiams (GPX)"
+  },
+  "measure": {
+    "tip": "Matuoti tarp dviejų momentų (M)",
+    "first": "Spustelėkite pirmąjį momentą grafike.",
+    "second": "Spustelėkite antrąjį momentą.",
+    "min": "Mažiausia",
+    "mean": "Vidurkis",
+    "max": "Didžiausia"
+  },
+  "map": {
+    "fit": "Rodyti visą kelią"
+  }
+}

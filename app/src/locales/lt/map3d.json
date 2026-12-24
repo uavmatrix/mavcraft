@@ -1,0 +1,97 @@
+{
+  "switchTitle": "Rodyti žemėlapį plokščią (2D) arba 3D su reljefu",
+  "camera": {
+    "free": "Laisva",
+    "follow": "Sekti",
+    "chase": "Vaikymas",
+    "pilot": "Pilotas",
+    "top": "Iš viršaus"
+  },
+  "cameraHelp": {
+    "free": "Kamerą judinkite patys",
+    "follow": "Juda kartu su aparatu iš jūsų nustatyto kampo",
+    "chase": "Už aparato, žiūrint į skrydžio kryptį",
+    "pilot": "Iš aparato, žiūrint į priekį",
+    "top": "Tiesiai žemyn virš aparato"
+  },
+  "cameraTitle": "Kamera",
+  "layers": "Sluoksniai",
+  "layersTitle": "3D vaizdo nustatymai: reljefas, pastatai ir jūsų raktai",
+  "chip": "Reljefas ×{{x}} · Pastatai: {{b}}",
+  "buildingsShort": {
+    "none": "nėra",
+    "osm": "OSM",
+    "google": "Google 3D"
+  },
+  "agl": "{{v}} AGL",
+  "tilt": "posvyris {{v}}°",
+  "north": "Nukreipti vaizdą į šiaurę",
+  "zoomIn": "Artinti",
+  "zoomOut": "Tolinti",
+  "dragHint": "Tempkite žymeklius aukštyn ar žemyn aukščiui nustatyti · Shift tempimas perkelti · Spustelėkite pridėti",
+  "loading": "Kraunama 3D…",
+  "noWebgl": "3D vaizdui reikia WebGL, o šis kompiuteris jo nepalaiko.",
+  "back2d": "Grįžti į 2D",
+  "problem": {
+    "terrainKey": "Cesium World Terrain reikalauja jūsų rakto: rodomas nemokamas reljefas",
+    "buildingsKey": "Pastatams reikia jūsų rakto: pridėkite jį skiltyje Žemėlapis › 3D vaizdas",
+    "terrainFailed": "Reljefo šaltinis neatsakė: rodomas nemokamas reljefas",
+    "buildingsFailed": "Pastatai neįkelti: patikrinkite savo raktą skiltyje Žemėlapis › 3D vaizdas"
+  },
+  "leg": "Atkarpa {{from}} → {{to}} praeina {{clear}} virš {{what}} (min {{min}}).",
+  "what": {
+    "terrain": "žemės",
+    "building": "pastatų"
+  },
+  "fix": "Pakelti WP {{seq}} iki {{z}}",
+  "more": "+{{count}} daugiau",
+  "clearBadge": "{{v}} laisva",
+  "clearBadgeTitle": "Ši atkarpa priartėja arčiau nei leidžiamas mažiausias atstumas iki žemės ar pastatų",
+  "usageWarn": "Google 3D: {{used}} iš jūsų {{limit}} sesijų šį mėnesį",
+  "section": "3D vaizdas",
+  "sectionHelp": "Pagal nutylėjimą nemokama: žemėlapis uždengiamas aukščiu, kurį programa jau naudoja. Pastatams reikia jūsų rakto.",
+  "terrain": "Reljefas (žemės forma)",
+  "terrainName": {
+    "aws": "AWS Terrain Tiles",
+    "cesium": "Cesium World Terrain"
+  },
+  "terrainNote": {
+    "aws": "Nemokama · numatytoji · talpinama ir veikia be interneto",
+    "cesium": "Reikia jūsų Cesium ion rakto"
+  },
+  "exaggeration": "Perdėjimas",
+  "exaggerationHelp": "Piešia kalvas aukštesnes, kad žemė būtų geriau matoma. Aukščiai skaičiais lieka tikri.",
+  "buildings": "Pastatai ir 3D paviršius",
+  "buildingsName": {
+    "none": "Nėra",
+    "osm": "OSM pastatai",
+    "google": "Google Photorealistic 3D"
+  },
+  "buildingsNote": {
+    "none": "Plokščias žemėlapis, uždengtas ant reljefo",
+    "osm": "Pilki kubai visame pasaulyje · Cesium ion raktas",
+    "google": "Tekstūruotas miestų ir reljefo tinklas · jūsų Google Maps raktas · tik 3D žemėlapis, ne už HUD"
+  },
+  "freeTier": "Nemokamas planas",
+  "paidByYou": "Apmoka jūs",
+  "keys": "Jūsų raktai",
+  "cesiumKey": "Cesium ion raktas",
+  "googleKey": "Google Maps Platform raktas",
+  "cesiumHelp": "Cesium Community planas nemokamas asmeniniam ir nekomerciniam naudojimui. Įmonėms reikalingas Cesium komercinis planas.",
+  "googleHelp": "Google apmoka jūsų paskyrą. Įjunkite raktui Map Tiles API. Vienas žemėlapio seansas trunka iki 3 val. Google plytelės tik srautiniu būdu, niekada neįrašomos naudoti neprisijungus.",
+  "paste": "Įklijuoti raktą",
+  "test": "Tikrinti",
+  "save": "Įrašyti",
+  "remove": "Pašalinti",
+  "result": {
+    "ok": "veikia",
+    "bad": "atmestas",
+    "offline": "nėra atsakymo"
+  },
+  "keychain": "Raktai laikomi šio kompiuterio raktų saugykloje ir siunčiami tik Cesium ar Google, niekada UAVmatrix.",
+  "session": "Šiame kompiuteryje nėra raktų saugyklos: raktas saugomas, kol programa uždaroma.",
+  "usage": "Šį mėnesį (iš šio kompiuterio)",
+  "usageLine": "{{google}} Google seansų · {{ion}} Cesium ion įkėlimų",
+  "limit": "Mano mėnesio Google seansų biudžetas",
+  "warn": "Įspėti, kai viršijama 80 % biudžeto"
+}

@@ -1,0 +1,8 @@
+{
+  "title": "Režim roja je u alfa testiranju",
+  "body": "Režim roja {{appName}}-a je u alfa fazi. Očekujte greške i testirajte bez propelera ili na bezbednom mestu. Držite pilota spremnim da preuzme ručnu kontrolu nad svakim vozilom. Failsafe-ovi svakog vozila i dalje važe.",
+  "titlePlain": "Više dronova istovremeno",
+  "bodyPlain": "Testirajte bez propelera ili na bezbednom mestu. Držite pilota spremnim da preuzme ručnu kontrolu nad svakim vozilom. Failsafe-ovi svakog vozila i dalje važe.",
+  "dontShow": "Ne prikazuj ponovo",
+  "ok": "Razumem"
+}

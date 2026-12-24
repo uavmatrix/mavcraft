@@ -1,0 +1,395 @@
+{
+  "intro": "Patikrina nuoseklųjį prievadą, UDP prievadą ar TCP adresą taip, kaip juos naudotų ryšys, ir pasako, kodėl nepavyksta prisijungti: trūkstamas ar užimtas prievadas, neteisinga sparta (bandomos visos), GPS ar imtuvas vietoj skrydžio valdiklio, radijas, kuris negirdi drono, du aparatai su vienu ID, parašas, ugniasienė.",
+  "kinds": {
+    "serial": "Nuoseklusis / USB",
+    "udp": "UDP klausymas",
+    "tcp": "TCP",
+    "udpout": "UDP siuntimas"
+  },
+  "anyBaud": "Bandyti kiekvieną spartą",
+  "baudHelp": "Pirmiausia bandoma sparta, kurią pasirinkote.",
+  "udpHelp": "Klauso kaip UDP ryšys; pirmiausia uždarykite šio prievado ryšius.",
+  "tcpHelp": "SITL, MAVProxy, WiFi tiltai (5760, 5762, 23).",
+  "udpoutHelp": "Siunčia į ten širdies plakimus ir laukia atsakymo.",
+  "refreshPorts": "Ieškoti prievadų dar kartą",
+  "run": "Paleisti patikras",
+  "running": "Tikrinama…",
+  "seconds_one": "{{count}} s",
+  "seconds_few": "{{count}} s",
+  "seconds_many": "{{count}} s",
+  "seconds_other": "{{count}} s",
+  "step": {
+    "open": "Atveriama…",
+    "baud": "Klausoma {{baud}} baud sparta…",
+    "sik": "Klausiama radijo {{baud}} baud sparta…",
+    "listen": "Klausoma…",
+    "connect": "Jungiamasi…"
+  },
+  "verdict": {
+    "works": "Rastas veikiantis ryšys",
+    "problem": "Rasta problema",
+    "nothing": "Nieko nerasta",
+    "cancelled": "Sustabdyta"
+  },
+  "verdictHelp": {
+    "works": "Prisijunkite su nustatymais, kurie veikė.",
+    "problem": "Žemiau pateikta, kas rasta ir kaip tai ištaisyti.",
+    "nothing": "Patikrų atlikti nepavyko.",
+    "cancelled": "Patikros sustabdytos prieš pabaigą."
+  },
+  "connectWith": "Prisijungti per {{url}}",
+  "add": "Pridėti",
+  "addHelp": "Pridėti šį ryšį prie prijungtų",
+  "added": "Ryšys pridėtas",
+  "alreadyOpen": "Jau prijungta",
+  "howToFix": "Kaip ištaisyti",
+  "variant": " Firmware: {{variant}}.",
+  "thisComputer": "šio kompiuterio IP adresas",
+  "details": "Išsamiau",
+  "took": "truko {{s}} s",
+  "copy": "Kopijuoti ataskaitą",
+  "copied": "Nukopijuota",
+  "device": "Įrenginys",
+  "deviceKind": {
+    "autopilot": "Skrydžio valdiklis (USB)",
+    "bootloader": "Skrydžio valdiklio įkroviklis",
+    "stmVcp": "STM32 plokštė (INAV, Betaflight ar ArduPilot)",
+    "adapter": "USB–nuoseklusis adapteris ar telemetrijos radijas",
+    "gps": "GPS imtuvas",
+    "esp": "ESP32 / ESP8266 plokštė",
+    "bluetooth": "Bluetooth nuoseklusis prievadas",
+    "other": "Nuoseklusis prievadas"
+  },
+  "col": {
+    "baud": "Sparta",
+    "heard": "Girdėta",
+    "bytes": "Baitai",
+    "frames": "Kadrai",
+    "time": "Laikas"
+  },
+  "protocol": {
+    "mavlink": "MAVLink",
+    "msp": "MSP (INAV / Betaflight)",
+    "nmea": "NMEA GPS",
+    "ubx": "u-blox GPS",
+    "crsf": "CRSF imtuvas",
+    "text": "Tekstas",
+    "unknown": "Baitai, kurių neįmanoma iškoduoti",
+    "silent": "Nieko"
+  },
+  "poked": "išsiuntė širdies plakimą",
+  "mavStats": "MAVLink 1: {{v1}} · MAVLink 2: {{v2}} · sugadinta: {{bad}} · pasirašyta: {{signed}}",
+  "heartbeats_one": "{{count}} širdies plakimas",
+  "heartbeats_few": "{{count}} širdies plakimai",
+  "heartbeats_many": "{{count}} širdies plakimo",
+  "heartbeats_other": "{{count}} širdies plakimų",
+  "signed": "pasirašyta",
+  "senders": "Siuntėjai",
+  "packets_one": "{{count}} paketas",
+  "packets_few": "{{count}} paketai",
+  "packets_many": "{{count}} paketo",
+  "packets_other": "{{count}} paketų",
+  "sik": "SiK radijas",
+  "remoteYes": "drono radijas atsiliepia",
+  "remoteNo": "drono radijas neatsiliepia",
+  "portsHere": "Šio kompiuterio prievadai",
+  "checkThis": "Nejungiasi? Patikrinkite šį ryšį",
+  "checkHelp": "Atidaryti Ryšio diagnostiką šiame prievade ar adrese",
+  "action": {
+    "signing": "Atidaryti parašymą",
+    "groundId": "Atidaryti MAVLink sistemos ID",
+    "yourPosition": "Atidaryti Jūsų padėtį",
+    "radio": "Atidaryti Telemetrijos radijas",
+    "firmware": "Atidaryti Firmware",
+    "pauseAndTest": "Uždaryti tą ryšį ir patikrinti"
+  },
+  "f": {
+    "vehicleFound": {
+      "title": "Aparatas {{sysid}} rastas: {{name}}",
+      "why": "Jis siunčia širdies plakimus kaip sistema {{sysid}}, komponentas {{compid}}."
+    },
+    "manyVehicles": {
+      "title": "{{count}} aparatai šiame ryšyje (ID {{ids}})",
+      "why": "MavCraft rodo kiekvieną; pasirinkite vieną aparatų rinkikliu."
+    },
+    "isMsp": {
+      "title": "INAV ar Betaflight plokštė (MSP)",
+      "why": "Ji atsako MSP, ne MAVLink.{{variant}}",
+      "fix": "Prisijunkite su protokolu, nustatytu į MSP. Tai padaro viršuje esantis mygtukas Prisijungti."
+    },
+    "wrongBaud": {
+      "title": "Neteisinga sparta: ji kalba {{found}} sparta, o ne {{asked}}",
+      "why": "Esant {{asked}} baud spartai baitai nieko nereiškia; esant {{found}} jie iškoduojami.",
+      "fix": "Prisijunkite {{found}} baud sparta. Tai padaro viršuje esantis mygtukas Prisijungti.\nArba pakeiskite skrydžio valdiklio prievado spartą (SERIALn_BAUD) ir radijo nuoseklią spartą į {{asked}}."
+    },
+    "signedNoKey": {
+      "title": "Aparatas pasirašo savo pranešimus",
+      "why": "Atėjo {{signed}} pasirašytų pranešimų. Aparatas, kuris pasirašo, gali ignoruoti nepasirašytas komandas, o MavCraft nepasirašo (Pasirašyti mano ryšius išjungta).",
+      "fix": "Įrašykite aparato raktą ar slaptafrazę skiltyje Ryšiai › Išplėstiniai › Pranešimų parašas ir įjunkite Pasirašyti mano ryšius.\nArba pašalinkite raktą iš aparato per USB."
+    },
+    "signedWrongKey": {
+      "title": "Parašo raktas nesutampa",
+      "why": "Aparatas pasirašo kitu raktu nei MavCraft, todėl jis atmeta tai, ką siunčia MavCraft, o MavCraft atmeta tai, ką siunčia jis.",
+      "fix": "Įrašykite aparato raktą ar slaptafrazę skiltyje Ryšiai › Išplėstiniai › Pranešimų parašas."
+    },
+    "signedOk": {
+      "title": "Pasirašyta jūsų raktu",
+      "why": "{{signed}} pasirašyti pranešimai patikrinti MavCraft raktu."
+    },
+    "unsignedRejected": {
+      "title": "MavCraft atmeta šio aparato nepasirašytus pranešimus",
+      "why": "Atėjo {{unsigned}} nepasirašytų pranešimų, bet Priimti nepasirašytus pranešimus išjungta, todėl MavCraft ryšiai juos atmeta.",
+      "fix": "Nustatykite aparate tą patį raktą, kad jis pasirašytų.\nArba įjunkite Priimti nepasirašytus pranešimus skiltyje Ryšiai › Išplėstiniai › Pranešimų parašas."
+    },
+    "onlyGcs": {
+      "title": "Čia tik antžeminė stotis (ID {{ids}}), jokio aparato",
+      "why": "Vieninteliai širdies plakimai ateina iš antžeminės stoties: kita programa ar MAVProxy perduoda savo pranešimus, bet už jos nėra aparato.",
+      "fix": "Patikrinkite, ar maršrutizatorius ar perdavėjas prijungtas prie aparato.\nPatikrinkite, ar skrydžio valdiklis maitinamas ir jo prievadas siunčia MAVLink."
+    },
+    "noVehicleHeartbeat": {
+      "title": "MAVLink, bet nėra aparato širdies plakimo",
+      "why": "Pranešimai ateina (iš {{senders}}), bet jokio HEARTBEAT iš aparato, todėl MavCraft jo pridėti negali.",
+      "fix": "ArduPilot nustatykite prievado protokolą į MAVLink2 (SERIALn_PROTOCOL = 2) ir srauto dažnius didesnius nei 0; PX4 patikrinkite MAV_n_MODE.\nMaršrutizatorius gali filtruoti širdies plakimus."
+    },
+    "sysidClash": {
+      "title": "Du aparatai naudoja tą patį ID ({{ids}})",
+      "why": "Pranešimai su vienu sistemos ID ateina iš dviejų siuntėjų: jų sekos numeriai susipina arba jie teigia esantys skirtingi aparatai. MavCraft sumaišytų juos į vieną.",
+      "fix": "Kiekvienam aparatui duokite savo ID: MAV_SYSID / SYSID_THISMAV ArduPilot, MAV_SYS_ID PX4, tada perkraukite jį."
+    },
+    "sameIdAsGcs": {
+      "title": "Aparatas naudoja MavCraft ID ({{sysid}})",
+      "why": "MavCraft siunčia kaip sistema {{sysid}} taip pat, todėl aparatas gali laikyti MavCraft pranešimus savo ir juos ignoruoti.",
+      "fix": "Pakeiskite antžeminės stoties MAVLink sistemos ID skiltyje Ryšiai › Išplėstiniai.\nArba duokite aparatui kitą ID."
+    },
+    "otherGcsSameId": {
+      "title": "Kita antžeminė stotis naudoja MavCraft ID ({{sysid}})",
+      "why": "Dvi antžeminės stotys su vienu ID painioja aparatą: parametrų ir misijų perdavimai nepavyksta.",
+      "fix": "Duokite MavCraft kitą MAVLink sistemos ID skiltyje Ryšiai › Išplėstiniai arba pakeiskite kitos antžeminės stoties ID."
+    },
+    "badCrc": {
+      "title": "{{percent}} % pranešimų ateina sugadinti",
+      "why": "Jų kontrolinės sumos neteisingos: silpnas radijo ryšys, sparta, kuri beveik teisinga, arba ilgi ar neekranuoti laidai.",
+      "fix": "Patikrinkite antenas ir atstumą.\nNaudokite trumpesnį ar ekranuotą kabelį.\nBandykite mažesnę spartą abiejuose galuose."
+    },
+    "duplicates": {
+      "title": "Kiekvienas pranešimas ateina du kartus",
+      "why": "Du maršrutai atveda tą patį aparatą čia, pavyzdžiui, du perdavėjai arba mavlink-router ir MAVProxy kartu.",
+      "fix": "Palikite vieną perdavėją, siunčiantį į šį prievadą."
+    },
+    "mavlink1": {
+      "title": "Tik MAVLink 1",
+      "why": "MavCraft iš aparatų skaito tik MAVLink 2. Aparatas, likęs prie MAVLink 1, nepasirodys.",
+      "fix": "Nustatykite prievado protokolą į MAVLink2 (ArduPilot: SERIALn_PROTOCOL = 2, PX4: MAV_PROTO_VER = 2)."
+    },
+    "manySenders": {
+      "title": "{{count}} kompiuteriai siunčia į šį prievadą",
+      "why": "Jie išvardyti skiltyje Išsamiau. Tai gerai, jei kiekvienas yra skirtingas aparatas."
+    },
+    "isNmea": {
+      "title": "Tai GPS (NMEA {{baud}} baud sparta)",
+      "why": "Jis siunčia padėties sakinius ({{kinds}}), o ne MAVLink. Tai nėra skrydžio valdiklis.",
+      "fix": "Norėdami rodyti savo padėtį žemėlapyje, naudokite jį skiltyje Ryšiai › Jūsų padėtis.\nNorėdami prijungti droną, pasirinkite jo paties prievadą."
+    },
+    "isUbx": {
+      "title": "Tai u-blox GPS",
+      "why": "Jis kalba u-blox dvejetainiu formatu (UBX), o ne MAVLink.",
+      "fix": "Kaip RTK bazinę stotį naudokite Sąranka › RTK pataisos.\nNorėdami prijungti droną, pasirinkite jo paties prievadą."
+    },
+    "isCrsf": {
+      "title": "Tai CRSF imtuvas ar ExpressLRS / Crossfire modulis",
+      "why": "Jis siunčia CRSF (svirtelių ir ryšio kokybės duomenis), o ne MAVLink.",
+      "fix": "Telemetrijai per ExpressLRS nustatykite modulio ryšio režimą į MAVLink (ELRS 3.5 ar naujesnė) ir skrydžio valdiklio prievadą į MAVLink2."
+    },
+    "isText": {
+      "title": "Prievadas siunčia tekstą, ne MAVLink",
+      "why": "Jame sakoma: „{{sample}}“. Tai konsolė, komandinė eilutė, modemas ar paleidimo pranešimai.",
+      "fix": "Pasirinkite skrydžio valdiklio MAVLink prievadą arba nustatykite šio prievado protokolą į MAVLink2 skrydžio valdiklyje.\nPirmiausia uždarykite plokštės komandinę eilutę (CLI)."
+    },
+    "noProtocol": {
+      "title": "Duomenys ateina, bet nieko neiškoduojama",
+      "why": "Baitai ateina, bet nei MAVLink, nei MSP, nei GPS, nei CRSF nė vienoje įprastoje spartoje.",
+      "fix": "Patikrinkite prievado spartą skrydžio valdiklyje (SERIALn_BAUD) ir radijuje.\nSignalas gali būti invertuotas (SBUS) arba prievadas gali naudoti kitą protokolą."
+    },
+    "silentUsb": {
+      "title": "Plokštė prijungta, bet nieko nesiunčia",
+      "why": "USB prievadas atsidarė, bet MAVLink nepasirodė, net po to, kai MavCraft išsiuntė širdies plakimą.",
+      "fix": "Palaukite, kol ji baigs paleidimą (iki 10 s), arba ištraukite ir vėl įkiškite.\nUSB prievado protokolas gali nebūti MAVLink (ArduPilot: SERIAL0_PROTOCOL).\nPlokštė, ką tik perprogramuota, gali būti dar savo įkrovikliu."
+    },
+    "silentUart": {
+      "title": "Į {{port}} nieko neateina",
+      "why": "Adapteris veikia, bet kitas galas nieko neatsiuntė jokia sparta.",
+      "fix": "Ar dronas maitinamas?\nSukeiskite laidus (TX su RX, RX su TX) ir sujunkite įžeminimą.\nNustatykite skrydžio valdiklio prievadą į MAVLink2 (SERIALn_PROTOCOL = 2) įprasta sparta."
+    },
+    "silentGps": {
+      "title": "GPS nieko nesiunčia",
+      "why": "Prievadas atsidarė, bet jokia sparta nieko neatėjo.",
+      "fix": "Patikrinkite maitinimą ir laidus; kai kurie GPS siunčia tik po konfigūravimo."
+    },
+    "silent": {
+      "title": "Į {{port}} nieko neateina",
+      "why": "Prievadas atsidarė, bet jokia sparta nieko neatėjo.",
+      "fix": "Ar įrenginys maitinamas ir prijungtas?\nPatikrinkite laidus ir kito galo prievado nustatymus."
+    },
+    "sikNoRemote": {
+      "title": "Jūsų radijas veikia, bet negirdi drono radijo",
+      "why": "SiK radijas {{port}} atsako ({{banner}}, NetID {{netid}}), bet jo partneris drone neatsako.",
+      "fix": "Maitinkite droną.\nAbiem radijams reikia to paties NetID, dažnio ir oro spartos: palyginkite juos skiltyje Įrankiai › Telemetrijos radijas.\nPatikrinkite antenas ir priartėkite."
+    },
+    "sikNoData": {
+      "title": "Radijai girdi vienas kitą, bet skrydžio valdiklis nieko nesiunčia",
+      "why": "Abu SiK radijai atsako ({{banner}}), todėl radijo ryšys veikia. Per juos nieko neateina iš skrydžio valdiklio.",
+      "fix": "Skrydžio valdiklyje nustatykite radijo prievadą į MAVLink2 (SERIALn_PROTOCOL = 2) radijo nuosekliąja sparta (paprastai 57600).\nPatikrinkite laidus tarp drono radijo ir skrydžio valdiklio (TX su RX)."
+    },
+    "portMissing": {
+      "title": "{{port}} šiame kompiuteryje nėra",
+      "why": "Jis buvo ištrauktas arba dabar turi kitą pavadinimą.",
+      "fix_windows": "Pasirinkite prievadą žemiau.\nJei įrenginys nerodomas, Windows gali reikėti jo tvarkyklės (CP210x, CH340 ar FTDI): žiūrėkite Įrenginių tvarkytuvėje skiltyje Kiti įrenginiai.\nKai kurie USB kabeliai tik įkrauna: pabandykite kitą.",
+      "fix_linux": "Pasirinkite prievadą žemiau.\nĮkišę paleiskite dmesg, kad pamatytumėte, ką rado sistema.\nUbuntu brltty paketas gali perimti CH340 adapterius: pašalinkite jį.",
+      "fix_macos": "Pasirinkite prievadą žemiau.\nSenesnėse macOS versijose CH340 adapteriams reikia WCH tvarkyklės.\nKai kurie USB kabeliai tik įkrauna: pabandykite kitą."
+    },
+    "noPorts": {
+      "title": "Šiame kompiuteryje nėra nuoseklių prievadų",
+      "why": "Įrenginio visai nematyti.",
+      "fix_windows": "Įkiškite iš naujo ir pabandykite kitą USB kabelį (kai kurie tik įkrauna).\nWindows gali reikėti jo tvarkyklės (CP210x, CH340 ar FTDI): žiūrėkite Įrenginių tvarkytuvėje skiltyje Kiti įrenginiai.",
+      "fix_linux": "Įkiškite iš naujo ir pabandykite kitą USB kabelį (kai kurie tik įkrauna).\nĮkišę paleiskite dmesg. Ubuntu brltty paketas gali perimti CH340 adapterius: pašalinkite jį.",
+      "fix_macos": "Įkiškite iš naujo ir pabandykite kitą USB kabelį (kai kurie tik įkrauna).\nSenesnėse macOS versijose CH340 adapteriams reikia WCH tvarkyklės."
+    },
+    "portBusy": {
+      "title": "{{port}} naudoja kita programa",
+      "why": "Nuoseklų prievadą vienu metu gali atidaryti tik viena programa.",
+      "fix_windows": "Uždarykite Mission Planner, QGroundControl, MAVProxy, nuoseklųjį terminalą ar Arduino IDE arba atjunkite jį ten, tada patikrinkite dar kartą.",
+      "fix_linux": "Uždarykite kitą antžeminę stotį ar terminalą ir patikrinkite dar kartą. ModemManager gali kelias sekundes perimti naujus prievadus.",
+      "fix_macos": "Uždarykite kitą antžeminę stotį ar terminalą ir patikrinkite dar kartą."
+    },
+    "permissionDenied": {
+      "title": "Nėra leidimo atidaryti {{port}}",
+      "why": "{{detail}}",
+      "fix_windows": "Uždarykite kitas programas, kurios gali jį laikyti, ir patikrinkite dar kartą.",
+      "fix_linux": "Pridėkite save prie dialout grupės: sudo usermod -aG dialout $USER, tada atsijunkite ir vėl prisijunkite.",
+      "fix_macos": "Patikrinkite, ar jo nelaiko kitas naudotojas ar programa."
+    },
+    "openFailed": {
+      "title": "Nepavyko atidaryti",
+      "why": "{{detail}}",
+      "fix": "Ištraukite įrenginį, įkiškite atgal ir patikrinkite dar kartą."
+    },
+    "readFailed": {
+      "title": "Skaitymas iš {{port}} nepavyko",
+      "why": "{{detail}}",
+      "fix": "Ištraukite įrenginį, įkiškite atgal ir patikrinkite dar kartą."
+    },
+    "inBootloader": {
+      "title": "Plokštė yra savo įkrovikliu",
+      "why": "{{product}} yra įkroviklis. Jis lieka ten kelias sekundes po įjungimo arba po nepavykusio įrašymo ir nesiunčia MAVLink.",
+      "fix": "Palaukite kelias sekundes ir patikrinkite dar kartą.\nJei lieka, įdiekite firmware skiltyje Įrankiai › Firmware."
+    },
+    "deviceGps": {
+      "title": "USB įrenginys yra u-blox GPS",
+      "why": "Taip sako jo USB ID."
+    },
+    "deviceEsp": {
+      "title": "USB įrenginys yra ESP32 ar ESP8266",
+      "why": "WiFi tiltai (DroneBridge, ESP-Link) paprastai jungiasi per WiFi (UDP ar TCP), o ne per šį prievadą."
+    },
+    "deviceBluetooth": {
+      "title": "Bluetooth nuoseklusis prievadas",
+      "why": "Bluetooth įrenginys turi būti susietas ir įjungtas."
+    },
+    "udpBusy": {
+      "title": "UDP prievadas {{port}} jau užimtas",
+      "why": "Jį klauso kita programa: Mission Planner, QGroundControl, MAVProxy ar mavlink-router.",
+      "fix": "Uždarykite ją arba nustatykite, kad ji persiųstų į kitą prievadą (pavyzdžiui, 14551) ir klausytų ten."
+    },
+    "udpSilent": {
+      "title": "Į UDP prievadą {{port}} nieko neateina",
+      "why": "4 sekundes neatkeliavo nė vieno paketo.",
+      "fix": "Aparatas ar maršrutizatorius turi siųsti į {{ip}}, prievadą {{port}}.\nLeiskite MavCraft per ugniasienę (Windows klausia pirmą kartą; jei sakėte ne, leiskite Windows Defender ugniasienėje).\nAbu turi būti tame pačiame tinkle ar VPN."
+    },
+    "udpNotMavlink": {
+      "title": "Paketai ateina, bet tai ne MAVLink",
+      "why": "Į UDP prievadą {{port}} siunčia kažkas kitas.",
+      "fix": "Patikrinkite, kas siunčia į šį prievadą, arba naudokite kitą."
+    },
+    "tcpRefused": {
+      "title": "Adrese {{host}}:{{port}} niekas neklauso",
+      "why": "Kompiuteris atsakė, bet atmetė ryšį.",
+      "fix": "Paleiskite SITL, MAVProxy ar tiltą arba patikrinkite prievado numerį.\nSITL vienu metu priima vieną antžeminę stotį kiekviename prievade."
+    },
+    "tcpTimeout": {
+      "title": "Nėra atsakymo iš {{host}}",
+      "why": "Baigėsi ryšio laikas: neteisingas adresas, įrenginys išjungtas ar kitame tinkle, arba ugniasienė blokuoja.",
+      "fix": "Patikrinkite IP adresą ir ar abu yra tame pačiame tinkle."
+    },
+    "tcpFailed": {
+      "title": "Nepavyko prisijungti prie {{host}}:{{port}}",
+      "why": "{{detail}}"
+    },
+    "tcpClosed": {
+      "title": "{{host}}:{{port}} uždarė ryšį",
+      "why": "Jis priėmė ir iš karto atsijungė. Serveris, priimantis vieną klientą (kaip SITL), gali jau turėti vieną.",
+      "fix": "Uždarykite kitą antžeminę stotį arba prisijunkite prie kito jos prievado."
+    },
+    "tcpSilent": {
+      "title": "Prisijungta, bet nieko neateina",
+      "why": "{{host}}:{{port}} nieko neatsiuntė, net po to, kai MavCraft išsiuntė širdies plakimą.",
+      "fix": "Serveris gali dar nebūti prijungtas prie aparato: patikrinkite jo paties ryšį."
+    },
+    "dnsFailed": {
+      "title": "Nepavyksta rasti {{host}}",
+      "why": "Vardas neišsprendžiamas į adresą.",
+      "fix": "Patikrinkite rašybą arba naudokite IP adresą."
+    },
+    "udpoutRefused": {
+      "title": "Adrese {{host}}:{{port}} niekas neklauso",
+      "why": "Ten esantis kompiuteris sako, kad UDP prievadas uždarytas.",
+      "fix": "Patikrinkite prievado numerį ir ar aparato pusė klauso jo."
+    },
+    "udpoutSilent": {
+      "title": "Nėra atsakymo iš {{host}}:{{port}}",
+      "why": "MavCraft 4 sekundes siuntė širdies plakimus, ir nieko negrįžo.",
+      "fix": "Patikrinkite adresą ir prievadą; ugniasienė gali blokuoti atsakymus."
+    },
+    "usedByMavcraft": {
+      "title": "MavCraft jau atidarė šį prievadą",
+      "why": "Ryšys {{link}} jį naudoja. Tikrinant tas ryšys uždaromas ir po patikros vėl atidaromas.",
+      "fix": "Pirmiausia disarmuokite: aparatas tame ryšyje patikros metu nepasiekiamas."
+    }
+  },
+  "mavType": {
+    "generic": "bendras",
+    "plane": "lėktuvas",
+    "quadcopter": "kvadrokopteris",
+    "coaxialHeli": "koaksialinis sraigtasparnis",
+    "helicopter": "sraigtasparnis",
+    "antennaTracker": "antenos sekiklis",
+    "groundStation": "antžeminė stotis",
+    "airship": "dirižablis",
+    "balloon": "balionas",
+    "rocket": "raketa",
+    "rover": "žemės robotas",
+    "boat": "valtis",
+    "submarine": "povandeninis aparatas",
+    "hexacopter": "heksakopteris",
+    "octocopter": "oktakopteris",
+    "tricopter": "trikopteris",
+    "flappingWing": "plasnojantis sparnas",
+    "kite": "aitvaras",
+    "companion": "palydovinis kompiuteris",
+    "gimbal": "gimbalas",
+    "parafoil": "parafoilis",
+    "dodecacopter": "dodekakopteris",
+    "camera": "kamera",
+    "chargingStation": "įkrovimo stotelė",
+    "servo": "servo",
+    "openDroneId": "Open Drone ID",
+    "decacopter": "dekakopteris",
+    "battery": "akumuliatorius",
+    "parachute": "parašiutas",
+    "log": "registratorius",
+    "winch": "lebedėlis",
+    "multirotor": "daugiasraigtis",
+    "illuminator": "apšvietiklis",
+    "spacecraft": "kosminis aparatas",
+    "other": "tipas {{n}}"
+  }
+}

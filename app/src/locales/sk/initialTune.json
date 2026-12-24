@@ -1,0 +1,120 @@
+{
+  "lead": "Štartovacie hodnoty pre nový multikopter podľa veľkosti vrtule a batérie: filtre gyroskopu a rýchlosti, limity zrýchlenia, krivka ťahu a napätia batérie. Nastavte ich pred prvým visením, potom odlaďte autotune. Označte tie, ktoré chcete zmeniť; nič sa neodošle, kým ich neskontrolujete a nezapíšete.",
+  "leadQuadPlane": "Štartovacie hodnoty pre vztlakové motory QuadPlane (hodnoty Q_A_ a Q_M_) podľa veľkosti vrtule a batérie. Nastavte ich pred prvým visením VTOL. Označte tie, ktoré chcete zmeniť; nič sa neodošle, kým ich neskontrolujete a nezapíšete.",
+  "notMulti": "Počiatočné ladenie je pre multikoptéry ArduPilot a QuadPlane. Toto vozidlo nemá žiadnu z hodnôt, ktoré nastavuje.",
+  "inch": "in",
+  "in": {
+    "prop": "Veľkosť vrtule",
+    "cells": "Počet článkov batérie",
+    "chemistry": "Typ batérie",
+    "cellVolts": "Článok plný / prázdny",
+    "cellMax": "Napätie článku pri plnom stave",
+    "cellMin": "Napätie článku pri prázdnom stave",
+    "flameEsc": "T-Motor Flame ESC",
+    "flameEscHelp": "lineárny ťah, PWM 1100–1940 µs",
+    "safety": "Nastaviť aj failsafe batérie a základné geofence"
+  },
+  "chem": {
+    "lipo": "LiPo",
+    "lipohv": "LiPo HV",
+    "liion": "Li-ion",
+    "custom": "Vlastná"
+  },
+  "err": {
+    "prop": "Veľkosť vrtule musí byť medzi 1 a 80 palcami.",
+    "cells": "Počet článkov musí byť celé číslo od 1 do 24.",
+    "cellMax": "Napätie plného článku musí byť medzi 3.5 a 4.5 V.",
+    "cellMin": "Napätie prázdneho článku musí byť medzi 2.5 a 3.8 V.",
+    "cellOrder": "Napätie prázdneho článku musí byť nižšie ako plného.",
+    "cellGap": "Napätia plného a prázdneho článku sú príliš blízko: napätie na armovanie by bolo nad plnou batériou."
+  },
+  "col": {
+    "param": "Hodnota",
+    "vehicle": "Vozidlo",
+    "suggested": "Navrhnutá",
+    "change": "Zmena"
+  },
+  "group": {
+    "filters": "Filtre",
+    "accel": "Limity zrýchlenia",
+    "motors": "Motory a ťah",
+    "battery": "Batéria",
+    "safety": "Failsafe a geofence"
+  },
+  "p": {
+    "gyroFilter": "Filter gyroskopu",
+    "accelFilter": "Filter akcelerometra",
+    "rollFltt": "Filter cieľa rýchlosti náklonu",
+    "rollFltd": "Filter D-člena rýchlosti náklonu",
+    "rollFlte": "Filter chyby rýchlosti náklonu",
+    "pitchFltt": "Filter cieľa rýchlosti sklonu",
+    "pitchFltd": "Filter D-člena rýchlosti sklonu",
+    "pitchFlte": "Filter chyby rýchlosti sklonu",
+    "yawFltt": "Filter cieľa rýchlosti bočenia",
+    "yawFltd": "Filter D-člena rýchlosti bočenia",
+    "yawFlte": "Filter chyby rýchlosti bočenia",
+    "rollFilt": "Filter rýchlosti náklonu",
+    "pitchFilt": "Filter rýchlosti sklonu",
+    "yawFilt": "Filter rýchlosti bočenia",
+    "accelRoll": "Max. zrýchlenie náklonu",
+    "accelPitch": "Max. zrýchlenie sklonu",
+    "accelYaw": "Max. zrýchlenie bočenia",
+    "acroYawP": "Zisk rýchlosti bočenia v Acro",
+    "acroYRate": "Rýchlosť bočenia v Acro",
+    "thrMixMan": "Miešanie plynu v ručných režimoch",
+    "thrustExpo": "Expo krivky ťahu",
+    "thrustHover": "Ťah pri visení",
+    "pwmMin": "Min. PWM motora",
+    "pwmMax": "Max. PWM motora",
+    "batVoltMax": "Napätie batérie pre škálovanie plného ťahu (max)",
+    "batVoltMin": "Napätie batérie pre škálovanie ťahu (min)",
+    "battArm": "Minimálne napätie na armovanie",
+    "battLow": "Nízke napätie batérie",
+    "battCrit": "Kritické napätie batérie",
+    "fsLowAct": "Akcia pri nízkom napätí batérie",
+    "fsCrtAct": "Akcia pri kritickom napätí batérie",
+    "fenceEnable": "Geofence",
+    "fenceType": "Typy geofence",
+    "fenceAction": "Akcia pri porušení geofence",
+    "fenceAltMax": "Max. výška geofence",
+    "fenceRadius": "Polomer geofence",
+    "acczP": "Vertikálne zrýchlenie P",
+    "acczI": "Vertikálne zrýchlenie I"
+  },
+  "opt": {
+    "fsLowAct": {
+      "2": "RTL"
+    },
+    "fsCrtAct": {
+      "1": "Pristáť"
+    },
+    "fenceEnable": {
+      "1": "zapnuté"
+    },
+    "fenceType": {
+      "7": "výška, kruh, polygón"
+    },
+    "fenceAction": {
+      "3": "SmartRTL, inak RTL, inak Pristátie"
+    }
+  },
+  "already": "Už nastavené",
+  "allSet": "Vozidlo už tieto hodnoty má.",
+  "picked_one": "{{count}} zo {{total}} zmien označených",
+  "picked_few": "{{count}} zo {{total}} zmien označených",
+  "picked_many": "{{count}} zo {{total}} zmien označených",
+  "picked_other": "{{count}} zo {{total}} zmien označených",
+  "reviewWrite_one": "Skontrolovať a zapísať {{count}} hodnotu",
+  "reviewWrite_few": "Skontrolovať a zapísať {{count}} hodnoty",
+  "reviewWrite_many": "Skontrolovať a zapísať {{count}} hodnoty",
+  "reviewWrite_other": "Skontrolovať a zapísať {{count}} hodnôt",
+  "next": "Po zapísaní",
+  "step1": "Nechajte vozidlo minútu visieť v režime Držanie výšky alebo Loiter, aby sa naučilo ťah potrebný na visenie (v režime Stabilize sa to nenaučí). Sledujte kmitanie a ak sa trasie, pristaňte.",
+  "step2": "Pristaňte a disarmujte, potom zvýšte mix plynu na 0.5 a nastavte regulátor vertikálneho zrýchlenia podľa naučeného ťahu na visenie.",
+  "hoverNow": "Naučený ťah na visenie: {{value}}",
+  "step3": "Nastavte harmonický notch zo záznamu letu:",
+  "step4": "Spustite autotune na každej osi, potom výsledok skontrolujte v grafe ladenia.",
+  "source": "Podľa príručky ArduPilot na ladenie (Setting the Aircraft Up for Tuning). Ide o východiskové hodnoty pre typický rám; pred letom skontrolujte každú hodnotu.",
+  "step1Q": "Nechajte vozidlo minútu visieť v režime QHOVER alebo QLOITER, aby sa naučilo ťah VTOL na visenie. Sledujte kmitanie a ak sa trasie, pristaňte.",
+  "step4Q": "Spustite QAUTOTUNE na každej osi, aby sa vyladil regulátor vztlaku, potom výsledok skontrolujte v grafe ladenia."
+}

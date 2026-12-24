@@ -1,0 +1,36 @@
+{
+  "lead": "AUTOTUNE leti kao FBWA i uči pojačanja za valjanje, propinjanje i skretanje iz vaših pomaka palice. Avion na zadanim pojačanjima ga treba rano: ona su tek polazna točka.",
+  "level": "Koliko čvrsto",
+  "levelHelp": "AUTOTUNE_LEVEL. Koristite 6 za prvo podešavanje na većini aviona, 2 ili 3 za veliku jedrilicu. Više birajte tek nakon dobrog prvog podešavanja.",
+  "levelKeep": "0: zadrži moje brzine valjanja i propinjanja",
+  "levelUsual": "6: većina aviona",
+  "noAxes": "Nijedna os nije odabrana, pa AUTOTUNE nema što podesiti.",
+  "yawOff": "Skretanje se preskače na ovom avionu: njegov regulator brzine skretanja je isključen (YAW_RATE_ENABLE je 0). To je uobičajeno za većinu aviona.",
+  "startWith": "AUTOTUNE započinje s:",
+  "slot": "položajem prekidača načina {{n}}",
+  "switch": "RC{{n}} prebačen gore",
+  "noStart": "Ništa na radiju još ne pokreće AUTOTUNE. Dodijelite mu položaj na prekidaču načina ili vlastiti prekidač koji podešava u načinu kojim letite:",
+  "toModes": "Otvori Načine leta",
+  "useChannel": "Koristi za AUTOTUNE",
+  "before": "Prije leta",
+  "prep": {
+    "1": "Kalibrirajte radio, tako da puni otklon palice daje puni hod.",
+    "2": "Provjerite svaku upravljačku površinu na stranici Upravljačke površine. AUTOTUNE ne može spasiti avion s obrnutom.",
+    "3": "Postavite najnižu i najvišu brzinu zraka, i kalibrirajte senzor brzine zraka ako postoji.",
+    "4": "Odaberite miran dan i drugu osobu koja će čitati poruke naglas."
+  },
+  "scaling": "Brzina za koju su pojačanja",
+  "scalingHelp": "SCALING_SPEED. Postavite je blizu brzine krstarenja prije podešavanja. Kasnija promjena kvari podešavanje.",
+  "flight": "Let za podešavanje",
+  "slow": "Uči samo iznad {{v}} m/s, najniže brzine zraka aviona.",
+  "steps": {
+    "1": "Poletite u FBWA ili MANUAL, popnite se na sigurnu visinu i prebacite na AUTOTUNE.",
+    "2": "Valjanje: brzo gurnite palicu na jednu stranu, držite dok se avion ne nagne, zatim brzo na drugu stranu.",
+    "3": "Ponavljajte uz kratke pauze dok poruka ne kaže da je valjanje završeno. Traje oko 20 pomaka.",
+    "4": "Isto učinite palicom za propinjanje. Pazite na visinu i brzinu.",
+    "5": "Ako avion počne tresti, odmah se vratite na FBWA i sletite.",
+    "6": "Izađite iz AUTOTUNE kad svaka os kaže da je završeno. Završena os se sprema; nedovršena se može vratiti na stara pojačanja."
+  },
+  "after": "Zatim letite u FBWA da osjetite nova pojačanja. Dvije postavke ostaju za ručno podešavanje: PTCH2SRV_RLL održava visinu u zaokretima, NAVL1_PERIOD određuje koliko čvrsto avion prati liniju.",
+  "source": "Iz ArduPilotove stranice Automatic tuning with AUTOTUNE (ardupilot.org, Plane)."
+}

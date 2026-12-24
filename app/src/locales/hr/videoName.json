@@ -1,0 +1,25 @@
+{
+  "camera": "Kamera {{n}}",
+  "udpPort": "UDP {{port}}",
+  "rtsp": "RTSP {{path}}",
+  "mjpeg": "MJPEG {{path}}",
+  "menu": "Naziv i vozilo",
+  "name": "Naziv prijenosa",
+  "namePlaceholder": "npr. Kamera ispod",
+  "vehicle": "Dolazi od",
+  "auto": "Sam odredi",
+  "autoIs": "Sam odredi ({{name}})",
+  "none": "Nema vozila",
+  "how": {
+    "user": "Vi ste odabrali ovo vozilo",
+    "link": "Kamera ove izravne veze",
+    "address": "Poslano s adrese ovog vozila",
+    "only": "Jedino povezano vozilo"
+  },
+  "url": "Adresa",
+  "hud": "HUD",
+  "hudOtherHelp2": "HUD prikazuje {{hud}}, aktivno vozilo, preko videa iz {{video}}.",
+  "hudOtherClick": "Kliknite da {{video}} postane aktivan.",
+  "noCameraHelp": "{{hud}} nema kameru, pa video ostaje na posljednjoj.",
+  "noCamera": "nema kamere"
+}

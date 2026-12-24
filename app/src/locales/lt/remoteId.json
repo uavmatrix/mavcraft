@@ -1,0 +1,157 @@
+{
+  "chip": "RID",
+  "chipTitle": "Remote ID: ko reikia transliacijai. Spustelėkite, kad pamatytumėte išsamiau.",
+  "chipAria": "Remote ID, {{state}}",
+  "title": "Remote ID",
+  "allGood": "Transliuojama, galima armuoti",
+  "tone": {
+    "ok": "Paruošta",
+    "warn": "Patikrinti",
+    "bad": "Nepasiruošęs"
+  },
+  "enforced": "Šis aparatas neleis armuoti, kol Remote ID nebus paruoštas (DID_OPTIONS).",
+  "openSetup": "Remote ID sąranka",
+  "check": {
+    "transmitter": "Siųstuvas",
+    "location": "Jūsų vieta",
+    "operator": "Operatoriaus ID",
+    "aircraft": "Orlaivio ID",
+    "sending": "Siunčiama"
+  },
+  "why": {
+    "noTransmitter": "Negirdėti",
+    "transmitterQuiet": "Kelias sekundes būsenos nėra",
+    "goodToArm": "Galima armuoti",
+    "transmitterSays": "{{error}}",
+    "no_fix": "Nėra padėties. Nustatykite savo padėtį žemiau.",
+    "stale": "Padėtis nebesiunčiama",
+    "no_home": "Aparatas dar neturi namų padėties",
+    "not_set": "Taškas neįvestas",
+    "src": {
+      "live": "Gyvas GPS",
+      "takeoff": "Kilimo taškas",
+      "fixed": "Fiksuotas taškas"
+    },
+    "value": "{{value}}",
+    "notSet": "Nenustatyta",
+    "fromTransmitter": "Nenustatyta čia (paties siųstuvo)",
+    "sendingOff": "Išjungta",
+    "sendingOk": "Kas sekundę",
+    "notSending": "Nieko nesiunčiama",
+    "id": {
+      "too_long": "Per ilgas: ne daugiau kaip 20 simbolių",
+      "bad_chars": "Tik paprastos raidės, skaitmenys ir simboliai (be diakritinių ženklų ir tarpų)",
+      "format": "Netinkamas formatas",
+      "checksum": "Kontrolinis simbolis nesutampa: klaida arba neteisinga slaptoji dalis"
+    }
+  },
+  "region": {
+    "faa": "JAV (FAA)",
+    "eu": "ES (EASA)",
+    "other": "Kita"
+  },
+  "ua": {
+    "0": "Nedeklaruota",
+    "1": "Lėktuvas",
+    "2": "Multikopteris arba sraigtasparnis",
+    "3": "Giroplanas",
+    "4": "VTOL (hibridinė kėlimo jėga)",
+    "5": "Ornitopteris",
+    "6": "Planeris",
+    "7": "Aitvaras",
+    "8": "Laisvas balionas",
+    "9": "Pririštas balionas",
+    "10": "Oro laivas",
+    "11": "Laisvasis kritimas arba parašiutas",
+    "12": "Raketa",
+    "13": "Pririštas orlaivis",
+    "14": "Antžeminė kliūtis",
+    "15": "Kita"
+  },
+  "idType": {
+    "1": "Serijinis numeris (ANSI/CTA-2063)",
+    "2": "CAA registracija",
+    "3": "UTM priskirtas ID",
+    "4": "Sesijos ID"
+  },
+  "euCategory": {
+    "0": "Nedeklaruota",
+    "1": "Atvira",
+    "2": "Specifinė",
+    "3": "Sertifikuota"
+  },
+  "setup": {
+    "lead": "Remote ID transliuoja, kas ir kur yra šis orlaivis bei kur stovi jo operatorius. Siųstuvas aparato padėtį paima iš autopiloto. MavCraft siunčia visa kita: jūsų vietą kas sekundę, operatoriaus ID, trumpą aprašymą ir orlaivio ID.",
+    "legal": "Taisyklės skiriasi priklausomai nuo šalies. Naudokite operatoriaus ir orlaivio numerius, kuriuos gavote registruodamiesi, ir siųstuvą, patvirtintą vietai, kurioje skraidote.",
+    "notFitted": "Šis aparatas dar neturi Remote ID. Įjunkite jį žemiau ir prijunkite Remote ID siųstuvą (pavyzdžiui, ArduRemoteID) prie nuoseklaus prievado arba CAN magistralės.",
+    "vehicle": "Aparatas",
+    "enable": "Remote ID",
+    "on": "Įjungta",
+    "off": "Išjungta",
+    "none": "Nėra",
+    "mavPort": "Siųstuvas prie nuoseklaus prievado",
+    "mavPortHelp": "Nuoseklus prievadas, prie kurio prijungtas siųstuvas (MAVLink). Nėra, kai jis yra CAN magistralėje.",
+    "canDriver": "Siųstuvas CAN",
+    "canDriverHelp": "CAN tvarkyklė, prie kurios prijungtas siųstuvas (DroneCAN).",
+    "noPort": "Pasirinkite nuoseklų prievadą arba CAN tvarkyklę, prie kurios prijungtas siųstuvas, tada perkraukite.",
+    "options": "Parinktys",
+    "optionsHelp": "Taikyti armuojant neleidžia armuoti, kol siųstuvas, jūsų vieta ir ID nebus paruošti.",
+    "opt": {
+      "0": "Taikyti armuojant",
+      "0Help": "Neleisti armuoti, kol Remote ID nepasiruošęs",
+      "1": "Leisti padėtį be GPS",
+      "1Help": "Neskelbti avarijos, kai skraidoma be GPS fiksacijos",
+      "2": "Užrakinti orlaivio ID",
+      "2Help": "Pirmą gautą serijinį numerį visam laikui įrašyti skrydžio valdiklyje. Vėliau jo pakeisti nebus galima."
+    },
+    "baroAcc": "Barometro tikslumas",
+    "baroAccHelp": "Barometro vertikalus tikslumas, kaip įrengta. -1 palieka nežinomą.",
+    "px4Arm": "Armavimo patikra",
+    "aircraft": "Orlaivio ID (aparatas {{sysid}})",
+    "aircraftLead": "Kiekvienas aparatas turi savo. ArduPilot jo reikia armuoti, nebent ID užrakintas skrydžio valdiklyje. Palikite tuščią, jei jūsų siųstuvas siunčia savo serijinį numerį.",
+    "uaType": "Orlaivio tipas",
+    "idType": "ID tipas",
+    "uasId": "Orlaivio ID",
+    "uasIdPlaceholder": "Nenustatyta",
+    "serialHelp": "Kaip nurodyta ant orlaivio arba siųstuvo: 4 simbolių gamintojo kodas, ilgio simbolis, tada serijinis numeris (be O ir I).",
+    "uasIdHelp": "Iki 20 simbolių.",
+    "operator": "Operatorius",
+    "send": "Siųsti aparatams",
+    "sendHelp": "Jūsų vieta ir ID siunčiami kiekvienam aparatui su Remote ID, kas sekundę. Aparatai be jo nieko negauna.",
+    "offNote": "Nieko nesiunčiama. Aparatai, kurie reikalauja Remote ID, neleis armuoti.",
+    "offArmed": "Nieko nesiunčiama. Armuotas aparatas nebetransliuoja, kur jūs esate.",
+    "region": "Taisyklės",
+    "regionHelp": {
+      "faa": "JAV taisyklės: reikalinga jūsų gyva padėtis.",
+      "eu": "ES ir JK taisyklės: operatoriaus numeris su kontroliniu simboliu, leidžiama kilimo arba fiksuota vieta.",
+      "other": "Kitos šalys: ID siunčiami, kaip įvesta. ES ar JK operatoriaus numeris niekada nesiunčia savo 3 slaptų simbolių."
+    },
+    "operatorId": "Operatoriaus ID",
+    "operatorIdHelp": {
+      "faa": "JAV neprivaloma (FAA registracijos numeris).",
+      "eu": "Visas ES ar JK operatoriaus numeris su 3 slaptais simboliais pabaigoje. Transliuojami tik pirmieji 16 simbolių.",
+      "other": "Jūsų operatoriaus registracijos numeris, iki 20 simbolių. ES ar JK numeriui transliuojami tik pirmieji 16 simbolių."
+    },
+    "euBroadcast": "Galioja. Transliuojama kaip {{id}}.",
+    "selfId": "Aprašymas",
+    "selfIdHelp": "Neprivaloma, iki 23 simbolių, transliuojama kaip įvesta (pvz., „Survey, field 4“).",
+    "euCategory": "Kategorija",
+    "euClass": "Klasė",
+    "location": "Operatoriaus vieta",
+    "locationSource": "Iš",
+    "faaLive": "JAV taisyklės: jūsų gyva padėtis (čia esantis GPS arba šio kompiuterio vieta).",
+    "srcHelp": {
+      "live": "Jūsų gyva padėtis: GPS šiame kompiuteryje ar tinkle arba šio kompiuterio vieta.",
+      "takeoff": "Kiekvieno aparato namų (kilimo) taškas.",
+      "fixed": "Įvestas taškas, pavyzdžiui, kur stovite dienos metu."
+    },
+    "point": "Taškas",
+    "pointHelp": "Platuma ir ilguma laipsniais, aukštis metrais virš jūros lygio (neprivaloma).",
+    "lat": "Platuma",
+    "lon": "Ilguma",
+    "alt": "Aukštis, m",
+    "badPoint": "Tai nėra tinkama platuma ir ilguma.",
+    "useMine": "Naudoti mano padėtį dabar",
+    "useHome": "Naudoti aparato namų padėtį"
+  }
+}

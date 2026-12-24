@@ -1,0 +1,118 @@
+{
+  "lead": "Početne vrijednosti za novi multikopter, prema veličini propelera i bateriji: filtri žiroskopa i brzine, granice ubrzanja, krivulja potiska i naponi baterije. Postavite ih prije prvog lebdenja, zatim letite autotune. Označite one koje želite promijeniti; ništa se ne šalje dok ne pregledate i ne zapišete.",
+  "leadQuadPlane": "Početne vrijednosti za motore za uzgon QuadPlanea (vrijednosti Q_A_ i Q_M_), prema veličini propelera i bateriji. Postavite ih prije prvog VTOL lebdenja. Označite one koje želite promijeniti; ništa se ne šalje dok ne pregledate i ne zapišete.",
+  "notMulti": "Početno ugađanje je za ArduPilot multikoptere i QuadPlaneove. Ovo vozilo nema nijednu od vrijednosti koje postavlja.",
+  "inch": "in",
+  "in": {
+    "prop": "Veličina propelera",
+    "cells": "Ćelije baterije",
+    "chemistry": "Vrsta baterije",
+    "cellVolts": "Ćelija puna / prazna",
+    "cellMax": "Napon ćelije kad je puna",
+    "cellMin": "Napon ćelije kad je prazna",
+    "flameEsc": "T-Motor Flame ESC",
+    "flameEscHelp": "linearni potisak, PWM 1100–1940 µs",
+    "safety": "Također postavi failsafe baterije i osnovnu geoogradu"
+  },
+  "chem": {
+    "lipo": "LiPo",
+    "lipohv": "LiPo HV",
+    "liion": "Li-ion",
+    "custom": "Prilagođeno"
+  },
+  "err": {
+    "prop": "Veličina propelera mora biti između 1 i 80 inča.",
+    "cells": "Broj ćelija mora biti cijeli broj od 1 do 24.",
+    "cellMax": "Napon pune ćelije mora biti između 3,5 i 4,5 V.",
+    "cellMin": "Napon prazne ćelije mora biti između 2,5 i 3,8 V.",
+    "cellOrder": "Napon prazne ćelije mora biti niži od napona pune.",
+    "cellGap": "Naponi pune i prazne ćelije su preblizu: napon za armiranje bio bi iznad pune baterije."
+  },
+  "col": {
+    "param": "Vrijednost",
+    "vehicle": "Vozilo",
+    "suggested": "Predloženo",
+    "change": "Promjena"
+  },
+  "group": {
+    "filters": "Filtri",
+    "accel": "Granice ubrzanja",
+    "motors": "Motori i potisak",
+    "battery": "Baterija",
+    "safety": "Failsafe i geoograda"
+  },
+  "p": {
+    "gyroFilter": "Filtar žiroskopa",
+    "accelFilter": "Filtar akceleracije",
+    "rollFltt": "Filtar cilja brzine valjanja",
+    "rollFltd": "Filtar D-člana brzine valjanja",
+    "rollFlte": "Filtar pogreške brzine valjanja",
+    "pitchFltt": "Filtar cilja brzine propinjanja",
+    "pitchFltd": "Filtar D-člana brzine propinjanja",
+    "pitchFlte": "Filtar pogreške brzine propinjanja",
+    "yawFltt": "Filtar cilja brzine skretanja",
+    "yawFltd": "Filtar D-člana brzine skretanja",
+    "yawFlte": "Filtar pogreške brzine skretanja",
+    "rollFilt": "Filtar brzine valjanja",
+    "pitchFilt": "Filtar brzine propinjanja",
+    "yawFilt": "Filtar brzine skretanja",
+    "accelRoll": "Najveće ubrzanje valjanja",
+    "accelPitch": "Najveće ubrzanje propinjanja",
+    "accelYaw": "Najveće ubrzanje skretanja",
+    "acroYawP": "Pojačanje brzine skretanja u Acro",
+    "acroYRate": "Brzina skretanja u Acro",
+    "thrMixMan": "Miks gasa u ručnim načinima",
+    "thrustExpo": "Expo krivulje potiska",
+    "thrustHover": "Potisak za lebdenje",
+    "pwmMin": "Najmanji PWM motora",
+    "pwmMax": "Najveći PWM motora",
+    "batVoltMax": "Napon baterije za skaliranje punog potiska (najveći)",
+    "batVoltMin": "Napon baterije za skaliranje potiska (najmanji)",
+    "battArm": "Najmanji napon za armiranje",
+    "battLow": "Napon niske baterije",
+    "battCrit": "Kritični napon baterije",
+    "fsLowAct": "Radnja pri niskoj bateriji",
+    "fsCrtAct": "Radnja pri kritičnoj bateriji",
+    "fenceEnable": "Geoograda",
+    "fenceType": "Vrste geoograde",
+    "fenceAction": "Radnja pri prekoračenju geoograde",
+    "fenceAltMax": "Najveća visina geoograde",
+    "fenceRadius": "Polumjer geoograde",
+    "acczP": "Vertikalna akceleracija P",
+    "acczI": "Vertikalna akceleracija I"
+  },
+  "opt": {
+    "fsLowAct": {
+      "2": "RTL"
+    },
+    "fsCrtAct": {
+      "1": "Sleti"
+    },
+    "fenceEnable": {
+      "1": "uključeno"
+    },
+    "fenceType": {
+      "7": "visina, krug, poligon"
+    },
+    "fenceAction": {
+      "3": "SmartRTL, inače RTL, inače Sleti"
+    }
+  },
+  "already": "Već postavljeno",
+  "allSet": "Vozilo već ima ove vrijednosti.",
+  "picked_one": "{{count}} od {{total}} promjena označeno",
+  "picked_few": "{{count}} od {{total}} promjena označeno",
+  "picked_other": "{{count}} od {{total}} promjena označeno",
+  "reviewWrite_one": "Pregledajte i zapišite {{count}} vrijednost",
+  "reviewWrite_few": "Pregledajte i zapišite {{count}} vrijednosti",
+  "reviewWrite_other": "Pregledajte i zapišite {{count}} vrijednosti",
+  "next": "Nakon zapisivanja",
+  "step1": "Lebdite u AltHold ili Loiteru minutu da vozilo nauči potisak za lebdenje (Stabilize to ne uči). Pazite na oscilacije i sletite ako se trese.",
+  "step2": "Sletite i disarmirajte, zatim podignite miks gasa na 0,5 i postavite regulator vertikalne akceleracije prema naučenom potisku za lebdenje.",
+  "hoverNow": "Naučeni potisak za lebdenje: {{value}}",
+  "step3": "Postavite harmonijski notch iz zapisa leta:",
+  "step4": "Letite autotune na svakoj osi, zatim provjerite rezultat na grafu ugađanja.",
+  "source": "Iz ArduPilot vodiča za ugađanje (Setting the Aircraft Up for Tuning). Ovo su polazne točke za tipičan okvir; provjerite svaku vrijednost prije leta.",
+  "step1Q": "Lebdite u QHOVER ili QLOITER minutu da vozilo nauči VTOL potisak za lebdenje. Pazite na oscilacije i sletite ako se trese.",
+  "step4Q": "Letite QAUTOTUNE na svakoj osi da podesite regulator uzgona, zatim provjerite rezultat na grafu ugađanja."
+}

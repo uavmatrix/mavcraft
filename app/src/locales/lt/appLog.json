@@ -1,0 +1,31 @@
+{
+  "level": "Lygis",
+  "filters": {
+    "all": "Visi",
+    "info": "Info+",
+    "warn": "Įspėjimai+",
+    "error": "Klaidos"
+  },
+  "search": "Ieškoti žurnale",
+  "counts": "{{lines}} eilučių · {{warnings}} įspėjimų · {{errors}} klaidų",
+  "countsTip": "Eilutėse, kurias šis rodinys laiko (naujausios 5000).",
+  "pause": "Pristabdyti",
+  "resume": "Tęsti",
+  "pauseTip": "Nebepridėti naujų eilučių, kad galėtumėte skaityti",
+  "resumeTip": "Pasivyti ir toliau pridėti naujas eilutes",
+  "copy": "Kopijuoti",
+  "copyTip": "Kopijuoti rodomas eilutes (taikomas filtras ir paieška)",
+  "copied": "Nukopijuota žurnalo eilučių: {{count}}",
+  "clearTip": "Išvalyti šį rodinį (žurnalo failas išsaugomas)",
+  "noMatch": "Atitinkančių eilučių nėra.",
+  "older": "{{count}} senesnių atitinkančių eilučių nepiešiama. Kopijuojant paimamos visos.",
+  "latest": "Pereiti prie naujausios",
+  "export": "Eksportuoti",
+  "exportTip": "Įrašyti į failą",
+  "exportShown": "Rodomos eilutės ({{count}}) kaip .txt",
+  "exportFile": "Visas žurnalo failas",
+  "exported": "Įrašyta {{path}}",
+  "exportFailed": "Nepavyko įrašyti: {{error}}",
+  "exportText": "Rodomos eilutės kaip tekstas (.txt)",
+  "exportCsv": "Rodomos eilutės kaip CSV (.csv)"
+}

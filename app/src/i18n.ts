@@ -19,6 +19,11 @@ import el from "./locales/el.json";
 import hu from "./locales/hu.json";
 import nb from "./locales/nb.json";
 import ro from "./locales/ro.json";
+import sk from "./locales/sk.json";
+import bg from "./locales/bg.json";
+import hr from "./locales/hr.json";
+import srLatn from "./locales/sr-Latn.json";
+import lt from "./locales/lt.json";
 import ms from "./locales/ms.json";
 import th from "./locales/th.json";
 import uk from "./locales/uk.json";
@@ -67,8 +72,13 @@ const roots: Record<LangCode, Record<string, unknown>> = {
   da,
   nb,
   cs,
+  sk,
   hu,
   ro,
+  bg,
+  hr,
+  "sr-Latn": srLatn,
+  lt,
   el,
   he,
   ar,

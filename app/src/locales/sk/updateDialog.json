@@ -1,0 +1,15 @@
+{
+  "title": "Je dostupná nová verzia",
+  "body": "{{appName}} {{version}} je dostupná. Vy máte {{current}}.",
+  "hint": "Aplikáciu {{appName}} môžete aktualizovať v nastaveniach aplikácie.",
+  "dontShow": "Už nezobrazovať",
+  "open": "Otvoriť nastavenia aplikácie",
+  "close": "Zavrieť",
+  "updateNow": "Aktualizovať teraz",
+  "downloading": "Sťahuje sa…",
+  "downloadingPct": "Sťahuje sa… {{pct}} %",
+  "installing": "Inštaluje sa, {{appName}} sa reštartuje…",
+  "armed": "Nie počas armovania vozidla. Najskôr ho disarmujte, alebo aktualizujte po pristátí.",
+  "download": "Stiahnuť",
+  "mobileHint": "Sťahuje sa vo vašom prehliadači. Otvorte súbor, aby sa nainštaloval cez túto verziu; vaše nastavenia zostanú."
+}

@@ -1,0 +1,133 @@
+{
+  "written": "Upisano je parametara: {{n}}",
+  "vtol": {
+    "ask": "Da li ovaj avion poleće i sleće vertikalno pomoću potisnih motora (QuadPlane, tiltrotor ili tailsitter)?",
+    "yes": "Da, poleće vertikalno",
+    "yesConfirm": "Kliknite ponovo da uključite VTOL (Q_ENABLE = 1)",
+    "no": "Ne? Ništa se ne menja: pritisnite Dalje.",
+    "after": "Da postavlja Q_ENABLE na 1. VTOL podešavanja (ram, potisni motori, frekvencija petlje) pojavljuju se nakon ponovnog pokretanja autopilota; čarobnjak zatim dodaje korake za QuadPlane.",
+    "enabled": "VTOL uključen. Ponovo pokrenite autopilot da podesite potisne motore.",
+    "on": "VTOL je uključen (Q_ENABLE = 1). Izaberite okvir potisnih motora na stranici Ram.",
+    "toFrame": "Otvori Ram",
+    "noParam": "Ovaj firmver aviona je napravljen bez podrške za QuadPlane.",
+    "off": "Nije VTOL? Isključi VTOL",
+    "offConfirm": "Kliknite ponovo da isključite VTOL (Q_ENABLE = 0)",
+    "disabled": "VTOL isključen. Ponovo pokrenite autopilot da letite kao običan avion.",
+    "offAfter": "Isključivanje VTOL-a postavlja Q_ENABLE na 0. Posle ponovnog pokretanja podešavanja potisnih motora i stranice QuadPlane nestaju, a avion leti kao običan avion sa fiksnim krilima."
+  },
+  "frame": {
+    "vtolOn": "VTOL je uključen za ovaj avion (Q_ENABLE = 1). Klasa i tip okvira ispod su samo za potisne motore VTOL-a, a ne za sam avion.",
+    "vtolOffHint": "Običan avion sa fiksnim krilima bez potisnih motora treba da ima isključen VTOL.",
+    "fixedWing": "Avion sa fiksnim krilima nema okvir motora za izbor. Podesite upravljačke površine i motor gasa pod Servo izlazima.",
+    "toServos": "Otvori Servo izlaze",
+    "toVtol": "Imate potisne motore? Otvori VTOL",
+    "liftClass": "Klasa okvira potisnih motora",
+    "liftType": "Tip okvira potisnih motora"
+  },
+  "loop": {
+    "lead": "Koliko često autopilot izvršava svoju kontrolnu petlju. ArduPlane neće armovati QuadPlane ispod 100 Hz i sam postavlja 300 Hz kada se VTOL uključi.",
+    "param": "Frekvencija glavne petlje",
+    "tooLow": "{{rate}} Hz je ispod 100 Hz: vozilo se neće armovati (\"quadplane needs SCHED_LOOP_RATE >= 100\").",
+    "set": "Postavi {{rate}} Hz",
+    "sizes": "Većina QuadPlane-ova ne treba više od 300 Hz. Vrlo mali (ispod 1 kg) mogu da dobiju od 400 Hz; teži samo imaju veće zapise. Ponovo pokrenite posle promene."
+  },
+  "hover": {
+    "lead": "Prvo poletanje neuštimovanog QuadPlane-a je najrizičniji trenutak njegovog veka. Ove vrednosti čine prvo lebdenje blagim.",
+    "mixMan": "Ručno mešanje gasa",
+    "mixManHelp": "Q_A_THR_MIX_MAN. 0,1 za prve letove.",
+    "thstHover": "Gas za lebdenje",
+    "thstHoverHelp": "Q_M_THST_HOVER. 0,25 ili manje od očekivanog gasa za lebdenje; malo je bezbedno. Kasnije se uči u letu.",
+    "use": "Koristi vrednosti za prvi let ({{values}})",
+    "alreadySet": "Vrednosti za prvi let su postavljene",
+    "before": "Pre leta",
+    "prep": {
+      "1": "Proverite redosled i smer motora na stranici Test motora i da li je postavljen ispravan okvir.",
+      "2": "Proverite da se motori okreću čisto na Q_M_SPIN_ARM i daju malo potiska na Q_M_SPIN_MIN.",
+      "3": "Kalibrišite radio i postavite prekidač za armovanje/disarmovanje, pa ga proverite.",
+      "4": "Izaberite miran dan. Držite posmatrače i sebe na bezbednoj daljini."
+    },
+    "flight": "Prvo lebdenje, u QSTABILIZE",
+    "steps": {
+      "1": "Prebacite na QSTABILIZE. Ne poletajte u QHOVER dok se držanje visine nije isprobalo u letu.",
+      "2": "Armujte, pa odmah disarmujte da proverite da li disarmovanje radi.",
+      "3": "Ponovo armujte i polako podižite gas, pazeći na oscilacije.",
+      "4": "Čim se podigne, nežno ga spustite i disarmujte.",
+      "5": "Ako je izgledalo stabilno, ponovo poletite i lebdite oko 1 m visine.",
+      "6": "Dajte male (oko 5°) ulaze valjanja i propinjanja.",
+      "7": "Odmah sletite ako osciluje. Smanjite pojačanja brzine (Q_A_RAT_*) pre novog pokušaja."
+    },
+    "source": "Iz ArduPilot-ovog procesa podešavanja QuadPlane-a (ardupilot.org, Plane › QuadPlane VTOL tuning)."
+  },
+  "qwik": {
+    "lead": "Quicktune u letu podiže pojačanja brzine VTOL-a dok ne vidi oscilaciju, pa ih vraća. Radi samo u QHOVER, QLOITER i GUIDED.",
+    "enable": "Uključi Quicktune",
+    "axes": "Ose za podešavanje",
+    "axis": {
+      "roll": "Valjanje",
+      "pitch": "Propinjanje",
+      "yaw": "Skretanje"
+    },
+    "switch": "Prekidač Quicktune:",
+    "threePos": "(3 položaja: nizak zaustavlja i vraća, srednji podešava, visok čuva)",
+    "twoPos": "(2 položaja: visok podešava, nizak zaustavlja i vraća; čuva samo vreme automatskog čuvanja)",
+    "switchKind": "Tip prekidača (QWIK_OPTIONS):",
+    "kind3": "3-položajni",
+    "kind2": "2-položajni",
+    "noAutoSave": "Prekidač sa 2 položaja ne može da sačuva podešavanje: postavite automatsko čuvanje ispod, inače se pojačanja vraćaju kada prebacite na nizak položaj ili kada sletite.",
+    "noSwitch": "Još nijedan RC prekidač ne pokreće Quicktune (RCx_OPTION 181). Izaberite slobodan kanal za 3-položajni prekidač (radi i 2-položajni kada postavite tip prekidača i vreme automatskog čuvanja):",
+    "pick": "Kanal…",
+    "channel": "RC{{n}} (sada: {{now}})",
+    "useChannel": "Koristi za Quicktune",
+    "autoSave": "Automatski sačuvaj posle",
+    "autoSaveHelp": "Čuva podešavanje toliko sekundi nakon završetka. 0 = čuva pri visokom položaju prekidača.",
+    "flight": "Let za podešavanje",
+    "steps": {
+      "1": "Izaberite miran dan i otvoren prostor sa dobrim GPS-om. Pratite poruke: podešavanje tamo javlja rezultat.",
+      "2": "Prekidač Quicktune stavite na nizak položaj, pa armujte i poletite u QLOITER. Penjite se na oko 3 m.",
+      "3": "Prebacite prekidač na podešavanje. Pomeranje palica pauzira podešavanje; nastavlja se nekoliko sekundi nakon što se palice centriraju.",
+      "4": "Ako jako osciluje, prebacite na nizak položaj da zaustavite i vratite stara pojačanja. Zaustavlja se i samo ako se nagne više nego QWIK_ANGLE_MAX.",
+      "5": "Kada kaže da je gotovo, prebacite na visok položaj da sačuvate (ili sačekajte automatsko čuvanje).",
+      "6": "Sletite i disarmujte."
+    },
+    "source": "Iz ArduPilot-ove stranice o VTOL Quicktune-u (ardupilot.org, Plane › Quicktune)."
+  },
+  "rtl": {
+    "lead": "Pri Povratku (RTL) avion se penje ili spušta do ove visine iznad početnog položaja i leti nazad. Postavite je iznad drveća, jarbola i brda oko poletišta.",
+    "alt": "Visina povratka",
+    "altHelp": "Iznad početnog položaja. -1 zadržava visinu na kojoj je. Rally tačke koriste svoju visinu.",
+    "vtol": "Povratak QuadPlane-a",
+    "qMode": "VTOL sletanje pri povratku",
+    "qModeHelp": "Q_RTL_MODE",
+    "qModes": {
+      "0": "Isključeno: kruži iznad početnog položaja kao avion",
+      "1": "Prebaci na QRTL blizu početnog položaja",
+      "2": "VTOL prilaz",
+      "3": "Uvek QRTL umesto RTL"
+    },
+    "qAlt": "Visina QRTL-a",
+    "qAltHelp": "Visina ka kojoj se QRTL prvo kreće (Q_RTL_ALT)."
+  },
+  "servos": {
+    "lead": "Pre prvog uključivanja servoa: proverite da nijedan motor nije na dva izlaza i ograničite upravljačke površine, da pogrešan trim ili smer ne bi nagnao servo do krajnjeg položaja. Trim i smerove podesite posle.",
+    "duplicate": "{{fn}} je na više od jednog izlaza: {{outs}}. Svaki motor treba da ima sopstveni izlaz.",
+    "travelLead": "Hod upravljačkih površina ({{n}} izlaza):",
+    "safe": "Ograniči na {{min}}–{{max}} µs, trim {{trim}}",
+    "safeDone": "Ograničeno na 1400–1600 µs",
+    "default": "Pun hod {{min}}–{{max}} µs, trim {{trim}}",
+    "defaultDone": "Na punom hodu 1100–1900 µs",
+    "confirm": "Kliknite ponovo da upišete {{n}} vrednosti",
+    "vtolTitle": "VTOL izlazi",
+    "bothOn": "Tailsitter (Q_TAILSIT_ENABLE) i tiltrotori (Q_TILT_ENABLE) su oba uključena. ArduPlane se zaustavlja pri pokretanju uz poruku \"set TAILSIT_ENABLE 0 or TILT_ENABLE 0\". Zadržite jedan:",
+    "keepTilt": "To je tiltrotor",
+    "keepTailsitter": "To je tailsitter",
+    "singleDual": "Okvir Single/Dual (Q_FRAME_CLASS 10) je ili tailsitter ili bikopter tiltrotor (Q_TILT_TYPE 3). Koji je?",
+    "tailsitter": "Tailsitter",
+    "bicopter": "Bikopter tiltrotor",
+    "bicopterReadAgain": "Tiltrotori su uključeni, ali Q_TILT_TYPE još nije pročitan. Izaberite Bikopter ponovo da ga postavite na 3 pre ponovnog pokretanja, inače se tailsitter uključi i pri pokretanju.",
+    "tiltOff": "{{outs}} pokreću tilt servo, ali su tiltrotori isključeni (Q_TILT_ENABLE 0).",
+    "tiltOn": "Uključi tiltrotore",
+    "mask": "Motori koji se naginju (Q_TILT_MASK):",
+    "maskEmpty": "Tiltrotori su uključeni, ali nijedan motor nije označen kao nagibni (Q_TILT_MASK 0). Štiklirajte motore koji se naginju:",
+    "motor": "Motor {{n}}"
+  }
+}

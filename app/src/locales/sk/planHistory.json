@@ -1,0 +1,15 @@
+{
+  "undo": "Späť",
+  "redo": "Znova",
+  "found": "Neuložený plán z vašej poslednej relácie",
+  "items": "Položky misie: {{n}}",
+  "zones": "Zóny geofence: {{n}}",
+  "rally": "Záložné body: {{n}}",
+  "savedAt": "uložené {{when}}",
+  "restore": "Obnoviť",
+  "discard": "Zahodiť",
+  "later": "Rozhodnúť neskôr",
+  "startToast": "Neuložený plán z vašej poslednej relácie bol zachovaný. Otvorte Plán a obnovte ho.",
+  "keyUndo": "Vrátiť úpravu v Pláne",
+  "keyRedo": "Znova vykonať úpravu v Pláne"
+}

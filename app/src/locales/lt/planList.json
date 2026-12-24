@@ -1,0 +1,56 @@
+{
+  "table": "Lentelė",
+  "tableHint": "Kiekviena kiekvieno taško reikšmė",
+  "untitled": "Naujas planas",
+  "libraryHint": "Atidarykite ar įrašykite planus bibliotekoje",
+  "tools": {
+    "waypoint": "Taškas",
+    "waypointHint": "Spustelėkite žemėlapį, kad pridėtumėte taškus",
+    "survey": "Plotas",
+    "corridor": "Koridorius",
+    "structure": "Statinys",
+    "landing": "Tūpimas",
+    "fence": "Geozona",
+    "rally": "Rally"
+  },
+  "stat": {
+    "route": "maršrutas",
+    "time": "skrydžio laikas",
+    "left": "liko nusileidus",
+    "leftHint": "Akumuliatoriuje likęs kiekis pabaigoje, pagal talpą ir srovę, kurią šis aparatas naudoja skrydžio metu",
+    "clearance": "mažiausias tarpas",
+    "clearanceHint": "Mažiausias aukštis virš žemės kelyje, be pakilimo ir tūpimo",
+    "highest": "aukščiausias taškas"
+  },
+  "height": {
+    "title": "Aukštis išilgai maršruto",
+    "minimum": "virš žemės bent",
+    "low": "Čia tik {{h}} virš žemės",
+    "hit": "Čia {{h}} į žemę",
+    "lowBuilding": "Čia tik {{h}} virš pastatų",
+    "hitBuilding": "Čia {{h}} į pastatą",
+    "raise": "Pakelkite maršruto tašką {{n}} per {{by}}",
+    "more_one": "ir dar {{count}} vieta",
+    "more_few": "ir dar {{count}} vietos",
+    "more_many": "ir dar {{count}} vietos",
+    "more_other": "ir dar {{count}} vietų",
+    "point": "Maršruto taško {{n}} aukštis",
+    "resize": "Vilkite, kad aukščio profilis būtų aukštesnis ar žemesnis",
+    "empty": "Maršruto aukštis virš žemės čia rodomas, kai bus du taškai."
+  },
+  "row": {
+    "aboveHome": "Virš namų",
+    "aboveGround": "Virš žemės",
+    "aboveSea": "Virš jūros lygio",
+    "speed": "Greitis iki čia",
+    "speedHint": "Nustato greitį kelyje iki šio taško ir po jo",
+    "wait": "Laukti",
+    "more": "Visi nustatymai",
+    "less": "Mažiau nustatymų"
+  },
+  "emptyTitle": "Pradėkite planą",
+  "emptyText": "Spustelėkite žemėlapį, kad padėtumėte taškus, arba pasirinkite Plotas, Koridorius ar Statinys ir nubrėžkite jį žemėlapyje. Aukštis virš žemės čia rodomas.",
+  "open": "Atidaryti planą",
+  "legDot": "Vilkite, kad čia pridėtumėte maršruto tašką",
+  "heightTab": "Aukštis"
+}

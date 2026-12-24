@@ -1,0 +1,23 @@
+{
+  "title": "Pranešimų pasirašymas",
+  "help": "MAVLink 2 pasirašymas: aparatą gali valdyti tik antžeminės stotys su tuo pačiu raktu. Pirmiausia nustatykite raktą aparate, tada čia įjunkite pasirašymą.",
+  "passphrase": "Slaptafrazė",
+  "passphrasePlaceholder": "Įveskite slaptafrazę",
+  "fromPassphrase": "Sukurti raktą",
+  "random": "Atsitiktinis raktas",
+  "key": "Raktas",
+  "show": "Rodyti",
+  "hide": "Slėpti",
+  "keyHelp": "64 šešioliktainiai skaitmenys. Ta pati slaptafrazė duoda tokį patį raktą kaip Mission Planner. Laikomas tik šiame kompiuteryje.",
+  "sendKey": "Siųsti raktą aparatui",
+  "removeKey": "Pašalinti raktą iš aparato",
+  "sent": "Raktas išsiųstas. Įjunkite pasirašymą ir prisijunkite iš naujo.",
+  "removed": "Raktas pašalintas iš aparato.",
+  "sign": "Pasirašyti mano ryšius",
+  "allowUnsigned": "Priimti nepasirašytus pranešimus",
+  "allowUnsignedHelp": "Palikite įjungta, kol kai kurie aparatai ar radijo ryšiai neturi rakto.",
+  "applies": "Taikoma ryšiams, atidarytiems nuo šiol.",
+  "reconnect": "Prisijungti iš naujo dabar",
+  "noVehicle": "Prisijunkite prie aparato, kad jam išsiųstumėte raktą.",
+  "badKey": "Dar ne galiojantis raktas."
+}

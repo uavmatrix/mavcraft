@@ -35,6 +35,16 @@ describe("matchLanguage", () => {
     expect(matchLanguage("ro-RO")).toBe("ro");
     expect(matchLanguage("hu-HU")).toBe("hu");
     expect(matchLanguage("el-GR")).toBe("el");
+    expect(matchLanguage("sk-SK")).toBe("sk");
+    expect(matchLanguage("bg-BG")).toBe("bg");
+    expect(matchLanguage("hr-HR")).toBe("hr");
+    expect(matchLanguage("lt-LT")).toBe("lt");
+  });
+  it("maps every Serbian tag to Serbian in Latin script", () => {
+    expect(matchLanguage("sr-RS")).toBe("sr-Latn");
+    expect(matchLanguage("sr-Cyrl-RS")).toBe("sr-Latn");
+    expect(matchLanguage("sr-Latn-RS")).toBe("sr-Latn");
+    expect(matchLanguage("sh")).toBe("sr-Latn");
   });
   it("returns null for unsupported languages", () => {
     expect(matchLanguage("sw-KE")).toBeNull();

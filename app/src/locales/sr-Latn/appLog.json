@@ -1,0 +1,31 @@
+{
+  "level": "Nivo",
+  "filters": {
+    "all": "Sve",
+    "info": "Info+",
+    "warn": "Upozorenja+",
+    "error": "Greške"
+  },
+  "search": "Pretraži zapis",
+  "counts": "{{lines}} redova · {{warnings}} upoz. · {{errors}} greš.",
+  "countsTip": "U redovima koje ovaj prikaz drži (najnovijih 5000).",
+  "pause": "Pauziraj",
+  "resume": "Nastavi",
+  "pauseTip": "Zaustavi dodavanje novih redova da biste mogli da čitate",
+  "resumeTip": "Nadoknadi i nastavi dodavanje novih redova",
+  "copy": "Kopiraj",
+  "copyTip": "Kopiraj prikazane redove (primenjeni filter i pretraga)",
+  "copied": "Kopirano {{count}} redova zapisa",
+  "clearTip": "Obriši ovaj prikaz (datoteka zapisa se čuva)",
+  "noMatch": "Nema redova koji odgovaraju.",
+  "older": "{{count}} starijih redova koji odgovaraju nisu prikazani. Kopiranje ih uzima sve.",
+  "latest": "Idi na najnovije",
+  "export": "Izvezi",
+  "exportTip": "Sačuvaj u datoteku",
+  "exportShown": "Prikazani redovi ({{count}}) kao .txt",
+  "exportFile": "Cela datoteka zapisa",
+  "exported": "Sačuvano {{path}}",
+  "exportFailed": "Nije moguće sačuvati: {{error}}",
+  "exportText": "Prikazani redovi kao tekst (.txt)",
+  "exportCsv": "Prikazani redovi kao CSV (.csv)"
+}

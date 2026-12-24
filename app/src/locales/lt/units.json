@@ -1,0 +1,27 @@
+{
+  "title": "Vienetai",
+  "preset": "Sistema",
+  "presets": {
+    "metric": "Metrinė",
+    "imperial": "Imperinė",
+    "aviation": "Aviacinė"
+  },
+  "presetHelp": "Aviacinė: aukščiui – pėdos, greičiui – mazgai ir ft/min, atstumui – metrai.",
+  "custom": "Pasirinktinė",
+  "dist": "Atstumas",
+  "alt": "Aukštis",
+  "speed": "Greitis",
+  "vspeed": "Kilimo greitis",
+  "temp": "Temperatūra",
+  "names": {
+    "m": "m",
+    "ft": "ft",
+    "m/s": "m/s",
+    "km/h": "km/h",
+    "mph": "mph",
+    "kn": "kn",
+    "ft/min": "ft/min",
+    "C": "°C",
+    "F": "°F"
+  }
+}
