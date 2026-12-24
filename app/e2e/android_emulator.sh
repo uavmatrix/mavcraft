@@ -20,15 +20,30 @@ adb emu redir add udp:5600:5600 || true
   x264enc tune=zerolatency speed-preset=ultrafast key-int-max=30 bitrate=2500 ! rtph264pay config-interval=1 pt=96 ! \
   udpsink host=127.0.0.1 port=5600 >"$OUT/gst.log" 2>&1 &) || true
 
-# Right after boot the package service can still restart, which breaks an install.
-installed=
-for _ in 1 2 3; do
-  if adb install -r "$APK"; then installed=1; break; fi
+# The system of a new emulator can crash and restart for a while after it says it has
+# booted. That breaks an install, or loses the app right after it.
+system_pid() { adb shell pidof system_server 2>/dev/null | tr -d '\r'; }
+steady() { # the system runs, and is the same one 30 s later
+  local before
+  before=$(system_pid) || true
   sleep 30
-  adb wait-for-device
+  [ -n "$before" ] && [ "$before" = "$(system_pid)" ]
+}
+sdk=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
+# On Android 17 the display service crashes while it samples the screen behind the
+# gesture bar (an assertion in the emulator's own graphics code). Buttons need no sampling.
+three_buttons() {
+  [ "$sdk" -ge 37 ] || return 0
+  adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton || true
+}
+installed=
+for _ in $(seq 1 6); do
+  three_buttons
+  if steady && adb install -r "$APK" && steady && adb shell pm path "$PKG"; then installed=1; break; fi
+  adb logcat -d -b crash -t 60 || true
 done
 if [ -z "$installed" ]; then
-  adb logcat -d -b crash,system -t 200 || true
+  adb logcat -d -b system,main -t 3000 '*:E' | tail -200 || true
   echo "could not install the app" >&2
   exit 1
 fi
@@ -39,7 +54,7 @@ echo "launched; waiting for the WebView"
 
 # Android 17 blocks the local network (SITL and the video here) until it is allowed:
 # the app must ask by itself, then the test allows it the way the dialog does.
-if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 37 ]; then
+if [ "$sdk" -ge 37 ]; then
   asked=""
   for _ in $(seq 1 30); do
     adb shell dumpsys activity activities | grep GrantPermissionsActivity > /dev/null && { asked=1; break; }

@@ -31,6 +31,9 @@ val googlePlay = providers.environmentVariable("MAVCRAFT_GOOGLE_PLAY").orNull ==
 android {
     compileSdk = 37
     namespace = "com.uavmatrix.oxide"
+    // The NDK that builds the Rust library also takes its symbols out for Google Play.
+    // Its folder is named after its version. Gradle ignores an NDK of another version than this.
+    if (googlePlay) System.getenv("NDK_HOME")?.let { ndkVersion = File(it).name }
     defaultConfig {
         // Drone cameras and bridges on the local network serve plain http (MJPEG, snapshots).
         manifestPlaceholders["usesCleartextTraffic"] = "true"
@@ -50,23 +53,33 @@ android {
             }
         }
     }
+    // This counts for every build type, release too. With it Gradle leaves the symbols inside
+    // the library, so the build for Google Play goes without. For the others Rust strips the
+    // release library itself.
+    if (!googlePlay) {
+        packaging {
+            jniLibs.keepDebugSymbols.add("*/arm64-v8a/*.so")
+            jniLibs.keepDebugSymbols.add("*/armeabi-v7a/*.so")
+            jniLibs.keepDebugSymbols.add("*/x86/*.so")
+            jniLibs.keepDebugSymbols.add("*/x86_64/*.so")
+        }
+    }
     buildTypes {
         getByName("debug") {
             manifestPlaceholders["usesCleartextTraffic"] = "true"
             isDebuggable = true
             isJniDebuggable = true
             isMinifyEnabled = false
-            packaging {
-                jniLibs.keepDebugSymbols.add("*/arm64-v8a/*.so")
-                jniLibs.keepDebugSymbols.add("*/armeabi-v7a/*.so")
-                jniLibs.keepDebugSymbols.add("*/x86/*.so")
-                jniLibs.keepDebugSymbols.add("*/x86_64/*.so")
-            }
         }
         getByName("release") {
             signingConfigs.findByName("release")?.let { signingConfig = it }
             optimization {
                enable = true
+            }
+            // Google Play turns the addresses in a crash report into function names with
+            // these. They travel beside the app in the bundle, not in what users download.
+            if (googlePlay) {
+                ndk { debugSymbolLevel = "SYMBOL_TABLE" }
             }
             proguardFiles(
                 *fileTree(".") {
