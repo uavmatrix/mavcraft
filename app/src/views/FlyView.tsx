@@ -26,7 +26,7 @@ import { openVideoMenu } from "../components/VideoMenu";
 import { AddGadgetButton, GadgetLayer, addGadget } from "../components/Gadgets";
 import { fmtValue } from "../lib/fields";
 import { fmtDistance } from "../lib/geo";
-import { fmtNum, unitOf, useUnits } from "../lib/units";
+import { fmtNum, fmtUnit, unitOf, useUnits } from "../lib/units";
 import { valuesOld } from "../lib/staleness";
 import { useApp } from "../lib/store";
 import { controlsFit, subOf } from "../lib/sub";
@@ -146,6 +146,8 @@ export function FlyView() {
       {isMobile ? (
         <TouchPanel off={hudAway && !videoOn} bottom={logH} onTap={videoOn ? swap : undefined}>
           {bigPanel ? <SwapSlot host={mapHost} /> : videoOn ? <SwapSlot host={videoHost} /> : <Hud />}
+          {/* The HUD is too small to read here: its two main numbers instead, while the map is the big view. */}
+          {!bigPanel && videoOn && !replaying && hudMode !== "off" && <PanelNumbers />}
         </TouchPanel>
       ) : (
       <MainPanel bottom={logH} hudGone={mapOut || (hudAway && !videoOn)}>
@@ -553,6 +555,21 @@ function MainPanel({
           track(e, (dx, dy) => (p.h !== undefined ? clamp(p.x, p.y, p.w + dx, p.h + dy) : clamp(p.x, p.y, p.w + Math.max(dx, dy / aspect))))
         }
       />
+    </div>
+  );
+}
+
+/** Height and speed, along the bottom of the small video. */
+function PanelNumbers() {
+  const { t } = useTranslation();
+  const tel = useApp((s) => s.t);
+  const old = useApp(valuesOld);
+  useUnits((u) => `${u.alt}${u.speed}`);
+  if (!tel) return null;
+  return (
+    <div className={`absolute inset-x-0 bottom-0 z-10 flex justify-between px-2 pt-3 pb-1 bg-gradient-to-t from-black/70 to-transparent num text-[12px] font-semibold ${old ? "text-white/45" : "text-white"}`} data-panel-numbers>
+      <span title={t("tele.alt")}>{fmtUnit("alt", tel.alt_rel)}</span>
+      <span title={t("tele.gs")}>{fmtUnit("speed", tel.groundspeed)}</span>
     </div>
   );
 }

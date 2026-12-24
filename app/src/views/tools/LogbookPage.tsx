@@ -45,6 +45,7 @@ import { reviewLog } from "../../lib/logLibrary";
 import { setGlyphRenderer } from "../../lib/pdf";
 import { canvasGlyphs } from "../../lib/pdfGlyphs";
 import { definePrefs } from "../../lib/prefs";
+import { menuUnder } from "../../components/ExportMenu";
 import { NumberInput } from "../../components/NumberInput";
 import { useApp } from "../../lib/store";
 import { vehicleName } from "../../lib/fleet";
@@ -229,6 +230,7 @@ function FlightsTab({ view }: { view: LogbookView }) {
   const [q, setQ] = useState("");
   const [edit, setEdit] = useState<Flight | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
+  const exportAt = useRef<HTMLSpanElement>(null);
   const ctx = useExportCtx(view);
   const d = view.data;
   // The saved filters, without a pilot or aircraft the logbook no longer knows
@@ -304,13 +306,13 @@ function FlightsTab({ view }: { view: LogbookView }) {
           <Plus size={13} />
           {t("logbook.addFlight")}
         </button>
-        <span className="relative">
+        <span ref={exportAt}>
           <button className="btn btn-primary h-7 text-xs" onClick={() => setExportOpen(!exportOpen)} disabled={counted.length === 0}>
             <Download size={13} />
             {t("logbook.export")}
           </button>
           {exportOpen && (
-            <div className="absolute end-0 top-8 z-20 panel p-1 flex flex-col min-w-[220px] shadow-lg">
+            <div style={menuUnder(exportAt.current)} className="fixed z-20 panel p-1 flex flex-col whitespace-normal min-w-[220px] shadow-lg">
               <MenuItem onClick={() => doExport(true)}>{t("logbook.exportPdf")}</MenuItem>
               <MenuItem onClick={() => doExport(false)}>{t("logbook.exportCsv")}</MenuItem>
               <p className="px-2 py-1 text-[10.5px] text-dim max-w-[260px]">{t("logbook.exportNote")}</p>
