@@ -105,6 +105,13 @@ describe("planAction", () => {
     expect(p.rows.map((r) => r.alt)).toEqual([100, 105]);
   });
 
+  it("leaves one vehicle's own RTL altitude alone", () => {
+    const p = planAction("rtl", [veh(1, { armed: true, airborne: true, dist_to_home: 120 })], { stagger: true, rtlBase: 30, rtlStep: 5 });
+    expect(p.rows[0].alt).toBeUndefined();
+    expect(p.rows[0].impact?.key).toBe("fleet.impact.rtl");
+    expect(p.action).toEqual({ kind: "rtl", alts: [] });
+  });
+
   it("leaves RTL altitudes alone without stagger, and warns on a shared home", () => {
     const vs = [veh(1, { armed: true, home_lat: 59.9, home_lon: 10.7 }), veh(2, { armed: true, home_lat: 59.9, home_lon: 10.7 })];
     const p = planAction("rtl", vs, { stagger: false });

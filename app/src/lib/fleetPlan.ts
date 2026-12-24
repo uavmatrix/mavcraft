@@ -214,6 +214,8 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
   // RTL: the vehicle closest to home gets the lowest altitude, so it arrives
   // and lands first while the others pass above it.
   const rtlOrder = [...vehicles].filter((v) => v.armed).sort((a, b) => a.dist_to_home - b.dist_to_home || a.sysid - b.sysid);
+  // One vehicle alone has nothing to stay clear of: it keeps its own RTL altitude.
+  const stagger = !!o.stagger && vehicles.length > 1;
   const takeoffOrder = sorted.filter((v) => !v.airborne);
   const takeoffAlt = o.takeoffAlt ?? 10;
   // Vehicles climb to their RTL altitude but never descend to it, so the
@@ -313,7 +315,7 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
         const flies = v.class !== "rover" && v.class !== "boat" && v.class !== "sub";
         // Over home already: it only changes altitude and lands.
         const here = v.has_home && v.dist_to_home < 5;
-        if (o.stagger && flies && v.armed) {
+        if (stagger && flies && v.armed) {
           row.alt = rtlBase + rtlOrder.indexOf(v) * rtlStep;
           row.impact = m(here ? "fleet.impact.rtlAltHere" : "fleet.impact.rtlAlt", { dist, alt: row.alt });
         } else row.impact = m(flies ? (here ? "fleet.impact.rtlHere" : "fleet.impact.rtl") : "fleet.impact.rtlDrive", { dist });
