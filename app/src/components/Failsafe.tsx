@@ -141,7 +141,7 @@ function ApFailsafe() {
       </Section>
 
       <Section id="return" title={t("failsafe.return")} summary={rtlAlt !== undefined ? isolate(`${Math.round(rtlAlt / 100)} m`) : planeRtl !== undefined && planeRtl >= 0 ? isolate(`${Math.round(planeRtl)} m`) : undefined}>
-        <ParamNumber name="RTL_ALT" label={t("failsafe.rtlAlt")} help={t("failsafe.rtlAltHelp")} unit="m" scale={0.01} step={5} min={0} max={300} />
+        <ParamNumber name="RTL_ALT" label={t("failsafe.rtlAlt")} help={t("failsafe.rtlAltHelp")} unit="m" scale={0.01} step={5} min={0} max={3000} />
         {/* Copter's RTL_SPEED is in cm/s, Rover's (and boat's) in m/s. */}
         <ParamNumber name="RTL_SPEED" label={t("failsafe.rtlSpeed")} help={t("failsafe.zeroDefault")} unit="m/s" scale={rtlSpeedScale(cls)} step={rtlSpeedScale(cls) === 1 ? 0.1 : 1} min={0} />
         <ParamNumber name="RTL_LOIT_TIME" label={t("failsafe.rtlLoiter")} unit="s" scale={0.001} step={1} min={0} />

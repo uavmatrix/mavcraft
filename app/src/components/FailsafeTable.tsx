@@ -142,7 +142,7 @@ export function ApFailsafeTable() {
   return (
     <Page rows={rows}>
       <Card id="return" icon={House} title={tt("returnHome")}>
-        <ParamNumber name="RTL_ALT" label={t("failsafe.rtlAlt")} help={t("failsafe.rtlAltHelp")} unit="m" scale={0.01} step={5} min={0} max={300} />
+        <ParamNumber name="RTL_ALT" label={t("failsafe.rtlAlt")} help={t("failsafe.rtlAltHelp")} unit="m" scale={0.01} step={5} min={0} max={3000} />
         <ParamNumber name="RTL_SPEED" label={t("failsafe.rtlSpeed")} help={t("failsafe.zeroDefault")} unit="m/s" scale={rtlSpeedScale(cls)} step={rtlSpeedScale(cls) === 1 ? 0.1 : 1} min={0} />
         <ParamNumber name="RTL_LOIT_TIME" label={t("failsafe.rtlLoiter")} unit="s" scale={0.001} step={1} min={0} />
         <ParamNumber name="LAND_SPEED" label={t("failsafe.landSpeed")} unit="m/s" scale={0.01} step={0.1} min={0.3} max={2} />

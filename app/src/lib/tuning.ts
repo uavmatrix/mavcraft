@@ -90,7 +90,7 @@ export const BASIC: TuneSection[] = [
       d("MOT_HOVER_LEARN", "hoverLearn", 1, [0, 2], undefined, {
         options: [0, 1, 2],
       }),
-      d("PSC_ACCZ_P", "throttleAccel", 0.05, [0.1, 1.5], [0.3, 1], {
+      d("PSC_ACCZ_P", "throttleAccel", 0.05, [0.1, 2.5], [0.3, 1], {
         links: [{ name: "PSC_ACCZ_I", k: 2 }],
       }),
       d("THR_DZ", "throttleDz", 10, [0, 300], [30, 200], { unit: "µs" }),
@@ -133,7 +133,7 @@ export const BASIC: TuneSection[] = [
   {
     id: "roverFeel",
     defs: [
-      d("CRUISE_SPEED", "cruiseSpeed", 0.1, [0, 50], undefined, {
+      d("CRUISE_SPEED", "cruiseSpeed", 0.1, [0, 100], undefined, {
         unit: "m/s",
       }),
       d("CRUISE_THROTTLE", "cruiseThrottle", 1, [0, 100], [20, 80], {
@@ -171,7 +171,7 @@ export const BASIC: TuneSection[] = [
         bits: [0, 1, 2, 3],
       }),
       d("AUTOTUNE_AGGR", "autotuneAggr", 0.005, [0.05, 0.1], [0.075, 0.1]),
-      d("AUTOTUNE_LEVEL", "autotuneLevel", 1, [1, 10], [5, 7]),
+      d("AUTOTUNE_LEVEL", "autotuneLevel", 1, [0, 10], [5, 7]),
       d("Q_AUTOTUNE_AXES", "autotuneAxesQ", 1, [0, 15], undefined, {
         bits: [0, 1, 2, 3],
       }),
@@ -355,6 +355,8 @@ const OVERRIDES: Record<string, Partial<TuneDef>> = {
   ATC_ACCEL_P_MAX: { scale: 0.01, unit: "°/s²" },
   ATC_ACCEL_Y_MAX: { scale: 0.01, unit: "°/s²" },
   PSC_ACCZ_IMAX: { hard: [0, 1000] },
+  PSC_VELZ_D: { hard: [0, 2] },
+  PSC_VELXY_FF: { hard: [0, 10] },
 };
 
 /** The parameter for one cell of a table, or undefined when the row lacks the term. */
