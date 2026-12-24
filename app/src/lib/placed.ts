@@ -6,5 +6,5 @@ import type { CSSProperties } from "react";
  * its `autoFocus` was lost and the keys went to the app's shortcuts instead.
  */
 export function placedAt(pos: { x: number; y: number } | null): CSSProperties {
-  return pos ? { left: pos.x, top: pos.y } : { left: 0, top: 0, opacity: 0 };
+  return pos ? { left: pos.x, top: pos.y } : { left: 0, top: 0, opacity: 0, pointerEvents: "none" };
 }

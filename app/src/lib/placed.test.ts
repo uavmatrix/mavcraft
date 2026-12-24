@@ -5,7 +5,7 @@ const sources = import.meta.glob<string>("../components/*.tsx", { query: "?raw",
 
 describe("placedAt", () => {
   it("keeps a popover unseen, but able to take the focus, until it has a place", () => {
-    expect(placedAt(null)).toEqual({ left: 0, top: 0, opacity: 0 });
+    expect(placedAt(null)).toEqual({ left: 0, top: 0, opacity: 0, pointerEvents: "none" });
     expect(placedAt({ x: 12, y: 34 })).toEqual({ left: 12, top: 34 });
   });
 
