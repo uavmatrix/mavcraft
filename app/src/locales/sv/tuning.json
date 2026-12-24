@@ -17,8 +17,8 @@
   "undo": "Ångra senaste skrivning",
   "undoHelp": "Lägg värdena från före den senaste skrivningen till granskning igen",
   "flag": {
-    "hard": "Utanför vad farkosten accepterar ({{lo}} till {{hi}} {{unit}})",
-    "safe": "Utanför det vanliga intervallet ({{lo}} till {{hi}} {{unit}})",
+    "hard": "Utanför vad farkosten accepterar ({{lo}} till {{hi}})",
+    "safe": "Utanför det vanliga intervallet ({{lo}} till {{hi}})",
     "jump": "Mer än 50% från det nuvarande värdet",
     "sign": "Byter tecken"
   },

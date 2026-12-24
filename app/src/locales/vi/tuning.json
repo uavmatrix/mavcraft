@@ -17,8 +17,8 @@
   "undo": "Hoàn tác lần ghi gần nhất",
   "undoHelp": "Đưa các giá trị từ trước lần ghi gần nhất trở lại để xem lại",
   "flag": {
-    "hard": "Ngoài mức phương tiện chấp nhận ({{lo}} đến {{hi}} {{unit}})",
-    "safe": "Ngoài dải thường dùng ({{lo}} đến {{hi}} {{unit}})",
+    "hard": "Ngoài mức phương tiện chấp nhận ({{lo}} đến {{hi}})",
+    "safe": "Ngoài dải thường dùng ({{lo}} đến {{hi}})",
     "jump": "Cách giá trị hiện tại hơn 50%",
     "sign": "Đổi dấu"
   },
