@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { Camera, Check, FolderOpen, MapPin, Minus, Plus, Wand2 } from "lucide-react";
 import { tools } from "../../../lib/tools";
 import { useApp } from "../../../lib/store";
-import { api, fmtCamera, fmtLogTime, photoError, reviewError, useReview, type GeotagMode, type Matched, type Photo, type Preview, type Written } from "../../../lib/review";
+import { api, fmtCamera, fmtLogTime, photoError, reviewError, useReview, type GeotagMode, type Photo, type Preview, type Written } from "../../../lib/review";
 import { ReviewMap } from "./ReviewMap";
 import { isolate } from "../../../lib/bidi";
 
@@ -23,7 +23,7 @@ export function GeotagPanel() {
   const [inPlace, setInPlace] = useState(false);
   const [busy, setBusy] = useState(false);
   const [written, setWritten] = useState<Written | null>(null);
-  const [sel, setSel] = useState<Matched | null>(null);
+  const [selPath, setSelPath] = useState<string | null>(null);
   const [thumb, setThumb] = useState<string | null>(null);
 
   const scan = async (d: string) => {
@@ -67,13 +67,13 @@ export function GeotagPanel() {
 
   useEffect(() => {
     setThumb(null);
-    if (!sel) return;
+    if (!selPath) return;
     let dead = false;
-    void api.thumb(sel.path).then((d) => !dead && setThumb(d), () => {});
+    void api.thumb(selPath).then((d) => !dead && setThumb(d), () => {});
     return () => {
       dead = true;
     };
-  }, [sel]);
+  }, [selPath]);
 
   const write = async () => {
     setBusy(true);
@@ -90,6 +90,8 @@ export function GeotagPanel() {
 
   const withTime = useMemo(() => photos?.filter((p) => p.taken_us !== null).length ?? 0, [photos]);
   const rows = preview?.photos ?? [];
+  // Looked up each time: a new offset or skip moves the photos.
+  const sel = rows.find((m) => m.path === selPath) ?? null;
   const setOffset = (v: string) => {
     setOffsetText(v);
     const n = Number(v.replace(",", "."));
@@ -190,7 +192,7 @@ export function GeotagPanel() {
               {rows.map((m, i) => {
                 const p = photos?.find((x) => x.path === m.path);
                 return (
-                  <tr key={m.path} className={`border-b border-line/50 cursor-pointer ${sel?.path === m.path ? "bg-primary-soft" : "hover:bg-raised/50"}`} onClick={() => setSel(m)}>
+                  <tr key={m.path} className={`border-b border-line/50 cursor-pointer ${sel?.path === m.path ? "bg-primary-soft" : "hover:bg-raised/50"}`} onClick={() => setSelPath(m.path)}>
                     <td className="ps-3 py-1 num text-dim w-8">{i + 1}</td>
                     <td className="py-1 truncate max-w-[150px]" title={m.name}>
                       {m.name}
@@ -214,7 +216,7 @@ export function GeotagPanel() {
         </div>
       </div>
       <div className="relative flex-1 min-w-0">
-        <ReviewMap photos={rows} selected={sel?.path ?? null} onPhoto={setSel} />
+        <ReviewMap photos={rows} selected={sel?.path ?? null} onPhoto={(m) => setSelPath(m.path)} />
         {sel && (
           <div className="absolute top-2 start-2 z-[500] w-[220px] rounded-lg border border-line bg-panel/95 shadow-lg p-2 text-[11px]">
             {thumb ? <img src={thumb} alt="" className="w-full rounded mb-1.5" /> : null}
