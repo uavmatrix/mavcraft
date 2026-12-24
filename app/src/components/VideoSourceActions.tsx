@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { Check, ChevronDown, SquareArrowOutUpRight, Gauge, PictureInPicture2, Square, type LucideIcon } from "lucide-react";
 import { useApp } from "../lib/store";
 import { maxStreams, roomForStream, showAsCard, showInPanel, showInWindow, stopEverywhere, videoPlaces, type VideoPlace } from "../lib/video";
-import { goView } from "../lib/calCancel";
+import { onFly } from "../lib/onFly";
 import { isMobile, isPhone } from "../lib/platform";
 import { useAnchoredMenu } from "./useAnchoredMenu";
 
@@ -93,12 +93,6 @@ export function VideoPlaceItems({ url, onPick, onShow }: { url: string; onPick: 
       )}
     </>
   );
-}
-
-/** The HUD panel and the cards are on the Fly view: go there first, so picking one always shows it. */
-async function onFly(show: () => Promise<void>) {
-  if (useApp.getState().view !== "fly" && !(await goView("fly"))) return;
-  await show();
 }
 
 /** Show (Fly panel) plus an arrow menu: card in the main window, own window, stop. */

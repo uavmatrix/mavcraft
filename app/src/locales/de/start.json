@@ -16,7 +16,7 @@
   "mapHelp": "Die Flugansicht ohne Drohne öffnen",
   "add": "Drohne hinzufügen",
   "addHelp": "Schließe ein Kabel an oder gib die Connect ID von der Seite der Drohne ein.",
-  "more": "{{n}} weitere unter Verbindungen",
+  "showAll": "Alle anzeigen ({{n}})",
   "forget": "{{name}} entfernen",
   "remove": "Entfernen",
   "usbFound": "Flugcontroller an {{port}} gefunden",

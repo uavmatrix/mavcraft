@@ -16,7 +16,7 @@
   "mapHelp": "Buksan ang Lipad nang walang drone",
   "add": "Magdagdag ng drone",
   "addHelp": "Isaksak ang cable, o i-type ang Connect ID mula sa pahina ng drone.",
-  "more": "{{n}} pa sa Mga koneksyon",
+  "showAll": "Ipakita lahat ({{n}})",
   "forget": "Alisin ang {{name}}",
   "remove": "Alisin",
   "usbFound": "May nakitang flight controller sa {{port}}",
