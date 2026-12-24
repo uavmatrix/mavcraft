@@ -34,6 +34,11 @@ export function isSafety(severity: number, text: string): boolean {
   return severity <= 1 && !ORDINARY_RE.test(text);
 }
 
+/** Whether "Mute always" is offered: never for a safety alarm, unless it is already muted (to undo it). */
+export function mayMute(severity: number, text: string, muted: boolean): boolean {
+  return muted || !isSafety(severity, text);
+}
+
 /**
  * The longest this message can be silenced, in minutes (Infinity: no limit,
  * "this flight" too). Only a safety alarm from an armed vehicle is limited.
