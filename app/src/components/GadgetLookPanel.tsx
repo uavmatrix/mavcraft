@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Check, CopyCheck, RotateCcw, X } from "lucide-react";
+import { leaveField } from "../lib/leaveField";
 import { useApp, type GadgetCfg } from "../lib/store";
 import { ACCENTS, BTN_AUTO, BTN_DEFAULTS, BTN_FACES, BTN_KEYS, LOOK_DEFAULTS, LOOK_RANGES, WEIGHTS, cleanLook, hasBtnLook, hasButtons, hasDetails, hasScale, hasText, hasTitle, hasTrack, hasValues, isGraph, lookForAll, type GadgetLook } from "../lib/gadgetLook";
 
@@ -124,9 +125,7 @@ export function useCloseOutside(panel: React.RefObject<HTMLElement | null>, onCl
       const t = e.target;
       if (!(t instanceof Node) || panel.current?.contains(t) || keep?.current?.contains(t)) return;
       if (t instanceof Element && t.closest("[data-field-picker]")) return;
-      // Blur a focused field first, so a value that saves on blur isn't lost.
-      const f = document.activeElement;
-      if (f instanceof HTMLElement && panel.current?.contains(f)) f.blur();
+      leaveField(panel.current);
       close.current();
     };
     window.addEventListener("pointerdown", onDown, true);
