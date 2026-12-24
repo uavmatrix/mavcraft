@@ -21,6 +21,7 @@ import { paramAlias } from "../lib/paramNames";
 import { devIdClass as devCls, describeDevId } from "../lib/devId";
 import { bitList, docFor, enumOption, hasBit, loadArduPilotDocs, searchText, useParamDocs, valueLabel, valueList, type Doc, type Docs } from "../lib/paramDocs";
 import { holdFor, idLast, parseParamFile, sameValue as sameF32, type ParamFile } from "../lib/paramFile";
+import { useParamEdits, withoutWritten } from "../lib/paramDraft";
 import { CHANGE_KINDS, changedWhen, changeKind, holds, type ChangeKind } from "../lib/paramEdits";
 import { ParamDetails } from "../components/params/ParamDetails";
 import { NeedVehicle } from "./tools/common";
@@ -97,19 +98,14 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
 
   const q = windowed ? ownQ : sharedQ;
   const setQ = (v: string) => (windowed ? setOwnQ(v) : useApp.getState().set({ paramFilter: v }));
-  const [edits, setEdits] = useState<Record<string, string>>({});
   // Values typed for one drone never carry over to another: a switch drops them
   // (the assistant's staged values come back below if they were checked for this one).
   // Either the drone the bar names or the one whose values are listed.
   const shown = useShownSysid();
   const listed = useApp((s) => s.t?.sysid);
   const shownId = `${shown}:${listed}`;
-  const firstId = useRef(shownId);
-  useEffect(() => {
-    if (shownId === firstId.current) return;
-    firstId.current = shownId;
-    setEdits({});
-  }, [shownId]);
+  // Kept while another view is open, until they are written or discarded.
+  const [edits, setEdits] = useParamEdits(shownId);
   // Values the user staged from an assistant card arrive as unsaved edits;
   // only Write sends them, like a typed edit.
   const staged = useParamStage((s) => s.pending);
@@ -148,9 +144,9 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
   const defaults = useApp((s) => s.paramDefaults);
   const changed = useApp((s) => s.paramsChanged);
   const paramEdits = useApp((s) => s.paramEdits);
-  /** Forget what was typed for `name`: the field shows the vehicle's value again. */
-  const dropEdit = (name: string) => {
-    setEdits((e) => Object.fromEntries(Object.entries(e).filter(([k]) => k !== name)));
+  /** Forget what was typed for `name`: the field shows the vehicle's value again. After a write (`sent`), only if nothing else was typed since. */
+  const dropEdit = (name: string, sent?: string) => {
+    setEdits((e) => Object.fromEntries(Object.entries(e).filter(([k, v]) => k !== name || (sent !== undefined && v !== sent))));
     setTyping((now) => (now === name ? null : now));
   };
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -356,7 +352,8 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
       if ((await run(core.setParam(name, v, target))) !== undefined) done.push(name);
       else kept[name] = edits[name];
     }
-    setEdits(kept);
+    // Also when the page was left meanwhile, and without touching what was typed since.
+    setEdits((now) => withoutWritten(now, edits, kept));
     report(done, "params.writtenCount");
     const left = Object.keys(kept);
     const noNumber = left.filter((n) => isNaN(typedParam(kept[n], ptypeOf(n))));
@@ -577,7 +574,7 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
                                   if (e.key === "Enter" && edited) {
                                     const v = typed(p.name);
                                     if (isNaN(v)) useApp.getState().toast("warn", t("params.notNumber"));
-                                    else if (await write(p.name, v)) dropEdit(p.name);
+                                    else if (await write(p.name, v)) dropEdit(p.name, edits[p.name]);
                                   }
                                   if (e.key === "Escape") dropEdit(p.name);
                                 }}
