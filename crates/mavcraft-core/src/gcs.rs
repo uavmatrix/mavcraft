@@ -2957,8 +2957,7 @@ impl Gcs {
                 drop(store);
                 return self.wait_param_download(gen);
             }
-            store.clear();
-            store.downloading = true;
+            store.begin_download();
         }
         let mut tx = Some(self.inner.tx_lock.lock().unwrap());
         // set_active swaps the vehicle under the transaction lock: if it ran
@@ -3050,7 +3049,7 @@ impl Gcs {
             // After a switch the store is the next vehicle's: leave its flag alone.
             let mut store = self.inner.params.lock().unwrap();
             if self.inner.active_gen.load(Ordering::SeqCst) == gen {
-                store.downloading = false;
+                store.end_download(res.is_ok());
             }
         }
         if let Ok(n) = res {
