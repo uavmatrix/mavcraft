@@ -20,7 +20,18 @@ adb emu redir add udp:5600:5600 || true
   x264enc tune=zerolatency speed-preset=ultrafast key-int-max=30 bitrate=2500 ! rtph264pay config-interval=1 pt=96 ! \
   udpsink host=127.0.0.1 port=5600 >"$OUT/gst.log" 2>&1 &) || true
 
-adb install -r "$APK"
+# Right after boot the package service can still restart, which breaks an install.
+installed=
+for _ in 1 2 3; do
+  if adb install -r "$APK"; then installed=1; break; fi
+  sleep 30
+  adb wait-for-device
+done
+if [ -z "$installed" ]; then
+  adb logcat -d -b crash,system -t 200 || true
+  echo "could not install the app" >&2
+  exit 1
+fi
 adb logcat -c || true
 (adb logcat >"$OUT/logcat.txt" 2>&1 &)
 adb shell am start -n "$PKG/.MainActivity"
