@@ -866,7 +866,8 @@
     "params": "Parametry",
     "tools": "Nástroje",
     "plugins": "Pluginy",
-    "more": "Více"
+    "more": "Více",
+    "backAgain": "Dalším stisknutím tlačítka Zpět aplikaci opustíte"
   },
   "palette": {
     "title": "Paleta příkazů",

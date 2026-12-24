@@ -855,7 +855,8 @@
     "params": "Parametri",
     "tools": "Instrumente",
     "plugins": "Pluginuri",
-    "more": "Mai mult"
+    "more": "Mai mult",
+    "backAgain": "Apăsați din nou Înapoi pentru a ieși din aplicație"
   },
   "palette": {
     "title": "Paleta de comenzi",

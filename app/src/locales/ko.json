@@ -838,7 +838,8 @@
     "params": "파라미터",
     "tools": "도구",
     "plugins": "플러그인",
-    "more": "더보기"
+    "more": "더보기",
+    "backAgain": "앱을 나가려면 뒤로를 한 번 더 누르세요"
   },
   "palette": {
     "title": "명령 팔레트",

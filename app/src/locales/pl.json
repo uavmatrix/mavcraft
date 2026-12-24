@@ -867,7 +867,8 @@
     "params": "Parametry",
     "tools": "Narzędzia",
     "plugins": "Wtyczki",
-    "more": "Więcej"
+    "more": "Więcej",
+    "backAgain": "Naciśnij Wstecz jeszcze raz, aby wyjść z aplikacji"
   },
   "palette": {
     "title": "Paleta poleceń",

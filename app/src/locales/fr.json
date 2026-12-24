@@ -855,7 +855,8 @@
     "params": "Paramètres",
     "tools": "Outils",
     "plugins": "Extensions",
-    "more": "Plus"
+    "more": "Plus",
+    "backAgain": "Appuyez encore sur Retour pour quitter l'application"
   },
   "palette": {
     "title": "Palette de commandes",
