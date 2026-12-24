@@ -843,7 +843,8 @@
     "params": "Parametrit",
     "tools": "Työkalut",
     "plugins": "Liitännäiset",
-    "more": "Lisää"
+    "more": "Lisää",
+    "backAgain": "Poistu sovelluksesta painamalla Takaisin uudelleen"
   },
   "palette": {
     "title": "Komentovalikko",

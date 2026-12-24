@@ -843,7 +843,8 @@
     "params": "Parametreler",
     "tools": "Araçlar",
     "plugins": "Eklentiler",
-    "more": "Daha fazla"
+    "more": "Daha fazla",
+    "backAgain": "Uygulamadan çıkmak için tekrar Geri'ye basın"
   },
   "palette": {
     "title": "Komut paleti",

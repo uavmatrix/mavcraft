@@ -843,7 +843,8 @@
     "params": "Params",
     "tools": "Mga tool",
     "plugins": "Mga plugin",
-    "more": "Higit pa"
+    "more": "Higit pa",
+    "backAgain": "Pindutin muli ang Bumalik para umalis sa app"
   },
   "palette": {
     "title": "Command palette",

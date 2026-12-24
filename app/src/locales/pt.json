@@ -855,7 +855,8 @@
     "params": "Parâmetros",
     "tools": "Ferramentas",
     "plugins": "Plugins",
-    "more": "Mais"
+    "more": "Mais",
+    "backAgain": "Prima Voltar novamente para sair da aplicação"
   },
   "palette": {
     "title": "Paleta de comandos",

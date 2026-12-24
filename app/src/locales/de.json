@@ -843,7 +843,8 @@
     "params": "Parameter",
     "tools": "Werkzeuge",
     "plugins": "Erweiterungen",
-    "more": "Mehr"
+    "more": "Mehr",
+    "backAgain": "Noch einmal Zurück drücken, um die App zu verlassen"
   },
   "palette": {
     "title": "Befehlspalette",
