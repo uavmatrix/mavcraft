@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { altHands, angleDiff, armTimer, bandAt, batteryScale, bearingTo, guessCells, cleanInst, deviationDots, fmtTimer, gaugeBands, opt, pressureAlt, scaleStart, slipBall, turnRate, valueAngle } from "./instruments";
+import { altHands, angleDiff, armTimer, bandAt, batteryScale, bearingTo, guessCells, cleanInst, deviationDots, fmtTimer, gaugeBands, opt, pressureAlt, rightOfTrack, scaleStart, slipBall, turnRate, valueAngle } from "./instruments";
 
 const level = { roll: 0, pitch: 0, pitchspeed: 0, yawspeed: 0, airspeed: 20, groundspeed: 20 };
 
@@ -77,6 +77,9 @@ describe("compass", () => {
     expect(bearingTo(60, 10, 60, 10.1)).toBeCloseTo(90, 0);
   });
   it("limits the deviation bar", () => {
+    // ArduPlane 24 m left of its track sends +24; the track is then to the right, so the bar goes right (negative here).
+    expect(deviationDots(rightOfTrack({ firmware: "ardupilot", xtrack_error: 24 }), 10)).toBe(-2.4);
+    expect(deviationDots(rightOfTrack({ firmware: "px4", xtrack_error: 24 }), 10)).toBe(2.4);
     expect(deviationDots(25, 10)).toBe(2.5);
     expect(deviationDots(-5, 10)).toBe(-0.5);
     expect(deviationDots(NaN, 10)).toBe(0);

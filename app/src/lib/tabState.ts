@@ -43,7 +43,7 @@ export const LOSS_ERROR = 25;
 /** Free space in the log folder below these turns the Logs tab amber or red. */
 export const DISK_WARN = 2 * 1024 ** 3;
 export const DISK_ERROR = 500 * 1024 ** 2;
-const VIDEO_ERRORS = new Set(["video.error", "video.decodeError", "video.mjpegError"]);
+const VIDEO_ERRORS = new Set(["video.error", "video.decodeError"]);
 
 /** MAV_SYS_STATUS_SENSOR bits: the i18n key (under `drawer.sensor.`) and how bad a fault is. */
 export const SENSORS: [bit: number, key: string, level: TabLevel][] = [

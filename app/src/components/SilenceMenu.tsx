@@ -10,7 +10,7 @@ import { Bell, BellOff, MessageSquareOff, Settings2, ShieldAlert } from "lucide-
 import { useApp } from "../lib/store";
 import { useFleet, vehicleName } from "../lib/fleet";
 import { setMuted, useMessagePrefs } from "../lib/messageLog";
-import { SAFETY_MAX_MIN, choices, findSilence, isArmed, isSafety, leftText, maxMinutes, silence, silenceKey, unsilenceText, useSilences, type SilenceFor } from "../lib/silence";
+import { SAFETY_MAX_MIN, choices, findSilence, isArmed, isSafety, leftText, maxMinutes, mayMute, silence, silenceKey, unsilenceText, useSilences, type SilenceFor } from "../lib/silence";
 import { revealSetting } from "../lib/settingsIndex";
 
 export interface SilenceTarget {
@@ -145,7 +145,7 @@ export function SilenceMenu() {
             {t(current ? "silence.changeTo" : "silence.for", { what: label(c) })}
           </button>
         ))}
-        {(!safety || isMuted) && (
+        {mayMute(menu.severity, menu.text, isMuted) && (
           <>
             <div className="my-1 border-t border-line/60" />
             <button

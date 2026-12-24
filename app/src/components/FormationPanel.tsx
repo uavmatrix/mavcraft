@@ -154,7 +154,7 @@ function FormationDialog({ targets, leader0 }: { targets: number[]; leader0: num
   };
   return (
     <div className="fixed inset-0 z-2000 bg-black/45 grid place-items-center p-4" onMouseDown={close}>
-      <div role="dialog" className="panel bg-panel shadow-2xl flex flex-col max-h-[86vh] w-full max-w-[480px]" onMouseDown={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" className="panel bg-panel shadow-2xl flex flex-col max-h-[86vh] w-full max-w-[480px]" onMouseDown={(e) => e.stopPropagation()}>
         <div className="flex items-start gap-2.5 px-4 pt-3.5 pb-2.5 border-b border-line/70">
           <Shapes size={16} className="mt-0.5 text-primary" />
           <div className="flex-1 min-w-0">

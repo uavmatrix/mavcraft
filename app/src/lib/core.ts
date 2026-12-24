@@ -187,6 +187,8 @@ export interface VehicleCommands {
   orbit: { method: "do_orbit" | "circle_mode" | "reposition"; mode: string; speed: boolean } | null;
   /** Modes in which Pause stops in place (MAV_CMD_DO_PAUSE_CONTINUE); elsewhere it switches to `hold`. */
   pause_in: string[];
+  /** The vehicle also flies to points in its hold mode (PX4), so Hold and Pause stop it there too. */
+  holds_in_hold?: boolean;
   /** Change altitude applies (flying vehicles). */
   change_alt: boolean;
   /** Which speed Change speed (DO_CHANGE_SPEED) sets: airspeed on planes, ground speed otherwise; null: none. */
@@ -1494,6 +1496,8 @@ export interface PlanFence {
   polygons: { inclusion: boolean; points: LatLon[] }[];
   /** `home`: the circle is around home, wherever that is; the position is where home was when saved (0, 0: not known). */
   circles: { inclusion: boolean; lat: number; lon: number; radius: number; home?: boolean }[];
+  /** Where a plane goes when it breaks the fence, instead of home. `alt` is only kept for the file. */
+  ret?: LatLon & { alt?: number };
 }
 export interface RallyPoint {
   lat: number;

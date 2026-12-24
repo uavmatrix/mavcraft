@@ -89,6 +89,14 @@ export const useChat = create<ChatStore>((set) => ({ items: [], turns: [], busy:
 
 let nextId = 1;
 let generation = 0;
+/** The question being asked now. */
+let asking = "";
+
+/** What a question without an answer (error, Stop) leaves in the history, so "try again" still knows what about. */
+const unanswered = (q: string): Turn[] => [
+  { role: "user", text: q },
+  { role: "assistant", text: "(No answer: the request failed or was stopped.)", calls: [], raw: null },
+];
 
 /** Something that sends one request; aiCore.chat in the app, a fake in tests. */
 export type Send = (provider: AiProvider, baseUrl: string, body: unknown) => Promise<unknown>;
@@ -100,7 +108,7 @@ export function clearChat() {
 
 export function stopAsking() {
   generation++;
-  useChat.setState({ busy: false });
+  useChat.setState((s) => ({ busy: false, turns: s.busy ? [...s.turns, ...unanswered(asking)] : s.turns }));
 }
 
 type Prefs = ReturnType<typeof useAiPrefs.getState>;
@@ -217,6 +225,7 @@ export async function ask(question: string, send: Send = aiCore.chat as Send): P
   const st = useChat.getState();
   const history = st.with === key ? st.turns : [];
   const gen = ++generation;
+  asking = q;
   useChat.setState({
     busy: true,
     with: key,
@@ -245,6 +254,6 @@ export async function ask(question: string, send: Send = aiCore.chat as Send): P
     useChat.setState((s) => ({ busy: false, turns: r.turns, items: [...s.items, item] }));
   } catch (e) {
     if (gen !== generation) return keepChanged();
-    useChat.setState((s) => ({ busy: false, items: [...s.items, { id: nextId++, role: "assistant", text: "", looked: changed.length ? ["change_setting"] : [], proposals: changed, error: errorOf(e) }] }));
+    useChat.setState((s) => ({ busy: false, turns: [...s.turns, ...unanswered(q)], items: [...s.items, { id: nextId++, role: "assistant", text: "", looked: changed.length ? ["change_setting"] : [], proposals: changed, error: errorOf(e) }] }));
   }
 }

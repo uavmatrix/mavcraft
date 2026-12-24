@@ -38,8 +38,8 @@ export function spokenVars(a: Pick<Alert, "key" | "vars">, t: T = i18n.t): Recor
 export function emit(a: Alert) {
   const text = alertText(a);
   const sysid = useApp.getState().t?.sysid ?? null;
-  // Silenced from its pop-up or row: still listed in Messages, but quiet.
-  const quiet = !!findSilence(text, sysid);
+  // Muted, or silenced from its pop-up or row: still listed in Messages, but quiet.
+  const quiet = isMuted(text) || !!findSilence(text, sysid);
   if (!quiet && (a.level === "warn" || a.level === "crit")) beep(a.level);
   if (!quiet) {
     sayAlert(a.key, (t) => spokenVars(a, t), a.level === "crit");

@@ -11,9 +11,9 @@ import { isDemoCamera } from "./video";
 import { SHARE_MAX_STREAMS } from "./shareVideo";
 import { SOURCES, STATS } from "./videoSink";
 
-/** A stream the core sends here as encoded frames (RTSP, RTP/UDP, MPEG-TS),
+/** A stream the core sends here as encoded frames (RTSP, RTP/UDP, MPEG-TS, MJPEG),
  *  which can be decoded with no view on screen. */
-export const keepable = (url: string) => !!url && !/^https?:\/\//i.test(url) && !isDemoCamera(url) && !isCapture(url) && !isSynthView(url);
+export const keepable = (url: string) => !!url && !isDemoCamera(url) && !isCapture(url) && !isSynthView(url);
 
 /** The streams Fly shows in this window, main first, as the share would send
  *  them: not minimized, not in their own window (popped-out windows aren't
