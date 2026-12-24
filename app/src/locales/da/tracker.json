@@ -8,7 +8,7 @@
     "searching": "Lytter på hvert åbent link efter et AntennaTracker-heartbeat…",
     "step1": "Flash ArduPilot AntennaTracker-firmware til trackerens flyvekontroller.",
     "step2": "Forbind trackeren som sit eget link: USB, en telemetriradio eller UDP. Den kan være på et andet link end dronen; denne app videregiver dronens position til den.",
-    "step3": "Giv trackeren et system-ID forskelligt fra dine droner (SYSID_THISMAV, normalt 2 når dronen er 1).",
+    "step3": "Giv trackeren et system-ID forskelligt fra dine droner (MAV_SYSID / SYSID_THISMAV, normalt 2 når dronen er 1).",
     "step4": "Den dukker op her og under Jord i flådelisten, så snart den høres.",
     "openConnections": "Tilføj et link",
     "openFirmware": "Installer firmware",

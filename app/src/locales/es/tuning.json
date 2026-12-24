@@ -18,8 +18,8 @@
   "undo": "Deshacer la última escritura",
   "undoHelp": "Devuelve los valores de antes de la última escritura para revisarlos",
   "flag": {
-    "hard": "Fuera de lo que acepta el vehículo ({{lo}} a {{hi}} {{unit}})",
-    "safe": "Fuera del rango habitual ({{lo}} a {{hi}} {{unit}})",
+    "hard": "Fuera de lo que acepta el vehículo ({{lo}} a {{hi}})",
+    "safe": "Fuera del rango habitual ({{lo}} a {{hi}})",
     "jump": "Más de un 50 % lejos del valor actual",
     "sign": "Cambia de signo"
   },

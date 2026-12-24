@@ -3474,6 +3474,7 @@ dependencies = [
 name = "mavcraft"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "keyring",
  "log",
  "mavcraft-agent",
@@ -3653,6 +3654,7 @@ dependencies = [
  "log",
  "mp4",
  "opuscule",
+ "reqwest",
  "retina",
  "rustls-native-certs",
  "rusty_aac",

@@ -34,6 +34,8 @@ mavcraft-agent = { path = "../../crates/mavcraft-agent" }
 mavcraft-plugins = { path = "../../crates/mavcraft-plugins" }
 ureq = "3"
 sha2 = "0.10"
+# Pictures of a reviewed log come from the UI as base64.
+base64 = "0.22"
 serialport = { version = "4", default-features = false }
 # The NTRIP caster password lives in the OS keychain.
 keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }

@@ -64,7 +64,7 @@
     "close": "閉じる",
     "working": "{{name}} にID {{to}} を設定中…",
     "done": "{{name}} はID {{to}} になり、フリートに加わりました。",
-    "failed": "IDは変わりませんでした。再試行するか、機体で SYSID_THISMAV を設定してください。",
+    "failed": "IDは変わりませんでした。再試行するか、機体で MAV_SYSID / SYSID_THISMAV を設定してください。",
     "notStarted": "開始できませんでした：{{error}}",
     "noFree": "機体リストでシステムID 1～250がすべて使用中のため、MavCraftは{{name}}に空いているIDを割り当てられません。使わなくなった機体を先に削除してください。",
     "which": "どの機体に新しいIDを割り当てますか？",

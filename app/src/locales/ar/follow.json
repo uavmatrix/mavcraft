@@ -128,7 +128,7 @@
   "range": "المدى",
   "target": "الهدف",
   "targetActive": "المركبة النشطة",
-  "sameId": "للمتتبّع المعرّف نفسه ({{id}}) الذي لمركبة. أعطه SYSID_THISMAV الخاص به.",
+  "sameId": "للمتتبّع المعرّف نفسه ({{id}}) الذي لمركبة. أعطه MAV_SYSID / SYSID_THISMAV الخاص به.",
   "trackerTrack": "تتبّع",
   "trackerStop": "إيقاف",
   "placeHere": "ضعه عند موقعي",

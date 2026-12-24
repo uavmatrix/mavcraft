@@ -7,8 +7,7 @@
 //! * `udp://[bind]:port` raw RTP H.264 or H.265 (e.g. UAVcast Pro, GStreamer `rtph264pay` / `rtph265pay`),
 //!   or MPEG-TS carrying H.264/H.265 (plain or in RTP), told apart by the packets.
 //!   A multicast address (`udp://239.0.0.1:5600`) joins that group.
-//!
-//! MJPEG over HTTP is played directly by the UI and does not pass through here.
+//! * `http://` and `https://` MJPEG, passed on as whole JPEG pictures (see [`mjpeg`])
 //!
 //! Sound: an RTSP stream's audio track (Opus, AAC, G.711) and, for `udp://`,
 //! RTP audio on the video port + 2 (UAVcast Pro sends Opus or AAC there) are passed
@@ -19,12 +18,14 @@ pub mod detect;
 mod h264;
 mod h265;
 pub mod live;
+pub mod mjpeg;
 mod mkv;
 pub mod out;
 pub mod playback;
 pub mod record;
 mod rtp;
 pub mod stats;
+mod tls;
 pub mod ts;
 
 use std::sync::Arc;
@@ -144,6 +145,20 @@ pub enum VideoError {
     Live(live::LiveError),
 }
 
+impl VideoError {
+    /// What to tell the user when trying again won't help: the address has to
+    /// change. `None` for everything a camera can come back from.
+    pub fn final_status(&self) -> Option<VideoEvent> {
+        match self {
+            VideoError::Unsupported(_) => Some(VideoEvent::Status {
+                code: "video.badUrl",
+                detail: None,
+            }),
+            _ => None,
+        }
+    }
+}
+
 /// Run a source until the receiver is dropped or the task is aborted.
 pub async fn run(url: &str, tx: mpsc::Sender<VideoEvent>) -> Result<(), VideoError> {
     run_with(url, tx, watch::channel(None).1).await
@@ -192,6 +207,17 @@ pub async fn run_audio(
                 log::info!("video: sound turned on, opening the RTSP stream again with audio");
                 (itx, irx) = mpsc::channel(8);
             }
+        }
+        "http" | "https" => {
+            watchdog(
+                mjpeg::run(parsed, itx),
+                irx,
+                tx,
+                Some(FIRST_FRAME),
+                STALL,
+                None,
+            )
+            .await
         }
         // Nothing arriving on a UDP port is the normal state until a vehicle
         // sends, so only a stream that stopped counts as stalled.
@@ -630,6 +656,33 @@ mod tests {
             tokio::time::sleep(Duration::from_millis(10)).await;
         }
         std::future::pending().await
+    }
+
+    #[tokio::test]
+    async fn an_address_that_cannot_work_is_not_tried_again() {
+        for url in [
+            "192.168.1.20:8554/main",
+            "camera.local:8554/main",
+            "rtps://192.168.1.20/main",
+            "",
+        ] {
+            let (tx, _rx) = mpsc::channel(1);
+            let e = run(url, tx).await.unwrap_err();
+            assert!(
+                matches!(
+                    e.final_status(),
+                    Some(VideoEvent::Status {
+                        code: "video.badUrl",
+                        ..
+                    })
+                ),
+                "{url}: {e:?}"
+            );
+        }
+        assert!(VideoError::Stalled.final_status().is_none());
+        assert!(VideoError::Source("Connection refused".into())
+            .final_status()
+            .is_none());
     }
 
     #[tokio::test]

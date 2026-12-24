@@ -277,6 +277,21 @@ export async function joyTakeOver(sysid: number) {
   }
 }
 
+/**
+ * Forget what was set up for a connected device, and give back its defaults.
+ * The engine fills those in the next time it looks at the device; until then
+ * the profile is empty, without a name.
+ */
+export async function resetProfile(key: string): Promise<Profile> {
+  await joy.deleteProfile(key);
+  let p = await joy.profile(key);
+  for (let i = 0; !p.name && i < 20; i++) {
+    await new Promise((r) => setTimeout(r, 50));
+    p = await joy.profile(key);
+  }
+  return p;
+}
+
 /** Enable (the selected device, or the on-screen sticks), or ask for confirmation first when the vehicle is armed. */
 export async function joyEnable(armedOk = false, onScreen = false): Promise<boolean> {
   try {
@@ -287,6 +302,9 @@ export async function joyEnable(armedOk = false, onScreen = false): Promise<bool
     const code = (e as { code?: string })?.code;
     if (code === "armed_needs_confirm") {
       useJoy.setState({ confirmArmed: onScreen ? "virtual" : "device" });
+    } else if (code === "sticks_off") {
+      const why = joyWaitText({ code }, useApp.getState().t?.sysid);
+      useApp.getState().toast("warn", why.charAt(0).toUpperCase() + why.slice(1));
     } else {
       useApp.getState().toast("error", errorText(e));
     }
@@ -326,6 +344,13 @@ const AP_STICK_MODES: Record<"copter" | "plane" | "planeHover" | "rover" | "sub"
   rover: ["MANUAL", "STEERING", "ACRO"],
   sub: ["MANUAL", "STABILIZE", "ALT_HOLD"],
 };
+
+/**
+ * Whether an ArduPilot vehicle takes RC override from the ground station with
+ * system ID `ours`: `id` is its SYSID_MYGCS, and `hi` the end of the range
+ * that 4.7 can take (MAV_GCS_SYSID_HI).
+ */
+export const takesOverrideFrom = (ours: number, id: number, hi = 0) => ours === id || (hi >= id && ours >= id && ours <= hi);
 
 /**
  * Whether the vehicle's flight mode ignores the joystick's sticks, and which

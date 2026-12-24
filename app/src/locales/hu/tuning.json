@@ -17,8 +17,8 @@
   "undo": "Utolsó írás visszavonása",
   "undoHelp": "Az utolsó írás előtti értékek áttekintésre visszahozása",
   "flag": {
-    "hard": "A jármű által elfogadottakon kívül ({{lo}}–{{hi}} {{unit}})",
-    "safe": "A szokásos tartományon kívül ({{lo}}–{{hi}} {{unit}})",
+    "hard": "A jármű által elfogadottakon kívül ({{lo}}–{{hi}})",
+    "safe": "A szokásos tartományon kívül ({{lo}}–{{hi}})",
     "jump": "A jelenlegi értéktől több mint 50%-kal eltér",
     "sign": "Előjelet vált"
   },

@@ -93,7 +93,7 @@ function CaptureFormatSub({ url, done }: { url: string; done: () => void }) {
   const c = parseCapture(url);
   if (!c) return null;
   const set = (f: { w: number; h: number; fps: number } | null) => {
-    replaceStream(url, withFormat(url, f));
+    void replaceStream(url, withFormat(url, f));
     done();
   };
   return (
@@ -212,6 +212,10 @@ export function VideoMenu() {
   }, [at]);
   // Before the early return: hooks run in the same order whether or not the menu is open.
   const synth = useSynth();
+  // Aiming ties the stream to the active vehicle (activeSysid in lib/tapAim.ts): without one there is nothing to turn on.
+  const noActive = useFleet((f) => !f.vehicles.some((v) => v.active));
+  const noPayload = usePayload((p) => !p.view);
+  const noVehicle = noActive && noPayload;
 
   if (!at) return null;
   const on = s.settings.videoAutoStart && !!s.settings.videoUrl;
@@ -422,9 +426,10 @@ export function VideoMenu() {
         {t("video.stats.menu")}
         {statsShown && <Check size={13} className="ms-auto text-muted" />}
       </Item>
-      <Item icon={Crosshair} disabled={!target || isSynthView(target)} onClick={() => (target && setTapAim(target, !aim), close())}>
+      <Item icon={Crosshair} disabled={!target || isSynthView(target) || (!aim && noVehicle)} onClick={() => (target && setTapAim(target, !aim), close())}>
         {t("video.tapAim.menu")}
         {aim && <span className="ms-auto text-[10.5px] text-dim truncate max-w-[90px]">{vehicleName(aim.sysid)}</span>}
+        {!aim && noVehicle && <span className="ms-auto text-[10.5px] text-dim truncate max-w-[90px]">{t("hud.noVehicle")}</span>}
         {aim && <Check size={13} className="shrink-0 text-muted" />}
       </Item>
       {target && aim && <TapAimSub url={target} />}

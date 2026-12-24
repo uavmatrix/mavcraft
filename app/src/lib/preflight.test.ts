@@ -143,6 +143,20 @@ describe("preflight profiles and editing", () => {
   });
 });
 
+describe("disk space row", () => {
+  const logs = { enabled: true, error: null, free_bytes: 5 * 1024 ** 3 };
+  it("fails when there is little room for the log, or it isn't being written", () => {
+    const at = (l: typeof logs | { enabled: boolean; error: string | null; free_bytes: number | null } | null, min?: number) => evaluate("disk", good, min, { ...ctx, logs: l }).level;
+    expect(at(logs)).toBe("ok");
+    expect(at({ ...logs, free_bytes: 1.9 * 1024 ** 3 })).toBe("bad");
+    expect(at(logs, 10)).toBe("bad");
+    expect(at({ ...logs, error: "disk full" })).toBe("bad");
+    expect(at({ ...logs, enabled: false, free_bytes: 0 })).toBe("unknown");
+    expect(at({ ...logs, free_bytes: null })).toBe("unknown");
+    expect(at(null)).toBe("unknown");
+  });
+});
+
 describe("maintenance row", () => {
   it("is amber when parts are due, never failing", () => {
     const m = { known: true, due: [{ name: "", kind: "propeller" as const, due: "due" as const }, { name: "Motor 1", kind: "motor" as const, due: "soon" as const }] };

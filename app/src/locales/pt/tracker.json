@@ -8,7 +8,7 @@
     "searching": "Escutando todos os links abertos por um heartbeat do AntennaTracker…",
     "step1": "Grave o firmware ArduPilot AntennaTracker na controladora de voo do rastreador.",
     "step2": "Conecte o rastreador como um link próprio: USB, um rádio de telemetria ou UDP. Pode estar em um link diferente do drone; este aplicativo repassa a posição do drone a ele.",
-    "step3": "Dê ao rastreador um ID de sistema diferente dos seus drones (SYSID_THISMAV; o comum é 2 quando o drone é 1).",
+    "step3": "Dê ao rastreador um ID de sistema diferente dos seus drones (MAV_SYSID / SYSID_THISMAV; o comum é 2 quando o drone é 1).",
     "step4": "Ele aparece aqui, e em Solo na lista de frota, assim que for detectado.",
     "openConnections": "Adicionar um link",
     "openFirmware": "Instalar firmware",

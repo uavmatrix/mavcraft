@@ -8,7 +8,7 @@
     "searching": "Mendengarkan di setiap tautan terbuka untuk heartbeat AntennaTracker…",
     "step1": "Pasang firmware ArduPilot AntennaTracker ke flight controller pelacak.",
     "step2": "Hubungkan pelacak sebagai tautannya sendiri: USB, radio telemetri, atau UDP. Bisa berada di tautan yang berbeda dari drone; aplikasi ini meneruskan posisi drone ke sana.",
-    "step3": "Beri pelacak system ID yang berbeda dari drone Anda (SYSID_THISMAV, biasanya 2 jika drone 1).",
+    "step3": "Beri pelacak system ID yang berbeda dari drone Anda (MAV_SYSID / SYSID_THISMAV, biasanya 2 jika drone 1).",
     "step4": "Pelacak akan muncul di sini, dan di bawah Darat di daftar armada, begitu sinyalnya terdengar.",
     "openConnections": "Tambah tautan",
     "openFirmware": "Pasang firmware",

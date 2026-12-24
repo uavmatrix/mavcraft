@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { MissionItem } from "./core";
-import { forgetVehicles, missionRefusalText, planSignature, readFrom, startWrite, syncView, usePlanOnVehicle, writeFailed, wrote } from "./planOnVehicle";
+import { forgetVehicles, holdsPlan, missionRefusalText, planSignature, readFrom, startWrite, syncView, usePlanOnVehicle, writeFailed, wrote } from "./planOnVehicle";
 
 const wp = (seq: number, x: number, y: number, z = 20): MissionItem => ({ seq, frame: 3, command: 16, param1: 0, param2: 0, param3: 0, param4: 0, x, y, z });
 const home = { ...wp(0, 59.9, 10.7, 0), frame: 0 };
@@ -9,6 +9,17 @@ const view = (items = plan, sysid: number | null = 1, missionId = 0, total: numb
 
 describe("plan on the vehicle", () => {
   beforeEach(() => usePlanOnVehicle.setState({ synced: {}, writing: null, failed: null, epoch: 0 }));
+
+  it("means the same item by a row number only while the vehicle holds this plan", () => {
+    const holds = (items: MissionItem[], sysid?: number) => holdsPlan(usePlanOnVehicle.getState().synced, sysid, items);
+    expect(holds(plan, 1)).toBe(false);
+    wrote(1, plan, 0);
+    expect(holds(plan, 1)).toBe(true);
+    expect(holds(plan, 2)).toBe(false);
+    expect(holds(plan)).toBe(false);
+    // A point put in between: the vehicle's item 2 is now row 3.
+    expect(holds([home, plan[1], wp(2, 59.915, 10.715), wp(3, 59.92, 10.72)], 1)).toBe(false);
+  });
 
   it("knows nothing before a write or read", () => {
     expect(view().kind).toBe("unknown");
@@ -105,4 +116,10 @@ describe("refusal text", () => {
     // As the app shell delivers it: the detail array as JSON text.
     expect(missionRefusalText('["MAV_MISSION_INVALID_PARAM7",2,null]')).toEqual({ text: "Not written: item 2, altitude is not valid", item: 2 });
   });
+});
+
+it("the map menu checks the plan again when a row is clicked", () => {
+  const menu = Object.values(import.meta.glob<string>("../components/MapMenu.tsx", { query: "?raw", import: "default", eager: true }))[0];
+  expect(menu).toContain("jumpToRow(i)");
+  expect(menu).not.toContain('mapCommand("missionCurrent"');
 });

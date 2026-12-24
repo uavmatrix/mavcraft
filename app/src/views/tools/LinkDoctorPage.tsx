@@ -6,8 +6,7 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { AlertTriangle, Cable, Check, CheckCircle2, ChevronRight, Copy, Info, Loader2, Plus, RefreshCw, Stethoscope, XCircle } from "lucide-react";
 import { core, type SerialPortInfo } from "../../lib/core";
-import { connectTo } from "../../lib/connectTo";
-import { errorText } from "../../lib/actions";
+import { connectAnother, connectTo } from "../../lib/connectTo";
 import { refreshLinks, useFleet } from "../../lib/fleet";
 import { guardLinkChange } from "../../lib/safety";
 import { isMobile } from "../../lib/platform";
@@ -181,13 +180,9 @@ function Verdict({ r }: { r: DoctorReport }) {
   const already = !!r.connect && open.includes(r.connect);
   const add = async () => {
     if (!r.connect) return;
-    try {
-      await core.addLink(r.connect, true);
-      void refreshLinks();
-      useApp.getState().toast("ok", t("doctor.added"));
-    } catch (e) {
-      useApp.getState().toast("error", errorText(e));
-    }
+    if (!(await connectAnother(r.connect, true))) return;
+    void refreshLinks();
+    useApp.getState().toast("ok", t("doctor.added"));
   };
   return (
     <div className={`rounded-md border border-line border-s-4 ${tone} bg-raised/40 px-3 py-2.5 flex items-start gap-2.5`} data-doctor-verdict={v}>
@@ -230,8 +225,8 @@ function ActionButton({ f }: { f: Finding }) {
     if (a === "signing" || a === "groundId" || a === "yourPosition") {
       s.showDrawer("link");
       revealSetting(t(a === "signing" ? "signing.title" : a === "groundId" ? "groundStation.sysid" : "follow.sectionTitle"));
-    } else if (a === "radio") openTools("radio");
-    else if (a === "firmware") openTools("firmware");
+    } else if (a === "radio") void openTools("radio");
+    else if (a === "firmware") void openTools("firmware");
     else if (a === "pauseAndTest") void guardLinkChange(() => runDoctor(true));
   };
   return (

@@ -22,8 +22,8 @@ on:
         type: boolean
         default: false
       api:
-        type: string
-        default: '35'
+        description: Android version (API level) of the emulator for that test. 37.0 (Android 17) also tests the local network permission.
+        default: "34"
       qr:
         description: Also run the QR scanner check in an emulator (release build, about 20 min)
         type: boolean
@@ -102,10 +102,14 @@ jobs:
         timeout-minutes: 30
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: ${{ inputs.api || 35 }}
+          api-level: ${{ inputs.api }}
           arch: x86_64
           target: google_apis
           profile: pixel_6
+          # The defaults are too small to install the debug APK on newer Android versions.
+          disk-size: 8G
+          ram-size: 4096M
+          cores: 4
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: bash app/e2e/android_probe.sh "$(find app/src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | head -1)" "$RUNNER_TEMP/android-smoke"

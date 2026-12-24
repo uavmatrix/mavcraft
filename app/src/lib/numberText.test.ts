@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseNumberText, stepNumber } from "./numberText";
+import { parseMeasureText, parseNumberText, stepNumber } from "./numberText";
 
 describe("a typed number", () => {
   it("is no number when the field was cleared or holds junk", () => {
@@ -9,6 +9,26 @@ describe("a typed number", () => {
     expect(parseNumberText(" 10.5 ")).toBe(10.5);
     expect(parseNumberText("10,5")).toBe(10.5);
     expect(parseNumberText("0")).toBe(0);
+  });
+});
+
+describe("a typed height or distance", () => {
+  it("takes a decimal point or comma, but not what could be thousands", () => {
+    expect(["45,5", "45.5", "-0,5", "0,125", "1500", "1.500"].map(parseMeasureText)).toEqual([45.5, 45.5, -0.5, 0.125, 1500, 1.5]);
+    for (const s of ["1,500", "12,000", "1,000,000", "", "abc"]) expect(parseMeasureText(s)).toBeNull();
+  });
+});
+
+const files = import.meta.glob(["../views/PlanView.tsx", "../components/{SurveyPanel,WeatherSection,FlightTools}.tsx"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+
+describe("the number fields of Plan and the flight tools", () => {
+  // Number("45,5") is NaN: what was typed went without a word.
+  it("read what is typed with these, not with Number()", () => {
+    expect(Object.keys(files)).toHaveLength(4);
+    for (const [f, text] of Object.entries(files)) {
+      expect(text, f).toContain("parseMeasureText(");
+      expect(text, f).not.toMatch(/ Number\((text|v)\)/);
+    }
   });
 });
 

@@ -194,7 +194,7 @@ export function stateForVehicle(states: Map<number, AlertState>, sysid: number):
   return s;
 }
 
-/** Critical alerts repeat this often while they last, ms. */
+/** Critical alerts repeat this often while they last, and a battery alert isn't told more often, ms. */
 export const REPEAT_CRIT_MS = 30_000;
 
 /** Telemetry in, alerts out. Mutates and returns `s`. */
@@ -227,9 +227,11 @@ export function evaluate(s: AlertState, t: Telemetry, p: AlertPrefs, now: number
   const rank = { ok: 0, warn: 1, crit: 2 };
   const batVars = { pct: t.battery_remaining >= 0 ? t.battery_remaining : "", volts: t.battery_voltage.toFixed(1) };
   const batKey = batteryBy(t, p, bat);
-  if (rank[bat] > rank[s.battery] || (bat === "crit" && t.armed && repeat("battCrit", REPEAT_CRIT_MS))) {
-    if (bat === "crit") s.last.battCrit = now;
-    if (p.sayBattery || bat === "crit") out.push({ id: "battery", level: bat, key: `battery${bat === "crit" ? "Crit" : "Low"}${batKey}`, vars: batVars, toast: rank[bat] > rank[s.battery] });
+  // The voltage sags with the throttle, so it can cross a limit many times a
+  // minute: the same level isn't told again within REPEAT_CRIT_MS.
+  const worse = rank[bat] > rank[s.battery];
+  if ((worse || (bat === "crit" && t.armed)) && repeat(bat === "crit" ? "battCrit" : "battLow", REPEAT_CRIT_MS)) {
+    if (p.sayBattery || bat === "crit") out.push({ id: "battery", level: bat, key: `battery${bat === "crit" ? "Crit" : "Low"}${batKey}`, vars: batVars, toast: worse });
   }
   s.battery = bat;
 

@@ -139,7 +139,7 @@ export function StatsSummary({ onOpen }: { onOpen: () => void }) {
   const count = Math.max(0, items.length - 1);
   return (
     <button
-      className="btn btn-ghost h-6 px-1.5 num text-muted gap-1 whitespace-nowrap shrink-0"
+      className="btn btn-ghost h-6 px-1.5 num text-muted gap-1 whitespace-nowrap shrink-0 max-[700px]:hidden"
       onClick={() => {
         const next = !open;
         useEnergy.getState().set({ open: next });
@@ -149,14 +149,17 @@ export function StatsSummary({ onOpen }: { onOpen: () => void }) {
       aria-expanded={open}
     >
       {open ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
-      {t("plan.items", { count })}
-      {stats && (
-        <>
-          {" · "}
-          {fmtDist(stats.distance)} · {fmtDuration(stats.time.total)}
-          {stats.endless && "+"}
-        </>
-      )}
+      <span>
+        {t("plan.items", { count })}
+        {stats && (
+          // In the narrowest windows only the count fits; a press shows the rest.
+          <span className="max-[900px]:hidden">
+            {" · "}
+            {fmtDist(stats.distance)} · {fmtDuration(stats.time.total)}
+            {stats.endless && "+"}
+          </span>
+        )}
+      </span>
       {battery && battery.leftPct !== null && (
         <span className={`inline-flex items-center gap-0.5 ms-1 ${LEVEL_CLASS[battery.level]}`} title={t("missionStats.leftAtEnd")}>
           <BatteryMedium size={13} />

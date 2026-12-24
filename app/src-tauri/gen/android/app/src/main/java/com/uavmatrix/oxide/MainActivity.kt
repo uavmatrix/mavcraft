@@ -1,7 +1,10 @@
 package com.uavmatrix.oxide
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.net.wifi.WifiManager
+import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
@@ -26,6 +29,31 @@ class MainActivity : TauriActivity() {
     val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
     multicast = wifi.createMulticastLock("mavcraft-mavlink").apply {
       setReferenceCounted(false)
+    }
+    askForLocalNetwork()
+  }
+
+  // From Android 17 the system drops all traffic with the local network, so
+  // telemetry and video from a drone's Wi-Fi, until the user allows it. Asked
+  // at every start until then; Android itself stops asking after two refusals.
+  private fun askForLocalNetwork() {
+    if (Build.VERSION.SDK_INT < 37) return
+    if (checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK) == PackageManager.PERMISSION_GRANTED) return
+    requestPermissions(arrayOf(Manifest.permission.ACCESS_LOCAL_NETWORK), LOCAL_NETWORK_REQUEST)
+  }
+
+  // The page asks for the camera cutout here (src/lib/safeArea.ts): what the web view
+  // tells it stays at the old side when the phone is turned over.
+  override fun onWebViewCreate(webView: WebView) {
+    webView.addJavascriptInterface(Screen(), "MavCraftScreen")
+  }
+
+  inner class Screen {
+    /** The strips the cutout takes, in pixels: top, right, bottom, left. */
+    @JavascriptInterface
+    fun cutout(): String {
+      val c = ViewCompat.getRootWindowInsets(window.decorView)?.getInsets(WindowInsetsCompat.Type.displayCutout())
+      return if (c == null) "" else "${c.top},${c.right},${c.bottom},${c.left}"
     }
   }
 
@@ -66,5 +94,9 @@ class MainActivity : TauriActivity() {
     val c = WindowInsetsControllerCompat(window, window.decorView)
     c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
     c.hide(WindowInsetsCompat.Type.systemBars())
+  }
+
+  private companion object {
+    const val LOCAL_NETWORK_REQUEST = 37
   }
 }

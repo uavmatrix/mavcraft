@@ -128,7 +128,7 @@
   "range": "거리",
   "target": "대상",
   "targetActive": "활성 기체",
-  "sameId": "트래커의 ID({{id}})가 기체와 같습니다. 트래커에 고유한 SYSID_THISMAV를 설정하세요.",
+  "sameId": "트래커의 ID({{id}})가 기체와 같습니다. 트래커에 고유한 MAV_SYSID / SYSID_THISMAV를 설정하세요.",
   "trackerTrack": "추적",
   "trackerStop": "중지",
   "placeHere": "내 위치에 놓기",

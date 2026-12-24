@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { altHands, angleDiff, armTimer, bandAt, batteryScale, bearingTo, guessCells, cleanInst, deviationDots, fmtTimer, gaugeBands, opt, pressureAlt, scaleStart, slipBall, turnRate, valueAngle } from "./instruments";
+import { altHands, angleDiff, armTimer, bandAt, batteryScale, bearingTo, guessCells, cleanInst, deviationDots, fmtTimer, gaugeBands, GAUGE_PRESETS, instForField, opt, pressureAlt, rightOfTrack, scaleStart, slipBall, turnRate, valueAngle } from "./instruments";
 
 const level = { roll: 0, pitch: 0, pitchspeed: 0, yawspeed: 0, airspeed: 20, groundspeed: 20 };
 
@@ -77,6 +77,9 @@ describe("compass", () => {
     expect(bearingTo(60, 10, 60, 10.1)).toBeCloseTo(90, 0);
   });
   it("limits the deviation bar", () => {
+    // ArduPlane 24 m left of its track sends +24; the track is then to the right, so the bar goes right (negative here).
+    expect(deviationDots(rightOfTrack({ firmware: "ardupilot", xtrack_error: 24 }), 10)).toBe(-2.4);
+    expect(deviationDots(rightOfTrack({ firmware: "px4", xtrack_error: 24 }), 10)).toBe(2.4);
     expect(deviationDots(25, 10)).toBe(2.5);
     expect(deviationDots(-5, 10)).toBe(-0.5);
     expect(deviationDots(NaN, 10)).toBe(0);
@@ -101,6 +104,24 @@ describe("options", () => {
     expect(cleanInst("attitude", { ladder: true })).toBeUndefined();
     expect(opt({ kind: "attitude", inst: undefined }, "ladder")).toBe(true);
     expect(opt({ kind: "attitude", inst: { ladder: false } }, "ladder")).toBe(false);
+  });
+});
+
+describe("a gauge changed to another value", () => {
+  const preset = (id: string) => GAUGE_PRESETS.find((p) => p.id === id)!;
+  it("loses the preset's name, end marks and colours, and shows its numbers again", () => {
+    const fuel = preset("fuel");
+    expect(instForField(fuel.inst, fuel.field, "throttle")).toEqual({ style: "needle", sweep: 120, ticks: 4, minor: 1 });
+    expect(instForField(preset("asi").inst, "airspeed", "groundspeed")).toEqual({ style: "needle", sweep: 300 });
+    expect(instForField({ ...preset("battery").inst, ...batteryScale(4), cells: 4 }, "battery_voltage", "battery_current")).not.toHaveProperty("cells");
+  });
+  it("keeps a name the user typed, and everything when the value stays", () => {
+    expect(instForField({ ...preset("asi").inst, label: "Speed" }, "airspeed", "groundspeed")).toMatchObject({ label: "Speed" });
+    expect(instForField(preset("fuel").inst, "battery_remaining", "battery_remaining")).toBe(preset("fuel").inst);
+  });
+  it("keeps an altimeter's hands only for a height", () => {
+    expect(instForField(preset("alt").inst, "alt_msl", "alt_rel")).toMatchObject({ style: "altimeter" });
+    expect(instForField(preset("alt").inst, "alt_msl", "groundspeed")).toBeUndefined();
   });
 });
 

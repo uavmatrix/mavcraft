@@ -82,3 +82,9 @@ describe("servo outputs", () => {
     expect(outputsFor({ outputs: {} }, 1).aux).toEqual([0, 0, 0, 0, 0, 0, 0]);
   });
 });
+
+it("shows a relay as switched only when the vehicle took the command", () => {
+  const drawer = Object.values(import.meta.glob<string>("../components/OutputsDrawer.tsx", { query: "?raw", import: "default", eager: true }))[0];
+  const row = drawer.slice(drawer.indexOf("function RelayRow"));
+  expect(row).toMatch(/const ok = await run\(core\.setRelay\(instance, v\)\);\s*if \(ok !== undefined\) setSent\(v\);/);
+});

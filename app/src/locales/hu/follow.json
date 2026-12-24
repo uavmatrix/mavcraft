@@ -128,7 +128,7 @@
   "range": "Távolság",
   "target": "Cél",
   "targetActive": "Aktív jármű",
-  "sameId": "A követőnek ugyanaz az azonosítója ({{id}}), mint egy járműnek. Adjon neki saját SYSID_THISMAV értéket.",
+  "sameId": "A követőnek ugyanaz az azonosítója ({{id}}), mint egy járműnek. Adjon neki saját MAV_SYSID / SYSID_THISMAV értéket.",
   "trackerTrack": "Követés",
   "trackerStop": "Leállítás",
   "placeHere": "Helyezés az én pozíciómba",

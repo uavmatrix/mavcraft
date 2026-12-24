@@ -17,8 +17,9 @@ import { fixed, fmtDist, prefs, toDisplay, unitOf } from "../lib/units";
 import { fillTextCentred, isolateRtl } from "../lib/canvasText";
 import { climbRange, hudMode, isHighAlt, tapeSteps } from "../lib/flight";
 import { CALM_MS, fmtWindFrom, fmtWindSpeed, windOf, windRelative } from "../lib/wind";
-import { ARC_DEFAULT, FIXED, LADDER_STEP, armGap, headingTapeW, rungHits, VALUE_PREFIX, currentHudVehicle, hudBoxes, hudScale, ladderAngles, ladderMajor, layoutFor, place, rollTicks, sampleTelemetry, withAlpha, type HudLayout, type HudVehicle } from "../lib/hudLayout";
-import { isMobile, isPhone } from "../lib/platform";
+import { ARC_DEFAULT, FIXED, LADDER_STEP, MSG_RISE, armGap, headingTapeW, rungHits, VALUE_PREFIX, currentHudVehicle, hudBoxes, hudScale, ladderAngles, ladderMajor, layoutFor, place, rollTicks, sampleTelemetry, withAlpha, type HudLayout, type HudVehicle } from "../lib/hudLayout";
+import { isMobile } from "../lib/platform";
+import { forgetPacks, guessCells } from "../lib/packCells";
 import { useSynth } from "../lib/synthView";
 import { useFleet, vehicleName } from "../lib/fleet";
 import { mapColor } from "../lib/videoOwner";
@@ -226,6 +227,8 @@ export function createHudPainter() {
       stepHudSmooth(sm, { roll: tel.roll, pitch: tel.pitch, heading: tel.heading, alt, spd }, k);
     }
     draw(ctx, w, h, tel, sm, mode, transparent, L, o.vehicle, o.clear ?? true);
+    // Disconnected, or the layout editor's made-up values: the next pack is another one.
+    if (!live.t) forgetPacks();
     // Old data is never drawn as live: a red badge says so and how old it is.
     if (tel && live.t && isStale(tel, live.at, now)) drawStale(ctx, w, h, telemetryAge(tel, live.at, now), now, L);
     // Over a satellite link the values come every few seconds and attitude is old: an amber badge says so.
@@ -329,10 +332,13 @@ function shade(hex: string, amt: number) {
   return `rgb(${f((n >> 16) & 255)},${f((n >> 8) & 255)},${f(n & 255)})`;
 }
 
-/** Volts per cell, and the cell count used (guessed from 4.2 V full when `cells` is -1). */
-function perCell(v: number, cells: number): [number, number] | null {
-  if (!cells || v <= 0) return null;
-  const n = cells > 0 ? cells : Math.max(1, Math.ceil(v / 4.25));
+/** Volts per cell of battery `id`, and the cell count used (guessed from the voltage when `cells` is -1). */
+function perCell(tel: Telemetry, id: string, v: number, cells: number): [number, number] | null {
+  if (!cells) return null;
+  // Disarmed with no power or no contact: a pack may be on its way out.
+  const off = !tel.armed && (v <= 0 || tel.heartbeat_age_ms > 5000);
+  const n = cells > 0 ? cells : guessCells(`${tel.sysid}/${id}`, v, off, performance.now());
+  if (v <= 0) return null;
   return [v / n, n];
 }
 
@@ -889,17 +895,17 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
   const by = h - pad - (sub && controlsFit(w, h) ? CONTROLS_H : 0);
   c.textAlign = "left";
   c.font = font(11, 600);
-  const batLine = (label: string, v: number, a: number, pct: number, y: number, level?: string) => {
+  const batLine = (id: string, label: string, v: number, a: number, pct: number, y: number, level?: string) => {
     const lv = level ?? (pct >= 0 && pct < 20 ? "crit" : pct >= 0 && pct < 35 ? "warn" : "ok");
     c.fillStyle = lv === "crit" ? RED : lv === "warn" ? YELLOW : WHITE;
-    const cell = perCell(v, P.cells);
+    const cell = perCell(tel, id, v, P.cells);
     const per = cell ? ` ${cell[0].toFixed(2)}V/c ${cell[1]}S` : "";
     c.fillText(`${label} ${v.toFixed(1)}V${per} ${a.toFixed(1)}A ${pct >= 0 ? pct + "%" : ""}`, pad, y);
   };
   if (begin("battery")) {
     c.font = font(11, 600);
-    batLine(L.bat, tel.battery_voltage, tel.battery_current, tel.battery_remaining, by, batteryLevel(tel, useAlerts.getState()));
-    if (on("battery2") && tel.has_battery2) batLine(L.bat2, tel.battery2_voltage, tel.battery2_current, tel.battery2_remaining, by - 14 * s * Math.max(1, FS));
+    batLine("1", L.bat, tel.battery_voltage, tel.battery_current, tel.battery_remaining, by, batteryLevel(tel, useAlerts.getState()));
+    if (on("battery2") && tel.has_battery2) batLine("2", L.bat2, tel.battery2_voltage, tel.battery2_current, tel.battery2_remaining, by - 14 * s * Math.max(1, FS));
     end();
   }
   // bottom right: gps + home
@@ -937,8 +943,7 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
     c.textAlign = "center";
     c.font = sans(11, 600);
     c.fillStyle = WHITE === WHITE_0 ? (SEV_COLOR[m.severity] ?? WHITE) : WHITE;
-    // A phone's HUD has no room for it between the battery and the GPS: it goes above them.
-    c.fillText(isolateRtl(m.text), cx, isPhone ? by - 16 * s : by);
+    c.fillText(isolateRtl(m.text), cx, by - MSG_RISE * s);
     end();
   }
 }

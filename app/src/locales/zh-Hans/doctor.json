@@ -145,7 +145,7 @@
     "sysidClash": {
       "title": "两辆载具使用相同的 ID（{{ids}}）",
       "why": "同一系统 ID 的消息来自两个发送方：它们的序列号交错，或它们声称自己是不同的载具。MavCraft 会将它们混在一起。",
-      "fix": "为每辆载具设置独立的 ID：ArduPilot 上为 SYSID_THISMAV，PX4 上为 MAV_SYS_ID，然后重启。"
+      "fix": "为每辆载具设置独立的 ID：ArduPilot 上为 MAV_SYSID / SYSID_THISMAV，PX4 上为 MAV_SYS_ID，然后重启。"
     },
     "sameIdAsGcs": {
       "title": "载具使用了 MavCraft 的 ID（{{sysid}}）",

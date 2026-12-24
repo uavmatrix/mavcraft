@@ -128,7 +128,7 @@
   "range": "Julat",
   "target": "Sasaran",
   "targetActive": "Kenderaan aktif",
-  "sameId": "Penjejak mempunyai ID yang sama ({{id}}) dengan kenderaan. Berikan SYSID_THISMAV sendiri.",
+  "sameId": "Penjejak mempunyai ID yang sama ({{id}}) dengan kenderaan. Berikan MAV_SYSID / SYSID_THISMAV sendiri.",
   "trackerTrack": "Jejak",
   "trackerStop": "Henti",
   "placeHere": "Letak di kedudukan saya",

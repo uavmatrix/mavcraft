@@ -128,7 +128,7 @@
   "range": "Afstand",
   "target": "Doel",
   "targetActive": "Actief voertuig",
-  "sameId": "De tracker heeft hetzelfde ID ({{id}}) als een voertuig. Geef hem een eigen SYSID_THISMAV.",
+  "sameId": "De tracker heeft hetzelfde ID ({{id}}) als een voertuig. Geef hem een eigen MAV_SYSID / SYSID_THISMAV.",
   "trackerTrack": "Volgen",
   "trackerStop": "Stop",
   "placeHere": "Op mijn positie zetten",

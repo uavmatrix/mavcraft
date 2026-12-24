@@ -1080,6 +1080,7 @@
     "addedWaypoints_one": "{{count}} waypoint ajouté",
     "addedWaypoints_other": "{{count}} waypoints ajoutés",
     "addedOverlay": "{{name}} ajouté comme calque de carte",
+    "addedOverlayBig": "{{name}} ajouté comme calque de carte. Il est trop volumineux pour être conservé : importez-le à nouveau après un redémarrage",
     "overlays": "Calques de carte",
     "show": "Afficher",
     "hide": "Masquer",
@@ -2674,6 +2675,7 @@
     "off": "Vidéo désactivée",
     "playing": "En lecture",
     "retrying": "Vidéo perdue, nouvelle tentative…",
+    "badUrl": "Ce n'est pas une adresse vidéo. Commencez-la par rtsp://, udp:// ou http://",
     "show": "Afficher",
     "source": "Source",
     "state": "État",
@@ -2753,7 +2755,6 @@
     "cameraFound": "Une autre caméra trouvée",
     "showCamera": "Afficher",
     "panelDrag": "Glisser pour déplacer, double-clic pour le remettre en place",
-    "mjpegError": "Impossible de charger ce flux, nouvelle tentative…",
     "crashed": "Cette vidéo n'a pas pu être affichée.",
     "decoding": "Décodage",
     "decoderPriority": "Décodeur vidéo",
@@ -3027,7 +3028,7 @@
     "no_device": "Choisissez une manette et branchez-la d'abord",
     "throttle_high": "Placez d'abord les gaz au minimum ou au centre",
     "armed_needs_confirm": "Le véhicule est armé : confirmez pour prendre le contrôle",
-    "my_gcs": "Le véhicule n'accepte la surcharge RC que depuis l'ID de station sol (SYSID_MYGCS)",
+    "my_gcs": "Le véhicule n'accepte la surcharge RC que depuis l'ID de station sol (MAV_GCS_SYSID / SYSID_MYGCS)",
     "unknown_vehicle": "Ce véhicule ne fait pas partie de la flotte",
     "cancelled": "Annulé",
     "pair_while_armed": "Un véhicule de la flotte est armé. Confirmez pour appairer quand même",
@@ -3946,13 +3947,15 @@
       "off": "Désactivé"
     },
     "maxAge": "Supprimer les anciens journaux",
-    "maxAgeHelp": "Les journaux de télémétrie plus anciens que ce délai sont supprimés. Les journaux téléchargés depuis le véhicule sont conservés.",
+    "maxAgeHelp": "Les journaux de télémétrie plus anciens que cela sont supprimés. Les journaux marqués Conserver et ceux téléchargés depuis le véhicule restent.",
+    "maxTotal": "Limiter la taille",
+    "maxTotalHelp": "Supprime les journaux de télémétrie les plus anciens dès qu’ils dépassent cette taille. Les journaux marqués Conserver et ceux téléchargés depuis le véhicule restent et ne sont pas comptés.",
     "never": "Jamais",
     "days_one": "{{count}} jour",
     "days_other": "{{count}} jours",
+    "days_many": "{{count}} jours",
     "csv": "Enregistrer un journal CSV des données de télémétrie",
-    "csvHelp": "Écrit aussi un .csv à côté de chaque .tlog.",
-    "days_many": "{{count}} jours"
+    "csvHelp": "Écrit aussi un .csv à côté de chaque .tlog."
   },
   "replay": {
     "badge": "REJEU",
@@ -4282,7 +4285,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE : PWM par canal, jusqu'à 18 canaux (ArduPilot).",
       "manual_control": "MANUAL_CONTROL : roulis, tangage, gaz, lacet, axes supplémentaires et boutons (PX4, ArduSub)."
     },
-    "myGcsWarn": "Ce véhicule n'accepte la surcharge RC que depuis l'ID de station sol {{id}} (SYSID_MYGCS). Cette application est 255 : réglez SYSID_MYGCS à 255.",
+    "myGcsWarn": "Ce véhicule n'accepte la surcharge RC que depuis l'ID de station sol {{id}} (MAV_GCS_SYSID / SYSID_MYGCS). Cette application est {{ours}} : réglez MAV_GCS_SYSID / SYSID_MYGCS à {{ours}}.",
     "px4InputWarn": "PX4 ignore l'entrée manette lorsque COM_RC_IN_MODE est réglé ainsi.",
     "px4Allow": "Autoriser RC et manette",
     "rate": "Débit",
@@ -4328,7 +4331,7 @@
       "sticks_off": "centrez les manches pour piloter {{name}}",
       "throttle_high": "mettez les gaz en bas ou au centre pour piloter {{name}}",
       "unsupported_vehicle": "le type de {{name}} est inconnu, il ne peut pas être piloté",
-      "my_gcs": "{{name}} n'accepte le RC override que de l'ID de station {{id}} (SYSID_MYGCS)",
+      "my_gcs": "{{name}} n'accepte le RC override que de l'ID de station {{id}} (MAV_GCS_SYSID / SYSID_MYGCS)",
       "other": "il ne peut pas encore piloter {{name}}",
       "params_loading": "attente des paramètres de {{name}}"
     },
@@ -4536,6 +4539,7 @@
       "land": "Atterrit ici depuis {{alt}} m",
       "mission": "{{from}} → {{to}} : vole sa mission envoyée",
       "hold": "{{from}} → {{to}} : s'arrête là où il est",
+      "holdHere": "S'arrête là où il est",
       "rtlAltHere": "Au-dessus du départ : monte à {{alt}} m, puis atterrit",
       "rtlHere": "Au-dessus du départ : atterrit à sa propre altitude RTL",
       "flyTo": "Vole {{dist}} jusqu'au point à {{alt}} m, puis maintient",
@@ -4828,7 +4832,7 @@
     "hide": "Pas à moi : masquer jusqu'au redémarrage",
     "clashWith": "même ID que {{name}}",
     "giveId": "Donner l'ID {{to}}",
-    "giveIdHelp": "Un autre véhicule de la flotte utilise cet ID système. Écrivez l'ID {{to}} sur celui-ci (SYSID_THISMAV / MAV_SYS_ID), redémarrez-le, puis ajoutez-le.",
+    "giveIdHelp": "Un autre véhicule de la flotte utilise cet ID système. Écrivez l'ID {{to}} sur celui-ci (MAV_SYSID / SYSID_THISMAV / MAV_SYS_ID), redémarrez-le, puis ajoutez-le.",
     "armedNoId": "Armé : son ID système ne peut pas être modifié maintenant.",
     "reassigning": "écriture de l'ID {{sysid}} et redémarrage…",
     "reassigned": "ID {{sysid}} désormais",
@@ -5001,7 +5005,8 @@
       "prearm": "Contrôles pré-armement",
       "rc": "Liaison RC (sans sécurité)",
       "mapCache": "Carte hors ligne pour la mission",
-      "maintenance": "Entretien à effectuer (carnet)"
+      "maintenance": "Entretien à effectuer (carnet)",
+      "disk": "Espace disque pour les journaux"
     },
     "thresholdHelp": {
       "gps": "Type de fix le plus bas : 2 = 2D, 3 = 3D, 4 = DGPS, 5 = RTK float, 6 = RTK fixed",
@@ -5011,7 +5016,8 @@
       "battV": "Tension la plus basse. Vide utilise BATT_ARM_VOLT ou BATT_LOW_VOLT du véhicule.",
       "battPct": "Capacité restante la plus basse",
       "alt": "Altitude la plus élevée au-dessus du départ",
-      "ekf": "Variance EKF la plus élevée (ArduPilot avertit à 0,8)"
+      "ekf": "Variance EKF la plus élevée (ArduPilot avertit à 0,8)",
+      "disk": "Espace libre minimal sur le disque des journaux, GB"
     },
     "value": {
       "sats": "{{n}} sat",
@@ -5030,10 +5036,13 @@
       "nothingDue": "Rien à prévoir",
       "serviceDue_one": "{{count}} pièce à remplacer",
       "serviceDue_other": "{{count}} pièces à remplacer",
+      "serviceDue_many": "{{count}} pièces à remplacer",
       "serviceSoon_one": "{{count}} pièce bientôt à remplacer",
       "serviceSoon_other": "{{count}} pièces bientôt à remplacer",
-      "serviceDue_many": "{{count}} pièces à remplacer",
-      "serviceSoon_many": "{{count}} pièces bientôt à remplacer"
+      "serviceSoon_many": "{{count}} pièces bientôt à remplacer",
+      "free": "{{size}} libres",
+      "logOff": "Enregistrement désactivé",
+      "logStopped": "Pas d’enregistrement"
     },
     "rule": {
       "known": "connu"
@@ -5060,13 +5069,14 @@
     "armPrompt": {
       "title_one": "{{count}} élément pré-vol non validé",
       "title_other": "{{count}} éléments pré-vol non validés",
+      "title_many": "{{count}} points de contrôle avant vol non validés",
       "open": "Ouvrir la liste de contrôle",
-      "armAnyway": "Armer quand même",
-      "title_many": "{{count}} points de contrôle avant vol non validés"
+      "armAnyway": "Armer quand même"
     },
     "mapCacheHow": "Plan › Mettre cette mission en cache télécharge ce qui manque.",
     "mapCacheBrowsed": "Les conditions d'utilisation de cette carte n'autorisent pas les téléchargements : seules les tuiles que vous avez consultées sont conservées. Déplacez-vous sur la zone de mission aux zooms nécessaires, ou choisissez Kartverket, USGS ou un serveur personnalisé.",
-    "maintenanceUnknown": "Pas encore dans le carnet. Il y sera ajouté après le premier vol."
+    "maintenanceUnknown": "Pas encore dans le carnet. Il y sera ajouté après le premier vol.",
+    "diskHow": "Quand le disque est plein, le vol n’est pas journalisé. Libérez de l’espace dans Outils › Journaux."
   },
   "hudMenu": {
     "userItems": "Éléments utilisateur",
@@ -5394,6 +5404,13 @@
       "title": "{{where}} est déjà utilisé",
       "body": "{{where}} sert actuellement à {{what}}. Si vous l'utilisez ici, il ne le fera plus.",
       "ok": "Utiliser ici"
+    },
+    "logLimit": {
+      "title": "Supprimer maintenant les anciens journaux ?",
+      "body_one": "{{count}} journal de télémétrie ({{size}}) dépasse cette limite et sera supprimé immédiatement. Cette action est irréversible.",
+      "body_many": "{{count}} journaux de télémétrie ({{size}}) dépassent cette limite et seront supprimés immédiatement. Cette action est irréversible.",
+      "body_other": "{{count}} journaux de télémétrie ({{size}}) dépassent cette limite et seront supprimés immédiatement. Cette action est irréversible.",
+      "ok": "Supprimer et définir la limite"
     }
   },
   "licences": {

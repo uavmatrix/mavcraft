@@ -7,6 +7,7 @@ import { create } from "zustand";
 import i18n from "../i18n";
 import { inTauri, isCoreError } from "./core";
 import { definePrefs } from "./prefs";
+import { showGraph } from "./reviewLayout";
 import { useApp } from "./store";
 
 export interface FieldInfo {
@@ -59,6 +60,16 @@ export interface Series {
   t: number[];
   v: number[];
   raw: number;
+}
+
+/** A field at two moments and between them. */
+export interface Measure {
+  n: number;
+  min: number | null;
+  max: number | null;
+  mean: number | null;
+  a: number | null;
+  b: number | null;
 }
 
 export interface Track {
@@ -134,6 +145,12 @@ export const api = {
   close: () => invoke<number>("review_close", { generation: gen() }),
   series: (series: { key: string; field: string }[], t0: number, t1: number, points: number) =>
     invoke<(Series | null)[]>("review_series", { series, t0, t1, points, generation: gen() }).then(withGaps),
+  measure: (series: { key: string; field: string }[], t0: number, t1: number) =>
+    invoke<(Measure | null)[]>("review_measure", { series, t0, t1, generation: gen() }),
+  /** Every sample of `series` in [t0, t1] as CSV; the file saved, or null. */
+  saveCsv: (name: string, series: { key: string; field: string }[], t0: number, t1: number) =>
+    invoke<string | null>("review_csv", { name, series, t0, t1, generation: gen() }),
+  savePicture: (name: string, png: string) => invoke<string | null>("review_picture", { name, png, generation: gen() }),
   track: (max = 8000) => invoke<Track>("review_track", { max, generation: gen() }),
   report: () => invoke<Report>("review_report", { generation: gen() }),
   params: () => invoke<[string, number][]>("review_params", { generation: gen() }),
@@ -165,6 +182,7 @@ export interface ZoomState {
   yZoom: YZoom;
 }
 const NO_Y: YZoom = { left: null, right: null };
+const NO_CURSOR = { cursor: null, pin: null, measure: null };
 
 export const TABS = ["graph", "report", "photos", "params"] as const;
 export type Tab = (typeof TABS)[number];
@@ -177,6 +195,10 @@ interface ReviewStore {
   view: [number, number];
   /** The shared cursor (graph, map, timeline), or null. */
   cursor: number | null;
+  /** The moment kept with a click: the cursor goes back to it when the pointer leaves. */
+  pin: number | null;
+  /** The two moments being measured (A, B), or null when not measuring. */
+  measure: [number | null, number | null] | null;
   /** Value range of each graph axis when zoomed by hand; null = fit the data. */
   yZoom: YZoom;
   /** Earlier zooms, newest last, for Back. */
@@ -193,6 +215,8 @@ export const useReview = create<ReviewStore>((set) => ({
   tab: "graph",
   view: [0, 1],
   cursor: null,
+  pin: null,
+  measure: null,
   yZoom: { left: null, right: null },
   zoomBack: [],
   plotted: [],
@@ -543,12 +567,18 @@ export function reviewError(e: unknown): string {
   return String(e);
 }
 
+/** Why a photo wasn't written: the core's own reasons in the user's language, a system error as it came. */
+export function photoError(reason: string): string {
+  const key = `review.geo.reason.${reason}`;
+  return /^\w+$/.test(reason) && i18n.exists(key) ? i18n.t(key) : reason;
+}
+
 async function guarded<T>(p: Promise<T>): Promise<T | undefined> {
   try {
     return await p;
   } catch (e) {
     // Another window opened a log in its place: show the list, not that log under this one's name.
-    if (isCoreError(e) && e.code === "review_stale") useReview.getState().set({ info: null, track: null, report: null, plotted: [], cursor: null });
+    if (isCoreError(e) && e.code === "review_stale") useReview.getState().set({ info: null, track: null, report: null, plotted: [], ...NO_CURSOR });
     useApp.getState().toast("error", reviewError(e));
     return undefined;
   }
@@ -580,7 +610,7 @@ export function otherWindowChanged(generation: number) {
   const st = useReview.getState();
   const mine = st.info?.generation;
   if (mine === undefined || mine >= generation) return;
-  st.set({ info: null, track: null, report: null, plotted: [], cursor: null });
+  st.set({ info: null, track: null, report: null, plotted: [], ...NO_CURSOR });
 }
 
 /** Listen once for other windows' logs; resolves to this window's label. */
@@ -621,14 +651,14 @@ export async function openLog(path?: string) {
   const presets = availablePresets(info);
   const first = presets.includes("attitude") ? "attitude" : presets[0];
   const plotted = first ? withColors(presetFields(info, first)) : [];
-  st.set({ info, loading: null, view: [0, Math.max(info.duration_s, 1)], yZoom: NO_Y, zoomBack: [], cursor: null, plotted, track: null, report: null });
+  st.set({ info, loading: null, view: [0, Math.max(info.duration_s, 1)], yZoom: NO_Y, zoomBack: [], ...NO_CURSOR, plotted, track: null, report: null });
   const [track, report] = await Promise.all([guarded(api.track()), guarded(api.report())]);
   if (useReview.getState().info?.path === info.path) st.set({ track: track ?? null, report: report ?? null });
 }
 
 export async function closeLog() {
   announce(await guarded(api.close()));
-  useReview.getState().set({ info: null, track: null, report: null, plotted: [], cursor: null });
+  useReview.getState().set({ info: null, track: null, report: null, plotted: [], ...NO_CURSOR });
 }
 
 export function withColors(fields: Omit<Plotted, "color">[], existing: Plotted[] = []): Plotted[] {
@@ -649,8 +679,25 @@ export function toggleField(key: string, field: string) {
   });
 }
 
+/** Keep the cursor at `t` (an event, a click on the graph or the map). */
+export function pinAt(t: number | null) {
+  useReview.getState().set({ cursor: t, pin: t });
+}
+
+/** The pointer left the graph or the map: back to the kept moment. */
+export function cursorHome() {
+  const st = useReview.getState();
+  if (st.cursor !== st.pin) st.set({ cursor: st.pin });
+}
+
+/** Place the next of the two measured moments: A, then B, then start over. */
+export function placeMeasure(m: [number | null, number | null], t: number): [number | null, number | null] {
+  return m[0] === null || m[1] !== null ? [t, null] : [Math.min(m[0], t), Math.max(m[0], t)];
+}
+
 /** Graph the fields a check points at, around the moment it found. */
 export function showCheck(c: Check) {
+  showGraph();
   const st = useReview.getState();
   const max = st.info?.duration_s ?? 1;
   const view: [number, number] = c.t !== undefined ? zoomView([0, max], c.t, Math.min(1, 60 / max), max) : [0, max];
@@ -661,6 +708,7 @@ export function showCheck(c: Check) {
     view,
     yZoom: NO_Y,
     cursor: c.t ?? null,
+    pin: c.t ?? null,
   });
 }
 

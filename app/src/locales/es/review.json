@@ -4,7 +4,6 @@
   "close": "Cerrar registro",
   "loading": "Abriendo {{name}}…",
   "exported": "{{format}} guardado",
-  "exportTip": "Guarda la trayectoria del vuelo para Google Earth (KML) o herramientas de mapas (GPX)",
   "tabs": {
     "graph": "Gráfica",
     "report": "Informe",
@@ -30,13 +29,15 @@
     "fitYTip": "Ajustar de nuevo los ejes de valores a los datos (doble clic en un eje para uno)",
     "help": {
       "title": "Ratón y teclas",
+      "pin": "Clic: dejar el cursor ahí",
       "drag": "Arrastrar: ampliar un intervalo de tiempo",
       "box": "Mayús+arrastrar: ampliar un recuadro (tiempo y valores)",
       "wheel": "Desplazar: zoom de tiempo · Mayús+desplazar: mover",
       "values": "Desplazar o arrastrar sobre un eje, o Alt+desplazar: zoom o mover valores",
       "pan": "Arrastrar con botón derecho o central, Ctrl+arrastrar o Espacio+arrastrar: mover",
       "back": "Clic derecho o Retroceso: atrás · doble clic: todo el vuelo",
-      "keys": "← → mover · + − zoom · Inicio: todo el vuelo"
+      "keys": "← → mover · + − zoom · Inicio: todo el vuelo",
+      "page": "F: pantalla completa · G: solo gráfica · M: medir"
     }
   },
   "presets": {
@@ -153,7 +154,12 @@
     "title_one": "{{count}} evento",
     "title_other": "{{count}} eventos",
     "none": "No hay eventos en este registro.",
-    "title_many": "{{count}} eventos"
+    "title_many": "{{count}} eventos",
+    "noMatch": "Ningún mensaje coincide.",
+    "warnings": "Avisos",
+    "inView": "A la vista",
+    "inViewTip": "Solo mensajes del tiempo que muestra la gráfica",
+    "search": "Buscar mensajes"
   },
   "check": {
     "vibration": {
@@ -296,6 +302,53 @@
     "found_many": "{{count}} fotos, {{withTime}} con hora",
     "write_many": "Escribir posiciones en {{count}} fotos",
     "done_many": "{{count}} fotos etiquetadas. Mostrar carpeta",
-    "someFailed_many": "No se pudieron escribir {{count}} fotos ({{first}})"
+    "someFailed_many": "No se pudieron escribir {{count}} fotos ({{first}})",
+    "reason": {
+      "notJpeg": "no es una foto JPEG",
+      "badExif": "no se puede leer la información de la foto (EXIF)",
+      "exifTooBig": "no hay sitio para una posición en la información de la foto (EXIF)"
+    }
+  },
+  "layout": {
+    "both": "Gráfica y mapa",
+    "graph": "Solo gráfica (G)",
+    "map": "Solo mapa",
+    "menu": "Elegir paneles",
+    "panel": {
+      "fields": "Lista de campos",
+      "map": "Mapa",
+      "messages": "Mensajes"
+    },
+    "below": "Mapa debajo de la gráfica",
+    "marks": "Eventos en la gráfica",
+    "reset": "Restablecer diseño"
+  },
+  "full": {
+    "on": "Pantalla completa (F)",
+    "off": "Salir de pantalla completa (Esc)"
+  },
+  "save": {
+    "menu": "Guardar",
+    "tip": "Guardar imágenes, valores o la trayectoria de vuelo",
+    "view": "Imagen de esta vista (PNG)",
+    "graph": "Imagen de la gráfica (PNG)",
+    "copy": "Copiar imagen",
+    "copied": "Imagen copiada",
+    "copyFailed": "No se pudo copiar la imagen. Guárdala en su lugar.",
+    "csv": "Valores a la vista (CSV)",
+    "csvMeasured": "Valores de A a B (CSV)",
+    "kml": "Trayectoria para Google Earth (KML)",
+    "gpx": "Trayectoria para herramientas de mapas (GPX)"
+  },
+  "measure": {
+    "tip": "Medir entre dos momentos (M)",
+    "first": "Haz clic en el primer momento en la gráfica.",
+    "second": "Haz clic en el segundo momento.",
+    "min": "Mínimo",
+    "mean": "Media",
+    "max": "Máximo"
+  },
+  "map": {
+    "fit": "Mostrar toda la trayectoria"
   }
 }

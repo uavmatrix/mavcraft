@@ -13,15 +13,32 @@ export interface SettingEntry {
   key: string;
   /** Extra search words. */
   kw?: string;
+  /** The section (data-fold) the row or title is in, where its label isn't the only one like it in the drawer. */
+  fold?: string;
   /** Settings of a built-in plugin: they live on that plugin's page (Plugins view), not in `drawer`. */
   plugin?: string;
 }
+
+/**
+ * Labels that appear twice in one drawer, in English ("Battery low" is both what
+ * to announce and the warning threshold) or in another language ("Source" and
+ * "Sources" are one word in Japanese). settingsIndex.test.ts finds missing ones.
+ */
+const FOLDS: Record<string, string> = {
+  "alerts.voiceName": "alerts.voice",
+  "alerts.battLowPct": "alerts.thresholds",
+  "map.elevation": "map.base",
+  "weather.level": "map.weather",
+  "video.source": "video.source",
+  "video.sources": "video.sources",
+};
 
 const e = (
   drawer: DrawerId,
   keys: string[],
   kw: Record<string, string> = {},
-): SettingEntry[] => keys.map((key) => ({ drawer, key, kw: kw[key] }));
+): SettingEntry[] =>
+  keys.map((key) => ({ drawer, key, kw: kw[key], fold: FOLDS[key] }));
 
 export const SETTINGS_INDEX: SettingEntry[] = [
   ...e("map", ["map.teleStrip"], {
@@ -280,6 +297,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
       "logs.recording",
       "logs.telemetryLog",
       "logs.maxAge",
+      "logs.maxTotal",
       "logs.afterFlight",
       "logs.csv",
       "logs.folder",
@@ -288,6 +306,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     {
       "logs.telemetryLog": "tlog record armed always",
       "logs.maxAge": "delete cleanup age",
+      "logs.maxTotal": "folder size limit disk space gb delete cleanup",
     },
   ),
   ...e(
@@ -349,8 +368,9 @@ export const SETTINGS_INDEX: SettingEntry[] = [
 
 /**
  * Scroll the setting labelled `label` into view and flash it, once its drawer
- * has rendered. Gives up after about a second, with a note unless `quiet`. Drawers live in the
- * main window, so from a pop-out this runs there.
+ * has rendered. `fold` names its section where the label isn't unique. Gives up
+ * after about a second, with a note. Drawers live in the main window, so from a
+ * pop-out this runs there.
  */
 export const revealSetting = mainOnly("revealSetting", revealSettingHere);
 
@@ -367,15 +387,32 @@ export function closedFolds(el: Element | undefined): string[] {
   return out;
 }
 
-function revealSettingHere(label: string, quiet = false) {
+/** Of the elements with the wanted label, those to go to: in `fold` when given, its rows before its own title. */
+export function inFold(els: HTMLElement[], fold?: string): HTMLElement[] {
+  if (!fold) return els;
+  const inside = els.filter((x) => {
+    for (
+      let f = x.closest<HTMLElement>("[data-fold]");
+      f;
+      f = f.parentElement?.closest<HTMLElement>("[data-fold]") ?? null
+    )
+      if (f.dataset.fold === fold) return true;
+    return false;
+  });
+  const rows = inside.filter((x) => !x.hasAttribute("data-fold-title"));
+  return rows.length ? rows : inside.length ? inside : els;
+}
+
+function revealSettingHere(label: string, fold?: string) {
   const want = label.trim();
   revealWhere(
     () => {
-      const all = [
+      const same = [
         ...document.querySelectorAll<HTMLElement>(
           "aside h4, aside [data-fold-title], aside [data-subtitle], aside span.text-sm, [data-drawer] h4, [data-drawer] [data-fold-title], [data-drawer] [data-subtitle], [data-drawer] span.text-sm",
         ),
       ].filter((x) => x.textContent?.trim() === want);
+      const all = inFold(same, fold);
       return { el: all.find((x) => x.offsetParent !== null), any: all[0] };
     },
     (el) => {
@@ -392,7 +429,6 @@ function revealSettingHere(label: string, quiet = false) {
     // drawn: say so instead of opening the drawer and doing nothing.
     // A direct answer to a pick: shown whatever the pop-up level (as SilenceMenu does).
     () =>
-      !quiet &&
       useApp
         .getState()
         .toast("info", i18n.t("palette.notShown", { label: want }), {

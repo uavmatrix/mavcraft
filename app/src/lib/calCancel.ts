@@ -115,8 +115,8 @@ export async function cancelCalibration(leaving = false): Promise<boolean> {
   }
 }
 
-/** Switch view, asking first when that would leave Setup mid-calibration. */
-export async function goView(view: View): Promise<boolean> {
+/** Switch view, asking first when that would leave Setup mid-calibration. `also` changes with it. */
+export async function goView(view: View, also: { paramFilter?: string } = {}): Promise<boolean> {
   const s = useApp.getState();
   if (s.view === "setup" && view !== "setup" && currentCal()) {
     if (!(await cancelCalibration(true))) return false;
@@ -124,9 +124,12 @@ export async function goView(view: View): Promise<boolean> {
   // The sidebar's Setup always opens the Setup home, never the wizard left open
   // from the top bar chip. The wizard is entered only through its own buttons.
   if (view === "setup") useWizardUi.setState({ on: false, review: false });
-  useApp.getState().set({ view });
+  useApp.getState().set({ view, ...also });
   return true;
 }
+
+/** The Parameters page, filtered on `filter`, asking first like goView. */
+export const goParams = (filter: string): Promise<boolean> => goView("params", { paramFilter: filter });
 
 /** Whether Enter or Space confirms the position the drone is in: only a fresh
  *  press that no button, field, dialog, drawer or the palette is there to take. */

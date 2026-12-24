@@ -34,9 +34,9 @@ import { planSinks, useOverlays, usePendingImport } from "../lib/planImport";
 import { useProfilePrefs } from "../lib/terrainProfile";
 import { lowLegAt, useLowLegs } from "../lib/clearance";
 import { useRowWindow } from "../lib/useRowWindow";
-import { rallyForFile } from "../lib/geofenceImport";
+import { rallyForFile, replacesGeo } from "../lib/geofenceImport";
 import "../lib/surveyImport";
-import { openGeoItems, placedZones, useGeo } from "../lib/geofence";
+import { deletePickedGeo, openGeoItems, placedZones, useGeo } from "../lib/geofence";
 import { planExtent } from "../lib/planExtent";
 import { useSurvey } from "../lib/surveyState";
 import { useLanding } from "../lib/landingState";
@@ -73,6 +73,7 @@ import { MapHint } from "../components/plan/MapHint";
 import { cancelDraw, useDraw } from "../lib/mapDraw";
 import { openPoint, usePointCard } from "../lib/planMap";
 import { isRtl } from "../lib/language";
+import { parseMeasureText, parseNumberText } from "../lib/numberText";
 import { PLAN_TOOLS_W, PlanTools as MapTools, toolsAtTheRight } from "../components/plan/PlanTools";
 import { isolate } from "../lib/bidi";
 
@@ -257,7 +258,10 @@ export function PlanView() {
   // Delete key removes the selection when no field has focus.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.key === "Delete" || e.key === "Backspace") && !(e.target as HTMLElement).closest("input, select, textarea") && sel.length) {
+      if ((e.key !== "Delete" && e.key !== "Backspace") || (e.target as HTMLElement).closest("input, select, textarea")) return;
+      // Rows picked before the fence or the rally points were opened stay picked, but are out of view.
+      if (deletePickedGeo()) e.preventDefault();
+      else if (sel.length) {
         e.preventDefault();
         removeSel();
       }
@@ -345,14 +349,15 @@ export function PlanView() {
     const f = r.file;
     setSel([]);
     const left: string[] = [];
+    const geo = replacesGeo(f);
     // Mission, fence and rally from one file: one undo step.
     asOneStep(() => {
       s.set({ mission: f.mission, missionDirty: true, selectedWp: null });
-      if (f.fence.polygons.length || f.fence.circles.length || f.fence.ret) {
+      if (geo.fence) {
         if (planSinks.fence) planSinks.fence.load(f.fence);
         else left.push(t("planImport.fence"));
       }
-      if (f.rally.length) {
+      if (geo.rally) {
         if (planSinks.rally) planSinks.rally.load(f.rally);
         else left.push(t("planImport.rally"));
       }
@@ -816,13 +821,13 @@ export function PlanView() {
               {/* A rover or boat ignores waypoint altitude: its new waypoints go in at 0, so there is no height or frame to pick. */}
               {!surface && (
                 <>
-                  <label className="flex items-center gap-1 text-dim shrink-0">
-                    {/* On narrow windows the words go, so the pinned controls and the ⋯ menu still fit. */}
-                    <span className="max-lg:hidden">{t("plan.defaultAlt")}</span>
+                  {/* Narrow windows have no room for what new waypoints get: the bar on the map sets the same. */}
+                  <label className="flex items-center gap-1 text-dim shrink-0 max-[1240px]:hidden">
+                    <span>{t("plan.defaultAlt")}</span>
                     <NumInput className="w-12" dim="alt" digits={1} value={s.settings.defaultWpAlt} onCommit={(v) => s.setSettings({ defaultWpAlt: v })} />
                     {unitOf("alt")}
                   </label>
-                  <select className="input h-6 px-1 text-xs shrink-0" value={defaultFrameFor(s.settings.defaultFrame, firmware)} onChange={(e) => s.setSettings({ defaultFrame: Number(e.target.value) })} title={t("plan.defaultFrame")}>
+                  <select className="input h-6 px-1 text-xs shrink-0 max-[1240px]:hidden" value={defaultFrameFor(s.settings.defaultFrame, firmware)} onChange={(e) => s.setSettings({ defaultFrame: Number(e.target.value) })} title={t("plan.defaultFrame")}>
                     {framesFor(firmware).map((f) => (
                       <option key={f.id} value={f.id}>
                         {t(f.key)}
@@ -831,8 +836,8 @@ export function PlanView() {
                   </select>
                 </>
               )}
-              <label className="flex items-center gap-1 text-dim shrink-0">
-                <span className="max-lg:hidden">{t("plan.speed")}</span>
+              <label className="flex items-center gap-1 text-dim shrink-0 max-[1240px]:hidden">
+                <span>{t("plan.speed")}</span>
                 <NumInput className="w-10" dim="speed" digits={1} value={s.settings.planSpeed} onCommit={(v) => v > 0 && s.setSettings({ planSpeed: v })} />
                 {unitOf("speed")}
               </label>
@@ -1126,6 +1131,7 @@ export function NumInput({
 }: {
   /** null or NaN: not set, an empty field. */
   value: number | null;
+  /** May leave the value as it is, or take another one: the field shows what it is then. */
   onCommit: (v: number) => void;
   className?: string;
   disabled?: boolean;
@@ -1140,14 +1146,18 @@ export function NumInput({
 }) {
   useUnits((u) => (dim ? u[dim] : "")); // re-render on a unit change
   const value = dim && si !== null ? toDisplay(dim, si) : si;
-  const onCommit = (v: number) => commitSi(dim ? fromDisplay(dim, v) : v);
+  const onCommit = (v: number) => {
+    // First back to the old value: when that doesn't change, nothing else would.
+    setText(shown);
+    commitSi(dim ? fromDisplay(dim, v) : v);
+  };
   const shown = fieldText(value, digits);
   const [text, setText] = useState(shown);
   useEffect(() => setText(shown), [shown]);
   const commit = () => {
-    const v = Number(text);
+    const v = dim ? parseMeasureText(text) : parseNumberText(text);
     if (text.trim() === "" && onEmpty && shown !== "") onEmpty();
-    else if (text.trim() === "" || !isFinite(v)) setText(shown);
+    else if (v === null) setText(shown);
     else if (v !== value) onCommit(v);
   };
   const keys = useFieldKeys(commit, () => setText(shown));
@@ -1308,9 +1318,9 @@ const Row = memo(function Row({ i, it, leg, selected, act, dragging, inner = fal
           {def?.p5 ? (
             <NumInput value={it.x} digits={0} locked={inner} title={t(`plan.p.${def.p5.key}`)} onCommit={(v) => onPatch({ x: Math.round(v) })} />
           ) : (
-            <NumInput value={it.x} digits={7} locked={inner} disabled={!hasPos} onCommit={(v) => onPatch({ x: v })} />
+            <NumInput value={it.x} digits={7} locked={inner} disabled={!hasPos} onCommit={(v) => Math.abs(v) <= 90 && onPatch({ x: v })} />
           )}
-          <NumInput value={it.y} digits={7} locked={inner} disabled={!hasPos} onCommit={(v) => onPatch({ y: v })} />
+          <NumInput value={it.y} digits={7} locked={inner} disabled={!hasPos} onCommit={(v) => Math.abs(v) <= 180 && onPatch({ y: v })} />
         </>
       )}
       <NumInput value={it.z} dim="alt" digits={1} locked={inner} disabled={!hasAlt} onCommit={(v) => onPatch({ z: v })} />

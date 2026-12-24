@@ -26,6 +26,7 @@ import { isMobile, startPlatform } from "./lib/platform";
 import { startResumed } from "./lib/resumed";
 import { startSafeArea } from "./lib/safeArea";
 import { startBackButton } from "./lib/backButton";
+import { startLongPress } from "./lib/longPress";
 import { restoreWindows, startLayout } from "./lib/layout";
 import { startTemplateSync } from "./lib/panelTemplates";
 import { serveMapWindow } from "./lib/mapWindow";
@@ -47,6 +48,7 @@ bootLook(!POPOUT);
 startPlatform();
 startSafeArea();
 startBackButton();
+startLongPress();
 startUiScale();
 // A popped-out Dive card draws its own dive graph; only the main window (App) sounds the leak alarm.
 if (POPOUT) startSubWatch(false);

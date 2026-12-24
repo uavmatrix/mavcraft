@@ -128,7 +128,7 @@
   "range": "रेंज",
   "target": "लक्ष्य",
   "targetActive": "सक्रिय वाहन",
-  "sameId": "ट्रैकर का ID ({{id}}) किसी वाहन जैसा है। उसे अपना अलग SYSID_THISMAV दें।",
+  "sameId": "ट्रैकर का ID ({{id}}) किसी वाहन जैसा है। उसे अपना अलग MAV_SYSID / SYSID_THISMAV दें।",
   "trackerTrack": "ट्रैक करें",
   "trackerStop": "रोकें",
   "placeHere": "मेरी स्थिति पर रखें",

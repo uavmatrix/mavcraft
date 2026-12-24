@@ -4,7 +4,6 @@
   "close": "Tutup log",
   "loading": "Membuka {{name}}…",
   "exported": "{{format}} tersimpan",
-  "exportTip": "Simpan jalur penerbangan untuk Google Earth (KML) atau alat pemetaan (GPX)",
   "tabs": {
     "graph": "Grafik",
     "report": "Laporan",
@@ -30,13 +29,15 @@
     "fitYTip": "Sesuaikan lagi sumbu nilai dengan data (klik dua kali sumbu untuk satu)",
     "help": {
       "title": "Mouse dan tombol",
+      "pin": "Klik: biarkan kursor di sana",
       "drag": "Seret: perbesar rentang waktu",
       "box": "Shift+seret: perbesar kotak (waktu dan nilai)",
       "wheel": "Gulir: zoom waktu · Shift+gulir: geser",
       "values": "Gulir atau seret pada sumbu, atau Alt+gulir: zoom atau geser nilai",
       "pan": "Seret kanan atau tengah, Ctrl+seret atau Spasi+seret: geser",
       "back": "Klik kanan atau Backspace: kembali · klik dua kali: seluruh penerbangan",
-      "keys": "← → geser · + − zoom · Home: seluruh penerbangan"
+      "keys": "← → geser · + − zoom · Home: seluruh penerbangan",
+      "page": "F: layar penuh · G: hanya grafik · M: ukur"
     }
   },
   "presets": {
@@ -152,7 +153,12 @@
   "events": {
     "title_one": "{{count}} kejadian",
     "title_other": "{{count}} kejadian",
-    "none": "Tidak ada kejadian dalam log ini."
+    "none": "Tidak ada kejadian dalam log ini.",
+    "noMatch": "Tidak ada pesan yang cocok.",
+    "warnings": "Peringatan",
+    "inView": "Dalam tampilan",
+    "inViewTip": "Hanya pesan dari waktu yang ditampilkan grafik",
+    "search": "Cari pesan"
   },
   "check": {
     "vibration": {
@@ -290,6 +296,53 @@
       "outside": "Di luar penerbangan",
       "noTrigger": "Tidak ada jepretan kamera",
       "noLogTime": "Log tidak memiliki waktu GPS"
+    },
+    "reason": {
+      "notJpeg": "bukan foto JPEG",
+      "badExif": "informasi foto (EXIF) tidak dapat dibaca",
+      "exifTooBig": "tidak ada ruang untuk posisi di informasi foto (EXIF)"
     }
+  },
+  "layout": {
+    "both": "Grafik dan peta",
+    "graph": "Hanya grafik (G)",
+    "map": "Hanya peta",
+    "menu": "Pilih panel",
+    "panel": {
+      "fields": "Daftar bidang",
+      "map": "Peta",
+      "messages": "Pesan"
+    },
+    "below": "Peta di bawah grafik",
+    "marks": "Kejadian pada grafik",
+    "reset": "Atur ulang tata letak"
+  },
+  "full": {
+    "on": "Layar penuh (F)",
+    "off": "Keluar dari layar penuh (Esc)"
+  },
+  "save": {
+    "menu": "Simpan",
+    "tip": "Simpan gambar, nilai, atau jalur terbang",
+    "view": "Gambar tampilan ini (PNG)",
+    "graph": "Gambar grafik (PNG)",
+    "copy": "Salin gambar",
+    "copied": "Gambar disalin",
+    "copyFailed": "Gambar tidak dapat disalin. Simpan saja.",
+    "csv": "Nilai yang tampil (CSV)",
+    "csvMeasured": "Nilai dari A ke B (CSV)",
+    "kml": "Jalur terbang untuk Google Earth (KML)",
+    "gpx": "Jalur terbang untuk alat pemetaan (GPX)"
+  },
+  "measure": {
+    "tip": "Ukur di antara dua saat (M)",
+    "first": "Klik saat pertama pada grafik.",
+    "second": "Klik saat kedua.",
+    "min": "Terendah",
+    "mean": "Rata-rata",
+    "max": "Tertinggi"
+  },
+  "map": {
+    "fit": "Tampilkan seluruh jalur"
   }
 }

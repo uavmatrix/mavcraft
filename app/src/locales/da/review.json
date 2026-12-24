@@ -4,7 +4,6 @@
   "close": "Luk log",
   "loading": "Åbner {{name}}…",
   "exported": "{{format}} gemt",
-  "exportTip": "Gem flyvebanen til Google Earth (KML) eller kortværktøjer (GPX)",
   "tabs": {
     "graph": "Graf",
     "report": "Rapport",
@@ -30,13 +29,15 @@
     "fitYTip": "Tilpas værdiaksene til dataene igen (dobbeltklik på en akse for én)",
     "help": {
       "title": "Mus og taster",
+      "pin": "Klik: hold markøren dér",
       "drag": "Træk: zoom til et tidsinterval",
       "box": "Shift-træk: zoom til en boks (tid og værdier)",
       "wheel": "Rul: zoom tid · Shift-rul: flyt langs",
       "values": "Rul eller træk på en akse, eller Alt-rul: zoom eller flyt værdier",
       "pan": "Højre- eller midterknap-træk, Ctrl-træk eller Mellemrum-træk: panorer",
       "back": "Højreklik eller Backspace: tilbage · dobbeltklik: hele flyvningen",
-      "keys": "← → flyt · + − zoom · Home: hele flyvningen"
+      "keys": "← → flyt · + − zoom · Home: hele flyvningen",
+      "page": "F: fuld skærm · G: kun graf · M: mål"
     }
   },
   "presets": {
@@ -152,7 +153,12 @@
   "events": {
     "title_one": "{{count}} hændelse",
     "title_other": "{{count}} hændelser",
-    "none": "Ingen hændelser i denne log."
+    "none": "Ingen hændelser i denne log.",
+    "noMatch": "Ingen meddelelser passer.",
+    "warnings": "Advarsler",
+    "inView": "I visningen",
+    "inViewTip": "Kun meddelelser fra den tid, grafen viser",
+    "search": "Søg i meddelelser"
   },
   "check": {
     "vibration": {
@@ -290,6 +296,53 @@
       "outside": "Uden for flyvningen",
       "noTrigger": "Intet kameraudløst skud",
       "noLogTime": "Loggen har ingen GPS-tid"
+    },
+    "reason": {
+      "notJpeg": "ikke et JPEG-billede",
+      "badExif": "billedets oplysninger (EXIF) kan ikke læses",
+      "exifTooBig": "der er ikke plads til en position i billedets oplysninger (EXIF)"
     }
+  },
+  "layout": {
+    "both": "Graf og kort",
+    "graph": "Kun graf (G)",
+    "map": "Kun kort",
+    "menu": "Vælg paneler",
+    "panel": {
+      "fields": "Feltliste",
+      "map": "Kort",
+      "messages": "Meddelelser"
+    },
+    "below": "Kort under grafen",
+    "marks": "Hændelser på grafen",
+    "reset": "Nulstil layout"
+  },
+  "full": {
+    "on": "Fuld skærm (F)",
+    "off": "Forlad fuld skærm (Esc)"
+  },
+  "save": {
+    "menu": "Gem",
+    "tip": "Gem billeder, værdier eller flyveruten",
+    "view": "Billede af denne visning (PNG)",
+    "graph": "Billede af grafen (PNG)",
+    "copy": "Kopiér billede",
+    "copied": "Billede kopieret",
+    "copyFailed": "Billedet kunne ikke kopieres. Gem det i stedet.",
+    "csv": "Viste værdier (CSV)",
+    "csvMeasured": "Værdier fra A til B (CSV)",
+    "kml": "Flyverute til Google Earth (KML)",
+    "gpx": "Flyverute til kortværktøjer (GPX)"
+  },
+  "measure": {
+    "tip": "Mål mellem to tidspunkter (M)",
+    "first": "Klik på det første tidspunkt i grafen.",
+    "second": "Klik på det andet tidspunkt.",
+    "min": "Laveste",
+    "mean": "Gennemsnit",
+    "max": "Højeste"
+  },
+  "map": {
+    "fit": "Vis hele ruten"
   }
 }

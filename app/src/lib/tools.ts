@@ -5,6 +5,7 @@ import { listen } from "@tauri-apps/api/event";
 import { create } from "zustand";
 import i18n from "../i18n";
 import { errorText } from "./actions";
+import { goView } from "./calCancel";
 import { inTauri, type Firmware } from "./core";
 import { useApp } from "./store";
 import { WINDOW } from "./popout";
@@ -336,13 +337,16 @@ export const useTools = create<ToolsStore>((set) => ({
 /** This window is a popped-out Logs page: a log opened here is reviewed here, not in the main window. */
 export const LOGS_WINDOW = WINDOW.kind === "page" && WINDOW.page === "tools:logs";
 
-/** Open the Tools view on a page (palette, drawers). */
-export function openTools(page: ToolsPage) {
-  if (LOGS_WINDOW && (page === "logs" || page === "review")) return useTools.getState().set({ logsWindowPage: page });
+/** Open the Tools view on a page (palette, drawers). False when a calibration in Setup is kept instead. */
+export async function openTools(page: ToolsPage): Promise<boolean> {
+  if (LOGS_WINDOW && (page === "logs" || page === "review")) {
+    useTools.getState().set({ logsWindowPage: page });
+    return true;
+  }
   useTools.getState().set({ page });
-  const s = useApp.getState();
-  s.set({ view: "tools" });
-  s.closeUnpinnedDrawers();
+  if (!(await goView("tools"))) return false;
+  useApp.getState().closeUnpinnedDrawers();
+  return true;
 }
 
 /** Turn download-after-landing on or off (remembered across restarts). */

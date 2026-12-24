@@ -131,6 +131,9 @@ export function parseSources(detail?: string | null): VideoSources | null {
   }
 }
 
+/** The codec of an MJPEG stream's config: its frames are JPEG pictures (mavcraft-video's mjpeg.rs). */
+const MJPEG = "mjpeg";
+
 export const hasWebCodecs = typeof window !== "undefined" && "VideoDecoder" in window;
 
 export type DecoderPref = "auto" | "software" | "hardware";
@@ -293,6 +296,10 @@ export function createVideoSink(
   const ctx = canvas.getContext("2d")!;
   const td = new TextDecoder();
   let decoder: VideoDecoder | null = null;
+  // MJPEG: every frame is a whole picture, which needs no VideoDecoder.
+  let jpeg = false;
+  let drawing = false;
+  let waiting: { data: Uint8Array; at: number } | null = null;
   let needKey = true;
   let frames = 0;
   let playing = false;
@@ -308,6 +315,59 @@ export function createVideoSink(
   // Once closed, frames the old decoder still delivers must not reach this canvas.
   let closed = false;
 
+  const drawn = (w: number, h: number, ms?: number) => {
+    if (ms !== undefined) {
+      st.decodeSum += ms;
+      st.decodeN++;
+      if (ms > st.decodeMax) st.decodeMax = ms;
+    }
+    size = { w, h };
+    frames++;
+    st.drawn++;
+    failsInARow = 0;
+    if (!playing) {
+      playing = true;
+      onStatus({ code: "video.playing" });
+    }
+  };
+
+  /** Draw one JPEG. While one is being decoded only the newest waits, so a slow computer skips instead of lagging. */
+  function drawJpeg(data: Uint8Array, at = performance.now()) {
+    if (drawing) {
+      if (waiting) st.skipped++;
+      waiting = { data, at };
+      return;
+    }
+    drawing = true;
+    const id = configId;
+    void createImageBitmap(new Blob([data as BlobPart], { type: "image/jpeg" }))
+      .then(
+        (img) => {
+          if (!closed && id === configId) {
+            if (canvas.width !== img.width || canvas.height !== img.height) {
+              canvas.width = img.width;
+              canvas.height = img.height;
+            }
+            ctx.drawImage(img, 0, 0);
+            drawn(img.width, img.height, performance.now() - at);
+          }
+          img.close();
+        },
+        (e) => {
+          // One damaged picture: the last one stays until the next.
+          if (closed || id !== configId) return;
+          st.errors++;
+          if (!playing) onStatus({ code: "video.decodeError", detail: String(e?.message ?? e) });
+        },
+      )
+      .finally(() => {
+        drawing = false;
+        const next = waiting;
+        waiting = null;
+        if (next && !closed && jpeg) drawJpeg(next.data, next.at);
+      });
+  }
+
   const makeDecoder = () =>
     new VideoDecoder({
       output: (frame) => {
@@ -321,22 +381,10 @@ export function createVideoSink(
         }
         ctx.drawImage(frame, 0, 0);
         const at = sentAt.get(frame.timestamp);
-        if (at !== undefined) {
-          sentAt.delete(frame.timestamp);
-          const ms = performance.now() - at;
-          st.decodeSum += ms;
-          st.decodeN++;
-          if (ms > st.decodeMax) st.decodeMax = ms;
-        }
-        size = { w: frame.displayWidth, h: frame.displayHeight };
+        if (at !== undefined) sentAt.delete(frame.timestamp);
+        const [w, h] = [frame.displayWidth, frame.displayHeight];
         frame.close();
-        frames++;
-        st.drawn++;
-        failsInARow = 0;
-        if (!playing) {
-          playing = true;
-          onStatus({ code: "video.playing" });
-        }
+        drawn(w, h, at === undefined ? undefined : performance.now() - at);
       },
       error: (e) => {
         if (closed) return;
@@ -367,6 +415,8 @@ export function createVideoSink(
   async function configure(cfg: { codec: string; description?: number[]; width?: number; height?: number }) {
     const id = ++configId;
     lastCfg = cfg;
+    jpeg = cfg.codec === MJPEG;
+    if (jpeg) return;
     const p = prefs();
     const pref: DecoderPref = fellBack ? "auto" : p.decoder;
     forced = pref !== "auto";
@@ -444,6 +494,7 @@ export function createVideoSink(
           if (sinceKey > 0) gop = sinceKey;
           sinceKey = 1;
         } else if (sinceKey > 0) sinceKey++;
+        if (jpeg) return drawJpeg(b.subarray(10));
         if (!decoder || decoder.state !== "configured") return void st.skipped++;
         // Keep latency low: if the decoder falls behind, skip to the next keyframe.
         if (dropLate() && decoder.decodeQueueSize > 3 && !key) needKey = true;
@@ -464,6 +515,11 @@ export function createVideoSink(
           onStatus({ code: st.code, detail: st.detail });
         } else if (st.code !== "video.playing") {
           playing = false;
+          // A picture still being decoded must not turn a dropped camera live again.
+          if (jpeg) {
+            configId++;
+            waiting = null;
+          }
           onStatus({ code: st.code, detail: st.detail });
         } else if (!playing) onStatus({ code: "video.waitingKey" });
       }

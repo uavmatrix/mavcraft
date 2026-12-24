@@ -128,7 +128,7 @@
   "range": "Distancia",
   "target": "Objetivo",
   "targetActive": "Vehículo activo",
-  "sameId": "El seguidor tiene el mismo ID ({{id}}) que un vehículo. Dale su propio SYSID_THISMAV.",
+  "sameId": "El seguidor tiene el mismo ID ({{id}}) que un vehículo. Dale su propio MAV_SYSID / SYSID_THISMAV.",
   "trackerTrack": "Seguir",
   "trackerStop": "Detener",
   "placeHere": "Colocar en mi posición",

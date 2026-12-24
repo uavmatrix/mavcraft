@@ -4,7 +4,6 @@
   "close": "Chiudi log",
   "loading": "Apertura di {{name}}…",
   "exported": "{{format}} salvato",
-  "exportTip": "Salva la traiettoria del volo per Google Earth (KML) o per strumenti di mappatura (GPX)",
   "tabs": {
     "graph": "Grafico",
     "report": "Rapporto",
@@ -30,13 +29,15 @@
     "fitYTip": "Adatta di nuovo gli assi dei valori ai dati (doppio clic su un asse per uno)",
     "help": {
       "title": "Mouse e tasti",
+      "pin": "Clic: lascia lì il cursore",
       "drag": "Trascina: zoom su un intervallo di tempo",
       "box": "Maiusc+trascina: zoom su un riquadro (tempo e valori)",
       "wheel": "Scorri: zoom del tempo · Maiusc+scorri: sposta",
       "values": "Scorri o trascina su un asse, o Alt+scorri: zoom o sposta i valori",
       "pan": "Trascina col tasto destro o centrale, Ctrl+trascina o Spazio+trascina: sposta",
       "back": "Clic destro o Backspace: indietro · doppio clic: tutto il volo",
-      "keys": "← → sposta · + − zoom · Home: tutto il volo"
+      "keys": "← → sposta · + − zoom · Home: tutto il volo",
+      "page": "F: schermo intero · G: solo grafico · M: misura"
     }
   },
   "presets": {
@@ -153,7 +154,12 @@
     "title_one": "{{count}} evento",
     "title_other": "{{count}} eventi",
     "none": "Nessun evento in questo log.",
-    "title_many": "{{count}} eventi"
+    "title_many": "{{count}} eventi",
+    "noMatch": "Nessun messaggio corrisponde.",
+    "warnings": "Avvisi",
+    "inView": "In vista",
+    "inViewTip": "Solo i messaggi del tempo mostrato dal grafico",
+    "search": "Cerca nei messaggi"
   },
   "check": {
     "vibration": {
@@ -296,6 +302,53 @@
     "found_many": "{{count}} foto, {{withTime}} con un orario",
     "write_many": "Scrivi le posizioni su {{count}} foto",
     "done_many": "{{count}} foto taggate. Mostra cartella",
-    "someFailed_many": "Impossibile scrivere {{count}} foto ({{first}})"
+    "someFailed_many": "Impossibile scrivere {{count}} foto ({{first}})",
+    "reason": {
+      "notJpeg": "non è una foto JPEG",
+      "badExif": "le informazioni della foto (EXIF) non sono leggibili",
+      "exifTooBig": "nelle informazioni della foto (EXIF) non c'è spazio per una posizione"
+    }
+  },
+  "layout": {
+    "both": "Grafico e mappa",
+    "graph": "Solo grafico (G)",
+    "map": "Solo mappa",
+    "menu": "Scegli i pannelli",
+    "panel": {
+      "fields": "Elenco dei campi",
+      "map": "Mappa",
+      "messages": "Messaggi"
+    },
+    "below": "Mappa sotto il grafico",
+    "marks": "Eventi sul grafico",
+    "reset": "Ripristina disposizione"
+  },
+  "full": {
+    "on": "Schermo intero (F)",
+    "off": "Esci da schermo intero (Esc)"
+  },
+  "save": {
+    "menu": "Salva",
+    "tip": "Salva immagini, valori o il percorso di volo",
+    "view": "Immagine di questa vista (PNG)",
+    "graph": "Immagine del grafico (PNG)",
+    "copy": "Copia immagine",
+    "copied": "Immagine copiata",
+    "copyFailed": "Impossibile copiare l'immagine. Salvala.",
+    "csv": "Valori visibili (CSV)",
+    "csvMeasured": "Valori da A a B (CSV)",
+    "kml": "Percorso di volo per Google Earth (KML)",
+    "gpx": "Percorso di volo per strumenti cartografici (GPX)"
+  },
+  "measure": {
+    "tip": "Misura tra due momenti (M)",
+    "first": "Fai clic sul primo momento nel grafico.",
+    "second": "Fai clic sul secondo momento.",
+    "min": "Minimo",
+    "mean": "Media",
+    "max": "Massimo"
+  },
+  "map": {
+    "fit": "Mostra tutto il percorso"
   }
 }

@@ -4,7 +4,6 @@
   "close": "Kaydı kapat",
   "loading": "{{name}} açılıyor…",
   "exported": "{{format}} kaydedildi",
-  "exportTip": "Uçuş yolunu Google Earth (KML) veya harita araçları (GPX) için kaydet",
   "tabs": {
     "graph": "Grafik",
     "report": "Rapor",
@@ -30,13 +29,15 @@
     "fitYTip": "Değer eksenlerini yeniden veriye sığdır (biri için eksene çift tıklayın)",
     "help": {
       "title": "Fare ve tuşlar",
+      "pin": "Tıkla: imleci orada tut",
       "drag": "Sürükle: zaman aralığına yakınlaştır",
       "box": "Shift+sürükle: kutuya yakınlaştır (zaman ve değerler)",
       "wheel": "Kaydır: zamanı yakınlaştır · Shift+kaydır: kaydır",
       "values": "Eksende kaydır veya sürükle ya da Alt+kaydır: değerleri yakınlaştır veya kaydır",
       "pan": "Sağ veya orta sürükle, Ctrl+sürükle veya Boşluk+sürükle: kaydır",
       "back": "Sağ tık veya Backspace: geri · çift tık: tüm uçuş",
-      "keys": "← → kaydır · + − yakınlaştır · Home: tüm uçuş"
+      "keys": "← → kaydır · + − yakınlaştır · Home: tüm uçuş",
+      "page": "F: tam ekran · G: yalnızca grafik · M: ölç"
     }
   },
   "presets": {
@@ -152,7 +153,12 @@
   "events": {
     "title_one": "{{count}} olay",
     "title_other": "{{count}} olay",
-    "none": "Bu kayıtta olay yok."
+    "none": "Bu kayıtta olay yok.",
+    "noMatch": "Eşleşen mesaj yok.",
+    "warnings": "Uyarılar",
+    "inView": "Görünümde",
+    "inViewTip": "Yalnızca grafiğin gösterdiği süredeki mesajlar",
+    "search": "Mesajlarda ara"
   },
   "check": {
     "vibration": {
@@ -290,6 +296,53 @@
       "outside": "Uçuş dışında",
       "noTrigger": "Kamera çekimi yok",
       "noLogTime": "Kayıtta GPS saati yok"
+    },
+    "reason": {
+      "notJpeg": "JPEG fotoğraf değil",
+      "badExif": "fotoğraf bilgileri (EXIF) okunamıyor",
+      "exifTooBig": "fotoğraf bilgilerinde (EXIF) konum için yer yok"
     }
+  },
+  "layout": {
+    "both": "Grafik ve harita",
+    "graph": "Yalnızca grafik (G)",
+    "map": "Yalnızca harita",
+    "menu": "Panelleri seç",
+    "panel": {
+      "fields": "Alan listesi",
+      "map": "Harita",
+      "messages": "Mesajlar"
+    },
+    "below": "Harita grafiğin altında",
+    "marks": "Grafikte olaylar",
+    "reset": "Düzeni sıfırla"
+  },
+  "full": {
+    "on": "Tam ekran (F)",
+    "off": "Tam ekrandan çık (Esc)"
+  },
+  "save": {
+    "menu": "Kaydet",
+    "tip": "Görüntüleri, değerleri veya uçuş yolunu kaydet",
+    "view": "Bu görünümün resmi (PNG)",
+    "graph": "Grafiğin resmi (PNG)",
+    "copy": "Resmi kopyala",
+    "copied": "Resim kopyalandı",
+    "copyFailed": "Resim kopyalanamadı. Bunun yerine kaydedin.",
+    "csv": "Görünen değerler (CSV)",
+    "csvMeasured": "A'dan B'ye değerler (CSV)",
+    "kml": "Google Earth için uçuş yolu (KML)",
+    "gpx": "Harita araçları için uçuş yolu (GPX)"
+  },
+  "measure": {
+    "tip": "İki an arasını ölç (M)",
+    "first": "Grafikte ilk ana tıklayın.",
+    "second": "İkinci ana tıklayın.",
+    "min": "En düşük",
+    "mean": "Ortalama",
+    "max": "En yüksek"
+  },
+  "map": {
+    "fit": "Yolun tamamını göster"
   }
 }

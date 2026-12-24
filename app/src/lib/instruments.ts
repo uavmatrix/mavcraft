@@ -5,7 +5,7 @@
 // the maths (scale angles, colour bands, slip ball, turn rate, pressure
 // altitude, course deviation), so it can be tested without a DOM.
 import type { Telemetry } from "./core";
-import type { Field } from "./fields";
+import { baseField, type Field } from "./fields";
 import type { GadgetCfg, GadgetKind } from "./store";
 
 export const INST_KINDS = ["attitude", "gauge", "compass", "turn", "clock"] as const;
@@ -291,6 +291,29 @@ export const GAUGE_PRESETS: GaugePreset[] = [
   { id: "aoa", field: "aoa", min: -10, max: 25, inst: { style: "needle", sweep: 240, label: "AOA", ticks: 7, minor: 4, bands: [{ from: 15, to: 25, color: "red" }, { from: 10, to: 15, color: "yellow" }] }, needs: (t) => !!t?.has_aoa },
 ];
 
+/**
+ * A gauge's options once it shows another value. What a preset or the user
+ * made for the old value goes: its colour bands, its cell count, what its
+ * numbers were divided by, and the name, end marks, second value and hidden
+ * numbers the preset came with. The looks stay, and so does a name the user
+ * typed. An altimeter's hands only make sense for a height.
+ */
+export function instForField(inst: InstOpts | undefined, from: string, to: string): InstOpts | undefined {
+  if (!inst || from === to) return inst;
+  const out: InstOpts = { ...inst };
+  for (const k of ["bands", "cells", "numDiv", "baro", "qnh"] as const) delete out[k];
+  for (const p of GAUGE_PRESETS) {
+    if (p.field !== from || !p.inst) continue;
+    for (const k of ["label", "ends", "sub", "nums", "value", "unit", "decimals"] as const) if (JSON.stringify(out[k]) === JSON.stringify(p.inst[k])) delete out[k];
+  }
+  if (out.style === "altimeter" && baseField(to)?.dim !== "alt") {
+    delete out.style;
+    delete out.sweep;
+    delete out.ticks;
+  }
+  return cleanInst("gauge", out);
+}
+
 // ---------------------------------------------------------------- attitude and turn
 
 const G = 9.80665;
@@ -351,6 +374,15 @@ export function bearingTo(lat1: number, lon1: number, lat2: number, lon2: number
   const y = Math.sin((lon2 - lon1) * r) * Math.cos(lat2 * r);
   const x = Math.cos(lat1 * r) * Math.sin(lat2 * r) - Math.sin(lat1 * r) * Math.cos(lat2 * r) * Math.cos((lon2 - lon1) * r);
   return ((Math.atan2(y, x) / r) % 360 + 360) % 360;
+}
+
+/**
+ * How far right of its track the aircraft is, in metres. ArduPlane and Rover
+ * count left as positive (AP_L1_Control, AR_WPNav), PX4 right. ArduCopter
+ * sends only the distance, no side.
+ */
+export function rightOfTrack(t: Pick<Telemetry, "xtrack_error" | "firmware">): number {
+  return t.firmware === "ardupilot" ? -t.xtrack_error : t.xtrack_error;
 }
 
 /** HSI deviation bar offset in dots (±2.5 at most), from metres off track (right of track positive). */

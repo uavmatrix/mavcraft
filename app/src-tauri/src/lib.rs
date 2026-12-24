@@ -255,17 +255,17 @@ async fn connect(
     state.sim.lock().unwrap().take();
     state.fleet_sims.lock().unwrap().clear();
     state.gcs.clear_trusted();
+    let mut wait = std::time::Duration::ZERO;
     if cfg.serial_port().is_some() {
         // The firmware tools may hold the port (bootloader search or a board
         // waiting in its bootloader): free it first.
         let rebooted = app
             .try_state::<tools::ToolsState>()
             .is_some_and(|t| tools::release_serial(&t));
-        let wait = if rebooted { 3000 } else { 400 };
-        tokio::time::sleep(std::time::Duration::from_millis(wait)).await;
+        wait = std::time::Duration::from_millis(if rebooted { 3000 } else { 400 });
     }
     // A simulator's link: only its own vehicle may ever join there.
-    blocking(&state.gcs, move |g| g.connect_pinned(&cfg, only_sysid)).await
+    blocking(&state.gcs, move |g| g.connect_after(&cfg, only_sysid, wait)).await
 }
 
 #[derive(Serialize)]
@@ -323,9 +323,18 @@ async fn auto_connect(
         ),
     };
     let url = cfg.to_url();
+    let opened = blocking(&state.gcs, move |g| g.connect(&cfg)).await;
+    if opened.as_ref().is_err_and(|e| e.code == "cancelled") {
+        // The user connected elsewhere while this link was opening.
+        return Ok(AutoConnect {
+            url: state.gcs.link_url().unwrap_or_default(),
+            found: false,
+            superseded: true,
+        });
+    }
     if hit {
-        blocking(&state.gcs, move |g| g.connect(&cfg)).await?;
-    } else if let Err(e) = blocking(&state.gcs, move |g| g.connect(&cfg)).await {
+        opened?;
+    } else if let Err(e) = opened {
         // A stale fallback (unplugged radio) must not leave us with no link at all.
         log::warn!("fallback {url} failed ({}); listening on UDP 14550", e.code);
         let d = LinkConfig::default();
@@ -2208,7 +2217,14 @@ fn video_start(
                 }
             }
             let detail = match (&mut src.0).await {
-                Ok(Err(e)) => Some(e.to_string()),
+                Ok(Err(e)) => {
+                    if let Some(status) = e.final_status() {
+                        log::info!("video: stream {id} has no address MavCraft can play");
+                        let _ = channel.send(InvokeResponseBody::Raw(status.to_wire()));
+                        return;
+                    }
+                    Some(e.to_string())
+                }
                 _ => None,
             };
             log::info!(
@@ -2995,6 +3011,8 @@ pub fn run() {
             logs::logs_list,
             logs::logs_library,
             logs::logs_delete,
+            logs::logs_undelete,
+            logs::logs_keep,
             logs::logs_pick_dir,
             logs::logs_open_folder,
             logs::op_log,
@@ -3020,6 +3038,9 @@ pub fn run() {
             review::review_report,
             review::review_params,
             review::review_export,
+            review::review_measure,
+            review::review_csv,
+            review::review_picture,
             review::geotag_pick_dir,
             review::geotag_scan,
             review::geotag_preview,

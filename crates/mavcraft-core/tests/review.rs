@@ -33,6 +33,8 @@ struct Opts {
     /// never gets a fix. The log also drops a message every 10 s.
     second: bool,
     with_err: bool,
+    /// An ERR (subsystem, code) at this 100 ms step.
+    err_at: Option<(u64, u64, u64)>,
     /// The log starts with the vehicle armed: no arming event in it.
     armed_at_start: bool,
     /// Board and servo rail voltage (POWR.Vcc, VServo) at each second.
@@ -59,6 +61,7 @@ impl Default for Opts {
             motor_max: false,
             second: false,
             with_err: false,
+            err_at: None,
             armed_at_start: false,
             powr: |s| (5.1 + 0.02 * (s * 0.5).sin(), 0.0),
             params: &[],
@@ -375,6 +378,11 @@ fn copter_bin(o: &Opts) -> Vec<u8> {
                     V::F(123.0),
                 ],
             );
+        }
+        if let Some((at, subsys, code)) = o.err_at {
+            if i == at {
+                w.msg("ERR", &[V::U(t), V::U(subsys), V::U(code)]);
+            }
         }
         if o.with_err && i == 700 {
             w.msg("ERR", &[V::U(t), V::U(6), V::U(1)]); // battery failsafe
@@ -907,6 +915,35 @@ fn kml_and_gpx() {
 }
 
 #[test]
+fn csv_of_the_graphed_fields() {
+    let log = open(copter_bin(&Opts::default()), "flight.bin");
+    let f = |k: &str, f: &str| (k.to_string(), f.to_string());
+    let fields = [f("ATT", "Roll"), f("NOPE", "x"), f("BAT[0]", "Volt")];
+    let mut out = Vec::new();
+    let rows = export::csv(&log, &fields, 20.0, 30.0, &mut out).unwrap();
+    let text = String::from_utf8(out).unwrap();
+    let lines: Vec<&str> = text.lines().collect();
+    assert_eq!(lines.len(), rows + 1);
+    assert!(lines[0].starts_with("time_s,utc,ATT.Roll"), "{}", lines[0]);
+    assert!(lines[0].contains(",BAT[0].Volt") && !lines[0].contains("NOPE"));
+    // Every sample of both fields is in the file, in order of time.
+    let n = |k: &str, f: &str| log.column(k, f).unwrap().slice(20.0, 30.0).0.len();
+    let filled = |c: usize| {
+        let cells = lines[1..].iter().map(|l| l.split(',').nth(c).unwrap());
+        cells.filter(|v| !v.is_empty()).count()
+    };
+    assert_eq!(filled(2), n("ATT", "Roll"));
+    assert_eq!(filled(3), n("BAT[0]", "Volt"));
+    let times: Vec<f64> = lines[1..]
+        .iter()
+        .map(|l| l.split(',').next().unwrap().parse().unwrap())
+        .collect();
+    assert!(times.windows(2).all(|w| w[0] < w[1]));
+    assert!(times[0] >= 20.0 && *times.last().unwrap() <= 30.0);
+    assert!(lines[1].contains("2026-12-05T12:00:2"));
+}
+
+#[test]
 fn geotag_by_triggers_and_by_time() {
     let log = open(copter_bin(&Opts::default()), "flight.bin");
     let dir = std::env::temp_dir().join(format!("mavcraft-geotag-{}", std::process::id()));
@@ -1347,4 +1384,32 @@ fn dump_json_if_asked() {
         "columns": cols,
     });
     std::fs::write(out, serde_json::to_string(&v).unwrap()).unwrap();
+}
+
+/// The armed time is 10 to 110 s (100 ms steps). Turning the transmitter off
+/// after landing logs a radio failsafe while the log runs on: not the flight's.
+/// A crash is written at the disarm it causes, and a failsafe in flight counts.
+#[test]
+fn errors_after_the_flight_are_not_the_flights() {
+    let report = |at, subsys, code| {
+        let o = Opts {
+            err_at: Some((at, subsys, code)),
+            ..Default::default()
+        };
+        analyze(&open(copter_bin(&o), "err.bin"))
+    };
+    let with = |at, subsys| {
+        let r = report(at, subsys, 1);
+        (status(&r, "errors"), status(&r, "ekf"))
+    };
+    assert_eq!(with(1136, 5).0, Status::Pass);
+    assert_eq!(with(20, 5).0, Status::Pass);
+    assert_eq!(with(700, 5).0, Status::Fail);
+    assert_eq!(with(1102, 12).0, Status::Fail);
+    assert_ne!(with(1136, 17).1, Status::Fail);
+    assert_eq!(with(700, 17).1, Status::Fail);
+    // A GPS glitch is subsystem 11, code 2.
+    let gps = |at| status(&report(at, 11, 2), "gps");
+    assert_ne!(gps(1136), gps(700));
+    assert_ne!(gps(1136), Status::Fail);
 }

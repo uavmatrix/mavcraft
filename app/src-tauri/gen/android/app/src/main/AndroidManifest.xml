@@ -7,6 +7,8 @@
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Android 17 blocks everything on the local network until the user allows it (MainActivity asks). -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <!-- Network links only: no USB host, no Bluetooth. -->
     <uses-feature android:name="android.hardware.usb.host" android:required="false" />
 

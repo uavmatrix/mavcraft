@@ -48,6 +48,7 @@ import { startVideoFollow } from "./lib/videoFollow";
 import { BetaNotice } from "./components/BetaNotice";
 import { ShareVideoKeeper } from "./components/ShareVideoKeeper";
 import { AppRoot } from "./lib/planDock";
+import { useReviewFull } from "./lib/reviewLayout";
 import { startOpenedFiles } from "./lib/openedFiles";
 import i18n from "./i18n";
 import { errorText } from "./lib/actions";
@@ -125,6 +126,7 @@ export function App() {
   const fullPage = isFullPage(view) || start;
   // Phones and tablets have neither: their drawers open from the More page of the left rail.
   const edge = isMobile ? undefined : fullPage ? <StatusBar /> : <DrawerTabs />;
+  const reviewFull = useReviewFull((s) => s.on) && view === "tools" && !replaced;
 
   return (
     <AppRoot.Provider value={root}>
@@ -135,8 +137,9 @@ export function App() {
             Full pages run to the window's edge and stop above the status bar. Fly keeps
             its floating cards clear of the rail and lets only its map run under it. */}
         <main
-          className={`absolute start-[52px] top-[38px] isolate ${fullPage ? "end-0" : "end-(--rail-w)"}`}
-          style={{ bottom: `calc(${replaying ? REPLAY_BAR_H : 0}px + var(--status-h))` }}
+          // Log review in full screen covers the bars and drawers; alarms, menus and dialogs still come on top.
+          className={`absolute isolate ${reviewFull ? "inset-0 z-40" : `start-[52px] top-[38px] ${fullPage ? "end-0" : "end-(--rail-w)"}`}`}
+          style={reviewFull ? undefined : { bottom: `calc(${replaying ? REPLAY_BAR_H : 0}px + var(--status-h))` }}
         >
           {/* A plugin the pilot picked can stand in for a built-in view (lib/pluginViews.ts). */}
           {replaced ? (
@@ -152,7 +155,7 @@ export function App() {
           )}
           {view === "plugins" && <PluginsView />}
         </main>
-        {/* Off Fly (or Fly shown by a plugin), a share or a live stream keeps its video running off screen. */}
+        {/* Off Fly (or Fly shown by a plugin), a share, a live stream or the HUD output keeps its video running off screen. */}
         {(view !== "fly" || replaced || start) && <ShareVideoKeeper />}
         <ReplayBar />
         {/* App drawers open from the left navigation, flight drawers from the right rail. */}

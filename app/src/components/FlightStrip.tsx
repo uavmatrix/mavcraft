@@ -230,8 +230,9 @@ export function FlightStrip() {
     );
   };
   return (
-    <div ref={box} className="absolute end-2.5 bottom-[62px] z-690" data-flight-strip data-action role="toolbar" aria-label={t("flightStrip.label")}>
-      <div className="flex flex-col gap-1.5">
+    <div ref={box} className="absolute end-2.5 bottom-[62px] max-h-[calc(100%-68px)] z-690 flex flex-col" data-flight-strip data-action role="toolbar" aria-label={t("flightStrip.label")}>
+      {/* On a low screen the keys share the height, so all of them stay in reach. */}
+      <div className="flex flex-col gap-1.5 min-h-0">
         {primary.map(key)}
         {HOME_KEYS.filter((k) => ctx.targets.some(k.can)).map(({ kind, icon: Icon }) => (
           <button key={kind} data-strip={kind} className="flight-key" disabled={!anyArmed(ctx)} title={t(`fleet.action.${kind}Help`)} onClick={() => (setOpen(null), openPreview(kind, ids(ctx), {}, "strip"))}>
@@ -314,6 +315,7 @@ function AltPanel({ ctx, close }: { ctx: StripCtx; close: () => void }) {
           value={val}
           aria-label={t("flightStrip.altInput", { unit })}
           autoFocus
+          onFocus={(e) => e.target.select()}
           onChange={(e) => {
             const n = Number(e.target.value);
             if (Number.isFinite(n) && n >= 0) setVal(n);
@@ -380,6 +382,7 @@ function SpeedPanel({ ctx, close }: { ctx: StripCtx; close: () => void }) {
           value={val}
           aria-label={t("flightStrip.speedInput", { unit })}
           autoFocus
+          onFocus={(e) => e.target.select()}
           onChange={(e) => {
             const n = Number(e.target.value);
             if (Number.isFinite(n) && n >= 0) setVal(n);

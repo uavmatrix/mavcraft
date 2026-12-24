@@ -145,7 +145,7 @@
     "sysidClash": {
       "title": "ยานสองลำใช้ ID เดียวกัน ({{ids}})",
       "why": "ข้อความที่มี system ID เดียวกันมาจากผู้ส่งสองราย: หมายเลขลำดับของพวกมันสลับกัน หรือบอกว่าเป็นยานคนละลำ MavCraft จะรวมมันเป็นลำเดียว",
-      "fix": "ให้ยานแต่ละลำมี ID ของตัวเอง: SYSID_THISMAV บน ArduPilot, MAV_SYS_ID บน PX4 แล้วรีบูตยาน"
+      "fix": "ให้ยานแต่ละลำมี ID ของตัวเอง: MAV_SYSID / SYSID_THISMAV บน ArduPilot, MAV_SYS_ID บน PX4 แล้วรีบูตยาน"
     },
     "sameIdAsGcs": {
       "title": "ยานใช้ ID ของ MavCraft ({{sysid}})",

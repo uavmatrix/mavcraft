@@ -126,6 +126,14 @@ describe("plugin listings", () => {
     });
   });
 
+  it("keeps a plugin whose manifest can't be read, with the reason", () => {
+    const side = installed(manifest({ id: "dev.me.mine" }), { source: "sideload", manifest: null, problem: "plugin.toml: expected `=`" });
+    const [l] = listings(state({ installed: [side] }), index([]));
+    expect(l.manifest).toMatchObject({ id: "dev.me.mine", name: "dev.me.mine", permissions: [] });
+    expect(l.installed?.problem).toBe("plugin.toml: expected `=`");
+    expect(l.unverified).toBe(true);
+  });
+
   it("offers an update only for a newer registry version, and names the new permissions", () => {
     const v1 = manifest({ version: "1.2.0" });
     const v2 = manifest({

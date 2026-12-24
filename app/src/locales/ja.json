@@ -1059,6 +1059,7 @@
     "addedWaypoints_one": "経路点 {{count}} 件を追加しました",
     "addedWaypoints_other": "経路点 {{count}} 件を追加しました",
     "addedOverlay": "{{name}} を地図オーバーレイとして追加しました",
+    "addedOverlayBig": "{{name}} を地図オーバーレイとして追加しました。大きすぎて保存できないため、再起動後にもう一度インポートしてください",
     "overlays": "地図オーバーレイ",
     "show": "表示",
     "hide": "非表示",
@@ -2630,6 +2631,7 @@
     "off": "映像オフ",
     "playing": "再生中",
     "retrying": "映像が途切れました。再試行中…",
+    "badUrl": "映像のアドレスではありません。rtsp://、udp://、http:// のいずれかで始めてください",
     "show": "表示",
     "source": "ソース",
     "state": "状態",
@@ -2708,7 +2710,6 @@
     "cameraFound": "別のカメラを検出しました",
     "showCamera": "表示",
     "panelDrag": "ドラッグで移動、ダブルクリックで元に戻します",
-    "mjpegError": "このストリームを読み込めません。再試行中…",
     "crashed": "この映像を表示できませんでした。",
     "decoding": "デコード方式",
     "decoderPriority": "映像デコーダー",
@@ -2975,7 +2976,7 @@
     "no_device": "先にジョイスティックを選び、接続してください",
     "throttle_high": "先にスロットルを低い位置か中央に動かしてください",
     "armed_needs_confirm": "機体がアーム中です。操縦を引き継ぐには確認してください",
-    "my_gcs": "この機体は、地上局 ID (SYSID_MYGCS) からの RC オーバーライドのみ受け付けます",
+    "my_gcs": "この機体は、地上局 ID (MAV_GCS_SYSID / SYSID_MYGCS) からの RC オーバーライドのみ受け付けます",
     "unknown_vehicle": "その機体はフリートにありません",
     "cancelled": "キャンセルしました",
     "pair_while_armed": "フリートの機体がアーム中です。それでもペアリングするには確認してください",
@@ -3889,7 +3890,9 @@
       "off": "オフ"
     },
     "maxAge": "古いログを削除",
-    "maxAgeHelp": "この期間より古いテレメトリログは削除されます。機体からダウンロードしたログは保持されます。",
+    "maxAgeHelp": "これより古いテレメトリーログは削除されます。保持にマークしたログと、機体からダウンロードしたログは残ります。",
+    "maxTotal": "サイズを制限",
+    "maxTotalHelp": "テレメトリーログの合計がこのサイズを超えると、古いものから削除します。保持にマークしたログと機体からダウンロードしたログは残り、容量には含まれません。",
     "never": "しない",
     "days_other": "{{count}} 日",
     "csv": "テレメトリーデータの CSV ログを保存",
@@ -4217,7 +4220,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE: チャンネルごとの PWM、最大 18 チャンネル (ArduPilot)。",
       "manual_control": "MANUAL_CONTROL: ロール、ピッチ、スロットル、ヨー、追加の軸とボタン (PX4、ArduSub)。"
     },
-    "myGcsWarn": "この機体は、地上局 ID {{id}} (SYSID_MYGCS) からの RC オーバーライドのみ受け付けます。このアプリは 255 です。SYSID_MYGCS を 255 に設定してください。",
+    "myGcsWarn": "この機体は、地上局 ID {{id}} (MAV_GCS_SYSID / SYSID_MYGCS) からの RC オーバーライドのみ受け付けます。このアプリは {{ours}} です。MAV_GCS_SYSID / SYSID_MYGCS を {{ours}} に設定してください。",
     "px4InputWarn": "COM_RC_IN_MODE がこの設定の場合、PX4 はジョイスティック入力を無視します。",
     "px4Allow": "RC とジョイスティックを許可",
     "rate": "レート",
@@ -4263,7 +4266,7 @@
       "sticks_off": "{{name}} を操縦するにはスティックを中央に",
       "throttle_high": "{{name}} を操縦するにはスロットルを下か中央に",
       "unsupported_vehicle": "{{name}} の機体タイプが不明なため操縦できません",
-      "my_gcs": "{{name}} は地上局 ID {{id}} からの RC オーバーライドのみ受け付けます (SYSID_MYGCS)",
+      "my_gcs": "{{name}} は地上局 ID {{id}} からの RC オーバーライドのみ受け付けます (MAV_GCS_SYSID / SYSID_MYGCS)",
       "other": "まだ {{name}} を操縦できません",
       "params_loading": "{{name}} のパラメーターを待っています"
     },
@@ -4471,6 +4474,7 @@
       "land": "{{alt}} m の高さから、ここで着陸します",
       "mission": "{{from}} → {{to}}: アップロード済みのミッションを飛行します",
       "hold": "{{from}} → {{to}}: その場で停止します",
+      "holdHere": "その場で停止します",
       "rtlAltHere": "ホームの上空: {{alt}} m まで上昇し、その後着陸します",
       "rtlHere": "ホームの上空: 機体自身の RTL 高度で着陸します",
       "flyTo": "{{alt}} m の地点まで {{dist}} 飛行し、その後保持します",
@@ -4756,7 +4760,7 @@
     "hide": "自分の機体ではない: 再起動まで非表示",
     "clashWith": "{{name}} と同じ ID",
     "giveId": "ID {{to}} を付与",
-    "giveIdHelp": "フリート内の別の機体がこのシステム ID を使用しています。この機体に ID {{to}} を書き込み（SYSID_THISMAV / MAV_SYS_ID）、再起動してから追加してください。",
+    "giveIdHelp": "フリート内の別の機体がこのシステム ID を使用しています。この機体に ID {{to}} を書き込み（MAV_SYSID / SYSID_THISMAV / MAV_SYS_ID）、再起動してから追加してください。",
     "armedNoId": "アーム中: 現在はシステム ID を変更できません。",
     "reassigning": "ID {{sysid}} を書き込み、再起動しています…",
     "reassigned": "ID {{sysid}} に変更済み",
@@ -4926,7 +4930,8 @@
       "prearm": "プリアーム・チェック",
       "rc": "RC リンク (フェイルセーフなし)",
       "mapCache": "ミッション用のオフライン地図",
-      "maintenance": "点検期限（運航記録）"
+      "maintenance": "点検期限（運航記録）",
+      "disk": "ログ用のディスク容量"
     },
     "thresholdHelp": {
       "gps": "最低の測位種別: 2 = 2D、3 = 3D、4 = DGPS、5 = RTK float、6 = RTK fixed",
@@ -4936,7 +4941,8 @@
       "battV": "最低電圧。空欄の場合、機体の BATT_ARM_VOLT または BATT_LOW_VOLT を使用します。",
       "battPct": "最低の残容量",
       "alt": "ホームからの最大高度",
-      "ekf": "最大の EKF 分散 (ArduPilot は 0.8 で警告します)"
+      "ekf": "最大の EKF 分散 (ArduPilot は 0.8 で警告します)",
+      "disk": "ログのあるディスクの最小空き容量（GB）"
     },
     "value": {
       "sats": "{{n}} 衛星",
@@ -4954,7 +4960,10 @@
       "stored": "{{pct}} 保存済み",
       "nothingDue": "期限なし",
       "serviceDue_other": "{{count}} 部品の期限が来ています",
-      "serviceSoon_other": "{{count}} 部品の期限がまもなく来ます"
+      "serviceSoon_other": "{{count}} 部品の期限がまもなく来ます",
+      "free": "空き {{size}}",
+      "logOff": "ログ記録はオフです",
+      "logStopped": "記録していません"
     },
     "rule": {
       "known": "既知"
@@ -4986,7 +4995,8 @@
     },
     "mapCacheHow": "計画 › このミッションを保存で、不足している分をダウンロードします。",
     "mapCacheBrowsed": "この地図の利用規約ではダウンロードが認められていないため、閲覧したタイルのみ保存されます。必要な縮尺でミッション範囲を移動して表示するか、Kartverket、USGS、またはカスタムサーバーを選んでください。",
-    "maintenanceUnknown": "運航記録にはまだありません。初回飛行後に追加されます。"
+    "maintenanceUnknown": "運航記録にはまだありません。初回飛行後に追加されます。",
+    "diskHow": "ディスクがいっぱいになると、フライトは記録されません。ツール › ログで空き容量を確保してください。"
   },
   "hudMenu": {
     "userItems": "ユーザー項目",
@@ -5314,6 +5324,11 @@
       "title": "{{where}}は使用中です",
       "body": "{{where}}は現在{{what}}に使われています。ここで使うと、その機能は止まります。",
       "ok": "ここで使う"
+    },
+    "logLimit": {
+      "title": "古いログを今すぐ削除しますか?",
+      "body_other": "テレメトリーログ{{count}}件（{{size}}）がこの上限を超えており、すぐに削除されます。元に戻すことはできません。",
+      "ok": "削除して上限を設定"
     }
   },
   "licences": {

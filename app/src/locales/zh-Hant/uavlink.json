@@ -64,7 +64,7 @@
     "close": "關閉",
     "working": "正在把 {{name}} 改為 ID {{to}}…",
     "done": "{{name}} 現在是 ID {{to}}，已加入機群。",
-    "failed": "ID 未改變。請重試，或在載具上設定 SYSID_THISMAV。",
+    "failed": "ID 未改變。請重試，或在載具上設定 MAV_SYSID / SYSID_THISMAV。",
     "notStarted": "無法啟動：{{error}}",
     "noFree": "機群中 1 至 250 的所有系統 ID 都已被使用，因此 MavCraft 無法為 {{name}} 挑選可用的 ID。請先移除您不再使用的載具。",
     "which": "哪一台無人機要取得新 ID？",

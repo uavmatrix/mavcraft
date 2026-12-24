@@ -128,7 +128,7 @@
   "range": "距離",
   "target": "ターゲット",
   "targetActive": "アクティブな機体",
-  "sameId": "トラッカーの ID ({{id}}) が機体と同じです。トラッカーには別の SYSID_THISMAV を設定してください。",
+  "sameId": "トラッカーの ID ({{id}}) が機体と同じです。トラッカーには別の MAV_SYSID / SYSID_THISMAV を設定してください。",
   "trackerTrack": "追尾",
   "trackerStop": "停止",
   "placeHere": "自分の位置に設置",

@@ -9,6 +9,7 @@
 // stray click in flight. A safety alarm silenced on the bench (disarmed)
 // ends as soon as that vehicle arms.
 import { useEffect, useState } from "react";
+import i18n from "../i18n";
 import { useMessagePrefs, type Silence } from "./messageLog";
 import { isolate } from "./bidi";
 
@@ -28,10 +29,23 @@ const SAFETY_RE =
  */
 const ORDINARY_RE = /abnormal\s+heading|check\s+yaw/i;
 
+/**
+ * MavCraft's own low battery alerts, in the language they are given in:
+ * SAFETY_RE only knows the English words. (Battery critical, fence and traffic
+ * alerts have alert severity in any language.)
+ */
+const isLowBattery = (text: string) =>
+  ["batteryLowPct", "batteryLowVolts"].some((k) => silenceKey(text) === silenceKey(i18n.t(`alerts.say.${k}`, { pct: 1, volts: "1.1" })));
+
 /** Is this a safety alarm (MAVLink emergency/alert, or failsafe-like text)? */
 export function isSafety(severity: number, text: string): boolean {
-  if (SAFETY_RE.test(text)) return true;
+  if (SAFETY_RE.test(text) || isLowBattery(text)) return true;
   return severity <= 1 && !ORDINARY_RE.test(text);
+}
+
+/** Whether "Mute always" is offered: never for a safety alarm, unless it is already muted (to undo it). */
+export function mayMute(severity: number, text: string, muted: boolean): boolean {
+  return muted || !isSafety(severity, text);
 }
 
 /**

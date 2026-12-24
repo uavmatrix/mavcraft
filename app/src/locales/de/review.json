@@ -4,7 +4,6 @@
   "close": "Protokoll schließen",
   "loading": "Öffne {{name}}…",
   "exported": "{{format}} gespeichert",
-  "exportTip": "Flugspur für Google Earth (KML) oder Kartenwerkzeuge (GPX) speichern",
   "tabs": {
     "graph": "Graph",
     "report": "Bericht",
@@ -30,13 +29,15 @@
     "fitYTip": "Werteachsen wieder an die Daten anpassen (Doppelklick auf eine Achse für eine)",
     "help": {
       "title": "Maus und Tasten",
+      "pin": "Klick: Cursor dort festhalten",
       "drag": "Ziehen: auf Zeitbereich zoomen",
       "box": "Umschalt-Ziehen: auf Rechteck zoomen (Zeit und Werte)",
       "wheel": "Scrollen: Zeit zoomen · Umschalt-Scrollen: verschieben",
       "values": "Auf einer Achse scrollen oder ziehen, oder Alt-Scrollen: Werte zoomen oder verschieben",
       "pan": "Rechts- oder Mittelziehen, Strg-Ziehen oder Leertaste-Ziehen: verschieben",
       "back": "Rechtsklick oder Rücktaste: zurück · Doppelklick: ganzer Flug",
-      "keys": "← → verschieben · + − zoomen · Pos1: ganzer Flug"
+      "keys": "← → verschieben · + − zoomen · Pos1: ganzer Flug",
+      "page": "F: Vollbild · G: nur Graph · M: messen"
     }
   },
   "presets": {
@@ -152,7 +153,12 @@
   "events": {
     "title_one": "{{count}} Ereignis",
     "title_other": "{{count}} Ereignisse",
-    "none": "Keine Ereignisse in diesem Protokoll."
+    "none": "Keine Ereignisse in diesem Protokoll.",
+    "noMatch": "Keine passenden Meldungen.",
+    "warnings": "Warnungen",
+    "inView": "Im Ausschnitt",
+    "inViewTip": "Nur Meldungen aus der Zeit, die der Graph zeigt",
+    "search": "Meldungen durchsuchen"
   },
   "check": {
     "vibration": {
@@ -290,6 +296,53 @@
       "outside": "Außerhalb des Flugs",
       "noTrigger": "Keine Kameraauslösung",
       "noLogTime": "Protokoll hat keine GPS-Zeit"
+    },
+    "reason": {
+      "notJpeg": "kein JPEG-Foto",
+      "badExif": "die Fotoinformationen (EXIF) sind nicht lesbar",
+      "exifTooBig": "in den Fotoinformationen (EXIF) ist kein Platz für eine Position"
     }
+  },
+  "layout": {
+    "both": "Graph und Karte",
+    "graph": "Nur Graph (G)",
+    "map": "Nur Karte",
+    "menu": "Bereiche wählen",
+    "panel": {
+      "fields": "Feldliste",
+      "map": "Karte",
+      "messages": "Meldungen"
+    },
+    "below": "Karte unter dem Graphen",
+    "marks": "Ereignisse im Graphen",
+    "reset": "Layout zurücksetzen"
+  },
+  "full": {
+    "on": "Vollbild (F)",
+    "off": "Vollbild verlassen (Esc)"
+  },
+  "save": {
+    "menu": "Speichern",
+    "tip": "Bilder, Werte oder die Flugbahn speichern",
+    "view": "Bild dieser Ansicht (PNG)",
+    "graph": "Bild des Graphen (PNG)",
+    "copy": "Bild kopieren",
+    "copied": "Bild kopiert",
+    "copyFailed": "Das Bild konnte nicht kopiert werden. Speichern Sie es stattdessen.",
+    "csv": "Angezeigte Werte (CSV)",
+    "csvMeasured": "Werte von A bis B (CSV)",
+    "kml": "Flugbahn für Google Earth (KML)",
+    "gpx": "Flugbahn für Kartenprogramme (GPX)"
+  },
+  "measure": {
+    "tip": "Zwischen zwei Zeitpunkten messen (M)",
+    "first": "Klicken Sie im Graphen auf den ersten Zeitpunkt.",
+    "second": "Klicken Sie auf den zweiten Zeitpunkt.",
+    "min": "Tiefster",
+    "mean": "Mittel",
+    "max": "Höchster"
+  },
+  "map": {
+    "fit": "Ganze Flugbahn zeigen"
   }
 }

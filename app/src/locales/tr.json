@@ -1064,6 +1064,7 @@
     "addedWaypoints_one": "{{count}} rota noktası eklendi",
     "addedWaypoints_other": "{{count}} rota noktası eklendi",
     "addedOverlay": "{{name}} harita katmanı olarak eklendi",
+    "addedOverlayBig": "{{name}} harita katmanı olarak eklendi. Saklanamayacak kadar büyük: yeniden başlattıktan sonra tekrar içe aktarın",
     "overlays": "Harita katmanları",
     "show": "Göster",
     "hide": "Gizle",
@@ -2643,6 +2644,7 @@
     "off": "Video kapalı",
     "playing": "Oynatılıyor",
     "retrying": "Video kaybedildi, yeniden deneniyor…",
+    "badUrl": "Bu bir video adresi değil. rtsp://, udp:// veya http:// ile başlatın",
     "show": "Göster",
     "source": "Kaynak",
     "state": "Durum",
@@ -2722,7 +2724,6 @@
     "cameraFound": "Başka bir kamera bulundu",
     "showCamera": "Göster",
     "panelDrag": "Taşımak için sürükleyin, yerine koymak için çift tıklayın",
-    "mjpegError": "Bu yayın yüklenemiyor, yeniden deneniyor…",
     "crashed": "Bu video gösterilemedi.",
     "decoding": "Çözme",
     "decoderPriority": "Video çözücü",
@@ -2992,7 +2993,7 @@
     "no_device": "Önce bir joystick seçip takın",
     "throttle_high": "Önce gazı alçak ya da ortada konuma getirin",
     "armed_needs_confirm": "Araç kilidi açık: kontrolü almak için onaylayın",
-    "my_gcs": "Araç yalnızca yer kontrol kimliği (SYSID_MYGCS) üzerinden RC geçersiz kılmayı kabul ediyor",
+    "my_gcs": "Araç yalnızca yer kontrol kimliği (MAV_GCS_SYSID / SYSID_MYGCS) üzerinden RC geçersiz kılmayı kabul ediyor",
     "unknown_vehicle": "Bu araç filoda değil",
     "cancelled": "İptal edildi",
     "pair_while_armed": "Bir filo aracının kilidi açık. Yine de eşleştirmek için onaylayın",
@@ -3907,7 +3908,9 @@
       "off": "Kapalı"
     },
     "maxAge": "Eski günlükleri sil",
-    "maxAgeHelp": "Bundan eski telemetri günlükleri silinir. Araçtan indirilen günlükler saklanır.",
+    "maxAgeHelp": "Bundan eski telemetri günlükleri silinir. Sakla olarak işaretlenen ve araçtan indirilen günlükler kalır.",
+    "maxTotal": "Boyutu sınırla",
+    "maxTotalHelp": "Toplamları bu boyutu aştığında en eski telemetri günlüklerini siler. Sakla olarak işaretlenen ve araçtan indirilen günlükler kalır ve toplamda sayılmaz.",
     "never": "Asla",
     "days_one": "{{count}} gün",
     "days_other": "{{count}} gün",
@@ -4238,7 +4241,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE: kanal başına PWM, en fazla 18 kanal (ArduPilot).",
       "manual_control": "MANUAL_CONTROL: roll, pitch, gaz, yaw, ek eksenler ve düğmeler (PX4, ArduSub)."
     },
-    "myGcsWarn": "Bu araç yalnızca yer kontrol kimliği {{id}} (SYSID_MYGCS) üzerinden RC geçersiz kılmayı kabul ediyor. Bu uygulama 255'tir: SYSID_MYGCS değerini 255 yapın.",
+    "myGcsWarn": "Bu araç yalnızca yer kontrol kimliği {{id}} (MAV_GCS_SYSID / SYSID_MYGCS) üzerinden RC geçersiz kılmayı kabul ediyor. Bu uygulama {{ours}}'tir: MAV_GCS_SYSID / SYSID_MYGCS değerini {{ours}} yapın.",
     "px4InputWarn": "COM_RC_IN_MODE bu şekilde ayarlıyken PX4 joystick girişini yok sayar.",
     "px4Allow": "RC ve joystick'e izin ver",
     "rate": "Hız",
@@ -4284,7 +4287,7 @@
       "sticks_off": "{{name}} için çubukları ortalayın",
       "throttle_high": "{{name}} için gazı alta veya ortaya alın",
       "unsupported_vehicle": "{{name}} türü bilinmiyor, bu yüzden yönetilemez",
-      "my_gcs": "{{name}} RC override'ı yalnızca {{id}} istasyon kimliğinden kabul eder (SYSID_MYGCS)",
+      "my_gcs": "{{name}} RC override'ı yalnızca {{id}} istasyon kimliğinden kabul eder (MAV_GCS_SYSID / SYSID_MYGCS)",
       "other": "{{name}} henüz yönetilemiyor",
       "params_loading": "{{name}} parametreleri bekleniyor"
     },
@@ -4492,6 +4495,7 @@
       "land": "{{alt}} m'den buraya iner",
       "mission": "{{from}} → {{to}}: yüklü görevini uçar",
       "hold": "{{from}} → {{to}}: bulunduğu yerde durur",
+      "holdHere": "Bulunduğu yerde durur",
       "rtlAltHere": "Evin üzerinde: {{alt}} m'ye çıkar, sonra iner",
       "rtlHere": "Evin üzerinde: kendi RTL irtifasında iner",
       "flyTo": "{{dist}} uzaktaki noktaya {{alt}} m irtifada uçar, sonra bekler",
@@ -4778,7 +4782,7 @@
     "hide": "Benim değil: yeniden başlatana kadar gizle",
     "clashWith": "{{name}} ile aynı kimlik",
     "giveId": "{{to}} kimliğini ver",
-    "giveIdHelp": "Filodaki başka bir araç bu sistem kimliğini kullanıyor. Bu araca {{to}} kimliğini yazın (SYSID_THISMAV / MAV_SYS_ID), yeniden başlatın; sonra ekleyin.",
+    "giveIdHelp": "Filodaki başka bir araç bu sistem kimliğini kullanıyor. Bu araca {{to}} kimliğini yazın (MAV_SYSID / SYSID_THISMAV / MAV_SYS_ID), yeniden başlatın; sonra ekleyin.",
     "armedNoId": "Silahlı: sistem kimliği şu anda değiştirilemez.",
     "reassigning": "{{sysid}} kimliği yazılıyor ve yeniden başlatılıyor…",
     "reassigned": "artık {{sysid}} kimliği",
@@ -4949,7 +4953,8 @@
       "prearm": "Kilit açma öncesi kontroller",
       "rc": "RC bağlantısı (failsafe yok)",
       "mapCache": "Görev için çevrimdışı harita",
-      "maintenance": "Bakım zamanı geldi (uçuş günlüğü)"
+      "maintenance": "Bakım zamanı geldi (uçuş günlüğü)",
+      "disk": "Günlükler için disk alanı"
     },
     "thresholdHelp": {
       "gps": "En düşük konum tipi: 2 = 2B, 3 = 3B, 4 = DGPS, 5 = RTK float, 6 = RTK fixed",
@@ -4959,7 +4964,8 @@
       "battV": "En düşük voltaj. Boş bırakılırsa araçtan BATT_ARM_VOLT veya BATT_LOW_VOLT kullanılır.",
       "battPct": "En düşük kalan kapasite",
       "alt": "Evin üzerindeki en yüksek irtifa",
-      "ekf": "En yüksek EKF varyansı (ArduPilot 0,8'de uyarır)"
+      "ekf": "En yüksek EKF varyansı (ArduPilot 0,8'de uyarır)",
+      "disk": "Günlüklerin olduğu diskte bırakılacak en az boş alan, GB"
     },
     "value": {
       "sats": "{{n}} uydu",
@@ -4979,7 +4985,10 @@
       "serviceDue_one": "{{count}} parça bakım zamanı geldi",
       "serviceDue_other": "{{count}} parça bakım zamanı geldi",
       "serviceSoon_one": "{{count}} parça yakında bakım gerektirecek",
-      "serviceSoon_other": "{{count}} parça yakında bakım gerektirecek"
+      "serviceSoon_other": "{{count}} parça yakında bakım gerektirecek",
+      "free": "{{size}} boş",
+      "logOff": "Günlük kaydı kapalı",
+      "logStopped": "Kaydedilmiyor"
     },
     "rule": {
       "known": "biliniyor"
@@ -5011,7 +5020,8 @@
     },
     "mapCacheHow": "Planla › Bu görevi önbelleğe al, eksik olanları indirir.",
     "mapCacheBrowsed": "Bu haritanın koşulları indirmeye izin vermiyor: yalnızca baktığınız karolar saklanır. İhtiyacınız olan yakınlıklarda görev alanında gezinin veya Kartverket, USGS ya da özel bir sunucu seçin.",
-    "maintenanceUnknown": "Uçuş günlüğünde henüz yok. İlk uçuştan sonra eklenir."
+    "maintenanceUnknown": "Uçuş günlüğünde henüz yok. İlk uçuştan sonra eklenir.",
+    "diskHow": "Disk dolduğunda uçuş kaydedilmez. Araçlar › Günlükler bölümünde biraz yer açın."
   },
   "hudMenu": {
     "userItems": "Kullanıcı öğeleri",
@@ -5339,6 +5349,12 @@
       "title": "{{where}} kullanımda",
       "body": "{{where}} şu anda {{what}} için kullanılıyor. Burada kullanırsanız o işi bırakır.",
       "ok": "Burada kullan"
+    },
+    "logLimit": {
+      "title": "Eski günlükler şimdi silinsin mi?",
+      "body_one": "{{count}} telemetri günlüğü ({{size}}) bu sınırın üzerinde ve hemen silinecek. Bu geri alınamaz.",
+      "body_other": "{{count}} telemetri günlüğü ({{size}}) bu sınırın üzerinde ve hemen silinecek. Bu geri alınamaz.",
+      "ok": "Sil ve sınırı ayarla"
     }
   },
   "licences": {

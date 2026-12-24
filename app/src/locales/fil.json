@@ -1064,6 +1064,7 @@
     "addedWaypoints_one": "Nadagdagan ng {{count}} waypoint",
     "addedWaypoints_other": "Nadagdagan ng {{count}} na waypoint",
     "addedOverlay": "Idinagdag ang {{name}} bilang overlay sa mapa",
+    "addedOverlayBig": "Idinagdag ang {{name}} bilang overlay sa mapa. Masyado itong malaki para itabi: i-import ulit pagkatapos mag-restart",
     "overlays": "Mga overlay sa mapa",
     "show": "Ipakita",
     "hide": "Itago",
@@ -2643,6 +2644,7 @@
     "off": "Naka-off ang video",
     "playing": "Tumatakbo",
     "retrying": "Nawala ang video, sinusubukan muli…",
+    "badUrl": "Hindi ito address ng video. Simulan ito sa rtsp://, udp:// o http://",
     "show": "Ipakita",
     "source": "Source",
     "state": "Estado",
@@ -2722,7 +2724,6 @@
     "cameraFound": "May nakitang ibang camera",
     "showCamera": "Ipakita",
     "panelDrag": "I-drag para ilipat, i-double-click para ibalik",
-    "mjpegError": "Hindi ma-load ang stream na ito, sinusubukan muli…",
     "crashed": "Hindi maipakita ang video na ito.",
     "decoding": "Dinedecode",
     "decoderPriority": "Video decoder",
@@ -2992,7 +2993,7 @@
     "no_device": "Pumili ng joystick at isaksak muna ito",
     "throttle_high": "Ilipat muna ang throttle sa mababa o sa gitna",
     "armed_needs_confirm": "Naka-arm ang sasakyan: kumpirmahin para kunin ang kontrol",
-    "my_gcs": "Tumatanggap lang ang sasakyan ng RC override mula sa ground station id (SYSID_MYGCS)",
+    "my_gcs": "Tumatanggap lang ang sasakyan ng RC override mula sa ground station id (MAV_GCS_SYSID / SYSID_MYGCS)",
     "unknown_vehicle": "Wala sa fleet ang sasakyang iyon",
     "cancelled": "Nakansela",
     "pair_while_armed": "Naka-arm ang isang fleet vehicle. Kumpirmahin para mag-pair pa rin",
@@ -3907,7 +3908,9 @@
       "off": "Off"
     },
     "maxAge": "Burahin ang mga lumang log",
-    "maxAgeHelp": "Mabubura ang mga telemetry log na mas matanda rito. Mananatili ang mga log na na-download mula sa sasakyan.",
+    "maxAgeHelp": "Binubura ang mga telemetry log na mas matanda rito. Nananatili ang mga log na minarkahang Keep at ang mga na-download mula sa sasakyan.",
+    "maxTotal": "Limitahan ang laki",
+    "maxTotalHelp": "Binubura ang pinakalumang telemetry log kapag lumampas na sila rito. Nananatili ang mga log na minarkahang Keep at ang mga na-download mula sa sasakyan, at hindi sila binibilang.",
     "never": "Hindi kailanman",
     "days_one": "{{count}} araw",
     "days_other": "{{count}} na araw",
@@ -4238,7 +4241,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE: PWM bawat channel, hanggang 18 channel (ArduPilot).",
       "manual_control": "MANUAL_CONTROL: roll, pitch, throttle, yaw, dagdag na axis at button (PX4, ArduSub)."
     },
-    "myGcsWarn": "Tumatanggap lang ang sasakyang ito ng RC override mula sa ground station id {{id}} (SYSID_MYGCS). 255 ang app na ito: itakda ang SYSID_MYGCS sa 255.",
+    "myGcsWarn": "Tumatanggap lang ang sasakyang ito ng RC override mula sa ground station id {{id}} (MAV_GCS_SYSID / SYSID_MYGCS). {{ours}} ang app na ito: itakda ang MAV_GCS_SYSID / SYSID_MYGCS sa {{ours}}.",
     "px4InputWarn": "Binabalewala ng PX4 ang joystick input kapag ganito ang COM_RC_IN_MODE.",
     "px4Allow": "Payagan ang RC at joystick",
     "rate": "Rate",
@@ -4284,7 +4287,7 @@
       "sticks_off": "igitna ang mga stick para kontrolin ang {{name}}",
       "throttle_high": "ibaba o igitna ang throttle para kontrolin ang {{name}}",
       "unsupported_vehicle": "hindi alam ang uri ng {{name}}, kaya hindi ito makokontrol",
-      "my_gcs": "Tumatanggap lang ang {{name}} ng RC override mula sa station ID {{id}} (SYSID_MYGCS)",
+      "my_gcs": "Tumatanggap lang ang {{name}} ng RC override mula sa station ID {{id}} (MAV_GCS_SYSID / SYSID_MYGCS)",
       "other": "hindi pa makokontrol ang {{name}}",
       "params_loading": "hinihintay ang mga parameter ng {{name}}"
     },
@@ -4492,6 +4495,7 @@
       "land": "Lalapag dito mula sa {{alt}} m",
       "mission": "{{from}} → {{to}}: lilipad sa ini-upload nitong misyon",
       "hold": "{{from}} → {{to}}: titigil kung nasaan ito",
+      "holdHere": "Titigil kung nasaan ito",
       "rtlAltHere": "Nasa ibabaw ng home: pupunta sa {{alt}} m, saka lalapag",
       "rtlHere": "Nasa ibabaw ng home: lalapag sa sarili nitong taas ng RTL",
       "flyTo": "Lilipad ng {{dist}} papunta sa punto sa {{alt}} m, saka hahawak",
@@ -4778,7 +4782,7 @@
     "hide": "Hindi akin: itago hanggang mag-restart",
     "clashWith": "kaparehong ID ng {{name}}",
     "giveId": "Bigyan ng ID {{to}}",
-    "giveIdHelp": "Gumagamit ng system ID na ito ang isa pang sasakyan sa fleet. Isulat ang ID {{to}} sa sasakyang ito (SYSID_THISMAV / MAV_SYS_ID) at i-reboot ito; saka mo ito idagdag.",
+    "giveIdHelp": "Gumagamit ng system ID na ito ang isa pang sasakyan sa fleet. Isulat ang ID {{to}} sa sasakyang ito (MAV_SYSID / SYSID_THISMAV / MAV_SYS_ID) at i-reboot ito; saka mo ito idagdag.",
     "armedNoId": "Naka-arm: hindi na mababago ang system ID nito ngayon.",
     "reassigning": "isinusulat ang ID {{sysid}} at nire-reboot…",
     "reassigned": "ID {{sysid}} na ngayon",
@@ -4949,7 +4953,8 @@
       "prearm": "Mga pre-arm check",
       "rc": "RC link (walang failsafe)",
       "mapCache": "Offline na mapa para sa mission",
-      "maintenance": "Kailangan nang serbisyuhan (logbook)"
+      "maintenance": "Kailangan nang serbisyuhan (logbook)",
+      "disk": "Espasyo sa disk para sa mga log"
     },
     "thresholdHelp": {
       "gps": "Pinakamababang uri ng fix: 2 = 2D, 3 = 3D, 4 = DGPS, 5 = RTK float, 6 = RTK fixed",
@@ -4959,7 +4964,8 @@
       "battV": "Pinakamababang boltahe. Ang walang laman ay gumagamit ng BATT_ARM_VOLT o BATT_LOW_VOLT mula sa sasakyan.",
       "battPct": "Pinakamababang natitirang kapasidad",
       "alt": "Pinakamataas na taas sa ibabaw ng home",
-      "ekf": "Pinakamataas na EKF variance (nagbabala ang ArduPilot sa 0.8)"
+      "ekf": "Pinakamataas na EKF variance (nagbabala ang ArduPilot sa 0.8)",
+      "disk": "Pinakamababang libreng espasyo sa disk na may mga log, GB"
     },
     "value": {
       "sats": "{{n}} sat",
@@ -4979,7 +4985,10 @@
       "serviceDue_one": "{{count}} parte ang kailangang serbisyuhan",
       "serviceDue_other": "{{count}} na parte ang kailangang serbisyuhan",
       "serviceSoon_one": "{{count}} parte ang malapit nang kailangang serbisyuhan",
-      "serviceSoon_other": "{{count}} na parte ang malapit nang kailangang serbisyuhan"
+      "serviceSoon_other": "{{count}} na parte ang malapit nang kailangang serbisyuhan",
+      "free": "{{size}} ang libre",
+      "logOff": "Naka-off ang logging",
+      "logStopped": "Hindi nagla-log"
     },
     "rule": {
       "known": "kilala"
@@ -5011,7 +5020,8 @@
     },
     "mapCacheHow": "Plano › I-cache ang mission na ito ay magda-download ng mga kulang pa.",
     "mapCacheBrowsed": "Hindi pinapayagan ng mga tuntunin ng mapang ito ang pag-download: tanging mga tile na nakita mo lang ang naitatago. I-pan ang lugar ng mission sa mga zoom na kailangan mo, o pumili ng Kartverket, USGS, o custom server.",
-    "maintenanceUnknown": "Wala pa sa logbook. Idinadagdag ito pagkatapos ng unang paglipad."
+    "maintenanceUnknown": "Wala pa sa logbook. Idinadagdag ito pagkatapos ng unang paglipad.",
+    "diskHow": "Kapag puno na ang disk, hindi na nila-log ang flight. Magbakante ng espasyo sa Mga tool › Mga log."
   },
   "hudMenu": {
     "userItems": "Mga item ng user",
@@ -5339,6 +5349,12 @@
       "title": "Ginagamit ang {{where}}",
       "body": "Ginagawa ngayon ng {{where}} ang {{what}}. Kung gagamitin mo ito rito, titigil ito sa paggawa niyon.",
       "ok": "Gamitin dito"
+    },
+    "logLimit": {
+      "title": "Burahin ngayon ang mga lumang log?",
+      "body_one": "{{count}} telemetry log ({{size}}) ang lampas sa limit na ito at agad na mabubura. Hindi ito mababawi.",
+      "body_other": "{{count}} telemetry log ({{size}}) ang lampas sa limit na ito at agad na mabubura. Hindi ito mababawi.",
+      "ok": "Burahin at itakda ang limit"
     }
   },
   "licences": {

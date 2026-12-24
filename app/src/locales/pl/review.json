@@ -4,7 +4,6 @@
   "close": "Zamknij log",
   "loading": "Otwieranie: {{name}}…",
   "exported": "Zapisano {{format}}",
-  "exportTip": "Zapisz trasę lotu do Google Earth (KML) lub narzędzi mapowych (GPX)",
   "tabs": {
     "graph": "Wykres",
     "report": "Raport",
@@ -30,13 +29,15 @@
     "fitYTip": "Ponownie dopasuj osie wartości do danych (dwuklik na osi dla jednej)",
     "help": {
       "title": "Mysz i klawisze",
+      "pin": "Kliknięcie: zostaw tam kursor",
       "drag": "Przeciągnij: przybliż zakres czasu",
       "box": "Shift+przeciągnij: przybliż prostokąt (czas i wartości)",
       "wheel": "Przewiń: powiększ czas · Shift+przewiń: przesuń",
       "values": "Przewiń lub przeciągnij na osi albo Alt+przewiń: powiększ lub przesuń wartości",
       "pan": "Przeciągnij prawym lub środkowym, Ctrl+przeciągnij lub Spacja+przeciągnij: przesuń",
       "back": "Prawy klik lub Backspace: wstecz · dwuklik: cały lot",
-      "keys": "← → przesuń · + − powiększ · Home: cały lot"
+      "keys": "← → przesuń · + − powiększ · Home: cały lot",
+      "page": "F: pełny ekran · G: tylko wykres · M: pomiar"
     }
   },
   "presets": {
@@ -154,7 +155,12 @@
     "title_other": "{{count}} zdarzenia",
     "none": "Brak zdarzeń w tym logu.",
     "title_few": "{{count}} zdarzenia",
-    "title_many": "{{count}} zdarzeń"
+    "title_many": "{{count}} zdarzeń",
+    "noMatch": "Brak pasujących komunikatów.",
+    "warnings": "Ostrzeżenia",
+    "inView": "W widoku",
+    "inViewTip": "Tylko komunikaty z czasu widocznego na wykresie",
+    "search": "Szukaj komunikatów"
   },
   "check": {
     "vibration": {
@@ -302,6 +308,53 @@
     "done_few": "Oznaczono {{count}} zdjęcia. Pokaż folder",
     "done_many": "Oznaczono {{count}} zdjęć. Pokaż folder",
     "someFailed_few": "Nie udało się zapisać {{count}} zdjęcia ({{first}})",
-    "someFailed_many": "Nie udało się zapisać {{count}} zdjęć ({{first}})"
+    "someFailed_many": "Nie udało się zapisać {{count}} zdjęć ({{first}})",
+    "reason": {
+      "notJpeg": "to nie jest zdjęcie JPEG",
+      "badExif": "nie można odczytać informacji o zdjęciu (EXIF)",
+      "exifTooBig": "w informacjach o zdjęciu (EXIF) nie ma miejsca na pozycję"
+    }
+  },
+  "layout": {
+    "both": "Wykres i mapa",
+    "graph": "Tylko wykres (G)",
+    "map": "Tylko mapa",
+    "menu": "Wybierz panele",
+    "panel": {
+      "fields": "Lista pól",
+      "map": "Mapa",
+      "messages": "Komunikaty"
+    },
+    "below": "Mapa pod wykresem",
+    "marks": "Zdarzenia na wykresie",
+    "reset": "Przywróć układ"
+  },
+  "full": {
+    "on": "Pełny ekran (F)",
+    "off": "Wyjdź z pełnego ekranu (Esc)"
+  },
+  "save": {
+    "menu": "Zapisz",
+    "tip": "Zapisz obrazy, wartości lub trasę lotu",
+    "view": "Obraz tego widoku (PNG)",
+    "graph": "Obraz wykresu (PNG)",
+    "copy": "Kopiuj obraz",
+    "copied": "Obraz skopiowany",
+    "copyFailed": "Nie udało się skopiować obrazu. Zapisz go zamiast tego.",
+    "csv": "Widoczne wartości (CSV)",
+    "csvMeasured": "Wartości od A do B (CSV)",
+    "kml": "Trasa lotu do Google Earth (KML)",
+    "gpx": "Trasa lotu do narzędzi mapowych (GPX)"
+  },
+  "measure": {
+    "tip": "Zmierz między dwoma momentami (M)",
+    "first": "Kliknij pierwszy moment na wykresie.",
+    "second": "Kliknij drugi moment.",
+    "min": "Najniższa",
+    "mean": "Średnia",
+    "max": "Najwyższa"
+  },
+  "map": {
+    "fit": "Pokaż całą trasę"
   }
 }

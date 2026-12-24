@@ -64,7 +64,10 @@ export function Toasts() {
   // Every drawer is at the start on phones and tablets (Drawers.tsx).
   const rightDrawer = isMobile ? 0 : drawerW;
   const leftDrawer = isMobile ? drawerW || appDrawerW : appDrawerW;
-  const side = pos.endsWith("left") ? { left: 64 + leftDrawer } : pos.endsWith("right") ? { right: `calc(var(--rail-w) + ${rightDrawer + 12}px)` } : undefined;
+  // Beside the flight buttons of a phone or tablet, never over them.
+  const strip = onFly ? bars.flightStrip : undefined;
+  const past = strip && (strip.left > window.innerWidth / 2 ? { right: `calc(${Math.round(window.innerWidth - strip.left + 8)}px - var(--safe-right, 0px))` } : { left: `calc(${Math.round(strip.left + strip.w + 8)}px - var(--safe-left, 0px))` });
+  const side = past && (pos.endsWith("left") || pos.endsWith("right")) && ("right" in past) === pos.endsWith("right") ? past : pos.endsWith("left") ? { left: 64 + leftDrawer } : pos.endsWith("right") ? { right: `calc(var(--rail-w) + ${rightDrawer + 12}px)` } : undefined;
   useBlocker("toasts", box, { transient: true });
   const open = (id: number, item: number) => {
     dismiss(id);

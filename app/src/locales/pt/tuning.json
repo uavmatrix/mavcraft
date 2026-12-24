@@ -18,8 +18,8 @@
   "undo": "Desfazer a última gravação",
   "undoHelp": "Coloca os valores de antes da última gravação para revisão",
   "flag": {
-    "hard": "Fora do que o veículo aceita ({{lo}} a {{hi}} {{unit}})",
-    "safe": "Fora da faixa usual ({{lo}} a {{hi}} {{unit}})",
+    "hard": "Fora do que o veículo aceita ({{lo}} a {{hi}})",
+    "safe": "Fora da faixa usual ({{lo}} a {{hi}})",
     "jump": "Mais de 50% distante do valor atual",
     "sign": "Muda de sinal"
   },
