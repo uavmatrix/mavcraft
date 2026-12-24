@@ -1067,11 +1067,12 @@ function PeopleTab({ view }: { view: LogbookView }) {
     }
   };
   const savePilots = async () => {
-    sendingPilots(pilots);
     try {
       for (const p of pilots) {
         if (p.from && p.name.trim() && p.name.trim() !== p.from) await applyLogbook({ op: "renamePilot", from: p.from, to: p.name.trim() });
       }
+      // Only now: the renames refresh the book too, and a later one may fail.
+      sendingPilots(pilots);
       await applyLogbook({ op: "savePilots", pilots: pilots.map(({ name, licence }) => ({ name: name.trim(), licence })) });
     } catch (e) {
       sendingPilots();
