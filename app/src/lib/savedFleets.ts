@@ -425,7 +425,8 @@ export async function openFleet(fleet: SavedFleet) {
 async function openAll(fleet: SavedFleet) {
   forgetOpenLinks();
   const mine = session;
-  for (const d of fleet.drones) if (d.name) rememberDrone(d.id, d.name);
+  // One renamed since the fleet was saved keeps its new name, as the lists show it.
+  for (const d of fleet.drones) if (d.name) rememberDrone(d.id, linkName(`${UAVLINK_PREFIX}${d.id}`) ? "" : d.name);
   applyLinkNames(fleet.names);
   if (useApp.getState().connected) await core.disconnect().catch(() => {});
   useApp.getState().set({ connected: false });
@@ -471,9 +472,9 @@ export async function openTogether(links: string[]) {
   }
 }
 
-/** Give links the names a fleet kept for them, without clearing names it doesn't know. */
+/** Give links without a name the one a fleet kept for them. */
 function applyLinkNames(names: SavedFleet["names"]) {
-  for (const [u, n] of Object.entries(names ?? {})) if (n && linkName(u) !== n) setLinkName(u, n);
+  for (const [u, n] of Object.entries(names ?? {})) if (n && !linkName(u)) setLinkName(u, n);
 }
 
 // ---------------------------------------------------------------- files
