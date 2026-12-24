@@ -31,3 +31,6 @@
 # ...BarcodeRegistrar.<init>"), so the scanner had nothing to decode with.
 -keep class * implements com.google.firebase.components.ComponentRegistrar { <init>(); }
 -keep class com.google.mlkit.** { *; }
+
+# The page calls MavCraftScreen (MainActivity.kt) by name.
+-keepclassmembers class com.uavmatrix.oxide.MainActivity$Screen { @android.webkit.JavascriptInterface <methods>; }

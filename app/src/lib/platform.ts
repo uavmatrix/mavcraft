@@ -83,6 +83,8 @@ export function startPlatform() {
     localStorage.setItem(MOBILE_DEFAULTS_KEY, String(MOBILE_DEFAULTS.length));
   }
   if (isPhone) root.dataset.phone = "";
+  // The page fills the whole screen (styles.css keeps the controls clear of the camera cutout).
+  if (isMobile) root.dataset.edge = "";
   if (isIOS) {
     root.dataset.ios = "";
     // Draw to the edges of the screen (styles.css keeps the controls clear of
