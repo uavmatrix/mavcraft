@@ -22,7 +22,7 @@ on:
         type: boolean
         default: false
       api:
-        description: Android version (API level) of the emulator for that test. 37 (Android 17) also tests the local network permission.
+        description: Android version (API level) of the emulator for that test. 37.0 (Android 17) also tests the local network permission.
         default: "34"
       qr:
         description: Also run the QR scanner check in an emulator (release build, about 20 min)
@@ -225,6 +225,8 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_6
+          # The debug APK does not fit on the default disk of newer Android versions.
+          disk-size: 8G
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: bash app/e2e/android_emulator.sh "$(find app/src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | head -1)" "$RUNNER_TEMP/android-smoke"

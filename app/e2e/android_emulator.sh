@@ -8,6 +8,8 @@ APK="$1"
 OUT="${2:-$RUNNER_TEMP/android-smoke}"
 PKG=com.uavmatrix.oxide
 mkdir -p "$OUT"
+# Left running, these keep the job's output open and the step hangs until its timeout.
+trap 'pkill arducopter || true; pkill gst-launch || true' EXIT
 
 # SITL on the host: the emulator reaches it at 10.0.2.2.
 (cd "$RUNNER_TEMP" && "$HOME/sitl/arducopter" --model + --speedup 1 --defaults "$HOME/sitl/copter.parm" -I0 --home -35.363261,149.165230,584,353 >"$OUT/sitl.log" 2>&1 &)
