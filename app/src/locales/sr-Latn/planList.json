@@ -4,9 +4,9 @@
   "untitled": "Novi plan",
   "libraryHint": "Otvorite ili sačuvajte planove u biblioteci",
   "tools": {
-    "waypoint": "Putna tačka",
+    "waypoint": "Tačka",
     "waypointHint": "Kliknite na mapu da dodate tačke",
-    "survey": "Snimanje površine",
+    "survey": "Snimanje",
     "corridor": "Koridor",
     "structure": "Objekat",
     "landing": "Sletanje",
@@ -48,7 +48,7 @@
     "less": "Manje podešavanja"
   },
   "emptyTitle": "Započnite plan",
-  "emptyText": "Kliknite na mapu da postavite tačke, ili izaberite Snimanje površine, Koridor ili Objekat i nacrtajte na mapi. Visina iznad tla se prikazuje ovde.",
+  "emptyText": "Kliknite na mapu da postavite tačke, ili izaberite Snimanje, Koridor ili Objekat i nacrtajte na mapi. Visina iznad tla se prikazuje ovde.",
   "open": "Otvori plan",
   "legDot": "Prevucite da dodate putnu tačku ovde",
   "heightTab": "Visina"

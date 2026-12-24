@@ -4,14 +4,14 @@
   "untitled": "Novi plan",
   "libraryHint": "Otvorite ili spremite planove u biblioteci",
   "tools": {
-    "waypoint": "Putna točka",
+    "waypoint": "Točka",
     "waypointHint": "Kliknite kartu za dodavanje točaka",
-    "survey": "Snimanje površine",
+    "survey": "Snimanje",
     "corridor": "Koridor",
     "structure": "Građevina",
     "landing": "Slijetanje",
     "fence": "Geoograda",
-    "rally": "Pričuvna točka"
+    "rally": "Rally"
   },
   "stat": {
     "route": "ruta",
@@ -48,7 +48,7 @@
     "less": "Manje postavki"
   },
   "emptyTitle": "Započnite plan",
-  "emptyText": "Kliknite kartu za postavljanje točaka ili odaberite Snimanje površine, Koridor ili Građevina i nacrtajte je na karti. Visina iznad tla prikazuje se ovdje.",
+  "emptyText": "Kliknite kartu za postavljanje točaka ili odaberite Snimanje, Koridor ili Građevina i nacrtajte je na karti. Visina iznad tla prikazuje se ovdje.",
   "open": "Otvori plan",
   "legDot": "Povucite za dodavanje putne točke ovdje",
   "heightTab": "Visina"

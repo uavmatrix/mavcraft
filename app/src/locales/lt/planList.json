@@ -4,14 +4,14 @@
   "untitled": "Naujas planas",
   "libraryHint": "Atidarykite ar įrašykite planus bibliotekoje",
   "tools": {
-    "waypoint": "Maršruto taškas",
+    "waypoint": "Taškas",
     "waypointHint": "Spustelėkite žemėlapį, kad pridėtumėte taškus",
-    "survey": "Ploto fotografavimas",
+    "survey": "Plotas",
     "corridor": "Koridorius",
     "structure": "Statinys",
     "landing": "Tūpimas",
     "fence": "Geozona",
-    "rally": "Atsarginis taškas"
+    "rally": "Rally"
   },
   "stat": {
     "route": "maršrutas",
@@ -49,7 +49,7 @@
     "less": "Mažiau nustatymų"
   },
   "emptyTitle": "Pradėkite planą",
-  "emptyText": "Spustelėkite žemėlapį, kad padėtumėte taškus, arba pasirinkite Ploto fotografavimas, Koridorius ar Statinys ir nubrėžkite jį žemėlapyje. Aukštis virš žemės čia rodomas.",
+  "emptyText": "Spustelėkite žemėlapį, kad padėtumėte taškus, arba pasirinkite Plotas, Koridorius ar Statinys ir nubrėžkite jį žemėlapyje. Aukštis virš žemės čia rodomas.",
   "open": "Atidaryti planą",
   "legDot": "Vilkite, kad čia pridėtumėte maršruto tašką",
   "heightTab": "Aukštis"
