@@ -9,7 +9,7 @@
 // (energyLearn.ts) or what the user typed.
 import type { MissionItem } from "./core";
 import { bearingDeg, destination, distanceM } from "./geo";
-import { CMD, isNavWithPosition } from "./mission";
+import { CMD, isNavWithPosition, speedChange } from "./mission";
 import { commandDef } from "./missionCommands";
 import { paramValue, type Params } from "./paramNames";
 import type { Profile } from "./terrainProfile";
@@ -488,13 +488,10 @@ export function missionStats(items: MissionItem[], m: SpeedModel, opt: StatsOpti
     const params: [number, number, number, number] = [it.param1, it.param2, it.param3, it.param4];
     switch (it.command) {
       case CMD.DO_CHANGE_SPEED: {
-        // param1: 0 airspeed, 1 ground speed, 2 climb speed, 3 descent speed.
-        const type = Math.round(it.param1);
-        if (it.param2 > 0) {
-          if (type === 2) up = it.param2;
-          else if (type === 3) down = it.param2;
-          else v = it.param2;
-        }
+        const set = speedChange(it);
+        if (set?.sets === "up") up = set.v;
+        else if (set?.sets === "down") down = set.v;
+        else if (set) v = set.v;
         continue;
       }
       case DO_SET_CAM_TRIGG_DIST:
