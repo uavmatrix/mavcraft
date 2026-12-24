@@ -128,7 +128,7 @@
   "range": "Απόσταση",
   "target": "Στόχος",
   "targetActive": "Ενεργό όχημα",
-  "sameId": "Ο εντοπιστής έχει το ίδιο ID ({{id}}) με ένα όχημα. Δώστε του το δικό του SYSID_THISMAV.",
+  "sameId": "Ο εντοπιστής έχει το ίδιο ID ({{id}}) με ένα όχημα. Δώστε του το δικό του MAV_SYSID / SYSID_THISMAV.",
   "trackerTrack": "Παρακολούθηση",
   "trackerStop": "Διακοπή",
   "placeHere": "Τοποθέτηση στη θέση μου",

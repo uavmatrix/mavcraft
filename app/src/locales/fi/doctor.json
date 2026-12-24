@@ -148,7 +148,7 @@
     "sysidClash": {
       "title": "Kaksi ajoneuvoa käyttää samaa tunnusta ({{ids}})",
       "why": "Yhdellä järjestelmätunnuksella tulee viestejä kahdelta lähettäjältä: niiden sekvenssinumerot lomittuvat tai ne ilmoittavat olevansa eri ajoneuvoja. MavCraft sekoittaisi ne yhdeksi.",
-      "fix": "Anna jokaiselle ajoneuvolle oma tunnus: SYSID_THISMAV ArduPilotissa, MAV_SYS_ID PX4:ssä, ja käynnistä ajoneuvo uudelleen."
+      "fix": "Anna jokaiselle ajoneuvolle oma tunnus: MAV_SYSID / SYSID_THISMAV ArduPilotissa, MAV_SYS_ID PX4:ssä, ja käynnistä ajoneuvo uudelleen."
     },
     "sameIdAsGcs": {
       "title": "Ajoneuvo käyttää MavCraftin tunnusta ({{sysid}})",

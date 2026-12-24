@@ -7,7 +7,7 @@
   "splineHelp": "Titik laluan spline melengkung licin melalui setiap titik (ArduCopter dan Rover).",
   "holdS": "Tahan di titik laluan",
   "acceptRadius": "Jejari penerimaan",
-  "acceptHelp": "0 guna tetapan kenderaan sendiri (WPNAV_RADIUS, WP_RADIUS).",
+  "acceptHelp": "0 guna tetapan kenderaan sendiri (WP_RADIUS_M / WPNAV_RADIUS, WP_RADIUS).",
   "verifyHeight": "Sahkan ketinggian",
   "verifyHelp": "Titik laluan baharu di atas home mengekalkan ketinggian yang sama di atas tanah: beza rupa bumi ke home ditambah. Menggunakan sumber ketinggian di atas.",
   "appliesNew": "Ini terpakai untuk titik laluan yang anda tambah mulai sekarang."

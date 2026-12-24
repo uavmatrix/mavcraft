@@ -64,7 +64,7 @@
     "close": "Fermer",
     "working": "Attribution de l'ID {{to}} à {{name}}…",
     "done": "{{name}} a maintenant l'ID {{to}} et rejoint la flotte.",
-    "failed": "L'ID n'a pas changé. Réessayez ou réglez SYSID_THISMAV sur le véhicule.",
+    "failed": "L'ID n'a pas changé. Réessayez ou réglez MAV_SYSID / SYSID_THISMAV sur le véhicule.",
     "notStarted": "Impossible de démarrer : {{error}}",
     "noFree": "Tous les ID système de 1 à 250 sont pris dans la flotte, donc MavCraft ne peut pas en choisir un libre pour {{name}}. Retirez d'abord un véhicule que vous n'utilisez plus.",
     "which": "Quel drone reçoit un nouvel ID ?",

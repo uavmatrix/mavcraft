@@ -10,7 +10,7 @@
   "splineHelp": "נקודות ספליין עוברות בעקומה חלקה דרך כל נקודה (ArduCopter ו-Rover).",
   "holdS": "החזקה בנקודת ציון",
   "acceptRadius": "רדיוס קבלה",
-  "acceptHelp": "0 משתמש בהגדרה של הרכב עצמו (WPNAV_RADIUS, WP_RADIUS).",
+  "acceptHelp": "0 משתמש בהגדרה של הרכב עצמו (WP_RADIUS_M / WPNAV_RADIUS, WP_RADIUS).",
   "verifyHeight": "אימות גובה",
   "verifyHelp": "נקודות ציון חדשות מעל הבית שומרות על אותו גובה מעל הקרקע: ההפרש בטופוגרפיה לבית מתווסף. משתמש במקור הגובה שלמעלה.",
   "appliesNew": "אלה חלים על נקודות ציון שתוסיפו מעכשיו."

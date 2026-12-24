@@ -8,7 +8,7 @@
     "searching": "Listening on every open link for an AntennaTracker heartbeat…",
     "step1": "Flash ArduPilot AntennaTracker firmware to the tracker's flight controller.",
     "step2": "Connect the tracker as its own link: USB, a telemetry radio or UDP. It can be on a different link than the drone; this app passes the drone's position on to it.",
-    "step3": "Give the tracker a system ID different from your drones (SYSID_THISMAV, the usual is 2 when the drone is 1).",
+    "step3": "Give the tracker a system ID different from your drones (MAV_SYSID / SYSID_THISMAV, the usual is 2 when the drone is 1).",
     "step4": "It shows up here, and under Ground in the fleet list, as soon as it is heard.",
     "openConnections": "Add a link",
     "openFirmware": "Install firmware",

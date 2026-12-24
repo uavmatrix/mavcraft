@@ -8,7 +8,7 @@
     "searching": "正在所有已打开的链路上监听 AntennaTracker 心跳…",
     "step1": "将 ArduPilot AntennaTracker 固件刷入跟踪器的飞控。",
     "step2": "将跟踪器作为独立链路连接：USB、遥测电台或 UDP。它可以与无人机使用不同的链路；本应用会将无人机的位置传递给它。",
-    "step3": "为跟踪器设置与无人机不同的系统 ID（SYSID_THISMAV，通常在无人机为 1 时设为 2）。",
+    "step3": "为跟踪器设置与无人机不同的系统 ID（MAV_SYSID / SYSID_THISMAV，通常在无人机为 1 时设为 2）。",
     "step4": "一旦收到其心跳，它将出现在此处以及机队列表的“地面”下。",
     "openConnections": "添加链路",
     "openFirmware": "安装固件",

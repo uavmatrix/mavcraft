@@ -8,7 +8,7 @@
     "searching": "Naslouchání na každém otevřeném spojení, zda přijde heartbeat AntennaTrackeru…",
     "step1": "Nahrajte firmware ArduPilot AntennaTracker do letového kontroléru trackeru.",
     "step2": "Připojte tracker jako vlastní spojení: USB, telemetrické rádio nebo UDP. Může být na jiném spojení než dron; tato aplikace předá trackeru pozici dronu.",
-    "step3": "Dejte trackeru jiné ID systému než vašim dronům (SYSID_THISMAV, obvykle 2, když je dron 1).",
+    "step3": "Dejte trackeru jiné ID systému než vašim dronům (MAV_SYSID / SYSID_THISMAV, obvykle 2, když je dron 1).",
     "step4": "Objeví se zde i v seznamu flotily pod položkou Ground, jakmile bude slyšet.",
     "openConnections": "Přidat spojení",
     "openFirmware": "Nainstalovat firmware",

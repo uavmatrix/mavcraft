@@ -64,7 +64,7 @@
     "close": "Sulje",
     "working": "Annetaan droonille {{name}} tunnus {{to}}…",
     "done": "{{name}} on nyt tunnus {{to}} ja liittyy laivastoon.",
-    "failed": "Tunnus ei muuttunut. Yritä uudelleen tai aseta SYSID_THISMAV kulkuneuvoon.",
+    "failed": "Tunnus ei muuttunut. Yritä uudelleen tai aseta MAV_SYSID / SYSID_THISMAV kulkuneuvoon.",
     "notStarted": "Käynnistys ei onnistunut: {{error}}",
     "noFree": "Kaikki järjestelmätunnukset 1–250 ovat kalustossa käytössä, joten MavCraft ei voi valita vapaata tunnusta kohteelle {{name}}. Poista ensin käyttämättömät ajoneuvot.",
     "which": "Kumpi drone saa uuden tunnuksen?",

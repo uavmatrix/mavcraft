@@ -8,7 +8,7 @@
     "searching": "Lytter på hver åpen lenke etter et AntennaTracker-hjerteslag…",
     "step1": "Last ArduPilot AntennaTracker-fastvare til sporerens flykontroller.",
     "step2": "Koble sporeren til som sin egen lenke: USB, en telemetriradio eller UDP. Den kan være på en annen lenke enn dronen; denne appen sender dronens posisjon videre til den.",
-    "step3": "Gi sporeren en system-ID som er forskjellig fra dronene dine (SYSID_THISMAV, vanligvis 2 når dronen er 1).",
+    "step3": "Gi sporeren en system-ID som er forskjellig fra dronene dine (MAV_SYSID / SYSID_THISMAV, vanligvis 2 når dronen er 1).",
     "step4": "Den vises her, og under Bakke i flåtelisten, så snart den er hørt.",
     "openConnections": "Legg til en lenke",
     "openFirmware": "Installer fastvare",

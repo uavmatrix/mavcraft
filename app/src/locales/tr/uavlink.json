@@ -64,7 +64,7 @@
     "close": "Kapat",
     "working": "{{name}} için {{to}} kimliği veriliyor…",
     "done": "{{name}} artık {{to}} kimliğinde ve filoya katıldı.",
-    "failed": "Kimlik değişmedi. Tekrar deneyin ya da araçta SYSID_THISMAV ayarlayın.",
+    "failed": "Kimlik değişmedi. Tekrar deneyin ya da araçta MAV_SYSID / SYSID_THISMAV ayarlayın.",
     "notStarted": "Başlatılamadı: {{error}}",
     "noFree": "Filodaki 1 ile 250 arasındaki tüm sistem kimlikleri dolu, bu yüzden MavCraft {{name}} için boş bir tane seçemiyor. Önce artık kullanmadığınız bir aracı kaldırın.",
     "which": "Hangi drone yeni bir kimlik alsın?",

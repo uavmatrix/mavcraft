@@ -10,7 +10,7 @@
   "splineHelp": "I waypoint spline curvano dolcemente attraverso ogni punto (ArduCopter e Rover).",
   "holdS": "Mantieni al waypoint",
   "acceptRadius": "Raggio di accettazione",
-  "acceptHelp": "0 usa l'impostazione propria del veicolo (WPNAV_RADIUS, WP_RADIUS).",
+  "acceptHelp": "0 usa l'impostazione propria del veicolo (WP_RADIUS_M / WPNAV_RADIUS, WP_RADIUS).",
   "verifyHeight": "Verifica l'altezza",
   "verifyHelp": "I nuovi waypoint sopra la base mantengono la stessa altezza dal suolo: si aggiunge la differenza di terreno rispetto alla base. Usa la sorgente di quota indicata sopra.",
   "appliesNew": "Valgono per i waypoint che aggiungi da ora in poi."

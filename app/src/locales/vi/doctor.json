@@ -145,7 +145,7 @@
     "sysidClash": {
       "title": "Hai phương tiện dùng cùng một ID ({{ids}})",
       "why": "Các thông điệp có cùng ID hệ thống đến từ hai nguồn: số thứ tự của chúng xen kẽ nhau, hoặc chúng cho biết là hai phương tiện khác nhau. MavCraft sẽ trộn chúng thành một.",
-      "fix": "Đặt ID riêng cho từng phương tiện: SYSID_THISMAV trên ArduPilot, MAV_SYS_ID trên PX4, sau đó khởi động lại."
+      "fix": "Đặt ID riêng cho từng phương tiện: MAV_SYSID / SYSID_THISMAV trên ArduPilot, MAV_SYS_ID trên PX4, sau đó khởi động lại."
     },
     "sameIdAsGcs": {
       "title": "Phương tiện dùng ID của MavCraft ({{sysid}})",

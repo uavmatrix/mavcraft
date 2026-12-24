@@ -8,7 +8,7 @@
     "searching": "Açık her bağlantıda bir AntennaTracker heartbeat'i dinleniyor…",
     "step1": "Takipçinin uçuş kontrolcüsüne ArduPilot AntennaTracker firmware'ini yükleyin.",
     "step2": "Takipçiyi kendi bağlantısı olarak bağlayın: USB, telemetri radyosu ya da UDP. Dronun bağlantısından farklı bir bağlantıda olabilir; bu uygulama dronun konumunu ona iletir.",
-    "step3": "Takipçiye dronlarınızdan farklı bir sistem kimliği verin (SYSID_THISMAV; drone 1 ise genellikle 2).",
+    "step3": "Takipçiye dronlarınızdan farklı bir sistem kimliği verin (MAV_SYSID / SYSID_THISMAV; drone 1 ise genellikle 2).",
     "step4": "Duyulur duyulmaz burada ve sabit araç listesindeki Yer bölümünde görünür.",
     "openConnections": "Bağlantı ekle",
     "openFirmware": "Firmware yükle",
