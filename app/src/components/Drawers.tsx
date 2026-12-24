@@ -112,6 +112,7 @@ import { StatusDrawer } from "./StatusDrawer";
 import { ShareDrawer } from "./ShareDrawer";
 import { linkCameraBrand } from "../lib/uavlink";
 import { VideoPlaceChips, VideoSourceActions } from "./VideoSourceActions";
+import { onFly } from "../lib/onFly";
 import { contentName, pluginName, usePlugins } from "../lib/plugins";
 import { applyPluginTheme, runningThemes } from "../lib/pluginContent";
 import { isolate } from "../lib/bidi";
@@ -665,7 +666,7 @@ function VideoDrawer() {
             // own choice (Main view below, or the swap button). A card already
             // showing it swaps with the panel's stream, and a stream that would
             // be one too many is refused, as from the Sources list's Show.
-            onClick={() => void showInPanel(url.trim())}
+            onClick={() => void onFly(() => showInPanel(url.trim()))}
           >
             {t("video.show")}
           </button>
