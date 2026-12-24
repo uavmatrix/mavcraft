@@ -33,6 +33,8 @@ struct Opts {
     /// never gets a fix. The log also drops a message every 10 s.
     second: bool,
     with_err: bool,
+    /// An ERR (subsystem, code) at this 100 ms step.
+    err_at: Option<(u64, u64, u64)>,
     /// The log starts with the vehicle armed: no arming event in it.
     armed_at_start: bool,
     /// Board and servo rail voltage (POWR.Vcc, VServo) at each second.
@@ -59,6 +61,7 @@ impl Default for Opts {
             motor_max: false,
             second: false,
             with_err: false,
+            err_at: None,
             armed_at_start: false,
             powr: |s| (5.1 + 0.02 * (s * 0.5).sin(), 0.0),
             params: &[],
@@ -375,6 +378,11 @@ fn copter_bin(o: &Opts) -> Vec<u8> {
                     V::F(123.0),
                 ],
             );
+        }
+        if let Some((at, subsys, code)) = o.err_at {
+            if i == at {
+                w.msg("ERR", &[V::U(t), V::U(subsys), V::U(code)]);
+            }
         }
         if o.with_err && i == 700 {
             w.msg("ERR", &[V::U(t), V::U(6), V::U(1)]); // battery failsafe
@@ -1347,4 +1355,25 @@ fn dump_json_if_asked() {
         "columns": cols,
     });
     std::fs::write(out, serde_json::to_string(&v).unwrap()).unwrap();
+}
+
+/// The armed time is 10 to 110 s (100 ms steps). Turning the transmitter off
+/// after landing logs a radio failsafe while the log runs on: not the flight's.
+/// A crash is written at the disarm it causes, and a failsafe in flight counts.
+#[test]
+fn errors_after_the_flight_are_not_the_flights() {
+    let with = |at, subsys| {
+        let o = Opts {
+            err_at: Some((at, subsys, 1)),
+            ..Default::default()
+        };
+        let r = analyze(&open(copter_bin(&o), "err.bin"));
+        (status(&r, "errors"), status(&r, "ekf"))
+    };
+    assert_eq!(with(1136, 5).0, Status::Pass);
+    assert_eq!(with(20, 5).0, Status::Pass);
+    assert_eq!(with(700, 5).0, Status::Fail);
+    assert_eq!(with(1102, 12).0, Status::Fail);
+    assert_ne!(with(1136, 17).1, Status::Fail);
+    assert_eq!(with(700, 17).1, Status::Fail);
 }
