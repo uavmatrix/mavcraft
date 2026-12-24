@@ -5,10 +5,11 @@
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { SquareArrowOutUpRight } from "lucide-react";
-import { core, videoStart } from "../lib/core";
+import { core } from "../lib/core";
 import { useApp, type HudMode } from "../lib/store";
 import i18n from "../i18n";
-import { attachVideo, coreStreamLimit, DEMO_CAMERA_2, isDemoCamera, openSenderWindow, recordingFailed, recordingSaved, setVideoSource, streamEnding, streamStarted } from "../lib/video";
+import { attachVideo, DEMO_CAMERA_2, isDemoCamera, openSenderWindow, recordingFailed, setVideoSource } from "../lib/video";
+import { openStream } from "../lib/streamKeep";
 import { DemoCamera } from "./DemoCamera";
 import { createVideoSink, hasWebCodecs, parseNetStats, parseSources, SOURCES, STATS, statusOnlySink, type DecoderInUse, type NetStats, type VideoSources } from "../lib/videoSink";
 import { addSample, emptyStreamStats, type StreamStats } from "../lib/videoStats";
@@ -246,15 +247,12 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false,
       if (n === 0 && idle >= STALL_S && st.videoState === "video.playing") st.set({ videoState: "video.stalled" });
       else if (n > 0 && st.videoState === "video.stalled") st.set({ videoState: "video.playing" });
     }, 1000);
-    let streamId: number | undefined;
     const audioAtStart = useApp.getState().settings.videoAudio.includes(url);
-    const started = videoStart(url, (buf) => alive && sink.push(buf), useApp.getState().settings.videoSource[url], coreStreamLimit(), audioAtStart);
-    started
+    const stream = openStream(url, (buf) => alive && sink.push(buf), audioAtStart);
+    stream.started
       .then((id) => {
-        streamId = id;
         if (!alive) return;
         idRef.current = id;
-        streamStarted(url, id);
         // A pick made while the stream was starting.
         const now = useApp.getState().settings.videoSource[url] ?? null;
         if (now) void core.videoSource(id, now).catch(() => {});
@@ -270,13 +268,9 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false,
       setDecoder(null);
       clearInterval(fpsTimer);
       setStats(null);
-      streamEnding(url, streamId);
-      // Stop only this stream: a newer one may already have started. Stop it
-      // now when its id is known, so a view taking over the same port (the
-      // swap button) gets it sooner.
-      void (streamId !== undefined ? core.videoStop(streamId) : started.then((id) => core.videoStop(id)))
-        .then(recordingSaved)
-        .catch(() => {});
+      // While it records, the stream goes on with no view (lib/streamKeep.ts).
+      // Back from the background on iOS its sockets are gone: it starts over.
+      stream.close(useResumed.getState().times !== resumed);
       sink.close();
       sinkRef.current = null;
       if (primary) useApp.getState().set({ videoState: "video.off" });
