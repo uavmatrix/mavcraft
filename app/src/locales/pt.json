@@ -3943,13 +3943,15 @@
       "off": "Desligado"
     },
     "maxAge": "Apagar logs antigos",
-    "maxAgeHelp": "Logs de telemetria mais antigos que isto são apagados. Logs baixados do veículo são mantidos.",
+    "maxAgeHelp": "Logs de telemetria mais antigos que isso são excluídos. Logs marcados como Manter e logs baixados do veículo permanecem.",
+    "maxTotal": "Limitar o tamanho",
+    "maxTotalHelp": "Exclui os logs de telemetria mais antigos quando eles ultrapassarem isso. Logs marcados como Manter e logs baixados do veículo permanecem e não contam.",
     "never": "Nunca",
     "days_one": "{{count}} dia",
     "days_other": "{{count}} dias",
+    "days_many": "{{count}} dias",
     "csv": "Salvar log CSV dos dados de telemetria",
-    "csvHelp": "Também grava um .csv ao lado de cada .tlog.",
-    "days_many": "{{count}} dias"
+    "csvHelp": "Também grava um .csv ao lado de cada .tlog."
   },
   "replay": {
     "badge": "REPRODUÇÃO",
@@ -4998,7 +5000,8 @@
       "prearm": "Verificações de pré-armamento",
       "rc": "Link do RC (sem failsafe)",
       "mapCache": "Mapa offline para a missão",
-      "maintenance": "Manutenção vencida (diário de bordo)"
+      "maintenance": "Manutenção vencida (diário de bordo)",
+      "disk": "Espaço em disco para logs"
     },
     "thresholdHelp": {
       "gps": "Tipo mínimo de fix: 2 = 2D, 3 = 3D, 4 = DGPS, 5 = RTK float, 6 = RTK fixed",
@@ -5008,7 +5011,8 @@
       "battV": "Tensão mínima. Vazio usa BATT_ARM_VOLT ou BATT_LOW_VOLT do veículo.",
       "battPct": "Menor capacidade restante",
       "alt": "Altitude máxima acima da casa",
-      "ekf": "Maior variância do EKF (o ArduPilot avisa em 0,8)"
+      "ekf": "Maior variância do EKF (o ArduPilot avisa em 0,8)",
+      "disk": "Menor espaço livre no disco dos logs, GB"
     },
     "value": {
       "sats": "{{n}} sats",
@@ -5027,10 +5031,13 @@
       "nothingDue": "Nada vencido",
       "serviceDue_one": "{{count}} peça vencida",
       "serviceDue_other": "{{count}} peças vencidas",
+      "serviceDue_many": "{{count}} peças vencidas",
       "serviceSoon_one": "{{count}} peça vencendo em breve",
       "serviceSoon_other": "{{count}} peças vencendo em breve",
-      "serviceDue_many": "{{count}} peças vencidas",
-      "serviceSoon_many": "{{count}} peças vencendo em breve"
+      "serviceSoon_many": "{{count}} peças vencendo em breve",
+      "free": "{{size}} livres",
+      "logOff": "Gravação desligada",
+      "logStopped": "Não gravando"
     },
     "rule": {
       "known": "conhecido"
@@ -5057,13 +5064,14 @@
     "armPrompt": {
       "title_one": "{{count}} item de pré-voo não aprovado",
       "title_other": "{{count}} itens de pré-voo não aprovados",
+      "title_many": "{{count}} itens de pré-voo não aprovados",
       "open": "Abrir checklist",
-      "armAnyway": "Armar mesmo assim",
-      "title_many": "{{count}} itens de pré-voo não aprovados"
+      "armAnyway": "Armar mesmo assim"
     },
     "mapCacheHow": "Planejar › Armazenar esta missão baixa o que estiver faltando.",
     "mapCacheBrowsed": "Os termos deste mapa não permitem downloads: só são guardados os tiles que você já viu. Percorra a área da missão nos zooms que precisar, ou escolha Kartverket, USGS ou um servidor personalizado.",
-    "maintenanceUnknown": "Ainda não está no diário de bordo. É adicionado após o primeiro voo."
+    "maintenanceUnknown": "Ainda não está no diário de bordo. É adicionado após o primeiro voo.",
+    "diskHow": "Quando o disco está cheio, o voo não é registrado. Libere espaço em Ferramentas › Logs."
   },
   "hudMenu": {
     "userItems": "Itens do usuário",
@@ -5391,6 +5399,13 @@
       "title": "{{where}} está em uso",
       "body": "{{where}} faz agora {{what}}. Se o usar aqui, deixa de o fazer.",
       "ok": "Usar aqui"
+    },
+    "logLimit": {
+      "title": "Excluir logs antigos agora?",
+      "body_one": "{{count}} log de telemetria ({{size}}) está acima deste limite e será excluído imediatamente. Isso não pode ser desfeito.",
+      "body_many": "{{count}} de logs de telemetria ({{size}}) estão acima deste limite e serão excluídos imediatamente. Isso não pode ser desfeito.",
+      "body_other": "{{count}} logs de telemetria ({{size}}) estão acima deste limite e serão excluídos imediatamente. Isso não pode ser desfeito.",
+      "ok": "Excluir e definir limite"
     }
   },
   "licences": {

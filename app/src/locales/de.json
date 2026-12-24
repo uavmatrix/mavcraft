@@ -3904,7 +3904,9 @@
       "off": "Aus"
     },
     "maxAge": "Alte Logs löschen",
-    "maxAgeHelp": "Telemetrie-Logs, die älter als dieser Zeitraum sind, werden gelöscht. Vom Fluggerät heruntergeladene Logs bleiben erhalten.",
+    "maxAgeHelp": "Telemetrie-Logs, die älter als dies sind, werden gelöscht. Logs mit der Markierung „Behalten“ und Logs, die vom Fluggerät heruntergeladen wurden, bleiben.",
+    "maxTotal": "Größe begrenzen",
+    "maxTotalHelp": "Löscht die ältesten Telemetrie-Logs, sobald sie mehr als dies belegen. Logs mit „Behalten“ und vom Fluggerät heruntergeladene Logs bleiben und zählen nicht mit.",
     "never": "Nie",
     "days_one": "{{count}} Tag",
     "days_other": "{{count}} Tage",
@@ -4946,7 +4948,8 @@
       "prearm": "Vorab-Prüfungen",
       "rc": "RC-Verbindung (kein Failsafe)",
       "mapCache": "Offline-Karte für Mission",
-      "maintenance": "Wartung fällig (Logbuch)"
+      "maintenance": "Wartung fällig (Logbuch)",
+      "disk": "Speicherplatz für Logs"
     },
     "thresholdHelp": {
       "gps": "Niedrigster Fix-Typ: 2 = 2D, 3 = 3D, 4 = DGPS, 5 = RTK float, 6 = RTK fixed",
@@ -4956,7 +4959,8 @@
       "battV": "Niedrigste Spannung. Leer nutzt BATT_ARM_VOLT oder BATT_LOW_VOLT vom Fahrzeug.",
       "battPct": "Niedrigste Restkapazität",
       "alt": "Höchste Höhe über Home",
-      "ekf": "Höchste EKF-Varianz (ArduPilot warnt bei 0,8)"
+      "ekf": "Höchste EKF-Varianz (ArduPilot warnt bei 0,8)",
+      "disk": "Mindestens freier Speicher auf dem Datenträger mit den Logs, GB"
     },
     "value": {
       "sats": "{{n}} Sat.",
@@ -4976,7 +4980,10 @@
       "serviceDue_one": "{{count}} Teil fällig",
       "serviceDue_other": "{{count}} Teile fällig",
       "serviceSoon_one": "{{count}} Teil bald fällig",
-      "serviceSoon_other": "{{count}} Teile bald fällig"
+      "serviceSoon_other": "{{count}} Teile bald fällig",
+      "free": "{{size}} frei",
+      "logOff": "Logging ist aus",
+      "logStopped": "Keine Aufnahme"
     },
     "rule": {
       "known": "bekannt"
@@ -5008,7 +5015,8 @@
     },
     "mapCacheHow": "Planen › Zwischenspeichern dieser Mission lädt, was fehlt.",
     "mapCacheBrowsed": "Die Bedingungen dieser Karte erlauben keine Downloads: Es werden nur Kacheln gespeichert, die Sie angesehen haben. Verschieben Sie die Karte über das Missionsgebiet in den nötigen Zoomstufen oder wählen Sie Kartverket, USGS oder einen eigenen Server.",
-    "maintenanceUnknown": "Noch nicht im Logbuch. Es wird nach dem ersten Flug hinzugefügt."
+    "maintenanceUnknown": "Noch nicht im Logbuch. Es wird nach dem ersten Flug hinzugefügt.",
+    "diskHow": "Ist der Datenträger voll, wird der Flug nicht aufgezeichnet. Machen Sie unter Werkzeuge › Protokolle Platz frei."
   },
   "hudMenu": {
     "userItems": "Eigene Elemente",
@@ -5336,6 +5344,12 @@
       "title": "{{where}} ist belegt",
       "body": "{{where}} macht jetzt {{what}}. Wenn du ihn hier verwendest, tut er das nicht mehr.",
       "ok": "Hier verwenden"
+    },
+    "logLimit": {
+      "title": "Alte Logs jetzt löschen?",
+      "body_one": "{{count}} Telemetrie-Log ({{size}}) liegt über dieser Grenze und wird sofort gelöscht. Das kann nicht rückgängig gemacht werden.",
+      "body_other": "{{count}} Telemetrie-Logs ({{size}}) liegen über dieser Grenze und werden sofort gelöscht. Das kann nicht rückgängig gemacht werden.",
+      "ok": "Löschen und Grenze setzen"
     }
   },
   "licences": {

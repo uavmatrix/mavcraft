@@ -3904,7 +3904,9 @@
       "off": "Off"
     },
     "maxAge": "Delete old logs",
-    "maxAgeHelp": "Telemetry logs older than this are deleted. Logs downloaded from the vehicle are kept.",
+    "maxAgeHelp": "Telemetry logs older than this are deleted. Logs marked Keep and logs downloaded from the vehicle stay.",
+    "maxTotal": "Limit the size",
+    "maxTotalHelp": "Deletes the oldest telemetry logs once they take more than this. Logs marked Keep and logs downloaded from the vehicle stay, and don't count.",
     "never": "Never",
     "days_one": "{{count}} day",
     "days_other": "{{count}} days",
@@ -4945,7 +4947,8 @@
       "prearm": "Pre-arm checks",
       "rc": "RC link (no failsafe)",
       "mapCache": "Offline map for mission",
-      "maintenance": "Service due (logbook)"
+      "maintenance": "Service due (logbook)",
+      "disk": "Disk space for logs"
     },
     "thresholdHelp": {
       "gps": "Lowest fix type: 2 = 2D, 3 = 3D, 4 = DGPS, 5 = RTK float, 6 = RTK fixed",
@@ -4955,7 +4958,8 @@
       "battV": "Lowest voltage. Empty uses BATT_ARM_VOLT or BATT_LOW_VOLT from the vehicle.",
       "battPct": "Lowest remaining capacity",
       "alt": "Highest altitude above home",
-      "ekf": "Highest EKF variance (ArduPilot warns at 0.8)"
+      "ekf": "Highest EKF variance (ArduPilot warns at 0.8)",
+      "disk": "Least free space on the disk with the logs, GB"
     },
     "value": {
       "sats": "{{n}} sats",
@@ -4975,7 +4979,10 @@
       "serviceDue_one": "{{count}} part due",
       "serviceDue_other": "{{count}} parts due",
       "serviceSoon_one": "{{count}} part due soon",
-      "serviceSoon_other": "{{count}} parts due soon"
+      "serviceSoon_other": "{{count}} parts due soon",
+      "free": "{{size}} free",
+      "logOff": "Logging is off",
+      "logStopped": "Not logging"
     },
     "rule": {
       "known": "known"
@@ -5007,7 +5014,8 @@
     },
     "mapCacheHow": "Plan › Cache this mission downloads what is missing.",
     "mapCacheBrowsed": "This map's terms don't allow downloads: only tiles you have looked at are kept. Pan over the mission area at the zooms you need, or pick Kartverket, USGS or a custom server.",
-    "maintenanceUnknown": "Not in the logbook yet. It is added after its first flight."
+    "maintenanceUnknown": "Not in the logbook yet. It is added after its first flight.",
+    "diskHow": "When the disk is full, the flight isn't logged. Free some space in Tools › Logs."
   },
   "hudMenu": {
     "userItems": "User items",
@@ -5335,6 +5343,12 @@
       "title": "{{where}} is in use",
       "body": "{{where}} does {{what}} now. If you use it here, it stops doing that.",
       "ok": "Use it here"
+    },
+    "logLimit": {
+      "title": "Delete old logs now?",
+      "body_one": "{{count}} telemetry log ({{size}}) is over this limit and will be deleted right away. This can't be undone.",
+      "body_other": "{{count}} telemetry logs ({{size}}) are over this limit and will be deleted right away. This can't be undone.",
+      "ok": "Delete and set limit"
     }
   },
   "licences": {

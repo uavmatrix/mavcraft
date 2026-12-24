@@ -3903,7 +3903,9 @@
       "off": "Fra"
     },
     "maxAge": "Slet gamle logs",
-    "maxAgeHelp": "Telemetrilogs ældre end dette slettes. Logs hentet fra fartøjet beholdes.",
+    "maxAgeHelp": "Telemetrilogs ældre end dette slettes. Logs markeret Behold og logs hentet fra køretøjet bliver.",
+    "maxTotal": "Begræns størrelsen",
+    "maxTotalHelp": "Sletter de ældste telemetrilogs, når de fylder mere end dette. Logs markeret Behold og logs hentet fra køretøjet bliver og tæller ikke med.",
     "never": "Aldrig",
     "days_one": "{{count}} dag",
     "days_other": "{{count}} dage",
@@ -4944,7 +4946,8 @@
       "prearm": "Pre-arm-tjek",
       "rc": "RC-forbindelse (ingen failsafe)",
       "mapCache": "Offline-kort til mission",
-      "maintenance": "Service forfalden (logbog)"
+      "maintenance": "Service forfalden (logbog)",
+      "disk": "Diskplads til logs"
     },
     "thresholdHelp": {
       "gps": "Laveste fiks-type: 2 = 2D, 3 = 3D, 4 = DGPS, 5 = RTK float, 6 = RTK fixed",
@@ -4954,7 +4957,8 @@
       "battV": "Laveste spænding. Tom bruger BATT_ARM_VOLT eller BATT_LOW_VOLT fra køretøjet.",
       "battPct": "Laveste resterende kapacitet",
       "alt": "Højeste højde over hjemmet",
-      "ekf": "Højeste EKF-varians (ArduPilot advarer ved 0,8)"
+      "ekf": "Højeste EKF-varians (ArduPilot advarer ved 0,8)",
+      "disk": "Mindste ledige plads på disken med logs, GB"
     },
     "value": {
       "sats": "{{n}} sat.",
@@ -4974,7 +4978,10 @@
       "serviceDue_one": "{{count}} del forfalden",
       "serviceDue_other": "{{count}} dele forfaldne",
       "serviceSoon_one": "{{count}} del forfalder snart",
-      "serviceSoon_other": "{{count}} dele forfalder snart"
+      "serviceSoon_other": "{{count}} dele forfalder snart",
+      "free": "{{size}} ledig",
+      "logOff": "Logning er slået fra",
+      "logStopped": "Logger ikke"
     },
     "rule": {
       "known": "kendt"
@@ -5006,7 +5013,8 @@
     },
     "mapCacheHow": "Planlæg › Cache denne mission henter det, der mangler.",
     "mapCacheBrowsed": "Dette korts vilkår tillader ikke downloads: kun fliser, du har kigget på, gemmes. Panorer over missionsområdet i de zoomniveauer, du har brug for, eller vælg Kartverket, USGS eller en egen server.",
-    "maintenanceUnknown": "Ikke i logbogen endnu. Den tilføjes efter den første flyvning."
+    "maintenanceUnknown": "Ikke i logbogen endnu. Den tilføjes efter den første flyvning.",
+    "diskHow": "Når disken er fuld, logges flyvningen ikke. Frigør plads i Værktøjer › Logs."
   },
   "hudMenu": {
     "userItems": "Brugerpunkter",
@@ -5334,6 +5342,12 @@
       "title": "{{where}} er i brug",
       "body": "{{where}} gør {{what}} nu. Hvis du bruger den her, holder den op med det.",
       "ok": "Brug den her"
+    },
+    "logLimit": {
+      "title": "Slet gamle logs nu?",
+      "body_one": "{{count}} telemetrilog ({{size}}) er over grænsen og slettes med det samme. Det kan ikke fortrydes.",
+      "body_other": "{{count}} telemetrilogs ({{size}}) er over grænsen og slettes med det samme. Det kan ikke fortrydes.",
+      "ok": "Slet og sæt grænse"
     }
   },
   "licences": {

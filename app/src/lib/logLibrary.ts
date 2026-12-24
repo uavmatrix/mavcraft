@@ -22,6 +22,26 @@ export interface LibraryFile {
   start_us: number;
   duration_s: number;
   bookmarks: number;
+  /** Marked to keep: never deleted automatically or with others. */
+  kept: boolean;
+  /** Bytes of its operator log and CSV. */
+  side_bytes: number;
+}
+
+/** A log that wasn't deleted, and why. */
+export interface LeftLog {
+  path: string;
+  reason: "recording" | "kept" | "failed";
+  /** `failed`: what the system said. */
+  detail?: string;
+}
+
+export interface DeletedLogs {
+  /** Names the batch for `undelete`. */
+  batch: string;
+  deleted: number;
+  bytes: number;
+  left: LeftLog[];
 }
 
 export interface LogSummary {
@@ -41,7 +61,10 @@ export interface LogSummary {
 export const libraryApi = {
   list: () => invoke<LibraryFile[]>("logs_library"),
   summary: (path: string) => invoke<LogSummary>("review_summary", { path }),
-  remove: (path: string) => invoke<void>("logs_delete", { path }),
+  /** Delete logs; `undelete` brings them back for a short while. */
+  remove: (paths: string[]) => invoke<DeletedLogs>("logs_delete", { paths }),
+  undelete: (batch: string) => invoke<number>("logs_undelete", { batch }),
+  keep: (paths: string[], keep: boolean) => invoke<void>("logs_keep", { paths, keep }),
   /** Copy without location: positions moved out to sea, saved as <name>_anon.<ext>. */
   anonymize: (path: string) => invoke<AnonReport>("log_anonymize", { path }),
 };
@@ -56,11 +79,13 @@ export interface AnonReport {
 
 export type LibraryFilter = "all" | "recorded" | "downloaded" | "vehicle";
 
-/** Remembered between runs: the view and filter the user picked. */
+/** Remembered between runs: the view and filter the user picked, and when the page notes how much space logs take. */
 export const useLibraryPrefs = definePrefs("logLibrary", {
   view: "table" as "table" | "cards",
   filter: "all" as LibraryFilter,
   settingsOpen: false,
+  /** Say so on the page once all logs take more than this many GB; 0 never. */
+  noteGB: 10,
 });
 
 interface LibraryStore {

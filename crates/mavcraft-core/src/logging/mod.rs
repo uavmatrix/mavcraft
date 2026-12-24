@@ -8,6 +8,7 @@ pub mod live;
 pub mod media;
 pub mod oplog;
 pub mod replay;
+pub mod storage;
 pub mod tlog;
 
 pub use live::{LiveLog, LogOptions, LogStatus};
@@ -152,6 +153,10 @@ pub struct LibraryFile {
     pub duration_s: f64,
     /// Bookmarks in a tlog's operator log.
     pub bookmarks: usize,
+    /// Marked to keep: never deleted automatically or with others.
+    pub kept: bool,
+    /// Bytes of the files that go with it (a tlog's operator log and CSV).
+    pub side_bytes: u64,
 }
 
 /// Every `.tlog`, `.bin` and `.ulg` in `dirs` (each folder once), newest first.
@@ -166,6 +171,7 @@ pub fn library(dirs: &[PathBuf]) -> Vec<LibraryFile> {
         let Ok(rd) = std::fs::read_dir(dir) else {
             continue;
         };
+        let kept = storage::kept(dir).unwrap_or_default();
         for p in rd.filter_map(Result::ok).map(|e| e.path()) {
             let Some(kind) = LogKind::of(&p) else {
                 continue;
@@ -193,11 +199,14 @@ pub fn library(dirs: &[PathBuf]) -> Vec<LibraryFile> {
                     .filter(|e| matches!(e.kind, OpKind::Bookmark { .. }))
                     .count();
             }
+            let name = p
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default();
             out.push(LibraryFile {
-                name: p
-                    .file_name()
-                    .map(|n| n.to_string_lossy().into_owned())
-                    .unwrap_or_default(),
+                kept: kept.contains(&name),
+                side_bytes: storage::side_bytes(&p),
+                name,
                 path: p.display().to_string(),
                 kind,
                 size: meta.len(),

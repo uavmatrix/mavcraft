@@ -3903,7 +3903,9 @@
       "off": "Av"
     },
     "maxAge": "Radera gamla loggar",
-    "maxAgeHelp": "Telemetriloggar äldre än detta raderas. Loggar som hämtats från farkosten behålls.",
+    "maxAgeHelp": "Telemetriloggar som är äldre än så här raderas. Loggar som markerats Behåll och loggar som laddats ner från farkosten finns kvar.",
+    "maxTotal": "Begränsa storleken",
+    "maxTotalHelp": "Raderar de äldsta telemetriloggarna när de tar upp mer än så här. Loggar som markerats Behåll och loggar som laddats ner från farkosten finns kvar och räknas inte med.",
     "never": "Aldrig",
     "days_one": "{{count}} dag",
     "days_other": "{{count}} dagar",
@@ -4944,7 +4946,8 @@
       "prearm": "Förarmeringskontroller",
       "rc": "RC-länk (ingen failsafe)",
       "mapCache": "Offlinekarta för uppdrag",
-      "maintenance": "Service due (loggbok)"
+      "maintenance": "Service due (loggbok)",
+      "disk": "Diskutrymme för loggar"
     },
     "thresholdHelp": {
       "gps": "Lägsta fixtyp: 2 = 2D, 3 = 3D, 4 = DGPS, 5 = RTK float, 6 = RTK fixed",
@@ -4954,7 +4957,8 @@
       "battV": "Lägsta spänning. Tomt använder BATT_ARM_VOLT eller BATT_LOW_VOLT från farkosten.",
       "battPct": "Lägsta återstående kapacitet",
       "alt": "Högsta höjd över hem",
-      "ekf": "Högsta EKF-varians (ArduPilot varnar vid 0,8)"
+      "ekf": "Högsta EKF-varians (ArduPilot varnar vid 0,8)",
+      "disk": "Minsta lediga utrymme på disken med loggarna, GB"
     },
     "value": {
       "sats": "{{n}} sat.",
@@ -4974,7 +4978,10 @@
       "serviceDue_one": "{{count}} del förfallen",
       "serviceDue_other": "{{count}} delar förfallna",
       "serviceSoon_one": "{{count}} del förfaller snart",
-      "serviceSoon_other": "{{count}} delar förfaller snart"
+      "serviceSoon_other": "{{count}} delar förfaller snart",
+      "free": "{{size}} ledigt",
+      "logOff": "Inspelningen är av",
+      "logStopped": "Spelar inte in"
     },
     "rule": {
       "known": "känd"
@@ -5006,7 +5013,8 @@
     },
     "mapCacheHow": "Planera › Cache hämtar det som saknas för uppdraget.",
     "mapCacheBrowsed": "Den här kartans villkor tillåter inte nedladdning: bara brickor du har tittat på sparas. Panorera över uppdragsområdet på de zoomnivåer du behöver, eller välj Kartverket, USGS eller en egen server.",
-    "maintenanceUnknown": "Inte i loggboken än. Den läggs till efter första flygningen."
+    "maintenanceUnknown": "Inte i loggboken än. Den läggs till efter första flygningen.",
+    "diskHow": "När disken är full loggas flygningen inte. Frigör utrymme i Verktyg › Loggar."
   },
   "hudMenu": {
     "userItems": "Egna objekt",
@@ -5334,6 +5342,12 @@
       "title": "{{where}} används redan",
       "body": "{{where}} gör {{what}} nu. Om du använder den här slutar den med det.",
       "ok": "Använd här"
+    },
+    "logLimit": {
+      "title": "Radera gamla loggar nu?",
+      "body_one": "{{count}} telemetrilogg ({{size}}) överskrider gränsen och raderas direkt. Detta kan inte ångras.",
+      "body_other": "{{count}} telemetriloggar ({{size}}) överskrider gränsen och raderas direkt. Detta kan inte ångras.",
+      "ok": "Radera och ange gräns"
     }
   },
   "licences": {

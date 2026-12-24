@@ -3884,7 +3884,9 @@
       "off": "关闭"
     },
     "maxAge": "删除旧日志",
-    "maxAgeHelp": "超过此时长的遥测日志将被删除。从飞行器下载的日志会被保留。",
+    "maxAgeHelp": "超过此时间的遥测日志将被删除。标记为“保留”的日志和从飞行器下载的日志会保留。",
+    "maxTotal": "限制大小",
+    "maxTotalHelp": "当遥测日志总量超过此值时，删除最旧的日志。标记为“保留”的日志和从飞行器下载的日志会保留，且不计入总量。",
     "never": "从不",
     "days_other": "{{count}} 天",
     "csv": "保存遥测数据的 CSV 日志",
@@ -4920,7 +4922,8 @@
       "prearm": "解锁前检查",
       "rc": "遥控链路(无失控保护)",
       "mapCache": "任务离线地图",
-      "maintenance": "到期保养（飞行日志）"
+      "maintenance": "到期保养（飞行日志）",
+      "disk": "日志磁盘空间"
     },
     "thresholdHelp": {
       "gps": "最低定位类型:2 = 2D,3 = 3D,4 = DGPS,5 = RTK 浮点,6 = RTK 固定",
@@ -4930,7 +4933,8 @@
       "battV": "最低电压。留空则使用飞行器的 BATT_ARM_VOLT 或 BATT_LOW_VOLT。",
       "battPct": "最低剩余电量",
       "alt": "离返航点的最高高度",
-      "ekf": "最高 EKF 方差(ArduPilot 在 0.8 时发出警告)"
+      "ekf": "最高 EKF 方差(ArduPilot 在 0.8 时发出警告)",
+      "disk": "存放日志的磁盘最少剩余空间，GB"
     },
     "value": {
       "sats": "{{n}} 颗卫星",
@@ -4948,7 +4952,10 @@
       "stored": "已存储 {{pct}}",
       "nothingDue": "无到期项",
       "serviceDue_other": "{{count}} 个部件到期",
-      "serviceSoon_other": "{{count}} 个部件即将到期"
+      "serviceSoon_other": "{{count}} 个部件即将到期",
+      "free": "剩余 {{size}}",
+      "logOff": "日志记录已关闭",
+      "logStopped": "未在记录"
     },
     "rule": {
       "known": "已知"
@@ -4980,7 +4987,8 @@
     },
     "mapCacheHow": "规划 › 缓存此任务会下载缺失的内容。",
     "mapCacheBrowsed": "此地图的条款不允许下载：仅保留您浏览过的瓦片。请以所需的缩放级别平移到任务区域上方，或选择 Kartverket、USGS 或自定义服务器。",
-    "maintenanceUnknown": "飞行日志中尚无记录。首次飞行后会添加。"
+    "maintenanceUnknown": "飞行日志中尚无记录。首次飞行后会添加。",
+    "diskHow": "磁盘满时，飞行不会被记录。请在“工具 › 日志”中释放一些空间。"
   },
   "hudMenu": {
     "userItems": "用户项目",
@@ -5308,6 +5316,11 @@
       "title": "{{where}}已被占用",
       "body": "{{where}}目前用于{{what}}。用在这里后，原来的功能将停止。",
       "ok": "用在这里"
+    },
+    "logLimit": {
+      "title": "现在删除旧日志？",
+      "body_other": "{{count}} 个遥测日志（{{size}}）超出此限制，将立即删除。此操作无法撤销。",
+      "ok": "删除并设置限制"
     }
   },
   "licences": {

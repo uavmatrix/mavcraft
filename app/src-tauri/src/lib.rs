@@ -2995,6 +2995,8 @@ pub fn run() {
             logs::logs_list,
             logs::logs_library,
             logs::logs_delete,
+            logs::logs_undelete,
+            logs::logs_keep,
             logs::logs_pick_dir,
             logs::logs_open_folder,
             logs::op_log,

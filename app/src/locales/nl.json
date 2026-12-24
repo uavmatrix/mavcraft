@@ -3904,7 +3904,9 @@
       "off": "Uit"
     },
     "maxAge": "Oude logs verwijderen",
-    "maxAgeHelp": "Telemetrielogs ouder dan dit worden verwijderd. Logs die van het voertuig zijn gedownload, blijven bewaard.",
+    "maxAgeHelp": "Telemetrielogs die ouder zijn dan dit worden verwijderd. Logs die als Bewaren zijn gemarkeerd en logs die van het voertuig zijn gedownload blijven staan.",
+    "maxTotal": "Grootte beperken",
+    "maxTotalHelp": "Verwijdert de oudste telemetrielogs zodra ze meer dan dit innemen. Logs die als Bewaren zijn gemarkeerd en logs die van het voertuig zijn gedownload blijven staan en tellen niet mee.",
     "never": "Nooit",
     "days_one": "{{count}} dag",
     "days_other": "{{count}} dagen",
@@ -4946,7 +4948,8 @@
       "prearm": "Prearm-controles",
       "rc": "RC-verbinding (geen failsafe)",
       "mapCache": "Offline kaart voor missie",
-      "maintenance": "Onderhoud nodig (logboek)"
+      "maintenance": "Onderhoud nodig (logboek)",
+      "disk": "Schijfruimte voor logs"
     },
     "thresholdHelp": {
       "gps": "Laagste fixtype: 2 = 2D, 3 = 3D, 4 = DGPS, 5 = RTK float, 6 = RTK fixed",
@@ -4956,7 +4959,8 @@
       "battV": "Laagste spanning. Leeg gebruikt BATT_ARM_VOLT of BATT_LOW_VOLT van het voertuig.",
       "battPct": "Laagste resterende capaciteit",
       "alt": "Hoogste hoogte boven start",
-      "ekf": "Hoogste EKF-variantie (ArduPilot waarschuwt bij 0,8)"
+      "ekf": "Hoogste EKF-variantie (ArduPilot waarschuwt bij 0,8)",
+      "disk": "Minimale vrije ruimte op de schijf met de logs, GB"
     },
     "value": {
       "sats": "{{n}} sats",
@@ -4976,7 +4980,10 @@
       "serviceDue_one": "{{count}} onderdeel toe aan onderhoud",
       "serviceDue_other": "{{count}} onderdelen toe aan onderhoud",
       "serviceSoon_one": "{{count}} onderdeel binnenkort aan onderhoud toe",
-      "serviceSoon_other": "{{count}} onderdelen binnenkort aan onderhoud toe"
+      "serviceSoon_other": "{{count}} onderdelen binnenkort aan onderhoud toe",
+      "free": "{{size}} vrij",
+      "logOff": "Opname staat uit",
+      "logStopped": "Niet aan het opnemen"
     },
     "rule": {
       "known": "bekend"
@@ -5008,7 +5015,8 @@
     },
     "mapCacheHow": "Plannen › Cache deze missie downloadt wat ontbreekt.",
     "mapCacheBrowsed": "De voorwaarden van deze kaart staan geen downloads toe: alleen tegels die je hebt bekeken worden bewaard. Verschuif over het missiegebied op de zoomniveaus die je nodig hebt, of kies Kartverket, USGS of een eigen server.",
-    "maintenanceUnknown": "Nog niet in het logboek. Het wordt toegevoegd na de eerste vlucht."
+    "maintenanceUnknown": "Nog niet in het logboek. Het wordt toegevoegd na de eerste vlucht.",
+    "diskHow": "Als de schijf vol is, wordt de vlucht niet gelogd. Maak wat ruimte vrij in Gereedschap › Logboeken."
   },
   "hudMenu": {
     "userItems": "Gebruikersitems",
@@ -5336,6 +5344,12 @@
       "title": "{{where}} is in gebruik",
       "body": "{{where}} doet nu {{what}}. Als je die hier gebruikt, stopt dat.",
       "ok": "Hier gebruiken"
+    },
+    "logLimit": {
+      "title": "Oude logs nu verwijderen?",
+      "body_one": "{{count}} telemetrielog ({{size}}) is boven deze limiet en wordt meteen verwijderd. Dit kan niet ongedaan worden gemaakt.",
+      "body_other": "{{count}} telemetrielogs ({{size}}) zijn boven deze limiet en worden meteen verwijderd. Dit kan niet ongedaan worden gemaakt.",
+      "ok": "Verwijderen en limiet instellen"
     }
   },
   "licences": {

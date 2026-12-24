@@ -17,14 +17,16 @@ import { prefs as unitPrefs, toDisplay, unitOf, type UnitPrefs } from "./units";
 import { usePluginLive, type PluginPreflight } from "./pluginLive";
 import { pluginManifest, pluginName, runningManifests, usePlugins, type PluginsState } from "./plugins";
 import { isolate } from "./bidi";
+import { useLogs, type LogStatus } from "./logs";
+import { DISK_WARN, formatBytes } from "./tabState";
 
 const runningIds = (st: PluginsState | null) => new Set(runningManifests(st).map((m) => m.id));
 
 export type Profile = "copter" | "plane" | "vtol" | "rover";
 export const PROFILES: Profile[] = ["copter", "plane", "vtol", "rover"];
 
-export type AutoCheck = "gps" | "sats" | "hdop" | "link" | "battV" | "battPct" | "mode" | "alt" | "ekf" | "prearm" | "rc" | "mapCache" | "maintenance";
-export const AUTO_CHECKS: AutoCheck[] = ["gps", "sats", "hdop", "link", "battV", "battPct", "mode", "alt", "ekf", "prearm", "rc", "mapCache", "maintenance"];
+export type AutoCheck = "gps" | "sats" | "hdop" | "link" | "battV" | "battPct" | "mode" | "alt" | "ekf" | "prearm" | "rc" | "mapCache" | "maintenance" | "disk";
+export const AUTO_CHECKS: AutoCheck[] = ["gps", "sats", "hdop", "link", "battV", "battPct", "mode", "alt", "ekf", "prearm", "rc", "mapCache", "maintenance", "disk"];
 
 export interface ChecklistItem {
   id: string;
@@ -60,13 +62,14 @@ export const THRESHOLDS: Partial<Record<AutoCheck, { def: number; unit: string; 
   battPct: { def: 50, unit: "%", step: 5, min: 0, max: 100 },
   alt: { def: 5, unit: "m", step: 1, min: 1, max: 100 },
   ekf: { def: 0.5, unit: "", step: 0.05, min: 0.1, max: 1 },
+  disk: { def: DISK_WARN / 1024 ** 3, unit: "GB", step: 0.5, min: 0.5, max: 500 },
 };
 
 // ---------------------------------------------------------------- defaults
 
 const auto = (check: AutoCheck): ChecklistItem => ({ id: `a.${check}`, kind: "auto", check });
 const manual = (key: string): ChecklistItem => ({ id: `m.${key}`, kind: "manual", key: `preflight.item.${key}` });
-const COMMON_AUTO: AutoCheck[] = ["gps", "sats", "hdop", "link", "battV", "battPct", "mode", "alt", "ekf", "prearm", "rc", "mapCache", "maintenance"];
+const COMMON_AUTO: AutoCheck[] = [...AUTO_CHECKS];
 
 const DEFAULT_MANUAL: Record<Profile, string[]> = {
   copter: ["props", "motors", "frame", "battery", "gpsMast", "payload", "area"],
@@ -218,6 +221,8 @@ export interface CheckContext {
   online?: boolean;
   /** Service items due on this aircraft (from the logbook). */
   maintenance?: MaintenanceCheck | null;
+  /** The telemetry log: whether it is on, its last failure and the room left for it. */
+  logs?: Pick<LogStatus, "enabled" | "error" | "free_bytes"> | null;
   /** Display units (default: the user's). */
   units?: UnitPrefs;
   /** Automatic items that running plugins add (`preflight.item`), after the list's own. */
@@ -269,11 +274,22 @@ function maintenanceCheck(m: MaintenanceCheck | null | undefined): CheckResult {
   };
 }
 
+/** Room on the disk for this flight's log. A log that already failed to write fails it too. */
+function diskCheck(l: CheckContext["logs"], minGB: number): CheckResult {
+  const tr = (k: string, o?: Record<string, unknown>) => i18n.t(k, { ...o });
+  if (l?.error) return { level: "bad", value: tr("preflight.value.logStopped"), rule: "", detail: l.error };
+  if (l && !l.enabled) return { level: "unknown", value: tr("preflight.value.logOff"), rule: "" };
+  if (!l || l.free_bytes === null) return { level: "unknown", value: "—", rule: "" };
+  const ok = l.free_bytes >= minGB * 1024 ** 3;
+  return { level: ok ? "ok" : "bad", value: tr("preflight.value.free", { size: formatBytes(l.free_bytes) }), rule: isolate(`≥ ${minGB} GB`), detail: ok ? undefined : tr("preflight.diskHow") };
+}
+
 export function evaluate(check: AutoCheck, t: Telemetry | null, threshold: number | undefined, ctx: CheckContext): CheckResult {
   const tr = (k: string, o?: Record<string, unknown>) => i18n.t(k, { ...o });
   const lim = threshold ?? THRESHOLDS[check]?.def ?? 0;
   if (check === "mapCache") return mapCheck(ctx.mapCache, ctx.online ?? true);
   if (check === "maintenance") return maintenanceCheck(ctx.maintenance);
+  if (check === "disk") return diskCheck(ctx.logs, lim);
   if (!t) return { level: "unknown", value: "—", rule: "" };
   switch (check) {
     case "gps":
@@ -414,6 +430,7 @@ export function useChecklist(): ChecklistState {
   const logbook = useLogbook((s) => s.view);
   const pluginItems = usePluginLive((s) => s.preflight);
   const plugins = usePlugins((s) => s.state);
+  const logs = useLogs((s) => s.status);
   const profile = override ?? profileOf(t, params);
   return computeChecklist(profile, itemsFor(profile, settings), t, ticked, {
     params,
@@ -422,6 +439,7 @@ export function useChecklist(): ChecklistState {
     mapCache,
     online,
     maintenance: maintenanceFor(logbook, t?.sysid, Date.now()),
+    logs,
     plugins: pluginRows(pluginItems, runningIds(plugins)),
   });
 }
@@ -446,6 +464,7 @@ export function checklistNow(): ChecklistState {
     mapCache: useMissionCache.getState(),
     online: useNet.getState().online,
     maintenance: maintenanceFor(useLogbook.getState().view, a.t?.sysid, Date.now()),
+    logs: useLogs.getState().status,
     plugins: pluginRows(usePluginLive.getState().preflight, runningIds(usePlugins.getState().state)),
   });
 }

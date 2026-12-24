@@ -3943,13 +3943,15 @@
       "off": "Oprit"
     },
     "maxAge": "Șterge jurnalele vechi",
-    "maxAgeHelp": "Jurnalele de telemetrie mai vechi decât această perioadă se șterg. Jurnalele descărcate de la vehicul se păstrează.",
+    "maxAgeHelp": "Jurnalele de telemetrie mai vechi de atât se șterg. Jurnalele marcate Păstrează și cele descărcate de pe vehicul rămân.",
+    "maxTotal": "Limitează mărimea",
+    "maxTotalHelp": "Șterge cele mai vechi jurnale de telemetrie când depășesc această mărime. Jurnalele marcate Păstrează și cele descărcate de pe vehicul rămân și nu se numără.",
     "never": "Niciodată",
     "days_one": "{{count}} zi",
     "days_other": "{{count}} de zile",
+    "days_few": "{{count}} zile",
     "csv": "Salvează jurnal CSV al datelor de telemetrie",
-    "csvHelp": "Scrie și un .csv lângă fiecare .tlog.",
-    "days_few": "{{count}} zile"
+    "csvHelp": "Scrie și un .csv lângă fiecare .tlog."
   },
   "replay": {
     "badge": "REDARE",
@@ -4997,7 +4999,8 @@
       "prearm": "Verificări înainte de armare",
       "rc": "Legătură RC (fără failsafe)",
       "mapCache": "Hartă offline pentru misiune",
-      "maintenance": "Revizie scadentă (jurnal)"
+      "maintenance": "Revizie scadentă (jurnal)",
+      "disk": "Spațiu pe disc pentru jurnale"
     },
     "thresholdHelp": {
       "gps": "Cel mai mic tip de fix: 2 = 2D, 3 = 3D, 4 = DGPS, 5 = RTK float, 6 = RTK fixed",
@@ -5007,7 +5010,8 @@
       "battV": "Cea mai mică tensiune. Gol folosește BATT_ARM_VOLT sau BATT_LOW_VOLT de la vehicul.",
       "battPct": "Cea mai mică capacitate rămasă",
       "alt": "Cea mai mare altitudine deasupra punctului de start",
-      "ekf": "Cea mai mare varianță EKF (ArduPilot avertizează la 0.8)"
+      "ekf": "Cea mai mare varianță EKF (ArduPilot avertizează la 0.8)",
+      "disk": "Cel mai puțin spațiu liber pe discul cu jurnale, GB"
     },
     "value": {
       "sats": "{{n}} sateliți",
@@ -5026,10 +5030,13 @@
       "nothingDue": "Nimic scadent",
       "serviceDue_one": "{{count}} piesă scadentă",
       "serviceDue_other": "{{count}} de piese scadente",
+      "serviceDue_few": "{{count}} piese scadente",
       "serviceSoon_one": "{{count}} piesă scadentă curând",
       "serviceSoon_other": "{{count}} de piese scadente curând",
-      "serviceDue_few": "{{count}} piese scadente",
-      "serviceSoon_few": "{{count}} piese scadente curând"
+      "serviceSoon_few": "{{count}} piese scadente curând",
+      "free": "{{size}} liberi",
+      "logOff": "Înregistrarea e oprită",
+      "logStopped": "Nu se înregistrează"
     },
     "rule": {
       "known": "cunoscut"
@@ -5056,13 +5063,14 @@
     "armPrompt": {
       "title_one": "{{count}} element de verificare neîndeplinit",
       "title_other": "{{count}} de elemente de verificare neîndeplinite",
+      "title_few": "{{count}} elemente de verificare neîndeplinite",
       "open": "Deschide lista de verificare",
-      "armAnyway": "Armează oricum",
-      "title_few": "{{count}} elemente de verificare neîndeplinite"
+      "armAnyway": "Armează oricum"
     },
     "mapCacheHow": "Plan › Cache pentru această misiune descarcă ce lipsește.",
     "mapCacheBrowsed": "Termenii acestei hărți nu permit descărcări: se păstrează doar plăcile pe care le-ați vizualizat. Parcurgeți zona misiunii la zoom-urile de care aveți nevoie, sau alegeți Kartverket, USGS sau un server propriu.",
-    "maintenanceUnknown": "Încă nu este în jurnal. Se adaugă după primul zbor."
+    "maintenanceUnknown": "Încă nu este în jurnal. Se adaugă după primul zbor.",
+    "diskHow": "Când discul e plin, zborul nu se înregistrează. Eliberează spațiu în Instrumente › Jurnale."
   },
   "hudMenu": {
     "userItems": "Elemente utilizator",
@@ -5390,6 +5398,13 @@
       "title": "{{where}} este folosit deja",
       "body": "{{where}} face acum {{what}}. Dacă îl folosești aici, nu va mai face asta.",
       "ok": "Folosește aici"
+    },
+    "logLimit": {
+      "title": "Ștergi acum jurnalele vechi?",
+      "body_one": "{{count}} jurnal de telemetrie ({{size}}) depășește această limită și va fi șters imediat. Nu poate fi anulat.",
+      "body_few": "{{count}} jurnale de telemetrie ({{size}}) depășesc această limită și vor fi șterse imediat. Nu pot fi anulate.",
+      "body_other": "{{count}} de jurnale de telemetrie ({{size}}) depășesc această limită și vor fi șterse imediat. Nu pot fi anulate.",
+      "ok": "Șterge și setează limita"
     }
   },
   "licences": {
