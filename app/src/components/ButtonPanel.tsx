@@ -97,6 +97,7 @@ import {
 import { buttonCtx, buttonOn, condText, kindName, lastPress, onRunning, runningStep, sendButton, stopSequence, vehicleId, whyText } from "../lib/buttonSend";
 import { MAX_RULES, OP_SIGN, SOURCE_KINDS, fromSample, fromShown, newCond, opsFor, shownUnit, sourceIndex, sourceKind, toShown, type Cond, type SourceKind } from "../lib/buttonRules";
 import { FieldPicker } from "./FieldPicker";
+import { closeFromOutside } from "../lib/closeFromOutside";
 import { renameTemplate } from "../lib/panelTemplates";
 import { usePanelRequest } from "../lib/panelRequest";
 import { AUX_FUNCTIONS } from "../lib/apFunctions";
@@ -109,7 +110,6 @@ import { MenuBox, Item, Sep, MoveItems, type MoveTo } from "./GadgetMenu";
 import { SlideToConfirm } from "./SlideToConfirm";
 import { modeLabelOf } from "../lib/modeLabel";
 import { btnSizes, btnStyle, ownSizeStyle, packRows, panelTitleH } from "../lib/gadgetLook";
-import { closeFromOutside } from "../lib/closeFromOutside";
 import { ButtonSizeFields } from "./ButtonSizeFields";
 import { arrow } from "../lib/bidi";
 import { isRtl } from "../lib/language";
