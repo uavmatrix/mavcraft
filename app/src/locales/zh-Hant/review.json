@@ -290,6 +290,11 @@
       "outside": "不在本次飛行範圍內",
       "noTrigger": "沒有相機拍攝紀錄",
       "noLogTime": "日誌中沒有 GPS 時間"
+    },
+    "reason": {
+      "notJpeg": "不是 JPEG 照片",
+      "badExif": "無法讀取照片資訊（EXIF）",
+      "exifTooBig": "照片資訊（EXIF）中沒有空間寫入位置"
     }
   },
   "layout": {

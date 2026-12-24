@@ -22,6 +22,7 @@ import {
   zoomTo,
   zoomView,
   type LogInfo,
+  photoError,
 } from "./review";
 
 const msgs: Pick<LogInfo, "messages"> = {
@@ -178,5 +179,14 @@ describe("zoom history", () => {
   it("zooms a value range around a point", () => {
     expect(zoomRange([0, 10], 5, 0.5)).toEqual([2.5, 7.5]);
     expect(zoomRange([0, 10], 0, 2)).toEqual([0, 20]);
+  });
+});
+
+describe("photos that weren't written", () => {
+  it("say why in words, for each reason the core gives", () => {
+    for (const r of ["notJpeg", "badExif", "exifTooBig"]) expect(photoError(r), r).toMatch(/ /);
+    // A system error stays as it came.
+    expect(photoError("No space left on device (os error 28)")).toBe("No space left on device (os error 28)");
+    expect(photoError("constructor")).toBe("constructor");
   });
 });

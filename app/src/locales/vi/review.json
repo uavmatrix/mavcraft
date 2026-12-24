@@ -296,6 +296,11 @@
       "outside": "Ngoài chuyến bay",
       "noTrigger": "Không có lần chụp của camera",
       "noLogTime": "Nhật ký không có thời gian GPS"
+    },
+    "reason": {
+      "notJpeg": "không phải ảnh JPEG",
+      "badExif": "không đọc được thông tin ảnh (EXIF)",
+      "exifTooBig": "không còn chỗ cho vị trí trong thông tin ảnh (EXIF)"
     }
   },
   "layout": {

@@ -308,7 +308,12 @@
     "done_few": "Označeno {{count}} fotky. Zobrazit složku",
     "done_many": "Označeno {{count}} fotek. Zobrazit složku",
     "someFailed_few": "{{count}} fotky se nepodařilo zapsat ({{first}})",
-    "someFailed_many": "{{count}} fotek se nepodařilo zapsat ({{first}})"
+    "someFailed_many": "{{count}} fotek se nepodařilo zapsat ({{first}})",
+    "reason": {
+      "notJpeg": "není to fotografie JPEG",
+      "badExif": "informace o fotografii (EXIF) nelze přečíst",
+      "exifTooBig": "v informacích o fotografii (EXIF) není místo pro polohu"
+    }
   },
   "layout": {
     "both": "Graf a mapa",

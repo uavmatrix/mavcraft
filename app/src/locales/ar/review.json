@@ -320,7 +320,12 @@
     "someFailed_few": "تعذّر كتابة {{count}} صور ({{first}})",
     "someFailed_many": "تعذّر كتابة {{count}} صورة ({{first}})",
     "someFailed_two": "تعذّر كتابة صورتين ({{first}})",
-    "someFailed_zero": "تعذّر كتابة {{count}} صورة ({{first}})"
+    "someFailed_zero": "تعذّر كتابة {{count}} صورة ({{first}})",
+    "reason": {
+      "notJpeg": "ليست صورة JPEG",
+      "badExif": "تعذّرت قراءة معلومات الصورة (EXIF)",
+      "exifTooBig": "لا يوجد متسع للموقع في معلومات الصورة (EXIF)"
+    }
   },
   "layout": {
     "both": "الرسم البياني والخريطة",

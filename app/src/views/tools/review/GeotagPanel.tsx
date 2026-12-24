@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { Camera, Check, FolderOpen, MapPin, Minus, Plus, Wand2 } from "lucide-react";
 import { tools } from "../../../lib/tools";
 import { useApp } from "../../../lib/store";
-import { api, fmtCamera, fmtLogTime, reviewError, useReview, type GeotagMode, type Photo, type Preview, type Written } from "../../../lib/review";
+import { api, fmtCamera, fmtLogTime, photoError, reviewError, useReview, type GeotagMode, type Photo, type Preview, type Written } from "../../../lib/review";
 import { ReviewMap } from "./ReviewMap";
 import { isolate } from "../../../lib/bidi";
 
@@ -80,7 +80,7 @@ export function GeotagPanel() {
     try {
       const w = await api.write(inPlace);
       setWritten(w);
-      if (w.failed.length) toast("error", t("review.geo.someFailed", { count: w.failed.length, first: `${w.failed[0][0]}: ${w.failed[0][1]}` }));
+      if (w.failed.length) toast("error", t("review.geo.someFailed", { count: w.failed.length, first: `${w.failed[0][0]}: ${photoError(w.failed[0][1])}` }));
     } catch (e) {
       toast("error", reviewError(e));
     } finally {

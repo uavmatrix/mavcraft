@@ -296,6 +296,11 @@
       "outside": "Lennon ulkopuolella",
       "noTrigger": "Ei kameran laukaisua",
       "noLogTime": "Lokissa ei ole GPS-aikaa"
+    },
+    "reason": {
+      "notJpeg": "ei ole JPEG-kuva",
+      "badExif": "kuvan tietoja (EXIF) ei voi lukea",
+      "exifTooBig": "kuvan tiedoissa (EXIF) ei ole tilaa sijainnille"
     }
   },
   "layout": {

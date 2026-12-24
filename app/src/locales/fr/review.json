@@ -302,7 +302,12 @@
     "found_many": "{{count}} photos, {{withTime}} avec une heure",
     "write_many": "Écrire les positions dans {{count}} photos",
     "done_many": "{{count}} photos étiquetées. Afficher le dossier",
-    "someFailed_many": "{{count}} photos n'ont pas pu être écrites ({{first}})"
+    "someFailed_many": "{{count}} photos n'ont pas pu être écrites ({{first}})",
+    "reason": {
+      "notJpeg": "ce n'est pas une photo JPEG",
+      "badExif": "les informations de la photo (EXIF) sont illisibles",
+      "exifTooBig": "pas de place pour une position dans les informations de la photo (EXIF)"
+    }
   },
   "layout": {
     "both": "Graphe et carte",
