@@ -302,7 +302,12 @@
     "found_few": "{{count}} fotografii, {{withTime}} cu oră",
     "write_few": "Scrie pozițiile în {{count}} fotografii",
     "done_few": "{{count}} fotografii etichetate. Arată folderul",
-    "someFailed_few": "{{count}} fotografii nu au putut fi scrise ({{first}})"
+    "someFailed_few": "{{count}} fotografii nu au putut fi scrise ({{first}})",
+    "reason": {
+      "notJpeg": "nu este o fotografie JPEG",
+      "badExif": "informațiile fotografiei (EXIF) nu pot fi citite",
+      "exifTooBig": "nu este loc pentru o poziție în informațiile fotografiei (EXIF)"
+    }
   },
   "layout": {
     "both": "Grafic și hartă",

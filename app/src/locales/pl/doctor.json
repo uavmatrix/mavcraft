@@ -154,7 +154,7 @@
     "sysidClash": {
       "title": "Dwa pojazdy używają tego samego ID ({{ids}})",
       "why": "Wiadomości z jednym ID systemu pochodzą od dwóch nadawców: ich numery sekwencyjne się przeplatają albo podają, że to różne pojazdy. MavCraft połączyłby je w jeden.",
-      "fix": "Nadaj każdemu pojazdowi własne ID: SYSID_THISMAV w ArduPilot, MAV_SYS_ID w PX4, potem zrestartuj pojazd."
+      "fix": "Nadaj każdemu pojazdowi własne ID: MAV_SYSID / SYSID_THISMAV w ArduPilot, MAV_SYS_ID w PX4, potem zrestartuj pojazd."
     },
     "sameIdAsGcs": {
       "title": "Pojazd używa ID MavCraft ({{sysid}})",

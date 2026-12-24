@@ -128,7 +128,7 @@
   "range": "Vzdálenost",
   "target": "Cíl",
   "targetActive": "Aktivní vozidlo",
-  "sameId": "Sledovač má stejné ID ({{id}}) jako vozidlo. Nastavte mu vlastní SYSID_THISMAV.",
+  "sameId": "Sledovač má stejné ID ({{id}}) jako vozidlo. Nastavte mu vlastní MAV_SYSID / SYSID_THISMAV.",
   "trackerTrack": "Sledovat",
   "trackerStop": "Zastavit",
   "placeHere": "Umístit na mou polohu",

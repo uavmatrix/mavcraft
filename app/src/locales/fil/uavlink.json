@@ -64,7 +64,7 @@
     "close": "Isara",
     "working": "Binibigyan ang {{name}} ng ID {{to}}…",
     "done": "ID {{to}} na ang {{name}} at kasali na sa fleet.",
-    "failed": "Hindi nagbago ang ID. Subukan ulit, o itakda ang SYSID_THISMAV sa sasakyan.",
+    "failed": "Hindi nagbago ang ID. Subukan ulit, o itakda ang MAV_SYSID / SYSID_THISMAV sa sasakyan.",
     "notStarted": "Hindi nasimulan: {{error}}",
     "noFree": "Nakuha na ang bawat system ID mula 1 hanggang 250 sa fleet, kaya hindi makapili ang MavCraft ng bakanteng ID para sa {{name}}. Alisin muna ang sasakyang hindi mo na ginagamit.",
     "which": "Aling drone ang bibigyan ng bagong ID?",

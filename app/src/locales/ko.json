@@ -2630,6 +2630,7 @@
     "off": "영상 끔",
     "playing": "재생 중",
     "retrying": "영상이 끊겼습니다. 다시 시도하는 중…",
+    "badUrl": "영상 주소가 아닙니다. rtsp://, udp:// 또는 http://로 시작해야 합니다",
     "show": "표시",
     "source": "소스",
     "state": "상태",
@@ -2974,7 +2975,7 @@
     "no_device": "먼저 조이스틱을 고르고 연결하세요",
     "throttle_high": "먼저 스로틀을 낮게 또는 가운데로 옮기세요",
     "armed_needs_confirm": "기체가 무장되어 있습니다: 제어를 가져오려면 확인하세요",
-    "my_gcs": "기체는 SYSID_MYGCS에 지정된 지상국 ID에서만 RC 오버라이드를 받습니다",
+    "my_gcs": "기체는 MAV_GCS_SYSID / SYSID_MYGCS에 지정된 지상국 ID에서만 RC 오버라이드를 받습니다",
     "unknown_vehicle": "그 기체는 편대에 없습니다",
     "cancelled": "취소됨",
     "pair_while_armed": "편대 기체 하나가 무장되어 있습니다. 그래도 페어링하려면 확인하세요",
@@ -3888,7 +3889,9 @@
       "off": "끔"
     },
     "maxAge": "오래된 로그 삭제",
-    "maxAgeHelp": "이보다 오래된 텔레메트리 로그는 삭제됩니다. 기체에서 내려받은 로그는 유지됩니다.",
+    "maxAgeHelp": "이보다 오래된 텔레메트리 로그는 삭제됩니다. 보존 표시된 로그와 기체에서 내려받은 로그는 남습니다.",
+    "maxTotal": "크기 제한",
+    "maxTotalHelp": "텔레메트리 로그가 이 크기를 넘으면 가장 오래된 로그부터 삭제합니다. 보존 표시된 로그와 기체에서 내려받은 로그는 남으며 용량에 포함되지 않습니다.",
     "never": "안 함",
     "days_other": "{{count}}일",
     "csv": "텔레메트리 데이터의 CSV 로그 저장",
@@ -4216,7 +4219,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE: 채널별 PWM, 최대 18채널 (ArduPilot).",
       "manual_control": "MANUAL_CONTROL: 롤, 피치, 스로틀, 요, 추가 축과 버튼 (PX4, ArduSub)."
     },
-    "myGcsWarn": "이 기체는 지상국 ID {{id}}(SYSID_MYGCS)에서 온 RC 오버라이드만 받습니다. 이 앱의 ID는 {{ours}}이므로 SYSID_MYGCS를 {{ours}}로 설정하세요.",
+    "myGcsWarn": "이 기체는 지상국 ID {{id}}(MAV_GCS_SYSID / SYSID_MYGCS)에서 온 RC 오버라이드만 받습니다. 이 앱의 ID는 {{ours}}이므로 MAV_GCS_SYSID / SYSID_MYGCS를 {{ours}}로 설정하세요.",
     "px4InputWarn": "이렇게 설정된 COM_RC_IN_MODE에서는 PX4가 조이스틱 입력을 무시합니다.",
     "px4Allow": "RC 및 조이스틱 허용",
     "rate": "전송률",
@@ -4262,7 +4265,7 @@
       "sticks_off": "{{name}}을(를) 조종하려면 스틱을 중앙에",
       "throttle_high": "{{name}}을(를) 조종하려면 스로틀을 아래나 중앙에",
       "unsupported_vehicle": "{{name}}의 기체 종류를 알 수 없어 조종할 수 없습니다",
-      "my_gcs": "{{name}}은(는) 지상국 ID {{id}}의 RC 오버라이드만 받습니다 (SYSID_MYGCS)",
+      "my_gcs": "{{name}}은(는) 지상국 ID {{id}}의 RC 오버라이드만 받습니다 (MAV_GCS_SYSID / SYSID_MYGCS)",
       "other": "아직 {{name}}을(를) 조종할 수 없습니다",
       "params_loading": "{{name}}의 파라미터를 기다리는 중"
     },
@@ -4756,7 +4759,7 @@
     "hide": "내 기체 아님: 재시작 전까지 숨기기",
     "clashWith": "{{name}}과(와) 같은 ID",
     "giveId": "ID {{to}} 부여",
-    "giveIdHelp": "편대의 다른 기체가 이 시스템 ID를 사용 중입니다. 이 기체에 ID {{to}}(SYSID_THISMAV / MAV_SYS_ID)를 쓴 뒤 재부팅하고, 그다음 추가하세요.",
+    "giveIdHelp": "편대의 다른 기체가 이 시스템 ID를 사용 중입니다. 이 기체에 ID {{to}}(MAV_SYSID / SYSID_THISMAV / MAV_SYS_ID)를 쓴 뒤 재부팅하고, 그다음 추가하세요.",
     "armedNoId": "무장됨: 지금은 시스템 ID를 바꿀 수 없습니다.",
     "reassigning": "ID {{sysid}}를 쓰고 재부팅하는 중…",
     "reassigned": "이제 ID {{sysid}}",
@@ -4926,7 +4929,8 @@
       "prearm": "사전 무장 점검",
       "rc": "RC 링크 (페일세이프 없음)",
       "mapCache": "임무용 오프라인 지도",
-      "maintenance": "정비 기한 (기록부)"
+      "maintenance": "정비 기한 (기록부)",
+      "disk": "로그용 디스크 공간"
     },
     "thresholdHelp": {
       "gps": "가장 낮은 고정 유형: 2 = 2D, 3 = 3D, 4 = DGPS, 5 = RTK float, 6 = RTK fixed",
@@ -4936,7 +4940,8 @@
       "battV": "가장 낮은 전압. 비워 두면 기체의 BATT_ARM_VOLT 또는 BATT_LOW_VOLT를 사용합니다.",
       "battPct": "가장 낮은 남은 용량",
       "alt": "홈 기준 가장 높은 고도",
-      "ekf": "가장 높은 EKF 분산 (ArduPilot은 0.8에서 경고)"
+      "ekf": "가장 높은 EKF 분산 (ArduPilot은 0.8에서 경고)",
+      "disk": "로그가 있는 디스크의 최소 여유 공간, GB"
     },
     "value": {
       "sats": "위성 {{n}}개",
@@ -4954,7 +4959,10 @@
       "stored": "{{pct}} 저장됨",
       "nothingDue": "기한 없음",
       "serviceDue_other": "정비 기한 부품 {{count}}개",
-      "serviceSoon_other": "곧 정비 기한인 부품 {{count}}개"
+      "serviceSoon_other": "곧 정비 기한인 부품 {{count}}개",
+      "free": "{{size}} 남음",
+      "logOff": "로깅 꺼짐",
+      "logStopped": "기록 안 함"
     },
     "rule": {
       "known": "알려짐"
@@ -4986,7 +4994,8 @@
     },
     "mapCacheHow": "계획 › ‘이 임무 캐시’를 누르면 없는 항목을 내려받습니다.",
     "mapCacheBrowsed": "이 지도의 약관은 내려받기를 허용하지 않습니다: 이미 본 타일만 보관됩니다. 필요한 줌 단계에서 임무 영역을 이동하거나, Kartverket, USGS 또는 사용자 지정 서버를 선택하세요.",
-    "maintenanceUnknown": "아직 기록부에 없습니다. 첫 비행 후 추가됩니다."
+    "maintenanceUnknown": "아직 기록부에 없습니다. 첫 비행 후 추가됩니다.",
+    "diskHow": "디스크가 가득 차면 비행이 기록되지 않습니다. 도구 › 로그에서 공간을 확보하세요."
   },
   "hudMenu": {
     "userItems": "사용자 항목",
@@ -5314,6 +5323,11 @@
       "title": "{{where}} 사용 중",
       "body": "{{where}}은(는) 지금 {{what}} 기능을 합니다. 여기서 사용하면 그 기능은 멈춥니다.",
       "ok": "여기서 사용"
+    },
+    "logLimit": {
+      "title": "지금 오래된 로그를 삭제할까요?",
+      "body_other": "텔레메트리 로그 {{count}}개({{size}})가 이 제한을 넘어 바로 삭제됩니다. 이 작업은 되돌릴 수 없습니다.",
+      "ok": "삭제하고 제한 설정"
     }
   },
   "licences": {

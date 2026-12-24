@@ -296,6 +296,11 @@
       "outside": "Outside the flight",
       "noTrigger": "No camera shot",
       "noLogTime": "Log has no GPS time"
+    },
+    "reason": {
+      "notJpeg": "not a JPEG photo",
+      "badExif": "its photo information (EXIF) can't be read",
+      "exifTooBig": "no room for a position in its photo information (EXIF)"
     }
   },
   "layout": {

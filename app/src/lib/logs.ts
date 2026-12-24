@@ -6,12 +6,13 @@ import { invoke } from "./vehicleInvoke";
 import { create } from "zustand";
 import i18n from "../i18n";
 import { onCoreEvent, type CoreError } from "./core";
-import { guardLinkChange } from "./safety";
+import { ask, guardLinkChange } from "./safety";
 import { errorText } from "./actions";
 import { dropLinksForReplay, keepLinksForReplay, reopenAfterReplay, useSavedFleets } from "./savedFleets";
 import { live, useApp } from "./store";
 import type { TrailPoint } from "./trailLine";
-import { refreshLibrary } from "./logLibrary";
+import { libraryApi, refreshLibrary, type LibraryFile } from "./logLibrary";
+import { formatBytes } from "./tabState";
 import { isolate } from "./bidi";
 import { locale } from "./locale";
 
@@ -105,6 +106,7 @@ export const logsApi = {
       keepUnarmed: s.keepUnarmed,
       csv: s.csv,
       maxAgeDays: s.maxAgeDays,
+      maxTotalMb: s.maxTotalGB * 1024,
     }),
   list: () => invoke<LogFile[]>("logs_list"),
   pickDir: () => invoke<string | null>("logs_pick_dir"),
@@ -174,9 +176,11 @@ export interface LogSettings {
   csv: boolean;
   /** Delete telemetry logs older than this many days; 0 keeps them. */
   maxAgeDays: number;
+  /** Delete the oldest telemetry logs once they take more than this many GB; 0 is no limit. */
+  maxTotalGB: number;
 }
 
-const LOG_DEFAULTS: LogSettings = { enabled: true, dir: null, afterFlight: true, keepUnarmed: true, csv: false, maxAgeDays: 0 };
+const LOG_DEFAULTS: LogSettings = { enabled: true, dir: null, afterFlight: true, keepUnarmed: true, csv: false, maxAgeDays: 0, maxTotalGB: 0 };
 /** The recording settings that Reset to defaults puts back: all but the folder. */
 export const LOG_CHOICES: Partial<LogSettings> = (({ dir: _dir, ...rest }) => rest)(LOG_DEFAULTS);
 
@@ -208,6 +212,29 @@ export function forRecordMode(m: RecordMode): Pick<LogSettings, "enabled" | "kee
 }
 
 export const MAX_AGE_CHOICES = [0, 7, 30, 90, 365];
+/** GB; 0 is off. */
+export const SIZE_CHOICES = [0, 5, 10, 20, 50];
+
+/** Set the age or size limit, asking first when it deletes logs right away. */
+export async function setLogLimit(p: { maxAgeDays: number } | { maxTotalGB: number }) {
+  const limit = "maxAgeDays" in p ? { days: p.maxAgeDays } : { gb: p.maxTotalGB };
+  if (limit.days || limit.gb) {
+    let files: LibraryFile[];
+    try {
+      files = await libraryApi.list();
+    } catch (e) {
+      // Without the list there is nothing to ask about, so the limit isn't set.
+      return useApp.getState().toast("error", errorText(e as CoreError));
+    }
+    const { limitWouldDelete, totalBytes } = await import("./logSelection");
+    const st = useLogs.getState().status;
+    // The core clears only the folder it records to.
+    const here = files.filter((f) => !st?.dir || f.path.startsWith(st.dir));
+    const gone = limitWouldDelete(here, limit, st?.path ?? null);
+    if (gone.length && !(await ask({ key: "logLimit", vars: { count: gone.length, size: formatBytes(totalBytes(gone)) }, danger: true }))) return;
+  }
+  await configureLogging(p);
+}
 
 export async function configureLogging(p: Partial<LogSettings>) {
   const s = { ...logSettings(), ...p, v: 2 };
@@ -218,8 +245,8 @@ export async function configureLogging(p: Partial<LogSettings>) {
   }
   const status = await logsApi.configure(s);
   useLogs.getState().set({ status });
-  // A shorter "delete old logs" deletes them right away: drop them from the list now.
-  if (p.maxAgeDays) void refreshLibrary();
+  // A shorter "delete old logs" or a size limit deletes them right away: drop them from the list now.
+  if (p.maxAgeDays || p.maxTotalGB) void refreshLibrary();
 }
 
 // ---------------------------------------------------------------- bridge

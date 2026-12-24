@@ -296,6 +296,11 @@
       "outside": "Buiten de vlucht",
       "noTrigger": "Geen camerasnapshot",
       "noLogTime": "Log heeft geen GPS-tijd"
+    },
+    "reason": {
+      "notJpeg": "geen JPEG-foto",
+      "badExif": "de foto-informatie (EXIF) is niet leesbaar",
+      "exifTooBig": "in de foto-informatie (EXIF) is geen plaats voor een positie"
     }
   },
   "layout": {

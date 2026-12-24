@@ -7,6 +7,7 @@ import type { TFunction } from "i18next";
 import { CloudSun, Trash2 } from "lucide-react";
 import { core, inTauri } from "../lib/core";
 import { openExternal } from "../lib/help";
+import { parseMeasureText } from "../lib/numberText";
 import { useApp } from "../lib/store";
 import { fromDisplay, toDisplay, unitOf } from "../lib/units";
 import { LEVELS, LEVEL_HEIGHT, useWeatherPrefs, validTileUrl, type BriefSite, type Density, type Level, type RadarSource, type WindStyle } from "../lib/weather";
@@ -29,7 +30,8 @@ export function levelName(t: TFunction, l: Level | "auto"): string {
 /** What a limit's box saves when it is left, in the units it is kept in; null for nothing (not typed in, empty or not a number). */
 export function limitValue(typed: string | null, value: number, min: number, max: number, dim?: "speed" | "temp"): number | null {
   const conv = (n: number) => (dim ? toDisplay(dim, n) : n);
-  const n = numFieldValue(typed, conv(value), conv(min), conv(max));
+  const read = typed === null ? null : parseMeasureText(typed);
+  const n = numFieldValue(read === null ? null : String(read), conv(value), conv(min), conv(max));
   return n === null ? null : Math.min(max, Math.max(min, dim ? fromDisplay(dim, n) : n));
 }
 

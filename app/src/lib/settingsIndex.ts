@@ -297,6 +297,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
       "logs.recording",
       "logs.telemetryLog",
       "logs.maxAge",
+      "logs.maxTotal",
       "logs.afterFlight",
       "logs.csv",
       "logs.folder",
@@ -305,6 +306,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     {
       "logs.telemetryLog": "tlog record armed always",
       "logs.maxAge": "delete cleanup age",
+      "logs.maxTotal": "folder size limit disk space gb delete cleanup",
     },
   ),
   ...e(

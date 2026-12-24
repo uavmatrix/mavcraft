@@ -128,7 +128,7 @@
   "range": "טווח",
   "target": "יעד",
   "targetActive": "הרכב הפעיל",
-  "sameId": "למעקב יש את אותו מזהה ({{id}}) כמו רכב. תנו לו SYSID_THISMAV משלו.",
+  "sameId": "למעקב יש את אותו מזהה ({{id}}) כמו רכב. תנו לו MAV_SYSID / SYSID_THISMAV משלו.",
   "trackerTrack": "מעקב",
   "trackerStop": "עצירה",
   "placeHere": "הציבו במיקום שלי",

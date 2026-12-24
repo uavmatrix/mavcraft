@@ -8,7 +8,7 @@
     "searching": "열려 있는 모든 링크에서 AntennaTracker 하트비트를 기다리는 중…",
     "step1": "트래커의 비행 제어 장치에 ArduPilot AntennaTracker 펌웨어를 플래시하세요.",
     "step2": "트래커를 별도의 링크로 연결하세요: USB, 텔레메트리 무선기 또는 UDP. 드론과 다른 링크에 있어도 되며, 이 앱이 드론의 위치를 트래커에 전달합니다.",
-    "step3": "트래커에 드론과 다른 시스템 ID를 지정하세요 (SYSID_THISMAV, 드론이 1이면 보통 2).",
+    "step3": "트래커에 드론과 다른 시스템 ID를 지정하세요 (MAV_SYSID / SYSID_THISMAV, 드론이 1이면 보통 2).",
     "step4": "신호가 수신되면 여기와 기체 목록의 지상 항목에 나타납니다.",
     "openConnections": "링크 추가",
     "openFirmware": "펌웨어 설치",

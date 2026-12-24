@@ -151,7 +151,7 @@
     "sysidClash": {
       "title": "Dois veículos usam o mesmo ID ({{ids}})",
       "why": "Mensagens com o mesmo ID de sistema vêm de dois emissores: os números de sequência se misturam, ou eles dizem ser veículos diferentes. O MavCraft os juntaria em um só.",
-      "fix": "Dê a cada veículo o seu próprio ID: SYSID_THISMAV no ArduPilot, MAV_SYS_ID no PX4, depois reinicie o veículo."
+      "fix": "Dê a cada veículo o seu próprio ID: MAV_SYSID / SYSID_THISMAV no ArduPilot, MAV_SYS_ID no PX4, depois reinicie o veículo."
     },
     "sameIdAsGcs": {
       "title": "O veículo usa o ID do MavCraft ({{sysid}})",

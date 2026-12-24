@@ -2630,6 +2630,7 @@
     "off": "Video tắt",
     "playing": "Đang phát",
     "retrying": "Mất video, đang thử lại…",
+    "badUrl": "Không phải địa chỉ video. Hãy bắt đầu bằng rtsp://, udp:// hoặc http://",
     "show": "Hiện",
     "source": "Nguồn",
     "state": "Trạng thái",
@@ -2974,7 +2975,7 @@
     "no_device": "Hãy chọn cần điều khiển và cắm vào trước",
     "throttle_high": "Đưa ga về thấp hoặc giữa trước",
     "armed_needs_confirm": "Phương tiện đã arm: xác nhận để nhận quyền điều khiển",
-    "my_gcs": "Phương tiện chỉ chấp nhận RC override từ trạm mặt đất có ID (SYSID_MYGCS)",
+    "my_gcs": "Phương tiện chỉ chấp nhận RC override từ trạm mặt đất có ID (MAV_GCS_SYSID / SYSID_MYGCS)",
     "unknown_vehicle": "Phương tiện đó không có trong đội bay",
     "cancelled": "Đã hủy",
     "pair_while_armed": "Có phương tiện trong đội đang arm. Xác nhận để vẫn ghép nối",
@@ -3888,7 +3889,9 @@
       "off": "Tắt"
     },
     "maxAge": "Xóa nhật ký cũ",
-    "maxAgeHelp": "Nhật ký telemetry cũ hơn mức này sẽ bị xóa. Nhật ký tải về từ phương tiện vẫn được giữ lại.",
+    "maxAgeHelp": "Nhật ký telemetry cũ hơn mức này sẽ bị xóa. Nhật ký được đánh dấu Giữ và nhật ký tải từ phương tiện vẫn được giữ lại.",
+    "maxTotal": "Giới hạn dung lượng",
+    "maxTotalHelp": "Xóa nhật ký telemetry cũ nhất khi tổng dung lượng vượt mức này. Nhật ký được đánh dấu Giữ và nhật ký tải từ phương tiện vẫn được giữ lại và không được tính.",
     "never": "Không bao giờ",
     "days_other": "{{count}} ngày",
     "csv": "Lưu nhật ký CSV dữ liệu telemetry",
@@ -4216,7 +4219,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE: PWM theo từng kênh, tối đa 18 kênh (ArduPilot).",
       "manual_control": "MANUAL_CONTROL: roll, pitch, ga, yaw, trục phụ và nút (PX4, ArduSub)."
     },
-    "myGcsWarn": "Phương tiện này chỉ chấp nhận RC override từ trạm mặt đất có ID {{id}} (SYSID_MYGCS). Ứng dụng này là {{ours}}: hãy đặt SYSID_MYGCS thành {{ours}}.",
+    "myGcsWarn": "Phương tiện này chỉ chấp nhận RC override từ trạm mặt đất có ID {{id}} (MAV_GCS_SYSID / SYSID_MYGCS). Ứng dụng này là {{ours}}: hãy đặt MAV_GCS_SYSID / SYSID_MYGCS thành {{ours}}.",
     "px4InputWarn": "PX4 bỏ qua đầu vào cần điều khiển khi COM_RC_IN_MODE được đặt như thế này.",
     "px4Allow": "Cho phép RC và cần điều khiển",
     "rate": "Tốc độ",
@@ -4262,7 +4265,7 @@
       "sticks_off": "đưa cần về giữa để điều khiển {{name}}",
       "throttle_high": "đưa ga về thấp hoặc giữa để điều khiển {{name}}",
       "unsupported_vehicle": "chưa biết loại của {{name}} nên không thể điều khiển",
-      "my_gcs": "{{name}} chỉ nhận RC override từ ID trạm {{id}} (SYSID_MYGCS)",
+      "my_gcs": "{{name}} chỉ nhận RC override từ ID trạm {{id}} (MAV_GCS_SYSID / SYSID_MYGCS)",
       "other": "chưa thể điều khiển {{name}}",
       "params_loading": "đang chờ tham số của {{name}}"
     },
@@ -4756,7 +4759,7 @@
     "hide": "Không phải của tôi: ẩn đến khi khởi động lại",
     "clashWith": "trùng ID với {{name}}",
     "giveId": "Gán ID {{to}}",
-    "giveIdHelp": "Một phương tiện khác trong đội bay dùng ID hệ thống này. Ghi ID {{to}} vào phương tiện này (SYSID_THISMAV / MAV_SYS_ID) và khởi động lại; sau đó thêm vào.",
+    "giveIdHelp": "Một phương tiện khác trong đội bay dùng ID hệ thống này. Ghi ID {{to}} vào phương tiện này (MAV_SYSID / SYSID_THISMAV / MAV_SYS_ID) và khởi động lại; sau đó thêm vào.",
     "armedNoId": "Đã kích hoạt: hiện không thể đổi ID hệ thống của nó.",
     "reassigning": "đang ghi ID {{sysid}} và khởi động lại…",
     "reassigned": "giờ là ID {{sysid}}",
@@ -4926,7 +4929,8 @@
       "prearm": "Kiểm tra trước khi arm",
       "rc": "Kết nối RC (không failsafe)",
       "mapCache": "Bản đồ ngoại tuyến cho nhiệm vụ",
-      "maintenance": "Đến hạn bảo dưỡng (nhật ký bay)"
+      "maintenance": "Đến hạn bảo dưỡng (nhật ký bay)",
+      "disk": "Dung lượng đĩa cho nhật ký"
     },
     "thresholdHelp": {
       "gps": "Loại fix thấp nhất: 2 = 2D, 3 = 3D, 4 = DGPS, 5 = RTK float, 6 = RTK fixed",
@@ -4936,7 +4940,8 @@
       "battV": "Điện áp thấp nhất. Để trống sẽ dùng BATT_ARM_VOLT hoặc BATT_LOW_VOLT từ phương tiện.",
       "battPct": "Dung lượng còn lại thấp nhất",
       "alt": "Độ cao cao nhất so với home",
-      "ekf": "Phương sai EKF cao nhất (ArduPilot cảnh báo ở 0,8)"
+      "ekf": "Phương sai EKF cao nhất (ArduPilot cảnh báo ở 0,8)",
+      "disk": "Dung lượng trống tối thiểu trên ổ đĩa chứa nhật ký, GB"
     },
     "value": {
       "sats": "{{n}} vệ tinh",
@@ -4954,7 +4959,10 @@
       "stored": "{{pct}} đã lưu",
       "nothingDue": "Không có gì đến hạn",
       "serviceDue_other": "{{count}} bộ phận đến hạn",
-      "serviceSoon_other": "{{count}} bộ phận sắp đến hạn"
+      "serviceSoon_other": "{{count}} bộ phận sắp đến hạn",
+      "free": "còn {{size}}",
+      "logOff": "Đã tắt ghi nhật ký",
+      "logStopped": "Không ghi nhật ký"
     },
     "rule": {
       "known": "đã biết"
@@ -4986,7 +4994,8 @@
     },
     "mapCacheHow": "Kế hoạch › Lưu nhiệm vụ này sẽ tải những gì còn thiếu.",
     "mapCacheBrowsed": "Điều khoản của bản đồ này không cho phép tải: chỉ giữ các ô bạn đã xem. Di chuyển qua khu vực nhiệm vụ ở mức thu phóng cần thiết, hoặc chọn Kartverket, USGS hoặc máy chủ tùy chỉnh.",
-    "maintenanceUnknown": "Chưa có trong nhật ký bay. Sẽ được thêm sau chuyến bay đầu tiên."
+    "maintenanceUnknown": "Chưa có trong nhật ký bay. Sẽ được thêm sau chuyến bay đầu tiên.",
+    "diskHow": "Khi đĩa đầy, chuyến bay sẽ không được ghi nhật ký. Hãy giải phóng dung lượng trong Công cụ › Nhật ký."
   },
   "hudMenu": {
     "userItems": "Mục người dùng",
@@ -5314,6 +5323,11 @@
       "title": "{{where}} đang được dùng",
       "body": "{{where}} hiện đang làm {{what}}. Nếu dùng ở đây, nó sẽ ngừng việc đó.",
       "ok": "Dùng ở đây"
+    },
+    "logLimit": {
+      "title": "Xóa nhật ký cũ ngay bây giờ?",
+      "body_other": "{{count}} nhật ký telemetry ({{size}}) vượt quá giới hạn này và sẽ bị xóa ngay. Không thể hoàn tác.",
+      "ok": "Xóa và đặt giới hạn"
     }
   },
   "licences": {

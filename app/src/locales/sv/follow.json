@@ -128,7 +128,7 @@
   "range": "Räckvidd",
   "target": "Mål",
   "targetActive": "Aktivt fordon",
-  "sameId": "Spåraren har samma ID ({{id}}) som ett fordon. Ge den egen SYSID_THISMAV.",
+  "sameId": "Spåraren har samma ID ({{id}}) som ett fordon. Ge den egen MAV_SYSID / SYSID_THISMAV.",
   "trackerTrack": "Spåra",
   "trackerStop": "Stopp",
   "placeHere": "Placera vid min position",

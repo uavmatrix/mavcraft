@@ -2643,6 +2643,7 @@
     "off": "Video off",
     "playing": "Playing",
     "retrying": "Lost video, retrying…",
+    "badUrl": "Not a video address. Start it with rtsp://, udp:// or http://",
     "show": "Show",
     "source": "Source",
     "state": "State",
@@ -2991,7 +2992,7 @@
     "no_device": "Choose a joystick and plug it in first",
     "throttle_high": "Move the throttle to low or centre first",
     "armed_needs_confirm": "The vehicle is armed: confirm to take control",
-    "my_gcs": "The vehicle only accepts RC override from ground station id (SYSID_MYGCS)",
+    "my_gcs": "The vehicle only accepts RC override from ground station id (MAV_GCS_SYSID / SYSID_MYGCS)",
     "unknown_vehicle": "That vehicle is not in the fleet",
     "cancelled": "Cancelled",
     "pair_while_armed": "A fleet vehicle is armed. Confirm to pair anyway",
@@ -3906,7 +3907,9 @@
       "off": "Off"
     },
     "maxAge": "Delete old logs",
-    "maxAgeHelp": "Telemetry logs older than this are deleted. Logs downloaded from the vehicle are kept.",
+    "maxAgeHelp": "Telemetry logs older than this are deleted. Logs marked Keep and logs downloaded from the vehicle stay.",
+    "maxTotal": "Limit the size",
+    "maxTotalHelp": "Deletes the oldest telemetry logs once they take more than this. Logs marked Keep and logs downloaded from the vehicle stay, and don't count.",
     "never": "Never",
     "days_one": "{{count}} day",
     "days_other": "{{count}} days",
@@ -4237,7 +4240,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE: PWM per channel, up to 18 channels (ArduPilot).",
       "manual_control": "MANUAL_CONTROL: roll, pitch, throttle, yaw, extra axes and buttons (PX4, ArduSub)."
     },
-    "myGcsWarn": "This vehicle only accepts RC override from ground station id {{id}} (SYSID_MYGCS). This app is {{ours}}: set SYSID_MYGCS to {{ours}}.",
+    "myGcsWarn": "This vehicle only accepts RC override from ground station id {{id}} (MAV_GCS_SYSID / SYSID_MYGCS). This app is {{ours}}: set MAV_GCS_SYSID / SYSID_MYGCS to {{ours}}.",
     "px4InputWarn": "PX4 ignores joystick input with COM_RC_IN_MODE set like this.",
     "px4Allow": "Allow RC and joystick",
     "rate": "Rate",
@@ -4283,7 +4286,7 @@
       "sticks_off": "centre the sticks to drive {{name}}",
       "throttle_high": "move the throttle to low or centre to drive {{name}}",
       "unsupported_vehicle": "the type of {{name}} isn't known, so it can't be driven",
-      "my_gcs": "{{name}} only accepts RC override from ground station id {{id}} (SYSID_MYGCS)",
+      "my_gcs": "{{name}} only accepts RC override from ground station id {{id}} (MAV_GCS_SYSID / SYSID_MYGCS)",
       "other": "it can't drive {{name}} yet",
       "params_loading": "waiting for the parameters of {{name}}"
     },
@@ -4777,7 +4780,7 @@
     "hide": "Not mine: hide until restart",
     "clashWith": "same ID as {{name}}",
     "giveId": "Give ID {{to}}",
-    "giveIdHelp": "Another vehicle in the fleet uses this system ID. Write ID {{to}} to this one (SYSID_THISMAV / MAV_SYS_ID) and reboot it; then add it.",
+    "giveIdHelp": "Another vehicle in the fleet uses this system ID. Write ID {{to}} to this one (MAV_SYSID / SYSID_THISMAV / MAV_SYS_ID) and reboot it; then add it.",
     "armedNoId": "Armed: its system ID can't be changed now.",
     "reassigning": "writing ID {{sysid}} and rebooting…",
     "reassigned": "now ID {{sysid}}",
@@ -4948,7 +4951,8 @@
       "prearm": "Pre-arm checks",
       "rc": "RC link (no failsafe)",
       "mapCache": "Offline map for mission",
-      "maintenance": "Service due (logbook)"
+      "maintenance": "Service due (logbook)",
+      "disk": "Disk space for logs"
     },
     "thresholdHelp": {
       "gps": "Lowest fix type: 2 = 2D, 3 = 3D, 4 = DGPS, 5 = RTK float, 6 = RTK fixed",
@@ -4958,7 +4962,8 @@
       "battV": "Lowest voltage. Empty uses BATT_ARM_VOLT or BATT_LOW_VOLT from the vehicle.",
       "battPct": "Lowest remaining capacity",
       "alt": "Highest altitude above home",
-      "ekf": "Highest EKF variance (ArduPilot warns at 0.8)"
+      "ekf": "Highest EKF variance (ArduPilot warns at 0.8)",
+      "disk": "Least free space on the disk with the logs, GB"
     },
     "value": {
       "sats": "{{n}} sats",
@@ -4978,7 +4983,10 @@
       "serviceDue_one": "{{count}} part due",
       "serviceDue_other": "{{count}} parts due",
       "serviceSoon_one": "{{count}} part due soon",
-      "serviceSoon_other": "{{count}} parts due soon"
+      "serviceSoon_other": "{{count}} parts due soon",
+      "free": "{{size}} free",
+      "logOff": "Logging is off",
+      "logStopped": "Not logging"
     },
     "rule": {
       "known": "known"
@@ -5010,7 +5018,8 @@
     },
     "mapCacheHow": "Plan › Cache this mission downloads what is missing.",
     "mapCacheBrowsed": "This map's terms don't allow downloads: only tiles you have looked at are kept. Pan over the mission area at the zooms you need, or pick Kartverket, USGS or a custom server.",
-    "maintenanceUnknown": "Not in the logbook yet. It is added after its first flight."
+    "maintenanceUnknown": "Not in the logbook yet. It is added after its first flight.",
+    "diskHow": "When the disk is full, the flight isn't logged. Free some space in Tools › Logs."
   },
   "hudMenu": {
     "userItems": "User items",
@@ -5338,6 +5347,12 @@
       "title": "{{where}} is in use",
       "body": "{{where}} does {{what}} now. If you use it here, it stops doing that.",
       "ok": "Use it here"
+    },
+    "logLimit": {
+      "title": "Delete old logs now?",
+      "body_one": "{{count}} telemetry log ({{size}}) is over this limit and will be deleted right away. This can't be undone.",
+      "body_other": "{{count}} telemetry logs ({{size}}) are over this limit and will be deleted right away. This can't be undone.",
+      "ok": "Delete and set limit"
     }
   },
   "licences": {

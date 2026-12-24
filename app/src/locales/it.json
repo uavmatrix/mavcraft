@@ -2674,6 +2674,7 @@
     "off": "Video spento",
     "playing": "In riproduzione",
     "retrying": "Video perso, nuovo tentativo…",
+    "badUrl": "Non è un indirizzo video. Deve iniziare con rtsp://, udp:// o http://",
     "show": "Mostra",
     "source": "Sorgente",
     "state": "Stato",
@@ -3026,7 +3027,7 @@
     "no_device": "Scegli un joystick e collegalo prima",
     "throttle_high": "Porta prima il gas al minimo o al centro",
     "armed_needs_confirm": "Il veicolo è armato: conferma per prendere il controllo",
-    "my_gcs": "Il veicolo accetta l'override RC solo dalla stazione di terra con ID (SYSID_MYGCS)",
+    "my_gcs": "Il veicolo accetta l'override RC solo dalla stazione di terra con ID (MAV_GCS_SYSID / SYSID_MYGCS)",
     "unknown_vehicle": "Quel veicolo non è nella flotta",
     "cancelled": "Annullato",
     "pair_while_armed": "Un veicolo della flotta è armato. Conferma per associarlo comunque",
@@ -3945,13 +3946,15 @@
       "off": "Off"
     },
     "maxAge": "Elimina i log vecchi",
-    "maxAgeHelp": "I log di telemetria più vecchi di questo vengono eliminati. I log scaricati dal veicolo vengono conservati.",
+    "maxAgeHelp": "I log di telemetria più vecchi di così vengono eliminati. Restano i log contrassegnati Conserva e quelli scaricati dal veicolo.",
+    "maxTotal": "Limita la dimensione",
+    "maxTotalHelp": "Elimina i log di telemetria più vecchi quando occupano più di così. I log contrassegnati Conserva e quelli scaricati dal veicolo restano e non contano.",
     "never": "Mai",
     "days_one": "{{count}} giorno",
     "days_other": "{{count}} giorni",
+    "days_many": "{{count}} giorni",
     "csv": "Salva registro CSV dei dati di telemetria",
-    "csvHelp": "Scrive anche un .csv accanto a ogni .tlog.",
-    "days_many": "{{count}} giorni"
+    "csvHelp": "Scrive anche un .csv accanto a ogni .tlog."
   },
   "replay": {
     "badge": "REPLAY",
@@ -4281,7 +4284,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE: PWM per canale, fino a 18 canali (ArduPilot).",
       "manual_control": "MANUAL_CONTROL: rollio, beccheggio, gas, imbardata, assi extra e pulsanti (PX4, ArduSub)."
     },
-    "myGcsWarn": "Questo veicolo accetta l'override RC solo dalla stazione di terra con ID {{id}} (SYSID_MYGCS). Questa app usa {{ours}}: imposta SYSID_MYGCS a {{ours}}.",
+    "myGcsWarn": "Questo veicolo accetta l'override RC solo dalla stazione di terra con ID {{id}} (MAV_GCS_SYSID / SYSID_MYGCS). Questa app usa {{ours}}: imposta MAV_GCS_SYSID / SYSID_MYGCS a {{ours}}.",
     "px4InputWarn": "PX4 ignora l'input del joystick con COM_RC_IN_MODE impostato così.",
     "px4Allow": "Consenti RC e joystick",
     "rate": "Frequenza",
@@ -4327,7 +4330,7 @@
       "sticks_off": "centra gli stick per pilotare {{name}}",
       "throttle_high": "porta il gas in basso o al centro per pilotare {{name}}",
       "unsupported_vehicle": "il tipo di {{name}} non è noto, quindi non può essere pilotato",
-      "my_gcs": "{{name}} accetta RC override solo dall'ID stazione {{id}} (SYSID_MYGCS)",
+      "my_gcs": "{{name}} accetta RC override solo dall'ID stazione {{id}} (MAV_GCS_SYSID / SYSID_MYGCS)",
       "other": "non può ancora pilotare {{name}}",
       "params_loading": "in attesa dei parametri di {{name}}"
     },
@@ -4828,7 +4831,7 @@
     "hide": "Non mio: nascondi fino al riavvio",
     "clashWith": "stesso ID di {{name}}",
     "giveId": "Assegna ID {{to}}",
-    "giveIdHelp": "Un altro veicolo della flotta usa questo ID di sistema. Scrivi l'ID {{to}} su questo (SYSID_THISMAV / MAV_SYS_ID) e riavvialo; poi aggiungilo.",
+    "giveIdHelp": "Un altro veicolo della flotta usa questo ID di sistema. Scrivi l'ID {{to}} su questo (MAV_SYSID / SYSID_THISMAV / MAV_SYS_ID) e riavvialo; poi aggiungilo.",
     "armedNoId": "Armato: il suo ID di sistema non può essere cambiato ora.",
     "reassigning": "scrittura dell'ID {{sysid}} e riavvio…",
     "reassigned": "ora ID {{sysid}}",
@@ -5001,7 +5004,8 @@
       "prearm": "Controlli pre-armo",
       "rc": "Collegamento RC (senza failsafe)",
       "mapCache": "Mappa offline per la missione",
-      "maintenance": "Manutenzione in scadenza (registro di volo)"
+      "maintenance": "Manutenzione in scadenza (registro di volo)",
+      "disk": "Spazio su disco per i log"
     },
     "thresholdHelp": {
       "gps": "Tipo di fix minimo: 2 = 2D, 3 = 3D, 4 = DGPS, 5 = RTK float, 6 = RTK fixed",
@@ -5011,7 +5015,8 @@
       "battV": "Tensione minima. Vuoto usa BATT_ARM_VOLT o BATT_LOW_VOLT dal veicolo.",
       "battPct": "Capacità residua minima",
       "alt": "Quota massima sopra la base",
-      "ekf": "Varianza EKF massima (ArduPilot avvisa a 0,8)"
+      "ekf": "Varianza EKF massima (ArduPilot avvisa a 0,8)",
+      "disk": "Spazio libero minimo sul disco dei log, GB"
     },
     "value": {
       "sats": "{{n}} satelliti",
@@ -5030,10 +5035,13 @@
       "nothingDue": "Nulla in scadenza",
       "serviceDue_one": "{{count}} parte in scadenza",
       "serviceDue_other": "{{count}} parti in scadenza",
+      "serviceDue_many": "{{count}} parti in scadenza",
       "serviceSoon_one": "{{count}} parte in scadenza a breve",
       "serviceSoon_other": "{{count}} parti in scadenza a breve",
-      "serviceDue_many": "{{count}} parti in scadenza",
-      "serviceSoon_many": "{{count}} parti in scadenza a breve"
+      "serviceSoon_many": "{{count}} parti in scadenza a breve",
+      "free": "{{size}} liberi",
+      "logOff": "Registrazione disattivata",
+      "logStopped": "Non registra"
     },
     "rule": {
       "known": "noto"
@@ -5060,13 +5068,14 @@
     "armPrompt": {
       "title_one": "{{count}} elemento pre-volo non superato",
       "title_other": "{{count}} elementi pre-volo non superati",
+      "title_many": "{{count}} voci di pre-volo non superate",
       "open": "Apri la checklist",
-      "armAnyway": "Arma comunque",
-      "title_many": "{{count}} voci di pre-volo non superate"
+      "armAnyway": "Arma comunque"
     },
     "mapCacheHow": "Pianifica › Memorizza questa missione scarica ciò che manca.",
     "mapCacheBrowsed": "I termini di questa mappa non permettono i download: si conservano solo i tile che hai visto. Scorri sull'area della missione agli zoom che ti servono, oppure scegli Kartverket, USGS o un server personalizzato.",
-    "maintenanceUnknown": "Non ancora nel registro. Viene aggiunta dopo il primo volo."
+    "maintenanceUnknown": "Non ancora nel registro. Viene aggiunta dopo il primo volo.",
+    "diskHow": "Quando il disco è pieno, il volo non viene registrato. Libera spazio in Strumenti › Registri."
   },
   "hudMenu": {
     "userItems": "Elementi utente",
@@ -5394,6 +5403,13 @@
       "title": "{{where}} è già in uso",
       "body": "{{where}} ora svolge {{what}}. Se lo usi qui, smetterà di farlo.",
       "ok": "Usa qui"
+    },
+    "logLimit": {
+      "title": "Eliminare ora i vecchi log?",
+      "body_one": "{{count}} log di telemetria ({{size}}) supera questo limite e verrà eliminato subito. Non si può annullare.",
+      "body_many": "{{count}} log di telemetria ({{size}}) superano questo limite e verranno eliminati subito. Non si può annullare.",
+      "body_other": "{{count}} log di telemetria ({{size}}) superano questo limite e verranno eliminati subito. Non si può annullare.",
+      "ok": "Elimina e imposta limite"
     }
   },
   "licences": {

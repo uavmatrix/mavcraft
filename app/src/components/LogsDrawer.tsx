@@ -22,10 +22,13 @@ import {
   openReplay,
   opText,
   replayControl,
+  setLogLimit,
+  SIZE_CHOICES,
   useLogs,
   type LogFile,
   type OpEntry,
 } from "../lib/logs";
+import { isolate } from "../lib/bidi";
 import { ExportMenu } from "./ReplayBar";
 import { Row, SectionTitle } from "./ParamControls";
 
@@ -120,12 +123,23 @@ export function LogsDrawer() {
         <span className="text-sm">{t("logs.maxAge")}</span>
         <div className="seg flex">
           {MAX_AGE_CHOICES.map((d) => (
-            <button key={d} className="flex-auto whitespace-nowrap px-1.5" data-on={ls.maxAgeDays === d} onClick={() => void configureLogging({ maxAgeDays: d })}>
+            <button key={d} className="flex-auto whitespace-nowrap px-1.5" data-on={ls.maxAgeDays === d} onClick={() => void setLogLimit({ maxAgeDays: d })}>
               {d ? t("logs.days", { count: d }) : t("logs.never")}
             </button>
           ))}
         </div>
         <em className="not-italic text-[10.5px] text-dim">{t("logs.maxAgeHelp")}</em>
+      </div>
+      <div className="px-3 py-1.5 border-b border-line/60 flex flex-col gap-1">
+        <span className="text-sm">{t("logs.maxTotal")}</span>
+        <div className="seg flex">
+          {SIZE_CHOICES.map((gb) => (
+            <button key={gb} className="flex-auto whitespace-nowrap px-1.5" data-on={ls.maxTotalGB === gb} onClick={() => void setLogLimit({ maxTotalGB: gb })}>
+              {gb ? isolate(`${gb} GB`) : t("common.off")}
+            </button>
+          ))}
+        </div>
+        <em className="not-italic text-[10.5px] text-dim">{t("logs.maxTotalHelp")}</em>
       </div>
       <Row label={t("logs.csv")} help={t("logs.csvHelp")}>
         <div className="seg">

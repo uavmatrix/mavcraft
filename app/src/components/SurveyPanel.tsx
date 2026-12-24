@@ -17,6 +17,7 @@ import { useEnergy, vehicleKey } from "../lib/energyLearn";
 import { libraryApi, refreshLibrary } from "../lib/missionLibrary";
 import { FollowError, type FollowResult } from "../lib/terrainFollow";
 import { useFieldKeys } from "../lib/fieldKeys";
+import { parseMeasureText, parseNumberText } from "../lib/numberText";
 import { useApp } from "../lib/store";
 import { fmtDist, fromDisplay, toDisplay, unitOf, useUnits, type Dim } from "../lib/units";
 import { fmtDuration } from "../lib/mission";
@@ -719,8 +720,8 @@ export function NumBox({ value: si, onCommit: take, digits, dim }: { value: numb
     take(v);
   };
   const commit = () => {
-    const n = Number(text);
-    if (text.trim() === "" || !isFinite(n)) setText(shown);
+    const n = dim ? parseMeasureText(text) : parseNumberText(text);
+    if (n === null) setText(shown);
     else if (String(n) !== shown) onCommit(dim ? fromDisplay(dim, n) : n);
   };
   const keys = useFieldKeys(commit, () => setText(shown));

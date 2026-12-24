@@ -128,7 +128,7 @@
   "range": "Jangkauan",
   "target": "Target",
   "targetActive": "Kendaraan aktif",
-  "sameId": "Pelacak memakai ID yang sama ({{id}}) dengan sebuah kendaraan. Berikan SYSID_THISMAV sendiri.",
+  "sameId": "Pelacak memakai ID yang sama ({{id}}) dengan sebuah kendaraan. Berikan MAV_SYSID / SYSID_THISMAV sendiri.",
   "trackerTrack": "Lacak",
   "trackerStop": "Berhenti",
   "placeHere": "Letakkan di posisi saya",

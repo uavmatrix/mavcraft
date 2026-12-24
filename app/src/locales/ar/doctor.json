@@ -160,7 +160,7 @@
     "sysidClash": {
       "title": "مركبتان تستخدمان المعرّف نفسه ({{ids}})",
       "why": "تأتي رسائل بمعرّف النظام نفسه من مُرسِلَين: تتداخل أرقام تسلسلها، أو تقول إنها مركبات مختلفة. سيمزجها MavCraft في واحدة.",
-      "fix": "امنح كل مركبة معرّفها الخاص: SYSID_THISMAV في ArduPilot، وMAV_SYS_ID في PX4، ثم أعد تشغيلها."
+      "fix": "امنح كل مركبة معرّفها الخاص: MAV_SYSID / SYSID_THISMAV في ArduPilot، وMAV_SYS_ID في PX4، ثم أعد تشغيلها."
     },
     "sameIdAsGcs": {
       "title": "المركبة تستخدم معرّف MavCraft ({{sysid}})",

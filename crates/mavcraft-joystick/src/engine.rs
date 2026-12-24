@@ -213,10 +213,12 @@ pub struct Joystick {
 }
 
 /// Per binding: when it went down and whether it already fired.
-#[derive(Default, Clone, Copy)]
+#[derive(Default, Clone)]
 struct Press {
     since: Option<Instant>,
     fired: bool,
+    /// What letting go must send (a held servo or zoom), and to which vehicle.
+    held: Option<((u8, u8), Action)>,
 }
 
 impl Joystick {
@@ -610,6 +612,8 @@ impl Joystick {
             let mut to_fire: Vec<Action> = Vec::new();
             // The vehicle the joystick drives on this tick (not one it waits for).
             let driven: Option<u8>;
+            // Releases for a vehicle the joystick no longer drives.
+            let mut let_go: Vec<((u8, u8), Action)> = Vec::new();
             let mut stop_why: Option<StopReason> = None;
             let mut send: Option<mavcraft_core::mavlink::dialects::ardupilotmega::MavMessage> =
                 None;
@@ -802,30 +806,31 @@ impl Joystick {
                 presses.resize(profile.buttons.len(), Press::default());
                 // On, and (unless waiting to drive a newly active vehicle) sending.
                 let on = sh.session.is_some() && stop_why.is_none();
-                let enabled = on && sh.session.as_ref().is_some_and(|s| s.waiting.is_none());
+                let driving = sh
+                    .session
+                    .as_ref()
+                    .filter(|s| on && s.waiting.is_none())
+                    .map(|s| s.target);
+                let enabled = driving.is_some();
+                // Stopped, or driving another vehicle, with a button still
+                // held: the vehicle it was pressed for gets its release now.
+                for p in presses.iter_mut() {
+                    if p.held.as_ref().is_some_and(|(v, _)| Some(*v) != driving) {
+                        let_go.extend(p.held.take());
+                    }
+                }
                 for (b, p) in profile.buttons.iter().zip(presses.iter_mut()) {
                     let down = !b.input.is_empty() && mix::pressed(&values, &b.input);
                     match (down, p.since) {
                         (true, None) => {
                             *p = Press {
                                 since: Some(Instant::now()),
-                                fired: false,
+                                ..Default::default()
                             }
                         }
                         (false, Some(_)) => {
-                            if p.fired && enabled {
-                                if let Action::ServoHold {
-                                    servo, release_pwm, ..
-                                } = b.action
-                                {
-                                    to_fire.push(Action::Servo {
-                                        servo,
-                                        pwm: release_pwm,
-                                    });
-                                }
-                                if matches!(b.action, Action::ZoomIn | Action::ZoomOut) {
-                                    to_fire.push(Action::ZoomStop);
-                                }
+                            if let Some((_, a)) = p.held.take() {
+                                to_fire.push(a);
                             }
                             *p = Press::default();
                         }
@@ -849,7 +854,10 @@ impl Joystick {
                                         relays.insert(*relay, (on, Instant::now()));
                                         to_fire.push(Action::Relay { relay: *relay, on });
                                     }
-                                    a => to_fire.push(a.clone()),
+                                    a => {
+                                        p.held = on_release(a).zip(driving).map(|(a, v)| (v, a));
+                                        to_fire.push(a.clone());
+                                    }
                                 }
                             }
                         }
@@ -950,6 +958,19 @@ impl Joystick {
                     {
                         log::debug!("joystick release {sys}: {e}");
                         break;
+                    }
+                }
+            }
+            for ((sys, comp), a) in let_go {
+                if self.inner.gcs.target().0 == sys {
+                    let _ = self.inner.actions.lock().unwrap().send((sys, a));
+                } else if let Action::Servo { servo, pwm } = a {
+                    for _ in 0..3 {
+                        let m = mix::set_servo(sys, comp, servo, pwm);
+                        if let Err(e) = self.inner.gcs.send_to_vehicle(sys, &m) {
+                            log::debug!("joystick servo release {sys}: {e}");
+                            break;
+                        }
                     }
                 }
             }
@@ -1124,6 +1145,20 @@ impl Joystick {
             code,
             detail,
         });
+    }
+}
+
+/// What letting go of a button sends, for one that acts for as long as it is held.
+fn on_release(a: &Action) -> Option<Action> {
+    match *a {
+        Action::ServoHold {
+            servo, release_pwm, ..
+        } => Some(Action::Servo {
+            servo,
+            pwm: release_pwm,
+        }),
+        Action::ZoomIn | Action::ZoomOut => Some(Action::ZoomStop),
+        _ => None,
     }
 }
 

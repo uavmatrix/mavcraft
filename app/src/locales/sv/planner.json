@@ -10,7 +10,7 @@
   "splineHelp": "Splinevägpunkter går mjukt genom varje punkt (ArduCopter och Rover).",
   "holdS": "Håll vid vägpunkt",
   "acceptRadius": "Acceptansradie",
-  "acceptHelp": "0 använder farkostens egen inställning (WPNAV_RADIUS, WP_RADIUS).",
+  "acceptHelp": "0 använder farkostens egen inställning (WP_RADIUS_M / WPNAV_RADIUS, WP_RADIUS).",
   "verifyHeight": "Verifiera höjd",
   "verifyHelp": "Nya vägpunkter ovanför hemmet behåller samma höjd över marken: terrängskillnaden mot hemmet läggs till. Använder höjdkällan ovan.",
   "appliesNew": "Dessa gäller för vägpunkter du lägger till från och med nu."

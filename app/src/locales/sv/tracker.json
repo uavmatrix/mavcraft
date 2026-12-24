@@ -8,7 +8,7 @@
     "searching": "Lyssnar på varje öppen länk efter en AntennaTracker-heartbeat…",
     "step1": "Flasha ArduPilot AntennaTracker-firmware till spårarens flygkontroll.",
     "step2": "Anslut spåraren som en egen länk: USB, en telemetriradio eller UDP. Den kan ligga på en annan länk än drönaren; appen skickar drönarens position vidare till den.",
-    "step3": "Ge spåraren ett system-ID som skiljer sig från dina drönare (SYSID_THISMAV, vanligtvis 2 när drönaren är 1).",
+    "step3": "Ge spåraren ett system-ID som skiljer sig från dina drönare (MAV_SYSID / SYSID_THISMAV, vanligtvis 2 när drönaren är 1).",
     "step4": "Den visas här, och under Mark i farkostlistan, så snart den hörs.",
     "openConnections": "Lägg till en länk",
     "openFirmware": "Installera firmware",

@@ -8,7 +8,7 @@
     "searching": "Kuunnellaan kaikilla avoimilla linkeillä AntennaTracker-sykettä…",
     "step1": "Asenna ArduPilot AntennaTracker -laiteohjelmisto seurantalaitteen lentokontrolleriin.",
     "step2": "Yhdistä seurantalaite omana linkkinään: USB, telemetriaradio tai UDP. Se voi olla eri linkillä kuin drone; tämä sovellus välittää dronen sijainnin sille.",
-    "step3": "Anna seurantalaitteelle järjestelmätunnus, joka eroaa dronestasi (SYSID_THISMAV, yleensä 2, kun drone on 1).",
+    "step3": "Anna seurantalaitteelle järjestelmätunnus, joka eroaa dronestasi (MAV_SYSID / SYSID_THISMAV, yleensä 2, kun drone on 1).",
     "step4": "Se näkyy täällä ja ajoneuvoluettelon kohdassa Maa heti, kun sen signaali kuuluu.",
     "openConnections": "Lisää linkki",
     "openFirmware": "Asenna laiteohjelmisto",

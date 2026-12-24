@@ -148,7 +148,7 @@
     "sysidClash": {
       "title": "Dalawang sasakyan ang gumagamit ng iisang ID ({{ids}})",
       "why": "May mga mensaheng may iisang system ID mula sa dalawang sender: nagkakahalo ang kanilang sequence number, o sinasabi nilang magkaibang sasakyan sila. Pagsasamahin sila ng MavCraft sa iisa.",
-      "fix": "Bigyan ng sariling ID ang bawat sasakyan: SYSID_THISMAV sa ArduPilot, MAV_SYS_ID sa PX4, tapos i-reboot ito."
+      "fix": "Bigyan ng sariling ID ang bawat sasakyan: MAV_SYSID / SYSID_THISMAV sa ArduPilot, MAV_SYS_ID sa PX4, tapos i-reboot ito."
     },
     "sameIdAsGcs": {
       "title": "Gamit ng sasakyan ang ID ng MavCraft ({{sysid}})",

@@ -18,6 +18,14 @@ describe("the circle on the map", () => {
   const orbit = { lat: 59.901, lon: 10.7, radius: 120, clockwise: true, speed: 0, alt: 60, job: 1 };
   beforeEach(() => useFleet.setState({ orbits: {}, jobs: {} }));
 
+  // The plane then loiters where it was, in the same mode as the orbit.
+  it("goes when a plane that orbits is sent to another altitude", async () => {
+    const v = plane("ardupilot", "GUIDED");
+    useFleet.setState({ vehicles: [v], orbits: { 1: { ...orbit, mode: "GUIDED" } } });
+    await runPlan(planAction("changeAlt", [v], { flyAlt: 90 }), true);
+    expect(useFleet.getState().orbits).toEqual({});
+  });
+
   it("goes when Pause stops a PX4 plane that orbits in Hold", async () => {
     const v = plane("px4", "HOLD");
     useFleet.setState({ vehicles: [v], orbits: { 1: { ...orbit, mode: "HOLD" } } });

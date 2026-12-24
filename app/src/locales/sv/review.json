@@ -296,6 +296,11 @@
       "outside": "Utanför flygningen",
       "noTrigger": "Ingen kamerabild",
       "noLogTime": "Loggen saknar GPS-tid"
+    },
+    "reason": {
+      "notJpeg": "inte ett JPEG-foto",
+      "badExif": "fotoinformationen (EXIF) kan inte läsas",
+      "exifTooBig": "det finns inte plats för en position i fotoinformationen (EXIF)"
     }
   },
   "layout": {
