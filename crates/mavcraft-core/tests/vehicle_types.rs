@@ -67,6 +67,8 @@ struct FakeState {
     gimbal: bool,
     /// Parameters written with PARAM_SET (echoed back).
     params: std::collections::BTreeMap<String, f32>,
+    /// A slow link: the parameter list is on its way, nothing has arrived yet.
+    list_late: bool,
     /// A STATUSTEXT sent with every heartbeat.
     text: Option<String>,
 }
@@ -115,6 +117,7 @@ impl Fake {
             alt: 0.0,
             gimbal,
             params: Default::default(),
+            list_late: false,
             text: None,
         }));
         let got = Arc::new(Mutex::new(Vec::new()));
@@ -263,7 +266,9 @@ impl Fake {
                                 }
                             }
                         }
-                        MavMessage::PARAM_REQUEST_LIST(r) if r.target_system == sysid => {
+                        MavMessage::PARAM_REQUEST_LIST(r)
+                            if r.target_system == sysid && !st.lock().unwrap().list_late =>
+                        {
                             let q = st.lock().unwrap().q_enable;
                             let _ = match q {
                                 // A fixed-wing ArduPlane also has its TAKEOFF mode height.
@@ -674,6 +679,26 @@ fn quadplane_is_asked_before_landing() {
     gcs.land().unwrap();
     assert_eq!(fake.modes_sent(), vec![20], "QLAND");
     gcs.disconnect();
+}
+
+/// Pages keep showing the values they have while the parameters are read
+/// again, so a change made then must reach the vehicle.
+#[test]
+fn a_parameter_can_be_written_while_the_list_is_read_again() {
+    let (fake, gcs, _) = single(16573, AP, MavType::MAV_TYPE_FIXED_WING, Some(0.0));
+    assert_eq!(gcs.fetch_params().unwrap(), 2);
+    fake.st.lock().unwrap().list_late = true;
+    let again = gcs.clone();
+    let refresh = thread::spawn(move || again.fetch_params());
+    wait_until("the new download", Duration::from_secs(5), || {
+        gcs.params().is_empty()
+    });
+    assert_eq!(gcs.param("TKOFF_ALT"), Some(50.0));
+    assert_eq!(gcs.set_param("TKOFF_ALT", 60.0).unwrap(), 60.0);
+    assert_eq!(fake.st.lock().unwrap().params["TKOFF_ALT"], 60.0);
+    assert!(gcs.set_param("NOT_A_PARAM", 1.0).is_err());
+    fake.st.lock().unwrap().list_late = false;
+    refresh.join().unwrap().unwrap();
 }
 
 #[test]

@@ -1058,6 +1058,7 @@
     "addedWaypoints_one": "Ditambah {{count}} titik laluan",
     "addedWaypoints_other": "Ditambah {{count}} titik laluan",
     "addedOverlay": "Ditambah {{name}} sebagai lapisan peta",
+    "addedOverlayBig": "Ditambah {{name}} sebagai lapisan peta. Ia terlalu besar untuk disimpan: import semula selepas dimulakan semula",
     "overlays": "Lapisan peta",
     "show": "Tunjuk",
     "hide": "Sembunyi",

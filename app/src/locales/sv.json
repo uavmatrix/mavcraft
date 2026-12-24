@@ -1062,6 +1062,7 @@
     "addedWaypoints_one": "Lade till {{count}} vägpunkt",
     "addedWaypoints_other": "Lade till {{count}} vägpunkter",
     "addedOverlay": "Lade till {{name}} som kartöverlägg",
+    "addedOverlayBig": "Lade till {{name}} som kartöverlägg. Det är för stort för att behållas: importera det igen efter en omstart",
     "overlays": "Kartöverlägg",
     "show": "Visa",
     "hide": "Dölj",

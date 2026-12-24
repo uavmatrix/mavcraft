@@ -1063,6 +1063,7 @@
     "addedWaypoints_one": "{{count}} rota noktası eklendi",
     "addedWaypoints_other": "{{count}} rota noktası eklendi",
     "addedOverlay": "{{name}} harita katmanı olarak eklendi",
+    "addedOverlayBig": "{{name}} harita katmanı olarak eklendi. Saklanamayacak kadar büyük: yeniden başlattıktan sonra tekrar içe aktarın",
     "overlays": "Harita katmanları",
     "show": "Göster",
     "hide": "Gizle",

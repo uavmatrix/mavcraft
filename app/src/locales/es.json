@@ -1079,6 +1079,7 @@
     "addedWaypoints_one": "Añadido {{count}} punto de ruta",
     "addedWaypoints_other": "Añadidos {{count}} puntos de ruta",
     "addedOverlay": "Añadido {{name}} como capa del mapa",
+    "addedOverlayBig": "Añadido {{name}} como capa del mapa. Es demasiado grande para conservarla: vuelve a importarla tras reiniciar",
     "overlays": "Capas del mapa",
     "show": "Mostrar",
     "hide": "Ocultar",

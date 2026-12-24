@@ -156,6 +156,19 @@ export interface PaletteItem {
   /** Added to the search score: below zero for things that are less likely meant (a value with no data). */
   weight?: number;
   run: () => void;
+  /** What the preview's "Open in …" button does, where that is not what `run` does (a typed "set" or "pin" command). */
+  open?: () => void;
+  /** The value a typed "set" command writes, shown in the preview's box. */
+  value?: number;
+}
+
+/** What a pick does: the row itself, "Pin to Quick values", or the preview's "Open in …" button. */
+export type PickHow = "run" | "pin" | "open";
+
+export function pickItem(item: PaletteItem, how: PickHow, pin: (key: string) => void) {
+  if (how === "pin" && item.live) pin(item.live);
+  else if (how === "open") (item.open ?? item.run)();
+  else item.run();
 }
 
 export interface Hit {
