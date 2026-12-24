@@ -4238,7 +4238,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE: csatornánként PWM, legfeljebb 18 csatorna (ArduPilot).",
       "manual_control": "MANUAL_CONTROL: roll, pitch, gáz, yaw, további tengelyek és gombok (PX4, ArduSub)."
     },
-    "myGcsWarn": "Ez a jármű csak a {{id}} azonosítójú földi állomástól fogad RC felülírást (SYSID_MYGCS). Ez az alkalmazás a 255: állítsa a SYSID_MYGCS értékét 255-re.",
+    "myGcsWarn": "Ez a jármű csak a {{id}} azonosítójú földi állomástól fogad RC felülírást (SYSID_MYGCS). Ez az alkalmazás a {{ours}}: állítsa a SYSID_MYGCS értékét {{ours}}-re.",
     "px4InputWarn": "A PX4 figyelmen kívül hagyja a joystick bemenetét, ha a COM_RC_IN_MODE így van beállítva.",
     "px4Allow": "RC és joystick engedélyezése",
     "rate": "Sebesség",

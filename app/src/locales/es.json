@@ -4282,7 +4282,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE: PWM por canal, hasta 18 canales (ArduPilot).",
       "manual_control": "MANUAL_CONTROL: alabeo, cabeceo, gases, guiñada, ejes extra y botones (PX4, ArduSub)."
     },
-    "myGcsWarn": "Este vehículo solo acepta anulación RC desde el ID de estación terrestre {{id}} (SYSID_MYGCS). Esta app es la 255: establece SYSID_MYGCS en 255.",
+    "myGcsWarn": "Este vehículo solo acepta anulación RC desde el ID de estación terrestre {{id}} (SYSID_MYGCS). Esta app es la {{ours}}: establece SYSID_MYGCS en {{ours}}.",
     "px4InputWarn": "PX4 ignora la entrada del joystick con COM_RC_IN_MODE configurado así.",
     "px4Allow": "Permitir RC y joystick",
     "rate": "Frecuencia",

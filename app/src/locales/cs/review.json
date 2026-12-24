@@ -4,7 +4,6 @@
   "close": "Zavřít log",
   "loading": "Otevírání {{name}}…",
   "exported": "{{format}} uloženo",
-  "exportTip": "Uložit trasu letu pro Google Earth (KML) nebo mapové nástroje (GPX)",
   "tabs": {
     "graph": "Graf",
     "report": "Zpráva",
@@ -30,13 +29,15 @@
     "fitYTip": "Znovu přizpůsobit osy hodnot datům (dvojklik na osu pro jednu)",
     "help": {
       "title": "Myš a klávesy",
+      "pin": "Klik: ponechat kurzor na místě",
       "drag": "Tažení: přiblížit na časový rozsah",
       "box": "Shift + tažení: přiblížit na obdélník (čas a hodnoty)",
       "wheel": "Rolování: přiblížit čas · Shift + rolování: posun",
       "values": "Rolování nebo tažení na ose, případně Alt + rolování: přiblížit nebo posunout hodnoty",
       "pan": "Pravé nebo prostřední tažení, Ctrl + tažení nebo Mezerník + tažení: posun",
       "back": "Pravý klik nebo Backspace: zpět · dvojklik: celý let",
-      "keys": "← → posun · + − přiblížení · Home: celý let"
+      "keys": "← → posun · + − přiblížení · Home: celý let",
+      "page": "F: celá obrazovka · G: jen graf · M: měření"
     }
   },
   "presets": {
@@ -154,7 +155,12 @@
     "title_other": "{{count}} událostí",
     "none": "V tomto logu nejsou žádné události.",
     "title_few": "{{count}} události",
-    "title_many": "{{count}} událostí"
+    "title_many": "{{count}} událostí",
+    "noMatch": "Žádné zprávy neodpovídají.",
+    "warnings": "Varování",
+    "inView": "V zobrazení",
+    "inViewTip": "Jen zprávy z času, který graf ukazuje",
+    "search": "Hledat ve zprávách"
   },
   "check": {
     "vibration": {
@@ -303,5 +309,47 @@
     "done_many": "Označeno {{count}} fotek. Zobrazit složku",
     "someFailed_few": "{{count}} fotky se nepodařilo zapsat ({{first}})",
     "someFailed_many": "{{count}} fotek se nepodařilo zapsat ({{first}})"
+  },
+  "layout": {
+    "both": "Graf a mapa",
+    "graph": "Jen graf (G)",
+    "map": "Jen mapa",
+    "menu": "Vybrat panely",
+    "panel": {
+      "fields": "Seznam polí",
+      "map": "Mapa",
+      "messages": "Zprávy"
+    },
+    "below": "Mapa pod grafem",
+    "marks": "Události v grafu",
+    "reset": "Obnovit rozložení"
+  },
+  "full": {
+    "on": "Celá obrazovka (F)",
+    "off": "Ukončit celou obrazovku (Esc)"
+  },
+  "save": {
+    "menu": "Uložit",
+    "tip": "Uložit obrázky, hodnoty nebo dráhu letu",
+    "view": "Obrázek tohoto zobrazení (PNG)",
+    "graph": "Obrázek grafu (PNG)",
+    "copy": "Kopírovat obrázek",
+    "copied": "Obrázek zkopírován",
+    "copyFailed": "Obrázek se nepodařilo zkopírovat. Raději ho uložte.",
+    "csv": "Zobrazené hodnoty (CSV)",
+    "csvMeasured": "Hodnoty od A do B (CSV)",
+    "kml": "Dráha letu pro Google Earth (KML)",
+    "gpx": "Dráha letu pro mapové nástroje (GPX)"
+  },
+  "measure": {
+    "tip": "Měřit mezi dvěma okamžiky (M)",
+    "first": "Klikněte v grafu na první okamžik.",
+    "second": "Klikněte na druhý okamžik.",
+    "min": "Nejnižší",
+    "mean": "Průměr",
+    "max": "Nejvyšší"
+  },
+  "map": {
+    "fit": "Zobrazit celou dráhu"
   }
 }

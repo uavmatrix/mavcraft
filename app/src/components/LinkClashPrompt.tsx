@@ -8,9 +8,9 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { create } from "zustand";
 import { Loader2, TriangleAlert } from "lucide-react";
+import { goParams } from "../lib/calCancel";
 import { core, type Firmware, type PairCandidate } from "../lib/core";
 import { errorText } from "../lib/actions";
-import { useApp } from "../lib/store";
 import { jobCounts, moveMetaWhenDone, noteNewId, refreshPairing, registerJob, useFleet, vehicleName } from "../lib/fleet";
 import { droneName, isUavlink, uavlinkId } from "../lib/uavlink";
 
@@ -154,7 +154,7 @@ export function LinkClashPrompt() {
       // After a swap the other drone is the clash: don't pop up over Parameters.
       if (other) useClashPrompt.setState((s) => ({ later: [...new Set([...s.later, clashKey({ sysid, link: other.link })])] }));
       useClashPrompt.setState({ watch: { sysid, link: pick.link } });
-      useApp.getState().set({ view: "params", paramFilter: sysidParamFilter(pick.firmware) });
+      await goParams(sysidParamFilter(pick.firmware));
     } catch (e) {
       setError(errorText(e));
       void refreshPairing();

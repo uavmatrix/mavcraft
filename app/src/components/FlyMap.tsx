@@ -279,7 +279,8 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     const t0 = live.t;
     const start: [number, number] = t0?.has_position ? [t0.lat, t0.lon] : [59.9118, 10.7509];
     // No +/- buttons: scroll, pinch and double-click zoom.
-    const map = L.map(el.current!, { zoomControl: false, attributionControl: true, preferCanvas: true });
+    // Dragged on past the date line, the map comes back to the world the vehicle and the plan are on.
+    const map = L.map(el.current!, { zoomControl: false, attributionControl: true, preferCanvas: true, worldCopyJump: true });
     limitZoom(map);
     map.setView(restore?.center ?? area?.center ?? start, Math.max(restore?.zoom ?? area?.zoom ?? 16, map.getMinZoom()), { animate: false });
     mapRef.current = map;

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import mp from "./mpBattery.fixture.json";
 import {
+  AIRSPEED_TYPES,
   acflyCurveError,
   acflyPercent,
   BATT_BOARDS,
@@ -21,6 +22,7 @@ import {
   flowScaler,
   hardwarePageApplies,
   interferenceGrade,
+  MOUNT_TYPES,
   moveAssignment,
   rescale,
   servoChannels,
@@ -296,5 +298,16 @@ describe("compassmot", () => {
     expect(compassMotOutcome("Calibration successful")).toBe("ok");
     expect(compassMotOutcome("Failed")).toBe("failed");
     expect(compassMotOutcome("Starting calibration")).toBeNull();
+  });
+});
+
+describe("sensor and gimbal types", () => {
+  // @Values of AP_Airspeed_Params.cpp and AP_Mount_Params.cpp in ArduPilot 4.7.3.
+  const numbers = (types: [number, string][]) => types.map(([v]) => v);
+  const upTo = (n: number) => Array.from({ length: n + 1 }, (_, v) => v);
+
+  it("lists every type ArduPilot 4.7 has", () => {
+    expect(numbers(AIRSPEED_TYPES)).toEqual([...upTo(19), 100]);
+    expect(numbers(MOUNT_TYPES)).toEqual(upTo(14));
   });
 });

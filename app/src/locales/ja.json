@@ -4217,7 +4217,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE: チャンネルごとの PWM、最大 18 チャンネル (ArduPilot)。",
       "manual_control": "MANUAL_CONTROL: ロール、ピッチ、スロットル、ヨー、追加の軸とボタン (PX4、ArduSub)。"
     },
-    "myGcsWarn": "この機体は、地上局 ID {{id}} (SYSID_MYGCS) からの RC オーバーライドのみ受け付けます。このアプリは 255 です。SYSID_MYGCS を 255 に設定してください。",
+    "myGcsWarn": "この機体は、地上局 ID {{id}} (SYSID_MYGCS) からの RC オーバーライドのみ受け付けます。このアプリは {{ours}} です。SYSID_MYGCS を {{ours}} に設定してください。",
     "px4InputWarn": "COM_RC_IN_MODE がこの設定の場合、PX4 はジョイスティック入力を無視します。",
     "px4Allow": "RC とジョイスティックを許可",
     "rate": "レート",

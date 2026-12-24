@@ -4,7 +4,6 @@
   "close": "로그 닫기",
   "loading": "{{name}} 여는 중…",
   "exported": "{{format}} 저장됨",
-  "exportTip": "Google Earth(KML) 또는 매핑 도구(GPX)용으로 비행 경로 저장",
   "tabs": {
     "graph": "그래프",
     "report": "보고서",
@@ -30,13 +29,15 @@
     "fitYTip": "값 축을 데이터에 다시 맞춤 (축을 더블클릭하면 그 축만)",
     "help": {
       "title": "마우스와 키",
+      "pin": "클릭: 커서를 그 자리에 고정",
       "drag": "드래그: 시간 범위 확대",
       "box": "Shift+드래그: 상자 확대 (시간과 값)",
       "wheel": "스크롤: 시간 줌 · Shift+스크롤: 이동",
       "values": "축에서 스크롤/드래그 또는 Alt+스크롤: 값 줌/이동",
       "pan": "오른쪽/가운데 드래그, Ctrl+드래그, Space+드래그: 이동",
       "back": "오른쪽 클릭 또는 Backspace: 뒤로 · 더블클릭: 전체 비행",
-      "keys": "← → 이동 · + − 줌 · Home: 전체 비행"
+      "keys": "← → 이동 · + − 줌 · Home: 전체 비행",
+      "page": "F: 전체 화면 · G: 그래프만 · M: 측정"
     }
   },
   "presets": {
@@ -152,7 +153,12 @@
   "events": {
     "title_one": "이벤트 {{count}}개",
     "title_other": "이벤트 {{count}}개",
-    "none": "이 로그에는 이벤트가 없습니다."
+    "none": "이 로그에는 이벤트가 없습니다.",
+    "noMatch": "일치하는 메시지가 없습니다.",
+    "warnings": "경고",
+    "inView": "보이는 구간",
+    "inViewTip": "그래프에 보이는 시간의 메시지만",
+    "search": "메시지 검색"
   },
   "check": {
     "vibration": {
@@ -291,5 +297,47 @@
       "noTrigger": "카메라 촬영 없음",
       "noLogTime": "로그에 GPS 시간 없음"
     }
+  },
+  "layout": {
+    "both": "그래프와 지도",
+    "graph": "그래프만 (G)",
+    "map": "지도만",
+    "menu": "패널 선택",
+    "panel": {
+      "fields": "필드 목록",
+      "map": "지도",
+      "messages": "메시지"
+    },
+    "below": "그래프 아래에 지도",
+    "marks": "그래프에 이벤트 표시",
+    "reset": "레이아웃 초기화"
+  },
+  "full": {
+    "on": "전체 화면 (F)",
+    "off": "전체 화면 나가기 (Esc)"
+  },
+  "save": {
+    "menu": "저장",
+    "tip": "그림, 값 또는 비행 경로 저장",
+    "view": "이 화면의 그림 (PNG)",
+    "graph": "그래프 그림 (PNG)",
+    "copy": "그림 복사",
+    "copied": "그림이 복사됨",
+    "copyFailed": "그림을 복사할 수 없습니다. 대신 저장하세요.",
+    "csv": "보이는 값 (CSV)",
+    "csvMeasured": "A부터 B까지의 값 (CSV)",
+    "kml": "Google Earth용 비행 경로 (KML)",
+    "gpx": "지도 도구용 비행 경로 (GPX)"
+  },
+  "measure": {
+    "tip": "두 시점 사이 측정 (M)",
+    "first": "그래프에서 첫 번째 시점을 클릭하세요.",
+    "second": "두 번째 시점을 클릭하세요.",
+    "min": "최저",
+    "mean": "평균",
+    "max": "최고"
+  },
+  "map": {
+    "fit": "전체 경로 보기"
   }
 }

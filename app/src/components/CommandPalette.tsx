@@ -58,13 +58,13 @@ import { live, useApp, type DrawerId, type View } from "../lib/store";
 import { openSetup, SETUP_PAGES } from "../views/SetupView";
 import { setupPageState } from "../lib/setupAvailability";
 import { openWizard } from "../views/setup/Wizard";
-import { goView } from "../lib/calCancel";
+import { goParams, goView } from "../lib/calCancel";
 import { newestFirst, openTools, setAutoLogs, TOOLS_PAGES, tools, useTools } from "../lib/tools";
 import { joyEnable, joy, useJoy } from "../lib/joystick";
 import { FIELDS, field, fieldLabel, fmtValue, level } from "../lib/fields";
 import { STATUS_FIELDS, statusGroupOf } from "../lib/status";
 import { pinnedKeys } from "../lib/quickValues";
-import { mapCommand } from "../lib/mapTools";
+import { jumpToRow, mapCommand } from "../lib/mapTools";
 import { commandDef } from "../lib/missionCommands";
 import { isNavWithPosition } from "../lib/mission";
 import { loadPx4Meta, unitLabel, usePx4Meta, type ParamMeta } from "../lib/px4";
@@ -895,7 +895,7 @@ function buildItems(
         if (e.plugin) return void openPluginPage(e.plugin, label);
         if (e.drawer === "assistant") useAiTab.setState({ tab: "settings" });
         s.showDrawer(e.drawer);
-        revealSetting(label);
+        revealSetting(label, e.fold);
       },
     });
   }
@@ -955,13 +955,13 @@ function buildItems(
     const hint = st.kind === "unavailable" ? t(`pageInfo.hint.${st.why}`) : st.kind === "off" ? t("pageInfo.hint.off") : null;
     out.push({ id: `setup.${p}`, group: "setup", label: t(`setup.pages.${p}`), crumb: hint ? `${t("setup.title")} · ${hint}` : t("setup.title"), keywords: t(`setup.kw.${p}`), weight: st.kind === "unavailable" ? -2 : undefined, run: () => openSetup(p) });
   }
-  for (const p of TOOLS_PAGES) out.push({ id: `tools.${p}`, group: "tools", label: t(`tools.pages.${p}`), crumb: t("tools.title"), keywords: t(`tools.kw.${p}`), run: () => openTools(p) });
+  for (const p of TOOLS_PAGES) out.push({ id: `tools.${p}`, group: "tools", label: t(`tools.pages.${p}`), crumb: t("tools.title"), keywords: t(`tools.kw.${p}`), run: () => void openTools(p) });
   const auto = useTools.getState().autoLogs;
   out.push(
     { id: "tools.newestLog", group: "tools", label: t("tools.palette.newestLog"), keywords: "log dataflash bin ulog download", run: () => void downloadNewestLog() },
     { id: "tools.autoLogs", group: "tools", label: t(auto ? "tools.palette.autoOff" : "tools.palette.autoOn"), keywords: "log auto download landing", run: () => void setAutoLogs(!auto) },
-    { id: "tools.bootloader", group: "tools", label: t("tools.vehicle.bootloader"), keywords: "bootloader dfu flash firmware", run: () => openTools("firmware") },
-    { id: "tools.reboot", group: "tools", label: t("tools.vehicle.reboot"), keywords: "restart autopilot", run: () => openTools("vehicle") },
+    { id: "tools.bootloader", group: "tools", label: t("tools.vehicle.bootloader"), keywords: "bootloader dfu flash firmware", run: () => void openTools("firmware") },
+    { id: "tools.reboot", group: "tools", label: t("tools.vehicle.reboot"), keywords: "restart autopilot", run: () => void openTools("vehicle") },
   );
   const joyOn = !!useJoy.getState().status?.enabled;
   out.push({
@@ -1040,7 +1040,7 @@ function buildItems(
     if (i === 0 || !(isNavWithPosition(it) || it.command === JUMP_TAG)) return;
     const def = commandDef(it.command);
     const name = def ? t(`plan.cmdName.${def.name}`, { defaultValue: def.name }) : `CMD ${it.command}`;
-    out.push({ id: `wp.${i}`, group: "mission", label: t("palette.jumpTo", { n: i, what: name }), crumb: isolate(`${Math.round(it.z)} m`), keywords: `wp waypoint ${i} jump goto`, vehicle: true, preview: true, run: () => mapCommand("missionCurrent", { seq: i }) });
+    out.push({ id: `wp.${i}`, group: "mission", label: t("palette.jumpTo", { n: i, what: name }), crumb: isolate(fmtAlt(it.z)), keywords: `wp waypoint ${i} jump goto`, vehicle: true, preview: true, run: () => jumpToRow(i) });
   });
 
   // Parameters last: there are hundreds.
@@ -1061,7 +1061,7 @@ function buildItems(
 }
 
 /** The Params page, filtered on one parameter. */
-const openParam = (name: string) => useApp.getState().set({ view: "params", paramFilter: name });
+const openParam = (name: string) => void goParams(name);
 
 /** The item a typed command stands for. */
 export function commandItem(t: TFunction, c: Command, params: Record<string, Param>, byId: Map<string, PaletteItem>): PaletteItem | null {
@@ -1129,7 +1129,7 @@ export function commandItem(t: TFunction, c: Command, params: Record<string, Par
 
 /** Download the newest onboard log into the logs folder. */
 async function downloadNewestLog() {
-  openTools("logs");
+  if (!(await openTools("logs"))) return;
   const list = await run(tools.logList());
   if (!list?.length) return;
   const newest = newestFirst(list)[0];

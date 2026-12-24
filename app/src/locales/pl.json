@@ -4326,7 +4326,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE: PWM dla każdego kanału, do 18 kanałów (ArduPilot).",
       "manual_control": "MANUAL_CONTROL: roll, pitch, przepustnica, yaw, dodatkowe osie i przyciski (PX4, ArduSub)."
     },
-    "myGcsWarn": "Ten pojazd akceptuje nadpisanie RC tylko od stacji naziemnej o ID {{id}} (SYSID_MYGCS). Ta aplikacja ma ID 255: ustaw SYSID_MYGCS na 255.",
+    "myGcsWarn": "Ten pojazd akceptuje nadpisanie RC tylko od stacji naziemnej o ID {{id}} (SYSID_MYGCS). Ta aplikacja ma ID {{ours}}: ustaw SYSID_MYGCS na {{ours}}.",
     "px4InputWarn": "PX4 ignoruje wejście z joysticka, gdy COM_RC_IN_MODE jest ustawione w ten sposób.",
     "px4Allow": "Zezwól na RC i joystick",
     "rate": "Częstotliwość",

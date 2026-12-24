@@ -4238,7 +4238,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE: PWM kanavittain, enintään 18 kanavaa (ArduPilot).",
       "manual_control": "MANUAL_CONTROL: roll, pitch, kaasu, yaw, lisäakselit ja painikkeet (PX4, ArduSub)."
     },
-    "myGcsWarn": "Tämä kulkuneuvo hyväksyy RC-ohituksen vain maa-aseman tunnuksesta {{id}} (SYSID_MYGCS). Tämä sovellus on 255: aseta SYSID_MYGCS arvoon 255.",
+    "myGcsWarn": "Tämä kulkuneuvo hyväksyy RC-ohituksen vain maa-aseman tunnuksesta {{id}} (SYSID_MYGCS). Tämä sovellus on {{ours}}: aseta SYSID_MYGCS arvoon {{ours}}.",
     "px4InputWarn": "PX4 ohittaa ohjaimen syötteen, kun COM_RC_IN_MODE on asetettu tällä tavalla.",
     "px4Allow": "Salli RC ja ohjain",
     "rate": "Nopeus",

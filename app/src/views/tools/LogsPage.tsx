@@ -169,7 +169,7 @@ export function VehicleLogs() {
                             <button
                               className="flex items-center gap-1 text-muted hover:text-fg"
                               onClick={() => {
-                                openTools("review");
+                                void openTools("review");
                                 void openLog(p.path!);
                               }}
                             >

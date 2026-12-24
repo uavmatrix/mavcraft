@@ -340,6 +340,7 @@ function Pad({ g, aim }: { g: GimbalView; aim: (pitch: number, yaw: number, wait
     <div
       ref={box}
       className="relative flex-1 h-[118px] rounded-lg border border-line/80 bg-[color-mix(in_oklch,var(--bg),transparent_25%)] overflow-hidden touch-none cursor-grab active:cursor-grabbing"
+      data-held
       onPointerDown={start}
       onDoubleClick={dbl}
       title={t("payload.padHint")}
@@ -421,6 +422,7 @@ function Slider({ label, min, max, value, live: actual, vertical, onDrag, onComm
       aria-valuenow={Math.round(value)}
       title={label}
       className={`relative shrink-0 touch-none cursor-pointer outline-hidden focus-visible:ring-1 focus-visible:ring-primary rounded ${vertical ? "w-[22px] h-[118px]" : "h-[18px] w-full"}`}
+      data-held
       onPointerDown={start}
       onKeyDown={key}
     >
@@ -553,6 +555,7 @@ function Hold({ icon: Icon, label, on, off }: { icon: LucideIcon; label: string;
       className="btn h-6 w-7 px-0 justify-center"
       title={label}
       aria-label={label}
+      data-held
       onPointerDown={down}
       onPointerUp={up}
       onPointerCancel={up}

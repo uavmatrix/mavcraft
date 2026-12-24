@@ -4,21 +4,8 @@
 // read it, click one to put the cursor there.
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { eventSeverity, eventText, fmtLogTime, pushZoom, useReview, type LogEvent } from "../../../lib/review";
-
-const PALETTE = ["#38bdf8", "#a3e635", "#f97316", "#e879f9", "#facc15", "#2dd4bf", "#f87171", "#818cf8", "#fb7185", "#34d399", "#fbbf24", "#60a5fa"];
-
-const assigned = new Map<string, string>();
-
-/** A steady colour per mode name: modes get the palette in the order first seen, so neighbours differ. */
-export function modeColor(name: string): string {
-  let c = assigned.get(name);
-  if (!c) {
-    c = PALETTE[assigned.size % PALETTE.length];
-    assigned.set(name, c);
-  }
-  return c;
-}
+import { eventSeverity, eventText, fmtLogTime, pinAt, pushZoom, useReview, type LogEvent } from "../../../lib/review";
+import { modeColor, modeName } from "./modes";
 
 const SEV = ["#94a3b8", "var(--warn)", "var(--bad)"];
 
@@ -71,9 +58,9 @@ export function Timeline() {
           key={i}
           className="absolute top-1 h-[14px] overflow-hidden text-[10px] leading-[14px] px-1 text-black/80 font-medium whitespace-nowrap"
           style={{ left: x(m.t0), width: Math.max(1, x(m.t1) - x(m.t0)), background: modeColor(m.name), opacity: 0.85 }}
-          title={`${t(`mode.${m.name}`, { defaultValue: m.name })} ${fmtLogTime(m.t0)}–${fmtLogTime(m.t1)}`}
+          title={`${modeName(m.name)} ${fmtLogTime(m.t0)}–${fmtLogTime(m.t1)}`}
         >
-          {x(m.t1) - x(m.t0) > 40 ? t(`mode.${m.name}`, { defaultValue: m.name }) : ""}
+          {x(m.t1) - x(m.t0) > 40 ? modeName(m.name) : ""}
         </div>
       ))}
       {/* Armed */}
@@ -93,7 +80,8 @@ export function Timeline() {
             onMouseDown={(ev) => {
               ev.stopPropagation();
               pushZoom();
-              set({ cursor: e.t, view: [Math.max(0, Math.min(dur - span, e.t - span / 2)), Math.max(0, Math.min(dur - span, e.t - span / 2)) + span] });
+              pinAt(e.t);
+              set({ view: [Math.max(0, Math.min(dur - span, e.t - span / 2)), Math.max(0, Math.min(dur - span, e.t - span / 2)) + span] });
             }}
           />
         );

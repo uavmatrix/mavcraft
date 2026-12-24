@@ -17,8 +17,8 @@
   "undo": "Buat asal tulisan terakhir",
   "undoHelp": "Letakkan nilai dari sebelum tulisan terakhir untuk semakan",
   "flag": {
-    "hard": "Di luar yang diterima kenderaan ({{lo}} hingga {{hi}} {{unit}})",
-    "safe": "Di luar julat biasa ({{lo}} hingga {{hi}} {{unit}})",
+    "hard": "Di luar yang diterima kenderaan ({{lo}} hingga {{hi}})",
+    "safe": "Di luar julat biasa ({{lo}} hingga {{hi}})",
     "jump": "Lebih 50% jauh dari nilai semasa",
     "sign": "Tukar tanda"
   },

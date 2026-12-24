@@ -4282,7 +4282,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE: PWM per canale, fino a 18 canali (ArduPilot).",
       "manual_control": "MANUAL_CONTROL: rollio, beccheggio, gas, imbardata, assi extra e pulsanti (PX4, ArduSub)."
     },
-    "myGcsWarn": "Questo veicolo accetta l'override RC solo dalla stazione di terra con ID {{id}} (SYSID_MYGCS). Questa app usa 255: imposta SYSID_MYGCS a 255.",
+    "myGcsWarn": "Questo veicolo accetta l'override RC solo dalla stazione di terra con ID {{id}} (SYSID_MYGCS). Questa app usa {{ours}}: imposta SYSID_MYGCS a {{ours}}.",
     "px4InputWarn": "PX4 ignora l'input del joystick con COM_RC_IN_MODE impostato così.",
     "px4Allow": "Consenti RC e joystick",
     "rate": "Frequenza",

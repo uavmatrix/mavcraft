@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sticksIgnored } from "./joystick";
+import { sticksIgnored, takesOverrideFrom } from "./joystick";
 import type { VehicleProfile } from "./core";
 
 const prof = (cls: VehicleProfile["kind"]["class"], modes: string[], firmware: VehicleProfile["kind"]["firmware"] = "ardupilot", vtol: VehicleProfile["kind"]["vtol"] = "no") => ({
@@ -45,5 +45,16 @@ describe("sticksIgnored", () => {
     expect(sticksIgnored(prof("copter", ["POSCTL", "MISSION"], "px4"), "MISSION")).toBeNull();
     expect(sticksIgnored(prof("other", ["AUTO"]), "AUTO")).toBeNull();
     expect(sticksIgnored(null, "GUIDED")).toBeNull();
+  });
+});
+
+describe("takesOverrideFrom", () => {
+  it("compares the vehicle's setting with the system ID the app uses", () => {
+    expect(takesOverrideFrom(255, 255)).toBe(true);
+    expect(takesOverrideFrom(245, 245)).toBe(true);
+    expect(takesOverrideFrom(245, 255)).toBe(false);
+    // ArduPilot 4.7: a range.
+    expect(takesOverrideFrom(245, 240, 250)).toBe(true);
+    expect(takesOverrideFrom(255, 240, 250)).toBe(false);
   });
 });

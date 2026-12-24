@@ -4238,7 +4238,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE: PWM ανά κανάλι, έως 18 κανάλια (ArduPilot).",
       "manual_control": "MANUAL_CONTROL: roll, pitch, γκάζι, yaw, επιπλέον άξονες και κουμπιά (PX4, ArduSub)."
     },
-    "myGcsWarn": "Αυτό το όχημα δέχεται παράκαμψη RC μόνο από σταθμό εδάφους με αναγνωριστικό {{id}} (SYSID_MYGCS). Αυτή η εφαρμογή είναι το 255: ορίστε το SYSID_MYGCS σε 255.",
+    "myGcsWarn": "Αυτό το όχημα δέχεται παράκαμψη RC μόνο από σταθμό εδάφους με αναγνωριστικό {{id}} (SYSID_MYGCS). Αυτή η εφαρμογή είναι το {{ours}}: ορίστε το SYSID_MYGCS σε {{ours}}.",
     "px4InputWarn": "Το PX4 αγνοεί την είσοδο joystick με το COM_RC_IN_MODE ρυθμισμένο έτσι.",
     "px4Allow": "Να επιτρέπεται RC και joystick",
     "rate": "Ρυθμός",

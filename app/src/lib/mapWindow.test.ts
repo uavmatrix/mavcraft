@@ -6,6 +6,7 @@ import { applyMapState } from "./mapWindow";
 import { fleetLive } from "./fleet";
 import { live, useApp } from "./store";
 import { useGeo } from "./geofence";
+import { useOverlays } from "./planImport";
 import type { MissionItem } from "./core";
 
 const wp = (seq: number): MissionItem => ({ seq, frame: 3, command: 16, param1: 0, param2: 0, param3: 0, param4: 0, x: 59.9 + seq / 1000, y: 10.7, z: 30 });
@@ -30,6 +31,15 @@ describe("map window state from the main window", () => {
     expect(useGeo.getState().zones).toEqual([zone]);
     expect(useGeo.getState().rally).toHaveLength(1);
     expect(useApp.getState().mission).toHaveLength(1);
+  });
+
+  it("takes the imported overlays, and the last one being removed", () => {
+    const overlay = { id: 1, name: "power-lines.kml", visible: true, features: [{ name: "", shape: "point" as const, points: [{ lat: 59.9, lon: 10.7, alt: null }] }] };
+    applyMapState({ overlays: [overlay] });
+    applyMapState({ rally: [] });
+    expect(useOverlays.getState().overlays).toEqual([overlay]);
+    applyMapState({ overlays: [] });
+    expect(useOverlays.getState().overlays).toEqual([]);
   });
 
   it("takes the trail flown before the window opened, and redraws it", () => {

@@ -1,9 +1,10 @@
 //! KML (Google Earth) and GPX of a reviewed log's flight path. Points carry
-//! UTC times when the log has GPS time; mode changes become KML pins.
+//! UTC times when the log has GPS time; mode changes become KML pins. And CSV
+//! of the graphed fields, every sample.
 
 use std::io::{self, Write};
 
-use super::ReviewLog;
+use super::{Column, ReviewLog};
 use crate::logging::iso8601;
 
 fn xml(s: &str) -> String {
@@ -115,4 +116,80 @@ pub fn gpx(log: &ReviewLog, out: &mut impl Write) -> io::Result<()> {
         writeln!(out, "</trkpt>")?;
     }
     writeln!(out, "</trkseg></trk></gpx>")
+}
+
+/// One value for a CSV cell: quoted when it holds a comma, quote or line break.
+fn cell(s: &str) -> String {
+    if s.contains([',', '"', '\r', '\n']) {
+        format!("\"{}\"", s.replace('"', "\"\""))
+    } else {
+        s.to_string()
+    }
+}
+
+/// Every sample of `fields` (message key, field) in `[t0, t1]` as CSV: one row
+/// per time something was logged, the cells of the other fields left empty.
+/// Fields the log doesn't have are left out. Returns the rows written.
+pub fn csv(
+    log: &ReviewLog,
+    fields: &[(String, String)],
+    t0: f64,
+    t1: f64,
+    out: &mut impl Write,
+) -> io::Result<usize> {
+    let info = log.info();
+    let unit = |key: &str, field: &str| {
+        let msg = info.messages.iter().find(|m| m.key == key)?;
+        msg.fields.iter().find(|f| f.name == field)?.unit.clone()
+    };
+    let utc = info.start_utc_us.is_some();
+    write!(out, "time_s")?;
+    if utc {
+        write!(out, ",utc")?;
+    }
+    let mut cols: Vec<std::sync::Arc<Column>> = Vec::new();
+    for (key, field) in fields {
+        let Some(c) = log.column(key, field) else {
+            continue;
+        };
+        let name = match unit(key, field) {
+            Some(u) => format!("{key}.{field} [{u}]"),
+            None => format!("{key}.{field}"),
+        };
+        write!(out, ",{}", cell(&name))?;
+        cols.push(c);
+    }
+    write!(out, "\r\n")?;
+    let slices: Vec<(&[f64], &[f64])> = cols.iter().map(|c| c.slice(t0, t1)).collect();
+    let mut at = vec![0usize; slices.len()];
+    let mut rows = 0;
+    loop {
+        let next = slices
+            .iter()
+            .zip(&at)
+            .filter_map(|((t, _), &i)| t.get(i).copied())
+            .fold(f64::INFINITY, f64::min);
+        if !next.is_finite() {
+            return Ok(rows);
+        }
+        write!(out, "{next:.6}")?;
+        if utc {
+            write!(
+                out,
+                ",{}",
+                log.utc_at(next).map(iso8601).unwrap_or_default()
+            )?;
+        }
+        for ((t, v), i) in slices.iter().zip(at.iter_mut()) {
+            write!(out, ",")?;
+            if t.get(*i) == Some(&next) {
+                if v[*i].is_finite() {
+                    write!(out, "{}", v[*i])?;
+                }
+                *i += 1;
+            }
+        }
+        write!(out, "\r\n")?;
+        rows += 1;
+    }
 }

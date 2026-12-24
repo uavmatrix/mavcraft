@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { core } from "../../../lib/core";
-import { run } from "../../../lib/actions";
+import { readNewParams, run } from "../../../lib/actions";
 import { rescale, zeroOffset } from "../../../lib/hardware";
 import type { InUse } from "../../../lib/inUse";
 import { armedNow, ask } from "../../../lib/safety";
@@ -185,3 +185,9 @@ export function ChannelSelect({
 
 /** Options for a [value, name] table, e.g. sensor types. */
 export const namedOptions = (list: [number, string][]) => list.map(([v, label]) => ({ v, label }));
+
+/** Read `names` (the ones a switch just added); the whole list again only if `need` didn't come. */
+export async function fetchAdded(names: string[], need: string[]) {
+  // Only for the drone it was asked of: after a switch, a refresh would hit the next one.
+  if ((await readNewParams(names, need)) === "missing") await core.refreshParams().catch(() => undefined);
+}

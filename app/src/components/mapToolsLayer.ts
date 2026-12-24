@@ -6,6 +6,7 @@ import { invoke } from "../lib/vehicleInvoke";
 import i18n from "../i18n";
 import { inTauri } from "../lib/core";
 import { fmtDist } from "../lib/fleetPlan";
+import { wrapLon } from "../lib/simHome";
 import { distBearing, fenceRadius, footprint, mapRoiCommand, useMapTools, type MapMenuAt } from "../lib/mapTools";
 import { live, useApp } from "../lib/store";
 import { orbitLayer } from "./orbitLayer";
@@ -37,7 +38,7 @@ export function mapToolsLayer(map: L.Map, openMenu: (at: MapMenuAt) => void) {
   // Right-click anywhere on the map opens the menu there.
   const onContext = (e: L.LeafletMouseEvent) => {
     L.DomEvent.preventDefault(e.originalEvent);
-    openMenu({ x: e.originalEvent.clientX, y: e.originalEvent.clientY, lat: e.latlng.lat, lon: e.latlng.lng });
+    openMenu({ x: e.originalEvent.clientX, y: e.originalEvent.clientY, lat: e.latlng.lat, lon: wrapLon(e.latlng.lng) });
   };
   map.on("contextmenu", onContext);
 
@@ -121,7 +122,7 @@ export function mapToolsLayer(map: L.Map, openMenu: (at: MapMenuAt) => void) {
     // Picking a point for the camera (payload panel): this click is it.
     if (s.roiPick) {
       s.set({ roiPick: false });
-      void mapRoiCommand({ lat: e.latlng.lat, lon: e.latlng.lng });
+      void mapRoiCommand({ lat: e.latlng.lat, lon: wrapLon(e.latlng.lng) });
       return;
     }
     if (!s.measureFrom) return;

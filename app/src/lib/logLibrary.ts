@@ -148,7 +148,7 @@ function pump() {
 
 async function reviewHere(path: string) {
   const [{ openTools }, { openLog }] = await Promise.all([import("./tools"), import("./review")]);
-  openTools("review");
+  if (!(await openTools("review"))) return;
   await openLog(path);
 }
 

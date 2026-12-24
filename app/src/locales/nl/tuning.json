@@ -17,8 +17,8 @@
   "undo": "Laatste schrijfactie ongedaan maken",
   "undoHelp": "Zet de waarden van vóór de laatste schrijfactie ter controle klaar",
   "flag": {
-    "hard": "Buiten wat het voertuig accepteert ({{lo}} tot {{hi}} {{unit}})",
-    "safe": "Buiten het gebruikelijke bereik ({{lo}} tot {{hi}} {{unit}})",
+    "hard": "Buiten wat het voertuig accepteert ({{lo}} tot {{hi}})",
+    "safe": "Buiten het gebruikelijke bereik ({{lo}} tot {{hi}})",
     "jump": "Meer dan 50% van de huidige waarde af",
     "sign": "Verandert van teken"
   },

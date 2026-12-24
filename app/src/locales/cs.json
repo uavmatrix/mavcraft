@@ -4325,7 +4325,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE: PWM na kanál, až 18 kanálů (ArduPilot).",
       "manual_control": "MANUAL_CONTROL: roll, pitch, plyn, yaw, další osy a tlačítka (PX4, ArduSub)."
     },
-    "myGcsWarn": "Toto vozidlo přijímá RC override jen od pozemní stanice s ID {{id}} (SYSID_MYGCS). Tato aplikace má ID 255: nastavte SYSID_MYGCS na 255.",
+    "myGcsWarn": "Toto vozidlo přijímá RC override jen od pozemní stanice s ID {{id}} (SYSID_MYGCS). Tato aplikace má ID {{ours}}: nastavte SYSID_MYGCS na {{ours}}.",
     "px4InputWarn": "PX4 ignoruje vstup z joysticku, když je COM_RC_IN_MODE nastaven takto.",
     "px4Allow": "Povolit RC a joystick",
     "rate": "Rychlost",
