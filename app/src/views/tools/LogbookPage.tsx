@@ -467,6 +467,20 @@ function FlightRow({ f, view, onEdit }: { f: Flight; view: LogbookView; onEdit: 
 
 /** "2026-12-14T18:01" for a datetime-local input. */
 const toInput = (ms: number) => (Number.isFinite(ms) ? `${localDate(ms)}T${localTime(ms)}` : "");
+/** An editable copy of `saved`, and `sending`: call it with the copy right before saving it, and with nothing when that failed. */
+function useDraft<T>(saved: T) {
+  const [draft, setDraft] = useState<T>(saved);
+  const last = useRef(saved);
+  const sent = useRef<T | undefined>(undefined);
+  useEffect(() => {
+    const prev = last.current;
+    last.current = saved;
+    setDraft((x) => keepDraft(x, prev, saved, sent.current));
+  }, [saved]);
+  const sending = (d?: T) => void (sent.current = d);
+  return [draft, setDraft, sending] as const;
+}
+
 /** NaN while the box is empty or half typed; `flightTimesOk` keeps that from being saved. */
 const fromInput = (s: string) => new Date(s).getTime();
 
@@ -741,25 +755,21 @@ function AircraftDetail({ a, view }: { a: Aircraft; view: LogbookView }) {
   // The form edits the parts on the aircraft now; removed parts stay in the
   // book (the core keeps them for their records) but not in the form.
   const saved = useMemo(() => ({ ...a, parts: fittedParts(a) }), [a]);
-  const [draft, setDraft] = useState<Aircraft>(saved);
-  const [logWork, setLogWork] = useState<string | null>(null);
   // The book refreshes every few seconds: take the new copy only while
   // nothing is being edited, so typing isn't lost.
-  const last = useRef(saved);
-  useEffect(() => {
-    const prev = last.current;
-    last.current = saved;
-    setDraft((x) => keepDraft(x, prev, saved));
-  }, [saved]);
+  const [draft, setDraft, sending] = useDraft<Aircraft>(saved);
+  const [logWork, setLogWork] = useState<string | null>(null);
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
   const isSaved = (id: string) => saved.parts.some((q) => q.id === id);
   const set = (p: Partial<Aircraft>) => setDraft((x) => ({ ...x, ...p }));
   const setPart = (id: string, p: Partial<Part>) => setDraft((x) => ({ ...x, parts: x.parts.map((q) => (q.id === id ? { ...q, ...p } : q)) }));
   const submit = async () => {
+    sending(draft);
     try {
       // New parts get their ids from the core.
       await applyLogbook({ op: "saveAircraft", aircraft: { ...draft, parts: draft.parts.map((q) => (isSaved(q.id) ? q : { ...q, id: "" })) } });
     } catch (e) {
+      sending();
       toast("error", errText(e));
     }
   };
@@ -1045,27 +1055,26 @@ function PeopleTab({ view }: { view: LogbookView }) {
   // Each row remembers the name it was saved under, so a new name renames
   // that pilot everywhere (flights, records) instead of adding another.
   const rows = useMemo(() => d.pilots.map((p) => ({ ...p, from: p.name })), [d.pilots]);
-  const [pilots, setPilots] = useState<PilotRow[]>(rows);
-  const [sites, setSites] = useState<Site[]>(d.sites);
-  const lastRows = useRef(rows);
-  const lastSites = useRef(d.sites);
-  useEffect(() => {
-    const prev = lastRows.current;
-    lastRows.current = rows;
-    setPilots((x) => keepDraft(x, prev, rows));
-  }, [rows]);
-  useEffect(() => {
-    const prev = lastSites.current;
-    lastSites.current = d.sites;
-    setSites((x) => keepDraft(x, prev, d.sites));
-  }, [d.sites]);
+  const [pilots, setPilots, sendingPilots] = useDraft<PilotRow[]>(rows);
+  const [sites, setSites, sendingSites] = useDraft<Site[]>(d.sites);
+  const saveSites = async () => {
+    sendingSites(sites);
+    try {
+      await applyLogbook({ op: "saveSites", sites });
+    } catch (e) {
+      sendingSites();
+      tell(e);
+    }
+  };
   const savePilots = async () => {
+    sendingPilots(pilots);
     try {
       for (const p of pilots) {
         if (p.from && p.name.trim() && p.name.trim() !== p.from) await applyLogbook({ op: "renamePilot", from: p.from, to: p.name.trim() });
       }
       await applyLogbook({ op: "savePilots", pilots: pilots.map(({ name, licence }) => ({ name: name.trim(), licence })) });
     } catch (e) {
+      sendingPilots();
       tell(e);
     }
   };
@@ -1183,7 +1192,7 @@ function PeopleTab({ view }: { view: LogbookView }) {
           </tbody>
         </table>
         {sitesDirty && (
-          <button className="btn btn-primary h-7 text-xs mt-2" onClick={() => void applyLogbook({ op: "saveSites", sites }).catch(tell)}>
+          <button className="btn btn-primary h-7 text-xs mt-2" onClick={() => void saveSites()}>
             {t("logbook.save")}
           </button>
         )}
