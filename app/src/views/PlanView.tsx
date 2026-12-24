@@ -347,7 +347,7 @@ export function PlanView() {
     // Mission, fence and rally from one file: one undo step.
     asOneStep(() => {
       s.set({ mission: f.mission, missionDirty: true, selectedWp: null });
-      if (f.fence.polygons.length || f.fence.circles.length) {
+      if (f.fence.polygons.length || f.fence.circles.length || f.fence.ret) {
         if (planSinks.fence) planSinks.fence.load(f.fence);
         else left.push(t("planImport.fence"));
       }
