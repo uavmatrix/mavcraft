@@ -405,6 +405,8 @@ pub struct VehicleState {
     last_heartbeat: Option<Instant>,
     /// When the last valid WIND / WIND_COV arrived.
     last_wind: Option<Instant>,
+    /// When the last NAV_CONTROLLER_OUTPUT arrived.
+    last_nav: Option<Instant>,
     stats: LinkStats,
     opened: Instant,
     /// Latest copy of each message type, for gadgets showing any field.
@@ -502,6 +504,11 @@ fn fin(v: &mut f32) {
 /// EXTRA3 (1-2 Hz), PX4 WIND_COV at 1 Hz or less on slow links.
 const WIND_STALE: Duration = Duration::from_secs(10);
 
+/// Where the vehicle is heading is dropped when it stops saying so for this
+/// long while the link is fine: ArduPlane sends no NAV_CONTROLLER_OUTPUT in
+/// MANUAL. It comes with EXTENDED_STATUS (1-2 Hz).
+const NAV_STALE: Duration = Duration::from_secs(5);
+
 /// ESTIMATOR_STATUS counts again after no EKF_STATUS_REPORT for this long.
 const EKF_REPORT_STALE: Duration = Duration::from_secs(10);
 
@@ -596,6 +603,7 @@ impl VehicleState {
             last_heartbeat: None,
             msp_firmware: None,
             last_wind: None,
+            last_nav: None,
             stats: LinkStats::default(),
             opened: Instant::now(),
             latest: Default::default(),
@@ -715,6 +723,20 @@ impl VehicleState {
         {
             self.telemetry.has_wind = false;
             self.last_wind = None;
+        }
+        // Against the last heartbeat, not the clock: with the link quiet (or
+        // a replay paused) everything stands still together.
+        if let (Some(at), Some(heard)) = (self.last_nav, self.last_heartbeat) {
+            if heard.saturating_duration_since(at) > NAV_STALE {
+                let t = &mut self.telemetry;
+                t.has_nav = false;
+                t.wp_dist = 0.0;
+                t.nav_bearing = 0.0;
+                t.target_bearing = 0.0;
+                t.alt_error = 0.0;
+                t.xtrack_error = 0.0;
+                self.last_nav = None;
+            }
         }
         self.telemetry.heartbeat_age_ms = self
             .last_heartbeat
@@ -1096,6 +1118,7 @@ impl VehicleState {
                 t.nav_bearing = (n.nav_bearing as f32).rem_euclid(360.0);
                 t.target_bearing = (n.target_bearing as f32).rem_euclid(360.0);
                 t.has_nav = true;
+                self.last_nav = Some(now);
                 t.alt_error = n.alt_error;
                 t.xtrack_error = n.xtrack_error;
             }
@@ -1719,6 +1742,36 @@ mod tests {
         );
         assert!((v.telemetry.wind_dir - 270.0).abs() < 1e-3);
         assert!((v.telemetry.wind_speed - 6.0).abs() < 1e-3);
+    }
+
+    #[test]
+    fn the_waypoint_goes_when_the_vehicle_stops_flying_to_one() {
+        use mavlink::dialects::ardupilotmega::NAV_CONTROLLER_OUTPUT_DATA;
+        let nav = MavMessage::NAV_CONTROLLER_OUTPUT(NAV_CONTROLLER_OUTPUT_DATA {
+            wp_dist: 634,
+            xtrack_error: 12.0,
+            target_bearing: 90,
+            ..Default::default()
+        });
+        let mut v = VehicleState::new();
+        v.apply(0, &nav);
+        let t0 = v.last_nav.unwrap();
+        let secs = Duration::from_secs;
+        // The link went quiet, or a replay is paused: nothing changes.
+        v.last_heartbeat = Some(t0 + secs(1));
+        assert_eq!(v.snapshot_at(t0 + secs(60)).wp_dist, 634.0);
+        // ArduPlane in MANUAL: heartbeats, but no NAV_CONTROLLER_OUTPUT.
+        v.last_heartbeat = Some(t0 + secs(6));
+        let t = v.snapshot_at(t0 + secs(6));
+        assert!(!t.has_nav);
+        assert_eq!(
+            (t.wp_dist, t.xtrack_error, t.target_bearing),
+            (0.0, 0.0, 0.0)
+        );
+        // Back in AUTO.
+        v.apply(1, &nav);
+        v.last_heartbeat = v.last_nav;
+        assert_eq!(v.snapshot().wp_dist, 634.0);
     }
 
     #[test]
