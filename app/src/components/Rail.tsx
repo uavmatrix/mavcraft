@@ -433,7 +433,7 @@ function HudOutChip() {
   );
 }
 
-function MinimizedChips() {
+export function MinimizedChips() {
   const { t } = useTranslation();
   const onFly = useApp((s) => s.view === "fly");
   const minimized = useApp((s) => s.settings.minimized);

@@ -21,6 +21,7 @@ import { joy, joyEnable, stickAxisUse, stickMode, STICK_MODES, throttleStick, us
 import { openSetup } from "../views/SetupView";
 import { SlideToConfirm } from "./SlideToConfirm";
 import { Item, MenuBox, Sep } from "./GadgetMenu";
+import { isMobile, isPhone } from "../lib/platform";
 import { ORDER, VERTICAL, anchorCss, useFloating } from "../lib/placement";
 
 type Vals = [number, number, number, number];
@@ -29,9 +30,10 @@ const BASE_SIZE = 148;
 const KNOB = 26;
 export const STICK_SCALES = [0.8, 1, 1.25] as const;
 export const STICK_OPACITIES = [0.35, 0.65, 1] as const;
-const STICK_BOTTOM = 24;
-const STICK_INSET_L = 24;
-const STICK_INSET_R = 64; // clear of the map buttons on the right
+// On a phone they fit under the small view, in the corner where the thumbs are.
+const STICK_BOTTOM = isPhone ? 10 : 24;
+const STICK_INSET_L = isPhone ? 10 : 24;
+const STICK_INSET_R = isMobile ? 76 : 64; // clear of the map and flight buttons on the right
 const BAR_BOTTOM = 20;
 
 export function VirtualSticks({ bottom }: { bottom: number }) {
@@ -141,8 +143,9 @@ export function VirtualSticks({ bottom }: { bottom: number }) {
             />
           </div>
         )}
-        <div className="flex items-center gap-1 rounded-full bg-black/45 backdrop-blur-xs border border-white/15 p-0.5 ps-2.5">
-          <span className={`text-[11px] font-semibold ${sending ? "text-primary" : "text-white/75"}`}>
+        <div className={`flex items-center gap-1 rounded-full bg-black/45 backdrop-blur-xs border border-white/15 p-0.5 ${isPhone && !sending && !otherSending ? "" : "ps-2.5"}`}>
+          {/* A phone's sticks leave no room for the name; who else has control still shows. */}
+          <span hidden={isPhone && !sending && !otherSending} className={`text-[11px] font-semibold ${sending ? "text-primary" : "text-white/75"}`}>
             {sending ? t("vjoy.inControl") : otherSending ? t("vjoy.otherInUse") : t("vjoy.title")}
           </span>
           {sending ? (

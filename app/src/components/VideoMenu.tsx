@@ -27,6 +27,7 @@ import {
   ListPlus,
   Loader2,
   Maximize,
+  Minus,
   Mountain,
   Palette,
   Pin,
@@ -69,6 +70,7 @@ import {
   dockVideo,
   maxStreams,
   recentSources,
+  setMinimized,
   sourceName,
 } from "../lib/video";
 import { DEFAULT_HFOV, FOV_CHOICES, setTapAim, setTapAimBinding } from "../lib/tapAim";
@@ -288,6 +290,12 @@ export function VideoMenu() {
           </span>
         )}
       </Item>
+      {/* Phones and tablets: the small view has no button strip of its own. */}
+      {isMobile && !isTile && (
+        <Item icon={Minus} onClick={() => (setMinimized("mainPanel", true), close())}>
+          {t("video.minimize")}
+        </Item>
+      )}
       <Item
         icon={recording ? Square : CircleDot}
         disabled={!target || !canRecord(target) || (!POPOUT && s.detached.includes(target))}

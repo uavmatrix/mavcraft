@@ -5,12 +5,14 @@ import { PluginProposals } from "./components/PluginProposals";
 import { Drawer, DrawerTabs } from "./components/Drawers";
 import { isFullPage, StatusBar, STATUS_BAR_H } from "./components/StatusBar";
 import { Rail } from "./components/Rail";
+import { TouchRail } from "./components/TouchRail";
 import { UpdateNotice } from "./components/UpdateNotice";
 import { TopBar } from "./components/TopBar";
 import { REPLAY_BAR_H, ReplayBar } from "./components/ReplayBar";
 import { startLogsBridge, useLogs } from "./lib/logs";
 import { startPreflight } from "./lib/preflight";
 import { inTauri } from "./lib/core";
+import { isMobile } from "./lib/platform";
 import { applyCot, applyGroundStation } from "./lib/groundStation";
 import { startFollowBridge } from "./lib/follow";
 import { startRemoteIdBridge } from "./lib/remoteId";
@@ -121,11 +123,13 @@ export function App() {
   // drawers there, so --rail-w is 0 for everything inside (drawer, toasts, replay bar).
   const start = useStartShown() && !replaced;
   const fullPage = isFullPage(view) || start;
+  // Phones and tablets have neither: their drawers open from the More page of the left rail.
+  const edge = isMobile ? undefined : fullPage ? <StatusBar /> : <DrawerTabs />;
 
   return (
     <AppRoot.Provider value={root}>
-      <div ref={setRoot} className="h-full relative" style={fullPage ? ({ "--rail-w": "0px", "--status-h": `${STATUS_BAR_H}px` } as CSSProperties) : undefined}>
-        <Rail />
+      <div ref={setRoot} className="h-full relative" style={fullPage && !isMobile ? ({ "--rail-w": "0px", "--status-h": `${STATUS_BAR_H}px` } as CSSProperties) : undefined}>
+        {isMobile ? <TouchRail /> : <Rail />}
         <TopBar />
         {/* isolate: keeps Leaflet's high z-indexes (400-1000) from covering the drawers.
             Full pages run to the window's edge and stop above the status bar. Fly keeps
@@ -153,7 +157,7 @@ export function App() {
         <ReplayBar />
         {/* App drawers open from the left navigation, flight drawers from the right rail. */}
         <Drawer side="left" />
-        {fullPage ? <StatusBar /> : <DrawerTabs />}
+        {edge}
         <Drawer side="right" />
         <SharedOverlays />
         <PluginServices />

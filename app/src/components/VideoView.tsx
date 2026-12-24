@@ -11,6 +11,7 @@ import i18n from "../i18n";
 import { attachVideo, DEMO_CAMERA_2, isDemoCamera, openSenderWindow, setVideoSource } from "../lib/video";
 import { openStream } from "../lib/streamKeep";
 import { DemoCamera } from "./DemoCamera";
+import { isMobile } from "../lib/platform";
 import { createVideoSink, hasWebCodecs, parseNetStats, parseSources, SOURCES, STATS, statusOnlySink, type DecoderInUse, type NetStats, type VideoSources } from "../lib/videoSink";
 import { addSample, emptyStreamStats, type StreamStats } from "../lib/videoStats";
 import { VideoStats } from "./VideoStats";
@@ -94,7 +95,7 @@ function DemoStream({ url, hud, compact = false, primary = true }: Props) {
       onContextMenu={(e) => (url === DEMO_CAMERA_2 ? e.preventDefault() : openVideoMenu(e, url))}
     >
       {/* The second camera's tile names it in its title bar. */}
-      <DemoCamera compact={compact} label={hud === "off" && url !== DEMO_CAMERA_2} clip={url === DEMO_CAMERA_2 ? 2 : 1} />
+      <DemoCamera compact={compact} label={hud === "off" && url !== DEMO_CAMERA_2 && !(isMobile && compact)} clip={url === DEMO_CAMERA_2 ? 2 : 1} />
       {hud !== "off" && (
         <HudOverlay mode={hud} />
       )}

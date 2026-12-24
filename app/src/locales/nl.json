@@ -842,7 +842,8 @@
     "setup": "Setup",
     "params": "Parameters",
     "tools": "Gereedschap",
-    "plugins": "Plug-ins"
+    "plugins": "Plug-ins",
+    "more": "Meer"
   },
   "palette": {
     "title": "Opdrachtenpalet",
@@ -2650,7 +2651,8 @@
     "phone": {
       "prev": "Vorige camera",
       "next": "Volgende camera",
-      "tapToSwap": "Tik om kaart en video te wisselen"
+      "tapToSwap": "Tik om kaart en video te wisselen",
+      "menu": "Videomenu"
     },
     "toggleHud": "HUD aan- of uitzetten",
     "urlHelp": "rtsp-, udp- of http-URL (MJPEG)",

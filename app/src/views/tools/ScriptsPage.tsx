@@ -129,7 +129,7 @@ export function ScriptsPage() {
 
   return (
     <div className="absolute inset-0 flex flex-col">
-      <div className="flex items-center gap-3 px-3 h-10 border-b border-line shrink-0">
+      <div className="tools-header flex items-center gap-3 px-3 h-10 border-b border-line shrink-0">
         <h2 className="text-[13px] font-semibold">{t("tools.pages.scripts")}</h2>
         <span className="text-line">|</span>
         <EngineStatus />

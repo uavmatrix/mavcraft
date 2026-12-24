@@ -842,7 +842,8 @@
     "setup": "Setup",
     "params": "Parameter",
     "tools": "Werkzeuge",
-    "plugins": "Erweiterungen"
+    "plugins": "Erweiterungen",
+    "more": "Mehr"
   },
   "palette": {
     "title": "Befehlspalette",
@@ -2650,7 +2651,8 @@
     "phone": {
       "prev": "Vorherige Kamera",
       "next": "Nächste Kamera",
-      "tapToSwap": "Tippen, um Karte und Video zu tauschen"
+      "tapToSwap": "Tippen, um Karte und Video zu tauschen",
+      "menu": "Videomenü"
     },
     "toggleHud": "HUD ein-/ausschalten",
     "urlHelp": "rtsp-, udp- oder http-URL (MJPEG)",

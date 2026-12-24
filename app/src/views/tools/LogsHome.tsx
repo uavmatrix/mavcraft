@@ -148,7 +148,7 @@ export function LogsHome() {
   return (
     <div className="rail-full absolute inset-0 flex flex-col">
       {/* One line in every language: labels never wrap; the search box gives way first. */}
-      <div className="flex items-center gap-2 px-3 rail-pad-3 h-10 border-b border-line shrink-0 whitespace-nowrap">
+      <div className="tools-header flex items-center gap-2 px-3 rail-pad-3 h-10 border-b border-line shrink-0 whitespace-nowrap">
         <h2 className="text-[13px] font-semibold me-1 shrink-0">{t("tools.pages.logs")}</h2>
         <div className="seg shrink-0">
           {(["all", "recorded", "downloaded", "vehicle"] as LibraryFilter[]).map((f) => (
@@ -223,7 +223,7 @@ function RecordingStrip() {
   const mode = recordMode({ ...ls, enabled: status?.enabled ?? ls.enabled });
   const now = Date.now() * 1000;
   return (
-    <div className="flex items-center gap-2.5 h-8 px-3 rail-pad-3 border-b border-line bg-panel/60 text-[11.5px] shrink-0">
+    <div className="tools-header flex items-center gap-2.5 h-8 px-3 rail-pad-3 border-b border-line bg-panel/60 text-[11.5px] shrink-0">
       {status?.path ? (
         <>
           <i className="w-2 h-2 rounded-full bg-bad animate-pulse" />

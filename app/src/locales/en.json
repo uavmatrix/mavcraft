@@ -842,7 +842,8 @@
     "setup": "Setup",
     "params": "Params",
     "tools": "Tools",
-    "plugins": "Plugins"
+    "plugins": "Plugins",
+    "more": "More"
   },
   "palette": {
     "title": "Command palette",
@@ -2650,7 +2651,8 @@
     "phone": {
       "prev": "Previous camera",
       "next": "Next camera",
-      "tapToSwap": "Tap to swap map and video"
+      "tapToSwap": "Tap to swap map and video",
+      "menu": "Video menu"
     },
     "toggleHud": "Toggle HUD",
     "urlHelp": "rtsp, udp (RTP or MPEG-TS, multicast too) or http (MJPEG) URL",

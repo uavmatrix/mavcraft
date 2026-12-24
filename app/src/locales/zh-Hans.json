@@ -836,7 +836,8 @@
     "setup": "设置",
     "params": "参数",
     "tools": "工具",
-    "plugins": "插件"
+    "plugins": "插件",
+    "more": "更多"
   },
   "palette": {
     "title": "命令面板",
@@ -2635,7 +2636,8 @@
     "phone": {
       "prev": "上一个相机",
       "next": "下一个相机",
-      "tapToSwap": "点击以交换地图和视频"
+      "tapToSwap": "点击以交换地图和视频",
+      "menu": "视频菜单"
     },
     "toggleHud": "切换 HUD",
     "urlHelp": "rtsp、udp 或 http(MJPEG)地址",
