@@ -34,6 +34,7 @@ import {
   type GroupLayout,
 } from "../lib/gadgetGroups";
 import { cleanTitle, titleLift, titleStyleOf } from "../lib/groupTitle";
+import { placedAt } from "../lib/placed";
 import { TitleAbove, TitleFields, TitleInRow } from "./GroupTitle";
 import { MenuBox, Item, MoveItems, Sep } from "./GadgetMenu";
 import { check, slider, useAnchoredPos } from "./GadgetLookPanel";
@@ -439,7 +440,7 @@ function Panel({ anchor, deps, width = 250, onClose, children }: { anchor: React
     <div
       ref={panel}
       className="fixed z-2200 panel p-2.5 grid gap-2 text-xs shadow-[0_12px_32px_rgba(0,0,0,.5)] overflow-y-auto overscroll-contain"
-      style={{ width, left: pos?.x ?? 0, top: pos?.y ?? 0, maxHeight: pos?.maxH ?? "80vh", visibility: pos ? "visible" : "hidden" }}
+      style={{ ...placedAt(pos), width, maxHeight: pos?.maxH ?? "80vh" }}
       onPointerDown={(e) => e.stopPropagation()}
     >
       {children}

@@ -29,6 +29,7 @@ import { TitleFields, TitleInRow, TitleRoom } from "./GroupTitle";
 import { SlideToConfirm } from "./SlideToConfirm";
 import { ButtonSizeFields } from "./ButtonSizeFields";
 import { arrow } from "../lib/bidi";
+import { placedAt } from "../lib/placed";
 
 const ITEM = new Map(FLIGHT_STRIP.map((i) => [i.id, i]));
 /** The built-in a list entry stands for; Pause shows as Continue while a target is paused. */
@@ -100,7 +101,7 @@ function Drop({ anchor, children, boxRef }: { anchor: HTMLElement | null; childr
     <div
       ref={boxRef}
       className="fixed z-[2150] rounded-lg border border-line bg-panel/95 p-2.5 shadow-[0_8px_24px_rgba(0,0,0,.45)] backdrop-blur-sm"
-      style={{ left: pos?.x ?? 0, top: pos?.y ?? 0, visibility: pos ? "visible" : "hidden" }}
+      style={placedAt(pos)}
       data-flight-pop
       onContextMenu={(e) => (e.preventDefault(), e.stopPropagation())}
     >
@@ -685,7 +686,7 @@ function TitleEditor({ g, anchor, update, onClose }: { g: GadgetCfg; anchor: HTM
       role="dialog"
       aria-label={t("groupTitle.title")}
       className="fixed z-[2200] w-[330px] panel p-3 text-xs shadow-[0_16px_40px_rgba(0,0,0,.5)]"
-      style={{ left: pos?.x ?? 0, top: pos?.y ?? 0, visibility: pos ? "visible" : "hidden" }}
+      style={placedAt(pos)}
       data-flight-title-editor
     >
       <TitleFields cfg={g} update={update} onDone={onClose} />
@@ -759,7 +760,7 @@ function BuiltinEditor({ e, anchor, onChange, onRemove, onClose }: { e: BarEntry
       role="dialog"
       aria-label={t("flightBar.editButton")}
       className="fixed z-[2200] w-[330px] panel p-3 grid gap-2.5 text-xs shadow-[0_16px_40px_rgba(0,0,0,.5)]"
-      style={{ left: pos?.x ?? 0, top: pos?.y ?? 0, visibility: pos ? "visible" : "hidden" }}
+      style={placedAt(pos)}
       data-bar-editor
     >
       <b className="text-[13px] font-semibold">{t(ITEM.get(b)!.label({ targets: [] }))}</b>
