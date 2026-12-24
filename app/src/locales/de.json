@@ -2641,6 +2641,7 @@
     "off": "Video aus",
     "playing": "Wird abgespielt",
     "retrying": "Video verloren, versuche erneut…",
+    "badUrl": "Keine Videoadresse. Sie muss mit rtsp://, udp:// oder http:// beginnen",
     "show": "Anzeigen",
     "source": "Quelle",
     "state": "Status",

@@ -2206,7 +2206,14 @@ fn video_start(
                 }
             }
             let detail = match (&mut src.0).await {
-                Ok(Err(e)) => Some(e.to_string()),
+                Ok(Err(e)) => {
+                    if let Some(status) = e.final_status() {
+                        log::info!("video: stream {id} has no address MavCraft can play");
+                        let _ = channel.send(InvokeResponseBody::Raw(status.to_wire()));
+                        return;
+                    }
+                    Some(e.to_string())
+                }
                 _ => None,
             };
             log::info!(

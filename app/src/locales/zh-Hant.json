@@ -2626,6 +2626,7 @@
     "off": "影片已關閉",
     "playing": "播放中",
     "retrying": "影片中斷，重試中…",
+    "badUrl": "這不是影片位址。請以 rtsp://、udp:// 或 http:// 開頭",
     "show": "顯示",
     "source": "來源",
     "state": "狀態",

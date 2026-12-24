@@ -2641,6 +2641,7 @@
     "off": "Video uit",
     "playing": "Speelt af",
     "retrying": "Videoverbinding verloren, opnieuw proberen…",
+    "badUrl": "Geen videoadres. Begin het met rtsp://, udp:// of http://",
     "show": "Tonen",
     "source": "Bron",
     "state": "Status",

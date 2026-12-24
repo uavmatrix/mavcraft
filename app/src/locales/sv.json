@@ -2640,6 +2640,7 @@
     "off": "Video av",
     "playing": "Spelar",
     "retrying": "Tappade videon, försöker igen…",
+    "badUrl": "Inte en videoadress. Börja den med rtsp://, udp:// eller http://",
     "show": "Visa",
     "source": "Källa",
     "state": "Status",

@@ -2641,6 +2641,7 @@
     "off": "Video off",
     "playing": "Playing",
     "retrying": "Lost video, retrying…",
+    "badUrl": "Not a video address. Start it with rtsp://, udp:// or http://",
     "show": "Show",
     "source": "Source",
     "state": "State",

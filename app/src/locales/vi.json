@@ -2628,6 +2628,7 @@
     "off": "Video tắt",
     "playing": "Đang phát",
     "retrying": "Mất video, đang thử lại…",
+    "badUrl": "Không phải địa chỉ video. Hãy bắt đầu bằng rtsp://, udp:// hoặc http://",
     "show": "Hiện",
     "source": "Nguồn",
     "state": "Trạng thái",

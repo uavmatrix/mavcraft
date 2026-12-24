@@ -2641,6 +2641,7 @@
     "off": "Video av",
     "playing": "Spiller av",
     "retrying": "Mistet video, prøver igjen…",
+    "badUrl": "Ikke en videoadresse. Start den med rtsp://, udp:// eller http://",
     "show": "Vis",
     "source": "Kilde",
     "state": "Tilstand",

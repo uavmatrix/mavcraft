@@ -678,6 +678,10 @@ function VideoDrawer() {
         <Row label={t("video.state")}>
           <span className="text-xs text-muted">{sourceState}</span>
         </Row>
+        {/* Why it doesn't play: a wrong password, nobody at that address... */}
+        {st.videoAutoStart && s.videoState === "video.retrying" && s.videoDetail && !s.detached.includes(st.videoUrl) && (
+          <p className="px-3 pt-1 text-[10.5px] text-dim break-words">{s.videoDetail}</p>
+        )}
       </Fold>
       <Fold
         id="sources"

@@ -2626,6 +2626,7 @@
     "off": "视频已关闭",
     "playing": "播放中",
     "retrying": "视频丢失,正在重试…",
+    "badUrl": "这不是视频地址。请以 rtsp://、udp:// 或 http:// 开头",
     "show": "显示",
     "source": "视频源",
     "state": "状态",

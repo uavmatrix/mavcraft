@@ -2641,6 +2641,7 @@
     "off": "Naka-off ang video",
     "playing": "Tumatakbo",
     "retrying": "Nawala ang video, sinusubukan muli…",
+    "badUrl": "Hindi ito address ng video. Simulan ito sa rtsp://, udp:// o http://",
     "show": "Ipakita",
     "source": "Source",
     "state": "Estado",

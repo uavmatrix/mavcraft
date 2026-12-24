@@ -2672,6 +2672,7 @@
     "off": "Video spento",
     "playing": "In riproduzione",
     "retrying": "Video perso, nuovo tentativo…",
+    "badUrl": "Non è un indirizzo video. Deve iniziare con rtsp://, udp:// o http://",
     "show": "Mostra",
     "source": "Sorgente",
     "state": "Stato",

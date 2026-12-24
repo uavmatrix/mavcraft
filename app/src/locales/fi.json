@@ -2641,6 +2641,7 @@
     "off": "Video pois päältä",
     "playing": "Toistetaan",
     "retrying": "Video katkesi, yritetään uudelleen…",
+    "badUrl": "Ei videon osoite. Aloita se: rtsp://, udp:// tai http://",
     "show": "Näytä",
     "source": "Lähde",
     "state": "Tila",

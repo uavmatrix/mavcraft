@@ -144,6 +144,20 @@ pub enum VideoError {
     Live(live::LiveError),
 }
 
+impl VideoError {
+    /// What to tell the user when trying again won't help: the address has to
+    /// change. `None` for everything a camera can come back from.
+    pub fn final_status(&self) -> Option<VideoEvent> {
+        match self {
+            VideoError::Unsupported(_) => Some(VideoEvent::Status {
+                code: "video.badUrl",
+                detail: None,
+            }),
+            _ => None,
+        }
+    }
+}
+
 /// Run a source until the receiver is dropped or the task is aborted.
 pub async fn run(url: &str, tx: mpsc::Sender<VideoEvent>) -> Result<(), VideoError> {
     run_with(url, tx, watch::channel(None).1).await
@@ -641,6 +655,33 @@ mod tests {
             tokio::time::sleep(Duration::from_millis(10)).await;
         }
         std::future::pending().await
+    }
+
+    #[tokio::test]
+    async fn an_address_that_cannot_work_is_not_tried_again() {
+        for url in [
+            "192.168.1.20:8554/main",
+            "camera.local:8554/main",
+            "rtps://192.168.1.20/main",
+            "",
+        ] {
+            let (tx, _rx) = mpsc::channel(1);
+            let e = run(url, tx).await.unwrap_err();
+            assert!(
+                matches!(
+                    e.final_status(),
+                    Some(VideoEvent::Status {
+                        code: "video.badUrl",
+                        ..
+                    })
+                ),
+                "{url}: {e:?}"
+            );
+        }
+        assert!(VideoError::Stalled.final_status().is_none());
+        assert!(VideoError::Source("Connection refused".into())
+            .final_status()
+            .is_none());
     }
 
     #[tokio::test]

@@ -2640,6 +2640,7 @@
     "off": "Video fra",
     "playing": "Afspiller",
     "retrying": "Mistet video, forsøger igen…",
+    "badUrl": "Ikke en videoadresse. Start den med rtsp://, udp:// eller http://",
     "show": "Vis",
     "source": "Kilde",
     "state": "Status",
