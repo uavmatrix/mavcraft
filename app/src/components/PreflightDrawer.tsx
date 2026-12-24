@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { contentName, pluginName, runningManifests, usePlugins } from "../lib/plugins";
 import { addChecklist, checklistAdded, checklistProfiles } from "../lib/pluginContent";
 import { ArrowDown, ArrowUp, Check, CircleAlert, Pencil, Plus, Puzzle, RotateCcw, X } from "lucide-react";
-import { useApp } from "../lib/store";
+import { heardTelemetry, useApp } from "../lib/store";
 import {
   AUTO_CHECKS,
   PROFILES,
@@ -42,7 +42,7 @@ export function PreflightDrawer() {
   const override = usePreflight((p) => p.override);
   const warnOnArm = usePreflight((p) => p.settings.warnOnArm);
   const save = usePreflight((p) => p.save);
-  const tel = useApp((s) => s.t);
+  const tel = useApp(heardTelemetry);
   const params = useApp((s) => s.params);
   const detected = profileOf(tel, params);
   const pct = c.total ? (c.passed / c.total) * 100 : 0;
