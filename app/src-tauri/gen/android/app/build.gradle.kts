@@ -32,7 +32,8 @@ android {
     compileSdk = 37
     namespace = "com.uavmatrix.oxide"
     // The NDK that builds the Rust library also takes its symbols out for Google Play.
-    if (googlePlay) System.getenv("NDK_HOME")?.let { ndkPath = it }
+    // Its folder is named after its version. Gradle ignores an NDK of another version than this.
+    if (googlePlay) System.getenv("NDK_HOME")?.let { ndkVersion = File(it).name }
     defaultConfig {
         // Drone cameras and bridges on the local network serve plain http (MJPEG, snapshots).
         manifestPlaceholders["usesCleartextTraffic"] = "true"
