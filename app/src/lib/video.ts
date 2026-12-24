@@ -620,14 +620,17 @@ async function dockVideoHere(url: string, card = false) {
 const BY_URL = ["videoAspect", "videoNames", "videoVehicle", "videoTapAim", "videoSource", "videoWindowHudFor"] as const;
 const URL_LISTS = ["videoStats", "videoAudio", "minimized"] as const;
 
-/** `st`'s settings for `url` moved to `next`, for the same camera under another URL. */
+/** `st`'s settings for `url` moved to `next`, for the same camera under another URL. Anything `next` had from before goes. */
 function movedSettings(st: Settings, url: string, next: string): Partial<Settings> {
   const patch: Partial<Settings> = {};
   for (const k of BY_URL) {
-    const { [url]: own, ...rest } = (st[k] ?? {}) as Record<string, unknown>;
-    if (own !== undefined) Object.assign(patch, { [k]: { ...rest, [next]: own } });
+    const { [url]: own, [next]: _, ...rest } = (st[k] ?? {}) as Record<string, unknown>;
+    Object.assign(patch, { [k]: own === undefined ? rest : { ...rest, [next]: own } });
   }
-  for (const k of URL_LISTS) if (st[k].includes(url)) patch[k] = [...st[k].filter((u) => u !== url && u !== next), next];
+  for (const k of URL_LISTS) {
+    const rest = st[k].filter((u) => u !== url && u !== next);
+    patch[k] = st[k].includes(url) ? [...rest, next] : rest;
+  }
   return patch;
 }
 

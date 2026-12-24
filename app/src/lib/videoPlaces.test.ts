@@ -174,6 +174,19 @@ describe("another format for a USB camera", () => {
     expect(JSON.stringify([st().videoNames, st().videoStats])).not.toContain(`"${url}"`);
   });
 
+  it("doesn't bring back what the other format had from before", async () => {
+    useApp.getState().setSettings({
+      videoNames: { [next]: "Old" },
+      videoVehicle: { [next]: 2 },
+      videoTapAim: { [next]: aim },
+      videoStats: [next],
+      videoAudio: [next],
+    } as never);
+    await replaceStream(url, next);
+    expect(st()).toMatchObject({ videoNames: {}, videoVehicle: {}, videoTapAim: {}, videoStats: [], videoAudio: [] });
+    expect([st().videoNames, st().videoTapAim]).toEqual([{}, {}]);
+  });
+
   it("opens the camera's own window again with it, not a second copy in the main window", async () => {
     await detachVideo(url, true);
     await replaceStream(url, next);
