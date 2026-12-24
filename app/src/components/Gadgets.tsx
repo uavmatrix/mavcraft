@@ -17,6 +17,7 @@ import { GadgetLookPanel, useAnchoredPos, useCloseOutside } from "./GadgetLookPa
 import { axisColor, boxAttrs, boxStyle, contentStyle, detailScale, fitPatch, flightRowH, gridColor, packRows, labelColor, labelScale, panelFixedSize, partScale, valueOpacity, valueScale } from "../lib/gadgetLook";
 import { valuesOld } from "../lib/staleness";
 import { useUnits } from "../lib/units";
+import { typedLimit } from "../lib/gadgetLimits";
 import { wrapCrossing } from "../lib/angles";
 import { setAttr, setStyle, setText } from "../lib/domWrite";
 import { live, useApp, type GadgetCfg, type GadgetKind } from "../lib/store";
@@ -1396,7 +1397,10 @@ function GadgetSettings({ g, anchor, onClose, onAppearance }: { g: GadgetCfg; an
         key={`${k}-${g.kind}-${g.field}`}
         defaultValue={graph && (k === "min" || k === "max") ? (g[k] ?? "") : (r[k] ?? "")}
         placeholder={graph ? t("gadget.auto") : undefined}
-        onBlur={(e) => updateGadget(g.id, { [k]: e.target.value === "" ? undefined : Number(e.target.value) })}
+        onBlur={(e) => {
+          const v = typedLimit(e.target);
+          if (v !== null) updateGadget(g.id, { [k]: v });
+        }}
       />
     </label>
   );
