@@ -4,10 +4,10 @@
 //
 // The pop-out runs its own telemetry, fleet and traffic bridges like the other
 // pop-outs. What only the main window knows is sent over: the mission on the
-// map, the geofence and rally points (they live in the main window's Plan
-// view), the trails flown before the pop-out opened, and what plugins'
-// services (which run in the main window only) put on the maps and in
-// Preflight.
+// map, the geofence, the rally points and the imported overlays (they live in
+// the main window's Plan view), the trails flown before the pop-out opened,
+// and what plugins' services (which run in the main window only) put on the
+// maps and in Preflight.
 import i18n from "../i18n";
 import { windowTitle } from "./windowTitle";
 import type { MissionItem } from "./core";
@@ -15,6 +15,7 @@ import { fleetLive } from "./fleet";
 import { useGeo, type FenceZone, type RallyPoint } from "./geofence";
 import { mainOnly } from "./popout";
 import { usePreviewFrame, type PreviewFrame } from "./missionPreview";
+import { useOverlays, type Overlay } from "./planImport";
 import { usePlanOnVehicle } from "./planOnVehicle";
 import { live, useApp } from "./store";
 import type { TrailPoint } from "./trailLine";
@@ -32,6 +33,8 @@ export interface MapState {
   /** Geofence zones and rally points, drawn on the map too. */
   zones?: FenceZone[];
   rally?: RallyPoint[];
+  /** Shapes imported as map overlays, hidden ones too. */
+  overlays?: Overlay[];
   /** What the vehicles were last seen to hold, so the map knows whether the mission is the one being flown. */
   synced?: ReturnType<typeof usePlanOnVehicle.getState>["synced"];
   /** Sent once, when the pop-out says hello: what was flown before it opened. */
@@ -94,6 +97,7 @@ export async function serveMapWindow() {
       mission: useApp.getState().mission,
       zones: useGeo.getState().zones,
       rally: useGeo.getState().rally,
+      overlays: useOverlays.getState().overlays,
       synced: usePlanOnVehicle.getState().synced,
       trail: live.trail,
       trails: fleetLive.trails,
@@ -131,6 +135,9 @@ export async function serveMapWindow() {
   useGeo.subscribe((s, p) => {
     if ((s.zones !== p.zones || s.rally !== p.rally) && useApp.getState().mapDetached) send({ zones: s.zones, rally: s.rally });
   });
+  useOverlays.subscribe((s, p) => {
+    if (s.overlays !== p.overlays && useApp.getState().mapDetached) send({ overlays: s.overlays });
+  });
   // Reopened by the layout on start: its close must still bring the map back.
   useApp.subscribe((s, p) => {
     if (s.mapDetached && !p.mapDetached) void watchClose();
@@ -149,6 +156,7 @@ export function applyMapState(p: MapState) {
   if (Array.isArray(p.mission)) useApp.getState().set({ mission: p.mission });
   if (Array.isArray(p.zones)) useGeo.getState().set({ zones: p.zones });
   if (Array.isArray(p.rally)) useGeo.getState().set({ rally: p.rally });
+  if (Array.isArray(p.overlays)) useOverlays.setState({ overlays: p.overlays });
   if (p.synced && typeof p.synced === "object") usePlanOnVehicle.setState({ synced: p.synced });
   if (p.pluginLive && typeof p.pluginLive === "object") usePluginLive.setState({ layers: p.pluginLive.layers ?? {}, preflight: p.pluginLive.preflight ?? {} });
   if (p.preview !== undefined) usePreviewFrame.setState({ frame: p.preview && typeof p.preview === "object" ? p.preview : null });
