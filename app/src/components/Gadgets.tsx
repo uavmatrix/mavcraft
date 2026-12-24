@@ -19,6 +19,7 @@ import { valuesOld } from "../lib/staleness";
 import { unitsSig, useUnits } from "../lib/units";
 import { wrapCrossing } from "../lib/angles";
 import { setAttr, setStyle, setText } from "../lib/domWrite";
+import { typedLimit } from "../lib/gadgetLimits";
 import { live, useApp, type GadgetCfg, type GadgetKind } from "../lib/store";
 import { BOARD, SURFACE, destinations, fitOnBoard, moveGadget, surfaceEl } from "../lib/gadgetBoard";
 import { MoveButton } from "./GadgetMove";
@@ -1396,7 +1397,10 @@ function GadgetSettings({ g, anchor, onClose, onAppearance }: { g: GadgetCfg; an
         key={`${k}-${g.kind}-${g.field}`}
         defaultValue={graph && (k === "min" || k === "max") ? (g[k] ?? "") : (r[k] ?? "")}
         placeholder={graph ? t("gadget.auto") : undefined}
-        onBlur={(e) => updateGadget(g.id, { [k]: e.target.value === "" ? undefined : Number(e.target.value) })}
+        onBlur={(e) => {
+          const v = typedLimit(e.target);
+          if (v !== null) updateGadget(g.id, { [k]: v });
+        }}
       />
     </label>
   );

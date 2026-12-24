@@ -12,6 +12,7 @@ import { useBatteries } from "../lib/battery";
 import { BAND_COLORS, GAUGE_PRESETS, INST_DEFAULTS, SWATCHES, bandColor, batteryScale, guessCells, cleanInst, gaugeBands, opt, type Band, type Gap, type GaugeStyle, type InstKind, type InstOpts } from "../lib/instruments";
 import { FieldPicker } from "./FieldPicker";
 import { fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
+import { typedLimit } from "../lib/gadgetLimits";
 import { useAnchoredPos, useCloseOutside } from "./GadgetLookPanel";
 
 function patch(id: string, p: Partial<GadgetCfg>) {
@@ -214,7 +215,8 @@ function NumRow({ label, value, onChange, min, max, step = 1, placeholder }: { l
         step={step}
         placeholder={placeholder}
         onBlur={(e) => {
-          const v = e.target.value === "" ? undefined : Number(e.target.value);
+          const v = typedLimit(e.target);
+          if (v === null) return;
           if (v === undefined || isFinite(v)) onChange(v === undefined ? undefined : Math.max(min ?? -Infinity, Math.min(max ?? Infinity, v)));
         }}
         onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
