@@ -75,7 +75,7 @@ import { PlaneAutotunePage } from "./setup/plane/AutotunePage";
 import { SurfacesPage } from "./setup/plane/SurfacesPage";
 
 import { PLANE_PAGES, SETUP_PAGES, VTOL_PAGES, type SetupPage } from "../lib/setupPages";
-import { modeChannels, modeParams } from "../lib/modeChannel";
+import { modeChannels, modeParams, switchModes } from "../lib/modeChannel";
 import { FOREIGN_PX4_PAGES, foreignPx4 } from "../lib/foreignBoard";
 import { ForeignBoardPage } from "../components/ForeignBoardPage";
 import { modeLabelOf } from "../lib/modeLabel";
@@ -461,7 +461,8 @@ function ModesPage() {
   // The slots store mode *numbers*, which mean different modes on each kind
   // of vehicle. Offer only a table read for this very vehicle, never a stale one.
   const ready = !!profile && profile.commands.supported && profile.kind.firmware === fw && profile.kind.class === cls;
-  const opts = ready ? profile.modes.map((m) => ({ v: m.custom_mode, label: modeLabelOf(m.name) })) : [];
+  const params = useApp((s) => s.params);
+  const opts = (now: number | undefined) => switchModes(cls, ready ? profile.modes : [], params, now).map((m) => ({ v: m.custom_mode, label: modeLabelOf(m.name) }));
   // The active slot lights up as the mode switch moves; drawn without re-rendering.
   const slots = useRef<(HTMLDivElement | null)[]>([]);
   const pwmEl = useRef<HTMLSpanElement>(null);
@@ -508,7 +509,7 @@ function ModesPage() {
           }}
           className="border-t border-line data-[on=true]:bg-primary-soft data-[on=true]:shadow-[inset_3px_0_0_var(--color-primary)] rtl:data-[on=true]:shadow-[inset_-3px_0_0_var(--color-primary)]"
         >
-          <ParamSelect name={`${prefix}${n}`} label={t("setup.modeSlot", { n, pwm: PWM[n - 1] })} options={opts} />
+          <ParamSelect name={`${prefix}${n}`} label={t("setup.modeSlot", { n, pwm: PWM[n - 1] })} options={opts(params[`${prefix}${n}`]?.value)} />
         </div>
       ))}
       </div>
