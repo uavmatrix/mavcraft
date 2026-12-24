@@ -277,6 +277,21 @@ export async function joyTakeOver(sysid: number) {
   }
 }
 
+/**
+ * Forget what was set up for a connected device, and give back its defaults.
+ * The engine fills those in the next time it looks at the device; until then
+ * the profile is empty, without a name.
+ */
+export async function resetProfile(key: string): Promise<Profile> {
+  await joy.deleteProfile(key);
+  let p = await joy.profile(key);
+  for (let i = 0; !p.name && i < 20; i++) {
+    await new Promise((r) => setTimeout(r, 50));
+    p = await joy.profile(key);
+  }
+  return p;
+}
+
 /** Enable (the selected device, or the on-screen sticks), or ask for confirmation first when the vehicle is armed. */
 export async function joyEnable(armedOk = false, onScreen = false): Promise<boolean> {
   try {

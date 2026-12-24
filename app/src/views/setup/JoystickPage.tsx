@@ -21,6 +21,7 @@ import {
   joyEnable,
   joyTakeOver,
   joyWaitText,
+  resetProfile,
   stickMode,
   STICK_MODES,
   useJoy,
@@ -89,6 +90,16 @@ export function JoystickPage() {
     [key],
   );
 
+  // Back to the device's defaults, on the page too: an edit saves all that the page shows.
+  const shown = useRef(key);
+  shown.current = key;
+  const reset = useCallback(async () => {
+    if (!key) return;
+    window.clearTimeout(saveTimer.current);
+    const p = await run(resetProfile(key), "joystick.resetDone");
+    if (p && shown.current === key) setProfile(p);
+  }, [key]);
+
   const devices = snap?.devices ?? [];
   const sysLabels = useMemo(() => {
     const m: Record<string, string> = {};
@@ -156,7 +167,7 @@ export function JoystickPage() {
             <ControllerView api={api} profile={profile} update={update} label={label} drawing={view} axes={axisList} buttons={buttonList} />
           )}
           <GimbalAxes profile={profile} update={update} label={label} />
-          <OutputSettings profile={profile} update={update} deviceKey={key} connected={!!status?.connected} />
+          <OutputSettings profile={profile} update={update} reset={reset} deviceKey={key} connected={!!status?.connected} />
         </>
       )}
     </div>
@@ -722,7 +733,7 @@ function GimbalAxes({ profile, update, label }: { profile: Profile; update: (fn:
 
 // ---------------------------------------------------------------- output and safety
 
-function OutputSettings({ profile, update, deviceKey, connected }: { profile: Profile; update: (fn: (p: Profile) => Profile) => void; deviceKey: string; connected: boolean }) {
+function OutputSettings({ profile, update, reset, deviceKey, connected }: { profile: Profile; update: (fn: (p: Profile) => Profile) => void; reset: () => Promise<void>; deviceKey: string; connected: boolean }) {
   const { t } = useTranslation();
   const modes = useApp((s) => s.modes);
   const params = useApp((s) => s.params);
@@ -812,7 +823,7 @@ function OutputSettings({ profile, update, deviceKey, connected }: { profile: Pr
           className="btn h-7 px-2 text-[11.5px]"
           disabled={enabled || !connected}
           title={t("joystick.resetHelp")}
-          onClick={() => void run(joy.deleteProfile(deviceKey).then(() => joy.select(null)).then(() => joy.select(deviceKey)), "joystick.resetDone")}
+          onClick={() => void reset()}
         >
           {t("joystick.reset")}
         </button>
