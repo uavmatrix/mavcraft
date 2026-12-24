@@ -24,6 +24,7 @@ import {
   bandColor,
   bearingTo,
   deviationDots,
+  rightOfTrack,
   fmtTimer,
   gaugeBands,
   armTime,
@@ -756,7 +757,7 @@ function Compass({ g }: { g: GadgetCfg }) {
     place(wind.current, !!opt(g, "wind") && tel.has_wind && tel.wind_speed > 0.3, tel.wind_dir);
     if (hsi) {
       place(course.current, tel.has_nav, tel.target_bearing);
-      s.dev = ease(s.dev, deviationDots(tel.xtrack_error, dot), dt, 6);
+      s.dev = ease(s.dev, deviationDots(rightOfTrack(tel), dot), dt, 6);
       if (cdi.current) setAttr(cdi.current, "transform", `translate(${r1(-s.dev * 13)} 0)`);
     }
   });
