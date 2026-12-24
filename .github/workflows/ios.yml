@@ -33,6 +33,8 @@ on:
       - "app/src-tauri/Info.ios.plist"
       - "app/src/lib/platform.ts"
       - "app/src/lib/resumed.ts"
+      - "app/src/lib/safeArea.ts"
+      - "app/src/components/DemoCamera.tsx"
       - "app/e2e/ios_*"
       - "scripts/ios-project.mjs"
       - ".github/workflows/ios.yml"
@@ -52,11 +54,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        device: ["iPhone 17 Pro", "iPad mini (A17 Pro)"]
+        device: ["iPhone 16 Pro", "iPad mini (A17 Pro)"]
     # Apple silicon, even if GitHub has none free at times: re-run it then. On
-    # an Intel one the simulators are too slow to test anything.
-    runs-on: macos-26
-    timeout-minutes: 60
+    # an Intel one the simulators are too slow to test anything. With iOS 18:
+    # the simulators of iOS 26 need more memory than these machines have.
+    runs-on: macos-15
+    timeout-minutes: 50
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -97,17 +102,57 @@ jobs:
           echo "APP=$app" >> "$GITHUB_ENV"
           echo "OUT=$RUNNER_TEMP/ios-smoke" >> "$GITHUB_ENV"
           sysctl hw.memsize hw.ncpu vm.swapusage
-      - name: Demo, map and plan
+      - name: Start the test
+        run: |
+          mkdir -p "$OUT"
+          nohup bash app/e2e/ios_drive.sh 25 "$APP" target/debug/examples/pair_demo "$OUT" "${{ matrix.device }}" 18 > "$OUT/test.log" 2>&1 < /dev/null &
+      - name: Simulator starts
         if: (success() || failure()) && env.APP != ''
-        timeout-minutes: 14
-        run: bash app/e2e/ios_drive.sh 12 "$APP" target/debug/examples/pair_demo "$OUT" "${{ matrix.device }}" demo
-      - name: Link, video and takeoff
+        timeout-minutes: 9
+        run: bash app/e2e/ios_wait.sh "$OUT" simulator
+      - name: App opens
         if: (success() || failure()) && env.APP != ''
-        timeout-minutes: 14
-        run: bash app/e2e/ios_drive.sh 12 "$APP" target/debug/examples/pair_demo "$OUT" "${{ matrix.device }}" link
+        timeout-minutes: 4
+        run: bash app/e2e/ios_wait.sh "$OUT" page
+      - name: Clear of the camera cutout and corners
+        if: (success() || failure()) && env.APP != ''
+        timeout-minutes: 3
+        run: bash app/e2e/ios_wait.sh "$OUT" edges
+      - name: Connects to a vehicle over UDP
+        if: (success() || failure()) && env.APP != ''
+        timeout-minutes: 3
+        run: bash app/e2e/ios_wait.sh "$OUT" vehicle
+      - name: Plays its video
+        if: (success() || failure()) && env.APP != ''
+        timeout-minutes: 4
+        run: bash app/e2e/ios_wait.sh "$OUT" video
+      - name: Picks both up again after the background
+        if: (success() || failure()) && env.APP != ''
+        timeout-minutes: 4
+        run: bash app/e2e/ios_wait.sh "$OUT" resume
+      - name: Vehicle takes off on command
+        if: (success() || failure()) && env.APP != ''
+        timeout-minutes: 4
+        run: bash app/e2e/ios_wait.sh "$OUT" takeoff
+      - name: Demo flies
+        if: (success() || failure()) && env.APP != ''
+        timeout-minutes: 5
+        run: bash app/e2e/ios_wait.sh "$OUT" demo
+      - name: Demo's map
+        if: (success() || failure()) && env.APP != ''
+        timeout-minutes: 4
+        run: bash app/e2e/ios_wait.sh "$OUT" map
+      - name: Demo's plan
+        if: (success() || failure()) && env.APP != ''
+        timeout-minutes: 4
+        run: bash app/e2e/ios_wait.sh "$OUT" plan
+      - name: Demo's camera
+        if: (success() || failure()) && env.APP != ''
+        timeout-minutes: 2
+        run: bash app/e2e/ios_wait.sh "$OUT" camera
       - name: The app's own log
         if: always()
-        run: tail -n 60 "$RUNNER_TEMP"/ios-smoke/*.err "$RUNNER_TEMP"/ios-smoke/*.log || true
+        run: tail -n 60 "$OUT"/{link,demo}.{err,log} || true
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v7
