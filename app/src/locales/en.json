@@ -1062,6 +1062,7 @@
     "addedWaypoints_one": "Added {{count}} waypoint",
     "addedWaypoints_other": "Added {{count}} waypoints",
     "addedOverlay": "Added {{name}} as a map overlay",
+    "addedOverlayBig": "Added {{name}} as a map overlay. It is too big to keep: import it again after a restart",
     "overlays": "Map overlays",
     "show": "Show",
     "hide": "Hide",

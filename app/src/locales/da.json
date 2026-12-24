@@ -1061,6 +1061,7 @@
     "addedWaypoints_one": "Tilføjede {{count}} waypoint",
     "addedWaypoints_other": "Tilføjede {{count}} waypoints",
     "addedOverlay": "Tilføjede {{name}} som kortoverlay",
+    "addedOverlayBig": "Tilføjede {{name}} som kortoverlay. Den er for stor til at gemme: importér den igen efter en genstart",
     "overlays": "Kortoverlays",
     "show": "Vis",
     "hide": "Skjul",

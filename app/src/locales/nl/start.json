@@ -16,7 +16,7 @@
   "mapHelp": "De Vliegen-weergave openen zonder drone",
   "add": "Drone toevoegen",
   "addHelp": "Sluit een kabel aan, of typ de Connect ID van de pagina van de drone.",
-  "more": "{{n}} meer bij Verbindingen",
+  "showAll": "Alles tonen ({{n}})",
   "forget": "{{name}} verwijderen",
   "remove": "Verwijderen",
   "usbFound": "Vluchtcontroller gevonden op {{port}}",

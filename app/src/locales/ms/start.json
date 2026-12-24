@@ -15,7 +15,7 @@
   "mapHelp": "Buka paparan Terbang tanpa dron",
   "add": "Tambah dron",
   "addHelp": "Palamkan kabel, atau taip Connect ID dari halaman dron.",
-  "more": "{{n}} lagi dalam Sambungan",
+  "showAll": "Tunjukkan semua ({{n}})",
   "forget": "Alih keluar {{name}}",
   "remove": "Alih keluar",
   "usbFound": "Pengawal penerbangan ditemui pada {{port}}",
