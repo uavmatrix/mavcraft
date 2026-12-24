@@ -21,6 +21,10 @@ describe("the navigation on phones and tablets", () => {
     expect(html).not.toContain("9.8.7");
   });
 
+  it("the logo is a button back to the Start screen", () => {
+    expect(renderToStaticMarkup(<TouchRail />)).toMatch(/<button[^>]*aria-label="Back to the start screen"[^>]*data-home/);
+  });
+
   it("More has every drawer, the other views and the version", () => {
     const html = renderToStaticMarkup(<MorePage states={{}} close={() => {}} />);
     // Every drawer has a tile, plus the joystick, Params, Tools and Plugins.
