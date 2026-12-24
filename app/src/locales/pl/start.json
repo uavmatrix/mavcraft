@@ -18,7 +18,7 @@
   "mapHelp": "Otwórz widok lotu bez drona",
   "add": "Dodaj drona",
   "addHelp": "Podłącz kabel albo wpisz Connect ID ze strony drona.",
-  "more": "Jeszcze {{n}} w Połączeniach",
+  "showAll": "Pokaż wszystkie ({{n}})",
   "forget": "Usuń {{name}}",
   "remove": "Usuń",
   "usbFound": "Znaleziono kontroler lotu na {{port}}",

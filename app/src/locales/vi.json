@@ -1057,6 +1057,7 @@
     "addedWaypoints_one": "Đã thêm {{count}} điểm đường bay",
     "addedWaypoints_other": "Đã thêm {{count}} điểm đường bay",
     "addedOverlay": "Đã thêm {{name}} làm lớp phủ bản đồ",
+    "addedOverlayBig": "Đã thêm {{name}} làm lớp phủ bản đồ. Tệp quá lớn để giữ lại: hãy nhập lại sau khi khởi động lại",
     "overlays": "Lớp phủ bản đồ",
     "show": "Hiện",
     "hide": "Ẩn",

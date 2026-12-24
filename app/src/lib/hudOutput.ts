@@ -282,7 +282,7 @@ export async function startHudOutput() {
     stopEngine = stopEnc;
     const addresses = p.rtsp && p.rtspLan ? await invoke<string[]>("hud_out_addresses").catch(() => []) : [];
     useHudOut.setState({ running: true, starting: false, since: Date.now(), content: p.content, encoder, addresses, status: null, kbps: 0, fps: 0 });
-    pollStatus();
+    pollStatus(tap);
   } catch (e) {
     stopEngine?.();
     stopEngine = null;
@@ -315,7 +315,10 @@ export async function stopHudOutput() {
   for (const s of saved) recordingSaved(s);
 }
 
-function pollStatus() {
+/** Whether `url` runs in this window: in a view, or off screen while another page than Fly is open. */
+const hasView = (url: string) => allSources.has(url);
+
+function pollStatus(tap: string | null) {
   let last: { at: number; bytes: number; frames: number } | null = null;
   let sourceGone = 0;
   statusTimer = setInterval(async () => {
@@ -324,10 +327,10 @@ function pollStatus() {
     if (!rt.running) return;
     // A recording that failed stopped saving: say so instead of carrying on.
     if (st?.error) return stopWithError(st.error);
-    // Video only needs the stream running in the main view (it stops when
-    // the view closes). A few seconds' grace covers a swap remounting it.
-    if (rt.content === "video") {
-      sourceGone = source ? 0 : sourceGone + 1;
+    // Video only needs the stream running (it stops when its view closes).
+    // A few seconds' grace covers a swap remounting it.
+    if (tap) {
+      sourceGone = source || hasView(tap) ? 0 : sourceGone + 1;
       if (sourceGone >= 3) return stopWithError(i18n.t("hudOut.videoClosed"));
     }
     const now = performance.now();

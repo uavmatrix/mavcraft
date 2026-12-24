@@ -383,6 +383,12 @@ export function newPart(kind: PartKind, nowMs: number, totals: Totals): Part {
   };
 }
 
+/** A service interval in flights or days as typed: whole, or null for none. */
+export function wholeInterval(text: string): number | null {
+  const n = Math.floor(Number(text));
+  return text.trim() === "" || !Number.isFinite(n) ? null : Math.min(100_000, Math.max(0, n));
+}
+
 /** What the preflight checklist shows about maintenance for one vehicle. */
 export interface MaintenanceCheck {
   /** The vehicle has an aircraft in the logbook. */

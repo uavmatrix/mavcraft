@@ -1078,6 +1078,7 @@
     "addedWaypoints_one": "{{count}} waypoint ajouté",
     "addedWaypoints_other": "{{count}} waypoints ajoutés",
     "addedOverlay": "{{name}} ajouté comme calque de carte",
+    "addedOverlayBig": "{{name}} ajouté comme calque de carte. Il est trop volumineux pour être conservé : importez-le à nouveau après un redémarrage",
     "overlays": "Calques de carte",
     "show": "Afficher",
     "hide": "Masquer",

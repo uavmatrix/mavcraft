@@ -13,7 +13,7 @@ import { live, type GadgetCfg } from "../lib/store";
 import { isStale } from "../lib/staleness";
 import { setAttr, setStyle, setText } from "../lib/domWrite";
 import { detailScale, labelColor, labelScale, valueOpacity, valueScale } from "../lib/gadgetLook";
-import { prefs, toDisplay, unitOf, useUnits } from "../lib/units";
+import { prefs, toDisplay, unitOf, unitsSig, useUnits } from "../lib/units";
 import {
   STANDARD_RATE,
   altHands,
@@ -222,7 +222,7 @@ export function Instrument({
   returnFocus: () => void;
 }) {
   const kind = g.kind as InstKind;
-  useUnits((u) => `${u.alt}${u.speed}${u.vspeed}${u.dist}`);
+  useUnits(unitsSig);
   return (
     <div
       className="absolute inset-0"

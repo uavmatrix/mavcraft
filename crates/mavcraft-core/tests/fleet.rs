@@ -608,6 +608,51 @@ fn add_vehicle_link_adopts_its_first_vehicle_only() {
     });
 }
 
+/// Over USB or TCP the link closes when the drone restarts with its new id,
+/// and is opened again. The change is done then, not failed after a minute,
+/// and nothing is left of the old id on that link.
+#[test]
+fn id_clash_fix_when_the_restart_closes_the_link() {
+    let (gcs, events) = gcs();
+    gcs.set_paired([1]);
+    gcs.connect(&udp(14867)).unwrap();
+    let _a = sim(14867, 1, 0);
+    wait_until("vehicle 1", Duration::from_secs(5), || gcs.target().0 == 1);
+
+    let port = 15799;
+    let url = tcp(port).to_url();
+    gcs.expect_vehicle_on(&url);
+    let h = tcp_sim(port, 1);
+    let t = Instant::now();
+    while gcs.add_link(&tcp(port)).is_err() {
+        assert!(t.elapsed() < Duration::from_secs(5), "tcp connect");
+        sleep(Duration::from_millis(50));
+    }
+    let b = h.join().unwrap();
+    let on_b = |gcs: &Gcs| {
+        let c = gcs.pairing().candidates;
+        c.iter().any(|c| c.sysid == 1 && c.link == url && c.clash)
+    };
+    wait_until("clash", Duration::from_secs(10), || on_b(&gcs));
+
+    let job = gcs.pair_reassign(1, &url, 7).unwrap();
+    wait_until("restart", Duration::from_secs(10), || {
+        events.lock().unwrap().iter().any(|e| {
+            matches!(e, CoreEvent::FleetJob(j) if j.job == job
+                && matches!(&j.step, FleetStep::Waiting { what } if what == "newId"))
+        })
+    });
+    drop(b);
+    wait_reopening(&events, port);
+    let _b = comes_back(&gcs, port, 7);
+    let r = wait_job(&events, job, 1, Duration::from_secs(5));
+    assert_eq!(r[&1], "done", "{r:?}");
+    assert!(!on_b(&gcs));
+    let fleet = gcs.fleet();
+    assert!(fleet.iter().any(|v| v.sysid == 1 && v.link != url));
+    assert!(fleet.iter().any(|v| v.sysid == 7 && v.link == url));
+}
+
 /// ArduPilot 4.7 uses a new MAV_SYSID as soon as it is set, without a reboot,
 /// and its reply already comes from the new id. The clash fix must see that
 /// reply (from either id, on the vehicle's own link) instead of retrying the
@@ -1972,6 +2017,95 @@ fn disconnect_ends_a_link_being_reopened_without_a_first_one() {
     let closed =
         |e: &CoreEvent| matches!(e, CoreEvent::LinkClosed { url, .. } if *url == tcp(pb).to_url());
     assert!(events.lock().unwrap().iter().any(closed));
+}
+
+/// A drone that answers late: the queue of its listener is full, so connecting
+/// waits until it is emptied.
+fn slow_listener() -> (std::net::TcpListener, Vec<std::net::TcpStream>, LinkConfig) {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr = listener.local_addr().unwrap();
+    let mut queue = Vec::new();
+    while let Ok(s) = std::net::TcpStream::connect_timeout(&addr, Duration::from_millis(200)) {
+        queue.push(s);
+        assert!(queue.len() < 10_000, "the queue never fills");
+    }
+    (listener, queue, tcp(addr.port()))
+}
+
+/// The user gives up waiting for a drone and connects to another one. The
+/// first one answers after all: it must not take over from the one in use.
+#[test]
+fn a_link_that_opens_late_does_not_take_over() {
+    let (gcs, events) = gcs();
+    let (listener, _queue, slow) = slow_listener();
+    let late = {
+        let (gcs, slow) = (gcs.clone(), slow.clone());
+        std::thread::spawn(move || gcs.connect(&slow))
+    };
+    sleep(Duration::from_millis(500));
+    assert!(!late.is_finished());
+
+    let port = 14899;
+    gcs.connect(&udp(port)).unwrap();
+    let _sim = sim(port, 1, 2);
+    wait_until("vehicle 1", Duration::from_secs(5), || gcs.target().0 == 1);
+    let also_late = {
+        let (gcs, slow) = (gcs.clone(), slow.clone());
+        std::thread::spawn(move || gcs.add_link(&slow))
+    };
+    sleep(Duration::from_millis(500));
+    // Another one is being added; then the user starts over with drone 1.
+    gcs.connect(&udp(port)).unwrap();
+    wait_until("vehicle 1", Duration::from_secs(5), || gcs.target().0 == 1);
+
+    std::thread::spawn(move || listener.incoming().map(|s| s.unwrap()).collect::<Vec<_>>());
+    assert!(matches!(late.join().unwrap(), Err(Error::Cancelled)));
+    assert!(matches!(also_late.join().unwrap(), Err(Error::Cancelled)));
+    assert_eq!(gcs.link_urls(), vec![udp(port).to_url()]);
+    assert_eq!(gcs.target().0, 1);
+    let opened = |e: &CoreEvent| matches!(e, CoreEvent::LinkOpened { url } | CoreEvent::LinkAdded { url } if *url == slow.to_url());
+    assert!(!events.lock().unwrap().iter().any(opened));
+    gcs.disconnect();
+}
+
+/// The user picks another drone while MavCraft is still closing the old link
+/// for the one picked before: the last one picked is the one that is open.
+#[test]
+fn the_last_of_two_quick_connects_is_the_one_open() {
+    let (old, first, second) = (udp(14880), udp(14881), udp(14882));
+    let (closing, is_closing) = std::sync::mpsc::channel::<()>();
+    let (go_on, wait) = std::sync::mpsc::channel::<()>();
+    let hold = Mutex::new(Some((closing, wait)));
+    let old_url = old.to_url();
+    let gcs = Gcs::new(Arc::new(move |e| {
+        if matches!(&e, CoreEvent::LinkClosed { url, .. } if *url == old_url) {
+            if let Some((closing, wait)) = hold.lock().unwrap().take() {
+                closing.send(()).unwrap();
+                let _ = wait.recv_timeout(Duration::from_secs(10));
+            }
+        }
+    }));
+    gcs.connect(&old).unwrap();
+    let connect = |cfg: &LinkConfig| {
+        let (gcs, cfg) = (gcs.clone(), cfg.clone());
+        std::thread::spawn(move || gcs.connect(&cfg))
+    };
+    let a = connect(&first);
+    is_closing.recv_timeout(Duration::from_secs(5)).unwrap();
+    let b = connect(&second);
+    // It may finish first, or wait until the old link is closed.
+    sleep(Duration::from_millis(700));
+    go_on.send(()).unwrap();
+    let a = a.join().unwrap();
+    assert!(matches!(a, Ok(()) | Err(Error::Cancelled)), "{a:?}");
+    b.join().unwrap().unwrap();
+    assert_eq!(gcs.link_urls(), vec![second.to_url()]);
+    gcs.disconnect();
+    for port in [14880, 14881, 14882] {
+        wait_until("the port is free again", Duration::from_secs(3), || {
+            std::net::UdpSocket::bind(("127.0.0.1", port)).is_ok()
+        });
+    }
 }
 
 /// Adding a drone while the only other one's link is being reopened adds it:

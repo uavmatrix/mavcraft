@@ -28,6 +28,7 @@ import {
   startLogbook,
   useLogbook,
   simNotLogged,
+  wholeInterval,
   type Aircraft,
   type Flight,
   type LogbookView,
@@ -360,7 +361,7 @@ function FlightsTab({ view }: { view: LogbookView }) {
           ))}
         </table>
       )}
-      {edit && <FlightEditor flight={edit} view={view} onClose={() => setEdit(null)} />}
+      {edit && <FlightEditor key={edit.id} flight={edit} view={view} onClose={() => setEdit(null)} />}
     </div>
   );
 }
@@ -871,9 +872,9 @@ function AircraftDetail({ a, view }: { a: Aircraft; view: LogbookView }) {
                     <span className="inline-flex items-center gap-1 text-[11px] text-dim">
                       <input type="number" min={0} className="input num h-6 text-xs w-14" value={q.everyHours ?? ""} onChange={(e) => setPart(q.id, { everyHours: num(e.target.value) })} />
                       {t("logbook.every.h")}
-                      <input type="number" min={0} className="input num h-6 text-xs w-14" value={q.everyFlights ?? ""} onChange={(e) => setPart(q.id, { everyFlights: num(e.target.value) })} />
+                      <input type="number" min={0} className="input num h-6 text-xs w-14" value={q.everyFlights ?? ""} onChange={(e) => setPart(q.id, { everyFlights: wholeInterval(e.target.value) })} />
                       {t("logbook.every.fl")}
-                      <input type="number" min={0} className="input num h-6 text-xs w-14" value={q.everyDays ?? ""} onChange={(e) => setPart(q.id, { everyDays: num(e.target.value) })} />
+                      <input type="number" min={0} className="input num h-6 text-xs w-14" value={q.everyDays ?? ""} onChange={(e) => setPart(q.id, { everyDays: wholeInterval(e.target.value) })} />
                       {t("logbook.every.d")}
                     </span>
                   </td>

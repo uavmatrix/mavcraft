@@ -15,7 +15,7 @@
   "mapHelp": "Mở chế độ Bay mà không cần drone",
   "add": "Thêm drone",
   "addHelp": "Cắm cáp, hoặc nhập Connect ID trên trang của drone.",
-  "more": "{{n}} mục khác trong Kết nối",
+  "showAll": "Hiện tất cả ({{n}})",
   "forget": "Xóa {{name}}",
   "remove": "Xóa",
   "usbFound": "Tìm thấy bộ điều khiển bay trên {{port}}",

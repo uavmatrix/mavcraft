@@ -15,7 +15,7 @@
   "mapHelp": "Buka tampilan Terbang tanpa drone",
   "add": "Tambah drone",
   "addHelp": "Colokkan kabel, atau ketik Connect ID dari halaman drone.",
-  "more": "{{n}} lagi di Koneksi",
+  "showAll": "Tampilkan semua ({{n}})",
   "forget": "Hapus {{name}}",
   "remove": "Hapus",
   "usbFound": "Flight controller ditemukan di {{port}}",
