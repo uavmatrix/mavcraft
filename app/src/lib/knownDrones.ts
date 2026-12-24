@@ -71,6 +71,14 @@ export function noteDrones(list: KnownDrone[], now: (Omit<KnownDrone, "model" | 
   return out.sort((a, b) => b.seen - a.seen).slice(0, MAX);
 }
 
+/** `list` after the drone `from` on `link` was given the id `to`: still one drone, not a second one beside the old id. */
+export function withNewId(list: KnownDrone[], link: string, from: number, to: number): KnownDrone[] {
+  if (from === to || !list.some((d) => same(d, { link, sysid: from }))) return list;
+  // Heard with its new id already: only the old one goes.
+  if (list.some((d) => same(d, { link, sysid: to }))) return list.filter((d) => !same(d, { link, sysid: from }));
+  return list.map((d) => (same(d, { link, sysid: from }) ? { ...d, sysid: to } : d));
+}
+
 /**
  * `list` without the UAVcast drones whose connection is gone (`kept`: every
  * link still remembered). Earlier versions left the drone on the Start
@@ -103,6 +111,19 @@ export function startEntries(o: { known: KnownDrone[]; lastOpen: string[]; recen
 export function inOrder(entries: StartEntry[], order: string[]): StartEntry[] {
   const at = (e: StartEntry) => (order.includes(e.link) ? order.indexOf(e.link) : order.length);
   return [...entries].sort((a, b) => at(a) - at(b));
+}
+
+/**
+ * What to call a drone beside the others in `all`: its plain name, with its
+ * system id when another drone would be called the same ("Quadcopter 7"). A
+ * name the user gave it stays as it is; one given to its link too, unless
+ * several drones go by that link's name.
+ */
+export function numberedName(e: StartEntry, all: StartEntry[], plain: (e: StartEntry) => string, named: (link: string) => boolean): string {
+  const name = plain(e);
+  const d = e.drone;
+  if (!d || d.name) return name;
+  return all.some((o) => o.drone && (o.link === e.link || !named(e.link)) && o.drone.sysid !== d.sysid && plain(o) === name) ? `${name} ${d.sysid}` : name;
 }
 
 /** Drones on one link last heard within this long of each other were there together, ms. */

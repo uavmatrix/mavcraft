@@ -2,6 +2,7 @@ import { newWaypoint } from "./mission";
 import { describe, expect, it } from "vitest";
 import {
   breachAt,
+  deletePickedGeo,
   fenceHome,
   geoClickAt,
   useGeo,
@@ -265,6 +266,36 @@ describe("a circle around home", () => {
     expect(fenceToZones(f)).toEqual([zone]);
     // Saved while home isn't known: kept all the same.
     expect(fenceToZones(zonesToFence([zone]))).toEqual([zone]);
+  });
+});
+
+describe("the return point", () => {
+  it("goes when the last zone is deleted, so it can't end up in the next fence", () => {
+    const ret = { lat: 1, lon: 2 };
+    useGeo.setState({ zones: [newZone("circle", true, home, 200), newZone("circle", false, home, 50)], ret });
+    updateZone(1, null);
+    expect(useGeo.getState().ret).toEqual(ret);
+    updateZone(0, null);
+    expect(useGeo.getState()).toMatchObject({ zones: [], ret: null });
+  });
+});
+
+describe("the Delete key", () => {
+  it("deletes the picked zone or rally point, never one of the layer that isn't open", () => {
+    const [a, b] = [newZone("circle", true, home, 200), newZone("circle", false, home, 50)];
+    const rally = [{ ...home, alt: 50 }];
+    useGeo.setState({ layer: "fence", zones: [a, b], rally, sel: { kind: "zone", i: 1 }, fenceDirty: false, rallyDirty: false });
+    expect(deletePickedGeo()).toBe(true);
+    expect(useGeo.getState()).toMatchObject({ zones: [a], rally, sel: null, fenceDirty: true, rallyDirty: false });
+    // Nothing picked: still not a key for the mission's rows.
+    expect(deletePickedGeo()).toBe(true);
+    expect(useGeo.getState().zones).toEqual([a]);
+    useGeo.setState({ layer: "rally", sel: { kind: "rally", i: 0 } });
+    expect(deletePickedGeo()).toBe(true);
+    expect(useGeo.getState()).toMatchObject({ zones: [a], rally: [], sel: null, rallyDirty: true });
+    useGeo.setState({ layer: "mission", sel: { kind: "zone", i: 0 } });
+    expect(deletePickedGeo()).toBe(false);
+    expect(useGeo.getState().zones).toEqual([a]);
   });
 });
 

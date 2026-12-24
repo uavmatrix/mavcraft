@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fleetDrones, inOrder, noteDrones, ownName, startEntries, withoutOrphans, type KnownDrone } from "./knownDrones";
+import { fleetDrones, inOrder, noteDrones, numberedName, ownName, startEntries, withNewId, withoutOrphans, type KnownDrone } from "./knownDrones";
 
 const d = (o: Partial<KnownDrone> = {}): KnownDrone => ({ link: "serial:COM5:115200", sysid: 1, name: "", icon: "quad", class: "copter", model: null, color: "#f97316", seen: 100, battery: 80, aircraft: "", setup: [], ...o });
 
@@ -19,6 +19,22 @@ describe("noteDrones", () => {
   });
 });
 
+describe("withNewId", () => {
+  const link = d().link;
+  it("keeps one card for a drone that was given another id", () => {
+    const list = [d({ setup: ["compass"] }), d({ link: "udpin:0.0.0.0:14550" })];
+    const got = withNewId(list, link, 1, 7);
+    expect(got).toEqual([{ ...list[0], sysid: 7 }, list[1]]);
+    // Heard with its new id before the change was reported done.
+    const heard = d({ sysid: 7, seen: 300 });
+    expect(withNewId([heard, ...list], link, 1, 7)).toEqual([heard, list[1]]);
+  });
+  it("leaves drones alone that weren't known with the old id", () => {
+    const list = [d({ sysid: 3 })];
+    expect(withNewId(list, link, 1, 7)).toBe(list);
+  });
+});
+
 describe("ownName", () => {
   it("keeps a name given to the drone, also when its link has the same one", () => {
     expect(ownName("DF1", true, "")).toBe("DF1");
@@ -30,6 +46,28 @@ describe("ownName", () => {
   });
   it("tells drones that share a named link apart", () => {
     expect(ownName("Copter 3", false, "Boat")).toBe("Copter 3");
+  });
+});
+
+describe("numberedName", () => {
+  const e = (o: Partial<KnownDrone>) => ({ link: d(o).link, drone: d(o) });
+  const plain = (x: { drone: KnownDrone | null }) => x.drone?.name || "Quadcopter";
+  it("adds the id only to drones that would have the same name", () => {
+    const one = e({ sysid: 7 });
+    expect(numberedName(one, [one], plain, () => false)).toBe("Quadcopter");
+    const two = e({ sysid: 9 });
+    expect([one, two].map((x) => numberedName(x, [one, two], plain, () => false))).toEqual(["Quadcopter 7", "Quadcopter 9"]);
+  });
+  it("leaves a name the user gave alone", () => {
+    const all = [e({ sysid: 7, name: "Osprey" }), e({ sysid: 9, name: "Osprey" }), e({ sysid: 11 })];
+    expect(all.map((x) => numberedName(x, all, plain, () => false))).toEqual(["Osprey", "Osprey", "Quadcopter"]);
+  });
+  it("adds the id to a name given to a link only when several drones go by it", () => {
+    const osprey = () => "Osprey";
+    const all = [e({ sysid: 7 }), e({ sysid: 9, link: "tcpout:10.0.0.2:5760" })];
+    expect(all.map((x) => numberedName(x, all, osprey, () => true))).toEqual(["Osprey", "Osprey"]);
+    const same = [e({ sysid: 7 }), e({ sysid: 9 })];
+    expect(same.map((x) => numberedName(x, same, osprey, () => true))).toEqual(["Osprey 7", "Osprey 9"]);
   });
 });
 

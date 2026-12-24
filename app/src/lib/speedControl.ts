@@ -43,6 +43,12 @@ export async function changeSpeed(ms: number, targets: number[] = mapTargets()):
   return guarded({ kind: "speed", to: ms, now }, armed.length > 0, () => runPlan(plan, true));
 }
 
+/** Change the speed of the vehicle on the HUD, which the vehicle drawer shows, whatever is selected on the map. */
+export async function changeShownSpeed(ms: number): Promise<boolean> {
+  const sysid = useApp.getState().t?.sysid;
+  return sysid !== undefined && changeSpeed(ms, [sysid]);
+}
+
 /** Asks the Change speed control to open (from ⌘K or a shortcut). */
 export const useSpeedUi = create<{ openAt: number }>(() => ({ openAt: 0 }));
 

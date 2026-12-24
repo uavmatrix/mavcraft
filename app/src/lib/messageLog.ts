@@ -79,8 +79,8 @@ export interface LogItem {
   detail?: string;
   /** The text silences match, when the listed text has a vehicle name in front. */
   raw?: string;
-  /** Says that its vehicle's link is lost; "over" once that vehicle was heard again (endLinkLoss). */
-  linkLoss?: "now" | "over";
+  /** Says that its vehicle's link is lost, or that only its satellite link is left; "over" once that link is back (endLinkLoss). */
+  linkLoss?: "now" | "satellite" | "over";
   /** Logged while a demo ran: about simulated vehicles, dropped when the demo ends. */
   demo?: true;
 }
@@ -209,11 +209,15 @@ export const useMessageLog = create<LogState>((set, get) => ({
   goTo: (id) => set({ focus: { id, n: ++focusN } }),
 }));
 
-/** `sysid` is heard again: its "link lost" messages stay listed, but are no longer current. */
-export function endLinkLoss(sysid: number) {
+/**
+ * `sysid` is heard again: its "link lost" messages stay listed, but are no
+ * longer current. Heard over satellite it is still off its main link: those
+ * messages (`"satellite"`) end when it is back on that one.
+ */
+export function endLinkLoss(sysid: number, what: "now" | "satellite" = "now") {
   const app = useMessageLog.getState().app;
-  if (mirroring || !app.some((i) => i.linkLoss === "now" && i.sysid === sysid)) return;
-  useMessageLog.setState({ app: app.map((i) => (i.linkLoss === "now" && i.sysid === sysid ? { ...i, linkLoss: "over" as const } : i)) });
+  if (mirroring || !app.some((i) => i.linkLoss === what && i.sysid === sysid)) return;
+  useMessageLog.setState({ app: app.map((i) => (i.linkLoss === what && i.sysid === sysid ? { ...i, linkLoss: "over" as const } : i)) });
 }
 
 /** A demo is running: the app's messages from now on are about simulated vehicles (lib/demo.ts). */

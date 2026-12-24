@@ -36,7 +36,7 @@ import { lowLegAt, useLowLegs } from "../lib/clearance";
 import { useRowWindow } from "../lib/useRowWindow";
 import { rallyForFile } from "../lib/geofenceImport";
 import "../lib/surveyImport";
-import { openGeoItems, placedZones, useGeo } from "../lib/geofence";
+import { deletePickedGeo, openGeoItems, placedZones, useGeo } from "../lib/geofence";
 import { planExtent } from "../lib/planExtent";
 import { useSurvey } from "../lib/surveyState";
 import { useLanding } from "../lib/landingState";
@@ -257,7 +257,10 @@ export function PlanView() {
   // Delete key removes the selection when no field has focus.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.key === "Delete" || e.key === "Backspace") && !(e.target as HTMLElement).closest("input, select, textarea") && sel.length) {
+      if ((e.key !== "Delete" && e.key !== "Backspace") || (e.target as HTMLElement).closest("input, select, textarea")) return;
+      // Rows picked before the fence or the rally points were opened stay picked, but are out of view.
+      if (deletePickedGeo()) e.preventDefault();
+      else if (sel.length) {
         e.preventDefault();
         removeSel();
       }
@@ -348,7 +351,7 @@ export function PlanView() {
     // Mission, fence and rally from one file: one undo step.
     asOneStep(() => {
       s.set({ mission: f.mission, missionDirty: true, selectedWp: null });
-      if (f.fence.polygons.length || f.fence.circles.length) {
+      if (f.fence.polygons.length || f.fence.circles.length || f.fence.ret) {
         if (planSinks.fence) planSinks.fence.load(f.fence);
         else left.push(t("planImport.fence"));
       }

@@ -11,7 +11,7 @@ import { FIELDS, field, fieldLabel, fmtValue, isMav, level, rawToDisplay } from 
 import { mavCatalog, type MsgFields } from "../lib/mavFields";
 import { definePrefs } from "../lib/prefs";
 import { live, useApp } from "../lib/store";
-import { useUnits } from "../lib/units";
+import { unitsSig, useUnits } from "../lib/units";
 import { GROUPS, STATUS_FIELDS, TEXT_ROWS, buildRows, filterRows, rawValues, shapeOf, type Snapshot, type StatusGroup, type StatusRow } from "../lib/status";
 import { pinnedKeys } from "../lib/quickValues";
 import { useDrivers } from "../lib/pluginDrivers";
@@ -58,7 +58,7 @@ export function StatusDrawer() {
 
 function ValuesPane() {
   const { t, i18n } = useTranslation();
-  useUnits((u) => `${u.dist}${u.alt}${u.speed}${u.vspeed}${u.temp}`); // units change the row units
+  useUnits(unitsSig); // units change the row units
   const [q, setQ] = useState("");
   const [pinnedOnly, setPinnedOnly] = useState(false);
   const collapsed = useStatusPrefs((s) => s.collapsed);

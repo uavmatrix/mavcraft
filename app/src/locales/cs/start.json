@@ -18,7 +18,7 @@
   "mapHelp": "Otevřít pohled Létání bez dronu",
   "add": "Přidat dron",
   "addHelp": "Připojte kabel, nebo zadejte Connect ID ze stránky dronu.",
-  "more": "Ještě {{n}} v Připojeních",
+  "showAll": "Zobrazit všechny ({{n}})",
   "forget": "Odebrat {{name}}",
   "remove": "Odebrat",
   "usbFound": "Nalezen letový kontrolér na {{port}}",

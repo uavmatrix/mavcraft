@@ -1,7 +1,10 @@
 package com.uavmatrix.oxide
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.net.wifi.WifiManager
+import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.enableEdgeToEdge
@@ -24,6 +27,16 @@ class MainActivity : TauriActivity() {
     multicast = wifi.createMulticastLock("mavcraft-mavlink").apply {
       setReferenceCounted(false)
     }
+    askForLocalNetwork()
+  }
+
+  // From Android 17 the system drops all traffic with the local network, so
+  // telemetry and video from a drone's Wi-Fi, until the user allows it. Asked
+  // at every start until then; Android itself stops asking after two refusals.
+  private fun askForLocalNetwork() {
+    if (Build.VERSION.SDK_INT < 37) return
+    if (checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK) == PackageManager.PERMISSION_GRANTED) return
+    requestPermissions(arrayOf(Manifest.permission.ACCESS_LOCAL_NETWORK), LOCAL_NETWORK_REQUEST)
   }
 
   override fun onResume() {
@@ -48,5 +61,9 @@ class MainActivity : TauriActivity() {
     val c = WindowInsetsControllerCompat(window, window.decorView)
     c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
     c.hide(WindowInsetsCompat.Type.systemBars())
+  }
+
+  private companion object {
+    const val LOCAL_NETWORK_REQUEST = 37
   }
 }

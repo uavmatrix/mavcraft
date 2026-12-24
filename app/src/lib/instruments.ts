@@ -376,6 +376,15 @@ export function bearingTo(lat1: number, lon1: number, lat2: number, lon2: number
   return ((Math.atan2(y, x) / r) % 360 + 360) % 360;
 }
 
+/**
+ * How far right of its track the aircraft is, in metres. ArduPlane and Rover
+ * count left as positive (AP_L1_Control, AR_WPNav), PX4 right. ArduCopter
+ * sends only the distance, no side.
+ */
+export function rightOfTrack(t: Pick<Telemetry, "xtrack_error" | "firmware">): number {
+  return t.firmware === "ardupilot" ? -t.xtrack_error : t.xtrack_error;
+}
+
 /** HSI deviation bar offset in dots (±2.5 at most), from metres off track (right of track positive). */
 export function deviationDots(xtrack: number, dot: number): number {
   if (!isFinite(xtrack) || !(dot > 0)) return 0;

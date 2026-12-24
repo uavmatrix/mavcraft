@@ -13,7 +13,7 @@ import { live, type GadgetCfg } from "../lib/store";
 import { isStale } from "../lib/staleness";
 import { setAttr, setStyle, setText } from "../lib/domWrite";
 import { detailScale, labelColor, labelScale, valueOpacity, valueScale } from "../lib/gadgetLook";
-import { prefs, toDisplay, unitOf, useUnits } from "../lib/units";
+import { prefs, toDisplay, unitOf, unitsSig, useUnits } from "../lib/units";
 import {
   STANDARD_RATE,
   altHands,
@@ -24,6 +24,7 @@ import {
   bandColor,
   bearingTo,
   deviationDots,
+  rightOfTrack,
   fmtTimer,
   gaugeBands,
   armTime,
@@ -222,7 +223,7 @@ export function Instrument({
   returnFocus: () => void;
 }) {
   const kind = g.kind as InstKind;
-  useUnits((u) => `${u.alt}${u.speed}${u.vspeed}${u.dist}`);
+  useUnits(unitsSig);
   return (
     <div
       className="absolute inset-0"
@@ -756,7 +757,7 @@ function Compass({ g }: { g: GadgetCfg }) {
     place(wind.current, !!opt(g, "wind") && tel.has_wind && tel.wind_speed > 0.3, tel.wind_dir);
     if (hsi) {
       place(course.current, tel.has_nav, tel.target_bearing);
-      s.dev = ease(s.dev, deviationDots(tel.xtrack_error, dot), dt, 6);
+      s.dev = ease(s.dev, deviationDots(rightOfTrack(tel), dot), dt, 6);
       if (cdi.current) setAttr(cdi.current, "transform", `translate(${r1(-s.dev * 13)} 0)`);
     }
   });
