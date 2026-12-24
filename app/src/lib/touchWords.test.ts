@@ -17,7 +17,7 @@ const read = (t: Record<string, unknown>, key: string) => key.split(".").reduce<
 
 /** Words that only mean a mouse (but Turkish "yükseklik" is a height and "değişiklik" a change). Arabic, Hebrew, Chinese and Ukrainian say "press" for both, so only the right button counts there. */
 const MOUSE =
-  /click|clic(?!k)|cliqu|(?<!kse|şi)klik|klick|κλικ|клик|щ[её]л[кч]|клац|kattint|tıkla|nhấp|chuột|hiiren|muisknop|praw(?:y|ym)\b|botão direito|правой|правою|क्लिक|คลิก|クリック|클릭|右键|右鍵|أيمن|ימנית/i;
+  /click|щрак|spustel|pelės|clic(?!k)|cliqu|(?<!kse|şi)klik|klick|κλικ|клик|щ[её]л[кч]|клац|kattint|tıkla|nhấp|chuột|hiiren|muisknop|praw(?:y|ym)\b|botão direito|правой|правою|क्लिक|คลิก|クリック|클릭|右键|右鍵|أيمن|ימנית/i;
 
 describe("texts on a touch screen", () => {
   it.each(LANGUAGES.map((l) => l.code))("%s: no listed text mentions a click", (code) => {

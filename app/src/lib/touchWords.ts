@@ -208,6 +208,31 @@ const SWAPS: Record<LangCode, [from: string, to: string][]> = {
   vi: [["nhấp chuột phải", "nhấn giữ"], ["nhấn chuột phải", "nhấn giữ"], ["nhấp", "nhấn"]],
   "zh-Hans": [["右键点击", "长按"], ["右键单击", "长按"], ["右键", "长按"]],
   "zh-Hant": [["右鍵點擊", "長按"], ["在彈出視窗或「訊息」中的列上按右鍵", "長按彈出視窗或「訊息」中的列"], ["右鍵", "長按"]],
+  sk: [
+    ["kliknutím pravým tlačidlom", "dlhým stlačením"],
+    ["pravým kliknutím na roh", "dlhým stlačením rohu"],
+    ["pravým kliknutím na bod", "dlhým stlačením bodu"],
+    ["pravým kliknutím na vyskakovacie okno alebo riadok", "dlhým stlačením vyskakovacieho okna alebo riadka"],
+    ["pravým kliknutím", "dlhým stlačením"],
+    ["klikn", "ťukn"],
+  ],
+  bg: [
+    ["щракнете с десния бутон върху", "задръжте"],
+    ["щракнете с десния бутон", "задръжте"],
+    ["щракнете с десен бутон", "задръжте"],
+    ["щракнете на картата", "докоснете картата"],
+    ["щракнете върху", "докоснете"],
+    ["кликнете върху", "докоснете"],
+    ["щракнете", "докоснете"],
+    ["кликнете", "докоснете"],
+  ],
+  hr: [["desni klik", "dugi pritisak"], ["desno kliknite", "dugo pritisnite"], ["kliknite na ", "dodirnite "], ["kliknite", "dodirnite"]],
+  "sr-Latn": [["desni klik", "dug pritisak"], ["kliknite na ", "dodirnite "], ["kliknite", "dodirnite"]],
+  lt: [
+    ["dešiniuoju pelės klavišu spustelėkite", "palaikykite paspaudę"],
+    ["dešiniuoju pelės klavišu", "ilgu paspaudimu"],
+    ["spustelėkite", "palieskite"],
+  ],
 };
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
