@@ -15,6 +15,7 @@ import { fmtUnit } from "../lib/units";
 import { addWeatherGadget } from "./Gadgets";
 import { Row, SectionTitle } from "./ParamControls";
 import { Fold } from "./Fold";
+import { numFieldValue } from "./settings/NumField";
 import { OnOff } from "./HeadingLegend";
 import { locale } from "../lib/locale";
 
@@ -25,15 +26,22 @@ export function levelName(t: TFunction, l: Level | "auto"): string {
   return l.endsWith("hPa") ? t("weather.levelPressure", { h, p: l.replace("hPa", "") }) : t("weather.levelAgl", { h });
 }
 
+/** What a limit's box saves when it is left, in the units it is kept in; null for nothing (empty, not a number or unchanged). */
+export function limitValue(text: string, value: number, min: number, max: number, dim?: "speed" | "temp"): number | null {
+  const conv = (n: number) => (dim ? toDisplay(dim, n) : n);
+  const n = numFieldValue(text, limitText(value, dim), conv(value), conv(min), conv(max));
+  return n === null ? null : Math.min(max, Math.max(min, dim ? fromDisplay(dim, n) : n));
+}
+const limitText = (value: number, dim?: "speed" | "temp") => String(Math.round((dim ? toDisplay(dim, value) : value) * 10) / 10);
+
 function NumField({ value, set, dim, min, max, step = 1 }: { value: number; set: (v: number) => void; dim?: "speed" | "temp"; min: number; max: number; step?: number }) {
-  const shown = dim ? toDisplay(dim, value) : value;
-  const [v, setV] = useState(String(Math.round(shown * 10) / 10));
-  useEffect(() => setV(String(Math.round(shown * 10) / 10)), [shown]);
+  const shown = limitText(value, dim);
+  const [v, setV] = useState(shown);
+  useEffect(() => setV(shown), [shown]);
   const commit = () => {
-    const n = Number(v);
-    if (!Number.isFinite(n)) return setV(String(Math.round(shown * 10) / 10));
-    const si = dim ? fromDisplay(dim, n) : n;
-    set(Math.min(max, Math.max(min, si)));
+    const n = limitValue(v, value, min, max, dim);
+    if (n !== null) set(n);
+    setV(shown);
   };
   return (
     <>
