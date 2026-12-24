@@ -1057,6 +1057,7 @@
     "addedWaypoints_one": "已添加 {{count}} 个航点",
     "addedWaypoints_other": "已添加 {{count}} 个航点",
     "addedOverlay": "已将 {{name}} 添加为地图叠加层",
+    "addedOverlayBig": "已将 {{name}} 添加为地图叠加层。文件太大，无法保留：重启后请重新导入",
     "overlays": "地图叠加层",
     "show": "显示",
     "hide": "隐藏",

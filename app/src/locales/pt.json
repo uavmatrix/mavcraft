@@ -1080,6 +1080,7 @@
     "addedWaypoints_one": "{{count}} ponto de passagem adicionado",
     "addedWaypoints_other": "{{count}} pontos de passagem adicionados",
     "addedOverlay": "{{name}} adicionado como camada do mapa",
+    "addedOverlayBig": "{{name}} adicionado como camada do mapa. É grande demais para guardar: importe-o de novo após reiniciar",
     "overlays": "Camadas do mapa",
     "show": "Mostrar",
     "hide": "Ocultar",

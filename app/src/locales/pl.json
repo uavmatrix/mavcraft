@@ -1096,6 +1096,7 @@
     "addedWaypoints_one": "Dodano {{count}} punkt trasy",
     "addedWaypoints_other": "Dodano {{count}} punktów trasy",
     "addedOverlay": "Dodano {{name}} jako warstwę mapy",
+    "addedOverlayBig": "Dodano {{name}} jako warstwę mapy. Jest zbyt duża, by ją zachować: zaimportuj ją ponownie po restarcie",
     "overlays": "Warstwy mapy",
     "show": "Pokaż",
     "hide": "Ukryj",

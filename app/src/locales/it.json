@@ -1080,6 +1080,7 @@
     "addedWaypoints_one": "Aggiunto {{count}} waypoint",
     "addedWaypoints_other": "Aggiunti {{count}} waypoint",
     "addedOverlay": "Aggiunto {{name}} come livello sulla mappa",
+    "addedOverlayBig": "Aggiunto {{name}} come livello sulla mappa. È troppo grande per essere conservato: importalo di nuovo dopo un riavvio",
     "overlays": "Livelli sulla mappa",
     "show": "Mostra",
     "hide": "Nascondi",

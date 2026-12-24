@@ -1080,6 +1080,7 @@
     "addedWaypoints_one": "Am adăugat {{count}} punct de traseu",
     "addedWaypoints_other": "Am adăugat {{count}} de puncte de traseu",
     "addedOverlay": "Am adăugat {{name}} ca strat peste hartă",
+    "addedOverlayBig": "Am adăugat {{name}} ca strat peste hartă. Este prea mare pentru a fi păstrat: importați-l din nou după repornire",
     "overlays": "Straturi peste hartă",
     "show": "Arată",
     "hide": "Ascunde",

@@ -1095,6 +1095,7 @@
     "addedWaypoints_one": "Přidán {{count}} bod trasy",
     "addedWaypoints_other": "Přidáno {{count}} bodů trasy",
     "addedOverlay": "Přidáno {{name}} jako překryv mapy",
+    "addedOverlayBig": "Přidáno {{name}} jako překryv mapy. Na uložení je příliš velké: po restartu ho importujte znovu",
     "overlays": "Překryvy mapy",
     "show": "Zobrazit",
     "hide": "Skrýt",

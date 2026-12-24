@@ -1059,6 +1059,7 @@
     "addedWaypoints_one": "웨이포인트 {{count}}개 추가됨",
     "addedWaypoints_other": "웨이포인트 {{count}}개 추가됨",
     "addedOverlay": "{{name}}을(를) 지도 오버레이로 추가했습니다",
+    "addedOverlayBig": "{{name}}을(를) 지도 오버레이로 추가했습니다. 너무 커서 보관할 수 없으니 다시 시작한 후 다시 가져오세요",
     "overlays": "지도 오버레이",
     "show": "표시",
     "hide": "숨기기",

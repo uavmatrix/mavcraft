@@ -1059,6 +1059,7 @@
     "addedWaypoints_one": "経路点 {{count}} 件を追加しました",
     "addedWaypoints_other": "経路点 {{count}} 件を追加しました",
     "addedOverlay": "{{name}} を地図オーバーレイとして追加しました",
+    "addedOverlayBig": "{{name}} を地図オーバーレイとして追加しました。大きすぎて保存できないため、再起動後にもう一度インポートしてください",
     "overlays": "地図オーバーレイ",
     "show": "表示",
     "hide": "非表示",

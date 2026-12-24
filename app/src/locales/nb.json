@@ -1064,6 +1064,7 @@
     "addedWaypoints_one": "La til {{count}} waypoint",
     "addedWaypoints_other": "La til {{count}} waypoints",
     "addedOverlay": "La til {{name}} som kartoverlegg",
+    "addedOverlayBig": "La til {{name}} som kartoverlegg. Den er for stor til å beholdes: importer den på nytt etter en omstart",
     "overlays": "Kartoverlegg",
     "show": "Vis",
     "hide": "Skjul",

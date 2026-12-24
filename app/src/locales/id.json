@@ -1059,6 +1059,7 @@
     "addedWaypoints_one": "Menambahkan {{count}} waypoint",
     "addedWaypoints_other": "Menambahkan {{count}} waypoint",
     "addedOverlay": "Menambahkan {{name}} sebagai lapisan peta",
+    "addedOverlayBig": "Menambahkan {{name}} sebagai lapisan peta. Terlalu besar untuk disimpan: impor lagi setelah dimulai ulang",
     "overlays": "Lapisan peta",
     "show": "Tampilkan",
     "hide": "Sembunyikan",

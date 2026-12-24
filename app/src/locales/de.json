@@ -1064,6 +1064,7 @@
     "addedWaypoints_one": "{{count}} Wegpunkt hinzugefügt",
     "addedWaypoints_other": "{{count}} Wegpunkte hinzugefügt",
     "addedOverlay": "{{name}} als Kartenebene hinzugefügt",
+    "addedOverlayBig": "{{name}} als Kartenebene hinzugefügt. Zum Behalten zu groß: nach einem Neustart erneut importieren",
     "overlays": "Kartenebenen",
     "show": "Anzeigen",
     "hide": "Ausblenden",

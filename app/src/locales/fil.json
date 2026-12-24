@@ -1064,6 +1064,7 @@
     "addedWaypoints_one": "Nadagdagan ng {{count}} waypoint",
     "addedWaypoints_other": "Nadagdagan ng {{count}} na waypoint",
     "addedOverlay": "Idinagdag ang {{name}} bilang overlay sa mapa",
+    "addedOverlayBig": "Idinagdag ang {{name}} bilang overlay sa mapa. Masyado itong malaki para itabi: i-import ulit pagkatapos mag-restart",
     "overlays": "Mga overlay sa mapa",
     "show": "Ipakita",
     "hide": "Itago",
