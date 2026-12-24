@@ -5,6 +5,8 @@ const sent = vi.hoisted(() => [] as { mission?: unknown }[]);
 const tauri = vi.hoisted(() => ({ ready: false, on: {} as Record<string, () => void> }));
 
 vi.mock("./core", () => ({ core: {}, inTauri: true }));
+// It watches the network as soon as it is loaded in the app.
+vi.mock("./offline", () => ({ groundElevation: async () => null }));
 vi.mock("./windowTitle", () => ({ windowTitle: (t: string) => t }));
 vi.mock("@tauri-apps/api/event", () => ({
   listen: async () => () => {},
