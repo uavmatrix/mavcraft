@@ -176,12 +176,18 @@ export function VideoMenu() {
   // Keep the menu on screen.
   useLayoutEffect(() => {
     if (!at || !box.current) return setPos(null);
-    const r = box.current.getBoundingClientRect();
-    setPos({
-      x: Math.min(at.x, window.innerWidth - r.width - 6),
-      // Never above the top edge: a phone's screen can be lower than the menu, which then scrolls.
-      y: Math.max(6, Math.min(at.y, window.innerHeight - r.height - 6)),
-    });
+    const el = box.current;
+    const put = () => {
+      const r = el.getBoundingClientRect();
+      const next = menuSpot(at, { w: r.width, h: r.height }, { w: window.innerWidth, h: window.innerHeight });
+      setPos((p) => (p?.x === next.x && p.y === next.y ? p : next));
+    };
+    put();
+    if (!isMobile) return;
+    // A submenu that unfolds inside the menu makes it taller: it moves up to keep its last rows on the screen.
+    const grown = new ResizeObserver(put);
+    grown.observe(el);
+    return () => grown.disconnect();
   }, [at, s.videoSources.length, s.videoDetecting]);
 
   useEffect(() => {
@@ -634,6 +640,23 @@ function AddBtn({ hidden, onClick }: { hidden: boolean; onClick: () => void }) {
   );
 }
 
+/** Where a menu of `size` opened at `at` goes: inside the view, and never above its top edge (a menu taller than the view scrolls). */
+export function menuSpot(at: { x: number; y: number }, size: { w: number; h: number }, view: { w: number; h: number }) {
+  return { x: Math.min(at.x, view.w - size.w - 6), y: Math.max(6, Math.min(at.y, view.h - size.h - 6)) };
+}
+
+/**
+ * What opens and closes a submenu's row: hover or click with a mouse, only the tap on a touch screen.
+ * A tap also counts as the pointer coming in: with both, it would open the row and close it again.
+ */
+export function subRow(touch: boolean, disabled: boolean, setOpen: (next: boolean | ((open: boolean) => boolean)) => void) {
+  return {
+    onMouseEnter: touch ? undefined : () => void (disabled || setOpen(true)),
+    onMouseLeave: touch ? undefined : () => setOpen(false),
+    onClick: () => setOpen((open) => !open),
+  };
+}
+
 /** A row that opens a flyout to the side on hover or click; on a touch screen it unfolds under the row. */
 function Sub({ icon: Icon, label, children, disabled }: { icon: typeof Play; label: string; children: React.ReactNode; disabled?: boolean }) {
   const [open, setOpen] = useState(false);
@@ -652,12 +675,12 @@ function Sub({ icon: Icon, label, children, disabled }: { icon: typeof Play; lab
       top: Math.min(0, window.innerHeight - 6 - (r.top + p.height)),
     });
   }, [open]);
+  const on = subRow(isMobile, !!disabled, setOpen);
   return (
-    // A tap also counts as the pointer coming in: with both, the tap would open the row and close it again.
-    <div ref={row} className="relative" onMouseEnter={isMobile ? undefined : () => !disabled && setOpen(true)} onMouseLeave={isMobile ? undefined : () => setOpen(false)}>
+    <div ref={row} className="relative" onMouseEnter={on.onMouseEnter} onMouseLeave={on.onMouseLeave}>
       <button
         disabled={disabled}
-        onClick={() => setOpen(!open)}
+        onClick={on.onClick}
         className={`w-full flex items-center gap-2 px-3 h-7 text-start hover:bg-raised disabled:opacity-40 disabled:hover:bg-transparent ${open ? "bg-raised" : ""}`}
       >
         <Icon size={13} className="shrink-0 text-muted" />
