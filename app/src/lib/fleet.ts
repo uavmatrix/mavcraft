@@ -32,6 +32,7 @@ import { checkLoiterRestore, forgetOldRadius, onLoiterParam } from "./loiterRadi
 import { homesResetOnArm, newHomeWatch, rememberHome } from "./homeWatch";
 import { armTimer } from "./instruments";
 import { fmtUnit } from "./units";
+import { useKnownDrones, withNewId } from "./knownDrones";
 import { linkLabel } from "./linkLabel";
 import { forgetLinkNews, noteLinkBack, noteLinkLost } from "./linkNews";
 import { useLogs } from "./logs";
@@ -267,6 +268,14 @@ export function moveVehicleMeta(sysid: number, link: string, to: number) {
   // Kept by id alone: it was this drone's, so not the other one's with the old id.
   if (own === all[sysid]) delete next[sysid];
   s.setSettings({ vehicleMeta: next });
+}
+
+/** The drone `sysid` on `link` now has the id `to`: what is kept about it here moves along. */
+export function noteNewId(sysid: number, link: string, to: number) {
+  moveVehicleMeta(sysid, link, to);
+  const { list, set } = useKnownDrones.getState();
+  const next = withNewId(list, link, sysid, to);
+  if (next !== list) set({ list: next });
 }
 
 /** Moves names kept by id alone (older versions) to the link of the drone they were given. */
@@ -660,7 +669,7 @@ function finishIdMove(e: FleetJobEvent) {
   const m = idMoves.get(e.job);
   if (!m || (e.step !== "done" && e.step !== "failed" && e.step !== "skipped")) return;
   idMoves.delete(e.job);
-  if (e.step === "done") moveVehicleMeta(e.sysid, m.link, m.to);
+  if (e.step === "done") noteNewId(e.sysid, m.link, m.to);
 }
 
 export function registerJob(id: number, kind: Job["kind"], label: string, targets: number[], action?: FleetAction, names?: Record<number, string>) {
