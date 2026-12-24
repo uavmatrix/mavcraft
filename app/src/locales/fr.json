@@ -4279,7 +4279,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE : PWM par canal, jusqu'à 18 canaux (ArduPilot).",
       "manual_control": "MANUAL_CONTROL : roulis, tangage, gaz, lacet, axes supplémentaires et boutons (PX4, ArduSub)."
     },
-    "myGcsWarn": "Ce véhicule n'accepte la surcharge RC que depuis l'ID de station sol {{id}} (SYSID_MYGCS). Cette application est 255 : réglez SYSID_MYGCS à 255.",
+    "myGcsWarn": "Ce véhicule n'accepte la surcharge RC que depuis l'ID de station sol {{id}} (SYSID_MYGCS). Cette application est {{ours}} : réglez SYSID_MYGCS à {{ours}}.",
     "px4InputWarn": "PX4 ignore l'entrée manette lorsque COM_RC_IN_MODE est réglé ainsi.",
     "px4Allow": "Autoriser RC et manette",
     "rate": "Débit",

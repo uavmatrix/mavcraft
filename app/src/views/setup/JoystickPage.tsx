@@ -23,6 +23,7 @@ import {
   joyWaitText,
   stickMode,
   STICK_MODES,
+  takesOverrideFrom,
   useJoy,
   useStickRoles,
   VIRTUAL_AXIS_LABELS,
@@ -737,6 +738,7 @@ function OutputSettings({ profile, update, deviceKey, connected }: { profile: Pr
     </div>
   );
   const myGcs = paramValue(params, "SYSID_MYGCS", fw);
+  const ours = useApp((s) => s.settings.gcsSysid);
   const px4Mode = params.COM_RC_IN_MODE?.value;
   const effective = profile.output === "auto" ? (fw === "px4" ? "manual_control" : "rc_override") : profile.output;
   return (
@@ -753,8 +755,8 @@ function OutputSettings({ profile, update, deviceKey, connected }: { profile: Pr
           ))}
         </div>,
       )}
-      {fw !== "px4" && effective === "rc_override" && myGcs !== undefined && myGcs !== 255 && (
-        <p className="px-3 py-1.5 text-[11px] text-warn">{t("joystick.myGcsWarn", { id: myGcs })}</p>
+      {fw !== "px4" && effective === "rc_override" && myGcs !== undefined && !takesOverrideFrom(ours, myGcs, params.MAV_GCS_SYSID_HI?.value) && (
+        <p className="px-3 py-1.5 text-[11px] text-warn">{t("joystick.myGcsWarn", { id: myGcs, ours })}</p>
       )}
       {fw === "px4" && px4Mode !== undefined && (px4Mode === 0 || px4Mode === 4) && (
         <div className="px-3 py-1.5 flex items-center gap-2 text-[11px] text-warn">

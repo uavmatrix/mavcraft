@@ -4211,7 +4211,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE:每个通道的 PWM,最多 18 个通道(ArduPilot)。",
       "manual_control": "MANUAL_CONTROL:横滚、俯仰、油门、偏航、附加轴和按键(PX4、ArduSub)。"
     },
-    "myGcsWarn": "该飞行器仅接受来自地面站 ID {{id}} 的遥控覆盖(SYSID_MYGCS)。本应用的 ID 为 255:请将 SYSID_MYGCS 设为 255。",
+    "myGcsWarn": "该飞行器仅接受来自地面站 ID {{id}} 的遥控覆盖(SYSID_MYGCS)。本应用的 ID 为 {{ours}}:请将 SYSID_MYGCS 设为 {{ours}}。",
     "px4InputWarn": "当 COM_RC_IN_MODE 设为此值时,PX4 会忽略摇杆输入。",
     "px4Allow": "允许遥控和摇杆",
     "rate": "速率",
