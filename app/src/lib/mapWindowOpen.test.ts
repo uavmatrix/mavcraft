@@ -23,8 +23,6 @@ vi.mock("@tauri-apps/api/webviewWindow", () => ({
 import { detachMap, serveMapWindow } from "./mapWindow";
 import { useApp } from "./store";
 
-const settle = () => new Promise((r) => setTimeout(r, 20));
-
 describe("opening the map window", () => {
   beforeEach(() => {
     sent.length = 0;
@@ -34,7 +32,7 @@ describe("opening the map window", () => {
   it("counts as open although the window takes a moment to be there, until it closes", async () => {
     await serveMapWindow();
     await detachMap();
-    await settle();
+    await vi.dynamicImportSettled();
     expect(useApp.getState().mapDetached).toBe(true);
 
     // So it follows the plan.
