@@ -297,15 +297,17 @@ mod tests {
         (task.await.unwrap(), got)
     }
 
-    const STREAM: &[u8] = b"HTTP/1.1 200 OK\r\nContent-Type: multipart/x-mixed-replace; boundary=f\r\n\r\n\
+    const STREAM: &[u8] =
+        b"HTTP/1.1 200 OK\r\nContent-Type: multipart/x-mixed-replace; boundary=f\r\n\r\n\
         --f\r\nContent-Length: 3\r\n\r\none\r\n--f\r\nContent-Length: 3\r\n\r\ntwo\r\n";
 
     fn frames(got: &[VideoEvent]) -> Vec<&[u8]> {
-        let f = |e| match e {
-            &VideoEvent::Frame { ref data, .. } => Some(&data[..]),
-            _ => None,
-        };
-        got.iter().filter_map(f).collect()
+        got.iter()
+            .filter_map(|e| match e {
+                VideoEvent::Frame { data, .. } => Some(&data[..]),
+                _ => None,
+            })
+            .collect()
     }
 
     #[tokio::test]
