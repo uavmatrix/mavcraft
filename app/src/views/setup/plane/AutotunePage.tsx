@@ -7,17 +7,18 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { core } from "../../../lib/core";
 import { run } from "../../../lib/actions";
+import { hasBit } from "../../../lib/paramDocs";
 import { useApp, useVehicle } from "../../../lib/store";
 import { AUX_FUNCTIONS } from "../../../lib/apFunctions";
 import { AUTOTUNE_OPTION, autotuneStarts, minAirspeed } from "../../../lib/surfaces";
-import { ParamNumber, ParamSelect, SectionTitle } from "../../../components/ParamControls";
+import { ParamNumber, ParamSelect, SectionTitle, setParamBit } from "../../../components/ParamControls";
 import { Lead } from "../common";
 import { Notice } from "../hardware/common";
 
 const AXES = [
-  { bit: 1, key: "roll" },
-  { bit: 2, key: "pitch" },
-  { bit: 4, key: "yaw" },
+  { bit: 0, key: "roll" },
+  { bit: 1, key: "pitch" },
+  { bit: 2, key: "yaw" },
 ];
 
 const auxName = (v: number | undefined) => (v === undefined ? "–" : (AUX_FUNCTIONS.find(([n]) => n === v)?.[1] ?? String(v)));
@@ -56,7 +57,7 @@ export function PlaneAutotunePage() {
           <span className="text-muted w-[150px]">{t("plane.qwik.axes")}</span>
           {AXES.map((a) => (
             <label key={a.key} className="flex items-center gap-1">
-              <input type="checkbox" disabled={armed} checked={(axes & a.bit) !== 0} onChange={() => void run(core.setParam("AUTOTUNE_AXES", axes ^ a.bit), "plane.written", { n: 1 })} />
+              <input type="checkbox" disabled={armed} checked={hasBit(axes, a.bit)} onChange={(e) => void setParamBit("AUTOTUNE_AXES", a.bit, e.target.checked, "plane.written")} />
               {t(`plane.qwik.axis.${a.key}`)}
             </label>
           ))}
