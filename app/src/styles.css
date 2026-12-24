@@ -805,8 +805,6 @@ html[data-phone] .tools-header { flex-wrap: nowrap; justify-content: flex-start;
 html[data-phone] .tools-header > * { flex-shrink: 0; }
 html[data-phone] .setup-cards { padding: 14px 14px 20px; }
 html[data-phone] .setup-cards .setup-row { padding: 8px 12px; column-gap: 10px; }
-html[data-phone] .setup-cards :is(.setup-row, .fs-line) select.input { width: 168px; }
-html[data-phone] .setup-cards .stepper { width: 136px; }
 html[data-mobile] [data-video-menu] button { min-height: 36px; }
 html[data-mobile] [data-touch] { min-height: 32px; min-width: 32px; }
 /* Touch has no hover: the floating panels' drag handle is always shown, and bigger. */
@@ -1237,6 +1235,15 @@ html[data-edge] [data-full-screen] {
   }
   .setup-cards .setup-row select.input {
     width: 100%;
+    max-width: none;
+  }
+  /* The failsafe's limit and what follows go under each other too: side by side they covered each other. */
+  .fs-line {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .setup-cards .fs-line select.input {
+    flex: 1;
+    min-width: 0;
     max-width: none;
   }
 }
