@@ -187,6 +187,8 @@ export interface VehicleCommands {
   orbit: { method: "do_orbit" | "circle_mode" | "reposition"; mode: string; speed: boolean } | null;
   /** Modes in which Pause stops in place (MAV_CMD_DO_PAUSE_CONTINUE); elsewhere it switches to `hold`. */
   pause_in: string[];
+  /** The vehicle also flies to points in its hold mode (PX4), so Hold and Pause stop it there too. */
+  holds_in_hold?: boolean;
   /** Change altitude applies (flying vehicles). */
   change_alt: boolean;
   /** Which speed Change speed (DO_CHANGE_SPEED) sets: airspeed on planes, ground speed otherwise; null: none. */

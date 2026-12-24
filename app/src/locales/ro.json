@@ -4534,6 +4534,7 @@
       "land": "Aterizează aici de la {{alt}} m",
       "mission": "{{from}} → {{to}}: zboară misiunea încărcată",
       "hold": "{{from}} → {{to}}: se oprește unde este",
+      "holdHere": "Se oprește unde este",
       "rtlAltHere": "Deasupra punctului de start: urcă la {{alt}} m, apoi aterizează",
       "rtlHere": "Deasupra punctului de start: aterizează la propria altitudine RTL",
       "flyTo": "Zboară {{dist}} până la punctul de la {{alt}} m, apoi menține",

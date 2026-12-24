@@ -4469,6 +4469,7 @@
       "land": "Hạ cánh tại đây từ {{alt}} m",
       "mission": "{{from}} → {{to}}: bay nhiệm vụ đã tải lên",
       "hold": "{{from}} → {{to}}: dừng tại chỗ",
+      "holdHere": "Dừng tại chỗ",
       "rtlAltHere": "Ở trên home: lên {{alt}} m, rồi hạ cánh",
       "rtlHere": "Ở trên home: hạ cánh ở độ cao RTL riêng",
       "flyTo": "Bay {{dist}} tới điểm ở {{alt}} m, rồi giữ",

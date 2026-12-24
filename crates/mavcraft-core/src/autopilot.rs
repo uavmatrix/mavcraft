@@ -679,6 +679,7 @@ impl Kind {
             follow: follow_method(*self),
             orbit: orbit_method(*self),
             pause_in: pause_command_modes(*self),
+            holds_in_hold: moves_in_hold_mode(*self),
             change_alt: changes_altitude(*self),
             speed: speed_type(*self),
             speed_modes: speed_modes(*self),
@@ -829,6 +830,9 @@ pub struct Commands {
     /// MAV_CMD_DO_PAUSE_CONTINUE (it stays in the mode). In any other mode
     /// Pause switches to `hold`.
     pub pause_in: &'static [&'static str],
+    /// The vehicle also flies to points in its hold mode, so Hold and Pause
+    /// stop it there too. See [`moves_in_hold_mode`].
+    pub holds_in_hold: bool,
     /// Change altitude works (flying vehicles: Guided, or PX4 Hold, at the
     /// vehicle's position and the new height).
     pub change_alt: bool,
@@ -1205,6 +1209,15 @@ pub fn pause_method(k: Kind, mode: &str) -> Option<Pause> {
     Some(Pause::HoldMode {
         resumable: in_mission,
     })
+}
+
+/// Whether being in the hold mode doesn't mean the vehicle holds: PX4 flies to
+/// a DO_REPOSITION point (Fly to here, Change altitude), and a VTOL in forward
+/// flight its orbit, in Hold. Hold and Pause then send a DO_REPOSITION
+/// without a position, which PX4 takes as "stop here". ACFLY only says it is
+/// PX4, so it is left out.
+pub fn moves_in_hold_mode(k: Kind) -> bool {
+    k.supported() && k.firmware == Firmware::Px4 && k.flavor == Flavor::Stock
 }
 
 /// Whether Change altitude applies: vehicles that fly (Guided or PX4 Hold
@@ -2021,6 +2034,19 @@ mod tests {
             kind(AP, VehicleClass::Plane, Vtol::Yes),
             plane
         ));
+    }
+
+    #[test]
+    fn only_px4_moves_in_its_hold_mode() {
+        let px4 = kind(Firmware::Px4, VehicleClass::Copter, Vtol::No);
+        assert!(px4.commands().holds_in_hold);
+        let acfly = Kind {
+            flavor: Flavor::Acfly,
+            ..px4
+        };
+        assert!(!acfly.commands().holds_in_hold);
+        let copter = kind(Firmware::ArduPilot, VehicleClass::Copter, Vtol::No);
+        assert!(!copter.commands().holds_in_hold);
     }
 
     #[test]

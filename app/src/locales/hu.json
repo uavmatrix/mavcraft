@@ -4490,6 +4490,7 @@
       "land": "Itt száll le {{alt}} m-ről",
       "mission": "{{from}} → {{to}}: repüli a feltöltött missziót",
       "hold": "{{from}} → {{to}}: megáll, ahol van",
+      "holdHere": "Megáll, ahol van",
       "rtlAltHere": "Az otthon felett: {{alt}} m-re megy, majd leszáll",
       "rtlHere": "Az otthon felett: a saját RTL magasságán száll le",
       "flyTo": "{{dist}} távolságot repül a ponthoz {{alt}} m magasan, majd tart",

@@ -4466,6 +4466,7 @@
       "land": "從 {{alt}} m 在此降落",
       "mission": "{{from}} → {{to}}：飛行其已上傳的任務",
       "hold": "{{from}} → {{to}}：停在原地",
+      "holdHere": "停在原地",
       "rtlAltHere": "位於起飛點上方：升至 {{alt}} m，然後降落",
       "rtlHere": "位於起飛點上方：以其自身的返航高度降落",
       "flyTo": "飛行 {{dist}} 至 {{alt}} m 高的點，然後懸停",
