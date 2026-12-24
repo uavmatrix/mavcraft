@@ -517,6 +517,7 @@ function PreviewDialog({ action, targets, opts }: { action: ActionKind; targets:
   };
   const { common, partial } = fleetModes(targets);
   const spaced = SPACED.includes(action) && vehicles.length > 1;
+  const staggers = action === "rtl" && vehicles.length > 1;
   const num = (v: number, set: (n: number) => void, unit = "m", max?: number) => (
     <span className="inline-flex items-center gap-1">
       <input
@@ -582,7 +583,7 @@ function PreviewDialog({ action, targets, opts }: { action: ActionKind; targets:
           </label>
         </div>
       )}
-      {(action === "takeoff" || action === "flyMission" || action === "rtl" || action === "mode" || spaced) && (
+      {(action === "takeoff" || action === "flyMission" || staggers || action === "mode" || spaced) && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 border-b border-line/70 text-[12px]">
           {(action === "takeoff" || action === "flyMission") && (
             <>
@@ -602,7 +603,7 @@ function PreviewDialog({ action, targets, opts }: { action: ActionKind; targets:
               {settings.startGap > 0 && <span className="text-[11px] text-dim num">{t("fleet.preview.gapTotal", { s: Math.round(settings.startGap * (plan.sends - 1) * 10) / 10 })}</span>}
             </label>
           )}
-          {action === "rtl" && (
+          {staggers && (
             <>
               <label className="flex items-center gap-2">
                 {t("fleet.preview.stagger")} <HelpTip text={t("fleet.preview.staggerHelp")} />
