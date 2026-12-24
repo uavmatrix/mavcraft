@@ -533,6 +533,18 @@ fn a_held_servo_lets_go_when_the_joystick_leaves() {
     joy.enable(false).unwrap();
     dev.set("pad", "b0", 1.0);
     servo9(1900);
+    dev.unplug("pad");
+    servo9(1100);
+    pad(&dev);
+    wait_until("plugged in again", Duration::from_secs(2), || {
+        joy.status().connected
+    });
+
+    dev.set("pad", "b0", 0.0);
+    sleep(Duration::from_millis(200));
+    joy.enable(false).unwrap();
+    dev.set("pad", "b0", 1.0);
+    servo9(1900);
     gcs.fleet_run(FleetAction::Arm, vec![2]).unwrap();
     wait_until("vehicle 2 armed", Duration::from_secs(10), || {
         gcs.fleet().iter().any(|v| v.sysid == 2 && v.armed)
