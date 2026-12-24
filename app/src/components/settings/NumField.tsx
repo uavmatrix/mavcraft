@@ -1,14 +1,15 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 /**
- * What a NumField commits when it loses focus, or null for nothing. Unchanged
- * text commits nothing: the box shows a rounded value (394 ft for 120 m), and
- * committing that back would move the setting a little. Empty or invalid text
- * keeps the saved value.
+ * What a NumField commits when it loses focus, or null for nothing. `typed` is
+ * null for a box that was only visited: it shows a rounded value (394 ft for
+ * 120 m), and committing that back would move the setting a little. The same
+ * number typed is meant, and is committed. Empty or invalid text keeps the
+ * saved value.
  */
-export function numFieldValue(text: string, shown: string, value: number, min: number, max?: number): number | null {
-  const v = Number(text);
-  if (text === shown || text.trim() === "" || !isFinite(v)) return null;
+export function numFieldValue(typed: string | null, value: number, min: number, max?: number): number | null {
+  const v = Number(typed);
+  if (typed === null || typed.trim() === "" || !isFinite(v)) return null;
   const c = Math.max(min, max !== undefined ? Math.min(max, v) : v);
   return c !== value ? c : null;
 }
@@ -37,14 +38,13 @@ export function NumField({
   width?: string;
 }) {
   const shown = String(+value.toFixed(digits));
-  const [text, setText] = useState(shown);
-  useEffect(() => setText(shown), [shown]);
+  // What is being typed; null shows what is saved, also when a commit is rounded
+  // back to the same value (port 8554.4 → 8554).
+  const [typed, setTyped] = useState<string | null>(null);
   const commit = () => {
-    const c = numFieldValue(text, shown, value, min, max);
+    const c = numFieldValue(typed, value, min, max);
     if (c !== null) onCommit(c);
-    // Show what is saved now: a commit the caller rounds back to the same value
-    // (port 8554.4 → 8554) doesn't change `shown`, so the effect wouldn't reset it.
-    setText(shown);
+    setTyped(null);
   };
   return (
     <>
@@ -55,8 +55,8 @@ export function NumField({
         min={min}
         max={max}
         disabled={disabled}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
+        value={typed ?? shown}
+        onChange={(e) => setTyped(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
       />
