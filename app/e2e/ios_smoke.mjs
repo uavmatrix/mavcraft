@@ -2,8 +2,7 @@
 //   node app/e2e/ios_smoke.mjs <MavCraft.app> <vehicle simulator> <out dir> <device> <demo|link>
 // Two parts for each device, so GitHub's page shows how far a run is:
 //   demo: the page starts and keeps clear of the camera cutout, and the demo
-//         flies with its camera picture, map and plan. Takes the App Store
-//         pictures there.
+//         flies with its camera picture, map and plan.
 //   link: the app connects to a simulated vehicle over UDP, plays an RTP/H.264
 //         stream, picks both up again after it was frozen the way iOS freezes
 //         it in the background, and the vehicle then takes off on command.
@@ -62,9 +61,9 @@ async function turn(id) {
   await sleep(3000);
 }
 /** The picture as text in the log: the only way to it without signing in to GitHub. */
-async function toLog(png, width) {
+async function toLog(png) {
   const jpg = png.replace(/png$/, "jpg");
-  await run("sips", ["-s", "format", "jpeg", "-s", "formatOptions", width ? "60" : "90", ...(width ? ["-Z", String(width)] : []), png, "--out", jpg]);
+  await run("sips", ["-s", "format", "jpeg", "-s", "formatOptions", "60", "-Z", "1000", png, "--out", jpg]);
   const lines = readFileSync(jpg).toString("base64").match(/.{1,4000}/g);
   const n = jpg.split("/").pop();
   console.log(`::group::${n}\n${lines.map((l) => `@@${n} ${l}`).join("\n")}\n::endgroup::`);
@@ -143,10 +142,10 @@ async function videoMoves(ms) {
 
 async function check(name) {
   const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/-$/, "");
-  const shot = async (what, width = 1000) => {
+  const shot = async (what) => {
     const png = join(out, `${slug}-${what}.png`);
     await sim("io", id, "screenshot", png);
-    await toLog(png, width);
+    await toLog(png);
   };
   const step = (s) => console.log(`${name}: ${s}`);
   /** Fails the test, after the rest of it ran: a free Mac is rare, so one run should tell as much as it can. */
@@ -259,7 +258,7 @@ async function check(name) {
   }
 }
 
-/** The demo flies, with its camera picture, map and plan. Pictures at full size, for the App Store page. */
+/** The demo flies, with its camera picture, map and plan. */
 async function demo(shot, step) {
   await until("the demo", 40000, () =>
     page(`
@@ -273,21 +272,23 @@ async function demo(shot, step) {
   await until("the demo's camera to move", 10000, async () => (await clip()) !== before);
   await until("the demo to fly", 90000, async () => (await invoke("fleet_list")).some((v) => v.airborne && v.alt_rel > 5));
   await sleep(20000); // Until they are on their way.
-  await shot("store-fly", 0);
+  await shot("demo-fly");
   await page(`document.querySelector("button[title^='Swap']")?.click()`);
   await mapShows();
   await sleep(5000);
-  await shot("store-map", 0);
+  await shot("demo-map");
   await page(`document.querySelectorAll("nav button")[1].click()`);
   await until("the Plan page", 15000, () => page(`return !!document.querySelector("[data-testid=plan-write]")`));
   await mapShows();
   await sleep(5000);
-  await shot("store-plan", 0);
+  await shot("demo-plan");
   step("the demo flies, with camera, map and plan");
 }
 
-await check(DEVICE).catch((e) => {
-  console.error(`${DEVICE} FAILED: ${e.message}`);
+await check(DEVICE).catch(async (e) => {
+  // As a note on the run too: that stays when a frozen Mac takes its log with it.
+  console.log(`::error title=${DEVICE}, ${PART}::${e.message.replaceAll("\n", " ").slice(0, 500)}`);
+  await sleep(1000); // Until it is written.
   process.exit(1);
 });
 process.exit(0);

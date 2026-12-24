@@ -4,8 +4,7 @@ name: iOS
 #   simulator:  on PRs that touch the iOS parts: a debug build with a small test
 #               script in its page, driven on an iPhone and an iPad simulator
 #               against a simulated vehicle and an RTP/H.264 stream
-#               (app/e2e/ios_smoke.mjs). Screenshots are kept 1 day, also
-#               the demo in the sizes the App Store asks for.
+#               (app/e2e/ios_smoke.mjs). Screenshots are kept 1 day.
 #   testflight: for every published release, and by hand (Actions > iOS > Run
 #               workflow): a signed build, sent to App Store Connect. Testers get
 #               it in the TestFlight app once Apple has processed it (usually 10
@@ -47,12 +46,17 @@ concurrency:
 
 jobs:
   simulator:
-    name: iPhone and iPad simulators
+    name: ${{ matrix.device }} simulator
     if: github.event_name == 'pull_request'
+    # A machine for each: one with 7 GB of memory froze on the second device.
+    strategy:
+      fail-fast: false
+      matrix:
+        device: ["iPhone 17 Pro", "iPad mini (A17 Pro)"]
     # Apple silicon, even if GitHub has none free at times: re-run it then. On
     # an Intel one the simulators are too slow to test anything.
     runs-on: macos-26
-    timeout-minutes: 75
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -93,22 +97,14 @@ jobs:
           echo "APP=$app" >> "$GITHUB_ENV"
           echo "OUT=$RUNNER_TEMP/ios-smoke" >> "$GITHUB_ENV"
           sysctl hw.memsize hw.ncpu vm.swapusage
-      - name: "iPhone: demo, map and plan"
+      - name: Demo, map and plan
         if: (success() || failure()) && env.APP != ''
         timeout-minutes: 14
-        run: bash app/e2e/ios_drive.sh 12 "$APP" target/debug/examples/pair_demo "$OUT" "iPhone 17 Pro Max" demo
-      - name: "iPhone: link, video and takeoff"
+        run: bash app/e2e/ios_drive.sh 12 "$APP" target/debug/examples/pair_demo "$OUT" "${{ matrix.device }}" demo
+      - name: Link, video and takeoff
         if: (success() || failure()) && env.APP != ''
         timeout-minutes: 14
-        run: bash app/e2e/ios_drive.sh 12 "$APP" target/debug/examples/pair_demo "$OUT" "iPhone 17 Pro Max" link
-      - name: "iPad: demo, map and plan"
-        if: (success() || failure()) && env.APP != ''
-        timeout-minutes: 14
-        run: bash app/e2e/ios_drive.sh 12 "$APP" target/debug/examples/pair_demo "$OUT" "iPad Pro 13-inch (M5)" demo
-      - name: "iPad: link, video and takeoff"
-        if: (success() || failure()) && env.APP != ''
-        timeout-minutes: 14
-        run: bash app/e2e/ios_drive.sh 12 "$APP" target/debug/examples/pair_demo "$OUT" "iPad Pro 13-inch (M5)" link
+        run: bash app/e2e/ios_drive.sh 12 "$APP" target/debug/examples/pair_demo "$OUT" "${{ matrix.device }}" link
       - name: The app's own log
         if: always()
         run: tail -n 60 "$RUNNER_TEMP"/ios-smoke/*.err "$RUNNER_TEMP"/ios-smoke/*.log || true
@@ -116,7 +112,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: ios-smoke-${{ github.sha }}
+          name: ios-smoke-${{ strategy.job-index }}-${{ github.sha }}
           retention-days: 1
           path: ${{ runner.temp }}/ios-smoke/*.png
 
