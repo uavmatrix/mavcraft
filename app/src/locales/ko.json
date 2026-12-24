@@ -4468,6 +4468,7 @@
       "land": "{{alt}} m에서 이 자리에 착륙",
       "mission": "{{from}} → {{to}}: 업로드된 미션을 비행",
       "hold": "{{from}} → {{to}}: 있는 자리에서 정지",
+      "holdHere": "있는 자리에서 정지",
       "rtlAltHere": "홈 상공: {{alt}} m로 간 뒤 착륙",
       "rtlHere": "홈 상공: 자체 RTL 고도에서 착륙",
       "flyTo": "{{alt}} m 지점까지 {{dist}} 이동한 뒤 유지",

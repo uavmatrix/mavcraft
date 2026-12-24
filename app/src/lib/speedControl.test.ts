@@ -7,7 +7,7 @@ vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) })
 import type { FleetVehicle, VehicleCommands } from "./core";
 import { useFleet } from "./fleet";
 import { answer, useConfirm } from "./safety";
-import { changeSpeed } from "./speedControl";
+import { changeShownSpeed, changeSpeed } from "./speedControl";
 import { live, useApp } from "./store";
 import table from "./vehicleCommands.fixture.json";
 
@@ -46,5 +46,14 @@ describe("changeSpeed", () => {
     useFleet.setState({ vehicles: [veh(1, { active: true })], selection: [] } as never);
     expect(await changeSpeed(0)).toBe(false);
     expect(sent()).toEqual([]);
+  });
+
+  it("goes to the vehicle the drawer shows while the HUD is kept on it and another is selected", async () => {
+    useFleet.setState({ vehicles: [veh(1, { active: true }), veh(2, {})], selection: [2], hudPinned: true } as never);
+    useApp.setState({ t: { sysid: 1 } } as never);
+    expect(await changeShownSpeed(8)).toBe(true);
+    expect(sent()).toEqual([{ action: { kind: "changeSpeed", speed: 8 }, targets: [1] }]);
+    useApp.setState({ t: null } as never);
+    expect(await changeShownSpeed(8)).toBe(false);
   });
 });

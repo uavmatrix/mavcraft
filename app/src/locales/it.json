@@ -4533,6 +4533,7 @@
       "land": "Atterra qui da {{alt}} m",
       "mission": "{{from}} → {{to}}: vola la missione caricata",
       "hold": "{{from}} → {{to}}: si ferma dove si trova",
+      "holdHere": "Si ferma dove si trova",
       "rtlAltHere": "Sopra la base: sale a {{alt}} m, poi atterra",
       "rtlHere": "Sopra la base: atterra alla propria quota RTL",
       "flyTo": "Vola per {{dist}} fino al punto a {{alt}} m, poi mantiene",

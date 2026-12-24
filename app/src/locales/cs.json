@@ -4576,6 +4576,7 @@
       "land": "Přistane tady z výšky {{alt}} m",
       "mission": "{{from}} → {{to}}: letí nahranou misí",
       "hold": "{{from}} → {{to}}: zastaví, kde je",
+      "holdHere": "Zastaví, kde je",
       "rtlAltHere": "Nad domovem: stoupne do {{alt}} m a pak přistane",
       "rtlHere": "Nad domovem: přistane ve své výšce pro návrat",
       "flyTo": "Doletí {{dist}} do bodu ve výšce {{alt}} m a pak se udrží",

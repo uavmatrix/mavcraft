@@ -4533,6 +4533,7 @@
       "land": "Pousa aqui, a partir de {{alt}} m",
       "mission": "{{from}} → {{to}}: voa a missão enviada",
       "hold": "{{from}} → {{to}}: para onde está",
+      "holdHere": "Para onde está",
       "rtlAltHere": "Sobre a casa: vai a {{alt}} m, depois pousa",
       "rtlHere": "Sobre a casa: pousa na altitude de RTL própria",
       "flyTo": "Voa {{dist}} até o ponto a {{alt}} m, depois mantém a posição",
