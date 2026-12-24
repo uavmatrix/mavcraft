@@ -14,7 +14,7 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { useApp } from "../lib/store";
+import { heardTelemetry, useApp } from "../lib/store";
 import { useFleet } from "../lib/fleet";
 import { pluginManifest, pluginName, setAllOff, usePlugins } from "../lib/plugins";
 import { pluginTheme } from "../lib/pluginContent";
@@ -117,7 +117,7 @@ export function SafetyLayer() {
   const key = useApp((s) => s.settings.pluginTheme);
   const st = usePlugins((s) => s.state);
   const toasts = useApp((s) => s.toasts);
-  const tel = useApp((s) => s.t);
+  const tel = useApp(heardTelemetry);
   const armedN = useFleet((s) => s.vehicles.filter((v) => v.armed).length);
   const fleetN = useFleet((s) => s.vehicles.length);
   const pluginJobs = usePluginFlight((s) => s.jobs);
