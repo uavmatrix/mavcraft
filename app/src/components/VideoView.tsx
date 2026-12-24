@@ -1,6 +1,6 @@
 // One video stream. RTSP and RTP/UDP H.264/H.265 come from the core as encoded
 // frames and are decoded here with WebCodecs (hardware decode where available).
-// HTTP(S) URLs are treated as MJPEG and shown directly; capture devices
+// HTTP(S) URLs are MJPEG: the core sends their pictures the same way. Capture devices
 // (`capture:`) play through the webview's camera support (CaptureStream).
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
@@ -162,7 +162,6 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false,
   const away = useApp((s) => !standalone && s.detached.includes(url));
   // The Fly view's main video: the telemetry strip, cards and HUD keep clear of its name in the corner.
   const labelSpot = useVideoLabelSpot<HTMLDivElement>(label);
-  const mjpeg = useMjpeg(isMjpeg && !away ? url : null);
   const aspect = useApp((s) => s.settings.videoAspect[url]);
   const decoderPref = useApp((s) => s.settings.videoDecoder);
   const lowLatency = useApp((s) => s.settings.videoLowLatency);
@@ -183,7 +182,7 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false,
   const resumed = useResumed((s) => s.times);
 
   useEffect(() => {
-    if (!url || isMjpeg || away) return;
+    if (!url || away) return;
     setSound(NO_SOUND_INFO);
     let alive = true;
     const net: { r: NetStats | null; at: number } = { r: null, at: 0 };
@@ -208,8 +207,9 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false,
       setStatus(st);
       if (primary) useApp.getState().set({ videoState: st.code, videoDetail: st.detail ?? null });
     };
-    // Without WebCodecs the stream still runs, so it can be recorded.
-    const sink = hasWebCodecs
+    // Without WebCodecs the stream still runs, so it can be recorded. MJPEG needs none.
+    const canDecode = hasWebCodecs || isMjpeg;
+    const sink = canDecode
       ? createVideoSink(canvas.current!, onStatus, {
           prefs: () => ({ decoder: useApp.getState().settings.videoDecoder, lowLatency: useApp.getState().settings.videoLowLatency }),
           onFallback: (pref, detail) =>
@@ -226,7 +226,7 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false,
         })
       : statusOnlySink(onStatus);
     sinkRef.current = sink;
-    if (!hasWebCodecs) onStatus({ code: "video.noWebCodecs" });
+    if (!canDecode) onStatus({ code: "video.noWebCodecs" });
     // A playing stream that delivers no frames for STALL_S seconds is "stalled" (main stream only).
     let idle = 0;
     const fpsTimer = setInterval(() => {
@@ -279,16 +279,15 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false,
 
   // The HUD output draws the main stream's picture under its HUD.
   // Only while it plays: a stalled or reconnecting stream keeps its last
-  // picture on the canvas, which must not go out as live. MJPEG comes from
-  // another origin and can't be read back, so the output sends the HUD alone.
+  // picture on the canvas, which must not go out as live.
   const playingRef = useRef(false);
   playingRef.current = status.code === "video.playing";
   useEffect(() => {
-    if (away || isMjpeg) return;
+    if (away) return;
     const get = () => (playingRef.current ? canvas.current : null);
     setHudVideoSource(url, get, primary);
     return () => setHudVideoSource(url, null, primary, get);
-  }, [url, primary, away, isMjpeg]);
+  }, [url, primary, away]);
 
   // Sound on: a player for this view, and the core passes the stream's sound on.
   useEffect(() => {
@@ -333,32 +332,18 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false,
 
   if (away) return <Detached url={url} compact={compact} />;
 
-  const shown = isMjpeg ? { code: mjpeg.code, detail: null } : status;
-  const playing = shown.code === "video.playing";
+  const playing = status.code === "video.playing";
   // The frame rate in a corner, unless the HUD is over the picture: there it
   // covered the HUD's battery line (Stream stats still show it).
   const showFps = playing && !compact && hud === "off";
   return (
     <div className="absolute inset-0 bg-black overflow-hidden" style={{ containerType: "size" }} onContextMenu={(e) => openVideoMenu(e, url)}>
-      {isMjpeg ? (
-        <img
-          key={mjpeg.attempt}
-          ref={mjpeg.img}
-          src={url}
-          className={`absolute inset-0 m-auto ${aspect ? "object-fill" : "w-full h-full object-contain"} ${mjpeg.code === "video.mjpegError" ? "invisible" : ""}`}
-          style={aspectBox(aspect)}
-          alt=""
-          draggable={false}
-          onError={mjpeg.onError}
-        />
-      ) : (
-        <canvas ref={canvas} className={`absolute inset-0 m-auto ${aspect ? "object-fill" : "w-full h-full object-contain"}`} style={aspectBox(aspect)} />
-      )}
+      <canvas ref={canvas} className={`absolute inset-0 m-auto ${aspect ? "object-fill" : "w-full h-full object-contain"}`} style={aspectBox(aspect)} />
       {!playing && (
         <div className="absolute inset-0 grid place-items-center text-center px-4">
           <div>
-            <div className="text-muted text-sm">{t(shown.code, { codec: shown.detail })}</div>
-            {shown.detail && !compact && <div className="text-dim text-xs mt-1 num break-all">{shown.detail}</div>}
+            <div className="text-muted text-sm">{t(status.code, { codec: status.detail })}</div>
+            {status.detail && !compact && <div className="text-dim text-xs mt-1 num break-all">{status.detail}</div>}
             {!compact && <div className="text-dim text-xs mt-1 num">{url}</div>}
           </div>
         </div>
@@ -373,10 +358,10 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false,
       {statsOn && stats && !isMjpeg ? (
         <VideoStats url={url} stats={stats} compact={compact} label={label} />
       ) : (
-        ((showFps && !isMjpeg) || label) && (
+        (showFps || label) && (
           <div ref={labelSpot} className="absolute start-2 bottom-2 max-w-[60%] flex items-center gap-1.5 text-[10px] text-white/70 bg-black/40 rounded-sm px-1.5 py-0.5">
             {label && <SourceName url={url} className="text-white/90" />}
-            {showFps && !isMjpeg && <span className="num shrink-0">{fps} fps</span>}
+            {showFps && <span className="num shrink-0">{fps} fps</span>}
           </div>
         )
       )}
@@ -469,38 +454,4 @@ function RecBadge({ url }: { url: string }) {
       {t("video.rec")} {mmss}
     </div>
   );
-}
-
-/**
- * MJPEG over HTTP is shown by an <img>. It counts as playing once a frame has
- * arrived; a failed load shows a message and tries again every few seconds.
- */
-function useMjpeg(url: string | null) {
-  const img = useRef<HTMLImageElement>(null);
-  const [code, setCode] = useState("video.connecting");
-  const [attempt, setAttempt] = useState(0);
-  const resumed = useResumed((s) => s.times);
-
-  useEffect(() => {
-    setCode("video.connecting");
-    setAttempt((a) => (resumed ? a + 1 : 0));
-  }, [url, resumed]);
-
-  // A multipart stream doesn't fire "load" everywhere, so look for a frame.
-  useEffect(() => {
-    if (!url || code === "video.playing") return;
-    const id = setInterval(() => {
-      if ((img.current?.naturalWidth ?? 0) > 0) setCode("video.playing");
-    }, 300);
-    return () => clearInterval(id);
-  }, [url, code, attempt]);
-
-  // After an error, load again (a fresh <img>) in a few seconds.
-  useEffect(() => {
-    if (!url || code !== "video.mjpegError") return;
-    const id = setTimeout(() => setAttempt((a) => a + 1), 3000);
-    return () => clearTimeout(id);
-  }, [url, code, attempt]);
-
-  return { img, code, attempt, onError: () => setCode("video.mjpegError") };
 }

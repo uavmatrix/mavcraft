@@ -1,10 +1,27 @@
 import { describe, expect, it } from "vitest";
+import type { Telemetry } from "./core";
 import type { GadgetCfg } from "./store";
-import { QUICK_TILE, addField, pinnedKeys, quickCols, quickSize, removeField, replaceField, withFields } from "./quickValues";
+import { UNIT_PRESETS, unitsSig, useUnits } from "./units";
+import { QUICK_TILE, addField, pinnedKeys, quickCols, quickSize, removeField, replaceField, tileValue, withFields } from "./quickValues";
 
 const g = (fields: string[], p: Partial<GadgetCfg> = {}): GadgetCfg => ({ id: "q", kind: "quick", field: "", x: 0, y: 0, ...quickSize(fields.length, p.cols), fields, ...p });
 
 describe("quick values", () => {
+  it("follow a change of units", () => {
+    const t = { alt_rel: 30 } as Telemetry;
+    expect(tileValue("alt_rel", t).text).toBe("30.0");
+    useUnits.setState({ alt: "ft" });
+    try {
+      expect(tileValue("alt_rel", t).text).toBe("98.4");
+    } finally {
+      useUnits.setState(UNIT_PRESETS.metric);
+    }
+  });
+  it("redraw on a change of any unit, temperature too", () => {
+    const m = UNIT_PRESETS.metric;
+    const others = [{ dist: "ft" }, { alt: "ft" }, { speed: "kn" }, { vspeed: "ft/min" }, { temp: "F" }].map((p) => unitsSig({ ...m, ...p } as typeof m));
+    expect(new Set([unitsSig(m), ...others]).size).toBe(6);
+  });
   it("picks columns from the count unless set", () => {
     expect([1, 2, 4, 5, 9].map((n) => quickCols(n))).toEqual([1, 2, 2, 3, 3]);
     expect(quickCols(2, 4)).toBe(2);

@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { formatBytes, hlState, hlToast, isHighLatency, setHighLatency } from "./highLatency";
-import type { HighLatencyLink } from "./core";
+import i18n from "../i18n";
+import { formatBytes, hlState, hlToast, isHighLatency, setHighLatency, startHighLatency } from "./highLatency";
+import type { FleetVehicle, HighLatencyLink, Telemetry } from "./core";
+import { useFleet } from "./fleet";
+import { activeRows, endLinkLoss, groupRows, useMessageLog } from "./messageLog";
+import { useApp } from "./store";
 
 const link = (o: Partial<HighLatencyLink>): HighLatencyLink => ({
   url: "serial:/dev/ttyUSB1:19200",
@@ -33,10 +37,37 @@ describe("high latency links", () => {
   });
 
   it("says what the link is doing", () => {
-    expect(hlState(undefined).key).toBe("standby");
-    expect(hlState(link({})).key).toBe("standby");
-    expect(hlState(link({ active: true, hl2_age_ms: 4200 }))).toEqual({ key: "active", s: 4 });
-    expect(hlState(link({ active: false, hl2_age_ms: 90_000 })).key).toBe("standby");
+    expect(hlState(undefined, 0).key).toBe("standby");
+    expect(hlState(link({}), 0).key).toBe("standby");
+    expect(hlState(link({ active: true, hl2_age_ms: 4200 }), 1)).toEqual({ key: "active", s: 4 });
+    expect(hlState(link({ active: false, hl2_age_ms: 90_000 }), 1).key).toBe("standby");
+    // The vehicle is back on its main link, seconds after its last update over satellite.
+    expect(hlState(link({ active: true, hl2_age_ms: 4200 }), 0).key).toBe("standby");
+  });
+});
+
+describe("the satellite message", () => {
+  it("is a current problem until the main link is back", () => {
+    startHighLatency();
+    const fleet = (health: "ok" | "lost", high_latency: boolean) => useFleet.setState({ vehicles: [{ sysid: 1, health, high_latency } as FleetVehicle, { sysid: 2, health: "ok", high_latency: false } as FleetVehicle] });
+    const at = (high_latency: boolean, sysid = 1) => useApp.setState({ t: { sysid, high_latency } as Telemetry, telemetryStale: false, vehicleLost: false });
+    const active = () => activeRows(groupRows(useMessageLog.getState().app, true, 60_000), Date.now()).map((r) => r.item.text);
+    at(false);
+    useApp.getState().toast("warn", "Copter 1: link lost", { sysid: 1, linkLoss: true });
+    fleet("lost", false);
+    at(true);
+    fleet("lost", false);
+    // Heard again, over satellite.
+    fleet("ok", true);
+    endLinkLoss(1);
+    expect(active()).toEqual([i18n.t("highLatency.toastOn")]);
+    // Also when the user is on another vehicle by the time the main link is back.
+    at(false, 2);
+    fleet("ok", true);
+    expect(active()).toHaveLength(1);
+    fleet("ok", false);
+    expect(active()).toEqual([]);
+    expect(useMessageLog.getState().app).toHaveLength(2);
   });
 });
 

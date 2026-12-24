@@ -8,7 +8,7 @@ import type { TFunction } from "i18next";
 import i18n from "../i18n";
 import { BatteryFull, Boxes, CircleDot, Clock, CloudSun, Compass, Crosshair, Gauge, Navigation, Palette, GripHorizontal, LayoutGrid, Lock, Plane, Plug, Plus, Radar, Settings2, Waves, X } from "lucide-react";
 import { watchCanvasSize } from "../lib/canvasSize";
-import { field, fieldLabel, fmtValue, guessRange, hasName, isMav, level, MAV, mavValues, type Field, type Level } from "../lib/fields";
+import { field, fieldLabel, fmtValue, hasName, isMav, level, MAV, mavValues, startRange, type Field, type Level } from "../lib/fields";
 import { diveCardShown, subOf } from "../lib/sub";
 import { mavCatalog, mavSource, watchMavKeys } from "../lib/mavFields";
 import { FieldPicker, PickerPanel } from "./FieldPicker";
@@ -16,7 +16,7 @@ import { GadgetMenu, type GadgetActions } from "./GadgetMenu";
 import { GadgetLookPanel, useAnchoredPos, useCloseOutside } from "./GadgetLookPanel";
 import { axisColor, boxAttrs, boxStyle, contentStyle, detailScale, fitPatch, flightRowH, gridColor, packRows, labelColor, labelScale, panelFixedSize, partScale, valueOpacity, valueScale } from "../lib/gadgetLook";
 import { valuesOld } from "../lib/staleness";
-import { useUnits } from "../lib/units";
+import { unitsSig, useUnits } from "../lib/units";
 import { wrapCrossing } from "../lib/angles";
 import { setAttr, setStyle, setText } from "../lib/domWrite";
 import { live, useApp, type GadgetCfg, type GadgetKind } from "../lib/store";
@@ -228,9 +228,9 @@ function useDefaultFlightGadget() {
   }, [placed]);
 }
 
-/** Raw MAVLink fields have no known range: start dials and bars around the current value. */
+/** A graph scales itself; dials and bars on a raw MAVLink field need a range to start with. */
 const rawRange = (kind: GadgetKind, key: string, sample: number) =>
-  isMav(key) && kind !== "spark" ? guessRange(sample) : { min: undefined, max: undefined };
+  isMav(key) && kind !== "spark" ? startRange(key, sample) : { min: undefined, max: undefined };
 
 /**
  * Pin a value to the Quick values gadget (the first one, preferring the Fly
@@ -426,7 +426,7 @@ function GadgetFrame({ g: cfg, group }: { g: GadgetCfg; group?: GadgetGroup }) {
     } else if (g.h !== cfg.h || g.w !== cfg.w) updateGadget(cfg.id, { h: g.h, w: g.w });
   }, [cfg.id, cfg.h, g.h, cfg.w, g.w, fitKey]);
   const { t } = useTranslation();
-  useUnits((u) => `${u.dist}${u.alt}${u.speed}${u.vspeed}`); // re-render on a unit change
+  useUnits(unitsSig); // re-render on a unit change
   // The link went quiet: these values are the last ones heard, not the present ones.
   const old = useApp(valuesOld);
   const f = field(g.field);

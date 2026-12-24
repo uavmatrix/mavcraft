@@ -46,7 +46,7 @@ export function ShareVideoKeeper() {
     if (!live) return "";
     const url = s.settings.videoAutoStart && s.settings.videoUrl && !s.detached.includes(s.settings.videoUrl) ? s.settings.videoUrl : s.demo && !mainPanelOut(s) ? DEMO_CAMERA : "";
     if (keepable(url)) return output && !hasWebCodecs ? url : "";
-    return /^https?:/i.test(url) ? "" : url;
+    return url;
   });
   if (!(urls && hasWebCodecs) && !view) return null;
   return (

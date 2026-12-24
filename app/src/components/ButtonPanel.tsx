@@ -108,6 +108,7 @@ import { MAX_SPEED, speedLabelKey, validSpeed } from "../lib/speed";
 import { MenuBox, Item, Sep, MoveItems, type MoveTo } from "./GadgetMenu";
 import { SlideToConfirm } from "./SlideToConfirm";
 import { modeLabelOf } from "../lib/modeLabel";
+import { onScreen } from "../lib/onScreen";
 import { btnSizes, btnStyle, ownSizeStyle, packRows, panelTitleH } from "../lib/gadgetLook";
 import { ButtonSizeFields } from "./ButtonSizeFields";
 import { arrow } from "../lib/bidi";
@@ -274,6 +275,10 @@ export function useButtonStates(buttons: ActionButton[]) {
 
 const inField = (el: EventTarget | null) => el instanceof HTMLElement && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
 
+/** Whether a key press may go to the buttons: not a repeat, not typed in a field, and no dialog is open. */
+export const keyFree = (e: Pick<KeyboardEvent, "repeat" | "defaultPrevented" | "target">) =>
+  !e.repeat && !e.defaultPrevented && !inField(e.target) && !onScreen("[role=dialog], [role=alertdialog]");
+
 /** Whether a slide for this action reads as a danger (red). */
 export function dangerous(a: ButtonAction, ctx: ButtonCtx): boolean {
   if (a.type === "disarm") return true;
@@ -434,7 +439,7 @@ export function useButtonPresser(buttons: ActionButton[]) {
   useEffect(() => {
     if (!keyed.length) return;
     const down = (e: KeyboardEvent) => {
-      if (e.repeat || e.defaultPrevented || inField(e.target) || document.querySelector("[role=dialog]")) return;
+      if (!keyFree(e)) return;
       const k = keyName(e);
       const b = k && keyed.find((x) => x.key === k);
       if (!b) return;
