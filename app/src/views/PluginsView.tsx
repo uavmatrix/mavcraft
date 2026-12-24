@@ -168,8 +168,9 @@ function Detail({ l }: { l: Listing }) {
   const armed = useFleet((s) => s.vehicles.some((v) => v.armed));
   const m = l.manifest;
   const inst = l.installed;
-  // Its manifest can't be read: only the reason and what turns it off are known.
-  const unread = !!inst && !inst.manifest && !l.entry;
+  // Its manifest can't be read: what this version may do isn't known. The registry
+  // can name it, but may hold another version.
+  const unread = !!inst && !inst.manifest;
   const kindNote = t(`plugins.kind.${kindKey(m)}`);
   return (
     <div className="flex flex-col gap-2.5 p-3 min-w-0" data-testid="plugin-detail">
