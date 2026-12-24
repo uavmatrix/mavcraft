@@ -151,6 +151,8 @@ export function tunePrefix(params: Params, fw?: string | null): { atc: string; m
   if (fw !== "ardupilot") return null;
   // A traditional helicopter has no thrust curve or motor battery scaling.
   if (has("H_RSC_MODE")) return null;
+  // ArduSub has Copter's names for its thrusters, but these values are for propellers in air.
+  if (has("JS_GAIN_DEFAULT")) return null;
   if (has("Q_A_RAT_RLL_P")) return { atc: "Q_A", mot: "Q_M", psc: "Q_P" };
   if (has("ATC_RAT_RLL_P") && has("MOT_THST_EXPO")) return { atc: "ATC", mot: "MOT", psc: "PSC" };
   return null;

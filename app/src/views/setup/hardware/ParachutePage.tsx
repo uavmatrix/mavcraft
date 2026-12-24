@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { AlertTriangle, CheckCircle2, CircleSlash, Info } from "lucide-react";
 import { core } from "../../../lib/core";
 import { errorText, readNewParams, run } from "../../../lib/actions";
+import { hasBit } from "../../../lib/paramDocs";
 import { channelWith, moveAssignment, servoChannels } from "../../../lib/hardware";
 import {
   AUX_3POS,
@@ -30,7 +31,7 @@ import {
 } from "../../../lib/parachute";
 import { channelInUse, outputInUse } from "../../../lib/inUse";
 import { useApp, useVehicle } from "../../../lib/store";
-import { ParamNumber, Row, SectionTitle, useParam } from "../../../components/ParamControls";
+import { ParamNumber, Row, SectionTitle, setParamBit, useParam } from "../../../components/ParamControls";
 import { ParachuteArt } from "../../../components/ParachuteArt";
 import { SlideToConfirm } from "../../../components/SlideToConfirm";
 import { Lead } from "../common";
@@ -103,7 +104,7 @@ function ApParachutePage() {
     if (on && params.CHUTE_TYPE === undefined) await fetchSettings(CHUTE_PARAMS, ["CHUTE_TYPE"]);
   };
   const setMech = (m: "servo" | "relay") => void write([["CHUTE_TYPE", m === "servo" ? TYPE_SERVO : 0]]);
-  const setOpt = (bit: number, on: boolean) => void write([["CHUTE_OPTIONS", on ? opts | bit : opts & ~bit]]);
+  const setOpt = (bit: number, on: boolean) => void setParamBit("CHUTE_OPTIONS", bit, on, "hardware.chute.saved");
 
   const test = async () => {
     setTesting(true);
@@ -242,8 +243,8 @@ function ApParachutePage() {
           <ParamNumber name="CHUTE_CRT_SINK" label={t("hardware.chute.sink")} help={t("hardware.chute.sinkHelp")} unit="m/s" min={0} max={15} />
           {params.CHUTE_OPTIONS !== undefined && (
             <>
-              <OptionRow label={t("hardware.chute.holdOpen")} help={t("hardware.chute.holdOpenHelp")} on={(opts & OPT_HOLD_OPEN) !== 0} disabled={armed} onChange={(v) => setOpt(OPT_HOLD_OPEN, v)} />
-              <OptionRow label={t("hardware.chute.skipDisarm")} help={t("hardware.chute.skipDisarmHelp")} on={(opts & OPT_SKIP_DISARM) !== 0} disabled={armed} onChange={(v) => setOpt(OPT_SKIP_DISARM, v)} warn />
+              <OptionRow label={t("hardware.chute.holdOpen")} help={t("hardware.chute.holdOpenHelp")} on={hasBit(opts, OPT_HOLD_OPEN)} disabled={armed} onChange={(v) => setOpt(OPT_HOLD_OPEN, v)} />
+              <OptionRow label={t("hardware.chute.skipDisarm")} help={t("hardware.chute.skipDisarmHelp")} on={hasBit(opts, OPT_SKIP_DISARM)} disabled={armed} onChange={(v) => setOpt(OPT_SKIP_DISARM, v)} warn />
             </>
           )}
 
