@@ -15,7 +15,7 @@ vi.mock("@tauri-apps/api/webviewWindow", () => ({
 vi.mock("@tauri-apps/api/event", () => ({ emit: async () => {} }));
 
 import { useApp } from "./store";
-import { showAsCard, showInPanel, showInWindow, showVideoUnderHud, stopEverywhere, videoPlaces, videoWindowLabel } from "./video";
+import { detachVideo, replaceStream, showAsCard, showInPanel, showInWindow, showVideoUnderHud, stopEverywhere, videoPlaces, videoWindowLabel } from "./video";
 
 const st = () => useApp.getState().settings;
 const tiles = () => st().videoTiles.map((t) => t.url);
@@ -131,5 +131,55 @@ describe("where a found camera plays, and moving it", () => {
     useApp.getState().setSettings({ minimized: ["mainPanel"], mainView: "video" } as never);
     await showInPanel("rtsp://a");
     expect(st().minimized).toEqual(["mainPanel"]);
+  });
+});
+
+describe("another format for a USB camera", () => {
+  const url = "capture:?id=1&name=Cam";
+  const next = `${url}&w=1280&h=720&fps=30`;
+  const aim = { sysid: 1, gimbal: null, camera: null, fov: null };
+
+  beforeEach(() => {
+    vi.stubGlobal("document", { querySelector: () => null });
+    open.clear();
+    closed.length = 0;
+    useApp.getState().setSettings({
+      videoAutoStart: true,
+      videoUrl: url,
+      videoTiles: [],
+      videoNames: { [url]: "Belly cam", other: "Nose" },
+      videoVehicle: { [url]: 0 },
+      videoAspect: { [url]: 1.5 },
+      videoTapAim: { [url]: aim },
+      videoWindowHudFor: {},
+      videoStats: ["other", url],
+      videoAudio: [url],
+      minimized: ["telemetry"],
+    } as never);
+    useApp.setState({ detached: [] } as never);
+  });
+
+  it("keeps the camera's name, vehicle, aim, stats and sound", async () => {
+    await replaceStream(url, next);
+    expect(st()).toMatchObject({
+      videoUrl: next,
+      videoNames: { [next]: "Belly cam", other: "Nose" },
+      videoVehicle: { [next]: 0 },
+      videoAspect: { [next]: 1.5 },
+      videoTapAim: { [next]: aim },
+      videoStats: ["other", next],
+      videoAudio: [next],
+      minimized: ["telemetry"],
+    });
+    expect(JSON.stringify([st().videoNames, st().videoStats])).not.toContain(`"${url}"`);
+  });
+
+  it("opens the camera's own window again with it, not a second copy in the main window", async () => {
+    await detachVideo(url, true);
+    await replaceStream(url, next);
+    expect(closed).toEqual([videoWindowLabel(url)]);
+    expect([...open]).toEqual([videoWindowLabel(next)]);
+    expect(useApp.getState().detached).toContain(next);
+    expect(st().videoWindowHudFor[next]).toBe(true);
   });
 });

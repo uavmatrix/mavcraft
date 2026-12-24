@@ -91,7 +91,7 @@ function CaptureFormatSub({ url, done }: { url: string; done: () => void }) {
   const c = parseCapture(url);
   if (!c) return null;
   const set = (f: { w: number; h: number; fps: number } | null) => {
-    replaceStream(url, withFormat(url, f));
+    void replaceStream(url, withFormat(url, f));
     done();
   };
   return (
