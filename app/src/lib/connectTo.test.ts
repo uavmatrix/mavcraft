@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { connectTo } from "./connectTo";
+import { connectAnother, connectTo } from "./connectTo";
 import { core, type FleetVehicle } from "./core";
 import { resetActiveSwitch, useFleet } from "./fleet";
 import { useApp } from "./store";
@@ -59,5 +59,17 @@ describe("connecting to one of several drones on a link", () => {
     await connectTo("tcpout:10.0.0.9:5760");
     expect(useApp.getState().toasts).toEqual([]);
     expect(useApp.getState().settings.recentLinks).toEqual(recentLinks);
+  });
+  it("adding one more drone says nothing when the user disconnected meanwhile, and says any other failure", async () => {
+    useApp.setState({ toasts: [] });
+    const addLink = vi.spyOn(core, "addLink").mockRejectedValue({ code: "cancelled" });
+    expect(await connectAnother("tcpout:10.0.0.9:5760", true)).toBe(false);
+    expect(useApp.getState().toasts).toEqual([]);
+    addLink.mockRejectedValue({ code: "io", detail: "refused" });
+    expect(await connectAnother("tcpout:10.0.0.9:5760", true)).toBe(false);
+    expect(useApp.getState().toasts).toHaveLength(1);
+    addLink.mockResolvedValue();
+    expect(await connectAnother("tcpout:10.0.0.9:5760", true)).toBe(true);
+    expect(addLink).toHaveBeenLastCalledWith("tcpout:10.0.0.9:5760", true);
   });
 });

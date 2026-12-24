@@ -1971,6 +1971,46 @@ fn a_link_that_opens_late_does_not_take_over() {
     gcs.disconnect();
 }
 
+/// The user picks another drone while MavCraft is still closing the old link
+/// for the one picked before: the last one picked is the one that is open.
+#[test]
+fn the_last_of_two_quick_connects_is_the_one_open() {
+    let (old, first, second) = (udp(14880), udp(14881), udp(14882));
+    let (closing, is_closing) = std::sync::mpsc::channel::<()>();
+    let (go_on, wait) = std::sync::mpsc::channel::<()>();
+    let hold = Mutex::new(Some((closing, wait)));
+    let old_url = old.to_url();
+    let gcs = Gcs::new(Arc::new(move |e| {
+        if matches!(&e, CoreEvent::LinkClosed { url, .. } if *url == old_url) {
+            if let Some((closing, wait)) = hold.lock().unwrap().take() {
+                closing.send(()).unwrap();
+                let _ = wait.recv_timeout(Duration::from_secs(10));
+            }
+        }
+    }));
+    gcs.connect(&old).unwrap();
+    let connect = |cfg: &LinkConfig| {
+        let (gcs, cfg) = (gcs.clone(), cfg.clone());
+        std::thread::spawn(move || gcs.connect(&cfg))
+    };
+    let a = connect(&first);
+    is_closing.recv_timeout(Duration::from_secs(5)).unwrap();
+    let b = connect(&second);
+    // It may finish first, or wait until the old link is closed.
+    sleep(Duration::from_millis(700));
+    go_on.send(()).unwrap();
+    let a = a.join().unwrap();
+    assert!(matches!(a, Ok(()) | Err(Error::Cancelled)), "{a:?}");
+    b.join().unwrap().unwrap();
+    assert_eq!(gcs.link_urls(), vec![second.to_url()]);
+    gcs.disconnect();
+    for port in [14880, 14881, 14882] {
+        wait_until("the port is free again", Duration::from_secs(3), || {
+            std::net::UdpSocket::bind(("127.0.0.1", port)).is_ok()
+        });
+    }
+}
+
 /// Adding a drone while the only other one's link is being reopened adds it:
 /// the one that is away stays and comes back.
 #[test]
