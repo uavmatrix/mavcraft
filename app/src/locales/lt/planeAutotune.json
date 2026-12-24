@@ -1,0 +1,36 @@
+{
+  "lead": "AUTOTUNE skrenda kaip FBWA ir mokosi posvyrio, polinkio ir posūkio stiprinimų iš jūsų svirtelės judesių. Lėktuvui su numatytaisiais stiprinimais jo reikia anksti: jie tik pradinis taškas.",
+  "level": "Kiek griežtai",
+  "levelHelp": "AUTOTUNE_LEVEL. Naudokite 6 pirmam derinimui daugumai lėktuvų, 2 ar 3 dideliam planeriui. Aukštesnę reikšmę – tik po gero pirmo derinimo.",
+  "levelKeep": "0: palikti mano posvyrio ir polinkio greičius",
+  "levelUsual": "6: daugumai lėktuvų",
+  "noAxes": "Nė viena ašis nepasirinkta, todėl AUTOTUNE nėra ko derinti.",
+  "yawOff": "Šiame lėktuve posūkis praleidžiamas: jo posūkio greičio valdiklis išjungtas (YAW_RATE_ENABLE yra 0). Daugumai lėktuvų tai normalu.",
+  "startWith": "AUTOTUNE paleidžiamas:",
+  "slot": "režimo jungiklio padėtis {{n}}",
+  "switch": "RC{{n}} perjungtas į aukštą padėtį",
+  "noStart": "Kol kas niekas radijo pulte nepaleidžia AUTOTUNE. Suteikite jam padėtį režimo jungiklyje arba atskirą jungiklį, kuris derina režimu, kuriuo skrendate:",
+  "toModes": "Atverti Skrydžio režimus",
+  "useChannel": "Naudoti AUTOTUNE",
+  "before": "Prieš skrydį",
+  "prep": {
+    "1": "Kalibruokite radiją, kad pilna svirtelės amplitudė duotų pilną eigą.",
+    "2": "Patikrinkite kiekvieną valdymo plokštumą puslapyje Valdymo plokštumos. AUTOTUNE negali išgelbėti lėktuvo su apverstu paviršiumi.",
+    "3": "Nustatykite mažiausią ir didžiausią oro greitį, o jei yra oro greičio jutiklis – jį kalibruokite.",
+    "4": "Pasirinkite ramią dieną ir antrą asmenį, kuris garsiai perskaitytų pranešimus."
+  },
+  "scaling": "Greitis, kuriam skirti stiprinimai",
+  "scalingHelp": "SCALING_SPEED. Prieš derinant nustatykite jį artimą kreiserio greičiui. Vėliau pakeitus, derinimas sugenda.",
+  "flight": "Derinimo skrydis",
+  "slow": "Mokosi tik virš {{v}} m/s, tai yra mažiausias lėktuvo oro greitis.",
+  "steps": {
+    "1": "Pakilkite FBWA ar MANUAL režimu, pakilkite iki saugaus aukščio ir perjunkite į AUTOTUNE.",
+    "2": "Posvyris: greitai pastumkite svirtelę į vieną pusę, laikykite, kol lėktuvas pasvyra, tada greitai į kitą pusę.",
+    "3": "Kartokite su trumpomis pauzėmis, kol pranešimas pasakys, kad posvyris baigtas. Tam reikia maždaug 20 judesių.",
+    "4": "Tą patį atlikite su polinkio svirtele. Turėkite omenyje aukštį ir greitį.",
+    "5": "Jei lėktuvas pradeda kratytis, nedelsdami perjunkite į FBWA ir nusileiskite.",
+    "6": "Palikite AUTOTUNE, kai kiekviena ašis praneša baigta. Baigta ašis išsaugoma; nebaigta gali grįžti prie senų stiprinimų."
+  },
+  "after": "Vėliau paskraskite FBWA, kad pajustumėte naujus stiprinimus. Du nustatymus reikia derinti rankiniu būdu: PTCH2SRV_RLL išlaiko aukštį posūkiuose, NAVL1_PERIOD nustato, kaip tiksliai lėktuvas seka liniją.",
+  "source": "Iš ArduPilot puslapio Automatic tuning with AUTOTUNE (ardupilot.org, Plane)."
+}

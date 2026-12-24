@@ -1,0 +1,78 @@
+{
+  "lead": "Na radnom stolu provjerite da se svaka upravljačka površina pomiče na ispravnu stranu. Obrnuta površina tjera autopilota da skreće u nagib umjesto iz njega, pa se zrakoplov ruši odmah nakon polijetanja.",
+  "props": "Prvo skinite propelere. Površine se pomiču, a mogu se pomaknuti i motori.",
+  "armed": "Prvo disarmirajte zrakoplov. Ova provjera radi samo dok je disarmiran.",
+  "none": "Nijedan izlaz još ne pokreće krilce, kormilo visine, kormilo smjera, elevon ni V-rep.",
+  "step": {
+    "level": "Protiv nagiba",
+    "sticks": "Palicama",
+    "trim": "Trim i hod",
+    "tilt": "Nagibni rotori"
+  },
+  "do": {
+    "level": "U FBWA autopilot drži zrakoplov u ravnoteži. Podignite jedno krilo, zatim nos, i pratite svaku površinu: mora ga vratiti u ravnotežu.",
+    "sticks": "Pomičite jednu palicu po jednu. Redak ispod mora opisivati što ste učinili, a svaka površina se mora pomaknuti kako tablica kaže.",
+    "trim": "Centrirajte palice. Svaka površina treba ležati ravno i doseći puni hod na krajevima palice, bez naprezanja servoa.",
+    "tilt": "Postavite dva kraja svakog servoa nagiba: motori ravno naprijed i motori ravno gore.",
+    "bicopter": "Postavite svaki servo nagiba tako da Trim bude motori ravno gore, a jedan kraj motori ravno naprijed."
+  },
+  "mode": "Način leta za ovaj korak:",
+  "modeNow": "(sada {{mode}})",
+  "tiltMode": {
+    "MANUAL": "Naprijed (MANUAL)",
+    "QSTABILIZE": "Gore (QSTABILIZE)"
+  },
+  "still": "Ništa se ne pomiče? Pritisnite sigurnosni prekidač ako ga zrakoplov ima i provjerite imaju li servoi napajanje. Kad napustite ovu stranicu, zrakoplov se vraća u način leta u kojem je bio.",
+  "col": {
+    "surface": "Površina",
+    "should": "Treba se sada pomaknuti"
+  },
+  "move": {
+    "up": "gore",
+    "down": "dolje",
+    "left": "ulijevo",
+    "right": "udesno",
+    "split": "desna gore, lijeva dolje",
+    "splitBack": "lijeva gore, desna dolje"
+  },
+  "switchFirst": "Prvo prebacite na {{mode}}.",
+  "tiltIt": "Nagnite zrakoplov rukom: podignite jedno krilo, zatim nos.",
+  "tilted": {
+    "rollLeft": "Nagnut udesno: površine ga moraju valjati ulijevo.",
+    "rollRight": "Nagnut ulijevo: površine ga moraju valjati udesno.",
+    "pitchDown": "Nos gore: površine moraju spustiti nos.",
+    "pitchUp": "Nos dolje: površine moraju podići nos."
+  },
+  "rudderStays": "Kormilo smjera ostaje mirno kad nagnete ovaj zrakoplov, jer se u zaokret ne miješa kormilo (KFF_RDDRMIX je 0). Provjerite ga palicama.",
+  "wrong": {
+    "level": "Površina se pomiče u krivom smjeru? Označite Obrnuto na njenom retku. Ispravite ovaj korak prije palica, da nikad ne obrnete istu površinu dvaput. Dva elevona ili V-repa koja miješaju valjanje i propinjanje su zamijenjena: zamijenite im funkcije pod Servo izlazi.",
+    "sticks": "Tekst je krivi? Označite Obrnuto za tu palicu. Tekst je točan, ali površina nije? Vratite se na prvi korak: površinu treba obrnuti.",
+    "trim": "Trim je izlaz za ravnu površinu. Prvo ispravite veliku grešku na poveznici, zatim ostalo s Trimom.",
+    "tilt": "Min i Max su dva kraja nagiba. Ako motori idu gore kad bi trebali naprijed, označite Obrnuto."
+  },
+  "stick": {
+    "roll": "Palica za valjanje",
+    "pitch": "Palica za propinjanje",
+    "yaw": "Palica kormila smjera"
+  },
+  "reads": {
+    "centre": "Centrirano",
+    "rollRight": "Valjanje udesno",
+    "rollLeft": "Valjanje ulijevo",
+    "pitchUp": "Nos gore (palica natrag)",
+    "pitchDown": "Nos dolje (palica naprijed)",
+    "yawRight": "Nos udesno",
+    "yawLeft": "Nos ulijevo"
+  },
+  "farTrim": "SERVO{{n}} ima trim na {{trim}} µs, daleko od sredine (1500 µs). Pomaknite krak servoa ili poveznicu tako da površina bude ravna blizu 1500 µs.",
+  "tiltType": "Kako se motori naginju",
+  "tiltTypes": {
+    "0": "Kontinuirano",
+    "1": "Dva položaja",
+    "2": "Vektorirano skretanje",
+    "3": "Bikopter"
+  },
+  "yawAngle": "Nagib unatrag preko okomice",
+  "yawAngleHelp": "Q_TILT_YAW_ANGLE. Koliko motori nagnu unatrag preko ravno gore na kraju servoa, koristi se za skretanje u lebdenju.",
+  "noTiltServo": "Nijedan izlaz još ne pokreće servo nagiba. Dodijelite mu funkciju Nagib motora pod Servo izlazi."
+}

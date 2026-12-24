@@ -1,0 +1,66 @@
+{
+  "button": "Tūpimas",
+  "buttonTitle": "Pridėti tūpimo kryptį lėktuvui ar VTOL: kybėti žemyn, išlygiuoti, tūpti",
+  "planesOnly": "Tūpimo kryptys skirtos lėktuvams ir VTOL",
+  "kind": {
+    "fixedwing": "Sparnuotasis",
+    "vtol": "VTOL"
+  },
+  "kindHelp": {
+    "fixedwing": "Slysti žemyn paskutiniu tiesiu ruožu ir tūpti ant tako",
+    "vtol": "Skristi paskutiniu tiesiu ruožu, perjungti į kybojimą virš taško ir tūpti vertikaliai"
+  },
+  "vtolUnknown": "Laukiama lėktuvo parametrų, kad paaiškėtų, ar tai VTOL, todėl siūloma tik sparnuoto lėktuvo tūpimo kryptis.",
+  "needsVtol": "Reikia VTOL lėktuvo",
+  "close": "Uždaryti tūpimo kryptį",
+  "vehicle": "Aparatas",
+  "approachAlt": "Priartėjimo aukštis",
+  "landAlt": "Prisilietimo aukštis",
+  "final": "Tiesiojo ruožo ilgis",
+  "finalVtol": "Priartėjimo ilgis",
+  "slope": "Slydimo nuolydis",
+  "heading": "Tiesiojo ruožo kryptis",
+  "reverse": "Tūpti kita kryptimi",
+  "radius": "Kybojimo spindulys",
+  "loiter": "Kybėti žemyn iki priartėjimo aukščio",
+  "loiterHelp": "Suktis žemyn kybojimo taške ir palikti išlygiuotą su tiesiuoju ruožu. Išjungta: skristi tiesiai į tiesiojo ruožo pradžią.",
+  "cw": "Pagal laikrodžio rodyklę",
+  "ccw": "Prieš laikrodžio rodyklę",
+  "stopCamera": "Sustabdyti kamerą prieš tūpimą",
+  "stopCameraHelp": "Prideda sustojimą prieš kiekvieną kameros komandą, kurią pradeda misija (atstumo fiksavimas, nuotraukos, vaizdo įrašas).",
+  "stats": {
+    "slope": "Slydimas",
+    "descent": "Leidimasis",
+    "vertical": "vertikaliai",
+    "course": "Kryptis",
+    "final": "Tiesusis ruožas",
+    "loiterDist": "Iki kybėjimo"
+  },
+  "warn": {
+    "steep": "Statesnis nei 8°: dauguma lėktuvų negali to išlaikyti nedidindami greičio. Padarykite tiesiąjį ruožą ilgesnį arba priartėjimą žemesnį.",
+    "refused": "PX4 nepradės misijos, kurios tiesusis ruožas statesnis nei {{max}}° (FW_LND_ANG). Padarykite tiesiąjį ruožą ilgesnį arba priartėjimą žemesnį.",
+    "shallow": "Lėkštesnis nei 2°: ilgas, žemas tiesusis ruožas virš visko, kas yra prieš taką.",
+    "shortVtol": "Trumpas priartėjimas: lėktuvas gali praskristi tašką, prieš sulėtėdamas iki kybojimo.",
+    "lowLoiter": "Priartėjimo aukštis per mažas, kad būtų galima sukti ratus."
+  },
+  "px4Slope": "PX4 pats skrenda slydimo nuolydžiu iki prisilietimo taško (FW_LND_ANG); tiesusis ruožas nustato kryptį, iš kurios jis atvyksta.",
+  "rtlOff": "ArduPlane neleis armuoti su šiuo tūpimu, kol RTL_AUTOLAND yra 0. Nustatyti į 2, kad Grįžti vykdytų šį tūpimą?",
+  "rtlOffPx4": "Grįžti skrenda namo (RTL_TYPE yra 0). Naudoti misijos tūpimą grįžimui?",
+  "rtlUse": "Nustatyti",
+  "rtlSet": "Grįžti dabar vykdys misijos tūpimą",
+  "insert": "Įterpti tūpimą",
+  "update": "Atnaujinti tūpimą",
+  "done": "Atlikta",
+  "inserted": "Tūpimo kryptis pridėta (elementų: {{count}})",
+  "insertedReplacing": "Tūpimo kryptis pridėta vietoj uždarančio Grįžti (elementų: {{count}})",
+  "updated": "Tūpimo kryptis atnaujinta (elementų: {{count}})",
+  "mapHelp": "Vilkite deimantą, kad perkeltumėte prisilietimo tašką, ir apskritimą, kad pasuktumėte priartėjimą aplink jį.",
+  "map": {
+    "touchdown": "Prisilietimas: vilkite, kad perkeltumėte tūpimą",
+    "loiter": "Kybėjimas: vilkite, kad pakeistumėte priartėjimą",
+    "vtol": "VTOL"
+  },
+  "rtlNote": "ArduPlane armuoja su tūpimo seka tik tada, kai nustatytas RTL_AUTOLAND (1 arba 2).",
+  "cwShort": "PL",
+  "ccwShort": "PPL"
+}

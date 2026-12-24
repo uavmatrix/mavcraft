@@ -1,0 +1,54 @@
+{
+  "scriptValues": "Hodnoty skriptu",
+  "scriptValueHelp": "{{name}}, odosielané Lua skriptom na vozidle. Zobrazuje sa, kým ho vozidlo posiela.",
+  "noScriptValues": "Tu sa zobrazia hodnoty, ktoré vaše Lua skripty odosielajú cez gcs:send_named_float.",
+  "title": "Popisky vozidiel",
+  "show": "Zobraziť",
+  "modes": {
+    "off": "Vypnuté",
+    "fleet": "Flotila",
+    "always": "Vždy"
+  },
+  "showHelp": {
+    "off": "Nad vozidlami nie sú žiadne popisky. Ak chcete podrobnosti, podržte kurzor nad vozidlom.",
+    "fleet": "Popisok nad každým vozidlom, keď je ich viac, alebo keď ste vozidlu dali názov.",
+    "always": "Popisok nad každým vozidlom, aj keď je len jedno."
+  },
+  "fields": "Popisok zobrazuje",
+  "fieldsHelp": "Popisky vo flotile sa posunú bokom alebo sa zmenšia na názov, namiesto aby sa prekrývali.",
+  "field": {
+    "name": "Názov",
+    "mode": "Režim",
+    "armed": "Armované",
+    "alt": "Výška",
+    "speed": "Rýchlosť",
+    "climb": "Stúpanie",
+    "battery": "Batéria %",
+    "voltage": "Napätie",
+    "gps": "GPS",
+    "home": "Na domov",
+    "wp": "Bod trasy",
+    "link": "Spojenie"
+  },
+  "fieldHelp": {
+    "name": "Názov vozidla z položky Názov a farba v jeho ponuke",
+    "mode": "Letový režim",
+    "armed": "Armované alebo bezpečné",
+    "alt": "Výška nad domovskou polohou",
+    "speed": "Rýchlosť nad zemou",
+    "climb": "Rýchlosť stúpania alebo klesania",
+    "battery": "Zostávajúca batéria, žltá pri 30 %, červená pri 15 %",
+    "voltage": "Napätie batérie",
+    "gps": "Satelity, alebo bez signálu",
+    "home": "Vzdialenosť k domovskej polohe",
+    "wp": "Aktuálny bod trasy a vzdialenosť k nemu v misii",
+    "link": "Kvalita spojenia (prijaté pakety)"
+  },
+  "armedShort": "ARMOVANÉ",
+  "disarmedShort": "BEZPEČNÉ",
+  "noFix": "Bez signálu",
+  "sats": "{{n}} sat",
+  "stale": "Spojenie zastaralé",
+  "link": "Spojenie",
+  "noLink": "Bez spojenia"
+}

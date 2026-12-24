@@ -1,0 +1,13 @@
+{
+  "maxAlt": "Najveća visina iznad početnog položaja",
+  "maxRadius": "Najdalje od početnog položaja",
+  "maxSpeed": "Najveća brzina",
+  "minBattery": "Najniža baterija",
+  "minBatteryHelp": "Nema novog pokreta ispod ovoga, a posao ispod toga vraća se kući.",
+  "maxTilt": "Najveći nagib (kopteri)",
+  "maxJob": "Najduži posao",
+  "copied": "Kopirano",
+  "copyFailed": "Nije moglo da se kopira",
+  "limitsTitle": "Ograničenja za dodatke koji lete",
+  "limitsNote": "Svaki dodatak koji leti, uključujući Agent MCP, ostaje unutar ovih ograničenja: {{appName}} komandna kapija i nadzornik ih primenjuju. Dozvolite svakom dronu na stranici dodatka pod Pristup letu."
+}

@@ -1,0 +1,10 @@
+{
+  "title": "Otvoriť súbory",
+  "what": "Telemetrické záznamy (.tlog), záznamy letov (.bin, .ulg) a misie (.plan, .waypoints) sa otvoria tu, keď na ne dvakrát kliknete: záznamy v Rozbore záznamu, misie v Pláne.",
+  "makeDefault": "Predvolená aplikácia pre záznamy",
+  "choose": "Vybrať…",
+  "windowsHelp": "Windows dovoľuje zmeniť predvolenú aplikáciu iba vám. Na stránke, ktorá sa otvorí, vyberte {{name}} pre .tlog, .bin a .ulg. Alebo kliknite pravým na záznam › Otvoriť pomocou › {{name}} a zaškrtnite Vždy.",
+  "macHelp": "Vo Finderi vyberte súbor .tlog a stlačte ⌘I. Pri Otvoriť pomocou vyberte {{name}}, potom Zmeniť všetko. Rovnako urobte pre .bin a .ulg.",
+  "linuxHelp": "Kliknite pravým na súbor .tlog › Otvoriť pomocou › {{name}} a nastavte ho ako predvolený (nainštalovaný balík .deb alebo .rpm).",
+  "notWhileArmed": "{{name}} sa neotvoril, kým je vozidlo armované. Otvorte ho z Nástroje › Záznamy alebo Plán po pristátí."
+}

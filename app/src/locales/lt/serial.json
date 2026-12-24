@@ -1,0 +1,38 @@
+{
+  "lead": "Su kuo kalbasi kiekvienas skrydžio valdiklio nuoseklusis prievadas: telemetrijos radijai ir palydoviniai kompiuteriai (MAVLink), GPS, RC imtuvai, ESC telemetrija ir kiti. Pakeitimai įsigalioja po perkrovimo.",
+  "board": "Plokštė",
+  "unknownBoard": "nežinoma",
+  "thisLink": "Šis ryšys:",
+  "finding": "ieškomas jo prievadas…",
+  "notFound": "prievadas nežinomas",
+  "found": {
+    "probe": "patikrinta su aparatu",
+    "usb": "USB ryšys",
+    "unknown": "nepavyko nustatyti"
+  },
+  "checkAgain": "Tikrinti dar kartą",
+  "unknownHelp": "MavCraft nepavyko nustatyti, per kurį prievadą eina šis ryšys (prievadas gali ignoruoti srauto dažnio užklausas). Kiekvienas MAVLink prievadas laikomas galinčiu jį nešti: patikrinkite prieš keisdami bet kurį.",
+  "note": {
+    "rcinTwice": "Daugiau nei vienas prievadas nustatytas kaip RCIN. ArduPilot RC imtuvą skaito tik iš vieno prievado.",
+    "usbNotMavlink": "SERIAL0 (paprastai USB) nenustatytas kaip MAVLink, todėl antžeminė stotis negali prisijungti per USB.",
+    "noMavlink": "Nė vienas prievadas nenustatytas kaip MAVLink: po perkrovimo nė viena antžeminė stotis nebegalės prisijungti."
+  },
+  "rebootPending": "Paleiskite iš naujo, kad pritaikytumėte pakeitimus prievaduose {{ports}}.",
+  "rebootConfirm": "Paleisti skrydžio valdiklį iš naujo dabar? Ryšys nutrūks kelioms sekundėms.",
+  "reboot": "Paleisti iš naujo",
+  "port": "Prievadas",
+  "connector": "Jungtis",
+  "protocol": "Protokolas",
+  "baud": "Baud",
+  "options": "Parinktys",
+  "noOptions": "Nėra",
+  "pendingOne": "Pakeista: įsigalios po perkrovimo",
+  "channelHelp": "MAVLink kanalas: jo srauto dažniai yra SRn (4.7: MAVn+1) parametrai",
+  "autoBaud": "Šis protokolas pats nustato baud dažnį; nustatymas nenaudojamas.",
+  "thisLinkChip": "Šis ryšys",
+  "lockedHelp": "MavCraft prijungta per šį prievadą. Atrakinkite, kad pakeistumėte.",
+  "unlockedHelp": "Atrakinta: pakeitimas po perkrovimo gali nutraukti šį ryšį. Spustelėkite, kad vėl užrakintumėte.",
+  "maybeChip": "Galbūt šis ryšys",
+  "maybeHelp": "MavCraft nepavyko nustatyti, per kurį prievadą jis prijungtas, o šis prievadas kalba MAVLink.",
+  "footer": "Jungčių pavadinimai paimti iš ArduPilot šios plokštės apibrėžimo. Kitų gamintojų plokštės ant korpuso gali spausdinti kitus pavadinimus."
+}

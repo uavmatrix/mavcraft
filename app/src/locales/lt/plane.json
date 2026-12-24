@@ -1,0 +1,133 @@
+{
+  "written": "Įrašyta parametrų: {{n}}",
+  "vtol": {
+    "ask": "Ar šis lėktuvas kyla ir tūpia vertikaliai su keliamaisiais varikliais (QuadPlane, tiltrotorius ar tailsitter)?",
+    "yes": "Taip, kyla vertikaliai",
+    "yesConfirm": "Spustelėkite dar kartą, kad įjungtumėte VTOL (Q_ENABLE = 1)",
+    "no": "Ne? Nieko keisti nereikia: spauskite Toliau.",
+    "after": "Taip nustato Q_ENABLE į 1. VTOL nustatymai (rėmas, keliamieji varikliai, ciklo dažnis) atsiranda po autopiloto perkrovimo; tada vedlys prideda QuadPlane žingsnius.",
+    "enabled": "VTOL įjungtas. Paleiskite autopilotą iš naujo, kad nustatytumėte keliamuosius variklius.",
+    "on": "VTOL įjungtas (Q_ENABLE = 1). Nustatykite keliamųjų variklių rėmą puslapyje Rėmas.",
+    "toFrame": "Atidaryti Rėmas",
+    "noParam": "Šis lėktuvo firmware sukurtas be QuadPlane palaikymo.",
+    "off": "Ne VTOL? Išjunkite VTOL",
+    "offConfirm": "Spustelėkite dar kartą, kad išjungtumėte VTOL (Q_ENABLE = 0)",
+    "disabled": "VTOL išjungtas. Paleiskite autopilotą iš naujo, kad skristumėte kaip įprastas lėktuvas.",
+    "offAfter": "VTOL išjungimas nustato Q_ENABLE į 0. Po perkrovimo keliamųjų variklių nustatymai ir QuadPlane puslapiai dingsta, o lėktuvas skrenda kaip įprastas sparnuotasis lėktuvas."
+  },
+  "frame": {
+    "vtolOn": "VTOL šiam lėktuvui įjungtas (Q_ENABLE = 1). Toliau nurodyta rėmo klasė ir tipas skirti tik keliamiesiems varikliams, o ne pačiam lėktuvui.",
+    "vtolOffHint": "Paprastam sparnuotajam lėktuvui be keliamųjų variklių reikia išjungto VTOL.",
+    "fixedWing": "Sparnuotajam lėktuvui nereikia rinktis variklių rėmo. Nustatykite valdymo paviršius ir droselio variklį skiltyje Servo išvestys.",
+    "toServos": "Atidaryti Servo išvestys",
+    "toVtol": "Turi keliamuosius variklius? Atidaryti VTOL",
+    "liftClass": "Keliamojo variklio rėmo klasė",
+    "liftType": "Keliamojo variklio rėmo tipas"
+  },
+  "loop": {
+    "lead": "Kaip dažnai autopilotas vykdo savo valdymo ciklą. ArduPlane neleis armuoti QuadPlane esant mažiau nei 100 Hz, o įjungus VTOL pats nustato 300 Hz.",
+    "param": "Pagrindinio ciklo dažnis",
+    "tooLow": "{{rate}} Hz yra mažiau nei 100 Hz: aparatas neužsiarmuos („quadplane needs SCHED_LOOP_RATE >= 100“).",
+    "set": "Nustatyti {{rate}} Hz",
+    "sizes": "Dauguma QuadPlane nereikia daugiau nei 300 Hz. Labai maži (iki 1 kg) gali pagerėti esant 400 Hz; sunkesni tik gauna didesnius įrašus. Pakeitę paleiskite iš naujo."
+  },
+  "hover": {
+    "lead": "Pirmasis nederintos QuadPlane pakilimas yra rizikingiausias jo momentas. Šios reikšmės padaro pirmą kybojimą švelnų.",
+    "mixMan": "Rankinis droselio mišinys",
+    "mixManHelp": "Q_A_THR_MIX_MAN. 0.1 pirmiesiems skrydžiams.",
+    "thstHover": "Kybojimo droselis",
+    "thstHoverHelp": "Q_M_THST_HOVER. 0.25 arba mažiau nei tikėtinas kybojimo droselis; žemas yra saugu. Vėliau skrydžio metu išmokstama.",
+    "use": "Naudoti pirmųjų skrydžių reikšmes ({{values}})",
+    "alreadySet": "Pirmųjų skrydžių reikšmės nustatytos",
+    "before": "Prieš skrydį",
+    "prep": {
+      "1": "Patikrinkite variklių tvarką ir kryptį puslapyje Variklių testas ir ar nustatytas teisingas rėmas.",
+      "2": "Patikrinkite, ar varikliai sukasi tolygiai ties Q_M_SPIN_ARM ir duoda šiek tiek traukos ties Q_M_SPIN_MIN.",
+      "3": "Kalibruokite radiją, nustatykite armavimo / disarmavimo jungiklį ir jį patikrinkite.",
+      "4": "Pasirinkite ramią dieną. Laikykite stebėtojus ir save saugiu atstumu."
+    },
+    "flight": "Pirmasis kybojimas, QSTABILIZE režimu",
+    "steps": {
+      "1": "Perjunkite į QSTABILIZE. Nekilkite QHOVER režimu, kol skrydžio metu neišbandytas aukščio išlaikymas.",
+      "2": "Armuokite, tada iš karto disarmuokite, kad patikrintumėte, ar disarmavimas veikia.",
+      "3": "Vėl armuokite ir lėtai kelkite droselį, stebėdami svyravimus.",
+      "4": "Vos tik jis pakyla, švelniai nuleiskite jį ir disarmuokite.",
+      "5": "Jei atrodė stabiliai, vėl pakilkite ir pakybokite maždaug 1 m aukštyje.",
+      "6": "Duokite nedidelius (maždaug 5°) posvyrio ir polinkio valdymo impulsus.",
+      "7": "Jei svyruoja, iš karto nutūpkite. Prieš bandydami dar kartą sumažinkite greičio stiprinimą (Q_A_RAT_*)."
+    },
+    "source": "Iš ArduPilot QuadPlane derinimo proceso (ardupilot.org, Plane › QuadPlane VTOL tuning)."
+  },
+  "qwik": {
+    "lead": "Quicktune skrydžio metu didina VTOL greičio stiprinimą, kol pamato svyravimą, tada jį sumažina. Veikia tik QHOVER, QLOITER ir GUIDED režimais.",
+    "enable": "Įjungti Quicktune",
+    "axes": "Derinamos ašys",
+    "axis": {
+      "roll": "Posvyris",
+      "pitch": "Polinkis",
+      "yaw": "Posūkis"
+    },
+    "switch": "Quicktune jungiklis:",
+    "threePos": "(3 padėtys: žemoji sustabdo ir grąžina, vidurinė derina, aukštoji įrašo)",
+    "twoPos": "(2 padėtys: aukštoji derina, žemoji sustabdo ir grąžina; įrašo tik automatinio įrašymo laikas)",
+    "switchKind": "Jungiklio tipas (QWIK_OPTIONS):",
+    "kind3": "3 padėčių",
+    "kind2": "2 padėčių",
+    "noAutoSave": "2 padėčių jungiklis negali įrašyti derinimo: nustatykite žemiau esantį automatinį įrašymą, kitaip stiprinimas grįš, kai perjungsite į žemąją padėtį ar nutūpsite.",
+    "noSwitch": "Quicktune dar nepaleidžia joks RC jungiklis (RCx_OPTION 181). Pasirinkite laisvą 3 padėčių jungiklio kanalą (2 padėčių jungiklis taip pat tinka, kai nustatysite jungiklio tipą ir automatinio įrašymo laiką):",
+    "pick": "Kanalas…",
+    "channel": "RC{{n}} (dabar: {{now}})",
+    "useChannel": "Naudoti Quicktune",
+    "autoSave": "Automatinis įrašymas po",
+    "autoSaveHelp": "Įrašo derinimą tiek sekundžių, kiek nurodyta, jam pasibaigus. 0 = įrašyti jungikliui esant aukštojoje padėtyje.",
+    "flight": "Derinimo skrydis",
+    "steps": {
+      "1": "Pasirinkite ramią dieną ir atvirą vietą su gera GPS priėmimo kokybe. Stebėkite pranešimus: derinimas praneša ten.",
+      "2": "Quicktune jungiklį nustatykite žemai, tada armuokite ir pakilkite QLOITER režimu. Pakilkite iki maždaug 3 m.",
+      "3": "Perjunkite jungiklį į derinimą. Svirtelių judinimas sustabdo derinimą; jis tęsiasi kelias sekundes po to, kai jas centruojate.",
+      "4": "Jei stipriai svyruoja, perjunkite žemyn, kad sustabdytumėte ir grįžtumėte prie senųjų stiprinimų. Jis sustoja ir pats, jei pasvyra daugiau nei QWIK_ANGLE_MAX.",
+      "5": "Kai praneša, kad baigta, perjunkite į aukštąją padėtį, kad įrašytumėte (arba palaukite automatinio įrašymo).",
+      "6": "Nutūpkite ir disarmuokite."
+    },
+    "source": "Iš ArduPilot VTOL Quicktune puslapio (ardupilot.org, Plane › Quicktune)."
+  },
+  "rtl": {
+    "lead": "Grįžimo (RTL) metu lėktuvas kyla ar leidžiasi iki šio aukščio virš namų ir skrenda atgal. Nustatykite jį aukščiau medžių, stiebų ir aplinkinių kalvų.",
+    "alt": "Grįžimo aukštis",
+    "altHelp": "Virš namų. -1 palieka dabartinį aukštį. Atsarginiai taškai naudoja savo aukštį.",
+    "vtol": "QuadPlane grįžimas",
+    "qMode": "VTOL tūpimas grįžtant",
+    "qModeHelp": "Q_RTL_MODE",
+    "qModes": {
+      "0": "Išjungta: sukti ratus virš namų kaip lėktuvui",
+      "1": "Perjungti į QRTL netoli namų",
+      "2": "VTOL priartėjimas",
+      "3": "Visada QRTL vietoj RTL"
+    },
+    "qAlt": "QRTL aukštis",
+    "qAltHelp": "Aukštis, į kurį QRTL pirmiausia skrenda (Q_RTL_ALT)."
+  },
+  "servos": {
+    "lead": "Prieš pirmą kartą įjungdami servo: patikrinkite, kad joks variklis nėra dviejose išvestyse, ir apribokite valdymo paviršius, kad neteisinga korekcija ar kryptis neįvarytų servo į galinę padėtį. Korekcijas ir kryptis nustatykite vėliau.",
+    "duplicate": "{{fn}} yra daugiau nei vienoje išvestyje: {{outs}}. Kiekvienam varikliui reikia savo išvesties.",
+    "travelLead": "Valdymo paviršiaus eiga ({{n}} išvesties):",
+    "safe": "Riba {{min}}–{{max}} µs, trimas {{trim}}",
+    "safeDone": "Apribota iki 1400–1600 µs",
+    "default": "Pilna eiga {{min}}–{{max}} µs, trimas {{trim}}",
+    "defaultDone": "Pilna eiga 1100–1900 µs",
+    "confirm": "Spustelėkite dar kartą, kad įrašytumėte {{n}} reikšmes",
+    "vtolTitle": "VTOL išvestys",
+    "bothOn": "Įjungti tailsitter (Q_TAILSIT_ENABLE) ir tiltrotoriai (Q_TILT_ENABLE). ArduPlane sustoja paleidžiant su „set TAILSIT_ENABLE 0 or TILT_ENABLE 0“. Palikite vieną:",
+    "keepTilt": "Tai tiltrotorius",
+    "keepTailsitter": "Tai tailsitter",
+    "singleDual": "Single/Dual rėmas (Q_FRAME_CLASS 10) yra arba tailsitter, arba bicopter tiltrotorius (Q_TILT_TYPE 3). Kuris?",
+    "tailsitter": "Tailsitter",
+    "bicopter": "Bicopter tiltrotorius",
+    "bicopterReadAgain": "Tiltrotoriai įjungti, bet Q_TILT_TYPE dar nenuskaitytas. Pasirinkite Bicopter dar kartą, kad prieš paleidžiant iš naujo nustatytumėte 3, kitaip tailsitter taip pat įsijungs paleidžiant.",
+    "tiltOff": "{{outs}} valdo tilt servo, bet tiltrotoriai išjungti (Q_TILT_ENABLE 0).",
+    "tiltOn": "Įjungti tiltrotorius",
+    "mask": "Variklius, kurie pasvirsta (Q_TILT_MASK):",
+    "maskEmpty": "Tiltrotoriai įjungti, bet nė vienas variklis nepažymėtas kaip pasvirstantis (Q_TILT_MASK 0). Pažymėkite variklius, kurie pasvirsta:",
+    "motor": "Variklis {{n}}"
+  }
+}

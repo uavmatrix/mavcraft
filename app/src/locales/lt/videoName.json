@@ -1,0 +1,25 @@
+{
+  "camera": "Kamera {{n}}",
+  "udpPort": "UDP {{port}}",
+  "rtsp": "RTSP {{path}}",
+  "mjpeg": "MJPEG {{path}}",
+  "menu": "Pavadinimas ir aparatas",
+  "name": "Srauto pavadinimas",
+  "namePlaceholder": "pvz., Pilvo kamera",
+  "vehicle": "Kilęs iš",
+  "auto": "Nustatyti automatiškai",
+  "autoIs": "Nustatyti automatiškai ({{name}})",
+  "none": "Be aparato",
+  "how": {
+    "user": "Pasirinkote šį aparatą",
+    "link": "Šio tiesioginio ryšio kamera",
+    "address": "Siunčia šio aparato adresas",
+    "only": "Vienintelis prijungtas aparatas"
+  },
+  "url": "Adresas",
+  "hud": "HUD",
+  "hudOtherHelp2": "HUD rodo {{hud}}, aktyvų aparatą, virš vaizdo iš {{video}}.",
+  "hudOtherClick": "Spustelėkite, kad {{video}} taptų aktyviu.",
+  "noCameraHelp": "{{hud}} neturi kameros, todėl vaizdas lieka iš paskutinės kameros.",
+  "noCamera": "be kameros"
+}

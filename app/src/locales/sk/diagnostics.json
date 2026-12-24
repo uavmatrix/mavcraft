@@ -1,0 +1,19 @@
+{
+  "title": "Diagnostika",
+  "help": "Niečo nefunguje? Stiahnite súbor diagnostiky a pošlite ho podpore. Obsahuje záznam aplikácie, hlásenia o pádoch, údaje o systéme a spojení a vaše nastavenia bez kľúčov, tokenov a hesiel. Nič sa nikam neposiela: vy vyberiete, kam ho uložíte a kto ho dostane.",
+  "download": "Stiahnuť diagnostiku…",
+  "saving": "Ukladám…",
+  "saved": "Diagnostika uložená: {{path}}",
+  "includeFlight": "Zahrnúť najnovší záznam letu (tlog)",
+  "crashHelp": "Hlásenie o páde bolo uložené. Stiahnite diagnostiku a pošlite súbor podpore, aby sme to mohli opraviť.",
+  "verbose": "Podrobné zaznamenávanie",
+  "verboseHelp": "Zaznamenáva oveľa viac podrobností. Zapnite, zopakujte problém a potom stiahnite diagnostiku. Zostane zapnuté aj po reštarte.",
+  "forced": "Nastavené cez RUST_LOG, kým aplikácia beží.",
+  "appLog": "Záznam aplikácie",
+  "counts": "Od spustenia: {{warnings}} upozornení, {{errors}} chýb",
+  "showLog": "Zobraziť",
+  "hideLog": "Skryť",
+  "onlyProblems": "Iba upozornenia a chyby",
+  "empty": "Zatiaľ nič nie je zaznamenané.",
+  "popOut": "Otvoriť živý záznam aplikácie v samostatnom okne"
+}

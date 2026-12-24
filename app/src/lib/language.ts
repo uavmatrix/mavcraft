@@ -26,8 +26,13 @@ export const LANGUAGES = [
   { code: "da", name: "Danish", native: "Dansk" },
   { code: "nb", name: "Norwegian", native: "Norsk bokmål" },
   { code: "cs", name: "Czech", native: "Čeština" },
+  { code: "sk", name: "Slovak", native: "Slovenčina" },
   { code: "hu", name: "Hungarian", native: "Magyar" },
   { code: "ro", name: "Romanian", native: "Română" },
+  { code: "bg", name: "Bulgarian", native: "Български" },
+  { code: "hr", name: "Croatian", native: "Hrvatski" },
+  { code: "sr-Latn", name: "Serbian", native: "Srpski" },
+  { code: "lt", name: "Lithuanian", native: "Lietuvių" },
   { code: "el", name: "Greek", native: "Ελληνικά" },
   { code: "he", name: "Hebrew", native: "עברית" },
   { code: "ar", name: "Arabic", native: "العربية" },
@@ -63,8 +68,9 @@ export function isLangCode(v: unknown): v is LangCode {
  * UI language, or null when none fits. Chinese: Taiwan, Hong Kong and Macau,
  * and Hant tags, give Traditional. Other Chinese (mainland, Singapore,
  * Malaysia and bare "zh") gives Simplified. Norwegian ("no", "nb", and
- * Nynorsk "nn", which reads Bokmål fine) gives Bokmål. Other languages match
- * on their primary subtag.
+ * Nynorsk "nn", which reads Bokmål fine) gives Bokmål. Serbian is written in
+ * Latin script here, for "sr" tags of either script ("sh" is the old tag for
+ * it). Other languages match on their primary subtag.
  */
 export function matchLanguage(tag: string | null | undefined): LangCode | null {
   if (!tag) return null;
@@ -75,6 +81,7 @@ export function matchLanguage(tag: string | null | undefined): LangCode | null {
     return "zh-Hans";
   }
   if (base === "no" || base === "nn") return "nb";
+  if (base === "sr" || base === "sh") return "sr-Latn";
   const hit = LANGUAGES.find((l) => l.code === base);
   return hit ? hit.code : null;
 }

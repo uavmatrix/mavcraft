@@ -1,0 +1,97 @@
+{
+  "switchTitle": "Prikaži kartu ravno (2D) ili u 3D s terenom",
+  "camera": {
+    "free": "Slobodno",
+    "follow": "Prati",
+    "chase": "Progon",
+    "pilot": "Pilot",
+    "top": "Odozgo"
+  },
+  "cameraHelp": {
+    "free": "Sami pomičete kameru",
+    "follow": "Pomiče se s vozilom, pod kutom koji ste postavili",
+    "chase": "Iza vozila, gledajući kamo leti",
+    "pilot": "Iz vozila, gledajući naprijed",
+    "top": "Ravno dolje iznad vozila"
+  },
+  "cameraTitle": "Kamera",
+  "layers": "Slojevi",
+  "layersTitle": "Postavke 3D prikaza: teren, zgrade i vaši ključevi",
+  "chip": "Teren ×{{x}} · Zgrade: {{b}}",
+  "buildingsShort": {
+    "none": "nema",
+    "osm": "OSM",
+    "google": "Google 3D"
+  },
+  "agl": "{{v}} AGL",
+  "tilt": "nagib {{v}}°",
+  "north": "Okreni prikaz prema sjeveru",
+  "zoomIn": "Uvećaj",
+  "zoomOut": "Smanji",
+  "dragHint": "Povucite pribadače gore ili dolje za visinu · Shift-povlačenje za pomicanje · Klik za dodavanje",
+  "loading": "Učitavanje 3D prikaza…",
+  "noWebgl": "3D prikaz treba WebGL, a ovo računalo ga ne nudi.",
+  "back2d": "Natrag na 2D",
+  "problem": {
+    "terrainKey": "Cesium World Terrain treba vaš ključ: prikazuje se besplatni teren",
+    "buildingsKey": "Zgrade trebaju vaš ključ: dodajte ga u Karta › 3D prikaz",
+    "terrainFailed": "Izvor terena nije odgovorio: prikazuje se besplatni teren",
+    "buildingsFailed": "Zgrade se nisu učitale: provjerite ključ u Karta › 3D prikaz"
+  },
+  "leg": "Dionica {{from}} → {{to}} prolazi {{clear}} iznad {{what}} (min. {{min}}).",
+  "what": {
+    "terrain": "tla",
+    "building": "zgrada"
+  },
+  "fix": "Podignite WP {{seq}} na {{z}}",
+  "more": "+još {{count}}",
+  "clearBadge": "{{v}} slobodno",
+  "clearBadgeTitle": "Ova dionica prilazi bliže od minimalnog razmaka od tla ili zgrada",
+  "usageWarn": "Google 3D: {{used}} od vaših {{limit}} sesija ovog mjeseca",
+  "section": "3D prikaz",
+  "sectionHelp": "Besplatno po zadanom: karta se prelijeva preko visine koju aplikacija već koristi. Zgrade trebaju vlastiti ključ.",
+  "terrain": "Teren (oblik tla)",
+  "terrainName": {
+    "aws": "AWS Terrain Tiles",
+    "cesium": "Cesium World Terrain"
+  },
+  "terrainNote": {
+    "aws": "Besplatno · zadano · predmemorirano i radi offline",
+    "cesium": "Treba vaš Cesium ion token"
+  },
+  "exaggeration": "Pretjerivanje",
+  "exaggerationHelp": "Crta brežuljke višima da se teren bolje čita. Visine u brojevima ostaju točne.",
+  "buildings": "Zgrade i 3D površina",
+  "buildingsName": {
+    "none": "Nema",
+    "osm": "OSM zgrade",
+    "google": "Google Photorealistic 3D"
+  },
+  "buildingsNote": {
+    "none": "Ravna karta preko terena",
+    "osm": "Sivi kvadri, cijeli svijet · Cesium ion token",
+    "google": "Teksturirana mreža grada i terena · vaš ključ za Google Maps · samo 3D karta, ne iza HUD-a"
+  },
+  "freeTier": "Besplatni paket",
+  "paidByYou": "Plaćate vi",
+  "keys": "Vaši ključevi",
+  "cesiumKey": "Cesium ion token",
+  "googleKey": "Ključ za Google Maps Platform",
+  "cesiumHelp": "Cesiumov Community plan besplatan je za osobnu i nekomercijalnu upotrebu. Tvrtke trebaju Cesiumov komercijalni plan.",
+  "googleHelp": "Google naplaćuje vaš račun. Uključite Map Tiles API za ključ. Jedna sesija karte traje do 3 h. Google pločice se samo streamaju i nikad se ne spremaju za rad offline.",
+  "paste": "Zalijepi ključ",
+  "test": "Provjeri",
+  "save": "Spremi",
+  "remove": "Ukloni",
+  "result": {
+    "ok": "radi",
+    "bad": "odbijen",
+    "offline": "nema odgovora"
+  },
+  "keychain": "Ključevi ostaju u spremištu ključeva ovog računala i idu samo na Cesium ili Google, nikad na UAVmatrix.",
+  "session": "Ovo računalo nema spremište ključeva: ključ se čuva dok se aplikacija ne zatvori.",
+  "usage": "Ovaj mjesec (s ovog računala)",
+  "usageLine": "{{google}} Google sesija · {{ion}} učitavanja Cesium iona",
+  "limit": "Moj mjesečni budžet Google sesija",
+  "warn": "Upozori me kad pređem 80 % budžeta"
+}

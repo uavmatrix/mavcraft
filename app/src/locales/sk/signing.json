@@ -1,0 +1,23 @@
+{
+  "title": "Podpisovanie správ",
+  "help": "Podpisovanie MAVLink 2: vozidlo môžu riadiť iba pozemné stanice s rovnakým kľúčom. Najprv nastavte kľúč na vozidle, potom tu zapnite podpisovanie.",
+  "passphrase": "Heslo",
+  "passphrasePlaceholder": "Napíšte heslo",
+  "fromPassphrase": "Vytvoriť kľúč",
+  "random": "Náhodný kľúč",
+  "key": "Kľúč",
+  "show": "Zobraziť",
+  "hide": "Skryť",
+  "keyHelp": "64 hexadecimálnych číslic. Rovnaké heslo dá rovnaký kľúč ako v Mission Planneri. Uchováva sa iba na tomto počítači.",
+  "sendKey": "Odoslať kľúč do vozidla",
+  "removeKey": "Odstrániť kľúč z vozidla",
+  "sent": "Kľúč odoslaný. Zapnite podpisovanie a znova sa pripojte.",
+  "removed": "Kľúč odstránený z vozidla.",
+  "sign": "Podpisovať moje spojenia",
+  "allowUnsigned": "Prijímať nepodpísané správy",
+  "allowUnsignedHelp": "Nechajte zapnuté, kým niektoré vozidlá alebo rádiá nemajú kľúč.",
+  "applies": "Platí pre spojenia otvorené od teraz.",
+  "reconnect": "Znova pripojiť teraz",
+  "noVehicle": "Pripojte sa k vozidlu, aby ste mu mohli poslať kľúč.",
+  "badKey": "Zatiaľ nie je platný kľúč."
+}

@@ -1,0 +1,157 @@
+{
+  "chip": "RID",
+  "chipTitle": "Remote ID: šta emisija treba. Kliknite za detalje.",
+  "chipAria": "Remote ID, {{state}}",
+  "title": "Remote ID",
+  "allGood": "Emituje se, spremno za armovanje",
+  "tone": {
+    "ok": "Spremno",
+    "warn": "Proveri",
+    "bad": "Nije spremno"
+  },
+  "enforced": "Ovo vozilo se neće armovati dok Remote ID nije spreman (DID_OPTIONS).",
+  "openSetup": "Podešavanje Remote ID-a",
+  "check": {
+    "transmitter": "Predajnik",
+    "location": "Vaš položaj",
+    "operator": "ID operatera",
+    "aircraft": "ID letelice",
+    "sending": "Slanje"
+  },
+  "why": {
+    "noTransmitter": "Nema signala",
+    "transmitterQuiet": "Nema statusa nekoliko sekundi",
+    "goodToArm": "Spremno za armovanje",
+    "transmitterSays": "{{error}}",
+    "no_fix": "Nema položaja. Podesite svoj položaj ispod.",
+    "stale": "Položaj je prestao da stiže",
+    "no_home": "Vozilo još nema početni položaj",
+    "not_set": "Nije unesena tačka",
+    "src": {
+      "live": "Uživo GPS",
+      "takeoff": "Tačka poletanja",
+      "fixed": "Fiksna tačka"
+    },
+    "value": "{{value}}",
+    "notSet": "Nije postavljeno",
+    "fromTransmitter": "Ovde nije postavljeno (predajnik sam)",
+    "sendingOff": "Isključeno",
+    "sendingOk": "Svake sekunde",
+    "notSending": "Ništa se ne šalje",
+    "id": {
+      "too_long": "Predugo: najviše 20 znakova",
+      "bad_chars": "Samo obična slova, cifre i znaci (bez dijakritike i razmaka)",
+      "format": "Nije u ispravnom formatu",
+      "checksum": "Kontrolni znak se ne poklapa: greška u kucanju ili pogrešan tajni deo"
+    }
+  },
+  "region": {
+    "faa": "SAD (FAA)",
+    "eu": "EU (EASA)",
+    "other": "Drugo"
+  },
+  "ua": {
+    "0": "Nije navedeno",
+    "1": "Avion",
+    "2": "Multirotor ili helikopter",
+    "3": "Žiroplan",
+    "4": "VTOL (hibridno uzgon)",
+    "5": "Ornitopter",
+    "6": "Jedrilica",
+    "7": "Zmaj",
+    "8": "Slobodni balon",
+    "9": "Vezani balon",
+    "10": "Dirižabl",
+    "11": "Slobodan pad ili padobran",
+    "12": "Raketa",
+    "13": "Vezana letelica",
+    "14": "Prepreka na tlu",
+    "15": "Drugo"
+  },
+  "idType": {
+    "1": "Serijski broj (ANSI/CTA-2063)",
+    "2": "Registracija CAA",
+    "3": "ID koji dodeljuje UTM",
+    "4": "ID sesije"
+  },
+  "euCategory": {
+    "0": "Nije navedeno",
+    "1": "Otvorena",
+    "2": "Specifična",
+    "3": "Sertifikovana"
+  },
+  "setup": {
+    "lead": "Remote ID emituje ko je i gde je ova letelica i gde stoji njen operater. Predajnik uzima položaj letelice od autopilota. MavCraft šalje sve ostalo: vaš položaj svake sekunde, ID operatera, kratak opis i ID letelice.",
+    "legal": "Pravila se razlikuju od države do države. Koristite brojeve operatera i letelice koje ste dobili pri registraciji, i predajnik odobren za mesto gde letite.",
+    "notFitted": "Ovo vozilo još nema Remote ID. Uključite ga ispod i povežite Remote ID predajnik (na primer ArduRemoteID) na serijski port ili CAN magistralu.",
+    "vehicle": "Vozilo",
+    "enable": "Remote ID",
+    "on": "Uključeno",
+    "off": "Isključeno",
+    "none": "Nijedan",
+    "mavPort": "Predajnik na serijskom portu",
+    "mavPortHelp": "Serijski port na koji je predajnik povezan (MAVLink). Nijedan kad je na CAN magistrali.",
+    "canDriver": "Predajnik na CAN-u",
+    "canDriverHelp": "CAN drajver na kojem je predajnik (DroneCAN).",
+    "noPort": "Izaberite serijski port ili CAN drajver na kojem je predajnik, pa ponovo pokrenite.",
+    "options": "Opcije",
+    "optionsHelp": "Primena pri armovanju blokira armovanje dok predajnik, vaš položaj i ID-ovi nisu na mestu.",
+    "opt": {
+      "0": "Primena pri armovanju",
+      "0Help": "Odbija armovanje dok Remote ID nije spreman",
+      "1": "Dozvoli položaj bez GPS-a",
+      "1Help": "Ne proglašava hitan slučaj kad se leti bez GPS fiksiranja",
+      "2": "Zaključaj ID letelice",
+      "2Help": "Trajno čuva prvi primljeni serijski broj u kontroleru leta. Kasnije se ne može menjati."
+    },
+    "baroAcc": "Tačnost barometra",
+    "baroAccHelp": "Vertikalna tačnost barometra kako je ugrađen. -1 ostavlja nepoznato.",
+    "px4Arm": "Provera pri armovanju",
+    "aircraft": "ID letelice (vozilo {{sysid}})",
+    "aircraftLead": "Svako vozilo ima svoj. ArduPilot ga treba za armovanje, osim ako je ID zaključan u kontroleru leta. Ostavite prazno ako vaš predajnik šalje sopstveni serijski broj.",
+    "uaType": "Tip letelice",
+    "idType": "Tip ID-a",
+    "uasId": "ID letelice",
+    "uasIdPlaceholder": "Nije postavljeno",
+    "serialHelp": "Kako je otisnuto na letelici ili predajniku: 4-znakovni kod proizvođača, znak dužine, pa serijski broj (bez O i I).",
+    "uasIdHelp": "Do 20 znakova.",
+    "operator": "Operater",
+    "send": "Pošalji vozilima",
+    "sendHelp": "Vaš položaj i ID-ovi idu svakom vozilu sa Remote ID-om, svake sekunde. Vozila bez njega ništa ne dobijaju.",
+    "offNote": "Ništa se ne šalje. Vozila koja primenjuju Remote ID se neće armovati.",
+    "offArmed": "Ništa se ne šalje. Armovana letelica više ne emituje gde ste.",
+    "region": "Pravila",
+    "regionHelp": {
+      "faa": "Pravila SAD: potreban je vaš položaj uživo.",
+      "eu": "Pravila EU i UK: broj operatera sa kontrolnim znakom, dozvoljena tačka poletanja ili fiksna.",
+      "other": "Ostale države: ID-ovi se šalju kako su uneti. Broj operatera iz EU ili UK nikad ne šalje svoja 3 tajna znaka."
+    },
+    "operatorId": "ID operatera",
+    "operatorIdHelp": {
+      "faa": "Opciono u SAD (broj registracije FAA).",
+      "eu": "Ceo broj operatera iz EU ili UK sa 3 tajna znaka na kraju. Emituje se samo prvih 16 znakova.",
+      "other": "Vaš registracioni broj operatera, do 20 znakova. Za broj iz EU ili UK emituje se samo prvih 16 znakova."
+    },
+    "euBroadcast": "Ispravno. Emituje se kao {{id}}.",
+    "selfId": "Opis",
+    "selfIdHelp": "Opciono, do 23 znaka, emituje se onako kako je napisano („Snimanje, polje 4“).",
+    "euCategory": "Kategorija",
+    "euClass": "Klasa",
+    "location": "Položaj operatera",
+    "locationSource": "Iz",
+    "faaLive": "Pravila SAD: vaš položaj uživo (GPS ovde ili položaj ovog računara).",
+    "srcHelp": {
+      "live": "Vaš položaj uživo: GPS na ovom računaru ili mreži, ili položaj ovog računara.",
+      "takeoff": "Početna (poletna) tačka svakog vozila.",
+      "fixed": "Tačka koju unosite, na primer mesto gde stojite za taj dan."
+    },
+    "point": "Tačka",
+    "pointHelp": "Geografska širina i dužina u stepenima, visina u metrima iznad nivoa mora (opciono).",
+    "lat": "Geografska širina",
+    "lon": "Geografska dužina",
+    "alt": "Visina m",
+    "badPoint": "To nije ispravna geografska širina i dužina.",
+    "useMine": "Koristi moj položaj sada",
+    "useHome": "Koristi početni položaj vozila"
+  }
+}

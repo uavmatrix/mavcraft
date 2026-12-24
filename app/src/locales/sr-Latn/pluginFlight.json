@@ -1,0 +1,29 @@
+{
+  "title": "Pristup letu",
+  "help": "Bez odobrenja ovaj dodatak vidi svaki dron, ali ne može da ga komanduje. Sve što traži prolazi kroz {{appName}}-ovu kapiju komandi i nadzor, u granicama podešenim pod Aplikacija › Dodaci › Granice za dodatke koji lete. Možete preuzeti kontrolu u svakom trenutku: promena režima, palice ili Povratak zaustavljaju njegov posao.",
+  "unverified": "Neproveren dodatak: sme da leti samo simulatorima.",
+  "notAgreed": "Niste se saglasili da ovaj dodatak leti dronom. Prvo se saglasite u dijalogu za instalaciju.",
+  "off": "Dodatak je isključen: odobrenja važe kad je uključen.",
+  "noVehicles": "Nijedan dron nije povezan.",
+  "sim": "Sim",
+  "real": "Pravi",
+  "realRefused": "Dodaci ne mogu da komanduju pravim dronovima u ovoj verziji.",
+  "simTitle": "Proveren simulator: možete dozvoliti ovom dodatku da ga leti.",
+  "demo": "Demo",
+  "demoRefused": "Demo dronovi nisu provereni simulatori, pa dodaci ne mogu da ih lete.",
+  "checking": "Provera…",
+  "checkingTitle": "Proverava se da li je ovaj dron simulator. Dodaci mogu da lete samo proverene simulatore.",
+  "levelFor": "Šta ovaj dodatak sme da radi sa {{name}}",
+  "level": {
+    "read": "Ne (samo pregled)",
+    "supervised": "Pitaj za svaki posao",
+    "autonomous": "Bez pitanja"
+  },
+  "howLong": "Koliko dugo",
+  "session": "Ova sesija",
+  "always": "Uvek",
+  "revoke": "Ukini",
+  "revokeAll": "Ukini sve",
+  "flying": "{{plugin}} leti dronom {{drone}}",
+  "needsApproval": "{{plugin}} traži da leti: {{what}}. Odobrite ili odbijte u gornjoj traci."
+}
