@@ -1,5 +1,8 @@
-import { describe, expect, it } from "vitest";
-import { encoderCodecs, fitRect, outputSize, restAfter, rtspUrls, startOptions, useHudOutPrefs, validTarget, wireConfig, wireFrame } from "./hudOutput";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("./vehicleInvoke", () => ({ invoke: vi.fn(async (cmd: string) => (cmd === "hud_out_stop" ? [] : null)) }));
+
+import { encoderCodecs, fitRect, outputSize, restAfter, rtspUrls, setHudVideoSource, startHudOutput, startOptions, stopHudOutput, useHudOut, useHudOutPrefs, validTarget, wireConfig, wireFrame } from "./hudOutput";
 
 describe("hud output", () => {
   it("sizes the frame to the video's shape, even numbers, 16:9 without video", () => {
@@ -62,5 +65,38 @@ describe("hud output", () => {
     expect([...f.slice(0, 2)]).toEqual([1, 1]);
     expect(new DataView(f.buffer).getBigInt64(2, true)).toBe(1_234_567n);
     expect([...f.slice(10)]).toEqual([9, 8]);
+  });
+});
+
+describe("video only, when its view goes", () => {
+  const url = "udp://0.0.0.0:5600";
+  const get = () => null;
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(async () => {
+    await stopHudOutput();
+    setHudVideoSource(url, null, false, get);
+    vi.useRealTimers();
+  });
+  const startOnFly = async () => {
+    setHudVideoSource(url, get, true);
+    useHudOutPrefs.getState().set({ content: "video", rtsp: true });
+    await startHudOutput();
+    expect(useHudOut.getState().running).toBe(true);
+    // Another page than Fly opens: the main view goes.
+    setHudVideoSource(url, null, true, get);
+  };
+
+  it("goes on while the stream is kept running off screen", async () => {
+    await startOnFly();
+    setHudVideoSource(url, get, false);
+    await vi.advanceTimersByTimeAsync(8000);
+    expect(useHudOut.getState()).toMatchObject({ running: true, error: null });
+  });
+
+  it("stops once the stream runs nowhere", async () => {
+    await startOnFly();
+    await vi.advanceTimersByTimeAsync(8000);
+    expect(useHudOut.getState().running).toBe(false);
+    expect(useHudOut.getState().error).toBeTruthy();
   });
 });

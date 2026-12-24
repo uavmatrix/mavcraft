@@ -249,6 +249,8 @@ export interface BoxOpts {
 }
 
 /** HUD design scale: the drawing is laid out for 560 x 360. */
+/** How far the last message sits above the bottom line: a phone has no room for it between the battery and the GPS. */
+export const MSG_RISE = isPhone ? 16 : 0;
 /**
  * How big the HUD's text and lines are in a view w × h. Beside a phone's small view and
  * flight buttons it gets half of a small screen: drawn closer together there, so its numbers can be read.
@@ -295,7 +297,7 @@ export function defaultBoxes(w: number, h: number, o: BoxOpts): Record<string, B
     pills: b(pad - 2 * s, by - 39 * s, 78 * s, 16 * s),
     gps: b(w - pad - 120 * s, by - 10 * s, 122 * s, 14 * s),
     home: b(w - pad - 100 * s, by - 24 * s, 102 * s, 13 * s),
-    messages: b(cx - 160 * s, by - 12 * s, 320 * s, 15 * s),
+    messages: b(cx - 160 * s, by - (12 + MSG_RISE) * s, 320 * s, 15 * s),
   };
   o.values.forEach((k, i) => {
     out[VALUE_PREFIX + k] = b(w - pad - 130 * s, 44 * s + i * 17 * s, 130 * s, 16 * s);
