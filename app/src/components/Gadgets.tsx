@@ -17,6 +17,7 @@ import { GadgetLookPanel, useAnchoredPos, useCloseOutside } from "./GadgetLookPa
 import { axisColor, boxAttrs, boxStyle, contentStyle, detailScale, fitPatch, flightRowH, gridColor, packRows, labelColor, labelScale, panelFixedSize, partScale, valueOpacity, valueScale } from "../lib/gadgetLook";
 import { valuesOld } from "../lib/staleness";
 import { unitsSig, useUnits } from "../lib/units";
+import { isDrag, resizePatch } from "../lib/gadgetDrag";
 import { wrapCrossing } from "../lib/angles";
 import { setAttr, setStyle, setText } from "../lib/domWrite";
 import { typedLimit } from "../lib/gadgetLimits";
@@ -531,12 +532,16 @@ function GadgetFrame({ g: cfg, group }: { g: GadgetCfg; group?: GadgetGroup }) {
     const y0 = e.clientY;
     const s0 = { x: r.x, y: r.y, w: g.w, h: g.h };
     let cur = s0;
+    let moved = false;
     const square = g.kind === "dial" || isInstr;
     // The radar keeps its circle round: the header and footer add 60 px.
     const radarH = (w: number) => w + RADAR_SIZE.h - RADAR_SIZE.w;
     const move = (ev: PointerEvent) => {
       const dx = ev.clientX - x0;
       const dy = ev.clientY - y0;
+      // A click on the grip isn't a move.
+      if (!moved && !isDrag(dx, dy)) return;
+      moved = true;
       if (mode === "move") useGroupDrop.getState().set(groupAt(ev.clientX, ev.clientY));
       if (mode === "move") {
         cur = {
@@ -557,13 +562,16 @@ function GadgetFrame({ g: cfg, group }: { g: GadgetCfg; group?: GadgetGroup }) {
       window.removeEventListener("pointerup", up);
       setLive2(null);
       useGroupDrop.getState().set(null);
+      if (!moved) return;
       // In a group only the size changes; the group lays it out.
       if (group) return updateGadget(g.id, { w: cur.w, h: cur.h });
       // Dropped on a group: it joins it, where it was let go.
       const into = mode === "move" ? groupAt(ev.clientX, ev.clientY) : null;
       if (into) return joinAt(into, ev.clientX, ev.clientY);
       // Dropped on something else: slide to the nearest free spot.
-      const p = BOARD ? cur : settle(`gadget:${g.id}`, cur);
+      const place = (at: typeof cur) => (BOARD ? at : settle(`gadget:${g.id}`, at));
+      if (mode === "size") return updateGadget(g.id, resizePatch(g, s0, cur, place));
+      const p = place(cur);
       updateGadget(g.id, { ...cur, x: Math.round(p.x), y: Math.round(p.y) });
     };
     window.addEventListener("pointermove", move);
