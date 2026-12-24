@@ -843,7 +843,8 @@
     "params": "Parameters",
     "tools": "Gereedschap",
     "plugins": "Plug-ins",
-    "more": "Meer"
+    "more": "Meer",
+    "backAgain": "Druk nogmaals op Terug om de app te verlaten"
   },
   "palette": {
     "title": "Opdrachtenpalet",

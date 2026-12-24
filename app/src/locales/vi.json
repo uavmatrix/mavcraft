@@ -838,7 +838,8 @@
     "params": "Tham số",
     "tools": "Công cụ",
     "plugins": "Plugin",
-    "more": "Thêm"
+    "more": "Thêm",
+    "backAgain": "Nhấn Quay lại lần nữa để thoát ứng dụng"
   },
   "palette": {
     "title": "Bảng lệnh",
