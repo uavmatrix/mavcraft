@@ -9,6 +9,7 @@
 import type { Telemetry, VehicleClass, Vtol } from "./core";
 import { frameIcon } from "../components/vehicleIcon";
 import { baseField } from "./fields";
+import { isPhone } from "./platform";
 import { hudPrefs, live, useApp, type HudItem, type Settings } from "./store";
 
 export const HUD_VEHICLES = ["copter", "heli", "plane", "vtol", "rover", "boat", "sub", "other"] as const;
@@ -248,7 +249,11 @@ export interface BoxOpts {
 }
 
 /** HUD design scale: the drawing is laid out for 560 x 360. */
-export const hudScale = (w: number, h: number) => Math.min(w / 560, h / 360);
+/**
+ * How big the HUD's text and lines are in a view w × h. Beside a phone's small view and
+ * flight buttons it gets half of a small screen: drawn closer together there, so its numbers can be read.
+ */
+export const hudScale = (w: number, h: number) => Math.min(w / (isPhone ? 440 : 560), h / 360);
 
 /** Room kept on each side of the heading tape, in design pixels. */
 const HEADING_SIDE = 150;

@@ -1,7 +1,7 @@
 // Mission planning: the map on top, the waypoint grid in a resizable bottom
 // drawer. Rows and map markers share one list in the store, so dragging a
 // marker updates the grid and editing the grid moves the marker.
-import { isMobile } from "../lib/platform";
+import { isMobile, isPhone } from "../lib/platform";
 import { currentFindings } from "../lib/pluginPlan";
 import { verifyHeight, withPlannerDefaults } from "../lib/planner";
 import { memo, useContext, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
@@ -64,7 +64,7 @@ import { MissionLibraryButton, MissionLibraryPanel, toggleLibrary } from "../com
 import { leaveLibraryMission, useLibrary } from "../lib/missionLibrary";
 import { useLogs } from "../lib/logs";
 import { REPLAY_BAR_H } from "../components/ReplayBar";
-import { PLAN_HEADER_H, useAppRoot, usePlanRoomy } from "../lib/planDock";
+import { PLAN_HEADER_H, planOpenH, useAppRoot, usePlanRoomy } from "../lib/planDock";
 import { PlanPopDown, popStyle } from "../lib/planPop";
 import { withSpeedOn } from "../lib/missionSpeed";
 import { HeightProfile } from "../components/plan/HeightProfile";
@@ -72,7 +72,8 @@ import { PointCard } from "../components/plan/PointCard";
 import { MapHint } from "../components/plan/MapHint";
 import { cancelDraw, useDraw } from "../lib/mapDraw";
 import { openPoint, usePointCard } from "../lib/planMap";
-import { PLAN_TOOLS_W, PlanTools as MapTools } from "../components/plan/PlanTools";
+import { isRtl } from "../lib/language";
+import { PLAN_TOOLS_W, PlanTools as MapTools, toolsAtTheRight } from "../components/plan/PlanTools";
 import { isolate } from "../lib/bidi";
 
 /** Height of the bar over the map, where there is room for the full layout. */
@@ -141,7 +142,7 @@ function TakeoffNeeded() {
 }
 
 export function PlanView() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   // Only what this view reads: the whole store would re-render the mission table on every telemetry tick.
   const s = useApp(
     useShallow((a) => ({
@@ -163,7 +164,7 @@ export function PlanView() {
   const writing = usePlanOnVehicle((w) => w.writing != null);
   const open = s.settings.planOpen;
   const layer = useGeo((g) => g.layer);
-  const height = s.settings.planH;
+  const height = planOpenH(s.settings.planH);
   const [sel, setSel] = useState<number[]>([]);
   const anchor = useRef<number | null>(null);
 
@@ -700,7 +701,8 @@ export function PlanView() {
             : { top: 0, insetInlineEnd: 0, bottom: h }
         }
       >
-        <div className="absolute inset-0" dir="ltr">
+        {/* The map itself never mirrors, but the tools do: in Arabic and Hebrew they stand over the map's right edge, where its buttons are. */}
+        <div className="absolute inset-0" dir="ltr" style={roomy && isRtl(i18n.language) ? toolsAtTheRight : undefined}>
           <FlyMap editable />
         </div>
         <RecoveryCard />
@@ -788,7 +790,7 @@ export function PlanView() {
           <section className="absolute start-[52px] end-0 z-45 bg-panel border-t border-line flex flex-col" style={{ height: h, bottom: `calc(${replayBarH}px + var(--status-h))` }}>
             {open && <ResizeHandle height={height} onChange={(v) => s.setSettings({ planH: v })} />}
             {/* toolbar */}
-            <div className="flex items-center gap-1 px-2 h-[30px] shrink-0 border-b border-line text-xs whitespace-nowrap">
+            <div className="flex items-center gap-1 px-2 shrink-0 border-b border-line text-xs whitespace-nowrap" style={{ height: PLAN_HEADER_H }}>
               <button className="btn btn-ghost h-6 w-6 p-0" onClick={() => s.setSettings({ planOpen: !open })} title={t(open ? "plan.collapse" : "plan.expand")}>
                 {open ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
               </button>
@@ -806,8 +808,9 @@ export function PlanView() {
               {readWrite}
               {addMenu}
               <Sep />
-              {/* The row tools always stay: the tools after them fold into "⋯" when the window is narrow. */}
-              {rowTools}
+              {/* The row tools always stay: the tools after them fold into "⋯" when the window is narrow.
+                  A phone starts with the table closed, and has no room for them beside it. */}
+              {(open || !isPhone) && rowTools}
               <Sep />
               <PlanTools items={items} onLoad={load} onSave={save} showProfile={showProfile} />
               {/* A rover or boat ignores waypoint altitude: its new waypoints go in at 0, so there is no height or frame to pick. */}

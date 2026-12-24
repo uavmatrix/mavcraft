@@ -31,7 +31,7 @@ import {
 } from "../../lib/scripts";
 import { LuaEditor, type LuaEditorHandle } from "../../components/LuaEditor";
 import { Markdown } from "../../components/Markdown";
-import { ParamNumber, ParamSeg, Row, useParam } from "../../components/ParamControls";
+import { ParamNumber, ParamSeg, Row, setParamBit, useParam } from "../../components/ParamControls";
 import { openExternal } from "../../lib/help";
 import { NeedVehicle, useHasVehicle } from "./common";
 
@@ -129,7 +129,7 @@ export function ScriptsPage() {
 
   return (
     <div className="absolute inset-0 flex flex-col">
-      <div className="flex items-center gap-3 px-3 h-10 border-b border-line shrink-0">
+      <div className="tools-header flex items-center gap-3 px-3 h-10 border-b border-line shrink-0">
         <h2 className="text-[13px] font-semibold">{t("tools.pages.scripts")}</h2>
         <span className="text-line">|</span>
         <EngineStatus />
@@ -714,7 +714,7 @@ function SettingsPanel() {
                     type="checkbox"
                     className="accent-[var(--primary)]"
                     checked={(dbg & (1 << b.bit)) !== 0}
-                    onChange={(e) => void run(core.setParam("SCR_DEBUG_OPTS", e.target.checked ? dbg | (1 << b.bit) : dbg & ~(1 << b.bit)))}
+                    onChange={(e) => void setParamBit("SCR_DEBUG_OPTS", b.bit, e.target.checked, null)}
                   />
                 </Row>
               ))}

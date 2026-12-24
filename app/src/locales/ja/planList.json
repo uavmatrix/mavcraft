@@ -39,7 +39,7 @@
     "aboveHome": "ホーム上空",
     "aboveGround": "地面から",
     "aboveSea": "海抜",
-    "speed": "ここからの速度",
+    "speed": "ここまでの速度",
     "speedHint": "この経路点までの道中と、その後の速度を設定",
     "wait": "待機",
     "more": "すべての設定",

@@ -1,5 +1,5 @@
-// Flight controls on the Fly view: a short column of buttons at the left edge
-// for what a pilot needs mid-flight (Pause/Continue, Change altitude, ...).
+// Flight controls on the Fly view: a short column of buttons under the right
+// thumb of a phone for what a pilot needs mid-flight (Pause/Continue, Change altitude, ...).
 // They act on the vehicles map commands go to (the selection, or the active
 // vehicle) through the fleet job system: what each does on each vehicle comes
 // from the core's per-vehicle commands, and anything that moves a vehicle
@@ -8,7 +8,7 @@
 // To add a control, add an entry to FLIGHT_STRIP: an icon, a label, when it is
 // shown or enabled, and either `run` (one click) or `panel` (a popover beside
 // the strip, like Change altitude).
-import { ArrowUpDown, CircleDashed, Fan, Gauge, Minus, Package, Pause, Plane as PlaneIcon, PlaneTakeoff, Play, Plus, Umbrella, type LucideIcon } from "lucide-react";
+import { ArrowUpDown, CircleDashed, Ellipsis, Fan, Gauge, House, Minus, Package, Pause, Plane as PlaneIcon, PlaneLanding, PlaneTakeoff, Play, Plus, Umbrella, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { FleetVehicle } from "../lib/core";
@@ -162,16 +162,29 @@ export const FLIGHT_STRIP: StripItem[] = [
   },
 ];
 
-/** The strip; rendered once by the Fly view while there is a vehicle to command. */
+/** Return and Land: what a pilot reaches for first, so they are on the strip itself. Both open the preview with its slide. */
+const HOME_KEYS = [
+  { kind: "rtl", icon: House, can: (v: FleetVehicle) => v.commands.rtl },
+  { kind: "land", icon: PlaneLanding, can: (v: FleetVehicle) => v.commands.land },
+] as const;
+
+/** Controls that stay on the strip while they apply: they stop something, or make it safer. The rest is behind More. */
+const PRIMARY = ["pause", "continue", "abortLanding", "parachute"];
+
+/**
+ * The flight buttons of a phone, at the right edge under the thumb; rendered
+ * once by the Fly view while the vehicle is armed. Pause, Return and Land are
+ * always there; the others open beside them.
+ */
 export function FlightStrip() {
   const { t } = useTranslation();
   const vehicles = useFleet((f) => f.vehicles);
   useFleet((f) => f.selection);
   const sel = mapTargets();
   const ctx: StripCtx = { targets: vehicles.filter((v) => sel.includes(v.sysid)) };
+  // "more", or the control whose panel is open.
   const [open, setOpen] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
-  const items = ctx.targets.length ? FLIGHT_STRIP.filter((i) => i.shown?.(ctx) ?? true) : [];
   useBlocker("flightStrip", box);
   // Close the popover on Escape or a click elsewhere.
   useEffect(() => {
@@ -186,35 +199,58 @@ export function FlightStrip() {
       window.removeEventListener("pointerdown", down);
     };
   }, [open]);
-  if (!items.length) return null;
+  if (!ctx.targets.length) return null;
+  const items = FLIGHT_STRIP.filter((i) => i.shown?.(ctx) ?? true);
+  const enabled = (i: StripItem) => i.enabled?.(ctx) ?? anyArmed(ctx);
+  // Paused: Continue takes the place of a Pause that would do nothing.
+  const primary = items.filter((i) => PRIMARY.includes(i.id) && !(i.id === "pause" && !enabled(i) && items.some((x) => x.id === "continue")));
+  const more = items.filter((i) => !PRIMARY.includes(i.id));
   const openItem = items.find((i) => i.id === open && (i.panel || i.confirmPanel));
+  const key = (i: StripItem) => {
+    const Icon = i.icon(ctx);
+    const panel = i.panel || i.confirmPanel;
+    return (
+      <button
+        key={i.id}
+        data-strip={i.id}
+        className="flight-key"
+        data-on={i.on?.(ctx) || undefined}
+        disabled={!enabled(i)}
+        title={t(i.help(ctx))}
+        aria-expanded={panel ? open === i.id : undefined}
+        onClick={() => {
+          if (panel) return setOpen(open === i.id ? null : i.id);
+          setOpen(null);
+          i.run?.(ctx);
+        }}
+      >
+        <Icon size={19} strokeWidth={1.9} />
+        <span>{t(i.label(ctx))}</span>
+      </button>
+    );
+  };
   return (
-    <div ref={box} className="absolute start-2.5 top-1/2 -translate-y-1/2 z-640" data-flight-strip data-action role="toolbar" aria-label={t("flightStrip.label")}>
-      <div className="flex flex-col gap-1 rounded-lg border border-line bg-panel/90 p-1 shadow-[0_4px_14px_rgba(0,0,0,.35)] backdrop-blur-sm">
-        {items.map((i) => {
-          const Icon = i.icon(ctx);
-          const enabled = i.enabled?.(ctx) ?? anyArmed(ctx);
-          const on = i.on?.(ctx) || open === i.id;
-          return (
-            <button
-              key={i.id}
-              data-strip={i.id}
-              className={`btn h-[42px] w-[50px] flex-col gap-0.5 px-0 text-[10px] ${on ? "border-primary text-primary" : ""}`}
-              disabled={!enabled}
-              title={t(i.help(ctx))}
-              aria-expanded={i.panel || i.confirmPanel ? open === i.id : undefined}
-              onClick={() => {
-                if (i.panel || i.confirmPanel) setOpen(open === i.id ? null : i.id);
-                else i.run?.(ctx);
-              }}
-            >
-              <Icon size={14} />
-              <span className="truncate max-w-full">{t(i.label(ctx))}</span>
-            </button>
-          );
-        })}
+    <div ref={box} className="absolute end-2.5 bottom-[62px] z-690" data-flight-strip data-action role="toolbar" aria-label={t("flightStrip.label")}>
+      <div className="flex flex-col gap-1.5">
+        {primary.map(key)}
+        {HOME_KEYS.filter((k) => ctx.targets.some(k.can)).map(({ kind, icon: Icon }) => (
+          <button key={kind} data-strip={kind} className="flight-key" disabled={!anyArmed(ctx)} title={t(`fleet.action.${kind}Help`)} onClick={() => (setOpen(null), openPreview(kind, ids(ctx), {}, "strip"))}>
+            <Icon size={19} strokeWidth={1.9} />
+            <span>{t(`fleet.action.${kind}Short`)}</span>
+          </button>
+        ))}
+        {more.length > 0 && (
+          <button data-strip="more" className="flight-key" title={t("nav.more")} aria-label={t("nav.more")} aria-expanded={!!open} onClick={() => setOpen(open ? null : "more")}>
+            <Ellipsis size={22} />
+          </button>
+        )}
       </div>
-      {openItem && <div className="absolute start-full top-0 ms-1.5 rounded-lg border border-line bg-panel/95 p-2.5 shadow-[0_4px_14px_rgba(0,0,0,.35)] backdrop-blur-sm">{(openItem.panel ?? openItem.confirmPanel)!({ ctx, close: () => setOpen(null) })}</div>}
+      {open === "more" && <div className="absolute end-full bottom-0 me-1.5 flex gap-1.5">{more.map(key)}</div>}
+      {openItem && (
+        <div className="absolute end-full bottom-0 me-1.5 rounded-xl border border-line bg-panel/95 p-2.5 shadow-[0_4px_14px_rgba(0,0,0,.35)] backdrop-blur-sm">
+          {(openItem.panel ?? openItem.confirmPanel)!({ ctx, close: () => setOpen(null) })}
+        </div>
+      )}
     </div>
   );
 }

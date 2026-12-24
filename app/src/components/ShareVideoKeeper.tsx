@@ -4,14 +4,14 @@
 // when Fly isn't shown, and only does anything while a share is sending video
 // to at least one viewer or a live stream is on, so it costs nothing otherwise.
 import { useEffect } from "react";
-import { core, videoStart } from "../lib/core";
 import { isSharing, useShare, useSharePrefs } from "../lib/share";
 import { keepable, keepStream, keptStreams, type KeepIo } from "../lib/shareKeep";
 import { wantVideo } from "../lib/shareVideo";
 import { useApp } from "../lib/store";
 import { useGoLive, useGoLivePrefs } from "../lib/goLive";
 import { createVideoSink, hasWebCodecs } from "../lib/videoSink";
-import { coreStreamLimit, DEMO_CAMERA, mainPanelOut } from "../lib/video";
+import { DEMO_CAMERA, mainPanelOut } from "../lib/video";
+import { openStream } from "../lib/streamKeep";
 import { VideoView } from "./VideoView";
 import { isPhone } from "../lib/platform";
 
@@ -21,8 +21,7 @@ const io: KeepIo = {
     createVideoSink(canvas, onStatus, {
       prefs: () => ({ decoder: useApp.getState().settings.videoDecoder, lowLatency: useApp.getState().settings.videoLowLatency }),
     }),
-  start: (url, onMessage) => videoStart(url, onMessage, useApp.getState().settings.videoSource[url], coreStreamLimit()),
-  stop: (id) => core.videoStop(id),
+  open: (url, onMessage) => openStream(url, onMessage).close,
 };
 
 export function ShareVideoKeeper() {

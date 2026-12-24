@@ -836,7 +836,8 @@
     "setup": "設定",
     "params": "參數",
     "tools": "工具",
-    "plugins": "外掛"
+    "plugins": "外掛",
+    "more": "更多"
   },
   "palette": {
     "title": "命令面板",
@@ -2635,7 +2636,8 @@
     "phone": {
       "prev": "上一個攝影機",
       "next": "下一個攝影機",
-      "tapToSwap": "點擊以交換地圖與影像"
+      "tapToSwap": "點擊以交換地圖與影像",
+      "menu": "影片選單"
     },
     "toggleHud": "切換 HUD",
     "urlHelp": "rtsp、udp 或 http（MJPEG）網址",

@@ -7,6 +7,7 @@ import { listen } from "@tauri-apps/api/event";
 import { invoke } from "./vehicleInvoke";
 import { inTauri } from "./core";
 import { errorText } from "./actions";
+import { isMobile } from "./platform";
 import { openTools } from "./tools";
 
 export type DoctorKind = "serial" | "udp" | "tcp" | "udpout";
@@ -257,7 +258,7 @@ interface DoctorStore {
 }
 
 export const useDoctor = create<DoctorStore>((set) => ({
-  form: { kind: "serial", port: "", baud: "", udpPort: "14550", host: "127.0.0.1", tcpPort: "5760" },
+  form: { kind: isMobile ? "udp" : "serial", port: "", baud: "", udpPort: "14550", host: "127.0.0.1", tcpPort: "5760" },
   running: false,
   progress: null,
   startedAt: 0,

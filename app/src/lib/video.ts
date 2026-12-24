@@ -252,7 +252,7 @@ export function closeStream(url: string) {
 
 /** Core stream id for each URL playing in this window. */
 const streamIds = new Map<string, number>();
-/** Streams that were recording when their view unmounted (map/video swap). */
+/** Streams that were recording when they ended, in case they start over at once. */
 const resume = new Map<string, number>();
 
 export const canRecord = (url: string) => !/^https?:\/\//i.test(url) && !isDemoCamera(url) && !isCapture(url) && !isSynthView(url);
@@ -265,15 +265,15 @@ export const streamId = (url: string) => streamIds.get(url);
 
 export function streamStarted(url: string, id: number) {
   streamIds.set(url, id);
-  // A swap remounts the view: carry on recording into a new file.
+  // A stream that started over: carry on recording into a new file.
   const at = resume.get(url);
   resume.delete(url);
   if (at && performance.now() - at < 3000) void setRecording(url, true);
 }
 
 /**
- * The view showing `url` is going away. Call synchronously from its cleanup,
- * so a remount (map/video swap) sees that it should resume recording.
+ * Stream `url` ends (lib/streamKeep.ts). Call synchronously from its view's cleanup,
+ * so one that starts over at once sees that it should resume recording.
  */
 export function streamEnding(url: string, id: number | undefined) {
   if (id !== undefined && streamIds.get(url) === id) streamIds.delete(url);

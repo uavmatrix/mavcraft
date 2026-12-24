@@ -286,7 +286,7 @@ async function demo() {
     await launch("demo");
     await until("the demo", 90000, () =>
       page(`
-        if ([...document.querySelectorAll("span")].some((x) => x.textContent === "DEMO")) return true;
+        if ([...document.querySelectorAll("header *")].some((x) => x.textContent === "DEMO")) return true;
         [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Demo" && !b.disabled)?.click();
         return false;`),
     );
@@ -303,12 +303,12 @@ async function demo() {
       return `${e.message}; ${JSON.stringify(await page(now).catch(String))}`;
     });
   await check("map", async () => {
-    await page(`document.querySelector("button[title^='Swap']")?.click()`);
+    await page(`document.querySelector("[data-pip-swap]")?.click()`);
     await mapShows();
     await shot("demo-map");
   });
   await check("plan", async () => {
-    await page(`document.querySelectorAll("nav button")[1].click()`);
+    await page(`document.querySelectorAll("[data-touch-rail] button")[1].click()`);
     await until("the Plan page", 15000, () => page(`return !!document.querySelector("[data-testid=plan-write]")`));
     await mapShows();
     await shot("demo-plan");

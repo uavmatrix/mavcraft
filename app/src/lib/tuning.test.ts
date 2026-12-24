@@ -44,6 +44,17 @@ describe("tuning tables", () => {
     ]);
   });
 
+  it("offers yaw D only to a multicopter's autotune", () => {
+    const axes = (o: Record<string, number>) =>
+      present(BASIC, p(o), "ardupilot").flatMap((x) => x.defs.filter((y) => y.bits).map((y) => y.bits));
+    expect(axes({ AUTOTUNE_AXES: 7, AUTOTUNE_AGGR: 0.1 })).toEqual([[0, 1, 2, 3]]);
+    // ArduPlane; its lift motors are a multicopter.
+    expect(axes({ AUTOTUNE_AXES: 7, AUTOTUNE_LEVEL: 6 })).toEqual([[0, 1, 2]]);
+    expect(axes({ Q_AUTOTUNE_AXES: 7, Q_AUTOTUNE_AGGR: 0.1 })).toEqual([[0, 1, 2, 3]]);
+    // Traditional helicopter.
+    expect(axes({ AUTOTUNE_AXES: 1, AUTOTUNE_SEQ: 3 })).toEqual([[0, 1, 2]]);
+  });
+
   it("finds 4.7 names through the alias layer", () => {
     // ArduCopter 4.7 calls PSC_ACCZ_P PSC_D_ACC_P, ten times smaller.
     const ap47 = p({ PSC_D_ACC_P: 0.05, ATC_ANGLE_MAX: 30 });

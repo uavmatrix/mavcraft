@@ -5,6 +5,7 @@ import { FlaskConical, TriangleAlert, X } from "lucide-react";
 import { fmtDistance } from "../lib/geo";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useApp } from "../lib/store";
+import { isMobile } from "../lib/platform";
 import { belowCards, blockersOf, usePlacement, useBlocker } from "../lib/placement";
 import { fmtRelAlt, targetName, toggleDemo } from "../lib/traffic";
 
@@ -19,7 +20,8 @@ export function TrafficBanner() {
   useBlocker("trafficBanner", box, { transient: true });
   // ...but it doesn't cover them either: it sits below any card or banner in
   // its way at the top (the Flight controls row lives there by default; the
-  // parachute and leak banners draw over it).
+  // parachute and leak banners draw over it). On phones and tablets its place is the
+  // upper right, over the flight buttons: lower down it would hide them.
   const placed = usePlacement((s) => s.placed);
   usePlacement((s) => s.blockers); // re-place when a banner comes or goes
   const bounds = usePlacement((s) => s.bounds);
@@ -30,16 +32,17 @@ export function TrafficBanner() {
     const banners = blockersOf(usePlacement.getState(), "trafficBanner")
       .filter((b) => b.key === "chuteBanner" || b.key === "leakBanner")
       .map((b) => b.rect);
-    const next = belowCards([...Object.values(placed), ...banners], bounds.w, bounds.h, el.offsetWidth, el.offsetHeight, BANNER_TOP);
+    const next = belowCards([...(isMobile ? [] : Object.values(placed)), ...banners], bounds.w, bounds.h, el.offsetWidth, el.offsetHeight, BANNER_TOP);
     if (next !== top) setTop(next);
   });
   if (!th && !demo) return null;
   const warning = th?.threat === "warning";
   return (
-    <div ref={box} style={{ top }} className="absolute left-1/2 -translate-x-1/2 z-650 flex flex-col items-center gap-1.5 pointer-events-none">
+    <div ref={box} style={{ top }} className={`absolute z-650 flex flex-col gap-1.5 pointer-events-none ${isMobile ? "right-2.5 items-end" : "left-1/2 -translate-x-1/2 items-center"}`}>
       {th && (
         <div
           role="alert"
+          title={t(warning ? "adsb.banner.warning" : "adsb.banner.advisory")}
           className={`flex items-center gap-2 h-7 px-3 rounded-full shadow-[0_6px_20px_rgba(0,0,0,.45)] text-[12px] font-semibold whitespace-nowrap ${
             warning ? "bg-bad text-white animate-pulse" : "bg-warn text-black"
           }`}
@@ -51,11 +54,12 @@ export function TrafficBanner() {
               {t("adsb.net.badge")}
             </span>
           )}
-          <span className="uppercase tracking-wider text-[11px]">{t(warning ? "adsb.banner.warning" : "adsb.banner.advisory")}</span>
+          {/* Phones and tablets have room for one short line beside the cards: the colour and the sign say the rest. */}
+          {!isMobile && <span className="uppercase tracking-wider text-[11px]">{t(warning ? "adsb.banner.warning" : "adsb.banner.advisory")}</span>}
           <span>{targetName(th)}</span>
           <span className="num font-medium">{th.dist === null ? "—" : fmtDistance(th.dist)}</span>
           <span className="num font-medium">{fmtRelAlt(th.dalt)}</span>
-          {th.tcpa !== null && th.tcpa < 120 && <span className="num font-medium opacity-80">{t("adsb.cpaIn", { s: Math.round(th.tcpa) })}</span>}
+          {!isMobile && th.tcpa !== null && th.tcpa < 120 && <span className="num font-medium opacity-80">{t("adsb.cpaIn", { s: Math.round(th.tcpa) })}</span>}
         </div>
       )}
       {demo && (

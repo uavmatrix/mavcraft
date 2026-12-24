@@ -842,7 +842,8 @@
     "setup": "Beállítás",
     "params": "Paraméterek",
     "tools": "Eszközök",
-    "plugins": "Bővítmények"
+    "plugins": "Bővítmények",
+    "more": "Több"
   },
   "palette": {
     "title": "Parancspaletta",
@@ -2650,7 +2651,8 @@
     "phone": {
       "prev": "Előző kamera",
       "next": "Következő kamera",
-      "tapToSwap": "Koppintson a térkép és a videó felcseréléséhez"
+      "tapToSwap": "Koppintson a térkép és a videó felcseréléséhez",
+      "menu": "Videómenü"
     },
     "toggleHud": "HUD be/ki",
     "urlHelp": "rtsp, udp (RTP vagy MPEG-TS, multicast is) vagy http (MJPEG) URL",

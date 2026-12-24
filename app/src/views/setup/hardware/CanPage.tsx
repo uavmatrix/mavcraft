@@ -38,7 +38,7 @@ import {
   watchCan,
   writeCanParams,
 } from "../../../lib/dronecan";
-import { ParamNumber, ParamSelect, Row, SectionTitle, useParam } from "../../../components/ParamControls";
+import { ParamNumber, ParamSelect, Row, SectionTitle, setParamBit, useParam } from "../../../components/ParamControls";
 import { Notice } from "./common";
 import { arrow, isolate } from "../../../lib/bidi";
 
@@ -695,7 +695,6 @@ function OutputBits({ name, label }: { name: string; label: string }) {
   const { t } = useTranslation();
   const value = useParam(name);
   if (value === undefined) return null;
-  const flip = (bit: number) => void run(core.setParam(name, value ^ (1 << bit)), "params.saved", { name, value: value ^ (1 << bit) });
   return (
     <Row label={label} help={t("dronecan.maskHelp")} name={name}>
       <div className="grid grid-cols-8 gap-[3px]">
@@ -704,7 +703,7 @@ function OutputBits({ name, label }: { name: string; label: string }) {
           return (
             <button
               key={bit}
-              onClick={() => flip(bit)}
+              onClick={() => void setParamBit(name, bit, !on)}
               className={`w-[22px] h-[18px] rounded text-[10px] num border ${on ? "bg-primary text-primary-fg border-primary" : "border-line text-dim hover:text-fg"}`}
             >
               {bit + 1}

@@ -842,7 +842,8 @@
     "setup": "Setup",
     "params": "Params",
     "tools": "Mga tool",
-    "plugins": "Mga plugin"
+    "plugins": "Mga plugin",
+    "more": "Higit pa"
   },
   "palette": {
     "title": "Command palette",
@@ -2650,7 +2651,8 @@
     "phone": {
       "prev": "Nakaraang camera",
       "next": "Susunod na camera",
-      "tapToSwap": "I-tap para palitan ang mapa at video"
+      "tapToSwap": "I-tap para palitan ang mapa at video",
+      "menu": "Menu ng video"
     },
     "toggleHud": "I-toggle ang HUD",
     "urlHelp": "rtsp, udp o http (MJPEG) URL",

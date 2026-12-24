@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { useShallow } from "zustand/react/shallow";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowLeftRight, CircleDot, SquareArrowOutUpRight, Eye, EyeOff, GripVertical, Map as MapIcon, Minus, Square, GripHorizontal } from "lucide-react";
+import { ArrowLeftRight, CircleDot, EllipsisVertical, SquareArrowOutUpRight, Eye, EyeOff, GripVertical, Map as MapIcon, Minus, Square, GripHorizontal } from "lucide-react";
 import { SoundButton } from "../components/SoundButton";
 import { HudBox } from "../components/HudOverlay";
 import { FlyMap } from "../components/FlyMap";
@@ -105,7 +105,7 @@ export function FlyView() {
         }
       : {};
   const video = (compact: boolean) =>
-    replaying && rec ? <ReplayVideo key={rec.path} rec={rec} hud={hudMode} compact={compact} /> : <VideoView url={mainUrl} hud={hudMode} compact={compact} label={!compact && !demoCam} />;
+    replaying && rec ? <ReplayVideo key={rec.path} rec={rec} hud={hudMode} compact={compact} /> : <VideoView url={mainUrl} hud={compact && isMobile ? "off" : hudMode} compact={compact} label={!compact && !demoCam} />;
   // The map and the video are each drawn once and moved between the main view
   // and the panel, so a swap keeps the stream playing and the map's tiles and view.
   const [mapHost] = useState(newHost);
@@ -115,8 +115,8 @@ export function FlyView() {
   const videoAt: Where = !videoOn ? null : videoMain ? "main" : panelShown ? "panel" : null;
   return (
     <div ref={root} className="absolute inset-0" data-fly-view>
-      {/* main surface, above the log strip */}
-      <div className="absolute start-0 end-0 top-0" style={{ bottom: logH }}>
+      {/* main surface, above the log strip. On phones and tablets the messages lie over it, beside the flight buttons. */}
+      <div className="absolute start-0 end-0 top-0" data-fly-surface style={{ bottom: isMobile ? 0 : logH }}>
         {/* The map, HUD and video stay left to right in every language: their instruments and coordinates do not mirror. */}
         <div className="absolute inset-0" dir="ltr">
           {videoMain ? (
@@ -141,23 +141,20 @@ export function FlyView() {
       </div>
 
       {/* main video / HUD panel: drag to move, corner to resize */}
-      {/* With the map in its own window this panel would only repeat the main view, so it steps aside. */}
+      {/* The small view: a panel with a button strip on the desktop, one plain picture on phones and tablets.
+          With the map in its own window it would only repeat the main view, so it steps aside. */}
+      {isMobile ? (
+        <TouchPanel off={hudAway && !videoOn} bottom={logH} onTap={videoOn ? swap : undefined}>
+          {bigPanel ? <SwapSlot host={mapHost} /> : videoOn ? <SwapSlot host={videoHost} /> : <Hud />}
+        </TouchPanel>
+      ) : (
       <MainPanel bottom={logH} hudGone={mapOut || (hudAway && !videoOn)}>
         <div className="panel overflow-hidden relative" style={{ aspectRatio: "380 / 250" }} onContextMenu={openVideoMenu}>
           {/* Video and HUD sit below the button strip, so the buttons never cover the heading tape. */}
           {/* Double-click (not on a control) swaps it with the main view. */}
           <div className="absolute inset-x-0 bottom-0 top-7" dir="ltr">
-            {bigPanel ? <SwapSlot host={mapHost} onSwap={swap} /> : videoOn ? <SwapSlot host={videoHost} onSwap={isMobile ? undefined : swap} /> : <SwapSlot onSwap={swap}><Hud /></SwapSlot>}
+            {bigPanel ? <SwapSlot host={mapHost} onSwap={swap} /> : videoOn ? <SwapSlot host={videoHost} onSwap={swap} /> : <SwapSlot onSwap={swap}><Hud /></SwapSlot>}
           </div>
-          {/* Touch: the small view is a button, one tap swaps it with the big one. */}
-          {isMobile && videoOn && (
-            <button
-              className="absolute inset-x-0 bottom-0 top-7 z-650 bg-transparent"
-              aria-label={t("video.phone.tapToSwap")}
-              data-pip-swap
-              onClick={swap}
-            />
-          )}
           <div className="absolute inset-x-0 top-0 h-7 flex items-center justify-end gap-1 px-1.5 bg-black/85 z-700">
             {/* Which vehicle (and camera) this panel shows. */}
             {bigPanel || replaying ? (
@@ -181,11 +178,9 @@ export function FlyView() {
             {videoOn && !replaying && !demoCam && !s.detached.includes(mainUrl) && (
               <SoundButton url={mainUrl} className="btn h-6 w-6 p-0 bg-black/50 border-white/15 text-white" />
             )}
-            {(videoOn || !isMobile) && (
-              <button className="btn h-6 w-6 p-0 bg-black/50 border-white/15 text-white" title={t(isMobile ? "video.swap" : "video.swapHint")} onClick={swap}>
-                <ArrowLeftRight size={12} />
-              </button>
-            )}
+            <button className="btn h-6 w-6 p-0 bg-black/50 border-white/15 text-white" title={t("video.swapHint")} onClick={swap}>
+              <ArrowLeftRight size={12} />
+            </button>
             {videoOn && (
               <button
                 className="btn h-6 w-6 p-0 bg-black/50 border-white/15 text-white"
@@ -195,7 +190,7 @@ export function FlyView() {
                 {hudMode === "off" ? <EyeOff size={12} /> : <Eye size={12} />}
               </button>
             )}
-            {isMobile ? null : videoOn && !replaying && !demoCam ? (
+            {videoOn && !replaying && !demoCam ? (
               // Pops the panel out: the video with the HUD over it, in one window.
               <button
                 className="btn h-6 w-6 p-0 bg-black/50 border-white/15 text-white"
@@ -210,6 +205,7 @@ export function FlyView() {
           </div>
         </div>
       </MainPanel>
+      )}
       {/* One HUD only: over the video, or in its own panel when the overlay is off. */}
       {/* The fleet is a card of its own: moved, resized, minimized into the navigation or popped out on its own. */}
       {fleetShown && !isPhone && !fleetOut && (
@@ -238,8 +234,9 @@ export function FlyView() {
       {/* Phone: no gadgets over the view; the HUD and the top bar carry the numbers. */}
       {!isPhone && <GadgetLayer />}
       {!isMobile && <MapWindowButton />}
-      {/* Desktop: the in-flight buttons sit in the top bar (FlightBar). Phone: on the map, only while armed. */}
-      {!replaying && isPhone && armed && <FlightStrip />}
+      {/* The in-flight buttons: a gadget on the desktop; on phones and tablets under the thumb while armed,
+          unless a tablet has the gadget too. */}
+      {!replaying && isMobile && armed && (isPhone || !s.settings.gadgets.some((g) => g.kind === "flight" && !g.board)) && <FlightStrip />}
       {!isPhone && <AddGadgetButton beside />}
       {/* The HUD filling the view already shows all of it. */}
       {/* Popped out into its own window: gone here until that window closes. */}
@@ -366,6 +363,9 @@ const HUD_H = 360;
 /** Blockers that belong to the HUD itself (a sub's controls drawn over it): the HUD doesn't step around them. */
 const ownBlocker = (key: string) => key.startsWith("sub");
 
+/** On a phone, a HUD narrower than this can't be read: it then runs behind the small view. */
+const PHONE_HUD_MIN_W = 340;
+
 /** Where the HUD goes as the main view: the largest part clear of everything floating over it (lib/placement.ts). */
 function useHudArea(): Rect | null {
   const placed = usePlacement((p) => p.placed);
@@ -378,7 +378,11 @@ function useHudArea(): Rect | null {
     const solid = blockersOf({ origin, bounds, blockers, placed, items: {} })
       .filter((b) => !b.transient && !ownBlocker(b.key))
       .map((b) => b.rect);
-    const area = clearArea([...Object.values(placed), ...solid], bounds, HUD_W, HUD_H);
+    let area = clearArea([...Object.values(placed), ...solid], bounds, HUD_W, HUD_H);
+    if (isPhone && area.w < PHONE_HUD_MIN_W) {
+      const drawers = blockersOf({ origin, bounds, blockers, placed, items: {} }).filter((b) => b.key.startsWith("drawer:") || b.key === "flightStrip");
+      area = clearArea(drawers.map((b) => b.rect), bounds, HUD_W, HUD_H);
+    }
     // A sub's lights, gain, mode and status controls live on the HUD and hide when it is
     // too small for them: they win over keeping clear of a card.
     if (sub && !controlsFit(area.w, area.h) && controlsFit(bounds.w, bounds.h - 48)) return { x: 0, y: 48, w: bounds.w, h: bounds.h - 48 };
@@ -549,6 +553,88 @@ function MainPanel({
           track(e, (dx, dy) => (p.h !== undefined ? clamp(p.x, p.y, p.w + dx, p.h + dy) : clamp(p.x, p.y, p.w + Math.max(dx, dy / aspect))))
         }
       />
+    </div>
+  );
+}
+
+/** Width of the small view on a phone and on a tablet, and its distance from the corner. */
+const TOUCH_W = isPhone ? 208 : 320;
+const TOUCH_GAP = 8;
+/** A finger that moves less than this is a tap. */
+const TAP_PX = 10;
+
+/**
+ * The small view on phones and tablets (the video, the map or the HUD): in the
+ * upper left corner, with no bar of buttons. A tap swaps it with the big view,
+ * a drag moves it, and its one button opens the video's menu.
+ */
+function TouchPanel({ off, bottom, onTap, children }: { off: boolean; bottom: number; onTap?: () => void; children: React.ReactNode }) {
+  const { t } = useTranslation();
+  const saved = useApp((s) => s.settings.mainPanel);
+  const setSettings = useApp((s) => s.setSettings);
+  const hidden = useApp((s) => s.settings.minimized.includes("mainPanel"));
+  const box = useRef<HTMLDivElement>(null);
+  const dragged = useRef(false);
+  const [live, setLive] = useState<{ x: number; y: number } | null>(null);
+  const w = saved ? Math.max(PANEL_MIN_W, Math.min(saved.w, 480)) : TOUCH_W;
+  const spot = useFloating("mainPanel", box, { at: saved ?? { x: TOUCH_GAP, y: TOUCH_GAP }, size: { w }, order: ORDER.mainPanel, bias: VERTICAL, off: hidden || off });
+  if (hidden || off) return null;
+  const at = live ?? spot ?? saved ?? { x: TOUCH_GAP, y: TOUCH_GAP };
+  const down = (e: React.PointerEvent) => {
+    dragged.current = false;
+    if (e.button !== 0) return;
+    const from = { x: e.clientX, y: e.clientY };
+    const parent = box.current?.offsetParent as HTMLElement | null;
+    const h = box.current?.offsetHeight ?? 0;
+    if (!parent) return;
+    let last = at;
+    const move = (ev: PointerEvent) => {
+      const dx = ev.clientX - from.x;
+      const dy = ev.clientY - from.y;
+      if (!dragged.current && Math.hypot(dx, dy) < TAP_PX) return;
+      dragged.current = true;
+      last = { x: Math.max(0, Math.min(at.x + dx, parent.clientWidth - w)), y: Math.max(0, Math.min(at.y + dy, parent.clientHeight - bottom - h)) };
+      setLive(last);
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+      if (!dragged.current) return;
+      setLive(null);
+      const r = settle("mainPanel", { ...last, w, h }, VERTICAL);
+      setSettings({ mainPanel: { x: Math.round(r.x), y: Math.round(r.y), w } });
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+  };
+  return (
+    <div
+      ref={box}
+      data-fly-view="mainPanel"
+      className={`absolute z-600 overflow-hidden rounded-xl border border-white/20 bg-black shadow-[0_4px_16px_rgba(0,0,0,.4)] ${live ? "" : "transition-[left,top] duration-150"}`}
+      style={{ left: at.x, top: at.y, width: w, aspectRatio: "16 / 10" }}
+    >
+      <PlacementScope.Provider value={false}>
+        <div className="absolute inset-0" dir="ltr">
+          {children}
+        </div>
+      </PlacementScope.Provider>
+      {/* Over all of it: the small view is one button. */}
+      <button
+        className="absolute inset-0 z-700 bg-transparent touch-none"
+        aria-label={t(onTap ? "video.phone.tapToSwap" : "video.panelDrag")}
+        data-pip-swap
+        onPointerDown={down}
+        onContextMenu={openVideoMenu}
+        onClick={() => !dragged.current && onTap?.()}
+      />
+      <button className="absolute end-0 top-0 z-710 w-10 h-10 grid place-items-start justify-items-end p-1.5 text-white" aria-label={t("video.phone.menu")} title={t("video.phone.menu")} data-pip-menu onClick={openVideoMenu}>
+        <span className="grid place-items-center w-6 h-6 rounded-full bg-black/55">
+          <EllipsisVertical size={14} />
+        </span>
+      </button>
     </div>
   );
 }

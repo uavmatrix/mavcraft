@@ -44,7 +44,7 @@ import { FLIGHT_ROW_H, FlightGadget, useFlightTallest } from "./FlightGadget";
 import { TitleAbove } from "./GroupTitle";
 import { GROUPS, entriesFor, useFlightBar } from "../lib/flightBar";
 import { cleanTitle, titleLift, titleStyleOf } from "../lib/groupTitle";
-import { isPhone } from "../lib/platform";
+import { isMobile } from "../lib/platform";
 import { addField, quickSize, removeField, replaceField, withFields } from "../lib/quickValues";
 import { OPEN_ADD_GADGET, addToGroup, dropIndex, joinNextGadget, groupAt, groupOf, membersOf, placeInGroup, pruneGroups, removeFromGroup, snapSpot, takeJoinNext, useGroupDrop, type GadgetGroup, type Spot } from "../lib/gadgetGroups";
 import { GroupFrame, GroupPicker, addGadgetGroup } from "./GadgetGroup";
@@ -211,12 +211,13 @@ function flightSpot(): Partial<GadgetCfg> {
 
 /**
  * The Fly view starts with a Flight controls row, once: after that it is the
- * user's to remove, and stays removed.
+ * user's to remove, and stays removed. Phones and tablets start with the
+ * buttons under the thumb instead (FlightStrip).
  */
 function useDefaultFlightGadget() {
   const placed = useFlightBar((p) => p.placed);
   useEffect(() => {
-    if (placed || SURFACE || isPhone) return;
+    if (placed || SURFACE || isMobile) return;
     const id = window.setTimeout(() => {
       const s = useApp.getState();
       if (!document.querySelector("[data-fly-view]")) return;
@@ -1553,7 +1554,8 @@ export function AddGadgetButton({ beside = false, inline = false }: { beside?: b
   return (
     // Open, its menu goes over the video cards and the messages dock (z-650).
     <div ref={ref} data-add-gadget className={inline ? "relative shrink-0" : `absolute top-2.5 ${open ? "z-670" : "z-640"} ${beside ? "end-[48px]" : "end-2.5"}`}>
-      <button className="btn h-7 px-2 shadow-[0_4px_14px_rgba(0,0,0,.35)]" onClick={() => setOpen(!open)} title={t("gadget.addTitle")}>
+      {/* Phones and tablets open this menu from the More page. */}
+      <button hidden={isMobile} className="btn h-7 px-2 shadow-[0_4px_14px_rgba(0,0,0,.35)]" onClick={() => setOpen(!open)} title={t("gadget.addTitle")}>
         <Gauge size={14} /> <Plus size={12} className="-ms-1" />
         <span className={inline ? "@max-[340px]:hidden" : undefined}>{t("gadget.add")}</span>
       </button>

@@ -41,6 +41,13 @@ describe("activeRows", () => {
     expect(activeRows(rows, 100_000, new Set([1])).map((r) => r.item.text)).toEqual(["Battery low", "PreArm: Compass not calibrated"]);
     expect(activeRows(rows, 100_000).map((r) => r.item.text)).toHaveLength(3);
   });
+
+  it("drops a lost link once its vehicle was heard again, or while it is shown live", () => {
+    const rows = groupRows([item("Copter 1: link lost", 90_000, { sysid: 1, linkLoss: "now" }), item("Copter 2: link lost", 91_000, { sysid: 2, linkLoss: "now" }), item("Battery low", 92_000, { sysid: 1 })], true, 60_000);
+    expect(activeRows(rows, 100_000, new Set(), 1).map((r) => r.item.text)).toEqual(["Battery low", "Copter 2: link lost"]);
+    const over = rows.map((r) => ({ ...r, item: { ...r.item, ...(r.item.linkLoss ? { linkLoss: "over" as const } : {}) } }));
+    expect(activeRows(over, 100_000).map((r) => r.item.text)).toEqual(["Battery low"]);
+  });
 });
 
 describe("levels", () => {

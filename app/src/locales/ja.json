@@ -837,7 +837,8 @@
     "setup": "セットアップ",
     "params": "パラメーター",
     "tools": "ツール",
-    "plugins": "プラグイン"
+    "plugins": "プラグイン",
+    "more": "その他"
   },
   "palette": {
     "title": "コマンドパレット",
@@ -2637,7 +2638,8 @@
     "phone": {
       "prev": "前のカメラ",
       "next": "次のカメラ",
-      "tapToSwap": "タップで地図と映像を入れ替え"
+      "tapToSwap": "タップで地図と映像を入れ替え",
+      "menu": "ビデオメニュー"
     },
     "toggleHud": "HUD の切り替え",
     "urlHelp": "rtsp、udp、または http (MJPEG) の URL",

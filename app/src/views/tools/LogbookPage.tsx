@@ -86,7 +86,7 @@ export function LogbookPage() {
   if (!view) return <p className="p-4 text-[12px] text-dim">{t("logbook.loading")}</p>;
   return (
     <div className="rail-full absolute inset-0 flex flex-col">
-      <div className="flex items-center gap-2 px-3 rail-pad-3 h-10 border-b border-line shrink-0">
+      <div className="tools-header flex items-center gap-2 px-3 rail-pad-3 h-10 border-b border-line shrink-0">
         <h2 className="text-[13px] font-semibold me-1">{t("tools.pages.logbook")}</h2>
         <div className="seg">
           {(["flights", "aircraft", "people"] as Tab[]).map((k) => (
@@ -196,7 +196,7 @@ function FlyingStrip({ view }: { view: LogbookView }) {
   // Only simulators that aren't logged: no "logged for" line to contradict it.
   const anyLogged = flying.some(([sys]) => !simNotLogged(view, sys));
   return (
-    <div className="flex items-center gap-3 h-8 px-3 rail-pad-3 border-b border-line bg-panel/60 text-[11.5px] shrink-0 whitespace-nowrap">
+    <div className="tools-header flex items-center gap-3 h-8 px-3 rail-pad-3 border-b border-line bg-panel/60 text-[11.5px] shrink-0 whitespace-nowrap">
       <i className="w-2 h-2 rounded-full bg-ok animate-pulse shrink-0" />
       <b className="font-semibold shrink-0">{t("logbook.flyingNow")}</b>
       <span className="flex items-center gap-3 min-w-0 overflow-hidden">

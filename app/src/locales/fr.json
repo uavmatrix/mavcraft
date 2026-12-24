@@ -854,7 +854,8 @@
     "setup": "Configuration",
     "params": "Paramètres",
     "tools": "Outils",
-    "plugins": "Extensions"
+    "plugins": "Extensions",
+    "more": "Plus"
   },
   "palette": {
     "title": "Palette de commandes",
@@ -2681,7 +2682,8 @@
     "phone": {
       "prev": "Caméra précédente",
       "next": "Caméra suivante",
-      "tapToSwap": "Touchez pour inverser la carte et la vidéo"
+      "tapToSwap": "Touchez pour inverser la carte et la vidéo",
+      "menu": "Menu vidéo"
     },
     "toggleHud": "Afficher/masquer le HUD",
     "urlHelp": "URL rtsp, udp ou http (MJPEG)",

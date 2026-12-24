@@ -5,7 +5,7 @@ import { changeMode } from "../lib/armFirst";
 import { batteryLevel, useAlerts } from "../lib/alerts";
 import { useTranslation } from "react-i18next";
 import { isIOS, isMobile, isPhone as phone } from "../lib/platform";
-import { ChevronDown, Command, Eye, FlaskConical, House, Play, Plug, Square, Unplug } from "lucide-react";
+import { BatteryMedium, BatteryWarning, ChevronDown, Command, Eye, FlaskConical, House, MessageSquare, Play, Plug, Satellite, Square, Unplug, type LucideIcon } from "lucide-react";
 import { startSimBridge, stopSim, useSim } from "../lib/sitl";
 import { run } from "../lib/actions";
 import { useApp } from "../lib/store";
@@ -39,6 +39,8 @@ import { linkName } from "../lib/linkNames";
 import { startPossible, useStart, useStartShown } from "../lib/startScreen";
 import { useLogs } from "../lib/logs";
 import { arrow, isolate } from "../lib/bidi";
+import { goView } from "../lib/calCancel";
+import { useUnreadMessages } from "./Messages";
 
 function Chip({
   tone = "ok",
@@ -116,15 +118,18 @@ export function TopBar() {
   const linkText = uavSum ? t("uavlink.chip", { brand: droneBrand(isUavlink(linkUrl) ? uavlinkId(linkUrl) : null), state: uavSum.text }) : (linkUrl && linkName(linkUrl)) || linkUrl;
   // A retry on another link (say the primary one) says nothing about the link this chip names.
   const reconnecting = s.reconnecting && s.reconnecting.url === linkUrl ? s.reconnecting : null;
-  const linkTone = !s.connected ? "off" : uavSum && !s.vehicleSeen ? uavSum.tone : reconnecting ? "warn" : s.vehicleLost || s.telemetryStale ? "bad" : tel && tel.link_loss_pct > 10 ? "warn" : "ok";
+  // No vehicle heard yet is waiting, not a fault: red is for one that was lost.
+  const linkTone = !s.connected ? "off" : uavSum && !s.vehicleSeen ? uavSum.tone : reconnecting || !s.vehicleSeen ? "warn" : s.vehicleLost || s.telemetryStale ? "bad" : tel && tel.link_loss_pct > 10 ? "warn" : "ok";
   const { ref: head, level: squeeze } = useSqueeze();
   return (
+    // A phone's bar cuts off sideways only: the menus that open under it (modes, plugin jobs) must show.
     <header
       ref={head}
       data-squeeze-level={squeeze || undefined}
-      className={`h-[38px] flex items-center gap-2 px-2.5 ps-[62px] border-b min-w-0 ${phone ? "overflow-hidden" : ""} relative z-20 ${s.demo ? "bg-[color-mix(in_oklch,var(--warn)_12%,var(--panel))] border-warn/50" : "bg-panel border-line"}`}
+      data-demo={s.demo || undefined}
+      className={`h-[38px] flex items-center gap-2 px-2.5 ps-[62px] border-b min-w-0 ${phone ? "overflow-x-clip" : ""} relative z-20 ${s.demo ? "bg-[color-mix(in_oklch,var(--warn)_12%,var(--panel))] border-warn/50" : "bg-panel border-line"}`}
     >
-      {s.demo && <i className="absolute start-0 end-0 top-0 h-[2px] bg-warn pointer-events-none" />}
+      {s.demo && !isMobile && <i className="absolute start-0 end-0 top-0 h-[2px] bg-warn pointer-events-none" />}
       {!phone && (
         // The rail's logo stays when a narrow bar drops the name (see useSqueeze).
         <span className="contents" data-squeeze="1">
@@ -166,10 +171,20 @@ export function TopBar() {
             </button>
           )}
           {showsModeChip(tel.mav_type, tel.mode, s.modes.length) ? <ModePicker mode={tel.mode} /> : <FlightPhaseChip sysid={tel.sysid} />}
-          <Chip stale={stale} tone={tel.gps_fix >= 3 ? "ok" : "warn"} title={`${t("top.gps")} ${fixNames[tel.gps_fix] ?? tel.gps_fix} · ${tel.gps_sats}${lastKnown}`}>
+          {!isMobile && <Chip stale={stale} tone={tel.gps_fix >= 3 ? "ok" : "warn"} title={`${t("top.gps")} ${fixNames[tel.gps_fix] ?? tel.gps_fix} · ${tel.gps_sats}${lastKnown}`}>
             {t("top.gps")} <span data-squeeze="3">{fixNames[tel.gps_fix] ?? tel.gps_fix} ·</span> {tel.gps_sats}
-          </Chip>
-          <Chip stale={stale} tone={batTone} title={`${tel.battery_voltage.toFixed(1)} V${tel.battery_remaining >= 0 ? ` · ${isolate(`${tel.battery_remaining}%`)}` : ""}${lastKnown}`}>
+          </Chip>}
+          {isMobile && (
+            <>
+              <IconValue icon={Satellite} tone={tel.gps_fix >= 3 ? "ok" : "warn"} stale={stale} title={`${t("top.gps")} ${fixNames[tel.gps_fix] ?? tel.gps_fix} · ${tel.gps_sats}${lastKnown}`}>
+                {tel.gps_sats}
+              </IconValue>
+              <IconValue icon={batTone === "bad" ? BatteryWarning : BatteryMedium} tone={batTone} stale={stale} title={`${tel.battery_voltage.toFixed(1)} V${lastKnown}`}>
+                {tel.battery_remaining >= 0 ? isolate(`${tel.battery_remaining}%`) : isolate(`${tel.battery_voltage.toFixed(1)} V`)}
+              </IconValue>
+            </>
+          )}
+          {!isMobile && <Chip stale={stale} tone={batTone} title={`${tel.battery_voltage.toFixed(1)} V${tel.battery_remaining >= 0 ? ` · ${isolate(`${tel.battery_remaining}%`)}` : ""}${lastKnown}`}>
             {tel.battery_remaining >= 0 ? (
               <>
                 <span data-squeeze="3">{isolate(`${tel.battery_voltage.toFixed(1)} V`)} · </span>
@@ -178,7 +193,7 @@ export function TopBar() {
             ) : (
               isolate(`${tel.battery_voltage.toFixed(1)} V`)
             )}
-          </Chip>
+          </Chip>}
           {!phone && <SetupChip />}
           <ArmChecksChip />
         </>
@@ -245,6 +260,7 @@ export function TopBar() {
           </span>
         </>
       )}
+      {isMobile && <MessagesButton />}
       <button
         data-drawer-tabs
         data-touch
@@ -254,12 +270,48 @@ export function TopBar() {
       >
         {s.connected ? <Plug size={14} /> : <Unplug size={14} />}
       </button>
-      <button hidden={phone} className="btn shrink-0 h-[24px] px-2 text-muted" onClick={() => s.set({ paletteOpen: true })} title={t("palette.title")}>
+      <button hidden={isMobile} className="btn shrink-0 h-[24px] px-2 text-muted" onClick={() => s.set({ paletteOpen: true })} title={t("palette.title")}>
         <span dir="ltr" className="inline-flex items-center gap-1.5">
           <Command size={12} /> <span className="text-xs">K</span>
         </span>
       </button>
     </header>
+  );
+}
+
+/** Phones and tablets: a value of the vehicle as an icon and a number; its tooltip has the words. */
+function IconValue({ icon: Icon, tone, stale, title, children }: { icon: LucideIcon; tone: string; stale?: boolean; title: string; children: React.ReactNode }) {
+  return (
+    <span title={title} aria-label={title} className={`shrink-0 inline-flex items-center gap-1 text-[13px] font-medium num ${stale ? "opacity-60" : ""}`}>
+      <Icon size={16} strokeWidth={1.9} className={TONE_TEXT[stale ? "off" : tone]} />
+      {children}
+    </span>
+  );
+}
+
+/** Phones and tablets have no message strip: this opens the panel, with how many warnings are unread. */
+function MessagesButton() {
+  const { t } = useTranslation();
+  const open = useApp((s) => s.settings.logOpen && s.view === "fly");
+  const setSettings = useApp((s) => s.setSettings);
+  const { count, critical } = useUnreadMessages();
+  const label = count ? t("messages.unread", { count }) : t("messages.expand");
+  return (
+    <button
+      data-messages-button
+      data-touch
+      className={`btn btn-ghost relative shrink-0 h-[24px] px-1.5 ${open ? "text-primary" : "text-muted"}`}
+      title={label}
+      aria-label={label}
+      aria-expanded={open}
+      onClick={() => {
+        setSettings({ logOpen: !open });
+        if (!open) void goView("fly");
+      }}
+    >
+      <MessageSquare size={16} />
+      {count > 0 && <i className={`absolute top-0 end-0 min-w-[15px] h-[15px] px-[3px] rounded-full text-[9.5px] leading-[15px] font-bold not-italic text-center num ${critical ? "bg-bad text-white" : "bg-warn text-black"}`}>{count > 99 ? "99+" : count}</i>}
+    </button>
   );
 }
 
@@ -623,19 +675,27 @@ function ModePicker({ mode }: { mode: string }) {
     <div ref={box} className="relative">
       <button
         data-action
-        data-touch
-        className="inline-flex items-center gap-1 bg-primary text-primary-fg px-2 py-0.5 rounded-[5px] font-semibold text-xs hover:brightness-110"
+        // The press area is the bar's height on a touch screen; the chip in it stays the size of its neighbours.
+        className={isMobile ? "h-[38px] flex items-center" : ""}
         title={t("top.changeMode")}
         onClick={() => setOpen(!open)}
       >
-        {label(mode)}
-        <ChevronDown size={12} className={open ? "rotate-180" : ""} />
+        <span className="inline-flex items-center gap-1 bg-primary text-primary-fg px-2 py-0.5 rounded-[5px] font-semibold text-xs hover:brightness-110">
+          {label(mode)}
+          <ChevronDown size={12} className={open ? "rotate-180" : ""} />
+        </span>
       </button>
       {open && (
-        <div className="absolute start-0 top-full mt-1.5 w-[300px] panel p-2 shadow-[0_12px_32px_rgba(0,0,0,.5)] z-50">
+        <div
+          data-mode-menu
+          className={`max-h-[calc(100dvh-68px)] overflow-y-auto panel p-2 shadow-[0_12px_32px_rgba(0,0,0,.5)] z-50 ${
+            // A phone has no room to the right of the chip for a menu wide enough for fingers: centred on the screen.
+            phone ? "fixed left-1/2 -translate-x-1/2 top-[42px] w-[440px]" : "absolute start-0 top-full mt-1.5 w-[300px]"
+          }`}
+        >
           <div className="text-[10px] font-semibold uppercase tracking-wider text-dim px-1 pb-1.5">{t("actions.modes")}</div>
           {modes.length === 0 && <p className="px-1 text-xs text-dim">{t("actions.noModes")}</p>}
-          <div className="grid grid-cols-3 gap-1">
+          <div className={`grid gap-1 ${phone ? "grid-cols-5" : "grid-cols-3"}`}>
             {modes.map((m) => (
               <button
                 key={m.name}
@@ -643,7 +703,7 @@ function ModePicker({ mode }: { mode: string }) {
                   setOpen(false);
                   if (m.name !== mode) void changeMode(m.name);
                 }}
-                className={`min-h-7 px-0.5 leading-tight rounded-[5px] text-[11.5px] font-medium border ${m.name === mode ? "bg-primary text-primary-fg border-primary" : "border-line bg-raised hover:brightness-125"}`}
+                className={`${phone ? "min-h-10" : "min-h-7"} px-0.5 leading-tight rounded-[5px] text-[11.5px] font-medium border ${m.name === mode ? "bg-primary text-primary-fg border-primary" : "border-line bg-raised hover:brightness-125"}`}
               >
                 {label(m.name)}
               </button>

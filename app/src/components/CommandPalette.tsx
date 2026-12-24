@@ -827,7 +827,7 @@ function stateLabel(t: TFunction): string {
 /** What the vehicle is doing now, for suggestions. */
 function vehicleNow() {
   const s = useApp.getState();
-  const tel = live.t;
+  const tel = s.vehicleSeen ? live.t : null;
   const act = useFleet.getState().vehicles.find((v) => v.active);
   const flying = act ? act.airborne : !!tel?.armed && (tel?.alt_rel ?? 0) > 1;
   const warnings: string[] = [];

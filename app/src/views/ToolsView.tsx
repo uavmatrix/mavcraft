@@ -5,6 +5,7 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { FileText, FolderTree, Cpu, Activity, Wrench, LineChart, RadioTower, SquareTerminal, FileCode2, ScrollText, BookOpen, Stethoscope } from "lucide-react";
+import { isMobile, isPhone } from "../lib/platform";
 import { startToolsBridge, TOOLS_PAGES, useTools, type ToolsPage } from "../lib/tools";
 import { openPageMenu } from "../lib/pageWindows";
 import { PopOutButton } from "../components/PageMenu";
@@ -44,6 +45,9 @@ const ICONS: Record<ToolsPage, typeof Cpu> = {
 const VEHICLE_TOOLS: ReadonlySet<ToolsPage> = new Set(["files", "logs", "scripts", "shell", "vehicle"]);
 
 /** `only`: one page on its own, without the page list (a page window, lib/pageWindows.ts). */
+/** Tools that need a USB cable to the board or the radio, which a phone or tablet app has no way to use. */
+const NEEDS_CABLE = new Set<ToolsPage>(["firmware", "radio"]);
+
 export function ToolsView({ only }: { only?: ToolsPage } = {}) {
   const { t } = useTranslation();
   const shown = useTools((s) => s.page);
@@ -70,9 +74,9 @@ export function ToolsView({ only }: { only?: ToolsPage } = {}) {
     <div className="absolute inset-0 flex flex-col bg-bg">
       {(VEHICLE_TOOLS.has(page) || (page === "firmware" && (fw === "inav" || fw === "betaflight"))) && <SetupVehicleBar />}
       <div className="flex-1 min-h-0 flex">
-      <nav hidden={!!only} className="w-[200px] border-e border-line py-2 overflow-y-auto shrink-0">
-        <h5 className="px-3 pb-1 text-[10.5px] font-semibold text-dim uppercase tracking-wider">{t("tools.title")}</h5>
-        {TOOLS_PAGES.filter((p) => p !== "review").map((p) => {
+      <nav hidden={!!only} data-side-nav className={`${isPhone ? "w-12" : "w-[200px]"} border-e border-line py-2 overflow-y-auto shrink-0`}>
+        <h5 hidden={isPhone} className="px-3 pb-1 text-[10.5px] font-semibold text-dim uppercase tracking-wider">{t("tools.title")}</h5>
+        {TOOLS_PAGES.filter((p) => p !== "review" && !(isMobile && NEEDS_CABLE.has(p))).map((p) => {
           const Icon = ICONS[p];
           const hint = hintOf(p);
           return (
@@ -80,19 +84,20 @@ export function ToolsView({ only }: { only?: ToolsPage } = {}) {
             <button
               onClick={() => set({ page: p })}
               onContextMenu={(e) => openPageMenu(e, `tools:${p}`)}
-              className={`w-[calc(100%-12px)] mx-1.5 flex items-center gap-2 text-start px-2 py-1 rounded text-[12px] ${
+              className={`w-[calc(100%-12px)] mx-1.5 flex items-center gap-2 text-start py-1 rounded text-[12px] ${isPhone ? "h-9 justify-center" : "px-2"} ${
                 navOn(p) ? "bg-raised text-fg" : "text-muted hover:text-fg"
               } ${hint && !navOn(p) ? "opacity-50" : ""}`}
-              title={hint ?? undefined}
+              title={hint ?? (isPhone ? t(`tools.pages.${p}`) : undefined)}
+              aria-label={t(`tools.pages.${p}`)}
             >
-              <Icon size={13} strokeWidth={1.8} className={navOn(p) ? "text-primary" : ""} />
-              <span className="flex-1">{t(`tools.pages.${p}`)}</span>
-              {hint && <span className="shrink-0 text-[9.5px] text-dim group-hover:hidden">{hint}</span>}
+              <Icon size={isPhone ? 18 : 13} strokeWidth={1.8} className={navOn(p) ? "text-primary" : ""} />
+              <span hidden={isPhone} className="flex-1">{t(`tools.pages.${p}`)}</span>
+              {hint && !isPhone && <span className="shrink-0 text-[9.5px] text-dim group-hover:hidden">{hint}</span>}
               {busy[p] && <i className="inline-block w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />}
               {p === "logbook" && serviceDue > 0 && (
                 <i className="inline-block w-1.5 h-1.5 rounded-full bg-warn" title={t("logbook.due.navDot", { count: serviceDue })} />
               )}
-              <span className="w-5 shrink-0" aria-hidden />
+              <span hidden={isPhone} className="w-5 shrink-0" aria-hidden />
             </button>
             <PopOutButton pageKey={`tools:${p}`} active={navOn(p)} />
             </div>

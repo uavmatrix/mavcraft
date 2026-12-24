@@ -1,9 +1,12 @@
-// iPhone and iPad: the strips at the edges of the screen to keep clear (camera
+// Phones and tablets: the strips at the edges of the screen to keep clear (camera
 // cutout, rounded corners, home bar), as --safe-top and so on for styles.css.
-// The web view's env(safe-area-inset-*) keeps the values of an upright phone
-// when the app opens in landscape on one, so the app asks iOS itself (ios.rs).
+// The web view's env(safe-area-inset-*) keeps the values of an upright iPhone
+// when the app opens in landscape on one, and of the side the cutout was on when
+// an Android phone is turned over. So the app asks the system itself: ios.rs, and
+// MavCraftScreen in Android's MainActivity.
 import { inTauri } from "./core";
-import { isIOS, isPhone } from "./platform";
+import { isIOS, isMobile, isPhone } from "./platform";
+import { useUiScale } from "./uiScale";
 import { invoke } from "./vehicleInvoke";
 
 const SIDES = ["top", "right", "bottom", "left"] as const;
@@ -31,22 +34,37 @@ function fromPage(): number[] {
   return insets;
 }
 
+declare global {
+  interface Window {
+    /** Android's cutout, in screen pixels: "top,right,bottom,left" (MainActivity.kt). */
+    MavCraftScreen?: { cutout(): string };
+  }
+}
+
+/** Android's own answer in the page's pixels, or null when there is none. */
+export function androidCutout(answer: string | undefined, scale: number): number[] | null {
+  const px = (answer ?? "").split(",").map((v) => Number.parseFloat(v) / scale);
+  return px.length === 4 && px.every((v) => v >= 0) ? px.map((v) => Math.round(v * 10) / 10) : null;
+}
+
 async function read() {
-  let insets = await invoke<number[]>("safe_area").catch(fromPage);
+  let insets = isIOS ? await invoke<number[]>("safe_area").catch(fromPage) : (androidCutout(window.MavCraftScreen?.cutout(), devicePixelRatio * (Number.parseFloat(getComputedStyle(document.documentElement).zoom) || 1)) ?? fromPage());
   // An iPad has the same strips whichever way it is held.
-  if (isPhone) insets = sideways(insets, window.innerWidth, window.innerHeight);
+  if (isIOS && isPhone) insets = sideways(insets, window.innerWidth, window.innerHeight);
   SIDES.forEach((side, i) => document.documentElement.style.setProperty(`--safe-${side}`, `${insets[i]}px`));
 }
 
-/** iOS settles a turn of the screen in steps: read now and again once it is done. */
+/** The system settles a turn of the screen in steps: read now and again once it is done. */
 function readSoon() {
   for (const ms of [0, 300, 1000, 3000]) setTimeout(() => void read(), ms);
 }
 
 export function startSafeArea() {
-  if (!isIOS || !inTauri) return;
+  if (!isMobile || !inTauri) return;
   readSoon();
   window.addEventListener("resize", readSoon);
   screen.orientation?.addEventListener("change", readSoon);
+  // The interface size is a zoom of the page on Android: the same strip is fewer of its pixels.
+  useUiScale.subscribe(readSoon);
   document.addEventListener("visibilitychange", readSoon);
 }

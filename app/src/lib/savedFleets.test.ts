@@ -17,6 +17,7 @@ import * as safety from "./safety";
 import { useApp } from "./store";
 import { useFleet } from "./fleet";
 import { forgetDrone } from "./uavlink";
+import { linkName } from "./linkNames";
 import { simLinks } from "./simLinks";
 import {
   cleanLinks,
@@ -407,6 +408,18 @@ describe("connection names in fleets", () => {
     const f = saveFleet("Named", ["udp:14550"], { drones: [], names: { "udp:14550": "Plane" } })!;
     await openFleet(f);
     expect(useApp.getState().settings.linkNames).toEqual({ "udp:14550": "Plane" });
+  });
+
+  it("opening a fleet keeps a name given since it was saved", async () => {
+    core.connect.mockResolvedValue(undefined);
+    core.linkInfo.mockResolvedValue({ links: ["udp:14550"], connected: true, demo: false });
+    const f = saveFleet("Renamed", ["udp:14550", `uavlink:${a}`, `uavlink:${b}`], { drones: [{ id: a, name: "DF1" }, { id: b, name: "DF2" }], names: { "udp:14550": "Plane" } })!;
+    // One renamed by hand, one that goes by its board name again.
+    useApp.getState().setSettings({ linkNames: { "udp:14550": "Glider" }, uavcastDrones: [{ id: a, name: "Osprey" }, { id: b, name: "", boardName: "Kestrel" }] });
+    const shown = f.links.map((u) => fleetLinkName(f, u));
+    await openFleet(f);
+    expect(f.links.map(linkName)).toEqual(shown);
+    expect(shown).toEqual(["Glider", "Osprey", "Kestrel"]);
   });
 });
 

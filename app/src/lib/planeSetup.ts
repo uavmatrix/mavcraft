@@ -168,10 +168,6 @@ export function tiltMotors(mask: number): number[] {
   return out;
 }
 
-export function toggleTiltMotor(mask: number, motor: number): number {
-  return mask ^ (1 << (motor - 1));
-}
-
 /** Lift motor numbers that have an output (Motor 1-8 = 33-40, 9-12 = 82-85). */
 export function liftMotors(p: Params): number[] {
   const set = new Set<number>();

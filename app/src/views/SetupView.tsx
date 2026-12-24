@@ -10,6 +10,7 @@ import { SetupStage } from "./setup/SetupStage";
 import { FailsafeSettings } from "../components/Failsafe";
 import { ParamNumber, ParamSelect, SectionTitle, SetupCards } from "../components/ParamControls";
 import { frameLayout, modeSlot, startCalBridge, useCal } from "../lib/calibration";
+import { isPhone } from "../lib/platform";
 import { useApp, useVehicle } from "../lib/store";
 import { openPageMenu } from "../lib/pageWindows";
 import { PopOutButton } from "../components/PageMenu";
@@ -204,19 +205,21 @@ export function SetupView({ only }: { only?: SetupPage } = {}) {
       {only ? null : wizOn ? (
         <WizardNav m={wiz} page={page} />
       ) : (
-      <nav className="shrink-0 border-e border-line py-2.5 overflow-y-auto bg-panel/40" style={{ width: NAV_W }}>
+      <nav data-side-nav className="shrink-0 border-e border-line py-2.5 overflow-y-auto bg-panel/40" style={{ width: NAV_W }}>
         {wiz.steps.length > 0 && (
           <button data-testid="wizard-open" className="mx-3 mb-2 w-[calc(100%-24px)] btn h-7 text-[12px] justify-center" onClick={() => openWizard(wiz)}>
             {t("wizard.open_wizard")}
           </button>
         )}
-        {groups.map((g) => (
+        {groups.filter((g) => !isPhone || g.pages.some((p) => p === page || states[p].kind !== "unavailable")).map((g) => (
           <div key={g.id} className="mb-2">
             <div className="px-4 pt-2 pb-1 text-[11.5px] text-dim">{t(`setup.groups.${g.id}`)}</div>
             {g.pages.map((p) => {
               const ps = states[p];
               const hint = ps.kind === "unavailable" ? t(`pageInfo.hint.${ps.why}`) : null;
               const on = page === p;
+              // A phone's list has the pages this vehicle can use; the palette still finds the others.
+              if (isPhone && ps.kind === "unavailable" && !on) return null;
               return (
               <div key={p} className="group relative">
               <button

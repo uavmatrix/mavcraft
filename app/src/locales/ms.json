@@ -837,7 +837,8 @@
     "setup": "Persediaan",
     "params": "Parameter",
     "tools": "Alat",
-    "plugins": "Plugin"
+    "plugins": "Plugin",
+    "more": "Lagi"
   },
   "palette": {
     "title": "Palet arahan",
@@ -2637,7 +2638,8 @@
     "phone": {
       "prev": "Kamera sebelumnya",
       "next": "Kamera seterusnya",
-      "tapToSwap": "Ketik untuk menukar peta dan video"
+      "tapToSwap": "Ketik untuk menukar peta dan video",
+      "menu": "Menu video"
     },
     "toggleHud": "Tukar HUD",
     "urlHelp": "URL rtsp, udp atau http (MJPEG)",

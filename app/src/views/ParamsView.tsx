@@ -11,6 +11,7 @@ import { forgetStaged, takeStaged, useParamStage } from "../lib/ai/stage";
 import { vehicleKey } from "../lib/ai/context";
 import { core, type Param } from "../lib/core";
 import { run } from "../lib/actions";
+import { isMobile } from "../lib/platform";
 import { useApp } from "../lib/store";
 import { guard } from "../lib/safety";
 import { mayWrite, okOutsideRange } from "../lib/paramRange";
@@ -384,7 +385,7 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
         />
       ) : (
         <>
-          <div className="w-[200px] border-e border-line overflow-y-auto py-2">
+          <div data-side-nav className="w-[200px] border-e border-line overflow-y-auto py-2">
             <h5 className="px-3 pb-1 text-[10.5px] font-semibold text-dim uppercase tracking-wider">{t("params.groups")}</h5>
             <GroupItem label={t("params.all")} count={all.length} on={!group} onClick={() => setGroup(null)} />
             <GroupItem label={t("params.modified")} count={kinds.size} on={group === MODIFIED} onClick={() => setGroup(MODIFIED)} tone="warn" />
@@ -409,7 +410,7 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
             <div className="flex items-center gap-2 px-3 rail-pad-3 py-2 border-b border-line whitespace-nowrap [&_.btn]:shrink-0">
               <div className="relative w-[280px] min-w-[150px] shrink">
                 <Search size={13} className="absolute start-2 top-[7px] text-dim" />
-                <input className="input w-full ps-7" placeholder={t("params.search")} value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
+                <input className="input w-full ps-7" placeholder={t("params.search")} value={q} onChange={(e) => setQ(e.target.value)} autoFocus={!isMobile} />
               </div>
               <span className="text-xs text-dim num">{t("params.shown", { shown: rows.length, total: all.length })}</span>
               {docsLabel && (

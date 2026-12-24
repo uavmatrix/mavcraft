@@ -22,7 +22,8 @@ describe("platform", () => {
     expect(blockedByViewOnly(null, true)).toBe(false);
   });
   it("applies each phone default once", () => {
-    expect(mobileDefaultsSince(0)).toEqual({ teleStrip: false });
-    expect(mobileDefaultsSince(1)).toEqual({});
+    expect(mobileDefaultsSince(0)).toEqual({ teleStrip: false, mainPanel: null });
+    expect(mobileDefaultsSince(1)).toEqual({ mainPanel: null });
+    expect(mobileDefaultsSince(2)).toEqual({});
   });
 });

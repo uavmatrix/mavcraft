@@ -842,7 +842,8 @@
     "setup": "Setup",
     "params": "Parametrit",
     "tools": "Työkalut",
-    "plugins": "Liitännäiset"
+    "plugins": "Liitännäiset",
+    "more": "Lisää"
   },
   "palette": {
     "title": "Komentovalikko",
@@ -2650,7 +2651,8 @@
     "phone": {
       "prev": "Edellinen kamera",
       "next": "Seuraava kamera",
-      "tapToSwap": "Napauta vaihtaaksesi kartan ja videon paikkaa"
+      "tapToSwap": "Napauta vaihtaaksesi kartan ja videon paikkaa",
+      "menu": "Videovalikko"
     },
     "toggleHud": "Näytä tai piilota HUD",
     "urlHelp": "rtsp-, udp- tai http-osoite (MJPEG)",

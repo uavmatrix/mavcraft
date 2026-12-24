@@ -853,7 +853,8 @@
     "setup": "הגדרה",
     "params": "פרמטרים",
     "tools": "כלים",
-    "plugins": "תוספים"
+    "plugins": "תוספים",
+    "more": "עוד"
   },
   "palette": {
     "title": "לוח פקודות",
@@ -2680,7 +2681,8 @@
     "phone": {
       "prev": "מצלמה קודמת",
       "next": "מצלמה הבאה",
-      "tapToSwap": "הקש כדי להחליף בין מפה לווידאו"
+      "tapToSwap": "הקש כדי להחליף בין מפה לווידאו",
+      "menu": "תפריט וידאו"
     },
     "toggleHud": "הפעל או כבה HUD",
     "urlHelp": "כתובת rtsp, udp (RTP או MPEG-TS, גם multicast) או http (MJPEG)",
