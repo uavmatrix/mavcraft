@@ -315,7 +315,7 @@ impl LinkConfig {
             }
             LinkConfig::Tcp { host, port } => {
                 let open = || -> std::io::Result<(TcpConfig, std::net::TcpStream)> {
-                    let s = std::net::TcpStream::connect(format!("{host}:{port}"))?;
+                    let s = tcp_connect(&format!("{host}:{port}"))?;
                     s.set_read_timeout(Some(Duration::from_millis(100)))?;
                     let wake = s.try_clone()?;
                     Ok((TcpConfig::from_stream(s)?, wake))
@@ -400,6 +400,24 @@ fn signed(conn: Mav) -> Connection {
         conn,
         config.map(|(c, id)| (c, crate::signing::allows_unsigned(), Some(id))),
     )
+}
+
+/// How long a TCP address may take to answer. The system's own limit is up to
+/// two minutes, with longer and longer pauses between its tries: a drone back
+/// in range would be noticed that much later (`Gcs` tries again by itself).
+const TCP_CONNECT: Duration = Duration::from_secs(5);
+
+/// Connect to the first address behind `host:port` that answers.
+fn tcp_connect(addr: &str) -> std::io::Result<std::net::TcpStream> {
+    use std::net::{TcpStream, ToSocketAddrs};
+    let mut last = std::io::Error::other("no address");
+    for a in addr.to_socket_addrs()? {
+        match TcpStream::connect_timeout(&a, TCP_CONNECT) {
+            Ok(s) => return Ok(s),
+            Err(e) => last = e,
+        }
+    }
+    Err(last)
 }
 
 /// Gets a link's reader back to its stop flag when the link closes.
@@ -596,6 +614,25 @@ mod tests {
     use super::*;
     use mavlink::Message as _;
     use std::sync::atomic::Ordering;
+
+    /// A drone that is off or out of range doesn't refuse the connection, it
+    /// says nothing. Here: a listener whose queue is full.
+    #[test]
+    fn tcp_gives_up_on_an_address_that_never_answers() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let mut queue = Vec::new();
+        while let Ok(s) = std::net::TcpStream::connect_timeout(&addr, Duration::from_millis(200)) {
+            queue.push(s);
+            assert!(queue.len() < 10_000, "the queue never fills");
+        }
+        let (tell, told) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let cfg = LinkConfig::parse(&format!("tcpout:{addr}")).unwrap();
+            let _ = tell.send(cfg.open_guarded().is_err());
+        });
+        assert_eq!(told.recv_timeout(Duration::from_secs(10)), Ok(true));
+    }
 
     #[test]
     fn parse_roundtrip() {

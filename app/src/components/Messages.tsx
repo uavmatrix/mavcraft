@@ -364,7 +364,9 @@ function ActiveNow({ rows, silences, onPick }: { rows: LogRow[]; silences: Silen
   const armedKey = useFleet((f) => f.vehicles.filter((v) => v.armed).map((v) => v.sysid).join(","));
   const activeArmed = useApp((s) => (s.t?.armed ? s.t.sysid : null));
   const armed = useMemo(() => new Set([...armedKey.split(",").filter(Boolean).map(Number), ...(activeArmed !== null ? [activeArmed] : [])]), [armedKey, activeArmed]);
-  const active = activeRows(rows, now, armed).slice(0, 8);
+  // The card above says the active vehicle's lost link live.
+  const linkShown = useFleet((f) => (linkLost ? (f.vehicles.find((v) => v.active)?.sysid ?? null) : null));
+  const active = activeRows(rows, now, armed, linkShown).slice(0, 8);
   const noGps = gpsFix !== null && gpsFix < 3;
   return (
     <div className="w-60 shrink-0 border-e border-line/60 overflow-y-auto px-2 py-1.5 flex flex-col gap-1.5">

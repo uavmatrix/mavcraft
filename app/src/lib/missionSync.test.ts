@@ -132,6 +132,18 @@ describe("track and separation", () => {
     expect(tr[5].t - tr[3].t).toBeCloseTo(16);
   });
 
+  it("takes a climb or descent speed for what it is, not for the cruise speed", () => {
+    const set = (type: number, v: number) => item(1, CMD.DO_CHANGE_SPEED, 0, 0, 0, { param1: type, param2: v });
+    const times = (row: MissionItem) => track([home, row, takeoff, wp(3, 0, 100, 20), wp(4, 0, 300, 20), rtl], { lat: LAT, lon: LON }, 10, 0).map((p) => Math.round(p.t));
+    // 20 m up at 1 m/s = 20 s, the rest as before.
+    expect(times(set(2, 1))).toEqual([0, 20, 30, 50, 80, 88]);
+    // 10 m down on the last leg at 0.2 m/s = 50 s; the landing keeps its own speed.
+    const lower = (last: MissionItem) => track([home, set(3, 0.2), takeoff, wp(3, 0, 100, 20), wp(4, 0, 300, 10), last], { lat: LAT, lon: LON }, 10, 0).map((p) => Math.round(p.t));
+    expect(lower(rtl)).toEqual([0, 8, 18, 68, 98, 102]);
+    expect(lower(item(5, CMD.NAV_LAND))).toEqual([0, 8, 18, 68, 72]);
+    expect(times(set(1, 5))).toEqual([0, 8, 28, 68, 128, 136]);
+  });
+
   it("climbs, flies the legs at speed and comes home", () => {
     const tr = track(m, { lat: LAT, lon: LON }, 10, 0);
     // Climb 20 m at 2.5 m/s = 8 s, 100 m, 200 m, 300 m back, 8 s down.
@@ -351,6 +363,9 @@ describe("Copilot review fixes", () => {
     expect(out[2]).toMatchObject({ seq: 2, command: CMD.DO_CHANGE_SPEED, param1: 1, param2: 7 });
     expect(out[4].param1).toBe(3);
     expect(withSpeed(out, 9, false)).toBe(out);
+    // A climb speed before the route is not the speed it flies at.
+    const climb = [m[0], item(1, CMD.DO_CHANGE_SPEED, 0, 0, 0, { param1: 2, param2: 1 }), ...m.slice(1)];
+    expect(withSpeed(climb, 7, false).some((it) => it.command === CMD.DO_CHANGE_SPEED && it.param1 === 1 && it.param2 === 7)).toBe(true);
   });
 
   it("gives a blocked vehicle no share or slot", () => {

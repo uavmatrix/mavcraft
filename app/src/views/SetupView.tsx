@@ -535,8 +535,8 @@ function ArmingPage() {
       />
       <ParamNumber name="DISARM_DELAY" label={t("setup.disarmDelay")} help={t("setup.zeroOff")} unit="s" min={0} max={127} />
       <ParamNumber name="ANGLE_MAX" label={t("setup.angleMax")} unit="°" scale={0.01} step={1} min={10} max={80} />
-      <ParamNumber name="WPNAV_SPEED" label={t("setup.wpSpeed")} unit="m/s" scale={0.01} step={0.5} min={0.2} max={20} />
-      <ParamNumber name="PILOT_SPEED_UP" label={t("setup.climbSpeed")} unit="m/s" scale={0.01} step={0.5} min={0.5} max={5} />
+      <ParamNumber name="WPNAV_SPEED" label={t("setup.wpSpeed")} unit="m/s" scale={0.01} step={0.5} min={0.1} max={20} />
+      <ParamNumber name="PILOT_SPEED_UP" label={t("setup.climbSpeed")} unit="m/s" scale={0.01} step={0.5} min={0.2} max={5} />
     </div>
   );
 }
