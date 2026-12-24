@@ -197,16 +197,8 @@ pub fn restore(batch: &DeletedLogs) -> io::Result<usize> {
     let mut failed = None;
     for dir in &batch.dirs {
         let from = dir.join(DELETED).join(&batch.batch);
-        for e in std::fs::read_dir(&from)? {
-            let p = e?.path();
-            let Some(name) = file_name(&p) else { continue };
-            let back = free_name(dir, &name);
-            match std::fs::rename(&p, &back) {
-                Ok(()) => n += usize::from(LogKind::of(&back).is_some()),
-                Err(e) => failed = Some(e),
-            }
-        }
-        if failed.is_some() {
+        if let Err(e) = put_back(&from, dir, &mut n) {
+            failed = Some(e);
             // Out of reach of `purge_leftovers`: the user asked for these back.
             let _ = std::fs::rename(
                 &from,
@@ -218,6 +210,22 @@ pub fn restore(batch: &DeletedLogs) -> io::Result<usize> {
         let _ = std::fs::remove_dir(dir.join(DELETED));
     }
     failed.map_or(Ok(n), Err)
+}
+
+/// Move everything in `from` to `dir`, as much as will go, and add the logs
+/// among it to `n`. The error is the last file's that stayed.
+fn put_back(from: &Path, dir: &Path, n: &mut usize) -> io::Result<()> {
+    let mut failed = None;
+    for e in std::fs::read_dir(from)? {
+        let p = e?.path();
+        let Some(name) = file_name(&p) else { continue };
+        let back = free_name(dir, &name);
+        match std::fs::rename(&p, &back) {
+            Ok(()) => *n += usize::from(LogKind::of(&back).is_some()),
+            Err(e) => failed = Some(e),
+        }
+    }
+    failed.map_or(Ok(()), Err)
 }
 
 /// `name` in `dir`, or `name` with `2-`, `3-`… in front when it is taken.
@@ -403,6 +411,19 @@ mod tests {
         assert!(b.exists());
         assert!(dir.join(DELETED).join("mine").exists());
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn undo_brings_back_what_it_can_when_one_folder_fails() {
+        let (one, two) = (tmp("fail1"), tmp("fail2"));
+        let a = file(&one, "a.tlog", 1, 1);
+        let b = file(&two, "b.bin", 1, 1);
+        let r = delete(&[a, b.clone()], None, "5");
+        std::fs::remove_dir_all(one.join(DELETED)).unwrap();
+        assert!(restore(&r).is_err());
+        assert!(b.exists() && !two.join(DELETED).exists());
+        let _ = std::fs::remove_dir_all(&one);
+        let _ = std::fs::remove_dir_all(&two);
     }
 
     #[test]

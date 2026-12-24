@@ -11,7 +11,7 @@ import { errorText } from "./actions";
 import { dropLinksForReplay, keepLinksForReplay, reopenAfterReplay, useSavedFleets } from "./savedFleets";
 import { live, useApp } from "./store";
 import type { TrailPoint } from "./trailLine";
-import { libraryApi, refreshLibrary } from "./logLibrary";
+import { libraryApi, refreshLibrary, type LibraryFile } from "./logLibrary";
 import { formatBytes } from "./tabState";
 import { isolate } from "./bidi";
 import { locale } from "./locale";
@@ -218,10 +218,21 @@ export const SIZE_CHOICES = [0, 5, 10, 20, 50];
 /** Set the age or size limit, asking first when it deletes logs right away. */
 export async function setLogLimit(p: { maxAgeDays: number } | { maxTotalGB: number }) {
   const limit = "maxAgeDays" in p ? { days: p.maxAgeDays } : { gb: p.maxTotalGB };
-  const files = await libraryApi.list().catch(() => []);
-  const { limitWouldDelete, totalBytes } = await import("./logSelection");
-  const gone = limitWouldDelete(files, limit, useLogs.getState().status?.path ?? null);
-  if (gone.length && !(await ask({ key: "logLimit", vars: { count: gone.length, size: formatBytes(totalBytes(gone)) }, danger: true }))) return;
+  if (limit.days || limit.gb) {
+    let files: LibraryFile[];
+    try {
+      files = await libraryApi.list();
+    } catch (e) {
+      // Without the list there is nothing to ask about, so the limit isn't set.
+      return useApp.getState().toast("error", errorText(e as CoreError));
+    }
+    const { limitWouldDelete, totalBytes } = await import("./logSelection");
+    const st = useLogs.getState().status;
+    // The core clears only the folder it records to.
+    const here = files.filter((f) => !st?.dir || f.path.startsWith(st.dir));
+    const gone = limitWouldDelete(here, limit, st?.path ?? null);
+    if (gone.length && !(await ask({ key: "logLimit", vars: { count: gone.length, size: formatBytes(totalBytes(gone)) }, danger: true }))) return;
+  }
   await configureLogging(p);
 }
 
