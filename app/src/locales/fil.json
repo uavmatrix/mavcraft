@@ -4237,7 +4237,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE: PWM bawat channel, hanggang 18 channel (ArduPilot).",
       "manual_control": "MANUAL_CONTROL: roll, pitch, throttle, yaw, dagdag na axis at button (PX4, ArduSub)."
     },
-    "myGcsWarn": "Tumatanggap lang ang sasakyang ito ng RC override mula sa ground station id {{id}} (SYSID_MYGCS). 255 ang app na ito: itakda ang SYSID_MYGCS sa 255.",
+    "myGcsWarn": "Tumatanggap lang ang sasakyang ito ng RC override mula sa ground station id {{id}} (SYSID_MYGCS). {{ours}} ang app na ito: itakda ang SYSID_MYGCS sa {{ours}}.",
     "px4InputWarn": "Binabalewala ng PX4 ang joystick input kapag ganito ang COM_RC_IN_MODE.",
     "px4Allow": "Payagan ang RC at joystick",
     "rate": "Rate",

@@ -4216,7 +4216,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE: PWM per channel, hingga 18 channel (ArduPilot).",
       "manual_control": "MANUAL_CONTROL: roll, pitch, throttle, yaw, sumbu tambahan dan tombol (PX4, ArduSub)."
     },
-    "myGcsWarn": "Kendaraan ini hanya menerima RC override dari ID stasiun darat {{id}} (SYSID_MYGCS). Aplikasi ini memakai 255: atur SYSID_MYGCS ke 255.",
+    "myGcsWarn": "Kendaraan ini hanya menerima RC override dari ID stasiun darat {{id}} (SYSID_MYGCS). Aplikasi ini memakai {{ours}}: atur SYSID_MYGCS ke {{ours}}.",
     "px4InputWarn": "PX4 mengabaikan input joystick dengan COM_RC_IN_MODE yang diatur seperti ini.",
     "px4Allow": "Izinkan RC dan joystick",
     "rate": "Rate",

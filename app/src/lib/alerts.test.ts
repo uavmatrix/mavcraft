@@ -88,6 +88,21 @@ describe("alerts", () => {
     // The same one again (a mission that repeats).
     expect(say({ wp_current: 5, wp_reached: 5, wp_reached_count: 3 })).toEqual([5]);
   });
+  it("doesn't repeat a battery alert each time the voltage sags below the limit", () => {
+    const p = { ...P, battLowV: 15, battCritV: 14 };
+    // 20 s of throttle changes: below a limit for a second, above it for a second.
+    const said = (volts: number) => {
+      const s = initialState();
+      const at: string[] = [];
+      for (let i = 0; i < 100; i++) at.push(...evaluate(s, { ...base, armed: true, battery_voltage: i % 10 < 5 ? 15.5 : volts }, p, i * 200, M).map((a) => a.key));
+      return at.filter((k) => k.startsWith("battery"));
+    };
+    expect(said(14.8)).toEqual(["batteryLowVolts"]);
+    expect(said(13.8)).toEqual(["batteryCritVolts"]);
+    // Critical is told at once, however recent the low battery alert is.
+    expect(run([{ battery_voltage: 15.5 }, { battery_voltage: 14.8 }, { battery_voltage: 13.8 }], p)).toEqual(["batteryLowVolts", "batteryCritVolts"]);
+  });
+
   it("steps battery up once, then repeats critical while armed", () => {
     const k = run([{ battery_remaining: 50 }, { battery_remaining: 29 }, { battery_remaining: 28 }, { battery_remaining: 14, armed: true }], P);
     expect(k).toEqual(["batteryLowPct", "armed", "batteryCritPct"]);

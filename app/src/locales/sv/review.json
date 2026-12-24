@@ -4,7 +4,6 @@
   "close": "Stäng logg",
   "loading": "Öppnar {{name}}…",
   "exported": "{{format}} sparad",
-  "exportTip": "Spara flygbanan för Google Earth (KML) eller kartverktyg (GPX)",
   "tabs": {
     "graph": "Graf",
     "report": "Rapport",
@@ -30,13 +29,15 @@
     "fitYTip": "Anpassa värdeaxlarna till datan igen (dubbelklicka på en axel för en)",
     "help": {
       "title": "Mus och tangenter",
+      "pin": "Klicka: behåll markören där",
       "drag": "Dra: zooma till ett tidsintervall",
       "box": "Skift-dra: zooma till en ruta (tid och värden)",
       "wheel": "Scrolla: zooma tid · Skift-scrolla: flytta längs",
       "values": "Scrolla eller dra på en axel, eller Alt-scrolla: zooma eller flytta värden",
       "pan": "Högerdra eller mittendra, Ctrl-dra eller Mellanslag-dra: panorera",
       "back": "Högerklicka eller Backspace: tillbaka · dubbelklicka: hela flygningen",
-      "keys": "← → flytta · + − zooma · Home: hela flygningen"
+      "keys": "← → flytta · + − zooma · Home: hela flygningen",
+      "page": "F: helskärm · G: endast graf · M: mät"
     }
   },
   "presets": {
@@ -152,7 +153,12 @@
   "events": {
     "title_one": "{{count}} händelse",
     "title_other": "{{count}} händelser",
-    "none": "Inga händelser i den här loggen."
+    "none": "Inga händelser i den här loggen.",
+    "noMatch": "Inga meddelanden matchar.",
+    "warnings": "Varningar",
+    "inView": "I vyn",
+    "inViewTip": "Endast meddelanden från tiden som grafen visar",
+    "search": "Sök i meddelanden"
   },
   "check": {
     "vibration": {
@@ -291,5 +297,47 @@
       "noTrigger": "Ingen kamerabild",
       "noLogTime": "Loggen saknar GPS-tid"
     }
+  },
+  "layout": {
+    "both": "Graf och karta",
+    "graph": "Endast graf (G)",
+    "map": "Endast karta",
+    "menu": "Välj paneler",
+    "panel": {
+      "fields": "Fältlista",
+      "map": "Karta",
+      "messages": "Meddelanden"
+    },
+    "below": "Karta under grafen",
+    "marks": "Händelser i grafen",
+    "reset": "Återställ layout"
+  },
+  "full": {
+    "on": "Helskärm (F)",
+    "off": "Lämna helskärm (Esc)"
+  },
+  "save": {
+    "menu": "Spara",
+    "tip": "Spara bilder, värden eller flygvägen",
+    "view": "Bild av den här vyn (PNG)",
+    "graph": "Bild av grafen (PNG)",
+    "copy": "Kopiera bild",
+    "copied": "Bilden har kopierats",
+    "copyFailed": "Bilden kunde inte kopieras. Spara den i stället.",
+    "csv": "Värden i vyn (CSV)",
+    "csvMeasured": "Värden från A till B (CSV)",
+    "kml": "Flygväg för Google Earth (KML)",
+    "gpx": "Flygväg för kartverktyg (GPX)"
+  },
+  "measure": {
+    "tip": "Mät mellan två tidpunkter (M)",
+    "first": "Klicka på den första tidpunkten i grafen.",
+    "second": "Klicka på den andra tidpunkten.",
+    "min": "Lägsta",
+    "mean": "Medel",
+    "max": "Högsta"
+  },
+  "map": {
+    "fit": "Visa hela flygvägen"
   }
 }

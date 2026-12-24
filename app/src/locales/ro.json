@@ -4281,7 +4281,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE: PWM pe canal, până la 18 canale (ArduPilot).",
       "manual_control": "MANUAL_CONTROL: roll, pitch, accelerație, yaw, axe suplimentare și butoane (PX4, ArduSub)."
     },
-    "myGcsWarn": "Acest vehicul acceptă RC override doar de la stația de sol cu ID {{id}} (SYSID_MYGCS). Aplicația are 255: setați SYSID_MYGCS la 255.",
+    "myGcsWarn": "Acest vehicul acceptă RC override doar de la stația de sol cu ID {{id}} (SYSID_MYGCS). Aplicația are {{ours}}: setați SYSID_MYGCS la {{ours}}.",
     "px4InputWarn": "PX4 ignoră intrarea de la joystick cu COM_RC_IN_MODE setat așa.",
     "px4Allow": "Permite RC și joystick",
     "rate": "Rată",

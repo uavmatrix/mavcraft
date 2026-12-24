@@ -4,11 +4,14 @@
 import L from "leaflet";
 import { guardCanvas } from "../../../lib/canvasGuard";
 import { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
+import { Route } from "lucide-react";
 import { inTauri } from "../../../lib/core";
 import { resolveMap, type ResolvedLayer } from "../../../lib/maps";
 import { importedSets, tileBase, useOffline } from "../../../lib/offline";
-import { nearestOnTrack, pushZoom, trackAt, useReview, type Matched } from "../../../lib/review";
+import { cursorHome, nearestOnTrack, pushZoom, trackAt, useReview, type Matched } from "../../../lib/review";
 import { useApp } from "../../../lib/store";
+import { onPage } from "./picture";
 
 // A redraw that reaches a canvas renderer after its map was removed must not throw (lib/canvasGuard.ts).
 guardCanvas(L.Canvas.prototype);
@@ -28,7 +31,10 @@ function tileLayer(l: ResolvedLayer, opts: L.TileLayerOptions): L.TileLayer {
 }
 
 export function ReviewMap({ photos, selected, onPhoto }: { photos?: Matched[]; selected?: string | null; onPhoto?: (p: Matched) => void }) {
+  const { t } = useTranslation();
   const el = useRef<HTMLDivElement>(null);
+  /** The operator moved or zoomed the map: leave it there when the panel changes size. */
+  const moved = useRef(false);
   const map = useRef<L.Map | null>(null);
   const layers = useRef<{ all: L.Polyline; vis: L.Polyline; dot: L.CircleMarker; photos: L.LayerGroup } | null>(null);
   const track = useReview((s) => s.track);
@@ -40,9 +46,15 @@ export function ReviewMap({ photos, selected, onPhoto }: { photos?: Matched[]; s
   });
   const importedKey = useOffline((s) => JSON.stringify(importedSets(s.sets)));
 
+  const fitPath = () => {
+    const b = layers.current?.all.getBounds();
+    if (map.current && b?.isValid()) map.current.fitBounds(b, { padding: [24, 24], animate: false });
+  };
+
   useEffect(() => {
     const m = L.map(el.current!, { zoomControl: false, attributionControl: true, preferCanvas: true }).setView([59.91, 10.75], 3);
     map.current = m;
+    onPage.map = m;
     const all = L.polyline([], { color: "#f97316", weight: 2, opacity: 0.3, interactive: false }).addTo(m);
     const vis = L.polyline([], { color: "#f97316", weight: 3, opacity: 0.95, interactive: false }).addTo(m);
     const dot = L.circleMarker([0, 0], { radius: 6, color: "#fff", weight: 2, fillColor: "#f97316", fillOpacity: 1, interactive: false });
@@ -60,7 +72,7 @@ export function ReviewMap({ photos, selected, onPhoto }: { photos?: Matched[]; s
       const view: [number, number] = t < a || t > b ? [Math.max(0, Math.min(dur - span, t - span / 2)), 0] : [a, b];
       if (view[1] === 0) view[1] = view[0] + span;
       if (view[0] !== a) pushZoom();
-      st.set({ cursor: t, view });
+      st.set({ cursor: t, pin: t, view });
     });
     // Hovering near the path moves the shared cursor, so the graph follows the map.
     m.on("mousemove", (e: L.LeafletMouseEvent) => {
@@ -71,10 +83,22 @@ export function ReviewMap({ photos, selected, onPhoto }: { photos?: Matched[]; s
       if (t === null || !p) return;
       if (m.latLngToContainerPoint(L.latLng(p[0], p[1])).distanceTo(e.containerPoint) <= 24) useReview.getState().set({ cursor: t });
     });
-    const ro = new ResizeObserver(() => m.invalidateSize());
-    ro.observe(el.current!);
+    m.on("mouseout", cursorHome);
+    m.on("dragstart", () => (moved.current = true));
+    const box = el.current!;
+    const wheel = () => (moved.current = true);
+    box.addEventListener("wheel", wheel, { passive: true });
+    box.addEventListener("dblclick", wheel);
+    const ro = new ResizeObserver(() => {
+      m.invalidateSize();
+      if (!moved.current) fitPath();
+    });
+    ro.observe(box);
     return () => {
       ro.disconnect();
+      box.removeEventListener("wheel", wheel);
+      box.removeEventListener("dblclick", wheel);
+      if (onPage.map === m) onPage.map = null;
       m.remove();
       map.current = null;
     };
@@ -100,7 +124,8 @@ export function ReviewMap({ photos, selected, onPhoto }: { photos?: Matched[]; s
     const l = layers.current!;
     const pts: L.LatLngExpression[] = track ? track.t.map((_, i) => [track.lat[i], track.lon[i]]) : [];
     l.all.setLatLngs(pts);
-    if (pts.length > 1) map.current!.fitBounds(l.all.getBounds(), { padding: [24, 24], animate: false });
+    moved.current = false;
+    if (pts.length > 1) fitPath();
   }, [track]);
 
   // The visible part, brighter.
@@ -151,5 +176,23 @@ export function ReviewMap({ photos, selected, onPhoto }: { photos?: Matched[]; s
     }
   }, [photos, selected, onPhoto, track]);
 
-  return <div ref={el} className="absolute inset-0 bg-raised" />;
+  return (
+    // isolate: Leaflet's high z-indexes stay under the page's menus and dividers.
+    <div className="absolute inset-0 isolate">
+      <div ref={el} className="absolute inset-0 bg-raised" />
+      {!!track?.t.length && (
+        <button
+          className="absolute top-2 end-2 z-[1000] btn h-6 w-6 px-0 bg-panel/90"
+          title={t("review.map.fit")}
+          aria-label={t("review.map.fit")}
+          onClick={() => {
+            moved.current = false;
+            fitPath();
+          }}
+        >
+          <Route size={12} />
+        </button>
+      )}
+    </div>
+  );
 }

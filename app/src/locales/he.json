@@ -4280,7 +4280,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE: PWM לכל ערוץ, עד 18 ערוצים (ArduPilot).",
       "manual_control": "MANUAL_CONTROL: roll, pitch, throttle, yaw, צירים נוספים וכפתורים (PX4, ArduSub)."
     },
-    "myGcsWarn": "כלי טיס זה מקבל RC override רק מתחנת קרקע עם מזהה {{id}} (SYSID_MYGCS). היישום הזה הוא 255: הגדר את SYSID_MYGCS ל-255.",
+    "myGcsWarn": "כלי טיס זה מקבל RC override רק מתחנת קרקע עם מזהה {{id}} (SYSID_MYGCS). היישום הזה הוא {{ours}}: הגדר את SYSID_MYGCS ל-{{ours}}.",
     "px4InputWarn": "PX4 מתעלם מקלט ג'ויסטיק כשמוגדר COM_RC_IN_MODE כך.",
     "px4Allow": "אפשר RC וג'ויסטיק",
     "rate": "קצב",

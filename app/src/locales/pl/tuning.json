@@ -19,8 +19,8 @@
   "undo": "Cofnij ostatni zapis",
   "undoHelp": "Przywróć wartości sprzed ostatniego zapisu do sprawdzenia",
   "flag": {
-    "hard": "Poza zakresem akceptowanym przez pojazd ({{lo}} do {{hi}} {{unit}})",
-    "safe": "Poza typowym zakresem ({{lo}} do {{hi}} {{unit}})",
+    "hard": "Poza zakresem akceptowanym przez pojazd ({{lo}} do {{hi}})",
+    "safe": "Poza typowym zakresem ({{lo}} do {{hi}})",
     "jump": "Ponad 50% od wartości bieżącej",
     "sign": "Zmienia znak"
   },

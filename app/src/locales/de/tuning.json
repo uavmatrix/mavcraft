@@ -17,8 +17,8 @@
   "undo": "Letztes Schreiben rückgängig machen",
   "undoHelp": "Stellt die Werte von vor dem letzten Schreiben zur Prüfung bereit",
   "flag": {
-    "hard": "Außerhalb dessen, was das Fahrzeug akzeptiert ({{lo}} bis {{hi}} {{unit}})",
-    "safe": "Außerhalb des üblichen Bereichs ({{lo}} bis {{hi}} {{unit}})",
+    "hard": "Außerhalb dessen, was das Fahrzeug akzeptiert ({{lo}} bis {{hi}})",
+    "safe": "Außerhalb des üblichen Bereichs ({{lo}} bis {{hi}})",
     "jump": "Mehr als 50 % vom aktuellen Wert entfernt",
     "sign": "Wechselt das Vorzeichen"
   },

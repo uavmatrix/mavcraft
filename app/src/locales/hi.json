@@ -4237,7 +4237,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE: हर चैनल का PWM, 18 चैनल तक (ArduPilot)।",
       "manual_control": "MANUAL_CONTROL: रोल, पिच, थ्रॉटल, यॉ, अतिरिक्त एक्सिस और बटन (PX4, ArduSub)।"
     },
-    "myGcsWarn": "यह वाहन केवल ग्राउंड स्टेशन ID {{id}} (SYSID_MYGCS) से RC override स्वीकार करता है। यह ऐप 255 है: SYSID_MYGCS को 255 सेट करें।",
+    "myGcsWarn": "यह वाहन केवल ग्राउंड स्टेशन ID {{id}} (SYSID_MYGCS) से RC override स्वीकार करता है। यह ऐप {{ours}} है: SYSID_MYGCS को {{ours}} सेट करें।",
     "px4InputWarn": "PX4 ऐसे COM_RC_IN_MODE के साथ जॉयस्टिक इनपुट को अनदेखा करता है।",
     "px4Allow": "RC और जॉयस्टिक की अनुमति दें",
     "rate": "रेट",

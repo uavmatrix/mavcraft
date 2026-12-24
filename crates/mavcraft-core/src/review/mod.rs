@@ -197,6 +197,42 @@ impl Column {
     }
 }
 
+/// What a field did between two moments: the graph's measure tool.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize)]
+pub struct Measure {
+    /// Samples with a value between the two moments.
+    pub n: usize,
+    pub min: Option<f64>,
+    pub max: Option<f64>,
+    pub mean: Option<f64>,
+    /// The value at the first and at the second moment.
+    pub a: Option<f64>,
+    pub b: Option<f64>,
+}
+
+/// A field's values at `t0` and `t1`, and its lowest, highest and average
+/// between them, from every sample.
+pub fn measure(col: &Column, t0: f64, t1: f64) -> Measure {
+    let at = |t: f64| col.at(t).filter(|v| v.is_finite());
+    let mut n = 0;
+    let (mut lo, mut hi, mut mean) = (f64::INFINITY, f64::NEG_INFINITY, 0.0);
+    for &v in col.slice(t0, t1).1.iter().filter(|v| v.is_finite()) {
+        n += 1;
+        lo = lo.min(v);
+        hi = hi.max(v);
+        mean += (v - mean) / n as f64;
+    }
+    let some = |v: f64| (n > 0).then_some(v);
+    Measure {
+        n,
+        min: some(lo),
+        max: some(hi),
+        mean: some(mean),
+        a: at(t0),
+        b: at(t1),
+    }
+}
+
 /// A field ready to draw: at most about `max_points` samples, keeping each
 /// bucket's first, min, max and last so spikes never vanish when zoomed out.
 #[derive(Debug, Clone, Default, Serialize, PartialEq)]
@@ -633,6 +669,11 @@ impl ReviewLog {
         ))
     }
 
+    /// A field at `t0` and `t1`, and what it did between them.
+    pub fn measure(&self, key: &str, field: &str, t0: f64, t1: f64) -> Option<Measure> {
+        Some(measure(&*self.column(key, field)?, t0, t1))
+    }
+
     /// Camera shots the log recorded (ArduPilot CAM/TRIG, PX4 camera_capture).
     pub fn triggers(&self) -> Vec<Trigger> {
         match &self.inner {
@@ -739,6 +780,29 @@ mod tests {
         assert_eq!(z.raw, 51);
         assert_eq!(z.t.len(), 53);
         assert!(z.t[0] < 10.0 && *z.t.last().unwrap() > 10.5);
+    }
+
+    #[test]
+    fn measure_between_two_moments() {
+        let c = Column {
+            t: vec![0.0, 1.0, 2.0, 3.0, 4.0],
+            v: vec![100.0, 2.0, f64::NAN, 6.0, -50.0],
+        };
+        let m = measure(&c, 1.0, 3.5);
+        assert_eq!(
+            (m.n, m.min, m.max, m.mean),
+            (2, Some(2.0), Some(6.0), Some(4.0))
+        );
+        assert_eq!((m.a, m.b), (Some(2.0), Some(6.0)));
+        // Nothing logged in between: only the values at the two moments.
+        let m = measure(&c, 3.2, 3.8);
+        assert_eq!((m.n, m.min, m.mean), (0, None, None));
+        assert_eq!((m.a, m.b), (Some(6.0), Some(6.0)));
+        // Before the first sample, and on one without a value.
+        assert_eq!(
+            (measure(&c, -1.0, 2.0).a, measure(&c, -1.0, 2.0).b),
+            (None, None)
+        );
     }
 
     #[test]

@@ -4216,7 +4216,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE: PWM ต่อช่อง สูงสุด 18 ช่อง (ArduPilot)",
       "manual_control": "MANUAL_CONTROL: โรล พิทช์ คันเร่ง ยอว์ แกนเพิ่มเติม และปุ่ม (PX4, ArduSub)"
     },
-    "myGcsWarn": "อากาศยานนี้รับ RC override เฉพาะจากรหัสสถานีภาคพื้นดิน {{id}} (SYSID_MYGCS) แอปนี้เป็น 255: ตั้ง SYSID_MYGCS เป็น 255",
+    "myGcsWarn": "อากาศยานนี้รับ RC override เฉพาะจากรหัสสถานีภาคพื้นดิน {{id}} (SYSID_MYGCS) แอปนี้เป็น {{ours}}: ตั้ง SYSID_MYGCS เป็น {{ours}}",
     "px4InputWarn": "PX4 จะเพิกเฉยต่ออินพุตจอยสติ๊กเมื่อ COM_RC_IN_MODE ตั้งค่าแบบนี้",
     "px4Allow": "อนุญาต RC และจอยสติ๊ก",
     "rate": "อัตรา",

@@ -17,8 +17,8 @@
   "undo": "Urungkan penulisan terakhir",
   "undoHelp": "Tampilkan kembali nilai dari sebelum penulisan terakhir untuk ditinjau",
   "flag": {
-    "hard": "Di luar yang diterima kendaraan ({{lo}} sampai {{hi}} {{unit}})",
-    "safe": "Di luar rentang biasa ({{lo}} sampai {{hi}} {{unit}})",
+    "hard": "Di luar yang diterima kendaraan ({{lo}} sampai {{hi}})",
+    "safe": "Di luar rentang biasa ({{lo}} sampai {{hi}})",
     "jump": "Lebih dari 50% dari nilai saat ini",
     "sign": "Berubah tanda"
   },

@@ -97,6 +97,7 @@ import {
 import { buttonCtx, buttonOn, condText, kindName, lastPress, onRunning, runningStep, sendButton, stopSequence, vehicleId, whyText } from "../lib/buttonSend";
 import { MAX_RULES, OP_SIGN, SOURCE_KINDS, fromSample, fromShown, newCond, opsFor, shownUnit, sourceIndex, sourceKind, toShown, type Cond, type SourceKind } from "../lib/buttonRules";
 import { FieldPicker } from "./FieldPicker";
+import { closeFromOutside } from "../lib/closeFromOutside";
 import { renameTemplate } from "../lib/panelTemplates";
 import { usePanelRequest } from "../lib/panelRequest";
 import { AUX_FUNCTIONS } from "../lib/apFunctions";
@@ -110,6 +111,7 @@ import { SlideToConfirm } from "./SlideToConfirm";
 import { modeLabelOf } from "../lib/modeLabel";
 import { onScreen } from "../lib/onScreen";
 import { btnSizes, btnStyle, ownSizeStyle, packRows, panelTitleH } from "../lib/gadgetLook";
+import { placedAt } from "../lib/placed";
 import { ButtonSizeFields } from "./ButtonSizeFields";
 import { arrow } from "../lib/bidi";
 import { isRtl } from "../lib/language";
@@ -821,7 +823,10 @@ function usePopover(anchor: () => Element | null, onClose: () => void) {
     };
   }, [anchor]);
   useEffect(() => {
-    const onDown = (e: MouseEvent) => !box.current?.contains(e.target as Node) && onClose();
+    const onDown = (e: MouseEvent) => {
+      if (box.current?.contains(e.target as Node)) return;
+      closeFromOutside(box.current, onClose);
+    };
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     // After the click that opened it.
     const id = setTimeout(() => window.addEventListener("mousedown", onDown), 0);
@@ -832,8 +837,7 @@ function usePopover(anchor: () => Element | null, onClose: () => void) {
       window.removeEventListener("keydown", onKey);
     };
   }, [onClose]);
-  const style: React.CSSProperties = { left: pos?.x ?? 0, top: pos?.y ?? 0, visibility: pos ? "visible" : "hidden" };
-  return { box, style };
+  return { box, style: placedAt(pos) };
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {

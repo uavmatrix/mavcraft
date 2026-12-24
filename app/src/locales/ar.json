@@ -4413,7 +4413,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE: PWM لكل قناة، حتى 18 قناة (ArduPilot).",
       "manual_control": "MANUAL_CONTROL: الدوران الجانبي والميل والدفع والانعراج ومحاور وأزرار إضافية (PX4، ArduSub)."
     },
-    "myGcsWarn": "تقبل هذه المركبة تجاوز RC فقط من محطة التحكم الأرضية ذات المعرّف {{id}} (SYSID_MYGCS). معرّف هذا التطبيق 255: اضبط SYSID_MYGCS على 255.",
+    "myGcsWarn": "تقبل هذه المركبة تجاوز RC فقط من محطة التحكم الأرضية ذات المعرّف {{id}} (SYSID_MYGCS). معرّف هذا التطبيق {{ours}}: اضبط SYSID_MYGCS على {{ours}}.",
     "px4InputWarn": "يتجاهل PX4 إدخال عصا التحكم عندما يكون COM_RC_IN_MODE مضبوطًا هكذا.",
     "px4Allow": "السماح بـ RC وعصا التحكم",
     "rate": "المعدل",

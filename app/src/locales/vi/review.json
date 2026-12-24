@@ -4,7 +4,6 @@
   "close": "Đóng nhật ký",
   "loading": "Đang mở {{name}}…",
   "exported": "Đã lưu {{format}}",
-  "exportTip": "Lưu đường bay để dùng trên Google Earth (KML) hoặc công cụ bản đồ (GPX)",
   "tabs": {
     "graph": "Đồ thị",
     "report": "Báo cáo",
@@ -30,13 +29,15 @@
     "fitYTip": "Khớp lại trục giá trị với dữ liệu (nhấp đúp một trục cho trục đó)",
     "help": {
       "title": "Chuột và phím",
+      "pin": "Nhấp: giữ con trỏ ở đó",
       "drag": "Kéo: phóng to khoảng thời gian",
       "box": "Shift+kéo: phóng to một vùng (thời gian và giá trị)",
       "wheel": "Cuộn: thu phóng thời gian · Shift+cuộn: di chuyển",
       "values": "Cuộn hoặc kéo trên trục, hoặc Alt+cuộn: thu phóng hoặc di chuyển giá trị",
       "pan": "Kéo chuột phải hoặc giữa, Ctrl+kéo hoặc Space+kéo: di chuyển",
       "back": "Nhấp phải hoặc Backspace: quay lại · nhấp đúp: cả chuyến bay",
-      "keys": "← → di chuyển · + − thu phóng · Home: cả chuyến bay"
+      "keys": "← → di chuyển · + − thu phóng · Home: cả chuyến bay",
+      "page": "F: toàn màn hình · G: chỉ đồ thị · M: đo"
     }
   },
   "presets": {
@@ -152,7 +153,12 @@
   "events": {
     "title_one": "{{count}} sự kiện",
     "title_other": "{{count}} sự kiện",
-    "none": "Không có sự kiện nào trong nhật ký này."
+    "none": "Không có sự kiện nào trong nhật ký này.",
+    "noMatch": "Không có thông báo nào khớp.",
+    "warnings": "Cảnh báo",
+    "inView": "Đang hiển thị",
+    "inViewTip": "Chỉ thông báo trong khoảng thời gian đồ thị hiển thị",
+    "search": "Tìm thông báo"
   },
   "check": {
     "vibration": {
@@ -291,5 +297,47 @@
       "noTrigger": "Không có lần chụp của camera",
       "noLogTime": "Nhật ký không có thời gian GPS"
     }
+  },
+  "layout": {
+    "both": "Đồ thị và bản đồ",
+    "graph": "Chỉ đồ thị (G)",
+    "map": "Chỉ bản đồ",
+    "menu": "Chọn bảng hiển thị",
+    "panel": {
+      "fields": "Danh sách trường",
+      "map": "Bản đồ",
+      "messages": "Thông báo"
+    },
+    "below": "Bản đồ dưới đồ thị",
+    "marks": "Sự kiện trên đồ thị",
+    "reset": "Đặt lại bố cục"
+  },
+  "full": {
+    "on": "Toàn màn hình (F)",
+    "off": "Thoát toàn màn hình (Esc)"
+  },
+  "save": {
+    "menu": "Lưu",
+    "tip": "Lưu ảnh, giá trị hoặc đường bay",
+    "view": "Ảnh của khung nhìn này (PNG)",
+    "graph": "Ảnh của đồ thị (PNG)",
+    "copy": "Sao chép ảnh",
+    "copied": "Đã sao chép ảnh",
+    "copyFailed": "Không thể sao chép ảnh. Hãy lưu ảnh.",
+    "csv": "Giá trị đang hiển thị (CSV)",
+    "csvMeasured": "Giá trị từ A đến B (CSV)",
+    "kml": "Đường bay cho Google Earth (KML)",
+    "gpx": "Đường bay cho công cụ bản đồ (GPX)"
+  },
+  "measure": {
+    "tip": "Đo giữa hai thời điểm (M)",
+    "first": "Nhấp vào thời điểm đầu tiên trên đồ thị.",
+    "second": "Nhấp vào thời điểm thứ hai.",
+    "min": "Thấp nhất",
+    "mean": "Trung bình",
+    "max": "Cao nhất"
+  },
+  "map": {
+    "fit": "Hiện toàn bộ đường bay"
   }
 }
