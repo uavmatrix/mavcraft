@@ -41,10 +41,12 @@ export function ShareVideoKeeper() {
     return (want ? kept : kept.filter((u) => u === s.settings.videoUrl)).join("\n");
   });
   // A USB camera or the demo's has no encoded stream to decode: its view itself goes on, unseen.
+  // So does a stream this webview can't decode, for a HUD output that sends it on as it is.
   const view = useApp((s) => {
     if (!live) return "";
     const url = s.settings.videoAutoStart && s.settings.videoUrl && !s.detached.includes(s.settings.videoUrl) ? s.settings.videoUrl : s.demo && !mainPanelOut(s) ? DEMO_CAMERA : "";
-    return url && !keepable(url) && !/^https?:/i.test(url) ? url : "";
+    if (keepable(url)) return output && !hasWebCodecs ? url : "";
+    return /^https?:/i.test(url) ? "" : url;
   });
   if (!(urls && hasWebCodecs) && !view) return null;
   return (
