@@ -1,13 +1,11 @@
-import { afterEach, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import "../i18n";
 import { useApp } from "../lib/store";
 import { sampleTelemetry } from "../lib/hudLayout";
-import { dropParamDraft, keepParamDraft } from "../lib/paramDraft";
+import { claimParamDraft, useParamDraft } from "../lib/paramDraft";
 import { shownSysid } from "../lib/fleet";
 import { ParamsView } from "./ParamsView";
-
-afterEach(dropParamDraft);
 
 it("still has the values typed before another view was opened, ready to write", () => {
   const params = Object.fromEntries([["BATT_LOW_VOLT", 14], ["FS_THR_ENABLE", 1]].map(([name, value], index) => [name, { name, value, ptype: 9, index }]));
@@ -17,6 +15,7 @@ it("still has the values typed before another view was opened, ready to write", 
   Object.assign(useApp.getInitialState(), state);
   const write = () => renderToStaticMarkup(<ParamsView />).match(/Write \d+ change/)?.[0];
   expect(write()).toBe("Write 0 change");
-  keepParamDraft(`${shownSysid()}:1`, { BATT_LOW_VOLT: "14.4" });
+  claimParamDraft(`${shownSysid()}:1`);
+  Object.assign(useParamDraft.getInitialState(), { of: useParamDraft.getState().of, edits: { BATT_LOW_VOLT: "14.4" } });
   expect(write()).toBe("Write 1 change");
 });
