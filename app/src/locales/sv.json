@@ -842,7 +842,8 @@
     "params": "Parametrar",
     "tools": "Verktyg",
     "plugins": "Tillägg",
-    "more": "Mer"
+    "more": "Mer",
+    "backAgain": "Tryck på Tillbaka igen för att lämna appen"
   },
   "palette": {
     "title": "Kommandopalett",

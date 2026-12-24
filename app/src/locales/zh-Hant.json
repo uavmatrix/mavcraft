@@ -837,7 +837,8 @@
     "params": "參數",
     "tools": "工具",
     "plugins": "外掛",
-    "more": "更多"
+    "more": "更多",
+    "backAgain": "再按一次返回鍵離開應用程式"
   },
   "palette": {
     "title": "命令面板",

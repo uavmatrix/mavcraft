@@ -843,7 +843,8 @@
     "params": "Parametere",
     "tools": "Verktøy",
     "plugins": "Utvidelser",
-    "more": "Mer"
+    "more": "Mer",
+    "backAgain": "Trykk Tilbake en gang til for å gå ut av appen"
   },
   "palette": {
     "title": "Kommandopalett",

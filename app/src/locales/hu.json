@@ -843,7 +843,8 @@
     "params": "Paraméterek",
     "tools": "Eszközök",
     "plugins": "Bővítmények",
-    "more": "Több"
+    "more": "Több",
+    "backAgain": "Nyomja meg újra a Vissza gombot a kilépéshez"
   },
   "palette": {
     "title": "Parancspaletta",
