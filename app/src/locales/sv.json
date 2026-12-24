@@ -2719,7 +2719,6 @@
     "cameraFound": "Ytterligare kamera hittad",
     "showCamera": "Visa",
     "panelDrag": "Dra för att flytta, dubbelklicka för att ta tillbaka den",
-    "mjpegError": "Kan inte läsa in den här strömmen, försöker igen…",
     "crashed": "Den här videon kunde inte visas.",
     "decoding": "Avkodar",
     "decoderPriority": "Videoavkodare",

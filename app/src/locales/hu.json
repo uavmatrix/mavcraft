@@ -2720,7 +2720,6 @@
     "cameraFound": "Másik kamera található",
     "showCamera": "Megjelenítés",
     "panelDrag": "Húzással mozgatható, dupla kattintással visszateszi",
-    "mjpegError": "Ez az adatfolyam nem tölthető be, újrapróbálkozás…",
     "crashed": "Ezt a videót nem lehetett megjeleníteni.",
     "decoding": "Dekódolás",
     "decoderPriority": "Videódekóder",

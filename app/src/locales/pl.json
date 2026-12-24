@@ -2782,7 +2782,6 @@
     "cameraFound": "Znaleziono inną kamerę",
     "showCamera": "Pokaż",
     "panelDrag": "Przeciągnij, aby przesunąć, kliknij dwukrotnie, aby przywrócić",
-    "mjpegError": "Nie można wczytać tego strumienia, ponawianie…",
     "crashed": "Nie udało się wyświetlić tego wideo.",
     "decoding": "Dekodowanie",
     "decoderPriority": "Dekoder wideo",

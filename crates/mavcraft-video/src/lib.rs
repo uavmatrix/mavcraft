@@ -7,8 +7,7 @@
 //! * `udp://[bind]:port` raw RTP H.264 or H.265 (e.g. UAVcast Pro, GStreamer `rtph264pay` / `rtph265pay`),
 //!   or MPEG-TS carrying H.264/H.265 (plain or in RTP), told apart by the packets.
 //!   A multicast address (`udp://239.0.0.1:5600`) joins that group.
-//!
-//! MJPEG over HTTP is played directly by the UI and does not pass through here.
+//! * `http://` and `https://` MJPEG, passed on as whole JPEG pictures (see [`mjpeg`])
 //!
 //! Sound: an RTSP stream's audio track (Opus, AAC, G.711) and, for `udp://`,
 //! RTP audio on the video port + 2 (UAVcast Pro sends Opus or AAC there) are passed
@@ -19,12 +18,14 @@ pub mod detect;
 mod h264;
 mod h265;
 pub mod live;
+pub mod mjpeg;
 mod mkv;
 pub mod out;
 pub mod playback;
 pub mod record;
 mod rtp;
 pub mod stats;
+mod tls;
 pub mod ts;
 
 use std::sync::Arc;
@@ -192,6 +193,17 @@ pub async fn run_audio(
                 log::info!("video: sound turned on, opening the RTSP stream again with audio");
                 (itx, irx) = mpsc::channel(8);
             }
+        }
+        "http" | "https" => {
+            watchdog(
+                mjpeg::run(parsed, itx),
+                irx,
+                tx,
+                Some(FIRST_FRAME),
+                STALL,
+                None,
+            )
+            .await
         }
         // Nothing arriving on a UDP port is the normal state until a vehicle
         // sends, so only a stream that stopped counts as stalled.

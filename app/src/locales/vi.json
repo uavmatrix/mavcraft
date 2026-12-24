@@ -2706,7 +2706,6 @@
     "cameraFound": "Đã tìm thấy camera khác",
     "showCamera": "Hiện",
     "panelDrag": "Kéo để di chuyển, nhấp đúp để đặt lại vị trí",
-    "mjpegError": "Không tải được luồng này, đang thử lại…",
     "crashed": "Không thể hiển thị video này.",
     "decoding": "Đang giải mã",
     "decoderPriority": "Bộ giải mã video",

@@ -2751,7 +2751,6 @@
     "cameraFound": "Trovata un'altra telecamera",
     "showCamera": "Mostra",
     "panelDrag": "Trascina per spostare, doppio clic per riportarlo al posto",
-    "mjpegError": "Impossibile caricare questo flusso, nuovo tentativo…",
     "crashed": "Impossibile mostrare questo video.",
     "decoding": "Decodifica",
     "decoderPriority": "Decodificatore video",

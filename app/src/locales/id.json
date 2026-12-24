@@ -2706,7 +2706,6 @@
     "cameraFound": "Kamera lain ditemukan",
     "showCamera": "Tampilkan",
     "panelDrag": "Seret untuk memindahkan, klik dua kali untuk mengembalikan",
-    "mjpegError": "Tidak dapat memuat stream ini, mencoba lagi…",
     "crashed": "Video ini tidak dapat ditampilkan.",
     "decoding": "Mendekode",
     "decoderPriority": "Dekoder video",

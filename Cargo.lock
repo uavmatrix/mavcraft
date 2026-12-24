@@ -3653,6 +3653,7 @@ dependencies = [
  "log",
  "mp4",
  "opuscule",
+ "reqwest",
  "retina",
  "rustls-native-certs",
  "rusty_aac",

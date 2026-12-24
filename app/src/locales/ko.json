@@ -2706,7 +2706,6 @@
     "cameraFound": "다른 카메라를 찾았습니다",
     "showCamera": "표시",
     "panelDrag": "끌어서 이동, 두 번 누르면 원래 자리로",
-    "mjpegError": "이 스트림을 불러올 수 없습니다. 다시 시도하는 중…",
     "crashed": "이 영상을 표시할 수 없었습니다.",
     "decoding": "디코딩",
     "decoderPriority": "영상 디코더",

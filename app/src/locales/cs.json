@@ -2781,7 +2781,6 @@
     "cameraFound": "Nalezena další kamera",
     "showCamera": "Zobrazit",
     "panelDrag": "Přetažením přesunete, dvojklikem vrátíte zpět",
-    "mjpegError": "Tento stream nelze načíst, opakuji…",
     "crashed": "Toto video nešlo zobrazit.",
     "decoding": "Dekódování",
     "decoderPriority": "Dekodér videa",

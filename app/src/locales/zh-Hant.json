@@ -2704,7 +2704,6 @@
     "cameraFound": "找到另一個相機",
     "showCamera": "顯示",
     "panelDrag": "拖曳以移動，按兩下即可放回原位",
-    "mjpegError": "無法載入此串流，重試中…",
     "crashed": "無法顯示此影片。",
     "decoding": "解碼",
     "decoderPriority": "影片解碼器",

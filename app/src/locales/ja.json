@@ -2706,7 +2706,6 @@
     "cameraFound": "別のカメラを検出しました",
     "showCamera": "表示",
     "panelDrag": "ドラッグで移動、ダブルクリックで元に戻します",
-    "mjpegError": "このストリームを読み込めません。再試行中…",
     "crashed": "この映像を表示できませんでした。",
     "decoding": "デコード方式",
     "decoderPriority": "映像デコーダー",
