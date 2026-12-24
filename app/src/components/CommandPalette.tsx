@@ -895,7 +895,7 @@ function buildItems(
         if (e.plugin) return void openPluginPage(e.plugin, label);
         if (e.drawer === "assistant") useAiTab.setState({ tab: "settings" });
         s.showDrawer(e.drawer);
-        revealSetting(label);
+        revealSetting(label, e.fold);
       },
     });
   }
