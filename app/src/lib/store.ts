@@ -726,6 +726,8 @@ export interface ToastOptions {
   group?: { key: string; title: string; line: string };
   /** A safety alarm whatever its words or language (battery, link lost, alert rules): shown in the slim Fleet/Messages windows too. */
   alarm?: boolean;
+  /** Says that `sysid`'s link is lost: no longer current once that vehicle is heard again. */
+  linkLoss?: boolean;
   /** One button on the card, such as Undo. Not for grouped cards. */
   action?: ToastAction;
 }
@@ -844,6 +846,13 @@ export interface AppStore {
   closeUnpinnedDrawers: () => void;
 }
 
+/**
+ * The active vehicle's telemetry, or null while none has been heard: the core
+ * streams an empty state then (id 0, every value 0), which reads like a
+ * vehicle at 0 V with no GPS. A lost vehicle keeps its last values.
+ */
+export const heardTelemetry = (s: Pick<AppStore, "connected" | "vehicleSeen" | "t">) => (s.connected && s.vehicleSeen ? s.t : null);
+
 let toastId = 0;
 const toastTimers = new Map<number, ReturnType<typeof setTimeout>>();
 const pruneTimers = new Map<number, ReturnType<typeof setTimeout>>();
@@ -955,7 +964,7 @@ export const useApp = create<AppStore>((set, get) => ({
     const severity = o?.severity ?? TOAST_SEVERITY[kind];
     // Warnings and errors go to the Messages panel too, so a pop-up can open its row.
     let item = o?.item;
-    if (item === undefined && severity <= 4) item = useMessageLog.getState().add({ severity, text, source: o?.source ?? "app", sysid: o?.sysid ?? null, ...(o?.raw && o.raw !== text ? { raw: o.raw } : {}) }).id;
+    if (item === undefined && severity <= 4) item = useMessageLog.getState().add({ severity, text, source: o?.source ?? "app", sysid: o?.sysid ?? null, ...(o?.raw && o.raw !== text ? { raw: o.raw } : {}), ...(o?.linkLoss ? { linkLoss: "now" as const } : {}) }).id;
     const prefs = useMessagePrefs.getState();
     const raw = o?.raw ?? text;
     const sysid = o?.sysid ?? null;

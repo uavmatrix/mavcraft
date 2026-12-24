@@ -20,13 +20,14 @@ import { linkKey, metaLink } from "./vehicleMetaKey";
 /** Connections removed in this run. The Start screen holds on to the links it opened with, except these. */
 export const useRemoved = create<{ links: string[] }>(() => ({ links: [] }));
 
-/** The live links open now. Asks the core: one that just opened is not in the app's own list yet. */
+/** The live links open now, or being reopened. Asks the core: one that just opened is not in the app's own list yet. */
 async function openLinks(): Promise<string[]> {
   const info = await core.linkInfo().catch(() => null);
   const s = useApp.getState();
-  if (!(info ?? s).connected || (info ?? s).demo) return [];
-  const links = info?.links ?? useFleet.getState().links;
-  return (links.length ? links : [s.linkUrl ?? ""]).filter((u) => u && !isReplayLink(u));
+  if ((info ?? s).demo) return [];
+  // The core lists one it is reopening too, also when no link is open at all.
+  const links = info?.links ?? (s.connected ? useFleet.getState().links : []);
+  return (links.length || !(info ?? s).connected ? links : [s.linkUrl ?? ""]).filter((u) => u && !isReplayLink(u));
 }
 
 /**
