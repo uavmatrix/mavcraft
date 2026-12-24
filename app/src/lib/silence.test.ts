@@ -195,6 +195,15 @@ describe("silenced messages", () => {
     expect(useMessageLog.getState().app.map((i) => i.text)).toEqual(["Battery critical, 8 percent"]);
   });
 
+  it("a muted alert isn't spoken either, but still listed", () => {
+    useMessagePrefs.getState().set({ muted: ["GPS fix lost"] });
+    emit({ id: "gps", level: "warn", key: "gpsLost", toast: true });
+    expect(beep).not.toHaveBeenCalled();
+    expect(sayAlert).not.toHaveBeenCalled();
+    expect(useApp.getState().toasts).toHaveLength(0);
+    expect(useMessageLog.getState().app.map((i) => i.text)).toEqual(["GPS fix lost"]);
+  });
+
   it("critical alerts are safety alarms in any language (severity 1)", () => {
     emit({ id: "battery", level: "crit", key: "batteryCritPct", vars: { pct: 8 }, toast: true } as never);
     expect(useMessageLog.getState().app[0].severity).toBe(1);
