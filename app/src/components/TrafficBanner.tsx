@@ -6,12 +6,16 @@ import { fmtDistance } from "../lib/geo";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useApp } from "../lib/store";
 import { isMobile } from "../lib/platform";
-import { belowCards, blockersOf, usePlacement, useBlocker } from "../lib/placement";
+import { hudCornerH } from "../lib/hudLayout";
+import { belowCards, blockersOf, usePlacement, useBlocker, type Rect } from "../lib/placement";
 import { fmtRelAlt, targetName, toggleDemo } from "../lib/traffic";
 
 const BANNER_TOP = 8;
+/** From the right edge on phones and tablets. */
+const BANNER_END = 10;
 
-export function TrafficBanner() {
+/** `hud`: where the HUD lies over the main video on a phone or tablet, null when it isn't there. */
+export function TrafficBanner({ hud = null }: { hud?: Rect | null }) {
   const { t } = useTranslation();
   const th = useApp((s) => s.trafficThreat);
   const demo = useApp((s) => s.trafficDemo);
@@ -21,24 +25,30 @@ export function TrafficBanner() {
   // ...but it doesn't cover them either: it sits below any card or banner in
   // its way at the top (the Flight controls row lives there by default; the
   // parachute and leak banners draw over it). On phones and tablets its place is the
-  // upper right, over the flight buttons: lower down it would hide them.
+  // upper right, over the flight buttons: lower down it would hide them. Where
+  // the HUD reaches up there, it goes just under the link, the clock and the waypoint
+  // in the HUD's corner, and beside the flight buttons like the HUD.
   const placed = usePlacement((s) => s.placed);
   usePlacement((s) => s.blockers); // re-place when a banner comes or goes
   const bounds = usePlacement((s) => s.bounds);
   const [top, setTop] = useState(BANNER_TOP);
+  const [end, setEnd] = useState(BANNER_END);
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
     const banners = blockersOf(usePlacement.getState(), "trafficBanner")
       .filter((b) => b.key === "chuteBanner" || b.key === "leakBanner")
       .map((b) => b.rect);
-    const next = belowCards([...(isMobile ? [] : Object.values(placed)), ...banners], bounds.w, bounds.h, el.offsetWidth, el.offsetHeight, BANNER_TOP);
+    const under = hud && hud.y < BANNER_TOP + el.offsetHeight ? hud : null;
+    const next = belowCards([...(isMobile ? [] : Object.values(placed)), ...banners], bounds.w, bounds.h, el.offsetWidth, el.offsetHeight, under ? Math.round(under.y + hudCornerH(under.w, under.h)) : BANNER_TOP);
     if (next !== top) setTop(next);
+    const nextEnd = under ? Math.max(BANNER_END, Math.round(bounds.w - under.x - under.w)) : BANNER_END;
+    if (nextEnd !== end) setEnd(nextEnd);
   });
   if (!th && !demo) return null;
   const warning = th?.threat === "warning";
   return (
-    <div ref={box} style={{ top }} className={`absolute z-650 flex flex-col gap-1.5 pointer-events-none ${isMobile ? "right-2.5 items-end" : "left-1/2 -translate-x-1/2 items-center"}`}>
+    <div ref={box} style={isMobile ? { top, right: end } : { top }} className={`absolute z-650 flex flex-col gap-1.5 pointer-events-none ${isMobile ? "items-end" : "left-1/2 -translate-x-1/2 items-center"}`}>
       {th && (
         <div
           role="alert"

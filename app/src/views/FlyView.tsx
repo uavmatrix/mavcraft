@@ -132,7 +132,7 @@ export function FlyView() {
           )}
         </div>
         {isPhone && videoMain && !replaying && <CamChip />}
-        <TrafficBanner />
+        <FlyTraffic hud={isMobile && videoMain && hudMode !== "off"} />
         <LeakBanner />
         <ChuteBanner />
         <TrafficPanel />
@@ -390,6 +390,12 @@ function useHudArea(): Rect | null {
     if (sub && !controlsFit(area.w, area.h) && controlsFit(bounds.w, bounds.h - 48)) return { x: 0, y: 48, w: bounds.w, h: bounds.h - 48 };
     return area;
   }, [placed, blockers, origin, bounds, sub]);
+}
+
+/** The traffic warning, clear of the HUD over the main video (`hud`: it is there, on a phone or tablet). */
+function FlyTraffic({ hud }: { hud: boolean }) {
+  const area = useHudArea();
+  return <TrafficBanner hud={hud ? area : null} />;
 }
 
 const FLEET_W = 380;

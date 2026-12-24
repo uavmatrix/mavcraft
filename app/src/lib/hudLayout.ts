@@ -257,6 +257,9 @@ export const MSG_RISE = isPhone ? 16 : 0;
  */
 export const hudScale = (w: number, h: number) => Math.min(w / (isPhone ? 440 : 560), h / 360);
 
+/** How far down the readouts in the HUD's upper corners reach (the link, the clock and the waypoint line). */
+export const hudCornerH = (w: number, h: number) => 42 * hudScale(w, h);
+
 /** Room kept on each side of the heading tape, in design pixels. */
 const HEADING_SIDE = 150;
 
