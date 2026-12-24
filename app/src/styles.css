@@ -832,7 +832,7 @@ html[data-edge] #root {
   inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
 }
 /* Nothing may run into those strips (the Plan toolbar is wider than a phone)... */
-html[data-edge] #root:not(:has([data-fly-surface])) { overflow: clip; }
+html[data-edge] #root:not(:has([data-fly-surface])) > div > main { overflow: clip; }
 /* ...but the Fly view's map and video, which fill the screen under them. Its controls stay clear. */
 html[data-edge] { --safe-end: var(--safe-right); }
 html[data-edge][dir="rtl"] { --safe-end: var(--safe-left); }
@@ -851,11 +851,11 @@ html[data-edge] #root > div > header[data-demo] { --bar: color-mix(in oklch, var
 html[data-edge] .drawer-panel::after { top: 0; bottom: calc(-1 * var(--safe-bottom)); inset-inline: 0 calc(-1 * var(--safe-end)); }
 html[data-edge] .drawer-panel[data-side="left"]::after, html[data-edge] [data-more-page]::after, html[data-edge] [data-touch-rail]::after { top: 100%; height: var(--safe-bottom); inset-inline: 0; bottom: auto; }
 html[data-edge] body {
-  --ios-rail: var(--safe-left);
+  --ios-rail: calc(var(--safe-left) + 52px); /* The rail's width: it goes on under the app. */
   background: linear-gradient(to right, var(--nav-bg) var(--ios-rail), var(--panel) var(--ios-rail));
 }
 html[data-edge][dir="rtl"] body {
-  --ios-rail: var(--safe-right);
+  --ios-rail: calc(var(--safe-right) + 52px);
   background: linear-gradient(to left, var(--nav-bg) var(--ios-rail), var(--panel) var(--ios-rail));
 }
 /* Pop-up messages are placed against the screen, not the app. */
