@@ -49,6 +49,7 @@ import {
   fenceRadius,
   fmtDms,
   fmtLatLon,
+  jumpToRow,
   loadPois,
   mapCommand,
   mapHomeCommand,
@@ -244,7 +245,7 @@ function MapMenu({ x, y, lat, lon, amsl, video }: MapMenuAt) {
               it.command === JUMP_TAG ? (
                 <SubItem key={i} label={t("mapMenu.jumpTag", { tag: it.param1, n: i })} onClick={cmd(() => mapCommand("jumpTag", { tag: it.param1 }))} />
               ) : (
-                <SubItem key={i} label={`${i} · ${itemName(it.command)} · ${fmtNum("alt", it.z, 0)} ${unitOf("alt")}`} onClick={cmd(() => mapCommand("missionCurrent", { seq: i }))} />
+                <SubItem key={i} label={`${i} · ${itemName(it.command)} · ${fmtNum("alt", it.z, 0)} ${unitOf("alt")}`} onClick={cmd(() => jumpToRow(i))} />
               ),
             )}
           </Group>

@@ -117,3 +117,9 @@ describe("refusal text", () => {
     expect(missionRefusalText('["MAV_MISSION_INVALID_PARAM7",2,null]')).toEqual({ text: "Not written: item 2, altitude is not valid", item: 2 });
   });
 });
+
+it("the map menu checks the plan again when a row is clicked", () => {
+  const menu = Object.values(import.meta.glob<string>("../components/MapMenu.tsx", { query: "?raw", import: "default", eager: true }))[0];
+  expect(menu).toContain("jumpToRow(i)");
+  expect(menu).not.toContain('mapCommand("missionCurrent"');
+});
