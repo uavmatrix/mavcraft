@@ -42,39 +42,26 @@ const btn = (re) => `[...document.querySelectorAll('button,[role=button],a')].fi
 const buttons = () => js(`return [...document.querySelectorAll('button')].filter(b=>b.getBoundingClientRect().width).map(b=>(b.title||b.getAttribute('aria-label')||b.textContent).slice(0,30)).join(' | ')`);
 const inv = (c, a = {}) => js(`return await window.__TAURI_INTERNALS__.invoke(${JSON.stringify(c)},${JSON.stringify(a)}).then(v=>v,e=>({err:e}))`);
 
-sh("wm size"); log("wm", sh("wm size; wm density")); log("webview", sh("dumpsys webviewupdate | grep -i 'current webview'"));
+
+const EDGE = `const c=getComputedStyle(document.documentElement);const b=(q)=>{const e=document.querySelector(q);if(!e)return null;const r=e.getBoundingClientRect();return [r.x,r.right].map(Math.round)};return {native:window.MavCraftScreen?.cutout(),safe:['top','right','bottom','left'].map(x=>c.getPropertyValue('--safe-'+x)),rail:b('[data-touch-rail]'),head:b('header'),w:innerWidth}`;
+const OPEN = `return {view:document.querySelector('[data-touch-rail] [aria-current=page]')?.title,open:[...document.querySelectorAll('.fixed.inset-0,[role=dialog],.drawer-panel,[data-more-page]')].map(e=>e.getAttribute('aria-label')||e.className.slice(0,30)),toast:document.querySelector('[data-toasts]')?.textContent.slice(0,60)}`;
+const back = async (n) => { sh("input keyevent 4"); await sleep(1500); log("back " + n, { top: /oxide/.test(top()) ? "app" : top(), page: await js(OPEN) }); };
 sh(`am start -n ${PKG}/.MainActivity`); await attach(); await sleep(15000);
-log("facts start", await js(FACTS)); shot("start"); log("buttons", await buttons());
-// Screen with a camera cutout, both ways round.
-for (const o of ["hole", "tall"]) {
-  log("overlay", sh(`cmd overlay enable-exclusive --category com.android.internal.display.cutout.emulation.${o}`));
-  await sleep(4000); log("cutout " + o, sh("dumpsys window displays | grep -oE 'DisplayCutout\\{insets=[^}]*' | head -1")); log("facts " + o, await js(FACTS)); shot("cutout-" + o);
-}
-adb("emu", "sensor", "set", "acceleration", "-9.8:0:0"); await sleep(5000); log("turned", sh("dumpsys window displays | grep -oE 'mRotation=[^ ]*' | head -1")); log("facts turned", await js(FACTS)); shot("cutout-turned");
-adb("emu", "sensor", "set", "acceleration", "9.8:0:0"); await sleep(5000); log("facts back", await js(FACTS));
-// Connect.
-log("connect", await inv("connect", { url: "tcp:10.0.2.2:5760", adopt: true })); await sleep(25000);
-shot("connected"); log("buttons", await buttons());
-// Keyboard: the Connections drawer's address field.
-await tap(btn("/connection/i")); await sleep(1500); shot("drawer"); log("buttons drawer", await buttons());
-const inputs = await js(`return [...document.querySelectorAll('input')].map(i=>[i.type,i.placeholder,i.getBoundingClientRect().y|0,i.getBoundingClientRect().width|0])`); log("inputs", inputs);
-await tap(`[...document.querySelectorAll('input')].filter(i=>i.type!=='checkbox'&&i.type!=='range'&&i.getBoundingClientRect().width>40).pop()`); await sleep(2500);
-log("ime", ime()); log("facts keyboard", await js(FACTS)); shot("keyboard");
-sh("input keyevent 4"); await sleep(1500); log("ime after back 1", ime()); log("top", top());
-sh("input keyevent 4"); await sleep(2500); log("top after back 2 (drawer open)", top()); shot("back-with-drawer");
-sh(`am start -n ${PKG}/.MainActivity`); await sleep(4000);
-log("vehicle", ((await inv("fleet_list")) ?? []).map?.((v) => [v.sysid, v.age_ms]));
-// In the background for 60 s with a link and a video.
-await js(`const k='mavcraft.settings';const s=JSON.parse(localStorage.getItem(k)||'{}');localStorage.setItem(k,JSON.stringify({...s,videoUrl:'udp://0.0.0.0:5600',videoAutoStart:true,mainView:'video'}));location.reload()`); await sleep(20000);
-const PIC = `const v=[...document.querySelectorAll("canvas")].find(c=>c.width===1280&&c.height===720);if(!v)return 0;const c=document.createElement("canvas");c.width=64;c.height=36;const g=c.getContext("2d");g.drawImage(v,0,0,64,36);return g.getImageData(0,0,64,36).data.reduce((h,x)=>(h*31+x)|0,7)`;
-const moves = async () => { const a = await js(PIC); await sleep(1500); return [a, await js(PIC)]; };
-log("video moves", await moves()); shot("video");
-sh("input keyevent 3"); await sleep(60000); sh(`am start -n ${PKG}/.MainActivity`);
-for (const s of [1, 4, 10]) { await sleep(s * 1000); log(`back after ${s}s`, { v: ((await inv("fleet_list")) ?? []).map?.((v) => [v.sysid, v.age_ms]), video: await moves(), top: top() }); }
-shot("returned");
-// Large text in Android's settings.
-sh("settings put system font_scale 1.3"); await sleep(5000); log("facts font 1.3", await js(FACTS)); shot("font-1.3");
-await tap(btn("/connection/i")); await sleep(1500); shot("font-1.3-drawer");
-sh("settings put system font_scale 1.0"); await sleep(3000);
-log("process", sh(`pidof ${PKG}`));
+shot("start"); log("open", await js(OPEN)); await back("on the first notice"); shot("after-notice");
+for (const o of ["hole", "tall"]) { sh(`cmd overlay enable-exclusive --category com.android.internal.display.cutout.emulation.${o}`); await sleep(5000); log("cutout " + o, await js(EDGE)); shot("cutout-" + o); }
+adb("emu", "sensor", "set", "acceleration", "-9.8:0:0"); await sleep(8000); log("turned", sh("dumpsys window displays | grep -oE 'mRotation=[^ ]*' | head -1")); log("edge turned", await js(EDGE)); log("env turned", await js(FACTS)); shot("cutout-turned");
+adb("emu", "sensor", "set", "acceleration", "9.8:0:0"); await sleep(6000); log("edge back", await js(EDGE));
+await tap(`document.querySelector('[data-more-button] button')`); log("open", await js(OPEN)); shot("more"); await back("on More");
+await tap(btn("/connection/i")); log("open", await js(OPEN)); shot("drawer"); await back("on Connections");
+await tap(btn("/connection/i")); await tap(`[...document.querySelectorAll('.drawer-panel button')].find(b=>/switch link|add|connect/i.test(b.textContent))`); shot("drawer2");
+log("inputs", await js(`return [...document.querySelectorAll('.drawer-panel input')].map(i=>[i.type,i.placeholder,i.getBoundingClientRect().y|0])`));
+await tap(`[...document.querySelectorAll('.drawer-panel input')].filter(i=>i.type!=='checkbox'&&i.type!=='range'&&i.getBoundingClientRect().width>40).pop()`); await sleep(2500);
+log("ime", ime()); log("facts keyboard", await js(FACTS)); shot("keyboard"); await back("with the keyboard"); log("ime", ime()); await back("drawer again");
+await tap(`document.querySelectorAll('[data-touch-rail] button')[2]`); log("open", await js(OPEN)); await back("in Setup");
+await back("on Fly, first"); shot("first"); await sleep(500); sh("input keyevent 4"); await sleep(2000); log("second press", top()); shot("second");
+sh(`am start -n ${PKG}/.MainActivity`); await sleep(5000); log("again", await js(OPEN)); await back("after coming back"); await sleep(4000); await back("after the wait");
+log("connect", await inv("connect", { url: "tcp:10.0.2.2:5760", adopt: true })); await sleep(15000); shot("connected");
+const age = async () => ((await inv("fleet_list")) ?? []).map?.((v) => [v.sysid, v.age_ms]);
+log("fleet", await age()); sh("input keyevent 3"); await sleep(45000); sh(`am start -n ${PKG}/.MainActivity`); for (const s of [1, 4]) { await sleep(s * 1000); log("fleet after the background", await age()); } shot("returned");
+sh("settings put system font_scale 1.3"); await sleep(6000); shot("font-1.3"); log("process", sh(`pidof ${PKG}`));
 process.exit(0);
