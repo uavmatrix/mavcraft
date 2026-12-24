@@ -11,7 +11,7 @@ it("names ArduPilot parameters as 4.7 does, beside their older name", () => {
     text.split("\n").flatMap((line) => {
       // The label of a value, not a text: it has no room for both.
       if (line.includes('"speedLand"')) return [];
-      const names = line.match(/\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b/g) ?? [];
+      const names: string[] = line.match(/\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b/g) ?? [];
       return names.filter((n) => now.has(n) && !names.includes(now.get(n)!)).map((n) => `${file}: ${n} is ${now.get(n)} now`);
     }),
   );
