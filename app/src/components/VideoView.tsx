@@ -8,7 +8,7 @@ import { SquareArrowOutUpRight } from "lucide-react";
 import { core } from "../lib/core";
 import { useApp, type HudMode } from "../lib/store";
 import i18n from "../i18n";
-import { attachVideo, DEMO_CAMERA_2, isDemoCamera, openSenderWindow, recordingFailed, setVideoSource } from "../lib/video";
+import { attachVideo, DEMO_CAMERA_2, isDemoCamera, openSenderWindow, setVideoSource } from "../lib/video";
 import { openStream } from "../lib/streamKeep";
 import { DemoCamera } from "./DemoCamera";
 import { createVideoSink, hasWebCodecs, parseNetStats, parseSources, SOURCES, STATS, statusOnlySink, type DecoderInUse, type NetStats, type VideoSources } from "../lib/videoSink";
@@ -203,7 +203,6 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false,
         net.at = performance.now();
         return;
       }
-      if (st.code.startsWith("video.record")) return recordingFailed(url, st.detail);
       if (st.code.startsWith("audio.")) return setSound((o) => soundStatus(o, st.code, st.detail));
       setStatus(st);
       if (primary) useApp.getState().set({ videoState: st.code, videoDetail: st.detail ?? null });
