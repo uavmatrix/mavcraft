@@ -4,7 +4,6 @@
 // A MavCraft setting changes this computer's settings, never the vehicle.
 import { openPluginPage } from "../pluginNav";
 import { currentCal } from "../calCancel";
-import i18n from "../../i18n";
 import { SETTINGS_INDEX, revealSetting } from "../settingsIndex";
 import { SETTING_DEFS } from "./appSettings";
 import { useAiTab } from "./settings";
@@ -89,7 +88,7 @@ export function openSetting(p: Extract<Proposal, { kind: "open" }>) {
   if (p.plugin) return void openPluginPage(p.plugin, p.label);
   if (p.drawer === "assistant") useAiTab.setState({ tab: "settings" });
   useApp.getState().showDrawer(p.drawer);
-  revealSetting(p.label, SETTINGS_INDEX.find((e) => e.drawer === p.drawer && i18n.t(e.key) === p.label)?.fold);
+  revealSetting(p.label, p.fold);
 }
 
 /**
