@@ -225,8 +225,8 @@ function ActionButton({ f }: { f: Finding }) {
     if (a === "signing" || a === "groundId" || a === "yourPosition") {
       s.showDrawer("link");
       revealSetting(t(a === "signing" ? "signing.title" : a === "groundId" ? "groundStation.sysid" : "follow.sectionTitle"));
-    } else if (a === "radio") openTools("radio");
-    else if (a === "firmware") openTools("firmware");
+    } else if (a === "radio") void openTools("radio");
+    else if (a === "firmware") void openTools("firmware");
     else if (a === "pauseAndTest") void guardLinkChange(() => runDoctor(true));
   };
   return (

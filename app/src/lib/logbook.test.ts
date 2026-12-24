@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aircraftName, aircraftTotals, dueParts, fittedParts, flightTimesOk, fmtDuration, fmtHours, keepDraft, partStatus, pilotNames, pilotTotals, selectFlights, simNotLogged, type LogbookView } from "./logbook";
+import { aircraftName, aircraftTotals, dueParts, fittedParts, flightTimesOk, fmtDuration, fmtHours, keepDraft, partStatus, pilotNames, pilotTotals, selectFlights, simNotLogged, wholeInterval, type LogbookView } from "./logbook";
 import { aircraft, book, flight, part } from "./logbook.fixtures";
 
 const H = 3_600_000;
@@ -92,6 +92,11 @@ describe("formatting", () => {
 });
 
 describe("editing", () => {
+  it("keeps an interval in flights or days whole", () => {
+    expect(["2.5", "10", "", " ", "-3", "0"].map(wholeInterval)).toEqual([2, 10, null, null, 0, 0]);
+    expect(wholeInterval("99999999999")).toBe(100_000);
+  });
+
   it("keeps a draft being edited when the book refreshes", () => {
     const a = { name: "A" };
     const b = { name: "B" };
@@ -99,6 +104,16 @@ describe("editing", () => {
     expect(keepDraft({ name: "A" }, a, b)).toBe(b);
     // Edited: keeps the edit.
     expect(keepDraft({ name: "typed" }, a, b)).toEqual({ name: "typed" });
+  });
+
+  it("takes the saved copy after a save, with the ids the core gave", () => {
+    const before = { parts: [] as { id: string }[] };
+    const sent = { parts: [{ id: "new-1" }] };
+    const fresh = { parts: [{ id: "p-1-0" }] };
+    expect(keepDraft(sent, before, fresh, sent)).toBe(fresh);
+    // Typed on while it was saving: kept.
+    const more = { parts: [{ id: "new-1" }, { id: "new-2" }] };
+    expect(keepDraft(more, before, fresh, sent)).toBe(more);
   });
 
   it("leaves removed parts out of the form and of what is due", () => {

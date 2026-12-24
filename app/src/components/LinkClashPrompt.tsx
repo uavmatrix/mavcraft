@@ -8,10 +8,10 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { create } from "zustand";
 import { Loader2, TriangleAlert } from "lucide-react";
+import { goParams } from "../lib/calCancel";
 import { core, type Firmware, type PairCandidate } from "../lib/core";
 import { errorText } from "../lib/actions";
-import { useApp } from "../lib/store";
-import { jobCounts, moveMetaWhenDone, moveVehicleMeta, refreshPairing, registerJob, useFleet, vehicleName } from "../lib/fleet";
+import { jobCounts, moveMetaWhenDone, noteNewId, refreshPairing, registerJob, useFleet, vehicleName } from "../lib/fleet";
 import { droneName, isUavlink, uavlinkId } from "../lib/uavlink";
 
 export const clashKey = (c: { sysid: number; link: string }) => `${c.sysid}@${c.link}`;
@@ -85,7 +85,7 @@ export function LinkClashPrompt() {
     void core
       .pairMoved(watch.sysid, watch.link, moved.sysid)
       .then(() => {
-        moveVehicleMeta(watch.sysid, watch.link, moved.sysid);
+        noteNewId(watch.sysid, watch.link, moved.sysid);
         useClashPrompt.setState({ watch: null });
       })
       .catch(() => undefined);
@@ -154,7 +154,7 @@ export function LinkClashPrompt() {
       // After a swap the other drone is the clash: don't pop up over Parameters.
       if (other) useClashPrompt.setState((s) => ({ later: [...new Set([...s.later, clashKey({ sysid, link: other.link })])] }));
       useClashPrompt.setState({ watch: { sysid, link: pick.link } });
-      useApp.getState().set({ view: "params", paramFilter: sysidParamFilter(pick.firmware) });
+      await goParams(sysidParamFilter(pick.firmware));
     } catch (e) {
       setError(errorText(e));
       void refreshPairing();
@@ -169,7 +169,7 @@ export function LinkClashPrompt() {
 
   return (
     <div className="fixed inset-0 z-2000 bg-black/45 grid place-items-center p-4">
-      <div role="alertdialog" aria-labelledby="link-clash-title" className="panel bg-panel shadow-2xl w-full max-w-[480px] flex flex-col">
+      <div role="alertdialog" aria-modal="true" aria-labelledby="link-clash-title" className="panel bg-panel shadow-2xl w-full max-w-[480px] flex flex-col">
         <div className="flex items-start gap-2.5 px-4 pt-3.5 pb-2.5 border-b border-line/70">
           <TriangleAlert size={16} className="mt-0.5 shrink-0 text-warn" />
           <div className="flex-1 min-w-0">

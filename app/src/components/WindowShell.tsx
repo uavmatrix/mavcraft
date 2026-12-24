@@ -18,7 +18,9 @@ import { POPOUT } from "../lib/popout";
 import { useApp } from "../lib/store";
 import { usePlugins } from "../lib/plugins";
 import { syncPluginLook } from "../lib/pluginContent";
+import { keepMenusOffHeldControls } from "../lib/heldControl";
 import { overlayOpen } from "../lib/windowBridge";
+import { useModalFocus } from "../lib/modalFocus";
 import { keyAction, swallowsKey, type KeyAction } from "../lib/windowKeys";
 import { ShortcutsDialog } from "./ShortcutsDialog";
 import { goView } from "../lib/calCancel";
@@ -41,6 +43,9 @@ export function SharedOverlays() {
   useEffect(() => startFlightBridge(), []);
   // Armed state for safety alarms (pop up with pop-ups off, short silences only) in this window too.
   useEffect(() => watchArmed(), []);
+  // A finger holding a stick or the gimbal pad still never opens a menu over the flight.
+  useEffect(() => keepMenusOffHeldControls(document), []);
+  useModalFocus();
   // Never the webview's own menu (Back, Refresh, Print) over a map, 2D or 3D:
   // places with a menu of their own open it, the rest of the map shows nothing.
   useEffect(() => {

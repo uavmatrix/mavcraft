@@ -64,7 +64,8 @@ pub enum JoyError {
     Replaying,
     #[error("throttle is not low or centred")]
     ThrottleHigh,
-    /// Handing over to another vehicle: roll, pitch or yaw is not centred.
+    /// Roll, pitch or yaw is not centred for a handover to another vehicle, or
+    /// the throttle of one that stands still with it at centre (rover, boat, sub).
     #[error("centre the sticks first")]
     SticksOff,
     /// Handing over to another vehicle: its parameters (RC map, accepted
@@ -200,7 +201,8 @@ struct Inner {
     sink: JoySink,
     shared: Mutex<Shared>,
     stop: AtomicBool,
-    actions: Mutex<Sender<Action>>,
+    /// What to do, and the vehicle the joystick drove when it was asked for.
+    actions: Mutex<Sender<(u8, Action)>>,
     /// On-screen sticks: when last fed, and left x/y, right x/y in -1..1.
     virt: Mutex<Option<(Instant, [f32; 4])>>,
 }
@@ -239,7 +241,7 @@ impl Joystick {
                 s
             })
             .unwrap_or_default();
-        let (tx, rx) = channel::<Action>();
+        let (tx, rx) = channel::<(u8, Action)>();
         let me = Joystick {
             inner: Arc::new(Inner {
                 gcs,
@@ -273,8 +275,8 @@ impl Joystick {
             thread::Builder::new()
                 .name("joystick-actions".into())
                 .spawn(move || {
-                    while let Ok(a) = rx.recv() {
-                        me.do_action(a);
+                    while let Ok((sysid, a)) = rx.recv() {
+                        me.do_action(sysid, a);
                     }
                 })
                 .expect("joystick actions thread");
@@ -421,16 +423,9 @@ impl Joystick {
         }
         let profile = sh.store.profiles.get(&key).cloned().unwrap_or_default();
         let (kind, output) = vehicle_check(gcs, profile.output)?;
-        let thr = sh.live.roles[2];
-        if sh
-            .live
-            .norm
-            .get(thr)
-            .copied()
-            .flatten()
-            .is_some_and(|v| v > 0.05)
-        {
-            return Err(JoyError::ThrottleHigh);
+        let thr = sh.live.norm.get(sh.live.roles[2]).copied().flatten();
+        if let Some(e) = thr.and_then(|v| throttle_off_rest(v, kind.class)) {
+            return Err(e);
         }
         let armed = gcs.telemetry().armed;
         if armed && !armed_ok {
@@ -613,6 +608,8 @@ impl Joystick {
             }
 
             let mut to_fire: Vec<Action> = Vec::new();
+            // The vehicle the joystick drives on this tick (not one it waits for).
+            let driven: Option<u8>;
             let mut stop_why: Option<StopReason> = None;
             let mut send: Option<mavcraft_core::mavlink::dialects::ardupilotmega::MavMessage> =
                 None;
@@ -770,6 +767,7 @@ impl Joystick {
                                     OutputMode::ManualControl => [0, 1, 2, 3],
                                     _ => roles,
                                 },
+                                kind.class,
                             ) {
                                 Some(e) => Some(e),
                                 None => {
@@ -787,6 +785,11 @@ impl Joystick {
                         s.armed = g.telemetry().armed;
                     }
                 }
+                driven = sh
+                    .session
+                    .as_ref()
+                    .filter(|s| s.waiting.is_none())
+                    .map(|s| s.target.0);
                 let (vehicle, waiting, output) = match &sh.session {
                     Some(s) => (Some(s.target.0), s.waiting.clone(), Some(s.output)),
                     None => (None, None, sh.status.output),
@@ -956,7 +959,9 @@ impl Joystick {
                 }
             }
             if let Some(why) = stop_why {
-                let loss_mode = (why == StopReason::DeviceLost)
+                // Not to a vehicle it only waited to drive: nobody flew that
+                // one with the joystick, and it may be on a mission.
+                let loss_mode = (why == StopReason::DeviceLost && driven.is_some())
                     .then(|| {
                         let sh = self.inner.shared.lock().unwrap();
                         sh.store
@@ -975,8 +980,10 @@ impl Joystick {
             }
             if !to_fire.is_empty() {
                 let tx = self.inner.actions.lock().unwrap();
+                // While it waits, only a gimbal is told to stop, on the active vehicle.
+                let to = driven.unwrap_or(target_now.0);
                 for a in to_fire {
-                    let _ = tx.send(a);
+                    let _ = tx.send((to, a));
                 }
             }
             let st = self.status();
@@ -991,8 +998,10 @@ impl Joystick {
     }
 
     #[allow(deprecated)] // DO_MOUNT_CONFIGURE: still what ArduPilot mounts take for a mode
-    fn do_action(&self, a: Action) {
-        let g = &self.inner.gcs;
+    fn do_action(&self, sysid: u8, a: Action) {
+        // An action waits here while an earlier one waits for its answer. If
+        // another vehicle became active meanwhile, it is refused, not sent there.
+        let g = &self.inner.gcs.for_vehicle(Some(sysid));
         // Streams from the sticks: no event per tick, only failures logged.
         match a {
             Action::GimbalRate { pitch, yaw } => {
@@ -1199,7 +1208,7 @@ fn vehicle_check(gcs: &Gcs, output: OutputMode) -> Result<(Kind, OutputMode), Jo
         // SYSID_MYGCS (MAV_GCS_SYSID from 4.7, which can also accept a
         // range up to MAV_GCS_SYSID_HI).
         if let Some(id) = gcs.param("SYSID_MYGCS") {
-            let ours = mavcraft_core::gcs::GCS_SYSID as f64;
+            let ours = mavcraft_core::gcs::our_sysid() as f64;
             let hi = gcs.param("MAV_GCS_SYSID_HI").unwrap_or(0.0);
             let accepted = id.round() == ours || (hi >= id && (id..=hi).contains(&ours));
             if !accepted {
@@ -1213,13 +1222,29 @@ fn vehicle_check(gcs: &Gcs, output: OutputMode) -> Result<(Kind, OutputMode), Jo
 /// Sticks off centre by more than this hold a handover to another vehicle.
 const HANDOVER_CENTRE: f32 = 0.1;
 
-/// Why the sticks can't be handed to another vehicle yet: throttle above
-/// centre, or roll, pitch or yaw off centre. `norm` is the shaped channels,
-/// `roles` the roll, pitch, throttle and yaw channels.
-pub fn handover_sticks(norm: &[Option<f32>], roles: [usize; 4]) -> Option<JoyError> {
+/// Why a vehicle can't be driven with the throttle at `v`. A low throttle is
+/// idle in the air, but full reverse on a rover or boat and full descent on a
+/// sub: those stand still at centre.
+fn throttle_off_rest(v: f32, class: VehicleClass) -> Option<JoyError> {
+    match class {
+        VehicleClass::Rover | VehicleClass::Boat | VehicleClass::Sub => {
+            (v.abs() > HANDOVER_CENTRE).then_some(JoyError::SticksOff)
+        }
+        _ => (v > 0.05).then_some(JoyError::ThrottleHigh),
+    }
+}
+
+/// Why the sticks can't be handed to another vehicle yet: throttle not at rest
+/// for its `class`, or roll, pitch or yaw off centre. `norm` is the shaped
+/// channels, `roles` the roll, pitch, throttle and yaw channels.
+pub fn handover_sticks(
+    norm: &[Option<f32>],
+    roles: [usize; 4],
+    class: VehicleClass,
+) -> Option<JoyError> {
     let at = |i: usize| norm.get(i).copied().flatten();
-    if at(roles[2]).is_some_and(|v| v > 0.05) {
-        return Some(JoyError::ThrottleHigh);
+    if let Some(e) = at(roles[2]).and_then(|v| throttle_off_rest(v, class)) {
+        return Some(e);
     }
     [roles[0], roles[1], roles[3]]
         .into_iter()
@@ -1324,6 +1349,8 @@ mod tests {
     #[test]
     fn handover_needs_centred_sticks() {
         let roles = [0, 1, 2, 3];
+        let handover_sticks =
+            |n: &[Option<f32>], r| super::handover_sticks(n, r, VehicleClass::Copter);
         let mut n = vec![Some(0.0); CHANNELS];
         assert_eq!(handover_sticks(&n, roles), None);
         // Throttle low is fine, above centre is not.
@@ -1341,6 +1368,24 @@ mod tests {
         assert_eq!(handover_sticks(&n, [4, 1, 2, 3]), None);
         n[0] = None;
         assert_eq!(handover_sticks(&n, roles), None);
+    }
+
+    #[test]
+    fn a_low_throttle_is_reverse_on_the_ground_and_in_water() {
+        use VehicleClass::*;
+        for class in [Rover, Boat, Sub] {
+            for v in [-1.0, -0.2, 0.2, 1.0] {
+                assert_eq!(throttle_off_rest(v, class), Some(JoyError::SticksOff));
+            }
+            assert_eq!(throttle_off_rest(0.05, class), None);
+        }
+        for class in [Copter, Plane] {
+            assert_eq!(throttle_off_rest(-1.0, class), None);
+            assert_eq!(throttle_off_rest(0.2, class), Some(JoyError::ThrottleHigh));
+        }
+        let mut n = vec![Some(0.0); CHANNELS];
+        n[2] = Some(-1.0);
+        assert!(handover_sticks(&n, [0, 1, 2, 3], Rover).is_some());
     }
 
     #[test]

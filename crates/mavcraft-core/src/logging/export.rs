@@ -9,6 +9,7 @@ use serde::Deserialize;
 use super::iso8601;
 use super::replay::{analyze, find_vehicle};
 use super::tlog::Tlog;
+use crate::link::RADIO_STATUS_ID;
 use crate::state::VehicleState;
 
 #[derive(Debug, Clone, Copy, Deserialize, PartialEq)]
@@ -57,14 +58,20 @@ gps_hdop,dist_home_m,wp,wp_dist_m,vibe_x,vibe_y,vibe_z,rssi,remrssi"
     let mut st = VehicleState::new();
     let mut next = 0u64;
     for f in &log.frames {
-        if f.sysid != sys || (f.compid != comp && f.msgid != 253) {
+        // A telemetry radio reports its signal under an id of its own.
+        let radio = f.msgid == RADIO_STATUS_ID;
+        if !radio && (f.sysid != sys || (f.compid != comp && f.msgid != 253)) {
             continue;
         }
         let Some((h, msg)) = log.decode(f) else {
             continue;
         };
         st.log_time_us = Some(f.t_us);
-        st.apply(h.sequence, &msg);
+        if radio {
+            st.apply_uncounted(&msg);
+        } else {
+            st.apply(h.sequence, &msg);
+        }
         if f.t_us < next {
             continue;
         }
@@ -320,6 +327,35 @@ mod tests {
         assert!(lines[2].contains(",GUIDED,1,59.9"), "{}", lines[2]);
         let cols = lines[0].split(',').count();
         assert!(lines[1..].iter().all(|l| l.split(',').count() == cols));
+    }
+
+    /// A SiK radio sends RADIO_STATUS as system 51, component 68.
+    #[test]
+    fn csv_has_the_signal_of_a_telemetry_radio() {
+        let mut d = Vec::new();
+        let mut push = |i: u64, id: (u32, u8), m: MavMessage| {
+            let h = MavHeader {
+                system_id: id.0,
+                component_id: id.1,
+                sequence: i as u8,
+            };
+            d.extend_from_slice(&(1_796_393_112_000_000 + i * 200_000).to_be_bytes());
+            d.extend_from_slice(&encode(h, &m));
+        };
+        push(0, (1, 1), hb(4, true));
+        push(1, (1, 1), pos(59.9, 10.7));
+        let radio = mavlink::dialects::ardupilotmega::RADIO_STATUS_DATA {
+            rssi: 172,
+            remrssi: 165,
+            ..Default::default()
+        };
+        push(2, (51, 68), MavMessage::RADIO_STATUS(radio));
+        push(3, (1, 1), pos(59.9, 10.7));
+        let mut v = Vec::new();
+        telemetry_csv(&Tlog::from_bytes(d), &mut v).unwrap();
+        let s = String::from_utf8(v).unwrap();
+        assert!(s.lines().next().unwrap().ends_with(",rssi,remrssi"));
+        assert!(s.lines().last().unwrap().ends_with(",172,165"), "{s}");
     }
 
     #[test]

@@ -35,12 +35,12 @@ describe("share video off the Fly page", () => {
     expect(keptStreams(settings({ videoTiles: [tile("rtsp://a/1")] }) as never, [], { phone: true })).toEqual(["udp://0.0.0.0:5600"]);
   });
 
-  it("only keeps streams that can be decoded with no view (not MJPEG, demo, capture or terrain)", () => {
+  it("only keeps streams that can be decoded with no view (not demo, capture or terrain)", () => {
     const s = settings({
       videoUrl: "http://cam/mjpeg",
       videoTiles: [tile("demo:camera-2"), tile("capture:0"), tile("synthetic:terrain"), tile("udp://0.0.0.0:5601")],
     });
-    expect(keptStreams(s as never, [])).toEqual(["udp://0.0.0.0:5601"]);
+    expect(keptStreams(s as never, [])).toEqual(["http://cam/mjpeg", "udp://0.0.0.0:5601"]);
   });
 
   it("runs a kept stream off screen and offers its picture once it plays, then stops it", () => {

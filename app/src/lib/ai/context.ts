@@ -63,7 +63,7 @@ export function snapshot(share: AiShare): AiContext {
       : [],
     telemetry: share.telemetry && t ? { ...t } : null,
     appSettings: share.settings ? settingRows() : [],
-    settingsIndex: share.settings ? SETTINGS_INDEX.map((e) => ({ drawer: e.drawer, label: i18n.t(e.key), kw: e.kw, ...(e.plugin ? { plugin: e.plugin } : {}) })) : [],
+    settingsIndex: share.settings ? SETTINGS_INDEX.map((e) => ({ drawer: e.drawer, label: i18n.t(e.key), kw: e.kw, ...(e.plugin ? { plugin: e.plugin } : {}), ...(e.fold ? { fold: e.fold } : {}) })) : [],
     modes: t ? s.modes.map((m) => ({ name: m.name, label: i18n.t(`mode.${m.name}`, { defaultValue: m.name }) })) : [],
     plan: share.mission ? planContext(share) : null,
     health: share.messages && t ? healthOf(t, s.modes) : null,

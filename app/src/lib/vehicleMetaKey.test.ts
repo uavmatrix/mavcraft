@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { adoptLegacyMeta, linkKey, lookupMeta, metaKey, metaLink, metaSysid } from "./vehicleMetaKey";
 import { moveMetaWhenDone, moveVehicleMeta, registerJob, setVehicleMeta, startFleetBridge, useFleet, vehicleColor, vehicleName } from "./fleet";
+import { useKnownDrones } from "./knownDrones";
 import { useApp } from "./store";
 import * as coreModule from "./core";
 import type { CoreEvent, FleetVehicle } from "./core";
@@ -146,6 +147,16 @@ describe("names follow the drone, not its id", () => {
     useFleet.setState({ vehicles: [veh(1, DF3), veh(2, USB)] });
     expect(vehicleName(2)).toBe("Survey quad");
     expect(vehicleName(1)).not.toBe("Survey quad");
+
+    // The Start screen keeps one card for it.
+    const known = (sysid: number) => ({ link: USB, sysid, name: "", icon: "quad", class: "copter", model: null, color: "", seen: 1, battery: 80, aircraft: "", setup: [] });
+    useKnownDrones.getState().set({ list: [known(1)] });
+    void moveMetaWhenDone(4, USB, 2);
+    ended(4, "failed");
+    expect(useKnownDrones.getState().list).toEqual([known(1)]);
+    void moveMetaWhenDone(5, USB, 2);
+    ended(5, "done");
+    expect(useKnownDrones.getState().list).toEqual([known(2)]);
 
     // Ended before this window was told what it was for.
     useApp.getState().setSettings({ vehicleMeta: { [metaKey(1, USB)]: meta } });

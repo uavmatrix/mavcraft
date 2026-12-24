@@ -4,7 +4,8 @@
 // A MavCraft setting changes this computer's settings, never the vehicle.
 import { openPluginPage } from "../pluginNav";
 import { currentCal } from "../calCancel";
-import { revealSetting } from "../settingsIndex";
+import { SETTINGS_INDEX, revealSetting } from "../settingsIndex";
+import { SETTING_DEFS } from "./appSettings";
 import { useAiTab } from "./settings";
 import { useWizardUi } from "../setupWizard";
 import { leaveLibraryMission } from "../missionLibrary";
@@ -77,7 +78,8 @@ export function undoSetting(p: SettingProposal): "ok" | "changed" {
 export function showSettingRow(p: SettingProposal) {
   if (!p.drawer) return;
   useApp.getState().showDrawer(p.drawer);
-  revealSetting(p.label);
+  const row = SETTING_DEFS.find((d) => d.id === p.id)?.label;
+  revealSetting(p.label, SETTINGS_INDEX.find((e) => e.key === row)?.fold);
 }
 
 /** Open the drawer where a setting lives and point at it. */
@@ -86,7 +88,7 @@ export function openSetting(p: Extract<Proposal, { kind: "open" }>) {
   if (p.plugin) return void openPluginPage(p.plugin, p.label);
   if (p.drawer === "assistant") useAiTab.setState({ tab: "settings" });
   useApp.getState().showDrawer(p.drawer);
-  revealSetting(p.label);
+  revealSetting(p.label, p.fold);
 }
 
 /**

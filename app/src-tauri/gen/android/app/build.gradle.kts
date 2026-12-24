@@ -23,13 +23,18 @@ val keystoreProperties = Properties().apply {
     }
 }
 
+// The app on Google Play is a package of its own, com.uavmatrix.mavcraft (google-play.yml
+// sets MAVCRAFT_GOOGLE_PLAY). The APK from the Store and GitHub keeps com.uavmatrix.oxide:
+// it can only update installed apps under that name. Both names are permanent.
+val googlePlay = providers.environmentVariable("MAVCRAFT_GOOGLE_PLAY").orNull == "true"
+
 android {
     compileSdk = 37
     namespace = "com.uavmatrix.oxide"
     defaultConfig {
         // Drone cameras and bridges on the local network serve plain http (MJPEG, snapshots).
         manifestPlaceholders["usesCleartextTraffic"] = "true"
-        applicationId = "com.uavmatrix.oxide"
+        applicationId = if (googlePlay) "com.uavmatrix.mavcraft" else "com.uavmatrix.oxide"
         minSdk = 29
         targetSdk = 37
         versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()

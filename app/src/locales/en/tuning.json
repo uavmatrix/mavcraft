@@ -17,8 +17,8 @@
   "undo": "Undo last write",
   "undoHelp": "Put the values from before the last write up for review",
   "flag": {
-    "hard": "Outside what the vehicle accepts ({{lo}} to {{hi}} {{unit}})",
-    "safe": "Outside the usual range ({{lo}} to {{hi}} {{unit}})",
+    "hard": "Outside what the vehicle accepts ({{lo}} to {{hi}})",
+    "safe": "Outside the usual range ({{lo}} to {{hi}})",
     "jump": "More than 50% away from the current value",
     "sign": "Changes sign"
   },

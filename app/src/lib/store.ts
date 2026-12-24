@@ -726,8 +726,8 @@ export interface ToastOptions {
   group?: { key: string; title: string; line: string };
   /** A safety alarm whatever its words or language (battery, link lost, alert rules): shown in the slim Fleet/Messages windows too. */
   alarm?: boolean;
-  /** Says that `sysid`'s link is lost: no longer current once that vehicle is heard again. */
-  linkLoss?: boolean;
+  /** Says that `sysid`'s link is lost: no longer current once that vehicle is heard again ("satellite": on its main link). */
+  linkLoss?: boolean | "satellite";
   /** One button on the card, such as Undo. Not for grouped cards. */
   action?: ToastAction;
 }
@@ -964,7 +964,7 @@ export const useApp = create<AppStore>((set, get) => ({
     const severity = o?.severity ?? TOAST_SEVERITY[kind];
     // Warnings and errors go to the Messages panel too, so a pop-up can open its row.
     let item = o?.item;
-    if (item === undefined && severity <= 4) item = useMessageLog.getState().add({ severity, text, source: o?.source ?? "app", sysid: o?.sysid ?? null, ...(o?.raw && o.raw !== text ? { raw: o.raw } : {}), ...(o?.linkLoss ? { linkLoss: "now" as const } : {}) }).id;
+    if (item === undefined && severity <= 4) item = useMessageLog.getState().add({ severity, text, source: o?.source ?? "app", sysid: o?.sysid ?? null, ...(o?.raw && o.raw !== text ? { raw: o.raw } : {}), ...(o?.linkLoss ? { linkLoss: o.linkLoss === "satellite" ? o.linkLoss : ("now" as const) } : {}) }).id;
     const prefs = useMessagePrefs.getState();
     const raw = o?.raw ?? text;
     const sysid = o?.sysid ?? null;

@@ -91,6 +91,10 @@ pub struct PlanFile {
     pub rally: Vec<RallyPoint>,
     /// Complex items that had no stored simple items and were left out.
     pub skipped: u32,
+    /// A `.plan`: having no fence or rally points means that there are none.
+    /// Other mission files can't say.
+    #[serde(default)]
+    pub whole: bool,
 }
 
 /// What the vehicle is, for the file's `firmwareType` / `vehicleType` (MAV_AUTOPILOT / MAV_TYPE).
@@ -330,6 +334,7 @@ pub fn from_plan_file(text: &str) -> Result<PlanFile, Error> {
         fence,
         rally,
         skipped,
+        whole: is_plan,
     })
 }
 
@@ -456,6 +461,7 @@ mod tests {
         let p = from_plan_file(QGC).unwrap();
         // home + takeoff + 4 survey items + jump + rtl
         assert_eq!(p.mission.len(), 8);
+        assert!(p.whole);
         assert_eq!(p.mission[0].frame, FRAME_GLOBAL);
         assert!((p.mission[0].x - 47.3977).abs() < 1e-6);
         assert_eq!(p.mission[1].command, cmd::NAV_TAKEOFF);
@@ -489,6 +495,7 @@ mod tests {
         assert_eq!((p.mission[6].param1, p.mission[6].param2), (2.0, 3.0));
         assert!(p.mission.iter().all(|i| i.autocontinue));
         assert!(p.fence.polygons.is_empty() && p.rally.is_empty());
+        assert!(!p.whole, "says nothing about them");
         // A jump to home stays one: every doJumpId is 0.
         let mut doc: Value = serde_json::from_str(text).unwrap();
         doc["mission"]["items"][5]["params"][0] = json!(0.0);

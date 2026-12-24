@@ -5,12 +5,13 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: (...a: unknown[]) => invoke(...
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) }));
 
 import type { Telemetry } from "./core";
-import { cancelCalibration, cancelQuestion, confirmsPosition, goView, runningCal } from "./calCancel";
+import { cancelCalibration, cancelQuestion, confirmsPosition, goParams, goView, runningCal } from "./calCancel";
 import { accelLost, accelOnPos, ACCEL_FAILED, ACCEL_LOST_MS, ACCEL_RESENDS, ACCEL_SUCCESS, MOT_IDLE, useCal } from "./calibration";
 import { PX4_CAL_IDLE, usePx4Cal } from "./px4";
 import { onRebootSent } from "./rebootWatch";
 import { answer, useConfirm } from "./safety";
 import { useApp } from "./store";
+import { openTools } from "./tools";
 
 const sent = () => invoke.mock.calls.map((c) => c[0]).filter((c) => typeof c === "string" && /cal|reboot/.test(c));
 const tick = () => new Promise((r) => setTimeout(r, 0));
@@ -199,6 +200,36 @@ describe("goView", () => {
     expect(sent()).toEqual(["px4_cal_cancel"]);
     expect(useApp.getState().view).toBe("plan");
   });
+});
+
+describe("other ways out of Setup mid-calibration", () => {
+  beforeEach(() => {
+    vehicle("ardupilot");
+    useCal.getState().set({ mag: { running: true, progress: {}, reports: {}, autosave: true } });
+    useApp.setState({ paramFilter: "" } as never);
+  });
+  const ways: [string, string, () => Promise<unknown>][] = [
+    ["a parameter (Ctrl+K, a failed check)", "params", () => goParams("WPNAV_SPEED")],
+    ["a Tools page", "tools", () => openTools("inspector")],
+  ];
+  for (const [name, view, go] of ways)
+    it(`${name} asks first`, async () => {
+      const no = go();
+      await tick();
+      expect(useConfirm.getState().pending?.key).toBe("calLeave");
+      answer(false);
+      expect(await no).toBe(false);
+      expect(useApp.getState().view).toBe("setup");
+      expect(useApp.getState().paramFilter).toBe("");
+      expect(useCal.getState().mag.running).toBe(true);
+
+      const yes = go();
+      await tick();
+      answer(true);
+      expect(await yes).toBe(true);
+      expect(useApp.getState().view).toBe(view);
+      expect(useCal.getState().mag.running).toBe(false);
+    });
 });
 
 describe("compass-motor calibration", () => {

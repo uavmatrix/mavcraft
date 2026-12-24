@@ -23,6 +23,9 @@ export function landMode(v: FleetVehicle) {
 export function autoMode(v: FleetVehicle) {
   return v.commands?.mission ?? null;
 }
+/** A PX4 vehicle in its Hold mode may still be flying to a point it was sent to: Hold and Pause stop it there. */
+const underWayInHold = (v: FleetVehicle) => v.commands.holds_in_hold && (v.airborne || !v.commands.change_alt);
+
 export function holdMode(v: FleetVehicle) {
   return v.commands?.hold ?? null;
 }
@@ -214,6 +217,8 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
   // RTL: the vehicle closest to home gets the lowest altitude, so it arrives
   // and lands first while the others pass above it.
   const rtlOrder = [...vehicles].filter((v) => v.armed).sort((a, b) => a.dist_to_home - b.dist_to_home || a.sysid - b.sysid);
+  // One vehicle alone has nothing to stay clear of: it keeps its own RTL altitude.
+  const stagger = !!o.stagger && vehicles.length > 1;
   const takeoffOrder = sorted.filter((v) => !v.airborne);
   const takeoffAlt = o.takeoffAlt ?? 10;
   // Vehicles climb to their RTL altitude but never descend to it, so the
@@ -313,7 +318,7 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
         const flies = v.class !== "rover" && v.class !== "boat" && v.class !== "sub";
         // Over home already: it only changes altitude and lands.
         const here = v.has_home && v.dist_to_home < 5;
-        if (o.stagger && flies && v.armed) {
+        if (stagger && flies && v.armed) {
           row.alt = rtlBase + rtlOrder.indexOf(v) * rtlStep;
           row.impact = m(here ? "fleet.impact.rtlAltHere" : "fleet.impact.rtlAlt", { dist, alt: row.alt });
         } else row.impact = m(flies ? (here ? "fleet.impact.rtlHere" : "fleet.impact.rtl") : "fleet.impact.rtlDrive", { dist });
@@ -367,6 +372,7 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
         const mode = holdMode(v);
         if (!mode) skip("fleet.skip.notForVehicle");
         else if (!v.armed) skip("fleet.skip.disarmed");
+        else if (v.mode === mode && underWayInHold(v)) row.impact = m("fleet.impact.holdHere");
         else if (v.mode === mode) skip("fleet.skip.alreadyInMode", { mode });
         else row.impact = m("fleet.impact.hold", { from: v.mode, to: mode });
         break;
@@ -381,6 +387,7 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
         // (the core switches to the hold mode, even where it pauses in place).
         else if (v.mode === autoMode(v) && v.mission_state === 5) row.impact = m("fleet.impact.pauseMissionDone", { from: v.mode, to: hold });
         else if (v.commands.pause_in.includes(v.mode)) row.impact = m("fleet.impact.pauseInPlace", { mode: v.mode, hold });
+        else if (v.mode === hold && underWayInHold(v)) row.impact = m("fleet.impact.holdHere");
         else if (v.mode === hold) skip("fleet.skip.alreadyInMode", { mode: hold });
         else if (v.mode === autoMode(v)) row.impact = m("fleet.impact.pauseMission", { from: v.mode, to: hold });
         else row.impact = m("fleet.impact.hold", { from: v.mode, to: hold });

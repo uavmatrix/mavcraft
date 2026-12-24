@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("./speech", () => ({ beep: vi.fn(), say: vi.fn(), sayAlert: vi.fn(), sayLine: vi.fn() }));
 vi.mock("./windowBridge", () => ({ shareToast: vi.fn() }));
 
+import i18n from "../i18n";
+import { LANGUAGES } from "./language";
 import { useMessageLog, useMessagePrefs } from "./messageLog";
 import { useApp } from "./store";
 import { emit } from "./alertsBridge";
@@ -31,6 +33,26 @@ describe("silenceKey", () => {
 });
 
 describe("safety alarms", () => {
+  it("include MavCraft's own low battery alert in every language", async () => {
+    const lng = i18n.language;
+    for (const { code } of LANGUAGES) {
+      await i18n.changeLanguage(code);
+      expect(isSafety(4, i18n.t("alerts.say.batteryLowPct", { pct: 28 })), code).toBe(true);
+      expect(isSafety(4, i18n.t("alerts.say.batteryLowVolts", { volts: "21.3" })), code).toBe(true);
+      expect(isSafety(4, i18n.t("alerts.say.gpsLost")), code).toBe(false);
+    }
+    // In flight it pops up in Norwegian too when only critical messages do.
+    await i18n.changeLanguage("nb");
+    useMessagePrefs.getState().set({ popupFrom: "critical" });
+    noteArmed(new Map(), [{ sysid: 1, armed: true }] as never);
+    useApp.setState({ t: { sysid: 1, armed: true } as never });
+    emit({ id: "battery", level: "warn", key: "batteryLowPct", vars: { pct: 28 }, toast: true });
+    expect(useApp.getState().toasts.map((x) => x.text)).toEqual(["Lavt batteri, 28 prosent"]);
+    useMessagePrefs.getState().set({ popupFrom: "info" });
+    noteArmed(new Map([[1, true]]), []);
+    await i18n.changeLanguage(lng);
+  });
+
   it("are emergency/alert severity or failsafe-like texts", () => {
     expect(isSafety(1, "Something")).toBe(true);
     expect(isSafety(2, "Something")).toBe(false);
@@ -193,6 +215,15 @@ describe("silenced messages", () => {
     expect(sayAlert).not.toHaveBeenCalled();
     expect(useApp.getState().toasts).toHaveLength(0);
     expect(useMessageLog.getState().app.map((i) => i.text)).toEqual(["Battery critical, 8 percent"]);
+  });
+
+  it("a muted alert isn't spoken either, but still listed", () => {
+    useMessagePrefs.getState().set({ muted: ["GPS fix lost"] });
+    emit({ id: "gps", level: "warn", key: "gpsLost", toast: true });
+    expect(beep).not.toHaveBeenCalled();
+    expect(sayAlert).not.toHaveBeenCalled();
+    expect(useApp.getState().toasts).toHaveLength(0);
+    expect(useMessageLog.getState().app.map((i) => i.text)).toEqual(["GPS fix lost"]);
   });
 
   it("critical alerts are safety alarms in any language (severity 1)", () => {

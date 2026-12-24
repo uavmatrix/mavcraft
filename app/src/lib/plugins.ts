@@ -806,6 +806,25 @@ export function compareVersions(a: string, b: string): number {
 
 const newer = (a: string, b: string) => compareVersions(a, b) > 0;
 
+/** Stands in for a manifest that can't be read, so the plugin still has its page (the reason, Turn off, Remove). */
+const unreadable = (p: InstalledPlugin): Manifest => ({
+  id: p.id,
+  name: p.id,
+  version: p.version,
+  api: 0,
+  kind: "pack",
+  author: "",
+  license: "",
+  description: "",
+  category: "other",
+  permissions: [],
+  net: { domains: [] },
+  gadgets: [],
+  vehicles: [],
+  firmware: [],
+  i18n: {},
+});
+
 /** Everything the Plugins page shows: built-ins, the registry and what is installed, one card each. */
 export function listings(
   state: PluginsState | null,
@@ -840,8 +859,7 @@ export function listings(
   }
   for (const p of state?.installed ?? []) {
     const l = out.get(p.id);
-    const m = p.manifest ?? l?.manifest;
-    if (!m) continue;
+    const m = p.manifest ?? l?.manifest ?? unreadable(p);
     if (l) {
       l.installed = p;
       if (

@@ -17,7 +17,7 @@
   "mapHelp": "Abrir a visão de voo sem um drone",
   "add": "Adicionar um drone",
   "addHelp": "Conecte um cabo ou digite o Connect ID da página do drone.",
-  "more": "mais {{n}} em Conexões",
+  "showAll": "Mostrar todos ({{n}})",
   "forget": "Remover {{name}}",
   "remove": "Remover",
   "usbFound": "Controladora de voo encontrada em {{port}}",

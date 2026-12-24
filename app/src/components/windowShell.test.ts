@@ -45,6 +45,10 @@ describe("pop-out windows", () => {
     for (const c of SHARED) expect(shell).toMatch(new RegExp(`<${c}\\b`));
   });
 
+  it("keeps Tab in an open dialog", () => {
+    expect(sources["./WindowShell.tsx"]).toMatch(/function SharedOverlays\(\) \{[^]*?useModalFocus\(\)/);
+  });
+
   it("the HUD window has the HUD right-click menu", () => {
     expect(src("./DetachedHud.tsx")).toMatch(/onContextMenu=\{openVideoMenu\}/);
   });

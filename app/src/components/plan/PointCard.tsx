@@ -243,10 +243,10 @@ function Editor({ i, it, p, surface, more, onMore }: { i: number; it: MissionIte
           {hasPos && (
             <>
               <Tile label={t("plan.lat")}>
-                <NumInput className={`${BIG} !text-[12px] !max-w-full`} digits={7} value={it.x} onCommit={(v) => p.onPatch(i, { x: v })} />
+                <NumInput className={`${BIG} !text-[12px] !max-w-full`} digits={7} value={it.x} onCommit={(v) => Math.abs(v) <= 90 && p.onPatch(i, { x: v })} />
               </Tile>
               <Tile label={t("plan.lon")}>
-                <NumInput className={`${BIG} !text-[12px] !max-w-full`} digits={7} value={it.y} onCommit={(v) => p.onPatch(i, { y: v })} />
+                <NumInput className={`${BIG} !text-[12px] !max-w-full`} digits={7} value={it.y} onCommit={(v) => Math.abs(v) <= 180 && p.onPatch(i, { y: v })} />
               </Tile>
             </>
           )}

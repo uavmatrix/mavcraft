@@ -97,6 +97,7 @@ import {
 import { buttonCtx, buttonOn, condText, kindName, lastPress, onRunning, runningStep, sendButton, stopSequence, vehicleId, whyText } from "../lib/buttonSend";
 import { MAX_RULES, OP_SIGN, SOURCE_KINDS, fromSample, fromShown, newCond, opsFor, shownUnit, sourceIndex, sourceKind, toShown, type Cond, type SourceKind } from "../lib/buttonRules";
 import { FieldPicker } from "./FieldPicker";
+import { closeFromOutside } from "../lib/closeFromOutside";
 import { renameTemplate } from "../lib/panelTemplates";
 import { usePanelRequest } from "../lib/panelRequest";
 import { AUX_FUNCTIONS } from "../lib/apFunctions";
@@ -108,7 +109,9 @@ import { MAX_SPEED, speedLabelKey, validSpeed } from "../lib/speed";
 import { MenuBox, Item, Sep, MoveItems, type MoveTo } from "./GadgetMenu";
 import { SlideToConfirm } from "./SlideToConfirm";
 import { modeLabelOf } from "../lib/modeLabel";
+import { onScreen } from "../lib/onScreen";
 import { btnSizes, btnStyle, ownSizeStyle, packRows, panelTitleH } from "../lib/gadgetLook";
+import { placedAt } from "../lib/placed";
 import { ButtonSizeFields } from "./ButtonSizeFields";
 import { arrow } from "../lib/bidi";
 import { isRtl } from "../lib/language";
@@ -274,6 +277,10 @@ export function useButtonStates(buttons: ActionButton[]) {
 
 const inField = (el: EventTarget | null) => el instanceof HTMLElement && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
 
+/** Whether a key press may go to the buttons: not a repeat, not typed in a field, and no dialog is open. */
+export const keyFree = (e: Pick<KeyboardEvent, "repeat" | "defaultPrevented" | "target">) =>
+  !e.repeat && !e.defaultPrevented && !inField(e.target) && !onScreen("[role=dialog], [role=alertdialog]");
+
 /** Whether a slide for this action reads as a danger (red). */
 export function dangerous(a: ButtonAction, ctx: ButtonCtx): boolean {
   if (a.type === "disarm") return true;
@@ -434,7 +441,7 @@ export function useButtonPresser(buttons: ActionButton[]) {
   useEffect(() => {
     if (!keyed.length) return;
     const down = (e: KeyboardEvent) => {
-      if (e.repeat || e.defaultPrevented || inField(e.target) || document.querySelector("[role=dialog]")) return;
+      if (!keyFree(e)) return;
       const k = keyName(e);
       const b = k && keyed.find((x) => x.key === k);
       if (!b) return;
@@ -816,7 +823,10 @@ function usePopover(anchor: () => Element | null, onClose: () => void) {
     };
   }, [anchor]);
   useEffect(() => {
-    const onDown = (e: MouseEvent) => !box.current?.contains(e.target as Node) && onClose();
+    const onDown = (e: MouseEvent) => {
+      if (box.current?.contains(e.target as Node)) return;
+      closeFromOutside(box.current, onClose);
+    };
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     // After the click that opened it.
     const id = setTimeout(() => window.addEventListener("mousedown", onDown), 0);
@@ -827,8 +837,7 @@ function usePopover(anchor: () => Element | null, onClose: () => void) {
       window.removeEventListener("keydown", onKey);
     };
   }, [onClose]);
-  const style: React.CSSProperties = { left: pos?.x ?? 0, top: pos?.y ?? 0, visibility: pos ? "visible" : "hidden" };
-  return { box, style };
+  return { box, style: placedAt(pos) };
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
