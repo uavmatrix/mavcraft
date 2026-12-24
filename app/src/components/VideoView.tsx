@@ -338,7 +338,8 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false,
   const showFps = playing && !compact && hud === "off";
   return (
     <div className="absolute inset-0 bg-black overflow-hidden" style={{ containerType: "size" }} onContextMenu={(e) => openVideoMenu(e, url)}>
-      <canvas ref={canvas} className={`absolute inset-0 m-auto ${aspect ? "object-fill" : "w-full h-full object-contain"} ${playing ? "" : LOST_PICTURE}`} style={aspectBox(aspect)} />
+      {/* A canvas of its own per stream: another camera's last picture never shows under this one's name. */}
+      <canvas key={url} ref={canvas} className={`absolute inset-0 m-auto ${aspect ? "object-fill" : "w-full h-full object-contain"} ${playing ? "" : LOST_PICTURE}`} style={aspectBox(aspect)} />
       {hud !== "off" && (
         <HudOverlay mode={hud} />
       )}
