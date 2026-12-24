@@ -14,3 +14,12 @@ describe("minZoomFor", () => {
     expect(minZoomFor(0, 0)).toBe(0);
   });
 });
+
+describe("the map past the date line", () => {
+  const raw = import.meta.glob("../components/{FlyMap.tsx,mapToolsLayer.ts}", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+  // Else a waypoint placed after a drag round the world gets a longitude like -426, which vehicles refuse.
+  it("comes back to the world the plan is on, and its menu gives a real longitude", () => {
+    expect(raw["../components/FlyMap.tsx"]).toMatch(/L\.map\(.*worldCopyJump: true/);
+    expect(raw["../components/mapToolsLayer.ts"]).not.toMatch(/lon: e\.latlng\.lng/);
+  });
+});
