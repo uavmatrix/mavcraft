@@ -4214,7 +4214,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE: PWM setiap saluran, sehingga 18 saluran (ArduPilot).",
       "manual_control": "MANUAL_CONTROL: roll, pitch, throttle, yaw, paksi tambahan dan butang (PX4, ArduSub)."
     },
-    "myGcsWarn": "Kenderaan ini hanya menerima override RC daripada ID stesen darat {{id}} (SYSID_MYGCS). Aplikasi ini ialah 255: tetapkan SYSID_MYGCS kepada 255.",
+    "myGcsWarn": "Kenderaan ini hanya menerima override RC daripada ID stesen darat {{id}} (SYSID_MYGCS). Aplikasi ini ialah {{ours}}: tetapkan SYSID_MYGCS kepada {{ours}}.",
     "px4InputWarn": "PX4 mengabaikan input alat kawalan apabila COM_RC_IN_MODE ditetapkan seperti ini.",
     "px4Allow": "Benarkan RC dan alat kawalan",
     "rate": "Kadar",

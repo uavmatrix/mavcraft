@@ -4323,7 +4323,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE: PWM для кожного каналу, до 18 каналів (ArduPilot).",
       "manual_control": "MANUAL_CONTROL: крен, тангаж, газ, рискання, додаткові осі та кнопки (PX4, ArduSub)."
     },
-    "myGcsWarn": "Цей апарат приймає перевизначення RC лише від наземної станції з ID {{id}} (SYSID_MYGCS). Цей застосунок має ID 255: встановіть SYSID_MYGCS на 255.",
+    "myGcsWarn": "Цей апарат приймає перевизначення RC лише від наземної станції з ID {{id}} (SYSID_MYGCS). Цей застосунок має ID {{ours}}: встановіть SYSID_MYGCS на {{ours}}.",
     "px4InputWarn": "PX4 ігнорує введення з джойстика, коли COM_RC_IN_MODE встановлено так.",
     "px4Allow": "Дозволити RC і джойстик",
     "rate": "Частота",

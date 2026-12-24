@@ -1199,7 +1199,7 @@ fn vehicle_check(gcs: &Gcs, output: OutputMode) -> Result<(Kind, OutputMode), Jo
         // SYSID_MYGCS (MAV_GCS_SYSID from 4.7, which can also accept a
         // range up to MAV_GCS_SYSID_HI).
         if let Some(id) = gcs.param("SYSID_MYGCS") {
-            let ours = mavcraft_core::gcs::GCS_SYSID as f64;
+            let ours = mavcraft_core::gcs::our_sysid() as f64;
             let hi = gcs.param("MAV_GCS_SYSID_HI").unwrap_or(0.0);
             let accepted = id.round() == ours || (hi >= id && (id..=hi).contains(&ours));
             if !accepted {
