@@ -16,7 +16,7 @@
   "mapHelp": "A Repülés nézet megnyitása drón nélkül",
   "add": "Drón hozzáadása",
   "addHelp": "Csatlakoztasson kábelt, vagy írja be a Connect ID-t a drón oldaláról.",
-  "more": "Még {{n}} a Kapcsolatokban",
+  "showAll": "Összes megjelenítése ({{n}})",
   "forget": "{{name}} eltávolítása",
   "remove": "Eltávolítás",
   "usbFound": "Repülésvezérlő található itt: {{port}}",

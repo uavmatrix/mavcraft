@@ -16,10 +16,10 @@ import { GadgetMenu, type GadgetActions } from "./GadgetMenu";
 import { GadgetLookPanel, useAnchoredPos, useCloseOutside } from "./GadgetLookPanel";
 import { axisColor, boxAttrs, boxStyle, contentStyle, detailScale, fitPatch, flightRowH, gridColor, packRows, labelColor, labelScale, panelFixedSize, partScale, valueOpacity, valueScale } from "../lib/gadgetLook";
 import { valuesOld } from "../lib/staleness";
-import { useUnits } from "../lib/units";
-import { typedLimit } from "../lib/gadgetLimits";
+import { unitsSig, useUnits } from "../lib/units";
 import { wrapCrossing } from "../lib/angles";
 import { setAttr, setStyle, setText } from "../lib/domWrite";
+import { typedLimit } from "../lib/gadgetLimits";
 import { live, useApp, type GadgetCfg, type GadgetKind } from "../lib/store";
 import { BOARD, SURFACE, destinations, fitOnBoard, moveGadget, surfaceEl } from "../lib/gadgetBoard";
 import { MoveButton } from "./GadgetMove";
@@ -426,7 +426,7 @@ function GadgetFrame({ g: cfg, group }: { g: GadgetCfg; group?: GadgetGroup }) {
     } else if (g.h !== cfg.h || g.w !== cfg.w) updateGadget(cfg.id, { h: g.h, w: g.w });
   }, [cfg.id, cfg.h, g.h, cfg.w, g.w, fitKey]);
   const { t } = useTranslation();
-  useUnits((u) => `${u.dist}${u.alt}${u.speed}${u.vspeed}`); // re-render on a unit change
+  useUnits(unitsSig); // re-render on a unit change
   // The link went quiet: these values are the last ones heard, not the present ones.
   const old = useApp(valuesOld);
   const f = field(g.field);

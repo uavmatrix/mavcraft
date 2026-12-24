@@ -16,7 +16,7 @@
   "mapHelp": "Åbn Flyv-visningen uden drone",
   "add": "Tilføj en drone",
   "addHelp": "Sæt et kabel i, eller skriv Connect ID'et fra dronens side.",
-  "more": "{{n}} flere under Forbindelser",
+  "showAll": "Vis alle ({{n}})",
   "forget": "Fjern {{name}}",
   "remove": "Fjern",
   "usbFound": "Flycontroller fundet på {{port}}",

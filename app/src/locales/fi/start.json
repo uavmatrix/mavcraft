@@ -16,7 +16,7 @@
   "mapHelp": "Avaa Lennä-näkymä ilman dronea",
   "add": "Lisää drone",
   "addHelp": "Kytke kaapeli tai kirjoita dronen sivulta löytyvä Connect ID.",
-  "more": "{{n}} lisää Yhteyksissä",
+  "showAll": "Näytä kaikki ({{n}})",
   "forget": "Poista {{name}}",
   "remove": "Poista",
   "usbFound": "Lentokontrolleri löytyi portista {{port}}",
