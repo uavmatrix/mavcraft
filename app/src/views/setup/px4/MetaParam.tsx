@@ -3,11 +3,10 @@
 // field with the vehicle's own unit, range and step.
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { core } from "../../../lib/core";
-import { run } from "../../../lib/actions";
+import { hasBit } from "../../../lib/paramDocs";
 import { useApp } from "../../../lib/store";
 import { enumOptions, loadPx4Meta, px4ChannelValues, unitLabel, usePx4Meta } from "../../../lib/px4";
-import { ParamNumber, ParamSelect, ParamSeg, Row, useParam } from "../../../components/ParamControls";
+import { ParamNumber, ParamSelect, ParamSeg, Row, setParamBit, useParam } from "../../../components/ParamControls";
 
 /** Load PX4 metadata when a PX4 page mounts (the vehicle's own when it serves it). */
 export function usePx4MetaLoaded() {
@@ -91,13 +90,12 @@ function BitmaskRow({ name, label, help, bits, value }: { name: string; label: s
     <Row label={label} help={help} name={name}>
       <div className="flex flex-wrap gap-1 justify-end max-w-[340px]">
         {Object.entries(bits).map(([bit, text]) => {
-          const mask = 1 << Number(bit);
-          const on = (value & mask) !== 0;
+          const on = hasBit(value, Number(bit));
           return (
             <button
               key={bit}
               className={`btn h-5 px-1.5 text-[10.5px] ${on ? "btn-primary" : ""}`}
-              onClick={() => void run(core.setParam(name, on ? value & ~mask : value | mask))}
+              onClick={() => void setParamBit(name, Number(bit), !on, null)}
             >
               {text}
             </button>
