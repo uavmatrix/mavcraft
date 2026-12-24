@@ -20,10 +20,14 @@ describe("my weather limits", () => {
     expect(limitValue("99", 0.5, 0, 50)).toBe(50);
   });
 
-  it("don't move when a rounded number is left as it was", () => {
+  it("don't move when a box is only visited, but take the rounded number when it is typed", () => {
+    // 0.46 mm/h shows as 0.5.
+    expect(limitValue(null, 0.46, 0, 50)).toBeNull();
+    expect(limitValue("0.5", 0.46, 0, 50)).toBe(0.5);
     useUnits.setState({ speed: "kn" } as never);
     // 10 m/s shows as 19.4 kn, which is 9.98 m/s.
-    expect(limitValue("19.4", 10, 1, 60, "speed")).toBeNull();
+    expect(limitValue(null, 10, 1, 60, "speed")).toBeNull();
+    expect(limitValue("19.4", 10, 1, 60, "speed")).toBeCloseTo(9.98, 2);
     expect(limitValue("20", 10, 1, 60, "speed")).toBeCloseTo(10.29, 2);
   });
 });
