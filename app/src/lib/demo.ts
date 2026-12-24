@@ -115,7 +115,8 @@ export async function stopDemoMode() {
   live.trailRev++;
   s.set({ demo: false, connected: false, vehicleSeen: false, vehicleLost: false, t: null, messages: [], mission: s.missionDirty ? s.mission : [] });
   s.toast("info", i18n.t("demo.stopped"));
-  if (s.settings.autoConnect) void autoDetect();
+  // As on start: every drone that was connected before the demo comes back, not only the first found.
+  if (s.settings.autoConnect) void autoDetect({ restore: true });
 }
 
 /** The demo vehicle is up: show its mission on the map (unless a plan is being edited). */

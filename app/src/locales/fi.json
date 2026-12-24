@@ -1062,6 +1062,7 @@
     "addedWaypoints_one": "Lisättiin {{count}} välipiste",
     "addedWaypoints_other": "Lisättiin {{count}} välipistettä",
     "addedOverlay": "{{name}} lisätty karttakerrokseksi",
+    "addedOverlayBig": "{{name}} lisätty karttakerrokseksi. Se on liian suuri säilytettäväksi: tuo se uudelleen uudelleenkäynnistyksen jälkeen",
     "overlays": "Karttakerrokset",
     "show": "Näytä",
     "hide": "Piilota",

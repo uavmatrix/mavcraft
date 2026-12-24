@@ -28,6 +28,7 @@ import { useApp } from "./store";
 import { startDemoMode, stopDemoMode, userDisconnected, wireDemo } from "./demo";
 import { useFleet } from "./fleet";
 import { EMPTY, useResume } from "./missionResume";
+import { useSavedFleets } from "./savedFleets";
 import { activeRows, groupRows, useMessageLog } from "./messageLog";
 
 describe("demo mode and a vehicle still sending on the usual port", () => {
@@ -120,6 +121,19 @@ describe("stopping the demo", () => {
   beforeEach(() => {
     wireDemo();
     h.core.startDemoMode.mockReset().mockResolvedValue(undefined);
+  });
+
+  it("brings back every drone that was connected before it", async () => {
+    const [osprey, kestrel] = ["tcpout:10.0.0.1:5760", "tcpout:10.0.0.2:5760"];
+    const addLink = vi.fn(async () => {});
+    const autoConnect = vi.fn(async () => ({ url: osprey, found: true, superseded: false }));
+    Object.assign(h.core, { addLink, autoConnect, linkInfo: vi.fn(async () => ({ connected: true, demo: false, url: osprey, links: [osprey, kestrel], simLinks: [] })) });
+    useSavedFleets.getState().set({ lastOpen: [osprey, kestrel] });
+    useApp.getState().set({ connected: true, demo: true, searching: false });
+    await stopDemoMode();
+    await vi.waitFor(() => expect(addLink).toHaveBeenCalledWith(kestrel));
+    expect(autoConnect).toHaveBeenCalledWith(osprey);
+    await vi.waitFor(() => expect(useSavedFleets.getState().lastOpen).toEqual([osprey, kestrel]));
   });
 
   it("takes the demo's own warnings with it, so none stays under Active now", async () => {

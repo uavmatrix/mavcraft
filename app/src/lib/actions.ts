@@ -5,7 +5,7 @@ import { clearCompassCal, resetCompassCal, watchCompassReboots } from "./compass
 import { noteParamChanged, onlyFrameParams, noteParamsLoaded, noteRestarted, noteVehicleKind, resetFrameBoot, trackReboot } from "./frameReboot";
 import { onRebootSent } from "./rebootWatch";
 import { forgetVehicles, missionRefusalText } from "./planOnVehicle";
-import { carryLogItem, dropVehicleTexts, isMuted, logItemFor, useMessagePrefs } from "./messageLog";
+import { carryLogItem, dropVehicleTexts, endLinkLoss, isMuted, logItemFor, useMessagePrefs } from "./messageLog";
 import { clearLiveVehicle, live, useApp, vehicleSwitches } from "./store";
 import { allowRemoved, closeIfRemoved, holdOpenLinks, restoreOtherLinks, useSavedFleets } from "./savedFleets";
 import { isStale } from "./staleness";
@@ -17,6 +17,8 @@ import { alertText, startTrafficBridge } from "./traffic";
 import { flightToasts, fmtAltitude, isHighAlt } from "./flight";
 import { clearAutopilotTexts, noteAutopilotText, useHealth } from "./autopilotChecks";
 import { linkLabel } from "./linkLabel";
+import { dropParamDraft } from "./paramDraft";
+import { lossTold, returnTold } from "./linkNews";
 import { fleetLive, vehicleName as vehicleLabel } from "./fleet";
 
 const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, { ...o });
@@ -328,6 +330,7 @@ async function handleEvent(e: CoreEvent) {
   switch (e.type) {
     case "linkOpened":
       linkEpoch++;
+      dropParamDraft();
       unmuteDemo();
       live.trail = [];
       // A link opened by anything but a demo ends the demo.
@@ -345,6 +348,8 @@ async function handleEvent(e: CoreEvent) {
           .catch(() => {});
       break;
     case "linkReconnecting":
+      // The cable was pulled: what is plugged in next may be another drone.
+      if (fleetLive.vehicles.some((v) => v.active && v.link === e.url)) dropParamDraft();
       // The vehicle, parameters and mission stay; only the transport is reopened.
       if (e.attempt === 1) s.toast("warn", t("link.reconnecting", { url: linkLabel(e.url) }));
       s.set({ reconnecting: { url: e.url, attempt: e.attempt } });
@@ -371,11 +376,15 @@ async function handleEvent(e: CoreEvent) {
       if (e.reason) s.toast("error", t("link.closedReason", { reason: e.reason }));
       break;
     }
-    case "vehicleFound":
+    case "vehicleFound": {
       s.set({ vehicleSeen: true, vehicleLost: false });
+      endLinkLoss(e.sysid);
+      // The same vehicle heard again: the fleet said "link back".
+      const backTold = returnTold(e.sysid);
       // Another kind of vehicle behind this id: parameter replies still on
       // their way (paramsLoaded below) are the old one's, so drop them.
-      if (noteVehicleKind(e.sysid, `${e.firmware}:${e.class}`)) {
+      const swapped = noteVehicleKind(e.sysid, `${e.firmware}:${e.class}`);
+      if (swapped) {
         vehicleSwitches.n++;
         // ...and the old one's messages and checks aren't the new one's
         // (the core forgets them too).
@@ -386,20 +395,22 @@ async function handleEvent(e: CoreEvent) {
       void core.healthStatus().then((status) => useHealth.setState({ status }), () => {});
       void loadProfile();
       if (useApp.getState().demo) onDemoVehicle();
-      s.toast("ok", t("link.vehicleFound", { sysid: e.sysid, firmware: t(`firmware.${e.firmware}`) }));
+      if (swapped || !backTold) s.toast("ok", t("link.vehicleFound", { sysid: e.sysid, firmware: t(`firmware.${e.firmware}`) }));
       if (!isSecondary) scheduleVideoDetect();
       break;
+    }
     case "vehicleLost":
       if (e.gone) {
         // Its link was closed (or it was forgotten) on purpose and no other
         // vehicle took over: back to waiting for one, with no lost-link alarm.
         s.set({ vehicleSeen: false, vehicleLost: false, t: null });
+        dropParamDraft();
         clearProfile();
         clearLiveVehicle();
         break;
       }
       s.set({ vehicleLost: true });
-      s.toast("warn", t("link.vehicleLost"));
+      if (!lossTold(e.sysid)) s.toast("warn", t("link.vehicleLost"), { sysid: e.sysid, linkLoss: true });
       break;
     case "statusText": {
       const m: StatusText = { severity: e.severity, text: e.text, t_ms: e.t_ms, ...(e.detail ? { detail: e.detail } : {}) };

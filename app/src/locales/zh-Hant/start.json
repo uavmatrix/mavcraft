@@ -15,7 +15,7 @@
   "mapHelp": "不連線無人機，直接開啟飛行畫面",
   "add": "新增無人機",
   "addHelp": "插上傳輸線，或輸入無人機頁面上的 Connect ID。",
-  "more": "連線中另有 {{n}} 個",
+  "showAll": "顯示全部 ({{n}})",
   "forget": "移除 {{name}}",
   "remove": "移除",
   "usbFound": "在 {{port}} 上找到飛控",

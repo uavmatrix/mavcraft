@@ -11,7 +11,7 @@ import { AlertTriangle, BellOff, Bell, Check, ChevronDown, ChevronUp, Copy, Info
 import { useApp } from "../lib/store";
 import { useFleet, vehicleName } from "../lib/fleet";
 import { activeRows, groupRows, levelOf, setMuted, useMessageLog, useMessagePrefs, type Level, type LogItem, type LogRow, type Silence, type TextSize } from "../lib/messageLog";
-import { findSilence, leftText, useSilences } from "../lib/silence";
+import { findSilence, leftText, mayMute, useSilences } from "../lib/silence";
 import { openSilenceMenu } from "./SilenceMenu";
 import { ResizeGrip } from "./ResizeGrip";
 import { ExportMenu } from "./ExportMenu";
@@ -340,9 +340,12 @@ function details(t: TFunction, r: LogRow, f: RowFlags) {
         >
           <BellOff size={12} /> {t("silence.silence")}
         </button>
-        <button className="btn h-6 text-xs px-2" onClick={() => setMuted(r.item.raw ?? text, !f.muted)} title={t("messages.muteHelp")}>
-          {f.muted ? <Bell size={12} /> : <BellOff size={12} />} {t(f.muted ? "messages.unmute" : "messages.mute")}
-        </button>
+        {/* A safety alarm can only be silenced for a few minutes, as in its menu. */}
+        {mayMute(r.item.severity, r.item.raw ?? text, f.muted) && (
+          <button className="btn h-6 text-xs px-2" onClick={() => setMuted(r.item.raw ?? text, !f.muted)} title={t("messages.muteHelp")}>
+            {f.muted ? <Bell size={12} /> : <BellOff size={12} />} {t(f.muted ? "messages.unmute" : "messages.mute")}
+          </button>
+        )}
       </div>
     </div>
   );
@@ -364,7 +367,9 @@ function ActiveNow({ rows, silences, onPick }: { rows: LogRow[]; silences: Silen
   const armedKey = useFleet((f) => f.vehicles.filter((v) => v.armed).map((v) => v.sysid).join(","));
   const activeArmed = useApp((s) => (s.t?.armed ? s.t.sysid : null));
   const armed = useMemo(() => new Set([...armedKey.split(",").filter(Boolean).map(Number), ...(activeArmed !== null ? [activeArmed] : [])]), [armedKey, activeArmed]);
-  const active = activeRows(rows, now, armed).slice(0, 8);
+  // The card above says the active vehicle's lost link live.
+  const linkShown = useFleet((f) => (linkLost ? (f.vehicles.find((v) => v.active)?.sysid ?? null) : null));
+  const active = activeRows(rows, now, armed, linkShown).slice(0, 8);
   const noGps = gpsFix !== null && gpsFix < 3;
   return (
     <div className="w-60 shrink-0 border-e border-line/60 overflow-y-auto px-2 py-1.5 flex flex-col gap-1.5">

@@ -13,6 +13,7 @@
 
 A desktop alternative to Mission Planner and QGroundControl that runs natively on Windows, macOS and Linux, and as an app on Android phones and tablets.
 Highly customizable, with tons of options: gadget layouts and groups in the Fly view and its windows, a HUD layout editor, appearance for every gadget, pop-out windows, custom action buttons and 26 languages.
+Its main job is to make it easy for UAVcast users to link their drone over 4G/5G, and it flies any ArduPilot or PX4 drone too.
 
 Rust core, Tauri shell, React interface.
 
@@ -45,6 +46,10 @@ Click **Demo** in the top bar. Four simulated copters connect and fly a mission 
 Or point it at [ArduPilot SITL](https://ardupilot.org/dev/docs/sitl-simulator-software-in-the-loop.html) or [PX4 SITL](https://docs.px4.io/main/en/simulation/): open **Connections** and add a link of type **UDP** with port `14550`, or **TCP** with host `127.0.0.1` and port `5760`.
 
 ## Why MavCraft?
+
+MavCraft was made to make it easy for UAVcast users to link their drone. Paste the drone's Connect ID under **Connections** (on a phone or tablet, scan the QR code on the drone's Remote Access page). The drone then connects over 4G/5G or any other network, with no port forwarding or VPN. The drone's owner approves the request in UAVcast, under Ground Control Stations › Direct link, by typing the approval code that MavCraft shows, and can block a computer there at any time. Telemetry and video then start on their own, and several drones can be linked at once.
+
+Any ArduPilot or PX4 drone works without UAVcast too. Beyond the link, MavCraft offers:
 
 - **One app for ArduPilot and PX4**, aiming at full Mission Planner depth: setup, calibration, tuning, parameters, logs and tools, not just flying.
 - **Native on all three desktops.** No Mono, no Wine, one universal macOS app for Apple silicon and Intel.
