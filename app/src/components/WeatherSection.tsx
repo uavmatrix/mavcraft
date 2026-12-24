@@ -16,6 +16,7 @@ import { fmtUnit } from "../lib/units";
 import { addWeatherGadget } from "./Gadgets";
 import { Row, SectionTitle } from "./ParamControls";
 import { Fold } from "./Fold";
+import { numFieldValue } from "./settings/NumField";
 import { OnOff } from "./HeadingLegend";
 import { locale } from "../lib/locale";
 
@@ -26,19 +27,26 @@ export function levelName(t: TFunction, l: Level | "auto"): string {
   return l.endsWith("hPa") ? t("weather.levelPressure", { h, p: l.replace("hPa", "") }) : t("weather.levelAgl", { h });
 }
 
+/** What a limit's box saves when it is left, in the units it is kept in; null for nothing (not typed in, empty or not a number). */
+export function limitValue(typed: string | null, value: number, min: number, max: number, dim?: "speed" | "temp"): number | null {
+  const conv = (n: number) => (dim ? toDisplay(dim, n) : n);
+  const read = typed === null ? null : parseMeasureText(typed);
+  const n = numFieldValue(read === null ? null : String(read), conv(value), conv(min), conv(max));
+  return n === null ? null : Math.min(max, Math.max(min, dim ? fromDisplay(dim, n) : n));
+}
+
 function NumField({ value, set, dim, min, max, step = 1 }: { value: number; set: (v: number) => void; dim?: "speed" | "temp"; min: number; max: number; step?: number }) {
-  const shown = dim ? toDisplay(dim, value) : value;
-  const [v, setV] = useState(String(Math.round(shown * 10) / 10));
-  useEffect(() => setV(String(Math.round(shown * 10) / 10)), [shown]);
+  const shown = String(Math.round((dim ? toDisplay(dim, value) : value) * 10) / 10);
+  // What is being typed; null shows the saved limit.
+  const [typed, setTyped] = useState<string | null>(null);
   const commit = () => {
-    const n = parseMeasureText(v);
-    if (n === null) return setV(String(Math.round(shown * 10) / 10));
-    const si = dim ? fromDisplay(dim, n) : n;
-    set(Math.min(max, Math.max(min, si)));
+    const n = limitValue(typed, value, min, max, dim);
+    if (n !== null) set(n);
+    setTyped(null);
   };
   return (
     <>
-      <input className="input w-16 num text-end" inputMode="decimal" step={step} value={v} onChange={(e) => setV(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} />
+      <input className="input w-16 num text-end" inputMode="decimal" step={step} value={typed ?? shown} onChange={(e) => setTyped(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()} />
       {dim && <span className="text-xs text-dim w-9">{unitOf(dim)}</span>}
     </>
   );

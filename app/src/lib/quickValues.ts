@@ -1,5 +1,7 @@
 // Quick values gadget: a grid of big numbers the user picks, usually by
 // pinning values in the Status drawer. Pure helpers for its size and list.
+import type { Telemetry } from "./core";
+import { field, fmtValue, isMav, level, type Level } from "./fields";
 import type { GadgetCfg } from "./store";
 
 /** Default size of one value. */
@@ -19,6 +21,13 @@ export function tileSize(g: Pick<GadgetCfg, "w" | "h" | "fields" | "cols">) {
   const n = g.fields?.length ?? 0;
   const c = quickCols(n, g.cols);
   return { w: g.w / c, h: g.h / quickRows(n, c) };
+}
+
+/** What a tile shows now, in the units chosen now: a field object from before a unit change would still give the old ones. */
+export function tileValue(key: string, tel: Telemetry | null): { text: string; level: Level } {
+  const f = field(key);
+  const v = tel || isMav(key) ? f.get(tel!) : NaN;
+  return { text: fmtValue(v, f.decimals, f.wrap), level: level(v, f.bad, f.warn, f.crit) };
 }
 
 /** Gadget size for `n` values at a tile size. */

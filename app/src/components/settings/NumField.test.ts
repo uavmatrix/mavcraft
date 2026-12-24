@@ -4,21 +4,24 @@ import { numFieldValue } from "./NumField";
 describe("NumField commit", () => {
   // Takeoff altitude 10 m, min 1 (Vehicle drawer).
   it("keeps the saved value when the box is emptied", () => {
-    expect(numFieldValue("", "10", 10, 1)).toBeNull();
-    expect(numFieldValue("   ", "10", 10, 1)).toBeNull();
+    expect(numFieldValue("", 10, 1)).toBeNull();
+    expect(numFieldValue("   ", 10, 1)).toBeNull();
   });
   it("commits a valid new value", () => {
-    expect(numFieldValue("25", "10", 10, 1)).toBe(25);
-    expect(numFieldValue("7.5", "10", 10, 1)).toBe(7.5);
+    expect(numFieldValue("25", 10, 1)).toBe(25);
+    expect(numFieldValue("7.5", 10, 1)).toBe(7.5);
   });
   it("clamps to min and max", () => {
-    expect(numFieldValue("0", "10", 10, 1)).toBe(1);
-    expect(numFieldValue("500", "10", 10, 1, 100)).toBe(100);
+    expect(numFieldValue("0", 10, 1)).toBe(1);
+    expect(numFieldValue("500", 10, 1, 100)).toBe(100);
   });
-  it("ignores invalid and unchanged text", () => {
-    expect(numFieldValue("abc", "10", 10, 1)).toBeNull();
-    expect(numFieldValue("10", "10", 10, 1)).toBeNull();
-    // A rounded display (394 ft for 120.1 m) re-committed would drift the setting.
-    expect(numFieldValue("394", "394", 120.1, 0)).toBeNull();
+  it("ignores invalid text and the saved value", () => {
+    expect(numFieldValue("abc", 10, 1)).toBeNull();
+    expect(numFieldValue("10", 10, 1)).toBeNull();
+  });
+  // The box rounds what it shows: 394 ft for 120.1 m (394.03 ft).
+  it("commits nothing when the box was only visited, and the rounded number when it was typed", () => {
+    expect(numFieldValue(null, 394.03, 0)).toBeNull();
+    expect(numFieldValue("394", 394.03, 0)).toBe(394);
   });
 });

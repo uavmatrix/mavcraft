@@ -76,6 +76,15 @@ describe("raw MAVLink fields", () => {
     expect(guessRange(0)).toEqual({ min: 0, max: 100 });
     expect(guessRange(NaN)).toEqual({ min: 0, max: 100 });
   });
+
+  it("starts a raw field's scale in the unit it is shown in", async () => {
+    const { startRange } = await import("./fields");
+    const cell = "mav:BATTERY_STATUS.voltages[0]"; // mV, shown in V
+    expect(startRange(cell, 4100)).toEqual({ min: undefined, max: undefined }); // its own 3 to 4.4 V
+    expect(startRange(cell, 15300)).toEqual({ min: 0, max: 50 }); // a whole pack
+    expect(startRange("mav:BATTERY_STATUS.battery_remaining", 80)).toEqual({ min: undefined, max: undefined });
+    expect(startRange("mav:SOMETHING.raw", 15300)).toEqual({ min: 0, max: 50000 });
+  });
 });
 
 describe("scale ends in other units", () => {

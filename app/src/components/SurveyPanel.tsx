@@ -708,12 +708,17 @@ export function Field({ label, value, onCommit, digits = 1, dim, unit }: { label
   );
 }
 
-/** A number box that commits on Enter or blur, in the user's units when `dim` is set (the value stays SI). */
-export function NumBox({ value: si, onCommit, digits, dim }: { value: number; onCommit: (v: number) => void; digits: number; dim?: Dim }) {
+/** A number box that commits on Enter or blur, in the user's units when `dim` is set (the value stays SI). `onCommit` may leave the value as it is, or take another one: the box shows what it is then. */
+export function NumBox({ value: si, onCommit: take, digits, dim }: { value: number; onCommit: (v: number) => void; digits: number; dim?: Dim }) {
   const value = dim ? toDisplay(dim, si) : si;
   const shown = String(+value.toFixed(digits));
   const [text, setText] = useState(shown);
   useEffect(() => setText(shown), [shown]);
+  const onCommit = (v: number) => {
+    // First back to the old value: when that doesn't change, nothing else would.
+    setText(shown);
+    take(v);
+  };
   const commit = () => {
     const n = dim ? parseMeasureText(text) : parseNumberText(text);
     if (n === null) setText(shown);

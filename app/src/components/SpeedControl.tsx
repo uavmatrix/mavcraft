@@ -5,7 +5,7 @@ import { Minus, Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { speedLabelKey, speedNow, speedTakesEffect } from "../lib/speed";
-import { changeSpeed, useSpeedUi } from "../lib/speedControl";
+import { changeShownSpeed, useSpeedUi } from "../lib/speedControl";
 import { useApp } from "../lib/store";
 import { fmtUnit, fromDisplay, toDisplay, unitOf } from "../lib/units";
 import { modeLabelOf } from "../lib/modeLabel";
@@ -52,7 +52,7 @@ export function SpeedControl({ autoFocus = false, onSent }: { autoFocus?: boolea
   };
   const send = async () => {
     if (off) return;
-    if (await changeSpeed(fromDisplay("speed", value))) {
+    if (await changeShownSpeed(fromDisplay("speed", value))) {
       setText("");
       onSent?.();
     }

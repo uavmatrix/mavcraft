@@ -148,7 +148,7 @@ export interface Overlay {
 }
 
 const OVERLAY_KEY = "mavcraft.overlays";
-/** Overlays bigger than this stay for the session only (localStorage is small). */
+/** Room for the overlays kept for next time, in characters (localStorage is small). */
 const PERSIST_MAX = 1_000_000;
 
 function loadOverlays(): Overlay[] {
@@ -161,19 +161,33 @@ function loadOverlays(): Overlay[] {
   }
 }
 
-function saveOverlays(list: Overlay[]) {
+/** The overlays that fit in `room`, in order. One too big stays for the session only, without taking the others with it. */
+export function overlaysThatFit(list: Overlay[], room = PERSIST_MAX): Overlay[] {
+  // Two brackets, and a comma between each.
+  let left = room - 1;
+  return list.filter((o) => {
+    const size = JSON.stringify(o).length + 1;
+    if (size > left) return false;
+    left -= size;
+    return true;
+  });
+}
+
+/** Keep the overlays for next time; returns the ones that are. */
+function saveOverlays(list: Overlay[]): Overlay[] {
   try {
-    const text = JSON.stringify(list);
-    if (text.length <= PERSIST_MAX) globalThis.localStorage?.setItem(OVERLAY_KEY, text);
-    else globalThis.localStorage?.removeItem(OVERLAY_KEY);
+    const kept = overlaysThatFit(list);
+    globalThis.localStorage?.setItem(OVERLAY_KEY, JSON.stringify(kept));
+    return kept;
   } catch {
-    /* storage unavailable */
+    return []; // storage unavailable or full
   }
 }
 
 interface OverlayStore {
   overlays: Overlay[];
-  add: (name: string, features: GeoFeature[]) => void;
+  /** False: too big to be there after a restart. */
+  add: (name: string, features: GeoFeature[]) => boolean;
   toggle: (id: number) => void;
   remove: (id: number) => void;
 }
@@ -181,16 +195,16 @@ interface OverlayStore {
 export const useOverlays = create<OverlayStore>((set, get) => {
   const commit = (overlays: Overlay[]) => {
     set({ overlays });
-    saveOverlays(overlays);
+    return saveOverlays(overlays);
   };
   return {
     overlays: loadOverlays(),
     add: (name, features) => {
       const id = Math.max(0, ...get().overlays.map((o) => o.id)) + 1;
-      commit([...get().overlays, { id, name, visible: true, features }]);
+      return commit([...get().overlays, { id, name, visible: true, features }]).some((o) => o.id === id);
     },
-    toggle: (id) => commit(get().overlays.map((o) => (o.id === id ? { ...o, visible: !o.visible } : o))),
-    remove: (id) => commit(get().overlays.filter((o) => o.id !== id)),
+    toggle: (id) => void commit(get().overlays.map((o) => (o.id === id ? { ...o, visible: !o.visible } : o))),
+    remove: (id) => void commit(get().overlays.filter((o) => o.id !== id)),
   };
 });
 

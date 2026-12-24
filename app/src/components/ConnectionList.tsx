@@ -238,7 +238,7 @@ export function ConnectionRow({ url, removable }: { url: string; removable: bool
       return sum.text;
     }
     if (sat && !lead) {
-      const st = hlState(satLink);
+      const st = hlState(satLink, viaSat.length);
       return t(`highLatency.row.${st.key}`, { s: st.s, names: viaSat.map((v) => vehicleName(v.sysid)).join(", "), count: viaSat.length });
     }
     if (!lead) return t("fleet.links.noVehicle");

@@ -11,6 +11,7 @@
       },
       "go_around": false,
       "hold": "BRAKE",
+      "holds_in_hold": false,
       "land": {
         "mode": "LAND",
         "type": "mode"
@@ -81,6 +82,7 @@
       },
       "go_around": true,
       "hold": "LOITER",
+      "holds_in_hold": false,
       "land": {
         "mode": "QLAND",
         "type": "mode"
@@ -161,6 +163,7 @@
       },
       "go_around": true,
       "hold": "LOITER",
+      "holds_in_hold": false,
       "land": {
         "type": "land_start"
       },
@@ -223,6 +226,7 @@
       },
       "go_around": true,
       "hold": "LOITER",
+      "holds_in_hold": false,
       "land": null,
       "loiter_radius": {
         "direction": true,
@@ -300,6 +304,7 @@
       },
       "go_around": false,
       "hold": "HOLD",
+      "holds_in_hold": false,
       "land": {
         "mode": "HOLD",
         "type": "mode"
@@ -353,6 +358,7 @@
       },
       "go_around": false,
       "hold": "HOLD",
+      "holds_in_hold": false,
       "land": {
         "mode": "HOLD",
         "type": "mode"
@@ -402,6 +408,7 @@
       "follow": null,
       "go_around": false,
       "hold": "POSHOLD",
+      "holds_in_hold": false,
       "land": {
         "mode": "SURFACE",
         "type": "mode"
@@ -442,6 +449,7 @@
       "follow": null,
       "go_around": false,
       "hold": null,
+      "holds_in_hold": false,
       "land": null,
       "loiter_radius": null,
       "mission": null,
@@ -471,6 +479,7 @@
       },
       "go_around": false,
       "hold": "HOLD",
+      "holds_in_hold": true,
       "land": {
         "mode": "LAND",
         "type": "mode"
@@ -523,6 +532,7 @@
       },
       "go_around": false,
       "hold": "HOLD",
+      "holds_in_hold": true,
       "land": {
         "mode": "LAND",
         "type": "mode"
@@ -575,6 +585,7 @@
       },
       "go_around": false,
       "hold": "HOLD",
+      "holds_in_hold": true,
       "land": {
         "mode": "LAND",
         "type": "mode"
@@ -631,6 +642,7 @@
       },
       "go_around": false,
       "hold": "HOLD",
+      "holds_in_hold": true,
       "land": {
         "mode": "LAND",
         "type": "mode"
@@ -683,6 +695,7 @@
       "follow": null,
       "go_around": false,
       "hold": "HOLD",
+      "holds_in_hold": true,
       "land": null,
       "loiter_radius": null,
       "mission": "MISSION",
@@ -717,6 +730,7 @@
       "follow": null,
       "go_around": false,
       "hold": "HOLD",
+      "holds_in_hold": true,
       "land": null,
       "loiter_radius": null,
       "mission": "MISSION",
@@ -751,6 +765,7 @@
       "follow": null,
       "go_around": false,
       "hold": null,
+      "holds_in_hold": false,
       "land": null,
       "loiter_radius": null,
       "mission": null,
@@ -776,6 +791,7 @@
       "follow": null,
       "go_around": false,
       "hold": null,
+      "holds_in_hold": false,
       "land": null,
       "loiter_radius": null,
       "mission": null,
@@ -801,6 +817,7 @@
       "follow": null,
       "go_around": false,
       "hold": null,
+      "holds_in_hold": false,
       "land": null,
       "loiter_radius": null,
       "mission": null,
@@ -826,6 +843,7 @@
       "follow": null,
       "go_around": false,
       "hold": null,
+      "holds_in_hold": false,
       "land": null,
       "loiter_radius": null,
       "mission": null,
@@ -851,6 +869,7 @@
       "follow": null,
       "go_around": false,
       "hold": null,
+      "holds_in_hold": false,
       "land": null,
       "loiter_radius": null,
       "mission": null,
@@ -876,6 +895,7 @@
       "follow": null,
       "go_around": false,
       "hold": null,
+      "holds_in_hold": false,
       "land": null,
       "loiter_radius": null,
       "mission": null,
@@ -901,6 +921,7 @@
       "follow": null,
       "go_around": false,
       "hold": null,
+      "holds_in_hold": false,
       "land": null,
       "loiter_radius": null,
       "mission": null,
@@ -926,6 +947,7 @@
       "follow": null,
       "go_around": false,
       "hold": null,
+      "holds_in_hold": false,
       "land": null,
       "loiter_radius": null,
       "mission": null,
@@ -951,6 +973,7 @@
       "follow": null,
       "go_around": false,
       "hold": null,
+      "holds_in_hold": false,
       "land": null,
       "loiter_radius": null,
       "mission": null,
@@ -976,6 +999,7 @@
       "follow": null,
       "go_around": false,
       "hold": null,
+      "holds_in_hold": false,
       "land": null,
       "loiter_radius": null,
       "mission": null,

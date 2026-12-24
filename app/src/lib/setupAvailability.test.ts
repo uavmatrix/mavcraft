@@ -43,6 +43,17 @@ describe("setupPageState", () => {
     expect(setupPageState("airspeed", copter)).toEqual({ kind: "off" });
   });
 
+  it("offers the airspeed sensor while ARSPD_ENABLE hides its other parameters", () => {
+    // What ArduCopter 4.7.3 lists: no ARSPD_TYPE until ARSPD_ENABLE is 1.
+    const page = (params: Record<string, number>, cls: SetupContext["cls"] = "copter") => setupPageState("airspeed", { fw: "ardupilot", cls, params: P(params) });
+    expect(page({ ARSPD_ENABLE: 0 })).toEqual({ kind: "off" });
+    expect(page({ ARSPD_ENABLE: 0 }, "rover")).toEqual({ kind: "off" });
+    expect(page({ ARSPD_ENABLE: 1, ARSPD_TYPE: 0 })).toEqual({ kind: "off" });
+    expect(page({ ARSPD_ENABLE: 1, ARSPD_TYPE: 1 })).toEqual({ kind: "ok" });
+    // A small board built without it.
+    expect(page({ BATT_MONITOR: 4 })).toEqual({ kind: "unavailable", why: "notInFirmware" });
+  });
+
   it("says why a page doesn't apply", () => {
     expect(setupPageState("heliSwash", copter)).toEqual({ kind: "unavailable", why: "heliOnly" });
     expect(setupPageState("sub", copter)).toEqual({ kind: "unavailable", why: "subOnly" });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { useGeo } from "./geofence";
-import { fenceToZones, rallyForFile, zonesToFence } from "./geofenceImport";
+import { fenceToZones, rallyForFile, replacesGeo, zonesToFence } from "./geofenceImport";
 import { planSinks, useImportTargets } from "./planImport";
 
 const fence = {
@@ -35,6 +35,25 @@ describe("geofence import", () => {
     const terrain = { lat: 3, lon: 4, alt: 30, frame: 10 };
     expect(await rallyForFile([home, terrain], async () => 600)).toEqual([home, { ...terrain, ground: 600 }]);
     expect(await rallyForFile([terrain], () => Promise.reject(new Error("offline")))).toEqual([{ ...terrain, ground: null }]);
+  });
+  it("lets go of the fence and rally points of the plan before, but not of the vehicle's", () => {
+    const empty = { mission: [], fence: { polygons: [], circles: [] }, rally: [], skipped: 0 };
+    const plan = { ...empty, whole: true };
+    planSinks.fence!.load(fence);
+    planSinks.rally!.load([{ lat: 1, lon: 2, alt: 30 }]);
+    expect(replacesGeo(plan)).toEqual({ fence: true, rally: true });
+    // A .waypoints file has only the mission.
+    expect(replacesGeo(empty)).toEqual({ fence: false, rally: false });
+    // Read from the vehicle or written to it.
+    useGeo.getState().set({ fenceDirty: false, rallyDirty: false });
+    expect(replacesGeo(plan)).toEqual({ fence: false, rally: false });
+    expect(replacesGeo({ ...plan, fence, rally: [{ lat: 1, lon: 2, alt: 30 }] })).toEqual({ fence: true, rally: true });
+    expect(replacesGeo({ ...plan, fence: { ...plan.fence, ret: { lat: 1, lon: 2, alt: 30 } } })).toEqual({ fence: true, rally: false });
+    useGeo.getState().set({ zones: [], rally: [], fenceDirty: true, rallyDirty: true });
+    expect(replacesGeo(plan)).toEqual({ fence: false, rally: false });
+    // A plan with only a return point.
+    useGeo.getState().set({ ret: { lat: 1, lon: 2 } });
+    expect(replacesGeo(plan)).toEqual({ fence: true, rally: false });
   });
   it("adds an imported polygon as a keep-out zone", () => {
     useGeo.getState().set({ zones: [], layer: "mission" });

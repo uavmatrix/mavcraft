@@ -134,7 +134,7 @@ export function ParamSelect({
   const known = enumOption(options, value);
   return (
     <Row label={label} help={help} name={name}>
-      <select className="input pe-6 max-w-[300px]" aria-label={label} disabled={disabled} value={known ? known.v : value} onChange={(e) => write(name, Number(e.target.value))}>
+      <select className="input pe-6 max-w-[300px]" title={known?.label} aria-label={label} disabled={disabled} value={known ? known.v : value} onChange={(e) => write(name, Number(e.target.value))}>
         {!known && <option value={value}>{value}</option>}
         {options.map((o) => (
           <option key={o.v} value={o.v}>

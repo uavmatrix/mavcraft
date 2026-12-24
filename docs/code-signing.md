@@ -106,6 +106,20 @@ The build number is the time of the build in UTC, so every upload is new to
 Apple. A pre-release goes up under its three-number version, because Apple takes
 no `-beta.1`.
 
+## Android: Google Play
+
+`.github/workflows/google-play.yml` builds the app bundle (`.aab`) for Google
+Play, for every release and by hand (**Actions → Google Play → Run workflow**).
+It is kept as a workflow artifact for 7 days and uploaded by hand in Play
+Console → Test and release.
+
+It is a package of its own, `com.uavmatrix.mavcraft`. The APK from the Store and
+GitHub keeps `com.uavmatrix.oxide`, so Android sees two apps. The Google Play one
+never asks the Store for updates, because Google allows no updates but its own.
+
+Google signs what users install, with a key it keeps (Play App Signing). The
+`ANDROID_KEYSTORE` secrets of the APK only sign the upload.
+
 ## Testing the signing without a release
 
 Run **Actions → Release → Run workflow** on `main`. It builds and signs exactly
