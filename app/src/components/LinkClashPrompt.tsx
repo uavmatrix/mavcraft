@@ -11,7 +11,7 @@ import { Loader2, TriangleAlert } from "lucide-react";
 import { core, type Firmware, type PairCandidate } from "../lib/core";
 import { errorText } from "../lib/actions";
 import { useApp } from "../lib/store";
-import { jobCounts, moveMetaWhenDone, moveVehicleMeta, refreshPairing, registerJob, useFleet, vehicleName } from "../lib/fleet";
+import { jobCounts, moveMetaWhenDone, noteNewId, refreshPairing, registerJob, useFleet, vehicleName } from "../lib/fleet";
 import { droneName, isUavlink, uavlinkId } from "../lib/uavlink";
 
 export const clashKey = (c: { sysid: number; link: string }) => `${c.sysid}@${c.link}`;
@@ -85,7 +85,7 @@ export function LinkClashPrompt() {
     void core
       .pairMoved(watch.sysid, watch.link, moved.sysid)
       .then(() => {
-        moveVehicleMeta(watch.sysid, watch.link, moved.sysid);
+        noteNewId(watch.sysid, watch.link, moved.sysid);
         useClashPrompt.setState({ watch: null });
       })
       .catch(() => undefined);
