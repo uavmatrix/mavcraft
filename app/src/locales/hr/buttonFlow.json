@@ -1,0 +1,9 @@
+{
+  "title": "Gumbi",
+  "row": "Redak",
+  "column": "Stupac",
+  "grid": "Mreža",
+  "cols": "Stupci gumba",
+  "colsN": "Stupci: {{n}}",
+  "inGroup": "Gumbi u {{name}}"
+}

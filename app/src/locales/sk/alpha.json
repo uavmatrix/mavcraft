@@ -1,0 +1,8 @@
+{
+  "title": "Režim roja je v alfa testovaní",
+  "body": "Režim roja v {{appName}} je v alfa verzii. Počítajte s chybami a testujte bez nasadených vrtúľ alebo v bezpečnom priestore. Pilot musí byť pripravený prevziať manuálne riadenie každého vozidla. Failsafe každého vozidla stále platí.",
+  "titlePlain": "Viacero dronov naraz",
+  "bodyPlain": "Testujte bez namontovaných vrtúľ alebo v bezpečnom priestore. Pilot musí byť pripravený prevziať manuálne riadenie každého vozidla. Failsafe každého vozidla stále platí.",
+  "dontShow": "Už nezobrazovať",
+  "ok": "Rozumiem"
+}

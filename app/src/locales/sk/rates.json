@@ -1,0 +1,29 @@
+{
+  "title": "Rýchlosti telemetrie",
+  "mode": "Rýchlosti",
+  "modes": {
+    "auto": "Automaticky",
+    "custom": "Vlastné",
+    "vehicle": "Vozidlo"
+  },
+  "modeHelp": {
+    "auto": "Rýchly postoj pre plynulý HUD, ostatné podľa potreby. Znova sa vyžiadajú, ak ich vozidlo zruší.",
+    "custom": "Vaše rýchlosti pre skupiny v Hz. 0 skupinu vypne.",
+    "vehicle": "Nič nevyžadovať: rozhodujú nastavenia SRx_ (ArduPilot) alebo MAV_x (PX4) vozidla. Pre spojenia zdieľané s inou pozemnou stanicou."
+  },
+  "groups": {
+    "attitude": "Postoj",
+    "hud": "Rýchlosť a výška",
+    "position": "Poloha",
+    "status": "Stav, GPS a batéria",
+    "rc": "Vstup RC a výstup serv",
+    "sensors": "Surové senzory",
+    "extra": "Vibrácie, EKF a ďalšie"
+  },
+  "lowBandwidth": "Nízka šírka pásma",
+  "lora": "Sledovač LoRa",
+  "loraHint": "Asi 0,2 kB/s: poloha a HUD raz za sekundu, pre sledovače balónov a rakiet na LoRa",
+  "fromAuto": "Začať z Automaticky",
+  "estimate": "Asi {{kb}} kB/s z vozidla (rádio pri 57600 baudoch prenesie asi 5 kB/s).",
+  "fleetNote": "Ostatné vozidlá flotily vždy dostávajú nízke rýchlosti."
+}

@@ -1,0 +1,15 @@
+{
+  "title": "Yra nauja versija",
+  "body": "{{appName}} {{version}} yra pasiekiama. Jūs turite {{current}}.",
+  "hint": "Galite atnaujinti {{appName}} programos nustatymuose.",
+  "dontShow": "Nerodyti daugiau",
+  "open": "Atverti programos nustatymus",
+  "close": "Uždaryti",
+  "updateNow": "Atnaujinti dabar",
+  "downloading": "Atsisiunčiama…",
+  "downloadingPct": "Atsisiunčiama… {{pct}}%",
+  "installing": "Diegiama, {{appName}} paleidžiama iš naujo…",
+  "armed": "Ne kai aparatas armuotas. Pirmiausia disarmuokite jį arba atnaujinkite nusileidę.",
+  "download": "Atsisiųsti",
+  "mobileHint": "Atsisiunčiama naršyklėje. Atverkite failą, kad įdiegtumėte virš šios versijos; nustatymai išlieka."
+}

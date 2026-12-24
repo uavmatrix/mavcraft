@@ -1,0 +1,9 @@
+{
+  "title": "Tlačidlá",
+  "row": "Riadok",
+  "column": "Stĺpec",
+  "grid": "Mriežka",
+  "cols": "Stĺpce tlačidiel",
+  "colsN": "{{n}} stĺpcov",
+  "inGroup": "Tlačidlá v {{name}}"
+}

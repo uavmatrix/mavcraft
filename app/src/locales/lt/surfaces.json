@@ -1,0 +1,78 @@
+{
+  "lead": "Dirbtuvėse patikrinkite, ar kiekviena valdymo plokštuma juda teisinga kryptimi. Apversta plokštuma priverčia autopilotą vairuoti į pakreipimą, o ne iš jo, ir lėktuvas nukrenta iš karto po pakilimo.",
+  "props": "Pirmiausia nuimkite propelerius. Plokštumos juda, taip pat gali judėti ir varikliai.",
+  "armed": "Pirmiausia disarmuokite lėktuvą. Ši patikra vykdoma tik tada, kai jis disarmuotas.",
+  "none": "Dar nė vienas išėjimas nevaldo eleronų, aukščio vairų, krypties vairų, elevonų ar V formos uodegos.",
+  "step": {
+    "level": "Prieš pakreipimą",
+    "sticks": "Svirtelėmis",
+    "trim": "Trimas ir eiga",
+    "tilt": "Pasvirę rotoriai"
+  },
+  "do": {
+    "level": "FBWA režime autopilotas išlygina lėktuvą. Pakelkite vieną sparną, paskui nosį ir stebėkite kiekvieną plokštumą: ji turi grąžinti lėktuvą į horizontalią padėtį.",
+    "sticks": "Judinkite po vieną svirtelę. Žemiau esanti eilutė turi nurodyti, ką padarėte, o kiekviena plokštuma turi judėti taip, kaip nurodyta lentelėje.",
+    "trim": "Centruokite svirteles. Kiekviena plokštuma turi gulėti lygiai ir pasiekti visą eigą svirtelių galuose, be įtemptos servo pavaros.",
+    "tilt": "Nustatykite kiekvieno pasvirimo servo du galus: varikliai tiesiai pirmyn ir varikliai tiesiai aukštyn.",
+    "bicopter": "Nustatykite kiekvieną pasvirimo servo taip, kad Trimas būtų varikliai tiesiai aukštyn, o vienas galas – varikliai tiesiai pirmyn."
+  },
+  "mode": "Skrydžio režimas šiam žingsniui:",
+  "modeNow": "(dabar {{mode}})",
+  "tiltMode": {
+    "MANUAL": "Pirmyn (MANUAL)",
+    "QSTABILIZE": "Aukštyn (QSTABILIZE)"
+  },
+  "still": "Nieko nejuda? Paspauskite saugos jungiklį, jei lėktuve jis yra, ir patikrinkite, ar servo gauna maitinimą. Kai išeisite iš šio puslapio, lėktuvas grįš į skrydžio režimą, kuriame buvo.",
+  "col": {
+    "surface": "Plokštuma",
+    "should": "Turi judėti dabar"
+  },
+  "move": {
+    "up": "aukštyn",
+    "down": "žemyn",
+    "left": "į kairę",
+    "right": "į dešinę",
+    "split": "dešinė aukštyn, kairė žemyn",
+    "splitBack": "kairė aukštyn, dešinė žemyn"
+  },
+  "switchFirst": "Pirmiausia perjunkite į {{mode}}.",
+  "tiltIt": "Pasukite lėktuvą rankomis: pakelkite vieną sparną, paskui nosį.",
+  "tilted": {
+    "rollLeft": "Pasvirta į dešinę: plokštumos turi jį pasukti į kairę.",
+    "rollRight": "Pasvirta į kairę: plokštumos turi jį pasukti į dešinę.",
+    "pitchDown": "Nosis aukštyn: plokštumos turi nuleisti nosį.",
+    "pitchUp": "Nosis žemyn: plokštumos turi pakelti nosį."
+  },
+  "rudderStays": "Krypties vairas, kai pasvirinate šį lėktuvą, lieka nejudantis, nes posūkiams nemaišoma jokio krypties vairo (KFF_RDDRMIX yra 0). Patikrinkite jį svirtelėmis.",
+  "wrong": {
+    "level": "Plokštuma juda neteisinga kryptimi? Pažymėkite Reversed savo eilutėje. Ištaisykite šį žingsnį prieš svirteles, kad niekada nebeapverstumėte tos pačios plokštumos dukart. Du elevonai ar V formos uodegos, kurie maišo posvyrį ir polinkį, yra sukeisti: sukeiskite jų funkcijas skiltyje Servo išvestys.",
+    "sticks": "Tekstas neteisingas? Pažymėkite Reversed tai svirtelei. Tekstas teisingas, bet plokštuma – ne? Grįžkite prie pirmojo žingsnio: reikia apversti plokštumą.",
+    "trim": "Trimas yra išvestis lygiai plokštumai. Pirmiausia ištaisykite didelę klaidą jungtyse, tada likusią dalį su Trimu.",
+    "tilt": "Min ir Max yra du pasvirimo galai. Jei varikliai kyla aukštyn, kai turėtų judėti pirmyn, pažymėkite Reversed."
+  },
+  "stick": {
+    "roll": "Posvyrio svirtelė",
+    "pitch": "Polinkio svirtelė",
+    "yaw": "Krypties vairo svirtelė"
+  },
+  "reads": {
+    "centre": "Centruota",
+    "rollRight": "Posvyris į dešinę",
+    "rollLeft": "Posvyris į kairę",
+    "pitchUp": "Nosis aukštyn (svirtelė atgal)",
+    "pitchDown": "Nosis žemyn (svirtelė pirmyn)",
+    "yawRight": "Nosis į dešinę",
+    "yawLeft": "Nosis į kairę"
+  },
+  "farTrim": "SERVO{{n}} trimas yra {{trim}} µs, toli nuo vidurio (1500 µs). Pajudinkite servo svirtelę ar jungtį, kad plokštuma būtų lygi arti 1500 µs.",
+  "tiltType": "Kaip varikliai pasvyra",
+  "tiltTypes": {
+    "0": "Nuolatinis",
+    "1": "Dvi padėtys",
+    "2": "Vektorinis posūkis",
+    "3": "Bikopteris"
+  },
+  "yawAngle": "Pasvirimas atgal už vertikalės",
+  "yawAngleHelp": "Q_TILT_YAW_ANGLE. Kiek varikliai pasvyra atgal už tiesiai aukštyn servo gale; naudojama posūkiui kybant.",
+  "noTiltServo": "Dar nė vienas išėjimas nevaldo pasvirimo servo. Priskirkite vienam funkciją Variklio pasvirimas skiltyje Servo išvestys."
+}

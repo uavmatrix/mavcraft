@@ -1,0 +1,78 @@
+{
+  "lead": "Na lavici skontrolujte, či sa každá riadiaca plocha hýbe správnym smerom. Obrátená plocha spôsobí, že autopilot bude zatáčať do náklonu namiesto von z neho, a lietadlo havaruje hneď po vzlete.",
+  "props": "Najprv odstráňte vrtule. Plochy sa pohybujú a môžu sa pohnúť aj motory.",
+  "armed": "Najprv disarmujte lietadlo. Táto kontrola beží iba v stave disarmovania.",
+  "none": "Zatiaľ žiadny výstup neovláda krídelko, výškovku, smerovku, elevon ani V-chvost.",
+  "step": {
+    "level": "Proti náklonu",
+    "sticks": "Pomocou páčok",
+    "trim": "Trim a rozsah",
+    "tilt": "Naklápacie rotory"
+  },
+  "do": {
+    "level": "V režime FBWA autopilot lietadlo vyrovnáva. Nadvihnite jedno krídlo, potom nos, a sledujte každú plochu: musí lietadlo vrátiť do vodorovnej polohy.",
+    "sticks": "Hýbte jednou páčkou naraz. Riadok nižšie musí popisovať, čo ste urobili, a každá plocha sa musí hýbať tak, ako ukazuje tabuľka.",
+    "trim": "Vycentrujte páčky. Každá plocha by mala ležať naplocho a dosiahnuť plný rozsah na koncoch páčky bez napätia serva.",
+    "tilt": "Nastavte dva konce každého serva naklápania: motory rovno dopredu a motory rovno nahor.",
+    "bicopter": "Nastavte každé servo naklápania tak, aby Trim bol motory rovno nahor a jeden koniec motory rovno dopredu."
+  },
+  "mode": "Letový režim pre tento krok:",
+  "modeNow": "(teraz {{mode}})",
+  "tiltMode": {
+    "MANUAL": "Dopredu (MANUAL)",
+    "QSTABILIZE": "Nahor (QSTABILIZE)"
+  },
+  "still": "Nič sa nehýbe? Stlačte bezpečnostný spínač, ak ho lietadlo má, a skontrolujte, či servá majú napájanie. Keď opustíte túto stránku, lietadlo sa vráti do letového režimu, v akom bolo.",
+  "col": {
+    "surface": "Plocha",
+    "should": "Má sa hýbať teraz"
+  },
+  "move": {
+    "up": "nahor",
+    "down": "nadol",
+    "left": "doľava",
+    "right": "doprava",
+    "split": "pravá nahor, ľavá nadol",
+    "splitBack": "ľavá nahor, pravá nadol"
+  },
+  "switchFirst": "Najprv prepnite na {{mode}}.",
+  "tiltIt": "Naklopte lietadlo rukou: nadvihnite jedno krídlo, potom nos.",
+  "tilted": {
+    "rollLeft": "Naklonené doprava: plochy ho musia naklopiť doľava.",
+    "rollRight": "Naklonené doľava: plochy ho musia naklopiť doprava.",
+    "pitchDown": "Nos hore: plochy musia nos stlačiť nadol.",
+    "pitchUp": "Nos dole: plochy musia nos ťahať nahor."
+  },
+  "rudderStays": "Smerovka sa pri náklone tohto lietadla nehýbe, lebo do zákrut sa nemieša žiadna smerovka (KFF_RDDRMIX je 0). Skontrolujte ju páčkami.",
+  "wrong": {
+    "level": "Plocha sa hýbe zlým smerom? Zaškrtnite Obrátené na jej riadku. Najprv opravte tento krok pred páčkami, aby ste nikdy neobrátili tú istú plochu dvakrát. Dva elevony alebo V-chvosty, ktoré miešajú náklon a sklon, sú zamenené: vymeňte ich funkcie v časti Výstupy serv.",
+    "sticks": "Text je zlý? Zaškrtnite Obrátené pre túto páčku. Text je správny, ale plocha nie? Vráťte sa na prvý krok: obrátiť treba tú plochu.",
+    "trim": "Trim je výstup pre vodorovnú plochu. Najprv opravte veľkú chybu na spojovacom mechanizme, potom zvyšok pomocou Trimu.",
+    "tilt": "Min a Max sú dva konce naklonenia. Ak motory idú nahor, keď majú ísť dopredu, zaškrtnite Obrátené."
+  },
+  "stick": {
+    "roll": "Páčka náklonu",
+    "pitch": "Páčka sklonu",
+    "yaw": "Páčka smerovky"
+  },
+  "reads": {
+    "centre": "V strede",
+    "rollRight": "Náklon doprava",
+    "rollLeft": "Náklon doľava",
+    "pitchUp": "Nos hore (páčka dozadu)",
+    "pitchDown": "Nos dole (páčka dopredu)",
+    "yawRight": "Nos doprava",
+    "yawLeft": "Nos doľava"
+  },
+  "farTrim": "SERVO{{n}} má trim na {{trim}} µs, ďaleko od stredu (1500 µs). Posuňte rameno serva alebo spojovací mechanizmus, aby bola plocha pri 1500 µs vodorovná.",
+  "tiltType": "Ako sa motory naklápajú",
+  "tiltTypes": {
+    "0": "Spojité",
+    "1": "Dve polohy",
+    "2": "Vektorované bočenie",
+    "3": "Bikoptéra"
+  },
+  "yawAngle": "Naklonenie dozadu za zvislicu",
+  "yawAngleHelp": "Q_TILT_YAW_ANGLE. Ako ďaleko sa motory na konci serva naklonia dozadu za priamy smer nahor; používa sa na zatáčanie vo visení.",
+  "noTiltServo": "Zatiaľ žiadny výstup neovláda servo naklápania. Priraďte niektorému funkciu Naklápanie motora v časti Výstupy serv."
+}

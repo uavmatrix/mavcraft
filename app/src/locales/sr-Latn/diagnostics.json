@@ -1,0 +1,19 @@
+{
+  "title": "Dijagnostika",
+  "help": "Nešto ne radi? Preuzmite datoteku dijagnostike i pošaljite je podršci. Sadrži dnevnik aplikacije, izveštaje o padovima, podatke o sistemu i vezi i vaša podešavanja bez ključeva, tokena i lozinki. Ništa se ne šalje nigde: vi birate gde da je sačuvate i ko je dobija.",
+  "download": "Preuzmi dijagnostiku…",
+  "saving": "Čuvanje…",
+  "saved": "Dijagnostika sačuvana: {{path}}",
+  "includeFlight": "Uključi najnoviji zapis leta (tlog)",
+  "crashHelp": "Sačuvan je izveštaj o padu. Preuzmite dijagnostiku i pošaljite datoteku podršci da bismo to popravili.",
+  "verbose": "Detaljno beleženje",
+  "verboseHelp": "Beleži mnogo više detalja. Uključite ga, ponovite problem, pa preuzmite dijagnostiku. Ostaje uključeno posle ponovnog pokretanja.",
+  "forced": "Postavljeno preko RUST_LOG dok aplikacija radi.",
+  "appLog": "Dnevnik aplikacije",
+  "counts": "Od početka: {{warnings}} upozorenja, {{errors}} grešaka",
+  "showLog": "Prikaži",
+  "hideLog": "Sakrij",
+  "onlyProblems": "Samo upozorenja i greške",
+  "empty": "Ništa još nije zabeleženo.",
+  "popOut": "Otvori dnevnik aplikacije uživo u sopstvenom prozoru"
+}

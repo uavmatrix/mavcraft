@@ -1,0 +1,56 @@
+{
+  "table": "Tabuľka",
+  "tableHint": "Každá hodnota každého bodu",
+  "untitled": "Nový plán",
+  "libraryHint": "Otvárajte alebo ukladajte plány v knižnici",
+  "tools": {
+    "waypoint": "Bod trasy",
+    "waypointHint": "Kliknutím na mapu pridáte body",
+    "survey": "Mapovanie",
+    "corridor": "Koridor",
+    "structure": "Stavba",
+    "landing": "Pristátie",
+    "fence": "Geofence",
+    "rally": "Rally"
+  },
+  "stat": {
+    "route": "trasa",
+    "time": "čas letu",
+    "left": "zostatok pri pristátí",
+    "leftHint": "Zostatok batérie na konci podľa kapacity a prúdu, ktorý toto vozidlo odoberá za letu",
+    "clearance": "najnižší prejazd",
+    "clearanceHint": "Najmenšia výška nad zemou na ceste, bez stúpania po vzlete a pristátia",
+    "highest": "najvyšší bod"
+  },
+  "height": {
+    "title": "Výška pozdĺž trasy",
+    "minimum": "nad zemou aspoň",
+    "low": "Tu len {{h}} nad zemou",
+    "hit": "Tu {{h}} do zeme",
+    "lowBuilding": "Tu len {{h}} nad budovami",
+    "hitBuilding": "Tu {{h}} do budovy",
+    "raise": "Zvýšte bod {{n}} o {{by}}",
+    "more_one": "a ešte {{count}} miesto",
+    "more_few": "a ešte {{count}} miesta",
+    "more_many": "a ešte {{count}} miesta",
+    "more_other": "a ešte {{count}} miest",
+    "point": "Výška bodu {{n}}",
+    "resize": "Ťahajte, aby bol profil výšky vyšší alebo nižší",
+    "empty": "Výška trasy nad zemou sa zobrazí, keď budú dva body."
+  },
+  "row": {
+    "aboveHome": "Nad domovom",
+    "aboveGround": "Nad zemou",
+    "aboveSea": "Nad morskou hladinou",
+    "speed": "Rýchlosť do tohto bodu",
+    "speedHint": "Nastaví rýchlosť na ceste k tomuto bodu a po ňom",
+    "wait": "Čakať",
+    "more": "Všetky nastavenia",
+    "less": "Menej nastavení"
+  },
+  "emptyTitle": "Začnite plán",
+  "emptyText": "Kliknutím na mapu umiestnite body, alebo vyberte Mapovanie, Koridor alebo Stavba a nakreslite ich na mapu. Výška nad zemou sa zobrazí tu.",
+  "open": "Otvoriť plán",
+  "legDot": "Ťahajte, aby ste tu pridali bod trasy",
+  "heightTab": "Výška"
+}

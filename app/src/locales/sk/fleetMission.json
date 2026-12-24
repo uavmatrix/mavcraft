@@ -1,0 +1,58 @@
+{
+  "button": "Pre flotilu",
+  "buttonTitle": "Odoslať tento plán viacerým vozidlám, každému na vlastnej trase",
+  "needTwo": "Vyžaduje dve alebo viac vozidiel vo flotile",
+  "title": "Odoslať flotile",
+  "help": "Každé vozidlo dostane vlastnú kópiu tohto plánu: vedľa seba s medzerou medzi trasami, alebo vlastný podiel bodov trasy (pruhy mapovania). Každé môže lietať vyššie ako predchádzajúce a štartujú jedno po druhom. Trasy sa pred odoslaním vzájomne overia v čase.",
+  "vehicles": "Vozidlá",
+  "include": "Odoslať tomuto vozidlu",
+  "leaveOut": "Vynechať toto vozidlo",
+  "pattern": {
+    "offset": "Vedľa seba",
+    "split": "Rozdelené pruhy"
+  },
+  "patternHelp": {
+    "offset": "Každé vozidlo letí celým plánom, posunutým do strany od nasledujúceho",
+    "split": "Body trasy sa rozdelia: každé vozidlo letí vlastným úsekom pruhov"
+  },
+  "side": "Medzera medzi trasami",
+  "spread": "Trasy idú",
+  "spreadOpt": {
+    "centre": "Okolo plánu",
+    "right": "Doprava",
+    "left": "Doľava"
+  },
+  "altStep": "Krok výšky",
+  "gap": "Medzera pri štarte",
+  "minSep": "Udržiavať odstup",
+  "pickVehicles": "Vyberte vozidlá, ktoré dostanú tento plán.",
+  "closest": "Najbližšie: {{dist}} medzi {{a}} a {{b}}, {{time}} po štarte",
+  "tooClose": "{{a}} a {{b}} sa po štarte, {{time}}, priblížia na {{dist}} od seba (udržiavaný odstup {{min}}). Zväčšite medzeru, pridajte krok výšky alebo medzeru pri štarte.",
+  "mapTooClose": "{{a}} a {{b}}: {{dist}}",
+  "trailHint": "Trasy bližšie než udržiavaný odstup zostanú bezpečné iba vďaka kroku výšky alebo medzere pri štarte.",
+  "upload": "Nahrať do {{count}} vozidiel",
+  "uploadAnyway": "Aj tak nahrať do {{count}} vozidiel",
+  "armedHint": "Najskôr disarmujte vozidlá: plán pre flotilu sa odosiela iba na zemi.",
+  "changed": "Plán sa po odoslaní zmenil. Pred štartom ho nahrajte znova.",
+  "slideStart": "Posunutím spustite {{count}} vozidiel",
+  "releaseStart": "Uvoľnite na spustenie",
+  "stopAll": "Zastaviť všetko",
+  "offsetNote": "Vozidlá sa priradia k trasám zľava doprava podľa ich aktuálneho stavu, takže sa pri štarte nikto nekríži. Každé vzlieta tam, kde je.",
+  "splitNote": "Každé vozidlo dostane vzlet a nastavenia pred bodmi trasy, vlastný úsek pruhov a riadky za nimi (návrat alebo pristátie).",
+  "check": {
+    "unsupported": "Neznámy typ vozidla: nedostane nič",
+    "noMission": "Toto vozidlo nedokáže lietať misie",
+    "linkLost": "Spojenie stratené",
+    "linkStale": "Spojenie je pomalé",
+    "noGps": "Zatiaľ žiadny signál GPS",
+    "lowBattery": "Batéria {{pct}} %",
+    "inMission": "Práve letí misiu: toto ju nahradí",
+    "groundTakeoff": "Plán obsahuje vzlet; toto vozidlo jazdí po zemi",
+    "needsVtol": "Plán obsahuje položky VTOL; toto vozidlo nie je VTOL",
+    "planeNoTakeoff": "Lietadlo potrebuje v pláne položku vzletu",
+    "outsideFence": "Riadok {{n}} je mimo geofence",
+    "noPosition": "Zatiaľ žiadna poloha"
+  },
+  "partial": "Nie každé vozidlo dostalo svoju misiu a kontroly medzier pri štarte a odstupu počítajú so všetkými. Nahrajte znova, alebo vynechajte vozidlá, ktorým to nevyšlo, a nahrajte nový plán.",
+  "speedNote": "Každá misia dostane po vzlete zmenu rýchlosti na rýchlosť plánu, takže vozidlá letia v časovaní, ktoré sa tu skontrolovalo."
+}

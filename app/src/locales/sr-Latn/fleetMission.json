@@ -1,0 +1,58 @@
+{
+  "button": "Na flotu",
+  "buttonTitle": "Pošaljite ovaj plan na više vozila, svako na sopstvenoj ruti",
+  "needTwo": "Potrebna su dva ili više vozila u floti",
+  "title": "Pošalji na flotu",
+  "help": "Svako vozilo dobija sopstveni primerak ovog plana: jedno pored drugog, sa razmakom između ruta, ili sopstveni deo putnih tačaka (linije snimanja). Svako može da leti više od prethodnog, a kreću jedno za drugim. Rute se međusobno proveravaju u vremenu pre slanja bilo čega.",
+  "vehicles": "Vozila",
+  "include": "Pošalji na ovo vozilo",
+  "leaveOut": "Izostavi ovo vozilo",
+  "pattern": {
+    "offset": "Jedno pored drugog",
+    "split": "Podeljene linije"
+  },
+  "patternHelp": {
+    "offset": "Svako vozilo leti ceo plan, pomeren u stranu u odnosu na sledeće",
+    "split": "Putne tačke se raspodeljuju: svako vozilo leti svoj niz linija"
+  },
+  "side": "Razmak između ruta",
+  "spread": "Rute idu",
+  "spreadOpt": {
+    "centre": "Oko plana",
+    "right": "Udesno",
+    "left": "Ulevo"
+  },
+  "altStep": "Korak visine",
+  "gap": "Razmak pri startu",
+  "minSep": "Držati razdvojeno",
+  "pickVehicles": "Izaberite vozila koja dobijaju ovaj plan.",
+  "closest": "Najbliže: {{dist}} između {{a}} i {{b}}, {{time}} posle starta",
+  "tooClose": "{{a}} i {{b}} dolaze na {{dist}} jedno od drugog {{time}} posle starta (držati razdvojeno {{min}}). Povećajte razmak, dodajte korak visine ili razmak pri startu.",
+  "mapTooClose": "{{a}} i {{b}}: {{dist}}",
+  "trailHint": "Rute bliže od razdaljine za držanje razdvojeno ostaju bezbedne samo kroz korak visine ili razmak pri startu.",
+  "upload": "Pošalji na {{count}} vozila",
+  "uploadAnyway": "Ipak pošalji na {{count}} vozila",
+  "armedHint": "Prvo disarmujte vozila: plan za flotu se šalje samo na zemlji.",
+  "changed": "Plan se promenio posle slanja. Pošaljite ponovo pre starta.",
+  "slideStart": "Prevucite da pokrenete {{count}} vozila",
+  "releaseStart": "Otpustite za pokretanje",
+  "stopAll": "Zaustavi sve",
+  "offsetNote": "Vozila se uparuju sa rutama sleva nadesno kakva jesu, pa se niko ne ukršta na startu. Svako poleće sa mesta na kom je.",
+  "splitNote": "Svako vozilo dobija poletanje i podešavanja pre putnih tačaka, svoj niz linija i redove posle njih (povratak ili sletanje).",
+  "check": {
+    "unsupported": "Nepoznat tip vozila: ne dobija ništa",
+    "noMission": "Ovo vozilo ne može da leti misije",
+    "linkLost": "Veza izgubljena",
+    "linkStale": "Veza je spora",
+    "noGps": "Još nema GPS fiksiranja",
+    "lowBattery": "Baterija {{pct}} %",
+    "inMission": "Sada leti misiju: ovo je zamenjuje",
+    "groundTakeoff": "Plan ima poletanje; ovo vozilo vozi",
+    "needsVtol": "Plan ima VTOL stavke; ovo vozilo nije VTOL",
+    "planeNoTakeoff": "Avionu treba stavka poletanja u planu",
+    "outsideFence": "Red {{n}} je van geoograde",
+    "noPosition": "Još nema položaja"
+  },
+  "partial": "Nije svako vozilo dobilo svoju misiju, a razmaci pri startu i provera razdvajanja računaju na sva. Pošaljite ponovo ili izostavite ona koja nisu uspela i pošaljite novi plan.",
+  "speedNote": "Svaka misija dobija promenu brzine na brzinu plana posle poletanja, pa vozila lete tempom proverenim ovde."
+}

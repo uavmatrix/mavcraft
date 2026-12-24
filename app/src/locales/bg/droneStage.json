@@ -1,0 +1,32 @@
+{
+  "reset": "Връщане назад",
+  "calibrated": "Калибриран",
+  "notCalibrated": "Не е калибриран",
+  "notSetUp": "Още не е настроен",
+  "done": "Настроен",
+  "satellites_one": "{{count}} спътник",
+  "satellites_other": "{{count}} спътника",
+  "motors_one": "{{count}} мотор",
+  "motors_other": "{{count}} мотора",
+  "left_one": "{{count}} нещо остава, преди {{name}} да може да лети:",
+  "left_other": "{{count}} неща остават, преди {{name}} да може да лети:",
+  "nothingLeft": "{{name}} има настроено всичко, което може да провери сам",
+  "spin": "Завъртане",
+  "spinning": "Завърта се",
+  "spun": "Завъртяно",
+  "upper": "Горен",
+  "lower": "Долен",
+  "part": {
+    "gps": "GPS и компас",
+    "autopilot": "Полетен контролер",
+    "battery": "Батерия",
+    "radio": "Приемник на радио",
+    "motors": "Мотори",
+    "servos": "Управляващи повърхности",
+    "airspeed": "Сензор за въздушна скорост",
+    "gimbal": "Гимбал",
+    "rangefinder": "Далекомер",
+    "parachute": "Парашут",
+    "steering": "Управление"
+  }
+}

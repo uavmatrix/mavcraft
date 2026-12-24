@@ -1,0 +1,66 @@
+{
+  "button": "Slijetanje",
+  "buttonTitle": "Dodajte obrazac slijetanja za zrakoplov ili VTOL: spuštanje kružnim letom, poravnanje, slijetanje",
+  "planesOnly": "Obrasci slijetanja su za zrakoplove i VTOL-ove",
+  "kind": {
+    "fixedwing": "Fiksno krilo",
+    "vtol": "VTOL"
+  },
+  "kindHelp": {
+    "fixedwing": "Kliznite dolje po završnom dijelu i sletite na pistu",
+    "vtol": "Letite završnim dijelom, prebacite se u lebdenje iznad točke i sletite okomito"
+  },
+  "vtolUnknown": "Čeka se parametri zrakoplova da se utvrdi je li VTOL, pa se nudi samo slijetanje s fiksnim krilom.",
+  "needsVtol": "Treba VTOL zrakoplov",
+  "close": "Zatvori obrazac slijetanja",
+  "vehicle": "Vozilo",
+  "approachAlt": "Visina prilaza",
+  "landAlt": "Visina dodira",
+  "final": "Duljina završnog dijela",
+  "finalVtol": "Duljina prilaza",
+  "slope": "Kut klizanja",
+  "heading": "Smjer završnog dijela",
+  "reverse": "Slijeti drugim smjerom",
+  "radius": "Radijus kruženja",
+  "loiter": "Kruži prema dolje do visine prilaza",
+  "loiterHelp": "Krug prema dolje na točki kruženja i ostanite poravnati sa završnim dijelom. Isključeno: leti ravno na početak završnog dijela.",
+  "cw": "U smjeru kazaljke",
+  "ccw": "Suprotno od kazaljke",
+  "stopCamera": "Zaustavi kameru prije slijetanja",
+  "stopCameraHelp": "Dodaje zaustavljanje za svaku naredbu kamere koju misija pokreće (okidač po udaljenosti, fotografije, video).",
+  "stats": {
+    "slope": "Klizanje",
+    "descent": "Spuštanje",
+    "vertical": "okomito",
+    "course": "Kurs",
+    "final": "Završni",
+    "loiterDist": "Do kruženja"
+  },
+  "warn": {
+    "steep": "Strmije od 8°: većina zrakoplova ne može ovo zadržati bez dobivanja brzine. Produljite završni dio ili spustite prilaz.",
+    "refused": "PX4 neće pokrenuti misiju sa završnim dijelom strmijim od {{max}}° (FW_LND_ANG). Produljite završni dio ili spustite prilaz.",
+    "shallow": "Pliće od 2°: dug, nizak završni dio preko svega što je ispred piste.",
+    "shortVtol": "Kratak prilaz: zrakoplov može proći točku prije nego što uspori do lebdenja.",
+    "lowLoiter": "Visina prilaza je niska za kruženje."
+  },
+  "px4Slope": "PX4 leti vlastitim kutom klizanja do točke dodira (FW_LND_ANG); završni dio određuje smjer dolaska.",
+  "rtlOff": "ArduPlane se neće armirati s ovim slijetanjem dok je RTL_AUTOLAND 0. Postavite ga na 2, da Povratak leti ovo slijetanje?",
+  "rtlOffPx4": "Povratak ide kući (RTL_TYPE je 0). Koristiti slijetanje iz misije za Povratak umjesto toga?",
+  "rtlUse": "Postavi",
+  "rtlSet": "Povratak će sada letjeti slijetanjem iz misije",
+  "insert": "Umetni slijetanje",
+  "update": "Ažuriraj slijetanje",
+  "done": "Gotovo",
+  "inserted": "Obrazac slijetanja dodan (stavke: {{count}})",
+  "insertedReplacing": "Obrazac slijetanja dodan umjesto završnog Povratka (stavke: {{count}})",
+  "updated": "Obrazac slijetanja ažuriran (stavke: {{count}})",
+  "mapHelp": "Povucite romb da pomaknete točku dodira, a krug da zakrenete prilaz oko nje.",
+  "map": {
+    "touchdown": "Dodir: povucite za pomicanje slijetanja",
+    "loiter": "Kruženje: povucite za promjenu prilaza",
+    "vtol": "VTOL"
+  },
+  "rtlNote": "ArduPlane se armira sa slijetanjem samo kad je RTL_AUTOLAND postavljen (1 ili 2).",
+  "cwShort": "CW",
+  "ccwShort": "CCW"
+}

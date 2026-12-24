@@ -1,0 +1,13 @@
+{
+  "label": "Stavový riadok",
+  "drawers": "Panely",
+  "alt": "Výš",
+  "altTitle": "Výška nad domovom",
+  "speed": "GS",
+  "speedTitle": "Rýchlosť nad zemou",
+  "climb": "VS",
+  "climbTitle": "Rýchlosť stúpania",
+  "homeTitle": "Vzdialenosť od domova",
+  "loss": "Strata",
+  "lossTitle": "Strata paketov spojenia"
+}

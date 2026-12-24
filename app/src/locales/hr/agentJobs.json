@@ -1,0 +1,27 @@
+{
+  "title": "Zadaci agenta",
+  "chipTitle": "Zadaci koje je zatražio AI agent",
+  "chipWaiting_one": "Agent: {{count}} za odobrenje",
+  "chipWaiting_few": "Agent: {{count}} za odobrenje",
+  "chipWaiting_other": "Agent: {{count}} za odobrenje",
+  "chipRunning_one": "Agent leti ({{count}})",
+  "chipRunning_few": "Agent: {{count}} zadatka",
+  "chipRunning_other": "Agent: {{count}} zadataka",
+  "chipDone": "Agent",
+  "needsApproval": "AI agent traži letenje: {{what}}. Odobrite ili odbijte ga pod Agent u gornjoj traci.",
+  "untitled": "Zadatak {{id}}",
+  "approve": "Odobri",
+  "reject": "Odbij",
+  "stop": "Zaustavi",
+  "stopAll": "Zaustavi sve",
+  "status": {
+    "awaiting_approval": "Čeka vas",
+    "running": "Radi",
+    "done": "Gotovo",
+    "failed": "Zaustavljeno provjerom",
+    "aborted": "Zaustavljeno",
+    "overridden": "Preuzeli ste",
+    "rejected": "Odbijeno",
+    "expired": "Nije odobreno na vrijeme"
+  }
+}

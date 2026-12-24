@@ -1,0 +1,29 @@
+{
+  "title": "Skrydžio prieiga",
+  "help": "Be leidimo šis įskiepis mato kiekvieną droną, bet negali jo valdyti. Viskas, ko jis prašo, eina per {{appName}} komandų vartus ir prižiūrėtoją, laikantis ribų, nustatytų skiltyje Programa › Įskiepiai › Ribos skraidantiems įskiepiams. Galite perimti valdymą bet kada: pakeitus režimą, svirtelėmis ar Grįžti sustabdomas jo darbas.",
+  "unverified": "Nepatikrintas įskiepis: jis gali skraidinti tik simuliatorius.",
+  "notAgreed": "Neleidote šiam įskiepiui valdyti drono. Pirmiausia patvirtinkite diegimo lange.",
+  "off": "Įskiepis išjungtas: leidimai įsigalioja, kai jis įjungtas.",
+  "noVehicles": "Nėra prijungtų dronų.",
+  "sim": "Sim",
+  "real": "Tikras",
+  "realRefused": "Šioje versijoje įskiepiai negali valdyti tikrų dronų.",
+  "simTitle": "Patikrintas simuliatorius: galite leisti šiam įskiepiui jį valdyti.",
+  "demo": "Demo",
+  "demoRefused": "Demo dronai nėra patikrinti simuliatoriai, todėl įskiepiai jų valdyti negali.",
+  "checking": "Tikrinama…",
+  "checkingTitle": "Tikrinama, ar šis dronas yra simuliatorius. Įskiepiai gali valdyti tik patikrintus simuliatorius.",
+  "levelFor": "Ką šis įskiepis gali daryti su {{name}}",
+  "level": {
+    "read": "Ne (tik stebėti)",
+    "supervised": "Klausti kiekvieno darbo",
+    "autonomous": "Be klausimo"
+  },
+  "howLong": "Kiek laiko",
+  "session": "Ši sesija",
+  "always": "Visada",
+  "revoke": "Atšaukti",
+  "revokeAll": "Atšaukti visus",
+  "flying": "{{plugin}} valdo {{drone}}",
+  "needsApproval": "{{plugin}} prašo skraidyti: {{what}}. Patvirtinkite arba atmeskite viršutinėje juostoje."
+}

@@ -1,0 +1,430 @@
+{
+  "title": "Įskiepiai",
+  "search": "Ieškoti įskiepių",
+  "cat": {
+    "maps": "Žemėlapiai",
+    "planning": "Planavimas",
+    "hardware": "Įranga",
+    "marine": "Jūrinis",
+    "weather": "Orai",
+    "video": "Vaizdas",
+    "tools": "Įrankiai",
+    "themes": "Temos",
+    "ai": "AI",
+    "other": "Kita"
+  },
+  "official": "oficialus",
+  "reviewed": "patikrintas",
+  "unverified": "Nepatikrintas",
+  "unverifiedText": "Įkelta iš aplanko šiame kompiuteryje, ne iš įskiepių registro. Veikia tik su simuliatoriais, demonstracija ar įrašo atkūrimu, nebent leidžiate nepatikrintus įskiepius tikriems dronams: Programa › Įskiepiai.",
+  "builtIn": "įmontuotas",
+  "broken": "neįskaitomas",
+  "flies": "Skraido droną",
+  "fliesNote": "Jis gali siųsti skrydžio komandas. Kiekviena jų eina per {{appName}} komandų vartus ir priežiūrą, o kiekvienam dronui jūs pasirenkate, ką jis gali daryti.",
+  "blocked": "Užblokuotas",
+  "blockedText": "Registras užblokavo šį įskiepį. Jis išjungtas ir nebegali būti įjungtas.",
+  "on": "Įjungta",
+  "offShort": "Išjungta",
+  "updateTo": "Atnaujinti į {{v}}",
+  "update": "Atnaujinti",
+  "updateArmed": "Atnaujinimai laukia, kol visi dronai bus disarmuoti.",
+  "install": {
+    "title": "Įdiegti {{name}}?",
+    "updateTitle": "Atnaujinti {{name}}?",
+    "button": "Įdiegti",
+    "able": "Jis galės",
+    "nothing": "Nieko, išskyrus savo turinio rodymą.",
+    "cant": "Jis negali siųsti skrydžio komandų ar įrašyti parametrų.",
+    "communityTitle": "Bendruomenės įskiepis.",
+    "communityText": "Jį sukūrė kitas naudotojas, ne UAVmatrix. UAVmatrix jo nėra visiškai išbandęs ir negali garantuoti, kad jis saugiai veiks su jūsų dronu. Pirmiausia išbandykite jį simuliatoriuje.",
+    "riskTick": "Suprantu rizikas ir naudoju šį įskiepį savo atsakomybe.",
+    "fliesText": "Šis įskiepis gali skraidinti jūsų dronus. Jo komandos eina per {{appName}} komandų vartus ir priežiūrą, o nieko neskraido, kol nesuteikiate leidimo dronui. Bet kada galite jį sustabdyti.",
+    "flyTick": "Suprantu, kad šis įskiepis gali siųsti skrydžio komandas dronams, kuriems leidžiu.",
+    "offAnytime": "Jį galite bet kada išjungti: Programa › Įskiepiai.",
+    "fullText": "Šis įskiepis vykdo savo programą šiame kompiuteryje su visomis jūsų naudotojo paskyros teisėmis. Jis gali skaityti, keisti ir siųsti jūsų failus, naudoti tinklą ir įrenginius bei veikti, kol įskiepis įjungtas. Įdiekite tik tada, jei pasitikite jo autoriumi.",
+    "fullTick": "Suprantu, kad ši programa gali daryti viską, ką gali jūsų naudotojo paskyra."
+  },
+  "installing": "Diegiama…",
+  "turnOn": "Įjungti",
+  "turnOff": "Išjungti",
+  "turnedOn": "{{name}} įjungtas.",
+  "turnedOff": "{{name}} išjungtas.",
+  "remove": "Pašalinti",
+  "rollback": "Grąžinti į {{v}}",
+  "source": "Šaltinis",
+  "permissions": "Leidimai",
+  "permissionsDetails": "Išsamiau ir leidimai",
+  "newPerm": "naujas",
+  "perm": {
+    "telemetry_read": {
+      "title": "Skaityti telemetriją",
+      "what": "jūsų dronų padėtis, aukštis, greitis, akumuliatorius ir režimas"
+    },
+    "gadget": {
+      "title": "Pridėti valdiklius",
+      "what": "{{list}}"
+    },
+    "notify": {
+      "title": "Rodyti pranešimus",
+      "what": "trumpi iškylantys langai su jo pavadinimu"
+    },
+    "storage": {
+      "title": "Saugoti savo nustatymus",
+      "what": "nedidelė saugykla šiame kompiuteryje"
+    },
+    "net": {
+      "title": "Pasiekti internetą",
+      "what": "tik {{list}}"
+    },
+    "service": {
+      "title": "Veikti fone",
+      "what": "puslapis be lango veikia, kol įskiepis įjungtas"
+    },
+    "params_propose": {
+      "title": "Siūlyti parametrų pakeitimus",
+      "what": "jūs peržiūrite juos skiltyje Parametrai; nieko neįrašoma, kol nepaspausite „Įrašyti“"
+    },
+    "mission_propose": {
+      "title": "Siūlyti misijas",
+      "what": "jūs peržiūrite jas ekrane Planas; nieko neišsiunčiama, kol nepaspausite „Įrašyti“"
+    },
+    "local_server": {
+      "title": "Klausytis šiame kompiuteryje",
+      "what": "tik šio kompiuterio programoms (127.0.0.1), su slaptu žetonu"
+    },
+    "vehicle_scripts": {
+      "title": "Įdėti Lua scenarijus į droną",
+      "what": "tik paspaudus „Įdiegti“, kai visi dronai disarmuoti; jie veikia skrydžio valdiklyje"
+    },
+    "flight_command": {
+      "title": "Skraidinti droną",
+      "what": "režimai, kilimas, skrydis į tašką, misijos, grįžimas ir tūpimas per komandų vartus, tik leistiems dronams"
+    },
+    "ui_replace": {
+      "title": "Pakeisti įmontuotus rodinius",
+      "what": "gali rodyti savo puslapį vietoj {{list}}, tik įjungus; juosta visada grąžina atgal"
+    },
+    "device_port": {
+      "title": "Naudoti įrenginio prievadą",
+      "what": "tik {{list}}, kuriuos pasirenkate jo puslapyje; jokių dronų, failų ar interneto"
+    },
+    "system_full": {
+      "title": "Visiška prieiga prie šio kompiuterio",
+      "what": "vykdo savo programą su jūsų naudotojo paskyros teisėmis; {{appName}} negali apriboti, ką ji daro"
+    },
+    "map_layer": {
+      "title": "Piešti žemėlapiuose",
+      "what": "savo formas ant {{list}}, visuose žemėlapiuose"
+    },
+    "plan_check": {
+      "title": "Tikrinti jūsų planus",
+      "what": "skaito planą ekrane Planas ir prideda išvadas prie oro erdvės patikros"
+    },
+    "preflight_item": {
+      "title": "Pridėti patikros prieš skrydį punktą",
+      "what": "vienas automatinis punktas sąraše Patikra prieš skrydį"
+    },
+    "logs_read": {
+      "title": "Skaityti skrydžių žurnalus",
+      "what": "šio kompiuterio žurnalus kaip skaičius ir įvykius, be padėčių"
+    },
+    "vehicle_files": {
+      "title": "Skaityti dronų failus ir siūlyti pakeitimus",
+      "what": "tik kol jis disarmuotas; matote kiekvieną pakeitimą, o nieko neįrašoma, kol nepaspausite „Atlikti pakeitimus“"
+    }
+  },
+  "info": {
+    "version": "Versija",
+    "needs": "reikia {{req}}",
+    "kind": "Tipas",
+    "licence": "Licencija",
+    "worksWith": "Veikia su",
+    "any": "Bet kuris dronas",
+    "id": "ID"
+  },
+  "kind": {
+    "ui": "Valdikliai ir puslapiai smėlio dėžėje",
+    "pack": "Tik duomenys, nieko nevykdoma",
+    "native": "Įmontuotas į {{appName}}",
+    "driver": "Įrenginio tvarkyklė: veikia smėlio dėžėje vienu jūsų pasirinktu prievadu",
+    "program": "Pilnos prieigos programa šiame kompiuteryje"
+  },
+  "veh": {
+    "copter": "Daugiasraigtis",
+    "plane": "Lėktuvas",
+    "vtol": "VTOL",
+    "heli": "Sraigtasparnis",
+    "rover": "Žemės robotas",
+    "boat": "Laivas",
+    "sub": "Povandeninis aparatas",
+    "tracker": "Antenos sekiklis",
+    "other": "Kita"
+  },
+  "fw": {
+    "ardupilot": "ArduPilot",
+    "px4": "PX4",
+    "inav": "INAV",
+    "betaflight": "Betaflight"
+  },
+  "listFetched": "Sąrašas iš {{time}}",
+  "listError": "Įskiepių sąrašas neįkeltas: {{error}}",
+  "refresh": "Patikrinti registrą dar kartą",
+  "nothingFound": "Atitinkančių įskiepių nėra.",
+  "pickOne": "Pasirinkite įskiepį, kad pamatytumėte, ką jis daro.",
+  "devHint": "Kuriate įskiepį? Įkelkite jį iš aplanko, kad išbandytumėte su simuliatoriumi.",
+  "loadFolder": "Įkelti iš aplanko…",
+  "safeStart": "Saugus paleidimas: {{appName}} paleista su --no-plugins, todėl visi įskiepiai išjungti.",
+  "allOff": "Išjungti visus įskiepius",
+  "allOffHelp": "Vienu metu sustabdo visus įskiepius, įskaitant Agent MCP. Jų valdikliai išlieka savo vietose.",
+  "allOffBanner": "Visi įskiepiai išjungti (Programa › Įskiepiai).",
+  "allowUnverified": "Nepatikrinti įskiepiai tikruose dronuose",
+  "allowUnverifiedHelp": "Išjungta: iš aplanko įkelti įskiepiai veikia tik su simuliatoriais, demonstracija ar įrašo atkūrimu.",
+  "noneInstalled": "Įskiepių neįdiegta.",
+  "openPage": "Atverti įskiepius",
+  "menu": "Įskiepio meniu",
+  "failed": "Įskiepis: {{error}}",
+  "gadget": {
+    "aria": "Įskiepio valdiklis",
+    "from": "Įskiepis: {{name}}",
+    "addHint": "Įskiepis: {{name}}",
+    "menu": "Įskiepio valdiklis",
+    "reload": "Įkelti iš naujo",
+    "remove": "Pašalinti valdiklį",
+    "missing": "Šis įskiepis neįdiegtas.",
+    "off": "Įskiepis išjungtas",
+    "safe": "Saugus paleidimas: įskiepiai išjungti",
+    "left": "Šis įskiepis paliko savo puslapį, todėl buvo sustabdytas.",
+    "unverified": "Nepatikrintas įskiepis: tik su simuliatoriais, demonstracija ar įrašo atkūrimu.",
+    "blocked": "Šį įskiepį užblokavo registras."
+  },
+  "addsList": {
+    "title": "Ką jis prideda",
+    "place": {
+      "settings": "Toliau šiame puslapyje"
+    },
+    "show": "Rodyti",
+    "addToFly": "Pridėti prie ekrano: {{view}}",
+    "open": "Atverti",
+    "turnOnFirst": "Įjunkite jį, kad galėtumėte naudoti šias nuorodas.",
+    "settingsOff": "Įdiekite ir įjunkite jį, kad galėtumėte keisti šiuos nustatymus.",
+    "kind": {
+      "settings": "Nustatymai",
+      "gadget": "Valdiklis",
+      "chip": "Viršutinės juostos žymė",
+      "menu": "Meniu punktas",
+      "view": "Rodinys",
+      "map": "Žemėlapio sluoksnis",
+      "server": "Vietinis serveris",
+      "action": "Veiksmas",
+      "theme": "Spalvų tema",
+      "hud": "HUD išdėstymas",
+      "checklist": "Patikros prieš skrydį sąrašas",
+      "script": "Lua scenarijus",
+      "other": "Kita",
+      "replace": "Pakeičia rodinį",
+      "value": "Reikšmė",
+      "voice": "Įrašytas balsas"
+    }
+  },
+  "simOnlyBadge": "Tik simuliatoriai",
+  "simOnlyText": "Šioje alfa versijoje jis valdo tik simuliatorius. Tikri dronai lieka tik skaitymui: jis juos mato, bet negali jais skraidinti.",
+  "content": {
+    "pluginTheme": "Įskiepio tema",
+    "noPluginTheme": "Nėra",
+    "place": {
+      "hud": "HUD, skirtas jo aparato tipui"
+    },
+    "layers": "Įskiepio sluoksniai",
+    "layersOn": "Įjungta {{on}} iš {{count}}",
+    "use": "Naudoti",
+    "inUse": "Naudojama",
+    "useHud": "Naudoti HUD",
+    "hudSet": "HUD išdėstymas nustatytas: {{vehicle}}",
+    "show": "Rodyti",
+    "hide": "Slėpti",
+    "added": "Pridėta",
+    "addToPreflight": "Pridėti prie patikros prieš skrydį",
+    "checklistAdded": "{{name}} pridėtas prie patikros prieš skrydį sąrašo",
+    "install": "Įdiegti į droną",
+    "disarmFirst": "Pirmiausia disarmuokite visus dronus",
+    "scriptInstalled": "{{file}} įdiegtas. Jis veiks, kai scenarijai bus paleisti iš naujo.",
+    "addFromPlugin": "Pridėti elementus iš įskiepio…",
+    "noVehicle": "Pirmiausia prijunkite droną",
+    "ardupilotOnly": "Lua scenarijai veikia tik ArduPilot",
+    "wrongVehicle": "Šis scenarijus neskirtas šiam aparato tipui",
+    "vehicleChanged": "Pasirinktas kitas dronas; nieko neįdiegta",
+    "run": "Paleisti",
+    "cssRefused": "{{name}}: jo temos stilių lentelė nenaudota ({{error}})",
+    "playSample": "Leisti pavyzdį",
+    "sampleFailed": "Nepavyko paleisti pavyzdžio. Patikrinkite garso išvestį ar tinklą."
+  },
+  "commandPlace": {
+    "palette": "Ctrl+K",
+    "map": "Žemėlapio dešiniojo spustelėjimo meniu",
+    "vehicle": "Aparato meniu"
+  },
+  "commandNoFrame": "Nieko iš {{plugin}} šiuo metu neveikia, kad tai perimtų. Pirmiausia parodykite jo valdiklį.",
+  "proposal": {
+    "title": "{{plugin}} siūlo",
+    "params_one": "{{count}} parametro pakeitimas",
+    "params_few": "{{count}} parametrų pakeitimai",
+    "params_many": "{{count}} parametro pakeitimo",
+    "params_other": "{{count}} parametrų pakeitimų",
+    "mission_one": "Misija su {{count}} elementu",
+    "mission_few": "Misija su {{count}} elementais",
+    "mission_many": "Misija su {{count}} elemento",
+    "mission_other": "Misija su {{count}} elementų",
+    "paramsHint": "Peržiūrėjus jie patenka į skiltį Parametrai kaip neįrašyti pakeitimai. Dronas nesikeičia, kol nepaspausite „Įrašyti“.",
+    "missionHint": "Peržiūrint šis planas pakeis planą ekrane Planas, neįrašytą. Nieko neišsiunčiama, kol nepaspausite „Įrašyti“.",
+    "review": "Peržiūrėti",
+    "dismiss": "Atmesti",
+    "more_one": "dar {{count}}",
+    "more_few": "dar {{count}}",
+    "more_many": "dar {{count}}",
+    "more_other": "dar {{count}}",
+    "otherVehicle": "Tai sukurta kitam dronui.",
+    "busy": "Pirmiausia baikite kalibravimą.",
+    "stagedHint": "Pasiūlė {{plugin}}; išsiunčiama tik paspaudus „Įrašyti“",
+    "files_one": "{{count}} dronų failų pakeitimas",
+    "files_few": "{{count}} dronų failų pakeitimai",
+    "files_many": "{{count}} dronų failų pakeitimo",
+    "files_other": "{{count}} dronų failų pakeitimų",
+    "filesHint": "Peržiūroje rodomas kiekvienas failas. Dronas nesikeičia, kol nesutinkate."
+  },
+  "files": {
+    "title": "Keisti failus: {{name}}",
+    "from": "Pasiūlė {{plugin}}",
+    "new": "Naujas failas",
+    "replace": "Pakeičia {{size}} dydžio failą",
+    "delete": "Ištrina {{size}} dydžio failą",
+    "mkdir": "Naujas aplankas",
+    "rename": "Pervadinta į {{to}}",
+    "notText": "Tai ne teksto failas, todėl jo turinio parodyti negalima.",
+    "empty": "Failas tuščias.",
+    "scripts": "Lua scenarijai veikia skrydžio valdiklyje ir gali daryti viską, ką gali autopilotas. Sutikite tik tada, jei jais pasitikite.",
+    "armed": "Pirmiausia disarmuokite droną.",
+    "apply": "Atlikti pakeitimus",
+    "sending": "Siunčiamas {{path}}",
+    "working": "Atliekami pakeitimai",
+    "done": "Atlikta. Pakeitimai pritaikyti drone.",
+    "failed_one": "Sustota po {{count}} pakeitimo.",
+    "failed_few": "Sustota po {{count}} pakeitimų.",
+    "failed_many": "Sustota po {{count}} pakeitimo.",
+    "failed_other": "Sustota po {{count}} pakeitimų."
+  },
+  "suggest": "Pasiūlyti įskiepį",
+  "howToBuild": "Kaip sukurti vieną",
+  "replace": {
+    "shownBy": "Rodo {{name}}",
+    "useBuiltIn": "Naudoti įmontuotą rodinį",
+    "useInstead": "Naudoti vietoj: {{view}}",
+    "isOn": "naudojama",
+    "otherOn": "Dabar ten rodomas {{name}}"
+  },
+  "safety": {
+    "title": "Sauga",
+    "armedN": "{{n}} armuota",
+    "flying": "{{name}} skrenda",
+    "stop": "Stabdyti",
+    "allOffAsk": "Išjungti visus įskiepius?",
+    "allOffYes": "Išjungti visus",
+    "cancel": "Atšaukti"
+  },
+  "driver": {
+    "title": "Įrenginio prievadas",
+    "portKind": {
+      "serial": "Nuskaito įrenginį šio kompiuterio nuosekliajame prievade.",
+      "udp": "Bendrauja su įrenginiu per UDP: vietinis prievadas, kurio klausytis, arba įrenginio host:port.",
+      "tcp": "Jungiasi prie įrenginio per TCP adresu host:port."
+    },
+    "portName": {
+      "serial": "nuoseklusis prievadas",
+      "udp": "UDP lizdas",
+      "tcp": "TCP ryšys"
+    },
+    "pickPort": "Pasirinkti prievadą…",
+    "refreshPorts": "Ieškoti prievadų dar kartą",
+    "baud": "Sparta (baud)",
+    "start": "Paleisti",
+    "stop": "Stabdyti",
+    "state": {
+      "stopped": "Sustabdyta",
+      "starting": "Paleidžiama…",
+      "running": "Veikia · {{rate}} reikšmių/s",
+      "retrying": "Sustabdyta dėl klaidos · bandys dar kartą po {{s}} s (bandymas {{n}} iš 3)",
+      "failed": "Sustabdyta po 3 bandymų"
+    },
+    "held": {
+      "off": "Laukiama: įjunkite įskiepį (įskiepiai išjungti saugiame paleidime)",
+      "notDriver": "Laukiama: šis įskiepis neturi tvarkyklės",
+      "notGranted": "Laukiama: pirmiausia sutikite su naujais jo leidimais",
+      "unverified": "Pristabdyta: nepatikrinti įskiepiai veikia tik su simuliatoriais, demonstracija ar įrašo atkūrimu",
+      "noPort": "Pirmiausia pasirinkite prievadą",
+      "portInUse": "Pristabdyta: šį prievadą naudoja dronų ryšys",
+      "desktop": "Tvarkyklės veikia tik staliuosiuose kompiuteriuose"
+    },
+    "lastError": "Paskutinė klaida: {{error}}",
+    "failedHelp": "Ji lieka sustabdyta. Patikrinkite įrenginį ir prievadą, tada paspauskite Paleisti.",
+    "log": "Tvarkyklės žurnalas",
+    "sandbox": "Tvarkyklė veikia {{appName}} smėlio dėžėje, su ribotu procesoriaus laiku ir atmintimi. Ji gauna tik šį prievadą: jokių dronų, skrydžio komandų, failų ar interneto.",
+    "desktopOnly": "Tvarkyklės veikia tik staliuosiuose kompiuteriuose.",
+    "valueLabel": "{{name}} ({{plugin}})",
+    "pickerGroup": "Įskiepio reikšmės"
+  },
+  "fullAccess": "Visiška prieiga prie šio kompiuterio",
+  "fullAccessText": "Ji paleidžia savo programą su jūsų naudotojo paskyros teisėmis: gali skaityti ir keisti jūsų failus, naudotis tinklu ir įrenginiais bei daryti bet ką, ką galite jūs. {{appName}} negali jos įdėti į smėlio dėžę.",
+  "fullAccessNote": "Jos programa gali daryti viską, ką gali jūsų naudotojo paskyra. Jos skrydžio komandos vis tiek eina per {{appName}} komandų vartus. Registre esantys pilnos prieigos įskiepiai yra atvirojo kodo ir peržiūrimi prižiūrėtojo.",
+  "unverifiedNativeText": "Įkelta iš aplanko šiame kompiuteryje, ne iš įskiepių registro. Jos programa paleidžiama tik tada, kai įjungiate „Programa › Įskiepiai“ skiltyje „Paleisti nepatikrintus pilnos prieigos įskiepius“, ir niekada, kai prijungtas tikras dronas.",
+  "allowUnverifiedNative": "Paleisti nepatikrintus pilnos prieigos įskiepius",
+  "allowUnverifiedNativeHelp": "Skirta įskiepių kūrėjams. Išjungta: pilnos prieigos įskiepių, įkeltų iš aplanko, programos nepaleidžiamos. Įjungta: jos paleidžiamos, bet niekada, kai prijungtas tikras dronas.",
+  "native": {
+    "title": "Programa",
+    "start": "Paleisti",
+    "stop": "Stabdyti",
+    "state": {
+      "running": "Veikia",
+      "runningPid": "Veikia · procesas {{pid}}",
+      "stopped": "Sustabdyta",
+      "stoppedWait": "Sustabdyta · paspauskite Paleisti, kad paleistumėte dar kartą",
+      "retrying": "Baigėsi su klaida · vėl paleis po {{s}} s (bandymas {{n}} iš 3)",
+      "failed": "Sustabdyta po 3 bandymų"
+    },
+    "held": {
+      "off": "Laukiama: įjunkite įskiepį (įskiepiai išjungti saugiame paleidime)",
+      "notGranted": "Laukiama: pirmiausia sutikite su jo leidimais",
+      "noProgram": "Šis įskiepis neturi programos šiam kompiuteriui",
+      "unverified": "Pristabdyta: įjunkite „Paleisti nepatikrintus pilnos prieigos įskiepius“ skiltyje „Programa › Įskiepiai“",
+      "realVehicle": "Pristabdyta: nepatikrinti pilnos prieigos įskiepiai niekada nepaleidžiami, kai prijungtas tikras dronas",
+      "tampered": "Nepaleista: jos programa buvo pakeista po įdiegimo. Įdiekite įskiepį iš naujo.",
+      "desktop": "Pilnos prieigos įskiepiai veikia tik staliuosiuose kompiuteriuose"
+    },
+    "restarts": "Paleidimai iš naujo po gedimo: {{n}}",
+    "failedHelp": "Ji lieka sustabdyta. Patikrinkite jos žurnalą, tada paspauskite Paleisti.",
+    "log": "Programos žurnalas",
+    "rules": "Jos skrydžio komandos eina tik per komandų vartus, tik į jūsų leidžiamus dronus. Saugus paleidimas, Visi įskiepiai išjungti ir įskiepio išjungimas ją sustabdo kartu su visu, ką ji paleido.",
+    "safeStart": "Saugus paleidimas: jos programa nepaleidžiama.",
+    "desktopOnly": "Pilnos prieigos įskiepiai veikia tik staliuosiuose kompiuteriuose.",
+    "info": "Praneša programa"
+  },
+  "settings": {
+    "title": "Nustatymai",
+    "secretSet": "Nustatyta",
+    "secretSession": "Nustatyta tik šiam paleidimui",
+    "secretSessionHelp": "Joks sistemos raktų saugykla jo neįrašė: MavCraft jį pamiršta, kai uždaro.",
+    "secretChange": "Keisti",
+    "secretRemove": "Pašalinti",
+    "secretSave": "Įrašyti",
+    "secretPlaceholder": "Įklijuokite raktą"
+  },
+  "mcpMoved": "Agento MCP dabar yra įskiepis: įdiekite jį iš „Įskiepiai › Pagal UAVmatrix“. Jūsų apribojimai išsaugoti; leiskite kiekvieną droną jo puslapyje skiltyje „Skrydžio prieiga“.",
+  "groupInstalled": "Įdiegta",
+  "groupAvailable": "Galima įdiegti",
+  "groupVoices": "Balsai",
+  "updatesCount_one": "{{count}} atnaujinimas",
+  "updatesCount_few": "{{count}} atnaujinimai",
+  "updatesCount_many": "{{count}} atnaujinimo",
+  "updatesCount_other": "{{count}} atnaujinimų",
+  "clearSearch": "Išvalyti paiešką",
+  "resizeList": "Keisti sąrašo dydį",
+  "emptyList": "Įskiepių dar nėra."
+}

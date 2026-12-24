@@ -1,0 +1,31 @@
+{
+  "level": "Úroveň",
+  "filters": {
+    "all": "Všetky",
+    "info": "Info+",
+    "warn": "Upozornenia+",
+    "error": "Chyby"
+  },
+  "search": "Hľadať v zázname",
+  "counts": "{{lines}} riadkov · {{warnings}} upozornení · {{errors}} chýb",
+  "countsTip": "V riadkoch, ktoré toto zobrazenie drží (najnovších 5000).",
+  "pause": "Pozastaviť",
+  "resume": "Pokračovať",
+  "pauseTip": "Zastaviť pridávanie nových riadkov, aby ste mohli čítať",
+  "resumeTip": "Dobehnúť a pokračovať v pridávaní nových riadkov",
+  "copy": "Kopírovať",
+  "copyTip": "Kopírovať zobrazené riadky (filter a hľadanie uplatnené)",
+  "copied": "Skopírovaných {{count}} riadkov záznamu",
+  "clearTip": "Vymazať toto zobrazenie (súbor záznamu sa zachová)",
+  "noMatch": "Žiadne riadky nezodpovedajú.",
+  "older": "{{count}} starších zodpovedajúcich riadkov sa nezobrazilo. Kopírovanie ich skopíruje všetky.",
+  "latest": "Prejsť na najnovšie",
+  "export": "Exportovať",
+  "exportTip": "Uložiť do súboru",
+  "exportShown": "Zobrazené riadky ({{count}}) ako .txt",
+  "exportFile": "Celý súbor záznamu",
+  "exported": "Uložené {{path}}",
+  "exportFailed": "Nepodarilo sa uložiť: {{error}}",
+  "exportText": "Zobrazené riadky ako text (.txt)",
+  "exportCsv": "Zobrazené riadky ako CSV (.csv)"
+}

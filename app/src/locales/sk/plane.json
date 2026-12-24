@@ -1,0 +1,133 @@
+{
+  "written": "Zapísané parametre: {{n}}",
+  "vtol": {
+    "ask": "Vzlieta a pristáva toto lietadlo zvislo pomocou zdvihových motorov (QuadPlane, tiltrotor alebo tailsitter)?",
+    "yes": "Áno, vzlieta zvislo",
+    "yesConfirm": "Kliknutím znova zapnete VTOL (Q_ENABLE = 1)",
+    "no": "Nie? Nič nemeníte: stlačte Ďalej.",
+    "after": "Áno nastaví Q_ENABLE na 1. Nastavenia VTOL (rám, zdvihové motory, frekvencia slučky) sa zobrazia po reštarte autopilota; sprievodca potom pridá kroky QuadPlane.",
+    "enabled": "VTOL zapnuté. Reštartujte autopilota, aby sa nastavili zdvihové motory.",
+    "on": "VTOL je zapnuté (Q_ENABLE = 1). Nastavte rám zdvihových motorov na stránke Rám.",
+    "toFrame": "Otvoriť Rám",
+    "noParam": "Firmvér tohto lietadla bol zostavený bez podpory QuadPlane.",
+    "off": "Nie je to VTOL? Vypnúť VTOL",
+    "offConfirm": "Kliknutím znova vypnete VTOL (Q_ENABLE = 0)",
+    "disabled": "VTOL vypnuté. Reštartujte autopilota, aby lietadlo lietalo ako obyčajné.",
+    "offAfter": "Vypnutie VTOL nastaví Q_ENABLE na 0. Po reštarte zmiznú nastavenia zdvihových motorov a stránky QuadPlane a lietadlo lieta ako bežné s pevnými krídlami."
+  },
+  "frame": {
+    "vtolOn": "VTOL je pre toto lietadlo zapnuté (Q_ENABLE = 1). Trieda a typ rámu nižšie sú iba pre zdvihové motory VTOL, nie pre samotné lietadlo.",
+    "vtolOffHint": "Obyčajné lietadlo s pevnými krídlami bez zdvihových motorov potrebuje VTOL vypnuté.",
+    "fixedWing": "Lietadlo s pevnými krídlami nemá motorový rám na výber. Nastavte riadiace plochy a motor plynu v časti Výstupy serv.",
+    "toServos": "Otvoriť Výstupy serv",
+    "toVtol": "Máte zdvihové motory? Otvoriť VTOL",
+    "liftClass": "Trieda rámu zdvihových motorov",
+    "liftType": "Typ rámu zdvihových motorov"
+  },
+  "loop": {
+    "lead": "Ako často autopilot spúšťa svoju riadiacu slučku. ArduPlane nearmuje QuadPlane pod 100 Hz a pri zapnutí VTOL nastaví 300 Hz sám.",
+    "param": "Hlavná frekvencia slučky",
+    "tooLow": "{{rate}} Hz je pod 100 Hz: vozidlo sa nedá armovať („quadplane needs SCHED_LOOP_RATE >= 100“).",
+    "set": "Nastaviť {{rate}} Hz",
+    "sizes": "Väčšina QuadPlane nepotrebuje viac ako 300 Hz. Veľmi malé (pod 1 kg) môžu získať z 400 Hz; ťažšie len väčšie záznamy. Po zmene reštartujte."
+  },
+  "hover": {
+    "lead": "Prvý vzlet nenaladeného QuadPlane je najrizikovejší okamih jeho života. Tieto hodnoty držia prvé visenie jemné.",
+    "mixMan": "Ručné miešanie plynu",
+    "mixManHelp": "Q_A_THR_MIX_MAN. 0.1 pre prvé lety.",
+    "thstHover": "Plyn pri visení",
+    "thstHoverHelp": "Q_M_THST_HOVER. 0.25 alebo menej ako očakávaný plyn pri visení; nízko je bezpečné. Neskôr sa naučí za letu.",
+    "use": "Použiť hodnoty prvého letu ({{values}})",
+    "alreadySet": "Hodnoty prvého letu sú nastavené",
+    "before": "Pred letom",
+    "prep": {
+      "1": "Skontrolujte poradie a smer motorov na stránke Test motorov a či je nastavený správny rám.",
+      "2": "Skontrolujte, či motory bežia čisto pri Q_M_SPIN_ARM a dajú trochu ťahu pri Q_M_SPIN_MIN.",
+      "3": "Kalibrujte rádio, nastavte spínač armovania a disarmovania a otestujte ho.",
+      "4": "Vyberte pokojný deň. Diváci a vy sami držte bezpečnú vzdialenosť."
+    },
+    "flight": "Prvé visenie v QSTABILIZE",
+    "steps": {
+      "1": "Prepnite na QSTABILIZE. Nevzlietajte v QHOVER, kým nebolo držanie výšky vyskúšané za letu.",
+      "2": "Armujte a hneď disarmujte, aby ste overili, že disarmovanie funguje.",
+      "3": "Znova armujte a pomaly zvyšujte plyn, sledujte kmitanie.",
+      "4": "Hneď ako sa zdvihne, jemne ho spustite a disarmujte.",
+      "5": "Ak bolo stabilné, znova vzlietnite a zavisnite asi 1 m nad zemou.",
+      "6": "Dajte malé (asi 5°) vstupy náklonu a sklonu.",
+      "7": "Ak kmitá, okamžite pristaňte. Znížte zisky rýchlosti (Q_A_RAT_*) pred ďalším pokusom."
+    },
+    "source": "Z postupu ladenia QuadPlane od ArduPilot (ardupilot.org, Plane › QuadPlane VTOL tuning)."
+  },
+  "qwik": {
+    "lead": "Quicktune počas letu zvyšuje zisky rýchlosti VTOL, kým nezaznamená kmitanie, potom ich stiahne. Beží iba v QHOVER, QLOITER a GUIDED.",
+    "enable": "Zapnúť Quicktune",
+    "axes": "Osi na ladenie",
+    "axis": {
+      "roll": "Náklon",
+      "pitch": "Sklon",
+      "yaw": "Bočenie"
+    },
+    "switch": "Spínač Quicktune:",
+    "threePos": "(3 polohy: nízko zastaví a vráti, stred ladí, vysoko uloží)",
+    "twoPos": "(2 polohy: vysoko ladí, nízko zastaví a vráti; ladenie uloží iba automatické ukladanie)",
+    "switchKind": "Typ spínača (QWIK_OPTIONS):",
+    "kind3": "3-polohový",
+    "kind2": "2-polohový",
+    "noAutoSave": "2-polohový spínač nemôže uložiť ladenie: nastavte automatické ukladanie nižšie, inak sa zisky vrátia, keď prepnete nízko alebo pristanete.",
+    "noSwitch": "Zatiaľ žiadny RC spínač nespúšťa Quicktune (RCx_OPTION 181). Vyberte voľný kanál 3-polohového spínača (funguje aj 2-polohový, keď nastavíte typ spínača a čas automatického uloženia):",
+    "pick": "Kanál…",
+    "channel": "RC{{n}} (teraz: {{now}})",
+    "useChannel": "Použiť pre Quicktune",
+    "autoSave": "Automaticky uložiť po",
+    "autoSaveHelp": "Uloží ladenie toľko sekúnd po dokončení. 0 = uložiť pri vysokej polohe spínača.",
+    "flight": "Ladiaci let",
+    "steps": {
+      "1": "Vyberte pokojný deň a otvorené miesto s dobrým GPS. Sledujte správy: ladenie tam hlási stav.",
+      "2": "Dajte spínač Quicktune nízko, potom armujte a vzlietnite v QLOITER. Stúpnite asi na 3 m.",
+      "3": "Prepnite spínač na ladenie. Pohyb páčkami ladenie pozastaví; pokračuje o pár sekúnd po ich vycentrovaní.",
+      "4": "Ak silno kmitá, prepnite nízko na zastavenie a návrat k starým ziskom. Zastaví sa aj sám, ak sa nakloní viac než QWIK_ANGLE_MAX.",
+      "5": "Keď hlási, že je hotovo, prepnite vysoko na uloženie (alebo počkajte na automatické uloženie).",
+      "6": "Pristaňte a disarmujte."
+    },
+    "source": "Zo stránky ArduPilot o Quicktune pre VTOL (ardupilot.org, Plane › Quicktune)."
+  },
+  "rtl": {
+    "lead": "Pri Návrate (RTL) lietadlo stúpa alebo klesá do tejto výšky nad domovom a vráti sa. Nastavte ju nad stromy, stožiare a kopce okolo letiska.",
+    "alt": "Výška návratu",
+    "altHelp": "Nad domovskou polohou. -1 zachová výšku, v ktorej je. Záložné body používajú vlastnú výšku.",
+    "vtol": "Návrat QuadPlane",
+    "qMode": "Pristátie VTOL pri návrate",
+    "qModeHelp": "Q_RTL_MODE",
+    "qModes": {
+      "0": "Vypnuté: krúžiť nad domovom ako lietadlo",
+      "1": "Prepnúť na QRTL blízko domova",
+      "2": "Priblíženie VTOL",
+      "3": "Vždy QRTL namiesto RTL"
+    },
+    "qAlt": "Výška QRTL",
+    "qAltHelp": "Výška, ku ktorej QRTL najprv smeruje (Q_RTL_ALT)."
+  },
+  "servos": {
+    "lead": "Pred prvým zapnutím servier skontrolujte, že žiaden motor nie je na dvoch výstupoch, a obmedzte riadiace plochy, aby zlý trim alebo smer nemohol dotlačiť servo na doraz. Trimy a smery nastavte až potom.",
+    "duplicate": "{{fn}} je na viac než jednom výstupe: {{outs}}. Každý motor potrebuje vlastný výstup.",
+    "travelLead": "Dráha riadiacich plôch ({{n}} výstupov):",
+    "safe": "Obmedziť na {{min}}–{{max}} µs, trim {{trim}}",
+    "safeDone": "Obmedzené na 1400–1600 µs",
+    "default": "Plná dráha {{min}}–{{max}} µs, trim {{trim}}",
+    "defaultDone": "Na plnej dráhe 1100–1900 µs",
+    "confirm": "Kliknutím znova zapíšete {{n}} hodnôt",
+    "vtolTitle": "Výstupy VTOL",
+    "bothOn": "Tailsitter (Q_TAILSIT_ENABLE) aj náklonové rotory (Q_TILT_ENABLE) sú zapnuté. ArduPlane sa pri štarte zastaví s hláškou „set TAILSIT_ENABLE 0 or TILT_ENABLE 0“. Ponechajte jeden:",
+    "keepTilt": "Je to tiltrotor",
+    "keepTailsitter": "Je to tailsitter",
+    "singleDual": "Rám Single/Dual (Q_FRAME_CLASS 10) je buď tailsitter, alebo bikoptér s náklonovým rotorom (Q_TILT_TYPE 3). Ktorý to je?",
+    "tailsitter": "Tailsitter",
+    "bicopter": "Bikoptér s náklonovým rotorom",
+    "bicopterReadAgain": "Náklonové rotory sú zapnuté, ale Q_TILT_TYPE ešte nebol načítaný. Vyberte Bikoptér znova, aby sa pred reštartom nastavil na 3, inak sa tailsitter zapne tiež pri štarte.",
+    "tiltOff": "{{outs}} ovládajú servo náklonu, ale náklonové rotory sú vypnuté (Q_TILT_ENABLE 0).",
+    "tiltOn": "Zapnúť náklonové rotory",
+    "mask": "Motory, ktoré sa náklánajú (Q_TILT_MASK):",
+    "maskEmpty": "Náklonové rotory sú zapnuté, ale žiaden motor nie je označený ako náklonný (Q_TILT_MASK 0). Zaškrtnite motory, ktoré sa náklánajú:",
+    "motor": "Motor {{n}}"
+  }
+}

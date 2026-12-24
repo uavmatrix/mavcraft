@@ -12,7 +12,7 @@
 **A fast, modern, open-source ground control station for ArduPilot and PX4, that also sets up and monitors INAV and Betaflight boards, with mission planning for INAV.**
 
 A desktop alternative to Mission Planner and QGroundControl that runs natively on Windows, macOS and Linux, and as an app on Android phones and tablets.
-Highly customizable, with tons of options: gadget layouts and groups in the Fly view and its windows, a HUD layout editor, appearance for every gadget, pop-out windows, custom action buttons and 26 languages.
+Highly customizable, with tons of options: gadget layouts and groups in the Fly view and its windows, a HUD layout editor, appearance for every gadget, pop-out windows, custom action buttons and 36 languages.
 Its main job is to make it easy for UAVcast users to link their drone over 4G/5G, and it flies any ArduPilot or PX4 drone too.
 
 Rust core, Tauri shell, React interface.
@@ -75,7 +75,7 @@ Mission Planner and QGroundControl are mature and battle-tested; MavCraft is alp
 | **UAVcast direct link** | Reach a drone running UAVcast-Pro over 4G/5G by its Connect ID, with no port forwarding or VPN; telemetry, cameras and the UAVcast dashboard |
 | **Fleet** | Several vehicles at once, with group commands and a preview before anything is sent |
 | **Safety** | Commands are picked per vehicle type, confirmations while armed, and link-loss handling |
-| **+ many more** | RTK corrections (NTRIP), Lua scripts, Remote ID, terrain following, OSD editor, DroneCAN, SiK radio setup, traditional helicopters, harmonic notch setup, follow-me, MAVLink inspector, link signing, warning rules, offline maps, a built-in ArduPilot simulator, an opt-in AI assistant that uses your own API key, and 26 languages |
+| **+ many more** | RTK corrections (NTRIP), Lua scripts, Remote ID, terrain following, OSD editor, DroneCAN, SiK radio setup, traditional helicopters, harmonic notch setup, follow-me, MAVLink inspector, link signing, warning rules, offline maps, a built-in ArduPilot simulator, an opt-in AI assistant that uses your own API key, and 36 languages |
 
 <table>
   <tr>

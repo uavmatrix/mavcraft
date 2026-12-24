@@ -1,0 +1,15 @@
+{
+  "undo": "Poništi",
+  "redo": "Ponovi",
+  "found": "Nesačuvan plan iz vaše poslednje sesije",
+  "items": "Stavke misije: {{n}}",
+  "zones": "Zone geoograde: {{n}}",
+  "rally": "Rally tačke: {{n}}",
+  "savedAt": "sačuvano {{when}}",
+  "restore": "Vrati",
+  "discard": "Odbaci",
+  "later": "Odluči kasnije",
+  "startToast": "Nesačuvan plan iz vaše poslednje sesije je sačuvan. Otvorite Plan da ga vratite.",
+  "keyUndo": "Poništi izmenu u Planu",
+  "keyRedo": "Ponovi izmenu u Planu"
+}

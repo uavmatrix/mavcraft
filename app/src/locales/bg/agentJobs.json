@@ -1,0 +1,25 @@
+{
+  "title": "Задачи на агента",
+  "chipTitle": "Задачи, поискани от AI агент",
+  "chipWaiting_one": "Агент: да се одобри ли?",
+  "chipWaiting_other": "Агент: {{count}} за одобряване",
+  "chipRunning_one": "Агентът лети",
+  "chipRunning_other": "Агент: {{count}} задачи",
+  "chipDone": "Агент",
+  "needsApproval": "AI агент иска да лети: {{what}}. Одобрете или отхвърлете го в Агент в горната лента.",
+  "untitled": "Задача {{id}}",
+  "approve": "Одобряване",
+  "reject": "Отхвърляне",
+  "stop": "Спиране",
+  "stopAll": "Спиране на всички",
+  "status": {
+    "awaiting_approval": "Чака вас",
+    "running": "Изпълнява се",
+    "done": "Готово",
+    "failed": "Спряно от проверка",
+    "aborted": "Спряно",
+    "overridden": "Поехте управлението",
+    "rejected": "Отхвърлено",
+    "expired": "Не е одобрено навреме"
+  }
+}

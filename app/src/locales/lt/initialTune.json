@@ -1,0 +1,120 @@
+{
+  "lead": "Pradinės reikšmės naujam daugiasraigčiui pagal propelerio dydį ir akumuliatorių: giroskopo ir normų filtrai, pagreičio ribos, traukos kreivė ir akumuliatoriaus įtampos. Nustatykite jas prieš pirmą kybojimą, tada atlikite autotune skrydį. Pažymėkite tai, ką keisti; nieko nesiunčiama, kol neperžiūrėsite ir neįrašysite.",
+  "leadQuadPlane": "Pradinės QuadPlane pakėlimo variklių reikšmės (Q_A_ ir Q_M_) pagal propelerio dydį ir akumuliatorių. Nustatykite jas prieš pirmą VTOL kybojimą. Pažymėkite tai, ką keisti; nieko nesiunčiama, kol neperžiūrėsite ir neįrašysite.",
+  "notMulti": "Pradinis derinimas skirtas ArduPilot daugiasraigčiams ir QuadPlane. Šis aparatas neturi nė vienos reikšmės, kurias jis nustato.",
+  "inch": "col.",
+  "in": {
+    "prop": "Propelerio dydis",
+    "cells": "Akumuliatoriaus elementai",
+    "chemistry": "Akumuliatoriaus tipas",
+    "cellVolts": "Elementas pilnas / tuščias",
+    "cellMax": "Elemento įtampa, kai pilnas",
+    "cellMin": "Elemento įtampa, kai tuščias",
+    "flameEsc": "T-Motor Flame ESC",
+    "flameEscHelp": "tiesinė trauka, PWM 1100–1940 µs",
+    "safety": "Taip pat nustatyti akumuliatoriaus failsafe ir pagrindinę geozoną"
+  },
+  "chem": {
+    "lipo": "LiPo",
+    "lipohv": "LiPo HV",
+    "liion": "Li-ion",
+    "custom": "Pasirinktinis"
+  },
+  "err": {
+    "prop": "Propelerio dydis turi būti nuo 1 iki 80 colių.",
+    "cells": "Elementų skaičius turi būti sveikas skaičius nuo 1 iki 24.",
+    "cellMax": "Pilno elemento įtampa turi būti nuo 3,5 iki 4,5 V.",
+    "cellMin": "Tuščio elemento įtampa turi būti nuo 2,5 iki 3,8 V.",
+    "cellOrder": "Tuščio elemento įtampa turi būti mažesnė nei pilno.",
+    "cellGap": "Pilno ir tuščio elemento įtampos per arti: armavimo įtampa būtų aukštesnė nei pilno paketo."
+  },
+  "col": {
+    "param": "Reikšmė",
+    "vehicle": "Aparatas",
+    "suggested": "Siūloma",
+    "change": "Keitimas"
+  },
+  "group": {
+    "filters": "Filtrai",
+    "accel": "Pagreičio ribos",
+    "motors": "Varikliai ir trauka",
+    "battery": "Akumuliatorius",
+    "safety": "Failsafe ir geozona"
+  },
+  "p": {
+    "gyroFilter": "Giroskopo filtras",
+    "accelFilter": "Akselerometro filtras",
+    "rollFltt": "Posvyrio normos tikslo filtras",
+    "rollFltd": "Posvyrio normos D dalies filtras",
+    "rollFlte": "Posvyrio normos paklaidos filtras",
+    "pitchFltt": "Polinkio normos tikslo filtras",
+    "pitchFltd": "Polinkio normos D dalies filtras",
+    "pitchFlte": "Polinkio normos paklaidos filtras",
+    "yawFltt": "Posūkio normos tikslo filtras",
+    "yawFltd": "Posūkio normos D dalies filtras",
+    "yawFlte": "Posūkio normos paklaidos filtras",
+    "rollFilt": "Posvyrio normos filtras",
+    "pitchFilt": "Polinkio normos filtras",
+    "yawFilt": "Posūkio normos filtras",
+    "accelRoll": "Didžiausias posvyrio pagreitis",
+    "accelPitch": "Didžiausias polinkio pagreitis",
+    "accelYaw": "Didžiausias posūkio pagreitis",
+    "acroYawP": "Acro posūkio normos stiprinimas",
+    "acroYRate": "Acro posūkio norma",
+    "thrMixMan": "Droselio maišymas rankiniuose režimuose",
+    "thrustExpo": "Traukos kreivės expo",
+    "thrustHover": "Kybojimo trauka",
+    "pwmMin": "Variklio PWM min",
+    "pwmMax": "Variklio PWM max",
+    "batVoltMax": "Akumuliatoriaus įtampa pilnai traukai (max)",
+    "batVoltMin": "Akumuliatoriaus įtampa traukos skalei (min)",
+    "battArm": "Mažiausia įtampa armuoti",
+    "battLow": "Žema akumuliatoriaus įtampa",
+    "battCrit": "Kritinė akumuliatoriaus įtampa",
+    "fsLowAct": "Veiksmas esant žemai akumuliatoriaus įtampai",
+    "fsCrtAct": "Veiksmas esant kritinei akumuliatoriaus įtampai",
+    "fenceEnable": "Geozona",
+    "fenceType": "Geozonos tipai",
+    "fenceAction": "Veiksmas pažeidus geozoną",
+    "fenceAltMax": "Geozonos didžiausias aukštis",
+    "fenceRadius": "Geozonos spindulys",
+    "acczP": "Vertikalaus pagreičio P",
+    "acczI": "Vertikalaus pagreičio I"
+  },
+  "opt": {
+    "fsLowAct": {
+      "2": "RTL"
+    },
+    "fsCrtAct": {
+      "1": "Tūpti"
+    },
+    "fenceEnable": {
+      "1": "Įjungta"
+    },
+    "fenceType": {
+      "7": "aukštis, apskritimas, daugiakampis"
+    },
+    "fenceAction": {
+      "3": "SmartRTL, kitaip RTL, kitaip Tūpti"
+    }
+  },
+  "already": "Jau nustatyta",
+  "allSet": "Aparatas jau turi šias reikšmes.",
+  "picked_one": "Pažymėta {{count}} iš {{total}} pakeitimų",
+  "picked_few": "Pažymėta {{count}} iš {{total}} pakeitimų",
+  "picked_many": "Pažymėta {{count}} iš {{total}} pakeitimų",
+  "picked_other": "Pažymėta {{count}} iš {{total}} pakeitimų",
+  "reviewWrite_one": "Peržiūrėti ir įrašyti {{count}} reikšmę",
+  "reviewWrite_few": "Peržiūrėti ir įrašyti {{count}} reikšmes",
+  "reviewWrite_many": "Peržiūrėti ir įrašyti {{count}} reikšmės",
+  "reviewWrite_other": "Peržiūrėti ir įrašyti {{count}} reikšmių",
+  "next": "Po įrašymo",
+  "step1": "Pakybokite AltHold ar Loiter režime minutę, kad aparatas išmoktų savo kybojimo trauką (Stabilize jos neišmoksta). Stebėkite svyravimus ir, jei vibruoja, nutūpkite.",
+  "step2": "Nutūpkite ir disarmuokite, tada droselio mišinį padidinkite iki 0.5 ir nustatykite vertikalaus pagreičio valdiklį pagal išmoktą kybojimo trauką.",
+  "hoverNow": "Išmokta kybojimo trauka: {{value}}",
+  "step3": "Nustatykite harmoninį notch filtrą pagal skrydžio žurnalą:",
+  "step4": "Skraskite autotune kiekvienoje ašyje, tada rezultatą patikrinkite derinimo grafike.",
+  "source": "Iš ArduPilot derinimo vadovo (Setting the Aircraft Up for Tuning). Tai pradiniai taškai tipiniam rėmui; prieš skrendant patikrinkite kiekvieną reikšmę.",
+  "step1Q": "Pakybokite QHOVER ar QLOITER režime minutę, kad aparatas išmoktų VTOL kybojimo trauką. Stebėkite svyravimus ir, jei vibruoja, nutūpkite.",
+  "step4Q": "Skraskite QAUTOTUNE kiekvienoje ašyje, kad sureguliuotumėte kėlimo valdiklį, tada rezultatą patikrinkite derinimo grafike."
+}

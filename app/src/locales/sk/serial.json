@@ -1,0 +1,38 @@
+{
+  "lead": "S čím komunikuje každý sériový port riadiacej jednotky letu: telemetrické rádiá a sprievodné počítače (MAVLink), GPS, prijímače RC, telemetria ESC a ďalšie. Zmeny sa uplatnia po reštarte.",
+  "board": "Doska",
+  "unknownBoard": "neznáme",
+  "thisLink": "Toto spojenie:",
+  "finding": "hľadá sa jeho port…",
+  "notFound": "port nie je známy",
+  "found": {
+    "probe": "overené s vozidlom",
+    "usb": "pripojenie USB",
+    "unknown": "nedá sa určiť"
+  },
+  "checkAgain": "Skontrolovať znova",
+  "unknownHelp": "MavCraft nedokázal určiť, cez ktorý port toto spojenie beží (port môže ignorovať žiadosti o rýchlosť tokov). Každý port MAVLink sa považuje za taký, ktorý ho môže niesť: pred zmenou ho skontrolujte.",
+  "note": {
+    "rcinTwice": "Viac než jeden port je nastavený na RCIN. ArduPilot číta prijímač RC iba z jedného portu.",
+    "usbNotMavlink": "SERIAL0 (zvyčajne USB) nie je nastavený na MAVLink, takže sa pozemná stanica nemôže pripojiť cez USB.",
+    "noMavlink": "Žiadny port nie je nastavený na MAVLink: po reštarte sa nepripojí žiadna pozemná stanica."
+  },
+  "rebootPending": "Reštartujte, aby sa zmeny uplatnili na {{ports}}.",
+  "rebootConfirm": "Reštartovať riadiacu jednotku letu teraz? Spojenie na niekoľko sekúnd prerušíme.",
+  "reboot": "Reštartovať",
+  "port": "Port",
+  "connector": "Konektor",
+  "protocol": "Protokol",
+  "baud": "Baud",
+  "options": "Možnosti",
+  "noOptions": "Žiadne",
+  "pendingOne": "Zmenené: uplatní sa po reštarte",
+  "channelHelp": "Kanál MAVLink: jeho rýchlosti tokov sú parametre SRn (4.7: MAVn+1)",
+  "autoBaud": "Tento protokol zisťuje rýchlosť baudov sám; toto nastavenie sa nepoužíva.",
+  "thisLinkChip": "Toto spojenie",
+  "lockedHelp": "MavCraft je pripojený cez tento port. Ak ho chcete zmeniť, odomknite ho.",
+  "unlockedHelp": "Odomknuté: zmena môže toto spojenie prerušiť po reštarte. Kliknutím ho znova zamknete.",
+  "maybeChip": "Môže ísť o toto spojenie",
+  "maybeHelp": "MavCraft nedokázal určiť, cez ktorý port je pripojený, a tento port hovorí MAVLink.",
+  "footer": "Názvy konektorov pochádzajú z definície dosky v ArduPilot pre túto dosku. Dosky iných výrobcov môžu mať na krytke iné názvy."
+}

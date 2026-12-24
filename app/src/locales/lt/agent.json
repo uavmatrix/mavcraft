@@ -1,0 +1,13 @@
+{
+  "maxAlt": "Didžiausias aukštis virš namų",
+  "maxRadius": "Didžiausias atstumas nuo namų",
+  "maxSpeed": "Didžiausias greitis",
+  "minBattery": "Mažiausia akumuliatoriaus įkrova",
+  "minBatteryHelp": "Nebus naujų judesių žemiau šio lygio, o užduotis žemiau jo grįžta namo.",
+  "maxTilt": "Didžiausias pasvirimas (daugiasraigčiams)",
+  "maxJob": "Ilgiausia užduotis",
+  "copied": "Nukopijuota",
+  "copyFailed": "Nepavyko nukopijuoti",
+  "limitsTitle": "Skrydžio įskiepių ribos",
+  "limitsNote": "Kiekvienas skrendantis įskiepis, įskaitant Agent MCP, lieka šiose ribose: {{appName}} komandų vartai ir priežiūros posistemė jas taiko. Leiskite kiekvieną droną įskiepio puslapyje skiltyje Skrydžio prieiga."
+}
