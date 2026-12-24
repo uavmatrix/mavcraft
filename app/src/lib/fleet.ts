@@ -33,6 +33,7 @@ import { homesResetOnArm, newHomeWatch, rememberHome } from "./homeWatch";
 import { armTimer } from "./instruments";
 import { fmtUnit } from "./units";
 import { linkLabel } from "./linkLabel";
+import { forgetLinkNews, noteLinkBack, noteLinkLost } from "./linkNews";
 import { useLogs } from "./logs";
 import { focusMain, mainOnly, POPOUT } from "./popout";
 import { setShownVehicle } from "./shownVehicle";
@@ -1031,6 +1032,7 @@ async function onEvent(e: CoreEvent) {
       break;
     }
     case "fleetJoined":
+      forgetLinkNews(e.sysid);
       // Its id is taken now: the free id offered on a clash changes.
       void refreshPairing();
       if (f.vehicles.length >= 1) {
@@ -1040,13 +1042,16 @@ async function onEvent(e: CoreEvent) {
       }
       break;
     case "fleetLeft":
+      forgetLinkNews(e.sysid);
       f.set({ selection: f.selection.filter((x) => x !== e.sysid), follow: f.follow === e.sysid ? null : f.follow });
       delete fleetLive.trails[e.sysid];
       forgetModes(e.sysid);
       break;
     case "fleetLink":
-      if (e.health === "lost") s.toast("warn", t("fleet.linkLost", { name: vehicleName(e.sysid) }), { sysid: e.sysid, alarm: true });
-      else if (e.health === "ok" && f.vehicles.find((v) => v.sysid === e.sysid)?.health === "lost") s.toast("ok", t("fleet.linkBack", { name: vehicleName(e.sysid) }));
+      if (e.health === "lost") {
+        noteLinkLost(e.sysid);
+        s.toast("warn", t("fleet.linkLost", { name: vehicleName(e.sysid) }), { sysid: e.sysid, alarm: true, linkLoss: true });
+      } else if (e.health === "ok" && noteLinkBack(e.sysid)) s.toast("ok", t("fleet.linkBack", { name: vehicleName(e.sysid) }));
       break;
     case "fleetStatusText": {
       const m = { severity: e.severity, text: `${vehicleName(e.sysid)}: ${e.text}`, t_ms: Date.now(), from: { sysid: e.sysid, text: e.text } };
