@@ -57,26 +57,6 @@ class MainActivity : TauriActivity() {
   }
 
   inner class Screen {
-    @JavascriptInterface
-    fun nudge(kind: String) = runOnUiThread {
-      val v = page ?: return@runOnUiThread
-      when (kind) {
-        "bottom" -> { v.bottom -= 1; v.requestLayout() }
-        "height" -> {
-          val p = v.layoutParams; val h = p.height
-          p.height = v.height - 1; v.layoutParams = p
-          v.postDelayed({ p.height = h; v.layoutParams = p }, 200)
-        }
-        "width" -> {
-          val p = v.layoutParams; val w = p.width
-          p.width = v.width - 1; v.layoutParams = p
-          v.postDelayed({ p.width = w; v.layoutParams = p }, 200)
-        }
-        "gone" -> { v.visibility = android.view.View.GONE; v.postDelayed({ v.visibility = android.view.View.VISIBLE }, 200) }
-        "zoom" -> { while (v.zoomOut()) {} }
-      }
-    }
-
     /** The strips the cutout takes, in pixels: top, right, bottom, left. */
     @JavascriptInterface
     fun cutout(): String {
@@ -94,6 +74,14 @@ class MainActivity : TauriActivity() {
     if (newConfig.fontScale != fontScale) {
       fontScale = newConfig.fontScale
       view.settings.textZoom = (100 * fontScale).roundToInt()
+    }
+    if (newConfig.densityDpi != density) {
+      density = newConfig.densityDpi
+      // Too early is no use, and a slow device needs seconds.
+      for (ms in longArrayOf(300, 1000, 3000)) view.postDelayed({
+        view.bottom -= 1
+        view.requestLayout()
+      }, ms)
     }
   }
 

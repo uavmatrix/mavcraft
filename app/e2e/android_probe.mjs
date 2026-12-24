@@ -54,10 +54,8 @@ sh(`am start -n ${PKG}/.MainActivity`); await attach(); await sleep(15000);
 await js(`window.__mark='same page';[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Got it')?.click();return 1`); await sleep(1500);
 const size = async (n) => log(n, await js(`const v=window.visualViewport,d=document.documentElement;return {mark:window.__mark||'NEW PAGE',in:[innerWidth,innerHeight],client:[d.clientWidth,d.clientHeight],scroll:d.scrollWidth,screen:[screen.width,screen.height],dpr:devicePixelRatio,vv:[v.width,v.height,v.scale],over:[...document.querySelectorAll('body *')].filter(e=>e.getBoundingClientRect().right>screen.width+1).slice(0,4).map(e=>String(e.className).slice(0,50))}`));
 await size("start 420");
-for (const k of ["none", "none", "bottom", "height", "width", "gone", "zoom"]) {
-  sh("wm density 480"); for (const t of [2, 4, 6]) { await sleep(t * 1000); await size(`${k}: 480 after +${t}s`); }
-  if (k !== "none") { await js(`MavCraftScreen.nudge('${k}');return 1`); for (const t of [1, 3]) { await sleep(t * 1000); await size(`${k}: nudged +${t}s`); } shot(`nudge-${k}`); }
-  sh("wm density reset"); await sleep(5000); await size(`${k}: back at 420`);
-}
-sh("wm density 480"); await sleep(6000); await size("reload: before"); await js(`location.reload();return 1`).catch(() => 0); await sleep(12000); await attach().catch(() => 0); await size("reload: after"); shot("reload"); await back("on Fly after the reload"); await size("still here");
+for (const d of [480, 360, 420, 540, 480, 420]) { sh(`wm density ${d}`); for (const t of [2, 4]) { await sleep(t * 1000); await size(`${d} after +${t}s`); } if (d === 480) shot("d480"); }
+sh("wm density reset"); await sleep(5000); await size("reset");
+sh("settings put system font_scale 1.3"); await sleep(4000); sh("wm density 480"); await sleep(5000); await size("font 1.3 and 480"); await facts("font 1.3 and 480"); shot("both");
+await tap(`document.querySelectorAll('[data-touch-rail] button')[2]`); await sleep(800); await facts("Setup"); await back("in Setup"); await size("end");
 process.exit(0);
