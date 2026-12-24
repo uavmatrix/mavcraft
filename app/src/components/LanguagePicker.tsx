@@ -3,6 +3,18 @@ import { useTranslation } from "react-i18next";
 import { setLanguage } from "../i18n";
 import { LANGUAGES, languageMatches, type LangCode } from "../lib/language";
 
+/**
+ * What a key does in the list: close it, pick the marked language, or mark
+ * another one; null for typing. A key it uses goes no further, so Escape
+ * doesn't also close the drawer around it.
+ */
+export function pickerKey(e: Pick<KeyboardEvent, "key" | "preventDefault">, active: number, count: number): "close" | "pick" | number | null {
+  const does =
+    e.key === "Escape" ? "close" : e.key === "ArrowDown" ? Math.min(active + 1, count - 1) : e.key === "ArrowUp" ? Math.max(active - 1, 0) : e.key === "Enter" && active < count ? "pick" : null;
+  if (does !== null) e.preventDefault();
+  return does;
+}
+
 /** Language picker with search: a button that opens a filterable list of languages. */
 export function LanguagePicker() {
   const { t, i18n } = useTranslation();
@@ -34,18 +46,10 @@ export function LanguagePicker() {
   };
 
   const onKey = (e: React.KeyboardEvent) => {
-    if (e.key === "Escape") {
-      setOpen(false);
-    } else if (e.key === "ArrowDown") {
-      e.preventDefault();
-      setActive((a) => Math.min(a + 1, shown.length - 1));
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setActive((a) => Math.max(a - 1, 0));
-    } else if (e.key === "Enter" && shown[active]) {
-      e.preventDefault();
-      pick(shown[active].code);
-    }
+    const does = pickerKey(e, active, shown.length);
+    if (does === "close") setOpen(false);
+    else if (does === "pick") pick(shown[active].code);
+    else if (does !== null) setActive(does);
   };
 
   return (
