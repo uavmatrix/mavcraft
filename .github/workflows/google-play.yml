@@ -1,9 +1,10 @@
 name: Google Play
 
-# The Android app for Google Play: an app bundle (.aab), from the same project as
-# the APK in android.yml and release.yml. MAVCRAFT_GOOGLE_PLAY makes the difference:
-#   - package com.uavmatrix.mavcraft (the APK stays com.uavmatrix.oxide), see
-#     gen/android/app/build.gradle.kts
+# The Android app for Google Play, the only place users get it from: an app bundle
+# (.aab), from the same project as the test APK in android.yml.
+# MAVCRAFT_GOOGLE_PLAY makes the difference:
+#   - package com.uavmatrix.mavcraft (the test APK is com.uavmatrix.oxide, so both
+#     fit on one phone), see gen/android/app/build.gradle.kts
 #   - no update check at the UAVmatrix Store and no link to it: Google Play allows
 #     no updates but its own
 # Built for every published release, by hand (Actions > Google Play > Run workflow)
@@ -11,8 +12,12 @@ name: Google Play
 # Play Console > Test and release. A workflow of its own, not a part of release.yml,
 # so nothing that goes wrong here can hold back the other downloads.
 #
-# Signing: Google signs what users install. The ANDROID_KEYSTORE secrets (see
-# release.yml) only sign the upload, and every upload needs the same key.
+# Signing: Google signs what users install. These secrets only sign the upload,
+# and every upload needs the same key, so never replace it (keep an offline backup):
+#   ANDROID_KEYSTORE           base64 of the .jks
+#   ANDROID_KEYSTORE_PASSWORD  its store password
+#   ANDROID_KEY_ALIAS          the key's alias in it
+#   ANDROID_KEY_PASSWORD       the key's password
 on:
   workflow_dispatch:
   release:
@@ -83,7 +88,7 @@ jobs:
             printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=pr\nkeyPassword=%s\n' "$jks" "$pw" "$pw" > "$props"
             echo "Throwaway key: this bundle can't be uploaded."
           else
-            echo "::error::set the ANDROID_KEYSTORE secrets (see the top of release.yml): Google Play takes no unsigned bundle"
+            echo "::error::set the ANDROID_KEYSTORE secrets (see the top of google-play.yml): Google Play takes no unsigned bundle"
             exit 1
           fi
       - name: Version
@@ -92,8 +97,8 @@ jobs:
           TAG: ${{ github.event.release.tag_name }}
         # A release has its own version. A build by hand is the next release after the
         # newest stable tag (v0.2.20 -> 0.2.21-test.<run>). Google Play takes each
-        # versionCode once, and only higher ones: same numbers as release.yml, where
-        # 90000-99999 of each version are its pre-releases and release.
+        # versionCode once, and only higher ones: major*10000 + minor*100 + patch, then
+        # five digits, where 90000-99999 are the version's pre-releases and release.
         run: |
           if [ -n "$TAG" ]; then
             version="${TAG#v}"

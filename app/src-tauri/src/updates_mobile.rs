@@ -1,6 +1,7 @@
-//! App updates on Android: the APK comes from the UAVmatrix Store. On iPhone
-//! and iPad TestFlight and the App Store update the app, so it never asks, and
-//! neither does the version from Google Play, which allows no updates but its own.
+//! App updates on Android for the APK the UAVmatrix Store offered until v0.2.36.
+//! Users now get the app from Google Play, which allows no updates but its own, so
+//! that build never asks; nor does the one on iPhone and iPad, which TestFlight and
+//! the App Store update. The Store answers the APK with a page about moving over.
 //!
 //! The check asks the same Store feed as the desktop updater, as platform
 //! `android-<arch>` with bundle `apk`, and gets the newest published version.

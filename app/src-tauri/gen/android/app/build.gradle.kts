@@ -23,9 +23,10 @@ val keystoreProperties = Properties().apply {
     }
 }
 
-// The app on Google Play is a package of its own, com.uavmatrix.mavcraft (google-play.yml
-// sets MAVCRAFT_GOOGLE_PLAY). The APK from the Store and GitHub keeps com.uavmatrix.oxide:
-// it can only update installed apps under that name. Both names are permanent.
+// Users get the app from Google Play as com.uavmatrix.mavcraft (google-play.yml sets
+// MAVCRAFT_GOOGLE_PLAY); that name is permanent. Test builds are com.uavmatrix.oxide, the
+// name of the APK the Store offered until v0.2.36: Google signs the app on Google Play, so
+// a test build of the same name could not be installed beside it or over it.
 val googlePlay = providers.environmentVariable("MAVCRAFT_GOOGLE_PLAY").orNull == "true"
 
 android {

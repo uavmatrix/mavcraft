@@ -109,7 +109,7 @@ Mission Planner and QGroundControl are mature and battle-tested; MavCraft is alp
 | macOS (Apple silicon and Intel, one universal app) | `.dmg` from [Releases](https://github.com/uavmatrix/mavcraft/releases/latest) |
 | Linux (x64) | `.AppImage` or `.deb` from [Releases](https://github.com/uavmatrix/mavcraft/releases/latest) |
 | Linux (arm64, e.g. Raspberry Pi 5) | `_aarch64.AppImage` or `_arm64.deb` from [Releases](https://github.com/uavmatrix/mavcraft/releases/latest) |
-| Android (phones and tablets) | `.apk` from the [MavCraft page on the UAVmatrix Store](https://uavmatrix.com/mavcraft) |
+| Android (phones and tablets) | [Google Play](https://play.google.com/store/apps/details?id=com.uavmatrix.mavcraft) |
 
 Installed desktop apps update themselves from the [UAVmatrix Store](https://uavmatrix.com/products). Update notices are quiet, and an update never installs while a vehicle is armed.
 
