@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Telemetry and video over Wi-Fi: see which network is up, and receive
          UDP sent to broadcast or multicast addresses. -->
@@ -11,6 +12,12 @@
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <!-- Network links only: no USB host, no Bluetooth. -->
     <uses-feature android:name="android.hardware.usb.host" android:required="false" />
+    <!-- The camera only scans a drone's QR code, and its Connect ID can be typed instead. Without
+         these lines Google Play leaves out every device that lacks a rear camera with autofocus:
+         the camera permission asks for the first two, the scanner plugin for the last. -->
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" tools:node="replace" />
 
     <application
         android:icon="@mipmap/ic_launcher"

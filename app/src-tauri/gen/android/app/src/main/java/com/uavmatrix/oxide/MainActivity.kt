@@ -63,6 +63,14 @@ class MainActivity : TauriActivity() {
       val c = ViewCompat.getRootWindowInsets(window.decorView)?.getInsets(WindowInsetsCompat.Type.displayCutout())
       return if (c == null) "" else "${c.top},${c.right},${c.bottom},${c.left}"
     }
+
+    /** The camera that can scan a QR code (src/lib/qrScan.ts): "back", "front" or "" for none. */
+    @JavascriptInterface
+    fun qrCamera(): String = when {
+      packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA) -> "back"
+      packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_FRONT) -> "front"
+      else -> ""
+    }
   }
 
   // The page stays when Android's font or display size changes (AndroidManifest.xml). The web
