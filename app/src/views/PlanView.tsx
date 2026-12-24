@@ -1125,6 +1125,7 @@ export function NumInput({
 }: {
   /** null or NaN: not set, an empty field. */
   value: number | null;
+  /** May leave the value as it is, or take another one: the field shows what it is then. */
   onCommit: (v: number) => void;
   className?: string;
   disabled?: boolean;
@@ -1139,7 +1140,11 @@ export function NumInput({
 }) {
   useUnits((u) => (dim ? u[dim] : "")); // re-render on a unit change
   const value = dim && si !== null ? toDisplay(dim, si) : si;
-  const onCommit = (v: number) => commitSi(dim ? fromDisplay(dim, v) : v);
+  const onCommit = (v: number) => {
+    // First back to the old value: when that doesn't change, nothing else would.
+    setText(shown);
+    commitSi(dim ? fromDisplay(dim, v) : v);
+  };
   const shown = fieldText(value, digits);
   const [text, setText] = useState(shown);
   useEffect(() => setText(shown), [shown]);
@@ -1307,9 +1312,9 @@ const Row = memo(function Row({ i, it, leg, selected, act, dragging, inner = fal
           {def?.p5 ? (
             <NumInput value={it.x} digits={0} locked={inner} title={t(`plan.p.${def.p5.key}`)} onCommit={(v) => onPatch({ x: Math.round(v) })} />
           ) : (
-            <NumInput value={it.x} digits={7} locked={inner} disabled={!hasPos} onCommit={(v) => onPatch({ x: v })} />
+            <NumInput value={it.x} digits={7} locked={inner} disabled={!hasPos} onCommit={(v) => Math.abs(v) <= 90 && onPatch({ x: v })} />
           )}
-          <NumInput value={it.y} digits={7} locked={inner} disabled={!hasPos} onCommit={(v) => onPatch({ y: v })} />
+          <NumInput value={it.y} digits={7} locked={inner} disabled={!hasPos} onCommit={(v) => Math.abs(v) <= 180 && onPatch({ y: v })} />
         </>
       )}
       <NumInput value={it.z} dim="alt" digits={1} locked={inner} disabled={!hasAlt} onCommit={(v) => onPatch({ z: v })} />
