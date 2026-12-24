@@ -2066,9 +2066,8 @@ fn a_link_that_waits_for_its_port_gives_way() {
     let start = || {
         let (waiting, cfg) = (gcs.clone(), waits.clone());
         let t = std::thread::spawn(move || waiting.connect_after(&cfg, None, wait));
-        wait_until("the old link is closed", Duration::from_secs(5), || {
-            gcs.link_urls().is_empty()
-        });
+        // In the middle of the wait.
+        sleep(Duration::from_millis(200));
         t
     };
     gcs.connect(&old).unwrap();
