@@ -499,3 +499,50 @@ fn unplugging_leaves_a_vehicle_it_does_not_drive_alone() {
     });
     joy.shutdown();
 }
+
+/// A servo button held down (a sprayer, a winch) lets go when the joystick
+/// stops or moves to another vehicle, on the vehicle it was pressed for.
+#[test]
+fn a_held_servo_lets_go_when_the_joystick_leaves() {
+    use mavcraft_core::fleet::FleetAction;
+    let (gcs, joy, dev, _sims) = two_vehicles(14700);
+    let mut p = joy.profile("pad");
+    p.buttons = vec![ButtonBinding {
+        input: "b0".into(),
+        action: Action::ServoHold {
+            servo: 9,
+            pwm: 1900,
+            release_pwm: 1100,
+        },
+        hold_ms: 0,
+    }];
+    joy.set_profile("pad", p);
+    let servo9 = |pwm: u16| {
+        wait_until(&format!("servo 9 at {pwm}"), Duration::from_secs(3), || {
+            gcs.telemetry().servo[8] == pwm
+        })
+    };
+
+    dev.set("pad", "b0", 1.0);
+    servo9(1900);
+    joy.disable();
+    servo9(1100);
+
+    dev.set("pad", "b0", 0.0);
+    sleep(Duration::from_millis(200));
+    joy.enable(false).unwrap();
+    dev.set("pad", "b0", 1.0);
+    servo9(1900);
+    gcs.fleet_run(FleetAction::Arm, vec![2]).unwrap();
+    wait_until("vehicle 2 armed", Duration::from_secs(10), || {
+        gcs.fleet().iter().any(|v| v.sysid == 2 && v.armed)
+    });
+    gcs.set_active(2).unwrap();
+    wait_until("waits", Duration::from_secs(2), || {
+        joy.status().waiting.is_some()
+    });
+    sleep(Duration::from_millis(300));
+    gcs.set_active(1).unwrap();
+    servo9(1100);
+    joy.shutdown();
+}

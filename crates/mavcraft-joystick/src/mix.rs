@@ -4,8 +4,8 @@
 use std::collections::HashMap;
 
 use mavcraft_core::mavlink::dialects::ardupilotmega::{
-    GimbalManagerFlags, MavMessage, GIMBAL_MANAGER_SET_PITCHYAW_DATA, MANUAL_CONTROL_DATA,
-    RC_CHANNELS_OVERRIDE_DATA,
+    GimbalManagerFlags, MavCmd, MavMessage, COMMAND_LONG_DATA, GIMBAL_MANAGER_SET_PITCHYAW_DATA,
+    MANUAL_CONTROL_DATA, RC_CHANNELS_OVERRIDE_DATA,
 };
 
 use crate::profile::{AxisCal, ChannelMap, Profile, Source, CHANNELS};
@@ -224,6 +224,23 @@ const RELEASE_HIGH: u16 = u16::MAX - 1;
 pub fn release(sys: u8, comp: u8) -> MavMessage {
     let pwm = std::array::from_fn(|i| Some(if i < 8 { 0 } else { RELEASE_HIGH }));
     rc_override(&pwm, sys, comp)
+}
+
+/// Set a servo of a vehicle that is no longer the active one.
+pub fn set_servo(sys: u8, comp: u8, servo: u8, pwm: u16) -> MavMessage {
+    MavMessage::COMMAND_LONG(COMMAND_LONG_DATA {
+        param1: servo as f32,
+        param2: pwm as f32,
+        param3: 0.0,
+        param4: 0.0,
+        param5: 0.0,
+        param6: 0.0,
+        param7: 0.0,
+        command: MavCmd::MAV_CMD_DO_SET_SERVO,
+        target_system: sys,
+        target_component: comp,
+        confirmation: 0,
+    })
 }
 
 /// Stop every gimbal of a vehicle's gimbal manager (the autopilot) turning:
