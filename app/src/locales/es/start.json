@@ -23,6 +23,7 @@
   "usbFound": "Controladora de vuelo encontrada en {{port}}",
   "firstTitle": "Conecta tu primer dron",
   "firstText": "Conecta su cable o su radio de telemetría, o enciéndelo en esta red. ¿No tienes un dron a mano? Vuela uno simulado.",
+  "firstTextMobile": "Enciéndelo y conéctate a su red, o escanea su código QR en Conexiones. ¿No tienes un dron a mano? Prueba la demo.",
   "pickUp": "Continuar donde lo dejaste",
   "planUnsaved": "Plan en curso",
   "planPoints_one": "{{count}} waypoint, sin guardar todavía",

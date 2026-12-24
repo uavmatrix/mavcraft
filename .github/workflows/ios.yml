@@ -1,0 +1,281 @@
+name: iOS
+
+# iPhone and iPad app (Tauri 2 iOS), built from the same core and UI.
+#   simulator:  on PRs that touch the iOS parts: a debug build with a small test
+#               script in its page, driven on an iPhone and an iPad simulator
+#               against a simulated vehicle and an RTP/H.264 stream
+#               (app/e2e/ios_smoke.mjs). Screenshots are kept 1 day.
+#   testflight: for every published release, and by hand (Actions > iOS > Run
+#               workflow): a signed build, sent to App Store Connect. Testers get
+#               it in the TestFlight app once Apple has processed it (usually 10
+#               to 30 minutes). A workflow of its own, not a part of release.yml,
+#               so nothing that goes wrong here or at Apple can hold back the
+#               desktop and Android release.
+#
+# Signing is done by Apple ("cloud signing"): no certificate or profile to keep,
+# only an App Store Connect team key with the Admin role. Repository secrets:
+#   IOS_API_KEY       its key id
+#   IOS_API_KEY_P8    contents of AuthKey_XXXX.p8
+#   APPLE_API_ISSUER  issuer id (the same as for macOS notarization)
+# They never reach a pull_request run. Without them the upload is skipped with a
+# warning. See docs/code-signing.md.
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+  pull_request:
+    paths:
+      - "app/src-tauri/gen/apple/**"
+      - "app/src-tauri/src/ios.rs"
+      - "app/src-tauri/Cargo.toml"
+      - "app/src-tauri/tauri.conf.json"
+      - "app/src-tauri/tauri.ios.conf.json"
+      - "app/src-tauri/Info.ios.plist"
+      - "app/src/lib/platform.ts"
+      - "app/src/lib/resumed.ts"
+      - "app/src/lib/safeArea.ts"
+      - "app/src/components/DemoCamera.tsx"
+      - "app/e2e/ios_*"
+      - "scripts/ios-project.mjs"
+      - ".github/workflows/ios.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.event.release.tag_name || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  simulator:
+    name: ${{ matrix.device }} simulator
+    if: github.event_name == 'pull_request'
+    # A machine for each: one with 7 GB of memory froze on the second device.
+    strategy:
+      fail-fast: false
+      matrix:
+        device: ["iPhone 16 Pro", "iPad mini (A17 Pro)"]
+    # Apple silicon, even if GitHub has none free at times: re-run it then. On
+    # an Intel one the simulators are too slow to test anything. With iOS 18:
+    # the simulators of iOS 26 need more memory than these machines have.
+    runs-on: macos-15
+    timeout-minutes: 50
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios-sim
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ios-sim
+          cache-on-failure: true
+      - name: XcodeGen and ffmpeg
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+          HOMEBREW_NO_INSTALL_CLEANUP: 1
+        run: |
+          for p in xcodegen ffmpeg; do command -v "$p" >/dev/null || brew install --quiet "$p"; done
+      - name: Install UI dependencies
+        working-directory: app
+        run: npm ci
+      - name: Xcode project
+        run: node scripts/ios-project.mjs
+      - name: Build (debug, with the test script in the page)
+        working-directory: app
+        run: npx tauri ios build --debug --target aarch64-sim --config '{"build":{"beforeBuildCommand":"npm run build && node e2e/ios_inject.mjs"}}'
+      - name: Simulated vehicle
+        run: cargo build -p mavcraft-sim --example pair_demo
+      - name: Make room
+        # Xcode's and Cargo's helpers stay behind and hold memory the simulators need.
+        run: |
+          pkill -f XCBBuildService || true
+          pkill -f sourcekit || true
+          app=$(find app/src-tauri/gen/apple/build -maxdepth 4 -name '*.app' -type d | head -1)
+          [ -n "$app" ] || { find app/src-tauri/gen/apple/build -maxdepth 4; exit 1; }
+          echo "APP=$app" >> "$GITHUB_ENV"
+          echo "OUT=$RUNNER_TEMP/ios-smoke" >> "$GITHUB_ENV"
+          sysctl hw.memsize hw.ncpu vm.swapusage
+      - name: Start the test
+        run: |
+          mkdir -p "$OUT"
+          nohup bash app/e2e/ios_drive.sh 25 "$APP" target/debug/examples/pair_demo "$OUT" "${{ matrix.device }}" 18 > "$OUT/test.log" 2>&1 < /dev/null &
+      - name: Simulator starts
+        if: (success() || failure()) && env.APP != ''
+        timeout-minutes: 9
+        run: bash app/e2e/ios_wait.sh "$OUT" simulator
+      - name: App opens
+        if: (success() || failure()) && env.APP != ''
+        timeout-minutes: 6
+        run: bash app/e2e/ios_wait.sh "$OUT" page
+      - name: Clear of the camera cutout and corners
+        if: (success() || failure()) && env.APP != ''
+        timeout-minutes: 4
+        run: bash app/e2e/ios_wait.sh "$OUT" edges
+      - name: Connects to a vehicle over UDP
+        if: (success() || failure()) && env.APP != ''
+        timeout-minutes: 3
+        run: bash app/e2e/ios_wait.sh "$OUT" vehicle
+      - name: Plays its video
+        if: (success() || failure()) && env.APP != ''
+        timeout-minutes: 4
+        run: bash app/e2e/ios_wait.sh "$OUT" video
+      - name: Picks both up again after the background
+        if: (success() || failure()) && env.APP != ''
+        timeout-minutes: 4
+        run: bash app/e2e/ios_wait.sh "$OUT" resume
+      - name: Vehicle takes off on command
+        if: (success() || failure()) && env.APP != ''
+        timeout-minutes: 4
+        run: bash app/e2e/ios_wait.sh "$OUT" takeoff
+      - name: Demo flies
+        if: (success() || failure()) && env.APP != ''
+        timeout-minutes: 7
+        run: bash app/e2e/ios_wait.sh "$OUT" demo
+      - name: Demo's map
+        if: (success() || failure()) && env.APP != ''
+        timeout-minutes: 4
+        run: bash app/e2e/ios_wait.sh "$OUT" map
+      - name: Demo's plan
+        if: (success() || failure()) && env.APP != ''
+        timeout-minutes: 4
+        run: bash app/e2e/ios_wait.sh "$OUT" plan
+      - name: Demo's camera
+        if: (success() || failure()) && env.APP != ''
+        timeout-minutes: 2
+        run: bash app/e2e/ios_wait.sh "$OUT" camera
+      - name: The app's own log
+        if: always()
+        run: tail -n 60 "$OUT"/{link,demo}.{err,log} || true
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-smoke-${{ strategy.job-index }}-${{ github.sha }}
+          retention-days: 1
+          path: ${{ runner.temp }}/ios-smoke/*.png
+
+  testflight:
+    name: TestFlight
+    # px4-sitl-* releases hold the Simulator's PX4 archives, not the app.
+    if: github.event_name != 'pull_request' && !startsWith(github.event.release.tag_name, 'px4-sitl-')
+    # Intel: GitHub always has one of these free, and what it builds is the same.
+    runs-on: macos-26-intel
+    timeout-minutes: 120
+    steps:
+      - name: Apple key present?
+        id: key
+        env:
+          HAS_KEY: ${{ secrets.IOS_API_KEY != '' && secrets.IOS_API_KEY_P8 != '' && secrets.APPLE_API_ISSUER != '' }}
+        run: |
+          echo "ok=$HAS_KEY" >> "$GITHUB_OUTPUT"
+          if [ "$HAS_KEY" != true ]; then
+            echo "::warning::iPhone and iPad build skipped: set IOS_API_KEY, IOS_API_KEY_P8 and APPLE_API_ISSUER (see the top of ios.yml)"
+          fi
+      - uses: actions/checkout@v7
+        if: steps.key.outputs.ok == 'true'
+      - uses: actions/setup-node@v7
+        if: steps.key.outputs.ok == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.key.outputs.ok == 'true'
+        with:
+          targets: aarch64-apple-ios
+      - uses: Swatinem/rust-cache@v2
+        if: steps.key.outputs.ok == 'true'
+        with:
+          key: release-ios-arm64
+      - name: Install XcodeGen and the UI dependencies
+        if: steps.key.outputs.ok == 'true'
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
+          echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+          cd app && npm ci
+      - name: Version
+        if: steps.key.outputs.ok == 'true'
+        id: version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        # A release has its own version. A test build is the next release after the
+        # newest stable tag (v0.2.20 -> 0.2.21-test.<run>). Apple takes three numbers
+        # only, and a build number that is new for them: the time in UTC.
+        run: |
+          if [ -n "$TAG" ]; then
+            version="${TAG#v}"
+            if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+              echo "::error::Release tag $TAG is not a version like v1.2.3 or v1.2.3-beta.1"
+              exit 1
+            fi
+          else
+            last=$(git ls-remote --tags --refs origin 'v*' | sed 's|.*refs/tags/v||' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+            IFS=. read -r major minor patch <<< "${last:-0.1.0}"
+            version="$major.$minor.$((patch + 1))-test.$GITHUB_RUN_NUMBER"
+          fi
+          { echo "apple=${version%%-*}"; echo "build=$(date -u +%Y%m%d%H%M)"; } >> "$GITHUB_OUTPUT"
+          # Same places release.yml sets it: the workspace version (the app reads it) and package.json.
+          V="$version" perl -0pi -e 's/^version = ".*?"/version = "$ENV{V}"/m' Cargo.toml
+          cargo update --workspace
+          (cd app && npm version "$version" --no-git-tag-version --allow-same-version >/dev/null)
+          echo "Building $version"
+      - name: Build and sign
+        if: steps.key.outputs.ok == 'true'
+        working-directory: app
+        env:
+          APPLE_API_KEY: ${{ secrets.IOS_API_KEY }}
+          APPLE_API_KEY_P8: ${{ secrets.IOS_API_KEY_P8 }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_DEVELOPMENT_TEAM: H59TBWZZ56
+          VERSION: ${{ steps.version.outputs.apple }}
+          BUILD: ${{ steps.version.outputs.build }}
+        run: |
+          # altool looks for the key here.
+          keys="$HOME/.appstoreconnect/private_keys"
+          mkdir -p "$keys"
+          (umask 077; printf '%s\n' "$APPLE_API_KEY_P8" > "$keys/AuthKey_$APPLE_API_KEY.p8")
+          export APPLE_API_KEY_PATH="$keys/AuthKey_$APPLE_API_KEY.p8"
+          unset APPLE_API_KEY_P8
+          node ../scripts/ios-project.mjs
+          node ../scripts/third-party-notices.mjs --out app/src-tauri/THIRD_PARTY_NOTICES.txt
+          npx tauri ios build --export-method app-store-connect --config "{\"version\":\"$VERSION\",\"bundle\":{\"iOS\":{\"bundleVersion\":\"$BUILD\"},\"resources\":{\"THIRD_PARTY_NOTICES.txt\":\"THIRD_PARTY_NOTICES.txt\",\"../../LICENSE\":\"LICENSE.txt\"}}}"
+      - name: What was built
+        if: steps.key.outputs.ok == 'true'
+        id: ipa
+        env:
+          VERSION: ${{ steps.version.outputs.apple }}
+        run: |
+          ipa=$(find app/src-tauri/gen/apple/build -name '*.ipa' | head -1)
+          [ -n "$ipa" ] || { echo "::error::no .ipa"; find app/src-tauri/gen/apple/build -maxdepth 3; exit 1; }
+          echo "file=$ipa" >> "$GITHUB_OUTPUT"
+          ls -la "$ipa"
+          unzip -q "$ipa" -d "$RUNNER_TEMP/ipa"
+          app=$(ls -d "$RUNNER_TEMP"/ipa/Payload/*.app)
+          for k in CFBundleDisplayName CFBundleIdentifier CFBundleShortVersionString CFBundleVersion MinimumOSVersion; do
+            echo "$k: $(plutil -extract "$k" raw "$app/Info.plist" 2>/dev/null)" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+          # A wrong number can't be taken back at Apple: a higher one than the
+          # release blocks every version below it.
+          got=$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")
+          [ "$got" = "$VERSION" ] || { echo "::error::the app says version $got, not $VERSION"; exit 1; }
+          codesign -dv --verbose=2 "$app" 2>&1 | grep -E 'Authority|TeamIdentifier' || true
+          codesign -d --entitlements - --xml "$app" 2>/dev/null | plutil -p - || true
+          ls -la "$app"
+      - name: Send to App Store Connect
+        if: steps.key.outputs.ok == 'true'
+        env:
+          KEY: ${{ secrets.IOS_API_KEY }}
+          ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: xcrun altool --upload-app --type ios --file "${{ steps.ipa.outputs.file }}" --apiKey "$KEY" --apiIssuer "$ISSUER"
+      - name: Remove the key
+        if: always()
+        run: rm -rf "$HOME/.appstoreconnect"

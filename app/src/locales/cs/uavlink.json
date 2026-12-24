@@ -2,7 +2,7 @@
   "scanHelp": "Naskenujte QR kód na stránce Vzdálený přístup dronu ({{brand}}) pro připojení.",
   "scan": {
     "button": "Skenovat QR",
-    "denied": "Přístup ke kameře je vypnutý. Povolte jej pro tuto aplikaci v nastavení Androidu, aby šlo skenovat QR kódy.",
+    "denied": "Přístup ke kameře je vypnutý. Povolte jej pro tuto aplikaci v nastavení zařízení, aby šlo skenovat QR kódy.",
     "notDrone": "Tento QR kód není dron {{brand}}. Naskenujte ten na stránce Vzdálený přístup dronu."
   },
   "section": "Přímé spojení {{brand}}",

@@ -1,6 +1,8 @@
 {
   "title": "Sværmtilstand er i alpha-test",
   "body": "{{appName}}s sværmtilstand er i alpha. Forvent fejl, og test uden propeller monteret eller på et sikkert område. Hold en pilot klar til at overtage manuel styring af hvert køretøj. Hvert køretøjs failsafes gælder stadig.",
+  "titlePlain": "Flere droner på én gang",
+  "bodyPlain": "Test uden propeller monteret eller på et sikkert område. Hold en pilot klar til at overtage manuel styring af hvert køretøj. Hvert køretøjs failsafes gælder stadig.",
   "dontShow": "Vis ikke igen",
   "ok": "Forstået"
 }

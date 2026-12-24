@@ -609,6 +609,28 @@ fn tcp_link_comes_back_after_the_vehicle_restarts() {
     gcs.disconnect();
 }
 
+/// An iPhone froze the app and took its sockets: the links are opened again,
+/// and the vehicle stays.
+#[test]
+fn links_are_reopened_after_the_app_was_frozen() {
+    let (_sim, gcs, events) = setup(15773, true);
+    let sysid = gcs.telemetry().sysid;
+    gcs.resumed();
+    assert!(gcs.is_reconnecting());
+    assert_eq!(gcs.telemetry().sysid, sysid);
+    wait_until("told the UI", Duration::from_secs(2), || {
+        events
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|e| matches!(e, CoreEvent::LinkReconnecting { .. }))
+    });
+    gcs.disconnect();
+    // Nothing open: nothing to reopen.
+    gcs.resumed();
+    assert!(!gcs.is_reconnecting());
+}
+
 #[test]
 fn disconnect_stops_a_reconnect() {
     let port = 15772;

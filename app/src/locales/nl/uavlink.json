@@ -2,7 +2,7 @@
   "scanHelp": "Scan de QR-code op de pagina Externe toegang van de drone ({{brand}}) om te verbinden.",
   "scan": {
     "button": "QR scannen",
-    "denied": "Cameratoegang staat uit. Sta die voor deze app toe in de Android-instellingen om QR-codes te scannen.",
+    "denied": "Cameratoegang staat uit. Sta die voor deze app toe in de instellingen van het apparaat om QR-codes te scannen.",
     "notDrone": "Die QR-code hoort niet bij een {{brand}}-drone. Scan de code op de pagina Externe toegang van de drone."
   },
   "section": "{{brand}} directe verbinding",

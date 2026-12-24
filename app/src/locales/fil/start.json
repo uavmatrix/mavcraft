@@ -22,6 +22,7 @@
   "usbFound": "May nakitang flight controller sa {{port}}",
   "firstTitle": "Ikonekta ang unang drone mo",
   "firstText": "Isaksak ang cable o telemetry radio, o paandarin ito sa network na ito. Walang drone? Lumipad ng simulated na drone.",
+  "firstTextMobile": "Paandarin ito at sumali sa network nito, o i-scan ang QR code nito sa Mga koneksyon. Walang drone? Subukan ang demo.",
   "pickUp": "Ituloy kung saan ka tumigil",
   "planUnsaved": "Plano na ginagawa",
   "planPoints_one": "{{count}} waypoint, hindi pa na-save",

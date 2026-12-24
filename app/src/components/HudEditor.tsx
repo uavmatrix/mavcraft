@@ -398,6 +398,7 @@ function Editor({
 
   return createPortal(
     <div
+      data-full-screen
       className="fixed inset-0 z-1400 flex bg-black/75 backdrop-blur-[2px]"
       role="dialog"
       aria-label={t("hudEdit.title")}

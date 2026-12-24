@@ -1,9 +1,10 @@
 // Shown when Add vehicle opens with a vehicle already connected (swarm mode)
 // and says the mode is alpha. Not shown in Demo mode, and never hides the safety
-// text. The backdrop is data-modal so the drawer under it stays open. "Do not show again" is saved in lib/swarmAlpha.ts.
+// text (on iPhone and iPad it is only the safety text). The backdrop is data-modal so the drawer under it stays open. "Do not show again" is saved in lib/swarmAlpha.ts.
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlaskConical } from "lucide-react";
+import { isIOS } from "../lib/platform";
 import { useSwarmAlpha } from "../lib/swarmAlpha";
 import { useApp } from "../lib/store";
 
@@ -39,10 +40,10 @@ export function SwarmAlphaNotice() {
           <FlaskConical size={16} className="mt-0.5 shrink-0 text-warn" aria-hidden />
           <div className="min-w-0">
             <div id="alpha-title" className="text-[14px] font-semibold">
-              {t("alpha.title")}
+              {t(isIOS ? "alpha.titlePlain" : "alpha.title")}
             </div>
             <p id="alpha-body" className="text-[12px] text-muted mt-1">
-              {t("alpha.body")}
+              {t(isIOS ? "alpha.bodyPlain" : "alpha.body")}
             </p>
           </div>
         </div>

@@ -19,6 +19,7 @@ Write clean-room code. Don't copy code from Mission Planner, QGroundControl or o
 | `plugins/` | Example plugins. `plugins/example-line-sensor` is an example driver (Rust to WebAssembly); `plugins/example-native-hello` an example full-access program; `plugins/example-orbit` an example flying plugin. The Agent MCP (MCP server over HTTP and stdio for outside AI agents) is a full-access plugin in the `uavmatrix/mavcraft-plugins` registry, built on the host API only. |
 | `packages/plugin-sdk` | The SDK every UI plugin gets at `_sdk/mavcraft.js` (MIT). See `docs/plugins.md`. |
 | `app/src-tauri` | Tauri shell and commands. Crate `mavcraft`, lib `mavcraft_lib`. |
+| `app/src-tauri/gen/android`, `gen/apple` | The Android project, and the XcodeGen spec of the iPhone and iPad project: on a Mac, `node scripts/ios-project.mjs` writes the Xcode project (not in the repo), then `npx tauri ios dev` or `npx tauri ios build` in `app/`. |
 | `app/src` | UI: `views/` (Fly, Plan, Setup, Params, Tools), `components/` (drawers, HUD, map layers), `lib/` (state and logic, with tests). |
 | `scripts/` | Branding, licence check and third-party notices, OG image, Store update upload. |
 | `branding.toml` | The only place the display name lives. |
@@ -76,7 +77,7 @@ node scripts/check-branding.mjs
 
 The display name, short name, tagline, company and help links live in `branding.toml`. `npm run branding` writes them into `tauri.conf.json` and `app/src/branding.json` (`npm run dev` and `npm run build` do it for you). `scripts/check-branding.mjs` fails if the display name appears in any other tracked file except Markdown.
 
-Crate and package names (`mavcraft`, `mavcraft-*`) and the app identifier `com.uavmatrix.oxide` are separate from the display name. The app was called Oxide until December 2026; the identifier kept that name on purpose, because installed apps update and keep their settings only while it stays the same. Don't change it. Other deliberate leftovers of the old name: the NTRIP keychain service (`app/src-tauri/src/rtk.rs`), the `oxide.*` settings migration (`app/src/lib/renameMigration.ts`), `oxide-tiles` packs on import, and the Windows installer hook that removes an old "Oxide GCS" install (`app/src-tauri/installer/hooks.nsh`).
+Crate and package names (`mavcraft`, `mavcraft-*`) and the app identifier `com.uavmatrix.oxide` are separate from the display name. The app was called Oxide until December 2026; the identifier kept that name on purpose, because installed apps update and keep their settings only while it stays the same. Don't change it. The iPhone and iPad app came later and is `com.uavmatrix.mavcraft` (`app/src-tauri/tauri.ios.conf.json`), which is just as permanent. Other deliberate leftovers of the old name: the NTRIP keychain service (`app/src-tauri/src/rtk.rs`), the `oxide.*` settings migration (`app/src/lib/renameMigration.ts`), `oxide-tiles` packs on import, and the Windows installer hook that removes an old "Oxide GCS" install (`app/src-tauri/installer/hooks.nsh`).
 
 ## Tests
 
@@ -101,6 +102,7 @@ Crate and package names (`mavcraft`, `mavcraft-*`) and the app identifier `com.u
 ## Workflows and releases
 
 - Workflows default to a read-only token and widen it per job. Workflows with secrets (`release.yml`) never run on `pull_request`, and nothing uses `pull_request_target` with a checkout of PR code.
+- `ios.yml`: on PRs that touch the iOS parts, drives a debug build on an iPhone and an iPad simulator (`app/e2e/ios_smoke.mjs`: safe area, a vehicle over UDP, video, and both again after the app was frozen). For every published release, and by hand, it builds the signed app and sends it to App Store Connect (TestFlight).
 - `build.yml`: unsigned installers for Windows, macOS and Linux, run by hand, kept 3 days.
 - Releases: Release Drafter keeps a draft release up to date from merged PRs (label `bump:minor` or `bump:major` for a bigger bump). Publishing it runs `release.yml`, which sets the version from the tag, builds signed installers for all three platforms, attaches them to the release and uploads updates to the UAVmatrix Store. Tags like `v0.3.0-beta.1`, or a pre-release, go to the beta channel.
 - Store uploads (`scripts/publish-update.sh`) send files over 16 MB in parts, because Cloudflare in front of the Store times out (524) or refuses one request of ~100 MB. If a release attached its installers but its Store upload failed, run `store-upload.yml` (Actions › Store upload from a release) with the tag and platform; it sends that release's files with main's script and publishes the platform, without rebuilding or touching the tag.

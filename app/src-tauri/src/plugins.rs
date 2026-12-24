@@ -404,9 +404,25 @@ fn load_index(h: &Host) -> CachedIndex {
     }
 }
 
+/// Apple lets an app download data (themes, voices, map layers), but no code:
+/// on iPhone and iPad only packs without scripts are listed and installed.
+fn runs_here(m: &Manifest) -> bool {
+    !cfg!(target_os = "ios") || data_only(m)
+}
+
+fn data_only(m: &Manifest) -> bool {
+    m.kind == Kind::Pack && m.scripts.is_empty()
+}
+
 fn view(h: &Host, c: &CachedIndex) -> IndexView {
     IndexView {
-        entries: c.index.latest(&h.version).into_iter().cloned().collect(),
+        entries: c
+            .index
+            .latest(&h.version)
+            .into_iter()
+            .filter(|e| runs_here(&e.manifest))
+            .cloned()
+            .collect(),
         blocked: c.index.blocked.clone(),
         fetched: c.fetched_unix,
         error: c.error.clone(),
@@ -486,6 +502,9 @@ pub async fn plugins_install(
             .cloned()
             .ok_or_else(|| io_err(format!("{id} {version} isn't in the plugin list")))?
     };
+    if !runs_here(&entry.manifest) {
+        return Err(io_err("this plugin can't run on iPhone and iPad"));
+    }
     if !entry.manifest.permissions.iter().all(|p| acked.contains(p)) {
         return Err(io_err("every permission must be agreed to"));
     }
@@ -653,6 +672,9 @@ pub async fn plugins_rollback(app: AppHandle, id: String) -> CmdResult<PluginsSt
 /// allows unverified plugins on real drones.
 #[tauri::command]
 pub async fn plugins_sideload(path: Option<String>) -> CmdResult<Option<PluginsState>> {
+    if cfg!(target_os = "ios") {
+        return Err(io_err("plugins load from a folder on other devices only"));
+    }
     let h = host()?;
     let dir = match path {
         Some(p) => PathBuf::from(p),
@@ -1705,6 +1727,21 @@ mod tests {
         );
         assert!(fetch_body(None, Some("text/xml".into())).is_err());
         assert!(fetch_body(Some("x".repeat(MAX_FETCH_BODY + 1)), None).is_err());
+    }
+
+    #[test]
+    fn only_packs_without_scripts_are_data_only() {
+        let m = |rest: &str| {
+            Manifest::parse(&format!(
+                "id = \"com.example.a\"\nname = \"A\"\nversion = \"1.0.0\"\napi = 1\nauthor = \"A\"\nlicense = \"MIT\"\ndescription = \"A.\"\n{rest}"
+            ))
+            .unwrap()
+        };
+        let mut pack =
+            m("kind = \"pack\"\n[[themes]]\nid = \"dusk\"\nname = \"Dusk\"\nbase = \"dark\"\n");
+        assert!(data_only(&pack));
+        pack.kind = Kind::Ui;
+        assert!(!data_only(&pack));
     }
 
     #[test]

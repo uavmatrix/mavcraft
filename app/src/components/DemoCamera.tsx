@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { watchCanvasSize } from "../lib/canvasSize";
+import { isIOS } from "../lib/platform";
 import { live } from "../lib/store";
 import { approachDeg360, wrapPi } from "../lib/angles";
 
@@ -29,10 +30,38 @@ const isWater = (n: number, e: number) => n < -420 + 90 * Math.sin(e / 260);
 /** Footage for each demo camera: 1 orbits the village, 2 looks straight down from a gimbal. */
 export const DEMO_CLIPS = { 1: "demo/camera-1.mp4", 2: "demo/camera-2.mp4" } as const;
 
+/**
+ * Where to play a clip from. An iPhone and iPad only play a video they can ask
+ * for in pieces, and the app's own files don't come that way: they get it whole.
+ */
+function useClip(clip: 1 | 2, failed: () => void): string | undefined {
+  const file = import.meta.env.BASE_URL + DEMO_CLIPS[clip];
+  const [whole, setWhole] = useState<string>();
+  useEffect(() => {
+    if (!isIOS) return;
+    let url = "";
+    let gone = false;
+    fetch(file)
+      .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
+      .then((b) => {
+        if (gone) return;
+        url = URL.createObjectURL(b.type === "video/mp4" ? b : new Blob([b], { type: "video/mp4" }));
+        setWhole(url);
+      })
+      .catch(() => !gone && failed());
+    return () => {
+      gone = true;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [file]); // eslint-disable-line react-hooks/exhaustive-deps
+  return isIOS ? whole : file;
+}
+
 /** `label`: name the view as a demo camera (when no HUD over it does). */
 export function DemoCamera({ compact = false, label = true, clip = 1 }: { compact?: boolean; label?: boolean; clip?: 1 | 2 }) {
   const { t } = useTranslation();
   const [failed, setFailed] = useState(false);
+  const src = useClip(clip, () => setFailed(true));
   return (
     <>
       {failed ? (
@@ -40,7 +69,7 @@ export function DemoCamera({ compact = false, label = true, clip = 1 }: { compac
       ) : (
         <video
           className="absolute inset-0 w-full h-full object-cover"
-          src={import.meta.env.BASE_URL + DEMO_CLIPS[clip]}
+          src={src}
           autoPlay
           loop
           muted

@@ -2,7 +2,7 @@
   "scanHelp": "Quét mã QR trên trang Truy cập từ xa của drone ({{brand}}) để kết nối.",
   "scan": {
     "button": "Quét QR",
-    "denied": "Quyền truy cập camera đang tắt. Hãy cho phép ứng dụng này trong cài đặt Android để quét mã QR.",
+    "denied": "Quyền truy cập camera đang tắt. Hãy cho phép ứng dụng này trong cài đặt thiết bị để quét mã QR.",
     "notDrone": "Mã QR này không phải của drone {{brand}}. Hãy quét mã trên trang Truy cập từ xa của drone."
   },
   "section": "Kết nối trực tiếp {{brand}}",

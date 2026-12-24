@@ -1,6 +1,8 @@
 {
   "title": "Svermmodus er under alfatesting",
   "body": "{{appName}}s svermmodus er i alfa. Forvent feil, og test uten propeller på eller i et trygt område. Hold en pilot klar til å ta manuell styring av hvert fartøy. Hvert fartøys failsafe gjelder fortsatt.",
+  "titlePlain": "Flere droner samtidig",
+  "bodyPlain": "Test uten propeller på eller i et trygt område. Hold en pilot klar til å ta manuell styring av hvert fartøy. Hvert fartøys failsafe gjelder fortsatt.",
   "dontShow": "Ikke vis igjen",
   "ok": "Forstått"
 }

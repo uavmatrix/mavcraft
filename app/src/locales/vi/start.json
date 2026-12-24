@@ -21,6 +21,7 @@
   "usbFound": "Tìm thấy bộ điều khiển bay trên {{port}}",
   "firstTitle": "Kết nối drone đầu tiên",
   "firstText": "Cắm cáp hoặc bộ radio telemetry, hoặc bật drone trong mạng này. Không có drone trong tay? Hãy bay thử một drone mô phỏng.",
+  "firstTextMobile": "Bật drone và vào mạng của nó, hoặc quét mã QR của nó trong Kết nối. Không có drone trong tay? Hãy thử bản demo.",
   "pickUp": "Tiếp tục từ chỗ bạn đã dừng",
   "planUnsaved": "Kế hoạch đang làm",
   "planPoints_other": "{{count}} điểm đường bay, chưa lưu",

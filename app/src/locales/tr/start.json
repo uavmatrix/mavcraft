@@ -22,6 +22,7 @@
   "usbFound": "{{port}} üzerinde uçuş kontrolcüsü bulundu",
   "firstTitle": "İlk aracınızı bağlayın",
   "firstText": "Kablosunu veya telemetri radyosunu takın ya da bu ağda açın. Elinizde araç yoksa simüle edilmiş bir aracı uçurun.",
+  "firstTextMobile": "Açın ve ağına katılın ya da Bağlantılar altında QR kodunu tarayın. Elinizde araç yoksa demoyu deneyin.",
   "pickUp": "Kaldığınız yerden devam edin",
   "planUnsaved": "Plan hazırlanıyor",
   "planPoints_one": "{{count}} rota noktası, henüz kaydedilmedi",

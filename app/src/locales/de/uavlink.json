@@ -2,7 +2,7 @@
   "scanHelp": "Scannen Sie den QR-Code auf der Seite Remote Access der Drohne ({{brand}}), um sich zu verbinden.",
   "scan": {
     "button": "QR scannen",
-    "denied": "Kamerazugriff ist aus. Erlauben Sie ihn für diese App in den Android-Einstellungen, um QR-Codes zu scannen.",
+    "denied": "Kamerazugriff ist aus. Erlauben Sie ihn für diese App in den Geräteeinstellungen, um QR-Codes zu scannen.",
     "notDrone": "Dieser QR-Code gehört nicht zu einer {{brand}}-Drohne. Scannen Sie den Code auf der Seite Remote Access der Drohne."
   },
   "section": "{{brand}}-Direktverbindung",

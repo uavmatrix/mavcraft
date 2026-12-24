@@ -3485,6 +3485,8 @@ dependencies = [
  "mavcraft-sim",
  "mavcraft-tiles",
  "mavcraft-video",
+ "objc2",
+ "objc2-ui-kit",
  "reqwest",
  "rfd",
  "serde",

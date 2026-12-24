@@ -9,6 +9,7 @@
 //
 // Live values are painted straight into the DOM four times a second, so
 // telemetry never re-renders the palette.
+import { isMobile } from "../lib/platform";
 import { changeMode, takeoffOrArm, missionOrArm } from "../lib/armFirst";
 import { canSwapView } from "../lib/swapView";
 import { openAddDrone, shownSysid, stopAll, useFleet, vehicleName } from "../lib/fleet";
@@ -871,7 +872,7 @@ function buildItems(
     if (p.manifest) out.push({ id: `plugin.page.${p.id}`, group: "plugins", label: pluginName(p.manifest), crumb: t("nav.plugins"), keywords: "plugin page settings", run: () => void openPluginPage(p.id) });
 
   // Settings: each drawer, and each setting in it (opens the drawer at that row).
-  (["vehicle", "outputs", "preflight", "safety", "alerts", "video", "link", "sim", "map", "status", "share", "assistant", "logs", "app", "help"] as DrawerId[]).forEach((d) =>
+  (["vehicle", "outputs", "preflight", "safety", "alerts", "video", "link", "sim", "map", "status", "share", "assistant", "logs", "app", "help"] as DrawerId[]).filter((d) => d !== "sim" || !isMobile).forEach((d) =>
     out.push({ id: `drawer.${d}`, group: "settings", label: t(`drawer.${d}`), crumb: t("palette.drawer"), keywords: t(`palette.kw.${d}`, { defaultValue: "" }), run: drawer(d) }),
   );
   for (const e of SETTINGS_INDEX) {

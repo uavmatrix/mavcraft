@@ -66,6 +66,8 @@ function watchedLink(): string | undefined {
 
 /** Start a simulator (`start`) and mark the app as in demo. */
 export async function startSim(start: () => Promise<void>, okKey = "demo.started"): Promise<boolean> {
+  // A second press while it starts: two at once would leave a demo that isn't labelled as one.
+  if (starting) return false;
   const s = useApp.getState();
   starting = true;
   endedWhileStarting = false;

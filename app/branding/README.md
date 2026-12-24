@@ -30,6 +30,10 @@ The last two steps swap in the small-size variant so the taskbar and tray icons 
 
 The OpenGraph image shows the product name as text. Its source is `og-image.html`. If the name, tagline or company in `branding.toml` changes, re-export it, and the README wordmark, from the repo root with `node scripts/export-og-image.mjs` (needs Playwright with Chromium).
 
+## iPhone and iPad
+
+`logo-ios.svg` is the same icon without rounded corners (iOS cuts them) and with room around the mark. `NODE_PATH=$(npm root -g) node scripts/export-ios-images.mjs` (needs Playwright with Chromium) writes the default, dark and tinted app icons and the launch screen's mark into `src-tauri/gen/apple/Assets.xcassets`.
+
 ## Windows installer
 
 The NSIS installer and uninstaller use `src-tauri/icons/icon.ico`. Its side panel (`src-tauri/installer/nsis-sidebar.bmp`, 164×314) and page header (`nsis-header.bmp`, 150×57) are made from `png/logo-256.png`; regenerate them if the logo changes. The agreement page shows `src-tauri/installer/license.txt`, which `scripts/apply-branding.mjs` writes from `branding.toml`.

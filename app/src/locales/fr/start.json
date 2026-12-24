@@ -23,6 +23,7 @@
   "usbFound": "Contrôleur de vol détecté sur {{port}}",
   "firstTitle": "Connectez votre premier drone",
   "firstText": "Branchez son câble ou sa radio de télémétrie, ou mettez-le sous tension sur ce réseau. Pas de drone sous la main ? Pilotez un drone simulé.",
+  "firstTextMobile": "Mettez-le sous tension et rejoignez son réseau, ou scannez son QR code dans Connexions. Pas de drone sous la main ? Essayez la démo.",
   "pickUp": "Reprendre là où vous en étiez",
   "planUnsaved": "Plan en cours",
   "planPoints_one": "{{count}} point de cheminement, pas encore enregistré",

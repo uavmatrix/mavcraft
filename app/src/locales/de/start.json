@@ -22,6 +22,7 @@
   "usbFound": "Flugcontroller an {{port}} gefunden",
   "firstTitle": "Verbinde deine erste Drohne",
   "firstText": "Schließe ihr Kabel oder Telemetrie-Funk an oder schalte sie in diesem Netzwerk ein. Keine Drohne zur Hand? Fliege eine simulierte.",
+  "firstTextMobile": "Schalte sie ein und verbinde dich mit ihrem Netzwerk, oder scanne ihren QR-Code unter Verbindungen. Keine Drohne zur Hand? Probiere die Demo.",
   "pickUp": "Dort weitermachen, wo du aufgehört hast",
   "planUnsaved": "Plan in Arbeit",
   "planPoints_one": "{{count}} Wegpunkt, noch nicht gespeichert",

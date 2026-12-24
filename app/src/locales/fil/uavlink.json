@@ -2,7 +2,7 @@
   "scanHelp": "I-scan ang QR code sa Remote Access page ng drone ({{brand}}) para kumonekta.",
   "scan": {
     "button": "I-scan ang QR",
-    "denied": "Naka-off ang access sa camera. Payagan ito para sa app na ito sa Android settings para makapag-scan ng QR code.",
+    "denied": "Naka-off ang access sa camera. Payagan ito para sa app na ito sa settings ng device para makapag-scan ng QR code.",
     "notDrone": "Hindi {{brand}} drone ang QR code na iyon. I-scan ang nasa Remote Access page ng drone."
   },
   "section": "Direktang link ng {{brand}}",

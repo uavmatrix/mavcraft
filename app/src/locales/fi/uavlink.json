@@ -2,7 +2,7 @@
   "scanHelp": "Skannaa QR-koodi dronen Etäkäyttö-sivulta ({{brand}}) yhdistääksesi.",
   "scan": {
     "button": "Skannaa QR",
-    "denied": "Kameran käyttö on pois käytöstä. Salli se tälle sovellukselle Android-asetuksista, jotta QR-koodeja voi skannata.",
+    "denied": "Kameran käyttö on pois käytöstä. Salli se tälle sovellukselle laitteen asetuksista, jotta QR-koodeja voi skannata.",
     "notDrone": "Tämä QR-koodi ei ole {{brand}}-drone. Skannaa dronen Etäkäyttö-sivun koodi."
   },
   "section": "{{brand}}-suora yhteys",

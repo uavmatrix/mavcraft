@@ -1,6 +1,8 @@
 {
   "title": "Parvitila on alfatestauksessa",
   "body": "{{appName}}n parvitila on alfavaiheessa. Odota virheitä ja testaa ilman potkureita tai turvallisella alueella. Pidä lentäjä valmiina ottamaan jokainen ilma-alus manuaaliseen ohjaukseen. Jokaisen ilma-aluksen failsafet pysyvät voimassa.",
+  "titlePlain": "Useita droneja yhtä aikaa",
+  "bodyPlain": "Testaa ilman potkureita tai turvallisella alueella. Pidä lentäjä valmiina ottamaan jokainen ilma-alus manuaaliseen ohjaukseen. Jokaisen ilma-aluksen failsafet pysyvät voimassa.",
   "dontShow": "Älä näytä uudelleen",
   "ok": "Selvä"
 }

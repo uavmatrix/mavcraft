@@ -79,6 +79,33 @@ The release job imports the certificate into a temporary keychain, Tauri signs
 the app with the hardened runtime and sends it to Apple for notarization, and
 the "Show the macOS signature" step checks it with Gatekeeper (`spctl`).
 
+## iPhone and iPad: App Store Connect
+
+iOS apps only come from Apple, so `.github/workflows/ios.yml` sends the build to
+App Store Connect, where TestFlight gives it to testers. Every release does this
+(on its own, so a problem at Apple never holds back the other platforms); for a
+test build run **Actions → iOS → Run workflow**.
+Apple signs in the cloud, so there is no certificate or profile to make or renew.
+
+1. At developer.apple.com → Identifiers, register the App ID
+   `com.uavmatrix.mavcraft` (explicit, no capabilities).
+2. In App Store Connect → Apps, add a new iOS app with that bundle ID.
+3. In App Store Connect → Users and Access → Integrations → App Store Connect
+   API, create a **Team key** with the **Admin** role: cloud signing makes the
+   distribution certificate, which a Developer key may not. Download the
+   `AuthKey_XXXXXXXXXX.p8` file (only possible once).
+4. Add these repository secrets:
+
+   | Secret | Value |
+   | --- | --- |
+   | `IOS_API_KEY` | The key id (`XXXXXXXXXX`) |
+   | `IOS_API_KEY_P8` | The whole contents of `AuthKey_XXXXXXXXXX.p8` |
+   | `APPLE_API_ISSUER` | The issuer id, the same as for macOS |
+
+The build number is the time of the build in UTC, so every upload is new to
+Apple. A pre-release goes up under its three-number version, because Apple takes
+no `-beta.1`.
+
 ## Testing the signing without a release
 
 Run **Actions → Release → Run workflow** on `main`. It builds and signs exactly

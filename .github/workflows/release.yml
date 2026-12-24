@@ -35,6 +35,8 @@ name: Release
 #   ANDROID_KEYSTORE_PASSWORD  its store password
 #   ANDROID_KEY_ALIAS          the key's alias in it
 #   ANDROID_KEY_PASSWORD       the key's password
+# The iPhone and iPad app is not built here: ios.yml sends it to Apple when the
+# release is published, on its own, so it can't hold this one back.
 # Without MAVCRAFT_STORE_UPLOAD_TOKEN the installers are still built and attached
 # to the release; only the Store upload and publish are skipped, with a warning.
 #

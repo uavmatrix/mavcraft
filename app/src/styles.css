@@ -772,6 +772,43 @@ html[data-mobile] [data-touch] { min-height: 32px; min-width: 32px; }
 html[data-mobile] [data-drag-handle] { opacity: 1; height: 22px; top: -12px; }
 /* The app is one fixed screen: the page itself never scrolls or bounces (scrolling happens inside panels). */
 html[data-mobile], html[data-mobile] body { overflow: hidden; position: fixed; inset: 0; height: 100%; width: 100%; }
+/*
+  iPhone and iPad: the page fills the screen, so keep the app clear of the camera cutout, the
+  rounded corners and the home bar. The strips beside it take the colour of what they touch
+  (the view rail at the start, the panels elsewhere). lib/safeArea.ts sets --safe-* to what iOS
+  says: the web view's own values can stay at those of the way the device was held at the start.
+*/
+html[data-ios] {
+  --safe-top: env(safe-area-inset-top); --safe-right: env(safe-area-inset-right);
+  --safe-bottom: env(safe-area-inset-bottom); --safe-left: env(safe-area-inset-left);
+}
+html[data-ios] #root {
+  position: absolute; height: auto;
+  inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+}
+/* Nothing may run into those strips (the Plan toolbar is wider than a phone). */
+html[data-ios] #root { overflow: clip; }
+/* An iPhone on its side is lower than the view rail: its buttons share the height, so Help stays in reach. */
+html[data-ios][data-phone] [data-rail], html[data-ios][data-phone] [data-drawer-tabs] { gap: 2px; }
+html[data-ios][data-phone] [data-drawer-tabs] { min-height: 0; flex-shrink: 3; padding-top: 2px; }
+html[data-ios][data-phone] [data-rail] button { flex: 0 1 40px; height: auto; min-height: 30px; }
+/* On all but the largest there is no room for the version under them: Help and App say it. */
+@media (max-height: 420px) { html[data-ios][data-phone] [data-rail-version] { display: none; } }
+html[data-ios] body {
+  --ios-rail: var(--safe-left);
+  background: linear-gradient(to right, var(--nav-bg) var(--ios-rail), var(--panel) var(--ios-rail));
+}
+html[data-ios][dir="rtl"] body {
+  --ios-rail: var(--safe-right);
+  background: linear-gradient(to left, var(--nav-bg) var(--ios-rail), var(--panel) var(--ios-rail));
+}
+/* Pop-up messages are placed against the screen, not the app. */
+html[data-ios] [data-toasts] {
+  margin: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+}
+html[data-ios] [data-full-screen] {
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+}
 
 /*
   Resize edges (drawers, message log, Plan mission dock). The edge is a wide, invisible hit area

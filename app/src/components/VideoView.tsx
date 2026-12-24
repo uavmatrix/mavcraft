@@ -24,6 +24,7 @@ import { LiveBadge } from "./GoLive";
 import { reportUiError } from "../lib/diag";
 import { isCapture } from "../lib/capture";
 import { CaptureStream } from "./CaptureStream";
+import { useResumed } from "../lib/resumed";
 import { isSynthView } from "../lib/synthView";
 import { createAudioPlayer, NO_SOUND_INFO, publishSound, soundStatus, type AudioPlayer, type SoundInfo } from "../lib/videoAudio";
 
@@ -176,6 +177,8 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false,
   const volume = useApp((s) => s.settings.videoVolume);
   const [sound, setSound] = useState<SoundInfo>(NO_SOUND_INFO);
   const playerRef = useRef<AudioPlayer | null>(null);
+  // iPhone and iPad: back from the background, the stream starts over.
+  const resumed = useResumed((s) => s.times);
 
   useEffect(() => {
     if (!url || isMjpeg || away) return;
@@ -278,7 +281,7 @@ function Stream({ url, hud, compact = false, primary = true, standalone = false,
       sinkRef.current = null;
       if (primary) useApp.getState().set({ videoState: "video.off" });
     };
-  }, [url, isMjpeg, away, primary]);
+  }, [url, isMjpeg, away, primary, resumed]);
 
   // The HUD output draws the main stream's picture under its HUD.
   // Only while it plays: a stalled or reconnecting stream keeps its last
@@ -482,11 +485,12 @@ function useMjpeg(url: string | null) {
   const img = useRef<HTMLImageElement>(null);
   const [code, setCode] = useState("video.connecting");
   const [attempt, setAttempt] = useState(0);
+  const resumed = useResumed((s) => s.times);
 
   useEffect(() => {
     setCode("video.connecting");
-    setAttempt(0);
-  }, [url]);
+    setAttempt((a) => (resumed ? a + 1 : 0));
+  }, [url, resumed]);
 
   // A multipart stream doesn't fire "load" everywhere, so look for a frame.
   useEffect(() => {

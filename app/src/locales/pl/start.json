@@ -24,6 +24,7 @@
   "usbFound": "Znaleziono kontroler lotu na {{port}}",
   "firstTitle": "Połącz swojego pierwszego drona",
   "firstText": "Podłącz kabel albo radio telemetryczne lub włącz drona w tej sieci. Nie masz drona pod ręką? Poleć symulowanym.",
+  "firstTextMobile": "Włącz go i dołącz do jego sieci albo zeskanuj jego kod QR w Połączeniach. Nie masz drona pod ręką? Wypróbuj demo.",
   "pickUp": "Wróć tam, gdzie skończyłeś",
   "planUnsaved": "Plan w toku",
   "planPoints_one": "{{count}} punkt trasy, jeszcze niezapisany",

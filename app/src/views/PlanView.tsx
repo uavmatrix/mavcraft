@@ -1,6 +1,7 @@
 // Mission planning: the map on top, the waypoint grid in a resizable bottom
 // drawer. Rows and map markers share one list in the store, so dragging a
 // marker updates the grid and editing the grid moves the marker.
+import { isMobile } from "../lib/platform";
 import { currentFindings } from "../lib/pluginPlan";
 import { verifyHeight, withPlannerDefaults } from "../lib/planner";
 import { memo, useContext, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
@@ -1008,7 +1009,8 @@ function PlanTools({ items, onLoad, onSave, showProfile }: { items: MissionItem[
       node: <FleetMissionButton />,
       menu: <MenuRow icon={<Users size={13} />} label={t("fleetMission.button")} title={fleet.title} disabled={fleet.disabled} active={fleet.open} onClick={fleet.toggle} />,
     },
-    {
+    // Phones and tablets can't run the simulator.
+    ...(isMobile ? [] : [{
       id: "sim",
       node: (
         <button className="btn h-6 px-2" onClick={flySim} disabled={short} title={t("sim.flyPlanHint")} data-testid="plan-fly-sim">
@@ -1016,7 +1018,7 @@ function PlanTools({ items, onLoad, onSave, showProfile }: { items: MissionItem[
         </button>
       ),
       menu: <MenuRow icon={<FlaskConical size={13} />} label={t("sim.flyPlan")} title={t("sim.flyPlanHint")} disabled={short} onClick={flySim} />,
-    },
+    }]),
     {
       id: "preview",
       node: <PreviewButton disabled={short} />,

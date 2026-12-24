@@ -23,6 +23,8 @@ import { startUpdateChecks } from "./lib/updates";
 import { catchUiErrors, refreshDiag } from "./lib/diag";
 import { startUiScale } from "./lib/uiScale";
 import { isMobile, startPlatform } from "./lib/platform";
+import { startResumed } from "./lib/resumed";
+import { startSafeArea } from "./lib/safeArea";
 import { restoreWindows, startLayout } from "./lib/layout";
 import { startTemplateSync } from "./lib/panelTemplates";
 import { serveMapWindow } from "./lib/mapWindow";
@@ -42,6 +44,7 @@ import { startPlugins } from "./lib/plugins";
 // Pop-outs get a plugin theme's colours but never its style sheet (no safety layer there).
 bootLook(!POPOUT);
 startPlatform();
+startSafeArea();
 startUiScale();
 // A popped-out Dive card draws its own dive graph; only the main window (App) sounds the leak alarm.
 if (POPOUT) startSubWatch(false);
@@ -77,6 +80,7 @@ if (inTauri) {
   void startLoiterBridge(POPOUT);
   // Phone/tablet: opening and saving files isn't there yet; say so instead of doing nothing.
   if (isMobile) void listen("dialog-unsupported", () => useApp.getState().toast("info", i18n.t("mobile.noFiles")));
+  startResumed();
   // Only the main window watches the board and checks for updates.
   // Every pop-out (HUD, video, gadget board, page) gets the plan from the main
   // window, so mission markers show there too; the map window has its own exchange.

@@ -4,6 +4,7 @@
 // ring. Commands go to the selected vehicles (or the active one); anything that
 // moves an armed vehicle opens the per-vehicle preview with its slide.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { isMobile } from "../lib/platform";
 import { openBrief } from "../lib/weatherData";
 import { WeatherBriefCard } from "./WeatherBrief";
 import { useTranslation } from "react-i18next";
@@ -275,15 +276,18 @@ function MapMenu({ x, y, lat, lon, amsl, video }: MapMenuAt) {
           disabled={!fence}
           onClick={cmd(() => set({ fence: !fenceOn }))}
         />
-        <Item
-          icon={<FlaskConical size={13} />}
-          label={t("mapMenu.simulateHere")}
-          hint={t("mapMenu.simulateHereHint")}
-          onClick={cmd(() => {
-            setSimHome(lat, lon);
-            useApp.getState().showDrawer("sim");
-          })}
-        />
+        {/* Phones and tablets can't run the simulator. */}
+        {!isMobile && (
+          <Item
+            icon={<FlaskConical size={13} />}
+            label={t("mapMenu.simulateHere")}
+            hint={t("mapMenu.simulateHereHint")}
+            onClick={cmd(() => {
+              setSimHome(lat, lon);
+              useApp.getState().showDrawer("sim");
+            })}
+          />
+        )}
         <PluginMenuItems place="map" ctx={{ at: { lat, lon } }} onDone={close} />
       </div>
     </div>

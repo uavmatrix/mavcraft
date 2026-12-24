@@ -21,6 +21,7 @@
   "usbFound": "在 {{port}} 上发现飞控",
   "firstTitle": "连接您的第一架无人机",
   "firstText": "插上数据线或数传电台，或在此网络中为无人机上电。手边没有无人机？可以飞行模拟无人机。",
+  "firstTextMobile": "给无人机上电并加入它的网络，或在“连接”中扫描它的二维码。手边没有无人机？可以试试演示。",
   "pickUp": "继续上次的工作",
   "planUnsaved": "未保存的规划",
   "planPoints_other": "{{count}} 个航点，尚未保存",

@@ -2,7 +2,7 @@
   "scanHelp": "Skanna QR-koden på drönarens sida för fjärråtkomst ({{brand}}) för att ansluta.",
   "scan": {
     "button": "Skanna QR",
-    "denied": "Kameraåtkomst är avstängd. Tillåt den för appen i Android-inställningarna för att skanna QR-koder.",
+    "denied": "Kameraåtkomst är avstängd. Tillåt den för appen i enhetens inställningar för att skanna QR-koder.",
     "notDrone": "Den QR-koden tillhör ingen {{brand}}-drönare. Skanna den på drönarens sida för fjärråtkomst."
   },
   "section": "{{brand}} direktlänk",

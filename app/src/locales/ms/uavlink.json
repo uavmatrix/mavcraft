@@ -2,7 +2,7 @@
   "scanHelp": "Imbas kod QR pada halaman Akses Jauh drone ({{brand}}) untuk menyambung.",
   "scan": {
     "button": "Imbas QR",
-    "denied": "Akses kamera dimatikan. Benarkannya untuk aplikasi ini dalam tetapan Android untuk mengimbas kod QR.",
+    "denied": "Akses kamera dimatikan. Benarkannya untuk aplikasi ini dalam tetapan peranti untuk mengimbas kod QR.",
     "notDrone": "Kod QR itu bukan drone {{brand}}. Imbas yang ada pada halaman Akses Jauh drone."
   },
   "section": "Pautan terus {{brand}}",

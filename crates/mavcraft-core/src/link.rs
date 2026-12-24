@@ -171,14 +171,32 @@ impl Default for LinkConfig {
 
 impl LinkConfig {
     /// Links that can fail and come back (a USB radio unplugged, a TCP server
-    /// restarted). UDP listening never fails, so it isn't reopened.
+    /// restarted). UDP never fails, so it isn't reopened, except on iPhone
+    /// and iPad: iOS takes the sockets of an app in the background away.
     pub fn can_reconnect(&self) -> bool {
+        if cfg!(target_os = "ios") && self.reopens_after_freeze() {
+            return true;
+        }
         matches!(
             self,
             LinkConfig::Tcp { .. }
                 | LinkConfig::Serial { .. }
                 | LinkConfig::MspSerial { .. }
                 | LinkConfig::MspTcp { .. }
+        )
+    }
+
+    /// Links whose sockets are gone after iOS froze the app: every network
+    /// link, the direct link included (it reaches the drone through sockets
+    /// on this device, and the drone checks its access again).
+    pub fn reopens_after_freeze(&self) -> bool {
+        matches!(
+            self,
+            LinkConfig::Udp { .. }
+                | LinkConfig::UdpOut { .. }
+                | LinkConfig::Tcp { .. }
+                | LinkConfig::MspTcp { .. }
+                | LinkConfig::Uavlink { .. }
         )
     }
 

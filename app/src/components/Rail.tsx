@@ -46,7 +46,7 @@ export function Rail() {
   const view = useApp((s) => s.view);
   return (
     // One above the drawers: a hidden view's label slides out over an open left drawer.
-    <nav className="absolute start-0 top-0 bottom-0 w-[52px] bg-[var(--nav-bg)] border-e border-line flex flex-col items-center gap-1.5 z-31">
+    <nav data-rail className="absolute start-0 top-0 bottom-0 w-[52px] bg-[var(--nav-bg)] border-e border-line flex flex-col items-center gap-1.5 z-31">
       <span className="h-[38px] grid place-items-center shrink-0" title={branding.name}>
         <LogoMark size={30} />
       </span>
@@ -169,6 +169,7 @@ function VersionTag() {
         : null;
   return (
     <button
+      data-rail-version=""
       className="mb-2 flex flex-col items-center gap-0.5 text-[9.5px] text-dim hover:text-fg num"
       title={
         label

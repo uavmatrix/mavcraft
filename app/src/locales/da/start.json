@@ -22,6 +22,7 @@
   "usbFound": "Flycontroller fundet på {{port}}",
   "firstTitle": "Forbind din første drone",
   "firstText": "Sæt dens kabel eller telemetriradio i, eller tænd den på dette netværk. Ingen drone ved hånden? Flyv en simuleret.",
+  "firstTextMobile": "Tænd den, og gå på dens netværk, eller scan dens QR-kode under Forbindelser. Ingen drone ved hånden? Prøv demoen.",
   "pickUp": "Fortsæt, hvor du slap",
   "planUnsaved": "Plan i gang",
   "planPoints_one": "{{count}} waypoint, ikke gemt endnu",

@@ -2,7 +2,7 @@
   "scanHelp": "Zeskanuj kod QR na stronie Zdalny dostęp drona ({{brand}}), aby się połączyć.",
   "scan": {
     "button": "Skanuj QR",
-    "denied": "Dostęp do kamery jest wyłączony. Zezwól na to dla tej aplikacji w ustawieniach Androida, aby skanować kody QR.",
+    "denied": "Dostęp do kamery jest wyłączony. Zezwól na to dla tej aplikacji w ustawieniach urządzenia, aby skanować kody QR.",
     "notDrone": "Ten kod QR nie jest dronem {{brand}}. Zeskanuj ten ze strony Zdalny dostęp drona."
   },
   "section": "Bezpośrednie łącze {{brand}}",

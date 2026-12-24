@@ -2,7 +2,7 @@
   "scanHelp": "Olvassa be a QR-kódot a drón Távoli hozzáférés oldalán ({{brand}}) a csatlakozáshoz.",
   "scan": {
     "button": "QR beolvasása",
-    "denied": "A kamerahozzáférés ki van kapcsolva. Engedélyezze ennek az alkalmazásnak az Android-beállításokban a QR-kódok beolvasásához.",
+    "denied": "A kamerahozzáférés ki van kapcsolva. Engedélyezze ennek az alkalmazásnak az eszköz beállításaiban a QR-kódok beolvasásához.",
     "notDrone": "Ez a QR-kód nem {{brand}} drónhoz tartozik. Olvassa be a drón Távoli hozzáférés oldalán lévőt."
   },
   "section": "{{brand}} közvetlen kapcsolat",
