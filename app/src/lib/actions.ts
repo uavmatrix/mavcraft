@@ -267,7 +267,8 @@ export async function startBridge(secondary = false) {
   await startTrafficBridge(secondary);
   void core.appVersion().then((v) => app().set({ version: v }));
   const info = await core.linkInfo();
-  app().set({ connected: info.connected, linkUrl: info.url, demo: info.demo, vehicleSeen: info.vehicle });
+  // Unless Demo was pressed before this answer came: its own events have set the state.
+  if (!demoStarting() && !app().demo) app().set({ connected: info.connected, linkUrl: info.url, demo: info.demo, vehicleSeen: info.vehicle });
   // Signing must be in place before the first link opens.
   if (!secondary) await applySigning().catch(() => {});
   // Start with what was open last time: the main link, then every drone added next to it.

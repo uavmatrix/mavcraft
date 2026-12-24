@@ -287,9 +287,10 @@ async fn auto_connect(
 ) -> CmdResult<AutoConnect> {
     if let Some(url) = state.gcs.link_url() {
         return Ok(AutoConnect {
-            url,
             found: state.gcs.target().0 != 0,
-            superseded: false,
+            // Demo was pressed before the search began.
+            superseded: state.gcs.is_sim_link(&url),
+            url,
         });
     }
     demo::end(&state);
