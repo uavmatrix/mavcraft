@@ -38,7 +38,7 @@ pub struct Recorder {
     /// First decode time in the MP4, how much later than it every frame shows,
     /// and the length of the latest frame.
     first_us: Option<i64>,
-    delay_us: Option<i64>,
+    delay_us: i64,
     step_us: i64,
     /// Time of the previous frame, and the latest time so far.
     last_us: Option<(i64, i64)>,
@@ -158,7 +158,7 @@ impl Recorder {
             held: VecDeque::new(),
             times: Vec::new(),
             first_us: None,
-            delay_us: None,
+            delay_us: 0,
             step_us: DEFAULT_FRAME_US,
             last_us: None,
             start_us: None,
@@ -210,8 +210,8 @@ impl Recorder {
         let at = self.times.partition_point(|&t| t <= ts_us);
         self.times.insert(at, ts_us);
         self.held.push_back((ts_us, key, data.to_vec()));
-        if self.held.len() > MAX_REORDER {
-            self.write_next()?;
+        if self.held.len() > 2 * MAX_REORDER {
+            self.write_next(MAX_REORDER + 1)?;
         }
         Ok(())
     }
@@ -220,16 +220,20 @@ impl Recorder {
     /// they came, each with how long until the next is decoded and how much
     /// later than that it shows. A camera sends only the time a frame shows,
     /// so the frames are decoded at those same times, taken in order.
-    fn write_next(&mut self) -> Result<(), VideoError> {
+    /// Decode times are certain for the first `sure` frames held: no frame
+    /// still to come shows before them.
+    fn write_next(&mut self, sure: usize) -> Result<(), VideoError> {
         let Sink::Mp4(w) = &mut self.w else {
             return Ok(());
         };
-        let delay = *self.delay_us.get_or_insert_with(|| {
-            // Everything shows this much later, so no frame shows before it is decoded.
-            let early = |((pts, _, _), dts): (&Frame, &i64)| dts - pts;
-            let early = self.held.iter().zip(&self.times).map(early);
-            early.max().unwrap_or(0).max(0)
-        });
+        // Everything shows this much later, so no frame shows before it is
+        // decoded. A camera that starts to reorder more later on (an encoder
+        // picks B-frames by what it sees) adds to it from there, which holds
+        // one picture a frame or two longer and keeps all of them in order.
+        let early = |((pts, _, _), dts): (&Frame, &i64)| dts - pts;
+        let early = self.held.iter().zip(&self.times).take(sure).map(early);
+        self.delay_us = early.fold(self.delay_us, i64::max);
+        let delay = self.delay_us;
         let Some((pts, is_sync, data)) = self.held.pop_front() else {
             return Ok(());
         };
@@ -257,7 +261,7 @@ impl Recorder {
     /// Write the frames still held and the index. Returns the file and frame count.
     pub fn finish(mut self) -> Result<(PathBuf, u64), VideoError> {
         while !self.held.is_empty() {
-            self.write_next()?;
+            self.write_next(self.held.len())?;
         }
         match self.w {
             Sink::Mp4(mut w) => w.write_end().map_err(err)?,
@@ -432,6 +436,38 @@ mod tests {
             let want: Vec<i64> = sent.iter().map(|n| (n + 2) * 3600).collect();
             assert_eq!(shown, want);
         }
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// B-frames that only start well into the recording: from there the frames
+    /// show two frames later, still in order and evenly spaced.
+    #[test]
+    fn b_frames_that_start_later_stay_in_order() {
+        let dir = std::env::temp_dir().join(format!("mavcraft-rec-lb-{}", std::process::id()));
+        let avcc = avcc_from_sps_pps(&SPS, &PPS);
+        let mut sent: Vec<i64> = (0..=20).collect();
+        for g in 5..15 {
+            sent.extend([4, 2, 1, 3].map(|n| g * 4 + n));
+        }
+        let mut r = Recorder::create(&dir.join("t.mp4"), "avc1.4d401f", &avcc, 1280, 720).unwrap();
+        for n in &sent {
+            let nal: &[u8] = &[0, 0, 0, 2, if *n == 0 { 0x65 } else { 0x41 }, 0x88];
+            r.push(*n == 0, 40_000 * n, nal).unwrap();
+        }
+        let (p, _) = r.finish().unwrap();
+        let f = File::open(&p).unwrap();
+        let size = f.metadata().unwrap().len();
+        let mut m = mp4::Mp4Reader::read_header(std::io::BufReader::new(f), size).unwrap();
+        let mut shown = Vec::new();
+        for (i, n) in sent.iter().enumerate() {
+            let s = m.read_sample(1, i as u32 + 1).unwrap().unwrap();
+            shown.push((*n, s.start_time as i64 + s.rendering_offset as i64));
+        }
+        shown.sort_unstable();
+        let steps: Vec<i64> = shown.windows(2).map(|w| w[1].1 - w[0].1).collect();
+        assert_eq!(steps.iter().filter(|s| **s != 3600).count(), 1, "{steps:?}");
+        assert_eq!(steps.iter().max(), Some(&(3 * 3600)));
+        assert_eq!(shown.last().unwrap().1, (sent.len() as i64 - 1 + 2) * 3600);
         let _ = std::fs::remove_dir_all(dir);
     }
 
