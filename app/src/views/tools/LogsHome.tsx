@@ -147,9 +147,9 @@ export function LogsHome() {
 
   return (
     <div className="rail-full absolute inset-0 flex flex-col">
-      {/* One line in every language: labels never wrap; the search box gives way first. */}
-      <div className="tools-header flex items-center gap-2 px-3 rail-pad-3 h-10 border-b border-line shrink-0 whitespace-nowrap">
-        <h2 className="text-[13px] font-semibold me-1 shrink-0">{t("tools.pages.logs")}</h2>
+      {/* Labels never wrap; the search box gives way first, then a second line starts. */}
+      <div className="flex flex-wrap justify-end items-center gap-x-2 gap-y-1.5 tools-header px-3 rail-pad-3 min-h-10 py-1 border-b border-line shrink-0 whitespace-nowrap" data-toolbar>
+        <h2 className="text-[13px] font-semibold pe-1 me-auto shrink-0">{t("tools.pages.logs")}</h2>
         <div className="seg shrink-0">
           {(["all", "recorded", "downloaded", "vehicle"] as LibraryFilter[]).map((f) => (
             <button key={f} data-on={filter === f} onClick={() => setPrefs({ filter: f })} className="flex items-center gap-1">
@@ -161,7 +161,7 @@ export function LogsHome() {
           ))}
         </div>
         {filter !== "vehicle" && (
-          <label className="flex items-center gap-1.5 h-[26px] w-[220px] min-w-[96px] shrink px-2 rounded-md border border-line text-dim">
+          <label className="flex items-center gap-1.5 h-[26px] basis-[96px] min-w-[96px] grow-9999 max-w-[220px] px-2 rounded-md border border-line text-dim">
             <Search size={13} />
             <input className="bg-transparent outline-none flex-1 min-w-0 text-fg text-[12px]" placeholder={t("logLibrary.search")} value={q} onChange={(e) => setQ(e.target.value)} />
             {q && (

@@ -17,8 +17,8 @@ import { fixed, fmtDist, prefs, toDisplay, unitOf } from "../lib/units";
 import { fillTextCentred, isolateRtl } from "../lib/canvasText";
 import { climbRange, hudMode, isHighAlt, tapeSteps } from "../lib/flight";
 import { CALM_MS, fmtWindFrom, fmtWindSpeed, windOf, windRelative } from "../lib/wind";
-import { ARC_DEFAULT, FIXED, LADDER_STEP, armGap, headingTapeW, rungHits, VALUE_PREFIX, currentHudVehicle, hudBoxes, hudScale, ladderAngles, ladderMajor, layoutFor, place, rollTicks, sampleTelemetry, withAlpha, type HudLayout, type HudVehicle } from "../lib/hudLayout";
-import { isMobile, isPhone } from "../lib/platform";
+import { ARC_DEFAULT, FIXED, LADDER_STEP, MSG_RISE, armGap, headingTapeW, rungHits, VALUE_PREFIX, currentHudVehicle, hudBoxes, hudScale, ladderAngles, ladderMajor, layoutFor, place, rollTicks, sampleTelemetry, withAlpha, type HudLayout, type HudVehicle } from "../lib/hudLayout";
+import { isMobile } from "../lib/platform";
 import { useSynth } from "../lib/synthView";
 import { useFleet, vehicleName } from "../lib/fleet";
 import { mapColor } from "../lib/videoOwner";
@@ -937,8 +937,7 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
     c.textAlign = "center";
     c.font = sans(11, 600);
     c.fillStyle = WHITE === WHITE_0 ? (SEV_COLOR[m.severity] ?? WHITE) : WHITE;
-    // A phone's HUD has no room for it between the battery and the GPS: it goes above them.
-    c.fillText(isolateRtl(m.text), cx, isPhone ? by - 16 * s : by);
+    c.fillText(isolateRtl(m.text), cx, by - MSG_RISE * s);
     end();
   }
 }

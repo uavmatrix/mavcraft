@@ -9,7 +9,7 @@ import { core, type SerialPortInfo } from "../lib/core";
 import { HelpTip } from "./HelpTip";
 import { definePrefs } from "../lib/prefs";
 import { autoDetect, errorText } from "../lib/actions";
-import { connectTo } from "../lib/connectTo";
+import { connectAnother, connectTo } from "../lib/connectTo";
 import { removeConnection } from "../lib/removeConnection";
 import { guardLinkChange } from "../lib/safety";
 import { applyGroundStation } from "../lib/groundStation";
@@ -305,13 +305,10 @@ function ManualLink({ add, onDone }: { add?: boolean; onDone?: () => void }) {
           onClick={async () => {
             setBusy(true);
             if (add) {
-              try {
-                // Added for a vehicle: the first one heard there joins by itself.
-                await core.addLink(url, true);
+              // Added for a vehicle: the first one heard there joins by itself.
+              if (await connectAnother(url, true)) {
                 void refreshLinks();
                 onDone?.();
-              } catch (e) {
-                useApp.getState().toast("error", errorText(e));
               }
             } else await connectTo(url);
             setBusy(false);

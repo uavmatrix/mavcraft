@@ -70,33 +70,36 @@ export function ServoTable({ chans, disabled, labels }: { chans: number[]; disab
     }
   });
   return (
-    <div className="mx-3 rounded-lg border border-line overflow-hidden">
-      <div className="grid grid-cols-[28px_minmax(150px,1fr)_minmax(120px,1.3fr)_44px_repeat(3,58px)_34px] gap-x-1.5 items-center px-2 py-1 bg-panel text-[10px] text-dim uppercase tracking-wider">
-        <span>#</span>
-        <span>{t("hardware.servos.function")}</span>
-        <span>{t("hardware.servos.output")}</span>
-        <span className="text-end normal-case">µs</span>
-        <span className="text-end">{t("hardware.servos.min")}</span>
-        <span className="text-end">{t("hardware.servos.trim")}</span>
-        <span className="text-end">{t("hardware.servos.max")}</span>
-        <span className="text-center" title={t("hardware.servos.reverse")}>
-          {t("hardware.servos.rev")}
-        </span>
+    <div className="mx-3 rounded-lg border border-line overflow-x-auto" data-scroll>
+      {/* As wide as its columns need: in a small window it scrolls sideways. */}
+      <div className="min-w-min">
+        <div className="grid grid-cols-[28px_minmax(150px,1fr)_minmax(120px,1.3fr)_44px_repeat(3,58px)_34px] gap-x-1.5 items-center px-2 py-1 bg-panel text-[10px] text-dim uppercase tracking-wider">
+          <span>#</span>
+          <span>{t("hardware.servos.function")}</span>
+          <span>{t("hardware.servos.output")}</span>
+          <span className="text-end normal-case">µs</span>
+          <span className="text-end">{t("hardware.servos.min")}</span>
+          <span className="text-end">{t("hardware.servos.trim")}</span>
+          <span className="text-end">{t("hardware.servos.max")}</span>
+          <span className="text-center" title={t("hardware.servos.reverse")}>
+            {t("hardware.servos.rev")}
+          </span>
+        </div>
+        {chans.map((n) => (
+          <ServoRow
+            key={n}
+            n={n}
+            disabled={disabled}
+            label={labels?.[n]}
+            needle={(el) => {
+              needles.current[n] = el;
+            }}
+            value={(el) => {
+              values.current[n] = el;
+            }}
+          />
+        ))}
       </div>
-      {chans.map((n) => (
-        <ServoRow
-          key={n}
-          n={n}
-          disabled={disabled}
-          label={labels?.[n]}
-          needle={(el) => {
-            needles.current[n] = el;
-          }}
-          value={(el) => {
-            values.current[n] = el;
-          }}
-        />
-      ))}
     </div>
   );
 }

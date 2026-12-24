@@ -120,7 +120,7 @@ export function MorePage({ states, close }: { states: Partial<Record<DrawerId, T
   const first = FIRST.map((id) => FLIGHT_TABS.find((x) => x.id === id)!);
   const rest = FLIGHT_TABS.filter((x) => !FIRST.includes(x.id));
   return (
-    <div ref={box} data-more-page role="dialog" aria-label={t("nav.more")} className="absolute start-[52px] bottom-0 z-41 max-h-[calc(100%-38px)] w-[min(600px,calc(100%-132px))] overflow-y-auto overscroll-contain rounded-se-2xl bg-panel border-e border-t border-line shadow-[12px_-8px_48px_rgba(0,0,0,.45)] flex flex-col">
+    <div ref={box} data-more-page role="dialog" aria-label={t("nav.more")} className="absolute start-[52px] bottom-0 z-46 max-h-[calc(100%-38px)] w-[min(600px,calc(100%-132px))] overflow-y-auto overscroll-contain rounded-se-2xl bg-panel border-e border-t border-line shadow-[12px_-8px_48px_rgba(0,0,0,.45)] flex flex-col">
       <div className="touch-tiles">{first.map(drawerTile)}</div>
       <div className="touch-tiles">
         {rest.map(drawerTile)}
