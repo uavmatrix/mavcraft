@@ -10,7 +10,7 @@ use std::time::Duration;
 use mavcraft_core::logging::export::{self, Format};
 use mavcraft_core::logging::media::{find_recordings, Recording};
 use mavcraft_core::logging::{
-    library, list_logs, LibraryFile, LogFile, LogOptions, LogStatus, OpEntry, ReplayInfo,
+    library, list_logs, storage, LibraryFile, LogFile, LogOptions, LogStatus, OpEntry, ReplayInfo,
     ReplayState, Tlog,
 };
 use mavcraft_core::Gcs;
@@ -27,7 +27,14 @@ use crate::{io_err, AppState, CmdResult};
 pub struct LogsState {
     videos: Mutex<HashMap<u64, Feed>>,
     seq: AtomicU64,
+    /// When the app started, µs since the epoch.
+    started_us: u64,
+    /// Deleted logs that can still be brought back.
+    deleted: Mutex<Vec<storage::DeletedLogs>>,
 }
+
+/// How long deleted logs can be brought back. The UI offers Undo a little shorter.
+const UNDO: Duration = Duration::from_secs(35);
 
 struct Feed {
     stop: Arc<AtomicBool>,
@@ -45,7 +52,10 @@ pub fn init(app: &AppHandle, gcs: &Gcs) {
         .ok();
     // Start with the defaults; the UI applies the saved log options when it starts.
     gcs.configure_logging(true, dir, LogOptions::default());
-    app.manage(LogsState::default());
+    app.manage(LogsState {
+        started_us: mavcraft_core::logging::now_us(),
+        ..LogsState::default()
+    });
 }
 
 fn video_dirs(app: &AppHandle, log: &Path) -> Vec<PathBuf> {
@@ -68,26 +78,35 @@ pub fn logs_status(state: State<'_, AppState>) -> LogStatus {
 
 /// Turn logging on or off, optionally move the folder, and set how logs are kept.
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub fn logs_configure(
+    app: AppHandle,
     state: State<'_, AppState>,
+    logs: State<'_, LogsState>,
     enabled: bool,
     dir: Option<String>,
     after_flight: bool,
     keep_unarmed: bool,
     csv: bool,
     max_age_days: Option<u32>,
+    max_total_mb: Option<u32>,
 ) -> LogStatus {
     let opts = LogOptions {
         after_flight,
         keep_unarmed,
         csv,
         max_age_days: max_age_days.unwrap_or(0),
+        max_total_mb: max_total_mb.unwrap_or(0),
     };
     state.gcs.configure_logging(
         enabled,
         dir.filter(|d| !d.is_empty()).map(PathBuf::from),
         opts,
     );
+    // Logs deleted just before the app closed last time.
+    for d in log_dirs(&app, &state) {
+        storage::purge_leftovers(&d, logs.started_us);
+    }
     state.gcs.log_status()
 }
 
@@ -120,32 +139,95 @@ pub async fn logs_library(
         .map_err(io_err)
 }
 
-/// Delete a log from the logs folders, with a tlog's operator log and CSV.
 /// Only `.tlog`, `.bin` and `.ulg` files directly inside a logs folder.
-#[tauri::command]
-pub fn logs_delete(app: AppHandle, state: State<'_, AppState>, path: String) -> CmdResult<()> {
-    let p = PathBuf::from(&path);
+fn check_logs(app: &AppHandle, state: &AppState, paths: &[String]) -> CmdResult<Vec<PathBuf>> {
     let canon = |d: &Path| std::fs::canonicalize(d).unwrap_or_else(|_| d.to_path_buf());
-    let parent = p.parent().map(canon);
-    let inside = log_dirs(&app, &state)
+    let dirs: Vec<PathBuf> = log_dirs(app, state).iter().map(|d| canon(d)).collect();
+    paths
         .iter()
-        .any(|d| Some(canon(d)) == parent);
-    if !inside || mavcraft_core::logging::LogKind::of(&p).is_none() {
-        return Err(io_err("not a log in the logs folder"));
+        .map(|path| {
+            let p = PathBuf::from(path);
+            let inside = p.parent().is_some_and(|d| dirs.contains(&canon(d)));
+            if inside && mavcraft_core::logging::LogKind::of(&p).is_some() {
+                Ok(p)
+            } else {
+                Err(io_err("not a log in the logs folder"))
+            }
+        })
+        .collect()
+}
+
+/// Delete logs from the logs folders, with a tlog's operator log and CSV.
+/// The log being recorded and logs marked to keep are left. They can be
+/// brought back with `logs_undelete` for [`UNDO`], then they go for good.
+#[tauri::command]
+pub async fn logs_delete(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    paths: Vec<String>,
+) -> CmdResult<storage::DeletedLogs> {
+    let logs = check_logs(&app, &state, &paths)?;
+    let recording = state.gcs.log_status().path.map(PathBuf::from);
+    let batch = mavcraft_core::logging::now_us().to_string();
+    let done = tauri::async_runtime::spawn_blocking(move || {
+        storage::delete(&logs, recording.as_deref(), &batch)
+    })
+    .await
+    .map_err(io_err)?;
+    log::info!(
+        "deleted {} logs ({} bytes), {} left",
+        done.deleted,
+        done.bytes,
+        done.left.len()
+    );
+    if done.deleted > 0 {
+        app.state::<LogsState>()
+            .deleted
+            .lock()
+            .unwrap()
+            .push(done.clone());
+        let batch = done.batch.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(UNDO);
+            if let Some(d) = take_deleted(&app, &batch) {
+                storage::purge(&d);
+            }
+        });
     }
-    // The log being written stays: deleting it would lose what comes next
-    // while the writer keeps its handle.
-    let recording = state.gcs.log_status().path.map(|r| canon(Path::new(&r)));
-    if recording.is_some() && recording == Some(canon(&p)) {
-        return Err(io_err("this log is being recorded"));
-    }
-    std::fs::remove_file(&p).map_err(io_err)?;
-    if mavcraft_core::logging::LogKind::of(&p) == Some(mavcraft_core::logging::LogKind::Tlog) {
-        let _ = std::fs::remove_file(mavcraft_core::logging::oplog::ops_path(&p));
-        let _ = std::fs::remove_file(p.with_extension("csv"));
-    }
-    log::info!("deleted log {}", p.display());
-    Ok(())
+    Ok(done)
+}
+
+/// Whoever takes a deleted batch out decides what happens to it: undo or purge, never both.
+fn take_deleted(app: &AppHandle, batch: &str) -> Option<storage::DeletedLogs> {
+    let logs = app.state::<LogsState>();
+    let mut all = logs.deleted.lock().unwrap();
+    let i = all.iter().position(|d| d.batch == batch)?;
+    Some(all.remove(i))
+}
+
+/// Bring back the logs of a `logs_delete`. Returns how many came back.
+#[tauri::command]
+pub async fn logs_undelete(app: AppHandle, batch: String) -> CmdResult<usize> {
+    let d = take_deleted(&app, &batch).ok_or_else(|| io_err("already deleted for good"))?;
+    tauri::async_runtime::spawn_blocking(move || storage::restore(&d))
+        .await
+        .map_err(io_err)?
+        .map_err(io_err)
+}
+
+/// Mark logs to keep (never deleted automatically or with others), or take the mark off.
+#[tauri::command]
+pub async fn logs_keep(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    paths: Vec<String>,
+    keep: bool,
+) -> CmdResult<()> {
+    let logs = check_logs(&app, &state, &paths)?;
+    tauri::async_runtime::spawn_blocking(move || storage::set_kept(&logs, keep))
+        .await
+        .map_err(io_err)?
+        .map_err(io_err)
 }
 
 #[tauri::command]

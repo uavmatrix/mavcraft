@@ -3886,7 +3886,9 @@
       "off": "Tắt"
     },
     "maxAge": "Xóa nhật ký cũ",
-    "maxAgeHelp": "Nhật ký telemetry cũ hơn mức này sẽ bị xóa. Nhật ký tải về từ phương tiện vẫn được giữ lại.",
+    "maxAgeHelp": "Nhật ký telemetry cũ hơn mức này sẽ bị xóa. Nhật ký được đánh dấu Giữ và nhật ký tải từ phương tiện vẫn được giữ lại.",
+    "maxTotal": "Giới hạn dung lượng",
+    "maxTotalHelp": "Xóa nhật ký telemetry cũ nhất khi tổng dung lượng vượt mức này. Nhật ký được đánh dấu Giữ và nhật ký tải từ phương tiện vẫn được giữ lại và không được tính.",
     "never": "Không bao giờ",
     "days_other": "{{count}} ngày",
     "csv": "Lưu nhật ký CSV dữ liệu telemetry",
@@ -4924,7 +4926,8 @@
       "prearm": "Kiểm tra trước khi arm",
       "rc": "Kết nối RC (không failsafe)",
       "mapCache": "Bản đồ ngoại tuyến cho nhiệm vụ",
-      "maintenance": "Đến hạn bảo dưỡng (nhật ký bay)"
+      "maintenance": "Đến hạn bảo dưỡng (nhật ký bay)",
+      "disk": "Dung lượng đĩa cho nhật ký"
     },
     "thresholdHelp": {
       "gps": "Loại fix thấp nhất: 2 = 2D, 3 = 3D, 4 = DGPS, 5 = RTK float, 6 = RTK fixed",
@@ -4934,7 +4937,8 @@
       "battV": "Điện áp thấp nhất. Để trống sẽ dùng BATT_ARM_VOLT hoặc BATT_LOW_VOLT từ phương tiện.",
       "battPct": "Dung lượng còn lại thấp nhất",
       "alt": "Độ cao cao nhất so với home",
-      "ekf": "Phương sai EKF cao nhất (ArduPilot cảnh báo ở 0,8)"
+      "ekf": "Phương sai EKF cao nhất (ArduPilot cảnh báo ở 0,8)",
+      "disk": "Dung lượng trống tối thiểu trên ổ đĩa chứa nhật ký, GB"
     },
     "value": {
       "sats": "{{n}} vệ tinh",
@@ -4952,7 +4956,10 @@
       "stored": "{{pct}} đã lưu",
       "nothingDue": "Không có gì đến hạn",
       "serviceDue_other": "{{count}} bộ phận đến hạn",
-      "serviceSoon_other": "{{count}} bộ phận sắp đến hạn"
+      "serviceSoon_other": "{{count}} bộ phận sắp đến hạn",
+      "free": "còn {{size}}",
+      "logOff": "Đã tắt ghi nhật ký",
+      "logStopped": "Không ghi nhật ký"
     },
     "rule": {
       "known": "đã biết"
@@ -4984,7 +4991,8 @@
     },
     "mapCacheHow": "Kế hoạch › Lưu nhiệm vụ này sẽ tải những gì còn thiếu.",
     "mapCacheBrowsed": "Điều khoản của bản đồ này không cho phép tải: chỉ giữ các ô bạn đã xem. Di chuyển qua khu vực nhiệm vụ ở mức thu phóng cần thiết, hoặc chọn Kartverket, USGS hoặc máy chủ tùy chỉnh.",
-    "maintenanceUnknown": "Chưa có trong nhật ký bay. Sẽ được thêm sau chuyến bay đầu tiên."
+    "maintenanceUnknown": "Chưa có trong nhật ký bay. Sẽ được thêm sau chuyến bay đầu tiên.",
+    "diskHow": "Khi đĩa đầy, chuyến bay sẽ không được ghi nhật ký. Hãy giải phóng dung lượng trong Công cụ › Nhật ký."
   },
   "hudMenu": {
     "userItems": "Mục người dùng",
@@ -5312,6 +5320,11 @@
       "title": "{{where}} đang được dùng",
       "body": "{{where}} hiện đang làm {{what}}. Nếu dùng ở đây, nó sẽ ngừng việc đó.",
       "ok": "Dùng ở đây"
+    },
+    "logLimit": {
+      "title": "Xóa nhật ký cũ ngay bây giờ?",
+      "body_other": "{{count}} nhật ký telemetry ({{size}}) vượt quá giới hạn này và sẽ bị xóa ngay. Không thể hoàn tác.",
+      "ok": "Xóa và đặt giới hạn"
     }
   },
   "licences": {

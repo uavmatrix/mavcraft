@@ -3943,13 +3943,15 @@
       "off": "Desactivado"
     },
     "maxAge": "Borrar registros antiguos",
-    "maxAgeHelp": "Los registros de telemetría más antiguos que esto se borran. Los registros descargados del vehículo se conservan.",
+    "maxAgeHelp": "Los registros de telemetría más antiguos que esto se borran. Los registros marcados Conservar y los descargados del vehículo se quedan.",
+    "maxTotal": "Limitar el tamaño",
+    "maxTotalHelp": "Borra los registros de telemetría más antiguos cuando ocupan más de esto. Los marcados Conservar y los descargados del vehículo se quedan y no cuentan.",
     "never": "Nunca",
     "days_one": "{{count}} día",
     "days_other": "{{count}} días",
+    "days_many": "{{count}} días",
     "csv": "Guardar registro CSV de los datos de telemetría",
-    "csvHelp": "Escribe también un .csv junto a cada .tlog.",
-    "days_many": "{{count}} días"
+    "csvHelp": "Escribe también un .csv junto a cada .tlog."
   },
   "replay": {
     "badge": "REPRODUCCIÓN",
@@ -4999,7 +5001,8 @@
       "prearm": "Comprobaciones previas al armado",
       "rc": "Enlace RC (sin failsafe)",
       "mapCache": "Mapa sin conexión para la misión",
-      "maintenance": "Revisión pendiente (libro de vuelo)"
+      "maintenance": "Revisión pendiente (libro de vuelo)",
+      "disk": "Espacio en disco para los registros"
     },
     "thresholdHelp": {
       "gps": "Tipo de fijación mínimo: 2 = 2D, 3 = 3D, 4 = DGPS, 5 = RTK flotante, 6 = RTK fijo",
@@ -5009,7 +5012,8 @@
       "battV": "Voltaje mínimo. Vacío usa BATT_ARM_VOLT o BATT_LOW_VOLT del vehículo.",
       "battPct": "Capacidad restante mínima",
       "alt": "Altitud máxima sobre la casa",
-      "ekf": "Varianza EKF máxima (ArduPilot avisa a 0,8)"
+      "ekf": "Varianza EKF máxima (ArduPilot avisa a 0,8)",
+      "disk": "Espacio libre mínimo en el disco con los registros, GB"
     },
     "value": {
       "sats": "{{n}} sat",
@@ -5028,10 +5032,13 @@
       "nothingDue": "Nada pendiente",
       "serviceDue_one": "{{count}} pieza pendiente",
       "serviceDue_other": "{{count}} piezas pendientes",
+      "serviceDue_many": "{{count}} piezas pendientes",
       "serviceSoon_one": "{{count}} pieza pronto pendiente",
       "serviceSoon_other": "{{count}} piezas pronto pendientes",
-      "serviceDue_many": "{{count}} piezas pendientes",
-      "serviceSoon_many": "{{count}} piezas pronto pendientes"
+      "serviceSoon_many": "{{count}} piezas pronto pendientes",
+      "free": "{{size}} libres",
+      "logOff": "El registro está apagado",
+      "logStopped": "No se registra"
     },
     "rule": {
       "known": "conocido"
@@ -5058,13 +5065,14 @@
     "armPrompt": {
       "title_one": "{{count}} elemento de prevuelo no superado",
       "title_other": "{{count}} elementos de prevuelo no superados",
+      "title_many": "{{count}} elementos de la lista previa al vuelo no superados",
       "open": "Abrir lista de comprobación",
-      "armAnyway": "Armar de todos modos",
-      "title_many": "{{count}} elementos de la lista previa al vuelo no superados"
+      "armAnyway": "Armar de todos modos"
     },
     "mapCacheHow": "Planificar › Guardar esta misión descarga lo que falta.",
     "mapCacheBrowsed": "Las condiciones de este mapa no permiten descargas: solo se guardan las teselas que ha visto. Desplácese por la zona de la misión con los zooms que necesite, o elija Kartverket, USGS o un servidor personalizado.",
-    "maintenanceUnknown": "Todavía no está en el libro de vuelo. Se añade tras su primer vuelo."
+    "maintenanceUnknown": "Todavía no está en el libro de vuelo. Se añade tras su primer vuelo.",
+    "diskHow": "Cuando el disco está lleno, el vuelo no se registra. Libera espacio en Herramientas › Registros."
   },
   "hudMenu": {
     "userItems": "Elementos de usuario",
@@ -5392,6 +5400,13 @@
       "title": "{{where}} está en uso",
       "body": "{{where}} hace ahora {{what}}. Si lo usas aquí, dejará de hacerlo.",
       "ok": "Usar aquí"
+    },
+    "logLimit": {
+      "title": "¿Borrar ya los registros antiguos?",
+      "body_one": "{{count}} registro de telemetría ({{size}}) supera este límite y se borrará de inmediato. No se puede deshacer.",
+      "body_many": "{{count}} registros de telemetría ({{size}}) superan este límite y se borrarán de inmediato. No se puede deshacer.",
+      "body_other": "{{count}} registros de telemetría ({{size}}) superan este límite y se borrarán de inmediato. No se puede deshacer.",
+      "ok": "Borrar y fijar límite"
     }
   },
   "licences": {

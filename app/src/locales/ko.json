@@ -3886,7 +3886,9 @@
       "off": "끔"
     },
     "maxAge": "오래된 로그 삭제",
-    "maxAgeHelp": "이보다 오래된 텔레메트리 로그는 삭제됩니다. 기체에서 내려받은 로그는 유지됩니다.",
+    "maxAgeHelp": "이보다 오래된 텔레메트리 로그는 삭제됩니다. 보존 표시된 로그와 기체에서 내려받은 로그는 남습니다.",
+    "maxTotal": "크기 제한",
+    "maxTotalHelp": "텔레메트리 로그가 이 크기를 넘으면 가장 오래된 로그부터 삭제합니다. 보존 표시된 로그와 기체에서 내려받은 로그는 남으며 용량에 포함되지 않습니다.",
     "never": "안 함",
     "days_other": "{{count}}일",
     "csv": "텔레메트리 데이터의 CSV 로그 저장",
@@ -4924,7 +4926,8 @@
       "prearm": "사전 무장 점검",
       "rc": "RC 링크 (페일세이프 없음)",
       "mapCache": "임무용 오프라인 지도",
-      "maintenance": "정비 기한 (기록부)"
+      "maintenance": "정비 기한 (기록부)",
+      "disk": "로그용 디스크 공간"
     },
     "thresholdHelp": {
       "gps": "가장 낮은 고정 유형: 2 = 2D, 3 = 3D, 4 = DGPS, 5 = RTK float, 6 = RTK fixed",
@@ -4934,7 +4937,8 @@
       "battV": "가장 낮은 전압. 비워 두면 기체의 BATT_ARM_VOLT 또는 BATT_LOW_VOLT를 사용합니다.",
       "battPct": "가장 낮은 남은 용량",
       "alt": "홈 기준 가장 높은 고도",
-      "ekf": "가장 높은 EKF 분산 (ArduPilot은 0.8에서 경고)"
+      "ekf": "가장 높은 EKF 분산 (ArduPilot은 0.8에서 경고)",
+      "disk": "로그가 있는 디스크의 최소 여유 공간, GB"
     },
     "value": {
       "sats": "위성 {{n}}개",
@@ -4952,7 +4956,10 @@
       "stored": "{{pct}} 저장됨",
       "nothingDue": "기한 없음",
       "serviceDue_other": "정비 기한 부품 {{count}}개",
-      "serviceSoon_other": "곧 정비 기한인 부품 {{count}}개"
+      "serviceSoon_other": "곧 정비 기한인 부품 {{count}}개",
+      "free": "{{size}} 남음",
+      "logOff": "로깅 꺼짐",
+      "logStopped": "기록 안 함"
     },
     "rule": {
       "known": "알려짐"
@@ -4984,7 +4991,8 @@
     },
     "mapCacheHow": "계획 › ‘이 임무 캐시’를 누르면 없는 항목을 내려받습니다.",
     "mapCacheBrowsed": "이 지도의 약관은 내려받기를 허용하지 않습니다: 이미 본 타일만 보관됩니다. 필요한 줌 단계에서 임무 영역을 이동하거나, Kartverket, USGS 또는 사용자 지정 서버를 선택하세요.",
-    "maintenanceUnknown": "아직 기록부에 없습니다. 첫 비행 후 추가됩니다."
+    "maintenanceUnknown": "아직 기록부에 없습니다. 첫 비행 후 추가됩니다.",
+    "diskHow": "디스크가 가득 차면 비행이 기록되지 않습니다. 도구 › 로그에서 공간을 확보하세요."
   },
   "hudMenu": {
     "userItems": "사용자 항목",
@@ -5312,6 +5320,11 @@
       "title": "{{where}} 사용 중",
       "body": "{{where}}은(는) 지금 {{what}} 기능을 합니다. 여기서 사용하면 그 기능은 멈춥니다.",
       "ok": "여기서 사용"
+    },
+    "logLimit": {
+      "title": "지금 오래된 로그를 삭제할까요?",
+      "body_other": "텔레메트리 로그 {{count}}개({{size}})가 이 제한을 넘어 바로 삭제됩니다. 이 작업은 되돌릴 수 없습니다.",
+      "ok": "삭제하고 제한 설정"
     }
   },
   "licences": {

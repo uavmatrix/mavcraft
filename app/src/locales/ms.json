@@ -3886,7 +3886,9 @@
       "off": "Mati"
     },
     "maxAge": "Padam log lama",
-    "maxAgeHelp": "Log telemetri yang lebih lama daripada ini akan dipadam. Log yang dimuat turun daripada kenderaan disimpan.",
+    "maxAgeHelp": "Log telemetri yang lebih lama daripada ini dipadam. Log yang ditandai Kekalkan dan log yang dimuat turun daripada kenderaan kekal.",
+    "maxTotal": "Hadkan saiz",
+    "maxTotalHelp": "Memadam log telemetri tertua apabila jumlahnya melebihi ini. Log yang ditandai Kekalkan dan log yang dimuat turun daripada kenderaan kekal dan tidak dikira.",
     "never": "Tidak sekali",
     "days_other": "{{count}} hari",
     "csv": "Simpan log CSV data telemetri",
@@ -4924,7 +4926,8 @@
       "prearm": "Semakan pra-ARM",
       "rc": "Pautan RC (tiada failsafe)",
       "mapCache": "Peta luar talian untuk misi",
-      "maintenance": "Servis perlu (buku log)"
+      "maintenance": "Servis perlu (buku log)",
+      "disk": "Ruang cakera untuk log"
     },
     "thresholdHelp": {
       "gps": "Jenis kunci terendah: 2 = 2D, 3 = 3D, 4 = DGPS, 5 = RTK float, 6 = RTK tetap",
@@ -4934,7 +4937,8 @@
       "battV": "Voltan terendah. Kosong guna BATT_ARM_VOLT atau BATT_LOW_VOLT daripada kenderaan.",
       "battPct": "Kapasiti berbaki terendah",
       "alt": "Ketinggian tertinggi di atas home",
-      "ekf": "Varians EKF tertinggi (ArduPilot memberi amaran pada 0.8)"
+      "ekf": "Varians EKF tertinggi (ArduPilot memberi amaran pada 0.8)",
+      "disk": "Ruang kosong minimum pada cakera yang menyimpan log, GB"
     },
     "value": {
       "sats": "{{n}} sat",
@@ -4952,7 +4956,10 @@
       "stored": "{{pct}} disimpan",
       "nothingDue": "Tiada yang perlu",
       "serviceDue_other": "{{count}} bahagian perlu",
-      "serviceSoon_other": "{{count}} bahagian perlu tidak lama lagi"
+      "serviceSoon_other": "{{count}} bahagian perlu tidak lama lagi",
+      "free": "{{size}} kosong",
+      "logOff": "Pengelogan dimatikan",
+      "logStopped": "Tidak mengelog"
     },
     "rule": {
       "known": "diketahui"
@@ -4984,7 +4991,8 @@
     },
     "mapCacheHow": "Rancang › Simpan misi ini memuat turun apa yang belum ada.",
     "mapCacheBrowsed": "Terma peta ini tidak membenarkan muat turun: hanya jubin yang anda lihat disimpan. Gerakkan peta ke atas kawasan misi pada zum yang anda perlukan, atau pilih Kartverket, USGS atau pelayan tersuai.",
-    "maintenanceUnknown": "Belum ada dalam buku log. Ia ditambah selepas penerbangan pertamanya."
+    "maintenanceUnknown": "Belum ada dalam buku log. Ia ditambah selepas penerbangan pertamanya.",
+    "diskHow": "Apabila cakera penuh, penerbangan tidak dilog. Kosongkan ruang dalam Alat › Log."
   },
   "hudMenu": {
     "userItems": "Item pengguna",
@@ -5312,6 +5320,11 @@
       "title": "{{where}} sedang digunakan",
       "body": "{{where}} kini menjalankan {{what}}. Jika digunakan di sini, fungsi itu berhenti.",
       "ok": "Guna di sini"
+    },
+    "logLimit": {
+      "title": "Padam log lama sekarang?",
+      "body_other": "{{count}} log telemetri ({{size}}) melebihi had ini dan akan dipadam serta-merta. Ini tidak boleh dibatalkan.",
+      "ok": "Padam dan tetapkan had"
     }
   },
   "licences": {

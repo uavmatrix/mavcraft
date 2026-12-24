@@ -3904,7 +3904,9 @@
       "off": "Ki"
     },
     "maxAge": "Régi naplók törlése",
-    "maxAgeHelp": "Az ennél régebbi telemetriai naplók törlődnek. A járműről letöltött naplók megmaradnak.",
+    "maxAgeHelp": "Az ennél régebbi telemetriai naplók törlődnek. A Megtart jelölésű naplók és a járműről letöltött naplók megmaradnak.",
+    "maxTotal": "Méret korlátozása",
+    "maxTotalHelp": "Törli a legrégebbi telemetriai naplókat, amint ennél többet foglalnak. A Megtart jelölésű naplók és a járműről letöltött naplók megmaradnak, és nem számítanak bele.",
     "never": "Soha",
     "days_one": "{{count}} nap",
     "days_other": "{{count}} nap",
@@ -4946,7 +4948,8 @@
       "prearm": "Élesítés előtti ellenőrzések",
       "rc": "RC kapcsolat (nincs failsafe)",
       "mapCache": "Offline térkép a misszióhoz",
-      "maintenance": "Karbantartás esedékes (naplókönyv)"
+      "maintenance": "Karbantartás esedékes (naplókönyv)",
+      "disk": "Lemezterület a naplóknak"
     },
     "thresholdHelp": {
       "gps": "Legalacsonyabb rögzítéstípus: 2 = 2D, 3 = 3D, 4 = DGPS, 5 = RTK float, 6 = RTK fixed",
@@ -4956,7 +4959,8 @@
       "battV": "Legalacsonyabb feszültség. Üresen hagyva a jármű BATT_ARM_VOLT vagy BATT_LOW_VOLT értékét használja.",
       "battPct": "Legalacsonyabb fennmaradó kapacitás",
       "alt": "Legmagasabb magasság az otthon felett",
-      "ekf": "Legmagasabb EKF variancia (az ArduPilot 0,8-nál figyelmeztet)"
+      "ekf": "Legmagasabb EKF variancia (az ArduPilot 0,8-nál figyelmeztet)",
+      "disk": "A naplókat tartalmazó lemez legkevesebb szabad helye, GB"
     },
     "value": {
       "sats": "{{n}} műhold",
@@ -4976,7 +4980,10 @@
       "serviceDue_one": "{{count}} alkatrész esedékes",
       "serviceDue_other": "{{count}} alkatrész esedékes",
       "serviceSoon_one": "{{count}} alkatrész hamarosan esedékes",
-      "serviceSoon_other": "{{count}} alkatrész hamarosan esedékes"
+      "serviceSoon_other": "{{count}} alkatrész hamarosan esedékes",
+      "free": "{{size}} szabad",
+      "logOff": "A naplózás ki van kapcsolva",
+      "logStopped": "Nem naplóz"
     },
     "rule": {
       "known": "ismert"
@@ -5008,7 +5015,8 @@
     },
     "mapCacheHow": "Tervezés › A misszió gyorsítótárazása letölti a hiányzó részeket.",
     "mapCacheBrowsed": "Ennek a térképnek a feltételei nem engedik a letöltést: csak az Ön által megnézett csempék maradnak meg. Görgessen végig a misszió területén a szükséges nagyításokon, vagy válassza a Kartverket, a USGS vagy egyedi szervert.",
-    "maintenanceUnknown": "Még nincs a naplókönyvben. Az első repülés után kerül be."
+    "maintenanceUnknown": "Még nincs a naplókönyvben. Az első repülés után kerül be.",
+    "diskHow": "Ha a lemez megtelt, a repülés nem kerül naplózásra. Szabadítson fel helyet az Eszközök › Naplók menüben."
   },
   "hudMenu": {
     "userItems": "Felhasználói elemek",
@@ -5336,6 +5344,12 @@
       "title": "{{where}} már használatban van",
       "body": "{{where}} most ezt végzi: {{what}}. Ha itt használod, azt többé nem végzi.",
       "ok": "Használat itt"
+    },
+    "logLimit": {
+      "title": "Most törli a régi naplókat?",
+      "body_one": "{{count}} telemetriai napló ({{size}}) meghaladja ezt a korlátot, és azonnal törlődik. Ez nem vonható vissza.",
+      "body_other": "{{count}} telemetriai napló ({{size}}) meghaladja ezt a korlátot, és azonnal törlődik. Ez nem vonható vissza.",
+      "ok": "Törlés és korlát beállítása"
     }
   },
   "licences": {

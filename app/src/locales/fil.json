@@ -3904,7 +3904,9 @@
       "off": "Off"
     },
     "maxAge": "Burahin ang mga lumang log",
-    "maxAgeHelp": "Mabubura ang mga telemetry log na mas matanda rito. Mananatili ang mga log na na-download mula sa sasakyan.",
+    "maxAgeHelp": "Binubura ang mga telemetry log na mas matanda rito. Nananatili ang mga log na minarkahang Keep at ang mga na-download mula sa sasakyan.",
+    "maxTotal": "Limitahan ang laki",
+    "maxTotalHelp": "Binubura ang pinakalumang telemetry log kapag lumampas na sila rito. Nananatili ang mga log na minarkahang Keep at ang mga na-download mula sa sasakyan, at hindi sila binibilang.",
     "never": "Hindi kailanman",
     "days_one": "{{count}} araw",
     "days_other": "{{count}} na araw",
@@ -4947,7 +4949,8 @@
       "prearm": "Mga pre-arm check",
       "rc": "RC link (walang failsafe)",
       "mapCache": "Offline na mapa para sa mission",
-      "maintenance": "Kailangan nang serbisyuhan (logbook)"
+      "maintenance": "Kailangan nang serbisyuhan (logbook)",
+      "disk": "Espasyo sa disk para sa mga log"
     },
     "thresholdHelp": {
       "gps": "Pinakamababang uri ng fix: 2 = 2D, 3 = 3D, 4 = DGPS, 5 = RTK float, 6 = RTK fixed",
@@ -4957,7 +4960,8 @@
       "battV": "Pinakamababang boltahe. Ang walang laman ay gumagamit ng BATT_ARM_VOLT o BATT_LOW_VOLT mula sa sasakyan.",
       "battPct": "Pinakamababang natitirang kapasidad",
       "alt": "Pinakamataas na taas sa ibabaw ng home",
-      "ekf": "Pinakamataas na EKF variance (nagbabala ang ArduPilot sa 0.8)"
+      "ekf": "Pinakamataas na EKF variance (nagbabala ang ArduPilot sa 0.8)",
+      "disk": "Pinakamababang libreng espasyo sa disk na may mga log, GB"
     },
     "value": {
       "sats": "{{n}} sat",
@@ -4977,7 +4981,10 @@
       "serviceDue_one": "{{count}} parte ang kailangang serbisyuhan",
       "serviceDue_other": "{{count}} na parte ang kailangang serbisyuhan",
       "serviceSoon_one": "{{count}} parte ang malapit nang kailangang serbisyuhan",
-      "serviceSoon_other": "{{count}} na parte ang malapit nang kailangang serbisyuhan"
+      "serviceSoon_other": "{{count}} na parte ang malapit nang kailangang serbisyuhan",
+      "free": "{{size}} ang libre",
+      "logOff": "Naka-off ang logging",
+      "logStopped": "Hindi nagla-log"
     },
     "rule": {
       "known": "kilala"
@@ -5009,7 +5016,8 @@
     },
     "mapCacheHow": "Plano › I-cache ang mission na ito ay magda-download ng mga kulang pa.",
     "mapCacheBrowsed": "Hindi pinapayagan ng mga tuntunin ng mapang ito ang pag-download: tanging mga tile na nakita mo lang ang naitatago. I-pan ang lugar ng mission sa mga zoom na kailangan mo, o pumili ng Kartverket, USGS, o custom server.",
-    "maintenanceUnknown": "Wala pa sa logbook. Idinadagdag ito pagkatapos ng unang paglipad."
+    "maintenanceUnknown": "Wala pa sa logbook. Idinadagdag ito pagkatapos ng unang paglipad.",
+    "diskHow": "Kapag puno na ang disk, hindi na nila-log ang flight. Magbakante ng espasyo sa Mga tool › Mga log."
   },
   "hudMenu": {
     "userItems": "Mga item ng user",
@@ -5337,6 +5345,12 @@
       "title": "Ginagamit ang {{where}}",
       "body": "Ginagawa ngayon ng {{where}} ang {{what}}. Kung gagamitin mo ito rito, titigil ito sa paggawa niyon.",
       "ok": "Gamitin dito"
+    },
+    "logLimit": {
+      "title": "Burahin ngayon ang mga lumang log?",
+      "body_one": "{{count}} telemetry log ({{size}}) ang lampas sa limit na ito at agad na mabubura. Hindi ito mababawi.",
+      "body_other": "{{count}} telemetry log ({{size}}) ang lampas sa limit na ito at agad na mabubura. Hindi ito mababawi.",
+      "ok": "Burahin at itakda ang limit"
     }
   },
   "licences": {

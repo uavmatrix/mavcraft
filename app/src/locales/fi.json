@@ -3904,7 +3904,9 @@
       "off": "Pois"
     },
     "maxAge": "Poista vanhat lokit",
-    "maxAgeHelp": "Tätä vanhemmat telemetrialokit poistetaan. Ajoneuvolta ladatut lokit säilytetään.",
+    "maxAgeHelp": "Tätä vanhemmat telemetrialokit poistetaan. Säilytä-merkityt lokit ja ajoneuvolta ladatut lokit jäävät.",
+    "maxTotal": "Rajoita kokoa",
+    "maxTotalHelp": "Poistaa vanhimmat telemetrialokit, kun ne vievät tätä enemmän. Säilytä-merkityt lokit ja ajoneuvolta ladatut lokit jäävät eivätkä laske mukaan.",
     "never": "Ei koskaan",
     "days_one": "{{count}} päivä",
     "days_other": "{{count}} päivää",
@@ -4947,7 +4949,8 @@
       "prearm": "Lähtövalmiuden tarkistukset",
       "rc": "RC-yhteys (ei failsafea)",
       "mapCache": "Offline-kartta tehtävälle",
-      "maintenance": "Huolto erääntynyt (lokikirja)"
+      "maintenance": "Huolto erääntynyt (lokikirja)",
+      "disk": "Levytila lokeille"
     },
     "thresholdHelp": {
       "gps": "Pienin paikannustyyppi: 2 = 2D, 3 = 3D, 4 = DGPS, 5 = RTK float, 6 = RTK fixed",
@@ -4957,7 +4960,8 @@
       "battV": "Pienin jännite. Tyhjä käyttää kulkuneuvon arvoa BATT_ARM_VOLT tai BATT_LOW_VOLT.",
       "battPct": "Pienin jäljellä oleva kapasiteetti",
       "alt": "Suurin korkeus kodin yläpuolella",
-      "ekf": "Suurin EKF-varianssi (ArduPilot varoittaa arvosta 0,8)"
+      "ekf": "Suurin EKF-varianssi (ArduPilot varoittaa arvosta 0,8)",
+      "disk": "Vähin vapaa tila lokit sisältävällä levyllä, GB"
     },
     "value": {
       "sats": "{{n}} satelliittia",
@@ -4977,7 +4981,10 @@
       "serviceDue_one": "{{count}} osa erääntynyt",
       "serviceDue_other": "{{count}} osaa erääntynyt",
       "serviceSoon_one": "{{count}} osa erääntyy pian",
-      "serviceSoon_other": "{{count}} osaa erääntyy pian"
+      "serviceSoon_other": "{{count}} osaa erääntyy pian",
+      "free": "{{size}} vapaana",
+      "logOff": "Tallennus on pois päältä",
+      "logStopped": "Ei tallenneta"
     },
     "rule": {
       "known": "tunnettu"
@@ -5009,7 +5016,8 @@
     },
     "mapCacheHow": "Suunnittele › Tallenna tämä tehtävä lataa puuttuvat osat.",
     "mapCacheBrowsed": "Tämän kartan käyttöehdot eivät salli latauksia: tallennetaan vain laatat, joita olet katsonut. Siirrä kartta tehtäväalueen päälle tarvitsemillasi zoomitasoilla, tai valitse Kartverket, USGS tai mukautettu palvelin.",
-    "maintenanceUnknown": "Ei vielä lokikirjassa. Se lisätään ensimmäisen lennon jälkeen."
+    "maintenanceUnknown": "Ei vielä lokikirjassa. Se lisätään ensimmäisen lennon jälkeen.",
+    "diskHow": "Kun levy on täynnä, lentoa ei kirjata. Vapauta tilaa kohdassa Työkalut › Lokit."
   },
   "hudMenu": {
     "userItems": "Käyttäjän kohdat",
@@ -5337,6 +5345,12 @@
       "title": "{{where}} on käytössä",
       "body": "{{where}} tekee nyt: {{what}}. Jos käytät sitä tässä, se lakkaa tekemästä sitä.",
       "ok": "Käytä tässä"
+    },
+    "logLimit": {
+      "title": "Poistetaanko vanhat lokit nyt?",
+      "body_one": "{{count}} telemetrialoki ({{size}}) ylittää tämän rajan ja poistetaan heti. Tätä ei voi perua.",
+      "body_other": "{{count}} telemetrialokia ({{size}}) ylittää tämän rajan ja poistetaan heti. Tätä ei voi perua.",
+      "ok": "Poista ja aseta raja"
     }
   },
   "licences": {

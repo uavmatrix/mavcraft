@@ -3904,7 +3904,9 @@
       "off": "Kapalı"
     },
     "maxAge": "Eski günlükleri sil",
-    "maxAgeHelp": "Bundan eski telemetri günlükleri silinir. Araçtan indirilen günlükler saklanır.",
+    "maxAgeHelp": "Bundan eski telemetri günlükleri silinir. Sakla olarak işaretlenen ve araçtan indirilen günlükler kalır.",
+    "maxTotal": "Boyutu sınırla",
+    "maxTotalHelp": "Toplamları bu boyutu aştığında en eski telemetri günlüklerini siler. Sakla olarak işaretlenen ve araçtan indirilen günlükler kalır ve toplamda sayılmaz.",
     "never": "Asla",
     "days_one": "{{count}} gün",
     "days_other": "{{count}} gün",
@@ -4947,7 +4949,8 @@
       "prearm": "Kilit açma öncesi kontroller",
       "rc": "RC bağlantısı (failsafe yok)",
       "mapCache": "Görev için çevrimdışı harita",
-      "maintenance": "Bakım zamanı geldi (uçuş günlüğü)"
+      "maintenance": "Bakım zamanı geldi (uçuş günlüğü)",
+      "disk": "Günlükler için disk alanı"
     },
     "thresholdHelp": {
       "gps": "En düşük konum tipi: 2 = 2B, 3 = 3B, 4 = DGPS, 5 = RTK float, 6 = RTK fixed",
@@ -4957,7 +4960,8 @@
       "battV": "En düşük voltaj. Boş bırakılırsa araçtan BATT_ARM_VOLT veya BATT_LOW_VOLT kullanılır.",
       "battPct": "En düşük kalan kapasite",
       "alt": "Evin üzerindeki en yüksek irtifa",
-      "ekf": "En yüksek EKF varyansı (ArduPilot 0,8'de uyarır)"
+      "ekf": "En yüksek EKF varyansı (ArduPilot 0,8'de uyarır)",
+      "disk": "Günlüklerin olduğu diskte bırakılacak en az boş alan, GB"
     },
     "value": {
       "sats": "{{n}} uydu",
@@ -4977,7 +4981,10 @@
       "serviceDue_one": "{{count}} parça bakım zamanı geldi",
       "serviceDue_other": "{{count}} parça bakım zamanı geldi",
       "serviceSoon_one": "{{count}} parça yakında bakım gerektirecek",
-      "serviceSoon_other": "{{count}} parça yakında bakım gerektirecek"
+      "serviceSoon_other": "{{count}} parça yakında bakım gerektirecek",
+      "free": "{{size}} boş",
+      "logOff": "Günlük kaydı kapalı",
+      "logStopped": "Kaydedilmiyor"
     },
     "rule": {
       "known": "biliniyor"
@@ -5009,7 +5016,8 @@
     },
     "mapCacheHow": "Planla › Bu görevi önbelleğe al, eksik olanları indirir.",
     "mapCacheBrowsed": "Bu haritanın koşulları indirmeye izin vermiyor: yalnızca baktığınız karolar saklanır. İhtiyacınız olan yakınlıklarda görev alanında gezinin veya Kartverket, USGS ya da özel bir sunucu seçin.",
-    "maintenanceUnknown": "Uçuş günlüğünde henüz yok. İlk uçuştan sonra eklenir."
+    "maintenanceUnknown": "Uçuş günlüğünde henüz yok. İlk uçuştan sonra eklenir.",
+    "diskHow": "Disk dolduğunda uçuş kaydedilmez. Araçlar › Günlükler bölümünde biraz yer açın."
   },
   "hudMenu": {
     "userItems": "Kullanıcı öğeleri",
@@ -5337,6 +5345,12 @@
       "title": "{{where}} kullanımda",
       "body": "{{where}} şu anda {{what}} için kullanılıyor. Burada kullanırsanız o işi bırakır.",
       "ok": "Burada kullan"
+    },
+    "logLimit": {
+      "title": "Eski günlükler şimdi silinsin mi?",
+      "body_one": "{{count}} telemetri günlüğü ({{size}}) bu sınırın üzerinde ve hemen silinecek. Bu geri alınamaz.",
+      "body_other": "{{count}} telemetri günlüğü ({{size}}) bu sınırın üzerinde ve hemen silinecek. Bu geri alınamaz.",
+      "ok": "Sil ve sınırı ayarla"
     }
   },
   "licences": {
