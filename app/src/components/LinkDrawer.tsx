@@ -22,7 +22,8 @@ import { CotSection } from "./settings/CotSection";
 import { StreamRatesSection } from "./settings/StreamRatesSection";
 import { YourPositionSection, useYourPositionSummary } from "./YourPositionSection";
 import { UavcastConnect, UavlinkLabel } from "./UavcastLink";
-import { isMspLink, linkTransport, MSP_PREFIX } from "../lib/linkLabel";
+import { isMspLink, linkTransport } from "../lib/linkLabel";
+import { manualUrl, type LinkKind } from "../lib/manualLink";
 import { activeFilter, ConnectionRow, ConnectionSummary, ConnectionToolbar, linkMatches, linkText } from "./ConnectionList";
 import { isUavlink, useDefaultBrand, nextUdpPort } from "../lib/uavlink";
 import { SaveFleetButton, SavedFleetsSection, useSavedFleetsSummary } from "./SavedFleets";
@@ -31,7 +32,6 @@ import { openLinkDoctor } from "../lib/linkDoctor";
 
 type ConnectTab = "nearby" | "uavcast";
 
-type LinkKind = "udp" | "tcp" | "serial";
 
 /** `msp`: an INAV or Betaflight board (MSP over serial or TCP, never UDP). */
 function parseLink(url: string): { kind: LinkKind; host: string; port: string; serial: string; baud: string; msp: boolean } {
@@ -227,16 +227,7 @@ function ManualLink({ add, onDone }: { add?: boolean; onDone?: () => void }) {
         setSerial((cur) => (p.some((x) => x.name === cur) ? cur : (p[0]?.name ?? "")));
       });
   }, [kind]);
-  // MSP runs over serial or TCP only (INAV and Betaflight have no MSP over UDP).
-  const viaMsp = msp && kind !== "udp";
-  const url =
-    kind === "udp"
-      ? `udpin:0.0.0.0:${udpPort}`
-      : viaMsp
-        ? `${MSP_PREFIX}${kind === "tcp" ? `tcp:${host}:${tcpPort}` : `serial:${serial}:${baud}`}`
-        : kind === "tcp"
-          ? `tcpout:${host}:${tcpPort}`
-          : `serial:${serial}:${baud}`;
+  const url = manualUrl({ kind, msp, host, tcpPort, udpPort, serial, baud });
   return (
     <>
       <Row label={t("link.type")}>

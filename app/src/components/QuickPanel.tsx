@@ -6,9 +6,9 @@ import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Columns3, ListTree, Lock, Palette, LockOpen, Plus, Star, Trash2, X } from "lucide-react";
-import { field, fieldLabel, fmtValue, hasName, isMav, level, type Level } from "../lib/fields";
+import { field, fieldLabel, hasName, isMav, type Level } from "../lib/fields";
 import { live, type GadgetCfg } from "../lib/store";
-import { QUICK_MAX_COLS, quickCols, quickRows } from "../lib/quickValues";
+import { QUICK_MAX_COLS, quickCols, quickRows, tileValue } from "../lib/quickValues";
 import { MenuBox, Item, Sep, MoveItems, type MoveTo } from "./GadgetMenu";
 import { setStyle, setText } from "../lib/domWrite";
 
@@ -56,16 +56,13 @@ export function QuickPanel({
 
   // One loop for every value, at 10 Hz: plenty for reading, light on the CPU.
   useEffect(() => {
-    const fields = keys.map((k) => field(k));
     const draw = () => {
-      const tel = live.t;
-      fields.forEach((f, i) => {
+      keys.forEach((k, i) => {
         const el = values.current[i];
         if (!el) return;
-        const v = tel || isMav(f.key) ? f.get(tel!) : NaN;
-        const s = fmtValue(v, f.decimals, f.wrap);
-        setText(el, s);
-        setStyle(el, "color", COLORS[level(v, f.bad, f.warn, f.crit)]);
+        const { text, level } = tileValue(k, live.t);
+        setText(el, text);
+        setStyle(el, "color", COLORS[level]);
       });
     };
     draw();

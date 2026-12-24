@@ -7,8 +7,6 @@ import { X } from "lucide-react";
 import { SHORTCUTS, SHORTCUT_GROUPS } from "../lib/help";
 import { useApp } from "../lib/store";
 
-const FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
-
 export function ShortcutsDialog() {
   const { t } = useTranslation();
   const open = useApp((s) => s.shortcutsOpen);
@@ -27,22 +25,6 @@ export function ShortcutsDialog() {
         e.preventDefault();
         e.stopPropagation();
         close();
-        return;
-      }
-      if (e.key === "Tab" && panel.current) {
-        // Keep Tab and Shift+Tab inside the dialog.
-        const items = [...panel.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => !el.hasAttribute("disabled"));
-        if (items.length === 0) return;
-        const first = items[0];
-        const last = items[items.length - 1];
-        const active = document.activeElement;
-        if (e.shiftKey && (active === first || !panel.current.contains(active))) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && (active === last || !panel.current.contains(active))) {
-          e.preventDefault();
-          first.focus();
-        }
       }
     };
     window.addEventListener("keydown", onKey, true);
