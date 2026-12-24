@@ -113,12 +113,15 @@ Play, for every release and by hand (**Actions → Google Play → Run workflow*
 It is kept as a workflow artifact for 7 days and uploaded by hand in Play
 Console → Test and release.
 
-It is a package of its own, `com.uavmatrix.mavcraft`. The APK from the Store and
-GitHub keeps `com.uavmatrix.oxide`, so Android sees two apps. The Google Play one
-never asks the Store for updates, because Google allows no updates but its own.
+Its package is `com.uavmatrix.mavcraft`, and Google Play is the only place users
+get it from. Until v0.2.36 the Store and GitHub had an APK, `com.uavmatrix.oxide`.
+Android sees that as another app, so it can't update to this one: its update notice
+opens [a page that shows how to move](https://uavmatrix.com/mavcraft/android).
+The Google Play app never asks the Store for updates, because Google allows no
+updates but its own.
 
 Google signs what users install, with a key it keeps (Play App Signing). The
-`ANDROID_KEYSTORE` secrets of the APK only sign the upload.
+`ANDROID_KEYSTORE` secrets only sign the upload; `google-play.yml` lists them.
 
 ## Testing the signing without a release
 
