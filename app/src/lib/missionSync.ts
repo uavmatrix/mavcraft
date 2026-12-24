@@ -3,7 +3,7 @@
 // and the routes are checked against each other over time before anything
 // is sent. Pure functions (tested); the card is FleetMissionPanel.tsx.
 import type { FleetVehicle, MissionItem } from "./core";
-import { CMD, heightAboveHome, isNavWithPosition, keepsHeight, renumber, usesAlt } from "./mission";
+import { CMD, heightAboveHome, isNavWithPosition, keepsHeight, renumber, speedChange, usesAlt } from "./mission";
 import { commandDef } from "./missionCommands";
 import { breachAt, placeZones, type FenceZone } from "./geofence";
 
@@ -292,15 +292,18 @@ const CLIMB = 2.5;
  */
 export function track(items: MissionItem[], start: { lat: number; lon: number }, speed: number, delay: number, homeAlt?: number): TrackPoint[] {
   let v = speed > 0 ? speed : 5;
+  let up = CLIMB;
+  let down = CLIMB;
   let t = delay;
   let cur: TrackPoint = { t, lat: start.lat, lon: start.lon, alt: 0 };
   const out: TrackPoint[] = [cur];
   const f = localFrame(start.lat, start.lon);
+  // Going down to the ground has speeds of its own (landing, package drop): a descent speed set in the mission is for the legs.
   const go = (lat: number, lon: number, alt: number) => {
     const a = f.to(cur.lat, cur.lon);
     const b = f.to(lat, lon);
     const d = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    t += Math.max(d / v, Math.abs(alt - cur.alt) / CLIMB);
+    t += Math.max(d / v, alt >= cur.alt ? (alt - cur.alt) / up : (cur.alt - alt) / (alt > 0 ? down : CLIMB));
     cur = { t, lat, lon, alt };
     out.push(cur);
   };
@@ -312,7 +315,10 @@ export function track(items: MissionItem[], start: { lat: number; lon: number },
   };
   for (let i = 1; i < items.length; i++) {
     const it = items[i];
-    if (it.command === CMD.DO_CHANGE_SPEED && it.param2 > 0) v = it.param2;
+    const set = speedChange(it);
+    if (set?.sets === "up") up = set.v;
+    else if (set?.sets === "down") down = set.v;
+    else if (set) v = set.v;
     else if (it.command === CMD.NAV_TAKEOFF || it.command === 84) go(cur.lat, cur.lon, Math.max(cur.alt, heightAboveHome(it, homeAlt)));
     else if (it.command === CMD.NAV_RETURN_TO_LAUNCH) {
       go(start.lat, start.lon, cur.alt);
@@ -543,7 +549,7 @@ export function withSpeed(items: MissionItem[], speed: number, plane: boolean): 
   if (!(speed > 0) || items.length < 2) return items;
   const firstRoute = items.findIndex((it, i) => i > 0 && isRoutePoint(it));
   if (firstRoute < 0) return items;
-  if (items.slice(1, firstRoute).some((it) => it.command === CMD.DO_CHANGE_SPEED)) return items;
+  if (items.slice(1, firstRoute).some((it) => speedChange(it)?.sets === "cruise")) return items;
   const tk = items.findIndex((it, i) => i > 0 && i < firstRoute && (it.command === CMD.NAV_TAKEOFF || it.command === 84));
   const at = tk > 0 ? tk + 1 : 1;
   const row: MissionItem = { seq: at, frame: 2, command: CMD.DO_CHANGE_SPEED, autocontinue: true, param1: plane ? 0 : 1, param2: speed, param3: -1, param4: 0, x: 0, y: 0, z: 0 };

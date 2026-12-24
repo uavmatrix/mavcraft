@@ -844,6 +844,13 @@ export interface AppStore {
   closeUnpinnedDrawers: () => void;
 }
 
+/**
+ * The active vehicle's telemetry, or null while none has been heard: the core
+ * streams an empty state then (id 0, every value 0), which reads like a
+ * vehicle at 0 V with no GPS. A lost vehicle keeps its last values.
+ */
+export const heardTelemetry = (s: Pick<AppStore, "connected" | "vehicleSeen" | "t">) => (s.connected && s.vehicleSeen ? s.t : null);
+
 let toastId = 0;
 const toastTimers = new Map<number, ReturnType<typeof setTimeout>>();
 const pruneTimers = new Map<number, ReturnType<typeof setTimeout>>();

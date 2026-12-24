@@ -72,7 +72,8 @@ import { PointCard } from "../components/plan/PointCard";
 import { MapHint } from "../components/plan/MapHint";
 import { cancelDraw, useDraw } from "../lib/mapDraw";
 import { openPoint, usePointCard } from "../lib/planMap";
-import { PLAN_TOOLS_W, PlanTools as MapTools } from "../components/plan/PlanTools";
+import { isRtl } from "../lib/language";
+import { PLAN_TOOLS_W, PlanTools as MapTools, toolsAtTheRight } from "../components/plan/PlanTools";
 import { isolate } from "../lib/bidi";
 
 /** Height of the bar over the map, where there is room for the full layout. */
@@ -141,7 +142,7 @@ function TakeoffNeeded() {
 }
 
 export function PlanView() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   // Only what this view reads: the whole store would re-render the mission table on every telemetry tick.
   const s = useApp(
     useShallow((a) => ({
@@ -700,7 +701,8 @@ export function PlanView() {
             : { top: 0, insetInlineEnd: 0, bottom: h }
         }
       >
-        <div className="absolute inset-0" dir="ltr">
+        {/* The map itself never mirrors, but the tools do: in Arabic and Hebrew they stand over the map's right edge, where its buttons are. */}
+        <div className="absolute inset-0" dir="ltr" style={roomy && isRtl(i18n.language) ? toolsAtTheRight : undefined}>
           <FlyMap editable />
         </div>
         <RecoveryCard />
