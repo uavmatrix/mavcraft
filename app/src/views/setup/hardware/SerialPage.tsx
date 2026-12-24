@@ -29,7 +29,7 @@ import {
   type GcsPorts,
   type PortRow,
 } from "../../../lib/serialPorts";
-import { SectionTitle } from "../../../components/ParamControls";
+import { SectionTitle, setParamBit } from "../../../components/ParamControls";
 import { ConfirmButton } from "../../../components/VehicleActions";
 import { Lead } from "../common";
 import { Notice } from "./common";
@@ -110,14 +110,17 @@ export function SerialPage() {
   const optDoc = docFor(docs, "SERIAL1_OPTIONS");
   const bits = bitList(optDoc).length ? bitList(optDoc) : OPTION_BITS.map(([bit, label]) => ({ bit, label }));
 
-  const write = async (c: Change) => {
+  /** `flip`: the one option bit that was pressed, stored on its own so quick clicks keep each other's. */
+  const write = async (c: Change, flip?: { bit: number; on: boolean }) => {
     const risks = risksOf(c, rows, gcs);
     const port = portName(c.n);
     for (const r of risks) {
       if (!(await ask({ key: `serial.${r}`, vars: { port }, danger: true }))) return;
     }
     const name = `SERIAL${c.n}_${c.field.toUpperCase()}`;
-    await guard({ kind: "params", count: 1 }, () => run(core.setParam(name, c.value), "params.saved", { name, value: c.value }));
+    await guard({ kind: "params", count: 1 }, () =>
+      flip ? setParamBit(name, flip.bit, flip.on) : run(core.setParam(name, c.value), "params.saved", { name, value: c.value }),
+    );
     // One change per unlock: the port locks again.
     if (risks.includes("cutsLink")) setUnlocked(null);
   };
@@ -164,42 +167,45 @@ export function SerialPage() {
         </div>
       )}
 
-      <div className="mx-3 rounded-lg border border-line overflow-hidden">
-        <div className="grid grid-cols-[92px_74px_minmax(150px,1fr)_120px_minmax(110px,0.8fr)_96px] gap-x-2 items-center px-2 py-1 bg-panel text-[10px] text-dim uppercase tracking-wider">
-          <span>{t("serial.port")}</span>
-          <span>{t("serial.connector")}</span>
-          <span>{t("serial.protocol")}</span>
-          <span>{t("serial.baud")}</span>
-          <span>{t("serial.options")}</span>
-          <span />
-        </div>
-        {rows.map((r) => (
-          <Fragment key={r.n}>
-            <PortLine
-              row={r}
-              name={names?.[r.n]}
-              role={linkRole(r.n, r.protocol, gcs)}
-              channel={isMavlink(r.protocol) ? channelOf(r.n) : -1}
-              pending={pending.includes(r.n)}
-              unlocked={unlocked === r.n}
-              setUnlocked={(on) => setUnlocked(on ? r.n : null)}
-              optionsOpen={open === r.n}
-              toggleOptions={() => setOpen(open === r.n ? null : r.n)}
-              protocols={protocols}
-              bauds={bauds}
-              bits={bits}
-              write={(c) => void write(c)}
-            />
-            {open === r.n && r.options !== undefined && (
-              <OptionsEditor
-                value={r.options}
+      <div className="mx-3 rounded-lg border border-line overflow-x-auto" data-scroll>
+        {/* As wide as its columns need: in a small window it scrolls sideways. */}
+        <div className="min-w-min">
+          <div className="grid grid-cols-[92px_74px_minmax(150px,1fr)_120px_minmax(110px,0.8fr)_96px] gap-x-2 items-center px-2 py-1 bg-panel text-[10px] text-dim uppercase tracking-wider">
+            <span>{t("serial.port")}</span>
+            <span>{t("serial.connector")}</span>
+            <span>{t("serial.protocol")}</span>
+            <span>{t("serial.baud")}</span>
+            <span>{t("serial.options")}</span>
+            <span />
+          </div>
+          {rows.map((r) => (
+            <Fragment key={r.n}>
+              <PortLine
+                row={r}
+                name={names?.[r.n]}
+                role={linkRole(r.n, r.protocol, gcs)}
+                channel={isMavlink(r.protocol) ? channelOf(r.n) : -1}
+                pending={pending.includes(r.n)}
+                unlocked={unlocked === r.n}
+                setUnlocked={(on) => setUnlocked(on ? r.n : null)}
+                optionsOpen={open === r.n}
+                toggleOptions={() => setOpen(open === r.n ? null : r.n)}
+                protocols={protocols}
+                bauds={bauds}
                 bits={bits}
-                locked={linkRole(r.n, r.protocol, gcs) === "this" && unlocked !== r.n}
-                onChange={(v) => void write({ n: r.n, field: "options", value: v })}
+                write={(c) => void write(c)}
               />
-            )}
-          </Fragment>
-        ))}
+              {open === r.n && r.options !== undefined && (
+                <OptionsEditor
+                  value={r.options}
+                  bits={bits}
+                  locked={linkRole(r.n, r.protocol, gcs) === "this" && unlocked !== r.n}
+                  onFlip={(bit, on) => void write({ n: r.n, field: "options", value: withBit(r.options!, bit, on) }, { bit, on })}
+                />
+              )}
+            </Fragment>
+          ))}
+        </div>
       </div>
       <p className="mx-3 mt-2 text-[10.5px] text-dim leading-relaxed">{t("serial.footer")}</p>
     </div>
@@ -309,7 +315,7 @@ function PortLine({ row, name, role, channel, pending, unlocked, setUnlocked, op
   );
 }
 
-function OptionsEditor({ value, bits, locked, onChange }: { value: number; bits: { bit: number; label: string }[]; locked: boolean; onChange: (v: number) => void }) {
+function OptionsEditor({ value, bits, locked, onFlip }: { value: number; bits: { bit: number; label: string }[]; locked: boolean; onFlip: (bit: number, on: boolean) => void }) {
   const { t } = useTranslation();
   return (
     <div className="border-t border-line/60 bg-panel px-3 py-2">
@@ -317,7 +323,7 @@ function OptionsEditor({ value, bits, locked, onChange }: { value: number; bits:
       <div className="grid grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-x-3 gap-y-0.5">
         {bits.map((b) => (
           <label key={b.bit} className="flex items-center gap-1.5 text-[11.5px] min-w-0" title={b.label}>
-            <input type="checkbox" disabled={locked} checked={hasBit(value, b.bit)} onChange={(e) => onChange(withBit(value, b.bit, e.target.checked))} />
+            <input type="checkbox" disabled={locked} checked={hasBit(value, b.bit)} onChange={(e) => onFlip(b.bit, e.target.checked)} />
             <span className="num text-dim w-4 text-end">{b.bit}</span>
             <span className="truncate">{b.label}</span>
           </label>

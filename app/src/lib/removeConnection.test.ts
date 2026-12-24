@@ -164,6 +164,14 @@ describe("removing a connection", () => {
     expect(core.removeLink).toHaveBeenCalledWith(tcp);
   });
 
+  it("stops a link that is being reopened, or it comes back by itself", async () => {
+    core.linkInfo.mockResolvedValue({ connected: false, demo: false, url: null, links: [tcp], simLinks: [] });
+    useApp.setState({ connected: true, linkUrl: tcp });
+    useFleet.setState({ links: [tcp] });
+    await removeConnection(tcp);
+    expect(core.disconnect).toHaveBeenCalledOnce();
+  });
+
   it("keeps the names of a port while another connection still uses it", async () => {
     useApp.getState().setSettings({ recentLinks: [usb, slow] });
     await removeConnection(slow);

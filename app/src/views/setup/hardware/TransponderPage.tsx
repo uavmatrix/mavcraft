@@ -8,7 +8,7 @@ import { core } from "../../../lib/core";
 import { run } from "../../../lib/actions";
 import { ask } from "../../../lib/safety";
 import { useApp, useVehicle } from "../../../lib/store";
-import { ParamNumber, ParamSelect, Row, SectionTitle, useParam } from "../../../components/ParamControls";
+import { ParamNumber, ParamSelect, Row, SectionTitle, setParamBit, useParam } from "../../../components/ParamControls";
 import {
   ADSB_TYPES,
   EMITTER_TYPES,
@@ -263,10 +263,9 @@ function BitsRow({ name, label, help, bits, confirmBit }: { name: string; label:
   const value = useParam(name);
   if (value === undefined) return null;
   const toggle = async (i: number) => {
-    const mask = 1 << i;
-    const on = (value & mask) !== 0;
+    const on = (value & (1 << i)) !== 0;
     if (!on && i === confirmBit && !(await ask({ key: "xpdrTx", danger: false }))) return;
-    await run(core.setParam(name, on ? value & ~mask : value | mask));
+    await setParamBit(name, i, !on, null);
   };
   return (
     <Row label={label} help={help} name={name}>

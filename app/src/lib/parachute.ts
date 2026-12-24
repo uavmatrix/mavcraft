@@ -21,8 +21,8 @@ export const AUX_3POS = 23;
 export const PX4_FN = 401;
 
 /** CHUTE_OPTIONS bits. */
-export const OPT_HOLD_OPEN = 1;
-export const OPT_SKIP_DISARM = 2;
+export const OPT_HOLD_OPEN = 0;
+export const OPT_SKIP_DISARM = 1;
 
 export type Mechanism = "servo" | "relay";
 

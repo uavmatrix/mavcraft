@@ -28,6 +28,21 @@ async function write(name: string, value: number): Promise<number | undefined> {
   return run(core.setParam(name, value), "params.saved", { name, value });
 }
 
+/**
+ * Set or clear one bit of a bitmask parameter. Switches of the same parameter pressed one after
+ * the other each keep their bit, also over a slow link (writeBit). `okKey` is the message once it
+ * is stored; null shows none.
+ */
+export function setParamBit(name: string, bit: number, on: boolean, okKey: string | null = "params.saved"): Promise<number | undefined> {
+  // The vehicle it was pressed for, also when the write has to wait for another switch's.
+  const drone = shownSysid();
+  const stored = () => {
+    const s = useApp.getState();
+    return shownSysid() === drone ? paramValue(s.params, name, s.t?.firmware) : undefined;
+  };
+  return writeBit(`${drone}:${name}`, bit, on, stored, (v) => run(core.setParam(name, v, drone), okKey ?? undefined, { name, value: v, n: 1 }));
+}
+
 /** True on the Setup pages: rows are drawn larger, as lines of a card (styles.css .setup-cards). */
 export const SetupCards = createContext(false);
 /** True in a table cell that has its own label (the failsafe table): a control without its row. */
@@ -87,20 +102,11 @@ export function ParamBit({ name, bit, label, help }: { name: string; bit: number
   const value = useParam(name);
   if (value === undefined) return null;
   const now = hasBit(value, bit);
-  const set = (on: boolean) => {
-    // The vehicle it was pressed for, also when the write has to wait for another switch's.
-    const drone = shownSysid();
-    const stored = () => {
-      const s = useApp.getState();
-      return shownSysid() === drone ? paramValue(s.params, name, s.t?.firmware) : undefined;
-    };
-    void writeBit(`${drone}:${name}`, bit, on, stored, (v) => run(core.setParam(name, v, drone), "params.saved", { name, value: v }));
-  };
   return (
     <Row label={label} help={help} name={name}>
       <div className="seg">
         {[false, true].map((on) => (
-          <button key={String(on)} data-on={now === on} onClick={() => now !== on && set(on)}>
+          <button key={String(on)} data-on={now === on} onClick={() => now !== on && void setParamBit(name, bit, on)}>
             {t(on ? "common.on" : "common.off")}
           </button>
         ))}
@@ -128,7 +134,7 @@ export function ParamSelect({
   const known = enumOption(options, value);
   return (
     <Row label={label} help={help} name={name}>
-      <select className="input pe-6 max-w-[300px]" aria-label={label} disabled={disabled} value={known ? known.v : value} onChange={(e) => write(name, Number(e.target.value))}>
+      <select className="input pe-6 max-w-[300px]" title={known?.label} aria-label={label} disabled={disabled} value={known ? known.v : value} onChange={(e) => write(name, Number(e.target.value))}>
         {!known && <option value={value}>{value}</option>}
         {options.map((o) => (
           <option key={o.v} value={o.v}>

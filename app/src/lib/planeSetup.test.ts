@@ -19,7 +19,6 @@ import {
   needsTiltTypeAfterRead,
   surfaceOutputs,
   tiltMotors,
-  toggleTiltMotor,
   travelWrites,
   vtolIssue,
 } from "./planeSetup";
@@ -105,10 +104,8 @@ describe("plane setup rules", () => {
     expect(surfaceOutputs(P({ SERVO1_FUNCTION: 16, SERVO2_FUNCTION: 17, SERVO3_FUNCTION: 86, SERVO4_FUNCTION: 87, SERVO5_FUNCTION: 70 }))).toEqual([1, 2, 3, 4]);
   });
 
-  it("reads and toggles the tilt mask and the lift motors", () => {
+  it("reads the tilt mask and the lift motors", () => {
     expect(tiltMotors(0b101)).toEqual([1, 3]);
-    expect(toggleTiltMotor(0b101, 2)).toBe(0b111);
-    expect(toggleTiltMotor(0b111, 1)).toBe(0b110);
     expect(liftMotors(P({ SERVO5_FUNCTION: 33, SERVO6_FUNCTION: 34, SERVO9_FUNCTION: 82, SERVO1_FUNCTION: 4 }))).toEqual([1, 2, 9]);
   });
 

@@ -116,7 +116,8 @@ export function TopBar() {
   const linkText = uavSum ? t("uavlink.chip", { brand: droneBrand(isUavlink(linkUrl) ? uavlinkId(linkUrl) : null), state: uavSum.text }) : (linkUrl && linkName(linkUrl)) || linkUrl;
   // A retry on another link (say the primary one) says nothing about the link this chip names.
   const reconnecting = s.reconnecting && s.reconnecting.url === linkUrl ? s.reconnecting : null;
-  const linkTone = !s.connected ? "off" : uavSum && !s.vehicleSeen ? uavSum.tone : reconnecting ? "warn" : s.vehicleLost || s.telemetryStale ? "bad" : tel && tel.link_loss_pct > 10 ? "warn" : "ok";
+  // No vehicle heard yet is waiting, not a fault: red is for one that was lost.
+  const linkTone = !s.connected ? "off" : uavSum && !s.vehicleSeen ? uavSum.tone : reconnecting || !s.vehicleSeen ? "warn" : s.vehicleLost || s.telemetryStale ? "bad" : tel && tel.link_loss_pct > 10 ? "warn" : "ok";
   const { ref: head, level: squeeze } = useSqueeze();
   return (
     // A phone's bar cuts off sideways only: the menus that open under it (modes, plugin jobs) must show.

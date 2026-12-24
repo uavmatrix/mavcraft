@@ -608,6 +608,51 @@ fn add_vehicle_link_adopts_its_first_vehicle_only() {
     });
 }
 
+/// Over USB or TCP the link closes when the drone restarts with its new id,
+/// and is opened again. The change is done then, not failed after a minute,
+/// and nothing is left of the old id on that link.
+#[test]
+fn id_clash_fix_when_the_restart_closes_the_link() {
+    let (gcs, events) = gcs();
+    gcs.set_paired([1]);
+    gcs.connect(&udp(14867)).unwrap();
+    let _a = sim(14867, 1, 0);
+    wait_until("vehicle 1", Duration::from_secs(5), || gcs.target().0 == 1);
+
+    let port = 15799;
+    let url = tcp(port).to_url();
+    gcs.expect_vehicle_on(&url);
+    let h = tcp_sim(port, 1);
+    let t = Instant::now();
+    while gcs.add_link(&tcp(port)).is_err() {
+        assert!(t.elapsed() < Duration::from_secs(5), "tcp connect");
+        sleep(Duration::from_millis(50));
+    }
+    let b = h.join().unwrap();
+    let on_b = |gcs: &Gcs| {
+        let c = gcs.pairing().candidates;
+        c.iter().any(|c| c.sysid == 1 && c.link == url && c.clash)
+    };
+    wait_until("clash", Duration::from_secs(10), || on_b(&gcs));
+
+    let job = gcs.pair_reassign(1, &url, 7).unwrap();
+    wait_until("restart", Duration::from_secs(10), || {
+        events.lock().unwrap().iter().any(|e| {
+            matches!(e, CoreEvent::FleetJob(j) if j.job == job
+                && matches!(&j.step, FleetStep::Waiting { what } if what == "newId"))
+        })
+    });
+    drop(b);
+    wait_reopening(&events, port);
+    let _b = comes_back(&gcs, port, 7);
+    let r = wait_job(&events, job, 1, Duration::from_secs(5));
+    assert_eq!(r[&1], "done", "{r:?}");
+    assert!(!on_b(&gcs));
+    let fleet = gcs.fleet();
+    assert!(fleet.iter().any(|v| v.sysid == 1 && v.link != url));
+    assert!(fleet.iter().any(|v| v.sysid == 7 && v.link == url));
+}
+
 /// ArduPilot 4.7 uses a new MAV_SYSID as soon as it is set, without a reboot,
 /// and its reply already comes from the new id. The clash fix must see that
 /// reply (from either id, on the vehicle's own link) instead of retrying the
@@ -1519,6 +1564,58 @@ fn disconnect_takes_simulator_pins_away() {
     });
 }
 
+/// PX4 flies to a point in its Hold mode, so Hold and Pause must stop it there
+/// too, not answer that it holds already.
+#[test]
+fn hold_and_pause_stop_px4_on_its_way_to_a_point() {
+    let (gcs, events) = gcs();
+    gcs.connect(&udp(15170)).unwrap();
+    let _px4 = Sim::start_with(
+        "udpout:127.0.0.1:15170",
+        SimOptions {
+            sysid: 1,
+            home: fleet_home(0),
+            px4: true,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    wait_until("the vehicle", Duration::from_secs(5), || {
+        gcs.fleet().len() == 1
+    });
+    let v = || gcs.fleet().into_iter().next().unwrap();
+    let run = |a: FleetAction| {
+        let job = gcs.fleet_run(a, vec![1]).unwrap();
+        wait_job(&events, job, 1, Duration::from_secs(25))[&1].clone()
+    };
+    assert_eq!(
+        run(FleetAction::Takeoff {
+            alt: 10.0,
+            alts: Vec::new()
+        }),
+        "done"
+    );
+    wait_until("airborne", Duration::from_secs(15), || v().alt_rel > 8.0);
+
+    for stop in [FleetAction::Pause, FleetAction::Hold] {
+        let from = v();
+        assert_eq!(
+            run(FleetAction::FlyTo {
+                lat: from.lat + 500.0 / 111_320.0,
+                lon: from.lon,
+                alt: 10.0,
+                points: Vec::new(),
+            }),
+            "done"
+        );
+        wait_until("under way in Hold", Duration::from_secs(10), || {
+            v().mode == "HOLD" && v().groundspeed > 2.0
+        });
+        assert_eq!(run(stop), "done");
+        wait_until("stopped", Duration::from_secs(5), || v().groundspeed < 0.5);
+    }
+}
+
 /// Home at the vehicle, and the EKF origin: ArduPilot keeps the origin it has
 /// (the job says so instead of claiming success), PX4 moves it, and the fleet
 /// list shows where it is.
@@ -1789,6 +1886,254 @@ fn two_tcp_links_both_come_back_in_any_order() {
     });
     gcs.disconnect();
     assert!(gcs.link_urls().is_empty());
+}
+
+/// Two drones on their own TCP links, 1 connected first; then drone 2's end
+/// goes away, so its link is being reopened. Returns drone 1's simulator.
+fn second_link_reopening(gcs: &Gcs, events: &Events, pa: u16, pb: u16) -> Sim {
+    let open = |port: u16, sysid: u8| {
+        let cfg = tcp(port);
+        gcs.expect_vehicle_on(&cfg.to_url());
+        let h = tcp_sim(port, sysid);
+        let t = Instant::now();
+        while gcs.add_link(&cfg).is_err() {
+            assert!(t.elapsed() < Duration::from_secs(5), "tcp connect");
+            sleep(Duration::from_millis(50));
+        }
+        let sim = h.join().unwrap();
+        wait_until("vehicle", Duration::from_secs(5), || {
+            gcs.fleet().iter().any(|v| v.sysid == sysid)
+        });
+        sim
+    };
+    let a = open(pa, 1);
+    let b = open(pb, 2);
+    drop(b);
+    wait_reopening(events, pb);
+    a
+}
+
+fn wait_reopening(events: &Events, port: u16) {
+    wait_until("reopening", Duration::from_secs(10), || {
+        events.lock().unwrap().iter().any(
+            |e| matches!(e, CoreEvent::LinkReconnecting { url, .. } if *url == tcp(port).to_url()),
+        )
+    });
+}
+
+fn tcp(port: u16) -> LinkConfig {
+    LinkConfig::Tcp {
+        host: "127.0.0.1".into(),
+        port,
+    }
+}
+
+/// Drone 2 is heard again on its link after it was away.
+fn comes_back(gcs: &Gcs, port: u16, sysid: u8) -> Sim {
+    let sim = tcp_sim(port, sysid);
+    wait_until("link back", Duration::from_secs(10), || {
+        gcs.link_is_open(&tcp(port).to_url())
+    });
+    let sim = sim.join().unwrap();
+    wait_until("drone back", Duration::from_secs(10), || {
+        gcs.fleet()
+            .iter()
+            .any(|v| v.sysid == sysid && v.age_ms < 1000)
+    });
+    sim
+}
+
+/// Closing one drone's link leaves the other drone alone, also while that
+/// one's link is being reopened (it restarts, its cable is out).
+#[test]
+fn removing_a_link_keeps_the_one_being_reopened() {
+    let (gcs, events) = gcs();
+    let (pa, pb) = (15793, 15794);
+    let _a = second_link_reopening(&gcs, &events, pa, pb);
+
+    gcs.remove_link(&tcp(pa).to_url()).unwrap();
+    assert_eq!(gcs.link_urls(), vec![tcp(pb).to_url()]);
+    let left: Vec<u8> = gcs.fleet().iter().map(|v| v.sysid).collect();
+    assert_eq!(left, vec![2]);
+
+    let _b = comes_back(&gcs, pb, 2);
+    assert_eq!(gcs.link_url(), Some(tcp(pb).to_url()));
+    assert_eq!(gcs.target().0, 2);
+    gcs.disconnect();
+}
+
+/// The same with the links' roles swapped: both are being reopened, and the
+/// user gives up on the first one.
+#[test]
+fn removing_one_of_two_links_being_reopened_keeps_the_other() {
+    let (gcs, events) = gcs();
+    let (pa, pb) = (15795, 15796);
+    let a = second_link_reopening(&gcs, &events, pa, pb);
+    drop(a);
+    wait_reopening(&events, pa);
+
+    gcs.remove_link(&tcp(pa).to_url()).unwrap();
+    assert_eq!(gcs.link_urls(), vec![tcp(pb).to_url()]);
+
+    let _b = comes_back(&gcs, pb, 2);
+    gcs.remove_link(&tcp(pb).to_url()).unwrap();
+    assert!(gcs.link_urls().is_empty());
+}
+
+/// Both are away, the second one comes back and goes again: the first one's
+/// link is still being reopened, and so is the second one's.
+#[test]
+fn a_link_that_goes_again_keeps_the_other_one_being_reopened() {
+    let (gcs, events) = gcs();
+    let (pa, pb) = (15799, 15800);
+    let a = second_link_reopening(&gcs, &events, pa, pb);
+    drop(a);
+    wait_reopening(&events, pa);
+    let b = comes_back(&gcs, pb, 2);
+    events.lock().unwrap().clear();
+    drop(b);
+    wait_reopening(&events, pb);
+
+    let mut urls = gcs.link_urls();
+    urls.sort();
+    assert_eq!(urls, vec![tcp(pa).to_url(), tcp(pb).to_url()]);
+    let _a = comes_back(&gcs, pa, 1);
+    let _b = comes_back(&gcs, pb, 2);
+    gcs.disconnect();
+    assert!(gcs.link_urls().is_empty());
+}
+
+/// The first link was closed and only the other one is left, being reopened:
+/// Disconnect ends that too, and says so.
+#[test]
+fn disconnect_ends_a_link_being_reopened_without_a_first_one() {
+    let (gcs, events) = gcs();
+    let (pa, pb) = (15801, 15802);
+    let _a = second_link_reopening(&gcs, &events, pa, pb);
+    gcs.remove_link(&tcp(pa).to_url()).unwrap();
+    gcs.disconnect();
+    assert!(gcs.link_urls().is_empty());
+    assert!(gcs.fleet().is_empty());
+    let closed =
+        |e: &CoreEvent| matches!(e, CoreEvent::LinkClosed { url, .. } if *url == tcp(pb).to_url());
+    assert!(events.lock().unwrap().iter().any(closed));
+}
+
+/// A drone that answers late: the queue of its listener is full, so connecting
+/// waits until it is emptied.
+fn slow_listener() -> (std::net::TcpListener, Vec<std::net::TcpStream>, LinkConfig) {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr = listener.local_addr().unwrap();
+    let mut queue = Vec::new();
+    while let Ok(s) = std::net::TcpStream::connect_timeout(&addr, Duration::from_millis(200)) {
+        queue.push(s);
+        assert!(queue.len() < 10_000, "the queue never fills");
+    }
+    (listener, queue, tcp(addr.port()))
+}
+
+/// The user gives up waiting for a drone and connects to another one. The
+/// first one answers after all: it must not take over from the one in use.
+#[test]
+fn a_link_that_opens_late_does_not_take_over() {
+    let (gcs, events) = gcs();
+    let (listener, _queue, slow) = slow_listener();
+    let late = {
+        let (gcs, slow) = (gcs.clone(), slow.clone());
+        std::thread::spawn(move || gcs.connect(&slow))
+    };
+    sleep(Duration::from_millis(500));
+    assert!(!late.is_finished());
+
+    let port = 14899;
+    gcs.connect(&udp(port)).unwrap();
+    let _sim = sim(port, 1, 2);
+    wait_until("vehicle 1", Duration::from_secs(5), || gcs.target().0 == 1);
+    let also_late = {
+        let (gcs, slow) = (gcs.clone(), slow.clone());
+        std::thread::spawn(move || gcs.add_link(&slow))
+    };
+    sleep(Duration::from_millis(500));
+    // Another one is being added; then the user starts over with drone 1.
+    gcs.connect(&udp(port)).unwrap();
+    wait_until("vehicle 1", Duration::from_secs(5), || gcs.target().0 == 1);
+
+    std::thread::spawn(move || listener.incoming().map(|s| s.unwrap()).collect::<Vec<_>>());
+    assert!(matches!(late.join().unwrap(), Err(Error::Cancelled)));
+    assert!(matches!(also_late.join().unwrap(), Err(Error::Cancelled)));
+    assert_eq!(gcs.link_urls(), vec![udp(port).to_url()]);
+    assert_eq!(gcs.target().0, 1);
+    let opened = |e: &CoreEvent| matches!(e, CoreEvent::LinkOpened { url } | CoreEvent::LinkAdded { url } if *url == slow.to_url());
+    assert!(!events.lock().unwrap().iter().any(opened));
+    gcs.disconnect();
+}
+
+/// The user picks another drone while MavCraft is still closing the old link
+/// for the one picked before: the last one picked is the one that is open.
+#[test]
+fn the_last_of_two_quick_connects_is_the_one_open() {
+    let (old, first, second) = (udp(14880), udp(14881), udp(14882));
+    let (closing, is_closing) = std::sync::mpsc::channel::<()>();
+    let (go_on, wait) = std::sync::mpsc::channel::<()>();
+    let hold = Mutex::new(Some((closing, wait)));
+    let old_url = old.to_url();
+    let gcs = Gcs::new(Arc::new(move |e| {
+        if matches!(&e, CoreEvent::LinkClosed { url, .. } if *url == old_url) {
+            if let Some((closing, wait)) = hold.lock().unwrap().take() {
+                closing.send(()).unwrap();
+                let _ = wait.recv_timeout(Duration::from_secs(10));
+            }
+        }
+    }));
+    gcs.connect(&old).unwrap();
+    let connect = |cfg: &LinkConfig| {
+        let (gcs, cfg) = (gcs.clone(), cfg.clone());
+        std::thread::spawn(move || gcs.connect(&cfg))
+    };
+    let a = connect(&first);
+    is_closing.recv_timeout(Duration::from_secs(5)).unwrap();
+    let b = connect(&second);
+    // It may finish first, or wait until the old link is closed.
+    sleep(Duration::from_millis(700));
+    go_on.send(()).unwrap();
+    let a = a.join().unwrap();
+    assert!(matches!(a, Ok(()) | Err(Error::Cancelled)), "{a:?}");
+    b.join().unwrap().unwrap();
+    assert_eq!(gcs.link_urls(), vec![second.to_url()]);
+    gcs.disconnect();
+    for port in [14880, 14881, 14882] {
+        wait_until("the port is free again", Duration::from_secs(3), || {
+            std::net::UdpSocket::bind(("127.0.0.1", port)).is_ok()
+        });
+    }
+}
+
+/// Adding a drone while the only other one's link is being reopened adds it:
+/// the one that is away stays and comes back.
+#[test]
+fn adding_a_link_keeps_the_one_being_reopened() {
+    let (gcs, events) = gcs();
+    let (pa, pb) = (15797, 15798);
+    let a = second_link_reopening(&gcs, &events, pa, pb);
+    gcs.remove_link(&tcp(pb).to_url()).unwrap();
+    drop(a);
+    wait_reopening(&events, pa);
+
+    let port = 14898;
+    gcs.expect_vehicle_on(&udp(port).to_url());
+    gcs.add_link(&udp(port)).unwrap();
+    let mut urls = gcs.link_urls();
+    urls.sort();
+    assert_eq!(urls, vec![tcp(pa).to_url(), udp(port).to_url()]);
+    let _c = sim(port, 3, 2);
+    wait_until("vehicle 3", Duration::from_secs(5), || {
+        gcs.fleet().iter().any(|v| v.sysid == 3)
+    });
+
+    let _a = comes_back(&gcs, pa, 1);
+    let ids: Vec<u8> = gcs.fleet().iter().map(|v| v.sysid).collect();
+    assert_eq!(ids, vec![1, 3]);
+    gcs.disconnect();
 }
 
 #[test]

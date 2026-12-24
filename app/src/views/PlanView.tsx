@@ -36,7 +36,7 @@ import { lowLegAt, useLowLegs } from "../lib/clearance";
 import { useRowWindow } from "../lib/useRowWindow";
 import { rallyForFile } from "../lib/geofenceImport";
 import "../lib/surveyImport";
-import { openGeoItems, placedZones, useGeo } from "../lib/geofence";
+import { deletePickedGeo, openGeoItems, placedZones, useGeo } from "../lib/geofence";
 import { planExtent } from "../lib/planExtent";
 import { useSurvey } from "../lib/surveyState";
 import { useLanding } from "../lib/landingState";
@@ -72,7 +72,8 @@ import { PointCard } from "../components/plan/PointCard";
 import { MapHint } from "../components/plan/MapHint";
 import { cancelDraw, useDraw } from "../lib/mapDraw";
 import { openPoint, usePointCard } from "../lib/planMap";
-import { PLAN_TOOLS_W, PlanTools as MapTools } from "../components/plan/PlanTools";
+import { isRtl } from "../lib/language";
+import { PLAN_TOOLS_W, PlanTools as MapTools, toolsAtTheRight } from "../components/plan/PlanTools";
 import { isolate } from "../lib/bidi";
 
 /** Height of the bar over the map, where there is room for the full layout. */
@@ -141,7 +142,7 @@ function TakeoffNeeded() {
 }
 
 export function PlanView() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   // Only what this view reads: the whole store would re-render the mission table on every telemetry tick.
   const s = useApp(
     useShallow((a) => ({
@@ -256,7 +257,10 @@ export function PlanView() {
   // Delete key removes the selection when no field has focus.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.key === "Delete" || e.key === "Backspace") && !(e.target as HTMLElement).closest("input, select, textarea") && sel.length) {
+      if ((e.key !== "Delete" && e.key !== "Backspace") || (e.target as HTMLElement).closest("input, select, textarea")) return;
+      // Rows picked before the fence or the rally points were opened stay picked, but are out of view.
+      if (deletePickedGeo()) e.preventDefault();
+      else if (sel.length) {
         e.preventDefault();
         removeSel();
       }
@@ -347,7 +351,7 @@ export function PlanView() {
     // Mission, fence and rally from one file: one undo step.
     asOneStep(() => {
       s.set({ mission: f.mission, missionDirty: true, selectedWp: null });
-      if (f.fence.polygons.length || f.fence.circles.length) {
+      if (f.fence.polygons.length || f.fence.circles.length || f.fence.ret) {
         if (planSinks.fence) planSinks.fence.load(f.fence);
         else left.push(t("planImport.fence"));
       }
@@ -700,7 +704,8 @@ export function PlanView() {
             : { top: 0, insetInlineEnd: 0, bottom: h }
         }
       >
-        <div className="absolute inset-0" dir="ltr">
+        {/* The map itself never mirrors, but the tools do: in Arabic and Hebrew they stand over the map's right edge, where its buttons are. */}
+        <div className="absolute inset-0" dir="ltr" style={roomy && isRtl(i18n.language) ? toolsAtTheRight : undefined}>
           <FlyMap editable />
         </div>
         <RecoveryCard />

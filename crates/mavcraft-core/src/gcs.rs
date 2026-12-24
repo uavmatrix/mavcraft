@@ -327,6 +327,9 @@ pub(crate) struct Inner {
     pub(crate) link_seq: AtomicU32,
     /// Bumped by connect and disconnect; a reconnect loop stops when it changes.
     link_gen: AtomicU64,
+    /// Held while every link is closed and what belonged to them is reset, so
+    /// a connect that is still doing that can't touch what the next one opened.
+    closing: Mutex<()>,
     /// How many `SerialPause` there are.
     serial_pauses: Mutex<u32>,
     /// URL of the first link while it is being reopened.
@@ -484,6 +487,7 @@ impl Gcs {
                 extra_links: Mutex::new(Vec::new()),
                 link_seq: AtomicU32::new(1),
                 link_gen: AtomicU64::new(0),
+                closing: Mutex::new(()),
                 serial_pauses: Mutex::new(0),
                 reconnecting: Mutex::new(None),
                 reconnecting_extra: Mutex::new(BTreeMap::new()),
@@ -660,6 +664,11 @@ impl Gcs {
         v
     }
 
+    /// The user has links: open, or being reopened after they failed.
+    pub fn has_links(&self) -> bool {
+        !self.link_urls().is_empty()
+    }
+
     /// This link is open now, not waiting to be reopened after it failed
     /// (a USB autopilot that was unplugged holds no port).
     pub fn link_is_open(&self, url: &str) -> bool {
@@ -709,7 +718,7 @@ impl Gcs {
         if hold.sim {
             self.mark_sim_link(&url);
         }
-        let r = if self.is_connected() {
+        let r = if self.has_links() {
             self.pin_link(&url, hold.pin);
             self.add_link(cfg)
         } else {
@@ -798,12 +807,13 @@ impl Gcs {
     }
 
     /// Open another link next to the existing ones, for more vehicles (one UDP
-    /// port per drone, a second radio...). With no link open this is `connect`.
+    /// port per drone, a second radio...). With no other link this is `connect`.
     pub fn add_link(&self, cfg: &LinkConfig) -> Result<(), Error> {
         if self.is_replaying() {
             return Err(Error::Replaying);
         }
-        if !self.is_connected() {
+        let gen = self.inner.link_gen.load(Ordering::SeqCst);
+        if !self.has_links() {
             return self.connect(cfg);
         }
         let url = cfg.to_url();
@@ -815,7 +825,17 @@ impl Gcs {
         let link = self.open_link_after(cfg, Some(told)).inspect_err(|e| {
             log::warn!(target: "mavcraft::link", "could not open {url}: {e}");
         })?;
-        self.inner.extra_links.lock().unwrap().push(link);
+        {
+            let mut first = self.inner.link.lock().unwrap();
+            self.still_wanted(&link, gen)?;
+            // Every other link is being reopened: this is the first one now,
+            // and they join it.
+            if first.is_none() {
+                *first = Some(link);
+            } else {
+                self.inner.extra_links.lock().unwrap().push(link);
+            }
+        }
         self.op_link(&url, true);
         self.emit(CoreEvent::LinkAdded { url });
         drop(tell);
@@ -833,6 +853,11 @@ impl Gcs {
     }
 
     fn remove_link_and_vehicles(&self, url: &str) -> Result<(), Error> {
+        // The only link: that is closing every link.
+        if self.link_urls() == [url] {
+            self.disconnect();
+            return Ok(());
+        }
         // An extra link being reopened: stop that and drop its vehicles.
         if let Some(old_id) = self.cancel_extra_reconnect(url) {
             self.fleet_drop_link(old_id, true);
@@ -842,17 +867,12 @@ impl Gcs {
             });
             return Ok(());
         }
-        // The first link, being reopened: with nothing else open that is
-        // closing every link; else stop reopening it and drop its vehicles.
+        // The same for the first link.
         let waiting = {
             let r = self.inner.reconnecting.lock().unwrap();
             r.as_ref().filter(|(u, _)| u == url).map(|(_, id)| *id)
         };
         if let Some(old_id) = waiting {
-            if !self.is_connected() {
-                self.disconnect();
-                return Ok(());
-            }
             let mut r = self.inner.reconnecting.lock().unwrap();
             if r.as_ref().is_some_and(|(u, _)| u == url) {
                 r.take();
@@ -867,17 +887,12 @@ impl Gcs {
         }
         let primary = self.link_url().as_deref() == Some(url);
         if primary {
-            let next = {
-                let mut extra = self.inner.extra_links.lock().unwrap();
-                (!extra.is_empty()).then(|| extra.remove(0))
-            };
-            let Some(next) = next else {
-                self.disconnect();
-                return Ok(());
-            };
-            let old = self.inner.link.lock().unwrap().replace(next);
-            if let Some(old) = old {
+            if let Some(old) = self.take_first_link() {
                 self.close_link(old, None, false);
+            }
+            // Only links being reopened are left: their log starts when one is back.
+            if !self.is_connected() {
+                self.end_log(false);
             }
         } else {
             let link = {
@@ -891,6 +906,15 @@ impl Gcs {
             self.close_link(link, None, false);
         }
         Ok(())
+    }
+
+    /// Take the first link out of the link list. The next open one takes its
+    /// place; with none, the first that is reopened does.
+    fn take_first_link(&self) -> Option<ActiveLink> {
+        let mut first = self.inner.link.lock().unwrap();
+        let mut extra = self.inner.extra_links.lock().unwrap();
+        let next = (!extra.is_empty()).then(|| extra.remove(0));
+        std::mem::replace(&mut *first, next)
     }
 
     /// Stop a link that was already taken out of the link list and drop its vehicles.
@@ -913,14 +937,32 @@ impl Gcs {
         self.connect_pinned(cfg, None)
     }
 
+    /// Opening a link can take a while (a drone that is off, or far away). If
+    /// the user connected elsewhere or disconnected since `gen`, it came too
+    /// late: it is closed and must not take over. Call this, and install the
+    /// link, under the first link's lock: `disconnect` counts `link_gen` up
+    /// before it takes that lock, and takes every link out under it.
+    fn still_wanted(&self, link: &ActiveLink, gen: u64) -> Result<(), Error> {
+        if self.inner.link_gen.load(Ordering::SeqCst) == gen {
+            return Ok(());
+        }
+        log::info!(target: "mavcraft::link", "{} opened too late: closed again", link.url);
+        link.halt();
+        Err(Error::Cancelled)
+    }
+
     /// `connect`, with the link pinned to one vehicle (`pin_link`): a
     /// built-in simulator's `sysid`, or `None` for any link. The old links'
-    /// pins go with them.
+    /// pins go with them. `Error::Cancelled` when another connect or a
+    /// disconnect came while this one was opening: that one counts.
     pub fn connect_pinned(&self, cfg: &LinkConfig, sysid: Option<u8>) -> Result<(), Error> {
         // A simulator link marked for the logbook just before (`mark_sim_link`)
         // stays marked, also when it reopens at the old link's address.
         let sim = self.is_sim_link(&cfg.to_url());
-        self.disconnect();
+        let closing = self.inner.closing.lock().unwrap();
+        self.close_all();
+        // This connect's own: the next one counts up under the same lock.
+        let gen = self.inner.link_gen.load(Ordering::SeqCst);
         if sim {
             self.mark_sim_link(&cfg.to_url());
         }
@@ -931,12 +973,22 @@ impl Gcs {
         self.inner.active_lost.store(false, Ordering::SeqCst);
         self.inner.fleet.lock().unwrap().reset();
         self.events_reset();
+        drop(closing);
         let (tell, told) = channel::<()>();
-        let link = self.open_link_after(cfg, Some(told)).inspect_err(|e| {
-            log::warn!(target: "mavcraft::link", "could not open {}: {e}", cfg.to_url());
-        })?;
+        let link = match self.open_link_after(cfg, Some(told)) {
+            Ok(link) => link,
+            Err(e) => {
+                log::warn!(target: "mavcraft::link", "could not open {}: {e}", cfg.to_url());
+                let late = self.inner.link_gen.load(Ordering::SeqCst) != gen;
+                return Err(if late { Error::Cancelled } else { e });
+            }
+        };
         let url = link.url.clone();
-        *self.inner.link.lock().unwrap() = Some(link);
+        {
+            let mut first = self.inner.link.lock().unwrap();
+            self.still_wanted(&link, gen)?;
+            *first = Some(link);
+        }
         self.op_link(&url, true);
         self.emit(CoreEvent::LinkOpened { url });
         drop(tell);
@@ -944,6 +996,12 @@ impl Gcs {
     }
 
     pub fn disconnect(&self) {
+        let _closing = self.inner.closing.lock().unwrap();
+        self.close_all();
+    }
+
+    /// `disconnect`, with `closing` held by the caller.
+    fn close_all(&self) {
         // A log stream belongs to this link's vehicle: end it (and its file)
         // first, so a vehicle with the same id on the next link can't
         // continue it.
@@ -953,17 +1011,24 @@ impl Gcs {
         let mut closed = self.stop_extra_reconnects();
         self.events_reset();
         self.wifi_bridge_forget_all();
+        let mut told = false;
         if let Some((url, _)) = self.inner.reconnecting.lock().unwrap().take() {
             self.emit(CoreEvent::LinkClosed { url, reason: None });
+            told = true;
         }
-        let extra: Vec<ActiveLink> = self.inner.extra_links.lock().unwrap().drain(..).collect();
+        // Both at once: a link that opens now is either in here, or is told
+        // that it came too late (`still_wanted`).
+        let (link, extra) = {
+            let mut first = self.inner.link.lock().unwrap();
+            let mut extra = self.inner.extra_links.lock().unwrap();
+            (first.take(), std::mem::take(&mut *extra))
+        };
         for l in extra {
             l.halt();
             join_bounded(l.threads);
             self.op_link(&l.url, false);
             closed.push(l.url);
         }
-        let link = self.inner.link.lock().unwrap().take();
         if let Some(link) = link {
             closed.push(link.url.clone());
             link.halt();
@@ -975,6 +1040,14 @@ impl Gcs {
             self.close_log(&link.url, true);
             self.emit(CoreEvent::LinkClosed {
                 url: link.url,
+                reason: None,
+            });
+            told = true;
+        }
+        // The first link was closed before, while the others were being reopened.
+        if let (false, Some(url)) = (told, closed.first()) {
+            self.emit(CoreEvent::LinkClosed {
+                url: url.clone(),
                 reason: None,
             });
         }
@@ -1085,48 +1158,39 @@ impl Gcs {
     fn link_failed(&self, id: u32, reason: String, reopens: fn(&LinkConfig) -> bool) {
         let primary = self.inner.link.lock().unwrap().as_ref().map(|l| l.id) == Some(id);
         if primary {
-            let next = {
-                let mut extra = self.inner.extra_links.lock().unwrap();
-                (!extra.is_empty()).then(|| extra.remove(0))
+            let Some(l) = self.take_first_link() else {
+                return;
             };
-            match next {
-                // Other links stay up: the next one becomes the first link.
-                Some(next) => {
-                    let old = self.inner.link.lock().unwrap().replace(next);
-                    if let Some(old) = old {
-                        self.extra_failed(old, reason, reopens);
-                    }
+            if self.is_connected() {
+                // Other links stay up: the next one is the first link now.
+                self.extra_failed(l, reason, reopens);
+                return;
+            }
+            let cfg = LinkConfig::parse(&l.url).ok().filter(reopens);
+            if let Some(cfg) = cfg {
+                // Keep the vehicle, parameters and mission: only the
+                // transport went away. Reopen it in the background.
+                l.halt();
+                self.close_log(&l.url, false);
+                if self.is_reconnecting() {
+                    // The one that was first before it is still being reopened.
+                    self.start_extra_reconnect(cfg, &l, reason);
+                } else {
+                    self.start_reconnect(cfg, l.id, l.url.clone(), reason);
                 }
-                None => {
-                    let old = self.inner.link.lock().unwrap().take();
-                    let cfg = old
-                        .as_ref()
-                        .and_then(|l| LinkConfig::parse(&l.url).ok())
-                        .filter(reopens);
-                    if let (Some(l), Some(cfg)) = (&old, cfg) {
-                        // Keep the vehicle, parameters and mission: only the
-                        // transport went away. Reopen it in the background.
-                        l.halt();
-                        self.close_log(&l.url, false);
-                        self.start_reconnect(cfg, l.id, l.url.clone(), reason);
-                    } else if let Some(l) = old {
-                        l.halt();
-                        self.close_log(&l.url, true);
-                        // Nothing is left open: extra links still being
-                        // reopened go with the rest.
-                        let closed = self.stop_extra_reconnects();
-                        self.inner.fleet.lock().unwrap().reset();
-                        for url in closed {
-                            self.pin_link(&url, None);
-                            self.unmark_sim_link(&url);
-                        }
-                        self.inner.target_sys.store(0, Ordering::SeqCst);
-                        self.emit(CoreEvent::LinkClosed {
-                            url: l.url,
-                            reason: Some(reason),
-                        });
-                    }
-                }
+            } else if self.has_links() {
+                // The links being reopened stay, with their vehicles.
+                self.close_link(l, Some(reason), true);
+                self.end_log(false);
+            } else {
+                l.halt();
+                self.close_log(&l.url, true);
+                self.inner.fleet.lock().unwrap().reset();
+                self.inner.target_sys.store(0, Ordering::SeqCst);
+                self.emit(CoreEvent::LinkClosed {
+                    url: l.url,
+                    reason: Some(reason),
+                });
             }
         } else {
             let link = {
@@ -2938,8 +3002,7 @@ impl Gcs {
                 drop(store);
                 return self.wait_param_download(gen);
             }
-            store.clear();
-            store.downloading = true;
+            store.begin_download();
         }
         let mut tx = Some(self.inner.tx_lock.lock().unwrap());
         // set_active swaps the vehicle under the transaction lock: if it ran
@@ -3031,7 +3094,7 @@ impl Gcs {
             // After a switch the store is the next vehicle's: leave its flag alone.
             let mut store = self.inner.params.lock().unwrap();
             if self.inner.active_gen.load(Ordering::SeqCst) == gen {
-                store.downloading = false;
+                store.end_download(res.is_ok());
             }
         }
         if let Ok(n) = res {

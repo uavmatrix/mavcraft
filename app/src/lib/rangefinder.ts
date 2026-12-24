@@ -149,10 +149,10 @@ export function rangefinderCheck(p: Params): false | undefined {
 
 /** RNGFND_LANDING bits from ArduPlane 4.7. "All" makes the others count for nothing. */
 export const LANDING_BITS = [
-  { bit: 1, key: "all" },
-  { bit: 2, key: "land" },
-  { bit: 4, key: "assist" },
-  { bit: 8, key: "climb" },
+  { bit: 0, key: "all" },
+  { bit: 1, key: "land" },
+  { bit: 2, key: "assist" },
+  { bit: 3, key: "climb" },
 ] as const;
 
 /** ArduPlane 4.7 made RNGFND_LANDING a bitmask (4.6: off or on). 4.7 is told by its renamed system id. */

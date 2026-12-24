@@ -122,6 +122,9 @@ pub struct ParamStore {
     pub downloading: bool,
     by_name: BTreeMap<String, Param>,
     seen_index: BTreeSet<u16>,
+    /// The parameters held when a new download started, until it is complete:
+    /// pages still show them, so they can still be read and written.
+    previous: BTreeMap<String, Param>,
     /// Firmware defaults, when known (ArduPilot's `@PARAM/param.pck?withdefaults=1`
     /// over MAVFTP, or the simulator). Kept across a re-download.
     pub defaults: BTreeMap<String, f64>,
@@ -132,6 +135,25 @@ impl ParamStore {
         self.total = 0;
         self.by_name.clear();
         self.seen_index.clear();
+        self.previous.clear();
+    }
+
+    /// Start a new download of the same vehicle's parameters.
+    pub fn begin_download(&mut self) {
+        let mut held = std::mem::take(&mut self.previous);
+        held.append(&mut self.by_name);
+        self.clear();
+        self.previous = held;
+        self.downloading = true;
+    }
+
+    /// The download ended. Once it is complete, a parameter that did not
+    /// arrive is one the vehicle no longer has.
+    pub fn end_download(&mut self, complete: bool) {
+        self.downloading = false;
+        if complete {
+            self.previous.clear();
+        }
     }
 
     pub fn len(&self) -> usize {
@@ -178,14 +200,23 @@ impl ParamStore {
     /// partner from another release (`RTL_ALT` ↔ `RTL_ALT_M`) with the
     /// conversion between the two. See [`crate::param_names`].
     pub fn resolve(&self, name: &str) -> Option<(&Param, Option<Alias>)> {
-        if let Some(p) = self.by_name.get(name) {
+        self.resolve_in(&self.by_name, name)
+            .or_else(|| self.resolve_in(&self.previous, name))
+    }
+
+    fn resolve_in<'a>(
+        &self,
+        list: &'a BTreeMap<String, Param>,
+        name: &str,
+    ) -> Option<(&'a Param, Option<Alias>)> {
+        if let Some(p) = list.get(name) {
             return Some((p, None));
         }
         if self.firmware == Firmware::Px4 {
             return None;
         }
         let a = param_names::alias(name)?;
-        self.by_name.get(a.name).map(|p| (p, Some(a)))
+        list.get(a.name).map(|p| (p, Some(a)))
     }
 
     /// The value of `name` in that name's units, read from its partner when
@@ -301,6 +332,34 @@ mod tests {
         }
         assert_eq!(decode(Firmware::ArduPilot, INT32, 3.0), 3.0);
         assert_eq!(encode(Firmware::ArduPilot, INT8, 3.0), 3.0);
+    }
+
+    #[test]
+    fn a_new_download_keeps_the_old_values_until_it_is_complete() {
+        let val = |name: &str, value: f32| PARAM_VALUE_DATA {
+            param_value: value,
+            param_count: 1,
+            param_index: 0,
+            param_id: name.into(),
+            param_type:
+                crate::mavlink::dialects::ardupilotmega::MavParamType::MAV_PARAM_TYPE_REAL32,
+        };
+        let mut s = ParamStore::default();
+        s.apply(&val("RTL_ALT_M", 15.0));
+        s.apply(&val("GONE", 1.0));
+        s.begin_download();
+        assert!(s.is_empty());
+        assert_eq!(s.value("RTL_ALT"), Some(1500.0));
+        s.apply(&val("RTL_ALT_M", 20.0));
+        assert_eq!(s.value("RTL_ALT"), Some(2000.0));
+        // Cut short: what is still missing keeps its old value.
+        s.end_download(false);
+        s.begin_download();
+        assert_eq!(s.value("GONE"), Some(1.0));
+        s.apply(&val("RTL_ALT_M", 20.0));
+        s.end_download(true);
+        assert_eq!(s.value("GONE"), None);
+        assert_eq!(s.value("RTL_ALT_M"), Some(20.0));
     }
 
     #[test]

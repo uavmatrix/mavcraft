@@ -4,7 +4,7 @@
 // were kept from when the drones were connected (lib/knownDrones.ts).
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Cable, FlaskConical, ListChecks, LoaderCircle, Map as MapIcon, Play, Plus, Route, ScrollText, Search, Usb, X } from "lucide-react";
+import { Cable, ChevronDown, FlaskConical, ListChecks, LoaderCircle, Map as MapIcon, Play, Plus, Route, ScrollText, Search, Usb, X } from "lucide-react";
 import { Drone3D, DronePicture } from "../components/drone3d";
 import { autoDetect } from "../lib/actions";
 import { isolate } from "../lib/bidi";
@@ -14,7 +14,7 @@ import { startDemoMode } from "../lib/demo";
 import type { DroneModel } from "../lib/droneModel";
 import { ACTIVE_COLOR, useFleet } from "../lib/fleet";
 import { fmtDistance } from "../lib/geo";
-import { fleetDrones, inOrder, startEntries, useKnownDrones, type StartEntry } from "../lib/knownDrones";
+import { fleetDrones, inOrder, numberedName, startEntries, useKnownDrones, type StartEntry } from "../lib/knownDrones";
 import { linkAddress, linkLabel, linkText } from "../lib/linkLabel";
 import { locale } from "../lib/locale";
 import { linkName } from "../lib/linkNames";
@@ -44,6 +44,7 @@ const QUAD: DroneModel = {
   rangefinder: false,
   parachute: false,
 };
+/** Drones shown before "Show all". */
 const MAX_CARDS = 5;
 
 const KIND: Record<string, string> = { quad: "doctor.mavType.quadcopter", hexa: "doctor.mavType.hexacopter", octo: "doctor.mavType.octocopter", tri: "doctor.mavType.tricopter", heli: "logLibrary.vehicleClass.heli", vtol: "logLibrary.vehicleClass.vtol" };
@@ -99,11 +100,13 @@ export function StartView() {
   const added = [...new Set(all.map((e) => e.link))].filter((u) => !order.includes(u));
   if (added.length) setOrder([...order, ...added]);
   const entries = useMemo(() => inOrder(all, order), [all, order]);
+  const [showAll, setShowAll] = useState(false);
   const hero = entries[0] ?? null;
   const rest = entries.slice(1);
   const remove = (e: StartEntry) => void removeDrone(e.link, e.drone?.sysid, nameOf(e));
   const kindOf = (e: StartEntry) => (e.drone ? capital(t(KIND[e.drone.icon] ?? `vehicleClass.${e.drone.class}`)) : "");
-  const nameOf = (e: StartEntry) => (e.drone ? e.drone.name || linkName(e.link) || (KIND[e.drone.icon] ? kindOf(e) : `${kindOf(e)} ${e.drone.sysid}`) : linkText(e.link));
+  const plainName = (e: StartEntry) => (e.drone ? e.drone.name || linkName(e.link) || (KIND[e.drone.icon] ? kindOf(e) : `${kindOf(e)} ${e.drone.sysid}`) : linkText(e.link));
+  const nameOf = (e: StartEntry) => numberedName(e, all, plainName, (link) => !!linkName(link));
   const open = async (go: () => Promise<unknown>) => {
     setBusy(true);
     await go().catch(() => {});
@@ -248,7 +251,7 @@ export function StartView() {
 
         {fleets.length > 0 && <h2 className="mb-2.5 text-[14px] font-semibold">{t("start.drones")}</h2>}
         <section className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(250px,1fr))]">
-          {rest.slice(0, MAX_CARDS).map((e) => (
+          {(showAll ? rest : rest.slice(0, MAX_CARDS)).map((e) => (
             <DroneCard key={`${e.link}#${e.drone?.sysid}`} entry={e} name={nameOf(e)} kind={kindOf(e)} disabled={working} onConnect={() => void open(() => connectTo(e.link, e.drone?.sysid))} onRemove={() => remove(e)} />
           ))}
           <button
@@ -263,9 +266,14 @@ export function StartView() {
             <span className="flex items-center gap-2.5 text-[16px] font-semibold">
               <Plus size={18} className="text-primary" /> {t("start.add")}
             </span>
-            <span className="mt-1.5 text-[13px] leading-snug text-muted">{rest.length > MAX_CARDS ? t("start.more", { n: rest.length - MAX_CARDS }) : isMobile ? t("uavlink.scanHelp", { brand }) : t("start.addHelp")}</span>
+            <span className="mt-1.5 text-[13px] leading-snug text-muted">{isMobile ? t("uavlink.scanHelp", { brand }) : t("start.addHelp")}</span>
           </button>
         </section>
+        {rest.length > MAX_CARDS && !showAll && (
+          <button className="btn mt-3 self-start" onClick={() => setShowAll(true)} data-testid="start-show-all">
+            <ChevronDown size={14} /> {t("start.showAll", { n: entries.length })}
+          </button>
+        )}
 
         <PickUp nameOf={nameOf} entries={entries} last={lastFlight(undefined)} />
       </div>

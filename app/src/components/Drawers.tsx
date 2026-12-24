@@ -57,6 +57,7 @@ import { decoderInUseLabel, decoderInUseWhy } from "../lib/videoDecoder";
 import { useBlocker } from "../lib/placement";
 import {
   drawerSide,
+  heardTelemetry,
   useApp,
   type DrawerId,
   type DrawerSide,
@@ -111,6 +112,7 @@ import { StatusDrawer } from "./StatusDrawer";
 import { ShareDrawer } from "./ShareDrawer";
 import { linkCameraBrand } from "../lib/uavlink";
 import { VideoPlaceChips, VideoSourceActions } from "./VideoSourceActions";
+import { onFly } from "../lib/onFly";
 import { contentName, pluginName, usePlugins } from "../lib/plugins";
 import { applyPluginTheme, runningThemes } from "../lib/pluginContent";
 import { isolate } from "../lib/bidi";
@@ -149,11 +151,16 @@ export function inModal(target: EventTarget | null): boolean {
   );
 }
 
-/** True while a modal dialog or a menu (right-click, page menu) is open anywhere in this window. */
+/**
+ * True while a modal dialog or a menu (right-click, page menu) is open anywhere in this window.
+ * Only ones on screen count: the 3D map keeps its hidden "Data attribution" dialog in the page.
+ */
 export function modalOpen(): boolean {
-  return !!document.querySelector(
-    '[aria-modal="true"], [data-modal], [role="menu"]',
-  );
+  return [
+    ...document.querySelectorAll(
+      '[aria-modal="true"], [data-modal], [role="menu"]',
+    ),
+  ].some((el) => el.getClientRects().length > 0);
 }
 
 /**
@@ -288,14 +295,15 @@ export function useTabStates(): TabStates {
         freeBytes: log.free_bytes ?? null,
       }
     : null;
-  const packed = useApp((s) =>
-    packStates(
+  const packed = useApp((s) => {
+    const tel = heardTelemetry(s);
+    return packStates(
       tabStates({
         connected: s.connected,
         vehicleLost: s.vehicleLost,
-        t: s.t,
+        t: tel,
         preflight:
-          s.t && !s.t.armed
+          tel && !tel.armed
             ? { complete: c.complete, failing: c.failing }
             : null,
         prearmText: freshPrearm(),
@@ -308,8 +316,8 @@ export function useTabStates(): TabStates {
         logs,
         alertPrefs,
       }),
-    ),
-  );
+    );
+  });
   return useMemo(() => unpackStates(packed), [packed]);
 }
 
@@ -663,7 +671,7 @@ function VideoDrawer() {
             // own choice (Main view below, or the swap button). A card already
             // showing it swaps with the panel's stream, and a stream that would
             // be one too many is refused, as from the Sources list's Show.
-            onClick={() => void showInPanel(url.trim())}
+            onClick={() => void onFly(() => showInPanel(url.trim()))}
           >
             {t("video.show")}
           </button>

@@ -131,17 +131,6 @@ export async function serveMapWindow() {
   useGeo.subscribe((s, p) => {
     if ((s.zones !== p.zones || s.rally !== p.rally) && useApp.getState().mapDetached) send({ zones: s.zones, rally: s.rally });
   });
-  // Reopened by the layout on start: its close must still bring the map back.
-  useApp.subscribe((s, p) => {
-    if (s.mapDetached && !p.mapDetached) void watchClose();
-  });
-}
-
-async function watchClose() {
-  const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");
-  const w = await WebviewWindow.getByLabel(MAP_LABEL);
-  if (!w) return useApp.getState().set({ mapDetached: false });
-  void w.once("tauri://destroyed", () => useApp.getState().set({ mapDetached: false }));
 }
 
 /** Apply what the main window sent. The first message also carries the trails. */

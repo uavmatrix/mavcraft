@@ -15,7 +15,7 @@ import {
   type PairingState,
 } from "./core";
 import { errorText, loadProfile, popAutopilot, run } from "./actions";
-import { dropVehicleTexts } from "./messageLog";
+import { dropVehicleTexts, endLinkLoss } from "./messageLog";
 import { live, useApp, vehicleSwitches } from "./store";
 import { keepSquawksOf } from "./transponder";
 import type { TrailPoint } from "./trailLine";
@@ -32,7 +32,9 @@ import { checkLoiterRestore, forgetOldRadius, onLoiterParam } from "./loiterRadi
 import { homesResetOnArm, newHomeWatch, rememberHome } from "./homeWatch";
 import { armTimer } from "./instruments";
 import { fmtUnit } from "./units";
+import { useKnownDrones, withNewId } from "./knownDrones";
 import { linkLabel } from "./linkLabel";
+import { forgetLinkNews, noteLinkBack, noteLinkLost } from "./linkNews";
 import { useLogs } from "./logs";
 import { focusMain, mainOnly, POPOUT } from "./popout";
 import { setShownVehicle } from "./shownVehicle";
@@ -132,7 +134,7 @@ export interface ActiveOrbit {
 
 /** Commands after which a vehicle no longer flies its orbit. Pointing the
  * camera, moving home or the next mission item don't end one. */
-const ENDS_ORBIT: FleetAction["kind"][] = ["arm", "disarm", "takeoff", "mode", "rtl", "land", "startMission", "hold", "flyTo", "vtolTransition"];
+const ENDS_ORBIT: FleetAction["kind"][] = ["arm", "disarm", "takeoff", "mode", "rtl", "land", "startMission", "hold", "pause", "flyTo", "vtolTransition"];
 
 export const useFleet = create<FleetStore>((set) => ({
   vehicles: [],
@@ -266,6 +268,14 @@ export function moveVehicleMeta(sysid: number, link: string, to: number) {
   // Kept by id alone: it was this drone's, so not the other one's with the old id.
   if (own === all[sysid]) delete next[sysid];
   s.setSettings({ vehicleMeta: next });
+}
+
+/** The drone `sysid` on `link` now has the id `to`: what is kept about it here moves along. */
+export function noteNewId(sysid: number, link: string, to: number) {
+  moveVehicleMeta(sysid, link, to);
+  const { list, set } = useKnownDrones.getState();
+  const next = withNewId(list, link, sysid, to);
+  if (next !== list) set({ list: next });
 }
 
 /** Moves names kept by id alone (older versions) to the link of the drone they were given. */
@@ -659,7 +669,7 @@ function finishIdMove(e: FleetJobEvent) {
   const m = idMoves.get(e.job);
   if (!m || (e.step !== "done" && e.step !== "failed" && e.step !== "skipped")) return;
   idMoves.delete(e.job);
-  if (e.step === "done") moveVehicleMeta(e.sysid, m.link, m.to);
+  if (e.step === "done") noteNewId(e.sysid, m.link, m.to);
 }
 
 export function registerJob(id: number, kind: Job["kind"], label: string, targets: number[], action?: FleetAction, names?: Record<number, string>) {
@@ -1031,6 +1041,8 @@ async function onEvent(e: CoreEvent) {
       break;
     }
     case "fleetJoined":
+      forgetLinkNews(e.sysid);
+      endLinkLoss(e.sysid);
       // Its id is taken now: the free id offered on a clash changes.
       void refreshPairing();
       if (f.vehicles.length >= 1) {
@@ -1040,13 +1052,19 @@ async function onEvent(e: CoreEvent) {
       }
       break;
     case "fleetLeft":
+      forgetLinkNews(e.sysid);
       f.set({ selection: f.selection.filter((x) => x !== e.sysid), follow: f.follow === e.sysid ? null : f.follow });
       delete fleetLive.trails[e.sysid];
       forgetModes(e.sysid);
       break;
     case "fleetLink":
-      if (e.health === "lost") s.toast("warn", t("fleet.linkLost", { name: vehicleName(e.sysid) }), { sysid: e.sysid, alarm: true });
-      else if (e.health === "ok" && f.vehicles.find((v) => v.sysid === e.sysid)?.health === "lost") s.toast("ok", t("fleet.linkBack", { name: vehicleName(e.sysid) }));
+      if (e.health === "lost") {
+        noteLinkLost(e.sysid);
+        s.toast("warn", t("fleet.linkLost", { name: vehicleName(e.sysid) }), { sysid: e.sysid, alarm: true, linkLoss: true });
+      } else if (e.health === "ok" && noteLinkBack(e.sysid)) {
+        endLinkLoss(e.sysid);
+        s.toast("ok", t("fleet.linkBack", { name: vehicleName(e.sysid) }));
+      }
       break;
     case "fleetStatusText": {
       const m = { severity: e.severity, text: `${vehicleName(e.sysid)}: ${e.text}`, t_ms: Date.now(), from: { sysid: e.sysid, text: e.text } };

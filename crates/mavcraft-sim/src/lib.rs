@@ -2460,6 +2460,16 @@ fn handle_command(v: &mut Vehicle, c: &COMMAND_LONG_DATA) -> MavResult {
             );
             MAV_RESULT_ACCEPTED
         }
+        // PX4 without a position: stop where it is.
+        MavCmd::MAV_CMD_DO_REPOSITION if v.px4 && c.param5.is_nan() && c.param6.is_nan() => {
+            if !v.armed || v.on_ground() || !v.set_px4_mode(px4::HOLD) {
+                return MAV_RESULT_FAILED;
+            }
+            let at = (v.lat, v.lon, v.alt);
+            v.guided = Some(at);
+            v.target_alt = Some(at.2);
+            MAV_RESULT_ACCEPTED
+        }
         _ => MAV_RESULT_UNSUPPORTED,
     }
 }

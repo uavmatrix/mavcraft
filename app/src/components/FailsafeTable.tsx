@@ -10,7 +10,7 @@ import { Fold } from "./Fold";
 import { Bare, ParamNumber, ParamSeg } from "./ParamControls";
 import { MetaParam, usePx4MetaLoaded } from "../views/setup/px4/MetaParam";
 import { failsafeWord, px4Word } from "../lib/failsafeWords";
-import { fenceParts, NoBatteryMonitor, rtlSpeedScale, useApActions } from "./Failsafe";
+import { fenceParts, NoBatteryMonitor, rtlSpeedScale, shortFailsafeTime, useApActions } from "./Failsafe";
 
 /** One line: hidden when the vehicle has none of `needs`. */
 interface When {
@@ -126,7 +126,7 @@ export function ApFailsafeTable() {
     // Copter: one action, at a throttle level.
     { id: "radioLost", icon: RadioTower, needs: ["FS_THR_ENABLE"], word: v("FS_THR_VALUE") === undefined ? undefined : "throttle", limit: <ParamNumber name="FS_THR_VALUE" label={t("failsafe.rcPwm")} unit="µs" step={5} min={910} max={1100} />, then: action("FS_THR_ENABLE", t("failsafe.rcAction")), off: none("FS_THR_ENABLE") },
     // Plane: first the short failsafe, then the long one.
-    { id: "radioLost", icon: RadioTower, needs: ["FS_SHORT_ACTN"], word: "for", limit: <ParamNumber name="FS_SHORT_TIMEOUT" label={t("failsafe.shortTimeout")} unit="s" step={0.5} min={1} max={100} />, then: own("FS_SHORT_ACTN", t("failsafe.shortAction")), off: radioOff },
+    { id: "radioLost", icon: RadioTower, needs: ["FS_SHORT_ACTN"], word: "for", limit: shortFailsafeTime(t, (n) => v(n) !== undefined), then: own("FS_SHORT_ACTN", t("failsafe.shortAction")), off: radioOff },
     { id: "radioStill", icon: RadioTower, needs: ["FS_LONG_ACTN"], word: "after", limit: <ParamNumber name="FS_LONG_TIMEOUT" label={t("failsafe.longTimeout")} unit="s" step={0.5} min={1} max={300} />, then: own("FS_LONG_ACTN", t("failsafe.longAction")), off: radioOff },
     { id: "gcsLost", icon: Monitor, needs: ["FS_GCS_ENABLE"], word: v("FS_GCS_TIMEOUT") === undefined ? undefined : "for", limit: <ParamNumber name="FS_GCS_TIMEOUT" label={t("failsafe.gcsTimeout")} unit="s" step={1} min={2} max={120} />, then: action("FS_GCS_ENABLE", t("failsafe.gcsAction")), off: none("FS_GCS_ENABLE") },
     // Plane: only whether it is watched; the long failsafe is what it runs.
@@ -142,7 +142,7 @@ export function ApFailsafeTable() {
   return (
     <Page rows={rows}>
       <Card id="return" icon={House} title={tt("returnHome")}>
-        <ParamNumber name="RTL_ALT" label={t("failsafe.rtlAlt")} help={t("failsafe.rtlAltHelp")} unit="m" scale={0.01} step={5} min={0} max={300} />
+        <ParamNumber name="RTL_ALT" label={t("failsafe.rtlAlt")} help={t("failsafe.rtlAltHelp")} unit="m" scale={0.01} step={5} min={0} max={3000} />
         <ParamNumber name="RTL_SPEED" label={t("failsafe.rtlSpeed")} help={t("failsafe.zeroDefault")} unit="m/s" scale={rtlSpeedScale(cls)} step={rtlSpeedScale(cls) === 1 ? 0.1 : 1} min={0} />
         <ParamNumber name="RTL_LOIT_TIME" label={t("failsafe.rtlLoiter")} unit="s" scale={0.001} step={1} min={0} />
         <ParamNumber name="LAND_SPEED" label={t("failsafe.landSpeed")} unit="m/s" scale={0.01} step={0.1} min={0.3} max={2} />
