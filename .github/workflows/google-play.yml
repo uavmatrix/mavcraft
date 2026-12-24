@@ -169,6 +169,10 @@ jobs:
           is "Version code" "$CODE" "$(manifest --xpath /manifest/@android:versionCode)"
           echo "Target: Android API $(manifest --xpath /manifest/uses-sdk/@android:targetSdkVersion)" | tee -a "$GITHUB_STEP_SUMMARY"
           manifest --xpath /manifest/uses-permission/@android:name | tee -a "$GITHUB_STEP_SUMMARY"
+          # A camera is only for the QR code. Google Play hides the app from devices without what is required.
+          for f in camera camera.autofocus camera.any; do
+            is "Needs $f" "false" "$(manifest --xpath "/manifest/uses-feature[@android:name='android.hardware.$f']/@android:required")"
+          done
           jarsigner -verify "$aab" | grep "jar verified" > /dev/null || { echo "::error::the bundle is not signed"; exit 1; }
           keytool -printcert -jarfile "$aab" | grep "SHA256:" | tee -a "$GITHUB_STEP_SUMMARY"
           # Google Play takes no native code that can't run with 16 KB memory pages.

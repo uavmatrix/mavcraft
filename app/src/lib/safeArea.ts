@@ -36,8 +36,11 @@ function fromPage(): number[] {
 
 declare global {
   interface Window {
-    /** Android's cutout, in screen pixels: "top,right,bottom,left" (MainActivity.kt). */
-    MavCraftScreen?: { cutout(): string };
+    /**
+     * What MainActivity.kt tells the page: the cutout in screen pixels ("top,right,bottom,left")
+     * and the camera for QR codes ("back", "front" or "" for none).
+     */
+    MavCraftScreen?: { cutout(): string; qrCamera(): string };
   }
 }
 

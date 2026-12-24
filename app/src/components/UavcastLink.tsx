@@ -11,7 +11,7 @@ import { useApp } from "../lib/store";
 import { useFleet } from "../lib/fleet";
 import { makeMain } from "../lib/video";
 import { isMobile } from "../lib/platform";
-import { scanDroneQr } from "../lib/qrScan";
+import { qrCamera, scanDroneQr } from "../lib/qrScan";
 import { removeConnection } from "../lib/removeConnection";
 import { UAVLINK_PREFIX, droneBrand, useDefaultBrand, droneName, linkSummary, parseConnectId, rememberDrone, shortId, useUavLinkFor } from "../lib/uavlink";
 
@@ -125,7 +125,7 @@ export function UavcastConnect({ onDone }: { onDone?: () => void } = {}) {
   return (
     <div className="px-3 pt-1 pb-2">
       {/* Phone/tablet: the QR code on the drone's Remote Access page, before typing its ID. */}
-      {isMobile && (
+      {isMobile && qrCamera() && (
         <div className="pb-3">
           <button
             className="btn btn-primary w-full h-8 gap-1.5"
