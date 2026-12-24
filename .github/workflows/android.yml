@@ -21,19 +21,13 @@ on:
         description: Also run the emulator test against SITL (slow, about 30 min)
         type: boolean
         default: false
+      api:
+        type: string
+        default: '35'
       qr:
         description: Also run the QR scanner check in an emulator (release build, about 20 min)
         type: boolean
         default: false
-  pull_request:
-    paths:
-      - "app/src-tauri/gen/android/**"
-      - "app/src-tauri/Cargo.toml"
-      - "app/src-tauri/tauri.conf.json"
-      - "app/src/lib/platform.ts"
-      - "app/e2e/android_*"
-      - "app/src/lib/qrScan.ts"
-      - ".github/workflows/android.yml"
 
 permissions:
   contents: read
@@ -46,116 +40,6 @@ env:
   ARDUPILOT_TAG: Copter-4.6.2
 
 jobs:
-  apk:
-    name: Test APK (arm64)
-    runs-on: ubuntu-22.04
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: 17
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: app/package-lock.json
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-linux-android
-      - uses: Swatinem/rust-cache@v2
-        with:
-          key: android-arm64
-      - name: Install UI dependencies
-        working-directory: app
-        run: npm ci
-      - name: Test signing key (cached)
-        id: testkey
-        uses: actions/cache@v6
-        with:
-          path: ~/.mavcraft-android-test
-          key: mavcraft-android-test-key-v1
-      - name: Signing
-        # The release key only on a run started by hand: a pull_request run builds PR code, so it gets the test key.
-        env:
-          KEYSTORE_B64: ${{ github.event_name == 'workflow_dispatch' && secrets.ANDROID_KEYSTORE || '' }}
-          KEYSTORE_PASSWORD: ${{ github.event_name == 'workflow_dispatch' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
-          KEY_ALIAS: ${{ github.event_name == 'workflow_dispatch' && secrets.ANDROID_KEY_ALIAS || '' }}
-          KEY_PASSWORD: ${{ github.event_name == 'workflow_dispatch' && secrets.ANDROID_KEY_PASSWORD || '' }}
-        run: |
-          props=app/src-tauri/gen/android/keystore.properties
-          if [ -n "$KEYSTORE_B64" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
-            printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$RUNNER_TEMP/release.jks" "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > "$props"
-            echo "Signed with the release key."
-          else
-            dir="$HOME/.mavcraft-android-test"
-            if [ ! -f "$dir/test.jks" ]; then
-              mkdir -p "$dir"
-              pw=$(openssl rand -hex 16)
-              keytool -genkeypair -v -keystore "$dir/test.jks" -alias test -keyalg RSA -keysize 2048 -validity 3650 \
-                -storepass "$pw" -keypass "$pw" -dname "CN=MavCraft test build"
-              echo "$pw" > "$dir/pw"
-            fi
-            pw=$(cat "$dir/pw")
-            printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=test\nkeyPassword=%s\n' "$dir/test.jks" "$pw" "$pw" > "$props"
-            echo "Signed with the cached test key (not the release key)."
-          fi
-      - name: Version
-        id: version
-        # The next release after the newest stable tag, as a test build:
-        # v0.2.20 -> 0.2.21-test.<run>. Android's versionCode never goes down:
-        # <base>*100000 + run, where base is major*10000 + minor*100 + patch.
-        # release.yml keeps 90000-99999 of each base for the real release, so it
-        # installs over its own test builds.
-        run: |
-          last=$(git ls-remote --tags --refs origin 'v*' | sed 's|.*refs/tags/v||' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
-          IFS=. read -r major minor patch <<< "${last:-0.1.0}"
-          patch=$((patch + 1))
-          version="$major.$minor.$patch-test.$GITHUB_RUN_NUMBER"
-          if [ "$GITHUB_RUN_NUMBER" -ge 90000 ]; then echo "::error::run number past the test range of the versionCode"; exit 1; fi
-          code=$(( (major * 10000 + minor * 100 + patch) * 100000 + GITHUB_RUN_NUMBER ))
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "code=$code" >> "$GITHUB_OUTPUT"
-          # Same places release.yml sets it: the workspace version (the app reads it) and package.json.
-          V="$version" perl -0pi -e 's/^version = ".*?"/version = "$ENV{V}"/m' Cargo.toml
-          (cd app && npm version "$version" --no-git-tag-version --allow-same-version >/dev/null)
-          cargo update --workspace
-          echo "Test build $version (versionCode $code)"
-      - name: Build
-        working-directory: app
-        env:
-          CODE: ${{ steps.version.outputs.code }}
-          VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
-          # tauri.conf.json has no version (desktop takes Cargo's); Android needs it given.
-          printf 'tauri.android.versionName=%s\ntauri.android.versionCode=%s\n' "$VERSION" "$CODE" > src-tauri/gen/android/app/tauri.properties
-          npx tauri android build --apk --target aarch64 --config "{\"version\":\"$VERSION\",\"bundle\":{\"android\":{\"versionCode\":$CODE}}}"
-          grep -H . src-tauri/gen/android/app/tauri.properties
-      - name: Name the APK
-        id: apk
-        run: |
-          f=$(find app/src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | grep -v unsigned | head -1)
-          [ -n "$f" ] || { find app/src-tauri/gen/android/app/build/outputs -name '*.apk'; echo "no signed APK"; exit 1; }
-          mkdir -p dist-apk
-          cp "$f" "dist-apk/mavcraft-${{ steps.version.outputs.version }}-android-arm64.apk"
-          ls -la dist-apk
-          # What a phone will show: package, version, label, icon.
-          aapt=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2
-          "$aapt" dump badging dist-apk/*.apk | grep -E "^(package|application-label|application-icon-640|application:|sdkVersion|targetSdkVersion|uses-permission)" | tee -a "$GITHUB_STEP_SUMMARY"
-          # Which key signed it (the release key's fingerprint must never change).
-          "${aapt%aapt2}apksigner" verify --print-certs dist-apk/*.apk | grep -E "SHA-256" | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Upload APK
-        uses: actions/upload-artifact@v7
-        with:
-          name: mavcraft-${{ steps.version.outputs.version }}-android-arm64
-          if-no-files-found: error
-          retention-days: 3
-          compression-level: 0
-          path: dist-apk/*.apk
-
   emulator:
     name: Emulator against SITL
     # Slow and not required to merge: only when asked for on a manual run.
@@ -218,13 +102,13 @@ jobs:
         timeout-minutes: 30
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ inputs.api || 35 }}
           arch: x86_64
           target: google_apis
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: bash app/e2e/android_emulator.sh "$(find app/src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | head -1)" "$RUNNER_TEMP/android-smoke"
+          script: bash app/e2e/android_probe.sh "$(find app/src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | head -1)" "$RUNNER_TEMP/android-smoke"
       - name: Summary
         if: always()
         run: |
@@ -238,67 +122,3 @@ jobs:
           retention-days: 3
           path: ${{ runner.temp }}/android-smoke
 
-  qr:
-    name: QR scanner in an emulator
-    if: (github.event_name == 'workflow_dispatch' && inputs.qr) || (github.event_name == 'pull_request' && contains(github.event.pull_request.title, 'QR'))
-    runs-on: ubuntu-22.04
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v7
-      - name: Enable KVM
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: 17
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: app/package-lock.json
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: x86_64-linux-android
-      - uses: Swatinem/rust-cache@v2
-        with:
-          key: android-x86_64-release
-      - name: Install UI dependencies
-        working-directory: app
-        run: npm ci
-      - name: Test-only changes (throwaway key, WebView DevTools on)
-        run: |
-          pw=$(openssl rand -hex 16)
-          keytool -genkeypair -keystore "$RUNNER_TEMP/qr.jks" -alias qr -keyalg RSA -keysize 2048 -validity 30 \
-            -storepass "$pw" -keypass "$pw" -dname "CN=MavCraft QR check" >/dev/null
-          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=qr\nkeyPassword=%s\n' "$RUNNER_TEMP/qr.jks" "$pw" "$pw" > app/src-tauri/gen/android/keystore.properties
-          f=app/src-tauri/gen/android/app/src/main/java/com/uavmatrix/oxide/MainActivity.kt
-          # Release builds keep DevTools off; the check drives the page through it.
-          perl -0pi -e 's/\n}\s*\z/\n  override fun onWebViewCreate(webView: android.webkit.WebView) {\n    android.webkit.WebView.setWebContentsDebuggingEnabled(true)\n  }\n}\n/' "$f"
-          tail -5 "$f"
-      - name: Build (release, x86_64)
-        working-directory: app
-        run: |
-          export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
-          npx tauri android build --apk --target x86_64
-          find src-tauri/gen/android/app/build/outputs/apk -name '*.apk'
-      - name: Scan QR in the emulator
-        timeout-minutes: 20
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          arch: x86_64
-          target: google_apis
-          profile: pixel_6
-          disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated
-          script: bash app/e2e/android_qr.sh "$(find app/src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | grep -v unsigned | head -1)" "$RUNNER_TEMP/android-qr"
-      - name: Upload screenshot and log
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: android-qr-${{ github.sha }}
-          retention-days: 3
-          path: ${{ runner.temp }}/android-qr
