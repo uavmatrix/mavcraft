@@ -400,9 +400,9 @@ export function markWritten(layer: "fence" | "rally", sent: Pick<GeoState, "zone
   } else if (now.rally === sent.rally) now.set({ rallyDirty: false });
 }
 
-/** Replace the fence zones (marked unsaved), e.g. from an import. */
-export function loadFence(zones: FenceZone[]) {
-  useGeo.getState().set({ zones, fenceDirty: true, sel: null });
+/** Replace the fence (marked unsaved), e.g. from an import: its return point too, or a plane would go to the old fence's. */
+export function loadFence(zones: FenceZone[], ret: LatLon | null) {
+  useGeo.getState().set({ zones, ret, fenceDirty: true, sel: null });
 }
 
 /** Replace the rally points (marked unsaved), e.g. from an import. */
@@ -414,7 +414,8 @@ export function updateZone(i: number, next: FenceZone | null) {
   const s = useGeo.getState();
   const kept = next?.home ? { ...next, points: [] } : next;
   const zones = kept ? s.zones.map((z, j) => (j === i ? kept : z)) : s.zones.filter((_, j) => j !== i);
-  s.set({ zones, fenceDirty: true, ...(next ? {} : { sel: null }) });
+  // The return point belongs to the fence: it goes with the last zone, and not over to the next fence drawn.
+  s.set({ zones, fenceDirty: true, ...(zones.length ? {} : { ret: null }), ...(next ? {} : { sel: null }) });
 }
 
 export function updateRally(i: number, next: RallyPoint | null) {

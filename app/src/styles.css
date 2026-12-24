@@ -801,7 +801,7 @@ html[data-mobile] [data-side-nav] button:not(.btn) { min-height: 34px; }
 html[data-phone] [data-side-nav]:not(.w-12) { width: 164px !important; }
 html[data-phone] [data-side-nav] .truncate { white-space: normal; }
 /* A page's toolbar slides sideways on a phone instead of squeezing its buttons. */
-html[data-phone] .tools-header { overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
+html[data-phone] .tools-header { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
 html[data-phone] .tools-header > * { flex-shrink: 0; }
 html[data-phone] .setup-cards { padding: 14px 14px 20px; }
 html[data-phone] .setup-cards .setup-row { padding: 8px 12px; column-gap: 10px; }

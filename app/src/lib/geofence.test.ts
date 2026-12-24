@@ -268,6 +268,17 @@ describe("a circle around home", () => {
   });
 });
 
+describe("the return point", () => {
+  it("goes when the last zone is deleted, so it can't end up in the next fence", () => {
+    const ret = { lat: 1, lon: 2 };
+    useGeo.setState({ zones: [newZone("circle", true, home, 200), newZone("circle", false, home, 50)], ret });
+    updateZone(1, null);
+    expect(useGeo.getState().ret).toEqual(ret);
+    updateZone(0, null);
+    expect(useGeo.getState()).toMatchObject({ zones: [], ret: null });
+  });
+});
+
 describe("markWritten", () => {
   const start = () => {
     useGeo.setState({ zones: [newZone("circle", true, home, 200)], ret: null, rally: [{ ...home, alt: 50 }], fenceDirty: true, rallyDirty: true });
