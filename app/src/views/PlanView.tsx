@@ -34,7 +34,7 @@ import { planSinks, useOverlays, usePendingImport } from "../lib/planImport";
 import { useProfilePrefs } from "../lib/terrainProfile";
 import { lowLegAt, useLowLegs } from "../lib/clearance";
 import { useRowWindow } from "../lib/useRowWindow";
-import { rallyForFile } from "../lib/geofenceImport";
+import { rallyForFile, replacesGeo } from "../lib/geofenceImport";
 import "../lib/surveyImport";
 import { openGeoItems, placedZones, useGeo } from "../lib/geofence";
 import { planExtent } from "../lib/planExtent";
@@ -345,14 +345,15 @@ export function PlanView() {
     const f = r.file;
     setSel([]);
     const left: string[] = [];
+    const geo = replacesGeo(f);
     // Mission, fence and rally from one file: one undo step.
     asOneStep(() => {
       s.set({ mission: f.mission, missionDirty: true, selectedWp: null });
-      if (f.fence.polygons.length || f.fence.circles.length) {
+      if (geo.fence) {
         if (planSinks.fence) planSinks.fence.load(f.fence);
         else left.push(t("planImport.fence"));
       }
-      if (f.rally.length) {
+      if (geo.rally) {
         if (planSinks.rally) planSinks.rally.load(f.rally);
         else left.push(t("planImport.rally"));
       }

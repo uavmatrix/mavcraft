@@ -1,7 +1,7 @@
 // Connects the geofence editor to plan import: a .plan's fence and rally
 // points load into it and save from it, and an imported polygon can become a
 // keep-in or keep-out zone. Imported for its side effects by the Plan view.
-import type { LatLon, PlanFence, RallyPoint } from "./core";
+import type { LatLon, PlanFence, PlanFile, RallyPoint } from "./core";
 import { loadFence, loadRally, placedZones, rallyIn, useGeo, type FenceZone } from "./geofence";
 import { groundElevation } from "./offline";
 import { planSinks, registerImportTarget } from "./planImport";
@@ -22,6 +22,20 @@ export function zonesToFence(zones: FenceZone[]): PlanFence {
     circles: zones
       .filter((z) => z.kind === "circle" && (z.points[0] || z.home))
       .map((z) => ({ inclusion: z.inclusion, lat: z.points[0]?.lat ?? 0, lon: z.points[0]?.lon ?? 0, radius: z.radius, ...(z.home ? { home: true } : {}) })),
+  };
+}
+
+/**
+ * Whether an opened file's fence and rally points replace the ones here. A
+ * .plan without any does too when the ones here were never written to the
+ * vehicle: they belong to the plan before, and would be saved into this one.
+ * What the vehicle has stays on the map.
+ */
+export function replacesGeo(f: PlanFile): { fence: boolean; rally: boolean } {
+  const g = useGeo.getState();
+  return {
+    fence: f.fence.polygons.length + f.fence.circles.length > 0 || (!!f.whole && g.fenceDirty && g.zones.length > 0),
+    rally: f.rally.length > 0 || (!!f.whole && g.rallyDirty && g.rally.length > 0),
   };
 }
 
