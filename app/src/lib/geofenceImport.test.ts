@@ -51,6 +51,9 @@ describe("geofence import", () => {
     expect(replacesGeo({ ...plan, fence: { ...plan.fence, ret: { lat: 1, lon: 2, alt: 30 } } })).toEqual({ fence: true, rally: false });
     useGeo.getState().set({ zones: [], rally: [], fenceDirty: true, rallyDirty: true });
     expect(replacesGeo(plan)).toEqual({ fence: false, rally: false });
+    // A plan with only a return point.
+    useGeo.getState().set({ ret: { lat: 1, lon: 2 } });
+    expect(replacesGeo(plan)).toEqual({ fence: true, rally: false });
   });
   it("adds an imported polygon as a keep-out zone", () => {
     useGeo.getState().set({ zones: [], layer: "mission" });

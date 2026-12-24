@@ -34,7 +34,7 @@ export function zonesToFence(zones: FenceZone[]): PlanFence {
 export function replacesGeo(f: PlanFile): { fence: boolean; rally: boolean } {
   const g = useGeo.getState();
   return {
-    fence: f.fence.polygons.length + f.fence.circles.length > 0 || !!f.fence.ret || (!!f.whole && g.fenceDirty && g.zones.length > 0),
+    fence: f.fence.polygons.length + f.fence.circles.length > 0 || !!f.fence.ret || (!!f.whole && g.fenceDirty && (g.zones.length > 0 || !!g.ret)),
     rally: f.rally.length > 0 || (!!f.whole && g.rallyDirty && g.rally.length > 0),
   };
 }
