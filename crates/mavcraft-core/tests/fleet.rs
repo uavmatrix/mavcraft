@@ -1564,6 +1564,58 @@ fn disconnect_takes_simulator_pins_away() {
     });
 }
 
+/// PX4 flies to a point in its Hold mode, so Hold and Pause must stop it there
+/// too, not answer that it holds already.
+#[test]
+fn hold_and_pause_stop_px4_on_its_way_to_a_point() {
+    let (gcs, events) = gcs();
+    gcs.connect(&udp(15170)).unwrap();
+    let _px4 = Sim::start_with(
+        "udpout:127.0.0.1:15170",
+        SimOptions {
+            sysid: 1,
+            home: fleet_home(0),
+            px4: true,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    wait_until("the vehicle", Duration::from_secs(5), || {
+        gcs.fleet().len() == 1
+    });
+    let v = || gcs.fleet().into_iter().next().unwrap();
+    let run = |a: FleetAction| {
+        let job = gcs.fleet_run(a, vec![1]).unwrap();
+        wait_job(&events, job, 1, Duration::from_secs(25))[&1].clone()
+    };
+    assert_eq!(
+        run(FleetAction::Takeoff {
+            alt: 10.0,
+            alts: Vec::new()
+        }),
+        "done"
+    );
+    wait_until("airborne", Duration::from_secs(15), || v().alt_rel > 8.0);
+
+    for stop in [FleetAction::Pause, FleetAction::Hold] {
+        let from = v();
+        assert_eq!(
+            run(FleetAction::FlyTo {
+                lat: from.lat + 500.0 / 111_320.0,
+                lon: from.lon,
+                alt: 10.0,
+                points: Vec::new(),
+            }),
+            "done"
+        );
+        wait_until("under way in Hold", Duration::from_secs(10), || {
+            v().mode == "HOLD" && v().groundspeed > 2.0
+        });
+        assert_eq!(run(stop), "done");
+        wait_until("stopped", Duration::from_secs(5), || v().groundspeed < 0.5);
+    }
+}
+
 /// Home at the vehicle, and the EKF origin: ArduPilot keeps the origin it has
 /// (the job says so instead of claiming success), PX4 moves it, and the fleet
 /// list shows where it is.
@@ -2054,6 +2106,37 @@ fn the_last_of_two_quick_connects_is_the_one_open() {
             std::net::UdpSocket::bind(("127.0.0.1", port)).is_ok()
         });
     }
+}
+
+/// A serial port can need a moment before it is free. A link picked meanwhile
+/// stays, and after a disconnect nothing opens.
+#[test]
+fn a_link_that_waits_for_its_port_gives_way() {
+    let (gcs, _events) = gcs();
+    let (old, waits, picked) = (udp(14886), udp(14887), udp(14888));
+    let wait = Duration::from_millis(800);
+    let start = || {
+        let (waiting, cfg) = (gcs.clone(), waits.clone());
+        let t = std::thread::spawn(move || waiting.connect_after(&cfg, None, wait));
+        // In the middle of the wait.
+        sleep(Duration::from_millis(200));
+        t
+    };
+    gcs.connect(&old).unwrap();
+    let t = start();
+    gcs.connect(&picked).unwrap();
+    assert!(matches!(t.join().unwrap(), Err(Error::Cancelled)));
+    assert_eq!(gcs.link_urls(), vec![picked.to_url()]);
+
+    let t = start();
+    gcs.disconnect();
+    assert!(matches!(t.join().unwrap(), Err(Error::Cancelled)));
+    assert!(gcs.link_urls().is_empty());
+
+    // Left alone it opens.
+    gcs.connect_after(&waits, None, Duration::from_millis(50))
+        .unwrap();
+    assert_eq!(gcs.link_urls(), vec![waits.to_url()]);
 }
 
 /// Adding a drone while the only other one's link is being reopened adds it:

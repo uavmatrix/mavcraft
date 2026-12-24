@@ -10,7 +10,7 @@
   "splineHelp": "Spline rota noktaları her noktadan yumuşak bir eğriyle geçer (ArduCopter ve Rover).",
   "holdS": "Rota noktasında bekle",
   "acceptRadius": "Kabul yarıçapı",
-  "acceptHelp": "0 aracın kendi ayarını kullanır (WPNAV_RADIUS, WP_RADIUS).",
+  "acceptHelp": "0 aracın kendi ayarını kullanır (WP_RADIUS_M / WPNAV_RADIUS, WP_RADIUS).",
   "verifyHeight": "Yüksekliği doğrula",
   "verifyHelp": "Evin üzerindeki yeni rota noktaları, zemin üzerindeki yüksekliğini korur: eve göre arazi farkı eklenir. Yukarıdaki yükseklik kaynağını kullanır.",
   "appliesNew": "Bunlar bundan sonra eklediğiniz rota noktaları için geçerlidir."

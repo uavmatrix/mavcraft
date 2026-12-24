@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import i18n from "../i18n";
 import {
   BASIC,
   blocked,
@@ -6,6 +7,7 @@ import {
   cellName,
   defFor,
   EXTRA,
+  flagRange,
   pctChange,
   PID_TABLES,
   planWrites,
@@ -223,5 +225,15 @@ describe("shownValue", () => {
     expect(shownValue(cellDef("ATC_RAT_YAW_FLTE", "FLTE"), 2.5)).toBe("2.5");
     expect(shownValue(cellDef("ATC_RAT_YAW_FLTE", "FLTE"), 20)).toBe("20");
     expect(shownValue(defFor("ATC_RAT_RLL_P")!, 0.13500000536441803)).toBe("0.135");
+  });
+});
+
+describe("the note on a value outside the range", () => {
+  const def = { name: "X", labelKey: "x", hard: [0, 2], safe: [0.3, 1], step: 0.1 } as unknown as Parameters<typeof flagRange>[0];
+  const note = (unit?: string) => i18n.t("tuning.flag.safe", flagRange({ ...def, unit }));
+
+  it("leaves no gap where a setting has no unit", () => {
+    expect(note()).toBe("Outside the usual range (0.3 to 1)");
+    expect(note("Hz")).toBe("Outside the usual range (0.3 to 1 Hz)");
   });
 });

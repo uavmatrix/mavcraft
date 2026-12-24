@@ -171,6 +171,13 @@ pub fn xy_from_file(command: u16, v: f64) -> f64 {
 /// x or y of an item as sent in a MISSION_ITEM_INT.
 pub fn xy_to_wire(command: u16, v: f64) -> i32 {
     if has_place(command) {
+        // The map can be dragged past the date line, where a longitude goes on
+        // over 180. Vehicles refuse those, so it is sent as the same place within ±180.
+        let v = if v.abs() > 180.0 {
+            (v + 180.0).rem_euclid(360.0) - 180.0
+        } else {
+            v
+        };
         (v * 1e7).round() as i32
     } else {
         xy_from_file(command, v).round() as i32
@@ -495,6 +502,17 @@ pub struct MissionWritten {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn longitude_past_the_date_line_is_sent_as_the_same_place() {
+        assert_eq!(xy_to_wire(cmd::NAV_WAYPOINT, 180.178_25), -1_798_217_500);
+        assert_eq!(xy_to_wire(cmd::NAV_WAYPOINT, -426.093_75), -660_937_500);
+        for v in [-180.0, -17.1, 179.968_4, 180.0] {
+            assert_eq!(xy_to_wire(cmd::NAV_WAYPOINT, v), (v * 1e7).round() as i32);
+        }
+        // A plain parameter stays the number it is.
+        assert_eq!(xy_to_wire(203, 200.0), 200);
+    }
 
     #[test]
     fn px4_home_slot() {

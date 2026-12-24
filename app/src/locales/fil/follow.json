@@ -128,7 +128,7 @@
   "range": "Saklaw",
   "target": "Target",
   "targetActive": "Aktibong sasakyan",
-  "sameId": "Ang tracker ay may parehong ID ({{id}}) sa isang sasakyan. Bigyan ito ng sariling SYSID_THISMAV.",
+  "sameId": "Ang tracker ay may parehong ID ({{id}}) sa isang sasakyan. Bigyan ito ng sariling MAV_SYSID / SYSID_THISMAV.",
   "trackerTrack": "Subaybayan",
   "trackerStop": "Itigil",
   "placeHere": "Ilagay sa posisyon ko",

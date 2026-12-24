@@ -4,7 +4,6 @@
   "close": "Isara ang log",
   "loading": "Binubuksan ang {{name}}…",
   "exported": "Na-save ang {{format}}",
-  "exportTip": "I-save ang landas ng flight para sa Google Earth (KML) o mapping tools (GPX)",
   "tabs": {
     "graph": "Graph",
     "report": "Ulat",
@@ -30,13 +29,15 @@
     "fitYTip": "Iakma muli ang mga value axis sa data (i-double-click ang isang axis para sa isa)",
     "help": {
       "title": "Mouse at mga key",
+      "pin": "Click: panatilihin doon ang cursor",
       "drag": "Drag: mag-zoom sa saklaw ng oras",
       "box": "Shift-drag: mag-zoom sa kahon (oras at mga value)",
       "wheel": "Scroll: zoom ng oras · Shift-scroll: ilipat",
       "values": "Mag-scroll o mag-drag sa isang axis, o Alt-scroll: zoom o ilipat ang mga value",
       "pan": "Right- o middle-drag, Ctrl-drag o Space-drag: ilipat",
       "back": "Right-click o Backspace: bumalik · double-click: buong lipad",
-      "keys": "← → ilipat · + − zoom · Home: buong lipad"
+      "keys": "← → ilipat · + − zoom · Home: buong lipad",
+      "page": "F: buong screen · G: graph lang · M: sukatin"
     }
   },
   "presets": {
@@ -152,7 +153,12 @@
   "events": {
     "title_one": "{{count}} event",
     "title_other": "{{count}} na event",
-    "none": "Walang event sa log na ito."
+    "none": "Walang event sa log na ito.",
+    "noMatch": "Walang tumutugmang mensahe.",
+    "warnings": "Mga babala",
+    "inView": "Nakikita",
+    "inViewTip": "Mga mensahe lang mula sa oras na ipinapakita ng graph",
+    "search": "Maghanap ng mensahe"
   },
   "check": {
     "vibration": {
@@ -291,5 +297,47 @@
       "noTrigger": "Walang kuha ng camera",
       "noLogTime": "Walang GPS time ang log"
     }
+  },
+  "layout": {
+    "both": "Graph at mapa",
+    "graph": "Graph lang (G)",
+    "map": "Mapa lang",
+    "menu": "Pumili ng mga panel",
+    "panel": {
+      "fields": "Listahan ng field",
+      "map": "Mapa",
+      "messages": "Mga mensahe"
+    },
+    "below": "Mapa sa ilalim ng graph",
+    "marks": "Mga event sa graph",
+    "reset": "I-reset ang layout"
+  },
+  "full": {
+    "on": "Buong screen (F)",
+    "off": "Umalis sa buong screen (Esc)"
+  },
+  "save": {
+    "menu": "I-save",
+    "tip": "I-save ang mga larawan, halaga o ruta ng lipad",
+    "view": "Larawan ng view na ito (PNG)",
+    "graph": "Larawan ng graph (PNG)",
+    "copy": "Kopyahin ang larawan",
+    "copied": "Nakopya ang larawan",
+    "copyFailed": "Hindi makopya ang larawan. I-save na lang ito.",
+    "csv": "Mga halagang nakikita (CSV)",
+    "csvMeasured": "Mga halaga mula A hanggang B (CSV)",
+    "kml": "Ruta ng lipad para sa Google Earth (KML)",
+    "gpx": "Ruta ng lipad para sa mga tool sa mapa (GPX)"
+  },
+  "measure": {
+    "tip": "Sukatin ang pagitan ng dalawang sandali (M)",
+    "first": "I-click ang unang sandali sa graph.",
+    "second": "I-click ang ikalawang sandali.",
+    "min": "Pinakamababa",
+    "mean": "Karaniwan",
+    "max": "Pinakamataas"
+  },
+  "map": {
+    "fit": "Ipakita ang buong ruta"
   }
 }

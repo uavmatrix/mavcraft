@@ -956,6 +956,18 @@ impl Gcs {
     /// pins go with them. `Error::Cancelled` when another connect or a
     /// disconnect came while this one was opening: that one counts.
     pub fn connect_pinned(&self, cfg: &LinkConfig, sysid: Option<u8>) -> Result<(), Error> {
+        self.connect_after(cfg, sysid, Duration::ZERO)
+    }
+
+    /// `connect_pinned`, for a port that is only free after `wait`. The old
+    /// links close before the wait, so a link picked or a disconnect during
+    /// it counts, not this one.
+    pub fn connect_after(
+        &self,
+        cfg: &LinkConfig,
+        sysid: Option<u8>,
+        wait: Duration,
+    ) -> Result<(), Error> {
         // A simulator link marked for the logbook just before (`mark_sim_link`)
         // stays marked, also when it reopens at the old link's address.
         let sim = self.is_sim_link(&cfg.to_url());
@@ -974,6 +986,12 @@ impl Gcs {
         self.inner.fleet.lock().unwrap().reset();
         self.events_reset();
         drop(closing);
+        if !wait.is_zero() {
+            std::thread::sleep(wait);
+            if self.inner.link_gen.load(Ordering::SeqCst) != gen {
+                return Err(Error::Cancelled);
+            }
+        }
         let (tell, told) = channel::<()>();
         let link = match self.open_link_after(cfg, Some(told)) {
             Ok(link) => link,
@@ -3002,8 +3020,7 @@ impl Gcs {
                 drop(store);
                 return self.wait_param_download(gen);
             }
-            store.clear();
-            store.downloading = true;
+            store.begin_download();
         }
         let mut tx = Some(self.inner.tx_lock.lock().unwrap());
         // set_active swaps the vehicle under the transaction lock: if it ran
@@ -3095,7 +3112,7 @@ impl Gcs {
             // After a switch the store is the next vehicle's: leave its flag alone.
             let mut store = self.inner.params.lock().unwrap();
             if self.inner.active_gen.load(Ordering::SeqCst) == gen {
-                store.downloading = false;
+                store.end_download(res.is_ok());
             }
         }
         if let Ok(n) = res {

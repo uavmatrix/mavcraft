@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, CheckCircle2, CircleSlash, Info } from "lucide-react";
 import { core } from "../../../lib/core";
-import { errorText, readNewParams, run } from "../../../lib/actions";
+import { errorText, run } from "../../../lib/actions";
 import { hasBit } from "../../../lib/paramDocs";
 import { channelWith, moveAssignment, servoChannels } from "../../../lib/hardware";
 import {
@@ -36,7 +36,7 @@ import { ParachuteArt } from "../../../components/ParachuteArt";
 import { SlideToConfirm } from "../../../components/SlideToConfirm";
 import { Lead } from "../common";
 import { MetaParam, usePx4MetaLoaded } from "../px4/MetaParam";
-import { ChannelSelect, Notice } from "./common";
+import { ChannelSelect, fetchAdded, Notice } from "./common";
 import { ParamsFetching } from "../../../components/VehicleParamsLoading";
 
 export function ParachutePage() {
@@ -48,12 +48,6 @@ const RC_CHANNELS = Array.from({ length: 16 }, (_, i) => i + 1);
 const HOLDS = [1000, 2000, 3000];
 /** What ArduPilot adds once CHUTE_ENABLED is on. */
 const CHUTE_PARAMS = ["CHUTE_TYPE", "CHUTE_SERVO_ON", "CHUTE_SERVO_OFF", "CHUTE_ALT_MIN", "CHUTE_DELAY_MS", "CHUTE_CRT_SINK", "CHUTE_OPTIONS"];
-
-/** Read `names` (the ones a switch just added); the whole list again only if `need` didn't come. */
-async function fetchAdded(names: string[], need: string[]) {
-  // Only for the drone it was asked of: after a switch, a refresh would hit the next one.
-  if ((await readNewParams(names, need)) === "missing") await core.refreshParams().catch(() => undefined);
-}
 
 function ApParachutePage() {
   const { t } = useTranslation();

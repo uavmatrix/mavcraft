@@ -255,17 +255,17 @@ async fn connect(
     state.sim.lock().unwrap().take();
     state.fleet_sims.lock().unwrap().clear();
     state.gcs.clear_trusted();
+    let mut wait = std::time::Duration::ZERO;
     if cfg.serial_port().is_some() {
         // The firmware tools may hold the port (bootloader search or a board
         // waiting in its bootloader): free it first.
         let rebooted = app
             .try_state::<tools::ToolsState>()
             .is_some_and(|t| tools::release_serial(&t));
-        let wait = if rebooted { 3000 } else { 400 };
-        tokio::time::sleep(std::time::Duration::from_millis(wait)).await;
+        wait = std::time::Duration::from_millis(if rebooted { 3000 } else { 400 });
     }
     // A simulator's link: only its own vehicle may ever join there.
-    blocking(&state.gcs, move |g| g.connect_pinned(&cfg, only_sysid)).await
+    blocking(&state.gcs, move |g| g.connect_after(&cfg, only_sysid, wait)).await
 }
 
 #[derive(Serialize)]
@@ -3036,6 +3036,9 @@ pub fn run() {
             review::review_report,
             review::review_params,
             review::review_export,
+            review::review_measure,
+            review::review_csv,
+            review::review_picture,
             review::geotag_pick_dir,
             review::geotag_scan,
             review::geotag_preview,

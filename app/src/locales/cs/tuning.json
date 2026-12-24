@@ -19,8 +19,8 @@
   "undo": "Vrátit poslední zápis",
   "undoHelp": "Vrátí hodnoty z doby před posledním zápisem ke kontrole",
   "flag": {
-    "hard": "Mimo rozsah, který vozidlo přijímá ({{lo}} až {{hi}} {{unit}})",
-    "safe": "Mimo obvyklý rozsah ({{lo}} až {{hi}} {{unit}})",
+    "hard": "Mimo rozsah, který vozidlo přijímá ({{lo}} až {{hi}})",
+    "safe": "Mimo obvyklý rozsah ({{lo}} až {{hi}})",
     "jump": "Více než o 50 % od aktuální hodnoty",
     "sign": "Mění znaménko"
   },

@@ -1,5 +1,6 @@
 //! App updates on Android: the APK comes from the UAVmatrix Store. On iPhone
-//! and iPad TestFlight and the App Store update the app, so it never asks.
+//! and iPad TestFlight and the App Store update the app, so it never asks, and
+//! neither does the version from Google Play, which allows no updates but its own.
 //!
 //! The check asks the same Store feed as the desktop updater, as platform
 //! `android-<arch>` with bundle `apk`, and gets the newest published version.
@@ -63,7 +64,11 @@ const DEV_VERSION: &str = "0.1.0";
 /// The feed URL for this phone, or None for builds that don't update.
 fn feed_url(app: &AppHandle, channel: &str) -> Option<String> {
     let version = app.package_info().version.to_string();
-    if cfg!(target_os = "ios") || cfg!(debug_assertions) || version == DEV_VERSION {
+    if cfg!(target_os = "ios")
+        || cfg!(google_play)
+        || cfg!(debug_assertions)
+        || version == DEV_VERSION
+    {
         return None;
     }
     let cfg = app.config().plugins.0.get("updater")?;

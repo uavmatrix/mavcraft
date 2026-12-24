@@ -128,7 +128,7 @@
   "range": "Distanță",
   "target": "Țintă",
   "targetActive": "Vehicul activ",
-  "sameId": "Trackerul are același ID ({{id}}) ca un vehicul. Dă-i propriul SYSID_THISMAV.",
+  "sameId": "Trackerul are același ID ({{id}}) ca un vehicul. Dă-i propriul MAV_SYSID / SYSID_THISMAV.",
   "trackerTrack": "Urmărește",
   "trackerStop": "Oprește",
   "placeHere": "Plasează la poziția mea",

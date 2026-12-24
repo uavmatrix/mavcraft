@@ -145,7 +145,7 @@
     "sysidClash": {
       "title": "기체 두 대가 같은 ID({{ids}})를 사용함",
       "why": "같은 시스템 ID의 메시지가 두 송신자에게서 옵니다. 시퀀스 번호가 섞이거나 서로 다른 기체라고 말합니다. MavCraft는 이를 하나로 섞어 버립니다.",
-      "fix": "각 기체에 고유 ID를 설정하세요: ArduPilot은 SYSID_THISMAV, PX4는 MAV_SYS_ID, 그 다음 재부팅하세요."
+      "fix": "각 기체에 고유 ID를 설정하세요: ArduPilot은 MAV_SYSID / SYSID_THISMAV, PX4는 MAV_SYS_ID, 그 다음 재부팅하세요."
     },
     "sameIdAsGcs": {
       "title": "기체가 MavCraft의 ID({{sysid}})를 사용함",

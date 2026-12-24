@@ -10,7 +10,7 @@
   "splineHelp": "Spline-waypoints kurver jævnt gennem hvert punkt (ArduCopter og Rover).",
   "holdS": "Hold ved waypoint",
   "acceptRadius": "Accepteradius",
-  "acceptHelp": "0 bruger farkostens egen indstilling (WPNAV_RADIUS, WP_RADIUS).",
+  "acceptHelp": "0 bruger farkostens egen indstilling (WP_RADIUS_M / WPNAV_RADIUS, WP_RADIUS).",
   "verifyHeight": "Kontrollér højde",
   "verifyHelp": "Nye waypoints over hjemmepunktet holder samme højde over jorden: forskellen i terræn til hjem lægges til. Bruger højdekilden ovenfor.",
   "appliesNew": "Disse gælder for waypoints, du tilføjer fra nu af."

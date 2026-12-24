@@ -8,7 +8,7 @@
     "searching": "Luisteren op elke open verbinding naar een AntennaTracker-heartbeat…",
     "step1": "Flash ArduPilot AntennaTracker-firmware naar de vluchtcontroller van de tracker.",
     "step2": "Verbind de tracker als eigen verbinding: USB, een telemetrieradio of UDP. Hij kan op een andere verbinding zitten dan de drone; deze app geeft de positie van de drone aan hem door.",
-    "step3": "Geef de tracker een systeem-ID dat anders is dan je drones (SYSID_THISMAV, gebruikelijk 2 als de drone 1 is).",
+    "step3": "Geef de tracker een systeem-ID dat anders is dan je drones (MAV_SYSID / SYSID_THISMAV, gebruikelijk 2 als de drone 1 is).",
     "step4": "Hij verschijnt hier, en onder Grond in de vlootlijst, zodra hij is gehoord.",
     "openConnections": "Een verbinding toevoegen",
     "openFirmware": "Firmware installeren",

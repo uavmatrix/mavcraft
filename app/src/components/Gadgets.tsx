@@ -8,7 +8,7 @@ import type { TFunction } from "i18next";
 import i18n from "../i18n";
 import { BatteryFull, Boxes, CircleDot, Clock, CloudSun, Compass, Crosshair, Gauge, Navigation, Palette, GripHorizontal, LayoutGrid, Lock, Plane, Plug, Plus, Radar, Settings2, Waves, X } from "lucide-react";
 import { watchCanvasSize } from "../lib/canvasSize";
-import { field, fieldLabel, fmtValue, guessRange, hasName, isMav, level, MAV, mavValues, type Field, type Level } from "../lib/fields";
+import { field, fieldLabel, fmtValue, hasName, isMav, level, MAV, mavValues, startRange, type Field, type Level } from "../lib/fields";
 import { diveCardShown, subOf } from "../lib/sub";
 import { mavCatalog, mavSource, watchMavKeys } from "../lib/mavFields";
 import { FieldPicker, PickerPanel } from "./FieldPicker";
@@ -16,10 +16,13 @@ import { GadgetMenu, type GadgetActions } from "./GadgetMenu";
 import { GadgetLookPanel, useAnchoredPos, useCloseOutside } from "./GadgetLookPanel";
 import { axisColor, boxAttrs, boxStyle, contentStyle, detailScale, fitPatch, flightRowH, gridColor, packRows, labelColor, labelScale, panelFixedSize, partScale, valueOpacity, valueScale } from "../lib/gadgetLook";
 import { valuesOld } from "../lib/staleness";
-import { useUnits } from "../lib/units";
+import { unitsSig, useUnits } from "../lib/units";
+import { isDrag, resizePatch } from "../lib/gadgetDrag";
 import { wrapCrossing } from "../lib/angles";
 import { setAttr, setStyle, setText } from "../lib/domWrite";
+import { typedLimit } from "../lib/gadgetLimits";
 import { live, useApp, type GadgetCfg, type GadgetKind } from "../lib/store";
+import { onEscape } from "../lib/onEscape";
 import { BOARD, SURFACE, destinations, fitOnBoard, moveGadget, surfaceEl } from "../lib/gadgetBoard";
 import { MoveButton } from "./GadgetMove";
 import { ORDER, VERTICAL, placementBounds, settle, useBlocker, useFloating } from "../lib/placement";
@@ -50,7 +53,7 @@ import { OPEN_ADD_GADGET, addToGroup, dropIndex, joinNextGadget, groupAt, groupO
 import { GroupFrame, GroupPicker, addGadgetGroup } from "./GadgetGroup";
 import { Instrument, type InstMenuAt } from "./Instruments";
 import { InstrumentSettings, presetPatch } from "./InstrumentSettings";
-import { GAUGE_PRESETS, INST_SIZE, isInst, type InstKind } from "../lib/instruments";
+import { GAUGE_PRESETS, INST_SIZE, instForField, isInst, type InstKind } from "../lib/instruments";
 
 const COLORS: Record<Level, string> = { ok: "var(--fg)", warn: "var(--warn)", crit: "var(--bad)" };
 /** A value's own colour: none when fine, so Appearance can colour it (Accent colour). */
@@ -227,9 +230,9 @@ function useDefaultFlightGadget() {
   }, [placed]);
 }
 
-/** Raw MAVLink fields have no known range: start dials and bars around the current value. */
+/** A graph scales itself; dials and bars on a raw MAVLink field need a range to start with. */
 const rawRange = (kind: GadgetKind, key: string, sample: number) =>
-  isMav(key) && kind !== "spark" ? guessRange(sample) : { min: undefined, max: undefined };
+  isMav(key) && kind !== "spark" ? startRange(key, sample) : { min: undefined, max: undefined };
 
 /**
  * Pin a value to the Quick values gadget (the first one, preferring the Fly
@@ -425,7 +428,7 @@ function GadgetFrame({ g: cfg, group }: { g: GadgetCfg; group?: GadgetGroup }) {
     } else if (g.h !== cfg.h || g.w !== cfg.w) updateGadget(cfg.id, { h: g.h, w: g.w });
   }, [cfg.id, cfg.h, g.h, cfg.w, g.w, fitKey]);
   const { t } = useTranslation();
-  useUnits((u) => `${u.dist}${u.alt}${u.speed}${u.vspeed}`); // re-render on a unit change
+  useUnits(unitsSig); // re-render on a unit change
   // The link went quiet: these values are the last ones heard, not the present ones.
   const old = useApp(valuesOld);
   const f = field(g.field);
@@ -530,12 +533,16 @@ function GadgetFrame({ g: cfg, group }: { g: GadgetCfg; group?: GadgetGroup }) {
     const y0 = e.clientY;
     const s0 = { x: r.x, y: r.y, w: g.w, h: g.h };
     let cur = s0;
+    let moved = false;
     const square = g.kind === "dial" || isInstr;
     // The radar keeps its circle round: the header and footer add 60 px.
     const radarH = (w: number) => w + RADAR_SIZE.h - RADAR_SIZE.w;
     const move = (ev: PointerEvent) => {
       const dx = ev.clientX - x0;
       const dy = ev.clientY - y0;
+      // A click on the grip isn't a move.
+      if (!moved && !isDrag(dx, dy)) return;
+      moved = true;
       if (mode === "move") useGroupDrop.getState().set(groupAt(ev.clientX, ev.clientY));
       if (mode === "move") {
         cur = {
@@ -556,13 +563,16 @@ function GadgetFrame({ g: cfg, group }: { g: GadgetCfg; group?: GadgetGroup }) {
       window.removeEventListener("pointerup", up);
       setLive2(null);
       useGroupDrop.getState().set(null);
+      if (!moved) return;
       // In a group only the size changes; the group lays it out.
       if (group) return updateGadget(g.id, { w: cur.w, h: cur.h });
       // Dropped on a group: it joins it, where it was let go.
       const into = mode === "move" ? groupAt(ev.clientX, ev.clientY) : null;
       if (into) return joinAt(into, ev.clientX, ev.clientY);
       // Dropped on something else: slide to the nearest free spot.
-      const p = BOARD ? cur : settle(`gadget:${g.id}`, cur);
+      const place = (at: typeof cur) => (BOARD ? at : settle(`gadget:${g.id}`, at));
+      if (mode === "size") return updateGadget(g.id, resizePatch(g, s0, cur, place));
+      const p = place(cur);
       updateGadget(g.id, { ...cur, x: Math.round(p.x), y: Math.round(p.y) });
     };
     window.addEventListener("pointermove", move);
@@ -801,7 +811,7 @@ function GadgetFrame({ g: cfg, group }: { g: GadgetCfg; group?: GadgetGroup }) {
           onClose={() => setPicking(false)}
           onPick={(k, v) => {
             setPicking(false);
-            updateGadget(g.id, { field: k, ...rawRange(g.kind, k, v), warn: undefined, crit: undefined });
+            updateGadget(g.id, { field: k, ...rawRange(g.kind, k, v), warn: undefined, crit: undefined, ...(g.kind === "gauge" ? { inst: instForField(g.inst, g.field, k) } : {}) });
             box.current?.focus();
           }}
         />
@@ -1396,7 +1406,10 @@ function GadgetSettings({ g, anchor, onClose, onAppearance }: { g: GadgetCfg; an
         key={`${k}-${g.kind}-${g.field}`}
         defaultValue={graph && (k === "min" || k === "max") ? (g[k] ?? "") : (r[k] ?? "")}
         placeholder={graph ? t("gadget.auto") : undefined}
-        onBlur={(e) => updateGadget(g.id, { [k]: e.target.value === "" ? undefined : Number(e.target.value) })}
+        onBlur={(e) => {
+          const v = typedLimit(e.target);
+          if (v !== null) updateGadget(g.id, { [k]: v });
+        }}
       />
     </label>
   );
@@ -1548,7 +1561,11 @@ export function AddGadgetButton({ beside = false, inline = false }: { beside?: b
     }
     const onDown = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
     window.addEventListener("mousedown", onDown);
-    return () => window.removeEventListener("mousedown", onDown);
+    const offEscape = onEscape(() => setOpen(false));
+    return () => {
+      window.removeEventListener("mousedown", onDown);
+      offEscape();
+    };
   }, [open]);
   return (
     // Open, its menu goes over the video cards and the messages dock (z-650).

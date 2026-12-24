@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { ChevronRight, RefreshCw } from "lucide-react";
 import { useApp } from "../lib/store";
 import { core } from "../lib/core";
+import { goParams } from "../lib/calCancel";
 import { useAutopilotChecks, useHealth, type ChecksGroup, type ChecksItem } from "../lib/autopilotChecks";
 import { openSetup } from "../views/SetupView";
 import { Fold } from "./Fold";
@@ -138,7 +139,6 @@ function Group({ g }: { g: ChecksGroup }) {
 }
 
 function Item({ it }: { it: ChecksItem }) {
-  const set = useApp((s) => s.set);
   return (
     <div className="flex items-start gap-2 py-0.5" title={it.detail}>
       <i className={`w-2 h-2 mt-[5px] rounded-full shrink-0 ${it.level === "error" ? "bg-bad" : "bg-warn"}`} />
@@ -148,7 +148,7 @@ function Item({ it }: { it: ChecksItem }) {
         {it.params.length > 0 && (
           <div className="flex flex-wrap gap-1 mt-0.5">
             {it.params.map((p) => (
-              <button key={p} className="num text-[10px] px-1 rounded-[3px] bg-raised text-muted hover:text-fg" onClick={() => set({ view: "params", paramFilter: p })}>
+              <button key={p} className="num text-[10px] px-1 rounded-[3px] bg-raised text-muted hover:text-fg" onClick={() => void goParams(p)}>
                 {p}
               </button>
             ))}

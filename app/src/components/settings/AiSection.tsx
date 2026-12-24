@@ -64,6 +64,8 @@ export function AiSection() {
     setModels([]);
     setTest(null);
     setKeyErr(null);
+    // A key typed but not saved was for the other provider.
+    setKey("");
   }, [provider]);
 
   const runTest = async () => {

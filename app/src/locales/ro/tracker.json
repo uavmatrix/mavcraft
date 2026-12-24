@@ -8,7 +8,7 @@
     "searching": "Se ascultă pe fiecare legătură deschisă un semnal heartbeat AntennaTracker…",
     "step1": "Încarcă firmware-ul ArduPilot AntennaTracker pe controlerul de zbor al trackerului.",
     "step2": "Conectează trackerul ca legătură proprie: USB, radio de telemetrie sau UDP. Poate fi pe altă legătură decât drona; această aplicație trimite poziția dronei către el.",
-    "step3": "Dă trackerului un ID de sistem diferit de dronele tale (SYSID_THISMAV, de obicei 2 când drona este 1).",
+    "step3": "Dă trackerului un ID de sistem diferit de dronele tale (MAV_SYSID / SYSID_THISMAV, de obicei 2 când drona este 1).",
     "step4": "Apare aici, și în Sol din lista flotei, de îndată ce este auzit.",
     "openConnections": "Adaugă o legătură",
     "openFirmware": "Instalează firmware-ul",

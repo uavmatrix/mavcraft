@@ -8,7 +8,7 @@
     "searching": "Minden nyitott kapcsolaton figyeljük az AntennaTracker heartbeat jelet…",
     "step1": "Töltse fel az ArduPilot AntennaTracker firmware-t a követő repülésvezérlőjére.",
     "step2": "Csatlakoztassa a követőt önálló kapcsolatként: USB, telemetriai rádió vagy UDP. Lehet más kapcsolaton, mint a drón; ez az alkalmazás továbbítja neki a drón pozícióját.",
-    "step3": "Adjon a követőnek a drónjaitól eltérő rendszerazonosítót (SYSID_THISMAV; a szokásos 2, ha a drón 1).",
+    "step3": "Adjon a követőnek a drónjaitól eltérő rendszerazonosítót (MAV_SYSID / SYSID_THISMAV; a szokásos 2, ha a drón 1).",
     "step4": "Itt, és a Föld alatt a járműlistában megjelenik, amint hallható.",
     "openConnections": "Kapcsolat hozzáadása",
     "openFirmware": "Firmware telepítése",

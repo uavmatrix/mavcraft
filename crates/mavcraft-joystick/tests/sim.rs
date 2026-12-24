@@ -304,10 +304,8 @@ fn gimbal_follows_its_axes_and_buttons() {
     r.joy.shutdown();
 }
 
-/// Two simulators on their own links; the joystick follows the active one.
-#[test]
-fn follows_the_active_vehicle_safely() {
-    use mavcraft_core::fleet::FleetAction;
+/// Two simulators on their own links, and the joystick driving vehicle 1.
+fn two_vehicles(port: u16) -> (Gcs, Joystick, FakeDevices, [Sim; 2]) {
     use mavcraft_sim::{fleet_home, SimOptions};
     let gcs = Gcs::new(Arc::new(|_| {}));
     gcs.pair_trusted(&[1, 2]);
@@ -315,8 +313,8 @@ fn follows_the_active_vehicle_safely() {
         bind: "127.0.0.1".into(),
         port,
     };
-    gcs.connect(&udp(14691)).unwrap();
-    gcs.add_link(&udp(14692)).unwrap();
+    gcs.connect(&udp(port)).unwrap();
+    gcs.add_link(&udp(port + 1)).unwrap();
     let sim = |port: u16, sysid: u8| {
         Sim::start_with(
             &format!("udpout:127.0.0.1:{port}"),
@@ -329,7 +327,7 @@ fn follows_the_active_vehicle_safely() {
         )
         .unwrap()
     };
-    let _sims = [sim(14691, 1), sim(14692, 2)];
+    let sims = [sim(port, 1), sim(port + 1, 2)];
     wait_until("two vehicles", Duration::from_secs(5), || {
         gcs.fleet().len() == 2
     });
@@ -352,6 +350,14 @@ fn follows_the_active_vehicle_safely() {
     wait_until("device", Duration::from_secs(2), || joy.status().connected);
     joy.enable(false).unwrap();
     assert_eq!(joy.status().vehicle, Some(1));
+    (gcs, joy, dev, sims)
+}
+
+/// The joystick follows the active vehicle.
+#[test]
+fn follows_the_active_vehicle_safely() {
+    use mavcraft_core::fleet::FleetAction;
+    let (gcs, joy, dev, _sims) = two_vehicles(14691);
 
     // Vehicle 2 is armed: moving to it waits for a confirmation, and its
     // sticks stay untouched meanwhile.
@@ -446,4 +452,109 @@ fn disarmed_mission_buttons_ask_to_arm_first() {
     assert_eq!(r.gcs.telemetry().mode, before, "mode left alone");
     assert!(!r.gcs.telemetry().armed);
     r.joy.shutdown();
+}
+
+/// "If unplugged, switch to" is for the vehicle flown with the joystick, not
+/// for one that became active and that the joystick only waits to drive.
+#[test]
+fn unplugging_leaves_a_vehicle_it_does_not_drive_alone() {
+    use mavcraft_core::fleet::FleetAction;
+    let (gcs, joy, dev, _sims) = two_vehicles(14698);
+    let mut p = joy.profile("pad");
+    p.loss_mode = "RTL".into();
+    joy.set_profile("pad", p);
+    let mode = |id: u8| {
+        let v = gcs.fleet().into_iter().find(|v| v.sysid == id);
+        v.map(|v| v.mode).unwrap_or_default()
+    };
+    let loiter = FleetAction::Mode {
+        mode: "LOITER".into(),
+    };
+    gcs.fleet_run(loiter, vec![1, 2]).unwrap();
+    gcs.fleet_run(FleetAction::Arm, vec![2]).unwrap();
+    wait_until("vehicle 2 armed", Duration::from_secs(10), || {
+        gcs.fleet().iter().any(|v| v.sysid == 2 && v.armed) && mode(2) == "LOITER"
+    });
+
+    gcs.set_active(2).unwrap();
+    wait_until("waits for confirmation", Duration::from_secs(2), || {
+        joy.status().waiting == Some(JoyError::ArmedNeedsConfirm)
+    });
+    dev.unplug("pad");
+    wait_until("stops", Duration::from_secs(2), || {
+        joy.status().stopped == Some(StopReason::DeviceLost)
+    });
+    sleep(Duration::from_millis(1500));
+    assert_eq!(mode(2), "LOITER");
+
+    // The one it does drive switches.
+    pad(&dev);
+    wait_until("plugged in again", Duration::from_secs(2), || {
+        joy.status().connected
+    });
+    joy.enable(true).unwrap();
+    dev.unplug("pad");
+    wait_until("vehicle 2 returns", Duration::from_secs(3), || {
+        mode(2) == "RTL"
+    });
+    joy.shutdown();
+}
+
+/// A servo button held down (a sprayer, a winch) lets go when the joystick
+/// stops or moves to another vehicle, on the vehicle it was pressed for.
+#[test]
+fn a_held_servo_lets_go_when_the_joystick_leaves() {
+    use mavcraft_core::fleet::FleetAction;
+    let (gcs, joy, dev, _sims) = two_vehicles(14700);
+    let mut p = joy.profile("pad");
+    p.buttons = vec![ButtonBinding {
+        input: "b0".into(),
+        action: Action::ServoHold {
+            servo: 9,
+            pwm: 1900,
+            release_pwm: 1100,
+        },
+        hold_ms: 0,
+    }];
+    joy.set_profile("pad", p);
+    let servo9 = |pwm: u16| {
+        wait_until(&format!("servo 9 at {pwm}"), Duration::from_secs(3), || {
+            gcs.telemetry().servo[8] == pwm
+        })
+    };
+
+    dev.set("pad", "b0", 1.0);
+    servo9(1900);
+    joy.disable();
+    servo9(1100);
+
+    dev.set("pad", "b0", 0.0);
+    sleep(Duration::from_millis(200));
+    joy.enable(false).unwrap();
+    dev.set("pad", "b0", 1.0);
+    servo9(1900);
+    dev.unplug("pad");
+    servo9(1100);
+    pad(&dev);
+    wait_until("plugged in again", Duration::from_secs(2), || {
+        joy.status().connected
+    });
+
+    dev.set("pad", "b0", 0.0);
+    sleep(Duration::from_millis(200));
+    joy.enable(false).unwrap();
+    dev.set("pad", "b0", 1.0);
+    servo9(1900);
+    gcs.fleet_run(FleetAction::Arm, vec![2]).unwrap();
+    wait_until("vehicle 2 armed", Duration::from_secs(10), || {
+        gcs.fleet().iter().any(|v| v.sysid == 2 && v.armed)
+    });
+    gcs.set_active(2).unwrap();
+    wait_until("waits", Duration::from_secs(2), || {
+        joy.status().waiting.is_some()
+    });
+    sleep(Duration::from_millis(300));
+    gcs.set_active(1).unwrap();
+    servo9(1100);
+    joy.shutdown();
 }

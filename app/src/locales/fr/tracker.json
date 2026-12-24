@@ -8,7 +8,7 @@
     "searching": "Écoute de chaque liaison ouverte pour un battement AntennaTracker…",
     "step1": "Flashez le firmware ArduPilot AntennaTracker sur le contrôleur de vol de l'antenne.",
     "step2": "Connectez l'antenne comme sa propre liaison : USB, radio de télémétrie ou UDP. Elle peut être sur une autre liaison que le drone ; cette application lui transmet la position du drone.",
-    "step3": "Donnez à l'antenne un ID système différent de vos drones (SYSID_THISMAV, généralement 2 quand le drone est 1).",
+    "step3": "Donnez à l'antenne un ID système différent de vos drones (MAV_SYSID / SYSID_THISMAV, généralement 2 quand le drone est 1).",
     "step4": "Elle apparaît ici, et sous Sol dans la liste de flotte, dès qu'elle est entendue.",
     "openConnections": "Ajouter une liaison",
     "openFirmware": "Installer le firmware",
