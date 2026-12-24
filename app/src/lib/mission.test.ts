@@ -196,6 +196,33 @@ describe("withTakeoff on a QuadPlane", () => {
   });
 });
 
+describe("a speed change in the plan", () => {
+  // 1 km north between the two waypoints, 40 m up on the way and down again.
+  const wp = (n: number, lat: number, z: number) => newWaypoint(n, lat, 10, z);
+  const speed = (type: number, v: number) => ({ ...newWaypoint(2, 0, 0, 0), frame: 2, command: 178, param1: type, param2: v });
+  const plan = (type: number, v: number) => [{ ...wp(0, 60, 0), frame: 0 }, wp(1, 60, 0), speed(type, v), wp(3, 60.009, 40), wp(4, 60.018, 0)];
+  const km = 1000.8;
+
+  it("sets the cruise speed as airspeed (0) or ground speed (1)", () => {
+    for (const type of [0, 1]) expect(legs(plan(type, 5), 10)[3].eta).toBeCloseTo(km / 5, 0);
+  });
+  it("a climb (2) or descent (3) speed leaves the cruise speed alone", () => {
+    for (const type of [2, 3]) {
+      const l = legs(plan(type, 1), 10);
+      expect(l[3].eta).toBeCloseTo(km / 10, 0);
+      expect(l[4].eta).toBeCloseTo((2 * km) / 10, 0);
+    }
+  });
+  it("climbs and descends at the speeds set for that", () => {
+    const up = legs(plan(2, 0.2), 10);
+    expect(up[3].eta).toBeCloseTo(40 / 0.2, 0);
+    expect(up[4].eta! - up[3].eta!).toBeCloseTo(km / 10, 0);
+    const down = legs(plan(3, 0.2), 10);
+    expect(down[3].eta).toBeCloseTo(km / 10, 0);
+    expect(down[4].eta! - down[3].eta!).toBeCloseTo(40 / 0.2, 0);
+  });
+});
+
 describe("a camera target (ROI) in the plan", () => {
   const wp = (n: number, lat: number, lon: number) => newWaypoint(n, lat, lon, 30);
   const roi = { ...wp(3, 60.01, 10), command: 195, z: 0 };

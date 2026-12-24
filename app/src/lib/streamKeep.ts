@@ -33,6 +33,9 @@ interface Feed {
   config?: ArrayBuffer;
   status?: ArrayBuffer;
   sources?: ArrayBuffer;
+  ended?: boolean;
+  /** Started again with no view: its recording is about to go on. */
+  restoring?: boolean;
 }
 
 export interface OpenStream {
@@ -59,30 +62,38 @@ function begin(url: string, audio: boolean, io: StreamIo): Feed {
       const kind = new Uint8Array(buf, 0, 1)[0];
       if (kind === 0) feed.config = buf;
       else if (kind === 2) {
-        const { code } = statusOf(buf);
+        const { code, detail } = statusOf(buf);
+        // The file can't be written: the same for a view, an off-screen stream and no view at all.
+        if (code.startsWith("video.record")) return recordingFailed(url, detail);
         if (code === SOURCES) feed.sources = buf;
-        else if (code !== STATS && !code.startsWith("video.record") && !code.startsWith("audio.")) feed.status = buf;
+        else if (code !== STATS && !code.startsWith("audio.")) feed.status = buf;
       }
       feed.to(buf);
     },
     audio,
   );
-  feed.started.then((id) => (feed.id = id)).catch(() => {});
+  feed.started
+    .then((id) => {
+      feed.id = id;
+      if (!feed.ended) streamStarted(url, id);
+    })
+    .catch(() => {});
   return feed;
 }
 
 /** End a stream, and its recording with it. */
 function end(feed: Feed) {
+  feed.ended = true;
   feed.to = () => {};
   streamEnding(feed.url, feed.id);
   // At once when its id is known, so a view taking over the same port gets it sooner.
   void (feed.id !== undefined ? feed.io.stop(feed.id) : feed.started.then((id) => feed.io.stop(id))).then(recordingSaved).catch(() => {});
 }
 
-/** Whether `url` should go on with no view: it records, and is still one of this window's cameras. */
-function wanted(url: string): boolean {
+/** Whether a stream should go on with no view: it records, and is still one of this window's cameras. */
+function wanted({ url, restoring }: Feed): boolean {
   const s = useApp.getState();
-  return !!s.recording[url] && shownStreams().includes(url) && !s.detached.includes(url);
+  return (restoring || !!s.recording[url]) && shownStreams().includes(url) && !s.detached.includes(url);
 }
 
 function keep(feed: Feed) {
@@ -90,25 +101,25 @@ function keep(feed: Feed) {
   kept.set(url, feed);
   if (feed.id !== undefined) void feed.io.audio(feed.id, false).catch(() => {});
   feed.to = (buf) => {
-    if (new Uint8Array(buf, 0, 1)[0] !== 2) return;
-    const st = statusOf(buf);
-    // Clears the recording, and the stream ends with it.
-    if (st.code.startsWith("video.record")) recordingFailed(url, st.detail);
-    else if (st.code === TOO_MANY) {
-      // The core has stopped it, which closed the file.
-      kept.delete(url);
-      const path = useApp.getState().recording[url]?.path ?? null;
-      streamEnding(url, feed.id);
-      recordingSaved(path);
-    }
+    if (new Uint8Array(buf, 0, 1)[0] !== 2 || statusOf(buf).code !== TOO_MANY) return;
+    // The core has stopped it, which closed the file.
+    kept.delete(url);
+    feed.ended = true;
+    const path = useApp.getState().recording[url]?.path ?? null;
+    streamEnding(url, feed.id);
+    recordingSaved(path);
   };
 }
 
-// iPhone and iPad: back from the background their sockets are gone.
-useResumed.subscribe(() => {
-  for (const feed of kept.values()) end(feed);
-  kept.clear();
-});
+/** End the streams kept for a recording that is over. */
+function check() {
+  for (const [url, feed] of [...kept]) {
+    if (useApp.getState().recording[url]) feed.restoring = false;
+    if (wanted(feed)) continue;
+    kept.delete(url);
+    end(feed);
+  }
+}
 
 let checking = false;
 useApp.subscribe((s, p) => {
@@ -117,12 +128,26 @@ useApp.subscribe((s, p) => {
   checking = true;
   queueMicrotask(() => {
     checking = false;
-    for (const [url, feed] of [...kept]) {
-      if (wanted(url)) continue;
-      kept.delete(url);
-      end(feed);
-    }
+    check();
   });
+});
+
+/** How long a stream started again may take to record again. */
+const RESTORE_MS = 5000;
+
+// iPhone and iPad: back from the background their sockets are gone, so they
+// start over like the views do, and record into a new file.
+useResumed.subscribe(() => {
+  for (const old of [...kept.values()]) {
+    end(old);
+    const feed = begin(old.url, false, old.io);
+    feed.restoring = true;
+    keep(feed);
+    setTimeout(() => {
+      feed.restoring = false;
+      check();
+    }, RESTORE_MS);
+  }
 });
 
 /** Open `url` for a view: the stream it left recording, else a new one.
@@ -134,17 +159,16 @@ export function openStream(url: string, onMessage: (buf: ArrayBuffer) => void, a
   let open = true;
   feed.to = onMessage;
   if (old) {
+    old.restoring = false;
     for (const buf of [old.config, old.status, old.sources]) if (buf) onMessage(buf);
     if (audio && old.id !== undefined) void io.audio(old.id, true).catch(() => {});
-  } else {
-    feed.started.then((id) => open && streamStarted(url, id)).catch(() => {});
   }
   return {
     started: feed.started,
     close(forGood = false) {
       if (!open) return;
       open = false;
-      if (!forGood && feed.id !== undefined && streamId(url) === feed.id && wanted(url)) keep(feed);
+      if (!forGood && feed.id !== undefined && streamId(url) === feed.id && wanted(feed)) keep(feed);
       else end(feed);
     },
   };
