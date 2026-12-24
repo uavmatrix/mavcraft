@@ -21,6 +21,7 @@ import { LinkDoctorPage } from "./tools/LinkDoctorPage";
 import { ShellPage } from "./tools/ShellPage";
 import { ReviewPage } from "./tools/ReviewPage";
 import { useReview } from "../lib/review";
+import { useReviewFull } from "../lib/reviewLayout";
 import { useApp } from "../lib/store";
 import { ScriptsPage } from "./tools/ScriptsPage";
 import { VehicleToolsPage } from "./tools/VehicleToolsPage";
@@ -61,6 +62,8 @@ export function ToolsView({ only }: { only?: ToolsPage } = {}) {
   const hintOf = (p: ToolsPage) => (p === "scripts" && fw && fw !== "ardupilot" ? t("pageInfo.hint.ardupilotOnly") : null);
   // A part due for service: a quiet dot on the Logbook entry, never a pop-up.
   const serviceDue = useMaintenanceDue();
+  // Log review in full screen has the window to itself.
+  const reviewFull = useReviewFull((s) => s.on) && page === "review";
   const reviewing = useReview((s) => !!s.info || !!s.loading);
   useEffect(() => void startToolsBridge(), []);
   // Logs and Review are one place: Review is what a log opens into.
@@ -70,7 +73,7 @@ export function ToolsView({ only }: { only?: ToolsPage } = {}) {
     <div className="absolute inset-0 flex flex-col bg-bg">
       {(VEHICLE_TOOLS.has(page) || (page === "firmware" && (fw === "inav" || fw === "betaflight"))) && <SetupVehicleBar />}
       <div className="flex-1 min-h-0 flex">
-      <nav hidden={!!only} className="w-[200px] border-e border-line py-2 overflow-y-auto shrink-0">
+      <nav hidden={!!only || reviewFull} className="w-[200px] border-e border-line py-2 overflow-y-auto shrink-0">
         <h5 className="px-3 pb-1 text-[10.5px] font-semibold text-dim uppercase tracking-wider">{t("tools.title")}</h5>
         {TOOLS_PAGES.filter((p) => p !== "review").map((p) => {
           const Icon = ICONS[p];

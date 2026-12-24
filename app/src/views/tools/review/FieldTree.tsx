@@ -27,7 +27,7 @@ export function FieldTree() {
   const count = (key: string) => plotted.filter((p) => p.key === key).length;
 
   return (
-    <div className="w-[230px] shrink-0 border-e border-line flex flex-col min-h-0">
+    <div className="flex-1 min-w-0 border-e border-line flex flex-col min-h-0">
       <div className="p-2 border-b border-line flex flex-col gap-1.5">
         <div className="flex flex-wrap gap-1">
           {presets.map((id) => (

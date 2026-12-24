@@ -46,6 +46,7 @@ import { startVideoFollow } from "./lib/videoFollow";
 import { BetaNotice } from "./components/BetaNotice";
 import { ShareVideoKeeper } from "./components/ShareVideoKeeper";
 import { AppRoot } from "./lib/planDock";
+import { useReviewFull } from "./lib/reviewLayout";
 import { startOpenedFiles } from "./lib/openedFiles";
 import i18n from "./i18n";
 import { errorText } from "./lib/actions";
@@ -121,6 +122,7 @@ export function App() {
   // drawers there, so --rail-w is 0 for everything inside (drawer, toasts, replay bar).
   const start = useStartShown() && !replaced;
   const fullPage = isFullPage(view) || start;
+  const reviewFull = useReviewFull((s) => s.on) && view === "tools" && !replaced;
 
   return (
     <AppRoot.Provider value={root}>
@@ -131,8 +133,9 @@ export function App() {
             Full pages run to the window's edge and stop above the status bar. Fly keeps
             its floating cards clear of the rail and lets only its map run under it. */}
         <main
-          className={`absolute start-[52px] top-[38px] isolate ${fullPage ? "end-0" : "end-(--rail-w)"}`}
-          style={{ bottom: `calc(${replaying ? REPLAY_BAR_H : 0}px + var(--status-h))` }}
+          // Log review in full screen covers the bars and drawers; alarms, menus and dialogs still come on top.
+          className={`absolute isolate ${reviewFull ? "inset-0 z-40" : `start-[52px] top-[38px] ${fullPage ? "end-0" : "end-(--rail-w)"}`}`}
+          style={reviewFull ? undefined : { bottom: `calc(${replaying ? REPLAY_BAR_H : 0}px + var(--status-h))` }}
         >
           {/* A plugin the pilot picked can stand in for a built-in view (lib/pluginViews.ts). */}
           {replaced ? (
