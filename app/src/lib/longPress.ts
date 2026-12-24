@@ -25,7 +25,8 @@ export function watchLongPress(win: Window): () => void {
   };
   const start = (e: TouchEvent) => {
     stop();
-    opened = false;
+    // One more finger after the menu opened belongs to the same press: that press still isn't a tap.
+    if (e.touches.length === 1) opened = false;
     const target = e.target as Element | null;
     // A second finger pinches; in a text field iOS selects text.
     if (e.touches.length !== 1 || !target?.dispatchEvent || target.closest?.("input, textarea, select, [contenteditable]")) return;

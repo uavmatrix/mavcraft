@@ -55,6 +55,15 @@ describe("a long press on an iPhone or iPad", () => {
     expect(touch("touchend", []).defaultPrevented).toBe(false);
   });
 
+  it("a second finger after the menu opened doesn't turn the lift into a tap", () => {
+    const { touch } = page(true);
+    touch("touchstart", [[120, 80]]);
+    vi.advanceTimersByTime(600);
+    touch("touchstart", [[120, 80], [300, 200]]);
+    expect(touch("touchend", [[120, 80]]).defaultPrevented).toBe(true);
+    expect(touch("touchend", []).defaultPrevented).toBe(true);
+  });
+
   it("a long press on something without a menu stays an ordinary press", () => {
     const { got, touch } = page(false);
     touch("touchstart", [[1, 1]]);
