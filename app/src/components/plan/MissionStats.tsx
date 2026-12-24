@@ -139,7 +139,7 @@ export function StatsSummary({ onOpen }: { onOpen: () => void }) {
   const count = Math.max(0, items.length - 1);
   return (
     <button
-      className="btn btn-ghost h-6 px-1.5 num text-muted gap-1 whitespace-nowrap shrink-0"
+      className="btn btn-ghost h-6 px-1.5 num text-muted gap-1 whitespace-nowrap shrink-0 max-[700px]:hidden"
       onClick={() => {
         const next = !open;
         useEnergy.getState().set({ open: next });

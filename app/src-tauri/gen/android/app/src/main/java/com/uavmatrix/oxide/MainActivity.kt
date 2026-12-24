@@ -7,7 +7,10 @@ import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
+import android.webkit.JavascriptInterface
+import android.webkit.WebView
 import androidx.activity.enableEdgeToEdge
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -37,6 +40,21 @@ class MainActivity : TauriActivity() {
     if (Build.VERSION.SDK_INT < 37) return
     if (checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK) == PackageManager.PERMISSION_GRANTED) return
     requestPermissions(arrayOf(Manifest.permission.ACCESS_LOCAL_NETWORK), LOCAL_NETWORK_REQUEST)
+  }
+
+  // The page asks for the camera cutout here (src/lib/safeArea.ts): what the web view
+  // tells it stays at the old side when the phone is turned over.
+  override fun onWebViewCreate(webView: WebView) {
+    webView.addJavascriptInterface(Screen(), "MavCraftScreen")
+  }
+
+  inner class Screen {
+    /** The strips the cutout takes, in pixels: top, right, bottom, left. */
+    @JavascriptInterface
+    fun cutout(): String {
+      val c = ViewCompat.getRootWindowInsets(window.decorView)?.getInsets(WindowInsetsCompat.Type.displayCutout())
+      return if (c == null) "" else "${c.top},${c.right},${c.bottom},${c.left}"
+    }
   }
 
   override fun onResume() {
