@@ -3,7 +3,7 @@
 // text that "Report a problem" copies to the clipboard.
 import branding from "../branding.json";
 import { inTauri, core } from "./core";
-import { isIOS } from "./platform";
+import { isIOS, isMobile } from "./platform";
 import { useLogs } from "./logs";
 import { scrubText } from "./diag";
 import { useApp } from "./store";
@@ -47,9 +47,12 @@ export interface HelpLink {
   url: string;
 }
 
+/** The Android app from Google Play (vite.config.ts sets it). */
+const isGooglePlay: boolean = import.meta.env.GOOGLE_PLAY === true;
+
 /**
- * Links with an empty value in branding.toml are left out. The App Store wants
- * the privacy policy in the app, and no link to a shop.
+ * Links with an empty value in branding.toml are left out. The App Store and
+ * Google Play want the privacy policy in the app, and no link to a shop.
  */
 export function helpLinks(): HelpLink[] {
   const l = branding.links;
@@ -57,9 +60,9 @@ export function helpLinks(): HelpLink[] {
     { id: "docs", label: "help.docs", url: l.docs },
     { id: "forum", label: "help.forum", url: l.forum },
     { id: "issues", label: "help.issues", url: l.issues },
-    { id: "store", label: "help.store", url: isIOS ? "" : l.store },
+    { id: "store", label: "help.store", url: isIOS || isGooglePlay ? "" : l.store },
     { id: "support", label: "help.support", url: l.supportEmail ? `mailto:${l.supportEmail}` : "" },
-    { id: "privacy", label: "help.privacy", url: isIOS ? `${branding.website}/privacy-policy#mavcraft` : "" },
+    { id: "privacy", label: "help.privacy", url: isMobile ? `${branding.website}/privacy-policy#mavcraft` : "" },
   ];
   return all.filter((x) => x.url);
 }

@@ -24,6 +24,20 @@ adb logcat -c || true
 adb shell am start -n "$PKG/.MainActivity"
 echo "launched; waiting for the WebView"
 
+# Android 17 blocks the local network (SITL and the video here) until it is allowed:
+# the app must ask by itself, then the test allows it the way the dialog does.
+if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 37 ]; then
+  asked=""
+  for _ in $(seq 1 30); do
+    adb shell dumpsys activity activities | grep GrantPermissionsActivity > /dev/null && { asked=1; break; }
+    sleep 2
+  done
+  adb exec-out screencap -p > "$OUT/local-network.png" || true
+  [ -n "$asked" ] || { echo "the app did not ask for the local network permission"; exit 1; }
+  adb shell pm grant "$PKG" android.permission.ACCESS_LOCAL_NETWORK
+  adb shell input keyevent KEYCODE_BACK
+fi
+
 # The WebView's DevTools socket (debug builds only).
 SOCK=""
 for _ in $(seq 1 60); do

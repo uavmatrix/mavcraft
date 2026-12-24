@@ -21,6 +21,9 @@ on:
         description: Also run the emulator test against SITL (slow, about 30 min)
         type: boolean
         default: false
+      api:
+        description: Android version (API level) of the emulator for that test. 37 (Android 17) also tests the local network permission.
+        default: "34"
       qr:
         description: Also run the QR scanner check in an emulator (release build, about 20 min)
         type: boolean
@@ -218,7 +221,7 @@ jobs:
         timeout-minutes: 30
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ inputs.api }}
           arch: x86_64
           target: google_apis
           profile: pixel_6
