@@ -12,6 +12,7 @@ import { BOARD, SURFACE, destinations, moveGroup, surfaceEl } from "../lib/gadge
 import { MoveButton } from "./GadgetMove";
 import { ORDER, VERTICAL, placementBounds, settle, useFloating } from "../lib/placement";
 import { fieldLabel } from "../lib/fields";
+import { isDrag } from "../lib/gadgetDrag";
 import { boxStyle, cleanLook, type GadgetLook } from "../lib/gadgetLook";
 import {
   GROUP_GAPS,
@@ -34,7 +35,6 @@ import {
   type GroupLayout,
 } from "../lib/gadgetGroups";
 import { cleanTitle, titleLift, titleStyleOf } from "../lib/groupTitle";
-import { isDrag } from "../lib/gadgetDrag";
 import { TitleAbove, TitleFields, TitleInRow } from "./GroupTitle";
 import { MenuBox, Item, MoveItems, Sep } from "./GadgetMenu";
 import { check, slider, useAnchoredPos } from "./GadgetLookPanel";
