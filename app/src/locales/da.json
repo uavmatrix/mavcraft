@@ -842,7 +842,8 @@
     "params": "Parametre",
     "tools": "Værktøjer",
     "plugins": "Udvidelser",
-    "more": "Mere"
+    "more": "Mere",
+    "backAgain": "Tryk på Tilbage igen for at forlade appen"
   },
   "palette": {
     "title": "Kommandopalet",

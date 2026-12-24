@@ -838,7 +838,8 @@
     "params": "Param",
     "tools": "Alat",
     "plugins": "Plugin",
-    "more": "Lainnya"
+    "more": "Lainnya",
+    "backAgain": "Tekan Kembali sekali lagi untuk keluar dari aplikasi"
   },
   "palette": {
     "title": "Palet perintah",

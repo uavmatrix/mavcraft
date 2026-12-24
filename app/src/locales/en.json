@@ -843,7 +843,8 @@
     "params": "Params",
     "tools": "Tools",
     "plugins": "Plugins",
-    "more": "More"
+    "more": "More",
+    "backAgain": "Press Back again to leave the app"
   },
   "palette": {
     "title": "Command palette",
