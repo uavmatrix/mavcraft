@@ -4,23 +4,12 @@
 // `isMobile` / `isPhone` for what a phone does differently (one video at a
 // time, no pop-out windows, no in-app updates).
 
+import { iosDevice, isIOS, isMobile } from "./device";
 import { useApp, type Settings as AppSettings } from "./store";
 import { refuseViewOnly } from "./safety";
 import { DEFAULT_LABEL_FIELDS } from "./vehicleLabel";
 
-/**
- * Whether this is an iPhone or iPad. An iPad's web view calls itself a Mac, and
- * no Mac has a touch screen.
- */
-export function iosDevice(ua: string, touchPoints: number): boolean {
-  return /iPhone|iPad/i.test(ua) || (/Macintosh/i.test(ua) && touchPoints > 1);
-}
-
-/** True in the iPhone and iPad app. */
-export const isIOS: boolean = typeof navigator !== "undefined" && iosDevice(navigator.userAgent, navigator.maxTouchPoints);
-
-/** True in the Android, iPhone and iPad app (and a mobile browser previewing the UI). */
-export const isMobile: boolean = isIOS || (typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent));
+export { iosDevice, isIOS, isMobile };
 
 /** A phone: the short side of the screen is under 600 CSS px (tablets are bigger). */
 export function phoneSized(w: number, h: number): boolean {
