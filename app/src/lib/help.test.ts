@@ -19,4 +19,16 @@ describe("help page", () => {
     expect(helpLinks().map((l) => l.id)).not.toContain("forum");
     expect(helpLinks().find((l) => l.id === "support")?.url).toBe(`mailto:${branding.links.supportEmail}`);
   });
+
+  it.each([
+    ["desktop", { mobile: false, ios: false, googlePlay: false }, true, false],
+    ["Android from the Store", { mobile: true, ios: false, googlePlay: false }, true, true],
+    ["Android from Google Play", { mobile: true, ios: false, googlePlay: true }, false, true],
+    ["iPhone and iPad", { mobile: true, ios: true, googlePlay: false }, false, true],
+  ])("shows the right store and privacy links: %s", (_name, app, store, privacy) => {
+    const ids = helpLinks(app).map((l) => l.id);
+    expect(ids.includes("store")).toBe(store);
+    expect(ids.includes("privacy")).toBe(privacy);
+    expect(ids).toContain("docs");
+  });
 });
