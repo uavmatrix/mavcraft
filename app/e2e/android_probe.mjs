@@ -65,7 +65,13 @@ await js(`const k='mavcraft.settings';const s=JSON.parse(localStorage.getItem(k)
 await tap(`[...document.querySelectorAll('button')].find(b=>/Demo/.test(b.textContent))`); await sleep(25000); shot("sticks");
 await js(`window.__cm=[];addEventListener('contextmenu',e=>window.__cm.push([e.target.className?.toString().slice(0,40),e.defaultPrevented]),true);return 1`);
 const hold = async (sel, dx = 0, dy = 0) => { const r = await js(`const e=${sel};if(!e)return null;const r=e.getBoundingClientRect();return [(r.x+r.width/2+${dx})*devicePixelRatio,(r.y+r.height/2+${dy})*devicePixelRatio].map(Math.round)`); log("hold", r); if (Array.isArray(r)) sh(`input swipe ${r[0]} ${r[1]} ${r[0]} ${r[1]} 1800`); await sleep(1200); };
-await hold(`document.querySelector('.touch-none.select-none.rounded-full')`, 20, -30); log("stick held", await js(`return {menu:window.__cm,open:[...document.querySelectorAll('.fixed.inset-0,[role=menu]')].length,text:[...document.querySelectorAll('.fixed')].map(e=>e.textContent.slice(0,60))}`)); shot("stick-held"); sh("input keyevent 4"); await sleep(1500);
+const seen = `return {menu:window.__cm,text:[...document.querySelectorAll('.fixed')].map(e=>e.textContent.slice(0,60))}`;
+const stick = `document.querySelector('.touch-none.select-none.rounded-full')`;
+// As it was: without the mark, then with it.
+await js(`document.querySelectorAll('[data-held]').forEach(e=>e.removeAttribute('data-held'));window.__cm.length=0;return 1`);
+await hold(stick, 20, -30); log("stick held, before", await js(seen)); shot("stick-before"); await js(`document.body.click();return 1`); sh("input keyevent 4"); await sleep(1500);
+await js(`document.querySelectorAll('.touch-none.select-none.rounded-full').forEach(e=>e.setAttribute('data-held',''));window.__cm.length=0;return 1`);
+await hold(stick, 20, -30); log("stick held, after", await js(seen)); shot("stick-after");
 await js(`window.__cm.length=0;return 1`); await hold(`document.querySelector('[data-fly-surface]')`, 60, 0); log("map held", await js(`return {menu:window.__cm,text:[...document.querySelectorAll('.fixed')].map(e=>e.textContent.slice(0,60))}`)); shot("map-held"); sh("input keyevent 4"); await sleep(1500);
 log("connect", await inv("connect", { url: "tcp:10.0.2.2:5760", adopt: true })); await sleep(15000); shot("connected");
 const age = async () => ((await inv("fleet_list")) ?? []).map?.((v) => [v.sysid, v.age_ms]);
