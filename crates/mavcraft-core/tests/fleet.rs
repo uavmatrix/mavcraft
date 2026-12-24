@@ -608,6 +608,51 @@ fn add_vehicle_link_adopts_its_first_vehicle_only() {
     });
 }
 
+/// Over USB or TCP the link closes when the drone restarts with its new id,
+/// and is opened again. The change is done then, not failed after a minute,
+/// and nothing is left of the old id on that link.
+#[test]
+fn id_clash_fix_when_the_restart_closes_the_link() {
+    let (gcs, events) = gcs();
+    gcs.set_paired([1]);
+    gcs.connect(&udp(14867)).unwrap();
+    let _a = sim(14867, 1, 0);
+    wait_until("vehicle 1", Duration::from_secs(5), || gcs.target().0 == 1);
+
+    let port = 15799;
+    let url = tcp(port).to_url();
+    gcs.expect_vehicle_on(&url);
+    let h = tcp_sim(port, 1);
+    let t = Instant::now();
+    while gcs.add_link(&tcp(port)).is_err() {
+        assert!(t.elapsed() < Duration::from_secs(5), "tcp connect");
+        sleep(Duration::from_millis(50));
+    }
+    let b = h.join().unwrap();
+    let on_b = |gcs: &Gcs| {
+        let c = gcs.pairing().candidates;
+        c.iter().any(|c| c.sysid == 1 && c.link == url && c.clash)
+    };
+    wait_until("clash", Duration::from_secs(10), || on_b(&gcs));
+
+    let job = gcs.pair_reassign(1, &url, 7).unwrap();
+    wait_until("restart", Duration::from_secs(10), || {
+        events.lock().unwrap().iter().any(|e| {
+            matches!(e, CoreEvent::FleetJob(j) if j.job == job
+                && matches!(&j.step, FleetStep::Waiting { what } if what == "newId"))
+        })
+    });
+    drop(b);
+    wait_reopening(&events, port);
+    let _b = comes_back(&gcs, port, 7);
+    let r = wait_job(&events, job, 1, Duration::from_secs(5));
+    assert_eq!(r[&1], "done", "{r:?}");
+    assert!(!on_b(&gcs));
+    let fleet = gcs.fleet();
+    assert!(fleet.iter().any(|v| v.sysid == 1 && v.link != url));
+    assert!(fleet.iter().any(|v| v.sysid == 7 && v.link == url));
+}
+
 /// ArduPilot 4.7 uses a new MAV_SYSID as soon as it is set, without a reboot,
 /// and its reply already comes from the new id. The clash fix must see that
 /// reply (from either id, on the vehicle's own link) instead of retrying the
