@@ -48,10 +48,22 @@ pub struct FenceCircle {
     pub home: bool,
 }
 
+/// Where a plane goes when it breaks the fence, instead of home.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
+pub struct FenceReturn {
+    pub lat: f64,
+    pub lon: f64,
+    /// metres above home. ArduPilot doesn't use it: only kept for the file.
+    #[serde(default)]
+    pub alt: f64,
+}
+
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 pub struct PlanFence {
     pub polygons: Vec<FencePolygon>,
     pub circles: Vec<FenceCircle>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ret: Option<FenceReturn>,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
@@ -92,6 +104,8 @@ pub struct PlanVehicle {
     pub mav_type: u8,
 }
 
+/// In `geoFence`: the return point of the fence, as [lat, lon, alt].
+const BREACH_RETURN: &str = "breachReturn";
 /// Ours, in `geoFence`: circles around a home that wasn't known when saving.
 /// Not among `circles`, where other apps would put them at 0, 0.
 const HOME_CIRCLES: &str = "homeCircles";
@@ -289,6 +303,12 @@ pub fn from_plan_file(text: &str) -> Result<PlanFile, Error> {
             });
         }
     }
+    let back = &gf[BREACH_RETURN];
+    fence.ret = latlon(back).map(|LatLon { lat, lon }| FenceReturn {
+        lat,
+        lon,
+        alt: back[2].as_f64().unwrap_or(0.0),
+    });
     let altitudes = &doc["rallyPoints"][RALLY_ALTITUDES];
     let rally = doc["rallyPoints"]["points"]
         .as_array()
@@ -357,7 +377,7 @@ pub fn to_plan_file(
             })
         })
         .collect();
-    let doc = json!({
+    let mut doc = json!({
         "fileType": "Plan",
         "version": 1,
         "groundStation": "MavCraft",
@@ -398,12 +418,41 @@ pub fn to_plan_file(
             RALLY_ALTITUDES: rally.iter().map(|r| r.frame.map(|f| json!({ "frame": f, "alt": r.alt }))).collect::<Vec<_>>(),
         },
     });
+    if let Some(r) = fence.ret {
+        doc["geoFence"][BREACH_RETURN] = json!([r.lat, r.lon, r.alt]);
+    }
     serde_json::to_string_pretty(&doc).unwrap_or_default()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn keeps_the_fence_return_point() {
+        let text = r#"{"fileType":"Plan","version":1,"mission":{"items":[]},"geoFence":{"version":2,"polygons":[],
+            "circles":[{"version":1,"inclusion":true,"circle":{"center":[47.26,11.34],"radius":500}}],
+            "breachReturn":[47.261,11.342,50]}}"#;
+        let fence = from_plan_file(text).unwrap().fence;
+        let at = FenceReturn {
+            lat: 47.261,
+            lon: 11.342,
+            alt: 50.0,
+        };
+        assert_eq!(fence.ret, Some(at));
+        let out = to_plan_file(&[], &fence, &[], PlanVehicle::default());
+        let doc: Value = serde_json::from_str(&out).unwrap();
+        assert_eq!(
+            doc["geoFence"]["breachReturn"],
+            json!([47.261, 11.342, 50.0])
+        );
+        assert_eq!(from_plan_file(&out).unwrap().fence, fence);
+        // None: no key, which QGC would refuse to read as a place.
+        let none = to_plan_file(&[], &PlanFence::default(), &[], PlanVehicle::default());
+        let doc: Value = serde_json::from_str(&none).unwrap();
+        assert!(doc["geoFence"].get("breachReturn").is_none());
+        assert_eq!(from_plan_file(&none).unwrap().fence.ret, None);
+    }
 
     const QGC: &str = include_str!("../tests/fixtures/qgc-survey.plan");
 

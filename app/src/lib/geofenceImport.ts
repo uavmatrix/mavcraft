@@ -34,7 +34,7 @@ export function zonesToFence(zones: FenceZone[]): PlanFence {
 export function replacesGeo(f: PlanFile): { fence: boolean; rally: boolean } {
   const g = useGeo.getState();
   return {
-    fence: f.fence.polygons.length + f.fence.circles.length > 0 || (!!f.whole && g.fenceDirty && g.zones.length > 0),
+    fence: f.fence.polygons.length + f.fence.circles.length > 0 || !!f.fence.ret || (!!f.whole && g.fenceDirty && g.zones.length > 0),
     rally: f.rally.length > 0 || (!!f.whole && g.rallyDirty && g.rally.length > 0),
   };
 }
@@ -44,7 +44,13 @@ export function rallyForFile(points: RallyPoint[] = [], ground: (lat: number, lo
   return Promise.all(points.map(async (p) => (p.frame === 10 ? { ...p, ground: await ground(p.lat, p.lon).catch(() => null) } : p)));
 }
 
-planSinks.fence = { load: (f) => loadFence(fenceToZones(f)), save: () => zonesToFence(placedZones()) };
+planSinks.fence = {
+  load: (f) => loadFence(fenceToZones(f), f.ret ?? null),
+  save: () => {
+    const { ret } = useGeo.getState();
+    return { ...zonesToFence(placedZones()), ...(ret ? { ret } : {}) };
+  },
+};
 planSinks.rally = { load: (pts) => loadRally(pts.map((p) => rallyIn({ lat: p.lat, lon: p.lon, alt: p.alt }, p.frame))), save: () => useGeo.getState().rally };
 
 for (const inclusion of [true, false]) {

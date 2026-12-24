@@ -1494,6 +1494,8 @@ export interface PlanFence {
   polygons: { inclusion: boolean; points: LatLon[] }[];
   /** `home`: the circle is around home, wherever that is; the position is where home was when saved (0, 0: not known). */
   circles: { inclusion: boolean; lat: number; lon: number; radius: number; home?: boolean }[];
+  /** Where a plane goes when it breaks the fence, instead of home. `alt` is only kept for the file. */
+  ret?: LatLon & { alt?: number };
 }
 export interface RallyPoint {
   lat: number;

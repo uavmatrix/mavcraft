@@ -21,6 +21,15 @@ describe("geofence import", () => {
     expect(useGeo.getState().fenceDirty).toBe(true);
     expect(planSinks.rally!.save()).toEqual([{ lat: 1, lon: 2, alt: 30 }]);
   });
+  it("keeps the fence's return point in the file, and never the one of the fence before", () => {
+    const ret = { lat: 1.5, lon: 2.5, alt: 40 };
+    planSinks.fence!.load({ ...fence, ret });
+    expect(useGeo.getState().ret).toEqual(ret);
+    expect(planSinks.fence!.save()).toEqual({ ...fence, ret });
+    planSinks.fence!.load(fence);
+    expect(useGeo.getState().ret).toBeNull();
+    expect(planSinks.fence!.save()).toEqual(fence);
+  });
   it("saves the ground under rally points measured from it", async () => {
     const home = { lat: 1, lon: 2, alt: 30 };
     const terrain = { lat: 3, lon: 4, alt: 30, frame: 10 };
@@ -39,6 +48,7 @@ describe("geofence import", () => {
     useGeo.getState().set({ fenceDirty: false, rallyDirty: false });
     expect(replacesGeo(plan)).toEqual({ fence: false, rally: false });
     expect(replacesGeo({ ...plan, fence, rally: [{ lat: 1, lon: 2, alt: 30 }] })).toEqual({ fence: true, rally: true });
+    expect(replacesGeo({ ...plan, fence: { ...plan.fence, ret: { lat: 1, lon: 2, alt: 30 } } })).toEqual({ fence: true, rally: false });
     useGeo.getState().set({ zones: [], rally: [], fenceDirty: true, rallyDirty: true });
     expect(replacesGeo(plan)).toEqual({ fence: false, rally: false });
   });
