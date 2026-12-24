@@ -23,6 +23,7 @@ import { bitList, docFor, enumOption, hasBit, loadArduPilotDocs, searchText, use
 import { holdFor, idLast, parseParamFile, sameValue as sameF32, type ParamFile } from "../lib/paramFile";
 import { CHANGE_KINDS, changedWhen, changeKind, holds, type ChangeKind } from "../lib/paramEdits";
 import { ParamDetails } from "../components/params/ParamDetails";
+import { NeedVehicle } from "./tools/common";
 import { ParamCompare } from "../components/params/ParamCompare";
 
 /** Equal within float32 rounding (values travel as f32). */
@@ -460,7 +461,7 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
               </button>
             </div>
             {all.length === 0 ? (
-              <p className="p-4 text-sm text-dim">{vehicle ? t("params.waiting") : t("params.notLoaded")}</p>
+              vehicle ? <p className="p-4 text-sm text-dim">{t("params.waiting")}</p> : <NeedVehicle text={t("params.notLoaded")} />
             ) : (
               <div ref={scroller} className="flex-1 overflow-y-auto">
                 <table className="rail-table w-full border-collapse text-[11.5px]">
