@@ -53,18 +53,23 @@ android {
             }
         }
     }
+    // This counts for every build type, release too. With it Gradle leaves the symbols inside
+    // the library, so the build for Google Play goes without. For the others Rust strips the
+    // release library itself.
+    if (!googlePlay) {
+        packaging {
+            jniLibs.keepDebugSymbols.add("*/arm64-v8a/*.so")
+            jniLibs.keepDebugSymbols.add("*/armeabi-v7a/*.so")
+            jniLibs.keepDebugSymbols.add("*/x86/*.so")
+            jniLibs.keepDebugSymbols.add("*/x86_64/*.so")
+        }
+    }
     buildTypes {
         getByName("debug") {
             manifestPlaceholders["usesCleartextTraffic"] = "true"
             isDebuggable = true
             isJniDebuggable = true
             isMinifyEnabled = false
-            packaging {
-                jniLibs.keepDebugSymbols.add("*/arm64-v8a/*.so")
-                jniLibs.keepDebugSymbols.add("*/armeabi-v7a/*.so")
-                jniLibs.keepDebugSymbols.add("*/x86/*.so")
-                jniLibs.keepDebugSymbols.add("*/x86_64/*.so")
-            }
         }
         getByName("release") {
             signingConfigs.findByName("release")?.let { signingConfig = it }
