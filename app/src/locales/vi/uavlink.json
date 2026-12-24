@@ -64,7 +64,7 @@
     "close": "Đóng",
     "working": "Đang đặt ID {{to}} cho {{name}}…",
     "done": "{{name}} giờ là ID {{to}} và đã vào đội bay.",
-    "failed": "ID không đổi. Thử lại, hoặc đặt SYSID_THISMAV trên phương tiện.",
+    "failed": "ID không đổi. Thử lại, hoặc đặt MAV_SYSID / SYSID_THISMAV trên phương tiện.",
     "notStarted": "Không thể khởi động: {{error}}",
     "noFree": "Mọi ID hệ thống từ 1 đến 250 đều đã được dùng trong đội bay, nên MavCraft không thể chọn ID trống cho {{name}}. Hãy gỡ phương tiện không còn dùng trước.",
     "which": "Drone nào sẽ nhận ID mới?",

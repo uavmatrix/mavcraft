@@ -64,7 +64,7 @@
     "close": "Tutup",
     "working": "Memberi {{name}} ID {{to}}…",
     "done": "{{name}} kini ID {{to}} dan menyertai armada.",
-    "failed": "ID tidak berubah. Cuba lagi, atau tetapkan SYSID_THISMAV pada kenderaan.",
+    "failed": "ID tidak berubah. Cuba lagi, atau tetapkan MAV_SYSID / SYSID_THISMAV pada kenderaan.",
     "notStarted": "Tidak dapat dimulakan: {{error}}",
     "noFree": "Setiap ID sistem dari 1 hingga 250 telah diambil dalam armada, jadi MavCraft tidak dapat memilih yang kosong untuk {{name}}. Alih keluar kenderaan yang tidak lagi anda gunakan dahulu.",
     "which": "Drone mana yang mendapat ID baharu?",

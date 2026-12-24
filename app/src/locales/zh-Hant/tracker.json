@@ -8,7 +8,7 @@
     "searching": "正在所有開啟的連線上聆聽 AntennaTracker 心跳…",
     "step1": "將 ArduPilot AntennaTracker 韌體燒錄至追蹤器的飛控。",
     "step2": "將追蹤器以獨立連線方式連接：USB、遙測無線電或 UDP。它可以與無人機使用不同的連線；本應用程式會將無人機的位置轉傳給它。",
-    "step3": "為追蹤器設定與無人機不同的系統 ID（SYSID_THISMAV；通常無人機為 1 時，追蹤器設為 2）。",
+    "step3": "為追蹤器設定與無人機不同的系統 ID（MAV_SYSID / SYSID_THISMAV；通常無人機為 1 時，追蹤器設為 2）。",
     "step4": "一旦收到其訊號，它會出現在此處，以及載具清單的「地面」下方。",
     "openConnections": "新增連線",
     "openFirmware": "安裝韌體",

@@ -145,7 +145,7 @@
     "sysidClash": {
       "title": "Dua kendaraan memakai ID yang sama ({{ids}})",
       "why": "Pesan dengan satu ID sistem datang dari dua pengirim: nomor urutnya saling bercampur, atau mereka mengaku sebagai kendaraan berbeda. MavCraft akan mencampurnya menjadi satu.",
-      "fix": "Beri setiap kendaraan ID sendiri: SYSID_THISMAV pada ArduPilot, MAV_SYS_ID pada PX4, lalu reboot."
+      "fix": "Beri setiap kendaraan ID sendiri: MAV_SYSID / SYSID_THISMAV pada ArduPilot, MAV_SYS_ID pada PX4, lalu reboot."
     },
     "sameIdAsGcs": {
       "title": "Kendaraan memakai ID MavCraft ({{sysid}})",

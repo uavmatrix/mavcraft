@@ -128,7 +128,7 @@
   "range": "Mesafe",
   "target": "Hedef",
   "targetActive": "Etkin araç",
-  "sameId": "İzleyicinin ID'si ({{id}}) bir araçla aynı. Ona kendi SYSID_THISMAV değerini verin.",
+  "sameId": "İzleyicinin ID'si ({{id}}) bir araçla aynı. Ona kendi MAV_SYSID / SYSID_THISMAV değerini verin.",
   "trackerTrack": "İzle",
   "trackerStop": "Durdur",
   "placeHere": "Konumuma yerleştir",

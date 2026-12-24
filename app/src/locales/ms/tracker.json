@@ -8,7 +8,7 @@
     "searching": "Mendengar pada setiap pautan terbuka untuk degupan jantung AntennaTracker…",
     "step1": "Pasang perisian tegar ArduPilot AntennaTracker ke pengawal penerbangan penjejak.",
     "step2": "Sambungkan penjejak sebagai pautannya sendiri: USB, radio telemetri atau UDP. Ia boleh berada pada pautan berbeza daripada drone; aplikasi ini menghantar kedudukan drone kepadanya.",
-    "step3": "Berikan penjejak ID sistem yang berbeza daripada drone anda (SYSID_THISMAV, lazimnya 2 apabila drone ialah 1).",
+    "step3": "Berikan penjejak ID sistem yang berbeza daripada drone anda (MAV_SYSID / SYSID_THISMAV, lazimnya 2 apabila drone ialah 1).",
     "step4": "Ia akan muncul di sini, dan di bawah Darat dalam senarai armada, sebaik sahaja ia dikesan.",
     "openConnections": "Tambah pautan",
     "openFirmware": "Pasang perisian tegar",

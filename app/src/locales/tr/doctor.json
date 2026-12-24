@@ -148,7 +148,7 @@
     "sysidClash": {
       "title": "İki araç aynı kimliği kullanıyor ({{ids}})",
       "why": "Tek bir sistem kimliğine sahip mesajlar iki göndericiden geliyor: sıra numaraları iç içe geçiyor veya farklı araçlar olduklarını söylüyorlar. MavCraft bunları tek araca karıştırır.",
-      "fix": "Her araca kendi kimliğini verin: ArduPilot'ta SYSID_THISMAV, PX4'te MAV_SYS_ID; sonra aracı yeniden başlatın."
+      "fix": "Her araca kendi kimliğini verin: ArduPilot'ta MAV_SYSID / SYSID_THISMAV, PX4'te MAV_SYS_ID; sonra aracı yeniden başlatın."
     },
     "sameIdAsGcs": {
       "title": "Araç MavCraft'ın kimliğini ({{sysid}}) kullanıyor",

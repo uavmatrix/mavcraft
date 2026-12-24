@@ -64,7 +64,7 @@
     "close": "关闭",
     "working": "正在把 {{name}} 改为 ID {{to}}…",
     "done": "{{name}} 现在是 ID {{to}}，已加入机队。",
-    "failed": "ID 未改变。请重试，或在飞行器上设置 SYSID_THISMAV。",
+    "failed": "ID 未改变。请重试，或在飞行器上设置 MAV_SYSID / SYSID_THISMAV。",
     "notStarted": "无法启动：{{error}}",
     "noFree": "机队中 1 至 250 的所有系统 ID 均已被占用，因此 MavCraft 无法为 {{name}} 选择空闲 ID。请先移除您不再使用的飞行器。",
     "which": "哪架无人机获得新 ID？",

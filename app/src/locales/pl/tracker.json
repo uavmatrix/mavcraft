@@ -8,7 +8,7 @@
     "searching": "Nasłuchiwanie na każdym otwartym łączu sygnału heartbeat AntennaTracker…",
     "step1": "Wgraj firmware ArduPilot AntennaTracker do kontrolera lotu trackera.",
     "step2": "Połącz tracker jako osobne łącze: USB, radio telemetryczne lub UDP. Może być na innym łączu niż dron; ta aplikacja przekazuje mu pozycję drona.",
-    "step3": "Nadaj trackerowi ID systemu inne niż twoje drony (SYSID_THISMAV, zwykle 2, gdy dron ma 1).",
+    "step3": "Nadaj trackerowi ID systemu inne niż twoje drony (MAV_SYSID / SYSID_THISMAV, zwykle 2, gdy dron ma 1).",
     "step4": "Pojawi się tutaj i na liście floty w sekcji Ziemia, gdy tylko zostanie usłyszany.",
     "openConnections": "Dodaj łącze",
     "openFirmware": "Zainstaluj firmware",

@@ -128,7 +128,7 @@
   "range": "距离",
   "target": "目标",
   "targetActive": "当前飞行器",
-  "sameId": "跟踪器与某飞行器 ID 相同（{{id}}）。请为其设置独立的 SYSID_THISMAV。",
+  "sameId": "跟踪器与某飞行器 ID 相同（{{id}}）。请为其设置独立的 MAV_SYSID / SYSID_THISMAV。",
   "trackerTrack": "跟踪",
   "trackerStop": "停止",
   "placeHere": "设在我的位置",

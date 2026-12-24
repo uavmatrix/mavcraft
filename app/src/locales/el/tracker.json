@@ -8,7 +8,7 @@
     "searching": "Ακρόαση σε κάθε ανοιχτή σύνδεση για heartbeat AntennaTracker…",
     "step1": "Φορτώστε το firmware ArduPilot AntennaTracker στον ελεγκτή πτήσης του tracker.",
     "step2": "Συνδέστε τον tracker ως δική του σύνδεση: USB, ραδιοπομπό τηλεμετρίας ή UDP. Μπορεί να είναι σε διαφορετική σύνδεση από το drone· αυτή η εφαρμογή στέλνει σε αυτόν τη θέση του drone.",
-    "step3": "Δώστε στον tracker ID συστήματος διαφορετικό από τα drone σας (SYSID_THISMAV, συνήθως 2 όταν το drone είναι 1).",
+    "step3": "Δώστε στον tracker ID συστήματος διαφορετικό από τα drone σας (MAV_SYSID / SYSID_THISMAV, συνήθως 2 όταν το drone είναι 1).",
     "step4": "Εμφανίζεται εδώ, και στο Έδαφος στη λίστα στόλου, μόλις ακουστεί.",
     "openConnections": "Προσθήκη σύνδεσης",
     "openFirmware": "Εγκατάσταση firmware",

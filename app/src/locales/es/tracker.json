@@ -8,7 +8,7 @@
     "searching": "Escuchando en todos los enlaces abiertos un heartbeat de AntennaTracker…",
     "step1": "Graba el firmware ArduPilot AntennaTracker en la controladora de vuelo del seguidor.",
     "step2": "Conecta el seguidor como su propio enlace: USB, radio de telemetría o UDP. Puede estar en un enlace distinto al del dron; esta app le pasa la posición del dron.",
-    "step3": "Dale al seguidor un ID de sistema distinto al de tus drones (SYSID_THISMAV; lo habitual es 2 si el dron es 1).",
+    "step3": "Dale al seguidor un ID de sistema distinto al de tus drones (MAV_SYSID / SYSID_THISMAV; lo habitual es 2 si el dron es 1).",
     "step4": "Aparece aquí, y en Tierra en la lista de flota, en cuanto se detecta.",
     "openConnections": "Añadir enlace",
     "openFirmware": "Instalar firmware",

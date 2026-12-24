@@ -148,7 +148,7 @@
     "sysidClash": {
       "title": "To fartøyer bruker samme ID ({{ids}})",
       "why": "Meldinger med én system-ID kommer fra to avsendere: sekvensnumrene deres flettes sammen, eller de sier at de er ulike fartøyer. MavCraft ville blande dem til én.",
-      "fix": "Gi hvert fartøy sin egen ID: SYSID_THISMAV på ArduPilot, MAV_SYS_ID på PX4, og start den deretter på nytt."
+      "fix": "Gi hvert fartøy sin egen ID: MAV_SYSID / SYSID_THISMAV på ArduPilot, MAV_SYS_ID på PX4, og start den deretter på nytt."
     },
     "sameIdAsGcs": {
       "title": "Fartøyet bruker MavCrafts ID ({{sysid}})",

@@ -10,7 +10,7 @@
   "splineHelp": "Spline body plynule zakřivují trasu přes každý bod (ArduCopter a Rover).",
   "holdS": "Výdrž u bodu trasy",
   "acceptRadius": "Poloměr přijetí",
-  "acceptHelp": "0 použije vlastní nastavení dronu (WPNAV_RADIUS, WP_RADIUS).",
+  "acceptHelp": "0 použije vlastní nastavení dronu (WP_RADIUS_M / WPNAV_RADIUS, WP_RADIUS).",
   "verifyHeight": "Ověřit výšku",
   "verifyHelp": "Nové body trasy nad domovem si zachovají stejnou výšku nad zemí: přičte se rozdíl terénu oproti domovu. Používá zdroj výšky výše.",
   "appliesNew": "Toto se použije na body trasy přidané od teď."

@@ -148,7 +148,7 @@
     "sysidClash": {
       "title": "Két jármű használja ugyanazt az azonosítót ({{ids}})",
       "why": "Egy rendszerazonosítóval rendelkező üzenetek két küldőtől jönnek: a sorszámaik összefésülődnek, vagy különböző járművekről szólnak. A MavCraft egybe keverné őket.",
-      "fix": "Adj minden járműnek saját azonosítót: ArduPilotnál SYSID_THISMAV, PX4-nél MAV_SYS_ID, majd indítsd újra."
+      "fix": "Adj minden járműnek saját azonosítót: ArduPilotnál MAV_SYSID / SYSID_THISMAV, PX4-nél MAV_SYS_ID, majd indítsd újra."
     },
     "sameIdAsGcs": {
       "title": "A jármű a MavCraft azonosítóját használja ({{sysid}})",

@@ -151,7 +151,7 @@
     "sysidClash": {
       "title": "שני כלים משתמשים באותו מזהה ({{ids}})",
       "why": "הודעות עם אותו מזהה מערכת מגיעות משני שולחים: מספרי הרצף שלהם משתלבים, או שהם מצהירים שהם כלים שונים. MavCraft היה מערבב אותם לאחד.",
-      "fix": "תן לכל כלי מזהה משלו: SYSID_THISMAV ב-ArduPilot, MAV_SYS_ID ב-PX4, ואז אתחל אותו."
+      "fix": "תן לכל כלי מזהה משלו: MAV_SYSID / SYSID_THISMAV ב-ArduPilot, MAV_SYS_ID ב-PX4, ואז אתחל אותו."
     },
     "sameIdAsGcs": {
       "title": "הכלי משתמש במזהה של MavCraft ({{sysid}})",

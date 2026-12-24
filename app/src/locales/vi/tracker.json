@@ -8,7 +8,7 @@
     "searching": "Đang lắng nghe trên mọi liên kết đang mở để tìm nhịp heartbeat của AntennaTracker…",
     "step1": "Nạp firmware ArduPilot AntennaTracker vào bộ điều khiển bay của bộ theo dõi.",
     "step2": "Kết nối bộ theo dõi như một liên kết riêng: USB, radio telemetry hoặc UDP. Có thể dùng liên kết khác với drone; ứng dụng này chuyển vị trí của drone cho nó.",
-    "step3": "Đặt ID hệ thống của bộ theo dõi khác với drone (SYSID_THISMAV, thường là 2 khi drone là 1).",
+    "step3": "Đặt ID hệ thống của bộ theo dõi khác với drone (MAV_SYSID / SYSID_THISMAV, thường là 2 khi drone là 1).",
     "step4": "Nó sẽ hiện ra ở đây, và trong mục Mặt đất ở danh sách đội bay, ngay khi nhận được tín hiệu.",
     "openConnections": "Thêm liên kết",
     "openFirmware": "Cài firmware",

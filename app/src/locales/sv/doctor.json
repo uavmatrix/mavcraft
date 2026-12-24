@@ -148,7 +148,7 @@
     "sysidClash": {
       "title": "Två farkoster använder samma ID ({{ids}})",
       "why": "Meddelanden med ett system-ID kommer från två avsändare: deras sekvensnummer växlar, eller de säger att de är olika farkoster. MavCraft skulle blanda ihop dem.",
-      "fix": "Ge varje farkost ett eget ID: SYSID_THISMAV på ArduPilot, MAV_SYS_ID på PX4, och starta sedan om den."
+      "fix": "Ge varje farkost ett eget ID: MAV_SYSID / SYSID_THISMAV på ArduPilot, MAV_SYS_ID på PX4, och starta sedan om den."
     },
     "sameIdAsGcs": {
       "title": "Farkosten använder MavCrafts ID ({{sysid}})",

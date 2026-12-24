@@ -128,7 +128,7 @@
   "range": "Avstand",
   "target": "Mål",
   "targetActive": "Aktivt fartøy",
-  "sameId": "Sporeren har samme ID ({{id}}) som et fartøy. Gi den sin egen SYSID_THISMAV.",
+  "sameId": "Sporeren har samme ID ({{id}}) som et fartøy. Gi den sin egen MAV_SYSID / SYSID_THISMAV.",
   "trackerTrack": "Spor",
   "trackerStop": "Stopp",
   "placeHere": "Plasser på min posisjon",

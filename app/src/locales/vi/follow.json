@@ -128,7 +128,7 @@
   "range": "Tầm",
   "target": "Mục tiêu",
   "targetActive": "Phương tiện đang hoạt động",
-  "sameId": "Bộ theo dõi có cùng ID ({{id}}) với một phương tiện. Hãy đặt cho nó SYSID_THISMAV riêng.",
+  "sameId": "Bộ theo dõi có cùng ID ({{id}}) với một phương tiện. Hãy đặt cho nó MAV_SYSID / SYSID_THISMAV riêng.",
   "trackerTrack": "Theo dõi",
   "trackerStop": "Dừng",
   "placeHere": "Đặt tại vị trí của tôi",

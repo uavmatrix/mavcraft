@@ -128,7 +128,7 @@
   "range": "Portée",
   "target": "Cible",
   "targetActive": "Véhicule actif",
-  "sameId": "Le tracker a le même ID ({{id}}) qu'un véhicule. Donnez-lui son propre SYSID_THISMAV.",
+  "sameId": "Le tracker a le même ID ({{id}}) qu'un véhicule. Donnez-lui son propre MAV_SYSID / SYSID_THISMAV.",
   "trackerTrack": "Suivre",
   "trackerStop": "Arrêter",
   "placeHere": "Placer à ma position",

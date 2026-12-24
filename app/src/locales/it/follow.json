@@ -128,7 +128,7 @@
   "range": "Distanza",
   "target": "Bersaglio",
   "targetActive": "Veicolo attivo",
-  "sameId": "Il tracker ha lo stesso ID ({{id}}) di un veicolo. Assegnagli un SYSID_THISMAV proprio.",
+  "sameId": "Il tracker ha lo stesso ID ({{id}}) di un veicolo. Assegnagli un MAV_SYSID / SYSID_THISMAV proprio.",
   "trackerTrack": "Traccia",
   "trackerStop": "Ferma",
   "placeHere": "Posiziona dove sono",

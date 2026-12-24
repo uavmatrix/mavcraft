@@ -64,7 +64,7 @@
     "close": "닫기",
     "working": "{{name}}에 ID {{to}} 지정 중…",
     "done": "{{name}}은(는) 이제 ID {{to}}이며 편대에 합류했습니다.",
-    "failed": "ID가 바뀌지 않았습니다. 다시 시도하거나 기체에서 SYSID_THISMAV를 설정하세요.",
+    "failed": "ID가 바뀌지 않았습니다. 다시 시도하거나 기체에서 MAV_SYSID / SYSID_THISMAV를 설정하세요.",
     "notStarted": "시작할 수 없음: {{error}}",
     "noFree": "기체 목록에서 시스템 ID 1~250이 모두 사용 중이라 MavCraft가 {{name}}에 사용할 빈 ID를 고를 수 없습니다. 더 이상 쓰지 않는 기체를 먼저 제거하세요.",
     "which": "어느 드론에 새 ID를 부여할까요?",
