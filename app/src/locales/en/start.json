@@ -16,7 +16,7 @@
   "mapHelp": "Open the Fly view without a drone",
   "add": "Add a drone",
   "addHelp": "Plug in a cable, or type the Connect ID from the drone's page.",
-  "more": "{{n}} more in Connections",
+  "showAll": "Show all ({{n}})",
   "forget": "Remove {{name}}",
   "remove": "Remove",
   "usbFound": "Flight controller found on {{port}}",

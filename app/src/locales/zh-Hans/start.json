@@ -15,7 +15,7 @@
   "mapHelp": "不连接无人机，直接打开飞行视图",
   "add": "添加无人机",
   "addHelp": "插上数据线，或输入无人机页面上的 Connect ID。",
-  "more": "连接中另有 {{n}} 个",
+  "showAll": "显示全部 ({{n}})",
   "forget": "移除 {{name}}",
   "remove": "移除",
   "usbFound": "在 {{port}} 上发现飞控",

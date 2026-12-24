@@ -58,8 +58,8 @@ function Panel({ name, features }: { name: string; features: GeoFeature[] }) {
       s.set({ mission, missionDirty: true, selectedWp: null });
       s.toast("ok", t("planImport.addedWaypoints", { count: wps.length }));
     } else if (action === "overlay") {
-      useOverlays.getState().add(name, chosen);
-      s.toast("ok", t("planImport.addedOverlay", { name }));
+      const kept = useOverlays.getState().add(name, chosen);
+      s.toast(kept ? "ok" : "warn", t(kept ? "planImport.addedOverlay" : "planImport.addedOverlayBig", { name }));
     } else if (target && targetShape) {
       const ring = (pts: GeoFeature["points"]) => pts.map((p) => ({ lat: p.lat, lon: p.lon }));
       target.use(ring(targetShape.points), targetShape.holes?.map(ring));

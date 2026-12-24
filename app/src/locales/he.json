@@ -1077,6 +1077,7 @@
     "addedWaypoints_one": "נוספה נקודת דרך {{count}}",
     "addedWaypoints_other": "נוספו {{count}} נקודות דרך",
     "addedOverlay": "נוסף {{name}} כשכבה על המפה",
+    "addedOverlayBig": "נוסף {{name}} כשכבה על המפה. היא גדולה מכדי להישמר: יש לייבא אותה שוב אחרי הפעלה מחדש",
     "overlays": "שכבות מפה",
     "show": "הצג",
     "hide": "הסתר",
