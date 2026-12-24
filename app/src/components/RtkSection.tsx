@@ -13,6 +13,7 @@ import { distanceM } from "../lib/geo";
 import { fixedCount, isStale, rateText, refreshRtk, rtcmKind, rtkStateText, sortMountpoints, sourceFrom, useRtk, useRtkPrefs, vehicleFix, watchRtk, type FixKind } from "../lib/rtk";
 import { Row, SectionTitle } from "./ParamControls";
 import { isolate } from "../lib/bidi";
+import { leftNumber } from "../lib/typedNumber";
 
 const FIX_CLASS: Record<FixKind | "lost", string> = {
   fixed: "bg-ok/15 text-ok border-ok/40",
@@ -245,8 +246,8 @@ export function NumberInput({ value, onChange, step, className }: { value: numbe
   const [draft, setDraft] = useState(String(value));
   useEffect(() => setDraft(String(value)), [value]);
   const commit = () => {
-    const n = Number(draft.replace(",", "."));
-    if (Number.isFinite(n)) onChange(n);
+    const n = leftNumber(draft, {});
+    if (n !== null) onChange(n);
     else setDraft(String(value));
   };
   return (
