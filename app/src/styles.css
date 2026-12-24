@@ -1046,10 +1046,16 @@ html[data-ios] [data-full-screen] {
   border-radius: 9px;
   padding-inline-start: 11px;
 }
+/* As wide as its longest choice: names that differ at the end ("... pitch CW" and "... CCW") must be told apart. */
 .setup-cards .setup-row select.input,
 .setup-cards .fs-line select.input {
-  width: 210px;
+  width: auto;
+  min-width: 210px;
+  max-width: min(320px, 60cqi);
   text-overflow: ellipsis;
+}
+.setup-cards .fs-line select.input {
+  max-width: 22cqi;
 }
 .setup-cards .setup-row .seg,
 .setup-cards .fs-line .seg {
@@ -1161,6 +1167,19 @@ html[data-ios] [data-full-screen] {
   }
   .fs-line > :first-child {
     grid-column: 1 / -1;
+  }
+}
+/* No room beside the label (a phone, a narrow window): a list or a long row of buttons goes below it. */
+@container (max-width: 480px) {
+  .setup-cards .setup-row:has(select.input, .seg > :nth-child(3)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .setup-cards .setup-row:has(select.input, .seg > :nth-child(3)) > :last-child {
+    justify-content: start;
+  }
+  .setup-cards .setup-row select.input {
+    width: 100%;
+    max-width: none;
   }
 }
 @container (max-width: 720px) {
