@@ -153,14 +153,26 @@ export function keepsHeight(it: MissionItem) {
 }
 
 /**
+ * What a DO_CHANGE_SPEED row sets, null for any other row and for one that
+ * leaves the speed alone. Its param1 says which: 0 airspeed and 1 ground speed
+ * are the cruise speed, 2 the climb rate and 3 the descent rate.
+ */
+export function speedChange(it: MissionItem): { sets: "cruise" | "up" | "down"; v: number } | null {
+  if (it.command !== CMD.DO_CHANGE_SPEED || !(it.param2 > 0)) return null;
+  const type = Math.round(it.param1);
+  return { sets: type === 2 ? "up" : type === 3 ? "down" : "cruise", v: it.param2 };
+}
+
+/**
  * Per-row distance, gradient, bearing and ETA, like a ground station's waypoint
- * grid. `speed` is the cruise speed in m/s; DO_CHANGE_SPEED rows change it.
- * `rates` are the climb and descent rates in m/s (the vehicle's, when known).
+ * grid. `speed` is the cruise speed in m/s and `rates` the climb and descent
+ * rates in m/s (the vehicle's, when known); DO_CHANGE_SPEED rows change them.
  * `surface`: a vehicle that ignores altitude (ignoresAltitude): no gradient and
  * no climb or descent time.
  */
 export function legs(items: MissionItem[], speed: number, rates: { up: number; down: number } = { up: 2.5, down: 2.5 }, surface = false): Leg[] {
-  const vz = (dz: number) => (surface ? 0 : dz >= 0 ? dz / rates.up : -dz / rates.down);
+  let { up, down } = rates;
+  const vz = (dz: number) => (surface ? 0 : dz >= 0 ? dz / up : -dz / down);
   let prev: MissionItem | null = null;
   let prevAlt = 0;
   // Rows in different frames compare by their height above home: a sea-level
@@ -177,7 +189,10 @@ export function legs(items: MissionItem[], speed: number, rates: { up: number; d
       if (isRoutePoint(it)) prev = it;
       return out;
     }
-    if (it.command === CMD.DO_CHANGE_SPEED && it.param2 > 0) v = it.param2;
+    const set = speedChange(it);
+    if (set?.sets === "up") up = set.v;
+    else if (set?.sets === "down") down = set.v;
+    else if (set) v = set.v;
     const def = commandDef(it.command);
     if (it.command === CMD.NAV_TAKEOFF || it.command === 84 /* NAV_VTOL_TAKEOFF */) {
       t += vz(h(it) - prevAlt);
