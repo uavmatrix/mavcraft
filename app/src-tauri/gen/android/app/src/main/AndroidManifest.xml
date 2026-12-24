@@ -18,8 +18,11 @@
         android:label="@string/app_name"
         android:theme="@style/Theme.mavcraft"
         android:usesCleartextTraffic="${usesCleartextTraffic}">
+        <!-- What is not listed here makes Android start the screen over: the page loads
+             again in the middle of a flight, and Back no longer reaches it. A gamepad
+             changes "navigation", Android's settings the font and display size. -->
         <activity
-            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode"
+            android:configChanges="orientation|keyboardHidden|keyboard|navigation|screenSize|locale|layoutDirection|smallestScreenSize|screenLayout|uiMode|fontScale|fontWeightAdjustment|density|colorMode"
             android:launchMode="singleTask"
             android:screenOrientation="sensorLandscape"
             android:label="@string/main_activity_title"

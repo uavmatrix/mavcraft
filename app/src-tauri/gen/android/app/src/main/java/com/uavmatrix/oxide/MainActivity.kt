@@ -3,6 +3,7 @@ package com.uavmatrix.oxide
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Bundle
@@ -14,15 +15,19 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import kotlin.math.roundToInt
 
 class MainActivity : TauriActivity() {
   // UDP telemetry and video sent to a broadcast or multicast address are
   // dropped by Wi-Fi power saving unless the app holds this lock.
   private var multicast: WifiManager.MulticastLock? = null
+  private var page: WebView? = null
+  private var fontScale = 1f
 
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
+    fontScale = resources.configuration.fontScale
     // A ground station must not dim or lock while it is open.
     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     hideSystemBars()
@@ -45,6 +50,7 @@ class MainActivity : TauriActivity() {
   // The page asks for the camera cutout here (src/lib/safeArea.ts): what the web view
   // tells it stays at the old side when the phone is turned over.
   override fun onWebViewCreate(webView: WebView) {
+    page = webView
     webView.addJavascriptInterface(Screen(), "MavCraftScreen")
   }
 
@@ -55,6 +61,14 @@ class MainActivity : TauriActivity() {
       val c = ViewCompat.getRootWindowInsets(window.decorView)?.getInsets(WindowInsetsCompat.Type.displayCutout())
       return if (c == null) "" else "${c.top},${c.right},${c.bottom},${c.left}"
     }
+  }
+
+  // The web view reads Android's font size only when it is made, and the page stays when it changes.
+  override fun onConfigurationChanged(newConfig: Configuration) {
+    super.onConfigurationChanged(newConfig)
+    if (newConfig.fontScale == fontScale) return
+    fontScale = newConfig.fontScale
+    page?.settings?.textZoom = (100 * fontScale).roundToInt()
   }
 
   override fun onResume() {
