@@ -1,0 +1,15 @@
+{
+  "title": "Dostupna nova verzija",
+  "body": "{{appName}} {{version}} je dostupna. Vi imate {{current}}.",
+  "hint": "Možete ažurirati {{appName}} iz podešavanja aplikacije.",
+  "dontShow": "Ne prikazuj ponovo",
+  "open": "Otvori podešavanja aplikacije",
+  "close": "Zatvori",
+  "updateNow": "Ažuriraj sada",
+  "downloading": "Preuzimanje…",
+  "downloadingPct": "Preuzimanje… {{pct}}%",
+  "installing": "Instalira se, {{appName}} se ponovo pokreće…",
+  "armed": "Ne dok je vozilo armovano. Prvo ga disarmujte ili ažurirajte posle sletanja.",
+  "download": "Preuzmi",
+  "mobileHint": "Preuzima se u vašem pregledaču. Otvorite datoteku da je instalirate preko ove verzije; vaša podešavanja ostaju."
+}

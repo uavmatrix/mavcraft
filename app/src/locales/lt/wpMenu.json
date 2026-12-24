@@ -1,0 +1,18 @@
+{
+  "addHere": "Pridėti maršruto tašką čia",
+  "addHereHint": "Plano pabaigoje; Rašyti jį išsiunčia",
+  "edit": "Redaguoti",
+  "editHint": "Atidaro jo eilutę misijos lentelėje",
+  "editInPlan": "Redaguoti Plane",
+  "altitude": "Aukštis",
+  "set": "Nustatyti",
+  "type": "Keisti tipą",
+  "insertBefore": "Įterpti maršruto tašką prieš",
+  "insertAfter": "Įterpti maršruto tašką po",
+  "moveEarlier": "Perkelti anksčiau",
+  "moveLater": "Perkelti vėliau",
+  "flyFromHere": "Skraidinti misiją nuo čia",
+  "flyFromHereHint": "Nustato tai kaip dabartinį aparato elementą",
+  "writeFirst": "Pirmiausia Rašykite arba Skaitykite planą: aparate gali būti kitas planas",
+  "delete": "Ištrinti"
+}

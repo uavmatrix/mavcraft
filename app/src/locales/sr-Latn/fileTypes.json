@@ -1,0 +1,10 @@
+{
+  "title": "Otvaranje datoteka",
+  "what": "Telemetrijski zapisi (.tlog), zapisi leta (.bin, .ulg) i misije (.plan, .waypoints) otvaraju se ovde kad dvaput kliknete na njih: zapisi u Pregledu zapisa, misije u Planu.",
+  "makeDefault": "Podrazumevana aplikacija za zapise",
+  "choose": "Izaberi…",
+  "windowsHelp": "Windows dozvoljava samo vama da promenite podrazumevanu aplikaciju. Na stranici koja se otvara izaberite {{name}} za .tlog, .bin i .ulg. Ili desni klik na zapis › Otvori pomoću › {{name}}, pa štiklirajte Uvek.",
+  "macHelp": "U Finder-u izaberite .tlog datoteku i pritisnite ⌘I. Pod Otvori pomoću izaberite {{name}}, pa Promeni sve. Isto uradite za .bin i .ulg.",
+  "linuxHelp": "Desni klik na .tlog datoteku › Otvori pomoću › {{name}}, i postavite kao podrazumevano (instalirani .deb ili .rpm paket).",
+  "notWhileArmed": "{{name}} nije otvoren dok je vozilo armovano. Otvorite ga iz Alati › Zapisi ili Plan posle sletanja."
+}

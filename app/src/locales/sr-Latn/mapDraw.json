@@ -1,0 +1,36 @@
+{
+  "waypoint": "Kliknite na mapu da dodate tačku {{n}}",
+  "waypointFirst": "Kliknite na mapu da postavite prvu tačku",
+  "newPoints": "Nove tačke",
+  "newPointsHelp": "Šta dobija svaka nova tačka. Kliknite tačku da je kasnije promenite.",
+  "measured": "Visina merena od",
+  "landing": "Kliknite gde avion treba da dodirne tlo",
+  "delivery": "Kliknite gde paket treba da ode",
+  "fence": "Kliknite zonu da je promenite, ili nacrtajte novu iz trake iznad",
+  "fenceEmpty": "Izaberite zonu u traci iznad, pa je nacrtajte na mapi",
+  "rally": "Kliknite na mapu da dodate rezervnu tačku",
+  "first": {
+    "grid": "Kliknite prvi ugao oblasti za snimanje",
+    "corridor": "Kliknite gde koridor počinje",
+    "structure": "Kliknite sredinu objekta",
+    "moreArea": "Kliknite prvi ugao nove oblasti",
+    "noFly": "Kliknite prvi ugao zone bez letenja",
+    "keepInArea": "Kliknite prvi ugao zone u kojoj treba ostati",
+    "keepInCircle": "Kliknite sredinu zone u kojoj treba ostati",
+    "keepOutArea": "Kliknite prvi ugao zone koju treba izbegavati",
+    "keepOutCircle": "Kliknite sredinu zone koju treba izbegavati"
+  },
+  "area": {
+    "next": "Kliknite sledeći ugao",
+    "last": "Kliknite još uglova, ili prvi da završite"
+  },
+  "line": {
+    "next": "Kliknite sledeću tačku duž nje",
+    "last": "Kliknite još tačaka, ili dvaput kliknite poslednju da završite"
+  },
+  "circle": {
+    "last": "Kliknite njenu ivicu"
+  },
+  "back": "Ukloni poslednju tačku",
+  "done": "Gotovo"
+}

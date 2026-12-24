@@ -1,0 +1,58 @@
+{
+  "button": "Į parką",
+  "buttonTitle": "Siųsti šį planą keliems aparatams, kiekvienam savo maršrutu",
+  "needTwo": "Reikia dviejų ar daugiau aparatų parke",
+  "title": "Siųsti į parką",
+  "help": "Kiekvienas aparatas gauna savo šio plano kopiją: greta, paliekant tarpą tarp maršrutų, arba savo dalį maršruto taškų (fotografavimo juostos). Kiekvienas gali skristi aukščiau nei ankstesnis, ir jie startuoja vienas po kito. Prieš siunčiant maršrutai laiko atžvilgiu patikrinami vienas su kitu.",
+  "vehicles": "Aparatai",
+  "include": "Siųsti šiam aparatui",
+  "leaveOut": "Neįtraukti šio aparato",
+  "pattern": {
+    "offset": "Greta",
+    "split": "Padalyti juostas"
+  },
+  "patternHelp": {
+    "offset": "Kiekvienas aparatas skrenda visą planą, perkeltą į šoną nuo kito",
+    "split": "Maršruto taškai paskirstomi: kiekvienas aparatas skrenda savo juostų dalį"
+  },
+  "side": "Tarpas tarp maršrutų",
+  "spread": "Maršrutai eina",
+  "spreadOpt": {
+    "centre": "Aplink planą",
+    "right": "į dešinę",
+    "left": "į kairę"
+  },
+  "altStep": "Aukščio žingsnis",
+  "gap": "Tarpas starte",
+  "minSep": "Išlaikyti atstumą",
+  "pickVehicles": "Pasirinkite aparatus, kurie gaus šį planą.",
+  "closest": "Artimiausia: {{dist}} tarp {{a}} ir {{b}}, {{time}} po starto",
+  "tooClose": "{{a}} ir {{b}} priartėja iki {{dist}} vienas kito {{time}} po starto (išlaikyti atstumą {{min}}). Padidinkite tarpą, pridėkite aukščio žingsnį ar starto tarpą.",
+  "mapTooClose": "{{a}} ir {{b}}: {{dist}}",
+  "trailHint": "Maršrutai, artimesni nei išlaikomas atstumas, lieka saugūs tik per aukščio žingsnį ar starto tarpą.",
+  "upload": "Įkelti į aparatus ({{count}})",
+  "uploadAnyway": "Vis tiek įkelti į aparatus ({{count}})",
+  "armedHint": "Pirmiausia disarmuokite aparatus: parko planas siunčiamas tik ant žemės.",
+  "changed": "Planas pasikeitė po išsiuntimo. Prieš startuodami įkelkite iš naujo.",
+  "slideStart": "Perkelkite, kad paleistumėte aparatus ({{count}})",
+  "releaseStart": "Atleiskite, kad paleistumėte",
+  "stopAll": "Sustabdyti visus",
+  "offsetNote": "Aparatai priskiriami maršrutams iš kairės į dešinę, kaip jie stovi, todėl niekas nekerta kelio starte. Kiekvienas kyla ten, kur stovi.",
+  "splitNote": "Kiekvienas aparatas gauna kilimą ir nustatymus prieš maršruto taškus, savo juostų dalį ir eilutes po jų (grįžimas ar tūpimas).",
+  "check": {
+    "unsupported": "Nežinomas aparato tipas: jis nieko negauna",
+    "noMission": "Šis aparatas negali skristi misijų",
+    "linkLost": "Ryšys prarastas",
+    "linkStale": "Ryšys lėtas",
+    "noGps": "GPS fiksacijos dar nėra",
+    "lowBattery": "Akumuliatorius {{pct}} %",
+    "inMission": "Dabar skrenda misiją: tai ją pakeis",
+    "groundTakeoff": "Plane yra kilimas; šis aparatas važiuoja",
+    "needsVtol": "Plane yra VTOL elementų; šis aparatas nėra VTOL",
+    "planeNoTakeoff": "Lėktuvui plane reikia kilimo elemento",
+    "outsideFence": "{{n}} eilutė yra už geozonos",
+    "noPosition": "Pozicijos dar nėra"
+  },
+  "partial": "Ne kiekvienas aparatas gavo savo misiją, o starto tarpai ir atskyrimo patikra skaičiuojami visiems. Įkelkite iš naujo arba neįtraukite nepavykusių ir įkelkite naują planą.",
+  "speedNote": "Kiekviena misija po kilimo gauna greičio pakeitimą į plano greitį, todėl aparatai skrenda čia patikrintu laiku."
+}

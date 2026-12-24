@@ -209,7 +209,7 @@ enum Act {
 /// The first position in a message, in degrees, to measure the shift from.
 fn first_position(m: &MavMessage) -> Option<(f64, f64)> {
     let p = |lat: i32, lon: i32| {
-        ((lat != 0 || lon != 0) && valid_e7(lat, lon)).then(|| (lat as f64 / E7, lon as f64 / E7))
+        ((lat != 0 || lon != 0) && valid_e7(lat, lon)).then_some((lat as f64 / E7, lon as f64 / E7))
     };
     match m {
         MavMessage::GLOBAL_POSITION_INT(d) => p(d.lat, d.lon),

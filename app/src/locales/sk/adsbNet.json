@@ -1,0 +1,23 @@
+{
+  "needsKey": "{{name}} teraz potrebuje platený kľúč API",
+  "badKey": "{{name}} odmietol kľúč API",
+  "refused": "{{name}} odmietol požiadavku (HTTP {{code}})",
+  "retryMin": "skúsi znova o {{min}} min",
+  "fallbackKey": "{{from}} teraz potrebuje platený kľúč API, takže prevádzka prichádza z {{to}}. Pridajte kľúč nižšie alebo vyberte iný zdroj.",
+  "fallbackBadKey": "{{from}} odmietol váš kľúč API, takže prevádzka prichádza z {{to}}. Skontrolujte kľúč nižšie.",
+  "fallbackRefused": "{{from}} odmietol požiadavku (HTTP {{code}}), takže prevádzka prichádza z {{to}}.",
+  "serverError": "{{name}} má problém na svojej strane (HTTP {{code}})",
+  "notFound": "{{name}} už na túto požiadavku neodpovedá (HTTP 404); jeho API sa mohlo zmeniť",
+  "httpError": "{{name}} odpovedal HTTP {{code}}",
+  "key": "Kľúč API",
+  "keyHelp": "Z plateného plánu airplanes.live. Prispievatelia dostanú prístup zadarmo z IP adresy svojho prijímača.",
+  "keySet": "Kľúč je uložený v systémovej kľúčenke.",
+  "keyPlaceholder": "Vložte svoj kľúč",
+  "save": "Uložiť",
+  "removeKey": "Odstrániť kľúč",
+  "keySaved": "Kľúč airplanes.live uložený v systémovej kľúčenke.",
+  "keySession": "Tu nie je kľúčenka: kľúč sa uchová, kým sa MavCraft nezatvorí.",
+  "keyRemoved": "Kľúč airplanes.live odstránený.",
+  "plans": "Plány",
+  "termsPaid": "platený kľúč API, zadarmo pre prispievateľov"
+}

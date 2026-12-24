@@ -1,0 +1,157 @@
+{
+  "chip": "RID",
+  "chipTitle": "Remote ID: čo vysielanie potrebuje. Kliknutím zobrazíte podrobnosti.",
+  "chipAria": "Remote ID, {{state}}",
+  "title": "Remote ID",
+  "allGood": "Vysiela, pripravené na armovanie",
+  "tone": {
+    "ok": "Pripravené",
+    "warn": "Skontrolovať",
+    "bad": "Nepripravené"
+  },
+  "enforced": "Toto vozidlo sa nearmuje, kým nebude Remote ID pripravené (DID_OPTIONS).",
+  "openSetup": "Nastavenie Remote ID",
+  "check": {
+    "transmitter": "Vysielač",
+    "location": "Vaša poloha",
+    "operator": "ID prevádzkovateľa",
+    "aircraft": "ID lietadla",
+    "sending": "Odosielanie"
+  },
+  "why": {
+    "noTransmitter": "Nepočuť",
+    "transmitterQuiet": "Žiadny stav niekoľko sekúnd",
+    "goodToArm": "Pripravené na armovanie",
+    "transmitterSays": "{{error}}",
+    "no_fix": "Žiadna poloha. Nastavte svoju polohu nižšie.",
+    "stale": "Poloha prestala prichádzať",
+    "no_home": "Vozidlo zatiaľ nemá polohu domova",
+    "not_set": "Nezadaný žiadny bod",
+    "src": {
+      "live": "Živé GPS",
+      "takeoff": "Bod vzletu",
+      "fixed": "Pevný bod"
+    },
+    "value": "{{value}}",
+    "notSet": "Nenastavené",
+    "fromTransmitter": "Tu nenastavené (vlastné vysielača)",
+    "sendingOff": "Vypnuté",
+    "sendingOk": "Každú sekundu",
+    "notSending": "Nič sa neodosiela",
+    "id": {
+      "too_long": "Príliš dlhé: najviac 20 znakov",
+      "bad_chars": "Iba obyčajné písmená, číslice a znaky (bez diakritiky a medzier)",
+      "format": "Nie je v správnom formáte",
+      "checksum": "Kontrolný znak nesedí: preklep alebo zlá tajná časť"
+    }
+  },
+  "region": {
+    "faa": "USA (FAA)",
+    "eu": "EÚ (EASA)",
+    "other": "Iné"
+  },
+  "ua": {
+    "0": "Nedeklarované",
+    "1": "Lietadlo",
+    "2": "Multirotor alebo vrtuľník",
+    "3": "Gyroplán",
+    "4": "VTOL (hybridný vztlak)",
+    "5": "Ornitopter",
+    "6": "Klzák",
+    "7": "Šarkan",
+    "8": "Voľný balón",
+    "9": "Upútaný balón",
+    "10": "Vzducholoď",
+    "11": "Voľný pád alebo padák",
+    "12": "Raketa",
+    "13": "Upútané lietadlo",
+    "14": "Pozemná prekážka",
+    "15": "Iné"
+  },
+  "idType": {
+    "1": "Sériové číslo (ANSI/CTA-2063)",
+    "2": "Registrácia CAA",
+    "3": "ID pridelené UTM",
+    "4": "ID relácie"
+  },
+  "euCategory": {
+    "0": "Nedeklarované",
+    "1": "Otvorená",
+    "2": "Špecifická",
+    "3": "Certifikovaná"
+  },
+  "setup": {
+    "lead": "Remote ID vysiela, kto a kde je toto lietadlo a kde stojí jeho prevádzkovateľ. Vysielač berie polohu lietadla z autopilota. MavCraft posiela všetko ostatné: vašu polohu každú sekundu, vaše ID prevádzkovateľa, krátky popis a ID lietadla.",
+    "legal": "Pravidlá sa líšia podľa krajiny. Použite čísla prevádzkovateľa a lietadla, ktoré ste dostali pri registrácii, a vysielač schválený pre miesto, kde lietate.",
+    "notFitted": "Toto vozidlo zatiaľ nemá Remote ID. Zapnite ho nižšie a pripojte vysielač Remote ID (napríklad ArduRemoteID) k sériovému portu alebo zbernici CAN.",
+    "vehicle": "Vozidlo",
+    "enable": "Remote ID",
+    "on": "Zapnuté",
+    "off": "Vypnuté",
+    "none": "Žiadny",
+    "mavPort": "Vysielač na sériovom porte",
+    "mavPortHelp": "Sériový port, na ktorý je vysielač pripojený (MAVLink). Žiadny, ak je na zbernici CAN.",
+    "canDriver": "Vysielač na CAN",
+    "canDriverHelp": "Ovládač CAN, na ktorom je vysielač (DroneCAN).",
+    "noPort": "Vyberte sériový port alebo ovládač CAN, na ktorom je vysielač, potom reštartujte.",
+    "options": "Možnosti",
+    "optionsHelp": "Vynútiť pri armovaní blokuje armovanie, kým nie sú na mieste vysielač, vaša poloha a ID.",
+    "opt": {
+      "0": "Vynútiť pri armovaní",
+      "0Help": "Odmietnuť armovanie, kým nie je Remote ID pripravené",
+      "1": "Povoliť polohu bez GPS",
+      "1Help": "Nevyhlasovať núdzový stav pri lete bez GPS fixu",
+      "2": "Uzamknúť ID lietadla",
+      "2Help": "Natrvalo uložiť prvé prijaté sériové číslo do riadiacej jednotky. Potom sa už nedá zmeniť."
+    },
+    "baroAcc": "Presnosť barometra",
+    "baroAccHelp": "Vertikálna presnosť barometra tak, ako je nainštalovaný. -1 ponechá neznámu.",
+    "px4Arm": "Kontrola pri armovaní",
+    "aircraft": "ID lietadla (vozidlo {{sysid}})",
+    "aircraftLead": "Každé vozidlo má svoje. ArduPilot ho potrebuje na armovanie, ak nie je ID uzamknuté v riadiacej jednotke. Nechajte prázdne, ak váš vysielač posiela vlastné sériové číslo.",
+    "uaType": "Typ lietadla",
+    "idType": "Typ ID",
+    "uasId": "ID lietadla",
+    "uasIdPlaceholder": "Nenastavené",
+    "serialHelp": "Tak, ako je vytlačené na lietadle alebo vysielači: 4-znakový kód výrobcu, znak dĺžky, potom sériové číslo (bez O a I).",
+    "uasIdHelp": "Až 20 znakov.",
+    "operator": "Prevádzkovateľ",
+    "send": "Odosielať vozidlám",
+    "sendHelp": "Vaša poloha a ID idú každému vozidlu s Remote ID, každú sekundu. Vozidlá bez neho nedostanú nič.",
+    "offNote": "Nič sa neodosiela. Vozidlá, ktoré vynucujú Remote ID, sa nearmujú.",
+    "offArmed": "Nič sa neodosiela. Armované vozidlo už nevysiela, kde ste.",
+    "region": "Pravidlá",
+    "regionHelp": {
+      "faa": "Pravidlá USA: vyžaduje sa vaša živá poloha.",
+      "eu": "Pravidlá EÚ a Veľkej Británie: číslo prevádzkovateľa s kontrolným znakom, povolené miesto vzletu alebo pevné miesto.",
+      "other": "Iné krajiny: ID sa odosielajú tak, ako sú zadané. Číslo prevádzkovateľa z EÚ alebo UK nikdy neodosiela svoje 3 tajné znaky."
+    },
+    "operatorId": "ID prevádzkovateľa",
+    "operatorIdHelp": {
+      "faa": "V USA voliteľné (registračné číslo FAA).",
+      "eu": "Vaše úplné číslo prevádzkovateľa z EÚ alebo UK s 3 tajnými znakmi na konci. Vysiela sa iba prvých 16 znakov.",
+      "other": "Vaše registračné číslo prevádzkovateľa, až 20 znakov. Pri čísle z EÚ alebo UK sa vysiela iba prvých 16 znakov."
+    },
+    "euBroadcast": "Platné. Vysiela sa ako {{id}}.",
+    "selfId": "Popis",
+    "selfIdHelp": "Voliteľné, až 23 znakov, vysiela sa tak, ako je („Mapovanie, pole 4“).",
+    "euCategory": "Kategória",
+    "euClass": "Trieda",
+    "location": "Poloha prevádzkovateľa",
+    "locationSource": "Z",
+    "faaLive": "Pravidlá USA: vaša živá poloha (GPS tu alebo poloha tohto počítača).",
+    "srcHelp": {
+      "live": "Vaša živá poloha: GPS na tomto počítači alebo v sieti, alebo poloha tohto počítača.",
+      "takeoff": "Domov (bod vzletu) každého vozidla.",
+      "fixed": "Bod, ktorý zadáte, napríklad miesto, kde na deň stojíte."
+    },
+    "point": "Bod",
+    "pointHelp": "Zemepisná šírka a dĺžka v stupňoch, výška v metroch nad morskou hladinou (voliteľné).",
+    "lat": "Zemepisná šírka",
+    "lon": "Zemepisná dĺžka",
+    "alt": "Výška m",
+    "badPoint": "Nie je to platná zemepisná šírka a dĺžka.",
+    "useMine": "Použiť moju polohu teraz",
+    "useHome": "Použiť domov vozidla"
+  }
+}

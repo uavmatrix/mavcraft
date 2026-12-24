@@ -1,0 +1,29 @@
+{
+  "title": "Prístup k letu",
+  "help": "Bez povolenia tento doplnok vidí každý dron, ale nemôže ním riadiť. Všetko, čo žiada, prechádza cez riadiacu bránu a dohľad {{appName}} v rámci limitov nastavených v časti Aplikácia › Doplnky › Limity pre lietajúce doplnky. Kedykoľvek môžete prevziať riadenie: zmena režimu, páčky alebo Návrat jeho úlohu pozastavia.",
+  "unverified": "Neoverený doplnok: smie lietať iba so simulátormi.",
+  "notAgreed": "Nesúhlasili ste, aby tento doplnok lietal s dronom. Najprv potvrďte súhlas v inštalačnom dialógu.",
+  "off": "Doplnok je vypnutý: povolenia platia, keď je zapnutý.",
+  "noVehicles": "Žiadne pripojené drony.",
+  "sim": "Simulátor",
+  "real": "Skutočný",
+  "realRefused": "Doplnky v tejto verzii nemôžu riadiť skutočné drony.",
+  "simTitle": "Overený simulátor: tomuto doplnku môžete povoliť lietanie s ním.",
+  "demo": "Demo",
+  "demoRefused": "Demo drony nie sú overené simulátory, takže ich doplnky nemôžu riadiť.",
+  "checking": "Kontrolujem…",
+  "checkingTitle": "Kontrolujem, či je tento dron simulátor. Doplnky môžu lietať iba s overenými simulátormi.",
+  "levelFor": "Čo smie tento doplnok robiť s {{name}}",
+  "level": {
+    "read": "Nie (iba pozerať)",
+    "supervised": "Pýtať sa pri každej úlohe",
+    "autonomous": "Bez pýtania"
+  },
+  "howLong": "Ako dlho",
+  "session": "Táto relácia",
+  "always": "Vždy",
+  "revoke": "Odobrať",
+  "revokeAll": "Odobrať všetko",
+  "flying": "{{plugin}} lieta s {{drone}}",
+  "needsApproval": "{{plugin}} žiada o let: {{what}}. Schváľte alebo zamietnite v hornom paneli."
+}

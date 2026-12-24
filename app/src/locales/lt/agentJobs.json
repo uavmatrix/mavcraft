@@ -1,0 +1,29 @@
+{
+  "title": "Agento užduotys",
+  "chipTitle": "Užduotys, kurių paprašė DI agentas",
+  "chipWaiting_one": "Agentas: patvirtinti?",
+  "chipWaiting_few": "Agentas: {{count}} laukia patvirtinimo",
+  "chipWaiting_many": "Agentas: {{count}} laukia patvirtinimo",
+  "chipWaiting_other": "Agentas: {{count}} laukia patvirtinimo",
+  "chipRunning_one": "Agentas skraido",
+  "chipRunning_few": "Agentas: {{count}} užduotys",
+  "chipRunning_many": "Agentas: {{count}} užduoties",
+  "chipRunning_other": "Agentas: {{count}} užduočių",
+  "chipDone": "Agentas",
+  "needsApproval": "DI agentas prašo skristi: {{what}}. Patvirtinkite arba atmeskite jį viršutinėje juostoje skiltyje Agentas.",
+  "untitled": "Užduotis {{id}}",
+  "approve": "Patvirtinti",
+  "reject": "Atmesti",
+  "stop": "Stabdyti",
+  "stopAll": "Stabdyti visas",
+  "status": {
+    "awaiting_approval": "Laukiama jūsų",
+    "running": "Vykdoma",
+    "done": "Atlikta",
+    "failed": "Sustabdyta patikros",
+    "aborted": "Sustabdyta",
+    "overridden": "Perėmėte valdymą",
+    "rejected": "Atmesta",
+    "expired": "Nepatvirtinta laiku"
+  }
+}

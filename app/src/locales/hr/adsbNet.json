@@ -1,0 +1,23 @@
+{
+  "needsKey": "{{name}} sada treba plaćeni API ključ",
+  "badKey": "{{name}} je odbio API ključ",
+  "refused": "{{name}} je odbio zahtjev (HTTP {{code}})",
+  "retryMin": "ponovni pokušaj za {{min}} min",
+  "fallbackKey": "{{from}} sada treba plaćeni API ključ, pa promet dolazi s {{to}}. Dodajte ključ ispod ili odaberite drugi izvor.",
+  "fallbackBadKey": "{{from}} je odbio vaš API ključ, pa promet dolazi s {{to}}. Provjerite ključ ispod.",
+  "fallbackRefused": "{{from}} je odbio zahtjev (HTTP {{code}}), pa promet dolazi s {{to}}.",
+  "serverError": "{{name}} ima problem na svojoj strani (HTTP {{code}})",
+  "notFound": "{{name}} više ne odgovara na ovaj zahtjev (HTTP 404); njihov API se možda promijenio",
+  "httpError": "{{name}} je odgovorio HTTP {{code}}",
+  "key": "API ključ",
+  "keyHelp": "Iz plaćenog plana airplanes.live. Pošiljatelji podataka dobivaju besplatan pristup s IP adrese svog prijemnika.",
+  "keySet": "Ključ je spremljen u sustavnom spremištu ključeva.",
+  "keyPlaceholder": "Zalijepite ključ",
+  "save": "Spremi",
+  "removeKey": "Ukloni ključ",
+  "keySaved": "airplanes.live ključ je spremljen u sustavnom spremištu ključeva.",
+  "keySession": "Ovdje nema spremišta ključeva: ključ se čuva dok se MavCraft ne zatvori.",
+  "keyRemoved": "airplanes.live ključ je uklonjen.",
+  "plans": "Planovi",
+  "termsPaid": "plaćeni API ključ, besplatno za pošiljatelje podataka"
+}

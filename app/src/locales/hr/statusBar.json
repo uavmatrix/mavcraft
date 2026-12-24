@@ -1,0 +1,13 @@
+{
+  "label": "Statusna traka",
+  "drawers": "Ploče",
+  "alt": "Visina",
+  "altTitle": "Visina iznad početnog položaja",
+  "speed": "GS",
+  "speedTitle": "Brzina nad tlom",
+  "climb": "VS",
+  "climbTitle": "Brzina penjanja",
+  "homeTitle": "Udaljenost do početnog položaja",
+  "loss": "Gubitak",
+  "lossTitle": "Gubitak paketa veze"
+}

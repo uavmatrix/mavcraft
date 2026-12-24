@@ -1,0 +1,392 @@
+{
+  "intro": "Provjerava serijski port, UDP port ili TCP adresu kao što bi to radila veza i kaže zašto se ne povezuje: nedostajući ili zauzet port, pogrešnu brzinu prijenosa (isprobava sve), GPS ili prijemnik umjesto kontrolera leta, radio koji ne čuje dron, dva vozila s jednim ID-om, potpisivanje i vatrozid.",
+  "kinds": {
+    "serial": "Serijski / USB",
+    "udp": "UDP slušanje",
+    "tcp": "TCP",
+    "udpout": "UDP slanje"
+  },
+  "anyBaud": "Isprobaj sve brzine prijenosa",
+  "baudHelp": "Brzina koju odaberete isprobava se prva.",
+  "udpHelp": "Sluša kao UDP veza; prvo zatvorite veze na ovom portu.",
+  "tcpHelp": "SITL, MAVProxy, WiFi mostovi (5760, 5762, 23).",
+  "udpoutHelp": "Šalje otkucaje tamo i čeka odgovor.",
+  "refreshPorts": "Ponovno traži portove",
+  "run": "Pokreni provjere",
+  "running": "Provjera…",
+  "seconds_one": "{{count}} s",
+  "seconds_few": "{{count}} s",
+  "seconds_other": "{{count}} s",
+  "step": {
+    "open": "Otvaranje…",
+    "baud": "Slušanje pri {{baud}} baud…",
+    "sik": "Upit radiju pri {{baud}} baud…",
+    "listen": "Slušanje…",
+    "connect": "Povezivanje…"
+  },
+  "verdict": {
+    "works": "Pronađena je radna veza",
+    "problem": "Pronađen je problem",
+    "nothing": "Ništa nije pronađeno",
+    "cancelled": "Zaustavljeno"
+  },
+  "verdictHelp": {
+    "works": "Povežite se s postavkama koje su radile.",
+    "problem": "Što je pronađeno i kako to popraviti nalazi se ispod.",
+    "nothing": "Nijedna provjera nije se mogla izvesti.",
+    "cancelled": "Provjere su zaustavljene prije kraja."
+  },
+  "connectWith": "Poveži s {{url}}",
+  "add": "Dodaj",
+  "addHelp": "Dodaj ovu vezu uz već povezane",
+  "added": "Veza je dodana",
+  "alreadyOpen": "Već povezano",
+  "howToFix": "Kako popraviti",
+  "variant": " Firmver: {{variant}}.",
+  "thisComputer": "IP adresa ovog računala",
+  "details": "Pojedinosti",
+  "took": "trajalo {{s}} s",
+  "copy": "Kopiraj izvješće",
+  "copied": "Kopirano",
+  "device": "Uređaj",
+  "deviceKind": {
+    "autopilot": "Kontroler leta (USB)",
+    "bootloader": "Bootloader kontrolera leta",
+    "stmVcp": "STM32 pločica (INAV, Betaflight ili ArduPilot)",
+    "adapter": "USB-serijski adapter ili telemetrijski radio",
+    "gps": "GPS prijemnik",
+    "esp": "ESP32 / ESP8266 pločica",
+    "bluetooth": "Bluetooth serijski port",
+    "other": "Serijski port"
+  },
+  "col": {
+    "baud": "Baud",
+    "heard": "Čuje se",
+    "bytes": "Bajtovi",
+    "frames": "Okviri",
+    "time": "Vrijeme"
+  },
+  "protocol": {
+    "mavlink": "MAVLink",
+    "msp": "MSP (INAV / Betaflight)",
+    "nmea": "NMEA GPS",
+    "ubx": "u-blox GPS",
+    "crsf": "CRSF prijemnik",
+    "text": "Tekst",
+    "unknown": "Bajtovi koji se ne dekodiraju",
+    "silent": "Ništa"
+  },
+  "poked": "poslan otkucaj",
+  "mavStats": "MAVLink 1: {{v1}} · MAVLink 2: {{v2}} · oštećeno: {{bad}} · potpisano: {{signed}}",
+  "heartbeats_one": "{{count}} otkucaj",
+  "heartbeats_few": "{{count}} otkucaja",
+  "heartbeats_other": "{{count}} otkucaja",
+  "signed": "potpisano",
+  "senders": "Pošiljatelji",
+  "packets_one": "{{count}} paket",
+  "packets_few": "{{count}} paketa",
+  "packets_other": "{{count}} paketa",
+  "sik": "SiK radio",
+  "remoteYes": "radio drona odgovara",
+  "remoteNo": "radio drona ne odgovara",
+  "portsHere": "Portovi na ovom računalu",
+  "checkThis": "Ne spaja se? Provjerite ovu vezu",
+  "checkHelp": "Otvorite Dijagnostiku veze na ovom portu ili adresi",
+  "action": {
+    "signing": "Otvori Potpisivanje",
+    "groundId": "Otvori MAVLink System ID",
+    "yourPosition": "Otvori Vaš položaj",
+    "radio": "Otvori Telemetrijski radio",
+    "firmware": "Otvori Firmver",
+    "pauseAndTest": "Zatvori tu vezu i provjeri"
+  },
+  "f": {
+    "vehicleFound": {
+      "title": "Pronađeno vozilo {{sysid}}: {{name}}",
+      "why": "Šalje otkucaje kao sustav {{sysid}}, komponenta {{compid}}."
+    },
+    "manyVehicles": {
+      "title": "{{count}} vozila na ovoj vezi (ID-ovi {{ids}})",
+      "why": "MavCraft prikazuje svako od njih; odaberite jedno pomoću birača vozila."
+    },
+    "isMsp": {
+      "title": "INAV ili Betaflight pločica (MSP)",
+      "why": "Odgovara MSP-om, a ne MAVLink-om.{{variant}}",
+      "fix": "Spojite se s protokolom postavljenim na MSP. To radi gumb Spoji na vrhu."
+    },
+    "wrongBaud": {
+      "title": "Pogrešna brzina prijenosa: govori pri {{found}}, a ne pri {{asked}}",
+      "why": "Pri {{asked}} baud bajtovi nemaju smisla; pri {{found}} dekodiraju se.",
+      "fix": "Spojite se pri {{found}} baud. To radi gumb Spoji na vrhu.\nIli promijenite brzinu porta kontrolera leta (SERIALn_BAUD) i brzinu serijskog radija na {{asked}}."
+    },
+    "signedNoKey": {
+      "title": "Vozilo potpisuje svoje poruke",
+      "why": "Stiglo je {{signed}} potpisanih poruka. Vozilo koje potpisuje može ignorirati nepotpisane naredbe, a MavCraft ne potpisuje (Potpisuj moje veze je isključeno).",
+      "fix": "Unesite ključ ili lozinku vozila u Veze › Napredno › Potpisivanje poruka i uključite Potpisuj moje veze.\nIli uklonite ključ s vozila preko USB-a."
+    },
+    "signedWrongKey": {
+      "title": "Ključ za potpisivanje se ne podudara",
+      "why": "Vozilo potpisuje drugim ključem od MavCraftova, pa odbacuje ono što MavCraft šalje, a MavCraft odbacuje ono što ono šalje.",
+      "fix": "Unesite ključ ili lozinku vozila u Veze › Napredno › Potpisivanje poruka."
+    },
+    "signedOk": {
+      "title": "Potpisano vašim ključem",
+      "why": "{{signed}} potpisanih poruka provjereno je MavCraftovim ključem."
+    },
+    "unsignedRejected": {
+      "title": "MavCraft odbacuje nepotpisane poruke ovog vozila",
+      "why": "Stiglo je {{unsigned}} nepotpisanih poruka, ali Prihvaćaj nepotpisane poruke je isključeno, pa ih veze MavCrafta odbacuju.",
+      "fix": "Postavite isti ključ na vozilo da potpisuje.\nIli uključite Prihvaćaj nepotpisane poruke u Veze › Napredno › Potpisivanje poruka."
+    },
+    "onlyGcs": {
+      "title": "Ovdje je samo zemaljska stanica (ID {{ids}}), bez vozila",
+      "why": "Jedini otkucaji dolaze od zemaljske stanice: druga aplikacija ili MAVProxy prosljeđuje vlastite poruke, ali iza nje nema vozila.",
+      "fix": "Provjerite je li usmjerivač ili prosljeđivač spojen na vozilo.\nProvjerite je li kontroler leta pod naponom i šalje li njegov port MAVLink."
+    },
+    "noVehicleHeartbeat": {
+      "title": "MAVLink, ali nema otkucaja vozila",
+      "why": "Poruke stižu (od {{senders}}), ali nema HEARTBEAT-a od vozila, pa ga MavCraft ne može dodati.",
+      "fix": "Na ArduPilotu postavite protokol porta na MAVLink2 (SERIALn_PROTOCOL = 2) i brzine streamova iznad 0; na PX4 provjerite MAV_n_MODE.\nUsmjerivač možda filtrira otkucaje."
+    },
+    "sysidClash": {
+      "title": "Dva vozila koriste isti ID ({{ids}})",
+      "why": "Poruke s jednim ID-om sustava dolaze od dva pošiljatelja: njihovi slijedni brojevi se isprepliću ili kažu da su različita vozila. MavCraft bi ih pomiješao u jedno.",
+      "fix": "Dajte svakom vozilu vlastiti ID: MAV_SYSID / SYSID_THISMAV na ArduPilotu, MAV_SYS_ID na PX4, zatim ga ponovno pokrenite."
+    },
+    "sameIdAsGcs": {
+      "title": "Vozilo koristi MavCraftov ID ({{sysid}})",
+      "why": "MavCraft također šalje kao sustav {{sysid}}, pa vozilo može smatrati MavCraftove poruke svojima i ignorirati ih.",
+      "fix": "Promijenite MAVLink System ID zemaljske stanice u Veze › Napredno.\nIli dajte vozilu drugi ID."
+    },
+    "otherGcsSameId": {
+      "title": "Druga zemaljska stanica koristi MavCraftov ID ({{sysid}})",
+      "why": "Dvije zemaljske stanice s jednim ID-om zbunjuju vozilo: prijenosi parametara i misija ne uspijevaju.",
+      "fix": "Dajte MavCraftu drugi MAVLink System ID u Veze › Napredno ili promijenite ID druge zemaljske stanice."
+    },
+    "badCrc": {
+      "title": "{{percent}} % poruka stiže oštećeno",
+      "why": "Njihove kontrolne sume su netočne: slaba radio veza, brzina prijenosa koja je gotovo ispravna, ili dugi ili neoklopljeni vodiči.",
+      "fix": "Provjerite antene i udaljenost.\nKoristite kraći ili oklopljeni kabel.\nIsprobajte nižu brzinu prijenosa na obje strane."
+    },
+    "duplicates": {
+      "title": "Svaka poruka stiže dvaput",
+      "why": "Dvije rute dovode isto vozilo ovamo, na primjer dva prosljeđivača, ili mavlink-router i MAVProxy zajedno.",
+      "fix": "Neka jedan prosljeđivač šalje na ovaj port."
+    },
+    "mavlink1": {
+      "title": "Samo MAVLink 1",
+      "why": "MavCraft od vozila čita samo MAVLink 2. Vozilo koje ostane na MAVLinku 1 neće se prikazati.",
+      "fix": "Postavite protokol porta na MAVLink2 (ArduPilot: SERIALn_PROTOCOL = 2, PX4: MAV_PROTO_VER = 2)."
+    },
+    "manySenders": {
+      "title": "{{count}} računala šalje na ovaj port",
+      "why": "Navedena su pod Pojedinosti. To je u redu ako je svako od njih drugo vozilo."
+    },
+    "isNmea": {
+      "title": "Ovo je GPS (NMEA pri {{baud}} baud)",
+      "why": "Šalje rečenice o položaju ({{kinds}}), a ne MAVLink. Nije kontroler leta.",
+      "fix": "Da biste svoj položaj prikazali na karti, koristite ga u Veze › Vaš položaj.\nDa biste spojili dron, odaberite njegov vlastiti port."
+    },
+    "isUbx": {
+      "title": "Ovo je u-blox GPS",
+      "why": "Govori u-blox binarni format (UBX), a ne MAVLink.",
+      "fix": "Kao RTK bazna stanica, koristite Konfiguracija › RTK korekcije.\nDa biste spojili dron, odaberite njegov vlastiti port."
+    },
+    "isCrsf": {
+      "title": "Ovo je CRSF prijemnik ili ExpressLRS / Crossfire modul",
+      "why": "Šalje CRSF (palice i kvalitetu veze), a ne MAVLink.",
+      "fix": "Za telemetriju preko ExpressLRS-a postavite način veze modula na MAVLink (ELRS 3.5 ili noviji) i port kontrolera leta na MAVLink2."
+    },
+    "isText": {
+      "title": "Port šalje tekst, a ne MAVLink",
+      "why": "Piše: „{{sample}}”. To je konzola, naredbeni redak, modem ili poruke pokretanja.",
+      "fix": "Odaberite MAVLink port kontrolera leta ili postavite protokol ovog porta na MAVLink2 na kontroleru leta.\nPrvo zatvorite naredbeni redak (CLI) pločice."
+    },
+    "noProtocol": {
+      "title": "Podaci stižu, ali se ništa ne dekodira",
+      "why": "Bajtovi stižu, ali nema MAVLinka, MSP-a, GPS-a ni CRSF-a ni pri jednoj uobičajenoj brzini prijenosa.",
+      "fix": "Provjerite brzinu porta na kontroleru leta (SERIALn_BAUD) i na radiju.\nSignal može biti invertiran (SBUS) ili port može koristiti drugi protokol."
+    },
+    "silentUsb": {
+      "title": "Pločica je spojena, ali ne šalje ništa",
+      "why": "USB port se otvorio, ali nije došao MAVLink, čak ni nakon što je MavCraft poslao otkucaj.",
+      "fix": "Pričekajte da završi pokretanje (do 10 s) ili je iskopčajte i ponovno priključite.\nProtokol USB porta možda nije MAVLink (SERIAL0_PROTOCOL na ArduPilotu).\nPločica koja je upravo flashirana možda je još u bootloaderu."
+    },
+    "silentUart": {
+      "title": "Ništa ne stiže na {{port}}",
+      "why": "Adapter radi, ali drugi kraj nije poslao ništa ni pri jednoj brzini prijenosa.",
+      "fix": "Je li dron pod naponom?\nZamijenite žice (TX na RX, RX na TX) i spojite masu.\nPostavite port kontrolera leta na MAVLink2 (SERIALn_PROTOCOL = 2) pri uobičajenoj brzini prijenosa."
+    },
+    "silentGps": {
+      "title": "GPS ništa ne šalje",
+      "why": "Port se otvorio, ali ništa nije stiglo ni pri jednoj brzini prijenosa.",
+      "fix": "Provjerite napajanje i ožičenje; neki GPS-ovi šalju tek nakon konfiguriranja."
+    },
+    "silent": {
+      "title": "Ništa ne stiže na {{port}}",
+      "why": "Port se otvorio, ali ništa nije stiglo ni pri jednoj brzini prijenosa.",
+      "fix": "Je li uređaj pod naponom i priključen?\nProvjerite ožičenje i postavke porta na drugom kraju."
+    },
+    "sikNoRemote": {
+      "title": "Vaš radio radi, ali ne čuje radio drona",
+      "why": "SiK radio na {{port}} odgovara ({{banner}}, NetID {{netid}}), ali njegov par na dronu ne odgovara.",
+      "fix": "Uključite dron.\nOba radija trebaju isti NetID, frekvenciju i brzinu zraka: usporedite ih u Alati › Telemetrijski radio.\nProvjerite antene i približite se."
+    },
+    "sikNoData": {
+      "title": "Radiji se čuju, ali kontroler leta ne šalje ništa",
+      "why": "Oba SiK radija odgovaraju ({{banner}}), pa radio-veza radi. Preko njih ne dolazi ništa s kontrolera leta.",
+      "fix": "Na kontroleru leta postavite port radija na MAVLink2 (SERIALn_PROTOCOL = 2) pri serijskoj brzini radija (obično 57600).\nProvjerite žice između radija drona i kontrolera leta (TX na RX)."
+    },
+    "portMissing": {
+      "title": "{{port}} nije na ovom računalu",
+      "why": "Bio je iskopčan ili sada ima drugo ime.",
+      "fix_windows": "Odaberite port ispod.\nAko uređaj nije na popisu, Windows možda treba njegov upravljački program (CP210x, CH340 ili FTDI): pogledajte u Upravitelju uređaja pod Ostali uređaji.\nNeki USB kabeli samo pune: isprobajte drugi.",
+      "fix_linux": "Odaberite port ispod.\nNakon priključivanja pokrenite dmesg da vidite što je sustav pronašao.\nNa Ubuntuu paket brltty može preuzeti CH340 adaptere: uklonite ga.",
+      "fix_macos": "Odaberite port ispod.\nCH340 adapteri na starijem macOS-u trebaju WCH upravljački program.\nNeki USB kabeli samo pune: isprobajte drugi."
+    },
+    "noPorts": {
+      "title": "Na ovom računalu nema serijskih portova",
+      "why": "Uređaj se uopće ne vidi.",
+      "fix_windows": "Ponovno ga priključite i isprobajte drugi USB kabel (neki samo pune).\nWindows možda treba njegov upravljački program (CP210x, CH340 ili FTDI): pogledajte u Upravitelju uređaja pod Ostali uređaji.",
+      "fix_linux": "Ponovno ga priključite i isprobajte drugi USB kabel (neki samo pune).\nNakon priključivanja pokrenite dmesg. Na Ubuntuu paket brltty može preuzeti CH340 adaptere: uklonite ga.",
+      "fix_macos": "Ponovno ga priključite i isprobajte drugi USB kabel (neki samo pune).\nCH340 adapteri na starijem macOS-u trebaju WCH upravljački program."
+    },
+    "portBusy": {
+      "title": "{{port}} koristi drugi program",
+      "why": "Serijski port istovremeno može otvoriti samo jedan program.",
+      "fix_windows": "Zatvorite Mission Planner, QGroundControl, MAVProxy, serijski terminal ili Arduino IDE, ili se tamo odspojite, pa provjerite ponovno.",
+      "fix_linux": "Zatvorite drugu zemaljsku stanicu ili terminal, pa provjerite ponovno. ModemManager također može na nekoliko sekundi zauzeti nove portove.",
+      "fix_macos": "Zatvorite drugu zemaljsku stanicu ili terminal, pa provjerite ponovno."
+    },
+    "permissionDenied": {
+      "title": "Nema dopuštenja za otvaranje {{port}}",
+      "why": "{{detail}}",
+      "fix_windows": "Zatvorite druge programe koji ga možda drže, pa provjerite ponovno.",
+      "fix_linux": "Dodajte sebe u grupu dialout: sudo usermod -aG dialout $USER, zatim se odjavite i ponovno prijavite.",
+      "fix_macos": "Provjerite da port ne drži drugi korisnik ili program."
+    },
+    "openFailed": {
+      "title": "Nije se moguće otvoriti",
+      "why": "{{detail}}",
+      "fix": "Iskopčajte uređaj, ponovno ga priključite i provjerite ponovno."
+    },
+    "readFailed": {
+      "title": "Čitanje s {{port}} nije uspjelo",
+      "why": "{{detail}}",
+      "fix": "Iskopčajte uređaj, ponovno ga priključite i provjerite ponovno."
+    },
+    "inBootloader": {
+      "title": "Pločica je u svom bootloaderu",
+      "why": "{{product}} je bootloader. Ostaje u njemu nekoliko sekundi nakon pokretanja ili nakon neuspjelog flashanja i ne šalje MAVLink.",
+      "fix": "Pričekajte nekoliko sekundi i provjerite ponovno.\nAko ostane, instalirajte firmver u Alati › Firmver."
+    },
+    "deviceGps": {
+      "title": "USB uređaj je u-blox GPS",
+      "why": "Tako kažu njegovi USB ID-ovi."
+    },
+    "deviceEsp": {
+      "title": "USB uređaj je ESP32 ili ESP8266",
+      "why": "WiFi mostovi (DroneBridge, ESP-Link) obično se spajaju preko WiFija (UDP ili TCP), a ne preko ovog porta."
+    },
+    "deviceBluetooth": {
+      "title": "Bluetooth serijski port",
+      "why": "Bluetooth uređaj mora biti uparen i uključen."
+    },
+    "udpBusy": {
+      "title": "UDP port {{port}} je već zauzet",
+      "why": "Drugi program sluša na njemu: Mission Planner, QGroundControl, MAVProxy ili mavlink-router.",
+      "fix": "Zatvorite ga ili neka prosljeđuje na drugi port (na primjer 14551) i sluša tamo."
+    },
+    "udpSilent": {
+      "title": "Ništa ne stiže na UDP port {{port}}",
+      "why": "Četiri sekunde nije stigao nijedan paket.",
+      "fix": "Vozilo ili usmjerivač moraju slati na {{ip}}, port {{port}}.\nDopustite MavCraftu kroz vatrozid (Windows pita prvi put; ako ste rekli ne, dopustite ga u Windows Defender vatrozidu).\nOba moraju biti na istoj mreži ili VPN-u."
+    },
+    "udpNotMavlink": {
+      "title": "Paketi stižu, ali nisu MAVLink",
+      "why": "Nešto drugo šalje na UDP port {{port}}.",
+      "fix": "Provjerite što šalje na ovaj port ili koristite drugi."
+    },
+    "tcpRefused": {
+      "title": "Na {{host}}:{{port}} ništa ne sluša",
+      "why": "Računalo je odgovorilo, ali je odbilo vezu.",
+      "fix": "Pokrenite SITL, MAVProxy ili most, ili provjerite broj porta.\nSITL na svakom portu prima jednu zemaljsku stanicu u isto vrijeme."
+    },
+    "tcpTimeout": {
+      "title": "Nema odgovora s {{host}}",
+      "why": "Veza je istekla: kriva adresa, uređaj je isključen ili na drugoj mreži, ili ga vatrozid blokira.",
+      "fix": "Provjerite IP adresu i je li oboje na istoj mreži."
+    },
+    "tcpFailed": {
+      "title": "Nije moguće se povezati s {{host}}:{{port}}",
+      "why": "{{detail}}"
+    },
+    "tcpClosed": {
+      "title": "{{host}}:{{port}} zatvorio je vezu",
+      "why": "Prihvatio je i odmah prekinuo. Poslužitelj koji prima jednog klijenta (kao SITL) možda već ima jednog.",
+      "fix": "Zatvorite drugu zemaljsku stanicu ili se spojite na njegov sljedeći port."
+    },
+    "tcpSilent": {
+      "title": "Povezano, ali ništa ne stiže",
+      "why": "{{host}}:{{port}} nije ništa poslao, čak ni nakon što je MavCraft poslao otkucaj.",
+      "fix": "Poslužitelj možda još nije spojen na vozilo: provjerite njegovu vezu."
+    },
+    "dnsFailed": {
+      "title": "Ne može se pronaći {{host}}",
+      "why": "Naziv se ne razrješava u adresu.",
+      "fix": "Provjerite pravopis ili koristite IP adresu."
+    },
+    "udpoutRefused": {
+      "title": "Na {{host}}:{{port}} ništa ne sluša",
+      "why": "Računalo tamo kaže da je UDP port zatvoren.",
+      "fix": "Provjerite broj porta i sluša li na njemu strana vozila."
+    },
+    "udpoutSilent": {
+      "title": "Nema odgovora s {{host}}:{{port}}",
+      "why": "MavCraft je četiri sekunde slao otkucaje i ništa nije vraćeno.",
+      "fix": "Provjerite adresu i port; vatrozid možda blokira odgovore."
+    },
+    "usedByMavcraft": {
+      "title": "MavCraft već ima ovo otvoreno",
+      "why": "Vezu {{link}} ga koristi. Za provjeru se ta veza zatvara tijekom provjere i ponovno otvara nakon nje.",
+      "fix": "Prvo disarmirajte: vozilo na toj vezi tijekom provjere nije dostupno."
+    }
+  },
+  "mavType": {
+    "generic": "općenit",
+    "plane": "avion",
+    "quadcopter": "quadkopter",
+    "coaxialHeli": "koaksijalni helikopter",
+    "helicopter": "helikopter",
+    "antennaTracker": "antenski tragač",
+    "groundStation": "zemaljska stanica",
+    "airship": "zračni brod",
+    "balloon": "balon",
+    "rocket": "raketa",
+    "rover": "rover",
+    "boat": "brod",
+    "submarine": "podmornica",
+    "hexacopter": "heksakopter",
+    "octocopter": "oktokopter",
+    "tricopter": "trikopter",
+    "flappingWing": "krilo s mahanjem",
+    "kite": "zmaj",
+    "companion": "prateće računalo",
+    "gimbal": "gimbal",
+    "parafoil": "parafoil",
+    "dodecacopter": "dodekakopter",
+    "camera": "kamera",
+    "chargingStation": "stanica za punjenje",
+    "servo": "servo",
+    "openDroneId": "Open Drone ID",
+    "decacopter": "dekakopter",
+    "battery": "baterija",
+    "parachute": "padobran",
+    "log": "zapisivač",
+    "winch": "vitlo",
+    "multirotor": "multirotor",
+    "illuminator": "rasvjeta",
+    "spacecraft": "svemirska letjelica",
+    "other": "tip {{n}}"
+  }
+}

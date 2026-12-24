@@ -1,0 +1,17 @@
+{
+  "takeoffAlt": "Visina polijetanja",
+  "frame": "Okvir visine",
+  "speed": "Brzina krstarenja (za vremena)",
+  "spline": "Vrsta putne točke",
+  "types": {
+    "straight": "Ravna",
+    "spline": "Spline"
+  },
+  "splineHelp": "Spline putne točke glatko zaobilaze svaku točku (ArduCopter i Rover).",
+  "holdS": "Zadržavanje na putnoj točki",
+  "acceptRadius": "Radijus prihvaćanja",
+  "acceptHelp": "0 koristi vlastitu postavku vozila (WP_RADIUS_M / WPNAV_RADIUS, WP_RADIUS).",
+  "verifyHeight": "Provjeri visinu",
+  "verifyHelp": "Nove putne točke iznad početnog položaja zadržavaju istu visinu iznad tla: dodaje se razlika terena do početnog položaja. Koristi izvor visine iznad.",
+  "appliesNew": "Ovo se primjenjuje na putne točke koje dodate od sada."
+}

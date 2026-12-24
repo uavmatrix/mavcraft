@@ -1,0 +1,54 @@
+{
+  "scriptValues": "Vrednosti skripte",
+  "scriptValueHelp": "{{name}}, šalje Lua skripta na vozilu. Prikazuje se dok ga vozilo šalje.",
+  "noScriptValues": "Vrednosti koje vaše Lua skripte šalju preko gcs:send_named_float se pojavljuju ovde.",
+  "title": "Oznake vozila",
+  "show": "Prikaži",
+  "modes": {
+    "off": "Isključeno",
+    "fleet": "Flota",
+    "always": "Uvek"
+  },
+  "showHelp": {
+    "off": "Nema oznake iznad vozila. Prelazite mišem preko vozila za njegove detalje.",
+    "fleet": "Oznaka iznad svakog vozila kada ih ima više, ili kada ste vozilu dali ime.",
+    "always": "Oznaka iznad svakog vozila, pa i ako je jedino."
+  },
+  "fields": "Oznaka prikazuje",
+  "fieldsHelp": "Oznake u floti se pomeraju u stranu ili se smanjuju na naziv, umesto da se prekrivaju.",
+  "field": {
+    "name": "Naziv",
+    "mode": "Režim",
+    "armed": "Armovano",
+    "alt": "Visina",
+    "speed": "Brzina",
+    "climb": "Penjanje",
+    "battery": "Baterija %",
+    "voltage": "Napon",
+    "gps": "GPS",
+    "home": "Do početnog položaja",
+    "wp": "Putna tačka",
+    "link": "Veza"
+  },
+  "fieldHelp": {
+    "name": "Ime vozila, iz Ime i boja u njegovom meniju",
+    "mode": "Režim leta",
+    "armed": "Armovano ili bezbedno",
+    "alt": "Visina iznad početnog položaja",
+    "speed": "Brzina nad tlom",
+    "climb": "Brzina penjanja ili spuštanja",
+    "battery": "Preostalo punjenje baterije, žuto na 30%, crveno na 15%",
+    "voltage": "Napon baterije",
+    "gps": "Sateliti, ili nema fiksiranja",
+    "home": "Rastojanje do početnog položaja",
+    "wp": "Trenutna putna tačka i rastojanje do nje, u misiji",
+    "link": "Kvalitet veze (primljeni paketi)"
+  },
+  "armedShort": "ARMOVANO",
+  "disarmedShort": "BEZBEDNO",
+  "noFix": "Nema fiksiranja",
+  "sats": "{{n}} sat",
+  "stale": "Veza zastarela",
+  "link": "Veza",
+  "noLink": "Nema veze"
+}

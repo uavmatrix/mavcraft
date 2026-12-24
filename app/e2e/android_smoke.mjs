@@ -97,9 +97,10 @@ const shot = (name) => {
   return page.screenshot({ path: `${out}/${name}.png` }).catch((e) => console.log("screenshot failed", e.message));
 };
 
-await page.waitForSelector("[data-fly-view]", { timeout: 60000 });
+// The first start has no vehicle: the start screen stands in for the Fly view.
+await page.waitForSelector("[data-testid=start-screen], [data-fly-view]", { timeout: 60000 });
 const mobile = await page.evaluate(() => document.documentElement.hasAttribute("data-mobile"));
-step("fly view loads, marked mobile", mobile);
+step("the app loads, marked mobile", mobile);
 await shot("1-start");
 
 // Connect to SITL on the host.
@@ -113,6 +114,10 @@ for (let i = 0; i < 60 && !heard; i++) {
     .catch((e) => (console.log("check failed:", e.message), false));
 }
 step("vehicle heard (mode shown in top bar)", heard);
+await page.waitForSelector("[data-fly-view]", { timeout: 30000 }).then(
+  () => step("fly view opens with the vehicle", true),
+  () => step("fly view opens with the vehicle", false),
+);
 await shot("2-connected");
 
 // View only: the core refuses what changes the vehicle.

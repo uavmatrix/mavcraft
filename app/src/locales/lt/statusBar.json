@@ -1,0 +1,13 @@
+{
+  "label": "Būsenos juosta",
+  "drawers": "Skydeliai",
+  "alt": "Alt",
+  "altTitle": "Aukštis virš namų",
+  "speed": "GS",
+  "speedTitle": "Greitis žemės atžvilgiu",
+  "climb": "VS",
+  "climbTitle": "Kilimo greitis",
+  "homeTitle": "Atstumas iki namų",
+  "loss": "Praradimas",
+  "lossTitle": "Ryšio paketų praradimas"
+}

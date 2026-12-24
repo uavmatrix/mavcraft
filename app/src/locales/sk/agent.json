@@ -1,0 +1,13 @@
+{
+  "maxAlt": "Najvyššia výška nad domovom",
+  "maxRadius": "Najďalej od domova",
+  "maxSpeed": "Najvyššia rýchlosť",
+  "minBattery": "Najnižšia batéria",
+  "minBatteryHelp": "Pod touto hodnotou sa nezačne žiadny nový pohyb a úloha sa vráti domov.",
+  "maxTilt": "Najväčší náklon (multikoptéry)",
+  "maxJob": "Najdlhšia úloha",
+  "copied": "Skopírované",
+  "copyFailed": "Nepodarilo sa skopírovať",
+  "limitsTitle": "Limity pre pluginy, ktoré lietajú",
+  "limitsNote": "Každý plugin, ktorý lieta, vrátane Agent MCP, zostáva v týchto limitoch: vynucuje ich brána príkazov a dohliadač aplikácie {{appName}}. Povoľte každý dron na stránke pluginu v časti Prístup k letu."
+}

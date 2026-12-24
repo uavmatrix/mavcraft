@@ -1,0 +1,23 @@
+{
+  "needsKey": "{{name}} dabar reikalauja mokamo API rakto",
+  "badKey": "{{name}} atmetė API raktą",
+  "refused": "{{name}} atmetė užklausą (HTTP {{code}})",
+  "retryMin": "bandoma dar kartą po {{min}} min",
+  "fallbackKey": "{{from}} dabar reikalauja mokamo API rakto, todėl srautas ateina iš {{to}}. Pridėkite raktą žemiau arba pasirinkite kitą šaltinį.",
+  "fallbackBadKey": "{{from}} atmetė jūsų API raktą, todėl srautas ateina iš {{to}}. Patikrinkite raktą žemiau.",
+  "fallbackRefused": "{{from}} atmetė užklausą (HTTP {{code}}), todėl srautas ateina iš {{to}}.",
+  "serverError": "{{name}} turi problemą savo pusėje (HTTP {{code}})",
+  "notFound": "{{name}} nebeatsako į šią užklausą (HTTP 404); galbūt pasikeitė jo API",
+  "httpError": "{{name}} atsakė HTTP {{code}}",
+  "key": "API raktas",
+  "keyHelp": "Iš mokamo airplanes.live plano. Siųstuvai gauna nemokamą prieigą pagal savo imtuvo IP.",
+  "keySet": "Raktas įrašytas sistemos raktų saugykloje.",
+  "keyPlaceholder": "Įklijuokite raktą",
+  "save": "Įrašyti",
+  "removeKey": "Pašalinti raktą",
+  "keySaved": "airplanes.live raktas įrašytas sistemos raktų saugykloje.",
+  "keySession": "Čia raktų saugyklos nėra: raktas saugomas, kol MavCraft uždaromas.",
+  "keyRemoved": "airplanes.live raktas pašalintas.",
+  "plans": "Planai",
+  "termsPaid": "mokamas API raktas, nemokamai siųstuvams"
+}

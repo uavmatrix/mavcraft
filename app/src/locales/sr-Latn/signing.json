@@ -1,0 +1,23 @@
+{
+  "title": "Potpisivanje poruka",
+  "help": "MAVLink 2 potpisivanje: samo zemaljske stanice sa istim ključem mogu da komanduju vozilom. Prvo postavite ključ na vozilu, pa ovde uključite potpisivanje.",
+  "passphrase": "Lozinka",
+  "passphrasePlaceholder": "Ukucajte lozinku",
+  "fromPassphrase": "Napravi ključ",
+  "random": "Nasumični ključ",
+  "key": "Ključ",
+  "show": "Prikaži",
+  "hide": "Sakrij",
+  "keyHelp": "64 heksadecimalne cifre. Ista lozinka daje isti ključ kao u Mission Planner-u. Čuva se samo na ovom računaru.",
+  "sendKey": "Pošalji ključ vozilu",
+  "removeKey": "Ukloni ključ sa vozila",
+  "sent": "Ključ poslat. Uključite potpisivanje i ponovo se povežite.",
+  "removed": "Ključ je uklonjen sa vozila.",
+  "sign": "Potpiši moje veze",
+  "allowUnsigned": "Prihvati nepotpisane poruke",
+  "allowUnsignedHelp": "Ostavite ovo uključeno dok neka vozila ili radio uređaji nemaju ključ.",
+  "applies": "Važi za veze otvorene od sada.",
+  "reconnect": "Ponovo se poveži sada",
+  "noVehicle": "Povežite se sa vozilom da mu pošaljete ključ.",
+  "badKey": "Još nije važeći ključ."
+}

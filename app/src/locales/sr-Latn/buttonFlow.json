@@ -1,0 +1,9 @@
+{
+  "title": "Dugmad",
+  "row": "Red",
+  "column": "Kolona",
+  "grid": "Mreža",
+  "cols": "Kolone dugmadi",
+  "colsN": "{{n}} kolona",
+  "inGroup": "Dugmad u {{name}}"
+}

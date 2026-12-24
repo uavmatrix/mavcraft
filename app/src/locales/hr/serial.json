@@ -1,0 +1,38 @@
+{
+  "lead": "Na što govori svaki serijski port kontrolera leta: telemetrijski radiji i pomoćna računala (MAVLink), GPS, RC prijemnici, ESC telemetrija i više. Promjene se primjenjuju nakon ponovnog pokretanja.",
+  "board": "Pločica",
+  "unknownBoard": "nepoznato",
+  "thisLink": "Ova veza:",
+  "finding": "traženje porta…",
+  "notFound": "port nije poznat",
+  "found": {
+    "probe": "provjereno s vozilom",
+    "usb": "USB veza",
+    "unknown": "nije se moglo utvrditi"
+  },
+  "checkAgain": "Provjeri ponovno",
+  "unknownHelp": "MavCraft nije mogao utvrditi kroz koji port teče ova veza (port može ignorirati zahtjeve za brzinu toka). Svaki MAVLink port tretira se kao da bi ga mogao nositi: provjerite prije promjene.",
+  "note": {
+    "rcinTwice": "Više od jednog porta postavljeno je na RCIN. ArduPilot čita RC prijemnik samo s jednog porta.",
+    "usbNotMavlink": "SERIAL0 (obično USB) nije postavljen na MAVLink, pa se zemaljska stanica ne može povezati preko USB-a.",
+    "noMavlink": "Nijedan port nije postavljen na MAVLink: nijedna zemaljska stanica se ne može povezati nakon ponovnog pokretanja."
+  },
+  "rebootPending": "Ponovno pokrenite da primijenite promjene na {{ports}}.",
+  "rebootConfirm": "Ponovno pokrenuti kontroler leta sada? Veza se prekida na nekoliko sekundi.",
+  "reboot": "Ponovno pokreni",
+  "port": "Port",
+  "connector": "Konektor",
+  "protocol": "Protokol",
+  "baud": "Baud",
+  "options": "Opcije",
+  "noOptions": "Ništa",
+  "pendingOne": "Promijenjeno: primjenjuje se nakon ponovnog pokretanja",
+  "channelHelp": "MAVLink kanal: njegove brzine toka su parametri SRn (4.7: MAVn+1)",
+  "autoBaud": "Ovaj protokol sam otkriva baud brzinu; postavka se ne koristi.",
+  "thisLinkChip": "Ova veza",
+  "lockedHelp": "MavCraft je povezan preko ovog porta. Otključajte za promjenu.",
+  "unlockedHelp": "Otključano: promjena može prekinuti ovu vezu nakon ponovnog pokretanja. Kliknite za ponovno zaključavanje.",
+  "maybeChip": "Možda ova veza",
+  "maybeHelp": "MavCraft nije mogao utvrditi kroz koji port je povezan, a ovaj port govori MAVLink.",
+  "footer": "Nazivi konektora dolaze iz ArduPilotove definicije ove ploče. Ploče drugih proizvođača mogu imati drugačije natpise na kućištu."
+}

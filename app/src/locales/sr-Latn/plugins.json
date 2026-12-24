@@ -1,0 +1,424 @@
+{
+  "title": "Dodaci",
+  "search": "Pretraži dodatke",
+  "cat": {
+    "maps": "Mape",
+    "planning": "Planiranje",
+    "hardware": "Hardver",
+    "marine": "Pomorski",
+    "weather": "Vreme",
+    "video": "Video",
+    "tools": "Alati",
+    "themes": "Teme",
+    "ai": "AI",
+    "other": "Ostalo"
+  },
+  "official": "zvanični",
+  "reviewed": "pregledan",
+  "unverified": "Neproveren",
+  "unverifiedText": "Učitan iz fascikle na ovom računaru, ne iz registra dodataka. Radi samo sa simulatorima, demo-verzijom ili reprodukcijom, osim ako ne dozvolite neproverene dodatke na pravim dronovima u Aplikacija › Dodaci.",
+  "builtIn": "ugrađen",
+  "broken": "ne može da se pročita",
+  "flies": "Leti dronom",
+  "fliesNote": "Može da šalje komande leta. Svaka prolazi kroz kapiju komandi i nadzornika {{appName}}-a, a vi birate za svaki dron šta sme da radi.",
+  "blocked": "Blokiran",
+  "blockedText": "Registar je blokirao ovaj dodatak. Isključen je i ne može ponovo da se uključi.",
+  "on": "Uključeno",
+  "offShort": "Isključeno",
+  "updateTo": "Ažuriraj na {{v}}",
+  "update": "Ažuriraj",
+  "updateArmed": "Ažuriranja čekaju dok svi dronovi ne budu disarmovani.",
+  "install": {
+    "title": "Instalirati {{name}}?",
+    "updateTitle": "Ažurirati {{name}}?",
+    "button": "Instaliraj",
+    "able": "Moći će da",
+    "nothing": "Ništa osim prikazivanja sopstvenog sadržaja.",
+    "cant": "Ne može da šalje komande leta niti da upisuje parametre.",
+    "communityTitle": "Dodatak zajednice.",
+    "communityText": "Napravio ga je drugi korisnik, ne UAVmatrix. UAVmatrix ga nije u potpunosti testirao i ne može da garantuje da radi bezbedno sa vašim dronom. Najpre ga probajte u simulatoru.",
+    "riskTick": "Razumem rizike i koristim ovaj dodatak na sopstvenu odgovornost.",
+    "fliesText": "Ovaj dodatak može da leti vašim dronovima. Njegove komande prolaze kroz kapiju komandi i nadzornika {{appName}}-a, a ništa ne leti dok ga ne dozvolite za dron. Možete ga zaustaviti u bilo kom trenutku.",
+    "flyTick": "Razumem da ovaj dodatak može da šalje komande leta dronovima koje mu dozvolim.",
+    "offAnytime": "Možete ga isključiti u bilo kom trenutku u Aplikacija › Dodaci.",
+    "fullText": "Ovaj dodatak pokreće sopstveni program na ovom računaru sa punim pravima vašeg korisničkog naloga. Može da čita, menja i šalje vaše datoteke, koristi mrežu i uređaje i radi dok je dodatak uključen. Instalirajte ga samo ako verujete njegovom autoru.",
+    "fullTick": "Razumem da ovaj program može sve što može moj korisnički nalog."
+  },
+  "installing": "Instalira se…",
+  "turnOn": "Uključi",
+  "turnOff": "Isključi",
+  "turnedOn": "{{name}} je uključen.",
+  "turnedOff": "{{name}} je isključen.",
+  "remove": "Ukloni",
+  "rollback": "Vrati na {{v}}",
+  "source": "Izvor",
+  "permissions": "Dozvole",
+  "permissionsDetails": "Detalji i dozvole",
+  "newPerm": "novo",
+  "perm": {
+    "telemetry_read": {
+      "title": "Čitanje telemetrije",
+      "what": "položaj, visina, brzina, baterija i režim vaših dronova"
+    },
+    "gadget": {
+      "title": "Dodavanje gadžeta",
+      "what": "{{list}}"
+    },
+    "notify": {
+      "title": "Prikazivanje poruka",
+      "what": "kratki iskačući prozori sa njegovim imenom"
+    },
+    "storage": {
+      "title": "Čuvanje sopstvenih podešavanja",
+      "what": "mala memorija na ovom računaru"
+    },
+    "net": {
+      "title": "Pristup internetu",
+      "what": "samo {{list}}"
+    },
+    "service": {
+      "title": "Rad u pozadini",
+      "what": "stranica bez prozora nastavlja da radi dok je dodatak uključen"
+    },
+    "params_propose": {
+      "title": "Predlaganje promena parametara",
+      "what": "pregledate ih u Parametrima; ništa se ne upisuje dok ne pritisnete Upiši"
+    },
+    "mission_propose": {
+      "title": "Predlaganje misija",
+      "what": "pregledate ih u Planu; ništa se ne šalje dok ne pritisnete Upiši"
+    },
+    "local_server": {
+      "title": "Osluškivanje na ovom računaru",
+      "what": "samo za programe na ovom računaru (127.0.0.1), uz tajni token"
+    },
+    "vehicle_scripts": {
+      "title": "Postavljanje Lua skripti na dron",
+      "what": "samo kad pritisnete Instaliraj dok su svi dronovi disarmovani; izvršavaju se na kontroleru leta"
+    },
+    "flight_command": {
+      "title": "Upravljanje letom drona",
+      "what": "režimi, poletanje, odlazak na tačku, misije, povratak i sletanje, kroz kapiju komandi, samo na dronovima koje dozvolite"
+    },
+    "ui_replace": {
+      "title": "Zamena ugrađenih prikaza",
+      "what": "može da prikaže sopstvenu stranicu umesto {{list}}, samo kad je uključite; traka vas uvek vraća nazad"
+    },
+    "device_port": {
+      "title": "Korišćenje porta uređaja",
+      "what": "samo {{list}} koji izaberete na njegovoj stranici; bez dronova, datoteka i interneta"
+    },
+    "system_full": {
+      "title": "Potpuni pristup ovom računaru",
+      "what": "pokreće sopstveni program sa pravima vašeg korisničkog naloga; {{appName}} ne može da ograniči šta radi"
+    },
+    "map_layer": {
+      "title": "Crtanje po mapama",
+      "what": "sopstveni oblici na {{list}}, na svakoj mapi"
+    },
+    "plan_check": {
+      "title": "Provera vaših planova",
+      "what": "čita plan u Planu i dodaje nalaze u svoju proveru vazdušnog prostora"
+    },
+    "preflight_item": {
+      "title": "Dodavanje stavke pre leta",
+      "what": "jedna automatska stavka na listi provere pre leta"
+    },
+    "logs_read": {
+      "title": "Čitanje zapisa letova",
+      "what": "zapisi na ovom računaru, kao brojevi i događaji, bez položaja"
+    },
+    "vehicle_files": {
+      "title": "Čitanje datoteka drona i predlaganje izmena",
+      "what": "samo dok je disarmovan; vidite svaku izmenu, a ništa se ne upisuje dok ne pritisnete Napravi izmene"
+    }
+  },
+  "info": {
+    "version": "Verzija",
+    "needs": "traži {{req}}",
+    "kind": "Vrsta",
+    "licence": "Licenca",
+    "worksWith": "Radi sa",
+    "any": "Bilo koji dron",
+    "id": "ID"
+  },
+  "kind": {
+    "ui": "Gadžeti i stranice u peščaniku",
+    "pack": "Samo podaci, ništa se ne izvršava",
+    "native": "Ugrađeno u {{appName}}",
+    "driver": "Upravljački program uređaja: radi u peščaniku na jednom portu koji izaberete",
+    "program": "Program sa punim pristupom na ovom računaru"
+  },
+  "veh": {
+    "copter": "Multikopter",
+    "plane": "Avion",
+    "vtol": "VTOL",
+    "heli": "Helikopter",
+    "rover": "Rover",
+    "boat": "Brod",
+    "sub": "Podmornica",
+    "tracker": "Antenski tragač",
+    "other": "Ostalo"
+  },
+  "fw": {
+    "ardupilot": "ArduPilot",
+    "px4": "PX4",
+    "inav": "INAV",
+    "betaflight": "Betaflight"
+  },
+  "listFetched": "Lista od {{time}}",
+  "listError": "Lista dodataka nije učitana: {{error}}",
+  "refresh": "Ponovo proveri registar",
+  "nothingFound": "Nijedan dodatak ne odgovara.",
+  "pickOne": "Izaberite dodatak da vidite šta radi.",
+  "devHint": "Pravite dodatak? Učitajte ga iz fascikle da ga isprobate sa simulatorom.",
+  "loadFolder": "Učitaj iz fascikle…",
+  "safeStart": "Bezbedno pokretanje: {{appName}} je pokrenut sa --no-plugins, pa su svi dodaci isključeni.",
+  "allOff": "Svi dodaci isključeni",
+  "allOffHelp": "Zaustavlja sve dodatke odjednom, uključujući Agent MCP. Njihovi gadžeti zadržavaju svoje mesto.",
+  "allOffBanner": "Svi dodaci su isključeni (Aplikacija › Dodaci).",
+  "allowUnverified": "Neprovereni dodaci na pravim dronovima",
+  "allowUnverifiedHelp": "Isključeno: dodaci učitani iz fascikle rade samo sa simulatorima, demo-verzijom ili reprodukcijom.",
+  "noneInstalled": "Nijedan dodatak nije instaliran.",
+  "openPage": "Otvori Dodatke",
+  "menu": "Meni dodatka",
+  "failed": "Dodatak: {{error}}",
+  "gadget": {
+    "aria": "Gadžet dodatka",
+    "from": "Iz dodatka {{name}}",
+    "addHint": "Iz dodatka {{name}}",
+    "menu": "Gadžet dodatka",
+    "reload": "Učitaj ponovo",
+    "remove": "Ukloni gadžet",
+    "missing": "Ovaj dodatak nije instaliran.",
+    "off": "Dodatak isključen",
+    "safe": "Bezbedno pokretanje: dodaci su isključeni",
+    "left": "Ovaj dodatak je napustio svoju stranicu, pa je zaustavljen.",
+    "unverified": "Neproveren dodatak: samo sa simulatorima, demo-verzijom ili reprodukcijom.",
+    "blocked": "Registar je blokirao ovaj dodatak."
+  },
+  "addsList": {
+    "title": "Šta dodaje",
+    "place": {
+      "settings": "Niže na ovoj stranici"
+    },
+    "show": "Prikaži",
+    "addToFly": "Dodaj na {{view}}",
+    "open": "Otvori",
+    "turnOnFirst": "Uključite ga da koristite ove veze.",
+    "settingsOff": "Instalirajte ga i uključite da promenite ova podešavanja.",
+    "kind": {
+      "settings": "Podešavanja",
+      "gadget": "Gadžet",
+      "chip": "Čip u gornjoj traci",
+      "menu": "Stavka menija",
+      "view": "Prikaz",
+      "map": "Sloj mape",
+      "server": "Lokalni server",
+      "action": "Radnja",
+      "theme": "Tema boja",
+      "hud": "Raspored HUD-a",
+      "checklist": "Lista provera pre leta",
+      "script": "Lua skripta",
+      "other": "Ostalo",
+      "replace": "Zamenjuje prikaz",
+      "value": "Vrednost",
+      "voice": "Snimljeni glas"
+    }
+  },
+  "simOnlyBadge": "Samo simulatori",
+  "simOnlyText": "U ovoj alfa verziji komanduje samo simulatorima. Pravi dronovi ostaju samo za čitanje: može da ih vidi, ali ne i da ih leti.",
+  "content": {
+    "pluginTheme": "Tema dodatka",
+    "noPluginTheme": "Nijedna",
+    "place": {
+      "hud": "HUD, za njegov tip vozila"
+    },
+    "layers": "Slojevi dodatka",
+    "layersOn": "{{on}} od {{count}} uključeno",
+    "use": "Koristi",
+    "inUse": "U upotrebi",
+    "useHud": "Koristi na HUD-u",
+    "hudSet": "Raspored HUD-a postavljen za {{vehicle}}",
+    "show": "Prikaži",
+    "hide": "Sakrij",
+    "added": "Dodato",
+    "addToPreflight": "Dodaj u proveru pre leta",
+    "checklistAdded": "{{name}} je dodato na listu provere pre leta",
+    "install": "Instaliraj na dron",
+    "disarmFirst": "Prvo disarmujte sve dronove",
+    "scriptInstalled": "{{file}} je instalirano. Izvršava se kad skripting ponovo krene.",
+    "addFromPlugin": "Dodaj stavke iz dodatka…",
+    "noVehicle": "Prvo povežite dron",
+    "ardupilotOnly": "Lua skripte se izvršavaju samo na ArduPilot-u",
+    "wrongVehicle": "Ova skripta nije napravljena za ovaj tip vozila",
+    "vehicleChanged": "Izabran je drugi dron; ništa nije instalirano",
+    "run": "Pokreni",
+    "cssRefused": "{{name}}: stil teme nije primenjen ({{error}})",
+    "playSample": "Pusti uzorak",
+    "sampleFailed": "Uzorak nije moguće pustiti. Proverite izlaz zvuka ili mrežu."
+  },
+  "commandPlace": {
+    "palette": "Ctrl+K",
+    "map": "Meni desnog klika na mapi",
+    "vehicle": "Meni vozila"
+  },
+  "commandNoFrame": "Ništa iz dodatka {{plugin}} nije pokrenuto da ovo preuzme. Najpre prikažite njegov gadžet.",
+  "proposal": {
+    "title": "{{plugin}} predlaže",
+    "params_one": "{{count}} promena parametra",
+    "params_few": "{{count}} promene parametara",
+    "params_other": "{{count}} promena parametara",
+    "mission_one": "Misija sa {{count}} stavkom",
+    "mission_few": "Misija sa {{count}} stavke",
+    "mission_other": "Misija sa {{count}} stavki",
+    "paramsHint": "Pregled ih stavlja u Parametre kao nesačuvane izmene. Ništa se ne menja na dronu dok ne pritisnete Upiši.",
+    "missionHint": "Pregled zamenjuje plan u Planu ovim, nesačuvanim. Ništa se ne šalje dok ne pritisnete Upiši.",
+    "review": "Pregledaj",
+    "dismiss": "Odbaci",
+    "more_one": "još {{count}}",
+    "more_few": "još {{count}}",
+    "more_other": "još {{count}}",
+    "otherVehicle": "Ovo je napravljeno za drugi dron.",
+    "busy": "Prvo završite kalibraciju.",
+    "stagedHint": "Predložio {{plugin}}; šalje se tek kad pritisnete Upiši",
+    "files_one": "{{count}} izmena datoteka drona",
+    "files_few": "{{count}} izmene datoteka drona",
+    "files_other": "{{count}} izmena datoteka drona",
+    "filesHint": "Pregled prikazuje svaku datoteku. Ništa se ne menja na dronu dok se tamo ne složite."
+  },
+  "files": {
+    "title": "Izmena datoteka na {{name}}",
+    "from": "Predložio {{plugin}}",
+    "new": "Nova datoteka",
+    "replace": "Zamenjuje datoteku veličine {{size}}",
+    "delete": "Briše datoteku veličine {{size}}",
+    "mkdir": "Nova fascikla",
+    "rename": "Preimenovano u {{to}}",
+    "notText": "Nije tekstualna datoteka, pa njen sadržaj ne može da se prikaže.",
+    "empty": "Datoteka je prazna.",
+    "scripts": "Lua skripte se izvršavaju na kontroleru leta i mogu sve što autopilot može. Složite se samo ako im verujete.",
+    "armed": "Prvo disarmujte dron.",
+    "apply": "Napravi izmene",
+    "sending": "Šalje se {{path}}",
+    "working": "Pravljenje izmena",
+    "done": "Gotovo. Izmene su na dronu.",
+    "failed_one": "Zaustavljeno posle {{count}} izmena.",
+    "failed_few": "Zaustavljeno posle {{count}} izmene.",
+    "failed_other": "Zaustavljeno posle {{count}} izmena."
+  },
+  "suggest": "Predložite dodatak",
+  "howToBuild": "Kako se pravi jedan",
+  "replace": {
+    "shownBy": "Prikazuje {{name}}",
+    "useBuiltIn": "Koristi ugrađeni prikaz",
+    "useInstead": "Koristi umesto {{view}}",
+    "isOn": "u upotrebi",
+    "otherOn": "{{name}} je tamo sada prikazan"
+  },
+  "safety": {
+    "title": "Bezbednost",
+    "armedN": "{{n}} armovano",
+    "flying": "{{name}} leti",
+    "stop": "Zaustavi",
+    "allOffAsk": "Isključiti sve dodatke?",
+    "allOffYes": "Isključi sve",
+    "cancel": "Otkaži"
+  },
+  "driver": {
+    "title": "Port uređaja",
+    "portKind": {
+      "serial": "Čita uređaj na serijskom portu ovog računara.",
+      "udp": "Komunicira sa uređajem preko UDP-a: lokalni port za osluškivanje ili host:port uređaja.",
+      "tcp": "Povezuje se sa uređajem preko TCP-a na host:port."
+    },
+    "portName": {
+      "serial": "serijski port",
+      "udp": "UDP utičnica",
+      "tcp": "TCP veza"
+    },
+    "pickPort": "Izaberite port…",
+    "refreshPorts": "Ponovo potraži portove",
+    "baud": "Brzina (bauda)",
+    "start": "Pokreni",
+    "stop": "Zaustavi",
+    "state": {
+      "stopped": "Zaustavljeno",
+      "starting": "Pokretanje…",
+      "running": "Radi · {{rate}} vrednosti/s",
+      "retrying": "Zaustavljeno zbog greške · pokušava ponovo za {{s}} s (pokušaj {{n}} od 3)",
+      "failed": "Zaustavljeno posle 3 pokušaja"
+    },
+    "held": {
+      "off": "Čeka se: uključite dodatak (dodaci su isključeni u bezbednom pokretanju)",
+      "notDriver": "Čeka se: ovaj dodatak nema upravljački program",
+      "notGranted": "Čeka se: prvo se složite sa njegovim novim dozvolama",
+      "unverified": "Pauzirano: neproveren dodatak radi samo sa simulatorima, demo-verzijom ili reprodukcijom",
+      "noPort": "Prvo izaberite port",
+      "portInUse": "Pauzirano: veza sa dronom koristi ovaj port",
+      "desktop": "Upravljački programi rade samo na stonim računarima"
+    },
+    "lastError": "Poslednja greška: {{error}}",
+    "failedHelp": "Ostaje zaustavljen. Proverite uređaj i port, pa pritisnite Pokreni.",
+    "log": "Zapis upravljačkog programa",
+    "sandbox": "Upravljački program radi u peščaniku u {{appName}}-u, sa ograničenim procesorom i memorijom. Dobija samo ovaj port: bez dronova, komandi leta, datoteka ili interneta.",
+    "desktopOnly": "Upravljački programi rade samo na stonim računarima.",
+    "valueLabel": "{{name}} ({{plugin}})",
+    "pickerGroup": "Vrednosti dodataka"
+  },
+  "fullAccess": "Potpuni pristup ovom računaru",
+  "fullAccessText": "Pokreće sopstveni program sa pravima vašeg korisničkog naloga: može da čita i menja vaše datoteke, koristi mrežu i uređaje i da radi sve što vi možete. {{appName}} ga ne može staviti u peščanik.",
+  "fullAccessNote": "Njegov program može sve što može vaš korisnički nalog. Njegove komande leta i dalje prolaze kroz kapiju komandi {{appName}}-a. Dodaci sa punim pristupom u registru su otvorenog koda i pregleda ih održavalac.",
+  "unverifiedNativeText": "Učitan iz fascikle na ovom računaru, ne iz registra dodataka. Njegov program počinje da radi tek kad uključite Pokreni neproverene dodatke sa punim pristupom u Aplikacija › Dodaci, i nikad dok je pravi dron povezan.",
+  "allowUnverifiedNative": "Pokreni neproverene dodatke sa punim pristupom",
+  "allowUnverifiedNativeHelp": "Za razvojne programere dodataka. Isključeno: programi dodataka sa punim pristupom učitanih iz fascikle se ne pokreću. Uključeno: pokreću se, ali nikad dok je pravi dron povezan.",
+  "native": {
+    "title": "Program",
+    "start": "Pokreni",
+    "stop": "Zaustavi",
+    "state": {
+      "running": "Radi",
+      "runningPid": "Radi · proces {{pid}}",
+      "stopped": "Zaustavljeno",
+      "stoppedWait": "Zaustavljeno · pritisnite Pokreni da ga ponovo pokrenete",
+      "retrying": "Završeno greškom · ponovo se pokreće za {{s}} s (pokušaj {{n}} od 3)",
+      "failed": "Zaustavljeno posle 3 pokušaja"
+    },
+    "held": {
+      "off": "Čeka se: uključite dodatak (dodaci su isključeni u bezbednom pokretanju)",
+      "notGranted": "Čeka se: prvo se složite sa njegovim dozvolama",
+      "noProgram": "Ovaj dodatak nema program za ovaj računar",
+      "unverified": "Pauzirano: uključite Pokreni neproverene dodatke sa punim pristupom u Aplikacija › Dodaci",
+      "realVehicle": "Pauzirano: neprovereni dodaci sa punim pristupom nikad ne rade dok je pravi dron povezan",
+      "tampered": "Nije pokrenuto: njegov program je promenjen posle instalacije. Instalirajte dodatak ponovo.",
+      "desktop": "Dodaci sa punim pristupom rade samo na stonim računarima"
+    },
+    "restarts": "Ponovna pokretanja posle pada: {{n}}",
+    "failedHelp": "Ostaje zaustavljen. Proverite njegov zapis, pa pritisnite Pokreni.",
+    "log": "Zapis programa",
+    "rules": "Njegove komande leta idu samo kroz kapiju komandi, do dronova koje dozvolite. Bezbedno pokretanje, Svi dodaci isključeni i isključivanje dodatka ga zaustavljaju, zajedno sa svim što je pokrenuo.",
+    "safeStart": "Bezbedno pokretanje: njegov program se ne pokreće.",
+    "desktopOnly": "Dodaci sa punim pristupom rade samo na stonim računarima.",
+    "info": "Javlja program"
+  },
+  "settings": {
+    "title": "Podešavanja",
+    "secretSet": "Postavljeno",
+    "secretSession": "Postavljeno samo za ovo pokretanje",
+    "secretSessionHelp": "Nijedno sistemsko skladište ključeva ga nije prihvatilo: MavCraft ga zaboravlja kad se zatvori.",
+    "secretChange": "Promeni",
+    "secretRemove": "Ukloni",
+    "secretSave": "Sačuvaj",
+    "secretPlaceholder": "Nalepite ključ"
+  },
+  "mcpMoved": "Agent MCP je sada dodatak: instalirajte ga iz odeljka Dodaci › Od UAVmatrix-a. Vaša ograničenja su sačuvana; dozvolite svaki dron na njegovoj stranici pod Pristup letu.",
+  "groupInstalled": "Instalirano",
+  "groupAvailable": "Dostupno",
+  "groupVoices": "Glasovi",
+  "updatesCount_one": "{{count}} ažuriranje",
+  "updatesCount_few": "{{count}} ažuriranja",
+  "updatesCount_other": "{{count}} ažuriranja",
+  "clearSearch": "Obriši pretragu",
+  "resizeList": "Promeni veličinu liste",
+  "emptyList": "Još nema navedenih dodataka."
+}

@@ -1,0 +1,39 @@
+{
+  "title": "Sintetinis matymas",
+  "help": "Žemėlapis, kuriuo naudojatės, uždengtas ant reljefo ir matomas iš aparato. Reljefas ir pastatai imami iš aukščiau esančių 3D vaizdo nustatymų, visada tikru aukščiu. Google 3D plytelės čia nenaudojamos (kiekvienas įkėlimas yra apmokestinama sesija).",
+  "behindHud": "Reljefas už HUD",
+  "behindHudHelp": "Ten, kur po HUD nėra vaizdo, rodyti priekyje esantį reljefą vietoj paprasto dangaus ir žemės. Jis sutampa su HUD horizontu ir polinkio laiptais.",
+  "camera": "Reljefo kamera",
+  "cameraHelp": "Reljefo kameros vaizdas, rodomas kaip vaizdo srautas: pagrindiniame skydelyje, plytelėje ar atskirame lange. Žemiau nurodyti matymo laukas ir posvyris taikomi jam.",
+  "show": "Rodyti reljefo vaizdą",
+  "shown": "Rodoma",
+  "name": "Reljefo vaizdas (sintetinis)",
+  "kind": "sintetinis",
+  "tag": "Sintetinis",
+  "waiting": "Laukiama aparato padėties…",
+  "settings": "Sintetinio matymo nustatymai…",
+  "fov": "Matymo laukas",
+  "fovHelp": "Atitikti HUD išlaiko reljefą ant HUD polinkio laiptų. Pasirinktinis: jūsų kameros horizontalus matymo laukas.",
+  "matchHud": "Atitikti HUD",
+  "custom": "Pasirinktinis",
+  "tiltFrom": "Kameros posvyris",
+  "tiltSource": {
+    "fixed": "Fiksuotas",
+    "servo": "Servo išvestis",
+    "gimbal": "Gimbalas"
+  },
+  "tiltHelp": {
+    "fixed": "Pasvirta nuo nosies nustatytu kampu (neigiamas žiūri žemyn), kaip fiksuota FPV kamera.",
+    "servo": "Posvyris nuskaitomas iš servo išvesties, kuri valdo kameros posvyrį, pagal du kalibravimo taškus.",
+    "gimbal": "Seka gimbalo pranešamą polinkį ir posūkį, laikoma horizontaliai kaip stabilizuota kamera."
+  },
+  "tilt": "Posvyris",
+  "servo": "Servo išvestis",
+  "servoNow": "dabar {{pwm}} µs → {{tilt}}°",
+  "servoNone": "signalo nėra",
+  "low": "Žemasis galas: PWM ir posvyris",
+  "high": "Aukštasis galas: PWM ir posvyris",
+  "servoFallback": "Jei toje išvestyje signalo nėra, kamera žiūri tiesiai į priekį.",
+  "mission": "Misijos kelias",
+  "traffic": "Kiti aparatai ir eismas"
+}

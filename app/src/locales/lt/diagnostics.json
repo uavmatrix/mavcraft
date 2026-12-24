@@ -1,0 +1,19 @@
+{
+  "title": "Diagnostika",
+  "help": "Kažkas neveikia? Atsisiųskite diagnostikos failą ir išsiųskite palaikymo tarnybai. Jame yra programos žurnalas, avarijų ataskaitos, sistemos ir ryšio duomenys bei jūsų nustatymai be raktų, žetonų ir slaptažodžių. Niekas niekur nesiunčiama: jūs pasirenkate, kur išsaugoti ir kam jį duoti.",
+  "download": "Atsisiųsti diagnostiką…",
+  "saving": "Įrašoma…",
+  "saved": "Diagnostika įrašyta: {{path}}",
+  "includeFlight": "Įtraukti naujausią skrydžio žurnalą (tlog)",
+  "crashHelp": "Avarijos ataskaita įrašyta. Atsisiųskite diagnostiką ir išsiųskite failą palaikymo tarnybai, kad galėtume tai ištaisyti.",
+  "verbose": "Išsamus įrašymas",
+  "verboseHelp": "Įrašo daug išsamesnę informaciją. Įjunkite, sukelkite problemą iš naujo, tada atsisiųskite diagnostiką. Išlieka įjungta po paleidimo iš naujo.",
+  "forced": "Nustatyta RUST_LOG, kol programa veikia.",
+  "appLog": "Programos žurnalas",
+  "counts": "Nuo paleidimo: įspėjimų – {{warnings}}, klaidų – {{errors}}",
+  "showLog": "Rodyti",
+  "hideLog": "Slėpti",
+  "onlyProblems": "Tik įspėjimai ir klaidos",
+  "empty": "Dar nieko neįrašyta.",
+  "popOut": "Atidaryti gyvą programos žurnalą atskirame lange"
+}

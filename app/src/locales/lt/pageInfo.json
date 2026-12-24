@@ -1,0 +1,314 @@
+{
+  "hint": {
+    "off": "Išjungta",
+    "ardupilotOnly": "Tik ArduPilot",
+    "heliOnly": "Tik sraigtasparniams",
+    "notOnHeli": "Ne sraigtasparniams",
+    "copterOnly": "Tik kopteriams",
+    "subOnly": "Tik ArduSub",
+    "planeOnly": "Tik lėktuvams",
+    "quadPlaneOnly": "Tik QuadPlane",
+    "noCanPort": "Nėra CAN prievado",
+    "noWifiModule": "Modulis nerastas",
+    "notInFirmware": "Nėra firmware",
+    "notForVehicle": "Šiam aparatui netinka",
+    "mspBoard": "Netinka INAV ar Betaflight",
+    "bfUntested": "Kol kas tik INAV"
+  },
+  "why": {
+    "noVehicle": "Aparatas dar neprijungtas. Prijunkite vieną, ir šis puslapis atsidarys su jo nustatymais.",
+    "ardupilotOnly": "Tai ArduPilot funkcija. Prijungtas aparatas veikia su PX4, kurios jame nėra.",
+    "heliOnly": "Šie puslapiai skirti tradiciniams sraigtasparniams su ArduCopter heli firmware. Prijungtas aparatas toks nėra.",
+    "notOnHeli": "Sraigtasparnių firmware to neturi. Rotoriaus sūkiai ir uodega nustatomi sraigtasparnių puslapiuose.",
+    "copterOnly": "Tik ArduCopter tai turi. Prijungtas aparatas yra kitas tipas.",
+    "subOnly": "Šie nustatymai skirti ArduSub (povandeniniams aparatams). Prijungtas aparatas nėra povandeninis.",
+    "planeOnly": "Tik ArduPlane tai turi. Prijungtas aparatas yra kitas tipas.",
+    "quadPlaneOnly": "Tai skirta lėktuvams su VTOL pakėlimo varikliais (QuadPlane, tiltrotoriai, uodega į viršų stovintys lėktuvai). Šiame lėktuve VTOL išjungtas. Jei jame yra pakėlimo varikliai, įjunkite VTOL puslapyje VTOL.",
+    "noCanPort": "Skrydžio valdiklis neturi CAN prievado, todėl nėra CAN magistralės, kurią reikėtų nustatyti.",
+    "noWifiModule": "Šiame aparate neaptiktas WiFi telemetrijos modulis. Puslapis atsidaro, kai atsiliepia ESP8266 ar ESP32 modulis su MavESP8266 (ar DroneBridge): prijunkite jį prie telemetrijos prievado, nustatyto į MAVLink, tokia pačia sparta kaip modulis, ir jungkitės per jį ar kitu ryšiu.",
+    "notInFirmware": "Šio skrydžio valdiklio firmware sukurta be šios tvarkyklės. Plokštės su mažai atminties kai kurių tvarkyklių neturi; pasirinktinė firmware versija gali ją įtraukti.",
+    "notForVehicle": "Tai netaikoma prijungtam aparatui.",
+    "mspBoard": "Šis puslapis skirtas ArduPilot ir PX4 aparatams. Prijungta plokštė veikia su INAV ar Betaflight: MavCraft rodo jos skrydžio duomenis ir nustato jos skrydžio režimus (Sąranka › Skrydžio režimai), rėmą ir maišytuvą (Sąranka › Rėmas), akselerometro ir kompaso kalibravimą (Sąranka › Akselerometras, Kompasas), nuoseklius prievadus (Sąranka › Prievadai), imtuvą (Sąranka › Radijas), PID ir normas (Sąranka › Derinimas), variklių testą (Sąranka › Varikliai) ir, INAV atveju, servo (Sąranka › Servo išvestys) bei OSD išdėstymą (Sąranka › OSD) per MSP. Kitus nustatymus kol kas atlikite INAV Configurator arba Betaflight Configurator programoje.",
+    "bfUntested": "MavCraft tai nustato INAV plokštėse. Betaflight kol kas nepalaikoma: Betaflight simuliatorius sukurtas be šios funkcijos, todėl MavCraft negalėjo to išbandyti. Kol kas tam naudokite Betaflight Configurator."
+  },
+  "needsTitle": "Ko jums reikia",
+  "whyTitle": "Kodėl nepasiekiama",
+  "connect": "Prijungti aparatą",
+  "enable": "Įjungti",
+  "enabled": "{{param}} nustatytas. Perkraukite aparatą, kad baigtumėte.",
+  "reboot": "Perkrauti aparatą",
+  "rebootConfirm": "Spustelėkite dar kartą, kad perkrautumėte",
+  "open": "Atidaryti {{page}}",
+  "offLead": "Šiame aparate išjungta. Įjunkite žemiau.",
+  "pages": {
+    "frame": {
+      "what": "Pasakykite autopilotui, ką jis skraido: rėmo klasę, variklių išdėstymą ir kaip sumontuotas skrydžio valdiklis.",
+      "needs": [
+        "Prijungtas aparatas"
+      ]
+    },
+    "modes": {
+      "what": "Pasirinkite skrydžio režimą kiekvienai radijo jungiklio padėčiai.",
+      "needs": [
+        "Prijungtas aparatas",
+        "Radijas su 3 ar 6 padėčių jungikliu ant laisvo kanalo"
+      ]
+    },
+    "accel": {
+      "what": "Kalibruokite akselerometrus laikydami aparatą šešiose padėtyse, tada išlyginkite jį.",
+      "needs": [
+        "Prijungtas aparatas ant stendo"
+      ]
+    },
+    "compass": {
+      "what": "Kalibruokite kompasus sukdami aparatą visomis kryptimis ir pasirinkite, kurį kompasą autopilotas naudos pirmiausia.",
+      "needs": [
+        "Prijungtas aparatas, toli nuo metalo ir magnetų"
+      ]
+    },
+    "compassmot": {
+      "what": "Išmatuokite, kiek variklių srovė trikdo kompasą, ir leiskite autopilotui tai kompensuoti skrydžio metu.",
+      "needs": [
+        "ArduCopter aparatas",
+        "Propeleriai uždėti, o aparatas pritvirtintas",
+        "Srovės jutiklis ant akumuliatoriaus"
+      ]
+    },
+    "radio": {
+      "what": "Kalibruokite RC siųstuvo svirteles ir jungiklius, kad autopilotas nuskaitytų visą jų diapazoną.",
+      "needs": [
+        "Prijungtas aparatas",
+        "RC imtuvas, prijungtas prie skrydžio valdiklio"
+      ]
+    },
+    "joystick": {
+      "what": "Skraidykite su žaidimų pultu ar vairasvirte šiame kompiuteryje vietoj RC siųstuvo arba kartu su juo.",
+      "needs": [
+        "Vairasvirtė ar žaidimų pultas, prijungtas prie šio kompiuterio"
+      ]
+    },
+    "motors": {
+      "what": "Sukite kiekvieną variklį atskirai, kad patikrintumėte jo eilę ir kryptį.",
+      "needs": [
+        "Prijungtas aparatas",
+        "Propeleriai nuimti"
+      ]
+    },
+    "vtol": {
+      "what": "Nurodykite, ar lėktuvas kyla vertikaliai. Taip įjungia jo VTOL pakėlimo variklius (Q_ENABLE).",
+      "needs": [
+        "ArduPlane aparatas"
+      ]
+    },
+    "loopRate": {
+      "what": "Nustatykite, kaip dažnai autopilotas vykdo savo valdymo ciklą. QuadPlane reikia bent 100 Hz; numatytoji reikšmė – 300 Hz.",
+      "needs": [
+        "QuadPlane"
+      ]
+    },
+    "firstHover": {
+      "what": "Paruoškite nesureguliuotą QuadPlane pirmam kybojimui: saugias droselio reikšmes ir trumpą skrydžio kontrolinį sąrašą.",
+      "needs": [
+        "QuadPlane"
+      ]
+    },
+    "quicktune": {
+      "what": "Leiskite autopilotui derinti VTOL normų stiprinimus skrydžio metu, iš RC jungiklio.",
+      "needs": [
+        "QuadPlane",
+        "Laisvas 2 ar 3 padėčių jungiklis radijo pulte"
+      ]
+    },
+    "surfaces": {
+      "what": "Patikrinkite, ar kiekviena valdymo plokštuma juda teisinga kryptimi, nustatykite jos korekciją ir poslinkį bei pasvirimo rotorius.",
+      "needs": [
+        "ArduPlane aparatas"
+      ]
+    },
+    "planeAutotune": {
+      "what": "Derinkite posvyrį ir polinkį skrydžio metu su AUTOTUNE: kiek griežtai, kuriose ašyse ir kuris jungiklis jį paleidžia.",
+      "needs": [
+        "ArduPlane aparatas",
+        "Radijas su režimo jungikliu ar laisvu jungikliu"
+      ]
+    },
+    "rtl": {
+      "what": "Nustatykite aukštį, kuriuo lėktuvas skrenda namo grįždamas (RTL), ir kaip QuadPlane nusileidžia atvykęs.",
+      "needs": [
+        "ArduPlane aparatas"
+      ]
+    },
+    "esc": {
+      "what": "Kalibruokite ESC droselio diapazoną ir pasirinkite variklio protokolą.",
+      "needs": [
+        "Prijungtas aparatas",
+        "Propeleriai nuimti"
+      ]
+    },
+    "failsafe": {
+      "what": "Ką aparatas daro, kai praranda radijo, antžeminės stoties ryšį ar akumuliatoriaus signalą.",
+      "needs": [
+        "Prijungtas aparatas"
+      ]
+    },
+    "arming": {
+      "what": "Patikros, kurias autopilotas atlieka prieš leisdamas armuoti.",
+      "needs": [
+        "Prijungtas aparatas"
+      ]
+    },
+    "heliSwash": {
+      "what": "Nustatykite tradicinio sraigtasparnio pokrypio lėkštės servo ir kolektyvinio polinkio diapazoną.",
+      "needs": [
+        "ArduCopter heli firmware",
+        "Pokrypio lėkštės sraigtasparnis"
+      ]
+    },
+    "heliRotor": {
+      "what": "Nustatykite tradicinio sraigtasparnio rotoriaus sūkių valdymą: droselio kreivę ar reguliatorių, įsibėgėjimo laiką ir paleidimo nuolydį.",
+      "needs": [
+        "ArduCopter heli firmware"
+      ]
+    },
+    "heliTail": {
+      "what": "Nustatykite tradicinio sraigtasparnio uodegą: servo ar tiesioginės pavaros variklį ir jo kryptį.",
+      "needs": [
+        "ArduCopter heli firmware",
+        "Vieno rotoriaus sraigtasparnis"
+      ]
+    },
+    "tracker": {
+      "what": "Nustatykite antenos sekiklį: žemėje esantį panoramavimo ir pakreipimo įtaisą, kuris nukreipia kryptinę anteną į jūsų droną.",
+      "needs": [
+        "Sekiklis su ArduPilot AntennaTracker firmware",
+        "Ryšys su sekikliu (USB, radiju ar UDP)"
+      ]
+    },
+    "rtk": {
+      "what": "Siųskite RTK pataisas iš NTRIP serverio ar savo bazinės stoties į aparato GPS, kad tikslumas siektų centimetrus.",
+      "needs": [
+        "NTRIP paskyra arba bazinis GPS, prijungtas prie šio kompiuterio",
+        "RTK galintis GPS aparate"
+      ]
+    },
+    "serial": {
+      "what": "Pasirinkite, su kuo kalba kiekvienas skrydžio valdiklio nuoseklusis prievadas: telemetrija, GPS, nuotolio jutiklis, ESC telemetrija ir kiti.",
+      "needs": [
+        "ArduPilot aparatas"
+      ]
+    },
+    "battery": {
+      "what": "Nustatykite akumuliatoriaus stebėjimą, kad įtampa, srovė ir talpa būtų teisingi, ir sukalibruokite juos pagal matuoklį.",
+      "needs": [
+        "Galios modulis ar išmanusis akumuliatorius, prijungtas prie skrydžio valdiklio"
+      ]
+    },
+    "servos": {
+      "what": "Pasirinkite, ką valdo kiekviena išvestis (varikliai, servo, kameros įjungiklis, relės), ir jos diapazoną bei kryptį.",
+      "needs": [
+        "ArduPilot aparatas"
+      ]
+    },
+    "airspeed": {
+      "what": "Nustatykite ir sukalibruokite oro greičio jutiklį (Pitot vamzdelį) lėktuvams ir VTOL.",
+      "needs": [
+        "Oro greičio jutiklis I2C, CAN ar analoginiu kontaktu"
+      ]
+    },
+    "rangefinder": {
+      "what": "Nustatykite žemyn ar pirmyn nukreiptą atstumo jutiklį (lidarą, sonarą, radarą) ir patikrinkite jo rodmenis.",
+      "needs": [
+        "Atstumo jutiklis, prijungtas prie nuoseklaus prievado, I2C ar CAN"
+      ]
+    },
+    "flow": {
+      "what": "Nustatykite optinio srauto jutiklį, kad aparatas galėtų laikyti padėtį be GPS.",
+      "needs": [
+        "Optinio srauto jutiklis",
+        "Žemyn nukreiptas atstumo jutiklis"
+      ]
+    },
+    "gimbal": {
+      "what": "Nustatykite kameros gimbalą: jo tipą, kampų ribas ir RC valdymą.",
+      "needs": [
+        "Gimbalas, prijungtas prie nuoseklaus prievado, CAN ar servo išvesčių"
+      ]
+    },
+    "parachute": {
+      "what": "Nustatykite atsarginį parašiutą: išvestį ar relę, kuri jį paleidžia, kada jis gali būti paleistas, RC jungiklį ir žemės bandymą.",
+      "needs": [
+        "ArduCopter ar ArduPlane (PX4: skrydžio nutraukimas su Parachute išvestimi)",
+        "Parašiuto atleidiklis ant servo išvesties ar relės"
+      ]
+    },
+    "sub": {
+      "what": "ArduSub joistiko mygtukai, šviesos, kameros pakreipimas ir nuotėkio detektorius.",
+      "needs": [
+        "ArduSub aparatas"
+      ]
+    },
+    "transponder": {
+      "what": "Nustatykite ADS-B atsakiklį ar imtuvą: šaukinį, ICAO adresą, squawk ir ką jis siunčia.",
+      "needs": [
+        "ADS-B atsakiklis ar imtuvas, prijungtas prie nuoseklaus prievado"
+      ]
+    },
+    "remoteid": {
+      "what": "Nustatykite Remote ID transliaciją: operatoriaus vietą, ID ir armavimo patikras, kaip reikalauja daugelis šalių.",
+      "needs": [
+        "Remote ID modulis arba plokštė su įmontuotu Remote ID",
+        "Firmware, sukurta su Open Drone ID"
+      ]
+    },
+    "osd": {
+      "what": "Išdėstykite ekrano informaciją, rodomą ant FPV vaizdo.",
+      "needs": [
+        "OSD lustas plokštėje arba MSP DisplayPort vaizdo sistema"
+      ]
+    },
+    "wifi": {
+      "what": "Nustatykite ESP8266 ar ESP32 WiFi telemetrijos modulį: jo tinklą arba tinklą, prie kurio jungtis, slaptažodį, kanalą ir nuoseklią spartą.",
+      "needs": [
+        "ESP8266 ar ESP32 modulis su MavESP8266 ar DroneBridge",
+        "Prijungtas prie skrydžio valdiklio telemetrijos prievado, nustatyto į MAVLink"
+      ]
+    },
+    "can": {
+      "what": "Raskite DroneCAN įrenginius CAN magistralėje, nustatykite jų parametrus ir atnaujinkite jų firmware.",
+      "needs": [
+        "Skrydžio valdiklis su CAN prievadu",
+        "DroneCAN GPS, ESC, jutikliai ar kiti mazgai"
+      ]
+    },
+    "tuningInitial": {
+      "what": "Apskaičiuokite pradinius filtrus, ribas ir akumuliatoriaus skalę pagal savo propelerius ir akumuliatorių, prieš pirmą skrydį.",
+      "needs": [
+        "ArduCopter ar QuadPlane aparatas"
+      ]
+    },
+    "tuning": {
+      "what": "Pagrindiniai derinimo reguliatoriai: kaip aštriai ir kaip švelniai skraido aparatas.",
+      "needs": [
+        "Prijungtas aparatas"
+      ]
+    },
+    "tuningExt": {
+      "what": "Visi normų ir kampų valdiklių stiprinimai vienas šalia kito.",
+      "needs": [
+        "Prijungtas aparatas"
+      ]
+    },
+    "tuningGraph": {
+      "what": "Tiesioginiai grafikai, rodantys, ką aparatui buvo liepta daryti, palyginti su tuo, ką jis padarė, kol derinate.",
+      "needs": [
+        "Prijungtas aparatas"
+      ]
+    },
+    "tuningNotch": {
+      "what": "Raskite variklių triukšmo dažnius skrydžio žurnale ir nustatykite harmoninį notch filtrą, kad juos pašalintumėte.",
+      "needs": [
+        "ArduPilot skrydžio žurnalas (.bin) su paketiniu semplavimu"
+      ]
+    }
+  }
+}
