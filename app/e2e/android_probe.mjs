@@ -22,11 +22,11 @@ async function attach() {
   for (let i = 0; i < 60 && !sock; i++) { sock = sh("cat /proc/net/unix").match(/webview_devtools_remote_\d+/g)?.pop() ?? ""; if (!sock) await sleep(2000); }
   adb("forward", "tcp:9222", `localabstract:${sock}`);
   let t;
-  for (let i = 0; i < 30 && !t; i++) { t = (await fetch("http://127.0.0.1:9222/json").then((r) => r.json()).catch(() => [])).find((x) => x.type === "page"); if (!t) await sleep(1000); }
+  for (let i = 0; i < 30 && !t; i++) { t = (await fetch("http://127.0.0.1:9222/json").then((r) => r.json()).catch(() => [])).filter((x) => x.type === "page" && /tauri|localhost/.test(x.url)).shift(); if (!t) await sleep(1000); }
   ws = new WebSocket(t.webSocketDebuggerUrl); await new Promise((r, j) => ((ws.onopen = r), (ws.onerror = j)));
   ws.onmessage = (e) => { const m = JSON.parse(e.data); waiting.get(m.id)?.(m); waiting.delete(m.id); };
 }
-const js = (code) => new Promise((res) => { const i = ++id; const t = setTimeout(() => res("TIMEOUT"), 20000);
+const js = (code) => new Promise((res) => { const i = ++id; const t = setTimeout(() => res("TIMEOUT"), 9000);
   waiting.set(i, (m) => { clearTimeout(t); res(m.result?.exceptionDetails ? "ERR " + JSON.stringify(m.result.exceptionDetails).slice(0, 400) : m.result?.result?.value); });
   ws.send(JSON.stringify({ id: i, method: "Runtime.evaluate", params: { expression: `(async()=>{${code}})()`, awaitPromise: true, returnByValue: true } })); });
 const FACTS = `const p=document.createElement('div');p.style.cssText='position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';document.body.append(p);const c=getComputedStyle(p);const env=[c.paddingTop,c.paddingRight,c.paddingBottom,c.paddingLeft];p.remove();const r=document.getElementById('root').getBoundingClientRect();const a=document.activeElement;const ar=a?.getBoundingClientRect();return {in:[innerWidth,innerHeight],vv:[visualViewport.width,visualViewport.height,visualViewport.offsetTop],dpr:devicePixelRatio,screen:[screen.width,screen.height],env,root:[r.x,r.y,r.width,r.height],phone:'phone' in document.documentElement.dataset,active:a?.tagName+' '+(a?.id||a?.placeholder||''),ar:ar&&[ar.x,ar.y,ar.width,ar.height],scrollY,ua:navigator.userAgent}`;
@@ -48,9 +48,6 @@ const OPEN = `return {view:document.querySelector('[data-touch-rail] [aria-curre
 const back = async (n) => { sh("input keyevent 4"); await sleep(1500); log("back " + n, { top: /oxide/.test(top()) ? "app" : top(), page: await js(OPEN) }); };
 sh(`am start -n ${PKG}/.MainActivity`); await attach(); await sleep(15000);
 shot("start"); log("open", await js(OPEN)); await back("on the first notice"); shot("after-notice");
-for (const o of ["hole", "tall"]) { sh(`cmd overlay enable-exclusive --category com.android.internal.display.cutout.emulation.${o}`); await sleep(5000); log("cutout " + o, await js(EDGE)); shot("cutout-" + o); }
-adb("emu", "sensor", "set", "acceleration", "-9.8:0:0"); await sleep(8000); log("turned", sh("dumpsys window displays | grep -oE 'mRotation=[^ ]*' | head -1")); log("edge turned", await js(EDGE)); log("env turned", await js(FACTS)); shot("cutout-turned");
-adb("emu", "sensor", "set", "acceleration", "9.8:0:0"); await sleep(6000); log("edge back", await js(EDGE));
 await tap(`document.querySelector('[data-more-button] button')`); log("open", await js(OPEN)); shot("more"); await back("on More");
 await tap(btn("/connection/i")); log("open", await js(OPEN)); shot("drawer"); await back("on Connections");
 await tap(btn("/connection/i")); await tap(`[...document.querySelectorAll('.drawer-panel button')].find(b=>/switch link|add|connect/i.test(b.textContent))`); shot("drawer2");
@@ -73,8 +70,5 @@ await hold(stick, 20, -30); log("stick held, before", await js(seen)); shot("sti
 await js(`document.querySelectorAll('.touch-none.select-none.rounded-full').forEach(e=>e.setAttribute('data-held',''));window.__cm.length=0;return 1`);
 await hold(stick, 20, -30); log("stick held, after", await js(seen)); shot("stick-after");
 await js(`window.__cm.length=0;return 1`); await hold(`document.querySelector('[data-fly-surface]')`, 60, 0); log("map held", await js(`return {menu:window.__cm,text:[...document.querySelectorAll('.fixed')].map(e=>e.textContent.slice(0,60))}`)); shot("map-held"); sh("input keyevent 4"); await sleep(1500);
-log("connect", await inv("connect", { url: "tcp:10.0.2.2:5760", adopt: true })); await sleep(15000); shot("connected");
-const age = async () => ((await inv("fleet_list")) ?? []).map?.((v) => [v.sysid, v.age_ms]);
-log("fleet", await age()); sh("input keyevent 3"); await sleep(45000); sh(`am start -n ${PKG}/.MainActivity`); for (const s of [1, 4]) { await sleep(s * 1000); log("fleet after the background", await age()); } shot("returned");
-sh("settings put system font_scale 1.3"); await sleep(6000); shot("font-1.3"); log("process", sh(`pidof ${PKG}`));
+sh("settings put system font_scale 1.3"); await sleep(12000); ws.close(); await attach(); await sleep(3000); log("remade page", await js(OPEN)); shot("remade"); await back("in a remade page"); shot("remade-back");
 process.exit(0);
