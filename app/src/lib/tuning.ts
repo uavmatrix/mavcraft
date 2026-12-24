@@ -721,3 +721,9 @@ export function defFor(name: string, withLinks = false): TuneDef | undefined {
   if (!d || withLinks || !d.links) return d;
   return { ...d, links: undefined };
 }
+
+/** What a flag's text says about the range; many settings have no unit. */
+export function flagRange(def: TuneDef, unit = def.unit) {
+  const [lo, hi] = def.safe ?? def.hard;
+  return { lo, hi: unit ? `${hi} ${unit}` : hi };
+}

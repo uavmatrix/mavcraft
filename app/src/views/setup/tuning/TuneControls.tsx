@@ -23,6 +23,7 @@ import {
   snap,
   typedValue,
   valueOf,
+  flagRange,
   type Change,
   type Flag,
   type TuneDef,
@@ -113,16 +114,11 @@ function FlagNote({ def, flags }: { def: TuneDef; flags: Flag[] }) {
   const { t } = useTranslation();
   const f = flags.find((x) => x === "hard" || x === "safe" || x === "jump");
   if (!f) return null;
-  const range = def.safe ?? def.hard;
   return (
     <span
       className={`text-[10.5px] ${f === "hard" ? "text-bad" : "text-warn"}`}
     >
-      {t(`tuning.flag.${f}`, {
-        lo: range[0],
-        hi: range[1],
-        unit: def.unit ?? "",
-      })}
+      {t(`tuning.flag.${f}`, flagRange(def))}
     </span>
   );
 }
@@ -443,11 +439,7 @@ function ReviewLine({ c }: { c: Change }) {
             key={f}
             className={`text-[10.5px] ${f === "hard" ? "text-bad" : "text-warn"}`}
           >
-            {t(`tuning.flag.${f}`, {
-              lo: (c.def.safe ?? c.def.hard)[0],
-              hi: (c.def.safe ?? c.def.hard)[1],
-              unit,
-            })}
+            {t(`tuning.flag.${f}`, flagRange(c.def, unit))}
           </div>
         ))}
       </td>

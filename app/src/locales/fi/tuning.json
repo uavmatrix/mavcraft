@@ -17,8 +17,8 @@
   "undo": "Kumoa viimeinen kirjoitus",
   "undoHelp": "Aseta arvot ennen viimeistä kirjoitusta tarkistettaviksi",
   "flag": {
-    "hard": "Ilma-alus ei hyväksy tätä ({{lo}} – {{hi}} {{unit}})",
-    "safe": "Tavanomaisen alueen ulkopuolella ({{lo}} – {{hi}} {{unit}})",
+    "hard": "Ilma-alus ei hyväksy tätä ({{lo}} – {{hi}})",
+    "safe": "Tavanomaisen alueen ulkopuolella ({{lo}} – {{hi}})",
     "jump": "Yli 50 % erossa nykyisestä arvosta",
     "sign": "Vaihtaa merkkiä"
   },

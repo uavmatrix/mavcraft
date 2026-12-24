@@ -17,8 +17,8 @@
   "undo": "Son yazmayı geri al",
   "undoHelp": "Son yazmadan önceki değerleri yeniden incelemeye al",
   "flag": {
-    "hard": "Aracın kabul ettiği aralığın dışında ({{lo}} – {{hi}} {{unit}})",
-    "safe": "Olağan aralığın dışında ({{lo}} – {{hi}} {{unit}})",
+    "hard": "Aracın kabul ettiği aralığın dışında ({{lo}} – {{hi}})",
+    "safe": "Olağan aralığın dışında ({{lo}} – {{hi}})",
     "jump": "Mevcut değerden %50'den fazla uzak",
     "sign": "İşaret değiştirir"
   },
