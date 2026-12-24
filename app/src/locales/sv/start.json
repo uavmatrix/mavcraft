@@ -16,7 +16,7 @@
   "mapHelp": "Öppna Flyg-vyn utan drönare",
   "add": "Lägg till en drönare",
   "addHelp": "Sätt i en kabel eller skriv in Connect ID:t från drönarens sida.",
-  "more": "{{n}} till i Anslutningar",
+  "showAll": "Visa alla ({{n}})",
   "forget": "Ta bort {{name}}",
   "remove": "Ta bort",
   "usbFound": "Flygkontroll hittad på {{port}}",

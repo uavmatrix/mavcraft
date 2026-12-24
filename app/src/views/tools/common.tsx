@@ -22,19 +22,27 @@ export function Bar({ value, label, onCancel }: { value: number; label?: string;
 }
 
 /** Page header: title on the left, actions on the right. */
+/** A page's title and buttons; those that don't fit go on a second line. */
 export function Header({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
-    <div className="flex items-center gap-2 tools-header px-3 h-10 border-b border-line sticky top-0 bg-bg z-10">
+    <div className="flex flex-wrap justify-end items-center gap-x-2 gap-y-1.5 tools-header px-3 min-h-10 py-1 whitespace-nowrap border-b border-line sticky top-0 bg-bg z-10" data-toolbar>
       <h2 className="text-[13px] font-semibold me-auto whitespace-nowrap shrink-0">{title}</h2>
       {children}
     </div>
   );
 }
 
-/** Shown instead of a page that needs a vehicle. */
-export function NeedVehicle() {
+/** Shown instead of a page that needs a vehicle, with the way to connect one. */
+export function NeedVehicle({ text }: { text?: string }) {
   const { t } = useTranslation();
-  return <p className="p-4 text-sm text-dim">{t("tools.needVehicle")}</p>;
+  return (
+    <div className="p-4 flex flex-col items-start gap-3">
+      <p className="text-sm text-dim">{text ?? t("tools.needVehicle")}</p>
+      <button className="btn btn-primary" onClick={() => useApp.getState().showDrawer("link")}>
+        {t("pageInfo.connect")}
+      </button>
+    </div>
+  );
 }
 
 export function useHasVehicle() {

@@ -17,7 +17,7 @@
   "mapHelp": "Deschide vederea de zbor fără dronă",
   "add": "Adaugă o dronă",
   "addHelp": "Conectează un cablu sau scrie Connect ID-ul de pe pagina dronei.",
-  "more": "încă {{n}} în Conexiuni",
+  "showAll": "Afișează toate ({{n}})",
   "forget": "Elimină {{name}}",
   "remove": "Elimină",
   "usbFound": "Controler de zbor găsit pe {{port}}",

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { GeoFeature } from "./core";
 import { distanceM } from "./geo";
-import { appendWaypoints, featuresToWaypoints, registerImportTarget, simplify, summarize, useImportTargets, waypointPoints } from "./planImport";
+import { appendWaypoints, featuresToWaypoints, registerImportTarget, simplify, overlaysThatFit, summarize, useImportTargets, waypointPoints } from "./planImport";
 
 const P = (lat: number, lon: number, alt: number | null = null) => ({ lat, lon, alt });
 
@@ -74,5 +74,21 @@ describe("import targets", () => {
     expect(got).toEqual([1]);
     off();
     expect(useImportTargets.getState().targets.map((t) => t.id)).toEqual(["fence"]);
+  });
+});
+
+describe("overlays kept for next time", () => {
+  const overlay = (id: number, vertices: number) => ({ id, name: `o${id}`, visible: true, features: [{ name: "a", shape: "line" as const, points: Array.from({ length: vertices }, () => P(60, 10)) }] });
+
+  it("leaves out only the one that is too big", () => {
+    const list = [overlay(1, 5), overlay(2, 40_000), overlay(3, 5)];
+    expect(JSON.stringify(list).length).toBeGreaterThan(1_000_000);
+    expect(overlaysThatFit(list).map((o) => o.id)).toEqual([1, 3]);
+  });
+  it("never goes over the room there is", () => {
+    const list = [1, 2, 3, 4].map((i) => overlay(i, 10));
+    const all = JSON.stringify(list).length;
+    expect(overlaysThatFit(list, all)).toHaveLength(4);
+    expect(overlaysThatFit(list, all - 1)).toHaveLength(3);
   });
 });

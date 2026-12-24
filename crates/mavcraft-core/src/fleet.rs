@@ -2141,15 +2141,19 @@ impl Gcs {
         };
         let job = self.inner.job_seq.fetch_add(1, Ordering::SeqCst);
         let me = self.clone();
+        let link = link.to_owned();
         thread::spawn(move || {
             me.step(job, sysid, FleetStep::Started);
             let mut unnoted = None;
-            let r = me.reassign_inner(job, &target, new_sysid, link_id, &mut unnoted);
+            let r = me.reassign_inner(job, &target, new_sysid, link_id, &link, &mut unnoted);
             match &r {
                 Ok(()) => {
-                    me.after_reassign(sysid, link_id, new_sysid);
+                    me.after_reassign(sysid, &link, new_sysid);
                     if let Some((name, was)) = unnoted {
-                        me.note_new_sysid(new_sysid, link_id, &name, was, new_sysid.into(), true);
+                        // Its link may have been opened again since.
+                        let now_on = me.inner.fleet.lock().unwrap().link_of(new_sysid);
+                        let on = now_on.unwrap_or(link_id);
+                        me.note_new_sysid(new_sysid, on, &name, was, new_sysid.into(), true);
                     }
                     me.step(job, sysid, FleetStep::Done)
                 }
@@ -2179,15 +2183,18 @@ impl Gcs {
         Ok(job)
     }
 
-    /// A vehicle now speaks with `new_sysid` on `link_id` instead of `sysid`.
+    /// A vehicle now speaks with `new_sysid` on `link` instead of `sysid`.
     /// Drop the old id there (from the fleet too, if it was the fleet's
     /// vehicle), add the vehicle under its new id, and let the drone that
-    /// clashed with it, if any, take the old id in the fleet.
-    fn after_reassign(&self, sysid: u8, link_id: u32, new_sysid: u8) {
-        let (was_fleet, new_url, other_url) = {
+    /// clashed with it, if any, take the old id in the fleet. By the link's
+    /// address: a USB or TCP link closes when the vehicle restarts, and has
+    /// another number once it is open again.
+    fn after_reassign(&self, sysid: u8, link: &str, new_sysid: u8) {
+        let (was_fleet, new_heard, other_url) = {
             let mut f = self.inner.fleet.lock().unwrap();
-            f.candidates.remove(&(sysid, link_id));
-            let was_fleet = f.vehicles.get(&sysid).is_some_and(|e| e.link_id == link_id);
+            f.candidates
+                .retain(|(s, _), c| *s != sysid || c.link_url != link);
+            let was_fleet = f.vehicles.get(&sysid).is_some_and(|e| e.link_url == link);
             if was_fleet {
                 // Nothing still queued for the old id may reach the drone
                 // that takes it next.
@@ -2195,10 +2202,10 @@ impl Gcs {
                 f.side_job.remove(&sysid);
                 f.vehicles.remove(&sysid);
             }
-            let new_url = f
+            let new_heard = f
                 .candidates
-                .get(&(new_sysid, link_id))
-                .map(|c| c.link_url.clone());
+                .iter()
+                .any(|((s, _), c)| *s == new_sysid && c.link_url == link);
             let other_url = if was_fleet {
                 f.candidates
                     .iter()
@@ -2207,7 +2214,7 @@ impl Gcs {
             } else {
                 None
             };
-            (was_fleet, new_url, other_url)
+            (was_fleet, new_heard, other_url)
         };
         if was_fleet {
             self.emit(CoreEvent::FleetLeft { sysid });
@@ -2216,8 +2223,8 @@ impl Gcs {
             }
         }
         // Errors here only mean it joined by itself already.
-        if let Some(url) = new_url {
-            let _ = self.pair_add(new_sysid, &url);
+        if new_heard {
+            let _ = self.pair_add(new_sysid, link);
         }
         if let Some(url) = other_url {
             let _ = self.pair_add(sysid, &url);
@@ -2313,7 +2320,7 @@ impl Gcs {
     /// and the old id has gone quiet, move it over as an automatic change
     /// would, so a drone that clashed with it can take the old id.
     pub fn pair_moved(&self, sysid: u8, link: &str, new_sysid: u8) -> Result<(), Error> {
-        let link_id = {
+        {
             let f = self.inner.fleet.lock().unwrap();
             let e = f
                 .vehicles
@@ -2323,16 +2330,14 @@ impl Gcs {
             if e.last_seen.elapsed() < MOVED_QUIET {
                 return Err(Error::Rejected(format!("system id {sysid} is still heard")));
             }
-            let heard = f
-                .candidates
-                .get(&(new_sysid, e.link_id))
-                .is_some_and(|c| c.last_seen.elapsed() < LOST_AFTER);
+            let heard = f.candidates.iter().any(|((s, _), c)| {
+                *s == new_sysid && c.link_url == link && c.last_seen.elapsed() < LOST_AFTER
+            });
             if !heard {
                 return Err(Error::UnknownVehicle(new_sysid));
             }
-            e.link_id
-        };
-        self.after_reassign(sysid, link_id, new_sysid);
+        }
+        self.after_reassign(sysid, link, new_sysid);
         Ok(())
     }
 
@@ -2342,6 +2347,7 @@ impl Gcs {
         v: &Target,
         new_sysid: u8,
         link_id: u32,
+        link: &str,
         // The parameter and its old value, when the change is still to be
         // noted once the vehicle is in the fleet with the new id.
         unnoted: &mut Option<(String, f64)>,
@@ -2487,32 +2493,30 @@ impl Gcs {
         while Instant::now() < end {
             {
                 let f = self.inner.fleet.lock().unwrap();
+                // By the link's address: a USB or TCP link closes when the
+                // vehicle restarts, and has another number once it is open
+                // again.
+                let heard = |id: u8, within: Duration| {
+                    f.candidates.iter().any(|((s, _), c)| {
+                        *s == id && c.link_url == link && c.last_seen.elapsed() < within
+                    })
+                };
+                let in_fleet = |id: u8| f.vehicles.get(&id).filter(|e| e.link_url == link);
                 // Back after the restart with the old id: the setting didn't
                 // stick. Say so instead of waiting out the minute.
                 let old_back = !live
                     && rebooted.elapsed() > OLD_ID_BACK_AFTER
-                    && (f
-                        .candidates
-                        .get(&(v.sys, link_id))
-                        .is_some_and(|c| c.last_seen.elapsed() < Duration::from_secs(1))
-                        || f.vehicles.get(&v.sys).is_some_and(|e| {
-                            e.link_id == link_id && e.last_seen.elapsed() < Duration::from_secs(1)
-                        }))
-                    && !f.candidates.contains_key(&(new_sysid, link_id));
+                    && (heard(v.sys, Duration::from_secs(1))
+                        || in_fleet(v.sys)
+                            .is_some_and(|e| e.last_seen.elapsed() < Duration::from_secs(1)))
+                    && !heard(new_sysid, Duration::MAX);
                 if old_back {
                     return Err(Error::Rejected(format!(
                         "it restarted and still uses id {}; set {name} to {new_sysid} on it and restart it",
                         v.sys
                     )));
                 }
-                let joined = f
-                    .vehicles
-                    .get(&new_sysid)
-                    .is_some_and(|e| e.link_id == link_id);
-                if joined
-                    || f.candidates.contains_key(&(new_sysid, link_id))
-                        && f.candidates[&(new_sysid, link_id)].last_seen.elapsed() < STALE_AFTER
-                {
+                if in_fleet(new_sysid).is_some() || heard(new_sysid, STALE_AFTER) {
                     return Ok(());
                 }
             }
