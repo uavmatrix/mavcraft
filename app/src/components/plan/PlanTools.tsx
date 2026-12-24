@@ -1,4 +1,5 @@
 // The Plan map's tools, in the List layout: what a click on the map draws.
+import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { Flag, MapPin, PlaneLanding, ShieldCheck, type LucideIcon } from "lucide-react";
 import { KIND_ICON, useSurveyKinds } from "../SurveyPanel";
@@ -12,6 +13,9 @@ import type { SurveyKind } from "../../lib/survey";
 
 /** Room the tools take at the map's start edge, px (--plan-tools-w): other cards on the map stay clear of it. */
 export const PLAN_TOOLS_W = 84;
+
+/** The same room for what is laid out left to right although the language runs right to left: at the end edge (--plan-tools-end). */
+export const toolsAtTheRight = { "--plan-tools-w": "0px", "--plan-tools-end": `${PLAN_TOOLS_W}px` } as CSSProperties;
 
 export function PlanTools() {
   const { t } = useTranslation();

@@ -120,7 +120,7 @@ function ApFailsafe() {
         {own("THR_FAILSAFE", t("failsafe.rcAction"))}
         <ParamNumber name="THR_FS_VALUE" label={t("failsafe.rcPwm")} help={t("failsafe.rcPwmHelp")} unit="µs" step={5} min={925} max={2200} />
         {own("FS_SHORT_ACTN", t("failsafe.shortAction"))}
-        <ParamNumber name="FS_SHORT_TIMEOUT" label={t("failsafe.shortTimeout")} unit="s" step={0.5} min={1} max={100} />
+        {shortFailsafeTime(t, (n) => paramValue(params, n, fw) !== undefined)}
         {own("FS_LONG_ACTN", t("failsafe.longAction"))}
         <ParamNumber name="FS_LONG_TIMEOUT" label={t("failsafe.longTimeout")} unit="s" step={0.5} min={1} max={300} />
         {/* Rover: one action and delay for radio and GCS loss. */}
@@ -141,7 +141,7 @@ function ApFailsafe() {
       </Section>
 
       <Section id="return" title={t("failsafe.return")} summary={rtlAlt !== undefined ? isolate(`${Math.round(rtlAlt / 100)} m`) : planeRtl !== undefined && planeRtl >= 0 ? isolate(`${Math.round(planeRtl)} m`) : undefined}>
-        <ParamNumber name="RTL_ALT" label={t("failsafe.rtlAlt")} help={t("failsafe.rtlAltHelp")} unit="m" scale={0.01} step={5} min={0} max={300} />
+        <ParamNumber name="RTL_ALT" label={t("failsafe.rtlAlt")} help={t("failsafe.rtlAltHelp")} unit="m" scale={0.01} step={5} min={0} max={3000} />
         {/* Copter's RTL_SPEED is in cm/s, Rover's (and boat's) in m/s. */}
         <ParamNumber name="RTL_SPEED" label={t("failsafe.rtlSpeed")} help={t("failsafe.zeroDefault")} unit="m/s" scale={rtlSpeedScale(cls)} step={rtlSpeedScale(cls) === 1 ? 0.1 : 1} min={0} />
         <ParamNumber name="RTL_LOIT_TIME" label={t("failsafe.rtlLoiter")} unit="s" scale={0.001} step={1} min={0} />
@@ -227,6 +227,18 @@ function Section({ id, title, empty, defaultOpen, summary, children }: { id: str
       {any ? children : empty}
     </Fold>
   );
+}
+
+/**
+ * How long a plane's radio is gone before the short failsafe runs. ArduPlane 4.7 dropped
+ * FS_SHORT_TIMEOUT; there the time without radio frames, RC_FS_TIMEOUT, is what starts it.
+ */
+export function shortFailsafeTime(t: TFunction, has: (name: string) => boolean) {
+  return has("FS_SHORT_TIMEOUT") ? (
+    <ParamNumber name="FS_SHORT_TIMEOUT" label={t("failsafe.shortTimeout")} unit="s" step={0.5} min={1} max={100} />
+  ) : has("FS_SHORT_ACTN") ? (
+    <ParamNumber name="RC_FS_TIMEOUT" label={t("failsafe.shortTimeout")} unit="s" step={0.1} min={0.1} max={10} />
+  ) : null;
 }
 
 /** ArduPilot only shows the BATT_* thresholds once a battery monitor is set (BATT_MONITOR). */

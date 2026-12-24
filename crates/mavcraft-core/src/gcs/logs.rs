@@ -281,6 +281,11 @@ impl Gcs {
             return;
         }
         self.op_link(url, false);
+        self.end_log(for_good);
+    }
+
+    /// Finish the telemetry log: no link is open any more.
+    pub(super) fn end_log(&self, for_good: bool) {
         let mut live = self.inner.logs.live.lock().unwrap();
         live.close();
         if for_good {

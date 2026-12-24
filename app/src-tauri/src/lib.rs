@@ -552,8 +552,10 @@ fn link_info(state: State<'_, AppState>) -> LinkInfo {
         .cloned()
         .collect();
     LinkInfo {
-        connected: state.gcs.is_connected(),
-        url: state.gcs.link_url(),
+        // Also while the only link is being reopened: it is still the user's
+        // link, with its vehicle, and removing or closing it must stop that.
+        connected: !links.is_empty(),
+        url: state.gcs.link_url().or_else(|| links.first().cloned()),
         links,
         sim_links,
         demo: state.sim.lock().unwrap().is_some() || !state.fleet_sims.lock().unwrap().is_empty(),
