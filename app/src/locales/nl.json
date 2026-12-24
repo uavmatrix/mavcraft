@@ -2719,7 +2719,6 @@
     "cameraFound": "Andere camera gevonden",
     "showCamera": "Tonen",
     "panelDrag": "Slepen om te verplaatsen, dubbelklik om terug te zetten",
-    "mjpegError": "Deze stream kan niet worden geladen, opnieuw proberen…",
     "crashed": "Deze video kon niet worden getoond.",
     "decoding": "Decoderen",
     "decoderPriority": "Videodecoder",

@@ -2750,7 +2750,6 @@
     "cameraFound": "Altă cameră găsită",
     "showCamera": "Arată",
     "panelDrag": "Trageți ca să mutați, dublu clic ca să-l puneți la loc",
-    "mjpegError": "Nu se poate încărca acest flux, se reîncearcă…",
     "crashed": "Acest video nu a putut fi afișat.",
     "decoding": "Decodare",
     "decoderPriority": "Decodor video",

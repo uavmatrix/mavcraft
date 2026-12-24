@@ -2750,7 +2750,6 @@
     "cameraFound": "Outra câmera encontrada",
     "showCamera": "Mostrar",
     "panelDrag": "Arraste para mover, clique duplo para devolver à posição",
-    "mjpegError": "Não foi possível carregar este stream, tentando de novo…",
     "crashed": "Não foi possível exibir este vídeo.",
     "decoding": "Decodificando",
     "decoderPriority": "Decodificador de vídeo",

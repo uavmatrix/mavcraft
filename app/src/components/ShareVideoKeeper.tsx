@@ -39,7 +39,7 @@ export function ShareVideoKeeper() {
   const view = useApp((s) => {
     if (!live) return "";
     const url = s.settings.videoAutoStart && s.settings.videoUrl && !s.detached.includes(s.settings.videoUrl) ? s.settings.videoUrl : s.demo && !mainPanelOut(s) ? DEMO_CAMERA : "";
-    return url && !keepable(url) && !/^https?:/i.test(url) ? url : "";
+    return url && !keepable(url) ? url : "";
   });
   if (!(urls && hasWebCodecs) && !view) return null;
   return (

@@ -2750,7 +2750,6 @@
     "cameraFound": "Une autre caméra trouvée",
     "showCamera": "Afficher",
     "panelDrag": "Glisser pour déplacer, double-clic pour le remettre en place",
-    "mjpegError": "Impossible de charger ce flux, nouvelle tentative…",
     "crashed": "Cette vidéo n'a pas pu être affichée.",
     "decoding": "Décodage",
     "decoderPriority": "Décodeur vidéo",

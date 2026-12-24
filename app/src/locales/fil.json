@@ -2719,7 +2719,6 @@
     "cameraFound": "May nakitang ibang camera",
     "showCamera": "Ipakita",
     "panelDrag": "I-drag para ilipat, i-double-click para ibalik",
-    "mjpegError": "Hindi ma-load ang stream na ito, sinusubukan muli…",
     "crashed": "Hindi maipakita ang video na ito.",
     "decoding": "Dinedecode",
     "decoderPriority": "Video decoder",

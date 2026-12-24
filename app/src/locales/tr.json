@@ -2719,7 +2719,6 @@
     "cameraFound": "Başka bir kamera bulundu",
     "showCamera": "Göster",
     "panelDrag": "Taşımak için sürükleyin, yerine koymak için çift tıklayın",
-    "mjpegError": "Bu yayın yüklenemiyor, yeniden deneniyor…",
     "crashed": "Bu video gösterilemedi.",
     "decoding": "Çözme",
     "decoderPriority": "Video çözücü",

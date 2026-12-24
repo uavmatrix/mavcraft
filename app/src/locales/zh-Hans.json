@@ -2703,7 +2703,6 @@
     "cameraFound": "发现另一个相机",
     "showCamera": "显示",
     "panelDrag": "拖动以移动,双击放回原位",
-    "mjpegError": "无法加载此码流,正在重试…",
     "crashed": "无法显示此视频。",
     "decoding": "解码",
     "decoderPriority": "视频解码器",

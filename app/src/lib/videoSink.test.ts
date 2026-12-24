@@ -203,3 +203,83 @@ describe("graphics card name", () => {
     expect(cleanGpuName("Apple GPU")).toBeNull();
   });
 });
+
+describe("MJPEG", () => {
+  const message = (kind: number, body: Uint8Array) => {
+    const b = new Uint8Array(body.length + 1);
+    b[0] = kind;
+    b.set(body, 1);
+    return b.buffer;
+  };
+  const config = () => message(0, new TextEncoder().encode(JSON.stringify({ type: "config", codec: "mjpeg", description: [], width: 0, height: 0 })));
+  /** A picture named by its one data byte. */
+  const picture = (n: number) => message(1, new Uint8Array([1, 0, 0, 0, 0, 0, 0, 0, 0, n]));
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** `createImageBitmap` that decodes when told to; picture 0xee is damaged. */
+  async function setup() {
+    vi.resetModules();
+    // No WebCodecs: MJPEG plays without it.
+    vi.stubGlobal("window", {});
+    const jobs: { n: number; finish: () => void }[] = [];
+    vi.stubGlobal("createImageBitmap", async (blob: Blob) => {
+      const n = new Uint8Array(await blob.arrayBuffer())[0];
+      await new Promise<void>((r) => jobs.push({ n, finish: r }));
+      if (n === 0xee) throw new Error("damaged");
+      return { width: 640, height: 360, n, close() {} };
+    });
+    const drawn: number[] = [];
+    const canvas = { width: 1, height: 1, getContext: () => ({ drawImage: (i: { n: number }) => drawn.push(i.n) }) };
+    const { createVideoSink } = await import("./videoSink");
+    const seen: string[] = [];
+    const sink = createVideoSink(canvas as unknown as HTMLCanvasElement, (s) => seen.push(s.code));
+    sink.push(config());
+    const finish = async () => {
+      await tick();
+      jobs[jobs.length - 1].finish();
+      await tick();
+      await tick();
+    };
+    return { sink, seen, drawn, canvas, jobs, finish };
+  }
+
+  it("draws the pictures, and says when they stop and come back", async () => {
+    const { sink, seen, drawn, canvas, finish } = await setup();
+    sink.push(status("video.playing", null));
+    sink.push(picture(1));
+    await finish();
+    expect(canvas).toMatchObject({ width: 640, height: 360 });
+    sink.push(status("video.retrying", "no video for a few seconds, reconnecting"));
+    sink.push(config());
+    sink.push(picture(2));
+    await finish();
+    expect(drawn).toEqual([1, 2]);
+    expect(seen).toEqual(["video.waitingKey", "video.playing", "video.retrying", "video.playing"]);
+    expect(sink.takeFrameCount()).toBe(2);
+  });
+
+  it("skips to the newest picture when decoding is slow, and over damaged ones", async () => {
+    const { sink, drawn, jobs, finish } = await setup();
+    for (const n of [1, 2, 3]) sink.push(picture(n));
+    await finish();
+    await finish();
+    expect(drawn).toEqual([1, 3]);
+    expect(jobs).toHaveLength(2);
+    expect(sink.takeStats().skipped).toBe(1);
+    sink.push(picture(0xee));
+    await finish();
+    sink.push(picture(4));
+    await finish();
+    expect(drawn).toEqual([1, 3, 4]);
+  });
+
+  it("draws nothing once closed", async () => {
+    const { sink, seen, drawn, finish } = await setup();
+    sink.push(picture(1));
+    sink.close();
+    await finish();
+    expect(drawn).toEqual([]);
+    expect(seen).toEqual([]);
+  });
+});

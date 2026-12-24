@@ -2719,7 +2719,6 @@
     "cameraFound": "Toinen kamera löytyi",
     "showCamera": "Näytä",
     "panelDrag": "Vedä siirtääksesi, kaksoisnapsauta palauttaaksesi",
-    "mjpegError": "Virtaa ei voi ladata, yritetään uudelleen…",
     "crashed": "Tätä videota ei voitu näyttää.",
     "decoding": "Purkaminen",
     "decoderPriority": "Videon purkaja",

@@ -2719,7 +2719,6 @@
     "cameraFound": "Et annet kamera funnet",
     "showCamera": "Vis",
     "panelDrag": "Dra for å flytte, dobbeltklikk for å sette den tilbake",
-    "mjpegError": "Kan ikke laste denne strømmen, prøver igjen…",
     "crashed": "Denne videoen kunne ikke vises.",
     "decoding": "Dekoder",
     "decoderPriority": "Videodekoder",
