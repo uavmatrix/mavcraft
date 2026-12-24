@@ -151,7 +151,7 @@ export function App() {
           )}
           {view === "plugins" && <PluginsView />}
         </main>
-        {/* Off Fly (or Fly shown by a plugin), a share or a live stream keeps its video running off screen. */}
+        {/* Off Fly (or Fly shown by a plugin), a share, a live stream or the HUD output keeps its video running off screen. */}
         {(view !== "fly" || replaced || start) && <ShareVideoKeeper />}
         <ReplayBar />
         {/* App drawers open from the left navigation, flight drawers from the right rail. */}

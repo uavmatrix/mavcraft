@@ -61,8 +61,8 @@ export function ReviewPage() {
           {t("logLibrary.back")}
         </button>
         {info && (
-          <div className="flex items-center gap-2 min-w-0 me-auto ms-2 text-[11.5px]">
-            <span className="font-medium truncate shrink-0 max-w-[min(260px,70%)]" title={info.path}>
+          <div className="flex items-center gap-2 basis-[120px] min-w-0 grow ms-2 text-[11.5px]">
+            <span className="font-medium truncate max-w-[260px]" title={info.path}>
               {info.name}
             </span>
             <span className="text-dim truncate">

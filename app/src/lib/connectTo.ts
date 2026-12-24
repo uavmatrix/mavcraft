@@ -1,9 +1,21 @@
-import { core } from "./core";
+import { core, isCoreError } from "./core";
 import { makeActive, useFleet } from "./fleet";
 import { run, rememberLink } from "./actions";
 import { guardLinkChange } from "./safety";
 import { useApp } from "./store";
 import { closeIfRemoved, forgetOpenLinks } from "./savedFleets";
+
+/** "cancelled": the user disconnected or picked another link while this one was opening, and that counts. */
+const quietIfCancelled = (e: unknown) => (isCoreError(e) && e.code === "cancelled" ? undefined : Promise.reject(e));
+
+/** Open `url` next to the links that are open, for one more drone. True once it is open. */
+export const connectAnother = async (url: string, join?: boolean): Promise<boolean> =>
+  (await run(
+    core
+      .addLink(url, join)
+      .then(() => true)
+      .catch(quietIfCancelled),
+  )) === true;
 
 /** Close the current link (if any) and open `url`, remembering it on success. */
 export async function connectTo(url: string, sysid?: number) {
@@ -13,7 +25,7 @@ export async function connectTo(url: string, sysid?: number) {
     forgetOpenLinks();
     if (useApp.getState().connected) await core.disconnect().catch(() => {});
     // Picked by the user: the vehicle heard there joins the fleet by itself.
-    const ok = await run(core.connect(url, true));
+    const ok = await run(core.connect(url, true).catch(quietIfCancelled));
     if (ok === undefined || (await closeIfRemoved(url, true))) return;
     rememberLink(url);
     if (sysid !== undefined) stopWaiting = whenHeard(url, sysid);

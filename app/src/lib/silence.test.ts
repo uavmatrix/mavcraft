@@ -9,7 +9,7 @@ import { emit } from "./alertsBridge";
 import { fire } from "./warnRulesBridge";
 import { newRule } from "./warnRules";
 import { beep, say, sayAlert } from "./speech";
-import { maxMinutes, dropFlightSilences, noteArmed, activeSilences, allowed, choices, endFlight, findSilence, isSafety, leftText, silence, silenceKey, unsilence, unsilenceText, SAFETY_MAX_MIN } from "./silence";
+import { maxMinutes, mayMute, dropFlightSilences, noteArmed, activeSilences, allowed, choices, endFlight, findSilence, isSafety, leftText, silence, silenceKey, unsilence, unsilenceText, SAFETY_MAX_MIN } from "./silence";
 
 const T0 = 1_800_000_000_000;
 
@@ -247,5 +247,15 @@ describe("armed state in a pop-out", () => {
     expect(isArmed(42)).toBe(false);
     off();
     useApp.setState({ t: null });
+  });
+});
+
+describe("muting for good", () => {
+  it("is never offered for a safety alarm, in the menu or in the Messages panel", () => {
+    expect(mayMute(2, "GPS Glitch or Compass error", false)).toBe(false);
+    expect(mayMute(1, "Something", false)).toBe(false);
+    expect(mayMute(6, "Mission: 3 WP", false)).toBe(true);
+    // Muted by an older version: it can still be undone.
+    expect(mayMute(2, "GPS Glitch or Compass error", true)).toBe(true);
   });
 });
