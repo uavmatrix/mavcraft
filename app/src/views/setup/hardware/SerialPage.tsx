@@ -167,42 +167,45 @@ export function SerialPage() {
         </div>
       )}
 
-      <div className="mx-3 rounded-lg border border-line overflow-hidden">
-        <div className="grid grid-cols-[92px_74px_minmax(150px,1fr)_120px_minmax(110px,0.8fr)_96px] gap-x-2 items-center px-2 py-1 bg-panel text-[10px] text-dim uppercase tracking-wider">
-          <span>{t("serial.port")}</span>
-          <span>{t("serial.connector")}</span>
-          <span>{t("serial.protocol")}</span>
-          <span>{t("serial.baud")}</span>
-          <span>{t("serial.options")}</span>
-          <span />
-        </div>
-        {rows.map((r) => (
-          <Fragment key={r.n}>
-            <PortLine
-              row={r}
-              name={names?.[r.n]}
-              role={linkRole(r.n, r.protocol, gcs)}
-              channel={isMavlink(r.protocol) ? channelOf(r.n) : -1}
-              pending={pending.includes(r.n)}
-              unlocked={unlocked === r.n}
-              setUnlocked={(on) => setUnlocked(on ? r.n : null)}
-              optionsOpen={open === r.n}
-              toggleOptions={() => setOpen(open === r.n ? null : r.n)}
-              protocols={protocols}
-              bauds={bauds}
-              bits={bits}
-              write={(c) => void write(c)}
-            />
-            {open === r.n && r.options !== undefined && (
-              <OptionsEditor
-                value={r.options}
+      <div className="mx-3 rounded-lg border border-line overflow-x-auto" data-scroll>
+        {/* As wide as its columns need: in a small window it scrolls sideways. */}
+        <div className="min-w-min">
+          <div className="grid grid-cols-[92px_74px_minmax(150px,1fr)_120px_minmax(110px,0.8fr)_96px] gap-x-2 items-center px-2 py-1 bg-panel text-[10px] text-dim uppercase tracking-wider">
+            <span>{t("serial.port")}</span>
+            <span>{t("serial.connector")}</span>
+            <span>{t("serial.protocol")}</span>
+            <span>{t("serial.baud")}</span>
+            <span>{t("serial.options")}</span>
+            <span />
+          </div>
+          {rows.map((r) => (
+            <Fragment key={r.n}>
+              <PortLine
+                row={r}
+                name={names?.[r.n]}
+                role={linkRole(r.n, r.protocol, gcs)}
+                channel={isMavlink(r.protocol) ? channelOf(r.n) : -1}
+                pending={pending.includes(r.n)}
+                unlocked={unlocked === r.n}
+                setUnlocked={(on) => setUnlocked(on ? r.n : null)}
+                optionsOpen={open === r.n}
+                toggleOptions={() => setOpen(open === r.n ? null : r.n)}
+                protocols={protocols}
+                bauds={bauds}
                 bits={bits}
-                locked={linkRole(r.n, r.protocol, gcs) === "this" && unlocked !== r.n}
-                onFlip={(bit, on) => void write({ n: r.n, field: "options", value: withBit(r.options!, bit, on) }, { bit, on })}
+                write={(c) => void write(c)}
               />
-            )}
-          </Fragment>
-        ))}
+              {open === r.n && r.options !== undefined && (
+                <OptionsEditor
+                  value={r.options}
+                  bits={bits}
+                  locked={linkRole(r.n, r.protocol, gcs) === "this" && unlocked !== r.n}
+                  onFlip={(bit, on) => void write({ n: r.n, field: "options", value: withBit(r.options!, bit, on) }, { bit, on })}
+                />
+              )}
+            </Fragment>
+          ))}
+        </div>
       </div>
       <p className="mx-3 mt-2 text-[10.5px] text-dim leading-relaxed">{t("serial.footer")}</p>
     </div>
