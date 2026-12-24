@@ -323,6 +323,6 @@ export function openLinkDoctor(url?: string, autoRun = true) {
   const t = url ? targetFromUrl(url) : null;
   const s = useDoctor.getState();
   if (t && !s.running) s.set({ form: formFor(t, s.form), report: null, error: null });
-  openTools("doctor");
+  void openTools("doctor");
   if (t && autoRun) void runDoctor();
 }

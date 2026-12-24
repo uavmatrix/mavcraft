@@ -55,7 +55,7 @@ export function ReviewPage() {
   return (
     <div className="absolute inset-0 flex flex-col">
       <Header title={t("review.title")}>
-        <button className="btn btn-ghost h-7 px-2 order-first -ms-1 shrink-0 whitespace-nowrap" title={t("logLibrary.backTip")} onClick={() => openTools("logs")}>
+        <button className="btn btn-ghost h-7 px-2 order-first -ms-1 shrink-0 whitespace-nowrap" title={t("logLibrary.backTip")} onClick={() => void openTools("logs")}>
           <ArrowLeft size={13} />
           {t("logLibrary.back")}
         </button>
