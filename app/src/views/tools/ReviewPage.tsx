@@ -12,7 +12,8 @@ import { fmtBytes } from "../../lib/tools";
 import { useApp } from "../../lib/store";
 import { openTools } from "../../lib/tools";
 import { closeLog, fmtLogTime, fmtUtc, openLog, TABS, useReview, useReviewPrefs } from "../../lib/review";
-import { FIELDS_MAX, FIELDS_MIN, clamp, clampShare, setReviewFull, showBoth, shownPanels, useReviewFull, useReviewLayout } from "../../lib/reviewLayout";
+import { FIELDS_MAX, FIELDS_MIN, clamp, clampShare, followPopoutFull, setReviewFull, showBoth, shownPanels, useReviewFull, useReviewLayout } from "../../lib/reviewLayout";
+import { POPOUT } from "../../lib/popout";
 import { overlayOpen } from "../../lib/windowBridge";
 import { shortcutKey } from "../../lib/windowKeys";
 import { Header } from "./common";
@@ -133,6 +134,8 @@ function useReviewKeys() {
       if ((e.target as HTMLElement | null)?.closest?.("input, select, textarea")) return;
       const full = useReviewFull.getState().on;
       const k = shortcutKey(e);
+      // A pop-out's own F and Escape do the same for its window.
+      if (POPOUT && (k === "f" || (e.key === "Escape" && !st.measure))) return;
       if (k === "f") void setReviewFull(!full);
       else if (e.key === "Escape" && st.measure) st.set({ measure: null });
       else if (e.key === "Escape" && full) void setReviewFull(false);
@@ -144,6 +147,13 @@ function useReviewKeys() {
       e.preventDefault();
     };
     window.addEventListener("keydown", onKey);
+    if (POPOUT) {
+      const stop = followPopoutFull();
+      return () => {
+        window.removeEventListener("keydown", onKey);
+        stop();
+      };
+    }
     // Settings opened from the palette, or another view, must not stay hidden behind the page.
     const un = useApp.subscribe((s, p) => {
       if ((s.view !== p.view || (s.drawer && s.drawer !== p.drawer) || (s.appDrawer && s.appDrawer !== p.appDrawer)) && useReviewFull.getState().on) void setReviewFull(false);

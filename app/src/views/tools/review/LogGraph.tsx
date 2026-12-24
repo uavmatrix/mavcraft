@@ -61,6 +61,7 @@ function unitsOf(info: LogInfo | null): Map<string, string | undefined> {
 }
 
 const NO_MARKS: EventMark[] = [];
+const NOT_MEASURED: { of: Plotted[]; rows: (Measure | null)[] } = { of: [], rows: [] };
 
 export function LogGraph() {
   const { t } = useTranslation();
@@ -155,11 +156,13 @@ export function LogGraph() {
   const hover = hoverX === null ? null : markAt(marks, hoverX, tx);
 
   // What the fields did between the two measured moments.
-  const [measured, setMeasured] = useState<(Measure | null)[]>([]);
+  // Kept with the fields they are of: a removed field must not leave its numbers on the next one's row.
+  const [got, setGot] = useState<{ of: Plotted[]; rows: (Measure | null)[] }>(NOT_MEASURED);
+  const measured = got.of === plotted ? got.rows : NOT_MEASURED.rows;
   const [mA, mB] = measure ?? [null, null];
   const spanned = mA !== null && mB !== null;
   useEffect(() => {
-    if (!spanned || !plotted.length) return setMeasured([]);
+    if (!spanned || !plotted.length) return setGot(NOT_MEASURED);
     let dead = false;
     // Not on every step of a line being dragged.
     const id = setTimeout(() => {
@@ -168,18 +171,18 @@ export function LogGraph() {
           if (dead) return;
           // Headings as the graph shows them, 0 to 360. Lowest, highest and
           // average mean nothing where they cross north.
-          setMeasured(
-            r.map((m, i) => {
+          setGot({
+            of: plotted,
+            rows: r.map((m, i) => {
               const turn = turns.current.get(sid(plotted[i]));
               if (!m || !turn) return m;
               const [a, b] = wrapCompassSeries([m.a ?? NaN, m.b ?? NaN], turn);
               return { ...m, a: isFinite(a) ? a : null, b: isFinite(b) ? b : null, min: null, max: null, mean: null };
             }),
-          );
+          });
         },
-        () => {
-          /* the log was closed */
-        },
+        // The log was closed, or the numbers can't be read: no old ones under the new times.
+        () => !dead && setGot(NOT_MEASURED),
       );
     }, 60);
     return () => {

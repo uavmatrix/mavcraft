@@ -2,6 +2,7 @@
 // screen. Remembered between runs (full screen isn't).
 import { create } from "zustand";
 import { inTauri } from "./core";
+import { POPOUT } from "./popout";
 import { definePrefs } from "./prefs";
 
 /** What the page shows: every panel that is switched on, or one on its own. */
@@ -98,12 +99,17 @@ export async function setReviewFull(on: boolean) {
   try {
     const { getCurrentWindow } = await import("@tauri-apps/api/window");
     const w = getCurrentWindow();
+    // A pop-out shows the page alone already: only its window goes full screen.
+    if (POPOUT) return await w.setFullscreen(on);
     if (on) {
       if (await w.isFullscreen()) return;
       madeFull = true;
       await w.setFullscreen(true);
       // Left again before the window got there.
-      if (!useReviewFull.getState().on) await w.setFullscreen(false);
+      if (!useReviewFull.getState().on) {
+        madeFull = false;
+        await w.setFullscreen(false);
+      }
     } else if (madeFull) {
       madeFull = false;
       await w.setFullscreen(false);
@@ -111,4 +117,17 @@ export async function setReviewFull(on: boolean) {
   } catch {
     /* no full screen here (phones): the page still covers the window */
   }
+}
+
+/** A pop-out has its own keys for full screen (lib/windowKeys.ts): follow what its window does. */
+export function followPopoutFull(): () => void {
+  if (!POPOUT || !inTauri) return () => {};
+  const look = async () => {
+    const { getCurrentWindow } = await import("@tauri-apps/api/window");
+    useReviewFull.setState({ on: await getCurrentWindow().isFullscreen() });
+  };
+  const check = () => void look().catch(() => {});
+  check();
+  window.addEventListener("resize", check);
+  return () => window.removeEventListener("resize", check);
 }
