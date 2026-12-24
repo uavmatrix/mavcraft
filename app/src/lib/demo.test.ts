@@ -49,6 +49,17 @@ describe("demo mode and a vehicle still sending on the usual port", () => {
     expect(useApp.getState().demo).toBe(true);
   });
 
+  it("takes a second press while it starts for the same one", async () => {
+    let up = () => {};
+    h.core.startDemoMode.mockImplementationOnce(() => new Promise<void>((done) => (up = done)));
+    const first = startDemoMode();
+    expect(await startDemoMode()).toBe(false);
+    up();
+    expect(await first).toBe(true);
+    expect(h.core.startDemoMode).toHaveBeenCalledTimes(1);
+    expect(useApp.getState().demo).toBe(true);
+  });
+
   it("doesn't watch the link the user just disconnected", async () => {
     useApp.getState().set({ connected: true, demo: false });
     userDisconnected();

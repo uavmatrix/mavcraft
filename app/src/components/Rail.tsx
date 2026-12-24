@@ -169,6 +169,7 @@ function VersionTag() {
         : null;
   return (
     <button
+      data-rail-version=""
       className="mb-2 flex flex-col items-center gap-0.5 text-[9.5px] text-dim hover:text-fg num"
       title={
         label

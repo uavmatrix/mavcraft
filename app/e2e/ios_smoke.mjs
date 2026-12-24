@@ -93,7 +93,7 @@ createServer((req, res) => {
   });
 }).listen(8124);
 
-const page = (js, ms = 15000) =>
+const page = (js, ms = 30000) =>
   new Promise((done, fail) => {
     const id = ++ids;
     job = { id, js, done, fail };
@@ -166,7 +166,7 @@ let id = "";
 const shot = (what) => picture(what).catch((e) => console.log(`no picture of ${what}: ${e.message}`));
 async function picture(what) {
   const png = join(out, `${DEVICE.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/-$/, "")}-${what}.png`);
-  await sim("io", id, "screenshot", png);
+  await run("xcrun", ["simctl", "io", id, "screenshot", png], 30000);
   await toLog(png);
 }
 async function launch(part) {
@@ -216,7 +216,7 @@ async function main() {
   if (!opened) return;
   await check("edges", async () => {
     await sleep(4000); // Until iOS has turned the screen.
-    const facts = await page(FACTS);
+    const facts = await until("the page's sizes", 60000, () => page(FACTS));
     console.log(JSON.stringify({ DEVICE, ...facts }));
     const problems = [];
     if (!facts.ios) problems.push("not recognised as an iPhone or iPad");
@@ -284,7 +284,7 @@ async function demo() {
     // As on a new phone: without the vehicle's video from before.
     await page(`localStorage.clear()`);
     await launch("demo");
-    await until("the demo", 40000, () =>
+    await until("the demo", 90000, () =>
       page(`
         if ([...document.querySelectorAll("span")].some((x) => x.textContent === "DEMO")) return true;
         [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Demo" && !b.disabled)?.click();

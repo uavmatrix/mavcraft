@@ -792,6 +792,8 @@ html[data-ios] #root { overflow: clip; }
 html[data-ios][data-phone] [data-rail], html[data-ios][data-phone] [data-drawer-tabs] { gap: 2px; }
 html[data-ios][data-phone] [data-drawer-tabs] { min-height: 0; flex-shrink: 3; padding-top: 2px; }
 html[data-ios][data-phone] [data-rail] button { flex: 0 1 40px; height: auto; min-height: 30px; }
+/* On all but the largest there is no room for the version under them: Help and App say it. */
+@media (max-height: 420px) { html[data-ios][data-phone] [data-rail-version] { display: none; } }
 html[data-ios] body {
   --ios-rail: var(--safe-left);
   background: linear-gradient(to right, var(--nav-bg) var(--ios-rail), var(--panel) var(--ios-rail));
