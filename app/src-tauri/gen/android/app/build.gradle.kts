@@ -31,6 +31,8 @@ val googlePlay = providers.environmentVariable("MAVCRAFT_GOOGLE_PLAY").orNull ==
 android {
     compileSdk = 37
     namespace = "com.uavmatrix.oxide"
+    // The NDK that builds the Rust library also takes its symbols out for Google Play.
+    if (googlePlay) System.getenv("NDK_HOME")?.let { ndkPath = it }
     defaultConfig {
         // Drone cameras and bridges on the local network serve plain http (MJPEG, snapshots).
         manifestPlaceholders["usesCleartextTraffic"] = "true"
@@ -67,6 +69,11 @@ android {
             signingConfigs.findByName("release")?.let { signingConfig = it }
             optimization {
                enable = true
+            }
+            // Google Play turns the addresses in a crash report into function names with
+            // these. They travel beside the app in the bundle, not in what users download.
+            if (googlePlay) {
+                ndk { debugSymbolLevel = "SYMBOL_TABLE" }
             }
             proguardFiles(
                 *fileTree(".") {
