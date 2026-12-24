@@ -29,6 +29,7 @@ import { isUavlink, useDefaultBrand, nextUdpPort } from "../lib/uavlink";
 import { SaveFleetButton, SavedFleetsSection, useSavedFleetsSummary } from "./SavedFleets";
 import { forgetLoadedFleet } from "../lib/savedFleets";
 import { openLinkDoctor } from "../lib/linkDoctor";
+import { isMobile } from "../lib/platform";
 
 type ConnectTab = "nearby" | "uavcast";
 
@@ -232,7 +233,8 @@ function ManualLink({ add, onDone }: { add?: boolean; onDone?: () => void }) {
     <>
       <Row label={t("link.type")}>
         <div className="seg">
-          {(["serial", "udp", "tcp"] as LinkKind[]).map((k) => (
+          {/* Phones and tablets reach a vehicle over the network only. */}
+          {(isMobile ? (["udp", "tcp"] as LinkKind[]) : (["serial", "udp", "tcp"] as LinkKind[])).map((k) => (
             <button key={k} data-on={kind === k} onClick={() => setKind(k)}>
               {t(`link.kinds.${k}`)}
             </button>

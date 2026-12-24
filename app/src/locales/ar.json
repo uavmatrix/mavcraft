@@ -890,7 +890,8 @@
     "setup": "الإعداد",
     "params": "المعاملات",
     "tools": "الأدوات",
-    "plugins": "الإضافات"
+    "plugins": "الإضافات",
+    "more": "المزيد"
   },
   "palette": {
     "title": "لوحة الأوامر",
@@ -2776,7 +2777,8 @@
     "phone": {
       "prev": "الكاميرا السابقة",
       "next": "الكاميرا التالية",
-      "tapToSwap": "انقر لتبديل الخريطة والفيديو"
+      "tapToSwap": "انقر لتبديل الخريطة والفيديو",
+      "menu": "قائمة الفيديو"
     },
     "toggleHud": "تبديل HUD",
     "urlHelp": "عنوان rtsp أو udp (RTP أو MPEG-TS، وmulticast أيضًا) أو http (MJPEG)",

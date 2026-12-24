@@ -5,7 +5,7 @@ import { changeMode } from "../lib/armFirst";
 import { batteryLevel, useAlerts } from "../lib/alerts";
 import { useTranslation } from "react-i18next";
 import { isIOS, isMobile, isPhone as phone } from "../lib/platform";
-import { ChevronDown, Command, Eye, FlaskConical, House, Play, Plug, Square, Unplug } from "lucide-react";
+import { BatteryMedium, BatteryWarning, ChevronDown, Command, Download, Eye, FlaskConical, House, MessageSquare, Play, Plug, Satellite, Square, Unplug, Upload, type LucideIcon } from "lucide-react";
 import { startSimBridge, stopSim, useSim } from "../lib/sitl";
 import { run } from "../lib/actions";
 import { useApp } from "../lib/store";
@@ -39,6 +39,8 @@ import { linkName } from "../lib/linkNames";
 import { startPossible, useStart, useStartShown } from "../lib/startScreen";
 import { useLogs } from "../lib/logs";
 import { arrow, isolate } from "../lib/bidi";
+import { goView } from "../lib/calCancel";
+import { useUnreadMessages } from "./Messages";
 
 function Chip({
   tone = "ok",
@@ -120,13 +122,13 @@ export function TopBar() {
   const linkTone = !s.connected ? "off" : uavSum && !s.vehicleSeen ? uavSum.tone : reconnecting || !s.vehicleSeen ? "warn" : s.vehicleLost || s.telemetryStale ? "bad" : tel && tel.link_loss_pct > 10 ? "warn" : "ok";
   const { ref: head, level: squeeze } = useSqueeze();
   return (
-    // A phone's bar cuts off sideways only: the menus that open under it (modes, plugin jobs) must show.
     <header
       ref={head}
       data-squeeze-level={squeeze || undefined}
-      className={`h-[38px] flex items-center gap-2 px-2.5 ps-[62px] border-b min-w-0 ${phone ? "overflow-x-clip" : ""} relative z-20 ${s.demo ? "bg-[color-mix(in_oklch,var(--warn)_12%,var(--panel))] border-warn/50" : "bg-panel border-line"}`}
+      data-demo={s.demo || undefined}
+      className={`h-[38px] flex items-center gap-2 px-2.5 ps-[62px] border-b min-w-0 relative z-20 ${s.demo ? "bg-[color-mix(in_oklch,var(--warn)_12%,var(--panel))] border-warn/50" : "bg-panel border-line"}`}
     >
-      {s.demo && <i className="absolute start-0 end-0 top-0 h-[2px] bg-warn pointer-events-none" />}
+      {s.demo && !isMobile && <i className="absolute start-0 end-0 top-0 h-[2px] bg-warn pointer-events-none" />}
       {!phone && (
         // The rail's logo stays when a narrow bar drops the name (see useSqueeze).
         <span className="contents" data-squeeze="1">
@@ -140,113 +142,129 @@ export function TopBar() {
       >
         {t("top.alphaBadge")}
       </span>
-      <i className="shrink-0 w-px h-4 bg-line mx-1" />
-      {vehicle ? (
-        <>
-          <span
-            className="shrink-0 whitespace-nowrap font-semibold text-sm inline-flex items-center gap-1.5"
-            title={`${fleetShown || meta?.name ? vehicleName(tel.sysid) : t(`vehicleClass.${tel.class ?? "other"}`)} · ${t(`firmware.${firmwareKey(tel.firmware, tel.flavor)}`)} · ${t("top.sysid", { id: tel.sysid })}`}
-          >
-            {(fleetShown || meta) && <i className="shrink-0 w-2.5 h-2.5 rounded-full" style={{ background: fleetShown ? vehicleColor(tel.sysid) : activeVehicleColor(tel.sysid) }} />}
-            {/* One line; a long name ends in "…" rather than pushing the buttons off screen. */}
-            <span className="max-w-[160px] truncate">
-              {fleetShown || meta?.name ? vehicleName(tel.sysid) : t(`vehicleClass.${tel.class ?? "other"}`)}
+      {/* On a phone a chip too many is cut off here, sideways only (the menus under the bar must show), so that
+          Messages and Connections after it stay in reach. */}
+      <div className={phone ? "flex-1 min-w-0 h-full flex items-center gap-2 overflow-x-clip" : "contents"}>
+        <i className="shrink-0 w-px h-4 bg-line mx-1" />
+        {vehicle ? (
+          <>
+            <span
+              className="shrink-0 whitespace-nowrap font-semibold text-sm inline-flex items-center gap-1.5"
+              title={`${fleetShown || meta?.name ? vehicleName(tel.sysid) : t(`vehicleClass.${tel.class ?? "other"}`)} · ${t(`firmware.${firmwareKey(tel.firmware, tel.flavor)}`)} · ${t("top.sysid", { id: tel.sysid })}`}
+            >
+              {(fleetShown || meta) && <i className="shrink-0 w-2.5 h-2.5 rounded-full" style={{ background: fleetShown ? vehicleColor(tel.sysid) : activeVehicleColor(tel.sysid) }} />}
+              {/* One line; a long name ends in "…" rather than pushing the buttons off screen. */}
+              <span className="max-w-[160px] truncate">
+                {fleetShown || meta?.name ? vehicleName(tel.sysid) : t(`vehicleClass.${tel.class ?? "other"}`)}
+              </span>
+              {/* Firmware and id only on wide windows; the tooltip always has them. */}
+              <small className="hidden 2xl:inline text-muted font-normal ms-1.5" hidden={phone}>
+                {t(`firmware.${firmwareKey(tel.firmware, tel.flavor)}`)} · {t("top.sysid", { id: tel.sysid })}
+              </small>
             </span>
-            {/* Firmware and id only on wide windows; the tooltip always has them. */}
-            <small className="hidden 2xl:inline text-muted font-normal ms-1.5" hidden={phone}>
-              {t(`firmware.${firmwareKey(tel.firmware, tel.flavor)}`)} · {t("top.sysid", { id: tel.sysid })}
-            </small>
-          </span>
-          {/* Arm state opens the Vehicle drawer (slide to arm, takeoff, RTL, land). */}
-          {tel.armed ? (
-            <button className="bg-bad text-white font-bold px-2 py-0.5 rounded-[5px] tracking-wide text-[11px] hover:brightness-110" title={t("top.vehicleActions")} onClick={() => s.openDrawer("vehicle")}>
-              {t("hud.armed")}
-            </button>
-          ) : (
-            <button className="border border-line text-muted font-semibold px-2 py-0.5 rounded-[5px] text-[11px] hover:text-fg hover:bg-raised" title={t("top.vehicleActions")} onClick={() => s.openDrawer("vehicle")}>
-              {t("hud.disarmed")}
-            </button>
-          )}
-          {showsModeChip(tel.mav_type, tel.mode, s.modes.length) ? <ModePicker mode={tel.mode} /> : <FlightPhaseChip sysid={tel.sysid} />}
-          <Chip stale={stale} tone={tel.gps_fix >= 3 ? "ok" : "warn"} title={`${t("top.gps")} ${fixNames[tel.gps_fix] ?? tel.gps_fix} · ${tel.gps_sats}${lastKnown}`}>
-            {t("top.gps")} <span data-squeeze="3">{fixNames[tel.gps_fix] ?? tel.gps_fix} ·</span> {tel.gps_sats}
-          </Chip>
-          <Chip stale={stale} tone={batTone} title={`${tel.battery_voltage.toFixed(1)} V${tel.battery_remaining >= 0 ? ` · ${isolate(`${tel.battery_remaining}%`)}` : ""}${lastKnown}`}>
-            {tel.battery_remaining >= 0 ? (
-              <>
-                <span data-squeeze="3">{isolate(`${tel.battery_voltage.toFixed(1)} V`)} · </span>
-                {tel.battery_remaining}%
-              </>
+            {/* Arm state opens the Vehicle drawer (slide to arm, takeoff, RTL, land). */}
+            {tel.armed ? (
+              <button className="bg-bad text-white font-bold px-2 py-0.5 rounded-[5px] tracking-wide text-[11px] hover:brightness-110" title={t("top.vehicleActions")} onClick={() => s.openDrawer("vehicle")}>
+                {t("hud.armed")}
+              </button>
             ) : (
-              isolate(`${tel.battery_voltage.toFixed(1)} V`)
+              <button className="border border-line text-muted font-semibold px-2 py-0.5 rounded-[5px] text-[11px] hover:text-fg hover:bg-raised" title={t("top.vehicleActions")} onClick={() => s.openDrawer("vehicle")}>
+                {t("hud.disarmed")}
+              </button>
             )}
-          </Chip>
-          {!phone && <SetupChip />}
-          <ArmChecksChip />
-        </>
-      ) : (
-        <span className="text-muted text-sm">{s.searching ? t("link.searching") : s.connected ? t("top.waitingVehicle") : t("top.notConnected")}</span>
-      )}
-      {!phone && <StartButton />}
-      {s.settings.viewOnly && (
-        <span className="shrink-0 inline-flex items-center gap-1 rounded-[5px] border border-warn/60 bg-warn/15 px-2 py-0.5 text-[11px] font-semibold text-warn" title={t("viewOnly.badgeHelp")} data-view-only-badge>
-          <Eye size={12} />
-          {t("viewOnly.badge")}
-        </span>
-      )}
-      <span className="flex-1" />
-      {/* The Fly or Plan map's 2D/3D chip, glued into the bar. Phones show the 2D map only. While the
-          Fly map is in its own window, that window has the chip: here it would steer a map not shown. */}
-      {!phone && !start && ((s.view === "fly" && !s.mapDetached) || s.view === "plan") && <View3DBar key={s.view} editable={s.view === "plan"} />}
-      {/* A phone keeps only what flying needs; the rest is in the drawers. */}
-      {!phone && (
-        <span className="contents" data-squeeze="2">
-          {vehicle && tel.firmware === "ardupilot" && <TerrainChip />}
-          {vehicle && tel.firmware === "ardupilot" && hasXpdr && <TransponderChip />}
-          {/* Hides itself unless the vehicle has Remote ID. */}
-          {vehicle && (tel.firmware === "ardupilot" || tel.firmware === "px4") && <RemoteIdChip />}
-          <NetChip />
-        </span>
-      )}
-      {vehicle && tel.high_latency && <SatChip />}
-      <AgentChip />
-      {!phone && (
-        <>
-          <RtkChip />
-          <JoyChip />
-          <RecChip />
-        </>
-      )}
-      {s.paramProgress && (
-        <Chip tone="warn">
-          {t("params.loading", { received: s.paramProgress.received, total: s.paramProgress.total || "?" })}
-        </Chip>
-      )}
-      {s.missionProgress && (
-        <Chip tone="warn">
-          {t(`plan.progress.${s.missionProgress.op}`, { done: s.missionProgress.done, total: s.missionProgress.total })}
-        </Chip>
-      )}
-      {/* Also in demo mode: what is streamed there reaches viewers too. */}
-      <LiveChip />
-      {s.demo ? (
-        <DemoBadge />
-      ) : (
-        <>
-          {!(s.connected && s.vehicleSeen) && !s.searching && !isMobile && <SimButton />}
-          {!(s.connected && s.vehicleSeen) && !s.searching && <DemoButton />}
-          <SimBadge />
-          <SharingChip />
-          {/* data-drawer-tabs: the chip toggles Connections instead of closing it and reopening it. */}
-          <span data-drawer-tabs className="contents" hidden={phone}>
-            <Chip shrink tone={linkTone} title={s.connected ? linkUrl ?? t("link.title") : t("link.title")} onClick={() => s.openDrawer("link")}>
-              {s.connected ? (reconnecting ? t("link.reconnectingChip", { n: reconnecting.attempt }) : s.telemetryStale && s.vehicleSeen ? t("link.noTelemetry") : linkText) : t("link.offline")}
-              {/* No rate while nothing is heard: the last one would look live. */}
-              {s.connected && tel && !stale && !reconnecting ? <span data-squeeze="1">{` · ${tel.link_msgs_per_s.toFixed(0)}/s`}</span> : null}
-            </Chip>
+            {showsModeChip(tel.mav_type, tel.mode, s.modes.length) ? <ModePicker mode={tel.mode} /> : <FlightPhaseChip sysid={tel.sysid} />}
+            {!isMobile && <Chip stale={stale} tone={tel.gps_fix >= 3 ? "ok" : "warn"} title={`${t("top.gps")} ${fixNames[tel.gps_fix] ?? tel.gps_fix} · ${tel.gps_sats}${lastKnown}`}>
+              {t("top.gps")} <span data-squeeze="3">{fixNames[tel.gps_fix] ?? tel.gps_fix} ·</span> {tel.gps_sats}
+            </Chip>}
+            {isMobile && (
+              <>
+                <IconValue icon={Satellite} tone={tel.gps_fix >= 3 ? "ok" : "warn"} stale={stale} title={`${t("top.gps")} ${fixNames[tel.gps_fix] ?? tel.gps_fix} · ${tel.gps_sats}${lastKnown}`}>
+                  {tel.gps_sats}
+                </IconValue>
+                <IconValue icon={batTone === "bad" ? BatteryWarning : BatteryMedium} tone={batTone} stale={stale} title={`${tel.battery_voltage.toFixed(1)} V${lastKnown}`}>
+                  {tel.battery_remaining >= 0 ? isolate(`${tel.battery_remaining}%`) : isolate(`${tel.battery_voltage.toFixed(1)} V`)}
+                </IconValue>
+              </>
+            )}
+            {!isMobile && <Chip stale={stale} tone={batTone} title={`${tel.battery_voltage.toFixed(1)} V${tel.battery_remaining >= 0 ? ` · ${isolate(`${tel.battery_remaining}%`)}` : ""}${lastKnown}`}>
+              {tel.battery_remaining >= 0 ? (
+                <>
+                  <span data-squeeze="3">{isolate(`${tel.battery_voltage.toFixed(1)} V`)} · </span>
+                  {tel.battery_remaining}%
+                </>
+              ) : (
+                isolate(`${tel.battery_voltage.toFixed(1)} V`)
+              )}
+            </Chip>}
+            {!phone && <SetupChip />}
+            <ArmChecksChip />
+          </>
+        ) : (
+          <span className="text-muted text-sm">{s.searching ? t("link.searching") : s.connected ? t("top.waitingVehicle") : t("top.notConnected")}</span>
+        )}
+        {!phone && <StartButton />}
+        {s.settings.viewOnly && (
+          <span className="shrink-0 inline-flex items-center gap-1 rounded-[5px] border border-warn/60 bg-warn/15 px-2 py-0.5 text-[11px] font-semibold text-warn" title={t("viewOnly.badgeHelp")} data-view-only-badge>
+            <Eye size={12} />
+            {t("viewOnly.badge")}
           </span>
-        </>
-      )}
+        )}
+        <span className="flex-1" />
+        {/* The Fly or Plan map's 2D/3D chip, glued into the bar. Phones show the 2D map only. While the
+            Fly map is in its own window, that window has the chip: here it would steer a map not shown. */}
+        {!phone && !start && ((s.view === "fly" && !s.mapDetached) || s.view === "plan") && <View3DBar key={s.view} editable={s.view === "plan"} />}
+        {/* A phone keeps only what flying needs; the rest is in the drawers. */}
+        {!phone && (
+          <span className="contents" data-squeeze="2">
+            {vehicle && tel.firmware === "ardupilot" && <TerrainChip />}
+            {vehicle && tel.firmware === "ardupilot" && hasXpdr && <TransponderChip />}
+            {/* Hides itself unless the vehicle has Remote ID. */}
+            {vehicle && (tel.firmware === "ardupilot" || tel.firmware === "px4") && <RemoteIdChip />}
+            <NetChip />
+          </span>
+        )}
+        {vehicle && tel.high_latency && <SatChip />}
+        <AgentChip />
+        {!phone && (
+          <>
+            <RtkChip />
+            <JoyChip />
+            <RecChip />
+          </>
+        )}
+        {phone && (s.paramProgress ?? s.missionProgress) && <PhoneProgress />}
+        {!phone && s.paramProgress && (
+          <Chip tone="warn">
+            {t("params.loading", { received: s.paramProgress.received, total: s.paramProgress.total || "?" })}
+          </Chip>
+        )}
+        {!phone && s.missionProgress && (
+          <Chip tone="warn">
+            {t(`plan.progress.${s.missionProgress.op}`, { done: s.missionProgress.done, total: s.missionProgress.total })}
+          </Chip>
+        )}
+        {/* Also in demo mode: what is streamed there reaches viewers too. */}
+        <LiveChip />
+        {s.demo ? (
+          <DemoBadge />
+        ) : (
+          <>
+            {!(s.connected && s.vehicleSeen) && !s.searching && !isMobile && <SimButton />}
+            {!(s.connected && s.vehicleSeen) && !s.searching && <DemoButton />}
+            <SimBadge />
+            <SharingChip />
+            {/* data-drawer-tabs: the chip toggles Connections instead of closing it and reopening it. */}
+            <span data-drawer-tabs className="contents" hidden={phone}>
+              <Chip shrink tone={linkTone} title={s.connected ? linkUrl ?? t("link.title") : t("link.title")} onClick={() => s.openDrawer("link")}>
+                {s.connected ? (reconnecting ? t("link.reconnectingChip", { n: reconnecting.attempt }) : s.telemetryStale && s.vehicleSeen ? t("link.noTelemetry") : linkText) : t("link.offline")}
+                {/* No rate while nothing is heard: the last one would look live. */}
+                {s.connected && tel && !stale && !reconnecting ? <span data-squeeze="1">{` · ${tel.link_msgs_per_s.toFixed(0)}/s`}</span> : null}
+              </Chip>
+            </span>
+          </>
+        )}
+      </div>
+      {isMobile && <MessagesButton />}
       <button
         data-drawer-tabs
         data-touch
@@ -256,12 +274,62 @@ export function TopBar() {
       >
         {s.connected ? <Plug size={14} /> : <Unplug size={14} />}
       </button>
-      <button hidden={phone} className="btn shrink-0 h-[24px] px-2 text-muted" onClick={() => s.set({ paletteOpen: true })} title={t("palette.title")}>
+      <button hidden={isMobile} className="btn shrink-0 h-[24px] px-2 text-muted" onClick={() => s.set({ paletteOpen: true })} title={t("palette.title")}>
         <span dir="ltr" className="inline-flex items-center gap-1.5">
           <Command size={12} /> <span className="text-xs">K</span>
         </span>
       </button>
     </header>
+  );
+}
+
+/** Phones and tablets: a value of the vehicle as an icon and a number; its tooltip has the words. */
+function IconValue({ icon: Icon, tone, stale, title, children }: { icon: LucideIcon; tone: string; stale?: boolean; title: string; children: React.ReactNode }) {
+  return (
+    <span title={title} aria-label={title} className={`shrink-0 inline-flex items-center gap-1 text-[13px] font-medium num ${stale ? "opacity-60" : ""}`}>
+      <Icon size={16} strokeWidth={1.9} className={TONE_TEXT[stale ? "off" : tone]} />
+      {children}
+    </span>
+  );
+}
+
+/** A phone's bar has no room for "Loading parameters 123 / 900": how far along, with the words in the tooltip. */
+function PhoneProgress() {
+  const { t } = useTranslation();
+  const params = useApp((s) => s.paramProgress);
+  const mission = useApp((s) => s.missionProgress);
+  const [done, total] = params ? [params.received, params.total] : [mission?.done ?? 0, mission?.total ?? 0];
+  const title = params ? t("params.loading", { received: done, total: total || "?" }) : mission ? t(`plan.progress.${mission.op}`, { done, total }) : "";
+  return (
+    <IconValue icon={mission && !params && mission.op === "upload" ? Upload : Download} tone="warn" title={title}>
+      {total ? isolate(`${Math.min(100, Math.floor((done / total) * 100))}%`) : "…"}
+    </IconValue>
+  );
+}
+
+/** Phones and tablets have no message strip: this opens the panel, with how many warnings are unread. */
+function MessagesButton() {
+  const { t } = useTranslation();
+  const open = useApp((s) => s.settings.logOpen && s.view === "fly");
+  const setSettings = useApp((s) => s.setSettings);
+  const { count, critical } = useUnreadMessages();
+  const label = count ? t("messages.unread", { count }) : t("messages.expand");
+  return (
+    <button
+      data-messages-button
+      data-touch
+      className={`btn btn-ghost relative shrink-0 h-[24px] px-1.5 ${open ? "text-primary" : "text-muted"}`}
+      title={label}
+      aria-label={label}
+      aria-expanded={open}
+      onClick={() => {
+        setSettings({ logOpen: !open });
+        if (!open) void goView("fly");
+      }}
+    >
+      <MessageSquare size={16} />
+      {count > 0 && <i className={`absolute top-0 end-0 min-w-[15px] h-[15px] px-[3px] rounded-full text-[9.5px] leading-[15px] font-bold not-italic text-center num ${critical ? "bg-bad text-white" : "bg-warn text-black"}`}>{count > 99 ? "99+" : count}</i>}
+    </button>
   );
 }
 
@@ -625,13 +693,15 @@ function ModePicker({ mode }: { mode: string }) {
     <div ref={box} className="relative">
       <button
         data-action
-        data-touch
-        className="inline-flex items-center gap-1 bg-primary text-primary-fg px-2 py-0.5 rounded-[5px] font-semibold text-xs hover:brightness-110"
+        // The press area is the bar's height on a touch screen; the chip in it stays the size of its neighbours.
+        className={isMobile ? "h-[38px] flex items-center" : ""}
         title={t("top.changeMode")}
         onClick={() => setOpen(!open)}
       >
-        {label(mode)}
-        <ChevronDown size={12} className={open ? "rotate-180" : ""} />
+        <span className="inline-flex items-center gap-1 bg-primary text-primary-fg px-2 py-0.5 rounded-[5px] font-semibold text-xs hover:brightness-110">
+          {label(mode)}
+          <ChevronDown size={12} className={open ? "rotate-180" : ""} />
+        </span>
       </button>
       {open && (
         <div

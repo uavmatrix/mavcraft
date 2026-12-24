@@ -854,7 +854,8 @@
     "setup": "Configurar",
     "params": "Parâmetros",
     "tools": "Ferramentas",
-    "plugins": "Plugins"
+    "plugins": "Plugins",
+    "more": "Mais"
   },
   "palette": {
     "title": "Paleta de comandos",
@@ -2683,7 +2684,8 @@
     "phone": {
       "prev": "Câmera anterior",
       "next": "Próxima câmera",
-      "tapToSwap": "Toque para trocar mapa e vídeo"
+      "tapToSwap": "Toque para trocar mapa e vídeo",
+      "menu": "Menu de vídeo"
     },
     "toggleHud": "Alternar HUD",
     "urlHelp": "URL rtsp, udp ou http (MJPEG)",

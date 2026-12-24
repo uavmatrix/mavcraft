@@ -854,7 +854,8 @@
     "setup": "Configura",
     "params": "Parametri",
     "tools": "Strumenti",
-    "plugins": "Plugin"
+    "plugins": "Plugin",
+    "more": "Altro"
   },
   "palette": {
     "title": "Palette dei comandi",
@@ -2683,7 +2684,8 @@
     "phone": {
       "prev": "Telecamera precedente",
       "next": "Telecamera successiva",
-      "tapToSwap": "Tocca per scambiare mappa e video"
+      "tapToSwap": "Tocca per scambiare mappa e video",
+      "menu": "Menu video"
     },
     "toggleHud": "Mostra/nascondi HUD",
     "urlHelp": "URL rtsp, udp o http (MJPEG)",

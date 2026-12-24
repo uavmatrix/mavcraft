@@ -28,8 +28,9 @@ export const ROW_PX: Record<TextSize, number> = { s: 10.5, m: 11.5, l: 13, xl: 1
 /** Height of the log strip: the saved height when open, the title bar when closed, nothing while it is in its own window. */
 export function useLogHeight() {
   const popped = usePageWindows((s) => messagesPoppedOut(s.open));
-  // A phone keeps at least 60 % of its short screen for the view.
-  return useApp((s) => (popped ? 0 : s.settings.logOpen ? (isPhone ? Math.min(s.settings.logH, Math.round(window.innerHeight * 0.4)) : s.settings.logH) : LOG_CLOSED_H));
+  // A phone keeps at least 60 % of its short screen for the view. Phones and tablets have no strip
+  // when it is closed: the top bar's message button opens it.
+  return useApp((s) => (popped ? 0 : s.settings.logOpen ? (isPhone ? Math.min(s.settings.logH, Math.round(window.innerHeight * 0.4)) : s.settings.logH) : isMobile ? 0 : LOG_CLOSED_H));
 }
 
 const TONE: Record<Level, string> = { critical: "text-bad", warning: "text-warn", info: "" };
@@ -52,6 +53,14 @@ export function useLogRows() {
   const group = useMessagePrefs((p) => p.groupRepeats);
   const windowSec = useMessagePrefs((p) => p.groupWindowSec);
   return useMemo(() => groupRows([...autopilot, ...app], group, windowSec * 1000), [autopilot, app, group, windowSec]);
+}
+
+/** Warnings and errors nobody has read yet. */
+export function useUnreadMessages() {
+  const rows = useLogRows();
+  const readAt = useMessageLog((l) => l.readAt);
+  const unread = rows.filter((r) => r.last > readAt && r.item.severity <= 4);
+  return { count: unread.length, critical: unread.some((r) => r.item.severity <= 3) };
 }
 
 type LevelFilter = "all" | Level;
@@ -112,20 +121,24 @@ export function Messages({ windowed = false }: { windowed?: boolean } = {}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus?.n]);
 
+  if (!open && isMobile) return null;
   return (
     // Full width: runs under the drawer tab rail to the window edge, like the map above it.
+    // On phones and tablets it leaves the flight buttons under the thumb free.
     <div
-      className={windowed ? "absolute inset-0 bg-panel flex flex-col" : "absolute start-0 -end-(--rail-w) bottom-0 z-650 bg-panel/95 border-t border-line flex flex-col"}
+      className={windowed ? "absolute inset-0 bg-panel flex flex-col" : `absolute start-0 bottom-0 z-650 bg-panel/95 border-t border-line flex flex-col ${isMobile ? "end-[76px] border-e" : "-end-(--rail-w)"}`}
       style={windowed ? undefined : { height }}
       data-messages={windowed ? "window" : ""}
     >
-      {open && !windowed && <ResizeHandle />}
+      {open && !windowed && !isPhone && <ResizeHandle />}
       <div
-        className="flex items-center gap-2 text-[10.5px] text-dim ps-3 pe-2 h-[25px] shrink-0 border-b border-line/60"
+        className={`flex items-center gap-2 text-[10.5px] text-dim ps-3 pe-2 shrink-0 border-b border-line/60 ${isMobile ? "h-10" : "h-[25px]"}`}
         onContextMenu={windowed || isMobile ? undefined : (e) => openPageMenu(e, MESSAGES_PAGE)}
       >
+        {/* A phone has no room for the count: the filter's All shows it. */}
         <button
-          className="flex items-center gap-2 min-w-0 h-full"
+          hidden={isPhone}
+          className={`${isPhone ? "" : "flex"} items-center gap-2 min-w-0 h-full`}
           onClick={windowed ? undefined : () => setSettings({ logOpen: !open })}
           title={windowed ? undefined : t(open ? "messages.collapse" : "messages.expand")}
         >
@@ -144,14 +157,14 @@ export function Messages({ windowed = false }: { windowed?: boolean } = {}) {
         </button>
         {open && (
           <>
-            <div className="seg ms-2 shrink-0" role="group" aria-label={t("messages.levelFilter")}>
+            <div className={`seg shrink-0 ${isPhone ? "" : "ms-2"}`} role="group" aria-label={t("messages.levelFilter")}>
               <button data-on={level === "all"} onClick={() => setLevel("all")}>
                 {t("messages.all")} <span className="num opacity-70">{total}</span>
               </button>
               {(["critical", "warning", "info"] as const).map((lv) => (
-                <button key={lv} data-on={level === lv} onClick={() => setLevel(level === lv ? "all" : lv)} className="flex items-center gap-1">
+                <button key={lv} data-on={level === lv} title={t(`messages.level.${lv}`)} aria-label={t(`messages.level.${lv}`)} onClick={() => setLevel(level === lv ? "all" : lv)} className="flex items-center gap-1">
                   <i className={`w-1.5 h-1.5 rounded-full ${lv === "critical" ? "bg-bad" : lv === "warning" ? "bg-warn" : "bg-dim"}`} />
-                  {t(`messages.level.${lv}`)} <span className="num opacity-70">{counts[lv]}</span>
+                  {!isPhone && t(`messages.level.${lv}`)} <span className="num opacity-70">{counts[lv]}</span>
                 </button>
               ))}
             </div>
@@ -179,8 +192,8 @@ export function Messages({ windowed = false }: { windowed?: boolean } = {}) {
               ]}
             />
             {unread.length > 0 && (
-              <button className="btn h-6 text-xs px-2" onClick={markRead}>
-                <Check size={12} /> {t("messages.markRead")}
+              <button className="btn h-6 text-xs px-2 shrink-0" title={t("messages.markRead")} aria-label={t("messages.markRead")} onClick={markRead}>
+                <Check size={isPhone ? 16 : 12} /> {!isPhone && t("messages.markRead")}
               </button>
             )}
           </>

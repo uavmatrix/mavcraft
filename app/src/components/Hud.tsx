@@ -17,7 +17,8 @@ import { fixed, fmtDist, prefs, toDisplay, unitOf } from "../lib/units";
 import { fillTextCentred, isolateRtl } from "../lib/canvasText";
 import { climbRange, hudMode, isHighAlt, tapeSteps } from "../lib/flight";
 import { CALM_MS, fmtWindFrom, fmtWindSpeed, windOf, windRelative } from "../lib/wind";
-import { ARC_DEFAULT, FIXED, LADDER_STEP, armGap, headingTapeW, rungHits, VALUE_PREFIX, currentHudVehicle, hudBoxes, ladderAngles, ladderMajor, layoutFor, place, rollTicks, sampleTelemetry, withAlpha, type HudLayout, type HudVehicle } from "../lib/hudLayout";
+import { ARC_DEFAULT, FIXED, LADDER_STEP, MSG_RISE, armGap, headingTapeW, rungHits, VALUE_PREFIX, currentHudVehicle, hudBoxes, hudScale, ladderAngles, ladderMajor, layoutFor, place, rollTicks, sampleTelemetry, withAlpha, type HudLayout, type HudVehicle } from "../lib/hudLayout";
+import { isMobile } from "../lib/platform";
 import { forgetPacks, guessCells } from "../lib/packCells";
 import { useSynth } from "../lib/synthView";
 import { useFleet, vehicleName } from "../lib/fleet";
@@ -239,7 +240,8 @@ export function createHudPainter() {
 function DemoTag() {
   const { t } = useTranslation();
   const demo = useApp((s) => s.demo);
-  if (!demo) return null;
+  // Phones and tablets have one window, and its top bar says it.
+  if (!demo || isMobile) return null;
   return (
     <span className="absolute left-1/2 -translate-x-1/2 bottom-[22%] px-1.5 rounded-[3px] bg-warn/85 text-[#1a1200] text-[9.5px] font-bold tracking-wider pointer-events-none">
       {t("demo.hudTag")}
@@ -265,7 +267,7 @@ const SAT_TEXT = "#f5c060";
  * the HUD stays fully visible when only the telemetry link is down.
  */
 function drawStale(c: CanvasRenderingContext2D, w: number, h: number, ageMs: number, now: number, L: Labels, satellite = false) {
-  const s = Math.min(w / 560, h / 360) * 1.1;
+  const s = hudScale(w, h) * 1.1;
   const age = staleAge(ageMs, L.staleAge);
   const main = satellite ? L.satellite : age ? L.stale : L.staleNever;
   const tone = satellite ? SAT_AMBER : STALE_RED;
@@ -439,7 +441,7 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
   const P: HudPrefs = hudPrefs(settings);
   const lay = layoutFor(settings, vehicle ?? currentHudVehicle(tel));
   const on = (i: string) => !lay.hidden.includes(i);
-  const s = Math.min(w / 560, h / 360); // design scale
+  const s = hudScale(w, h);
   const full = mode === "full";
   cur.c = c;
   cur.lay = lay;
@@ -941,7 +943,7 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
     c.textAlign = "center";
     c.font = sans(11, 600);
     c.fillStyle = WHITE === WHITE_0 ? (SEV_COLOR[m.severity] ?? WHITE) : WHITE;
-    c.fillText(isolateRtl(m.text), cx, by);
+    c.fillText(isolateRtl(m.text), cx, by - MSG_RISE * s);
     end();
   }
 }

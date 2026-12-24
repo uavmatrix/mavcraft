@@ -55,6 +55,7 @@ import {
 } from "../lib/videoSink";
 import { decoderInUseLabel, decoderInUseWhy } from "../lib/videoDecoder";
 import { useBlocker } from "../lib/placement";
+import { isMobile, isPhone } from "../lib/platform";
 import {
   drawerSide,
   heardTelemetry,
@@ -332,8 +333,12 @@ const clampWidth = (w: number) =>
 export function Drawer({ side }: { side: DrawerSide }) {
   const { t } = useTranslation();
   const left = side === "left";
+  // Phones and tablets open every drawer beside the rail, where the More button is: the flight
+  // buttons at the other edge stay free.
+  const atStart = left || isMobile;
   const drawer = useApp((s) => (left ? s.appDrawer : s.drawer));
-  const pinned = useApp((s) => (left ? s.appDrawerPinned : s.drawerPinned));
+  // A phone has no room beside a pinned drawer.
+  const pinned = useApp((s) => !isPhone && (left ? s.appDrawerPinned : s.drawerPinned));
   const set = useApp((s) => s.set);
   const close = () => set(left ? { appDrawer: null } : { drawer: null });
   const setSettings = useApp((s) => s.setSettings);
@@ -351,7 +356,7 @@ export function Drawer({ side }: { side: DrawerSide }) {
   useBlocker(`drawer:${side}`, asideRef);
   const width = liveWidth ?? savedWidth;
   // Dragging towards the map widens the drawer.
-  const grow = left ? 1 : -1;
+  const grow = atStart ? 1 : -1;
   // Stop above the replay bar and the Plan view's mission dock.
   const bottomH =
     useLogs((s) => (s.replay ? REPLAY_BAR_H : 0)) + usePlanDockH();
@@ -377,6 +382,10 @@ export function Drawer({ side }: { side: DrawerSide }) {
       window.removeEventListener("keydown", onKey);
     };
   }, [pinned, set, left]);
+  // Both kinds share one place on phones and tablets: the one opened last wins.
+  useEffect(() => {
+    if (isMobile && drawer) set(left ? { drawer: null } : { appDrawer: null });
+  }, [drawer, left, set]);
   // A press outside an unpinned drawer closes it. Resize drags start inside the drawer and
   // capture the pointer, so a drag that ends outside the drawer does not reach this handler.
   useEffect(() => {
@@ -412,16 +421,17 @@ export function Drawer({ side }: { side: DrawerSide }) {
   return (
     <aside
       ref={asideRef}
-      data-side={side}
+      data-side={atStart ? "left" : side}
       style={{ bottom: `calc(${bottomH}px + var(--status-h))`, width }}
       className={`drawer-panel absolute top-[38px] bg-panel border-line z-30 flex flex-col ${
-        left
+        atStart
           ? "start-[52px] border-e shadow-[24px_0_48px_rgba(0,0,0,.45)]"
           : "end-(--rail-w) border-s shadow-[-24px_0_48px_rgba(0,0,0,.45)]"
       }`}
     >
       {/* Drag the inner edge to resize. Double-click resets; arrow keys step it. */}
       <div
+        hidden={isPhone}
         role="separator"
         aria-orientation="vertical"
         aria-label={t("drawer.resize")}
@@ -432,7 +442,7 @@ export function Drawer({ side }: { side: DrawerSide }) {
         title={t("drawer.resize")}
         data-axis="x"
         data-active={liveWidth !== null ? "" : undefined}
-        className={`resize-edge ${left ? "end-0 me-[-6px]" : "start-0 ms-[-6px]"}`}
+        className={`resize-edge ${atStart ? "end-0 me-[-6px]" : "start-0 ms-[-6px]"}`}
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
           drag.current = { x: e.clientX, w: width, last: width };
@@ -482,7 +492,7 @@ export function Drawer({ side }: { side: DrawerSide }) {
           </b>
           {DRAWER_DOCS[drawer] && <ReadMore path={DRAWER_DOCS[drawer]} about={t(`drawer.${drawer}`)} />}
         </div>
-        {folds && (
+        {folds && !isPhone && (
           <>
             <button
               className="btn btn-ghost h-6 w-6 p-0"
@@ -503,6 +513,7 @@ export function Drawer({ side }: { side: DrawerSide }) {
           </>
         )}
         <button
+          hidden={isPhone}
           className="btn btn-ghost h-6 w-6 p-0"
           title={t(pinned ? "drawer.unpin" : "drawer.pin")}
           onClick={() =>

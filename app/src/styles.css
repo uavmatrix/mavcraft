@@ -767,12 +767,58 @@ html[data-view-only] [data-action] * { cursor: not-allowed !important; }
 /* Phone and tablet: no hover, fingers instead of a mouse. Bigger hit areas, no text selection on long press. */
 html[data-mobile] body { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
 html[data-mobile] input, html[data-mobile] textarea { -webkit-user-select: text; user-select: text; }
-html[data-mobile] [data-flight-strip] button[data-strip] { width: 56px; height: 52px; }
+/* No rail of drawer tabs at the right edge: they are on the More page (components/TouchRail.tsx). */
+html[data-mobile] { --rail-w: 0px; }
+.touch-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); padding: 6px 8px; }
+.touch-tiles + .touch-tiles { border-top: 1px solid var(--line); }
+.touch-tile {
+  display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; min-height: 68px; padding: 10px 4px 4px;
+  border-radius: 12px; color: var(--muted);
+}
+.touch-tile:active { background: var(--raised); }
+.touch-tile[data-on] { color: var(--primary); }
+.touch-tile-label {
+  max-width: 100%; color: var(--fg); font-size: 11.5px; line-height: 1.2; text-align: center; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+}
+.touch-tile[data-on] .touch-tile-label { color: var(--primary); }
+/* Something behind the button needs a look: amber for a warning, red for an error, the accent for an update. */
+.touch-dot { position: absolute; top: -3px; right: -5px; width: 9px; height: 9px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 0 2px var(--panel); }
+button > .touch-dot { top: 7px; right: 7px; }
+.touch-dot[data-level="warn"] { background: var(--warn); }
+.touch-dot[data-level="error"] { background: var(--bad); }
+/* The flight buttons under the right thumb (components/FlightStrip.tsx). */
+.flight-key {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  width: 56px; flex: 0 1 50px; min-height: 34px; overflow: hidden; border-radius: 12px; font-size: 10.5px; line-height: 1.1; font-weight: 600; color: #fff;
+  background: rgba(12, 12, 12, .72); border: 1px solid rgba(255, 255, 255, .16); backdrop-filter: blur(6px);
+}
+.flight-key:disabled { color: rgba(255, 255, 255, .45); }
+.flight-key:active:not(:disabled), .flight-key[aria-expanded="true"] { background: rgba(60, 60, 60, .85); }
+.flight-key[data-on] { border-color: var(--primary); color: var(--primary); }
+.flight-key span { max-width: 52px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html[data-mobile] .btn { min-height: 36px; }
+/* The page lists of Setup, Tools and Params: rows a finger can hit, and on a phone a narrower list beside its page. */
+html[data-mobile] [data-side-nav] button:not(.btn) { min-height: 34px; }
+html[data-phone] [data-side-nav]:not(.w-12) { width: 164px !important; }
+html[data-phone] [data-side-nav] .truncate { white-space: normal; }
+/* A page's toolbar slides sideways on a phone instead of squeezing its buttons. */
+html[data-phone] .tools-header { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
+html[data-phone] .tools-header > * { flex-shrink: 0; }
+html[data-phone] .setup-cards { padding: 14px 14px 20px; }
+html[data-phone] .setup-cards .setup-row { padding: 8px 12px; column-gap: 10px; }
+html[data-phone] .setup-cards :is(.setup-row, .fs-line) select.input { width: 168px; }
+html[data-phone] .setup-cards .stepper { width: 136px; }
 html[data-mobile] [data-video-menu] button { min-height: 36px; }
 html[data-mobile] [data-touch] { min-height: 32px; min-width: 32px; }
 /* Touch has no hover: the floating panels' drag handle is always shown, and bigger. */
 html[data-mobile] [data-drag-handle] { opacity: 1; height: 22px; top: -12px; }
+/* The map lies under the messages and the joystick bar: its credits too (Leaflet puts them at 1000). */
+html[data-mobile] .leaflet-bottom { z-index: 500; }
+/* The small view beside the big one: only the ground, the vehicles and the route in it. */
+html[data-mobile] [data-fly-view="mainPanel"] :is([data-map-buttons], .leaflet-control:not(.leaflet-control-attribution), .mvx-vlabel-anchor, .mvx-wind-anchor) { display: none; }
+/* The map's credits stay, small. */
+html[data-mobile] [data-fly-view="mainPanel"] .leaflet-control-attribution { font-size: 7.5px; line-height: 1.25; padding: 0 3px; }
 /* The app is one fixed screen: the page itself never scrolls or bounces (scrolling happens inside panels). */
 html[data-mobile], html[data-mobile] body { overflow: hidden; position: fixed; inset: 0; height: 100%; width: 100%; }
 /*
@@ -789,14 +835,25 @@ html[data-ios] #root {
   position: absolute; height: auto;
   inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
 }
-/* Nothing may run into those strips (the Plan toolbar is wider than a phone). */
-html[data-ios] #root { overflow: clip; }
-/* An iPhone on its side is lower than the view rail: its buttons share the height, so Help stays in reach. */
-html[data-ios][data-phone] [data-rail], html[data-ios][data-phone] [data-drawer-tabs] { gap: 2px; }
-html[data-ios][data-phone] [data-drawer-tabs] { min-height: 0; flex-shrink: 3; padding-top: 2px; }
-html[data-ios][data-phone] [data-rail] button { flex: 0 1 40px; height: auto; min-height: 30px; }
-/* On all but the largest there is no room for the version under them: Help and App say it. */
-@media (max-height: 420px) { html[data-ios][data-phone] [data-rail-version] { display: none; } }
+/* Nothing may run into those strips (the Plan toolbar is wider than a phone)... */
+html[data-ios] #root:not(:has([data-fly-surface])) { overflow: clip; }
+/* ...but the Fly view's map and video, which fill the screen under them. Its controls stay clear. */
+html[data-ios] { --safe-end: var(--safe-right); }
+html[data-ios][dir="rtl"] { --safe-end: var(--safe-left); }
+html[data-ios]:not([dir="rtl"]) [data-fly-surface] :is([data-map-buttons], .leaflet-bottom.leaflet-right) { margin-right: var(--safe-end); }
+html[data-ios] [data-fly-surface] :is([data-map-buttons], .leaflet-bottom.leaflet-right) { margin-bottom: var(--safe-bottom); }
+/* The map inside always reads left to right, so its edges are the screen's: right, or left beside a rail at the right. */
+html[data-ios]:not([dir="rtl"]) [data-fly-surface] > :first-child { right: calc(-1 * var(--safe-end)); }
+html[data-ios][dir="rtl"] [data-fly-surface] > :first-child { left: calc(-1 * var(--safe-end)); }
+html[data-ios] [data-fly-surface] > :first-child { bottom: calc(-1 * var(--safe-bottom)); }
+html[data-ios] .drawer-panel::after, html[data-ios] [data-more-page]::after, html[data-ios] [data-touch-rail]::after {
+  content: ""; position: absolute; z-index: -1; background: inherit;
+}
+html[data-ios] #root > div > header { --bar: var(--panel); box-shadow: var(--safe-right) 0 0 var(--bar); }
+html[data-ios][dir="rtl"] #root > div > header { box-shadow: calc(-1 * var(--safe-left)) 0 0 var(--bar); }
+html[data-ios] #root > div > header[data-demo] { --bar: color-mix(in oklch, var(--warn) 12%, var(--panel)); }
+html[data-ios] .drawer-panel::after { top: 0; bottom: calc(-1 * var(--safe-bottom)); inset-inline: 0 calc(-1 * var(--safe-end)); }
+html[data-ios] .drawer-panel[data-side="left"]::after, html[data-ios] [data-more-page]::after, html[data-ios] [data-touch-rail]::after { top: 100%; height: var(--safe-bottom); inset-inline: 0; bottom: auto; }
 html[data-ios] body {
   --ios-rail: var(--safe-left);
   background: linear-gradient(to right, var(--nav-bg) var(--ios-rail), var(--panel) var(--ios-rail));

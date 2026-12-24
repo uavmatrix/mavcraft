@@ -17,7 +17,7 @@ import { useTools } from "../lib/tools";
 import { popOutHidden } from "../lib/popOutHidden";
 import { hudPanelInView, mainPanelHolds } from "../lib/flyPanel";
 import { useLogs } from "../lib/logs";
-import { isMobile } from "../lib/platform";
+import { isMobile, isPhone } from "../lib/platform";
 import { useHiddenHint } from "../lib/hiddenHint";
 import { HiddenHint } from "./HiddenHint";
 
@@ -433,7 +433,7 @@ function HudOutChip() {
   );
 }
 
-function MinimizedChips() {
+export function MinimizedChips() {
   const { t } = useTranslation();
   const onFly = useApp((s) => s.view === "fly");
   const minimized = useApp((s) => s.settings.minimized);
@@ -487,7 +487,7 @@ function MinimizedChips() {
   const popTip = (c: Chip) => `${t("video.popOutHidden")}: ${c.label}`;
   return (
     <div data-minimized-chips role="group" aria-label={hidden} className="self-stretch flex flex-col items-center gap-1.5 pt-1.5 mt-0.5 border-t border-line mx-1.5">
-      {chips.length > MAX_CHIPS ? (
+      {chips.length > (isPhone ? 1 : MAX_CHIPS) ? (
         <HiddenList chips={chips} tip={tip} popTip={popTip} />
       ) : (
         <>

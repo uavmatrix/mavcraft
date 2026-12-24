@@ -842,7 +842,8 @@
     "setup": "Kurulum",
     "params": "Parametreler",
     "tools": "Araçlar",
-    "plugins": "Eklentiler"
+    "plugins": "Eklentiler",
+    "more": "Daha fazla"
   },
   "palette": {
     "title": "Komut paleti",
@@ -2652,7 +2653,8 @@
     "phone": {
       "prev": "Önceki kamera",
       "next": "Sonraki kamera",
-      "tapToSwap": "Harita ve videoyu değiştirmek için dokunun"
+      "tapToSwap": "Harita ve videoyu değiştirmek için dokunun",
+      "menu": "Video menüsü"
     },
     "toggleHud": "HUD'u aç/kapat",
     "urlHelp": "rtsp, udp veya http (MJPEG) URL'si",

@@ -9,6 +9,7 @@ import { core, type SerialPortInfo } from "../../lib/core";
 import { connectAnother, connectTo } from "../../lib/connectTo";
 import { refreshLinks, useFleet } from "../../lib/fleet";
 import { guardLinkChange } from "../../lib/safety";
+import { isMobile } from "../../lib/platform";
 import { revealSetting } from "../../lib/settingsIndex";
 import { openTools } from "../../lib/tools";
 import { useApp } from "../../lib/store";
@@ -75,7 +76,7 @@ function Form() {
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-[11px] text-muted w-20">{t("link.type")}</span>
         <div className="seg">
-          {(["serial", "udp", "tcp", "udpout"] as DoctorKind[]).map((k) => (
+          {(["serial", "udp", "tcp", "udpout"] as DoctorKind[]).filter((k) => !isMobile || k !== "serial").map((k) => (
             <button key={k} data-on={form.kind === k} disabled={running} onClick={() => setForm({ kind: k })}>
               {t(`doctor.kinds.${k}`)}
             </button>

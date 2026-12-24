@@ -1039,6 +1039,13 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     const p = mapRef.current?.getCenter();
     if (editable && !in3d && p) live.planCenter = [p.lat, p.lng];
   }, [editable, in3d]);
+  const locate = () => {
+    setFollow(true);
+    useFleet.getState().set({ follow: null, fitAll: false });
+    if (in3d) useMap3d.getState().set({ camera: "follow" });
+    const tel = live.t;
+    if (tel?.has_position) mapRef.current?.panTo([tel.lat, tel.lon]);
+  };
   return (
     <div className={`absolute inset-0 ${in3d ? "mvx-3d-on" : ""}`}>
       {/* The map runs on under the right-edge rail, so the tabs float over it instead of a dark strip. */}
@@ -1068,24 +1075,37 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       {windowed && <FullscreenButton />}
       {/* Map buttons, bottom right, stacked upwards. Floating cards keep clear of them. */}
       {/* The same buttons in 3D (above the 3D view): Follow switches the 3D camera to follow. */}
-      <div ref={buttons} className={`absolute end-[calc(var(--plan-tools-end,0px)+0.625rem)] bottom-[28px] z-500 flex flex-col-reverse gap-1.5 ${in3d && editable ? "hidden" : ""}`}>
-        <button
-          className={`btn w-[30px] h-[30px] p-0 ${(in3d ? follow3d : follow) ? "text-primary" : ""}`}
-          title={t("map.follow")}
-          onClick={() => {
-            setFollow(true);
-            useFleet.getState().set({ follow: null, fitAll: false });
-            if (in3d) useMap3d.getState().set({ camera: "follow" });
-            const tel = live.t;
-            if (tel?.has_position) mapRef.current?.panTo([tel.lat, tel.lon]);
-          }}
-        >
-          <Crosshair size={15} />
-        </button>
-        {!editable && !windowed && <VirtualSticksToggle />}
-        {!editable && <FitFleetButton />}
+      <div ref={buttons} data-map-buttons className={`absolute end-[calc(var(--plan-tools-end,0px)+0.625rem)] z-500 flex flex-col-reverse gap-1.5 ${isMobile ? "bottom-2.5" : "bottom-[28px]"} ${in3d && editable ? "hidden" : ""}`}>
+        {isMobile && !editable ? (
+          <LocateButton following={in3d ? follow3d : follow} locate={locate} />
+        ) : (
+          <button className={`btn w-[30px] h-[30px] p-0 ${(in3d ? follow3d : follow) ? "text-primary" : ""}`} title={t("map.follow")} onClick={locate}>
+            <Crosshair size={15} />
+          </button>
+        )}
+        {!editable && !windowed && !isMobile && <VirtualSticksToggle />}
+        {!editable && !isMobile && <FitFleetButton />}
       </div>
     </div>
+  );
+}
+
+/**
+ * Phones and tablets: one button in the corner instead of three. It goes to the
+ * vehicle and follows it; pressed again with a fleet it shows all of them. The
+ * on-screen joystick is on the More page.
+ */
+function LocateButton({ following, locate }: { following: boolean; locate: () => void }) {
+  const { t } = useTranslation();
+  const fleet = useFleetShown();
+  const all = useFleet((f) => f.fitAll && f.follow === null);
+  const on = following && !all;
+  const toAll = fleet && on;
+  const label = t(toAll ? "fleet.fitAll" : "map.follow");
+  return (
+    <button className={`btn w-11 h-11 p-0 rounded-full bg-panel/90 shadow-[0_4px_14px_rgba(0,0,0,.35)] ${on || all ? "text-primary" : ""}`} title={label} aria-label={label} onClick={toAll ? fitFleet : locate}>
+      {all ? <Maximize2 size={19} /> : <Crosshair size={20} />}
+    </button>
   );
 }
 

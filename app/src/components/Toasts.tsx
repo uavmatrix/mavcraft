@@ -8,6 +8,8 @@ import { POPOUT } from "../lib/popout";
 import { SLIM } from "../lib/slimToasts";
 import { goView } from "../lib/calCancel";
 import { useLogHeight } from "./Messages";
+import { usePlanDockH } from "../lib/planDock";
+import { isMobile } from "../lib/platform";
 import { openSilenceMenu } from "./SilenceMenu";
 
 const TONE = { info: "border-line", ok: "border-ok/60", warn: "border-warn/70", error: "border-bad/70" };
@@ -53,10 +55,19 @@ export function Toasts() {
   });
   // Setup's 3D drone has what is missing before it can fly on its last line.
   const onSetup = useApp((x) => x.view === "setup") && !POPOUT && pos.startsWith("bottom");
-  const lift = atBottom ? { bottom: logH + 12 + rise } : onSetup ? { bottom: "calc(var(--status-h) + 56px)" } : undefined;
-  const rightDrawer = useApp((x) => (x.drawer ? (x.settings.drawerWidth ?? 340) : 0));
-  const leftDrawer = useApp((x) => (x.appDrawer ? (x.settings.appDrawerWidth ?? 340) : 0));
-  const side = pos.endsWith("left") ? { left: 64 + leftDrawer } : pos.endsWith("right") ? { right: `calc(var(--rail-w) + ${rightDrawer + 12}px)` } : undefined;
+  // On phones and tablets the Plan view's toolbar is at the bottom, with Write on it.
+  const dockH = usePlanDockH();
+  const onPlan = isMobile && dockH > 0 && pos.startsWith("bottom");
+  const lift = atBottom ? { bottom: logH + 12 + rise } : onPlan ? { bottom: dockH + 12 } : onSetup ? { bottom: "calc(var(--status-h) + 56px)" } : undefined;
+  const drawerW = useApp((x) => (x.drawer ? (x.settings.drawerWidth ?? 340) : 0));
+  const appDrawerW = useApp((x) => (x.appDrawer ? (x.settings.appDrawerWidth ?? 340) : 0));
+  // Every drawer is at the start on phones and tablets (Drawers.tsx).
+  const rightDrawer = isMobile ? 0 : drawerW;
+  const leftDrawer = isMobile ? drawerW || appDrawerW : appDrawerW;
+  // Beside the flight buttons of a phone or tablet, never over them.
+  const strip = onFly ? bars.flightStrip : undefined;
+  const past = strip && (strip.left > window.innerWidth / 2 ? { right: `calc(${Math.round(window.innerWidth - strip.left + 8)}px - var(--safe-right, 0px))` } : { left: `calc(${Math.round(strip.left + strip.w + 8)}px - var(--safe-left, 0px))` });
+  const side = past && (pos.endsWith("left") || pos.endsWith("right")) && ("right" in past) === pos.endsWith("right") ? past : pos.endsWith("left") ? { left: 64 + leftDrawer } : pos.endsWith("right") ? { right: `calc(var(--rail-w) + ${rightDrawer + 12}px)` } : undefined;
   useBlocker("toasts", box, { transient: true });
   const open = (id: number, item: number) => {
     dismiss(id);

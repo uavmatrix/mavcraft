@@ -854,7 +854,8 @@
     "setup": "Setup",
     "params": "Parametri",
     "tools": "Instrumente",
-    "plugins": "Pluginuri"
+    "plugins": "Pluginuri",
+    "more": "Mai mult"
   },
   "palette": {
     "title": "Paleta de comenzi",
@@ -2683,7 +2684,8 @@
     "phone": {
       "prev": "Camera anterioară",
       "next": "Camera următoare",
-      "tapToSwap": "Atingeți ca să schimbați harta cu video-ul"
+      "tapToSwap": "Atingeți ca să schimbați harta cu video-ul",
+      "menu": "Meniu video"
     },
     "toggleHud": "Comută HUD",
     "urlHelp": "URL rtsp, udp (RTP sau MPEG-TS, inclusiv multicast) sau http (MJPEG)",

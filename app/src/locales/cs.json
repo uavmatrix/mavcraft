@@ -865,7 +865,8 @@
     "setup": "Nastavení",
     "params": "Parametry",
     "tools": "Nástroje",
-    "plugins": "Pluginy"
+    "plugins": "Pluginy",
+    "more": "Více"
   },
   "palette": {
     "title": "Paleta příkazů",
@@ -2713,7 +2714,8 @@
     "phone": {
       "prev": "Předchozí kamera",
       "next": "Další kamera",
-      "tapToSwap": "Klepněte pro prohození mapy a videa"
+      "tapToSwap": "Klepněte pro prohození mapy a videa",
+      "menu": "Nabídka videa"
     },
     "toggleHud": "Přepnout HUD",
     "urlHelp": "URL typu rtsp, udp (RTP nebo MPEG-TS, i multicast) nebo http (MJPEG)",

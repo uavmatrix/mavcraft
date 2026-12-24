@@ -16,7 +16,9 @@ it("a phone's top bar doesn't cut off the menus that open under it", () => {
     modes: [{ name: "LOITER", num: 5 }],
   });
   const html = renderToStaticMarkup(<TopBar />);
-  const cls = html.match(/<header[^>]*class="([^"]*)"/)![1].split(/\s+/);
-  expect(cls).toContain("overflow-x-clip");
-  expect(cls).not.toContain("overflow-hidden");
+  const [bar, chips] = [/<header[^>]*class="([^"]*)"/, /<div class="(flex-1 min-w-0[^"]*)"/].map((re) => html.match(re)![1].split(/\s+/));
+  expect(chips).toContain("overflow-x-clip");
+  for (const cls of [bar, chips]) expect(cls.filter((c) => /^overflow-(?!x-clip)/.test(c))).toEqual([]);
+  // What is cut off when a chip too many shows comes before Messages and Connections, so those stay in reach.
+  expect(html.indexOf("data-messages-button")).toBeGreaterThan(html.lastIndexOf("</div>"));
 });

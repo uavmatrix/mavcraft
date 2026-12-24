@@ -842,7 +842,8 @@
     "setup": "सेटअप",
     "params": "पैरामीटर",
     "tools": "टूल",
-    "plugins": "प्लगइन"
+    "plugins": "प्लगइन",
+    "more": "और"
   },
   "palette": {
     "title": "कमांड पैलेट",
@@ -2652,7 +2653,8 @@
     "phone": {
       "prev": "पिछला कैमरा",
       "next": "अगला कैमरा",
-      "tapToSwap": "मैप और वीडियो बदलने के लिए टैप करें"
+      "tapToSwap": "मैप और वीडियो बदलने के लिए टैप करें",
+      "menu": "वीडियो मेनू"
     },
     "toggleHud": "HUD चालू/बंद करें",
     "urlHelp": "rtsp, udp या http (MJPEG) URL",

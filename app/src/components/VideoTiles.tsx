@@ -7,6 +7,7 @@ import { CircleDot, SquareArrowOutUpRight, Maximize2, Minus, Square, X } from "l
 import { SoundButton } from "./SoundButton";
 import { create } from "zustand";
 import { useApp, type VideoTile } from "../lib/store";
+import { isMobile } from "../lib/platform";
 import { canRecord, DEMO_CAMERA_2, detachVideo, removeVideoTile, setMinimized, showVideoUnderHud, toggleRecording } from "../lib/video";
 import { SourceName } from "./SourceName";
 import { VideoView } from "./VideoView";
@@ -42,7 +43,8 @@ export function VideoTiles({ bottom }: { bottom: number }) {
       {tiles.map((v, i) => (
         <Tile key={v.url} tile={v} order={ORDER.videoTile + i} bottom={bottom} />
       ))}
-      {demo && !demoTile.closed && (
+      {/* A phone or tablet shows a second camera only when asked for. */}
+      {demo && !isMobile && !demoTile.closed && (
         <Tile
           key={DEMO_CAMERA_2}
           tile={demoTile.tile}

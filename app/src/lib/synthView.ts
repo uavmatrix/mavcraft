@@ -3,6 +3,7 @@
 // the small pure helpers around it: where the camera looks (vehicle attitude
 // plus a fixed, servo-driven or gimbal tilt) and its field of view.
 import { definePrefs } from "./prefs";
+import { hudScale as designScale } from "./hudLayout";
 
 /** The terrain view as a "stream": shown in the main video panel or a tile like a camera. */
 export const SYNTH_VIEW = "synthetic:terrain";
@@ -37,7 +38,7 @@ export type SynthPrefs = ReturnType<typeof useSynth.getState>;
 
 /** The HUD's pitch-ladder scale: pixels per degree at a canvas size (see Hud.tsx). */
 export function hudScale(w: number, h: number): { s: number; pxPerDeg: number; horizonDy: number } {
-  const s = Math.min(w / 560, h / 360);
+  const s = designScale(w, h);
   return { s, pxPerDeg: 5.2 * s, horizonDy: 8 * s };
 }
 

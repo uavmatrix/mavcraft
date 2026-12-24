@@ -837,7 +837,8 @@
     "setup": "설정",
     "params": "파라미터",
     "tools": "도구",
-    "plugins": "플러그인"
+    "plugins": "플러그인",
+    "more": "더보기"
   },
   "palette": {
     "title": "명령 팔레트",
@@ -2639,7 +2640,8 @@
     "phone": {
       "prev": "이전 카메라",
       "next": "다음 카메라",
-      "tapToSwap": "탭하여 지도와 영상 바꾸기"
+      "tapToSwap": "탭하여 지도와 영상 바꾸기",
+      "menu": "비디오 메뉴"
     },
     "toggleHud": "HUD 켜기/끄기",
     "urlHelp": "rtsp, udp 또는 http(MJPEG) URL",

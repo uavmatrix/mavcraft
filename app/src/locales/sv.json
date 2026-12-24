@@ -841,7 +841,8 @@
     "setup": "Inställning",
     "params": "Parametrar",
     "tools": "Verktyg",
-    "plugins": "Tillägg"
+    "plugins": "Tillägg",
+    "more": "Mer"
   },
   "palette": {
     "title": "Kommandopalett",
@@ -2651,7 +2652,8 @@
     "phone": {
       "prev": "Föregående kamera",
       "next": "Nästa kamera",
-      "tapToSwap": "Tryck för att byta karta och video"
+      "tapToSwap": "Tryck för att byta karta och video",
+      "menu": "Videomeny"
     },
     "toggleHud": "Växla HUD",
     "urlHelp": "rtsp, udp (RTP eller MPEG-TS, även multicast) eller http (MJPEG) URL",

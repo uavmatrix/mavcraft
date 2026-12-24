@@ -837,7 +837,8 @@
     "setup": "Thiết lập",
     "params": "Tham số",
     "tools": "Công cụ",
-    "plugins": "Plugin"
+    "plugins": "Plugin",
+    "more": "Thêm"
   },
   "palette": {
     "title": "Bảng lệnh",
@@ -2639,7 +2640,8 @@
     "phone": {
       "prev": "Camera trước",
       "next": "Camera tiếp theo",
-      "tapToSwap": "Chạm để đổi bản đồ và video"
+      "tapToSwap": "Chạm để đổi bản đồ và video",
+      "menu": "Menu video"
     },
     "toggleHud": "Bật/tắt HUD",
     "urlHelp": "URL rtsp, udp hoặc http (MJPEG)",

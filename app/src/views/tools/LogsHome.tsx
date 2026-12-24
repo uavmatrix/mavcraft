@@ -186,7 +186,7 @@ export function LogsHome() {
   return (
     <div className="rail-full absolute inset-0 flex flex-col">
       {/* Labels never wrap; the search box gives way first, then a second line starts. */}
-      <div className="flex flex-wrap justify-end items-center gap-x-2 gap-y-1.5 px-3 rail-pad-3 min-h-10 py-1 border-b border-line shrink-0 whitespace-nowrap" data-toolbar>
+      <div className="flex flex-wrap justify-end items-center gap-x-2 gap-y-1.5 tools-header px-3 rail-pad-3 min-h-10 py-1 border-b border-line shrink-0 whitespace-nowrap" data-toolbar>
         <h2 className="text-[13px] font-semibold pe-1 me-auto shrink-0">{t("tools.pages.logs")}</h2>
         <div className="seg shrink-0">
           {(["all", "recorded", "downloaded", "vehicle"] as LibraryFilter[]).map((f) => (
@@ -290,7 +290,7 @@ function RecordingStrip({ files }: { files: LibraryFile[] | null }) {
   const mode = recordMode({ ...ls, enabled: status?.enabled ?? ls.enabled });
   const now = Date.now() * 1000;
   return (
-    <div className="flex items-center gap-2.5 h-8 px-3 rail-pad-3 border-b border-line bg-panel/60 text-[11.5px] shrink-0">
+    <div className="tools-header flex items-center gap-2.5 h-8 px-3 rail-pad-3 border-b border-line bg-panel/60 text-[11.5px] shrink-0">
       {status?.path ? (
         <>
           <i className="w-2 h-2 rounded-full bg-bad animate-pulse" />
