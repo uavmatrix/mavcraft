@@ -1515,6 +1515,8 @@ export interface PlanFile {
   rally: RallyPoint[];
   /** Complex items without stored waypoints that were left out. */
   skipped: number;
+  /** A .plan: without a fence or rally points it says that there are none. Other mission files can't say. */
+  whole?: boolean;
 }
 export interface GeoFeature {
   name: string;
