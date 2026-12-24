@@ -1,6 +1,6 @@
 // Airspeed and optical flow: sensor type, mounting, live reading, and the
 // calibrations each one has. The rangefinder is in RangefinderPage.tsx.
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { core } from "../../../lib/core";
 import { run } from "../../../lib/actions";
@@ -18,17 +18,28 @@ import { ParamNumber, ParamSelect, ParamSeg, SectionTitle, useParam } from "../.
 import { Lead } from "../common";
 import { MetaParam, usePx4MetaLoaded } from "../px4/MetaParam";
 import { QuickPx4 } from "../px4/SensorPages";
-import { fmt, namedOptions, Notice, Stat, StatStrip } from "./common";
+import { fetchAdded, fmt, namedOptions, Notice, Stat, StatStrip } from "./common";
 import { arrow, isolate } from "../../../lib/bidi";
 
 // ---------------------------------------------------------------- airspeed
+
+/** What ArduPilot adds once a type is picked. */
+const AIRSPEED_PARAMS = ["ARSPD_USE", "ARSPD_PIN", "ARSPD_BUS", "ARSPD_TUBE_ORDR", "ARSPD_RATIO", "ARSPD_AUTOCAL", "ARSPD_OFFSET", "ARSPD_SKIP_CAL", "ARSPD_PSI_RANGE", "ARSPD_DEVID"];
 
 export function AirspeedPage() {
   const { t } = useTranslation();
   const px4 = useApp((s) => s.t?.firmware === "px4");
   const armed = useVehicle((v) => v.armed, false);
   const airspeed = useVehicle((v) => v.airspeed, NaN);
+  // Everything but a plane has a switch of its own, which hides the other settings while it is off.
+  const enable = useParam("ARSPD_ENABLE");
+  const on = enable === undefined || enable > 0;
   const type = useParam("ARSPD_TYPE");
+  const use = useParam("ARSPD_USE");
+  const need = px4 || !on ? null : type === undefined ? "ARSPD_TYPE" : type > 0 && use === undefined ? "ARSPD_USE" : null;
+  useEffect(() => {
+    if (need) void fetchAdded(need === "ARSPD_TYPE" ? [need, ...AIRSPEED_PARAMS] : AIRSPEED_PARAMS, [need]);
+  }, [need]);
   const [diff, setDiff] = useState(NaN);
   // SCALED_PRESSURE.press_diff carries the airspeed sensor's differential pressure (hPa).
   useMavPoll(["SCALED_PRESSURE.press_diff"], ([d]) => setDiff(d * 100), 250);
@@ -48,9 +59,18 @@ export function AirspeedPage() {
         <Stat label={t("hardware.airspeed.speed")}>{fmt(airspeed, 1)} m/s</Stat>
         <Stat label={t("hardware.airspeed.pressure")}>{fmt(diff, 1)} Pa</Stat>
       </StatStrip>
-      <ParamSelect name="ARSPD_TYPE" label={t("hardware.type")} help={t("setup.rebootNeeded")} options={namedOptions(AIRSPEED_TYPES)} />
-      {type === 0 && <Notice>{t("hardware.airspeed.none")}</Notice>}
-      {!!type && (
+      <ParamSeg
+        name="ARSPD_ENABLE"
+        label={t("setup.pages.airspeed")}
+        help={t("setup.rebootNeeded")}
+        options={[
+          { v: 0, label: t("setup.off") },
+          { v: 1, label: t("setup.on") },
+        ]}
+      />
+      {on && <ParamSelect name="ARSPD_TYPE" label={t("hardware.type")} help={t("setup.rebootNeeded")} options={namedOptions(AIRSPEED_TYPES)} />}
+      {enable === undefined && type === 0 && <Notice>{t("hardware.airspeed.none")}</Notice>}
+      {on && !!type && (
         <>
           <ParamSelect
             name="ARSPD_USE"
