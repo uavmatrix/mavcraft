@@ -109,6 +109,7 @@ import { MenuBox, Item, Sep, MoveItems, type MoveTo } from "./GadgetMenu";
 import { SlideToConfirm } from "./SlideToConfirm";
 import { modeLabelOf } from "../lib/modeLabel";
 import { btnSizes, btnStyle, ownSizeStyle, packRows, panelTitleH } from "../lib/gadgetLook";
+import { leaveField } from "../lib/leaveField";
 import { ButtonSizeFields } from "./ButtonSizeFields";
 import { arrow } from "../lib/bidi";
 import { isRtl } from "../lib/language";
@@ -816,7 +817,12 @@ function usePopover(anchor: () => Element | null, onClose: () => void) {
     };
   }, [anchor]);
   useEffect(() => {
-    const onDown = (e: MouseEvent) => !box.current?.contains(e.target as Node) && onClose();
+    const onDown = (e: MouseEvent) => {
+      if (box.current?.contains(e.target as Node)) return;
+      // Number fields store what was typed when they lose the focus.
+      leaveField(box.current);
+      onClose();
+    };
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     // After the click that opened it.
     const id = setTimeout(() => window.addEventListener("mousedown", onDown), 0);
