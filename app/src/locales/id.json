@@ -2631,6 +2631,7 @@
     "off": "Video mati",
     "playing": "Memutar",
     "retrying": "Video hilang, mencoba lagi…",
+    "badUrl": "Bukan alamat video. Awali dengan rtsp://, udp:// atau http://",
     "show": "Tampilkan",
     "source": "Sumber",
     "state": "Status",
@@ -2975,7 +2976,7 @@
     "no_device": "Pilih joystick dan colokkan terlebih dahulu",
     "throttle_high": "Pindahkan throttle ke rendah atau tengah dulu",
     "armed_needs_confirm": "Kendaraan armed: konfirmasi untuk mengambil kendali",
-    "my_gcs": "Kendaraan hanya menerima RC override dari ID stasiun darat (SYSID_MYGCS)",
+    "my_gcs": "Kendaraan hanya menerima RC override dari ID stasiun darat (MAV_GCS_SYSID / SYSID_MYGCS)",
     "unknown_vehicle": "Kendaraan itu tidak ada di armada",
     "cancelled": "Dibatalkan",
     "pair_while_armed": "Kendaraan armada sedang armed. Konfirmasi untuk tetap memasangkan",
@@ -3889,7 +3890,9 @@
       "off": "Mati"
     },
     "maxAge": "Hapus log lama",
-    "maxAgeHelp": "Log telemetri yang lebih lama dari ini akan dihapus. Log yang diunduh dari kendaraan tetap disimpan.",
+    "maxAgeHelp": "Log telemetri yang lebih lama dari ini akan dihapus. Log yang ditandai Pertahankan dan log yang diunduh dari wahana tetap ada.",
+    "maxTotal": "Batasi ukuran",
+    "maxTotalHelp": "Menghapus log telemetri tertua begitu totalnya melebihi batas ini. Log yang ditandai Pertahankan dan log yang diunduh dari wahana tetap ada dan tidak dihitung.",
     "never": "Tidak pernah",
     "days_other": "{{count}} hari",
     "csv": "Simpan log CSV data telemetri",
@@ -4217,7 +4220,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE: PWM per channel, hingga 18 channel (ArduPilot).",
       "manual_control": "MANUAL_CONTROL: roll, pitch, throttle, yaw, sumbu tambahan dan tombol (PX4, ArduSub)."
     },
-    "myGcsWarn": "Kendaraan ini hanya menerima RC override dari ID stasiun darat {{id}} (SYSID_MYGCS). Aplikasi ini memakai {{ours}}: atur SYSID_MYGCS ke {{ours}}.",
+    "myGcsWarn": "Kendaraan ini hanya menerima RC override dari ID stasiun darat {{id}} (MAV_GCS_SYSID / SYSID_MYGCS). Aplikasi ini memakai {{ours}}: atur MAV_GCS_SYSID / SYSID_MYGCS ke {{ours}}.",
     "px4InputWarn": "PX4 mengabaikan input joystick dengan COM_RC_IN_MODE yang diatur seperti ini.",
     "px4Allow": "Izinkan RC dan joystick",
     "rate": "Rate",
@@ -4263,7 +4266,7 @@
       "sticks_off": "tengahkan stik untuk mengendalikan {{name}}",
       "throttle_high": "turunkan throttle ke bawah atau tengah untuk mengendalikan {{name}}",
       "unsupported_vehicle": "jenis {{name}} tidak diketahui, jadi tidak bisa dikendalikan",
-      "my_gcs": "{{name}} hanya menerima RC override dari ID stasiun {{id}} (SYSID_MYGCS)",
+      "my_gcs": "{{name}} hanya menerima RC override dari ID stasiun {{id}} (MAV_GCS_SYSID / SYSID_MYGCS)",
       "other": "belum bisa mengendalikan {{name}}",
       "params_loading": "menunggu parameter {{name}}"
     },
@@ -4757,7 +4760,7 @@
     "hide": "Bukan milik saya: sembunyikan sampai restart",
     "clashWith": "ID sama dengan {{name}}",
     "giveId": "Beri ID {{to}}",
-    "giveIdHelp": "Kendaraan lain di armada memakai ID sistem ini. Tulis ID {{to}} ke kendaraan ini (SYSID_THISMAV / MAV_SYS_ID) dan reboot; lalu tambahkan.",
+    "giveIdHelp": "Kendaraan lain di armada memakai ID sistem ini. Tulis ID {{to}} ke kendaraan ini (MAV_SYSID / SYSID_THISMAV / MAV_SYS_ID) dan reboot; lalu tambahkan.",
     "armedNoId": "Armed: ID sistemnya tidak bisa diubah sekarang.",
     "reassigning": "menulis ID {{sysid}} dan reboot…",
     "reassigned": "sekarang ID {{sysid}}",
@@ -4927,7 +4930,8 @@
       "prearm": "Pemeriksaan pra-arm",
       "rc": "Tautan RC (tanpa failsafe)",
       "mapCache": "Peta offline untuk misi",
-      "maintenance": "Servis jatuh tempo (buku catatan)"
+      "maintenance": "Servis jatuh tempo (buku catatan)",
+      "disk": "Ruang disk untuk log"
     },
     "thresholdHelp": {
       "gps": "Jenis fix terendah: 2 = 2D, 3 = 3D, 4 = DGPS, 5 = RTK float, 6 = RTK fixed",
@@ -4937,7 +4941,8 @@
       "battV": "Tegangan terendah. Kosong memakai BATT_ARM_VOLT atau BATT_LOW_VOLT dari kendaraan.",
       "battPct": "Kapasitas tersisa terendah",
       "alt": "Ketinggian di atas home tertinggi",
-      "ekf": "Varians EKF tertinggi (ArduPilot memberi peringatan di 0,8)"
+      "ekf": "Varians EKF tertinggi (ArduPilot memberi peringatan di 0,8)",
+      "disk": "Ruang kosong minimum di disk yang berisi log, GB"
     },
     "value": {
       "sats": "{{n}} satelit",
@@ -4955,7 +4960,10 @@
       "stored": "{{pct}} tersimpan",
       "nothingDue": "Tidak ada yang jatuh tempo",
       "serviceDue_other": "{{count}} suku cadang jatuh tempo",
-      "serviceSoon_other": "{{count}} suku cadang segera jatuh tempo"
+      "serviceSoon_other": "{{count}} suku cadang segera jatuh tempo",
+      "free": "{{size}} kosong",
+      "logOff": "Pencatatan mati",
+      "logStopped": "Tidak mencatat"
     },
     "rule": {
       "known": "diketahui"
@@ -4987,7 +4995,8 @@
     },
     "mapCacheHow": "Rencana › Simpan misi ini mengunduh apa yang belum ada.",
     "mapCacheBrowsed": "Ketentuan peta ini tidak mengizinkan unduhan: hanya tile yang sudah Anda lihat yang disimpan. Geser peta di atas area misi pada zoom yang Anda perlukan, atau pilih Kartverket, USGS atau server kustom.",
-    "maintenanceUnknown": "Belum ada di buku catatan. Akan ditambahkan setelah penerbangan pertamanya."
+    "maintenanceUnknown": "Belum ada di buku catatan. Akan ditambahkan setelah penerbangan pertamanya.",
+    "diskHow": "Saat disk penuh, penerbangan tidak dicatat. Kosongkan ruang di Alat › Log."
   },
   "hudMenu": {
     "userItems": "Item pengguna",
@@ -5315,6 +5324,11 @@
       "title": "{{where}} sedang dipakai",
       "body": "{{where}} sekarang menjalankan {{what}}. Jika dipakai di sini, fungsi itu berhenti.",
       "ok": "Pakai di sini"
+    },
+    "logLimit": {
+      "title": "Hapus log lama sekarang?",
+      "body_other": "{{count}} log telemetri ({{size}}) melebihi batas ini dan akan langsung dihapus. Ini tidak dapat dibatalkan.",
+      "ok": "Hapus dan atur batas"
     }
   },
   "licences": {

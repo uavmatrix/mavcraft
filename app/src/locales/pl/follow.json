@@ -128,7 +128,7 @@
   "range": "Odległość",
   "target": "Cel",
   "targetActive": "Aktywny pojazd",
-  "sameId": "Tracker ma to samo ID ({{id}}) co pojazd. Nadaj mu własny SYSID_THISMAV.",
+  "sameId": "Tracker ma to samo ID ({{id}}) co pojazd. Nadaj mu własny MAV_SYSID / SYSID_THISMAV.",
   "trackerTrack": "Śledź",
   "trackerStop": "Stop",
   "placeHere": "Ustaw w mojej pozycji",

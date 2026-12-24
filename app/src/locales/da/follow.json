@@ -128,7 +128,7 @@
   "range": "Rækkevidde",
   "target": "Mål",
   "targetActive": "Aktivt køretøj",
-  "sameId": "Trackeren har samme ID ({{id}}) som et køretøj. Giv den sin egen SYSID_THISMAV.",
+  "sameId": "Trackeren har samme ID ({{id}}) som et køretøj. Giv den sin egen MAV_SYSID / SYSID_THISMAV.",
   "trackerTrack": "Følg",
   "trackerStop": "Stop",
   "placeHere": "Placer ved min position",

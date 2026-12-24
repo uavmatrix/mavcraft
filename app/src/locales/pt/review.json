@@ -302,7 +302,12 @@
     "found_many": "{{count}} fotos, {{withTime}} com horário",
     "write_many": "Gravar posições em {{count}} fotos",
     "done_many": "{{count}} fotos marcadas. Mostrar pasta",
-    "someFailed_many": "Não foi possível gravar {{count}} fotos ({{first}})"
+    "someFailed_many": "Não foi possível gravar {{count}} fotos ({{first}})",
+    "reason": {
+      "notJpeg": "não é uma foto JPEG",
+      "badExif": "não é possível ler as informações da foto (EXIF)",
+      "exifTooBig": "não há espaço para uma posição nas informações da foto (EXIF)"
+    }
   },
   "layout": {
     "both": "Gráfico e mapa",

@@ -8,7 +8,7 @@
     "searching": "Auf jeder offenen Verbindung wird nach einem AntennaTracker-Heartbeat gelauscht…",
     "step1": "AntennaTracker-Firmware von ArduPilot auf den Flugcontroller des Trackers aufspielen.",
     "step2": "Den Tracker als eigene Verbindung anschließen: USB, ein Telemetriefunk oder UDP. Sie kann auf einer anderen Verbindung liegen als die Drohne; diese App gibt ihr die Position der Drohne weiter.",
-    "step3": "Geben Sie dem Tracker eine andere System-ID als Ihren Drohnen (SYSID_THISMAV, üblich ist 2, wenn die Drohne 1 hat).",
+    "step3": "Geben Sie dem Tracker eine andere System-ID als Ihren Drohnen (MAV_SYSID / SYSID_THISMAV, üblich ist 2, wenn die Drohne 1 hat).",
     "step4": "Er erscheint hier und unter Ground in der Flottenliste, sobald er gehört wird.",
     "openConnections": "Verbindung hinzufügen",
     "openFirmware": "Firmware installieren",

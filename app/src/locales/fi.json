@@ -2644,6 +2644,7 @@
     "off": "Video pois päältä",
     "playing": "Toistetaan",
     "retrying": "Video katkesi, yritetään uudelleen…",
+    "badUrl": "Ei videon osoite. Aloita se: rtsp://, udp:// tai http://",
     "show": "Näytä",
     "source": "Lähde",
     "state": "Tila",
@@ -2992,7 +2993,7 @@
     "no_device": "Valitse ohjain ja kytke se ensin",
     "throttle_high": "Siirrä kaasu ensin alas tai keskelle",
     "armed_needs_confirm": "Kulkuneuvo on lukitsematon: vahvista ottaaksesi ohjauksen",
-    "my_gcs": "Kulkuneuvo hyväksyy RC-ohituksen vain maa-aseman tunnuksesta (SYSID_MYGCS)",
+    "my_gcs": "Kulkuneuvo hyväksyy RC-ohituksen vain maa-aseman tunnuksesta (MAV_GCS_SYSID / SYSID_MYGCS)",
     "unknown_vehicle": "Kulkuneuvoa ei ole laivastossa",
     "cancelled": "Peruttu",
     "pair_while_armed": "Laivaston kulkuneuvo on lukitsematon. Vahvista, jos haluat yhdistää silti",
@@ -3907,7 +3908,9 @@
       "off": "Pois"
     },
     "maxAge": "Poista vanhat lokit",
-    "maxAgeHelp": "Tätä vanhemmat telemetrialokit poistetaan. Ajoneuvolta ladatut lokit säilytetään.",
+    "maxAgeHelp": "Tätä vanhemmat telemetrialokit poistetaan. Säilytä-merkityt lokit ja ajoneuvolta ladatut lokit jäävät.",
+    "maxTotal": "Rajoita kokoa",
+    "maxTotalHelp": "Poistaa vanhimmat telemetrialokit, kun ne vievät tätä enemmän. Säilytä-merkityt lokit ja ajoneuvolta ladatut lokit jäävät eivätkä laske mukaan.",
     "never": "Ei koskaan",
     "days_one": "{{count}} päivä",
     "days_other": "{{count}} päivää",
@@ -4238,7 +4241,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE: PWM kanavittain, enintään 18 kanavaa (ArduPilot).",
       "manual_control": "MANUAL_CONTROL: roll, pitch, kaasu, yaw, lisäakselit ja painikkeet (PX4, ArduSub)."
     },
-    "myGcsWarn": "Tämä kulkuneuvo hyväksyy RC-ohituksen vain maa-aseman tunnuksesta {{id}} (SYSID_MYGCS). Tämä sovellus on {{ours}}: aseta SYSID_MYGCS arvoon {{ours}}.",
+    "myGcsWarn": "Tämä kulkuneuvo hyväksyy RC-ohituksen vain maa-aseman tunnuksesta {{id}} (MAV_GCS_SYSID / SYSID_MYGCS). Tämä sovellus on {{ours}}: aseta MAV_GCS_SYSID / SYSID_MYGCS arvoon {{ours}}.",
     "px4InputWarn": "PX4 ohittaa ohjaimen syötteen, kun COM_RC_IN_MODE on asetettu tällä tavalla.",
     "px4Allow": "Salli RC ja ohjain",
     "rate": "Nopeus",
@@ -4284,7 +4287,7 @@
       "sticks_off": "keskitä sauvat ohjataksesi kohdetta {{name}}",
       "throttle_high": "laske kaasu alas tai keskelle ohjataksesi kohdetta {{name}}",
       "unsupported_vehicle": "kohteen {{name}} tyyppiä ei tunneta, joten sitä ei voi ohjata",
-      "my_gcs": "{{name}} hyväksyy RC overriden vain asematunnukselta {{id}} (SYSID_MYGCS)",
+      "my_gcs": "{{name}} hyväksyy RC overriden vain asematunnukselta {{id}} (MAV_GCS_SYSID / SYSID_MYGCS)",
       "other": "ei voi vielä ohjata kohdetta {{name}}",
       "params_loading": "odotetaan kohteen {{name}} parametreja"
     },
@@ -4779,7 +4782,7 @@
     "hide": "Ei minun: piilota uudelleenkäynnistykseen asti",
     "clashWith": "sama tunnus kuin {{name}}",
     "giveId": "Anna tunnus {{to}}",
-    "giveIdHelp": "Toinen laivaston kulkuneuvo käyttää tätä järjestelmätunnusta. Kirjoita tähän kulkuneuvoon tunnus {{to}} (SYSID_THISMAV / MAV_SYS_ID), käynnistä se uudelleen ja lisää sitten.",
+    "giveIdHelp": "Toinen laivaston kulkuneuvo käyttää tätä järjestelmätunnusta. Kirjoita tähän kulkuneuvoon tunnus {{to}} (MAV_SYSID / SYSID_THISMAV / MAV_SYS_ID), käynnistä se uudelleen ja lisää sitten.",
     "armedNoId": "Aseistettu: sen järjestelmätunnusta ei voi nyt vaihtaa.",
     "reassigning": "kirjoitetaan tunnus {{sysid}} ja käynnistetään uudelleen…",
     "reassigned": "nyt tunnus {{sysid}}",
@@ -4950,7 +4953,8 @@
       "prearm": "Lähtövalmiuden tarkistukset",
       "rc": "RC-yhteys (ei failsafea)",
       "mapCache": "Offline-kartta tehtävälle",
-      "maintenance": "Huolto erääntynyt (lokikirja)"
+      "maintenance": "Huolto erääntynyt (lokikirja)",
+      "disk": "Levytila lokeille"
     },
     "thresholdHelp": {
       "gps": "Pienin paikannustyyppi: 2 = 2D, 3 = 3D, 4 = DGPS, 5 = RTK float, 6 = RTK fixed",
@@ -4960,7 +4964,8 @@
       "battV": "Pienin jännite. Tyhjä käyttää kulkuneuvon arvoa BATT_ARM_VOLT tai BATT_LOW_VOLT.",
       "battPct": "Pienin jäljellä oleva kapasiteetti",
       "alt": "Suurin korkeus kodin yläpuolella",
-      "ekf": "Suurin EKF-varianssi (ArduPilot varoittaa arvosta 0,8)"
+      "ekf": "Suurin EKF-varianssi (ArduPilot varoittaa arvosta 0,8)",
+      "disk": "Vähin vapaa tila lokit sisältävällä levyllä, GB"
     },
     "value": {
       "sats": "{{n}} satelliittia",
@@ -4980,7 +4985,10 @@
       "serviceDue_one": "{{count}} osa erääntynyt",
       "serviceDue_other": "{{count}} osaa erääntynyt",
       "serviceSoon_one": "{{count}} osa erääntyy pian",
-      "serviceSoon_other": "{{count}} osaa erääntyy pian"
+      "serviceSoon_other": "{{count}} osaa erääntyy pian",
+      "free": "{{size}} vapaana",
+      "logOff": "Tallennus on pois päältä",
+      "logStopped": "Ei tallenneta"
     },
     "rule": {
       "known": "tunnettu"
@@ -5012,7 +5020,8 @@
     },
     "mapCacheHow": "Suunnittele › Tallenna tämä tehtävä lataa puuttuvat osat.",
     "mapCacheBrowsed": "Tämän kartan käyttöehdot eivät salli latauksia: tallennetaan vain laatat, joita olet katsonut. Siirrä kartta tehtäväalueen päälle tarvitsemillasi zoomitasoilla, tai valitse Kartverket, USGS tai mukautettu palvelin.",
-    "maintenanceUnknown": "Ei vielä lokikirjassa. Se lisätään ensimmäisen lennon jälkeen."
+    "maintenanceUnknown": "Ei vielä lokikirjassa. Se lisätään ensimmäisen lennon jälkeen.",
+    "diskHow": "Kun levy on täynnä, lentoa ei kirjata. Vapauta tilaa kohdassa Työkalut › Lokit."
   },
   "hudMenu": {
     "userItems": "Käyttäjän kohdat",
@@ -5340,6 +5349,12 @@
       "title": "{{where}} on käytössä",
       "body": "{{where}} tekee nyt: {{what}}. Jos käytät sitä tässä, se lakkaa tekemästä sitä.",
       "ok": "Käytä tässä"
+    },
+    "logLimit": {
+      "title": "Poistetaanko vanhat lokit nyt?",
+      "body_one": "{{count}} telemetrialoki ({{size}}) ylittää tämän rajan ja poistetaan heti. Tätä ei voi perua.",
+      "body_other": "{{count}} telemetrialokia ({{size}}) ylittää tämän rajan ja poistetaan heti. Tätä ei voi perua.",
+      "ok": "Poista ja aseta raja"
     }
   },
   "licences": {

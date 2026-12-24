@@ -2643,6 +2643,7 @@
     "off": "Video av",
     "playing": "Spelar",
     "retrying": "Tappade videon, försöker igen…",
+    "badUrl": "Inte en videoadress. Börja den med rtsp://, udp:// eller http://",
     "show": "Visa",
     "source": "Källa",
     "state": "Status",
@@ -2991,7 +2992,7 @@
     "no_device": "Välj en joystick och anslut den först",
     "throttle_high": "Flytta gasen till låg eller mitten först",
     "armed_needs_confirm": "Farkosten är armerad: bekräfta för att ta kontroll",
-    "my_gcs": "Farkosten accepterar bara RC-override från markstations-id (SYSID_MYGCS)",
+    "my_gcs": "Farkosten accepterar bara RC-override från markstations-id (MAV_GCS_SYSID / SYSID_MYGCS)",
     "unknown_vehicle": "Den farkosten finns inte i flottan",
     "cancelled": "Avbruten",
     "pair_while_armed": "En flottfarkost är armerad. Bekräfta för att koppla ihop ändå",
@@ -3906,7 +3907,9 @@
       "off": "Av"
     },
     "maxAge": "Radera gamla loggar",
-    "maxAgeHelp": "Telemetriloggar äldre än detta raderas. Loggar som hämtats från farkosten behålls.",
+    "maxAgeHelp": "Telemetriloggar som är äldre än så här raderas. Loggar som markerats Behåll och loggar som laddats ner från farkosten finns kvar.",
+    "maxTotal": "Begränsa storleken",
+    "maxTotalHelp": "Raderar de äldsta telemetriloggarna när de tar upp mer än så här. Loggar som markerats Behåll och loggar som laddats ner från farkosten finns kvar och räknas inte med.",
     "never": "Aldrig",
     "days_one": "{{count}} dag",
     "days_other": "{{count}} dagar",
@@ -4237,7 +4240,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE: PWM per kanal, upp till 18 kanaler (ArduPilot).",
       "manual_control": "MANUAL_CONTROL: roll, pitch, gas, gir, extra axlar och knappar (PX4, ArduSub)."
     },
-    "myGcsWarn": "Den här farkosten accepterar bara RC-override från markstations-id {{id}} (SYSID_MYGCS). Den här appen är {{ours}}: ställ in SYSID_MYGCS till {{ours}}.",
+    "myGcsWarn": "Den här farkosten accepterar bara RC-override från markstations-id {{id}} (MAV_GCS_SYSID / SYSID_MYGCS). Den här appen är {{ours}}: ställ in MAV_GCS_SYSID / SYSID_MYGCS till {{ours}}.",
     "px4InputWarn": "PX4 ignorerar joystickindata med COM_RC_IN_MODE inställd så här.",
     "px4Allow": "Tillåt RC och joystick",
     "rate": "Hastighet",
@@ -4283,7 +4286,7 @@
       "sticks_off": "centrera spakarna för att styra {{name}}",
       "throttle_high": "flytta gasen till låg eller mitt för att styra {{name}}",
       "unsupported_vehicle": "typen av {{name}} är okänd, så den kan inte styras",
-      "my_gcs": "{{name}} accepterar bara RC-override från markstations-id {{id}} (SYSID_MYGCS)",
+      "my_gcs": "{{name}} accepterar bara RC-override från markstations-id {{id}} (MAV_GCS_SYSID / SYSID_MYGCS)",
       "other": "den kan inte styra {{name}} ännu",
       "params_loading": "väntar på parametrarna för {{name}}"
     },
@@ -4777,7 +4780,7 @@
     "hide": "Inte min: dölj till omstart",
     "clashWith": "samma ID som {{name}}",
     "giveId": "Ge ID {{to}}",
-    "giveIdHelp": "En annan farkost i flottan använder det här system-id:t. Skriv ID {{to}} till den här (SYSID_THISMAV / MAV_SYS_ID) och starta om den; lägg sedan till den.",
+    "giveIdHelp": "En annan farkost i flottan använder det här system-id:t. Skriv ID {{to}} till den här (MAV_SYSID / SYSID_THISMAV / MAV_SYS_ID) och starta om den; lägg sedan till den.",
     "armedNoId": "Armerad: dess system-id kan inte ändras nu.",
     "reassigning": "skriver ID {{sysid}} och startar om…",
     "reassigned": "nu ID {{sysid}}",
@@ -4948,7 +4951,8 @@
       "prearm": "Förarmeringskontroller",
       "rc": "RC-länk (ingen failsafe)",
       "mapCache": "Offlinekarta för uppdrag",
-      "maintenance": "Service due (loggbok)"
+      "maintenance": "Service due (loggbok)",
+      "disk": "Diskutrymme för loggar"
     },
     "thresholdHelp": {
       "gps": "Lägsta fixtyp: 2 = 2D, 3 = 3D, 4 = DGPS, 5 = RTK float, 6 = RTK fixed",
@@ -4958,7 +4962,8 @@
       "battV": "Lägsta spänning. Tomt använder BATT_ARM_VOLT eller BATT_LOW_VOLT från farkosten.",
       "battPct": "Lägsta återstående kapacitet",
       "alt": "Högsta höjd över hem",
-      "ekf": "Högsta EKF-varians (ArduPilot varnar vid 0,8)"
+      "ekf": "Högsta EKF-varians (ArduPilot varnar vid 0,8)",
+      "disk": "Minsta lediga utrymme på disken med loggarna, GB"
     },
     "value": {
       "sats": "{{n}} sat.",
@@ -4978,7 +4983,10 @@
       "serviceDue_one": "{{count}} del förfallen",
       "serviceDue_other": "{{count}} delar förfallna",
       "serviceSoon_one": "{{count}} del förfaller snart",
-      "serviceSoon_other": "{{count}} delar förfaller snart"
+      "serviceSoon_other": "{{count}} delar förfaller snart",
+      "free": "{{size}} ledigt",
+      "logOff": "Inspelningen är av",
+      "logStopped": "Spelar inte in"
     },
     "rule": {
       "known": "känd"
@@ -5010,7 +5018,8 @@
     },
     "mapCacheHow": "Planera › Cache hämtar det som saknas för uppdraget.",
     "mapCacheBrowsed": "Den här kartans villkor tillåter inte nedladdning: bara brickor du har tittat på sparas. Panorera över uppdragsområdet på de zoomnivåer du behöver, eller välj Kartverket, USGS eller en egen server.",
-    "maintenanceUnknown": "Inte i loggboken än. Den läggs till efter första flygningen."
+    "maintenanceUnknown": "Inte i loggboken än. Den läggs till efter första flygningen.",
+    "diskHow": "När disken är full loggas flygningen inte. Frigör utrymme i Verktyg › Loggar."
   },
   "hudMenu": {
     "userItems": "Egna objekt",
@@ -5338,6 +5347,12 @@
       "title": "{{where}} används redan",
       "body": "{{where}} gör {{what}} nu. Om du använder den här slutar den med det.",
       "ok": "Använd här"
+    },
+    "logLimit": {
+      "title": "Radera gamla loggar nu?",
+      "body_one": "{{count}} telemetrilogg ({{size}}) överskrider gränsen och raderas direkt. Detta kan inte ångras.",
+      "body_other": "{{count}} telemetriloggar ({{size}}) överskrider gränsen och raderas direkt. Detta kan inte ångras.",
+      "ok": "Radera och ange gräns"
     }
   },
   "licences": {

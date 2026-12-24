@@ -296,6 +296,11 @@
       "outside": "비행 범위 밖",
       "noTrigger": "카메라 촬영 없음",
       "noLogTime": "로그에 GPS 시간 없음"
+    },
+    "reason": {
+      "notJpeg": "JPEG 사진이 아닙니다",
+      "badExif": "사진 정보(EXIF)를 읽을 수 없습니다",
+      "exifTooBig": "사진 정보(EXIF)에 위치를 넣을 공간이 없습니다"
     }
   },
   "layout": {

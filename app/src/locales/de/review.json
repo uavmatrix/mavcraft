@@ -296,6 +296,11 @@
       "outside": "Außerhalb des Flugs",
       "noTrigger": "Keine Kameraauslösung",
       "noLogTime": "Protokoll hat keine GPS-Zeit"
+    },
+    "reason": {
+      "notJpeg": "kein JPEG-Foto",
+      "badExif": "die Fotoinformationen (EXIF) sind nicht lesbar",
+      "exifTooBig": "in den Fotoinformationen (EXIF) ist kein Platz für eine Position"
     }
   },
   "layout": {

@@ -134,7 +134,7 @@ export interface ActiveOrbit {
 
 /** Commands after which a vehicle no longer flies its orbit. Pointing the
  * camera, moving home or the next mission item don't end one. */
-const ENDS_ORBIT: FleetAction["kind"][] = ["arm", "disarm", "takeoff", "mode", "rtl", "land", "startMission", "hold", "pause", "flyTo", "vtolTransition"];
+const ENDS_ORBIT: FleetAction["kind"][] = ["arm", "disarm", "takeoff", "mode", "rtl", "land", "startMission", "hold", "pause", "flyTo", "changeAlt", "vtolTransition"];
 
 export const useFleet = create<FleetStore>((set) => ({
   vehicles: [],

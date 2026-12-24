@@ -2644,6 +2644,7 @@
     "off": "Videó ki",
     "playing": "Lejátszás",
     "retrying": "A videó megszakadt, újrapróbálkozás…",
+    "badUrl": "Ez nem videócím. Kezdje így: rtsp://, udp:// vagy http://",
     "show": "Megjelenítés",
     "source": "Forrás",
     "state": "Állapot",
@@ -2992,7 +2993,7 @@
     "no_device": "Előbb válasszon joysticket, és csatlakoztassa",
     "throttle_high": "Előbb állítsa a gázkart alacsony vagy középső állásba",
     "armed_needs_confirm": "A jármű élesítve van: erősítse meg az irányítás átvételét",
-    "my_gcs": "A jármű csak a SYSID_MYGCS földi állomás-azonosítóról fogad RC felülírást",
+    "my_gcs": "A jármű csak a MAV_GCS_SYSID / SYSID_MYGCS földi állomás-azonosítóról fogad RC felülírást",
     "unknown_vehicle": "Ez a jármű nincs a flottában",
     "cancelled": "Megszakítva",
     "pair_while_armed": "Egy flottajármű élesítve van. Erősítse meg a párosítást így is",
@@ -3907,7 +3908,9 @@
       "off": "Ki"
     },
     "maxAge": "Régi naplók törlése",
-    "maxAgeHelp": "Az ennél régebbi telemetriai naplók törlődnek. A járműről letöltött naplók megmaradnak.",
+    "maxAgeHelp": "Az ennél régebbi telemetriai naplók törlődnek. A Megtart jelölésű naplók és a járműről letöltött naplók megmaradnak.",
+    "maxTotal": "Méret korlátozása",
+    "maxTotalHelp": "Törli a legrégebbi telemetriai naplókat, amint ennél többet foglalnak. A Megtart jelölésű naplók és a járműről letöltött naplók megmaradnak, és nem számítanak bele.",
     "never": "Soha",
     "days_one": "{{count}} nap",
     "days_other": "{{count}} nap",
@@ -4238,7 +4241,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE: csatornánként PWM, legfeljebb 18 csatorna (ArduPilot).",
       "manual_control": "MANUAL_CONTROL: roll, pitch, gáz, yaw, további tengelyek és gombok (PX4, ArduSub)."
     },
-    "myGcsWarn": "Ez a jármű csak a {{id}} azonosítójú földi állomástól fogad RC felülírást (SYSID_MYGCS). Ez az alkalmazás a {{ours}}: állítsa a SYSID_MYGCS értékét {{ours}}-re.",
+    "myGcsWarn": "Ez a jármű csak a {{id}} azonosítójú földi állomástól fogad RC felülírást (MAV_GCS_SYSID / SYSID_MYGCS). Ez az alkalmazás a {{ours}}: állítsa a MAV_GCS_SYSID / SYSID_MYGCS értékét {{ours}}-re.",
     "px4InputWarn": "A PX4 figyelmen kívül hagyja a joystick bemenetét, ha a COM_RC_IN_MODE így van beállítva.",
     "px4Allow": "RC és joystick engedélyezése",
     "rate": "Sebesség",
@@ -4284,7 +4287,7 @@
       "sticks_off": "a {{name}} vezérléséhez középre kell állítani a botokat",
       "throttle_high": "a {{name}} vezérléséhez a gázt alacsonyra vagy középre kell húzni",
       "unsupported_vehicle": "a {{name}} típusa nem ismert, ezért nem vezérelhető",
-      "my_gcs": "a {{name}} csak a {{id}} azonosítójú földi állomástól fogad RC felülírást (SYSID_MYGCS)",
+      "my_gcs": "a {{name}} csak a {{id}} azonosítójú földi állomástól fogad RC felülírást (MAV_GCS_SYSID / SYSID_MYGCS)",
       "other": "még nem tudja vezérelni a {{name}} járművet",
       "params_loading": "a {{name}} paramétereire várunk"
     },
@@ -4778,7 +4781,7 @@
     "hide": "Nem az enyém: elrejtés az újraindításig",
     "clashWith": "ugyanaz az azonosító, mint a(z) {{name}}",
     "giveId": "{{to}}-es azonosító adása",
-    "giveIdHelp": "Egy másik flottajármű ezt a rendszerazonosítót használja. Írja a {{to}} azonosítót erre a járműre (SYSID_THISMAV / MAV_SYS_ID), indítsa újra, majd adja hozzá.",
+    "giveIdHelp": "Egy másik flottajármű ezt a rendszerazonosítót használja. Írja a {{to}} azonosítót erre a járműre (MAV_SYSID / SYSID_THISMAV / MAV_SYS_ID), indítsa újra, majd adja hozzá.",
     "armedNoId": "Élesítve: a rendszerazonosítója most nem módosítható.",
     "reassigning": "{{sysid}} azonosító írása és újraindítás…",
     "reassigned": "most {{sysid}} azonosító",
@@ -4949,7 +4952,8 @@
       "prearm": "Élesítés előtti ellenőrzések",
       "rc": "RC kapcsolat (nincs failsafe)",
       "mapCache": "Offline térkép a misszióhoz",
-      "maintenance": "Karbantartás esedékes (naplókönyv)"
+      "maintenance": "Karbantartás esedékes (naplókönyv)",
+      "disk": "Lemezterület a naplóknak"
     },
     "thresholdHelp": {
       "gps": "Legalacsonyabb rögzítéstípus: 2 = 2D, 3 = 3D, 4 = DGPS, 5 = RTK float, 6 = RTK fixed",
@@ -4959,7 +4963,8 @@
       "battV": "Legalacsonyabb feszültség. Üresen hagyva a jármű BATT_ARM_VOLT vagy BATT_LOW_VOLT értékét használja.",
       "battPct": "Legalacsonyabb fennmaradó kapacitás",
       "alt": "Legmagasabb magasság az otthon felett",
-      "ekf": "Legmagasabb EKF variancia (az ArduPilot 0,8-nál figyelmeztet)"
+      "ekf": "Legmagasabb EKF variancia (az ArduPilot 0,8-nál figyelmeztet)",
+      "disk": "A naplókat tartalmazó lemez legkevesebb szabad helye, GB"
     },
     "value": {
       "sats": "{{n}} műhold",
@@ -4979,7 +4984,10 @@
       "serviceDue_one": "{{count}} alkatrész esedékes",
       "serviceDue_other": "{{count}} alkatrész esedékes",
       "serviceSoon_one": "{{count}} alkatrész hamarosan esedékes",
-      "serviceSoon_other": "{{count}} alkatrész hamarosan esedékes"
+      "serviceSoon_other": "{{count}} alkatrész hamarosan esedékes",
+      "free": "{{size}} szabad",
+      "logOff": "A naplózás ki van kapcsolva",
+      "logStopped": "Nem naplóz"
     },
     "rule": {
       "known": "ismert"
@@ -5011,7 +5019,8 @@
     },
     "mapCacheHow": "Tervezés › A misszió gyorsítótárazása letölti a hiányzó részeket.",
     "mapCacheBrowsed": "Ennek a térképnek a feltételei nem engedik a letöltést: csak az Ön által megnézett csempék maradnak meg. Görgessen végig a misszió területén a szükséges nagyításokon, vagy válassza a Kartverket, a USGS vagy egyedi szervert.",
-    "maintenanceUnknown": "Még nincs a naplókönyvben. Az első repülés után kerül be."
+    "maintenanceUnknown": "Még nincs a naplókönyvben. Az első repülés után kerül be.",
+    "diskHow": "Ha a lemez megtelt, a repülés nem kerül naplózásra. Szabadítson fel helyet az Eszközök › Naplók menüben."
   },
   "hudMenu": {
     "userItems": "Felhasználói elemek",
@@ -5339,6 +5348,12 @@
       "title": "{{where}} már használatban van",
       "body": "{{where}} most ezt végzi: {{what}}. Ha itt használod, azt többé nem végzi.",
       "ok": "Használat itt"
+    },
+    "logLimit": {
+      "title": "Most törli a régi naplókat?",
+      "body_one": "{{count}} telemetriai napló ({{size}}) meghaladja ezt a korlátot, és azonnal törlődik. Ez nem vonható vissza.",
+      "body_other": "{{count}} telemetriai napló ({{size}}) meghaladja ezt a korlátot, és azonnal törlődik. Ez nem vonható vissza.",
+      "ok": "Törlés és korlát beállítása"
     }
   },
   "licences": {

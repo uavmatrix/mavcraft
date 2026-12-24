@@ -2706,6 +2706,7 @@
     "off": "Wideo wyłączone",
     "playing": "Odtwarzanie",
     "retrying": "Utracono wideo, ponawianie…",
+    "badUrl": "To nie jest adres wideo. Zacznij go od rtsp://, udp:// lub http://",
     "show": "Pokaż",
     "source": "Źródło",
     "state": "Stan",
@@ -3062,7 +3063,7 @@
     "no_device": "Najpierw wybierz joystick i podłącz go",
     "throttle_high": "Najpierw ustaw przepustnicę na dole lub na środku",
     "armed_needs_confirm": "Pojazd jest uzbrojony: potwierdź, aby przejąć sterowanie",
-    "my_gcs": "Pojazd akceptuje nadpisanie RC tylko od stacji naziemnej o ID (SYSID_MYGCS)",
+    "my_gcs": "Pojazd akceptuje nadpisanie RC tylko od stacji naziemnej o ID (MAV_GCS_SYSID / SYSID_MYGCS)",
     "unknown_vehicle": "Tego pojazdu nie ma we flocie",
     "cancelled": "Anulowano",
     "pair_while_armed": "Pojazd floty jest uzbrojony. Potwierdź, aby mimo to sparować",
@@ -3985,14 +3986,16 @@
       "off": "Wył."
     },
     "maxAge": "Usuń stare logi",
-    "maxAgeHelp": "Logi telemetrii starsze niż to zostaną usunięte. Logi pobrane z pojazdu są zachowywane.",
+    "maxAgeHelp": "Logi telemetrii starsze niż to zostaną usunięte. Logi oznaczone jako Zachowaj oraz logi pobrane z pojazdu pozostają.",
+    "maxTotal": "Ogranicz rozmiar",
+    "maxTotalHelp": "Usuwa najstarsze logi telemetrii, gdy zajmują więcej niż to. Logi oznaczone jako Zachowaj oraz logi pobrane z pojazdu pozostają i nie są liczone.",
     "never": "Nigdy",
     "days_one": "{{count}} dzień",
     "days_other": "{{count}} dnia",
-    "csv": "Zapisuj log CSV danych telemetrii",
-    "csvHelp": "Zapisuje też plik .csv obok każdego .tlog.",
     "days_few": "{{count}} dni",
-    "days_many": "{{count}} dni"
+    "days_many": "{{count}} dni",
+    "csv": "Zapisuj log CSV danych telemetrii",
+    "csvHelp": "Zapisuje też plik .csv obok każdego .tlog."
   },
   "replay": {
     "badge": "ODTWARZANIE",
@@ -4326,7 +4329,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE: PWM dla każdego kanału, do 18 kanałów (ArduPilot).",
       "manual_control": "MANUAL_CONTROL: roll, pitch, przepustnica, yaw, dodatkowe osie i przyciski (PX4, ArduSub)."
     },
-    "myGcsWarn": "Ten pojazd akceptuje nadpisanie RC tylko od stacji naziemnej o ID {{id}} (SYSID_MYGCS). Ta aplikacja ma ID {{ours}}: ustaw SYSID_MYGCS na {{ours}}.",
+    "myGcsWarn": "Ten pojazd akceptuje nadpisanie RC tylko od stacji naziemnej o ID {{id}} (MAV_GCS_SYSID / SYSID_MYGCS). Ta aplikacja ma ID {{ours}}: ustaw MAV_GCS_SYSID / SYSID_MYGCS na {{ours}}.",
     "px4InputWarn": "PX4 ignoruje wejście z joysticka, gdy COM_RC_IN_MODE jest ustawione w ten sposób.",
     "px4Allow": "Zezwól na RC i joystick",
     "rate": "Częstotliwość",
@@ -4372,7 +4375,7 @@
       "sticks_off": "wycentruj drążki, aby sterować {{name}}",
       "throttle_high": "ustaw gaz na dół lub środek, aby sterować {{name}}",
       "unsupported_vehicle": "typ {{name}} jest nieznany, więc nie można nim sterować",
-      "my_gcs": "{{name}} przyjmuje RC override tylko od ID stacji {{id}} (SYSID_MYGCS)",
+      "my_gcs": "{{name}} przyjmuje RC override tylko od ID stacji {{id}} (MAV_GCS_SYSID / SYSID_MYGCS)",
       "other": "nie może jeszcze sterować {{name}}",
       "params_loading": "czekam na parametry {{name}}"
     },
@@ -4879,7 +4882,7 @@
     "hide": "Nie mój: ukryj do restartu",
     "clashWith": "ten sam ID co {{name}}",
     "giveId": "Nadaj ID {{to}}",
-    "giveIdHelp": "Inny pojazd z floty używa tego identyfikatora systemowego. Wpisz ID {{to}} do tego pojazdu (SYSID_THISMAV / MAV_SYS_ID), zrestartuj go, a potem dodaj.",
+    "giveIdHelp": "Inny pojazd z floty używa tego identyfikatora systemowego. Wpisz ID {{to}} do tego pojazdu (MAV_SYSID / SYSID_THISMAV / MAV_SYS_ID), zrestartuj go, a potem dodaj.",
     "armedNoId": "Uzbrojony: jego identyfikatora systemowego nie można teraz zmienić.",
     "reassigning": "zapisywanie ID {{sysid}} i restart…",
     "reassigned": "teraz ID {{sysid}}",
@@ -5054,7 +5057,8 @@
       "prearm": "Kontrole przed uzbrojeniem",
       "rc": "Łącze RC (bez failsafe)",
       "mapCache": "Mapa offline dla misji",
-      "maintenance": "Przegląd due (dziennik lotów)"
+      "maintenance": "Przegląd due (dziennik lotów)",
+      "disk": "Miejsce na dysku dla logów"
     },
     "thresholdHelp": {
       "gps": "Najniższy typ ustalenia: 2 = 2D, 3 = 3D, 4 = DGPS, 5 = RTK float, 6 = RTK fixed",
@@ -5064,7 +5068,8 @@
       "battV": "Najniższe napięcie. Puste użyje BATT_ARM_VOLT lub BATT_LOW_VOLT z pojazdu.",
       "battPct": "Najniższa pozostała pojemność",
       "alt": "Najwyższa wysokość nad startem",
-      "ekf": "Najwyższa wariancja EKF (ArduPilot ostrzega przy 0,8)"
+      "ekf": "Najwyższa wariancja EKF (ArduPilot ostrzega przy 0,8)",
+      "disk": "Najmniej wolnego miejsca na dysku z logami, GB"
     },
     "value": {
       "sats": "{{n}} sat.",
@@ -5083,12 +5088,15 @@
       "nothingDue": "Nic do zrobienia",
       "serviceDue_one": "{{count}} część do wymiany",
       "serviceDue_other": "{{count}} części do wymiany",
-      "serviceSoon_one": "{{count}} część wkrótce do wymiany",
-      "serviceSoon_other": "{{count}} części wkrótce do wymiany",
       "serviceDue_few": "{{count}} części do wymiany",
       "serviceDue_many": "{{count}} części do wymiany",
+      "serviceSoon_one": "{{count}} część wkrótce do wymiany",
+      "serviceSoon_other": "{{count}} części wkrótce do wymiany",
       "serviceSoon_few": "{{count}} części wkrótce do wymiany",
-      "serviceSoon_many": "{{count}} części wkrótce do wymiany"
+      "serviceSoon_many": "{{count}} części wkrótce do wymiany",
+      "free": "{{size}} wolne",
+      "logOff": "Zapis wyłączony",
+      "logStopped": "Brak zapisu"
     },
     "rule": {
       "known": "znany"
@@ -5115,14 +5123,15 @@
     "armPrompt": {
       "title_one": "{{count}} element listy przed lotem niezaliczony",
       "title_other": "Elementy listy przed lotem niezaliczone: {{count}}",
-      "open": "Otwórz listę kontrolną",
-      "armAnyway": "Uzbrój mimo to",
       "title_few": "{{count}} pozycje przedlotowe niezaliczone",
-      "title_many": "{{count}} pozycji przedlotowych niezaliczonych"
+      "title_many": "{{count}} pozycji przedlotowych niezaliczonych",
+      "open": "Otwórz listę kontrolną",
+      "armAnyway": "Uzbrój mimo to"
     },
     "mapCacheHow": "Plan › Zapisz tę misję pobiera to, czego brakuje.",
     "mapCacheBrowsed": "Warunki tej mapy nie pozwalają na pobieranie: zachowywane są tylko kafelki, które oglądałeś. Przesuń mapę po obszarze misji w potrzebnych przybliżeniach albo wybierz Kartverket, USGS lub własny serwer.",
-    "maintenanceUnknown": "Jeszcze nie ma w dzienniku lotów. Zostanie dodany po pierwszym locie."
+    "maintenanceUnknown": "Jeszcze nie ma w dzienniku lotów. Zostanie dodany po pierwszym locie.",
+    "diskHow": "Gdy dysk jest pełny, lot nie jest zapisywany. Zwolnij miejsce w Narzędzia › Logi."
   },
   "hudMenu": {
     "userItems": "Elementy użytkownika",
@@ -5450,6 +5459,14 @@
       "title": "{{where}}: już w użyciu",
       "body": "{{where}} pełni teraz funkcję {{what}}. Użycie w tym miejscu usunie tę funkcję.",
       "ok": "Użyj tutaj"
+    },
+    "logLimit": {
+      "title": "Usunąć stare logi teraz?",
+      "body_one": "{{count}} log telemetrii ({{size}}) przekracza ten limit i zostanie od razu usunięty. Nie można tego cofnąć.",
+      "body_few": "{{count}} logi telemetrii ({{size}}) przekraczają ten limit i zostaną od razu usunięte. Nie można tego cofnąć.",
+      "body_many": "{{count}} logów telemetrii ({{size}}) przekracza ten limit i zostanie od razu usuniętych. Nie można tego cofnąć.",
+      "body_other": "{{count}} logu telemetrii ({{size}}) przekracza ten limit i zostanie od razu usunięty. Nie można tego cofnąć.",
+      "ok": "Usuń i ustaw limit"
     }
   },
   "licences": {

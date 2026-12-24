@@ -10,6 +10,7 @@ use serde::Serialize;
 
 use super::export::telemetry_csv;
 use super::oplog::{ops_path, OpEntry, OpWriter};
+use super::storage;
 use super::tlog::{Tlog, TlogWriter};
 use super::{new_log_path, now_us};
 
@@ -24,6 +25,8 @@ pub struct LogOptions {
     pub csv: bool,
     /// Delete `.tlog`s (and their side files) older than this many days. 0 keeps them.
     pub max_age_days: u32,
+    /// Delete the oldest `.tlog`s once they take more than this many MB. 0 is no limit.
+    pub max_total_mb: u32,
 }
 
 struct Session {
@@ -103,6 +106,7 @@ impl Default for LiveLog {
                 keep_unarmed: false,
                 csv: false,
                 max_age_days: 0,
+                max_total_mb: 0,
             },
             session: None,
             pending: Vec::new(),
@@ -136,18 +140,26 @@ impl LiveLog {
         self.prune();
     }
 
-    /// Delete logs older than `max_age_days`, never the one being written.
+    /// Delete logs older than `max_age_days`, then the oldest while they take
+    /// more than `max_total_mb`. Never the one being written or a kept one.
     fn prune(&self) {
-        let (Some(dir), days) = (&self.dir, self.opts.max_age_days) else {
+        let Some(dir) = &self.dir else {
             return;
         };
-        if days == 0 {
-            return;
-        }
         let current = self.session.as_ref().map(|s| s.tlog.path().to_path_buf());
-        let n = prune_old(dir, days, current.as_deref());
-        if n > 0 {
-            log::info!("deleted {n} telemetry logs older than {days} days");
+        let days = self.opts.max_age_days;
+        if days > 0 {
+            let n = prune_old(dir, days, current.as_deref());
+            if n > 0 {
+                log::info!("deleted {n} telemetry logs older than {days} days");
+            }
+        }
+        let mb = self.opts.max_total_mb;
+        if mb > 0 {
+            let n = storage::prune_size(dir, u64::from(mb) * 1024 * 1024, current.as_deref());
+            if n > 0 {
+                log::info!("deleted the {n} oldest telemetry logs to stay under {mb} MB");
+            }
         }
     }
 
@@ -450,12 +462,12 @@ pub(crate) fn is_banner(text: &str) -> bool {
 }
 
 /// Delete the `.tlog`s in `dir` last written more than `days` days ago, with
-/// their operator log and CSV. Returns how many logs went.
+/// their operator log and CSV. Logs marked to keep stay. Returns how many went.
 pub fn prune_old(dir: &Path, days: u32, keep: Option<&Path>) -> usize {
     if days == 0 {
         return 0;
     }
-    let Ok(rd) = std::fs::read_dir(dir) else {
+    let (Ok(rd), Ok(kept)) = (std::fs::read_dir(dir), storage::kept(dir)) else {
         return 0;
     };
     let max = std::time::Duration::from_secs(u64::from(days) * 86_400);
@@ -466,6 +478,8 @@ pub fn prune_old(dir: &Path, days: u32, keep: Option<&Path>) -> usize {
             .extension()
             .is_some_and(|x| x.eq_ignore_ascii_case("tlog"))
             || Some(p.as_path()) == keep
+            || p.file_name()
+                .is_some_and(|n| kept.contains(n.to_string_lossy().as_ref()))
         {
             continue;
         }
@@ -474,9 +488,7 @@ pub fn prune_old(dir: &Path, days: u32, keep: Option<&Path>) -> usize {
             .ok()
             .and_then(|t| now.duration_since(t).ok())
             .is_some_and(|age| age > max);
-        if old && std::fs::remove_file(&p).is_ok() {
-            let _ = std::fs::remove_file(ops_path(&p));
-            let _ = std::fs::remove_file(p.with_extension("csv"));
+        if old && storage::remove(&p).is_ok() {
             n += 1;
         }
     }
@@ -785,8 +797,7 @@ mod tests {
         let opts = LogOptions {
             after_flight: true,
             keep_unarmed: true,
-            csv: false,
-            max_age_days: 0,
+            ..LogOptions::default()
         };
         live.configure(true, Some(dir.clone()), opts);
         let first = live.on_rx(&[0xFE, 0x00, 0x00]).expect("first log");

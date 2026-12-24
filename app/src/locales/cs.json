@@ -2705,6 +2705,7 @@
     "off": "Video vypnuto",
     "playing": "Přehrávání",
     "retrying": "Ztraceno video, opakuji…",
+    "badUrl": "Toto není adresa videa. Začněte ji rtsp://, udp:// nebo http://",
     "show": "Zobrazit",
     "source": "Zdroj",
     "state": "Stav",
@@ -3061,7 +3062,7 @@
     "no_device": "Nejdřív vyberte joystick a připojte jej",
     "throttle_high": "Nejprve přesuňte plyn na nízko nebo do středu",
     "armed_needs_confirm": "Vozidlo je zbrojené: potvrďte pro převzetí řízení",
-    "my_gcs": "Vozidlo přijímá RC přepisování jen od pozemní stanice s id (SYSID_MYGCS)",
+    "my_gcs": "Vozidlo přijímá RC přepisování jen od pozemní stanice s id (MAV_GCS_SYSID / SYSID_MYGCS)",
     "unknown_vehicle": "Toto vozidlo není v flotile",
     "cancelled": "Zrušeno",
     "pair_while_armed": "Vozidlo z flotily je zbrojené. Potvrďte pro spárování i tak",
@@ -3984,14 +3985,16 @@
       "off": "Vypnuto"
     },
     "maxAge": "Mazat staré logy",
-    "maxAgeHelp": "Telemetrické logy starší než tato doba se smažou. Logy stažené z vozidla zůstávají.",
+    "maxAgeHelp": "Telemetrické logy starší než tato doba se smažou. Logy označené Ponechat a logy stažené z vozidla zůstanou.",
+    "maxTotal": "Omezit velikost",
+    "maxTotalHelp": "Smaže nejstarší telemetrické logy, jakmile jejich součet přesáhne tuto hodnotu. Logy označené Ponechat a logy stažené z vozidla zůstanou a nepočítají se.",
     "never": "Nikdy",
     "days_one": "{{count}} den",
     "days_other": "{{count}} dní",
-    "csv": "Ukládat CSV log telemetrie",
-    "csvHelp": "Vedle každého .tlog zapíše také .csv.",
     "days_few": "{{count}} dny",
-    "days_many": "{{count}} dne"
+    "days_many": "{{count}} dne",
+    "csv": "Ukládat CSV log telemetrie",
+    "csvHelp": "Vedle každého .tlog zapíše také .csv."
   },
   "replay": {
     "badge": "PŘEHRÁVÁNÍ",
@@ -4325,7 +4328,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE: PWM na kanál, až 18 kanálů (ArduPilot).",
       "manual_control": "MANUAL_CONTROL: roll, pitch, plyn, yaw, další osy a tlačítka (PX4, ArduSub)."
     },
-    "myGcsWarn": "Toto vozidlo přijímá RC override jen od pozemní stanice s ID {{id}} (SYSID_MYGCS). Tato aplikace má ID {{ours}}: nastavte SYSID_MYGCS na {{ours}}.",
+    "myGcsWarn": "Toto vozidlo přijímá RC override jen od pozemní stanice s ID {{id}} (MAV_GCS_SYSID / SYSID_MYGCS). Tato aplikace má ID {{ours}}: nastavte MAV_GCS_SYSID / SYSID_MYGCS na {{ours}}.",
     "px4InputWarn": "PX4 ignoruje vstup z joysticku, když je COM_RC_IN_MODE nastaven takto.",
     "px4Allow": "Povolit RC a joystick",
     "rate": "Rychlost",
@@ -4371,7 +4374,7 @@
       "sticks_off": "vycentrujte páky pro ovládání {{name}}",
       "throttle_high": "přesuňte plyn dolů nebo na střed pro ovládání {{name}}",
       "unsupported_vehicle": "typ {{name}} není znám, nelze ho ovládat",
-      "my_gcs": "{{name}} přijímá RC override jen od pozemní stanice s ID {{id}} (SYSID_MYGCS)",
+      "my_gcs": "{{name}} přijímá RC override jen od pozemní stanice s ID {{id}} (MAV_GCS_SYSID / SYSID_MYGCS)",
       "other": "zatím nemůže ovládat {{name}}",
       "params_loading": "čeká se na parametry vozidla {{name}}"
     },
@@ -4877,7 +4880,7 @@
     "hide": "Nepatří mi: skrýt do restartu",
     "clashWith": "stejné ID jako {{name}}",
     "giveId": "Přidělit ID {{to}}",
-    "giveIdHelp": "Jiné vozidlo ve flotile používá toto ID systému. Zapište ID {{to}} do tohoto vozidla (SYSID_THISMAV / MAV_SYS_ID) a restartujte ho; pak ho přidejte.",
+    "giveIdHelp": "Jiné vozidlo ve flotile používá toto ID systému. Zapište ID {{to}} do tohoto vozidla (MAV_SYSID / SYSID_THISMAV / MAV_SYS_ID) a restartujte ho; pak ho přidejte.",
     "armedNoId": "Zbrojeno: ID systému nelze teď změnit.",
     "reassigning": "zapisuji ID {{sysid}} a restartuji…",
     "reassigned": "nyní ID {{sysid}}",
@@ -5052,7 +5055,8 @@
       "prearm": "Předletové kontroly",
       "rc": "Spojení RC (bez failsafe)",
       "mapCache": "Offline mapa pro misi",
-      "maintenance": "Servis podle deníku"
+      "maintenance": "Servis podle deníku",
+      "disk": "Místo na disku pro logy"
     },
     "thresholdHelp": {
       "gps": "Nejnižší typ fixu: 2 = 2D, 3 = 3D, 4 = DGPS, 5 = RTK float, 6 = RTK fixed",
@@ -5062,7 +5066,8 @@
       "battV": "Nejnižší napětí. Prázdné použije BATT_ARM_VOLT nebo BATT_LOW_VOLT z vozidla.",
       "battPct": "Nejnižší zbývající kapacita",
       "alt": "Nejvyšší výška nad domovem",
-      "ekf": "Nejvyšší rozptyl EKF (ArduPilot varuje od 0,8)"
+      "ekf": "Nejvyšší rozptyl EKF (ArduPilot varuje od 0,8)",
+      "disk": "Nejmenší volné místo na disku s logy, GB"
     },
     "value": {
       "sats": "{{n}} sat.",
@@ -5081,12 +5086,15 @@
       "nothingDue": "Nic není třeba",
       "serviceDue_one": "{{count}} díl po termínu",
       "serviceDue_other": "{{count}} dílů po termínu",
-      "serviceSoon_one": "{{count}} díl brzy po termínu",
-      "serviceSoon_other": "{{count}} dílů brzy po termínu",
       "serviceDue_few": "{{count}} díly po termínu",
       "serviceDue_many": "{{count}} dílů po termínu",
+      "serviceSoon_one": "{{count}} díl brzy po termínu",
+      "serviceSoon_other": "{{count}} dílů brzy po termínu",
       "serviceSoon_few": "{{count}} díly brzy po termínu",
-      "serviceSoon_many": "{{count}} dílů brzy po termínu"
+      "serviceSoon_many": "{{count}} dílů brzy po termínu",
+      "free": "{{size}} volno",
+      "logOff": "Logování je vypnuto",
+      "logStopped": "Nezaznamenává se"
     },
     "rule": {
       "known": "známo"
@@ -5113,14 +5121,15 @@
     "armPrompt": {
       "title_one": "{{count}} položka předletové kontroly neprošla",
       "title_other": "{{count}} položek předletové kontroly neprošlo",
-      "open": "Otevřít kontrolní seznam",
-      "armAnyway": "Přesto zbrojit",
       "title_few": "{{count}} položky předletové kontroly neprošly",
-      "title_many": "{{count}} položek předletové kontroly neprošlo"
+      "title_many": "{{count}} položek předletové kontroly neprošlo",
+      "open": "Otevřít kontrolní seznam",
+      "armAnyway": "Přesto zbrojit"
     },
     "mapCacheHow": "Plán › Uložit mapy pro misi stáhne to, co chybí.",
     "mapCacheBrowsed": "Podmínky této mapy nedovolují stahování: uchovají se jen dlaždice, které jste si prohlédli. Přejeďte přes prostor mise v potřebném přiblížení, nebo vyberte Kartverket, USGS nebo vlastní server.",
-    "maintenanceUnknown": "Zatím není v deníku. Přidá se po prvním letu."
+    "maintenanceUnknown": "Zatím není v deníku. Přidá se po prvním letu.",
+    "diskHow": "Když je disk plný, let se nezaznamenává. Uvolněte místo v Nástroje › Logy."
   },
   "hudMenu": {
     "userItems": "Uživatelské položky",
@@ -5448,6 +5457,14 @@
       "title": "{{where}} se už používá",
       "body": "{{where}} teď dělá {{what}}. Když ho použijete tady, přestane to dělat.",
       "ok": "Použít tady"
+    },
+    "logLimit": {
+      "title": "Smazat staré logy hned?",
+      "body_one": "{{count}} telemetrický log ({{size}}) překračuje tento limit a bude hned smazán. Nelze to vrátit zpět.",
+      "body_few": "{{count}} telemetrické logy ({{size}}) překračují tento limit a budou hned smazány. Nelze to vrátit zpět.",
+      "body_many": "{{count}} telemetrických logů ({{size}}) překračuje tento limit a bude hned smazáno. Nelze to vrátit zpět.",
+      "body_other": "{{count}} telemetrických logů ({{size}}) překračuje tento limit a bude hned smazáno. Nelze to vrátit zpět.",
+      "ok": "Smazat a nastavit limit"
     }
   },
   "licences": {

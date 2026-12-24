@@ -2675,6 +2675,7 @@
     "off": "Vídeo desactivado",
     "playing": "Reproduciendo",
     "retrying": "Se perdió el vídeo, reintentando…",
+    "badUrl": "No es una dirección de vídeo. Empiécela con rtsp://, udp:// o http://",
     "show": "Mostrar",
     "source": "Fuente",
     "state": "Estado",
@@ -3027,7 +3028,7 @@
     "no_device": "Elige un joystick y conéctalo primero",
     "throttle_high": "Mueve primero los gases a bajo o al centro",
     "armed_needs_confirm": "El vehículo está armado: confirma para tomar el control",
-    "my_gcs": "El vehículo solo acepta el control RC desde el id de estación terrestre (SYSID_MYGCS)",
+    "my_gcs": "El vehículo solo acepta el control RC desde el id de estación terrestre (MAV_GCS_SYSID / SYSID_MYGCS)",
     "unknown_vehicle": "Ese vehículo no está en la flota",
     "cancelled": "Cancelado",
     "pair_while_armed": "Un vehículo de la flota está armado. Confirma para vincularlo de todos modos",
@@ -3946,13 +3947,15 @@
       "off": "Desactivado"
     },
     "maxAge": "Borrar registros antiguos",
-    "maxAgeHelp": "Los registros de telemetría más antiguos que esto se borran. Los registros descargados del vehículo se conservan.",
+    "maxAgeHelp": "Los registros de telemetría más antiguos que esto se borran. Los registros marcados Conservar y los descargados del vehículo se quedan.",
+    "maxTotal": "Limitar el tamaño",
+    "maxTotalHelp": "Borra los registros de telemetría más antiguos cuando ocupan más de esto. Los marcados Conservar y los descargados del vehículo se quedan y no cuentan.",
     "never": "Nunca",
     "days_one": "{{count}} día",
     "days_other": "{{count}} días",
+    "days_many": "{{count}} días",
     "csv": "Guardar registro CSV de los datos de telemetría",
-    "csvHelp": "Escribe también un .csv junto a cada .tlog.",
-    "days_many": "{{count}} días"
+    "csvHelp": "Escribe también un .csv junto a cada .tlog."
   },
   "replay": {
     "badge": "REPRODUCCIÓN",
@@ -4282,7 +4285,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE: PWM por canal, hasta 18 canales (ArduPilot).",
       "manual_control": "MANUAL_CONTROL: alabeo, cabeceo, gases, guiñada, ejes extra y botones (PX4, ArduSub)."
     },
-    "myGcsWarn": "Este vehículo solo acepta anulación RC desde el ID de estación terrestre {{id}} (SYSID_MYGCS). Esta app es la {{ours}}: establece SYSID_MYGCS en {{ours}}.",
+    "myGcsWarn": "Este vehículo solo acepta anulación RC desde el ID de estación terrestre {{id}} (MAV_GCS_SYSID / SYSID_MYGCS). Esta app es la {{ours}}: establece MAV_GCS_SYSID / SYSID_MYGCS en {{ours}}.",
     "px4InputWarn": "PX4 ignora la entrada del joystick con COM_RC_IN_MODE configurado así.",
     "px4Allow": "Permitir RC y joystick",
     "rate": "Frecuencia",
@@ -4328,7 +4331,7 @@
       "sticks_off": "centra los sticks para controlar {{name}}",
       "throttle_high": "pon el acelerador abajo o al centro para controlar {{name}}",
       "unsupported_vehicle": "no se conoce el tipo de {{name}}, así que no se puede controlar",
-      "my_gcs": "{{name}} solo acepta RC override del ID de estación {{id}} (SYSID_MYGCS)",
+      "my_gcs": "{{name}} solo acepta RC override del ID de estación {{id}} (MAV_GCS_SYSID / SYSID_MYGCS)",
       "other": "aún no puede controlar {{name}}",
       "params_loading": "esperando los parámetros de {{name}}"
     },
@@ -4829,7 +4832,7 @@
     "hide": "No es mío: ocultar hasta reiniciar",
     "clashWith": "mismo ID que {{name}}",
     "giveId": "Dar ID {{to}}",
-    "giveIdHelp": "Otro vehículo de la flota usa este ID de sistema. Escribe el ID {{to}} en este (SYSID_THISMAV / MAV_SYS_ID), reinícialo y luego añádelo.",
+    "giveIdHelp": "Otro vehículo de la flota usa este ID de sistema. Escribe el ID {{to}} en este (MAV_SYSID / SYSID_THISMAV / MAV_SYS_ID), reinícialo y luego añádelo.",
     "armedNoId": "Armado: su ID de sistema no se puede cambiar ahora.",
     "reassigning": "escribiendo el ID {{sysid}} y reiniciando…",
     "reassigned": "ahora ID {{sysid}}",
@@ -5002,7 +5005,8 @@
       "prearm": "Comprobaciones previas al armado",
       "rc": "Enlace RC (sin failsafe)",
       "mapCache": "Mapa sin conexión para la misión",
-      "maintenance": "Revisión pendiente (libro de vuelo)"
+      "maintenance": "Revisión pendiente (libro de vuelo)",
+      "disk": "Espacio en disco para los registros"
     },
     "thresholdHelp": {
       "gps": "Tipo de fijación mínimo: 2 = 2D, 3 = 3D, 4 = DGPS, 5 = RTK flotante, 6 = RTK fijo",
@@ -5012,7 +5016,8 @@
       "battV": "Voltaje mínimo. Vacío usa BATT_ARM_VOLT o BATT_LOW_VOLT del vehículo.",
       "battPct": "Capacidad restante mínima",
       "alt": "Altitud máxima sobre la casa",
-      "ekf": "Varianza EKF máxima (ArduPilot avisa a 0,8)"
+      "ekf": "Varianza EKF máxima (ArduPilot avisa a 0,8)",
+      "disk": "Espacio libre mínimo en el disco con los registros, GB"
     },
     "value": {
       "sats": "{{n}} sat",
@@ -5031,10 +5036,13 @@
       "nothingDue": "Nada pendiente",
       "serviceDue_one": "{{count}} pieza pendiente",
       "serviceDue_other": "{{count}} piezas pendientes",
+      "serviceDue_many": "{{count}} piezas pendientes",
       "serviceSoon_one": "{{count}} pieza pronto pendiente",
       "serviceSoon_other": "{{count}} piezas pronto pendientes",
-      "serviceDue_many": "{{count}} piezas pendientes",
-      "serviceSoon_many": "{{count}} piezas pronto pendientes"
+      "serviceSoon_many": "{{count}} piezas pronto pendientes",
+      "free": "{{size}} libres",
+      "logOff": "El registro está apagado",
+      "logStopped": "No se registra"
     },
     "rule": {
       "known": "conocido"
@@ -5061,13 +5069,14 @@
     "armPrompt": {
       "title_one": "{{count}} elemento de prevuelo no superado",
       "title_other": "{{count}} elementos de prevuelo no superados",
+      "title_many": "{{count}} elementos de la lista previa al vuelo no superados",
       "open": "Abrir lista de comprobación",
-      "armAnyway": "Armar de todos modos",
-      "title_many": "{{count}} elementos de la lista previa al vuelo no superados"
+      "armAnyway": "Armar de todos modos"
     },
     "mapCacheHow": "Planificar › Guardar esta misión descarga lo que falta.",
     "mapCacheBrowsed": "Las condiciones de este mapa no permiten descargas: solo se guardan las teselas que ha visto. Desplácese por la zona de la misión con los zooms que necesite, o elija Kartverket, USGS o un servidor personalizado.",
-    "maintenanceUnknown": "Todavía no está en el libro de vuelo. Se añade tras su primer vuelo."
+    "maintenanceUnknown": "Todavía no está en el libro de vuelo. Se añade tras su primer vuelo.",
+    "diskHow": "Cuando el disco está lleno, el vuelo no se registra. Libera espacio en Herramientas › Registros."
   },
   "hudMenu": {
     "userItems": "Elementos de usuario",
@@ -5395,6 +5404,13 @@
       "title": "{{where}} está en uso",
       "body": "{{where}} hace ahora {{what}}. Si lo usas aquí, dejará de hacerlo.",
       "ok": "Usar aquí"
+    },
+    "logLimit": {
+      "title": "¿Borrar ya los registros antiguos?",
+      "body_one": "{{count}} registro de telemetría ({{size}}) supera este límite y se borrará de inmediato. No se puede deshacer.",
+      "body_many": "{{count}} registros de telemetría ({{size}}) superan este límite y se borrarán de inmediato. No se puede deshacer.",
+      "body_other": "{{count}} registros de telemetría ({{size}}) superan este límite y se borrarán de inmediato. No se puede deshacer.",
+      "ok": "Borrar y fijar límite"
     }
   },
   "licences": {

@@ -128,7 +128,7 @@
   "range": "Дальність",
   "target": "Ціль",
   "targetActive": "Активний апарат",
-  "sameId": "Трекер має той самий ID ({{id}}), що й апарат. Задайте йому власний SYSID_THISMAV.",
+  "sameId": "Трекер має той самий ID ({{id}}), що й апарат. Задайте йому власний MAV_SYSID / SYSID_THISMAV.",
   "trackerTrack": "Стежити",
   "trackerStop": "Стоп",
   "placeHere": "Встановити на моїй позиції",

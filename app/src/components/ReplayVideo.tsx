@@ -7,6 +7,7 @@ import type { HudMode } from "../lib/store";
 import { fmtClock, logsApi, replayPos, replayVideoStart, useLogs, type Recording } from "../lib/logs";
 import { createVideoSink, hasWebCodecs } from "../lib/videoSink";
 import { HudOverlay } from "./HudOverlay";
+import { LOST_PICTURE, VideoNotice } from "./VideoNotice";
 
 /** The recording to show now: the one playing at the replay position, else the next. */
 export function useReplayRecording(): Recording | null {
@@ -65,15 +66,11 @@ export function ReplayVideo({ rec, hud, compact = false }: { rec: Recording; hud
     status.code === "replay.videoNotYet" ? t("replay.videoNotYet", { time: fmtClock(rec.start_us + offset * 1000) }) : t(status.code, { codec: status.detail });
   return (
     <div className="absolute inset-0 bg-black overflow-hidden group">
-      <canvas ref={canvas} className={`absolute inset-0 w-full h-full object-contain ${playing ? "" : "opacity-40"}`} />
-      {!playing && (
-        <div className="absolute inset-0 grid place-items-center text-center px-4 pointer-events-none">
-          <div className="text-muted text-sm">{note}</div>
-        </div>
-      )}
+      <canvas ref={canvas} className={`absolute inset-0 w-full h-full object-contain ${playing ? "" : LOST_PICTURE}`} />
       {hud !== "off" && (
         <HudOverlay mode={hud} />
       )}
+      {!playing && <VideoNotice text={note} hud={hud !== "off"} />}
       {!compact && (
         <div className="absolute start-2 bottom-2 flex items-center gap-1 rounded-sm bg-black/55 px-1 py-0.5 text-[10.5px] num text-white/80 opacity-0 group-hover:opacity-100 transition-opacity">
           <span className="px-1" title={rec.path}>

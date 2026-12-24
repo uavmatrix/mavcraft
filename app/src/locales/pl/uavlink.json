@@ -64,7 +64,7 @@
     "close": "Zamknij",
     "working": "Nadawanie {{name}} ID {{to}}…",
     "done": "{{name}} ma teraz ID {{to}} i dołącza do floty.",
-    "failed": "ID się nie zmienił. Spróbuj ponownie lub ustaw SYSID_THISMAV w pojeździe.",
+    "failed": "ID się nie zmienił. Spróbuj ponownie lub ustaw MAV_SYSID / SYSID_THISMAV w pojeździe.",
     "notStarted": "Nie udało się uruchomić: {{error}}",
     "noFree": "Każdy ID systemu od 1 do 250 jest zajęty we flocie, więc MavCraft nie może wybrać wolnego dla {{name}}. Najpierw usuń pojazd, którego już nie używasz.",
     "which": "Który dron dostanie nowe ID?",

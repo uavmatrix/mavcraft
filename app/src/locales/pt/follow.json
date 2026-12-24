@@ -128,7 +128,7 @@
   "range": "Distância",
   "target": "Alvo",
   "targetActive": "Veículo ativo",
-  "sameId": "O rastreador tem o mesmo ID ({{id}}) que um veículo. Dê-lhe o seu próprio SYSID_THISMAV.",
+  "sameId": "O rastreador tem o mesmo ID ({{id}}) que um veículo. Dê-lhe o seu próprio MAV_SYSID / SYSID_THISMAV.",
   "trackerTrack": "Seguir",
   "trackerStop": "Parar",
   "placeHere": "Colocar na minha posição",

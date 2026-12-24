@@ -684,6 +684,7 @@ function VideoDrawer() {
             // own choice (Main view below, or the swap button). A card already
             // showing it swaps with the panel's stream, and a stream that would
             // be one too many is refused, as from the Sources list's Show.
+            disabled={!url.trim()}
             onClick={() => void onFly(() => showInPanel(url.trim()))}
           >
             {t("video.show")}
@@ -699,6 +700,10 @@ function VideoDrawer() {
         <Row label={t("video.state")}>
           <span className="text-xs text-muted">{sourceState}</span>
         </Row>
+        {/* Why it doesn't play: a wrong password, nobody at that address... RTSP adds a second paragraph for debugging: that is in the log. */}
+        {st.videoAutoStart && s.videoState === "video.retrying" && s.videoDetail && !s.detached.includes(st.videoUrl) && (
+          <p className="px-3 pt-1 text-[10.5px] text-dim break-words">{s.videoDetail.split("\n\n")[0]}</p>
+        )}
       </Fold>
       <Fold
         id="sources"

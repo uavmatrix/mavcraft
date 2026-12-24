@@ -2674,6 +2674,7 @@
     "off": "וידאו כבוי",
     "playing": "מנגן",
     "retrying": "הווידאו אבד, מנסה שוב…",
+    "badUrl": "זו אינה כתובת וידאו. התחילו אותה ב-rtsp://‎, udp://‎ או http://‎",
     "show": "הצג",
     "source": "מקור",
     "state": "מצב",
@@ -3026,7 +3027,7 @@
     "no_device": "בחר ג׳ויסטיק וחבר אותו קודם",
     "throttle_high": "הזז קודם את הגז לנמוך או למרכז",
     "armed_needs_confirm": "כלי הטיס חמוש: אשר כדי לקחת שליטה",
-    "my_gcs": "כלי הטיס מקבל דריסת RC רק מתחנת קרקע עם מזהה (SYSID_MYGCS)",
+    "my_gcs": "כלי הטיס מקבל דריסת RC רק מתחנת קרקע עם מזהה (MAV_GCS_SYSID / SYSID_MYGCS)",
     "unknown_vehicle": "כלי הטיס הזה לא נמצא בצי",
     "cancelled": "בוטל",
     "pair_while_armed": "כלי טיס בצי חמוש. אשר כדי לשייך בכל זאת",
@@ -3945,13 +3946,15 @@
       "off": "כבוי"
     },
     "maxAge": "מחק יומנים ישנים",
-    "maxAgeHelp": "יומני טלמטריה ישנים מזה יימחקו. יומנים שהורדו מכלי הטיס נשמרים.",
+    "maxAgeHelp": "לוגי טלמטריה ישנים מזה יימחקו. לוגים שסומנו לשמירה ולוגים שהורדו מהכלי יישארו.",
+    "maxTotal": "הגבל את הגודל",
+    "maxTotalHelp": "מוחק את לוגי הטלמטריה הישנים ביותר כשהם תופסים יותר מזה. לוגים שסומנו לשמירה ולוגים שהורדו מהכלי נשארים ואינם נספרים.",
     "never": "אף פעם",
     "days_one": "{{count}} יום",
     "days_other": "{{count}} ימים",
+    "days_two": "{{count}} ימים",
     "csv": "שמור יומן CSV של נתוני טלמטריה",
-    "csvHelp": "כותב גם קובץ .csv לצד כל .tlog.",
-    "days_two": "{{count}} ימים"
+    "csvHelp": "כותב גם קובץ .csv לצד כל .tlog."
   },
   "replay": {
     "badge": "הפעלה חוזרת",
@@ -4281,7 +4284,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE: PWM לכל ערוץ, עד 18 ערוצים (ArduPilot).",
       "manual_control": "MANUAL_CONTROL: roll, pitch, throttle, yaw, צירים נוספים וכפתורים (PX4, ArduSub)."
     },
-    "myGcsWarn": "כלי טיס זה מקבל RC override רק מתחנת קרקע עם מזהה {{id}} (SYSID_MYGCS). היישום הזה הוא {{ours}}: הגדר את SYSID_MYGCS ל-{{ours}}.",
+    "myGcsWarn": "כלי טיס זה מקבל RC override רק מתחנת קרקע עם מזהה {{id}} (MAV_GCS_SYSID / SYSID_MYGCS). היישום הזה הוא {{ours}}: הגדר את MAV_GCS_SYSID / SYSID_MYGCS ל-{{ours}}.",
     "px4InputWarn": "PX4 מתעלם מקלט ג'ויסטיק כשמוגדר COM_RC_IN_MODE כך.",
     "px4Allow": "אפשר RC וג'ויסטיק",
     "rate": "קצב",
@@ -4327,7 +4330,7 @@
       "sticks_off": "החזר את המקלות למרכז כדי להניע את {{name}}",
       "throttle_high": "הזז את המצערת לנמוך או למרכז כדי להניע את {{name}}",
       "unsupported_vehicle": "סוג {{name}} לא ידוע, לכן לא ניתן להניע אותו",
-      "my_gcs": "{{name}} מקבל RC override רק מתחנת קרקע עם מזהה {{id}} (SYSID_MYGCS)",
+      "my_gcs": "{{name}} מקבל RC override רק מתחנת קרקע עם מזהה {{id}} (MAV_GCS_SYSID / SYSID_MYGCS)",
       "other": "הוא עדיין לא יכול להניע את {{name}}",
       "params_loading": "ממתין לפרמטרים של {{name}}"
     },
@@ -4827,7 +4830,7 @@
     "hide": "לא שלי: הסתר עד אתחול",
     "clashWith": "אותו מזהה כמו {{name}}",
     "giveId": "תן מזהה {{to}}",
-    "giveIdHelp": "כלי טיס אחר בצי משתמש במזהה המערכת הזה. כתוב מזהה {{to}} לכלי הטיס הזה (SYSID_THISMAV / MAV_SYS_ID) ואתחל אותו; ואז הוסף אותו.",
+    "giveIdHelp": "כלי טיס אחר בצי משתמש במזהה המערכת הזה. כתוב מזהה {{to}} לכלי הטיס הזה (MAV_SYSID / SYSID_THISMAV / MAV_SYS_ID) ואתחל אותו; ואז הוסף אותו.",
     "armedNoId": "חמוש: אי אפשר לשנות כעת את מזהה המערכת שלו.",
     "reassigning": "כותב מזהה {{sysid}} ומאתחל…",
     "reassigned": "כעת מזהה {{sysid}}",
@@ -5000,7 +5003,8 @@
       "prearm": "בדיקות לפני חימוש",
       "rc": "קישור RC (בלי failsafe)",
       "mapCache": "מפה לא מקוונת למשימה",
-      "maintenance": "טיפול מתוזמן (יומן)"
+      "maintenance": "טיפול מתוזמן (יומן)",
+      "disk": "מקום בדיסק ללוגים"
     },
     "thresholdHelp": {
       "gps": "סוג הנעילה הנמוך ביותר: 2 = דו-ממדי, 3 = תלת-ממדי, 4 = DGPS, 5 = RTK float, 6 = RTK fixed",
@@ -5010,7 +5014,8 @@
       "battV": "המתח הנמוך ביותר. ריק משתמש ב-BATT_ARM_VOLT או ב-BATT_LOW_VOLT מכלי הטיס.",
       "battPct": "הקיבולת הנותרת הנמוכה ביותר",
       "alt": "הגובה הגבוה ביותר מעל הבית",
-      "ekf": "שונות EKF הגבוהה ביותר (ArduPilot מזהיר ב-0.8)"
+      "ekf": "שונות EKF הגבוהה ביותר (ArduPilot מזהיר ב-0.8)",
+      "disk": "המקום הפנוי המינימלי בדיסק עם הלוגים, GB"
     },
     "value": {
       "sats": "{{n}} לוויינים",
@@ -5029,10 +5034,13 @@
       "nothingDue": "אין מה לבצע",
       "serviceDue_one": "חלק אחד לטיפול",
       "serviceDue_other": "{{count}} חלקים לטיפול",
+      "serviceDue_two": "{{count}} חלקים לטיפול",
       "serviceSoon_one": "חלק אחד לטיפול בקרוב",
       "serviceSoon_other": "{{count}} חלקים לטיפול בקרוב",
-      "serviceDue_two": "{{count}} חלקים לטיפול",
-      "serviceSoon_two": "{{count}} חלקים לטיפול בקרוב"
+      "serviceSoon_two": "{{count}} חלקים לטיפול בקרוב",
+      "free": "{{size}} פנויים",
+      "logOff": "הרישום כבוי",
+      "logStopped": "לא נרשם"
     },
     "rule": {
       "known": "ידוע"
@@ -5059,13 +5067,14 @@
     "armPrompt": {
       "title_one": "פריט טרום-טיסה אחד לא עבר",
       "title_other": "{{count}} פריטים לא עברו",
+      "title_two": "{{count}} פריטים לא עברו",
       "open": "פתח רשימת בדיקה",
-      "armAnyway": "חמש בכל זאת",
-      "title_two": "{{count}} פריטים לא עברו"
+      "armAnyway": "חמש בכל זאת"
     },
     "mapCacheHow": "תכנון › מטמון למשימה מוריד את מה שחסר.",
     "mapCacheBrowsed": "תנאי המפה הזו לא מתירים הורדות: נשמרות רק אריחים שכבר צפית בהם. גלול על אזור המשימה ברמות הזום שאתה צריך, או בחר Kartverket, USGS או שרת מותאם אישית.",
-    "maintenanceUnknown": "עדיין לא ביומן. הוא נוסף אחרי הטיסה הראשונה שלו."
+    "maintenanceUnknown": "עדיין לא ביומן. הוא נוסף אחרי הטיסה הראשונה שלו.",
+    "diskHow": "כשהדיסק מלא, הטיסה לא נרשמת. פנה מקום בכלים › יומנים."
   },
   "hudMenu": {
     "userItems": "פריטי משתמש",
@@ -5393,6 +5402,13 @@
       "title": "{{where}} כבר בשימוש",
       "body": "{{where}} מבצע כעת {{what}}. אם תשתמשו בו כאן, הוא יפסיק לעשות זאת.",
       "ok": "להשתמש כאן"
+    },
+    "logLimit": {
+      "title": "למחוק עכשיו לוגים ישנים?",
+      "body_one": "לוג טלמטריה {{count}} ({{size}}) חורג מהמגבלה הזו ויימחק מיד. לא ניתן לבטל.",
+      "body_two": "{{count}} לוגי טלמטריה ({{size}}) חורגים מהמגבלה הזו ויימחקו מיד. לא ניתן לבטל.",
+      "body_other": "{{count}} לוגי טלמטריה ({{size}}) חורגים מהמגבלה הזו ויימחקו מיד. לא ניתן לבטל.",
+      "ok": "מחק וקבע מגבלה"
     }
   },
   "licences": {

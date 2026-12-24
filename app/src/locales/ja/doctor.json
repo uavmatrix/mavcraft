@@ -145,7 +145,7 @@
     "sysidClash": {
       "title": "2 機が同じID ({{ids}}) を使用しています",
       "why": "同じシステムIDのメッセージが2つの送信元から届いています。シーケンス番号が入り交じっているか、別の機体だと名乗っています。MavCraft はこれらを1機として混ぜてしまいます。",
-      "fix": "機体ごとに固有のIDを設定してください。ArduPilot では SYSID_THISMAV、PX4 では MAV_SYS_ID を設定し、その後機体を再起動してください。"
+      "fix": "機体ごとに固有のIDを設定してください。ArduPilot では MAV_SYSID / SYSID_THISMAV、PX4 では MAV_SYS_ID を設定し、その後機体を再起動してください。"
     },
     "sameIdAsGcs": {
       "title": "機体が MavCraft と同じID ({{sysid}}) を使用しています",

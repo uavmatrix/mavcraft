@@ -2644,6 +2644,7 @@
     "off": "Video av",
     "playing": "Spiller av",
     "retrying": "Mistet video, prøver igjen…",
+    "badUrl": "Ikke en videoadresse. Start den med rtsp://, udp:// eller http://",
     "show": "Vis",
     "source": "Kilde",
     "state": "Tilstand",
@@ -2992,7 +2993,7 @@
     "no_device": "Velg en joystick og koble den til først",
     "throttle_high": "Flytt gassen til lav eller midt først",
     "armed_needs_confirm": "Fartøyet er armert: bekreft for å ta kontroll",
-    "my_gcs": "Fartøyet godtar bare RC-overstyring fra bakkestasjon-ID (SYSID_MYGCS)",
+    "my_gcs": "Fartøyet godtar bare RC-overstyring fra bakkestasjon-ID (MAV_GCS_SYSID / SYSID_MYGCS)",
     "unknown_vehicle": "Det fartøyet er ikke i flåten",
     "cancelled": "Avbrutt",
     "pair_while_armed": "Et flåtefartøy er armert. Bekreft for å koble til likevel",
@@ -3907,7 +3908,9 @@
       "off": "Av"
     },
     "maxAge": "Slett gamle logger",
-    "maxAgeHelp": "Telemetrilogger eldre enn dette slettes. Logger lastet ned fra fartøyet beholdes.",
+    "maxAgeHelp": "Telemetrilogger eldre enn dette slettes. Logger merket Behold og logger lastet ned fra fartøyet blir værende.",
+    "maxTotal": "Begrens størrelsen",
+    "maxTotalHelp": "Sletter de eldste telemetriloggene når de tar mer plass enn dette. Logger merket Behold og logger lastet ned fra fartøyet blir værende og telles ikke med.",
     "never": "Aldri",
     "days_one": "{{count}} dag",
     "days_other": "{{count}} dager",
@@ -4238,7 +4241,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE: PWM per kanal, opptil 18 kanaler (ArduPilot).",
       "manual_control": "MANUAL_CONTROL: rull, stamp, gass, gir, ekstra akser og knapper (PX4, ArduSub)."
     },
-    "myGcsWarn": "Dette fartøyet godtar bare RC-overstyring fra bakkestasjon-ID {{id}} (SYSID_MYGCS). Denne appen er {{ours}}: sett SYSID_MYGCS til {{ours}}.",
+    "myGcsWarn": "Dette fartøyet godtar bare RC-overstyring fra bakkestasjon-ID {{id}} (MAV_GCS_SYSID / SYSID_MYGCS). Denne appen er {{ours}}: sett MAV_GCS_SYSID / SYSID_MYGCS til {{ours}}.",
     "px4InputWarn": "PX4 ignorerer joystick-inndata når COM_RC_IN_MODE er satt slik.",
     "px4Allow": "Tillat RC og joystick",
     "rate": "Hastighet",
@@ -4284,7 +4287,7 @@
       "sticks_off": "midtstill spakene for å styre {{name}}",
       "throttle_high": "flytt gassen til lav eller midt for å styre {{name}}",
       "unsupported_vehicle": "typen til {{name}} er ukjent, så den kan ikke styres",
-      "my_gcs": "{{name}} godtar bare RC-overstyring fra bakkestasjon-ID {{id}} (SYSID_MYGCS)",
+      "my_gcs": "{{name}} godtar bare RC-overstyring fra bakkestasjon-ID {{id}} (MAV_GCS_SYSID / SYSID_MYGCS)",
       "other": "den kan ikke styre {{name}} ennå",
       "params_loading": "venter på parameterne til {{name}}"
     },
@@ -4778,7 +4781,7 @@
     "hide": "Ikke min: skjul til omstart",
     "clashWith": "samme ID som {{name}}",
     "giveId": "Gi ID {{to}}",
-    "giveIdHelp": "Et annet fartøy i flåten bruker denne system-ID-en. Skriv ID {{to}} til denne (SYSID_THISMAV / MAV_SYS_ID) og start den på nytt; legg den deretter til.",
+    "giveIdHelp": "Et annet fartøy i flåten bruker denne system-ID-en. Skriv ID {{to}} til denne (MAV_SYSID / SYSID_THISMAV / MAV_SYS_ID) og start den på nytt; legg den deretter til.",
     "armedNoId": "Armert: system-ID-en kan ikke endres nå.",
     "reassigning": "skriver ID {{sysid}} og starter på nytt…",
     "reassigned": "nå ID {{sysid}}",
@@ -4949,7 +4952,8 @@
       "prearm": "Sjekker før armering",
       "rc": "RC-forbindelse (uten failsafe)",
       "mapCache": "Frakoblet kart for oppdrag",
-      "maintenance": "Service forfalt (logg)"
+      "maintenance": "Service forfalt (logg)",
+      "disk": "Diskplass for logger"
     },
     "thresholdHelp": {
       "gps": "Laveste fiksetype: 2 = 2D, 3 = 3D, 4 = DGPS, 5 = RTK float, 6 = RTK fixed",
@@ -4959,7 +4963,8 @@
       "battV": "Laveste spenning. Tom bruker BATT_ARM_VOLT eller BATT_LOW_VOLT fra fartøyet.",
       "battPct": "Laveste gjenværende kapasitet",
       "alt": "Høyeste høyde over hjem",
-      "ekf": "Høyeste EKF-varians (ArduPilot advarer ved 0,8)"
+      "ekf": "Høyeste EKF-varians (ArduPilot advarer ved 0,8)",
+      "disk": "Minst ledig plass på disken med loggene, GB"
     },
     "value": {
       "sats": "{{n}} sat.",
@@ -4979,7 +4984,10 @@
       "serviceDue_one": "{{count}} del forfaller",
       "serviceDue_other": "{{count}} deler forfaller",
       "serviceSoon_one": "{{count}} del forfaller snart",
-      "serviceSoon_other": "{{count}} deler forfaller snart"
+      "serviceSoon_other": "{{count}} deler forfaller snart",
+      "free": "{{size}} ledig",
+      "logOff": "Logging er av",
+      "logStopped": "Logger ikke"
     },
     "rule": {
       "known": "kjent"
@@ -5011,7 +5019,8 @@
     },
     "mapCacheHow": "Planlegg › Hurtigbuffer for dette oppdraget laster ned det som mangler.",
     "mapCacheBrowsed": "Dette kartets vilkår tillater ikke nedlasting: bare fliser du har sett på lagres. Panorer over oppdragsområdet i zoomnivåene du trenger, eller velg Kartverket, USGS eller en egen server.",
-    "maintenanceUnknown": "Ikke i loggen ennå. Den legges til etter første flyging."
+    "maintenanceUnknown": "Ikke i loggen ennå. Den legges til etter første flyging.",
+    "diskHow": "Når disken er full, blir ikke flyturen logget. Frigjør litt plass i Verktøy › Logger."
   },
   "hudMenu": {
     "userItems": "Brukerelementer",
@@ -5339,6 +5348,12 @@
       "title": "{{where}} er i bruk",
       "body": "{{where}} gjør {{what}} nå. Hvis du bruker den her, slutter den med det.",
       "ok": "Bruk den her"
+    },
+    "logLimit": {
+      "title": "Slette gamle logger nå?",
+      "body_one": "{{count}} telemetrilogg ({{size}}) er over denne grensen og slettes med en gang. Dette kan ikke angres.",
+      "body_other": "{{count}} telemetrilogger ({{size}}) er over denne grensen og slettes med en gang. Dette kan ikke angres.",
+      "ok": "Slett og sett grense"
     }
   },
   "licences": {

@@ -128,7 +128,7 @@
   "range": "Etäisyys",
   "target": "Kohde",
   "targetActive": "Aktiivinen ilma-alus",
-  "sameId": "Seurannalla on sama tunnus ({{id}}) kuin ilma-aluksella. Anna sille oma SYSID_THISMAV.",
+  "sameId": "Seurannalla on sama tunnus ({{id}}) kuin ilma-aluksella. Anna sille oma MAV_SYSID / SYSID_THISMAV.",
   "trackerTrack": "Seuraa",
   "trackerStop": "Pysäytä",
   "placeHere": "Aseta omaan sijaintiini",

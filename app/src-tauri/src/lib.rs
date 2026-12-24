@@ -2217,7 +2217,14 @@ fn video_start(
                 }
             }
             let detail = match (&mut src.0).await {
-                Ok(Err(e)) => Some(e.to_string()),
+                Ok(Err(e)) => {
+                    if let Some(status) = e.final_status() {
+                        log::info!("video: stream {id} has no address MavCraft can play");
+                        let _ = channel.send(InvokeResponseBody::Raw(status.to_wire()));
+                        return;
+                    }
+                    Some(e.to_string())
+                }
                 _ => None,
             };
             log::info!(
@@ -3004,6 +3011,8 @@ pub fn run() {
             logs::logs_list,
             logs::logs_library,
             logs::logs_delete,
+            logs::logs_undelete,
+            logs::logs_keep,
             logs::logs_pick_dir,
             logs::logs_open_folder,
             logs::op_log,
