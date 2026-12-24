@@ -43,32 +43,22 @@ const buttons = () => js(`return [...document.querySelectorAll('button')].filter
 const inv = (c, a = {}) => js(`return await window.__TAURI_INTERNALS__.invoke(${JSON.stringify(c)},${JSON.stringify(a)}).then(v=>v,e=>({err:e}))`);
 
 
-const EDGE = `const c=getComputedStyle(document.documentElement);const b=(q)=>{const e=document.querySelector(q);if(!e)return null;const r=e.getBoundingClientRect();return [r.x,r.right].map(Math.round)};return {native:window.MavCraftScreen?.cutout(),safe:['top','right','bottom','left'].map(x=>c.getPropertyValue('--safe-'+x)),rail:b('[data-touch-rail]'),head:b('header'),w:innerWidth}`;
-const OPEN = `return {view:document.querySelector('[data-touch-rail] [aria-current=page]')?.title,open:[...document.querySelectorAll('.fixed.inset-0,[role=dialog],.drawer-panel,[data-more-page]')].map(e=>e.getAttribute('aria-label')||e.className.slice(0,30)),toast:document.querySelector('[data-toasts]')?.textContent.slice(0,60)}`;
+
+const OPEN = `return {mark:window.__mark??null,view:document.querySelector('[data-touch-rail] [aria-current=page]')?.title,open:[...document.querySelectorAll('.fixed.inset-0,[role=dialog],.drawer-panel,[data-more-page]')].map(e=>e.getAttribute('aria-label')||e.className.slice(0,30)),toast:document.querySelector('[data-toasts]')?.textContent.slice(0,60)}`;
+const TEXT = `const e=document.createElement('span');e.textContent='MavCraft text size';e.style.cssText='position:fixed;visibility:hidden;font-size:20px;white-space:nowrap';document.body.append(e);const w=e.getBoundingClientRect();e.remove();return {w:Math.round(w.width),h:Math.round(w.height),dpr:devicePixelRatio,in:[innerWidth,innerHeight]}`;
+const facts = async (n) => { log(n, { page: await js(OPEN), text: await js(TEXT), cfg: sh("dumpsys activity activities | grep -oE 'CurrentConfiguration=[^ ]* [^ ]* [^ ]* [^ ]* [^ ]* [^ ]* [^ ]* [^ ]* [^ ]* [^ ]*' | head -1"), pid: sh(`pidof ${PKG}`) }); };
 const back = async (n) => { sh("input keyevent 4"); await sleep(1500); log("back " + n, { top: /oxide/.test(top()) ? "app" : top(), page: await js(OPEN) }); };
 sh(`am start -n ${PKG}/.MainActivity`); await attach(); await sleep(15000);
-shot("start"); log("open", await js(OPEN)); await back("on the first notice"); shot("after-notice");
-await tap(`document.querySelector('[data-more-button] button')`); log("open", await js(OPEN)); shot("more"); await back("on More");
-await tap(btn("/connection/i")); log("open", await js(OPEN)); shot("drawer"); await back("on Connections");
-await tap(btn("/connection/i")); await tap(`[...document.querySelectorAll('.drawer-panel button')].find(b=>/switch link|add|connect/i.test(b.textContent))`); shot("drawer2");
-log("inputs", await js(`return [...document.querySelectorAll('.drawer-panel input')].map(i=>[i.type,i.placeholder,i.getBoundingClientRect().y|0])`));
-await tap(`[...document.querySelectorAll('.drawer-panel input')].filter(i=>i.type!=='checkbox'&&i.type!=='range'&&i.getBoundingClientRect().width>40).pop()`); await sleep(2500);
-log("ime", ime()); log("facts keyboard", await js(FACTS)); shot("keyboard"); await back("with the keyboard"); log("ime", ime()); await back("drawer again");
-await tap(`document.querySelectorAll('[data-touch-rail] button')[2]`); log("open", await js(OPEN)); await back("in Setup");
-await back("on Fly, first"); shot("first"); await sleep(500); sh("input keyevent 4"); await sleep(2000); log("second press", top()); shot("second");
-sh(`am start -n ${PKG}/.MainActivity`); await sleep(5000); log("again", await js(OPEN)); await back("after coming back"); await sleep(4000); await back("after the wait");
-// A finger that holds a stick still.
-await js(`const k='mavcraft.settings';const s=JSON.parse(localStorage.getItem(k)||'{}');localStorage.setItem(k,JSON.stringify({...s,virtualSticks:true,mainView:'map'}));localStorage.setItem('mavcraft.beta','{"hide":true}');location.reload()`); await sleep(20000);
-await tap(`[...document.querySelectorAll('button')].find(b=>/Demo/.test(b.textContent))`); await sleep(25000); shot("sticks");
-await js(`window.__cm=[];addEventListener('contextmenu',e=>window.__cm.push([e.target.className?.toString().slice(0,40),e.defaultPrevented]),true);return 1`);
-const hold = async (sel, dx = 0, dy = 0) => { const r = await js(`const e=${sel};if(!e)return null;const r=e.getBoundingClientRect();return [(r.x+r.width/2+${dx})*devicePixelRatio,(r.y+r.height/2+${dy})*devicePixelRatio].map(Math.round)`); log("hold", r); if (Array.isArray(r)) sh(`input swipe ${r[0]} ${r[1]} ${r[0]} ${r[1]} 1800`); await sleep(1200); };
-const seen = `return {menu:window.__cm,text:[...document.querySelectorAll('.fixed')].map(e=>e.textContent.slice(0,60))}`;
-const stick = `document.querySelector('.touch-none.select-none.rounded-full')`;
-// As it was: without the mark, then with it.
-await js(`document.querySelectorAll('[data-held]').forEach(e=>e.removeAttribute('data-held'));window.__cm.length=0;return 1`);
-await hold(stick, 20, -30); log("stick held, before", await js(seen)); shot("stick-before"); await js(`document.body.click();return 1`); sh("input keyevent 4"); await sleep(1500);
-await js(`document.querySelectorAll('.touch-none.select-none.rounded-full').forEach(e=>e.setAttribute('data-held',''));window.__cm.length=0;return 1`);
-await hold(stick, 20, -30); log("stick held, after", await js(seen)); shot("stick-after");
-await js(`window.__cm.length=0;return 1`); await hold(`document.querySelector('[data-fly-surface]')`, 60, 0); log("map held", await js(`return {menu:window.__cm,text:[...document.querySelectorAll('.fixed')].map(e=>e.textContent.slice(0,60))}`)); shot("map-held"); sh("input keyevent 4"); await sleep(1500);
-sh("settings put system font_scale 1.3"); await sleep(12000); ws.close(); await attach(); await sleep(3000); log("remade page", await js(OPEN)); shot("remade"); await back("in a remade page"); shot("remade-back");
-process.exit(0);
+await js(`window.__mark='same page';localStorage.setItem('mavcraft.beta','{"hide":true}');return 1`);
+await back("on the first notice"); await facts("start"); shot("start");
+sh("settings put system font_scale 1.3"); await sleep(6000); await facts("font 1.3"); shot("font-1.3");
+await tap(`document.querySelector('[data-more-button] button')`); log("open", await js(OPEN)); shot("more-1.3"); await back("on More, font 1.3"); shot("back-1.3");
+sh("settings put system font_scale 1.0"); await sleep(5000); await facts("font 1.0");
+const d = sh("wm density"); log("density", d); sh("wm density 480"); await sleep(6000); await facts("display size 480"); shot("density"); await tap(`document.querySelectorAll('[data-touch-rail] button')[2]`); await back("in Setup, display size 480"); sh("wm density reset"); await sleep(5000); await facts("display size back");
+sh("settings put secure font_weight_adjustment 300"); await sleep(5000); await facts("bold text"); sh("settings put secure font_weight_adjustment 0"); await sleep(3000);
+writeFileSync(`${out}/pad.json`, ['{"id":1,"command":"register","name":"Pad","vid":1118,"pid":654,"bus":"usb","configuration":[{"type":"UI_SET_EVBIT","data":["EV_KEY"]},{"type":"UI_SET_KEYBIT","data":["BTN_A","BTN_B","BTN_X","BTN_Y","KEY_UP","KEY_DOWN","KEY_LEFT","KEY_RIGHT","KEY_ENTER","BTN_DPAD_UP","BTN_DPAD_DOWN","BTN_DPAD_LEFT","BTN_DPAD_RIGHT"]}]}', '{"id":1,"command":"delay","duration":12000}'].join("\n"));
+adb("push", `${out}/pad.json`, "/data/local/tmp/pad.json"); const pad = import("node:child_process").then((c) => new Promise((r) => c.exec("adb shell uinput /data/local/tmp/pad.json", { timeout: 30000 }, (e, o, x) => r(`${o} ${x}`.slice(0, 300)))));
+await sleep(6000); await facts("gamepad in"); log("pad", await pad); await sleep(3000); await facts("gamepad out");
+// The page made again keeps the size it was given; a fresh start reads it from Android.
+sh("settings put system font_scale 1.3"); await sleep(4000); sh(`am force-stop ${PKG}`); sh(`am start -n ${PKG}/.MainActivity`); await sleep(5000); await attach(); await sleep(12000); await facts("started at 1.3"); shot("fresh-1.3");
+sh("settings put system font_scale 1.0"); process.exit(0);
