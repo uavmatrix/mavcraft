@@ -1736,7 +1736,7 @@ export const core = {
   /** Install the downloaded update and restart. Refused while armed. */
   updateInstallNow: () => invoke<void>("update_install_now"),
   /** Probe UDP 14550, TCP 5760 and USB serial for a vehicle; fall back to listening. */
-  autoConnect: (fallback?: string) => invoke<{ url: string; found: boolean }>("auto_connect", { fallback }),
+  autoConnect: (fallback?: string) => invoke<{ url: string; found: boolean; superseded?: boolean }>("auto_connect", { fallback }),
   startDemo: () => invoke<void>("start_demo"),
   /** Demo mode: a simulated swarm that flies on its own. `listen` is watched for a real vehicle meanwhile. */
   startDemoMode: (listen?: string) => invoke<void>("start_demo_mode", { listen }),

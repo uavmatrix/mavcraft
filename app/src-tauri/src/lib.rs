@@ -273,6 +273,8 @@ struct AutoConnect {
     url: String,
     /// A vehicle answered during detection (otherwise we are listening on the fallback).
     found: bool,
+    /// The user started the demo or opened a link during the search: nothing was opened here.
+    superseded: bool,
 }
 
 /// Look for a vehicle on the usual links (UDP 14550, TCP 5760, USB autopilots and
@@ -287,14 +289,26 @@ async fn auto_connect(
         return Ok(AutoConnect {
             url,
             found: state.gcs.target().0 != 0,
+            superseded: false,
         });
     }
     demo::end(&state);
+    let gen = state.demo_gen.load(std::sync::atomic::Ordering::SeqCst);
     let found = tauri::async_runtime::spawn_blocking(|| {
         mavcraft_core::detect::autodetect(Duration::from_millis(2500))
     })
     .await
     .map_err(io_err)?;
+    // Whatever starts a demo, a simulator or a link counts `demo_gen` up. It
+    // came later than this search, so it stays: opening a link now would leave
+    // the demo without its vehicles.
+    if state.demo_gen.load(std::sync::atomic::Ordering::SeqCst) != gen {
+        return Ok(AutoConnect {
+            url: state.gcs.link_url().unwrap_or_default(),
+            found: false,
+            superseded: true,
+        });
+    }
     if let Some(d) = &found {
         *state.vehicle_ip.lock().unwrap() = d.peer;
     }
@@ -319,9 +333,14 @@ async fn auto_connect(
         return Ok(AutoConnect {
             url: u,
             found: false,
+            superseded: false,
         });
     }
-    Ok(AutoConnect { url, found: hit })
+    Ok(AutoConnect {
+        url,
+        found: hit,
+        superseded: false,
+    })
 }
 
 #[derive(Serialize)]

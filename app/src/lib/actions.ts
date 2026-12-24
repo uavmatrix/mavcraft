@@ -524,6 +524,11 @@ export async function autoDetect(opts: { restore?: boolean } = {}) {
     else allowRemoved();
     const last = before[0] || s.settings.lastLink || undefined;
     const r = await core.autoConnect(last);
+    // The user pressed Demo or opened a link during the search: that one counts.
+    if (r.superseded || demoStarting()) {
+      if (opts.restore) holdOpenLinks(false);
+      return;
+    }
     if (await closeIfRemoved(r.url, true)) {
       if (opts.restore) holdOpenLinks(false);
       return;
