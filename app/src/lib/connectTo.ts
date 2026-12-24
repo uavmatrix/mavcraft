@@ -1,4 +1,4 @@
-import { core } from "./core";
+import { core, isCoreError } from "./core";
 import { makeActive, useFleet } from "./fleet";
 import { run, rememberLink } from "./actions";
 import { guardLinkChange } from "./safety";
@@ -13,7 +13,8 @@ export async function connectTo(url: string, sysid?: number) {
     forgetOpenLinks();
     if (useApp.getState().connected) await core.disconnect().catch(() => {});
     // Picked by the user: the vehicle heard there joins the fleet by itself.
-    const ok = await run(core.connect(url, true));
+    // "cancelled": the user picked another link while this one was opening, and that one counts.
+    const ok = await run(core.connect(url, true).catch((e) => (isCoreError(e) && e.code === "cancelled" ? undefined : Promise.reject(e))));
     if (ok === undefined || (await closeIfRemoved(url, true))) return;
     rememberLink(url);
     if (sysid !== undefined) stopWaiting = whenHeard(url, sysid);

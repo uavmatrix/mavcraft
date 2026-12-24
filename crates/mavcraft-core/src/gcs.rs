@@ -815,6 +815,7 @@ impl Gcs {
         if self.link_urls().contains(&url) {
             return Ok(());
         }
+        let gen = self.inner.link_gen.load(Ordering::SeqCst);
         self.fleet_hear_all_on(&url);
         let (tell, told) = channel::<()>();
         let link = self.open_link_after(cfg, Some(told)).inspect_err(|e| {
@@ -822,6 +823,7 @@ impl Gcs {
         })?;
         {
             let mut first = self.inner.link.lock().unwrap();
+            self.still_wanted(&link, gen)?;
             // Every other link is being reopened: this is the first one now,
             // and they join it.
             if first.is_none() {
@@ -931,14 +933,30 @@ impl Gcs {
         self.connect_pinned(cfg, None)
     }
 
+    /// Opening a link can take a while (a drone that is off, or far away). If
+    /// the user connected elsewhere or disconnected since `gen`, it came too
+    /// late: it is closed and must not take over. Call this, and install the
+    /// link, under the first link's lock: `disconnect` counts `link_gen` up
+    /// before it takes that lock.
+    fn still_wanted(&self, link: &ActiveLink, gen: u64) -> Result<(), Error> {
+        if self.inner.link_gen.load(Ordering::SeqCst) == gen {
+            return Ok(());
+        }
+        log::info!(target: "mavcraft::link", "{} opened too late: closed again", link.url);
+        link.halt();
+        Err(Error::Cancelled)
+    }
+
     /// `connect`, with the link pinned to one vehicle (`pin_link`): a
     /// built-in simulator's `sysid`, or `None` for any link. The old links'
-    /// pins go with them.
+    /// pins go with them. `Error::Cancelled` when another connect or a
+    /// disconnect came while this one was opening: that one counts.
     pub fn connect_pinned(&self, cfg: &LinkConfig, sysid: Option<u8>) -> Result<(), Error> {
         // A simulator link marked for the logbook just before (`mark_sim_link`)
         // stays marked, also when it reopens at the old link's address.
         let sim = self.is_sim_link(&cfg.to_url());
         self.disconnect();
+        let gen = self.inner.link_gen.load(Ordering::SeqCst);
         if sim {
             self.mark_sim_link(&cfg.to_url());
         }
@@ -950,11 +968,20 @@ impl Gcs {
         self.inner.fleet.lock().unwrap().reset();
         self.events_reset();
         let (tell, told) = channel::<()>();
-        let link = self.open_link_after(cfg, Some(told)).inspect_err(|e| {
-            log::warn!(target: "mavcraft::link", "could not open {}: {e}", cfg.to_url());
-        })?;
+        let link = match self.open_link_after(cfg, Some(told)) {
+            Ok(link) => link,
+            Err(e) => {
+                log::warn!(target: "mavcraft::link", "could not open {}: {e}", cfg.to_url());
+                let late = self.inner.link_gen.load(Ordering::SeqCst) != gen;
+                return Err(if late { Error::Cancelled } else { e });
+            }
+        };
         let url = link.url.clone();
-        *self.inner.link.lock().unwrap() = Some(link);
+        {
+            let mut first = self.inner.link.lock().unwrap();
+            self.still_wanted(&link, gen)?;
+            *first = Some(link);
+        }
         self.op_link(&url, true);
         self.emit(CoreEvent::LinkOpened { url });
         drop(tell);

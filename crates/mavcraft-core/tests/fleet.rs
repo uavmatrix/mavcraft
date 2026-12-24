@@ -1922,6 +1922,55 @@ fn disconnect_ends_a_link_being_reopened_without_a_first_one() {
     assert!(events.lock().unwrap().iter().any(closed));
 }
 
+/// A drone that answers late: the queue of its listener is full, so connecting
+/// waits until it is emptied.
+fn slow_listener() -> (std::net::TcpListener, Vec<std::net::TcpStream>, LinkConfig) {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr = listener.local_addr().unwrap();
+    let mut queue = Vec::new();
+    while let Ok(s) = std::net::TcpStream::connect_timeout(&addr, Duration::from_millis(200)) {
+        queue.push(s);
+        assert!(queue.len() < 10_000, "the queue never fills");
+    }
+    (listener, queue, tcp(addr.port()))
+}
+
+/// The user gives up waiting for a drone and connects to another one. The
+/// first one answers after all: it must not take over from the one in use.
+#[test]
+fn a_link_that_opens_late_does_not_take_over() {
+    let (gcs, events) = gcs();
+    let (listener, _queue, slow) = slow_listener();
+    let late = {
+        let (gcs, slow) = (gcs.clone(), slow.clone());
+        std::thread::spawn(move || gcs.connect(&slow))
+    };
+    sleep(Duration::from_millis(500));
+    assert!(!late.is_finished());
+
+    let port = 14899;
+    gcs.connect(&udp(port)).unwrap();
+    let _sim = sim(port, 1, 2);
+    wait_until("vehicle 1", Duration::from_secs(5), || gcs.target().0 == 1);
+    let also_late = {
+        let (gcs, slow) = (gcs.clone(), slow.clone());
+        std::thread::spawn(move || gcs.add_link(&slow))
+    };
+    sleep(Duration::from_millis(500));
+    // Another one is being added; then the user starts over with drone 1.
+    gcs.connect(&udp(port)).unwrap();
+    wait_until("vehicle 1", Duration::from_secs(5), || gcs.target().0 == 1);
+
+    std::thread::spawn(move || listener.incoming().map(|s| s.unwrap()).collect::<Vec<_>>());
+    assert!(matches!(late.join().unwrap(), Err(Error::Cancelled)));
+    assert!(matches!(also_late.join().unwrap(), Err(Error::Cancelled)));
+    assert_eq!(gcs.link_urls(), vec![udp(port).to_url()]);
+    assert_eq!(gcs.target().0, 1);
+    let opened = |e: &CoreEvent| matches!(e, CoreEvent::LinkOpened { url } | CoreEvent::LinkAdded { url } if *url == slow.to_url());
+    assert!(!events.lock().unwrap().iter().any(opened));
+    gcs.disconnect();
+}
+
 /// Adding a drone while the only other one's link is being reopened adds it:
 /// the one that is away stays and comes back.
 #[test]

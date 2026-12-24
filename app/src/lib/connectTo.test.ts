@@ -52,4 +52,12 @@ describe("connecting to one of several drones on a link", () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(setActive).not.toHaveBeenCalled();
   });
+  it("says nothing and remembers nothing when the user picked another link meanwhile", async () => {
+    useApp.setState({ toasts: [] });
+    const { recentLinks } = useApp.getState().settings;
+    vi.spyOn(core, "connect").mockRejectedValue({ code: "cancelled" });
+    await connectTo("tcpout:10.0.0.9:5760");
+    expect(useApp.getState().toasts).toEqual([]);
+    expect(useApp.getState().settings.recentLinks).toEqual(recentLinks);
+  });
 });
