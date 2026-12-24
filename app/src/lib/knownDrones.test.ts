@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fleetDrones, inOrder, noteDrones, ownName, startEntries, withoutOrphans, type KnownDrone } from "./knownDrones";
+import { fleetDrones, inOrder, noteDrones, numberedName, ownName, startEntries, withoutOrphans, type KnownDrone } from "./knownDrones";
 
 const d = (o: Partial<KnownDrone> = {}): KnownDrone => ({ link: "serial:COM5:115200", sysid: 1, name: "", icon: "quad", class: "copter", model: null, color: "#f97316", seen: 100, battery: 80, aircraft: "", setup: [], ...o });
 
@@ -30,6 +30,21 @@ describe("ownName", () => {
   });
   it("tells drones that share a named link apart", () => {
     expect(ownName("Copter 3", false, "Boat")).toBe("Copter 3");
+  });
+});
+
+describe("numberedName", () => {
+  const e = (o: Partial<KnownDrone>) => ({ link: d(o).link, drone: d(o) });
+  const plain = (x: { drone: KnownDrone | null }) => x.drone?.name || "Quadcopter";
+  it("adds the id only to drones that would have the same name", () => {
+    const one = e({ sysid: 7 });
+    expect(numberedName(one, [one], plain)).toBe("Quadcopter");
+    const two = e({ sysid: 9 });
+    expect([one, two].map((x) => numberedName(x, [one, two], plain))).toEqual(["Quadcopter 7", "Quadcopter 9"]);
+  });
+  it("leaves a name the user gave alone", () => {
+    const all = [e({ sysid: 7, name: "Osprey" }), e({ sysid: 9, name: "Osprey" }), e({ sysid: 11 })];
+    expect(all.map((x) => numberedName(x, all, plain))).toEqual(["Osprey", "Osprey", "Quadcopter"]);
   });
 });
 

@@ -105,6 +105,18 @@ export function inOrder(entries: StartEntry[], order: string[]): StartEntry[] {
   return [...entries].sort((a, b) => at(a) - at(b));
 }
 
+/**
+ * What to call a drone beside the others in `all`: its plain name, with its
+ * system id when another drone would be called the same ("Quadcopter 7"). A
+ * name the user gave it stays as it is.
+ */
+export function numberedName(e: StartEntry, all: StartEntry[], plain: (e: StartEntry) => string): string {
+  const name = plain(e);
+  const d = e.drone;
+  if (!d || d.name) return name;
+  return all.some((o) => o.drone && o.drone.sysid !== d.sysid && plain(o) === name) ? `${name} ${d.sysid}` : name;
+}
+
 /** Drones on one link last heard within this long of each other were there together, ms. */
 const TOGETHER_MS = 120_000;
 

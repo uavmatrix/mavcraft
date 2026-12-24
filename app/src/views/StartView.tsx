@@ -14,7 +14,7 @@ import { startDemoMode } from "../lib/demo";
 import type { DroneModel } from "../lib/droneModel";
 import { ACTIVE_COLOR, useFleet } from "../lib/fleet";
 import { fmtDistance } from "../lib/geo";
-import { fleetDrones, inOrder, startEntries, useKnownDrones, type StartEntry } from "../lib/knownDrones";
+import { fleetDrones, inOrder, numberedName, startEntries, useKnownDrones, type StartEntry } from "../lib/knownDrones";
 import { linkAddress, linkLabel, linkText } from "../lib/linkLabel";
 import { locale } from "../lib/locale";
 import { linkName } from "../lib/linkNames";
@@ -103,7 +103,8 @@ export function StartView() {
   const rest = entries.slice(1);
   const remove = (e: StartEntry) => void removeDrone(e.link, e.drone?.sysid, nameOf(e));
   const kindOf = (e: StartEntry) => (e.drone ? capital(t(KIND[e.drone.icon] ?? `vehicleClass.${e.drone.class}`)) : "");
-  const nameOf = (e: StartEntry) => (e.drone ? e.drone.name || linkName(e.link) || (KIND[e.drone.icon] ? kindOf(e) : `${kindOf(e)} ${e.drone.sysid}`) : linkText(e.link));
+  const plainName = (e: StartEntry) => (e.drone ? e.drone.name || linkName(e.link) || (KIND[e.drone.icon] ? kindOf(e) : `${kindOf(e)} ${e.drone.sysid}`) : linkText(e.link));
+  const nameOf = (e: StartEntry) => numberedName(e, all, plainName);
   const open = async (go: () => Promise<unknown>) => {
     setBusy(true);
     await go().catch(() => {});
