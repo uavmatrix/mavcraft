@@ -16,7 +16,7 @@ vi.mock("../core", async (orig) => {
   return { ...real, core: spy, inTauri: false };
 });
 
-import { converse, MAX_ROUNDS } from "./agent";
+import { ask, clearChat, converse, MAX_ROUNDS, stopAsking, useChat } from "./agent";
 import { stageInParams } from "./apply";
 import { useParamStage, takeStaged } from "./stage";
 import { useApp } from "../store";
@@ -113,5 +113,28 @@ describe("assistant conversation", () => {
     await converse("openai", "gpt-5.5", "", [], "hi", c, m.send, { language: "en", view: "fly" });
     const names = (m.bodies[0] as { tools: { function: { name: string } }[] }).tools.map((t) => t.function.name);
     expect(names.sort()).toEqual(["find_settings", "get_vehicle", "list_vehicles", "open_page", "propose_button", "show_setting", "show_vehicle", "troubleshoot", "vehicle_modes"]);
+  });
+
+  it("still knows the question after an error or Stop", async () => {
+    clearChat();
+    const sent: string[][] = [];
+    const answer = (text: string) => ({ content: [{ type: "text", text }], choices: [{ message: { content: text } }] });
+    const send = (reply: () => Promise<unknown>) => (_p: string, _u: string, body: unknown) => {
+      const { messages } = body as { messages: { role: string; content: unknown }[] };
+      sent.push(messages.filter((x) => x.role === "user").map((x) => String(x.content).split("\n\n").pop()!));
+      return reply();
+    };
+    await ask("Why does it drift?", send(() => Promise.reject({ code: "server" })));
+    expect(useChat.getState().items.at(-1)?.error?.key).toBe("ai.err.server");
+    await ask("Try again", send(() => {
+      stopAsking();
+      return Promise.resolve(answer("late"));
+    }));
+    await ask("And now?", send(() => Promise.resolve(answer("Check the compass."))));
+    expect(sent.at(-1)).toEqual(["Why does it drift?", "Try again", "And now?"]);
+    // Every question is followed by an answer turn, which some servers insist on.
+    expect(useChat.getState().turns.map((x) => x.role)).toEqual(["user", "assistant", "user", "assistant", "user", "assistant"]);
+    expect(useChat.getState().busy).toBe(false);
+    clearChat();
   });
 });
