@@ -39,7 +39,7 @@
     "aboveHome": "홈 기준 고도",
     "aboveGround": "지면 기준",
     "aboveSea": "해발",
-    "speed": "여기서부터 속도",
+    "speed": "여기까지 속도",
     "speedHint": "이 웨이포인트까지 가는 동안과 그 이후의 속도를 설정",
     "wait": "대기",
     "more": "모든 설정",

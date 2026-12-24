@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MissionItem } from "./core";
+import planList from "../locales/en/planList.json";
 import { speedOn, withSpeedOn } from "./missionSpeed";
 
 const row = (seq: number, command: number, o: Partial<MissionItem> = {}): MissionItem => ({ seq, frame: 3, command, param1: 0, param2: 0, param3: 0, param4: 0, x: 60 + seq / 100, y: 7, z: 50, ...o });
@@ -23,6 +24,9 @@ describe("speed to a waypoint", () => {
     expect(r.row).toBe(5);
     expect(speedOn(r.items, 3, 12)).toBe(8);
     expect(speedOn(r.items, 5, 12)).toBe(15);
+  });
+  it("is called that on the waypoint's card: the leg to it flies at the new speed", () => {
+    expect(planList.row.speed).toBe("Speed to here");
   });
   it("leaves climb and descent rates alone", () => {
     const climb = { ...speed(3, 2), param1: 2 };
