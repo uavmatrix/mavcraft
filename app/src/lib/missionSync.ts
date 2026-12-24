@@ -298,11 +298,12 @@ export function track(items: MissionItem[], start: { lat: number; lon: number },
   let cur: TrackPoint = { t, lat: start.lat, lon: start.lon, alt: 0 };
   const out: TrackPoint[] = [cur];
   const f = localFrame(start.lat, start.lon);
+  // Going down to the ground has speeds of its own (landing, package drop): a descent speed set in the mission is for the legs.
   const go = (lat: number, lon: number, alt: number) => {
     const a = f.to(cur.lat, cur.lon);
     const b = f.to(lat, lon);
     const d = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    t += Math.max(d / v, alt >= cur.alt ? (alt - cur.alt) / up : (cur.alt - alt) / down);
+    t += Math.max(d / v, alt >= cur.alt ? (alt - cur.alt) / up : (cur.alt - alt) / (alt > 0 ? down : CLIMB));
     cur = { t, lat, lon, alt };
     out.push(cur);
   };

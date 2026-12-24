@@ -135,9 +135,12 @@ describe("track and separation", () => {
   it("takes a climb or descent speed for what it is, not for the cruise speed", () => {
     const set = (type: number, v: number) => item(1, CMD.DO_CHANGE_SPEED, 0, 0, 0, { param1: type, param2: v });
     const times = (row: MissionItem) => track([home, row, takeoff, wp(3, 0, 100, 20), wp(4, 0, 300, 20), rtl], { lat: LAT, lon: LON }, 10, 0).map((p) => Math.round(p.t));
-    // 20 m up at 1 m/s = 20 s, the rest as before; then 20 m down at 1 m/s.
+    // 20 m up at 1 m/s = 20 s, the rest as before.
     expect(times(set(2, 1))).toEqual([0, 20, 30, 50, 80, 88]);
-    expect(times(set(3, 1))).toEqual([0, 8, 18, 38, 68, 88]);
+    // 10 m down on the last leg at 0.2 m/s = 50 s; the landing keeps its own speed.
+    const lower = (last: MissionItem) => track([home, set(3, 0.2), takeoff, wp(3, 0, 100, 20), wp(4, 0, 300, 10), last], { lat: LAT, lon: LON }, 10, 0).map((p) => Math.round(p.t));
+    expect(lower(rtl)).toEqual([0, 8, 18, 68, 98, 102]);
+    expect(lower(item(5, CMD.NAV_LAND))).toEqual([0, 8, 18, 68, 72]);
     expect(times(set(1, 5))).toEqual([0, 8, 28, 68, 128, 136]);
   });
 
