@@ -195,130 +195,57 @@ const FACTS = `
   const d = document.documentElement.dataset;
   return { ua: navigator.userAgent, page: [innerWidth, innerHeight], screen: [screen.width, screen.height].sort((a, b) => b - a), safe, env, native, root: [r.top, innerWidth - r.right, innerHeight - r.bottom, r.left], ios: "ios" in d, phone: "phone" in d, avc, webgl2: !!document.createElement("canvas").getContext("webgl2") };`;
 
+
+const osa = (x) => run("osascript", ["-e", x], 30000).catch((e) => "ERR " + e.message.slice(0, 300));
+async function win() {
+  const r = await osa('tell application "System Events" to tell process "Simulator" to get {position, size} of window 1');
+  const [x, y, w, h] = r.split(",").map(Number);
+  return { x, y, w, h, raw: r.trim() };
+}
+/** A real finger at page point x, y for ms (clicks into the Simulator's window). */
+async function touch(px, py, ms = 60, to) {
+  await osa('tell application "Simulator" to activate');
+  const w = await win();
+  const [iw, ih] = await page("return [innerWidth, innerHeight]");
+  const bar = w.h - (w.w * ih) / iw;
+  const at = (x, y) => `${Math.round(w.x + (x * w.w) / iw)},${Math.round(w.y + bar + (y * w.w) / iw)}`;
+  await run("cliclick", [`dd:${at(px, py)}`, `w:${ms}`, ...(to ? [`dm:${at((px + to[0]) / 2, (py + to[1]) / 2)}`, "w:60", `dm:${at(...to)}`, "w:60"] : []), `du:${at(...(to ?? [px, py]))}`]).catch((e) => console.log("cliclick", e.message));
+  await sleep(1200);
+  return { win: w, bar };
+}
+const EV = `window.__ev=[];for(const t of ["touchstart","touchend","touchcancel","pointerdown","pointerup","pointercancel","mousedown","click","contextmenu","focusin","focusout"])addEventListener(t,(e)=>window.__ev.push([t,Math.round(e.timeStamp),e.target?.tagName,Math.round(e.clientX??e.touches?.[0]?.clientX??0),Math.round(e.clientY??e.touches?.[0]?.clientY??0)]),true)`;
+const evs = async (n) => console.log(`## ${n} events:`, JSON.stringify(await page("const e=window.__ev;window.__ev=[];return e")));
+const VP = `const r=document.getElementById('root').getBoundingClientRect();const a=document.activeElement?.getBoundingClientRect();return {in:[innerWidth,innerHeight],vv:[visualViewport.width,visualViewport.height,visualViewport.offsetTop,visualViewport.pageTop],scrollY:[scrollY,document.body.scrollTop,document.documentElement.scrollTop],root:[r.x,r.y,r.width,r.height],active:[document.activeElement?.tagName,a&&[a.x,a.y,a.width,a.height]]}`;
+const say = async (n, js) => console.log(`## ${n}:`, JSON.stringify(await page(js).catch((e) => "ERR " + e.message)));
+const MID = (find) => `const e=(${find});if(!e)return null;const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]`;
+async function tapOn(find) { const m = await page(MID(find)); if (!m) return console.log("## missing", find); console.log("## tap", find.slice(0, 60), m, JSON.stringify(await touch(m[0], m[1]))); }
+
 async function main() {
   const iphone = DEVICE.startsWith("iPhone");
-  const up = await check("simulator", async () => {
-    id = await find(DEVICE);
-    await boot(id);
-    // An iPad stays upright otherwise, with the app small in the middle; an iPhone turns the app itself.
-    if (!iphone) await turn(id).catch((e) => console.log(`::warning::${DEVICE}: still upright: ${e.message}`));
-    await run("xcrun", ["simctl", "install", id, app], 180000);
-    await sim("privacy", id, "grant", "location", ID);
-  });
-  if (!up) return;
-  let pid = 0;
-  const opened = await check("page", async () => {
-    pid = await launch("link");
-    await until("the start screen", 30000, () => page(`return !!document.querySelector("[data-testid=start-connect]")`));
-    if (await page(`return /\\b(alpha|beta)\\b/i.test(document.body.innerText)`)) throw new Error("the App Store takes no app that calls itself alpha or beta");
-    await shot("start");
-  });
-  if (!opened) return;
-  await check("edges", async () => {
-    await sleep(4000); // Until iOS has turned the screen.
-    const facts = await until("the page's sizes", 60000, () => page(FACTS));
-    console.log(JSON.stringify({ DEVICE, ...facts }));
-    const problems = [];
-    if (!facts.ios) problems.push("not recognised as an iPhone or iPad");
-    if (facts.phone !== iphone) problems.push("phone and tablet mixed up");
-    if (facts.page[0] < facts.page[1]) problems.push("not in landscape");
-    if (facts.page.some((x, i) => x !== facts.screen[i])) problems.push("the page doesn't fill the screen");
-    if (facts.root.some((x, i) => Math.abs(x - facts.safe[i]) > 1)) problems.push("the app doesn't fill the safe area");
-    if (iphone && !(facts.safe[1] && facts.safe[3])) problems.push("no safe area at the camera cutout");
-    if (!facts.avc) problems.push("no H.264 decoder");
-    if (problems.length) throw new Error(`${problems.join("; ")} ${JSON.stringify(facts)}`);
-  });
-  const kids = [];
-  try {
-    await link(pid, kids);
-  } finally {
-    for (const k of kids) k.kill();
-  }
-  await demo();
-}
-
-/**
- * The app connects to a simulated vehicle over UDP, plays an RTP/H.264 stream,
- * picks both up again after it was frozen the way iOS freezes it in the
- * background, and the vehicle then takes off on command.
- */
-async function link(pid, kids) {
-  kids.push(spawn(vehicle, ["14550", "1"], { stdio: "ignore" }));
-  const source = "testsrc2=size=1280x720:rate=15";
-  const codec = ["-c:v", "libx264", "-preset", "ultrafast", "-tune", "zerolatency", "-profile:v", "baseline", "-pix_fmt", "yuv420p", "-g", "15", "-b:v", "2500k"];
-  kids.push(spawn("ffmpeg", ["-loglevel", "error", "-re", "-f", "lavfi", "-i", source, ...codec, "-bsf:v", "dump_extra", "-f", "rtp", "rtp://127.0.0.1:5600?pkt_size=1200"], { stdio: ["ignore", "ignore", "inherit"] }));
-  const connected = await check("vehicle", () =>
-    // It listens on UDP 14550 by itself; press Find vehicle if it doesn't yet.
-    until("the vehicle", 60000, async () => {
-      if (await page(VEHICLE_ON)) return true;
-      await page(`const b = document.querySelector("[data-testid=start-connect]"); if (b && !b.disabled) b.click()`);
-      await sleep(3000);
-      return false;
-    }),
-  );
-  if (!connected) return;
-  const plays = await check("video", async () => {
-    await videoMoves(70000);
-    await shot("fly");
-  });
-  await check("resume", async () => {
-    process.kill(pid, "SIGSTOP");
-    await sleep(9000);
-    process.kill(pid, "SIGCONT");
-    // Longer than reopening the links takes, so what was heard before doesn't count.
-    await sleep(6000);
-    await until("fresh telemetry after the freeze", 20000, () => page(TELEMETRY_FRESH));
-    if (plays) await videoMoves(30000);
-  });
-  // The other way: commands reach the vehicle over the reopened link.
-  await check("takeoff", async () => {
-    await until("arming and takeoff", 60000, () => invoke("arm_and_takeoff", { alt: 10 }).then(() => true));
-    await until("the vehicle to climb", 40000, async () => (await invoke("fleet_list")).some((v) => v.armed && v.alt_rel > 5));
-    await shot("takeoff");
-  });
-}
-
-/** The demo flies, with its map, plan and camera picture. Apple's reviewer sees this. */
-async function demo() {
-  const flies = await check("demo", async () => {
-    // As on a new phone: without the vehicle's video from before.
-    await page(`localStorage.clear()`);
-    await launch("demo");
-    await until("the demo", 90000, () =>
-      page(`
-        if ([...document.querySelectorAll("span")].some((x) => x.textContent === "DEMO")) return true;
-        [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Demo" && !b.disabled)?.click();
-        return false;`),
-    );
-    await until("the demo to fly", 90000, async () => (await invoke("fleet_list")).some((v) => v.airborne && v.alt_rel > 5));
-    await shot("demo-fly");
-  });
-  if (!flies) return;
-  // Before the map takes its place. Judged last, as the least important.
-  const clip = () => page(`const v = document.querySelector("video"); return v && v.videoWidth ? v.currentTime : 0`);
-  const camera = await until("the demo's camera picture", 30000, clip)
-    .then(async (at) => void (await until("the demo's camera to move", 10000, async () => (await clip()) !== at)))
-    .catch(async (e) => {
-      const now = `const v = document.querySelector("video"); return v ? { code: v.error?.code, message: v.error?.message, ready: v.readyState, network: v.networkState, size: v.videoWidth, src: v.src.slice(0, 60) } : "no video, " + document.querySelectorAll("canvas").length + " canvases"`;
-      return `${e.message}; ${JSON.stringify(await page(now).catch(String))}`;
-    });
-  await check("map", async () => {
-    await page(`document.querySelector("button[title^='Swap']")?.click()`);
-    await mapShows();
-    await shot("demo-map");
-  });
-  await check("plan", async () => {
-    await page(`document.querySelectorAll("nav button")[1].click()`);
-    await until("the Plan page", 15000, () => page(`return !!document.querySelector("[data-testid=plan-write]")`));
-    await mapShows();
-    await shot("demo-plan");
-  });
-  mark("camera", camera);
+  id = await find(DEVICE); await boot(id);
+  await run("open", ["-a", "Simulator", "--args", "-CurrentDeviceUDID", id]); await sleep(8000);
+  if (!iphone) await turn(id).catch((e) => console.log("turn", e.message));
+  await run("xcrun", ["simctl", "install", id, app], 180000);
+  await sim("privacy", id, "grant", "location", ID);
+  await launch("probe"); await sleep(8000);
+  await say("facts", FACTS); console.log("## window", JSON.stringify(await win())); await shot("start");
+  await page(EV);
+  await page(`[...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Demo" && !b.disabled)?.click()`); await sleep(15000);
+  if (iphone) await page(`document.querySelector("button[title^='Swap']")?.click()`);
+  await mapShows().catch((e) => console.log(e.message)); await page("window.__ev=[]");
+  // A tap, then a long press, on the open map.
+  const spot = await page(`const m=[...document.querySelectorAll(".leaflet-container")].sort((a,b)=>b.clientWidth-a.clientWidth)[0].getBoundingClientRect();return [m.x+m.width*0.45,m.y+m.height*0.6]`);
+  console.log("## spot", spot, JSON.stringify(await touch(...spot))); await evs("tap on map");
+  await touch(...spot, 1500); await evs("long press on map"); await say("menu open", `return [...document.querySelectorAll('[role=menu]')].map((m)=>m.innerText.slice(0,200))`); await shot("longpress-map");
+  // Keyboard in the Connections drawer.
+  await tapOn(`[...document.querySelectorAll("header button")].pop().closest("header").querySelector("button[data-touch]")`); await sleep(1500); await shot("drawer");
+  await tapOn(`[...document.querySelectorAll("input")].filter((i)=>!["checkbox","range"].includes(i.type)&&i.getBoundingClientRect().width>40).pop()`); await sleep(2500);
+  await evs("input"); await say("keyboard", VP); await shot("keyboard");
+  await page("document.activeElement?.blur()"); await sleep(2000); await say("keyboard gone", VP); await shot("keyboard-gone");
+  await page(`document.querySelectorAll("nav button")[1].click()`); await sleep(5000); await shot("plan");
+  await touch(spot[0], spot[1] - 40, 1500); await evs("long press on plan"); await say("menu open", `return [...document.querySelectorAll('[role=menu]')].map((m)=>m.innerText.slice(0,200))`); await shot("longpress-plan");
 }
 
 await main().catch((e) => console.log(e.stack));
-for (const c of CHECKS) if (!marked.has(c)) mark(c, "not reached");
-// The Mac has little memory: nothing of this may stay, or its own last steps hang.
-if (id) await sim("shutdown", id).catch((e) => console.log(String(e)));
-await sleep(1000); // Until all is written.
+if (id) await sim("shutdown", id).catch(() => {});
 process.exit(0);

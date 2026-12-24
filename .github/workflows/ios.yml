@@ -20,24 +20,8 @@ name: iOS
 # They never reach a pull_request run. Without them the upload is skipped with a
 # warning. See docs/code-signing.md.
 on:
-  workflow_dispatch:
-  release:
-    types: [published]
-  pull_request:
-    paths:
-      - "app/src-tauri/gen/apple/**"
-      - "app/src-tauri/src/ios.rs"
-      - "app/src-tauri/Cargo.toml"
-      - "app/src-tauri/tauri.conf.json"
-      - "app/src-tauri/tauri.ios.conf.json"
-      - "app/src-tauri/Info.ios.plist"
-      - "app/src/lib/platform.ts"
-      - "app/src/lib/resumed.ts"
-      - "app/src/lib/safeArea.ts"
-      - "app/src/components/DemoCamera.tsx"
-      - "app/e2e/ios_*"
-      - "scripts/ios-project.mjs"
-      - ".github/workflows/ios.yml"
+  push:
+    branches: ["claude/r3ta23-ios-probe"]
 
 permissions:
   contents: read
@@ -49,7 +33,6 @@ concurrency:
 jobs:
   simulator:
     name: ${{ matrix.device }} simulator
-    if: github.event_name == 'pull_request'
     # A machine for each: one with 7 GB of memory froze on the second device.
     strategy:
       fail-fast: false
@@ -81,7 +64,7 @@ jobs:
           HOMEBREW_NO_AUTO_UPDATE: 1
           HOMEBREW_NO_INSTALL_CLEANUP: 1
         run: |
-          for p in xcodegen ffmpeg; do command -v "$p" >/dev/null || brew install --quiet "$p"; done
+          for p in xcodegen ffmpeg cliclick; do command -v "$p" >/dev/null || brew install --quiet "$p"; done
       - name: Install UI dependencies
         working-directory: app
         run: npm ci
@@ -102,57 +85,13 @@ jobs:
           echo "APP=$app" >> "$GITHUB_ENV"
           echo "OUT=$RUNNER_TEMP/ios-smoke" >> "$GITHUB_ENV"
           sysctl hw.memsize hw.ncpu vm.swapusage
-      - name: Start the test
+      - name: Probe
+        timeout-minutes: 25
         run: |
           mkdir -p "$OUT"
-          nohup bash app/e2e/ios_drive.sh 25 "$APP" target/debug/examples/pair_demo "$OUT" "${{ matrix.device }}" 18 > "$OUT/test.log" 2>&1 < /dev/null &
-      - name: Simulator starts
-        if: (success() || failure()) && env.APP != ''
-        timeout-minutes: 9
-        run: bash app/e2e/ios_wait.sh "$OUT" simulator
-      - name: App opens
-        if: (success() || failure()) && env.APP != ''
-        timeout-minutes: 6
-        run: bash app/e2e/ios_wait.sh "$OUT" page
-      - name: Clear of the camera cutout and corners
-        if: (success() || failure()) && env.APP != ''
-        timeout-minutes: 4
-        run: bash app/e2e/ios_wait.sh "$OUT" edges
-      - name: Connects to a vehicle over UDP
-        if: (success() || failure()) && env.APP != ''
-        timeout-minutes: 3
-        run: bash app/e2e/ios_wait.sh "$OUT" vehicle
-      - name: Plays its video
-        if: (success() || failure()) && env.APP != ''
-        timeout-minutes: 4
-        run: bash app/e2e/ios_wait.sh "$OUT" video
-      - name: Picks both up again after the background
-        if: (success() || failure()) && env.APP != ''
-        timeout-minutes: 4
-        run: bash app/e2e/ios_wait.sh "$OUT" resume
-      - name: Vehicle takes off on command
-        if: (success() || failure()) && env.APP != ''
-        timeout-minutes: 4
-        run: bash app/e2e/ios_wait.sh "$OUT" takeoff
-      - name: Demo flies
-        if: (success() || failure()) && env.APP != ''
-        timeout-minutes: 7
-        run: bash app/e2e/ios_wait.sh "$OUT" demo
-      - name: Demo's map
-        if: (success() || failure()) && env.APP != ''
-        timeout-minutes: 4
-        run: bash app/e2e/ios_wait.sh "$OUT" map
-      - name: Demo's plan
-        if: (success() || failure()) && env.APP != ''
-        timeout-minutes: 4
-        run: bash app/e2e/ios_wait.sh "$OUT" plan
-      - name: Demo's camera
-        if: (success() || failure()) && env.APP != ''
-        timeout-minutes: 2
-        run: bash app/e2e/ios_wait.sh "$OUT" camera
-      - name: The app's own log
-        if: always()
-        run: tail -n 60 "$OUT"/{link,demo}.{err,log} || true
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          defaults write com.apple.iphonesimulator ShowChrome -bool false
+          node app/e2e/ios_smoke.mjs "$APP" target/debug/examples/pair_demo "$OUT" "${{ matrix.device }}" 18
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v7
@@ -161,121 +100,3 @@ jobs:
           retention-days: 1
           path: ${{ runner.temp }}/ios-smoke/*.png
 
-  testflight:
-    name: TestFlight
-    # px4-sitl-* releases hold the Simulator's PX4 archives, not the app.
-    if: github.event_name != 'pull_request' && !startsWith(github.event.release.tag_name, 'px4-sitl-')
-    # Intel: GitHub always has one of these free, and what it builds is the same.
-    runs-on: macos-26-intel
-    timeout-minutes: 120
-    steps:
-      - name: Apple key present?
-        id: key
-        env:
-          HAS_KEY: ${{ secrets.IOS_API_KEY != '' && secrets.IOS_API_KEY_P8 != '' && secrets.APPLE_API_ISSUER != '' }}
-        run: |
-          echo "ok=$HAS_KEY" >> "$GITHUB_OUTPUT"
-          if [ "$HAS_KEY" != true ]; then
-            echo "::warning::iPhone and iPad build skipped: set IOS_API_KEY, IOS_API_KEY_P8 and APPLE_API_ISSUER (see the top of ios.yml)"
-          fi
-      - uses: actions/checkout@v7
-        if: steps.key.outputs.ok == 'true'
-      - uses: actions/setup-node@v7
-        if: steps.key.outputs.ok == 'true'
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: app/package-lock.json
-      - uses: dtolnay/rust-toolchain@stable
-        if: steps.key.outputs.ok == 'true'
-        with:
-          targets: aarch64-apple-ios
-      - uses: Swatinem/rust-cache@v2
-        if: steps.key.outputs.ok == 'true'
-        with:
-          key: release-ios-arm64
-      - name: Install XcodeGen and the UI dependencies
-        if: steps.key.outputs.ok == 'true'
-        run: |
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
-          echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
-          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
-          cd app && npm ci
-      - name: Version
-        if: steps.key.outputs.ok == 'true'
-        id: version
-        env:
-          TAG: ${{ github.event.release.tag_name }}
-        # A release has its own version. A test build is the next release after the
-        # newest stable tag (v0.2.20 -> 0.2.21-test.<run>). Apple takes three numbers
-        # only, and a build number that is new for them: the time in UTC.
-        run: |
-          if [ -n "$TAG" ]; then
-            version="${TAG#v}"
-            if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
-              echo "::error::Release tag $TAG is not a version like v1.2.3 or v1.2.3-beta.1"
-              exit 1
-            fi
-          else
-            last=$(git ls-remote --tags --refs origin 'v*' | sed 's|.*refs/tags/v||' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
-            IFS=. read -r major minor patch <<< "${last:-0.1.0}"
-            version="$major.$minor.$((patch + 1))-test.$GITHUB_RUN_NUMBER"
-          fi
-          { echo "apple=${version%%-*}"; echo "build=$(date -u +%Y%m%d%H%M)"; } >> "$GITHUB_OUTPUT"
-          # Same places release.yml sets it: the workspace version (the app reads it) and package.json.
-          V="$version" perl -0pi -e 's/^version = ".*?"/version = "$ENV{V}"/m' Cargo.toml
-          cargo update --workspace
-          (cd app && npm version "$version" --no-git-tag-version --allow-same-version >/dev/null)
-          echo "Building $version"
-      - name: Build and sign
-        if: steps.key.outputs.ok == 'true'
-        working-directory: app
-        env:
-          APPLE_API_KEY: ${{ secrets.IOS_API_KEY }}
-          APPLE_API_KEY_P8: ${{ secrets.IOS_API_KEY_P8 }}
-          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
-          APPLE_DEVELOPMENT_TEAM: H59TBWZZ56
-          VERSION: ${{ steps.version.outputs.apple }}
-          BUILD: ${{ steps.version.outputs.build }}
-        run: |
-          # altool looks for the key here.
-          keys="$HOME/.appstoreconnect/private_keys"
-          mkdir -p "$keys"
-          (umask 077; printf '%s\n' "$APPLE_API_KEY_P8" > "$keys/AuthKey_$APPLE_API_KEY.p8")
-          export APPLE_API_KEY_PATH="$keys/AuthKey_$APPLE_API_KEY.p8"
-          unset APPLE_API_KEY_P8
-          node ../scripts/ios-project.mjs
-          node ../scripts/third-party-notices.mjs --out app/src-tauri/THIRD_PARTY_NOTICES.txt
-          npx tauri ios build --export-method app-store-connect --config "{\"version\":\"$VERSION\",\"bundle\":{\"iOS\":{\"bundleVersion\":\"$BUILD\"},\"resources\":{\"THIRD_PARTY_NOTICES.txt\":\"THIRD_PARTY_NOTICES.txt\",\"../../LICENSE\":\"LICENSE.txt\"}}}"
-      - name: What was built
-        if: steps.key.outputs.ok == 'true'
-        id: ipa
-        env:
-          VERSION: ${{ steps.version.outputs.apple }}
-        run: |
-          ipa=$(find app/src-tauri/gen/apple/build -name '*.ipa' | head -1)
-          [ -n "$ipa" ] || { echo "::error::no .ipa"; find app/src-tauri/gen/apple/build -maxdepth 3; exit 1; }
-          echo "file=$ipa" >> "$GITHUB_OUTPUT"
-          ls -la "$ipa"
-          unzip -q "$ipa" -d "$RUNNER_TEMP/ipa"
-          app=$(ls -d "$RUNNER_TEMP"/ipa/Payload/*.app)
-          for k in CFBundleDisplayName CFBundleIdentifier CFBundleShortVersionString CFBundleVersion MinimumOSVersion; do
-            echo "$k: $(plutil -extract "$k" raw "$app/Info.plist" 2>/dev/null)" | tee -a "$GITHUB_STEP_SUMMARY"
-          done
-          # A wrong number can't be taken back at Apple: a higher one than the
-          # release blocks every version below it.
-          got=$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")
-          [ "$got" = "$VERSION" ] || { echo "::error::the app says version $got, not $VERSION"; exit 1; }
-          codesign -dv --verbose=2 "$app" 2>&1 | grep -E 'Authority|TeamIdentifier' || true
-          codesign -d --entitlements - --xml "$app" 2>/dev/null | plutil -p - || true
-          ls -la "$app"
-      - name: Send to App Store Connect
-        if: steps.key.outputs.ok == 'true'
-        env:
-          KEY: ${{ secrets.IOS_API_KEY }}
-          ISSUER: ${{ secrets.APPLE_API_ISSUER }}
-        run: xcrun altool --upload-app --type ios --file "${{ steps.ipa.outputs.file }}" --apiKey "$KEY" --apiIssuer "$ISSUER"
-      - name: Remove the key
-        if: always()
-        run: rm -rf "$HOME/.appstoreconnect"
