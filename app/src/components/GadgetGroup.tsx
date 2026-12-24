@@ -34,6 +34,7 @@ import {
   type GroupLayout,
 } from "../lib/gadgetGroups";
 import { cleanTitle, titleLift, titleStyleOf } from "../lib/groupTitle";
+import { isDrag } from "../lib/gadgetDrag";
 import { TitleAbove, TitleFields, TitleInRow } from "./GroupTitle";
 import { MenuBox, Item, MoveItems, Sep } from "./GadgetMenu";
 import { check, slider, useAnchoredPos } from "./GadgetLookPanel";
@@ -123,7 +124,11 @@ export function GroupFrame({ gr, members, render }: { gr: GadgetGroup; members: 
     const w = box.current!.offsetWidth;
     const h = box.current!.offsetHeight;
     let cur = s0;
+    let moved = false;
     const move = (ev: PointerEvent) => {
+      // A click on the grip isn't a move.
+      if (!moved && !isDrag(ev.clientX - x0, ev.clientY - y0)) return;
+      moved = true;
       cur = { x: Math.max(0, Math.min(parent.clientWidth - w, s0.x + ev.clientX - x0)), y: Math.max(0, Math.min(parent.clientHeight - h, s0.y + ev.clientY - y0)) };
       setDrag(cur);
     };
@@ -131,6 +136,7 @@ export function GroupFrame({ gr, members, render }: { gr: GadgetGroup; members: 
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
       setDrag(null);
+      if (!moved) return;
       const p = BOARD ? cur : settle(`group:${gr.id}`, { ...cur, w, h });
       updateGroup(gr.id, { x: Math.round(p.x), y: Math.round(p.y) });
     };
