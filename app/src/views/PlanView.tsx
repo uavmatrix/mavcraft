@@ -810,11 +810,16 @@ export function PlanView() {
               <Sep />
               {/* The row tools always stay: the tools after them fold into "⋯" when the window is narrow.
                   A phone starts with the table closed, and has no room for them beside it. */}
-              {(open || !isPhone) && rowTools}
-              <Sep />
+              {(open || !isPhone) && (
+                <>
+                  {rowTools}
+                  <Sep />
+                </>
+              )}
               <PlanTools items={items} onLoad={load} onSave={save} showProfile={showProfile} />
-              {/* A rover or boat ignores waypoint altitude: its new waypoints go in at 0, so there is no height or frame to pick. */}
-              {!surface && (
+              {/* A phone has no room for what new waypoints get: the pill on the map (MapHint) has the same three settings.
+                  A rover or boat ignores waypoint altitude: its new waypoints go in at 0, so there is no height or frame to pick. */}
+              {!isPhone && !surface && (
                 <>
                   <label className="flex items-center gap-1 text-dim shrink-0">
                     {/* On narrow windows the words go, so the pinned controls and the ⋯ menu still fit. */}
@@ -831,12 +836,16 @@ export function PlanView() {
                   </select>
                 </>
               )}
-              <label className="flex items-center gap-1 text-dim shrink-0">
-                <span className="max-lg:hidden">{t("plan.speed")}</span>
-                <NumInput className="w-10" dim="speed" digits={1} value={s.settings.planSpeed} onCommit={(v) => v > 0 && s.setSettings({ planSpeed: v })} />
-                {unitOf("speed")}
-              </label>
-              <Sep />
+              {!isPhone && (
+                <>
+                  <label className="flex items-center gap-1 text-dim shrink-0">
+                    <span className="max-lg:hidden">{t("plan.speed")}</span>
+                    <NumInput className="w-10" dim="speed" digits={1} value={s.settings.planSpeed} onCommit={(v) => v > 0 && s.setSettings({ planSpeed: v })} />
+                    {unitOf("speed")}
+                  </label>
+                  <Sep />
+                </>
+              )}
               <StatsSummary onOpen={() => !open && s.setSettings({ planOpen: true })} />
               {clearButton}
                 </>

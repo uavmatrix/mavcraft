@@ -845,9 +845,9 @@ html[data-edge] [data-fly-surface] > :first-child { bottom: calc(-1 * var(--safe
 html[data-edge] .drawer-panel::after, html[data-edge] [data-more-page]::after, html[data-edge] [data-touch-rail]::after {
   content: ""; position: absolute; z-index: -1; background: inherit;
 }
-html[data-edge] #root > div > header { --bar: var(--panel); box-shadow: var(--safe-right) 0 0 var(--bar); }
-html[data-edge][dir="rtl"] #root > div > header { box-shadow: calc(-1 * var(--safe-left)) 0 0 var(--bar); }
-html[data-edge] #root > div > header[data-demo] { --bar: color-mix(in oklch, var(--warn) 12%, var(--panel)); }
+html[data-edge] #root > div > header { --bar: var(--panel); --under: var(--line); box-shadow: var(--safe-right) -1px 0 var(--bar), var(--safe-right) 0 0 var(--under); }
+html[data-edge][dir="rtl"] #root > div > header { box-shadow: calc(-1 * var(--safe-left)) -1px 0 var(--bar), calc(-1 * var(--safe-left)) 0 0 var(--under); }
+html[data-edge] #root > div > header[data-demo] { --bar: color-mix(in oklch, var(--warn) 12%, var(--panel)); --under: color-mix(in oklab, var(--warn) 50%, var(--bar)); }
 html[data-edge] .drawer-panel::after { top: 0; bottom: calc(-1 * var(--safe-bottom)); inset-inline: 0 calc(-1 * var(--safe-end)); }
 html[data-edge] .drawer-panel[data-side="left"]::after, html[data-edge] [data-more-page]::after, html[data-edge] [data-touch-rail]::after { top: 100%; height: var(--safe-bottom); inset-inline: 0; bottom: auto; }
 html[data-edge] body {

@@ -7,6 +7,7 @@ import { create } from "zustand";
 import { useTranslation } from "react-i18next";
 import { BatteryMedium, ChevronDown, ChevronRight } from "lucide-react";
 import type { MissionItem } from "../../lib/core";
+import { isPhone } from "../../lib/platform";
 import { useApp } from "../../lib/store";
 import { fmtDist, fmtUnit, unitOf, toDisplay, useUnits } from "../../lib/units";
 import { fmtDuration, ignoresAltitude } from "../../lib/mission";
@@ -139,7 +140,7 @@ export function StatsSummary({ onOpen }: { onOpen: () => void }) {
   const count = Math.max(0, items.length - 1);
   return (
     <button
-      className="btn btn-ghost h-6 px-1.5 num text-muted gap-1 whitespace-nowrap shrink-0"
+      className="btn btn-ghost h-6 px-1.5 num text-muted gap-1 whitespace-nowrap shrink-0 max-[700px]:hidden"
       onClick={() => {
         const next = !open;
         useEnergy.getState().set({ open: next });
@@ -150,7 +151,8 @@ export function StatsSummary({ onOpen }: { onOpen: () => void }) {
     >
       {open ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
       {t("plan.items", { count })}
-      {stats && (
+      {/* On a phone the bin after it has to fit: the rest is in the table this opens. */}
+      {stats && !isPhone && (
         <>
           {" · "}
           {fmtDist(stats.distance)} · {fmtDuration(stats.time.total)}
