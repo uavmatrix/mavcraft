@@ -302,6 +302,11 @@
     "done_few": "Oznaczono {{count}} zdjęcia. Pokaż folder",
     "done_many": "Oznaczono {{count}} zdjęć. Pokaż folder",
     "someFailed_few": "Nie udało się zapisać {{count}} zdjęcia ({{first}})",
-    "someFailed_many": "Nie udało się zapisać {{count}} zdjęć ({{first}})"
+    "someFailed_many": "Nie udało się zapisać {{count}} zdjęć ({{first}})",
+    "reason": {
+      "notJpeg": "to nie jest zdjęcie JPEG",
+      "badExif": "nie można odczytać informacji o zdjęciu (EXIF)",
+      "exifTooBig": "w informacjach o zdjęciu (EXIF) nie ma miejsca na pozycję"
+    }
   }
 }

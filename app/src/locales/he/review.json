@@ -296,6 +296,11 @@
     "found_two": "{{count}} תמונות, מתוכן {{withTime}} עם שעה",
     "write_two": "כתיבת מיקום ל-{{count}} תמונות",
     "done_two": "{{count}} תמונות תויגו. הצגת תיקייה",
-    "someFailed_two": "לא ניתן לכתוב {{count}} תמונות ({{first}})"
+    "someFailed_two": "לא ניתן לכתוב {{count}} תמונות ({{first}})",
+    "reason": {
+      "notJpeg": "זו אינה תמונת JPEG",
+      "badExif": "לא ניתן לקרוא את פרטי התמונה (EXIF)",
+      "exifTooBig": "אין מקום למיקום בפרטי התמונה (EXIF)"
+    }
   }
 }

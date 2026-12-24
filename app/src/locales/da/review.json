@@ -290,6 +290,11 @@
       "outside": "Uden for flyvningen",
       "noTrigger": "Intet kameraudløst skud",
       "noLogTime": "Loggen har ingen GPS-tid"
+    },
+    "reason": {
+      "notJpeg": "ikke et JPEG-billede",
+      "badExif": "billedets oplysninger (EXIF) kan ikke læses",
+      "exifTooBig": "der er ikke plads til en position i billedets oplysninger (EXIF)"
     }
   }
 }

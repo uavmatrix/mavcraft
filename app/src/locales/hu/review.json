@@ -290,6 +290,11 @@
       "outside": "A repülésen kívül",
       "noTrigger": "Nincs kamera-exponálás",
       "noLogTime": "A naplóban nincs GPS-idő"
+    },
+    "reason": {
+      "notJpeg": "nem JPEG-fénykép",
+      "badExif": "a fénykép adatai (EXIF) nem olvashatók",
+      "exifTooBig": "a fénykép adataiban (EXIF) nincs hely a pozíciónak"
     }
   }
 }

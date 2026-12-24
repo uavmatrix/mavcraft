@@ -543,6 +543,12 @@ export function reviewError(e: unknown): string {
   return String(e);
 }
 
+/** Why a photo wasn't written: the core's own reasons in the user's language, a system error as it came. */
+export function photoError(reason: string): string {
+  const key = `review.geo.reason.${reason}`;
+  return /^\w+$/.test(reason) && i18n.exists(key) ? i18n.t(key) : reason;
+}
+
 async function guarded<T>(p: Promise<T>): Promise<T | undefined> {
   try {
     return await p;

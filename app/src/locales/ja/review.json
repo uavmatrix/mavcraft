@@ -290,6 +290,11 @@
       "outside": "飛行時間の外",
       "noTrigger": "カメラの撮影がありません",
       "noLogTime": "ログに GPS 時刻がありません"
+    },
+    "reason": {
+      "notJpeg": "JPEG写真ではありません",
+      "badExif": "写真の情報（EXIF）を読み取れません",
+      "exifTooBig": "写真の情報（EXIF）に位置を書き込む余地がありません"
     }
   }
 }

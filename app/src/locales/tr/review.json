@@ -290,6 +290,11 @@
       "outside": "Uçuş dışında",
       "noTrigger": "Kamera çekimi yok",
       "noLogTime": "Kayıtta GPS saati yok"
+    },
+    "reason": {
+      "notJpeg": "JPEG fotoğraf değil",
+      "badExif": "fotoğraf bilgileri (EXIF) okunamıyor",
+      "exifTooBig": "fotoğraf bilgilerinde (EXIF) konum için yer yok"
     }
   }
 }

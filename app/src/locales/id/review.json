@@ -290,6 +290,11 @@
       "outside": "Di luar penerbangan",
       "noTrigger": "Tidak ada jepretan kamera",
       "noLogTime": "Log tidak memiliki waktu GPS"
+    },
+    "reason": {
+      "notJpeg": "bukan foto JPEG",
+      "badExif": "informasi foto (EXIF) tidak dapat dibaca",
+      "exifTooBig": "tidak ada ruang untuk posisi di informasi foto (EXIF)"
     }
   }
 }

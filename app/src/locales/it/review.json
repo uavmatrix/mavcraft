@@ -296,6 +296,11 @@
     "found_many": "{{count}} foto, {{withTime}} con un orario",
     "write_many": "Scrivi le posizioni su {{count}} foto",
     "done_many": "{{count}} foto taggate. Mostra cartella",
-    "someFailed_many": "Impossibile scrivere {{count}} foto ({{first}})"
+    "someFailed_many": "Impossibile scrivere {{count}} foto ({{first}})",
+    "reason": {
+      "notJpeg": "non è una foto JPEG",
+      "badExif": "le informazioni della foto (EXIF) non sono leggibili",
+      "exifTooBig": "nelle informazioni della foto (EXIF) non c'è spazio per una posizione"
+    }
   }
 }
