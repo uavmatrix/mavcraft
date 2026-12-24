@@ -616,18 +616,49 @@ async function dockVideoHere(url: string, card = false) {
   await attachVideo(url);
 }
 
-/** Show `next` where `url` shows now (the same device in another format, say). */
-export function replaceStream(url: string, next: string) {
-  if (url === next) return;
-  const s = useApp.getState();
-  const recent = [next, ...s.settings.recentVideo.filter((u) => u !== next && u !== url)].slice(0, 6);
-  if (s.settings.videoTiles.some((v) => v.url === url)) {
-    s.setSettings({ videoTiles: s.settings.videoTiles.map((v) => (v.url === url ? { ...v, url: next } : v)), recentVideo: recent });
-  } else if (s.settings.videoUrl === url) {
-    s.setSettings({ videoUrl: next, recentVideo: recent });
+/** What the user set for a stream, kept by its URL. */
+const BY_URL = ["videoAspect", "videoNames", "videoVehicle", "videoTapAim", "videoSource", "videoWindowHudFor"] as const;
+const URL_LISTS = ["videoStats", "videoAudio", "minimized"] as const;
+
+/** `st`'s settings for `url` moved to `next`, for the same camera under another URL. Anything `next` had from before goes. */
+function movedSettings(st: Settings, url: string, next: string): Partial<Settings> {
+  const patch: Partial<Settings> = {};
+  for (const k of BY_URL) {
+    const { [url]: own, [next]: _, ...rest } = (st[k] ?? {}) as Record<string, unknown>;
+    Object.assign(patch, { [k]: own === undefined ? rest : { ...rest, [next]: own } });
   }
-  const { [url]: aspect, ...rest } = s.settings.videoAspect;
-  if (aspect) useApp.getState().setSettings({ videoAspect: { ...rest, [next]: aspect } });
+  for (const k of URL_LISTS) {
+    const rest = st[k].filter((u) => u !== url && u !== next);
+    patch[k] = st[k].includes(url) ? [...rest, next] : rest;
+  }
+  return patch;
+}
+
+/**
+ * Show `next` where `url` shows now: the same device in another format. What
+ * the user set for the camera (its name, vehicle, sound...) goes with it, and
+ * its own window opens again with the new one. From a pop-out, the main window
+ * does it.
+ */
+export const replaceStream = mainOnly("replaceStream", replaceStreamHere);
+
+async function replaceStreamHere(url: string, next: string) {
+  if (url === next) return;
+  const out = useApp.getState().detached.includes(url);
+  // First, so the device is free: two windows can't always open it at once.
+  if (out) {
+    await attachVideo(url);
+    await videoWindowGone(url);
+  }
+  const s = useApp.getState();
+  const st = s.settings;
+  s.setSettings({
+    ...movedSettings(st, url, next),
+    videoTiles: st.videoTiles.map((v) => (v.url === url ? { ...v, url: next } : v)),
+    ...(st.videoUrl === url ? { videoUrl: next } : {}),
+    recentVideo: [next, ...st.recentVideo.filter((u) => u !== next && u !== url)].slice(0, 6),
+  });
+  if (out) await detachVideoHere(next);
 }
 
 /**
