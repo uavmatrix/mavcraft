@@ -17,6 +17,7 @@ import { alertText, startTrafficBridge } from "./traffic";
 import { flightToasts, fmtAltitude, isHighAlt } from "./flight";
 import { clearAutopilotTexts, noteAutopilotText, useHealth } from "./autopilotChecks";
 import { linkLabel } from "./linkLabel";
+import { dropParamDraft } from "./paramDraft";
 import { fleetLive, vehicleName as vehicleLabel } from "./fleet";
 
 const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, { ...o });
@@ -328,6 +329,7 @@ async function handleEvent(e: CoreEvent) {
   switch (e.type) {
     case "linkOpened":
       linkEpoch++;
+      dropParamDraft();
       unmuteDemo();
       live.trail = [];
       // A link opened by anything but a demo ends the demo.
@@ -345,6 +347,8 @@ async function handleEvent(e: CoreEvent) {
           .catch(() => {});
       break;
     case "linkReconnecting":
+      // The cable was pulled: what is plugged in next may be another drone.
+      if (fleetLive.vehicles.some((v) => v.active && v.link === e.url)) dropParamDraft();
       // The vehicle, parameters and mission stay; only the transport is reopened.
       if (e.attempt === 1) s.toast("warn", t("link.reconnecting", { url: linkLabel(e.url) }));
       s.set({ reconnecting: { url: e.url, attempt: e.attempt } });
@@ -394,6 +398,7 @@ async function handleEvent(e: CoreEvent) {
         // Its link was closed (or it was forgotten) on purpose and no other
         // vehicle took over: back to waiting for one, with no lost-link alarm.
         s.set({ vehicleSeen: false, vehicleLost: false, t: null });
+        dropParamDraft();
         clearProfile();
         clearLiveVehicle();
         break;

@@ -21,6 +21,7 @@ import { paramAlias } from "../lib/paramNames";
 import { devIdClass as devCls, describeDevId } from "../lib/devId";
 import { bitList, docFor, enumOption, hasBit, loadArduPilotDocs, searchText, useParamDocs, valueLabel, valueList, type Doc, type Docs } from "../lib/paramDocs";
 import { holdFor, idLast, parseParamFile, sameValue as sameF32, type ParamFile } from "../lib/paramFile";
+import { keepParamDraft, paramDraft } from "../lib/paramDraft";
 import { CHANGE_KINDS, changedWhen, changeKind, holds, type ChangeKind } from "../lib/paramEdits";
 import { ParamDetails } from "../components/params/ParamDetails";
 import { ParamCompare } from "../components/params/ParamCompare";
@@ -96,7 +97,6 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
 
   const q = windowed ? ownQ : sharedQ;
   const setQ = (v: string) => (windowed ? setOwnQ(v) : useApp.getState().set({ paramFilter: v }));
-  const [edits, setEdits] = useState<Record<string, string>>({});
   // Values typed for one drone never carry over to another: a switch drops them
   // (the assistant's staged values come back below if they were checked for this one).
   // Either the drone the bar names or the one whose values are listed.
@@ -104,6 +104,12 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
   const listed = useApp((s) => s.t?.sysid);
   const shownId = `${shown}:${listed}`;
   const firstId = useRef(shownId);
+  // Typed values wait for Write while another view is open.
+  const [edits, setEdits] = useState<Record<string, string>>(() => paramDraft(shownId));
+  // Before the effect below: edits still here when the drone changes aren't the new one's.
+  useEffect(() => {
+    if (shownId === firstId.current) keepParamDraft(shownId, edits);
+  }, [edits, shownId]);
   useEffect(() => {
     if (shownId === firstId.current) return;
     firstId.current = shownId;
