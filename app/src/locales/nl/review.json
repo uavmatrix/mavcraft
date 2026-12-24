@@ -4,7 +4,6 @@
   "close": "Logboek sluiten",
   "loading": "{{name}} openen…",
   "exported": "{{format}} opgeslagen",
-  "exportTip": "Sla het vliegpad op voor Google Earth (KML) of kaartprogramma's (GPX)",
   "tabs": {
     "graph": "Grafiek",
     "report": "Rapport",
@@ -30,13 +29,15 @@
     "fitYTip": "Waardeassen weer aan de data aanpassen (dubbelklik op een as voor één)",
     "help": {
       "title": "Muis en toetsen",
+      "pin": "Klik: cursor daar houden",
       "drag": "Slepen: zoomen op een tijdsbereik",
       "box": "Shift-slepen: zoomen op een kader (tijd en waarden)",
       "wheel": "Scrollen: tijd zoomen · Shift-scrollen: verschuiven",
       "values": "Scrollen of slepen op een as, of Alt-scrollen: waarden zoomen of verschuiven",
       "pan": "Rechts- of middenslepen, Ctrl-slepen of Spatie-slepen: verschuiven",
       "back": "Rechtsklik of Backspace: terug · dubbelklik: hele vlucht",
-      "keys": "← → verschuiven · + − zoomen · Home: hele vlucht"
+      "keys": "← → verschuiven · + − zoomen · Home: hele vlucht",
+      "page": "F: volledig scherm · G: alleen grafiek · M: meten"
     }
   },
   "presets": {
@@ -152,7 +153,12 @@
   "events": {
     "title_one": "{{count}} gebeurtenis",
     "title_other": "{{count}} gebeurtenissen",
-    "none": "Geen gebeurtenissen in dit log."
+    "none": "Geen gebeurtenissen in dit log.",
+    "noMatch": "Geen berichten gevonden.",
+    "warnings": "Waarschuwingen",
+    "inView": "In beeld",
+    "inViewTip": "Alleen berichten uit de tijd die de grafiek toont",
+    "search": "Berichten zoeken"
   },
   "check": {
     "vibration": {
@@ -291,5 +297,47 @@
       "noTrigger": "Geen camerasnapshot",
       "noLogTime": "Log heeft geen GPS-tijd"
     }
+  },
+  "layout": {
+    "both": "Grafiek en kaart",
+    "graph": "Alleen grafiek (G)",
+    "map": "Alleen kaart",
+    "menu": "Panelen kiezen",
+    "panel": {
+      "fields": "Veldenlijst",
+      "map": "Kaart",
+      "messages": "Berichten"
+    },
+    "below": "Kaart onder de grafiek",
+    "marks": "Gebeurtenissen in de grafiek",
+    "reset": "Indeling herstellen"
+  },
+  "full": {
+    "on": "Volledig scherm (F)",
+    "off": "Volledig scherm verlaten (Esc)"
+  },
+  "save": {
+    "menu": "Opslaan",
+    "tip": "Afbeeldingen, waarden of het vliegpad opslaan",
+    "view": "Afbeelding van deze weergave (PNG)",
+    "graph": "Afbeelding van de grafiek (PNG)",
+    "copy": "Afbeelding kopiëren",
+    "copied": "Afbeelding gekopieerd",
+    "copyFailed": "De afbeelding kon niet worden gekopieerd. Sla deze in plaats daarvan op.",
+    "csv": "Waarden in beeld (CSV)",
+    "csvMeasured": "Waarden van A tot B (CSV)",
+    "kml": "Vliegpad voor Google Earth (KML)",
+    "gpx": "Vliegpad voor kaartprogramma's (GPX)"
+  },
+  "measure": {
+    "tip": "Meten tussen twee momenten (M)",
+    "first": "Klik op het eerste moment in de grafiek.",
+    "second": "Klik op het tweede moment.",
+    "min": "Laagste",
+    "mean": "Gemiddelde",
+    "max": "Hoogste"
+  },
+  "map": {
+    "fit": "Hele pad tonen"
   }
 }

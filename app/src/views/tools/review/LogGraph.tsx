@@ -2,20 +2,21 @@
 // Drag to zoom to a time range, Shift-drag to zoom to a box (time and
 // values), scroll to zoom, right/middle/Ctrl/Space-drag to pan, scroll or
 // drag on an axis for its values, right-click or Backspace to go back and
-// double-click for the whole flight. The hover cursor is shared with the map
-// and timeline.
+// double-click for the whole flight. A click keeps the cursor there; the
+// measure tool takes two clicks. The hover cursor is shared with the map
+// and timeline. The drawing itself is graphDraw.ts.
 // Data comes decimated for the visible range, so a 100 MB log draws as fast
 // as a small one.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Info, Maximize2, MoveVertical, Undo2, X } from "lucide-react";
+import { Info, Maximize2, MoveVertical, Ruler, Undo2, X } from "lucide-react";
 import {
   api,
+  cursorHome,
   fmtLogTime,
-  niceTicks,
   panView,
-  rangeOf,
-  timeTicks,
+  pinAt,
+  placeMeasure,
   pushZoom,
   useReview,
   valueAt,
@@ -25,18 +26,22 @@ import {
   zoomReset,
   zoomTo,
   zoomView,
+  type LogInfo,
+  type Measure,
   type Plotted,
   type Series,
-  type LogInfo,
   type YZoom,
 } from "../../../lib/review";
-import { modeColor } from "./Timeline";
-import { compassTurn, isCompassLogField, turnWrapCrossing, wrapCompassSeries } from "../../../lib/angles";
+import { useReviewLayout } from "../../../lib/reviewLayout";
+import { deltaOf, onPage } from "./picture";
+import { compassTurn, wrapCompassSeries } from "../../../lib/angles";
+import { drawGraph, eventMarks, fmtDelta, fmtVal, M, markAt, paletteOf, plotBox, sid, type Axis, type EventMark } from "./graphDraw";
 
-type Axis = "left" | "right";
 /** A drag on the graph: what it does and where it started. */
 interface Drag {
-  kind: "zoomX" | "box" | "pan" | "panY";
+  kind: "zoomX" | "box" | "pan" | "panY" | "mark";
+  /** Which measured moment is being moved. */
+  mark?: 0 | 1;
   axis?: Axis;
   x0: number;
   y0: number;
@@ -51,30 +56,11 @@ interface Drag {
 /** Pixels a drag must move before it zooms or pans (less is a click). */
 const DRAG_MIN = 5;
 
-
-const M = { top: 10, bottom: 20, left: 52, rightAxis: 52, right: 12 };
-
-function sid(p: { key: string; field: string }) {
-  return `${p.key}|${p.field}`;
-}
-
-function cssVar(el: Element, name: string, fallback: string) {
-  return getComputedStyle(el).getPropertyValue(name).trim() || fallback;
-}
-
 function unitsOf(info: LogInfo | null): Map<string, string | undefined> {
   return new Map(info?.messages.flatMap((m) => m.fields.map((f) => [`${m.key}|${f.name}`, f.unit] as const)) ?? []);
 }
 
-function fmtVal(v: number | null): string {
-  if (v === null || !isFinite(v)) return "–";
-  const a = Math.abs(v);
-  if (a >= 1e6 || (a > 0 && a < 1e-3)) return v.toExponential(2);
-  if (a >= 1000) return v.toFixed(0);
-  if (a >= 100) return v.toFixed(1);
-  if (a >= 1) return v.toFixed(2);
-  return v.toFixed(4);
-}
+const NO_MARKS: EventMark[] = [];
 
 export function LogGraph() {
   const { t } = useTranslation();
@@ -82,6 +68,9 @@ export function LogGraph() {
   const plotted = useReview((s) => s.plotted);
   const view = useReview((s) => s.view);
   const cursor = useReview((s) => s.cursor);
+  const pin = useReview((s) => s.pin);
+  const measure = useReview((s) => s.measure);
+  const showMarks = useReviewLayout((s) => s.marks);
   const set = useReview((s) => s.set);
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -99,8 +88,7 @@ export function LogGraph() {
   const turns = useRef(new Map<string, number>());
   const duration = info?.duration_s ?? 1;
   const hasRight = plotted.some((p) => p.axis === "right");
-  const plotW = Math.max(10, size.w - M.left - (hasRight ? M.rightAxis : M.right));
-  const plotH = Math.max(10, size.h - M.top - M.bottom);
+  const { w: plotW, h: plotH } = plotBox(size.w, size.h, hasRight);
   const tx = (tt: number) => M.left + ((tt - view[0]) / (view[1] - view[0] || 1)) * plotW;
   const xt = (x: number) => view[0] + ((x - M.left) / plotW) * (view[1] - view[0]);
   const clampX = (x: number) => Math.min(M.left + plotW, Math.max(M.left, x));
@@ -161,6 +149,45 @@ export function LogGraph() {
     };
   }, [plotted, view, size.w]);
 
+  // Events in view, and the one under the pointer.
+  const marks = useMemo(() => (showMarks && info ? eventMarks(info.events, view[0], view[1]) : NO_MARKS), [showMarks, info, view]);
+  const [hoverX, setHoverX] = useState<number | null>(null);
+  const hover = hoverX === null ? null : markAt(marks, hoverX, tx);
+
+  // What the fields did between the two measured moments.
+  const [measured, setMeasured] = useState<(Measure | null)[]>([]);
+  const [mA, mB] = measure ?? [null, null];
+  const spanned = mA !== null && mB !== null;
+  useEffect(() => {
+    if (!spanned || !plotted.length) return setMeasured([]);
+    let dead = false;
+    // Not on every step of a line being dragged.
+    const id = setTimeout(() => {
+      api.measure(plotted.map((p) => ({ key: p.key, field: p.field })), Math.min(mA, mB), Math.max(mA, mB)).then(
+        (r) => {
+          if (dead) return;
+          // Headings as the graph shows them, 0 to 360. Lowest, highest and
+          // average mean nothing where they cross north.
+          setMeasured(
+            r.map((m, i) => {
+              const turn = turns.current.get(sid(plotted[i]));
+              if (!m || !turn) return m;
+              const [a, b] = wrapCompassSeries([m.a ?? NaN, m.b ?? NaN], turn);
+              return { ...m, a: isFinite(a) ? a : null, b: isFinite(b) ? b : null, min: null, max: null, mean: null };
+            }),
+          );
+        },
+        () => {
+          /* the log was closed */
+        },
+      );
+    }, 60);
+    return () => {
+      dead = true;
+      clearTimeout(id);
+    };
+  }, [spanned, mA, mB, plotted, rev]);
+
   // Draw.
   useEffect(() => {
     const c = canvas.current;
@@ -173,176 +200,27 @@ export function LogGraph() {
     const g = c.getContext("2d")!;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, size.w, size.h);
-    const line = cssVar(c, "--line", "#333");
-    const dim = cssVar(c, "--dim", "#888");
-    const fg = cssVar(c, "--fg", "#eee");
-    g.font = "10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
-
-    // Mode strip along the top of the plot.
-    for (const m of info?.modes ?? []) {
-      if (m.t1 < view[0] || m.t0 > view[1]) continue;
-      const x0 = Math.max(M.left, tx(m.t0));
-      const x1 = Math.min(M.left + plotW, tx(m.t1));
-      g.fillStyle = modeColor(m.name);
-      g.globalAlpha = 0.07;
-      g.fillRect(x0, M.top, x1 - x0, plotH);
-      g.globalAlpha = 0.8;
-      g.fillRect(x0, M.top - 3, x1 - x0, 3);
-      g.globalAlpha = 1;
-    }
-
-    // Time grid.
-    g.strokeStyle = line;
-    g.fillStyle = dim;
-    g.lineWidth = 1;
-    g.textAlign = "center";
-    g.textBaseline = "top";
-    const precise = view[1] - view[0] < 20;
-    for (const tt of timeTicks(view[0], view[1], Math.max(2, Math.floor(plotW / 90)))) {
-      const x = Math.round(tx(tt)) + 0.5;
-      g.beginPath();
-      g.moveTo(x, M.top);
-      g.lineTo(x, M.top + plotH);
-      g.stroke();
-      g.fillText(fmtLogTime(tt, precise), x, M.top + plotH + 4);
-    }
-
-    const series = (axis: "left" | "right") => plotted.filter((p) => p.axis === axis);
-    const axes: { axis: Axis; list: Plotted[]; range: [number, number] | null; turn: number | null }[] = (["left", "right"] as const).map((axis) => {
-      const list = series(axis);
-      // An axis of compass values only fits 0..360 (or 0..36000), north to north.
-      const t0 = list.length ? turns.current.get(sid(list[0])) : undefined;
-      const turn = t0 && list.every((p) => turns.current.get(sid(p)) === t0) ? t0 : null;
-      const fit = rangeOf(
-        list.map((p) => data.current.get(sid(p))),
-        view[0],
-        view[1],
-      );
-      return { axis, list, turn, range: yZoom[axis] ?? (fit && turn ? [0, turn] : fit) };
-    });
-    drawn.current = { left: axes[0].list.length ? axes[0].range : null, right: axes[1].list.length ? axes[1].range : null };
-    for (const a of axes) {
-      if (!a.range || !a.list.length) continue;
-      const [lo, hi] = a.range;
-      const ty = (v: number) => M.top + plotH - ((v - lo) / (hi - lo)) * plotH;
-      g.textAlign = a.axis === "left" ? "right" : "left";
-      g.textBaseline = "middle";
-      const compassTicks = a.turn !== null && !yZoom[a.axis];
-      const ticks = compassTicks
-        ? Array.from({ length: plotH >= 240 ? 9 : 5 }, (_, i) => (i * a.turn!) / (plotH >= 240 ? 8 : 4))
-        : niceTicks(lo, hi, Math.max(2, Math.floor(plotH / 40)));
-      for (const v of ticks) {
-        const y = Math.round(ty(v)) + 0.5;
-        if (a.axis === "left") {
-          g.strokeStyle = line;
-          g.beginPath();
-          g.moveTo(M.left, y);
-          g.lineTo(M.left + plotW, y);
-          g.stroke();
-        }
-        g.fillStyle = a.axis === "left" || a.list.length > 1 ? dim : a.list[0].color;
-        g.fillText(compassTicks ? `${Math.round(a.turn === 36000 ? v / 100 : v)}°` : fmtVal(v), a.axis === "left" ? M.left - 6 : M.left + plotW + 6, y);
-      }
-      // Lines, clipped to the plot.
-      g.save();
-      g.beginPath();
-      g.rect(M.left, M.top, plotW, plotH);
-      g.clip();
-      g.lineWidth = 1.25;
-      g.lineJoin = "round";
-      for (const p of a.list) {
-        const s = data.current.get(sid(p));
-        if (!s) continue;
-        g.strokeStyle = p.color;
-        g.beginPath();
-        // A heading leaves at one edge and comes back at the other where it
-        // crosses north, instead of a line straight across the plot.
-        const turn = turns.current.get(sid(p)) ?? (isCompassLogField(p.field) ? 360 : null);
-        let pen = false;
-        for (let i = 0; i < s.t.length; i++) {
-          const v = s.v[i];
-          if (!isFinite(v)) {
-            pen = false;
-            continue;
-          }
-          const x = tx(s.t[i]);
-          const y = ty(v);
-          const cross = turn && pen ? turnWrapCrossing(s.v[i - 1], v, turn) : null;
-          if (cross) {
-            const xc = tx(s.t[i - 1] + (s.t[i] - s.t[i - 1]) * cross.frac);
-            g.lineTo(xc, ty(cross.out));
-            g.moveTo(xc, ty(cross.in));
-          }
-          if (pen) g.lineTo(x, y);
-          else g.moveTo(x, y);
-          pen = true;
-        }
-        g.stroke();
-      }
-      g.restore();
-    }
-    g.strokeStyle = line;
-    g.strokeRect(M.left + 0.5, M.top + 0.5, plotW, plotH);
-
-    // Cursor.
-    if (cursor !== null && cursor >= view[0] && cursor <= view[1]) {
-      const x = Math.round(tx(cursor)) + 0.5;
-      g.strokeStyle = fg;
-      g.globalAlpha = 0.6;
-      g.setLineDash([3, 3]);
-      g.beginPath();
-      g.moveTo(x, M.top);
-      g.lineTo(x, M.top + plotH);
-      g.stroke();
-      g.setLineDash([]);
-      g.globalAlpha = 1;
-      for (const a of axes) {
-        if (!a.range) continue;
-        const [lo, hi] = a.range;
-        for (const p of a.list) {
-          const v = valueAt(data.current.get(sid(p)), cursor);
-          if (v === null || !isFinite(v)) continue;
-          g.fillStyle = p.color;
-          g.beginPath();
-          g.arc(x, M.top + plotH - ((v - lo) / (hi - lo)) * plotH, 3, 0, Math.PI * 2);
-          g.fill();
-        }
-      }
-      const label = fmtLogTime(cursor, true);
-      const w = g.measureText(label).width + 8;
-      g.fillStyle = fg;
-      g.fillRect(Math.min(x - w / 2, M.left + plotW - w), M.top + plotH + 2, w, 14);
-      g.fillStyle = cssVar(c, "--bg", "#000");
-      g.textAlign = "center";
-      g.textBaseline = "top";
-      g.fillText(label, Math.min(x, M.left + plotW - w / 2), M.top + plotH + 4);
-    }
-    if (sel) {
-      const primary = cssVar(c, "--primary", "#f97316");
-      const x0 = clampX(Math.min(sel.x0, sel.x1));
-      const x1 = clampX(Math.max(sel.x0, sel.x1));
-      const y0 = sel.y0 === undefined ? M.top : clampY(Math.min(sel.y0, sel.y1!));
-      const y1 = sel.y0 === undefined ? M.top + plotH : clampY(Math.max(sel.y0, sel.y1!));
-      g.fillStyle = primary;
-      g.globalAlpha = 0.14;
-      g.fillRect(x0, y0, x1 - x0, y1 - y0);
-      g.globalAlpha = 0.9;
-      g.strokeStyle = primary;
-      g.strokeRect(Math.round(x0) + 0.5, Math.round(y0) + 0.5, Math.round(x1 - x0), Math.round(y1 - y0));
-      g.globalAlpha = 1;
-      if (x1 - x0 > 40) {
-        const label = `Δ ${fmtLogTime(xt(x1) - xt(x0), true)}`;
-        g.fillStyle = primary;
-        g.textAlign = "center";
-        g.textBaseline = "top";
-        g.fillText(label, (x0 + x1) / 2, y0 + 4);
-      }
-    }
+    drawn.current = drawGraph(
+      g,
+      { w: size.w, h: size.h, info, plotted, view, yZoom, data: data.current, turns: turns.current, marks, hover, cursor, pin, measure, sel },
+      paletteOf(c),
+    );
   });
+  // A saved picture draws the same graph (picture.ts).
+  useEffect(() => {
+    const me = { size, data: data.current, turns: turns.current, measured };
+    onPage.graph = me;
+    return () => {
+      if (onPage.graph === me) onPage.graph = null;
+    };
+  }, [size, measured]);
 
   const pos = (e: { clientX: number; clientY: number }) => {
-    const r = canvas.current!.getBoundingClientRect();
-    return { x: e.clientX - r.left, y: e.clientY - r.top };
+    const c = canvas.current!;
+    const r = c.getBoundingClientRect();
+    // Under the interface scale the pointer is in screen pixels, the graph in its own.
+    const k = c.clientWidth / (r.width || 1);
+    return { x: (e.clientX - r.left) * k, y: (e.clientY - r.top) * k };
   };
   /** Zoom the value axis (or both, with no axis) by `factor` around pixel row y. */
   const zoomY = (axis: Axis | null, y: number, factor: number) => {
@@ -383,6 +261,12 @@ export function LogGraph() {
     return () => c.removeEventListener("wheel", onWheel);
   });
 
+  /** The measured moment whose line is at pixel x. */
+  const markLineAt = (x: number): 0 | 1 | null => {
+    const near = ([mA, mB] as const).map((t) => (t === null ? Infinity : Math.abs(tx(t) - x)));
+    const i = near[0] <= near[1] ? 0 : 1;
+    return near[i] <= 5 ? i : null;
+  };
   const drag = useRef<Drag | null>(null);
   const space = useRef(false);
   const onDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -393,8 +277,10 @@ export function LogGraph() {
     if (e.button !== 0 && !panBtn) return;
     if (e.button === 1) e.preventDefault();
     const st = useReview.getState();
+    const mark = e.button === 0 && !panBtn && !axis ? markLineAt(x) : null;
     drag.current = {
-      kind: axis && e.button === 0 ? "panY" : panBtn ? "pan" : e.shiftKey ? "box" : "zoomX",
+      kind: axis && e.button === 0 ? "panY" : panBtn ? "pan" : mark !== null ? "mark" : e.shiftKey ? "box" : "zoomX",
+      mark: mark ?? undefined,
       axis: axis ?? undefined,
       x0: x,
       y0: y,
@@ -419,7 +305,11 @@ export function LogGraph() {
         }
       }
       if (d.moved) {
-        if (d.kind === "zoomX") setSel({ x0: d.x0, x1: x });
+        if (d.kind === "mark") {
+          const next: [number | null, number | null] = [mA, mB];
+          next[d.mark!] = Math.min(duration, Math.max(0, xt(clampX(x))));
+          set({ measure: next });
+        } else if (d.kind === "zoomX") setSel({ x0: d.x0, x1: x });
         else if (d.kind === "box") setSel({ x0: d.x0, x1: x, y0: d.y0, y1: y });
         else {
           const next: YZoom = { ...d.yZoom0 };
@@ -436,7 +326,9 @@ export function LogGraph() {
         }
       }
     }
-    if (x >= M.left && x <= M.left + plotW) set({ cursor: xt(x) });
+    const inside = x >= M.left && x <= M.left + plotW;
+    if (inside) set({ cursor: xt(x) });
+    setHoverX(inside && !d?.moved ? x : null);
   };
   const finish = (cancel = false) => {
     const d = drag.current;
@@ -455,6 +347,12 @@ export function LogGraph() {
     if (!d.moved) {
       // A right-click without a drag goes back one zoom.
       if (d.button === 2) zoomBackStep();
+      else if (d.kind === "zoomX" && d.x0 >= M.left && d.x0 <= M.left + plotW) {
+        const t = xt(d.x0);
+        if (measure) set({ measure: placeMeasure(measure, t) });
+        // Click keeps the cursor here; click the kept line again to let it go.
+        else pinAt(pin !== null && Math.abs(tx(pin) - d.x0) <= 4 ? null : hover ? hover.t : t);
+      }
       return;
     }
     if (d.kind !== "zoomX" && d.kind !== "box") return;
@@ -491,7 +389,12 @@ export function LogGraph() {
     if (e.target !== e.currentTarget) return;
     const k = e.key;
     if (k === " ") space.current = true;
-    else if (k === "Escape") finish(true);
+    else if (k === "Escape") {
+      // First the drag, then the measure tool; otherwise it's the page's (full screen).
+      if (drag.current) finish(true);
+      else if (measure) set({ measure: null });
+      else return;
+    }
     else if (k === "Backspace" || ((e.ctrlKey || e.metaKey) && k.toLowerCase() === "z") || (e.altKey && k === "ArrowLeft")) zoomBackStep();
     else if (k === "Home" || k === "0") zoomReset();
     else if (k === "ArrowLeft" || k === "ArrowRight") {
@@ -508,7 +411,11 @@ export function LogGraph() {
   const onDouble = (e: React.MouseEvent) => {
     const axis = axisAt(pos(e).x);
     if (axis) zoomTo({ yZoom: { ...useReview.getState().yZoom, [axis]: null } });
-    else zoomReset();
+    // Two quick clicks while measuring are two moments, not "whole flight".
+    else if (!measure) {
+      pinAt(null);
+      zoomReset();
+    }
   };
 
   const remove = (p: Plotted) => set({ plotted: plotted.filter((x) => x !== p) });
@@ -518,83 +425,190 @@ export function LogGraph() {
   const atStart = view[0] <= 0 && view[1] >= duration && !yManual;
   void rev;
 
+  const btn = "btn btn-ghost h-6 px-1.5 text-[11px]";
+
   return (
     <div
-      ref={wrap}
-      tabIndex={0}
-      className="relative flex-1 min-h-0 select-none outline-none"
-      onKeyDown={onKey}
-      onKeyUp={(e) => {
-        if (e.key === " ") space.current = false;
-      }}
-      onBlur={() => (space.current = false)}
+      className="flex-1 min-h-0 min-w-0 flex flex-col select-none"
+      data-review-graph
     >
-      <canvas
-        ref={canvas}
-        className={`absolute inset-0 w-full h-full touch-none ${panning ? "cursor-grabbing" : "cursor-crosshair"}`}
-        onPointerDown={onDown}
-        onPointerMove={onMove}
-        onPointerUp={() => finish()}
-        onPointerCancel={() => finish(true)}
-        onContextMenu={(e) => e.preventDefault()}
-        onDoubleClick={onDouble}
-      />
+      {/* The fields and the graph's buttons sit above the plot, never over the curves. */}
       {plotted.length > 0 && (
-        <div className="absolute top-3 flex items-center gap-0.5" style={{ insetInlineEnd: (hasRight ? M.rightAxis : M.right) + 6 }}>
-          {yManual && (
-            <button className="btn btn-ghost h-6 px-1.5 text-[11px] bg-bg/80" title={t("review.graph.fitYTip")} onClick={() => zoomTo({ yZoom: { left: null, right: null } })}>
-              <MoveVertical size={12} />
-              {t("review.graph.fitY")}
-            </button>
-          )}
-          <button className="btn btn-ghost h-6 px-1.5 text-[11px] bg-bg/80" title={t("review.graph.backTip")} disabled={backCount === 0} onClick={() => zoomBackStep()}>
-            <Undo2 size={12} />
-            {t("review.graph.back")}
-          </button>
-          <button className="btn btn-ghost h-6 w-6 px-0 bg-bg/80" title={t("review.graph.resetTip")} aria-label={t("review.graph.resetTip")} disabled={atStart} onClick={() => zoomReset()}>
-            <Maximize2 size={12} />
-          </button>
-          <div className="relative group">
-            <button className="btn btn-ghost h-6 w-6 px-0 bg-bg/80" aria-label={t("review.graph.help.title")}>
-              <Info size={12} />
-            </button>
-            <div className="hidden group-hover:block group-focus-within:block absolute end-0 top-7 z-10 w-[290px] rounded border border-line bg-panel shadow-lg p-2 text-[11px] leading-[17px]">
-              <div className="font-medium mb-1">{t("review.graph.help.title")}</div>
-              {(["drag", "box", "wheel", "values", "pan", "back", "keys"] as const).map((k) => (
-                <div key={k} className="text-muted">
-                  {t(`review.graph.help.${k}`)}
+        <div className="shrink-0 flex items-start gap-2 ps-2 pe-1.5 pt-1">
+          <div className="flex-1 min-w-0 flex flex-wrap gap-x-1 gap-y-0.5 max-h-[92px] overflow-y-auto py-[3px]" data-legend>
+            {plotted.map((p) => {
+              const v = cursor === null ? null : valueAt(data.current.get(sid(p)), cursor);
+              const unit = units.get(sid(p));
+              return (
+                <div key={sid(p)} className="group flex items-center gap-1.5 text-[11px] leading-4 rounded px-1.5 min-w-0 max-w-full hover:bg-raised">
+                  <i className="w-2.5 h-[3px] rounded-full shrink-0" style={{ background: p.color }} />
+                  <span className="text-muted truncate" title={`${p.key}.${p.field}`}>
+                    {p.key}.{p.field}
+                  </span>
+                  {/* A steady width, so the row doesn't dance while the cursor moves. */}
+                  <span className="num text-fg min-w-[7ch] text-end">{fmtVal(v)}</span>
+                  {unit && <span className="text-dim">{unit}</span>}
+                  <button className="text-[10px] text-dim hover:text-fg px-0.5" title={t("review.graph.axisFlip")} aria-label={t("review.graph.axisFlip")} onClick={() => flip(p)}>
+                    {p.axis === "left" ? "L" : "R"}
+                  </button>
+                  <button className="text-dim hover:text-fg opacity-50 group-hover:opacity-100" title={t("review.graph.remove")} aria-label={t("review.graph.remove")} onClick={() => remove(p)}>
+                    <X size={11} />
+                  </button>
                 </div>
-              ))}
-            </div>
+              );
+            })}
+          </div>
+          <div className="shrink-0 flex items-center gap-0.5">
+            {yManual && (
+              <button className={btn} title={t("review.graph.fitYTip")} onClick={() => zoomTo({ yZoom: { left: null, right: null } })}>
+                <MoveVertical size={12} />
+                {t("review.graph.fitY")}
+              </button>
+            )}
+            <button className={btn} title={t("review.graph.backTip")} disabled={backCount === 0} onClick={() => zoomBackStep()}>
+              <Undo2 size={12} />
+              {t("review.graph.back")}
+            </button>
+            <button className="btn btn-ghost h-6 w-6 px-0" title={t("review.graph.resetTip")} aria-label={t("review.graph.resetTip")} disabled={atStart} onClick={() => zoomReset()}>
+              <Maximize2 size={12} />
+            </button>
+            <button
+              className={`btn btn-ghost h-6 w-6 px-0 ${measure ? "bg-primary/15 text-primary" : ""}`}
+              title={t("review.measure.tip")}
+              aria-label={t("review.measure.tip")}
+              aria-pressed={!!measure}
+              onClick={() => set({ measure: measure ? null : [null, null] })}
+              data-measure
+            >
+              <Ruler size={12} />
+            </button>
+            <GraphHelp />
           </div>
         </div>
       )}
-      {plotted.length === 0 ? (
-        <div className="absolute inset-0 flex items-center justify-center text-[12px] text-dim pointer-events-none">{t("review.graph.empty")}</div>
-      ) : (
-        <div className="absolute start-[60px] top-3 flex flex-col gap-0.5 max-w-[60%] pointer-events-none">
-          {plotted.map((p) => {
-            const v = cursor === null ? null : valueAt(data.current.get(sid(p)), cursor);
-            const unit = units.get(sid(p));
-            return (
-              <div key={sid(p)} className="group flex items-center gap-1.5 text-[11px] leading-4 bg-bg/80 rounded px-1.5 pointer-events-auto">
-                <i className="w-2.5 h-0.5 rounded-full shrink-0" style={{ background: p.color }} />
-                <span className="text-muted truncate">
-                  {p.key}.{p.field}
-                </span>
-                <span className="num text-fg">{fmtVal(v)}</span>
-                {unit && <span className="text-dim">{unit}</span>}
-                <button className="text-[10px] text-dim hover:text-fg px-0.5 opacity-60 group-hover:opacity-100" title={t("review.graph.axisFlip")} onClick={() => flip(p)}>
-                  {p.axis === "left" ? "L" : "R"}
-                </button>
-                <button className="text-dim hover:text-fg opacity-0 group-hover:opacity-100" title={t("review.graph.remove")} onClick={() => remove(p)}>
-                  <X size={11} />
-                </button>
-              </div>
-            );
-          })}
+      {measure && plotted.length > 0 && <MeasureTable measure={measure} plotted={plotted} measured={measured} turns={turns.current} />}
+      <div
+        ref={wrap}
+        tabIndex={0}
+        className="relative flex-1 min-h-0 outline-none"
+        onKeyDown={onKey}
+        onKeyUp={(e) => {
+          if (e.key === " ") space.current = false;
+        }}
+        onBlur={() => (space.current = false)}
+      >
+        <canvas
+          ref={canvas}
+          className={`absolute inset-0 w-full h-full touch-none ${
+            panning ? "cursor-grabbing" : hoverX !== null && markLineAt(hoverX) !== null ? "cursor-col-resize" : "cursor-crosshair"
+          }`}
+          onPointerDown={onDown}
+          onPointerMove={onMove}
+          onPointerUp={() => finish()}
+          onPointerCancel={() => finish(true)}
+          onPointerLeave={() => {
+            setHoverX(null);
+            if (!drag.current) cursorHome();
+          }}
+          onContextMenu={(e) => e.preventDefault()}
+          onDoubleClick={onDouble}
+        />
+        {plotted.length === 0 && (
+          <div className="absolute inset-0 flex items-center justify-center px-6 text-center text-[12px] text-dim pointer-events-none">{t("review.graph.empty")}</div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** What the mouse and the keys do, opened with a click. */
+function GraphHelp() {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const down = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      setOpen(false);
+    };
+    window.addEventListener("pointerdown", down, true);
+    window.addEventListener("keydown", key, true);
+    return () => {
+      window.removeEventListener("pointerdown", down, true);
+      window.removeEventListener("keydown", key, true);
+    };
+  }, [open]);
+  return (
+    <div ref={box} className="relative">
+      <button className="btn btn-ghost h-6 w-6 px-0" title={t("review.graph.help.title")} aria-label={t("review.graph.help.title")} aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Info size={12} />
+      </button>
+      {open && (
+        <div className="absolute end-0 top-7 z-20 w-[min(310px,80vw)] rounded-md border border-line bg-panel shadow-lg p-2.5 text-[11px] leading-[17px]">
+          <div className="font-medium mb-1">{t("review.graph.help.title")}</div>
+          {(["pin", "drag", "box", "wheel", "values", "pan", "back", "keys", "page"] as const).map((k) => (
+            <div key={k} className="text-muted">
+              {t(`review.graph.help.${k}`)}
+            </div>
+          ))}
         </div>
       )}
+    </div>
+  );
+}
+
+/** Each field at A and B, the change, and its lowest, average and highest in between. */
+function MeasureTable({ measure, plotted, measured, turns }: { measure: [number | null, number | null]; plotted: Plotted[]; measured: (Measure | null)[]; turns: ReadonlyMap<string, number> }) {
+  const { t } = useTranslation();
+  const [a, b] = measure;
+  if (a === null || b === null)
+    return <div className="shrink-0 mx-2 mt-1 px-2 py-1 rounded bg-primary/10 text-[11px] text-fg">{t(a === null ? "review.measure.first" : "review.measure.second")}</div>;
+  const [t0, t1] = [Math.min(a, b), Math.max(a, b)];
+  const th = "font-normal text-dim text-end px-2 whitespace-nowrap";
+  const td = "num text-end px-2";
+  return (
+    <div className="shrink-0 mx-2 mt-1 max-h-[38%] overflow-auto rounded border border-line text-[11px]" data-measure-table>
+      <table className="w-full leading-[18px]">
+        <thead>
+          <tr className="border-b border-line">
+            <th />
+            <th className={th}>
+              <b className="text-primary">A</b> <span className="num">{fmtLogTime(t0, true)}</span>
+            </th>
+            <th className={th}>
+              <b className="text-primary">B</b> <span className="num">{fmtLogTime(t1, true)}</span>
+            </th>
+            <th className={th}>
+              Δ <span className="num">{fmtDelta(t1 - t0)}</span>
+            </th>
+            <th className={th}>{t("review.measure.min")}</th>
+            <th className={th}>{t("review.measure.mean")}</th>
+            <th className={th}>{t("review.measure.max")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {plotted.map((p, i) => {
+            const m = measured[i];
+            return (
+              <tr key={sid(p)}>
+                <td className="px-2 text-muted whitespace-nowrap">
+                  <i className="inline-block w-2.5 h-[3px] rounded-full align-middle me-1.5" style={{ background: p.color }} />
+                  {p.key}.{p.field}
+                </td>
+                <td className={td}>{fmtVal(m?.a)}</td>
+                <td className={td}>{fmtVal(m?.b)}</td>
+                <td className={`${td} text-fg font-medium`}>{fmtVal(deltaOf(m, turns.get(sid(p))))}</td>
+                <td className={td}>{fmtVal(m?.min)}</td>
+                <td className={td}>{fmtVal(m?.mean)}</td>
+                <td className={td}>{fmtVal(m?.max)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </div>
   );
 }
