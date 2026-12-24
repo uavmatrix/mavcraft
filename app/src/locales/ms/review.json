@@ -4,7 +4,6 @@
   "close": "Tutup log",
   "loading": "Membuka {{name}}…",
   "exported": "{{format}} disimpan",
-  "exportTip": "Simpan laluan penerbangan untuk Google Earth (KML) atau alat pemetaan (GPX)",
   "tabs": {
     "graph": "Graf",
     "report": "Laporan",
@@ -30,13 +29,15 @@
     "fitYTip": "Padankan semula paksi nilai dengan data (klik dua kali paksi untuk satu)",
     "help": {
       "title": "Tetikus dan kekunci",
+      "pin": "Klik: kekalkan kursor di situ",
       "drag": "Seret: zum ke julat masa",
       "box": "Shift+seret: zum ke kotak (masa dan nilai)",
       "wheel": "Tatal: zum masa · Shift+tatal: alih",
       "values": "Tatal atau seret pada paksi, atau Alt+tatal: zum atau alih nilai",
       "pan": "Seret kanan atau tengah, Ctrl+seret atau Space+seret: alih",
       "back": "Klik kanan atau Backspace: kembali · klik dua kali: seluruh penerbangan",
-      "keys": "← → alih · + − zum · Home: seluruh penerbangan"
+      "keys": "← → alih · + − zum · Home: seluruh penerbangan",
+      "page": "F: skrin penuh · G: graf sahaja · M: ukur"
     }
   },
   "presets": {
@@ -152,7 +153,12 @@
   "events": {
     "title_one": "{{count}} peristiwa",
     "title_other": "{{count}} peristiwa",
-    "none": "Tiada peristiwa dalam log ini."
+    "none": "Tiada peristiwa dalam log ini.",
+    "noMatch": "Tiada mesej yang sepadan.",
+    "warnings": "Amaran",
+    "inView": "Dalam paparan",
+    "inViewTip": "Hanya mesej daripada masa yang ditunjukkan graf",
+    "search": "Cari mesej"
   },
   "check": {
     "vibration": {
@@ -296,5 +302,47 @@
       "badExif": "maklumat foto (EXIF) tidak dapat dibaca",
       "exifTooBig": "tiada ruang untuk kedudukan dalam maklumat foto (EXIF)"
     }
+  },
+  "layout": {
+    "both": "Graf dan peta",
+    "graph": "Graf sahaja (G)",
+    "map": "Peta sahaja",
+    "menu": "Pilih panel",
+    "panel": {
+      "fields": "Senarai medan",
+      "map": "Peta",
+      "messages": "Mesej"
+    },
+    "below": "Peta di bawah graf",
+    "marks": "Peristiwa pada graf",
+    "reset": "Tetapkan semula susun atur"
+  },
+  "full": {
+    "on": "Skrin penuh (F)",
+    "off": "Keluar dari skrin penuh (Esc)"
+  },
+  "save": {
+    "menu": "Simpan",
+    "tip": "Simpan gambar, nilai atau laluan penerbangan",
+    "view": "Gambar paparan ini (PNG)",
+    "graph": "Gambar graf (PNG)",
+    "copy": "Salin gambar",
+    "copied": "Gambar disalin",
+    "copyFailed": "Gambar tidak dapat disalin. Simpan sahaja.",
+    "csv": "Nilai dalam paparan (CSV)",
+    "csvMeasured": "Nilai dari A ke B (CSV)",
+    "kml": "Laluan penerbangan untuk Google Earth (KML)",
+    "gpx": "Laluan penerbangan untuk alat pemetaan (GPX)"
+  },
+  "measure": {
+    "tip": "Ukur antara dua saat (M)",
+    "first": "Klik saat pertama pada graf.",
+    "second": "Klik saat kedua.",
+    "min": "Terendah",
+    "mean": "Purata",
+    "max": "Tertinggi"
+  },
+  "map": {
+    "fit": "Tunjukkan seluruh laluan"
   }
 }

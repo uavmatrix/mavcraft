@@ -4,7 +4,6 @@
   "close": "Close log",
   "loading": "Opening {{name}}…",
   "exported": "{{format}} saved",
-  "exportTip": "Save the flight path for Google Earth (KML) or mapping tools (GPX)",
   "tabs": {
     "graph": "Graph",
     "report": "Report",
@@ -30,13 +29,15 @@
     "fitYTip": "Fit the value axes to the data again (double-click an axis for one)",
     "help": {
       "title": "Mouse and keys",
+      "pin": "Click: keep the cursor there",
       "drag": "Drag: zoom to a time range",
       "box": "Shift-drag: zoom to a box (time and values)",
       "wheel": "Scroll: zoom time · Shift-scroll: move along",
       "values": "Scroll or drag on an axis, or Alt-scroll: zoom or move values",
       "pan": "Right- or middle-drag, Ctrl-drag or Space-drag: pan",
       "back": "Right-click or Backspace: back · double-click: whole flight",
-      "keys": "← → move · + − zoom · Home: whole flight"
+      "keys": "← → move · + − zoom · Home: whole flight",
+      "page": "F: full screen · G: graph only · M: measure"
     }
   },
   "presets": {
@@ -152,7 +153,12 @@
   "events": {
     "title_one": "{{count}} event",
     "title_other": "{{count}} events",
-    "none": "No events in this log."
+    "none": "No events in this log.",
+    "noMatch": "No messages match.",
+    "warnings": "Warnings",
+    "inView": "In view",
+    "inViewTip": "Only messages from the time the graph shows",
+    "search": "Search messages"
   },
   "check": {
     "vibration": {
@@ -296,5 +302,47 @@
       "badExif": "its photo information (EXIF) can't be read",
       "exifTooBig": "no room for a position in its photo information (EXIF)"
     }
+  },
+  "layout": {
+    "both": "Graph and map",
+    "graph": "Graph only (G)",
+    "map": "Map only",
+    "menu": "Choose panels",
+    "panel": {
+      "fields": "Field list",
+      "map": "Map",
+      "messages": "Messages"
+    },
+    "below": "Map under the graph",
+    "marks": "Events on the graph",
+    "reset": "Reset layout"
+  },
+  "full": {
+    "on": "Full screen (F)",
+    "off": "Leave full screen (Esc)"
+  },
+  "save": {
+    "menu": "Save",
+    "tip": "Save pictures, values or the flight path",
+    "view": "Picture of this view (PNG)",
+    "graph": "Picture of the graph (PNG)",
+    "copy": "Copy picture",
+    "copied": "Picture copied",
+    "copyFailed": "The picture couldn't be copied. Save it instead.",
+    "csv": "Values in view (CSV)",
+    "csvMeasured": "Values from A to B (CSV)",
+    "kml": "Flight path for Google Earth (KML)",
+    "gpx": "Flight path for mapping tools (GPX)"
+  },
+  "measure": {
+    "tip": "Measure between two moments (M)",
+    "first": "Click the first moment on the graph.",
+    "second": "Click the second moment.",
+    "min": "Lowest",
+    "mean": "Average",
+    "max": "Highest"
+  },
+  "map": {
+    "fit": "Show the whole path"
   }
 }

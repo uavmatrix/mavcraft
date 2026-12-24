@@ -17,8 +17,8 @@
   "undo": "I-undo ang huling pagsulat",
   "undoHelp": "Ilagay muli para masuri ang mga value bago ang huling pagsulat",
   "flag": {
-    "hard": "Nasa labas ng tinatanggap ng sasakyan ({{lo}} hanggang {{hi}} {{unit}})",
-    "safe": "Nasa labas ng karaniwang saklaw ({{lo}} hanggang {{hi}} {{unit}})",
+    "hard": "Nasa labas ng tinatanggap ng sasakyan ({{lo}} hanggang {{hi}})",
+    "safe": "Nasa labas ng karaniwang saklaw ({{lo}} hanggang {{hi}})",
     "jump": "Mahigit 50% ang layo sa kasalukuyang value",
     "sign": "Nagbabago ang sign"
   },

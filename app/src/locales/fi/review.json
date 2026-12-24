@@ -4,7 +4,6 @@
   "close": "Sulje loki",
   "loading": "Avataan {{name}}…",
   "exported": "{{format}} tallennettu",
-  "exportTip": "Tallenna lentoreitti Google Earthiin (KML) tai kartoitustyökaluihin (GPX)",
   "tabs": {
     "graph": "Kuvaaja",
     "report": "Raportti",
@@ -30,13 +29,15 @@
     "fitYTip": "Sovita arvoakselit uudelleen dataan (kaksoisnapsauta akselia yhdelle)",
     "help": {
       "title": "Hiiri ja näppäimet",
+      "pin": "Napsautus: jätä kohdistin siihen",
       "drag": "Vedä: zoomaa aikaväliin",
       "box": "Vaihto+vedä: zoomaa laatikkoon (aika ja arvot)",
       "wheel": "Vieritä: zoomaa aikaa · Vaihto+vieritä: siirrä",
       "values": "Vieritä tai vedä akselilla, tai Alt+vieritä: zoomaa tai siirrä arvoja",
       "pan": "Oikea- tai keskivedä, Ctrl+vedä tai Välilyönti+vedä: siirrä",
       "back": "Oikea napsautus tai askelpalautin: takaisin · kaksoisnapsautus: koko lento",
-      "keys": "← → siirrä · + − zoomaa · Home: koko lento"
+      "keys": "← → siirrä · + − zoomaa · Home: koko lento",
+      "page": "F: koko näyttö · G: vain kuvaaja · M: mittaa"
     }
   },
   "presets": {
@@ -152,7 +153,12 @@
   "events": {
     "title_one": "{{count}} tapahtuma",
     "title_other": "{{count}} tapahtumaa",
-    "none": "Tässä lokissa ei ole tapahtumia."
+    "none": "Tässä lokissa ei ole tapahtumia.",
+    "noMatch": "Ei vastaavia viestejä.",
+    "warnings": "Varoitukset",
+    "inView": "Näkyvissä",
+    "inViewTip": "Vain viestit kuvaajan näyttämältä ajalta",
+    "search": "Hae viestejä"
   },
   "check": {
     "vibration": {
@@ -296,5 +302,47 @@
       "badExif": "kuvan tietoja (EXIF) ei voi lukea",
       "exifTooBig": "kuvan tiedoissa (EXIF) ei ole tilaa sijainnille"
     }
+  },
+  "layout": {
+    "both": "Kuvaaja ja kartta",
+    "graph": "Vain kuvaaja (G)",
+    "map": "Vain kartta",
+    "menu": "Valitse paneelit",
+    "panel": {
+      "fields": "Kenttäluettelo",
+      "map": "Kartta",
+      "messages": "Viestit"
+    },
+    "below": "Kartta kuvaajan alla",
+    "marks": "Tapahtumat kuvaajassa",
+    "reset": "Palauta asettelu"
+  },
+  "full": {
+    "on": "Koko näyttö (F)",
+    "off": "Poistu koko näytöstä (Esc)"
+  },
+  "save": {
+    "menu": "Tallenna",
+    "tip": "Tallenna kuvia, arvoja tai lentoreitti",
+    "view": "Kuva tästä näkymästä (PNG)",
+    "graph": "Kuva kuvaajasta (PNG)",
+    "copy": "Kopioi kuva",
+    "copied": "Kuva kopioitu",
+    "copyFailed": "Kuvaa ei voitu kopioida. Tallenna se sen sijaan.",
+    "csv": "Näkyvät arvot (CSV)",
+    "csvMeasured": "Arvot A:sta B:hen (CSV)",
+    "kml": "Lentoreitti Google Earthiin (KML)",
+    "gpx": "Lentoreitti karttatyökaluille (GPX)"
+  },
+  "measure": {
+    "tip": "Mittaa kahden hetken väli (M)",
+    "first": "Napsauta kuvaajasta ensimmäistä hetkeä.",
+    "second": "Napsauta toista hetkeä.",
+    "min": "Pienin",
+    "mean": "Keskiarvo",
+    "max": "Suurin"
+  },
+  "map": {
+    "fit": "Näytä koko reitti"
   }
 }

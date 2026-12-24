@@ -4,7 +4,6 @@
   "close": "关闭日志",
   "loading": "正在打开 {{name}}…",
   "exported": "已保存 {{format}}",
-  "exportTip": "将飞行轨迹保存为 Google Earth (KML) 或地图工具 (GPX) 可用的格式",
   "tabs": {
     "graph": "图表",
     "report": "报告",
@@ -30,13 +29,15 @@
     "fitYTip": "重新让数值轴适配数据（双击某个轴只适配该轴）",
     "help": {
       "title": "鼠标和按键",
+      "pin": "单击：将光标固定在该处",
       "drag": "拖动：放大时间范围",
       "box": "Shift+拖动：放大框选区域（时间和数值）",
       "wheel": "滚动：缩放时间 · Shift+滚动：平移",
       "values": "在轴上滚动或拖动，或 Alt+滚动：缩放或移动数值",
       "pan": "右键或中键拖动、Ctrl+拖动或空格+拖动：平移",
       "back": "右键或退格键：返回 · 双击：整个飞行",
-      "keys": "← → 平移 · + − 缩放 · Home：整个飞行"
+      "keys": "← → 平移 · + − 缩放 · Home：整个飞行",
+      "page": "F：全屏 · G：仅图表 · M：测量"
     }
   },
   "presets": {
@@ -151,7 +152,12 @@
   },
   "events": {
     "title_other": "{{count}} 个事件",
-    "none": "本日志中没有事件。"
+    "none": "本日志中没有事件。",
+    "noMatch": "没有匹配的消息。",
+    "warnings": "警告",
+    "inView": "当前视图",
+    "inViewTip": "仅显示图表所示时间内的消息",
+    "search": "搜索消息"
   },
   "check": {
     "vibration": {
@@ -290,5 +296,47 @@
       "badExif": "无法读取照片信息（EXIF）",
       "exifTooBig": "照片信息（EXIF）中没有空间写入位置"
     }
+  },
+  "layout": {
+    "both": "图表和地图",
+    "graph": "仅图表 (G)",
+    "map": "仅地图",
+    "menu": "选择面板",
+    "panel": {
+      "fields": "字段列表",
+      "map": "地图",
+      "messages": "消息"
+    },
+    "below": "地图在图表下方",
+    "marks": "在图表上显示事件",
+    "reset": "重置布局"
+  },
+  "full": {
+    "on": "全屏 (F)",
+    "off": "退出全屏 (Esc)"
+  },
+  "save": {
+    "menu": "保存",
+    "tip": "保存图片、数值或飞行路径",
+    "view": "此视图的图片 (PNG)",
+    "graph": "图表的图片 (PNG)",
+    "copy": "复制图片",
+    "copied": "图片已复制",
+    "copyFailed": "无法复制图片，请改为保存。",
+    "csv": "当前显示的数值 (CSV)",
+    "csvMeasured": "从 A 到 B 的数值 (CSV)",
+    "kml": "用于 Google Earth 的飞行路径 (KML)",
+    "gpx": "用于地图工具的飞行路径 (GPX)"
+  },
+  "measure": {
+    "tip": "测量两个时刻之间 (M)",
+    "first": "在图表上点击第一个时刻。",
+    "second": "点击第二个时刻。",
+    "min": "最低",
+    "mean": "平均",
+    "max": "最高"
+  },
+  "map": {
+    "fit": "显示整条路径"
   }
 }

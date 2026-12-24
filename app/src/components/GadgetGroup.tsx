@@ -12,6 +12,7 @@ import { BOARD, SURFACE, destinations, moveGroup, surfaceEl } from "../lib/gadge
 import { MoveButton } from "./GadgetMove";
 import { ORDER, VERTICAL, placementBounds, settle, useFloating } from "../lib/placement";
 import { fieldLabel } from "../lib/fields";
+import { isDrag } from "../lib/gadgetDrag";
 import { boxStyle, cleanLook, type GadgetLook } from "../lib/gadgetLook";
 import {
   GROUP_GAPS,
@@ -34,6 +35,7 @@ import {
   type GroupLayout,
 } from "../lib/gadgetGroups";
 import { cleanTitle, titleLift, titleStyleOf } from "../lib/groupTitle";
+import { placedAt } from "../lib/placed";
 import { TitleAbove, TitleFields, TitleInRow } from "./GroupTitle";
 import { MenuBox, Item, MoveItems, Sep } from "./GadgetMenu";
 import { check, slider, useAnchoredPos } from "./GadgetLookPanel";
@@ -123,7 +125,11 @@ export function GroupFrame({ gr, members, render }: { gr: GadgetGroup; members: 
     const w = box.current!.offsetWidth;
     const h = box.current!.offsetHeight;
     let cur = s0;
+    let moved = false;
     const move = (ev: PointerEvent) => {
+      // A click on the grip isn't a move.
+      if (!moved && !isDrag(ev.clientX - x0, ev.clientY - y0)) return;
+      moved = true;
       cur = { x: Math.max(0, Math.min(parent.clientWidth - w, s0.x + ev.clientX - x0)), y: Math.max(0, Math.min(parent.clientHeight - h, s0.y + ev.clientY - y0)) };
       setDrag(cur);
     };
@@ -131,6 +137,7 @@ export function GroupFrame({ gr, members, render }: { gr: GadgetGroup; members: 
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
       setDrag(null);
+      if (!moved) return;
       const p = BOARD ? cur : settle(`group:${gr.id}`, { ...cur, w, h });
       updateGroup(gr.id, { x: Math.round(p.x), y: Math.round(p.y) });
     };
@@ -439,7 +446,7 @@ function Panel({ anchor, deps, width = 250, onClose, children }: { anchor: React
     <div
       ref={panel}
       className="fixed z-2200 panel p-2.5 grid gap-2 text-xs shadow-[0_12px_32px_rgba(0,0,0,.5)] overflow-y-auto overscroll-contain"
-      style={{ width, left: pos?.x ?? 0, top: pos?.y ?? 0, maxHeight: pos?.maxH ?? "80vh", visibility: pos ? "visible" : "hidden" }}
+      style={{ ...placedAt(pos), width, maxHeight: pos?.maxH ?? "80vh" }}
       onPointerDown={(e) => e.stopPropagation()}
     >
       {children}

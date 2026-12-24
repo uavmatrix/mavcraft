@@ -17,8 +17,8 @@
   "undo": "Angre siste skriving",
   "undoHelp": "Legg verdiene fra før siste skriving opp til gjennomgang",
   "flag": {
-    "hard": "Utenfor det fartøyet godtar ({{lo}} til {{hi}} {{unit}})",
-    "safe": "Utenfor vanlig område ({{lo}} til {{hi}} {{unit}})",
+    "hard": "Utenfor det fartøyet godtar ({{lo}} til {{hi}})",
+    "safe": "Utenfor vanlig område ({{lo}} til {{hi}})",
     "jump": "Mer enn 50 % unna gjeldende verdi",
     "sign": "Skifter fortegn"
   },

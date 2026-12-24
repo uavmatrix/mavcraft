@@ -64,7 +64,7 @@ import { joyEnable, joy, useJoy } from "../lib/joystick";
 import { FIELDS, field, fieldLabel, fmtValue, level } from "../lib/fields";
 import { STATUS_FIELDS, statusGroupOf } from "../lib/status";
 import { pinnedKeys } from "../lib/quickValues";
-import { mapCommand } from "../lib/mapTools";
+import { jumpToRow, mapCommand } from "../lib/mapTools";
 import { commandDef } from "../lib/missionCommands";
 import { isNavWithPosition } from "../lib/mission";
 import { loadPx4Meta, unitLabel, usePx4Meta, type ParamMeta } from "../lib/px4";
@@ -895,7 +895,7 @@ function buildItems(
         if (e.plugin) return void openPluginPage(e.plugin, label);
         if (e.drawer === "assistant") useAiTab.setState({ tab: "settings" });
         s.showDrawer(e.drawer);
-        revealSetting(label);
+        revealSetting(label, e.fold);
       },
     });
   }
@@ -1040,7 +1040,7 @@ function buildItems(
     if (i === 0 || !(isNavWithPosition(it) || it.command === JUMP_TAG)) return;
     const def = commandDef(it.command);
     const name = def ? t(`plan.cmdName.${def.name}`, { defaultValue: def.name }) : `CMD ${it.command}`;
-    out.push({ id: `wp.${i}`, group: "mission", label: t("palette.jumpTo", { n: i, what: name }), crumb: isolate(`${Math.round(it.z)} m`), keywords: `wp waypoint ${i} jump goto`, vehicle: true, preview: true, run: () => mapCommand("missionCurrent", { seq: i }) });
+    out.push({ id: `wp.${i}`, group: "mission", label: t("palette.jumpTo", { n: i, what: name }), crumb: isolate(fmtAlt(it.z)), keywords: `wp waypoint ${i} jump goto`, vehicle: true, preview: true, run: () => jumpToRow(i) });
   });
 
   // Parameters last: there are hundreds.

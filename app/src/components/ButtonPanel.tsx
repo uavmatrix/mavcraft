@@ -110,6 +110,7 @@ import { SlideToConfirm } from "./SlideToConfirm";
 import { modeLabelOf } from "../lib/modeLabel";
 import { onScreen } from "../lib/onScreen";
 import { btnSizes, btnStyle, ownSizeStyle, packRows, panelTitleH } from "../lib/gadgetLook";
+import { placedAt } from "../lib/placed";
 import { ButtonSizeFields } from "./ButtonSizeFields";
 import { arrow } from "../lib/bidi";
 import { isRtl } from "../lib/language";
@@ -832,8 +833,7 @@ function usePopover(anchor: () => Element | null, onClose: () => void) {
       window.removeEventListener("keydown", onKey);
     };
   }, [onClose]);
-  const style: React.CSSProperties = { left: pos?.x ?? 0, top: pos?.y ?? 0, visibility: pos ? "visible" : "hidden" };
-  return { box, style };
+  return { box, style: placedAt(pos) };
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {

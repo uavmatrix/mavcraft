@@ -17,8 +17,8 @@
   "undo": "Fortryd sidste skrivning",
   "undoHelp": "Læg værdierne fra før den sidste skrivning op til gennemgang",
   "flag": {
-    "hard": "Uden for det farkosten accepterer ({{lo}} til {{hi}} {{unit}})",
-    "safe": "Uden for det sædvanlige område ({{lo}} til {{hi}} {{unit}})",
+    "hard": "Uden for det farkosten accepterer ({{lo}} til {{hi}})",
+    "safe": "Uden for det sædvanlige område ({{lo}} til {{hi}})",
     "jump": "Mere end 50% væk fra den nuværende værdi",
     "sign": "Skifter fortegn"
   },

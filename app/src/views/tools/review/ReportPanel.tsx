@@ -3,8 +3,10 @@
 // found. The flight's numbers and its events follow.
 import { useTranslation } from "react-i18next";
 import i18n from "../../../i18n";
-import { LineChart } from "lucide-react";
-import { eventSeverity, eventText, fmtLogTime, pushZoom, showCheck, useReview, zoomView, type Status } from "../../../lib/review";
+import { LineChart, Search } from "lucide-react";
+import { memo, useMemo, useState } from "react";
+import { eventSeverity, eventText, fmtLogTime, panView, pushZoom, showCheck, useReview, zoomView, type LogEvent, type Status } from "../../../lib/review";
+import { showGraph } from "../../../lib/reviewLayout";
 import { fmtDist, fmtUnit, useUnits } from "../../../lib/units";
 
 export const STATUS_CLASS: Record<Status, string> = {
@@ -87,34 +89,78 @@ function checkVars(v: Record<string, string | number>): Record<string, unknown> 
   return out;
 }
 
+/** Go to a moment in the graph, about a minute around it, and keep the cursor there. */
+function showMoment(tt: number) {
+  showGraph();
+  const st = useReview.getState();
+  const dur = Math.max(st.info?.duration_s ?? 1, 0);
+  const span = st.view[1] - st.view[0];
+  pushZoom();
+  // Already zoomed in closer than a minute: move along instead of zooming out.
+  const view = span < 60 && st.tab === "graph" ? panView([tt - span / 2, tt + span / 2], 0, dur) : zoomView([0, dur], tt, Math.min(1, 60 / Math.max(dur, 1)), dur);
+  st.set({ tab: "graph", cursor: tt, pin: tt, view });
+}
+
+const EventRows = memo(function EventRows({ list }: { list: LogEvent[] }) {
+  return list.map((e, i) => {
+    const sev = eventSeverity(e);
+    return (
+      <button key={i} className="w-full flex items-start gap-2 px-2 py-[3px] text-start hover:bg-raised/60" onClick={() => showMoment(e.t)}>
+        <span className="num text-dim w-14 shrink-0">{fmtLogTime(e.t)}</span>
+        <span className={`flex-1 min-w-0 break-words ${sev === 2 ? "text-bad" : sev === 1 ? "text-warn" : "text-muted"}`}>{eventText(e)}</span>
+      </button>
+    );
+  });
+});
+
+/** The events left by the message list's filter. */
+export function filterEvents(events: readonly LogEvent[], f: { warnings: boolean; range: [number, number] | null; text: string }): LogEvent[] {
+  const q = f.text.trim().toLowerCase();
+  return events.filter(
+    (e) =>
+      (!f.warnings || eventSeverity(e) > 0 || e.kind === "armed" || e.kind === "disarmed") &&
+      (!f.range || (e.t >= f.range[0] && e.t <= f.range[1])) &&
+      (!q || eventText(e).toLowerCase().includes(q)),
+  );
+}
+
 /** Errors, warnings and messages; click one to see that moment in the graph. */
 export function Events({ compact }: { compact?: boolean }) {
-  const { t } = useTranslation();
+  const { t, i18n: i18 } = useTranslation();
   const info = useReview((s) => s.info);
-  const set = useReview((s) => s.set);
+  const [warnings, setWarnings] = useState(false);
+  const [inView, setInView] = useState(false);
+  const [text, setText] = useState("");
+  // Follows the graph only while asked to: the list isn't rebuilt on every zoom step.
+  const view = useReview((s) => (compact && inView ? s.view : null));
+  const list = useMemo(() => filterEvents(info?.events ?? [], { warnings, range: view, text }), [info, warnings, view, text, i18.language]);
   if (!info) return null;
-  const list = info.events;
-  const go = (tt: number) => {
-    const dur = info.duration_s;
-    pushZoom();
-    set({ tab: "graph", cursor: tt, view: zoomView([0, dur], tt, Math.min(1, 60 / Math.max(dur, 1)), dur) });
-  };
+  const chip = (on: boolean) => `px-1.5 h-5 rounded border text-[10.5px] whitespace-nowrap ${on ? "border-primary/60 bg-primary/15 text-fg" : "border-line text-muted hover:text-fg"}`;
+  const all = info.events.length;
   return (
     <div className={compact ? "" : "flex flex-col gap-1"}>
-      {!compact && <h3 className="text-[12px] font-semibold px-1">{t("review.events.title", { count: list.length })}</h3>}
+      {!compact && <h3 className="text-[12px] font-semibold px-1">{t("review.events.title", { count: all })}</h3>}
+      {all > 0 && (
+        <div className={`flex items-center gap-1 ${compact ? "sticky top-0 z-1 bg-bg px-2 py-1 border-b border-line" : "px-1 pb-1"}`}>
+          <button className={chip(warnings)} aria-pressed={warnings} onClick={() => setWarnings(!warnings)}>
+            {t("review.events.warnings")}
+          </button>
+          {compact && (
+            <button className={chip(inView)} aria-pressed={inView} title={t("review.events.inViewTip")} onClick={() => setInView(!inView)}>
+              {t("review.events.inView")}
+            </button>
+          )}
+          <label className={`relative min-w-0 ${compact ? "flex-1" : "w-[220px]"}`}>
+            <Search size={11} className="absolute start-1.5 top-1/2 -translate-y-1/2 text-dim" />
+            <input className="input w-full h-5 ps-5 text-[11px]" placeholder={t("review.events.search")} aria-label={t("review.events.search")} value={text} onChange={(e) => setText(e.target.value)} />
+          </label>
+        </div>
+      )}
       {list.length === 0 ? (
-        <p className="text-[11.5px] text-dim px-1">{t("review.events.none")}</p>
+        <p className={`text-[11.5px] text-dim ${compact ? "px-2 py-1.5" : "px-1"}`}>{t(all ? "review.events.noMatch" : "review.events.none")}</p>
       ) : (
         <div className={`text-[11.5px] ${compact ? "" : "rounded-lg border border-line"}`}>
-          {list.map((e, i) => {
-            const sev = eventSeverity(e);
-            return (
-              <button key={i} className="w-full flex items-start gap-2 px-2 py-[3px] text-start hover:bg-raised/60" onClick={() => go(e.t)}>
-                <span className="num text-dim w-14 shrink-0">{fmtLogTime(e.t)}</span>
-                <span className={`flex-1 min-w-0 ${sev === 2 ? "text-bad" : sev === 1 ? "text-warn" : "text-muted"}`}>{eventText(e)}</span>
-              </button>
-            );
-          })}
+          <EventRows list={list} />
         </div>
       )}
     </div>

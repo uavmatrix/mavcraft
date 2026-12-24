@@ -4,7 +4,6 @@
   "close": "Închide jurnalul",
   "loading": "Se deschide {{name}}…",
   "exported": "{{format}} salvat",
-  "exportTip": "Salvează traseul de zbor pentru Google Earth (KML) sau unelte de cartografiere (GPX)",
   "tabs": {
     "graph": "Grafic",
     "report": "Raport",
@@ -30,13 +29,15 @@
     "fitYTip": "Încadrează din nou axele valorilor pe date (dublu clic pe o axă pentru una singură)",
     "help": {
       "title": "Mouse și taste",
+      "pin": "Clic: păstrează cursorul acolo",
       "drag": "Trage: mărește un interval de timp",
       "box": "Shift + trage: mărește o zonă (timp și valori)",
       "wheel": "Derulare: mărește timpul · Shift + derulare: deplasează-te",
       "values": "Derulează sau trage pe o axă, sau Alt + derulare: mărește sau mută valorile",
       "pan": "Trage cu click-dreapta sau mijlocul, Ctrl + trage sau Space + trage: deplasare",
       "back": "Click-dreapta sau Backspace: înapoi · dublu clic: tot zborul",
-      "keys": "← → mută · + − mărește · Home: tot zborul"
+      "keys": "← → mută · + − mărește · Home: tot zborul",
+      "page": "F: ecran complet · G: doar graficul · M: măsoară"
     }
   },
   "presets": {
@@ -153,7 +154,12 @@
     "title_one": "{{count}} eveniment",
     "title_other": "{{count}} de evenimente",
     "none": "Niciun eveniment în acest jurnal.",
-    "title_few": "{{count}} evenimente"
+    "title_few": "{{count}} evenimente",
+    "noMatch": "Niciun mesaj nu se potrivește.",
+    "warnings": "Avertismente",
+    "inView": "În vizualizare",
+    "inViewTip": "Doar mesajele din intervalul arătat de grafic",
+    "search": "Caută în mesaje"
   },
   "check": {
     "vibration": {
@@ -302,5 +308,47 @@
       "badExif": "informațiile fotografiei (EXIF) nu pot fi citite",
       "exifTooBig": "nu este loc pentru o poziție în informațiile fotografiei (EXIF)"
     }
+  },
+  "layout": {
+    "both": "Grafic și hartă",
+    "graph": "Doar graficul (G)",
+    "map": "Doar harta",
+    "menu": "Alege panourile",
+    "panel": {
+      "fields": "Lista de câmpuri",
+      "map": "Hartă",
+      "messages": "Mesaje"
+    },
+    "below": "Harta sub grafic",
+    "marks": "Evenimente pe grafic",
+    "reset": "Resetează aspectul"
+  },
+  "full": {
+    "on": "Ecran complet (F)",
+    "off": "Ieși din ecran complet (Esc)"
+  },
+  "save": {
+    "menu": "Salvează",
+    "tip": "Salvează imagini, valori sau traseul de zbor",
+    "view": "Imaginea acestei vizualizări (PNG)",
+    "graph": "Imaginea graficului (PNG)",
+    "copy": "Copiază imaginea",
+    "copied": "Imagine copiată",
+    "copyFailed": "Imaginea nu a putut fi copiată. Salveaz-o în schimb.",
+    "csv": "Valorile vizibile (CSV)",
+    "csvMeasured": "Valorile de la A la B (CSV)",
+    "kml": "Traseul de zbor pentru Google Earth (KML)",
+    "gpx": "Traseul de zbor pentru instrumente de cartografiere (GPX)"
+  },
+  "measure": {
+    "tip": "Măsoară între două momente (M)",
+    "first": "Dă clic pe primul moment din grafic.",
+    "second": "Dă clic pe al doilea moment.",
+    "min": "Minim",
+    "mean": "Medie",
+    "max": "Maxim"
+  },
+  "map": {
+    "fit": "Arată tot traseul"
   }
 }

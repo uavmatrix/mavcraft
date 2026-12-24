@@ -4,7 +4,6 @@
   "close": "Fermer le journal",
   "loading": "Ouverture de {{name}}…",
   "exported": "{{format}} enregistré",
-  "exportTip": "Enregistrer la trajectoire de vol pour Google Earth (KML) ou les outils de cartographie (GPX)",
   "tabs": {
     "graph": "Graphe",
     "report": "Rapport",
@@ -30,13 +29,15 @@
     "fitYTip": "Réajuster les axes de valeurs aux données (double-clic sur un axe pour un seul)",
     "help": {
       "title": "Souris et clavier",
+      "pin": "Clic : garder le curseur à cet endroit",
       "drag": "Glisser : zoomer sur une plage de temps",
       "box": "Maj+glisser : zoomer sur un rectangle (temps et valeurs)",
       "wheel": "Molette : zoom du temps · Maj+molette : déplacer",
       "values": "Molette ou glisser sur un axe, ou Alt+molette : zoomer ou déplacer les valeurs",
       "pan": "Glisser clic droit ou milieu, Ctrl+glisser ou Espace+glisser : déplacer",
       "back": "Clic droit ou Retour arrière : retour · double-clic : tout le vol",
-      "keys": "← → déplacer · + − zoomer · Début : tout le vol"
+      "keys": "← → déplacer · + − zoomer · Début : tout le vol",
+      "page": "F : plein écran · G : graphe seul · M : mesurer"
     }
   },
   "presets": {
@@ -153,7 +154,12 @@
     "title_one": "{{count}} événement",
     "title_other": "{{count}} événements",
     "none": "Aucun événement dans ce journal.",
-    "title_many": "{{count}} événements"
+    "title_many": "{{count}} événements",
+    "noMatch": "Aucun message ne correspond.",
+    "warnings": "Alertes",
+    "inView": "Affichés",
+    "inViewTip": "Seulement les messages de la période affichée par le graphe",
+    "search": "Rechercher dans les messages"
   },
   "check": {
     "vibration": {
@@ -302,5 +308,47 @@
       "badExif": "les informations de la photo (EXIF) sont illisibles",
       "exifTooBig": "pas de place pour une position dans les informations de la photo (EXIF)"
     }
+  },
+  "layout": {
+    "both": "Graphe et carte",
+    "graph": "Graphe seul (G)",
+    "map": "Carte seule",
+    "menu": "Choisir les panneaux",
+    "panel": {
+      "fields": "Liste des champs",
+      "map": "Carte",
+      "messages": "Messages"
+    },
+    "below": "Carte sous le graphe",
+    "marks": "Événements sur le graphe",
+    "reset": "Réinitialiser la disposition"
+  },
+  "full": {
+    "on": "Plein écran (F)",
+    "off": "Quitter le plein écran (Échap)"
+  },
+  "save": {
+    "menu": "Enregistrer",
+    "tip": "Enregistrer des images, des valeurs ou la trajectoire",
+    "view": "Image de cette vue (PNG)",
+    "graph": "Image du graphe (PNG)",
+    "copy": "Copier l'image",
+    "copied": "Image copiée",
+    "copyFailed": "L'image n'a pas pu être copiée. Enregistrez-la plutôt.",
+    "csv": "Valeurs affichées (CSV)",
+    "csvMeasured": "Valeurs de A à B (CSV)",
+    "kml": "Trajectoire pour Google Earth (KML)",
+    "gpx": "Trajectoire pour outils cartographiques (GPX)"
+  },
+  "measure": {
+    "tip": "Mesurer entre deux instants (M)",
+    "first": "Cliquez sur le premier instant dans le graphe.",
+    "second": "Cliquez sur le second instant.",
+    "min": "Minimum",
+    "mean": "Moyenne",
+    "max": "Maximum"
+  },
+  "map": {
+    "fit": "Afficher toute la trajectoire"
   }
 }

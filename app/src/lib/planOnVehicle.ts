@@ -60,6 +60,9 @@ export function planSignature(items: MissionItem[]): string {
   return items.slice(1).map(itemKey).join(";");
 }
 
+/** Whether `sysid` holds exactly this plan, so that a row number here means the same item there. */
+export const holdsPlan = (synced: PlanOnVehicleState["synced"], sysid: number | undefined, items: MissionItem[]) => sysid !== undefined && synced[sysid]?.sig === planSignature(items);
+
 export type SyncView =
   | { kind: "writing" }
   | { kind: "failed"; failure: WriteFailure }

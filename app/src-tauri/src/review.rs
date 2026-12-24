@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex};
 use mavcraft_core::review::analysis::{self, Report};
 use mavcraft_core::review::geotag::{self, Mode, Photo, Preview, Written};
 use mavcraft_core::review::{
-    export, summary, Decimated, LogInfo, LogSummary, ReviewError, ReviewLog, Track,
+    export, summary, Decimated, LogInfo, LogSummary, Measure, ReviewError, ReviewLog, Track,
 };
 use serde::{Deserialize, Serialize};
 use tauri::{State, WebviewWindow};
@@ -195,6 +195,25 @@ pub async fn review_series(
     .await
 }
 
+/// Several fields at `t0` and `t1`, and what they did between.
+#[tauri::command]
+pub async fn review_measure(
+    state: State<'_, ReviewState>,
+    series: Vec<SeriesReq>,
+    t0: f64,
+    t1: f64,
+    generation: Option<u64>,
+) -> CmdResult<Vec<Option<Measure>>> {
+    let log = current(&state, generation)?;
+    off_thread(move || {
+        Ok(series
+            .iter()
+            .map(|s| log.measure(&s.key, &s.field, t0, t1))
+            .collect())
+    })
+    .await
+}
+
 #[tauri::command]
 pub fn review_track(
     state: State<'_, ReviewState>,
@@ -267,6 +286,67 @@ pub async fn review_export(
     })
     .await?;
     Ok(true)
+}
+
+/// A save dialog for `name`, starting in the folder of the open log.
+async fn save_beside_log(log: &ReviewLog, name: String, kind: &str, ext: &str) -> Option<PathBuf> {
+    let mut dlg = crate::dialog::AsyncFileDialog::new()
+        .set_file_name(name)
+        .add_filter(kind, &[ext]);
+    if let Some(d) = PathBuf::from(&log.info().path).parent() {
+        dlg = dlg.set_directory(d);
+    }
+    let file = dlg.save_file().await?;
+    Some(file.path().to_path_buf())
+}
+
+/// Save every sample of the graphed fields in `[t0, t1]` as CSV. Returns the
+/// file written, or None when cancelled.
+#[tauri::command]
+pub async fn review_csv(
+    state: State<'_, ReviewState>,
+    name: String,
+    series: Vec<SeriesReq>,
+    t0: f64,
+    t1: f64,
+    generation: Option<u64>,
+) -> CmdResult<Option<String>> {
+    let log = current(&state, generation)?;
+    let Some(out) = save_beside_log(&log, name, "CSV", "csv").await else {
+        return Ok(None);
+    };
+    let path = out.to_string_lossy().into_owned();
+    off_thread(move || {
+        let fields: Vec<(String, String)> = series.into_iter().map(|s| (s.key, s.field)).collect();
+        let f = std::fs::File::create(&out).map_err(io_err)?;
+        let mut w = std::io::BufWriter::new(f);
+        export::csv(&log, &fields, t0, t1, &mut w).map_err(io_err)?;
+        std::io::Write::flush(&mut w).map_err(io_err)
+    })
+    .await?;
+    Ok(Some(path))
+}
+
+/// Save a picture (PNG, base64) the UI drew of the open log. Returns the file
+/// written, or None when cancelled.
+#[tauri::command]
+pub async fn review_picture(
+    state: State<'_, ReviewState>,
+    name: String,
+    png: String,
+    generation: Option<u64>,
+) -> CmdResult<Option<String>> {
+    use base64::Engine as _;
+    let log = current(&state, generation)?;
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(png)
+        .map_err(io_err)?;
+    let Some(out) = save_beside_log(&log, name, "PNG", "png").await else {
+        return Ok(None);
+    };
+    let path = out.to_string_lossy().into_owned();
+    off_thread(move || std::fs::write(&out, bytes).map_err(io_err)).await?;
+    Ok(Some(path))
 }
 
 #[tauri::command]

@@ -4,7 +4,6 @@
   "close": "Napló bezárása",
   "loading": "{{name}} megnyitása…",
   "exported": "{{format}} mentve",
-  "exportTip": "A repülési útvonal mentése Google Earth-höz (KML) vagy térképező eszközökhöz (GPX)",
   "tabs": {
     "graph": "Grafikon",
     "report": "Jelentés",
@@ -30,13 +29,15 @@
     "fitYTip": "Az értéktengelyek újraillesztése az adatokhoz (dupla kattintás egy tengelyen az egyhez)",
     "help": {
       "title": "Egér és billentyűk",
+      "pin": "Kattintás: a kurzor ott marad",
       "drag": "Húzás: nagyítás egy időtartományra",
       "box": "Shift-húzás: nagyítás egy téglalapra (idő és értékek)",
       "wheel": "Görgetés: időnagyítás · Shift-görgetés: mozgatás",
       "values": "Görgetés vagy húzás egy tengelyen, vagy Alt-görgetés: értékek nagyítása vagy mozgatása",
       "pan": "Jobb- vagy középső gombbal húzva, Ctrl-húzással vagy Space-húzással: mozgatás",
       "back": "Jobb klikk vagy Backspace: vissza · dupla kattintás: teljes repülés",
-      "keys": "← → mozgatás · + − nagyítás · Home: teljes repülés"
+      "keys": "← → mozgatás · + − nagyítás · Home: teljes repülés",
+      "page": "F: teljes képernyő · G: csak grafikon · M: mérés"
     }
   },
   "presets": {
@@ -152,7 +153,12 @@
   "events": {
     "title_one": "{{count}} esemény",
     "title_other": "{{count}} esemény",
-    "none": "Nincsenek események ebben a naplóban."
+    "none": "Nincsenek események ebben a naplóban.",
+    "noMatch": "Nincs egyező üzenet.",
+    "warnings": "Figyelmeztetések",
+    "inView": "Látható",
+    "inViewTip": "Csak a grafikonon látható idő üzenetei",
+    "search": "Keresés az üzenetekben"
   },
   "check": {
     "vibration": {
@@ -296,5 +302,47 @@
       "badExif": "a fénykép adatai (EXIF) nem olvashatók",
       "exifTooBig": "a fénykép adataiban (EXIF) nincs hely a pozíciónak"
     }
+  },
+  "layout": {
+    "both": "Grafikon és térkép",
+    "graph": "Csak grafikon (G)",
+    "map": "Csak térkép",
+    "menu": "Panelek kiválasztása",
+    "panel": {
+      "fields": "Mezőlista",
+      "map": "Térkép",
+      "messages": "Üzenetek"
+    },
+    "below": "Térkép a grafikon alatt",
+    "marks": "Események a grafikonon",
+    "reset": "Elrendezés visszaállítása"
+  },
+  "full": {
+    "on": "Teljes képernyő (F)",
+    "off": "Kilépés a teljes képernyőből (Esc)"
+  },
+  "save": {
+    "menu": "Mentés",
+    "tip": "Képek, értékek vagy a repülési útvonal mentése",
+    "view": "Kép erről a nézetről (PNG)",
+    "graph": "Kép a grafikonról (PNG)",
+    "copy": "Kép másolása",
+    "copied": "Kép másolva",
+    "copyFailed": "A képet nem sikerült másolni. Mentse inkább.",
+    "csv": "Látható értékek (CSV)",
+    "csvMeasured": "Értékek A-tól B-ig (CSV)",
+    "kml": "Repülési útvonal a Google Earthhöz (KML)",
+    "gpx": "Repülési útvonal térképes eszközökhöz (GPX)"
+  },
+  "measure": {
+    "tip": "Mérés két időpont között (M)",
+    "first": "Kattintson az első időpontra a grafikonon.",
+    "second": "Kattintson a második időpontra.",
+    "min": "Legkisebb",
+    "mean": "Átlag",
+    "max": "Legnagyobb"
+  },
+  "map": {
+    "fit": "Teljes útvonal megjelenítése"
   }
 }

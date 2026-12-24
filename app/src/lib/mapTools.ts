@@ -8,6 +8,7 @@ import { core } from "./core";
 import { openPreview, runPlan, useFleet, vehicleName } from "./fleet";
 import { formationWingmen } from "./formation";
 import { MAX_ORBIT_RADIUS, MIN_ORBIT_RADIUS, planAction, type ActionKind, type PlanOptions } from "./fleetPlan";
+import { holdsPlan, usePlanOnVehicle } from "./planOnVehicle";
 import { guarded } from "./safety";
 import { live, useApp } from "./store";
 
@@ -328,6 +329,19 @@ export function mapTargets(): number[] {
   }
   const active = f.vehicles.find((v) => v.active)?.sysid ?? live.t?.sysid;
   return active && present.includes(active) ? [active] : [];
+}
+
+/**
+ * Jump to row `seq` of the plan on screen, on vehicles that hold exactly this
+ * plan: with changes that aren't written, the vehicle's own item `seq` is
+ * another place.
+ */
+export function jumpToRow(seq: number) {
+  const to = mapTargets();
+  const { synced } = usePlanOnVehicle.getState();
+  const { mission, toast } = useApp.getState();
+  if (!to.every((s) => holdsPlan(synced, s, mission))) return toast("info", t("wpMenu.writeFirst"));
+  mapCommand("missionCurrent", { seq }, false, to);
 }
 
 /**

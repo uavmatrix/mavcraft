@@ -18,8 +18,8 @@
   "undo": "Anulează ultima scriere",
   "undoHelp": "Pune la verificare valorile dinainte de ultima scriere",
   "flag": {
-    "hard": "În afara a ceea ce acceptă vehiculul ({{lo}} până la {{hi}} {{unit}})",
-    "safe": "În afara intervalului obișnuit ({{lo}} până la {{hi}} {{unit}})",
+    "hard": "În afara a ceea ce acceptă vehiculul ({{lo}} până la {{hi}})",
+    "safe": "În afara intervalului obișnuit ({{lo}} până la {{hi}})",
     "jump": "Cu mai mult de 50% față de valoarea curentă",
     "sign": "Schimbă semnul"
   },

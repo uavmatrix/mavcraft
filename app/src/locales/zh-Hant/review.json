@@ -4,7 +4,6 @@
   "close": "關閉日誌",
   "loading": "正在開啟 {{name}}…",
   "exported": "已儲存 {{format}}",
-  "exportTip": "將飛行路徑儲存為 Google Earth (KML) 或地圖工具 (GPX) 可用的格式",
   "tabs": {
     "graph": "圖表",
     "report": "報告",
@@ -30,13 +29,15 @@
     "fitYTip": "重新讓數值軸配合資料（雙擊某個軸只調整該軸）",
     "help": {
       "title": "滑鼠與按鍵",
+      "pin": "按一下：將游標固定在該處",
       "drag": "拖曳：放大時間範圍",
       "box": "Shift+拖曳：放大框選區域（時間與數值）",
       "wheel": "捲動：縮放時間 · Shift+捲動：平移",
       "values": "在軸上捲動或拖曳，或 Alt+捲動：縮放或移動數值",
       "pan": "右鍵或中鍵拖曳、Ctrl+拖曳或空白鍵+拖曳：平移",
       "back": "右鍵或退格鍵：返回 · 雙擊：整個飛行",
-      "keys": "← → 平移 · + − 縮放 · Home：整個飛行"
+      "keys": "← → 平移 · + − 縮放 · Home：整個飛行",
+      "page": "F：全螢幕 · G：僅圖表 · M：測量"
     }
   },
   "presets": {
@@ -151,7 +152,12 @@
   },
   "events": {
     "title_other": "{{count}} 個事件",
-    "none": "此日誌中沒有事件。"
+    "none": "此日誌中沒有事件。",
+    "noMatch": "沒有符合的訊息。",
+    "warnings": "警告",
+    "inView": "目前檢視",
+    "inViewTip": "僅顯示圖表所示時間內的訊息",
+    "search": "搜尋訊息"
   },
   "check": {
     "vibration": {
@@ -290,5 +296,47 @@
       "badExif": "無法讀取照片資訊（EXIF）",
       "exifTooBig": "照片資訊（EXIF）中沒有空間寫入位置"
     }
+  },
+  "layout": {
+    "both": "圖表和地圖",
+    "graph": "僅圖表 (G)",
+    "map": "僅地圖",
+    "menu": "選擇面板",
+    "panel": {
+      "fields": "欄位清單",
+      "map": "地圖",
+      "messages": "訊息"
+    },
+    "below": "地圖在圖表下方",
+    "marks": "在圖表上顯示事件",
+    "reset": "重設版面配置"
+  },
+  "full": {
+    "on": "全螢幕 (F)",
+    "off": "離開全螢幕 (Esc)"
+  },
+  "save": {
+    "menu": "儲存",
+    "tip": "儲存圖片、數值或飛行路徑",
+    "view": "此檢視的圖片 (PNG)",
+    "graph": "圖表的圖片 (PNG)",
+    "copy": "複製圖片",
+    "copied": "圖片已複製",
+    "copyFailed": "無法複製圖片，請改為儲存。",
+    "csv": "目前顯示的數值 (CSV)",
+    "csvMeasured": "從 A 到 B 的數值 (CSV)",
+    "kml": "用於 Google Earth 的飛行路徑 (KML)",
+    "gpx": "用於地圖工具的飛行路徑 (GPX)"
+  },
+  "measure": {
+    "tip": "測量兩個時刻之間 (M)",
+    "first": "在圖表上點擊第一個時刻。",
+    "second": "點擊第二個時刻。",
+    "min": "最低",
+    "mean": "平均",
+    "max": "最高"
+  },
+  "map": {
+    "fit": "顯示整條路徑"
   }
 }

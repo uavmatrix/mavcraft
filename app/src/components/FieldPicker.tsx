@@ -9,6 +9,7 @@ import { FIELDS, field, fieldLabel, fmtValue, isMav, mavKey, MAV } from "../lib/
 import { mavCatalog, type MsgFields } from "../lib/mavFields";
 import { namedValueName } from "../lib/status";
 import { driverMsgValue } from "../lib/driverKeys";
+import { placedAt } from "../lib/placed";
 import { live } from "../lib/store";
 
 /** Rows shown at most while searching, to keep typing instant. */
@@ -220,7 +221,7 @@ export function PickerPanel({
       ref={panel}
       data-field-picker
       className="fixed z-2300 panel flex flex-col shadow-[0_12px_32px_rgba(0,0,0,.5)]"
-      style={{ left: pos?.x ?? 0, top: pos?.y ?? 0, width: W, maxHeight: H, visibility: pos ? "visible" : "hidden" }}
+      style={{ ...placedAt(pos), width: W, maxHeight: H }}
       onPointerDown={(e) => e.stopPropagation()}
       onMouseDown={(e) => e.stopPropagation()}
     >

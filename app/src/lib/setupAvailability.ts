@@ -77,7 +77,6 @@ const OFF: Partial<Record<Firmware, Partial<Record<HardwarePage, [string, number
   ardupilot: {
     // Off only when every battery monitor the vehicle has is off.
     battery: Array.from({ length: BATT_MAX }, (_, i): [string, number] => [`${battPrefix(i + 1)}_MONITOR`, 0]),
-    airspeed: [["ARSPD_TYPE", 0]],
     rangefinder: [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n): [string, number] => [`RNGFND${n}_TYPE`, 0]),
     flow: [["FLOW_TYPE", 0]],
     gimbal: [["MNT1_TYPE", 0]],
@@ -152,7 +151,10 @@ export function setupPageState(page: SetupPage, { fw, cls, params, wifiBridge = 
   if (!isHardware(page)) return { kind: "ok" };
 
   // Airspeed on a copter or rover: the sensor is optional, the page turns it on.
-  const applies = hardwarePageApplies(page, fw, cls, params, wifiBridge) || (page === "airspeed" && fw === "ardupilot" && params.ARSPD_TYPE !== undefined);
+  // While ARSPD_ENABLE is 0 the vehicle doesn't list ARSPD_TYPE at all.
+  const airspeed = page === "airspeed" && fw === "ardupilot" ? (params.ARSPD_TYPE ?? params.ARSPD_ENABLE) : undefined;
+  if (airspeed) return params.ARSPD_ENABLE?.value === 0 || airspeed.value === 0 ? { kind: "off" } : { kind: "ok" };
+  const applies = hardwarePageApplies(page, fw, cls, params, wifiBridge);
   if (applies) return switchedOff(page, fw, params) ? { kind: "off" } : { kind: "ok" };
   const why = whyNot(page, fw, cls, params);
   const goto = setupPageGoto(page, fw);

@@ -150,6 +150,9 @@ describe("assistant tools", () => {
     expect(runTool("change_setting", { id: "app.theme", value: "dark", why: "" }, ctx())).toMatchObject({ content: { unchanged: true } });
     expect(runTool("change_setting", { id: "app.theme", value: "dark", why: "" }, ctx()).proposal).toBeUndefined();
     expect(runTool("show_setting", { label: "dark map" }, ctx()).proposal).toEqual({ kind: "open", drawer: "map", label: "Dark map" });
+    // Its section too, for a label that is in the drawer twice.
+    const two = ctx({ settingsIndex: [{ drawer: "alerts", label: "Battery low", fold: "alerts.thresholds" }] });
+    expect(runTool("show_setting", { label: "Battery low" }, two).proposal).toEqual({ kind: "open", drawer: "alerts", label: "Battery low", fold: "alerts.thresholds" });
     // A built-in plugin's setting opens that plugin's page, not the drawer it used to be in.
     const agent = { ...ctx(), settingsIndex: [{ drawer: "app" as const, label: "Agent control", plugin: "com.uavmatrix.agent-mcp" }] };
     expect(runTool("show_setting", { label: "agent control" }, agent).proposal).toEqual({ kind: "open", drawer: "app", label: "Agent control", plugin: "com.uavmatrix.agent-mcp" });

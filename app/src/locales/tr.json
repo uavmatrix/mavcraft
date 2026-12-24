@@ -4235,7 +4235,7 @@
       "rc_override": "RC_CHANNELS_OVERRIDE: kanal başına PWM, en fazla 18 kanal (ArduPilot).",
       "manual_control": "MANUAL_CONTROL: roll, pitch, gaz, yaw, ek eksenler ve düğmeler (PX4, ArduSub)."
     },
-    "myGcsWarn": "Bu araç yalnızca yer kontrol kimliği {{id}} (SYSID_MYGCS) üzerinden RC geçersiz kılmayı kabul ediyor. Bu uygulama 255'tir: SYSID_MYGCS değerini 255 yapın.",
+    "myGcsWarn": "Bu araç yalnızca yer kontrol kimliği {{id}} (SYSID_MYGCS) üzerinden RC geçersiz kılmayı kabul ediyor. Bu uygulama {{ours}}'tir: SYSID_MYGCS değerini {{ours}} yapın.",
     "px4InputWarn": "COM_RC_IN_MODE bu şekilde ayarlıyken PX4 joystick girişini yok sayar.",
     "px4Allow": "RC ve joystick'e izin ver",
     "rate": "Hız",

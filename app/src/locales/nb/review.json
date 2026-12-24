@@ -4,7 +4,6 @@
   "close": "Lukk logg",
   "loading": "Åpner {{name}}…",
   "exported": "{{format}} lagret",
-  "exportTip": "Lagre flybanen for Google Earth (KML) eller kartverktøy (GPX)",
   "tabs": {
     "graph": "Graf",
     "report": "Rapport",
@@ -30,13 +29,15 @@
     "fitYTip": "Tilpass verdiaksene til dataene igjen (dobbeltklikk en akse for én)",
     "help": {
       "title": "Mus og taster",
+      "pin": "Klikk: hold markøren der",
       "drag": "Dra: zoom til et tidsområde",
       "box": "Shift-dra: zoom til en boks (tid og verdier)",
       "wheel": "Rull: zoom tid · Shift-rull: flytt langs",
       "values": "Rull eller dra på en akse, eller Alt-rull: zoom eller flytt verdier",
       "pan": "Høyre- eller midtknapp-dra, Ctrl-dra eller Mellomrom-dra: panorer",
       "back": "Høyreklikk eller Backspace: tilbake · dobbeltklikk: hele flyvningen",
-      "keys": "← → flytt · + − zoom · Home: hele flyvningen"
+      "keys": "← → flytt · + − zoom · Home: hele flyvningen",
+      "page": "F: fullskjerm · G: bare graf · M: mål"
     }
   },
   "presets": {
@@ -152,7 +153,12 @@
   "events": {
     "title_one": "{{count}} hendelse",
     "title_other": "{{count}} hendelser",
-    "none": "Ingen hendelser i denne loggen."
+    "none": "Ingen hendelser i denne loggen.",
+    "noMatch": "Ingen meldinger passer.",
+    "warnings": "Advarsler",
+    "inView": "I visningen",
+    "inViewTip": "Bare meldinger fra tiden grafen viser",
+    "search": "Søk i meldinger"
   },
   "check": {
     "vibration": {
@@ -296,5 +302,47 @@
       "badExif": "bildeinformasjonen (EXIF) kan ikke leses",
       "exifTooBig": "det er ikke plass til en posisjon i bildeinformasjonen (EXIF)"
     }
+  },
+  "layout": {
+    "both": "Graf og kart",
+    "graph": "Bare graf (G)",
+    "map": "Bare kart",
+    "menu": "Velg paneler",
+    "panel": {
+      "fields": "Feltliste",
+      "map": "Kart",
+      "messages": "Meldinger"
+    },
+    "below": "Kart under grafen",
+    "marks": "Hendelser på grafen",
+    "reset": "Tilbakestill oppsett"
+  },
+  "full": {
+    "on": "Fullskjerm (F)",
+    "off": "Avslutt fullskjerm (Esc)"
+  },
+  "save": {
+    "menu": "Lagre",
+    "tip": "Lagre bilder, verdier eller flyruten",
+    "view": "Bilde av denne visningen (PNG)",
+    "graph": "Bilde av grafen (PNG)",
+    "copy": "Kopier bilde",
+    "copied": "Bildet er kopiert",
+    "copyFailed": "Bildet kunne ikke kopieres. Lagre det i stedet.",
+    "csv": "Verdier i visningen (CSV)",
+    "csvMeasured": "Verdier fra A til B (CSV)",
+    "kml": "Flyrute for Google Earth (KML)",
+    "gpx": "Flyrute for kartverktøy (GPX)"
+  },
+  "measure": {
+    "tip": "Mål mellom to tidspunkter (M)",
+    "first": "Klikk på det første tidspunktet i grafen.",
+    "second": "Klikk på det andre tidspunktet.",
+    "min": "Laveste",
+    "mean": "Snitt",
+    "max": "Høyeste"
+  },
+  "map": {
+    "fit": "Vis hele ruten"
   }
 }
