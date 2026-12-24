@@ -168,6 +168,8 @@ function Detail({ l }: { l: Listing }) {
   const armed = useFleet((s) => s.vehicles.some((v) => v.armed));
   const m = l.manifest;
   const inst = l.installed;
+  // Its manifest can't be read: only the reason and what turns it off are known.
+  const unread = !!inst && !inst.manifest && !l.entry;
   const kindNote = t(`plugins.kind.${kindKey(m)}`);
   return (
     <div className="flex flex-col gap-2.5 p-3 min-w-0" data-testid="plugin-detail">
@@ -237,25 +239,33 @@ function Detail({ l }: { l: Listing }) {
       {m.kind === "driver" && <PluginDriver m={m} installed={!!inst} />}
       {isHelper(m) && <PluginNative m={m} installed={!!inst} />}
       {inst?.manifest && (inst.manifest.kind === "ui" || isHelper(inst.manifest)) && flies(inst.manifest) && <PluginFlightAccess inst={inst} />}
-      <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">{t("plugins.permissions")}</div>
-      <div className="flex flex-col gap-1.5">
-        {sortedPerms(m).map((p) => (
-          <PermLine key={p} p={p} m={m} />
-        ))}
-        {m.permissions.length === 0 && <div className="text-[11.5px] text-muted">{t("plugins.install.nothing")}</div>}
-      </div>
+      {!unread && (
+        <>
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-dim">{t("plugins.permissions")}</div>
+          <div className="flex flex-col gap-1.5">
+            {sortedPerms(m).map((p) => (
+              <PermLine key={p} p={p} m={m} />
+            ))}
+            {m.permissions.length === 0 && <div className="text-[11.5px] text-muted">{t("plugins.install.nothing")}</div>}
+          </div>
+        </>
+      )}
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[11px] text-muted mt-1">
         <dt className="text-dim">{t("plugins.info.version")}</dt>
         <dd className="num">
           {inst ? inst.version : m.version}
           {m.mavcraft ? ` · ${t("plugins.info.needs", { req: m.mavcraft })}` : ""}
         </dd>
-        <dt className="text-dim">{t("plugins.info.kind")}</dt>
-        <dd>{kindNote}</dd>
-        <dt className="text-dim">{t("plugins.info.licence")}</dt>
-        <dd>{m.license}</dd>
-        <dt className="text-dim">{t("plugins.info.worksWith")}</dt>
-        <dd>{[...m.vehicles.map((v) => t(`plugins.veh.${v}`)), ...m.firmware.map((f) => t(`plugins.fw.${f}`))].join(", ") || t("plugins.info.any")}</dd>
+        {!unread && (
+          <>
+            <dt className="text-dim">{t("plugins.info.kind")}</dt>
+            <dd>{kindNote}</dd>
+            <dt className="text-dim">{t("plugins.info.licence")}</dt>
+            <dd>{m.license}</dd>
+            <dt className="text-dim">{t("plugins.info.worksWith")}</dt>
+            <dd>{[...m.vehicles.map((v) => t(`plugins.veh.${v}`)), ...m.firmware.map((f) => t(`plugins.fw.${f}`))].join(", ") || t("plugins.info.any")}</dd>
+          </>
+        )}
         <dt className="text-dim">{t("plugins.info.id")}</dt>
         <dd className="font-mono text-[10.5px] break-all">{m.id}</dd>
       </dl>
