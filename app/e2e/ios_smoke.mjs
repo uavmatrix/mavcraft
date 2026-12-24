@@ -156,13 +156,15 @@ async function check(what, run) {
     return true;
   } catch (e) {
     mark(what, e);
-    await shot(`failed-${what}`).catch((x) => console.log(String(x)));
+    await shot(`failed-${what}`);
     return false;
   }
 }
 
 let id = "";
-async function shot(what) {
+/** A picture for whoever reads the log. On a busy Mac it can fail, which says nothing about the app. */
+const shot = (what) => picture(what).catch((e) => console.log(`no picture of ${what}: ${e.message}`));
+async function picture(what) {
   const png = join(out, `${DEVICE.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/-$/, "")}-${what}.png`);
   await sim("io", id, "screenshot", png);
   await toLog(png);
@@ -191,7 +193,7 @@ const FACTS = `
   const r = document.getElementById("root").getBoundingClientRect();
   const avc = "VideoDecoder" in window && (await VideoDecoder.isConfigSupported({ codec: "avc1.42e01f" })).supported;
   const d = document.documentElement.dataset;
-  return { ua: navigator.userAgent, page: [innerWidth, innerHeight], safe, env, native, root: [r.top, innerWidth - r.right, innerHeight - r.bottom, r.left], ios: "ios" in d, phone: "phone" in d, avc, webgl2: !!document.createElement("canvas").getContext("webgl2") };`;
+  return { ua: navigator.userAgent, page: [innerWidth, innerHeight], screen: [screen.width, screen.height].sort((a, b) => b - a), safe, env, native, root: [r.top, innerWidth - r.right, innerHeight - r.bottom, r.left], ios: "ios" in d, phone: "phone" in d, avc, webgl2: !!document.createElement("canvas").getContext("webgl2") };`;
 
 async function main() {
   const iphone = DEVICE.startsWith("iPhone");
@@ -220,6 +222,7 @@ async function main() {
     if (!facts.ios) problems.push("not recognised as an iPhone or iPad");
     if (facts.phone !== iphone) problems.push("phone and tablet mixed up");
     if (facts.page[0] < facts.page[1]) problems.push("not in landscape");
+    if (facts.page.some((x, i) => x !== facts.screen[i])) problems.push("the page doesn't fill the screen");
     if (facts.root.some((x, i) => Math.abs(x - facts.safe[i]) > 1)) problems.push("the app doesn't fill the safe area");
     if (iphone && !(facts.safe[1] && facts.safe[3])) problems.push("no safe area at the camera cutout");
     if (!facts.avc) problems.push("no H.264 decoder");
@@ -241,9 +244,9 @@ async function main() {
  */
 async function link(pid, kids) {
   kids.push(spawn(vehicle, ["14550", "1"], { stdio: "ignore" }));
-  const picture = "testsrc2=size=1280x720:rate=15";
+  const source = "testsrc2=size=1280x720:rate=15";
   const codec = ["-c:v", "libx264", "-preset", "ultrafast", "-tune", "zerolatency", "-profile:v", "baseline", "-pix_fmt", "yuv420p", "-g", "15", "-b:v", "2500k"];
-  kids.push(spawn("ffmpeg", ["-loglevel", "error", "-re", "-f", "lavfi", "-i", picture, ...codec, "-bsf:v", "dump_extra", "-f", "rtp", "rtp://127.0.0.1:5600?pkt_size=1200"], { stdio: ["ignore", "ignore", "inherit"] }));
+  kids.push(spawn("ffmpeg", ["-loglevel", "error", "-re", "-f", "lavfi", "-i", source, ...codec, "-bsf:v", "dump_extra", "-f", "rtp", "rtp://127.0.0.1:5600?pkt_size=1200"], { stdio: ["ignore", "ignore", "inherit"] }));
   const connected = await check("vehicle", () =>
     // It listens on UDP 14550 by itself; press Find vehicle if it doesn't yet.
     until("the vehicle", 60000, async () => {
@@ -278,6 +281,8 @@ async function link(pid, kids) {
 /** The demo flies, with its map, plan and camera picture. Apple's reviewer sees this. */
 async function demo() {
   const flies = await check("demo", async () => {
+    // As on a new phone: without the vehicle's video from before.
+    await page(`localStorage.clear()`);
     await launch("demo");
     await until("the demo", 40000, () =>
       page(`

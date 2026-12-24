@@ -12,6 +12,30 @@ pub fn keep_awake() {
     }
 }
 
+/// Gives the page the whole screen, from the first moment. By itself iOS keeps
+/// the strips of `safe_area` out of the page until it has read the page's
+/// `viewport-fit=cover`, and before iOS 26 a phone held upright at the start
+/// could lose a quarter of the height for good.
+pub fn fill_screen(app: &tauri::AppHandle) {
+    use objc2::msg_send;
+    use objc2::rc::Retained;
+    use objc2_ui_kit::{UIScrollView, UIScrollViewContentInsetAdjustmentBehavior, UIView};
+    use tauri::Manager;
+    let Some(main) = app.get_webview_window("main") else {
+        return log::warn!("fill screen: no window yet");
+    };
+    let done = main.with_webview(|w| {
+        // SAFETY: Tauri hands over its own WKWebView, a UIView, on the main
+        // thread, and `scrollView` is a WKWebView's documented property.
+        let scroll: Retained<UIScrollView> =
+            unsafe { msg_send![&*w.inner().cast::<UIView>(), scrollView] };
+        scroll.setContentInsetAdjustmentBehavior(UIScrollViewContentInsetAdjustmentBehavior::Never);
+    });
+    if let Err(e) = done {
+        log::warn!("fill screen: {e}");
+    }
+}
+
 /// The strips to keep clear at the top, right, bottom and left of the screen,
 /// in points, as iOS has them now (lib/safeArea.ts).
 #[tauri::command]

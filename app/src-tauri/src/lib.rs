@@ -2615,7 +2615,10 @@ pub fn run() {
             uavlink::init(app.handle());
             dialog::init(app.handle());
             #[cfg(target_os = "ios")]
-            ios::keep_awake();
+            {
+                ios::keep_awake();
+                ios::fill_screen(app.handle());
+            }
             // Open maximized, on the monitor the window-state plugin put it on.
             // A window closed in true full screen (F11) stays that way.
             #[cfg(desktop)]

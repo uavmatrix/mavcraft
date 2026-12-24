@@ -61,7 +61,7 @@ tauri-plugin-opener = "2"
 [target.'cfg(target_os = "ios")'.dependencies]
 # Same versions Tauri uses: keeps the screen on, and the safe area (ios.rs).
 objc2 = "0.6"
-objc2-ui-kit = { version = "0.3", default-features = false, features = ["std", "objc2-core-foundation", "UIApplication", "UIGeometry", "UIResponder", "UIView", "UIWindow"] }
+objc2-ui-kit = { version = "0.3", default-features = false, features = ["std", "objc2-core-foundation", "UIApplication", "UIGeometry", "UIResponder", "UIScrollView", "UIView", "UIWindow"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 # Same version Tauri uses: turns on camera access in the webview (capture devices)
