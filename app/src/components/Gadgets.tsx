@@ -20,6 +20,7 @@ import { useUnits } from "../lib/units";
 import { wrapCrossing } from "../lib/angles";
 import { setAttr, setStyle, setText } from "../lib/domWrite";
 import { live, useApp, type GadgetCfg, type GadgetKind } from "../lib/store";
+import { onEscape } from "../lib/onEscape";
 import { BOARD, SURFACE, destinations, fitOnBoard, moveGadget, surfaceEl } from "../lib/gadgetBoard";
 import { MoveButton } from "./GadgetMove";
 import { ORDER, VERTICAL, placementBounds, settle, useBlocker, useFloating } from "../lib/placement";
@@ -1548,7 +1549,11 @@ export function AddGadgetButton({ beside = false, inline = false }: { beside?: b
     }
     const onDown = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
     window.addEventListener("mousedown", onDown);
-    return () => window.removeEventListener("mousedown", onDown);
+    const offEscape = onEscape(() => setOpen(false));
+    return () => {
+      window.removeEventListener("mousedown", onDown);
+      offEscape();
+    };
   }, [open]);
   return (
     // Open, its menu goes over the video cards and the messages dock (z-650).
