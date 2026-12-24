@@ -236,14 +236,14 @@ async function main() {
   // A tap, then a long press, on the open map.
   const spot = await page(`const m=[...document.querySelectorAll(".leaflet-container")].sort((a,b)=>b.clientWidth-a.clientWidth)[0].getBoundingClientRect();return [m.x+m.width*0.45,m.y+m.height*0.6]`);
   console.log("## spot", spot, JSON.stringify(await touch(...spot))); await evs("tap on map");
-  await touch(...spot, 1500); await evs("long press on map"); await say("menu open", `return [...document.querySelectorAll('[role=menu]')].map((m)=>m.innerText.slice(0,200))`); await shot("longpress-map");
+  await touch(...spot, 1500); await evs("long press on map"); await say("menu open", `return [...document.querySelectorAll('[role=menu],.fixed.inset-0')].map((m)=>m.innerText.slice(0,200))`); await shot("longpress-map");
   // Keyboard in the Connections drawer.
   await tapOn(`[...document.querySelectorAll("header button")].pop().closest("header").querySelector("button[data-touch]")`); await sleep(1500); await shot("drawer");
   await tapOn(`[...document.querySelectorAll("input")].filter((i)=>!["checkbox","range"].includes(i.type)&&i.getBoundingClientRect().width>40).pop()`); await sleep(2500);
   await evs("input"); await say("keyboard", VP); await shot("keyboard");
   await page("document.activeElement?.blur()"); await sleep(2000); await say("keyboard gone", VP); await shot("keyboard-gone");
   await page(`document.querySelectorAll("nav button")[1].click()`); await sleep(5000); await shot("plan");
-  await touch(spot[0], spot[1] - 40, 1500); await evs("long press on plan"); await say("menu open", `return [...document.querySelectorAll('[role=menu]')].map((m)=>m.innerText.slice(0,200))`); await shot("longpress-plan");
+  await touch(spot[0], spot[1] - 40, 1500); await evs("long press on plan"); await say("menu open", `return [...document.querySelectorAll('[role=menu],.fixed.inset-0')].map((m)=>m.innerText.slice(0,200))`); await shot("longpress-plan");
 }
 
 await main().catch((e) => console.log(e.stack));

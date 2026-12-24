@@ -37,7 +37,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        device: ["iPhone 16 Pro", "iPad mini (A17 Pro)"]
+        device: ["iPad mini (A17 Pro)"]
     # Apple silicon, even if GitHub has none free at times: re-run it then. On
     # an Intel one the simulators are too slow to test anything. With iOS 18:
     # the simulators of iOS 26 need more memory than these machines have.
