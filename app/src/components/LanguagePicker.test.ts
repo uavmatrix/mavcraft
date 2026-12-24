@@ -21,5 +21,7 @@ describe("keys in the language list", () => {
   it("leaves typing alone, and Enter with nothing found", () => {
     expect(press("d")).toEqual({ does: null, taken: false });
     expect(press("Enter", 0, 0)).toEqual({ does: null, taken: false });
+    // Down in the empty list first: still nothing to pick.
+    expect(press("ArrowDown", 0, 0).does).toBe(0);
   });
 });

@@ -10,7 +10,7 @@ import { LANGUAGES, languageMatches, type LangCode } from "../lib/language";
  */
 export function pickerKey(e: Pick<KeyboardEvent, "key" | "preventDefault">, active: number, count: number): "close" | "pick" | number | null {
   const does =
-    e.key === "Escape" ? "close" : e.key === "ArrowDown" ? Math.min(active + 1, count - 1) : e.key === "ArrowUp" ? Math.max(active - 1, 0) : e.key === "Enter" && active < count ? "pick" : null;
+    e.key === "Escape" ? "close" : e.key === "ArrowDown" ? Math.max(0, Math.min(active + 1, count - 1)) : e.key === "ArrowUp" ? Math.max(active - 1, 0) : e.key === "Enter" && active < count ? "pick" : null;
   if (does !== null) e.preventDefault();
   return does;
 }
