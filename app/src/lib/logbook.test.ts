@@ -106,6 +106,16 @@ describe("editing", () => {
     expect(keepDraft({ name: "typed" }, a, b)).toEqual({ name: "typed" });
   });
 
+  it("takes the saved copy after a save, with the ids the core gave", () => {
+    const before = { parts: [] as { id: string }[] };
+    const sent = { parts: [{ id: "new-1" }] };
+    const fresh = { parts: [{ id: "p-1-0" }] };
+    expect(keepDraft(sent, before, fresh, sent)).toBe(fresh);
+    // Typed on while it was saving: kept.
+    const more = { parts: [{ id: "new-1" }, { id: "new-2" }] };
+    expect(keepDraft(more, before, fresh, sent)).toBe(more);
+  });
+
   it("leaves removed parts out of the form and of what is due", () => {
     const d = book(
       [flight({ id: "1", airS: 3600 * 20 })],
