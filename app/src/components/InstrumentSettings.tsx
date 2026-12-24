@@ -6,10 +6,10 @@ import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, Palette, Plus, RotateCcw, X } from "lucide-react";
-import { field, mavValues } from "../lib/fields";
+import { field, isMav, mavValues, startRange } from "../lib/fields";
 import { live, useApp, type GadgetCfg } from "../lib/store";
 import { useBatteries } from "../lib/battery";
-import { BAND_COLORS, GAUGE_PRESETS, INST_DEFAULTS, SWATCHES, bandColor, batteryScale, guessCells, cleanInst, gaugeBands, opt, type Band, type Gap, type GaugeStyle, type InstKind, type InstOpts } from "../lib/instruments";
+import { BAND_COLORS, GAUGE_PRESETS, INST_DEFAULTS, SWATCHES, bandColor, batteryScale, guessCells, cleanInst, gaugeBands, instForField, opt, type Band, type Gap, type GaugeStyle, type InstKind, type InstOpts } from "../lib/instruments";
 import { FieldPicker } from "./FieldPicker";
 import { fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
 import { useAnchoredPos, useCloseOutside } from "./GadgetLookPanel";
@@ -286,7 +286,7 @@ function GaugeFields({
       <Section title={t("instruments.sec.value")}>
         <label className="flex items-center justify-between gap-2">
           <span className="text-dim">{t("gadget.value")}</span>
-          <FieldPicker className="w-36" value={g.field} onChange={(k) => patch(g.id, { field: k, min: undefined, max: undefined, warn: undefined, crit: undefined })} />
+          <FieldPicker className="w-36" value={g.field} onChange={(k, v) => patch(g.id, { field: k, min: undefined, max: undefined, ...(isMav(k) ? startRange(k, v) : {}), warn: undefined, crit: undefined, inst: instForField(g.inst, g.field, k) })} />
         </label>
         {seg("style", t("instruments.opt.style"), [
           ["needle", t("instruments.style.needle")],
