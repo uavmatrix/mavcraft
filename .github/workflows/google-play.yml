@@ -133,6 +133,8 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.name }}
           CODE: ${{ steps.version.outputs.code }}
+          # Gradle moves the symbols out of the library, into a part of the bundle that only Google Play reads.
+          CARGO_PROFILE_RELEASE_STRIP: "false"
         run: |
           export NDK_HOME="$ANDROID_NDK_LATEST_HOME"
           printf 'tauri.android.versionName=%s\ntauri.android.versionCode=%s\n' "$VERSION" "$CODE" > src-tauri/gen/android/app/tauri.properties
@@ -174,6 +176,13 @@ jobs:
               [ $((a)) -ge 16384 ] || { echo "::error::${so##*/} is built for pages of $((a)) bytes, not 16 KB"; exit 1; }
             done
           done
+          # The symbols are there for Google Play, and not in what users download.
+          sym=BUNDLE-METADATA/com.android.tools.build.debugsymbols/arm64-v8a/libmavcraft_lib.so.sym
+          unzip -l "$aab" "$sym" || { echo "::error::no debug symbols for the app's library"; unzip -l "$aab" 'BUNDLE-METADATA/*'; exit 1; }
+          if "$readelf" -SW "$RUNNER_TEMP/aab/base/lib/arm64-v8a/libmavcraft_lib.so" | grep -F .symtab; then
+            echo "::error::the app's library still has its symbols inside"
+            exit 1
+          fi
           echo "file=$aab" >> "$GITHUB_OUTPUT"
       - name: Remove the key
         if: always()
