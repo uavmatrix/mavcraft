@@ -9,6 +9,7 @@ import { captureError, constraints, hasCapture, parseCapture, rememberDevice, re
 import { addSample, emptyStreamStats, type StreamStats } from "../lib/videoStats";
 import type { DecodeStats } from "../lib/videoSink";
 import { VideoStats } from "./VideoStats";
+import { LOST_PICTURE, VideoNotice } from "./VideoNotice";
 import { SourceName } from "./SourceName";
 import { TapAim } from "./TapAim";
 import { openVideoMenu } from "./VideoMenu";
@@ -242,24 +243,17 @@ export function CaptureStream({ url, hud, compact, primary, aspectBox, label = f
     <div className="absolute inset-0 bg-black overflow-hidden" style={{ containerType: "size" }} onContextMenu={(e) => openVideoMenu(e, url)}>
       <video
         ref={video}
-        className={`absolute inset-0 m-auto ${aspect ? "object-fill" : "w-full h-full object-contain"}`}
+        className={`absolute inset-0 m-auto ${aspect ? "object-fill" : "w-full h-full object-contain"} ${playing ? "" : LOST_PICTURE}`}
         style={aspectBox(aspect)}
         muted
         playsInline
         autoPlay
         disablePictureInPicture
       />
-      {!playing && (
-        <div className="absolute inset-0 grid place-items-center text-center px-4">
-          <div>
-            <div className="text-muted text-sm">{t(code)}</div>
-            {!compact && <div className="text-dim text-xs mt-1">{spec?.name}</div>}
-          </div>
-        </div>
-      )}
       {hud !== "off" && (
         <HudOverlay mode={hud} />
       )}
+      {!playing && <VideoNotice text={t(code)} lines={compact ? [] : [spec?.name]} hud={hud !== "off"} />}
       {playing && <TapAim url={url} />}
       {statsOn && stats ? (
         <VideoStats url={url} stats={stats} compact={compact} label={label} />
