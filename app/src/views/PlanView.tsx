@@ -815,13 +815,13 @@ export function PlanView() {
               {/* A rover or boat ignores waypoint altitude: its new waypoints go in at 0, so there is no height or frame to pick. */}
               {!surface && (
                 <>
-                  <label className="flex items-center gap-1 text-dim shrink-0">
-                    {/* On narrow windows the words go, so the pinned controls and the ⋯ menu still fit. */}
-                    <span className="max-lg:hidden">{t("plan.defaultAlt")}</span>
+                  {/* Narrow windows have no room for what new waypoints get: the bar on the map sets the same. */}
+                  <label className="flex items-center gap-1 text-dim shrink-0 max-[1240px]:hidden">
+                    <span>{t("plan.defaultAlt")}</span>
                     <NumInput className="w-12" dim="alt" digits={1} value={s.settings.defaultWpAlt} onCommit={(v) => s.setSettings({ defaultWpAlt: v })} />
                     {unitOf("alt")}
                   </label>
-                  <select className="input h-6 px-1 text-xs shrink-0" value={defaultFrameFor(s.settings.defaultFrame, firmware)} onChange={(e) => s.setSettings({ defaultFrame: Number(e.target.value) })} title={t("plan.defaultFrame")}>
+                  <select className="input h-6 px-1 text-xs shrink-0 max-[1240px]:hidden" value={defaultFrameFor(s.settings.defaultFrame, firmware)} onChange={(e) => s.setSettings({ defaultFrame: Number(e.target.value) })} title={t("plan.defaultFrame")}>
                     {framesFor(firmware).map((f) => (
                       <option key={f.id} value={f.id}>
                         {t(f.key)}
@@ -830,8 +830,8 @@ export function PlanView() {
                   </select>
                 </>
               )}
-              <label className="flex items-center gap-1 text-dim shrink-0">
-                <span className="max-lg:hidden">{t("plan.speed")}</span>
+              <label className="flex items-center gap-1 text-dim shrink-0 max-[1240px]:hidden">
+                <span>{t("plan.speed")}</span>
                 <NumInput className="w-10" dim="speed" digits={1} value={s.settings.planSpeed} onCommit={(v) => v > 0 && s.setSettings({ planSpeed: v })} />
                 {unitOf("speed")}
               </label>
