@@ -406,14 +406,15 @@ function ParamsBody({ windowed = false, filter, filterSeq }: ParamsViewProps) {
             ))}
           </div>
           <div className="flex-1 flex flex-col min-w-0">
-            <div className="flex items-center gap-2 px-3 rail-pad-3 py-2 border-b border-line whitespace-nowrap [&_.btn]:shrink-0">
-              <div className="relative w-[280px] min-w-[150px] shrink">
+            {/* The search box gives way first, then a second line starts: Write is always in view. */}
+            <div className="flex flex-wrap justify-end items-center gap-2 px-3 rail-pad-3 py-2 border-b border-line whitespace-nowrap [&_.btn]:shrink-0" data-toolbar>
+              <div className="relative basis-[150px] min-w-[150px] grow-9999 max-w-[280px]">
                 <Search size={13} className="absolute start-2 top-[7px] text-dim" />
                 <input className="input w-full ps-7" placeholder={t("params.search")} value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
               </div>
               <span className="text-xs text-dim num">{t("params.shown", { shown: rows.length, total: all.length })}</span>
               {docsLabel && (
-                <span className="inline-flex items-center gap-1 text-[11px] text-dim min-w-0 overflow-hidden" title={t("paramDocs.docsHint")}>
+                <span className="inline-flex items-center gap-1 text-[11px] text-dim basis-0 grow-99 max-w-max overflow-hidden" title={t("paramDocs.docsHint")}>
                   <BookOpen size={12} className="shrink-0" /> <span className="truncate">{docsLabel}</span>
                 </span>
               )}

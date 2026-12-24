@@ -11,7 +11,7 @@ import { AlertTriangle, BellOff, Bell, Check, ChevronDown, ChevronUp, Copy, Info
 import { useApp } from "../lib/store";
 import { useFleet, vehicleName } from "../lib/fleet";
 import { activeRows, groupRows, levelOf, setMuted, useMessageLog, useMessagePrefs, type Level, type LogItem, type LogRow, type Silence, type TextSize } from "../lib/messageLog";
-import { findSilence, leftText, useSilences } from "../lib/silence";
+import { findSilence, leftText, mayMute, useSilences } from "../lib/silence";
 import { openSilenceMenu } from "./SilenceMenu";
 import { ResizeGrip } from "./ResizeGrip";
 import { ExportMenu } from "./ExportMenu";
@@ -340,9 +340,12 @@ function details(t: TFunction, r: LogRow, f: RowFlags) {
         >
           <BellOff size={12} /> {t("silence.silence")}
         </button>
-        <button className="btn h-6 text-xs px-2" onClick={() => setMuted(r.item.raw ?? text, !f.muted)} title={t("messages.muteHelp")}>
-          {f.muted ? <Bell size={12} /> : <BellOff size={12} />} {t(f.muted ? "messages.unmute" : "messages.mute")}
-        </button>
+        {/* A safety alarm can only be silenced for a few minutes, as in its menu. */}
+        {mayMute(r.item.severity, r.item.raw ?? text, f.muted) && (
+          <button className="btn h-6 text-xs px-2" onClick={() => setMuted(r.item.raw ?? text, !f.muted)} title={t("messages.muteHelp")}>
+            {f.muted ? <Bell size={12} /> : <BellOff size={12} />} {t(f.muted ? "messages.unmute" : "messages.mute")}
+          </button>
+        )}
       </div>
     </div>
   );
