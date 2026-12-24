@@ -7,6 +7,7 @@ import type { TFunction } from "i18next";
 import { CloudSun, Trash2 } from "lucide-react";
 import { core, inTauri } from "../lib/core";
 import { openExternal } from "../lib/help";
+import { parseMeasureText } from "../lib/numberText";
 import { useApp } from "../lib/store";
 import { fromDisplay, toDisplay, unitOf } from "../lib/units";
 import { LEVELS, LEVEL_HEIGHT, useWeatherPrefs, validTileUrl, type BriefSite, type Density, type Level, type RadarSource, type WindStyle } from "../lib/weather";
@@ -30,8 +31,8 @@ function NumField({ value, set, dim, min, max, step = 1 }: { value: number; set:
   const [v, setV] = useState(String(Math.round(shown * 10) / 10));
   useEffect(() => setV(String(Math.round(shown * 10) / 10)), [shown]);
   const commit = () => {
-    const n = Number(v);
-    if (!Number.isFinite(n)) return setV(String(Math.round(shown * 10) / 10));
+    const n = parseMeasureText(v);
+    if (n === null) return setV(String(Math.round(shown * 10) / 10));
     const si = dim ? fromDisplay(dim, n) : n;
     set(Math.min(max, Math.max(min, si)));
   };

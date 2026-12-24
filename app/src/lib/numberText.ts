@@ -18,6 +18,15 @@ export function parseNumberText(text: string, large = false): number | null {
 }
 
 /**
+ * A height, distance or speed as typed, or null. "1,500" could be one and a
+ * half or fifteen hundred, and as a height the wrong one is dangerous: null.
+ */
+export function parseMeasureText(text: string): number | null {
+  const typed = text.trim();
+  return typed.includes(",") && GROUPED.test(typed) ? null : parseNumberText(typed);
+}
+
+/**
  * One press of − or +: `from` moved by `d` and held inside min..max, or null
  * when there is nothing to change. A value already outside the range is never
  * moved the other way than the button says.

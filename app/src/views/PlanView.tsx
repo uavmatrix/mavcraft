@@ -73,6 +73,7 @@ import { MapHint } from "../components/plan/MapHint";
 import { cancelDraw, useDraw } from "../lib/mapDraw";
 import { openPoint, usePointCard } from "../lib/planMap";
 import { isRtl } from "../lib/language";
+import { parseMeasureText, parseNumberText } from "../lib/numberText";
 import { PLAN_TOOLS_W, PlanTools as MapTools, toolsAtTheRight } from "../components/plan/PlanTools";
 import { isolate } from "../lib/bidi";
 
@@ -1144,9 +1145,9 @@ export function NumInput({
   const [text, setText] = useState(shown);
   useEffect(() => setText(shown), [shown]);
   const commit = () => {
-    const v = Number(text);
+    const v = dim ? parseMeasureText(text) : parseNumberText(text);
     if (text.trim() === "" && onEmpty && shown !== "") onEmpty();
-    else if (text.trim() === "" || !isFinite(v)) setText(shown);
+    else if (v === null) setText(shown);
     else if (v !== value) onCommit(v);
   };
   const keys = useFieldKeys(commit, () => setText(shown));

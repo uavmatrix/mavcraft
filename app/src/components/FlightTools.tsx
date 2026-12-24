@@ -24,6 +24,7 @@ import {
 import { useFollow } from "../lib/follow";
 import { bearingDeg, distanceM } from "../lib/geo";
 import { useApp } from "../lib/store";
+import { parseMeasureText } from "../lib/numberText";
 import { useParam } from "./ParamControls";
 import { SlideToConfirm } from "./SlideToConfirm";
 import { fmtDist, fmtUnit, fromDisplay, toDisplay, unitOf } from "../lib/units";
@@ -232,8 +233,8 @@ export function NumberRow({
   const shownText = text ?? (value === null ? "" : String(Math.round(value * 10) / 10));
   const commit = () => {
     if (text === null) return;
-    const n = text.trim() === "" ? null : Number(text);
-    if (n === null || Number.isFinite(n)) onChange(n);
+    const n = parseMeasureText(text);
+    if (n !== null || text.trim() === "") onChange(n);
     setText(null);
   };
   return (
