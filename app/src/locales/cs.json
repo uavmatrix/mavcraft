@@ -2703,6 +2703,7 @@
     "off": "Video vypnuto",
     "playing": "Přehrávání",
     "retrying": "Ztraceno video, opakuji…",
+    "badUrl": "Toto není adresa videa. Začněte ji rtsp://, udp:// nebo http://",
     "show": "Zobrazit",
     "source": "Zdroj",
     "state": "Stav",

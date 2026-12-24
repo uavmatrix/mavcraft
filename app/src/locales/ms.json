@@ -2629,6 +2629,7 @@
     "off": "Video mati",
     "playing": "Sedang dimainkan",
     "retrying": "Video hilang, mencuba semula…",
+    "badUrl": "Bukan alamat video. Mulakan dengan rtsp://, udp:// atau http://",
     "show": "Tunjuk",
     "source": "Sumber",
     "state": "Keadaan",

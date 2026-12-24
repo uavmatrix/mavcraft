@@ -2642,6 +2642,7 @@
     "off": "Videó ki",
     "playing": "Lejátszás",
     "retrying": "A videó megszakadt, újrapróbálkozás…",
+    "badUrl": "Ez nem videócím. Kezdje így: rtsp://, udp:// vagy http://",
     "show": "Megjelenítés",
     "source": "Forrás",
     "state": "Állapot",

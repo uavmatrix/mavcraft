@@ -2704,6 +2704,7 @@
     "off": "Wideo wyłączone",
     "playing": "Odtwarzanie",
     "retrying": "Utracono wideo, ponawianie…",
+    "badUrl": "To nie jest adres wideo. Zacznij go od rtsp://, udp:// lub http://",
     "show": "Pokaż",
     "source": "Źródło",
     "state": "Stan",

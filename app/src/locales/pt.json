@@ -2673,6 +2673,7 @@
     "off": "Vídeo desligado",
     "playing": "Reproduzindo",
     "retrying": "Vídeo perdido, tentando de novo…",
+    "badUrl": "Não é um endereço de vídeo. Comece com rtsp://, udp:// ou http://",
     "show": "Mostrar",
     "source": "Fonte",
     "state": "Estado",

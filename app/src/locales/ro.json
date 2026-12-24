@@ -2673,6 +2673,7 @@
     "off": "Video oprit",
     "playing": "Se redă",
     "retrying": "Video pierdut, se reîncearcă…",
+    "badUrl": "Nu este o adresă video. Începeți-o cu rtsp://, udp:// sau http://",
     "show": "Arată",
     "source": "Sursă",
     "state": "Stare",

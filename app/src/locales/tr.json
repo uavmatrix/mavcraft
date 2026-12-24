@@ -2642,6 +2642,7 @@
     "off": "Video kapalı",
     "playing": "Oynatılıyor",
     "retrying": "Video kaybedildi, yeniden deneniyor…",
+    "badUrl": "Bu bir video adresi değil. rtsp://, udp:// veya http:// ile başlatın",
     "show": "Göster",
     "source": "Kaynak",
     "state": "Durum",
