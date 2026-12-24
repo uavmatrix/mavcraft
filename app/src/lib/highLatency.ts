@@ -4,6 +4,7 @@
 import { create } from "zustand";
 import i18n from "../i18n";
 import { core, type HighLatencyLink } from "./core";
+import { useFleet } from "./fleet";
 import { endLinkLoss } from "./messageLog";
 import { useApp } from "./store";
 import { isolate } from "./bidi";
@@ -93,10 +94,12 @@ export function startHighLatency() {
     });
     seen = r.seen;
     if (r.toast === "on") s.toast("warn", i18n.t("highLatency.toastOn"), { sysid: s.t.sysid, linkLoss: "satellite" });
-    if (r.toast === "off") {
-      endLinkLoss(s.t.sysid, "satellite");
-      s.toast("info", i18n.t("highLatency.toastOff"));
-    }
+    if (r.toast === "off") s.toast("info", i18n.t("highLatency.toastOff"));
+  });
+  // Back on its main link: that message is over, also when another vehicle is the active one by then.
+  useFleet.subscribe((f, p) => {
+    if (f.vehicles === p.vehicles) return;
+    for (const v of f.vehicles) if (v.health === "ok" && !v.high_latency) endLinkLoss(v.sysid, "satellite");
   });
   const poll = async () => {
     if (!(useApp.getState().settings.highLatencyLinks ?? []).length) {
