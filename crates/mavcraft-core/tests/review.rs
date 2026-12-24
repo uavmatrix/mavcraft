@@ -1362,12 +1362,15 @@ fn dump_json_if_asked() {
 /// A crash is written at the disarm it causes, and a failsafe in flight counts.
 #[test]
 fn errors_after_the_flight_are_not_the_flights() {
-    let with = |at, subsys| {
+    let report = |at, subsys, code| {
         let o = Opts {
-            err_at: Some((at, subsys, 1)),
+            err_at: Some((at, subsys, code)),
             ..Default::default()
         };
-        let r = analyze(&open(copter_bin(&o), "err.bin"));
+        analyze(&open(copter_bin(&o), "err.bin"))
+    };
+    let with = |at, subsys| {
+        let r = report(at, subsys, 1);
         (status(&r, "errors"), status(&r, "ekf"))
     };
     assert_eq!(with(1136, 5).0, Status::Pass);
@@ -1376,4 +1379,8 @@ fn errors_after_the_flight_are_not_the_flights() {
     assert_eq!(with(1102, 12).0, Status::Fail);
     assert_ne!(with(1136, 17).1, Status::Fail);
     assert_eq!(with(700, 17).1, Status::Fail);
+    // A GPS glitch is subsystem 11, code 2.
+    let gps = |at| status(&report(at, 11, 2), "gps");
+    assert_ne!(gps(1136), gps(700));
+    assert_ne!(gps(1136), Status::Fail);
 }
