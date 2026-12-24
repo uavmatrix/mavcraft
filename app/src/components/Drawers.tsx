@@ -57,6 +57,7 @@ import { decoderInUseLabel, decoderInUseWhy } from "../lib/videoDecoder";
 import { useBlocker } from "../lib/placement";
 import {
   drawerSide,
+  heardTelemetry,
   useApp,
   type DrawerId,
   type DrawerSide,
@@ -288,14 +289,15 @@ export function useTabStates(): TabStates {
         freeBytes: log.free_bytes ?? null,
       }
     : null;
-  const packed = useApp((s) =>
-    packStates(
+  const packed = useApp((s) => {
+    const tel = heardTelemetry(s);
+    return packStates(
       tabStates({
         connected: s.connected,
         vehicleLost: s.vehicleLost,
-        t: s.t,
+        t: tel,
         preflight:
-          s.t && !s.t.armed
+          tel && !tel.armed
             ? { complete: c.complete, failing: c.failing }
             : null,
         prearmText: freshPrearm(),
@@ -308,8 +310,8 @@ export function useTabStates(): TabStates {
         logs,
         alertPrefs,
       }),
-    ),
-  );
+    );
+  });
   return useMemo(() => unpackStates(packed), [packed]);
 }
 

@@ -72,7 +72,7 @@ export function SubPage() {
       <SectionTitle>{t("sub.setup.leak")}</SectionTitle>
       <Lead>{t("sub.setup.leakLead")}</Lead>
       <ParamSelect name="LEAK1_TYPE" label={t("sub.setup.leakType")} options={[-1, 0, 1].map((v) => ({ v, label: t(`sub.setup.leakTypes.${v}`) }))} />
-      <ParamNumber name="LEAK1_PIN" label={t("sub.setup.leakPin")} help={t("sub.setup.leakPinHelp")} min={-1} max={100} />
+      <ParamNumber name="LEAK1_PIN" label={t("sub.setup.leakPin")} help={t("sub.setup.leakPinHelp")} min={-1} max={127} />
       <ParamSelect name="LEAK1_LOGIC" label={t("sub.setup.leakLogic")} options={[0, 1].map((v) => ({ v, label: t(`sub.setup.leakLogics.${v}`) }))} />
       <ParamSelect name="FS_LEAK_ENABLE" label={t("sub.setup.leakAction")} options={[0, 1, 2].map((v) => ({ v, label: t(`sub.setup.leakActions.${v}`) }))} />
 

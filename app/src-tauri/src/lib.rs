@@ -323,9 +323,18 @@ async fn auto_connect(
         ),
     };
     let url = cfg.to_url();
+    let opened = blocking(&state.gcs, move |g| g.connect(&cfg)).await;
+    if opened.as_ref().is_err_and(|e| e.code == "cancelled") {
+        // The user connected elsewhere while this link was opening.
+        return Ok(AutoConnect {
+            url: state.gcs.link_url().unwrap_or_default(),
+            found: false,
+            superseded: true,
+        });
+    }
     if hit {
-        blocking(&state.gcs, move |g| g.connect(&cfg)).await?;
-    } else if let Err(e) = blocking(&state.gcs, move |g| g.connect(&cfg)).await {
+        opened?;
+    } else if let Err(e) = opened {
         // A stale fallback (unplugged radio) must not leave us with no link at all.
         log::warn!("fallback {url} failed ({}); listening on UDP 14550", e.code);
         let d = LinkConfig::default();
@@ -552,8 +561,10 @@ fn link_info(state: State<'_, AppState>) -> LinkInfo {
         .cloned()
         .collect();
     LinkInfo {
-        connected: state.gcs.is_connected(),
-        url: state.gcs.link_url(),
+        // Also while the only link is being reopened: it is still the user's
+        // link, with its vehicle, and removing or closing it must stop that.
+        connected: !links.is_empty(),
+        url: state.gcs.link_url().or_else(|| links.first().cloned()),
         links,
         sim_links,
         demo: state.sim.lock().unwrap().is_some() || !state.fleet_sims.lock().unwrap().is_empty(),

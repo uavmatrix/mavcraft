@@ -9,7 +9,7 @@ import { invoke } from "./vehicleInvoke";
 import i18n from "../i18n";
 import type { FlightMode, HealthStatus, Param, StatusText, Telemetry } from "./core";
 import { fromPx4, useHealth } from "./autopilotChecks";
-import { useApp, vehicleSwitches } from "./store";
+import { heardTelemetry, useApp, vehicleSwitches } from "./store";
 import { useMissionCache, type MissionCache } from "./missionCache";
 import { useNet } from "./offline";
 import { maintenanceFor, useLogbook, type MaintenanceCheck } from "./logbook";
@@ -385,7 +385,8 @@ export function computeChecklist(
     if (item.kind === "auto" && item.check) {
       const result = evaluate(item.check, t, item.threshold, ctx);
       // "No report" counts as passed: some autopilots never send it; the row shows it amber.
-      return { item, label, result, passed: result.level !== "bad" };
+      // Without a vehicle nothing was checked at all.
+      return { item, label, result, passed: !!t && result.level !== "bad" };
     }
     return { item, label, passed: !!ticked[item.id] };
   });
@@ -402,7 +403,7 @@ export function computeChecklist(
 
 /** The checklist for the connected vehicle, refreshed with the 5 Hz telemetry. */
 export function useChecklist(): ChecklistState {
-  const t = useApp((s) => s.t);
+  const t = useApp(heardTelemetry);
   const params = useApp((s) => s.params);
   const modes = useApp((s) => s.modes);
   const vehicleLost = useApp((s) => s.vehicleLost);

@@ -25,6 +25,7 @@ pub mod playback;
 pub mod record;
 mod rtp;
 pub mod stats;
+mod tls;
 pub mod ts;
 
 use std::sync::Arc;

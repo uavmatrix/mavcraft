@@ -51,6 +51,10 @@ describe("setupPageState", () => {
     const plane: SetupContext = { fw: "ardupilot", cls: "plane", params: P({ ARSPD_TYPE: 1, COMPASS_MOTCT: 0 }) };
     expect(setupPageState("compassmot", plane)).toEqual({ kind: "unavailable", why: "copterOnly" });
     expect(setupPageState("tuningInitial", plane)).toEqual({ kind: "unavailable", why: "notForVehicle" });
+    // ArduSub shares the multicopter's parameter names, not its tune.
+    const motors = { ATC_RAT_RLL_P: 0.135, MOT_THST_EXPO: 0.65 };
+    expect(setupPageState("tuningInitial", { ...copter, params: P(motors) })).toEqual({ kind: "ok" });
+    expect(setupPageState("tuningInitial", { fw: "ardupilot", cls: "sub", params: P({ ...motors, JS_GAIN_DEFAULT: 0.5 }) })).toEqual({ kind: "unavailable", why: "notForVehicle" });
   });
 
   it("sends PX4 users to their own page where ArduPilot has one PX4 doesn't", () => {

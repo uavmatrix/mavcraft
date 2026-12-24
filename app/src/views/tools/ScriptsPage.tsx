@@ -31,7 +31,7 @@ import {
 } from "../../lib/scripts";
 import { LuaEditor, type LuaEditorHandle } from "../../components/LuaEditor";
 import { Markdown } from "../../components/Markdown";
-import { ParamNumber, ParamSeg, Row, useParam } from "../../components/ParamControls";
+import { ParamNumber, ParamSeg, Row, setParamBit, useParam } from "../../components/ParamControls";
 import { openExternal } from "../../lib/help";
 import { NeedVehicle, useHasVehicle } from "./common";
 
@@ -714,7 +714,7 @@ function SettingsPanel() {
                     type="checkbox"
                     className="accent-[var(--primary)]"
                     checked={(dbg & (1 << b.bit)) !== 0}
-                    onChange={(e) => void run(core.setParam("SCR_DEBUG_OPTS", e.target.checked ? dbg | (1 << b.bit) : dbg & ~(1 << b.bit)))}
+                    onChange={(e) => void setParamBit("SCR_DEBUG_OPTS", b.bit, e.target.checked, null)}
                   />
                 </Row>
               ))}

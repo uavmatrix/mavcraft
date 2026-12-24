@@ -27,6 +27,8 @@ export interface TuneDef {
   options?: number[];
   /** A bitmask, one toggle per bit (bit numbers). */
   bits?: number[];
+  /** Bits only some vehicles know, each with a parameter that tells them apart. */
+  bitNeeds?: Record<number, string>;
   /** Also written when this one changes: `name` = this value × `k` (stored units). */
   links?: { name: string; k: number }[];
   /** A slider between two words instead of a number field. */
@@ -90,7 +92,7 @@ export const BASIC: TuneSection[] = [
       d("MOT_HOVER_LEARN", "hoverLearn", 1, [0, 2], undefined, {
         options: [0, 1, 2],
       }),
-      d("PSC_ACCZ_P", "throttleAccel", 0.05, [0.1, 1.5], [0.3, 1], {
+      d("PSC_ACCZ_P", "throttleAccel", 0.05, [0.1, 2.5], [0.3, 1], {
         links: [{ name: "PSC_ACCZ_I", k: 2 }],
       }),
       d("THR_DZ", "throttleDz", 10, [0, 300], [30, 200], { unit: "µs" }),
@@ -133,7 +135,7 @@ export const BASIC: TuneSection[] = [
   {
     id: "roverFeel",
     defs: [
-      d("CRUISE_SPEED", "cruiseSpeed", 0.1, [0, 50], undefined, {
+      d("CRUISE_SPEED", "cruiseSpeed", 0.1, [0, 100], undefined, {
         unit: "m/s",
       }),
       d("CRUISE_THROTTLE", "cruiseThrottle", 1, [0, 100], [20, 80], {
@@ -167,11 +169,13 @@ export const BASIC: TuneSection[] = [
   {
     id: "autotune",
     defs: [
+      // Yaw D is a multicopter's (as is AUTOTUNE_AGGR); planes and helicopters have the first three.
       d("AUTOTUNE_AXES", "autotuneAxes", 1, [0, 15], undefined, {
         bits: [0, 1, 2, 3],
+        bitNeeds: { 3: "AUTOTUNE_AGGR" },
       }),
       d("AUTOTUNE_AGGR", "autotuneAggr", 0.005, [0.05, 0.1], [0.075, 0.1]),
-      d("AUTOTUNE_LEVEL", "autotuneLevel", 1, [1, 10], [5, 7]),
+      d("AUTOTUNE_LEVEL", "autotuneLevel", 1, [0, 10], [5, 7]),
       d("Q_AUTOTUNE_AXES", "autotuneAxesQ", 1, [0, 15], undefined, {
         bits: [0, 1, 2, 3],
       }),
@@ -355,6 +359,8 @@ const OVERRIDES: Record<string, Partial<TuneDef>> = {
   ATC_ACCEL_P_MAX: { scale: 0.01, unit: "°/s²" },
   ATC_ACCEL_Y_MAX: { scale: 0.01, unit: "°/s²" },
   PSC_ACCZ_IMAX: { hard: [0, 1000] },
+  PSC_VELZ_D: { hard: [0, 2] },
+  PSC_VELXY_FF: { hard: [0, 10] },
 };
 
 /** The parameter for one cell of a table, or undefined when the row lacks the term. */
@@ -466,17 +472,19 @@ type Params = Record<string, { value: number } | undefined>;
 export const valueOf = (params: Params, name: string, fw?: string | null) =>
   paramValue(params, name, fw);
 
-/** The sections of `list` that have at least one parameter on this vehicle, with only those parameters. */
+/** The sections of `list` that have at least one parameter on this vehicle, with only those parameters and bits. */
 export function present(
   list: TuneSection[],
   params: Params,
   fw?: string | null,
 ): TuneSection[] {
+  const has = (name: string) => valueOf(params, name, fw) !== undefined;
+  const bits = (x: TuneDef): TuneDef =>
+    x.bitNeeds
+      ? { ...x, bits: x.bits?.filter((b) => !x.bitNeeds![b] || has(x.bitNeeds![b])) }
+      : x;
   return list
-    .map((s) => ({
-      ...s,
-      defs: s.defs.filter((x) => valueOf(params, x.name, fw) !== undefined),
-    }))
+    .map((s) => ({ ...s, defs: s.defs.filter((x) => has(x.name)).map(bits) }))
     .filter((s) => s.defs.length > 0);
 }
 

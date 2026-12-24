@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useResumed } from "./resumed";
+import { core } from "./core";
 import { useApp } from "./store";
 import { keptRecording, openStream, type StreamIo } from "./streamKeep";
 import { setMinimized, stopVideo } from "./video";
@@ -111,16 +112,41 @@ describe("a recording camera whose view goes away", () => {
     }
   });
 
-  it("starts over when it has to: back from the background, or closed for good", async () => {
-    const a = await setup();
+  it("clears the recording when its file can't be written, whoever has the stream", async () => {
+    const { send, got, view } = await setup();
     record();
-    a.view.close(true);
-    expect(a.io.stop).toHaveBeenCalledWith(1);
-    const b = await setup();
+    send(wire(2, { code: "video.recordError", detail: "disk full" }));
+    expect(useApp.getState().recording).toEqual({});
+    expect(useApp.getState().recordFailed).toBe(true);
+    // Reported here once: a view or an off-screen stream has nothing to add.
+    expect(got).toEqual([config, playing]);
+    view.close();
+  });
+
+  it("ends when closed for good", async () => {
+    const { io, view } = await setup();
     record();
-    b.view.close();
-    useResumed.setState({ times: 1 });
-    expect(b.io.stop).toHaveBeenCalledWith(1);
+    view.close(true);
+    expect(io.stop).toHaveBeenCalledWith(1);
     expect(keptRecording(url)).toBe(false);
+  });
+
+  it("starts over and records on when the app comes back from the background", async () => {
+    const recordCall = vi.spyOn(core, "videoRecord").mockResolvedValue("/v/b.mp4");
+    const { io, view } = await setup();
+    record();
+    view.close();
+    useResumed.setState({ times: 1 });
+    expect(io.stop).toHaveBeenCalledWith(1);
+    await flush();
+    await flush();
+    expect(io.start).toHaveBeenCalledTimes(2);
+    expect(recordCall).toHaveBeenCalledWith(2, true, expect.anything(), null);
+    expect(useApp.getState().recording[url]?.path).toBe("/v/b.mp4");
+    expect(keptRecording(url)).toBe(true);
+    useApp.getState().set({ recording: {} });
+    await flush();
+    expect(io.stop).toHaveBeenCalledWith(2);
+    recordCall.mockRestore();
   });
 });

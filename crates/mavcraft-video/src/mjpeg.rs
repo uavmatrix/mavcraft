@@ -24,7 +24,11 @@ pub(crate) async fn run(url: url::Url, tx: mpsc::Sender<VideoEvent>) -> Result<(
     let src = |e: reqwest::Error| VideoError::Source(chain(&e.without_url()));
     let status = |code| VideoEvent::Status { code, detail: None };
     let _ = tx.send(status("video.connecting")).await;
+    let tls = crate::tls::config(&[])
+        .await
+        .map_err(|e| VideoError::Source(e.to_string()))?;
     let client = reqwest::Client::builder()
+        .tls_backend_preconfigured(tls)
         .user_agent("mavcraft")
         .connect_timeout(Duration::from_secs(8))
         .build()
@@ -153,6 +157,28 @@ impl Parts {
         self.buf.extend_from_slice(data);
     }
 
+    /// The mark that ends a part without a length, looked for from `from`. The
+    /// same bytes can be in a picture, so it has to start a line (or follow the
+    /// end of a JPEG, for cameras that leave the line break out) and end one.
+    fn next_mark(&self, body: usize, from: usize) -> Option<usize> {
+        let mut at = from;
+        while let Some(i) = find(&self.buf[at..], &self.mark) {
+            let mark = at + i;
+            let before = &self.buf[body..mark];
+            let starts = mark == body || before.ends_with(b"\n") || before.ends_with(b"\xff\xd9");
+            // Not here yet: looked at again with the next bytes.
+            let after = self
+                .buf
+                .get(mark + self.mark.len()..mark + self.mark.len() + 2)?;
+            let ends = after == b"--" || matches!(after[0], b'\r' | b'\n' | b' ' | b'\t');
+            if starts && ends {
+                return Some(mark);
+            }
+            at = mark + 1;
+        }
+        None
+    }
+
     /// The next whole part, if it has arrived.
     fn next(&mut self) -> Result<Option<Vec<u8>>, VideoError> {
         loop {
@@ -185,9 +211,8 @@ impl Parts {
                 Some(n) => (body + n, body + n),
                 None => {
                     let from = self.seen.max(body);
-                    match find(&self.buf[from..], &self.mark) {
-                        Some(i) => {
-                            let next = from + i;
+                    match self.next_mark(body, from) {
+                        Some(next) => {
                             let crlf = self.buf[body..next].ends_with(b"\r\n");
                             (next - if crlf { 2 } else { 0 }, next)
                         }
@@ -195,7 +220,7 @@ impl Parts {
                             if self.buf.len() > MAX_PICTURE {
                                 return Err(too_long());
                             }
-                            self.seen = self.buf.len().saturating_sub(self.mark.len());
+                            self.seen = self.buf.len().saturating_sub(self.mark.len() + 1);
                             return Ok(None);
                         }
                     }
@@ -248,6 +273,17 @@ mod tests {
         for step in [1, 3, 7, body.len()] {
             let got = all(&mut Parts::new("f"), body, step);
             let want = [&b"a--fb"[..], b"cd\r\nef", b"last"];
+            assert_eq!(got, want, "in pieces of {step}");
+        }
+    }
+
+    #[test]
+    fn a_mark_inside_a_picture_does_not_end_it() {
+        // In the middle of a line, and at the start of one but with more after it.
+        let body = b"--f\r\n\r\na--fb\r\n--fx c--f--d\r\n--f\r\n\r\n\xff\xd8\xff\xd9--f\r\n\r\nlast\r\n--f--";
+        for step in [1, 2, 3, 7, body.len()] {
+            let got = all(&mut Parts::new("f"), body, step);
+            let want = [&b"a--fb\r\n--fx c--f--d"[..], b"\xff\xd8\xff\xd9", b"last"];
             assert_eq!(got, want, "in pieces of {step}");
         }
     }

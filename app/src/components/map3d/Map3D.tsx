@@ -553,7 +553,7 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
       )}
       {tilesFailing && <TilesFailing className={`z-10 ${under} ${problem && googleNear ? "top-[76px]" : problem || googleNear ? "top-11" : "top-2.5"}`} />}
       {/* Compass, zoom and tilt, right side under the top buttons (the 2D/3D chip folds into the top bar on Fly). */}
-      <div ref={buttons} className={`absolute end-2.5 ${editable ? "top-[88px]" : "top-[46px]"} z-10 flex flex-col items-center gap-1.5`}>
+      <div ref={buttons} className={`absolute end-[calc(var(--plan-tools-end,0px)+0.625rem)] ${editable ? "top-[88px]" : "top-[46px]"} z-10 flex flex-col items-center gap-1.5`}>
         <button
           className="w-[46px] h-[46px] rounded-full bg-panel/85 border border-line grid place-items-center hover:border-primary"
           title={t("map3d.north")}
@@ -579,7 +579,7 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
       </div>
       {/* Plan: the worst leg, with its fix. The height profile under the map says the same, with the same button. */}
       {editable && worst && !inProfile && (
-        <div className="absolute start-[calc(var(--plan-tools-w,0px)+0.625rem)] bottom-[28px] z-10 max-w-[calc(100%-var(--plan-tools-w,0px)-80px)] rounded-md bg-[#2a1210]/95 border border-bad/60 px-3 py-1.5 text-[12.5px] flex items-center gap-2 shadow-lg">
+        <div className="absolute start-[calc(var(--plan-tools-w,0px)+0.625rem)] bottom-[28px] z-10 max-w-[calc(100%-var(--plan-tools-w,0px)-var(--plan-tools-end,0px)-80px)] rounded-md bg-[#2a1210]/95 border border-bad/60 px-3 py-1.5 text-[12.5px] flex items-center gap-2 shadow-lg">
           <AlertTriangle size={14} className="text-bad shrink-0" />
           <span>
             {t("map3d.leg", { from: worst.fromSeq, to: worst.seq, clear: alt(worst.clearance), what: t(`map3d.what.${worst.by}`), min: alt(minClearance) })}
