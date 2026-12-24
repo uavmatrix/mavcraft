@@ -68,6 +68,8 @@ pub struct LiveLog {
     recent: Vec<OpEntry>,
     /// Last start or write failure, for the UI.
     error: Option<String>,
+    /// After a write failed (disk full), no new log before this time.
+    retry_us: u64,
     /// Frames that say what each vehicle is (its version, firmware banner and
     /// parameters), as last heard. The vehicle sends them once when the link
     /// opens, so they're copied into every later log of the link, right
@@ -85,6 +87,11 @@ pub struct LiveLog {
 /// (system id, component id, kind, parameter name). Kind orders the
 /// version before the banner before the parameters.
 type HeaderKey = (u8, u8, u8, String);
+
+/// After a failed write, how long until a new log may start (µs), and the
+/// free space it needs then (bytes).
+const RETRY_US: u64 = 10_000_000;
+const RETRY_FREE: u64 = 10_000_000;
 
 /// Most header frames kept: a few vehicles' parameters.
 const HEADER_MAX: usize = 8000;
@@ -105,6 +112,7 @@ impl Default for LiveLog {
             pending: Vec::new(),
             recent: Vec::new(),
             error: None,
+            retry_us: 0,
             header: BTreeMap::new(),
             kinds: BTreeMap::new(),
             links: BTreeMap::new(),
@@ -121,6 +129,7 @@ impl LiveLog {
         // Turning logging on (again) is a fresh start.
         if enabled {
             self.error = None;
+            self.retry_us = 0;
         }
         if dir.is_some() {
             self.dir = dir;
@@ -163,7 +172,7 @@ impl LiveLog {
     pub fn on_rx(&mut self, raw: &[u8]) -> Option<PathBuf> {
         let t = now_us();
         let mut started = None;
-        if self.session.is_none() && self.enabled {
+        if self.session.is_none() && self.enabled && self.may_start(t) {
             started = self.start(t);
         }
         self.write(t, raw);
@@ -292,6 +301,26 @@ impl LiveLog {
         }
     }
 
+    /// After a failed write a new log waits until the disk has room again.
+    /// Creating a file works on a full disk, so without this every second
+    /// would leave one more empty log.
+    fn may_start(&mut self, t: u64) -> bool {
+        if t < self.retry_us {
+            return false;
+        }
+        if self.error.is_some()
+            && self
+                .dir
+                .as_deref()
+                .and_then(|d| fs4::available_space(d).ok())
+                .is_some_and(|free| free < RETRY_FREE)
+        {
+            self.retry_us = t + RETRY_US;
+            return false;
+        }
+        true
+    }
+
     fn start(&mut self, t: u64) -> Option<PathBuf> {
         let dir = self.dir.clone()?;
         let path = new_log_path(&dir, t);
@@ -333,6 +362,7 @@ impl LiveLog {
                 log::warn!("telemetry log {}: {e}", s.tlog.path().display());
                 self.error = Some(e.to_string());
                 self.session = None;
+                self.retry_us = t + RETRY_US;
             }
         }
     }
@@ -562,6 +592,34 @@ mod tests {
         assert_eq!(log.frames.len(), 2);
         let bytes = std::fs::read(&path).unwrap();
         assert!(!bytes.windows(8).any(|w| w == [0xAB; 8]));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // /dev/full takes the open and fails every write, like a full disk.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_full_disk_does_not_start_a_new_log_every_time() {
+        let dir = tmp("full");
+        let mut live = LiveLog::default();
+        live.configure(true, Some(dir.clone()), LogOptions::default());
+        live.on_rx(&[0xFE, 0x00, 0x00]).expect("log started");
+        let full = TlogWriter::create(Path::new("/dev/full")).unwrap();
+        live.session.as_mut().unwrap().tlog = full;
+        let count = || std::fs::read_dir(&dir).unwrap().count();
+        let before = count();
+        // More than the write buffer holds, so it reaches the disk.
+        let big = vec![0xFE; 100_000];
+        for _ in 0..5 {
+            assert!(live.on_rx(&big).is_none());
+        }
+        assert_eq!(count(), before);
+        let st = live.status();
+        assert!(st.path.is_none() && st.error.is_some());
+
+        // Room again: the next log starts by itself and the error goes.
+        live.retry_us = 0;
+        assert!(live.on_rx(&[0xFE, 0x00, 0x00]).is_some());
+        assert!(live.status().error.is_none());
         let _ = std::fs::remove_dir_all(&dir);
     }
 

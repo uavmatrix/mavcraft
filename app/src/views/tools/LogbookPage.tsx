@@ -360,7 +360,7 @@ function FlightsTab({ view }: { view: LogbookView }) {
           ))}
         </table>
       )}
-      {edit && <FlightEditor flight={edit} view={view} onClose={() => setEdit(null)} />}
+      {edit && <FlightEditor key={edit.id} flight={edit} view={view} onClose={() => setEdit(null)} />}
     </div>
   );
 }

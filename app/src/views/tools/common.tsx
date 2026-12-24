@@ -32,10 +32,17 @@ export function Header({ title, children }: { title: string; children?: React.Re
   );
 }
 
-/** Shown instead of a page that needs a vehicle. */
-export function NeedVehicle() {
+/** Shown instead of a page that needs a vehicle, with the way to connect one. */
+export function NeedVehicle({ text }: { text?: string }) {
   const { t } = useTranslation();
-  return <p className="p-4 text-sm text-dim">{t("tools.needVehicle")}</p>;
+  return (
+    <div className="p-4 flex flex-col items-start gap-3">
+      <p className="text-sm text-dim">{text ?? t("tools.needVehicle")}</p>
+      <button className="btn btn-primary" onClick={() => useApp.getState().showDrawer("link")}>
+        {t("pageInfo.connect")}
+      </button>
+    </div>
+  );
 }
 
 export function useHasVehicle() {

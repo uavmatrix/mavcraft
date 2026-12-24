@@ -30,6 +30,9 @@ export const UNIT_PRESETS: Record<"metric" | "imperial" | "aviation", UnitPrefs>
 
 export const useUnits = definePrefs<UnitPrefs>("units", UNIT_PRESETS.metric);
 
+/** Changes with any unit: `useUnits(unitsSig)` redraws a component that shows values of every kind. */
+export const unitsSig = (u: UnitPrefs) => `${u.dist}${u.alt}${u.speed}${u.vspeed}${u.temp}`;
+
 export const UNIT_CHOICES = {
   dist: ["m", "ft"],
   alt: ["m", "ft"],
