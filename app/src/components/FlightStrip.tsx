@@ -278,6 +278,7 @@ function AltPanel({ ctx, close }: { ctx: StripCtx; close: () => void }) {
           value={val}
           aria-label={t("flightStrip.altInput", { unit })}
           autoFocus
+          onFocus={(e) => e.target.select()}
           onChange={(e) => {
             const n = Number(e.target.value);
             if (Number.isFinite(n) && n >= 0) setVal(n);
@@ -344,6 +345,7 @@ function SpeedPanel({ ctx, close }: { ctx: StripCtx; close: () => void }) {
           value={val}
           aria-label={t("flightStrip.speedInput", { unit })}
           autoFocus
+          onFocus={(e) => e.target.select()}
           onChange={(e) => {
             const n = Number(e.target.value);
             if (Number.isFinite(n) && n >= 0) setVal(n);
