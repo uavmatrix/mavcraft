@@ -119,10 +119,11 @@ export function TopBar() {
   const linkTone = !s.connected ? "off" : uavSum && !s.vehicleSeen ? uavSum.tone : reconnecting ? "warn" : s.vehicleLost || s.telemetryStale ? "bad" : tel && tel.link_loss_pct > 10 ? "warn" : "ok";
   const { ref: head, level: squeeze } = useSqueeze();
   return (
+    // A phone's bar cuts off sideways only: the menus that open under it (modes, plugin jobs) must show.
     <header
       ref={head}
       data-squeeze-level={squeeze || undefined}
-      className={`h-[38px] flex items-center gap-2 px-2.5 ps-[62px] border-b min-w-0 ${phone ? "overflow-hidden" : ""} relative z-20 ${s.demo ? "bg-[color-mix(in_oklch,var(--warn)_12%,var(--panel))] border-warn/50" : "bg-panel border-line"}`}
+      className={`h-[38px] flex items-center gap-2 px-2.5 ps-[62px] border-b min-w-0 ${phone ? "overflow-x-clip" : ""} relative z-20 ${s.demo ? "bg-[color-mix(in_oklch,var(--warn)_12%,var(--panel))] border-warn/50" : "bg-panel border-line"}`}
     >
       {s.demo && <i className="absolute start-0 end-0 top-0 h-[2px] bg-warn pointer-events-none" />}
       {!phone && (
@@ -632,10 +633,16 @@ function ModePicker({ mode }: { mode: string }) {
         <ChevronDown size={12} className={open ? "rotate-180" : ""} />
       </button>
       {open && (
-        <div className="absolute start-0 top-full mt-1.5 w-[300px] panel p-2 shadow-[0_12px_32px_rgba(0,0,0,.5)] z-50">
+        <div
+          data-mode-menu
+          className={`max-h-[calc(100dvh-68px)] overflow-y-auto panel p-2 shadow-[0_12px_32px_rgba(0,0,0,.5)] z-50 ${
+            // A phone has no room to the right of the chip for a menu wide enough for fingers: centred on the screen.
+            phone ? "fixed left-1/2 -translate-x-1/2 top-[42px] w-[440px]" : "absolute start-0 top-full mt-1.5 w-[300px]"
+          }`}
+        >
           <div className="text-[10px] font-semibold uppercase tracking-wider text-dim px-1 pb-1.5">{t("actions.modes")}</div>
           {modes.length === 0 && <p className="px-1 text-xs text-dim">{t("actions.noModes")}</p>}
-          <div className="grid grid-cols-3 gap-1">
+          <div className={`grid gap-1 ${phone ? "grid-cols-5" : "grid-cols-3"}`}>
             {modes.map((m) => (
               <button
                 key={m.name}
@@ -643,7 +650,7 @@ function ModePicker({ mode }: { mode: string }) {
                   setOpen(false);
                   if (m.name !== mode) void changeMode(m.name);
                 }}
-                className={`min-h-7 px-0.5 leading-tight rounded-[5px] text-[11.5px] font-medium border ${m.name === mode ? "bg-primary text-primary-fg border-primary" : "border-line bg-raised hover:brightness-125"}`}
+                className={`${phone ? "min-h-10" : "min-h-7"} px-0.5 leading-tight rounded-[5px] text-[11.5px] font-medium border ${m.name === mode ? "bg-primary text-primary-fg border-primary" : "border-line bg-raised hover:brightness-125"}`}
               >
                 {label(m.name)}
               </button>
