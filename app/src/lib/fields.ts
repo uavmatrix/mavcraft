@@ -224,6 +224,20 @@ export function guessRange(v: number): { min: number; max: number } {
   return v > 0 ? { min: 0, max: top } : { min: -top, max: top };
 }
 
+/**
+ * The scale a dial or bar on a raw field starts with, from its raw value now
+ * and in the unit it is shown in. A field we know the range of keeps that one
+ * (nothing set) while the value is inside it: ArduPilot without a cell monitor
+ * sends the whole pack's voltage as cell 1.
+ */
+export function startRange(k: string, raw: number): { min?: number; max?: number } {
+  const v = rawToDisplay(k, raw);
+  const known = knownMav(k.slice(MAV.length));
+  const f = field(k);
+  if (known && (known.max !== undefined || known.unit === "%") && !(v < f.min || v > f.max)) return { min: undefined, max: undefined };
+  return guessRange(v);
+}
+
 export type Level = "ok" | "warn" | "crit";
 
 /** Colour level of a value against thresholds; `bad` decides the direction. */

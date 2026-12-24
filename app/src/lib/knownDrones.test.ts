@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fleetDrones, inOrder, noteDrones, numberedName, ownName, startEntries, withoutOrphans, type KnownDrone } from "./knownDrones";
+import { fleetDrones, inOrder, noteDrones, numberedName, ownName, startEntries, withNewId, withoutOrphans, type KnownDrone } from "./knownDrones";
 
 const d = (o: Partial<KnownDrone> = {}): KnownDrone => ({ link: "serial:COM5:115200", sysid: 1, name: "", icon: "quad", class: "copter", model: null, color: "#f97316", seen: 100, battery: 80, aircraft: "", setup: [], ...o });
 
@@ -16,6 +16,22 @@ describe("noteDrones", () => {
   it("keeps two drones on one link apart, last heard first", () => {
     const got = noteDrones([d()], [d({ sysid: 2, seen: 300 })]);
     expect(got.map((x) => x.sysid)).toEqual([2, 1]);
+  });
+});
+
+describe("withNewId", () => {
+  const link = d().link;
+  it("keeps one card for a drone that was given another id", () => {
+    const list = [d({ setup: ["compass"] }), d({ link: "udpin:0.0.0.0:14550" })];
+    const got = withNewId(list, link, 1, 7);
+    expect(got).toEqual([{ ...list[0], sysid: 7 }, list[1]]);
+    // Heard with its new id before the change was reported done.
+    const heard = d({ sysid: 7, seen: 300 });
+    expect(withNewId([heard, ...list], link, 1, 7)).toEqual([heard, list[1]]);
+  });
+  it("leaves drones alone that weren't known with the old id", () => {
+    const list = [d({ sysid: 3 })];
+    expect(withNewId(list, link, 1, 7)).toBe(list);
   });
 });
 

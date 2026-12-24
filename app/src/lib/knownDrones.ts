@@ -71,6 +71,14 @@ export function noteDrones(list: KnownDrone[], now: (Omit<KnownDrone, "model" | 
   return out.sort((a, b) => b.seen - a.seen).slice(0, MAX);
 }
 
+/** `list` after the drone `from` on `link` was given the id `to`: still one drone, not a second one beside the old id. */
+export function withNewId(list: KnownDrone[], link: string, from: number, to: number): KnownDrone[] {
+  if (from === to || !list.some((d) => same(d, { link, sysid: from }))) return list;
+  // Heard with its new id already: only the old one goes.
+  if (list.some((d) => same(d, { link, sysid: to }))) return list.filter((d) => !same(d, { link, sysid: from }));
+  return list.map((d) => (same(d, { link, sysid: from }) ? { ...d, sysid: to } : d));
+}
+
 /**
  * `list` without the UAVcast drones whose connection is gone (`kept`: every
  * link still remembered). Earlier versions left the drone on the Start

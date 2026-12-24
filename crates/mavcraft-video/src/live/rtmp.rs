@@ -126,26 +126,10 @@ async fn tls(
     s: TcpStream,
 ) -> Result<tokio_rustls::client::TlsStream<TcpStream>, LiveError> {
     use tokio_rustls::rustls::{self, pki_types};
-    // Mozilla's roots, plus the system's for a server with its own authority.
-    let mut roots = rustls::RootCertStore::empty();
-    roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
-    #[cfg(not(any(target_os = "android", target_os = "ios")))]
-    if let Ok(r) = tokio::task::spawn_blocking(rustls_native_certs::load_native_certs).await {
-        roots.add_parsable_certificates(r.certs);
-    }
-    roots.add_parsable_certificates(
-        t.extra_roots
-            .iter()
-            .map(|d| pki_types::CertificateDer::from(d.clone())),
-    );
     let bad = |e: &dyn std::fmt::Display| LiveError::with("tls", e);
-    let cfg = rustls::ClientConfig::builder_with_provider(Arc::new(
-        rustls::crypto::aws_lc_rs::default_provider(),
-    ))
-    .with_safe_default_protocol_versions()
-    .map_err(|e| bad(&e))?
-    .with_root_certificates(roots)
-    .with_no_client_auth();
+    let cfg = crate::tls::config(&t.extra_roots)
+        .await
+        .map_err(|e| bad(&e))?;
     let host = t.host.trim_start_matches('[').trim_end_matches(']');
     let name = pki_types::ServerName::try_from(host.to_string()).map_err(|e| bad(&e))?;
     let c = tokio_rustls::TlsConnector::from(Arc::new(cfg));

@@ -152,11 +152,16 @@ export function inModal(target: EventTarget | null): boolean {
   );
 }
 
-/** True while a modal dialog or a menu (right-click, page menu) is open anywhere in this window. */
+/**
+ * True while a modal dialog or a menu (right-click, page menu) is open anywhere in this window.
+ * Only ones on screen count: the 3D map keeps its hidden "Data attribution" dialog in the page.
+ */
 export function modalOpen(): boolean {
-  return !!document.querySelector(
-    '[aria-modal="true"], [data-modal], [role="menu"]',
-  );
+  return [
+    ...document.querySelectorAll(
+      '[aria-modal="true"], [data-modal], [role="menu"]',
+    ),
+  ].some((el) => el.getClientRects().length > 0);
 }
 
 /**
