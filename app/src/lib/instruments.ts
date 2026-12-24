@@ -5,7 +5,7 @@
 // the maths (scale angles, colour bands, slip ball, turn rate, pressure
 // altitude, course deviation), so it can be tested without a DOM.
 import type { Telemetry } from "./core";
-import type { Field } from "./fields";
+import { baseField, type Field } from "./fields";
 import type { GadgetCfg, GadgetKind } from "./store";
 
 export const INST_KINDS = ["attitude", "gauge", "compass", "turn", "clock"] as const;
@@ -290,6 +290,29 @@ export const GAUGE_PRESETS: GaugePreset[] = [
   { id: "gload", field: "g_load", min: -2, max: 6, inst: { style: "needle", sweep: 300, label: "G", unit: false, ticks: 8, minor: 1, peaks: true, decimals: 1 }, needs: (t) => !!t?.has_accel },
   { id: "aoa", field: "aoa", min: -10, max: 25, inst: { style: "needle", sweep: 240, label: "AOA", ticks: 7, minor: 4, bands: [{ from: 15, to: 25, color: "red" }, { from: 10, to: 15, color: "yellow" }] }, needs: (t) => !!t?.has_aoa },
 ];
+
+/**
+ * A gauge's options once it shows another value. What a preset or the user
+ * made for the old value goes: its colour bands, its cell count, what its
+ * numbers were divided by, and the name, end marks, second value and hidden
+ * numbers the preset came with. The looks stay, and so does a name the user
+ * typed. An altimeter's hands only make sense for a height.
+ */
+export function instForField(inst: InstOpts | undefined, from: string, to: string): InstOpts | undefined {
+  if (!inst || from === to) return inst;
+  const out: InstOpts = { ...inst };
+  for (const k of ["bands", "cells", "numDiv", "baro", "qnh"] as const) delete out[k];
+  for (const p of GAUGE_PRESETS) {
+    if (p.field !== from || !p.inst) continue;
+    for (const k of ["label", "ends", "sub", "nums", "value", "unit", "decimals"] as const) if (JSON.stringify(out[k]) === JSON.stringify(p.inst[k])) delete out[k];
+  }
+  if (out.style === "altimeter" && baseField(to)?.dim !== "alt") {
+    delete out.style;
+    delete out.sweep;
+    delete out.ticks;
+  }
+  return cleanInst("gauge", out);
+}
 
 // ---------------------------------------------------------------- attitude and turn
 

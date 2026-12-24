@@ -53,7 +53,7 @@ import { OPEN_ADD_GADGET, addToGroup, dropIndex, joinNextGadget, groupAt, groupO
 import { GroupFrame, GroupPicker, addGadgetGroup } from "./GadgetGroup";
 import { Instrument, type InstMenuAt } from "./Instruments";
 import { InstrumentSettings, presetPatch } from "./InstrumentSettings";
-import { GAUGE_PRESETS, INST_SIZE, isInst, type InstKind } from "../lib/instruments";
+import { GAUGE_PRESETS, INST_SIZE, instForField, isInst, type InstKind } from "../lib/instruments";
 
 const COLORS: Record<Level, string> = { ok: "var(--fg)", warn: "var(--warn)", crit: "var(--bad)" };
 /** A value's own colour: none when fine, so Appearance can colour it (Accent colour). */
@@ -811,7 +811,7 @@ function GadgetFrame({ g: cfg, group }: { g: GadgetCfg; group?: GadgetGroup }) {
           onClose={() => setPicking(false)}
           onPick={(k, v) => {
             setPicking(false);
-            updateGadget(g.id, { field: k, ...rawRange(g.kind, k, v), warn: undefined, crit: undefined });
+            updateGadget(g.id, { field: k, ...rawRange(g.kind, k, v), warn: undefined, crit: undefined, ...(g.kind === "gauge" ? { inst: instForField(g.inst, g.field, k) } : {}) });
             box.current?.focus();
           }}
         />
