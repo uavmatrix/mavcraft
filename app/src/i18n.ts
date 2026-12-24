@@ -38,7 +38,9 @@ import tr from "./locales/tr.json";
 import zhHans from "./locales/zh-Hans.json";
 import zhHant from "./locales/zh-Hant.json";
 import { isolate, setRtl } from "./lib/bidi";
+import { isMobile } from "./lib/device";
 import { LANGUAGE_KEY, LANGUAGES, initialLanguage, isLangCode, isRtl, type LangCode } from "./lib/language";
+import { forTouch } from "./lib/touchWords";
 
 // Settings areas keep their strings in their own file, locales/<lang>/<area>.json,
 // reached as t("<area>.<key>"). That keeps one big file from collecting every
@@ -91,7 +93,7 @@ function translationFor(code: LangCode): Record<string, unknown> {
     if (parts[parts.length - 2] !== code) continue;
     out[parts[parts.length - 1].slice(0, -".json".length)] = mod.default;
   }
-  return out;
+  return isMobile ? forTouch(code, out) : out;
 }
 
 function savedLanguage(): string | null {
