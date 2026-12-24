@@ -1058,7 +1058,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       )}
       {!problem && tilesFailing && !in3d && <TilesFailing className={`top-3 z-500 ${editable ? "mt-24" : ""}`} />}
       {draft && <OfflineAreaPanel zoom={zoom} viewBounds={() => mapRef.current?.getBounds() ?? null} />}
-      <div ref={readout} style={{ display: "none" }} className="absolute end-[46px] bottom-[28px] z-500 h-[30px] px-2 rounded-md bg-panel/90 border border-line flex items-center gap-2 text-[11px] num pointer-events-none">
+      <div ref={readout} style={{ display: "none" }} className="absolute end-[calc(var(--plan-tools-end,0px)+46px)] bottom-[28px] z-500 h-[30px] px-2 rounded-md bg-panel/90 border border-line flex items-center gap-2 text-[11px] num pointer-events-none">
         <span className="text-muted" />
         <b className="text-fg font-semibold" />
       </div>
@@ -1067,7 +1067,7 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       {windowed && <FullscreenButton />}
       {/* Map buttons, bottom right, stacked upwards. Floating cards keep clear of them. */}
       {/* The same buttons in 3D (above the 3D view): Follow switches the 3D camera to follow. */}
-      <div ref={buttons} className={`absolute end-2.5 bottom-[28px] z-500 flex flex-col-reverse gap-1.5 ${in3d && editable ? "hidden" : ""}`}>
+      <div ref={buttons} className={`absolute end-[calc(var(--plan-tools-end,0px)+0.625rem)] bottom-[28px] z-500 flex flex-col-reverse gap-1.5 ${in3d && editable ? "hidden" : ""}`}>
         <button
           className={`btn w-[30px] h-[30px] p-0 ${(in3d ? follow3d : follow) ? "text-primary" : ""}`}
           title={t("map.follow")}
