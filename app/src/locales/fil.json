@@ -4489,6 +4489,7 @@
       "land": "Lalapag dito mula sa {{alt}} m",
       "mission": "{{from}} → {{to}}: lilipad sa ini-upload nitong misyon",
       "hold": "{{from}} → {{to}}: titigil kung nasaan ito",
+      "holdHere": "Titigil kung nasaan ito",
       "rtlAltHere": "Nasa ibabaw ng home: pupunta sa {{alt}} m, saka lalapag",
       "rtlHere": "Nasa ibabaw ng home: lalapag sa sarili nitong taas ng RTL",
       "flyTo": "Lilipad ng {{dist}} papunta sa punto sa {{alt}} m, saka hahawak",

@@ -4489,6 +4489,7 @@
       "land": "{{alt}} m'den buraya iner",
       "mission": "{{from}} → {{to}}: yüklü görevini uçar",
       "hold": "{{from}} → {{to}}: bulunduğu yerde durur",
+      "holdHere": "Bulunduğu yerde durur",
       "rtlAltHere": "Evin üzerinde: {{alt}} m'ye çıkar, sonra iner",
       "rtlHere": "Evin üzerinde: kendi RTL irtifasında iner",
       "flyTo": "{{dist}} uzaktaki noktaya {{alt}} m irtifada uçar, sonra bekler",

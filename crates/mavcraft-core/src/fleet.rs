@@ -2956,9 +2956,13 @@ impl Gcs {
                 let m =
                     hold_mode(v.fw, v.class).ok_or_else(|| Error::NotForVehicle("hold".into()))?;
                 if tel.mode.eq_ignore_ascii_case(m) {
-                    return Ok(Outcome::Skipped("alreadyInMode"));
+                    if !under_way_in_hold(v.kind, &tel) {
+                        return Ok(Outcome::Skipped("alreadyInMode"));
+                    }
+                    self.stop_here(job, &v)?;
+                } else {
+                    self.mode_to(job, &v, m)?;
                 }
-                self.mode_to(job, &v, m)?;
             }
             FleetAction::Pause => {
                 if !tel.armed {
@@ -3008,9 +3012,13 @@ impl Gcs {
                     }
                     autopilot::Pause::HoldMode { resumable } => {
                         if tel.mode.eq_ignore_ascii_case(hold) {
-                            return Ok(Outcome::Skipped("alreadyInMode"));
+                            if !under_way_in_hold(v.kind, &tel) {
+                                return Ok(Outcome::Skipped("alreadyInMode"));
+                            }
+                            self.stop_here(job, &v)?;
+                        } else {
+                            self.mode_to(job, &v, hold)?;
                         }
-                        self.mode_to(job, &v, hold)?;
                         (resumable && !finished).then_some(PauseHow::Mode)
                     }
                 };
@@ -3468,6 +3476,20 @@ impl Gcs {
             }
         }
         Ok(Outcome::Done)
+    }
+
+    /// Stop a PX4 vehicle that flies to a point in its Hold mode. Asking for
+    /// Hold again changes nothing there. PX4 reads a DO_REPOSITION without a
+    /// position as "stop": a multicopter brakes, a plane circles here.
+    fn stop_here(&self, job: u64, v: &Target) -> Result<(), Error> {
+        const NONE: f32 = f32::NAN;
+        self.command_to(
+            job,
+            v,
+            MavCmd::MAV_CMD_DO_REPOSITION,
+            [-1.0, 1.0, 0.0, NONE, NONE, NONE, NONE],
+            "hold",
+        )
     }
 
     /// Guided flight to a point, `alt` metres above home.
@@ -4721,6 +4743,12 @@ fn jump_reached(cmds: &[u16], seq: u16, reported: u16) -> bool {
             .skip(usize::from(seq))
             .take_while(|c| !is_nav(**c))
             .any(|c| *c == rc::DO_JUMP)
+}
+
+/// Whether a vehicle in its hold mode may still be on its way somewhere (see
+/// [`autopilot::moves_in_hold_mode`]). On the ground a flying vehicle isn't.
+fn under_way_in_hold(k: Kind, t: &Telemetry) -> bool {
+    autopilot::moves_in_hold_mode(k) && (airborne(t) || !autopilot::changes_altitude(k))
 }
 
 /// ArduPlane's WP_LOITER_RAD (negative: anticlockwise) as DO_REPOSITION's

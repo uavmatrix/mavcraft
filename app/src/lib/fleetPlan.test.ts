@@ -132,6 +132,18 @@ describe("planAction", () => {
     expect(p.risky).toBe(false);
   });
 
+  it("stops a PX4 vehicle that flies to a point in its Hold mode", () => {
+    for (const kind of ["hold", "pause"] as const) {
+      const p = planAction(kind, [
+        veh(1, { firmware: "px4", mode: "HOLD", armed: true, airborne: true }),
+        veh(2, { firmware: "px4", mode: "HOLD", armed: true }), // waiting on the ground
+        veh(3, { mode: "BRAKE", armed: true, airborne: true }), // ArduPilot: Brake is standing still
+        veh(4, { firmware: "px4", class: "rover", mode: "HOLD", armed: true }),
+      ]);
+      expect(p.rows.map((r) => r.impact?.key ?? r.skip?.key)).toEqual(["fleet.impact.holdHere", "fleet.skip.alreadyInMode", "fleet.skip.alreadyInMode", "fleet.impact.holdHere"]);
+    }
+  });
+
   it("lands only flying vehicles and warns when far from home", () => {
     const p = planAction("land", [veh(1, { airborne: true, armed: true, alt_rel: 41.6, dist_to_home: 900 }), veh(2)]);
     expect(p.rows[0].impact?.vars).toEqual({ alt: 42 });

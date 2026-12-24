@@ -1519,6 +1519,58 @@ fn disconnect_takes_simulator_pins_away() {
     });
 }
 
+/// PX4 flies to a point in its Hold mode, so Hold and Pause must stop it there
+/// too, not answer that it holds already.
+#[test]
+fn hold_and_pause_stop_px4_on_its_way_to_a_point() {
+    let (gcs, events) = gcs();
+    gcs.connect(&udp(15170)).unwrap();
+    let _px4 = Sim::start_with(
+        "udpout:127.0.0.1:15170",
+        SimOptions {
+            sysid: 1,
+            home: fleet_home(0),
+            px4: true,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    wait_until("the vehicle", Duration::from_secs(5), || {
+        gcs.fleet().len() == 1
+    });
+    let v = || gcs.fleet().into_iter().next().unwrap();
+    let run = |a: FleetAction| {
+        let job = gcs.fleet_run(a, vec![1]).unwrap();
+        wait_job(&events, job, 1, Duration::from_secs(25))[&1].clone()
+    };
+    assert_eq!(
+        run(FleetAction::Takeoff {
+            alt: 10.0,
+            alts: Vec::new()
+        }),
+        "done"
+    );
+    wait_until("airborne", Duration::from_secs(15), || v().alt_rel > 8.0);
+
+    for stop in [FleetAction::Pause, FleetAction::Hold] {
+        let from = v();
+        assert_eq!(
+            run(FleetAction::FlyTo {
+                lat: from.lat + 500.0 / 111_320.0,
+                lon: from.lon,
+                alt: 10.0,
+                points: Vec::new(),
+            }),
+            "done"
+        );
+        wait_until("under way in Hold", Duration::from_secs(10), || {
+            v().mode == "HOLD" && v().groundspeed > 2.0
+        });
+        assert_eq!(run(stop), "done");
+        wait_until("stopped", Duration::from_secs(5), || v().groundspeed < 0.5);
+    }
+}
+
 /// Home at the vehicle, and the EKF origin: ArduPilot keeps the origin it has
 /// (the job says so instead of claiming success), PX4 moves it, and the fleet
 /// list shows where it is.

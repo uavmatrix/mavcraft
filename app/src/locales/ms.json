@@ -4468,6 +4468,7 @@
       "land": "Mendarat di sini dari {{alt}} m",
       "mission": "{{from}} → {{to}}: terbang misi yang dimuat naiknya",
       "hold": "{{from}} → {{to}}: berhenti di tempatnya",
+      "holdHere": "Berhenti di tempatnya",
       "rtlAltHere": "Di atas home: pergi ke {{alt}} m, kemudian mendarat",
       "rtlHere": "Di atas home: mendarat pada ketinggian RTL sendiri",
       "flyTo": "Terbang {{dist}} ke titik pada {{alt}} m, kemudian tahan",

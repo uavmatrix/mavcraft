@@ -4489,6 +4489,7 @@
       "land": "Lander her fra {{alt}} m",
       "mission": "{{from}} → {{to}}: flyr oppdraget som er lastet opp",
       "hold": "{{from}} → {{to}}: stopper der den er",
+      "holdHere": "Stopper der den er",
       "rtlAltHere": "Over hjem: går til {{alt}} m, og lander deretter",
       "rtlHere": "Over hjem: lander på sin egen RTL-høyde",
       "flyTo": "Flyr {{dist}} til punktet på {{alt}} m, og holder deretter",
