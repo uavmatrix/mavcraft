@@ -818,51 +818,51 @@ html[data-mobile] [data-fly-view="mainPanel"] :is([data-map-buttons], .leaflet-c
 /* The app is one fixed screen: the page itself never scrolls or bounces (scrolling happens inside panels). */
 html[data-mobile], html[data-mobile] body { overflow: hidden; position: fixed; inset: 0; height: 100%; width: 100%; }
 /*
-  iPhone and iPad: the page fills the screen, so keep the app clear of the camera cutout, the
+  Phones and tablets: the page fills the screen, so keep the app clear of the camera cutout, the
   rounded corners and the home bar. The strips beside it take the colour of what they touch
   (the view rail at the start, the panels elsewhere). lib/safeArea.ts sets --safe-* to what iOS
-  says: the web view's own values can stay at those of the way the device was held at the start.
+  and Android say: the web view's own values can stay at those of the way the device was held at the start.
 */
-html[data-ios] {
+html[data-edge] {
   --safe-top: env(safe-area-inset-top); --safe-right: env(safe-area-inset-right);
   --safe-bottom: env(safe-area-inset-bottom); --safe-left: env(safe-area-inset-left);
 }
-html[data-ios] #root {
+html[data-edge] #root {
   position: absolute; height: auto;
   inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
 }
 /* Nothing may run into those strips (the Plan toolbar is wider than a phone)... */
-html[data-ios] #root:not(:has([data-fly-surface])) { overflow: clip; }
+html[data-edge] #root:not(:has([data-fly-surface])) { overflow: clip; }
 /* ...but the Fly view's map and video, which fill the screen under them. Its controls stay clear. */
-html[data-ios] { --safe-end: var(--safe-right); }
-html[data-ios][dir="rtl"] { --safe-end: var(--safe-left); }
-html[data-ios]:not([dir="rtl"]) [data-fly-surface] :is([data-map-buttons], .leaflet-bottom.leaflet-right) { margin-right: var(--safe-end); }
-html[data-ios] [data-fly-surface] :is([data-map-buttons], .leaflet-bottom.leaflet-right) { margin-bottom: var(--safe-bottom); }
+html[data-edge] { --safe-end: var(--safe-right); }
+html[data-edge][dir="rtl"] { --safe-end: var(--safe-left); }
+html[data-edge]:not([dir="rtl"]) [data-fly-surface] :is([data-map-buttons], .leaflet-bottom.leaflet-right) { margin-right: var(--safe-end); }
+html[data-edge] [data-fly-surface] :is([data-map-buttons], .leaflet-bottom.leaflet-right) { margin-bottom: var(--safe-bottom); }
 /* The map inside always reads left to right, so its edges are the screen's: right, or left beside a rail at the right. */
-html[data-ios]:not([dir="rtl"]) [data-fly-surface] > :first-child { right: calc(-1 * var(--safe-end)); }
-html[data-ios][dir="rtl"] [data-fly-surface] > :first-child { left: calc(-1 * var(--safe-end)); }
-html[data-ios] [data-fly-surface] > :first-child { bottom: calc(-1 * var(--safe-bottom)); }
-html[data-ios] .drawer-panel::after, html[data-ios] [data-more-page]::after, html[data-ios] [data-touch-rail]::after {
+html[data-edge]:not([dir="rtl"]) [data-fly-surface] > :first-child { right: calc(-1 * var(--safe-end)); }
+html[data-edge][dir="rtl"] [data-fly-surface] > :first-child { left: calc(-1 * var(--safe-end)); }
+html[data-edge] [data-fly-surface] > :first-child { bottom: calc(-1 * var(--safe-bottom)); }
+html[data-edge] .drawer-panel::after, html[data-edge] [data-more-page]::after, html[data-edge] [data-touch-rail]::after {
   content: ""; position: absolute; z-index: -1; background: inherit;
 }
-html[data-ios] #root > div > header { --bar: var(--panel); box-shadow: var(--safe-right) 0 0 var(--bar); }
-html[data-ios][dir="rtl"] #root > div > header { box-shadow: calc(-1 * var(--safe-left)) 0 0 var(--bar); }
-html[data-ios] #root > div > header[data-demo] { --bar: color-mix(in oklch, var(--warn) 12%, var(--panel)); }
-html[data-ios] .drawer-panel::after { top: 0; bottom: calc(-1 * var(--safe-bottom)); inset-inline: 0 calc(-1 * var(--safe-end)); }
-html[data-ios] .drawer-panel[data-side="left"]::after, html[data-ios] [data-more-page]::after, html[data-ios] [data-touch-rail]::after { top: 100%; height: var(--safe-bottom); inset-inline: 0; bottom: auto; }
-html[data-ios] body {
+html[data-edge] #root > div > header { --bar: var(--panel); box-shadow: var(--safe-right) 0 0 var(--bar); }
+html[data-edge][dir="rtl"] #root > div > header { box-shadow: calc(-1 * var(--safe-left)) 0 0 var(--bar); }
+html[data-edge] #root > div > header[data-demo] { --bar: color-mix(in oklch, var(--warn) 12%, var(--panel)); }
+html[data-edge] .drawer-panel::after { top: 0; bottom: calc(-1 * var(--safe-bottom)); inset-inline: 0 calc(-1 * var(--safe-end)); }
+html[data-edge] .drawer-panel[data-side="left"]::after, html[data-edge] [data-more-page]::after, html[data-edge] [data-touch-rail]::after { top: 100%; height: var(--safe-bottom); inset-inline: 0; bottom: auto; }
+html[data-edge] body {
   --ios-rail: var(--safe-left);
   background: linear-gradient(to right, var(--nav-bg) var(--ios-rail), var(--panel) var(--ios-rail));
 }
-html[data-ios][dir="rtl"] body {
+html[data-edge][dir="rtl"] body {
   --ios-rail: var(--safe-right);
   background: linear-gradient(to left, var(--nav-bg) var(--ios-rail), var(--panel) var(--ios-rail));
 }
 /* Pop-up messages are placed against the screen, not the app. */
-html[data-ios] [data-toasts] {
+html[data-edge] [data-toasts] {
   margin: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
 }
-html[data-ios] [data-full-screen] {
+html[data-edge] [data-full-screen] {
   padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
 }
 
