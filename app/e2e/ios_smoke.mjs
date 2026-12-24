@@ -308,7 +308,7 @@ async function demo() {
     await shot("demo-map");
   });
   await check("plan", async () => {
-    await page(`document.querySelectorAll("[data-touch-rail] button")[1].click()`);
+    await page(`document.querySelector("[data-touch-rail] button[aria-label=Plan]").click()`);
     await until("the Plan page", 15000, () => page(`return !!document.querySelector("[data-testid=plan-write]")`));
     await mapShows();
     await shot("demo-plan");
