@@ -3,6 +3,7 @@ package com.uavmatrix.oxide
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Bundle
@@ -14,15 +15,21 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import kotlin.math.roundToInt
 
 class MainActivity : TauriActivity() {
   // UDP telemetry and video sent to a broadcast or multicast address are
   // dropped by Wi-Fi power saving unless the app holds this lock.
   private var multicast: WifiManager.MulticastLock? = null
+  private var page: WebView? = null
+  private var fontScale = 1f
+  private var density = 0
 
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
+    fontScale = resources.configuration.fontScale
+    density = resources.configuration.densityDpi
     // A ground station must not dim or lock while it is open.
     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     hideSystemBars()
@@ -45,6 +52,7 @@ class MainActivity : TauriActivity() {
   // The page asks for the camera cutout here (src/lib/safeArea.ts): what the web view
   // tells it stays at the old side when the phone is turned over.
   override fun onWebViewCreate(webView: WebView) {
+    page = webView
     webView.addJavascriptInterface(Screen(), "MavCraftScreen")
   }
 
@@ -54,6 +62,26 @@ class MainActivity : TauriActivity() {
     fun cutout(): String {
       val c = ViewCompat.getRootWindowInsets(window.decorView)?.getInsets(WindowInsetsCompat.Type.displayCutout())
       return if (c == null) "" else "${c.top},${c.right},${c.bottom},${c.left}"
+    }
+  }
+
+  // The page stays when Android's font or display size changes (AndroidManifest.xml). The web
+  // view reads the font size only when it is made, and takes a new display size only when its
+  // own size changes: until then the page is too wide for the screen.
+  override fun onConfigurationChanged(newConfig: Configuration) {
+    super.onConfigurationChanged(newConfig)
+    val view = page ?: return
+    if (newConfig.fontScale != fontScale) {
+      fontScale = newConfig.fontScale
+      view.settings.textZoom = (100 * fontScale).roundToInt()
+    }
+    if (newConfig.densityDpi != density) {
+      density = newConfig.densityDpi
+      // Too early is no use, and a slow device needs seconds.
+      for (ms in longArrayOf(300, 1000, 3000)) view.postDelayed({
+        view.bottom -= 1
+        view.requestLayout()
+      }, ms)
     }
   }
 
