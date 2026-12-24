@@ -474,7 +474,9 @@ impl Data {
     /// deleted afterwards (dated back), a record's date edited or the
     /// totals from before the logbook changed don't leave a record (and the
     /// part interval it restarts) at stale totals.
-    fn restamp_records(&mut self, key: &str) {
+    /// The same for when each part was fitted. The airframe, and a part
+    /// without that date, were there from the aircraft's first flight.
+    fn restamp(&mut self, key: &str) {
         let (base_n, base_s) = self
             .aircraft
             .get(key)
@@ -485,10 +487,22 @@ impl Data {
             .filter(|f| f.aircraft == key && !f.simulated)
             .map(|f| (f.takeoff_ms, f.air_s))
             .collect();
+        let at = |ms: i64| {
+            let before = flights.iter().filter(|(t, _)| *t <= ms);
+            (
+                base_n + before.clone().count() as u32,
+                base_s + before.map(|(_, s)| s).sum::<f64>(),
+            )
+        };
         for r in self.records.iter_mut().filter(|r| r.aircraft == key) {
-            let before = flights.iter().filter(|(t, _)| *t <= r.ms);
-            r.flights = base_n + before.clone().count() as u32;
-            r.air_s = base_s + before.map(|(_, s)| s).sum::<f64>();
+            (r.flights, r.air_s) = at(r.ms);
+        }
+        if let Some(a) = self.aircraft.get_mut(key) {
+            for p in a.parts.iter_mut() {
+                if p.fitted_ms > 0 && p.kind != "airframe" {
+                    (p.fitted_flights, p.fitted_air_s) = at(p.fitted_ms);
+                }
+            }
         }
     }
 
@@ -503,7 +517,7 @@ impl Data {
     /// Each part's last service: its latest service, replacement, repair or
     /// rectification record (not before it was fitted), else its fitting.
     fn recompute_parts(&mut self, key: &str) {
-        self.restamp_records(key);
+        self.restamp(key);
         let Some(a) = self.aircraft.get_mut(key) else {
             return;
         };
@@ -1070,6 +1084,53 @@ mod tests {
         let parts = &d.aircraft["fc:abc"].parts;
         assert_eq!(parts.len(), 2);
         assert!(parts[1].removed && parts[1].name == "Front left motor");
+    }
+
+    #[test]
+    fn a_new_part_is_not_worn_by_hours_added_from_before_it() {
+        let mut d = Data::default();
+        d.add_flight(&who("fc:abc"), draft(1_000_000, 3600.0))
+            .unwrap();
+        let mut a = d.aircraft["fc:abc"].clone();
+        a.parts.push(Part {
+            kind: "propeller".into(),
+            every_hours: Some(50.0),
+            since_ms: 5_000_000,
+            since_air_s: 3600.0,
+            since_flights: 1,
+            ..Default::default()
+        });
+        d.apply(Op::SaveAircraft { aircraft: a }, 5_000_000)
+            .unwrap();
+        let since = |d: &Data, i: usize| {
+            let p = &d.aircraft["fc:abc"].parts[i];
+            (p.since_flights, p.since_air_s)
+        };
+        assert_eq!(since(&d, 1), (1, 3600.0));
+
+        // 60 h flown before MavCraft, typed in after the propeller was fitted.
+        let mut a = d.aircraft["fc:abc"].clone();
+        a.base_flights = 100;
+        a.base_air_s = 216_000.0;
+        d.apply(Op::SaveAircraft { aircraft: a }, 6_000_000)
+            .unwrap();
+        assert_eq!(since(&d, 1), (101, 219_600.0));
+        // They do count on the airframe.
+        assert_eq!(since(&d, 0), (0, 0.0));
+
+        // A flight from before the propeller, typed in later.
+        let f = Flight {
+            aircraft: "fc:abc".into(),
+            takeoff_ms: 2_000_000,
+            landing_ms: 2_600_000,
+            ..Default::default()
+        };
+        d.apply(Op::SaveFlight { flight: f }, 7_000_000).unwrap();
+        assert_eq!(since(&d, 1), (102, 220_200.0));
+        // One after it wears it.
+        d.add_flight(&who("fc:abc"), draft(8_000_000, 600.0))
+            .unwrap();
+        assert_eq!(since(&d, 1), (102, 220_200.0));
     }
 
     #[test]
