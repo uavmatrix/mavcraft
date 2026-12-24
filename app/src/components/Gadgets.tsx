@@ -8,7 +8,7 @@ import type { TFunction } from "i18next";
 import i18n from "../i18n";
 import { BatteryFull, Boxes, CircleDot, Clock, CloudSun, Compass, Crosshair, Gauge, Navigation, Palette, GripHorizontal, LayoutGrid, Lock, Plane, Plug, Plus, Radar, Settings2, Waves, X } from "lucide-react";
 import { watchCanvasSize } from "../lib/canvasSize";
-import { field, fieldLabel, fmtValue, guessRange, hasName, isMav, level, MAV, mavValues, type Field, type Level } from "../lib/fields";
+import { field, fieldLabel, fmtValue, hasName, isMav, level, MAV, mavValues, startRange, type Field, type Level } from "../lib/fields";
 import { diveCardShown, subOf } from "../lib/sub";
 import { mavCatalog, mavSource, watchMavKeys } from "../lib/mavFields";
 import { FieldPicker, PickerPanel } from "./FieldPicker";
@@ -227,9 +227,9 @@ function useDefaultFlightGadget() {
   }, [placed]);
 }
 
-/** Raw MAVLink fields have no known range: start dials and bars around the current value. */
+/** A graph scales itself; dials and bars on a raw MAVLink field need a range to start with. */
 const rawRange = (kind: GadgetKind, key: string, sample: number) =>
-  isMav(key) && kind !== "spark" ? guessRange(sample) : { min: undefined, max: undefined };
+  isMav(key) && kind !== "spark" ? startRange(key, sample) : { min: undefined, max: undefined };
 
 /**
  * Pin a value to the Quick values gadget (the first one, preferring the Fly
