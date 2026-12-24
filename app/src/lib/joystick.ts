@@ -328,6 +328,13 @@ const AP_STICK_MODES: Record<"copter" | "plane" | "planeHover" | "rover" | "sub"
 };
 
 /**
+ * Whether an ArduPilot vehicle takes RC override from the ground station with
+ * system ID `ours`: `id` is its SYSID_MYGCS, and `hi` the end of the range
+ * that 4.7 can take (MAV_GCS_SYSID_HI).
+ */
+export const takesOverrideFrom = (ours: number, id: number, hi = 0) => ours === id || (hi >= id && ours >= id && ours <= hi);
+
+/**
  * Whether the vehicle's flight mode ignores the joystick's sticks, and which
  * of its modes would take them. `nudge`: a fixed-wing auto mode with
  * STICK_MIXING on (its default), where the sticks only nudge the autopilot.

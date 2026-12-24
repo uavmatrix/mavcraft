@@ -15,7 +15,7 @@
   "mapHelp": "드론 없이 비행 화면 열기",
   "add": "드론 추가",
   "addHelp": "케이블을 연결하거나 드론 페이지의 Connect ID를 입력하세요.",
-  "more": "연결에 {{n}}개 더 있음",
+  "showAll": "모두 보기 ({{n}})",
   "forget": "{{name}} 제거",
   "remove": "제거",
   "usbFound": "{{port}}에서 비행 컨트롤러를 찾았습니다",

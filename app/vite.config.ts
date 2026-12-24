@@ -58,6 +58,8 @@ function webviewStrings(): Plugin {
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), cesiumAssets(), webviewStrings()],
+  // The build for Google Play (google-play.yml), read in src/lib/help.ts.
+  define: { "import.meta.env.GOOGLE_PLAY": JSON.stringify(process.env.MAVCRAFT_GOOGLE_PLAY === "true") },
   clearScreen: false,
   server: {
     port: 1420,

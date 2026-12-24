@@ -83,6 +83,7 @@ import { forgetOpenLinks } from "../lib/savedFleets";
 import {
   GROUP_ORDER,
   parseCommand,
+  pickItem,
   remember,
   search,
   splitRanges,
@@ -93,6 +94,7 @@ import {
   type GroupId,
   type Hit,
   type PaletteItem,
+  type PickHow,
   type Ranges,
   type Section,
 } from "../lib/palette";
@@ -265,12 +267,11 @@ function Palette() {
   }, []);
 
   // ---------------------------------------------------------------- running
-  const choose = (item: PaletteItem | undefined, how: "run" | "pin" = "run") => {
+  const choose = (item: PaletteItem | undefined, how: PickHow = "run") => {
     if (!item) return;
     remember(item.id, q);
     close();
-    if (how === "pin" && item.live) pinValue(item.live);
-    else item.run();
+    pickItem(item, how, pinValue);
   };
   const activate = (row: Row | undefined) => {
     if (!row) return;
@@ -431,7 +432,7 @@ function Palette() {
 
           {/* Preview */}
           <div className="flex-1 min-w-0 overflow-y-auto" data-preview>
-            {curItem ? preview(curItem, t, s.params, meta, cellRef, (how) => choose(curItem, how)) : cur?.kind === "more" ? null : emptyPreview(t)}
+            {curItem ? preview(curItem, t, s.params, meta, cellRef, (how) => choose(curItem, how), close) : cur?.kind === "more" ? null : emptyPreview(t)}
           </div>
         </div>
 
@@ -592,7 +593,7 @@ function badge(text: ReactNode, tone: "live" | "veh" | "plain") {
   return <span className={`inline-flex items-center gap-1 text-[9.5px] font-bold tracking-wide uppercase px-1.5 py-px rounded-sm ${cls}`}>{text}</span>;
 }
 
-function preview(i: PaletteItem, t: TFunction, params: Record<string, Param>, meta: Record<string, ParamMeta> | null, cellRef: CellRef, choose: (how: "run" | "pin") => void) {
+function preview(i: PaletteItem, t: TFunction, params: Record<string, Param>, meta: Record<string, ParamMeta> | null, cellRef: CellRef, choose: (how: PickHow) => void, close: () => void) {
   const head = (tag: ReactNode, where: string) => (
     <div className="flex items-center gap-2 text-[11.5px] text-dim">
       {tag}
@@ -637,7 +638,7 @@ function preview(i: PaletteItem, t: TFunction, params: Record<string, Param>, me
         {f.key && <div className="text-[11px] text-dim num">{key}</div>}
         <div className="flex gap-2 mt-auto flex-wrap">
           {pinned ? (
-            <button className="btn" onClick={() => (unpinValue(key), choose("run"))}>
+            <button className="btn" onClick={() => (unpinValue(key), close())}>
               <PinOff size={13} />
               {t("palette.preview.unpin")}
             </button>
@@ -651,7 +652,7 @@ function preview(i: PaletteItem, t: TFunction, params: Record<string, Param>, me
             <Gauge size={13} />
             {t("palette.preview.addGadget")}
           </button>
-          <button className="btn" onClick={() => choose("run")}>
+          <button className="btn" onClick={() => choose("open")}>
             <ArrowRight size={13} />
             {t("palette.preview.openStatus")}
           </button>
@@ -660,7 +661,7 @@ function preview(i: PaletteItem, t: TFunction, params: Record<string, Param>, me
     );
   }
 
-  if (i.param) return paramPreview(i.param, t, params, meta, choose, pad, head);
+  if (i.param) return paramPreview(i.param, i.value, t, params, meta, choose, pad, head);
 
   if (i.vehicle) {
     const ask = i.action ? askFor(i.action, !!live.t?.armed) : null;
@@ -736,10 +737,12 @@ async function writeParam(name: string, value: number) {
 
 function paramPreview(
   name: string,
+  /** What a typed "set NAME value" would write. */
+  typed: number | undefined,
   t: TFunction,
   params: Record<string, Param>,
   meta: Record<string, ParamMeta> | null,
-  choose: (how: "run" | "pin") => void,
+  choose: (how: PickHow) => void,
   pad: string,
   head: (tag: ReactNode, where: string) => ReactNode,
 ) {
@@ -791,7 +794,7 @@ function paramPreview(
             if (v !== null) write(v);
           }}
         >
-          <input key={`${name}:${value}`} name="v" defaultValue={Number.isFinite(value) ? String(value) : ""} className="input h-8 w-36 num text-[14px] text-end" aria-label={name} />
+          <input key={`${name}:${typed ?? value}`} name="v" defaultValue={Number.isFinite(typed ?? value) ? String(typed ?? value) : ""} className="input h-8 w-36 num text-[14px] text-end" aria-label={name} />
           {unit && <span className="text-dim">{unit}</span>}
           <button className="btn" type="submit">
             {t("palette.preview.set")}
@@ -804,7 +807,7 @@ function paramPreview(
         </form>
       )}
       <div className="flex gap-2 mt-auto">
-        <button className="btn" onClick={() => choose("run")}>
+        <button className="btn" onClick={() => choose("open")}>
           <ArrowRight size={13} />
           {t("palette.preview.openParams")}
         </button>
@@ -892,7 +895,7 @@ function buildItems(
         if (e.plugin) return void openPluginPage(e.plugin, label);
         if (e.drawer === "assistant") useAiTab.setState({ tab: "settings" });
         s.showDrawer(e.drawer);
-        revealSetting(label);
+        revealSetting(label, e.fold);
       },
     });
   }
@@ -1051,14 +1054,17 @@ function buildItems(
       crumb: m?.s,
       keywords: m?.s,
       hint: `${+p.value.toPrecision(7)}${m?.u ? ` ${unitLabel(m.u)}` : ""}`,
-      run: () => s.set({ view: "params", paramFilter: p.name }),
+      run: () => openParam(p.name),
     });
   }
   return out;
 }
 
+/** The Params page, filtered on one parameter. */
+const openParam = (name: string) => useApp.getState().set({ view: "params", paramFilter: name });
+
 /** The item a typed command stands for. */
-function commandItem(t: TFunction, c: Command, params: Record<string, Param>, byId: Map<string, PaletteItem>): PaletteItem | null {
+export function commandItem(t: TFunction, c: Command, params: Record<string, Param>, byId: Map<string, PaletteItem>): PaletteItem | null {
   const base = { id: `cmd.${c.kind}`, group: "vehicle" as const, vehicle: true };
   switch (c.kind) {
     case "mode":
@@ -1109,12 +1115,14 @@ function commandItem(t: TFunction, c: Command, params: Record<string, Param>, by
         detail: p ? t("palette.cmd.paramFrom", { value: +p.value.toPrecision(7) }) : undefined,
         param: c.name,
         hint: String(c.value),
+        value: c.value,
         run: () => void writeParam(c.name, c.value),
+        open: () => openParam(c.name),
       };
     }
     case "pin": {
       const hit = search([...byId.values()].filter((i) => i.live), c.query)[0]?.hits[0]?.item;
-      return hit ? { ...hit, id: `cmd.pin`, label: t("palette.cmd.pin", { what: hit.label }), run: () => pinValue(hit.live!) } : null;
+      return hit ? { ...hit, id: `cmd.pin`, label: t("palette.cmd.pin", { what: hit.label }), run: () => pinValue(hit.live!), open: hit.run } : null;
     }
   }
 }

@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { drawerIssues, inModal } from "./Drawers";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { drawerIssues, inModal, modalOpen } from "./Drawers";
 
 // Just enough of an element for closest(): `inside` lists the selectors it sits within.
 const el = (inside: string[]) => ({
@@ -15,6 +15,27 @@ describe("drawer outside-press check", () => {
     expect(inModal(el([]) as unknown as EventTarget)).toBe(false);
     expect(inModal(null)).toBe(false);
     expect(inModal({} as EventTarget)).toBe(false);
+  });
+});
+
+describe("dialogs and menus that take Escape before the drawer", () => {
+  // A dialog in the page: hidden ones (display: none) have no boxes.
+  const page = (...shown: boolean[]) =>
+    vi.stubGlobal("document", {
+      querySelector: () => (shown.length ? {} : null),
+      querySelectorAll: () => shown.map((s) => ({ getClientRects: () => (s ? [{}] : []) })),
+    });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("counts one that is on screen", () => {
+    page(false, true);
+    expect(modalOpen()).toBe(true);
+  });
+  it("leaves out the hidden Data attribution dialog the 3D map keeps in the page", () => {
+    page(false);
+    expect(modalOpen()).toBe(false);
+    page();
+    expect(modalOpen()).toBe(false);
   });
 });
 

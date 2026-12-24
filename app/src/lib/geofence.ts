@@ -424,6 +424,18 @@ export function updateRally(i: number, next: RallyPoint | null) {
   s.set({ rally, rallyDirty: true, ...(next ? {} : { sel: null }) });
 }
 
+/**
+ * The Delete key while the fence or the rally points are open: the picked zone
+ * or point goes. False while the mission is open: the key is for its rows.
+ */
+export function deletePickedGeo(): boolean {
+  const { layer, sel } = useGeo.getState();
+  if (layer === "mission") return false;
+  if (sel?.kind === "zone" && layer === "fence") updateZone(sel.i, null);
+  else if (sel?.kind === "rally" && layer === "rally") updateRally(sel.i, null);
+  return true;
+}
+
 /** A new vehicle: drop what was read from the last one, unless it has unsaved edits. */
 export function resetGeoForVehicle() {
   const s = useGeo.getState();
