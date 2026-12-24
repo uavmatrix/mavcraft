@@ -53,26 +53,6 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Cached SITL binary
-        id: cache
-        uses: actions/cache/restore@v6
-        with:
-          path: ~/sitl
-          key: ardupilot-sitl-${{ env.ARDUPILOT_TAG }}-ubuntu-22.04
-      - name: Build ArduCopter SITL (only on a cache miss)
-        if: steps.cache.outputs.cache-hit != 'true'
-        run: |
-          pip3 install --user empy==3.3.4 future pexpect dronecan lxml pyserial
-          git clone --depth 1 --branch "$ARDUPILOT_TAG" https://github.com/ArduPilot/ardupilot.git /tmp/ardupilot
-          cd /tmp/ardupilot
-          git submodule update --init --recursive --depth 1 modules/waf modules/mavlink modules/DroneCAN
-          ./waf configure --board sitl
-          ./waf copter
-          mkdir -p ~/sitl
-          cp build/sitl/bin/arducopter ~/sitl/
-          cp Tools/autotest/default_params/copter.parm ~/sitl/
-      - name: GStreamer (test video stream)
-        run: sudo apt-get update && sudo apt-get install -y gstreamer1.0-tools gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-ugly
       - uses: actions/setup-java@v5
         with:
           distribution: temurin

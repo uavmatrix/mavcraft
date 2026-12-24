@@ -48,17 +48,16 @@ const OPEN = `return {mark:window.__mark??null,view:document.querySelector('[dat
 const TEXT = `const e=document.createElement('span');e.textContent='MavCraft text size';e.style.cssText='position:fixed;visibility:hidden;font-size:20px;white-space:nowrap';document.body.append(e);const w=e.getBoundingClientRect();e.remove();return {w:Math.round(w.width),h:Math.round(w.height),dpr:devicePixelRatio,in:[innerWidth,innerHeight]}`;
 const facts = async (n) => { log(n, { page: await js(OPEN), text: await js(TEXT), cfg: sh("dumpsys activity activities | grep -oE 'CurrentConfiguration=[^ ]* [^ ]* [^ ]* [^ ]* [^ ]* [^ ]* [^ ]* [^ ]* [^ ]* [^ ]*' | head -1"), pid: sh(`pidof ${PKG}`) }); };
 const back = async (n) => { sh("input keyevent 4"); await sleep(1500); log("back " + n, { top: /oxide/.test(top()) ? "app" : top(), page: await js(OPEN) }); };
+
 sh(`am start -n ${PKG}/.MainActivity`); await attach(); await sleep(15000);
 await js(`window.__mark='same page';localStorage.setItem('mavcraft.beta','{"hide":true}');return 1`);
-await back("on the first notice"); await facts("start"); shot("start");
-sh("settings put system font_scale 1.3"); await sleep(6000); await facts("font 1.3"); shot("font-1.3");
-await tap(`document.querySelector('[data-more-button] button')`); log("open", await js(OPEN)); shot("more-1.3"); await back("on More, font 1.3"); shot("back-1.3");
-sh("settings put system font_scale 1.0"); await sleep(5000); await facts("font 1.0");
-const d = sh("wm density"); log("density", d); sh("wm density 480"); await sleep(6000); await facts("display size 480"); shot("density"); await tap(`document.querySelectorAll('[data-touch-rail] button')[2]`); await back("in Setup, display size 480"); sh("wm density reset"); await sleep(5000); await facts("display size back");
-sh("settings put secure font_weight_adjustment 300"); await sleep(5000); await facts("bold text"); sh("settings put secure font_weight_adjustment 0"); await sleep(3000);
-writeFileSync(`${out}/pad.json`, ['{"id":1,"command":"register","name":"Pad","vid":1118,"pid":654,"bus":"usb","configuration":[{"type":"UI_SET_EVBIT","data":["EV_KEY"]},{"type":"UI_SET_KEYBIT","data":["BTN_A","BTN_B","BTN_X","BTN_Y","KEY_UP","KEY_DOWN","KEY_LEFT","KEY_RIGHT","KEY_ENTER","BTN_DPAD_UP","BTN_DPAD_DOWN","BTN_DPAD_LEFT","BTN_DPAD_RIGHT"]}]}', '{"id":1,"command":"delay","duration":12000}'].join("\n"));
-adb("push", `${out}/pad.json`, "/data/local/tmp/pad.json"); const pad = import("node:child_process").then((c) => new Promise((r) => c.exec("adb shell uinput /data/local/tmp/pad.json", { timeout: 30000 }, (e, o, x) => r(`${o} ${x}`.slice(0, 300)))));
-await sleep(6000); await facts("gamepad in"); log("pad", await pad); await sleep(3000); await facts("gamepad out");
-// The page made again keeps the size it was given; a fresh start reads it from Android.
-sh("settings put system font_scale 1.3"); await sleep(4000); sh(`am force-stop ${PKG}`); sh(`am start -n ${PKG}/.MainActivity`); await sleep(5000); await attach(); await sleep(12000); await facts("started at 1.3"); shot("fresh-1.3");
-sh("settings put system font_scale 1.0"); process.exit(0);
+await back("on the first notice"); await facts("start");
+for (const d of [480, 360]) { sh(`wm density ${d}`); await sleep(5000); await facts(`display size ${d}`); shot(`density-${d}`); }
+await tap(`document.querySelectorAll('[data-touch-rail] button')[2]`); await back("in Setup"); sh("wm density reset"); await sleep(5000); await facts("display size back"); shot("density-back");
+sh("settings put system font_scale 1.3"); await sleep(5000); await facts("font 1.3"); await tap(`document.querySelector('[data-more-button] button')`); log("open", await js(OPEN)); await back("on More, font 1.3"); sh("settings put system font_scale 1.0"); await sleep(4000);
+writeFileSync(`${out}/pad.json`, JSON.stringify({ id: 1, command: "register", name: "Pad", vid: 1118, pid: 654, bus: "usb", configuration: [{ type: 100, data: [1] }, { type: 101, data: [304, 305, 307, 308, 103, 105, 106, 108, 28, 544, 545, 546, 547] }] }) + "\n" + JSON.stringify({ id: 1, command: "delay", duration: 12000 }) + "\n");
+adb("push", `${out}/pad.json`, "/data/local/tmp/pad.json"); const cp = await import("node:child_process"); const pad = new Promise((r) => cp.exec("adb shell uinput /data/local/tmp/pad.json", { timeout: 30000 }, (e, o, x) => r(`${o} ${x}`.slice(0, 300))));
+const nav = () => sh("dumpsys window displays | grep -oE 'mCurrentConfig=.*' | head -1").slice(0, 250) + sh("dumpsys input | grep -c 'Pad'");
+await sleep(6000); await facts("gamepad in"); log("nav", nav()); log("pad", await pad); await sleep(3000); await facts("gamepad out"); log("nav", nav());
+await tap(`document.querySelectorAll('[data-touch-rail] button')[2]`); await back("in Setup, after the gamepad");
+process.exit(0);
