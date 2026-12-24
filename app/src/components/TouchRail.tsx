@@ -10,6 +10,8 @@ import branding from "../branding.json";
 import { goView } from "../lib/calCancel";
 import { OPEN_ADD_GADGET } from "../lib/gadgetGroups";
 import { isPhone } from "../lib/platform";
+import { useLogs } from "../lib/logs";
+import { goHome, startPossible } from "../lib/startScreen";
 import { drawerSide, useApp, type DrawerId, type View } from "../lib/store";
 import type { TabState } from "../lib/tabState";
 import { useUpdates } from "../lib/updates";
@@ -42,13 +44,24 @@ export function TouchRail() {
   const levels = Object.values(states).map((s) => s?.level);
   const level = levels.includes("error") ? "error" : levels.includes("warn") ? "warn" : undefined;
   const update = useUpdates((s) => s.phase !== "idle" && !!s.info);
+  const replaying = useLogs((s) => !!s.replay);
+  const toStart = useApp((s) => startPossible({ view: "fly", connected: s.connected, vehicleSeen: s.vehicleSeen, demo: s.demo, settings: s.settings }, replaying));
   const inMore = more || MORE_VIEWS.some((v) => v.id === view);
   return (
     <>
       <nav data-rail data-touch-rail className="absolute start-0 top-0 bottom-0 w-[52px] bg-[var(--nav-bg)] border-e border-line flex flex-col items-center gap-1 z-31">
-        <span className="h-[38px] grid place-items-center shrink-0" title={branding.name}>
+        <button
+          className="w-full h-[42px] pb-1 -mb-1 grid place-items-center shrink-0"
+          title={t(toStart ? "start.open" : "nav.fly")}
+          aria-label={t(toStart ? "start.open" : "nav.fly")}
+          onClick={() => {
+            setMore(false);
+            void goHome();
+          }}
+          data-home
+        >
           <LogoMark size={26} />
-        </span>
+        </button>
         {MAIN.map(({ id, icon: Icon, key }) => (
           <RailButton
             key={id}

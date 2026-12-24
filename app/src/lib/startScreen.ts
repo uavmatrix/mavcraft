@@ -2,6 +2,7 @@
 // heard, until the user opens the Fly view from it. Never after a flight cut
 // short, whose last values stay on screen, and never over a demo or a replay.
 import { create } from "zustand";
+import { goView } from "./calCancel";
 import { useLogs } from "./logs";
 import { useApp, type AppStore } from "./store";
 
@@ -17,6 +18,13 @@ export function useStartShown() {
   const left = useStart((s) => s.left);
   const replaying = useLogs((s) => !!s.replay);
   return useApp((s) => startShown(s, left, replaying));
+}
+
+/** The logo on phones and tablets: the Start screen, or the Fly view while a drone is connected, a demo runs or a log is replayed. */
+export async function goHome() {
+  if (!(await goView("fly"))) return;
+  useApp.getState().set({ drawer: null, appDrawer: null });
+  useStart.setState({ left: false });
 }
 
 /** A link that closes on a flying drone leaves the pilot on the Fly view. Runs from the app's start. */

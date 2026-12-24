@@ -124,24 +124,14 @@ export function UavcastConnect({ onDone }: { onDone?: () => void } = {}) {
   const brand = useDefaultBrand();
   return (
     <div className="px-3 pt-1 pb-2">
-      <p className="pb-2 text-[10.5px] text-dim">{t("uavlink.help", { brand })}</p>
-      <div className="flex gap-2">
-        <input
-          className="input flex-1 min-w-0 num text-xs"
-          placeholder={t("uavlink.idPlaceholder")}
-          aria-label={t("uavlink.connectId")}
-          spellCheck={false}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-        />
-        {/* Phone/tablet: scan the QR code on the drone's Remote Access page. */}
-        {isMobile && (
+      {/* Phone/tablet: the QR code on the drone's Remote Access page, before typing its ID. */}
+      {isMobile && (
+        <div className="pb-3">
           <button
-            className="btn btn-primary h-8 gap-1.5 shrink-0"
+            className="btn btn-primary w-full h-8 gap-1.5"
             data-touch
             data-scan-qr
             disabled={busy}
-            title={t("uavlink.scanHelp", { brand })}
             onClick={async () => {
               const r = await scanDroneQr();
               if (typeof r === "string") {
@@ -159,8 +149,18 @@ export function UavcastConnect({ onDone }: { onDone?: () => void } = {}) {
             <ScanLine size={14} />
             {t("uavlink.scan.button")}
           </button>
-        )}
-      </div>
+          <p className="pt-1.5 text-[10.5px] text-dim">{t("uavlink.scanHelp", { brand })}</p>
+        </div>
+      )}
+      <p className="pb-2 text-[10.5px] text-dim">{t("uavlink.help", { brand })}</p>
+      <input
+        className="input w-full num text-xs"
+        placeholder={t("uavlink.idPlaceholder")}
+        aria-label={t("uavlink.connectId")}
+        spellCheck={false}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+      />
       {text.trim() && !id && <p className="pt-1 text-[10.5px] text-bad">{t("uavlink.badId")}</p>}
       <div className="flex gap-2 pt-1.5">
         <input className="input flex-1 text-xs" placeholder={t("uavlink.namePlaceholder")} aria-label={t("uavlink.name")} value={name} onChange={(e) => setName(e.target.value)} />

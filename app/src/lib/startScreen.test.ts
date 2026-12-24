@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { Telemetry } from "./core";
-import { startShown, startStartScreen, useStart } from "./startScreen";
+import { goHome, startShown, startStartScreen, useStart } from "./startScreen";
 import { useApp } from "./store";
 
 const s = { view: "fly" as const, connected: false, vehicleSeen: false, demo: false, settings: { startScreen: true } };
@@ -28,5 +28,23 @@ describe("a link that closes", () => {
     useApp.setState({ connected: false, vehicleSeen: false, t: null });
     expect(useStart.getState().left).toBe(armed);
     off();
+  });
+});
+
+describe("the logo on phones and tablets", () => {
+  const shown = () => startShown(useApp.getState(), useStart.getState().left, false);
+  afterEach(() => useApp.setState({ connected: false, vehicleSeen: false, view: "fly" }));
+  it("opens the Start screen from anywhere, with the drawers closed", async () => {
+    useStart.setState({ left: true });
+    useApp.setState({ view: "plan", drawer: "map", appDrawer: "app" });
+    await goHome();
+    expect(shown()).toBe(true);
+    expect(useApp.getState()).toMatchObject({ drawer: null, appDrawer: null });
+  });
+  it("opens the Fly view while a drone is connected, and keeps the link", async () => {
+    useApp.setState({ view: "setup", connected: true, vehicleSeen: true });
+    await goHome();
+    expect(useApp.getState()).toMatchObject({ view: "fly", connected: true, vehicleSeen: true });
+    expect(shown()).toBe(false);
   });
 });

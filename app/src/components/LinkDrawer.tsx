@@ -111,6 +111,11 @@ function StatusCard() {
   );
 }
 
+/** A phone's screen ends above the form: it opens scrolled to it. */
+const toTop = (el: HTMLElement | null) => {
+  if (isMobile) el?.scrollIntoView({ block: "start" });
+};
+
 /**
  * "Add vehicle": one more vehicle next to the ones connected, by Connect ID or on
  * its own link (UDP port, TCP or serial). Always in sight under the links, so
@@ -126,7 +131,7 @@ function AddDrone() {
   const close = () => useFleet.getState().set({ addDrone: false });
   if (!open) return null;
   return (
-    <div className="border-b border-line/60 bg-panel/60" data-add-drone>
+    <div ref={toTop} className="border-b border-line/60 bg-panel/60" data-add-drone>
       <div className="flex items-center gap-2 px-3 pt-2 pb-1">
         <Plus size={13} className="text-primary shrink-0" />
         <b className="flex-1 text-xs">{t("uavlink.addTitle")}</b>

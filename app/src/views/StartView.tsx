@@ -31,7 +31,7 @@ import { guardLinkChange } from "../lib/safety";
 import { useStart } from "../lib/startScreen";
 import { useApp } from "../lib/store";
 import { useTools } from "../lib/tools";
-import { droneBrand, isUavlink, UAVLINK_PREFIX, uavlinkId, useDefaultBrand } from "../lib/uavlink";
+import { droneBrand, isUavlink, UAVLINK_PREFIX, uavlinkId } from "../lib/uavlink";
 import { useUnits } from "../lib/units";
 import { boardLink, serialPortOf, useUsbBoards, type UsbBoard } from "../lib/usbBoards";
 
@@ -78,7 +78,6 @@ export function StartView() {
   const linkUrl = useApp((s) => s.linkUrl);
   const [busy, setBusy] = useState(false);
   const book = useLogbook((s) => s.view);
-  const brand = useDefaultBrand();
   // "2 minutes ago" moves on by itself.
   const [, tick] = useState(0);
   useEffect(() => {
@@ -145,6 +144,12 @@ export function StartView() {
         ? { tone: "bg-ok animate-pulse", text: hero && linkUrl === hero.link ? t("link.waiting") : t("start.listening", { link: linkLabel(linkUrl) }), cls: "text-ok" }
         : { tone: "bg-dim", text: hero?.drone ? t("start.lastHeard", { when: ago(hero.drone.seen) }) : t("start.neverHeard"), cls: "text-muted" };
   const title = hero ? nameOf(hero) : t("start.firstTitle");
+  const add = () => {
+    // A phone hears a drone nearby by itself: what is left to add is one by its QR code.
+    if (isMobile) useApp.getState().setSettings({ connectTab: "uavcast" });
+    if (useApp.getState().drawer !== "link") useApp.getState().openDrawer("link");
+    if (connected) useFleet.getState().set({ addDrone: true });
+  };
 
   return (
     <div className="start-view absolute inset-0 overflow-x-hidden overflow-y-auto bg-bg" data-testid="start-screen">
@@ -152,7 +157,7 @@ export function StartView() {
       <div className="relative min-h-full flex flex-col mx-auto max-w-[1500px] px-[clamp(20px,4.5vw,88px)]">
         <section className="relative flex-1 min-h-[300px] flex items-center">
           <Drone3D className="start-drone absolute!" model={hero?.drone?.model ?? QUAD} accent={hero?.drone?.color ?? ACTIVE_COLOR} idle floating zoom={1.12} />
-          <div className="relative w-full max-w-[min(560px,58%)] max-md:max-w-none py-8 pointer-events-none [&_button]:pointer-events-auto">
+          <div className="relative w-full max-w-[min(560px,58%)] max-md:max-w-none py-8 [@media(max-height:500px)]:py-4 pointer-events-none [&_button]:pointer-events-auto">
             <p className={`flex items-center gap-2.5 text-[14px] font-medium ${status.cls}`} role="status">
               <i className={`w-2 h-2 rounded-full shrink-0 ${status.tone}`} />
               {status.text}
@@ -179,11 +184,17 @@ export function StartView() {
                 t(isMobile ? "start.firstTextMobile" : "start.firstText")
               )}
             </p>
-            <div className="mt-7 flex flex-wrap items-center gap-2.5">
+            <div className="mt-7 [@media(max-height:500px)]:mt-5 flex flex-wrap items-center gap-2.5">
               <button className="btn btn-primary h-12 min-w-32 px-7 justify-center rounded-xl text-[16px] font-semibold gap-2" disabled={working} onClick={() => void open(hero && !(waiting && linkUrl === hero.link) ? () => connectTo(hero.link, hero.drone?.sysid) : find)} data-testid="start-connect">
                 {working ? <LoaderCircle size={18} className="animate-spin" /> : !hero || (waiting && linkUrl === hero.link) ? <Search size={18} /> : null}
                 {t(hero && !(waiting && linkUrl === hero.link) ? "link.connect" : "link.autoDetect")}
               </button>
+              {/* On a computer a card further down does this; a phone's screen ends above it. */}
+              {isMobile && (
+                <button data-drawer-tabs className="btn h-12 px-5 rounded-xl text-[15px] font-medium gap-2" onClick={add} data-testid="start-add">
+                  <Plus size={18} className="text-primary" /> {t("start.add")}
+                </button>
+              )}
               {together.length > 1 && (
                 <button className="btn h-12 px-5 rounded-xl text-[15px] font-medium" disabled={working} onClick={() => void open(() => openTogether(together))}>
                   {t("start.connectAll", { n: together.length })}
@@ -254,20 +265,19 @@ export function StartView() {
           {(showAll ? rest : rest.slice(0, MAX_CARDS)).map((e) => (
             <DroneCard key={`${e.link}#${e.drone?.sysid}`} entry={e} name={nameOf(e)} kind={kindOf(e)} disabled={working} onConnect={() => void open(() => connectTo(e.link, e.drone?.sysid))} onRemove={() => remove(e)} />
           ))}
-          <button
-            data-drawer-tabs
-            className="min-h-[140px] w-full max-w-[640px] rounded-2xl border border-line bg-bg/40 hover:bg-raised/50 hover:border-muted/60 transition-colors text-start px-5 py-4 flex flex-col justify-center"
-            onClick={() => {
-              if (useApp.getState().drawer !== "link") useApp.getState().openDrawer("link");
-              if (connected) useFleet.getState().set({ addDrone: true });
-            }}
-            data-testid="start-add"
-          >
-            <span className="flex items-center gap-2.5 text-[16px] font-semibold">
-              <Plus size={18} className="text-primary" /> {t("start.add")}
-            </span>
-            <span className="mt-1.5 text-[13px] leading-snug text-muted">{isMobile ? t("uavlink.scanHelp", { brand }) : t("start.addHelp")}</span>
-          </button>
+          {!isMobile && (
+            <button
+              data-drawer-tabs
+              className="min-h-[140px] w-full max-w-[640px] rounded-2xl border border-line bg-bg/40 hover:bg-raised/50 hover:border-muted/60 transition-colors text-start px-5 py-4 flex flex-col justify-center"
+              onClick={add}
+              data-testid="start-add"
+            >
+              <span className="flex items-center gap-2.5 text-[16px] font-semibold">
+                <Plus size={18} className="text-primary" /> {t("start.add")}
+              </span>
+              <span className="mt-1.5 text-[13px] leading-snug text-muted">{t("start.addHelp")}</span>
+            </button>
+          )}
         </section>
         {rest.length > MAX_CARDS && !showAll && (
           <button className="btn mt-3 self-start" onClick={() => setShowAll(true)} data-testid="start-show-all">
