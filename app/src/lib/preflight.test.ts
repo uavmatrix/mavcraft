@@ -157,6 +157,17 @@ describe("maintenance row", () => {
   });
 });
 
+describe("preflight without a vehicle", () => {
+  it("counts no automatic check as passed", () => {
+    const items = defaultItems("copter");
+    const c = computeChecklist("copter", items, null, {}, ctx);
+    expect(c.passed).toBe(0);
+    expect(c.complete).toBe(false);
+    // What the pilot ticked themselves still counts.
+    expect(computeChecklist("copter", items, null, { "m.props": true }, ctx).passed).toBe(1);
+  });
+});
+
 describe("preflight with several drones", () => {
   it("starts afresh when another drone becomes active", () => {
     startPreflight();
