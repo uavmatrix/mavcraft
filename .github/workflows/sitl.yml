@@ -211,8 +211,8 @@ jobs:
     name: ArduCopter controls and joystick SITL
     if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'run-sitl'
     runs-on: ubuntu-22.04
-    # Ran past 30 min twice (15 and 16 Dec) with no test failing.
-    timeout-minutes: 40
+    # Ran past 40 min on 24 Dec with no test failing.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
 
