@@ -420,6 +420,8 @@ pub struct VehicleState {
     pack_v: [Option<(f32, u64)>; 2],
     /// SYS_STATUS.voltage_battery as it last came, mV.
     sys_battery_mv: Option<u16>,
+    /// A battery was measured: some voltage or charge, or current drawn.
+    battery_heard: bool,
     /// The current mission item and the one before, and whether each was
     /// reached (ArduPilot; see [`leg_reached`]).
     legs: [(u16, bool); 2],
@@ -571,6 +573,12 @@ fn unwrap_voltage(mv: u16, pack: Option<(f32, u64)>, now_us: u64) -> f32 {
     }
 }
 
+/// Whether SYS_STATUS measures a battery: a voltage (mV), or for a monitor that
+/// only measures current, more of it (cA) than a sensor with nothing on it reads.
+fn battery_measured(mv: u16, ca: i16) -> bool {
+    (mv != u16::MAX && mv > 500) || ca >= 50
+}
+
 /// Wind from a NED velocity (where the air moves to, m/s, as PX4's WIND_COV
 /// sends it): the direction it blows from, degrees 0..360, and its speed.
 pub fn wind_from_ned(north: f32, east: f32) -> (f32, f32) {
@@ -611,6 +619,7 @@ impl VehicleState {
             ekf_report_at: None,
             pack_v: [None; 2],
             sys_battery_mv: None,
+            battery_heard: false,
             legs: [(0, false); 2],
             px4_reached: None,
             pos_alt_at: None,
@@ -1012,7 +1021,16 @@ impl VehicleState {
                 } else {
                     s.current_battery as f32 / 100.0
                 };
-                t.battery_remaining = s.battery_remaining;
+                self.battery_heard |= battery_measured(s.voltage_battery, s.current_battery)
+                    || s.battery_remaining > 0;
+                // ACFLY sends 0 % with 0 V when no battery is connected to it,
+                // where others send -1: that is no reading, not an empty
+                // battery. Once there was a reading, 0 % is taken as sent.
+                t.battery_remaining = if s.battery_remaining == 0 && !self.battery_heard {
+                    -1
+                } else {
+                    s.battery_remaining
+                };
                 t.sensors_present = s.onboard_control_sensors_present.bits();
                 t.sensors_enabled = s.onboard_control_sensors_enabled.bits();
                 t.sensors_health = s.onboard_control_sensors_health.bits();
@@ -2030,6 +2048,36 @@ mod tests {
         assert_eq!(say(60, &reached(2)), (3, 4));
         assert_eq!(say(61, &reached(2)), (3, 4));
         assert_eq!(say(90, &reached(2)), (3, 5));
+    }
+
+    #[test]
+    fn no_battery_connected_is_not_an_empty_one() {
+        use mavlink::dialects::ardupilotmega::SYS_STATUS_DATA;
+        let after = |v: &mut VehicleState, mv: u16, ca: i16, pct: i8| {
+            v.apply(
+                0,
+                &MavMessage::SYS_STATUS(SYS_STATUS_DATA {
+                    voltage_battery: mv,
+                    current_battery: ca,
+                    battery_remaining: pct,
+                    ..Default::default()
+                }),
+            );
+            v.snapshot().battery_remaining
+        };
+        // ACFLY on USB power: 0 V, 0.01 A, 0 %.
+        let mut v = VehicleState::new();
+        assert_eq!(after(&mut v, 0, 1, 0), -1);
+        // An empty battery has a voltage.
+        assert_eq!(after(&mut v, 13_200, 100, 0), 0);
+        // Its sensor failing later doesn't hide the warning.
+        assert_eq!(after(&mut v, 0, 0, 0), 0);
+        // Monitors that measure only the current: 0 V all along.
+        assert_eq!(after(&mut VehicleState::new(), 0, 1_200, 0), 0);
+        let mut v = VehicleState::new();
+        assert_eq!(after(&mut v, 0, 0, 3), 3);
+        assert_eq!(after(&mut v, 0, 0, 0), 0);
+        assert_eq!(after(&mut VehicleState::new(), u16::MAX, -1, -1), -1);
     }
 
     /// Over 65.5 V the u16 millivolts of SYS_STATUS and BATTERY2 wrap around

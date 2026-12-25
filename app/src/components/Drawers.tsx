@@ -82,7 +82,7 @@ import {
 } from "../lib/traffic";
 import { openExternal } from "../lib/help";
 import { goView } from "../lib/calCancel";
-import { core, inTauri, type AdsbSource, type NetProvider } from "../lib/core";
+import { core, inTauri, type AdsbSource, type FleetVehicle, type NetProvider } from "../lib/core";
 import { BarTitles, Row, SectionTitle } from "./ParamControls";
 import { Fold, FoldScope } from "./Fold";
 import { setAllFolds } from "../lib/folds";
@@ -94,9 +94,11 @@ import { PreflightDrawer } from "./PreflightDrawer";
 import { freshPrearm, useChecklist } from "../lib/preflight";
 import { useAlerts } from "../lib/alerts";
 import {
+  linkIssue,
   packStates,
   tabStates,
   unpackStates,
+  type OtherLink,
   type TabIssue,
   type TabState,
   type TabStates,
@@ -119,6 +121,7 @@ import { onFly } from "../lib/onFly";
 import { contentName, pluginName, usePlugins } from "../lib/plugins";
 import { applyPluginTheme, runningThemes } from "../lib/pluginContent";
 import { isolate } from "../lib/bidi";
+import { useFleet, vehicleName } from "../lib/fleet";
 import { locale } from "../lib/locale";
 
 type Tab = { id: DrawerId; icon: typeof Plane; key: string };
@@ -273,9 +276,9 @@ function ShareCount() {
   );
 }
 
-/** Warning and error state for every tab (see lib/tabState). Re-renders only when a state changes. */
-/** One issue as a sentence, e.g. "Sensor fault: compass 2". */
+/** One issue as a sentence, e.g. "Sensor fault: compass 2", with its vehicle in front when there are several. */
 export const issueText = (t: TFunction, i: TabIssue) =>
+  (i.who ? `${isolate(i.who)} · ` : "") +
   t(`drawer.state.${i.key}`, {
     ...i.vars,
     ...(i.vars?.sensor ? { sensor: t(`drawer.sensor.${i.vars.sensor}`) } : {}),
@@ -286,6 +289,15 @@ export const stateText = (t: TFunction, s: TabState) =>
   issueText(t, s.issues[0]) +
   (s.issues.length > 1 ? ` (+${s.issues.length - 1})` : "");
 
+/** The links of the vehicles that aren't active and have something wrong, packed. */
+export function otherLinks(vehicles: FleetVehicle[]): string {
+  const bad = vehicles
+    .filter((v) => !v.active && linkIssue(v.health === "lost", v.link_loss_pct))
+    .map((v): OtherLink => ({ name: vehicleName(v.sysid), lost: v.health === "lost", loss: Math.round(v.link_loss_pct) }));
+  return bad.length ? JSON.stringify(bad) : "";
+}
+
+/** Warning and error state for every tab (see lib/tabState). Re-renders only when a state changes. */
 export function useTabStates(): TabStates {
   const c = useChecklist();
   const crashed = useDiag((d) => !!d.status?.unseen_crash);
@@ -298,10 +310,15 @@ export function useTabStates(): TabStates {
         freeBytes: log.free_bytes ?? null,
       }
     : null;
+  // Packed, so the fleet's updates redraw the tabs only when a warning changes.
+  const several = useFleet((f) => f.vehicles.length > 1 || f.links.length > 1);
+  const others = useFleet((f) => otherLinks(f.vehicles));
   const packed = useApp((s) => {
     const tel = heardTelemetry(s);
     return packStates(
       tabStates({
+        who: several && tel?.sysid ? vehicleName(tel.sysid) : null,
+        others: others ? (JSON.parse(others) as OtherLink[]) : [],
         connected: s.connected,
         vehicleLost: s.vehicleLost,
         t: tel,

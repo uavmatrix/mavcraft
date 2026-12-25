@@ -12,6 +12,8 @@ export interface TabIssue {
   level: TabLevel;
   key: string;
   vars?: Record<string, string | number>;
+  /** The vehicle it is about, when several are connected. */
+  who?: string;
 }
 /** The tab's level is its worst issue; issues are sorted worst first. */
 export interface TabState {
@@ -23,6 +25,10 @@ export type TabStates = Partial<Record<DrawerId, TabState>>;
 export interface TabInputs {
   connected: boolean;
   vehicleLost: boolean;
+  /** The active vehicle's name when several vehicles or links are open: `t` and what follows from it is about that one. */
+  who?: string | null;
+  /** The other vehicles' links: each one's warnings are listed under its own name. */
+  others?: OtherLink[];
   t: Pick<Telemetry, "armed" | "link_loss_pct" | "battery_remaining" | "battery_voltage" | "sensors_present" | "sensors_enabled" | "sensors_health"> | null;
   /** Preflight checklist; null when it does not apply (no vehicle, or armed). */
   preflight: { complete: boolean; failing: string[] } | null;
@@ -39,6 +45,30 @@ export interface TabInputs {
 /** Packet loss above these percentages turns the Connections tab amber or red. */
 export const LOSS_WARN = 5;
 export const LOSS_ERROR = 25;
+
+/** How a vehicle that isn't the active one is heard. */
+export interface OtherLink {
+  name: string;
+  lost: boolean;
+  loss: number;
+}
+
+/** What is wrong with the link to one vehicle: lost, or packets missing. */
+export function linkIssue(lost: boolean, lossPct: number): TabIssue | null {
+  if (lost) return { level: "error", key: "linkLost" };
+  // Graded as shown, so the same number is the same colour everywhere.
+  const pct = Math.round(lossPct);
+  if (pct >= LOSS_WARN) return { level: pct >= LOSS_ERROR ? "error" : "warn", key: "linkLossy", vars: { pct } };
+  return null;
+}
+
+/** A low battery, with its reading. */
+export function batteryIssue(t: Pick<Telemetry, "battery_remaining" | "battery_voltage">, p: TabInputs["alertPrefs"]): TabIssue | null {
+  const batt = batteryLevel(t, p);
+  if (batt === "ok") return null;
+  const vars = { pct: t.battery_remaining >= 0 ? isolate(`${t.battery_remaining}%`) : "—", volt: t.battery_voltage.toFixed(1) };
+  return { level: batt === "crit" ? "error" : "warn", key: batt === "crit" ? "battCrit" : "battLow", vars };
+}
 
 /** Free space in the log folder below these turns the Logs tab amber or red. */
 export const DISK_WARN = 2 * 1024 ** 3;
@@ -98,28 +128,33 @@ const RANK: Record<TabLevel, number> = { ok: 0, warn: 1, error: 2 };
 
 export function tabStates(i: TabInputs): TabStates {
   const issues: Partial<Record<DrawerId, TabIssue[]>> = {};
-  const add = (id: DrawerId, level: TabLevel, key: string, vars?: TabIssue["vars"]) => (issues[id] ??= []).push(vars ? { level, key, vars } : { level, key });
+  const put = (id: DrawerId, issue: TabIssue | null, who?: string | null) => {
+    if (issue) (issues[id] ??= []).push(who ? { ...issue, who } : issue);
+  };
+  const add = (id: DrawerId, level: TabLevel, key: string, vars?: TabIssue["vars"]) => put(id, vars ? { level, key, vars } : { level, key });
+  /** About the active vehicle: named when there are several. */
+  const addActive = (id: DrawerId, level: TabLevel, key: string, vars?: TabIssue["vars"]) => put(id, vars ? { level, key, vars } : { level, key }, i.who);
   const t = i.t;
 
   if (!i.connected) add("link", "warn", "notConnected");
-  else if (i.vehicleLost) add("link", "error", "linkLost");
-  else if (t && t.link_loss_pct >= LOSS_WARN) add("link", t.link_loss_pct >= LOSS_ERROR ? "error" : "warn", "linkLossy", { pct: Math.round(t.link_loss_pct) });
+  else {
+    put("link", linkIssue(i.vehicleLost, t?.link_loss_pct ?? 0), i.who);
+    for (const o of i.others ?? []) put("link", linkIssue(o.lost, o.loss), o.name);
+    // The most loss first (the sort by level below keeps this order).
+    issues.link?.sort((a, b) => Number(b.vars?.pct ?? 0) - Number(a.vars?.pct ?? 0));
+  }
 
   const p = i.preflight;
   if (p) {
-    if (p.complete) add("preflight", "ok", "preflightDone");
-    else add("preflight", "warn", "preflightTodo", { count: p.failing.length, items: p.failing.slice(0, 3).join(", ") + (p.failing.length > 3 ? ", …" : "") });
+    if (p.complete) addActive("preflight", "ok", "preflightDone");
+    else addActive("preflight", "warn", "preflightTodo", { count: p.failing.length, items: p.failing.slice(0, 3).join(", ") + (p.failing.length > 3 ? ", …" : "") });
   }
 
   if (t && !i.vehicleLost) {
-    for (const [, key, level] of failingSensors(t)) add("safety", level, "sensorFault", { sensor: key });
+    for (const [, key, level] of failingSensors(t)) addActive("safety", level, "sensorFault", { sensor: key });
     if (t.sensors_present & t.sensors_enabled & SENSOR_PREARM && !(t.sensors_health & SENSOR_PREARM) && !t.armed)
-      add("safety", "warn", i.prearmText ? "prearmMsg" : "prearm", i.prearmText ? { detail: i.prearmText.replace(/^(PreArm|Preflight Fail|Arming denied|Arm)\s*:?\s*/i, "") } : undefined);
-    const batt = batteryLevel(t, i.alertPrefs);
-    if (batt !== "ok") {
-      const vars = { pct: t.battery_remaining >= 0 ? isolate(`${t.battery_remaining}%`) : "—", volt: t.battery_voltage.toFixed(1) };
-      add("alerts", batt === "crit" ? "error" : "warn", batt === "crit" ? "battCrit" : "battLow", vars);
-    }
+      addActive("safety", "warn", i.prearmText ? "prearmMsg" : "prearm", i.prearmText ? { detail: i.prearmText.replace(/^(PreArm|Preflight Fail|Arming denied|Arm)\s*:?\s*/i, "") } : undefined);
+    put("alerts", batteryIssue(t, i.alertPrefs), i.who);
   }
 
   const v = i.video;

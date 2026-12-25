@@ -13,6 +13,7 @@
   "route": "路径",
   "sysid": "系统 {{sysid}}",
   "loss": "丢包 {{pct}}%",
+  "batteryLeft": "剩余电量：{{value}}（由飞行器上报）",
   "rename": "重命名",
   "renameHint": "双击重命名",
   "remove": "移除连接",

@@ -13,6 +13,7 @@
   "route": "Laluan",
   "sysid": "Sistem {{sysid}}",
   "loss": "{{pct}}% hilang",
+  "batteryLeft": "Baki bateri: {{value}} (dilaporkan oleh kenderaan)",
   "rename": "Namakan semula",
   "renameHint": "Klik dua kali untuk menamakan semula",
   "remove": "Alih keluar sambungan",

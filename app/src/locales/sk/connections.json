@@ -13,6 +13,7 @@
   "route": "Trasa",
   "sysid": "Systém {{sysid}}",
   "loss": "{{pct}} % strát",
+  "batteryLeft": "Zostáva v batérii: {{value}} (hlási vozidlo)",
   "rename": "Premenovať",
   "renameHint": "Dvojitým kliknutím premenujete",
   "remove": "Odstrániť pripojenie",

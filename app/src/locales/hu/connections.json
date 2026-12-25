@@ -13,6 +13,7 @@
   "route": "Útvonal",
   "sysid": "Rendszer {{sysid}}",
   "loss": "{{pct}}% elveszett",
+  "batteryLeft": "Hátralévő akkumulátor: {{value}} (a jármű jelentése szerint)",
   "rename": "Átnevezés",
   "renameHint": "Átnevezéshez kattints duplán",
   "remove": "Kapcsolat eltávolítása",

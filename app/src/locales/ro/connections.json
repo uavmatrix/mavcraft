@@ -13,6 +13,7 @@
   "route": "Rută",
   "sysid": "Sistemul {{sysid}}",
   "loss": "{{pct}}% pierdere",
+  "batteryLeft": "Baterie rămasă: {{value}} (raportată de vehicul)",
   "rename": "Redenumește",
   "renameHint": "Fă dublu clic pentru a redenumi",
   "remove": "Elimină conexiunea",

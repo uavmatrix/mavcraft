@@ -13,6 +13,7 @@
   "route": "Trasa",
   "sysid": "System {{sysid}}",
   "loss": "{{pct}}% strat",
+  "batteryLeft": "Pozostało baterii: {{value}} (zgłasza pojazd)",
   "rename": "Zmień nazwę",
   "renameHint": "Kliknij dwukrotnie, aby zmienić nazwę",
   "remove": "Usuń połączenie",

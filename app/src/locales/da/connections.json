@@ -13,6 +13,7 @@
   "route": "Rute",
   "sysid": "System {{sysid}}",
   "loss": "{{pct}} % tab",
+  "batteryLeft": "Batteri tilbage: {{value}} (meldt af køretøjet)",
   "rename": "Omdøb",
   "renameHint": "Dobbeltklik for at omdøbe",
   "remove": "Fjern forbindelsen",

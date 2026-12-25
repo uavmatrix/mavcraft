@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { drawerIssues, inModal, modalOpen } from "./Drawers";
+import i18n from "../i18n";
+import type { FleetVehicle } from "../lib/core";
+import { drawerIssues, inModal, issueText, modalOpen, otherLinks } from "./Drawers";
 
 // Just enough of an element for closest(): `inside` lists the selectors it sits within.
 const el = (inside: string[]) => ({
@@ -48,5 +50,18 @@ describe("drawer issue lines", () => {
   });
   it("keep it in other drawers, and drop ok lines", () => {
     expect(drawerIssues("vehicle", [notConnected, { level: "ok", key: "preflightDone" }])).toEqual([notConnected]);
+  });
+  it("put the drone's name in front", () => {
+    const lossy = { level: "warn" as const, key: "linkLossy", vars: { pct: 6 } };
+    expect(issueText(i18n.t, { ...lossy, who: "Acme 1" })).toBe("Acme 1 · High packet loss (6%)");
+    expect(issueText(i18n.t, lossy)).toBe("High packet loss (6%)");
+  });
+  it("take in the drones that aren't active, only when something is wrong", () => {
+    const v = (o: Partial<FleetVehicle>) => ({ sysid: 1, class: "copter", link: "", active: false, health: "ok", link_loss_pct: 0, ...o }) as FleetVehicle;
+    expect(otherLinks([v({ active: true, link_loss_pct: 50 }), v({ sysid: 2, link_loss_pct: 4 })])).toBe("");
+    expect(JSON.parse(otherLinks([v({ sysid: 2, link_loss_pct: 6.2 }), v({ sysid: 3, health: "lost" })]))).toMatchObject([
+      { lost: false, loss: 6 },
+      { lost: true, loss: 0 },
+    ]);
   });
 });

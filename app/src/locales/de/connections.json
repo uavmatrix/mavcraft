@@ -13,6 +13,7 @@
   "route": "Weg",
   "sysid": "System {{sysid}}",
   "loss": "{{pct}} % Verlust",
+  "batteryLeft": "Verbleibender Akku: {{value}} (vom Fahrzeug gemeldet)",
   "rename": "Umbenennen",
   "renameHint": "Zum Umbenennen doppelklicken",
   "remove": "Verbindung entfernen",

@@ -13,6 +13,7 @@
   "route": "Route",
   "sysid": "System {{sysid}}",
   "loss": "{{pct}}% loss",
+  "batteryLeft": "Battery left: {{value}} (reported by the vehicle)",
   "rename": "Rename",
   "renameHint": "Double-click to rename",
   "remove": "Remove connection",

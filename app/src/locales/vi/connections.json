@@ -13,6 +13,7 @@
   "route": "Đường đi",
   "sysid": "Hệ thống {{sysid}}",
   "loss": "mất {{pct}}%",
+  "batteryLeft": "Pin còn lại: {{value}} (do phương tiện báo)",
   "rename": "Đổi tên",
   "renameHint": "Nhấp đúp để đổi tên",
   "remove": "Xóa kết nối",
