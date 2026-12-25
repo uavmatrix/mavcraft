@@ -1,9 +1,10 @@
 name: iOS
 
 # iPhone and iPad app (Tauri 2 iOS), built from the same core and UI.
-#   simulator:  on PRs that touch the iOS parts: a debug build with a small test
-#               script in its page, driven on an iPhone and an iPad simulator
-#               against a simulated vehicle and an RTP/H.264 stream
+#   build:      on PRs that touch the iOS parts: a debug build with a small test
+#               script in its page.
+#   simulator:  that build, driven on iPhone and iPad simulators with a new and
+#               an old iOS, against a simulated vehicle and an RTP/H.264 stream
 #               (app/e2e/ios_smoke.mjs). Screenshots are kept 1 day.
 #   testflight: for every published release, and by hand (Actions > iOS > Run
 #               workflow): a signed build, sent to App Store Connect. Testers get
@@ -47,18 +48,13 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  simulator:
-    name: ${{ matrix.device }} simulator
+  build:
+    name: Test build
     if: github.event_name == 'pull_request'
-    # A machine for each: one with 7 GB of memory froze on the second device.
-    strategy:
-      fail-fast: false
-      matrix:
-        device: ["iPhone 18 Pro", "iPad mini"]
     # Xcode 27 only runs on Apple silicon. GitHub has none free at times: re-run
     # it then.
     runs-on: xcode-27
-    timeout-minutes: 80
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -73,12 +69,11 @@ jobs:
         with:
           key: ios-sim
           cache-on-failure: true
-      - name: XcodeGen and ffmpeg
+      - name: XcodeGen
         env:
           HOMEBREW_NO_AUTO_UPDATE: 1
           HOMEBREW_NO_INSTALL_CLEANUP: 1
-        run: |
-          for p in xcodegen ffmpeg; do command -v "$p" >/dev/null || brew install --quiet "$p"; done
+        run: command -v xcodegen >/dev/null || brew install --quiet xcodegen
       - name: Install UI dependencies
         working-directory: app
         run: npm ci
@@ -89,30 +84,54 @@ jobs:
         run: npx tauri ios build --debug --target aarch64-sim --config '{"build":{"beforeBuildCommand":"npm run build && node e2e/ios_inject.mjs"}}'
       - name: Simulated vehicle
         run: cargo build -p mavcraft-sim --example pair_demo
-      - name: Make room
-        # Xcode's and Cargo's helpers stay behind and hold memory the simulators need.
+      - name: Pack
         run: |
-          pkill -f XCBBuildService || true
-          pkill -f sourcekit || true
           app=$(find app/src-tauri/gen/apple/build -maxdepth 4 -name '*.app' -type d | head -1)
           [ -n "$app" ] || { find app/src-tauri/gen/apple/build -maxdepth 4; exit 1; }
-          echo "APP=$app" >> "$GITHUB_ENV"
-          echo "OUT=$RUNNER_TEMP/ios-smoke" >> "$GITHUB_ENV"
-          sysctl hw.memsize hw.ncpu vm.swapusage
-      # TEMPORARY, for the one check on iOS 18.
-      - name: Keep the build
-        if: strategy.job-index == 0
-        run: tar -czf "$RUNNER_TEMP/app.tgz" -C "$(dirname "$APP")" "$(basename "$APP")" -C "$PWD/target/debug/examples" pair_demo && ls -la "$RUNNER_TEMP/app.tgz"
+          mkdir pack && cp -R "$app" target/debug/examples/pair_demo pack/
+          tar -czf ios-app.tgz -C pack .
+          ls -la ios-app.tgz
       - uses: actions/upload-artifact@v7
-        if: strategy.job-index == 0
         with:
           name: ios-app
           retention-days: 1
-          path: ${{ runner.temp }}/app.tgz
+          path: ios-app.tgz
+
+  simulator:
+    name: ${{ matrix.device }} simulator, iOS ${{ matrix.ios }}
+    needs: build
+    # A machine for each: one with 7 GB of memory froze on the second device.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { device: iPhone 18 Pro, ios: 27, mac: xcode-27 }
+          - { device: iPad mini, ios: 27, mac: xcode-27 }
+          # The app runs from iOS 16.4 on; this is the oldest these machines have.
+          - { device: iPhone 16 Pro, ios: 18, mac: macos-15 }
+          - { device: iPad mini, ios: 18, mac: macos-15 }
+    # Apple silicon: on an Intel one the simulators are too slow to test anything.
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: ios-app
+      - name: Unpack, and ffmpeg
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+          HOMEBREW_NO_INSTALL_CLEANUP: 1
+        run: |
+          mkdir pack && tar -xzf ios-app.tgz -C pack
+          echo "APP=$(ls -d "$PWD"/pack/*.app)" >> "$GITHUB_ENV"
+          echo "OUT=$RUNNER_TEMP/ios-smoke" >> "$GITHUB_ENV"
+          command -v ffmpeg >/dev/null || brew install --quiet ffmpeg
+          sysctl hw.memsize hw.ncpu vm.swapusage
       - name: Start the test
         run: |
           mkdir -p "$OUT"
-          nohup bash app/e2e/ios_drive.sh 40 "$APP" target/debug/examples/pair_demo "$OUT" "${{ matrix.device }}" 27 > "$OUT/test.log" 2>&1 < /dev/null &
+          nohup bash app/e2e/ios_drive.sh 40 "$APP" pack/pair_demo "$OUT" "${{ matrix.device }}" ${{ matrix.ios }} > "$OUT/test.log" 2>&1 < /dev/null &
       - name: Simulator starts
         if: (success() || failure()) && env.APP != ''
         timeout-minutes: 22
@@ -164,34 +183,9 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: ios-smoke-${{ strategy.job-index }}-${{ github.sha }}
+          name: ios-smoke-${{ strategy.job-index }}
           retention-days: 1
           path: ${{ runner.temp }}/ios-smoke/*.png
-
-  # TEMPORARY: the build of Xcode 27 on iOS 18.
-  older:
-    name: ${{ matrix.device }} iOS 18 simulator
-    needs: simulator
-    if: always() && github.event_name == 'pull_request'
-    strategy:
-      fail-fast: false
-      matrix:
-        device: ["iPhone 16 Pro", "iPad mini"]
-    runs-on: macos-15
-    timeout-minutes: 40
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v7
-        with:
-          name: ios-app
-      - run: |
-          command -v ffmpeg >/dev/null || HOMEBREW_NO_AUTO_UPDATE=1 brew install --quiet ffmpeg
-          mkdir app18 && tar -xzf app.tgz -C app18
-          bash app/e2e/ios_drive.sh 25 "app18/MavCraft GCS.app" app18/pair_demo out "${{ matrix.device }}" 18 2>&1 | tee test.log
-          cat out/marks
-          ! grep -q ^failed out/marks
 
   testflight:
     name: TestFlight
