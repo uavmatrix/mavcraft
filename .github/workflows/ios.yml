@@ -292,7 +292,7 @@ jobs:
           ls -la "$ipa"
           unzip -q "$ipa" -d "$RUNNER_TEMP/ipa"
           app=$(ls -d "$RUNNER_TEMP"/ipa/Payload/*.app)
-          for k in CFBundleDisplayName CFBundleIdentifier CFBundleShortVersionString CFBundleVersion MinimumOSVersion; do
+          for k in CFBundleDisplayName CFBundleIdentifier CFBundleShortVersionString CFBundleVersion MinimumOSVersion DTSDKName DTXcode; do
             echo "$k: $(plutil -extract "$k" raw "$app/Info.plist" 2>/dev/null)" | tee -a "$GITHUB_STEP_SUMMARY"
           done
           # A wrong number can't be taken back at Apple: a higher one than the
