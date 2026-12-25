@@ -54,14 +54,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        device: ["iPhone 16 Pro", "iPad mini (A17 Pro)"]
-    # Apple silicon, even if GitHub has none free at times: re-run it then. On
-    # an Intel one the simulators are too slow to test anything. With iOS 18:
-    # the simulators of iOS 26 need more memory than these machines have.
-    runs-on: macos-15
+        device: ["iPhone 18 Pro", "iPad mini"]
+    # Xcode 27 only runs on Apple silicon. GitHub has none free at times: re-run
+    # it then.
+    runs-on: xcode-27
     timeout-minutes: 50
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -105,7 +102,7 @@ jobs:
       - name: Start the test
         run: |
           mkdir -p "$OUT"
-          nohup bash app/e2e/ios_drive.sh 25 "$APP" target/debug/examples/pair_demo "$OUT" "${{ matrix.device }}" 18 > "$OUT/test.log" 2>&1 < /dev/null &
+          nohup bash app/e2e/ios_drive.sh 25 "$APP" target/debug/examples/pair_demo "$OUT" "${{ matrix.device }}" 27 > "$OUT/test.log" 2>&1 < /dev/null &
       - name: Simulator starts
         if: (success() || failure()) && env.APP != ''
         timeout-minutes: 9
@@ -165,8 +162,9 @@ jobs:
     name: TestFlight
     # px4-sitl-* releases hold the Simulator's PX4 archives, not the app.
     if: github.event_name != 'pull_request' && !startsWith(github.event.release.tag_name, 'px4-sitl-')
-    # Intel: GitHub always has one of these free, and what it builds is the same.
-    runs-on: macos-26-intel
+    # Apple takes nothing older than Xcode 27 from April 2027 on. When GitHub has
+    # no such Mac free, release-mac-retry.yml queues this again.
+    runs-on: xcode-27
     timeout-minutes: 120
     steps:
       - name: Apple key present?

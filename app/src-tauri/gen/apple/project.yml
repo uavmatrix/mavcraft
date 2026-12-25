@@ -42,6 +42,8 @@ targets:
         UIRequiredDeviceCapabilities: [arm64, metal]
         # A ground station is a landscape screen, like the Android app. An iPad
         # app that doesn't turn with the device has to ask for the full screen.
+        # From iPadOS 27 on it can be in a smaller window all the same (ios.rs
+        # says how small).
         UIRequiresFullScreen: true
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationLandscapeRight

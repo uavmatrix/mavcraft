@@ -27,12 +27,15 @@ const run = (cmd, args, ms = 60000) =>
     });
   });
 const sim = (...a) => run("xcrun", ["simctl", ...a]);
-/** The simulator called `name` on the newest iOS `IOS`: the Mac has one of each name per iOS version. */
+/**
+ * The simulator called `name`, or `name (its chip)`, on the newest iOS `IOS`: the
+ * Mac has one of each name per iOS version, and a new chip changes an iPad's name.
+ */
 async function find(name) {
   const { devices } = JSON.parse(await run("xcrun", ["simctl", "list", "devices", "available", "--json"], 120000));
   const version = (os) => os.match(/iOS-(\d+)-(\d+)/)?.slice(1).map(Number) ?? [0, 0];
   const all = Object.entries(devices)
-    .flatMap(([os, list]) => list.filter((d) => d.name === name).map((d) => ({ udid: d.udid, v: version(os) })))
+    .flatMap(([os, list]) => list.filter((d) => d.name === name || d.name.startsWith(`${name} (`)).map((d) => ({ udid: d.udid, v: version(os) })))
     .filter((d) => d.v[0] === Number(IOS))
     .sort((a, b) => b.v[0] - a.v[0] || b.v[1] - a.v[1]);
   if (!all.length) throw new Error("no such simulator on this Mac");

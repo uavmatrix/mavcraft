@@ -12,10 +12,17 @@ pub fn keep_awake() {
     }
 }
 
+/// The smallest window the tablet layout works in, in points.
+const MIN_WINDOW: objc2_core_foundation::CGSize = objc2_core_foundation::CGSize {
+    width: 800.0,
+    height: 600.0,
+};
+
 /// Gives the page the whole screen, from the first moment. By itself iOS keeps
 /// the strips of `safe_area` out of the page until it has read the page's
 /// `viewport-fit=cover`, and before iOS 26 a phone held upright at the start
-/// could lose a quarter of the height for good.
+/// could lose a quarter of the height for good. On an iPad with iPadOS 27 the
+/// app can be in a window; it asks for one that is no smaller than its layout.
 pub fn fill_screen(app: &tauri::AppHandle) {
     use objc2::msg_send;
     use objc2::rc::Retained;
@@ -30,6 +37,14 @@ pub fn fill_screen(app: &tauri::AppHandle) {
         let scroll: Retained<UIScrollView> =
             unsafe { msg_send![&*w.inner().cast::<UIView>(), scrollView] };
         scroll.setContentInsetAdjustmentBehavior(UIScrollViewContentInsetAdjustmentBehavior::Never);
+        // None on an iPhone.
+        let window = unsafe { &*w.inner().cast::<UIView>() }.window();
+        if let Some(limits) = window
+            .and_then(|w| w.windowScene())
+            .and_then(|s| s.sizeRestrictions())
+        {
+            limits.setMinimumSize(MIN_WINDOW);
+        }
     });
     if let Err(e) = done {
         log::warn!("fill screen: {e}");
