@@ -110,8 +110,28 @@ no `-beta.1`.
 
 `.github/workflows/google-play.yml` builds the app bundle (`.aab`) for Google
 Play, for every release and by hand (**Actions → Google Play → Run workflow**).
-It is kept as a workflow artifact for 7 days and uploaded by hand in Play
-Console → Test and release.
+A stable release then goes to Google's review for all users, with its first
+changes as the release notes. When Google has approved it, click **Publish
+changes** in Play Console → Publishing overview. That click is only needed while
+managed publishing is on there; without it, approved versions go public by
+themselves. Sending also hands in other changes that wait in Publishing overview,
+and a version still in review is replaced by the new one.
+
+Pre-releases and builds by hand are not sent. Every bundle is kept as a workflow
+artifact for 7 days, to upload by hand if the sending fails.
+
+The sending needs a login once:
+
+1. In Google Cloud, make a project, enable the **Google Play Android Developer
+   API** and create a service account without any roles. Make a JSON key for it.
+2. In Play Console → Users and permissions, invite the service account's email
+   address. Under App permissions add the app with **View app information**,
+   **Release to production, exclude devices, and use Play App Signing** and
+   **Release apps to testing tracks**. Give it no account permissions.
+3. Add the whole `.json` file as the repository secret
+   `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`, then delete the file.
+4. Run the workflow by hand with **Only check the login**. It tries a change and
+   throws it away, so it releases nothing. New access can take a day to work.
 
 Its package is `com.uavmatrix.mavcraft`, and Google Play is the only place users
 get it from. Until v0.2.36 the Store and GitHub had an APK, `com.uavmatrix.oxide`.
