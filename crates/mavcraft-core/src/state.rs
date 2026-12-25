@@ -886,6 +886,12 @@ impl VehicleState {
         self.apply_uncounted(msg)
     }
 
+    /// A frame from the vehicle that can't be decoded: it did arrive.
+    pub(crate) fn count_unread(&mut self, seq: u8) {
+        let now = Instant::now();
+        self.stats.on_packet(seq, now, self.clock_us(now));
+    }
+
     /// As `apply`, for a message from another component of the vehicle (a
     /// companion computer): it numbers its packets on its own, so they say
     /// nothing about the autopilot's.

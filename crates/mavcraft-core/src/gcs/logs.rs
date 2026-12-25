@@ -15,6 +15,7 @@ use mavlink::{MAVLinkMessageRaw, MavHeader};
 
 use super::{header, ActiveLink, CoreEvent, Gcs, LinkRef};
 use crate::autopilot::{Firmware, VehicleClass};
+pub(super) use crate::frame_reader::raw_bytes;
 use crate::link::Connection;
 use crate::logging::oplog::{self, OpWriter};
 use crate::logging::replay::{self, ReplayClock};
@@ -125,15 +126,28 @@ impl Gcs {
         }
     }
 
-    /// Log a frame from the link and decode it.
-    pub(super) fn log_rx(&self, raw: &MAVLinkMessageRaw) -> Option<(MavHeader, MavMessage)> {
-        let bytes = raw_bytes(raw);
-        let started = self.inner.logs.live.lock().unwrap().on_rx(bytes);
+    fn log_raw(&self, raw: &MAVLinkMessageRaw) {
+        let started = self.inner.logs.live.lock().unwrap().on_rx(raw_bytes(raw));
         if let Some(p) = started {
             self.emit(CoreEvent::LogStarted {
                 path: p.display().to_string(),
             });
         }
+    }
+
+    /// Log a frame of a message we don't have, or the log would seem to have
+    /// lost it. Not one that has the id of a message we know but isn't that
+    /// message: to every reader of the log it is damaged.
+    pub(super) fn log_unread(&self, raw: &MAVLinkMessageRaw) {
+        use mavlink::Message;
+        if MavMessage::default_message_from_id(raw.message_id()).is_none() {
+            self.log_raw(raw);
+        }
+    }
+
+    /// Log a frame from the link and decode it.
+    pub(super) fn log_rx(&self, raw: &MAVLinkMessageRaw) -> Option<(MavHeader, MavMessage)> {
+        self.log_raw(raw);
         let msg = crate::newcmd::parse(raw)?;
         Some((
             MavHeader {
@@ -638,6 +652,13 @@ impl Gcs {
     fn replay_frame(&self, r: &Replay, i: usize) {
         let f = &r.log.frames[i];
         let Some((hdr, msg)) = r.log.decode(f) else {
+            // Not decoded, but not lost either.
+            let mut state = self.inner.state.lock().unwrap();
+            if (state.telemetry.sysid, state.telemetry.compid) == (f.sysid, f.compid) {
+                state.log_time_us = Some(f.t_us);
+                state.count_unread(f.seq);
+                state.log_time_us = None;
+            }
             return;
         };
         let sysid = r.info.lock().unwrap().sysid;
@@ -780,13 +801,6 @@ fn result_text(r: &Result<(), Error>) -> String {
                 .unwrap_or("error")
                 .to_string()
         }
-    }
-}
-
-pub(super) fn raw_bytes(raw: &MAVLinkMessageRaw) -> &[u8] {
-    match raw {
-        MAVLinkMessageRaw::V1(m) => m.raw_bytes(),
-        MAVLinkMessageRaw::V2(m) => m.raw_bytes(),
     }
 }
 
