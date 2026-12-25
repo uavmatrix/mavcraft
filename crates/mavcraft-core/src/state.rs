@@ -2050,9 +2050,6 @@ mod tests {
         assert_eq!(say(90, &reached(2)), (3, 5));
     }
 
-    /// Over 65.5 V the u16 millivolts of SYS_STATUS and BATTERY2 wrap around
-    /// (seen from ArduCopter 4.6.2 SITL at 67.2 V: 1664 mV, and BATTERY_STATUS
-    /// with 65534 + 1666 mV).
     #[test]
     fn no_battery_connected_is_not_an_empty_one() {
         use mavlink::dialects::ardupilotmega::SYS_STATUS_DATA;
@@ -2083,6 +2080,9 @@ mod tests {
         assert_eq!(after(&mut VehicleState::new(), u16::MAX, -1, -1), -1);
     }
 
+    /// Over 65.5 V the u16 millivolts of SYS_STATUS and BATTERY2 wrap around
+    /// (seen from ArduCopter 4.6.2 SITL at 67.2 V: 1664 mV, and BATTERY_STATUS
+    /// with 65534 + 1666 mV).
     #[test]
     fn battery_over_65_volts_is_not_shown_as_empty() {
         use mavlink::dialects::ardupilotmega::{
