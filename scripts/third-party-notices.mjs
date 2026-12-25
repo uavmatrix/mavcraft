@@ -207,7 +207,8 @@ if (out) {
     parts.push("", line, `Used by: ${users.map((u) => `${u.name} ${u.version}`).join(", ")}`, line, "", text);
   }
   // Media that ships with the app, beside the code packages.
-  parts.push("", line, "MEDIA", line, "", readFileSync(resolve(root, "app/public/demo/ATTRIBUTION.txt"), "utf8").trimEnd());
+  parts.push("", line, "MEDIA", line);
+  for (const f of ["app/public/demo/ATTRIBUTION.txt", "app/src/assets/flags/LICENSE.txt"]) parts.push("", readFileSync(resolve(root, f), "utf8").trimEnd());
   if (missing.length) {
     parts.push("", line, "Packages without a licence file (licence as declared above):", line);
     parts.push(...missing.map((p) => `${p.name} ${p.version} (${p.license})`));
