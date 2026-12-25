@@ -28,6 +28,30 @@ describe("tabStates", () => {
     expect(tabStates({ ...base, t: { ...tel, link_loss_pct: 8 } }).link?.issues[0]).toEqual({ level: "warn", key: "linkLossy", vars: { pct: 8 } });
     expect(tabStates({ ...base, t: { ...tel, link_loss_pct: 40 } }).link?.level).toBe("error");
   });
+  it("names the vehicle with packet loss, and lists every other one with trouble", () => {
+    const others = [
+      { name: "Acme 2", lost: false, loss: 7 },
+      { name: "Acme 3", lost: true, loss: 0 },
+      { name: "Acme 4", lost: false, loss: 12 },
+      { name: "Acme 5", lost: false, loss: 2 },
+    ];
+    const link = tabStates({ ...base, who: "Acme 1", others, t: { ...tel, link_loss_pct: 6 } }).link!;
+    expect(link.issues.map((i) => [i.who, i.key, i.vars?.pct])).toEqual([
+      ["Acme 3", "linkLost", undefined],
+      ["Acme 4", "linkLossy", 12],
+      ["Acme 2", "linkLossy", 7],
+      ["Acme 1", "linkLossy", 6],
+    ]);
+    // The active vehicle is fine: the others still count.
+    expect(tabStates({ ...base, who: "Acme 1", others: [others[0]] }).link?.level).toBe("warn");
+  });
+  it("names the active vehicle on its other warnings", () => {
+    const s = tabStates({ ...base, who: "Acme 1", t: { ...tel, battery_remaining: 5, sensors_health: 0b011 }, crashed: true });
+    expect(s.alerts?.issues[0].who).toBe("Acme 1");
+    expect(s.safety?.issues[0].who).toBe("Acme 1");
+    // The app's own trouble is nobody's.
+    expect(s.help?.issues[0].who).toBeUndefined();
+  });
   it("names each unhealthy sensor on Safety", () => {
     const s = tabStates({ ...base, t: { ...tel, sensors_health: 0b001 } }).safety;
     expect(s?.level).toBe("error");

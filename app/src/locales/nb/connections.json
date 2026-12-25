@@ -13,6 +13,7 @@
   "route": "Rute",
   "sysid": "System {{sysid}}",
   "loss": "{{pct}} % tap",
+  "batteryLeft": "Batteri igjen: {{value}} (meldt av fartøyet)",
   "rename": "Gi nytt navn",
   "renameHint": "Dobbeltklikk for å gi nytt navn",
   "remove": "Fjern forbindelsen",

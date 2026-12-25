@@ -13,6 +13,7 @@
   "route": "Rota",
   "sysid": "Sistem {{sysid}}",
   "loss": "%{{pct}} kayıp",
+  "batteryLeft": "Kalan batarya: {{value}} (aracın bildirdiği)",
   "rename": "Yeniden adlandır",
   "renameHint": "Yeniden adlandırmak için çift tıklayın",
   "remove": "Bağlantıyı kaldır",

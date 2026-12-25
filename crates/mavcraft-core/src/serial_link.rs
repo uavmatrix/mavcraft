@@ -11,15 +11,16 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use mavlink::dialects::ardupilotmega::MavMessage;
 use mavlink::error::{MessageReadError, MessageWriteError};
-use mavlink::{MAVLinkMessageRaw, MavlinkReader};
+use mavlink::MAVLinkMessageRaw;
 use serialport::SerialPort;
+
+use crate::frame_reader::{raw_bytes, FrameReader};
 
 pub(crate) struct SerialLink {
     // Two handles of one port, to read and write at the same time.
     // `None` once closed.
-    reader: Mutex<Option<MavlinkReader<Input>>>,
+    reader: Mutex<Option<FrameReader<Input>>>,
     writer: Mutex<Option<Box<dyn SerialPort>>>,
     stop: Arc<AtomicBool>,
 }
@@ -58,7 +59,7 @@ impl SerialLink {
         };
         let buffer = (baud / 100).clamp(1024, 8192) as usize;
         Ok(Self {
-            reader: Mutex::new(Some(MavlinkReader::with_capacity(buffer, input))),
+            reader: Mutex::new(Some(FrameReader::new(buffer, input))),
             writer: Mutex::new(Some(writer)),
             stop,
         })
@@ -69,9 +70,13 @@ impl SerialLink {
         self.stop.clone()
     }
 
-    pub(crate) fn recv_raw(&self) -> Result<MAVLinkMessageRaw, MessageReadError> {
+    /// The next frame; see [`FrameReader::next`] for `unread`.
+    pub(crate) fn recv_raw(
+        &self,
+        unread: &mut Vec<MAVLinkMessageRaw>,
+    ) -> Result<MAVLinkMessageRaw, MessageReadError> {
         match self.reader.lock().unwrap().as_mut() {
-            Some(r) => r.read_any_raw_message::<MavMessage>(),
+            Some(r) => r.next(unread),
             None => Err(MessageReadError::Io(ErrorKind::NotConnected.into())),
         }
     }
@@ -79,10 +84,7 @@ impl SerialLink {
     pub(crate) fn send_raw(&self, raw: &MAVLinkMessageRaw) -> Result<usize, MessageWriteError> {
         match self.writer.lock().unwrap().as_mut() {
             Some(w) => {
-                let bytes = match raw {
-                    MAVLinkMessageRaw::V1(m) => m.raw_bytes(),
-                    MAVLinkMessageRaw::V2(m) => m.raw_bytes(),
-                };
+                let bytes = raw_bytes(raw);
                 w.write_all(bytes).map_err(MessageWriteError::Io)?;
                 Ok(bytes.len())
             }

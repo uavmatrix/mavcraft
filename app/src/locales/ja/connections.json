@@ -13,6 +13,7 @@
   "route": "経路",
   "sysid": "システム {{sysid}}",
   "loss": "損失 {{pct}}%",
+  "batteryLeft": "バッテリー残量: {{value}}（機体からの報告値）",
   "rename": "名前を変更",
   "renameHint": "ダブルクリックで名前を変更",
   "remove": "接続を削除",

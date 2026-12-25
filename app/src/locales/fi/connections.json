@@ -13,6 +13,7 @@
   "route": "Reitti",
   "sysid": "Järjestelmä {{sysid}}",
   "loss": "{{pct}} % hävikki",
+  "batteryLeft": "Akkua jäljellä: {{value}} (ilma-aluksen ilmoittama)",
   "rename": "Nimeä uudelleen",
   "renameHint": "Nimeä uudelleen kaksoisnapsauttamalla",
   "remove": "Poista yhteys",

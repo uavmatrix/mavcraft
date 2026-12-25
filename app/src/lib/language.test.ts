@@ -81,6 +81,13 @@ describe("initialLanguage", () => {
   });
 });
 
+describe("flags", () => {
+  it("has a picture for every language, and no two the same", () => {
+    const files = Object.keys(import.meta.glob("../assets/flags/*.svg")).map((f) => f.replace(/^.*\/|\.svg$/g, ""));
+    expect(LANGUAGES.map((l) => l.flag).sort()).toEqual(files.sort());
+  });
+});
+
 describe("languageMatches", () => {
   const find = (code: string) => LANGUAGES.find((l) => l.code === code)!;
   it("matches the native name, the English name and the code", () => {

@@ -13,6 +13,7 @@
   "route": "Rute",
   "sysid": "Sistem {{sysid}}",
   "loss": "{{pct}}% hilang",
+  "batteryLeft": "Sisa baterai: {{value}} (dilaporkan kendaraan)",
   "rename": "Ganti nama",
   "renameHint": "Klik dua kali untuk mengganti nama",
   "remove": "Hapus koneksi",

@@ -6,7 +6,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { Check, Copy, Globe, LayoutDashboard, MoreHorizontal, Network, Pencil, Plus, Radio, RotateCcw, SatelliteDish, Search, Stethoscope, Trash2, Usb, Video, X } from "lucide-react";
+import { BatteryMedium, BatteryWarning, Check, Copy, Globe, LayoutDashboard, MoreHorizontal, Network, OctagonAlert, Pencil, Plus, Radio, RotateCcw, SatelliteDish, Search, Stethoscope, Trash2, TriangleAlert, Usb, Video, X } from "lucide-react";
 import { core, type FleetVehicle } from "../lib/core";
 import { run } from "../lib/actions";
 import { guard, guarded } from "../lib/safety";
@@ -27,6 +27,10 @@ import { firmwareKey } from "../lib/acfly";
 import { openClash } from "./LinkClashPrompt";
 import { useAnchoredMenu } from "./useAnchoredMenu";
 import { modeLabelOf } from "../lib/modeLabel";
+import { useAlerts } from "../lib/alerts";
+import { isolate } from "../lib/bidi";
+import { rowIssues, type RowIssue } from "../lib/connectionIssues";
+import { batteryIssue, linkIssue, type TabLevel } from "../lib/tabState";
 import { openLinkDoctor } from "../lib/linkDoctor";
 
 type Tone = "ok" | "warn" | "bad";
@@ -61,6 +65,24 @@ export function linkTone(on: Pick<FleetVehicle, "health">[], uav: UavLink | unde
   return "ok";
 }
 
+/** Colours of a warning's level, as in the box at the top of a drawer. */
+const LEVEL_TEXT: Record<TabLevel, string> = { ok: "", warn: "text-warn", error: "text-bad" };
+const LEVEL_TONE: Record<TabLevel, Tone> = { ok: "ok", warn: "warn", error: "bad" };
+const TONE_RANK: Record<Tone, number> = { ok: 0, warn: 1, bad: 2 };
+const worstTone = (a: Tone, b: Tone): Tone => (TONE_RANK[b] > TONE_RANK[a] ? b : a);
+
+/** A row's reason as text, with the vehicle in front when the link carries several. */
+const issueLine = (t: TFunction, i: RowIssue, several: boolean) =>
+  `${several && i.sysid !== undefined ? `${isolate(vehicleName(i.sysid))} · ` : ""}${t(i.full ? i.key : `drawer.state.${i.key}`, { ...i.vars })}`;
+
+/** The fleet vehicle whose ID a drone on this link has too, by name. */
+function clashOn(url: string, vehicles: FleetVehicle[], candidates: ReturnType<typeof useFleet.getState>["pairing"]["candidates"]) {
+  const clash = candidates.find((c) => c.link === url && c.clash);
+  const other = clash ? vehicles.find((v) => v.sysid === clash.sysid && v.link !== url) : undefined;
+  const name = other ? (isUavlink(other.link) ? droneName(other.link.slice(UAVLINK_PREFIX.length)) : vehicleName(other.sysid)) : "";
+  return { clash, name };
+}
+
 // ---------------------------------------------------------------- summary
 
 /** "Connected · 8 vehicles", the counts that matter, and Disconnect (all). */
@@ -69,16 +91,21 @@ export function ConnectionSummary({ links }: { links: string[] }) {
   const s = useApp();
   const vehicles = useFleet((f) => f.vehicles);
   const uavs = useUavlink((u) => u.links);
-  const tones = links.map((u) =>
-    linkTone(
-      vehicles.filter((v) => v.link === u),
-      uavs.find((l) => `${UAVLINK_PREFIX}${l.id}` === u),
-      isUavlink(u),
-    ),
-  );
-  const n = (k: Tone) => tones.filter((x) => x === k).length;
+  const candidates = useFleet((f) => f.pairing.candidates);
+  const prefs = useAlerts();
+  const rows = links.map((u) => {
+    const on = vehicles.filter((v) => v.link === u);
+    const uav = uavs.find((l) => `${UAVLINK_PREFIX}${l.id}` === u);
+    const isUav = isUavlink(u);
+    const { clash, name } = clashOn(u, vehicles, candidates);
+    return { tone: linkTone(on, uav, isUav), issues: rowIssues({ on, isUav, uav, clash: clash ? name : null, prefs }) };
+  });
+  // A row with a "!" is not OK, whatever its link says.
+  const n = (k: Tone) => rows.filter((r) => r.tone === k && (k !== "ok" || !r.issues.length)).length;
+  const flagged = rows.filter((r) => r.issues.length);
+  const worstIssue = flagged.some((r) => r.issues[0].level === "error") ? "error" : "warn";
   const armed = vehicles.filter((v) => v.armed).length;
-  const worst: Tone = s.reconnecting || s.vehicleLost || n("bad") ? "bad" : n("warn") || !s.vehicleSeen ? "warn" : "ok";
+  const worst: Tone = s.reconnecting || s.vehicleLost || n("bad") ? "bad" : n("warn") || !s.vehicleSeen ? "warn" : flagged.length ? LEVEL_TONE[worstIssue] : "ok";
   const many = links.length > 1;
   const state = s.reconnecting
     ? t("link.reconnectingShort")
@@ -103,6 +130,12 @@ export function ConnectionSummary({ links }: { links: string[] }) {
               <Count tone="ok" n={n("ok")} label={t("connections.ok", { count: n("ok") })} />
               <Count tone="warn" n={n("warn")} label={t("connections.waiting", { count: n("warn") })} />
               <Count tone="bad" n={n("bad")} label={t("connections.lost", { count: n("bad") })} />
+              {flagged.length > 0 && (
+                <span className={`inline-flex items-center gap-1 ${LEVEL_TEXT[worstIssue]}`} role="img" title={t("drawer.issues")} aria-label={`${t("drawer.issues")}: ${flagged.length}`} data-flagged>
+                  {worstIssue === "error" ? <OctagonAlert size={11} /> : <TriangleAlert size={11} />}
+                  {flagged.length}
+                </span>
+              )}
               {armed > 0 && <span>{t("connections.armed", { count: armed })}</span>}
             </span>
           )
@@ -201,13 +234,16 @@ export function ConnectionRow({ url, removable }: { url: string; removable: bool
   const on = vehicles.filter((v) => v.link === url);
   // A drone heard here with the id of a fleet vehicle on another link: it
   // isn't shown, so the row says so until the clash is fixed.
-  const clash = useFleet((f) => f.pairing.candidates.find((c) => c.link === url && c.clash));
-  const clashWith = clash ? vehicles.find((v) => v.sysid === clash.sysid && v.link !== url) : undefined;
-  const clashName = clashWith ? (isUavlink(clashWith.link) ? droneName(clashWith.link.slice(UAVLINK_PREFIX.length)) : vehicleName(clashWith.sysid)) : "";
+  const candidates = useFleet((f) => f.pairing.candidates);
+  const { clash, name: clashName } = clashOn(url, vehicles, candidates);
   const isUav = isUavlink(url);
   const id = isUav ? url.slice(UAVLINK_PREFIX.length) : null;
   const uav = useUavLinkFor(id);
-  const tone = linkTone(on, uav, isUav);
+  const prefs = useAlerts();
+  const issues = rowIssues({ on, isUav, uav, clash: clash ? clashName : null, prefs });
+  // The vehicle with the most loss, when it is enough to warn about.
+  const loss = linkIssue(false, Math.max(0, ...on.filter((v) => v.health === "ok").map((v) => v.link_loss_pct)));
+  const tone = worstTone(linkTone(on, uav, isUav), LEVEL_TONE[loss?.level ?? "ok"]);
   const needsYou = isUav && !!uav && (uav.access !== "granted" || (uav.state === "connecting" && !!uav.error));
   const [open, setOpen] = useState(false);
   const [renaming, setRenaming] = useState(false);
@@ -246,7 +282,7 @@ export function ConnectionRow({ url, removable }: { url: string; removable: bool
     if (lead.high_latency) return t("highLatency.viaSatellite", { s: Math.round(lead.age_ms / 1000) });
     return null;
   })();
-  const tint = tone === "bad" ? "bg-bad/[0.07]" : needsYou ? "bg-warn/[0.07]" : "";
+  const tint = tone === "bad" || issues[0]?.level === "error" ? "bg-bad/[0.07]" : needsYou ? "bg-warn/[0.07]" : "";
   return (
     <div className={`border-b border-line/60 ${tint}`} data-conn-row={url}>
       <div className="flex items-center gap-2 ps-2 pe-1.5 py-1.5">
@@ -264,17 +300,22 @@ export function ConnectionRow({ url, removable }: { url: string; removable: bool
             >
               {title}
             </span>
+            {issues.length > 0 && <IssueMark issues={issues} several={on.length > 1} />}
             {on.some((v) => v.armed) && <span className="text-[9px] leading-none px-1 py-[2px] rounded-sm bg-bad text-white font-bold tracking-wide shrink-0">{t("fleet.armedShort")}</span>}
-            {lead && <span className="text-[11px] font-normal text-muted truncate">{modeLabelOf(lead.mode, lead.sysid)}</span>}
-            {lead && lead.battery_remaining >= 0 && (
-              <span className={`ms-auto ps-1 num text-[11px] font-normal shrink-0 ${lead.battery_remaining < 30 ? "text-bad" : lead.battery_remaining < 50 ? "text-warn" : "text-muted"}`}>{lead.battery_remaining}%</span>
-            )}
+            {/* Short of room, the mode gives way before the name does. */}
+            {lead && <span className="text-[11px] font-normal text-muted truncate shrink-[9999]">{modeLabelOf(lead.mode, lead.sysid)}</span>}
+            {lead && lead.battery_remaining >= 0 && <RowBattery v={lead} level={batteryIssue(lead, prefs)?.level ?? "ok"} />}
           </span>
-          <span className="flex items-center gap-1.5 min-w-0 pt-0.5 text-[10.5px] text-dim whitespace-nowrap">
+          <span className={`flex items-center gap-x-1.5 min-w-0 pt-0.5 text-[10.5px] text-dim whitespace-nowrap ${loss || sum?.noTelemetry ? "flex-wrap" : ""}`}>
             <i className={`w-1.5 h-1.5 rounded-full shrink-0 ${DOT[tone]}`} />
             <Icon size={11} className="shrink-0" />
             {sub && <span className={`text-muted ${on.length ? "truncate min-w-8" : "shrink-0"}`}>{sub}</span>}
             {state && <span className={`${on.length ? "shrink-0 max-w-[60%]" : "min-w-0"} truncate ${tone === "bad" ? "text-bad" : needsYou ? "text-warn" : ""}`}>{sub && "· "}{sum ? <PathWord sum={sum} state={state} /> : state}</span>}
+            {loss && (
+              <span className={`shrink-0 ${LEVEL_TEXT[loss.level]}`} data-loss>
+                · {t("connections.loss", { ...loss.vars })}
+              </span>
+            )}
             {satLink && (
               <span className="shrink-0 num text-muted" title={t("highLatency.bytesHint")} data-sat-bytes>
                 · {formatBytes(totalBytes(satLink))}
@@ -321,8 +362,37 @@ export function ConnectionRow({ url, removable }: { url: string; removable: bool
           <RowMenu url={url} id={id} removable={removable} armed={on.some((v) => v.armed)} onRename={() => setRenaming(true)} />
         </div>
       </div>
-      {expanded && <RowDetails url={url} id={id} uav={uav} on={on} sat={satLink} />}
+      {expanded && <RowDetails url={url} id={id} uav={uav} on={on} sat={satLink} issues={issues} />}
     </div>
+  );
+}
+
+/** "!" on a row with a problem: the reasons on hover, and in the row's details when it is pressed (touch screens have no hover). */
+function IssueMark({ issues, several }: { issues: RowIssue[]; several: boolean }) {
+  const { t } = useTranslation();
+  const text = issues.map((i) => issueLine(t, i, several)).join("\n");
+  const Icon = issues[0].level === "error" ? OctagonAlert : TriangleAlert;
+  return (
+    <span role="img" title={text} aria-label={text} className={`shrink-0 ${LEVEL_TEXT[issues[0].level]}`} data-row-issue={issues[0].level}>
+      <Icon size={13} />
+    </span>
+  );
+}
+
+/** "62%, 15.8 V", or the one of them the vehicle sends. */
+export const batteryReading = (v: Pick<FleetVehicle, "battery_remaining" | "battery_voltage">) =>
+  [v.battery_remaining >= 0 ? `${v.battery_remaining}%` : "", v.battery_voltage > 0 ? `${v.battery_voltage.toFixed(1)} V` : ""].filter(Boolean).map(isolate).join(", ");
+
+/** What the vehicle says is left in its battery, with a battery beside it so the number can't be taken for the link's. */
+function RowBattery({ v, level }: { v: FleetVehicle; level: TabLevel }) {
+  const { t } = useTranslation();
+  const pct = isolate(`${v.battery_remaining}%`);
+  const Icon = level === "ok" ? BatteryMedium : BatteryWarning;
+  return (
+    <span className={`ms-auto ps-1 inline-flex items-center gap-1 num text-[11px] font-normal shrink-0 ${LEVEL_TEXT[level] || "text-muted"}`} title={t("connections.batteryLeft", { value: batteryReading(v) })} data-row-battery={level}>
+      <Icon size={13} aria-label={t("battery.title")} />
+      {pct}
+    </span>
   );
 }
 
@@ -520,10 +590,20 @@ function RenameField({ url, on, onDone }: { url: string; on: FleetVehicle[]; onD
 }
 
 /** Opened by clicking a row: the full Connect ID, route and approval or errors. */
-function RowDetails({ url, id, uav, on, sat }: { url: string; id: string | null; uav: UavLink | undefined; on: FleetVehicle[]; sat?: HighLatencyLink }) {
+function RowDetails({ url, id, uav, on, sat, issues }: { url: string; id: string | null; uav: UavLink | undefined; on: FleetVehicle[]; sat?: HighLatencyLink; issues: RowIssue[] }) {
   const { t } = useTranslation();
   return (
     <div className="ps-[17px] pe-3 pb-2 text-[10.5px]">
+      {issues.length > 0 && (
+        <ul aria-label={t("drawer.issues")} className="pb-1.5 flex flex-col gap-0.5 text-[11px]" data-row-issues>
+          {issues.map((i, n) => (
+            <li key={n} className={`flex items-start gap-1.5 ${LEVEL_TEXT[i.level]}`}>
+              {i.level === "error" ? <OctagonAlert size={12} className="shrink-0 mt-px" /> : <TriangleAlert size={12} className="shrink-0 mt-px" />}
+              <span>{issueLine(t, i, on.length > 1)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-muted">
         {id && (
           <>
@@ -582,7 +662,12 @@ function VehicleFacts({ v }: { v: FleetVehicle }) {
       <dt className="text-dim">{vehicleName(v.sysid)}</dt>
       <dd>
         {t(`firmware.${firmwareKey(v.firmware, v.flavor)}`)} · {t("connections.sysid", { sysid: v.sysid })}
-        {v.battery_voltage > 0 && <span className="num"> · {v.battery_voltage.toFixed(1)} V</span>}
+        {batteryReading(v) && (
+          <span className="num">
+            {" "}
+            · {t("battery.title")} {batteryReading(v)}
+          </span>
+        )}
         {v.link_loss_pct > 0 && <span className="num"> · {t("connections.loss", { pct: Math.round(v.link_loss_pct) })}</span>}
       </dd>
     </>

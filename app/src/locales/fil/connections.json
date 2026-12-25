@@ -13,6 +13,7 @@
   "route": "Ruta",
   "sysid": "System {{sysid}}",
   "loss": "{{pct}}% nawala",
+  "batteryLeft": "Natitirang baterya: {{value}} (ayon sa sasakyan)",
   "rename": "Palitan ang pangalan",
   "renameHint": "I-double click para palitan ang pangalan",
   "remove": "Alisin ang koneksyon",

@@ -13,6 +13,7 @@
   "route": "Ruta",
   "sysid": "Sistem {{sysid}}",
   "loss": "{{pct}}% gubitka",
+  "batteryLeft": "Preostalo baterije: {{value}} (javlja vozilo)",
   "rename": "Preimenuj",
   "renameHint": "Dvaput kliknite za preimenovanje",
   "remove": "Ukloni vezu",
