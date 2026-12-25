@@ -13,6 +13,7 @@
   "route": "路徑",
   "sysid": "系統 {{sysid}}",
   "loss": "遺失 {{pct}}%",
+  "batteryLeft": "剩餘電量：{{value}}（由載具回報）",
   "rename": "重新命名",
   "renameHint": "按兩下以重新命名",
   "remove": "移除連線",

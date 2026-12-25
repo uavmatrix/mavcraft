@@ -13,6 +13,7 @@
   "route": "Ruta",
   "sysid": "Sistema {{sysid}}",
   "loss": "{{pct}}% de pérdida",
+  "batteryLeft": "Batería restante: {{value}} (según el vehículo)",
   "rename": "Cambiar nombre",
   "renameHint": "Doble clic para cambiar el nombre",
   "remove": "Quitar conexión",

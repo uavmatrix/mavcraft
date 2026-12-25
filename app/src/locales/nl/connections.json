@@ -13,6 +13,7 @@
   "route": "Route",
   "sysid": "Systeem {{sysid}}",
   "loss": "{{pct}}% verlies",
+  "batteryLeft": "Resterende accu: {{value}} (gemeld door het voertuig)",
   "rename": "Naam wijzigen",
   "renameHint": "Dubbelklik om de naam te wijzigen",
   "remove": "Verbinding verwijderen",

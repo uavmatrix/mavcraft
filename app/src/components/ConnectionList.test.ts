@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import i18n from "../i18n";
-import { activeFilter, linkKind, linkMatches, linkText, linkTone, summaryTitle } from "./ConnectionList";
+import { activeFilter, batteryReading, linkKind, linkMatches, linkText, linkTone, summaryTitle } from "./ConnectionList";
 import { linkSummary, type UavLink } from "../lib/uavlink";
 
 const uav = (o: Partial<UavLink> = {}): UavLink => ({
@@ -35,6 +35,13 @@ describe("connection rows", () => {
   it("names links the way people say them", () => {
     expect(linkText("serial:COM5:115200")).toContain("COM5");
     expect(linkText("udpin:0.0.0.0:14551")).toContain("14551");
+  });
+
+  it("gives the battery reading the vehicle sends", () => {
+    expect(batteryReading({ battery_remaining: 62, battery_voltage: 15.82 })).toBe("62%, 15.8 V");
+    expect(batteryReading({ battery_remaining: 62, battery_voltage: 0 })).toBe("62%");
+    expect(batteryReading({ battery_remaining: -1, battery_voltage: 15.8 })).toBe("15.8 V");
+    expect(batteryReading({ battery_remaining: -1, battery_voltage: 0 })).toBe("");
   });
 
   it("shows the worst state of a link", () => {

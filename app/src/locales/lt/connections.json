@@ -13,6 +13,7 @@
   "route": "Maršrutas",
   "sysid": "Sistema {{sysid}}",
   "loss": "{{pct}} % praradimas",
+  "batteryLeft": "Liko akumuliatoriaus: {{value}} (praneša aparatas)",
   "rename": "Pervadinti",
   "renameHint": "Dukart spustelėkite, kad pervadintumėte",
   "remove": "Pašalinti ryšį",

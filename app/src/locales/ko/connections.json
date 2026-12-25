@@ -13,6 +13,7 @@
   "route": "경로",
   "sysid": "시스템 {{sysid}}",
   "loss": "손실 {{pct}}%",
+  "batteryLeft": "배터리 잔량: {{value}} (기체가 보고한 값)",
   "rename": "이름 바꾸기",
   "renameHint": "두 번 클릭하여 이름 바꾸기",
   "remove": "연결 제거",

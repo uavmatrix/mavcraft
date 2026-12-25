@@ -558,6 +558,9 @@ input, select, textarea { user-select: text; }
   background: color-mix(in oklch, var(--warn) 8%, transparent);
   font-size: 12px;
   line-height: 1.35;
+  /* Many drones with a warning scroll here instead of pushing the drawer's own content away. */
+  max-height: 156px;
+  overflow-y: auto;
 }
 .drawer-issues[data-level="error"] {
   border-color: color-mix(in oklch, var(--bad) 50%, transparent);

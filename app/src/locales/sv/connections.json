@@ -13,6 +13,7 @@
   "route": "Rutt",
   "sysid": "System {{sysid}}",
   "loss": "{{pct}} % förlust",
+  "batteryLeft": "Batteri kvar: {{value}} (rapporterat av fordonet)",
   "rename": "Byt namn",
   "renameHint": "Dubbelklicka för att byta namn",
   "remove": "Ta bort anslutningen",
