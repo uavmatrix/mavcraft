@@ -4,9 +4,10 @@
 //   node scripts/ci-needs.mjs                  in CI, on the PR's merge commit
 //   node scripts/ci-needs.mjs <base> <head>    by hand, for any two commits
 //
-// Writes rust=true|false and ui=true|false to $GITHUB_OUTPUT. A file counts
-// for both unless a rule below says it can't matter, so a new kind of file
-// runs everything. So do pushes to main and anything this script is unsure of.
+// Writes rust=, ui= and licences=true|false to $GITHUB_OUTPUT. A file counts
+// for rust and ui unless a rule below says it can't matter, so a new kind of
+// file runs everything. So do pushes to main and anything this script is
+// unsure of.
 import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 import { posix } from "node:path";
@@ -19,6 +20,13 @@ const CHECKS = /^(\.github\/workflows\/ci\.yml|scripts\/ci-[^/]+)$/;
 const TEXT = /^([^/]+\.md|docs\/.*|\.claude\/.*|\.github\/.*)$/;
 /** The UI and its own tools. Rust reads a few of these files: see rustReads(). */
 const UI = /^app\/(src\/.*|e2e\/.*|index\.html|package(-lock)?\.json|tsconfig\.json|vite\.config\.ts)$/;
+/** The Android and iOS projects around the app. CI's Rust checks build for Linux. */
+const PHONES = /^app\/src-tauri\/gen\/(android|apple)\//;
+/** The Rust checks run none of these but CHECKS and LICENCES. */
+const SCRIPTS = /^scripts\//;
+/** Checks the licences of the Rust crates too. That alone needs no build. */
+const LICENCES = "scripts/third-party-notices.mjs";
+const notRust = (f) => !CHECKS.test(f) && [TEXT, UI, PHONES, SCRIPTS].some((r) => r.test(f));
 
 /**
  * Files outside the crates that Rust code names in a string: an
@@ -34,7 +42,7 @@ function rustReads(lines) {
     const path = line.slice(at + 2, -1).replace(/^\/+/, "");
     for (let dir = posix.dirname(line.slice(0, at)); ; dir = posix.dirname(dir)) {
       const f = posix.join(dir, path).replace(/\/$/, "");
-      if (UI.test(f) || TEXT.test(f)) out.add(f);
+      if (notRust(f)) out.add(f);
       if (dir === ".") break;
     }
   }
@@ -43,13 +51,14 @@ function rustReads(lines) {
 
 /** What the changed files need, and the first file that needs it. */
 function needs(files, reads) {
-  const why = { rust: null, ui: null };
+  const why = { rust: null, ui: null, licences: null };
   const read = (f) => [...reads].some((r) => f === r || f.startsWith(`${r}/`));
   for (const f of files) {
-    const text = TEXT.test(f) && !CHECKS.test(f);
-    if (!text) why.ui ??= f;
-    if (read(f) || !(text || UI.test(f))) why.rust ??= f;
+    if (!TEXT.test(f) || CHECKS.test(f)) why.ui ??= f;
+    if (read(f) || !notRust(f)) why.rust ??= f;
+    if (f === LICENCES) why.licences = f;
   }
+  why.licences ??= why.rust;
   return why;
 }
 
@@ -64,11 +73,12 @@ function range() {
 }
 
 const r = range();
-let why = { rust: "every check runs here", ui: "every check runs here" };
+const all = "every check runs here";
+let why = { rust: all, ui: all, licences: all };
 if (r) {
   // --no-renames: a moved file counts at its old and its new place.
   const files = git("diff", "--name-only", "--no-renames", "-z", ...r).split("\0").filter(Boolean);
-  const paths = git("grep", "-oE", '"[^" ]*(\\.\\./|app/|docs/|\\.github/)[^" ]*"', "--", "*.rs").split("\n").filter(Boolean);
+  const paths = git("grep", "-oE", '"[^" ]*(\\.\\./|app/|docs/|scripts/|\\.github/)[^" ]*"', "--", "*.rs").split("\n").filter(Boolean);
   if (files.length) why = needs(files, rustReads(paths));
 }
 for (const [part, file] of Object.entries(why)) {
