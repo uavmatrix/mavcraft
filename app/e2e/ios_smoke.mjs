@@ -8,6 +8,7 @@
 import { execFile, spawn } from "node:child_process";
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
+import { loadavg } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
@@ -53,6 +54,13 @@ async function boot(name) {
       await sim("shutdown", name).catch(() => {});
     }
   }
+}
+/** iOS 27 goes on setting itself up for minutes after its first start, and nothing installs or opens until then. */
+async function settle(ms) {
+  const t = Date.now();
+  await sleep(20000);
+  while (loadavg()[0] > 12 && Date.now() - t < ms) await sleep(5000);
+  console.log(`  load ${loadavg()[0].toFixed(0)} after ${Math.round((Date.now() - t) / 1000)} s`);
 }
 /** Turns the simulator on its side, like the app is used. Only its window's menu can. */
 async function turn(id) {
@@ -203,9 +211,15 @@ async function main() {
   const up = await check("simulator", async () => {
     id = await find(DEVICE);
     await boot(id);
+    await settle(420000);
     // An iPad stays upright otherwise, with the app small in the middle; an iPhone turns the app itself.
     if (!iphone) await turn(id).catch((e) => console.log(`::warning::${DEVICE}: still upright: ${e.message}`));
-    await run("xcrun", ["simctl", "install", id, app], 180000);
+    const install = () => run("xcrun", ["simctl", "install", id, app], 180000);
+    await install().catch(async (e) => {
+      console.log(`${e.message}, trying again`);
+      await settle(120000);
+      await install();
+    });
     await sim("privacy", id, "grant", "location", ID);
   });
   if (!up) return;

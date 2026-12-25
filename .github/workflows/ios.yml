@@ -58,7 +58,7 @@ jobs:
     # Xcode 27 only runs on Apple silicon. GitHub has none free at times: re-run
     # it then.
     runs-on: xcode-27
-    timeout-minutes: 50
+    timeout-minutes: 80
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -102,10 +102,10 @@ jobs:
       - name: Start the test
         run: |
           mkdir -p "$OUT"
-          nohup bash app/e2e/ios_drive.sh 25 "$APP" target/debug/examples/pair_demo "$OUT" "${{ matrix.device }}" 27 > "$OUT/test.log" 2>&1 < /dev/null &
+          nohup bash app/e2e/ios_drive.sh 40 "$APP" target/debug/examples/pair_demo "$OUT" "${{ matrix.device }}" 27 > "$OUT/test.log" 2>&1 < /dev/null &
       - name: Simulator starts
         if: (success() || failure()) && env.APP != ''
-        timeout-minutes: 9
+        timeout-minutes: 22
         run: bash app/e2e/ios_wait.sh "$OUT" simulator
       - name: App opens
         if: (success() || failure()) && env.APP != ''
