@@ -15,7 +15,8 @@ for ((i = 0; ; i++)); do
   kill -0 $test 2>/dev/null || break
   swap=$(sysctl -n vm.swapusage | sed -E 's/.*used = ([0-9]+).*/\1/')
   if ((i % 6 == 0)); then
-    echo "  [$((i / 12)) min] swap ${swap} MB, load $(sysctl -n vm.loadavg); $(ps -Ao rss=,%cpu=,comm= | sort -rn | head -6 | awk '{n = split($0, p, "/"); if (n == 1) p[n] = $3; printf "%s %d MB %s%%  ", p[n], $1 / 1024, $2}')"
+    echo "  [$((i / 12)) min] swap ${swap} MB, load $(sysctl -n vm.loadavg); $(ps -Ao rss=,%cpu=,comm= | sort -rn 2>/dev/null | head -6 | awk '{n = split($0, p, "/"); if (n == 1) p[n] = $3; printf "%s %d MB %s%%  ", p[n], $1 / 1024, $2}')"
+    echo "    most of the processor: $(ps -Ao %cpu=,comm= | sort -rn 2>/dev/null | head -5 | awk '{n = split($0, p, "/"); if (n == 1) p[n] = $2; printf "%s %s%%  ", p[n], $1}')"
   fi
   if ((swap > 6000 || i > limit * 12)); then
     why="stopped after $((i / 12)) min with ${swap} MB of swap"

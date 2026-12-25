@@ -17,6 +17,13 @@
     <key>NSAllowsLocalNetworking</key>
     <true/>
   </dict>
+  <!-- iOS starts apps built with its SDK 27 or newer only when they have this.
+       One window; Tauri connects it. -->
+  <key>UIApplicationSceneManifest</key>
+  <dict>
+    <key>UIApplicationSupportsMultipleScenes</key>
+    <false/>
+  </dict>
   <!-- Flight logs and saved missions show in the Files app. -->
   <key>UIFileSharingEnabled</key>
   <true/>
