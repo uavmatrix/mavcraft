@@ -139,7 +139,7 @@ jobs:
 
             Put each finding on its line with mcp__github_inline_comment__create_inline_comment: in one or two sentences, what goes wrong and when, and how to fix it. Only lines inside the diff can take a comment. If one is refused, put that finding in the summary instead.
 
-            Keep it economical: read only what you need and finish well within your turn limit. Finish with the structured result: `findings` is the number of problems you reported, and `summary` is one to three plain sentences for the author on what you checked and the most important finding, if any.
+            Keep it economical: read only what you need and finish well within your turn limit. Finish with the structured result: `findings` is the number of problems in the code now, counting the ones an earlier comment already reports if they are still there, and `summary` is one to three plain sentences for the author on what you checked and the most important finding, if any.
           claude_args: |
             ${{ steps.gate.outputs.args }}
             --permission-mode default
