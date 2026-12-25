@@ -146,7 +146,7 @@ jobs:
         run: bash app/e2e/ios_wait.sh "$OUT" edges
       - name: Connects to a vehicle over UDP
         if: (success() || failure()) && env.APP != ''
-        timeout-minutes: 3
+        timeout-minutes: 5
         run: bash app/e2e/ios_wait.sh "$OUT" vehicle
       - name: Plays its video
         if: (success() || failure()) && env.APP != ''

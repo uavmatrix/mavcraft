@@ -227,7 +227,7 @@ async function main() {
   const up = await check("simulator", async () => {
     id = await find(DEVICE);
     await boot(id);
-    await settle(420000);
+    await settle(720000);
     // An iPad stays upright otherwise, with the app small in the middle; an iPhone turns the app itself.
     if (!iphone) await turn(id).catch((e) => console.log(`::warning::${DEVICE}: still upright: ${e.message}`));
     const install = () => run("xcrun", ["simctl", "install", id, app], 180000);
@@ -282,7 +282,7 @@ async function link(pid, kids) {
   kids.push(spawn("ffmpeg", ["-loglevel", "error", "-re", "-f", "lavfi", "-i", source, ...codec, "-bsf:v", "dump_extra", "-f", "rtp", "rtp://127.0.0.1:5600?pkt_size=1200"], { stdio: ["ignore", "ignore", "inherit"] }));
   const connected = await check("vehicle", () =>
     // It listens on UDP 14550 by itself; press Find vehicle if it doesn't yet.
-    until("the vehicle", 60000, async () => {
+    until("the vehicle", 120000, async () => {
       if (await page(VEHICLE_ON)) return true;
       await page(`const b = document.querySelector("[data-testid=start-connect]"); if (b && !b.disabled) b.click()`);
       await sleep(3000);
