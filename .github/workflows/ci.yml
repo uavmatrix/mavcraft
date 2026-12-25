@@ -65,7 +65,7 @@ jobs:
         if: steps.needs.outputs.rust != 'false'
         run: cargo fmt --all --check
       - name: Rust licences compatible with GPLv3
-        if: steps.needs.outputs.rust != 'false'
+        if: steps.needs.outputs.licences != 'false'
         run: node scripts/third-party-notices.mjs --check --rust
       - name: Test core, simulator, video, firmware, tiles and joystick
         if: steps.needs.outputs.rust != 'false'
