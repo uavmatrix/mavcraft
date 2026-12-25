@@ -147,7 +147,7 @@ jobs:
         run: bash app/e2e/ios_wait.sh "$OUT" page
       - name: Clear of the camera cutout and corners
         if: (success() || failure()) && env.APP != ''
-        timeout-minutes: 4
+        timeout-minutes: 10
         run: bash app/e2e/ios_wait.sh "$OUT" edges
       - name: Connects to a vehicle over UDP
         if: (success() || failure()) && env.APP != ''

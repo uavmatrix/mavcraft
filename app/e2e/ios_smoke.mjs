@@ -251,9 +251,9 @@ async function main() {
     pid = await launch("link");
     await until("the start screen", 30000, () => page(`return !!document.querySelector("[data-testid=start-connect]")`));
     if (await page(`return /\\b(alpha|beta)\\b/i.test(document.body.innerText)`)) throw new Error("the App Store takes no app that calls itself alpha or beta");
-    await shot("start");
   });
   if (!opened) return;
+  await shot("start");
   await check("edges", async () => {
     await sleep(4000); // Until iOS has turned the screen.
     const facts = await until("the page's sizes", 60000, () => page(FACTS));
