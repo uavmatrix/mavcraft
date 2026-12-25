@@ -101,7 +101,8 @@ Crate and package names (`mavcraft`, `mavcraft-*`) and the app identifier `com.u
 
 ## Workflows and releases
 
-- Workflows default to a read-only token and widen it per job. Workflows with secrets (`release.yml`) never run on `pull_request`, and nothing uses `pull_request_target` with a checkout of PR code.
+- Workflows default to a read-only token and widen it per job. Workflows with secrets (`release.yml`) never run on `pull_request`, except `claude-review.yml` below, and nothing uses `pull_request_target` with a checkout of PR code.
+- `claude-review.yml`: reviews each pull request that changes code once and comments on the lines (rules in `.github/claude-review.md`). It is advice, not a required check: read it before merging and fix the findings that are right. A comment starting with `/review` asks for another one (write access only). It never runs on forks and never runs code from the pull request: the reviewer can read files and comment, nothing else. Keep it that way.
 - `ios.yml`: on PRs that touch the iOS parts, drives a debug build on an iPhone and an iPad simulator (`app/e2e/ios_smoke.mjs`: safe area, a vehicle over UDP, video, and both again after the app was frozen). For every published release, and by hand, it builds the signed app and sends it to App Store Connect (TestFlight).
 - `google-play.yml`: for every published release, by hand, and on PRs that touch the Android parts, builds the app bundle for Google Play and checks it (package name, target, 16 KB pages, debug symbols, signature). A stable release is then sent to Google's review for production (`scripts/google-play.mjs`, needs `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`); pre-releases and builds by hand never are.
 - `build.yml`: unsigned installers for Windows, macOS and Linux, run by hand, kept 3 days.
