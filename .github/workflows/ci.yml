@@ -16,28 +16,65 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Both jobs always start, because a merge needs both, but on a pull request
+# scripts/ci-needs.mjs looks at the changed files first. A job none of them can
+# affect skips its steps and passes. Pushes to main run everything.
 jobs:
   core:
     name: Rust core tests
     runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    env:
+      # Half the build time and a much smaller cache. A failed test still says
+      # its file and line.
+      CARGO_PROFILE_DEV_DEBUG: "0"
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - name: Can the changes affect Rust?
+        id: needs
+        run: node scripts/ci-needs.mjs
       - uses: dtolnay/rust-toolchain@stable
+        if: steps.needs.outputs.rust != 'false'
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
+        if: steps.needs.outputs.rust != 'false'
+      - name: Runner image
+        if: steps.needs.outputs.rust != 'false'
+        id: image
+        run: echo "version=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+      - name: Cached system libraries
+        # The Ubuntu mirror is slow at times: 8 minutes instead of 20 seconds.
+        if: steps.needs.outputs.rust != 'false'
+        uses: actions/cache@v6
+        with:
+          path: ~/debs
+          key: debs-rust-${{ steps.image.outputs.version }}-v1
       - name: System libraries
         # GTK and WebKit are only for checking the app crate below.
-        run: sudo apt-get update && sudo apt-get install -y libudev-dev pkg-config libwebkit2gtk-4.1-dev libgtk-3-dev
+        if: steps.needs.outputs.rust != 'false'
+        run: |
+          if ls ~/debs/*.deb >/dev/null 2>&1 && sudo apt-get install -y ~/debs/*.deb; then exit 0; fi
+          sudo apt-get update
+          sudo apt-get install -y -o APT::Keep-Downloaded-Packages=true libudev-dev pkg-config libwebkit2gtk-4.1-dev libgtk-3-dev
+          mkdir -p ~/debs
+          cp /var/cache/apt/archives/*.deb ~/debs/
       - name: Format
+        if: steps.needs.outputs.rust != 'false'
         run: cargo fmt --all --check
       - name: Rust licences compatible with GPLv3
+        if: steps.needs.outputs.rust != 'false'
         run: node scripts/third-party-notices.mjs --check --rust
       - name: Test core, simulator, video, firmware, tiles and joystick
-        run: cargo test -p mavcraft-core -p mavcraft-sim -p mavcraft-video -p mavcraft-firmware -p mavcraft-tiles -p mavcraft-joystick -p uavmatrix-link -p mavcraft-share -p mavcraft-agent -p mavcraft-plugins
+        if: steps.needs.outputs.rust != 'false'
+        run: node scripts/ci-rust-tests.mjs -p mavcraft-core -p mavcraft-sim -p mavcraft-video -p mavcraft-firmware -p mavcraft-tiles -p mavcraft-joystick -p uavmatrix-link -p mavcraft-share -p mavcraft-agent -p mavcraft-plugins
       - name: Clippy (no warnings)
+        if: steps.needs.outputs.rust != 'false'
         run: cargo clippy -p mavcraft-core -p mavcraft-sim -p mavcraft-video -p mavcraft-firmware -p mavcraft-tiles -p mavcraft-joystick -p uavmatrix-link -p mavcraft-share -p mavcraft-agent -p mavcraft-plugins --all-targets -- -D warnings
       - name: App crate compiles (clippy, no warnings)
+        if: steps.needs.outputs.rust != 'false'
         # Catches a core API change that breaks the Tauri commands, which the
         # crate tests above don't build. The UI bundle isn't needed to compile.
         run: |
@@ -47,22 +84,36 @@ jobs:
   ui:
     name: UI checks
     runs-on: ubuntu-22.04
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: app
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - name: Can the changes affect the UI?
+        id: needs
+        working-directory: .
+        run: node scripts/ci-needs.mjs
       - uses: actions/setup-node@v7
+        if: steps.needs.outputs.ui != 'false'
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: app/package-lock.json
       - run: npm ci
+        if: steps.needs.outputs.ui != 'false'
       - run: npm run branding
+        if: steps.needs.outputs.ui != 'false'
       - run: npm run typecheck
+        if: steps.needs.outputs.ui != 'false'
       - run: npm test
+        if: steps.needs.outputs.ui != 'false'
       - name: npm licences compatible with GPLv3
+        if: steps.needs.outputs.ui != 'false'
         run: node ../scripts/third-party-notices.mjs --check --npm
       - name: Product name only in branding.toml
+        # Always: it also reads files that nothing else here does.
         working-directory: .
         run: node scripts/check-branding.mjs

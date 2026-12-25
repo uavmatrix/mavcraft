@@ -56,8 +56,30 @@ function webviewStrings(): Plugin {
   };
 }
 
+// Tests only: i18n.ts loads some 3000 locale files, and every test file that
+// uses it loaded each one as a module of its own, 3 to 4 seconds a time. Here
+// the same files are read and parsed directly instead.
+function localesFromDisk(): Plugin {
+  const glob = 'import.meta.glob<{ default: Record<string, unknown> }>("./locales/*/*.json", { eager: true })';
+  return {
+    name: "locales-from-disk",
+    enforce: "pre",
+    apply: () => !!process.env.VITEST,
+    transform(code, id) {
+      // Not i18n.ts?raw, which tests that read the source text import.
+      if (id !== join(import.meta.dirname, "src/i18n.ts").replaceAll("\\", "/")) return;
+      if (!code.includes(glob)) throw new Error("vite.config.ts: localesFromDisk() no longer matches src/i18n.ts");
+      const dir = JSON.stringify(join(import.meta.dirname, "src/locales"));
+      return `import { readdirSync as lsLocales, readFileSync as readLocale } from "node:fs";\n${code.replace(
+        glob,
+        `Object.fromEntries(lsLocales(${dir}, { recursive: true }).map((f) => String(f).replaceAll("\\\\", "/")).filter((f) => /^[^/]+\\/[^/]+\\.json$/.test(f)).map((f) => ["./locales/" + f, { default: JSON.parse(readLocale(${dir} + "/" + f, "utf8")) }]))`,
+      )}`;
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), cesiumAssets(), webviewStrings()],
+  plugins: [react(), tailwindcss(), cesiumAssets(), webviewStrings(), localesFromDisk()],
   // The build for Google Play (google-play.yml), read in src/lib/help.ts.
   define: { "import.meta.env.GOOGLE_PLAY": JSON.stringify(process.env.MAVCRAFT_GOOGLE_PLAY === "true") },
   clearScreen: false,
