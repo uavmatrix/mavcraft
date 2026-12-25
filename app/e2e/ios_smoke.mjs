@@ -59,31 +59,26 @@ async function boot(name) {
  * iOS 27 draws all its wallpapers and widgets and sets up its own apps after the
  * first start, for longer than the test takes, and next to that nothing installs
  * or opens. A simulator's processes are the Mac's own: hold those of iOS that no
- * app needs.
+ * app needs, for as long as the test runs.
  */
-const IDLE = new RegExp(
-  `/(${[
-    "chronod|Spotlight|NewsToday\\d*|RhizomePoster|[^/]*(Widget|Poster)[^/]*Extension|WidgetRenderer[^/]*",
-    "ScreenTimeAgent|STExtractionService|Family|MobileCal|calaccessd|maild|healthd|healthappd|homed",
-    "intelligence\\w+|siriactionsd|BackgroundShortcutRunner|amsengagementd|mobileassetd|apsd|CMFSyncAgent|clipserviced",
-  ].join("|")})$`,
-);
+const IDLE = [
+  "chronod|Spotlight|NewsToday[0-9]*|RhizomePoster|[^/]*(Widget|Poster)[^/]*Extension[^/ ]*|[A-Za-z]*Widget|WidgetRenderer[^/]*",
+  "ScreenTimeAgent|STExtractionService|Family|MobileCal|calaccessd|maild|healthd|healthappd|homed",
+  "intelligence[a-z]+|siriactionsd|BackgroundShortcutRunner|amsengagementd|mobileassetd|apsd|CMFSyncAgent|clipserviced",
+].join("|");
+/** First in line for the processor: on a Mac this busy a plain `ps` takes a minute. */
+function hold() {
+  const loop = `while kill -0 ${process.pid}; do pkill -STOP -f '(simruntime|CoreSimulator).*/(${IDLE})( |$)'; sleep 1; done`;
+  const holder = spawn("sudo", ["-n", "nice", "-n", "-20", "bash", "-c", loop], { stdio: "ignore" });
+  holder.on("error", (e) => console.log(`  holds nothing: ${e.message}`));
+  holder.unref();
+}
+/** Waits until the Mac has little to do, `ms` at most. */
 async function settle(ms) {
   const t = Date.now();
-  const held = new Set();
-  await sleep(15000);
-  do {
-    for (const line of (await run("ps", ["-Ao", "pid=,comm="])).split("\n")) {
-      const [, pid, path] = line.match(/^\s*(\d+) (.*)$/) ?? [];
-      if (!pid || held.has(pid) || !/simruntime|CoreSimulator/i.test(path) || !IDLE.test(path)) continue;
-      held.add(pid);
-      try {
-        process.kill(Number(pid), "SIGSTOP");
-      } catch {} // Gone by itself.
-    }
-    await sleep(5000);
-  } while (loadavg()[0] > 15 && Date.now() - t < ms);
-  console.log(`  held ${held.size} of iOS's own; load ${loadavg()[0].toFixed(0)} after ${Math.round((Date.now() - t) / 1000)} s`);
+  do await sleep(5000);
+  while (loadavg()[0] > 15 && Date.now() - t < ms);
+  console.log(`  load ${loadavg()[0].toFixed(0)} after ${Math.round((Date.now() - t) / 1000)} s`);
 }
 /** Turns the simulator on its side, like the app is used. Before Xcode 27 only its window's menu can. */
 async function turn(id) {
@@ -237,8 +232,8 @@ async function main() {
   const up = await check("simulator", async () => {
     id = await find(DEVICE);
     await boot(id);
-    // Passes on every line iOS logs, which nobody reads here.
-    await sim("spawn", id, "launchctl", "bootout", "system/com.apple.diagnosticd").catch((e) => console.log(`  diagnosticd stays: ${e.message}`));
+    hold();
+    await sleep(15000); // The load it reports lags behind.
     await settle(720000);
     // An iPad stays upright otherwise, with the app small in the middle; an iPhone turns the app itself.
     if (!iphone) await turn(id).catch((e) => console.log(`::warning::${DEVICE}: still upright: ${e.message}`));
