@@ -56,11 +56,18 @@ async function boot(name) {
   }
 }
 /**
- * iOS 27 draws all its wallpapers and widgets after the first start, for longer
- * than the test takes, and next to that nothing installs or opens. A simulator's
- * processes are the Mac's own: hold those of iOS that no app needs.
+ * iOS 27 draws all its wallpapers and widgets and sets up its own apps after the
+ * first start, for longer than the test takes, and next to that nothing installs
+ * or opens. A simulator's processes are the Mac's own: hold those of iOS that no
+ * app needs.
  */
-const IDLE = /\/(chronod|Spotlight|NewsToday\d*|ScreenTimeAgent|RhizomePoster|[^/]*(Widget|Poster)[^/]*Extension|WidgetRenderer[^/]*)$/;
+const IDLE = new RegExp(
+  `/(${[
+    "chronod|Spotlight|NewsToday\\d*|RhizomePoster|[^/]*(Widget|Poster)[^/]*Extension|WidgetRenderer[^/]*",
+    "ScreenTimeAgent|STExtractionService|Family|MobileCal|calaccessd|maild|healthd|healthappd|homed",
+    "intelligence\\w+|siriactionsd|BackgroundShortcutRunner|amsengagementd|mobileassetd|apsd|CMFSyncAgent|clipserviced",
+  ].join("|")})$`,
+);
 async function settle(ms) {
   const t = Date.now();
   const held = new Set();
@@ -78,8 +85,11 @@ async function settle(ms) {
   } while (loadavg()[0] > 15 && Date.now() - t < ms);
   console.log(`  held ${held.size} of iOS's own; load ${loadavg()[0].toFixed(0)} after ${Math.round((Date.now() - t) / 1000)} s`);
 }
-/** Turns the simulator on its side, like the app is used. Only its window's menu can. */
+/** Turns the simulator on its side, like the app is used. Before Xcode 27 only its window's menu can. */
 async function turn(id) {
+  const turned = await run("xcrun", ["devicectl", "device", "orientation", "set", "--device", id, "landscapeLeft"], 120000).catch((e) => e);
+  if (!(turned instanceof Error)) return;
+  console.log(`  devicectl can't turn it: ${turned.message.slice(0, 300)}`);
   await run("open", ["-a", "Simulator", "--args", "-CurrentDeviceUDID", id]);
   await sleep(8000);
   const click = 'tell application "System Events" to tell process "Simulator" to click menu item "Rotate Left" of menu "Device" of menu bar 1';
@@ -227,6 +237,8 @@ async function main() {
   const up = await check("simulator", async () => {
     id = await find(DEVICE);
     await boot(id);
+    // Passes on every line iOS logs, which nobody reads here.
+    await sim("spawn", id, "launchctl", "bootout", "system/com.apple.diagnosticd").catch((e) => console.log(`  diagnosticd stays: ${e.message}`));
     await settle(720000);
     // An iPad stays upright otherwise, with the app small in the middle; an iPhone turns the app itself.
     if (!iphone) await turn(id).catch((e) => console.log(`::warning::${DEVICE}: still upright: ${e.message}`));
@@ -236,7 +248,7 @@ async function main() {
       await settle(120000);
       await install();
     });
-    await sim("privacy", id, "grant", "location", ID);
+    await run("xcrun", ["simctl", "privacy", id, "grant", "location", ID], 180000);
   });
   if (!up) return;
   let pid = 0;

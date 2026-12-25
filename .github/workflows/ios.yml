@@ -128,6 +128,11 @@ jobs:
           echo "OUT=$RUNNER_TEMP/ios-smoke" >> "$GITHUB_ENV"
           command -v ffmpeg >/dev/null || brew install --quiet ffmpeg
           sysctl hw.memsize hw.ncpu vm.swapusage
+      - name: Stop what else keeps this Mac busy
+        # Spotlight's index and the passing on of log lines, a third of the machine with iOS 27.
+        run: |
+          sudo mdutil -a -i off || true
+          sudo launchctl bootout system/com.apple.diagnosticd || true
       - name: Start the test
         run: |
           mkdir -p "$OUT"
