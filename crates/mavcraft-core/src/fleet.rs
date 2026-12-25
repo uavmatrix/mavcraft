@@ -999,6 +999,19 @@ fn rtl_alt_params(fw: Firmware, class: VehicleClass) -> &'static [(&'static str,
 impl Gcs {
     // ------------------------------------------------------------ tracking
 
+    /// Count a frame that can't be decoded with the vehicle's link quality.
+    pub(crate) fn fleet_on_unread(&self, sysid: u8, compid: u8, seq: u8, src: &LinkRef) {
+        let mut f = self.inner.fleet.lock().unwrap();
+        if f.ignored.get(&src.url).is_some_and(|s| s.contains(&sysid)) {
+            return;
+        }
+        if let Some(e) = f.vehicles.get_mut(&sysid) {
+            if e.compid == compid && e.heard_on(src.id) {
+                e.state.count_unread(seq);
+            }
+        }
+    }
+
     /// Track every vehicle heard on any link (called for each live message).
     pub(crate) fn fleet_on_message(&self, hdr: &MavHeader, msg: &MavMessage, src: &LinkRef) {
         let sysid = hdr.system_id as u8;

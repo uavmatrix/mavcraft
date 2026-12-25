@@ -1117,6 +1117,11 @@ impl Gcs {
             if stop.load(Ordering::SeqCst) {
                 break;
             }
+            for raw in conn.take_unread() {
+                self.forward_rx(&raw);
+                self.log_unread(&raw);
+                self.on_unread(&raw, &src);
+            }
             match got {
                 Ok(raw) => {
                     errors = 0;
@@ -1132,6 +1137,8 @@ impl Gcs {
                         if let Some(msg) = describes {
                             self.log_remember(&raw, &msg, &src);
                         }
+                    } else {
+                        self.on_unread(&raw, &src);
                     }
                 }
                 Err(e) => {
@@ -1455,6 +1462,22 @@ impl Gcs {
     /// The first link is being reopened after it failed.
     pub fn is_reconnecting(&self) -> bool {
         self.inner.reconnecting.lock().unwrap().is_some()
+    }
+
+    /// A frame arrived that can't be decoded: a message we don't have, or a
+    /// value in it we don't know. It has a sequence number all the same, and
+    /// without it the frame would count as a lost packet.
+    fn on_unread(&self, raw: &mavlink::MAVLinkMessageRaw, src: &LinkRef) {
+        let (sysid, compid) = (raw.system_id() as u8, raw.component_id());
+        self.fleet_on_unread(sysid, compid, raw.sequence(), src);
+        if self.inner.fleet.lock().unwrap().heard_on(sysid, src.id) {
+            let mut state = self.inner.state.lock().unwrap();
+            if self.inner.target_sys.load(Ordering::SeqCst) == sysid
+                && state.telemetry.compid == compid
+            {
+                state.count_unread(raw.sequence());
+            }
+        }
     }
 
     pub(crate) fn on_message(&self, hdr: MavHeader, msg: MavMessage, src: Option<&LinkRef>) {

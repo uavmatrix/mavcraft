@@ -1,17 +1,16 @@
 //! Link configuration and opening of MAVLink transports.
 
+use std::net::ToSocketAddrs;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use mavlink::dialects::ardupilotmega::MavMessage;
 use mavlink::error::{MessageReadError, MessageWriteError};
-use mavlink::{
-    Connectable, MAVLinkMessageRaw, MAVLinkV2MessageRaw, MavConnection, MavHeader, SigningConfig,
-    SigningData, TcpConfig, TcpMode, UdpConfig, UdpMode,
-};
+use mavlink::{MAVLinkMessageRaw, MAVLinkV2MessageRaw, MavHeader, SigningConfig, SigningData};
 use serde::{Deserialize, Serialize};
 
+use crate::net_link::NetLink;
 use crate::serial_link::SerialLink;
 use crate::signing::LinkId;
 use crate::Error;
@@ -35,10 +34,12 @@ pub struct Connection {
     /// bytes are out: a receiver refuses a message signed before one it
     /// already has.
     sequence: Mutex<u8>,
+    /// See [`Connection::take_unread`].
+    unread: Mutex<Vec<MAVLinkMessageRaw>>,
 }
 
 enum Mav {
-    Net(mavlink::Connection<MavMessage>),
+    Net(NetLink),
     Serial(SerialLink),
 }
 
@@ -50,11 +51,7 @@ struct Signing {
 }
 
 impl Connection {
-    fn new(mut mav: Mav, signing: Option<(SigningConfig, bool, Option<LinkId>)>) -> Self {
-        // Radios may report their signal in MAVLink 1 (see recv_raw).
-        if let Mav::Net(mav) = &mut mav {
-            mav.set_allow_recv_any_version(true);
-        }
+    fn new(mav: Mav, signing: Option<(SigningConfig, bool, Option<LinkId>)>) -> Self {
         Self {
             mav,
             signing: signing.map(|(config, allow_unsigned, id)| Signing {
@@ -63,6 +60,7 @@ impl Connection {
                 _id: id,
             }),
             sequence: Mutex::new(0),
+            unread: Mutex::default(),
         }
     }
 
@@ -70,22 +68,38 @@ impl Connection {
     /// MAVLink 1) is an `Interrupted` error, so the caller gets to look at
     /// its stop flag.
     pub fn recv_raw(&self) -> Result<MAVLinkMessageRaw, MessageReadError> {
-        let raw = match &self.mav {
-            Mav::Net(mav) => mav.recv_raw()?,
-            Mav::Serial(port) => port.recv_raw()?,
+        let mut unread = Vec::new();
+        let got = match &self.mav {
+            Mav::Net(net) => net.recv_raw(&mut unread),
+            Mav::Serial(port) => port.recv_raw(&mut unread),
         };
+        unread.retain(|raw| self.accepts(raw));
+        if !unread.is_empty() {
+            self.unread.lock().unwrap().append(&mut unread);
+        }
+        let raw = got?;
+        if self.accepts(&raw) {
+            Ok(raw)
+        } else {
+            Err(MessageReadError::Io(std::io::ErrorKind::Interrupted.into()))
+        }
+    }
+
+    /// The frames that came before the last one `recv_raw` returned, of
+    /// messages our dialect doesn't have. They can't be decoded, but they did
+    /// arrive: they aren't lost packets.
+    pub fn take_unread(&self) -> Vec<MAVLinkMessageRaw> {
+        std::mem::take(&mut *self.unread.lock().unwrap())
+    }
+
+    fn accepts(&self, raw: &MAVLinkMessageRaw) -> bool {
         let radio = raw.message_id() == RADIO_STATUS_ID;
-        let ok = match (&raw, &self.signing) {
+        match (raw, &self.signing) {
             // Only MAVLink 2 is read from vehicles.
             (MAVLinkMessageRaw::V1(_), _) => radio,
             (MAVLinkMessageRaw::V2(_), None) => true,
             (MAVLinkMessageRaw::V2(m), Some(s)) if is_signed(m) => s.data.verify_signature(m),
             (MAVLinkMessageRaw::V2(_), Some(s)) => s.allow_unsigned || radio,
-        };
-        if ok {
-            Ok(raw)
-        } else {
-            Err(MessageReadError::Io(std::io::ErrorKind::Interrupted.into()))
         }
     }
 
@@ -112,7 +126,7 @@ impl Connection {
         }
         let raw = MAVLinkMessageRaw::V2(raw);
         match &self.mav {
-            Mav::Net(mav) => mav.send_raw(&raw),
+            Mav::Net(net) => net.send_raw(&raw),
             Mav::Serial(port) => port.send_raw(&raw),
         }
     }
@@ -314,17 +328,11 @@ impl LinkConfig {
                 Ok((conn, Some(LinkGuard::Msp(guard)), Waker(Wake::Nothing)))
             }
             LinkConfig::Tcp { host, port } => {
-                let open = || -> std::io::Result<(TcpConfig, std::net::TcpStream)> {
-                    let s = tcp_connect(&format!("{host}:{port}"))?;
-                    s.set_read_timeout(Some(Duration::from_millis(100)))?;
-                    let wake = s.try_clone()?;
-                    Ok((TcpConfig::from_stream(s)?, wake))
-                };
-                let (cfg, wake) = open().map_err(|e| Error::Open(self.to_url(), e.to_string()))?;
-                let conn = cfg
-                    .connect::<MavMessage>()
+                let (link, wake) = tcp_connect(&format!("{host}:{port}"))
+                    .and_then(|s| Ok((s.try_clone()?, s)))
+                    .and_then(|(s, wake)| Ok((NetLink::tcp(s)?, wake)))
                     .map_err(|e| Error::Open(self.to_url(), e.to_string()))?;
-                Ok((signed(Mav::Net(conn)), None, Waker(Wake::Tcp(wake))))
+                Ok((signed(Mav::Net(link)), None, Waker(Wake::Tcp(wake))))
             }
             LinkConfig::Udp { bind, port } => {
                 // Several vehicles may send to this port: a relay answers
@@ -336,13 +344,10 @@ impl LinkConfig {
                     crate::signing::allows_unsigned(),
                 )
                 .map_err(err)?;
-                let conn = UdpConfig::from_socket(sock, UdpMode::Udpout)
-                    .map_err(err)?
-                    .read_timeout(Duration::from_millis(200))
-                    .connect::<MavMessage>()
-                    .map_err(err)?;
+                sock.set_read_timeout(Some(READ_TIMEOUT)).map_err(err)?;
+                let link = NetLink::udp_connected(sock).map_err(err)?;
                 Ok((
-                    signed(Mav::Net(conn)),
+                    signed(Mav::Net(link)),
                     Some(LinkGuard::UdpHub(hub)),
                     Waker(Wake::Nothing),
                 ))
@@ -362,35 +367,39 @@ impl LinkConfig {
     /// reader thread can notice a disconnect request. A `uavlink:` link needs
     /// [`LinkConfig::open_guarded`], which keeps its tunnel running.
     pub fn open(&self) -> Result<Connection, Error> {
-        let timeout = Duration::from_millis(200);
-        let conn = match self {
-            LinkConfig::Udp { bind, port } => {
-                UdpConfig::new(format!("{bind}:{port}"), UdpMode::Udpin)
-                    .read_timeout(timeout)
-                    .connect::<MavMessage>()
-            }
-            LinkConfig::UdpOut { host, port } => {
-                UdpConfig::new(format!("{host}:{port}"), UdpMode::Udpout)
-                    .read_timeout(timeout)
-                    .connect::<MavMessage>()
-            }
-            LinkConfig::Tcp { host, port } => {
-                TcpConfig::new(format!("{host}:{port}"), TcpMode::TcpOut).connect::<MavMessage>()
-            }
+        let link = match self {
+            LinkConfig::Udp { bind, port } => udp_socket(&format!("{bind}:{port}"))
+                .and_then(NetLink::udp_in)
+                .map(Mav::Net),
+            LinkConfig::UdpOut { host, port } => format!("{host}:{port}")
+                .to_socket_addrs()
+                .and_then(|mut a| a.next().ok_or_else(|| std::io::Error::other("no address")))
+                .and_then(|to| NetLink::udp_out(udp_socket("0.0.0.0:0")?, to))
+                .map(Mav::Net),
+            LinkConfig::Tcp { host, port } => tcp_connect(&format!("{host}:{port}"))
+                .and_then(NetLink::tcp)
+                .map(Mav::Net),
             LinkConfig::Serial { port, baud } => {
-                return SerialLink::open(port, *baud, timeout)
-                    .map(|port| signed(Mav::Serial(port)))
-                    .map_err(|e| Error::Open(self.to_url(), e.to_string()));
+                SerialLink::open(port, *baud, READ_TIMEOUT).map(Mav::Serial)
             }
             LinkConfig::Uavlink { .. }
             | LinkConfig::MspSerial { .. }
             | LinkConfig::MspTcp { .. } => {
                 return Err(Error::Open(self.to_url(), "needs open_guarded".into()))
             }
-        }
-        .map_err(|e| Error::Open(self.to_url(), e.to_string()))?;
-        Ok(signed(Mav::Net(conn)))
+        };
+        link.map(signed)
+            .map_err(|e| Error::Open(self.to_url(), e.to_string()))
     }
+}
+
+/// How often a waiting reader gets to look at its stop flag.
+const READ_TIMEOUT: Duration = Duration::from_millis(200);
+
+fn udp_socket(bind: &str) -> std::io::Result<std::net::UdpSocket> {
+    let s = std::net::UdpSocket::bind(bind)?;
+    s.set_read_timeout(Some(READ_TIMEOUT))?;
+    Ok(s)
 }
 
 /// The connection with the signing settings in force now.
@@ -409,11 +418,14 @@ const TCP_CONNECT: Duration = Duration::from_secs(5);
 
 /// Connect to the first address behind `host:port` that answers.
 fn tcp_connect(addr: &str) -> std::io::Result<std::net::TcpStream> {
-    use std::net::{TcpStream, ToSocketAddrs};
+    use std::net::TcpStream;
     let mut last = std::io::Error::other("no address");
     for a in addr.to_socket_addrs()? {
         match TcpStream::connect_timeout(&a, TCP_CONNECT) {
-            Ok(s) => return Ok(s),
+            Ok(s) => {
+                s.set_read_timeout(Some(Duration::from_millis(100)))?;
+                return Ok(s);
+            }
             Err(e) => last = e,
         }
     }
@@ -661,11 +673,8 @@ mod tests {
     fn signing_link(allow_unsigned: bool) -> (Connection, String) {
         let sock = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
         let to = sock.local_addr().unwrap().to_string();
-        let mav = UdpConfig::from_socket(sock, UdpMode::Udpin)
-            .unwrap()
-            .read_timeout(Duration::from_millis(200))
-            .connect::<MavMessage>()
-            .unwrap();
+        sock.set_read_timeout(Some(READ_TIMEOUT)).unwrap();
+        let mav = NetLink::udp_in(sock).unwrap();
         let config = SigningConfig::new([7; 32], 0, true, allow_unsigned);
         (
             Connection::new(Mav::Net(mav), Some((config, allow_unsigned, None))),
@@ -674,9 +683,8 @@ mod tests {
     }
 
     fn sender(to: &str, key: Option<[u8; 32]>) -> Connection {
-        let mav = UdpConfig::new(to.into(), UdpMode::Udpout)
-            .connect::<MavMessage>()
-            .unwrap();
+        let sock = udp_socket("127.0.0.1:0").unwrap();
+        let mav = NetLink::udp_out(sock, to.parse().unwrap()).unwrap();
         Connection::new(
             Mav::Net(mav),
             key.map(|k| (SigningConfig::new(k, 0, true, false), false, None)),
@@ -726,11 +734,8 @@ mod tests {
     fn without_signing_mavlink1_is_for_radio_status_only() {
         let sock = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
         let to = sock.local_addr().unwrap();
-        let mav = UdpConfig::from_socket(sock, UdpMode::Udpin)
-            .unwrap()
-            .read_timeout(Duration::from_millis(200))
-            .connect::<MavMessage>()
-            .unwrap();
+        sock.set_read_timeout(Some(READ_TIMEOUT)).unwrap();
+        let mav = NetLink::udp_in(sock).unwrap();
         let link = Connection::new(Mav::Net(mav), None);
         let h = MavHeader::default();
         let heartbeat = MavMessage::HEARTBEAT(Default::default());
