@@ -55,12 +55,28 @@ async function boot(name) {
     }
   }
 }
-/** iOS 27 goes on setting itself up for minutes after its first start, and nothing installs or opens until then. */
+/**
+ * iOS 27 draws all its wallpapers and widgets after the first start, for longer
+ * than the test takes, and next to that nothing installs or opens. A simulator's
+ * processes are the Mac's own: hold those of iOS that no app needs.
+ */
+const IDLE = /\/(chronod|Spotlight|NewsToday\d*|ScreenTimeAgent|RhizomePoster|[^/]*(Widget|Poster)[^/]*Extension|WidgetRenderer[^/]*)$/;
 async function settle(ms) {
   const t = Date.now();
-  await sleep(20000);
-  while (loadavg()[0] > 12 && Date.now() - t < ms) await sleep(5000);
-  console.log(`  load ${loadavg()[0].toFixed(0)} after ${Math.round((Date.now() - t) / 1000)} s`);
+  const held = new Set();
+  await sleep(15000);
+  do {
+    for (const line of (await run("ps", ["-Ao", "pid=,comm="])).split("\n")) {
+      const [, pid, path] = line.match(/^\s*(\d+) (.*)$/) ?? [];
+      if (!pid || held.has(pid) || !/simruntime|CoreSimulator/i.test(path) || !IDLE.test(path)) continue;
+      held.add(pid);
+      try {
+        process.kill(Number(pid), "SIGSTOP");
+      } catch {} // Gone by itself.
+    }
+    await sleep(5000);
+  } while (loadavg()[0] > 15 && Date.now() - t < ms);
+  console.log(`  held ${held.size} of iOS's own; load ${loadavg()[0].toFixed(0)} after ${Math.round((Date.now() - t) / 1000)} s`);
 }
 /** Turns the simulator on its side, like the app is used. Only its window's menu can. */
 async function turn(id) {
