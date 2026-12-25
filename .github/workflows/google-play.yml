@@ -8,9 +8,18 @@ name: Google Play
 #   - no update check at the UAVmatrix Store and no link to it: Google Play allows
 #     no updates but its own
 # Built for every published release, by hand (Actions > Google Play > Run workflow)
-# and, with a throwaway key, on PRs that touch these parts. Upload the artifact in
-# Play Console > Test and release. A workflow of its own, not a part of release.yml,
-# so nothing that goes wrong here can hold back the other downloads.
+# and, with a throwaway key, on PRs that touch these parts. A workflow of its own, not
+# a part of release.yml, so nothing that goes wrong here can hold back the other downloads.
+#
+# A stable release goes on to Google's review for all users (scripts/google-play.mjs).
+# Managed publishing is on in Play Console, so once approved it waits there for a click
+# on "Publish changes". Pre-releases and builds by hand are never sent. The bundle stays
+# an artifact for 7 days, to upload by hand in Play Console if the sending fails.
+#
+# The sending logs in with a Google Cloud service account that may only see the app and
+# release it (docs/code-signing.md). Without this secret it is skipped with a warning:
+#   GOOGLE_PLAY_SERVICE_ACCOUNT_JSON  the whole .json key file
+# To try the login: Run workflow with "Only check the login". It releases nothing.
 #
 # Signing: Google signs what users install. These secrets only sign the upload,
 # and every upload needs the same key, so never replace it (keep an offline backup):
@@ -20,6 +29,11 @@ name: Google Play
 #   ANDROID_KEY_PASSWORD       the key's password
 on:
   workflow_dispatch:
+    inputs:
+      check_login:
+        description: "Only check the login to Google Play (builds and releases nothing)"
+        type: boolean
+        default: false
   release:
     types: [published]
   pull_request:
@@ -46,9 +60,12 @@ jobs:
   bundle:
     name: App bundle
     # px4-sitl-* releases hold the Simulator's PX4 archives, not the app.
-    if: ${{ !startsWith(github.event.release.tag_name, 'px4-sitl-') }}
+    if: ${{ !startsWith(github.event.release.tag_name, 'px4-sitl-') && !inputs.check_login }}
     runs-on: ubuntu-22.04
     timeout-minutes: 60
+    outputs:
+      name: ${{ steps.version.outputs.name }}
+      code: ${{ steps.version.outputs.code }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v5
@@ -205,3 +222,68 @@ jobs:
           retention-days: 7
           compression-level: 0
           if-no-files-found: error
+
+  send:
+    name: Send to Google Play
+    needs: bundle
+    if: ${{ github.event_name == 'release' && !github.event.release.prerelease && !contains(github.event.release.tag_name, '-') }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    # One login at a time: a second one would throw away the first one's draft.
+    concurrency:
+      group: google-play-login
+      cancel-in-progress: false
+    steps:
+      - name: Google Play key present?
+        id: key
+        env:
+          HAS_KEY: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON != '' }}
+        run: |
+          echo "ok=$HAS_KEY" >> "$GITHUB_OUTPUT"
+          if [ "$HAS_KEY" != true ]; then
+            echo "::warning::Not sent to Google Play: set GOOGLE_PLAY_SERVICE_ACCOUNT_JSON (see the top of google-play.yml), or upload the artifact in Play Console"
+          fi
+      - uses: actions/checkout@v7
+        if: steps.key.outputs.ok == 'true'
+      - uses: actions/setup-node@v7
+        if: steps.key.outputs.ok == 'true'
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v8
+        if: steps.key.outputs.ok == 'true'
+        with:
+          name: mavcraft-google-play-${{ needs.bundle.outputs.code }}
+          path: dist-play
+      - name: Send for review
+        if: steps.key.outputs.ok == 'true'
+        env:
+          GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          NAME: ${{ needs.bundle.outputs.name }}
+          CODE: ${{ needs.bundle.outputs.code }}
+          NOTES: ${{ github.event.release.body }}
+        run: |
+          printf '%s\n' "$NOTES" > "$RUNNER_TEMP/notes.md"
+          node scripts/google-play.mjs release dist-play/*.aab "$CODE" "$NAME" "$RUNNER_TEMP/notes.md"
+
+  check-login:
+    name: Check the login
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.check_login }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    concurrency:
+      group: google-play-login
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Log in to Google Play
+        env:
+          GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "$GOOGLE_PLAY_SERVICE_ACCOUNT_JSON" ]; then
+            echo "::error::the secret GOOGLE_PLAY_SERVICE_ACCOUNT_JSON is not set (see docs/code-signing.md)"
+            exit 1
+          fi
+          node scripts/google-play.mjs check
