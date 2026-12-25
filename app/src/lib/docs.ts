@@ -1,7 +1,7 @@
 // Where the "Read more" links point: the MavCraft guide on the UAVmatrix docs
 // site. Each drawer has a page or a place on one, and so has each section in a
-// drawer. The docs site is translated into some of the app's languages; the
-// links open the reader's own language where it has one, English otherwise.
+// drawer. The docs site has the same languages as the app, and the links open
+// the reader's own.
 import type { DrawerId } from "./store";
 
 const SITE = "https://docs.uavmatrix.com";
@@ -9,12 +9,38 @@ const SITE = "https://docs.uavmatrix.com";
 /** App languages the docs site is translated into, and their folder there. */
 export const DOCS_LOCALES: Record<string, string> = {
   es: "es",
+  fr: "fr",
+  de: "de",
   it: "it",
   nl: "nl",
   pl: "pl",
   pt: "pt",
+  fi: "fi",
   ru: "ru",
+  uk: "uk",
   tr: "tr",
+  hi: "hi",
+  th: "th",
+  vi: "vi",
+  id: "id",
+  ms: "ms",
+  fil: "fil",
+  ja: "ja",
+  ko: "ko",
+  sv: "sv",
+  da: "da",
+  nb: "nb",
+  cs: "cs",
+  sk: "sk",
+  hu: "hu",
+  ro: "ro",
+  bg: "bg",
+  hr: "hr",
+  "sr-Latn": "sr",
+  lt: "lt",
+  el: "el",
+  he: "he",
+  ar: "ar",
   "zh-Hans": "zh-cn",
   "zh-Hant": "zh-tw",
 };

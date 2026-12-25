@@ -11,13 +11,14 @@ describe("guide links", () => {
     expect(PLUGIN_DEV_DOCS).toBe("https://docs.uavmatrix.com/mavcraft/plugins/developers/");
   });
 
-  it("open in the app's language where the docs have it, in English otherwise", () => {
+  it("open in the app's language", () => {
     expect(docUrl("settings/go-live/", "en")).toBe("https://docs.uavmatrix.com/mavcraft/settings/go-live/");
     expect(docUrl("settings/go-live/", "es")).toBe("https://docs.uavmatrix.com/es/mavcraft/settings/go-live/");
     expect(docUrl("settings/go-live/", "zh-Hans")).toBe("https://docs.uavmatrix.com/zh-cn/mavcraft/settings/go-live/");
-    expect(docUrl("settings/go-live/", "nb")).toBe("https://docs.uavmatrix.com/mavcraft/settings/go-live/");
-    const codes: string[] = LANGUAGES.map((l) => l.code);
-    for (const lang of Object.keys(DOCS_LOCALES)) expect(codes).toContain(lang);
+    expect(docUrl("settings/go-live/", "sr-Latn")).toBe("https://docs.uavmatrix.com/sr/mavcraft/settings/go-live/");
+    // A new app language needs its docs first: uavcast-pro-docs, website/README.md.
+    const codes = LANGUAGES.map((l) => l.code).filter((code) => code !== "en");
+    expect(Object.keys(DOCS_LOCALES)).toEqual(codes);
   });
 
   it("gives nothing for a section without a guide", () => {
