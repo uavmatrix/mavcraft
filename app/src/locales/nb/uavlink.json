@@ -8,6 +8,7 @@
   "section": "{{brand}} direkte lenke",
   "sectionSummary": "Over 4G/5G via Connect ID",
   "help": "Nå et fartøy som kjører {{brand}} over 4G/5G eller et annet nettverk, uten portvideresending eller VPN. I {{brand}}: åpne Ground Control Stations, slå på Direct link og kopier fartøyets Connect ID.",
+  "linkReady": "En tilkoblingslenke er klar til gjennomgang og tilkobling.",
   "connectId": "Connect ID",
   "idPlaceholder": "Lim inn fartøyets Connect ID",
   "badId": "En Connect ID er 64 tegn, 0–9 og a–f.",

@@ -118,12 +118,12 @@ export function UavcastConnect({ onDone }: { onDone?: () => void } = {}) {
   const [busy, setBusy] = useState(false);
   const id = parseConnectId(text);
   // A Connect ID handed in by a `uavcast-link:` deep link: fill it in for the
-  // user to review and confirm. We never connect on our own.
+  // user to review and confirm. Only the ID comes from a link, never a name,
+  // and we never connect on our own.
   const prefill = useFleet((f) => f.addDronePrefill);
   useEffect(() => {
     if (!prefill) return;
-    setText(prefill.id);
-    if (prefill.name) setName(prefill.name);
+    setText(prefill);
     useFleet.getState().set({ addDronePrefill: null });
   }, [prefill]);
   const open = useOpenDrones();

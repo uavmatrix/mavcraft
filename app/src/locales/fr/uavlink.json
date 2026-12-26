@@ -8,6 +8,7 @@
   "section": "Liaison directe {{brand}}",
   "sectionSummary": "Par 4G/5G avec l'ID de connexion",
   "help": "Atteint un véhicule équipé d'{{brand}} par 4G/5G ou tout autre réseau, sans redirection de port ni VPN. Dans {{brand}}, ouvrez Accès distant, activez-le et copiez l'ID de connexion du véhicule.",
+  "linkReady": "Un lien de connexion est prêt à vérifier et connecter.",
   "connectId": "ID de connexion",
   "idPlaceholder": "Collez l'ID de connexion du véhicule",
   "badId": "Un ID de connexion comporte 64 caractères, 0-9 et a-f.",

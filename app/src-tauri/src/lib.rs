@@ -2584,9 +2584,9 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {
             // A `uavcast-link:` argument (Windows/Linux pass the scheme on the
             // command line) fills the Connect ID in for the user to confirm.
-            uavlink::deliver_link_args(app, argv.iter().cloned());
+            let link = uavlink::deliver_link_args(app, argv.iter().cloned());
             let files = open_files::files_in_args(&argv, std::path::Path::new(&cwd));
-            if files.is_empty() && !argv.iter().any(|a| a.starts_with("uavcast-link:")) {
+            if files.is_empty() && !link {
                 if let Some(main) = app.get_webview_window("main") {
                     let _ = main.unminimize();
                     let _ = main.set_focus();

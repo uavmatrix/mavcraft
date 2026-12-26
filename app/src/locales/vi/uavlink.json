@@ -8,6 +8,7 @@
   "section": "Kết nối trực tiếp {{brand}}",
   "sectionSummary": "Qua 4G/5G bằng Connect ID",
   "help": "Kết nối tới phương tiện đang chạy {{brand}} qua 4G/5G hoặc bất kỳ mạng nào khác, không cần chuyển tiếp cổng hay VPN. Trong {{brand}}, mở Truy cập từ xa, bật lên và sao chép Connect ID của phương tiện.",
+  "linkReady": "Một liên kết kết nối đã sẵn sàng để xem lại và kết nối.",
   "connectId": "Connect ID",
   "idPlaceholder": "Dán Connect ID của phương tiện",
   "badId": "Connect ID gồm 64 ký tự, 0-9 và a-f.",

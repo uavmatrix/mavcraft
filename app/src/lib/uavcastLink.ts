@@ -1,24 +1,45 @@
 import { listen } from "@tauri-apps/api/event";
+import i18n from "../i18n";
 import { core, inTauri } from "./core";
 import { openAddDrone, useFleet } from "./fleet";
+import { useApp } from "./store";
 import { parseConnectQr } from "./uavlink";
 
 /**
  * A `uavcast-link:<connect id>?name=<board>` deep link handed to the app by the
  * operating system — from Fleet Manager's "Open in MavCraft", a shared link or a
- * QR code. It only fills the Connect ID into the "Add vehicle" panel and opens
- * it; the user reviews it and presses Connect. The app never connects on its own
- * from a link, and ignores anything that is not a valid Connect ID.
+ * QR code. Only the Connect ID is taken from the link (never the name, which a
+ * web page could use to impersonate a drone the user already has); it fills the
+ * "Add vehicle" panel for the user to review and press Connect. The app never
+ * connects on its own from a link, and ignores anything that is not a valid
+ * Connect ID.
  *
- * Returns true when a Connect ID was accepted and the panel opened.
+ * While a vehicle is in use (connected or armed) the panel is not forced open
+ * and the view is not taken over — a link must not disturb the current
+ * connection or cover the flight controls; the Connect ID waits in the panel
+ * and a toast says it is ready, at most once every few seconds so a web page
+ * can't spam the view.
+ *
+ * Returns true when a Connect ID was accepted.
  */
+let lastLinkToastAt = 0;
+
 export function handleUavcastLinkUrl(url: string): boolean {
   // Some platforms hand over the scheme as `uavcast-link://<id>`; the QR and
-  // Fleet Manager use `uavcast-link:<id>`. Accept both.
+  // Fleet Manager use `uavcast-link:<id>`. Accept both. The `name` is dropped.
   const parsed = parseConnectQr(url.replace(/^uavcast-link:\/\//, "uavcast-link:"));
   if (!parsed) return false;
-  useFleet.getState().set({ addDronePrefill: { id: parsed.id, name: parsed.name } });
-  openAddDrone();
+  useFleet.getState().set({ addDronePrefill: parsed.id });
+  const inUse = useApp.getState().connected || useFleet.getState().vehicles.some((v) => v.armed);
+  if (inUse) {
+    const now = Date.now();
+    if (now - lastLinkToastAt > 4000) {
+      lastLinkToastAt = now;
+      useApp.getState().toast("info", i18n.t("uavlink.linkReady"));
+    }
+  } else {
+    openAddDrone();
+  }
   return true;
 }
 

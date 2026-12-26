@@ -19,54 +19,55 @@ pub struct PendingLink(Mutex<Option<String>>);
 const LINK_EVENT: &str = "uavcast-link";
 
 /// The Connect ID carried by a `uavcast-link:<64 hex>` URL, if it is well
-/// formed. An optional `?name=`, a `//` after the scheme and the internal
-/// `uavlink:` prefix are all tolerated; anything else returns `None`, so a
-/// stray argument or a malformed link never reaches the UI.
+/// formed. An optional `?name=` and a `//` after the scheme are tolerated;
+/// anything else returns `None`, so a stray argument or a malformed link never
+/// reaches the UI. Only `uavcast-link:` is accepted — the one scheme the OS is
+/// told to hand us — so accepted input matches what is registered.
 fn link_connect_id(raw: &str) -> Option<&str> {
-    let rest = raw
-        .strip_prefix("uavcast-link:")
-        .or_else(|| raw.strip_prefix("uavlink:"))?;
+    let rest = raw.strip_prefix("uavcast-link:")?;
     let rest = rest.strip_prefix("//").unwrap_or(rest);
     let id = rest.split(['?', '&', '#']).next().unwrap_or(rest).trim();
     (id.len() == 64 && id.bytes().all(|b| b.is_ascii_hexdigit())).then_some(id)
 }
 
 /// Forward a `uavcast-link:` deep link to the main window: store it for the UI
-/// to drain and bring the window to the front. Ignores anything that is not a
-/// valid Connect ID. Safe before the UI has loaded — the link waits in
-/// [`PendingLink`] until the front end asks for it.
-pub fn deliver_link(app: &AppHandle, raw: &str) {
+/// to drain, and nudge the UI. Ignores anything that is not a valid Connect ID,
+/// and returns whether it delivered. Safe before the UI has loaded — the link
+/// waits in [`PendingLink`] until the front end asks for it.
+///
+/// The window is NOT brought to the front here: the front end decides. While a
+/// vehicle is in use (connected or armed) a link must not take over the view,
+/// so only its safe, not-in-use path focuses the window (via `openAddDrone`).
+pub fn deliver_link(app: &AppHandle, raw: &str) -> bool {
     if link_connect_id(raw).is_none() {
-        return;
+        return false;
     }
     if let Some(state) = app.try_state::<PendingLink>() {
         *state.0.lock().unwrap() = Some(raw.to_string());
     }
     if let Some(main) = app.get_webview_window("main") {
-        #[cfg(desktop)]
-        {
-            let _ = main.unminimize();
-            let _ = main.set_focus();
-        }
         let _ = main.emit(LINK_EVENT, ());
     } else {
         let _ = app.emit(LINK_EVENT, ());
     }
+    true
 }
 
 /// Deliver the first `uavcast-link:` argument on a command line — the link at
 /// first launch (Windows/Linux), or a second launch the single-instance plugin
-/// forwards. Program path and other arguments are left alone.
-pub fn deliver_link_args<I, S>(app: &AppHandle, args: I)
+/// forwards. Program path and other arguments are left alone. Returns whether a
+/// link was delivered, so a caller can skip its own "bring to front" step.
+pub fn deliver_link_args<I, S>(app: &AppHandle, args: I) -> bool
 where
     I: IntoIterator<Item = S>,
     S: AsRef<str>,
 {
-    if let Some(link) = args
+    match args
         .into_iter()
         .find(|a| link_connect_id(a.as_ref()).is_some())
     {
-        deliver_link(app, link.as_ref());
+        Some(link) => deliver_link(app, link.as_ref()),
+        None => false,
     }
 }
 
@@ -235,7 +236,6 @@ mod tests {
             link_connect_id(&format!("uavcast-link://{id}")),
             Some(id.as_str())
         );
-        assert_eq!(link_connect_id(&format!("uavlink:{id}")), Some(id.as_str()));
     }
 
     #[test]
@@ -251,5 +251,6 @@ mod tests {
         assert_eq!(link_connect_id(&format!("uavcast-link:{id}xx")), None); // too long
         assert_eq!(link_connect_id("file:///tmp/log.bin"), None);
         assert_eq!(link_connect_id(&format!("evil:{id}")), None);
+        assert_eq!(link_connect_id(&format!("uavlink:{id}")), None); // internal prefix is not an OS deep link
     }
 }
