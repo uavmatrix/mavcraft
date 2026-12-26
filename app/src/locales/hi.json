@@ -3063,8 +3063,6 @@
     "scriptValues": "स्क्रिप्ट मान",
     "add": "गैजेट",
     "addTitle": "मैप पर गेज या रीडआउट जोड़ें",
-    "suggested": "सुझाए गए",
-    "custom": "कस्टम",
     "common": "सामान्य",
     "searchFields": "कोई भी मान खोजें, जैसे servo3 या ekf vel",
     "noLiveFields": "हर MAVLink फ़ील्ड में से चुनने के लिए वाहन कनेक्ट करें",

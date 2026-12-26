@@ -3063,8 +3063,6 @@
     "scriptValues": "Skriptverdier",
     "add": "Gadget",
     "addTitle": "Legg til en måler eller visning på kartet",
-    "suggested": "Foreslått",
-    "custom": "Egendefinert",
     "common": "Vanlig",
     "searchFields": "Søk etter en hvilken som helst verdi, f.eks. servo3 eller ekf vel",
     "noLiveFields": "Koble til et fartøy for å velge blant alle MAVLink-feltene det sender",

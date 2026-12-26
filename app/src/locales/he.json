@@ -3097,8 +3097,6 @@
     "scriptValues": "ערכי סקריפט",
     "add": "וידג׳ט",
     "addTitle": "הוסף מד או תצוגה למפה",
-    "suggested": "מוצע",
-    "custom": "מותאם",
     "common": "נפוץ",
     "searchFields": "חפש כל ערך, למשל servo3 או ekf vel",
     "noLiveFields": "חבר כלי טיס כדי לבחור מכל שדה MAVLink שהוא שולח",

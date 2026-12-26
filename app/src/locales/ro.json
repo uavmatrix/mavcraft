@@ -3098,8 +3098,6 @@
     "scriptValues": "Valori de script",
     "add": "Gadget",
     "addTitle": "Adaugă un indicator sau o afișare pe hartă",
-    "suggested": "Sugerate",
-    "custom": "Personalizate",
     "common": "Frecvente",
     "searchFields": "Caută orice valoare, de ex. servo3 sau ekf vel",
     "noLiveFields": "Conectați un vehicul ca să alegeți din fiecare câmp MAVLink pe care îl trimite",

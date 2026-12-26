@@ -3203,8 +3203,6 @@
     "scriptValues": "قيم السكربت",
     "add": "أداة",
     "addTitle": "إضافة مقياس أو عرض قراءة إلى الخريطة",
-    "suggested": "مقترح",
-    "custom": "مخصص",
     "common": "شائع",
     "searchFields": "ابحث عن أي قيمة، مثلًا servo3 أو ekf vel",
     "noLiveFields": "صِل مركبة للاختيار من كل حقول MAVLink التي ترسلها",

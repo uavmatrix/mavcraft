@@ -3098,8 +3098,6 @@
     "scriptValues": "Valeurs de script",
     "add": "Gadget",
     "addTitle": "Ajouter un cadran ou un affichage à la carte",
-    "suggested": "Suggérés",
-    "custom": "Personnalisé",
     "common": "Courants",
     "searchFields": "Rechercher une valeur, par ex. servo3 ou ekf vel",
     "noLiveFields": "Connectez un véhicule pour choisir parmi chaque champ MAVLink qu'il envoie",

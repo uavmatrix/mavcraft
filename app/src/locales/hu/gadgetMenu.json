@@ -1,0 +1,12 @@
+{
+  "panels": "Panelek",
+  "values": "Értékek",
+  "saved": "Mentett",
+  "find": "Gadget keresése",
+  "noMatch": "Nincs egyező gadget",
+  "add": "Hozzáadás",
+  "back": "Vissza",
+  "anyHint": "Válasszon bármilyen értéket, amelyet a jármű küld, és hogy hogyan jelenjen meg",
+  "example": "Példa",
+  "exampleNote": "Példaértékek. Csatlakoztasson egy járművet, hogy a sajátjait lássa."
+}

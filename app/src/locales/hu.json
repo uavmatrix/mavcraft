@@ -3063,8 +3063,6 @@
     "scriptValues": "Szkriptértékek",
     "add": "Gadget",
     "addTitle": "Műszer vagy kijelző hozzáadása a térképhez",
-    "suggested": "Javasolt",
-    "custom": "Egyedi",
     "common": "Gyakori",
     "searchFields": "Bármely érték keresése, pl. servo3 vagy ekf vel",
     "noLiveFields": "Csatlakoztasson egy járművet, hogy kiválaszthassa a MAVLink-mezők bármelyikét, amelyeket küld",

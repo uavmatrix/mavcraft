@@ -3046,8 +3046,6 @@
     "scriptValues": "스크립트 값",
     "add": "게이지",
     "addTitle": "지도에 계기나 표시기를 추가",
-    "suggested": "추천",
-    "custom": "사용자 지정",
     "common": "자주 쓰는 항목",
     "searchFields": "값을 검색하세요. 예: servo3 또는 ekf vel",
     "noLiveFields": "기체를 연결하면 기체가 보내는 모든 MAVLink 필드에서 고를 수 있습니다",

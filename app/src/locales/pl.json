@@ -3133,8 +3133,6 @@
     "scriptValues": "Wartości skryptów",
     "add": "Gadżet",
     "addTitle": "Dodaj wskaźnik lub odczyt na mapie",
-    "suggested": "Sugerowane",
-    "custom": "Własne",
     "common": "Popularne",
     "searchFields": "Szukaj dowolnej wartości, np. servo3 lub ekf vel",
     "noLiveFields": "Połącz pojazd, aby wybrać z każdego pola MAVLink, które wysyła",

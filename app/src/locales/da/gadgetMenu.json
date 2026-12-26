@@ -1,0 +1,12 @@
+{
+  "panels": "Paneler",
+  "values": "Værdier",
+  "saved": "Gemte",
+  "find": "Find en gadget",
+  "noMatch": "Ingen gadget passer",
+  "add": "Tilføj",
+  "back": "Tilbage",
+  "anyHint": "Vælg en værdi, som køretøjet sender, og hvordan den vises",
+  "example": "Eksempel",
+  "exampleNote": "Eksempelværdier. Forbind et køretøj for at se dets egne."
+}

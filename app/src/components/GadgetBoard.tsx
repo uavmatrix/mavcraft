@@ -5,7 +5,8 @@ import { useEffect } from "react";
 import { inTauri } from "../lib/core";
 import { startFleetBridge } from "../lib/fleet";
 import { trackBoardPosition } from "../lib/gadgetBoard";
-import { AddGadgetButton, GadgetLayer } from "./Gadgets";
+import { AddGadgetButton } from "./AddGadget";
+import { GadgetLayer } from "./Gadgets";
 import { CockpitBar } from "./Cockpits";
 import { PopoutShell } from "./WindowShell";
 

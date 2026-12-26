@@ -1,0 +1,12 @@
+{
+  "panels": "Panelen",
+  "values": "Waarden",
+  "saved": "Opgeslagen",
+  "find": "Gadget zoeken",
+  "noMatch": "Geen gadget gevonden",
+  "add": "Toevoegen",
+  "back": "Terug",
+  "anyHint": "Kies een waarde die het voertuig verstuurt en hoe die wordt getoond",
+  "example": "Voorbeeld",
+  "exampleNote": "Voorbeeldwaarden. Verbind een voertuig om de eigen waarden te zien."
+}

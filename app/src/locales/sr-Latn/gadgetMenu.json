@@ -1,0 +1,12 @@
+{
+  "panels": "Paneli",
+  "values": "Vrednosti",
+  "saved": "Sačuvano",
+  "find": "Pronađi gadžet",
+  "noMatch": "Nijedan gadžet ne odgovara",
+  "add": "Dodaj",
+  "back": "Nazad",
+  "anyHint": "Izaberite bilo koju vrednost koju vozilo šalje i kako se prikazuje",
+  "example": "Primer",
+  "exampleNote": "Primeri vrednosti. Povežite vozilo da vidite njegove."
+}

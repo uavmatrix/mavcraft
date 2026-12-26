@@ -3098,8 +3098,6 @@
     "scriptValues": "Vrijednosti skripte",
     "add": "Gadget",
     "addTitle": "Dodajte mjerač ili očitanje na kartu",
-    "suggested": "Predloženo",
-    "custom": "Prilagođeno",
     "common": "Uobičajeno",
     "searchFields": "Pretražite bilo koju vrijednost, npr. servo3 ili ekf vel",
     "noLiveFields": "Povežite vozilo da biste odabrali između svih MAVLink polja koja šalje",

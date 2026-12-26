@@ -3062,8 +3062,6 @@
     "scriptValues": "Skriptvärden",
     "add": "Gadget",
     "addTitle": "Lägg till en mätare eller visning på kartan",
-    "suggested": "Föreslagna",
-    "custom": "Egna",
     "common": "Vanliga",
     "searchFields": "Sök efter valfritt värde, t.ex. servo3 eller ekf vel",
     "noLiveFields": "Anslut en farkost för att välja bland varje MAVLink-fält den skickar",

@@ -3046,8 +3046,6 @@
     "scriptValues": "スクリプトの値",
     "add": "ガジェット",
     "addTitle": "地図にゲージや表示を追加",
-    "suggested": "おすすめ",
-    "custom": "カスタム",
     "common": "よく使う項目",
     "searchFields": "任意の値を検索 (例: servo3、ekf vel)",
     "noLiveFields": "機体を接続すると、機体が送信するすべての MAVLink フィールドから選べます",

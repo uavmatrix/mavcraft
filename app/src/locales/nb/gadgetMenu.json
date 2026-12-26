@@ -1,0 +1,12 @@
+{
+  "panels": "Paneler",
+  "values": "Verdier",
+  "saved": "Lagret",
+  "find": "Finn en gadget",
+  "noMatch": "Ingen gadget passer",
+  "add": "Legg til",
+  "back": "Tilbake",
+  "anyHint": "Velg hvilken som helst verdi fartøyet sender, og hvordan den vises",
+  "example": "Eksempel",
+  "exampleNote": "Eksempelverdier. Koble til et fartøy for å se dets egne."
+}
