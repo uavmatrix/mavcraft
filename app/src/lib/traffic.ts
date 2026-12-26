@@ -34,6 +34,8 @@ export interface TrailPt {
   lat: number;
   lon: number;
   alt: number | null;
+  /** On the ground, where the reported altitude is missing or means little. */
+  ground: boolean;
   /** performance.now() time of the fix. */
   t: number;
 }
@@ -54,7 +56,7 @@ export function updateTrails(targets: TrafficTarget[], now = performance.now()) 
     if (!tr) trails.set(t.icao, (tr = []));
     const last = tr[tr.length - 1];
     if (last && Math.abs(last.lat - t.lat) + Math.abs(last.lon - t.lon) < 2e-6) continue;
-    tr.push({ lat: t.lat, lon: t.lon, alt: t.alt, t: now - t.age_ms });
+    tr.push({ lat: t.lat, lon: t.lon, alt: t.alt, ground: t.on_ground, t: now - t.age_ms });
     if (tr.length > TRAIL_MAX || now - tr[0].t > TRAIL_KEEP_MS) {
       const cut = tr.findIndex((p) => now - p.t <= TRAIL_KEEP_MS);
       tr.splice(0, Math.max(cut < 0 ? tr.length - 1 : cut, tr.length - TRAIL_MAX));
@@ -63,28 +65,65 @@ export function updateTrails(targets: TrafficTarget[], now = performance.now()) 
   for (const k of trails.keys()) if (!seen.has(k)) trails.delete(k);
 }
 
-/** Trail colour by altitude (m MSL): green low, through cyan and blue, to magenta high. */
+/**
+ * Trail colours from this altitude (m) up, highest first. The same steps as
+ * Flightradar24, which most people already read at a glance: white near the
+ * ground, then yellow, green, light blue, dark blue, purple and red.
+ */
+const ALT_COLORS: readonly (readonly [number, string])[] = [
+  [13_000, "#ff0000"], [12_500, "#ff00e4"], [12_000, "#d800ff"], [11_500, "#ae00ff"],
+  [11_000, "#9600ff"], [10_500, "#7800ff"], [10_000, "#6000ff"], [9500, "#4e00ff"],
+  [9000, "#3600ff"], [8500, "#2400ff"], [8000, "#1200ff"], [7500, "#0000ff"],
+  [7000, "#001eff"], [6500, "#0030ff"], [6000, "#0054ff"], [5500, "#0078ff"],
+  [5000, "#0096ff"], [4500, "#00a8ff"], [4000, "#00c0ff"], [3500, "#00eaff"],
+  [3000, "#00ffe4"], [2500, "#00ffd2"], [2000, "#00ff9c"], [1500, "#00ff72"],
+  [1200, "#00ff36"], [1000, "#00ff0c"], [800, "#1eff00"], [600, "#42ff00"],
+  [400, "#ccff00"], [300, "#f0ff00"], [200, "#ffea00"], [100, "#ffe062"],
+  [-Infinity, "#ffffff"],
+];
+const ALT_UNKNOWN = "#a1a1aa";
+
+/** Trail colour at an altitude (m MSL). */
 export function altColor(alt: number | null): string {
-  if (alt === null) return "#a1a1aa";
-  const ft = alt / 0.3048;
-  const stops: [number, number][] = [
-    [0, 120],
-    [2000, 150],
-    [10_000, 190],
-    [20_000, 220],
-    [30_000, 260],
-    [40_000, 300],
-  ];
-  let h = stops[stops.length - 1][1];
-  for (let i = 1; i < stops.length; i++) {
-    if (ft <= stops[i][0]) {
-      const [a0, h0] = stops[i - 1];
-      const [a1, h1] = stops[i];
-      h = h0 + ((Math.max(ft, a0) - a0) / (a1 - a0)) * (h1 - h0);
-      break;
-    }
+  if (alt === null || !Number.isFinite(alt)) return ALT_UNKNOWN;
+  return ALT_COLORS.find(([from]) => alt >= from)![1];
+}
+
+/** A stretch of trail in one colour and opacity, oldest point first. Neighbours share their end point. */
+export interface TrailRun {
+  color: string;
+  alpha: number;
+  pts: { lat: number; lon: number; alt: number | null }[];
+}
+
+/** An aircraft that isn't selected draws the last `TRAIL_DRAW_MS`, fading in these steps. */
+const TAIL_STEPS = [
+  [TRAIL_DRAW_MS / 3, 0.75],
+  [(TRAIL_DRAW_MS * 2) / 3, 0.45],
+  [TRAIL_DRAW_MS, 0.2],
+] as const;
+
+/**
+ * The trail to draw behind an aircraft, up to where it is now, split where the
+ * colour changes: all of it when selected, else the recent part, fading.
+ */
+export function trailRuns(tr: readonly TrailPt[], t: TrafficTarget, selected: boolean, now = performance.now()): TrailRun[] {
+  const runs: TrailRun[] = [];
+  const base = selected ? 1 : ageAlpha(t.age_ms);
+  let run: TrailRun | null = null;
+  for (let i = 0; i < tr.length; i++) {
+    const a = tr[i];
+    const step = selected ? 1 : TAIL_STEPS.find(([until]) => now - a.t <= until)?.[1];
+    if (step === undefined) continue;
+    // Each stretch has the colour of the altitude it leads to.
+    const b = i + 1 < tr.length ? tr[i + 1] : { lat: t.lat, lon: t.lon, alt: t.alt, ground: t.on_ground };
+    if (b.lat === a.lat && b.lon === a.lon) continue;
+    const color = altColor(b.ground ? 0 : b.alt);
+    const alpha = step * base;
+    if (!run || run.color !== color || run.alpha !== alpha) runs.push((run = { color, alpha, pts: [a] }));
+    run.pts.push(b);
   }
-  return `hsl(${Math.round(h)} 90% 58%)`;
+  return runs;
 }
 
 /** Emitter category in words (`adsb.emitter.<n>`), or null when unknown. */

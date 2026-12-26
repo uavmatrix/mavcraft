@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("./core", () => ({ core: {}, subscribeTraffic: vi.fn() }));
 vi.mock("../i18n", () => ({ default: { t: (k: string) => k } }));
-import { activeNetProvider, ageAlpha, emitterKey, fmtRelAlt, netConfig, netErrorText, netStatusText, targetDetail, worstThreat } from "./traffic";
+import { activeNetProvider, ageAlpha, altColor, emitterKey, fmtRelAlt, netConfig, netErrorText, netStatusText, targetDetail, trailRuns, worstThreat, type TrailPt } from "./traffic";
 import type { TrafficTarget } from "./core";
 import type { TFunction } from "i18next";
 
@@ -54,6 +54,40 @@ describe("traffic helpers", () => {
     const c = tgt({ icao: "C", threat: "warning", dist: 700 });
     expect(worstThreat([a, b, c])?.icao).toBe("C");
     expect(worstThreat([tgt({})])).toBeNull();
+  });
+});
+
+describe("trail colours", () => {
+  const pt = (alt: number | null, ageS: number, ground = false): TrailPt => ({ lat: ageS / 1000, lon: 0, alt, ground, t: 1_000_000 - ageS * 1000 });
+
+  it("changes along the climb, each run starting where the last one ended", () => {
+    const runs = trailRuns([pt(null, 300, true), pt(50, 200), pt(150, 100), pt(160, 50)], tgt({ alt: 170 }), true, 1_000_000);
+    expect(runs.map((r) => r.color)).toEqual([altColor(0), altColor(150)]);
+    expect(runs.map((r) => r.pts.length)).toEqual([2, 4]);
+    expect(runs[1].pts[0]).toBe(runs[0].pts[1]);
+    expect(runs.every((r) => r.alpha === 1)).toBe(true);
+    expect(runs[1].pts[runs[1].pts.length - 1]).toMatchObject({ lat: 0, lon: 0, alt: 170 });
+  });
+
+  it("draws only the recent part of an unselected aircraft's trail, fading to its tail", () => {
+    const runs = trailRuns([pt(1000, 300), pt(1000, 35), pt(1000, 20), pt(1000, 5)], tgt({}), false, 1_000_000);
+    expect(runs.map((r) => r.alpha)).toEqual([0.2, 0.45, 0.75]);
+    expect(runs[0].pts[0].lat).toBe(0.035);
+  });
+
+  it("draws nothing for an aircraft that hasn't moved since its last point", () => {
+    expect(trailRuns([{ ...pt(1000, 0), lat: 0 }], tgt({ alt: 1300 }), true, 1_000_000)).toEqual([]);
+  });
+
+  it("steps from white near the ground to red, grey when the altitude isn't known", () => {
+    expect(altColor(0)).toBe("#ffffff");
+    expect(altColor(99)).toBe("#ffffff");
+    expect(altColor(100)).toBe("#ffe062");
+    expect(altColor(1000)).toBe("#00ff0c");
+    expect(altColor(6499)).toBe("#0054ff");
+    expect(altColor(14_000)).toBe("#ff0000");
+    expect(altColor(null)).toBe(altColor(Number.NaN));
+    expect(altColor(null)).not.toBe(altColor(0));
   });
 });
 
