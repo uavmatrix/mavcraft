@@ -73,6 +73,7 @@ import type { Vec3 } from "../../lib/synthView";
 import { blockAt, deliveryBlocks } from "../../lib/delivery";
 import type { TrailPoint } from "../../lib/trailLine";
 import { Trail3D } from "./trail3d";
+import type { TrailRun } from "../../lib/traffic";
 import { Route3D, ROUTE_AHEAD, ROUTE_HIT } from "./route3d";
 import { routePieces } from "../../lib/routePieces";
 import { wpState, type MissionProgress } from "../../lib/missionProgress";
@@ -341,6 +342,9 @@ export class Scene3D {
   private trailHeightRev = -1;
   /** Other vehicles: icon, tag and trail (as on the 2D map). */
   private fleetB = new Map<number, { b: Billboard; l: Label; icon: string; text: string; line: Polyline; trail: Trail3D<Cartesian3>; heightRev: number; color: string }>();
+  /** Trails behind aircraft: one line per colour, reused from update to update. */
+  private trafficLines: PolylineCollection;
+  private trafficLook: string[] = [];
   private trafficB = new Map<string, { b: Billboard; l: Label; icon: string }>();
   private home: Billboard;
   // Mission, as entities (changes only on edits).
@@ -449,6 +453,7 @@ export class Scene3D {
     this.craft = scene.primitives.add(new BillboardCollection({ scene, blendOption: BlendOption.TRANSLUCENT }));
     this.labels = scene.primitives.add(new LabelCollection({ scene }));
     this.lines = scene.primitives.add(new PolylineCollection());
+    this.trafficLines = scene.primitives.add(new PolylineCollection());
     this.trail = this.lines.add({ positions: [], width: 2, material: Material.fromType("Color", { color: ORANGE.withAlpha(0.8) }) });
     this.trailLine = new Trail3D<Cartesian3>(
       (p) => (this.trail.positions = p),
@@ -755,7 +760,7 @@ export class Scene3D {
     if (!scene.sampleHeightSupported) return null;
     const cs = points.map((p) => Cartographic.fromDegrees(p.lon, p.lat));
     try {
-      const exclude = [...this.widget.entities.values, ...this.route.primitives, this.bbs, this.craft, this.labels, this.lines];
+      const exclude = [...this.widget.entities.values, ...this.route.primitives, this.bbs, this.craft, this.labels, this.lines, this.trafficLines];
       const got = await scene.sampleHeightMostDetailed(cs, exclude as never);
       const k = this.sources.exaggeration || 1;
       // Undo exaggeration, then ellipsoid → sea level.
@@ -1552,8 +1557,9 @@ export class Scene3D {
     });
   }
 
-  updateTraffic(ts: TrafficTarget[], show: boolean, icon: (t: TrafficTarget) => string) {
+  updateTraffic(ts: TrafficTarget[], show: boolean, icon: (t: TrafficTarget) => string, trail: (t: TrafficTarget) => TrailRun[] = () => []) {
     const seen = new Set<string>();
+    let lines = 0;
     if (show) {
       for (const t of ts) {
         if (t.alt === null || t.on_ground) continue;
@@ -1588,6 +1594,7 @@ export class Scene3D {
         }
         e.b.rotation = -CMath.toRadians(t.track ?? 0) + this.widget.scene.camera.heading;
         e.l.text = `${t.callsign || t.icao} ${Math.round(t.alt)} m`;
+        for (const r of trail(t)) lines = this.trafficLine(lines, r);
       }
     }
     for (const [id, e] of this.trafficB) {
@@ -1596,7 +1603,28 @@ export class Scene3D {
       this.labels.remove(e.l);
       this.trafficB.delete(id);
     }
+    for (let i = lines; i < this.trafficLines.length; i++) this.trafficLines.get(i).show = false;
     this.widget.scene.requestRender();
+  }
+
+  /** Draw one run of an aircraft's trail with line `i`; returns the next free line. */
+  private trafficLine(i: number, r: TrailRun): number {
+    const at: Cartesian3[] = [];
+    for (const p of r.pts) if (p.alt !== null) at.push(this.pos(p.lat, p.lon, p.alt));
+    if (at.length < 2) return i;
+    const line = i < this.trafficLines.length ? this.trafficLines.get(i) : this.trafficLines.add({ positions: [] });
+    const whole = r.alpha === 1;
+    const look = `${r.color} ${r.alpha.toFixed(2)}`;
+    if (this.trafficLook[i] !== look) {
+      this.trafficLook[i] = look;
+      const color = Color.fromCssColorString(r.color).withAlpha(r.alpha);
+      // The selected aircraft's trail has a dark edge, as on the 2D map, so white and yellow show on light maps.
+      line.width = whole ? 5 : 1.6;
+      line.material = whole ? Material.fromType("PolylineOutline", { color, outlineWidth: 2, outlineColor: Color.BLACK.withAlpha(0.45) }) : Material.fromType("Color", { color });
+    }
+    line.positions = at;
+    line.show = true;
+    return i + 1;
   }
 
   /** Point north, keep the tilt. */

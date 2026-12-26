@@ -41,8 +41,14 @@ function Profile({ icao }: { icao: string }) {
     hi += 25;
   }
   const xy = pts.map((p) => [((p.t - t0) / span) * W, H - 3 - (((p.alt as number) - lo) / (hi - lo)) * (H - 6)] as const);
-  const line = xy.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
-  const color = altColor(alts[alts.length - 1]);
+  // Pieces in the trail's colours, so the profile also reads as its key.
+  const parts: { color: string; from: number; to: number }[] = [];
+  for (let i = 1; i < pts.length; i++) {
+    const color = altColor(pts[i].ground ? 0 : pts[i].alt);
+    const last = parts[parts.length - 1];
+    if (last?.color === color) last.to = i;
+    else parts.push({ color, from: i - 1, to: i });
+  }
   return (
     <div className="px-2.5 pb-2">
       <small className="flex justify-between text-[10px] uppercase tracking-wider text-dim">
@@ -52,8 +58,18 @@ function Profile({ icao }: { icao: string }) {
         </span>
       </small>
       <svg width={W} height={H} className="mt-1 block">
-        <polygon points={`0,${H} ${line} ${W},${H}`} fill={color} opacity={0.18} />
-        <polyline points={line} fill="none" stroke={color} strokeWidth={1.6} strokeLinejoin="round" />
+        {parts.map(({ color, from, to }) => {
+          const line = xy
+            .slice(from, to + 1)
+            .map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`)
+            .join(" ");
+          return (
+            <g key={from}>
+              <polygon points={`${xy[from][0].toFixed(1)},${H} ${line} ${xy[to][0].toFixed(1)},${H}`} fill={color} opacity={0.18} />
+              <polyline points={line} fill="none" stroke={color} strokeWidth={1.6} strokeLinejoin="round" strokeLinecap="round" />
+            </g>
+          );
+        })}
       </svg>
     </div>
   );

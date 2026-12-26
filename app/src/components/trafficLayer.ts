@@ -6,7 +6,7 @@
 //
 // Look: filled top-down silhouettes in one bright colour, shaped and sized by
 // the ADS-B emitter category and rotated to the track; a short trail fading
-// behind each aircraft, coloured by altitude; compact callsign tags when zoomed
+// behind each aircraft, coloured by altitude along the way; compact callsign tags when zoomed
 // in. Click an aircraft to select it: its whole trail is drawn and the details
 // panel opens. Proximity threats keep their own colours on top.
 import L from "leaflet";
@@ -14,7 +14,7 @@ import i18n from "../i18n";
 import type { TrafficTarget } from "../lib/core";
 import { fmtDistance } from "../lib/geo";
 import { live, useApp } from "../lib/store";
-import { GROUND_COLOR, THREAT_COLOR, TRAIL_DRAW_MS, ageAlpha, altColor, fmtRelAlt, targetName, trails } from "../lib/traffic";
+import { GROUND_COLOR, THREAT_COLOR, ageAlpha, fmtRelAlt, targetName, trailRuns, trails, type TrailRun } from "../lib/traffic";
 import { isolate } from "../lib/bidi";
 
 // ---------------------------------------------------------------- silhouettes
@@ -172,51 +172,24 @@ export function addTrafficLayer(map: L.Map, opts: TrafficOptions) {
   };
 
   const drawTrail = (t: TrafficTarget, selected: boolean, now: number) => {
-    const tr = trails.get(t.icao);
-    if (!tr || tr.length < 1) return;
-    const [hx, hy] = project(t.lat, t.lon);
-    if (selected) {
-      // The whole trail, every segment coloured by its altitude.
-      ctx.lineWidth = 3;
-      ctx.globalAlpha = 1;
-      let [px, py] = project(tr[0].lat, tr[0].lon);
-      for (let i = 1; i <= tr.length; i++) {
-        const p = i < tr.length ? tr[i] : null;
-        const [x, y] = p ? project(p.lat, p.lon) : [hx, hy];
-        ctx.strokeStyle = altColor((p ?? tr[i - 1]).alt);
-        ctx.beginPath();
-        ctx.moveTo(px, py);
-        ctx.lineTo(x, y);
-        ctx.stroke();
-        px = x;
-        py = y;
-      }
-      return;
-    }
-    // Recent part only, in three steps fading towards the tail.
-    ctx.lineWidth = 1.6;
-    ctx.strokeStyle = altColor(t.alt);
-    const base = ageAlpha(t.age_ms);
-    let i = tr.length - 1;
-    let px = hx;
-    let py = hy;
-    for (const [until, a] of [
-      [TRAIL_DRAW_MS / 3, 0.75],
-      [(TRAIL_DRAW_MS * 2) / 3, 0.45],
-      [TRAIL_DRAW_MS, 0.2],
-    ] as const) {
-      ctx.globalAlpha = a * base;
+    const runs = trailRuns(trails.get(t.icao) ?? [], t, selected, now);
+    const path = (r: TrailRun) => r.pts.forEach((p, i) => (i ? ctx.lineTo(...project(p.lat, p.lon)) : ctx.moveTo(...project(p.lat, p.lon))));
+    if (selected && runs.length) {
+      // A dark edge, so white and yellow show on light maps too.
+      ctx.globalAlpha = 0.45;
+      ctx.strokeStyle = "#111113";
+      ctx.lineWidth = 5;
       ctx.beginPath();
-      ctx.moveTo(px, py);
-      let drew = false;
-      while (i >= 0 && now - tr[i].t <= until) {
-        [px, py] = project(tr[i].lat, tr[i].lon);
-        ctx.lineTo(px, py);
-        drew = true;
-        i--;
-      }
-      if (drew) ctx.stroke();
-      if (i < 0) break;
+      runs.forEach(path);
+      ctx.stroke();
+    }
+    ctx.lineWidth = selected ? 3 : 1.6;
+    for (const r of runs) {
+      ctx.globalAlpha = r.alpha;
+      ctx.strokeStyle = r.color;
+      ctx.beginPath();
+      path(r);
+      ctx.stroke();
     }
   };
 
