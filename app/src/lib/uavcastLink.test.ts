@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // The deep link fills the store and opens (or holds) the Add-vehicle panel.
-const { openAddDrone, toast, state } = vi.hoisted(() => ({
+const { openAddDrone, toast, setSettings, state } = vi.hoisted(() => ({
   openAddDrone: vi.fn(),
   toast: vi.fn(),
+  setSettings: vi.fn(),
   state: { addDronePrefill: null as unknown, vehicles: [] as { armed: boolean }[], connected: false },
 }));
 vi.mock("./fleet", () => ({
@@ -15,7 +16,7 @@ vi.mock("./fleet", () => ({
     }),
   },
 }));
-vi.mock("./store", () => ({ useApp: { getState: () => ({ toast, connected: state.connected }) } }));
+vi.mock("./store", () => ({ useApp: { getState: () => ({ toast, setSettings, connected: state.connected }) } }));
 vi.mock("../i18n", () => ({ default: { t: (k: string) => k } }));
 
 import { handleUavcastLinkUrl } from "./uavcastLink";
@@ -29,6 +30,7 @@ describe("handleUavcastLinkUrl", () => {
   beforeEach(() => {
     openAddDrone.mockClear();
     toast.mockClear();
+    setSettings.mockClear();
     state.addDronePrefill = null;
     state.vehicles = [];
     state.connected = false;
@@ -38,9 +40,10 @@ describe("handleUavcastLinkUrl", () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it("fills in only the Connect ID (never a name) and opens the panel", () => {
+  it("fills in only the Connect ID (never a name), shows the UAVcast tab, opens the panel", () => {
     expect(handleUavcastLinkUrl(`uavcast-link:${ID}?name=Evil`)).toBe(true);
     expect(state.addDronePrefill).toBe(ID);
+    expect(setSettings).toHaveBeenCalledWith({ connectTab: "uavcast" });
     expect(openAddDrone).toHaveBeenCalledTimes(1);
   });
 

@@ -30,6 +30,9 @@ export function handleUavcastLinkUrl(url: string): boolean {
   const parsed = parseConnectQr(url.replace(/^uavcast-link:\/\//, "uavcast-link:"));
   if (!parsed) return false;
   useFleet.getState().set({ addDronePrefill: parsed.id });
+  // Show the UAVcast tab of the Add-vehicle panel, where the Connect ID goes,
+  // so it is visible even if the panel last showed the UDP/TCP/serial tab.
+  useApp.getState().setSettings({ connectTab: "uavcast" });
   const inUse = useApp.getState().connected || useFleet.getState().vehicles.some((v) => v.armed);
   if (inUse) {
     const now = Date.now();
