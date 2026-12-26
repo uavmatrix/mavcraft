@@ -5,6 +5,9 @@ import { openAddDrone, useFleet } from "./fleet";
 import { useApp } from "./store";
 import { parseConnectQr } from "./uavlink";
 
+/** When the last "link is ready" toast was shown, to rate-limit it. */
+let lastLinkToastAt = 0;
+
 /**
  * A `uavcast-link:<connect id>?name=<board>` deep link handed to the app by the
  * operating system — from Fleet Manager's "Open in MavCraft", a shared link or a
@@ -22,17 +25,12 @@ import { parseConnectQr } from "./uavlink";
  *
  * Returns true when a Connect ID was accepted.
  */
-let lastLinkToastAt = 0;
-
 export function handleUavcastLinkUrl(url: string): boolean {
   // Some platforms hand over the scheme as `uavcast-link://<id>`; the QR and
   // Fleet Manager use `uavcast-link:<id>`. Accept both. The `name` is dropped.
   const parsed = parseConnectQr(url.replace(/^uavcast-link:\/\//, "uavcast-link:"));
   if (!parsed) return false;
   useFleet.getState().set({ addDronePrefill: parsed.id });
-  // Show the UAVcast tab of the Add-vehicle panel, where the Connect ID goes,
-  // so it is visible even if the panel last showed the UDP/TCP/serial tab.
-  useApp.getState().setSettings({ connectTab: "uavcast" });
   const inUse = useApp.getState().connected || useFleet.getState().vehicles.some((v) => v.armed);
   if (inUse) {
     const now = Date.now();
@@ -40,9 +38,15 @@ export function handleUavcastLinkUrl(url: string): boolean {
       lastLinkToastAt = now;
       useApp.getState().toast("info", i18n.t("uavlink.linkReady"));
     }
-  } else {
-    openAddDrone();
+    return true;
   }
+  // Safe to open. Show the UAVcast tab (where the Connect ID goes) only when
+  // opening the panel fresh — never steal the tab from someone who already has
+  // the panel open and may be typing another connection on the UDP/TCP tab.
+  if (!useFleet.getState().addDrone) {
+    useApp.getState().setSettings({ connectTab: "uavcast" });
+  }
+  openAddDrone();
   return true;
 }
 

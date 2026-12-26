@@ -5,13 +5,14 @@ const { openAddDrone, toast, setSettings, state } = vi.hoisted(() => ({
   openAddDrone: vi.fn(),
   toast: vi.fn(),
   setSettings: vi.fn(),
-  state: { addDronePrefill: null as unknown, vehicles: [] as { armed: boolean }[], connected: false },
+  state: { addDronePrefill: null as unknown, vehicles: [] as { armed: boolean }[], connected: false, addDrone: false },
 }));
 vi.mock("./fleet", () => ({
   openAddDrone,
   useFleet: {
     getState: () => ({
       vehicles: state.vehicles,
+      addDrone: state.addDrone,
       set: (p: { addDronePrefill?: unknown }) => Object.assign(state, p),
     }),
   },
@@ -34,6 +35,7 @@ describe("handleUavcastLinkUrl", () => {
     state.addDronePrefill = null;
     state.vehicles = [];
     state.connected = false;
+    state.addDrone = false;
     clock += 1_000_000;
     vi.useFakeTimers();
     vi.setSystemTime(clock);
@@ -44,6 +46,14 @@ describe("handleUavcastLinkUrl", () => {
     expect(handleUavcastLinkUrl(`uavcast-link:${ID}?name=Evil`)).toBe(true);
     expect(state.addDronePrefill).toBe(ID);
     expect(setSettings).toHaveBeenCalledWith({ connectTab: "uavcast" });
+    expect(openAddDrone).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not steal the tab if the panel is already open (user may be typing another connection)", () => {
+    state.addDrone = true;
+    expect(handleUavcastLinkUrl(`uavcast-link:${ID}`)).toBe(true);
+    expect(state.addDronePrefill).toBe(ID);
+    expect(setSettings).not.toHaveBeenCalled();
     expect(openAddDrone).toHaveBeenCalledTimes(1);
   });
 
@@ -64,6 +74,7 @@ describe("handleUavcastLinkUrl", () => {
     expect(handleUavcastLinkUrl(`uavcast-link:${ID}`)).toBe(true);
     expect(state.addDronePrefill).toBe(ID);
     expect(openAddDrone).not.toHaveBeenCalled();
+    expect(setSettings).not.toHaveBeenCalled(); // never steal the tab mid-flight
     expect(toast).toHaveBeenCalledWith("info", "uavlink.linkReady");
   });
 
@@ -72,6 +83,7 @@ describe("handleUavcastLinkUrl", () => {
     expect(handleUavcastLinkUrl(`uavcast-link:${ID}`)).toBe(true);
     expect(state.addDronePrefill).toBe(ID);
     expect(openAddDrone).not.toHaveBeenCalled();
+    expect(setSettings).not.toHaveBeenCalled();
     expect(toast).toHaveBeenCalledTimes(1);
   });
 
