@@ -3063,8 +3063,6 @@
     "scriptValues": "Mga value ng script",
     "add": "Gadget",
     "addTitle": "Magdagdag ng gauge o readout sa mapa",
-    "suggested": "Iminumungkahi",
-    "custom": "Custom",
     "common": "Karaniwan",
     "searchFields": "Maghanap ng anumang value, hal. servo3 o ekf vel",
     "noLiveFields": "Kumonekta sa sasakyan para pumili mula sa bawat MAVLink field na ipinapadala nito",

@@ -1,0 +1,12 @@
+{
+  "panels": "Panouri",
+  "values": "Valori",
+  "saved": "Salvate",
+  "find": "Caută un gadget",
+  "noMatch": "Niciun gadget nu se potrivește",
+  "add": "Adaugă",
+  "back": "Înapoi",
+  "anyHint": "Alegeți orice valoare trimisă de vehicul și cum este afișată",
+  "example": "Exemplu",
+  "exampleNote": "Valori de exemplu. Conectați un vehicul ca să le vedeți pe ale lui."
+}

@@ -3063,8 +3063,6 @@
     "scriptValues": "Scriptwaarden",
     "add": "Gadget",
     "addTitle": "Een meter of uitlezing aan de kaart toevoegen",
-    "suggested": "Voorgesteld",
-    "custom": "Aangepast",
     "common": "Veelgebruikt",
     "searchFields": "Zoek elke waarde, bijv. servo3 of ekf vel",
     "noLiveFields": "Verbind een voertuig om te kiezen uit elk MAVLink-veld dat het stuurt",

@@ -3063,8 +3063,6 @@
     "scriptValues": "Skriptin arvot",
     "add": "Mittari",
     "addTitle": "Lisää kartalle mittari tai näyttö",
-    "suggested": "Ehdotetut",
-    "custom": "Mukautetut",
     "common": "Yleiset",
     "searchFields": "Hae mitä tahansa arvoa, esim. servo3 tai ekf vel",
     "noLiveFields": "Yhdistä kulkuneuvo valitaksesi mistä tahansa MAVLink-kentästä, jonka se lähettää",

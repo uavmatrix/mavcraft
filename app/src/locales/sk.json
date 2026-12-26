@@ -3133,8 +3133,6 @@
     "scriptValues": "Hodnoty skriptu",
     "add": "Gadget",
     "addTitle": "Pridať ukazovateľ alebo údaj na mapu",
-    "suggested": "Navrhované",
-    "custom": "Vlastné",
     "common": "Bežné",
     "searchFields": "Hľadať ľubovoľnú hodnotu, napr. servo3 alebo ekf vel",
     "noLiveFields": "Pripojte vozidlo a vyberte zo všetkých polí MAVLink, ktoré posiela",

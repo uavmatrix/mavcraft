@@ -1,0 +1,12 @@
+{
+  "panels": "Skydeliai",
+  "values": "Reikšmės",
+  "saved": "Įrašyti",
+  "find": "Rasti valdiklį",
+  "noMatch": "Nėra atitinkančio valdiklio",
+  "add": "Pridėti",
+  "back": "Atgal",
+  "anyHint": "Pasirinkite bet kurią aparato siunčiamą reikšmę ir kaip ją rodyti",
+  "example": "Pavyzdys",
+  "exampleNote": "Pavyzdinės reikšmės. Prijunkite aparatą, kad matytumėte jo reikšmes."
+}

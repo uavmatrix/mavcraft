@@ -3132,8 +3132,6 @@
     "scriptValues": "Hodnoty skriptu",
     "add": "Přístroj",
     "addTitle": "Přidat ukazatel nebo údaj na mapu",
-    "suggested": "Navrhované",
-    "custom": "Vlastní",
     "common": "Běžné",
     "searchFields": "Hledat libovolnou hodnotu, např. servo3 nebo ekf vel",
     "noLiveFields": "Připojte vozidlo a vyberte z každého pole MAVLink, které posílá",

@@ -1,0 +1,12 @@
+{
+  "panels": "Paneelit",
+  "values": "Arvot",
+  "saved": "Tallennetut",
+  "find": "Etsi mittari",
+  "noMatch": "Mikään mittari ei vastaa",
+  "add": "Lisää",
+  "back": "Takaisin",
+  "anyHint": "Valitse mikä tahansa kulkuneuvon lähettämä arvo ja sen esitystapa",
+  "example": "Esimerkki",
+  "exampleNote": "Esimerkkiarvoja. Yhdistä kulkuneuvo nähdäksesi sen omat arvot."
+}

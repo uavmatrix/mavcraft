@@ -4,8 +4,9 @@
 // itself (cycles, health, serial). Shown in the Status drawer's Batteries tab
 // and as a Fly view gadget; the logbook of packs flown sits under the list.
 // Data comes from lib/battery.ts, which the core feeds.
-import { useEffect } from "react";
+import { useContext, useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import { EXAMPLE_BATTERIES, ExampleValues } from "../lib/gadgetExample";
 import type { TFunction } from "i18next";
 import { BatteryFull, BatteryCharging, Layers, Lock, LockOpen, Palette, Trash2 } from "lucide-react";
 import type { BatteryView } from "../lib/core";
@@ -32,6 +33,7 @@ function title(t: TFunction, b: BatteryView): string {
 function useBatteryList(): BatteryView[] | null {
   useEffect(() => watchBatteries(), []);
   const v = useBatteries((s) => s.view);
+  if (useContext(ExampleValues)) return EXAMPLE_BATTERIES;
   return v?.sysid ? v.batteries : null;
 }
 

@@ -3044,8 +3044,6 @@
     "scriptValues": "腳本數值",
     "add": "儀表",
     "addTitle": "在地圖上新增儀表或數值顯示",
-    "suggested": "建議",
-    "custom": "自訂",
     "common": "常用",
     "searchFields": "搜尋任何數值，例如 servo3 或 ekf vel",
     "noLiveFields": "連線載具後，即可從它傳送的所有 MAVLink 欄位中選擇",

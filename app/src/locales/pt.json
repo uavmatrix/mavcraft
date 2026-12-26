@@ -3098,8 +3098,6 @@
     "scriptValues": "Valores de script",
     "add": "Medidor",
     "addTitle": "Adicionar um medidor ou leitura ao mapa",
-    "suggested": "Sugeridos",
-    "custom": "Personalizado",
     "common": "Comuns",
     "searchFields": "Busque qualquer valor, ex.: servo3 ou ekf vel",
     "noLiveFields": "Conecte um veículo para escolher entre todos os campos MAVLink que ele envia",

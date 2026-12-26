@@ -2,8 +2,9 @@
 // window) with now and the next hours against the user's limits, and the full
 // card (from the gadget, the map's right-click "Weather here" or the Map
 // drawer) with the hourly forecast, winds aloft and the Kp index.
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ExampleValues, exampleBrief } from "../lib/gadgetExample";
 import type { TFunction } from "i18next";
 import {
   ArrowUp,
@@ -64,7 +65,6 @@ const VERDICT_BG: Record<Verdict, string> = {
   nogo: `repeating-linear-gradient(45deg, rgba(0,0,0,.5) 0 1.5px, transparent 1.5px 4px), repeating-linear-gradient(135deg, rgba(0,0,0,.5) 0 1.5px, ${VERDICT_COLOR.nogo} 1.5px 4px)`,
 };
 
-export const WEATHER_SIZE = { w: 280, h: 150 };
 
 /** An icon for MET Norway's symbol code. */
 export function symbolIcon(code: string): LucideIcon {
@@ -231,11 +231,14 @@ export function WeatherGadget({
   returnFocus: () => void;
 }) {
   const { t } = useTranslation();
-  const site = useSite(g);
-  const e = useBrief(site?.lat ?? null, site?.lon ?? null);
+  // A picture of the gadget never asks the weather service.
+  const example = useContext(ExampleValues);
+  const at = useSite(g);
+  const site = example ? ({ site: "home", lat: 0, lon: 0 } as const) : at;
+  const e = useBrief(example ? null : (site?.lat ?? null), example ? null : (site?.lon ?? null));
   useWeatherPrefs();
-  const d = e?.data ?? null;
   const now = Date.now() / 1000;
+  const d = example ? exampleBrief(now) : (e?.data ?? null);
   const hours = d?.surface ?? [];
   const h = hourAt(hours, now);
   const verdict = h

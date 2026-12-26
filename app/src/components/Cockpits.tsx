@@ -16,7 +16,7 @@ export function CockpitList({ onDone }: { onDone: () => void }) {
   const icon = "h-5 w-5 grid place-items-center rounded-sm text-dim hover:text-fg hover:bg-line shrink-0";
   return (
     <>
-      <div className="px-3 pt-1.5 pb-1 flex items-center text-[10px] font-semibold uppercase tracking-wider text-dim">
+      <div className="pt-1.5 pb-1 flex items-center text-[10px] font-semibold uppercase tracking-wider text-dim">
         {t("gadget.cockpits")}
         <button
           className="ms-auto normal-case tracking-normal font-normal text-[11px] inline-flex items-center gap-1 hover:text-fg"
@@ -30,12 +30,12 @@ export function CockpitList({ onDone }: { onDone: () => void }) {
           <Upload size={11} /> {t("gadget.import")}
         </button>
       </div>
-      {cockpits.length === 0 && <p className="px-3 pb-1 text-[11.5px] text-dim">{t(BOARD ? "gadget.noCockpitsBoard" : "gadget.noCockpits")}</p>}
+      {cockpits.length === 0 && <p className="pb-1 text-[11.5px] text-dim">{t(BOARD ? "gadget.noCockpitsBoard" : "gadget.noCockpits")}</p>}
       {cockpits.map((c) =>
         editing?.id === c.id ? (
           <form
             key={c.id}
-            className="flex items-center gap-1 px-3 h-7"
+            className="flex items-center gap-1 h-7"
             onSubmit={(e) => {
               e.preventDefault();
               renameCockpit(c.id, editing.name);
@@ -48,7 +48,7 @@ export function CockpitList({ onDone }: { onDone: () => void }) {
             </button>
           </form>
         ) : (
-          <div key={c.id} className="group/row flex items-center gap-1 ps-3 pe-2 h-7 hover:bg-raised">
+          <div key={c.id} className="group/row flex items-center gap-1 px-1.5 -mx-1.5 rounded h-7 hover:bg-raised">
             <button
               className="flex-1 flex items-center gap-2 text-start min-w-0"
               title={t("gadget.openCockpit")}
@@ -61,7 +61,7 @@ export function CockpitList({ onDone }: { onDone: () => void }) {
               <span className="truncate">{c.name}</span>
               <span className="text-[10px] text-dim shrink-0">{c.gadgets.length}</span>
             </button>
-            <span className="flex opacity-0 group-hover/row:opacity-100">
+            <span className="flex opacity-0 group-hover/row:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100">
               <button className={icon} title={t("gadget.rename")} onClick={() => setEditing({ id: c.id, name: c.name })}>
                 <Pencil size={11} />
               </button>

@@ -3063,8 +3063,6 @@
     "scriptValues": "Skriptwerte",
     "add": "Gadget",
     "addTitle": "Ein Messinstrument oder eine Anzeige zur Karte hinzufügen",
-    "suggested": "Vorgeschlagen",
-    "custom": "Eigene",
     "common": "Häufig",
     "searchFields": "Jeden Wert suchen, z. B. servo3 oder ekf vel",
     "noLiveFields": "Verbinde ein Fahrzeug, um aus jedem MAVLink-Feld zu wählen, das es sendet",

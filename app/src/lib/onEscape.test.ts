@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { onEscape } from "./onEscape";
-import gadgets from "../components/Gadgets.tsx?raw";
+import gadgets from "../components/AddGadget.tsx?raw";
 
 const press = (listeners: Set<(e: unknown) => void>, key: string) => {
   const e = { key, defaultPrevented: false, preventDefault: () => void (e.defaultPrevented = true) };
@@ -26,7 +26,7 @@ describe("Escape in an open menu", () => {
   });
 
   it("closes the Gadget menu", () => {
-    const menu = gadgets.slice(gadgets.indexOf("const [custom, setCustom]"), gadgets.indexOf("ref={ref} data-add-gadget"));
+    const menu = gadgets.slice(gadgets.indexOf("function AddGadgetButton"), gadgets.indexOf("ref={ref} data-add-gadget"));
     expect(menu).toMatch(/onEscape\(\(\) => setOpen\(false\)\)/);
   });
 });

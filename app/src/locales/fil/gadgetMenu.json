@@ -1,0 +1,12 @@
+{
+  "panels": "Mga panel",
+  "values": "Mga value",
+  "saved": "Mga naka-save",
+  "find": "Maghanap ng gadget",
+  "noMatch": "Walang tugmang gadget",
+  "add": "Magdagdag",
+  "back": "Bumalik",
+  "anyHint": "Pumili ng anumang value na ipinapadala ng sasakyan at kung paano ito ipapakita",
+  "example": "Halimbawa",
+  "exampleNote": "Mga halimbawang value. Kumonekta sa sasakyan para makita ang sarili nito."
+}

@@ -3098,8 +3098,6 @@
     "scriptValues": "Valori degli script",
     "add": "Gadget",
     "addTitle": "Aggiungi un indicatore o una lettura alla mappa",
-    "suggested": "Suggeriti",
-    "custom": "Personalizzati",
     "common": "Comuni",
     "searchFields": "Cerca un valore qualsiasi, es. servo3 o ekf vel",
     "noLiveFields": "Collega un veicolo per scegliere tra tutti i campi MAVLink che invia",

@@ -3,8 +3,9 @@
 // Lives in a gadget frame, so the layout manager places it and it can be
 // locked and popped out. Data comes from lib/proximity.ts (polled while open);
 // what the sensors see and what avoidance does is decided in the core.
-import { useEffect } from "react";
+import { useContext, useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import { EXAMPLE_PROXIMITY, ExampleValues } from "../lib/gadgetExample";
 import { ArrowDown, ArrowUp, Compass, Lock, Palette, LockOpen, Radar, Ruler, Trash2 } from "lucide-react";
 import type { ProximityView } from "../lib/core";
 import { LEVEL_COLOR, arcPath, directionKey, hasData, radarRange, rings, sectorLevel, stateTone, useProximity, watchProximity, wedgePath } from "../lib/proximity";
@@ -37,7 +38,8 @@ const TONE: Record<string, string> = {
 export function ProximityRadar({ g, frame, menu, setMenu, returnFocus }: { g: GadgetCfg; frame: RadarFrame; menu: RadarMenuAt | null; setMenu: (m: RadarMenuAt | null) => void; returnFocus: () => void }) {
   const { t } = useTranslation();
   useUnits((u) => u.dist);
-  const v = useProximity((s) => s.view);
+  const view = useProximity((s) => s.view);
+  const v = useContext(ExampleValues) ? EXAMPLE_PROXIMITY : view;
   useEffect(() => watchProximity(), []);
   const a = v?.avoidance;
   const state = a?.supported ? a.state : null;

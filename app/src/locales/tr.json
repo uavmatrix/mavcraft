@@ -3063,8 +3063,6 @@
     "scriptValues": "Betik değerleri",
     "add": "Gadget",
     "addTitle": "Haritaya gösterge veya okuma ekle",
-    "suggested": "Önerilen",
-    "custom": "Özel",
     "common": "Yaygın",
     "searchFields": "Herhangi bir değeri ara, örn. servo3 veya ekf vel",
     "noLiveFields": "Gönderdiği her MAVLink alanından seçmek için bir araç bağlayın",

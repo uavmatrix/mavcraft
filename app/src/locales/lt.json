@@ -3133,8 +3133,6 @@
     "scriptValues": "Scenarijaus reikšmės",
     "add": "Valdiklis",
     "addTitle": "Pridėkite rodyklę ar rodmenį į žemėlapį",
-    "suggested": "Siūlomi",
-    "custom": "Tinkinti",
     "common": "Bendri",
     "searchFields": "Ieškokite bet kokios reikšmės, pvz., servo3 arba ekf vel",
     "noLiveFields": "Prijunkite aparatą, kad pasirinktumėte iš visų jo siunčiamų MAVLink laukų",

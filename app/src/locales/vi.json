@@ -3046,8 +3046,6 @@
     "scriptValues": "Giá trị script",
     "add": "Tiện ích",
     "addTitle": "Thêm đồng hồ hoặc chỉ số lên bản đồ",
-    "suggested": "Gợi ý",
-    "custom": "Tùy chỉnh",
     "common": "Thông dụng",
     "searchFields": "Tìm mọi giá trị, ví dụ servo3 hoặc ekf vel",
     "noLiveFields": "Kết nối phương tiện để chọn từ mọi trường MAVLink nó gửi",

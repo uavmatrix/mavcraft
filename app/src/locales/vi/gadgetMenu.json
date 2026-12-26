@@ -1,0 +1,12 @@
+{
+  "panels": "Bảng",
+  "values": "Giá trị",
+  "saved": "Đã lưu",
+  "find": "Tìm tiện ích",
+  "noMatch": "Không có tiện ích nào khớp",
+  "add": "Thêm",
+  "back": "Quay lại",
+  "anyHint": "Chọn bất kỳ giá trị nào phương tiện gửi và cách hiển thị",
+  "example": "Ví dụ",
+  "exampleNote": "Giá trị ví dụ. Kết nối phương tiện để xem giá trị của chính nó."
+}

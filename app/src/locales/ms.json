@@ -3046,8 +3046,6 @@
     "scriptValues": "Nilai skrip",
     "add": "Gajet",
     "addTitle": "Tambah tolok atau bacaan pada peta",
-    "suggested": "Dicadangkan",
-    "custom": "Tersuai",
     "common": "Biasa",
     "searchFields": "Cari sebarang nilai, contohnya servo3 atau ekf vel",
     "noLiveFields": "Sambungkan kenderaan untuk memilih daripada setiap medan MAVLink yang dihantarnya",
