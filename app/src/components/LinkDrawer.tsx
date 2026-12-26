@@ -1,6 +1,6 @@
 // The Connections drawer: what you are connected to, how to connect, the demo, and the
 // link settings most people never touch (folded away under Advanced).
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Fold } from "./Fold";
 import { useTranslation } from "react-i18next";
 import { ResetSection } from "./ResetSection";
@@ -128,6 +128,15 @@ function AddDrone() {
   const lastTab = useApp((s) => s.settings.connectTab);
   // UAVcast first when a drone is already on the direct link.
   const [tab, setTab] = useState<ConnectTab>(() => (links.some(isUavlink) ? "uavcast" : lastTab));
+  // A `uavcast-link:` deep link that just opened this panel: show the UAVcast
+  // tab, where its Connect ID goes. Only when the panel opens, so a panel the
+  // user already has open (perhaps typing another connection) is left alone.
+  const prefill = useFleet((f) => f.addDronePrefill);
+  const wasOpen = useRef(open);
+  useEffect(() => {
+    if (open && !wasOpen.current && prefill) setTab("uavcast");
+    wasOpen.current = open;
+  }, [open, prefill]);
   const close = () => useFleet.getState().set({ addDrone: false });
   if (!open) return null;
   return (
