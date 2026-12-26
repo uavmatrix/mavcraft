@@ -8,6 +8,7 @@
   "section": "{{brand}} direktlänk",
   "sectionSummary": "Över 4G/5G via Connect ID",
   "help": "Nå ett fordon med {{brand}} över 4G/5G eller ett annat nätverk, utan portvidarebefordran eller VPN. Öppna Markstationer i {{brand}}, slå på Direktlänk och kopiera fordonets Connect ID.",
+  "linkReady": "En anslutningslänk är redo att granska och ansluta.",
   "connectId": "Connect ID",
   "idPlaceholder": "Klistra in fordonets Connect ID",
   "badId": "Ett Connect ID är 64 tecken, 0–9 och a–f.",

@@ -8,6 +8,7 @@
   "section": "Директна връзка {{brand}}",
   "sectionSummary": "През 4G/5G чрез Connect ID",
   "help": "Достъп до апарат с {{brand}} през 4G/5G или друга мрежа, без пренасочване на портове или VPN. В {{brand}} отворете Наземни станции, включете Директна връзка и копирайте Connect ID на апарата.",
+  "linkReady": "Връзка за свързване е готова за преглед и свързване.",
   "connectId": "Connect ID",
   "idPlaceholder": "Поставете Connect ID на апарата",
   "badId": "Connect ID е 64 знака, 0-9 и a-f.",

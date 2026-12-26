@@ -8,6 +8,7 @@
   "section": "{{brand}} tiesioginis ryšys",
   "sectionSummary": "Per 4G/5G su Connect ID",
   "help": "Pasiekite aparatą, kuriame veikia {{brand}}, per 4G/5G ar kitą tinklą, be prievadų peradresavimo ir VPN. Programoje {{brand}} atidarykite Ground Control Stations, įjunkite Tiesioginis ryšys ir nukopijuokite aparato Connect ID.",
+  "linkReady": "Prisijungimo nuoroda paruošta peržiūrėti ir prisijungti.",
   "connectId": "Connect ID",
   "idPlaceholder": "Įklijuokite aparato Connect ID",
   "badId": "Connect ID turi 64 simbolius: 0-9 ir a-f.",

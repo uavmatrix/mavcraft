@@ -8,6 +8,7 @@
   "section": "{{brand}} doğrudan bağlantı",
   "sectionSummary": "Connect ID ile 4G/5G üzerinden",
   "help": "{{brand}} çalıştıran bir aracı 4G/5G veya başka bir ağ üzerinden, port yönlendirme ya da VPN olmadan bağlayın. {{brand}}'te Yer Kontrol İstasyonları'nı açın, Direct link'i etkinleştirin ve aracın Connect ID'sini kopyalayın.",
+  "linkReady": "Bir bağlantı hazır; inceleyip bağlanabilirsiniz.",
   "connectId": "Connect ID",
   "idPlaceholder": "Aracın Connect ID'sini yapıştırın",
   "badId": "Connect ID 64 karakterdir: 0-9 ve a-f.",

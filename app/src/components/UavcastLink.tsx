@@ -1,7 +1,7 @@
 // UAVcast direct link: connect to a UAVcast-Pro drone by its Connect ID over
 // 4G/5G or any network, with no port forwarding or VPN. Nothing here contacts
 // a UAVmatrix server until the user connects or asks for this computer's ID.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, Copy, Globe, LayoutDashboard, Link2, ScanLine, Trash2, Video } from "lucide-react";
 import { core } from "../lib/core";
@@ -117,6 +117,15 @@ export function UavcastConnect({ onDone }: { onDone?: () => void } = {}) {
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const id = parseConnectId(text);
+  // A Connect ID handed in by a `uavcast-link:` deep link: fill it in for the
+  // user to review and confirm. Only the ID comes from a link, never a name,
+  // and we never connect on our own.
+  const prefill = useFleet((f) => f.addDronePrefill);
+  useEffect(() => {
+    if (!prefill) return;
+    setText(prefill);
+    useFleet.getState().set({ addDronePrefill: null });
+  }, [prefill]);
   const open = useOpenDrones();
   const adding = s.connected && !s.demo;
   const saved = s.settings.uavcastDrones.filter((d) => !open.has(d.id));

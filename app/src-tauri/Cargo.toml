@@ -17,6 +17,9 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 tauri = { version = "2", features = [] }
+# `uavcast-link:` deep links (Fleet Manager's "Open in MavCraft", a shared
+# link, a QR code). Cross-platform: registers the scheme and routes URLs.
+tauri-plugin-deep-link = "2"
 serde.workspace = true
 serde_json.workspace = true
 url = "2"

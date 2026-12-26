@@ -8,6 +8,7 @@
   "section": "{{brand}} directe verbinding",
   "sectionSummary": "Via 4G/5G met de Connect ID",
   "help": "Bereik een voertuig met {{brand}} via 4G/5G of een ander netwerk, zonder port forwarding of VPN. Open in {{brand}} Grondcontrolestations, zet Direct link aan en kopieer de Connect ID van het voertuig.",
+  "linkReady": "Een verbindingslink staat klaar om te controleren en te verbinden.",
   "connectId": "Connect ID",
   "idPlaceholder": "Plak de Connect ID van het voertuig",
   "badId": "Een Connect ID heeft 64 tekens, 0-9 en a-f.",

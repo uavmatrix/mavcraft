@@ -1721,6 +1721,8 @@ export const core = {
   uavlinkInfo: () => invoke<{ links: UavLink[] }>("uavlink_info"),
   uavlinkMyId: () => invoke<string>("uavlink_my_id"),
   uavlinkOpenDashboard: (id: string, title?: string) => invoke<void>("uavlink_open_dashboard", { id, title }),
+  /** A `uavcast-link:` deep link waiting since launch, or null. The shell holds it until the UI asks. */
+  uavlinkTakePendingLink: () => invoke<string | null>("uavlink_take_pending_link"),
   serialPorts: () => invoke<SerialPortInfo[]>("serial_ports"),
   /** `adopt`: the user picked this link for a vehicle, so the first vehicle heard there joins the fleet by itself. */
   /** `onlySysid`: a built-in simulator's link, where only that vehicle may ever join. */

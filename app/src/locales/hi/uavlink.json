@@ -8,6 +8,7 @@
   "section": "{{brand}} सीधा लिंक",
   "sectionSummary": "Connect ID द्वारा 4G/5G पर",
   "help": "{{brand}} चलाने वाले वाहन तक 4G/5G या किसी और नेटवर्क पर पहुँचें, बिना पोर्ट फ़ॉरवर्डिंग या VPN के। {{brand}} में Remote Access खोलें, उसे चालू करें और वाहन का Connect ID कॉपी करें।",
+  "linkReady": "एक कनेक्ट लिंक समीक्षा और कनेक्ट करने के लिए तैयार है।",
   "connectId": "Connect ID",
   "idPlaceholder": "वाहन का Connect ID चिपकाएँ",
   "badId": "Connect ID 64 अक्षरों का होता है, 0-9 और a-f।",

@@ -8,6 +8,7 @@
   "section": "{{brand}} 直接リンク",
   "sectionSummary": "Connect ID による 4G/5G 経由",
   "help": "ポート開放や VPN なしで、4G/5G やその他のネットワーク越しに {{brand}} を実行している機体へ接続します。{{brand}} でリモートアクセスを開き、オンにしてから、機体の Connect ID をコピーしてください。",
+  "linkReady": "接続リンクを確認して接続できます。",
   "connectId": "Connect ID",
   "idPlaceholder": "機体の Connect ID を貼り付け",
   "badId": "Connect ID は 64 文字で、0-9 と a-f で構成されます。",

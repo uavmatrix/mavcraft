@@ -8,6 +8,7 @@
   "section": "Pautan terus {{brand}}",
   "sectionSummary": "Melalui 4G/5G dengan ID Sambungan",
   "help": "Capai kenderaan yang menjalankan {{brand}} melalui 4G/5G atau rangkaian lain, tanpa pemajuan port atau VPN. Dalam {{brand}}, buka Akses Jauh, hidupkannya dan salin ID Sambungan kenderaan.",
+  "linkReady": "Pautan sambungan sedia untuk disemak dan disambungkan.",
   "connectId": "ID Sambungan",
   "idPlaceholder": "Tampal ID Sambungan kenderaan",
   "badId": "ID Sambungan ialah 64 aksara, 0-9 dan a-f.",

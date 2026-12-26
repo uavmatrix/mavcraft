@@ -8,6 +8,7 @@
   "section": "Legătură directă {{brand}}",
   "sectionSummary": "Prin 4G/5G prin Connect ID",
   "help": "Ajungi la un vehicul cu {{brand}} prin 4G/5G sau orice altă rețea, fără redirecționare de porturi sau VPN. În {{brand}}, deschide Stații la sol, pornește Legătură directă și copiază Connect ID al vehiculului.",
+  "linkReady": "Un link de conectare este gata de verificat și conectat.",
   "connectId": "Connect ID",
   "idPlaceholder": "Lipește Connect ID al vehiculului",
   "badId": "Un Connect ID are 64 de caractere, 0-9 și a-f.",
