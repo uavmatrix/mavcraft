@@ -55,6 +55,14 @@ targets:
         LSApplicationCategoryType: public.app-category.utilities
         CFBundleShortVersionString: 0.1.0
         CFBundleVersion: "0.1.0"
+        # `uavcast-link:` deep links (Fleet Manager's "Open in MavCraft", a
+        # shared link, a QR code). The link only fills a drone's Connect ID
+        # into the Add-vehicle panel; the user still confirms the connection.
+        CFBundleURLTypes:
+          - CFBundleURLName: com.uavmatrix.mavcraft.uavcast-link
+            CFBundleTypeRole: Viewer
+            CFBundleURLSchemes:
+              - uavcast-link
     entitlements:
       path: mavcraft_iOS/mavcraft_iOS.entitlements
     scheme:

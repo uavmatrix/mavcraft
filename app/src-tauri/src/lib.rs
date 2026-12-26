@@ -2582,8 +2582,11 @@ pub fn run() {
         // A second launch (a log double-clicked while the app runs) hands its
         // files to this instance and quits. Registered first, as the plugin asks.
         .plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {
+            // A `uavcast-link:` argument (Windows/Linux pass the scheme on the
+            // command line) fills the Connect ID in for the user to confirm.
+            uavlink::deliver_link_args(app, argv.iter().cloned());
             let files = open_files::files_in_args(&argv, std::path::Path::new(&cwd));
-            if files.is_empty() {
+            if files.is_empty() && !argv.iter().any(|a| a.starts_with("uavcast-link:")) {
                 if let Some(main) = app.get_webview_window("main") {
                     let _ = main.unminimize();
                     let _ = main.set_focus();
@@ -2608,6 +2611,10 @@ pub fn run() {
                 .build(),
         );
     builder
+        // `uavcast-link:` deep links (Fleet Manager's "Open in MavCraft", a
+        // shared link, a QR code) reach the app through this plugin, which also
+        // registers the scheme with the OS. Delivery to the UI is in uavlink.rs.
+        .plugin(tauri_plugin_deep_link::init())
         // USB capture devices (webcams, HDMI/analog grabbers) play through
         // the webview's own camera support: the OS capture stack hands
         // frames straight to a <video>, with nothing decoded here. Only our
@@ -2630,6 +2637,7 @@ pub fn run() {
         .manage(updates::Updates::default())
         .manage(review::ReviewState::default())
         .manage(open_files::OpenedFiles::default())
+        .manage(uavlink::PendingLink::default())
         .manage(notch::NotchState::default())
         .manage(sik::SikState::default())
         .manage(link_doctor::DoctorState::default())
@@ -2652,6 +2660,25 @@ pub fn run() {
             diag::init(app.handle());
             uavlink::init(app.handle());
             dialog::init(app.handle());
+            {
+                // `uavcast-link:` deep links. A link that launched the app
+                // (or arrives while it runs) fills the Connect ID into the
+                // Add-vehicle panel for the user to confirm; nothing connects.
+                use tauri_plugin_deep_link::DeepLinkExt;
+                // Dev and Linux builds aren't installed, so register the
+                // scheme for this executable at runtime. A no-op elsewhere.
+                #[cfg(any(windows, target_os = "linux"))]
+                let _ = app.deep_link().register_all();
+                // A link passed on the command line at first launch.
+                #[cfg(desktop)]
+                uavlink::deliver_link_args(app.handle(), std::env::args());
+                let handle = app.handle().clone();
+                app.deep_link().on_open_url(move |event| {
+                    for url in event.urls() {
+                        uavlink::deliver_link(&handle, url.as_str());
+                    }
+                });
+            }
             #[cfg(target_os = "ios")]
             {
                 ios::keep_awake();
@@ -2868,6 +2895,7 @@ pub fn run() {
             uavlink::uavlink_info,
             uavlink::uavlink_my_id,
             uavlink::uavlink_open_dashboard,
+            uavlink::uavlink_take_pending_link,
             diag::diag_status,
             diag::diag_ack_crash,
             diag::diag_ui_error,
@@ -3385,6 +3413,12 @@ pub fn run() {
             // macOS hands files opened in Finder to the running app, not on the command line.
             #[cfg(any(target_os = "macos", target_os = "ios"))]
             tauri::RunEvent::Opened { urls } => {
+                // A `uavcast-link:` URL fills the Connect ID in for the user to
+                // confirm (the deep-link plugin usually routes these, so this
+                // is a backstop); everything else is treated as a file to open.
+                for u in &urls {
+                    uavlink::deliver_link(app, u.as_str());
+                }
                 let files = urls
                     .iter()
                     .filter_map(|u| u.to_file_path().ok())

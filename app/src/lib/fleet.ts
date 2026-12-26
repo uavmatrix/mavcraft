@@ -105,6 +105,9 @@ interface FleetStore {
   dialog: Dialog;
   /** The Connections drawer's "Add vehicle" panel is open. */
   addDrone: boolean;
+  /** A Connect ID handed in by a `uavcast-link:` deep link, waiting in the
+   * "Add vehicle" panel for the user to review and confirm. Never auto-connects. */
+  addDronePrefill: { id: string; name: string } | null;
   /** New vehicles heard that are not in the fleet, waiting for the user to add them. */
   pairing: PairingState;
   /** New vehicles the user hid ("Not mine"), by `sysid@link`, for this session. */
@@ -147,6 +150,7 @@ export const useFleet = create<FleetStore>((set) => ({
   jobs: {},
   dialog: null,
   addDrone: false,
+  addDronePrefill: null,
   pairing: { candidates: [], free_sysid: 0, taken_sysids: [] },
   hidden: [],
   switching: null,

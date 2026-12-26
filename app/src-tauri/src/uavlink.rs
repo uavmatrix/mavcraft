@@ -1,11 +1,81 @@
 //! UAVcast direct link: this computer's Connect ID, the state of every drone
 //! link, and the drone's web dashboard in a window of its own.
 
+use std::sync::Mutex;
+
 use serde::Serialize;
-use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder};
 
 use crate::{io_err, CmdResult};
 use mavcraft_core::uavlink::{self, UavlinkInfo};
+
+/// A `uavcast-link:` deep link waiting for the UI. The front end drains it on
+/// start and whenever told, then fills the Connect ID into the "Add vehicle"
+/// panel for the user to review and confirm. Nothing connects from a link.
+#[derive(Default)]
+pub struct PendingLink(Mutex<Option<String>>);
+
+/// The event that nudges the front end to drain [`PendingLink`].
+const LINK_EVENT: &str = "uavcast-link";
+
+/// The Connect ID carried by a `uavcast-link:<64 hex>` URL, if it is well
+/// formed. An optional `?name=`, a `//` after the scheme and the internal
+/// `uavlink:` prefix are all tolerated; anything else returns `None`, so a
+/// stray argument or a malformed link never reaches the UI.
+fn link_connect_id(raw: &str) -> Option<&str> {
+    let rest = raw
+        .strip_prefix("uavcast-link:")
+        .or_else(|| raw.strip_prefix("uavlink:"))?;
+    let rest = rest.strip_prefix("//").unwrap_or(rest);
+    let id = rest.split(['?', '&', '#']).next().unwrap_or(rest).trim();
+    (id.len() == 64 && id.bytes().all(|b| b.is_ascii_hexdigit())).then_some(id)
+}
+
+/// Forward a `uavcast-link:` deep link to the main window: store it for the UI
+/// to drain and bring the window to the front. Ignores anything that is not a
+/// valid Connect ID. Safe before the UI has loaded — the link waits in
+/// [`PendingLink`] until the front end asks for it.
+pub fn deliver_link(app: &AppHandle, raw: &str) {
+    if link_connect_id(raw).is_none() {
+        return;
+    }
+    if let Some(state) = app.try_state::<PendingLink>() {
+        *state.0.lock().unwrap() = Some(raw.to_string());
+    }
+    if let Some(main) = app.get_webview_window("main") {
+        #[cfg(desktop)]
+        {
+            let _ = main.unminimize();
+            let _ = main.set_focus();
+        }
+        let _ = main.emit(LINK_EVENT, ());
+    } else {
+        let _ = app.emit(LINK_EVENT, ());
+    }
+}
+
+/// Deliver the first `uavcast-link:` argument on a command line — the link at
+/// first launch (Windows/Linux), or a second launch the single-instance plugin
+/// forwards. Program path and other arguments are left alone.
+pub fn deliver_link_args<I, S>(app: &AppHandle, args: I)
+where
+    I: IntoIterator<Item = S>,
+    S: AsRef<str>,
+{
+    if let Some(link) = args
+        .into_iter()
+        .find(|a| link_connect_id(a.as_ref()).is_some())
+    {
+        deliver_link(app, link.as_ref());
+    }
+}
+
+/// Take the waiting `uavcast-link:` deep link, if any. The front end calls this
+/// on start and when nudged by the `uavcast-link` event.
+#[tauri::command]
+pub fn uavlink_take_pending_link(pending: State<'_, PendingLink>) -> Option<String> {
+    pending.0.lock().unwrap().take()
+}
 
 /// Keep this computer's link identity with the app's data, so a drone's owner
 /// approves it once.
@@ -141,10 +211,45 @@ fn profile_id(id: &str) -> [u8; 16] {
 
 #[cfg(test)]
 mod tests {
+    use super::link_connect_id;
+
     #[test]
     fn profile_ids_differ_per_drone() {
         let a = super::profile_id(&"ab".repeat(32));
         assert_eq!(a, [0xab; 16]);
         assert_ne!(a, super::profile_id(&"cd".repeat(32)));
+    }
+
+    #[test]
+    fn accepts_a_well_formed_connect_link() {
+        let id = "ab".repeat(32);
+        assert_eq!(
+            link_connect_id(&format!("uavcast-link:{id}")),
+            Some(id.as_str())
+        );
+        assert_eq!(
+            link_connect_id(&format!("uavcast-link:{id}?name=DF3")),
+            Some(id.as_str())
+        );
+        assert_eq!(
+            link_connect_id(&format!("uavcast-link://{id}")),
+            Some(id.as_str())
+        );
+        assert_eq!(link_connect_id(&format!("uavlink:{id}")), Some(id.as_str()));
+    }
+
+    #[test]
+    fn rejects_anything_else() {
+        let id = "ab".repeat(32);
+        assert_eq!(link_connect_id(&id), None); // no scheme
+        assert_eq!(link_connect_id("uavcast-link:"), None); // empty
+        assert_eq!(link_connect_id("uavcast-link:nothex"), None);
+        assert_eq!(
+            link_connect_id(&format!("uavcast-link:{}", "ab".repeat(16))),
+            None
+        ); // too short
+        assert_eq!(link_connect_id(&format!("uavcast-link:{id}xx")), None); // too long
+        assert_eq!(link_connect_id("file:///tmp/log.bin"), None);
+        assert_eq!(link_connect_id(&format!("evil:{id}")), None);
     }
 }
