@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("./core", () => ({ core: {}, subscribeTraffic: vi.fn() }));
-vi.mock("../i18n", () => ({ default: { t: (k: string) => k } }));
-import { activeNetProvider, ageAlpha, altColor, emitterKey, fmtRelAlt, netConfig, netErrorText, netStatusText, targetDetail, trailRuns, worstThreat, type TrailPt } from "./traffic";
+vi.mock("../i18n", () => ({ default: { t: (k: string) => k, language: "en" } }));
+import { activeNetProvider, ageAlpha, altBoth, altColor, emitterKey, fadeStops, fmtRelAlt, netConfig, netErrorText, netStatusText, shownAlt, targetDetail, trailRuns, trails, updateTrails, worstThreat, type TrailPt } from "./traffic";
 import type { TrafficTarget } from "./core";
+import { UNIT_PRESETS } from "./units";
 import type { TFunction } from "i18next";
 
 const tgt = (p: Partial<TrafficTarget>): TrafficTarget => ({
@@ -11,6 +12,7 @@ const tgt = (p: Partial<TrafficTarget>): TrafficTarget => ({
   lat: 0,
   lon: 0,
   alt: 1000,
+  alt_baro: null,
   track: 90,
   speed: 100,
   climb: 0,
@@ -43,9 +45,20 @@ describe("traffic helpers", () => {
     expect(fmtRelAlt(null)).toBe("—");
   });
 
-  it("shows age in the label once a target is getting old", () => {
-    expect(targetDetail(tgt({}))).toBe("1000 m · 90°");
-    expect(targetDetail(tgt({ age_ms: 12_400, track: null }))).toBe("1000 m · 12 s");
+  it("shows metres and feet, and age once a target is getting old", () => {
+    expect(targetDetail(tgt({}))).toBe("1000 m · 3,281 ft");
+    expect(targetDetail(tgt({ age_ms: 12_400 }))).toBe("1000 m · 3,281 ft · 12 s");
+    expect(targetDetail(tgt({ alt: null }))).toBe("—");
+    expect(altBoth(1000, UNIT_PRESETS.aviation)).toEqual(["3,281 ft", "1000 m"]);
+    expect(altBoth(7780, UNIT_PRESETS.metric, 9601)).toEqual(["7780–9601 m", "25,525–31,499 ft"]);
+  });
+
+  it("names high aircraft by pressure altitude and low ones by their real height", () => {
+    expect(shownAlt({ alt: 13_068, alt_baro: 12_497 })).toEqual({ m: 12_497, baro: true });
+    expect(shownAlt({ alt: 300, alt_baro: 80 })).toEqual({ m: 300, baro: false });
+    // All there is.
+    expect(shownAlt({ alt: 80, alt_baro: 80 })).toEqual({ m: 80, baro: true });
+    expect(shownAlt({ alt: null, alt_baro: null })).toBeNull();
   });
 
   it("picks the highest threat, then the nearest", () => {
@@ -58,15 +71,46 @@ describe("traffic helpers", () => {
 });
 
 describe("trail colours", () => {
-  const pt = (alt: number | null, ageS: number, ground = false): TrailPt => ({ lat: ageS / 1000, lon: 0, alt, ground, t: 1_000_000 - ageS * 1000 });
+  const pt = (alt: number | null, ageS: number, ground = false): TrailPt => ({ lat: ageS / 1000, lon: 0, alt, level: alt, ground, t: 1_000_000 - ageS * 1000 });
 
-  it("changes along the climb, each run starting where the last one ended", () => {
-    const runs = trailRuns([pt(null, 300, true), pt(50, 200), pt(150, 100), pt(160, 50)], tgt({ alt: 170 }), true, 1_000_000);
-    expect(runs.map((r) => r.color)).toEqual([altColor(0), altColor(150)]);
-    expect(runs.map((r) => r.pts.length)).toEqual([2, 4]);
-    expect(runs[1].pts[0]).toBe(runs[0].pts[1]);
-    expect(runs.every((r) => r.alpha === 1)).toBe(true);
-    expect(runs[1].pts[runs[1].pts.length - 1]).toMatchObject({ lat: 0, lon: 0, alt: 170 });
+  it("fades along a steady climb, through each step's own colour in its middle", () => {
+    // 100 m of climb per step from 200 to 400 m: yellow, lime, then greener.
+    const stops = fadeStops([{ level: 200, ground: false }, { level: 400, ground: false }], [0, 200]);
+    expect(stops).toEqual([
+      { at: 0, color: "#ffea00" },
+      { at: 50, color: "#ffea00" },
+      { at: 100, color: "#f8f500" },
+      { at: 150, color: "#f0ff00" },
+      { at: 200, color: "#f0ff00" },
+    ]);
+  });
+
+  it("keeps cruise in its step's exact colour and blends only beside the climb", () => {
+    // 10 km of climb over two steps, then 100 km level at FL410.
+    const p = [11_000, 12_497, 12_497].map((level) => ({ level, ground: false }));
+    const stops = fadeStops(p, [0, 10, 110]);
+    const cruise = stops.filter((s) => s.color === "#d800ff");
+    expect(cruise[0].at).toBeLessThan(10);
+    expect(cruise[cruise.length - 1].at).toBe(110);
+  });
+
+  it("cuts the trail into close shades, each run starting where the last one ended", () => {
+    const runs = trailRuns([pt(4000, 300), pt(900, 100)], tgt({ alt: 420 }), true, 1_000_000);
+    expect(runs.length).toBeGreaterThan(20);
+    const ch = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+    runs.slice(1).forEach((r, i) => {
+      expect(r.pts[0]).toBe(runs[i].pts[runs[i].pts.length - 1]);
+      expect(Math.max(...ch(r.color).map((v, k) => Math.abs(v - ch(runs[i].color)[k])))).toBeLessThanOrEqual(12);
+    });
+    const back = (r: (typeof runs)[number]) => r.pts[r.pts.length - 1];
+    expect(back(runs[runs.length - 1])).toMatchObject({ lat: 0, lon: 0, alt: 420 });
+    // Heights are cut with the line, for 3D.
+    expect(back(runs[0]).alt).toBeLessThan(4000);
+  });
+
+  it("is one white run on the ground and keeps level flight in one run", () => {
+    expect(trailRuns([pt(null, 300, true), pt(1500, 200, true)], tgt({ alt: 1500, on_ground: true }), true, 1_000_000)).toMatchObject([{ color: "#ffffff" }]);
+    expect(trailRuns([pt(9040, 300), pt(9050, 200)], tgt({ alt: 9060 }), true, 1_000_000)).toHaveLength(1);
   });
 
   it("draws only the recent part of an unselected aircraft's trail, fading to its tail", () => {
@@ -80,7 +124,7 @@ describe("trail colours", () => {
   });
 
   it("steps from white near the ground to red, grey when the altitude isn't known", () => {
-    expect(altColor(0)).toBe("#ffffff");
+    expect(altColor(-20)).toBe("#ffffff");
     expect(altColor(99)).toBe("#ffffff");
     expect(altColor(100)).toBe("#ffe062");
     expect(altColor(1000)).toBe("#00ff0c");
@@ -88,6 +132,17 @@ describe("trail colours", () => {
     expect(altColor(14_000)).toBe("#ff0000");
     expect(altColor(null)).toBe(altColor(Number.NaN));
     expect(altColor(null)).not.toBe(altColor(0));
+  });
+
+  it("colours by pressure altitude, as flight trackers do, and keeps the GPS height for 3D", () => {
+    // Cruising at FL410 (12 497 m) while GPS says 13 100 m: purple, not red.
+    const now = 1_000_000;
+    trails.clear();
+    updateTrails([tgt({ alt: 13_100, alt_baro: 12_497 })], now - 5000);
+    const runs = trailRuns(trails.get("ABCDEF")!, tgt({ alt: 13_090, alt_baro: 12_497, lat: 0.1 }), true, now);
+    expect(runs.map((r) => r.color)).toEqual(["#d800ff"]);
+    expect(runs[0].pts.map((p) => p.alt)).toEqual([13_100, 13_090]);
+    trails.clear();
   });
 });
 

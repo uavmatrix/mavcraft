@@ -4048,6 +4048,7 @@
     "tip": {
       "icao": "ICAO",
       "alt": "Taas",
+      "altBaro": "Taas sa barometer",
       "dalt": "Kamag-anak",
       "dist": "Layo",
       "speed": "Ground speed",

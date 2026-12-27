@@ -4130,6 +4130,7 @@
     "tip": {
       "icao": "ICAO",
       "alt": "Wysokość",
+      "altBaro": "Wys. barometryczna",
       "dalt": "Względna",
       "dist": "Odległość",
       "speed": "Prędkość nad ziemią",

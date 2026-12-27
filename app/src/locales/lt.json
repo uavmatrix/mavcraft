@@ -4132,6 +4132,7 @@
     "tip": {
       "icao": "ICAO",
       "alt": "Aukštis",
+      "altBaro": "Barometrinis aukštis",
       "dalt": "Santykinis",
       "dist": "Atstumas",
       "speed": "Greitis žemės atžvilgiu",

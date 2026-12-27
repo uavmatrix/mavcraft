@@ -7,6 +7,8 @@ import { core, subscribeTraffic, type AdsbSource, type NetConfig, type NetProvid
 import { fmtDistance } from "./geo";
 import { live, useApp, type Settings } from "./store";
 import { isolate } from "./bidi";
+import { locale } from "./locale";
+import { fixed, prefs, type UnitPrefs } from "./units";
 
 /** Fully drawn until this age, then fading to `MIN_ALPHA` when the core drops it (60 s). */
 export const FADE_FROM_MS = 10_000;
@@ -34,6 +36,8 @@ export interface TrailPt {
   lat: number;
   lon: number;
   alt: number | null;
+  /** The altitude that colours it: pressure altitude, as on flight trackers, else `alt`. */
+  level: number | null;
   /** On the ground, where the reported altitude is missing or means little. */
   ground: boolean;
   /** performance.now() time of the fix. */
@@ -47,6 +51,8 @@ const TRAIL_KEEP_MS = 10 * 60_000;
 const TRAIL_MAX = 1200;
 export const TRAIL_DRAW_MS = 40_000;
 
+const levelOf = (t: TrafficTarget) => t.alt_baro ?? t.alt;
+
 /** Add each target's position to its trail when it moved; forget aircraft that are gone. */
 export function updateTrails(targets: TrafficTarget[], now = performance.now()) {
   const seen = new Set<string>();
@@ -56,7 +62,7 @@ export function updateTrails(targets: TrafficTarget[], now = performance.now()) 
     if (!tr) trails.set(t.icao, (tr = []));
     const last = tr[tr.length - 1];
     if (last && Math.abs(last.lat - t.lat) + Math.abs(last.lon - t.lon) < 2e-6) continue;
-    tr.push({ lat: t.lat, lon: t.lon, alt: t.alt, ground: t.on_ground, t: now - t.age_ms });
+    tr.push({ lat: t.lat, lon: t.lon, alt: t.alt, level: levelOf(t), ground: t.on_ground, t: now - t.age_ms });
     if (tr.length > TRAIL_MAX || now - tr[0].t > TRAIL_KEEP_MS) {
       const cut = tr.findIndex((p) => now - p.t <= TRAIL_KEEP_MS);
       tr.splice(0, Math.max(cut < 0 ? tr.length - 1 : cut, tr.length - TRAIL_MAX));
@@ -82,11 +88,78 @@ const ALT_COLORS: readonly (readonly [number, string])[] = [
   [-Infinity, "#ffffff"],
 ];
 const ALT_UNKNOWN = "#a1a1aa";
+const WHITE = ALT_COLORS.length - 1;
 
-/** Trail colour at an altitude (m MSL). */
-export function altColor(alt: number | null): string {
-  if (alt === null || !Number.isFinite(alt)) return ALT_UNKNOWN;
-  return ALT_COLORS.find(([from]) => alt >= from)![1];
+/** What colours a trail point: its altitude, or being on the ground. */
+type Level = Pick<TrailPt, "level" | "ground">;
+
+const stepOf = (level: number) => ALT_COLORS.findIndex(([from]) => level >= from);
+
+/** Colour at a pressure altitude (m). */
+export function altColor(level: number | null): string {
+  return level === null || !Number.isFinite(level) ? ALT_UNKNOWN : ALT_COLORS[stepOf(level)][1];
+}
+
+const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+/** The colour `f` of the way from one to another. */
+function mix(from: string, to: string, f: number): string {
+  if (from === to) return from;
+  const b = rgb(to);
+  return "#" + rgb(from).map((a, i) => Math.round(a + (b[i] - a) * f).toString(16).padStart(2, "0")).join("");
+}
+
+/** Where a trail has which colour, blending evenly from each stop to the next. */
+export interface FadeStop {
+  at: number;
+  color: string;
+}
+
+/**
+ * Colours along a trail whose points lie at `at` (rising: distance or time).
+ * A stretch within one altitude step has that step's exact colour, so level
+ * flight looks as it does on Flightradar24. Around each change of step the two
+ * colours blend, over half the shorter of the two stretches on either side: a
+ * steady climb fades all the way.
+ */
+export function fadeStops(pts: readonly Level[], at: readonly number[]): FadeStop[] {
+  const runs: { from: number; to: number; color: string }[] = [];
+  const add = (from: number, to: number, color: string) => {
+    if (to <= from) return;
+    const last = runs[runs.length - 1];
+    if (last?.color === color) last.to = to;
+    else runs.push({ from, to, color });
+  };
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1];
+    const b = pts[i];
+    const s = at[i - 1];
+    const e = at[i];
+    if (a.level === null || b.level === null || a.ground || b.ground) {
+      // No climb to follow: the colour of where it leads.
+      add(s, e, b.ground ? ALT_COLORS[WHITE][1] : altColor(b.level));
+      continue;
+    }
+    // Every step passed on the way, so far apart points fade right too.
+    const end = stepOf(b.level);
+    let from = s;
+    for (let n = stepOf(a.level); n !== end; n += n < end ? 1 : -1) {
+      const edge = ALT_COLORS[n < end ? n : n - 1][0];
+      const cut = s + ((edge - a.level) / (b.level - a.level)) * (e - s);
+      add(from, cut, ALT_COLORS[n][1]);
+      from = cut;
+    }
+    add(from, e, ALT_COLORS[end][1]);
+  }
+  const stops: FadeStop[] = [];
+  runs.forEach((r, i) => {
+    const prev = runs[i - 1];
+    const next = runs[i + 1];
+    const len = r.to - r.from;
+    if (prev) stops.push({ at: r.from, color: mix(prev.color, r.color, 0.5) });
+    stops.push({ at: r.from + (prev ? Math.min(len, prev.to - prev.from) / 2 : 0), color: r.color });
+    stops.push({ at: r.to - (next ? Math.min(len, next.to - next.from) / 2 : 0), color: r.color });
+  });
+  return stops;
 }
 
 /** A stretch of trail in one colour and opacity, oldest point first. Neighbours share their end point. */
@@ -102,26 +175,66 @@ const TAIL_STEPS = [
   [(TRAIL_DRAW_MS * 2) / 3, 0.45],
   [TRAIL_DRAW_MS, 0.2],
 ] as const;
+/** Blends are drawn in pieces whose colours differ this little (of 255) per channel. */
+const SHADE = 10;
 
 /**
- * The trail to draw behind an aircraft, up to where it is now, split where the
- * colour changes: all of it when selected, else the recent part, fading.
+ * The trail to draw behind an aircraft, up to where it is now, in pieces of one
+ * colour: all of it when selected, else the recent part, fading out.
  */
 export function trailRuns(tr: readonly TrailPt[], t: TrafficTarget, selected: boolean, now = performance.now()): TrailRun[] {
-  const runs: TrailRun[] = [];
   const base = selected ? 1 : ageAlpha(t.age_ms);
+  // The points to draw, how far along the trail each is, and the opacity from it to the next.
+  const pts: Omit<TrailPt, "t">[] = [];
+  const at: number[] = [];
+  const alphas: number[] = [];
+  const kx = Math.cos((t.lat * Math.PI) / 180);
+  const push = (p: Omit<TrailPt, "t">, alpha: number) => {
+    const last = pts[pts.length - 1];
+    const d = last ? Math.hypot(p.lat - last.lat, (p.lon - last.lon) * kx) : 0;
+    if (last && d === 0) return;
+    pts.push(p);
+    at.push(last ? at[at.length - 1] + d : 0);
+    alphas.push(alpha);
+  };
+  for (const p of tr) {
+    const step = selected ? 1 : TAIL_STEPS.find(([until]) => now - p.t <= until)?.[1];
+    if (step !== undefined) push(p, step * base);
+  }
+  push({ lat: t.lat, lon: t.lon, alt: t.alt, level: levelOf(t), ground: t.on_ground }, base);
+  if (pts.length < 2) return [];
+
+  // The blends as pieces of one colour, each up to `to`.
+  const pieces: { to: number; color: string }[] = [];
+  const stops = fadeStops(pts, at);
+  for (let i = 1; i < stops.length; i++) {
+    const a = stops[i - 1];
+    const b = stops[i];
+    if (b.at <= a.at) continue;
+    const c = rgb(b.color);
+    const n = Math.max(1, Math.ceil(Math.max(...rgb(a.color).map((v, k) => Math.abs(v - c[k]))) / SHADE));
+    for (let k = 1; k <= n; k++) pieces.push({ to: a.at + ((b.at - a.at) * k) / n, color: mix(a.color, b.color, (k - 0.5) / n) });
+  }
+
+  const runs: TrailRun[] = [];
   let run: TrailRun | null = null;
-  for (let i = 0; i < tr.length; i++) {
-    const a = tr[i];
-    const step = selected ? 1 : TAIL_STEPS.find(([until]) => now - a.t <= until)?.[1];
-    if (step === undefined) continue;
-    // Each stretch has the colour of the altitude it leads to.
-    const b = i + 1 < tr.length ? tr[i + 1] : { lat: t.lat, lon: t.lon, alt: t.alt, ground: t.on_ground };
-    if (b.lat === a.lat && b.lon === a.lon) continue;
-    const color = altColor(b.ground ? 0 : b.alt);
-    const alpha = step * base;
-    if (!run || run.color !== color || run.alpha !== alpha) runs.push((run = { color, alpha, pts: [a] }));
-    run.pts.push(b);
+  const add = (from: TrailRun["pts"][number], to: TrailRun["pts"][number], color: string, alpha: number) => {
+    if (!run || run.color !== color || run.alpha !== alpha) runs.push((run = { color, alpha, pts: [from] }));
+    run.pts.push(to);
+  };
+  let k = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1];
+    const b = pts[i];
+    let from: TrailRun["pts"][number] = a;
+    for (; k < pieces.length - 1 && pieces[k].to < at[i]; k++) {
+      const f = (pieces[k].to - at[i - 1]) / (at[i] - at[i - 1]);
+      if (f <= 0) continue;
+      const cut = { lat: a.lat + (b.lat - a.lat) * f, lon: a.lon + (b.lon - a.lon) * f, alt: a.alt === null || b.alt === null ? null : a.alt + (b.alt - a.alt) * f };
+      add(from, cut, pieces[k].color, alphas[i - 1]);
+      from = cut;
+    }
+    add(from, b, pieces[k].color, alphas[i - 1]);
   }
   return runs;
 }
@@ -141,11 +254,44 @@ export function fmtRelAlt(dalt: number | null): string {
   return isolate(`${v > 0 ? "+" : v < 0 ? "−" : "±"}${Math.abs(v)} m`);
 }
 
-/** Second label line: altitude, heading and, once it is getting old, age. */
+/** From this pressure altitude (m) aircraft fly flight levels, far above any drone. */
+const FLIGHT_LEVELS = 3000;
+
+/**
+ * The altitude to name an aircraft by. High up that is its pressure altitude,
+ * as pilots and flight trackers do. Lower down it is the real height above sea
+ * level when known, the one to compare with a drone's: pressure altitude is off
+ * by up to a few hundred metres with the weather.
+ */
+export function shownAlt(t: Pick<TrafficTarget, "alt" | "alt_baro">): { m: number; baro: boolean } | null {
+  const baro = t.alt_baro ?? null;
+  if (baro !== null && (t.alt === null || t.alt === baro || baro >= FLIGHT_LEVELS)) return { m: baro, baro: true };
+  return t.alt === null ? null : { m: t.alt, baro: false };
+}
+
+/** An altitude (or a range) in metres and in feet, the chosen altitude unit first: ["12497 m", "41,000 ft"]. */
+export function altBoth(from: number, u: UnitPrefs = prefs(), to = from): [string, string] {
+  const text = (show: (m: number) => string, unit: string) => {
+    const [a, b] = [show(from), show(to)];
+    return isolate(`${a === b ? a : `${a}–${b}`} ${unit}`);
+  };
+  const metres = text((m) => fixed(m, 0), "m");
+  const feet = text((m) => Number(fixed(m / 0.3048, 0)).toLocaleString(locale()), "ft");
+  return u.alt === "ft" ? [feet, metres] : [metres, feet];
+}
+
+/** Text key naming the kind of altitude. */
+export const altKey = (a: { baro: boolean } | null) => (!a ? "adsb.tip.alt" : a.baro ? "adsb.tip.altBaro" : "status.f.gpsAlt");
+
+/** "12497 m · 41,000 ft", or a dash. */
+export function fmtShownAlt(t: Pick<TrafficTarget, "alt" | "alt_baro">): string {
+  const a = shownAlt(t);
+  return a ? altBoth(a.m).join(" · ") : "—";
+}
+
+/** Second label line: altitude and, once it is getting old, age. */
 export function targetDetail(t: TrafficTarget): string {
-  const parts: string[] = [];
-  parts.push(t.alt === null ? "— m" : isolate(`${Math.round(t.alt)} m`));
-  if (t.track !== null) parts.push(isolate(`${Math.round(t.track)}°`));
+  const parts = [fmtShownAlt(t)];
   if (t.age_ms >= 3000) parts.push(isolate(`${Math.round(t.age_ms / 1000)} s`));
   return parts.join(" · ");
 }

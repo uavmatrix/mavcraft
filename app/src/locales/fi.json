@@ -4048,6 +4048,7 @@
     "tip": {
       "icao": "ICAO",
       "alt": "Korkeus",
+      "altBaro": "Barometrikorkeus",
       "dalt": "Suhteellinen",
       "dist": "Etäisyys",
       "speed": "Maannopeus",

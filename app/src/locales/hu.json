@@ -4048,6 +4048,7 @@
     "tip": {
       "icao": "ICAO",
       "alt": "Magasság",
+      "altBaro": "Barometrikus mag.",
       "dalt": "Relatív",
       "dist": "Távolság",
       "speed": "Talajsebesség",

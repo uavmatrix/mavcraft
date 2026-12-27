@@ -4029,6 +4029,7 @@
     "tip": {
       "icao": "ICAO",
       "alt": "Ketinggian",
+      "altBaro": "Ketinggian baro.",
       "dalt": "Relatif",
       "dist": "Jarak",
       "speed": "Kelajuan darat",

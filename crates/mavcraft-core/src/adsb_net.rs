@@ -220,6 +220,8 @@ pub struct NetAc {
     pub lon: f64,
     /// m, GNSS height when known, else barometric.
     pub alt: Option<f32>,
+    /// Pressure altitude, m.
+    pub alt_baro: Option<f32>,
     pub track: Option<f32>,
     /// m/s.
     pub speed: Option<f32>,
@@ -302,6 +304,7 @@ pub fn parse_response(body: &[u8]) -> Result<Vec<NetAc>, String> {
             lat,
             lon,
             alt: fin(a.alt_geom).or(fin(baro)).map(|v| v * FT),
+            alt_baro: fin(baro).map(|v| v * FT),
             track: fin(a.track).or(fin(a.true_heading)),
             speed: fin(a.gs).map(|v| v * KT),
             climb: fin(a.geom_rate).or(fin(a.baro_rate)).map(|v| v * FT / 60.0),
@@ -657,6 +660,7 @@ mod tests {
             (a.alt.unwrap() - 35500.0 * FT).abs() < 0.1,
             "geometric altitude first"
         );
+        assert!((a.alt_baro.unwrap() - 35000.0 * FT).abs() < 0.1);
         assert!((a.speed.unwrap() - 450.2 * KT).abs() < 0.01);
         assert!((a.climb.unwrap() + 640.0 * FT / 60.0).abs() < 0.01);
         assert_eq!(a.squawk, Some(2341));
@@ -666,6 +670,7 @@ mod tests {
         assert_eq!(t.icao, 0x2A0B1C | NON_ICAO_BIT);
         assert!(t.on_ground);
         assert_eq!(t.alt, None);
+        assert_eq!(t.alt_baro, None);
         assert_eq!(v[2].emitter, 7);
         assert!((v[2].alt.unwrap() - 1500.0 * FT).abs() < 0.1);
         // adsb.fi v2 shape.

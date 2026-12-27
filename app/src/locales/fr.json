@@ -4089,6 +4089,7 @@
     "tip": {
       "icao": "ICAO",
       "alt": "Altitude",
+      "altBaro": "Alt. barométrique",
       "dalt": "Relative",
       "dist": "Distance",
       "speed": "Vitesse sol",

@@ -4129,6 +4129,7 @@
     "tip": {
       "icao": "ICAO",
       "alt": "Výška",
+      "altBaro": "Barometrická výška",
       "dalt": "Relativní",
       "dist": "Vzdálenost",
       "speed": "Rychlost nad zemí",
