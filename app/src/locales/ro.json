@@ -4089,6 +4089,7 @@
     "tip": {
       "icao": "ICAO",
       "alt": "Altitudine",
+      "altBaro": "Alt. barometrică",
       "dalt": "Relativă",
       "dist": "Distanță",
       "speed": "Viteză față de sol",

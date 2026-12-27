@@ -4089,6 +4089,7 @@
     "tip": {
       "icao": "ICAO",
       "alt": "Quota",
+      "altBaro": "Quota barometrica",
       "dalt": "Relativa",
       "dist": "Distanza",
       "speed": "Velocità al suolo",

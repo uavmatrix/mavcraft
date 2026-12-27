@@ -73,7 +73,7 @@ import type { Vec3 } from "../../lib/synthView";
 import { blockAt, deliveryBlocks } from "../../lib/delivery";
 import type { TrailPoint } from "../../lib/trailLine";
 import { Trail3D } from "./trail3d";
-import type { TrailRun } from "../../lib/traffic";
+import { fmtShownAlt, targetName, type TrailRun } from "../../lib/traffic";
 import { Route3D, ROUTE_AHEAD, ROUTE_HIT } from "./route3d";
 import { routePieces } from "../../lib/routePieces";
 import { wpState, type MissionProgress } from "../../lib/missionProgress";
@@ -1593,7 +1593,7 @@ export class Scene3D {
           e.b.image = svgImage(ic).src;
         }
         e.b.rotation = -CMath.toRadians(t.track ?? 0) + this.widget.scene.camera.heading;
-        e.l.text = `${t.callsign || t.icao} ${Math.round(t.alt)} m`;
+        e.l.text = `${targetName(t)} ${fmtShownAlt(t)}`;
         for (const r of trail(t)) lines = this.trafficLine(lines, r);
       }
     }

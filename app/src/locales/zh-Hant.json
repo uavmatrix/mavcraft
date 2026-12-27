@@ -4026,6 +4026,7 @@
     "tip": {
       "icao": "ICAO",
       "alt": "高度",
+      "altBaro": "氣壓高度",
       "dalt": "相對高度",
       "dist": "距離",
       "speed": "地速",

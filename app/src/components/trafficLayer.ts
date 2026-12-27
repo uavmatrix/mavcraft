@@ -6,7 +6,7 @@
 //
 // Look: filled top-down silhouettes in one bright colour, shaped and sized by
 // the ADS-B emitter category and rotated to the track; a short trail fading
-// behind each aircraft, coloured by altitude along the way; compact callsign tags when zoomed
+// behind each aircraft, its colour flowing with the altitude; compact callsign tags when zoomed
 // in. Click an aircraft to select it: its whole trail is drawn and the details
 // panel opens. Proximity threats keep their own colours on top.
 import L from "leaflet";
@@ -14,8 +14,7 @@ import i18n from "../i18n";
 import type { TrafficTarget } from "../lib/core";
 import { fmtDistance } from "../lib/geo";
 import { live, useApp } from "../lib/store";
-import { GROUND_COLOR, THREAT_COLOR, ageAlpha, fmtRelAlt, targetName, trailRuns, trails, type TrailRun } from "../lib/traffic";
-import { isolate } from "../lib/bidi";
+import { GROUND_COLOR, THREAT_COLOR, ageAlpha, altBoth, altKey, fmtRelAlt, shownAlt, targetDetail, targetName, trailRuns, trails, type TrailRun } from "../lib/traffic";
 
 // ---------------------------------------------------------------- silhouettes
 // Our own drawings, nose up (north), centred on 0,0, about 24 px across at scale 1.
@@ -184,6 +183,8 @@ export function addTrafficLayer(map: L.Map, opts: TrafficOptions) {
       ctx.stroke();
     }
     ctx.lineWidth = selected ? 3 : 1.6;
+    // See-through runs would show a dot where round ends overlap.
+    ctx.lineCap = selected ? "round" : "butt";
     for (const r of runs) {
       ctx.globalAlpha = r.alpha;
       ctx.strokeStyle = r.color;
@@ -191,6 +192,7 @@ export function addTrafficLayer(map: L.Map, opts: TrafficOptions) {
       path(r);
       ctx.stroke();
     }
+    ctx.lineCap = "round";
   };
 
   const tag = (t: TrafficTarget, x: number, y: number, color: string, detail: boolean, selected: boolean) => {
@@ -201,7 +203,7 @@ export function addTrafficLayer(map: L.Map, opts: TrafficOptions) {
       tw = ctx.measureText(name).width;
       widths.set(name, tw);
     }
-    const line2 = detail ? `${t.alt === null ? "—" : Math.round(t.alt)} m${t.age_ms >= 3000 ? ` · ${isolate(`${Math.round(t.age_ms / 1000)} s`)}` : ""}` : "";
+    const line2 = detail ? targetDetail(t) : "";
     ctx.font = "500 9px 'JetBrains Mono', ui-monospace, monospace";
     const w2 = line2 ? ctx.measureText(line2).width : 0;
     const bw = Math.max(tw, w2) + 8;
@@ -412,9 +414,11 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`
 /** Hover card: the essentials; the details panel has the rest. */
 function tipHtml(t: TrafficTarget, selectable: boolean): string {
   const color = t.on_ground ? GROUND_COLOR : THREAT_COLOR[t.threat];
-  const row = (k: string, v: string) => `<span>${esc(i18n.t(`adsb.tip.${k}`))}</span><b>${v}</b>`;
+  const line = (label: string, v: string) => `<span>${esc(i18n.t(label))}</span><b>${v}</b>`;
+  const row = (k: string, v: string) => line(`adsb.tip.${k}`, v);
+  const alt = shownAlt(t);
   const rows = [
-    row("alt", t.alt === null ? "—" : isolate(`${Math.round(t.alt)} m`)),
+    line(altKey(alt), alt ? altBoth(alt.m).join("<br>") : "—"),
     t.dalt !== null ? row("dalt", fmtRelAlt(t.dalt)) : "",
     t.dist !== null ? row("dist", fmtDistance(t.dist)) : "",
     t.speed !== null ? row("speed", `${Math.round(t.speed / 0.514444)} kt`) : "",

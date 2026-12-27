@@ -4047,6 +4047,7 @@
     "tip": {
       "icao": "ICAO",
       "alt": "Höjd",
+      "altBaro": "Barometrisk höjd",
       "dalt": "Relativ",
       "dist": "Avstånd",
       "speed": "Markhastighet",

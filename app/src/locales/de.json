@@ -4048,6 +4048,7 @@
     "tip": {
       "icao": "ICAO",
       "alt": "Höhe",
+      "altBaro": "Barometr. Höhe",
       "dalt": "Relativ",
       "dist": "Entfernung",
       "speed": "Bodengeschwindigkeit",

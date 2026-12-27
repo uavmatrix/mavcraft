@@ -4029,6 +4029,7 @@
     "tip": {
       "icao": "ICAO",
       "alt": "고도",
+      "altBaro": "기압 고도",
       "dalt": "상대 고도",
       "dist": "거리",
       "speed": "대지속도",

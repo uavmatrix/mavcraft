@@ -853,6 +853,8 @@ export interface TrafficTarget {
   lon: number;
   /** m MSL. */
   alt: number | null;
+  /** Pressure altitude, m, when the source reports it: what flight trackers show. Equal to `alt` when it is all there is. */
+  alt_baro: number | null;
   track: number | null;
   speed: number | null;
   climb: number | null;

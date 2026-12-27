@@ -13,7 +13,9 @@ use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
-use mavlink::dialects::ardupilotmega::{AdsbFlags, ADSB_VEHICLE_DATA, COLLISION_DATA};
+use mavlink::dialects::ardupilotmega::{
+    AdsbAltitudeType, AdsbFlags, ADSB_VEHICLE_DATA, COLLISION_DATA,
+};
 use serde::{Deserialize, Serialize};
 
 /// Targets not heard from for this long are dropped.
@@ -92,6 +94,8 @@ struct Target {
     has_pos: bool,
     /// m above mean sea level.
     alt: Option<f32>,
+    /// Pressure altitude (m) from the same report as `alt`, when it has one.
+    alt_baro: Option<f32>,
     /// Track over ground, degrees.
     track: Option<f32>,
     /// Ground speed, m/s.
@@ -116,6 +120,7 @@ impl Target {
             lon: 0.0,
             has_pos: false,
             alt: None,
+            alt_baro: None,
             track: None,
             speed: None,
             climb: None,
@@ -152,6 +157,10 @@ pub struct TargetView {
     pub lon: f64,
     /// m MSL.
     pub alt: Option<f32>,
+    /// Pressure altitude, m: what air traffic control and flight trackers show.
+    /// Equal to `alt` when it is all there is. Only for show; distances and
+    /// threats use `alt`.
+    pub alt_baro: Option<f32>,
     /// Degrees.
     pub track: Option<f32>,
     /// m/s.
@@ -252,7 +261,10 @@ impl Traffic {
         if !a.callsign.is_empty() {
             t.callsign = a.callsign.clone();
         }
-        t.alt = a.alt.or(t.alt);
+        if a.alt.is_some() {
+            t.alt = a.alt;
+            t.alt_baro = a.alt_baro;
+        }
         t.track = a.track.or(t.track);
         t.speed = a.speed.or(t.speed);
         t.climb = a.climb.or(t.climb);
@@ -285,7 +297,10 @@ impl Traffic {
         // Empty when the owner chose no ident or names are off: drop any
         // name another source gave this address too.
         t.callsign = name.to_string();
-        t.alt = f.alt.or(t.alt);
+        if f.alt.is_some() {
+            t.alt = f.alt;
+            t.alt_baro = None;
+        }
         t.track = f.track.or(t.track);
         t.speed = f.speed.or(t.speed);
         t.climb = f.climb.or(t.climb);
@@ -325,6 +340,8 @@ impl Traffic {
         }
         if f.contains(AdsbFlags::ADSB_FLAGS_VALID_ALTITUDE) {
             t.alt = Some(m.altitude as f32 / 1000.0);
+            t.alt_baro = (m.altitude_type == AdsbAltitudeType::ADSB_ALTITUDE_TYPE_PRESSURE_QNH)
+                .then_some(m.altitude as f32 / 1000.0);
         }
         if f.contains(AdsbFlags::ADSB_FLAGS_VALID_HEADING) {
             t.track = Some(m.heading as f32 / 100.0);
@@ -380,6 +397,7 @@ impl Traffic {
         }
         if let Some(a) = m.alt {
             t.alt = Some(a);
+            t.alt_baro = Some(a);
         }
         if let Some(v) = m.speed {
             t.speed = Some(v);
@@ -441,6 +459,7 @@ impl Traffic {
                 lat: t.lat,
                 lon: t.lon,
                 alt: t.alt,
+                alt_baro: t.alt_baro,
                 track: t.track,
                 speed: t.speed,
                 climb: t.climb,
@@ -1153,6 +1172,37 @@ mod tests {
     }
 
     #[test]
+    fn pressure_altitude_is_for_show_only() {
+        // FL410 by the aircraft's altimeter, 13 100 m by GPS.
+        let body =
+            br#"{"ac":[{"hex":"899102","lat":59.9,"lon":10.7,"alt_baro":41000,"alt_geom":42979}]}"#;
+        let a = &crate::adsb_net::parse_response(body).unwrap()[0];
+        let mut t = Traffic::default();
+        let now = Instant::now();
+        t.merge_net(a, now);
+        let own = Own {
+            lat: 59.9,
+            lon: 10.7,
+            alt: 13_000.0,
+            vn: 0.0,
+            ve: 0.0,
+        };
+        let v = &t.snapshot(Some(own), now).0[0];
+        assert!((v.alt.unwrap() - 13_100.0).abs() < 1.0);
+        assert!((v.alt_baro.unwrap() - 12_496.8).abs() < 1.0);
+        assert!((v.dalt.unwrap() - 100.0).abs() < 1.0);
+        // A report without it leaves no old value behind.
+        let body = br#"{"ac":[{"hex":"899102","lat":59.9,"lon":10.7,"alt_geom":42000}]}"#;
+        t.merge_net(&crate::adsb_net::parse_response(body).unwrap()[0], now);
+        assert_eq!(t.snapshot(None, now).0[0].alt_baro, None);
+        // SBS altitudes are pressure altitudes.
+        t.apply_sbs("MSG,3,1,1,000002,1,,,,,,1000,,,59.9,10.7,,,,,,", now);
+        let (v, _) = t.snapshot(None, now);
+        let v = v.iter().find(|v| v.icao == "000002").unwrap();
+        assert_eq!(v.alt_baro, v.alt);
+    }
+
+    #[test]
     fn targets_without_position_are_hidden_and_old_ones_dropped() {
         let mut t = Traffic::default();
         let then = Instant::now();
@@ -1196,6 +1246,7 @@ mod tests {
         assert_eq!(v[0].callsign, "LN-OSL");
         assert_eq!(v[0].source, Source::Vehicle);
         assert_eq!(v[0].alt, Some(150.0));
+        assert_eq!(v[0].alt_baro, None, "reported as GPS height");
         assert_eq!(v[0].speed, Some(30.0));
         assert_eq!(v[0].squawk, None); // squawk flag not set
         assert_eq!(v[0].emitter, 7);

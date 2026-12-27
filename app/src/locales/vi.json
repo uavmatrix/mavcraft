@@ -4029,6 +4029,7 @@
     "tip": {
       "icao": "ICAO",
       "alt": "Độ cao",
+      "altBaro": "Độ cao khí áp",
       "dalt": "Tương đối",
       "dist": "Khoảng cách",
       "speed": "Tốc độ mặt đất",
