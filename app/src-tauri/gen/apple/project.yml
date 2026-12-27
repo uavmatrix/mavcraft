@@ -34,6 +34,9 @@ targets:
         buildPhase: resources
         type: folder
       - path: LaunchScreen.storyboard
+      # A folder per language of the app: the App Store lists these languages,
+      # and iOS asks for permissions with the texts in them.
+      - path: Localization
     info:
       path: mavcraft_iOS/Info.plist
       properties:

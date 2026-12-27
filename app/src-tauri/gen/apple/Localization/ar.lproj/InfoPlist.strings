@@ -1,0 +1,4 @@
+"NSLocalNetworkUsageDescription" = "يتصل بدرونك وبالفيديو وراديو القياس عن بُعد الخاصين به على شبكة Wi-Fi هذه.";
+"NSCameraUsageDescription" = "يمسح رمز QR الموجود على صفحة درونك للاتصال به.";
+"NSMicrophoneUsageDescription" = "يشغّل صوت جهاز التقاط الفيديو المتصل عندما تشغّل صوته.";
+"NSLocationWhenInUseUsageDescription" = "يعرض موقعك على الخريطة، ويتيح لدرون أن يتبعك عندما تطلب منه ذلك.";

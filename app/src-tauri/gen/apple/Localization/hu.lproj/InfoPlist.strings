@@ -1,0 +1,4 @@
+"NSLocalNetworkUsageDescription" = "Csatlakozik a drónjához, annak videójához és telemetriarádiójához ezen a Wi-Fi-hálózaton.";
+"NSCameraUsageDescription" = "Beolvassa a drónja oldalán lévő QR-kódot, hogy csatlakozzon hozzá.";
+"NSMicrophoneUsageDescription" = "Lejátssza a csatlakoztatott videorögzítő eszköz hangját, amikor bekapcsolja a hangját.";
+"NSLocationWhenInUseUsageDescription" = "Megmutatja a térképen, hol van, és lehetővé teszi, hogy egy drón kövesse, amikor ezt kéri.";

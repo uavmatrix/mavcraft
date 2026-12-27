@@ -1,0 +1,4 @@
+"NSLocalNetworkUsageDescription" = "Se connecte à votre drone, à sa vidéo et à sa radio de télémétrie sur ce réseau Wi-Fi.";
+"NSCameraUsageDescription" = "Scanne le code QR de la page de votre drone pour s'y connecter.";
+"NSMicrophoneUsageDescription" = "Lit le son d'un périphérique de capture vidéo connecté lorsque vous activez son son.";
+"NSLocationWhenInUseUsageDescription" = "Montre où vous êtes sur la carte et permet à un drone de vous suivre lorsque vous le demandez.";

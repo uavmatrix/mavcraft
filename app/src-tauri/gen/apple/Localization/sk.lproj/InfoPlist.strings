@@ -1,0 +1,4 @@
+"NSLocalNetworkUsageDescription" = "Pripája sa k vášmu dronu, jeho videu a telemetrickému rádiu v tejto sieti Wi-Fi.";
+"NSCameraUsageDescription" = "Naskenuje QR kód na stránke vášho dronu, aby sa k nemu pripojila.";
+"NSMicrophoneUsageDescription" = "Prehráva zvuk pripojeného zariadenia na záznam videa, keď jeho zvuk zapnete.";
+"NSLocationWhenInUseUsageDescription" = "Ukazuje na mape, kde ste, a umožní dronu, aby vás sledoval, keď ho o to požiadate.";
