@@ -4,8 +4,9 @@
 // manager, can be locked and popped out to the gadget board. Only what the
 // core found on the vehicle is shown, each part driven by the protocol it
 // speaks; commands go through lib/payload.ts and guard().
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { EXAMPLE_PAYLOAD, ExampleValues } from "../lib/gadgetExample";
 import {
   ArrowDownToLine,
   Camera,
@@ -63,10 +64,12 @@ export function PayloadPanel({
   returnFocus: () => void;
 }) {
   const { t } = useTranslation();
-  const view = usePayload((s) => s.view);
+  const example = useContext(ExampleValues);
+  const found = usePayload((s) => s.view);
+  const view = example ? EXAMPLE_PAYLOAD : found;
   const [gSel, setGSel] = useState<PartRef | null>(null);
   const [cSel, setCSel] = useState<PartRef | null>(null);
-  useEffect(() => watchPayload(), []);
+  useEffect(() => (example ? undefined : watchPayload()), [example]);
 
   const gimbal = pick(view?.gimbals ?? [], gSel);
   const camera = pick(view?.cameras ?? [], cSel);

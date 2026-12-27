@@ -1,0 +1,12 @@
+{
+  "panels": "Panely",
+  "values": "Hodnoty",
+  "saved": "Uložené",
+  "find": "Najít přístroj",
+  "noMatch": "Žádný přístroj neodpovídá",
+  "add": "Přidat",
+  "back": "Zpět",
+  "anyHint": "Vyberte libovolnou hodnotu, kterou vozidlo posílá, a jak se zobrazí",
+  "example": "Příklad",
+  "exampleNote": "Ukázkové hodnoty. Připojte vozidlo, aby se zobrazily jeho vlastní."
+}

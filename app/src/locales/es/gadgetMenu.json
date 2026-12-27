@@ -1,0 +1,12 @@
+{
+  "panels": "Paneles",
+  "values": "Valores",
+  "saved": "Guardados",
+  "find": "Buscar un gadget",
+  "noMatch": "Ningún gadget coincide",
+  "add": "Añadir",
+  "back": "Atrás",
+  "anyHint": "Elija cualquier valor que envíe el vehículo y cómo se muestra",
+  "example": "Ejemplo",
+  "exampleNote": "Valores de ejemplo. Conecte un vehículo para ver los suyos."
+}

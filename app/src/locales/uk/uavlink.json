@@ -8,6 +8,7 @@
   "section": "Прямий зв'язок {{brand}}",
   "sectionSummary": "Через 4G/5G за Connect ID",
   "help": "Підключіться до апарата з {{brand}} через 4G/5G або будь-яку іншу мережу без перенаправлення портів і VPN. В {{brand}} відкрийте Remote Access, увімкніть його і скопіюйте Connect ID апарата.",
+  "linkReady": "Посилання для підключення готове до перегляду та підключення.",
   "connectId": "Connect ID",
   "idPlaceholder": "Вставте Connect ID апарата",
   "badId": "Connect ID має 64 символи: 0-9 і a-f.",

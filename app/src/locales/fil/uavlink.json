@@ -8,6 +8,7 @@
   "section": "Direktang link ng {{brand}}",
   "sectionSummary": "Sa 4G/5G sa pamamagitan ng Connect ID",
   "help": "Abutin ang sasakyan na may {{brand}} sa 4G/5G o anumang ibang network, nang walang port forwarding o VPN. Sa {{brand}}, buksan ang Remote Access, i-on ito, at kopyahin ang Connect ID ng sasakyan.",
+  "linkReady": "May handa nang connect link para suriin at ikonekta.",
   "connectId": "Connect ID",
   "idPlaceholder": "I-paste ang Connect ID ng sasakyan",
   "badId": "Ang Connect ID ay 64 na character, 0-9 at a-f.",

@@ -1,0 +1,12 @@
+{
+  "panels": "Panele",
+  "values": "Wartości",
+  "saved": "Zapisane",
+  "find": "Znajdź gadżet",
+  "noMatch": "Brak pasujących gadżetów",
+  "add": "Dodaj",
+  "back": "Wstecz",
+  "anyHint": "Wybierz dowolną wartość wysyłaną przez pojazd i sposób jej pokazania",
+  "example": "Przykład",
+  "exampleNote": "Przykładowe wartości. Połącz pojazd, aby zobaczyć jego własne."
+}

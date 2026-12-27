@@ -1,0 +1,12 @@
+{
+  "panels": "Paneler",
+  "values": "Värden",
+  "saved": "Sparade",
+  "find": "Hitta en gadget",
+  "noMatch": "Ingen gadget matchar",
+  "add": "Lägg till",
+  "back": "Tillbaka",
+  "anyHint": "Välj valfritt värde som farkosten skickar och hur det visas",
+  "example": "Exempel",
+  "exampleNote": "Exempelvärden. Anslut en farkost för att se dess egna."
+}

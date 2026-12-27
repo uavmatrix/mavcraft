@@ -8,6 +8,7 @@
   "section": "{{brand}} direct link",
   "sectionSummary": "Over 4G/5G by Connect ID",
   "help": "Reach a vehicle running {{brand}} over 4G/5G or any other network, with no port forwarding or VPN. In {{brand}}, open Ground Control Stations, turn on Direct link and copy the vehicle's Connect ID.",
+  "linkReady": "A connect link is ready to review and connect.",
   "connectId": "Connect ID",
   "idPlaceholder": "Paste the vehicle's Connect ID",
   "badId": "A Connect ID is 64 characters, 0-9 and a-f.",

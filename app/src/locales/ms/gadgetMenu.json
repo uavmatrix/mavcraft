@@ -1,0 +1,12 @@
+{
+  "panels": "Panel",
+  "values": "Nilai",
+  "saved": "Disimpan",
+  "find": "Cari gajet",
+  "noMatch": "Tiada gajet yang sepadan",
+  "add": "Tambah",
+  "back": "Kembali",
+  "anyHint": "Pilih mana-mana nilai yang dihantar kenderaan dan cara ia dipaparkan",
+  "example": "Contoh",
+  "exampleNote": "Nilai contoh. Sambungkan kenderaan untuk melihat nilainya sendiri."
+}

@@ -1,0 +1,12 @@
+{
+  "panels": "Panel",
+  "values": "Nilai",
+  "saved": "Tersimpan",
+  "find": "Cari gadget",
+  "noMatch": "Tidak ada gadget yang cocok",
+  "add": "Tambah",
+  "back": "Kembali",
+  "anyHint": "Pilih nilai apa pun yang dikirim kendaraan dan cara menampilkannya",
+  "example": "Contoh",
+  "exampleNote": "Nilai contoh. Hubungkan kendaraan untuk melihat nilainya sendiri."
+}

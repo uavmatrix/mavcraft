@@ -8,6 +8,7 @@
   "section": "الربط المباشر {{brand}}",
   "sectionSummary": "عبر 4G/5G باستخدام Connect ID",
   "help": "صل بمركبة تعمل بـ{{brand}} عبر 4G/5G أو أي شبكة أخرى، دون تحويل منافذ أو VPN. في {{brand}}، افتح محطات التحكم الأرضية، وفعّل الربط المباشر، وانسخ Connect ID للمركبة.",
+  "linkReady": "رابط اتصال جاهز للمراجعة والاتصال.",
   "connectId": "Connect ID",
   "idPlaceholder": "الصق Connect ID للمركبة",
   "badId": "يتكون Connect ID من 64 محرفًا، من 0-9 وa-f.",

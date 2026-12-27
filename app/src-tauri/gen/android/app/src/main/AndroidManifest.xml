@@ -39,6 +39,15 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- `uavcast-link:` deep links (Fleet Manager's "Open in MavCraft",
+                 a shared link, a QR code). The link only fills a drone's
+                 Connect ID into the Add-vehicle panel for the user to confirm. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="uavcast-link" />
+            </intent-filter>
         </activity>
 
         <provider

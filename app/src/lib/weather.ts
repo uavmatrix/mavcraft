@@ -4,6 +4,9 @@
 // layers are components/weatherLayer.ts (2D) and map3d/weather3d.ts (3D).
 import { definePrefs } from "./prefs";
 
+/** Size a new weather gadget starts with, px. */
+export const WEATHER_SIZE = { w: 280, h: 150 };
+
 /** Heights the core has winds for: metres above the ground, then pressure levels. */
 export const LEVELS = [
   "10m",

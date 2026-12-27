@@ -8,6 +8,7 @@
   "section": "קישור ישיר {{brand}}",
   "sectionSummary": "דרך 4G/5G עם Connect ID",
   "help": "הגעה לכלי טיס שפועל עם {{brand}} דרך 4G/5G או כל רשת אחרת, בלי העברת פורטים או VPN. ב-{{brand}} פתחו Ground Control Stations, הפעילו Direct link והעתיקו את Connect ID של כלי הטיס.",
+  "linkReady": "קישור חיבור מוכן לבדיקה ולחיבור.",
   "connectId": "Connect ID",
   "idPlaceholder": "הדביקו את Connect ID של כלי הטיס",
   "badId": "Connect ID הוא 64 תווים, 0-9 ו-a-f.",

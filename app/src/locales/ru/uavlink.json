@@ -8,6 +8,7 @@
   "section": "Прямая связь {{brand}}",
   "sectionSummary": "Через 4G/5G по Connect ID",
   "help": "Подключайтесь к аппарату с {{brand}} через 4G/5G или любую другую сеть, без проброса портов и VPN. В {{brand}} откройте «Наземные станции», включите Direct link и скопируйте Connect ID аппарата.",
+  "linkReady": "Ссылка для подключения готова к просмотру и подключению.",
   "connectId": "Connect ID",
   "idPlaceholder": "Вставьте Connect ID аппарата",
   "badId": "Connect ID — это 64 символа, 0-9 и a-f.",

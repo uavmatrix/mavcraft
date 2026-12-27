@@ -1,19 +1,20 @@
 // Gadgets: opt-in gauges and readouts the user places on the Fly view.
 // Values are drawn from `live.t` in an animation-frame loop that writes to the
 // DOM directly, so telemetry never re-renders React.
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import i18n from "../i18n";
-import { BatteryFull, Boxes, CircleDot, Clock, CloudSun, Compass, Crosshair, Gauge, Navigation, Palette, GripHorizontal, LayoutGrid, Lock, Plane, Plug, Plus, Radar, Settings2, Waves, X } from "lucide-react";
+import { Boxes, Palette, GripHorizontal, Lock, Settings2, X } from "lucide-react";
 import { watchCanvasSize } from "../lib/canvasSize";
-import { field, fieldLabel, fmtValue, hasName, isMav, level, MAV, mavValues, startRange, type Field, type Level } from "../lib/fields";
-import { diveCardShown, subOf } from "../lib/sub";
-import { mavCatalog, mavSource, watchMavKeys } from "../lib/mavFields";
+import { field, fieldLabel, fmtValue, hasName, isMav, level, mavValues, startRange, type Field, type Level } from "../lib/fields";
+import { diveCardShown } from "../lib/sub";
+import { mavSource, watchMavKeys } from "../lib/mavFields";
 import { FieldPicker, PickerPanel } from "./FieldPicker";
 import { GadgetMenu, type GadgetActions } from "./GadgetMenu";
 import { GadgetLookPanel, useAnchoredPos, useCloseOutside } from "./GadgetLookPanel";
+import { ExampleValues, exampleValue, exampleWave } from "../lib/gadgetExample";
 import { axisColor, boxAttrs, boxStyle, contentStyle, detailScale, fitPatch, flightRowH, gridColor, packRows, labelColor, labelScale, panelFixedSize, partScale, valueOpacity, valueScale } from "../lib/gadgetLook";
 import { valuesOld } from "../lib/staleness";
 import { unitsSig, useUnits } from "../lib/units";
@@ -22,15 +23,11 @@ import { wrapCrossing } from "../lib/angles";
 import { setAttr, setStyle, setText } from "../lib/domWrite";
 import { typedLimit } from "../lib/gadgetLimits";
 import { live, useApp, type GadgetCfg, type GadgetKind } from "../lib/store";
-import { onEscape } from "../lib/onEscape";
 import { BOARD, SURFACE, destinations, fitOnBoard, moveGadget, surfaceEl } from "../lib/gadgetBoard";
 import { MoveButton } from "./GadgetMove";
-import { ORDER, VERTICAL, placementBounds, settle, useBlocker, useFloating } from "../lib/placement";
-import { CockpitList } from "./Cockpits";
+import { ORDER, VERTICAL, placementBounds, settle, useFloating } from "../lib/placement";
 import { ButtonPanel, bindTo, type PanelMenuAt } from "./ButtonPanel";
 import { claimPanelRequest, panelRequestDone, usePanelRequest } from "../lib/panelRequest";
-import { PanelTemplateList } from "./PanelTemplates";
-import { panelFrom } from "../lib/panelTemplates";
 import { gridOf, panelSize, starterButtons } from "../lib/actionButtons";
 import { QuickPanel, type QuickFrame, type QuickMenuAt } from "./QuickPanel";
 import { PayloadPanel, type PayloadMenuAt } from "./PayloadPanel";
@@ -40,25 +37,26 @@ import { RADAR_SIZE } from "../lib/proximity";
 import { DIVE_SIZE, DiveCard, type DiveMenuAt } from "./DiveCard";
 import { BATTERY_SIZE } from "../lib/battery";
 import { BatteryGadget, type BatteryMenuAt } from "./BatteryPanel";
-import { WEATHER_SIZE, WeatherGadget, type WeatherMenuAt } from "./WeatherBrief";
+import { WEATHER_SIZE } from "../lib/weather";
+import { WeatherGadget, type WeatherMenuAt } from "./WeatherBrief";
 import { PluginGadget, type PluginMenuAt } from "./PluginGadget";
-import { gadgetName, pluginGadgets, pluginName, usePlugins } from "../lib/plugins";
 import { FLIGHT_ROW_H, FlightGadget, useFlightTallest } from "./FlightGadget";
 import { TitleAbove } from "./GroupTitle";
 import { GROUPS, entriesFor, useFlightBar } from "../lib/flightBar";
 import { cleanTitle, titleLift, titleStyleOf } from "../lib/groupTitle";
 import { isMobile } from "../lib/platform";
 import { addField, quickSize, removeField, replaceField, withFields } from "../lib/quickValues";
-import { OPEN_ADD_GADGET, addToGroup, dropIndex, joinNextGadget, groupAt, groupOf, membersOf, placeInGroup, pruneGroups, removeFromGroup, snapSpot, takeJoinNext, useGroupDrop, type GadgetGroup, type Spot } from "../lib/gadgetGroups";
-import { GroupFrame, GroupPicker, addGadgetGroup } from "./GadgetGroup";
+import { addToGroup, dropIndex, groupAt, groupOf, membersOf, placeInGroup, pruneGroups, removeFromGroup, snapSpot, takeJoinNext, useGroupDrop, type GadgetGroup, type Spot } from "../lib/gadgetGroups";
+import { GroupFrame, GroupPicker } from "./GadgetGroup";
 import { Instrument, type InstMenuAt } from "./Instruments";
 import { InstrumentSettings, presetPatch } from "./InstrumentSettings";
-import { GAUGE_PRESETS, INST_SIZE, instForField, isInst, type InstKind } from "../lib/instruments";
+import { INST_SIZE, instForField, isInst, type InstKind } from "../lib/instruments";
 
 const COLORS: Record<Level, string> = { ok: "var(--fg)", warn: "var(--warn)", crit: "var(--bad)" };
 /** A value's own colour: none when fine, so Appearance can colour it (Accent colour). */
 const valueColor = (lv: Level) => (lv === "ok" ? "" : COLORS[lv]);
-const SIZES: Record<GadgetKind, [number, number]> = { dial: [190, 190], readout: [150, 76], bar: [220, 64], spark: [260, 130], buttons: [300, 124], quick: [124, 62], payload: [PAYLOAD_SIZE.w, PAYLOAD_SIZE.h], proximity: [RADAR_SIZE.w, RADAR_SIZE.h], battery: [BATTERY_SIZE.w, BATTERY_SIZE.h], dive: [DIVE_SIZE.w, DIVE_SIZE.h], flight: [420, FLIGHT_ROW_H], weather: [WEATHER_SIZE.w, WEATHER_SIZE.h], attitude: [INST_SIZE.attitude, INST_SIZE.attitude], gauge: [INST_SIZE.gauge, INST_SIZE.gauge], compass: [INST_SIZE.compass, INST_SIZE.compass], turn: [INST_SIZE.turn, INST_SIZE.turn], clock: [INST_SIZE.clock, INST_SIZE.clock], plugin: [240, 140] };
+/** Size a new gadget starts with, px. */
+export const SIZES: Record<GadgetKind, [number, number]> = { dial: [190, 190], readout: [150, 76], bar: [220, 64], spark: [260, 130], buttons: [300, 124], quick: [124, 62], payload: [PAYLOAD_SIZE.w, PAYLOAD_SIZE.h], proximity: [RADAR_SIZE.w, RADAR_SIZE.h], battery: [BATTERY_SIZE.w, BATTERY_SIZE.h], dive: [DIVE_SIZE.w, DIVE_SIZE.h], flight: [420, FLIGHT_ROW_H], weather: [WEATHER_SIZE.w, WEATHER_SIZE.h], attitude: [INST_SIZE.attitude, INST_SIZE.attitude], gauge: [INST_SIZE.gauge, INST_SIZE.gauge], compass: [INST_SIZE.compass, INST_SIZE.compass], turn: [INST_SIZE.turn, INST_SIZE.turn], clock: [INST_SIZE.clock, INST_SIZE.clock], plugin: [240, 140] };
 
 export const PRESETS: { kind: GadgetKind; field: string }[] = [
   { kind: "dial", field: "airspeed" },
@@ -232,7 +230,7 @@ function useDefaultFlightGadget() {
 }
 
 /** A graph scales itself; dials and bars on a raw MAVLink field need a range to start with. */
-const rawRange = (kind: GadgetKind, key: string, sample: number) =>
+export const rawRange = (kind: GadgetKind, key: string, sample: number) =>
   isMav(key) && kind !== "spark" ? startRange(key, sample) : { min: undefined, max: undefined };
 
 /**
@@ -302,6 +300,7 @@ function duplicateGadget(g: GadgetCfg, view: { w: number; h: number }) {
 
 /** Calls `draw` every frame with the field's current value (NaN without telemetry). */
 function useLive(f: Field, draw: (v: number, dt: number) => void) {
+  const example = useContext(ExampleValues);
   const ref = useRef(draw);
   ref.current = draw;
   useEffect(() => {
@@ -311,13 +310,14 @@ function useLive(f: Field, draw: (v: number, dt: number) => void) {
       raf = requestAnimationFrame(frame);
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
+      if (example) return ref.current(exampleValue(f), dt);
       const t = live.t;
       // Raw MAVLink fields come from their own poll, not the telemetry snapshot.
       ref.current(t || isMav(f.key) ? f.get(t!) : NaN, dt);
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
-  }, [f]);
+  }, [f, example]);
 }
 
 /** The gadgets on this surface: the Fly view, the map window, or the gadget board in its own window. */
@@ -843,7 +843,7 @@ function arc(r: number, a: number, b: number) {
   return `M${x0} ${y0} A${r} ${r} 0 ${b - a > 180 ? 1 : 0} 1 ${x1} ${y1}`;
 }
 
-function Dial({ g, f }: { g: GadgetCfg; f: Field }) {
+export function Dial({ g, f }: { g: GadgetCfg; f: Field }) {
   const { t } = useTranslation();
   const { min, max, warn, crit } = range(g, f);
   const needle = useRef<SVGGElement>(null);
@@ -930,7 +930,7 @@ function Dial({ g, f }: { g: GadgetCfg; f: Field }) {
 
 // ---------------------------------------------------------------- readout
 
-function Readout({ g, f }: { g: GadgetCfg; f: Field }) {
+export function Readout({ g, f }: { g: GadgetCfg; f: Field }) {
   const { t } = useTranslation();
   const { warn, crit } = range(g, f);
   const value = useRef<HTMLSpanElement>(null);
@@ -961,7 +961,7 @@ function Readout({ g, f }: { g: GadgetCfg; f: Field }) {
 
 // ---------------------------------------------------------------- bar
 
-function Bar({ g, f }: { g: GadgetCfg; f: Field }) {
+export function Bar({ g, f }: { g: GadgetCfg; f: Field }) {
   const { t } = useTranslation();
   const { min, max, warn, crit } = range(g, f);
   const fill = useRef<HTMLDivElement>(null);
@@ -1039,7 +1039,7 @@ export const traceSource = (f: Pick<Field, "key" | "unit">, sysid: number | unde
 /** The CSS colours a spark graph draws with. */
 const SPARK_VARS = ["--line", "--dim", "--fg", "--primary", "--warn", "--bad", "--raised"];
 
-function Spark({ g, f }: { g: GadgetCfg; f: Field }) {
+export function Spark({ g, f }: { g: GadgetCfg; f: Field }) {
   const { t } = useTranslation();
   const { warn, crit } = range(g, f);
   const span = g.span ?? 30;
@@ -1318,6 +1318,7 @@ function Spark({ g, f }: { g: GadgetCfg; f: Field }) {
   };
 
   const source = useRef<string | null>(null);
+  const example = useContext(ExampleValues);
   useLive(f, (v, dt) => {
     acc.current += dt;
     // Samples of another value, in another unit or from another vehicle don't belong on this trace: start over.
@@ -1330,16 +1331,25 @@ function Spark({ g, f }: { g: GadgetCfg; f: Field }) {
       }
       source.current = src;
     }
+    const now = performance.now();
+    if (example) {
+      // A picture of the graph starts with a full trace instead of an empty one.
+      if (!ts.current.length)
+        for (let at = now - span * 1000; at < now; at += SAMPLE_S * 1000) {
+          ts.current.push(at);
+          vs.current.push(exampleWave(f, at / 1000));
+        }
+      v = exampleWave(f, now / 1000);
+    }
     if (value.current) {
       setText(value.current, fmt(v, f));
       setStyle(value.current, "color", valueColor(level(v, f.bad, warn, crit)));
     }
-    const now = performance.now();
     if (acc.current >= SAMPLE_S) {
       acc.current = 0;
       ts.current.push(now);
       // Raw fields come with their own poll: until it has read this vehicle, they are the last one's.
-      const mine = !isMav(f.key) || mavSource.sysid === live.t?.sysid;
+      const mine = example || !isMav(f.key) || mavSource.sysid === live.t?.sysid;
       vs.current.push(isFinite(v) && mine ? v : NaN);
       const keep = now - span * 1000 - 1000;
       let cut = 0;
@@ -1468,299 +1478,5 @@ function GadgetSettings({ g, anchor, onClose, onAppearance }: { g: GadgetCfg; an
       </div>
     </div>,
     document.body,
-  );
-}
-
-// ---------------------------------------------------------------- add menu
-
-const INST_ICONS = { attitude: CircleDot, compass: Compass, turn: Navigation, clock: Clock } as const;
-
-/** The + Gadget menu's round instruments: the four fixed ones, then the gauge presets this vehicle has data for. */
-function InstrumentList({ onDone }: { onDone: () => void }) {
-  const { t } = useTranslation();
-  // A connected vehicle that doesn't send a preset's value doesn't get it offered; with none, all are.
-  const tel = useApp((s) => s.t);
-  // What the vehicle sends, from its whole message catalog (the gadgets' raw-value cache only
-  // holds fields some gadget already shows). Until it answers, nothing that needs a raw field is offered.
-  const [catalog, setCatalog] = useState<Map<string, number> | null>(null);
-  useEffect(() => {
-    let alive = true;
-    mavCatalog()
-      .then((msgs) => alive && setCatalog(new Map(msgs.flatMap((m) => m.fields.map(([f, v]) => [`${MAV}${m.name}.${f}`, v] as const)))))
-      .catch(() => alive && setCatalog(new Map()));
-    return () => {
-      alive = false;
-    };
-  }, [tel?.sysid]);
-  const raw = (k: string) => catalog?.get(k) ?? mavValues.get(k) ?? NaN;
-  const presets = GAUGE_PRESETS.filter((p) => !tel || !p.needs || p.needs(tel, raw));
-  const row = (key: string, icon: typeof Gauge, name: string, hint: string, run: () => void) => (
-    <button
-      key={key}
-      className="w-full flex items-center gap-2 px-3 h-9 text-start hover:bg-raised"
-      data-add-inst={key}
-      onClick={() => {
-        run();
-        onDone();
-      }}
-    >
-      {(() => {
-        const I = icon;
-        return <I size={14} className="text-primary shrink-0" />;
-      })()}
-      <span className="min-w-0 leading-tight">
-        <span className="block">{name}</span>
-        <span className="block text-[10.5px] text-dim truncate">{hint}</span>
-      </span>
-    </button>
-  );
-  return (
-    <>
-      <div className="my-1 h-px bg-line" />
-      <div className="px-3 pt-1.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-dim">{t("instruments.title")}</div>
-      {(["attitude", "compass", "turn", "clock"] as const).map((k) => row(k, INST_ICONS[k], t(`instruments.kind.${k}`), t(`instruments.hint.${k}`), () => addInstrument(k)))}
-      {presets.map((p) => (
-        <button
-          key={p.id}
-          className="w-full flex items-center gap-2 px-3 h-7 text-start hover:bg-raised"
-          data-add-inst={p.id}
-          onClick={() => {
-            addInstrument("gauge", p.id);
-            onDone();
-          }}
-        >
-          <Gauge size={13} className="text-muted shrink-0" />
-          {t(`instruments.preset.${p.id}`)}
-        </button>
-      ))}
-      {row("gauge", Gauge, t("instruments.customGauge"), t("instruments.hint.gauge"), () => addInstrument("gauge"))}
-    </>
-  );
-}
-
-/** `beside`: another button holds the top-right corner, so this one sits left of it. */
-/** `beside`: left of the corner button. `inline`: part of a toolbar, which places it. */
-export function AddGadgetButton({ beside = false, inline = false }: { beside?: boolean; inline?: boolean }) {
-  const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
-  const [custom, setCustom] = useState({ kind: "dial" as GadgetKind, field: "airspeed", sample: NaN });
-  const ref = useRef<HTMLDivElement>(null);
-  // The Dive card is offered when the vehicle is a sub.
-  const isSubNow = useApp((s) => !!subOf(s.t));
-  useBlocker("addGadget", ref);
-  // A group's "Add a new gadget" opens this menu; what is picked goes into that group.
-  useEffect(() => {
-    const onOpen = () => setOpen(true);
-    window.addEventListener(OPEN_ADD_GADGET, onOpen);
-    return () => window.removeEventListener(OPEN_ADD_GADGET, onOpen);
-  }, []);
-  useEffect(() => {
-    if (!open) {
-      // Closed without picking: the next gadget is not meant for the group.
-      const id = window.setTimeout(() => joinNextGadget(null), 0);
-      return () => window.clearTimeout(id);
-    }
-    const onDown = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
-    window.addEventListener("mousedown", onDown);
-    const offEscape = onEscape(() => setOpen(false));
-    return () => {
-      window.removeEventListener("mousedown", onDown);
-      offEscape();
-    };
-  }, [open]);
-  return (
-    // Open, its menu goes over the video cards and the messages dock (z-650).
-    <div ref={ref} data-add-gadget className={inline ? "relative shrink-0" : `absolute top-2.5 ${open ? "z-670" : "z-640"} ${beside ? "end-[48px]" : "end-2.5"}`}>
-      {/* Phones and tablets open this menu from the More page. */}
-      <button hidden={isMobile} className="btn h-7 px-2 shadow-[0_4px_14px_rgba(0,0,0,.35)]" onClick={() => setOpen(!open)} title={t("gadget.addTitle")}>
-        <Gauge size={14} /> <Plus size={12} className="-ms-1" />
-        <span className={inline ? "@max-[340px]:hidden" : undefined}>{t("gadget.add")}</span>
-      </button>
-      {open && (
-        <div className="absolute end-0 top-full mt-1.5 w-[250px] max-h-[calc(100vh-90px)] overflow-y-auto panel py-1 text-[12.5px]">
-          <button
-            className="w-full flex items-center gap-2 px-3 h-9 text-start hover:bg-raised"
-            onClick={() => {
-              addGadgetGroup();
-              setOpen(false);
-            }}
-          >
-            <Boxes size={14} className="text-primary shrink-0" />
-            <span className="min-w-0 leading-tight">
-              <span className="block">{t("gadgetGroup.new")}</span>
-              <span className="block text-[10.5px] text-dim truncate">{t("gadgetGroup.newHint")}</span>
-            </span>
-          </button>
-          <button
-            className="w-full flex items-center gap-2 px-3 h-9 text-start hover:bg-raised"
-            onClick={() => {
-              addButtonPanel();
-              setOpen(false);
-            }}
-          >
-            <LayoutGrid size={14} className="text-primary shrink-0" />
-            <span className="min-w-0 leading-tight">
-              <span className="block">{t("gadget.btn.panel")}</span>
-              <span className="block text-[10.5px] text-dim truncate">{t("gadget.btn.panelHint")}</span>
-            </span>
-          </button>
-          <button
-            className="w-full flex items-center gap-2 px-3 h-9 text-start hover:bg-raised"
-            onClick={() => {
-              addFlightGadget();
-              setOpen(false);
-            }}
-          >
-            <Plane size={14} className="text-primary shrink-0" />
-            <span className="min-w-0 leading-tight">
-              <span className="block">{t("flightStrip.label")}</span>
-              <span className="block text-[10.5px] text-dim truncate">{t("flightBar.addHint")}</span>
-            </span>
-          </button>
-          <button
-            className="w-full flex items-center gap-2 px-3 h-9 text-start hover:bg-raised"
-            onClick={() => {
-              addPayloadPanel();
-              setOpen(false);
-            }}
-          >
-            <Crosshair size={14} className="text-primary shrink-0" />
-            <span className="min-w-0 leading-tight">
-              <span className="block">{t("payload.title")}</span>
-              <span className="block text-[10.5px] text-dim truncate">{t("payload.addHint")}</span>
-            </span>
-          </button>
-          <button
-            className="w-full flex items-center gap-2 px-3 h-9 text-start hover:bg-raised"
-            onClick={() => {
-              addProximityRadar();
-              setOpen(false);
-            }}
-          >
-            <Radar size={14} className="text-primary shrink-0" />
-            <span className="min-w-0 leading-tight">
-              <span className="block">{t("proximity.title")}</span>
-              <span className="block text-[10.5px] text-dim truncate">{t("proximity.addHint")}</span>
-            </span>
-          </button>
-          <button
-            className="w-full flex items-center gap-2 px-3 h-9 text-start hover:bg-raised"
-            onClick={() => {
-              addBatteryPanel();
-              setOpen(false);
-            }}
-          >
-            <BatteryFull size={14} className="text-primary shrink-0" />
-            <span className="min-w-0 leading-tight">
-              <span className="block">{t("battery.title")}</span>
-              <span className="block text-[10.5px] text-dim truncate">{t("battery.addHint")}</span>
-            </span>
-          </button>
-          <button
-            className="w-full flex items-center gap-2 px-3 h-9 text-start hover:bg-raised"
-            onClick={() => {
-              addWeatherGadget();
-              setOpen(false);
-            }}
-          >
-            <CloudSun size={14} className="text-primary shrink-0" />
-            <span className="min-w-0 leading-tight">
-              <span className="block">{t("weather.gadgetTitle")}</span>
-              <span className="block text-[10.5px] text-dim truncate">{t("weather.addHint")}</span>
-            </span>
-          </button>
-          <PluginGadgetList onDone={() => setOpen(false)} />
-          <InstrumentList onDone={() => setOpen(false)} />
-          {isSubNow && (
-            <button
-              className="w-full flex items-center gap-2 px-3 h-9 text-start hover:bg-raised"
-              onClick={() => {
-                addDiveCard();
-                setOpen(false);
-              }}
-            >
-              <Waves size={14} className="text-primary shrink-0" />
-              <span className="min-w-0 leading-tight">
-                <span className="block">{t("sub.dive")}</span>
-                <span className="block text-[10.5px] text-dim truncate">{t("sub.diveHint")}</span>
-              </span>
-            </button>
-          )}
-          <PanelTemplateList
-            onOpen={(tpl) => {
-              addGadget("buttons", "", NaN, panelFrom(tpl));
-              setOpen(false);
-            }}
-          />
-          <div className="my-1 h-px bg-line" />
-          <div className="px-3 pt-1.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-dim">{t("gadget.suggested")}</div>
-          {PRESETS.map((p) => (
-            <button
-              key={`${p.kind}-${p.field}`}
-              className="w-full flex items-center gap-2 px-3 h-7 text-start hover:bg-raised"
-              onClick={() => {
-                addGadget(p.kind, p.field);
-                setOpen(false);
-              }}
-            >
-              {t(`field.${p.field}`)}
-              <span className="ms-auto text-[10.5px] text-dim">{t(`gadget.kind.${p.kind}`)}</span>
-            </button>
-          ))}
-          <div className="my-1 h-px bg-line" />
-          <CockpitList onDone={() => setOpen(false)} />
-          <div className="my-1 h-px bg-line" />
-          <div className="px-3 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-dim">{t("gadget.custom")}</div>
-          <div className="px-3 pb-2 grid gap-1.5">
-            <FieldPicker value={custom.field} onChange={(k, v) => setCustom({ ...custom, field: k, sample: v })} />
-            <div className="seg w-full">
-              {(["dial", "readout", "bar", "spark"] as GadgetKind[]).map((k) => (
-                <button key={k} className="flex-1" data-on={custom.kind === k} onClick={() => setCustom({ ...custom, kind: k })}>
-                  {t(`gadget.kind.${k}`)}
-                </button>
-              ))}
-            </div>
-            <button
-              className="btn btn-primary h-6"
-              onClick={() => {
-                addGadget(custom.kind, custom.field, custom.sample);
-                setOpen(false);
-              }}
-            >
-              {t("gadget.addOne")}
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** Gadgets from installed, running plugins, in the Add gadget list with the plugin mark. */
-function PluginGadgetList({ onDone }: { onDone: () => void }) {
-  const { t } = useTranslation();
-  usePlugins((s) => s.state);
-  const list = pluginGadgets();
-  if (!list.length) return null;
-  return (
-    <>
-      {list.map(({ plugin, gadget, key }) => (
-        <button
-          key={key}
-          className="w-full flex items-center gap-2 px-3 h-9 text-start hover:bg-raised"
-          data-testid={`add-plugin-gadget-${key}`}
-          onClick={() => {
-            addPluginGadget(key, { w: gadget.width, h: gadget.height }, gadgetName(plugin, gadget));
-            onDone();
-          }}
-        >
-          <Plug size={14} className="text-primary shrink-0" />
-          <span className="min-w-0 leading-tight">
-            <span className="block">{gadgetName(plugin, gadget)}</span>
-            <span className="block text-[10.5px] text-dim truncate">{t("plugins.gadget.addHint", { name: pluginName(plugin) })}</span>
-          </span>
-        </button>
-      ))}
-    </>
   );
 }

@@ -1,0 +1,12 @@
+{
+  "panels": "Paneller",
+  "values": "Değerler",
+  "saved": "Kayıtlı",
+  "find": "Gadget bul",
+  "noMatch": "Eşleşen gadget yok",
+  "add": "Ekle",
+  "back": "Geri",
+  "anyHint": "Aracın gönderdiği herhangi bir değeri ve nasıl gösterileceğini seçin",
+  "example": "Örnek",
+  "exampleNote": "Örnek değerler. Kendi değerlerini görmek için bir araç bağlayın."
+}

@@ -1,0 +1,12 @@
+{
+  "panels": "Ploče",
+  "values": "Vrijednosti",
+  "saved": "Spremljeno",
+  "find": "Pronađi gadget",
+  "noMatch": "Nijedan gadget ne odgovara",
+  "add": "Dodaj",
+  "back": "Natrag",
+  "anyHint": "Odaberite bilo koju vrijednost koju vozilo šalje i kako se prikazuje",
+  "example": "Primjer",
+  "exampleNote": "Primjeri vrijednosti. Spojite vozilo da vidite njegove."
+}

@@ -8,6 +8,7 @@
   "section": "Priame spojenie {{brand}}",
   "sectionSummary": "Cez 4G/5G pomocou Connect ID",
   "help": "Pripojte sa k vozidlu s {{brand}} cez 4G/5G alebo inú sieť, bez presmerovania portov a bez VPN. V aplikácii {{brand}} otvorte Pozemné stanice, zapnite Priame spojenie a skopírujte Connect ID vozidla.",
+  "linkReady": "Odkaz na pripojenie je pripravený na zobrazenie a pripojenie.",
   "connectId": "Connect ID",
   "idPlaceholder": "Vložte Connect ID vozidla",
   "badId": "Connect ID má 64 znakov, 0-9 a a-f.",

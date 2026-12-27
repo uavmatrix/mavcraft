@@ -3063,8 +3063,6 @@
     "scriptValues": "Script values",
     "add": "Gadget",
     "addTitle": "Add a gauge or readout to the map",
-    "suggested": "Suggested",
-    "custom": "Custom",
     "common": "Common",
     "searchFields": "Search any value, e.g. servo3 or ekf vel",
     "noLiveFields": "Connect a vehicle to pick from every MAVLink field it sends",
@@ -4050,6 +4048,7 @@
     "tip": {
       "icao": "ICAO",
       "alt": "Altitude",
+      "altBaro": "Barometric alt.",
       "dalt": "Relative",
       "dist": "Distance",
       "speed": "Ground speed",

@@ -8,6 +8,7 @@
   "section": "Ligação direta {{brand}}",
   "sectionSummary": "Por 4G/5G com o Connect ID",
   "help": "Alcance um veículo com {{brand}} por 4G/5G ou qualquer outra rede, sem reencaminhamento de portas nem VPN. No {{brand}}, abra Estações de Controle Terrestre, ative o Direct link e copie o Connect ID do veículo.",
+  "linkReady": "Uma ligação de conexão está pronta para rever e ligar.",
   "connectId": "Connect ID",
   "idPlaceholder": "Cole o Connect ID do veículo",
   "badId": "Um Connect ID tem 64 caracteres, 0-9 e a-f.",

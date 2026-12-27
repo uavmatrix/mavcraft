@@ -32,6 +32,7 @@ import { useVehicleHomeKey } from "../../lib/homeItem";
 import { computeProfile, looksProfile, useProfilePrefs, type Profile } from "../../lib/terrainProfile";
 import { insertOnLeg } from "../../lib/missionEdit";
 import { refreshMissionProgress, useMissionProgress } from "../../lib/missionProgressLive";
+import { trailRuns, trails } from "../../lib/traffic";
 import { usePlanRoomy } from "../../lib/planDock";
 import { legClearance, samplesKey, useBuildingTops, type LegClearance } from "../../lib/clearance";
 import { activeVehicleColor, fleetLive, makeActive, select, useFleet, vehicleColor, vehicleIconSize, vehicleLabelsShown, vehicleName } from "../../lib/fleet";
@@ -311,6 +312,7 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
     let last = 0;
     let lastFleet = -1;
     let lastTraffic = -1;
+    let lastSel: string | null = null;
     let groundAt = 0;
     let tagAt = 0;
     let tag = "";
@@ -359,9 +361,16 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
         extras?.frame();
       }
       // ADS-B traffic on Plan too, as on the 2D Plan map.
-      if (live.trafficRev !== lastTraffic) {
+      if (live.trafficRev !== lastTraffic || app.trafficSel !== lastSel) {
         lastTraffic = live.trafficRev;
-        scene.updateTraffic(live.traffic, app.settings.adsbShow, () => vehicleIconSvg("plane", "#5ab0ff", 22, "outline"));
+        lastSel = app.trafficSel;
+        scene.updateTraffic(
+          live.traffic,
+          app.settings.adsbShow,
+          () => vehicleIconSvg("plane", "#5ab0ff", 22, "outline"),
+          // Trails in the 2D map's colours; the selected aircraft's whole trail.
+          (a) => trailRuns(trails.get(a.icao) ?? [], a, a.icao === lastSel, now),
+        );
       }
       // Ground under the vehicle (for the drop line), now and then.
       if (t?.has_position && now - groundAt > 1000) {

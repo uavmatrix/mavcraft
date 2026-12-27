@@ -1,0 +1,12 @@
+{
+  "panels": "Panely",
+  "values": "Hodnoty",
+  "saved": "Uložené",
+  "find": "Nájsť gadget",
+  "noMatch": "Žiadny gadget nezodpovedá",
+  "add": "Pridať",
+  "back": "Späť",
+  "anyHint": "Vyberte ľubovoľnú hodnotu, ktorú vozidlo posiela, a ako sa zobrazí",
+  "example": "Príklad",
+  "exampleNote": "Ukážkové hodnoty. Pripojte vozidlo, aby sa zobrazili jeho vlastné."
+}

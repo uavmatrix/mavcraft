@@ -8,6 +8,7 @@
   "section": "{{brand}}-suora yhteys",
   "sectionSummary": "4G/5G:n yli Connect ID:llä",
   "help": "Tavoita {{brand}}-kulkuneuvo 4G/5G:n tai muun verkon kautta ilman portinohjausta tai VPN:ää. Avaa {{brand}}issa Etäyhteys, kytke se päälle ja kopioi kulkuneuvon Connect ID.",
+  "linkReady": "Yhteyslinkki on valmis tarkistettavaksi ja yhdistettäväksi.",
   "connectId": "Connect ID",
   "idPlaceholder": "Liitä kulkuneuvon Connect ID",
   "badId": "Connect ID on 64 merkkiä, 0–9 ja a–f.",

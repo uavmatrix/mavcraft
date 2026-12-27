@@ -34,6 +34,7 @@ import { ReplacedView, useReplacement } from "./components/PluginView";
 import { SafetyLayer } from "./components/SafetyLayer";
 import { startPlugins } from "./lib/plugins";
 import { startToolsBridge } from "./lib/tools";
+import { startUavcastLinkListener } from "./lib/uavcastLink";
 import { startJoyBridge } from "./lib/joystick";
 import { startFleetBridge } from "./lib/fleet";
 import { startAlerts } from "./lib/alertsBridge";
@@ -87,6 +88,9 @@ export function App() {
   // ⌘K, F11, H, V and 1-5: the same in every window (components/WindowShell.tsx).
   useWindowKeys();
 
+  // A `uavcast-link:` deep link fills the Add-vehicle panel with a Connect ID
+  // for the user to review and confirm; it never connects on its own.
+  useEffect(() => startUavcastLinkListener(), []);
   // Tools listen from the start: logs can download after landing on any view.
   useEffect(() => void startToolsBridge(), []);
   // The top bar shows joystick state on every view.

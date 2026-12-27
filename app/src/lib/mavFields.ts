@@ -40,11 +40,30 @@ export async function readMavValues(ks: string[]) {
   if (same) mavSource.sysid = sysid;
 }
 
-/** Poll these `mav:` keys into `mavValues` until called with another set. */
-export function watchMavKeys(next: string[]) {
-  keys = [...new Set(next)];
+/** What the gadgets on this surface show, and what the + Gadget menu's pictures show on top. */
+let shown: string[] = [];
+const pictured: string[] = [];
+
+function setKeys() {
+  keys = [...new Set([...shown, ...pictured])];
   for (const k of mavValues.keys()) if (!keys.includes(k)) mavValues.delete(k);
   if (!running && keys.length && inTauri) void loop();
+}
+
+/** Poll these `mav:` keys into `mavValues` until called with another set. */
+export function watchMavKeys(next: string[]) {
+  shown = next;
+  setKeys();
+}
+
+/** Poll one more `mav:` key while a picture of a gadget shows it. Returns the stop. */
+export function watchPictureKey(key: string): () => void {
+  pictured.push(key);
+  setKeys();
+  return () => {
+    pictured.splice(pictured.indexOf(key), 1);
+    setKeys();
+  };
 }
 
 async function loop() {

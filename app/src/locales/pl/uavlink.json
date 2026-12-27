@@ -8,6 +8,7 @@
   "section": "Bezpośrednie łącze {{brand}}",
   "sectionSummary": "Przez 4G/5G z Connect ID",
   "help": "Połącz się z pojazdem z {{brand}} przez 4G/5G lub inną sieć, bez przekierowania portów i VPN. W {{brand}} otwórz Stacje Naziemne, włącz Direct link i skopiuj Connect ID pojazdu.",
+  "linkReady": "Link połączenia jest gotowy do sprawdzenia i połączenia.",
   "connectId": "Connect ID",
   "idPlaceholder": "Wklej Connect ID pojazdu",
   "badId": "Connect ID ma 64 znaki, 0-9 i a-f.",

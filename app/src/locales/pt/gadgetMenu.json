@@ -1,0 +1,12 @@
+{
+  "panels": "Painéis",
+  "values": "Valores",
+  "saved": "Salvos",
+  "find": "Buscar medidor",
+  "noMatch": "Nenhum medidor corresponde",
+  "add": "Adicionar",
+  "back": "Voltar",
+  "anyHint": "Escolha qualquer valor que o veículo envia e como ele é mostrado",
+  "example": "Exemplo",
+  "exampleNote": "Valores de exemplo. Conecte um veículo para ver os dele."
+}

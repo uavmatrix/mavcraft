@@ -8,6 +8,7 @@
   "section": "{{brand}} közvetlen kapcsolat",
   "sectionSummary": "4G/5G-n át, Connect ID alapján",
   "help": "Érjen el egy {{brand}} rendszert futtató járművet 4G/5G-n vagy bármely más hálózaton, portátirányítás vagy VPN nélkül. A {{brand}} alkalmazásban nyissa meg a Földi irányítóállomások menüpontot, kapcsolja be a Közvetlen kapcsolatot, és másolja a jármű Connect ID-ját.",
+  "linkReady": "Egy csatlakozási hivatkozás készen áll az ellenőrzésre és csatlakozásra.",
   "connectId": "Connect ID",
   "idPlaceholder": "Illessze be a jármű Connect ID-ját",
   "badId": "A Connect ID 64 karakter, 0-9 és a-f.",

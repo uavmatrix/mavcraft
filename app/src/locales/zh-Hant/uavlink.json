@@ -8,6 +8,7 @@
   "section": "{{brand}} 直連",
   "sectionSummary": "透過 Connect ID 走 4G/5G",
   "help": "透過 4G/5G 或其他任何網路連線執行 {{brand}} 的載具，無需連接埠轉送或 VPN。在 {{brand}} 中開啟「地面控制站」，啟用 Direct link 後複製載具的 Connect ID。",
+  "linkReady": "連線連結已就緒，可檢視並連線。",
   "connectId": "Connect ID",
   "idPlaceholder": "貼上載具的 Connect ID",
   "badId": "Connect ID 為 64 個字元（0-9 和 a-f）。",

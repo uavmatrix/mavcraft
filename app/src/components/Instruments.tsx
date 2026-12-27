@@ -5,7 +5,7 @@
 // from `live.t` (the active vehicle) in an animation-frame loop that writes
 // straight to the DOM, so telemetry never re-renders React. Options and maths
 // are in lib/instruments.ts.
-import { useEffect, useId, useRef } from "react";
+import { useContext, useEffect, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Boxes, Copy, ListTree, Lock, LockOpen, Palette, RotateCcw, Settings2, Trash2 } from "lucide-react";
 import { field, fieldLabel, fmtValue, isMav, type Field } from "../lib/fields";
@@ -39,6 +39,7 @@ import {
 import { Item, MenuBox, MoveItems, Sep } from "./GadgetMenu";
 import type { GadgetActions } from "./GadgetMenu";
 import { isolate } from "../lib/bidi";
+import { EXAMPLE_ARMED_S, EXAMPLE_T, ExampleValues, exampleValue } from "../lib/gadgetExample";
 
 const C = 100;
 const D2R = Math.PI / 180;
@@ -255,6 +256,7 @@ function Svg({ children, label }: { children: React.ReactNode; label: string }) 
 // ---------------------------------------------------------------- attitude
 
 function Attitude({ g }: { g: GadgetCfg }) {
+  const example = useContext(ExampleValues);
   const { t } = useTranslation();
   const id = useId().replace(/:/g, "");
   const roll = useRef<SVGGElement>(null);
@@ -280,8 +282,8 @@ function Attitude({ g }: { g: GadgetCfg }) {
   const R = 74; // the horizon disk
   const ppd = R / 32; // pixels per degree of pitch
   useFrame((dt) => {
-    const tel = live.t;
-    const ok = !!tel && !isStale(tel, live.at, performance.now());
+    const tel = example ? EXAMPLE_T : live.t;
+    const ok = !!tel && (example || !isStale(tel, live.at, performance.now()));
     show(flag.current, ok ? false : !!opt(g, "flag"));
     if (!tel) return;
     const s = sm.current;
@@ -460,14 +462,16 @@ function useField(k: string | undefined): Field | null {
 }
 
 /** A field's value now (NaN while missing). */
-function valueOf(f: Field | null): number {
+function valueOf(f: Field | null, example = false): number {
   if (!f) return NaN;
+  if (example) return exampleValue(f);
   const t = live.t;
   if (!t && !isMav(f.key)) return NaN;
   return f.get(t!);
 }
 
 function Gauge({ g }: { g: GadgetCfg }) {
+  const example = useContext(ExampleValues);
   const { t } = useTranslation();
   const id = useId().replace(/:/g, "");
   const f = useField(g.field)!;
@@ -525,12 +529,12 @@ function Gauge({ g }: { g: GadgetCfg }) {
       peak.current = { lo: Infinity, hi: -Infinity };
       sm.current = NaN;
     }
-    const raw = baro ? toDisplay("alt", pressureAlt(live.t?.press_abs ?? NaN, qnh), prefs()) : valueOf(f);
-    const ok = isFinite(raw) && (!live.t || !isStale(live.t, live.at, performance.now()) || isMav(f.key));
+    const raw = baro ? toDisplay("alt", pressureAlt(live.t?.press_abs ?? NaN, qnh), prefs()) : valueOf(f, example);
+    const ok = isFinite(raw) && (example || !live.t || !isStale(live.t, live.at, performance.now()) || isMav(f.key));
     show(flag.current, !ok && !!opt(g, "flag"));
     if (val.current) setText(val.current, ok ? fmtValue(raw, decimals ?? (alti ? 0 : f.decimals), !baro && f.wrap) : "—");
     if (subVal.current && sub) {
-      const v = valueOf(sub);
+      const v = valueOf(sub, example);
       setText(subVal.current, isFinite(v) ? `${fmtValue(v, sub.decimals, sub.wrap)} ${sub.unit}`.trim() : "—");
     }
     if (!ok) return;
@@ -711,6 +715,7 @@ function Gauge({ g }: { g: GadgetCfg }) {
 // ---------------------------------------------------------------- compass / HSI
 
 function Compass({ g }: { g: GadgetCfg }) {
+  const example = useContext(ExampleValues);
   const { t } = useTranslation();
   const id = useId().replace(/:/g, "");
   const card = useRef<SVGGElement>(null);
@@ -734,8 +739,8 @@ function Compass({ g }: { g: GadgetCfg }) {
   const vs = valueScale(g.look);
   const R = 84;
   useFrame((dt) => {
-    const tel = live.t;
-    const ok = !!tel && !isStale(tel, live.at, performance.now());
+    const tel = example ? EXAMPLE_T : live.t;
+    const ok = !!tel && (example || !isStale(tel, live.at, performance.now()));
     show(flag.current, !ok && !!opt(g, "flag"));
     if (!tel) return;
     const s = sm.current;
@@ -857,6 +862,7 @@ function Compass({ g }: { g: GadgetCfg }) {
 // ---------------------------------------------------------------- turn coordinator
 
 function Turn({ g }: { g: GadgetCfg }) {
+  const example = useContext(ExampleValues);
   const { t } = useTranslation();
   const id = useId().replace(/:/g, "");
   const plane = useRef<SVGGElement>(null);
@@ -869,8 +875,8 @@ function Turn({ g }: { g: GadgetCfg }) {
   // A standard rate turn tilts the aircraft to the L / R marks, 20° below level.
   const MARK = 20;
   useFrame((dt) => {
-    const tel = live.t;
-    const ok = !!tel && !isStale(tel, live.at, performance.now());
+    const tel = example ? EXAMPLE_T : live.t;
+    const ok = !!tel && (example || !isStale(tel, live.at, performance.now()));
     show(flag.current, !ok && !!opt(g, "flag"));
     if (!tel) return;
     const s = sm.current;
@@ -930,6 +936,7 @@ function Turn({ g }: { g: GadgetCfg }) {
 // ---------------------------------------------------------------- clock
 
 function Clock({ g }: { g: GadgetCfg }) {
+  const example = useContext(ExampleValues);
   const { t } = useTranslation();
   const id = useId().replace(/:/g, "");
   const hh = useRef<SVGGElement>(null);
@@ -950,7 +957,7 @@ function Clock({ g }: { g: GadgetCfg }) {
     if (mm.current) setAttr(mm.current, "transform", `rotate(${r1((m + s / 60) * 6)} ${C} ${C})`);
     if (ss.current) setAttr(ss.current, "transform", `rotate(${r1(Math.floor(s) * 6)} ${C} ${C})`);
     // Every vehicle's arming is followed from the fleet list (lib/fleet.ts), drawn or not.
-    if (timer.current) setText(timer.current, fmtTimer(armTime(live.t?.sysid, now)));
+    if (timer.current) setText(timer.current, fmtTimer(example ? EXAMPLE_ARMED_S : armTime(live.t?.sysid, now)));
   });
   return (
     <Svg label={t("instruments.kind.clock")}>

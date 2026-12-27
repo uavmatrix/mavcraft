@@ -8,6 +8,7 @@
   "section": "{{brand}} direktna veza",
   "sectionSummary": "Preko 4G/5G putem Connect ID-a",
   "help": "Dođite do vozila sa {{brand}} preko 4G/5G ili bilo koje druge mreže, bez prosleđivanja portova i VPN-a. U {{brand}} otvorite Kontrolne stanice na zemlji, uključite Direktna veza i kopirajte Connect ID vozila.",
+  "linkReady": "Veza za povezivanje je spremna za pregled i povezivanje.",
   "connectId": "Connect ID",
   "idPlaceholder": "Nalepite Connect ID vozila",
   "badId": "Connect ID ima 64 znaka, 0–9 i a–f.",

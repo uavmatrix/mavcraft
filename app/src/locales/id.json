@@ -3046,8 +3046,6 @@
     "scriptValues": "Nilai skrip",
     "add": "Gadget",
     "addTitle": "Tambahkan pengukur atau tampilan ke peta",
-    "suggested": "Disarankan",
-    "custom": "Kustom",
     "common": "Umum",
     "searchFields": "Cari nilai apa pun, misalnya servo3 atau ekf vel",
     "noLiveFields": "Hubungkan kendaraan untuk memilih dari setiap field MAVLink yang dikirimnya",
@@ -4031,6 +4029,7 @@
     "tip": {
       "icao": "ICAO",
       "alt": "Ketinggian",
+      "altBaro": "Ketinggian baro.",
       "dalt": "Relatif",
       "dist": "Jarak",
       "speed": "Kecepatan tanah",

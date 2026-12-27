@@ -8,6 +8,7 @@
   "section": "Tautan langsung {{brand}}",
   "sectionSummary": "Lewat 4G/5G dengan Connect ID",
   "help": "Menjangkau kendaraan yang menjalankan {{brand}} lewat 4G/5G atau jaringan lain, tanpa port forwarding atau VPN. Di {{brand}}, buka Remote Access, nyalakan, lalu salin Connect ID kendaraan.",
+  "linkReady": "Tautan koneksi siap untuk ditinjau dan dihubungkan.",
   "connectId": "Connect ID",
   "idPlaceholder": "Tempel Connect ID kendaraan",
   "badId": "Connect ID terdiri dari 64 karakter, 0-9 dan a-f.",

@@ -1,0 +1,12 @@
+{
+  "panels": "Felder",
+  "values": "Werte",
+  "saved": "Gespeichert",
+  "find": "Gadget suchen",
+  "noMatch": "Kein Gadget passt",
+  "add": "Hinzufügen",
+  "back": "Zurück",
+  "anyHint": "Wähle einen beliebigen Wert, den das Fahrzeug sendet, und seine Darstellung",
+  "example": "Beispiel",
+  "exampleNote": "Beispielwerte. Verbinde ein Fahrzeug, um seine eigenen zu sehen."
+}

@@ -8,6 +8,7 @@
   "section": "การเชื่อมต่อตรง {{brand}}",
   "sectionSummary": "ผ่าน 4G/5G ด้วย Connect ID",
   "help": "เข้าถึงอากาศยานที่รัน {{brand}} ผ่าน 4G/5G หรือเครือข่ายอื่นใด โดยไม่ต้องเปิดพอร์ตหรือใช้ VPN ใน {{brand}} เปิด Remote Access เปิดใช้งาน และคัดลอก Connect ID ของอากาศยาน",
+  "linkReady": "มีลิงก์เชื่อมต่อพร้อมให้ตรวจสอบและเชื่อมต่อ",
   "connectId": "Connect ID",
   "idPlaceholder": "วาง Connect ID ของอากาศยาน",
   "badId": "Connect ID มี 64 อักขระ เป็น 0-9 และ a-f",

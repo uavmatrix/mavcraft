@@ -8,6 +8,7 @@
   "section": "{{brand}} 직접 링크",
   "sectionSummary": "Connect ID를 통한 4G/5G",
   "help": "포트 포워딩이나 VPN 없이 4G/5G 또는 다른 네트워크를 통해 {{brand}}를 실행하는 기체에 연결합니다. {{brand}}에서 원격 액세스를 열어 켠 뒤 기체의 Connect ID를 복사하세요.",
+  "linkReady": "연결 링크를 확인하고 연결할 준비가 되었습니다.",
   "connectId": "Connect ID",
   "idPlaceholder": "기체의 Connect ID를 붙여 넣으세요",
   "badId": "Connect ID는 0-9, a-f로 이루어진 64자입니다.",

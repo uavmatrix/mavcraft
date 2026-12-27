@@ -8,6 +8,7 @@
   "section": "{{brand}} 直连",
   "sectionSummary": "通过 Connect ID 走 4G/5G",
   "help": "通过 4G/5G 或其他任何网络连接运行 {{brand}} 的飞行器，无需端口转发或 VPN。在 {{brand}} 中打开“地面控制站”，开启 Direct link 后复制飞行器的 Connect ID。",
+  "linkReady": "连接链接已就绪，可查看并连接。",
   "connectId": "Connect ID",
   "idPlaceholder": "粘贴飞行器的 Connect ID",
   "badId": "Connect ID 为 64 个字符（0-9 和 a-f）。",
