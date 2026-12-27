@@ -1849,7 +1849,10 @@ mod tests {
         assert!(wait_until(|| s
             .row(&id)
             .is_some_and(|r| r.data == b"tile /3/1/2.png")));
-        assert_eq!(&**s.tile(&id).unwrap().data, b"tile /3/1/2.png");
+        // The copy in memory follows the one on the disk a moment later.
+        assert!(wait_until(
+            || &**s.tile(&id).unwrap().data == b"tile /3/1/2.png"
+        ));
         assert_eq!(hits.lock().unwrap().get("/3/1/2.png"), Some(&1));
     }
 

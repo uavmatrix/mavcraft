@@ -2,13 +2,14 @@ name: Release, wait for a Mac
 
 # GitHub cancels a job that finds no free machine within 15 minutes, and its
 # Macs are often all taken: v0.2.34 to v0.2.36 went out without a Mac build.
-# When that is what stopped the release's Mac job, this queues that one job
+# When that is what stopped the release's Mac job, or the iPhone and iPad build
+# (ios.yml, which needs one with Apple silicon), this queues that one job
 # again, up to 30 tries (about 8 hours). The platforms that are out are left
 # alone, and a build that really failed, or that someone cancelled, is not
 # started again.
 on:
   workflow_run:
-    workflows: [Release]
+    workflows: [Release, iOS]
     types: [completed]
 
 permissions:
@@ -21,6 +22,7 @@ jobs:
     # cancelled.
     if: >-
       github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.event != 'pull_request' &&
       github.event.workflow_run.run_attempt < 30
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -32,7 +34,7 @@ jobs:
       - name: Queue the Mac job again if it never got a Mac
         run: |
           job=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/attempts/$ATTEMPT/jobs?per_page=100" --jq '
-            .jobs[] | select(.name == "macos-universal" and .conclusion == "cancelled" and (.runner_id // 0) == 0) | .id')
+            .jobs[] | select((.name == "macos-universal" or .name == "TestFlight") and .conclusion == "cancelled" and (.runner_id // 0) == 0) | .id')
           # GitHub's own reason on the job, so nothing else starts it again.
           if [ -n "$job" ] && ! gh api "repos/$GITHUB_REPOSITORY/check-runs/$job/annotations" --jq '.[].message' |
             grep -q "not acquired by Runner"; then

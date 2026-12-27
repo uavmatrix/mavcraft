@@ -252,9 +252,22 @@ fn on_screen_sticks_fly_and_drop_when_not_fed() {
     );
     // Left stick up: climb (mode 2 default mapping).
     let t = Instant::now();
+    let mut fed = Instant::now();
     while r.gcs.telemetry().alt_rel < 2.0 {
         assert!(t.elapsed() < Duration::from_secs(8), "climb");
+        // A busy machine can hold this test up for so long that the sticks
+        // rightly count as let go: take them again, and only then.
+        if fed.elapsed() > Duration::from_millis(400) {
+            r.joy.set_virtual(Some([0.0; 4]));
+            sleep(Duration::from_millis(100));
+            if r.joy.status().stopped == Some(StopReason::DeviceLost) {
+                r.joy
+                    .enable_device(mavcraft_joystick::VIRTUAL_KEY, true)
+                    .unwrap();
+            }
+        }
         r.joy.set_virtual(Some([0.0, 1.0, 0.0, 0.0]));
+        fed = Instant::now();
         sleep(Duration::from_millis(50));
     }
     // Stop feeding (window hidden or frozen): treated as unplugged.

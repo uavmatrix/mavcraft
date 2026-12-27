@@ -3527,6 +3527,7 @@ dependencies = [
  "mavcraft-tiles",
  "mavcraft-video",
  "objc2",
+ "objc2-core-foundation",
  "objc2-ui-kit",
  "reqwest",
  "rfd",

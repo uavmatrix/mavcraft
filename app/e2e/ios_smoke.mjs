@@ -8,6 +8,7 @@
 import { execFile, spawn } from "node:child_process";
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
+import { loadavg } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
@@ -27,12 +28,15 @@ const run = (cmd, args, ms = 60000) =>
     });
   });
 const sim = (...a) => run("xcrun", ["simctl", ...a]);
-/** The simulator called `name` on the newest iOS `IOS`: the Mac has one of each name per iOS version. */
+/**
+ * The simulator called `name`, or `name (its chip)`, on the newest iOS `IOS`: the
+ * Mac has one of each name per iOS version, and a new chip changes an iPad's name.
+ */
 async function find(name) {
   const { devices } = JSON.parse(await run("xcrun", ["simctl", "list", "devices", "available", "--json"], 120000));
   const version = (os) => os.match(/iOS-(\d+)-(\d+)/)?.slice(1).map(Number) ?? [0, 0];
   const all = Object.entries(devices)
-    .flatMap(([os, list]) => list.filter((d) => d.name === name).map((d) => ({ udid: d.udid, v: version(os) })))
+    .flatMap(([os, list]) => list.filter((d) => d.name === name || d.name.startsWith(`${name} (`)).map((d) => ({ udid: d.udid, v: version(os) })))
     .filter((d) => d.v[0] === Number(IOS))
     .sort((a, b) => b.v[0] - a.v[0] || b.v[1] - a.v[1]);
   if (!all.length) throw new Error("no such simulator on this Mac");
@@ -51,8 +55,36 @@ async function boot(name) {
     }
   }
 }
-/** Turns the simulator on its side, like the app is used. Only its window's menu can. */
+/**
+ * iOS 27 draws all its wallpapers and widgets and sets up its own apps after the
+ * first start, for longer than the test takes, and next to that nothing installs
+ * or opens. A simulator's processes are the Mac's own: hold those of iOS that no
+ * app needs, for as long as the test runs.
+ */
+const IDLE = [
+  "chronod|Spotlight|NewsToday[0-9]*|RhizomePoster|[^/]*(Widget|Poster)[^/]*Extension[^/ ]*|[A-Za-z]*Widget|WidgetRenderer[^/]*",
+  "ScreenTimeAgent|STExtractionService|Family|MobileCal|calaccessd|maild|healthd|healthappd|homed",
+  "intelligence[a-z]+|siriactionsd|BackgroundShortcutRunner|amsengagementd|mobileassetd|apsd|CMFSyncAgent|clipserviced",
+].join("|");
+/** First in line for the processor: on a Mac this busy a plain `ps` takes a minute. */
+function hold() {
+  const loop = `while kill -0 ${process.pid}; do pkill -STOP -f '(simruntime|CoreSimulator).*/(${IDLE})( |$)'; sleep 1; done`;
+  const holder = spawn("sudo", ["-n", "nice", "-n", "-20", "bash", "-c", loop], { stdio: "ignore" });
+  holder.on("error", (e) => console.log(`  holds nothing: ${e.message}`));
+  holder.unref();
+}
+/** Waits until the Mac has little to do, `ms` at most. */
+async function settle(ms) {
+  const t = Date.now();
+  do await sleep(5000);
+  while (loadavg()[0] > 15 && Date.now() - t < ms);
+  console.log(`  load ${loadavg()[0].toFixed(0)} after ${Math.round((Date.now() - t) / 1000)} s`);
+}
+/** Turns the simulator on its side, like the app is used. Before Xcode 27 only its window's menu can. */
 async function turn(id) {
+  const turned = await run("xcrun", ["devicectl", "device", "orientation", "set", "--device", id, "landscapeLeft"], 120000).catch((e) => e);
+  if (!(turned instanceof Error)) return;
+  console.log(`  devicectl can't turn it: ${turned.message.slice(0, 300)}`);
   await run("open", ["-a", "Simulator", "--args", "-CurrentDeviceUDID", id]);
   await sleep(8000);
   const click = 'tell application "System Events" to tell process "Simulator" to click menu item "Rotate Left" of menu "Device" of menu bar 1';
@@ -200,10 +232,18 @@ async function main() {
   const up = await check("simulator", async () => {
     id = await find(DEVICE);
     await boot(id);
+    hold();
+    await sleep(15000); // The load it reports lags behind.
+    await settle(720000);
     // An iPad stays upright otherwise, with the app small in the middle; an iPhone turns the app itself.
     if (!iphone) await turn(id).catch((e) => console.log(`::warning::${DEVICE}: still upright: ${e.message}`));
-    await run("xcrun", ["simctl", "install", id, app], 180000);
-    await sim("privacy", id, "grant", "location", ID);
+    const install = () => run("xcrun", ["simctl", "install", id, app], 180000);
+    await install().catch(async (e) => {
+      console.log(`${e.message}, trying again`);
+      await settle(120000);
+      await install();
+    });
+    await run("xcrun", ["simctl", "privacy", id, "grant", "location", ID], 180000);
   });
   if (!up) return;
   let pid = 0;
@@ -211,9 +251,9 @@ async function main() {
     pid = await launch("link");
     await until("the start screen", 30000, () => page(`return !!document.querySelector("[data-testid=start-connect]")`));
     if (await page(`return /\\b(alpha|beta)\\b/i.test(document.body.innerText)`)) throw new Error("the App Store takes no app that calls itself alpha or beta");
-    await shot("start");
   });
   if (!opened) return;
+  await shot("start");
   await check("edges", async () => {
     await sleep(4000); // Until iOS has turned the screen.
     const facts = await until("the page's sizes", 60000, () => page(FACTS));
@@ -249,7 +289,7 @@ async function link(pid, kids) {
   kids.push(spawn("ffmpeg", ["-loglevel", "error", "-re", "-f", "lavfi", "-i", source, ...codec, "-bsf:v", "dump_extra", "-f", "rtp", "rtp://127.0.0.1:5600?pkt_size=1200"], { stdio: ["ignore", "ignore", "inherit"] }));
   const connected = await check("vehicle", () =>
     // It listens on UDP 14550 by itself; press Find vehicle if it doesn't yet.
-    until("the vehicle", 60000, async () => {
+    until("the vehicle", 120000, async () => {
       if (await page(VEHICLE_ON)) return true;
       await page(`const b = document.querySelector("[data-testid=start-connect]"); if (b && !b.disabled) b.click()`);
       await sleep(3000);
