@@ -148,13 +148,17 @@ const ids = new WeakMap<StatusText, LogItem>();
  * The log item for an autopilot text. The core stamps texts in ms since the
  * link opened; fleet texts carry the wall clock. `offset` turns the first into
  * the second, unless the core said how old the text is; `sysid` is the active
- * vehicle when the text came.
+ * vehicle when the text came, or null while that isn't known yet: the item gets
+ * it as soon as it is.
  */
 export function autopilotItem(m: StatusText, offset: number, sysid: number | null, now = Date.now()): LogItem {
   let it = ids.get(m);
   if (!it) {
     const wall = m.t_ms > 1e12 ? m.t_ms : m.age_ms !== undefined ? now - m.age_ms : m.t_ms + offset;
     it = { id: ++nextId, severity: m.severity, text: m.from ? m.from.text : m.text, at: wall, source: "autopilot", sysid: m.from ? m.from.sysid : sysid, ...(m.detail ? { detail: m.detail } : {}) };
+    ids.set(m, it);
+  } else if (it.sysid === null && sysid !== null) {
+    it = { ...it, sysid };
     ids.set(m, it);
   }
   return it;
