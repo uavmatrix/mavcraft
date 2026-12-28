@@ -35,7 +35,7 @@ jobs:
           && startsWith(github.event.comment.body, '/review'))
       )
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     concurrency:
       group: claude-review-${{ github.event.pull_request.number || github.event.issue.number }}
       cancel-in-progress: false
@@ -94,6 +94,9 @@ jobs:
             code.jsonl > claude-review/changes.diff
           gh api --paginate "repos/$REPO/pulls/$NUMBER/comments?per_page=100" \
             --jq '.[] | "=== \(.path):\(.line // "outdated") by \(.user.login)\n\(.body)\n"' > claude-review/earlier-comments.md
+          gh api --paginate "repos/$REPO/issues/$NUMBER/comments?per_page=100" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- claude-review -->"))) | "=== earlier review\n\(.body)\n"' \
+            >> claude-review/earlier-comments.md
 
           {
             echo "run=true"
@@ -113,7 +116,7 @@ jobs:
         id: claude
         if: steps.gate.outputs.run == 'true'
         continue-on-error: true
-        timeout-minutes: 18
+        timeout-minutes: 30
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -164,15 +167,17 @@ jobs:
               path=$(jq -r .path <<< "$finding")
               line=$(jq -r .line <<< "$finding")
               gh api "repos/$REPO/pulls/$NUMBER/comments" --silent -f body="$body" -f commit_id="$SHA" \
-                -f path="$path" -F line="$line" -f side=RIGHT 2> /dev/null \
-                || elsewhere+="- \`$path:$line\` $body"$'\n'
+                -f path="$path" -F line="$line" -f side=RIGHT \
+                || elsewhere+="- \`$path:$line\` ${body//$'\n'/ }"$'\n'
+              sleep 1 # GitHub limits how fast comments can be added
             done < <(jq -c '.findings[] | select(.reported | not)' <<< "$RESULT")
 
             jq -r --arg sha "${SHA:0:7}" --arg elsewhere "$elsewhere" '
               ([.findings[] | select(.certainty == "sure")] | length) as $sure
               | ([.findings[] | select(.certainty == "maybe")] | length) as $maybe
+              | ([.findings[] | select(.reported)] | length) as $earlier
               | "<!-- claude-review -->\n**Claude review** of \($sha): "
-              + (if $sure + $maybe == 0 then "no problems found." else "\($sure) sure, \($maybe) maybe." end)
+              + (if $sure + $maybe == 0 then "no problems found." else "\($sure) sure, \($maybe) maybe" + (if $earlier == 0 then "." else " (\($earlier) from earlier comments)." end) end)
               + "\n\n\(.summary)\n\n"
               + (if $elsewhere == "" then "" else "Outside the changed lines:\n\n\($elsewhere)\n" end)
               + "<sub>Comment `/review` for another one.</sub>"' <<< "$RESULT" | comment
