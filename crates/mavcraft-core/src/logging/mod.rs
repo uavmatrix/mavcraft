@@ -18,6 +18,8 @@ pub use tlog::Tlog;
 
 use std::path::{Path, PathBuf};
 
+use crate::logs::LogEntry;
+
 use serde::Serialize;
 
 /// Microseconds since the Unix epoch.
@@ -146,8 +148,9 @@ pub struct LibraryFile {
     pub size: u64,
     /// Last written, µs since the epoch.
     pub modified_us: u64,
-    /// When the log starts, µs since the epoch: the first frame of a tlog,
-    /// otherwise the time the file was last written.
+    /// When the log is from, µs since the epoch: the first frame of a tlog,
+    /// the time the vehicle gave a downloaded log, otherwise the time the
+    /// file was last written.
     pub start_us: u64,
     /// Length from the frames' timestamps (tlog only), else 0.
     pub duration_s: f64,
@@ -203,6 +206,12 @@ pub fn library(dirs: &[PathBuf]) -> Vec<LibraryFile> {
                 .file_name()
                 .map(|n| n.to_string_lossy().into_owned())
                 .unwrap_or_default();
+            if kind != LogKind::Tlog {
+                // Written when it was downloaded, maybe long after the flight.
+                if let Some(t) = LogEntry::time_in_name(&name).filter(|t| *t > 0) {
+                    start_us = t as u64 * 1_000_000;
+                }
+            }
             out.push(LibraryFile {
                 kept: kept.contains(&name),
                 side_bytes: storage::side_bytes(&p),
@@ -256,6 +265,28 @@ mod tests {
         let mut kinds: Vec<_> = l.iter().map(|f| f.kind).collect();
         kinds.sort_by_key(|k| *k as u8);
         assert_eq!(kinds, vec![LogKind::Tlog, LogKind::Bin, LogKind::Ulg]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_downloaded_log_has_the_time_of_the_flight() {
+        let dir = std::env::temp_dir().join(format!("mavcraft-libday-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        // Downloaded now, the older flight last.
+        for n in [
+            "log_2_2026-12-04_14-03-11.bin",
+            "log_1_2026-12-01_09-00-00.ulg",
+            "log_3.bin",
+        ] {
+            std::fs::write(dir.join(n), b"x").unwrap();
+        }
+        let l = library(std::slice::from_ref(&dir));
+        let by = |n: &str| l.iter().find(|f| f.name.starts_with(n)).unwrap();
+        assert_eq!(by("log_2_").start_us, 1_796_392_991_000_000);
+        assert_eq!(iso8601(by("log_1_").start_us), "2026-12-01T09:00:00.000Z");
+        // The vehicle had no time for this one: when it was downloaded.
+        assert_eq!(by("log_3.").start_us, by("log_3.").modified_us);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
