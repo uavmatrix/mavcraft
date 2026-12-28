@@ -14,22 +14,30 @@ export const PLANE_TAKEOFF_ALT = 50;
 /**
  * Heights typed for planes and not flown yet, m, by system id. The takeoff sets the
  * plane's TKOFF_ALT; once that has changed from what it `was` (null: not known
- * yet), the plane's value counts again.
+ * yet, filled in below), the plane's value counts again.
  */
 type Picked = Record<number, { alt: number; was: number | null }>;
 const usePicked = create<Picked>(() => ({}));
 
 type App = Pick<ReturnType<typeof useApp.getState>, "t" | "profile" | "params" | "paramsOf" | "settings">;
 
-/** The vehicle takes off in ArduPlane's TAKEOFF mode, to its own TKOFF_ALT. */
+/**
+ * The vehicle takes off in ArduPlane's TAKEOFF mode, to its own TKOFF_ALT. While
+ * its parameters are on their way nobody knows whether it is a QuadPlane: it
+ * counts as a fixed-wing, since a hover at 50 m does no harm and a circle at 10 m does.
+ */
 function isPlane(app: App, vehicles: FleetVehicle[], sysid: number): boolean {
-  const cmds = (app.t?.sysid === sysid ? app.profile?.commands : undefined) ?? vehicles.find((v) => v.sysid === sysid)?.commands;
-  return cmds?.takeoff === "plane_takeoff_mode";
+  const v = vehicles.find((x) => x.sysid === sysid);
+  const own = app.t?.sysid === sysid ? app.profile : null;
+  const kind = own?.kind ?? v;
+  const takeoff = (own?.commands ?? v?.commands)?.takeoff;
+  return takeoff === "plane_takeoff_mode" || (!takeoff && kind?.firmware === "ardupilot" && kind.class === "plane" && kind.vtol === "unknown");
 }
 
 /** The plane's own TKOFF_ALT, or null while it isn't known. */
 function ownHeight(app: App, vehicles: FleetVehicle[], sysid: number): number | null {
-  const own = app.paramsOf === sysid ? app.params.TKOFF_ALT?.value : vehicles.find((v) => v.sysid === sysid)?.takeoff_alt;
+  // The core has it before the app does: parameters come over once all are loaded.
+  const own = (app.paramsOf === sysid ? app.params.TKOFF_ALT?.value : undefined) ?? vehicles.find((v) => v.sysid === sysid)?.takeoff_alt;
   return own != null && own >= 1 ? own : null;
 }
 
@@ -37,7 +45,28 @@ function ownHeight(app: App, vehicles: FleetVehicle[], sysid: number): number | 
 function planeHeight(app: App, vehicles: FleetVehicle[], picked: Picked, sysid: number): number {
   const own = ownHeight(app, vehicles, sysid);
   const typed = picked[sysid];
-  return typed && (typed.was === null || typed.was === own) ? typed.alt : (own ?? PLANE_TAKEOFF_ALT);
+  return typed && (typed.was === null || own === null || typed.was === own) ? typed.alt : (own ?? PLANE_TAKEOFF_ALT);
+}
+
+/**
+ * A height was typed before the plane's own is known: note that one as soon as it
+ * arrives, so that a later change of it counts.
+ */
+let stopWaiting: (() => void) | null = null;
+function waitForOwn() {
+  if (stopWaiting) return;
+  const note = () => {
+    const known = Object.entries(usePicked.getState()).flatMap(([id, p]) => {
+      const own = p.was === null ? ownHeight(useApp.getState(), useFleet.getState().vehicles, +id) : null;
+      return own === null ? [] : [[id, { ...p, was: own }]];
+    });
+    if (known.length) usePicked.setState(Object.fromEntries(known));
+    if (Object.values(usePicked.getState()).some((p) => p.was === null)) return;
+    stopWaiting?.();
+    stopWaiting = null;
+  };
+  const stops = [useApp.subscribe((s, prev) => s.params !== prev.params && note()), useFleet.subscribe((s, prev) => s.vehicles !== prev.vehicles && note())];
+  stopWaiting = () => stops.forEach((stop) => stop());
 }
 
 /**
@@ -67,8 +96,10 @@ export function setTakeoffHeight(alt: number, sysids?: number[]) {
   const app = useApp.getState();
   const ids = sysids ?? (app.t ? [app.t.sysid] : []);
   const vehicles = useFleet.getState().vehicles;
-  if (ids.length && ids.every((s) => isPlane(app, vehicles, s))) usePicked.setState(Object.fromEntries(ids.map((s) => [s, { alt, was: ownHeight(app, vehicles, s) }])));
-  else app.setSettings({ takeoffAlt: alt });
+  if (!ids.length || !ids.every((s) => isPlane(app, vehicles, s))) return app.setSettings({ takeoffAlt: alt });
+  const typed = ids.map((s) => [s, { alt, was: ownHeight(app, vehicles, s) }] as const);
+  usePicked.setState(Object.fromEntries(typed));
+  if (typed.some(([, p]) => p.was === null)) waitForOwn();
 }
 
 /** Flown: the plane has the typed height as its own now. */

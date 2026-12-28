@@ -880,7 +880,11 @@ fn the_fleet_list_has_a_planes_own_takeoff_height() {
         let f = gcs.fleet();
         f.iter().find(|v| v.sysid == s).unwrap().takeoff_alt
     };
+    assert_eq!((height(1), height(2)), (Some(50.0), None));
     gcs.set_active(2).unwrap();
+    assert_eq!((height(1), height(2)), (Some(50.0), None));
+    // Active again: not unknown for a moment, or the app would offer ArduPlane's default.
+    gcs.set_active(1).unwrap();
     assert_eq!((height(1), height(2)), (Some(50.0), None));
 }
 

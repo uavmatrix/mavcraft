@@ -87,6 +87,32 @@ describe("takeoff height", () => {
     setTakeoffHeight(80);
     active("plane", 60, id);
     expect(takeoffHeight()).toBe(80);
+    // Set on the plane by hand after that: the plane's counts again.
+    active("plane", 100, id);
+    expect(takeoffHeight()).toBe(100);
+  });
+
+  it("typed, then the parameters are loaded again: kept", () => {
+    active("plane", 60, id);
+    setTakeoffHeight(80);
+    active("plane", null, id);
+    expect(takeoffHeight()).toBe(80);
+  });
+
+  it("a plane that may still be a QuadPlane: never the app's 10 m, and its own once the core has it", () => {
+    active("plane", null, id, "unknown");
+    expect(takeoffHeight()).toBe(50);
+    fleet([id, "plane", 120]);
+    expect(takeoffHeight()).toBe(120);
+  });
+
+  it("the same for one in the fleet that was never active, together with a copter", () => {
+    active("copter", null, id);
+    fleet([id, "copter"], [id + 1000, "plane"]);
+    useFleet.setState((f) => ({ vehicles: f.vehicles.map((v) => (v.class === "plane" ? { ...v, firmware: "ardupilot", vtol: "unknown", commands: commands("plane", "unknown") } : v)) }));
+    const all = [id, id + 1000];
+    const plan = planAction("takeoff", useFleet.getState().vehicles, { takeoffAlt: takeoffHeight(all), planeTakeoffAlt: takeoffHeight(planesOf(all)) });
+    expect(plan.rows.map((r) => r.alt)).toEqual([10, 50]);
   });
 
   /** Another vehicle of the fleet: a plane that turns out to be set to 120 m once it is active. */

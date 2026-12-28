@@ -273,14 +273,14 @@ export function planAction(kind: ActionKind, vehicles: FleetVehicle[], o: PlanOp
         }
         const method = v.commands.takeoff;
         // A fixed-wing ArduPlane whose parameters haven't loaded: the core asks
-        // it whether it is a QuadPlane first, and refuses if it is not.
+        // it whether it is a QuadPlane first, and uses TAKEOFF mode if it is not.
         const check = !method && v.class === "plane" && v.vtol === "unknown";
         if (!method && !check) {
           skip("fleet.skip.noTakeoff");
           break;
         }
         const i = takeoffOrder.indexOf(v);
-        row.alt = (method === "plane_takeoff_mode" ? (o.planeTakeoffAlt ?? takeoffAlt) : takeoffAlt) + i * (o.takeoffStep ?? 0);
+        row.alt = (method === "plane_takeoff_mode" || check ? (o.planeTakeoffAlt ?? takeoffAlt) : takeoffAlt) + i * (o.takeoffStep ?? 0);
         const key = check
           ? "fleet.impact.takeoffPlaneCheck"
           : method === "px4_nav_takeoff"
