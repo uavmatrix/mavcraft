@@ -14,6 +14,7 @@ import { guard } from "./safety";
 import { makeActive, useFleet, vehicleName } from "./fleet";
 import type { ActionKind } from "./fleetPlan";
 import { useApp } from "./store";
+import { takeoffHeight } from "./takeoffHeight";
 import { modeLabelOf } from "./modeLabel";
 import { armsAndTakesOffInOneStep } from "./heli";
 
@@ -23,8 +24,8 @@ export interface ArmFirstAsk {
   intent: ArmIntent;
   /** The mode the operator picked, when the ask came from a mode change. */
   mode?: string;
-  /** Takeoff height above home, m. */
-  alt: number;
+  /** Takeoff height above home, m; null: the vehicle's usual one (`takeoffHeight`), which its parameters may still change. */
+  alt: number | null;
   /** The vehicle the ask is about: a switch to another closes it. */
   sysid: number;
 }
@@ -48,7 +49,7 @@ export function openArmFirst(a: Omit<ArmFirstAsk, "alt" | "sysid"> & { alt?: num
   const s = useApp.getState();
   const sysid = a.sysid ?? s.t?.sysid;
   if (!sysid) return;
-  useArmFirst.setState({ ask: { alt: s.settings.takeoffAlt, ...a, sysid }, busy: false, error: null, forActive: s.t?.sysid === sysid });
+  useArmFirst.setState({ ask: { ...a, alt: a.alt ?? null, sysid }, busy: false, error: null, forActive: s.t?.sysid === sysid });
 }
 
 /** Whether `sysid` is the vehicle on the link (the active one): its commands go the direct way. */
@@ -114,12 +115,13 @@ export function changeMode(mode: string): Promise<boolean> {
   return guard({ kind: "mode", mode }, () => run(core.setMode(mode)));
 }
 
-/** Takeoff on the active vehicle: asks "arm and take off" first while it is disarmed. */
-export function takeoffOrArm(alt: number): Promise<boolean> {
+/** Takeoff on the active vehicle (to its usual height without `alt`): asks "arm and take off" first while it is disarmed. */
+export function takeoffOrArm(typed?: number): Promise<boolean> {
   if (disarmed()) {
-    openArmFirst({ intent: "takeoff", alt });
+    openArmFirst({ intent: "takeoff", alt: typed });
     return Promise.resolve(false);
   }
+  const alt = typed ?? takeoffHeight();
   return guard({ kind: "takeoff", alt }, () => run(core.takeoff(alt), "actions.takingOff", { alt: fmtAlt(alt) }));
 }
 
@@ -141,6 +143,8 @@ export async function armFirstGo(): Promise<boolean> {
   const a = st.ask;
   if (!a || st.busy) return false;
   useArmFirst.setState({ busy: true, error: null });
+  // The height on the slide, not one that arrives while it runs.
+  const alt = a.alt ?? takeoffHeight([a.sysid]);
   if (!(await toTarget(a))) return false;
   // Checked again now the target is active, with its parameters: a heli
   // can't arm and lift off in one go (its RC motor interlock does the run-up).
@@ -152,14 +156,14 @@ export async function armFirstGo(): Promise<boolean> {
   try {
     const sent =
       a.intent === "takeoff"
-        ? await guard({ kind: "takeoff", alt: a.alt }, () => core.armAndTakeoff(a.alt), true)
+        ? await guard({ kind: "takeoff", alt }, () => core.armAndTakeoff(alt), true)
         : await guard({ kind: "mission" }, () => core.armAndStartMission(), true);
     if (!sent) {
       useArmFirst.setState({ busy: false });
       return false;
     }
     closeArmFirst();
-    useApp.getState().toast("ok", i18n.t(a.intent === "takeoff" ? "armFirst.done.takeoff" : "armFirst.done.mission", { alt: fmtAlt(a.alt) }));
+    useApp.getState().toast("ok", i18n.t(a.intent === "takeoff" ? "armFirst.done.takeoff" : "armFirst.done.mission", { alt: fmtAlt(alt) }));
     return true;
   } catch (e) {
     useArmFirst.setState({ busy: false, error: errorText(e) });

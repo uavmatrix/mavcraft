@@ -15,6 +15,7 @@ import i18n from "../i18n";
 import { openPreview, useFleet } from "../lib/fleet";
 import { mapTargets } from "../lib/mapTools";
 import { useApp, type GadgetCfg } from "../lib/store";
+import { takeoffHeight } from "../lib/takeoffHeight";
 import { fmtUnit, fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
 import { changeSpeed } from "../lib/speedControl";
 import { ACTION_GROUPS, HOLD_MS, newAction, newButtonId, needsRemap, pressActions, type ActionType, type Confirm } from "../lib/actionButtons";
@@ -325,7 +326,7 @@ export function FlightGadget({
 
   const addButton = (type: ActionType) => {
     const confirm = flightButtonConfirm(type);
-    const entry = newEntry(bindTo({ id: newButtonId(), action: newAction(type, useApp.getState().settings.takeoffAlt), ...(confirm ? { confirm } : {}) }));
+    const entry = newEntry(bindTo({ id: newButtonId(), action: newAction(type, takeoffHeight()), ...(confirm ? { confirm } : {}) }));
     save([...list, entry]);
     setTimeout(() => setEditing(entry.id), 0);
   };

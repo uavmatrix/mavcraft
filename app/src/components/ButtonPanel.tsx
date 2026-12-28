@@ -104,6 +104,7 @@ import { AUX_FUNCTIONS } from "../lib/apFunctions";
 import { DANGER_MODES } from "../lib/safety";
 import { auxName, auxOptions, isFlightCritical, PWM_MAX, PWM_MIN, RELAY_COUNT, SERVO_COUNT, servoFunctionName } from "../lib/outputs";
 import { useApp, type GadgetCfg } from "../lib/store";
+import { takeoffHeight, useTakeoffHeight } from "../lib/takeoffHeight";
 import { fmtAlt, fmtUnit, fromDisplay, toDisplay, unitOf, useUnits } from "../lib/units";
 import { MAX_SPEED, speedLabelKey, validSpeed } from "../lib/speed";
 import { MenuBox, Item, Sep, MoveItems, type MoveTo } from "./GadgetMenu";
@@ -530,7 +531,7 @@ export function ButtonPanel({
   const addButton = () => {
     const have = new Set(buttons.map((b) => b.action.type));
     const type = (["rtl", "land", "hold", "mission", "takeoff", "camera", "mode"] as ActionType[]).find((x) => !have.has(x)) ?? "mode";
-    const b = bindTo({ id: newButtonId(), action: newAction(type, useApp.getState().settings.takeoffAlt) });
+    const b = bindTo({ id: newButtonId(), action: newAction(type, takeoffHeight()) });
     setButtons(g, (bs) => [...bs, b], true);
     // Open its editor once it is drawn.
     setTimeout(() => setEditing(b.id), 0);
@@ -1125,7 +1126,7 @@ function feedbackOf(a: ButtonAction): boolean {
 /** The action menu and its parameters. */
 function ActionPicker({ a, ctx, onChange }: { a: ButtonAction; ctx: ButtonCtx; onChange: (a: ButtonAction) => void }) {
   const { t } = useTranslation();
-  const takeoffAlt = useApp((s) => s.settings.takeoffAlt);
+  const takeoffAlt = useTakeoffHeight();
   return (
     <>
       <Field label={t("gadget.btn.action")}>
