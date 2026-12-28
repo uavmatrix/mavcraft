@@ -2,7 +2,7 @@
 // shown on the map (and the airport rings) whenever the mission changes, and
 // lists what it enters. The map highlights the airspace it found. Plugins
 // with plan.check (NOTAMs, for example) add their findings to the same list.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TriangleAlert } from "lucide-react";
 import { COLORS, airspaceTitle, limitsText, useAirspaceCheck, useAirspacePrefs, worst, type Conflict } from "../../lib/airspace";
@@ -13,7 +13,8 @@ import { fmtDistance } from "../../lib/geo";
 import { useVehicleHomeKey } from "../../lib/homeItem";
 import { usePluginLive, type FindingLevel } from "../../lib/pluginLive";
 import { currentFindings } from "../../lib/pluginPlan";
-import { usePopSide } from "../../lib/planPop";
+import { isPhone } from "../../lib/platform";
+import { PopList } from "./PopList";
 import { installedOf, pluginName } from "../../lib/plugins";
 
 const FINDING_COLOR: Record<FindingLevel, string> = { block: "var(--bad)", caution: "var(--warn)", info: "var(--dim)" };
@@ -50,7 +51,7 @@ export function AirspaceCheck() {
   // Leaving the Plan view clears the highlight.
   useEffect(() => () => useAirspaceCheck.setState({ conflicts: [], near: [] }), []);
 
-  const side = usePopSide();
+  const chip = useRef<HTMLSpanElement>(null);
   const mine = prefs.planCheck ? conflicts.length + near.length : 0;
   if (!mine && !found.length) return null;
   const w = worst(conflicts);
@@ -74,7 +75,7 @@ export function AirspaceCheck() {
   );
 
   return (
-    <span className="relative me-2 flex min-w-0">
+    <span ref={chip} className={`flex ${isPhone ? "shrink-0" : "me-2 min-w-0"}`}>
       <button
         className={`btn btn-ghost h-6 px-1.5 gap-1 whitespace-nowrap min-w-0 ${severe ? "text-bad" : "text-warn"}`}
         onClick={() => setOpen(!open)}
@@ -82,10 +83,10 @@ export function AirspaceCheck() {
         data-testid="airspace-chip"
       >
         <TriangleAlert size={13} className="shrink-0" />
-        <span className="truncate">{t("airspace.chip", { count })}</span>
+        <span className="truncate">{isPhone ? count : t("airspace.chip", { count })}</span>
       </button>
       {open && (
-        <div className={`absolute start-0 ${side} z-800 w-[320px] max-h-[360px] overflow-y-auto overflow-x-hidden whitespace-normal panel bg-panel shadow-xl py-1 text-xs`} onMouseLeave={() => setOpen(false)}>
+        <PopList anchor={chip.current} width={320} onClose={() => setOpen(false)}>
           {found.length > 0 && <div className="px-2 pb-1 text-dim">{t("airspace.fromPlugins")}</div>}
           {found.map((f, i) => (
             <button
@@ -124,7 +125,7 @@ export function AirspaceCheck() {
             </button>
           ))}
           <div className="px-2 pt-1.5 text-[10.5px] text-dim">{t("airspace.checkNote")}</div>
-        </div>
+        </PopList>
       )}
     </span>
   );

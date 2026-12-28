@@ -4,8 +4,9 @@
 // into the ground or come closer than the minimum clearance. It is the one
 // that fills useLowLegs, which the Plan table's badges and the 2D Plan map's
 // red legs read.
-import { usePopSide } from "../../lib/planPop";
-import { useEffect, useMemo, useState } from "react";
+import { isPhone } from "../../lib/platform";
+import { PopList } from "./PopList";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Mountain } from "lucide-react";
 import { useApp } from "../../lib/store";
@@ -77,7 +78,7 @@ export function TerrainCheck() {
   // Leaving the Plan view clears the badges and red legs.
   useEffect(() => () => useLowLegs.setState({ legs: [], mission: null, home: "", profile: null, tops: null }), []);
 
-  const side = usePopSide();
+  const chip = useRef<HTMLSpanElement>(null);
   if (!legs.length) return null;
   const hit = hitsGround(legs).length;
   const alt = (m: number) => `${fmtNum("alt", m, 0)} ${unitOf("alt")}`;
@@ -94,7 +95,7 @@ export function TerrainCheck() {
 
   const label = hit ? t("profile.hit", { count: hit }) : t("profile.low", { count: legs.length });
   return (
-    <span className="relative me-2 flex min-w-0">
+    <span ref={chip} className={`flex ${isPhone ? "shrink-0" : "me-2 min-w-0"}`}>
       <button
         className={`btn btn-ghost h-6 px-1.5 gap-1 whitespace-nowrap min-w-0 ${hit ? "text-bad" : "text-warn"}`}
         onClick={() => setOpen(!open)}
@@ -102,10 +103,10 @@ export function TerrainCheck() {
         data-testid="terrain-chip"
       >
         <Mountain size={13} className="shrink-0" />
-        <span className="truncate">{label}</span>
+        <span className="truncate">{isPhone ? hit || legs.length : label}</span>
       </button>
       {open && (
-        <div className={`absolute start-0 ${side} z-800 w-[340px] max-h-[360px] overflow-y-auto overflow-x-hidden whitespace-normal panel bg-panel shadow-xl py-1 text-xs`} onMouseLeave={() => setOpen(false)}>
+        <PopList anchor={chip.current} width={340} onClose={() => setOpen(false)}>
           {legs.slice(0, LISTED).map((l) => (
             <div key={`${l.fromSeq}-${l.seq}`} className="flex items-start gap-1.5 px-2 py-1 hover:bg-raised/50">
               <i className={`mt-1 inline-block w-2 h-2 rounded-sm shrink-0 ${l.clearance < 0 ? "bg-bad" : "bg-warn"}`} />
@@ -122,7 +123,7 @@ export function TerrainCheck() {
           {legs.length > LISTED && <div className="px-2 py-1 text-dim">{t("planList.height.more", { count: legs.length - LISTED })}</div>}
           {profile?.homeGuessed && <div className="px-2 pt-1.5 text-[10.5px] text-dim">{t("profile.homeGuessed")}</div>}
           <div className="px-2 pt-1.5 text-[10.5px] text-dim">{t("profile.checkNote")}</div>
-        </div>
+        </PopList>
       )}
     </span>
   );

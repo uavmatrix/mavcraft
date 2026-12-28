@@ -8,7 +8,11 @@ import { KIND_ICON, useSurveyKinds } from "../SurveyPanel";
 import { useLandingAction } from "../LandingPanel";
 import { useDeliveryAction } from "../DeliveryPanel";
 import { MenuRow } from "./OverflowRow";
-import { PlanPopDown, popStyle } from "../../lib/planPop";
+import { isPhone } from "../../lib/platform";
+import { PlanPopDown, popLeft, popStyle } from "../../lib/planPop";
+
+/** Under the bar over the map; above the toolbar under it, on the screen itself, where the toolbar can't cut it. */
+const place = (r: DOMRect, down: boolean) => (down ? { maxHeight: popStyle(true, r).maxHeight } : { ...popStyle(false, r), left: popLeft(r, 270), maxHeight: Math.max(80, r.top - 12) });
 
 /**
  * One "+ Add" button for everything that adds to the mission: the single items (takeoff,
@@ -25,12 +29,13 @@ export function AddMenu({ inav, onTakeoff, onCommand }: { inav: boolean; onTakeo
   const delivery = useDeliveryAction();
   useEffect(() => {
     if (!open) return;
-    const close = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    const close = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
     const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    window.addEventListener("mousedown", close);
+    // On the way down, so that a swipe of the toolbar closes it too.
+    window.addEventListener("pointerdown", close, true);
     window.addEventListener("keydown", esc);
     return () => {
-      window.removeEventListener("mousedown", close);
+      window.removeEventListener("pointerdown", close, true);
       window.removeEventListener("keydown", esc);
     };
   }, [open]);
@@ -40,14 +45,14 @@ export function AddMenu({ inav, onTakeoff, onCommand }: { inav: boolean; onTakeo
     <div ref={ref} className="relative shrink-0">
       <button className={`btn btn-ghost h-6 px-1.5 ${open || busy ? "text-primary" : ""}`} onClick={() => setOpen(!open)} title={t("plan.addTitle")} aria-expanded={open} data-testid="plan-add">
         <Plus size={13} />
-        {t("plan.add")}
+        {!isPhone && t("plan.add")}
         <ChevronDown size={11} />
       </button>
       {open && (
         <div
-          className={`absolute ${down ? "top-full mt-1 end-0" : "bottom-full mb-1 start-0"} z-50 w-[270px] overflow-y-auto rounded-md border border-line bg-panel shadow-xl py-1 text-xs`}
+          className={`${down ? "absolute top-full mt-1 end-0" : "fixed"} z-50 w-[270px] overflow-y-auto rounded-md border border-line bg-panel shadow-xl py-1 text-xs`}
           // Never taller than the room it has, however high the mission dock is dragged.
-          style={{ maxHeight: ref.current ? (down ? popStyle(true, ref.current.getBoundingClientRect()).maxHeight : Math.max(80, ref.current.getBoundingClientRect().top - 12)) : undefined }}
+          style={ref.current ? place(ref.current.getBoundingClientRect(), down) : undefined}
           onClick={(e) => (e.target as HTMLElement).closest("[data-menu-close]") && setOpen(false)}
         >
           {/* INAV missions have no takeoff item: the pilot takes off and switches to WP mode. */}

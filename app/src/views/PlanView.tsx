@@ -795,23 +795,34 @@ export function PlanView() {
           <section className="absolute start-[52px] end-0 z-45 bg-panel border-t border-line flex flex-col" style={{ height: h, bottom: `calc(${replayBarH}px + var(--status-h))` }}>
             {open && <ResizeHandle height={height} onChange={(v) => s.setSettings({ planH: v })} />}
             {/* toolbar */}
-            <div className="flex items-center gap-1 px-2 shrink-0 border-b border-line text-xs whitespace-nowrap" style={{ height: PLAN_HEADER_H }}>
+            {/* A phone has no room for all of it: what matters most comes first, the rest is a swipe away. */}
+            <div className={`flex items-center gap-1 px-2 shrink-0 border-b border-line text-xs whitespace-nowrap ${isPhone ? "overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0" : ""}`} style={{ height: PLAN_HEADER_H }}>
               <button className="btn btn-ghost h-6 w-6 p-0" onClick={() => s.setSettings({ planOpen: !open })} title={t(open ? "plan.collapse" : "plan.expand")}>
                 {open ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
               </button>
               <LayerSwitch />
-              <UndoRedo />
+              {!isPhone && <UndoRedo />}
               {layer !== "mission" ? (
-                <GeoToolbar layer={layer} />
+                <>
+                  <GeoToolbar layer={layer} />
+                  {isPhone && <UndoRedo />}
+                </>
               ) : (
                 <>
-              <PlanSyncChip />
+              {isPhone && readWrite}
+              {!isPhone && <PlanSyncChip />}
               <Px4Needs />
               <TakeoffNeeded />
               <TerrainCheck />
               <AirspaceCheck />
-              {readWrite}
+              {!isPhone && readWrite}
               {addMenu}
+              {isPhone && (
+                <>
+                  <UndoRedo />
+                  <PlanSyncChip />
+                </>
+              )}
               <Sep />
               {/* The row tools always stay: the tools after them fold into "⋯" when the window is narrow.
                   A phone starts with the table closed, and has no room for them beside it. */}

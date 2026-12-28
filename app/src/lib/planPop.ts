@@ -1,10 +1,10 @@
 // Which way the Plan toolbar's lists open: up from the toolbar under the map
 // (Table layout), or down from the bar over it (List layout).
-import { createContext, useContext } from "react";
+import { createContext } from "react";
 
 export const PlanPopDown = createContext(false);
-/** Classes that place a list on the free side of its button. */
-export const usePopSide = () => (useContext(PlanPopDown) ? "top-full mt-1" : "bottom-full mb-1");
+/** Where a list `width` wide starts so that all of it is on the screen: at its button when there is room. */
+export const popLeft = (r: { left: number }, width: number, screen = window.innerWidth) => Math.max(4, Math.min(r.left, screen - width - 4));
 /** The same for a list placed on the screen itself, from its button's box. */
 export function popStyle(down: boolean, r: DOMRect): { top?: number; bottom?: number; maxHeight: number } {
   return down
