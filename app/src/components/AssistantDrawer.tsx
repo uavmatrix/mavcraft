@@ -14,6 +14,7 @@ import { fmtDuration } from "../lib/mission";
 import { fmtDist } from "../lib/units";
 import { vehicleKey } from "../lib/ai/context";
 import { loadKeyState, modelOf, ready, useAiKeys, useAiPrefs, useAiTab } from "../lib/ai/settings";
+import { AiErrorBox } from "./AiErrorBox";
 import { AiSection } from "./settings/AiSection";
 import { useApp } from "../lib/store";
 import type { Proposal } from "../lib/ai/tools";
@@ -260,12 +261,7 @@ function Answer({ item }: { item: ChatItem }) {
           <CopyButton text={item.text} />
         </div>
       )}
-      {item.error && (
-        <div className="text-xs rounded-md border border-bad/40 bg-bad/10 text-bad px-2.5 py-1.5" data-ai-error>
-          {t(item.error.key)}
-          {item.error.detail && <small className="block text-[10.5px] text-dim mt-0.5 break-words">{item.error.detail}</small>}
-        </div>
-      )}
+      {item.error && <AiErrorBox error={item.error} />}
       {params.length > 0 && <ParamCard proposals={params as Extract<Proposal, { kind: "param" }>[]} />}
       {item.proposals.map((p, i) =>
         p.kind === "setting" ? (
