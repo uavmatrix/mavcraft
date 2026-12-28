@@ -103,6 +103,7 @@
     "sayAlert": "Puhu akkuvaroitukset",
     "presetPending": "Käynnistä lennonohjain uudelleen: {{name}}-skaalaus kirjoitetaan, kun se palaa tämän monitorin parametrien kanssa.",
     "presetAfterReboot": "{{name}}: monitorin tyyppi asetettu. Käynnistä uudelleen, sitten skaalaus asetetaan.",
+    "rebootToSee": "ArduPilot lisää tämän monitorin pinnit ja skaalaukset vasta käynnistyessään. Käynnistä uudelleen nyt, niin MavCraft lukee parametrit uudelleen.",
     "actionNoDocs": "Näytetään numerona: tämän aluksen parametridokumentaatiota ei ole ladattu, ja numerot tarkoittavat eri toimintoja eri alustyypeillä.",
     "px4SharedOffset": "Yhteinen kaikille PX4:n analogisille akuille."
   },

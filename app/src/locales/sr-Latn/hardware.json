@@ -103,6 +103,7 @@
     "sayAlert": "Izgovaraj upozorenja za bateriju",
     "presetPending": "Ponovo pokrenite kontroler leta: razmere za {{name}} se upisuju kad se vrati, sa parametrima ovog monitora.",
     "presetAfterReboot": "{{name}}: tip monitora postavljen. Ponovo pokrenite, pa se razmere primenjuju.",
+    "rebootToSee": "ArduPilot dodaje pinove i razmere ovog monitora samo pri uključivanju. Ponovo pokrenite sada, pa će MavCraft ponovo pročitati parametre.",
     "actionNoDocs": "Prikazano kao broj: dokumentacija parametara za ovo vozilo nije učitana, a brojevi znače različite radnje za različite tipove vozila.",
     "px4SharedOffset": "Deli ga sve analogne baterije na PX4."
   },

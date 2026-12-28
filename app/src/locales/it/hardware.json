@@ -103,6 +103,7 @@
     "sayAlert": "Annuncia gli avvisi batteria",
     "presetPending": "Riavvia il controllore di volo: la scala di {{name}} viene scritta quando torna con i parametri di questo monitor.",
     "presetAfterReboot": "{{name}}: tipo di monitor impostato. Riavvia, poi segue la scala.",
+    "rebootToSee": "ArduPilot aggiunge i pin e le scale di questo monitor solo all'avvio. Riavvia ora e MavCraft rileggerà i parametri.",
     "actionNoDocs": "Mostrato come numero: la documentazione dei parametri di questo veicolo non è caricata e i numeri indicano azioni diverse per tipo di veicolo.",
     "px4SharedOffset": "Condiviso da tutte le batterie analogiche su PX4."
   },

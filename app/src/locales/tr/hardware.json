@@ -103,6 +103,7 @@
     "sayAlert": "Batarya uyarılarını seslendir",
     "presetPending": "Uçuş kontrolcüsünü yeniden başlatın: {{name}} ölçeği, bu monitörün parametreleriyle geri geldiğinde yazılır.",
     "presetAfterReboot": "{{name}}: monitör tipi ayarlandı. Yeniden başlatın, ölçek ardından gelir.",
+    "rebootToSee": "ArduPilot bu monitörün pinlerini ve ölçeklerini yalnızca açılışta ekler. Şimdi yeniden başlatın, MavCraft parametreleri yeniden okusun.",
     "actionNoDocs": "Sayı olarak gösteriliyor: bu aracın parametre belgeleri yüklenmedi ve sayılar araç tipine göre farklı eylemler anlamına gelir.",
     "px4SharedOffset": "PX4'te tüm analog bataryalar için ortak."
   },

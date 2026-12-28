@@ -28,12 +28,14 @@ import {
 } from "../../../lib/hardware";
 import { useBatteries, watchBatteries } from "../../../lib/battery";
 import { useAlerts } from "../../../lib/alerts";
+import { useMonitorParams } from "../../../lib/batteryParams";
 import { docFor, loadArduPilotDocs, useParamDocs, valueList } from "../../../lib/paramDocs";
 import { useApp, useVehicle } from "../../../lib/store";
 import { ParamNumber, ParamSelect, Row, SectionTitle, useParam } from "../../../components/ParamControls";
 import { NumField } from "../../../components/settings/AlertsDrawer";
 import { Lead } from "../common";
 import { MetaParam, usePx4MetaLoaded } from "../px4/MetaParam";
+import { RebootToSee } from "../px4/RebootToSee";
 import { BitChips } from "../acfly/AcflyPages";
 import { CalibrateRow, fmt, Notice, Stat, StatStrip, ZeroOffsetRow, namedOptions } from "./common";
 import { isolate } from "../../../lib/bidi";
@@ -174,7 +176,11 @@ function ApBatteryPage() {
   const cPin = useParam(`${pre}_CURR_PIN`);
   const armed = useVehicle((v) => v.armed, false);
   const { v, a } = useLiveBattery(n);
+  const reading = useApp((s) => !!s.paramProgress);
+  useMonitorParams(pre);
   const analog = isAnalogMonitor(monitor);
+  // Just switched on: ArduPilot adds an analog monitor's pins and scales when it starts.
+  const starting = analog && !reading && mult === undefined;
   const withCurrent = monitor !== 3;
   const shown = (i: number) => t("hardware.battery.monitorN", { n: i });
   const tabs = inUse.includes(n) ? inUse : [...inUse, n].sort((x, y) => x - y);
@@ -221,7 +227,7 @@ function ApBatteryPage() {
       <SectionTitle>{t("setup.pages.battery")}</SectionTitle>
       <Lead>{t("hardware.battery.lead")}</Lead>
       <MonitorTabs list={tabs} all={all} n={n} setN={setN} label={shown} onAdd />
-      <LiveBattery n={n} monitor={monitor} />
+      <LiveBattery n={n} monitor={starting ? undefined : monitor} />
       <ParamSelect name={`${pre}_MONITOR`} label={t("hardware.battery.monitor")} help={t("setup.rebootNeeded")} options={monitorOptions} />
       {monitor === 0 && <Notice>{n === 1 ? t("hardware.battery.disabled") : t("hardware.battery.disabledN")}</Notice>}
       {monitor !== undefined && monitor > 0 && <SensorSelect value={sensor?.id ?? ""} sensors={BATT_SENSORS} onPick={applySensor} />}
@@ -229,6 +235,7 @@ function ApBatteryPage() {
         <SensorSelect value="" sensors={BATT_SENSORS} onPick={applySensor} />
       )}
       {pending && <Notice tone="warn">{t("hardware.battery.presetPending", { name: pending.name })}</Notice>}
+      {starting && <RebootToSee body="hardware.battery.rebootToSee" />}
       {monitor === 8 && <Notice>{t("hardware.battery.canNote")}</Notice>}
       <ParamNumber name={`${pre}_CAPACITY`} label={t("hardware.battery.capacity")} unit="mAh" step={100} min={0} max={1000000} />
       {monitor === 10 && (
@@ -240,7 +247,7 @@ function ApBatteryPage() {
         />
       )}
 
-      {analog && (
+      {analog && !starting && (
         <>
           <SectionTitle>{t("hardware.battery.pins")}</SectionTitle>
           <Row label={t("hardware.battery.board")} help={t("hardware.battery.boardHelp")}>

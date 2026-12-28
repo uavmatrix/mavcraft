@@ -103,6 +103,7 @@
     "sayAlert": "Akkumulátor-figyelmeztetések kimondása",
     "presetPending": "Indítsa újra a repülésvezérlőt: a(z) {{name}} skálái akkor íródnak be, amikor visszajön ezzel a monitorral tartozó paraméterekkel.",
     "presetAfterReboot": "{{name}}: a monitor típusa beállítva. Indítsa újra, utána jönnek a skálák.",
+    "rebootToSee": "Az ArduPilot csak indításkor adja hozzá ennek a monitornak a lábait és skáláit. Indítsa újra most, és a MavCraft újra beolvassa a paramétereket.",
     "actionNoDocs": "Számként jelenik meg: ennek a járműnek a paraméterleírásai nincsenek betöltve, a számok járműtípusonként másműveletet jelentenek.",
     "px4SharedOffset": "A PX4-en minden analóg akkumulátor osztozik rajta."
   },
