@@ -193,6 +193,8 @@ describe("planWrites", () => {
       ["ATC_RAT_RLL_I", 0.165, []],
       ["ATC_RAT_PIT_I", 0.165, []],
     ]);
+    // Six times P is no licence for a rate I of 1.5: refused.
+    expect(plan({ ATC_RAT_RLL_P: 0.5 }, heli)[2]).toEqual(["ATC_RAT_RLL_I", 1.5, ["hard", "jump"]]);
     expect(plan({ ATC_RAT_YAW_P: 0.27 }, heli)[1]).toEqual(["ATC_RAT_YAW_I", 0.18, []]);
     expect(plan({ ATC_RAT_RLL_P: 0.055 }, p({ H_RSC_MODE: 2, ATC_RAT_RLL_P: 0, ATC_RAT_RLL_I: 0.15 })).map((c) => c[0])).toEqual(["ATC_RAT_RLL_P"]);
     const sub = p({ JS_GAIN_DEFAULT: 0.5, PSC_ACCZ_P: 0.5, PSC_ACCZ_I: 0.1 });

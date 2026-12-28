@@ -605,7 +605,8 @@ export function planWrites(
         name: l.name,
         key: l.name,
         links: undefined,
-        hard: [def.hard[0] * k, def.hard[1] * k],
+        // The vehicle's own ratio can be anything: the most that is safe stays the slider's.
+        hard: own ? [0, def.hard[1] * l.k] : [def.hard[0] * k, def.hard[1] * k],
         safe: def.safe && [def.safe[0] * k, def.safe[1] * k],
       };
       if (!out.has(l.name))

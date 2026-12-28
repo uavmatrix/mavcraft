@@ -133,6 +133,7 @@ export function TuneRow({ def }: { def: TuneDef }) {
   const { t } = useTranslation();
   const { cur, pending } = useTuneValue(def.name);
   const tip = useDocText(def.name);
+  const own = useApp((s) => ownRatios(s.params));
   if (cur === undefined) return null;
   const value = pending ?? cur;
   const edited = pending !== undefined;
@@ -140,7 +141,6 @@ export function TuneRow({ def }: { def: TuneDef }) {
   const linked = !!def.links?.length;
   // A typed value stays as typed; only the slider keeps to the steps.
   const set = (shown: number) => edit(def.name, toStored(def, shown), linked);
-  const own = useApp((s) => ownRatios(s.params));
   // "I follows at a tenth": a multicopter's ratio.
   const help = own && def.links?.some((l) => l.k !== 1) ? "" : t(`tuning.h.${def.key}`, { defaultValue: "" });
   const [lo, hi] = def.hard;
