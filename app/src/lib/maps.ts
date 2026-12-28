@@ -387,8 +387,8 @@ export function countTiles(b: Bounds, minZoom: number, maxZoom: number, layers: 
   let n = 0;
   for (const l of layers) {
     for (let z = minZoom; z <= maxZoom; z++) {
-      const pz = Math.max(0, Math.min(24, z + l.zoom_offset));
-      if (l.max_zoom !== null && pz > l.max_zoom) continue;
+      // Past the layer's highest zoom that one, so an area that starts above it still gets the layer.
+      const pz = Math.max(0, Math.min(l.max_zoom ?? 24, 24, z + l.zoom_offset));
       const k = `${l.key}/${pz}`;
       if (seen.has(k)) continue;
       seen.add(k);

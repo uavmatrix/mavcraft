@@ -27,7 +27,10 @@ describe("tile math", () => {
     const one = countTiles(b, 12, 12, [{ key: "a", zoom_offset: 0, max_zoom: null }]);
     const big = countTiles(b, 13, 13, [{ key: "b", zoom_offset: -1, max_zoom: null }]);
     expect(big).toBe(one);
-    expect(countTiles(b, 13, 14, [{ key: "e", zoom_offset: 0, max_zoom: 12 }])).toBe(0);
+    const elev = [{ key: "e", zoom_offset: 0, max_zoom: 12 }];
+    expect(countTiles(b, 12, 14, elev)).toBe(one);
+    // An area drawn zoomed in starts above elevation's highest zoom, and still gets that zoom.
+    expect(countTiles(b, 13, 18, elev)).toBe(one);
     // Two zooms of a 512 layer that land on the same server zoom count once.
     expect(countTiles(b, 0, 1, [{ key: "b", zoom_offset: -1, max_zoom: null }])).toBe(1);
   });

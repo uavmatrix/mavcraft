@@ -153,7 +153,7 @@ pub fn plan(spec: &SetSpec) -> Vec<TileId> {
     let mut out = Vec::new();
     for l in &spec.layers {
         for z in spec.min_zoom..=spec.max_zoom {
-            let Some(pz) = layer_zoom(l, z) else { continue };
+            let pz = layer_zoom(l, z);
             if !seen.insert((l.key.clone(), pz)) {
                 continue;
             }
@@ -179,22 +179,20 @@ pub fn count(spec: &SetSpec) -> u64 {
     let mut n = 0;
     for l in &spec.layers {
         for z in spec.min_zoom..=spec.max_zoom {
-            if let Some(pz) = layer_zoom(l, z) {
-                if seen.insert((l.key.clone(), pz)) {
-                    n += geo::tiles_at(&spec.bounds, pz);
-                }
+            let pz = layer_zoom(l, z);
+            if seen.insert((l.key.clone(), pz)) {
+                n += geo::tiles_at(&spec.bounds, pz);
             }
         }
     }
     n
 }
 
-fn layer_zoom(l: &SetLayer, z: u8) -> Option<u8> {
+/// The layer's own zoom that a set needs at map zoom `z`: past the layer's
+/// highest zoom that one, so a set that starts above it still gets the layer.
+fn layer_zoom(l: &SetLayer, z: u8) -> u8 {
     let pz = (z as i16 + l.zoom_offset as i16).clamp(0, 24) as u8;
-    match l.max_zoom {
-        Some(m) if pz > m => None,
-        _ => Some(pz),
-    }
+    l.max_zoom.map_or(pz, |m| pz.min(m))
 }
 
 /// A background worker: runs jobs until the store is gone or it sits idle.
@@ -985,7 +983,7 @@ impl TileStore {
         let mut c = Coverage::default();
         for l in &spec.layers {
             for z in spec.min_zoom..=spec.max_zoom {
-                let Some(pz) = layer_zoom(l, z) else { continue };
+                let pz = layer_zoom(l, z);
                 if !seen.insert((l.key.clone(), pz)) {
                     continue;
                 }
@@ -1581,6 +1579,28 @@ mod tests {
         assert_eq!(plan(&s).len() as u64, count(&s));
         assert!(plan(&s).iter().all(|t| t.layer != "e" || t.z <= 12));
         assert!(plan(&s).iter().any(|t| t.layer == "h" && t.z == 9));
+    }
+
+    #[test]
+    fn a_set_above_a_layers_highest_zoom_still_gets_it() {
+        let elevation = SetLayer {
+            key: "e".into(),
+            zoom_offset: 0,
+            max_zoom: Some(12),
+        };
+        let mut s = spec(vec![layer("a"), elevation]);
+        s.min_zoom = 13;
+        s.max_zoom = 18;
+        let tiles = plan(&s);
+        let zooms: HashSet<u8> = tiles
+            .iter()
+            .filter(|t| t.layer == "e")
+            .map(|t| t.z)
+            .collect();
+        assert_eq!(zooms, HashSet::from([12]));
+        assert_eq!(tiles.len() as u64, count(&s));
+        let (st, _d) = store();
+        assert_eq!(st.coverage(&s).unwrap().total, count(&s));
     }
 
     #[test]
