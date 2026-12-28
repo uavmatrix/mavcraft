@@ -7,6 +7,7 @@ use std::thread::sleep;
 use std::time::{Duration, Instant};
 
 use mavcraft_core::fleet::{FleetAction, FleetStep, ForgetOutcome};
+use mavcraft_core::logging::LogOptions;
 use mavcraft_core::mission::{MissionItem, FRAME_GLOBAL};
 use mavcraft_core::{CoreEvent, Error, Gcs, LinkConfig};
 use mavcraft_sim::{fleet_home, Sim, SimOptions};
@@ -259,6 +260,54 @@ fn disarmed_mode_change_and_arm_refusal_are_explained() {
             .is_some_and(|d| d.contains("Mode not armable")),
         "{detail:?}"
     );
+}
+
+/// Every vehicle's flight is in the telemetry log to its end: switching to
+/// another vehicle or the active one landing must not end the log, and a
+/// flight of a vehicle that isn't the active one is a flight too.
+#[test]
+fn the_log_runs_until_the_last_vehicle_disarms() {
+    let dir = std::env::temp_dir().join(format!("mavcraft-fleetlog-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let (_sims, gcs, events) = fleet3(14990);
+    // "Only when armed": logs without a flight are deleted.
+    let opts = LogOptions {
+        after_flight: true,
+        keep_unarmed: false,
+        ..LogOptions::default()
+    };
+    gcs.configure_logging(true, Some(dir.clone()), opts);
+    let run = |action, id| {
+        let job = gcs.fleet_run(action, vec![id]).unwrap();
+        let r = wait_job(&events, job, 1, Duration::from_secs(10));
+        assert_eq!(r[&id], "done");
+        // Its next heartbeats have been heard.
+        sleep(Duration::from_millis(2500));
+    };
+    let log = || gcs.log_status().path;
+    let first = gcs.target().0;
+    let other = if first == 2 { 3 } else { 2 };
+
+    run(FleetAction::Arm, first);
+    let path = log().expect("a log");
+    gcs.set_active(other).unwrap();
+    sleep(Duration::from_millis(2500));
+    assert_eq!(log().as_ref(), Some(&path), "switching to another vehicle");
+    run(FleetAction::Arm, other);
+    run(FleetAction::Disarm, other);
+    assert_eq!(log().as_ref(), Some(&path), "the active one landed");
+    run(FleetAction::Disarm, first);
+    assert_ne!(log().as_ref(), Some(&path), "nobody flies any more");
+    assert!(std::path::Path::new(&path).exists());
+
+    // Only the vehicle that isn't active flies.
+    run(FleetAction::Arm, first);
+    let path = log().expect("a log");
+    run(FleetAction::Disarm, first);
+    assert_ne!(log().as_ref(), Some(&path));
+    assert!(std::path::Path::new(&path).exists(), "its log was deleted");
+    gcs.disconnect();
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
