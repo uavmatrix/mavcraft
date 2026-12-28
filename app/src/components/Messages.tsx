@@ -393,12 +393,25 @@ export function ActiveNow({ rows, silences, onPick }: { rows: LogRow[]; silences
   const linkShown = useFleet((f) => (linkLost ? (f.vehicles.find((v) => v.active)?.sysid ?? null) : null));
   const active = activeRows(rows, now, armed, linkShown, batterySysid).slice(0, 8);
   const noGps = gpsFix !== null && gpsFix < 3;
+  // Opens and silences like the logged alert it stands in for.
+  const batteryCard = () => {
+    const crit = battery!.startsWith("crit");
+    const text = battery!.slice(battery!.indexOf(":") + 1);
+    const logged = rows.find((r) => r.item.battery && r.item.sysid === batterySysid);
+    const at = Date.now();
+    const sil = findSilence(text, batterySysid, at, silences);
+    return (
+      <button className={`text-start ${sil ? "opacity-60" : ""}`} onClick={() => logged && onPick(logged)} onContextMenu={(e) => openSilenceMenu(e, { text, sysid: batterySysid, severity: crit ? 1 : 4, autopilot: false })} title={t("silence.rightClick")}>
+        {activeCard(crit ? "critical" : "warning", text, "", batterySysid, sil ? silencedTag(t, sil, at) : null)}
+      </button>
+    );
+  };
   return (
     <div className="w-60 shrink-0 border-e border-line/60 overflow-y-auto px-2 py-1.5 flex flex-col gap-1.5">
       <div className="text-[10px] font-semibold uppercase tracking-wider text-dim px-0.5">{t("messages.activeNow")}</div>
       {linkLost && activeCard("critical", t("messages.live.linkLost"), t("messages.live.linkLostHelp"))}
       {noGps && activeCard("warning", t("messages.live.noGps"), t("messages.live.noGpsHelp", { sats: gpsSats }))}
-      {battery && activeCard(battery.startsWith("crit") ? "critical" : "warning", battery.slice(battery.indexOf(":") + 1), "", batterySysid)}
+      {battery && batteryCard()}
       {active.map((r) => {
         // Wall clock here: the parent re-renders every second while anything is silenced.
         const at = Date.now();
