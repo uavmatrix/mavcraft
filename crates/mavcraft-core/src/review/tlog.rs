@@ -965,6 +965,62 @@ mod tests {
         assert!((speed - 10.0).abs() < 0.01, "{speed}");
     }
 
+    /// Recorded from power-on: ArduPlane reports a position that wanders off
+    /// from 0°, 0° until the GPS has its first fix, and jumps to the real one.
+    #[test]
+    fn only_a_jump_while_armed_is_a_gps_glitch() {
+        // The GPS check for 60 s, armed from 20 s to 50 s, away from the field until `far` ends.
+        let gps = |far: std::ops::Range<u64>| {
+            let mut d = Vec::new();
+            for i in 0..600u64 {
+                let t = T0 + 1000 + i * 100_000;
+                frame(&mut d, t, 1, 1, hb((200..500).contains(&i), 5));
+                let (lat, lon) = if far.contains(&i) {
+                    (1638 + i as i32, -562)
+                } else {
+                    (600_000_000 + i as i32 * 100, 100_000_000)
+                };
+                frame(
+                    &mut d,
+                    t,
+                    1,
+                    1,
+                    MavMessage::GLOBAL_POSITION_INT(GLOBAL_POSITION_INT_DATA {
+                        lat,
+                        lon,
+                        ..Default::default()
+                    }),
+                );
+                frame(
+                    &mut d,
+                    t,
+                    1,
+                    1,
+                    MavMessage::GPS_RAW_INT(GPS_RAW_INT_DATA {
+                        fix_type: GpsFixType::GPS_FIX_TYPE_3D_FIX,
+                        eph: 80,
+                        satellites_visible: 14,
+                        ..Default::default()
+                    }),
+                );
+            }
+            let log = ReviewLog::from_bytes(PathBuf::from("cold.tlog"), d).unwrap();
+            let r = analysis::analyze(&log);
+            r.checks.into_iter().find(|c| c.id == "gps").unwrap()
+        };
+        use analysis::Status;
+        // The first fix before arming, and one after the landing.
+        for far in [0..90, 520..530] {
+            let c = gps(far);
+            assert_eq!((c.status, c.reason), (Status::Pass, "ok"), "{c:?}");
+        }
+        // Away and back in flight.
+        let c = gps(300..310);
+        assert_eq!((c.status, c.reason), (Status::Warn, "glitch"), "{c:?}");
+        assert_eq!(c.values["count"], 2);
+        assert!((c.t.unwrap() - 30.0).abs() < 0.2, "{c:?}");
+    }
+
     #[test]
     fn battery_ekf_and_motors_are_checked_in_a_tlog() {
         // 40 s armed with a 4S pack that sags to `mv`, an EKF ratio and motor 1
