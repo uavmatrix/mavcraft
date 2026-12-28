@@ -41,13 +41,24 @@
             </intent-filter>
             <!-- `uavcast-link:` deep links (Fleet Manager's "Open in MavCraft",
                  a shared link, a QR code). The link only fills a drone's
-                 Connect ID into the Add-vehicle panel for the user to confirm. -->
-            <intent-filter>
+                 Connect ID into the Add-vehicle panel for the user to confirm.
+                 Written by the plugin at build time from tauri.conf.json, which
+                 it also checks each link against. -->
+            <!-- DEEP LINK PLUGIN. AUTO-GENERATED. DO NOT REMOVE. -->
+            <intent-filter >
                 <action android:name="android.intent.action.VIEW" />
+                <!-- ChromeOS ARC++ uses a different action for deep links -->
+                <action android:name="org.chromium.arc.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="uavcast-link" />
+                
+                
+                
+                
+                
             </intent-filter>
+            <!-- DEEP LINK PLUGIN. AUTO-GENERATED. DO NOT REMOVE. -->
         </activity>
 
         <provider

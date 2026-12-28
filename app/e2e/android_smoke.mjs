@@ -1,17 +1,20 @@
 // Android emulator smoke test (android.yml): drives the app's WebView over
 // the Chrome DevTools protocol (adb forward to webview_devtools_remote).
+//   0. a uavcast-link opened the app (android_emulator.sh starts it with one), and
+//      another one while it runs: each fills its Connect ID in, and nothing connects
 //   1. the Fly view loads, video first (phone layout A)
 //   2. connects to ArduCopter SITL on the host (tcp:10.0.2.2:5760) and hears it
 //   3. view only: the core refuses arm, mode and parameter writes
 //   4. plays an RTP/H.264 test stream (udp:5600) and measures the WebView
 //      decoder latency (decode() to output) per frame
 // Screenshots and a summary go to OUT.
-// Usage: node android_smoke.mjs <cdp-url> <out-dir>
+// Usage: node android_smoke.mjs <cdp-url> <out-dir> [package]
 // Plain CDP over the WebView's DevTools socket (Node's WebSocket): an Android
 // WebView has no browser-level target, so Playwright's connectOverCDP can't attach.
+import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 
-const [cdp = "http://127.0.0.1:9222", out = "android-smoke"] = process.argv.slice(2);
+const [cdp = "http://127.0.0.1:9222", out = "android-smoke", pkg = "com.uavmatrix.oxide"] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
 const summary = { ok: true, steps: [] };
 const step = (name, ok, detail) => {
@@ -102,6 +105,22 @@ await page.waitForSelector("[data-testid=start-screen], [data-fly-view]", { time
 const mobile = await page.evaluate(() => document.documentElement.hasAttribute("data-mobile"));
 step("the app loads, marked mobile", mobile);
 await shot("1-start");
+
+// Links from a web page or a QR code (uavcast-link:<Connect ID>).
+const filledIn = async (id) => {
+  for (let i = 0; i < 20; i++) {
+    if (await page.evaluate((v) => [...document.querySelectorAll("input")].some((x) => x.value === v && x.getClientRects().length > 0), id).catch(() => false)) return true;
+    await sleep(500);
+  }
+  return false;
+};
+step("the link that started the app is filled in", await filledIn("a1".repeat(32)));
+await shot("1-link-start");
+execFileSync("adb", ["shell", "am", "start", "-a", "android.intent.action.VIEW", "-d", `uavcast-link:${"b2".repeat(32)}`, pkg]);
+step("a link opened while the app runs is filled in", await filledIn("b2".repeat(32)));
+await shot("1-link-running");
+const linked = await invoke("link_info");
+step("a link alone connects to nothing", linked.ok && !linked.v?.links?.some((l) => l.startsWith("uavlink:")), linked.ok ? { links: linked.v?.links } : linked.e);
 
 // Connect to SITL on the host.
 const conn = await invoke("connect", { url: "tcp:10.0.2.2:5760", adopt: true });

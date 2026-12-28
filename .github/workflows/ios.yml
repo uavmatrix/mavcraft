@@ -90,6 +90,8 @@ jobs:
           [ -n "$app" ] || { find app/src-tauri/gen/apple/build -maxdepth 4; exit 1; }
           missing=$(comm -23 <(ls app/src-tauri/gen/apple/Localization | sort) <(cd "$app" && ls -d *.lproj | sort))
           [ -z "$missing" ] || { echo "::error::languages not in the app:" $missing; exit 1; }
+          # The deep-link plugin's build script rewrites the list from tauri.conf.json.
+          plutil -extract CFBundleURLTypes xml1 -o - "$app/Info.plist" | grep '<string>uavcast-link</string>' || { echo "::error::the app doesn't open uavcast-link: links"; exit 1; }
           mkdir pack && cp -R "$app" target/debug/examples/pair_demo pack/
           tar -czf ios-app.tgz -C pack .
           ls -la ios-app.tgz

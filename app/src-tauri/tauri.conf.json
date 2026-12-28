@@ -78,7 +78,15 @@
         "schemes": [
           "uavcast-link"
         ]
-      }
+      },
+      "mobile": [
+        {
+          "scheme": [
+            "uavcast-link"
+          ],
+          "appLink": false
+        }
+      ]
     }
   }
 }

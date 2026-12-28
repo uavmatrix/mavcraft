@@ -49,7 +49,8 @@ if [ -z "$installed" ]; then
 fi
 adb logcat -c || true
 (adb logcat >"$OUT/logcat.txt" 2>&1 &)
-adb shell am start -n "$PKG/.MainActivity"
+# Started by a link, as from a web page: android_smoke.mjs checks where it ends up.
+adb shell am start -n "$PKG/.MainActivity" -a android.intent.action.VIEW -d "uavcast-link:$(printf 'a1%.0s' $(seq 32))"
 echo "launched; waiting for the WebView"
 
 # Android 17 blocks the local network (SITL and the video here) until it is allowed:
@@ -78,7 +79,7 @@ adb forward tcp:9222 "localabstract:$SOCK"
 for _ in $(seq 1 30); do curl -sf http://127.0.0.1:9222/json/version >/dev/null && break; sleep 2; done
 
 rc=0
-timeout 600 node app/e2e/android_smoke.mjs http://127.0.0.1:9222 "$OUT" || rc=$?
+timeout 600 node app/e2e/android_smoke.mjs http://127.0.0.1:9222 "$OUT" "$PKG" || rc=$?
 # The artifact is hard to reach from some places: the app's own log lines go to the job log too.
 grep -iE "mavcraft|RustStdoutStderr|chromium.*(error|fatal)|AndroidRuntime" "$OUT/logcat.txt" | tail -80 || true
 exit $rc

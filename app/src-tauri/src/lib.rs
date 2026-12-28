@@ -2678,6 +2678,13 @@ pub fn run() {
                         uavlink::deliver_link(&handle, url.as_str());
                     }
                 });
+                // Android read the link that started the app before anyone listened.
+                #[cfg(target_os = "android")]
+                if let Ok(Some(urls)) = app.deep_link().get_current() {
+                    for url in urls {
+                        uavlink::deliver_link(app.handle(), url.as_str());
+                    }
+                }
             }
             #[cfg(target_os = "ios")]
             {
