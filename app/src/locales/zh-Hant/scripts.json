@@ -80,7 +80,7 @@
     "debug": {
       "runtimeMsgs": "回報記憶體和執行時間",
       "noScriptsMsg": "沒有腳本執行時提示",
-      "noPrearm": "略過腳本預先解除武裝檢查"
+      "noPrearm": "略過腳本的解鎖前檢查"
     },
     "rebootToApply": "重新啟動載具以套用這些變更。",
     "note": "腳本從載具的 SD 卡執行。腳本可能控制載具飛行：請先在 SITL 或測試台上測試新腳本。"
