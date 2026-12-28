@@ -12,7 +12,7 @@ import { Crosshair, Gamepad2, KeyRound, Maximize, Maximize2, Minimize } from "lu
 import { useMap3d, view3d } from "../lib/map3d";
 import { inTauri, type MissionItem } from "../lib/core";
 import { resolveMap, type ResolvedLayer } from "../lib/maps";
-import { isNavWithPosition, isRoutePoint, loiterRadius } from "../lib/mission";
+import { isNavWithPosition, isRoutePoint, jumpLegs, loiterRadius } from "../lib/mission";
 import { addWaypointAt } from "../lib/planClick";
 import { groundElevation, importedSets, mapView, tileBase, tiles as tilesApi, useOffline } from "../lib/offline";
 import { trailLayer } from "./trailLayer";
@@ -893,15 +893,15 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       for (const pts of runs((i) => !low[i] && isUnder(profile, h, low, i))) g.addLayer(L.polyline(pts, { color: "#ef4444", weight: 5, interactive: false, pane: LOW_PANE }));
     }
     // All of one colour is one line in pieces: a big survey can have a thousand legs that are too low.
-    const hits = new Map(lowLegs.map((l) => [l.seq, l.clearance < 0]));
+    const hits = new Map(lowLegs.filter((l) => !l.jump).map((l) => [l.seq, l.clearance < 0]));
     for (const hit of [true, false]) {
       let line: [number, number][][] = [];
       if (low && profile) line = runs((i) => low[i] && hits.get(profile.vertices[profile.samples[i].to].seq) === hit);
-      else
-        for (const l of lowLegs) {
-          const [a, b] = [at(l.fromSeq), at(l.seq)];
-          if (a && b && l.clearance < 0 === hit) line.push([a, b]);
-        }
+      for (const l of lowLegs) {
+        if (low && !l.jump) continue;
+        const [a, b] = [at(l.fromSeq), at(l.seq)];
+        if (a && b && l.clearance < 0 === hit) line.push([a, b]);
+      }
       if (line.length) g.addLayer(L.polyline(line, { color: hit ? "#ef4444" : "#facc15", weight: 5, interactive: false, pane: LOW_PANE }));
     }
     for (const l of lowLegs) {
@@ -1005,6 +1005,13 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
       pins.push({ seq: i, ll, make });
     });
     const offPins = showPins(mapRef.current!, layer, pins, selected);
+    const legs = routeVertices(route);
+    // The way back a jump flies: broken, since the route goes on to the next point after it.
+    for (const j of jumpLegs(route, legs.map((v) => v.seq))) {
+      const line = [j.from, j.to].map((seq) => legs.find((v) => v.seq === seq)!).map((v): [number, number] => [v.lat, v.lon]);
+      if (editable) layer.addLayer(L.polyline(line, { color: "#0a0a0a", weight: 6, opacity: 0.45, interactive: false }));
+      layer.addLayer(L.polyline(line, { color: ROUTE_COLOR, weight: editable ? 3.5 : 2.5, dashArray: editable ? "9 8" : "1 7", interactive: false }));
+    }
     if (!editable) {
       for (const seg of segs) if (seg.length > 1) layer.addLayer(L.polyline(seg, { color: ROUTE_COLOR, weight: 2.5, dashArray: "6 4", interactive: false }));
       return offPins;
@@ -1013,7 +1020,6 @@ export function FlyMap({ editable = false, windowed = false }: Props) {
     for (const seg of segs) if (seg.length > 1) layer.addLayer(L.polyline(seg, { color: "#0a0a0a", weight: 6, opacity: 0.45, interactive: false }));
     for (const seg of segs) if (seg.length > 1) layer.addLayer(L.polyline(seg, { color: ROUTE_COLOR, weight: 3.5, interactive: false }));
     // Dots halfway along each leg: drag one to put a waypoint there.
-    const legs = routeVertices(route);
     if (legs.length - 1 > MAX_LEG_DOTS) return offPins;
     for (let k = 1; k < legs.length; k++) {
       const [a, b] = [legs[k - 1], legs[k]];

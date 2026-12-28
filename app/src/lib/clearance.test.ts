@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { MissionItem } from "./core";
 import { computeProfile } from "./terrainProfile";
-import { legClearance, lowSamples, obstacles, samplesKey, topsFor } from "./clearance";
+import { legClearance, lowLegAt, lowestClearance, lowSamples, obstacles, samplesKey, topsFor } from "./clearance";
 
 const it_ = (command: number, frame: number, x: number, y: number, z: number): MissionItem => ({ seq: 0, frame, command, param1: 0, param2: 0, param3: 0, param4: 0, x, y, z });
 const home = it_(16, 0, 60, 10, 0);
@@ -139,5 +139,45 @@ describe("clearance", () => {
     // Measured on another source, or buildings turned off: not used.
     expect(topsFor(a, st, "google")).toBeNull();
     expect(topsFor(a, st, "none")).toBeNull();
+  });
+});
+
+describe("the leg a jump flies back", () => {
+  // Round the ridge on the way out, straight over it on the way back.
+  const at = (lat: number, lon: number, z: number) => ({ ...wp(lon, z), x: lat });
+  const hill = async (lat: number, lon: number) => 100 + (Math.abs(lat - 60) < 0.0005 && Math.abs(lon - 10.003) < 0.001 ? 60 : 0);
+  const plan = [home, takeoff, wp(10.001, 50), at(60.002, 10.001, 50), at(60.002, 10.005, 50), wp(10.005, 50)];
+  const jump = { ...it_(177, 2, 0, 0, 0), param1: 2, param2: 3 };
+
+  it("is checked against the ground like any other", async () => {
+    expect(legClearance((await computeProfile(plan, 20, hill))!, null, 20, () => 50)).toEqual([]);
+    const p = (await computeProfile([...plan, jump], 20, hill))!;
+    const [low, ...more] = legClearance(p, null, 20, () => 50);
+    expect(more).toEqual([]);
+    expect(low).toMatchObject({ fromSeq: 5, seq: 2, jump: true, by: "terrain" });
+    expect(low.clearance).toBeCloseTo(-10);
+    expect(low.fix).not.toBeNull();
+    expect(lowestClearance(p, null)).toBeCloseTo(-10);
+    // The route itself is as long as before.
+    expect(p.total).toBe((await computeProfile(plan, 20, hill))!.total);
+  });
+
+  it("starts or ends at a delivery at the height flown there", async () => {
+    // Row 5: a payload place, flown to at the height before it (90 m), its own altitude unused.
+    const place = it_(94, 3, 60, 10.005, 5);
+    const from = [...plan.slice(0, 4), at(60.002, 10.005, 90), place, jump];
+    const [leg] = (await computeProfile(from, 20, hill))!.jumps!;
+    expect([leg.planned[0], leg.planned.at(-1)]).toEqual([190, 150]);
+    expect(legClearance((await computeProfile(from, 50, hill))!, null, 50, () => 50).filter((l) => l.jump).map((l) => l.fix?.seq)).toEqual([2]);
+    // And to one: at the height this leg starts, so only its start can be raised.
+    const to = [home, takeoff, it_(94, 3, 60, 10.001, 5), ...plan.slice(3), jump];
+    const p = (await computeProfile(to, 20, hill))!;
+    expect(p.jumps![0].planned.at(-1)).toBe(150);
+    expect(legClearance(p, null, 20, () => 50).filter((l) => l.jump).map((l) => l.fix?.seq)).toEqual([5]);
+  });
+
+  it("gives way to the route's own leg on a row both lead to", () => {
+    const leg = { seq: 2, fromSeq: 1, clearance: 5, d: 0, lat: 0, lon: 0, by: "terrain" as const, fix: null };
+    expect(lowLegAt([leg, { ...leg, fromSeq: 5, jump: true }], 2)).toBe(leg);
   });
 });
