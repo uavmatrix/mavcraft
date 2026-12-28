@@ -4,7 +4,7 @@
 import type { TFunction } from "i18next";
 import i18n from "../i18n";
 import { core, subscribeTraffic, type AdsbSource, type NetConfig, type NetProvider, type NetStatus, type OgnConfig, type Threat, type TrafficAlert, type TrafficTarget } from "./core";
-import { fmtDistance } from "./geo";
+import { destination, fmtDistance } from "./geo";
 import { live, useApp, type Settings } from "./store";
 import { isolate } from "./bidi";
 import { locale } from "./locale";
@@ -22,6 +22,17 @@ export const THREAT_COLOR: Record<Threat, string> = {
   warning: "#ef4444",
 };
 export const GROUND_COLOR = "#94a3b8";
+
+/** An aircraft's colour on every map. */
+export const trafficColor = (t: Pick<TrafficTarget, "on_ground" | "threat">) => (t.on_ground ? GROUND_COLOR : THREAT_COLOR[t.threat]);
+
+/** How far ahead the dashed line from a threat points, s. */
+const LEADER_S = 30;
+
+/** Where a threat will be in `LEADER_S` on its present track; null for other aircraft. */
+export function trafficLeader(t: TrafficTarget): { lat: number; lon: number } | null {
+  return t.threat === "none" || t.track === null || !t.speed ? null : destination(t.lat, t.lon, t.track, t.speed * LEADER_S);
+}
 
 /** Opacity for a target of this age. */
 export function ageAlpha(ageMs: number): number {

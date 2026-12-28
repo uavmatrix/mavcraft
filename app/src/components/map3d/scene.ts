@@ -73,7 +73,8 @@ import type { Vec3 } from "../../lib/synthView";
 import { blockAt, deliveryBlocks } from "../../lib/delivery";
 import type { TrailPoint } from "../../lib/trailLine";
 import { Trail3D } from "./trail3d";
-import { fmtShownAlt, targetName, type TrailRun } from "../../lib/traffic";
+import { ageAlpha, targetDetail, targetName, trafficLeader, type TrailRun } from "../../lib/traffic";
+import { trafficIcon } from "../trafficIcon";
 import { Route3D, ROUTE_AHEAD, ROUTE_HIT } from "./route3d";
 import { routePieces } from "../../lib/routePieces";
 import { wpState, type MissionProgress } from "../../lib/missionProgress";
@@ -248,6 +249,16 @@ const LABEL_FONT = "500 12px 'JetBrains Mono', ui-monospace, monospace";
 const LABEL_BG = new Color(0.04, 0.04, 0.04, 0.78);
 /** An ADS-B tag's height and width on screen (11 px text on its plate), for decluttering. */
 const TRAFFIC_TAG_H = 18;
+const TRAFFIC_TEXT = Color.fromCssColorString("#fafafa");
+
+/** How to draw aircraft: the ADS-B settings and what is selected, as on the 2D map. */
+export interface TrafficLook {
+  show: boolean;
+  labels: boolean;
+  selected: string | null;
+  trail?: (t: TrafficTarget) => TrailRun[];
+}
+
 const trafficWidths = new Map<string, number>();
 let trafficCtx: CanvasRenderingContext2D | null = null;
 function trafficTagWidth(text: string): number {
@@ -345,7 +356,7 @@ export class Scene3D {
   /** Trails behind aircraft: one line per colour, reused from update to update. */
   private trafficLines: PolylineCollection;
   private trafficLook: string[] = [];
-  private trafficB = new Map<string, { b: Billboard; l: Label; icon: string }>();
+  private trafficB = new Map<string, { b: Billboard; l: Label; icon: string; tag: boolean }>();
   private home: Billboard;
   // Mission, as entities (changes only on edits).
   private missionEntities: Entity[] = [];
@@ -1535,7 +1546,7 @@ export class Scene3D {
     const cam = scene.camera.positionWC;
     const shown: { e: { b: Billboard; l: Label }; at: Cartesian2; d: number; w: number }[] = [];
     for (const e of this.trafficB.values()) {
-      const at = scene.cartesianToCanvasCoordinates(e.b.position, new Cartesian2());
+      const at = e.tag ? scene.cartesianToCanvasCoordinates(e.b.position, new Cartesian2()) : undefined;
       if (!at) {
         e.l.show = false;
         continue;
@@ -1557,23 +1568,25 @@ export class Scene3D {
     });
   }
 
-  updateTraffic(ts: TrafficTarget[], show: boolean, icon: (t: TrafficTarget) => string, trail: (t: TrafficTarget) => TrailRun[] = () => []) {
+  /** Aircraft as on the 2D map: its silhouettes, warning colours, fading and tags. */
+  updateTraffic(ts: TrafficTarget[], look: TrafficLook) {
     const seen = new Set<string>();
     let lines = 0;
-    if (show) {
+    if (look.show) {
       for (const t of ts) {
-        if (t.alt === null || t.on_ground) continue;
+        // On the ground, or no altitude reported: shown where it is, on the ground.
+        const alt = t.on_ground || t.alt === null ? this.groundAmsl(t.lat, t.lon) : t.alt;
+        if (alt === null) continue;
         seen.add(t.icao);
         let e = this.trafficB.get(t.icao);
         if (!e) {
           e = {
-            b: this.bbs.add({ position: Cartesian3.ZERO, width: 22, height: 22, disableDepthTestDistance: Number.POSITIVE_INFINITY, id: { icao: t.icao } satisfies Picked }),
+            b: this.bbs.add({ position: Cartesian3.ZERO, disableDepthTestDistance: Number.POSITIVE_INFINITY, id: { icao: t.icao } satisfies Picked }),
             l: this.labels.add({
               position: Cartesian3.ZERO,
               font: "500 11px Inter, sans-serif",
               showBackground: true,
               backgroundColor: LABEL_BG,
-              fillColor: Color.fromCssColorString("#5ab0ff"),
               pixelOffset: new Cartesian2(14, 0),
               horizontalOrigin: HorizontalOrigin.LEFT,
               // Centred on the icon's line, as declutterTags places it.
@@ -1581,20 +1594,31 @@ export class Scene3D {
               disableDepthTestDistance: Number.POSITIVE_INFINITY,
             }),
             icon: "",
+            tag: true,
           };
           this.trafficB.set(t.icao, e);
         }
-        const at = this.pos(t.lat, t.lon, t.alt);
+        const at = this.pos(t.lat, t.lon, alt);
         e.b.position = at;
         e.l.position = at;
-        const ic = icon(t);
-        if (ic !== e.icon) {
-          e.icon = ic;
-          e.b.image = svgImage(ic).src;
+        const selected = t.icao === look.selected;
+        const ic = trafficIcon(t, selected);
+        if (ic.key !== e.icon) {
+          e.icon = ic.key;
+          e.b.setImage(ic.key, ic.canvas());
+          e.b.width = e.b.height = ic.size;
         }
-        e.b.rotation = -CMath.toRadians(t.track ?? 0) + this.widget.scene.camera.heading;
-        e.l.text = `${targetName(t)} ${fmtShownAlt(t)}`;
-        for (const r of trail(t)) lines = this.trafficLine(lines, r);
+        const alpha = selected ? 1 : ageAlpha(t.age_ms);
+        const color = Color.fromCssColorString(ic.color);
+        e.b.color = Color.WHITE.withAlpha(alpha);
+        e.b.rotation = ic.turns ? -CMath.toRadians(t.track ?? 0) + this.widget.scene.camera.heading : 0;
+        e.tag = look.labels;
+        e.l.text = `${targetName(t)} ${targetDetail(t)}`;
+        e.l.fillColor = (selected ? Color.fromCssColorString("#111113") : t.threat !== "none" ? color : TRAFFIC_TEXT).withAlpha(alpha);
+        e.l.backgroundColor = selected ? color : LABEL_BG.withAlpha(LABEL_BG.alpha * alpha);
+        for (const r of look.trail?.(t) ?? []) lines = this.trafficLine(lines, r);
+        const ahead = trafficLeader(t);
+        if (ahead) lines = this.trafficLine(lines, { color: ic.color, alpha, pts: [{ lat: t.lat, lon: t.lon, alt }, { ...ahead, alt }] }, true);
       }
     }
     for (const [id, e] of this.trafficB) {
@@ -1607,20 +1631,24 @@ export class Scene3D {
     this.widget.scene.requestRender();
   }
 
-  /** Draw one run of an aircraft's trail with line `i`; returns the next free line. */
-  private trafficLine(i: number, r: TrailRun): number {
+  /** Draw one run of an aircraft's trail (or the dashed line ahead of one) with line `i`; returns the next free line. */
+  private trafficLine(i: number, r: TrailRun, dashed = false): number {
     const at: Cartesian3[] = [];
     for (const p of r.pts) if (p.alt !== null) at.push(this.pos(p.lat, p.lon, p.alt));
     if (at.length < 2) return i;
     const line = i < this.trafficLines.length ? this.trafficLines.get(i) : this.trafficLines.add({ positions: [] });
-    const whole = r.alpha === 1;
-    const look = `${r.color} ${r.alpha.toFixed(2)}`;
+    const whole = r.alpha === 1 && !dashed;
+    const look = `${r.color} ${r.alpha.toFixed(2)} ${dashed}`;
     if (this.trafficLook[i] !== look) {
       this.trafficLook[i] = look;
       const color = Color.fromCssColorString(r.color).withAlpha(r.alpha);
       // The selected aircraft's trail has a dark edge, as on the 2D map, so white and yellow show on light maps.
       line.width = whole ? 5 : 1.6;
-      line.material = whole ? Material.fromType("PolylineOutline", { color, outlineWidth: 2, outlineColor: Color.BLACK.withAlpha(0.45) }) : Material.fromType("Color", { color });
+      line.material = whole
+        ? Material.fromType("PolylineOutline", { color, outlineWidth: 2, outlineColor: Color.BLACK.withAlpha(0.45) })
+        : dashed
+          ? Material.fromType("PolylineDash", { color, dashLength: 8 })
+          : Material.fromType("Color", { color });
     }
     line.positions = at;
     line.show = true;
