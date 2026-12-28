@@ -29,6 +29,7 @@
   "radioOff": "Off: turn on “{{name}}” below",
   "fenceOff": "Off: the geofence is turned off below",
   "typeOff": "Off: not part of the fence type (FENCE_TYPE)",
+  "subFence": "ArduSub only logs this: it has no geofence action",
   "returnHome": "Return home",
   "batteryMore": "Battery details",
   "radioMore": "Radio details",

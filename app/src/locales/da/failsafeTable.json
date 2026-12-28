@@ -29,6 +29,7 @@
   "radioOff": "Fra: slå „{{name}}“ til nedenfor",
   "fenceOff": "Fra: geofencen er slået fra nedenfor",
   "typeOff": "Fra: ikke en del af hegnstypen (FENCE_TYPE)",
+  "subFence": "ArduSub logger det kun: den har ingen handling for geofencen",
   "returnHome": "Vende hjem",
   "batteryMore": "Batteridetaljer",
   "radioMore": "Radiodetaljer",

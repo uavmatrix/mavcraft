@@ -29,6 +29,7 @@
   "radioOff": "Desligado: ligue “{{name}}” abaixo",
   "fenceOff": "Desligado: a cerca está desligada abaixo",
   "typeOff": "Desligado: não faz parte do tipo de cerca (FENCE_TYPE)",
+  "subFence": "O ArduSub só regista isto: não tem ação para a cerca",
   "returnHome": "Voltar ao ponto inicial",
   "batteryMore": "Detalhes da bateria",
   "radioMore": "Detalhes do rádio",

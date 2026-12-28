@@ -29,6 +29,7 @@
   "radioOff": "Isključeno: uključite „{{name}}” ispod",
   "fenceOff": "Isključeno: geoograda je ispod isključena",
   "typeOff": "Isključeno: nije dio vrste geoograde (FENCE_TYPE)",
+  "subFence": "ArduSub to samo zapisuje: nema radnju za geoogradu",
   "returnHome": "Povratak kući",
   "batteryMore": "Pojedinosti o bateriji",
   "radioMore": "Pojedinosti o radiju",

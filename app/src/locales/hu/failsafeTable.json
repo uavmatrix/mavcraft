@@ -29,6 +29,7 @@
   "radioOff": "Ki: kapcsolja be lent a „{{name}}” beállítást",
   "fenceOff": "Ki: a geokerítés lent ki van kapcsolva",
   "typeOff": "Ki: nem része a kerítés típusának (FENCE_TYPE)",
+  "subFence": "Az ArduSub ezt csak naplózza: nincs művelete a geokerítéshez",
   "returnHome": "Visszatérés a home pontra",
   "batteryMore": "Akkumulátor részletei",
   "radioMore": "Rádió részletei",

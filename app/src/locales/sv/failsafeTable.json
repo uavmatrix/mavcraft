@@ -29,6 +29,7 @@
   "radioOff": "Av: slå på “{{name}}” längre ned",
   "fenceOff": "Av: geofencen är avstängd längre ned",
   "typeOff": "Av: ingår inte i geofence-typen (FENCE_TYPE)",
+  "subFence": "ArduSub loggar bara detta: det har ingen geofence-åtgärd",
   "returnHome": "Återvänd hem",
   "batteryMore": "Batteriinställningar",
   "radioMore": "Radioinställningar",

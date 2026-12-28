@@ -29,6 +29,7 @@
   "radioOff": "Naka-off: i-on ang “{{name}}” sa ibaba",
   "fenceOff": "Naka-off: naka-off ang geofence sa ibaba",
   "typeOff": "Naka-off: hindi bahagi ng uri ng fence (FENCE_TYPE)",
+  "subFence": "Itinatala lang ito ng ArduSub: wala itong aksyon para sa geofence",
   "returnHome": "Bumalik sa home",
   "batteryMore": "Detalye ng baterya",
   "radioMore": "Detalye ng radyo",

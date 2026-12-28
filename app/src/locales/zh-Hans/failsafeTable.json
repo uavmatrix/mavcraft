@@ -29,6 +29,7 @@
   "radioOff": "关闭：请在下方开启“{{name}}”",
   "fenceOff": "关闭：下方的电子围栏已关闭",
   "typeOff": "关闭：不属于围栏类型（FENCE_TYPE）",
+  "subFence": "ArduSub 只记录此事：没有电子围栏动作",
   "returnHome": "返航",
   "batteryMore": "电池详情",
   "radioMore": "遥控器详情",

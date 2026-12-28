@@ -110,15 +110,17 @@ export function ApFailsafeTable() {
     const word = failsafeWord(cls, name, v(name) ?? -1);
     return word === "nothing" ? tt("nothing") : word === "warn" ? tt("warnOnly") : word === "removed" && tt("removedWarn");
   };
+  // ArduSub checks the fence and logs a breach, whatever FENCE_ACTION says (ArduSub/fence.cpp).
+  const sub = cls === "sub";
   // Both fences share one action.
-  const fenceThen = (first: boolean) => (first ? action("FENCE_ACTION", t("failsafe.fenceAction")) : <Same />);
+  const fenceThen = (first: boolean) => (sub ? <span className="text-muted text-[13px] leading-snug">{tt("do.nothing")}</span> : first ? action("FENCE_ACTION", t("failsafe.fenceAction")) : <Same />);
   // What is left in the battery counts as low too: no voltage is needed then.
   const battery = (volt: string, mah: string, act: string) => !(v(volt) || v(mah)) ? tt("noVolt") : none(act);
   // Plane watches the radio at all only with this on.
   const radioOff = v("THR_FAILSAFE") === 0 && tt("radioOff", { name: tt("watchRadio") });
   // FENCE_TYPE: bit 0 is the ceiling, bit 1 the circle round home.
   const type = v("FENCE_TYPE");
-  const fence = (bit: number) => (v("FENCE_ENABLE") === 0 ? tt("fenceOff") : type !== undefined && !(type & bit) ? tt("typeOff") : none("FENCE_ACTION"));
+  const fence = (bit: number) => (v("FENCE_ENABLE") === 0 ? tt("fenceOff") : type !== undefined && !(type & bit) ? tt("typeOff") : sub ? tt("subFence") : none("FENCE_ACTION"));
 
   const rows: When[] = [
     { id: "battLow", icon: BatteryLow, needs: ["BATT_LOW_VOLT"], word: "below", limit: <ParamNumber name="BATT_LOW_VOLT" label={t("failsafe.lowVolt")} unit="V" step={0.1} min={0} />, then: action("BATT_FS_LOW_ACT", t("failsafe.lowAction")), off: battery("BATT_LOW_VOLT", "BATT_LOW_MAH", "BATT_FS_LOW_ACT") },

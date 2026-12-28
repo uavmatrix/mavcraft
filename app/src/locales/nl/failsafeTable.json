@@ -29,6 +29,7 @@
   "radioOff": "Uit: zet “{{name}}” hieronder aan",
   "fenceOff": "Uit: de geofence staat hieronder uit",
   "typeOff": "Uit: hoort niet bij het fencetype (FENCE_TYPE)",
+  "subFence": "ArduSub logt dit alleen: het heeft geen geofence-actie",
   "returnHome": "Terugkeren naar start",
   "batteryMore": "Accudetails",
   "radioMore": "Radiodetails",

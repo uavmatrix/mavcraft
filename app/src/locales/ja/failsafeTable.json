@@ -29,6 +29,7 @@
   "radioOff": "無効: 下の「{{name}}」を有効にする",
   "fenceOff": "無効: ジオフェンスは下で無効になっています",
   "typeOff": "無効: フェンスの種類 (FENCE_TYPE) に含まれていません",
+  "subFence": "ArduSub は記録するだけで、ジオフェンスの動作はありません",
   "returnHome": "帰還",
   "batteryMore": "バッテリーの詳細",
   "radioMore": "無線の詳細",

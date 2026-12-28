@@ -29,6 +29,7 @@
   "radioOff": "Pois: kytke alla oleva „{{name}}“ päälle",
   "fenceOff": "Pois: geoaita on pois päältä alempana",
   "typeOff": "Pois: ei kuulu aidan tyyppiin (FENCE_TYPE)",
+  "subFence": "ArduSub vain kirjaa tämän lokiin: sillä ei ole geoaitatoimintoa",
   "returnHome": "Paluu kotiin",
   "batteryMore": "Akun tiedot",
   "radioMore": "Radion tiedot",

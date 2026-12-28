@@ -29,6 +29,7 @@
   "radioOff": "כבוי: הפעל את “{{name}}” למטה",
   "fenceOff": "כבוי: הגדר כבויה למטה",
   "typeOff": "כבוי: לא חלק מסוג הגדר (FENCE_TYPE)",
+  "subFence": "ArduSub רק רושם זאת ביומן: אין לו פעולה לגדר",
   "returnHome": "חזרה הביתה",
   "batteryMore": "פרטי סוללה",
   "radioMore": "פרטי רדיו",
