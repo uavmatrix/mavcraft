@@ -4,8 +4,9 @@
 //      another one while it runs: each fills its Connect ID in, and nothing connects
 //   1. the Fly view loads, video first (phone layout A)
 //   2. connects to ArduCopter SITL on the host (tcp:10.0.2.2:5760) and hears it
-//   3. view only: the core refuses arm, mode and parameter writes
-//   4. plays an RTP/H.264 test stream (udp:5600) and measures the WebView
+//   3. your position from the device's own location: Android asks for it, then a fix comes
+//   4. view only: the core refuses arm, mode and parameter writes
+//   5. plays an RTP/H.264 test stream (udp:5600) and measures the WebView
 //      decoder latency (decode() to output) per frame
 // Screenshots and a summary go to OUT.
 // Usage: node android_smoke.mjs <cdp-url> <out-dir> [package]
@@ -138,6 +139,64 @@ await page.waitForSelector("[data-fly-view]", { timeout: 30000 }).then(
   () => step("fly view opens with the vehicle", false),
 );
 await shot("2-connected");
+
+// Your position: Connections > Your position > "This device's location".
+const PKG = process.env.PKG ?? "com.uavmatrix.oxide";
+const adb = (...a) => execFileSync("adb", a, { encoding: "utf8", maxBuffer: 64 << 20 });
+const screen = (name) => writeFileSync(`${out}/${name}.png`, execFileSync("adb", ["exec-out", "screencap", "-p"], { maxBuffer: 64 << 20 }));
+/** Picks where your position comes from, as a finger would. */
+const pickSource = (value) =>
+  page.evaluate(async (v) => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    // The alpha notice of the first vehicle.
+    [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Got it")?.click();
+    if (!document.querySelector("[data-your-position]")) {
+      if (!document.querySelector("aside")) document.querySelector('[title="Connections"]').click();
+      await wait(800);
+      [...document.querySelectorAll("button")].find((b) => b.textContent.includes("Your position"))?.click();
+      await wait(500);
+    }
+    const sel = document.querySelector("[data-your-position] select");
+    sel.scrollIntoView({ block: "center" });
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(sel, v);
+    sel.dispatchEvent(new Event("change", { bubbles: true }));
+  }, value);
+const position = () => page.evaluate(() => document.querySelector("[data-your-position]")?.innerText ?? "").catch(() => "");
+try {
+  await pickSource("device");
+  let asked = false;
+  for (let i = 0; i < 10 && !asked; i++) {
+    await sleep(1000);
+    asked = adb("shell", "dumpsys", "activity", "activities").includes("GrantPermissionsActivity");
+  }
+  await sleep(1500);
+  screen("2b-location-asked");
+  step("Android asks for the location", asked, asked ? undefined : { shown: (await position()).split("\n") });
+  // The dialog can't be pressed from here while the map redraws: allow it, then pick the source again.
+  for (const p of ["COARSE", "FINE"]) {
+    try {
+      adb("shell", "pm", "grant", PKG, `android.permission.ACCESS_${p}_LOCATION`);
+    } catch (e) {
+      console.log(`grant ${p}: ${String(e.stderr ?? e.message).trim().split("\n")[0]}`);
+    }
+  }
+  if (asked) adb("shell", "input", "keyevent", "KEYCODE_BACK");
+  await sleep(1500);
+  await pickSource("off");
+  await sleep(500);
+  await pickSource("device");
+  let fix = false;
+  for (let i = 0; i < 20 && !fix; i++) {
+    adb("emu", "geo", "fix", "10.7461", String(59.9127 + i * 1e-5), "20");
+    await sleep(1500);
+    fix = /59\.91\d+, 10\.74\d+/.test(await position());
+  }
+  screen("2c-location");
+  step("your position comes from the device", fix, fix ? undefined : { shown: (await position()).split("\n") });
+  await pickSource("off");
+} catch (e) {
+  step("your position comes from the device", false, { error: e.message });
+}
 
 // View only: the core refuses what changes the vehicle.
 await invoke("set_view_only", { on: true });

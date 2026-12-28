@@ -7,14 +7,16 @@
     "serial": "GPS lewat serial/USB",
     "tcp": "NMEA lewat TCP",
     "udp": "NMEA lewat UDP",
-    "device": "Lokasi komputer ini"
+    "device": "Lokasi komputer ini",
+    "deviceMobile": "Lokasi perangkat ini"
   },
   "sourceHelp": {
     "off": "Ikuti saya dan pelacak yang memerlukan posisi Anda tetap mati.",
     "serial": "Penerima GPS yang terhubung ke komputer ini dan mengirim kalimat NMEA (GGA, RMC).",
     "tcp": "Terhubung ke server yang mengalirkan NMEA, seperti aplikasi GPS di ponsel atau port NMEA gpsd.",
     "udp": "Mendengarkan kalimat NMEA yang dikirim ke port ini, misalnya dari aplikasi GPS di ponsel.",
-    "device": "Memakai layanan lokasi sistem operasi. Sering berbasis Wi-Fi dan hanya akurat hingga puluhan meter."
+    "device": "Memakai layanan lokasi sistem operasi. Sering berbasis Wi-Fi dan hanya akurat hingga puluhan meter.",
+    "deviceMobile": "Memakai GPS perangkat ini. Paling baik di luar ruangan dengan langit terbuka."
   },
   "host": "Host",
   "port": "Port",
@@ -36,7 +38,8 @@
   },
   "device": {
     "denied": "Akses lokasi ditolak. Izinkan di pengaturan sistem.",
-    "unavailable": "Tidak ada lokasi yang tersedia di komputer ini."
+    "unavailable": "Tidak ada lokasi yang tersedia di komputer ini.",
+    "unavailableMobile": "Belum ada lokasi. Aktifkan lokasi di perangkat ini, lalu coba di luar ruangan."
   },
   "fix": {
     "none": "Tanpa fix",

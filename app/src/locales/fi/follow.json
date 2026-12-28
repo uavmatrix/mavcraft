@@ -7,14 +7,16 @@
     "serial": "GPS sarjaportissa/USB:ssä",
     "tcp": "NMEA TCP:n yli",
     "udp": "NMEA UDP:n yli",
-    "device": "Tämän tietokoneen sijainti"
+    "device": "Tämän tietokoneen sijainti",
+    "deviceMobile": "Tämän laitteen sijainti"
   },
   "sourceHelp": {
     "off": "Seuraa-minua ja sijaintia tarvitsevat seurantalaitteet pysyvät pois päältä.",
     "serial": "GPS-vastaanotin, joka on kytketty tähän tietokoneeseen ja lähettää NMEA-lauseita (GGA, RMC).",
     "tcp": "Yhdistää palvelimeen, joka suoratoistaa NMEA-dataa, kuten puhelimen GPS-sovellus tai gpsd:n NMEA-portti.",
     "udp": "Kuuntelee tähän porttiin lähetettyjä NMEA-lauseita, esimerkiksi puhelimen GPS-sovelluksesta.",
-    "device": "Käyttää käyttöjärjestelmän sijaintipalvelua. Usein Wi-Fi-pohjainen ja tarkka vain kymmenien metrien tarkkuudella."
+    "device": "Käyttää käyttöjärjestelmän sijaintipalvelua. Usein Wi-Fi-pohjainen ja tarkka vain kymmenien metrien tarkkuudella.",
+    "deviceMobile": "Käyttää tämän laitteen GPS:ää. Toimii parhaiten ulkona, kun taivas näkyy esteettä."
   },
   "host": "Isäntä",
   "port": "Portti",
@@ -36,7 +38,8 @@
   },
   "device": {
     "denied": "Sijaintiin pääsy evättiin. Salli se järjestelmäasetuksissa.",
-    "unavailable": "Tässä tietokoneessa ei ole saatavilla sijaintia."
+    "unavailable": "Tässä tietokoneessa ei ole saatavilla sijaintia.",
+    "unavailableMobile": "Ei vielä sijaintia. Ota sijainti käyttöön tässä laitteessa ja kokeile ulkona."
   },
   "fix": {
     "none": "Ei kiinnitystä",

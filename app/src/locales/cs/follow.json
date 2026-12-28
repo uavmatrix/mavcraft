@@ -7,14 +7,16 @@
     "serial": "GPS na sériovém portu/USB",
     "tcp": "NMEA přes TCP",
     "udp": "NMEA přes UDP",
-    "device": "Poloha tohoto počítače"
+    "device": "Poloha tohoto počítače",
+    "deviceMobile": "Poloha tohoto zařízení"
   },
   "sourceHelp": {
     "off": "Sledování mě a sledovače, které potřebují vaši polohu, zůstanou vypnuté.",
     "serial": "Přijímač GPS připojený k tomuto počítači, který posílá věty NMEA (GGA, RMC).",
     "tcp": "Připojí se k serveru, který streamuje NMEA, například k aplikaci GPS v telefonu nebo k portu NMEA služby gpsd.",
     "udp": "Naslouchá větám NMEA posílaným na tento port, například z aplikace GPS v telefonu.",
-    "device": "Používá službu polohy operačního systému. Často založená na Wi-Fi a přesná jen na desítky metrů."
+    "device": "Používá službu polohy operačního systému. Často založená na Wi-Fi a přesná jen na desítky metrů.",
+    "deviceMobile": "Používá GPS tohoto zařízení. Nejlépe funguje venku s volným výhledem na oblohu."
   },
   "host": "Hostitel",
   "port": "Port",
@@ -36,7 +38,8 @@
   },
   "device": {
     "denied": "Přístup k poloze byl odepřen. Povolte jej v nastavení systému.",
-    "unavailable": "Na tomto počítači není dostupná žádná poloha."
+    "unavailable": "Na tomto počítači není dostupná žádná poloha.",
+    "unavailableMobile": "Zatím žádná poloha. Zapněte na tomto zařízení polohu a zkuste to venku."
   },
   "fix": {
     "none": "Bez fixu",

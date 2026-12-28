@@ -7,14 +7,16 @@
     "serial": "GPS sa serial/USB",
     "tcp": "NMEA sa TCP",
     "udp": "NMEA sa UDP",
-    "device": "Lokasyon ng computer na ito"
+    "device": "Lokasyon ng computer na ito",
+    "deviceMobile": "Lokasyon ng device na ito"
   },
   "sourceHelp": {
     "off": "Mananatiling naka-off ang follow-me at mga tracker na nangangailangan ng iyong posisyon.",
     "serial": "Isang GPS receiver na nakasaksak sa computer na ito na nagpapadala ng NMEA sentence (GGA, RMC).",
     "tcp": "Kumokonekta sa server na nagsa-stream ng NMEA, gaya ng GPS app ng telepono o NMEA port ng gpsd.",
     "udp": "Nakikinig sa mga NMEA sentence na ipinadala sa port na ito, gaya mula sa GPS app ng telepono.",
-    "device": "Ginagamit ang location service ng operating system. Kadalasang Wi-Fi ang batayan nito at tumpak lang hanggang sampu-sampung metro."
+    "device": "Ginagamit ang location service ng operating system. Kadalasang Wi-Fi ang batayan nito at tumpak lang hanggang sampu-sampung metro.",
+    "deviceMobile": "Ginagamit ang GPS ng device na ito. Pinakamahusay sa labas, kung saan kita ang langit."
   },
   "host": "Host",
   "port": "Port",
@@ -36,7 +38,8 @@
   },
   "device": {
     "denied": "Tinanggihan ang access sa lokasyon. Payagan ito sa system settings.",
-    "unavailable": "Walang available na lokasyon sa computer na ito."
+    "unavailable": "Walang available na lokasyon sa computer na ito.",
+    "unavailableMobile": "Wala pang lokasyon. I-on ang lokasyon sa device na ito, at subukan sa labas."
   },
   "fix": {
     "none": "Walang fix",

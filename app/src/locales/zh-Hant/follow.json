@@ -7,14 +7,16 @@
     "serial": "序列埠/USB GPS",
     "tcp": "TCP NMEA",
     "udp": "UDP NMEA",
-    "device": "本機定位"
+    "device": "本機定位",
+    "deviceMobile": "此裝置的位置"
   },
   "sourceHelp": {
     "off": "跟隨我和需要你位置的天線追蹤器保持關閉。",
     "serial": "連接到本機、輸出 NMEA 語句（GGA、RMC）的 GPS 接收機。",
     "tcp": "連線到傳送 NMEA 的伺服器，例如手機 GPS 應用程式或 gpsd 的 NMEA 連接埠。",
     "udp": "監聽傳到此連接埠的 NMEA 語句，例如來自手機 GPS 應用程式。",
-    "device": "使用作業系統的定位服務。通常基於 Wi-Fi，精度只有數十公尺。"
+    "device": "使用作業系統的定位服務。通常基於 Wi-Fi，精度只有數十公尺。",
+    "deviceMobile": "使用此裝置的 GPS。在戶外、天空開闊處效果最好。"
   },
   "host": "主機",
   "port": "連接埠",
@@ -36,7 +38,8 @@
   },
   "device": {
     "denied": "定位權限遭拒。請在系統設定中允許。",
-    "unavailable": "本機沒有可用的定位。"
+    "unavailable": "本機沒有可用的定位。",
+    "unavailableMobile": "尚無位置。請在此裝置上開啟定位，並到戶外試試。"
   },
   "fix": {
     "none": "未定位",
