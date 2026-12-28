@@ -29,6 +29,7 @@
   "radioOff": "Vypnuté: zapnite „{{name}}“ nižšie",
   "fenceOff": "Vypnuté: geofence je nižšie vypnutý",
   "typeOff": "Vypnuté: nie je súčasťou typu geofencu (FENCE_TYPE)",
+  "subFence": "ArduSub to len zapíše do logu: pri geofence nemá žiadnu akciu",
   "returnHome": "Návrat domov",
   "batteryMore": "Podrobnosti o batérii",
   "radioMore": "Podrobnosti o rádiu",

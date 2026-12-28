@@ -29,6 +29,7 @@
   "radioOff": "Mati: hidupkan “{{name}}” di bawah",
   "fenceOff": "Mati: geopagar dimatikan di bawah",
   "typeOff": "Mati: bukan sebahagian jenis pagar (FENCE_TYPE)",
+  "subFence": "ArduSub hanya merekodkannya: ia tiada tindakan geopagar",
   "returnHome": "Pulang ke home",
   "batteryMore": "Butiran bateri",
   "radioMore": "Butiran radio",

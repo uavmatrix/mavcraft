@@ -29,6 +29,7 @@
   "radioOff": "Aus: unten „{{name}}“ einschalten",
   "fenceOff": "Aus: der Geofence ist unten ausgeschaltet",
   "typeOff": "Aus: nicht Teil des Zauntyps (FENCE_TYPE)",
+  "subFence": "ArduSub protokolliert das nur: es hat keine Geofence-Aktion",
   "returnHome": "Zum Startpunkt zurückkehren",
   "batteryMore": "Akkudetails",
   "radioMore": "Funkdetails",

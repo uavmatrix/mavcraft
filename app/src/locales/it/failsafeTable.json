@@ -29,6 +29,7 @@
   "radioOff": "Spento: attiva “{{name}}” più in basso",
   "fenceOff": "Spento: il geofence è disattivato più in basso",
   "typeOff": "Spento: non fa parte del tipo di fence (FENCE_TYPE)",
+  "subFence": "ArduSub lo registra soltanto: non ha un'azione per il geofence",
   "returnHome": "Torna a casa",
   "batteryMore": "Dettagli batteria",
   "radioMore": "Dettagli radio",

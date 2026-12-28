@@ -29,6 +29,7 @@
   "radioOff": "Oprit: pornește „{{name}}” mai jos",
   "fenceOff": "Oprit: geofence-ul este oprit mai jos",
   "typeOff": "Oprit: nu face parte din tipul de gard (FENCE_TYPE)",
+  "subFence": "ArduSub doar înregistrează asta: nu are o acțiune pentru geofence",
   "returnHome": "Revine acasă",
   "batteryMore": "Detalii baterie",
   "radioMore": "Detalii radio",

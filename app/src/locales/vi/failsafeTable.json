@@ -29,6 +29,7 @@
   "radioOff": "Tắt: bật “{{name}}” bên dưới",
   "fenceOff": "Tắt: hàng rào địa lý được tắt bên dưới",
   "typeOff": "Tắt: không thuộc loại hàng rào (FENCE_TYPE)",
+  "subFence": "ArduSub chỉ ghi nhật ký việc này: không có hành động cho hàng rào địa lý",
   "returnHome": "Quay về nhà",
   "batteryMore": "Chi tiết pin",
   "radioMore": "Chi tiết sóng điều khiển",

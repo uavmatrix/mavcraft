@@ -29,6 +29,7 @@
   "radioOff": "Išjungta: įjunkite „{{name}}“ žemiau",
   "fenceOff": "Išjungta: geozona žemiau išjungta",
   "typeOff": "Išjungta: neįeina į geozonos tipą (FENCE_TYPE)",
+  "subFence": "„ArduSub“ tai tik įrašo į žurnalą: geozonos veiksmo neturi",
   "returnHome": "Grįžti namo",
   "batteryMore": "Akumuliatoriaus duomenys",
   "radioMore": "Radijo duomenys",

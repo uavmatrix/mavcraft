@@ -29,6 +29,7 @@
   "radioOff": "Kapalı: aşağıdaki “{{name}}” seçeneğini açın",
   "fenceOff": "Kapalı: coğrafi sınır aşağıda kapalı",
   "typeOff": "Kapalı: coğrafi sınır türünde değil (FENCE_TYPE)",
+  "subFence": "ArduSub bunu yalnızca kaydeder: coğrafi sınır eylemi yoktur",
   "returnHome": "Eve dön",
   "batteryMore": "Batarya ayrıntıları",
   "radioMore": "Radyo ayrıntıları",

@@ -29,6 +29,7 @@
   "radioOff": "Désactivé : activez « {{name}} » plus bas",
   "fenceOff": "Désactivé : la géofence est désactivée plus bas",
   "typeOff": "Désactivé : ne fait pas partie du type de clôture (FENCE_TYPE)",
+  "subFence": "ArduSub ne fait que l'enregistrer : il n'a pas d'action pour la géofence",
   "returnHome": "Retour au point de départ",
   "batteryMore": "Détails de la batterie",
   "radioMore": "Détails de la radio",

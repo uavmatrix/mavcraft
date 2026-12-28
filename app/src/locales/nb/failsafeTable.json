@@ -29,6 +29,7 @@
   "radioOff": "Av: slå på «{{name}}» nedenfor",
   "fenceOff": "Av: geogjerdet er slått av lenger ned",
   "typeOff": "Av: ikke en del av gjerdetypen (FENCE_TYPE)",
+  "subFence": "ArduSub logger det bare: den har ingen handling for geogjerdet",
   "returnHome": "Returner hjem",
   "batteryMore": "Batteridetaljer",
   "radioMore": "Radiodetaljer",

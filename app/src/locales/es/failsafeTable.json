@@ -29,6 +29,7 @@
   "radioOff": "Desactivado: activa «{{name}}» más abajo",
   "fenceOff": "Desactivado: la geovalla se desactiva más abajo",
   "typeOff": "Desactivado: no forma parte del tipo de valla (FENCE_TYPE)",
+  "subFence": "ArduSub solo lo registra: no tiene acción para la geovalla",
   "returnHome": "Volver a casa",
   "batteryMore": "Detalles de la batería",
   "radioMore": "Detalles de la radio",

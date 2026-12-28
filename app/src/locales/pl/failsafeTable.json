@@ -29,6 +29,7 @@
   "radioOff": "Wyłączone: włącz „{{name}}” niżej",
   "fenceOff": "Wyłączone: geofencing jest wyłączony niżej",
   "typeOff": "Wyłączone: nie wchodzi w typ geofencingu (FENCE_TYPE)",
+  "subFence": "ArduSub tylko to zapisuje: nie ma akcji dla geofencingu",
   "returnHome": "Wraca do domu",
   "batteryMore": "Szczegóły baterii",
   "radioMore": "Szczegóły radia",

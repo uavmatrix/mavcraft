@@ -156,7 +156,8 @@ function ApFailsafe() {
         <ParamSeg name="FENCE_ENABLE" label={t("failsafe.fenceEnable")} options={[{ v: 0, label: t("common.off") }, { v: 1, label: t("common.on") }]} />
         <ParamNumber name="FENCE_ALT_MAX" label={t("failsafe.fenceAlt")} unit="m" step={10} min={10} />
         <ParamNumber name="FENCE_RADIUS" label={t("failsafe.fenceRadius")} unit="m" step={50} min={30} />
-        {action("FENCE_ACTION", t("failsafe.fenceAction"))}
+        {/* ArduSub never acts on it. */}
+        {cls === "sub" ? <p className="text-[11px] text-muted leading-relaxed py-1">{t("failsafeTable.subFence")}</p> : action("FENCE_ACTION", t("failsafe.fenceAction"))}
         {fenceParts(t, (n) => paramValue(params, n, fw) !== undefined)}
       </Section>
     </div>

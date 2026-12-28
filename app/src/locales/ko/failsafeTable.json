@@ -29,6 +29,7 @@
   "radioOff": "끔: 아래의 “{{name}}”을(를) 켜세요",
   "fenceOff": "끔: 아래에서 지오펜스가 꺼져 있음",
   "typeOff": "끔: 펜스 유형(FENCE_TYPE)에 포함되지 않음",
+  "subFence": "ArduSub은 기록만 합니다: 지오펜스 동작이 없습니다",
   "returnHome": "홈으로 복귀",
   "batteryMore": "배터리 상세",
   "radioMore": "무선 상세",

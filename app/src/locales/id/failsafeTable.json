@@ -29,6 +29,7 @@
   "radioOff": "Mati: nyalakan “{{name}}” di bawah",
   "fenceOff": "Mati: geofence dimatikan di bawah",
   "typeOff": "Mati: bukan bagian dari tipe fence (FENCE_TYPE)",
+  "subFence": "ArduSub hanya mencatatnya: tidak punya tindakan geofence",
   "returnHome": "Kembali ke home",
   "batteryMore": "Detail baterai",
   "radioMore": "Detail radio",
