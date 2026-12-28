@@ -19,7 +19,7 @@ import { fixed, fmtDist, prefs, toDisplay, unitOf } from "../lib/units";
 import { fillTextCentred, isolateRtl } from "../lib/canvasText";
 import { climbRange, hudMode, isHighAlt, tapeSteps } from "../lib/flight";
 import { CALM_MS, fmtWindFrom, fmtWindSpeed, windOf, windRelative } from "../lib/wind";
-import { ARC_DEFAULT, FIXED, LADDER_STEP, MSG_RISE, armGap, headingTapeW, rungHits, VALUE_PREFIX, currentHudVehicle, hudBoxes, hudScale, ladderAngles, ladderMajor, layoutFor, place, rollTicks, sampleTelemetry, withAlpha, type HudLayout, type HudVehicle } from "../lib/hudLayout";
+import { ARC_DEFAULT, FIXED, LADDER_STEP, MSG_RISE, armGap, messageRow, MSG_ROW, headingTapeW, rungHits, VALUE_PREFIX, currentHudVehicle, hudBoxes, hudScale, ladderAngles, ladderMajor, layoutFor, place, rollTicks, sampleTelemetry, withAlpha, type HudLayout, type HudVehicle } from "../lib/hudLayout";
 import { isMobile } from "../lib/platform";
 import { forgetPacks, guessCells } from "../lib/packCells";
 import { useSynth } from "../lib/synthView";
@@ -899,12 +899,18 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
   const by = h - pad - (sub && controlsFit(w, h) ? CONTROLS_H : 0);
   c.textAlign = "left";
   c.font = font(11, 600);
+  // What each bottom line keeps for the battery (left) and the GPS and home (right), so the last
+  // message goes above a line it would run over. An element moved in the layout keeps nothing.
+  const lines = [0, 1].map(() => ({ left: -Infinity, right: Infinity }));
+  const movedAway = (id: string) => full && (lay.els[id]?.x !== undefined || lay.els[id]?.k !== undefined);
   const batLine = (id: string, label: string, v: number, a: number, pct: number, y: number, level?: string) => {
     const lv = level ?? (pct >= 0 && pct < 20 ? "crit" : pct >= 0 && pct < 35 ? "warn" : "ok");
     c.fillStyle = lv === "crit" ? RED : lv === "warn" ? YELLOW : WHITE;
     const cell = perCell(tel, id, v, P.cells);
     const per = cell ? ` ${cell[0].toFixed(2)}V/c ${cell[1]}S` : "";
-    c.fillText(`${label} ${v.toFixed(1)}V${per} ${a.toFixed(1)}A ${pct >= 0 ? pct + "%" : ""}`, pad, y);
+    const text = `${label} ${v.toFixed(1)}V${per} ${a.toFixed(1)}A ${pct >= 0 ? pct + "%" : ""}`;
+    c.fillText(text, pad, y);
+    if (!movedAway("battery")) lines[id === "2" ? 1 : 0].left = pad + c.measureText(text).width;
   };
   if (begin("battery")) {
     c.font = font(11, 600);
@@ -918,13 +924,17 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
   if ((!sub || tel.gps_fix >= 3) && begin("gps")) {
     c.font = font(11, 600);
     c.fillStyle = tel.gps_fix >= 3 ? WHITE : YELLOW;
-    c.fillText(`${L.gps} ${L.fix[tel.gps_fix] ?? tel.gps_fix} · ${tel.gps_sats}`, w - pad, by);
+    const text = `${L.gps} ${L.fix[tel.gps_fix] ?? tel.gps_fix} · ${tel.gps_sats}`;
+    c.fillText(text, w - pad, by);
+    if (!movedAway("gps")) lines[0].right = w - pad - c.measureText(text).width;
     end();
   }
   if ((!sub || tel.has_home) && begin("home")) {
     c.font = font(11, 600);
     c.fillStyle = SOFT;
-    c.fillText(`${L.home} ${tel.has_home ? fmtDist(tel.dist_to_home) : "—"}`, w - pad, by - 14 * s);
+    const text = `${L.home} ${tel.has_home ? fmtDist(tel.dist_to_home) : "—"}`;
+    c.fillText(text, w - pad, by - MSG_ROW * s);
+    if (!movedAway("home")) lines[1].right = w - pad - c.measureText(text).width;
     end();
   }
   // EKF / Vibe pills, above the battery lines.
@@ -947,7 +957,10 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
     c.textAlign = "center";
     c.font = sans(11, 600);
     c.fillStyle = WHITE === WHITE_0 ? (SEV_COLOR[m.severity] ?? WHITE) : WHITE;
-    c.fillText(isolateRtl(m.text), cx, by - MSG_RISE * s);
+    const text = isolateRtl(m.text);
+    const half = c.measureText(text).width / 2 + 6 * s;
+    const row = movedAway("messages") ? 0 : messageRow(cx - half, cx + half, lines);
+    c.fillText(text, cx, by - Math.max(MSG_RISE, row * MSG_ROW) * s);
     end();
   }
 }
