@@ -408,9 +408,10 @@ impl LiveLog {
             s.armed.insert(sysid, t);
             return;
         }
-        let landed = s.armed.remove(&sysid).is_some();
+        let flying = !s.armed.is_empty();
+        s.armed.remove(&sysid);
         s.armed.retain(|_, at| t.saturating_sub(*at) < ARMED_FOR_US);
-        if landed && s.armed.is_empty() && self.opts.after_flight {
+        if flying && s.armed.is_empty() && self.opts.after_flight {
             self.close();
         }
     }
@@ -850,7 +851,9 @@ mod tests {
         // One that was lost in the air doesn't keep the log going for good.
         live.on_rx(&[0xFE, 0x00, 0x00]).expect("next log");
         live.on_armed_at(1, true, now);
-        live.on_armed_at(2, true, now + ARMED_FOR_US);
+        live.on_armed_at(2, true, now);
+        live.on_armed_at(2, false, now + 1);
+        assert!(live.status().path.is_some(), "1 may come back");
         live.on_armed_at(2, false, now + ARMED_FOR_US);
         assert!(live.status().path.is_none());
         let _ = std::fs::remove_dir_all(&dir);
