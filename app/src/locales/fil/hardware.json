@@ -103,6 +103,7 @@
     "sayAlert": "Sabihin ang mga babala sa baterya",
     "presetPending": "I-reboot ang flight controller: isusulat ang scale ng {{name}} pagbalik nito na may mga parameter ng monitor na ito.",
     "presetAfterReboot": "{{name}}: naitakda ang uri ng monitor. Mag-reboot, saka susunod ang scale.",
+    "rebootToSee": "Idinadagdag lang ng ArduPilot ang mga pin at scale ng monitor na ito kapag nagsisimula ito. Mag-reboot ngayon at babasahin muli ng MavCraft ang mga parameter.",
     "actionNoDocs": "Ipinapakita bilang numero: hindi pa naka-load ang docs ng parameter ng sasakyang ito, at iba ang ibig sabihin ng mga numero bawat uri ng sasakyan.",
     "px4SharedOffset": "Pinagsasaluhan ng lahat ng analog na baterya sa PX4."
   },

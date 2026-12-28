@@ -103,6 +103,7 @@
     "sayAlert": "Hlasově hlásit varování baterie",
     "presetPending": "Restartujte řídicí jednotku: měřítka {{name}} se zapíšou, až bude zpět s parametry tohoto monitoru.",
     "presetAfterReboot": "{{name}}: typ monitoru nastaven. Restartujte, pak se nastaví měřítka.",
+    "rebootToSee": "ArduPilot přidá piny a měřítka tohoto monitoru jen při startu. Restartujte teď a MavCraft parametry načte znovu.",
     "actionNoDocs": "Zobrazeno jako číslo: dokumentace parametrů tohoto vozidla není načtena a čísla u různých typů vozidel znamenají různé akce.",
     "px4SharedOffset": "Sdíleno všemi analogovými bateriemi na PX4."
   },

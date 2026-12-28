@@ -103,6 +103,7 @@
     "sayAlert": "Izgovaraj upozorenja o bateriji",
     "presetPending": "Ponovno pokrenite kontroler leta: skale za {{name}} bit će upisane kad se vrati, s parametrima ovog nadzornika.",
     "presetAfterReboot": "{{name}}: tip nadzornika postavljen. Ponovno pokrenite, zatim slijede skale.",
+    "rebootToSee": "ArduPilot dodaje pinove i skale ovog nadzornika tek pri pokretanju. Ponovno pokrenite sada i MavCraft će ponovno pročitati parametre.",
     "actionNoDocs": "Prikazano kao broj: dokumentacija parametara ovog vozila nije učitana, a brojevi znače različite radnje za različite tipove vozila.",
     "px4SharedOffset": "Zajednički za sve analogne baterije na PX4."
   },

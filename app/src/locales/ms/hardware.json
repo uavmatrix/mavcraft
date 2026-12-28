@@ -103,6 +103,7 @@
     "sayAlert": "Sebut amaran bateri",
     "presetPending": "But semula pengawal penerbangan: skala {{name}} ditulis apabila ia kembali dengan parameter monitor ini.",
     "presetAfterReboot": "{{name}}: jenis monitor ditetapkan. But semula, kemudian skala menyusul.",
+    "rebootToSee": "ArduPilot hanya menambah pin dan skala monitor ini semasa ia bermula. But semula sekarang dan MavCraft akan membaca parameter sekali lagi.",
     "actionNoDocs": "Dipaparkan sebagai nombor: dokumen parameter kenderaan ini belum dimuatkan, dan nombor membawa maksud tindakan berbeza mengikut jenis kenderaan.",
     "px4SharedOffset": "Dikongsi oleh semua bateri analog pada PX4."
   },

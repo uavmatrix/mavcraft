@@ -103,6 +103,7 @@
     "sayAlert": "Odczytuj ostrzeżenia baterii",
     "presetPending": "Uruchom ponownie kontroler lotu: skala {{name}} zostanie zapisana, gdy wróci z parametrami tego monitora.",
     "presetAfterReboot": "{{name}}: ustawiono typ monitora. Uruchom ponownie, potem skala.",
+    "rebootToSee": "ArduPilot dodaje piny i skale tego monitora dopiero przy starcie. Uruchom ponownie teraz, a MavCraft odczyta parametry jeszcze raz.",
     "actionNoDocs": "Pokazane jako liczba: dokumentacja parametrów tego pojazdu nie jest wczytana, a liczby oznaczają różne akcje zależnie od typu pojazdu.",
     "px4SharedOffset": "Wspólne dla wszystkich analogowych baterii w PX4."
   },

@@ -103,6 +103,7 @@
     "sayAlert": "Læs batterievarsler op",
     "presetPending": "Genstart flyvecontrolleren: {{name}}s skalaer skrives, når den er oppe igen med denne monitors parametre.",
     "presetAfterReboot": "{{name}}: monitortype sat. Genstart, så følger skalaerne.",
+    "rebootToSee": "ArduPilot tilføjer først denne monitors pins og skalaer, når den starter. Genstart nu, så læser MavCraft parametrene igen.",
     "actionNoDocs": "Vist som et tal: dette køretøjs parameterdokumentation er ikke indlæst, og tallene betyder forskellige handlinger for hver køretøjstype.",
     "px4SharedOffset": "Delt af alle analoge batterier på PX4."
   },

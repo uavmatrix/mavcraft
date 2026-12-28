@@ -103,6 +103,7 @@
     "sayAlert": "Akkuwarnungen ansagen",
     "presetPending": "Flugcontroller neu starten: Die Skalierung von {{name}} wird geschrieben, sobald er mit den Parametern dieses Monitors zurück ist.",
     "presetAfterReboot": "{{name}}: Monitortyp gesetzt. Neu starten, dann folgt die Skalierung.",
+    "rebootToSee": "ArduPilot fügt die Pins und Skalierungen dieses Monitors erst beim Start hinzu. Jetzt neu starten, dann liest MavCraft die Parameter erneut.",
     "actionNoDocs": "Als Zahl angezeigt: Die Parameterdoku dieses Fahrzeugs ist nicht geladen, und die Zahlen bedeuten je nach Fahrzeugtyp andere Aktionen.",
     "px4SharedOffset": "Bei PX4 für alle analogen Akkus gemeinsam."
   },

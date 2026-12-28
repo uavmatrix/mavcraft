@@ -103,6 +103,7 @@
     "sayAlert": "Rostește avertismentele bateriei",
     "presetPending": "Repornește controlerul de zbor: scările lui {{name}} se scriu când revine, cu parametrii acestui monitor.",
     "presetAfterReboot": "{{name}}: tipul monitorului setat. Repornește, apoi urmează scările.",
+    "rebootToSee": "ArduPilot adaugă pinii și scările acestui monitor doar la pornire. Reporniți acum și MavCraft citește din nou parametrii.",
     "actionNoDocs": "Afișat ca număr: documentația parametrilor acestui vehicul nu este încărcată, iar numerele înseamnă acțiuni diferite pentru fiecare tip de vehicul.",
     "px4SharedOffset": "Comun pentru toate bateriile analogice de pe PX4."
   },

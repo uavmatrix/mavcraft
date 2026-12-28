@@ -13,6 +13,7 @@ import { docFor, loadArduPilotDocs, useParamDocs, valueList } from "../lib/param
 import { actionOptions } from "../lib/failsafeActions";
 import { failsafeChoices } from "../lib/failsafeWords";
 import { isolate } from "../lib/bidi";
+import { useMonitorParams } from "../lib/batteryParams";
 
 export function FailsafeSettings() {
   const { t } = useTranslation();
@@ -244,8 +245,9 @@ export function shortFailsafeTime(t: TFunction, has: (name: string) => boolean) 
 /** ArduPilot only shows the BATT_* thresholds once a battery monitor is set (BATT_MONITOR). */
 export function NoBatteryMonitor() {
   const { t } = useTranslation();
-  const has = useApp((s) => "BATT_MONITOR" in s.params);
-  return <p className="px-3 pb-2 text-xs text-dim leading-relaxed">{t(has ? "failsafe.noBattMonitor" : "failsafe.noBattParams")}</p>;
+  const off = useApp((s) => s.params.BATT_MONITOR?.value === 0);
+  useMonitorParams("BATT");
+  return <p className="px-3 pb-2 text-xs text-dim leading-relaxed">{t(off ? "failsafe.noBattMonitor" : "failsafe.noBattParams")}</p>;
 }
 
 /** RTL_SPEED to m/s: Copter keeps it in cm/s, Rover (boats too) in m/s. */
