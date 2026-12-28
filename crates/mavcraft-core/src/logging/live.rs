@@ -33,10 +33,11 @@ struct Session {
     tlog: TlogWriter,
     ops: Option<OpWriter>,
     start_us: u64,
-    /// The vehicle was armed at some point during this log.
+    /// A vehicle was armed at some point during this log.
     armed_seen: bool,
-    /// Armed right now, to spot the disarm that ends a flight.
-    armed: bool,
+    /// The vehicles armed right now and when each last said so (µs), to spot
+    /// the disarm that ends the last flight in the air.
+    armed: BTreeMap<u8, u64>,
     /// Components whose remembered header frames are in this log already.
     headed: BTreeSet<(u8, u8)>,
 }
@@ -92,6 +93,10 @@ type HeaderKey = (u8, u8, u8, String);
 /// free space it needs then (bytes).
 const RETRY_US: u64 = 10_000_000;
 const RETRY_FREE: u64 = 10_000_000;
+
+/// An armed vehicle not heard for this long (µs) no longer keeps a log going
+/// that the others have finished with. Longer than a satellite link's gaps.
+const ARMED_FOR_US: u64 = 180_000_000;
 
 /// Most header frames kept: a few vehicles' parameters.
 const HEADER_MAX: usize = 8000;
@@ -332,7 +337,7 @@ impl LiveLog {
                     ops,
                     start_us: t,
                     armed_seen: false,
-                    armed: false,
+                    armed: BTreeMap::new(),
                     headed: BTreeSet::new(),
                 });
                 self.recent.clear();
@@ -389,14 +394,24 @@ impl LiveLog {
         self.recent.clone()
     }
 
-    /// The vehicle's armed state, from each heartbeat. A disarm ends the
-    /// flight: with "after each flight" on, the log is finished there.
-    pub fn on_armed(&mut self, armed: bool) {
+    /// A vehicle's armed state, from each heartbeat. A disarm ends its
+    /// flight: with "after each flight" on, the log is finished there, unless
+    /// another vehicle in it is still armed.
+    pub fn on_armed(&mut self, sysid: u8, armed: bool) {
+        self.on_armed_at(sysid, armed, now_us());
+    }
+
+    fn on_armed_at(&mut self, sysid: u8, armed: bool, t: u64) {
         let Some(s) = &mut self.session else { return };
-        let was = s.armed;
-        s.armed = armed;
-        s.armed_seen |= armed;
-        if was && !armed && self.opts.after_flight {
+        if armed {
+            s.armed_seen = true;
+            s.armed.insert(sysid, t);
+            return;
+        }
+        let flying = !s.armed.is_empty();
+        s.armed.remove(&sysid);
+        s.armed.retain(|_, at| t.saturating_sub(*at) < ARMED_FOR_US);
+        if flying && s.armed.is_empty() && self.opts.after_flight {
             self.close();
         }
     }
@@ -696,12 +711,12 @@ mod tests {
         let first = rx(&mut live, &hb).expect("first log");
         rx(&mut live, &banner);
         rx(&mut live, &param);
-        live.on_armed(true);
-        live.on_armed(false); // first flight done
+        live.on_armed(1, true);
+        live.on_armed(1, false); // first flight done
         let second = rx(&mut live, &hb).expect("second log");
         assert_ne!(first, second);
-        live.on_armed(true);
-        live.on_armed(false);
+        live.on_armed(1, true);
+        live.on_armed(1, false);
         let log =
             crate::review::ReviewLog::from_bytes(second.clone(), std::fs::read(&second).unwrap())
                 .unwrap();
@@ -801,11 +816,46 @@ mod tests {
         };
         live.configure(true, Some(dir.clone()), opts);
         let first = live.on_rx(&[0xFE, 0x00, 0x00]).expect("first log");
-        live.on_armed(true);
-        live.on_armed(false);
+        live.on_armed(1, true);
+        live.on_armed(1, false);
         assert!(live.status().path.is_none(), "disarm closes the flight");
         let second = live.on_rx(&[0xFE, 0x00, 0x00]).expect("next log");
         assert_ne!(first, second);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_log_with_several_vehicles_ends_with_the_last_disarm() {
+        let dir = tmp("several");
+        let mut live = LiveLog::default();
+        live.configure(
+            true,
+            Some(dir.clone()),
+            LogOptions {
+                after_flight: true,
+                ..LogOptions::default()
+            },
+        );
+        let log = live.on_rx(&[0xFE, 0x00, 0x00]).expect("log");
+        let now = now_us();
+        live.on_armed_at(1, true, now);
+        live.on_armed_at(2, false, now); // on the ground: nobody's flight ends
+        assert!(live.status().path.is_some());
+        live.on_armed_at(2, true, now);
+        live.on_armed_at(1, false, now);
+        assert!(live.status().path.is_some(), "2 still flies");
+        live.on_armed_at(2, false, now);
+        assert!(live.status().path.is_none());
+        assert!(log.exists());
+
+        // One that was lost in the air doesn't keep the log going for good.
+        live.on_rx(&[0xFE, 0x00, 0x00]).expect("next log");
+        live.on_armed_at(1, true, now);
+        live.on_armed_at(2, true, now);
+        live.on_armed_at(2, false, now + 1);
+        assert!(live.status().path.is_some(), "1 may come back");
+        live.on_armed_at(2, false, now + ARMED_FOR_US);
+        assert!(live.status().path.is_none());
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

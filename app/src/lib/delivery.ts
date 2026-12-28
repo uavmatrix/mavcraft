@@ -127,6 +127,13 @@ export function pv(params: Params, name: string): number | undefined {
   return x === undefined ? undefined : typeof x === "number" ? x : x.value;
 }
 
+/**
+ * The gripper library drives a gripper: on, and of some type. With GRIP_TYPE 0
+ * (None), which it has when only GRIP_ENABLE was set, ArduPilot accepts every
+ * gripper command and does nothing. Not known yet counts as set.
+ */
+export const gripperOn = (params: Params) => pv(params, "GRIP_ENABLE") === 1 && pv(params, "GRIP_TYPE") !== 0;
+
 /** Outputs (1-based) whose SERVOn_FUNCTION is `fn`. */
 export function outputsWith(params: Params, fn: number): number[] {
   if (!params) return [];
@@ -147,7 +154,7 @@ export type Readiness =
 export function readiness(method: DropMethod, d: Pick<Delivery, "servo" | "winch">, params: Params): Readiness {
   if (!params || !Object.keys(params).length) return { ok: false, why: "noParams" };
   const gripper = (): Readiness => {
-    if (pv(params, "GRIP_ENABLE") !== 1) return { ok: false, why: "gripperOff" };
+    if (!gripperOn(params)) return { ok: false, why: "gripperOff" };
     // A servo gripper (GRIP_TYPE 1) needs an output set to Gripper.
     if (pv(params, "GRIP_TYPE") === 1 && !outputsWith(params, FN_GRIPPER).length) return { ok: false, why: "gripperNoOutput" };
     return { ok: true };

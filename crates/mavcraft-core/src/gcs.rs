@@ -1750,7 +1750,7 @@ impl Gcs {
         self.flight_on_message(sysid, &msg, firmware);
         if let Some(before) = before {
             self.op_mode_change(before);
-            self.log_armed(armed);
+            self.log_armed(sysid, armed);
         }
         for st in cut.into_iter().chain(status) {
             self.emit(CoreEvent::StatusText(st));
@@ -2259,6 +2259,12 @@ impl Gcs {
             .iter()
             .cloned()
             .collect()
+    }
+
+    /// `status_messages` with the age of each, for a window that shows them
+    /// some time after they came.
+    pub fn past_texts(&self) -> Vec<crate::state::PastText> {
+        self.inner.state.lock().unwrap().past_texts()
     }
 
     // ---------------------------------------------------------------- ADS-B

@@ -331,9 +331,9 @@ impl Gcs {
         matches!(msgid, 0 | 22 | 148 | 253)
     }
 
-    /// The vehicle's armed state changed or was seen, for the telemetry log.
-    pub(super) fn log_armed(&self, armed: bool) {
-        self.inner.logs.live.lock().unwrap().on_armed(armed);
+    /// A vehicle's armed state changed or was seen, for the telemetry log.
+    pub(crate) fn log_armed(&self, sysid: u8, armed: bool) {
+        self.inner.logs.live.lock().unwrap().on_armed(sysid, armed);
     }
 
     /// Note mode and arming changes after a heartbeat was applied.

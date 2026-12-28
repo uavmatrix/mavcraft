@@ -1,5 +1,5 @@
 // Pieces shared by the optional hardware pages.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { core } from "../../../lib/core";
 import { readNewParams, run } from "../../../lib/actions";
@@ -185,6 +185,18 @@ export function ChannelSelect({
 
 /** Options for a [value, name] table, e.g. sensor types. */
 export const namedOptions = (list: [number, string][]) => list.map(([v, label]) => ({ v, label }));
+
+/**
+ * ArduPilot lists a feature's settings only once its switch (a type or an enable)
+ * is on. While `on` and the first of `names` isn't known, read them, so the page
+ * fills in without reading every parameter again.
+ */
+export function useAdded(on: boolean, names: string[]) {
+  const missing = useParam(names[0]) === undefined;
+  useEffect(() => {
+    if (on && missing) void fetchAdded(names, [names[0]]);
+  }, [on, missing]); // eslint-disable-line react-hooks/exhaustive-deps
+}
 
 /** Read `names` (the ones a switch just added); the whole list again only if `need` didn't come. */
 export async function fetchAdded(names: string[], need: string[]) {
