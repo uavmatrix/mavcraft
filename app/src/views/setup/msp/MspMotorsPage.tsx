@@ -10,7 +10,8 @@ import { useVehicle } from "../../../lib/store";
 import { SectionTitle } from "../../../components/ParamControls";
 import { burstOnVehicle, stopThenRelease, useHold } from "../../../lib/setupVehicle";
 import { Lead } from "../common";
-import { PropsOff, propsOffSoFar } from "../MotorsPage";
+import { PropsOff } from "../MotorsPage";
+import { usePropsOff } from "../../../lib/propsOff";
 
 const RENEW_MS = 250;
 const POLL_MS = 300;
@@ -22,7 +23,7 @@ export function MspMotorsPage() {
   const armed = useVehicle((v) => v.armed, false);
   const [stop, setStop] = useState<number[] | null>(null);
   const [outputs, setOutputs] = useState<number[]>([]);
-  const [safe, setSafe] = useState(propsOffSoFar);
+  const safe = usePropsOff();
   const [pct, setPct] = useState(8);
   const [spinning, setSpinning] = useState<number | "all" | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -147,7 +148,7 @@ export function MspMotorsPage() {
     <div>
       <SectionTitle>{t("setup.msp.motors.title")}</SectionTitle>
       <Lead>{t("setup.msp.motors.lead")}</Lead>
-      <PropsOff onChange={setSafe} />
+      <PropsOff />
       {armed && <p className="px-3 pt-2 text-[11px] text-warn">{t("setup.disarmFirst")}</p>}
       {err && <p className="px-3 pt-2 text-[11px] text-bad">{err}</p>}
       {stop && stop.length === 0 && <p className="px-3 pt-2 text-[11px] text-warn">{t("setup.msp.motors.none")}</p>}

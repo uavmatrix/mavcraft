@@ -9,7 +9,8 @@ import { useApp, useVehicle } from "../../../lib/store";
 import { rotorLayout, usePx4Meta } from "../../../lib/px4";
 import { Row, SectionTitle, useParam } from "../../../components/ParamControls";
 import { FrameDiagram, FrameLegend } from "../FrameDiagram";
-import { PropsOff, propsOffSoFar } from "../MotorsPage";
+import { PropsOff } from "../MotorsPage";
+import { usePropsOff } from "../../../lib/propsOff";
 import { MotorList, MotorThrottle } from "../MotorList";
 import { Lead, Step, useLiveFrame } from "../common";
 import { MetaParam, usePx4MetaLoaded } from "./MetaParam";
@@ -38,7 +39,7 @@ export function Px4ActuatorsPage() {
   const rotorRows = params.CA_ROTOR_COUNT !== undefined ? Math.min(motors, 12) : 0;
   // Planes and VTOLs: ailerons, elevons, rudder... (PX4 numbers them from 0, as servo 1..8).
   const surfaces = Math.max(0, Math.min(8, params.CA_SV_CS_COUNT?.value ?? 0));
-  const [safe, setSafe] = useState(propsOffSoFar);
+  const safe = usePropsOff();
   const [throttle, setThrottle] = useState(10);
   const [active, setActive] = useState<number | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -116,7 +117,7 @@ export function Px4ActuatorsPage() {
     <div>
       <SectionTitle>{t("setup.motors.title")}</SectionTitle>
       <Lead>{t("setup.px4.act.lead")}</Lead>
-      <PropsOff onChange={setSafe} />
+      <PropsOff />
       {armed && <p className="px-3 pt-2 text-[11px] text-warn">{t("setup.disarmFirst")}</p>}
       {beside ? (
         <>
@@ -294,7 +295,7 @@ function Direction({ name }: { name: string }) {
 export function Px4EscPage() {
   usePx4MetaLoaded();
   const { cal, mine, running, step, armed, start, t } = usePx4EscCal();
-  const [safe, setSafe] = useState(propsOffSoFar);
+  const safe = usePropsOff();
   const params = useApp((s) => s.params);
   // Motor outputs on the PWM groups (MAIN, and AUX on boards with an I/O processor).
   const outputs = px4OutputList(params).flatMap(({ param, group, n }) => {
@@ -319,7 +320,7 @@ export function Px4EscPage() {
 
       <SectionTitle>{t("setup.esc.title")}</SectionTitle>
       <Lead>{t("setup.px4.esc.lead")}</Lead>
-      <PropsOff onChange={setSafe} />
+      <PropsOff />
       <div className="mx-3 mt-2 rounded-lg border border-line p-3">
         <ol>
           <Step n={1} state={step > 1 ? "done" : step === 1 ? "now" : "todo"}>

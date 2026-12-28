@@ -11,14 +11,15 @@ import { SectionTitle } from "../../components/ParamControls";
 import { Lead, useLiveFrame } from "./common";
 import { burstOnVehicle, shownSysid, stopThenRelease } from "../../lib/setupVehicle";
 import { UgvTestTracker, ugvMotorOutputs } from "../../lib/ugvMotorTest";
-import { PropsOff, propsOffSoFar } from "./MotorsPage";
+import { PropsOff } from "./MotorsPage";
+import { noteMotorTest, usePropsOff } from "../../lib/propsOff";
 
 export function UgvMotorTest({ boat }: { boat: boolean }) {
   const { t } = useTranslation();
   const armed = useVehicle((v) => v.armed, false);
   const params = useApp((s) => s.params);
   const outputs = useMemo(() => ugvMotorOutputs(params), [params]);
-  const [safe, setSafe] = useState(() => propsOffSoFar(boat ? "props" : "wheels"));
+  const safe = usePropsOff(boat ? "props" : "wheels");
   const [pct, setPct] = useState(20);
   const [secs, setSecs] = useState(2);
   const [active, setActive] = useState<number | null>(null);
@@ -44,6 +45,7 @@ export function UgvMotorTest({ boat }: { boat: boolean }) {
     if (!canSpin) return;
     if (!(await burstOnVehicle("motorTest", secs * 1000 + 3000))) return;
     const sysid = shownSysid();
+    noteMotorTest(secs * 1000);
     const started = tests.current.start(sysid, secs, Date.now());
     setActive(test);
     clearTimeout(timer.current);
@@ -63,6 +65,7 @@ export function UgvMotorTest({ boat }: { boat: boolean }) {
   const stop = () => {
     clearTimeout(timer.current);
     setActive(null);
+    noteMotorTest(0);
     void run(endTest(tests.current));
   };
 
@@ -70,7 +73,7 @@ export function UgvMotorTest({ boat }: { boat: boolean }) {
     <div>
       <SectionTitle>{t("setup.motors.title")}</SectionTitle>
       <Lead>{t("setup.motors.ugvLead")}</Lead>
-      <PropsOff onChange={setSafe} wheels={!boat} />
+      <PropsOff wheels={!boat} />
       {armed && active === null && <p className="px-3 pt-2 text-[11px] text-warn">{t("setup.disarmFirst")}</p>}
       {outputs.length === 0 && Object.keys(params).length > 0 && <p className="px-3 pt-2 text-[11px] text-warn">{t("setup.motors.ugvNone")}</p>}
       <div className="mx-3 mt-2 rounded-lg border border-line bg-panel p-3 flex flex-col gap-2 max-w-[560px]">
