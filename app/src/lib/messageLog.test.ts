@@ -56,6 +56,13 @@ describe("activeRows", () => {
     const over = rows.map((r) => ({ ...r, item: { ...r.item, ...(r.item.linkLoss ? { linkLoss: "over" as const } : {}) } }));
     expect(activeRows(over, 100_000).map((r) => r.item.text)).toEqual(["Battery low"]);
   });
+
+  it("keeps a lost link for as long as its vehicle is lost", () => {
+    const rows = groupRows([item("Copter 2: link lost", 91_000, { sysid: 2, linkLoss: "now" }), item("Copter 3: link lost", 92_000, { sysid: 3, linkLoss: "now" })], true, 60_000);
+    expect(activeRows(rows, 900_000, new Set(), null, null, new Set([2])).map((r) => r.item.text)).toEqual(["Copter 2: link lost"]);
+    const over = rows.map((r) => ({ ...r, item: { ...r.item, linkLoss: "over" as const } }));
+    expect(activeRows(over, 900_000, new Set(), null, null, new Set([2]))).toEqual([]);
+  });
 });
 
 describe("levels", () => {

@@ -4,7 +4,7 @@
 // with a count; "Active now" keeps current problems in view. A pop-up opens its
 // row here.
 import { isMobile, isPhone } from "../lib/platform";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { AlertTriangle, BellOff, Bell, Check, ChevronDown, ChevronUp, Copy, Info, Search, Settings2, SquareArrowOutUpRight, XCircle } from "lucide-react";
@@ -391,7 +391,12 @@ export function ActiveNow({ rows, silences, onPick }: { rows: LogRow[]; silences
   const armed = useMemo(() => new Set([...armedKey.split(",").filter(Boolean).map(Number), ...(activeArmed !== null ? [activeArmed] : [])]), [armedKey, activeArmed]);
   // The card above says the active vehicle's lost link live.
   const linkShown = useFleet((f) => (linkLost ? (f.vehicles.find((v) => v.active)?.sysid ?? null) : null));
-  const active = activeRows(rows, now, armed, linkShown, batterySysid).slice(0, 8);
+  // The other vehicles that are lost: their message stays for as long as they are.
+  const lostKey = useFleet((f) => f.vehicles.filter((v) => v.health === "lost" && !v.active).map((v) => v.sysid).join(","));
+  const lost = useMemo(() => new Set(lostKey.split(",").filter(Boolean).map(Number)), [lostKey]);
+  const active = activeRows(rows, now, armed, linkShown, batterySysid, lost).slice(0, 8);
+  // The log keeps a limited number of messages: a card stands in for one that is gone.
+  const lostUnlisted = [...lost].filter((id) => !active.some((r) => r.item.linkLoss === "now" && r.item.sysid === id));
   const noGps = gpsFix !== null && gpsFix < 3;
   // Opens and silences like the logged alert it stands in for.
   const batteryCard = () => {
@@ -410,6 +415,9 @@ export function ActiveNow({ rows, silences, onPick }: { rows: LogRow[]; silences
     <div className="w-60 shrink-0 border-e border-line/60 overflow-y-auto px-2 py-1.5 flex flex-col gap-1.5">
       <div className="text-[10px] font-semibold uppercase tracking-wider text-dim px-0.5">{t("messages.activeNow")}</div>
       {linkLost && activeCard("critical", t("messages.live.linkLost"), t("messages.live.linkLostHelp"))}
+      {lostUnlisted.map((id) => (
+        <Fragment key={id}>{activeCard("warning", t("messages.live.linkLost"), t("messages.live.linkLostHelp"), id)}</Fragment>
+      ))}
       {noGps && activeCard("warning", t("messages.live.noGps"), t("messages.live.noGpsHelp", { sats: gpsSats }))}
       {battery && batteryCard()}
       {active.map((r) => {
@@ -428,7 +436,7 @@ export function ActiveNow({ rows, silences, onPick }: { rows: LogRow[]; silences
           </button>
         );
       })}
-      {!linkLost && !noGps && !battery && active.length === 0 && <div className="text-[11px] text-dim px-0.5">{t("messages.allClear")}</div>}
+      {!linkLost && !noGps && !battery && !lostUnlisted.length && active.length === 0 && <div className="text-[11px] text-dim px-0.5">{t("messages.allClear")}</div>}
     </div>
   );
 }
