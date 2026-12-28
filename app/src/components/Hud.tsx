@@ -19,7 +19,7 @@ import { fixed, fmtDist, prefs, toDisplay, unitOf } from "../lib/units";
 import { fillTextCentred, isolateRtl } from "../lib/canvasText";
 import { climbRange, hudMode, isHighAlt, tapeSteps } from "../lib/flight";
 import { CALM_MS, fmtWindFrom, fmtWindSpeed, windOf, windRelative } from "../lib/wind";
-import { ARC_DEFAULT, FIXED, LADDER_STEP, MSG_RISE, armGap, headingTapeW, rungHits, VALUE_PREFIX, currentHudVehicle, hudBoxes, hudScale, ladderAngles, ladderMajor, layoutFor, place, rollTicks, sampleTelemetry, withAlpha, type HudLayout, type HudVehicle } from "../lib/hudLayout";
+import { ARC_DEFAULT, FIXED, LADDER_STEP, MSG_RISE, armGap, messageRow, MSG_ROW, headingTapeW, rungHits, VALUE_PREFIX, currentHudVehicle, hudBoxes, hudScale, ladderAngles, ladderMajor, layoutFor, place, rollTicks, sampleTelemetry, withAlpha, type HudLayout, type HudVehicle } from "../lib/hudLayout";
 import { isMobile } from "../lib/platform";
 import { forgetPacks, guessCells } from "../lib/packCells";
 import { useSynth } from "../lib/synthView";
@@ -360,11 +360,13 @@ const cur: { c: CanvasRenderingContext2D | null; lay: HudLayout | null; boxes: R
  * moved and scaled so the element's default drawing lands where the layout
  * puts it, with its opacity, backing plate and colour. Pair with end().
  */
-function begin(id: string): boolean {
+/** `lift` draws the element, with its background, that much higher than its place. */
+function begin(id: string, lift = 0): boolean {
   const { c, lay, boxes, w, h, s } = cur;
   if (!c || !lay || lay.hidden.includes(id)) return false;
   c.save();
   cur.depth++;
+  if (lift) c.translate(0, -lift);
   const st = lay.els[id];
   if (!st) return true;
   const def = boxes?.[id];
@@ -899,12 +901,27 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
   const by = h - pad - (sub && controlsFit(w, h) ? CONTROLS_H : 0);
   c.textAlign = "left";
   c.font = font(11, 600);
+  // What each bottom line keeps for the battery and the pills (left) and the GPS and home (right), so
+  // the last message goes above a line it would run over. An element moved in the layout keeps nothing.
+  const lines = [0, 1, 2].map(() => ({ left: -Infinity, right: Infinity }));
+  const keep = (row: number, id: string, side: "left" | "right", x: number) => {
+    const st = full ? lay.els[id] : undefined;
+    if (st?.x !== undefined || st?.y !== undefined) return;
+    const def = cur.boxes?.[id];
+    if (st?.k !== undefined && def) {
+      const p = place(def, st, w, h);
+      x = x * p.k + p.dx;
+    }
+    lines[row][side] = x;
+  };
   const batLine = (id: string, label: string, v: number, a: number, pct: number, y: number, level?: string) => {
     const lv = level ?? (pct >= 0 && pct < 20 ? "crit" : pct >= 0 && pct < 35 ? "warn" : "ok");
     c.fillStyle = lv === "crit" ? RED : lv === "warn" ? YELLOW : WHITE;
     const cell = perCell(tel, id, v, P.cells);
     const per = cell ? ` ${cell[0].toFixed(2)}V/c ${cell[1]}S` : "";
-    c.fillText(`${label} ${v.toFixed(1)}V${per} ${a.toFixed(1)}A ${pct >= 0 ? pct + "%" : ""}`, pad, y);
+    const text = `${label} ${v.toFixed(1)}V${per} ${a.toFixed(1)}A ${pct >= 0 ? pct + "%" : ""}`;
+    c.fillText(text, pad, y);
+    keep(id === "2" ? 1 : 0, "battery", "left", pad + c.measureText(text).width);
   };
   if (begin("battery")) {
     c.font = font(11, 600);
@@ -918,37 +935,58 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
   if ((!sub || tel.gps_fix >= 3) && begin("gps")) {
     c.font = font(11, 600);
     c.fillStyle = tel.gps_fix >= 3 ? WHITE : YELLOW;
-    c.fillText(`${L.gps} ${L.fix[tel.gps_fix] ?? tel.gps_fix} · ${tel.gps_sats}`, w - pad, by);
+    const text = `${L.gps} ${L.fix[tel.gps_fix] ?? tel.gps_fix} · ${tel.gps_sats}`;
+    c.fillText(text, w - pad, by);
+    keep(0, "gps", "right", w - pad - c.measureText(text).width);
     end();
   }
   if ((!sub || tel.has_home) && begin("home")) {
     c.font = font(11, 600);
     c.fillStyle = SOFT;
-    c.fillText(`${L.home} ${tel.has_home ? fmtDist(tel.dist_to_home) : "—"}`, w - pad, by - 14 * s);
+    const text = `${L.home} ${tel.has_home ? fmtDist(tel.dist_to_home) : "—"}`;
+    c.fillText(text, w - pad, by - MSG_ROW * s);
+    keep(1, "home", "right", w - pad - c.measureText(text).width);
     end();
   }
   // EKF / Vibe pills, above the battery lines.
   if (begin("pills")) {
     const ekfBad = Math.max(tel.ekf_vel_var, tel.ekf_pos_var, tel.ekf_hgt_var, tel.ekf_compass_var);
     const vibe = Math.max(tel.vibe_x, tel.vibe_y, tel.vibe_z);
-    const py = by - (on("battery") && on("battery2") && tel.has_battery2 ? 42 : 28) * s;
+    const aboveTwo = on("battery") && on("battery2") && tel.has_battery2;
+    const py = by - (aboveTwo ? 42 : 28) * s;
     let px = pad;
     if (on("ekf")) {
       // The next pill goes after this one's measured width, so a bigger text size never overlaps.
       px += Math.max(38 * s, pill(c, px, py, "EKF", tel.has_ekf === false ? SOFT : ekfBad < 0.5 ? GREEN : ekfBad < 0.8 ? YELLOW : RED, s) + 4 * s);
     }
-    if (on("vibe")) pill(c, px, py, "VIBE", vibe < 30 ? GREEN : vibe < 60 ? YELLOW : RED, s);
+    if (on("vibe")) px += pill(c, px, py, "VIBE", vibe < 30 ? GREEN : vibe < 60 ? YELLOW : RED, s);
+    if (!aboveTwo) keep(2, "pills", "left", px);
     end();
   }
   // last status line
   const msgs = useApp.getState().messages;
   const m = msgs[msgs.length - 1];
-  if (m && performance.now() - textCameAt(m) < 10000 && begin("messages")) {
-    c.textAlign = "center";
-    c.font = sans(11, 600);
-    c.fillStyle = WHITE === WHITE_0 ? (SEV_COLOR[m.severity] ?? WHITE) : WHITE;
-    c.fillText(isolateRtl(m.text), cx, by - MSG_RISE * s);
-    end();
+  if (m && on("messages") && performance.now() - textCameAt(m) < 10000) {
+    const text = isolateRtl(m.text);
+    const st = lay.els.messages;
+    const placed = full && (st?.x !== undefined || st?.y !== undefined);
+    // In the layout editor (which names a vehicle) and where the user put it, it stays in its place.
+    let lift = 0;
+    if (!vehicle && !placed) {
+      FS = st?.fs ?? 1;
+      FW = st?.fw ?? null;
+      c.font = sans(11, 600);
+      const half = (c.measureText(text).width / 2) * (full ? (st?.k ?? 1) : 1) + 6 * s;
+      resetStyle();
+      lift = Math.max(0, messageRow(cx - half, cx + half, lines) * MSG_ROW - MSG_RISE) * s;
+    }
+    if (begin("messages", lift)) {
+      c.textAlign = "center";
+      c.font = sans(11, 600);
+      c.fillStyle = WHITE === WHITE_0 ? (SEV_COLOR[m.severity] ?? WHITE) : WHITE;
+      c.fillText(text, cx, by - MSG_RISE * s);
+      end();
+    }
   }
 }
 

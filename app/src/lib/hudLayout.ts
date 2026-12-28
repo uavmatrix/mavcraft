@@ -251,6 +251,16 @@ export interface BoxOpts {
 /** HUD design scale: the drawing is laid out for 560 x 360. */
 /** How far the last message sits above the bottom line: a phone has no room for it between the battery and the GPS. */
 export const MSG_RISE = isPhone ? 16 : 0;
+/** How far apart the bottom lines are, in design pixels. */
+export const MSG_ROW = 14;
+/**
+ * The line, counted from the bottom, where the last message (from `left` to `right`) fits between
+ * the texts at both ends. `lines` has where those texts end and start; above them there is room.
+ */
+export function messageRow(left: number, right: number, lines: { left: number; right: number }[], from = MSG_RISE > 0 ? 1 : 0): number {
+  for (let i = from; i < lines.length; i++) if (left >= lines[i].left && right <= lines[i].right) return i;
+  return lines.length;
+}
 /**
  * How big the HUD's text and lines are in a view w × h. Beside a phone's small view and
  * flight buttons it gets half of a small screen: drawn closer together there, so its numbers can be read.
