@@ -126,14 +126,16 @@ export function groupRows(items: LogItem[], group: boolean, windowMs: number): L
  * Warnings and errors that look current: within the last 30 s, or a repeat
  * that has not missed two of its beats yet. A "PreArm: ..." refusal is over
  * once its vehicle is armed (`armed` lists those vehicles' system ids), and a
- * lost link once its vehicle was heard again. `linkShown` are the vehicles whose
- * lost link is shown live beside these rows, so not once more here.
+ * lost link once its vehicle was heard again. `linkShown` is the vehicle whose
+ * lost link is shown live beside these rows, so not once more here. `lost`
+ * lists the vehicles still lost: their message stays current that long.
  */
-export function activeRows(rows: LogRow[], now: number, armed: ReadonlySet<number> = new Set(), linkShown: ReadonlySet<number> = new Set()): LogRow[] {
+export function activeRows(rows: LogRow[], now: number, armed: ReadonlySet<number> = new Set(), linkShown: number | null = null, lost: ReadonlySet<number> = new Set()): LogRow[] {
   return rows.filter((r) => {
     if (r.item.severity > 4) return false;
     if (r.item.sysid !== null && armed.has(r.item.sysid) && r.item.text.startsWith("PreArm")) return false;
-    if (r.item.linkLoss === "over" || (r.item.linkLoss && r.item.sysid !== null && linkShown.has(r.item.sysid))) return false;
+    if (r.item.linkLoss === "over" || (r.item.linkLoss && r.item.sysid === linkShown)) return false;
+    if (r.item.linkLoss === "now" && r.item.sysid !== null && lost.has(r.item.sysid)) return true;
     const hold = Math.max(30_000, r.every ? r.every * 2000 + 2000 : 0);
     return now - r.last <= hold;
   });

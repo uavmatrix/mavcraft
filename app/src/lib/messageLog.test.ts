@@ -46,9 +46,16 @@ describe("activeRows", () => {
 
   it("drops a lost link once its vehicle was heard again, or while it is shown live", () => {
     const rows = groupRows([item("Copter 1: link lost", 90_000, { sysid: 1, linkLoss: "now" }), item("Copter 2: link lost", 91_000, { sysid: 2, linkLoss: "now" }), item("Battery low", 92_000, { sysid: 1 })], true, 60_000);
-    expect(activeRows(rows, 100_000, new Set(), new Set([1])).map((r) => r.item.text)).toEqual(["Battery low", "Copter 2: link lost"]);
+    expect(activeRows(rows, 100_000, new Set(), 1).map((r) => r.item.text)).toEqual(["Battery low", "Copter 2: link lost"]);
     const over = rows.map((r) => ({ ...r, item: { ...r.item, ...(r.item.linkLoss ? { linkLoss: "over" as const } : {}) } }));
     expect(activeRows(over, 100_000).map((r) => r.item.text)).toEqual(["Battery low"]);
+  });
+
+  it("keeps a lost link for as long as its vehicle is lost", () => {
+    const rows = groupRows([item("Copter 2: link lost", 91_000, { sysid: 2, linkLoss: "now" }), item("Copter 3: link lost", 92_000, { sysid: 3, linkLoss: "now" })], true, 60_000);
+    expect(activeRows(rows, 900_000, new Set(), null, new Set([2])).map((r) => r.item.text)).toEqual(["Copter 2: link lost"]);
+    const over = rows.map((r) => ({ ...r, item: { ...r.item, linkLoss: "over" as const } }));
+    expect(activeRows(over, 900_000, new Set(), null, new Set([2]))).toEqual([]);
   });
 });
 
