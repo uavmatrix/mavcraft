@@ -252,10 +252,9 @@ export async function computeProfile(items: MissionItem[], minClearance: number,
     const [a, b] = [j.from, j.to].map((seq) => v.findIndex((x) => x.seq === seq));
     // Off the ground after a landing: a climb out, as from home.
     if (v[a].land || v[a].seq === 0) continue;
-    // A row flown to at the height before it: at that height here too.
-    const fixed = (k: number): Vertex => (v[k].holds && p.vertices[k].amsl !== null ? { ...v[k], z: p.vertices[k].amsl!, frame: 0, holds: false } : v[k]);
-    const from = { ...fixed(a), d: end + 1 };
-    const to = { ...fixed(b), d: from.d + distanceM(v[a].lat, v[a].lon, v[b].lat, v[b].lon) };
+    // From a row flown to at the height before it: at that height. To one: at the height of this leg's start.
+    const from = { ...v[a], ...(v[a].holds && p.vertices[a].amsl !== null ? { z: p.vertices[a].amsl!, frame: 0 } : {}), d: end + 1 };
+    const to = { ...v[b], d: from.d + distanceM(v[a].lat, v[a].lon, v[b].lat, v[b].lon) };
     const s = sampleRoute([from, to], stepFor(to.d - from.d));
     const g = await Promise.all(s.map((x) => elev(x.lat, x.lon).catch(() => null)));
     jumps.push(buildProfile([from, to], s, g, [vertexGround[a], vertexGround[b]], minClearance, [], p.homeGround));

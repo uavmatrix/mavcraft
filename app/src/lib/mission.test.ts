@@ -327,6 +327,12 @@ describe("jumpLegs", () => {
     expect(legs([wp, row(178), wp, wp, row(178), jump(1, -1)])).toEqual([{ row: 5, from: 3, to: 2 }]);
   });
 
+  it("goes past a take-off to the waypoint after it", () => {
+    const plan = [wp, row(CMD.NAV_TAKEOFF), wp, wp, jump(1, 3), wp];
+    // A take-off has a place on the map: where the vehicle was.
+    expect(jumpLegs(plan, [0, 1, 2, 3, 5])).toEqual([{ row: 4, from: 3, to: 2 }]);
+  });
+
   it("leaves out jumps that add no leg", () => {
     expect(legs([wp, wp, wp, jump(1, 0)])).toEqual([]);
     expect(legs([wp, wp, jump(1, 5)])).toEqual([]);

@@ -218,10 +218,16 @@ export function missionPath(items: MissionItem[], homeAmsl: number | null, groun
     }
     out.push({ seq: i, lat, lon, amsl, agl });
   }
-  const jumps = jumpLegs(items, out.map((p) => p.seq)).flatMap((j) => [
-    { ...out.filter((p) => p.seq === j.from).at(-1)!, seq: j.row, start: true },
-    { ...out.find((p) => p.seq === j.to)!, seq: j.row },
-  ]);
+  const jumps = jumpLegs(items, out.map((p) => p.seq)).flatMap((j) => {
+    const from = out.filter((p) => p.seq === j.from).at(-1)!;
+    const to = { ...out.find((p) => p.seq === j.to)! };
+    // Flown to at the height before it: the height this leg starts at.
+    if (keepsHeight(items[j.to])) {
+      to.agl = to.agl === null || to.amsl === null || from.amsl === null ? null : to.agl + from.amsl - to.amsl;
+      to.amsl = from.amsl;
+    }
+    return [{ ...from, seq: j.row, start: true }, { ...to, seq: j.row }];
+  });
   return [...out, ...jumps];
 }
 

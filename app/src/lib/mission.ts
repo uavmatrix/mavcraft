@@ -215,7 +215,8 @@ export function legs(items: MissionItem[], speed: number, rates: { up: number; d
   });
 }
 
-/** A leg flown by a DO_JUMP: from the last place before the jump straight to the first one at or after its target. */
+/** A leg flown by a DO_JUMP: from the last place before the jump straight to the first one at or after its target.
+ *  A take-off there is no place: in the air the vehicle climbs where it is, then flies on. */
 export interface JumpLeg {
   /** The jump's row. */
   row: number;
@@ -238,7 +239,7 @@ export function jumpLegs(items: MissionItem[], seqs: number[]): JumpLeg[] {
     const target = Math.round(it.param1);
     if (it.command !== CMD.DO_JUMP || Math.round(it.param2) === 0 || !(target >= 1 && target < items.length)) continue;
     const from = seqs.filter((s) => s < row).at(-1);
-    const to = seqs.find((s) => s >= target);
+    const to = seqs.find((s) => s >= target && !TAKEOFF_CMDS.has(items[s].command));
     if (from === undefined || to === undefined || from === to || to === seqs.find((s) => s > row)) continue;
     if (!out.some((l) => l.from === from && l.to === to)) out.push({ row, from, to });
   }
