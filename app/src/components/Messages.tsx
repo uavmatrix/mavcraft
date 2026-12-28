@@ -293,7 +293,11 @@ function silencedTag(t: TFunction, s: Silence, now: number) {
 
 function logRow(t: TFunction, r: LogRow, f: RowFlags) {
   const lv = levelOf(r.item.severity);
-  const cols = f.manyVehicles ? "grid-cols-[5.5em_1.2em_6.5em_6em_1fr_auto]" : "grid-cols-[5.5em_1.2em_6em_1fr_auto]";
+  // A phone has no room for where it came from and how often: they squeezed the text out. A tap opens the row with both.
+  const cols = isPhone
+    ? f.manyVehicles ? "grid-cols-[5.5em_1.2em_5em_1fr_auto]" : "grid-cols-[5.5em_1.2em_1fr_auto]"
+    : f.manyVehicles ? "grid-cols-[5.5em_1.2em_6.5em_6em_1fr_auto]" : "grid-cols-[5.5em_1.2em_6em_1fr_auto]";
+  const textCol = 3 + (f.manyVehicles ? 1 : 0) + (isPhone ? 0 : 1);
   const bg = f.flash ? "bg-primary/20" : f.open ? (lv === "critical" ? "bg-bad/8" : lv === "warning" ? "bg-warn/6" : "bg-raised/60") : "hover:bg-raised/50";
   const edge = f.open || f.unread ? (lv === "critical" ? "border-bad" : lv === "warning" ? "border-warn" : "border-line") : "border-transparent";
   return (
@@ -307,17 +311,17 @@ function logRow(t: TFunction, r: LogRow, f: RowFlags) {
         <span className="num text-dim text-[0.92em]">{fmtClock(r.last)}</span>
         {levelIcon(lv, 12)}
         {f.manyVehicles && <span className="truncate text-muted">{r.item.sysid !== null ? vehicleName(r.item.sysid) : "—"}</span>}
-        <span className="truncate text-dim text-[0.92em]">{sourceLabel(t, r.item)}</span>
-        <span className={`${f.open ? "font-semibold" : ""} ${TONE[lv]} ${f.open ? "whitespace-normal" : "truncate"}`}>{rowText(r.item)}</span>
+        {!isPhone && <span className="truncate text-dim text-[0.92em]">{sourceLabel(t, r.item)}</span>}
+        <span className={`${f.open ? "font-semibold" : ""} ${TONE[lv]} ${f.open ? "whitespace-normal" : isPhone ? "line-clamp-2 break-words" : "truncate"}`}>{rowText(r.item)}</span>
         <span className="flex items-center gap-2 justify-end text-dim text-[0.9em] whitespace-nowrap">
           {r.count > 1 && <span className="px-1 rounded-sm bg-raised text-muted num">×{r.count}</span>}
-          {r.count > 1 && r.every !== null && <span>{t("messages.every", { s: fmtEvery(r.every) })}</span>}
+          {!isPhone && r.count > 1 && r.every !== null && <span>{t("messages.every", { s: fmtEvery(r.every) })}</span>}
           {f.silence ? silencedTag(t, f.silence, f.now) : f.muted && <BellOff size={11} />}
         </span>
       </div>
       {f.open && (
         <div className={`grid ${cols} gap-x-2 ps-2.5 pe-3`}>
-          <div style={{ gridColumn: `${f.manyVehicles ? 5 : 4} / -1` }}>{details(t, r, f)}</div>
+          <div style={{ gridColumn: `${textCol} / -1` }}>{details(t, r, f)}</div>
         </div>
       )}
     </div>
@@ -412,7 +416,7 @@ export function ActiveNow({ rows, silences, onPick }: { rows: LogRow[]; silences
     );
   };
   return (
-    <div className="w-60 shrink-0 border-e border-line/60 overflow-y-auto px-2 py-1.5 flex flex-col gap-1.5">
+    <div className={`${isPhone ? "w-44" : "w-60"} shrink-0 border-e border-line/60 overflow-y-auto px-2 py-1.5 flex flex-col gap-1.5`}>
       <div className="text-[10px] font-semibold uppercase tracking-wider text-dim px-0.5">{t("messages.activeNow")}</div>
       {linkLost && activeCard("critical", t("messages.live.linkLost"), t("messages.live.linkLostHelp"))}
       {lostUnlisted.map((id) => (
