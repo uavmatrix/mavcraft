@@ -16,9 +16,27 @@ export interface MissionProgress {
 type Tel = Pick<Telemetry, "armed" | "mode" | "wp_current" | "lat" | "lon" | "has_position"> & Partial<Pick<Telemetry, "mission_state">>;
 type Corner = Pick<Vertex, "seq" | "lat" | "lon" | "d">;
 
+/** MISSION_CURRENT.mission_state: the mission is being flown. */
+const MISSION_ACTIVE = 3;
 /** MISSION_CURRENT.mission_state: every item of the mission was flown. */
 const MISSION_COMPLETE = 5;
+/** ArduPilot's mode for flying the landing part of a mission. */
+const MISSION_LANDING = "AUTO_RTL";
 const NONE: ReadonlySet<number> = new Set();
+
+/**
+ * The mission item `wp_dist` is the distance to, or null. The vehicle keeps
+ * sending its place in the mission after leaving it, while the distance is
+ * then to what it flies to now: home in Return, the point picked in Guided.
+ * `missionMode` is the vehicle's mission mode; while neither that nor the
+ * mission's state is known, the item is taken as sent.
+ */
+export function waypointFlown(t: Pick<Telemetry, "mode" | "wp_current"> & Partial<Pick<Telemetry, "mission_state">>, missionMode: string | null | undefined): number | null {
+  if (!(t.wp_current > 0)) return null;
+  // The mode decides where it is known: the state may be an old one on a slow link.
+  const flying = missionMode ? t.mode === missionMode || t.mode === MISSION_LANDING : !t.mission_state || t.mission_state === MISSION_ACTIVE;
+  return flying ? t.wp_current : null;
+}
 
 /** The leg's fraction nearest to a spot, 0 at `a` and 1 at `b`. */
 function along(a: Corner, b: Corner, lat: number, lon: number): number {

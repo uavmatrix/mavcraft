@@ -45,13 +45,24 @@ function words(text: string): { w: string; at: number }[] {
   return out;
 }
 
+/** Endings that make another form of the same word: "calibration" of "calibrate", "Kalibrierung" of "kalibrieren". */
+const ENDING = /(?:ations?|ating|ated?|ación|aciones|ação|ações|azione|azioni|ierung(?:en)?|ering(?:en)?|ings?|ung(?:en)?|ed|s)$/;
+
+/** The part of a typed word its other forms share, or null when there is too little left to go by. */
+function stem(term: string): string | null {
+  const base = term.replace(ENDING, "");
+  return base !== term && base.length >= 4 ? base : null;
+}
+
 /**
  * How well `query` matches an item. Every query word must match: a word start
  * in the label scores most (earlier words more), then a word start in the
- * keywords, then anywhere in the label, then the letters in order (a typo-free
- * fuzzy match, e.g. "bvolt" for Battery voltage). Null for no match.
+ * keywords, then another form of one of those words ("calibration" for
+ * "calibrate"), then anywhere in the label, then the letters in order (a
+ * typo-free fuzzy match, e.g. "bvolt" for Battery voltage). Null for no match.
+ * `forms` false leaves other forms of a word out.
  */
-export function match(query: string, label: string, keywords = ""): Match | null {
+export function match(query: string, label: string, keywords = "", forms = true): Match | null {
   const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (!terms.length) return { score: 0, ranges: [] };
   const lw = words(label);
@@ -67,6 +78,17 @@ export function match(query: string, label: string, keywords = ""): Match | null
       continue;
     }
     if (kw.some((k) => k.startsWith(term))) {
+      score += 4;
+      continue;
+    }
+    const base = forms ? stem(term) : null;
+    const f = base ? lw.findIndex((x) => x.w.startsWith(base)) : -1;
+    if (base && f >= 0) {
+      score += 10 - Math.min(f, 6);
+      ranges.push([lw[f].at, lw[f].at + base.length]);
+      continue;
+    }
+    if (base && kw.some((k) => k.startsWith(base))) {
       score += 4;
       continue;
     }
@@ -195,7 +217,8 @@ export const GROUP_LIMIT: Partial<Record<GroupId, number>> = { params: 4, live: 
 export function search(items: PaletteItem[], query: string, expanded: ReadonlySet<GroupId> = new Set()): Section[] {
   const by = new Map<GroupId, Hit[]>();
   for (const item of items) {
-    const m = match(query, item.label, `${item.keywords ?? ""} ${item.crumb ?? ""} ${item.param ?? ""}`);
+    // Another form of a word could put a command on top ("landing", Switch to Land): commands need the word itself.
+    const m = match(query, item.label, `${item.keywords ?? ""} ${item.crumb ?? ""} ${item.param ?? ""}`, !item.vehicle);
     if (!m) continue;
     // Parameters and raw values are many and terse: they should not bury views and settings.
     const bias = item.group === "params" ? -3 : 0;
@@ -216,6 +239,14 @@ export function search(items: PaletteItem[], query: string, expanded: ReadonlySe
   const top = sections.reduce<Section | null>((a, s) => (!a || best(s) > best(a) ? s : a), null);
   return top ? [top, ...sections.filter((s) => s !== top)] : sections;
 }
+
+/** What people call the views, besides their names in the menu. */
+export const VIEW_WORDS: Partial<Record<string, string>> = {
+  fly: "map hud",
+  plan: "mission planner planning waypoints route survey corridor",
+  setup: "configure configuration calibrate",
+  params: "parameters full parameter list",
+};
 
 // ---------------------------------------------------------------- recents
 

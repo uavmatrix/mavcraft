@@ -9,7 +9,7 @@ import i18n from "../i18n";
 import { invoke } from "./vehicleInvoke";
 import { definePrefs } from "./prefs";
 import { useApp } from "./store";
-import { outputSize, picture, pickEncoder, runEncoder, sourceSize, type HudOutContent } from "./hudOutput";
+import { outputSize, picture, pickEncoder, runEncoder, shownSize, type HudOutContent } from "./hudOutput";
 import { canRecord } from "./video";
 import { sendMic } from "./liveMic";
 import { canHaveSound, resumeAudio } from "./videoAudio";
@@ -281,7 +281,7 @@ export async function startGoLive() {
       await start(liveOptions(p, tap, sound));
     } else {
       const pic = picture();
-      const [sw, sh] = pic ? sourceSize(pic) : [0, 0];
+      const [sw, sh] = pic ? shownSize(pic) : [0, 0];
       const { w, h } = outputSize(p.content === "hud" ? 0 : sw, sh, p.size);
       const enc = await pickEncoder(w, h, p.fps, p.kbps);
       if (mine !== session) return;

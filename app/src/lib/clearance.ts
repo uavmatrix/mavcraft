@@ -25,6 +25,8 @@ export interface LegClearance {
   lat: number;
   lon: number;
   by: Obstacle;
+  /** Flown by a jump: not a leg between two rows that follow each other. */
+  jump?: boolean;
   /** Raise this row to this altitude (in the row's own frame) to clear the minimum; null if no end can be raised. */
   fix: { seq: number; z: number } | null;
 }
@@ -66,6 +68,10 @@ export function lowestClearance(p: Profile, buildings: (number | null)[] | null)
   lowSamples(p, buildings, Infinity).forEach((counts, i) => {
     if (counts) least = Math.min(least ?? Infinity, p.planned[i]! - h[i]!);
   });
+  for (const j of p.jumps ?? []) {
+    const c = lowestClearance(j, null);
+    if (c !== null) least = Math.min(least ?? Infinity, c);
+  }
   return least;
 }
 
@@ -135,6 +141,8 @@ export function legClearance(p: Profile, buildings: (number | null)[] | null, mi
     const s = p.samples[worst];
     out.push({ seq: endSeq, fromSeq: startSeq, clearance: p.planned[worst]! - h[worst]!, d: s.d, lat: s.lat, lon: s.lon, by: by[worst], fix });
   }
+  // The legs jumps fly, against the ground (buildings are measured along the route only).
+  for (const j of p.jumps ?? []) out.push(...legClearance(j, null, minClearance, zOf).map((l) => ({ ...l, jump: true })));
   return out;
 }
 
@@ -173,6 +181,7 @@ const bySeq = new WeakMap<LegClearance[], Map<number, LegClearance>>();
 /** The low leg into row `seq`, if any: looked up by every row of the Plan table. */
 export function lowLegAt(legs: LegClearance[], seq: number): LegClearance | undefined {
   let map = bySeq.get(legs);
-  if (!map) bySeq.set(legs, (map = new Map(legs.map((l) => [l.seq, l]))));
+  // A jump can lead to the same row as the route: the route's own leg counts first.
+  if (!map) bySeq.set(legs, (map = new Map([...legs].reverse().map((l) => [l.seq, l]))));
   return map.get(seq);
 }

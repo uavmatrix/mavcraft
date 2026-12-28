@@ -2,7 +2,8 @@
 // show, how they read, and where each label goes so that labels in a fleet
 // never sit on top of each other or on another vehicle's icon.
 import type { TFunction } from "i18next";
-import type { Firmware, NamedValue, VehicleClass } from "./core";
+import type { Firmware, NamedValue, VehicleClass, VehicleCommands } from "./core";
+import { waypointFlown } from "./missionProgress";
 import { fmtValue } from "./fields";
 import { staleAge } from "./staleness";
 import { fmtDist, fmtNum, prefs, unitOf } from "./units";
@@ -39,10 +40,13 @@ export interface LabelSource {
   dist_to_home: number;
   wp_current: number;
   wp_dist: number;
+  mission_state?: number;
   link_loss_pct: number;
   /** Fleet entries only. */
   health?: string;
   age_ms?: number;
+  /** Its mode names, from the fleet list. */
+  commands?: Pick<VehicleCommands, "mission">;
   /** Values scripts send by name. */
   named?: NamedValue[];
   /** Names the mode the vehicle's own way (a sub's Depth hold). */
@@ -126,7 +130,10 @@ export function labelParts(v: LabelSource, fields: readonly string[], t: TFuncti
         if (v.has_home) out.push({ f, text: `⌂ ${fmtDist(v.dist_to_home, u)}`, tone: "" });
         break;
       case "wp":
-        if (v.wp_current > 0) out.push({ f, text: `WP${v.wp_current} ${fmtDist(v.wp_dist, u)}`, tone: "" });
+        {
+          const wp = waypointFlown(v, v.commands?.mission);
+          if (wp !== null) out.push({ f, text: `WP${wp} ${fmtDist(v.wp_dist, u)}`, tone: "" });
+        }
         break;
       case "link":
         out.push({ f, text: v.health === "stale" ? t("vehicleLabel.stale") : `${t("vehicleLabel.link")} ${(100 - v.link_loss_pct).toFixed(0)}%`, tone: v.health === "stale" || v.link_loss_pct >= 20 ? "crit" : v.link_loss_pct >= 5 ? "warn" : "" });

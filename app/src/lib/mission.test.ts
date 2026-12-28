@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { distanceM } from "./geo";
-import { CMD, isNavWithPosition, missingTakeoff, newWaypoint, pathLength, px4MissionNeeds, renumber, spliceRows, withCommand, withTakeoff } from "./mission";
+import { CMD, isNavWithPosition, jumpLegs, missingTakeoff, newWaypoint, pathLength, px4MissionNeeds, renumber, spliceRows, withCommand, withTakeoff } from "./mission";
 import type { MissionItem } from "./core";
 
 describe("mission helpers", () => {
@@ -312,5 +312,33 @@ describe("bulkValues", () => {
     const m = [...items, { ...newWaypoint(4, 0, 0, 0, 2), command: CMD.NAV_RETURN_TO_LAUNCH }];
     expect(bulkValues(m, [4, 3])).toEqual({ alt: 50, command: null });
     expect(bulkValues(m, [4])).toEqual({ alt: null, command: CMD.NAV_RETURN_TO_LAUNCH });
+  });
+});
+
+describe("jumpLegs", () => {
+  const row = (command: number, param1 = 0, param2 = 0): MissionItem => ({ seq: 0, frame: 3, command, param1, param2, param3: 0, param4: 0, x: 0, y: 0, z: 0 });
+  const wp = row(CMD.NAV_WAYPOINT);
+  const jump = (to: number, times: number) => row(CMD.DO_JUMP, to, times);
+  const legs = (items: MissionItem[]) => jumpLegs(items, items.flatMap((it, i) => (it.command === CMD.NAV_WAYPOINT ? [i] : [])));
+
+  it("goes from the last place before the jump to the first one at its target", () => {
+    expect(legs([wp, wp, wp, wp, jump(1, 3), wp])).toEqual([{ row: 4, from: 3, to: 1 }]);
+    // Row 1 has no place of its own: on to row 2.
+    expect(legs([wp, row(178), wp, wp, row(178), jump(1, -1)])).toEqual([{ row: 5, from: 3, to: 2 }]);
+  });
+
+  it("goes past a take-off to the waypoint after it", () => {
+    const plan = [wp, row(CMD.NAV_TAKEOFF), wp, wp, jump(1, 3), wp];
+    // A take-off has a place on the map: where the vehicle was.
+    expect(jumpLegs(plan, [0, 1, 2, 3, 5])).toEqual([{ row: 4, from: 3, to: 2 }]);
+  });
+
+  it("leaves out jumps that add no leg", () => {
+    expect(legs([wp, wp, wp, jump(1, 0)])).toEqual([]);
+    expect(legs([wp, wp, jump(1, 5)])).toEqual([]);
+    expect(legs([wp, wp, wp, jump(9, 5)])).toEqual([]);
+    expect(legs([wp, wp, wp, jump(4, 5), wp])).toEqual([]);
+    expect(legs([wp, wp, wp, row(CMD.NAV_RETURN_TO_LAUNCH), jump(1, 5)])).toEqual([]);
+    expect(legs([wp, wp, wp, jump(1, 5), jump(1, 5)])).toHaveLength(1);
   });
 });

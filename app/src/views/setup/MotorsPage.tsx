@@ -20,28 +20,20 @@ import { escCalKind, escIssues, isDigitalPwmType, motorPrefix } from "../../lib/
 import { onlyFrameParams } from "../../lib/frameReboot";
 import { docFor, loadArduPilotDocs, useParamDocs, valueList } from "../../lib/paramDocs";
 import { useMotorStage } from "../../lib/motorStage";
+import { noteMotorTest, sayPropsOff, usePropsOff, type SafeKind } from "../../lib/propsOff";
 import { UgvMotorTest } from "./UgvMotorTest";
 
-/** Shared for the session: confirming once covers both pages. Lifting a
- *  rover's wheels is its own confirmation: it says nothing about propellers. */
-type SafeKind = "props" | "wheels";
-const confirmed: Record<SafeKind, boolean> = { props: false, wheels: false };
-export const propsOffSoFar = (kind: SafeKind = "props") => confirmed[kind];
-
-export function PropsOff({ onChange, wheels }: { onChange: (v: boolean) => void; wheels?: boolean }) {
+/** The confirmation every page that spins motors asks for (lib/propsOff.ts). */
+export function PropsOff({ wheels }: { wheels?: boolean }) {
   const { t } = useTranslation();
   const kind: SafeKind = wheels ? "wheels" : "props";
-  const [on, setOn] = useState(() => propsOffSoFar(kind));
+  const on = usePropsOff(kind);
   return (
     <label className={`mx-3 flex items-center gap-2 rounded-md border px-3 py-2 text-[12px] ${on ? "border-line" : "border-warn/60 bg-warn/10"}`}>
       <input
         type="checkbox"
         checked={on}
-        onChange={(e) => {
-          confirmed[kind] = e.target.checked;
-          setOn(e.target.checked);
-          onChange(e.target.checked);
-        }}
+        onChange={(e) => sayPropsOff(kind, e.target.checked)}
       />
       <span>
         <b>{t(wheels ? "setup.motors.wheelsOff" : "setup.motors.propsOff")}</b>{" "}
@@ -68,7 +60,7 @@ function MultirotorMotorTest() {
   // throttle, and plain ArduPlane has no motor test. The core refuses others.
   const kind = useApp((s) => s.profile?.kind);
   const multirotor = kind?.firmware === "ardupilot" && (kind.class === "copter" || (kind.class === "plane" && kind.vtol === "yes"));
-  const [safe, setSafe] = useState(confirmed.props);
+  const safe = usePropsOff();
   const [throttle, setThrottle] = useState(7);
   const [secs, setSecs] = useState(2);
   const [active, setActive] = useState<number | null>(null);
@@ -135,6 +127,7 @@ function MultirotorMotorTest() {
     const steps = motorTestSteps(test, secs, n);
     const ms = steps[steps.length - 1].at;
     if (!(await burstOnVehicle("motorTest", Math.max(30000, ms + 5000)))) return;
+    noteMotorTest(ms);
     clearSteps();
     setActive(test);
     setTesting(true);
@@ -173,6 +166,7 @@ function MultirotorMotorTest() {
   const stop = () => {
     clearSteps();
     setActive(null);
+    noteMotorTest(0);
     void run(core.motorTestStop(count));
   };
   // The 3D drone beside the page shows the motor, and a click on one of its motors spins it.
@@ -198,7 +192,7 @@ function MultirotorMotorTest() {
     <div>
       <SectionTitle>{t("setup.motors.title")}</SectionTitle>
       <Lead>{t("setup.motors.lead")}</Lead>
-      <PropsOff onChange={setSafe} />
+      <PropsOff />
       {armed && !testing && <p className="px-3 pt-2 text-[11px] text-warn">{t("setup.disarmFirst")}</p>}
       {kind && !multirotor && <p className="px-3 pt-2 text-[11px] text-warn">{t("setup.motors.notMultirotor")}</p>}
       {frameWaits && <p className="px-3 pt-2 text-[11px] text-warn">{t(onlyFrameParams(pendingBoot) ? "setup.motors.frameReboot" : "setup.motors.bootReboot", { params: pendingBoot.join(", ") })}</p>}
@@ -334,7 +328,7 @@ export function EscPage() {
   const ownTypes = valueList(docFor(docs, `${prefix}PWM_TYPE`));
   const ugv = cls === "rover" || cls === "boat";
   const pwmTypes = ownTypes.length ? ownTypes : ugv ? null : PWM_TYPES.map((v) => ({ v, label: t(`setup.esc.type.${v}`) }));
-  const [safe, setSafe] = useState(confirmed.props);
+  const safe = usePropsOff();
   const [busy, setBusy] = useState(false);
   const dshot = isDigitalPwmType(pwmType, cls);
   // ESC_CALIBRATION is ArduCopter's; ArduRover and plain ArduPlane have none.
@@ -384,7 +378,7 @@ export function EscPage() {
         <QuadPlaneEscCal />
       ) : calKind === "manual" ? (
         <>
-          <PropsOff onChange={setSafe} />
+          <PropsOff />
           <Lead>
             <span data-testid="esc-cal-manual">{t("setup.esc.manual")}</span>
           </Lead>
@@ -392,7 +386,7 @@ export function EscPage() {
       ) : (
         <>
           <Lead>{t("setup.esc.lead")}</Lead>
-          <PropsOff onChange={setSafe} />
+          <PropsOff />
           <div className="mx-3 mt-2 rounded-lg border border-line p-3">
             <ol>
               <Step n={1} state={pending ? "done" : "now"}>
@@ -445,7 +439,7 @@ function QuadPlaneEscCal() {
   const { t } = useTranslation();
   const armed = useVehicle((v) => v.armed, false);
   const cal = useApp((s) => s.params.Q_ESC_CAL?.value);
-  const [safe, setSafe] = useState(confirmed.props);
+  const safe = usePropsOff();
   const choose = async (v: number) => {
     if (!(await beginOnVehicle("esc", false))) return;
     await run(core.setParam("Q_ESC_CAL", v), "params.saved", { name: "Q_ESC_CAL", value: v });
@@ -453,7 +447,7 @@ function QuadPlaneEscCal() {
   return (
     <>
       <Lead>{t("setup.esc.qLead")}</Lead>
-      <PropsOff onChange={setSafe} />
+      <PropsOff />
       {cal !== undefined && (
         <div className="mx-3 mt-2 flex flex-wrap items-center gap-2 text-[12px]" data-testid="q-esc-cal">
           <span className="text-muted">{t("setup.esc.qParam")}:</span>

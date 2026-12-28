@@ -75,7 +75,7 @@ import type { TrailPoint } from "../../lib/trailLine";
 import { Trail3D } from "./trail3d";
 import { ageAlpha, targetDetail, targetName, trafficLeader, type TrailRun } from "../../lib/traffic";
 import { trafficIcon } from "../trafficIcon";
-import { Route3D, ROUTE_AHEAD, ROUTE_HIT } from "./route3d";
+import { Route3D, ROUTE_AHEAD, ROUTE_HIT, ROUTE_LOW } from "./route3d";
 import { routePieces } from "../../lib/routePieces";
 import { wpState, type MissionProgress } from "../../lib/missionProgress";
 import { WP_BOX, wpArrow, wpKind, wpLook, type WpKind } from "../../lib/wpLook";
@@ -986,6 +986,16 @@ export class Scene3D {
         this.missionEntities.push(
           ents.add({ polyline: { positions: ring, width: 1.5, material: new PolylineDashMaterialProperty({ color: ROUTE_AHEAD.withAlpha(0.85), dashLength: 10 }), arcType: 0 } }),
         );
+      }
+      // The way back a jump flies: dashed, as on the 2D map; red or yellow where it is too low.
+      for (const j of p.jumps ?? []) {
+        const [from, to] = j.vertices.map((v) => v.seq);
+        const low = legs.find((l) => l.jump && l.fromSeq === from && l.seq === to);
+        const color = !low ? ROUTE_AHEAD : low.clearance < 0 ? ROUTE_HIT : ROUTE_LOW;
+        const positions = j.samples.flatMap((s, i) => (j.planned[i] === null ? [] : [this.pos(s.lat, s.lon, j.planned[i]!)]));
+        if (positions.length < 2) continue;
+        const material = new PolylineDashMaterialProperty({ color, dashLength: 12 });
+        this.missionEntities.push(ents.add({ polyline: { positions, width: 3, material, ...(low ? { depthFailMaterial: material } : {}), arcType: 0 } }));
       }
       // Warning flags at the worst point of each low leg. Two legs whose worst points sit at the
       // waypoint between them (a sample or two apart) would stack two flags: keep the lower one.

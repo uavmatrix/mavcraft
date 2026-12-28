@@ -575,6 +575,7 @@ export function sampleTelemetry(now: number): Telemetry {
     has_home: true,
     dist_to_home: 182,
     wp_current: 3,
+    mission_state: 3,
     wp_dist: 120,
     target_bearing: 95,
     xtrack_error: 1.2,

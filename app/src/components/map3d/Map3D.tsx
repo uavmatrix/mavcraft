@@ -331,9 +331,9 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
       // The Plan map shows the vehicle too, without its label, as the 2D Plan map does.
       if (t && !editable && now - tagAt > 250) {
         tagAt = now;
-        // Script values come with the fleet entry, for the active vehicle too (as on the 2D label).
-        const named = useFleet.getState().vehicles.find((v) => v.sysid === t.sysid)?.named;
-        tag = tagText(named ? { ...t, named } : t, t.sysid, silent);
+        // Script values and mode names come with the fleet entry, for the active vehicle too (as on the 2D label).
+        const own = useFleet.getState().vehicles.find((v) => v.sysid === t.sysid);
+        tag = tagText(own ? { ...t, named: own.named, commands: own.commands } : t, t.sysid, silent);
       }
       scene.updateVehicle(t, icon, t ? tag : "");
       // The trail the 2D map draws, flown before 3D opened too.

@@ -141,10 +141,10 @@
     "running": "Kayıt kontrol ediliyor…",
     "show": "Grafikte göster",
     "showAt": "{{time}} anında göster",
-    "note": "Yalnızca aracın kilitli olduğu süre kontrol edilir. Kontroller ArduPilot ve PX4 kayıt okuma kılavuzlarını izler; olası sorunlara işaret eder ama grafiklere bakmanın yerini tutamaz."
+    "note": "Yalnızca aracın kilidinin açık olduğu süre kontrol edilir. Kontroller ArduPilot ve PX4 kayıt okuma kılavuzlarını izler; olası sorunlara işaret eder ama grafiklere bakmanın yerini tutamaz."
   },
   "stats": {
-    "flightTime": "Kilitli süre",
+    "flightTime": "Kilidi açık süre",
     "distance": "Mesafe",
     "maxAlt": "En yüksek irtifa",
     "maxSpeed": "En yüksek hız",
@@ -208,7 +208,7 @@
       "weak": "Konum korundu, ama HDOP {{hdop}} değerine ulaştı ya da uydu sayısı {{sats}} değerine düştü. Konum tutma kayabilir.",
       "weakPx4": "Konum korundu, ama doğruluk {{eph}} m değerine ulaştı ya da uydu sayısı {{sats}} değerine düştü. Konum tutma kayabilir.",
       "glitch": "{{count}} GPS sıçraması: konum, aracın uçabileceğinden daha uzağa zıpladı.",
-      "lost": "Kilitliyken GPS 3B konumunu kaybetti."
+      "lost": "Kilidi açıkken GPS 3B konumunu kaybetti."
     },
     "ekf": {
       "title": "Konum tahmini (EKF)",

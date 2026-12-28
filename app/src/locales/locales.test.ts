@@ -200,4 +200,19 @@ describe("locales", () => {
     }
     expect(same).toEqual([]);
   });
+
+  // Finnish once showed an armed drone with its word for "disarmed", and had
+  // both words swapped in another place.
+  it("tell an armed drone from a disarmed one", () => {
+    const wrong: string[] = [];
+    for (const { code } of LANGUAGES) {
+      const { leaves } = load(code);
+      const word = (k: string) => String(leaves.get(k)).toLowerCase();
+      const armed = ["actions.armed", "fleet.armedShort", "fleet.what.armed", "status.armedYes"];
+      const disarmed = ["actions.disarmed", "fleet.disarmedShort", "fleet.what.disarmed", "status.armedNo"];
+      for (const a of armed)
+        for (const d of disarmed) if (word(a).includes(word(d))) wrong.push(`${code}: ${a} "${word(a)}" says ${d} "${word(d)}"`);
+    }
+    expect(wrong).toEqual([]);
+  });
 });

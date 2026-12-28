@@ -301,7 +301,7 @@ impl Gcs {
     pub fn actuator_test_release(&self, functions: &[u8]) -> Result<(), Error> {
         let mut res = Ok(());
         for &f in functions {
-            let r = self.command_once(
+            let r = self.command_stop(
                 MavCmd::MAV_CMD_ACTUATOR_TEST,
                 [f32::NAN, 0.0, 0.0, 0.0, f as f32, 0.0, 0.0],
                 Duration::from_millis(800),

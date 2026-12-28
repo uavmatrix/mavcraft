@@ -155,6 +155,28 @@ describe("airspace mission check", () => {
   });
 });
 
+describe("a jump in the plan", () => {
+  // Out along 60.0, north, back west along 60.01; the jump goes from there straight to row 2.
+  const plan = (repeat: number) => [
+    ...mission().slice(0, 4),
+    item(4, CMD.NAV_WAYPOINT, 60.02, 10.04, 50),
+    { ...item(5, CMD.DO_JUMP, 0, 0, 0), param1: 2, param2: repeat },
+    item(6, CMD.NAV_WAYPOINT, 60.02, 10.06, 50),
+  ];
+  const between = box("p1", "prohibited", 60.008, 10.028, 60.012, 10.032);
+
+  it("finds airspace the vehicle crosses only on its way back", () => {
+    expect(checkMission(missionPath(plan(2), 100), [between])).toEqual([{ airspace: between, from: 5, to: 5, heightKnown: true }]);
+    expect(checkMission(missionPath(plan(-1), 100), [between])).toHaveLength(1);
+    expect(checkMission(missionPath(plan(0), 100), [between])).toEqual([]);
+  });
+
+  it("doesn't join the way back to the end of the route", () => {
+    const end = box("p2", "prohibited", 60.019, 10.049, 60.021, 10.052);
+    expect(checkMission(missionPath(plan(2).slice(0, 6), 100), [end])).toEqual([]);
+  });
+});
+
 describe("airspace display", () => {
   it("contains respects holes", () => {
     const a = box("a", "restricted", 0, 0, 1, 1);
