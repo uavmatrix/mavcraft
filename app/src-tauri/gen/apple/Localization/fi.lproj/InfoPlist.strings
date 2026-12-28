@@ -1,0 +1,4 @@
+"NSLocalNetworkUsageDescription" = "Yhdistää droneesi, sen videoon ja sen telemetriaradioon tässä Wi-Fi-verkossa.";
+"NSCameraUsageDescription" = "Skannaa dronesi sivulla olevan QR-koodin yhteyden muodostamiseksi.";
+"NSMicrophoneUsageDescription" = "Toistaa liitetyn videokaappauslaitteen äänen, kun laitat sen äänen päälle.";
+"NSLocationWhenInUseUsageDescription" = "Näyttää sijaintisi kartalla ja antaa dronen seurata sinua, kun pyydät sitä.";

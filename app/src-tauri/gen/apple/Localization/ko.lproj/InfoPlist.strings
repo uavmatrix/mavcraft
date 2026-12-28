@@ -1,0 +1,4 @@
+"NSLocalNetworkUsageDescription" = "이 Wi-Fi 네트워크에서 드론과 드론의 영상 및 텔레메트리 무선기에 연결합니다.";
+"NSCameraUsageDescription" = "드론 페이지의 QR 코드를 스캔하여 드론에 연결합니다.";
+"NSMicrophoneUsageDescription" = "연결된 비디오 캡처 장치의 소리를 켜면 그 소리를 재생합니다.";
+"NSLocationWhenInUseUsageDescription" = "지도에 현재 위치를 표시하고, 요청할 때 드론이 사용자를 따라오게 합니다.";

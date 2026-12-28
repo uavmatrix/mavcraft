@@ -1,0 +1,4 @@
+"NSLocalNetworkUsageDescription" = "Povezuje se s vašim dronom, njegovim videom i njegovim telemetrijskim radiom na ovoj Wi-Fi mreži.";
+"NSCameraUsageDescription" = "Skenira QR kod na stranici vašeg drona kako bi se povezao s njim.";
+"NSMicrophoneUsageDescription" = "Reproducira zvuk povezanog uređaja za snimanje videa kada uključite njegov zvuk.";
+"NSLocationWhenInUseUsageDescription" = "Prikazuje gdje se nalazite na karti i omogućuje dronu da vas prati kada to zatražite.";

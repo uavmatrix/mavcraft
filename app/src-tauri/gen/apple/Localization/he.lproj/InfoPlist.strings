@@ -1,0 +1,4 @@
+"NSLocalNetworkUsageDescription" = "מתחבר לרחפן שלך, לווידאו שלו ולרדיו הטלמטריה שלו ברשת ה-Wi-Fi הזו.";
+"NSCameraUsageDescription" = "סורק את קוד ה-QR בדף של הרחפן שלך כדי להתחבר אליו.";
+"NSMicrophoneUsageDescription" = "משמיע את הצליל של התקן לכידת וידאו מחובר כשהצליל שלו מופעל על ידך.";
+"NSLocationWhenInUseUsageDescription" = "מציג את מיקומך על המפה, ומאפשר לרחפן לעקוב אחריך לפי בקשתך.";

@@ -1,0 +1,4 @@
+"NSLocalNetworkUsageDescription" = "Opretter forbindelse til din drone, dens video og dens telemetriradio på dette Wi-Fi-netværk.";
+"NSCameraUsageDescription" = "Scanner QR-koden på din drones side for at oprette forbindelse til den.";
+"NSMicrophoneUsageDescription" = "Afspiller lyden fra en tilsluttet videooptagelsesenhed, når du slår dens lyd til.";
+"NSLocationWhenInUseUsageDescription" = "Viser, hvor du er på kortet, og lader en drone følge dig, når du beder den om det.";

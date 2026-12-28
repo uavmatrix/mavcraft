@@ -1,0 +1,4 @@
+"NSLocalNetworkUsageDescription" = "Se conectează la drona ta, la imaginea video și la radioul ei de telemetrie în această rețea Wi-Fi.";
+"NSCameraUsageDescription" = "Scanează codul QR de pe pagina dronei tale pentru a se conecta la ea.";
+"NSMicrophoneUsageDescription" = "Redă sunetul unui dispozitiv de captură video conectat atunci când îi pornești sunetul.";
+"NSLocationWhenInUseUsageDescription" = "Arată unde te afli pe hartă și permite unei drone să te urmărească atunci când îi ceri.";

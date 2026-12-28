@@ -1,0 +1,4 @@
+"NSLocalNetworkUsageDescription" = "このWi-Fiネットワーク上のドローンと、その映像およびテレメトリー無線に接続します。";
+"NSCameraUsageDescription" = "ドローンのページにあるQRコードを読み取って接続します。";
+"NSMicrophoneUsageDescription" = "接続したビデオキャプチャデバイスの音声をオンにしたときに、その音声を再生します。";
+"NSLocationWhenInUseUsageDescription" = "地図に現在地を表示し、指示したときにドローンがあなたを追従できるようにします。";

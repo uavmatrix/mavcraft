@@ -1,0 +1,4 @@
+"NSLocalNetworkUsageDescription" = "Prisijungia prie jūsų drono, jo vaizdo ir telemetrijos radijo šiame „Wi-Fi“ tinkle.";
+"NSCameraUsageDescription" = "Nuskaito QR kodą jūsų drono puslapyje, kad prie jo prisijungtų.";
+"NSMicrophoneUsageDescription" = "Atkuria prijungto vaizdo fiksavimo įrenginio garsą, kai jį įjungiate.";
+"NSLocationWhenInUseUsageDescription" = "Rodo, kur esate žemėlapyje, ir leidžia dronui jus sekti, kai to paprašote.";

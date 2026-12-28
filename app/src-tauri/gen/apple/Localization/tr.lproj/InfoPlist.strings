@@ -1,0 +1,4 @@
+"NSLocalNetworkUsageDescription" = "Bu Wi-Fi ağında dronunuza, videosuna ve telemetri radyosuna bağlanır.";
+"NSCameraUsageDescription" = "Dronunuza bağlanmak için sayfasındaki QR kodunu tarar.";
+"NSMicrophoneUsageDescription" = "Bağlı bir video yakalama cihazının sesini açtığınızda o sesi çalar.";
+"NSLocationWhenInUseUsageDescription" = "Haritada nerede olduğunuzu gösterir ve istediğinizde bir dronun sizi takip etmesini sağlar.";

@@ -1,0 +1,4 @@
+"NSLocalNetworkUsageDescription" = "通过此 Wi-Fi 网络连接你的无人机及其视频和遥测电台。";
+"NSCameraUsageDescription" = "扫描无人机页面上的二维码以连接无人机。";
+"NSMicrophoneUsageDescription" = "当你打开已连接视频采集设备的声音时，播放其声音。";
+"NSLocationWhenInUseUsageDescription" = "在地图上显示你的位置，并在你要求时让无人机跟随你。";

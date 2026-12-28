@@ -1,0 +1,4 @@
+"NSLocalNetworkUsageDescription" = "Ansluter till din drönare, dess video och dess telemetriradio på det här Wi-Fi-nätverket.";
+"NSCameraUsageDescription" = "Skannar QR-koden på din drönares sida för att ansluta till den.";
+"NSMicrophoneUsageDescription" = "Spelar upp ljudet från en ansluten videoinsamlingsenhet när du slår på dess ljud.";
+"NSLocationWhenInUseUsageDescription" = "Visar var du är på kartan och låter en drönare följa dig när du ber den om det.";

@@ -1,0 +1,4 @@
+"NSLocalNetworkUsageDescription" = "透過此 Wi-Fi 網路連接你的無人機及其影像和遙測電台。";
+"NSCameraUsageDescription" = "掃描無人機頁面上的 QR 碼以連接無人機。";
+"NSMicrophoneUsageDescription" = "當你開啟已連接影像擷取裝置的聲音時，播放其聲音。";
+"NSLocationWhenInUseUsageDescription" = "在地圖上顯示你的位置，並在你要求時讓無人機跟隨你。";

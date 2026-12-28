@@ -1,0 +1,4 @@
+"NSLocalNetworkUsageDescription" = "Kumokonekta sa iyong drone, sa video nito at sa telemetry radio nito sa Wi-Fi network na ito.";
+"NSCameraUsageDescription" = "Ini-scan ang QR code sa page ng iyong drone para kumonekta rito.";
+"NSMicrophoneUsageDescription" = "Pinatutunog ang nakakonektang video capture device kapag in-on mo ang tunog nito.";
+"NSLocationWhenInUseUsageDescription" = "Ipinapakita kung nasaan ka sa mapa, at hinahayaang sundan ka ng drone kapag hiniling mo.";
