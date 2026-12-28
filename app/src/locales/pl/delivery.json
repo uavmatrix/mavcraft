@@ -119,6 +119,11 @@
     "whatGripper": "chwytak",
     "whatWinch": "wciągarka"
   },
+  "gadget": {
+    "title": "Dostawa paczek",
+    "addHint": "Zwolnij paczkę chwytakiem lub wciągarką",
+    "alreadyOpen": "Panel dostawy paczek jest już w tym widoku"
+  },
   "holdsFitted_one": "Zawisy wciągarki ustawione na prędkość wciągarki tego pojazdu: 1 dostawa",
   "holdsFitted_few": "Zawisy wciągarki ustawione na prędkość wciągarki tego pojazdu: {{count}} dostawy",
   "holdsFitted_many": "Zawisy wciągarki ustawione na prędkość wciągarki tego pojazdu: {{count}} dostaw",

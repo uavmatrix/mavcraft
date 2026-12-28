@@ -5627,9 +5627,9 @@
     }
   },
   "payload": {
-    "title": "Upravljanje teretom",
+    "title": "Gimbal i kamera",
     "addHint": "Gimbal, kamera, zum, fotografija i video",
-    "alreadyOpen": "Panel za teret je već otvoren",
+    "alreadyOpen": "Panel za gimbal i kameru je već na ovom prikazu",
     "remove": "Ukloni panel",
     "noVehicle": "Nijedno vozilo nije povezano",
     "searching": "Traženje gimbala i kamere…",

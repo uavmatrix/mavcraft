@@ -5570,9 +5570,9 @@
     }
   },
   "payload": {
-    "title": "Nutzlaststeuerung",
+    "title": "Gimbal & Kamera",
     "addHint": "Gimbal, Kamera, Zoom, Foto und Video",
-    "alreadyOpen": "Das Nutzlastfenster ist bereits offen",
+    "alreadyOpen": "Das Gimbal- und Kamerapanel ist bereits in dieser Ansicht",
     "remove": "Fenster entfernen",
     "noVehicle": "Kein Fahrzeug verbunden",
     "searching": "Suche nach Gimbal und Kamera…",

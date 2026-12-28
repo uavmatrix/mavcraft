@@ -119,6 +119,11 @@
     "whatGripper": "la pinza",
     "whatWinch": "l'argano"
   },
+  "gadget": {
+    "title": "Consegna pacchi",
+    "addHint": "Rilascia un pacco con la pinza o l'argano",
+    "alreadyOpen": "Il pannello consegna pacchi è già in questa vista"
+  },
   "holdsFitted_one": "Attesa dell'argano di 1 consegna impostata per la velocità dell'argano di questo veicolo",
   "holdsFitted_many": "Attese dell'argano di {{count}} consegne impostate per la velocità dell'argano di questo veicolo",
   "holdsFitted_other": "Attese dell'argano di {{count}} consegne impostate per la velocità dell'argano di questo veicolo",

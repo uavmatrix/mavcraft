@@ -5544,9 +5544,9 @@
     }
   },
   "payload": {
-    "title": "탑재물 제어",
+    "title": "짐벌 및 카메라",
     "addHint": "짐벌, 카메라, 줌, 사진과 영상",
-    "alreadyOpen": "탑재물 패널이 이미 열려 있습니다",
+    "alreadyOpen": "짐벌 및 카메라 패널이 이미 이 보기에 있습니다",
     "remove": "패널 제거",
     "noVehicle": "연결된 기체가 없습니다",
     "searching": "짐벌과 카메라를 찾는 중…",

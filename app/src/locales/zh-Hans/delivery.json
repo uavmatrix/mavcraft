@@ -119,6 +119,11 @@
     "whatGripper": "抓手",
     "whatWinch": "绞车"
   },
+  "gadget": {
+    "title": "包裹投递",
+    "addHint": "用抓手或绞车释放包裹",
+    "alreadyOpen": "包裹投递面板已在此视图中"
+  },
   "holdsFitted_other": "已按此飞行器的绞车速度设置 {{count}} 次投递的绞车停留时间",
   "table": {
     "name": "投递 · {{method}}",

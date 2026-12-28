@@ -5684,9 +5684,9 @@
     "messages_many": "{{count}} zpráv"
   },
   "payload": {
-    "title": "Ovládání nákladu",
+    "title": "Gimbal a kamera",
     "addHint": "Gimbal, kamera, zoom, foto a video",
-    "alreadyOpen": "Panel nákladu je už otevřen",
+    "alreadyOpen": "Panel gimbalu a kamery je už v tomto zobrazení",
     "remove": "Odebrat panel",
     "noVehicle": "Žádné vozidlo není připojeno",
     "searching": "Hledám gimbal a kameru…",

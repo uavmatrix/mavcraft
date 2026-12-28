@@ -119,6 +119,11 @@
     "whatGripper": "gribeklon",
     "whatWinch": "vinden"
   },
+  "gadget": {
+    "title": "Pakkelevering",
+    "addHint": "Slip en pakke med gribeklo eller vinde",
+    "alreadyOpen": "Pakkeleveringspanelet er allerede i denne visning"
+  },
   "holdsFitted_one": "Vindeholdetid for 1 levering sat efter dette køretøjs vindehastighed",
   "holdsFitted_other": "Vindeholdetider for {{count}} leveringer sat efter dette køretøjs vindehastighed",
   "table": {

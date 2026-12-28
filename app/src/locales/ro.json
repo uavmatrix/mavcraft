@@ -5627,9 +5627,9 @@
     "messages_few": "{{count}} mesaje"
   },
   "payload": {
-    "title": "Control sarcină utilă",
+    "title": "Gimbal și cameră",
     "addHint": "Gimbal, cameră, zoom, fotografie și video",
-    "alreadyOpen": "Panoul sarcinii utile este deja deschis",
+    "alreadyOpen": "Panoul pentru gimbal și cameră este deja în această vedere",
     "remove": "Șterge panoul",
     "noVehicle": "Niciun vehicul conectat",
     "searching": "Se caută un gimbal și o cameră…",

@@ -5569,9 +5569,9 @@
     }
   },
   "payload": {
-    "title": "Payload control",
+    "title": "Gimbal & camera",
     "addHint": "Gimbal, camera, zoom, photo and video",
-    "alreadyOpen": "The payload panel is already open",
+    "alreadyOpen": "The gimbal and camera panel is already on this view",
     "remove": "Remove panel",
     "noVehicle": "No vehicle connected",
     "searching": "Looking for a gimbal and camera…",

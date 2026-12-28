@@ -119,6 +119,11 @@
     "whatGripper": "a garra",
     "whatWinch": "o guincho"
   },
+  "gadget": {
+    "title": "Entrega de pacotes",
+    "addHint": "Soltar um pacote com a garra ou o guincho",
+    "alreadyOpen": "O painel de entrega de pacotes já está nesta visualização"
+  },
   "holdsFitted_one": "Esperas do guincho de 1 entrega ajustadas à velocidade do guincho deste veículo",
   "holdsFitted_many": "Esperas do guincho de {{count}} entregas ajustadas à velocidade do guincho deste veículo",
   "holdsFitted_other": "Esperas do guincho de {{count}} entregas ajustadas à velocidade do guincho deste veículo",

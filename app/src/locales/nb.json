@@ -5569,9 +5569,9 @@
     }
   },
   "payload": {
-    "title": "Nyttelastkontroll",
+    "title": "Gimbal og kamera",
     "addHint": "Gimbal, kamera, zoom, bilde og video",
-    "alreadyOpen": "Nyttelastpanelet er allerede åpent",
+    "alreadyOpen": "Gimbal- og kamerapanelet er allerede i denne visningen",
     "remove": "Fjern panel",
     "noVehicle": "Inget fartøy tilkoblet",
     "searching": "Leter etter gimbal og kamera…",

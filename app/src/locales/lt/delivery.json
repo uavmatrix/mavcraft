@@ -119,6 +119,11 @@
     "whatGripper": "griebtuvas",
     "whatWinch": "lebėdka"
   },
+  "gadget": {
+    "title": "Siuntinių pristatymas",
+    "addHint": "Paleiskite siuntinį griebtuvu arba lebėdka",
+    "alreadyOpen": "Siuntinių pristatymo skydelis jau rodomas šiame vaizde"
+  },
   "holdsFitted_one": "Lebėdkos sustojimai 1 pristatymui nustatyti pagal šio aparato lebėdkos greitį",
   "holdsFitted_few": "Lebėdkos sustojimai {{count}} pristatymams nustatyti pagal šio aparato lebėdkos greitį",
   "holdsFitted_many": "Lebėdkos sustojimai {{count}} pristatymo nustatyti pagal šio aparato lebėdkos greitį",

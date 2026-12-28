@@ -5539,9 +5539,9 @@
     }
   },
   "payload": {
-    "title": "酬載控制",
+    "title": "雲台和相機",
     "addHint": "雲台、相機、變焦、拍照和錄影",
-    "alreadyOpen": "酬載面板已開啟",
+    "alreadyOpen": "雲台和相機面板已在此畫面上",
     "remove": "移除面板",
     "noVehicle": "未連接飛行器",
     "searching": "正在尋找雲台和相機…",
