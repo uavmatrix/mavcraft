@@ -43,4 +43,9 @@ describe("geofence parts", () => {
       expect(sub).not.toContain('title="FENCE_ACTION"');
     });
   }
+  it("still says when a sub's fence is off", () => {
+    const off = html({ FENCE_ENABLE: 0, FENCE_TYPE: 7, FENCE_ALT_MAX: 100, FENCE_RADIUS: 300, FENCE_ACTION: 1 }, true, "sub");
+    expect(off).toContain("Off: the geofence is turned off below");
+    expect(off).not.toContain("ArduSub only logs this");
+  });
 });

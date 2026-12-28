@@ -120,7 +120,7 @@ export function ApFailsafeTable() {
   const radioOff = v("THR_FAILSAFE") === 0 && tt("radioOff", { name: tt("watchRadio") });
   // FENCE_TYPE: bit 0 is the ceiling, bit 1 the circle round home.
   const type = v("FENCE_TYPE");
-  const fence = (bit: number) => (sub ? tt("subFence") : v("FENCE_ENABLE") === 0 ? tt("fenceOff") : type !== undefined && !(type & bit) ? tt("typeOff") : none("FENCE_ACTION"));
+  const fence = (bit: number) => (v("FENCE_ENABLE") === 0 ? tt("fenceOff") : type !== undefined && !(type & bit) ? tt("typeOff") : sub ? tt("subFence") : none("FENCE_ACTION"));
 
   const rows: When[] = [
     { id: "battLow", icon: BatteryLow, needs: ["BATT_LOW_VOLT"], word: "below", limit: <ParamNumber name="BATT_LOW_VOLT" label={t("failsafe.lowVolt")} unit="V" step={0.1} min={0} />, then: action("BATT_FS_LOW_ACT", t("failsafe.lowAction")), off: battery("BATT_LOW_VOLT", "BATT_LOW_MAH", "BATT_FS_LOW_ACT") },
