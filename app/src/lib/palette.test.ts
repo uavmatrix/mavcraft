@@ -34,6 +34,8 @@ describe("match", () => {
     expect(match("compass calibration", "Compass", en.setup.kw.compass)).not.toBeNull();
     expect(match("motor testing", "Motor test", en.setup.kw.motors)).not.toBeNull();
     expect(match("Kompass Kalibrierung", "Kompass", de.setup.kw.compass)).not.toBeNull();
+    // In the name too, highlighted.
+    expect(match("flashing", "Flash firmware")?.ranges).toEqual([[0, 5]]);
     // Not any word that starts alike.
     expect(match("radio calculation", "Radio", radio)).toBeNull();
     expect(match("station", "Radio", "sticks")).toBeNull();
@@ -60,6 +62,15 @@ describe("match", () => {
 
   it("ranks a label that starts with the query above one that only contains it", () => {
     expect(match("gps", "GPS satellites")!.score).toBeGreaterThan(match("gps", "Show GPS")!.score);
+  });
+});
+
+describe("vehicle commands", () => {
+  it("are found by their own words, not by another form that could put one on top", () => {
+    const land = item("mode.LAND", "modes", "Switch to Land", { keywords: "change mode LAND", vehicle: true });
+    const autoLogs = item("tools.autoLogs", "tools", "Download logs by itself", { keywords: "log auto download landing" });
+    expect(search([land, autoLogs], "landing").flatMap((s) => s.hits.map((h) => h.item.id))).toEqual(["tools.autoLogs"]);
+    expect(search([land, autoLogs], "land")[0].hits[0].item.id).toBe("mode.LAND");
   });
 });
 

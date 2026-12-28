@@ -57,11 +57,12 @@ function stem(term: string): string | null {
 /**
  * How well `query` matches an item. Every query word must match: a word start
  * in the label scores most (earlier words more), then a word start in the
- * keywords, then another form of a keyword ("calibration" for "calibrate"),
- * then anywhere in the label, then the letters in order (a typo-free fuzzy
- * match, e.g. "bvolt" for Battery voltage). Null for no match.
+ * keywords, then another form of one of those words ("calibration" for
+ * "calibrate"), then anywhere in the label, then the letters in order (a
+ * typo-free fuzzy match, e.g. "bvolt" for Battery voltage). Null for no match.
+ * `forms` false leaves other forms of a word out.
  */
-export function match(query: string, label: string, keywords = ""): Match | null {
+export function match(query: string, label: string, keywords = "", forms = true): Match | null {
   const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (!terms.length) return { score: 0, ranges: [] };
   const lw = words(label);
@@ -80,7 +81,13 @@ export function match(query: string, label: string, keywords = ""): Match | null
       score += 4;
       continue;
     }
-    const base = stem(term);
+    const base = forms ? stem(term) : null;
+    const f = base ? lw.findIndex((x) => x.w.startsWith(base)) : -1;
+    if (base && f >= 0) {
+      score += 10 - Math.min(f, 6);
+      ranges.push([lw[f].at, lw[f].at + base.length]);
+      continue;
+    }
     if (base && kw.some((k) => k.startsWith(base))) {
       score += 4;
       continue;
@@ -210,7 +217,8 @@ export const GROUP_LIMIT: Partial<Record<GroupId, number>> = { params: 4, live: 
 export function search(items: PaletteItem[], query: string, expanded: ReadonlySet<GroupId> = new Set()): Section[] {
   const by = new Map<GroupId, Hit[]>();
   for (const item of items) {
-    const m = match(query, item.label, `${item.keywords ?? ""} ${item.crumb ?? ""} ${item.param ?? ""}`);
+    // Another form of a word could put a command on top ("landing", Switch to Land): commands need the word itself.
+    const m = match(query, item.label, `${item.keywords ?? ""} ${item.crumb ?? ""} ${item.param ?? ""}`, !item.vehicle);
     if (!m) continue;
     // Parameters and raw values are many and terse: they should not bury views and settings.
     const bias = item.group === "params" ? -3 : 0;
