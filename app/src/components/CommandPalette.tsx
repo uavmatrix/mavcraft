@@ -90,6 +90,7 @@ import {
   suggest,
   usePaletteRecents,
   RECENT_ITEMS,
+  VIEW_WORDS,
   type Command,
   type GroupId,
   type Hit,
@@ -866,7 +867,7 @@ function buildItems(
   const out: PaletteItem[] = [];
   const go = (view: View) => () => void goView(view);
   const drawer = (d: DrawerId) => () => s.showDrawer(d);
-  (["fly", "plan", "setup", "params", "tools", "plugins"] as View[]).forEach((v) => out.push({ id: `view.${v}`, group: "views", label: t(`nav.${v}`), keywords: "go view page", run: go(v) }));
+  (["fly", "plan", "setup", "params", "tools", "plugins"] as View[]).forEach((v) => out.push({ id: `view.${v}`, group: "views", label: t(`nav.${v}`), keywords: `go view page ${VIEW_WORDS[v] ?? ""}`, run: go(v) }));
 
   // Plugins: the commands they add (a link or their own code), and each installed plugin's page.
   for (const pc of pluginCommands("palette"))
@@ -922,7 +923,7 @@ function buildItems(
       id: `mode.${m.name}`,
       group: "modes",
       label: t("palette.modeTo", { mode: name }),
-      keywords: `mode ${m.name}`,
+      keywords: `change mode ${m.name}`,
       vehicle: true,
       action: { kind: "mode", mode: m.name },
       run: () => void changeMode(m.name),
@@ -983,7 +984,7 @@ function buildItems(
   out.push(
     { id: "hud", group: "display", label: t("app.keys.hud"), key: "H", run: toggleHud },
     { id: "swap", group: "display", label: t("app.keys.swap"), key: "V", run: swapView },
-    { id: "theme", group: "display", label: t("palette.theme"), keywords: "dark light", run: () => s.setSettings({ theme: settings.theme === "dark" ? "light" : "dark", pluginTheme: null }) },
+    { id: "theme", group: "display", label: t("palette.theme"), keywords: "dark light mode", run: () => s.setSettings({ theme: settings.theme === "dark" ? "light" : "dark", pluginTheme: null }) },
     {
       id: "mute",
       group: "display",

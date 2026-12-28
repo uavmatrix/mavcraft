@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { match, parseCommand, pushRecent, search, splitRanges, suggest, type PaletteItem } from "./palette";
+import de from "../locales/de.json";
+import en from "../locales/en.json";
+import { VIEW_WORDS, match, parseCommand, pushRecent, search, splitRanges, suggest, type PaletteItem } from "./palette";
 
 const item = (id: string, group: PaletteItem["group"], label: string, extra: Partial<PaletteItem> = {}): PaletteItem => ({ id, group, label, run: () => {}, ...extra });
 
@@ -24,6 +26,23 @@ describe("match", () => {
     const m = match("fs", "Battery failsafe", "fs failsafe");
     expect(m).not.toBeNull();
     expect(m!.ranges).toEqual([]);
+  });
+
+  it("finds another form of a keyword, as people type it", () => {
+    const radio = en.setup.kw.radio;
+    for (const q of ["radio calibration", "rc calibration", "calibrating radio"]) expect(match(q, "Radio", radio), q).not.toBeNull();
+    expect(match("compass calibration", "Compass", en.setup.kw.compass)).not.toBeNull();
+    expect(match("motor testing", "Motor test", en.setup.kw.motors)).not.toBeNull();
+    expect(match("Kompass Kalibrierung", "Kompass", de.setup.kw.compass)).not.toBeNull();
+    // Not any word that starts alike.
+    expect(match("radio calculation", "Radio", radio)).toBeNull();
+    expect(match("station", "Radio", "sticks")).toBeNull();
+  });
+
+  it("knows the views by the words other ground stations use", () => {
+    expect(match("parameters", "Params", VIEW_WORDS.params)).not.toBeNull();
+    expect(match("full parameter list", "Params", VIEW_WORDS.params)).not.toBeNull();
+    expect(match("mission planning", "Plan", VIEW_WORDS.plan)).not.toBeNull();
   });
 
   it("falls back to letters in order", () => {
