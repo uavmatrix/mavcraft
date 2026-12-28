@@ -29,6 +29,7 @@ import {
 import { FRAMES, framesFor } from "../../lib/missionCommands";
 import { paramValue } from "../../lib/paramNames";
 import { drawZone } from "../../lib/planDraw";
+import { isPhone } from "../../lib/platform";
 import { useApp } from "../../lib/store";
 import { useUnits } from "../../lib/units";
 import { NumInput, Sep } from "../../views/PlanView";
@@ -109,10 +110,10 @@ export function GeoToolbar({ layer, undo }: { layer: "fence" | "rally"; undo?: R
   const readWrite = (
     <>
       <button className="btn h-6 px-2" onClick={read} disabled={!vehicleSeen} title={t(fence ? "geofence.readFence" : "geofence.readRally")}>
-        <Download size={13} /> {t("plan.read")}
+        <Download size={13} /> {!isPhone && t("plan.read")}
       </button>
       <button className="btn btn-primary h-6 px-2" onClick={write} disabled={!vehicleSeen} title={t(fence ? "geofence.writeFence" : "geofence.writeRally")}>
-        <Upload size={13} /> {t("plan.write")}
+        <Upload size={13} /> {!isPhone && t("plan.write")}
       </button>
     </>
   );
@@ -162,6 +163,17 @@ export function GeoToolbar({ layer, undo }: { layer: "fence" | "rally"; undo?: R
         {undo}
         <Sep />
         {readWrite}
+      </>
+    );
+  // The zones to draw have to be in view; the dot on the tab says that it isn't saved.
+  if (isPhone)
+    return (
+      <>
+        {readWrite}
+        {adds}
+        {files}
+        {counted}
+        {bin}
       </>
     );
   return (
