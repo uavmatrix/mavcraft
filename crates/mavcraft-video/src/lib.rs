@@ -3,7 +3,8 @@
 //! decodes with WebCodecs (hardware decode where the OS offers it).
 //!
 //! Supported in the MVP:
-//! * `rtsp://[user:pass@]host[:port]/path` (TCP interleaved; add `#udp` for UDP)
+//! * `rtsp://[user:pass@]host[:port]/path` (TCP interleaved, or UDP when the
+//!   server refuses that; add `#udp` for UDP only)
 //! * `udp://[bind]:port` raw RTP H.264 or H.265 (e.g. UAVcast Pro, GStreamer `rtph264pay` / `rtph265pay`),
 //!   or MPEG-TS carrying H.264/H.265 (plain or in RTP), told apart by the packets.
 //!   A multicast address (`udp://239.0.0.1:5600`) joins that group.
@@ -141,6 +142,9 @@ pub enum VideoError {
     /// session opens again with the audio track.
     #[error("opening the stream again with sound")]
     Reopen,
+    /// The RTSP server refused to send over TCP (461): VLC's only sends UDP.
+    #[error("the RTSP server doesn't send over TCP")]
+    NoTcp,
     #[error("{0}")]
     Live(live::LiveError),
 }
@@ -191,9 +195,10 @@ pub async fn run_audio(
     match parsed.scheme() {
         "rtsp" | "rtsps" => {
             let (mut itx, mut irx) = (itx, irx);
+            let mut udp = parsed.fragment() == Some("udp");
             loop {
                 let r = watchdog(
-                    run_rtsp(parsed.clone(), itx, audio.clone()),
+                    run_rtsp(parsed.clone(), udp, itx, audio.clone()),
                     irx,
                     tx.clone(),
                     Some(FIRST_FRAME),
@@ -201,10 +206,16 @@ pub async fn run_audio(
                     None,
                 )
                 .await;
-                if !matches!(r, Err(VideoError::Reopen)) {
-                    return r;
+                match r {
+                    Err(VideoError::Reopen) => log::info!(
+                        "video: sound turned on, opening the RTSP stream again with audio"
+                    ),
+                    Err(VideoError::NoTcp) => {
+                        log::info!("video: the RTSP server doesn't send over TCP, trying UDP");
+                        udp = true;
+                    }
+                    r => return r,
                 }
-                log::info!("video: sound turned on, opening the RTSP stream again with audio");
                 (itx, irx) = mpsc::channel(8);
             }
         }
@@ -387,15 +398,12 @@ fn audio_config(codec: &str, p: &retina::codec::AudioParameters) -> VideoEvent {
 
 async fn run_rtsp(
     mut url: url::Url,
+    udp: bool,
     tx: mpsc::Sender<VideoEvent>,
     mut audio: watch::Receiver<bool>,
 ) -> Result<(), VideoError> {
     let src = |e: retina::Error| VideoError::Source(e.to_string());
-    let transport = if url.fragment() == Some("udp") {
-        "udp"
-    } else {
-        "tcp"
-    };
+    let transport = if udp { "udp" } else { "tcp" };
     url.set_fragment(None);
     let creds = if !url.username().is_empty() {
         let c = Credentials {
@@ -457,7 +465,13 @@ async fn run_rtsp(
         .await;
     let setup =
         || SetupOptions::default().transport(transport.parse::<Transport>().unwrap_or_default());
-    session.setup(idx, setup()).await.map_err(src)?;
+    session.setup(idx, setup()).await.map_err(|e| {
+        if !udp && e.status_code() == Some(461) {
+            VideoError::NoTcp
+        } else {
+            src(e)
+        }
+    })?;
     // Sound is set up only while it is on: an audio track a camera sends
     // badly must not cost the picture of everyone who never listens.
     let mut sound = *audio.borrow_and_update();
@@ -500,11 +514,7 @@ async fn run_rtsp(
     let mut configured = false;
     let mut audio_configured = false;
     let mut stats = stats::LinkStats::new(
-        if transport == "udp" {
-            "rtsp/udp"
-        } else {
-            "rtsp/tcp"
-        },
+        if udp { "rtsp/udp" } else { "rtsp/tcp" },
         std::time::Instant::now(),
     );
     if let Some(h) = url.host_str() {
