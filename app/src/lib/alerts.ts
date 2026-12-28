@@ -118,6 +118,14 @@ export function batteryLevel(t: Pick<Telemetry, "battery_remaining" | "battery_v
   return "ok";
 }
 
+/** What is said about the battery as it is now, or null while it is fine or unknown. */
+export function batteryAlert(t: Pick<Telemetry, "battery_remaining" | "battery_voltage">, p: Pick<AlertPrefs, "battLowPct" | "battCritPct" | "battLowV" | "battCritV">): (Pick<Alert, "key" | "vars"> & { level: "warn" | "crit" }) | null {
+  const level = batteryLevel(t, p);
+  if (level === "ok") return null;
+  const vars = { pct: t.battery_remaining >= 0 ? t.battery_remaining : "", volts: t.battery_voltage.toFixed(1) };
+  return { level, key: `battery${level === "crit" ? "Crit" : "Low"}${batteryBy(t, p, level)}`, vars };
+}
+
 /** RSSI as a percentage; the radio's 0..254 scale (255 = unknown). */
 export function rssiPct(t: Pick<Telemetry, "rssi">): number | null {
   if (!t.rssi || t.rssi >= 255) return null;
@@ -225,13 +233,12 @@ export function evaluate(s: AlertState, t: Telemetry, p: AlertPrefs, now: number
   // battery: on every step up, then critical repeats
   const bat = batteryLevel(t, p);
   const rank = { ok: 0, warn: 1, crit: 2 };
-  const batVars = { pct: t.battery_remaining >= 0 ? t.battery_remaining : "", volts: t.battery_voltage.toFixed(1) };
-  const batKey = batteryBy(t, p, bat);
+  const told = batteryAlert(t, p);
   // The voltage sags with the throttle, so it can cross a limit many times a
   // minute: the same level isn't told again within REPEAT_CRIT_MS.
   const worse = rank[bat] > rank[s.battery];
-  if ((worse || (bat === "crit" && t.armed)) && repeat(bat === "crit" ? "battCrit" : "battLow", REPEAT_CRIT_MS)) {
-    if (p.sayBattery || bat === "crit") out.push({ id: "battery", level: bat, key: `battery${bat === "crit" ? "Crit" : "Low"}${batKey}`, vars: batVars, toast: worse });
+  if (told && (worse || (bat === "crit" && t.armed)) && repeat(bat === "crit" ? "battCrit" : "battLow", REPEAT_CRIT_MS)) {
+    if (p.sayBattery || bat === "crit") out.push({ id: "battery", ...told, toast: worse });
   }
   s.battery = bat;
 
