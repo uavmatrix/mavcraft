@@ -272,6 +272,16 @@ impl Store {
         }
     }
 
+    /// The vehicle restarted: it knows nothing of the control we had or of the
+    /// message rates we asked for, and may have a gimbal it didn't have before.
+    pub(crate) fn restarted(&mut self, sysid: u8) {
+        if self.sysid == sysid {
+            self.in_control = false;
+            self.v1_target = None;
+            self.search = Search::Idle;
+        }
+    }
+
     /// Tracking this ground station started before on camera `comp`/`device`
     /// of the shown vehicle, taken back from the kept list.
     fn take_kept_track(&mut self, comp: u8, device: u8) -> Option<crate::camera_track::TrackKind> {
@@ -340,7 +350,14 @@ impl Store {
                     .find(|x| (x.comp == comp && x.device == m.gimbal_device_id) || one)
                 {
                     g.flags = Some(m.flags.bits());
+                    let was = g.primary.0;
                     g.primary = (m.primary_control_sysid, m.primary_control_compid);
+                    // Nobody has control any more (another station had it and
+                    // let go): ask for it again before the next command. A
+                    // manager that never names anyone isn't asked each time.
+                    if was != 0 && g.primary.0 == 0 {
+                        self.in_control = false;
+                    }
                 }
             }
             MavMessage::GIMBAL_DEVICE_ATTITUDE_STATUS(m) => {
@@ -1899,6 +1916,42 @@ mod tests {
                 None
             );
         }
+    }
+
+    #[test]
+    fn control_is_asked_for_again_once_the_gimbal_has_forgotten_it() {
+        let mut s = store();
+        s.apply(
+            &hdr(1),
+            &manager(1, 1, GimbalManagerCapFlags::empty()),
+            Instant::now(),
+        );
+        let status = |sys: u8| {
+            MavMessage::GIMBAL_MANAGER_STATUS(GIMBAL_MANAGER_STATUS_DATA {
+                gimbal_device_id: 1,
+                primary_control_sysid: sys,
+                primary_control_compid: 190,
+                ..Default::default()
+            })
+        };
+        s.search = Search::Done;
+        s.in_control = true;
+        // Still "nobody" from before we asked; then ours, or another station's.
+        for sys in [0, our_sysid(), 200] {
+            s.apply(&hdr(1), &status(sys), Instant::now());
+            assert!(s.in_control, "primary control {sys}");
+        }
+        s.apply(&hdr(1), &status(0), Instant::now());
+        assert!(!s.in_control);
+        // The vehicle restarted (not another one): asked again, and looked for
+        // again, as the message rates are gone too.
+        let sys = s.sysid;
+        s.in_control = true;
+        s.restarted(sys + 1);
+        assert!(s.in_control && s.search == Search::Done);
+        s.restarted(sys);
+        assert!(!s.in_control && s.search == Search::Idle);
+        assert_eq!(s.gimbals.len(), 1);
     }
 
     #[test]

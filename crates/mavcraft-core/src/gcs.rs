@@ -1716,6 +1716,7 @@ impl Gcs {
                     store.firmware = fw;
                 }
             }
+            self.inner.payload.lock().unwrap().restarted(sysid);
             // Bound to this vehicle: a switch to another one meanwhile stops it.
             let me = self.for_vehicle(Some(sysid));
             thread::spawn(move || me.on_vehicle_found());
