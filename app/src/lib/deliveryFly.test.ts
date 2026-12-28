@@ -16,6 +16,10 @@ describe("what the Package delivery gadget shows", () => {
     expect(deliveryView({ ...copter, loaded: false, params: {} })).toBe("waiting");
     expect(deliveryView({ ...copter, firmware: undefined, params: {} })).toBe("waiting");
   });
+  it("no controls for a gripper that is on but has no type: ArduPilot takes the commands and moves nothing", () => {
+    expect(deliveryView({ ...copter, params: params({ GRIP_ENABLE: 1, GRIP_TYPE: 0, WINCH_TYPE: 0 }) })).toBe("nothing");
+    expect(deliveryView({ ...copter, params: params({ GRIP_ENABLE: 1, GRIP_TYPE: 1, WINCH_TYPE: 0 }) })).toBe("ready");
+  });
   it("a winch is only a copter's", () => {
     expect(deliveryView({ ...copter, cls: "plane", params: params({ WINCH_TYPE: 1 }) })).toBe("nothing");
     expect(deliveryView({ ...copter, cls: "plane", params: params({ GRIP_ENABLE: 1 }) })).toBe("ready");

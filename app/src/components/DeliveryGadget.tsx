@@ -7,6 +7,7 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Lock, LockOpen, Package, Palette, Trash2 } from "lucide-react";
 import { goParams } from "../lib/calCancel";
+import { pv } from "../lib/delivery";
 import { deliveryView } from "../lib/deliveryFly";
 import { useFleet, vehicleName } from "../lib/fleet";
 import { SURFACE } from "../lib/gadgetBoard";
@@ -78,6 +79,8 @@ export function DeliveryGadget({ g, frame, menu, setMenu, returnFocus }: { g: Ga
 /** Why there are no controls, and what turns them on. */
 function Why({ view, copter }: { view: "noVehicle" | "waiting" | "unsupported" | "nothing"; copter: boolean }) {
   const { t } = useTranslation();
+  // On already: its type is what is missing.
+  const grip = useApp((s) => (pv(s.params, "GRIP_ENABLE") === 1 ? "GRIP_TYPE" : "GRIP_ENABLE"));
   if (view !== "nothing") {
     const text = view === "noVehicle" ? t("payload.noVehicle") : view === "waiting" ? t("delivery.ready.noParams") : t("delivery.copterOnly");
     return (
@@ -88,7 +91,7 @@ function Why({ view, copter }: { view: "noVehicle" | "waiting" | "unsupported" |
   }
   return (
     <div className="flex flex-col gap-2 leading-snug">
-      <Off param="GRIP_ENABLE">{t("delivery.ready.gripperOff")}</Off>
+      <Off param={grip}>{t("delivery.ready.gripperOff")}</Off>
       {/* The winch library is ArduCopter's. */}
       {copter && <Off param="WINCH_TYPE">{t("delivery.ready.winchOff")}</Off>}
     </div>

@@ -217,6 +217,10 @@ impl Gcs {
             Some(v) if v != 1.0 => {
                 Err(Error::Rejected("the gripper is off (GRIP_ENABLE 0)".into()))
             }
+            // Every command is accepted then, and nothing moves (AP_Gripper::init).
+            Some(_) if self.param("GRIP_TYPE") == Some(0.0) => Err(Error::Rejected(
+                "the gripper has no type (GRIP_TYPE 0)".into(),
+            )),
             Some(_) => Ok(()),
         }
     }
