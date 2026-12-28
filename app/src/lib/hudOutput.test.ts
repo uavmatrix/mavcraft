@@ -39,6 +39,11 @@ describe("hud output", () => {
     expect(outputSize(...shownSize(pal), 480)).toEqual({ w: 640, h: 480 });
     expect(shownSize(pal, "rtsp://cam/2")[0]).toBeCloseTo(853.3, 1);
     expect(shownSize(pal, "rtsp://cam/3")).toEqual([720, 480]);
+    // The main view can show another stream than the main one in the settings.
+    const main = () => pal;
+    setHudVideoSource("rtsp://cam/2", main, true);
+    expect(shownSize(pal)[0]).toBeCloseTo(853.3, 1);
+    setHudVideoSource("rtsp://cam/2", null, true, main);
     app.setSettings({ videoUrl, videoAspect });
     vi.unstubAllGlobals();
   });
