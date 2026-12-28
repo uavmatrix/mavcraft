@@ -119,6 +119,11 @@
     "whatGripper": "kẹp",
     "whatWinch": "tời"
   },
+  "gadget": {
+    "title": "Giao hàng",
+    "addHint": "Thả kiện hàng bằng kẹp hoặc tời",
+    "alreadyOpen": "Bảng giao hàng đã có trên màn hình này"
+  },
   "holdsFitted_other": "Thời gian giữ tời của {{count}} chuyến giao hàng đã đặt theo tốc độ tời của phương tiện này",
   "table": {
     "name": "Giao hàng · {{method}}",

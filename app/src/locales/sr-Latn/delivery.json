@@ -119,6 +119,11 @@
     "whatGripper": "hvatač",
     "whatWinch": "vitlo"
   },
+  "gadget": {
+    "title": "Dostava paketa",
+    "addHint": "Otpustite paket hvatačem ili vitlom",
+    "alreadyOpen": "Panel za dostavu paketa je već na ovom prikazu"
+  },
   "holdsFitted_one": "Zadržavanja vitla za 1 dostavu podešena za brzinu vitla ovog vozila",
   "holdsFitted_few": "Zadržavanja vitla za {{count}} dostave podešena za brzinu vitla ovog vozila",
   "holdsFitted_other": "Zadržavanja vitla za {{count}} dostava podešena za brzinu vitla ovog vozila",

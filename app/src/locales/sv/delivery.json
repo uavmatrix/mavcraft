@@ -119,6 +119,11 @@
     "whatGripper": "greppet",
     "whatWinch": "vinschen"
   },
+  "gadget": {
+    "title": "Paketleverans",
+    "addHint": "Släpp ett paket med grepp eller vinsch",
+    "alreadyOpen": "Paketleveranspanelen finns redan i den här vyn"
+  },
   "holdsFitted_one": "Vinschstopp för 1 leverans satta för detta fordons vinschhastighet",
   "holdsFitted_other": "Vinschstopp för {{count}} leveranser satta för detta fordons vinschhastighet",
   "table": {

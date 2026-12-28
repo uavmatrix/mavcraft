@@ -119,6 +119,11 @@
     "whatGripper": "ang gripper",
     "whatWinch": "ang winch"
   },
+  "gadget": {
+    "title": "Package delivery",
+    "addHint": "Bitawan ang package gamit ang gripper o winch",
+    "alreadyOpen": "Nasa view na ito na ang panel ng package delivery"
+  },
   "holdsFitted_one": "Winch hold ng 1 delivery ang naitakda para sa bilis ng winch ng sasakyang ito",
   "holdsFitted_other": "Winch hold ng {{count}} na delivery ang naitakda para sa bilis ng winch ng sasakyang ito",
   "table": {

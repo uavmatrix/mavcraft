@@ -119,6 +119,11 @@
     "whatGripper": "la pinza",
     "whatWinch": "el torno"
   },
+  "gadget": {
+    "title": "Entrega de paquetes",
+    "addHint": "Suelta un paquete con la pinza o el torno",
+    "alreadyOpen": "El panel de entrega de paquetes ya está en esta vista"
+  },
   "holdsFitted_one": "Esperas del torno de 1 entrega ajustadas a la velocidad del torno de este vehículo",
   "holdsFitted_many": "Esperas del torno de {{count}} entregas ajustadas a la velocidad del torno de este vehículo",
   "holdsFitted_other": "Esperas del torno de {{count}} entregas ajustadas a la velocidad del torno de este vehículo",

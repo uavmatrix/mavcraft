@@ -5568,9 +5568,9 @@
     }
   },
   "payload": {
-    "title": "Nyttolastkontroll",
+    "title": "Gimbal och kamera",
     "addHint": "Gimbal, kamera, zoom, foto och video",
-    "alreadyOpen": "Nyttolastpanelen är redan öppen",
+    "alreadyOpen": "Gimbal- och kamerapanelen finns redan i den här vyn",
     "remove": "Ta bort panel",
     "noVehicle": "Ingen farkost ansluten",
     "searching": "Letar efter gimbal och kamera…",

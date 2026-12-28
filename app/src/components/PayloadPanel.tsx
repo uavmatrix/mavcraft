@@ -1,4 +1,4 @@
-// Payload control gadget: aim the gimbal (pad, sliders, presets, follow or
+// Gimbal & camera gadget: aim the gimbal (pad, sliders, presets, follow or
 // lock, point at a map location) and run the camera (photo, video, mode,
 // zoom, focus, and the settings and storage its definition file describes). Lives in a gadget frame, so it is placed by the layout
 // manager, can be locked and popped out to the gadget board. Only what the

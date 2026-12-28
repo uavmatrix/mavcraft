@@ -119,6 +119,11 @@
     "whatGripper": "de grijper",
     "whatWinch": "de lier"
   },
+  "gadget": {
+    "title": "Pakketaflevering",
+    "addHint": "Een pakket loslaten met de grijper of de lier",
+    "alreadyOpen": "Het paneel voor pakketaflevering staat al in deze weergave"
+  },
   "holdsFitted_one": "Lierpauzes van 1 aflevering ingesteld voor de lierfsnelheid van dit voertuig",
   "holdsFitted_other": "Lierpauzes van {{count}} afleveringen ingesteld voor de lierfsnelheid van dit voertuig",
   "table": {

@@ -5544,9 +5544,9 @@
     }
   },
   "payload": {
-    "title": "Kontrol muatan",
+    "title": "Gimbal & kamera",
     "addHint": "Gimbal, kamera, zoom, foto dan video",
-    "alreadyOpen": "Panel muatan sudah terbuka",
+    "alreadyOpen": "Panel gimbal dan kamera sudah ada di tampilan ini",
     "remove": "Hapus panel",
     "noVehicle": "Tidak ada kendaraan terhubung",
     "searching": "Mencari gimbal dan kamera…",

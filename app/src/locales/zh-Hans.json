@@ -5539,9 +5539,9 @@
     }
   },
   "payload": {
-    "title": "载荷控制",
+    "title": "云台和相机",
     "addHint": "云台、相机、变焦、拍照和录像",
-    "alreadyOpen": "载荷面板已打开",
+    "alreadyOpen": "云台和相机面板已在此视图中",
     "remove": "移除面板",
     "noVehicle": "未连接飞行器",
     "searching": "正在查找云台和相机…",

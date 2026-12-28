@@ -119,6 +119,11 @@
     "whatGripper": "der Greifer",
     "whatWinch": "die Winde"
   },
+  "gadget": {
+    "title": "Paketlieferung",
+    "addHint": "Ein Paket mit Greifer oder Winde loslassen",
+    "alreadyOpen": "Das Paketlieferungspanel ist bereits in dieser Ansicht"
+  },
   "holdsFitted_one": "Winden-Haltezeiten von 1 Lieferung für die Windengeschwindigkeit dieses Fluggeräts gesetzt",
   "holdsFitted_other": "Winden-Haltezeiten von {{count}} Lieferungen für die Windengeschwindigkeit dieses Fluggeräts gesetzt",
   "table": {

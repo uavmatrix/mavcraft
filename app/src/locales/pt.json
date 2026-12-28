@@ -5628,9 +5628,9 @@
     "messages_many": "{{count}} mensagens"
   },
   "payload": {
-    "title": "Controle de carga",
+    "title": "Gimbal e câmera",
     "addHint": "Gimbal, câmera, zoom, foto e vídeo",
-    "alreadyOpen": "O painel de carga já está aberto",
+    "alreadyOpen": "O painel de gimbal e câmera já está nesta visualização",
     "remove": "Remover painel",
     "noVehicle": "Nenhum veículo conectado",
     "searching": "Procurando gimbal e câmera…",

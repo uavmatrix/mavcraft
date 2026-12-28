@@ -119,6 +119,11 @@
     "whatGripper": "夾爪",
     "whatWinch": "絞車"
   },
+  "gadget": {
+    "title": "包裹投遞",
+    "addHint": "用夾爪或絞車釋放包裹",
+    "alreadyOpen": "包裹投遞面板已在此畫面上"
+  },
   "holdsFitted_other": "已依此飛行器的絞車速度設定 {{count}} 次投遞的絞車停留時間",
   "table": {
     "name": "投遞 · {{method}}",

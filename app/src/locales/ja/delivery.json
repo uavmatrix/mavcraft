@@ -119,6 +119,11 @@
     "whatGripper": "グリッパー",
     "whatWinch": "ウインチ"
   },
+  "gadget": {
+    "title": "パッケージ配送",
+    "addHint": "グリッパーまたはウインチで荷物を解放します",
+    "alreadyOpen": "パッケージ配送パネルはすでにこの表示にあります"
+  },
   "holdsFitted_other": "この機体のウインチ速度に合わせて設定された、{{count}}件の配送のウインチ保持時間",
   "table": {
     "name": "配送 · {{method}}",
