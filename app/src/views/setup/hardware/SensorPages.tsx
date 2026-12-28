@@ -18,7 +18,7 @@ import { ParamNumber, ParamSelect, ParamSeg, SectionTitle, useParam } from "../.
 import { Lead } from "../common";
 import { MetaParam, usePx4MetaLoaded } from "../px4/MetaParam";
 import { QuickPx4 } from "../px4/SensorPages";
-import { fetchAdded, fmt, namedOptions, Notice, Stat, StatStrip } from "./common";
+import { fetchAdded, fmt, namedOptions, Notice, Stat, StatStrip, useAdded } from "./common";
 import { arrow, isolate } from "../../../lib/bidi";
 
 // ---------------------------------------------------------------- airspeed
@@ -145,6 +145,8 @@ function Px4AirspeedPage({ airspeed, diff }: { airspeed: number; diff: number })
 
 // ------------------------------------------------------------ optical flow
 
+/** What ArduPilot adds once a type is picked. */
+const FLOW_PARAMS = ["FLOW_FXSCALER", "FLOW_FYSCALER", "FLOW_ORIENT_YAW", "FLOW_POS_X", "FLOW_POS_Y", "FLOW_POS_Z", "FLOW_ADDR"];
 const FLOW_KEYS = [
   "OPTICAL_FLOW.quality",
   "OPTICAL_FLOW.flow_rate_x",
@@ -160,6 +162,7 @@ export function FlowPage() {
   const { t } = useTranslation();
   const px4 = useApp((s) => s.t?.firmware === "px4");
   const type = useParam("FLOW_TYPE");
+  useAdded(!px4 && !!type, FLOW_PARAMS);
   const [live, setLive] = useState({
     q: NaN,
     fx: NaN,

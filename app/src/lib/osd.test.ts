@@ -6,6 +6,7 @@ import {
   itemWidth,
   moveItem,
   osdState,
+  osdUnread,
   overlaps,
   pendingWrites,
   screenGrid,
@@ -150,5 +151,18 @@ describe("osd spans", () => {
   it("doesn't flag the default compass and battery-used positions", () => {
     const items = screenItems(params({ ...item(1, "COMPASS", 1, 15, 3), ...item(1, "BATUSED", 1, 23, 3) }), 1);
     expect(overlaps(items).size).toBe(0);
+  });
+});
+
+describe("osdUnread", () => {
+  it("knows when the vehicle has screens or items that were never read", () => {
+    expect(osdUnread(params({ OSD_TYPE: 0 }))).toBe(false);
+    // Just switched on: ArduPilot lists the screens only now.
+    expect(osdUnread(params({ OSD_TYPE: 5 }))).toBe(true);
+    const one = { OSD_TYPE: 5, OSD1_ENABLE: 1, OSD1_ALTITUDE_EN: 1, OSD2_ENABLE: 0 };
+    expect(osdUnread(params(one))).toBe(false);
+    // The same for the items of a screen that was just switched on.
+    expect(osdUnread(params({ ...one, OSD2_ENABLE: 1 }))).toBe(true);
+    expect(osdUnread(params({ ...one, OSD2_ENABLE: 1, OSD2_ALTITUDE_EN: 1 }))).toBe(false);
   });
 });

@@ -32,7 +32,7 @@ import {
 } from "../../../lib/remoteId";
 import { Lead } from "../common";
 import { MetaParam, usePx4MetaLoaded } from "../px4/MetaParam";
-import { Notice } from "./common";
+import { Notice, useAdded } from "./common";
 
 const REGIONS: Region[] = ["faa", "eu", "other"];
 const SOURCES: LocationSource[] = ["live", "takeoff", "fixed"];
@@ -72,9 +72,13 @@ function Status() {
   );
 }
 
+/** What ArduPilot adds once Remote ID is on. */
+const DID_PARAMS = ["DID_MAVPORT", "DID_CANDRIVER", "DID_OPTIONS", "DID_BARO_ACC"];
+
 function ApParams() {
   const { t } = useTranslation();
   const enable = useParam("DID_ENABLE");
+  useAdded(!!enable, DID_PARAMS);
   const options = useParam("DID_OPTIONS");
   const port = useParam("DID_MAVPORT");
   const can = useParam("DID_CANDRIVER");
