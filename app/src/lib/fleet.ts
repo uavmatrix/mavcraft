@@ -1028,11 +1028,13 @@ async function onEvent(e: CoreEvent) {
       // main window's cleared or kept plan from there.
       const keepMission = keepPlanOnSwitch(s.missionDirty);
       // Clear at once: the new vehicle's parameters may arrive while the
-      // modes and messages below are still loading.
+      // modes and messages below are still loading, and the old vehicle's
+      // messages must not be taken for the new one's.
       s.set({
         vehicleSeen: true,
         vehicleLost: false,
         t: null,
+        messages: [],
         params: {},
         paramsChanged: {},
         paramEdits: {},

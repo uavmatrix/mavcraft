@@ -1040,9 +1040,9 @@ export const useApp = create<AppStore>((set, get) => ({
 // The Messages panel lists every autopilot text as it comes.
 useApp.subscribe((s, prev) => {
   // Id 0 is no vehicle (telemetry not filled in yet): never list "Vehicle 0". Texts often come
-  // before the telemetry, after a switch and at the start: the fleet list knows the vehicle by then,
-  // or they get it with the first telemetry.
-  if (s.messages !== prev.messages || (s.t?.sysid && !prev.t?.sysid)) syncAutopilot(s.messages, s.t?.sysid || shownVehicle());
+  // before the telemetry, after a switch and at the start: the fleet list knows the vehicle by then
+  // (and a late frame may still be the previous one's), or they get it with the first telemetry.
+  if (s.messages !== prev.messages || (s.t?.sysid && !prev.t?.sysid)) syncAutopilot(s.messages, shownVehicle() ?? (s.t?.sysid || null));
 });
 
 export const useVehicle = <T,>(sel: (t: Telemetry) => T, fallback: T): T =>

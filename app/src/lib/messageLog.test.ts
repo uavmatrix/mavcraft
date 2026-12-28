@@ -77,6 +77,14 @@ describe("the vehicle of an autopilot text", () => {
     expect(sysids()).toEqual([2]);
   });
 
+  it("is the one switched to, even with a late frame of the previous one", () => {
+    useApp.setState({ t: { sysid: 1 } as Telemetry });
+    setShownVehicle(() => 2);
+    useApp.setState({ messages: [text("Frame: QUAD/PLUS")] });
+    useApp.setState({ t: { sysid: 2 } as Telemetry });
+    expect(sysids()).toEqual([2]);
+  });
+
   it("is filled in with the first telemetry when it wasn't known", () => {
     const own = { severity: 6, text: "Copter 5: Ready", t_ms: Date.now(), from: { sysid: 5, text: "Ready" } };
     useApp.setState({ messages: [text("Frame: QUAD/PLUS"), own] });
