@@ -36,7 +36,7 @@ import { core } from "../lib/core";
 import { run } from "../lib/actions";
 import { goView } from "../lib/calCancel";
 import { useApp } from "../lib/store";
-import { setTakeoffHeight, useTakeoffHeight } from "../lib/takeoffHeight";
+import { planesOf, setTakeoffHeight, useTakeoffHeight } from "../lib/takeoffHeight";
 import { jobLabel,
   PALETTE,
   jobCounts,
@@ -482,6 +482,7 @@ function PreviewDialog({ action, targets, opts }: { action: ActionKind; targets:
   const settings = useApp((s) => s.settings);
   const setSettings = useApp((s) => s.setSettings);
   const takeoffAlt = useTakeoffHeight(targets);
+  const planeTakeoffAlt = useTakeoffHeight(planesOf(targets));
   const all = useFleet((f) => f.vehicles);
   const modes = useFleet((f) => f.modes);
   const [mode, setMode] = useState(opts.mode ?? "");
@@ -500,6 +501,7 @@ function PreviewDialog({ action, targets, opts }: { action: ActionKind; targets:
     mode,
     stagger,
     takeoffAlt,
+    planeTakeoffAlt,
     takeoffStep: vehicles.length > 1 ? settings.takeoffStep : 0,
     rtlBase: settings.rtlBase,
     rtlStep: settings.rtlStep,

@@ -14,7 +14,7 @@ import { guard } from "./safety";
 import { makeActive, useFleet, vehicleName } from "./fleet";
 import type { ActionKind } from "./fleetPlan";
 import { useApp } from "./store";
-import { takeoffHeight } from "./takeoffHeight";
+import { forgetTakeoffHeight, takeoffHeight } from "./takeoffHeight";
 import { modeLabelOf } from "./modeLabel";
 import { armsAndTakesOffInOneStep } from "./heli";
 
@@ -146,6 +146,11 @@ export async function armFirstGo(): Promise<boolean> {
   // The height on the slide, not one that arrives while it runs.
   const alt = a.alt ?? takeoffHeight([a.sysid]);
   if (!(await toTarget(a))) return false;
+  // Made active, the plane turned out to have another height: show it, for the operator to slide to that.
+  if (a.intent === "takeoff" && alt !== (a.alt ?? takeoffHeight([a.sysid]))) {
+    useArmFirst.setState({ busy: false });
+    return false;
+  }
   // Checked again now the target is active, with its parameters: a heli
   // can't arm and lift off in one go (its RC motor interlock does the run-up).
   const app = useApp.getState();
@@ -163,6 +168,7 @@ export async function armFirstGo(): Promise<boolean> {
       return false;
     }
     closeArmFirst();
+    if (a.intent === "takeoff") forgetTakeoffHeight(a.sysid);
     useApp.getState().toast("ok", i18n.t(a.intent === "takeoff" ? "armFirst.done.takeoff" : "armFirst.done.mission", { alt: fmtAlt(alt) }));
     return true;
   } catch (e) {

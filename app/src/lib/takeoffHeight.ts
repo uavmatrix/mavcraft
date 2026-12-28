@@ -12,29 +12,41 @@ import { useApp } from "./store";
 export const PLANE_TAKEOFF_ALT = 50;
 
 /**
- * Heights typed for planes and not flown yet, m, by system id. The takeoff sets
- * the plane's TKOFF_ALT; once that has changed (`was`), the plane's value counts again.
+ * Heights typed for planes and not flown yet, m, by system id. The takeoff sets the
+ * plane's TKOFF_ALT; once that has changed from what it `was` (null: not known
+ * yet), the plane's value counts again.
  */
-type Picked = Record<number, { alt: number; was: number }>;
+type Picked = Record<number, { alt: number; was: number | null }>;
 const usePicked = create<Picked>(() => ({}));
 
 type App = Pick<ReturnType<typeof useApp.getState>, "t" | "profile" | "params" | "paramsOf" | "settings">;
 
-/** The plane's own takeoff height, or null for a vehicle that takes off to the app's. */
-function ownHeight(app: App, vehicles: FleetVehicle[], sysid: number): number | null {
+/** The vehicle takes off in ArduPlane's TAKEOFF mode, to its own TKOFF_ALT. */
+function isPlane(app: App, vehicles: FleetVehicle[], sysid: number): boolean {
   const cmds = (app.t?.sysid === sysid ? app.profile?.commands : undefined) ?? vehicles.find((v) => v.sysid === sysid)?.commands;
-  if (cmds?.takeoff !== "plane_takeoff_mode") return null;
-  const own = app.paramsOf === sysid ? app.params.TKOFF_ALT?.value : undefined;
-  return own !== undefined && own >= 1 ? own : PLANE_TAKEOFF_ALT;
+  return cmds?.takeoff === "plane_takeoff_mode";
 }
 
-/** One height for all of `sysids`: the highest of their own when they are all fixed-wing planes, else the app's. */
+/** The plane's own TKOFF_ALT, or null while it isn't known. */
+function ownHeight(app: App, vehicles: FleetVehicle[], sysid: number): number | null {
+  const own = app.paramsOf === sysid ? app.params.TKOFF_ALT?.value : vehicles.find((v) => v.sysid === sysid)?.takeoff_alt;
+  return own != null && own >= 1 ? own : null;
+}
+
+/** The height one plane is offered: typed, its own, or ArduPlane's default. */
+function planeHeight(app: App, vehicles: FleetVehicle[], picked: Picked, sysid: number): number {
+  const own = ownHeight(app, vehicles, sysid);
+  const typed = picked[sysid];
+  return typed && (typed.was === null || typed.was === own) ? typed.alt : (own ?? PLANE_TAKEOFF_ALT);
+}
+
+/**
+ * One height for all of `sysids`: the app's, or for planes alone the highest of
+ * theirs, so that none climbs lower than it is set to and a group can be spaced from there.
+ */
 function heightOf(app: App, vehicles: FleetVehicle[], picked: Picked, sysids: number[]): number {
-  const own = sysids.map((s) => {
-    const h = ownHeight(app, vehicles, s);
-    return h !== null && picked[s]?.was === h ? picked[s].alt : h;
-  });
-  return own.length && own.every((h) => h !== null) ? Math.max(...(own as number[])) : app.settings.takeoffAlt;
+  const planes = sysids.filter((s) => isPlane(app, vehicles, s));
+  return planes.length && planes.length === sysids.length ? Math.max(...planes.map((s) => planeHeight(app, vehicles, picked, s))) : app.settings.takeoffAlt;
 }
 
 /** The takeoff height (m above home) to offer for `sysids`; the active vehicle when left out. */
@@ -54,7 +66,19 @@ export function useTakeoffHeight(sysids?: number[]): number {
 export function setTakeoffHeight(alt: number, sysids?: number[]) {
   const app = useApp.getState();
   const ids = sysids ?? (app.t ? [app.t.sysid] : []);
-  const own = ids.map((s) => ownHeight(app, useFleet.getState().vehicles, s));
-  if (own.length && own.every((h) => h !== null)) usePicked.setState(Object.fromEntries(ids.map((s, i) => [s, { alt, was: own[i] as number }])));
+  const vehicles = useFleet.getState().vehicles;
+  if (ids.length && ids.every((s) => isPlane(app, vehicles, s))) usePicked.setState(Object.fromEntries(ids.map((s) => [s, { alt, was: ownHeight(app, vehicles, s) }])));
   else app.setSettings({ takeoffAlt: alt });
+}
+
+/** Flown: the plane has the typed height as its own now. */
+export function forgetTakeoffHeight(sysid: number) {
+  usePicked.setState(({ [sysid]: _, ...rest }) => rest, true);
+}
+
+/** The planes among `sysids`: what a group with other vehicles in it needs a height of its own for. */
+export function planesOf(sysids: number[]): number[] {
+  const app = useApp.getState();
+  const vehicles = useFleet.getState().vehicles;
+  return sysids.filter((s) => isPlane(app, vehicles, s));
 }

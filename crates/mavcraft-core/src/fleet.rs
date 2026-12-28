@@ -396,6 +396,9 @@ pub struct FleetVehicle {
     /// What Return, Land, Hold, Mission and Takeoff do on this vehicle, as
     /// the core will send them. The UI previews from this, never its own guess.
     pub commands: Commands,
+    /// ArduPlane's own takeoff height (`TKOFF_ALT`, m), when its parameters
+    /// were loaded while it was the active vehicle.
+    pub takeoff_alt: Option<f32>,
     pub active: bool,
     /// The link it is heard on (URL).
     pub link: String,
@@ -1559,6 +1562,9 @@ impl Gcs {
                         orbit: autopilot::orbit_method_now(kind, t.vtol_state),
                         ..kind.commands()
                     },
+                    takeoff_alt: (e.params.as_ref())
+                        .and_then(|p| p.get(crate::gcs::PLANE_TAKEOFF_ALT))
+                        .map(|p| p.value as f32),
                     active: *sys == active,
                     link: e.link_url.clone(),
                     sim: pinned.get(&e.link_url) == Some(sys),

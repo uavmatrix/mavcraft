@@ -6,11 +6,12 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: (...a: unknown[]) => invoke(...
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) }));
 
 import type { FleetVehicle, Param, Telemetry, VehicleCommands, VehicleProfile } from "./core";
-import { armFirstGo, changeMode, closeArmFirst, openArmFirst, takeoffOrArm } from "./armFirst";
+import { armFirstGo, changeMode, closeArmFirst, openArmFirst, takeoffOrArm, useArmFirst } from "./armFirst";
 import { useFleet } from "./fleet";
+import { planAction } from "./fleetPlan";
 import { answer } from "./safety";
 import { useApp } from "./store";
-import { setTakeoffHeight, takeoffHeight } from "./takeoffHeight";
+import { planesOf, setTakeoffHeight, takeoffHeight } from "./takeoffHeight";
 import table from "./vehicleCommands.fixture.json";
 
 const commands = (cls: "plane" | "copter", vtol = "no") => table.find((r) => r.firmware === "ardupilot" && r.class === cls && r.vtol === vtol)!.commands as VehicleCommands;
@@ -26,13 +27,13 @@ function active(cls: "plane" | "copter", own: number | null = null, sysid = 1, v
     paramsOf: own === null ? null : sysid,
   });
 }
-const fleet = (...vs: [number, "plane" | "copter"][]) => useFleet.setState({ vehicles: vs.map(([sysid, cls]) => ({ sysid, class: cls, commands: commands(cls) }) as FleetVehicle) });
+const fleet = (...vs: [number, "plane" | "copter", number?][]) => useFleet.setState({ vehicles: vs.map(([sysid, cls, takeoff_alt]) => ({ sysid, class: cls, takeoff_alt, armed: false, commands: commands(cls) }) as FleetVehicle) });
 const climbedTo = () => invoke.mock.calls.filter((c) => c[0] === "arm_and_takeoff" || c[0] === "takeoff").map((c) => (c[1] as { alt: number }).alt);
 
 let id = 100; // A new system id per test: typed heights are kept per vehicle.
 beforeEach(() => {
   id++;
-  invoke.mockClear();
+  invoke.mockReset();
   closeArmFirst();
   useApp.getState().setSettings({ takeoffAlt: 10 });
   useFleet.setState({ vehicles: [] });
@@ -81,6 +82,40 @@ describe("takeoff height", () => {
     expect(takeoffHeight()).toBe(70);
   });
 
+  it("typed while the plane's parameters were on their way: not replaced when they arrive", () => {
+    active("plane", null, id);
+    setTakeoffHeight(80);
+    active("plane", 60, id);
+    expect(takeoffHeight()).toBe(80);
+  });
+
+  /** Another vehicle of the fleet: a plane that turns out to be set to 120 m once it is active. */
+  function otherPlane(known?: number) {
+    active("copter", null, id);
+    fleet([id, "copter"], [id + 1000, "plane", known]);
+    invoke.mockImplementation(async (cmd) => {
+      if (cmd === "set_active") active("plane", 120, id + 1000);
+      return null;
+    });
+    openArmFirst({ intent: "takeoff", sysid: id + 1000 });
+  }
+
+  it("of a plane that isn't the active vehicle: its own too, and the slide sends that", async () => {
+    otherPlane(120);
+    expect(takeoffHeight([id + 1000])).toBe(120);
+    expect(await armFirstGo()).toBe(true);
+    expect(climbedTo()).toEqual([120]);
+  });
+
+  it("another height once the plane is active: shown first, nothing is sent", async () => {
+    otherPlane();
+    expect(await armFirstGo()).toBe(false);
+    expect(useArmFirst.getState()).toMatchObject({ busy: false, error: null });
+    expect(climbedTo()).toEqual([]);
+    expect(await armFirstGo()).toBe(true);
+    expect(climbedTo()).toEqual([120]);
+  });
+
   it("typed for a copter: the app's height", () => {
     active("copter", null, id);
     setTakeoffHeight(15);
@@ -95,11 +130,17 @@ describe("takeoff height", () => {
     expect(climbedTo()).toEqual([25]);
   });
 
-  it("several vehicles: the highest of the planes' own, or the app's when there is a copter among them", () => {
-    active("plane", 80, id);
-    fleet([id, "plane"], [id + 1000, "plane"]);
-    expect(takeoffHeight([id, id + 1000])).toBe(80);
-    fleet([id, "plane"], [id + 1000, "copter"]);
-    expect(takeoffHeight([id, id + 1000])).toBe(10);
+  it("several planes: the highest of their own, so that they can be spaced from there", () => {
+    active("plane", 30, id);
+    fleet([id, "plane", 30], [id + 1000, "plane", 120]);
+    expect(takeoffHeight([id, id + 1000])).toBe(120);
+  });
+
+  it("planes and copters together: the app's height, and the planes' own for the planes", () => {
+    active("copter", null, id);
+    fleet([id, "copter"], [id + 1000, "plane", 60], [id + 2000, "plane", 90]);
+    const all = [id, id + 1000, id + 2000];
+    const plan = planAction("takeoff", useFleet.getState().vehicles, { takeoffAlt: takeoffHeight(all), planeTakeoffAlt: takeoffHeight(planesOf(all)), takeoffStep: 3 });
+    expect(plan.rows.map((r) => r.alt)).toEqual([10, 93, 96]);
   });
 });
