@@ -45,6 +45,7 @@
   "codeHint": "Εγκρίνετε μόνο το αίτημα που εμφανίζει αυτόν τον κωδικό. Τα ονόματα μπορούν να πλαστογραφηθούν.",
   "tabNearby": "Τοπικά",
   "tabNearbyHint": "USB, ραδιόφωνο, Wi-Fi",
+  "tabNearbyHintMobile": "Wi-Fi, UDP, TCP",
   "tabUavcast": "{{brand}} 4G/5G",
   "tabUavcastHint": "Μέσω internet",
   "cameraLabel": "{{drone}} · Κάμερα {{n}}",

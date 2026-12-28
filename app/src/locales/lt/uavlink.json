@@ -45,6 +45,7 @@
   "codeHint": "Leiskite tik prašymą, kuriame rodomas šis kodas. Pavadinimai gali būti suklastoti.",
   "tabNearby": "Vietinis",
   "tabNearbyHint": "USB, radijas, Wi-Fi",
+  "tabNearbyHintMobile": "Wi-Fi, UDP, TCP",
   "tabUavcast": "{{brand}} 4G/5G",
   "tabUavcastHint": "Per internetą",
   "cameraLabel": "{{drone}} · Kamera {{n}}",

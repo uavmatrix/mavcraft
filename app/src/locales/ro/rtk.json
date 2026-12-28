@@ -119,6 +119,7 @@
     "other": "Altele"
   },
   "pageLead": "Corecții de la un server NTRIP sau de la o stație de bază pe un port serial, trimise fiecărui vehicul conectat. Configurează-le înainte de a te conecta; continuă să ruleze în zbor.",
+  "pageLeadMobile": "Corecții de la un server NTRIP, trimise fiecărui vehicul conectat. Configurează-le înainte de a te conecta; continuă să ruleze în zbor.",
   "chip": {
     "label": "RTK",
     "title": "Apasă ca să deschizi corecțiile RTK în Configurare",

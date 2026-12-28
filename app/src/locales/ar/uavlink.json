@@ -45,6 +45,7 @@
   "codeHint": "اسمح فقط بالطلب الذي يُظهر هذا الرمز. يمكن تزوير الأسماء.",
   "tabNearby": "محلي",
   "tabNearbyHint": "USB، راديو، واي فاي",
+  "tabNearbyHintMobile": "واي فاي، UDP، TCP",
   "tabUavcast": "{{brand}} 4G/5G",
   "tabUavcastHint": "عبر الإنترنت",
   "cameraLabel": "{{drone}} · الكاميرا {{n}}",

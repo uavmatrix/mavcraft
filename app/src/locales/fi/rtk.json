@@ -117,6 +117,7 @@
     "other": "Muut"
   },
   "pageLead": "Korjaukset NTRIP-casterilta tai sarjaporttiin kytketyltä tukiasemalta, lähetetään jokaiselle yhdistetylle alukselle. Määritä ne ennen yhdistämistä; ne jatkuvat lennon aikana.",
+  "pageLeadMobile": "Korjaukset NTRIP-casterilta, lähetetään jokaiselle yhdistetylle alukselle. Määritä ne ennen yhdistämistä; ne jatkuvat lennon aikana.",
   "chip": {
     "label": "RTK",
     "title": "Avaa RTK-korjaukset Asetuksissa napsauttamalla",

@@ -117,6 +117,7 @@
     "other": "Diğer"
   },
   "pageLead": "Bir NTRIP caster'dan veya seri porttaki bir baz istasyonundan gelen düzeltmeler, bağlı her araca gönderilir. Bağlanmadan önce ayarlayın; uçuşta çalışmaya devam eder.",
+  "pageLeadMobile": "Bir NTRIP caster'dan gelen düzeltmeler, bağlı her araca gönderilir. Bağlanmadan önce ayarlayın; uçuşta çalışmaya devam eder.",
   "chip": {
     "label": "RTK",
     "title": "Kurulum'da RTK düzeltmelerini açmak için tıklayın",

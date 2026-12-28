@@ -117,6 +117,7 @@
     "other": "Lain-lain"
   },
   "pageLead": "Pembetulan daripada caster NTRIP atau stesen pangkalan pada port bersiri, dihantar ke setiap kenderaan yang bersambung. Sediakan sebelum menyambung; ia terus berjalan semasa penerbangan.",
+  "pageLeadMobile": "Pembetulan daripada caster NTRIP, dihantar ke setiap kenderaan yang bersambung. Sediakan sebelum menyambung; ia terus berjalan semasa penerbangan.",
   "chip": {
     "label": "RTK",
     "title": "Klik untuk membuka pembetulan RTK dalam Persediaan",

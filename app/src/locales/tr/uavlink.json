@@ -45,6 +45,7 @@
   "codeHint": "Yalnızca bu kodu gösteren isteğe izin verin. Adlar taklit edilebilir.",
   "tabNearby": "Yerel",
   "tabNearbyHint": "USB, telsiz, Wi-Fi",
+  "tabNearbyHintMobile": "Wi-Fi, UDP, TCP",
   "tabUavcast": "{{brand}} 4G/5G",
   "tabUavcastHint": "İnternet üzerinden",
   "cameraLabel": "{{drone}} · Kamera {{n}}",

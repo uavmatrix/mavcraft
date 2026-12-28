@@ -121,6 +121,7 @@
     "other": "Inne"
   },
   "pageLead": "Poprawki z castera NTRIP lub stacji bazowej na porcie szeregowym, wysyłane do każdego połączonego pojazdu. Skonfiguruj je przed połączeniem; działają dalej w locie.",
+  "pageLeadMobile": "Poprawki z castera NTRIP, wysyłane do każdego połączonego pojazdu. Skonfiguruj je przed połączeniem; działają dalej w locie.",
   "chip": {
     "label": "RTK",
     "title": "Kliknij, aby otworzyć poprawki RTK w Konfiguracji",

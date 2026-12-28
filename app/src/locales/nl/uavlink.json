@@ -45,6 +45,7 @@
   "codeHint": "Sta alleen het verzoek met deze code toe. Namen kunnen worden vervalst.",
   "tabNearby": "Lokaal",
   "tabNearbyHint": "USB, radio, wifi",
+  "tabNearbyHintMobile": "Wifi, UDP, TCP",
   "tabUavcast": "{{brand}} 4G/5G",
   "tabUavcastHint": "Via internet",
   "cameraLabel": "{{drone}} · Camera {{n}}",

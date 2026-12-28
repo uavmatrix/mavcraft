@@ -45,6 +45,7 @@
   "codeHint": "Chỉ cho phép yêu cầu hiển thị mã này. Tên có thể bị giả mạo.",
   "tabNearby": "Cục bộ",
   "tabNearbyHint": "USB, radio, Wi-Fi",
+  "tabNearbyHintMobile": "Wi-Fi, UDP, TCP",
   "tabUavcast": "{{brand}} 4G/5G",
   "tabUavcastHint": "Qua internet",
   "cameraLabel": "{{drone}} · Camera {{n}}",

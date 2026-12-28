@@ -45,6 +45,7 @@
   "codeHint": "Csak azt a kérést engedélyezze, amelyen ez a kód látszik. A nevek hamisíthatók.",
   "tabNearby": "Helyi",
   "tabNearbyHint": "USB, rádió, Wi-Fi",
+  "tabNearbyHintMobile": "Wi-Fi, UDP, TCP",
   "tabUavcast": "{{brand}} 4G/5G",
   "tabUavcastHint": "Interneten át",
   "cameraLabel": "{{drone}} · {{n}}. kamera",

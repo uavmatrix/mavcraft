@@ -119,6 +119,7 @@
     "other": "Altro"
   },
   "pageLead": "Correzioni da un caster NTRIP o da una stazione base su una porta seriale, inviate a ogni veicolo connesso. Configurale prima di connetterti; restano attive in volo.",
+  "pageLeadMobile": "Correzioni da un caster NTRIP, inviate a ogni veicolo connesso. Configurale prima di connetterti; restano attive in volo.",
   "chip": {
     "label": "RTK",
     "title": "Clicca per aprire le correzioni RTK in Configurazione",

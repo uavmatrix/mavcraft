@@ -117,6 +117,7 @@
     "other": "Khác"
   },
   "pageLead": "Hiệu chỉnh từ NTRIP caster hoặc trạm gốc trên cổng nối tiếp, gửi tới mọi phương tiện đang kết nối. Thiết lập trước khi kết nối; chúng vẫn chạy khi bay.",
+  "pageLeadMobile": "Hiệu chỉnh từ NTRIP caster, gửi tới mọi phương tiện đang kết nối. Thiết lập trước khi kết nối; chúng vẫn chạy khi bay.",
   "chip": {
     "label": "RTK",
     "title": "Nhấp để mở hiệu chỉnh RTK trong Thiết lập",

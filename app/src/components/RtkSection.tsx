@@ -14,6 +14,7 @@ import { fixedCount, isStale, rateText, refreshRtk, rtcmKind, rtkStateText, sort
 import { Row, SectionTitle } from "./ParamControls";
 import { isolate } from "../lib/bidi";
 import { leftNumber } from "../lib/typedNumber";
+import { isMobile } from "../lib/platform";
 
 const FIX_CLASS: Record<FixKind | "lost", string> = {
   fixed: "bg-ok/15 text-ok border-ok/40",
@@ -59,21 +60,25 @@ export function RtkSection() {
 function RtkSetup() {
   const { t } = useTranslation();
   const p = useRtkPrefs();
-  const source = sourceFrom(p);
+  // Phones and tablets have no serial port for a base station: a caster only.
+  const kind = isMobile ? "ntrip" : p.kind;
+  const source = sourceFrom({ ...p, kind });
   const [busy, setBusy] = useState(false);
   return (
     <>
-      <Row label={t("rtk.source")}>
-        <div className="seg">
-          <button data-on={p.kind === "ntrip"} onClick={() => p.set({ kind: "ntrip" })}>
-            {t("rtk.ntrip")}
-          </button>
-          <button data-on={p.kind === "serial"} onClick={() => p.set({ kind: "serial" })}>
-            {t("rtk.serialBase")}
-          </button>
-        </div>
-      </Row>
-      {p.kind === "ntrip" ? <NtripForm /> : <SerialForm />}
+      {!isMobile && (
+        <Row label={t("rtk.source")}>
+          <div className="seg">
+            <button data-on={kind === "ntrip"} onClick={() => p.set({ kind: "ntrip" })}>
+              {t("rtk.ntrip")}
+            </button>
+            <button data-on={kind === "serial"} onClick={() => p.set({ kind: "serial" })}>
+              {t("rtk.serialBase")}
+            </button>
+          </div>
+        </Row>
+      )}
+      {kind === "ntrip" ? <NtripForm /> : <SerialForm />}
       <div className="px-3 py-2">
         <button
           className="btn btn-primary w-full h-8 gap-1.5"
@@ -88,7 +93,7 @@ function RtkSetup() {
           <Play size={13} />
           {t("rtk.start")}
         </button>
-        {!source && p.kind === "serial" && p.serialPort && p.baseMode === "fixed" && (
+        {!source && kind === "serial" && p.serialPort && p.baseMode === "fixed" && (
           <p className="pt-1.5 text-[10.5px] text-warn">{t("rtk.fixedNeedsPos")}</p>
         )}
         <p className="pt-1.5 text-[10.5px] text-dim">{t("rtk.help")}</p>

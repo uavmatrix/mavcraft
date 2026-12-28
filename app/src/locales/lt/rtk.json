@@ -121,6 +121,7 @@
     "other": "Kita"
   },
   "pageLead": "Pataisos iš NTRIP serverio arba bazinės stoties per nuoseklųjį prievadą, siunčiamos į kiekvieną prijungtą aparatą. Nustatykite jas prieš prisijungdami; jos veikia ir skrydžio metu.",
+  "pageLeadMobile": "Pataisos iš NTRIP serverio, siunčiamos į kiekvieną prijungtą aparatą. Nustatykite jas prieš prisijungdami; jos veikia ir skrydžio metu.",
   "chip": {
     "label": "RTK",
     "title": "Spustelėkite, kad atidarytumėte RTK pataisas Sąrankoje",

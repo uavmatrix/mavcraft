@@ -45,6 +45,7 @@
   "codeHint": "Payagan lang ang request na nagpapakita ng code na ito. Maaaring pekein ang mga pangalan.",
   "tabNearby": "Lokal",
   "tabNearbyHint": "USB, radyo, Wi-Fi",
+  "tabNearbyHintMobile": "Wi-Fi, UDP, TCP",
   "tabUavcast": "{{brand}} 4G/5G",
   "tabUavcastHint": "Sa internet",
   "cameraLabel": "{{drone}} · Camera {{n}}",

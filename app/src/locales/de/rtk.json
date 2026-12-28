@@ -117,6 +117,7 @@
     "other": "Sonstiges"
   },
   "pageLead": "Korrekturen von einem NTRIP-Caster oder einer Basisstation an einem seriellen Port, gesendet an jedes verbundene Fahrzeug. Vor dem Verbinden einrichten; sie laufen im Flug weiter.",
+  "pageLeadMobile": "Korrekturen von einem NTRIP-Caster, gesendet an jedes verbundene Fahrzeug. Vor dem Verbinden einrichten; sie laufen im Flug weiter.",
   "chip": {
     "label": "RTK",
     "title": "Klicken, um RTK-Korrekturen im Setup zu öffnen",

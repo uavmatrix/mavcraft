@@ -45,6 +45,7 @@
   "codeHint": "อนุญาตเฉพาะคำขอที่แสดงรหัสนี้ ชื่อสามารถปลอมได้",
   "tabNearby": "ในพื้นที่",
   "tabNearbyHint": "USB วิทยุ Wi-Fi",
+  "tabNearbyHintMobile": "Wi-Fi, UDP, TCP",
   "tabUavcast": "{{brand}} 4G/5G",
   "tabUavcastHint": "ผ่านอินเทอร์เน็ต",
   "cameraLabel": "{{drone}} · กล้อง {{n}}",

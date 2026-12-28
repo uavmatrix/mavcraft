@@ -45,6 +45,7 @@
   "codeHint": "אשרו רק בקשה שמציגה את הקוד הזה. שמות ניתנים לזיוף.",
   "tabNearby": "מקומי",
   "tabNearbyHint": "USB, רדיו, Wi-Fi",
+  "tabNearbyHintMobile": "Wi-Fi, UDP, TCP",
   "tabUavcast": "{{brand}} 4G/5G",
   "tabUavcastHint": "דרך האינטרנט",
   "cameraLabel": "{{drone}} · מצלמה {{n}}",

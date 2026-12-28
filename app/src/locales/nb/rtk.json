@@ -117,6 +117,7 @@
     "other": "Annet"
   },
   "pageLead": "Korreksjoner fra en NTRIP-caster eller en basestasjon på en serieport, sendt til alle tilkoblede fartøy. Sett dem opp før du kobler til; de fortsetter å kjøre under flygingen.",
+  "pageLeadMobile": "Korreksjoner fra en NTRIP-caster, sendt til alle tilkoblede fartøy. Sett dem opp før du kobler til; de fortsetter å kjøre under flygingen.",
   "chip": {
     "label": "RTK",
     "title": "Klikk for å åpne RTK-korreksjoner i Oppsett",

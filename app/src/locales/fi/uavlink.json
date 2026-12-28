@@ -45,6 +45,7 @@
   "codeHint": "Hyväksy vain pyyntö, joka näyttää tämän koodin. Nimiä voi väärentää.",
   "tabNearby": "Paikallinen",
   "tabNearbyHint": "USB, radio, Wi-Fi",
+  "tabNearbyHintMobile": "Wi-Fi, UDP, TCP",
   "tabUavcast": "{{brand}} 4G/5G",
   "tabUavcastHint": "Internetin yli",
   "cameraLabel": "{{drone}} · Kamera {{n}}",

@@ -45,6 +45,7 @@
   "codeHint": "Povolte jen žádost, která ukazuje tento kód. Názvy lze falšovat.",
   "tabNearby": "Místní",
   "tabNearbyHint": "USB, rádio, Wi-Fi",
+  "tabNearbyHintMobile": "Wi-Fi, UDP, TCP",
   "tabUavcast": "{{brand}} 4G/5G",
   "tabUavcastHint": "Přes internet",
   "cameraLabel": "{{drone}} · Kamera {{n}}",

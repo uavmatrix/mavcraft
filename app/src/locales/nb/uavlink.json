@@ -45,6 +45,7 @@
   "codeHint": "Tillat bare forespørselen som viser denne koden. Navn kan forfalskes.",
   "tabNearby": "Lokal",
   "tabNearbyHint": "USB, radio, Wi-Fi",
+  "tabNearbyHintMobile": "Wi-Fi, UDP, TCP",
   "tabUavcast": "{{brand}} 4G/5G",
   "tabUavcastHint": "Over internett",
   "cameraLabel": "{{drone}} · Kamera {{n}}",
