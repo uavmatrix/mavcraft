@@ -784,6 +784,32 @@ mod tests {
     }
 
     #[test]
+    fn clipping_points_at_the_counter_that_rose() {
+        let mut d = Vec::new();
+        for i in 0..60u64 {
+            let t = T0 + i * 1_000_000;
+            frame(&mut d, t, 1, 1, hb(true, 5));
+            let vib = MavMessage::VIBRATION(VIBRATION_DATA {
+                vibration_x: if i == 20 { 17.0 } else { 5.0 },
+                clipping_0: 3,
+                clipping_1: if i >= 40 { 12 } else { 0 },
+                ..Default::default()
+            });
+            frame(&mut d, t, 1, 1, vib);
+        }
+        let log = ReviewLog::from_bytes(PathBuf::from("clip.tlog"), d).unwrap();
+        let report = analysis::analyze(&log);
+        let c = report.checks.iter().find(|c| c.id == "vibration").unwrap();
+        assert_eq!((c.status, c.reason), (analysis::Status::Warn, "clipping"));
+        assert_eq!(c.values["clips"], 12);
+        assert_eq!(
+            c.fields[0],
+            ["VIBRATION".to_string(), "clipping_1".to_string()]
+        );
+        assert!((c.t.unwrap() - 40.0).abs() < 0.1, "{c:?}");
+    }
+
+    #[test]
     fn batteries_and_named_values_do_not_mix() {
         use mavlink::dialects::ardupilotmega::{BATTERY_STATUS_DATA, NAMED_VALUE_FLOAT_DATA};
         let mut d = Vec::new();
