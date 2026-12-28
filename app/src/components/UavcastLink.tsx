@@ -109,8 +109,12 @@ function MyId() {
   );
 }
 
-/** The Connect section's direct link part: paste an ID, or pick a saved drone. */
-export function UavcastConnect({ onDone }: { onDone?: () => void } = {}) {
+/**
+ * The Connect section's direct link part: paste an ID, or pick a saved drone.
+ * `takesLink`: a connect link's ID goes here. The drawer can hold this form twice, one
+ * of them in a closed section, and an ID filled in there would be lost.
+ */
+export function UavcastConnect({ onDone, takesLink = true }: { onDone?: () => void; takesLink?: boolean } = {}) {
   const { t } = useTranslation();
   const s = useApp();
   const [text, setText] = useState("");
@@ -122,17 +126,17 @@ export function UavcastConnect({ onDone }: { onDone?: () => void } = {}) {
   // and we never connect on our own.
   const prefill = useFleet((f) => f.addDronePrefill);
   useEffect(() => {
-    if (!prefill) return;
+    if (!prefill || !takesLink) return;
     setText(prefill);
     useFleet.getState().set({ addDronePrefill: null });
-  }, [prefill]);
+  }, [prefill, takesLink]);
   const open = useOpenDrones();
   const adding = s.connected && !s.demo;
   const saved = s.settings.uavcastDrones.filter((d) => !open.has(d.id));
   const label = adding ? t("uavlink.add") : t("link.connect");
   const brand = useDefaultBrand();
   return (
-    <div className="px-3 pt-1 pb-2">
+    <div className="px-3 pt-1 pb-2" data-takes-link={takesLink}>
       {/* Phone/tablet: the QR code on the drone's Remote Access page, before typing its ID. */}
       {isMobile && qrCamera() && (
         <div className="pb-3">

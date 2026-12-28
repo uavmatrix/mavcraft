@@ -298,7 +298,10 @@ function adoptOldNames(list: FleetVehicle[]) {
  * The drawer is in the main window, so a popped-out Fleet panel opens it there.
  */
 export const openAddDrone = mainOnly("openAddDrone", () => {
-  useFleet.getState().set({ addDrone: true });
+  // With nothing connected (or the demo) the drawer's own connect section is the
+  // place, and the panel would open by itself once that has connected.
+  const { connected, demo } = useApp.getState();
+  if (connected && !demo) useFleet.getState().set({ addDrone: true });
   useApp.getState().showDrawer("link");
   // Asked from a pop-out: the drawer is here, so come to the front.
   void focusMain();

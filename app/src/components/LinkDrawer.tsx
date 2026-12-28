@@ -126,12 +126,13 @@ function AddDrone() {
   const open = useFleet((f) => f.addDrone);
   const links = useFleet((f) => f.links);
   const lastTab = useApp((s) => s.settings.connectTab);
-  // UAVcast first when a drone is already on the direct link.
-  const [tab, setTab] = useState<ConnectTab>(() => (links.some(isUavlink) ? "uavcast" : lastTab));
-  // A `uavcast-link:` deep link that just opened this panel: show the UAVcast
-  // tab, where its Connect ID goes. Only when the panel opens, so a panel the
-  // user already has open (perhaps typing another connection) is left alone.
+  // A `uavcast-link:` deep link waits for this panel: show the UAVcast tab,
+  // where its Connect ID goes. Only when the panel opens, with the drawer or
+  // in it, so a panel the user already has open (perhaps typing another
+  // connection) is left alone.
   const prefill = useFleet((f) => f.addDronePrefill);
+  // UAVcast first when a drone is already on the direct link.
+  const [tab, setTab] = useState<ConnectTab>(() => (prefill || links.some(isUavlink) ? "uavcast" : lastTab));
   const wasOpen = useRef(open);
   useEffect(() => {
     if (open && !wasOpen.current && prefill) setTab("uavcast");
@@ -586,6 +587,8 @@ function ConnectTabs({ tab, onTab }: { tab: ConnectTab; onTab: (t: ConnectTab) =
 export function LinkDrawer() {
   const { t } = useTranslation();
   const connected = useApp((s) => s.connected);
+  // The "Add vehicle" panel is there then, and a connect link's ID is for it.
+  const adding = useApp((s) => s.connected && !s.demo);
   const youSummary = useYourPositionSummary();
   const fleetsSummary = useSavedFleetsSummary();
   const tab = useApp((s) => s.settings.connectTab);
@@ -593,7 +596,7 @@ export function LinkDrawer() {
     <>
       <ConnectTabs tab={tab} onTab={(id) => useApp.getState().setSettings({ connectTab: id })} />
       {tab === "uavcast" ? (
-        <UavcastConnect />
+        <UavcastConnect takesLink={!adding} />
       ) : (
         <>
           <FindVehicle />
