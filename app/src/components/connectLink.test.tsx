@@ -10,32 +10,35 @@ vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({ setFocus: 
 
 const UDP = "udpin:0.0.0.0:14550";
 
-/** The drawer's forms for a Connect ID, in order: whether a link's ID goes there. */
-function forms(app: object, fleet: object, connectTab: "nearby" | "uavcast") {
+const ID = "ab".repeat(32);
+
+/** What the drawer shows, in order: its sections, the Add vehicle panel, and the ID where it is filled in. */
+function shown(app: object, fleet: object, connectTab: "nearby" | "uavcast") {
   const a = { drawer: "link" as const, ...app, settings: { ...DEFAULT_SETTINGS, connectTab } };
+  const f = { addDronePrefill: ID, ...fleet };
   useApp.setState(a);
-  useFleet.setState(fleet);
+  useFleet.setState(f);
   // Server rendering reads zustand's initial state.
   Object.assign(useApp.getInitialState(), a);
-  Object.assign(useFleet.getInitialState(), fleet);
+  Object.assign(useFleet.getInitialState(), f);
   const html = renderToStaticMarkup(<Drawer side="left" />) + renderToStaticMarkup(<Drawer side="right" />);
-  return [...html.matchAll(/data-takes-link="(\w+)"|data-fold="link\.(connect|switch)"/g)].map((m) => m[1] ?? m[2]);
+  return [...html.matchAll(/data-(add-drone)|data-fold="link\.(connect|switch)"|value="(ab)+"/g)].map((m) => m[1] ?? m[2] ?? "ID");
 }
 
 describe("a connect link's ID", () => {
-  it("goes to the Add vehicle panel while connected, not to the closed section under it", () => {
-    const fleet = { links: [UDP], addDrone: true, addDronePrefill: null };
-    expect(forms({ connected: true, demo: false, linkUrl: UDP }, fleet, "uavcast")).toEqual(["true", "switch", "false"]);
+  const udp = { connected: true, demo: false, linkUrl: UDP };
+  it("is in the Add vehicle panel while connected, not in the closed section under it", () => {
+    for (const tab of ["uavcast", "nearby"] as const)
+      expect(shown(udp, { links: [UDP], addDrone: true }, tab)).toEqual(["add-drone", "ID", "switch"]);
   });
-  it("shows the panel on the UAVcast tab when it opens together with the drawer", () => {
-    const fleet = { links: [UDP], addDrone: true };
-    expect(forms({ connected: true, demo: false, linkUrl: UDP }, { ...fleet, addDronePrefill: null }, "nearby")).toEqual(["switch"]);
-    expect(forms({ connected: true, demo: false, linkUrl: UDP }, { ...fleet, addDronePrefill: "ab".repeat(32) }, "nearby")).toEqual(["true", "switch"]);
+  it("waits while that panel is closed", () => {
+    expect(shown(udp, { links: [UDP], addDrone: false }, "uavcast")).toEqual(["switch"]);
+    expect(useFleet.getState().addDronePrefill).toBe(ID);
   });
-  it("goes to the connect section with nothing connected, and during the demo", () => {
-    const fleet = { links: [], addDrone: false, addDronePrefill: null };
-    expect(forms({ connected: false, demo: false, linkUrl: null }, fleet, "uavcast")).toEqual(["connect", "true"]);
-    expect(forms({ connected: true, demo: true, linkUrl: "demo:" }, fleet, "uavcast")).toEqual(["switch", "true"]);
+  it("is in the connect section with nothing connected, and during the demo", () => {
+    const fleet = { links: [], addDrone: false };
+    expect(shown({ connected: false, demo: false, linkUrl: null }, fleet, "uavcast")).toEqual(["connect", "ID"]);
+    expect(shown({ connected: true, demo: true, linkUrl: "demo:" }, fleet, "uavcast")).toEqual(["switch", "ID"]);
   });
 });
 

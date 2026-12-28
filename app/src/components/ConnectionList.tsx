@@ -11,7 +11,7 @@ import { core, type FleetVehicle } from "../lib/core";
 import { run } from "../lib/actions";
 import { guard, guarded } from "../lib/safety";
 import { useApp } from "../lib/store";
-import { setVehicleMeta, useFleet, vehicleColor, vehicleMetaOf, vehicleName } from "../lib/fleet";
+import { closeAddDrone, setVehicleMeta, useFleet, vehicleColor, vehicleMetaOf, vehicleName } from "../lib/fleet";
 import { UAVLINK_PREFIX, droneBrand, droneName, useUavlink, isUavlink, linkSummary, noTelemetry, useUavLinkFor, type UavLink } from "../lib/uavlink";
 import { PathWord, UavlinkDetails } from "./UavcastLink";
 import { VideoPlaceItems } from "./VideoSourceActions";
@@ -208,7 +208,7 @@ export function ConnectionToolbar({ count, filter, onFilter, tools }: { count: n
         className={`btn h-7 gap-1.5 border-primary/60 text-primary bg-primary-soft hover:bg-primary-soft ${adding ? "opacity-60" : ""}`}
         title={t("uavlink.addOpenHelp")}
         aria-expanded={adding}
-        onClick={() => useFleet.getState().set({ addDrone: !adding })}
+        onClick={() => (adding ? closeAddDrone() : useFleet.getState().set({ addDrone: true }))}
       >
         <Plus size={13} />
         {t("uavlink.add")}
