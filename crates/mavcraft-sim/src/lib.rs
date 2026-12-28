@@ -1751,9 +1751,16 @@ fn rx_loop(
                         replies.push(origin_msg(o));
                     }
                 }
-                MavMessage::GIMBAL_MANAGER_SET_PITCHYAW(m) if m.target_system == sysid => {
+                // PX4 has no handler for it, and takes the attitude instead.
+                MavMessage::GIMBAL_MANAGER_SET_PITCHYAW(m)
+                    if m.target_system == sysid && !v.px4 =>
+                {
                     let heading = v.yaw.to_degrees();
                     v.payload.set_pitchyaw(&m, heading);
+                }
+                MavMessage::GIMBAL_MANAGER_SET_ATTITUDE(m) if m.target_system == sysid && v.px4 => {
+                    let heading = v.yaw.to_degrees();
+                    v.payload.set_attitude(&m, heading);
                 }
                 MavMessage::RC_CHANNELS_OVERRIDE(o) if o.target_system == sysid => {
                     let p = [

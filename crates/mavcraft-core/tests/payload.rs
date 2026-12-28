@@ -103,6 +103,60 @@ fn counts_every_camera_aim() {
     assert_eq!(gcs.latest_aims(&me), last);
 }
 
+/// PX4 ignores GIMBAL_MANAGER_SET_PITCHYAW: dragging a slider or moving the
+/// stick has to reach its gimbal another way.
+#[test]
+fn a_px4_gimbal_follows_sliders_and_sticks() {
+    let gcs = Gcs::new(Arc::new(|_| {}));
+    gcs.connect(&LinkConfig::Udp {
+        bind: "127.0.0.1".into(),
+        port: 14637,
+    })
+    .unwrap();
+    let _sim = Sim::start_px4("udpout:127.0.0.1:14637").unwrap();
+    wait_until("vehicle", Duration::from_secs(5), || {
+        gcs.target().0 == 1 && gcs.vehicle_kind().supported()
+    });
+    let (g, _) = found(&gcs);
+    // A slider being dragged.
+    gcs.gimbal_point(g, -30.0, 40.0, false, false).unwrap();
+    wait_until("slider", Duration::from_secs(4), || {
+        gimbal_at(&gcs, -30.0, 40.0)
+    });
+    // The stick: up and left for a second, on from where it points.
+    let t = Instant::now();
+    while t.elapsed() < Duration::from_secs(1) {
+        gcs.gimbal_rate(g, 20.0, -30.0).unwrap();
+        sleep(Duration::from_millis(20));
+    }
+    gcs.gimbal_rate(g, 0.0, 0.0).unwrap();
+    sleep(Duration::from_millis(700));
+    let v = gcs.payload().gimbals[0].clone();
+    let (p, y) = (v.pitch.unwrap(), v.yaw.unwrap());
+    assert!((-15.0..-5.0).contains(&p), "pitch {p}");
+    assert!((3.0..18.0).contains(&y), "yaw {y}");
+    // Let go: it stays there.
+    sleep(Duration::from_millis(500));
+    assert!(gimbal_at(&gcs, p, y));
+    // Locked: it keeps its bearing, and the stick moves that.
+    let heading = gcs.telemetry().heading;
+    gcs.gimbal_point(g, -10.0, heading + 20.0, true, true)
+        .unwrap();
+    wait_until("lock", Duration::from_secs(4), || {
+        gimbal_at(&gcs, -10.0, 20.0) && gcs.payload().gimbals[0].locked
+    });
+    let t = Instant::now();
+    while t.elapsed() < Duration::from_secs(1) {
+        gcs.gimbal_rate(g, 0.0, 20.0).unwrap();
+        sleep(Duration::from_millis(20));
+    }
+    gcs.gimbal_rate(g, 0.0, 0.0).unwrap();
+    sleep(Duration::from_millis(500));
+    let v = gcs.payload().gimbals[0].clone();
+    assert!(v.locked);
+    assert!((32.0..46.0).contains(&v.yaw.unwrap()), "{v:?}");
+}
+
 /// The ground height came after the camera was aimed again: nothing is sent.
 #[test]
 fn a_late_map_aim_is_dropped() {
