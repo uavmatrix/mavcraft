@@ -3,6 +3,7 @@
 
 use std::io::{BufRead, BufReader, Write};
 use std::net::{TcpListener, UdpSocket};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use mavcraft_video::VideoEvent;
@@ -12,8 +13,9 @@ m=video 0 RTP/AVP 96\r\na=rtpmap:96 H264/90000\r\n\
 a=fmtp:96 packetization-mode=1;profile-level-id=42C01E;sprop-parameter-sets=Z0LAHtkDxWhAAAADAEAAAAwDxYuS,aMuMsg==\r\n\
 a=control:trackID=0\r\n";
 
-/// Answers one player; true once it was asked to PLAY over UDP.
-fn serve(l: &TcpListener) -> bool {
+/// Answers one player; true once it was asked to PLAY over UDP. Notes each
+/// SETUP's transport in `setups`. Without `udp` it refuses UDP too.
+fn serve(l: &TcpListener, udp: bool, setups: &Mutex<Vec<&'static str>>) -> bool {
     let (mut out, _) = l.accept().unwrap();
     let rtp = UdpSocket::bind("127.0.0.1:0").unwrap();
     let server = rtp.local_addr().unwrap().port();
@@ -37,6 +39,11 @@ fn serve(l: &TcpListener) -> bool {
             ),
             "SETUP" => {
                 let ports = header("Transport: ").and_then(|t| t.split_once("client_port="));
+                setups
+                    .lock()
+                    .unwrap()
+                    .push(if ports.is_some() { "udp" } else { "tcp" });
+                let ports = ports.filter(|_| udp);
                 match ports.and_then(|(_, p)| p.split(['-', ';']).next()?.parse::<u16>().ok()) {
                     Some(p) => {
                         client = Some(p);
@@ -86,7 +93,9 @@ fn serve(l: &TcpListener) -> bool {
 async fn plays_over_udp_when_the_server_refuses_tcp() {
     let l = TcpListener::bind("127.0.0.1:0").unwrap();
     let url = format!("rtsp://{}/cam", l.local_addr().unwrap());
-    std::thread::spawn(move || while !serve(&l) {});
+    let setups = Arc::new(Mutex::new(Vec::new()));
+    let seen_setups = setups.clone();
+    std::thread::spawn(move || while !serve(&l, true, &seen_setups) {});
     let (tx, mut rx) = tokio::sync::mpsc::channel(64);
     let pick = tokio::sync::watch::channel(None).1;
     let player = tokio::spawn(async move { mavcraft_video::run_with(&url, tx, pick).await });
@@ -102,5 +111,28 @@ async fn plays_over_udp_when_the_server_refuses_tcp() {
     if seen != Ok(true) {
         player.abort();
         panic!("no video: {:?}", player.await);
+    }
+    assert_eq!(*setups.lock().unwrap(), ["tcp", "udp"]);
+}
+
+#[tokio::test]
+async fn ends_with_the_refusal_when_udp_is_refused_too() {
+    for (fragment, asked) in [("", vec!["tcp", "udp"]), ("#udp", vec!["udp"])] {
+        let l = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("rtsp://{}/cam{fragment}", l.local_addr().unwrap());
+        let setups = Arc::new(Mutex::new(Vec::new()));
+        let seen_setups = setups.clone();
+        std::thread::spawn(move || while !serve(&l, false, &seen_setups) {});
+        let (tx, mut rx) = tokio::sync::mpsc::channel(64);
+        tokio::spawn(async move { while rx.recv().await.is_some() {} });
+        let pick = tokio::sync::watch::channel(None).1;
+        let r = tokio::time::timeout(
+            Duration::from_secs(8),
+            mavcraft_video::run_with(&url, tx, pick),
+        )
+        .await
+        .expect("ends");
+        assert!(r.unwrap_err().to_string().contains("461"), "{fragment}");
+        assert_eq!(*setups.lock().unwrap(), asked);
     }
 }
