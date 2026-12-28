@@ -566,6 +566,14 @@ export function decimalsFor(step: number): number {
 }
 
 /**
+ * Whether linked values keep this vehicle's own ratios instead of a link's `k`,
+ * which is a multicopter's. A helicopter (H_RSC_MODE) flies on feed-forward and
+ * starts with a rate I of six times P, and pitch is often tuned apart from roll; a
+ * submarine (JS_GAIN_DEFAULT) with a vertical I of a fifth of P.
+ */
+export const ownRatios = (params: Params) => "H_RSC_MODE" in params || "JS_GAIN_DEFAULT" in params;
+
+/**
  * Every write a set of pending edits makes, linked values included, without
  * the ones that would not change anything. Edits are in the asked name's
  * stored unit; `defs` finds the definition of each edited name.
@@ -577,6 +585,7 @@ export function planWrites(
   fw?: string | null,
 ): Change[] {
   const out = new Map<string, Change>();
+  const own = ownRatios(params);
   for (const [name, to] of Object.entries(pending)) {
     const def = defs(name);
     const from = valueOf(params, name, fw);
@@ -587,15 +596,18 @@ export function planWrites(
       if (name in pending && l.name in pending) continue; // edited by hand too: that edit wins
       const lf = valueOf(params, l.name, fw);
       if (lf === undefined) continue;
-      const lt = Number((to * l.k).toPrecision(7));
+      if (own && !from) continue; // no ratio to keep
+      const k = own ? lf / from : l.k;
+      const lt = Number((to * k).toPrecision(7));
       if (sameValue(lf, lt)) continue;
       const ldef: TuneDef = {
         ...def,
         name: l.name,
         key: l.name,
         links: undefined,
-        hard: [def.hard[0] * l.k, def.hard[1] * l.k],
-        safe: def.safe && [def.safe[0] * l.k, def.safe[1] * l.k],
+        // The vehicle's own ratio can be anything: the most that is safe stays the slider's.
+        hard: own ? [0, def.hard[1] * l.k] : [def.hard[0] * k, def.hard[1] * k],
+        safe: def.safe && [def.safe[0] * k, def.safe[1] * k],
       };
       if (!out.has(l.name))
         out.set(l.name, {

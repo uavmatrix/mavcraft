@@ -5,6 +5,7 @@
   "nothing": "此飞行器没有这些页面所调整的任何参数。",
   "showGraph": "实时曲线",
   "alsoSets": "同时设置 {{list}}",
+  "alsoScales": "按相同比例变化：{{list}}",
   "was": "飞行器当前为 {{value}}",
   "revert": "还原",
   "usual": "常用范围 {{lo}} 至 {{hi}} {{unit}}",

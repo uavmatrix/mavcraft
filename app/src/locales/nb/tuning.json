@@ -5,6 +5,7 @@
   "nothing": "Dette fartøyet har ingen av verdiene disse sidene justerer.",
   "showGraph": "Live-graf",
   "alsoSets": "Setter også {{list}}",
+  "alsoScales": "Endres i samme forhold: {{list}}",
   "was": "Fartøyet har {{value}}",
   "revert": "Tilbakestill",
   "usual": "Vanlig område {{lo}} til {{hi}} {{unit}}",

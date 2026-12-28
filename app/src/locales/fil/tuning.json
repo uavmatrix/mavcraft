@@ -5,6 +5,7 @@
   "nothing": "Walang value ang sasakyang ito na itinu-tune ng mga pahinang ito.",
   "showGraph": "Live graph",
   "alsoSets": "Itinatakda rin ang {{list}}",
+  "alsoScales": "Nagbabago sa parehong proporsyon: {{list}}",
   "was": "Ang sasakyan ay may {{value}}",
   "revert": "Ibalik",
   "usual": "Karaniwang saklaw {{lo}} hanggang {{hi}} {{unit}}",

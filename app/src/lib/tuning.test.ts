@@ -183,6 +183,24 @@ describe("planWrites", () => {
     expect(same.map((x) => x.name)).toEqual(["ATC_RAT_PIT_I"]);
   });
 
+  it("keeps a helicopter's and a submarine's own ratios, not a multicopter's", () => {
+    // ArduCopter 4.7.3 heli defaults, with another P for pitch.
+    const heli = p({ H_RSC_MODE: 2, ATC_RAT_RLL_P: 0.05, ATC_RAT_RLL_I: 0.15, ATC_RAT_PIT_P: 0.024, ATC_RAT_PIT_I: 0.15, ATC_RAT_YAW_P: 0.18, ATC_RAT_YAW_I: 0.12 });
+    const plan = (edits: Record<string, number>, v: ReturnType<typeof p>) => planWrites(edits, (n) => defFor(n, true), v, "ardupilot").map((c) => [c.name, c.to, c.flags]);
+    expect(plan({ ATC_RAT_RLL_P: 0.055 }, heli)).toEqual([
+      ["ATC_RAT_RLL_P", 0.055, []],
+      ["ATC_RAT_PIT_P", 0.0264, []],
+      ["ATC_RAT_RLL_I", 0.165, []],
+      ["ATC_RAT_PIT_I", 0.165, []],
+    ]);
+    // Six times P is no licence for a rate I of 1.5: refused.
+    expect(plan({ ATC_RAT_RLL_P: 0.5 }, heli)[2]).toEqual(["ATC_RAT_RLL_I", 1.5, ["hard", "jump"]]);
+    expect(plan({ ATC_RAT_YAW_P: 0.27 }, heli)[1]).toEqual(["ATC_RAT_YAW_I", 0.18, []]);
+    expect(plan({ ATC_RAT_RLL_P: 0.055 }, p({ H_RSC_MODE: 2, ATC_RAT_RLL_P: 0, ATC_RAT_RLL_I: 0.15 })).map((c) => c[0])).toEqual(["ATC_RAT_RLL_P"]);
+    const sub = p({ JS_GAIN_DEFAULT: 0.5, PSC_ACCZ_P: 0.5, PSC_ACCZ_I: 0.1 });
+    expect(plan({ PSC_ACCZ_P: 0.6 }, sub)[1]).toEqual(["PSC_ACCZ_I", 0.12, []]);
+  });
+
   it("a hand edit of a linked value wins", () => {
     const c = planWrites(
       { ATC_RAT_RLL_P: 0.15, ATC_RAT_PIT_P: 0.14 },

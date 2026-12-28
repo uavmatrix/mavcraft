@@ -5,6 +5,7 @@
   "nothing": "Ovo vozilo nema nijednu vrijednost koju ove stranice podešavaju.",
   "showGraph": "Graf uživo",
   "alsoSets": "Također postavlja {{list}}",
+  "alsoScales": "Mijenja se u istom omjeru: {{list}}",
   "was": "Vozilo ima {{value}}",
   "revert": "Vrati",
   "usual": "Uobičajeni raspon {{lo}} do {{hi}} {{unit}}",

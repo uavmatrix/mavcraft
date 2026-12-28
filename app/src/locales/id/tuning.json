@@ -5,6 +5,7 @@
   "nothing": "Kendaraan ini tidak memiliki nilai yang diatur oleh halaman ini.",
   "showGraph": "Grafik langsung",
   "alsoSets": "Juga mengatur {{list}}",
+  "alsoScales": "Berubah dengan perbandingan yang sama: {{list}}",
   "was": "Kendaraan memiliki {{value}}",
   "revert": "Kembalikan",
   "usual": "Rentang biasa {{lo}} sampai {{hi}} {{unit}}",

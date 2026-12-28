@@ -5,6 +5,7 @@
   "nothing": "Acest vehicul nu are niciuna dintre valorile pe care le reglează aceste pagini.",
   "showGraph": "Grafic live",
   "alsoSets": "Setează și {{list}}",
+  "alsoScales": "Se schimbă în aceeași proporție: {{list}}",
   "was": "Vehiculul are {{value}}",
   "revert": "Revino",
   "usual": "Interval obișnuit {{lo}} până la {{hi}} {{unit}}",

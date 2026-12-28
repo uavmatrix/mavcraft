@@ -5,6 +5,7 @@
   "nothing": "This vehicle has none of the values these pages tune.",
   "showGraph": "Live graph",
   "alsoSets": "Also sets {{list}}",
+  "alsoScales": "Changes in the same proportion: {{list}}",
   "was": "Vehicle has {{value}}",
   "revert": "Revert",
   "usual": "Usual range {{lo}} to {{hi}} {{unit}}",

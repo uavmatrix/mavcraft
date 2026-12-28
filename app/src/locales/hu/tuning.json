@@ -5,6 +5,7 @@
   "nothing": "Ennek a járműnek nincs azokból az értékekből, amelyeket ezek az oldalak hangolnak.",
   "showGraph": "Élő grafikon",
   "alsoSets": "Beállítja ezeket is: {{list}}",
+  "alsoScales": "Ugyanilyen arányban változik: {{list}}",
   "was": "A járműnek ez van: {{value}}",
   "revert": "Visszaállítás",
   "usual": "Szokásos tartomány: {{lo}}–{{hi}} {{unit}}",

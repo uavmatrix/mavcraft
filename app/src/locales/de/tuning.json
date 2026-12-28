@@ -5,6 +5,7 @@
   "nothing": "Dieses Fahrzeug hat keine der Werte, die diese Seiten abstimmen.",
   "showGraph": "Live-Graph",
   "alsoSets": "Setzt außerdem {{list}}",
+  "alsoScales": "Ändert sich im gleichen Verhältnis: {{list}}",
   "was": "Fahrzeug hat {{value}}",
   "revert": "Zurücksetzen",
   "usual": "Üblicher Bereich {{lo}} bis {{hi}} {{unit}}",

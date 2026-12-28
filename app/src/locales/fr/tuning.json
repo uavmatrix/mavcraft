@@ -5,6 +5,7 @@
   "nothing": "Ce véhicule n'a aucune des valeurs que ces pages règlent.",
   "showGraph": "Graphe en direct",
   "alsoSets": "Règle aussi {{list}}",
+  "alsoScales": "Change dans la même proportion : {{list}}",
   "was": "Le véhicule a {{value}}",
   "revert": "Annuler",
   "usual": "Plage habituelle de {{lo}} à {{hi}} {{unit}}",

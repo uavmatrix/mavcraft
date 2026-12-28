@@ -55,6 +55,18 @@ describe("staged tuning edits", () => {
     discard("ATC_RAT_RLL_P");
     expect(useTune.getState().linked).toEqual({});
   });
+
+  it("going back to the vehicle's value leaves nothing to write where the ratios stay", () => {
+    const uneven = { ...params, ATC_RAT_PIT_I: { value: 0.09 } };
+    useApp.setState({ params: { ...uneven, H_RSC_MODE: { value: 2 } } as never });
+    edit("ATC_RAT_RLL_P", 0.15, true);
+    edit("ATC_RAT_RLL_P", 0.135, true);
+    expect(useTune.getState().pending).toEqual({});
+    // A multicopter's values are still brought in line.
+    useApp.setState({ params: uneven as never });
+    edit("ATC_RAT_RLL_P", 0.135, true);
+    expect(changes().map((c) => c.name)).toEqual(["ATC_RAT_PIT_I"]);
+  });
 });
 
 describe("writing the reviewed edits", () => {

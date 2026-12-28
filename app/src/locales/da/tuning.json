@@ -5,6 +5,7 @@
   "nothing": "Denne farkost har ingen af de værdier, disse sider tuner.",
   "showGraph": "Live-graf",
   "alsoSets": "Sætter også {{list}}",
+  "alsoScales": "Ændres i samme forhold: {{list}}",
   "was": "Farkosten har {{value}}",
   "revert": "Fortryd",
   "usual": "Sædvanligt område {{lo}} til {{hi}} {{unit}}",

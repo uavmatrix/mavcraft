@@ -5,6 +5,7 @@
   "nothing": "Šiame aparate nėra nė vienos reikšmės, kurią šie puslapiai derina.",
   "showGraph": "Gyvas grafikas",
   "alsoSets": "Taip pat nustato {{list}}",
+  "alsoScales": "Keičiasi tokiu pačiu santykiu: {{list}}",
   "was": "Aparate yra {{value}}",
   "revert": "Grąžinti",
   "usual": "Įprasta riba nuo {{lo}} iki {{hi}} {{unit}}",
