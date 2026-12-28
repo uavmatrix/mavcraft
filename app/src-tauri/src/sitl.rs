@@ -265,10 +265,7 @@ fn start_blocking(app: &AppHandle, req: StartRequest) -> CmdResult<Vec<Running>>
             .unzip()
     };
     avoid.extend(req.avoid_sysids.iter().copied());
-    let free: Vec<u8> = (0..MAX_INSTANCES)
-        .filter(|i| !used.contains(i))
-        .take(count as usize)
-        .collect();
+    let free = sitl::free_instances(MAX_INSTANCES, &used, count as usize);
     if free.len() < count as usize {
         return Err(io_err(format!(
             "at most {MAX_INSTANCES} simulators can run at once"

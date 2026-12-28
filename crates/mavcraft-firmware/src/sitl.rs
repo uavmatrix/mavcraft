@@ -21,12 +21,14 @@
 
 use std::collections::VecDeque;
 use std::io::{BufRead, BufReader, Read};
+use std::net::{Ipv4Addr, SocketAddrV4};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime};
 
 use serde::{Deserialize, Serialize};
+use socket2::{Domain, Socket, Type};
 
 use crate::manifest::{download, Channel};
 use crate::Error;
@@ -816,6 +818,38 @@ pub fn tcp_port(instance: u8) -> u16 {
     5760 + 10 * instance as u16
 }
 
+/// The first `count` of `0..max` that aren't in `used` and whose port nobody
+/// listens on: the user may run a simulator of their own next to the app, and
+/// ArduPilot's own tools start it on the same ports. Fewer when that runs out.
+pub fn free_instances(max: u8, used: &[u8], count: usize) -> Vec<u8> {
+    (0..max)
+        .filter(|i| !used.contains(i) && port_free(tcp_port(*i)))
+        .take(count)
+        .collect()
+}
+
+/// Whether a simulator can listen on TCP `port`. Only binds: listening would
+/// ask for permission in the Windows firewall, and connecting would take the
+/// one place a simulator has. Both addresses, because Windows and macOS let
+/// one be bound next to the other.
+fn port_free(port: u16) -> bool {
+    [Ipv4Addr::UNSPECIFIED, Ipv4Addr::LOCALHOST]
+        .into_iter()
+        .all(|ip| {
+            let bind = || {
+                let s = Socket::new(Domain::IPV4, Type::STREAM, None)?;
+                // As a simulator does: connections still closing don't count.
+                // On Windows it would let a port in use be bound.
+                #[cfg(not(windows))]
+                s.set_reuse_address(true)?;
+                s.bind(&SocketAddrV4::new(ip, port).into())
+            };
+            let bound: std::io::Result<()> = bind();
+            // Anything else (no permission, no IPv4) is for the start to report.
+            !matches!(bound, Err(e) if e.kind() == std::io::ErrorKind::AddrInUse)
+        })
+}
+
 /// System ids for `instances` new simulators. Each gets its usual id
 /// (instance + 1) unless a real vehicle the app knows uses it (`avoid`: heard,
 /// remembered, named, ...); then the lowest id nobody uses. A simulator must
@@ -1487,6 +1521,20 @@ mod tests {
         assert!((lat - (59.0 - 10.0 / 111_320.0)).abs() < 2e-6, "{home}");
         assert!(home.ends_with(",41.0,90"));
         assert_eq!(tcp_port(4), 5800);
+    }
+
+    #[test]
+    fn skips_instances_whose_port_is_in_use() {
+        // High instances: a developer may run simulators on the usual ones.
+        let used: Vec<u8> = (0..24).collect();
+        let before = free_instances(32, &used, 3);
+        assert_eq!(before.len(), 3, "ports 6000.. are free here: {before:?}");
+        for ip in ["0.0.0.0", "127.0.0.1"] {
+            let other = std::net::TcpListener::bind((ip, tcp_port(before[0]))).expect("listen");
+            assert_eq!(free_instances(32, &used, 2), before[1..], "{ip}");
+            drop(other);
+            assert_eq!(free_instances(32, &used, 3), before, "{ip}");
+        }
     }
 
     #[test]
