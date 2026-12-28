@@ -1,9 +1,9 @@
 // "This computer's location" on a phone: its own GPS, which Android only gives
 // to an app whose manifest asks for it.
-import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import "../i18n";
+import manifest from "../../src-tauri/gen/android/app/src/main/AndroidManifest.xml?raw";
 
 vi.mock("../lib/platform", async (load) => ({ ...(await load<typeof import("../lib/platform")>()), isMobile: true, isPhone: true }));
 // Static markup shows a store's first state, not one set later.
@@ -27,7 +27,6 @@ describe("your position on a phone", () => {
   });
 
   it("may ask Android for the location", () => {
-    const manifest = readFileSync("src-tauri/gen/android/app/src/main/AndroidManifest.xml", "utf8");
     for (const p of ["ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION"]) expect(manifest).toContain(`<uses-permission android:name="android.permission.${p}" />`);
     // Google Play would leave out tablets without GPS otherwise.
     for (const f of ["location", "location.gps"]) expect(manifest).toContain(`<uses-feature android:name="android.hardware.${f}" android:required="false" />`);
