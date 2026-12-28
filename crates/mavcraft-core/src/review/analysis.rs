@@ -784,8 +784,8 @@ fn battery(log: &ReviewLog, df: bool) -> Check {
 /// What a GPS's fix did while the vehicle was armed.
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Fix {
-    /// No GPS answered (fix type 0 all along).
-    NoGps,
+    /// Fix type 0 all along: no GPS (MAVLink, ArduPilot).
+    NoGps(f64),
     /// No 3D fix since arming, indoors for one. Nothing was lost: Stabilize,
     /// Acro and the like fly without one.
     Never(f64),
@@ -811,7 +811,7 @@ fn fix_while_armed(log: &ReviewLog, c: &Column) -> Fix {
         }
     }
     match never {
-        Some(_) if !gps => Fix::NoGps,
+        Some(t) if !gps => Fix::NoGps(t),
         Some(t) => Fix::Never(t),
         None => Fix::Held,
     }
@@ -849,8 +849,9 @@ fn gps_verdict(
     hdop_field: &str,
 ) -> Check {
     match fix {
-        Fix::NoGps => return check("gps", Status::Na, "noData"),
-        Fix::Never(t) => {
+        Fix::NoGps(_) => return check("gps", Status::Na, "noData"),
+        // A fix that came late can still have jumped.
+        Fix::Never(t) if glitches == 0 => {
             return check("gps", Status::Warn, "noFix")
                 .at(Some(t))
                 .show(key, fix_field)
@@ -860,7 +861,7 @@ fn gps_verdict(
                 .at(Some(t))
                 .show(key, fix_field)
         }
-        Fix::Held => {}
+        Fix::Never(_) | Fix::Held => {}
     }
     let mut c = check("gps", Status::Pass, "ok");
     if let Some(h) = hdop {
@@ -990,6 +991,11 @@ fn gps_px4(log: &ReviewLog) -> Check {
     let fix = log
         .column(&key, "fix_type")
         .map_or(Fix::Held, |c| fix_while_armed(log, &c));
+    // PX4 logs this only with a GPS, and 0 is a valid "no fix" (SensorGps.msg).
+    let fix = match fix {
+        Fix::NoGps(t) => Fix::Never(t),
+        f => f,
+    };
     let eph = log
         .column(&key, "eph")
         .map(|c| flying(log, &c))

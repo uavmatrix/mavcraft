@@ -727,6 +727,23 @@ fn a_flight_without_a_gps_fix_lost_nothing() {
     // No GPS on the vehicle.
     let c = gps(|_| 0);
     assert_eq!((c.status, c.reason), (Status::Na, "noData"), "{c:?}");
+    // PX4 logs a GPS only when there is one, and 0 is no fix there too.
+    for fix in [0, 1] {
+        let r = analyze(&open(px4_ulg_with_fix(1.5, fix), "nofix.ulg"));
+        let c = r.checks.iter().find(|c| c.id == "gps").unwrap();
+        assert_eq!((c.status, c.reason), (Status::Warn, "noFix"), "{c:?}");
+    }
+    // A late fix that jumped: the jump is what to look at.
+    let c = find_check(
+        "gps",
+        Opts {
+            gps_status: |s| if s < 20.0 { 1 } else { 3 },
+            err_at: Some((700, 11, 2)),
+            ..Opts::default()
+        },
+    )
+    .unwrap();
+    assert_eq!((c.status, c.reason), (Status::Warn, "glitch"), "{c:?}");
     // A fix that comes late and goes again is a lost one.
     let c = gps(|s| if (30.0..60.0).contains(&s) { 3 } else { 1 });
     assert_eq!((c.status, c.reason), (Status::Fail, "lost"), "{c:?}");
@@ -1035,6 +1052,10 @@ fn geotag_by_triggers_and_by_time() {
 
 /// A PX4 multicopter flight: 60 s at 10 Hz, armed 5-55 s.
 fn px4_ulg(vibe: f32) -> Vec<u8> {
+    px4_ulg_with_fix(vibe, 3)
+}
+
+fn px4_ulg_with_fix(vibe: f32, fix: u8) -> Vec<u8> {
     let mut w = UlWriter::new();
     w.info("char[3] sys_name", b"PX4");
     w.info("uint32_t ver_sw_release", &0x010f00ffu32.to_le_bytes());
@@ -1100,7 +1121,7 @@ fn px4_ulg(vibe: f32) -> Vec<u8> {
                 .i32((LON0 * 1e7) as i32)
                 .i32(150_000)
                 .f32(0.9)
-                .u8(3)
+                .u8(fix)
                 .u8(16)
                 .0,
         );
