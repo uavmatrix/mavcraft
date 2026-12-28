@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { activeRows, dropVehicleTexts, groupRows, levelOf, logItemFor, popsUp, syncAutopilot, useMessageLog, type LogItem } from "./messageLog";
+import type { Telemetry } from "./core";
+import { setShownVehicle } from "./shownVehicle";
 import { useApp } from "./store";
 
 let n = 0;
@@ -58,6 +60,31 @@ describe("levels", () => {
     expect(popsUp(4, "warning")).toBe(true);
     expect(popsUp(6, "info")).toBe(true);
     expect(popsUp(0, "off")).toBe(false);
+  });
+});
+
+describe("the vehicle of an autopilot text", () => {
+  const text = (t: string) => ({ severity: 6, text: t, t_ms: 50 });
+  const sysids = () => useMessageLog.getState().autopilot.map((i) => i.sysid);
+  beforeEach(() => {
+    useApp.setState({ messages: [], t: null });
+    setShownVehicle(() => null);
+  });
+
+  it("is the one switched to, before its first telemetry", () => {
+    setShownVehicle(() => 2);
+    useApp.setState({ messages: [text("Frame: QUAD/PLUS")] });
+    expect(sysids()).toEqual([2]);
+  });
+
+  it("is filled in with the first telemetry when it wasn't known", () => {
+    const own = { severity: 6, text: "Copter 5: Ready", t_ms: Date.now(), from: { sysid: 5, text: "Ready" } };
+    useApp.setState({ messages: [text("Frame: QUAD/PLUS"), own] });
+    expect(sysids()).toEqual([null, 5]);
+    const id = useMessageLog.getState().autopilot[0].id;
+    useApp.setState({ t: { sysid: 3 } as Telemetry });
+    expect(sysids()).toEqual([3, 5]);
+    expect(useMessageLog.getState().autopilot[0].id).toBe(id);
   });
 });
 
