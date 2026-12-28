@@ -48,6 +48,15 @@ describe("diffParams", () => {
     ONLY_HERE: { value: 3 },
   };
 
+  it("sees one changed bit in a large bitmask", () => {
+    // 1 is less than an f32's rounding of a value this large, but whole numbers don't round.
+    const diff = (file: number, held: number) => diffParams(new Map([["LOG_BITMASK", file]]), { LOG_BITMASK: { value: held } }, null, "ardupilot")[0].status;
+    expect(diff(1224702, 1224703)).toBe("changed");
+    expect(diff(1224703, 1224703)).toBe("same");
+    // ArduPilot sends whole numbers above 2^24 rounded to an f32.
+    expect(diff(16777217, 16777216)).toBe("same");
+  });
+
   it("matches, converts 4.6 names to 4.7 and flags what to hold back", () => {
     const file = parseParamFile("FRAME_CLASS,2\nRTL_ALT,2500\nATC_RAT_RLL_P,0.135\nINS_ACCOFFS_X,0.3\nSTAT_RUNTIME,5\nNOT_ON_VEHICLE,1\n").values;
     const rows = diffParams(file, vehicle, null, "ardupilot");

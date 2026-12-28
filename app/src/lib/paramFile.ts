@@ -57,8 +57,12 @@ export function formatParamFile(values: Iterable<[string, number]>): string {
   return [...values].map(([n, v]) => `${n},${fmt(v)}\n`).join("");
 }
 
-/** Equal within float32 rounding (values travel as f32). */
-export const sameValue = (a: number, b: number) => Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(a), Math.abs(b));
+/**
+ * Equal as far as an f32 can tell, which is how values travel. Whole numbers
+ * match exactly: in a large bitmask such as LOG_BITMASK 1 is a setting, not rounding.
+ */
+export const sameValue = (a: number, b: number) =>
+  Number.isInteger(a) && Number.isInteger(b) ? Math.fround(a) === Math.fround(b) : Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(a), Math.abs(b));
 
 export type DiffStatus = "changed" | "same" | "fileOnly" | "vehicleOnly";
 
