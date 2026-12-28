@@ -8,7 +8,7 @@
 //   4. plays an RTP/H.264 test stream (udp:5600) and measures the WebView
 //      decoder latency (decode() to output) per frame
 // Screenshots and a summary go to OUT.
-// Usage: node android_smoke.mjs <cdp-url> <out-dir>
+// Usage: node android_smoke.mjs <cdp-url> <out-dir> [package]
 // Plain CDP over the WebView's DevTools socket (Node's WebSocket): an Android
 // WebView has no browser-level target, so Playwright's connectOverCDP can't attach.
 import { execFileSync } from "node:child_process";
