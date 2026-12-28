@@ -38,6 +38,7 @@ import { forgetLinkNews, noteLinkBack, noteLinkLost } from "./linkNews";
 import { useLogs } from "./logs";
 import { focusMain, mainOnly, POPOUT } from "./popout";
 import { setShownVehicle } from "./shownVehicle";
+import { SLIM } from "./slimToasts";
 
 const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, { ...o });
 
@@ -75,6 +76,8 @@ export interface Job {
   started: number;
   /** Summary toast shown. */
   reported?: boolean;
+  /** The pop-up is the only answer to a command the pilot confirmed: it shows whatever the pop-up level. */
+  answer?: boolean;
 }
 
 export type Dialog =
@@ -587,13 +590,13 @@ export function jobLabel(action: FleetAction) {
 /** Whether a vehicle still flies the orbit it was sent: a VTOL that changed between hover and forward flight doesn't. */
 export const stillOrbits = (v: FleetVehicle | undefined, o: ActiveOrbit) => !!v && v.armed && v.mode === o.mode && v.commands.orbit?.mode === o.mode;
 
-/** Send a planned command; opens the progress view unless `quiet` (a toast reports it). */
-export async function runPlan(plan: Plan, quiet = false) {
+/** Send a planned command; opens the progress view unless `quiet` (a toast reports it; "answer": one that always shows). True once it was sent. */
+export async function runPlan(plan: Plan, quiet: boolean | "answer" = false): Promise<boolean> {
   const targets = plan.rows.filter((r) => r.impact).map((r) => r.sysid);
-  if (targets.length === 0) return;
+  if (targets.length === 0) return false;
   try {
     const id = await core.fleetRun(plan.action, targets, plan.gap || undefined);
-    registerJob(id, plan.kind, jobLabel(plan.action), targets, plan.action);
+    registerJob(id, plan.kind, jobLabel(plan.action), targets, plan.action, undefined, quiet === "answer");
     noteOrbits(plan.action, targets, id);
     // Skipped vehicles are shown too, so nobody wonders why they didn't move.
     const job = useFleet.getState().jobs[id];
@@ -602,9 +605,22 @@ export async function runPlan(plan: Plan, quiet = false) {
       if (!r.impact && r.skip) job.rows[r.sysid] = { sysid: r.sysid, state: "skipped", text: r.skip, notes: [], attempt: 0, started: Date.now(), ended: Date.now() };
     }
     useFleet.getState().set({ dialog: quiet ? useFleet.getState().dialog : { kind: "job", id }, jobs: { ...useFleet.getState().jobs } });
+    return true;
   } catch (e) {
     useApp.getState().toast("error", errorText(e));
+    return false;
   }
+}
+
+/**
+ * The preview was confirmed, or Stop all was held. For one vehicle no box stays
+ * open and a pop-up says how it went: the progress view would stay over the
+ * flight buttons, which are what comes next. The Fleet window has none of
+ * those, and shows no such pop-ups.
+ */
+export async function confirmPlan(plan: Plan) {
+  const one = plan.rows.length === 1 && !SLIM;
+  if ((await runPlan(plan, one && "answer")) && one) useFleet.getState().set({ dialog: null });
 }
 
 /**
@@ -660,7 +676,7 @@ export async function retryFailed(job: Job) {
 export async function stopAll() {
   const vs = useFleet.getState().vehicles.filter((v) => v.armed);
   if (!vs.length) return;
-  await runPlan(planAction("hold", vs));
+  await confirmPlan(planAction("hold", vs));
 }
 
 const pendingEvents: Record<number, FleetJobEvent[]> = {};
@@ -686,11 +702,11 @@ function finishIdMove(e: FleetJobEvent) {
   if (e.step === "done") noteNewId(e.sysid, m.link, m.to);
 }
 
-export function registerJob(id: number, kind: Job["kind"], label: string, targets: number[], action?: FleetAction, names?: Record<number, string>) {
+export function registerJob(id: number, kind: Job["kind"], label: string, targets: number[], action?: FleetAction, names?: Record<number, string>, answer = false) {
   const now = Date.now();
   const rows: Record<number, JobRow> = {};
   for (const s of targets) rows[s] = { sysid: s, state: "pending", text: { key: "fleet.step.pending" }, notes: [], attempt: 0, started: now };
-  const jobs = { ...useFleet.getState().jobs, [id]: { id, kind, label, action, rows, names, started: now } };
+  const jobs = { ...useFleet.getState().jobs, [id]: { id, kind, label, action, rows, names, started: now, answer } };
   useFleet.getState().set({ jobs });
   for (const e of pendingEvents[id] ?? []) applyJobEvent(e);
   delete pendingEvents[id];
@@ -831,12 +847,26 @@ function maybeReport(job: Job) {
   const s = useApp.getState();
   const firstFail = Object.values(job.rows).find((r) => r.state === "failed");
   const kind = c.failed ? "error" : c.done ? "ok" : "info";
-  let text = t("fleet.summary", { label: job.label, done: c.done, total: c.total });
-  if (c.skipped) text += ` · ${t("fleet.summarySkipped", { n: c.skipped })}`;
-  if (firstFail) text += ` · ${job.names?.[firstFail.sysid] ?? vehicleName(firstFail.sysid)}: ${t(firstFail.text.key, firstFail.text.vars)}`;
+  const nameOf = (sysid: number) => job.names?.[sysid] ?? vehicleName(sysid);
+  let text: string;
+  if (c.total === 1) {
+    // "Fly to · Copter 1", not "1 of 1 done": it took the command, it isn't there yet.
+    const [row] = Object.values(job.rows);
+    text = `${job.label} · ${nameOf(row.sysid)}`;
+    // What the progress view would add: "no acknowledgement", a parameter it changed. A disarmed vehicle has its own pop-up.
+    const say = row.state === "done" ? row.notes.filter((n) => !n.key.includes("waitsForArming")) : [row.text];
+    if (say.length) text += `: ${say.map((n) => t(n.key, n.vars)).join(" · ")}`;
+  } else {
+    text = t("fleet.summary", { label: job.label, done: c.done, total: c.total });
+    if (c.skipped) text += ` · ${t("fleet.summarySkipped", { n: c.skipped })}`;
+    if (firstFail) text += ` · ${nameOf(firstFail.sysid)}: ${t(firstFail.text.key, firstFail.text.vars)}`;
+  }
   // The open progress view already says it; the toast is for when it is closed.
   const d = useFleet.getState().dialog;
-  if (!(d?.kind === "job" && d.id === job.id) || c.failed) s.toast(kind, text);
+  if (d?.kind === "job" && d.id === job.id && !c.failed) return;
+  // Its pop-up replaced the progress view, so it can open it: that has what failed and Retry.
+  const show = { label: t("planImport.show"), run: () => useFleet.getState().set({ dialog: { kind: "job", id: job.id } }) };
+  s.toast(kind, text, job.answer ? { popupFrom: "info", ...(c.failed ? { action: show } : {}) } : undefined);
 }
 
 // ------------------------------------------------------------------ pairing

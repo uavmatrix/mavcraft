@@ -46,7 +46,7 @@ import { jobLabel,
   pinHudTo,
   retryFailed,
   setHudPinned,
-  runPlan,
+  confirmPlan,
   setVehicleMeta,
   vehicleMetaOf,
   toggleInGroup,
@@ -516,7 +516,7 @@ function PreviewDialog({ action, targets, opts }: { action: ActionKind; targets:
   const label = action === "mode" ? t("fleet.action.modeTo", { mode: mode ? t(`mode.${mode}`, { defaultValue: mode }) : "…" }) : action === "vtolTransition" ? jobLabel(plan.action) : t(`fleet.action.${action}`);
   const confirm = async () => {
     setBusy(true);
-    await runPlan(plan);
+    await confirmPlan(plan);
     setBusy(false);
   };
   const { common, partial } = fleetModes(targets);
