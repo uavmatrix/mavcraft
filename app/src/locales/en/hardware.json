@@ -103,6 +103,7 @@
     "sayAlert": "Speak battery warnings",
     "presetPending": "Reboot the flight controller: {{name}}'s scales are written once it's back with this monitor's parameters.",
     "presetAfterReboot": "{{name}}: monitor type set. Reboot, then the scales follow.",
+    "rebootToSee": "ArduPilot adds this monitor's pins and scales only when it starts. Reboot now and MavCraft reads the parameters again.",
     "actionNoDocs": "Shown as a number: this vehicle's parameter docs aren't loaded, and the numbers mean different actions per vehicle type.",
     "px4SharedOffset": "Shared by all analog batteries on PX4."
   },

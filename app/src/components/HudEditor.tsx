@@ -84,6 +84,7 @@ import {
 import { hudPrefs, live, useApp } from "../lib/store";
 import { Hud } from "./Hud";
 import { PickerPanel } from "./FieldPicker";
+import { onEscape } from "../lib/onEscape";
 import { isolate } from "../lib/bidi";
 import { shortcutKey } from "../lib/windowKeys";
 
@@ -246,9 +247,16 @@ function Editor({
   const placed = (id: string) =>
     boxes[id] ? place(boxes[id], lay.els[id], size.w, size.h) : null;
 
-  // Keys: arrows move, Delete hides, Ctrl+Z undoes, Escape lets go of the element, then closes.
+  // Escape lets go of the element, then closes.
+  const escRef = useRef<() => void>(() => {});
+  escRef.current = () => (sel ? setSel(null) : close());
+  useEffect(() => onEscape(() => escRef.current()), []);
+
+  // Keys: arrows move, Delete hides, Ctrl+Z undoes.
   const keyRef = useRef<(e: KeyboardEvent) => void>(() => {});
   keyRef.current = (e: KeyboardEvent) => {
+    // Typed in the search for a value to add: not about the layout.
+    if ((e.target as HTMLElement | null)?.closest?.("[data-field-picker]")) return;
     const inField = !!(e.target as HTMLElement | null)?.closest?.(
       "input, select, textarea",
     );
@@ -262,11 +270,6 @@ function Editor({
       e.preventDefault();
       e.stopPropagation();
       return redo();
-    }
-    if (e.key === "Escape") {
-      e.preventDefault();
-      e.stopPropagation();
-      return sel ? setSel(null) : close();
     }
     if (inField || !sel) return;
     if (e.key === "Delete" || e.key === "Backspace") {

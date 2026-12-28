@@ -103,6 +103,7 @@
     "sayAlert": "Si batteriadvarsler høyt",
     "presetPending": "Start flykontrolleren på nytt: {{name}}s skalaer skrives når den er oppe igjen med denne målerens parametere.",
     "presetAfterReboot": "{{name}}: målertype satt. Start på nytt, så følger skalaene.",
+    "rebootToSee": "ArduPilot legger til pinnene og skalaene til denne måleren bare ved oppstart. Start på nytt nå, så leser MavCraft parameterne på nytt.",
     "actionNoDocs": "Vises som et tall: dokumentasjonen for dette fartøyets parametere er ikke lastet, og tallene betyr ulike handlinger for ulike fartøytyper.",
     "px4SharedOffset": "Delt av alle analoge batterier på PX4."
   },

@@ -103,6 +103,7 @@
     "sayAlert": "Skelbti akumuliatoriaus įspėjimus",
     "presetPending": "Perkraukite skrydžio valdiklį: {{name}} mastelis bus įrašytas, kai jis vėl bus pasiekiamas su šio matuoklio parametrais.",
     "presetAfterReboot": "{{name}}: matuoklio tipas nustatytas. Perkraukite, tada seks mastelis.",
+    "rebootToSee": "ArduPilot šio matuoklio kontaktus ir mastelius prideda tik įsijungdamas. Paleiskite iš naujo dabar, ir MavCraft parametrus nuskaitys iš naujo.",
     "actionNoDocs": "Rodoma kaip skaičius: šio aparato parametrų dokumentacija neįkelta, o skaičiai skirtinguose aparato tipuose reiškia skirtingus veiksmus.",
     "px4SharedOffset": "Bendras visiems analoginiams akumuliatoriams PX4."
   },

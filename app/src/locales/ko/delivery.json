@@ -119,6 +119,11 @@
     "whatGripper": "그리퍼",
     "whatWinch": "윈치"
   },
+  "gadget": {
+    "title": "패키지 배송",
+    "addHint": "그리퍼나 윈치로 패키지를 방출합니다",
+    "alreadyOpen": "패키지 배송 패널이 이미 이 보기에 있습니다"
+  },
   "holdsFitted_other": "이 기체의 윈치 속도에 맞춘 배송 {{count}}건의 윈치 대기 시간",
   "table": {
     "name": "배송 · {{method}}",

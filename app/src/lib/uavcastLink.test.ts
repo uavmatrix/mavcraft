@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // The deep link fills the store and opens (or holds) the Add-vehicle panel.
-const { openAddDrone, toast, setSettings, state } = vi.hoisted(() => ({
+const { openAddDrone, toast, setSettings, setFold, state } = vi.hoisted(() => ({
   openAddDrone: vi.fn(),
   toast: vi.fn(),
   setSettings: vi.fn(),
-  state: { addDronePrefill: null as unknown, vehicles: [] as { armed: boolean }[], connected: false, addDrone: false },
+  setFold: vi.fn(),
+  state: { addDronePrefill: null as unknown, vehicles: [] as { armed: boolean }[], connected: false, demo: false, addDrone: false },
 }));
 vi.mock("./fleet", () => ({
   openAddDrone,
@@ -17,7 +18,8 @@ vi.mock("./fleet", () => ({
     }),
   },
 }));
-vi.mock("./store", () => ({ useApp: { getState: () => ({ toast, setSettings, connected: state.connected }) } }));
+vi.mock("./store", () => ({ useApp: { getState: () => ({ toast, setSettings, connected: state.connected, demo: state.demo }) } }));
+vi.mock("./folds", () => ({ setFold }));
 vi.mock("../i18n", () => ({ default: { t: (k: string) => k } }));
 
 import { handleUavcastLinkUrl } from "./uavcastLink";
@@ -32,9 +34,11 @@ describe("handleUavcastLinkUrl", () => {
     openAddDrone.mockClear();
     toast.mockClear();
     setSettings.mockClear();
+    setFold.mockClear();
     state.addDronePrefill = null;
     state.vehicles = [];
     state.connected = false;
+    state.demo = false;
     state.addDrone = false;
     clock += 1_000_000;
     vi.useFakeTimers();
@@ -55,6 +59,19 @@ describe("handleUavcastLinkUrl", () => {
     expect(state.addDronePrefill).toBe(ID);
     expect(setSettings).not.toHaveBeenCalled();
     expect(openAddDrone).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens the section it fills in, which the user may have closed", () => {
+    handleUavcastLinkUrl(`uavcast-link:${ID}`);
+    expect(setFold).toHaveBeenCalledWith("link.connect", true);
+  });
+
+  it("opens during the demo too: its drones are nobody's", () => {
+    Object.assign(state, { connected: true, demo: true, vehicles: [{ armed: true }] });
+    handleUavcastLinkUrl(`uavcast-link:${ID}`);
+    expect(openAddDrone).toHaveBeenCalledTimes(1);
+    expect(setFold).toHaveBeenCalledWith("link.switch", true);
+    expect(toast).not.toHaveBeenCalled();
   });
 
   it("accepts the scheme with a double slash", () => {

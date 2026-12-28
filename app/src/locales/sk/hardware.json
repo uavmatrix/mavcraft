@@ -103,6 +103,7 @@
     "sayAlert": "Hlasovo hlásiť upozornenia na batériu",
     "presetPending": "Reštartujte riadiacu jednotku: mierky {{name}} sa zapíšu, keď bude späť s parametrami tohto merača.",
     "presetAfterReboot": "{{name}}: typ merača nastavený. Reštartujte, potom nasledujú mierky.",
+    "rebootToSee": "ArduPilot pridá piny a mierky tohto merača iba pri štarte. Reštartujte teraz a MavCraft parametre načíta znova.",
     "actionNoDocs": "Zobrazené ako číslo: dokumentácia parametrov tohto vozidla nie je načítaná a čísla znamenajú pre každý typ vozidla iné akcie.",
     "px4SharedOffset": "Spoločné pre všetky analógové batérie na PX4."
   },

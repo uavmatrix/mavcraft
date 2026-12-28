@@ -544,18 +544,21 @@ export function PluginAdds({ m, runs }: { m: Manifest; runs: boolean }) {
   );
 }
 
+type SettingsProps = { m: Manifest; installed: boolean };
+
 /**
  * The plugin's `[[settings]]` on its page, once it is installed: a switch, a
  * number, a line of text or a choice each. The core checks every value
  * against the manifest and passes it on to the plugin.
+ *
+ * Keyed by plugin: two plugins may use the same setting id ("api-key"), and
+ * what is typed for one must never show, or be saved, for the other.
  */
-export function PluginSettings({
-  m,
-  installed,
-}: {
-  m: Manifest;
-  installed: boolean;
-}) {
+export function PluginSettings(p: SettingsProps) {
+  return <Settings key={p.m.id} {...p} />;
+}
+
+function Settings({ m, installed }: SettingsProps) {
   const { t } = useTranslation();
   const view = usePluginSettings((s) => s.byId[m.id]);
   const defs = m.settings ?? [];

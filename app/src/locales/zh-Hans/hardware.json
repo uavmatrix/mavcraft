@@ -103,6 +103,7 @@
     "sayAlert": "语音播报电池警告",
     "presetPending": "请重启飞控：此监测器的参数出现后将写入 {{name}} 的比例。",
     "presetAfterReboot": "{{name}}：已设置监测器类型。重启后再写入比例。",
+    "rebootToSee": "ArduPilot 只在启动时添加此监测器的引脚和比例。现在重启，MavCraft 会重新读取参数。",
     "actionNoDocs": "以数字显示：此飞行器的参数说明未加载，且数字在不同机型上代表不同动作。",
     "px4SharedOffset": "PX4 上所有模拟电池共用。"
   },

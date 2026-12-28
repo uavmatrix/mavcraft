@@ -28,6 +28,15 @@ pub struct StatusText {
     pub event: bool,
 }
 
+/// A message from the list the vehicle's state keeps, with how long ago it
+/// came: `t_ms` alone doesn't tell once the message is no longer news.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct PastText {
+    #[serde(flatten)]
+    pub text: StatusText,
+    pub age_ms: u64,
+}
+
 /// What `VehicleState::push_text` did with a message.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Pushed {
@@ -715,6 +724,18 @@ impl VehicleState {
             Some(us) if us > 1_000_000_000_000_000 => us / 1000,
             _ => self.elapsed_ms(),
         }
+    }
+
+    /// The messages kept so far, each with its age.
+    pub fn past_texts(&self) -> Vec<PastText> {
+        let now = self.text_ms();
+        self.messages
+            .iter()
+            .map(|m| PastText {
+                text: m.clone(),
+                age_ms: now.saturating_sub(m.t_ms),
+            })
+            .collect()
     }
 
     /// Refresh time-dependent fields before handing out a snapshot.
@@ -2281,6 +2302,29 @@ mod tests {
         assert!(v.apply(1, &text(0, 0, "Arming motors")).unwrap().t_ms < 1_000_000);
         v.log_time_us = Some(5_000_000);
         assert!(v.apply(2, &text(0, 0, "Land complete")).unwrap().t_ms < 1_000_000);
+    }
+
+    #[test]
+    fn a_kept_text_tells_its_age() {
+        let mut v = VehicleState::new();
+        v.apply(0, &text(0, 0, "Battery 1 is low"));
+        v.opened -= Duration::from_secs(5);
+        v.apply(1, &text(0, 0, "Mission: 3 WP"));
+        let ages: Vec<_> = v.past_texts().iter().map(|p| p.age_ms / 1000).collect();
+        assert_eq!(ages, [5, 0]);
+        // Replayed: against the log's clock, also where that is paused.
+        let mut v = VehicleState::new();
+        v.log_time_us = Some(1_797_781_409_000_000);
+        v.apply(0, &text(0, 0, "Land complete"));
+        v.log_time_us = Some(1_797_781_439_000_000);
+        let past = v.past_texts();
+        assert_eq!(past[0].age_ms, 30_000);
+        // The UI reads it as the message plus its age.
+        let j = serde_json::to_value(&past[0]).unwrap();
+        assert_eq!(
+            (&j["text"], &j["age_ms"]),
+            (&"Land complete".into(), &30_000.into())
+        );
     }
 
     fn gps_raw(lat: i32, lon: i32, fix: GpsFixType) -> MavMessage {

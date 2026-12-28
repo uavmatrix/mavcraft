@@ -119,6 +119,11 @@
     "whatGripper": "tarttuja",
     "whatWinch": "vinssi"
   },
+  "gadget": {
+    "title": "Pakettitoimitus",
+    "addHint": "Vapauta paketti tarttujalla tai vinssillä",
+    "alreadyOpen": "Pakettitoimituspaneeli on jo tässä näkymässä"
+  },
   "holdsFitted_one": "Vinssin pito 1 toimitukselle asetettu tämän ajoneuvon vinssin nopeuteen",
   "holdsFitted_other": "Vinssin pidot {{count}} toimitukselle asetettu tämän ajoneuvon vinssin nopeuteen",
   "table": {

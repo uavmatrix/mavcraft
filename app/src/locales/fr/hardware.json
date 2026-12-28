@@ -103,6 +103,7 @@
     "sayAlert": "Annoncer les alertes batterie",
     "presetPending": "Redémarrez le contrôleur de vol : l'échelle de {{name}} sera écrite à son retour avec les paramètres de ce contrôleur.",
     "presetAfterReboot": "{{name}} : type défini. Redémarrez, l'échelle suivra.",
+    "rebootToSee": "ArduPilot n'ajoute les broches et les échelles de ce contrôleur qu'au démarrage. Redémarrez maintenant et MavCraft relira les paramètres.",
     "actionNoDocs": "Affiché en nombre : la documentation des paramètres de ce véhicule n'est pas chargée, et les nombres désignent des actions différentes selon le type de véhicule.",
     "px4SharedOffset": "Partagé par toutes les batteries analogiques sous PX4."
   },

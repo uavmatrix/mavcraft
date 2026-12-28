@@ -5544,9 +5544,9 @@
     }
   },
   "payload": {
-    "title": "Điều khiển tải trọng",
+    "title": "Gimbal và camera",
     "addHint": "Gimbal, camera, zoom, ảnh và video",
-    "alreadyOpen": "Bảng tải trọng đã được mở",
+    "alreadyOpen": "Bảng gimbal và camera đã có trên màn hình này",
     "remove": "Xóa bảng",
     "noVehicle": "Chưa kết nối phương tiện",
     "searching": "Đang tìm gimbal và camera…",

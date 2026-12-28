@@ -244,6 +244,12 @@ export function screenListed(p: Params, n: ScreenNo): boolean {
   return isParamScreen(n) ? screenItems(p, n).length > 0 : p[`OSD${n}_ALTITUDE_EN`] !== undefined;
 }
 
+/** The OSD is on, but its screens or the items of a screen that is on were never read. */
+export function osdUnread(p: Params): boolean {
+  const screens = availableScreens(p);
+  return osdState(p) === "on" && (!screens.length || screens.some((n) => p[`OSD${n}_ENABLE`]!.value !== 0 && !screenListed(p, n)));
+}
+
 /**
  * Copy one screen's layout to another: every item both screens have gets the
  * same shown state and position.

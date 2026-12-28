@@ -14,7 +14,7 @@ use mavcraft_core::params::Param;
 use mavcraft_core::payload::{CameraModeName, Focus, GimbalMode, PartRef, PayloadView, Zoom};
 use mavcraft_core::proximity::ProximityView;
 use mavcraft_core::remote_id::{RemoteIdView, Settings as RemoteIdSettings};
-use mavcraft_core::state::{StatusText, Telemetry};
+use mavcraft_core::state::{PastText, Telemetry};
 use mavcraft_core::sub::SubButton;
 use mavcraft_core::transponder::{Control as TransponderControl, TransponderView};
 use mavcraft_core::{Gcs, LinkConfig};
@@ -656,8 +656,8 @@ fn param_edits(state: State<'_, AppState>) -> mavcraft_core::gcs::ParamEditsView
 }
 
 #[tauri::command]
-fn status_messages(state: State<'_, AppState>) -> Vec<StatusText> {
-    state.gcs.status_messages()
+fn status_messages(state: State<'_, AppState>) -> Vec<PastText> {
+    state.gcs.past_texts()
 }
 
 /// PX4's health and arming check report for the active vehicle.

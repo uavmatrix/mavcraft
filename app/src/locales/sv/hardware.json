@@ -103,6 +103,7 @@
     "sayAlert": "Läs upp batterivarningar",
     "presetPending": "Starta om flygkontrollen: {{name}}s skalor skrivs när den är tillbaka med den här mätarens parametrar.",
     "presetAfterReboot": "{{name}}: mätartyp satt. Starta om, sedan följer skalorna.",
+    "rebootToSee": "ArduPilot lägger till den här mätarens stift och skalor först när den startar. Starta om nu så läser MavCraft parametrarna igen.",
     "actionNoDocs": "Visas som ett nummer: det här fordonets parameterdokumentation är inte laddad, och siffrorna betyder olika åtgärder per fordonstyp.",
     "px4SharedOffset": "Delas av alla analoga batterier på PX4."
   },

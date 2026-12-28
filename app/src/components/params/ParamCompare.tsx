@@ -1,16 +1,16 @@
 // A parameter file next to the vehicle: what differs, ticked for writing,
 // with calibration results, counters and read-only values held back unless
 // asked for. Values from the other ArduPilot release's names are converted.
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowRight, Search, Upload, X } from "lucide-react";
-import type { Param } from "../../lib/core";
+import { core, type Param } from "../../lib/core";
 import { shownSysid } from "../../lib/fleet";
 import { writeFileValues } from "../../lib/paramWrite";
 import { useApp, vehicleSwitches } from "../../lib/store";
 import { guard } from "../../lib/safety";
 import { okOutsideRange } from "../../lib/paramRange";
-import { countDiff, defaultPicks, diffParams, idLast, type DiffRow, type DiffStatus, type ParamFile } from "../../lib/paramFile";
+import { countDiff, defaultPicks, diffParams, idLast, nowThere, type DiffRow, type DiffStatus, type ParamFile } from "../../lib/paramFile";
 import { valueLabel, type Doc, type Docs } from "../../lib/paramDocs";
 import { checkWrite, unitLabel } from "../../lib/px4";
 
@@ -41,6 +41,22 @@ export function ParamCompare({ fileName, file, params, docs, docOf, firmware, ca
     total: number;
   } | null>(null);
   const stop = useRef(false);
+  /** Reading the vehicle's list again after a write. */
+  const [reading, setReading] = useState(false);
+
+  /** The rows as they were when the list was read again, and for which drone. */
+  const asked = useRef<{ rows: DiffRow[]; target: number | null; switches: number } | null>(null);
+
+  // What the vehicle has only since the last write is ticked, like the first ones were.
+  useEffect(() => {
+    const a = asked.current;
+    if (!a || a.target !== shownSysid() || a.switches !== vehicleSwitches.n) return;
+    const add = defaultPicks(nowThere(a.rows, rows), held);
+    if (!add.size) return;
+    asked.current = null;
+    setPicks((p) => new Set([...p, ...add]));
+    useApp.getState().toast("warn", t("paramDocs.nowThere"));
+  }, [rows]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const query = q.trim().toUpperCase().replace(/\s+/g, "_");
   const shown = rows.filter((r) => show.has(r.status) && (!query || r.name.toUpperCase().includes(query) || !!r.fileName?.toUpperCase().includes(query)));
@@ -101,6 +117,14 @@ export function ParamCompare({ fileName, file, params, docs, docOf, firmware, ca
           : t("params.writtenCount", { count: ok.length }),
       );
       if (reboot) app.toast("warn", t("paramDocs.rebootAfter"));
+      // ArduPilot lists many settings only once another one is on (BATT_LOW_VOLT with
+      // BATT_MONITOR), so what was only in the file may be there now.
+      if (ok.length && counts.fileOnly && shownSysid() === target && vehicleSwitches.n === switches) {
+        asked.current = { rows, target, switches };
+        setReading(true);
+        await core.refreshParams().catch(() => undefined);
+        setReading(false);
+      }
     });
   };
 
@@ -159,7 +183,7 @@ export function ParamCompare({ fileName, file, params, docs, docOf, firmware, ca
             </button>
           </>
         ) : (
-          <button className="btn btn-primary" disabled={!canWrite || !toWrite.length} onClick={() => void write()}>
+          <button className="btn btn-primary" disabled={!canWrite || !toWrite.length || reading} onClick={() => void write()}>
             <Upload size={13} /> {t("paramDocs.writePicked", { count: toWrite.length })}
           </button>
         )}
@@ -168,7 +192,10 @@ export function ParamCompare({ fileName, file, params, docs, docOf, firmware, ca
         </button>
       </div>
       {shown.length === 0 ? (
-        <p className="p-4 text-sm text-dim">{counts.changed === 0 ? t("paramDocs.noDifferences") : t("paramDocs.nothingShown")}</p>
+        <div className="p-4 text-sm text-dim">
+          <p>{counts.changed ? t("paramDocs.nothingShown") : counts.fileOnly ? t("paramDocs.fileOnlyLeft") : t("paramDocs.noDifferences")}</p>
+          {!counts.changed && counts.fileOnly > 0 && <p className="mt-2 num text-[11.5px] text-muted select-text break-words">{rows.flatMap((r) => (r.status === "fileOnly" ? [r.name] : [])).join(", ")}</p>}
+        </div>
       ) : (
         <div className="flex-1 overflow-y-auto">
           <table className="rail-table w-full border-collapse text-[11.5px]">

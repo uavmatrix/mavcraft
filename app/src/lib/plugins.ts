@@ -806,6 +806,17 @@ export function compareVersions(a: string, b: string): number {
 
 const newer = (a: string, b: string) => compareVersions(a, b) > 0;
 
+/**
+ * The other version kept on this computer, which `rollback` changes to: the one
+ * before the last update, or, after going back, the newer one again. Null when
+ * there is none, or when Update offers that version already.
+ */
+export function keptVersion(l: Listing): { v: string; newer: boolean } | null {
+  const p = l.installed;
+  if (!p?.previous || p.source !== "registry" || p.previous === l.update?.version) return null;
+  return { v: p.previous, newer: newer(p.previous, p.version) };
+}
+
 /** Stands in for a manifest that can't be read, so the plugin still has its page (the reason, Turn off, Remove). */
 const unreadable = (p: InstalledPlugin): Manifest => ({
   id: p.id,

@@ -55,6 +55,19 @@ beforeEach(() => {
   for (const f of Object.values(core)) f.mockReset();
 });
 
+describe("last time's links reopened on start", () => {
+  it("are counted as links: one of them may just be listening, with no drone on it", async () => {
+    const [idle, drone] = ["udpin:0.0.0.0:14550", "tcpout:10.0.0.1:1"];
+    const toast = vi.spyOn(useApp.getState(), "toast");
+    useApp.getState().set({ connected: true });
+    core.linkInfo.mockResolvedValue({ connected: true, url: idle, links: [idle, drone], demo: false, simLinks: [] });
+    core.addLink.mockResolvedValue(undefined);
+    await restoreOtherLinks(idle, [idle, drone]);
+    expect(toast).toHaveBeenCalledWith("ok", "Reopened 1 more link from last time");
+    toast.mockRestore();
+  });
+});
+
 describe("a link removed while last time's links are reopening", () => {
   it("is not opened after all, nor kept for next start", async () => {
     useApp.getState().set({ connected: true });

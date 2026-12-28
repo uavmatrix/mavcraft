@@ -103,6 +103,7 @@
     "sayAlert": "Ucapkan peringatan baterai",
     "presetPending": "Reboot flight controller: skala {{name}} ditulis setelah kembali dengan parameter monitor ini.",
     "presetAfterReboot": "{{name}}: tipe monitor diatur. Reboot, lalu skala menyusul.",
+    "rebootToSee": "ArduPilot baru menambahkan pin dan skala monitor ini saat mulai. Mulai ulang sekarang dan MavCraft akan membaca parameter lagi.",
     "actionNoDocs": "Ditampilkan sebagai angka: dokumen parameter kendaraan ini belum dimuat, dan angkanya berarti aksi berbeda per jenis kendaraan.",
     "px4SharedOffset": "Dipakai bersama semua baterai analog di PX4."
   },

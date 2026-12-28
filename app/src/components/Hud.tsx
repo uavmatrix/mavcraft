@@ -8,6 +8,7 @@ import type { Telemetry } from "../lib/core";
 import { bearingDeg } from "../lib/geo";
 import { wrap180 } from "../lib/angles";
 import { newHudSmooth, stepHudSmooth } from "../lib/hudSmooth";
+import { textCameAt } from "../lib/messageLog";
 import { field, fieldLabel, fmtValue, isMav } from "../lib/fields";
 import { isStale, staleAge, telemetryAge } from "../lib/staleness";
 import { hudPrefs, live, useApp, type HudMode, type HudPrefs } from "../lib/store";
@@ -939,7 +940,7 @@ function drawFrame(c: CanvasRenderingContext2D, w: number, h: number, tel: Telem
   // last status line
   const msgs = useApp.getState().messages;
   const m = msgs[msgs.length - 1];
-  if (m && performance.now() - (lastMsgAt.get(m) ?? markMsg(m)) < 10000 && begin("messages")) {
+  if (m && performance.now() - textCameAt(m) < 10000 && begin("messages")) {
     c.textAlign = "center";
     c.font = sans(11, 600);
     c.fillStyle = WHITE === WHITE_0 ? (SEV_COLOR[m.severity] ?? WHITE) : WHITE;
@@ -981,13 +982,6 @@ function drawWindArrow(c: CanvasRenderingContext2D, x: number, y: number, deg: n
   c.closePath();
   c.fill();
   c.restore();
-}
-
-const lastMsgAt = new WeakMap<object, number>();
-function markMsg(m: object) {
-  const n = performance.now();
-  lastMsgAt.set(m, n);
-  return n;
 }
 
 function drawBug(c: CanvasRenderingContext2D, x: number, y: number, color: string, s: number) {

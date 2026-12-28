@@ -5685,9 +5685,9 @@
     }
   },
   "payload": {
-    "title": "Ovládanie nákladu",
+    "title": "Gimbal a kamera",
     "addHint": "Gimbal, kamera, zoom, fotografia a video",
-    "alreadyOpen": "Panel nákladu je už otvorený",
+    "alreadyOpen": "Panel gimbalu a kamery je už v tomto zobrazení",
     "remove": "Odstrániť panel",
     "noVehicle": "Nie je pripojené žiadne vozidlo",
     "searching": "Hľadá sa gimbal a kamera…",

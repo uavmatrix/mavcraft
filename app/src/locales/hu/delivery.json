@@ -119,6 +119,11 @@
     "whatGripper": "a fogó",
     "whatWinch": "a csörlő"
   },
+  "gadget": {
+    "title": "Csomagkézbesítés",
+    "addHint": "Csomag leoldása fogóval vagy csörlővel",
+    "alreadyOpen": "A csomagkézbesítés panel már szerepel ezen a nézeten"
+  },
   "holdsFitted_one": "1 kézbesítés csörlőtartásai be vannak állítva ennek a járműnek a csörlősebességéhez",
   "holdsFitted_other": "{{count}} kézbesítés csörlőtartásai be vannak állítva ennek a járműnek a csörlősebességéhez",
   "table": {

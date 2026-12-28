@@ -178,32 +178,33 @@ export function WizardFooter({ m, page }: { m: Model; page: WizardStep }) {
   const warnFs = page === "failsafe" && failsafeWarning(m.firmware, m.params);
   const hint = warnFs ? t("wizard.hint.failsafeOff") : st === "needed" ? t(`wizard.needed.${page}`, { defaultValue: t(`wizard.hint.${page}`) }) : t(`wizard.hint.${page}`);
   return (
-    <div data-testid="wizard-footer" className="h-[52px] shrink-0 border-t border-line bg-panel flex items-center gap-2 px-4 rail-pad-4 text-[12px]">
-      <span className={`flex-1 min-w-0 truncate ${warnFs || st === "needed" ? "text-warn" : "text-muted"}`} title={hint}>
-        {armed ? t("setup.disarmFirst") : hint}
-      </span>
-      <button className="btn btn-ghost" disabled={!prev} onClick={() => go(prev)}>
-        {t("wizard.back")}
-      </button>
-      <button
-        className="btn"
-        onClick={() => {
-          updateRecord(m.key, (r) => markSkip(r, page));
-          go(next ?? "review");
-        }}
-      >
-        {t("wizard.skip")}
-      </button>
-      <button
-        className="btn btn-primary"
-        data-testid="wizard-next"
-        onClick={() => {
-          updateRecord(m.key, (r) => markNext(r, page));
-          go(next ?? "review");
-        }}
-      >
-        {next ? t("wizard.nextTo", { step: stepLabel(t, m.firmware, next) }) : t("wizard.toReview")} <ArrowRight size={12} />
-      </button>
+    <div data-testid="wizard-footer" className="min-h-[52px] py-2 shrink-0 border-t border-line bg-panel flex flex-wrap items-center justify-end gap-2 px-4 rail-pad-4 text-[12px]">
+      {/* Never cut off: beside the 3D drone the page is narrow, and the hint gets lines of its own above the buttons. */}
+      <span className={`grow basis-[240px] min-w-0 leading-snug ${warnFs || st === "needed" ? "text-warn" : "text-muted"}`}>{armed ? t("setup.disarmFirst") : hint}</span>
+      <div className="flex items-center gap-2 shrink-0">
+        <button className="btn btn-ghost" disabled={!prev} onClick={() => go(prev)}>
+          {t("wizard.back")}
+        </button>
+        <button
+          className="btn"
+          onClick={() => {
+            updateRecord(m.key, (r) => markSkip(r, page));
+            go(next ?? "review");
+          }}
+        >
+          {t("wizard.skip")}
+        </button>
+        <button
+          className="btn btn-primary"
+          data-testid="wizard-next"
+          onClick={() => {
+            updateRecord(m.key, (r) => markNext(r, page));
+            go(next ?? "review");
+          }}
+        >
+          {next ? t("wizard.nextTo", { step: stepLabel(t, m.firmware, next) }) : t("wizard.toReview")} <ArrowRight size={12} />
+        </button>
+      </div>
     </div>
   );
 }

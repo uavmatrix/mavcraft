@@ -117,7 +117,6 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
   const minClearance = useProfilePrefs((p) => p.minClearance);
   const roomy = usePlanRoomy();
   const profileOpen = useApp((st) => st.settings.planMode !== "table");
-  const adsbShow = useApp((s) => s.settings.adsbShow);
   const usage = currentUsage(useUsage());
 
   // Create the scene once.
@@ -313,6 +312,7 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
     let lastFleet = -1;
     let lastTraffic = -1;
     let lastSel: string | null = null;
+    let lastLook = "";
     let groundAt = 0;
     let tagAt = 0;
     let tag = "";
@@ -361,16 +361,18 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
         extras?.frame();
       }
       // ADS-B traffic on Plan too, as on the 2D Plan map.
-      if (live.trafficRev !== lastTraffic || app.trafficSel !== lastSel) {
+      const look = `${app.settings.adsbShow} ${app.settings.adsbLabels}`;
+      if (live.trafficRev !== lastTraffic || app.trafficSel !== lastSel || look !== lastLook) {
+        lastLook = look;
         lastTraffic = live.trafficRev;
         lastSel = app.trafficSel;
-        scene.updateTraffic(
-          live.traffic,
-          app.settings.adsbShow,
-          () => vehicleIconSvg("plane", "#5ab0ff", 22, "outline"),
+        scene.updateTraffic(live.traffic, {
+          show: app.settings.adsbShow,
+          labels: app.settings.adsbLabels,
+          selected: lastSel,
           // Trails in the 2D map's colours; the selected aircraft's whole trail.
-          (a) => trailRuns(trails.get(a.icao) ?? [], a, a.icao === lastSel, now),
-        );
+          trail: (a) => trailRuns(trails.get(a.icao) ?? [], a, a.icao === lastSel, now),
+        });
       }
       // Ground under the vehicle (for the drop line), now and then.
       if (t?.has_position && now - groundAt > 1000) {
@@ -484,10 +486,6 @@ export default function Map3D({ editable, windowed = false }: { editable: boolea
       window.clearInterval(id);
     };
   }, [editable]);
-
-  useEffect(() => {
-    if (!adsbShow) sceneRef.current?.updateTraffic([], false, () => "");
-  }, [adsbShow]);
 
 
   // The mission: profile, building tops (when buildings are on), clearance.

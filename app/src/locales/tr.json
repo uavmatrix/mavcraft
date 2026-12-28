@@ -5570,9 +5570,9 @@
     }
   },
   "payload": {
-    "title": "Yük kontrolü",
+    "title": "Gimbal ve kamera",
     "addHint": "Gimbal, kamera, zoom, fotoğraf ve video",
-    "alreadyOpen": "Yük paneli zaten açık",
+    "alreadyOpen": "Gimbal ve kamera paneli bu görünümde zaten var",
     "remove": "Paneli kaldır",
     "noVehicle": "Bağlı araç yok",
     "searching": "Gimbal ve kamera aranıyor…",

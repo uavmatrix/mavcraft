@@ -106,8 +106,9 @@ interface FleetStore {
   /** The Connections drawer's "Add vehicle" panel is open. */
   addDrone: boolean;
   /** A Connect ID (64 hex) handed in by a `uavcast-link:` deep link, waiting in
-   * the "Add vehicle" panel for the user to review and confirm. Only the ID is
-   * taken from a link — never a name — and it never auto-connects. */
+   * the "Add vehicle" panel (or, with nothing connected, the connect section) for
+   * the user to review and confirm, until it is used, changed or closed. Only the ID
+   * is taken from a link — never a name — and it never auto-connects. */
   addDronePrefill: string | null;
   /** New vehicles heard that are not in the fleet, waiting for the user to add them. */
   pairing: PairingState;
@@ -298,11 +299,19 @@ function adoptOldNames(list: FleetVehicle[]) {
  * The drawer is in the main window, so a popped-out Fleet panel opens it there.
  */
 export const openAddDrone = mainOnly("openAddDrone", () => {
-  useFleet.getState().set({ addDrone: true });
+  // With nothing connected (or the demo) the drawer's own connect section is the
+  // place, and the panel would open by itself once that has connected.
+  const { connected, demo } = useApp.getState();
+  if (connected && !demo) useFleet.getState().set({ addDrone: true });
   useApp.getState().showDrawer("link");
   // Asked from a pop-out: the drawer is here, so come to the front.
   void focusMain();
 });
+
+/** Close that panel. A connect link waiting in it was looked at then, and doesn't open it again. */
+export function closeAddDrone() {
+  useFleet.getState().set({ addDrone: false, addDronePrefill: null });
+}
 
 /** True when the fleet UI is worth showing: two vehicles, or a new vehicle to add. */
 export function useFleetShown() {

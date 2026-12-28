@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { activeRows, dropVehicleTexts, groupRows, levelOf, logItemFor, popsUp, syncAutopilot, useMessageLog, type LogItem } from "./messageLog";
+import { activeRows, dropVehicleTexts, groupRows, levelOf, logItemFor, popsUp, syncAutopilot, textCameAt, useMessageLog, type LogItem } from "./messageLog";
 import { useApp } from "./store";
 
 let n = 0;
@@ -68,6 +68,28 @@ describe("autopilot texts", () => {
     syncAutopilot([a, b], 7, 1_000_000);
     expect(logItemFor(a)!.at).toBe(997_000);
     expect(logItemFor(b)).toMatchObject({ at: 1_000_000, sysid: 7, source: "autopilot" });
+  });
+
+  it("dates texts loaded after they came by their age", () => {
+    const old = { severity: 2, text: "Battery 1 is low", t_ms: 1_000, age_ms: 1_200_000 };
+    const later = { severity: 6, text: "Mission: 3 WP", t_ms: 601_000, age_ms: 600_000 };
+    syncAutopilot([old, later], 2, 5_000_000);
+    expect(logItemFor(old)!.at).toBe(3_800_000);
+    expect(logItemFor(later)!.at).toBe(4_400_000);
+    // One that comes now is still now.
+    const fresh = { severity: 4, text: "EKF variance", t_ms: 1_201_000 };
+    syncAutopilot([old, later, fresh], 2, 5_001_000);
+    expect(logItemFor(fresh)!.at).toBe(5_001_000);
+    expect(logItemFor(old)!.at).toBe(3_800_000);
+  });
+
+  it("is news on the HUD only when it just came", () => {
+    const old = { severity: 2, text: "Battery 1 is low", t_ms: 1_000, age_ms: 1_200_000 };
+    expect(textCameAt(old, 5_000)).toBe(-1_195_000);
+    const fresh = { severity: 4, text: "EKF variance", t_ms: 1_201_000 };
+    expect(textCameAt(fresh, 5_000)).toBe(5_000);
+    // Drawn again later: the same time.
+    expect(textCameAt(fresh, 9_000)).toBe(5_000);
   });
 
   it("uses a fleet vehicle's own id and words", () => {

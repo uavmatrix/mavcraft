@@ -119,6 +119,11 @@
     "whatGripper": "the gripper",
     "whatWinch": "the winch"
   },
+  "gadget": {
+    "title": "Package delivery",
+    "addHint": "Release a package with a gripper or a winch",
+    "alreadyOpen": "The package delivery panel is already on this view"
+  },
   "holdsFitted_one": "Winch holds of 1 delivery set for this vehicle's winch speed",
   "holdsFitted_other": "Winch holds of {{count}} deliveries set for this vehicle's winch speed",
   "table": {

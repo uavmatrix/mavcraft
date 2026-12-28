@@ -119,6 +119,11 @@
     "whatGripper": "la pince",
     "whatWinch": "le treuil"
   },
+  "gadget": {
+    "title": "Livraison de colis",
+    "addHint": "Relâcher un colis avec la pince ou le treuil",
+    "alreadyOpen": "Le panneau de livraison de colis est déjà affiché dans cette vue"
+  },
   "holdsFitted_one": "Stationnement au treuil d’une livraison réglé pour la vitesse du treuil de ce véhicule",
   "holdsFitted_many": "Stationnements au treuil de {{count}} livraisons réglés pour la vitesse du treuil de ce véhicule",
   "holdsFitted_other": "Stationnements au treuil de {{count}} livraisons réglés pour la vitesse du treuil de ce véhicule",

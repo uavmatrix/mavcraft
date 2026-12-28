@@ -1,7 +1,8 @@
 // PX4 lists only the parameters of modules that are running, and starts a
 // module at boot. Turning a driver on (MNT_MODE_IN for the gimbal) therefore
 // shows none of its settings until the vehicle restarts: this says so and
-// offers the restart, then reads the parameters again.
+// offers the restart, then reads the parameters again. ArduPilot does the same
+// with the pins and scales of a battery monitor, so a page can give its own `body`.
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { RotateCcw } from "lucide-react";
@@ -12,7 +13,7 @@ import { useFleet } from "../../../lib/fleet";
 import { rebootAndReload } from "../../../lib/rebootReload";
 import { ConfirmButton } from "../../../components/VehicleActions";
 
-export function RebootToSee() {
+export function RebootToSee({ body = "setup.px4.rebootToSee.body" }: { body?: string }) {
   const { t } = useTranslation();
   const armed = useVehicle((v) => v.armed, false);
   const sysid = useApp((s) => s.paramsOf);
@@ -37,7 +38,7 @@ export function RebootToSee() {
       <RotateCcw size={14} className="text-warn shrink-0" />
       <span className="flex-1 min-w-0">
         <b className="text-fg">{t("setup.px4.rebootToSee.title")}</b>{" "}
-        <span className="text-muted">{t("setup.px4.rebootToSee.body")}</span>
+        <span className="text-muted">{t(body)}</span>
         {armed && <span className="block text-warn">{t("frameReboot.disarmFirst")}</span>}
       </span>
       <ConfirmButton className="btn btn-primary h-7 shrink-0" disabled={armed || rebooting} confirmText={t("frameReboot.confirm")} onConfirm={() => void reboot()}>

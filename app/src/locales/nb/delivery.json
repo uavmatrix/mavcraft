@@ -119,6 +119,11 @@
     "whatGripper": "griperen",
     "whatWinch": "vinsjen"
   },
+  "gadget": {
+    "title": "Pakkelevering",
+    "addHint": "Slipp en pakke med griper eller vinsj",
+    "alreadyOpen": "Pakkeleveringspanelet er allerede i denne visningen"
+  },
   "holdsFitted_one": "Vinsjholdetid for 1 levering satt for dette fartøyets vinsjhastighet",
   "holdsFitted_other": "Vinsjholdetider for {{count}} leveringer satt for dette fartøyets vinsjhastighet",
   "table": {

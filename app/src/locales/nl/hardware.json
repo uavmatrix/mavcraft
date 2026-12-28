@@ -103,6 +103,7 @@
     "sayAlert": "Batterijwaarschuwingen uitspreken",
     "presetPending": "Herstart de vluchtcontroller: de schaal van {{name}} wordt geschreven zodra hij terug is met de parameters van deze monitor.",
     "presetAfterReboot": "{{name}}: monitortype ingesteld. Herstart, daarna volgt de schaal.",
+    "rebootToSee": "ArduPilot voegt de pinnen en schalen van deze monitor pas bij het opstarten toe. Herstart nu, dan leest MavCraft de parameters opnieuw.",
     "actionNoDocs": "Als getal getoond: de parameterdocumentatie van dit voertuig is niet geladen en de getallen betekenen per voertuigtype iets anders.",
     "px4SharedOffset": "Gedeeld door alle analoge accu's op PX4."
   },

@@ -57,8 +57,12 @@ export function formatParamFile(values: Iterable<[string, number]>): string {
   return [...values].map(([n, v]) => `${n},${fmt(v)}\n`).join("");
 }
 
-/** Equal within float32 rounding (values travel as f32). */
-export const sameValue = (a: number, b: number) => Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(a), Math.abs(b));
+/**
+ * Equal as far as an f32 can tell, which is how values travel. Whole numbers
+ * match exactly: in a large bitmask such as LOG_BITMASK 1 is a setting, not rounding.
+ */
+export const sameValue = (a: number, b: number) =>
+  Number.isInteger(a) && Number.isInteger(b) ? Math.fround(a) === Math.fround(b) : Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(a), Math.abs(b));
 
 export type DiffStatus = "changed" | "same" | "fileOnly" | "vehicleOnly";
 
@@ -178,6 +182,12 @@ export function diffParams(file: Map<string, number>, vehicle: Record<string, { 
 /** The rows ticked at first: every changed value that isn't held back. */
 export function defaultPicks(rows: DiffRow[], includeHeld = false): Set<string> {
   return new Set(rows.filter((r) => r.status === "changed" && (includeHeld ? r.hold !== "readOnly" && r.hold !== "identity" : !r.hold)).map((r) => r.name));
+}
+
+/** The rows of `now` with a value to write that were only in the file in `before`: the vehicle has them since. */
+export function nowThere(before: DiffRow[], now: DiffRow[]): DiffRow[] {
+  const missing = new Set(before.flatMap((r) => (r.status === "fileOnly" ? [r.name.toUpperCase()] : [])));
+  return now.filter((r) => r.status === "changed" && missing.has((r.fileName ?? r.name).toUpperCase()));
 }
 
 export interface DiffCounts {

@@ -24,6 +24,20 @@ export function deliveryShown(targets: Pick<FleetVehicle, "active">[]): boolean 
   return hasGripper(fw, s.params) || hasWinch(fw, s.profile?.kind.class, s.params);
 }
 
+/** What the Package delivery gadget shows: the controls, or why there are none. */
+export type DeliveryView = "noVehicle" | "waiting" | "unsupported" | "nothing" | "ready";
+
+/** `loaded`: all of the vehicle's parameters are here, so a missing gripper or winch is really missing. */
+export function deliveryView(v: { sysid: number | null; firmware: string | null | undefined; cls: string | null | undefined; params: Params; loaded: boolean }): DeliveryView {
+  if (v.sysid === null) return "noVehicle";
+  if (hasGripper(v.firmware, v.params) || hasWinch(v.firmware, v.cls, v.params)) return "ready";
+  if (v.firmware && v.firmware !== "ardupilot") return "unsupported";
+  return v.firmware && v.loaded ? "nothing" : "waiting";
+}
+
+/** Package delivery gadget size (its height follows what it shows). */
+export const DELIVERY_SIZE = { w: 264, h: 296 };
+
 /** The vehicle the controls act on: the active one (the one the operator confirmed for). */
 export const deliveryTarget = (targets: Pick<FleetVehicle, "active" | "sysid">[]): number | undefined => targets.find((v) => v.active)?.sysid;
 
