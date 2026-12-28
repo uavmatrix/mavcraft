@@ -44,6 +44,9 @@ const SEARCH_WAIT: Duration = Duration::from_millis(1200);
 const ATTITUDE_STALE: Duration = Duration::from_secs(3);
 /// Fastest a stream of aiming commands goes out.
 const STREAM_PERIOD: Duration = Duration::from_millis(80);
+/// A stick that was quiet for this long has let go, also when its stop never
+/// came: something else may have turned the gimbal since.
+const STICK_QUIET: Duration = Duration::from_millis(500);
 
 /// Which protocol a gimbal or camera is driven with.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -1225,10 +1228,12 @@ impl Gcs {
             return Err(Error::Rejected("out of range".into()));
         }
         let dt = {
-            let s = me.inner.payload.lock().unwrap();
-            s.last_stream
-                .map(|t| t.elapsed().as_secs_f32().min(0.25))
-                .unwrap_or(0.0)
+            let mut s = me.inner.payload.lock().unwrap();
+            let since = s.last_stream.map(|t| t.elapsed());
+            if since.is_none_or(|d| d > STICK_QUIET) {
+                s.px4_target = None;
+            }
+            since.map(|d| d.as_secs_f32().min(0.25)).unwrap_or(0.0)
         };
         // A stop always goes out, so a gimbal never keeps turning.
         if !stop && !me.stream_due() {
@@ -1259,7 +1264,8 @@ impl Gcs {
                     };
                     let p = (from.0 + pitch_rate * dt).clamp(g.pitch_min, g.pitch_max);
                     let y = from.1 + yaw_rate * dt;
-                    let y = if g.locked {
+                    // A gimbal that turns all the way round goes on past the back.
+                    let y = if g.locked || g.yaw_max - g.yaw_min >= 360.0 {
                         wrap180(y)
                     } else {
                         y.clamp(g.yaw_min, g.yaw_max)
