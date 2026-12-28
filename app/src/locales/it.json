@@ -5628,9 +5628,9 @@
     "messages_many": "{{count}} messaggi"
   },
   "payload": {
-    "title": "Controllo payload",
+    "title": "Gimbal e fotocamera",
     "addHint": "Gimbal, fotocamera, zoom, foto e video",
-    "alreadyOpen": "Il pannello payload è già aperto",
+    "alreadyOpen": "Il pannello gimbal e fotocamera è già in questa vista",
     "remove": "Rimuovi pannello",
     "noVehicle": "Nessun veicolo connesso",
     "searching": "Ricerca di gimbal e fotocamera…",

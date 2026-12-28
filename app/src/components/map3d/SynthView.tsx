@@ -206,12 +206,12 @@ export default function SynthView({ asCamera = false, onReady }: Props) {
         }
         if (live.trafficRev !== lastTraffic) {
           lastTraffic = live.trafficRev;
-          scene.updateTraffic(live.traffic, app.settings.adsbShow, () => vehicleIconSvg("plane", "#5ab0ff", 22, "outline"));
+          scene.updateTraffic(live.traffic, { show: app.settings.adsbShow, labels: app.settings.adsbLabels, selected: app.trafficSel });
         }
       } else if (lastFleet !== -2) {
         lastFleet = lastTraffic = -2;
         scene.updateFleet([], t.sysid, () => "", () => "");
-        scene.updateTraffic([], false, () => "");
+        scene.updateTraffic([], { show: false, labels: false, selected: null });
       }
       // Ground under the vehicle (keeps the eye above it), now and then.
       if (now - groundAt > 1000) {

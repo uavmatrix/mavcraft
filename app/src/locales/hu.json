@@ -5569,9 +5569,9 @@
     }
   },
   "payload": {
-    "title": "Hasznos teher vezérlése",
+    "title": "Gimbal és kamera",
     "addHint": "Gimbal, kamera, zoom, fotó és videó",
-    "alreadyOpen": "A hasznos teher panel már nyitva van",
+    "alreadyOpen": "A gimbal- és kamerapanel már szerepel ezen a nézeten",
     "remove": "Panel eltávolítása",
     "noVehicle": "Nincs jármű csatlakoztatva",
     "searching": "Gimbal és kamera keresése…",

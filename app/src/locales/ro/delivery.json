@@ -119,6 +119,11 @@
     "whatGripper": "cleștele",
     "whatWinch": "troliul"
   },
+  "gadget": {
+    "title": "Livrare de colete",
+    "addHint": "Eliberează un colet cu cleștele sau cu troliul",
+    "alreadyOpen": "Panoul de livrare a coletelor este deja în această vedere"
+  },
   "holdsFitted_few": "Opririle troliului pentru {{count}} livrări setate pentru viteza troliului acestui vehicul",
   "holdsFitted_one": "Opririle troliului pentru 1 livrare setate pentru viteza troliului acestui vehicul",
   "holdsFitted_other": "Opririle troliului pentru {{count}} de livrări setate pentru viteza troliului acestui vehicul",

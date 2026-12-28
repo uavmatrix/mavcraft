@@ -1,11 +1,11 @@
 // Pictures of gadgets for the + Gadget menu: the gadget itself drawn small,
 // with the drone's own values, or example values where there are none. A
-// picture only shows: it is inert, control panels and the flight controls are
-// drawn as faces without their press or keyboard handling, and a plugin's
+// picture only shows: it is inert, control panels, the flight controls and the
+// package delivery panel are drawn as faces without their press or keyboard handling, and a plugin's
 // gadget is its icon (no plugin code runs for a picture).
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowUpDown, Compass, Gauge, Pause, Plug, Plus, type LucideIcon } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Ban, Compass, Gauge, Hand, Pause, Plug, Plus, Square, type LucideIcon } from "lucide-react";
 import { btnSizes, btnStyle, boxAttrs, boxStyle, contentStyle, ownSizeStyle, packRows } from "../lib/gadgetLook";
 import { field, isMav } from "../lib/fields";
 import { EXAMPLE_T, ExampleValues } from "../lib/gadgetExample";
@@ -14,10 +14,12 @@ import { hasData, useProximity, watchProximity } from "../lib/proximity";
 import { isInst } from "../lib/instruments";
 import { useApp, type GadgetCfg, type GadgetKind } from "../lib/store";
 import { PAYLOAD_SIZE } from "../lib/payload";
+import { isolate } from "../lib/bidi";
 import { useBatteries, watchBatteries } from "../lib/battery";
 import { fmtUnit, unitsSig, useUnits } from "../lib/units";
 import { watchPictureKey } from "../lib/mavFields";
 import { BatteryGadget } from "./BatteryPanel";
+import { DeliveryHead } from "./DeliveryGadget";
 import { DiveCard } from "./DiveCard";
 import { Instrument } from "./Instruments";
 import { PanelButton, buttonLabel } from "./ButtonPanel";
@@ -107,6 +109,48 @@ function FlightFaces() {
   );
 }
 
+/** The Package delivery panel with a package on the line, on example values. */
+function DeliveryFaces() {
+  const { t } = useTranslation();
+  const face = (Icon: LucideIcon | null, text: string, tone = "") => (
+    <span className={`btn h-7 px-1 ${tone}`}>
+      {Icon && <Icon size={12} />} {text}
+    </span>
+  );
+  return (
+    <div className="text-[12px]">
+      <DeliveryHead />
+      <div className="flex flex-col gap-2.5 px-2.5 pt-0.5">
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-baseline justify-between">
+            <b className="font-semibold">{t("delivery.fly.gripper")}</b>
+            <span className="text-dim">{t("delivery.fly.state.grabbed")}</span>
+          </div>
+          <div className="grid grid-cols-[1.4fr_1fr] gap-1.5">
+            {face(Hand, t("delivery.fly.holdRelease"), "border-bad/50 text-bad")}
+            {face(null, t("delivery.fly.grab"))}
+          </div>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <b className="font-semibold">{t("delivery.fly.winch")}</b>
+          <div className="grid grid-cols-2 gap-x-3 rounded-md bg-bg/60 border border-line px-2 py-1 num">
+            <span className="text-dim">{t("delivery.fly.line")}</span>
+            <b className="text-end">{isolate("4.2 m")}</b>
+            <span className="text-dim">{t("delivery.fly.speed")}</span>
+            <b className="text-end">{isolate("0.50 m/s")}</b>
+          </div>
+          <div className="grid grid-cols-3 gap-1.5">
+            {face(ArrowDown, t("delivery.fly.lower"))}
+            {face(Square, t("delivery.fly.stop"))}
+            {face(ArrowUp, t("delivery.fly.windIn"))}
+          </div>
+        </div>
+        {face(Ban, t("delivery.fly.abort"), "border-warn/60 text-warn")}
+      </div>
+    </div>
+  );
+}
+
 function Content({ g }: { g: GadgetCfg }) {
   if (isInst(g.kind)) return <Instrument g={g} actions={ACTIONS} menu={null} setMenu={nop} onSettings={nop} returnFocus={nop} />;
   switch (g.kind) {
@@ -116,6 +160,8 @@ function Content({ g }: { g: GadgetCfg }) {
       return <FlightFaces />;
     case "payload":
       return <PayloadPanel g={g} frame={FRAME} menu={null} setMenu={nop} returnFocus={nop} />;
+    case "delivery":
+      return <DeliveryFaces />;
     case "proximity":
       return <ProximityRadar g={g} frame={FRAME} menu={null} setMenu={nop} returnFocus={nop} />;
     case "battery":
@@ -130,7 +176,7 @@ function Content({ g }: { g: GadgetCfg }) {
 }
 
 /** Sizes that show better in a picture than the size a new gadget starts with. */
-const PICTURE_SIZE: Partial<Record<GadgetKind, [number, number]>> = { flight: [250, 36], payload: [PAYLOAD_SIZE.w, 336] };
+const PICTURE_SIZE: Partial<Record<GadgetKind, [number, number]>> = { flight: [250, 36], payload: [PAYLOAD_SIZE.w, 336], delivery: [264, 236] };
 
 /** `children` drawn at `w` × `h` and scaled down to fit the box it is in. */
 function Fitted({ w, h, max = 1, children }: { w: number; h: number; max?: number; children: ReactNode }) {
@@ -188,8 +234,8 @@ export function useNeedsExample(kind: GadgetKind | undefined): boolean {
   if (none) return true;
   if (kind === "battery") return noBattery;
   if (kind === "proximity") return noProximity;
-  // A graph would start empty, the payload has to be searched for and the weather asked for.
-  return kind === "spark" || kind === "payload" || kind === "weather";
+  // A graph would start empty, the payload has to be searched for and the weather asked for; the delivery panel is only drawn.
+  return kind === "spark" || kind === "payload" || kind === "delivery" || kind === "weather";
 }
 
 /** An empty group: a titled box with room for gadgets. */

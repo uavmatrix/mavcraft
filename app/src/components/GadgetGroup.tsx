@@ -58,6 +58,8 @@ export function gadgetName(t: TFunction, g: GadgetCfg) {
       return t("status.quick.title");
     case "payload":
       return t("payload.title");
+    case "delivery":
+      return t("delivery.gadget.title");
     case "proximity":
       return t("proximity.title");
     case "battery":

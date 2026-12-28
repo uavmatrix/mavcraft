@@ -5686,9 +5686,9 @@
     "messages_many": "{{count}} wiadomości"
   },
   "payload": {
-    "title": "Sterowanie ładunkiem",
+    "title": "Gimbal i kamera",
     "addHint": "Gimbal, kamera, zoom, zdjęcia i wideo",
-    "alreadyOpen": "Panel ładunku jest już otwarty",
+    "alreadyOpen": "Panel gimbala i kamery jest już w tym widoku",
     "remove": "Usuń panel",
     "noVehicle": "Brak połączonego pojazdu",
     "searching": "Szukanie gimbala i kamery…",

@@ -5544,9 +5544,9 @@
     }
   },
   "payload": {
-    "title": "Kawalan muatan",
+    "title": "Gimbal & kamera",
     "addHint": "Gimbal, kamera, zum, foto dan video",
-    "alreadyOpen": "Panel muatan sudah dibuka",
+    "alreadyOpen": "Panel gimbal dan kamera sudah ada pada paparan ini",
     "remove": "Buang panel",
     "noVehicle": "Tiada kenderaan bersambung",
     "searching": "Mencari gimbal dan kamera…",

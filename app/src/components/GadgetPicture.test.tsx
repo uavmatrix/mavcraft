@@ -9,7 +9,7 @@ import { presetPatch } from "./InstrumentSettings";
 import { GadgetPicture, type PictureCfg } from "./GadgetPicture";
 import source from "./GadgetPicture.tsx?raw";
 
-const kinds: GadgetKind[] = ["flight", "payload", "proximity", "battery", "weather", "dive", "attitude", "compass", "turn", "clock"];
+const kinds: GadgetKind[] = ["flight", "payload", "delivery", "proximity", "battery", "weather", "dive", "attitude", "compass", "turn", "clock"];
 const pictures: PictureCfg[] = [
   ...kinds.map((kind) => ({ kind })),
   { kind: "buttons", buttons: starterButtons(), title: "Panel" },
@@ -25,8 +25,9 @@ describe("gadget pictures", () => {
   });
 
   // The real control panel and flight controls listen for their keyboard shortcuts:
-  // drawn as a picture as well, one key press would send the command twice.
+  // drawn as a picture as well, one key press would send the command twice. The
+  // delivery controls stop the winch when they close.
   it("never mounts what sends commands or runs a plugin", () => {
-    expect(source).not.toMatch(/<(ButtonPanel|FlightGadget|PluginGadget)\b|useButtonPresser/);
+    expect(source).not.toMatch(/<(ButtonPanel|FlightGadget|DeliveryGadget|DeliveryControls|PluginGadget)\b|useButtonPresser/);
   });
 });

@@ -567,7 +567,7 @@ function loadSettings(): Settings {
   return DEFAULT_SETTINGS;
 }
 
-export type GadgetKind = "dial" | "readout" | "bar" | "spark" | "buttons" | "quick" | "payload" | "proximity" | "battery" | "dive" | "flight" | "weather" | "attitude" | "gauge" | "compass" | "turn" | "clock" | "plugin";
+export type GadgetKind = "dial" | "readout" | "bar" | "spark" | "buttons" | "quick" | "payload" | "delivery" | "proximity" | "battery" | "dive" | "flight" | "weather" | "attitude" | "gauge" | "compass" | "turn" | "clock" | "plugin";
 
 /** A direct link camera by its drone and number (0-based), and the local URL it played on. */
 export interface LinkCam {

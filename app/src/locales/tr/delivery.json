@@ -119,6 +119,11 @@
     "whatGripper": "pençe",
     "whatWinch": "vinç"
   },
+  "gadget": {
+    "title": "Paket teslimatı",
+    "addHint": "Paketi pençe veya vinç ile bırakın",
+    "alreadyOpen": "Paket teslimatı paneli bu görünümde zaten var"
+  },
   "holdsFitted_one": "Bu aracın vinç hızına göre ayarlanmış 1 teslimatın vinç beklemeleri",
   "holdsFitted_other": "Bu aracın vinç hızına göre ayarlanmış {{count}} teslimatın vinç beklemeleri",
   "table": {

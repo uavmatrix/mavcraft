@@ -1,4 +1,4 @@
-// Payload control panel: the active vehicle's gimbals and cameras as the core
+// Gimbal & camera panel: the active vehicle's gimbals and cameras as the core
 // found them (polled while a panel is open), and the pure helpers the panel
 // uses. What the vehicle carries and which protocol each part speaks comes
 // from the core; the panel never guesses.

@@ -119,6 +119,11 @@
     "whatGripper": "gripper",
     "whatWinch": "winch"
   },
+  "gadget": {
+    "title": "Pengiriman paket",
+    "addHint": "Lepas paket dengan gripper atau winch",
+    "alreadyOpen": "Panel pengiriman paket sudah ada di tampilan ini"
+  },
   "holdsFitted_other": "Tahan winch dari {{count}} pengiriman diatur untuk kecepatan winch wahana ini",
   "table": {
     "name": "Pengiriman · {{method}}",

@@ -119,6 +119,11 @@
     "whatGripper": "uchopovač",
     "whatWinch": "naviják"
   },
+  "gadget": {
+    "title": "Doručení balíku",
+    "addHint": "Uvolnění balíku uchopovačem nebo navijákem",
+    "alreadyOpen": "Panel doručení balíku je už v tomto zobrazení"
+  },
   "holdsFitted_one": "Držení navijáku pro 1 doručení nastaveno pro rychlost navijáku tohoto vozidla",
   "holdsFitted_few": "Držení navijáku pro {{count}} doručení nastavena pro rychlost navijáku tohoto vozidla",
   "holdsFitted_many": "Držení navijáku pro {{count}} doručení nastaveno pro rychlost navijáku tohoto vozidla",

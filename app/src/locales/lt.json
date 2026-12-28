@@ -5685,9 +5685,9 @@
     }
   },
   "payload": {
-    "title": "Naudingojo krovinio valdymas",
+    "title": "Gimbalas ir kamera",
     "addHint": "Gimbalas, kamera, priartinimas, nuotrauka ir vaizdo įrašas",
-    "alreadyOpen": "Krovinio skydelis jau atidarytas",
+    "alreadyOpen": "Gimbalo ir kameros skydelis jau rodomas šiame vaizde",
     "remove": "Pašalinti skydelį",
     "noVehicle": "Aparatas neprijungtas",
     "searching": "Ieškoma gimbalo ir kameros…",

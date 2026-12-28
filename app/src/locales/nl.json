@@ -5570,9 +5570,9 @@
     }
   },
   "payload": {
-    "title": "Payloadbediening",
+    "title": "Gimbal en camera",
     "addHint": "Gimbal, camera, zoom, foto en video",
-    "alreadyOpen": "Het payloadpaneel is al open",
+    "alreadyOpen": "Het gimbal- en camerapaneel staat al in deze weergave",
     "remove": "Paneel verwijderen",
     "noVehicle": "Geen voertuig verbonden",
     "searching": "Zoeken naar gimbal en camera…",

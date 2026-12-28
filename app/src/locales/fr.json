@@ -5628,9 +5628,9 @@
     "messages_many": "{{count}} messages"
   },
   "payload": {
-    "title": "Contrôle de charge utile",
+    "title": "Cardan et caméra",
     "addHint": "Cardan, caméra, zoom, photo et vidéo",
-    "alreadyOpen": "Le panneau de charge utile est déjà ouvert",
+    "alreadyOpen": "Le panneau cardan et caméra est déjà affiché dans cette vue",
     "remove": "Retirer le panneau",
     "noVehicle": "Aucun véhicule connecté",
     "searching": "Recherche d'un cardan et d'une caméra…",

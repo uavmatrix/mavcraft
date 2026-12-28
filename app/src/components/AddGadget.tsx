@@ -24,7 +24,7 @@ import { GadgetPicture, GroupPicture, PluginPicture, useNeedsExample, type Pictu
 import { GadgetTile, STAGE } from "./GadgetTile";
 import { presetPatch } from "./InstrumentSettings";
 import { PanelTemplateTiles } from "./PanelTemplates";
-import { PRESETS, addBatteryPanel, addButtonPanel, addDiveCard, addFlightGadget, addGadget, addInstrument, addPayloadPanel, addPluginGadget, addProximityRadar, addWeatherGadget, rawRange } from "./Gadgets";
+import { PRESETS, addBatteryPanel, addButtonPanel, addDeliveryPanel, addDiveCard, addFlightGadget, addGadget, addInstrument, addPayloadPanel, addPluginGadget, addProximityRadar, addWeatherGadget, rawRange } from "./Gadgets";
 
 type Tab = "panels" | "instruments" | "values" | "saved";
 /** The tab the menu was last on, for the next time it opens. */
@@ -121,6 +121,7 @@ function useItems(openCustom: (kind: GadgetKind) => void): Item[] {
     { id: "buttons", tab: "panels", name: t("gadget.btn.panel"), hint: t("gadget.btn.panelHint"), cfg: { kind: "buttons", ...starter }, add: addButtonPanel },
     { id: "flight", tab: "panels", name: t("flightStrip.label"), hint: t("flightBar.addHint"), cfg: { kind: "flight" }, add: addFlightGadget },
     { id: "payload", tab: "panels", name: t("payload.title"), hint: t("payload.addHint"), cfg: { kind: "payload" }, add: addPayloadPanel },
+    { id: "delivery", tab: "panels", name: t("delivery.gadget.title"), hint: t("delivery.gadget.addHint"), cfg: { kind: "delivery" }, add: addDeliveryPanel },
     { id: "proximity", tab: "panels", name: t("proximity.title"), hint: t("proximity.addHint"), cfg: { kind: "proximity" }, add: addProximityRadar },
     { id: "battery", tab: "panels", name: t("battery.title"), hint: t("battery.addHint"), cfg: { kind: "battery" }, add: addBatteryPanel },
     { id: "weather", tab: "panels", name: t("weather.gadgetTitle"), hint: t("weather.addHint"), cfg: { kind: "weather" }, add: addWeatherGadget },

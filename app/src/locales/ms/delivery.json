@@ -119,6 +119,11 @@
     "whatGripper": "pencengkam",
     "whatWinch": "winch"
   },
+  "gadget": {
+    "title": "Penghantaran bungkusan",
+    "addHint": "Lepaskan bungkusan dengan pencengkam atau winch",
+    "alreadyOpen": "Panel penghantaran bungkusan sudah ada pada paparan ini"
+  },
   "holdsFitted_other": "Tempoh tahan winch bagi {{count}} penghantaran ditetapkan untuk kelajuan winch kenderaan ini",
   "table": {
     "name": "Penghantaran · {{method}}",

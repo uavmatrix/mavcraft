@@ -5628,9 +5628,9 @@
     "messages_many": "{{count}} mensajes"
   },
   "payload": {
-    "title": "Control de carga útil",
+    "title": "Gimbal y cámara",
     "addHint": "Gimbal, cámara, zoom, foto y vídeo",
-    "alreadyOpen": "El panel de carga útil ya está abierto",
+    "alreadyOpen": "El panel de gimbal y cámara ya está en esta vista",
     "remove": "Quitar panel",
     "noVehicle": "Ningún vehículo conectado",
     "searching": "Buscando gimbal y cámara…",

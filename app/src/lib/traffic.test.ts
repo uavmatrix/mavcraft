@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("./core", () => ({ core: {}, subscribeTraffic: vi.fn() }));
 vi.mock("../i18n", () => ({ default: { t: (k: string) => k, language: "en" } }));
-import { activeNetProvider, ageAlpha, altBoth, altColor, emitterKey, fadeStops, fmtRelAlt, netConfig, netErrorText, netStatusText, shownAlt, targetDetail, trailRuns, trails, updateTrails, worstThreat, type TrailPt } from "./traffic";
+import { activeNetProvider, ageAlpha, altBoth, altColor, emitterKey, fadeStops, fmtRelAlt, netConfig, netErrorText, netStatusText, shownAlt, targetDetail, trailRuns, trails, updateTrails, worstThreat, trafficColor, trafficLeader, type TrailPt } from "./traffic";
 import type { TrafficTarget } from "./core";
+import { bearingDeg, distanceM } from "./geo";
 import { UNIT_PRESETS } from "./units";
 import type { TFunction } from "i18next";
 
@@ -187,5 +188,24 @@ describe("internet source status", () => {
     expect(netErrorText(t, "adsbLol", "HTTP 404")).toBe('adsbNet.notFound{"name":"adsb.lol"}');
     expect(netErrorText(t, "adsbLol", "HTTP 418")).toBe('adsbNet.httpError{"name":"adsb.lol","code":418}');
     expect(netErrorText(t, "adsbLol", "connection refused")).toBe("connection refused");
+  });
+});
+
+describe("aircraft on the maps", () => {
+  const a = { ...tgt({}), lat: 47, lon: 11, track: 90, speed: 50 };
+
+  it("has one colour per warning level, and grey on the ground", () => {
+    const colors = (["none", "advisory", "warning"] as const).map((threat) => trafficColor({ threat, on_ground: false }));
+    expect(new Set(colors).size).toBe(3);
+    expect(trafficColor({ threat: "none", on_ground: true })).not.toBe(colors[0]);
+  });
+
+  it("points 30 s ahead of an aircraft that is too close, and of no other", () => {
+    const to = trafficLeader({ ...a, threat: "warning" })!;
+    expect(distanceM(a.lat, a.lon, to.lat, to.lon)).toBeCloseTo(1500, 0);
+    expect(bearingDeg(a.lat, a.lon, to.lat, to.lon)).toBeCloseTo(90, 1);
+    expect(trafficLeader({ ...a, threat: "none" })).toBeNull();
+    expect(trafficLeader({ ...a, threat: "warning", track: null })).toBeNull();
+    expect(trafficLeader({ ...a, threat: "warning", speed: 0 })).toBeNull();
   });
 });
